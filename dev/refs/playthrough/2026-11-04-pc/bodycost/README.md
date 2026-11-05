@@ -29,3 +29,15 @@ looked like a difference and wasn't.
 
 **Not done:** the loft normals' `Math.hypot` (about 0.25 ms a frame for both) would be faster as `Math.sqrt` but not bit for bit; the
 trousers and the skin's apply could go to the worker the way the cloth does (the next cut, ~1 ms a body).
+
+## The second cut: the body in a worker (2026-11-04, later)
+
+The skin, the shells, the trousers and the calm cloth's smoothing moved into one worker job (`KERNELS.body`, js/kernels.js), for the
+player's and the partner's figures, finished at the start of R.render. The same kernels run inline everywhere else, so the body is the
+same both ways: body-bits.js gives the same eight hashes inline, in the worker and on the build before, 0 pixels different.
+On a quiet PC with the stand-in on the 18:00 street (`worker_ring.log` / `preworker_ring.log`, back to back): the page's frame +1.0 ms
+over without the stand-in, from +3.4; both bodies' main-thread time 220 → 143 ms a second (21 of it the wait for the worker). On a
+machine at 97% CPU the worker is starved and the main thread waits (235 → 200 ms/s then: still not worse).
+The first landing attempt sat on the shared disk and failed two checks in every lane's landing (`jobs`: its wrapper of clothFinish never
+called; `heroSwap100`: the checks skip R.render, so the bodies were never finished there). Fixed in a private copy (clothFinish takes the
+job's cloth, finishAll also in Game.drawScene before R.render) and proven there with `check.mjs --only jobs,heroSwap100`, then landed from copies.

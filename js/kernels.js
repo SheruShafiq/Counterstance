@@ -82,3 +82,98 @@ KERNELS.cloth = function cloth(a) {
   }
   if (a.closed) for (let i = 0; i < R; i++) { const p = i * C * 3, q = (i * C + S) * 3; X[q] = X[p]; X[q + 1] = X[p + 1]; X[q + 2] = X[p + 2]; }
 };
+
+// A dressed hero's body after its rings' frames (dress.js; moved here unchanged on 2026-11-04 so a worker can do it while the main thread
+// draws the rest of the frame): the one skin (Skin.apply), the shells over it (Shell.apply), the trousers sewn onto the cloth (Trousers.apply)
+// and the calm cloth's smoothing (clothSmooth). dress.js calls the same functions when it runs them itself, so the body is the same either way.
+// skin a: { B: { F0, nS, p0, br, cnt, ii, ww, n, idx }, F, M, Q, pos, nor, s, bre }: every vertex to where its rows' frames carry it
+KERNELS.skin = function skin(a) {
+    const B = a.B, F = a.F, F0 = B.F0, M = a.M, Q = a.Q, s = a.s, bre = a.bre, is = 1 / s;
+    for (let k = 0, nS = B.nS; k < nS; k++) {
+      const o = k * 12, Xx = F[o + 3], Xy = F[o + 4], Xz = F[o + 5], Tx = F[o + 6], Ty = F[o + 7], Tz = F[o + 8], Zx = F[o + 9], Zy = F[o + 10], Zz = F[o + 11];
+      const ax = F0[o + 3], ay = F0[o + 4], az = F0[o + 5], bx = F0[o + 6], by = F0[o + 7], bz = F0[o + 8], cx = F0[o + 9], cy = F0[o + 10], cz = F0[o + 11];
+      // R = [X T Z][X0 T0 Z0]ᵀ (the ring's turn from the bind pose), t = C/s − R·C0
+      const r00 = Xx * ax + Tx * bx + Zx * cx, r01 = Xx * ay + Tx * by + Zx * cy, r02 = Xx * az + Tx * bz + Zx * cz;
+      const r10 = Xy * ax + Ty * bx + Zy * cx, r11 = Xy * ay + Ty * by + Zy * cy, r12 = Xy * az + Ty * bz + Zy * cz;
+      const r20 = Xz * ax + Tz * bx + Zz * cx, r21 = Xz * ay + Tz * by + Zz * cy, r22 = Xz * az + Tz * bz + Zz * cz;
+      const tx = F[o] * is - (r00 * F0[o] + r01 * F0[o + 1] + r02 * F0[o + 2]), ty = F[o + 1] * is - (r10 * F0[o] + r11 * F0[o + 1] + r12 * F0[o + 2]), tz = F[o + 2] * is - (r20 * F0[o] + r21 * F0[o + 1] + r22 * F0[o + 2]);
+      M[o] = r00; M[o + 1] = r01; M[o + 2] = r02; M[o + 3] = r10; M[o + 4] = r11; M[o + 5] = r12; M[o + 6] = r20; M[o + 7] = r21; M[o + 8] = r22; M[o + 9] = tx; M[o + 10] = ty; M[o + 11] = tz;
+      let qx, qy, qz, qw; const tr = r00 + r11 + r22;
+      if (tr > 0) { const S = 0.5 / Math.sqrt(tr + 1); qw = 0.25 / S; qx = (r21 - r12) * S; qy = (r02 - r20) * S; qz = (r10 - r01) * S; }
+      else if (r00 > r11 && r00 > r22) { const S = 2 * Math.sqrt(1 + r00 - r11 - r22); qw = (r21 - r12) / S; qx = 0.25 * S; qy = (r01 + r10) / S; qz = (r02 + r20) / S; }
+      else if (r11 > r22) { const S = 2 * Math.sqrt(1 + r11 - r00 - r22); qw = (r02 - r20) / S; qx = (r01 + r10) / S; qy = 0.25 * S; qz = (r12 + r21) / S; }
+      else { const S = 2 * Math.sqrt(1 + r22 - r00 - r11); qw = (r10 - r01) / S; qx = (r02 + r20) / S; qy = (r12 + r21) / S; qz = 0.25 * S; }
+      const q8 = k * 8; Q[q8] = qx; Q[q8 + 1] = qy; Q[q8 + 2] = qz; Q[q8 + 3] = qw;
+      Q[q8 + 4] = 0.5 * (tx * qw + ty * qz - tz * qy); Q[q8 + 5] = 0.5 * (ty * qw + tz * qx - tx * qz); Q[q8 + 6] = 0.5 * (tz * qw + tx * qy - ty * qx); Q[q8 + 7] = -0.5 * (tx * qx + ty * qy + tz * qz);
+    }
+    const P0 = B.p0, BR = B.br, cnt = B.cnt, II = B.ii, WW = B.ww, pos = a.pos, nor = a.nor;
+    for (let v = 0, n = B.n; v < n; v++) {
+      const v3 = v * 3, px = P0[v3] + BR[v3] * bre, py = P0[v3 + 1] + BR[v3 + 1] * bre, pz = P0[v3 + 2] + BR[v3 + 2] * bre, c = cnt[v], v6 = v * 6;
+      if (c === 1) { const o = II[v6] * 12; pos[v3] = (M[o] * px + M[o + 1] * py + M[o + 2] * pz + M[o + 9]) * s; pos[v3 + 1] = (M[o + 3] * px + M[o + 4] * py + M[o + 5] * pz + M[o + 10]) * s; pos[v3 + 2] = (M[o + 6] * px + M[o + 7] * py + M[o + 8] * pz + M[o + 11]) * s; continue; }
+      // dual quaternion blend (each turned to the first's side of the sphere), normalised; then p' = p + 2r×(r×p + w·p) + 2(w·d − dw·r + r×d)
+      const q0 = II[v6] * 8; let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0;
+      for (let e = 0; e < c; e++) { const q = II[v6 + e] * 8; let w = WW[v6 + e]; if (Q[q] * Q[q0] + Q[q + 1] * Q[q0 + 1] + Q[q + 2] * Q[q0 + 2] + Q[q + 3] * Q[q0 + 3] < 0) w = -w; rx += Q[q] * w; ry += Q[q + 1] * w; rz += Q[q + 2] * w; rw += Q[q + 3] * w; dx += Q[q + 4] * w; dy += Q[q + 5] * w; dz += Q[q + 6] * w; dw += Q[q + 7] * w; }
+      const il = 1 / Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw); rx *= il; ry *= il; rz *= il; rw *= il; dx *= il; dy *= il; dz *= il; dw *= il;
+      const ax = ry * pz - rz * py + rw * px, ay = rz * px - rx * pz + rw * py, az = rx * py - ry * px + rw * pz;
+      pos[v3] = (px + 2 * (ry * az - rz * ay) + 2 * (rw * dx - dw * rx + ry * dz - rz * dy)) * s; pos[v3 + 1] = (py + 2 * (rz * ax - rx * az) + 2 * (rw * dy - dw * ry + rz * dx - rx * dz)) * s; pos[v3 + 2] = (pz + 2 * (rx * ay - ry * ax) + 2 * (rw * dz - dw * rz + rx * dy - ry * dx)) * s;
+    }
+    // the normals from the surface as it now lies (each triangle's, by its area, to its corners), as the lofts make theirs: a normal
+    // turned with the blend no longer fits a stretched armpit, and the rim lit it up in patches with the arms overhead
+    const I = B.idx; nor.fill(0);
+    for (let t = 0, nt = I.length; t < nt; t += 3) {
+      const a = I[t] * 3, b2 = I[t + 1] * 3, c = I[t + 2] * 3, ux = pos[b2] - pos[a], uy = pos[b2 + 1] - pos[a + 1], uz = pos[b2 + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      nor[a] += nx; nor[a + 1] += ny; nor[a + 2] += nz; nor[b2] += nx; nor[b2 + 1] += ny; nor[b2 + 2] += nz; nor[c] += nx; nor[c + 1] += ny; nor[c + 2] += nz;
+    }
+    for (let k = 0, n3 = B.n * 3; k < n3; k += 3) { const l = 1 / (Math.sqrt(nor[k] * nor[k] + nor[k + 1] * nor[k + 1] + nor[k + 2] * nor[k + 2]) || 1); nor[k] *= l; nor[k + 1] *= l; nor[k + 2] *= l; }
+};
+// shell a: { sp, sn (the skin's), ids, pos, nor, push, tmp, nbo, nbl, tri, rounds, fill, s }: out along the skin's normals, the hollows bridged
+KERNELS.shell = function shell(a) {
+    const sp = a.sp, sn = a.sn, ids = a.ids, m = ids.length, P = a.pos, N = a.nor, pu = a.push, T = a.tmp, bo = a.nbo, bl = a.nbl, s = a.s, rounds = a.rounds, fill = a.fill;
+    for (let i = 0; i < m; i++) { const k = ids[i] * 3, o = i * 3, d = pu[i] * s; P[o] = sp[k] + sn[k] * d; P[o + 1] = sp[k + 1] + sn[k + 1] * d; P[o + 2] = sp[k + 2] + sn[k + 2] * d; }
+    for (let it = 0; it < rounds && fill; it++) {
+      T.set(P);
+      for (let i = 0; i < m; i++) {
+        const a = bo[i], b = bo[i + 1]; if (b - a < 3) continue; let x = 0, y = 0, z = 0; for (let e = a; e < b; e++) { const o = bl[e] * 3; x += T[o]; y += T[o + 1]; z += T[o + 2]; }
+        const c = 1 / (b - a), o = i * 3, k = ids[i] * 3, d = (x * c - T[o]) * sn[k] + (y * c - T[o + 1]) * sn[k + 1] + (z * c - T[o + 2]) * sn[k + 2];
+        if (d > 0) { const f = d * fill; P[o] += sn[k] * f; P[o + 1] += sn[k + 1] * f; P[o + 2] += sn[k + 2] * f; }
+      }
+    }
+    const I = a.tri; N.fill(0);
+    for (let t = 0, nt = I.length; t < nt; t += 3) {
+      const a = I[t] * 3, b2 = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b2] - P[a], uy = P[b2 + 1] - P[a + 1], uz = P[b2 + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b2] += nx; N[b2 + 1] += ny; N[b2 + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz;
+    }
+    for (let k = 0, n3 = m * 3; k < n3; k += 3) { const l = 1 / (Math.sqrt(N[k] * N[k] + N[k + 1] * N[k + 1] + N[k + 2] * N[k + 2]) || 1); N[k] *= l; N[k + 1] *= l; N[k + 2] *= l; }
+};
+// clothSmooth a: { cx (the cloth), T (its drawn shape), D (the kept offset), pos (out), k, init }: the calm cloth drawn as an eased offset
+KERNELS.clothSmooth = function clothSmooth(a) {
+  const n = a.cx.length, cx = a.cx, T = a.T, D = a.D, pos = a.pos, k = a.k;
+  if (a.init) for (let i = 0; i < n; i++) D[i] = cx[i] - T[i];
+  for (let i = 0; i < n; i++) { D[i] += (cx[i] - T[i] - D[i]) * k; pos[i] = T[i] + D[i]; }
+};
+// trousers a: { P, N, Q (out, its scratch), bufs [the shell's, the two legs'], src [buf, offset, n, first]..., eI [out, buf, a, b, c, d]...,
+// eF [u, v, w]..., jI [out, a, b, c]..., jF [f, t]..., smI, smW, smO, smN (the smoothing), SP, SN (the skin's), ids, push (the shell's), tri, scale }
+KERNELS.trousers = function trousers(a) {
+  const P = a.P, N = a.N, Q = a.Q, bufs = a.bufs, src = a.src, eI = a.eI, eF = a.eF, jI = a.jI, jF = a.jF, scale = a.scale;
+  for (let q = 0; q < src.length; q += 4) { const B = bufs[src[q]], f = src[q + 3] * 3; P.set(B.subarray(f, f + src[q + 2] * 3), src[q + 1] * 3); }
+  for (let q = 0, e = 0; q < eI.length; q += 6, e += 3) { const Qp = bufs[eI[q + 1]], o = eI[q] * 3, ea = eI[q + 2] * 3, eb = eI[q + 3] * 3, ec = eI[q + 4] * 3, ed = eI[q + 5] * 3, u = eF[e], v = eF[e + 1], w = eF[e + 2];
+    for (let k = 0; k < 3; k++) { const x0 = Qp[ea + k] + (Qp[eb + k] - Qp[ea + k]) * v, x1 = Qp[ec + k] + (Qp[ed + k] - Qp[ec + k]) * v, qq = x0 + (x1 - x0) * u; P[o + k] = P[o + k] + (qq - P[o + k]) * w; } }
+  for (let q = 0, e = 0; q < jI.length; q += 4, e += 2) { const o = jI[q] * 3, ja = jI[q + 1] * 3, jb = jI[q + 2] * 3, jc = jI[q + 3] * 3, f = jF[e], t = jF[e + 1];
+    for (let k = 0; k < 3; k++) { const x = P[ja + k], y = P[jb + k] + (P[jc + k] - P[jb + k]) * f; P[o + k] = x + (y - x) * t; } }
+  const SP = a.SP, SN = a.SN, ids = a.ids, push = a.push, sI = a.smI, sW = a.smW, sO = a.smO, sN = a.smN, ns = sI.length;
+  for (let pass = 0; pass < 8; pass++) { Q.set(P); for (let q = 0; q < ns; q++) { const a0 = sO[q], b0 = sO[q + 1], c = b0 - a0, o = sI[q] * 3, w = sW[q]; let x = 0, y = 0, z = 0; for (let e = a0; e < b0; e++) { const m = sN[e] * 3; x += P[m]; y += P[m + 1]; z += P[m + 2]; } Q[o] = P[o] + (x / c - P[o]) * w; Q[o + 1] = P[o + 1] + (y / c - P[o + 1]) * w; Q[o + 2] = P[o + 2] + (z / c - P[o + 2]) * w; } P.set(Q);
+    // (contact resolved during each relaxation step, so its correction is spread into the next one)
+    for (let i = 0; i < ids.length; i++) { const p = i * 3, b = ids[i] * 3, nx = SN[b], ny = SN[b + 1], nz = SN[b + 2], d = (P[p] - SP[b]) * nx + (P[p + 1] - SP[b + 1]) * ny + (P[p + 2] - SP[b + 2]) * nz, pu = Math.max(0, push[i] * scale - d); P[p] += nx * pu; P[p + 1] += ny * pu; P[p + 2] += nz * pu; } }
+  N.fill(0); const I = a.tri;
+  for (let t = 0; t < I.length; t += 3) { const p = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b] - P[p], uy = P[b + 1] - P[p + 1], uz = P[b + 2] - P[p + 2], vx = P[c] - P[p], vy = P[c + 1] - P[p + 1], vz = P[c + 2] - P[p + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    N[p] += nx; N[p + 1] += ny; N[p + 2] += nz; N[b] += nx; N[b + 1] += ny; N[b + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz; }
+  for (let i = 0; i < N.length; i += 3) { const k = 1 / (Math.hypot(N[i], N[i + 1], N[i + 2]) || 1); N[i] *= k; N[i + 1] *= k; N[i + 2] *= k; }
+};
+// body a: { wait [cloth job slots], flags, smooth [clothSmooth a...], skin, shells [shell a...], trousers }: the whole of it, in the main
+// thread's old order: the cloth's jobs waited for (they run on other workers), the calm cloth smoothed, the skin, the shells, the trousers
+KERNELS.body = function body(a) {
+  if (a.flags) for (const s of a.wait) { if (s < 0) continue; const t0 = Date.now(); while (Atomics.load(a.flags, s) === 0) if (Date.now() - t0 > 1000) break; }
+  for (const c of a.smooth) KERNELS.clothSmooth(c);
+  KERNELS.skin(a.skin); for (const sh of a.shells) KERNELS.shell(sh); if (a.trousers) KERNELS.trousers(a.trousers);
+};

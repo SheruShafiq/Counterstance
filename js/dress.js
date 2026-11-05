@@ -202,6 +202,8 @@ function ribbonPattern(m, ring = false) {
 }
 
 const _LV = [0, 0, 0], _XZ = [0, 0];
+// an array a worker can read: itself when it is already in shared memory (or nothing is shared), else a shared copy of it, made once
+const shareOf = (v) => { if (!Jobs.shared || !ArrayBuffer.isView(v) || v.buffer instanceof SharedArrayBuffer) return v; const c = new v.constructor(new SharedArrayBuffer(v.byteLength)); c.set(v); return c; };
 // ── a lofted surface: rings of vertices, each placed by its own frame; normals from the grid (cheap, smooth, every frame) ──
 class Loft {
   constructor(R, S, mat, closed = true) {
@@ -1272,7 +1274,7 @@ class Skin {
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(B.idx, 1));
     g.setAttribute('aPar', new THREE.BufferAttribute(skinParams(B), 4)); g.setAttribute('aRest', new THREE.BufferAttribute(skinChart(B), 4)); // (where each vertex lies on the body, and on the bind seen flat: the suit's lines)
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false;
-    this.F = new Float64Array(B.nS * 12); this.F.set(B.F0); this.M = new Float64Array(B.nS * 12); this.Q = new Float64Array(B.nS * 8);
+    this.F = Jobs.f64(B.nS * 12); this.F.set(B.F0); this.M = Jobs.f64(B.nS * 12); this.Q = Jobs.f64(B.nS * 8); this.kpos = Jobs.shared ? Jobs.f32(n * 3) : this.pos; this.knor = Jobs.shared ? Jobs.f32(n * 3) : this.nor; // (shared, so a worker can move it: bodyStart)
     this.pa = [0, 1, 2, 3, 4, 5].map(() => new V3()); this._t = new V3(); this._x = new V3(); this._tp = new V3();
   }
   showHead(v) { this.geo.setDrawRange(0, v ? Infinity : this.b.nBody * 3); }
@@ -1300,47 +1302,10 @@ class Skin {
   neck(ch, faceF, X, Z) { const q = this.b.parts[1]; for (let i = 0; i < q.n; i++) { const at = ch.at(ch.L * q.rp[i]); limbFrame(at.t, faceF, X, Z); putFrame(this.F, q.k0 + i, at.p, X, at.t, Z); } }
   // every vertex to where its rows' frames carry it: one row's move as a matrix, a blend of several as dual quaternions; s the body's
   // scale, bre the breath
-  apply(s, bre) {
-    const B = this.b, F = this.F, F0 = B.F0, M = this.M, Q = this.Q, is = 1 / s;
-    for (let k = 0, nS = B.nS; k < nS; k++) {
-      const o = k * 12, Xx = F[o + 3], Xy = F[o + 4], Xz = F[o + 5], Tx = F[o + 6], Ty = F[o + 7], Tz = F[o + 8], Zx = F[o + 9], Zy = F[o + 10], Zz = F[o + 11];
-      const ax = F0[o + 3], ay = F0[o + 4], az = F0[o + 5], bx = F0[o + 6], by = F0[o + 7], bz = F0[o + 8], cx = F0[o + 9], cy = F0[o + 10], cz = F0[o + 11];
-      // R = [X T Z][X0 T0 Z0]ᵀ (the ring's turn from the bind pose), t = C/s − R·C0
-      const r00 = Xx * ax + Tx * bx + Zx * cx, r01 = Xx * ay + Tx * by + Zx * cy, r02 = Xx * az + Tx * bz + Zx * cz;
-      const r10 = Xy * ax + Ty * bx + Zy * cx, r11 = Xy * ay + Ty * by + Zy * cy, r12 = Xy * az + Ty * bz + Zy * cz;
-      const r20 = Xz * ax + Tz * bx + Zz * cx, r21 = Xz * ay + Tz * by + Zz * cy, r22 = Xz * az + Tz * bz + Zz * cz;
-      const tx = F[o] * is - (r00 * F0[o] + r01 * F0[o + 1] + r02 * F0[o + 2]), ty = F[o + 1] * is - (r10 * F0[o] + r11 * F0[o + 1] + r12 * F0[o + 2]), tz = F[o + 2] * is - (r20 * F0[o] + r21 * F0[o + 1] + r22 * F0[o + 2]);
-      M[o] = r00; M[o + 1] = r01; M[o + 2] = r02; M[o + 3] = r10; M[o + 4] = r11; M[o + 5] = r12; M[o + 6] = r20; M[o + 7] = r21; M[o + 8] = r22; M[o + 9] = tx; M[o + 10] = ty; M[o + 11] = tz;
-      let qx, qy, qz, qw; const tr = r00 + r11 + r22;
-      if (tr > 0) { const S = 0.5 / Math.sqrt(tr + 1); qw = 0.25 / S; qx = (r21 - r12) * S; qy = (r02 - r20) * S; qz = (r10 - r01) * S; }
-      else if (r00 > r11 && r00 > r22) { const S = 2 * Math.sqrt(1 + r00 - r11 - r22); qw = (r21 - r12) / S; qx = 0.25 * S; qy = (r01 + r10) / S; qz = (r02 + r20) / S; }
-      else if (r11 > r22) { const S = 2 * Math.sqrt(1 + r11 - r00 - r22); qw = (r02 - r20) / S; qx = (r01 + r10) / S; qy = 0.25 * S; qz = (r12 + r21) / S; }
-      else { const S = 2 * Math.sqrt(1 + r22 - r00 - r11); qw = (r10 - r01) / S; qx = (r02 + r20) / S; qy = (r12 + r21) / S; qz = 0.25 * S; }
-      const q8 = k * 8; Q[q8] = qx; Q[q8 + 1] = qy; Q[q8 + 2] = qz; Q[q8 + 3] = qw;
-      Q[q8 + 4] = 0.5 * (tx * qw + ty * qz - tz * qy); Q[q8 + 5] = 0.5 * (ty * qw + tz * qx - tx * qz); Q[q8 + 6] = 0.5 * (tz * qw + tx * qy - ty * qx); Q[q8 + 7] = -0.5 * (tx * qx + ty * qy + tz * qz);
-    }
-    const P0 = B.p0, BR = B.br, cnt = B.cnt, II = B.ii, WW = B.ww, pos = this.pos, nor = this.nor;
-    for (let v = 0, n = B.n; v < n; v++) {
-      const v3 = v * 3, px = P0[v3] + BR[v3] * bre, py = P0[v3 + 1] + BR[v3 + 1] * bre, pz = P0[v3 + 2] + BR[v3 + 2] * bre, c = cnt[v], v6 = v * 6;
-      if (c === 1) { const o = II[v6] * 12; pos[v3] = (M[o] * px + M[o + 1] * py + M[o + 2] * pz + M[o + 9]) * s; pos[v3 + 1] = (M[o + 3] * px + M[o + 4] * py + M[o + 5] * pz + M[o + 10]) * s; pos[v3 + 2] = (M[o + 6] * px + M[o + 7] * py + M[o + 8] * pz + M[o + 11]) * s; continue; }
-      // dual quaternion blend (each turned to the first's side of the sphere), normalised; then p' = p + 2r×(r×p + w·p) + 2(w·d − dw·r + r×d)
-      const q0 = II[v6] * 8; let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0;
-      for (let e = 0; e < c; e++) { const q = II[v6 + e] * 8; let w = WW[v6 + e]; if (Q[q] * Q[q0] + Q[q + 1] * Q[q0 + 1] + Q[q + 2] * Q[q0 + 2] + Q[q + 3] * Q[q0 + 3] < 0) w = -w; rx += Q[q] * w; ry += Q[q + 1] * w; rz += Q[q + 2] * w; rw += Q[q + 3] * w; dx += Q[q + 4] * w; dy += Q[q + 5] * w; dz += Q[q + 6] * w; dw += Q[q + 7] * w; }
-      const il = 1 / Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw); rx *= il; ry *= il; rz *= il; rw *= il; dx *= il; dy *= il; dz *= il; dw *= il;
-      const ax = ry * pz - rz * py + rw * px, ay = rz * px - rx * pz + rw * py, az = rx * py - ry * px + rw * pz;
-      pos[v3] = (px + 2 * (ry * az - rz * ay) + 2 * (rw * dx - dw * rx + ry * dz - rz * dy)) * s; pos[v3 + 1] = (py + 2 * (rz * ax - rx * az) + 2 * (rw * dy - dw * ry + rz * dx - rx * dz)) * s; pos[v3 + 2] = (pz + 2 * (rx * ay - ry * ax) + 2 * (rw * dz - dw * rz + rx * dy - ry * dx)) * s;
-    }
-    // the normals from the surface as it now lies (each triangle's, by its area, to its corners), as the lofts make theirs: a normal
-    // turned with the blend no longer fits a stretched armpit, and the rim lit it up in patches with the arms overhead
-    const I = B.idx; nor.fill(0);
-    for (let t = 0, nt = I.length; t < nt; t += 3) {
-      const a = I[t] * 3, b2 = I[t + 1] * 3, c = I[t + 2] * 3, ux = pos[b2] - pos[a], uy = pos[b2 + 1] - pos[a + 1], uz = pos[b2 + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      nor[a] += nx; nor[a + 1] += ny; nor[a + 2] += nz; nor[b2] += nx; nor[b2 + 1] += ny; nor[b2 + 2] += nz; nor[c] += nx; nor[c + 1] += ny; nor[c + 2] += nz;
-    }
-    for (let k = 0, n3 = B.n * 3; k < n3; k += 3) { const l = 1 / (Math.sqrt(nor[k] * nor[k] + nor[k + 1] * nor[k + 1] + nor[k + 2] * nor[k + 2]) || 1); nor[k] *= l; nor[k + 1] *= l; nor[k + 2] *= l; }
-    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
-  }
+  // (the math is KERNELS.skin's, js/kernels.js: a worker can do it while the frame goes on, bodyStart; ka its arguments, done its result drawn)
+  apply(s, bre) { KERNELS.skin(this.ka(s, bre)); this.done(); }
+  ka(s, bre) { const B = this.b, a = this._ka || (this._ka = { B: { F0: shareOf(B.F0), nS: B.nS, p0: shareOf(B.p0), br: shareOf(B.br), cnt: shareOf(B.cnt), ii: shareOf(B.ii), ww: shareOf(B.ww), n: B.n, idx: shareOf(B.idx) }, F: this.F, M: this.M, Q: this.Q, pos: this.kpos, nor: this.knor, s: 1, bre: 0 }); a.s = s; a.bre = bre; return a; }
+  done() { if (this.kpos !== this.pos) { this.pos.set(this.kpos); this.nor.set(this.knor); } this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true; }
 }
 
 // each vertex of a skin, where it lies on the body (2026-10-06, night, for the clothes and the suit's lights): [part, along, x, z]:
@@ -1400,31 +1365,15 @@ class Shell {
     const m = ids.length; this.ids = Int32Array.from(ids); this.push = Float32Array.from(ids, (k) => push(...at(k)));
     const nb = Array.from({ length: m }, () => new Set()); for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
     const nl = []; this.nbo = new Int32Array(m + 1); for (let i = 0; i < m; i++) { this.nbo[i] = nl.length; nl.push(...nb[i]); } this.nbo[m] = nl.length; this.nbl = Int32Array.from(nl);
-    this.pos = new Float32Array(m * 3); this.nor = new Float32Array(m * 3); this.tmp = new Float32Array(m * 3); this.tri = Uint32Array.from(tri);
+    this.pos = new Float32Array(m * 3); this.nor = new Float32Array(m * 3); this.tmp = new Float32Array(m * 3); this.tri = Uint32Array.from(tri); const K = (v) => Jobs.shared ? Jobs.f32(v.length) : v; this.kpos = K(this.pos); this.knor = K(this.nor); this.ktmp = K(this.tmp);
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(this.tri, 1));
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false;
   }
   // after the skin's apply: out along its normals, the hollows bridged (each point moved out, never in, toward its neighbours' mean, a
   // few rounds), the normals from the surface as it lies
-  apply(s) {
-    const S = this.skin, sp = S.pos, sn = S.nor, ids = this.ids, m = ids.length, P = this.pos, N = this.nor, pu = this.push, T = this.tmp, bo = this.nbo, bl = this.nbl;
-    for (let i = 0; i < m; i++) { const k = ids[i] * 3, o = i * 3, d = pu[i] * s; P[o] = sp[k] + sn[k] * d; P[o + 1] = sp[k + 1] + sn[k + 1] * d; P[o + 2] = sp[k + 2] + sn[k + 2] * d; }
-    for (let it = 0; it < this.rounds && this.fill; it++) {
-      T.set(P);
-      for (let i = 0; i < m; i++) {
-        const a = bo[i], b = bo[i + 1]; if (b - a < 3) continue; let x = 0, y = 0, z = 0; for (let e = a; e < b; e++) { const o = bl[e] * 3; x += T[o]; y += T[o + 1]; z += T[o + 2]; }
-        const c = 1 / (b - a), o = i * 3, k = ids[i] * 3, d = (x * c - T[o]) * sn[k] + (y * c - T[o + 1]) * sn[k + 1] + (z * c - T[o + 2]) * sn[k + 2];
-        if (d > 0) { const f = d * this.fill; P[o] += sn[k] * f; P[o + 1] += sn[k + 1] * f; P[o + 2] += sn[k + 2] * f; }
-      }
-    }
-    const I = this.tri; N.fill(0);
-    for (let t = 0, nt = I.length; t < nt; t += 3) {
-      const a = I[t] * 3, b2 = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b2] - P[a], uy = P[b2 + 1] - P[a + 1], uz = P[b2 + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b2] += nx; N[b2 + 1] += ny; N[b2 + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz;
-    }
-    for (let k = 0, n3 = m * 3; k < n3; k += 3) { const l = 1 / (Math.sqrt(N[k] * N[k] + N[k + 1] * N[k + 1] + N[k + 2] * N[k + 2]) || 1); N[k] *= l; N[k + 1] *= l; N[k + 2] *= l; }
-    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
-  }
+  apply(s) { KERNELS.shell(this.ka(s)); this.done(); } // (the math is KERNELS.shell's: js/kernels.js)
+  ka(s) { const S = this.skin, a = this._ka || (this._ka = { sp: S.kpos, sn: S.knor, ids: shareOf(this.ids), pos: this.kpos, nor: this.knor, push: shareOf(this.push), tmp: this.ktmp, nbo: shareOf(this.nbo), nbl: shareOf(this.nbl), tri: shareOf(this.tri), rounds: this.rounds, fill: this.fill, s: 1 }); a.s = s; return a; }
+  done() { if (this.kpos !== this.pos) { this.pos.set(this.kpos); this.nor.set(this.knor); } this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true; }
 }
 
 // FB-1178: one garment from the fitted seat into the loose legs. Shared vertices and normals replace overlapping cut edges.
@@ -1478,20 +1427,21 @@ class Trousers {
     const P=this.pos,N=this.nor,a=b.a*3,c=b.b*3,d=b.c*3;point.set(P[a]*b.x+P[c]*b.y+P[d]*b.z,P[a+1]*b.x+P[c+1]*b.y+P[d+1]*b.z,P[a+2]*b.x+P[c+2]*b.y+P[d+2]*b.z);
     normal.set(N[a]*b.x+N[c]*b.y+N[d]*b.z,N[a+1]*b.x+N[c+1]*b.y+N[d+1]*b.z,N[a+2]*b.x+N[c+2]*b.y+N[d+2]*b.z).normalize();
   }
-  apply(scale) {
-    if(!this.ready)this.init();const P=this.pos,N=this.nor;
-    for(const s of this.sources)P.set(s.pos.subarray((s.first||0)*3,(s.first||0)*3+s.n*3),s.offset*3);
-    for(const e of this.ease)for(let k=0;k<3;k++){const Q=e.pos,q=lerp(lerp(Q[e.a*3+k],Q[e.b*3+k],e.v),lerp(Q[e.c*3+k],Q[e.d*3+k],e.v),e.u);P[e.out*3+k]=lerp(P[e.out*3+k],q,e.w);}
-    for(const j of this.joins)for(let k=0;k<3;k++){const a=P[j.a*3+k],b=lerp(P[j.b*3+k],P[j.c*3+k],j.f);P[j.out*3+k]=lerp(a,b,j.t);}
-    const Q=this.scratch,sh=this.shell,SP=sh.skin.pos,SN=sh.skin.nor;
-    const sI=this.smI,sW=this.smW,sO=this.smO,sN=this.smN,ns=sI.length;
-    for(let pass=0;pass<8;pass++){Q.set(P);for(let q=0;q<ns;q++){const a=sO[q],b=sO[q+1],c=b-a,o=sI[q]*3,w=sW[q];let x=0,y=0,z=0;for(let e=a;e<b;e++){const m=sN[e]*3;x+=P[m];y+=P[m+1];z+=P[m+2];}Q[o]=P[o]+(x/c-P[o])*w;Q[o+1]=P[o+1]+(y/c-P[o+1])*w;Q[o+2]=P[o+2]+(z/c-P[o+2])*w;}P.set(Q);
-      // Contact is resolved during each relaxation step, so its correction is spread into the next one.
-      for(let i=0;i<sh.ids.length;i++){const a=i*3,b=sh.ids[i]*3,nx=SN[b],ny=SN[b+1],nz=SN[b+2],d=(P[a]-SP[b])*nx+(P[a+1]-SP[b+1])*ny+(P[a+2]-SP[b+2])*nz,push=Math.max(0,sh.push[i]*scale-d);P[a]+=nx*push;P[a+1]+=ny*push;P[a+2]+=nz*push;}}
-    N.fill(0);const I=this.tri;
-    for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-      N[a]+=nx;N[a+1]+=ny;N[a+2]+=nz;N[b]+=nx;N[b+1]+=ny;N[b+2]+=nz;N[c]+=nx;N[c+1]+=ny;N[c+2]+=nz;}
-    for(let i=0;i<N.length;i+=3){const k=1/(Math.hypot(N[i],N[i+1],N[i+2])||1);N[i]*=k;N[i+1]*=k;N[i+2]*=k;}
+  // (the math is KERNELS.trousers's, js/kernels.js: the sources, the eased rows and the joins flattened once into arrays a worker can read; b0,
+  // b1 the legs' cloth as drawn this frame)
+  apply(scale) { KERNELS.trousers(this.ka(scale, this.legs[0].l.pos, this.legs[1].l.pos)); this.done(); }
+  ka(scale, b0, b1) {
+    if (!this.ready) this.init(); let a = this._ka;
+    if (!a) { const sh = this.shell, bi = (pos) => pos === sh.pos ? 0 : this.legs.findIndex((p) => p.l.pos === pos) + 1, K = (n, v) => Jobs.shared ? Jobs.f32(n) : v, n = this.pos.length;
+      this.kP = K(n, this.pos); this.kN = K(n, this.nor); this.kQ = K(n, this.scratch);
+      a = this._ka = { P: this.kP, N: this.kN, Q: this.kQ, bufs: [sh.kpos, null, null], src: shareOf(Int32Array.from(this.sources.flatMap((x) => [bi(x.pos), x.offset, x.n, x.first || 0]))),
+        eI: shareOf(Int32Array.from(this.ease.flatMap((e) => [e.out, bi(e.pos), e.a, e.b, e.c, e.d]))), eF: shareOf(Float64Array.from(this.ease.flatMap((e) => [e.u, e.v, e.w]))),
+        jI: shareOf(Int32Array.from(this.joins.flatMap((j) => [j.out, j.a, j.b, j.c]))), jF: shareOf(Float64Array.from(this.joins.flatMap((j) => [j.f, j.t]))),
+        smI: shareOf(this.smI), smW: shareOf(this.smW), smO: shareOf(this.smO), smN: shareOf(this.smN), SP: sh.skin.kpos, SN: sh.skin.knor, ids: sh.ka(1).ids, push: sh.ka(1).push, tri: shareOf(this.tri), scale: 1 }; }
+    a.bufs[1] = b0; a.bufs[2] = b1; a.scale = scale; return a;
+  }
+  done() {
+    if (this.kP !== this.pos) { this.pos.set(this.kP); this.nor.set(this.kN); }
     this.geo.attributes.position.needsUpdate=this.geo.attributes.normal.needsUpdate=true;
     this.shell.mesh.visible=false;for(const p of this.legs)p.l.mesh.visible=false;this.mesh.visible=true;
   }
@@ -1867,6 +1817,9 @@ const EyeAccent = {
 };
 
 class HeroFigure extends Figure {
+  // the bodies a worker is finishing (bodyStart), finished before anything is drawn: R.render
+  static pending = new Set();
+  static finishAll() { for (const f of HeroFigure.pending) f.bodyFinish(); }
   constructor(build, look, opts) {
     super(build, { ...opts, katana: 'hero' }); // (the heroes' katana, rig.js: katanaGeometry)
     this.look = look; this.mats = []; this.lofts = []; this.ropes = []; this.lastT = null; this.vel = new V3(); this.lastPos = null; this.speedK = 0;
@@ -2139,8 +2092,65 @@ class HeroFigure extends Figure {
     a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = cf.max ?? 0.2; a.shape = cf.shape ?? 0.03; a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = cf.hold || 0; a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
     p.cwarm = true; p.job = Jobs.run('cloth', a); return true;
   }
+  // the body after its rings' frames (2026-11-04, the body's cost): the cloth's jobs, the calm cloth's smoothing, the skin, the shells and
+  // the trousers, as one job (KERNELS.body) a worker does while the frame goes on when the figure is drawn by the play (defer: the player and
+  // the partner, finished at the next draw, R.render: HeroFigure.finishAll; window.__bodyInline keeps it here, to compare), else here and now in the same order; bodyFinish draws what it
+  // made and places what sits on it (the core, the trousers' straps)
+  bodyStart(s, bre, ent) {
+    const cl = this._cloth || (this._cloth = []), A = this._ba || (this._ba = { wait: [], flags: null, smooth: [], skin: null, shells: [], trousers: null }), T = this.trousers;
+    A.wait.length = 0; A.smooth.length = 0; A.shells.length = 0; let ok = (ent === Player || (typeof Partner !== 'undefined' && ent === Partner)) && Jobs.on && Jobs.shared && !window.__bodyInline;
+    for (const p of cl) {
+      A.wait.push(p.job); const n = p.cx.length;
+      if (p.calm && (CLOTH_CALM.tau > 0 || (window.__clothCfg && window.__clothCfg.tau > 0))) {
+        const tau = (window.__clothCfg && window.__clothCfg.tau) ?? CLOTH_CALM.tau, c = p.csa || (p.csa = { cx: p.cx, T: p.cT, D: null, pos: p.csm || (p.csm = Jobs.shared ? Jobs.f32(n) : p.l.pos), k: 0, init: false });
+        c.init = !p.coff || p.coff.length !== n; if (c.init) p.coff = Jobs.f32(n); c.D = p.coff; c.k = 1 - Math.exp(-(p.cdt || 0.016) / tau); A.smooth.push(c); p.cout = c.pos;
+      } else p.cout = p.cx;
+    }
+    const lb = (p) => (p.job !== undefined && cl.includes(p) ? p.cout : p.l.pos);
+    A.skin = this.skin.ka(s, bre); if (this.shells) for (const sh of this.shells) A.shells.push(sh.ka(s)); A.trousers = T ? T.ka(s, lb(T.legs[0]), lb(T.legs[1])) : null; A.flags = Jobs.flags;
+    if (ok) ok = this.skin.kpos.buffer instanceof SharedArrayBuffer && (!T || (T.kP.buffer instanceof SharedArrayBuffer && A.trousers.bufs.every((b) => b.buffer instanceof SharedArrayBuffer)));
+    if (ok) { this._bj = Jobs.run('body', A); HeroFigure.pending.add(this); }
+    else { for (const p of cl) Jobs.join(p.job); A.wait.length = 0; KERNELS.body(A); this._bj = -1; }
+    this._bpend = true;
+  }
+  bodyFinish() {
+    if (!this._bpend) return; this._bpend = false; Jobs.join(this._bj); this._bj = -1; HeroFigure.pending.delete(this);
+    const cl = this._cloth; for (const p of cl) this.clothFinish(p); cl.length = 0; // (a cloth part is drawn when its job is joined)
+    this.skin.done(); if (this.shells) for (const sh of this.shells) sh.done(); if (this.trousers) this.trousers.done();
+    this.coreAt(); if (this._straps && this._straps.length) { const x = this._sx0; for (const r of this._straps) this.strapAt(r, x.J, this._X, this._Z, x.o, x.wind, x.dt, x.s, x.spd, x.tt); this._straps.length = 0; }
+  }
+  coreAt() {
+    const c = this.core; if (!c || !c.due) return; c.due = false; const cz = c.z, cr = c.r, cx = c.x, s = c.s, Tn = c.tn;
+    const P = this.skin.pos, N = this.skin.nor, k = c.k * 3; cz.set(N[k], N[k + 1], N[k + 2]); this.coreM.position.set(P[k], P[k + 1], P[k + 2]).addScaledVector(cz, 0.0025 * s); cr.copy(Tn).addScaledVector(cz, -Tn.dot(cz)).normalize(); cx.crossVectors(cr, cz);
+    _m4.makeBasis(cx, cr, cz); this.coreM.quaternion.setFromRotationMatrix(_m4); this.coreM.scale.setScalar(s);
+  }
+  // a trouser strap, from its point on the leg's cloth (J: the joints it hangs by as they were when the body was posed: bodyFinish's)
+  strapAt(r, J, X, Z, o, wind, dt, s, spd, tt) {
+      // the trousers' straps: from their point on the leg's cloth as it lies now, out of the trousers' own girth, flat webbing lying
+        // along it, a clip at the end catching the light
+        const p = r.strap, l = p.l, Rn = l.R, Cn = l.C, S2 = l.closed ? Cn - 1 : Cn, i = Math.round(clamp01((r.u - p.u0) / (p.u1 - p.u0)) * (Rn - 1)), j = Math.round(((((r.th / TAU) % 1) + 1) % 1) * S2) % S2, k = (i * Cn + j) * 3, LP = l.pos, LN = l.nor;
+        const nrm = this._sn || (this._sn = new V3()); nrm.set(LN[k], LN[k + 1], LN[k + 2]); _da.set(LP[k], LP[k + 1], LP[k + 2]); const cc = this._sc || (this._sc = new V3()); cc.copy(J[p.ch === 'legR' ? 'hpR' : 'hpL']); if (nrm.dot(_db.subVectors(_da, cc)) < 0) nrm.negate();
+        if(this.trousers){if(!r.clothBind)r.clothBind=this.trousers.bind(_da);this.trousers.sample(r.clothBind,_da,nrm);}
+        if (r.tab) { // (its tab: flat on the cloth there, across the thigh, the strap coming out from under it)
+          const ty = this._ty || (this._ty = new V3()), tx = this._tx || (this._tx = new V3()); ty.subVectors(cc, J[p.ch === 'legR' ? 'knR' : 'knL']); ty.addScaledVector(nrm, -ty.dot(nrm)).normalize(); tx.crossVectors(ty, nrm);
+          _m4.makeBasis(tx, ty, nrm); r.tab.quaternion.setFromRotationMatrix(_m4); r.tab.position.copy(_da).addScaledVector(nrm, 0.0035 * s).addScaledVector(ty, -0.004 * s); r.tab.scale.setScalar(s); }
+        _da.addScaledVector(nrm, 0.006 * s);
+        if (r.fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
+        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 11, drag: 0.13, flutter: 2 + spd * 0.8, time: tt + r.u * 7 + r.th, wind: [wind[0] * 0.6 - J.F.x * 0.25, 0.2, wind[2] * 0.6 - J.F.z * 0.25] }); // (webbing is heavier than a ribbon: it swings, it doesn't stream like a kite's tail)
+        const R2 = p.ch === 'legR', hp = R2 ? J.hpR : J.hpL, kn = R2 ? J.knR : J.knL, fo = R2 ? J.ftR : J.ftL, cp = this._scap || (this._scap = [new Float32Array(8), new Float32Array(8)]);
+        cp[0].set([hp.x, hp.y, hp.z, kn.x, kn.y, kn.z, 0.128 * s, 0.1 * s]); cp[1].set([kn.x, kn.y, kn.z, fo.x, fo.y, fo.z, 0.098 * s, 0.07 * s]);
+        const pts = r.a.pts, n = pts.length, X3 = this._sx || (this._sx = new Float32Array(3));
+        for (let q = 2; q < n; q++) { const pt = pts[q]; X3[0] = pt.x; X3[1] = pt.y; X3[2] = pt.z; for (const c of cp) this.pushOut(X3, 0, c); const dx = X3[0] - pt.x, dy = X3[1] - pt.y, dz = X3[2] - pt.z; pt.x += dx; pt.y += dy; pt.z += dz; pt.px += dx; pt.py += dy; pt.pz += dz; }
+        r.a.cap(1);
+        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3());
+        for (let q = 0; q < n; q++) { const a = pts[Math.max(0, q - 1)], e = pts[Math.min(n - 1, q + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); rf.crossVectors(nrm, tg); if (rf.lengthSq() < 1e-6) rf.copy(J.Rt); limbFrame(tg, rf, X, Z); const w = 0.0125 * s;
+          r.tube.ring(q, pts[q], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w * 0.16; return _LV; }); }
+        r.tube.commit();
+        const e = pts[n - 1], e2 = pts[n - 2]; tg.set(e.x - e2.x, e.y - e2.y, e.z - e2.z).normalize(); r.clip.position.set(e.x, e.y, e.z).addScaledVector(tg, 0.006 * s); limbFrame(tg, rf, X, Z); _m4.makeBasis(X, Z, tg); r.clip.quaternion.setFromRotationMatrix(_m4); r.clip.scale.setScalar(s);
+  }
   clothJoin() { if (this._cloth && this._cloth.length) { for (const p of this._cloth) this.clothFinish(p); this._cloth.length = 0; } }
-  clothFinish(p) { Jobs.join(p.job); p.job = -1; if (p.calm && (CLOTH_CALM.tau > 0 || (window.__clothCfg && window.__clothCfg.tau > 0))) this.clothSmooth(p); else p.l.pos.set(p.cx); p.l.commit(); } // (the loft draws the cloth)
+  // (p.cout: the cloth as the body's job left it, smoothed or not: bodyStart)
+  clothFinish(p) { Jobs.join(p.job); p.job = -1; if (p.cout) { if (p.cout !== p.l.pos) p.l.pos.set(p.cout); p.cout = null; p.l.commit(); return; } if (p.calm && (CLOTH_CALM.tau > 0 || (window.__clothCfg && window.__clothCfg.tau > 0))) this.clothSmooth(p); else p.l.pos.set(p.cx); p.l.commit(); } // (the loft draws the cloth)
   // calm (Vee's animation pass): what's drawn is the leg's shape plus the cloth's own offset from it smoothed over tau seconds: the leg's motion
   // passes untouched, the cloth's swing and trail stay, its frame-to-frame jolts are filtered out (the slow-motion look at full speed)
   clothSmooth(p) {
@@ -2155,6 +2165,7 @@ class HeroFigure extends Figure {
   }
 
   update(J, ent) {
+    if (this._bpend) this.bodyFinish(); // (drawn again before the last frame's body was finished: finish it first)
     EyeAccent.step(ent);
     super.update(J, ent);
     const on = true; for (const m of this.prim) m.visible = false; this.dress.visible = true; if (this.acc.headband) this.acc.headband.visible = false; // (always dressed: the ink capsules went, 2026-10-07)
@@ -2291,8 +2302,7 @@ class HeroFigure extends Figure {
       this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set(0.009 * s, 0.007 * s, 0.005 * s);
     }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
-    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); this.clothJoin(); if(this.trousers)this.trousers.apply(s); }
-    this.clothJoin();
+    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.bodyStart(s, bre, ent); } else this.clothJoin();
     if (this.consoleM) { // his console: on the outside of the left forearm, toward the wrist, lying along it, its face out and a little back (to
       // the play camera behind him; up when the forearm crosses his chest)
       const ch = this.chains.armL, at = ch.at(0.78 * ch.L), cg = this.consoleM, o = this._cso || (this._cso = [new V3(), new V3(), new V3()]), [ou, al, sd] = o;
@@ -2306,9 +2316,8 @@ class HeroFigure extends Figure {
     if (this.core) { // (after the skin has moved this frame) the core, on the small of the back, a hair proud of it, facing out; the Weight brightens it and quickens the lines' pulse
       const c = this.core, cz = c.z || (c.z = new V3()), cr = c.r || (c.r = new V3()), cx = c.x || (c.x = new V3()); torsoFrame(c.v);
       if (c.k === undefined) c.k = this.skin ? c.find(this.skin.b) : -1;
-      if (this.skin && c.k >= 0) { const P = this.skin.pos, N = this.skin.nor, k = c.k * 3; cz.set(N[k], N[k + 1], N[k + 2]); this.coreM.position.set(P[k], P[k + 1], P[k + 2]).addScaledVector(cz, 0.0025 * s); cr.copy(Tn).addScaledVector(cz, -Tn.dot(cz)).normalize(); cx.crossVectors(cr, cz); }
-      else { const q = xsec(c.v, Math.PI * 1.5, 0.0025); this.coreM.position.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); cz.copy(Z).negate(); cr.copy(Tn); cx.crossVectors(cr, cz); }
-      _m4.makeBasis(cx, cr, cz); this.coreM.quaternion.setFromRotationMatrix(_m4); this.coreM.scale.setScalar(s);
+      if (this.skin && c.k >= 0) { (c.tn || (c.tn = new V3())).copy(Tn); c.s = s; c.due = true; } // (placed on the skin once it has moved this frame: coreAt, from bodyFinish)
+      else { const q = xsec(c.v, Math.PI * 1.5, 0.0025); this.coreM.position.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); cz.copy(Z).negate(); cr.copy(Tn); cx.crossVectors(cr, cz);  _m4.makeBasis(cx, cr, cz); this.coreM.quaternion.setFromRotationMatrix(_m4); this.coreM.scale.setScalar(s); }
       const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk), L = FX.lit, U = this.mSuit.uniforms;
       c.ring.material.color.copy(c.col).multiplyScalar(L * (1.3 + 1.7 * wt)); c.dot.material.color.copy(c.col).multiplyScalar(L * (1.8 + 2.2 * wt)); c.disc.material.color.copy(c.col).multiplyScalar(L * (0.16 + 0.4 * wt));
       U.uLineI.value = 0.55 + 1.2 * wt; U.uTI.value = Settings.get('bodyMarks'); this.lineT = (this.lineT || 0) + dt * (0.22 + 0.9 * wt); U.uLineT.value = this.lineT % 1000;
@@ -2470,6 +2479,7 @@ class HeroFigure extends Figure {
     // the ropes: the ponytail, the wrap's ends trailing from the back of the ankles, the drawstrings
     const wind = [World.wind * 2 - this.vel.x * 3, 0.6, -this.vel.z * 3], o = { gravity: 4.5, wind, drag: 0.08, flutter: 14 + spd * 2.4, time: tt, floor: ent.y + 0.02 };
     const wk = streakGlow(ent === Player ? Combat.streak : ent.net && ent.net.sk); // the streak's glow (his rig's screen; Vee's is her blade, player.js)
+    { const x = this._sx0 || (this._sx0 = { J: { hpR: new V3(), hpL: new V3(), knR: new V3(), knL: new V3(), ftR: new V3(), ftL: new V3(), F: new V3(), Rt: new V3() } }); for (const k in x.J) x.J[k].copy(J[k]); x.o = o; x.wind = wind; x.dt = dt; x.s = s; x.spd = spd; x.tt = tt; } // (what the straps hang by: strapAt)
     for (const r of this.ropes) {
       const fresh = !r.ok; r.ok = true;
       if (r.hair) {
@@ -2513,29 +2523,7 @@ class HeroFigure extends Figure {
           r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * (0.0008 * s); return _LV; }); }
         r.tube.commit(); continue;
       }
-      if (r.strap) { // the trousers' straps: from their point on the leg's cloth as it lies now, out of the trousers' own girth, flat webbing lying
-        // along it, a clip at the end catching the light
-        const p = r.strap, l = p.l, Rn = l.R, Cn = l.C, S2 = l.closed ? Cn - 1 : Cn, i = Math.round(clamp01((r.u - p.u0) / (p.u1 - p.u0)) * (Rn - 1)), j = Math.round(((((r.th / TAU) % 1) + 1) % 1) * S2) % S2, k = (i * Cn + j) * 3, LP = l.pos, LN = l.nor;
-        const nrm = this._sn || (this._sn = new V3()); nrm.set(LN[k], LN[k + 1], LN[k + 2]); _da.set(LP[k], LP[k + 1], LP[k + 2]); const cc = this._sc || (this._sc = new V3()); cc.copy(J[p.ch === 'legR' ? 'hpR' : 'hpL']); if (nrm.dot(_db.subVectors(_da, cc)) < 0) nrm.negate();
-        if(this.trousers){if(!r.clothBind)r.clothBind=this.trousers.bind(_da);this.trousers.sample(r.clothBind,_da,nrm);}
-        if (r.tab) { // (its tab: flat on the cloth there, across the thigh, the strap coming out from under it)
-          const ty = this._ty || (this._ty = new V3()), tx = this._tx || (this._tx = new V3()); ty.subVectors(cc, J[p.ch === 'legR' ? 'knR' : 'knL']); ty.addScaledVector(nrm, -ty.dot(nrm)).normalize(); tx.crossVectors(ty, nrm);
-          _m4.makeBasis(tx, ty, nrm); r.tab.quaternion.setFromRotationMatrix(_m4); r.tab.position.copy(_da).addScaledVector(nrm, 0.0035 * s).addScaledVector(ty, -0.004 * s); r.tab.scale.setScalar(s); }
-        _da.addScaledVector(nrm, 0.006 * s);
-        if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
-        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 11, drag: 0.13, flutter: 2 + spd * 0.8, time: tt + r.u * 7 + r.th, wind: [wind[0] * 0.6 - J.F.x * 0.25, 0.2, wind[2] * 0.6 - J.F.z * 0.25] }); // (webbing is heavier than a ribbon: it swings, it doesn't stream like a kite's tail)
-        const R2 = p.ch === 'legR', hp = R2 ? J.hpR : J.hpL, kn = R2 ? J.knR : J.knL, fo = R2 ? J.ftR : J.ftL, cp = this._scap || (this._scap = [new Float32Array(8), new Float32Array(8)]);
-        cp[0].set([hp.x, hp.y, hp.z, kn.x, kn.y, kn.z, 0.128 * s, 0.1 * s]); cp[1].set([kn.x, kn.y, kn.z, fo.x, fo.y, fo.z, 0.098 * s, 0.07 * s]);
-        const pts = r.a.pts, n = pts.length, X3 = this._sx || (this._sx = new Float32Array(3));
-        for (let q = 2; q < n; q++) { const pt = pts[q]; X3[0] = pt.x; X3[1] = pt.y; X3[2] = pt.z; for (const c of cp) this.pushOut(X3, 0, c); const dx = X3[0] - pt.x, dy = X3[1] - pt.y, dz = X3[2] - pt.z; pt.x += dx; pt.y += dy; pt.z += dz; pt.px += dx; pt.py += dy; pt.pz += dz; }
-        r.a.cap(1);
-        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3());
-        for (let q = 0; q < n; q++) { const a = pts[Math.max(0, q - 1)], e = pts[Math.min(n - 1, q + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); rf.crossVectors(nrm, tg); if (rf.lengthSq() < 1e-6) rf.copy(J.Rt); limbFrame(tg, rf, X, Z); const w = 0.0125 * s;
-          r.tube.ring(q, pts[q], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w * 0.16; return _LV; }); }
-        r.tube.commit();
-        const e = pts[n - 1], e2 = pts[n - 2]; tg.set(e.x - e2.x, e.y - e2.y, e.z - e2.z).normalize(); r.clip.position.set(e.x, e.y, e.z).addScaledVector(tg, 0.006 * s); limbFrame(tg, rf, X, Z); _m4.makeBasis(X, Z, tg); r.clip.quaternion.setFromRotationMatrix(_m4); r.clip.scale.setScalar(s);
-        continue;
-      }
+      if (r.strap) { r.fresh = fresh; (this._straps || (this._straps = [])).push(r); continue; } // (on the trousers as they lie once the body is done: strapAt, from bodyFinish)
       if (r.tail) { // his wraps' ends: two from a knot where each wrap finishes, on the outside of the ankle and of the wrist; flat, cut square, turning
         // a quarter down their length so they show from the front and the side
         const leg = r.tail[0] === 'l', R2 = r.tail.endsWith('R'), sg = R2 ? 1 : -1, ch = this.chains[r.tail], u = leg ? 0.88 : 0.95, at = ch.at(u * ch.L), Rt = leg ? J.Rt : J.cRt;
@@ -2568,6 +2556,7 @@ class HeroFigure extends Figure {
       this.screen.position.copy(at.p).addScaledVector(_da, 0.071 * s); this.screen.scale.setScalar(s);
       this.screen.material.color.set('#8a4e16').lerp(_cg.set('#ffe0a0'), wk).multiplyScalar(FX.lit * (0.7 + 0.9 * wk));
     }
+    if (!HeroFigure.pending.has(this)) this.bodyFinish();
   }
 }
 // the leg's own radius down a trouser leg (u 0 the hip, 1 the ankle): the cloth's capsules' (clothCaps: thigh, knee, calf, ankle)

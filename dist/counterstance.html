@@ -5810,6 +5810,101 @@ KERNELS.cloth = function cloth(a) {
   if (a.closed) for (let i = 0; i < R; i++) { const p = i * C * 3, q = (i * C + S) * 3; X[q] = X[p]; X[q + 1] = X[p + 1]; X[q + 2] = X[p + 2]; }
 };
 
+// A dressed hero's body after its rings' frames (dress.js; moved here unchanged on 2026-11-04 so a worker can do it while the main thread
+// draws the rest of the frame): the one skin (Skin.apply), the shells over it (Shell.apply), the trousers sewn onto the cloth (Trousers.apply)
+// and the calm cloth's smoothing (clothSmooth). dress.js calls the same functions when it runs them itself, so the body is the same either way.
+// skin a: { B: { F0, nS, p0, br, cnt, ii, ww, n, idx }, F, M, Q, pos, nor, s, bre }: every vertex to where its rows' frames carry it
+KERNELS.skin = function skin(a) {
+    const B = a.B, F = a.F, F0 = B.F0, M = a.M, Q = a.Q, s = a.s, bre = a.bre, is = 1 / s;
+    for (let k = 0, nS = B.nS; k < nS; k++) {
+      const o = k * 12, Xx = F[o + 3], Xy = F[o + 4], Xz = F[o + 5], Tx = F[o + 6], Ty = F[o + 7], Tz = F[o + 8], Zx = F[o + 9], Zy = F[o + 10], Zz = F[o + 11];
+      const ax = F0[o + 3], ay = F0[o + 4], az = F0[o + 5], bx = F0[o + 6], by = F0[o + 7], bz = F0[o + 8], cx = F0[o + 9], cy = F0[o + 10], cz = F0[o + 11];
+      // R = [X T Z][X0 T0 Z0]ᵀ (the ring's turn from the bind pose), t = C/s − R·C0
+      const r00 = Xx * ax + Tx * bx + Zx * cx, r01 = Xx * ay + Tx * by + Zx * cy, r02 = Xx * az + Tx * bz + Zx * cz;
+      const r10 = Xy * ax + Ty * bx + Zy * cx, r11 = Xy * ay + Ty * by + Zy * cy, r12 = Xy * az + Ty * bz + Zy * cz;
+      const r20 = Xz * ax + Tz * bx + Zz * cx, r21 = Xz * ay + Tz * by + Zz * cy, r22 = Xz * az + Tz * bz + Zz * cz;
+      const tx = F[o] * is - (r00 * F0[o] + r01 * F0[o + 1] + r02 * F0[o + 2]), ty = F[o + 1] * is - (r10 * F0[o] + r11 * F0[o + 1] + r12 * F0[o + 2]), tz = F[o + 2] * is - (r20 * F0[o] + r21 * F0[o + 1] + r22 * F0[o + 2]);
+      M[o] = r00; M[o + 1] = r01; M[o + 2] = r02; M[o + 3] = r10; M[o + 4] = r11; M[o + 5] = r12; M[o + 6] = r20; M[o + 7] = r21; M[o + 8] = r22; M[o + 9] = tx; M[o + 10] = ty; M[o + 11] = tz;
+      let qx, qy, qz, qw; const tr = r00 + r11 + r22;
+      if (tr > 0) { const S = 0.5 / Math.sqrt(tr + 1); qw = 0.25 / S; qx = (r21 - r12) * S; qy = (r02 - r20) * S; qz = (r10 - r01) * S; }
+      else if (r00 > r11 && r00 > r22) { const S = 2 * Math.sqrt(1 + r00 - r11 - r22); qw = (r21 - r12) / S; qx = 0.25 * S; qy = (r01 + r10) / S; qz = (r02 + r20) / S; }
+      else if (r11 > r22) { const S = 2 * Math.sqrt(1 + r11 - r00 - r22); qw = (r02 - r20) / S; qx = (r01 + r10) / S; qy = 0.25 * S; qz = (r12 + r21) / S; }
+      else { const S = 2 * Math.sqrt(1 + r22 - r00 - r11); qw = (r10 - r01) / S; qx = (r02 + r20) / S; qy = (r12 + r21) / S; qz = 0.25 * S; }
+      const q8 = k * 8; Q[q8] = qx; Q[q8 + 1] = qy; Q[q8 + 2] = qz; Q[q8 + 3] = qw;
+      Q[q8 + 4] = 0.5 * (tx * qw + ty * qz - tz * qy); Q[q8 + 5] = 0.5 * (ty * qw + tz * qx - tx * qz); Q[q8 + 6] = 0.5 * (tz * qw + tx * qy - ty * qx); Q[q8 + 7] = -0.5 * (tx * qx + ty * qy + tz * qz);
+    }
+    const P0 = B.p0, BR = B.br, cnt = B.cnt, II = B.ii, WW = B.ww, pos = a.pos, nor = a.nor;
+    for (let v = 0, n = B.n; v < n; v++) {
+      const v3 = v * 3, px = P0[v3] + BR[v3] * bre, py = P0[v3 + 1] + BR[v3 + 1] * bre, pz = P0[v3 + 2] + BR[v3 + 2] * bre, c = cnt[v], v6 = v * 6;
+      if (c === 1) { const o = II[v6] * 12; pos[v3] = (M[o] * px + M[o + 1] * py + M[o + 2] * pz + M[o + 9]) * s; pos[v3 + 1] = (M[o + 3] * px + M[o + 4] * py + M[o + 5] * pz + M[o + 10]) * s; pos[v3 + 2] = (M[o + 6] * px + M[o + 7] * py + M[o + 8] * pz + M[o + 11]) * s; continue; }
+      // dual quaternion blend (each turned to the first's side of the sphere), normalised; then p' = p + 2r×(r×p + w·p) + 2(w·d − dw·r + r×d)
+      const q0 = II[v6] * 8; let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0;
+      for (let e = 0; e < c; e++) { const q = II[v6 + e] * 8; let w = WW[v6 + e]; if (Q[q] * Q[q0] + Q[q + 1] * Q[q0 + 1] + Q[q + 2] * Q[q0 + 2] + Q[q + 3] * Q[q0 + 3] < 0) w = -w; rx += Q[q] * w; ry += Q[q + 1] * w; rz += Q[q + 2] * w; rw += Q[q + 3] * w; dx += Q[q + 4] * w; dy += Q[q + 5] * w; dz += Q[q + 6] * w; dw += Q[q + 7] * w; }
+      const il = 1 / Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw); rx *= il; ry *= il; rz *= il; rw *= il; dx *= il; dy *= il; dz *= il; dw *= il;
+      const ax = ry * pz - rz * py + rw * px, ay = rz * px - rx * pz + rw * py, az = rx * py - ry * px + rw * pz;
+      pos[v3] = (px + 2 * (ry * az - rz * ay) + 2 * (rw * dx - dw * rx + ry * dz - rz * dy)) * s; pos[v3 + 1] = (py + 2 * (rz * ax - rx * az) + 2 * (rw * dy - dw * ry + rz * dx - rx * dz)) * s; pos[v3 + 2] = (pz + 2 * (rx * ay - ry * ax) + 2 * (rw * dz - dw * rz + rx * dy - ry * dx)) * s;
+    }
+    // the normals from the surface as it now lies (each triangle's, by its area, to its corners), as the lofts make theirs: a normal
+    // turned with the blend no longer fits a stretched armpit, and the rim lit it up in patches with the arms overhead
+    const I = B.idx; nor.fill(0);
+    for (let t = 0, nt = I.length; t < nt; t += 3) {
+      const a = I[t] * 3, b2 = I[t + 1] * 3, c = I[t + 2] * 3, ux = pos[b2] - pos[a], uy = pos[b2 + 1] - pos[a + 1], uz = pos[b2 + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      nor[a] += nx; nor[a + 1] += ny; nor[a + 2] += nz; nor[b2] += nx; nor[b2 + 1] += ny; nor[b2 + 2] += nz; nor[c] += nx; nor[c + 1] += ny; nor[c + 2] += nz;
+    }
+    for (let k = 0, n3 = B.n * 3; k < n3; k += 3) { const l = 1 / (Math.sqrt(nor[k] * nor[k] + nor[k + 1] * nor[k + 1] + nor[k + 2] * nor[k + 2]) || 1); nor[k] *= l; nor[k + 1] *= l; nor[k + 2] *= l; }
+};
+// shell a: { sp, sn (the skin's), ids, pos, nor, push, tmp, nbo, nbl, tri, rounds, fill, s }: out along the skin's normals, the hollows bridged
+KERNELS.shell = function shell(a) {
+    const sp = a.sp, sn = a.sn, ids = a.ids, m = ids.length, P = a.pos, N = a.nor, pu = a.push, T = a.tmp, bo = a.nbo, bl = a.nbl, s = a.s, rounds = a.rounds, fill = a.fill;
+    for (let i = 0; i < m; i++) { const k = ids[i] * 3, o = i * 3, d = pu[i] * s; P[o] = sp[k] + sn[k] * d; P[o + 1] = sp[k + 1] + sn[k + 1] * d; P[o + 2] = sp[k + 2] + sn[k + 2] * d; }
+    for (let it = 0; it < rounds && fill; it++) {
+      T.set(P);
+      for (let i = 0; i < m; i++) {
+        const a = bo[i], b = bo[i + 1]; if (b - a < 3) continue; let x = 0, y = 0, z = 0; for (let e = a; e < b; e++) { const o = bl[e] * 3; x += T[o]; y += T[o + 1]; z += T[o + 2]; }
+        const c = 1 / (b - a), o = i * 3, k = ids[i] * 3, d = (x * c - T[o]) * sn[k] + (y * c - T[o + 1]) * sn[k + 1] + (z * c - T[o + 2]) * sn[k + 2];
+        if (d > 0) { const f = d * fill; P[o] += sn[k] * f; P[o + 1] += sn[k + 1] * f; P[o + 2] += sn[k + 2] * f; }
+      }
+    }
+    const I = a.tri; N.fill(0);
+    for (let t = 0, nt = I.length; t < nt; t += 3) {
+      const a = I[t] * 3, b2 = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b2] - P[a], uy = P[b2 + 1] - P[a + 1], uz = P[b2 + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b2] += nx; N[b2 + 1] += ny; N[b2 + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz;
+    }
+    for (let k = 0, n3 = m * 3; k < n3; k += 3) { const l = 1 / (Math.sqrt(N[k] * N[k] + N[k + 1] * N[k + 1] + N[k + 2] * N[k + 2]) || 1); N[k] *= l; N[k + 1] *= l; N[k + 2] *= l; }
+};
+// clothSmooth a: { cx (the cloth), T (its drawn shape), D (the kept offset), pos (out), k, init }: the calm cloth drawn as an eased offset
+KERNELS.clothSmooth = function clothSmooth(a) {
+  const n = a.cx.length, cx = a.cx, T = a.T, D = a.D, pos = a.pos, k = a.k;
+  if (a.init) for (let i = 0; i < n; i++) D[i] = cx[i] - T[i];
+  for (let i = 0; i < n; i++) { D[i] += (cx[i] - T[i] - D[i]) * k; pos[i] = T[i] + D[i]; }
+};
+// trousers a: { P, N, Q (out, its scratch), bufs [the shell's, the two legs'], src [buf, offset, n, first]..., eI [out, buf, a, b, c, d]...,
+// eF [u, v, w]..., jI [out, a, b, c]..., jF [f, t]..., smI, smW, smO, smN (the smoothing), SP, SN (the skin's), ids, push (the shell's), tri, scale }
+KERNELS.trousers = function trousers(a) {
+  const P = a.P, N = a.N, Q = a.Q, bufs = a.bufs, src = a.src, eI = a.eI, eF = a.eF, jI = a.jI, jF = a.jF, scale = a.scale;
+  for (let q = 0; q < src.length; q += 4) { const B = bufs[src[q]], f = src[q + 3] * 3; P.set(B.subarray(f, f + src[q + 2] * 3), src[q + 1] * 3); }
+  for (let q = 0, e = 0; q < eI.length; q += 6, e += 3) { const Qp = bufs[eI[q + 1]], o = eI[q] * 3, ea = eI[q + 2] * 3, eb = eI[q + 3] * 3, ec = eI[q + 4] * 3, ed = eI[q + 5] * 3, u = eF[e], v = eF[e + 1], w = eF[e + 2];
+    for (let k = 0; k < 3; k++) { const x0 = Qp[ea + k] + (Qp[eb + k] - Qp[ea + k]) * v, x1 = Qp[ec + k] + (Qp[ed + k] - Qp[ec + k]) * v, qq = x0 + (x1 - x0) * u; P[o + k] = P[o + k] + (qq - P[o + k]) * w; } }
+  for (let q = 0, e = 0; q < jI.length; q += 4, e += 2) { const o = jI[q] * 3, ja = jI[q + 1] * 3, jb = jI[q + 2] * 3, jc = jI[q + 3] * 3, f = jF[e], t = jF[e + 1];
+    for (let k = 0; k < 3; k++) { const x = P[ja + k], y = P[jb + k] + (P[jc + k] - P[jb + k]) * f; P[o + k] = x + (y - x) * t; } }
+  const SP = a.SP, SN = a.SN, ids = a.ids, push = a.push, sI = a.smI, sW = a.smW, sO = a.smO, sN = a.smN, ns = sI.length;
+  for (let pass = 0; pass < 8; pass++) { Q.set(P); for (let q = 0; q < ns; q++) { const a0 = sO[q], b0 = sO[q + 1], c = b0 - a0, o = sI[q] * 3, w = sW[q]; let x = 0, y = 0, z = 0; for (let e = a0; e < b0; e++) { const m = sN[e] * 3; x += P[m]; y += P[m + 1]; z += P[m + 2]; } Q[o] = P[o] + (x / c - P[o]) * w; Q[o + 1] = P[o + 1] + (y / c - P[o + 1]) * w; Q[o + 2] = P[o + 2] + (z / c - P[o + 2]) * w; } P.set(Q);
+    // (contact resolved during each relaxation step, so its correction is spread into the next one)
+    for (let i = 0; i < ids.length; i++) { const p = i * 3, b = ids[i] * 3, nx = SN[b], ny = SN[b + 1], nz = SN[b + 2], d = (P[p] - SP[b]) * nx + (P[p + 1] - SP[b + 1]) * ny + (P[p + 2] - SP[b + 2]) * nz, pu = Math.max(0, push[i] * scale - d); P[p] += nx * pu; P[p + 1] += ny * pu; P[p + 2] += nz * pu; } }
+  N.fill(0); const I = a.tri;
+  for (let t = 0; t < I.length; t += 3) { const p = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b] - P[p], uy = P[b + 1] - P[p + 1], uz = P[b + 2] - P[p + 2], vx = P[c] - P[p], vy = P[c + 1] - P[p + 1], vz = P[c + 2] - P[p + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    N[p] += nx; N[p + 1] += ny; N[p + 2] += nz; N[b] += nx; N[b + 1] += ny; N[b + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz; }
+  for (let i = 0; i < N.length; i += 3) { const k = 1 / (Math.hypot(N[i], N[i + 1], N[i + 2]) || 1); N[i] *= k; N[i + 1] *= k; N[i + 2] *= k; }
+};
+// body a: { wait [cloth job slots], flags, smooth [clothSmooth a...], skin, shells [shell a...], trousers }: the whole of it, in the main
+// thread's old order: the cloth's jobs waited for (they run on other workers), the calm cloth smoothed, the skin, the shells, the trousers
+KERNELS.body = function body(a) {
+  if (a.flags) for (const s of a.wait) { if (s < 0) continue; const t0 = Date.now(); while (Atomics.load(a.flags, s) === 0) if (Date.now() - t0 > 1000) break; }
+  for (const c of a.smooth) KERNELS.clothSmooth(c);
+  KERNELS.skin(a.skin); for (const sh of a.shells) KERNELS.shell(sh); if (a.trousers) KERNELS.trousers(a.trousers);
+};
+
 // ── js/jobs.js ──
 
 // ─── Jobs: the game's worker threads, for any kernel (CS-139, 2026-10-13; the kernels are js/kernels.js) ──────────────────────────────────
@@ -6537,6 +6632,7 @@ const R = {
   toUV(x, y, z) { _v1.set(x, y, z).project(this.camera); return [_v1.x * 0.5 + 0.5, _v1.y * 0.5 + 0.5, _v1.z < 1]; },
 
   render() {
+    if (typeof HeroFigure !== 'undefined') HeroFigure.finishAll(); // (the heroes' bodies a worker was finishing: dress.js bodyStart)
     const P = this.post.uniforms;
     P.uTime.value = Time.real;
     // impact frames: strip the world away, figures go flat ink, then invert
@@ -8717,6 +8813,8 @@ function ribbonPattern(m, ring = false) {
 }
 
 const _LV = [0, 0, 0], _XZ = [0, 0];
+// an array a worker can read: itself when it is already in shared memory (or nothing is shared), else a shared copy of it, made once
+const shareOf = (v) => { if (!Jobs.shared || !ArrayBuffer.isView(v) || v.buffer instanceof SharedArrayBuffer) return v; const c = new v.constructor(new SharedArrayBuffer(v.byteLength)); c.set(v); return c; };
 // ── a lofted surface: rings of vertices, each placed by its own frame; normals from the grid (cheap, smooth, every frame) ──
 class Loft {
   constructor(R, S, mat, closed = true) {
@@ -9787,7 +9885,7 @@ class Skin {
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(B.idx, 1));
     g.setAttribute('aPar', new THREE.BufferAttribute(skinParams(B), 4)); g.setAttribute('aRest', new THREE.BufferAttribute(skinChart(B), 4)); // (where each vertex lies on the body, and on the bind seen flat: the suit's lines)
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false;
-    this.F = new Float64Array(B.nS * 12); this.F.set(B.F0); this.M = new Float64Array(B.nS * 12); this.Q = new Float64Array(B.nS * 8);
+    this.F = Jobs.f64(B.nS * 12); this.F.set(B.F0); this.M = Jobs.f64(B.nS * 12); this.Q = Jobs.f64(B.nS * 8); this.kpos = Jobs.shared ? Jobs.f32(n * 3) : this.pos; this.knor = Jobs.shared ? Jobs.f32(n * 3) : this.nor; // (shared, so a worker can move it: bodyStart)
     this.pa = [0, 1, 2, 3, 4, 5].map(() => new V3()); this._t = new V3(); this._x = new V3(); this._tp = new V3();
   }
   showHead(v) { this.geo.setDrawRange(0, v ? Infinity : this.b.nBody * 3); }
@@ -9815,47 +9913,10 @@ class Skin {
   neck(ch, faceF, X, Z) { const q = this.b.parts[1]; for (let i = 0; i < q.n; i++) { const at = ch.at(ch.L * q.rp[i]); limbFrame(at.t, faceF, X, Z); putFrame(this.F, q.k0 + i, at.p, X, at.t, Z); } }
   // every vertex to where its rows' frames carry it: one row's move as a matrix, a blend of several as dual quaternions; s the body's
   // scale, bre the breath
-  apply(s, bre) {
-    const B = this.b, F = this.F, F0 = B.F0, M = this.M, Q = this.Q, is = 1 / s;
-    for (let k = 0, nS = B.nS; k < nS; k++) {
-      const o = k * 12, Xx = F[o + 3], Xy = F[o + 4], Xz = F[o + 5], Tx = F[o + 6], Ty = F[o + 7], Tz = F[o + 8], Zx = F[o + 9], Zy = F[o + 10], Zz = F[o + 11];
-      const ax = F0[o + 3], ay = F0[o + 4], az = F0[o + 5], bx = F0[o + 6], by = F0[o + 7], bz = F0[o + 8], cx = F0[o + 9], cy = F0[o + 10], cz = F0[o + 11];
-      // R = [X T Z][X0 T0 Z0]ᵀ (the ring's turn from the bind pose), t = C/s − R·C0
-      const r00 = Xx * ax + Tx * bx + Zx * cx, r01 = Xx * ay + Tx * by + Zx * cy, r02 = Xx * az + Tx * bz + Zx * cz;
-      const r10 = Xy * ax + Ty * bx + Zy * cx, r11 = Xy * ay + Ty * by + Zy * cy, r12 = Xy * az + Ty * bz + Zy * cz;
-      const r20 = Xz * ax + Tz * bx + Zz * cx, r21 = Xz * ay + Tz * by + Zz * cy, r22 = Xz * az + Tz * bz + Zz * cz;
-      const tx = F[o] * is - (r00 * F0[o] + r01 * F0[o + 1] + r02 * F0[o + 2]), ty = F[o + 1] * is - (r10 * F0[o] + r11 * F0[o + 1] + r12 * F0[o + 2]), tz = F[o + 2] * is - (r20 * F0[o] + r21 * F0[o + 1] + r22 * F0[o + 2]);
-      M[o] = r00; M[o + 1] = r01; M[o + 2] = r02; M[o + 3] = r10; M[o + 4] = r11; M[o + 5] = r12; M[o + 6] = r20; M[o + 7] = r21; M[o + 8] = r22; M[o + 9] = tx; M[o + 10] = ty; M[o + 11] = tz;
-      let qx, qy, qz, qw; const tr = r00 + r11 + r22;
-      if (tr > 0) { const S = 0.5 / Math.sqrt(tr + 1); qw = 0.25 / S; qx = (r21 - r12) * S; qy = (r02 - r20) * S; qz = (r10 - r01) * S; }
-      else if (r00 > r11 && r00 > r22) { const S = 2 * Math.sqrt(1 + r00 - r11 - r22); qw = (r21 - r12) / S; qx = 0.25 * S; qy = (r01 + r10) / S; qz = (r02 + r20) / S; }
-      else if (r11 > r22) { const S = 2 * Math.sqrt(1 + r11 - r00 - r22); qw = (r02 - r20) / S; qx = (r01 + r10) / S; qy = 0.25 * S; qz = (r12 + r21) / S; }
-      else { const S = 2 * Math.sqrt(1 + r22 - r00 - r11); qw = (r10 - r01) / S; qx = (r02 + r20) / S; qy = (r12 + r21) / S; qz = 0.25 * S; }
-      const q8 = k * 8; Q[q8] = qx; Q[q8 + 1] = qy; Q[q8 + 2] = qz; Q[q8 + 3] = qw;
-      Q[q8 + 4] = 0.5 * (tx * qw + ty * qz - tz * qy); Q[q8 + 5] = 0.5 * (ty * qw + tz * qx - tx * qz); Q[q8 + 6] = 0.5 * (tz * qw + tx * qy - ty * qx); Q[q8 + 7] = -0.5 * (tx * qx + ty * qy + tz * qz);
-    }
-    const P0 = B.p0, BR = B.br, cnt = B.cnt, II = B.ii, WW = B.ww, pos = this.pos, nor = this.nor;
-    for (let v = 0, n = B.n; v < n; v++) {
-      const v3 = v * 3, px = P0[v3] + BR[v3] * bre, py = P0[v3 + 1] + BR[v3 + 1] * bre, pz = P0[v3 + 2] + BR[v3 + 2] * bre, c = cnt[v], v6 = v * 6;
-      if (c === 1) { const o = II[v6] * 12; pos[v3] = (M[o] * px + M[o + 1] * py + M[o + 2] * pz + M[o + 9]) * s; pos[v3 + 1] = (M[o + 3] * px + M[o + 4] * py + M[o + 5] * pz + M[o + 10]) * s; pos[v3 + 2] = (M[o + 6] * px + M[o + 7] * py + M[o + 8] * pz + M[o + 11]) * s; continue; }
-      // dual quaternion blend (each turned to the first's side of the sphere), normalised; then p' = p + 2r×(r×p + w·p) + 2(w·d − dw·r + r×d)
-      const q0 = II[v6] * 8; let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0;
-      for (let e = 0; e < c; e++) { const q = II[v6 + e] * 8; let w = WW[v6 + e]; if (Q[q] * Q[q0] + Q[q + 1] * Q[q0 + 1] + Q[q + 2] * Q[q0 + 2] + Q[q + 3] * Q[q0 + 3] < 0) w = -w; rx += Q[q] * w; ry += Q[q + 1] * w; rz += Q[q + 2] * w; rw += Q[q + 3] * w; dx += Q[q + 4] * w; dy += Q[q + 5] * w; dz += Q[q + 6] * w; dw += Q[q + 7] * w; }
-      const il = 1 / Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw); rx *= il; ry *= il; rz *= il; rw *= il; dx *= il; dy *= il; dz *= il; dw *= il;
-      const ax = ry * pz - rz * py + rw * px, ay = rz * px - rx * pz + rw * py, az = rx * py - ry * px + rw * pz;
-      pos[v3] = (px + 2 * (ry * az - rz * ay) + 2 * (rw * dx - dw * rx + ry * dz - rz * dy)) * s; pos[v3 + 1] = (py + 2 * (rz * ax - rx * az) + 2 * (rw * dy - dw * ry + rz * dx - rx * dz)) * s; pos[v3 + 2] = (pz + 2 * (rx * ay - ry * ax) + 2 * (rw * dz - dw * rz + rx * dy - ry * dx)) * s;
-    }
-    // the normals from the surface as it now lies (each triangle's, by its area, to its corners), as the lofts make theirs: a normal
-    // turned with the blend no longer fits a stretched armpit, and the rim lit it up in patches with the arms overhead
-    const I = B.idx; nor.fill(0);
-    for (let t = 0, nt = I.length; t < nt; t += 3) {
-      const a = I[t] * 3, b2 = I[t + 1] * 3, c = I[t + 2] * 3, ux = pos[b2] - pos[a], uy = pos[b2 + 1] - pos[a + 1], uz = pos[b2 + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      nor[a] += nx; nor[a + 1] += ny; nor[a + 2] += nz; nor[b2] += nx; nor[b2 + 1] += ny; nor[b2 + 2] += nz; nor[c] += nx; nor[c + 1] += ny; nor[c + 2] += nz;
-    }
-    for (let k = 0, n3 = B.n * 3; k < n3; k += 3) { const l = 1 / (Math.sqrt(nor[k] * nor[k] + nor[k + 1] * nor[k + 1] + nor[k + 2] * nor[k + 2]) || 1); nor[k] *= l; nor[k + 1] *= l; nor[k + 2] *= l; }
-    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
-  }
+  // (the math is KERNELS.skin's, js/kernels.js: a worker can do it while the frame goes on, bodyStart; ka its arguments, done its result drawn)
+  apply(s, bre) { KERNELS.skin(this.ka(s, bre)); this.done(); }
+  ka(s, bre) { const B = this.b, a = this._ka || (this._ka = { B: { F0: shareOf(B.F0), nS: B.nS, p0: shareOf(B.p0), br: shareOf(B.br), cnt: shareOf(B.cnt), ii: shareOf(B.ii), ww: shareOf(B.ww), n: B.n, idx: shareOf(B.idx) }, F: this.F, M: this.M, Q: this.Q, pos: this.kpos, nor: this.knor, s: 1, bre: 0 }); a.s = s; a.bre = bre; return a; }
+  done() { if (this.kpos !== this.pos) { this.pos.set(this.kpos); this.nor.set(this.knor); } this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true; }
 }
 
 // each vertex of a skin, where it lies on the body (2026-10-06, night, for the clothes and the suit's lights): [part, along, x, z]:
@@ -9915,31 +9976,15 @@ class Shell {
     const m = ids.length; this.ids = Int32Array.from(ids); this.push = Float32Array.from(ids, (k) => push(...at(k)));
     const nb = Array.from({ length: m }, () => new Set()); for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
     const nl = []; this.nbo = new Int32Array(m + 1); for (let i = 0; i < m; i++) { this.nbo[i] = nl.length; nl.push(...nb[i]); } this.nbo[m] = nl.length; this.nbl = Int32Array.from(nl);
-    this.pos = new Float32Array(m * 3); this.nor = new Float32Array(m * 3); this.tmp = new Float32Array(m * 3); this.tri = Uint32Array.from(tri);
+    this.pos = new Float32Array(m * 3); this.nor = new Float32Array(m * 3); this.tmp = new Float32Array(m * 3); this.tri = Uint32Array.from(tri); const K = (v) => Jobs.shared ? Jobs.f32(v.length) : v; this.kpos = K(this.pos); this.knor = K(this.nor); this.ktmp = K(this.tmp);
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(this.tri, 1));
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false;
   }
   // after the skin's apply: out along its normals, the hollows bridged (each point moved out, never in, toward its neighbours' mean, a
   // few rounds), the normals from the surface as it lies
-  apply(s) {
-    const S = this.skin, sp = S.pos, sn = S.nor, ids = this.ids, m = ids.length, P = this.pos, N = this.nor, pu = this.push, T = this.tmp, bo = this.nbo, bl = this.nbl;
-    for (let i = 0; i < m; i++) { const k = ids[i] * 3, o = i * 3, d = pu[i] * s; P[o] = sp[k] + sn[k] * d; P[o + 1] = sp[k + 1] + sn[k + 1] * d; P[o + 2] = sp[k + 2] + sn[k + 2] * d; }
-    for (let it = 0; it < this.rounds && this.fill; it++) {
-      T.set(P);
-      for (let i = 0; i < m; i++) {
-        const a = bo[i], b = bo[i + 1]; if (b - a < 3) continue; let x = 0, y = 0, z = 0; for (let e = a; e < b; e++) { const o = bl[e] * 3; x += T[o]; y += T[o + 1]; z += T[o + 2]; }
-        const c = 1 / (b - a), o = i * 3, k = ids[i] * 3, d = (x * c - T[o]) * sn[k] + (y * c - T[o + 1]) * sn[k + 1] + (z * c - T[o + 2]) * sn[k + 2];
-        if (d > 0) { const f = d * this.fill; P[o] += sn[k] * f; P[o + 1] += sn[k + 1] * f; P[o + 2] += sn[k + 2] * f; }
-      }
-    }
-    const I = this.tri; N.fill(0);
-    for (let t = 0, nt = I.length; t < nt; t += 3) {
-      const a = I[t] * 3, b2 = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b2] - P[a], uy = P[b2 + 1] - P[a + 1], uz = P[b2 + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b2] += nx; N[b2 + 1] += ny; N[b2 + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz;
-    }
-    for (let k = 0, n3 = m * 3; k < n3; k += 3) { const l = 1 / (Math.sqrt(N[k] * N[k] + N[k + 1] * N[k + 1] + N[k + 2] * N[k + 2]) || 1); N[k] *= l; N[k + 1] *= l; N[k + 2] *= l; }
-    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
-  }
+  apply(s) { KERNELS.shell(this.ka(s)); this.done(); } // (the math is KERNELS.shell's: js/kernels.js)
+  ka(s) { const S = this.skin, a = this._ka || (this._ka = { sp: S.kpos, sn: S.knor, ids: shareOf(this.ids), pos: this.kpos, nor: this.knor, push: shareOf(this.push), tmp: this.ktmp, nbo: shareOf(this.nbo), nbl: shareOf(this.nbl), tri: shareOf(this.tri), rounds: this.rounds, fill: this.fill, s: 1 }); a.s = s; return a; }
+  done() { if (this.kpos !== this.pos) { this.pos.set(this.kpos); this.nor.set(this.knor); } this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true; }
 }
 
 // FB-1178: one garment from the fitted seat into the loose legs. Shared vertices and normals replace overlapping cut edges.
@@ -9993,20 +10038,21 @@ class Trousers {
     const P=this.pos,N=this.nor,a=b.a*3,c=b.b*3,d=b.c*3;point.set(P[a]*b.x+P[c]*b.y+P[d]*b.z,P[a+1]*b.x+P[c+1]*b.y+P[d+1]*b.z,P[a+2]*b.x+P[c+2]*b.y+P[d+2]*b.z);
     normal.set(N[a]*b.x+N[c]*b.y+N[d]*b.z,N[a+1]*b.x+N[c+1]*b.y+N[d+1]*b.z,N[a+2]*b.x+N[c+2]*b.y+N[d+2]*b.z).normalize();
   }
-  apply(scale) {
-    if(!this.ready)this.init();const P=this.pos,N=this.nor;
-    for(const s of this.sources)P.set(s.pos.subarray((s.first||0)*3,(s.first||0)*3+s.n*3),s.offset*3);
-    for(const e of this.ease)for(let k=0;k<3;k++){const Q=e.pos,q=lerp(lerp(Q[e.a*3+k],Q[e.b*3+k],e.v),lerp(Q[e.c*3+k],Q[e.d*3+k],e.v),e.u);P[e.out*3+k]=lerp(P[e.out*3+k],q,e.w);}
-    for(const j of this.joins)for(let k=0;k<3;k++){const a=P[j.a*3+k],b=lerp(P[j.b*3+k],P[j.c*3+k],j.f);P[j.out*3+k]=lerp(a,b,j.t);}
-    const Q=this.scratch,sh=this.shell,SP=sh.skin.pos,SN=sh.skin.nor;
-    const sI=this.smI,sW=this.smW,sO=this.smO,sN=this.smN,ns=sI.length;
-    for(let pass=0;pass<8;pass++){Q.set(P);for(let q=0;q<ns;q++){const a=sO[q],b=sO[q+1],c=b-a,o=sI[q]*3,w=sW[q];let x=0,y=0,z=0;for(let e=a;e<b;e++){const m=sN[e]*3;x+=P[m];y+=P[m+1];z+=P[m+2];}Q[o]=P[o]+(x/c-P[o])*w;Q[o+1]=P[o+1]+(y/c-P[o+1])*w;Q[o+2]=P[o+2]+(z/c-P[o+2])*w;}P.set(Q);
-      // Contact is resolved during each relaxation step, so its correction is spread into the next one.
-      for(let i=0;i<sh.ids.length;i++){const a=i*3,b=sh.ids[i]*3,nx=SN[b],ny=SN[b+1],nz=SN[b+2],d=(P[a]-SP[b])*nx+(P[a+1]-SP[b+1])*ny+(P[a+2]-SP[b+2])*nz,push=Math.max(0,sh.push[i]*scale-d);P[a]+=nx*push;P[a+1]+=ny*push;P[a+2]+=nz*push;}}
-    N.fill(0);const I=this.tri;
-    for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-      N[a]+=nx;N[a+1]+=ny;N[a+2]+=nz;N[b]+=nx;N[b+1]+=ny;N[b+2]+=nz;N[c]+=nx;N[c+1]+=ny;N[c+2]+=nz;}
-    for(let i=0;i<N.length;i+=3){const k=1/(Math.hypot(N[i],N[i+1],N[i+2])||1);N[i]*=k;N[i+1]*=k;N[i+2]*=k;}
+  // (the math is KERNELS.trousers's, js/kernels.js: the sources, the eased rows and the joins flattened once into arrays a worker can read; b0,
+  // b1 the legs' cloth as drawn this frame)
+  apply(scale) { KERNELS.trousers(this.ka(scale, this.legs[0].l.pos, this.legs[1].l.pos)); this.done(); }
+  ka(scale, b0, b1) {
+    if (!this.ready) this.init(); let a = this._ka;
+    if (!a) { const sh = this.shell, bi = (pos) => pos === sh.pos ? 0 : this.legs.findIndex((p) => p.l.pos === pos) + 1, K = (n, v) => Jobs.shared ? Jobs.f32(n) : v, n = this.pos.length;
+      this.kP = K(n, this.pos); this.kN = K(n, this.nor); this.kQ = K(n, this.scratch);
+      a = this._ka = { P: this.kP, N: this.kN, Q: this.kQ, bufs: [sh.kpos, null, null], src: shareOf(Int32Array.from(this.sources.flatMap((x) => [bi(x.pos), x.offset, x.n, x.first || 0]))),
+        eI: shareOf(Int32Array.from(this.ease.flatMap((e) => [e.out, bi(e.pos), e.a, e.b, e.c, e.d]))), eF: shareOf(Float64Array.from(this.ease.flatMap((e) => [e.u, e.v, e.w]))),
+        jI: shareOf(Int32Array.from(this.joins.flatMap((j) => [j.out, j.a, j.b, j.c]))), jF: shareOf(Float64Array.from(this.joins.flatMap((j) => [j.f, j.t]))),
+        smI: shareOf(this.smI), smW: shareOf(this.smW), smO: shareOf(this.smO), smN: shareOf(this.smN), SP: sh.skin.kpos, SN: sh.skin.knor, ids: sh.ka(1).ids, push: sh.ka(1).push, tri: shareOf(this.tri), scale: 1 }; }
+    a.bufs[1] = b0; a.bufs[2] = b1; a.scale = scale; return a;
+  }
+  done() {
+    if (this.kP !== this.pos) { this.pos.set(this.kP); this.nor.set(this.kN); }
     this.geo.attributes.position.needsUpdate=this.geo.attributes.normal.needsUpdate=true;
     this.shell.mesh.visible=false;for(const p of this.legs)p.l.mesh.visible=false;this.mesh.visible=true;
   }
@@ -10382,6 +10428,9 @@ const EyeAccent = {
 };
 
 class HeroFigure extends Figure {
+  // the bodies a worker is finishing (bodyStart), finished before anything is drawn: R.render
+  static pending = new Set();
+  static finishAll() { for (const f of HeroFigure.pending) f.bodyFinish(); }
   constructor(build, look, opts) {
     super(build, { ...opts, katana: 'hero' }); // (the heroes' katana, rig.js: katanaGeometry)
     this.look = look; this.mats = []; this.lofts = []; this.ropes = []; this.lastT = null; this.vel = new V3(); this.lastPos = null; this.speedK = 0;
@@ -10654,8 +10703,65 @@ class HeroFigure extends Figure {
     a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = cf.max ?? 0.2; a.shape = cf.shape ?? 0.03; a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = cf.hold || 0; a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
     p.cwarm = true; p.job = Jobs.run('cloth', a); return true;
   }
+  // the body after its rings' frames (2026-11-04, the body's cost): the cloth's jobs, the calm cloth's smoothing, the skin, the shells and
+  // the trousers, as one job (KERNELS.body) a worker does while the frame goes on when the figure is drawn by the play (defer: the player and
+  // the partner, finished at the next draw, R.render: HeroFigure.finishAll; window.__bodyInline keeps it here, to compare), else here and now in the same order; bodyFinish draws what it
+  // made and places what sits on it (the core, the trousers' straps)
+  bodyStart(s, bre, ent) {
+    const cl = this._cloth || (this._cloth = []), A = this._ba || (this._ba = { wait: [], flags: null, smooth: [], skin: null, shells: [], trousers: null }), T = this.trousers;
+    A.wait.length = 0; A.smooth.length = 0; A.shells.length = 0; let ok = (ent === Player || (typeof Partner !== 'undefined' && ent === Partner)) && Jobs.on && Jobs.shared && !window.__bodyInline;
+    for (const p of cl) {
+      A.wait.push(p.job); const n = p.cx.length;
+      if (p.calm && (CLOTH_CALM.tau > 0 || (window.__clothCfg && window.__clothCfg.tau > 0))) {
+        const tau = (window.__clothCfg && window.__clothCfg.tau) ?? CLOTH_CALM.tau, c = p.csa || (p.csa = { cx: p.cx, T: p.cT, D: null, pos: p.csm || (p.csm = Jobs.shared ? Jobs.f32(n) : p.l.pos), k: 0, init: false });
+        c.init = !p.coff || p.coff.length !== n; if (c.init) p.coff = Jobs.f32(n); c.D = p.coff; c.k = 1 - Math.exp(-(p.cdt || 0.016) / tau); A.smooth.push(c); p.cout = c.pos;
+      } else p.cout = p.cx;
+    }
+    const lb = (p) => (p.job !== undefined && cl.includes(p) ? p.cout : p.l.pos);
+    A.skin = this.skin.ka(s, bre); if (this.shells) for (const sh of this.shells) A.shells.push(sh.ka(s)); A.trousers = T ? T.ka(s, lb(T.legs[0]), lb(T.legs[1])) : null; A.flags = Jobs.flags;
+    if (ok) ok = this.skin.kpos.buffer instanceof SharedArrayBuffer && (!T || (T.kP.buffer instanceof SharedArrayBuffer && A.trousers.bufs.every((b) => b.buffer instanceof SharedArrayBuffer)));
+    if (ok) { this._bj = Jobs.run('body', A); HeroFigure.pending.add(this); }
+    else { for (const p of cl) Jobs.join(p.job); A.wait.length = 0; KERNELS.body(A); this._bj = -1; }
+    this._bpend = true;
+  }
+  bodyFinish() {
+    if (!this._bpend) return; this._bpend = false; Jobs.join(this._bj); this._bj = -1; HeroFigure.pending.delete(this);
+    const cl = this._cloth; for (const p of cl) this.clothFinish(p); cl.length = 0; // (a cloth part is drawn when its job is joined)
+    this.skin.done(); if (this.shells) for (const sh of this.shells) sh.done(); if (this.trousers) this.trousers.done();
+    this.coreAt(); if (this._straps && this._straps.length) { const x = this._sx0; for (const r of this._straps) this.strapAt(r, x.J, this._X, this._Z, x.o, x.wind, x.dt, x.s, x.spd, x.tt); this._straps.length = 0; }
+  }
+  coreAt() {
+    const c = this.core; if (!c || !c.due) return; c.due = false; const cz = c.z, cr = c.r, cx = c.x, s = c.s, Tn = c.tn;
+    const P = this.skin.pos, N = this.skin.nor, k = c.k * 3; cz.set(N[k], N[k + 1], N[k + 2]); this.coreM.position.set(P[k], P[k + 1], P[k + 2]).addScaledVector(cz, 0.0025 * s); cr.copy(Tn).addScaledVector(cz, -Tn.dot(cz)).normalize(); cx.crossVectors(cr, cz);
+    _m4.makeBasis(cx, cr, cz); this.coreM.quaternion.setFromRotationMatrix(_m4); this.coreM.scale.setScalar(s);
+  }
+  // a trouser strap, from its point on the leg's cloth (J: the joints it hangs by as they were when the body was posed: bodyFinish's)
+  strapAt(r, J, X, Z, o, wind, dt, s, spd, tt) {
+      // the trousers' straps: from their point on the leg's cloth as it lies now, out of the trousers' own girth, flat webbing lying
+        // along it, a clip at the end catching the light
+        const p = r.strap, l = p.l, Rn = l.R, Cn = l.C, S2 = l.closed ? Cn - 1 : Cn, i = Math.round(clamp01((r.u - p.u0) / (p.u1 - p.u0)) * (Rn - 1)), j = Math.round(((((r.th / TAU) % 1) + 1) % 1) * S2) % S2, k = (i * Cn + j) * 3, LP = l.pos, LN = l.nor;
+        const nrm = this._sn || (this._sn = new V3()); nrm.set(LN[k], LN[k + 1], LN[k + 2]); _da.set(LP[k], LP[k + 1], LP[k + 2]); const cc = this._sc || (this._sc = new V3()); cc.copy(J[p.ch === 'legR' ? 'hpR' : 'hpL']); if (nrm.dot(_db.subVectors(_da, cc)) < 0) nrm.negate();
+        if(this.trousers){if(!r.clothBind)r.clothBind=this.trousers.bind(_da);this.trousers.sample(r.clothBind,_da,nrm);}
+        if (r.tab) { // (its tab: flat on the cloth there, across the thigh, the strap coming out from under it)
+          const ty = this._ty || (this._ty = new V3()), tx = this._tx || (this._tx = new V3()); ty.subVectors(cc, J[p.ch === 'legR' ? 'knR' : 'knL']); ty.addScaledVector(nrm, -ty.dot(nrm)).normalize(); tx.crossVectors(ty, nrm);
+          _m4.makeBasis(tx, ty, nrm); r.tab.quaternion.setFromRotationMatrix(_m4); r.tab.position.copy(_da).addScaledVector(nrm, 0.0035 * s).addScaledVector(ty, -0.004 * s); r.tab.scale.setScalar(s); }
+        _da.addScaledVector(nrm, 0.006 * s);
+        if (r.fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
+        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 11, drag: 0.13, flutter: 2 + spd * 0.8, time: tt + r.u * 7 + r.th, wind: [wind[0] * 0.6 - J.F.x * 0.25, 0.2, wind[2] * 0.6 - J.F.z * 0.25] }); // (webbing is heavier than a ribbon: it swings, it doesn't stream like a kite's tail)
+        const R2 = p.ch === 'legR', hp = R2 ? J.hpR : J.hpL, kn = R2 ? J.knR : J.knL, fo = R2 ? J.ftR : J.ftL, cp = this._scap || (this._scap = [new Float32Array(8), new Float32Array(8)]);
+        cp[0].set([hp.x, hp.y, hp.z, kn.x, kn.y, kn.z, 0.128 * s, 0.1 * s]); cp[1].set([kn.x, kn.y, kn.z, fo.x, fo.y, fo.z, 0.098 * s, 0.07 * s]);
+        const pts = r.a.pts, n = pts.length, X3 = this._sx || (this._sx = new Float32Array(3));
+        for (let q = 2; q < n; q++) { const pt = pts[q]; X3[0] = pt.x; X3[1] = pt.y; X3[2] = pt.z; for (const c of cp) this.pushOut(X3, 0, c); const dx = X3[0] - pt.x, dy = X3[1] - pt.y, dz = X3[2] - pt.z; pt.x += dx; pt.y += dy; pt.z += dz; pt.px += dx; pt.py += dy; pt.pz += dz; }
+        r.a.cap(1);
+        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3());
+        for (let q = 0; q < n; q++) { const a = pts[Math.max(0, q - 1)], e = pts[Math.min(n - 1, q + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); rf.crossVectors(nrm, tg); if (rf.lengthSq() < 1e-6) rf.copy(J.Rt); limbFrame(tg, rf, X, Z); const w = 0.0125 * s;
+          r.tube.ring(q, pts[q], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w * 0.16; return _LV; }); }
+        r.tube.commit();
+        const e = pts[n - 1], e2 = pts[n - 2]; tg.set(e.x - e2.x, e.y - e2.y, e.z - e2.z).normalize(); r.clip.position.set(e.x, e.y, e.z).addScaledVector(tg, 0.006 * s); limbFrame(tg, rf, X, Z); _m4.makeBasis(X, Z, tg); r.clip.quaternion.setFromRotationMatrix(_m4); r.clip.scale.setScalar(s);
+  }
   clothJoin() { if (this._cloth && this._cloth.length) { for (const p of this._cloth) this.clothFinish(p); this._cloth.length = 0; } }
-  clothFinish(p) { Jobs.join(p.job); p.job = -1; if (p.calm && (CLOTH_CALM.tau > 0 || (window.__clothCfg && window.__clothCfg.tau > 0))) this.clothSmooth(p); else p.l.pos.set(p.cx); p.l.commit(); } // (the loft draws the cloth)
+  // (p.cout: the cloth as the body's job left it, smoothed or not: bodyStart)
+  clothFinish(p) { Jobs.join(p.job); p.job = -1; if (p.cout) { if (p.cout !== p.l.pos) p.l.pos.set(p.cout); p.cout = null; p.l.commit(); return; } if (p.calm && (CLOTH_CALM.tau > 0 || (window.__clothCfg && window.__clothCfg.tau > 0))) this.clothSmooth(p); else p.l.pos.set(p.cx); p.l.commit(); } // (the loft draws the cloth)
   // calm (Vee's animation pass): what's drawn is the leg's shape plus the cloth's own offset from it smoothed over tau seconds: the leg's motion
   // passes untouched, the cloth's swing and trail stay, its frame-to-frame jolts are filtered out (the slow-motion look at full speed)
   clothSmooth(p) {
@@ -10670,6 +10776,7 @@ class HeroFigure extends Figure {
   }
 
   update(J, ent) {
+    if (this._bpend) this.bodyFinish(); // (drawn again before the last frame's body was finished: finish it first)
     EyeAccent.step(ent);
     super.update(J, ent);
     const on = true; for (const m of this.prim) m.visible = false; this.dress.visible = true; if (this.acc.headband) this.acc.headband.visible = false; // (always dressed: the ink capsules went, 2026-10-07)
@@ -10806,8 +10913,7 @@ class HeroFigure extends Figure {
       this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set(0.009 * s, 0.007 * s, 0.005 * s);
     }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
-    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); this.clothJoin(); if(this.trousers)this.trousers.apply(s); }
-    this.clothJoin();
+    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.bodyStart(s, bre, ent); } else this.clothJoin();
     if (this.consoleM) { // his console: on the outside of the left forearm, toward the wrist, lying along it, its face out and a little back (to
       // the play camera behind him; up when the forearm crosses his chest)
       const ch = this.chains.armL, at = ch.at(0.78 * ch.L), cg = this.consoleM, o = this._cso || (this._cso = [new V3(), new V3(), new V3()]), [ou, al, sd] = o;
@@ -10821,9 +10927,8 @@ class HeroFigure extends Figure {
     if (this.core) { // (after the skin has moved this frame) the core, on the small of the back, a hair proud of it, facing out; the Weight brightens it and quickens the lines' pulse
       const c = this.core, cz = c.z || (c.z = new V3()), cr = c.r || (c.r = new V3()), cx = c.x || (c.x = new V3()); torsoFrame(c.v);
       if (c.k === undefined) c.k = this.skin ? c.find(this.skin.b) : -1;
-      if (this.skin && c.k >= 0) { const P = this.skin.pos, N = this.skin.nor, k = c.k * 3; cz.set(N[k], N[k + 1], N[k + 2]); this.coreM.position.set(P[k], P[k + 1], P[k + 2]).addScaledVector(cz, 0.0025 * s); cr.copy(Tn).addScaledVector(cz, -Tn.dot(cz)).normalize(); cx.crossVectors(cr, cz); }
-      else { const q = xsec(c.v, Math.PI * 1.5, 0.0025); this.coreM.position.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); cz.copy(Z).negate(); cr.copy(Tn); cx.crossVectors(cr, cz); }
-      _m4.makeBasis(cx, cr, cz); this.coreM.quaternion.setFromRotationMatrix(_m4); this.coreM.scale.setScalar(s);
+      if (this.skin && c.k >= 0) { (c.tn || (c.tn = new V3())).copy(Tn); c.s = s; c.due = true; } // (placed on the skin once it has moved this frame: coreAt, from bodyFinish)
+      else { const q = xsec(c.v, Math.PI * 1.5, 0.0025); this.coreM.position.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); cz.copy(Z).negate(); cr.copy(Tn); cx.crossVectors(cr, cz);  _m4.makeBasis(cx, cr, cz); this.coreM.quaternion.setFromRotationMatrix(_m4); this.coreM.scale.setScalar(s); }
       const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk), L = FX.lit, U = this.mSuit.uniforms;
       c.ring.material.color.copy(c.col).multiplyScalar(L * (1.3 + 1.7 * wt)); c.dot.material.color.copy(c.col).multiplyScalar(L * (1.8 + 2.2 * wt)); c.disc.material.color.copy(c.col).multiplyScalar(L * (0.16 + 0.4 * wt));
       U.uLineI.value = 0.55 + 1.2 * wt; U.uTI.value = Settings.get('bodyMarks'); this.lineT = (this.lineT || 0) + dt * (0.22 + 0.9 * wt); U.uLineT.value = this.lineT % 1000;
@@ -10985,6 +11090,7 @@ class HeroFigure extends Figure {
     // the ropes: the ponytail, the wrap's ends trailing from the back of the ankles, the drawstrings
     const wind = [World.wind * 2 - this.vel.x * 3, 0.6, -this.vel.z * 3], o = { gravity: 4.5, wind, drag: 0.08, flutter: 14 + spd * 2.4, time: tt, floor: ent.y + 0.02 };
     const wk = streakGlow(ent === Player ? Combat.streak : ent.net && ent.net.sk); // the streak's glow (his rig's screen; Vee's is her blade, player.js)
+    { const x = this._sx0 || (this._sx0 = { J: { hpR: new V3(), hpL: new V3(), knR: new V3(), knL: new V3(), ftR: new V3(), ftL: new V3(), F: new V3(), Rt: new V3() } }); for (const k in x.J) x.J[k].copy(J[k]); x.o = o; x.wind = wind; x.dt = dt; x.s = s; x.spd = spd; x.tt = tt; } // (what the straps hang by: strapAt)
     for (const r of this.ropes) {
       const fresh = !r.ok; r.ok = true;
       if (r.hair) {
@@ -11028,29 +11134,7 @@ class HeroFigure extends Figure {
           r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * (0.0008 * s); return _LV; }); }
         r.tube.commit(); continue;
       }
-      if (r.strap) { // the trousers' straps: from their point on the leg's cloth as it lies now, out of the trousers' own girth, flat webbing lying
-        // along it, a clip at the end catching the light
-        const p = r.strap, l = p.l, Rn = l.R, Cn = l.C, S2 = l.closed ? Cn - 1 : Cn, i = Math.round(clamp01((r.u - p.u0) / (p.u1 - p.u0)) * (Rn - 1)), j = Math.round(((((r.th / TAU) % 1) + 1) % 1) * S2) % S2, k = (i * Cn + j) * 3, LP = l.pos, LN = l.nor;
-        const nrm = this._sn || (this._sn = new V3()); nrm.set(LN[k], LN[k + 1], LN[k + 2]); _da.set(LP[k], LP[k + 1], LP[k + 2]); const cc = this._sc || (this._sc = new V3()); cc.copy(J[p.ch === 'legR' ? 'hpR' : 'hpL']); if (nrm.dot(_db.subVectors(_da, cc)) < 0) nrm.negate();
-        if(this.trousers){if(!r.clothBind)r.clothBind=this.trousers.bind(_da);this.trousers.sample(r.clothBind,_da,nrm);}
-        if (r.tab) { // (its tab: flat on the cloth there, across the thigh, the strap coming out from under it)
-          const ty = this._ty || (this._ty = new V3()), tx = this._tx || (this._tx = new V3()); ty.subVectors(cc, J[p.ch === 'legR' ? 'knR' : 'knL']); ty.addScaledVector(nrm, -ty.dot(nrm)).normalize(); tx.crossVectors(ty, nrm);
-          _m4.makeBasis(tx, ty, nrm); r.tab.quaternion.setFromRotationMatrix(_m4); r.tab.position.copy(_da).addScaledVector(nrm, 0.0035 * s).addScaledVector(ty, -0.004 * s); r.tab.scale.setScalar(s); }
-        _da.addScaledVector(nrm, 0.006 * s);
-        if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
-        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 11, drag: 0.13, flutter: 2 + spd * 0.8, time: tt + r.u * 7 + r.th, wind: [wind[0] * 0.6 - J.F.x * 0.25, 0.2, wind[2] * 0.6 - J.F.z * 0.25] }); // (webbing is heavier than a ribbon: it swings, it doesn't stream like a kite's tail)
-        const R2 = p.ch === 'legR', hp = R2 ? J.hpR : J.hpL, kn = R2 ? J.knR : J.knL, fo = R2 ? J.ftR : J.ftL, cp = this._scap || (this._scap = [new Float32Array(8), new Float32Array(8)]);
-        cp[0].set([hp.x, hp.y, hp.z, kn.x, kn.y, kn.z, 0.128 * s, 0.1 * s]); cp[1].set([kn.x, kn.y, kn.z, fo.x, fo.y, fo.z, 0.098 * s, 0.07 * s]);
-        const pts = r.a.pts, n = pts.length, X3 = this._sx || (this._sx = new Float32Array(3));
-        for (let q = 2; q < n; q++) { const pt = pts[q]; X3[0] = pt.x; X3[1] = pt.y; X3[2] = pt.z; for (const c of cp) this.pushOut(X3, 0, c); const dx = X3[0] - pt.x, dy = X3[1] - pt.y, dz = X3[2] - pt.z; pt.x += dx; pt.y += dy; pt.z += dz; pt.px += dx; pt.py += dy; pt.pz += dz; }
-        r.a.cap(1);
-        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3());
-        for (let q = 0; q < n; q++) { const a = pts[Math.max(0, q - 1)], e = pts[Math.min(n - 1, q + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); rf.crossVectors(nrm, tg); if (rf.lengthSq() < 1e-6) rf.copy(J.Rt); limbFrame(tg, rf, X, Z); const w = 0.0125 * s;
-          r.tube.ring(q, pts[q], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w * 0.16; return _LV; }); }
-        r.tube.commit();
-        const e = pts[n - 1], e2 = pts[n - 2]; tg.set(e.x - e2.x, e.y - e2.y, e.z - e2.z).normalize(); r.clip.position.set(e.x, e.y, e.z).addScaledVector(tg, 0.006 * s); limbFrame(tg, rf, X, Z); _m4.makeBasis(X, Z, tg); r.clip.quaternion.setFromRotationMatrix(_m4); r.clip.scale.setScalar(s);
-        continue;
-      }
+      if (r.strap) { r.fresh = fresh; (this._straps || (this._straps = [])).push(r); continue; } // (on the trousers as they lie once the body is done: strapAt, from bodyFinish)
       if (r.tail) { // his wraps' ends: two from a knot where each wrap finishes, on the outside of the ankle and of the wrist; flat, cut square, turning
         // a quarter down their length so they show from the front and the side
         const leg = r.tail[0] === 'l', R2 = r.tail.endsWith('R'), sg = R2 ? 1 : -1, ch = this.chains[r.tail], u = leg ? 0.88 : 0.95, at = ch.at(u * ch.L), Rt = leg ? J.Rt : J.cRt;
@@ -11083,6 +11167,7 @@ class HeroFigure extends Figure {
       this.screen.position.copy(at.p).addScaledVector(_da, 0.071 * s); this.screen.scale.setScalar(s);
       this.screen.material.color.set('#8a4e16').lerp(_cg.set('#ffe0a0'), wk).multiplyScalar(FX.lit * (0.7 + 0.9 * wk));
     }
+    if (!HeroFigure.pending.has(this)) this.bodyFinish();
   }
 }
 // the leg's own radius down a trouser leg (u 0 the hip, 1 the ankle): the cloth's capsules' (clothCaps: thigh, knee, calf, ankle)
@@ -24606,6 +24691,7 @@ const Game = {
     Enemies.render(); Cycle.render();
     Threats.render();
     FX.sync();
+    HeroFigure.finishAll(); // (the heroes' bodies a worker was finishing, dress.js bodyStart: done before the draw, and where the checks skip R.render)
     R.render();
     Perf.end(this.dtRaw ?? dtReal);
     HUD.draw();
@@ -39559,7 +39645,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"bkfnu8","build":{"hash":"e15c73af","date":"2026-11-05","n":1313},"sections":[{"title":"Chapter 6's end: her lowering him","date":"2026-11-05","how":"Production, New campaign or a load at 00:17, solo as Vee, to the last hug and your cut in his second. After the white: he goes slack in her arms, his head first; she lets the blade go (one ring on the stone) and goes down with him, her knee taking his weight; she lays him on his back, his faint glint dimming out as his head goes down; her hand finds his. One wide shot holds it, then glides round to her front over their hands. She kneels and breathes until you push the stick (a fresh push, one held from before doesn't count); she stands into the walk, the blade trailing. Judge: does going down together read as care, not an execution? Do the joined hands read? Is the ring right?","items":[],"go":""},{"title":"Vee from the scabbard: she sheathes at once, every opener a draw","date":"2026-11-04","how":"Production, any fight as Vee. After her last cut she puts the blade away within a second (a quick noto in a fight, the slow sheathe when calm); her next attack draws from the hip: s1, the dash or sprint impale (a small spark at the scabbard's mouth), the air cut. Press anything during the noto: it never eats the press. Listen: the noto's click beside the slow sheathe's (is it quiet enough under the fight?). Judge: does \"sheathed first\" feel better, and do the draws read as iai?","items":[],"go":""},{"title":"Chapter 6's opening: he rises taken and wheels her","date":"2026-11-04","how":"Production, the campaign, the sit at 00:16 into 00:17 (or a load at 00:17). Off her shoulder, he stands too smoothly, straight up off the bench with no lean, turning to her on the spot, then spins a wheel kick into her: the hit lands as his leg comes round, then the fight. Judge: does the stand read wrong (taken), and does the wheel read as the blow that hits her?","items":[],"go":""},{"title":"The intro, heard: New Game to the pick","date":"2026-11-04","how":"Production, New campaign, solo (the dive is solo only). From the menu's press: the title's jump (its reversed swell) and its rising flight carry on down the dive, the air louder and brighter with the speed, a burst of fire at each of the three haze layers, the crack and the ringing shards of Pod Row's dome, the whoosh of the pull-up. Then the street: a low hum, two heartbeats behind the curtains drifting in and out of step, a cold low chord, a music box finding the lullaby's first notes. Point at a window: its heart comes forward. Pick: a swell into the white, a second of silence, then Juvenile Affection. Judge: does the dive feel fast and dangerous, is the street quiet enough, are the hearts a good idea or too much?","items":[],"go":""},{"title":"The people around you: every one their own","date":"2026-11-04","how":"Production, the campaign, anywhere with people: Pod Row's street and the garage on Day 2, Chapel Square, the Long Streets, Chapter 5's road (519 of them), Chapter 7's town. You said \"The characters around also look extremely generic\": now no two alike. Old and young (1.5 to 1.9 m), heavy and thin, a stoop or a straight back; hoods, bobs, buns, quiffs, caps, beanies, hard hats, headphones; puffers, work vests, coveralls, dusters, skirts; hands in pockets, arms crossed, a hand on a hip, a phone, hands behind; one small warm light each, at a wrist or an arm, in the district's colours (nothing lit on a head, no blue: a taken's eyes should still find you in a crowd). The dock crews, the police and the rest keep their shapes in a fight but are each a person. Judge from the play camera: does a crowd read as Tombaugh's people, not clones? Which looks are wrong for the world?","items":[],"go":""},{"title":"Accessibility options: the tells by shape, readable HUD, captions, a softer blackout","date":"2026-11-04","how":"Production. On already: fight a few ronin; a light blow's tell is a white star, a heavy one a gold star, a blow only a parry stops a magenta diamond, its trail magenta too (Settings → Comfort → Clearer tells: Clear; Every shape adds a gold ring round the heavy's star; Classic is the old red, gold and crimson slit), and R-Click · PARRY sits under the enemy now, not on its blade. The HUD's faint words are outlined and brighter. In Settings, to try: **HUD → HUD backing** at 85% with **Lens ghosts** off (captions measured 7:1 to 17:1); **Caption size, Caption background, Caption time** (walk up to anyone who talks); **Comfort → Tell size** and **Soften the blackout** (parry: the same dark, eased in); **Camera and controls → Press instead of hold** (one press of F goes on a talk; in a fight, hold R-Click past a moment and let go: the guard stays up until the next R-Click, which parries; the same for a cut's charge, E's gather, the jump's charge, a sprint and the grapple's aim). Judge: do the three tells read at a glance and keep the fight's look, is the hint under the enemy still easy to see, and does the latch feel like a hold you never drop?","items":[],"go":""},{"title":"The story's four poses: her open arms, the embrace, her trailing walk, his standing corpse","date":"2026-11-04","how":"Production, the campaign. **Chapter 6:** between his strings, standing near him, Vee opens her arms wide toward him, blade hanging from her hand, leaning in; any parry plays from it as before. Hold F for a hug: her arms round his waist under his stiff, held-out arms, her cheek on his shoulder, her blade down across his back; the last one, his arms close over her shoulders and his head comes down to hers. **Chapter 7:** walking to the chapel, her shoulders and head drop and the blade trails behind her, its point just off the ground (a run is her ordinary run). Once the oath is armed, his body stands slack beside her, head hanging; each blow jerks him the wrong way as his arm comes up. Judge: do the open arms read as an embrace offered, the hug as a hug, the corpse as dead and wrong?","items":[],"go":""},{"title":"Chapter 7, the oath, to the silence","date":"2026-11-03","how":"After Chapter 6's 00:21, walk on up the line (\"The centre of town.\"): the chapel square at 00:58. Go in and up the aisle; the priest speaks; she says nothing. Take your stance (hold the release key, the Counter's charge): the house's light sags toward you the longer you hold, and nothing fires when you let go. Hold on through \"Vee. This is the Lord's house.\" and a few seconds more: he stops pretending, the sleepers rise, the walls and the roof break, the town presses at the holes. The first that reaches you: the dark, sparks, and his body beside you, throwing itself between you and every blow. Then the silence, a look at her, DAY 4 · 01:02. Does the stance feel like hers, does his body read as the oath, is the silence silent? Co-op (your A): on Clyde's machine, L-Click · THROW HIM AT ONE: his body goes for the one his camera faces; if he does nothing, it guards her from whoever strikes. Does picking feel like his?","items":[],"go":""},{"title":"Chapter 6, the last dance","date":"2026-11-03","how":"Solo, from a Day 4 00:17 save on the line (or on from the sit once it lands): his wheel through her as he rises from the seat beside her, the chapter's card. Your blade does nothing to him: go to him and HOLD F to hug him (his blow can land first); three hugs, then the song. Parry him: a look at his face on the first and every fifth; at twelve, she looks toward the centre of town, \"Someone did this.\" Then HOLD F once more: he melts for one second, and your attack in that second is the cut. Let it pass and he fights on. After: the dark, the sparks, a held shot of him lying there, DAY 4 · 00:21. Does the hug read as a hug, the melt as him, and the cut as yours? Is the fight too long or too punishing (a fair reader ended the chorus at 30 of 100)? Co-op (your A): Clyde's player is inside him: L-Click · PUSH BACK slows his blows, and in the last hug HOLD F · LET GO is the melt (if he never holds it, her third last hug melts anyway). Does pushing back from inside feel like a fight of his own, and is mashing it too easy?","items":[],"go":""},{"title":"Chapter 5, 00:16: the sit","date":"2026-11-03","how":"After the 18:17 fight, walk down to the two kerb seats against the line: they sit, and the talk goes on by holding F: the ripple came from the centre of town; Clyde laughs (\"You were doing maths. In that.\" / \"You taught me.\"), then slows and goes quiet, his head down on her shoulder. Then Chapter 6, or DAY 4 · 00:16 · TO BE CONTINUED. Does the quiet land? Is it held long enough, too long? In co-op, either of you walking up starts it for both.","items":[],"go":""},{"title":"Chapter 5, 18:17: Clyde tiring","date":"2026-11-03","how":"As Clyde, fight through the 18:17 crowd: over about a minute and a half he slows on his feet, each parry gives less Weight, his blows and Counters land lighter, his jumps fall shorter, to about 70%; the parry itself never gets harder. Halfway down the queue Vee: \"You need a minute. I can cover you.\" Clyde: \"I'm fine. Keep going.\" As Vee, watch him slow beside you. Does it read as tired, not as broken?","items":[],"go":""},{"title":"Chapter 5, 18:17: the turn","date":"2026-11-02","how":"From the road's 18:10 checkpoint, walk out onto the open floor: 18:17, and the whole crowd turns, rolling from the far end of the road toward you: the camera holds a moment looking down the road (any key lets go), heads snap round, tiny blue eyes light up the length of the street, the town's scream (the 06:17 wave, close now) rises as it comes. Then the fight: a few at a time, while the rest close in round the floor. Enough down and it ends: DAY 4 · 00:16 · TO BE CONTINUED by the barrier where they'll sit. Does the turn land? Is the fight long enough, too long? In co-op, does it hold together?","items":[],"go":""}],"commits":[{"date":"2026-11-05","s":"The people around you, every one their own shade: townsfolk as seeded profiles, the places' people of a trade, the kinds each a person, one build per look, the child, the club's dancers and Rafe's walk"},{"date":"2026-11-05","s":"A train takes a mate only while its heartbeat is fresh: a landing killed without its cleanup, its pid reused, no longer rides in a train"},{"date":"2026-11-05","s":"The fresh-page pass: of 194 page checks, only townArchitecture needed the checks before it; it now waits for the camera to arrive"},{"date":"2026-11-05","s":"The doorMuted check starts the sound context itself, so it passes as the first check of a fresh page (the parallel check's pieces)"},{"date":"2026-11-05","s":"Chapter 6 opens with his rise into the wheel and ends with her lowering him; Vee sheathes at once and opens from the scabbard"},{"date":"2026-11-05","s":"The full check runs its page checks and co-op scripts six at a time: 29 min to 16 on the PC, the same pass/fail on every check"},{"date":"2026-11-05","s":"dev/trailer/kit: a stand-alone kit for cutting video to a song (beatgrid, cut, lum, sheet, and the guide)"},{"date":"2026-11-05","s":"safe-commit freezes a landing's plain paths when it queues: no other lane's later edit on disk rides into its check, its train or its commit"},{"date":"2026-11-05","s":"The heavy's ring only at Every shape, the parry-only's magenta in its trail and the teach's ring, the boss's grab as a parry-only; Press instead of hold latches a fight's holds"},{"date":"2026-11-05","s":"slot.mjs waits up to sixteen hours for the check slot, as safe-commit does"},{"date":"2026-11-05","s":"A place's build no longer walks every neighbour of every node: the look's seam bits come from one hashed pass, bit for bit the same (SEAMLESS stage 0)"},{"date":"2026-11-05","s":"GDD 4.4 records the parry-only's new tell (the magenta diamond by default), FB-1229, and the thinking room's tells frames"},{"date":"2026-11-05","s":"The tells by shape by default (a white star, a gold star in a ring, a magenta diamond for parry-only), the parry hint off the glint, the HUD's faint words readable by default; HUD backing, captions, Press instead of hold"},{"date":"2026-11-05","s":"The lifted night verified: co-op screens identical in the streets and the port, the walls' cost within noise, the clyde-parry lock's drift not from it"},{"date":"2026-11-05","s":"docs/FIRSTHOUR.md: the beats from the chapel doors to the club timed, why they feel short, and what to build vs ask"},{"date":"2026-11-05","s":"The parry teach never eats a press: a parry already up at the stop answers on its own; the approved shots run with the teach off"},{"date":"2026-11-05","s":"The connectors each their own shape: the club's curtains, the alley's dogleg, round the garage's shelving, through the next house, the tunnel's curve, the braces' blast doors, the port's gate hall; the swap re-measured hidden"},{"date":"2026-11-04","s":"The NG4 reference clip saved with the user's OK: the 3.1 MB route at 60 fps and four timed ffmpeg sheets"},{"date":"2026-11-04","s":"The story lines audited against the storyboard: the dump and the board's note; \"I think I1\" was the typewriter caught mid-line, not a bad string"},{"date":"2026-11-04","s":"The user's Ninja Gaiden 4 reference for Vee studied (FB-1227): the route timed in sheets, what's ours already, the card's grammar"},{"date":"2026-11-04","s":"FINISH.md: Review 6 (2026-11-04) and the lanes table rewritten for the PC's sixteen lanes and hq-think"},{"date":"2026-11-04","s":"safe-commit waits up to sixteen hours for the check slot, not six"},{"date":"2026-11-04","s":"The parry, taught: solo, time stops just inside the window until the press (128, 78, 33 ms before contact, then never); a missed blow's 2 s ghost; co-op's slow wind-up and wider window, the guest taught too (NET_PROTO 20); the stop's own breath"},{"date":"2026-11-04","s":"The intro heard from the press: the title's jump and flight down the dive, the haze igniting, the dome's glass, two hearts at the windows"},{"date":"2026-11-04","s":"The walk to the club: its talk spread over the whole Long Streets (the five storyboard lines at 5, 22, 38, 58 and 64 s of 69, the jar's before the door; in co-op each waits till you're together), and its clock moved by how far you've come, 23:57 at the chapel doors to about 00:12 at the club's"},{"date":"2026-11-04","s":"The wedding night's walk has the two of them: solo, the other one at your shoulder from the chapel doors to the club; walking side by side their hands meet; the Long Streets' movement pieces name their moves as you come up to them"},{"date":"2026-11-04","s":"The lifted night, live (FB-1216): each place's own ground at a readable value, walls and props a notch above black; the style frames that led here"},{"date":"2026-11-04","s":"Vee's bob back under the redesigned walk and run, and the charged sprint's burst harder"},{"date":"2026-11-04","s":"The seamless campaign, planned (docs/SEAMLESS.md): places joined by seams and built ahead, today's place-change cost measured on the PC"},{"date":"2026-11-04","s":"Soften the blackout: a parry's lights-out eased in over 90 ms, as dark and as long (Comfort); the lightning's sky and the damage's red follow Flashes"},{"date":"2026-11-04","s":"The props' boxes instanced: one draw a colour for every crate, tile stack and pillar, each box still in its prop's group carrying its transform; a prop that breaks leaves the set and breaks as before"},{"date":"2026-11-04","s":"The approved locks re-locked to HEAD after a bisect of their drift: Vee's embodied pass, Clyde's lit parry, the sheet heads, the Alien X shading and the refined bodies"},{"date":"2026-11-04","s":"The connectors fitted to the seamless lane's answer: end a or b (the copies coincide), the gate that locks behind you, walls that hold, the swap hidden from the camera within 6 m, no skyline"},{"date":"2026-11-04","s":"Chapter 6's \"her lowering him\" built and held as a patch (handoff/2026-11-04-ch6-lower/; not live): HQ's design calls in research review first"},{"date":"2026-11-04","s":"The connectors pre-built as a patch: seven airlock kinds, each an S that hides its swap from the play camera, each a place with one story detail (handoff/2026-11-04-connectors/; not live)"},{"date":"2026-11-04","s":"AGENTS.md: \"The look now\" rewritten for the lifted night (GDD 16.6): the ground the lightest large surface, nothing pure black"},{"date":"2026-11-04","s":"Rule 13: subagents are Haiku at xhigh effort (settings and AGENTS), threads Opus 5.5 at medium, many in parallel on the PC"},{"date":"2026-11-04","s":"Look D, each place's own ground, pre-built as a second patch beside the first (handoff/2026-11-04-lookD/lookD-own.patch; not live)"},{"date":"2026-11-04","s":"The crescent smear, dev only: Hornet's thin white arc beside today's trail, with sheets and the key-pose holds measured (dev/refs/fx/2026-11-04-crescent)"},{"date":"2026-11-04","s":"The places' cost probe takes any place (--arg place, its three cameras from the start toward the exit): the club and the port measured"}]};
+const NEWS = {"id":"edcaoz","build":{"hash":"c11752b8","date":"2026-11-05","n":1314},"sections":[{"title":"Chapter 6's end: her lowering him","date":"2026-11-05","how":"Production, New campaign or a load at 00:17, solo as Vee, to the last hug and your cut in his second. After the white: he goes slack in her arms, his head first; she lets the blade go (one ring on the stone) and goes down with him, her knee taking his weight; she lays him on his back, his faint glint dimming out as his head goes down; her hand finds his. One wide shot holds it, then glides round to her front over their hands. She kneels and breathes until you push the stick (a fresh push, one held from before doesn't count); she stands into the walk, the blade trailing. Judge: does going down together read as care, not an execution? Do the joined hands read? Is the ring right?","items":[],"go":""},{"title":"Vee from the scabbard: she sheathes at once, every opener a draw","date":"2026-11-04","how":"Production, any fight as Vee. After her last cut she puts the blade away within a second (a quick noto in a fight, the slow sheathe when calm); her next attack draws from the hip: s1, the dash or sprint impale (a small spark at the scabbard's mouth), the air cut. Press anything during the noto: it never eats the press. Listen: the noto's click beside the slow sheathe's (is it quiet enough under the fight?). Judge: does \"sheathed first\" feel better, and do the draws read as iai?","items":[],"go":""},{"title":"Chapter 6's opening: he rises taken and wheels her","date":"2026-11-04","how":"Production, the campaign, the sit at 00:16 into 00:17 (or a load at 00:17). Off her shoulder, he stands too smoothly, straight up off the bench with no lean, turning to her on the spot, then spins a wheel kick into her: the hit lands as his leg comes round, then the fight. Judge: does the stand read wrong (taken), and does the wheel read as the blow that hits her?","items":[],"go":""},{"title":"The intro, heard: New Game to the pick","date":"2026-11-04","how":"Production, New campaign, solo (the dive is solo only). From the menu's press: the title's jump (its reversed swell) and its rising flight carry on down the dive, the air louder and brighter with the speed, a burst of fire at each of the three haze layers, the crack and the ringing shards of Pod Row's dome, the whoosh of the pull-up. Then the street: a low hum, two heartbeats behind the curtains drifting in and out of step, a cold low chord, a music box finding the lullaby's first notes. Point at a window: its heart comes forward. Pick: a swell into the white, a second of silence, then Juvenile Affection. Judge: does the dive feel fast and dangerous, is the street quiet enough, are the hearts a good idea or too much?","items":[],"go":""},{"title":"The people around you: every one their own","date":"2026-11-04","how":"Production, the campaign, anywhere with people: Pod Row's street and the garage on Day 2, Chapel Square, the Long Streets, Chapter 5's road (519 of them), Chapter 7's town. You said \"The characters around also look extremely generic\": now no two alike. Old and young (1.5 to 1.9 m), heavy and thin, a stoop or a straight back; hoods, bobs, buns, quiffs, caps, beanies, hard hats, headphones; puffers, work vests, coveralls, dusters, skirts; hands in pockets, arms crossed, a hand on a hip, a phone, hands behind; one small warm light each, at a wrist or an arm, in the district's colours (nothing lit on a head, no blue: a taken's eyes should still find you in a crowd). The dock crews, the police and the rest keep their shapes in a fight but are each a person. Judge from the play camera: does a crowd read as Tombaugh's people, not clones? Which looks are wrong for the world?","items":[],"go":""},{"title":"Accessibility options: the tells by shape, readable HUD, captions, a softer blackout","date":"2026-11-04","how":"Production. On already: fight a few ronin; a light blow's tell is a white star, a heavy one a gold star, a blow only a parry stops a magenta diamond, its trail magenta too (Settings → Comfort → Clearer tells: Clear; Every shape adds a gold ring round the heavy's star; Classic is the old red, gold and crimson slit), and R-Click · PARRY sits under the enemy now, not on its blade. The HUD's faint words are outlined and brighter. In Settings, to try: **HUD → HUD backing** at 85% with **Lens ghosts** off (captions measured 7:1 to 17:1); **Caption size, Caption background, Caption time** (walk up to anyone who talks); **Comfort → Tell size** and **Soften the blackout** (parry: the same dark, eased in); **Camera and controls → Press instead of hold** (one press of F goes on a talk; in a fight, hold R-Click past a moment and let go: the guard stays up until the next R-Click, which parries; the same for a cut's charge, E's gather, the jump's charge, a sprint and the grapple's aim). Judge: do the three tells read at a glance and keep the fight's look, is the hint under the enemy still easy to see, and does the latch feel like a hold you never drop?","items":[],"go":""},{"title":"The story's four poses: her open arms, the embrace, her trailing walk, his standing corpse","date":"2026-11-04","how":"Production, the campaign. **Chapter 6:** between his strings, standing near him, Vee opens her arms wide toward him, blade hanging from her hand, leaning in; any parry plays from it as before. Hold F for a hug: her arms round his waist under his stiff, held-out arms, her cheek on his shoulder, her blade down across his back; the last one, his arms close over her shoulders and his head comes down to hers. **Chapter 7:** walking to the chapel, her shoulders and head drop and the blade trails behind her, its point just off the ground (a run is her ordinary run). Once the oath is armed, his body stands slack beside her, head hanging; each blow jerks him the wrong way as his arm comes up. Judge: do the open arms read as an embrace offered, the hug as a hug, the corpse as dead and wrong?","items":[],"go":""},{"title":"Chapter 7, the oath, to the silence","date":"2026-11-03","how":"After Chapter 6's 00:21, walk on up the line (\"The centre of town.\"): the chapel square at 00:58. Go in and up the aisle; the priest speaks; she says nothing. Take your stance (hold the release key, the Counter's charge): the house's light sags toward you the longer you hold, and nothing fires when you let go. Hold on through \"Vee. This is the Lord's house.\" and a few seconds more: he stops pretending, the sleepers rise, the walls and the roof break, the town presses at the holes. The first that reaches you: the dark, sparks, and his body beside you, throwing itself between you and every blow. Then the silence, a look at her, DAY 4 · 01:02. Does the stance feel like hers, does his body read as the oath, is the silence silent? Co-op (your A): on Clyde's machine, L-Click · THROW HIM AT ONE: his body goes for the one his camera faces; if he does nothing, it guards her from whoever strikes. Does picking feel like his?","items":[],"go":""},{"title":"Chapter 6, the last dance","date":"2026-11-03","how":"Solo, from a Day 4 00:17 save on the line (or on from the sit once it lands): his wheel through her as he rises from the seat beside her, the chapter's card. Your blade does nothing to him: go to him and HOLD F to hug him (his blow can land first); three hugs, then the song. Parry him: a look at his face on the first and every fifth; at twelve, she looks toward the centre of town, \"Someone did this.\" Then HOLD F once more: he melts for one second, and your attack in that second is the cut. Let it pass and he fights on. After: the dark, the sparks, a held shot of him lying there, DAY 4 · 00:21. Does the hug read as a hug, the melt as him, and the cut as yours? Is the fight too long or too punishing (a fair reader ended the chorus at 30 of 100)? Co-op (your A): Clyde's player is inside him: L-Click · PUSH BACK slows his blows, and in the last hug HOLD F · LET GO is the melt (if he never holds it, her third last hug melts anyway). Does pushing back from inside feel like a fight of his own, and is mashing it too easy?","items":[],"go":""},{"title":"Chapter 5, 00:16: the sit","date":"2026-11-03","how":"After the 18:17 fight, walk down to the two kerb seats against the line: they sit, and the talk goes on by holding F: the ripple came from the centre of town; Clyde laughs (\"You were doing maths. In that.\" / \"You taught me.\"), then slows and goes quiet, his head down on her shoulder. Then Chapter 6, or DAY 4 · 00:16 · TO BE CONTINUED. Does the quiet land? Is it held long enough, too long? In co-op, either of you walking up starts it for both.","items":[],"go":""},{"title":"Chapter 5, 18:17: Clyde tiring","date":"2026-11-03","how":"As Clyde, fight through the 18:17 crowd: over about a minute and a half he slows on his feet, each parry gives less Weight, his blows and Counters land lighter, his jumps fall shorter, to about 70%; the parry itself never gets harder. Halfway down the queue Vee: \"You need a minute. I can cover you.\" Clyde: \"I'm fine. Keep going.\" As Vee, watch him slow beside you. Does it read as tired, not as broken?","items":[],"go":""},{"title":"Chapter 5, 18:17: the turn","date":"2026-11-02","how":"From the road's 18:10 checkpoint, walk out onto the open floor: 18:17, and the whole crowd turns, rolling from the far end of the road toward you: the camera holds a moment looking down the road (any key lets go), heads snap round, tiny blue eyes light up the length of the street, the town's scream (the 06:17 wave, close now) rises as it comes. Then the fight: a few at a time, while the rest close in round the floor. Enough down and it ends: DAY 4 · 00:16 · TO BE CONTINUED by the barrier where they'll sit. Does the turn land? Is the fight long enough, too long? In co-op, does it hold together?","items":[],"go":""}],"commits":[{"date":"2026-11-05","s":"Modes QA, everything outside the story, and its three faults fixed: the Playground hero switch, the fight report's Esc, the Weight gauge's overflow capped"},{"date":"2026-11-05","s":"The people around you, every one their own shade: townsfolk as seeded profiles, the places' people of a trade, the kinds each a person, one build per look, the child, the club's dancers and Rafe's walk"},{"date":"2026-11-05","s":"A train takes a mate only while its heartbeat is fresh: a landing killed without its cleanup, its pid reused, no longer rides in a train"},{"date":"2026-11-05","s":"The fresh-page pass: of 194 page checks, only townArchitecture needed the checks before it; it now waits for the camera to arrive"},{"date":"2026-11-05","s":"The doorMuted check starts the sound context itself, so it passes as the first check of a fresh page (the parallel check's pieces)"},{"date":"2026-11-05","s":"Chapter 6 opens with his rise into the wheel and ends with her lowering him; Vee sheathes at once and opens from the scabbard"},{"date":"2026-11-05","s":"The full check runs its page checks and co-op scripts six at a time: 29 min to 16 on the PC, the same pass/fail on every check"},{"date":"2026-11-05","s":"dev/trailer/kit: a stand-alone kit for cutting video to a song (beatgrid, cut, lum, sheet, and the guide)"},{"date":"2026-11-05","s":"safe-commit freezes a landing's plain paths when it queues: no other lane's later edit on disk rides into its check, its train or its commit"},{"date":"2026-11-05","s":"The heavy's ring only at Every shape, the parry-only's magenta in its trail and the teach's ring, the boss's grab as a parry-only; Press instead of hold latches a fight's holds"},{"date":"2026-11-05","s":"slot.mjs waits up to sixteen hours for the check slot, as safe-commit does"},{"date":"2026-11-05","s":"A place's build no longer walks every neighbour of every node: the look's seam bits come from one hashed pass, bit for bit the same (SEAMLESS stage 0)"},{"date":"2026-11-05","s":"GDD 4.4 records the parry-only's new tell (the magenta diamond by default), FB-1229, and the thinking room's tells frames"},{"date":"2026-11-05","s":"The tells by shape by default (a white star, a gold star in a ring, a magenta diamond for parry-only), the parry hint off the glint, the HUD's faint words readable by default; HUD backing, captions, Press instead of hold"},{"date":"2026-11-05","s":"The lifted night verified: co-op screens identical in the streets and the port, the walls' cost within noise, the clyde-parry lock's drift not from it"},{"date":"2026-11-05","s":"docs/FIRSTHOUR.md: the beats from the chapel doors to the club timed, why they feel short, and what to build vs ask"},{"date":"2026-11-05","s":"The parry teach never eats a press: a parry already up at the stop answers on its own; the approved shots run with the teach off"},{"date":"2026-11-05","s":"The connectors each their own shape: the club's curtains, the alley's dogleg, round the garage's shelving, through the next house, the tunnel's curve, the braces' blast doors, the port's gate hall; the swap re-measured hidden"},{"date":"2026-11-04","s":"The NG4 reference clip saved with the user's OK: the 3.1 MB route at 60 fps and four timed ffmpeg sheets"},{"date":"2026-11-04","s":"The story lines audited against the storyboard: the dump and the board's note; \"I think I1\" was the typewriter caught mid-line, not a bad string"},{"date":"2026-11-04","s":"The user's Ninja Gaiden 4 reference for Vee studied (FB-1227): the route timed in sheets, what's ours already, the card's grammar"},{"date":"2026-11-04","s":"FINISH.md: Review 6 (2026-11-04) and the lanes table rewritten for the PC's sixteen lanes and hq-think"},{"date":"2026-11-04","s":"safe-commit waits up to sixteen hours for the check slot, not six"},{"date":"2026-11-04","s":"The parry, taught: solo, time stops just inside the window until the press (128, 78, 33 ms before contact, then never); a missed blow's 2 s ghost; co-op's slow wind-up and wider window, the guest taught too (NET_PROTO 20); the stop's own breath"},{"date":"2026-11-04","s":"The intro heard from the press: the title's jump and flight down the dive, the haze igniting, the dome's glass, two hearts at the windows"},{"date":"2026-11-04","s":"The walk to the club: its talk spread over the whole Long Streets (the five storyboard lines at 5, 22, 38, 58 and 64 s of 69, the jar's before the door; in co-op each waits till you're together), and its clock moved by how far you've come, 23:57 at the chapel doors to about 00:12 at the club's"},{"date":"2026-11-04","s":"The wedding night's walk has the two of them: solo, the other one at your shoulder from the chapel doors to the club; walking side by side their hands meet; the Long Streets' movement pieces name their moves as you come up to them"},{"date":"2026-11-04","s":"The lifted night, live (FB-1216): each place's own ground at a readable value, walls and props a notch above black; the style frames that led here"},{"date":"2026-11-04","s":"Vee's bob back under the redesigned walk and run, and the charged sprint's burst harder"},{"date":"2026-11-04","s":"The seamless campaign, planned (docs/SEAMLESS.md): places joined by seams and built ahead, today's place-change cost measured on the PC"},{"date":"2026-11-04","s":"Soften the blackout: a parry's lights-out eased in over 90 ms, as dark and as long (Comfort); the lightning's sky and the damage's red follow Flashes"},{"date":"2026-11-04","s":"The props' boxes instanced: one draw a colour for every crate, tile stack and pillar, each box still in its prop's group carrying its transform; a prop that breaks leaves the set and breaks as before"},{"date":"2026-11-04","s":"The approved locks re-locked to HEAD after a bisect of their drift: Vee's embodied pass, Clyde's lit parry, the sheet heads, the Alien X shading and the refined bodies"},{"date":"2026-11-04","s":"The connectors fitted to the seamless lane's answer: end a or b (the copies coincide), the gate that locks behind you, walls that hold, the swap hidden from the camera within 6 m, no skyline"},{"date":"2026-11-04","s":"Chapter 6's \"her lowering him\" built and held as a patch (handoff/2026-11-04-ch6-lower/; not live): HQ's design calls in research review first"},{"date":"2026-11-04","s":"The connectors pre-built as a patch: seven airlock kinds, each an S that hides its swap from the play camera, each a place with one story detail (handoff/2026-11-04-connectors/; not live)"},{"date":"2026-11-04","s":"AGENTS.md: \"The look now\" rewritten for the lifted night (GDD 16.6): the ground the lightest large surface, nothing pure black"},{"date":"2026-11-04","s":"Rule 13: subagents are Haiku at xhigh effort (settings and AGENTS), threads Opus 5.5 at medium, many in parallel on the PC"},{"date":"2026-11-04","s":"Look D, each place's own ground, pre-built as a second patch beside the first (handoff/2026-11-04-lookD/lookD-own.patch; not live)"},{"date":"2026-11-04","s":"The crescent smear, dev only: Hornet's thin white arc beside today's trail, with sheets and the key-pose holds measured (dev/refs/fx/2026-11-04-crescent)"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────

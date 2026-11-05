@@ -449,6 +449,7 @@ const R = {
   toUV(x, y, z) { _v1.set(x, y, z).project(this.camera); return [_v1.x * 0.5 + 0.5, _v1.y * 0.5 + 0.5, _v1.z < 1]; },
 
   render() {
+    if (typeof HeroFigure !== 'undefined') HeroFigure.finishAll(); // (the heroes' bodies a worker was finishing: dress.js bodyStart)
     const P = this.post.uniforms;
     P.uTime.value = Time.real;
     // impact frames: strip the world away, figures go flat ink, then invert

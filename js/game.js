@@ -433,6 +433,7 @@ const Game = {
     Enemies.render(); Cycle.render();
     Threats.render();
     FX.sync();
+    HeroFigure.finishAll(); // (the heroes' bodies a worker was finishing, dress.js bodyStart: done before the draw, and where the checks skip R.render)
     R.render();
     Perf.end(this.dtRaw ?? dtReal);
     HUD.draw();
