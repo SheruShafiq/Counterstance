@@ -74,7 +74,7 @@ const Menu = {
     $('m-story').querySelector('.mi-k').textContent = 'New campaign';
     // (what the story holds today, true to a player: the old 'first playable · solo AI partner not built yet' read as a WIP that needs a
     // second player, the partner built since CS-033; the user, 2026-10-31: "I also wasnt able to test thr wip story mode in production")
-    $('m-story-s').textContent = 'The story · Chapters 1 to 3, into 4 · solo or with a partner';
+    $('m-story-s').textContent = `The story · Chapters 1 to ${typeof CHAPTERS !== 'undefined' ? CHAPTERS.length : 3} · solo or with a partner`; // (from the story's own list, story.js: the fixed '1 to 3, into 4' outlived Chapters 5 to 7, the modes QA 2026-11-04)
     const sw = Settings.get('arcadeStart');
     $('m-arcade-s').textContent = `Endless waves on one rooftop${sw > 1 ? ` · from wave ${sw}` : ''}${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
     const co = typeof Net !== 'undefined' && Net.connected;

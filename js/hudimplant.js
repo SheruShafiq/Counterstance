@@ -164,10 +164,12 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     let cur = -1; forms.forEach((f, i) => { if (d >= COUNTER_FORMS[f].debt) cur = i; }); const nx = forms[cur + 1];
     const v = this.vis('iw', true, dt, 5) * boot, x = G.x + (1 - Ease.outCubic(boot)) * -60 * s;
     ctx.save(); ctx.globalAlpha = v;
-    const rowsUp = d > G.top ? Math.ceil((d - G.top) / G.top) : 0, panelH = 66 * s + rowsUp * (G.ch + 5 * s);
+    // the overflow rows stop at OVER_ROWS; past them the surplus is a number (at 1000 Weight, 40 rows covered the left side to the health panel, the modes QA 2026-11-04)
+    const OVER_ROWS = 3, shown = Math.min(d, G.top * (1 + OVER_ROWS)), surplus = Math.floor(d - shown), rowsUp = d > G.top ? Math.min(OVER_ROWS, Math.ceil((d - G.top) / G.top)) : 0, panelH = 66 * s + rowsUp * (G.ch + 5 * s); c.wRows = rowsUp; c.wTop = G.y - panelH + 34 * s; c.wH = H;
     this.iFrame(ctx, x - 10 * s, G.y - panelH + 34 * s, G.w + 40 * s, panelH, s, pal.weight);
     const bandOf = (i) => forms[forms.findIndex((f) => i < COUNTER_FORMS[f].debt)] || 'star', gather = P.state === 'gather', pulse = gather ? 0.5 + 0.5 * Math.sin(now * 14) : 0;
-    for (let i = 0; i < Math.max(d, G.top); i++) { // the cells: empty ones dim in their band's colour, full ones lit, a new one flashes in
+    if (surplus > 0) this.iText(ctx, `+${surplus}`, x + G.w + 8 * s, G.y - rowsUp * (G.ch + 5 * s) + G.ch - 2 * s, `700 ${11 * s}px ${RJ}`, '#fffbe8', 'left', W);
+    for (let i = 0; i < Math.max(shown, G.top); i++) { // the cells: empty ones dim in their band's colour, full ones lit, a new one flashes in
       const row = i < G.top ? 0 : 1 + Math.floor((i - G.top) / G.top), col = i < G.top ? i : (i - G.top) % G.top, cx = x + col * (G.cw + G.gap), cy = G.y - row * (G.ch + 5 * s), b = FORM_COL[bandOf(i)], full = i < d;
       const age = now - (an.births[i] ?? -9), k = !full ? 1 : age < 0 ? 0 : age < 0.18 ? Ease.outBack(age / 0.18) : 1;
       ctx.fillStyle = full ? (age < 0.08 ? '#ffffff' : row > 0 ? '#fffbe8' : mixHex(b, '#ffffff', Math.max(pulse * 0.6, this.life.beat * 0.3 * Math.exp(-Math.abs(i / G.top - this.life.phase * 2) * 3)))) : 'rgba(255,255,255,0.07)'; if (!full) { ctx.strokeStyle = b; ctx.globalAlpha = v * 0.35; this.iPara(ctx, cx, cy, G.cw, G.ch, 4 * s); ctx.stroke(); ctx.globalAlpha = v; continue; }

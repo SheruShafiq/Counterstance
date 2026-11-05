@@ -4254,3 +4254,28 @@ check('parry teach', () => {
   } finally { ParryTeach._n = n0; ParryTeach.off = off0; Settings.set('hints', hints); Time.held = false; ParryTeach.held = null; ParryTeach.ghost = null; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `${rows.length} presses through the three stops, every one parried unhurt` + errsOut(), data: { rows } };
 });
+// The modes QA's finds (2026-11-04, HQ): the Playground's hero switch goes round the heroes a player picks and back (it stuck on Clyde:
+// clydeHeavy, Clyde's body, was in the cycle); the fight report takes the focus, and its Esc closes it back to the paused menu (it resumed
+// the fight under the report); the title's story row counts the story's own chapters (a fixed "1 to 3, into 4" outlived 5 to 7); and at
+// 1000 Weight the gauge's overflow stops at three rows with the surplus as a number, its top under the screen's middle (40 rows covered
+// the health panel)
+check('modesQaFinds', () => {
+  fresh(); const bad = [], out = [];
+  PG.open(); __run(0.05); const hb = document.getElementById('pg-hero'), seen = [Player.hero];
+  for (let i = 0; i < 2; i++) { hb.click(); __run(0.2); seen.push(Player.hero); }
+  if (seen.join('>') !== 'vee>clyde>vee') bad.push(`hero switch ${seen.join(' → ')}`); else out.push('hero switch vee → clyde → vee');
+  if (Game.state === 'paused') Game.resume(); __run(0.1);
+  Game.pause(); __run(0.05); document.getElementById('p-report').click(); __run(0.05);
+  const rp = document.getElementById('report'), inside = rp && rp.contains(document.activeElement);
+  if (!inside) bad.push('the report opened without the focus');
+  (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); __run(0.1);
+  const after = [!rp.hidden, Menu.cur, Game.state];
+  if (after[0] || after[1] !== 'pause' || after[2] !== 'paused') bad.push(`Esc on the report: report ${after[0] ? 'still up' : 'closed'}, menu ${after[1]}, ${after[2]}`); else out.push('the report takes the focus, Esc back to the paused menu');
+  Game.resume(); __run(0.05);
+  Menu.refreshTitle(); const row = document.getElementById('m-story-s').textContent;
+  if (!row.includes(`1 to ${CHAPTERS.length}`)) bad.push(`title row "${row}"`); else out.push(`title row: chapters 1 to ${CHAPTERS.length}`);
+  const d0 = Combat.debt; Combat.debt = 1000; let threw = null; try { for (let i = 0; i < 3; i++) { HUD.update(0.05); HUD.draw(); } } catch (x) { threw = x.message; }
+  const c = HUD.cv || {}; Combat.debt = d0;
+  if (threw || !(c.wRows <= 3) || !(c.wTop > c.wH * 0.5)) bad.push(`1000 Weight: ${threw || `rows ${c.wRows}, gauge top at ${Math.round(c.wTop)} of ${c.wH}`}`); else out.push(`1000 Weight: ${c.wRows} rows, its top at ${Math.round(100 * c.wTop / c.wH)}% down`);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});

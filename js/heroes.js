@@ -36,6 +36,8 @@ function defineHero(id, def) { return (HEROES[id] = Object.assign({ id, name: id
 Player.hero = 'vee';
 // (Clyde is the shotgun build, heavy.js's definition of him on top of clyde.js's: the user, 2026-10-09: "Clyde's new shotgun build is fully
 // approved"; the gun kit and its Try row went the same day)
+// the heroes a player picks: every definition but one another stands in for (heroDef maps clyde to clydeHeavy; picking clydeHeavy left you Clyde)
+function heroPicks() { const ks = Object.keys(HEROES); return ks.filter((id) => !ks.some((k) => k !== id && heroDef(k) === HEROES[id])); }
 function heroDef(h) { const d = HEROES[h] || HEROES.vee; return d.id === 'clyde' && HEROES.clydeHeavy ? HEROES.clydeHeavy : d; }
 Object.defineProperty(Player, 'def', { get() { return heroDef(this.hero); }, configurable: true });
 // Take up a hero (V in the Playground, the title's hero row): the one put down lets go of whatever it held.

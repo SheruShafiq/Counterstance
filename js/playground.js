@@ -235,7 +235,7 @@ const PG = {
     for(const [name,types] of [['Street fight',['ronin','ronin','ronin','dancer','gunner']],['Heavy demolition',['brute','brute','gunner','caster']],['Swarm',Array(12).fill('ronin')],['Duel',['duelist']]]) fights.appendChild(btn(name,`${types.length} enemies`,()=>this.encounter(types)));
     document.getElementById('pg-safe').onchange=e=>{this.invulnerable=e.target.checked;};
     document.getElementById('pg-heal').onclick=()=>{Player.hp=Player.maxHp; Abilities.cd=0; this.sync();};
-    document.getElementById('pg-hero').onclick=()=>{const ids=Object.keys(HEROES);Player.setHero(ids[(ids.indexOf(Player.hero)+1)%ids.length]);this.sync();};
+    document.getElementById('pg-hero').onclick=()=>{const ids=heroPicks();Player.setHero(ids[(ids.indexOf(Player.hero)+1)%ids.length]);this.sync();}; // (the picks only: clydeHeavy is Clyde's body, heroDef's, so the cycle stuck on Clyde, the modes QA 2026-11-04)
     document.getElementById('pg-rebuild').onclick=()=>this.rebuild();
     document.getElementById('pg-cs').addEventListener('click', () => { Game.resume(); Menu.closeAll && Menu.closeAll(); Cutscene.play(CS_BIRTH); }); // the cutscene test (cutscene.js)
     document.getElementById('pg-talk').addEventListener('click', () => { Game.resume(); Menu.closeAll && Menu.closeAll(); Cutscene.play(CS_TALK); }); // the talk test: Vee and Clyde, the eyes and the body (cutscene.js, CS-190)

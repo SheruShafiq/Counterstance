@@ -63,6 +63,7 @@ const Report = {
 <h4>THE REST</h4>blocked ${S.blocks} · dodged ${S.dodges} · longest streak ${S.best} · longest Wall ${S.bestWall} · Counters ${S.counters}
 <br><button type="button">Close</button></div>`;
     el.querySelector('button').onclick = () => this.close(); el.hidden = false; Input.unlock();
+    el.querySelector('button').focus({ preventScroll: true }); // (the panel's own Esc needs the focus inside it: without, Esc resumed the fight under the report, the modes QA 2026-11-04)
   },
-  close() { const el = document.getElementById('report'); if (el) el.hidden = true; },
+  close() { const el = document.getElementById('report'); if (!el || el.hidden) return; el.hidden = true; if (typeof Menu !== 'undefined' && Menu.cur) Menu.focusFirst(); }, // (back to the menu it was opened from, still paused)
 };
