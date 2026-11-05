@@ -16,6 +16,7 @@ import { execFileSync } from 'child_process';
 import { open, ENGINE, SLACK } from './headless.mjs';
 import { load as loadNow } from './tools/load.mjs';
 import fs from 'fs';
+import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -158,6 +159,16 @@ catch (e) { say(false, 'impact map', String(e.message).split('\n')[0]); }
 // no card past CS-239 until every open card is addressed; lifting it is the user's word, then raise FREEZE or delete this.
 { const FREEZE = 239, ids = [...fs.readFileSync(path.join(ROOT, 'BOARD.md'), 'utf8').matchAll(/CS-(\d+)/g)].map((m) => +m[1]).filter((n) => n > FREEZE);
   say(!ids.length, 'board freeze', ids.length ? `new cards while the board is frozen (AGENTS rule 16): ${[...new Set(ids)].map((n) => 'CS-' + n).join(', ')}: put the work on an open card` : `no card past CS-${FREEZE}`); }
+
+// 3b3c. every approved lock was drawn from a committed tree (HQ, 2026-11-05: 09ee73a6's clyde-parry lock came from a dirty working copy,
+// so no commit drew it): dev/approved/<name>.lock.json beside each PNG, written by `approved.mjs approve`, names the commit and the PNG's sha256
+{ const DIR = path.join(ROOT, 'dev', 'approved'), bad = [], unknown = [], M = JSON.parse(fs.readFileSync(path.join(DIR, 'manifest.json'), 'utf8'));
+  for (const s of M.shots) { const png = path.join(DIR, s.name + '.png'), lj = path.join(DIR, s.name + '.lock.json'); if (!fs.existsSync(png)) continue;
+    if (!fs.existsSync(lj)) { bad.push(`${s.name} has no ${s.name}.lock.json (lock it with node dev/tools/approved.mjs approve ${s.name}, never by copying a PNG)`); continue; }
+    const L = JSON.parse(fs.readFileSync(lj, 'utf8')), sha = crypto.createHash('sha256').update(fs.readFileSync(png)).digest('hex');
+    if (L.sha256 !== sha) bad.push(`${s.name}.png isn't the PNG its lock.json recorded (copied over by hand?)`);
+    try { execFileSync('git', ['cat-file', '-e', L.commit + '^{commit}'], { cwd: ROOT, stdio: 'pipe' }); } catch (e) { unknown.push(`${s.name}: ${String(L.commit).slice(0, 8)}`); } }
+  say(bad.length ? false : unknown.length ? 'warn' : true, 'approved locks', bad.length ? bad.join(' · ') : unknown.length ? `commit not in this clone (shallow?): ${unknown.join(', ')}` : `${M.shots.length} locks, each drawn from a commit`); }
 
 // 3b4. every Settings row has a reason (docs/guide/settings.md), and an A/B row is on BOARD's "Still to be settled" line (the user,
 // 2026-10-14, after the HUD styles outlived the pick by six days: "Make sure future sessions don't mess up like this again")

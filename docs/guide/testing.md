@@ -141,7 +141,9 @@ A new browser, tool or switch: add it to these tables in the same pass.
 `node dev/tools/approved.mjs` draws every look the user approved (`dev/approved/manifest.json`, with their words) and compares it with
 the frame kept when they approved it (`dev/approved/<name>.png`). A look that moved gets `dev/shots/approved-diff-<name>.png` (approved |
 now | where it moved) and the exit code 1. **It's a question for the user, never a silent re-approval:** show them before and after;
-only their yes runs `node dev/tools/approved.mjs approve <name>`. SwiftShader and seed 1, so the same build draws the same pixels; a new
+only their yes runs `node dev/tools/approved.mjs approve <name>`, which draws the lock from a clean `git archive` of HEAD (or `--at <commit>`),
+never the working copy, and keeps the commit and the PNG's sha256 in `<name>.lock.json` beside it; the check's `approved locks` fails on a
+PNG without one or copied over by hand (2026-11-05: 09ee73a6's clyde-parry lock came from a dirty working copy, 9.7% off every commit). SwiftShader and seed 1, so the same build draws the same pixels; a new
 shot goes in only once it draws the same twice (through the title or the model viewer it didn't; the HUD isn't in the shots while
 CS-202 changes it). About 3 minutes; `node dev/check.mjs --approved` runs it too. Run it after touching a body, an outfit, the parry's
 look or the renderer. Locked: both heroes' model sheets, Clyde's lit limb on a parry.

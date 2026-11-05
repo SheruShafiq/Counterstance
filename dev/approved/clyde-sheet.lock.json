@@ -1,0 +1,6 @@
+{
+ "commit": "ddc9d20197396ee39fc3aafca6c11d4c21385dbf",
+ "sha256": "b8e0aed87fec0b50ca7747e85f214592d187ca57a9df4a62c6b1ca92db4d7f0b",
+ "drawn": "2026-11-04T23:51:36.150Z",
+ "how": "node dev/tools/approved.mjs approve: SwiftShader, seed 1, a clean git archive of the commit"
+}
