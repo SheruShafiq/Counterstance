@@ -21,7 +21,12 @@ const Club = {
     let sd = 29; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, phone = this.phone();
     // the near crowd: ink bodies dancing on the floor round you (12; 8 on a phone), each on its own phase of the beat
     const builds = ['dancer', 'player', 'ronin', 'gunner', 'caster'], rims = ['#ff7fae', '#7adae6', '#ffcf86', '#c8a0ff', '#ff9a6a'], N = phone ? 8 : 12;
-    for (let i = 0; i < N; i++) { const a = r() * TAU, d = 3 + r() * 6, w = new Walker(builds[i % 5], { x: Math.cos(a) * d * 0.9, y: 0, z: -3 + Math.sin(a) * d, yaw: r() * TAU, rim: rims[(i * 3) % 5] }); w.ph = r(); w.style = i % 3; w.rim0 = rims[(i * 3) % 5]; w.rimI0 = w.fig.mat.uniforms.uRimI.value; w.act = (e, out) => this.dance(e, out); S.near.push(w); }
+    // on the cast (CS-191, 2026-11-04): each dancer one of the club's own people (the club's trade and tint, a seed of their own), on its own rig;
+    // the same places, dance and events (rim0 a neutral, so the club's calm gives the eye back its own colour, not a taken blue)
+    const castOn = !!Cast.actor('rafe');
+    for (let i = 0; i < N; i++) { const a = r() * TAU, d = 3 + r() * 6, sd = Cast.local(80 + i), T = castOn ? castTownsfolk(sd, { trade: 'club' }) : null, w = new Walker(T ? T.build : builds[i % 5], { x: Math.cos(a) * d * 0.9, y: 0, z: -3 + Math.sin(a) * d, yaw: r() * TAU, rim: rims[(i * 3) % 5], scale: T ? T.scale : 1 }); w.ph = r(); w.style = i % 3; w.rim0 = rims[(i * 3) % 5];
+      if (T) { w.fig.dispose(); w.fig = new CastFigure(BUILD[T.build], { cast: 'townsfolk', castOpts: { seed: sd, trade: 'club' }, rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }); w.rim0 = '#e8e0d8'; }
+      w.rimI0 = T ? 1 : w.fig.mat.uniforms.uRimI.value; w.act = (e, out) => this.dance(e, out); S.near.push(w); }
     // the far crowd: silhouettes round the floor's edge and on the mezzanines, one instanced draw, bobbing on the beat (48; 30 on a phone)
     { const F = phone ? 30 : 48, body = new THREE.CapsuleGeometry(0.2, 0.9, 3, 8); body.translate(0, 0.65, 0); const head = new THREE.SphereGeometry(0.13, 8, 6); head.translate(0, 1.42, 0);
       const mat = Lit.track(new THREE.MeshBasicMaterial({ color: '#07060a' }), 'color'), inst = new THREE.InstancedMesh(body, mat, F), heads = new THREE.InstancedMesh(head, mat, F); for (const m of [inst, heads]) { m.frustumCulled = false; R.scene.add(m); S.mesh.push(m); } // (two draws: the bodies, the heads)

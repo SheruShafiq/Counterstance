@@ -85,11 +85,17 @@ const Story = {
     this.leave(); const S = this.scene = { id, t: 0, kids: [], extras: [], mesh: [], f: {} }; this.mate(S);
     if (id === 'street') {
       // Rafe and two friends, strolling out of the alley at the corner and up the street toward the port road; the bag over his shoulder
-      const f = S.f; f.group = [['gunner', '#e0d2c0', 13, -6.4], ['dancer', '#d8c4d0', 14.2, -8.6], ['player', '#c8d4e0', 12.6, -9.4]].map(([b, rim, x, z]) => { const w = new Walker(b, { x, y: 0, z, yaw: -Math.PI / 2, rim }); S.extras.push(w); return w; });
+      // on the cast (CS-191, 2026-11-04): Rafe in his own body (the depot's jacket, the satchel on its strap, so no box bag), his friends two of
+      // the street's own people, each on their own rig
+      const castOn = !!Cast.actor('rafe'), pal = (i) => { const sd = Cast.local(60 + i), W = castTownsfolk(sd); return { sd, W }; };
+      const f = S.f; f.group = [['gunner', '#e0d2c0', 13, -6.4], ['dancer', '#d8c4d0', 14.2, -8.6], ['player', '#c8d4e0', 12.6, -9.4]].map(([b, rim, x, z], i) => {
+        const T = castOn && i ? pal(i) : null, w = new Walker(castOn ? (i ? T.W.build : 'rafe') : b, { x, y: 0, z, yaw: -Math.PI / 2, rim, scale: T ? T.W.scale : 1 }); S.extras.push(w);
+        if (castOn) { w.fig.dispose(); w.stancePose = A.CAST_REST; w.fig = i ? new CastFigure(BUILD[T.W.build], { cast: 'townsfolk', castOpts: { seed: T.sd }, rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }) : new CastFigure(BUILD.rafe, { cast: 'rafe', rim, eyes: '#e8e0d8', weapon: 'none' }); }
+        return w; });
       // his bag: a satchel at the hip, the strap across his chest to the far shoulder, in his own body's ink (its rim), so it reads at a talk's
       // distance (HQ's gate, 2026-10-26: the storyboard's plant for the port, "a bag at his feet, two printed tickets")
-      f.rafe = f.group[0]; f.phase = 'out'; const ink = f.rafe.fig.mat, bag = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.14), ink), flap = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.12, 0.15), f.rafe.fig.backMat || ink), strap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 6), ink);
-      flap.position.y = 0.11; flap.position.z = 0.006; bag.add(flap); R.scene.add(bag); R.scene.add(strap); S.mesh.push(bag, strap); f.bag = bag; f.strap = strap;
+      f.rafe = f.group[0]; f.phase = 'out'; if (!castOn) { const ink = f.rafe.fig.mat, bag = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.14), ink), flap = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.12, 0.15), f.rafe.fig.backMat || ink), strap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 6), ink);
+      flap.position.y = 0.11; flap.position.z = 0.006; bag.add(flap); R.scene.add(bag); R.scene.add(strap); S.mesh.push(bag, strap); f.bag = bag; f.strap = strap; }
       Dialogue.aside([{ who: Player.hero === 'clyde' ? 'VEE' : 'CLYDE', text: 'Walk. Don\'t run.' }, { who: Player.hero === 'clyde' ? 'CLYDE' : 'VEE', text: 'Act normal.' }]); // (written)
     }
   },

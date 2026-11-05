@@ -8,7 +8,7 @@
 // pose and are drawn by cast.js's far tier; only the near ones are posed each frame (places measured 35 ms a frame posing all 518).
 // Co-op: the host wakes them and runs the fight; each machine stands its own crowd from the same spots and seeds.
 'use strict';
-const CH5 = { ROAD: 226800, LEG2: 232200, LEG3: 238200, TURN: 238620, END: 260160, SEEDS: 16, WAKE: 1.2, FAR: 12, HEART: [-75, -185], RIPPLE: 38, KILLS: [44, 60], RING: 19, STEP: 0.55, TIRE: 100, FLOOR: 0.7 }; // (RING: where the closing mass stops round the floor; STEP: a pinned one's stride every tenth frame) // (FAR: the crowd stands still, so the far tier takes them from 12 m, not 25: its drawn cost, the road's measure)
+const CH5 = { ROAD: 226800, LEG2: 232200, LEG3: 238200, TURN: 238620, END: 260160, SEEDS: CAST_LOOKS, WAKE: 1.2, FAR: 12, HEART: [-75, -185], RIPPLE: 38, KILLS: [44, 60], RING: 19, STEP: 0.55, TIRE: 100, FLOOR: 0.7 }; // (RING: where the closing mass stops round the floor; STEP: a pinned one's stride every tenth frame) // (FAR: the crowd stands still, so the far tier takes them from 12 m, not 25: its drawn cost, the road's measure)
 const Road = {
   scene: null,
   beat() { return typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && Campaign.place === 'line' && Campaign.clock >= CH5.ROAD && typeof TownArt !== 'undefined' && TownArt.LINE ? 'road' : null; },

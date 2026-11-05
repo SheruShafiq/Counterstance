@@ -430,7 +430,8 @@ const Day2 = {
     this.workTick(S, K, D, dt);
   },
   folkIn(S, id) {
-    const f = S.f; if (f.cur) return; f.queue = f.queue.filter((q) => q !== id); const D = this.FOLK[id], w = new Walker(D.build, { x: 1.8, y: 0, z: 10.5, yaw: Math.PI, rim: D.rim }); w.walk = w.run = 1.9; // (in from the door's shadow, briskly)
+    const f = S.f; if (f.cur) return; f.queue = f.queue.filter((q) => q !== id); const D = this.FOLK[id], CA = Cast.actor(id), w = new Walker(CA ? CA.build : D.build, { x: 1.8, y: 0, z: 10.5, yaw: Math.PI, rim: D.rim, scale: CA ? CA.scale : 1 }); w.walk = w.run = 1.9; // (in from the door's shadow, briskly)
+    if (CA) { w.fig.dispose(); w.fig = new CastFigure(BUILD[CA.build], { cast: id, castOpts: { drones: false }, rim: D.rim, eyes: '#e8e0d8', weapon: 'none', accessories: id === 'hal' ? ['servo'] : [] }); w.stancePose = A[CA.stance]; } // (the garage's regulars in their own cast bodies, CS-191: they had come in as the old ink figures)
     if (D.old) { w.walk = w.run = 0.8; w.anim.setProc((e, out) => { kidPose(e, out); out.lean += 0.3; out.hdP += 0.25; out.hy -= 0.05; out.rR += 0.04; out.rL += 0.04; return out; }, 0.001); } // (old: stooped and slower, an age on the walker as the prologue's bodies have)
     if (id === 'hal') w.act = (e, out) => { const K = this.scene && this.scene.f.cur; if (!K || K.w !== e || K.ph !== 'job') return false; out.rR = 0.42; out.aR = 0.35; out.yR = -0.12; }; // (his wrist held out for her)
     const K = f.cur = { id, w, ph: 'in' }; f.folk.push(K); if (D.drones) K.dr = [0, 1].map(() => { const d = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.46), Lit.track(new THREE.MeshLambertMaterial({ color: '#3a3e46' }), 'color')); d.add(body); for (const [x, z] of [[0.26, 0.26], [-0.26, 0.26], [0.26, -0.26], [-0.26, -0.26]]) { const g = glowSprite('#7adae6', 0.34, 0.75); g.position.set(x, 0.06, z); d.add(g); } d.position.set(w.x, 2.1, w.z); R.scene.add(d); S.mesh.push(d); return d; }); // (Noor's pair: bigger, their rotors glowing, to read from the play camera)
@@ -643,8 +644,13 @@ const Day2 = {
   },
   // a body of the street: the old ink figure of an enemy's build (option A), or on B the cast's person of the kind it turns into
   townBody(kind, x, z, yaw, seed) {
+    // on the cast (B): one of Tombaugh's own people, their trade the kind's, their seed the place's own (CS-191's variety, the user 2026-11-04:
+    // "The characters around also look extremely generic": the places had shown the same three enemy uniforms everywhere)
+    if (kind === 'child' && !Cast.kind({}, 'dancer')) kind = 'dancer'; // (a child spot, on the old mannequins: an adult)
+    if (Cast.kind({}, kind) || kind === 'child') { const age = kind === 'child' ? 'child' : undefined, trade = CAST_TRADE_OF[kind] || null, sd = Cast.local(seed), W = castTownsfolk(sd, { trade, age }), w = new Walker(W.build, { x, y: 0, z, yaw, rim: '#e8e0d8', scale: W.scale }); w.walk = w.run = 1.25; w.kind = kind; w.ph = seed * 0.37;
+      w.fig.dispose(); w.stancePose = A.CAST_REST; w.fig = new CastFigure(BUILD[W.build], { cast: 'townsfolk', castOpts: { seed: sd, trade, age }, rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }); w.eye0 = w.fig.eye.material.color.clone(); if (age) w.walk = w.run = 1.4; return w; }
     const T = ETYPES[kind], w = new Walker(T.build, { x, y: 0, z, yaw, rim: ['#d8c8b8', '#c8b0c0', '#b8c4d0', '#d0c4a8'][seed % 4], scale: T.scale || 1 }); w.walk = w.run = 1.25; w.kind = kind; w.ph = seed * 0.37;
-    if (Cast.kind({}, kind)) { w.fig.dispose(); w.stancePose = A.CAST_REST; w.fig = Cast.figure(w.build, { rim: '#e8e0d8', eyes: '#e8e0d8' }, {}, kind); } else w.fig.setRim && w.fig.setRim(['#d8c8b8', '#c8b0c0', '#b8c4d0', '#d0c4a8'][seed % 4]);
+    w.fig.setRim && w.fig.setRim(['#d8c8b8', '#c8b0c0', '#b8c4d0', '#d0c4a8'][seed % 4]);
     w.eye0 = w.fig.eye.material.color.clone(); return w;
   },
   // the man at the stall, talking with his hands (frozen on the frame he stops: "mid-sentence")

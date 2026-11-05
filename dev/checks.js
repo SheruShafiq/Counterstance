@@ -3005,6 +3005,33 @@ check('cast (CS-191)', () => {
     for (const w of Object.keys(CAST_PEOPLE)) { const q = Cast.person(w, P.x + 4, P.z + 4, Math.PI); q.draw(); if (!q.fig.body || !(q.fig.verts < 6000)) bad.push(`${w}: ${q.fig.verts} vertices`); const foot = Math.min(q.J.ftL.y, q.J.ftR.y); if (Math.abs(foot - q.y) > 0.05) bad.push(`${w}'s feet ${foot.toFixed(2)} off the ground`); q.fig.setVisible(false); q.fig.dispose(); }
     { const tv = []; for (const seed of [1, 2, 3, 4, 5, 6]) { const q = Cast.person('townsfolk', P.x + 4, P.z + 4, Math.PI, { seed }); q.draw(); tv.push(q.fig.verts); if (!q.fig.body || !(q.fig.verts < 6000)) bad.push(`townsfolk ${seed}: ${q.fig.verts} vertices`); q.fig.setVisible(false); q.fig.dispose(); }
       const again = Cast.person('townsfolk', P.x + 4, P.z + 4, Math.PI, { seed: 3 }); again.draw(); if (again.fig.verts !== tv[2]) bad.push('a townsperson\'s seed made another person'); again.fig.dispose(); out.push(`the townsfolk: six seeds, ${Math.min(...tv)} to ${Math.max(...tv)} vertices, a seed the same person twice`); } // (from their seeds)
+    // the variety (the user, 2026-11-04: "The characters around also look extremely generic"): twenty seeds are twenty people (hair, tops,
+    // heights, stances spread), a place's people are townsfolk of a trade (never the kinds' uniforms), the kinds' own differ, the far tier
+    // takes a person at their own height
+    { const W = Array.from({ length: 20 }, (_, i) => castTownsfolk(i + 1)), n = (k) => new Set(W.map((w) => String(w[k]))).size, hs = [];
+      for (const sd of [1, 5, 9, 13]) { const q = Cast.person('townsfolk', P.x + 4, P.z + 4, Math.PI, { seed: sd }); q.draw(); q.draw(); hs.push(q.fig.height); if (!q.fig.persona) bad.push(`townsfolk ${sd}: no persona`); q.fig.setVisible(false); q.fig.dispose(); }
+      const rests = new Set(W.map((w) => w.persona.restName)).size, spread = Math.max(...hs) - Math.min(...hs);
+      if (n('hair') < 6 || n('top') < 5 || rests < 4 || n('age') < 4) bad.push(`twenty seeds: ${n('hair')} hair styles, ${n('top')} tops, ${rests} stances, ${n('age')} ages`);
+      const tb = Day2.townBody('gunner', P.x + 3, P.z + 3, 0, 4); if (tb.fig.kind !== 'townsfolk' || !(tb.fig.castOpts && tb.fig.castOpts.trade === 'port')) bad.push(`a place's person is ${tb.fig.kind}`); tb.dispose();
+      const ks = [0, 1, 2].map(() => { const q = Enemies.spawn('dancer', P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); const v = q.fig.verts; q.alive = false; q.dispose && q.dispose(); return v; }); if (new Set(ks).size < 2) bad.push(`three clubgoers alike (${ks.join(', ')} vertices)`);
+      out.push(`twenty seeds: ${n('hair')} hair styles, ${n('top')} tops, ${rests} stances, ${n('age')} ages; heights ${Math.min(...hs).toFixed(2)} to ${Math.max(...hs).toFixed(2)} m; a place's person a townsperson of a trade; three clubgoers ${new Set(ks).size} people`); }
+    // one build per look (the seamless lane, 2026-11-04: Chapter 5's 519 each built their body on entry, a 9-15 s freeze): two of one look share
+    // the geometry and keep their own skeletons; a disposed one leaves the look's body for the next
+    { const a = Cast.person('townsfolk', P.x + 4, P.z + 4, Math.PI, { seed: 11 }), b = Cast.person('townsfolk', P.x + 5, P.z + 4, Math.PI, { seed: 11 }), g = a.fig.body.geometry;
+      if (g !== b.fig.body.geometry || a.fig.body.skeleton === b.fig.body.skeleton) bad.push('two of one look: not one geometry, or one skeleton'); a.fig.dispose();
+      const c = Cast.person('townsfolk', P.x + 6, P.z + 4, Math.PI, { seed: 11 }); if (c.fig.body.geometry !== g || !g.attributes.position) bad.push('the look lost its body when one was disposed'); b.fig.dispose(); c.fig.dispose(); out.push(`one build per look (${CAST_LOOKC.built} built, ${CAST_LOOKC.hits} reused)`); }
+    // the taken's tell stays theirs (HQ, 2026-11-04: PROJECT0 §7, the eyes' glint; FB-1060, FB-1107, Chapter 7's mass spot blue eyes in a crowd):
+    // no townsperson's light within 25 cm of their head's centre, and no light or colour within 40° of the taken's blue, over districts, trades, a child
+    { const c = new THREE.Color(), hsl = {}, tb = new THREE.Color('#58bfff').getHSL({}).h * 360, DIS = Object.keys(CAST_DISTRICT), TR = [undefined, 'dock', 'port', 'reactor', 'club']; let dMin = 9, hMin = 999;
+      for (let i = 0; i < 30; i++) { const o = { seed: 300 + i * 7, district: DIS[i % DIS.length], trade: TR[i % TR.length], age: i % 10 === 9 ? 'child' : undefined }, q = Cast.person('townsfolk', P.x + 3, P.z + 3, 0, o), b = q.fig.body;
+        b.updateMatrixWorld(true); const A = b.geometry.attributes, ws = b.getWorldScale(new THREE.Vector3()).x; let hx = 0, hy = 0, hz = 0, hn = 0;
+        for (let v = 0; v < A.position.count; v++) if (A.skinIndex.getX(v) === 1 && A.skinWeight.getX(v) > 0.9) { hx += A.position.getX(v); hy += A.position.getY(v); hz += A.position.getZ(v); hn++; }
+        hx /= hn; hy /= hn; hz /= hn;
+        for (let v = 0; v < A.position.count; v++) { const em = A.aEm.getX(v); c.setRGB(A.aCol.getX(v), A.aCol.getY(v), A.aCol.getZ(v)); c.getHSL(hsl); const ch = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
+          if (em > 0.01) { const d = Math.hypot(A.position.getX(v) - hx, A.position.getY(v) - hy, A.position.getZ(v) - hz) * ws; if (d < dMin) dMin = d; if (d < 0.25) { bad.push(`townsperson ${o.seed} (${o.district}): a light ${(d * 100).toFixed(0)} cm from the head`); break; } }
+          if ((em > 0.01 || ch > 0.12) && hsl.s > 0.2) { const dh = Math.abs(((hsl.h * 360 - tb + 540) % 360) - 180); if (dh < hMin) hMin = dh; if (dh < 40) { bad.push(`townsperson ${o.seed} (${o.district}): a hue ${dh.toFixed(0)}° from the taken's blue`); break; } } }
+        q.fig.dispose(); q.alive = false; }
+      out.push(`the taken's blue theirs: townsfolk lights at least ${(dMin * 100).toFixed(0)} cm from the head, hues at least ${hMin.toFixed(0)}° from the taken's`); }
     out.push(`the people: ${Object.keys(CAST_PEOPLE).join(', ')}, each one surface`);
     // the seven kinds: every enemy kind wears its person (no old hat, horns, halo or sash), one surface each
     for (const [type, k] of Object.entries(CAST_ENEMY)) { const q = Enemies.spawn(type, P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); const f = q.fig; if (!(f instanceof CastFigure) || f.kind !== k || !f.body || !(f.verts < 6000) || Object.keys(f.acc).length || q.rope) bad.push(`${type}: ${f.kind || 'mannequin'}, ${f.verts} vertices, accessories ${Object.keys(f.acc).join(',')}, rope ${!!q.rope}`); q.alive = false; q.dispose && q.dispose(); }
@@ -3013,6 +3040,7 @@ check('cast (CS-191)', () => {
     // with nothing see-through in it; the same person at 10 m its own body; an enemy at 30 m keeps its body (its tells read at any distance)
     { CastFar.flush(); const c = R.camera.position, f = Cast.person('townsfolk', c.x, c.z + 30, 0, { seed: 9 }); f.draw(); const K = CastFar.kinds['townsfolk|9'];
       if (!K || f.fig.group.visible || !f.fig.farHid) bad.push('a townsperson at 30 m still on its body'); else { CastFar.flush(); if (!(K.mesh.count >= 1)) bad.push('the far instance not drawn'); if (!(K.geo.userData.verts < 1500)) bad.push(`the far shape ${K.geo.userData.verts} points`); }
+      { const g = Cast.person('townsfolk', c.x + 1, c.z + 31, 0, { seed: 9 }); g.scale *= 1.1; g.draw(); const K2 = CastFar.kinds['townsfolk|9'], e = new THREE.Matrix4(); K2.mesh.getMatrixAt(K2.n - 1, e); const sy = new THREE.Vector3().setFromMatrixScale(e).y; if (Math.abs(sy - 1.1) > 0.01) bad.push(`the far instance at ${sy.toFixed(2)} of its shape, the person 1.10`); g.fig.dispose(); }
       f.x = c.x; f.z = c.z + 10; f.draw(); if (!f.fig.group.visible) bad.push('a townsperson at 10 m not on its body'); f.fig.dispose();
       const q = Enemies.spawn('ronin', c.x, c.z + 30, { spawn: 'none' }); q.cooldown = 99; __run(0.05); if (!q.fig.group.visible) bad.push('an enemy at 30 m lost its body');
       if (K) out.push(`far: an instance of ${K.geo.userData.verts} points past ${CAST_FAR} m, a body nearer, an enemy always its body`); }

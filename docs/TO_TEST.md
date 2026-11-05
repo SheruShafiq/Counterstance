@@ -35,6 +35,15 @@ out of step, a cold low chord, a music box finding the lullaby's first notes. Po
 the white, a second of silence, then Juvenile Affection. Judge: does the dive feel fast and dangerous, is the street quiet enough, are the
 hearts a good idea or too much?
 
+## The people around you: every one their own (2026-11-04; CS-191)
+
+Production, the campaign, anywhere with people: Pod Row's street and the garage on Day 2, Chapel Square, the Long Streets, Chapter 5's road
+(519 of them), Chapter 7's town. You said "The characters around also look extremely generic": now no two alike. Old and young (1.5 to
+1.9 m), heavy and thin, a stoop or a straight back; hoods, bobs, buns, quiffs, caps, beanies, hard hats, headphones; puffers, work vests,
+coveralls, dusters, skirts; hands in pockets, arms crossed, a hand on a hip, a phone, hands behind; one small warm light each, at a wrist or an
+arm, in the district's colours (nothing lit on a head, no blue: a taken's eyes should still find you in a crowd). The dock crews, the police and the rest keep their shapes in a fight but are each a person. Judge from the play camera:
+does a crowd read as Tombaugh's people, not clones? Which looks are wrong for the world?
+
 ## Accessibility options: the tells by shape, readable HUD, captions, a softer blackout (2026-11-04; CS-055, FB-1216)
 
 Production. On already: fight a few ronin; a light blow's tell is a white star, a heavy one a gold star, a blow only a parry stops a
