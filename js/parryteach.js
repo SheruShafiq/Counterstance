@@ -65,8 +65,8 @@ const ParryTeach = {
   draw(ctx, s, proj, W, H) {
     const S = this.held, G = this.ghost; if (!S && !G) return;
     ctx.save(); ctx.textBaseline = 'middle';
-    if (S) { // the stop: a ring round the tell (its glint point, its colour: the accessibility lane's code, white light, gold heavy, magenta parry-only), the key, the word
-      const e = S.e, t = e.glintPoint ? e.glintPoint() : [e.J.tip.x, e.J.tip.y, e.J.tip.z], p = proj(t[0], t[1], t[2]), at = e.atk, col = at && at.pierce ? '#ff4dff' : at && at.def.hits[0].weight === 'heavy' ? COL.gold : '#ffffff', x = p ? p[0] : W / 2, y = p ? p[1] : H / 2, k = Math.min(1, (Time.real - S.t0) * 6);
+    if (S) { // the stop: a ring round the tell (its glint point, its colour: enemies.js's tellCol, so it follows Clearer tells), the key, the word
+      const e = S.e, t = e.glintPoint ? e.glintPoint() : [e.J.tip.x, e.J.tip.y, e.J.tip.z], p = proj(t[0], t[1], t[2]), col = tellCol(e), x = p ? p[0] : W / 2, y = p ? p[1] : H / 2, k = Math.min(1, (Time.real - S.t0) * 6);
       const pulse = 0.5 + 0.5 * Math.sin(this.ring * 7);
       ctx.globalAlpha = k; ctx.strokeStyle = col; ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.arc(x, y, 58 * s, 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = k * (0.35 + 0.5 * pulse); ctx.lineWidth = 1 * s; ctx.beginPath(); ctx.arc(x, y, (58 + 26 * (1 - pulse)) * s, 0, Math.PI * 2); ctx.stroke();

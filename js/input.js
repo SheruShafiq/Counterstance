@@ -84,12 +84,12 @@ const Input = {
       if (code === 'Escape') this.press('pause');
       if (this.keys.has(code)) return false;
       this.keys.add(code);
-      for (const a of this.actionsFor(code)) this.press(a);
+      for (const a of this.actionsFor(code)) this.down(a);
       return false;
     };
     const up = (code) => {
       this.keys.delete(code);
-      for (const a of this.actionsFor(code)) if (!this.held(a)) this.release(a);
+      for (const a of this.actionsFor(code)) this.up(a);
     };
     window.addEventListener('keydown', (e) => {
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'AltLeft', 'AltRight', 'F3'].includes(e.code) && !(e.target && e.target.tagName === 'INPUT')) e.preventDefault();
@@ -98,7 +98,7 @@ const Input = {
       if (down(e.code, e)) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => up(e.code));
-    window.addEventListener('blur', () => { this.keys.clear(); this.mouse.b = [false, false, false]; });
+    window.addEventListener('blur', () => { this.keys.clear(); this.mouse.b = [false, false, false]; this.unlatch(); });
     target.addEventListener('mousedown', (e) => {
       this.lastDevice = 'kb';
       if (!this.locked && Game.state === 'play') this.lock(target);
@@ -121,14 +121,32 @@ const Input = {
   press(a) { this.pressed.set(a, Time.real); },
   release(a) { this.released.set(a, Time.real); },
   keyHeld(code) { if (code == null) return false; if (code.startsWith('Mouse')) return !!this.mouse.b[+code[5]]; return this.keys.has(code); },
-  held(a) { return this.keyHeld(this.binds.kb[a]) || this.padHeld(a) || this.touchHeld.has(a); },
+  physHeld(a) { return this.keyHeld(this.binds.kb[a]) || this.padHeld(a) || this.touchHeld.has(a); },
+  held(a) { return this.latched.has(a) || (!this.unheld.has(a) && this.physHeld(a)); },
+  // Press instead of hold, in a fight (Settings → Comfort; HQ, 2026-11-05, Xbox's XAG 107): a hold kept past LATCH_T latches when let go,
+  // held() stays true, and the next press of the same key lets it go (that press is the letting go, so it is taken). The parry's press
+  // passes as always (rule 1: the guard's latch drops on the next R-Click, which parries); a press of another of these drops every latch;
+  // a pause, the menu, death, a talk or a cutscene clears them. Clyde's held guns keep firing while latched (XAG 107's own example)
+  LATCH: new Set(['parry', 'attack', 'release', 'jump', 'dash', 'grapple']), LATCH_T: 0.3, latched: new Set(), unheld: new Set(), downAt: new Map(),
+  down(a) {
+    if (this.latched.size && this.LATCH.has(a)) { const own = this.latched.has(a); for (const l of this.latched) if (l !== a) this.release(l); this.latched.clear();
+      if (own) { this.release(a); if (a !== 'parry') { this.unheld.add(a); return; } } }
+    this.downAt.set(a, Time.real); this.press(a);
+  },
+  up(a) {
+    if (this.physHeld(a)) return;
+    if (this.unheld.delete(a)) return;
+    if (this.LATCH.has(a) && Settings.get('holdPress') && Game.state === 'play' && Time.real - (this.downAt.get(a) ?? Time.real) >= this.LATCH_T) { this.latched.add(a); return; }
+    this.release(a);
+  },
+  unlatch() { for (const l of this.latched) this.release(l); this.latched.clear(); this.unheld.clear(); },
   take(a, buffer = 0.12) {
     const t = this.pressed.get(a);
     if (t !== undefined && Time.real - t <= buffer) { this.pressed.delete(a); return true; }
     return false;
   },
   peek(a, buffer = 0.12) { const t = this.pressed.get(a); return t !== undefined && Time.real - t <= buffer; },
-  clear() { this.pressed.clear(); this.released.clear(); },
+  clear() { this.latched.clear(); this.unheld.clear(); this.pressed.clear(); this.released.clear(); },
   // movement stick in camera space: x = right, y = forward
   stick() {
     let x = 0, y = 0;
@@ -169,6 +187,7 @@ const Input = {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     this.pad = null;
     for (const p of pads) if (p && p.connected) { this.pad = p; break; }
+    if (this.latched.size && (Game.state !== 'play' || Player.state === 'dead' || (typeof Dialogue !== 'undefined' && Dialogue.cur))) this.unlatch(); // (each frame, game.js: a latch never outlives the fight's own moment)
     if (!this.pad) return;
     const btn = this.pad.buttons;
     // edges for the menus, the remap capture and the fixed pause button
@@ -191,8 +210,8 @@ const Input = {
     }
     for (const [a] of ACTIONS) {
       const h = this.padHeld(a);
-      if (h && !this.padPrev[a]) { this.press(a); this.lastDevice = 'pad'; }
-      if (!h && this.padPrev[a] && !this.held(a)) this.release(a);
+      if (h && !this.padPrev[a]) { this.down(a); this.lastDevice = 'pad'; }
+      if (!h && this.padPrev[a]) this.up(a);
       this.padPrev[a] = h;
     }
   },
@@ -251,7 +270,7 @@ const Settings = {
   ns: 'settings', key: 'settings_v1', local: SETTINGS_LOCAL, file: null, def: null, // (DefaultsSync; DEFAULTS are the code's own)
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, audioLag: 0, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, bossFx: 1, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, softDark: false, hudBack: 0.4, lensGhosts: true, capSize: 1, capBack: 0, capTime: 1, tellSize: 1, tellShape: true, holdPress: false, clubLights: 1, inkFrames: true, inkStyle: 1, groundShadow: false, killFinale: true, strainFx: true, beatFist: 1, beatFlare: 1, beatCatch: 1, scars: 1, scarSeam: 1, impactDust: 1, oath: true, arcade6: true, coopSynergy: true, partner: typeof matchMedia === 'undefined' || !matchMedia('(pointer: coarse)').matches, blood: true, ambience: 1, blastCloud: 1, comicEyes: true, motionFx: 1, trailStreak: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, beamShafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townMotion: true, townNight: 1, townWet: 1, townFloor: 1, townEdges: 1, townHaze: 1, townShade: 1, heart: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, bowstring: true, clubMusic: true, soundMix: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, softDark: false, hudBack: 0.4, lensGhosts: true, capSize: 1, capBack: 0, capTime: 1, tellSize: 1, tellShape: 1, holdPress: false, clubLights: 1, inkFrames: true, inkStyle: 1, groundShadow: false, killFinale: true, strainFx: true, beatFist: 1, beatFlare: 1, beatCatch: 1, scars: 1, scarSeam: 1, impactDust: 1, oath: true, arcade6: true, coopSynergy: true, partner: typeof matchMedia === 'undefined' || !matchMedia('(pointer: coarse)').matches, blood: true, ambience: 1, blastCloud: 1, comicEyes: true, motionFx: 1, trailStreak: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, beamShafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townMotion: true, townNight: 1, townWet: 1, townFloor: 1, townEdges: 1, townHaze: 1, townShade: 1, heart: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, bowstring: true, clubMusic: true, soundMix: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tVee: 0, tClyde: 0, tSize: 1, tOpacity: 0.65, tLook: 1.15, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
   },
   v: null,

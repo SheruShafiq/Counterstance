@@ -30,10 +30,10 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-fov` | Field of view | choice | wide or close |
 | `s-camd` | Camera distance | choice | how far behind the hero |
 | `s-soft` | Soft lock | choice | cuts turn toward the enemy you push at, or go exactly where you face |
-| `s-holdpress` | Press instead of hold | comfort | a talk's holds (0.35 s of F a line) as one press, for hands a hold costs (the accessibility lane, 2026-11-04) |
+| `s-holdpress` | Press instead of hold | comfort | a talk's holds (0.35 s of F a line) as one press, for hands a hold costs (the accessibility lane, 2026-11-04); in a fight the latch rule (Input.down/up, HQ 2026-11-05, XAG 107): a hold past 0.3 s latches when let go, the next press of the same key lets it go, the parry's press passes as always |
 | `s-cine` | Cinematic cameras | comfort | the Counters' composed shots, off for players they disorient |
 | `s-tellsize` | Tell size | comfort | the enemies' glints before a blow, 75% to 200% (the audit, 2026-11-04: the parry-only slit was a third of the star) |
-| `s-tellshape` | Clearer tells | comfort | a shape per blow (white star, gold star in a ring, magenta diamond for parry-only), so no red has to be told from Vee's crimson or the gold; on by default since HQ's call (2026-11-04: "Light and heavy glints distinct by shape, parry-only legible without colour or sound"); off is the old red, gold and crimson slit |
+| `s-tellshape` | Clearer tells | comfort | 0 Classic · 1 Clear (default) · 2 Every shape; the parry-only's colour also its trail's and the teach ring's (tellCol, enemies.js); the heavy's ring only at Every shape (the thinking room, 2026-11-05: it haloed the slam's wind-up); a shape per blow (white star, gold star in a ring, magenta diamond for parry-only), so no red has to be told from Vee's crimson or the gold; on by default since HQ's call (2026-11-04: "Light and heavy glints distinct by shape, parry-only legible without colour or sound"); off is the old red, gold and crimson slit |
 | `s-softdark` | Soften the blackout | comfort | the parry's lights-out (rule 3) eased in over 90 ms instead of one frame, the same depth and length; for eyes a hard cut to black hurts (the accessibility lane, 2026-11-04) |
 | `s-shake` | Screen shake | comfort | |
 | `s-flash` | Flashes | comfort | full-screen flashes, down for anyone they hurt |

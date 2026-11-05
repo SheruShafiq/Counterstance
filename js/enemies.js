@@ -28,6 +28,10 @@ const PIERCE_CHANCE = { ronin: 0.14, brute: 0.3, duelist: 0.3 }; // how often a 
 // cuts that come at their front while they aren't busy. Three blocked in quick succession and they throw you
 // off and counter at once.
 const _tellR = new THREE.Vector3(), _tellU = new THREE.Vector3(); // (the clearer tells' diamond, in the camera's plane)
+// a tell's colour, one for the glint, its trail and the parry teach's ring (FB-975: an enemy's trail keeps its tell's colour; the thinking
+// room, 2026-11-05: the parry-only blow glinted magenta and trailed crimson). Clearer tells: 0 Classic, 1 Clear (the default), 2 Every shape
+const tellPierceCol = () => (+Settings.get('tellShape') > 0 ? '#ff4dff' : '#ff1030');
+const tellCol = (e) => (e.atk && e.atk.pierce ? tellPierceCol() : e.glintHeavy || (e.atk && e.atk.def && e.atk.def.hits[0].weight === 'heavy') ? COL.gold : +Settings.get('tellShape') > 0 ? '#ffffff' : COL.red);
 const ALIEN_RIM = '#5dffb0'; // the aliens' own light (a placeholder until the redesign)
 // Blood is red, even theirs (the user, 2026-10-01: "keep the blood red not green"): dark at the core, a hot red where the light catches it, near-black where it pools
 const BLOOD = '#2a0306', BLOOD_HI = '#ff2a3a', BLOOD_POOL = '#3a050a';
@@ -793,7 +797,7 @@ class Enemy {
     // the enemy's blade leaves a smear while it swings (gold for heavy, crimson for a parry-only blow); a kind can say none (cfg.smear false: Noor's hands drew a sword's fan, 2026-10-29; Hal keeps his, FB-1076)
     if (this.state === 'attack' && this.alive && this.J.tip && this.cfg.smear !== false) {
       if (!this.smear) this.smear = EnemySmears.take();
-      if (this.smear) { this.smear.push(this.J.haR, this.J.tip, this, this.time); const at = this.atk; this.smear.update(at && at.pierce ? '#ff1030' : at && at.def && at.def.hits && at.def.hits[0].weight === 'heavy' ? COL.gold : mixHex(this.cfg.rim, '#000000', 0.4)); }
+      if (this.smear) { this.smear.push(this.J.haR, this.J.tip, this, this.time); const at = this.atk; this.smear.update(at && at.pierce ? tellPierceCol() : at && at.def && at.def.hits && at.def.hits[0].weight === 'heavy' ? COL.gold : mixHex(this.cfg.rim, '#000000', 0.4)); }
     } else if (this.smear) { EnemySmears.give(this.smear); this.smear = null; }
     if (this.ribbon) this.ribbon.update(this.rope.pts);
     f.setRim(this.hitFlash > 0 ? '#ffffff' : this.state === 'broken' ? COL.gold : this.faction === 'alien' ? ALIEN_RIM : this.elite ? '#ffcf5a' : this.cfg.rim, 1 + this.hitFlash + (this.elite ? 0.6 : 0) + (this.faction === 'alien' ? 0.5 : 0));
@@ -804,7 +808,9 @@ class Enemy {
       // Settings → Comfort → Tell size and Clearer tells (the accessibility audit, 2026-11-04: the light and the heavy looked alike in the
       // frame, the parry-only slit a third of the star, and red is Vee's own colour). Clearer: the light white, the heavy gold with a ring
       // round it, the parry-only a magenta diamond; a shape for each, so no colour has to be told apart
-      const tz = Settings.get('tellSize') || 1, clear = Settings.get('tellShape');
+      // (the heavy's ring only at Every shape: at 176 to 200 px across it haloed the head and shoulders the slam's wind-up is read on, and the
+      // gold star is ΔE 64 from the white one without it, 31 for tritanopes; the thinking room, 2026-11-05)
+      const tz = Settings.get('tellSize') || 1, ts = +Settings.get('tellShape'), clear = ts > 0;
       const col = this.glintHeavy ? COL.gold : clear ? '#ffffff' : COL.red, size = (this.glintHeavy ? 1.3 : 0.9) * (this.glintStr || 1) * (0.3 + 0.7 * Math.sin(u * Math.PI)) * tz;
       if (this.atk && this.atk.pierce) { // parry-only: a vertical crimson slit, not the white star
         if (clear) { _tellR.setFromMatrixColumn(R.camera.matrixWorld, 0); _tellU.setFromMatrixColumn(R.camera.matrixWorld, 1); const r = 0.42 * size, pts = [_tellU, _tellR, _tellU, _tellR].map((v, i) => [p[0] + v.x * r * (i < 2 ? 1 : -1), p[1] + v.y * r * (i < 2 ? 1 : -1), p[2] + v.z * r * (i < 2 ? 1 : -1)]);
@@ -813,7 +819,7 @@ class Enemy {
         } else { FX.slashLine(p[0], p[1] - 0.28 * size, p[2], p[0], p[1] + 0.28 * size, p[2], { color: '#ff1030', width: 0.03 * tz, life: 0.02 }); FX.glow(p[0], p[1], p[2], size * 0.6, '#ff1030', 0.02); }
       } else if (clear) { // (a small white glow, so the light's star stays a star; the heavy's star gold, in a gold ring)
         FX.star(p[0], p[1], p[2], size, { color: this.glintHeavy ? COL.gold : '#ffffff', life: 0.02, rot: this.time * 2 }); FX.glow(p[0], p[1], p[2], size * (this.glintHeavy ? 0.6 : 0.35), col, 0.02);
-        if (this.glintHeavy) FX.ring(p[0], p[1], p[2], 0.75 * size, 0.75 * size, { color: COL.gold, life: 0.02, thick: 0.2 });
+        if (this.glintHeavy && ts > 1) FX.ring(p[0], p[1], p[2], 0.75 * size, 0.75 * size, { color: COL.gold, life: 0.02, thick: 0.2 });
       } else { FX.star(p[0], p[1], p[2], size, { color: '#ffffff', life: 0.02, rot: this.time * 2 }); FX.glow(p[0], p[1], p[2], size * 0.8, col, 0.02); }
     }
     if (this.aiming) { const m = this.muzzle(), a = this.aiming.aim; FX.slashLine(m[0], m[1], m[2], m[0] + a[0] * 30, m[1] + a[1] * 30, m[2] + a[2] * 30, { color: '#ff3048', width: 0.012, life: 0.02 }); }

@@ -4127,7 +4127,7 @@ check('Vee thrown blade lifecycle', () => {
 // The accessibility options (the user, 2026-11-04: "in terms of accessibility it's terrible"): Soften the blackout reaches the same dark
 // over 90 ms, not in a frame (rule 3 kept: as dark, as long); the lightning's sky and fog and the damage's red go with Flashes
 check('accessibility', () => {
-  const bad = [], out = []; errs0(); fresh(); const sd = Settings.get('softDark'), fl = Settings.get('flashes'), hp = Settings.get('holdPress'), ct = Settings.get('capTime');
+  const bad = [], out = []; errs0(); fresh(); const sd = Settings.get('softDark'), fl = Settings.get('flashes'), hp = Settings.get('holdPress'), ct = Settings.get('capTime'), tsh = Settings.get('tellShape'), gs0 = Game.state, ring0 = FX.ring;
   try {
     Settings.set('flashes', 1); const step = (soft) => { Settings.set('softDark', soft); FX.lit = 1; FX.dark = 0; FX.blackout(0.5); FX.realTick(1 / 60); const one = FX.lit; for (let i = 0; i < 8; i++) FX.realTick(1 / 60); return [one, FX.lit]; };
     const [hard1, hard9] = step(false), [soft1, soft9] = step(true);
@@ -4142,7 +4142,24 @@ check('accessibility', () => {
     let entered = 0; Settings.set('holdPress', true); Dialogue.offer({ id: 'a11y', near: () => true, enter: () => entered++ }); Input.press('use'); Dialogue.tick(1 / 60); Dialogue.reset();
     Settings.set('holdPress', false); Dialogue.offer({ id: 'a11y', near: () => true, enter: () => entered += 10 }); Input.press('use'); Dialogue.tick(1 / 60); Dialogue.reset();
     if (entered !== 1) bad.push(`a press entered ${entered} (want the press setting's 1, the hold's none)`); else out.push('a faint word at 75% (90% backed), Caption time ×2, a press starts a talk only with the setting');
-  } finally { Dialogue.reset(); Settings.set('holdPress', hp); Settings.set('capTime', ct); Settings.set('softDark', sd); Settings.set('flashes', fl); FX.dark = 0; FX.lit = 1; World.lightning = 0; fresh(); }
+    // the latch (Press instead of hold, in a fight; HQ, 2026-11-05): a hold past 0.3 s stays held when let go; the next press of the key lets go
+    // and is taken; the parry's press passes and drops it; a tap is a tap; a pause clears it; off, a let-go is a let-go
+    Game.state = 'play'; Input.clear(); const key = (a, on) => { const c = Input.binds.kb[a]; if (c.startsWith('Mouse')) Input.mouse.b[+c[5]] = on; else if (on) Input.keys.add(c); else Input.keys.delete(c); };
+    const hold = (a, long) => { key(a, true); Input.down(a); if (long) Input.downAt.set(a, Time.real - 0.5); key(a, false); Input.up(a); }, L = [];
+    Settings.set('holdPress', true); hold('attack', true); L.push(Input.held('attack')); Input.pressed.delete('attack');
+    key('attack', true); Input.down('attack'); L.push(!Input.held('attack') && !Input.peek('attack', 1)); key('attack', false); Input.up('attack'); L.push(!Input.held('attack'));
+    hold('attack', false); L.push(!Input.held('attack'));
+    hold('parry', true); Input.pressed.delete('parry'); key('parry', true); Input.down('parry'); L.push(Input.peek('parry', 1) && !Input.latched.has('parry')); key('parry', false); Input.up('parry');
+    hold('dash', true); Game.state = 'paused'; Input.pollPad(); L.push(!Input.held('dash')); Game.state = 'play';
+    Settings.set('holdPress', false); hold('attack', true); L.push(!Input.held('attack')); Input.clear();
+    const LW = ['latched', 'the next press lets go, taken', 'let go', 'a tap stays a tap', 'the parry passes and drops it', 'a pause clears it', 'off: no latch'];
+    if (L.some((v) => !v)) bad.push('the latch: ' + LW.filter((w, i) => !L[i]).join(', ') + ' failed'); else out.push('the latch: ' + LW.join(', '));
+    // Clearer tells (the thinking room, 2026-11-05): the heavy's ring only at Every shape; the parry-only's colour its trail's and the teach's
+    const P = fresh(), e = Enemies.spawn('ronin', P.x, P.z + 4, { spawn: 'none' }); e.cooldown = 99; let rings = 0; FX.ring = function () { rings++; return ring0.apply(this, arguments); }; const rn = [];
+    for (const ts of [1, 2]) { Settings.set('tellShape', ts); rings = 0; e.glintT = 0.2; e.glintStr = 1; e.glintHeavy = true; e.atk = null; __run(1 / 60); rn.push(rings); } FX.ring = ring0;
+    const cols = [0, 1].map((ts) => { Settings.set('tellShape', ts); return tellPierceCol() + '/' + tellCol({ atk: { pierce: true } }); }).join(' ');
+    if (rn[0] !== 0 || !(rn[1] > 0)) bad.push(`the heavy's ring drawn ${rn[0]} at Clear, ${rn[1]} at Every shape (want 0 and some)`); else if (cols !== '#ff1030/#ff1030 #ff4dff/#ff4dff') bad.push(`the parry-only's colours ${cols}`); else out.push('the heavy ring only at Every shape, the parry-only magenta (crimson at Classic) in its glint, trail and the teach');
+  } finally { FX.ring = ring0; Game.state = gs0; Input.clear(); Settings.set('tellShape', tsh); Dialogue.reset(); Settings.set('holdPress', hp); Settings.set('capTime', ct); Settings.set('softDark', sd); Settings.set('flashes', fl); FX.dark = 0; FX.lit = 1; World.lightning = 0; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
 // The parry's teach never eats a press (FB-1223; HQ, 2026-11-05): every stop (0.13, 0.08, 0.04 s before contact), a press on its first

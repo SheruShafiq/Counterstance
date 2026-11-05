@@ -16,13 +16,15 @@ hearts a good idea or too much?
 
 ## Accessibility options: the tells by shape, readable HUD, captions, a softer blackout (2026-11-04; CS-055, FB-1216)
 
-Production. On already: fight a few ronin; a light blow's tell is a white star, a heavy one a gold star in a ring, a blow only a parry
-stops a magenta diamond (Settings → Comfort → Clearer tells; off is the old red, gold and crimson slit), and R-Click · PARRY sits under
+Production. On already: fight a few ronin; a light blow's tell is a white star, a heavy one a gold star, a blow only a parry stops a
+magenta diamond, its trail magenta too (Settings → Comfort → Clearer tells: Clear; Every shape adds a gold ring round the heavy's star;
+Classic is the old red, gold and crimson slit), and R-Click · PARRY sits under
 the enemy now, not on its blade. The HUD's faint words are outlined and brighter. In Settings, to try: **HUD → HUD backing** at 85% with
 **Lens ghosts** off (captions measured 7:1 to 17:1); **Caption size, Caption background, Caption time** (walk up to anyone who talks);
 **Comfort → Tell size** and **Soften the blackout** (parry: the same dark, eased in); **Camera and controls → Press instead of hold**
-(one press of F goes on a talk). Judge: do the three tells read at a glance and keep the fight's look, and is the hint under the enemy
-still easy to see?
+(one press of F goes on a talk; in a fight, hold R-Click past a moment and let go: the guard stays up until the next R-Click, which
+parries; the same for a cut's charge, E's gather, the jump's charge, a sprint and the grapple's aim). Judge: do the three tells read at a
+glance and keep the fight's look, is the hint under the enemy still easy to see, and does the latch feel like a hold you never drop?
 
 ## The story's four poses: her open arms, the embrace, her trailing walk, his standing corpse (2026-11-04; CS-030)
 

@@ -143,7 +143,8 @@ const Boss = {
   // ── the grab: a reach and a clamp; only the parry answers it (it goes through a guard) ──
   grab(e) {
     const M = BOSS_MOVE.grab; e.state = 'attack'; e.stateT = 0; e.attackCount++; e.anim.play(windClip(A.B_WIND_S, M.wind), 1); Sound.pierceTell({ pan: e.pan });
-    const at = e.atk = { t: 0, done: false, glinted: false, hold: 0 };
+    // (pierce on the atk too, not only its strike: its glint is the parry-only's diamond, not the heavy's star; the thinking room, 2026-11-05)
+    const at = e.atk = { t: 0, done: false, glinted: false, hold: 0, pierce: true };
     at.custom = (dt) => {
       const P = e.P; at.t += dt;
       if (at.hold > 0) { at.hold -= dt; e.brake(dt, 40); if (at.hold <= 0 || !Boss.holding(e)) e.endAttack(); return; } // (holding someone: still)
