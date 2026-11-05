@@ -9,7 +9,7 @@
 // Here all of that in devil 1's world, on its grid (124 BPM, in E, 16-bar loops: the game moves between the parts on any bar line):
 //    dance    the sabbath's engine under devil 1: the gallop, the E pedal squeezed by F and D#, the stab every four bars rubbing G
 //             against G# (the sabbath's third), the clap and tick on every beat; devil 1's hook on top, an octave up from bar 8, the
-//             roaring lead in bars 12-15, the choir stabs (devil 1's own) answering. Loud, dark, nothing bright but the hook
+//             roaring lead in bars 12-15 (no choir: it first sings at the 00:17 horror, FB-794). Loud, dark, nothing bright but the hook
 //    wrong    the same groove going wrong under the screams: the hook doubled out of tune (35 cents flat against 20 sharp, beating),
 //             the pedal sagging flat over each four bars, the clap and tick gone, the kick dropping out, the stab held as a cluster (E F G G#),
 //             a low drone creeping in, and dead drop-outs where the sound system cuts (the screams' space); 400 Hz-3 kHz left open.
@@ -59,9 +59,10 @@ const PARTS = {
       for (let x = 0; x < 4; x++) { S.fx('dr', 'clap', A + x, { v: b >= 4 ? 0.62 : 0.4 }); S.fx('dr', 'hat', A + x + 0.5, { v: 0.32, decay: 0.035 }); } }
     // the stab every four bars: E and B with the third rubbing, G (minor) against G# (major), the sabbath's F A Ab a semitone down
     [[40, 47, 55, 59], [40, 47, 56, 59], [40, 47, 55, 59, 64], [40, 47, 56, 59, 64]].forEach((ns, i) => bigStab(S, 'stab', a + bar(i * 4), ns));
-    // devil 1 on top: the hook as it was, then an octave up with the choir's stabs; the roaring lead the last four bars
+    // devil 1 on top: the hook as it was, then an octave up; the roaring lead the last four bars. No choir in the dance (FB-794, HQ 2026-11-05:
+    // the male choir enters "as soon as people start dying": its first entrance is the 00:17 horror)
     fxLine(S, 'hook', 'arp', a + bar(4), HOOK, { v: 0.7, bright: 3600 });
-    for (const r of [2, 3]) { fxLine(S, 'hook', 'arp', a + bar(r * 4), HOOK, { t: 12, v: 0.72, bright: 4600, glitch: r === 3 ? 0.25 : 0 }); stabs(S, 'choir', a + bar(r * 4), [0, 0.75, 2, 3.5, 6, 6.75, 10, 14]); }
+    for (const r of [2, 3]) fxLine(S, 'hook', 'arp', a + bar(r * 4), HOOK, { t: 12, v: 0.72, bright: 4600, glitch: r === 3 ? 0.25 : 0 });
     fxLine(S, 'lead', 'lead', a + bar(12), HOOK, { v: 0.78, glide: true });
     S.note('perc', a, 3, 49, 116, false); S.fx('dr', 'snare', a + bar(15) + 3, { v: 0.5 }); S.fx('dr', 'snare', a + bar(15) + 3.5, { v: 0.7 }); // the crash on the one; a two-hit fill into it
   }, { lufs: -12, wav: game ? 'stems' : false }), // (its stems too since 2026-11-04: the club lane's dance follows the player's heat, the layers in by it)
