@@ -182,6 +182,27 @@ Deep.recipe(function (Deep) {
     putPair(out, () => nrm(aeolian({ dur: 0.16, vmax: 22, thick: 0.007, strips: 5, v: (u) => Math.pow(Math.sin(Math.PI * u), 1.4) })), sl, { gain: 0.3, common: 0.3 });
     return finish(room(out, { amt: 0.12, tail: 0.35 }), -6); });
 
+  // ── vNoto: the quick sheathe in a fight (FB-1222, 2026-11-04): only the seat, the guard home against the mouth, a small dry click; no slide,
+  // no ring, quiet under the fight (HQ: "its own quiet click, at most one every 2.5 s ... a level trim against today's sheathe") ──
+  D.def('vee_noto', () => { const out = canvas(0.25);
+    put(out, nrm(strike('wood', { ms: 0.3, hard: 0.8, rough: 0.2, sec: 0.08, args: [0.6, 0.5] })), 0.004, { gain: 0.45 });
+    put(out, nrm(strike('trinket', { ms: 0.08, hard: 0.95, rough: 0.1, sec: 0.12, args: [rr(2800, 3400), 0.3] })), 0.005, { gain: 0.22 });
+    return finish(room(out, { amt: 0.06, tail: 0.15 }), -6); });
+  // ── vKneel: Chapter 6's end, her knee to the ground with his weight in her arms (2026-11-04): a soft cloth-and-knee thud, a little grit,
+  // the two of them settling; low and close, under the lullaby's fade ──
+  D.def('vee_kneel', () => { const out = canvas(0.7);
+    putPair(out, () => boom(0.35, { at: 0.01, d: 0.12, lo: 90, hi: 220, slap: 0.3 }), 0, { gain: 0.35, common: 0.7 });
+    putPair(out, () => nrm(grains(0.22, 14, () => modes(contact({ ms: 0.1, hard: 0.6, rough: 0.5 }), MAT.wood(0.3, 0.3), 0.02).map((v) => v * rr(0.1, 0.5)), { decay: 0 })), 0.02, { gain: 0.12, common: 0.3 });
+    putPair(out, () => burst(0.3, (t) => 500 - 200 * clamp(t / 0.3, 0, 1), 0.5, 0.02, 0.25, 'pink'), 0.05, { gain: 0.1, common: 0.5 });
+    return finish(room(out, { amt: 0.12, tail: 0.3 }), -6); });
+  // ── vDrop: Chapter 6's end, the blade let go beside him (HQ, 2026-11-04: "one ring on the floor"): the steel lands flat on stone, a clack
+  // and one short ring, a second smaller bounce; dry, close, never a bell (rule 9: synthesized here) ──
+  D.def('vee_drop', () => { const out = canvas(1.1), f0 = rr(520, 600);
+    put(out, nrm(modes(contact({ ms: 0.12, hard: 0.95, rough: 0.35 }), MAT.stone(0.5, 0.4), 0.05)), 0, { gain: 0.4 });
+    put(out, zing(f0, 0.012, 0.8, 0.15), 0.001, { gain: 0.32, width: 0.2 });
+    put(out, zing(f0 * 1.02, 0.03, 0.3, 0.1), 0.11, { gain: 0.12, width: 0.2 });
+    put(out, nrm(modes(contact({ ms: 0.08, hard: 0.9, rough: 0.3 }), MAT.stone(0.5, 0.4), 0.03)), 0.11, { gain: 0.15 });
+    return finish(room(out, { amt: 0.14, tail: 0.4 }), -6); });
   // ── vSheathe: the blade home at her hip. The slide in (the band falling as it slows, the wood's chatter) and the seat: the guard against
   // the scabbard's mouth, wood and metal at once, a click with a little weight; the blade's last ring choked by it ──
   D.def('vee_sheathe', () => { const sl = rr(0.1, 0.15), out = canvas(sl + 0.5), f0 = rr(500, 580);

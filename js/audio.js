@@ -3208,6 +3208,9 @@ const Sound = (() => {
     // screeching sound"; `soft` (an idle one) a whisper)
     vDraw: { own: 'vee_draw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0045, k: (o) => (o.soft ? 0.35 : 1) },
     vSheathe: { own: 'vee_sheathe', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.006, k: (o) => (o.soft ? 0.35 : 1) },
+    vKneel: { own: 'vee_kneel', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.004, k: () => 1 }, // (Chapter 6's end: her knee down with him, 2026-11-04)
+    vDrop: { own: 'vee_drop', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.004, k: () => 1 }, // (Chapter 6's end: her blade let go on the stone, 2026-11-04)
+    vNoto: { own: 'vee_noto', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, k: () => 1 }, // (the quick sheathe's click, FB-1222: under vSheathe's level, its trim measured in the commit)
     vNoto: { own: 'vee_noto', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, k: () => 1 }, // (the quick sheathe's click, FB-1222: under vSheathe's level, its trim measured in the commit)
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
   };

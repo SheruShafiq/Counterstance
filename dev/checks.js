@@ -214,6 +214,38 @@ check('vee string hits', () => {
   return { ok: hits === 9 && flurry === 4, data: { hits, flurry, string: [...seen] }, detail: `${hits} hits, ${flurry} of them the flurry's, over ${[...seen].join(' ')} (it must be 9 and 4)` };
 });
 
+// FB-1222 (2026-11-04, the user: "she should always try to sheethe her sword as soon as possible ... initiate alot of her attacks around an
+// unsheething attack"; HQ's conditions): after her last cut she sheathes within the grace (the quick noto in a fight); a parry, an attack, a
+// dash or a jump 0.1 s into the noto each happen on that frame and end it (no press eaten); no sheathe starts while a wind-up is aimed at
+// her; the string from the scabbard still lands 9 hits, 4 the flurry's (the draw moves only her hand); at most one click a 2.5 s, no flip
+// restarted every frame (the 2026-10-09 screech)
+check('vee sheathes at once and the noto eats no press (FB-1222)', () => {
+  const P = fresh(); P.setHero('vee', true); P.vm = null; const bad = [], out = [], said = { vNoto: 0, swordFlick: 0, vSheathe: 0 }, s0 = Sound.say;
+  Sound.say = function (n, o) { if (n in said) said[n]++; return s0.call(this, n, o); };
+  const e = spawnDummy('ronin', 0, 1.6); e.ai = false; e.state = 'idle'; e.hp = e.maxHp = 1e5; face(e);
+  const m = () => P.vm || VeeMove.st(P), noto = () => !!(m().tr && m().tr.how === 'noto');
+  const toNoto = () => { for (const k of ['Mouse0', 'Mouse2', 'ShiftLeft', 'Space']) hold(k, false); P.state = 'free'; P.vx = P.vz = 0; __run(0.3); P.vGrip = VG.FWD; m().tr = null; m().lastCut = P.time; const t0 = P.time; for (let i = 0; i < 240 && !noto(); i++) __run(1 / 120); return noto() ? P.time - t0 : -1; };
+  try {
+    __run(0.3); const g = toNoto(); if (g < 0 || g > VM.GRACE + 0.05) bad.push(`no noto within the grace: ${g.toFixed(2)} s`); else out.push(`the noto ${g.toFixed(2)} s after the cut`);
+    for (const [what, key, did] of [['parry', 'Mouse2', () => P.parryWin > 0 || P.guarding], ['attack', 'Mouse0', () => P.state === 'attack' || P.state === 'iaiCharge'], ['dash', 'ShiftLeft', () => P.state === 'dash'], ['jump', 'Space', () => !P.onGround || P.vy > 0 || (P.jumpCharging && P.jumpCharging())]]) {
+      if (toNoto() < 0) { bad.push('no noto before the ' + what); continue; } __run(0.1); tap(key); __run(1 / 60);
+      if (!did()) bad.push(`the ${what} 0.1 s into the noto did nothing (${P.state})`); if (noto()) bad.push(`the noto went on through the ${what}`); __run(0.7);
+    }
+    // a wind-up aimed at her: no sheathe starts
+    { for (const k of ['Mouse0', 'Mouse2', 'ShiftLeft', 'Space']) hold(k, false); P.state = 'free'; __run(0.3); P.vGrip = VG.FWD; m().tr = null; m().lastCut = P.time; let started = false;
+      e.x = P.x; e.z = P.z + 2.2; e.vx = e.vz = 0; face(e); e.tgt = P; e.startMelee(MELEE.slash); const tc = P.time; for (let i = 0; i < 80; i++) { __run(1 / 120); if (!started && m().tr && (m().tr.how === 'noto' || m().tr.how === 'sheathe')) started = `${m().tr.how} at ${(P.time - tc).toFixed(2)} s, aimed ${VeeMove.aimedAt(P)}, ${e.state}`; } // (its wind-up 0.72 s: the grace passes inside it)
+      if (e.cancelAttack) e.cancelAttack(); e.state = 'idle'; e.atk = null; e.cooldown = 99; if (started) bad.push('a sheathe began into a wind-up aimed at her: ' + started); }
+    // the string from the scabbard
+    { P.state = 'free'; __run(0.6); P.vGrip = VG.SHEATH; m().tr = null; e.hp = e.maxHp = 1e5; e.x = P.x; e.z = P.z + 1.6; e.vx = e.vz = 0; e.y = P.y; face(e); __run(0.05); // (where the plain string check stands it: the presses above moved them)
+      let hits = 0, flurry = 0, drew = 0; const oh = P.onHitEnemy; P.onHitEnemy = function (...a) { hits++; per[P.attack ? P.attack.key : '?'] = (per[P.attack ? P.attack.key : '?'] || 0) + 1; if (P.attack && P.attack.key === 'sFl') flurry++; return oh.apply(this, a); }; const seen = new Set(), per = {};
+      try { for (let i = 0; i < 6; i++) { tap('Mouse0'); __run(0.02); if (i === 0 && m().iai) drew++; const key = P.attack && P.attack.key; if (!key || seen.has(key)) { __run(0.15); continue; } seen.add(key); const def = ATTACKS[key], ct = strikeT(A[def.clip]); __run(Math.max(0, ct - P.attack.t + 0.01)); __run(Math.max(0.05, def.cancel - P.attack.t)); } __run(1.2); } finally { P.onHitEnemy = oh; }
+      if (hits !== 9 || flurry !== 4) bad.push(`the string from the scabbard: ${hits} hits, ${flurry} the flurry's (9 and 4)`); if (!drew) bad.push('its first cut was no draw'); out.push(`from the scabbard ${hits} hits, ${flurry} the flurry's, the first a draw (${JSON.stringify(per)})`); }
+    // the click and the flip over twelve seconds of cuts and notos
+    { said.vNoto = said.swordFlick = 0; for (let i = 0; i < 12; i++) { toNoto(); __run(0.5); } if (said.vNoto > Math.ceil(12 * 1.4 / VM.NOTO_GAP) + 1) bad.push(`${said.vNoto} clicks in ~${(12 * 1.4).toFixed(0)} s`); if (said.swordFlick > 6) bad.push(`${said.swordFlick} flicks: the flip restarting`); out.push(`${said.vNoto} clicks, ${said.swordFlick} flicks in 12 notos`); }
+  } finally { Sound.say = s0; for (const k of ['Mouse0', 'Mouse2', 'ShiftLeft', 'Space']) hold(k, false); }
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') };
+});
+
 // ── The parry: a swordsman's blows read on contact are parried (not hurt), Weight comes in, the light goes out ────
 check('parry', () => {
   const P = fresh(), e = Enemies.spawn('ronin', P.x, P.z + 2, { spawn: 'none' }); e.hp = e.maxHp = 1e5; face(e);
@@ -3955,7 +3987,8 @@ check('the last dance at 00:17 (CS-030)', () => {
     Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(0.3);
     const S = Chapter6.scene, F = S && S.f, e = S && S.boss; if (!S || !e || P.hero !== 'vee') { bad.push(`no scene, no boss or not Vee: ${!!S} ${!!e} ${P.hero}`); throw 0; }
     if (!(e.fig instanceof HeroFigure)) bad.push('his body is not his own');
-    __run(2.2); if (F.ph !== 'beg' || !(P.hp < P.maxHp && P.hp >= P.maxHp * 0.85)) bad.push(`the slash: ${F.ph} ${Math.round(P.hp)}`);
+    // (by the chapter's phase, not a clock: the rise off the bench plays first, the slash on the wheel's frame, storypose.js, 2026-11-04)
+    for (let i = 0; i < 400 && F.ph !== 'beg'; i++) __run(0.025); if (F.ph !== 'beg' || !F.rose || !(P.hp < P.maxHp && P.hp >= P.maxHp * 0.85)) bad.push(`the slash: ${F.ph} rose ${!!F.rose} ${Math.round(P.hp)}`);
     const hp0 = e.hp; e.takeHit({ dmg: 50, dir: [0, 1], power: 1, kind: 'slash' }); if (e.hp !== hp0) bad.push('her blade hurt him');
     const nearHim = () => { P.x = e.x; P.z = e.z + 1.2; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vz = 0; };
     for (let n = 0; n < 3; n++) { nearHim(); __run(0.1); if (!Dialogue.offers.some((q) => q.id === 'ch6hug')) bad.push('no hug offered ' + n); Chapter6.doAct(S, 'hug'); __run(CH6.HOLD + 0.2); }
@@ -3964,9 +3997,14 @@ check('the last dance at 00:17 (CS-030)', () => {
     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.15 + CH6.MELT + 0.4); if (F.ph !== 'last' || !e.alive) bad.push(`his second let pass: ${F.ph} ${e.alive}`);
     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.4); Chapter6.attackAt = Time.real; __run(0.1);
     const sv = store.get(Campaign.SAVE, null); if (F.ph !== 'after' || e.alive || Campaign.clockText() !== '00:21' || !sv || !(sv.clock >= CH6.END)) bad.push(`the cut: ${F.ph} ${e.alive} ${Campaign.clockText()}`);
-    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); const B = F.body; P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6); if (!(Game.banner && Game.banner.strip && /00:21/.test(Game.banner.over))) bad.push('no 00:21 card');
+    // (her lowering him, storypose.js, 2026-11-05: she goes down with him, the blade let go, his glint out; him held while she kneels, her hand on his; the card only once her player's push stands her)
+    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); for (let i = 0; i < 400 && !F.body; i++) __run(0.025); const LW = F.low && F.low.W;
+    if (!F.low || !F.body || F.body.eyeSay !== 'dead' || !(F.low.drop && F.low.drop.rung)) bad.push(`the lowering: ${!!F.low} ${!!F.body} ${F.body && F.body.eyeSay} ${!!(F.low && F.low.drop && F.low.drop.rung)}`);
+    if (LW && F.body) { const hd = Math.min(LW.J.haL.distanceTo(F.body.J.haR), LW.J.haL.distanceTo(F.body.J.haL)); if (hd > 0.12) bad.push(`her hand ${Math.round(hd * 100)} cm from his`); }
+    __run(3); if (Game.banner && Game.banner.strip) bad.push('the card before she left him');
+    hold('KeyW', true); __run(0.4); hold('KeyW', false); if (!(F.low && F.low.stood) || !P.visible) bad.push('her push did not stand her'); const B = F.body; P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6); // (the 00:21 card: Chapter 7 in, there is none, story QA 2026-11-04; it never comes before her push, above)
     Campaign.start(sv); __run(1); if (!Chapter6.scene || Chapter6.scene.f.ph !== 'after' || !Chapter6.scene.f.body || Enemies.list.some((q) => q.alive && q.bossId === 'clyde')) bad.push('the reload at 00:21');
-    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, the held shot, then the card · the reload · a solo Clyde plays Vee`);
+    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, she lowers him (the blade let go, his glint out, her hand on his), kneels till her push, then the card · the reload · a solo Clyde plays Vee`);
   } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Music.stop(0.05); Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
@@ -4009,7 +4047,8 @@ check('option A: Clyde inside: his prompts and the fallbacks (FB-1207)', () => {
   try {
     Net.connected = true; Net.role = 'host'; Net.send = (ch, o) => sent.push(o);
     Settings.set('hero', 'vee'); P.setHero('vee', true);
-    const line = () => { Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(2.4); return Chapter6.scene; };
+    // (by the chapter's phase, not a clock: the rise off the bench plays first and the slash lands at 1.70 s, storypose.js, 2026-11-05)
+    const line = () => { Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(0.5); for (let i = 0; i < 400 && !(Chapter6.scene && Chapter6.scene.f.ph === 'beg'); i++) __run(0.025); __run(0.3); return Chapter6.scene; };
     let S = line(), F = S && S.f, e = S && S.boss; if (!S || !e || F.ph !== 'beg') { bad.push(`no beg: ${!!S} ${!!e} ${F && F.ph}`); throw 0; }
     if (isA()) bad.push("a prompt on Vee's machine in the beg");
     { const a0 = e.atk; e.atk = null; F.lastAtk = { n: 1 }; const c0 = e.cooldown || 0; for (let i = 0; i < 4; i++) Chapter6.net({ a: 'resist' }); const c1 = e.cooldown; F.lastAtk = { n: 2 }; Chapter6.net({ a: 'resist' }); e.atk = a0;

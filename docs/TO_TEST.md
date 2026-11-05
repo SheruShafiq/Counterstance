@@ -5,6 +5,27 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## Chapter 6's end: her lowering him (2026-11-05; CS-030)
+
+Production, New campaign or a load at 00:17, solo as Vee, to the last hug and your cut in his second. After the white: he goes slack in her
+arms, his head first; she lets the blade go (one ring on the stone) and goes down with him, her knee taking his weight; she lays him on his
+back, his faint glint dimming out as his head goes down; her hand finds his. One wide shot holds it, then glides round to her front over their
+hands. She kneels and breathes until you push the stick (a fresh push, one held from before doesn't count); she stands into the walk, the
+blade trailing. Judge: does going down together read as care, not an execution? Do the joined hands read? Is the ring right?
+
+## Vee from the scabbard: she sheathes at once, every opener a draw (2026-11-04; FB-1222, CS-238)
+
+Production, any fight as Vee. After her last cut she puts the blade away within a second (a quick noto in a fight, the slow sheathe when
+calm); her next attack draws from the hip: s1, the dash or sprint impale (a small spark at the scabbard's mouth), the air cut. Press
+anything during the noto: it never eats the press. Listen: the noto's click beside the slow sheathe's (is it quiet enough under the fight?).
+Judge: does "sheathed first" feel better, and do the draws read as iai?
+
+## Chapter 6's opening: he rises taken and wheels her (2026-11-04; CS-030)
+
+Production, the campaign, the sit at 00:16 into 00:17 (or a load at 00:17). Off her shoulder, he stands too smoothly, straight up off the bench
+with no lean, turning to her on the spot, then spins a wheel kick into her: the hit lands as his leg comes round, then the fight. Judge:
+does the stand read wrong (taken), and does the wheel read as the blow that hits her?
+
 ## The intro, heard: New Game to the pick (2026-11-04; CS-030, FB-1211)
 
 Production, New campaign, solo (the dive is solo only). From the menu's press: the title's jump (its reversed swell) and its rising flight

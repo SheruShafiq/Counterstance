@@ -25,7 +25,11 @@
 const IMPALE_COST = 2; // the charged thrust: Weight a level past the first (the spray's price, player.js SPRAY_COST)
 
 const VM = {
-  SHEATHE_AFTER: 5, // calm (s), and she puts the blade away
+  SHEATHE_AFTER: 5, // calm (s): the reload key's sheathe counts her calm from here
+  // she sheathes as soon as she can (FB-1222, 2026-11-04, the user: "she should always try to sheethe her sword as soon as possible, we could
+  // initiate alot of her attacks around an unsheething attack"; HQ: "go, as the default, with the old timing removed"): GRACE after her last
+  // cut, parry or hit, never while a wind-up is aimed at her; in a fight the quick noto, any press cancelling it on any frame; calm, the slow one
+  GRACE: 0.9, NOTO_T: 0.36, NOTO_GAP: 2.5, AIMED: 6,
   REVERSE_AFTER: 1.6, // after her last cut (s), the blade back along her forearm
   // (the animation pass, 2026-10-16; the user: "after a singular one handed parry she switches to two handed unless no combat happens for a
   // good 5-10 seconds, then she goes from a two handed grip to one"): after a parry, both hands on the hilt while the fight goes on
@@ -291,6 +295,10 @@ const VeeMove = {
     if (P.sheathed && (P.state === 'free' || P.state === 'attack' || P.state === 'hurt' || P.state === 'dash' || P.state === 'slide' || P.parryWin > 0)) P.sheathed = false;
     const cutting = P.state === 'attack' || P.state === 'wheel' || P.state === 'wheelCharge' || P.state === 'iaiCharge' || P.state === 'iai' || P.state === 'gather' || P.state === 'release' || P.state === 'heroLand' || P.state === 'dive' || P.state === 'strain' || P.state === 'vThrowC' || (P.parryWin > 0) || P.guarding || Input.held('attack');
     if (cutting) m.lastCut = P.time;
+    // the noto never costs a press (HQ's first condition): any attack, parry, dash or jump ends it on that frame, into the draw if it had seated
+    if (m.tr && m.tr.how === 'noto' && (cutting || P.state !== 'free' || !P.onGround || (P.jumpCharging && P.jumpCharging()))) m.tr = null;
+    // an attack begun from the scabbard is a draw (iai): her hand comes off the hilt at her hip into the cut's own contact (pose: iaiDraw)
+    if (P.vGrip === VG.SHEATH && (P.state === 'attack' || P.state === 'vImpaleCharge') && !(P.parryWin > 0)) { m.iai = { at: P.time }; if (P.state === 'vImpaleCharge' || (P.attack && P.attack.key === 'vImpale')) this.koiguchi(P); }
     const threat = typeof nearestThreat === 'function' && nearestThreat(P, VM.THREAT);
     const calmNow = !cutting && !threat && P.state !== 'hurt', leaning = (m.act && m.act.k === 'lean') || P.time - (m.leanAt ?? -9) < 0.15;
     // a charged jump's take-off (for Superman's rise): the charge it had the frame before it left
@@ -308,8 +316,8 @@ const VeeMove = {
     if (m.parryFrom === VG.REV && !revParry && P.vGrip === VG.REV && P.time - (m.parryAt ?? -9) < 0.8) { m.parryFrom = 0; this.grip(P, VG.FWD, 'flip'); m.lastCut = P.time; }
     if (cutting && P.vGrip !== VG.FWD && !revParry && !(m.tr && m.tr.how === 'flip')) this.grip(P, VG.FWD, P.vGrip === VG.SHEATH ? 'snapDraw' : 'snap');
     else if (!cutting && P.vGrip === VG.FWD && !m.twoH && P.time - m.lastCut > VM.REVERSE_AFTER && P.state === 'free' && !leaning && !m.tr) this.grip(P, VG.REV, 'flip'); // (!m.tr: without it the flip restarted every frame, its flick ~30 a second: the user's screech, 2026-10-09)
-    else if (threat && P.vGrip === VG.SHEATH && P.state === 'free' && !m.tr) this.grip(P, VG.REV, 'draw', true);
-    else if (P.vGrip !== VG.SHEATH && !m.twoH && P.time - (m.oneAt ?? -9) > 2.5 && m.calm > VM.SHEATHE_AFTER && P.state === 'free' && P.onGround && !m.tr && !m.act && !leaning && P.hp >= 30 && !m.story) this.grip(P, VG.SHEATH, 'sheathe', true);
+    // (no draw for a threat in sight any more: she waits in the scabbard and her first cut is the draw; FB-1222)
+    else if (P.vGrip !== VG.SHEATH && P.time - m.lastCut > VM.GRACE && P.state === 'free' && P.onGround && !m.tr && !m.act && !leaning && P.hp >= 30 && !m.story && !(P.jumpCharging && P.jumpCharging()) && !(P.rushCharge > 0) && !this.aimedAt(P)) { m.twoH = false; this.grip(P, VG.SHEATH, m.calm > VM.GRACE * 0.9 ? 'sheathe' : 'noto', true); }
     if (Input.take('reload', 0.1) && P.state === 'free' && !m.tr) { if (P.vGrip === VG.SHEATH) this.grip(P, VG.REV, 'draw'); else { this.grip(P, VG.SHEATH, 'sheathe'); m.calm = VM.SHEATHE_AFTER; } }
     // throw c (§8): a press during the string's last cut, held a fifth of a second (in the air of its hop too), and the blade goes out and home
     if (P.state === 'attack' && P.attack && P.attack.key === 's5' && Input.held('attack') && (P.attackDownAt ?? -9) >= P.time - P.attack.t && P.time - P.attackDownAt > 0.2) { P.attackDownAt = -1; this.startThrowC(P); }
@@ -339,13 +347,14 @@ const VeeMove = {
     const m = this.st(P), from = P.vGrip;
     if (m.tr && m.tr.to === to && how !== 'snap' && how !== 'snapDraw') return; // (already on its way there: never restart it, nor its sound)
     if (how === 'snap' || how === 'snapDraw') { P.vGrip = to; m.tr = null; if (how === 'snapDraw') this.drawFx(P); return; }
-    const T = how === 'draw' ? VM.DRAW_T : how === 'sheathe' ? VM.SHEATHE_T : VM.FLIP_T;
-    m.tr = { how, from, to, u: 0, T, swapAt: how === 'draw' ? 0.3 : how === 'sheathe' ? 0.82 : 0.5, swapped: false, soft };
+    const T = how === 'draw' ? VM.DRAW_T : how === 'sheathe' ? VM.SHEATHE_T : how === 'noto' ? VM.NOTO_T : VM.FLIP_T;
+    m.tr = { how, from, to, u: 0, T, swapAt: how === 'draw' ? 0.3 : how === 'sheathe' ? 0.82 : how === 'noto' ? 0.7 : 0.5, swapped: false, soft };
     if (how === 'flip') Sound.say('swordFlick');
   },
   swap(P, tr) {
     tr.swapped = true; P.vGrip = tr.to;
     if (tr.how === 'draw') this.drawFx(P, tr.soft);
+    if (tr.how === 'noto') { const m = this.st(P); if (P.time - (m.notoAt ?? -99) >= VM.NOTO_GAP) { m.notoAt = P.time; Sound.say('vNoto'); } } // (HQ: at most one a 2.5 s; a skipped one stays silent)
     if (tr.how === 'sheathe') { Sound.say('vSheathe', { soft: !!tr.soft }); this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.35, { color: '#fff3c8', life: 0.22 }); }
   },
   drawFx(P, soft) { this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.5, { color: '#fff', life: 0.18 }); Sound.say('vDraw', { soft: !!soft }); }, // (soft: one she does by herself, not one the player asked for: a third of the level) // (its own sounds: the sound session's, js/deep-vee.js)
@@ -390,6 +399,10 @@ const VeeMove = {
     this.bladeLength(P, p, m); this.impaleFx(P, m);
     if (P.state !== 'dash') m.dashIn = false;
     if (P.state !== 'slide') { m.slideIn = 0; m.slX = undefined; }
+    if (m.iai) this.iaiDraw(P, p, m);
+    // the noto draws no blade trail (HQ, 2026-11-04: its flick's wedge "fills the frame and reads as an attack"): the trail emptied each frame
+    // of it, and on the flick one thin glint along the blade, once
+    if (m.tr && m.tr.how === 'noto') { if (P.smear) P.smear.hist.length = 0; if (!m.tr.glint && m.tr.u > 0.12 && P.J && Settings.get('motionFx') > 0) { m.tr.glint = true; FX.slashLine(P.J.haR.x, P.J.haR.y, P.J.haR.z, P.J.tip.x, P.J.tip.y, P.J.tip.z, { color: '#ffffff', width: 0.01, life: 0.08 }); } }
     if (typeof StoryPose !== 'undefined') StoryPose.hero(P, p, m, dt, own, free, v); // the story's own layers (storypose.js: Chapter 6's open guard, Chapter 7's trailing walk)
     this.wrist(P, p, m, dt);
     this.settleFeet(P, p, m, dt, free && P.state === 'free' && P.onGround && v < 0.8 && !P.guarding && !P.beamHold && !Input.held('jump') && !P.jumpCharging() && !m.loadL && !m.act && !m.exit && !m.story);
@@ -735,6 +748,24 @@ const VeeMove = {
   // a change of grip, moving the hands: the draw (the right hand to the hilt at her hip, out across her body), the sheathe (the blade up by
   // her head a beat, the wife's idle ① and the user's "BASE", then across her body, the point to the scabbard's mouth, slid home, a click),
   // the flip (the blade turned once round her hand, forward to reversed or back)
+  // the draw from the scabbard (FB-1222): until the cut's contact, her right hand is pulled to the hilt at her hip and the blade lies on the
+  // scabbard's line, letting go into the clip by the contact frame: every opener's own clip, hit window and damage, drawn (s1, the dash's
+  // and the sprint's impale, held through its charge, the air cuts). A parry from the scabbard is the parry's own (rule 1)
+  iaiDraw(P, p, m) {
+    let w = 0;
+    if (P.state === 'vImpaleCharge') w = 1;
+    else if (P.state === 'attack' && P.attack) { const c = (P.attack.def.active && P.attack.def.active[0]) || 0.1; w = 1 - Ease.inQuad(clamp01(P.attack.t / (c * 0.7))); if (P.attack.t > c + 0.05) m.iai = null; } // (all the clip's by 70% of the way to contact: Vee's hit window opens where her blade reaches, CS-207)
+    else m.iai = null;
+    if (w <= 0.001 || !P.J) return;
+    this.hip(P, p, _vmA, _vmB); const dirP = Math.asin(clamp(_vmB.y, -1, 1)), dirY = this.toChest(P, P.J.neck.x + _vmB.x, P.J.neck.y + _vmB.y, P.J.neck.z + _vmB.z)[1];
+    this.handTo(P, p, 'R', _vmA.x - _vmB.x * 0.14, _vmA.y - _vmB.y * 0.14 + 0.02, _vmA.z - _vmB.z * 0.14, w);
+    this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.04, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.04, w);
+    p.bY += wrapAngle(dirY - p.bY) * w; p.bP = lerp(p.bP, dirP, w); p.bR = lerp(p.bR, 0, w); p.grip = lerp(p.grip, 0, w);
+  },
+  // the impale's draw reads through its trail (HQ, 2026-11-04): a tiny, very bright spark at the scabbard's mouth on the draw's first frame
+  koiguchi(P) { if (!(Settings.get('motionFx') > 0) || !P.J) return; this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.16, { color: '#ffffff', life: 0.07 }); for (let i = 0; i < 3; i++) FX.spark(_vmA.x, _vmA.y, _vmA.z, crand(-1.5, 1.5), crand(0.5, 2), crand(-1.5, 1.5), { color: COL.gold, life: 0.1, width: 0.012 }); },
+  // a wind-up aimed at her, close (HQ's second condition: no sheathe starts into a blade on its way; the draw to parry it is still the iai look)
+  aimedAt(P) { for (const e of Enemies.list) if (e.alive && e.state === 'attack' && e.atk && (e.P === P || e.tgt === P) && Math.hypot(e.x - P.x, e.z - P.z) < VM.AIMED) return true; return false; },
   transition(P, p, m) {
     const T = m.tr, u = clamp01(T.u); this.hip(P, p, _vmA, _vmB);
     const hx = _vmA.x - _vmB.x * 0.14, hy = _vmA.y - _vmB.y * 0.14 + 0.02, hz = _vmA.z - _vmB.z * 0.14;
@@ -763,6 +794,10 @@ const VeeMove = {
         p.grip = 0; p.cYaw = lerp(p.cYaw, -d2r(12), s); p.hdP = lerp(p.hdP, d2r(14), s);
       } else if (u < 0.82) { const s = Ease.inOutSine((u - 0.5) / 0.32); this.armPath(p, 'R', [H(L1, _vmP3), H(0.14, _vmP2)], s); mouthL(1); onLine(1); p.cYaw = lerp(p.cYaw, -d2r(12), 1); p.hdP = lerp(p.hdP, d2r(14), 1); }
       else { const w = 1 - Ease.inOutSine((u - 0.82) / 0.18); this.armPath(p, 'R', [null, H(0.14, _vmP2)], w); mouthL(w); p.cYaw = lerp(p.cYaw, -d2r(12), w); }
+    } else if (T.how === 'noto') { // the quick one, in a fight: a flick down and out (chiburi), the tip straight to the mouth, slid home, the hand off
+      if (u < 0.3) { const k = Ease.inOutSine(u / 0.3); this.armPath(p, 'R', [null, H(L1, _vmP3)], k); onLine(k * k); this.mixPose(p, { bY: d2r(60), bP: -d2r(40), bR: d2r(90) }, Math.sin(Math.PI * k) * 0.8); p.grip = lerp(p.grip, 0, k); }
+      else if (u < 0.75) { const s = Ease.inOutSine((u - 0.3) / 0.45); this.armPath(p, 'R', [H(L1, _vmP3), H(0.14, _vmP2)], s); mouthL(Math.min(1, s * 2)); onLine(Math.min(1, s * 1.6)); }
+      else { const w = 1 - Ease.inOutSine((u - 0.75) / 0.25); this.armPath(p, 'R', [null, H(0.14, _vmP2)], w); mouthL(w); }
     } else if (T.how === 'flip') {
       const sp = Ease.inOutSine(u), w = Math.sin(Math.PI * u);
       p.bP = lerp(p.bP, p.bP + (T.to === VG.REV ? -TAU : TAU) * sp, 1); p.rR = lerp(p.rR, 0.38, w); p.aR = lerp(p.aR, d2r(84), w); p.yR = lerp(p.yR, -0.2, w); p.grip = lerp(p.grip, 0, w); // (out at her side, above the hip: the spin clears her legs)
