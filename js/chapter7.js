@@ -41,6 +41,9 @@ const Chapter7 = {
   // the walk out of Chapter 6: the line's far end goes to the centre of town (the road's own exit, toward the Heart)
   lineTick(dt) {
     const S6 = typeof Chapter6 !== 'undefined' && Chapter6.scene; if (!S6 || S6.f.ph !== 'after' || Net.guest_ || Campaign.place !== 'line' || Game.state !== 'play') return;
+    // (not before the 00:21 beat has played: the held shot let go and, with her lowering him, her stand; a cut that ended past the line's
+    // end began Chapter 7 in the cut's own frame, QA 2026-11-05)
+    const f6 = S6.f; if ((f6.low && !f6.low.stood) || (f6.q && !f6.q.done) || S6.T - (f6.afterT || 0) < CH6.BLACK + 1) return;
     const V = Chapter6.vee(); if (!V || V.z > CH7.LINE_OUT) return;
     Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath });
   },

@@ -4138,6 +4138,21 @@ check('the last dance without a chip (CS-030)', () => {
   } finally { Settings.set('hints', h0); Touch.on = t0; PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'the last dance quiet' + errsOut() };
 });
+// Chapter 7 waits out the 00:21 beat (QA, 2026-11-05: a cut that ended past the line's end began Chapter 7 in the cut's frame: no lowering,
+// no held shot): not in the cut's frame, not before she stands, then the walk out takes her on
+check('Chapter 7 waits for the 00:21 beat (CS-030)', () => {
+  fresh(); errs0(); const bad = [], P = Player;
+  try { PG.invulnerable = true; Settings.set('hero', 'vee'); P.setHero('vee', true);
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(1); const S6 = Chapter6.scene;
+    if (!S6) bad.push('no Chapter 6 scene'); else {
+      const f = S6.f; f.ph = 'after'; f.afterT = S6.T; f.low = { stood: false }; f.q = null; Game.state = 'play'; const V = Chapter6.vee(); V.z = CH7.LINE_OUT - 5;
+      Chapter7.lineTick(1 / 60); if (Campaign.place !== 'line') bad.push('Chapter 7 began in the frame of the cut');
+      else { f.afterT = S6.T - 99; Chapter7.lineTick(1 / 60); if (Campaign.place !== 'line') bad.push('Chapter 7 began before she stood');
+        else { f.low.stood = true; Chapter7.lineTick(1 / 60); if (Campaign.place !== 'chapel') bad.push(`no Chapter 7 once she stood and walked out (${Campaign.place})`); } }
+    }
+  } finally { PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'not in the frame of the cut, not before her stand, then the walk out' + errsOut() };
+});
 check('the last dance at 00:17 (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player;
   try {
