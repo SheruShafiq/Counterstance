@@ -41,7 +41,8 @@ for (;;) {
   }
   if (me[0] === '9' && Date.now() - t0 > 3600e3) { const back = `${t0}-${process.pid}`; try { fs.renameSync(path.join(Q, me), path.join(Q, back)); me = back; console.error('slot.mjs: waited an hour behind landings: back in its own place in the queue'); } catch (e) { /* tried again next turn */ } }
   if (ahead !== told) { told = ahead; console.error(`slot.mjs: waiting for the check slot: ${ahead > 0 ? ahead + ' ahead in the queue' : "the running check's to finish"}`); }
-  if (Date.now() - t0 > 6 * 3600e3) { console.error('slot.mjs: waited six hours for the check slot: not run'); process.exit(1); }
+  // sixteen hours, as safe-commit's since 1c6706c8 (HQ, 2026-11-05: the QA lane's solo run gave up at six with 17 landings queued)
+  if (Date.now() - t0 > 16 * 3600e3) { console.error('slot.mjs: waited sixteen hours for the check slot: not run'); process.exit(1); }
   await new Promise((r) => setTimeout(r, 5000));
 }
 console.error(`slot.mjs: the slot is this job's (waited ${Math.round((Date.now() - t0) / 1000)} s): ${cmd.join(' ')}`);
