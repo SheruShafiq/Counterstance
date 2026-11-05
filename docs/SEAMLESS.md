@@ -20,6 +20,14 @@ except two measuring probes (`dev/scenarios/place-change.js`, `dev/scenarios/pla
   2. **60 to 75% of every big place's build is one pass:** the look's seam bits (`TownLook.hide`, js/town.js, run once per node at
      instancing). Each node walks every neighbour within nine 8 m cells (up to 363 a cell), about 10 million callbacks on the Long Streets.
      Hashing faces by their top height makes it linear. The Long Streets' build drops from about 620 ms to an estimated 170 ms.
+- **Stage 0, 2026-11-04 (HQ: "Go, in your stage order"):** the seam bits are one hashed pass (`TownLook.seams`, identical bits on
+  every place: `dev/scenarios/seams-same.js`). Builds dropped from 270-620 ms to 70-300 ms; the Long Streets from 623 to about 250. The
+  cast lane caches `CastFigure.build0` per look, and the first frames dropped with it (the Line 8,670 to about 510 ms). The Road's far
+  crowd is still pinned one look a frame (about 40 frames of 150 ms): the cast lane has the numbers.
+- **What the user decided** (HQ, 2026-11-04, the finish mandate, answering §9): walk the skipped places, kept short with cut-throughs.
+  Hour jumps get the chapter card's own style as you enter the connector, plus the light's time-lapse in place. Co-op uses the door both
+  push at airlocks. At open seams there's a soft hold: the one ahead can't cross until the partner is within 25 m; a partner more than
+  60 m behind is moved to the landmark. The connectors' kit: places lane, patch 93212202.
 - **What the user must decide** (§9): whether places the story skips today are walked through as passages; how the hour-long time jumps
   read without a fade; and the co-op tether.
 

@@ -338,8 +338,8 @@ const TownArt = {
     const outline=new THREE.Shape();outline.moveTo(-.48,-.48);outline.lineTo(.48,-.48);outline.lineTo(.48,.48);outline.lineTo(-.48,.48);outline.closePath();const bevel=new THREE.ExtrudeGeometry(outline,{depth:.96,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.02,bevelThickness:.02});bevel.translate(0,0,-.48);
     const geos={box:bevel,cyl:new THREE.CylinderGeometry(.5,.5,1,12),plane:new THREE.PlaneGeometry(1,1)};
     this.signAtlas();
-    const groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+(n.batch||n.mat);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
-    for(const rows of groups.values()){const first=rows[0],geo=geos[first.shape].clone(),mesh=new THREE.InstancedMesh(geo,this.palette[first.batch||first.mat],rows.length);G.add(mesh);if(first.batch)geo.setAttribute('signRect',new THREE.InstancedBufferAttribute(Float32Array.from(rows.flatMap(n=>n.signRect)),4));geo.setAttribute('townHide',new THREE.InstancedBufferAttribute(Float32Array.from(rows,n=>TownLook.hide(n)),1));rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
+    const SB=TownLook.seams(TownStructure.nodes),groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+(n.batch||n.mat);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
+    for(const rows of groups.values()){const first=rows[0],geo=geos[first.shape].clone(),mesh=new THREE.InstancedMesh(geo,this.palette[first.batch||first.mat],rows.length);G.add(mesh);if(first.batch)geo.setAttribute('signRect',new THREE.InstancedBufferAttribute(Float32Array.from(rows.flatMap(n=>n.signRect)),4));geo.setAttribute('townHide',new THREE.InstancedBufferAttribute(Float32Array.from(rows,n=>TownLook.hide(n,SB)),1));rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
     TownStructure.flush();TownHaze.build(G);TownFolk.build();this.lightFrame();this.tick(L.clock);
     TownLook.k=-1;TownLook.tick();World.fogBase.copy(World.fogBaseTarget);World.fogDensity=World.fogDensityTarget;
   },
@@ -957,10 +957,35 @@ const TownLook = {
   // the walkable faces (look D, the lifted floor, HQ 2026-11-04): a box's top you stand on, the ground's paving, a deck's or a roof's tiles,
   // a bridge: wide (1.5 m both ways) and thin (a slab, not a counter's or a bench's top), never a glowing face; the bit 16 of the attribute
   floor(n) { return n.shape === 'box' && !n.rx && !n.rz && !['amber', 'dim', 'blue', 'rose', 'white', 'red', 'pool'].includes(n.mat) && !String(n.mat).startsWith('sign') && n.w >= 1.5 && n.d >= 1.5 && (n.h <= .6 || n.ground) ? 16 : 0; },
-  hide(n) {
+  // every box's seam bits at once (docs/SEAMLESS.md, stage 0, 2026-11-04): the same bits hide's neighbour walk finds, from faces hashed by
+  // their top's height (bins a hair over its .06), their line (bins of .2 m) and the 8 m cell along them, so a place's build is linear in its
+  // nodes. The walk visited every node within nine 8 m cells for each node: about 490 of the Long Streets' 790 ms. Bit for bit the same
+  // (dev/scenarios/seams-same.js, every place)
+  seams(nodes) {
+    const out = new Uint8Array(nodes.length), X = new Map(), Z = new Map(), H = .0601, B = .2, at = (M, t) => { let q = M.get(t); if (!q) M.set(t, q = new Map()); return q; };
+    const put = (q, k, m) => { const a = q.get(k); if (a) a.push(m); else q.set(k, [m]); }, ok = (m) => m.shape === 'box' && !m.rx && !m.ry && !m.rz;
+    // a face is keyed by its line; its cells run along it (an x face spans z, a z face spans x); key = line bin * 4096 + cell (both small ints)
+    for (const m of nodes) { if (!m.alive || !ok(m)) continue; const t = Math.round((m.y + m.h / 2) / H), qx = at(X, t), qz = at(Z, t), a0 = m.x - m.w / 2, a1 = m.x + m.w / 2, c0 = m.z - m.d / 2, c1 = m.z + m.d / 2;
+      for (let c = Math.floor(c0 / 8), ce = Math.floor(c1 / 8); c <= ce; c++) { put(qx, Math.floor(a0 / B) * 4096 + c, m); put(qx, Math.floor(a1 / B) * 4096 + c, m); }
+      for (let c = Math.floor(a0 / 8), ce = Math.floor(a1 / 8); c <= ce; c++) { put(qz, Math.floor(c0 / B) * 4096 + c, m); put(qz, Math.floor(c1 / B) * 4096 + c, m); } }
+    let stamp = 0;
+    for (const n of nodes) { if (!ok(n)) continue;
+      const x0 = n.x - n.w / 2, x1 = n.x + n.w / 2, z0 = n.z - n.d / 2, z1 = n.z + n.d / 2, y1 = n.y + n.h / 2, t = Math.round(y1 / H), cz = Math.floor(n.z / 8), cx = Math.floor(n.x / 8); let h = 0; stamp++;
+      for (let dt = t - 1; dt <= t + 1; dt++) { const qx = X.get(dt), qz = Z.get(dt);
+        for (let f = 0; f < 4; f++) { const q = f < 2 ? qx : qz; if (!q) continue; const e = f === 0 ? x0 : f === 1 ? x1 : f === 2 ? z0 : z1, c = f < 2 ? cz : cx;
+          for (let b = Math.floor((e - .12) / B), be = Math.floor((e + .12) / B); b <= be; b++) { const L = q.get(b * 4096 + c); if (!L) continue;
+            for (let i = 0; i < L.length; i++) { const m = L[i]; if (m === n || m._seam === stamp || Math.abs(m.y + m.h / 2 - y1) > .06) continue; m._seam = stamp;
+              const a0 = m.x - m.w / 2, a1 = m.x + m.w / 2, c0 = m.z - m.d / 2, c1 = m.z + m.d / 2, inZ = c0 <= n.z && n.z <= c1, inX = a0 <= n.x && n.x <= a1;
+              if (inZ && a1 >= x0 - .12 && a1 <= x0 + .05) h |= 1; if (inZ && a0 <= x1 + .12 && a0 >= x1 - .05) h |= 2;
+              if (inX && c1 >= z0 - .12 && c1 <= z0 + .05) h |= 4; if (inX && c0 <= z1 + .12 && c0 >= z1 - .05) h |= 8; } } } }
+      out[n.id] = h; }
+    for (const n of nodes) n._seam = 0;
+    return out;
+  },
+  hide(n, S) {
     if (n.shape !== 'box' || n.rx || n.ry || n.rz) return this.floor(n);
     const x0 = n.x - n.w / 2, x1 = n.x + n.w / 2, z0 = n.z - n.d / 2, z1 = n.z + n.d / 2, y1 = n.y + n.h / 2; let h = 0;
-    TownStructure.near(n.x, n.z, Math.max(n.w, n.d) / 2 + 1, (m) => {
+    if (S) h = S[n.id]; else TownStructure.near(n.x, n.z, Math.max(n.w, n.d) / 2 + 1, (m) => {
       if (m === n || !m.alive || m.shape !== 'box' || m.rx || m.ry || m.rz || Math.abs(m.y + m.h / 2 - y1) > .06) return;
       const a0 = m.x - m.w / 2, a1 = m.x + m.w / 2, c0 = m.z - m.d / 2, c1 = m.z + m.d / 2, inZ = c0 <= n.z && n.z <= c1, inX = a0 <= n.x && n.x <= a1;
       if (inZ && a1 >= x0 - .12 && a1 <= x0 + .05) h |= 1; if (inZ && a0 <= x1 + .12 && a0 >= x1 - .05) h |= 2;
