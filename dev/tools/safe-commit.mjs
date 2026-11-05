@@ -84,7 +84,7 @@ async function takeSlot() {
   // --first (HQ's call only: a fix for a main whose check fails for everyone, 2026-10-29: the partner scripts failing every landing until
   // the partner's lean boot landed, fifth in line): the ticket's name sorts before every other, so it is next, older code's waiters included
   const me = `${flag('--first') ? '0' : ''}${Date.now()}-${process.pid}`; fs.writeFileSync(path.join(Q, me), ''); process.on('exit', () => fs.rmSync(path.join(Q, me), { force: true }));
-  myTicket = me; try { fs.mkdirSync(INFO, { recursive: true }); fs.writeFileSync(path.join(INFO, me + '.json'), JSON.stringify({ files, blobs: blobs.map(([f, s]) => [f, path.resolve(s)]), base0 })); process.on('exit', () => fs.rmSync(path.join(INFO, me + '.json'), { force: true })); } catch (e) { /* no train for this one */ }
+  myTicket = me; try { fs.mkdirSync(INFO, { recursive: true }); fs.writeFileSync(path.join(INFO, me + '.json'), JSON.stringify({ files, blobs: blobs.map(([f, s]) => [f, path.resolve(s)]), base0, frozen: frozen ? [...frozen] : [] })); process.on('exit', () => fs.rmSync(path.join(INFO, me + '.json'), { force: true })); } catch (e) { /* no train for this one */ }
   const live = (n) => { try { process.kill(+n.split('-')[1], 0); return true; } catch (e) { if (e.code === 'EPERM') return true; fs.rmSync(path.join(Q, n), { force: true }); return false; } };
   const t0 = Date.now(); let told = -1;
   for (;;) {
@@ -127,7 +127,10 @@ function boardTrain() {
     const merged = new Map(); for (const f of meet) { const d = fs.mkdtempSync(path.join(tmp, 'train-')), b = path.join(d, 'base'), n = path.join(d, 'theirs');
       fs.writeFileSync(b, blobAt(m.base0, f)); fs.writeFileSync(n, inTrain(f)); const r = merge3(path.resolve(copies.get(f)), b, n); if (r.status !== 0) break; merged.set(f, r.stdout); }
     if (merged.size < meet.length) break; // (a clash: the train stops here, this one merges or is refused at its own turn)
-    const plain = m.files.filter((f) => !copies.has(f)); if (plain.length) G(['add', '--all', '--', ...plain]);
+    // (a mate's plain paths as it froze them when it queued, never the disk now; an old ticket with no frozen list is read from disk as before)
+    const plain = m.files.filter((f) => !copies.has(f)), fz = m.frozen ? new Map(m.frozen) : null;
+    if (plain.length && !fz) G(['add', '--all', '--', ...plain]);
+    else if (plain.length) { for (const f of G(['ls-files', '--', ...plain]).split('\n').filter(Boolean)) if (!fz.has(f) && dropped(f, m.base0)) G(['update-index', '--force-remove', '--', f]); for (const [f, e] of fz) G(['update-index', '--add', '--cacheinfo', `${e.mode},${e.sha},${f}`]); }
     for (const [f, src] of m.blobs) { const sha = merged.has(f) ? execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: ROOT, input: merged.get(f) }).toString().trim() : execFileSync('git', ['hash-object', '-w', `--path=${f}`, src], { cwd: ROOT }).toString().trim();
       G(['update-index', '--add', '--cacheinfo', `100644,${sha},${f}`]); }
     mates.push({ t, files: m.files }); taken.push(...m.files); }
@@ -148,8 +151,19 @@ let checked = false;
 // read HEAD when it joined the queue, so after its hour in line the landings ahead had changed its paths and it was refused: the hook eleven
 // times, rebuilding its index.html copy for each). So a copy is tested for staleness now, before the wait; then the slot; then main is read
 // fresh, and a copy whose path a landing ahead changed meanwhile gets their lines merged in three ways from the HEAD it was built on (the
-// check that follows sees the merge; lines that collide still stop here). Plain paths need nothing: they are read from disk after the wait.
+// check that follows sees the merge; lines that collide still stop here). Plain paths are frozen as they are now, below.
 const base0 = git(['rev-parse', 'HEAD']), blobAt = (c, f) => { try { return execFileSync('git', ['show', `${c}:${f}`], { cwd: ROOT, maxBuffer: 64 << 20 }); } catch (e) { return Buffer.alloc(0); } };
+// What the check saw is what is committed, and what it sees is what the landing named when it started (HQ, 2026-11-05: landings waited hours
+// in the queue, then read their plain paths, and their train mates', from the shared disk, so another lane's half-done lines in the same
+// file rode in: the art and body-cost landings' trains failed 'the last dance at 00:17' on a mate's js/chapter6.js, 2026-11-04, and passed
+// alone after a second check). The plain paths are hashed now, before the wait; every round and the train use those blobs, a landing ahead's
+// lines are merged into them, and the disk is never read again. (2026-10-29: the same fix after the check, js/town.js; now from the start.)
+const freeze = () => { const q = idx + '.q', E = { GIT_INDEX_FILE: q }; git(['read-tree', 'HEAD'], E); git(['add', '--all', '--', ...plainNamed], E);
+  const m = new Map(git(['ls-files', '-s', '--', ...plainNamed], E).split('\n').filter(Boolean).map((l) => { const x = /^(\d+) ([0-9a-f]+) \d\t(.*)$/.exec(l); return [x[3], { mode: x[1], sha: x[2] }]; })); fs.rmSync(q, { force: true }); return m; };
+const plainNamed = files.filter((f) => !blobs.some((b) => b[0] === f));
+let frozen = plainNamed.length ? freeze() : null, frozenAt = base0;
+// (a path under a named folder that main added after the freeze is theirs, kept; one the freeze's HEAD had and the freeze hasn't is a deletion)
+const dropped = (f, at) => { try { git(['cat-file', '-e', `${at}:${f}`]); return true; } catch (e) { return false; } };
 // Two lanes adding a name to one line's list (index.html's files, ~90 names on one line; the check's co-op scripts) always collided however
 // far apart the names were, because git merges by lines (2026-10-29: the hook and synergy, and the Heart and the drones behind them). When
 // git can't, a line holding a list of quoted names in all three versions is merged as a list: theirs, less the names yours took out, plus
@@ -234,6 +248,12 @@ if (flag('--check')) {
       fs.writeFileSync(path.resolve(src), r.stdout); console.log(`while this waited its turn, ${f} changed on main: their lines merged into your copy`); }
     // a plain path: their lines merged into the file on disk the same way (resync does it for everyone's work in progress but leaves the
     // paths you name alone), so lines a landing ahead committed from a copy never go back out with yours; media can't merge, so they stop
+    for (const f of moved) { if (!mine(f) || blobs.some((b) => b[0] === f) || !frozen || !frozen.has(f)) continue;
+      const t = fs.mkdtempSync(path.join(tmp, 'wait-')), o = path.join(t, 'ours'), b = path.join(t, 'base'), n = path.join(t, 'theirs'), lfs = git(['check-attr', 'filter', '--', f]).endsWith(': lfs');
+      if (!lfs) { fs.writeFileSync(o, execFileSync('git', ['cat-file', 'blob', frozen.get(f).sha], { cwd: ROOT, maxBuffer: 64 << 20 })); fs.writeFileSync(b, blobAt(base0, f)); fs.writeFileSync(n, blobAt(head1, f)); }
+      const r = lfs ? { status: 1 } : merge3(o, b, n);
+      if (r.status !== 0) { console.error(`while this waited its turn, ${git(['log', '-1', '--format=%h', `${base0}..${head1}`, '--', f])} changed ${lfs ? '' : 'lines of '}${f} that you change too: merge theirs into yours first; nothing committed`); process.exit(1); }
+      frozen.set(f, { ...frozen.get(f), sha: execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: ROOT, input: r.stdout }).toString().trim() }); }
     for (const f of moved) { if (!mine(f) || blobs.some((b) => b[0] === f)) continue; const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue;
       const lfs = git(['check-attr', 'filter', '--', f]).endsWith(': lfs'), t = fs.mkdtempSync(path.join(tmp, 'wait-')), b = path.join(t, 'base'), n = path.join(t, 'theirs');
       if (!lfs) { fs.writeFileSync(b, blobAt(base0, f)); fs.writeFileSync(n, blobAt(head1, f)); }
@@ -241,16 +261,12 @@ if (flag('--check')) {
       if (r.status !== 0) { console.error(`while this waited its turn, ${git(['log', '-1', '--format=%h', `${base0}..${head1}`, '--', f])} changed ${lfs ? '' : 'lines of '}${f} that you change too: merge theirs into yours first; nothing committed`); process.exit(1); }
       if (!r.stdout.equals(fs.readFileSync(p))) { fs.writeFileSync(p, r.stdout); console.log(`while this waited its turn, ${f} changed on main: their lines merged into the file on disk`); } } }
 }
-// What the check saw is what is committed (2026-10-29: a landing checked its tree, another session landed meanwhile, and the next round
-// re-read the named files from disk, where a third session had written uncommitted lines into js/town.js since; they went to main
-// unchecked and turned it red for an hour). After the check, the plain paths are frozen as it saw them; later rounds reuse those blobs.
-let frozen = null;
 
 for (let round = 0; round < 5; round++) {
   const head = git(['rev-parse', 'HEAD']);
   G(['read-tree', 'HEAD']); const plain = files.filter((f) => !blobs.some((b) => b[0] === f));
   if (plain.length && !frozen) G(['add', '--all', '--', ...plain]);
-  else if (plain.length) { for (const f of G(['ls-files', '--', ...plain]).split('\n').filter(Boolean)) if (!frozen.has(f)) G(['update-index', '--force-remove', '--', f]); for (const [f, e] of frozen) G(['update-index', '--add', '--cacheinfo', `${e.mode},${e.sha},${f}`]); }
+  else if (plain.length) { for (const f of G(['ls-files', '--', ...plain]).split('\n').filter(Boolean)) if (!frozen.has(f) && dropped(f, frozenAt)) G(['update-index', '--force-remove', '--', f]); for (const [f, e] of frozen) G(['update-index', '--add', '--cacheinfo', `${e.mode},${e.sha},${f}`]); }
   for (const f of gone) G(['rm', '-r', '--cached', '--quiet', '--ignore-unmatch', '--', f]); // (a named deletion stays one: above)
   // A <path>=<file> copy must be newer than the last commit that touched <path> (2026-10-18): two copies built from an older HEAD carried
   // older checks.js and TO_TEST.md over 5e02c79 (187e887, put back in 6811e9e). The copy's mtime against the path's last commit time.
@@ -280,7 +296,7 @@ for (let round = 0; round < 5; round++) {
       else { console.log("the train's check failed: this landing checked again alone, the others at their own turns"); r = await runCheck(); } } }
     // the slot is held until this landing has pushed or given up (freed on exit), so the next check starts on a main that already has
     // this commit: a green check is no longer refused because the landing before it committed while it ran (2026-10-29, arcade's steps 2-6)
-    if (r.status === 0 && plain.length) frozen = new Map(G(['ls-files', '-s', '--', ...plain]).split('\n').filter(Boolean).map((l) => { const m = /^(\d+) ([0-9a-f]+) \d\t(.*)$/.exec(l); return [m[3], { mode: m[1], sha: m[2] }]; }));
+    if (r.status === 0 && plain.length) frozenAt = head, frozen = new Map(G(['ls-files', '-s', '--', ...plain]).split('\n').filter(Boolean).map((l) => { const m = /^(\d+) ([0-9a-f]+) \d\t(.*)$/.exec(l); return [m[3], { mode: m[1], sha: m[2] }]; }));
     if (r.status !== 0) { console.error('the check failed: nothing committed'); process.exit(1); }
   }
   // the build, from exactly this tree
