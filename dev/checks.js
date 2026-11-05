@@ -4127,7 +4127,7 @@ check('Vee thrown blade lifecycle', () => {
 // The accessibility options (the user, 2026-11-04: "in terms of accessibility it's terrible"): Soften the blackout reaches the same dark
 // over 90 ms, not in a frame (rule 3 kept: as dark, as long); the lightning's sky and fog and the damage's red go with Flashes
 check('accessibility', () => {
-  const bad = [], out = []; errs0(); fresh(); const sd = Settings.get('softDark'), fl = Settings.get('flashes');
+  const bad = [], out = []; errs0(); fresh(); const sd = Settings.get('softDark'), fl = Settings.get('flashes'), hp = Settings.get('holdPress'), ct = Settings.get('capTime');
   try {
     Settings.set('flashes', 1); const step = (soft) => { Settings.set('softDark', soft); FX.lit = 1; FX.dark = 0; FX.blackout(0.5); FX.realTick(1 / 60); const one = FX.lit; for (let i = 0; i < 8; i++) FX.realTick(1 / 60); return [one, FX.lit]; };
     const [hard1, hard9] = step(false), [soft1, soft9] = step(true);
@@ -4135,7 +4135,14 @@ check('accessibility', () => {
     if (Math.abs(soft9 - hard9) > 0.001) bad.push(`softened, the dark at 150 ms ${soft9.toFixed(3)}, the snap's ${hard9.toFixed(3)} (want the same depth)`);
     else out.push(`the snap ${hard1.toFixed(3)} after a frame, softened ${soft1.toFixed(2)}, both ${hard9.toFixed(3)} at 150 ms`);
     Settings.set('flashes', 0); World.lightning = 1; World.update(1 / 60, 0); const sky = World.sky.material.uniforms.uFlash.value; if (sky > 0.001) bad.push(`Flashes 0: the lightning's sky at ${sky.toFixed(2)}`); else out.push('Flashes 0: no lightning sky');
-  } finally { Settings.set('softDark', sd); Settings.set('flashes', fl); FX.dark = 0; FX.lit = 1; World.lightning = 0; fresh(); }
+    // HUD backing past 60% draws a faint word at 90%; Caption time holds an aside longer; Press instead of hold starts a talk with one press
+    const solid = [HUD.iSolid('rgba(246,236,232,0.55)', 0.75), HUD.iSolid('rgba(246,236,232,0.55)', 0.9)].join(' '); if (solid !== 'rgba(246,236,232,0.75) rgba(246,236,232,0.9)') bad.push(`a faint word made ${solid}`);
+    Dialogue.reset(); Settings.set('capTime', 2); Dialogue.aside([{ who: 'Rafe', text: 'Port. Early ship.' }]); const dur2 = Dialogue.asides[0] && Dialogue.asides[0].dur; Dialogue.reset(); Settings.set('capTime', 1);
+    if (!(Math.abs(dur2 - 2 * (1.4 + 17 * 0.055)) < 0.01)) bad.push(`Caption time ×2: an aside held ${dur2}`);
+    let entered = 0; Settings.set('holdPress', true); Dialogue.offer({ id: 'a11y', near: () => true, enter: () => entered++ }); Input.press('use'); Dialogue.tick(1 / 60); Dialogue.reset();
+    Settings.set('holdPress', false); Dialogue.offer({ id: 'a11y', near: () => true, enter: () => entered += 10 }); Input.press('use'); Dialogue.tick(1 / 60); Dialogue.reset();
+    if (entered !== 1) bad.push(`a press entered ${entered} (want the press setting's 1, the hold's none)`); else out.push('a faint word at 75% (90% backed), Caption time ×2, a press starts a talk only with the setting');
+  } finally { Dialogue.reset(); Settings.set('holdPress', hp); Settings.set('capTime', ct); Settings.set('softDark', sd); Settings.set('flashes', fl); FX.dark = 0; FX.lit = 1; World.lightning = 0; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
 // The parry's teach never eats a press (FB-1223; HQ, 2026-11-05): every stop (0.13, 0.08, 0.04 s before contact), a press on its first

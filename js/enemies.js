@@ -27,6 +27,7 @@ const PIERCE_CHANCE = { ronin: 0.14, brute: 0.3, duelist: 0.3 }; // how often a 
 // The guard (GDD 8; the user, 2026-09-26: "my wife's mashing her way through the game"): these block basic
 // cuts that come at their front while they aren't busy. Three blocked in quick succession and they throw you
 // off and counter at once.
+const _tellR = new THREE.Vector3(), _tellU = new THREE.Vector3(); // (the clearer tells' diamond, in the camera's plane)
 const ALIEN_RIM = '#5dffb0'; // the aliens' own light (a placeholder until the redesign)
 // Blood is red, even theirs (the user, 2026-10-01: "keep the blood red not green"): dark at the core, a hot red where the light catches it, near-black where it pools
 const BLOOD = '#2a0306', BLOOD_HI = '#ff2a3a', BLOOD_POOL = '#3a050a';
@@ -800,10 +801,19 @@ class Enemy {
     // glint: the promise that something is about to land
     if (this.glintT > 0) {
       const p = this.glintPoint(), u = this.glintT / (0.32 * (this.glintStr || 1) + 0.05);
-      const col = this.glintHeavy ? COL.gold : COL.red, size = (this.glintHeavy ? 1.3 : 0.9) * (this.glintStr || 1) * (0.3 + 0.7 * Math.sin(u * Math.PI));
+      // Settings → Comfort → Tell size and Clearer tells (the accessibility audit, 2026-11-04: the light and the heavy looked alike in the
+      // frame, the parry-only slit a third of the star, and red is Vee's own colour). Clearer: the light white, the heavy gold with a ring
+      // round it, the parry-only a magenta diamond; a shape for each, so no colour has to be told apart
+      const tz = Settings.get('tellSize') || 1, clear = Settings.get('tellShape');
+      const col = this.glintHeavy ? COL.gold : clear ? '#ffffff' : COL.red, size = (this.glintHeavy ? 1.3 : 0.9) * (this.glintStr || 1) * (0.3 + 0.7 * Math.sin(u * Math.PI)) * tz;
       if (this.atk && this.atk.pierce) { // parry-only: a vertical crimson slit, not the white star
-        FX.slashLine(p[0], p[1] - 0.28 * size, p[2], p[0], p[1] + 0.28 * size, p[2], { color: '#ff1030', width: 0.03, life: 0.02 });
-        FX.glow(p[0], p[1], p[2], size * 0.6, '#ff1030', 0.02);
+        if (clear) { _tellR.setFromMatrixColumn(R.camera.matrixWorld, 0); _tellU.setFromMatrixColumn(R.camera.matrixWorld, 1); const r = 0.42 * size, pts = [_tellU, _tellR, _tellU, _tellR].map((v, i) => [p[0] + v.x * r * (i < 2 ? 1 : -1), p[1] + v.y * r * (i < 2 ? 1 : -1), p[2] + v.z * r * (i < 2 ? 1 : -1)]);
+          for (let i = 0; i < 4; i++) { const a = pts[i], b = pts[(i + 1) % 4]; FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ff4dff', width: 0.05 * tz, life: 0.02 }); }
+          FX.glow(p[0], p[1], p[2], size * 0.3, '#ff4dff', 0.02); // (small: frozen by the parry's teach at full, a bigger glow bloomed over the diamond's lines)
+        } else { FX.slashLine(p[0], p[1] - 0.28 * size, p[2], p[0], p[1] + 0.28 * size, p[2], { color: '#ff1030', width: 0.03 * tz, life: 0.02 }); FX.glow(p[0], p[1], p[2], size * 0.6, '#ff1030', 0.02); }
+      } else if (clear) { // (a small white glow, so the light's star stays a star; the heavy's star gold, in a gold ring)
+        FX.star(p[0], p[1], p[2], size, { color: this.glintHeavy ? COL.gold : '#ffffff', life: 0.02, rot: this.time * 2 }); FX.glow(p[0], p[1], p[2], size * (this.glintHeavy ? 0.6 : 0.35), col, 0.02);
+        if (this.glintHeavy) FX.ring(p[0], p[1], p[2], 0.75 * size, 0.75 * size, { color: COL.gold, life: 0.02, thick: 0.2 });
       } else { FX.star(p[0], p[1], p[2], size, { color: '#ffffff', life: 0.02, rot: this.time * 2 }); FX.glow(p[0], p[1], p[2], size * 0.8, col, 0.02); }
     }
     if (this.aiming) { const m = this.muzzle(), a = this.aiming.aim; FX.slashLine(m[0], m[1], m[2], m[0] + a[0] * 30, m[1] + a[1] * 30, m[2] + a[2] * 30, { color: '#ff3048', width: 0.012, life: 0.02 }); }

@@ -34,7 +34,7 @@ const tAb = (id) => typeof ABILITIES !== 'undefined' && ABILITIES.find((a) => a.
 const TEACH_ROWS = [
   // ── the fight
   { id: 'parry', group: 'Fight', un: 'parry', keys: () => tL('parry'), word: 'PARRY', does: 'Parry the blow as it lands (watch the glint). Every parry is Weight. Mash it and you\'re open for a moment.',
-    when: (P) => { const e = tFoe(P, 7, (e) => e.state === 'attack' && (!e.atk || !e.atk.played) && (!e.P || e.P === P)); return e ? tAt(e) : null; }, did: () => Teach.parries },
+    when: (P) => { const e = tFoe(P, 7, (e) => e.state === 'attack' && (!e.atk || !e.atk.played) && (!e.P || e.P === P)); return e ? tAt(e, -0.3) : null; }, did: () => Teach.parries }, // (under its feet: over its head the hint sat on the blade's glint, the audit 2026-11-04)
   { id: 'finish', hero: 'vee', group: 'Fight', un: 'string', keys: () => tL('attack'), word: 'FINISH', does: 'Beside an opened enemy (one you parried open): the finisher.',
     when: (P) => { if (!tCan(P) || !P.onGround || !P.finishTarget) return null; const e = P.finishTarget(); return e ? tAt(e) : null; }, did: (P) => P.state === 'finisher' },
   { id: 'string', word: 'ATTACK', clyde: 'FIRE', group: 'Fight', un: 'string', keys: () => tL('attack'), does: 'The string, a cut a press. Out of a dash or a sprint, a lunge; into a group at speed, the spin.', cd: 'Fire. A tap, one shell.',

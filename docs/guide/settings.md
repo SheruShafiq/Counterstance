@@ -30,7 +30,10 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-fov` | Field of view | choice | wide or close |
 | `s-camd` | Camera distance | choice | how far behind the hero |
 | `s-soft` | Soft lock | choice | cuts turn toward the enemy you push at, or go exactly where you face |
+| `s-holdpress` | Press instead of hold | comfort | a talk's holds (0.35 s of F a line) as one press, for hands a hold costs (the accessibility lane, 2026-11-04) |
 | `s-cine` | Cinematic cameras | comfort | the Counters' composed shots, off for players they disorient |
+| `s-tellsize` | Tell size | comfort | the enemies' glints before a blow, 75% to 200% (the audit, 2026-11-04: the parry-only slit was a third of the star) |
+| `s-tellshape` | Clearer tells | comfort | a shape per blow (white star, gold star in a ring, magenta diamond for parry-only), so no red has to be told from Vee's crimson or the gold; on by default since HQ's call (2026-11-04: "Light and heavy glints distinct by shape, parry-only legible without colour or sound"); off is the old red, gold and crimson slit |
 | `s-softdark` | Soften the blackout | comfort | the parry's lights-out (rule 3) eased in over 90 ms instead of one frame, the same depth and length; for eyes a hard cut to black hurts (the accessibility lane, 2026-11-04) |
 | `s-shake` | Screen shake | comfort | |
 | `s-flash` | Flashes | comfort | full-screen flashes, down for anyone they hurt |
@@ -53,6 +56,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-townfloor` | Night lift | effect | the lifted night (FB-1216, GDD 16.6): each place's ground its own material at a readable value, the walls and props a notch above black; rule 10's scale, 0 is the old all-black night |
 | `s-townedges` | Edge lines | effect | the night look's lit edges on ledges, steps and wall tops (FB-1097); scaled by Town visibility |
 | `s-townhaze` | Light in the air | effect | the lamps' and floods' cones and the signs' haze in the night look (CS-029, FB-1168); 0 is none, the look before |
+| `s-clublights` | Club lights | effect | the club's light rig (js/clublights.js, the club lane, 2026-11-04): beams, a floor chase, a strobe at the drop; the strobes ask FX.flashOK() and follow Flashes (rule 10); 0 off |
 | `s-townshade` | Bodies in the light | effect | the lamp nearest the heroes casts their shadows into its pool and is stopped by walls (CS-029, FB-1168); 0 is none, the look before |
 | `s-townmotion` | Townsfolk motion | effect | the places' people turn at a line's end in one movement, sometimes stop, look round and turn on the spot, and shift their weight or look round at a shopfront: MotionBricks clips made offline from our own poses (HQ, 2026-11-01, FB-1180); off is town.js's own turn on the spot and standing still |
 | `s-heart` | The Heart | effect | the plant's projected emblem over the town (CS-029); 0 hides it, under 50% drops its lensed stars and second noise octave; the plant itself always draws |
@@ -77,7 +81,9 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-stop` | Hit-stop | effect | how long a hit holds |
 | `s-newsl` | What's new at launch | dev | the making tools' panel (localhost and unlocked devices) |
 | `s-skipintro` | Skip the intro | dev | testing (2026-10-12: "its quite a hassle waiting for the whole thing") |
-| `s-hud` | HUD size | comfort | |
+| `s-hud` | HUD size | comfort | 75% to 175% (to 140% until 2026-11-04: a 1280x720 window drew the smallest words at 9.5 px) |
+| `s-hudback` | HUD backing | comfort | the glass behind the panels, the dialogue and the prompts, 40% (the look) to 95%; at every value the faint words drawn at 75% at the least and every word outlined (HQ: readable by default), past 60% at 90% (the accessibility audit, 2026-11-04: 1.5:1 over the lifted ground) |
+| `s-ghosts` | Lens ghosts | comfort | the red and cyan split on every word (the Kiroshi optics); off for anyone it blurs the words for |
 | `s-dmg` | Damage numbers | choice | |
 | `s-dmgs` | Damage number size | comfort | |
 | `s-pnum` | Damage you take | choice | a red number over your hero |
@@ -86,6 +92,9 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-hudclear` | Counters clear the HUD | effect | |
 | `s-storyhud` | Story HUD | choice | CS-026: in the story the HUD off, the state read off the bodies (On the body, the default) or the arcade's implant HUD (Full); js/diegetic.js |
 | `s-uisnd` | UI sounds | choice | the implant's sounds |
+| `s-capsize` | Caption size | comfort | the spoken lines and their box, over the HUD size (the audit, 2026-11-04: they had no size of their own) |
+| `s-capback` | Caption background | comfort | a solid card behind the spoken lines; the glass alone let them fall to 2:1 where a lamp shows through (2026-11-04) |
+| `s-captime` | Caption time | comfort | how long the asides stay up, ×1 to ×2.5 (about 18 characters a second at ×1; 13 to 15 is the usual reading pace) |
 | `s-hints` | Control hints | choice | each move taught as it can be done, its first few times (teach.js, CS-202; the user, 2026-10-31: "a teaching by doing system"); the Playground's keys |
 | `s-vol` | Volume | choice | |
 | `s-audiolag` | Audio delay | comfort | speakers' or headphones' own delay (Bluetooth), added to the parry's late grace; 0 changes nothing (CS-055) |

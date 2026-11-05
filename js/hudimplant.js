@@ -25,7 +25,9 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   iFrame(ctx, x, y, w, h, s, col, a = 1) {
     const k = h * 0.14, c = 9 * s; ctx.save(); ctx.globalAlpha *= a; ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w - k, y + h); ctx.lineTo(x, y + h); ctx.closePath();
     const L = this.life, dm = L ? L.dmg : 0, bt = L ? L.beat : 0, f = Math.floor(Time.real * 7 + x * 0.01);
-    ctx.fillStyle = dm > 0.05 && Math.sin(f * 17.3 + y) > 1 - dm * 0.5 ? 'rgba(2,2,5,0.15)' : 'rgba(2,2,5,0.4)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s) * (1 + bt * 0.6);
+    // the glass: 40% by default; Settings → HUD → HUD backing up to 95% (the accessibility lane, 2026-11-04: over the lifted ground the
+    // secondary words read at about 1.5:1 through 40%)
+    const gb = Settings.get('hudBack') ?? 0.4; ctx.fillStyle = dm > 0.05 && Math.sin(f * 17.3 + y) > 1 - dm * 0.5 ? `rgba(2,2,5,${(gb * 0.375).toFixed(3)})` : `rgba(2,2,5,${gb})`; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s) * (1 + bt * 0.6);
     if (dm > 0.05) { const r = (i) => 4 + Math.abs(Math.sin(f * 3.1 + i * 7.7 + y) * 60); ctx.setLineDash([r(1) * s, r(2) * dm * 0.6 * s, r(3) * s, r(4) * dm * s]); }
     ctx.globalAlpha *= 0.5 + bt * 0.35; ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha /= 0.5 + bt * 0.35; ctx.fillStyle = col; ctx.fillRect(x + k, y - 1 * s, 18 * s * (1 + bt * 0.5), 2 * s); ctx.restore(); // a tab on its top edge, stretching on the beat
@@ -34,10 +36,16 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   iText(ctx, str, x, y, font, col, align, W, k = 1) {
     if (this.tMin) font = font.replace(/([\d.]+)px/, (m, v) => Math.max(+v, this.tMin) + 'px'); // on a phone, no word under the floor
     if (this.life && this.life.dmg > 0.05) str = this.iCorrupt(str); // broken, its words corrupt (never one with a number in it)
+    // the faint words (an rgba) drawn at 75% at the least, 90% with a backing past 60% (HQ, 2026-11-04: "readable by default")
+    if (col && col[3] === 'a') col = this.iSolid(col, (Settings.get('hudBack') ?? 0.4) > 0.6 ? 0.9 : 0.75);
     ctx.font = font; ctx.textAlign = align || 'left'; const d = ((x - W / 2) / W) * 3.4 * k * (1 + this.anim.hurtT * 1.6);
-    if (Math.abs(d) > 0.35) { const a0 = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * 0.42; ctx.fillStyle = '#ff2848'; ctx.fillText(str, x - d, y); ctx.fillStyle = '#28d8ff'; ctx.fillText(str, x + d, y); ctx.globalAlpha = a0; ctx.globalCompositeOperation = 'source-over'; }
+    // the red and cyan ghosts: Settings → HUD → Lens ghosts (off for anyone they blur the words for)
+    if (Math.abs(d) > 0.35 && Settings.get('lensGhosts') !== false) { const a0 = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a0 * 0.42; ctx.fillStyle = '#ff2848'; ctx.fillText(str, x - d, y); ctx.fillStyle = '#28d8ff'; ctx.fillText(str, x + d, y); ctx.globalAlpha = a0; ctx.globalCompositeOperation = 'source-over'; }
+    // every word on a dark outline (the glass's darkness, 60% at the least), so a word outside a panel reads over a lit floor too
+    { const gb = Math.max(0.6, Settings.get('hudBack') ?? 0.4); { ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, parseFloat((font.match(/([\d.]+)px/) || [0, 12])[1]) * 0.24); ctx.strokeStyle = `rgba(2,2,5,${gb})`; ctx.strokeText(str, x, y); } }
     ctx.fillStyle = col; ctx.fillText(str, x, y); return ctx.measureText(str).width;
   },
+  iSolid(col, a) { const key = col + a; let v = this.solidC.get(key); if (!v) { const i = col.lastIndexOf(','); v = col.slice(0, i + 1) + Math.max(parseFloat(col.slice(i + 1)), a) + ')'; this.solidC.set(key, v); } return v; }, solidC: new Map(),
   iChip(ctx, t, x, y, s, bg, fg = '#000', align = 'left', px = 11) { if (this.tMin) px = Math.max(px, this.tMin / s); ctx.font = `700 ${px * s}px ${RJ}`; const w = ctx.measureText(t).width + 12 * s, h = (px + 5) * s, x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x; ctx.fillStyle = bg; this.iPara(ctx, x0, y - h / 2, w, h, 3 * s); ctx.fill(); ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x0 + 6 * s, y + 0.5 * s); return w; },
 
   // ── the whole of it, after the world's marks (hud.js calls it in the fixed HUD) ──
