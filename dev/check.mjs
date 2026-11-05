@@ -235,6 +235,10 @@ try { const git = (a) => { try { return execFileSync('git', a, { cwd: ROOT, stdi
 // committed whole and carried the older lines back (232ca36 reverted 86cc33b's Windows fix in this very file).
 { let fail = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'resync.mjs')], { stdio: 'pipe', timeout: 120000 }); } catch (e) { fail = String(e.stdout || e.message).trim().split('\n').pop(); }
   say(!fail, 'resync', fail ? `${fail} · node dev/hook-tests/resync.mjs` : "origin's changes merged into uncommitted edits; a clash marked and refused by safe-commit; untouched files left alone"); }
+// 3b9. a train's mates are alive (dev/hook-tests/train.mjs, HQ 2026-11-05: a landing killed with taskkill /F left its info file, its pid went to
+// another process, and a train checked a tree from it without its clubmusic.js)
+{ let fail = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'train.mjs')], { stdio: 'pipe', timeout: 60000 }); } catch (e) { fail = String(e.stdout || e.message).trim().split('\n').pop(); }
+  say(!fail, 'train', fail ? `${fail} · node dev/hook-tests/train.mjs` : "a train's mates only while their heartbeat is fresh; a killed landing's files deleted"); }
 
 // 3b9. serve.mjs's port pick (dev/hook-tests/serve-port.mjs, 2026-10-24): `npm run dev -- 8771` appended the number after the
 // script's own 8770 and the first won, so the busy-port hint it printed could never work; the last number wins now.

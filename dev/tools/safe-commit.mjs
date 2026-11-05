@@ -25,6 +25,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { mateState, beat, BEAT } from './landing-live.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const argv = process.argv.slice(2), flag = (k) => argv.includes(k), opt = (k) => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
@@ -84,8 +85,9 @@ async function takeSlot() {
   // --first (HQ's call only: a fix for a main whose check fails for everyone, 2026-10-29: the partner scripts failing every landing until
   // the partner's lean boot landed, fifth in line): the ticket's name sorts before every other, so it is next, older code's waiters included
   const me = `${flag('--first') ? '0' : ''}${Date.now()}-${process.pid}`; fs.writeFileSync(path.join(Q, me), ''); process.on('exit', () => fs.rmSync(path.join(Q, me), { force: true }));
-  myTicket = me; try { fs.mkdirSync(INFO, { recursive: true }); fs.writeFileSync(path.join(INFO, me + '.json'), JSON.stringify({ files, blobs: blobs.map(([f, s]) => [f, path.resolve(s)]), base0, frozen: frozen ? [...frozen] : [] })); process.on('exit', () => fs.rmSync(path.join(INFO, me + '.json'), { force: true })); } catch (e) { /* no train for this one */ }
-  const live = (n) => { try { process.kill(+n.split('-')[1], 0); return true; } catch (e) { if (e.code === 'EPERM') return true; fs.rmSync(path.join(Q, n), { force: true }); return false; } };
+  myTicket = me; try { fs.mkdirSync(INFO, { recursive: true }); fs.writeFileSync(path.join(INFO, me + '.json'), JSON.stringify({ files, blobs: blobs.map(([f, s]) => [f, path.resolve(s)]), base0, frozen: frozen ? [...frozen] : [], beat: BEAT })); process.on('exit', () => fs.rmSync(path.join(INFO, me + '.json'), { force: true })); } catch (e) { /* no train for this one */ }
+  // (alive: its ticket, its pid and, from a safe-commit with the heartbeat, an info file touched in the last minute: dev/tools/landing-live.mjs)
+  const live = (n) => n === me || mateState(Q, INFO, n) !== 'dead';
   const t0 = Date.now(); let told = -1;
   for (;;) {
     const line = fs.readdirSync(Q).filter(live).sort(), ahead = line.indexOf(me);
@@ -99,7 +101,7 @@ async function takeSlot() {
     // 16 hours, not six (HQ, 2026-11-04: on the PC with sixteen lanes the queue moved about one landing an hour, and landings queued
     // 12th gave up at six hours having committed nothing, so their lanes re-queued at the back and waited again)
     if (Date.now() - t0 > 16 * 3600e3) { console.error('waited sixteen hours for the check slot: nothing committed'); process.exit(1); }
-    await new Promise((r) => setTimeout(r, 5000)); // (a timer, not a blocking sleep: a waiting landing must hear its stop; the blocking sleep never let the event loop run, so the stop's handler never ran and a landing its lane had stopped stayed queued for its turn, 2026-10-29)
+    beat(INFO, me); await new Promise((r) => setTimeout(r, BEAT)); // (a timer, not a blocking sleep: a waiting landing must hear its stop; the blocking sleep never let the event loop run, so the stop's handler never ran and a landing its lane had stopped stayed queued for its turn, 2026-10-29)
   }
 }
 function freeSlot() { try { if (+fs.readFileSync(SLOT_PID, 'utf8') === process.pid) fs.rmSync(SLOT, { recursive: true, force: true }); } catch (e) { /* not ours */ } }
@@ -117,10 +119,13 @@ const INFO = path.join(os.tmpdir(), 'counterstance-check-train'); let myTicket =
 const touches = (a, b) => a === b || a.startsWith(b.replace(/\/$/, '') + '/') || b.startsWith(a.replace(/\/$/, '') + '/');
 function boardTrain() {
   if (flag('--no-train')) return null; const Q = path.join(os.tmpdir(), 'counterstance-check-queue'), mates = [], taken = [...files];
-  const line = fs.readdirSync(Q).filter((n) => /^\d+-\d+$/.test(n) && n !== myTicket).filter((n) => { try { process.kill(+n.split('-')[1], 0); return true; } catch (e) { return e.code === 'EPERM'; } }).sort();
+  const line = fs.readdirSync(Q).filter((n) => /^\d+-\d+$/.test(n) && n !== myTicket).filter((n) => mateState(Q, INFO, n) !== 'dead').sort();
   fs.copyFileSync(idx, idx + '.own');
   const inTrain = (f) => { try { return execFileSync('git', ['show', ':' + f], { cwd: ROOT, env: { ...process.env, GIT_INDEX_FILE: idx }, maxBuffer: 64 << 20 }); } catch (e) { return Buffer.alloc(0); } };
+  // (a mate only while alive: a landing killed without its exit's cleanup left its info file, and a train checked a tree from it, 2026-11-05;
+  // one from a safe-commit before the heartbeat stops the train here, as a clash does, and checks at its own turn)
   for (const t of line) { if (mates.length >= 4) break; let m; try { m = JSON.parse(fs.readFileSync(path.join(INFO, t + '.json'), 'utf8')); } catch (e) { continue; }
+    if (!m.beat) break;
     const copies = new Map(m.blobs), moved = git(['diff', '--name-only', m.base0, 'HEAD']).split('\n').filter(Boolean);
     const meet = m.files.filter((f) => taken.some((g) => touches(f, g)) || moved.some((g) => touches(f, g)));
     if (meet.some((f) => !copies.has(f))) break; // (a plain path the train or main also changes: it merges at its own turn)
