@@ -1,0 +1,2 @@
+{"song":"song.wav","grid":"grid.json","fps":60,"size":[1920,1080],"end":"db:2","fadeout":0.5,
+ "shots":[{"at":0,"clip":"a.mp4","from":1},{"at":"b:2","clip":"a.mp4","hit":4,"lead":0.25},{"at":"db:1","black":true},{"at":"b:6","clip":"a.mp4","from":0,"speed":0.5}]}
