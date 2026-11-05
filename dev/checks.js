@@ -1627,6 +1627,9 @@ check('campaign', () => {
 check('townArchitecture', () => {
   Campaign.start(null, 'club'); Player.setHero('clyde');
   Player.x = 0; Player.z = -31.5; Player.y = 0; Player.yaw = Math.PI; Cam.yaw = 0; __run(0.25);
+  // (the shot aims from the camera, which glides in from the place's start: on a fresh page, the first check of a parallel piece, it was
+  // still 50 m back at 0.25 s and the shot flew over the panel; so until it is over his shoulder, 3 s at most. 2026-11-05)
+  for (let i = 0; i < 30 && Math.hypot(R.camera.position.x - Player.x, R.camera.position.z - Player.z) > 6; i++) __run(0.1);
   const shot = Gun.fire(Player, {}), finite = [shot.end, shot.ex, shot.ey, shot.ez].every(Number.isFinite);
   const damaged = TownStructure.nodes.some(n => n.hp < n.maxHp);
   // (since 2026-10-29 the ground holds, HQ: "the ground a place stands on never breaks through": a crater hurts the paving under it and opens no hole)
