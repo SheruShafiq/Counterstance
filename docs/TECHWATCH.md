@@ -6,6 +6,18 @@ system and hence the best possible game we can create" (FB-1186). Each find gets
 **ignore**, with one line on why for this game (everything is code, synthesized sounds, the dark look, co-op first, desktop first).
 An adopt or a spike goes to the lane that owns the area, as a card it can do. Newest first; keep each entry short.
 
+## 2026-11-06
+
+Lean (the week at 39% against a pace of 24%: no spikes routed). Nothing that changes the plan.
+
+| Find | Call | Why, for this game |
+|---|---|---|
+| three.js still r187 (2026-10-30); no r188 | watch | Unchanged: the r170 upgrade pass comes before the mobile pass |
+| Claude Code 2.1.316-318 (2026-10-31 to 11-04): `CLAUDE_CODE_SUBAGENT_EFFORT`; an `effort` option for a mod's fork; a check before a tool call sends the account email | ignore | Rule 13 already sets the subagent effort in `.claude/settings.json` (xhigh); the email check matches the standing rule |
+| WebGPU, Web Audio, open motion models: nothing new since HY-Motion 1 and Kimodo 1.1 | ignore | No new release to weigh |
+
+Sources: [three.js releases](https://www.github.com/mrdoob/three.js/releases) · [Claude Code releases](https://github.com/anthropics/claude-code/releases) · [WebGPU in major browsers](https://web.dev/blog/webgpu-supported-major-browsers) · [Kimodo](https://rits.shanghai.nyu.edu/ai/nvidia-releases-kimodo-controllable-text-to-motion-for-characters-and-humanoid-robots/)
+
 ## 2026-11-03
 
 Lean (this account at 83% of its week). Nothing new: three.js's latest is still r187 (GitHub, 2026-10-30); the search index has no
