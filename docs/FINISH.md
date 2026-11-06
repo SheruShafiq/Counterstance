@@ -13,26 +13,22 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 ## Who works where (one writer per file set)
 
-| Where | Model | Files | Cards |
-|---|---|---|---|
-| The PC, the Claude account: HQ ("Counterstance HQ (PC)", since 2026-11-02, FB-1196) | Opus 5.5 | HQ's role: gates every lane, lands its own docs and tools | every open card |
-| The PC: hq-think (2026-11-04, the user: "Start a whole other session at max thinking ... purely just to think") | Opus 5.5, max | read-only: research and verdicts on every HQ design call (dev/refs/lanes/2026-11-04-hq-think.md) | none; reports to HQ |
-| The PC: story-wave | Opus 5.5, medium | js/chapter6.js, chapter7.js (story fixes), dev/tools/lines-audit.mjs, strings-audit.mjs | CS-030 (QA's Ch6/7 faults), the strings audit, the grapple hint |
-| The PC: text-audit | Opus 5.5, medium | docs/FIRSTHOUR.md, js/story.js's walk, js/campaign.js's walk clock | CS-030: the walk to the club (live 41908530, 3b9e69c7) |
-| The PC: coop-a (the club) | Opus 5.5, medium | js/club.js, clubdance.js, clubmusic.js, clublights.js; dev/coop-dance.mjs | CS-035, FB-1224 (the club 50x), FB-1207 (Clyde inside) |
-| The PC: anim-clips | Opus 5.5, medium | js/veemove.js, storypose.js; the lowering (handoff/2026-11-04-ch6-lower/) | CS-238: the bob and burst (live e552c5cf), sheathe-first (FB-1222, queued), the lowering (held) |
-| The PC: prologue | Opus 5.5, medium | js/prologue.js, pencil.js, introsound.js | CS-030: the intro's sound (live 3f58a57d), babies, families, pencil form (queued) |
-| The PC: cast | Opus 5.5, medium | js/cast.js | CS-191: variety in ink (queued), the build0 cache, then the silhouette pass (held for hq-think) |
-| The PC: townlife | Opus 5.5, medium | js/townlife.js, townlines.js | CS-031 (queued) |
-| The PC: places-lamps | Opus 5.5, medium | js/town.js's props, breakables.js; the connectors (handoff/2026-11-04-connectors/) | CS-029: crates instanced (live 9be63ffc), connectors (patch) |
-| The PC: seamless | Opus 5.5, medium | docs/SEAMLESS.md; the seam pass in town.js; World/Campaign's rebase (stages 1-3) | FB-1217 (no fades): plan live 75a96874, stage 0 queued |
-| The PC: art-style | Opus 5.5, medium | GDD 16.6; town.js's TownLook; dev/lookrig.js, style frames | CS-029, FB-1215/1216/1226: the lifted night (live 8acab566) |
-| The PC: fx-crescent | Opus 5.5, medium | js/parryteach.js; fx.js's crescent (dev only) | FB-1223 (live 6b265916; the guest's flag and the stop's sound next) |
-| The PC: access | Opus 5.5, medium | settings, hud.js's legibility, fx.js's flashes | accessibility: pass 1 live aa415f7b, pass 2 queued |
-| The PC: music | Opus 5.5, medium | dev/music, js/storymusic.js, audio.js's beds, music/ | CS-020, FB-1225: the Last Dance and the Oath (queued) |
-| The PC: body-cost | Opus 5.5, medium | js/dress.js, kernels.js, render.js | CS-139: half the body cost (live b86f6649), the worker cut (on disk) |
-| The PC: qa-story, qa-modes | Opus 5.5, medium | dev/playthrough*, dev/qa-modes*.mjs (read-and-report) | the story end to end in co-op; every mode outside the story |
-| Claude Work (the PC, a second instance) | Opus 5.5, medium | none now | takes over as HQ when this account's week hits 90% (FB-1201) |
+Since HQ's reset (2026-11-06, Review 7): seven lanes work on the first hour, the rest rest with their work landed or saved
+(handoff/2026-11-06-unlanded/). Every lane runs Opus 5.5 at medium, subagents Haiku at xhigh; nothing heavy while the user is on the PC.
+
+| Lane | Files | Card now |
+|---|---|---|
+| HQ ("Counterstance HQ (PC)") | its docs and tools | gates every lane against the bar (AGENTS §5) |
+| hq-think (Opus 5.5, max; read-only) | none | a verdict on every HQ design call |
+| prologue | js/prologue.js, pencil.js, introsound.js; the chapel's inside | the flight from the title's Pluto, the dive, the memories, the colour flood (brief 2026-11-06-prologue.md) |
+| cast | js/cast.js; townlife.js on loan | the people: six body families, posture, groups, meaningful highlights (2026-11-06-cast.md) |
+| art-style | js/town.js's look, the places' kit | the first hour's places: floor lit by its lights, edges, facades, the Streets' depth (2026-11-06-art.md) |
+| coop-a | js/club*.js | the club, door to cut (2026-11-06-club.md) |
+| music | dev/music, js/storymusic.js, audio.js's beds | the first hour's sound: the night-town bed, the club's bass down the Streets (2026-11-06-music.md) |
+| seamless | the seams in town.js, World/Campaign; the connectors | the first hour's four seams, first frames under 25 ms (2026-11-06-seamless.md) |
+| qa-story | dev/playthrough*, the weekly reel | the fixed route and the before/after reel (2026-11-06-qa-firsthour.md) |
+| trailer | dev/trailer | trailer v5, with the user directly |
+| resting | story-wave, text-audit, anim-clips, townlife, places-lamps, fx-crescent (the parry teach waits on the user's play), access, body-cost, qa-modes | |
 
 ## The order
 
@@ -403,6 +399,13 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   ("The order", above), the docs minimum (AGENTS §6; the docs pass moves TO_TEST to a "Play this week" and the rest to docs/archive/ with
   their readers in one landing), the tech watch daily and lean, the pacing watch hourly while lanes work. The pace: 44% of the week at
   55 h; about 0.45% an hour lands the week at 95%.
+- **The day (the daily review, 23:17):** landed: trailer v5 rebuilt and its kit pass (7a23eebe, 83ce0730; the user directs that lane),
+  the tech watch, the reset (c162f919), the unlanded patches (72aca0bb), the seamless and QA briefs (00eeb731, b714c1d0). All seven
+  first-hour briefs are written and passed by HQ (cast, music and the club told; prologue, art, seamless and QA held by the ten-message
+  cap until the user's next message). Five landings the restart killed are re-queued (coop-a's land17, cast's land5, music's land-7,
+  prologue's land23, story-wave's A) and suspended with the check since 22:00 while the user plays. The mailbox (handoff/mailbox/) is
+  silent since Codex left. The week: 47% at 56 h. Waiting on the user: their play to end (then resume), the trailer's next cut, the
+  club's bar lines ("You draft, I edit").
 
 ## Where it stands (2026-11-03, the PC, both accounts resting)
 
