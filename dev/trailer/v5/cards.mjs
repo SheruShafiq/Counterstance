@@ -83,4 +83,20 @@ if (what === 'all' || what === 'end') {
   fs.writeFileSync(path.join(OUT, 'end_events.json'), JSON.stringify({ dur: DUR, events }, null, 1));
   console.log('end', n, 'frames,', DUR.toFixed(2), 's,', events.length, 'key events');
 }
+// the title, one bar (the rebuild, 2026-11-06: the space title's take was a still with the word already typed, FB-1233): "> counterstance"
+// typed on black in the end card's wordmark, the cursor blinking after it  → out/v5/cards/title/
+if (what === 'all' || what === 'title') {
+  const T = plan.title || { dur: 1.9355, type: 0.12, cps: 26 }, word = 'counterstance', n = Math.round(T.dur * FPS);
+  const css = `${FONTS} *{margin:0;padding:0} html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:"JetBrains Mono",monospace}
+    #logo{position:absolute;left:50%;top:47%;white-space:pre;letter-spacing:-.02em;font:300 112px/1 "JetBrains Mono";color:#f2f1ec;transform:translate(-50%,-50%)}
+    #logo .p{opacity:.45;margin-right:.35em} .cur{display:inline-block;width:.6em;height:1.05em;vertical-align:-.2em;margin-left:.08em;background:#f2f1ec}`;
+  const dir = path.join(OUT, 'title'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  await page.setContent(`<html><head><style>${css}</style></head><body></body></html>`, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  // the whole word is laid out from the first frame (the untyped letters hidden), so it never shifts as it types
+  for (let i = 0; i < n; i++) { const tt = i / FPS, k = Math.max(0, Math.min(word.length, Math.floor((tt - T.type) * T.cps) + 1)), on = Math.floor(tt * 2.5) % 2 === 0 || k < word.length;
+    const html = `<div id="logo"><span class="p">&gt;</span>${word.slice(0, k)}<span class="cur" style="opacity:${on ? 1 : 0}"></span><span style="visibility:hidden">${word.slice(k)}</span></div>`;
+    await page.evaluate((h) => { document.body.innerHTML = h; }, html); await page.screenshot({ path: path.join(dir, `k${String(i).padStart(4, '0')}.png`) }); }
+  console.log('title', n, 'frames');
+}
 await browser.close();

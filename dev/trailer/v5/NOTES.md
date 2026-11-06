@@ -120,6 +120,9 @@ gong's end, -13.5 LUFS, true peak -1 dB.
 
 ## 6. Open
 
+- **Rebuilt (2026-11-06, after the user's verdict on the 97 s cut, FB-1233):** the cut below was judged "terrible ... except the counters
+  footage"; reviewed frame by frame and rebuilt: dev/trailer/v5/REVIEW.md ("The rebuild") has what changed and why. What follows is the
+  first cut's record.
 - **2026-11-06, the user:** the music is devil 1, the game's own ("Devil 1, the game's own"). The 2 s parry before the title has no
   answer yet: cut in as planned (bars 0-1, two bars that come out cleanly if the user says no).
 - **Recorded at 4K** (the p(doom) lesson, §7): `capture.mjs` SCALE=2 (the game's Ultra at its 2160p setting on a 2× display), every

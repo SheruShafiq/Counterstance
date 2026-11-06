@@ -29,8 +29,8 @@ plan_audio = []  # (video t0, take, take in-point, span, gain, speed)
 for i, s in enumerate(shots):
     t0, t1 = T(s['bar']), ends[i]; dur = round((t1 - t0) * FPS) / FPS; n = int(round(dur * FPS))
     seg = os.path.join(tmp, f'{i:03d}.mp4'); parts.append(seg)
-    if s.get('card') == 'end':  # the end card's own frames (cards.mjs), from its first
-        run(['-framerate', str(FPS), '-i', os.path.join(CARDS, 'end', 'k%04d.png'), '-frames:v', str(n), '-vf', f'scale={W}:{H},format=yuv420p,tpad=stop_mode=clone:stop_duration=30'] + ENC + [seg]); continue
+    if s.get('card') in ('end', 'title'):  # a card's own frames (cards.mjs), from its first
+        run(['-framerate', str(FPS), '-i', os.path.join(CARDS, s['card'], 'k%04d.png'), '-frames:v', str(n), '-vf', f'scale={W}:{H},format=yuv420p,tpad=stop_mode=clone:stop_duration=30'] + ENC + [seg]); continue
     sp = float(s.get('speed', 1)); src = os.path.join(RAW, s['take'] + '.mp4')
     tin = float(s['hit'][0]) - (float(s['hit'][1]) - s['bar']) * BAR * sp if 'hit' in s else float(s.get('in', 0))
     vf = [f'setpts=(PTS-STARTPTS)/{sp}', f'fps={FPS}', f'scale={W}:{H}']
@@ -59,7 +59,8 @@ else: withlabels = pic
 music, msr = sf.read(os.path.join(TR, 'out', 'v5', 'music.wav'), dtype='float32', always_2d=True); assert msr == SR
 total = T(cut['end_bar']) + cut.get('tail', 0.0); N = int(round(total * SR))
 mix = np.zeros((N, 2), np.float32); m = music[:N]; mix[:len(m)] += m * cut.get('music', 1.0)
-TAIL = 0.35
+# each take's sound rings past its cut (v5's 0.35 s; the rebuild's shots run half a second, so their rings must not pile up: cut.json)
+TAIL = cut.get('game_tail', 0.35)
 for (t0, take, tin, dur, g, sp) in plan_audio:
     wav = os.path.join(RAW, take + '.wav')
     if g <= 0 or not os.path.exists(wav): continue

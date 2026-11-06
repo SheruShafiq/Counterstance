@@ -55,3 +55,25 @@ and looked at as sheets at 5 frames a second (every shot), about 30 of the 97 se
   so she separates from the enemies.
 - Shots cut to the action: in on the wind-up's last frames, out the frame after the payoff reads.
 - Devil 1 as written, edited at its phrase lines, the picture cut to it.
+
+## The rebuild (2026-11-06, the user: "Go, rebuild")
+
+- **The music is devil 1 as written** (`v5/song.py`: the approved take, `dev/refs/music/takes/devil-1.mp3`), cut only at its phrase
+  lines: bars 1-3 (the drums alone: the cold open), 8-15 (the hook, its booms and choir), 26-35 (the breakdown, the riser, the drop), 54-55
+  (the hook at its loudest), 59-62 (one held bar, the last two hits, the ring out). No loops, no inserted silences, no song swapped in.
+- **The cut is windows, not bars** (`v5/plan.json` → `v5/plan.py` → `cut.json`): 43 shots of 0.3 to 2.9 s, each a window chosen from its
+  take's sheet at 10 frames a second (`v5/sheet.py`, the motion under every frame), laid end to end; the hits land by choosing windows:
+  the dive's ink on the first choir, the parry in the dark on the second, the cannon's ink on the drop, the meteor's ink, the Flame Dance's
+  white and the Thunderclap's flash each on a beat, the Star's white on devil 1's last hit, the end card on the one after (all within 10 ms).
+- **New takes on the game's own camera at its tightest real settings** (Camera distance 0.7, Field of view 45 instead of 64: the hero
+  about 1.5 times the size, still "the actual gameplay camera" the user asked for in v4): `shots/v5b_hook` (four parries a beat apart),
+  `v5b_tells`, `v5b_clyde_parry`, `v5b_vee_fight`, `v5b_club`, `v5b_coop`, and two dense brawls (`v5b_vee_brawl`, `v5b_clyde_brawl`: six
+  attackers on every side who attack, so every window has something happening). All recorded at 4K from main (ba604c16).
+- **Cut:** the space title (a still: the word was already typed on its first frame) for a one-bar title card typed on black; the chapel
+  walk; the standing between scripted blows; the Wall's spark ball (its climb now at twice the speed); the Star's charge (one bar at twice the
+  speed); the end card's blank white (1.6 s → 0.6 s).
+- **Kept from the first cut:** the descent's dive through the dome (its last 2.9 s only), the big jump, Vee's coil and burst, Clyde's
+  blasts and meteor, Clyde's kit (the meathook, the slug, the cannon), the Wall's start, the Flame Dance and the Thunderclap windows as they
+  were (the user: "everything except the counters footage"), the Star's Counter (now shown: its white, its ink, the cut down the street).
+- **About 55 s** (the first cut 97 s): what the takes hold that moves and reads, on devil 1's own arc; a feed plays a minute.
+

@@ -1,165 +1,327 @@
 {
- "_": "v5's cut on the music's bars (take 2, score.json; a bar 1.9355 s). A shot runs from its bar to the next one's. 'hit': [take seconds, bar] lands that frame of the take on that bar. 'game': the take's own sound under the music (0.55 the evolution trailer's level). In-points from the 4K takes (2026-11-06): their logs and lum.py's white and dark frames.",
+ "_": "the rebuild's cut (2026-11-06, FB-1233), written by plan.py from plan.json: every shot a window chosen from its take's sheet, laid end to end; the music devil 1 as written (song.py)",
  "bpm": 124,
  "raw": "out/v5/raw",
  "game": 0.55,
  "music": 1.0,
  "lufs": -14.0,
- "end_bar": 50.2,
+ "end_bar": 28.6183,
  "tail": 0.0,
  "keys": "out/v5/cards/end_keys.wav",
  "shots": [
   {
-   "bar": 0,
-   "take": "v5_hook",
-   "hit": [
-    1.5,
-    0.75
-   ],
+   "bar": 0.0,
+   "take": "v5b_hook",
+   "in": 0.75,
    "game": 0.9,
-   "_": "the brute's slam parried on the music's cut (bar 0.75): the lights out, the white impact; the ronin's slash parried at bar 1.71"
+   "_": "the cold open: the first parry, the lights out"
   },
   {
-   "bar": 2,
-   "take": "n_title",
-   "in": 0.4,
-   "game": 0,
-   "_": "Earth and its beam, > counterstance typing"
+   "bar": 0.3617,
+   "take": "v5b_hook",
+   "in": 1.632,
+   "game": 0.9,
+   "_": "the brute's gold tell, the heavy parry's white; the pink tell, the third parry"
   },
   {
-   "bar": 4,
-   "take": "n_title",
-   "in": 6.0,
-   "speed": 5.0,
-   "game": 0,
-   "_": "the pull back over the solar system, five times over"
+   "bar": 1.301,
+   "take": "v5b_hook",
+   "in": 3.614,
+   "game": 0.9,
+   "_": "the fourth: the ink frame, the blackout"
   },
   {
-   "bar": 6,
+   "bar": 1.9137,
+   "card": "title",
+   "_": "> counterstance, typed"
+  },
+  {
+   "bar": 2.9998,
    "take": "v5_descent",
-   "in": 1.5,
-   "speed": 1.5,
+   "in": 10.95,
    "game": 0,
-   "_": "Pluto, the dive through the haze and the dome's glass into the street"
+   "_": "through the dome's glass into Pluto's city, the black hole over it"
   },
   {
-   "bar": 10,
-   "take": "v5_chapel",
-   "in": 0.5,
-   "game": 0.5,
-   "_": "the wedding night, 23:57: the two of them out of the chapel"
-  },
-  {
-   "bar": 14,
+   "bar": 4.4981,
    "take": "v5_bigair",
-   "in": 0.0,
-   "_": "the charged jump's launch on the drive's entrance, the dive, the landing's wave"
+   "in": 0.14,
+   "speed": 1.3,
+   "_": "the charged jump: launch, dive, its ink frame on the choir, the landing's wave"
   },
   {
-   "bar": 16,
+   "bar": 5.2572,
    "take": "v5_vee_run",
-   "in": 0.4,
-   "_": "the rush down the Long Streets (take to write: the latched sprint, the coil, five burns)"
+   "in": 0.55,
+   "speed": 1.2,
+   "_": "the coil, the break's ink, the burst"
   },
   {
-   "bar": 18,
+   "bar": 5.9676,
    "take": "v5_clyde_run",
-   "_": "Clyde on his blasts down the street, one take for four bars: the meteor's ink frame (6.967 s) on bar 21.5",
-   "hit": [
-    6.967,
-    21.5
-   ]
+   "in": 1.1,
+   "_": "Clyde on his blasts"
   },
   {
-   "bar": 22,
-   "take": "v5_vee_fight",
+   "bar": 6.3035,
+   "take": "v5b_clyde_brawl",
+   "in": 0.27,
+   "_": "Clyde in the brawl, close"
+  },
+  {
+   "bar": 6.9906,
+   "take": "v5b_vee_fight",
    "in": 0.0,
-   "_": "from the scabbard: the draw, the string, the launcher, the air string, the plunge"
+   "_": "Vee from the scabbard: the draw, the launcher, the air string"
   },
   {
-   "bar": 26,
-   "take": "v5_tells",
-   "hit": [
-    0.817,
-    26.0
-   ],
-   "game": 0.8,
-   "_": "the three tells parried: the white star on bar 26 (the music's cut), the gold star at 26.64, the magenta diamond at 27.21"
+   "bar": 8.4115,
+   "take": "v5b_club",
+   "in": 1.55,
+   "game": 0.3,
+   "_": "the club, her sweep"
   },
   {
-   "bar": 28,
-   "take": "v5_clyde_parry",
-   "in": 0.2,
-   "game": 0.8,
-   "_": "his lit arm, the lights on"
+   "bar": 8.7215,
+   "take": "v5b_vee_fight",
+   "in": 4.0,
+   "_": "a parry in the dark on the choir"
   },
   {
-   "bar": 30,
-   "take": "v5_wall",
-   "in": 3.0,
-   "game": 0.6,
-   "_": "the Wall past 100"
-  },
-  {
-   "bar": 34,
-   "take": "v5_club",
-   "in": 0.3,
-   "game": 0.25,
-   "_": "the club at its height (the club's song is the music here); three and a half bars: at 7.15 s two crowd bodies cross the lens"
-  },
-  {
-   "bar": 37.5,
+   "bar": 9.2381,
    "take": "v5_clyde_kit",
-   "hit": [
-    3.017,
-    38.0
-   ],
-   "_": "the loaded slug's ink frame on the band's entrance (bar 38), FINALE, the cannon at bar 39.4"
+   "in": 2.9,
+   "_": "the loaded slug's ink frame"
   },
   {
-   "bar": 40,
-   "take": "v5_coop",
-   "hit": [
-    0.967,
-    40.5
-   ],
-   "_": "co-op: both parry together on bar 40.5 (IN STEP), the two charges, TOGETHER, the ink frame five frames before bar 42"
+   "bar": 9.574,
+   "take": "v5b_vee_brawl",
+   "in": 3.0,
+   "_": "her white sweeps"
   },
   {
-   "bar": 42,
+   "bar": 9.7806,
+   "take": "v5b_club",
+   "in": 3.0,
+   "game": 0.3,
+   "_": "the club: the jump and the landing"
+  },
+  {
+   "bar": 10.2973,
+   "take": "v5_clyde_kit",
+   "in": 0.3,
+   "_": "the meathook reels a brute in, point blank"
+  },
+  {
+   "bar": 10.7313,
+   "take": "v5b_vee_brawl",
+   "in": 2.35,
+   "_": "a slash, a parry in the dark"
+  },
+  {
+   "bar": 10.9896,
+   "take": "v5b_tells",
+   "in": 0.6,
+   "game": 0.9,
+   "_": "the breakdown: a tell read, parried"
+  },
+  {
+   "bar": 11.3255,
+   "take": "v5b_tells",
+   "in": 1.95,
+   "game": 0.9,
+   "_": "the gold tell's heavy parry, the white"
+  },
+  {
+   "bar": 11.7388,
+   "take": "v5b_tells",
+   "in": 3.1,
+   "game": 0.9,
+   "_": "the third"
+  },
+  {
+   "bar": 11.9455,
+   "take": "v5b_coop",
+   "in": 0.9,
+   "_": "co-op: both parry in the same moment, IN STEP"
+  },
+  {
+   "bar": 12.2038,
+   "take": "v5b_vee_brawl",
+   "in": 0.55,
+   "_": "parry, white sweep"
+  },
+  {
+   "bar": 12.7205,
+   "take": "v5b_vee_brawl",
+   "in": 1.65,
+   "_": "parry in the dark"
+  },
+  {
+   "bar": 13.0046,
+   "take": "v5_wall",
+   "in": 0.55,
+   "game": 0.6,
+   "_": "the riser: the Wall starts, the lights out"
+  },
+  {
+   "bar": 13.3921,
+   "take": "v5_wall",
+   "in": 1.3,
+   "speed": 2.0,
+   "_": "the Wall's count climbing"
+  },
+  {
+   "bar": 14.4771,
+   "take": "v5_wall",
+   "in": 5.5,
+   "game": 0.6,
+   "_": "the Wall breaks into its OPEN rings"
+  },
+  {
+   "bar": 14.9421,
+   "take": "v5_wall",
+   "in": 9.15,
+   "game": 0.6,
+   "_": "the Wall again"
+  },
+  {
+   "bar": 15.8721,
+   "take": "v5b_vee_brawl",
+   "in": 3.55,
+   "_": "parry in the dark, the white sweep"
+  },
+  {
+   "bar": 16.1821,
+   "take": "v5b_clyde_brawl",
+   "in": 4.27,
+   "_": "Clyde's rings"
+  },
+  {
+   "bar": 16.3526,
+   "take": "v5b_club",
+   "in": 6.2,
+   "game": 0.3,
+   "_": "the club's sweep"
+  },
+  {
+   "bar": 16.766,
+   "take": "v5_clyde_kit",
+   "in": 5.21,
+   "_": "the drop: the cannon's ink frame"
+  },
+  {
+   "bar": 17.386,
+   "take": "v5_clyde_run",
+   "in": 6.3,
+   "_": "the meteor: rise, dive, ink, impact"
+  },
+  {
+   "bar": 18.2126,
+   "take": "v5b_coop",
+   "in": 1.6,
+   "_": "co-op: the two charges, TOGETHER's ink, the release"
+  },
+  {
+   "bar": 18.9876,
+   "take": "v5b_vee_brawl",
+   "in": 5.75,
+   "_": "the gold-ringed parry"
+  },
+  {
+   "bar": 19.1426,
+   "take": "v5b_clyde_brawl",
+   "in": 5.4,
+   "_": "Clyde's flash"
+  },
+  {
+   "bar": 19.3235,
+   "take": "v5b_vee_fight",
+   "in": 5.3,
+   "_": "her strings"
+  },
+  {
+   "bar": 19.8866,
+   "take": "v5b_clyde_brawl",
+   "in": 1.6,
+   "_": "Clyde's blasts"
+  },
+  {
+   "bar": 20.3516,
+   "take": "v5b_vee_brawl",
+   "in": 6.7,
+   "_": "the gold slash, the heavy parry's white, the blackout"
+  },
+  {
+   "bar": 20.8166,
+   "take": "v5b_club",
+   "in": 7.0,
+   "game": 0.3,
+   "_": "the club"
+  },
+  {
+   "bar": 20.9975,
    "take": "v5_flame",
-   "hit": [
-    3.383,
-    42.25
-   ],
-   "_": "the Flame Dance: its red-line blackout, the white on bar 42.25, the pillar, the ribbon dragon's spiral"
+   "in": 2.9,
+   "_": "the climax: the Flame Dance"
   },
   {
-   "bar": 43,
+   "bar": 21.9998,
    "take": "v5_thunder",
-   "_": "the Thunderclap in one bar: the gather, the plan from above, the strike's path, its flash on bar 43.75",
-   "hit": [
-    1.517,
-    43.75
-   ]
+   "in": 0.065,
+   "_": "the Thunderclap"
   },
   {
-   "bar": 44,
+   "bar": 22.9995,
    "take": "v5_star",
-   "hit": [
-    3.95,
-    46.0
-   ],
-   "_": "the Star: the charge, the pillar, its white on bar 46 into the end card"
+   "in": 0.08,
+   "speed": 2.0,
+   "_": "the held drums, one bar: the Star's charge, twice over"
   },
   {
-   "bar": 46,
+   "bar": 23.9993,
+   "take": "v5_star",
+   "in": 3.95,
+   "_": "the hit: the Star's white, its ink, THE STAR"
+  },
+  {
+   "bar": 24.4023,
+   "take": "v5_star",
+   "in": 4.85,
+   "_": "the Star's cut down the street, Vee in its debris"
+  },
+  {
+   "bar": 24.9965,
    "card": "end",
-   "_": "> counterstance on the white, the terminal"
+   "_": "> counterstance, the terminal"
   }
  ],
  "size": [
   3840,
   2160
- ]
+ ],
+ "song": [
+  [
+   1,
+   4
+  ],
+  [
+   8,
+   16
+  ],
+  [
+   26,
+   36
+  ],
+  [
+   54,
+   56
+  ],
+  [
+   59,
+   63
+  ]
+ ],
+ "game_tail": 0.12,
+ "song_tail": 0.25
 }
