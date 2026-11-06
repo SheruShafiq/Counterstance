@@ -36,6 +36,17 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 ## The order
 
+**Since 2026-11-06 (HQ's reset, Review 7; the user: "do everything you must to put together the best possible game"):** no new story
+beats; the first hour to the bar (AGENTS §5, "The bar"), in the order the player meets it: the intro and its sound (FB-1213, FB-1225),
+the birth and the pencil look (FB-1214), the people (FB-1214), the places' look and the Long Streets (FB-1215/1216, FB-1172), the seams
+between them (FB-1170, FB-1217: chapel → square → streets → the club's vestibule), the club with its music (FB-1224, FB-794). Then onward,
+chapter by chapter. Seven lanes work (prologue, cast, art-style, coop-a, music, seamless, the first-hour QA lane); the rest rest once
+their work has landed or is a patch in git. The parry teach (FB-1223) waits on the user's play. Each week the user gets one fixed route
+(New Game → the intro → the walk → the club through the cut) and a two-minute before/after reel; it checks the bar and never blocks what
+the user asked for. The verdict behind it: dev/refs/lanes/2026-11-06-hq-think-reset-verdict.md.
+
+**The original order (2026-10-25), history:**
+
 1. **Now (wave 1):** Vee's max-speed sprint, rush and wall run restored to the first pass (CS-238); Clyde's kit finished (CS-222: the
    film parries the default, the blasts' look, the loaded shot, the Gigaflare, the finale's spin and slam, the Power Slide); the sound
    pass (CS-050: priorities, voice limits, ducking, charges that grow); Codex lands its eyes-and-ribbon pass and starts the bodies;
@@ -378,6 +389,20 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   Discover install; the crescent smear preview (d3912846); the Street Fighter recording.
 - **Capacity:** the week at 19% on day 1 of 7; the five-hour window is the limit that bites. Next: land the queue (about 12), then each
   lane's held work once hq-think has judged it.
+
+**Review 7, 2026-11-06 (HQ's own work since the mandate, at the user's ask; the reset).**
+- **What it cost and bought:** 514 commits since 2026-10-25: 232 game (45%), 219 docs, plans, refs and scenarios (43%), 63 tooling (12%);
+  about two and a half weekly quotas. The story plays New Game to Day 4 01:02, solo and co-op.
+- **What went wrong, HQ's:** breadth over quality. "Finished" meant coverage, and gates asked "works, reads, no soft-lock", never "as
+  impressive as the opening shot"; each play found the bar missed (FB-1170..1174, 1213, 1214, 1215, 1223, 1224, 1226, 1233). HQ's gates
+  stood in for the user's eyes and missed taste; the lanes built far faster than the user plays (ten rows "built, to test"); design
+  calls went unresearched (the townsfolk's colour, the dance styles, Earth's rings, movement gating: all overturned); sixteen to eighteen
+  lanes made the queue fights, the coordination docs and HQ's relays. 2026-11-06, the checks' browsers lagged the user's own game ("am
+  playing right now, the lag is disgusting"): suspended at once, and the rule is in AGENTS §4.4.
+- **Changes (the thinking room's verdict, 2026-11-06-hq-think-reset-verdict.md):** the bar (AGENTS §5), the order and seven lanes
+  ("The order", above), the docs minimum (AGENTS §6; the docs pass moves TO_TEST to a "Play this week" and the rest to docs/archive/ with
+  their readers in one landing), the tech watch daily and lean, the pacing watch hourly while lanes work. The pace: 44% of the week at
+  55 h; about 0.45% an hour lands the week at 95%.
 
 ## Where it stands (2026-11-03, the PC, both accounts resting)
 

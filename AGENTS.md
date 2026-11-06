@@ -88,7 +88,9 @@ exceedingly dynamic and synced to play, without ever costing agency (CS-020).
    fails on it). Game logic draws randomness with `rand`/`pick`/`chance`; anything only seen or heard uses `crand`/`cpick`/`cchance`.
 3. **Edit safely:** exact replacements that assert one match (`assert s.count(old) == 1`); never PowerShell's `Set-Content` (it
    corrupts UTF-8). A new JS file goes into `index.html`'s `files` list, in dependency order.
-4. **Look with the right eyes** (§5), `node --check`, then the checks you touched (`node dev/check.mjs --only <names>`). The whole
+4. **Never load the PC while the user uses it** (2026-11-06: "am playing right now, the lag is disgusting"): when HQ says they're on
+   it, no browsers, checks or renders until HQ says they're done.
+   **Look with the right eyes** (§5), `node --check`, then the checks you touched (`node dev/check.mjs --only <names>`). The whole
    check (10 to 15 min) runs once, in your landing; never run it whole yourself, never loop a run without a hypothesis (2026-10-30: "Far
    too many redundant tests being performed"). `--only` and one scenario run directly; `dev/tools/slot.mjs` is for whole playthroughs,
    the simulator, measurements and several browsers. **A bug you fix gets a check** in `dev/checks.js`.
@@ -119,6 +121,15 @@ experiment of your own), with its tool and cost: `docs/guide/testing.md`, "The c
 Runs repeat exactly (a fixed clock, the simulation's own dice), so before/after is fair. Feel and taste none can judge: those are the
 user's, through options they pick from.
 
+**The bar (2026-11-06, HQ's reset; the user: "Our approach is to get the most visually impressive presentation", FB-1214).** Working,
+readable and soft-lock free is the floor, not the gate. Nothing reaches the user until it stands beside its reference at the play camera
+and holds up: **places and presentation** beside the opening shot (`dev/refs/title/2026-10-07_opening-shot_2.0s_user-capture.png`:
+near-black, a few very bright fine highlights, nothing without a meaning) and the user's own refs for that place (`dev/tools/refs.mjs`);
+**combat and motion** beside a Combat Gods still and clip; **real places** beside real imagery. Every gate also runs
+`node dev/tools/approved.mjs` (a locked look moves only with the user's yes). Watch a capture at full speed and check every claim in it
+(length, music, what's on screen) against the file. No model here hears: sound is checked by measurement against the picture (which cues
+play when, LUFS, a spectrogram under the frame strip), and the user's ears judge it.
+
 ## 6. Documentation: the minimum per pass
 
 - **Always:** the commit message is the record: the subject says what was built, the body has **Asked:** (the user's words),
@@ -126,6 +137,9 @@ user's, through options they pick from.
 - **When it applies:** `docs/FEEDBACK.md` (feedback; a new row takes the next number after HEAD's highest, looked up just before you
   land), `docs/GDD.md` (the design), `docs/QUESTIONS.md` (a decision for the user),
   `docs/RESEARCH.md` (a reference, with links), `docs/TO_TEST.md` (something to play).
+- **Short, since 2026-11-06** (docs were 2.1 MB and 43% of commits): a FEEDBACK row is the user's words and a one-line verdict, the
+  reasoning goes in the commit; every design call gets a short research note (sources and the conclusion), never skipped; work of more
+  than a few commits gets a one-page brief, reviewed before building; no long plans, no plans for work nobody has decided.
 - **Never by hand:** code maps, line counts, board summaries, session logs (tools and git hold them). **`docs/archive/` is history.**
 - Plain English; absolute dates; the user's words in quotes; numbers where they exist.
 
