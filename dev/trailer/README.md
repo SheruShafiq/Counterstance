@@ -12,6 +12,12 @@ types its keys, `v5/edit.py` cuts `v5/cut.json` (shots on bars, impact frames on
 **Learned:** never a one-letter global in a take (`R` is the renderer, `A` the animations; `P`, `Q`, `E`, `K` are the game's too: a take
 that named an enemy `R` drew black frames); Love Town's pads no longer fire and `Level` is gone, so v5 shoots in the real places
 (`town(place, ...)`), the Arcade's rooftop (`arena()`) and the story's own starts (`Campaign.start`).
+**At 4K (2026-11-06, the p(doom) video's lesson: `v5/NOTES.md` §7):** `SCALE=2 node capture.mjs ...` records a true 3840×2160 frame
+through the game's own settings (the Ultra preset at its 2160p resolution on a 2× page; the HUD drawn at 2×; the layout still
+1920×1080; nvenc at 160 Mbit/s) and logs the frame's real size (`frame {...}`); `node v5/record.mjs [takes]` records the cut's takes
+one after another at 4K into `out/v5/raw`; `v5/cards.mjs` draws at 2× too; `v5/edit.py` cuts a 4K master and a 1080p copy scaled from
+it (lanczos, supersampled) for the feeds, x264 with aq-mode 3 for the dark frames. A take's blow must be in reach (a ronin's slash
+fell short at 2.6 m; 1.9 m lands) and, in co-op, its attackers held on their marks through the link's 3 s pre-roll (`v5_coop`).
 
 **Version 3 (2026-10-12, rejected: unfinished story footage, a made-up clock):** `edit4.py` → `out/counterstance_trailer_v3.mp4`, cut to `music/A disgusting look.mp3` (decode it to `out/adl.wav`; its grid and the last section are in `out/adl_grid.json`; that file's `mute` is v3's own invention: the song has no silence at 59.2 s, only a one-bar drum drop, 59.19-61.47). The cut is `cut4.json` (timeline seconds; `B(t)` is a time in the song's last section), the words `text4.json`; every shot is in today's Tombaugh with the classic sounds. Record against a snapshot of `origin/main` with `snap.sh` (so another session's half-done work never lands in a recording), one shot at a time with `batch.sh` (the recorder refuses a second run, and its browser never outlives it). Co-op shots (`SHOT.coop`) link a second page through the game's own Net and step it in lockstep. Note: the page's `requestAnimationFrame` is the recorder's queue, so Playwright's `waitForFunction` (which polls on it) never re-checks: poll from Node instead.
 

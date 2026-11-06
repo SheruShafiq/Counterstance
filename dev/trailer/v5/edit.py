@@ -8,8 +8,10 @@
 import sys, os, json, subprocess, tempfile, numpy as np, soundfile as sf
 
 HERE = os.path.dirname(os.path.abspath(__file__)); TR = os.path.abspath(os.path.join(HERE, '..'))
-FF = os.environ.get('FFMPEG', 'ffmpeg'); FPS = 60; W, H = 1920, 1080; SR = 48000
+FF = os.environ.get('FFMPEG', 'ffmpeg'); FPS = 60; SR = 48000
 cut = json.load(open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'cut.json')))
+# the master at the takes' own size (4K since 2026-11-06: capture.mjs SCALE=2, the p(doom) video's lesson), the feeds' copy at 1080p from it
+W, H = cut.get('size', [3840, 2160])
 words = json.load(open(os.path.join(HERE, 'words.json')))
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(TR, 'out', 'v5', 'counterstance_trailer_v5.mp4')
 RAW = os.path.join(TR, cut.get('raw', 'out/v5/raw')); CARDS = os.path.join(TR, 'out', 'v5', 'cards')
@@ -19,7 +21,8 @@ def T(b): return fr(b * BAR)  # a bar's time on the video's clock, snapped to a 
 def run(args): subprocess.run([FF, '-y', '-loglevel', 'error'] + args, check=True)
 tmp = tempfile.mkdtemp(prefix='v5cut_'); parts = []
 shots = cut['shots']; ends = [T(s['bar']) for s in shots[1:]] + [T(cut['end_bar'])]
-ENC = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', '-r', str(FPS)]
+# aq-mode 3 gives the dark frames their bits (the lifted night, the parry's blackout: banding is where a dark game loses on the feeds)
+ENC = ['-c:v', 'libx264', '-preset', cut.get('preset', 'fast'), '-crf', str(cut.get('crf', 14)), '-x264-params', 'aq-mode=3', '-pix_fmt', 'yuv420p', '-r', str(FPS)]
 
 # ── picture ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 plan_audio = []  # (video t0, take, take in-point, span, gain, speed)
@@ -84,6 +87,7 @@ I = float([l for l in meas.splitlines() if l.strip().startswith('I:')][-1].split
 mix = limit(mix * gain); sf.write(wav, mix, SR, subtype='FLOAT')
 fo = cut.get('fadeout', 0)
 run(['-i', withlabels, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-shortest', '-movflags', '+faststart', OUT])
+# the feeds' copy (LinkedIn, Reddit, X play 1080p): scaled from the 4K master, so supersampled; slow and CRF 18, aq-mode 3
 share = OUT.replace('.mp4', '_share.mp4')
-run(['-i', OUT, '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', share])
+run(['-i', OUT, '-vf', 'scale=1920:1080:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(cut.get('share_crf', 18)), '-x264-params', 'aq-mode=3', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', share])
 print(f'{len(shots)} shots, {total:.2f} s, music at {I:.1f} LUFS raised {20 * np.log10(gain):+.1f} dB -> {OUT} and {share}')

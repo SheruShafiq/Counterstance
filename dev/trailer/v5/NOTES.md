@@ -87,7 +87,7 @@ gong's end, -13.5 LUFS, true peak -1 dB.
 
 | Bars | Time | Music | Shot (take) |
 |---|---|---|---|
-| 0-1 | 0.0-3.9 | the full band, cut by the parry on beat 4, the choir stab | **Hook** (`v5_hook`): Vee in the Lower Ring's market, a ronin's heavy (the gold star), the parry on 1.45 s: the lights cut, the sparks, the ring |
+| 0-1 | 0.0-3.9 | the full band, cut by the parry on beat 4, the choir stab | **Hook** (`v5_hook`): Vee in the Lower Ring's market, a brute's slam (the gold star) parried on beat 4 (1.45 s): the lights cut, the sparks, the ring; a ronin's slash from the right, parried 1.4 s later |
 | 2-5 | 3.9-11.6 | the title's pull | **The title** (`n_title`): Earth and its beam to the Sun, the pull back over the solar system (sped up), `> counterstance` typing at the top (the game's own words) |
 | 6-9 | 11.6-19.4 | the title's wide | **The descent** (`v5_descent`): Pluto, the dive through the haze, the dome's glass, the swoop into the street |
 | 10-13 | 19.4-27.1 | the pickup's crash on 10; bed and pulse | **The wedding night** (`v5_chapel`): the two of them out of the chapel doors at 23:57, the string lights, their hands meeting |
@@ -98,25 +98,43 @@ gong's end, -13.5 LUFS, true peak -1 dB.
 | 28-29 | 54.2-58.1 | | **Clyde parries** (`v5_clyde_parry`): his lit forearm, the lights on; a bullet slapped |
 | 30-33 | 58.1-65.8 | +stabs | **The Wall** (`v5_wall`, one take): eight dancers' hundred cuts from every side, one Wall of 79 in about 5 s, framed back from the whiteout (the game ends a Wall when its barrages break: 79 is today's honest number, not 100) |
 | 34-37 | 65.8-73.6 | the club's song | **The club** (`v5_club`): the floor at its height, the light rig, the crowd, her moves; the two of them (before 00:17) |
-| 38-39 | 73.6-77.4 | the full band | **Clyde's kit** (`v5_clyde_load`): the loaded slug, the cannon's ink frame, the meathook's POINT BLANK |
-| 40-41 | 77.4-81.3 | | **Co-op** (`v5_coop`, two pages): CAUGHT, TOGETHER, the merged Counter |
+| 38-39 | 73.6-77.4 | the full band | **Clyde's kit** (`v5_clyde_kit`): eight shells loaded and let go, the cannon's cone into the crowd, its ink frame on bar 39, the run's FINALE |
+| 40-41 | 77.4-81.3 | | **Co-op** (`v5_coop`, two pages, from Vee's camera with Clyde in frame): one blow at each in the same moment, both parried, IN STEP (the pink thread); their charges side by side (her gold, his cyan); both let go: TOGETHER ×1.75, the line of light between them, the ink frame |
 | 42-43 | 81.3-85.2 | | **The Flame Dance** (`v5_flame`, the Arcade's rooftop in the rain) and **the Thunderclap** |
 | 44-45 | 85.2-89.0 | the rise, a half beat of nothing | **The Star** (`v5_star`): the charge, the pillar of light |
-| 46-47 | 89.0-92.9 | the hit and the gong on 46 | the Star's strike whites the frame: **COUNTERSTANCE** on the white |
+| 46-47 | 89.0-92.9 | the hit and the gong on 46 | the Star's strike whites the frame: **`> counterstance`** (the title's own wordmark) on the white |
 | 47-49+ | 92.9-~98 | the gong's ring | **The end card** (the terminal, below) |
 
 ## 5. Every word on screen (proposed)
 
 - In the footage, the game's own: `> counterstance` typing over the title, the clock (23:57), the HUD, the Counters' banners.
-- Labels, lower left in the HUD's voice, one at a time, about 3 s each: bar 14 **VEE, THE BLADE**; bar 18 **CLYDE, THE GUN** (the game's
-  own names for them); bar 26 **ONE PARRY. THE LIGHTS GO OUT.**; bar 30 **THE WALL · NO SLOW MOTION**; bar 40 **CO-OP FOR TWO**.
-- The title on the white (bar 46): **COUNTERSTANCE**.
+- Labels, lower left above the HUD's panel, in its voice: bar 14 **VEE**, bar 18 **CLYDE**, nothing else. (Proposed first: VEE, THE BLADE;
+  CLYDE, THE GUN; ONE PARRY. THE LIGHTS GO OUT.; THE WALL · NO SLOW MOTION; CO-OP FOR TWO. The user, 2026-11-06: "One parry, the lights go
+  out... What game trailer has ever described their fx work in their marketing... really". Right: the footage shows the effects; a
+  caption explaining them reads like a dev log. Co-op is said once, in the end card.)
+- The title on the white (bar 46): **`> counterstance`**, the wordmark the game's title types.
 - The end card, typed:
-  `$ counterstance --play` → `counterstance.vercel.app  (free, in your browser)`;
-  `$ git log --since=2026-10-13 --oneline | wc -l` → `913`;
+  `$ counterstance --play` → `counterstance.vercel.app` / `free, in your browser, solo or co-op`;
+  `$ git log --oneline | wc -l` → the project's commits when the card is drawn (1329 on 2026-11-06; the evolution trailer's said 433);
   `$ ls models/ textures/ sfx/` → `ls: nothing there. it's all code.`
 
 ## 6. Open
+
+- **2026-11-06, the user:** the music is devil 1, the game's own ("Devil 1, the game's own"). The 2 s parry before the title has no
+  answer yet: cut in as planned (bars 0-1, two bars that come out cleanly if the user says no).
+- **Recorded at 4K** (the p(doom) lesson, §7): `capture.mjs` SCALE=2 (the game's Ultra at its 2160p setting on a 2× display), every
+  take by `v5/record.mjs`; the cut a 4K master (YouTube) and a 1080p copy scaled from it (the feeds). Tuned before recording: the hook's
+  camera back inside the setting's range (0.62 was below Camera distance's 0.7) and aimed past the brute so his shape and hers don't
+  merge, its ronin in reach; co-op rebuilt (the attackers held on their marks through the link's 3 s, Clyde past COVER_R so he parries his
+  own blow, Weight 8 so both Counters are Releases); the descent a 14 s take; the end card 10.8 → about 8.7 s.
+- **Cut (2026-11-06):** `out/v5/counterstance_trailer_v5.mp4` (the 4K master, 941 MB, for YouTube) and `_share.mp4` (1080p from it, 170 MB,
+  for the feeds): 19 shots, 97.2 s, -14.0 LUFS, true peak -1.8 dB, flashes never more than 2 in a second (check5.py). Every take from main
+  at c6591770 (`v5/record.mjs`, logs in `out/logs/v5_*.log`); the 4K raw takes (3.1 GB, `out/v5/raw`) land on their own after this pass.
+  Learned in the recording: a forced blow (`startMelee`) never turns its enemy, and idle enemies wander off their marks before it: hold
+  each attacker on its mark, turned to the hero, until its blow (`v5_hook`, `v5_tells`, `v5_coop`); a parry's wave puts a near enemy in
+  hitstun for about 0.4 s; the club's crowd crosses the lens at 7.15 s (the shot ends at bar 37.5).
+- **For the user to judge:** the first fight after the hook comes at 27 s (title, descent and the chapel walk between); halving the
+  chapel walk (two bars, 3.9 s) would bring every fight forward, at the cost of re-cutting the score's bars 10-14.
 
 - The user's OK on the shot list, the words and the music (through HQ), then the takes recorded, the cut, the frame checks.
 - Prepared (2026-11-06), all dry-run on main: `shots/v5_hook, v5_bigair, v5_vee_run, v5_clyde_run, v5_vee_fight, v5_tells, v5_clyde_parry,
@@ -124,3 +142,15 @@ gong's end, -13.5 LUFS, true peak -1 dB.
   (`v5/cut.json`), the cards (`v5/cards.mjs`) and the keys (`v5/keys.py`). Still to tune: co-op's camera (a brawl seen from above),
   Clyde's kit (the meathook's POINT BLANK doesn't read yet), the hook closer.
 - The first trailer's render, if the user has it.
+
+## 7. Learned from the p(doom) video (2026-11-06)
+
+The user sent mexicat's "i'm upping my p(doom)" (a Claude Opus 5.5 music video, 2026-09-27) and its making-of: "could be something to
+maybe learn from, unless our workflow is already superior". Sources and the whole comparison: docs/RESEARCH.md, "The p(doom) music video".
+In short: their process is ours (a director's vision refined over many rounds, deterministic frames, the beat grid, contact sheets at
+every cut); their render was ahead of ours in four ways. Taken: **the true 4K render** (the game's own settings, so honest), the feeds'
+copy supersampled from it, a better encode (aq-mode 3 for the dark frames). Left: **motion blur** (it needs the game's fixed 120 Hz
+simulation re-stepped in sub-steps: the takes would play differently, cost about 8x, and the ink frames' and the blackout's hard cuts
+would fade over a frame), **film grain and halation** (a restyle of the approved look), **their typography** (a lyric video's). Their
+tone rule fits ours word for word: "big changes land on the beat ... holds, then snaps".
+

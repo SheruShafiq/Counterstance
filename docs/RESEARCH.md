@@ -3397,3 +3397,43 @@ with its source; what was not reachable is said.
 **What v5 does with it** (dev/trailer/v5/NOTES.md): a parry with the lights going out in the first 1.5 s (readable muted), the title's own
 `> counterstance` as the only logo, ~98 s (the user's "every feature" over the 60-90 s norm, under X's 140 s), labels lower left one at a
 time, the end card a typed fact sheet with the URL (the evolution trailer's, which the user published).
+
+## The p(doom) music video: how a viral Claude-made video was made (2026-11-06, trailer v5)
+
+The user, 2026-11-06: "Here's a video that was going viral the other week, made with a Claude Opus 5.5 session, and it's really
+impressive how cool the video looks, extremely high quality ... The creator also shared how they made it, could be something to maybe
+learn from, unless our workflow is already superior to them."
+
+- **The video:** "i'm upping my p(doom)", mexicat (Giacomo Magnanini), YouTube 2026-09-27, 2:37, uploaded in 4K60
+  (https://www.youtube.com/watch?v=5EoO5413dBY; ~197k views by 2026-11-06); its first cut on X (2026-09-24) had 1.6M views
+  (https://x.com/_mexicat/status/2103108369569726802). Kept at 1080p60: `dev/refs/trailer/2026-11-06_pdoom-video_mexicat.mp4`.
+- **The code and its docs (MIT):** https://github.com/mexicat/pdoom-video (3.8k stars): README, `docs/ENGINE.md` (the engine and the
+  export), `docs/TREATMENT.md` (the style bible and the plates).
+- **The creator's own account** (https://x.com/_mexicat/status/2103904518929055853, 2026-09-26, a thread): "this is not a one-shot
+  prompt. i had a vague vision of the type of video i wanted it to be that i refined during a long conversation with claude"; the
+  constraints: "maximalist typography, limited color palette, not a literal rendition of each verse, lyrics always perfectly in sync";
+  Claude "spent a lot of time with whisper models and audio analysis tools to get timestamps for *everything* in the song"; "tens of small
+  and big adjustments and changes of trajectory" (the HUD's p(doom) readout moved into the scenes, "and the video became way more visually
+  interesting"); "approach these tools with a director mindset"; "these tools raise the floor ... the ceiling is still set by having a
+  good creative vision". (It answered a one-prompt, twelve-hour Opus 5.5 run another user posted: pleometric, 2026-09-24.)
+- **What it is:** kinetic typography, not footage: 17 "plates" (one module each) in one palette (ink black, bone, one hazard orange; one
+  acid green owned by one 2 s moment), Archivo in many widths for the lyrics, IBM Plex Mono as the machine's voice, Cormorant for the
+  prophetic lines, every sung word on its timing. The treatment's tone rules: "something is always moving, and big changes land on the
+  beat (cuts on downbeats, hits on kicks/snares, camera moves that ease into downbeats) ... strong eases, holds, then snaps"; "Not slop
+  ... Nothing that looks AI-generated".
+- **How it is rendered:** every frame a pure function of song time (the browser preview and the export identical; three.js and
+  TypeScript); the audio analysed (Demucs stems; CTC forced alignment checked against Whisper for word times; beats, downbeats, onsets and
+  loudness envelopes per stem); post: bloom, halation, chromatic aberration, film grain, vignette; the export drives headless Chrome, sends
+  raw frames over a WebSocket to ffmpeg (x264 CRF 16); **motion blur:** each frame the average of sub-frames over a fifth of the frame
+  time, counted per 32×32 tile (12 where still, 36 for camera moves, 108-324 for whips and slams) until more samples change nothing by
+  3/255; **a true 4K render** (every layer at the physical size, about 57 min for the song on an M5 Pro). Checking: stills and contact
+  sheets looked at with the Read tool, a sheet at every cut; the scenes written by parallel agents, the engine by a lead.
+- **Against our pipeline (dev/trailer):** the process is ours already: the user directs, many rounds, deterministic frames, the music's
+  grid (ours exact: we wrote the score, they had to measure theirs), contact sheets, a check at every cut, and checks they lack (flashes at
+  most 3 a second, loudness). Their render was ahead: (1) true 4K, (2) motion blur, (3) frames to the encoder without a lossy step,
+  (4) post. **Adopted for v5:** true 4K through the game's own settings (Ultra at its 2160p resolution on a 2× display: `capture.mjs`
+  SCALE=2, the HUD at 2× too), the 1080p cut supersampled from it, the takes encoded at 160 Mbit/s. **Not adopted:** motion blur (the
+  game steps a fixed 120 Hz simulation without interpolation, so blur means re-stepping each take in sub-steps, which changes how it
+  plays, costs about 8× the render, and turns the ink frames' and the parry blackout's hard cuts into one-frame fades, and those impact
+  frames are the look, rule 7); their post (grain, halation, aberration would restyle the game's approved look); their typography (a
+  lyric video's; the trailer's words stay few, the user's trailer rules).

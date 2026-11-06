@@ -17,7 +17,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const shotFile = process.argv[2], name = path.basename(shotFile, '.js');
 const outDir = process.argv[3] || path.join(HERE, 'out', process.env.DRY ? 'dry' : 'raw'); // a dry run never touches the takes
 fs.mkdirSync(outDir, { recursive: true });
-const W = +(process.env.W || 1920), H = +(process.env.H || 1080), PORT = 8790 + Math.floor(Math.random() * 100);
+const W = +(process.env.W || 1920), H = +(process.env.H || 1080);
+let PORT = 8790 + Math.floor(Math.random() * 100);
+// SCALE=2 (v5, 2026-11-06, learned from the p(doom) video's true-4K export): the game's own Ultra preset at its own 2160p resolution on a
+// 2× display, a true 3840×2160 frame with the HUD drawn at 2× (hud.js DPR), the layout still 1920×1080; the 1080p cut is then supersampled
+const SCALE = Math.max(1, Math.min(2, +(process.env.SCALE || 1)));
 
 const WIN = process.platform === 'win32', NICE = !WIN, ENC = process.env.ENC || (WIN ? 'h264_nvenc' : 'h264_videotoolbox');
 let ff = null, frames = 0, audio = null;
@@ -25,7 +29,7 @@ const startFF = () => {
   // the Mac's hardware encoder (2026-10-12: libx264 here ran ~16 fps and held every frame up); X264=1 for the software one
   // (Windows: ENC=h264_nvenc by default, no nice; env.sh sets none of this on the Mac, where the defaults are unchanged)
   ff = spawn(NICE ? 'nice' : FFMPEG, [...(NICE ? ['-n', '19', FFMPEG] : []), '-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '60', '-i', '-',
-    ...(process.env.X264 ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '12'] : ['-c:v', ENC, '-b:v', '45M']), '-pix_fmt', 'yuv420p', path.join(outDir, name + '.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
+    ...(process.env.X264 ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '12'] : ['-c:v', ENC, ...(ENC === 'h264_nvenc' ? ['-preset', 'p7', '-tune', 'hq'] : []), '-b:v', SCALE > 1 ? '160M' : '45M']), '-pix_fmt', 'yuv420p', path.join(outDir, name + '.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
 };
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -40,7 +44,11 @@ const server = http.createServer((req, res) => {
     res.end('?');
   });
 });
-await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
+// a port another program holds is passed over (2026-11-06: 8888 was taken and a take died at its first line)
+for (let i = 0; ; i++) {
+  try { await new Promise((r, j) => { server.once('error', j); server.listen(PORT, '127.0.0.1', () => { server.off('error', j); r(); }); }); break; }
+  catch (e) { if (e.code !== 'EADDRINUSE' || i > 20) throw e; PORT = 8790 + Math.floor(Math.random() * 200); }
+}
 
 // one recording at a time on this machine (2026-10-12: parallel runs and orphaned browsers made the user's Mac unusable): a lock file
 // with this process's pid; a stale lock (its process gone) is taken over
@@ -55,20 +63,23 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => shutdow
 process.on('uncaughtException', (e) => { console.log('fatal', e && e.message); shutdown(1); });
 process.on('unhandledRejection', (e) => { console.log('fatal', e && e.message); shutdown(1); });
 setTimeout(() => { console.log('watchdog: over ' + (process.env.MAXMIN || 20) + ' min, stopping'); shutdown(3); }, (+process.env.MAXMIN || 20) * 60000).unref();
-const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
 page.on('console', (m) => { if (['error', 'log', 'warning'].includes(m.type())) console.log('page:', m.text().slice(0, 400)); });
 // a clean profile every time: the settings a trailer wants (no hints, full effects), nothing the user saved
-await page.addInitScript(() => {
+await page.addInitScript((scale) => {
   localStorage.clear();
+  // at SCALE 2 the graphics are pinned (gfx.js: Ultra, what the first launch picks on this PC's GPU, and 2160p): without a chosen preset
+  // the first launch sets 1440p, a 2560×1440 canvas on the 2× page
+  const gfx = scale > 1 ? { gfxPreset: 3, aa: 2, bloomQ: 2, clothSim: true, bodies: 20, rubble: 1200, decals: 1.25, resH: 6 } : {};
   // rain 0: no rain/wind bed in a shot's sound (one ambience runs under the whole cut); newsAtLaunch off: no What's new panel over the title
   // (_m3 and _m5 too since 2026-11-06: without the marks, input.js's DefaultsSync.load drops every shared key here, so hints and rain
   // came back on; partner off: the solo campaign's stand-in would join every take in a place)
-  localStorage.setItem('cs3_settings_v1', JSON.stringify({ _m2: 1, _m3: 1, _m5: 1, hints: false, rain: 0, cinematic: true, newsAtLaunch: false, partner: false }));
+  localStorage.setItem('cs3_settings_v1', JSON.stringify({ _m2: 1, _m3: 1, _m5: 1, hints: false, rain: 0, cinematic: true, newsAtLaunch: false, partner: false, ...gfx }));
   // requestAnimationFrame from the first script on: callbacks wait for the recorder's clock (lib.js runs them each step), so a loop
   // that started at load (the title's) is still alive when recording begins
   window.__rafQ = []; window.requestAnimationFrame = (f) => { window.__rafQ.push(f); return window.__rafQ.length; };
-});
+}, SCALE);
 // a whole-page frame (the title's HTML over its canvas)
 await page.exposeFunction('__screen', async () => { const b = await page.screenshot({ type: 'jpeg', quality: 93 }); if (!ff) startFF(); frames++; await new Promise((r) => ff.stdin.write(b, r)); });
 // ?shared: the user's defaults (js/defaults.js, what the live site plays: the town's light, the parry's glow, the hit-stop, the fov...);
@@ -78,6 +89,8 @@ await page.goto(URL0);
 await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined', null, { timeout: 60000 });
 await page.evaluate(async (port) => { window.__CAP = 'http://127.0.0.1:' + port; await import('/dev/trailer/lib.js?v=' + Date.now()); }, PORT);
 await page.addScriptTag({ content: fs.readFileSync(shotFile, 'utf8') });
+// the frame's real size and the graphics it ran at, in every log (a capture that fell back to a smaller canvas says so)
+console.log('frame', JSON.stringify(await page.evaluate(() => { const g = document.getElementById('gl'), h = document.getElementById('hud'); return { gl: g.width + 'x' + g.height, hud: h.width + 'x' + h.height, pr: R.renderer.getPixelRatio(), resH: Settings.get('resH'), preset: Settings.get('gfxPreset'), aa: Settings.get('aa') }; })));
 // co-op (SHOT.coop): a second page plays the partner, linked through the game's own Net (no matchmaker: the offer and answer are handed
 // across here, as dev/town-coop.mjs does), and stepped one frame per recorded frame (window.__guestStep), so both clocks stay in lockstep
 let guest = null;

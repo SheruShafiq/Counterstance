@@ -1,6 +1,8 @@
 // v5 take, bars 44-46 (the Star): Vee on the Old Honeymoon Strip, the LOVE TOWN sign ahead, 30 Weight; E held through the charge (the
 // pillar of light, the levels), let go: the beam down the strip and the white. The game's camera, the HUD on (the banner THE STAR).
-const tl = timeline([[-0.6, 'down', 'KeyE'], [3.4, 'up', 'KeyE']]); // (the charge from the take's start: the white lands about 3.8 s in, on bar 46)
+// the charge from just before the take's start; let go at 3.65 s, the white about 3.95 s in: 2 bars of charge before it, on bar 46
+// (2026-11-06: let go at 3.4 the white came at 3.70, earlier than the 3.87 s the cut's two bars need)
+const tl = timeline([[-0.35, 'down', 'KeyE'], [3.65, 'up', 'KeyE']]);
 window.SHOT = { pre: 0.8, dur: 6.0, hud: 'full', notes: false,
   setup() { town('strip', 0, 50, Math.PI, 'vee'); cam({ camDist: 0.85 }); Combat.debt = 30;
     window.G = [...ring('ronin', 6, 5, 0, 36, 0.2, { spawn: 'none' }), ...ring('brute', 2, 2, 0, 36, 0.9, { spawn: 'none' }), ...ring('gunner', 3, 8, 0, 36, 0.5, { spawn: 'none' })];

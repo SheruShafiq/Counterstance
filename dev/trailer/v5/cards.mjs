@@ -17,14 +17,18 @@ const FONTS = `@import url('https://fonts.googleapis.com/css2?family=JetBrains+M
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 
-const pw = playwright(); const browser = await pw.chromium.launch(); const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+// SCALE (default 2): the cards drawn at 2x, 3840x2160, beside the 4K takes (the layout stays 1920x1080)
+const SCALE = +(process.env.SCALE || 2);
+const pw = playwright(); const browser = await pw.chromium.launch(); const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: SCALE });
 
 if (what === 'all' || what === 'labels') {
   // the HUD's voice: Rajdhani 700, tracked, the paper colour, a dark slanted backing and the red underline (gfx.py's label, in the game's font)
   const css = `${FONTS} *{margin:0;padding:0} html,body{width:1920px;height:1080px;background:transparent}
-    .lab{position:absolute;left:92px;bottom:118px;padding:12px 26px 12px 22px;background:rgba(6,5,9,.62);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);
-      font:700 34px/1 Rajdhani,sans-serif;letter-spacing:.14em;color:#f4efe4}
-    .lab i{position:absolute;left:0;bottom:-5px;height:4px;width:min(100%,260px);background:#ff3a55}`;
+    .lab{position:absolute;left:92px;bottom:206px;padding:13px 30px 13px 24px;background:rgba(6,5,9,.62);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);
+      font:700 42px/1 Rajdhani,sans-serif;letter-spacing:.14em;color:#f4efe4}
+    .lab i{position:absolute;left:0;bottom:0;height:4px;width:min(100%,260px);background:#ff3a55}`;
+  // (2026-11-06, the 4K frames: at bottom 118 the label lay over the HUD's HEAL chip and Weight panel, so it sits above them now; 42 px for
+  // a phone's feed; the red underline inside the backing, where the slant's clip had cut it off)
   await page.setContent(`<html><head><style>${css}</style></head><body></body></html>`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   for (const [i, L] of plan.labels.entries()) {
@@ -36,7 +40,7 @@ if (what === 'all' || what === 'labels') {
 
 if (what === 'all' || what === 'end') {
   const E = plan.end, SESSION = E.session;
-  const T_WHITE = E.white, T_LIFT = E.lift, LIFT_DUR = 0.55, T_TYPE = E.type, CPS = 24, ENTER_PAUSE = 0.16, OUT_GAP = 0.05, AFTER_OUT = 0.42, TAIL = E.tail;
+  const T_WHITE = E.white, T_LIFT = E.lift, LIFT_DUR = 0.55, T_TYPE = E.type, CPS = E.cps || 24, ENTER_PAUSE = 0.16, OUT_GAP = 0.05, AFTER_OUT = E.afterOut ?? 0.42, TAIL = E.tail; // (cps, afterOut: words.json; 2026-11-06 the card ran 10.8 s, cut toward 8)
   let rnd = 7; const rand = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
   const events = [], lines = []; let t = T_TYPE;
   for (let i = 0; i < SESSION.length; i++) {
@@ -48,12 +52,13 @@ if (what === 'all' || what === 'end') {
     } else { lines.push({ kind, text, start: t }); t += OUT_GAP; if (i + 1 >= SESSION.length || SESSION[i + 1][0] === 'cmd') t += AFTER_OUT; }
   }
   const promptAt = t, DUR = promptAt + TAIL;
+  // the terminal at 40 px (2026-11-06: 25 px was about 5 px tall in a phone's feed, where LinkedIn, Reddit and X mostly play it)
   const css = `${FONTS} *{margin:0;padding:0;box-sizing:border-box}
     html,body{width:1920px;height:1080px;overflow:hidden;font-family:"JetBrains Mono",monospace}
     #logo{position:absolute;left:50%;white-space:pre;letter-spacing:-.02em;font-weight:300;transform:translate(-50%,-50%)}
     #logo .p{opacity:.45;margin-right:.35em}
     .cur{display:inline-block;width:.6em;height:1.05em;vertical-align:-.2em;margin-left:.08em}
-    #term{position:absolute;left:520px;top:330px;font:400 25px/1.72 "JetBrains Mono";white-space:pre;color:#f2f1ec}
+    #term{position:absolute;left:300px;top:290px;font:400 40px/1.6 "JetBrains Mono";white-space:pre;color:#f2f1ec}
     .ps{color:rgba(242,241,236,.45)} .out{color:rgba(242,241,236,.72)}`;
   const frame = (tt) => {
     // on the white: black ink; the white falls away to black over 0.6 s from T_WHITE, the ink turning to paper with it

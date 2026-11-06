@@ -1,21 +1,55 @@
 {
- "_": "Every word v5 puts on screen (NOTES.md §5), as proposed to HQ on 2026-11-06; the user's OK pending. labels: at a bar, for a span (bars). end: the card's own clock in seconds from the Star's white.",
+ "_": "Every word v5 puts on screen (NOTES.md §5). labels: at a bar, for a span (bars). end: the card's own clock in seconds from the Star's white (2026-11-06: 10.8 s cut to about 8.7: cps 30, shorter gaps).",
  "labels": [
-  {"text": "VEE, THE BLADE", "bar": 14.25, "bars": 1.6},
-  {"text": "CLYDE, THE GUN", "bar": 18.25, "bars": 1.6},
-  {"text": "ONE PARRY. THE LIGHTS GO OUT.", "bar": 26.1, "bars": 1.8},
-  {"text": "THE WALL · NO SLOW MOTION", "bar": 30.25, "bars": 1.8},
-  {"text": "CO-OP FOR TWO", "bar": 40.1, "bars": 1.6}
+  {
+   "text": "VEE",
+   "bar": 14.25,
+   "bars": 1.6
+  },
+  {
+   "text": "CLYDE",
+   "bar": 18.25,
+   "bars": 1.6
+  }
  ],
  "end": {
-  "white": 1.6, "lift": 2.0, "type": 2.7, "tail": 1.6,
+  "white": 1.5,
+  "lift": 1.75,
+  "type": 2.2,
+  "tail": 1.2,
   "session": [
-   ["cmd", "counterstance --play"],
-   ["out", "  counterstance.vercel.app   (free, in your browser)"],
-   ["cmd", "git log --since=2026-10-13 --oneline | wc -l"],
-   ["out", "  913"],
-   ["cmd", "ls models/ textures/ sfx/"],
-   ["out", "  ls: nothing there. it's all code."]
-  ]
- }
+   [
+    "cmd",
+    "counterstance --play"
+   ],
+   [
+    "out",
+    "  counterstance.vercel.app"
+   ],
+   [
+    "out",
+    "  free, in your browser, solo or co-op"
+   ],
+   [
+    "cmd",
+    "git log --oneline | wc -l"
+   ],
+   [
+    "out",
+    "  1329"
+   ],
+   [
+    "cmd",
+    "ls models/ textures/ sfx/"
+   ],
+   [
+    "out",
+    "  ls: nothing there. it's all code."
+   ]
+  ],
+  "cps": 30,
+  "afterOut": 0.3,
+  "_count": "the whole project's commits on origin/main when the cards are drawn (2026-11-06: --since=2026-10-13 counts from the date at the current hour, 905 or 913 by the clock; the evolution trailer's card said 433)"
+ },
+ "_labels": "2026-11-06, the user: \"One parry, the lights go out... What game trailer has ever described their fx work in their marketing... really\". The lines that explained the effects (ONE PARRY. THE LIGHTS GO OUT., THE WALL · NO SLOW MOTION) are cut; the footage shows them. Left: the heroes' names on their first shots; co-op said once, in the end card's line (CO-OP FOR TWO cut with them)."
 }
