@@ -1,0 +1,34 @@
+diff --git a/js/descent.js b/js/descent.js
+index 84831054..04d70248 100644
+--- a/js/descent.js
++++ b/js/descent.js
+@@ -49,7 +49,7 @@ const Descent = {
+           vec3 c = mix(ice, dirt, land);
+           float dh = length(m - uHeart), dp = length(m); c += vec3(1., .55, .22) * (.12 * exp(-dh / 700.) + .025 * exp(-dh / 3000.)) + vec3(1., .7, .4) * .025 * exp(-dp / 900.);
+           float bay = exp(-length((m - uHeart - vec2(600., -50.)) / vec2(1300., 900.)) * 2.) * (1. - land); c = mix(c, vec3(.18, .07, .03), bay * .7);
+-          float haze = 1. - exp(-vD / 90000.); c = mix(c, vec3(.02, .035, .07), haze * .7); gl_FragColor = vec4(c, 1.); }` });
++          float haze = 1. - exp(-vD / 90000.); c = mix(c, vec3(.012, .02, .042), haze * .6); c *= 1. + (h21(gl_FragCoord.xy + fract(vD)) - .5) * .09; gl_FragColor = vec4(c, 1.); }` }); // (dithered: the dark ground's slow gradients broke into 8-bit bands, the dive's worst look beside the title's clean black, FB-1213)
+     for (const [size, seg] of [[60000, phone ? 96 : 160], [8000, phone ? 160 : 256]]) { const gm = groundMat.clone(); gm.uniforms = { ...groundMat.uniforms, uFine: { value: size < 10000 ? 1 : 0 } }; const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size, seg, seg), gm); g.rotation.x = -Math.PI / 2; g.renderOrder = -10 - size / 60000; g.frustumCulled = false; g.userData.follow = size; G.root.add(g); }
+     // the town as light: every light from the map, one draw; each sized in metres and drawn at least a pixel, the faint ones fading out
+     { let s = 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, pos = [], col = [], siz = [], C = new THREE.Color();
+@@ -98,9 +98,9 @@ const Descent = {
+     // the gate's ring itself, floodlit, 40 km out
+     { const [gx, gz] = this.toS(40000, 0), ring = new THREE.Mesh(new THREE.TorusGeometry(8000, 220, 10, 160, Math.PI * 1.6), new THREE.MeshBasicMaterial({ color: '#2a2622' })); ring.position.set(gx, -3000 + 8000, gz); ring.rotation.set(0, Math.PI / 2, -Math.PI / 2 - 0.8 * Math.PI); G.root.add(ring); }
+     // the haze, three sheets (Pluto's layers), and the air threads and embers of the dive
+-    { const c = document.createElement('canvas'), W = 256; c.width = c.height = W; const g = c.getContext('2d'); for (let i = 0; i < 90; i++) { const x = Math.random() * W, y = Math.random() * W, rr = 20 + Math.random() * 60, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(160,180,220,0.10)'); gr.addColorStop(1, 'rgba(160,180,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); }
++    { const c = document.createElement('canvas'), W = 256; c.width = c.height = W; const g = c.getContext('2d'); for (let i = 0; i < 90; i++) { const x0 = Math.random() * W, y0 = Math.random() * W, rr = 20 + Math.random() * 60; for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) { const x = x0 + ox, y = y0 + oy; if (x + rr < 0 || x - rr > W || y + rr < 0 || y - rr > W) continue; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(160,180,220,0.10)'); gr.addColorStop(1, 'rgba(160,180,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); } } // (each puff drawn across the tile's edges too: repeated, the tiles' seams ran straight across the frame, FB-1213)
+       const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); G.haze = [];
+-      for (const h of [26000, 16000, 9000]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.position.y = h; m.userData.h = h; m.frustumCulled = false; G.root.add(m); G.haze.push(m); } }
++      for (const h of [26000, 16000, 9000]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending, dithering: true })); m.rotation.x = -Math.PI / 2; m.position.y = h; m.userData.h = h; m.frustumCulled = false; G.root.add(m); G.haze.push(m); } }
+     { const N = 70, pos = new Float32Array(N * 6), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#bcd0f0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; G.root.add(m);
+       G.threads = { m, pos, N, p: Array.from({ length: N }, () => [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1]) }; }
+     { const N = 260, pos = new Float32Array(N * 3), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ff8a3a', size: 3, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; G.root.add(m);
+@@ -179,7 +179,7 @@ const Descent = {
+     // the speed (for every effect: they all grow with it), from the move itself
+     const v = D.last ? pos.distanceTo(D.last) / dt : 0; D.last = pos.clone(); D.v += (v - D.v) * Math.min(1, dt * 6); const sp = D.v, rel = Math.min(1, sp / Math.max(30, alt * 0.9)); // (speed against height: how fast it reads)
+     // the haze layers ignite the air: each crossing a burst; heat builds in them, embers stream up past the lens, the frame shakes
+-    let heat = 0; for (const m of G.haze) { const d = (pos.y - O.y) - m.userData.h; m.position.x = pos.x - O.x; m.position.z = pos.z - O.z; m.material.opacity = 0.9 * Math.exp(-Math.abs(d) / (m.userData.h * 0.25)); heat = Math.max(heat, Math.exp(-Math.abs(d) / (m.userData.h * 0.18)));
++    let heat = 0; for (const m of G.haze) { const d = (pos.y - O.y) - m.userData.h; m.position.x = pos.x - O.x; m.position.z = pos.z - O.z; m.material.opacity = 0.6 * Math.exp(-Math.abs(d) / (m.userData.h * 0.25)); // (less: the grey-blue murk against the title's clean black, FB-1213) heat = Math.max(heat, Math.exp(-Math.abs(d) / (m.userData.h * 0.18)));
+       if (d < 0 && !D.crossed.has(m)) { D.crossed.add(m); D.burst = 1; Cam.addTrauma && Cam.addTrauma(0.25); FX.chroma = Math.max(FX.chroma, 0.8); if (typeof IntroSound !== 'undefined') IntroSound.burst(); } }
+     D.burst = Math.max(0, (D.burst || 0) - dt * 2.5); const hk = Math.min(1, heat * rel * 1.6 + D.burst * 0.7) * (t < 11.9 ? 1 : 0);
+     D.heat.style.opacity = hk.toFixed(3); FX.chroma = Math.max(FX.chroma, hk * 0.6); if (typeof IntroSound !== 'undefined') IntroSound.dive(t, alt, rel, hk, t > 11.9);

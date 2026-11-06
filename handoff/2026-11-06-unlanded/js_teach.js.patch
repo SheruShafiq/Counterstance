@@ -1,0 +1,50 @@
+diff --git a/js/teach.js b/js/teach.js
+index 0dde9617..d4ee5b62 100644
+--- a/js/teach.js
++++ b/js/teach.js
+@@ -21,6 +21,9 @@ const Teach_T = {
+   HOLD: 0.7, // a shown chip stays at least this long, so two moves near each other don't flicker
+   REST: 1.5, // after a use, that move's chip waits this long before it can show again
+   FIGHT_R: 18, // an enemy this near: a fight (the moves out of a fight wait)
++  // a move prompted by calm alone (the grapple: no moment calls for it) sat beside the hero in every connector and town frame, never used
++  // (the review, 2026-11-04): such a showing lasts LIVE, then waits AGAIN; shown SHOWN times unused, it retires like a used one (STALE)
++  SHOWN: 3, LIVE: 6, AGAIN: 90,
+ };
+ const tL = (a) => Input.label(a);
+ const tFoe = (P, r, pick = null) => { let best = null, bd = r; for (const e of Enemies.list) { if (!e.alive || e.state === 'dead') continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd && (!pick || pick(e, d))) { bd = d; best = e; } } return best; };
+@@ -58,7 +61,7 @@ const TEACH_ROWS = [
+     when: (P) => !Teach.fight && P.onGround && (P.sprint || P.rush) && Math.hypot(P.vx, P.vz) > 6 ? tMe(P) : null, did: (P) => P.state === 'slide' },
+   { id: 'dive', group: 'Move', un: 'dive', keys: () => `HOLD ${tL('slide')}`, word: 'DIVE', clyde: 'METEOR', does: 'High in the air: dive into the ground. With Weight, hold it on landing for the wave.', cd: 'High in the air: the meteor, into the ground. With Weight, hold it on landing for the wave.',
+     when: (P) => !P.onGround && P.state === 'free' && P.y - World.groundAt(P.x, P.z, P.y) > 5 ? tMe(P) : null, did: (P) => P.state === 'dive' || P.state === 'meteor' },
+-  { id: 'grapple', group: 'Move', un: 'grapple', keys: () => tL('grapple'), word: 'GRAPPLE', clyde: 'MEATHOOK', does: 'The grapple (hold to aim). Hook high on a wall and you\'re pulled over the top.', cd: 'The meathook, to whoever\'s nearest the crosshair: you fly to them. Jump to let go with the speed.',
++  { id: 'grapple', group: 'Move', un: 'grapple', keys: () => tL('grapple'), word: 'GRAPPLE', clyde: 'MEATHOOK', calm: true, does: 'The grapple (hold to aim). Hook high on a wall and you\'re pulled over the top.', cd: 'The meathook, to whoever\'s nearest the crosshair: you fly to them. Jump to let go with the speed.',
+     when: (P) => !Teach.fight && P.state === 'free' && Teach.calmT > 4 ? tMe(P) : null, did: (P) => P.state === 'grapple' || P.state === 'meathook' || !!(P.heavy && P.heavy.hook) },
+   // the list's only (no prompt: always possible, or taught by their own scenes)
+   { id: 'move', word: 'MOVE', group: 'Move', keys: () => Input.lastDevice === 'pad' ? 'LEFT STICK' : `${tL('fwd')} ${tL('left')} ${tL('back')} ${tL('right')}`, does: 'Move; the mouse (the right stick) looks.' },
+@@ -82,9 +85,11 @@ const Teach = {
+   row: Object.fromEntries(TEACH_ROWS.map((r) => [r.id, r])),
+   get n() { if (!this._n) { this._n = store.get('taught_v1', {}) || {}; } return this._n; },
+   get lt() { if (!this._lt) { this._lt = store.get('taught_t1', {}) || {}; } return this._lt; }, // (each move's last use, or its re-armed showing)
++  get sh() { if (!this._sh) { this._sh = store.get('taught_s1', {}) || {}; } return this._sh; }, // (a calm move's showings since its last use)
++  shown(id) { this.sh[id] = (this.sh[id] || 0) + 1; store.set('taught_s1', this.sh); this.stamp(id); },
+   stamp(id) { this.lt[id] = Date.now(); store.set('taught_t1', this.lt); },
+-  used(id) { this.n[id] = (this.n[id] || 0) + 1; store.set('taught_v1', this.n); this.stamp(id); this.rest[id] = Time.real + Teach_T.REST; if (this.cur && this.cur.id === id) this.cur = null; },
+-  done(r) { return (this.n[r.id] || 0) >= Teach_T.TIMES && Date.now() - (this.lt[r.id] || 0) < Teach_T.STALE; },
++  used(id) { this.n[id] = (this.n[id] || 0) + 1; store.set('taught_v1', this.n); if (this.sh[id]) { this.sh[id] = 0; store.set('taught_s1', this.sh); } this.stamp(id); this.rest[id] = Time.real + Teach_T.REST; if (this.cur && this.cur.id === id) this.cur = null; },
++  done(r) { return ((this.n[r.id] || 0) >= Teach_T.TIMES || (r.calm && (this.sh[r.id] || 0) >= Teach_T.SHOWN)) && Date.now() - (this.lt[r.id] || 0) < Teach_T.STALE; },
+   forHero(r, P) { return !r.hero || r.hero === (P.hero === 'clyde' ? 'clyde' : 'vee'); },
+   // every frame of play (HUD.draw): the uses counted, then the one chip
+   tick(P, dt) {
+@@ -94,10 +99,11 @@ const Teach = {
+     const sp = Math.hypot(P.vx || 0, P.vz || 0); this.runT = sp > 3 && P.onGround ? this.runT + dt : 0;
+     for (const r of this.rows) { if (!r.did || !this.forHero(r, P)) continue; const d = !!r.did(P); if (d && !this.last[r.id]) this.used(r.id); this.last[r.id] = d; }
+     const want = this.quiet() ? null : this.pick(P); if (!want && this.quiet()) this.cur = null;
+-    if (!this.cur) { if (want) { this.cur = { r: want.r, id: want.r.id, at: want.at, t0: Time.real }; if ((this.n[want.r.id] || 0) >= Teach_T.TIMES) this.stamp(want.r.id); } }
++    if (!this.cur) { if (want) { this.cur = { r: want.r, id: want.r.id, at: want.at, t0: Time.real }; if (want.r.calm) this.shown(want.r.id); else if ((this.n[want.r.id] || 0) >= Teach_T.TIMES) this.stamp(want.r.id); } }
+     // a higher one (a wind-up above all) takes over at once; a lower one waits out HOLD
+     else { const at = (!want || want.r === this.cur.r || (Time.real - this.cur.t0 < Teach_T.HOLD && this.rows.indexOf(want.r) > this.rows.indexOf(this.cur.r))) && this.cur.r.when(P); if (at) this.cur.at = at;
+       else this.cur = want ? { r: want.r, id: want.r.id, at: want.at, t0: Time.real } : null; }
++    if (this.cur && this.cur.r.calm && Time.real - this.cur.t0 > Teach_T.LIVE) { this.rest[this.cur.id] = Time.real + Teach_T.AGAIN; this.cur = null; }
+     this.k = this.cur ? Math.min(1, this.k + dt * 8) : Math.max(0, this.k - dt * 4);
+     if (this.cur) { this.at = this.cur.at; this.word = `${this.cur.r.keys()} · ${P.hero === 'clyde' && this.cur.r.clyde || this.cur.r.word}`; }
+   },
