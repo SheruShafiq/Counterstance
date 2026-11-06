@@ -5,7 +5,7 @@
  "game": 0.55,
  "music": 1.0,
  "lufs": -14.0,
- "end_bar": 28.6183,
+ "end_bar": 40.6209,
  "tail": 0.0,
  "keys": "out/v5/cards/end_keys.wav",
  "shots": [
@@ -52,246 +52,419 @@
   {
    "bar": 5.2572,
    "take": "v5_vee_run",
-   "in": 0.55,
+   "in": 0.525,
    "speed": 1.2,
    "_": "the coil, the break's ink, the burst"
   },
   {
-   "bar": 5.9676,
+   "bar": 5.9784,
+   "take": "v6_vee_wall",
+   "in": 0.05,
+   "_": "Vee onto the wall and along it"
+  },
+  {
+   "bar": 6.34,
+   "take": "v6_vee_wall",
+   "in": 0.807,
+   "_": "off the wall, the wheel down into the swordsmen, its ink"
+  },
+  {
+   "bar": 6.8273,
+   "take": "v6_vee_wall",
+   "in": 2.75,
+   "_": "a storm of cuts, its ink"
+  },
+  {
+   "bar": 7.0856,
+   "take": "v6_clyde_flow",
+   "in": 0.15,
+   "_": "Clyde: the blast, the slide, the gun kicks it off"
+  },
+  {
+   "bar": 7.5506,
+   "take": "v6_clyde_flow",
+   "in": 1.246,
+   "_": "the meathook, POINT BLANK, up, the meteor: ink, crater"
+  },
+  {
+   "bar": 8.6635,
+   "take": "v6_vee_draw",
+   "in": 0.3,
+   "_": "Vee sheathed, the draw-cut through the line"
+  },
+  {
+   "bar": 9.2835,
+   "take": "v6_vee_draw",
+   "in": 2.9,
+   "_": "the grapple yanks one in, the catch cut"
+  },
+  {
+   "bar": 9.6968,
+   "take": "v6_vee_draw",
+   "in": 3.9,
+   "_": "the air string on him"
+  },
+  {
+   "bar": 10.2652,
+   "take": "v6_clyde_rungs",
+   "in": 0.75,
+   "game": 0.7,
+   "_": "the pump through a guard"
+  },
+  {
+   "bar": 10.5235,
+   "take": "v6_clyde_rungs",
+   "in": 1.7,
+   "game": 0.7,
+   "_": "the double barrel"
+  },
+  {
+   "bar": 10.6785,
+   "take": "v6_clyde_rungs",
+   "in": 2.4,
+   "game": 0.7,
+   "_": "the double barrel again"
+  },
+  {
+   "bar": 10.8593,
+   "take": "v6_clyde_rungs",
+   "in": 3.2,
+   "game": 0.7,
+   "_": "the howitzer"
+  },
+  {
+   "bar": 11.0402,
+   "take": "v6_vee_slide",
+   "in": 0.11,
+   "_": "the slide cut, the wheel, its ink"
+  },
+  {
+   "bar": 11.7067,
+   "take": "v6_vee_strings",
+   "in": 0.0,
+   "_": "the dash-slash"
+  },
+  {
+   "bar": 12.0167,
+   "take": "v6_vee_strings",
+   "in": 1.1,
+   "_": "the string"
+  },
+  {
+   "bar": 12.3783,
+   "take": "v6_vee_strings",
+   "in": 3.4,
+   "_": "the sprint lunge"
+  },
+  {
+   "bar": 12.6367,
+   "take": "v5b_clyde_brawl",
+   "in": 0.27,
+   "_": "Clyde in the brawl"
+  },
+  {
+   "bar": 13.3238,
+   "take": "v5b_vee_fight",
+   "in": 1.0,
+   "_": "the launcher, the air string"
+  },
+  {
+   "bar": 14.228,
    "take": "v5_clyde_run",
    "in": 1.1,
    "_": "Clyde on his blasts"
   },
   {
-   "bar": 6.3035,
-   "take": "v5b_clyde_brawl",
-   "in": 0.27,
-   "_": "Clyde in the brawl, close"
+   "bar": 14.5638,
+   "take": "v6_clyde_high",
+   "in": 1.35,
+   "_": "the loader lets go: the high jump out of the crowd"
   },
   {
-   "bar": 6.9906,
+   "bar": 14.8738,
+   "take": "v6_clyde_high",
+   "in": 2.556,
+   "_": "the meteor down into them, the crater"
+  },
+  {
+   "bar": 15.4132,
+   "take": "v6_vee_strings",
+   "in": 4.8,
+   "_": "the held launcher"
+  },
+  {
+   "bar": 15.7232,
    "take": "v5b_vee_fight",
-   "in": 0.0,
-   "_": "Vee from the scabbard: the draw, the launcher, the air string"
+   "in": 3.995,
+   "_": "a parry in the dark"
   },
   {
-   "bar": 8.4115,
-   "take": "v5b_club",
-   "in": 1.55,
-   "game": 0.3,
-   "_": "the club, her sweep"
-  },
-  {
-   "bar": 8.7215,
-   "take": "v5b_vee_fight",
-   "in": 4.0,
-   "_": "a parry in the dark on the choir"
-  },
-  {
-   "bar": 9.2381,
-   "take": "v5_clyde_kit",
-   "in": 2.9,
-   "_": "the loaded slug's ink frame"
-  },
-  {
-   "bar": 9.574,
-   "take": "v5b_vee_brawl",
-   "in": 3.0,
-   "_": "her white sweeps"
-  },
-  {
-   "bar": 9.7806,
-   "take": "v5b_club",
-   "in": 3.0,
-   "game": 0.3,
-   "_": "the club: the jump and the landing"
-  },
-  {
-   "bar": 10.2973,
+   "bar": 16.2425,
    "take": "v5_clyde_kit",
    "in": 0.3,
-   "_": "the meathook reels a brute in, point blank"
+   "_": "the meathook reels a brute in"
   },
   {
-   "bar": 10.7313,
+   "bar": 16.6765,
    "take": "v5b_vee_brawl",
-   "in": 2.35,
-   "_": "a slash, a parry in the dark"
+   "in": 0.55,
+   "_": "parry, white sweep"
   },
   {
-   "bar": 10.9896,
+   "bar": 17.1931,
+   "take": "v5_clyde_kit",
+   "in": 2.89,
+   "_": "the slug ink"
+  },
+  {
+   "bar": 17.5341,
+   "take": "v5b_vee_brawl",
+   "in": 3.0,
+   "_": "white sweeps"
+  },
+  {
+   "bar": 17.7408,
+   "take": "v6_vee_strings",
+   "in": 6.4,
+   "_": "the launcher again"
+  },
+  {
+   "bar": 18.0508,
+   "take": "v6_vee_strings",
+   "in": 2.2,
+   "_": "the string to its end"
+  },
+  {
+   "bar": 18.4125,
+   "take": "v6_clyde_flow",
+   "in": 3.4,
+   "_": "Clyde shooting into them after the crater"
+  },
+  {
+   "bar": 18.7225,
+   "take": "v5b_vee_brawl",
+   "in": 3.55,
+   "_": "parry in the dark, the sweep"
+  },
+  {
+   "bar": 18.9999,
    "take": "v5b_tells",
-   "in": 0.6,
+   "in": 0.446,
    "game": 0.9,
-   "_": "the breakdown: a tell read, parried"
+   "_": "a tell read, parried"
   },
   {
-   "bar": 11.3255,
+   "bar": 19.4153,
    "take": "v5b_tells",
-   "in": 1.95,
+   "in": 1.966,
    "game": 0.9,
-   "_": "the gold tell's heavy parry, the white"
+   "_": "the gold tell, the heavy parry"
   },
   {
-   "bar": 11.7388,
+   "bar": 19.8204,
    "take": "v5b_tells",
    "in": 3.1,
    "game": 0.9,
    "_": "the third"
   },
   {
-   "bar": 11.9455,
+   "bar": 20.0271,
+   "take": "v5b_clyde_parry",
+   "in": 2.45,
+   "game": 0.9,
+   "_": "Clyde parries with his arm"
+  },
+  {
+   "bar": 20.3629,
    "take": "v5b_coop",
-   "in": 0.9,
-   "_": "co-op: both parry in the same moment, IN STEP"
+   "in": 0.805,
+   "_": "co-op, IN STEP"
   },
   {
-   "bar": 12.2038,
-   "take": "v5b_vee_brawl",
+   "bar": 20.6703,
+   "take": "v6_vee_sky",
+   "in": 0.4,
+   "game": 0.9,
+   "_": "Vee charging the jump, parrying as it charges"
+  },
+  {
+   "bar": 21.2903,
+   "take": "e_y_parry",
+   "in": 1.6,
+   "game": 0.9,
+   "_": "Clyde's parries by limb"
+  },
+  {
+   "bar": 22.0136,
+   "take": "v5_wall",
    "in": 0.55,
-   "_": "parry, white sweep"
+   "game": 0.9,
+   "_": "the Wall starts, the lights out"
   },
   {
-   "bar": 12.7205,
+   "bar": 22.4011,
+   "take": "v5_wall",
+   "in": 3.0,
+   "game": 0.9,
+   "_": "the Wall climbing"
+  },
+  {
+   "bar": 22.8145,
+   "take": "v5_wall",
+   "in": 4.6,
+   "game": 0.9,
+   "_": "the Wall climbing"
+  },
+  {
+   "bar": 23.2795,
+   "take": "v5_wall",
+   "in": 5.5,
+   "game": 0.9,
+   "_": "the Wall breaks into its OPEN rings"
+  },
+  {
+   "bar": 23.7445,
+   "take": "v5_wall",
+   "in": 9.15,
+   "game": 0.9,
+   "_": "the Wall again"
+  },
+  {
+   "bar": 24.4678,
    "take": "v5b_vee_brawl",
    "in": 1.65,
    "_": "parry in the dark"
   },
   {
-   "bar": 13.0046,
-   "take": "v5_wall",
-   "in": 0.55,
-   "game": 0.6,
-   "_": "the riser: the Wall starts, the lights out"
-  },
-  {
-   "bar": 13.3921,
-   "take": "v5_wall",
-   "in": 1.3,
-   "speed": 2.0,
-   "_": "the Wall's count climbing"
-  },
-  {
-   "bar": 14.4771,
-   "take": "v5_wall",
-   "in": 5.5,
-   "game": 0.6,
-   "_": "the Wall breaks into its OPEN rings"
-  },
-  {
-   "bar": 14.9421,
-   "take": "v5_wall",
-   "in": 9.15,
-   "game": 0.6,
-   "_": "the Wall again"
-  },
-  {
-   "bar": 15.8721,
-   "take": "v5b_vee_brawl",
-   "in": 3.55,
-   "_": "parry in the dark, the white sweep"
-  },
-  {
-   "bar": 16.1821,
-   "take": "v5b_clyde_brawl",
-   "in": 4.27,
-   "_": "Clyde's rings"
-  },
-  {
-   "bar": 16.3526,
-   "take": "v5b_club",
-   "in": 6.2,
-   "game": 0.3,
-   "_": "the club's sweep"
-  },
-  {
-   "bar": 16.766,
+   "bar": 24.7623,
    "take": "v5_clyde_kit",
    "in": 5.21,
-   "_": "the drop: the cannon's ink frame"
+   "_": "the drop: the cannon"
   },
   {
-   "bar": 17.386,
+   "bar": 25.3823,
    "take": "v5_clyde_run",
-   "in": 6.3,
-   "_": "the meteor: rise, dive, ink, impact"
+   "in": 5.804,
+   "_": "the meteor down the street"
   },
   {
-   "bar": 18.2126,
+   "bar": 26.4652,
+   "take": "v6_clyde_rungs",
+   "in": 4.3,
+   "_": "the drum as a hose"
+  },
+  {
+   "bar": 26.7236,
+   "take": "v6_clyde_rungs",
+   "in": 5.0,
+   "_": "the drum as a jetpack"
+  },
+  {
+   "bar": 27.1369,
+   "take": "v6_clyde_rungs",
+   "in": 6.831,
+   "_": "a meteor out of the jetpack"
+  },
+  {
+   "bar": 27.5084,
+   "take": "v6_vee_sky",
+   "in": 2.449,
+   "_": "Vee: the charged jump, high over the square, the charge"
+  },
+  {
+   "bar": 28.1031,
    "take": "v5b_coop",
-   "in": 1.6,
-   "_": "co-op: the two charges, TOGETHER's ink, the release"
+   "in": 1.632,
+   "_": "co-op: TOGETHER"
   },
   {
-   "bar": 18.9876,
+   "bar": 28.8615,
+   "take": "v6_clyde_sun",
+   "in": 5.482,
+   "_": "the Gigaflare"
+  },
+  {
+   "bar": 30.4725,
    "take": "v5b_vee_brawl",
    "in": 5.75,
-   "_": "the gold-ringed parry"
+   "_": "gold-ringed parry"
   },
   {
-   "bar": 19.1426,
+   "bar": 30.6275,
    "take": "v5b_clyde_brawl",
    "in": 5.4,
-   "_": "Clyde's flash"
+   "_": "Clyde flash"
   },
   {
-   "bar": 19.3235,
+   "bar": 30.8083,
    "take": "v5b_vee_fight",
    "in": 5.3,
    "_": "her strings"
   },
   {
-   "bar": 19.8866,
+   "bar": 31.3715,
    "take": "v5b_clyde_brawl",
    "in": 1.6,
-   "_": "Clyde's blasts"
+   "_": "Clyde blasts"
   },
   {
-   "bar": 20.3516,
+   "bar": 31.8365,
+   "take": "v5b_clyde_brawl",
+   "in": 4.27,
+   "_": "Clyde's rings"
+  },
+  {
+   "bar": 32.007,
+   "take": "v6_vee_draw",
+   "in": 0.95,
+   "_": "the draw-cut again, through them"
+  },
+  {
+   "bar": 32.2912,
+   "take": "v6_clyde_rungs",
+   "in": 1.7,
+   "game": 0.7,
+   "_": "the double barrel"
+  },
+  {
+   "bar": 32.4462,
    "take": "v5b_vee_brawl",
-   "in": 6.7,
-   "_": "the gold slash, the heavy parry's white, the blackout"
+   "in": 6.796,
+   "_": "the gold slash, the heavy parry, the blackout"
   },
   {
-   "bar": 20.8166,
-   "take": "v5b_club",
-   "in": 7.0,
-   "game": 0.3,
-   "_": "the club"
-  },
-  {
-   "bar": 20.9975,
+   "bar": 33.0,
    "take": "v5_flame",
    "in": 2.9,
    "_": "the climax: the Flame Dance"
   },
   {
-   "bar": 21.9998,
+   "bar": 34.0024,
    "take": "v5_thunder",
    "in": 0.065,
    "_": "the Thunderclap"
   },
   {
-   "bar": 22.9995,
+   "bar": 35.0021,
    "take": "v5_star",
    "in": 0.08,
    "speed": 2.0,
    "_": "the held drums, one bar: the Star's charge, twice over"
   },
   {
-   "bar": 23.9993,
+   "bar": 36.0019,
    "take": "v5_star",
    "in": 3.95,
    "_": "the hit: the Star's white, its ink, THE STAR"
   },
   {
-   "bar": 24.4023,
+   "bar": 36.4049,
    "take": "v5_star",
    "in": 4.85,
    "_": "the Star's cut down the street, Vee in its debris"
   },
   {
-   "bar": 24.9965,
+   "bar": 36.999,
    "card": "end",
    "_": "> counterstance, the terminal"
   }
@@ -307,11 +480,11 @@
   ],
   [
    8,
-   16
+   24
   ],
   [
    26,
-   36
+   40
   ],
   [
    54,

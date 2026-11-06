@@ -6,6 +6,16 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-06 (chat): the rebuild's caveats
+
+The user, on the rebuild (7a23eebe): "100000 times better, I like this one alot. Small caveats."
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1234 | "Why do we repeatedly see Vee swinging her sword by herself in the club" (2026-11-06, chat, on the rebuild 7a23eebe) | **built** (the trailer lane, CS-144, 2026-11-06): agreed, a bug of the cut. The club take was the club's dance (CS-035: the combat keys are her dance moves), and four windows of it out of context read as a sword swung at nothing. All four cut; the club is not in the trailer (its dance needs its room and its song to read) |
+| FB-1235 | "Audio cuts out during mass parry" (2026-11-06, chat) | **built** (the trailer lane, CS-144, 2026-11-06): measured. The Wall's climb ran at twice the speed, and the edit drops a sped take's game sound (sounds can't be sped without pitching them), so the parries' rings vanished exactly where devil 1 is at its quietest (the breakdown, bars 24-31: -25 to -35 dB against the hook's -15). The Wall is now cut at its own speed, its rings under the music |
+| FB-1236 | "The gameplay showcase is very rudamentary, our gameplay system is very extensive and allows for some very cool moments, both in terms of traversal, and combat, and does best when combining both. Litteraly off the top of my head, Clyde has so many shotgun types that can do so many different things, he has a hook, he has a unique parry system, he can slide, high jump, extreme dive, the sun gun. Vee has so many variations of her basic attack combo that can be mixed and matched into so many spectacular moments, she can wall run, she has a grapple, she can slide, her counters can initialise in air, she has sick sheethed animations. There's so much to be shown here..." (2026-11-06, chat) | **built** (the trailer lane, CS-144, 2026-11-06): agreed; the rebuild had the fights and the Counters and little of either kit. Takes that chain traversal into combat (dev/trailer/shots/v6_*): Vee's wall run into the wheel down into a crowd; her slide cut, the leap and the air string; the charged jump and the Star let go 8 m up; the string's variations in one fight (dash-slash, the five cuts to the Fall, the sprint lunge, the held launcher). Clyde's run on his gun (blast, slide, the kick off it, the launch, the meathook, POINT BLANK, the meteor into the crowd); the loader's high jump and the meteor's crater; the ladder in one fight (pump, double barrel, howitzer, the drum as a hose and a jetpack, a meteor out of it); the Gigaflare on the tight camera; his parries by limb and the bullet parry. The song runs longer to hold them, still cut only at its phrases (about 78 s with the end card); dev/trailer/v5/REVIEW.md, "The kit pass" |
+
 ## 2026-11-06 (chat): the verdict on trailer v5
 
 | # | Feedback | Status |

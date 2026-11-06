@@ -1,15 +1,15 @@
 {
- "_": "Every word v5 puts on screen (NOTES.md \u00a75). labels: at a bar, for a span (bars). end: the card's own clock in seconds from the Star's white (2026-11-06: 10.8 s cut to about 8.7: cps 30, shorter gaps).",
+ "_": "Every word v5 puts on screen (NOTES.md §5). labels: at a bar, for a span (bars). end: the card's own clock in seconds from the Star's white (2026-11-06: 10.8 s cut to about 8.7: cps 30, shorter gaps).",
  "labels": [
   {
    "text": "CLYDE",
-   "bar": 6.3,
-   "bars": 0.69
+   "bar": 7.09,
+   "bars": 0.9
   },
   {
    "text": "VEE",
-   "bar": 6.99,
-   "bars": 1.4
+   "bar": 5.98,
+   "bars": 0.8
   }
  ],
  "end": {
@@ -51,7 +51,7 @@
   "afterOut": 0.3,
   "_count": "the whole project's commits on origin/main when the cards are drawn (2026-11-06: --since=2026-10-13 counts from the date at the current hour, 905 or 913 by the clock; the evolution trailer's card said 433)"
  },
- "_labels": "2026-11-06, the user: \"One parry, the lights go out... What game trailer has ever described their fx work in their marketing... really\". The lines that explained the effects (ONE PARRY. THE LIGHTS GO OUT., THE WALL \u00b7 NO SLOW MOTION) are cut; the footage shows them. Left: the heroes' names on their first shots; co-op said once, in the end card's line (CO-OP FOR TWO cut with them).",
+ "_labels": "2026-11-06, the user: \"One parry, the lights go out... What game trailer has ever described their fx work in their marketing... really\". The lines that explained the effects (ONE PARRY. THE LIGHTS GO OUT., THE WALL · NO SLOW MOTION) are cut; the footage shows them. Left: the heroes' names on their first shots; co-op said once, in the end card's line (CO-OP FOR TWO cut with them).",
  "title": {
   "dur": 1.618,
   "type": 0.1,

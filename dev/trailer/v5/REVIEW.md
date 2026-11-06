@@ -77,3 +77,27 @@ and looked at as sheets at 5 frames a second (every shot), about 30 of the 97 se
   were (the user: "everything except the counters footage"), the Star's Counter (now shown: its white, its ink, the cut down the street).
 - **About 55 s** (the first cut 97 s): what the takes hold that moves and reads, on devil 1's own arc; a feed plays a minute.
 
+
+## The kit pass (2026-11-06, the user on the rebuild: "100000 times better ... Small caveats")
+
+- **"Why do we repeatedly see Vee swinging her sword by herself in the club":** the club take was the club's dance (CS-035: the combat
+  keys are her moves there), and four windows of it out of context read as a blade swung at nothing. All four cut; no club in the trailer.
+- **"Audio cuts out during mass parry":** measured. The Wall's climb ran at twice the speed and `edit.py` drops a sped take's game sound,
+  so its rings vanished exactly over devil 1's breakdown (bars 24-31, -25 to -35 dB against the hook's -15). The Wall is now five
+  windows at its own speed, its rings under the riser. Rule kept: **no speed on a shot whose sound carries it.**
+- **"The gameplay showcase is very rudamentary ... does best when combining both":** takes that chain traversal into combat, each a
+  `shots/v6_*.js` on the game's tight camera (fov 45, distance 0.7), recorded at 4K from main (7a23eebe):
+  - Vee: `v6_vee_wall` (a Long Streets wall run, off it, the wheel down into the swordsmen); `v6_vee_draw` (sheathed, the draw-cut
+    through a line, the grapple yank, the catch, the air string); `v6_vee_slide` (the slide cut, the wheel); `v6_vee_strings` (the
+    dash-slash, the string, the sprint lunge, the held launcher); `v6_vee_sky` (the charged jump, parrying while it charges, the Counter
+    charged in the air: "her counters can initialise in air").
+  - Clyde: `v6_clyde_flow` (the blast, the slide, the gun kicking it off, the launch, the meathook, POINT BLANK, the meteor);
+    `v6_clyde_high` (the loader's high jump out of a crowd, the meteor's crater); `v6_clyde_rungs` (pump, double barrel, howitzer, the
+    drum as a hose and a jetpack, a meteor out of it); `v6_clyde_sun` (the Gigaflare on the tight camera); `e_y_parry` (his parries by
+    limb, re-recorded on main).
+  - Tried and dropped: the night set's wall (it no longer collides on main: the wall run moved to a Long Streets building wall), the
+    first trailer's bullet parry, grapple and draw-cut takes (on main their Love Town set is near black and they read tiny).
+- **The cut:** devil 1 longer, still only at its phrase lines (bars 1-3, 8-23, 26-39, 54-55, 59-62: about 78 s with the end card): the
+  groove holds the two kits, the breakdown the parries and the Wall, the drop the big moves (the cannon on the drop, the jetpack's
+  meteor, the air charge, the Gigaflare), the hook at its loudest the Counters, the held drums the Star. Every marked hit snapped to a
+  beat by its own in-point (`plan.json`).
