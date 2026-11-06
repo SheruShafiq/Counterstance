@@ -1,0 +1,43 @@
+{
+ "_": "v5 trailer music, take 2 (2026-11-06): the game's own score on devil 1's grid (124 BPM, E; a bar 1.9355 s). Bars from 0. NOTES.md has the shot list on these bars.",
+ "bpm": 124, "bars": 49, "tail": 8.0, "rms_db": -11.5, "loop0": 0,
+ "files": {
+  "bed": "music/combat/bed.flac", "pulse": "music/combat/pulse.flac", "drive": "music/combat/drive.flac", "hook": "music/combat/hook.flac",
+  "stabs": "music/combat/stabs.flac", "lead": "music/combat/lead.flac", "in": "music/combat/in.flac", "stab": "music/combat/stab.flac",
+  "rise": "music/combat/rise.flac", "hit": "music/combat/hit.flac", "end": "music/combat/end.flac",
+  "pull": "music/title-pull.wav", "wide": "music/title-wide.wav", "dance": "music/club/dance.flac"
+ },
+ "events": [
+  {"_": "A. the hook, bars 0-1: the full band, cut by the parry on beat 4 (the game's own parry cut), back on the choir stab"},
+  {"kind": "loop", "file": "bed",   "a": 0, "b": 1, "fin": 0}, {"kind": "loop", "file": "pulse", "a": 0, "b": 1, "fin": 0},
+  {"kind": "loop", "file": "drive", "a": 0, "b": 1, "fin": 0}, {"kind": "loop", "file": "hook",  "a": 0, "b": 1, "fin": 0},
+  {"kind": "loop", "file": "stabs", "a": 0, "b": 1, "fin": 0}, {"kind": "loop", "file": "lead",  "a": 0, "b": 1, "fin": 0},
+  {"kind": "cut", "at": 0.75, "dur": 0.35},
+  {"kind": "shot", "file": "stab", "at": 0.75, "off": 0.35, "db": -2},
+  {"_": "B. the title and the descent, bars 2-9: the title's own pieces (pull on the key, wide on the bloom)"},
+  {"kind": "piece", "file": "pull", "at": 2, "dur": 14.5, "fin": 0.3, "fout": 1.5},
+  {"kind": "piece", "file": "wide", "at": 6, "dur": 8.8, "db": -1, "fin": 0.2, "fout": 1.6},
+  {"_": "C-D. the pickup's crash on bar 10, then the fight score's layers by heat: bed+pulse, +drive at 14"},
+  {"kind": "shot", "file": "in", "at": 10, "pre": 1.9355},
+  {"kind": "loop", "file": "bed",   "a": 10, "b": 14, "loop0": 10},
+  {"kind": "loop", "file": "pulse", "a": 10, "b": 46, "loop0": 10},
+  {"kind": "loop", "file": "bed",   "a": 14, "b": 22, "loop0": 10, "db": -4},
+  {"kind": "loop", "file": "drive", "a": 14, "b": 46, "loop0": 10},
+  {"_": "E. the fight, +hook at 22; the parry cuts the band at bar 26 and the stab brings it back"},
+  {"kind": "loop", "file": "hook",  "a": 22, "b": 34, "loop0": 10},
+  {"kind": "cut", "at": 26, "dur": 0.35}, {"kind": "shot", "file": "stab", "at": 26, "off": 0.35, "db": -4},
+  {"_": "F. the Wall, +stabs at 30"},
+  {"kind": "loop", "file": "stabs", "a": 30, "b": 34, "loop0": 10},
+  {"_": "G. the club, bars 34-37: devil 1 as the club's song"},
+  {"kind": "loop", "file": "dance", "a": 34, "b": 38, "loop0": 34, "db": -1.5},
+  {"_": "H. the peak, bars 38-45: the full band with the lead"},
+  {"kind": "loop", "file": "hook",  "a": 38, "b": 46, "loop0": 10, "db": 1},
+  {"kind": "loop", "file": "stabs", "a": 38, "b": 46, "loop0": 10, "db": 1},
+  {"kind": "loop", "file": "lead",  "a": 38, "b": 46, "loop0": 10, "db": 1.5},
+  {"kind": "loop", "file": "bed",   "a": 38, "b": 46, "loop0": 10, "db": -5},
+  {"_": "I. the Star: the rise, a half-beat of nothing, the hit and the end's gong on bar 46"},
+  {"kind": "shot", "file": "rise", "at": 46, "pre": 7.03, "db": -3},
+  {"kind": "cut", "at": 45.75, "dur": 0.48},
+  {"kind": "shot", "file": "hit", "at": 46}, {"kind": "shot", "file": "end", "at": 46, "db": -1}
+ ]
+}

@@ -1,5 +1,18 @@
 # The trailer (dev only, not shipped)
 
+**Version 5 (2026-11-06, in progress; the plan, the review and the music in `v5/NOTES.md`):** recorded on any machine against a snapshot
+of origin/main (`node snap.mjs`: a `git archive` in `~/.cs-trailer/snap` served on :8767; `snap.sh` was the Mac's and made a worktree,
+which the git door refuses; `snap.mjs --tools` re-copies lib.js and sets.js after an edit). The recorder now plays the live site's own
+defaults (`?shared`: js/defaults.js, the town's light, the parry's glow, the fov), keeps its clean profile (hints, rain and the stand-in
+off: the `_m5` mark), and `SHOT.notes: false` keeps the HUD but not its passing notes; `told` marks the once-a-session lines as said.
+**Dry runs anywhere:** `node drybatch.mjs [--every 15] shot1 shot2 ...` (a sheet each, `out/dry/<shot>.jpg`, one line per take with its
+errors; `drysheet.py` makes the sheet). **The cut:** `v5/score.py` builds the music from the game's own files on devil 1's grid
+(`v5/score.json`, bars), `v5/cards.mjs` draws the labels and the end card in the game's fonts (`v5/words.json`: every word), `v5/keys.py`
+types its keys, `v5/edit.py` cuts `v5/cut.json` (shots on bars, impact frames on bars, each take's own sound under the music, -14 LUFS).
+**Learned:** never a one-letter global in a take (`R` is the renderer, `A` the animations; `P`, `Q`, `E`, `K` are the game's too: a take
+that named an enemy `R` drew black frames); Love Town's pads no longer fire and `Level` is gone, so v5 shoots in the real places
+(`town(place, ...)`), the Arcade's rooftop (`arena()`) and the story's own starts (`Campaign.start`).
+
 **Version 3 (2026-10-12, rejected: unfinished story footage, a made-up clock):** `edit4.py` → `out/counterstance_trailer_v3.mp4`, cut to `music/A disgusting look.mp3` (decode it to `out/adl.wav`; its grid and the last section are in `out/adl_grid.json`; that file's `mute` is v3's own invention: the song has no silence at 59.2 s, only a one-bar drum drop, 59.19-61.47). The cut is `cut4.json` (timeline seconds; `B(t)` is a time in the song's last section), the words `text4.json`; every shot is in today's Tombaugh with the classic sounds. Record against a snapshot of `origin/main` with `snap.sh` (so another session's half-done work never lands in a recording), one shot at a time with `batch.sh` (the recorder refuses a second run, and its browser never outlives it). Co-op shots (`SHOT.coop`) link a second page through the game's own Net and step it in lockstep. Note: the page's `requestAnimationFrame` is the recorder's queue, so Playwright's `waitForFunction` (which polls on it) never re-checks: poll from Node instead.
 
 **The gameplay showcase (2026-10-02):** `edit3.py` → `out/counterstance_showcase.mp4`: extreme play in long takes (the `x_*` shots: `x_sky` the 250 m launch and dive, `x_wall` the streak past 100, `x_rush` five burns and the spin, `x_chain` one chain into the Star), no cards, cut to Mechanical Tension.

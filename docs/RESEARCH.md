@@ -3364,3 +3364,36 @@ key pose, full credit inside, falling away between, a trainer mode with no score
 **What it gives the club:** each press plays at once and only its grade depends on the beat; the beat lives in the body's groove and the
 room (Vee's own dance, VEE_MOTION §10, under her moves); the accent a short gather and a release into a held shape; the one prompt line,
 then the room teaches.
+
+## Trailer craft and the platforms the trailer goes to (2026-11-06, trailer v5)
+
+**Asked:** the user, 2026-11-05: "a sick hype trailer showing all functionalities and aspects of the game ... made like it's the first one
+... the trailer should get the viewer extremely excited" (for LinkedIn, Reddit, sometimes Hacker News). A Haiku research pass, every claim
+with its source; what was not reachable is said.
+
+- **Gameplay first, no logo up front.** Derek Lieu: "Starting strong as an unknown game means starting with gameplay"; logos no more than
+  a second each, and at the end ([Lieu, 2022](https://derek-lieu-yrd2.squarespace.com/blog/2022/9/26/three-ways-to-think-of-game-trailers);
+  [Lieu, 2023](https://derek-lieu-yrd2.squarespace.com/blog/2023/3/11/i-made-the-worst-firewatch-trailer-ever)).
+- **The first two seconds, sound off.** LinkedIn: "Some videos on LinkedIn may play automatically without sound as you scroll"
+  ([LinkedIn help](https://www.linkedin.com/help/linkedin/answer/a565326)); TrailerFarm's rule of thumb, 1.6 s to grab a viewer
+  ([Keywords/TrailerFarm, 2025](https://www.keywordsstudios.com/en/5-top-indie-trailer-tips-from-my-14-years-of-trailer-making/)). The
+  often-quoted sound-off shares are self-reported (85% of Facebook views, Digiday 2016; 92% on mobile, Verizon/Publicis 2019): no
+  independent recent study was found.
+- **Length.** TrailerFarm: 60 s good, 90 s the outer limit; Steam Page Analyzer's 60-90 s is convention, not measured. X's standard
+  accounts stop at 140 s and 512 MB ([X help](https://help.x.com/en/using-x/premium-longer-videos), excerpt); Reddit 15 min; LinkedIn page
+  video up to 10 min, aspect 1:2.4 to 2.4:1 ([LinkedIn help](https://www.linkedin.com/help/linkedin/answer/a1311816)).
+- **Cutting.** Sync action to the beat; layer the impacts; let shots breathe; "Don't cut fast for the sake of cutting fast" (shot lengths
+  run 1.3 s to 4.25 s across his examples) ([Lieu, 2024](https://derek-lieu-yrd2.squarespace.com/blog/2024/5/5/professional-video-editing-tidbits);
+  [Lieu, 2023](https://derek-lieu-yrd2.squarespace.com/blog/2023/4/23/more-trailer-editing-is-not-better-trailer-editing)). One
+  player-perspective shot early, at most a couple of debug-camera shots.
+- **Words.** No hype words, "show the game is good, don't tell"; one line at a time, two lines at most. End on the strongest image, then a
+  slate with the title and the playable link.
+- **Hacker News** wants the playable thing ("Show HN is for something you've made that other people can play with"), not a video
+  ([HN](https://news.ycombinator.com/showhn.html)).
+- **"Made by one person"** framed A Game About Digging A Hole's viral clip ([Spilled, 2025](https://spilled.gg/a-game-about-digging-a-hole));
+  no evidence was found either way for stats cards or terminals on LinkedIn.
+- **Not reached:** Reddit's and X's help pages (403), Lieu's GDC 2019 talk (members only), Mark Cooke / Trailer Cooks.
+
+**What v5 does with it** (dev/trailer/v5/NOTES.md): a parry with the lights going out in the first 1.5 s (readable muted), the title's own
+`> counterstance` as the only logo, ~98 s (the user's "every feature" over the 60-90 s norm, under X's 140 s), labels lower left one at a
+time, the end card a typed fact sheet with the URL (the evolution trailer's, which the user published).

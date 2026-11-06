@@ -1,0 +1,81 @@
+// Dev-only: v5's cards, drawn in the game's own type (Google Fonts, as index.html loads them) by a headless page through dev/headless.mjs:
+//   the labels (lower left, the HUD's voice: Rajdhani over a dark slant), RGBA PNGs   → out/v5/cards/label_<n>.png
+//   the end: "> counterstance" (the title screen's own wordmark) black on the Star's white, then the white goes, the mark lifts and a
+//   terminal session types itself out (the evolution trailer's end card, evolution/edit/endterm.mjs, rewritten for v5)  → out/v5/cards/end/
+//   and its keystrokes' times (end_events.json) for the typing sounds.
+//   node dev/trailer/v5/cards.mjs [labels|end]            (both by default; the words are the plan's: v5/NOTES.md §5)
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { playwright } from '../../headless.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, '..', 'out', 'v5', 'cards'), FPS = 60;
+const plan = JSON.parse(fs.readFileSync(path.join(HERE, 'words.json'), 'utf8'));
+const what = process.argv[2] || 'all';
+fs.mkdirSync(OUT, { recursive: true });
+const FONTS = `@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Rajdhani:wght@600;700&display=block');`;
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+
+const pw = playwright(); const browser = await pw.chromium.launch(); const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+
+if (what === 'all' || what === 'labels') {
+  // the HUD's voice: Rajdhani 700, tracked, the paper colour, a dark slanted backing and the red underline (gfx.py's label, in the game's font)
+  const css = `${FONTS} *{margin:0;padding:0} html,body{width:1920px;height:1080px;background:transparent}
+    .lab{position:absolute;left:92px;bottom:118px;padding:12px 26px 12px 22px;background:rgba(6,5,9,.62);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);
+      font:700 34px/1 Rajdhani,sans-serif;letter-spacing:.14em;color:#f4efe4}
+    .lab i{position:absolute;left:0;bottom:-5px;height:4px;width:min(100%,260px);background:#ff3a55}`;
+  await page.setContent(`<html><head><style>${css}</style></head><body></body></html>`, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  for (const [i, L] of plan.labels.entries()) {
+    await page.evaluate((h) => { document.body.innerHTML = h; }, `<div class="lab">${esc(L.text)}<i></i></div>`);
+    await page.waitForTimeout(50); await page.screenshot({ path: path.join(OUT, `label_${i}.png`), omitBackground: true });
+  }
+  console.log('labels', plan.labels.length);
+}
+
+if (what === 'all' || what === 'end') {
+  const E = plan.end, SESSION = E.session;
+  const T_WHITE = E.white, T_LIFT = E.lift, LIFT_DUR = 0.55, T_TYPE = E.type, CPS = 24, ENTER_PAUSE = 0.16, OUT_GAP = 0.05, AFTER_OUT = 0.42, TAIL = E.tail;
+  let rnd = 7; const rand = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+  const events = [], lines = []; let t = T_TYPE;
+  for (let i = 0; i < SESSION.length; i++) {
+    const [kind, text] = SESSION[i];
+    if (kind === 'cmd') {
+      const L = { kind, text, start: t, chars: [] }; lines.push(L);
+      for (let c = 0; c < text.length; c++) { L.chars.push(t); events.push({ t: +t.toFixed(4), type: text[c] === ' ' ? 'space' : 'key' }); t += (1 / CPS) * (0.6 + rand() * 0.9) + (text[c] === ' ' ? 0.03 : 0); }
+      t += ENTER_PAUSE; events.push({ t: +t.toFixed(4), type: 'enter' }); L.enter = t; t += 0.12;
+    } else { lines.push({ kind, text, start: t }); t += OUT_GAP; if (i + 1 >= SESSION.length || SESSION[i + 1][0] === 'cmd') t += AFTER_OUT; }
+  }
+  const promptAt = t, DUR = promptAt + TAIL;
+  const css = `${FONTS} *{margin:0;padding:0;box-sizing:border-box}
+    html,body{width:1920px;height:1080px;overflow:hidden;font-family:"JetBrains Mono",monospace}
+    #logo{position:absolute;left:50%;white-space:pre;letter-spacing:-.02em;font-weight:300;transform:translate(-50%,-50%)}
+    #logo .p{opacity:.45;margin-right:.35em}
+    .cur{display:inline-block;width:.6em;height:1.05em;vertical-align:-.2em;margin-left:.08em}
+    #term{position:absolute;left:520px;top:330px;font:400 25px/1.72 "JetBrains Mono";white-space:pre;color:#f2f1ec}
+    .ps{color:rgba(242,241,236,.45)} .out{color:rgba(242,241,236,.72)}`;
+  const frame = (tt) => {
+    // on the white: black ink; the white falls away to black over 0.6 s from T_WHITE, the ink turning to paper with it
+    const w = 1 - ease((tt - T_WHITE) / 0.6), bg = Math.round(255 * w), ink = Math.round(242 - 242 * w);
+    const k = ease((tt - T_LIFT) / LIFT_DUR), size = 112 + (60 - 112) * k, top = 47 + (17 - 47) * k;
+    const blink = Math.floor(tt * 2) % 2 === 0 ? 1 : 0, col = `rgb(${ink},${ink},${Math.round(ink * 0.975)})`;
+    let html = `<div id="logo" style="top:${top}%;font-size:${size}px;color:${col}"><span class="p">&gt;</span>counterstance${tt < T_TYPE ? `<span class="cur" style="background:${col};opacity:${blink}"></span>` : ''}</div>`;
+    let term = '', placed = false;
+    for (const L of lines) {
+      if (tt < L.start) break;
+      if (L.kind === 'cmd') { const n = L.chars.filter((c) => c <= tt).length; term += `<span class="ps">$ </span>${esc(L.text.slice(0, n))}`; if (tt < L.enter) { term += '<span class="cur" style="background:#fff"></span>'; placed = true; break; } term += '\n'; }
+      else term += `<span class="out">${esc(L.text)}</span>\n`;
+    }
+    if (!placed && tt >= promptAt) term += `<span class="ps">$ </span><span class="cur" style="background:#fff;opacity:${blink}"></span>`;
+    return { bg: `rgb(${bg},${bg},${bg})`, html: html + `<div id="term">${term}</div>` };
+  };
+  const dir = path.join(OUT, 'end'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  await page.setContent(`<html><head><style>${css}</style></head><body></body></html>`, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  const n = Math.round(DUR * FPS);
+  for (let i = 0; i < n; i++) { await page.evaluate((f) => { document.body.style.background = f.bg; document.body.innerHTML = f.html; }, frame(i / FPS)); await page.screenshot({ path: path.join(dir, `k${String(i).padStart(4, '0')}.png`) }); }
+  fs.writeFileSync(path.join(OUT, 'end_events.json'), JSON.stringify({ dur: DUR, events }, null, 1));
+  console.log('end', n, 'frames,', DUR.toFixed(2), 's,', events.length, 'key events');
+}
+await browser.close();

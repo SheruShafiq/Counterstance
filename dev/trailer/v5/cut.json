@@ -1,0 +1,26 @@
+{
+ "_": "v5's cut on the music's bars (take 2, score.json; a bar 1.9355 s). A shot runs from its bar to the next one's. 'hit': [take seconds, bar] lands that frame of the take on that bar. 'game': the take's own sound under the music (0.55 the evolution trailer's level). DRAFT: the in-points are the dry runs'; set from the recorded takes' logs and lum.py before the cut.",
+ "bpm": 124, "raw": "out/v5/raw", "game": 0.55, "music": 1.0, "lufs": -14.0, "end_bar": 50.6, "tail": 0.0, "keys": "out/v5/cards/end_keys.wav",
+ "shots": [
+  {"bar": 0,    "take": "v5_hook",      "hit": [1.20, 0.75], "game": 0.9, "_": "the brute's slam parried on the music's cut (bar 0.75): the lights out"},
+  {"bar": 2,    "take": "n_title",      "in": 0.4,  "game": 0, "_": "Earth and its beam, > counterstance typing"},
+  {"bar": 4,    "take": "n_title",      "in": 6.0,  "speed": 5.0, "game": 0, "_": "the pull back over the solar system, five times over"},
+  {"bar": 6,    "take": "v5_descent",   "in": 0.0,  "speed": 1.5, "game": 0, "_": "Pluto, the dive through the haze and the dome's glass into the street"},
+  {"bar": 10,   "take": "v5_chapel",    "in": 0.5,  "game": 0.5, "_": "the wedding night, 23:57: the two of them out of the chapel"},
+  {"bar": 14,   "take": "v5_bigair",    "in": 0.0,  "_": "the charged jump's launch on the drive's entrance, the dive, the landing's wave"},
+  {"bar": 16,   "take": "v5_vee_run",   "in": 0.4,  "_": "the rush down the Long Streets (take to write: the latched sprint, the coil, five burns)"},
+  {"bar": 18,   "take": "v5_clyde_run", "in": 0.0,  "_": "Clyde on his blasts down the street"},
+  {"bar": 20,   "take": "v5_clyde_run", "hit": [7.0, 21.0], "_": "the meteor down into the street, its ink frame on bar 21"},
+  {"bar": 22,   "take": "v5_vee_fight", "in": 0.0,  "_": "from the scabbard: the draw, the string, the launcher, the air string, the plunge"},
+  {"bar": 26,   "take": "v5_tells",     "hit": [0.82, 26.0], "game": 0.8, "_": "the three tells parried; the first on the music's cut"},
+  {"bar": 28,   "take": "v5_clyde_parry", "in": 0.2, "game": 0.8, "_": "his lit arm, the lights on"},
+  {"bar": 30,   "take": "v5_wall",      "in": 3.0,  "game": 0.6, "_": "the Wall past 100"},
+  {"bar": 34,   "take": "v5_club",      "in": 0.4,  "game": 0.25, "_": "the club at its height (the club's song is the music here)"},
+  {"bar": 38,   "take": "v5_clyde_kit", "hit": [5.75, 39.0], "_": "the slug, then the cannon's ink frame on bar 39"},
+  {"bar": 40,   "take": "v5_coop",      "in": 4.0,  "_": "co-op: IN STEP, the catch"},
+  {"bar": 42,   "take": "v5_flame",     "hit": [3.5, 43.0], "_": "the Flame Dance's dragon, its pink line art on bar 43"},
+  {"bar": 43,   "take": "v5_thunder",   "in": 0.0,  "_": "the Thunderclap's strike"},
+  {"bar": 44,   "take": "v5_star",      "hit": [3.8, 46.0], "_": "the Star: the pillar, the release, its ink white on bar 46"},
+  {"bar": 46,   "card": "end", "_": "> counterstance on the white, the terminal"}
+ ]
+}

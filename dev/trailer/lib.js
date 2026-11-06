@@ -32,7 +32,7 @@ const rafQ = window.__rafQ || []; window.requestAnimationFrame = (f) => { rafQ.p
 // frame is a fresh one (no blended frames); SHOT.rate(t) sets it per recorded frame, window.__gt is the game's seconds since recording began
 window.__rate = 1; window.__gt = 0;
 window.sm01 = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; // a smoothstep for speed ramps
-window.__step = () => { window.__t += 1000 / 60 * window.__rate; if (window.__clean) HUD.notes.length = 0; Game.frame(window.__t); fire(); const q = rafQ.splice(0); for (const f of q) { if (window.__gameRaf && f.toString() === window.__gameRaf) continue; try { f(window.__t); } catch (e) { __errs.push('raf ' + e); } } };
+window.__step = () => { window.__t += 1000 / 60 * window.__rate; if (window.__clean || window.__noNotes) HUD.notes.length = 0; Game.frame(window.__t); fire(); const q = rafQ.splice(0); for (const f of q) { if (window.__gameRaf && f.toString() === window.__gameRaf) continue; try { f(window.__t); } catch (e) { __errs.push('raf ' + e); } } };
 // SHOT.timescale (2026-10-13, the evolution trailer) drives the same clock (__rate); while it slows, each frame runs exactly ONE 120 Hz sim
 // step shortened to that frame's share of game time (a 1/240 s frame would otherwise step every OTHER frame: positions 0, 9, 0, 9 cm, a
 // judder). Only for timescale shots (window.__smooth); SHOT.rate shots are untouched.
@@ -127,6 +127,9 @@ window.__record = async (S) => {
   const _isOff = Function.prototype[Symbol.hasInstance];
   Object.defineProperty(OfflineAudioContext, Symbol.hasInstance, { configurable: true, value: (o) => o !== actx && _isOff.call(OfflineAudioContext, o) });
   window.__clean = (S.hud || 'clean') === 'clean'; window.__smooth = S.smooth !== false && !!S.timescale && !S.coop;
+  // notes: false (v5, 2026-11-06): the HUD on, but not its passing notes (the streak's tier perks, "A STREAK ISN'T SPENT ...": long teaching
+  // lines at the right edge on every tier-up); told: the once-a-session explanations marked as already said, as a player's tenth hour has them
+  window.__noNotes = S.notes === false; if (S.told !== false) { Game.toldStreak = true; }
   S.setup && S.setup();
   if (S.coop && window.__guestSetup) await window.__guestSetup();
   Sound.init(); Sound._force(true); // a suspended offline clock still takes sounds
@@ -140,7 +143,9 @@ window.__record = async (S) => {
   const scaleAt = (k, t) => { if (k < P || !S.timescale || S.coop) return 1; const v = typeof S.timescale === 'function' ? S.timescale(t) : S.timescale; return Math.max(0.02, Math.min(8, +v || 1)); };
   const one = async (k) => {
     window.__frameK = k;
-    try { if (S.rate) window.__rate = k >= P ? Math.max(0.02, S.rate((k - P) / 60)) : 1; } catch (e) { __errs.push('rate ' + e); window.__rate = 1; } // (a throw here would stall the recorder until its watchdog) window.__gt = k <= P ? (k - P) / 60 : window.__gt + window.__rate / 60;
+    // (a throw in rate() would stall the recorder until its watchdog; __gt sat after this comment on its line until 2026-11-06, so it never ran)
+    try { if (S.rate) window.__rate = k >= P ? Math.max(0.02, S.rate((k - P) / 60)) : 1; } catch (e) { __errs.push('rate ' + e); window.__rate = 1; }
+    window.__gt = k <= P ? (k - P) / 60 : window.__gt + window.__rate / 60;
     window.__ts = scaleAt(k, (k - P) / 60); if (S.timescale) window.__rate = window.__ts; // SHOT.timescale rides the same clock
     if (k >= P) { slowAt.push(window.__ts); if (k > P) gt += window.__ts / 60; } else gt = 0;
     try { if (S.script) __runScript(S); S.each && S.each(k, (k - P) / 60, S.timescale ? gt : window.__gt); } catch (e) { __errs.push('each ' + e.stack); }

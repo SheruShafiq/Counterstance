@@ -62,14 +62,19 @@ page.on('console', (m) => { if (['error', 'log', 'warning'].includes(m.type())) 
 await page.addInitScript(() => {
   localStorage.clear();
   // rain 0: no rain/wind bed in a shot's sound (one ambience runs under the whole cut); newsAtLaunch off: no What's new panel over the title
-  localStorage.setItem('cs3_settings_v1', JSON.stringify({ _m2: 1, hints: false, rain: 0, cinematic: true, newsAtLaunch: false }));
+  // (_m3 and _m5 too since 2026-11-06: without the marks, input.js's DefaultsSync.load drops every shared key here, so hints and rain
+  // came back on; partner off: the solo campaign's stand-in would join every take in a place)
+  localStorage.setItem('cs3_settings_v1', JSON.stringify({ _m2: 1, _m3: 1, _m5: 1, hints: false, rain: 0, cinematic: true, newsAtLaunch: false, partner: false }));
   // requestAnimationFrame from the first script on: callbacks wait for the recorder's clock (lib.js runs them each step), so a loop
   // that started at load (the title's) is still alive when recording begins
   window.__rafQ = []; window.requestAnimationFrame = (f) => { window.__rafQ.push(f); return window.__rafQ.length; };
 });
 // a whole-page frame (the title's HTML over its canvas)
 await page.exposeFunction('__screen', async () => { const b = await page.screenshot({ type: 'jpeg', quality: 93 }); if (!ff) startFF(); frames++; await new Promise((r) => ff.stdin.write(b, r)); });
-await page.goto('http://localhost:8767/');
+// ?shared: the user's defaults (js/defaults.js, what the live site plays: the town's light, the parry's glow, the hit-stop, the fov...);
+// the harness skips them under Playwright unless asked (input.js DefaultsSync.init), so takes before 2026-11-06 played the code's numbers
+const URL0 = 'http://localhost:8767/' + (process.env.NOSHARED ? '' : '?shared');
+await page.goto(URL0);
 await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined', null, { timeout: 60000 });
 await page.evaluate(async (port) => { window.__CAP = 'http://127.0.0.1:' + port; await import('/dev/trailer/lib.js?v=' + Date.now()); }, PORT);
 await page.addScriptTag({ content: fs.readFileSync(shotFile, 'utf8') });
@@ -80,7 +85,7 @@ if (await page.evaluate(() => !!(window.SHOT && window.SHOT.coop))) {
   guest = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
   guest.on('pageerror', (e) => console.log('guest pageerror', e.message));
   guest.on('console', (m) => { if (['error', 'log'].includes(m.type())) console.log('guest:', m.text().slice(0, 300)); });
-  await guest.goto('http://localhost:8767/');
+  await guest.goto(URL0);
   await guest.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined', null, { timeout: 60000 });
   await guest.evaluate(async () => { window.__CAP = ''; await import('/dev/trailer/lib.js?v=' + Date.now()); R.render = () => {}; });
   await guest.addScriptTag({ content: fs.readFileSync(shotFile, 'utf8') });

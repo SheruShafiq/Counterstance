@@ -6,6 +6,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-05 (HQ's brief): the hype trailer, v5
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1230 | "I don't want a tailored trailer. Just the same shit we do usual, a sick hype trailer showing all functionalities and aspects of the game every single time ... So every trailer should be made like it's the first one. There's plenty to learn from our first ever released trailer and the last released trailer. I am very happy with both of them. THe last one in terms of quality ... Critically review every aspect of the game, the trailer should get the viewer extremely excited." (2026-11-05, HQ's brief: dev/refs/lanes/2026-11-05-trailer.md) | **in progress** (the trailer lane, CS-144, 2026-11-06): both trailers studied (the showcase from its cut list, the evolution trailer frame by frame); the game reviewed on main with the live site's defaults, the weak list sent to HQ (the cycle's hop to the chapel, the streak's notes with hints off, the hero lost in a crowd, the Wall's whiteout, the Gigaflare from behind, the taken's lime wrist rings, the Star's trench, a capsule in the club); the plan sent for the user's OK: devil 1 arranged from the game's own score (three of the music folder's songs are references without rights), about 98 s, every word listed (dev/trailer/v5/NOTES.md); the takes prepared as dry runs, nothing recorded |
+
 ## 2026-11-02 (Codex): continue the remaining Vee review
 
 | # | Feedback | Status |

@@ -199,5 +199,5 @@ window.startSet = (x, z, yaw = Math.PI, y = null) => {
   Player.init(x, z); Player.y = y ?? World.groundAt(x, z); Player.yaw = yaw; Player.apexY = Player.y; Player.fig.setVisible(true);
   for (const r of [Player.scarf, Player.hair, ...Player.tails]) r.reset(x, Player.y + 1.2, z);
   Cam.yaw = yaw + Math.PI; Cam.look.set(x, Player.y + 1.3, z); Cam.pos.set(x - Math.sin(yaw) * 4, Player.y + 2, z - Math.cos(yaw) * 4);
-  Level.lastSafe = { x, y: Player.y, z };
+  if (typeof Level !== 'undefined') Level.lastSafe = { x, y: Player.y, z }; // (Level is gone from the game since the campaign's places: 2026-11-06)
 };

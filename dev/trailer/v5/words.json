@@ -1,0 +1,21 @@
+{
+ "_": "Every word v5 puts on screen (NOTES.md §5), as proposed to HQ on 2026-11-06; the user's OK pending. labels: at a bar, for a span (bars). end: the card's own clock in seconds from the Star's white.",
+ "labels": [
+  {"text": "VEE, THE BLADE", "bar": 14.25, "bars": 1.6},
+  {"text": "CLYDE, THE GUN", "bar": 18.25, "bars": 1.6},
+  {"text": "ONE PARRY. THE LIGHTS GO OUT.", "bar": 26.1, "bars": 1.8},
+  {"text": "THE WALL · NO SLOW MOTION", "bar": 30.25, "bars": 1.8},
+  {"text": "CO-OP FOR TWO", "bar": 40.1, "bars": 1.6}
+ ],
+ "end": {
+  "white": 1.6, "lift": 2.0, "type": 2.7, "tail": 1.6,
+  "session": [
+   ["cmd", "counterstance --play"],
+   ["out", "  counterstance.vercel.app   (free, in your browser)"],
+   ["cmd", "git log --since=2026-10-13 --oneline | wc -l"],
+   ["out", "  913"],
+   ["cmd", "ls models/ textures/ sfx/"],
+   ["out", "  ls: nothing there. it's all code."]
+  ]
+ }
+}
