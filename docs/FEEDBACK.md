@@ -6,6 +6,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-06 (chat): the verdict on trailer v5
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1233 | "The direction is great, but the music cut, the gameplay footage itself, everything except the counters footage really is terrible, awkwardly cut, not sped forward in places nearly as much as you thought it did. You need to review the base footage and gameplay much more critically, frame by frame." (2026-11-06, chat, on the 4K cut 8157cc0b) | **examined** (the trailer lane, CS-144, 2026-11-06): agreed on every count. Reviewed frame by frame (dev/trailer/v5/REVIEW.md): about 30 of the 97 s are near-static or unreadable (the title a near-black still, speed 5 over a part that had stopped, the chapel walk 7.7 s, heroes standing between scripted blows, the default camera wide so the hero is a black figure among black enemies, the Star's Counter cut off); only the Counters' composed shots hold up. The music was a tiling of the fight score's loops, not devil 1 as written. The rebuild's rules are in REVIEW.md |
+
 ## 2026-11-06 (chat): the p(doom) video, a reference for the trailer
 
 | # | Feedback | Status |
