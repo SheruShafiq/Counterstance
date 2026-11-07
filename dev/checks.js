@@ -3544,6 +3544,24 @@ check('the separation without the hold (row 5)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// The room's light after 00:17 (CS-035, FB-1224, the brief's row 1; HQ 2026-11-07: "Give it a source in the room"): before it, the floor
+// beyond the dance floor falls off; after it, two rig heads hang on as work lights over the floor and one over each balcony (where the
+// separation's halves fight), each a pool of light on the ground under it; none of it with Club lights at 0
+check('the work lights after 00:17 (row 1)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, k0 = Settings.get('clubLights');
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Settings.set('clubLights', 1);
+    Campaign.start({ v: 1, place: 'club', stage: 0, clock: 86400, explore: false, serial: 0 }); __run(0.5); const L = ClubLights;
+    if (!L.fall || !(L.fall.material.uniforms.uF.value < 0.7)) bad.push(`the falloff ${L.fall && L.fall.material.uniforms.uF.value}`); if (L.pool.visible) bad.push('a pool before 00:17');
+    Campaign.start({ v: 1, place: 'club', stage: 3, clock: 87600, explore: false, serial: 0 }); __run(0.6);
+    const pu = L.pool.material.uniforms.uPool.value, lit = pu.filter((v) => v.z > 0.2).length, hu = L.halves[0].material.uniforms.uPool.value.filter((v) => v.z > 0.2).length;
+    if (!L.pool.visible || lit < 3) bad.push(`the floor's pools ${lit}`); if (!L.halves.every((h) => h.visible) || hu < 2 || !L.work.visible) bad.push(`the halves' lamps ${hu}`);
+    Settings.set('clubLights', 0); __run(0.2); if (L.pool.visible || L.halves.some((h) => h.visible)) bad.push('pools with Club lights at 0');
+    if (!bad.length) out.push(`the floor falls off beyond the dance floor (to ${RIG.FALL}) · after 00:17 three pools on the floor and one on each balcony · none at Club lights 0`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Settings.set('clubLights', k0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // The club's way in (CS-035, FB-1224 step 0; js/clubdoor.js; the user via HQ, 2026-11-05: "Keep the scanner", one hold): past the rope line
 // the door reads the implant (the warning on the lens, a line of light down the body, no button and no hold); MOTOR OFF not offered on the
 // floor before the counter; at the counter the suits come off (the aside, the suit's lights dark on the body, the objective to the floor);

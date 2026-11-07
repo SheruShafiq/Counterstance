@@ -34,6 +34,13 @@ turns away, inner lines where planes meet, a shade under every body. The dive: n
 babies (sweet, not eerie)? Do the families read as people? Is the pencil the drawing you want, too much hatching or too little? Is the
 dive now near the title's shot?
 
+## The club's light after 00:17, and the room's edges (2026-11-07; CS-035, FB-1224)
+
+Before 00:17 the floor beyond the dance floor (by the door, the bar, under the balconies) is darker; the dance floor as it was. After
+00:17 two of the rig's lamps hang on as flickering work lights over the floor, with the swinging one, and one hangs over each balcony:
+the fights happen in their pools, the figures dark against the lit floor, the room black around them. Settings, Club lights at 0: none.
+Judge: do the police and the halves read better? Do the work lights look like the rig's survivors?
+
 ## The club's separation without the hold (2026-11-07; CS-035, FB-1224)
 
 After 00:17, when the lights come back: no HOLD F any more. Walk close to the other in the dark and the hands find each other by
