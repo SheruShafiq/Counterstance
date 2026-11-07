@@ -16,6 +16,14 @@
 // and hips, his chest: the forms and the rows' lobes scaled out); s: the whole body's size. Heads into height: ~6 at 7, ~7 at 15.
 // The newborn and the toddler are babies, built as babies (BabyFigure below)
 // the age each memory's grown children are, for the bodies made ahead of its cut (Prologue.ahead)
+// the wedding's guests in the pews (the cast lane's Cast.group, 2026-11-07: a crowd of one-offs reads as extras, a pair or a family reads as
+// people who came together): [kind, x off the aisle, the row's z, seed], standing as a church stands for the two coming in (sat, the pews'
+// 1.2 m backs hid everyone, the parents too), turned to the aisle to watch them pass; the back rows left empty (23:41, a small wedding late
+// at night, the rest out on the square)
+const WED_GUESTS = [['pair', -4.2, 18, 401], ['family', 5, 18, 431], ['family', -5.2, 26, 461], ['pair', 3.6, 26, 491], ['pair', -3.4, 30, 521], ['family', 5, 30, 551]];
+const wedGuests = (X, fn) => { for (const [k, dx, z, seed] of WED_GUESTS) fn(Cast.group(k, X + dx, z, Math.PI + (dx < 0 ? -0.55 : 0.55), { seed, wear: 'best' })); };
+// the looks those groups will ask for, without a body: Cast.group's own seed picks, recorded through a stand-in Cast.person
+const wedLooks = () => { const out = [], p0 = Cast.person; Cast.person = (who, x, z, yaw, o) => { out.push([who, o]); return { draw() {} }; }; try { wedGuests(-21, () => {}); } finally { Cast.person = p0; } return out; };
 const AHEAD_AGE = { vending: 'child', robot: 'teen', walk: 'adult', proposal: 'adult', wedding: 'adult' };
 const KID_AGES = {
   baby: { k: 1, s: 0.44, walk: 0, baby: true }, toddler: { k: 1, s: 0.6, walk: 0.55, baby: true }, child: { k: 0.8, s: 0.7, walk: 1.5, run: 3.4 },
@@ -341,7 +349,7 @@ const Prologue = {
     Cam.cine = null; Game.state = 'cutscene'; Player.visible = false; Input.clear();
     if (def.place) { World.load(TOMBAUGH.find((p) => p.id === def.place)); }
     def.enter(M, this); if (this.montage) Descent.join(M, this); // (the montage: each memory joined at its key moment)
-    { const nx = MEMORIES[i + 1], age = nx && AHEAD_AGE[nx.id]; this.aheadQ = age ? ['vee', 'clyde'].map((h) => [h, KID_AGES[age].k]) : []; this.aheadPlace = this.montage && nx && nx.place ? TOMBAUGH.find((p) => p.id === nx.place) : null; this.placeAsked = false; }
+    { const nx = MEMORIES[i + 1], age = nx && AHEAD_AGE[nx.id]; this.aheadQ = age ? ['vee', 'clyde'].map((h) => [h, KID_AGES[age].k]) : []; this.aheadPlace = this.montage && nx && nx.place ? TOMBAUGH.find((p) => p.id === nx.place) : null; this.placeAsked = false; this.aheadLooks = nx && nx.id === 'wedding' && typeof Cast !== 'undefined' && Cast.group ? true : null; }
     if (def.stamp) setTimeout(() => { if (this.M === M) ProUI.set('.pu-stamp', def.stamp(this.hero || 'vee'), true); }, 400);
     if (this.montage && Descent.SLOTS[def.id]) this.link(M);
     setTimeout(() => { const up = () => { if (this.M !== M) return; if (M.f.linking) { setTimeout(up, 16); return; } ProUI.fade(0); }; up(); }, this.montage && Descent.SLOTS[def.id] ? 160 : def.fadeIn ?? 500); // (the veil lifts once the set's programs are linked: link)
@@ -410,6 +418,8 @@ const Prologue = {
   // skin queued as steps, the dry body thrown away), and the steps run 4 ms a frame (js/dress.js); the cut's own build then finds them made
   ahead() { const Q = this.aheadQ; if (DressAhead.q.length) { DressAhead.run(4); return; }
     if (Q && Q.length) { const [h, k] = Q.shift(); DressAhead.on = true; try { kidFigure(h, k).fig.dispose(); } finally { DressAhead.on = false; } return; }
+    // (the wedding's guests: each look built into the cast's cache a frame at a time, Cast.warm, so the cut's Cast.group only places them)
+    const W = this.aheadLooks; if (W === true) { this.aheadLooks = wedLooks(); return; } if (W) { const L = W.shift(); if (L) Cast.warm(L[0], L[1], castPlaceNow()); if (!W.length) this.aheadLooks = null; return; }
     // (then the next memory's place, the robot's yard or the wedding's chapel, built by the Streamer a slice a frame: World.load takes it at the
     // cut, js/streamer.js; it was 160 ms of each of those cuts)
     const P = this.aheadPlace; if (!P || typeof Streamer === 'undefined' || World.layout === P) return;
@@ -421,7 +431,7 @@ const Prologue = {
   skip() { const M = this.M; if (!M) return; if (this.montage && Descent.SLOTS[M.def.id]) { this.fin(); this.finish(true); return; } if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
   // the end of the montage: the chapel doors open on Chapel Square at 23:57, and the campaign takes over (no loading, the same set)
   finish(skipped = false) {
-    Descent.song(false); { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = ''; } this.aheadQ = []; this.aheadPlace = null; DressAhead.q.length = 0;
+    Descent.song(false); { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = ''; } this.aheadQ = []; this.aheadPlace = null; this.aheadLooks = null; DressAhead.q.length = 0;
     this.leave(); this.live = false; removeEventListener('keydown', this.keys, true); ProUI.set('.pu-wait', ''); ProUI.set('.pu-skip', '', false);
     Player.visible = true; Player.scale = 1; if (this.hero) Player.setHero(this.hero, true);
     Campaign.start(null, null, true);
@@ -1113,7 +1123,10 @@ const MEMORIES = [
       f.clyde = Pro.kid(M, 'clyde', 'adult', { x: X - 0.45, z: 38.5, yaw: Math.PI, world: true }); f.vee = Pro.kid(M, 'vee', 'adult', { x: X + 0.45, z: 38.5, yaw: Math.PI, world: true });
       M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde; f.phase = 'aisle'; f.line = -1;
       f.priest = Pro.extra(M, 'priest', { x: X, z: 13.7, yaw: 0, rim: '#f2e6d0' }); f.priest.hold(PD({ hdP: 8, rR: 0.3, aR: 30, yR: -0.25, rL: 0.3, aL: -30, yL: -0.25 }));
-      for (const [x, z, b, rim] of [[X - 5, 22, 'clyde.mom', '#ffd9c0'], [X - 6.2, 22, 'clyde.dad', '#cfe0ff'], [X + 5, 22, 'vee.mom', '#ffc8d0'], [X + 6.2, 22, 'vee.dad', '#d8f0e0']]) { const p = Pro.extra(M, b, { x, z, yaw: Math.PI, rim, wear: 'best' }); p.hold(PD({ hy: -0.45, lean: -6, fRz: 0.42, fLz: 0.42, fRx: 0.14, fLx: -0.14, rR: 0.25, aR: 30, yR: -0.42, rL: 0.25, aL: -30, yL: -0.42 })); } // their parents, in the pews
+      for (const [x, z, b, rim] of [[X - 5, 22, 'clyde.mom', '#ffd9c0'], [X - 6.2, 22, 'clyde.dad', '#cfe0ff'], [X + 5, 22, 'vee.mom', '#ffc8d0'], [X + 6.2, 22, 'vee.dad', '#d8f0e0']]) { const p = Pro.extra(M, b, { x, z, yaw: Math.PI + (x < X ? -0.45 : 0.45), rim, wear: 'best' }); p.hold(PD({ hdP: 6, rR: 0.3, aR: 30, yR: -0.25, rL: 0.3, aL: -30, yL: -0.25 })); } // their parents in the front pews, standing with everyone, hands folded
+      // (on the chapel's floor, as the parents stand: the ground's height there is the roof's; drawn every frame, as the cast's people are, and
+      // never handed to the far tier, which took them for good at the cut, decided from the last memory's camera)
+      if (typeof Cast !== 'undefined' && Cast.group) wedGuests(X, (g) => { for (const p of g) { p.y = 0; p.farAt = 1e3; p.draw(); M.extras.push({ update() { if (!Kid.ff) p.draw(); }, dispose() { p.fig.dispose(); } }); } });
       // the chapel's end wall for the ceremony (the town's chapel stands open at the altar end): warm stone, a round window, candles
       { const wall = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 10.6), new THREE.MeshBasicMaterial({ color: '#2b1d16' })); wall.position.set(X, 5.3, 9.9); M.root.add(wall);
         const rose = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), SetKit.lit('#ffb65c')); rose.position.set(X, 6.6, 9.92); M.root.add(rose); const rg = glowSprite('#ffb65c', 7, 0.35); rg.position.set(X, 6.6, 10.1); M.root.add(rg);

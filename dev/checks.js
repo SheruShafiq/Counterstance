@@ -1611,6 +1611,19 @@ check('prologue-skip', () => {
   } finally { Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(true); Cam.cine = null; __run(0.2); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the pause press skipped the ${first}; the label the device's; the doors held a breath and handed back`) + errsOut() };
 });
+// ── The wedding's guests (the cast lane's Cast.group, 2026-11-07): pairs and families standing in the pews, on the chapel's floor and drawn
+// (they went in at the roof's height, the ground's there, and the far tier hid them for good from the last memory's camera) ──
+check('wedding-guests', () => {
+  const was = Settings.get('storyPrologue'), bad = []; errs0(); let n = 0, shown = 0, low = 0;
+  try {
+    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Player.setHero('vee', true); Prologue.start(); Prologue.hero = 'vee';
+    const g0 = Cast.group, got = []; Cast.group = function (...a) { const r = g0.apply(this, a); got.push(...r); return r; };
+    try { Prologue.go(MEMORIES.findIndex((m) => m.id === 'wedding')); } finally { Cast.group = g0; } __run(0.5);
+    n = got.length; for (const p of got) { if (p.fig.group.visible && p.fig.group.parent) shown++; if (Math.abs(p.y) < 0.2) low++; }
+    if (n < 10) bad.push(`${n} guests`); if (shown < n) bad.push(`${n - shown} of ${n} hidden`); if (low < n) bad.push(`${n - low} of ${n} off the floor`);
+  } finally { window.__descent = false; window.__nosong = false; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `${n} guests in the pews, all on the floor and drawn`) + errsOut() };
+});
 // ── The montage's cuts build nothing heavy (HQ, 2026-11-07, QA's first-hour run: "Each next memory is built at the veil's cut, and the
 // build outlasts the 0.18 s cover", 755-964 ms): every grown child's body is made ahead (no cold head march or skin inside a cut), the
 // robot's yard and the wedding's chapel arrive built by the Streamer, and each cut's set is drawn only once its programs are linked ──
