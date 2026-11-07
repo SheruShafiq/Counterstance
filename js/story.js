@@ -208,10 +208,13 @@ const Story = {
 // partner is linked. Left behind (a sprint, a climb) it catches up out of the camera's sight, never popping in view
 const NightWalk = {
   S: null,
-  on() { return Game.mode === 'campaign' && !Campaign.explore && !Net.connected && (Campaign.place === 'chapel' || Campaign.place === 'approach') && !(typeof Prologue !== 'undefined' && Prologue.live); },
+  // (and on into the club through its vestibule, the same body (HQ, 2026-11-04: "one solo stand-in all night"), till the club's own takes over
+  // when the lights come back at 00:17 (club.js apartInit))
+  on() { return Game.mode === 'campaign' && !Campaign.explore && !Net.connected && (Campaign.place === 'chapel' || Campaign.place === 'approach' || (Campaign.place === 'club' && Campaign.stage === 0 && !!this.S && !(typeof Club !== 'undefined' && Club.scene && Club.scene.sp))) && !(typeof Prologue !== 'undefined' && Prologue.live); },
   tick(dt) {
     this.teach(); if (!this.on()) { if (this.S) this.leave(); return; }
-    const P = Player; if (!this.S || this.S.serial !== Campaign.entry) { this.leave(); const o = P.hero === 'clyde' ? 'vee' : 'clyde'; this.S = { serial: Campaign.entry, held: false, mate: new Kid(o, 'adult', { x: P.x + 0.9, y: P.y, z: P.z + 0.6, yaw: P.yaw, world: true }) }; this.S.mate.anim.setProc((e, out) => { kidPose(e, out); NightWalk.pose(e, out); return out; }, 0.001); }
+    const P = Player; if (this.S && this.S.serial !== Campaign.entry && Campaign.lastSeam) { const sh = Campaign.lastSeam, k = this.S.mate; k.x += sh.dx; k.z += sh.dz; this.S.serial = Campaign.entry; } // (through a seam: carried across, never made again)
+    if (!this.S || this.S.serial !== Campaign.entry) { this.leave(); const o = P.hero === 'clyde' ? 'vee' : 'clyde'; this.S = { serial: Campaign.entry, held: false, mate: new Kid(o, 'adult', { x: P.x + 0.9, y: P.y, z: P.z + 0.6, yaw: P.yaw, world: true }) }; this.S.mate.anim.setProc((e, out) => { kidPose(e, out); NightWalk.pose(e, out); return out; }, 0.001); }
     const S = this.S, k = S.mate;
     if (Game.state === 'play') {
       const rx = -Math.cos(P.yaw), rz = Math.sin(P.yaw), tx = P.x + rx * 0.8 - Math.sin(P.yaw) * 0.3, tz = P.z + rz * 0.8 - Math.cos(P.yaw) * 0.3, dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz);

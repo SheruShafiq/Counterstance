@@ -259,9 +259,14 @@ day2.js, roof.js, cycle.js, chapter4.js, chapter7.js, story.js) calls `Campaign.
 
 0. **Fixes (now, independent):** the linear seam pass, the Road's crowd built in slices or pooled, the first-frame spike profiled. Check:
    `place-change.js` again, no hop's first frame over 50 ms warm.
-1. **Place as an instance plus the sliced build** (1a landed 2026-11-05, §1): behind today's fade at first, so nothing changes for the player. Check: a new
+1. **Place as an instance plus the sliced build** (1a landed 2026-11-05, 1b 2026-11-07, §1): behind today's fade at first, so nothing changes for the player. Check: a new
    `dev/scenarios/seam-walk.js` walks the route and reports the worst frame. Target: none over 17 ms (2× the quiet frame) at 1280×720.
-2. **Airlock seams (8 hops) and the in-place hops (5):** no fade anywhere they run. Check: the walk, both heroes, co-op through the
+2. **Airlock seams (8 hops) and the in-place hops (5):** no fade anywhere they run. **The first, the club's vestibule, landed 2026-11-07**
+   (the first hour's card, `dev/refs/lanes/2026-11-06-seamless.md`, seams 3 and 4): Day 1's street ends in it, the club is entered past
+   its landmark (`Campaign.seamPass`, solo at once, co-op once the one ahead is past it and both are past its gate line), you, the camera
+   and the walk's stand-in carried by the copies' offset (0, 305.65), the clock 00:12 to 00:16 inside it, the club's doors open onto it;
+   its floor one look in both copies and 1 cm over the street's tiles. Walked: `dev/scenarios/seam-walk.js`, `dev/seam-coop.mjs`; the
+   check "the club's vestibule walked". Still: the club's first frame (its 12 dancers on first sight, about 220 ms) waits on `Cast.warm`. Check: the walk, both heroes, co-op through the
    harness's two browsers.
 3. **Open seams and rides (8 hops):** two places drawn at once, the rebase with A in view. Check: the walk plus the draw-cost probe
    (`streets-draws.js`) at the seam.

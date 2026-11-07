@@ -5,8 +5,8 @@
 
 const TOMBAUGH = [
   { id: 'chapel', name: 'Chapel Square', chapter: 'THE CLUB', kind: 'campaign', size: [90, 120], start: [0, 39], exit: [0, -48], gateStyle: 'gate', next: 'approach', note: 'Leave the square for the lower ring.', clock: 86220 },
-  { id: 'approach', name: 'The Long Streets', chapter: 'THE CLUB', kind: 'campaign', size: [66, 520], start: [0, 250], exit: [0, -250], clear: [[-6.5, 6.5, -20, 50]], gateStyle: 'shutter', next: 'club', note: 'Follow the amber signs to the club.', clock: 86400 },
-  { id: 'club', name: 'The Club', chapter: 'THE CLUB', kind: 'campaign', size: [62, 90], start: [0, 34], exit: [0, -37], gate: [0, -33.1], gateH: 3.1, gateW: 7, gateStyle: 'door', clear: [[-14, 14, -31, 28]], next: 'home', note: 'Find the bar at the back of the dance floor.', clock: 87360 },
+  { id: 'approach', name: 'The Long Streets', chapter: 'THE CLUB', kind: 'campaign', size: [66, 520], start: [0, 250], exit: [0, -250], clear: [[-6.5, 6.5, -20, 50]], gateStyle: 'shutter', seamOut: 'vestibule', seamDay1: true, seamClock: [87120, 87360], next: 'club', note: 'Follow the amber signs to the club.', clock: 86400 },
+  { id: 'club', name: 'The Club', chapter: 'THE CLUB', kind: 'campaign', size: [62, 90], start: [0, 34], exit: [0, -37], gate: [0, -33.1], gateH: 3.1, gateW: 7, gateStyle: 'door', seamIn: 'vestibule', seamAt: [0, 41.65], clear: [[-14, 14, -31, 28]], next: 'home', note: 'Find the bar at the back of the dance floor.', clock: 87360 },
   { id: 'home', name: 'Home & the Garage', chapter: 'MORNING', kind: 'campaign', size: [64, 90], start: [0, 33], exit: [0, -35], next: 'yard', note: 'Their workbench, their home, and the jar for two seats.', clock: 108120 },
   { id: 'yard', name: 'The Scrapyard', chapter: 'MORNING', kind: 'campaign', size: [104, 130], start: [0, 51], exit: [0, -53], next: 'ring', note: 'Climb the salvage stacks and cross the crane gantries.', clock: 110400 },
   { id: 'ring', name: 'The Lower Ring', chapter: 'MORNING', kind: 'campaign', size: [90, 180], start: [0, 76], exit: [0, -76], clear: [[-11, 11, -24, 46]], next: 'works', note: 'Market stalls open onto a broad central square.', clock: 151200 },
@@ -47,15 +47,16 @@ const Campaign = {
     const s = exploreId ? { v: 1, place: exploreId, stage: 0, clock: (TOMBAUGH.find((d) => d.id === exploreId) || TOMBAUGH[0]).clock, explore: true, serial: this.serial + 1 } : this.clean(saved) || { v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: this.serial + 1 };
     if (Net.guest_ && !Net.applying) { Net.send('ev', { t: 'campaignReq', save: s, join: !exploreId && (Game.mode !== 'campaign' || Game.state === 'title') }); return; }
     this.enter(s);
-    if (Net.host_) Net.send('ev', { t: 'campaignEnter', save: this.data() });
+    if (Net.host_) Net.send('ev', { t: 'campaignEnter', save: this.data(), seam: this.lastSeam || null });
   },
   enter(s) {
     s = this.clean(s); if (!s) return;
     Object.assign(this, s); this.serial++; this.awaitingHost = Net.guest_;
-    Game.mode = 'campaign'; World.load(this.def); Game.begin(true);
+    const sh = this.seamShift; this.seamShift = null; this.lastSeam = sh;
+    Game.mode = 'campaign'; World.load(this.def); if (sh) this.seamBegin(); else Game.begin(true);
     if (Settings.get('breakables')) { for (const [x, z] of [[-7, 27], [7, 27], [-9, -28], [9, -28]]) if (!World.solidAt(x, 1, z)) Breakables.add('crate', x, 0, z, 0); } this.queue = []; this.fightT = 0; this.syncT = 0; this.dialogue = null; this.lineT = 0; this.talkI = 0;
-    const [x, z] = this.def.start; Player.init(x, z); Player.y = 0; Player.onGround = true; Player.yaw = Math.PI; Player.fig.setVisible(true);
-    Player.apexY = 0; this.safe = { x, y: 0, z }; Cam.yaw = 0; Cam.look.set(x, 1.3, z); Cam.pos.set(x, 3, z + 5);
+    if (sh) this.seamCarry(sh); else { const [x, z] = this.def.start; Player.init(x, z); Player.y = 0; Player.onGround = true; Player.yaw = Math.PI; Player.fig.setVisible(true);
+    Player.apexY = 0; this.safe = { x, y: 0, z }; Cam.yaw = 0; Cam.look.set(x, 1.3, z); Cam.pos.set(x, 3, z + 5); }
     Game.wave = 1; Game.banner = { text: this.def.name.toUpperCase(), over: this.explore ? 'EXPLORE TOMBAUGH · BREAK / CLIMB / EXPLORE' : 'CHAPTER 1 · THE CLUB', t: 0 };
     Prompt.cur = null; this.checkpoint = { ...this.data() }; this.save();
     if (!this.explore && this.place === 'club' && this.stage >= 2 && this.stage <= 3 && !Net.guest_) this.wave(this.stage);
@@ -75,6 +76,7 @@ const Campaign = {
     if (this.awaitingHost && !Net.connected) return '';
     if (!this.explore && this.place === 'club') { if (this.stage === 0 && Math.hypot(Player.x, Player.z + 21) < 7 && Player.y < 2) return 'Wait at the bar · 00:17'; if (this.stage < 4) return ''; }
     if (!this.explore && this.place === 'home') return '';
+    if (this.seamOn()) return ''; // (through a connector the way on is walked, never offered)
     return this.nearExit() ? `Go to ${TOMBAUGH.find((d) => d.id === this.def.next).name}` : '';
   },
   use() {
@@ -99,11 +101,35 @@ const Campaign = {
     const P = Player, coop = Net.connected && Partner.here, live = Game.state === 'play' && P.state !== 'dead' && !this.awaitingHost;
     if (this.passT > 0) { this.passT -= dt; this.fade(1 - this.passT / 0.35); if (this.passT <= 0) { this.passT = 0; this.exitT = 0; this.fadeT = Net.guest_ ? 3 : 0.6; if (!Net.guest_ && this.serial === this.passFrom) this.use(); } return; }
     if (this.fadeT > 0) { if (this.serial !== this.passFrom) this.fadeT = Math.min(this.fadeT, 0.6); this.fadeT = Math.max(0, this.fadeT - Math.min(dt, 0.05)); this.fade(Math.min(1, this.fadeT / 0.6)); } // (clamped: a fade that ran below zero read as still fading, and the next place's exit never opened)
+    // (a place left through a connector: its way on is walked, after the fade that brought you here has lifted)
+    if (this.seamOn()) { this.waitText = ''; this.seamPass(); return; }
     const here = live && this.nearExit() && !!this.action(), there = coop && Partner.state !== 'dead' && this.nearExit(Partner), who = (Partner.hero === 'clyde' ? 'Clyde' : Partner.hero === 'vee' ? 'Vee' : 'Your partner');
     this.exitT = here ? this.exitT + dt : 0;
     // (each machine's own line, never the host's synced dialogue: on the guest the host's "is on the way" would name the guest itself)
     this.waitText = here && coop && !there && this.exitT > 0.25 ? `${who} is on the way. The door waits for you both.` : !here && there && live ? `${who} is at the way out.` : '';
     if (here && (!coop || there) && this.exitT > 0.25 && !this.fadeT) { this.passT = 0.35; this.passFrom = this.serial; }
+  },
+  // ── the seams (docs/SEAMLESS.md; the first hour's card, dev/refs/lanes/2026-11-06-seamless.md). The user: "Not enjoying the whole hold F to
+  // enter a new zone, it should all transition seemlessly" (FB-1170); "one connected seemless experience, not open world" (FB-1217). The way on
+  // is a connector built into both places (TownArt.connector: A's copy at this place's exit, B's ending at the next one's door), the next
+  // place built ahead (js/streamer.js), and taken at the connector's landmark, where neither place's opening is in view: no fade, no card on
+  // black, you and the camera carried across by the two copies' offset. In co-op it goes once the one ahead is past the landmark and both of
+  // you are past its gate line, with no prompt and no hold (HQ, 2026-11-07: "the airlock opens only when both players are inside")
+  seamOn() { return !!(TownArt.seamA && this.def && this.def.seamOut && Game.mode === 'campaign' && Game.state === 'play' && !this.awaitingHost); },
+  // how far along the connector's way (x, z) is, in metres; -1 off it
+  along(c, x, z) { let best = 1e9, at = 0, acc = 0; for (let k = 0; k + 1 < c.path.length; k++) { const [ax, az] = c.path[k], [bx, bz] = c.path[k + 1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), t = clamp01(((x - ax) * dx + (z - az) * dz) / (L * L)), d = Math.hypot(ax + dx * t - x, az + dz * t - z); if (d < best) { best = d; at = acc + t * L; } acc += L; } return best < 3 ? at : -1; },
+  seamPass() {
+    if (Net.guest_ || Player.state === 'dead') return; const c = TownArt.seamA, lm = this.along(c, ...c.landmark), me = this.along(c, Player.x, Player.z), coop = Net.connected && Partner.here;
+    const them = coop ? (Partner.state === 'dead' ? -1 : this.along(c, Partner.x, Partner.z)) : me; if (Math.max(me, them) < lm || Math.min(me, them) < 1.4) return;
+    const nd = TOMBAUGH.find((d) => d.id === this.def.next), at = nd.seamAt || nd.start; this.seamShift = { dx: at[0] - c.out[0], dz: at[1] - c.out[1] };
+    this.start({ v: 1, place: nd.id, stage: nd.id === 'home' ? 5 : 0, clock: nd.id === 'club' ? Math.max(this.clock, 87360) : this.clock, explore: this.explore, serial: this.serial });
+  },
+  // a place entered through a seam: what a fight's start resets that the place you left could have left behind, not the rest (the input held,
+  // the camera's distance and pitch, the hero's state: you're mid-stride)
+  seamBegin() { Enemies.reset(); Threats.reset(); FX.reset(); Breakables.reset(); HUD.texts.length = 0; HUD.kanjis.length = 0; Game.state = 'play'; },
+  seamCarry(sh) {
+    const P = Player; P.x += sh.dx; P.z += sh.dz; P.fig.setVisible(true); for (const v of [Cam.pos, Cam.look, Cam.lookTarget]) { v.x += sh.dx; v.z += sh.dz; }
+    this.safe = { x: P.x, y: Math.max(0, P.y), z: P.z };
   },
   fade(a) {
     if (!this.fadeEl) { const el = this.fadeEl = document.createElement('div'); el.id = 'cp-fade'; el.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:11'; document.body.appendChild(el); }
@@ -171,6 +197,8 @@ const Campaign = {
     if (this.walkAt !== this.entry) { this.walkAt = this.entry; this.walkC0 = this.clock; this.walkK = 0; }
     const far = (e) => clamp01((W[0] - e.z) / (W[0] - W[1])); this.walkK = Math.max(this.walkK, far(Player), Net.connected && Partner.here ? far(Partner) : 0);
     if (this.walkC0 < W[2]) this.clock = Math.max(this.clock, this.walkC0 + (W[2] - this.walkC0) * this.walkK);
+    // (through the club's vestibule 00:12 to 00:16, its mouth to its landmark: the door has no jump, HQ 2026-11-04)
+    const c = this.def.seamClock && this.seamOn() && TownArt.seamA; if (c) { const lm = this.along(c, ...c.landmark), k = Math.max(this.along(c, Player.x, Player.z), Net.connected && Partner.here ? this.along(c, Partner.x, Partner.z) : -1); if (k > 0) this.clock = Math.max(this.clock, this.def.seamClock[0] + (this.def.seamClock[1] - this.def.seamClock[0]) * clamp01(k / lm)); }
   },
   ui() {
     if (this.el) return;

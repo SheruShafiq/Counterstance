@@ -1615,7 +1615,7 @@ check('campaign', () => {
   for (const d of TOMBAUGH) {
     Campaign.start(null, d.id); __run(0.2);
     if (Math.abs(Player.y) > 0.1 || !Player.onGround) bad.push(d.id + ' spawn');
-    const [x,z] = d.exit; if (World.solidAt(x, 1, z) || World.groundAt(x, z, 1) !== 0) bad.push(d.id + ' exit');
+    const [x,z] = d.exit; if (World.solidAt(x, 1, z) || Math.abs(World.groundAt(x, z, 1)) > 0.02) bad.push(d.id + ' exit'); // (a seam's connector floor stands 1 cm up, against z-fighting)
     if (Enemies.list.length || Campaign.queue.length) bad.push(d.id + ' exploration spawned combat');
     for (const b of World.boxes) if (![b.x0,b.x1,b.y0,b.y1,b.z0,b.z1].every(Number.isFinite)) bad.push(d.id + ' collision');
     // Walkable ground route, including clearance for a body; the home route goes around the garage.
@@ -1635,7 +1635,8 @@ check('campaign', () => {
   if (JSON.stringify(saved) !== JSON.stringify(store.get(Campaign.SAVE, null))) bad.push('exploration overwrote campaign');
   Campaign.start(); Player.x = 0; Player.z = -48; Player.y = 0; Campaign.use();
   if (Campaign.place !== 'approach') bad.push('square exit');
-  Player.z = TOMBAUGH.find((d) => d.id === 'approach').exit[1]; Campaign.use(); if (Campaign.place !== 'club') bad.push('street exit'); // (the street's own exit: 500 m long since FB-1173)
+  Player.z = TOMBAUGH.find((d) => d.id === 'approach').exit[1]; Campaign.use(); if (TownArt.seamA) { const [lx, lz] = TownArt.seamA.landmark; Player.x = lx; Player.z = lz - 0.2; __run(0.05); } if (Campaign.place !== 'club') bad.push('street exit'); // (the street's own exit: 500 m long since FB-1173; on Day 1 the club's vestibule walked past its landmark: docs/SEAMLESS.md)
+  Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: Campaign.serial }); Club.leave(); // (the club as a fresh entry, as the press left it: its scene not yet made, the bar's press still the outbreak's)
   Player.z = -21; Campaign.use(); __run(0.2);
   if (Campaign.stage !== 2 || !Enemies.list.length || Campaign.clock < 87420) bad.push('outbreak');
   Player.hp = Player.maxHp = 1e6;
@@ -1664,7 +1665,7 @@ check('townArchitecture', () => {
   const damaged = TownStructure.nodes.some(n => n.hp < n.maxHp);
   // (since 2026-10-29 the ground holds, HQ: "the ground a place stands on never breaks through": a crater hurts the paving under it and opens no hole)
   Destruct.crater(0, 0, 4, 4); const floor = World.groundAt(0, 4, 0.1), cracked = TownStructure.nodes.some(n => n.ground && n.hp < n.maxHp);
-  TownStructure.reset(); const restored = TownStructure.nodes.every(n => n.alive && n.hp === n.maxHp) && World.groundAt(0, 4, 0.1) >= 0;
+  TownStructure.reset(); const restored = TownStructure.nodes.every(n => n.alive === !n.latent && n.hp === n.maxHp) && World.groundAt(0, 4, 0.1) >= 0; // (a latent node, the vestibule's gate, stays hidden)
   return { ok: finite && damaged && floor >= 0 && cracked && restored, detail: 'world-hit endpoint, damaged panel, a crater cracks the floor and opens none, reset', data: { finite, damaged, floor, cracked, restored } };
 });
 
@@ -1681,7 +1682,7 @@ check('townImpact', () => {
   TownStructure.apply([n.id],30,n.x,n.y,n.z);__run(.5);const cleaned=!walls().some(q=>q.F.own.includes(n.b));
   TownStructure.reset();Destruct.damage({kind:'line',from:[0,1,14],to:[0,1,-14],radius:1.5,force:10,ground:true});
   let continuous=true;for(let z=-12;z<=12;z+=2){const g=TownStructure.nodes.find(n=>n.ground&&0>=n.b.x0&&0<=n.b.x1&&z>=n.b.z0&&z<=n.b.z1);if(World.groundAt(0,z,.1)<0||!g||!(g.hp<g.maxHp))continuous=false;} // (the ground holds since 2026-10-29: the cut runs on unbroken, every tile along it hurt, none opened)
-  TownStructure.reset();const reset=walls().length===0&&TownStructure.nodes.every(n=>n.alive);
+  TownStructure.reset();const reset=walls().length===0&&TownStructure.nodes.every(n=>n.alive===!n.latent); // (a latent node, the vestibule's gate, stays hidden)
   return {ok:caught&&travelled>8&&scar&&cleaned&&continuous&&reset,detail:'wall seams, surface scars, destroyed-owner cleanup, a continuous cut along the floor that opens none, reset',data:{caught,travelled,scar,cleaned,continuous,reset}};
 });
 
@@ -4685,5 +4686,27 @@ check('a hop after the burn', async () => {
     const n = (r.info.programs || []).slice(p0).filter((g) => String(g.cacheKey).startsWith('depth')).length; if (TownShade.u.i.value < 0) bad.push('no lamp in the club cast');
     if (n) bad.push(`the club's first frame compiled ${n} depth program(s)`); out.push(`the club's first frame ${n} depth programs`);
   } finally { Game.state = st0; Settings.set('townShade', sh0); Streamer.on = on0; for (const J of [Streamer.job, Streamer.ready]) if (J) Streamer.drop(J); Streamer.job = Streamer.ready = null; store.set(Campaign.SAVE, save0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
+// SEAMLESS seam 3 (2026-11-07; the user: "Not enjoying the whole hold F to enter a new zone, it should all transition seemlessly", FB-1170):
+// Day 1's street ends in the club's vestibule and the club is entered past its landmark, never through a fade: the club built ahead, you,
+// the camera and the walk's stand-in carried by the copies' offset, the clock 00:16 at the door; Day 2's street leaves by its gate as before;
+// and a place reached through a fade (the square's gate) lets it lift before its seam takes over (it stayed black once)
+check("the club's vestibule walked", () => {
+  const save0 = store.get(Campaign.SAVE, null), on0 = Streamer.on, bad = [], out = [], P = Player, fadeA = () => +((Campaign.fadeEl && Campaign.fadeEl.style.opacity) || 0);
+  const go = (id, clock) => Campaign.start({ v: 1, place: id, stage: 0, clock, explore: false, serial: Campaign.serial, got: [] });
+  try {
+    go('chapel', 86300); __run(0.2); P.x = 0; P.z = -48; P.y = 0; for (let i = 0; i < 40 && Campaign.place !== 'approach'; i++) __run(0.05); __run(1.5);
+    if (Campaign.place !== 'approach' || fadeA() > 0.05) bad.push(`the square's gate: ${Campaign.place}, fade ${fadeA()}`);
+    go('approach', 87000); __run(0.2); const A = TownArt.seamA; if (!A) { bad.push('no vestibule on Day 1'); throw 0; }
+    Streamer.on = true; let f = 0; while (!(Streamer.ready && Streamer.ready.def.id === 'club') && f++ < 900) __run(1 / 60); if (!Streamer.ready) bad.push('the club not built ahead');
+    const mate = NightWalk.S && NightWalk.S.mate, [lx, lz] = A.landmark; P.x = A.path[2][0]; P.z = A.path[2][1]; P.y = 0; __run(0.1); for (let i = 0; i < 40 && Math.hypot(Cam.pos.x - P.x, Cam.pos.z - P.z) > 6; i++) __run(0.1); if (Campaign.place !== 'approach') bad.push('through before the landmark');
+    P.x = lx; P.z = lz - 0.1; let fade = 0, off = null, jump = 0; for (let i = 0; i < 6; i++) { const o = [Cam.pos.x - P.x, Cam.pos.z - P.z], was = Campaign.place; __run(1 / 60); fade = Math.max(fade, fadeA()); if (was !== Campaign.place) jump = Math.hypot(Cam.pos.x - P.x - o[0], Cam.pos.z - P.z - o[1]); }
+    if (Campaign.place !== 'club') bad.push('not through at the landmark'); const sh = Campaign.lastSeam;
+    if (!sh || Math.abs(P.z - (lz + sh.dz)) > 1.5 || jump > 0.5) bad.push(`not carried: you ${P.z.toFixed(2)}, the camera's offset moved ${jump.toFixed(2)} m`);
+    if (fade > 0.01) bad.push('a fade ' + fade); if (Math.abs(Campaign.clock - 87360) > 2) bad.push('the clock ' + Campaign.clock);
+    if (mate && !(NightWalk.S && NightWalk.S.mate === mate)) bad.push('the stand-in made again'); out.push(`through at the landmark, carried ${sh ? sh.dz.toFixed(2) : '?'} m, no fade, 00:16, the same stand-in`);
+    go('approach', 130620); __run(0.2); if (TownArt.seamA) bad.push('a vestibule on Day 2'); else out.push("Day 2's street by its gate");
+  } catch (e) { if (e) throw e; } finally { Streamer.on = on0; for (const J of [Streamer.job, Streamer.ready]) if (J) Streamer.drop(J); Streamer.job = Streamer.ready = null; store.set(Campaign.SAVE, save0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });

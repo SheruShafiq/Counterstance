@@ -24,9 +24,11 @@ try {
   // the guest steps in: both arrive, no key
   await at(G, 1, -0.5); let p = []; for (let i = 0; i < 20 && !(p = await place()).every((x) => x === 'approach'); i++) await step(2);
   steps.bothThrough = p.every((x) => x === 'approach'); if (!steps.bothThrough) console.error('chapel → ', p);
-  // the street's doorway into the club, the same (the second exit in a row)
-  await step(10); await at(H, 0, -0.5); await at(G, -1, -0.5); for (let i = 0; i < 20 && !(p = await place()).every((x) => x === 'club'); i++) await step(2);
-  steps.secondExitToo = p.every((x) => x === 'club'); if (!steps.secondExitToo) console.error('approach → ', p);
+  // the street's doorway into the club, the same (the second exit in a row); on Day 1 it is the club's vestibule now, walked through with no
+  // fade (docs/SEAMLESS.md; dev/seam-coop.mjs walks it), so the doorway leg runs only where the street has no seam
+  const seam = await H.page.evaluate(() => !!TownArt.seamA);
+  if (!seam) { await step(10); await at(H, 0, -0.5); await at(G, -1, -0.5); for (let i = 0; i < 20 && !(p = await place()).every((x) => x === 'club'); i++) await step(2);
+  steps.secondExitToo = p.every((x) => x === 'club'); if (!steps.secondExitToo) console.error('approach → ', p); } else steps.secondExitToo = 'seam';
   steps.noPress = (await Promise.all(P.map((h) => h.page.evaluate(() => __uses)))).every((n) => n === 0);
   steps.fadeLifts = (await Promise.all(P.map(async (h) => { await step(10); return h.page.evaluate(() => { const f = document.getElementById('cp-fade'); return !f || +f.style.opacity < 0.05; }); }))).every(Boolean);
   const errors = await Promise.all(P.map((h) => h.page.evaluate(() => __errs)));

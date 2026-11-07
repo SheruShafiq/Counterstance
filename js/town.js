@@ -338,7 +338,9 @@ const TownArt = {
     yield;
     if(!['club','works','home','port'].includes(L.id))this.skyline(w,d);
     yield;
-    this.exitGate(L);yield* this.furnishSteps(L);
+    // (the seams, docs/SEAMLESS.md, the first hour's card: a place joined to the next by a connector built into both, A's copy at its exit and
+    // B's ending at its start; before furnish, which keeps the town's props off them)
+    this.exitGate(L);this.seamA=this.seamOut(L)?this.connector(L.seamOut,L.exit[0],L.exit[1],0,'a'):null;if(this.seamA){const [ox,oz]=this.seamA.out;this.box(ox,2,oz+.25,3.4,4,.3,'dark',true,{hp:99});}this.seamB=L.seamIn?this.connector(L.seamIn,...(L.seamAt||L.start),0,'b'):null;yield* this.furnishSteps(L);
     yield;
     // Foundations matter too. Removing the paving under a support can bring its structure down.
     for(const n of TownStructure.nodes)if((n.solid || n.ramp) && !(n.supports&&n.supports.length) && n.b.y0>=-.01 && n.b.y0<.6){
@@ -535,7 +537,7 @@ const TownArt = {
     for(const side of [-1,1])for(const z of [-12,0,9]){const t=this.cyl(side*11,.55,z,.4,1.1,'metal',true,{hp:2});this.cyl(side*11,1.12,z,.55,.06,'cream',false,{supports:[t]});}
     // the way in, behind you on the floor (it was black: HQ 2026-10-30, "Start with the club's interior"): the doors you came through under the
     // club's neon, a lit coat check, a rope line, booths along the walls each with its table lamp
-    const door=this.box(0,2.2,41.5,6,4.4,.3,'dark',true,{hp:20});for(const s of [-1,1])this.box(s*1.5,2.2,41.3,2.8,4,.08,'dark',false,{supports:[door]});this.sign('MOTOR / OFF',0,6,41.2,12,2.2,'#ff9ab8',Math.PI,false,door);this.hangLamp(0,38.5,11.5,7.5,'#ff9ab8',3.2);this.glowAt(0,6,39.5,8,'#ff9ab8',door);
+    const door=L.seamIn?this.box(0,3.95,41.5,6,.9,.3,'dark',true,{hp:20}):this.box(0,2.2,41.5,6,4.4,.3,'dark',true,{hp:20});if(L.seamIn)for(const s of [-1,1]){this.box(s*2.3,1.75,41.5,1.4,3.5,.3,'dark',true,{hp:20,supports:[door]});this.box(s*1.55,1.75,40.1,2.8,3.5,.08,'dark',false,{supports:[door],ry:Math.PI/2});}else for(const s of [-1,1])this.box(s*1.5,2.2,41.3,2.8,4,.08,'dark',false,{supports:[door]});this.sign('MOTOR / OFF',0,6,41.2,12,2.2,'#ff9ab8',Math.PI,false,door);this.hangLamp(0,38.5,11.5,7.5,'#ff9ab8',3.2);this.glowAt(0,6,39.5,8,'#ff9ab8',door);
     const cc=this.box(-17,1.1,36,6,2.2,1.2,'dark',true,{hp:6});this.attached(cc,-17,2.25,35.38,5.6,.06,.04,'amber');this.sign('COATS',-17,3.4,35.3,4,.8,'#ffd9a0',Math.PI,false,cc);this.glowAt(-17,2.6,34.4,5,'#ffcf90',cc);
     for(const x of [-10,-7,-4,4,7,10]){const p=this.cyl(x,.5,31,.08,1,'dark',true,{hp:3});this.cyl(x,1.02,31,.12,.05,'dark',false,{supports:[p]});if(x!==-4&&x!==10)this.beam([x,.95,31],[x+3,.95,31],.04,'rose',p);} // (open in the middle: the way in)
     for(const s of [-1,1])for(const z of [16,24,32]){const b=this.box(s*22.8,.5,z,1.6,1,5,'dark',true,{hp:4});this.box(s*23.5,1.25,z,.3,1.5,5,'dark',false,{supports:[b]});const t=this.cyl(s*21,.6,z,.6,1.2,'dark',true,{hp:3});const l=this.cyl(s*21,1.35,z,.12,.3,'amber',false,{supports:[t]});this.glowAt(s*21,1.9,z,3.5,'#ffc890',l);}
@@ -679,6 +681,8 @@ const TownArt = {
   // ground toward you, a cone of it in the air, and a beacon over it you see from the place's start. The exit zone is the doorway itself
   // (walking through it is leaving: the co-op lane's walk-through exits, FB-1170). Each exit faces +z, back toward the start; a place whose way
   // out is broken open (the club's glass wall) has its doorway on the wall, L.gate, the exit behind it.
+  // a place's way out through a connector, if it has one now (the Long Streets' vestibule to the club is Day 1's: Day 2's walk leaves by its gate)
+  seamOut(L) {return L.seamOut&&(!L.seamDay1||typeof TownLife==='undefined'||TownLife.day1())?L.seamOut:null;},
   exitGate(L) {
     // (a steel door's frame sits a quarter of its width to the left, so the exit point is the middle of its open half, its shut leaf 1.17 m off
     // the line: centred on it, the leaf's edge was 2.5 cm from it and the bodies and the bike walked into it, HQ 2026-10-30)
@@ -689,12 +693,12 @@ const TownArt = {
     // street's exit a roller shutter half up with light spilling under it; the chapel's a wrought gate you see the street through"): every place
     // without its own (L.gateStyle) gets the steel door; behind a door or a shutter, a short lit corridor (what you go into); a gate shows the way on
     const D=6,cl='#e8f2ff';let back=lintel;this.gateAt=[x,z,W]; // (the frame's own centre and width, for the checks)
-    if(st!=='gate'&&!L.gate){for(const s of [-1,1])this.box(x+s*(W/2+.15),H/2,z-D/2-.5,.3,H,D,'stone',true,{hp:12}); // (no corridor behind a doorway on a wall you break through, the club's: its walls sealed the way round the glass)
+    if(st!=='gate'&&!L.gate&&!this.seamOut(L)){for(const s of [-1,1])this.box(x+s*(W/2+.15),H/2,z-D/2-.5,.3,H,D,'stone',true,{hp:12}); // (no corridor behind a doorway on a wall you break through, the club's: its walls sealed the way round the glass)
      this.box(x,H+.1,z-D/2-.5,W+.6,.2,D,'stone',true,{hp:12});this.box(x,H/2,z-D-.5,W+.6,H,.3,'stone',true,{hp:12});
       back=this.box(x,H-.05,z-D/2-.5,.25,.06,D-.6,'white',false);this.glowAt(x,H-.8,z-D/2-.5,3,cl,back);this.pool(x,.045,z-D/2-.5,1.8,cl,back,3);} // (the corridor and its strip light, kept inside it: the slit you see through the open half)
     if(st==='door'){const lw=W/2-.05;this.box(x-W/4,H/2-.05,z,lw,H-.1,.12,'metal',true,{hp:10});const a=1.15,hx=x+W/2,cx=hx-Math.cos(a)*lw/2,cz=z-Math.sin(a)*lw/2; // (the left leaf shut, the right swung in on its hinge)
       this.box(cx,H/2-.05,cz,lw,H-.1,.12,'metal',false,{ry:a});this.box(x-W/4+.5,H*.45,z+.08,.06,.5,.06,'dim',false);}
-    if(st==='shutter'){for(let y=H*.48;y<H;y+=.24)this.box(x,y+.1,z-.05,W,.2,.1,'metal',true,{hp:6});this.box(x,H+.05,z-.15,W+.3,.35,.4,'metal',false); // (rolled half up: light spilling under it)
+    if(st==='shutter'&&!this.seamOut(L)){for(let y=H*.48;y<H;y+=.24)this.box(x,y+.1,z-.05,W,.2,.1,'metal',true,{hp:6});this.box(x,H+.05,z-.15,W+.3,.35,.4,'metal',false); // (rolled half up: light spilling under it)
       this.attached(posts[0],x,.04,z+.35,W-.2,.02,.5,'white');this.glowAt(x,.3,z+.6,2.2,cl,back);}
     if(st==='gate'){const bars=(x0,x1,zz,ry)=>{for(let i=0;i<=8;i++){const t=i/8,bx=x0+(x1-x0)*t,bz=zz+(ry?(x1-x0)*t*Math.tan(ry):0);this.box(bx,H/2-.1,bz,.07,H-.2,.07,'metal',false);}};
       bars(x-W/2+.1,x-.1,z,0);for(let i=0;i<=8;i++){const t=i/8,l=W/2-.2,a=-1.0;this.box(x+W/2-.1-Math.cos(a)*l*t,H/2-.1,z-Math.sin(a)*l*t,.07,H-.2,.07,'metal',false);} // (one leaf shut, one swung out: the way on through it)
@@ -710,6 +714,138 @@ const TownArt = {
     if(st==='arch')this.arch(x,0,z+.3,W+5,10,'metal',lintel); // (the street's: one of its own arches over the door)
     if(st==='door')this.sign('EXIT',x+W/2-.6,H+1.2,z+.45,1.3,.45,'#7dffb0',0,false,lintel); // (a service door's green EXIT box)
     return {posts,lintel};
+  },
+  // ─── The connectors (CS-029 with the seamless lane, docs/SEAMLESS.md §5 and §6.3, stage 4; HQ 2026-11-04) ───
+  // The short walks between places that hide a swap (HL2's rule: built into both places, at A's exit and before B's start). Each its own
+  // shape, the place's (HQ's thinking room, 2026-11-04: "all seven are the same S-bend between blank grey walls ... Vary them by place"):
+  // the club's curtains, the alley's dogleg under the fire escape, through the garage round its shelving, the lane into a house and out
+  // its front door, the tunnel's curve, the braces' blast doors, the port's gate hall round its booth and its board; each one's detail at its
+  // turn, in the turn's light. Its landmark (where the swap happens) the turn's middle: the play camera (about 5 m behind, 2 to 3 m up,
+  // lagging on turns) sees neither opening from anywhere within 6 m of it along the way, nor either place's sky (the seamless lane). Dark
+  // to lit by its geometry and its light, never by fog or black (the lifted night, GDD 16.6). connector(kind, x, z, yaw, end) builds it:
+  // end 'a' in A's frame starting at A's exit (x, z), 'b' the same piece in B's frame ending at B's start, so the two copies coincide after
+  // the rebase; yaw a quarter turn (0: on along -z). It hands back { landmark, out: [x, z, yaw] (B's start), path (its way through, world
+  // points), gate (a door on the way, latent and open until the seam locks it behind you: HL2's one-way trigger, co-op's door both push),
+  // ext: [x0, x1, z0, z1] (the ground it adds to its place), spots (its people) }. Its walls and roof hold: nothing breaks through to the
+  // place it hides
+  CONNECT:{
+    vestibule:{W:3,out:[0,-14],H:3.4},  // the club's door (hop 3): two curtains, the coat check between them, the bass through the wall
+    alley:{W:3.4,out:[9,-21],H:9},      // the club's service exit to Pod Row's corner (hop 4)
+    garage:{W:2.6,out:[0,-10],H:3.4}, // Pod Row's roller door into Home (hops 5, and 9 walked back)
+    lane:{W:3,out:[4.8,-19],H:7},       // Home's back lane, through the next house, out onto the Scrapyard's fence gap (hops 7 and 8)
+    tunnel:{W:4,out:[-20.49,-8.49],H:4}, // the Lower Ring's service tunnel to the Outer Works, curving (hop 16)
+    braces:{W:5.2,out:[0,-18],H:4.6},   // the Works' braces onto the Strip, past two blast doors (hop 17)
+    gates:{W:3.2,out:[0,-16],H:7},    // the port's gate hall, round its booth and its board (hop 20; the road south is a ride, later)
+  },
+  connector(kind,x,z,yaw=0,end='a') {
+    const C=this.CONNECT[kind],{W,H}=C,q=Math.round(yaw/(Math.PI/2))&3,cs=[1,0,-1,0][q],sn=[0,1,0,-1][q];
+    if(end==='b'){const [ou,ov]=C.out;x-=ou*cs+ov*sn;z-=-ou*sn+ov*cs;} // (B's copy: the same piece, placed back from B's start)
+    // local (u across, v along: on is -v) to the world, a quarter turn at a time, so every square piece stays square and keeps its edge lines
+    const P=(u,v)=>[x+u*cs+v*sn,z-u*sn+v*cs],sw=q&1,hold={hold:true,hp:6};
+    const B=(u,y,v,w,h,d,mat,solid=true,o={})=>{const [wx,wz]=P(u,v);return this.box(wx,y,wz,sw?d:w,h,sw?w:d,mat,solid,o);};
+    const A=(n,u,y,v,w,h,d,mat)=>{const [wx,wz]=P(u,v);return this.attached(n,wx,y,wz,sw?d:w,h,sw?w:d,mat);};
+    const pool=(u,v,r,c,parent,reach)=>{const [wx,wz]=P(u,v);return this.pool(wx,.045,wz,r,c,parent,reach);},glow=(u,y,v,r,c,parent)=>{const [wx,wz]=P(u,v);this.glowAt(wx,y,wz,r,c,parent);};
+    const S3=(u,y,v)=>{const [wx,wz]=P(u,v);return [wx,y,wz];},face=[0,Math.PI/2,Math.PI,-Math.PI/2]; // (face[(q+k)&3]: a sign facing local +v, k=1 local +u... as the town's yaw)
+    // a box along a local direction (a curve's piece): its length along (du, dv), turned to it in the world
+    const R=(u,y,v,du,dv,len,h,thick,mat,solid=true,o={})=>{const [ax,az]=P(u,v),[bx,bz]=P(u+du,v+dv);return this.box(ax,y,az,thick,h,len,mat,solid,{...o,ry:Math.atan2(bx-ax,bz-az)});};
+    // the ground (2 m tiles, the town's: the lifted floor lifts them), a roof, a wall run (2.5 m panels); all square to the piece
+    const floor=(u0,u1,v0,v1)=>{const nu=Math.max(1,Math.round((u1-u0)/2)),nv=Math.max(1,Math.round((v0-v1)/2));for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)B(u0+(i+.5)*(u1-u0)/nu,-.29,v0-(j+.5)*(v0-v1)/nv,(u1-u0)/nu-.02,.6,(v0-v1)/nv-.02,'pave',true,{hp:5,ground:true,seam:true});};
+    const roof=(u0,u1,v0,v1,y=H)=>{const nu=Math.max(1,Math.round((u1-u0)/3)),nv=Math.max(1,Math.round((v0-v1)/3));for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)B(u0+(i+.5)*(u1-u0)/nu,y+.12,v0-(j+.5)*(v0-v1)/nv,(u1-u0)/nu,.24,(v0-v1)/nv,'dark',true,hold);};
+    const walls=[],run=(u0,v0,u1,v1,mat='stone',h=H)=>{const L=Math.hypot(u1-u0,v1-v0),n=Math.max(1,Math.round(L/2.5)),al=Math.abs(u1-u0)>Math.abs(v1-v0);for(let i=0;i<n;i++){const t=(i+.5)/n;walls.push(B(u0+(u1-u0)*t,h/2,v0+(v1-v0)*t,al?L/n-.02:.35,h,al?.35:L/n-.02,mat,true,hold));}};
+    const box4=(u0,u1,v0,v1,mat,gapA,gapB,h=H)=>{ // a room's four walls, a gap in its near (v0) and far (v1) wall: [from, to] across
+      if(gapA){run(u0,v0,gapA[0],v0,mat,h);run(gapA[1],v0,u1,v0,mat,h);}else run(u0,v0,u1,v0,mat,h);if(gapB){run(u0,v1,gapB[0],v1,mat,h);run(gapB[1],v1,u1,v1,mat,h);}else run(u0,v1,u1,v1,mat,h);run(u0,v0,u0,v1,mat,h);run(u1,v0,u1,v1,mat,h);};
+    const door=(u,v,w)=>{const g=B(u,H/2-.2,v,w-.1,Math.min(H-.4,3),.14,'dark',true,{latent:true,hold:true,hp:9});g.alive=false;g.b.off=true;return g;};
+    const spots=[];let path,lm,gate;
+    if(kind==='vestibule'){
+      // the club's door: a narrow room behind it, two heavy curtains from alternate sides (the dogleg is cloth); between them the coat
+      // check (others' coats only: their suits go back on at the bar, HQ) in its one lamp, the bouncer by the second curtain, the bass
+      // through the wall (spots.bass); the far curtain's gap lit pink from the floor beyond
+      floor(-2.6,2.6,0,-14);roof(-2.6,2.6,0,-14);box4(-2.6,2.6,0,-14,'dark',[-1.5,1.5],[-1.5,1.5]);
+      for(const [v,u0,u1] of [[-4.5,-2.6,1.2],[-9.5,-1.2,2.6]])for(let u=u0;u<u1-.01;u+=.6){const c=B(u+.3,H/2,v+((u*7)%2?.06:-.06),.58,H-.05,.1,'dark',true,hold);if(Math.abs(u-u1+.6)<.01||Math.abs(u-u0)<.01)A(c,u+.3,.1,v,.5,.03,.12,'rose');}
+      const cc=B(-2.15,.55,-7,.8,1.1,2.4,'dark');A(cc,-2.1,1.13,-7,.6,.04,2.2,'dim');A(cc,-2.1,1.2,-6.2,.06,.12,.06,'amber');pool(-1.4,-6.6,1.3,'#ffcf86',cc,2.6);
+      const rack=B(-2.45,2.1,-7,.05,.05,2.4,'metal',false);for(let i=0;i<6;i++)A(rack,-2.45,1.6,-8+i*.4,.08,.9,.3,'dark');
+      for(const v of [-1,-3.6]){const s=B(-1,.5,v,.08,1,.08,'metal');A(s,-1,1.02,v,.14,.05,.14,'amber');}B(-1,.88,-2.3,.03,.03,2.6,'rose',false);
+      spots.push({who:'bouncer',at:P(-1.8,-9),yaw:yaw+Math.PI/2});spots.bass=P(2.6,-12);
+      const pk=B(0,.03,-12.6,2.6,.04,1.2,'rose',false);pool(0,-12.6,1.6,'#f18b9a',pk,3);glow(-1.8,1.2,-11.6,2.6,'#f18b9a',pk);
+      path=[[0,0],[0,-2.5],[1.9,-4.5],[0,-7],[-1.9,-9.5],[0,-12],[0,-14]];lm=[0,-7];gate=door(0,-1.2,3);
+    }
+    if(kind==='alley'){
+      // behind the club: a dogleg between its back wall and the next block, the fire escape across the turn overhead (the alley's roof),
+      // bins and a back door's caged bulb at the turn; at its end the corner, lit, where "they turn a corner straight into a few friends"
+      const w2=W/2;floor(-w2,w2,0,-10-w2);floor(-w2,9+w2,-10+w2,-10-w2);floor(9-w2,9+w2,-10,-21);
+      run(-w2,0,-w2,-10-w2);run(-w2,-10-w2,9-w2,-10-w2);run(9-w2,-10-w2,9-w2,-21);run(9+w2,-21,9+w2,-10+w2);run(9+w2,-10+w2,w2,-10+w2);run(w2,-10+w2,w2,0);
+      roof(-w2,9+w2,-10+w2,-10-w2,H);for(let i=0;i<3;i++){const y=2.8*(i+1),d=B(4.5,y,-10+w2+.6,6,.12,1.2,'metal',false);A(d,4.5,y+.5,-10+w2+1.1,6,.05,.05,'metal');}
+      for(const u of [1.4,3.2])B(u,.55,-10-w2+.55,1.5,1.1,.9,'metal');const bd=B(6.2,1.2,-10+w2-.05,1.2,2.4,.1,'dark');A(bd,6.2,2.7,-10+w2-.2,.14,.14,.14,'amber');pool(6.2,-10,1.7,'#ffc47a',bd,3);
+      const lamp=B(9,4.6,-19.5,.4,.2,.4,'metal',false);A(lamp,9,4.48,-19.5,.3,.03,.3,'amber');pool(9,-20,2.2,'#ffc47a',lamp,3.6);
+      for(const [du,dv,a] of [[-.9,.4,2.6],[.6,-.3,3.6],[1.3,.7,4.4]])spots.push({who:'friend',at:P(9+du,-20.5+dv),yaw:yaw+a});
+      path=[[0,0],[0,-10],[9,-10],[9,-21]];lm=[4.5,-10];gate=door(0,-8.5,W);
+    }
+    if(kind==='garage'){
+      // through the garage: in at its door, round the end of the shelving wall that splits it, back along it to the house door behind the
+      // roller door; the workbench at the turn with one lamp left on, the bike's bay beside the way in
+      floor(-1.6,8.6,0,-10);roof(-1.6,8.6,0,-10);box4(-1.6,8.6,0,-10,'metal',[-1.3,1.3],[-1.3,1.3]);
+      for(let u=-1.6;u<6;u+=1.9){const s=B(u+.95,1.4,-5,1.86,2.8,.6,'dark',true,hold);for(const y of [.8,1.6,2.4])A(s,u+.95,y,-4.68,1.7,.04,.04,'metal');}
+      const bench=B(7.9,.5,-3,1.2,1,2.4,'dark');A(bench,7.6,1.05,-3.6,.12,.18,.12,'amber');pool(6.8,-3.6,1.4,'#ffcf86',bench,2.8);
+      // (two tall cabinets, one by each door, so the turn sees neither: the garage's tool lockers)
+      for(const [v0,v1] of [[0,-2.4],[-7.7,-10]]){const c=B(3,1.6,(v0+v1)/2,.6,3.2,Math.abs(v1-v0),'dark',true,hold);A(c,3.32,1.6,(v0+v1)/2,.03,2.8,.03,'metal');}
+      spots.push({who:'bike',at:P(5.2,-1.6),yaw:yaw+Math.PI/2});
+      const hd=B(0,1.1,-9.9,1.8,2.2,.1,'dark',false);A(hd,0,.04,-9.75,1.6,.04,.12,'amber');pool(0,-9,1.5,'#ffcf86',hd,2.8);
+      path=[[0,0],[0,-3.6],[7.2,-3.6],[7.2,-6.5],[0,-6.5],[0,-10]];lm=[7.2,-5];gate=door(0,-.6,2.6);
+    }
+    if(kind==='lane'){
+      // the back lane between fences, then through the house that fills its end (its back door, the hall's turn, the front door): their
+      // sandbox's overflow leant on the fence (a wheel, an old door); in the hall, the neighbours' coats and a shoe rack in a ceiling lamp
+      floor(-1.5,1.5,0,-8);run(-1.5,0,-1.5,-8,'metal');run(1.5,0,1.5,-8,'metal');
+      floor(-2.5,7,-8,-17);roof(-2.5,7,-8,-17,3.4);box4(-2.5,7,-8,-17,'cream',[-1.2,1.2],[3.4,6.2],7);run(-2.5,-12.5,3,-12.5,'cream',3.4);
+      floor(3.4,6.2,-17,-19);run(3.4,-17,3.4,-19,'metal');run(6.2,-17,6.2,-19,'metal');
+      B(-1.3,.7,-4,.1,1.4,1.4,'copper',false,{rz:.1});B(0,.45,-7.6,.9,.9,.18,'dark',false);
+      const ce=B(4.8,3.3,-10.5,.4,.08,.4,'metal',false);A(ce,4.8,3.24,-10.5,.3,.03,.3,'amber');pool(4.8,-10.5,1.6,'#ffcf86',ce,3);
+      for(let i=0;i<4;i++)B(6.75,1.5,-9+i*.5,.12,1.1,.35,'dark',false);B(6.6,.2,-11.6,.6,.4,1.2,'dark');
+      const fl=B(4.8,6.4,-19.6,.22,1.6,.22,'metal',false);A(fl,4.8,7.3,-19.6,.8,.3,.5,'white');pool(4.8,-18.2,2,'#ffe8c4',fl,3.6);
+      path=[[0,0],[0,-10.5],[4.8,-10.5],[4.8,-19]];lm=[3,-10.5];gate=door(0,-8.2,2.4);
+    }
+    if(kind==='tunnel'){
+      // the service tunnel curving away: two 135-degree turns of 6 m (the inner wall hides each end), its pipes along the outer wall,
+      // caged bulbs, and at the bend between the turns the hatch marked BRACE ACCESS in the one warm light
+      const Rr=6,pts=[];let px=0,pv=0,h=Math.PI;for(const turn of [1,-1])for(let i=0;i<18;i++){const a=turn*(Math.PI*.75)/18,nh=h+a,L=2*Rr*Math.sin(Math.abs(a)/2),mh=h+a/2,du=Math.sin(mh)*L,dv=Math.cos(mh)*L;pts.push([px,pv,du,dv,L]);px+=du;pv+=dv;h=nh;}
+      // (a turned box collides as an unturned one, so the curve's pieces are drawn turned and not solid; what you stand on, walk into and
+      // see the sky past is square: its floor and roof one slab each over its ground, its walls a column every half metre along the curve)
+      for(const [u,v,du,dv,L] of pts){const nu=-dv/L,nv=du/L,cu=u+du/2,cv=v+dv/2;R(cu,-.29,cv,du,dv,L+.08,.6,W,'pave',false,{hp:5,ground:true,seam:true});R(cu,H+.12,cv,du,dv,L+.08,.24,W+.7,'dark',false,hold);
+        for(const s of [-1,1])walls.push(R(cu+nu*s*(W/2+.18),H/2,cv+nv*s*(W/2+.18),du,dv,L+.1,H,.35,'stone',false,hold));
+        for(const s of [-1,1])for(const t of [0,.5,1]){const [wx,wz]=P(u+du*t+nu*s*(W/2+.25),v+dv*t+nv*s*(W/2+.25));World.box({x0:wx-.3,x1:wx+.3,z0:wz-.3,z1:wz+.3,y0:0,y1:H});}}
+      {let a0=1e9,a1=-1e9,c0=1e9,c1=-1e9;for(const [u,v] of pts){const [wx,wz]=P(u,v);a0=Math.min(a0,wx);a1=Math.max(a1,wx);c0=Math.min(c0,wz);c1=Math.max(c1,wz);}const m=W/2+.6;
+        World.box({x0:a0-m,x1:a1+m,z0:c0-m,z1:c1+m,y0:-.6,y1:0});World.box({x0:a0-m,x1:a1+m,z0:c0-m,z1:c1+m,y0:H,y1:H+.24});}
+      for(const k of [8,26]){const [u,v,du,dv,L]=pts[k],nu=-dv/L,nv=du/L;R(u+nu*(W/2-.3),H-.5,v+nv*(W/2-.3),du,dv,L*3,.18,.18,'copper',false);}
+      const [mu,mv]=[px/2,pv/2];for(const k of [5,30]){const [u,v]=pts[k];const b=B(u,H-.12,v,.2,.14,.2,'metal',false);A(b,u,H-.22,v,.12,.06,.12,'amber');pool(u,v,1.3,'#ffc47a',b,2.4);}
+      const hb=B(mu,H-.12,mv,.2,.14,.2,'metal',false);A(hb,mu,H-.22,mv,.12,.06,.12,'amber');pool(mu,mv,1.8,'#ffc47a',hb,3.2);
+      spots.hatch=P(mu,mv);path=[[0,0],...pts.map(([u,v,du,dv])=>[u+du,v+dv])];lm=[mu,mv];gate=door(0,-1.2,W);
+    }
+    if(kind==='braces'){
+      // the braces' way out: straight, the Works' copper ribs every two metres (silent: the finale's "every brace, every two metres"), two
+      // blast doors left half shut from alternate sides; between them a gap in the shielding where the Heart's light comes through
+      floor(-2.6,2.6,0,-18);roof(-2.6,2.6,0,-18);box4(-2.6,2.6,0,-18,'copper',[-2.2,2.2],[-2.2,2.2]);
+      for(let v=-1;v>-18;v-=2)for(const s of [-1,1])B(s*2.42,H/2,v,.3,H,.3,'copper',true,{hp:7,hold:true});
+      for(const [v,u0,u1] of [[-5.5,-2.6,.8],[-12.5,-.8,2.6]]){const d=B((u0+u1)/2,H/2,v,u1-u0,H,.5,'metal',true,hold);A(d,(u0+u1)/2,.6,v+.27,u1-u0-.2,.08,.04,'amber');}
+      const gap=B(-2.2,2.4,-9,.05,3,.3,'white',false);glow(-1.6,2,-9,3.2,'#ff9a4a',gap);pool(-.8,-9,1.6,'#ff9a4a',gap,3);
+      path=[[0,0],[0,-3.5],[1.55,-5.5],[0,-9],[-1.55,-12.5],[0,-15],[0,-18]];lm=[0,-9];gate=door(0,-1.6,4.4);
+    }
+    if(kind==='gates'){
+      // the port's gate hall: in through the gates, round the security booth from the left, the queue barriers' lanes between it and the
+      // departures board's wall from the right (still saying ALL DEPARTURES SUSPENDED, a luggage cart left by it), out through the far gate
+      floor(-6,6,0,-16);roof(-6,6,0,-16);box4(-6,6,0,-16,'stone',[-1.6,1.6],[-1.6,1.6]);
+      const bo=B(-1.7,2.2,-5,8.6,4.4,2.4,'dark',true,hold);A(bo,-1.7,4.6,-3.78,8,.3,.05,'dim');
+      const wl=B(1.7,H/2,-11,8.6,H,.6,'dark',true,hold);this.sign('ALL DEPARTURES SUSPENDED',...S3(1.7,4.4,-10.68),6,.8,'#ff8f6a',face[q],false,wl);
+      for(let i=0;i<3;i++){const v=-7.2-i*.8;for(let u=-3.6;u<3.7;u+=1.2){const p=B(u,.5,v,.06,1,.06,'metal',false);A(p,u,1,v,.12,.04,.12,'amber');}}
+      const cart=B(4.6,.45,-9.6,1.6,.5,.9,'metal');A(cart,4.6,.85,-9.6,1.1,.4,.7,'dark');const hl=B(0,6.7,-8,.4,.16,.4,'metal',false);A(hl,0,6.6,-8,.3,.03,.3,'amber');pool(0,-8,2.4,'#ffcf86',hl,4.2);
+      path=[[0,0],[0,-2],[4.4,-5],[4.4,-6.6],[-4.4,-9.4],[-4.4,-11],[0,-14],[0,-16]];lm=[0,-8];gate=door(0,-.6,3.2);
+    }
+    // (the town's props kept off it and its mouths: furnish read the yard's floor and left barrels in the doorway)
+    const all=path.map(([u,v])=>P(u,v));let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const n of walls){x0=Math.min(x0,n.b.x0);x1=Math.max(x1,n.b.x1);z0=Math.min(z0,n.b.z0);z1=Math.max(z1,n.b.z1);}
+    for(const [ax,az] of all){x0=Math.min(x0,ax-.5);x1=Math.max(x1,ax+.5);z0=Math.min(z0,az-.5);z1=Math.max(z1,az+.5);}
+    (this.moveClear||(this.moveClear=[])).push([x0-3,x1+3,z0-3,z1+3]);
+    // dark to lit: a low light just inside A's mouth (the turn has its own, B's mouth the next place's)
+    pool(0,-1,1.1,'#c8a070',walls[0],2);
+    const [ox,oz]=P(...C.out);return {landmark:P(...lm),out:[ox,oz,yaw],path:all,gate,ext:[x0,x1,z0,z1],spots};
   },
   // a working floodlight: pole, head, the light it throws (the line's checkpoints, the port's pads)
   flood(x,z,h=7,color='white',r=9,parent=null) {const p=this.box(x,h/2,z,.22,h,.22,'metal',true,{hp:3,supports:parent?[parent]:[]});this.attached(p,x,h,z,.9,.3,.5,'metal');this.attached(p,x,h-.2,z,.7,.06,.36,color);this.pool(x,.045,z,r,this.colors[color],p);TownHaze.cone(x,h-.25,z,h-.25,r*.55,this.colors[color],p,this.lights[this.lights.length-1]);return p;},
@@ -983,7 +1119,7 @@ const TownLook = {
   // 8 +z. Their edges are seams, not where you can go, so no line. Built once a place (a broken neighbour keeps its seam unlit).
   // the walkable faces (look D, the lifted floor, HQ 2026-11-04): a box's top you stand on, the ground's paving, a deck's or a roof's tiles,
   // a bridge: wide (1.5 m both ways) and thin (a slab, not a counter's or a bench's top), never a glowing face; the bit 16 of the attribute
-  floor(n) { return n.shape === 'box' && !n.rx && !n.rz && !['amber', 'dim', 'blue', 'rose', 'white', 'red', 'pool'].includes(n.mat) && !String(n.mat).startsWith('sign') && n.w >= 1.5 && n.d >= 1.5 && (n.h <= .6 || n.ground) ? 16 : 0; },
+  floor(n) { return !n.seam && n.shape === 'box' && !n.rx && !n.rz && !['amber', 'dim', 'blue', 'rose', 'white', 'red', 'pool'].includes(n.mat) && !String(n.mat).startsWith('sign') && n.w >= 1.5 && n.d >= 1.5 && (n.h <= .6 || n.ground) ? 16 : 0; },
   // every box's seam bits at once (docs/SEAMLESS.md, stage 0, 2026-11-04): the same bits hide's neighbour walk finds, from faces hashed by
   // their top's height (bins a hair over its .06), their line (bins of .2 m) and the 8 m cell along them, so a place's build is linear in its
   // nodes. The walk visited every node within nine 8 m cells for each node: about 490 of the Long Streets' 790 ms. Bit for bit the same
@@ -1003,7 +1139,7 @@ const TownLook = {
       for (let dt = t - 1; dt <= t + 1; dt++) { const qx = X.get(dt), qz = Z.get(dt);
         for (let f = 0; f < 4; f++) { const q = f < 2 ? qx : qz; if (!q) continue; const e = f === 0 ? x0 : f === 1 ? x1 : f === 2 ? z0 : z1, c = f < 2 ? cz : cx;
           for (let b = Math.floor((e - .12) / B), be = Math.floor((e + .12) / B); b <= be; b++) { const L = q.get(b * 4096 + c); if (!L) continue;
-            for (let i = 0; i < L.length; i++) { const m = L[i]; if (m === n || m._seam === stamp || Math.abs(m.y + m.h / 2 - y1) > .06) continue; m._seam = stamp;
+            for (let i = 0; i < L.length; i++) { const m = L[i]; if (m === n || m._seam === stamp || !m.seam !== !n.seam || Math.abs(m.y + m.h / 2 - y1) > .06) continue; m._seam = stamp;
               const a0 = m.x - m.w / 2, a1 = m.x + m.w / 2, c0 = m.z - m.d / 2, c1 = m.z + m.d / 2, inZ = c0 <= n.z && n.z <= c1, inX = a0 <= n.x && n.x <= a1;
               if (inZ && a1 >= x0 - .12 && a1 <= x0 + .05) h |= 1; if (inZ && a0 <= x1 + .12 && a0 >= x1 - .05) h |= 2;
               if (inX && c1 >= z0 - .12 && c1 <= z0 + .05) h |= 4; if (inX && c0 <= z1 + .12 && c0 >= z1 - .05) h |= 8; } } } }
@@ -1015,7 +1151,7 @@ const TownLook = {
     if (n.shape !== 'box' || n.rx || n.ry || n.rz) return this.floor(n);
     const x0 = n.x - n.w / 2, x1 = n.x + n.w / 2, z0 = n.z - n.d / 2, z1 = n.z + n.d / 2, y1 = n.y + n.h / 2; let h = 0;
     if (S) h = S[n.id]; else TownStructure.near(n.x, n.z, Math.max(n.w, n.d) / 2 + 1, (m) => {
-      if (m === n || !m.alive || m.shape !== 'box' || m.rx || m.ry || m.rz || Math.abs(m.y + m.h / 2 - y1) > .06) return;
+      if (m === n || !m.alive || m.shape !== 'box' || m.rx || m.ry || m.rz || !m.seam !== !n.seam || Math.abs(m.y + m.h / 2 - y1) > .06) return;
       const a0 = m.x - m.w / 2, a1 = m.x + m.w / 2, c0 = m.z - m.d / 2, c1 = m.z + m.d / 2, inZ = c0 <= n.z && n.z <= c1, inX = a0 <= n.x && n.x <= a1;
       if (inZ && a1 >= x0 - .12 && a1 <= x0 + .05) h |= 1; if (inZ && a0 <= x1 + .12 && a0 >= x1 - .05) h |= 2;
       if (inX && c1 >= z0 - .12 && c1 <= z0 + .05) h |= 4; if (inX && c0 <= z1 + .12 && c0 >= z1 - .05) h |= 8;

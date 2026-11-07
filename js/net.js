@@ -596,7 +596,7 @@ const Net = {
       case 'campaignReq': if (this.host_ && Campaign.clean(m.save)) { if (m.join && Game.mode === 'campaign') this.sendMode(false); else Campaign.start(m.save); } break;
       case 'campaignEnter': if (this.guest_ && Campaign.clean(m.save)) {
         if (m.fresh === false && Game.mode === 'campaign' && Campaign.place === m.save.place) { Campaign.stage = m.save.stage; Campaign.clock = m.save.clock; if (m.stamp) Campaign.stamp = m.stamp; break; }
-        this.applying = true; try { this.clearRemote(); Campaign.enter(m.save); } finally { this.applying = false; } if (m.stamp) Campaign.stamp = m.stamp; CoopUI.close(); // (the host's own stamp: a late join enters at the host's clock, not its entry's)
+        this.applying = true; try { this.clearRemote(); Campaign.seamShift = m.seam && Number.isFinite(m.seam.dx) && Number.isFinite(m.seam.dz) ? { dx: m.seam.dx, dz: m.seam.dz } : null; Campaign.enter(m.save); } finally { this.applying = false; } if (m.stamp) Campaign.stamp = m.stamp; CoopUI.close(); // (the host's own stamp: a late join enters at the host's clock, not its entry's)
       } break;
       case 'campaignState': if (this.guest_ && Game.mode === 'campaign' && Campaign.place === m.place) { Campaign.stage = m.stage; Campaign.clock = m.clock; Campaign.moreHost = !!m.more; Campaign.dialogue = m.line; Campaign.lineT = 1; if (typeof m.oath === 'boolean') Campaign.oath = m.oath; if (Array.isArray(m.got)) Campaign.got = m.got.filter((k) => typeof k === 'string' && Unlocks.known(k)); if (Array.isArray(m.fresh)) Campaign.fresh = m.fresh.filter((k) => typeof k === 'string' && Unlocks.known(k)); Campaign.checkpoint = { ...Campaign.data() }; } break;
       case 'campaignUse': if (this.host_ && Game.mode === 'campaign' && Partner.here) {
