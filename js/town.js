@@ -402,7 +402,10 @@ const TownArt = {
     for(const side of [-1,1])for(let zz=12;zz<=39;zz+=4.5){const n=this.box(x+side*10,4.5,zz,.55,9,4.4,'cream',true,keep);if(late&&(zz===25.5||zz===30))hold[side<0?'west':'east'].push(n);this.attached(n,x+side*9.7,5.2,zz,.08,late?3.4:4.3,late?.35:2.2,'amber');if(side>0){const w=this.attached(n,x+side*10.31,5.2,zz,.06,3.4,.35,'amber');this.glowAt(x+side*(late?11.8:11.2),5,zz,late?2.4:4.2,'#ffb066',w);}} // (the east wall's slits onto the square, each a pool of light on the wall that falls off: HQ 2026-10-29, the first thing a New Game shows)
     for(let zz=10;zz<=40;zz+=5)this.arch(x,0,zz,20,12,'copper');
     for(const side of [-1,1])for(let zz=12;zz<40;zz+=4){const n=this.box(x+side*5,10.7,zz,10,.22,3.95,'metal',true,{hp:3,...keep});if(late&&zz>=20&&zz<=28)hold.roof.push(n);}
-    if(!late){for(let zz=16;zz<39;zz+=4)for(const side of [-1,1]){const n=this.box(x+side*5,.6,zz,6,1.2,.65,'copper');this.attached(n,x+side*5,1.1,zz-.25,6,.8,.18,'cream');}
+    if(!late){
+      // the wedding's pews as Day 4's: a seat at 0.45 with a back toward the door, a cream cap along it (they were 1.2 m solid blocks that hid
+      // the guests and the parents standing between them, the prologue lane 2026-11-07)
+      for(let zz=16;zz<39;zz+=4)for(const side of [-1,1]){const n=this.box(x+side*5,.225,zz,6,.45,.55,'copper');this.attached(n,x+side*5,.85,zz+.3,6,.8,.08,'copper');this.attached(n,x+side*5,1.27,zz+.3,6,.05,.12,'cream');}
       this.box(x,1,12,4,2,2,'cream');}
     else{
       // Day 4 inside: the pews dark, read by their edges, a seat at 0.45 with its back to the door (the sheltered sit facing the altar), the
