@@ -261,10 +261,10 @@ const RigDebug = { on: false, clamps: 0, worst: 0, by: new Map(), reset() { this
 // The limbs' limits (CS-238 step 5, 2026-10-15; every body's since Q167, 2026-10-17, FB-939, its row and the off path gone): a soft reach, the
 // limb easing towards straight over its last 4% instead of snapping to it (soft IK), and a fold floor, an elbow closing no tighter than
 // 25° inside and a knee 30°, where a body's own flesh stops it (the round-1 audit: hurt's elbow at 16°, mantle's knee at 21°)
-function ik3(S, H, a, b, pole, outElbow, outHand, floor = 0.436) {
+function ik3(S, H, a, b, pole, outElbow, outHand, floor = 0.436, soft = 0.04) {
   _t1.subVectors(H, S); let d = _t1.length();
   if (d > 1e-4) {
-    const L = a + b, k = 0.04 * L, ds = L - k, dmin = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(floor));
+    const L = a + b, k = soft * L, ds = L - k, dmin = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(floor));
     const d2 = d > ds ? ds + k * (1 - Math.exp(-(d - ds) / k)) : Math.max(d, dmin);
     if (d2 !== d) { _t1.multiplyScalar(d2 / d); d = d2; }
   }
@@ -338,8 +338,10 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   const pkR = (work ? work.pkR : new V3()).copy(F).addScaledVector(Rt, 0.25), pkL = (work ? work.pkL : new V3()).copy(F).addScaledVector(Rt, -0.25);
   if (p.kR) pkR.applyAxisAngle(_t1.subVectors(fR, J.hpR).normalize(), p.kR);
   if (p.kL) pkL.applyAxisAngle(_t1.subVectors(fL, J.hpL).normalize(), p.kL);
-  ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR, 0.524);
-  ik3(J.hpL, fL, b.th * s, b.sh * s, pkL, J.knL, J.ftL, 0.524);
+  // (a body's own soft reach, opt-in: the townsfolk stand on near-straight knees, legSoft 0.012; every other body the 4% it always had.
+  // The cast lane, HQ's reset, 2026-11-06: the 4% left every standing townsperson's knees bent ~30°, a fighter's crouch)
+  ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR, 0.524, b.legSoft || 0.04);
+  ik3(J.hpL, fL, b.th * s, b.sh * s, pkL, J.knL, J.ftL, 0.524, b.legSoft || 0.04);
   // scarf anchor: back of the neck
   J.scarf.copy(J.neck).addScaledVector(J.cF, -0.07 * s).addScaledVector(J.torsoUp, -0.02 * s);
   // somersault: rotate everything about the hips

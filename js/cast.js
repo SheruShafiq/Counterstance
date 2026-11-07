@@ -213,6 +213,9 @@ function castSkirt(S, X, col, { to, flare = 1.12, open = null, k = 1.1, from = 0
 // ink's law: near-black shapes, a rim, colour only in small lights), so the shapes differ: heights from 1.55 to 1.95, a stoop or a straight
 // back, a hood, a bob, a hard hat, a long coat or a puffer, hands in pockets or arms crossed. Visual only: its own dice, never the game's ──
 function castRng(seed) { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// the families (h: height, g: width, d: the trunk's depth, the belly; limb: the limbs' girth); a real human range, never caricature
+const CAST_FAM = { avg: { h: 1, g: 1, d: 1, limb: 1 }, tall: { h: 1.045, g: 0.9, d: 0.9, limb: 0.9 }, heavy: { h: 0.99, g: 1.14, d: 1.3, limb: 1.12 }, small: { h: 0.93, g: 0.92, d: 0.94, limb: 0.92 },
+  stout: { h: 0.94, g: 1.12, d: 1.12, limb: 1.12 }, old: { h: 0.97, g: 0.95, d: 1, limb: 0.94 } };
 const castPickW = (r, l) => { let s = 0; for (const q of l) s += q[1]; let u = r() * s; for (const q of l) { if ((u -= q[1]) < 0) return q[0]; } return l[l.length - 1][0]; };
 // how many looks a crowd draws from (each a far-tier shape: one bake, one instanced draw): Chapter 5's and 7's crowds; prime, so a stride
 // through it meets every one
@@ -342,6 +345,7 @@ A.CAST_CROSS = PD({ rR: 0.17, aR: -12, yR: -0.27, rL: 0.17, aL: 14, yL: -0.24, g
 A.CAST_BEHIND = PD({ rR: 0.17, aR: 158, yR: -0.48, rL: 0.17, aL: -158, yL: -0.48, grip: 0, fRx: 0.1, fLx: -0.1 });
 A.CAST_HIP = PD({ rR: 0.28, aR: 100, yR: -0.33, rL: 0.26, aL: -80, yL: -0.55, grip: 0, roll: 3, fRx: 0.15, fLx: -0.09 });
 A.CAST_UMBRELLA = PD({ rR: 0.26, aR: 22, yR: -0.3, rL: 0.24, aL: -70, yL: -0.52, grip: 0.9, fRx: 0.1, fLx: -0.1 }); // (the right hand up on the shaft before the chest)
+A.CAST_SMOKE = PD({ rR: 0.16, aR: 8, yR: 0.02, rL: 0.21, aL: -58, yL: -0.4, grip: 0 }); // (the right hand at the mouth)
 A.CAST_PHONE = PD({ rR: 0.27, aR: 14, yR: -0.26, rL: 0.25, aL: -50, yL: -0.36, grip: 0, hdP: 18, fRx: 0.1, fLx: -0.1 });
 const CAST_ARMS = ['rR', 'aR', 'yR', 'rL', 'aL', 'yL', 'grip'];
 // the persona applied on the person's own pose, every frame, after whatever drives it (a walk, a hold, a scene's own act): the rest's arms
@@ -353,6 +357,9 @@ function castPersonaOn(out, e, Q) {
   if (typeof MBClips !== 'undefined' && e.anim && e.anim.proc === MBClips.pose) return; // (a MotionBricks clip carries its own body)
   const v = Math.hypot(e.vx || 0, e.vz || 0), still = v < 0.12, t = (e.time || 0) + Q.ph, ey = e.fig && e.fig.eye && e.fig.eye.material.color, taken = !!ey && ey.b > 0.8 && ey.r < 0.5;
   const hang = out.yR < -0.4 && out.yL < -0.4 && Math.abs(Math.abs(out.aR) - 1.37) < 0.3 && Math.abs(Math.abs(out.aL) - 1.37) < 0.3;
+  // standing, the hip lifted onto near-straight legs (the rest's hip left every townsperson's knees bent ~32°, a fighter's crouch in profile;
+  // HQ's reset, 2026-11-06): with their legs' soft reach (legSoft) 3.8 cm of the build puts the knees at ~12°, the old's 2.5 cm at ~19°
+  if (still && Math.abs(out.hy || 0) < 0.1) out.hy = (out.hy || 0) + (Q.lift || 0.038);
   if (taken) { if (still && !e.lookAt) out.hdY = (out.hdY || 0) + 0.34 * clamp(1.8 * Math.sin((typeof Time !== 'undefined' ? Time.game : 0) * 0.37), -1, 1); return; } // (the one clock: every taken head the same way at once, held, then turned)
   const umb = Q.umbrella && e.fig && e.fig.umbWant, rest = umb ? A.CAST_UMBRELLA : Q.rest;
   if (hang && rest && (still || Q.pockets || umb)) { for (const k of CAST_ARMS) out[k] = rest[k]; if (umb) e.fig.umbHeld = true; }
@@ -360,6 +367,7 @@ function castPersonaOn(out, e, Q) {
   out.lean = (out.lean || 0) + Q.lean; out.hdP = (out.hdP || 0) + Q.hdP; out.roll = (out.roll || 0) + Q.roll * (still ? 1 : 0.4);
   if (!still) { const k = clamp01(v / 1.2); out.hy = (out.hy || 0) + Q.bounce * Math.abs(Math.sin(e.runPhase || 0)) * k; out.roll += Q.limp * Math.sin(e.runPhase || 0) * k; return; }
   out.hy = (out.hy || 0) - 0.006 * (1 + Math.sin(t * Q.fr * 0.5)); out.roll += 0.025 * Math.sin(t * Q.fr * 0.5) * Q.shift; // (the weight from foot to foot)
+  if (Q.smoke && hang) { const u = (t * 0.11) % 1, k = u < 0.16 ? Math.sin(u / 0.16 * Math.PI) : 0; if (k > 0) for (const n of ['rR', 'aR', 'yR']) out[n] += (A.CAST_SMOKE[n] - out[n]) * k; } // (a drag, every nine seconds or so)
   if (!e.lookAt) out.hdY = (out.hdY || 0) + Q.look * (Math.sin(t * 0.31 * Q.fr) + 0.5 * Math.sin(t * 0.83 * Q.fr + 1.3)); // (looking round)
 }
 // hooked once on a person's animator: its pose done, the persona on it
@@ -372,9 +380,13 @@ function castPersonaOf(r, age, trade, x = {}) {
   const rests = age === 'old' ? [['CAST_STOOP', 3], ['CAST_BEHIND', 3], ['CAST_CLASP', 2], ['CAST_REST', 2]] : age === 'young' ? [['CAST_POCKETS', 3], ['CAST_PHONE', 3], ['CAST_HIP', 2], ['CAST_CROSS', 2], ['CAST_REST', 1]]
     : [['CAST_POCKETS', 3], ['CAST_CROSS', 2], ['CAST_REST', 2.2], ['CAST_HIP', 1.5], ['CAST_PHONE', 1.5], ['CAST_BEHIND', 1]];
   const rest0 = castPickW(r, rests), d = Math.PI / 180, rest = x.carry === 'crate' ? 'CAST_CROSS' : x.carry === 'bag' && rest0 !== 'CAST_HIP' ? 'CAST_REST' : rest0; // (a crate in the arms before the chest, held walking too; a bag in the hand, that arm hanging)
-  return { umbrella: !!x.umbrella, rest: A[rest], restName: rest, pockets: (rest0 === 'CAST_POCKETS' && r() < 0.6 && rest === 'CAST_POCKETS') || x.carry === 'crate', ph: r() * 40, fr: 0.7 + r() * 0.7, shift: 0.5 + r(), look: (0.08 + r() * 0.16) * (trade === 'club' ? 1.4 : 1),
-    lean: (age === 'old' ? (rest === 'CAST_STOOP' ? 0 : 6 + r() * 10) : age === 'young' ? -2 + r() * 6 : r() * 6) * d, hdP: (age === 'old' ? 4 + r() * 8 : -4 + r() * 10) * d, roll: (-2 + r() * 4) * d,
-    swing: age === 'old' ? 0.45 + r() * 0.3 : 0.7 + r() * 0.6, bounce: (age === 'young' ? 0.02 : 0.005) + r() * 0.02, limp: age === 'old' && r() < 0.4 ? 0.05 : r() < 0.06 ? 0.04 : 0 };
+  const P = { umbrella: !!x.umbrella, rest: A[rest], restName: rest, pockets: (rest0 === 'CAST_POCKETS' && r() < 0.6 && rest === 'CAST_POCKETS') || x.carry === 'crate', ph: r() * 40, fr: 0.7 + r() * 0.7, shift: 0.5 + r(), look: (0.08 + r() * 0.16) * (trade === 'club' ? 1.4 : 1),
+    lean: (age === 'old' ? (rest === 'CAST_STOOP' ? 0 : 12 + r() * 10) : age === 'young' ? -2 + r() * 6 : r() * 6) * d, hdP: (age === 'old' ? 4 + r() * 8 : -4 + r() * 10) * d, roll: (-2 + r() * 4) * d,
+    swing: age === 'old' ? 0.35 + r() * 0.25 : 0.7 + r() * 0.6, bounce: (age === 'young' ? 0.02 : 0.005) + r() * 0.02, limp: age === 'old' && r() < 0.4 ? 0.05 : r() < 0.06 ? 0.04 : 0 };
+  // the family in the posture (HQ's reset: the old bent and slower beside the parents): the heavy carried back on a wider sway, the tall
+  // with the head forward; pace is the walk's speed for a scene that walks them (Cast.group, the lanes' own walkers)
+  const f = x.fam; if (f === 'heavy') { P.lean -= 4 * d; P.swing *= 0.8; P.shift *= 1.4; } else if (f === 'tall') P.hdP += 6 * d; else if (f === 'stout') P.swing *= 0.85;
+  P.pace = { old: 0.72, heavy: 0.88, tall: 1.06, small: 1.04 }[f] || 1; P.smoke = !!x.smoke; P.lift = age === 'old' ? 0.025 : 0.038; return P;
 }
 // the kinds' variety (the enemies): the kind's own shapes kept (its hat, its coat, its read in a fight) and round them a person's own: the
 // girth (X.gj, set before the kind is built), hair, a beard, an implant. Mesh only: the rig, the scale and the reach are the kind's
@@ -563,8 +575,10 @@ const CAST = {
     if (W.implant) castImplant(S, X, W.implant, acc, W.accentSide);
     if (W.trade === 'dock' || W.trade === 'port') S.loft(X.B.torso, [[TL * 0.5, X.tw * 0.5, 0.012 * s, { dz: -X.td - (top === 'vest' || top === 'puffer' ? 0.08 : 0.04) * s }], [TL * 0.55, X.tw * 0.5, 0.012 * s, { dz: -X.td - (top === 'vest' || top === 'puffer' ? 0.08 : 0.04) * s }]], { col: W.trade === 'dock' ? '#ff8a3a' : '#f4ece0', em: 0.4, n: 8, pow: 4, weight: () => [[X.i.torso, 1]] }); // (the hazard stripe on the back)
     else if (W.trade === 'reactor' && top !== 'tee') castBand(S, X, 'uaL', 0.5, 0.04 * s, CAST_INK.band, 0.35, 0.03 * s); // (the station's amber band)
-    else if (!W.implant || W.accentAt === 'arm') { if (W.accentAt === 'arm' && top !== 'tee') castBand(S, X, W.accentSide > 0 ? 'uaR' : 'uaL', 0.55, 0.025 * s, acc, 0.45, 0.02 * s);
-      else if (!W.scarf) castBand(S, X, W.accentSide > 0 ? 'faR' : 'faL', 0.88, 0.03 * s, acc, 0.45, 0.012 * s, 12); }
+    // (the arm's and the wrist's bands are gone, highlights without a meaning; HQ's reset, 2026-11-06: an ember, a phone's glow instead)
+    { const L2 = X.L.faR, w2 = () => [[X.i.faR, 1]];
+      if (W.smoke) S.loft(X.B.faR, [[L2 + 0.1 * s, 0.005 * s, 0.005 * s, { dz: 0.03 * s }], [L2 + 0.112 * s, 0.006 * s, 0.006 * s, { dz: 0.034 * s }]], { col: '#ff7a2a', em: 1, n: 6, pow: 2, weight: w2 }); // (the ember between the fingers)
+      else if (W.persona && W.persona.restName === 'CAST_PHONE') S.loft(X.B.faR, [[L2 + 0.07 * s, 0.03 * s, 0.006 * s, { dz: 0.02 * s }], [L2 + 0.13 * s, 0.03 * s, 0.006 * s, { dz: 0.02 * s }]], { col: '#e8e4dc', em: 0.5, n: 4, pow: 8, weight: w2 }); } // (the phone's screen, lit)
     // (the other light a band at the wrist, never at the collar: a collar's light sits ~18 cm from the head's centre, inside the 25 cm the
     // taken's eyes keep clear in a crowd; HQ, 2026-11-04)
     X.persona = W.persona;
@@ -581,6 +595,8 @@ BUILD.folkM = { ...BUILD.rafe }; BUILD.folkMb = { ...BUILD.clyde, sw: BUILD.clyd
 // our characters"): shorter in the limbs and the trunk, narrow, the head an adult's size (about 6 heads tall, not 7.5), never a shrunk adult
 BUILD.folkK = { ...BUILD.vee, th: 0.42, sh: 0.44, hipH: 0.86, torso: 0.43, neck: 0.055, ua: 0.235, fa: 0.215, sw: 0.125, r: Object.fromEntries(Object.entries(BUILD.vee.r).map(([k, v]) => [k, v * 0.84])) };
 BUILD.folkF = { ...BUILD.vee }; BUILD.folkFb = { ...BUILD.vee, sw: BUILD.vee.sw * 1.06 }; BUILD.folkFo = { ...BUILD.vee, torso: BUILD.vee.torso * 0.96, sw: BUILD.vee.sw * 0.92 };
+// (their legs' soft reach 1.2%, not the rig's 4%: standing, a townsperson's knees near straight, not a fighter's crouch; rig.js ik3, HQ's reset)
+for (const k of ['folkM', 'folkMb', 'folkMo', 'folkMt', 'folkK', 'folkF', 'folkFb', 'folkFo']) BUILD[k].legSoft = 0.012;
 // the people of the story: their build, scale, stance and eyes (the story's scenes make them: Cast.person)
 // the town-life lane's two (2026-11-05, for its kerb sitters and talking pairs, TownScenes): sitting on a 0.2 m kerb (the root on the road,
 // the hip just above the kerb's top), knees up, forearms on the knees, the head a little down; and talking, one hand out at the chest
@@ -625,11 +641,18 @@ function castTownsfolk(seed, o = {}) {
   if (!hat && !hoodUp && !bag && !carry && legs === 'trousers' && top !== 'longcoat' && [null, 'buzz', 'crop', 'swept', 'quiff', 'thin', 'tied'].includes(hair)) {
     const u = Q[6]; if (u < 0.3) bag = 'pack'; else if (u < 0.48) bag = 'hip'; else if (u < 0.64 && trade !== 'club') carry = 'case'; else if (u < 0.8) carry = 'bag'; else legs = 'wide'; }
   const umbrella = !hoodUp && hat !== 'hardhat' && trade !== 'club' && carry !== 'crate' && Q[5] < 0.18;
-  return { topknot: fem && hair === 'tied' && !hat && Q[1] < 0.4, pom: hat === 'beanie' && Q[2] < 0.45, brim: hat === 'cap' && Q[3] < (old ? 0.6 : 0.2), carry, umbrella, r, seed, fem, age, trade, top, legs, girth, build, scale: lerp(sc[0], sc[1], tall), stance: 'CAST_REST', hoodUp, hair, tail: r() < 0.5, hat, cuffLit: r() < 0.25, beard, bag, bagSide: r() < 0.5 ? 1 : -1,
+  // the body's family (HQ's reset, 2026-11-06; FB-1214: "extremely generic"; TF2: classes told apart by proportions first, then hats and
+  // loads): the mass and the height a person reads by at the play camera, in a real human range (HQ: "never caricature", the heroes the
+  // most elegant bodies on screen); on the second dice, after their fields, so the profile's stay the seed's
+  const fam = old ? 'old' : castPickW(() => Q[7], [['avg', 2.4], ['tall', heavy < 0.5 ? 1.4 : 0.2], ['heavy', 0.4 + heavy * 1.6], ['small', fem ? 1.2 : 0.5], ['stout', fem ? 0.4 : 1]]), F = CAST_FAM[fam];
+  girth.torso = [girth.torso[0] * F.g, girth.torso[1] * F.g, girth.torso[2] * F.d, girth.torso[3] * F.g]; for (const k of ['ua', 'fa', 'th']) girth[k] = girth[k].map((v) => v * F.limb);
+  // the one small light that means something (the opening shot's rule: nothing on screen without a meaning): a cigarette's ember
+  const smoke = !umbrella && carry !== 'crate' && trade !== 'club' && q() < (old ? 0.1 : 0.14);
+  return { topknot: fem && hair === 'tied' && !hat && Q[1] < 0.4, pom: hat === 'beanie' && Q[2] < 0.45, brim: hat === 'cap' && Q[3] < (old ? 0.6 : 0.2), carry, umbrella, r, seed, fem, age, trade, top, legs, girth, build, scale: lerp(sc[0], sc[1], tall) * F.h, fam, smoke, stance: 'CAST_REST', hoodUp, hair, tail: r() < 0.5, hat, cuffLit: r() < 0.25, beard, bag, bagSide: r() < 0.5 ? 1 : -1,
     coatLen: 0.4 + r() * 0.55, skirtLen: 0.55 + r() * 0.6, open: r() < 0.5, loose: 0.02 + r() * 0.02, collar: r() < 0.5, scarf: !hoodUp && r() < (old ? 0.3 : 0.15), gloves: work && r() < 0.6,
     cTop: ['#1b1c22', '#1d1b1f', '#1a1d1f', '#1e1d1a', '#201d22'][Math.floor(r() * 5)], cLeg: ['#141318', '#16151a', '#131417'][Math.floor(r() * 3)],
     implant: r() < (old ? 0.3 : 0.5) ? CAST_IMPLANTS[Math.floor(r() * CAST_IMPLANTS.length)] : null, accent: Math.floor(r() * 8), accentAt: r() < 0.5 ? 'arm' : 'collar', accentSide: r() < 0.5 ? 1 : -1,
-    persona: castPersonaOf(r, age, trade, { carry, umbrella }) };
+    persona: castPersonaOf(r, age, trade, { carry, umbrella, fam, smoke }) };
 }
 // a child from a seed: a girl or a boy of about six to eleven (1.05-1.35 m), a child's clothes, hair and stances, no beard, no implant; their
 // one light at the wrist (an upper arm's band sits inside the 25 cm round the head the taken's eyes keep clear; the die still drawn)
@@ -686,7 +709,7 @@ function castLookKey(fig, ent) { const D = castPlaceNow();
 // ── the figure ──
 class CastFigure extends Figure {
   constructor(build, opts) {
-    super(build, { ...opts, weapon: opts.weapon ?? 'none' }); this.kind = opts.cast; this.castOpts = opts.castOpts; this.eye.material.color.set(opts.eyes || '#5ac8ff'); this.castMat = castMaterial(); this.castMat.uniforms.uRim.value.set(opts.rim || '#efe8d8');
+    super(build, { ...opts, weapon: opts.weapon ?? 'none' }); this.kind = opts.cast; this.castOpts = opts.castOpts; this.eye.material.color.set(opts.eyes || '#5ac8ff'); this.castMat = castMaterial(); this.castMat.uniforms.uRim.value.set(opts.rim || '#efe8d8'); if (opts.cast === 'townsfolk') { const u = this.castMat.uniforms; u.uBandLo.value = 0.72; u.uBandHi.value = 0.94; this.castMat._rimK = 0.7; u.uRimI.value = 0.7; } // (the townsfolk's line under the heroes', so the heroes lead; HQ's reset, 2026-11-06)
     for (const m of [this.torso, this.pelvis, this.head, this.neckM, this.uaR, this.faR, this.uaL, this.faL, this.thR, this.shR, this.thL, this.shL, this.handR, this.handL, this.footR, this.footL]) { m.visible = false; m.userData.castHidden = true; }
     this.body = null; // (built at the first update: the entity's own scale is known only then)
     castTools(this, opts.cast); this.vseed = (opts.castOpts && opts.castOpts.vseed) || (CastFigure.n = (CastFigure.n || 0) + 1) * 7919; // (an enemy's own dice: the order it was made in)
@@ -733,7 +756,7 @@ class CastFigure extends Figure {
     if (!this.baking && this.group.visible && CastFar.take(this, ent)) { this.group.visible = false; this.farHid = true; }
   }
   setVisible(v) { this.farHid = false; super.setVisible(v); } // (a scene's own hiding wins over the far tier's)
-  setRim(c, i) { super.setRim(c, i); this.castMat.uniforms.uRim.value.set(c); if (i !== undefined) this.castMat.uniforms.uRimI.value = i; }
+  setRim(c, i) { super.setRim(c, i); this.castMat.uniforms.uRim.value.set(c); if (i !== undefined) this.castMat.uniforms.uRimI.value = i * (this.castMat._rimK || 1); }
   setHit(v) { super.setHit(v); this.castMat.uniforms.uHit.value = v; }
   setVein(v, t) { super.setVein(v, t); this.castMat.uniforms.uVein.value = v; this.castMat.uniforms.uVeinT.value = t; }
   setHeadVisible(v) { super.setHeadVisible(v); this.head.visible = false; if (this.neckM) this.neckM.visible = false; }
@@ -742,7 +765,7 @@ const Cast = {
   // a person of the story as an actor: { build, scale, x, y, z, yaw, stancePose, anim, J, fig } (a scene poses it: solveRig, fig.update)
   person(who, x = 0, z = 0, yaw = 0, opts = {}) { const P = who === 'townsfolk' ? castTownsfolk(opts.seed || 1, opts) : CAST_PEOPLE[who], b = BUILD[P.build], pose = A[P.stance];
     const e = { who, build: b, scale: P.scale, x, y: World.groundAt(x, z), z, yaw, vx: 0, vz: 0, time: 0, stancePose: pose, anim: { pose: copyPose(pose) }, J: newJoints() };
-    e.scale = P.scale; e.fig = new CastFigure(b, { cast: who, castOpts: { seed: opts.seed || 1, trade: opts.trade, district: opts.district, age: opts.age, wear: opts.wear }, rim: opts.rim || '#efe8d8', eyes: opts.eyes || '#e8e0d8' }); const base = copyPose(pose); e.draw = () => { copyPose(base, e.anim.pose); if (e.fig.persona) castPersonaOn(e.anim.pose, e, e.fig.persona); solveRig(e, e.J); e.fig.update(e.J, e); }; e.draw(); return e; }, // (the persona on a fresh copy of the stance each draw)
+    e.scale = P.scale; e.fig = new CastFigure(b, { cast: who, castOpts: { seed: opts.seed || 1, trade: opts.trade, district: opts.district, age: opts.age, wear: opts.wear }, rim: opts.rim || '#efe8d8', eyes: opts.eyes || '#e8e0d8' }); e.base = copyPose(pose); e.draw = () => { copyPose(e.base, e.anim.pose); if (e.fig.persona) castPersonaOn(e.anim.pose, e, e.fig.persona); solveRig(e, e.J); e.fig.update(e.J, e); }; e.draw(); return e; }, // (the persona on a fresh copy of the stance each draw)
   // a look built into the cache ahead of its first frame, with no figure (the seamless lane, 2026-11-05: Chapter 5's road spent 925 ms in
   // build0 on the frame after the hop): the same key Cast.person's figure will ask for in that place, so its build0 is a hit. who and opts
   // as Cast.person's (seed, trade, district, age, wear); place the campaign place it will stand in. Not the enemies (their dice are the
@@ -750,6 +773,22 @@ const Cast = {
   warm(who, opts = {}, place = null) { const P = who === 'townsfolk' ? castTownsfolk(opts.seed || 1, opts) : CAST_PEOPLE[who]; if (!P) return false;
     const n0 = CAST_LOOKC.built, stub = { kind: who, castOpts: { seed: opts.seed || 1, trade: opts.trade, district: opts.district, age: opts.age, wear: opts.wear }, build: BUILD[P.build], vseed: 0, place() {} };
     _castPlace = place === null ? null : place || ''; try { CastFigure.prototype.build0.call(stub, { scale: P.scale, stancePose: A[P.stance] }); } finally { _castPlace = null; } return CAST_LOOKC.built > n0; },
+  // a small group with a relation, where a lane stands it (HQ's reset, 2026-11-06: a crowd spread evenly, each alone, read as extras; Fan Ho's
+  // one figure against the light, Inside's crowds of one intent): 'talk' (two facing, open to the front, one talking with a hand), 'family'
+  // (two adults and a child between them), 'queue' (n, opts.n, in a line behind x, z, facing yaw), 'smoker' (one alone, the ember), 'kerb'
+  // (one sat on a 0.2 m kerb), 'pair' (two side by side). Cast.person actors (the lane draws each, e.draw(), and walks them at
+  // e.fig.persona.pace); the seeds from opts.seed up, so a group is the same people every time; opts as Cast.person's (district, trade, rim)
+  group(kind, x, z, yaw = 0, opts = {}) { let sd = opts.seed || 1; const out = [], fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw), o0 = { ...opts, n: undefined };
+    const next = (ok) => { for (let i = 0; i < 600; i++) { const W = castTownsfolk(sd, o0); sd++; if (!ok || ok(W)) return sd - 1; } return sd - 1; };
+    const add = (dx, dz, yw, seed, o = {}, pose = null) => { const p = Cast.person('townsfolk', x + rx * dx + fx * dz, z + rz * dx + fz * dz, yw, { ...o0, ...o, seed }); if (pose) { p.base = copyPose(pose); p.draw(); } out.push(p); return p; };
+    const adult = (W) => W.age === 'adult' || W.age === 'middle';
+    if (kind === 'talk') { add(-0.55, 0, yaw + Math.PI / 2 - 0.3, next(), {}, A.CAST_TALK); add(0.55, 0, yaw - Math.PI / 2 + 0.3, next()); }
+    else if (kind === 'family') { const a = next((W) => adult(W) && W.fem), b = next((W) => adult(W) && !W.fem); add(-0.5, 0, yaw, a); add(0, -0.05, yaw, next(), { age: 'child' }); add(0.5, 0, yaw, b); }
+    else if (kind === 'queue') { const n = opts.n || 4; for (let i = 0; i < n; i++) { const j = castRng(sd * 7 + i)(); add((j - 0.5) * 0.24, -i * 0.78, yaw + (j - 0.5) * 0.3, next()); } }
+    else if (kind === 'smoker') add(0, 0, yaw, next((W) => W.smoke));
+    else if (kind === 'kerb') add(0, 0, yaw, next(), {}, A.CAST_KERB);
+    else if (kind === 'pair') { add(-0.32, 0, yaw, next()); add(0.32, 0, yaw, next()); }
+    return out; },
   // a story person's own cast body for a scene's walker (the garage's regulars): its build, scale and stance, or null with the option off
   actor(id) { if (!Variant.is('cast', 'B')) return null; if (id === 'hal') return { build: 'hal', scale: 1.45, stance: 'CAST_REST' }; return CAST_PEOPLE[id] || null; },
   // a place's own seed for its i-th person (the same i in two places is two people)
