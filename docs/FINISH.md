@@ -13,22 +13,23 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 ## Who works where (one writer per file set)
 
-Since HQ's reset (2026-11-06, Review 7): seven lanes work on the first hour, the rest rest with their work landed or saved
-(handoff/2026-11-06-unlanded/). Every lane runs Opus 5.5 at medium, subagents Haiku at xhigh; nothing heavy while the user is on the PC.
+Since 2026-11-07 evening (Review 8; the user: "rest em, we want to be careful with our usage", then "Do finish the trailer off, then
+we can rest"): every lane rests, each with its next card written in its lane page and nothing unlanded. Claude Work takes two lanes
+once its week resets ("Pastes for Claude Work", 2026-11-07). Every lane runs Opus 5.5 at medium, subagents Haiku at xhigh; nothing heavy while the user is on the PC.
 
 | Lane | Files | Card now |
 |---|---|---|
 | HQ ("Counterstance HQ (PC)") | its docs and tools | gates every lane against the bar (AGENTS §5) |
 | hq-think (Opus 5.5, max; read-only) | none | a verdict on every HQ design call |
-| prologue | js/prologue.js, pencil.js, introsound.js; the chapel's inside | the flight from the title's Pluto, the dive, the memories, the colour flood (brief 2026-11-06-prologue.md) |
-| cast | js/cast.js; townlife.js on loan | the people: six body families, posture, groups, meaningful highlights (2026-11-06-cast.md) |
-| art-style | js/town.js's look, the places' kit | the first hour's places: floor lit by its lights, edges, facades, the Streets' depth (2026-11-06-art.md) |
-| coop-a | js/club*.js | the club, door to cut (2026-11-06-club.md) |
-| music | dev/music, js/storymusic.js, audio.js's beds | the first hour's sound: the night-town bed, the club's bass down the Streets (2026-11-06-music.md) |
-| seamless | the seams in town.js, World/Campaign; the connectors | the first hour's four seams, first frames under 25 ms (2026-11-06-seamless.md) |
-| qa-story | dev/playthrough*, the weekly reel | the fixed route and the before/after reel (2026-11-06-qa-firsthour.md) |
-| trailer | dev/trailer | trailer v5, with the user directly |
-| resting | story-wave, text-audit, anim-clips, townlife, places-lamps, fx-crescent (the parry teach waits on the user's play), access, body-cost, qa-modes | |
+| prologue | js/prologue.js, pencil.js, introsound.js; the chapel's inside | resting; next: the rest of D (the robot, walk, proposal shots, the paper's strokes), then C (its lane page) |
+| cast | js/cast.js; townlife.js on loan | resting (phase 1 on main); next: Cast.warm sliced a few ms a frame |
+| art-style | js/town.js's look, the places' kit | resting (Chapel Square on main); next: the chapel's outside, the Long Streets, the club's outside (7971fce6) |
+| coop-a | js/club*.js | resting: the club's brief all on main; waits on the user's play of the club |
+| music | dev/music, js/storymusic.js, audio.js's beds | resting (the bed, the bass, the ceiling, the silence on main); next card in its page (82cf15ef) |
+| seamless | the seams in town.js, World/Campaign; the connectors | resting; next (Claude Work's paste): the club's dancers warmed, then seam 3 drawn in co-op (handoff/2026-11-07-seam3) |
+| qa-story | dev/playthrough*, the weekly reel | resting; next (Claude Work's paste): the capture records the composited page and the music, then the after re-taken |
+| trailer | dev/trailer | resting: v5 approved, "10/10" (44e17d09); the next trailer from dev/trailer/LESSONS.md |
+| resting | story-wave (A and the walk-cap fix on main), text-audit, anim-clips, townlife, places-lamps, fx-crescent (the parry teach waits on the user's play), access, body-cost, qa-modes | |
 
 ## The order
 
@@ -427,6 +428,27 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   prologue's land23, story-wave's A) and suspended with the check since 22:00 while the user plays. The mailbox (handoff/mailbox/) is
   silent since Codex left. The week: 47% at 56 h. Waiting on the user: their play to end (then resume), the trailer's next cut, the
   club's bar lines ("You draft, I edit").
+
+**Review 8, 2026-11-07 (the daily review, 21:20).** 53 landings. The user: "Resume all" (the PC free), then "rest em, we want to be careful
+with our usage", then "Do finish the trailer off, then we can rest".
+- **The first hour, landed:** the dive out of the title's Pluto (1e89aa44); the birth's colour flood from the mother's drawn face and the
+  memories composed (388eb72b, 046a48bb), the wedding's guests and the lower pews (ad4b69e1, 8c18eaab); Chapel Square's light (bd9d93d4);
+  the people, six body families and groups where you walk (48c4d576, e0e93b09); the club, door to fight: the way in, 00:17, the dance,
+  the negative frame, the separation without HOLD F, the work lights after the cut, the door's smokers (1f9c9b58 to de263646); the club
+  entered without a fade (647eb9a6); the night-town bed, the street bass, the master ceiling, 00:17's silence (3254558c to 9704000f).
+- **Freezes found and fixed:** New Game's 2 s first frame (78 programs; warmed while the title holds, 0bc36316); the memories' cuts,
+  0.9-1.95 s to 25-115 ms under load (95b593d8). QA's frame log keeps every frame over 100 ms with its cause (bff7f94e).
+- **The trailer:** v5's release cut (5e3adb87), approved, "10/10! I love it!" (44e17d09; its lessons in dev/trailer/LESSONS.md).
+- **Tooling:** safe-commit keeps a copy's lines once (b6c23557); a co-op script that fails beside others reruns alone (f3b7d880).
+- **HQ's calls:** no queue at the club's door (players would wait or cut the line); the club floor stays light where the fight is (Combat
+  Gods' silhouettes) and falls off at the edges; Juvenile Affection's level unchanged (measured -19 LUFS; the -9.5 was the dive's).
+- **Misses:** the week-1 reel recorded only the 3D canvas (no pencil, no title, no club music under webdriver), so before matched after;
+  the fix is QA's next card. Eight lanes at once ran checks to 35 min and flaked co-op scripts; the ten-message cap held replies for hours.
+- **The pace:** 61% at 79 h (the line 45%); everything rests now, and the line catches up in about a day. Claude Work resets today: two
+  pastes ready (QA's reel, seamless's dancers and seam 3).
+- **Waiting on the user:** the re-lock of clyde-parry (its lock drifts 5-9% from the rain and spark dice and the lifted floor, the parry
+  itself the same); the heroes' idle knee bend (45-48 degrees, a fighter's crouch; their call, not changed); the first hour by ear (the intro dive is -9.5 LUFS, about 8 LU over the
+  game); the club, played; the club's bar lines ("You draft, I edit").
 
 ## Where it stands (2026-11-03, the PC, both accounts resting)
 
