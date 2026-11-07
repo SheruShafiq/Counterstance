@@ -15,4 +15,4 @@ const S = async (s) => __run(s), opts = { hero, tag, shots: ARGS.shots !== '0', 
 let err = null; try { await M.play(S, opts); } catch (e) { err = String(e && e.stack || e).slice(0, 600); }
 const PT = window.__pt; let rest = null; if (!opts.upto) try { rest = await M.restores(S, opts); } catch (e) { rest = String(e && e.stack || e).slice(0, 300); }
 await Promise.all(window.__shots);
-return { hero, secs: +PT.t.toFixed(1), err, work: M.workSum ? M.workSum() : null, monitorErr: PT.monitorErr, places: PT.places, waits: PT.waits, fights: PT.fights, stalls: PT.stalls, saves: PT.saves.map((s) => s.key), restores: rest, ev: PT.ev, snaps: PT.snaps, at: PT.at, errs: __errs.slice(0, 8) };
+return { hero, secs: +PT.t.toFixed(1), err, work: M.workSum ? M.workSum() : null, spikes: window.__pt.spikes || null, monitorErr: PT.monitorErr, places: PT.places, waits: PT.waits, fights: PT.fights, stalls: PT.stalls, saves: PT.saves.map((s) => s.key), restores: rest, ev: PT.ev, snaps: PT.snaps, at: PT.at, errs: __errs.slice(0, 8) };

@@ -52,7 +52,14 @@ PT.monitor = (dt) => {
 };
 // (the first-hour QA lane, 2026-11-07) each frame's work in ms (the game's own update and draw, on the wall clock; in the stepped harness a cost,
 // not a frame rate the user sees), per place: p50, p95, worst and the frames over 16.7 ms, for the seams and the club's height
-const work = (ms) => { const k = Game.mode === 'campaign' ? Campaign.place : Game.mode; ((PT.work = PT.work || {})[k] = PT.work[k] || []).push(+ms.toFixed(2)); };
+// (HQ, 2026-11-07: "Pin it to its beat and the first-use cause (shader compile, texture upload, a build)") a frame over 100 ms is kept with
+// its play time, place, the last story events, the time inside three's renderer.render, and the programs, textures and geometries it added
+let drawMs = 0, inf0 = null;
+{ const rr = R.renderer, r0 = rr.render.bind(rr); rr.render = function (a, b) { const d0 = performance.now(); try { return r0(a, b); } finally { drawMs += performance.now() - d0; } }; }
+const infNow = () => { const i = R.renderer.info; return { prog: (i.programs || []).length, tex: i.memory.textures, geo: i.memory.geometries }; };
+const work = (ms) => { const k = Game.mode === 'campaign' ? Campaign.place : Game.mode; ((PT.work = PT.work || {})[k] = PT.work[k] || []).push(+ms.toFixed(2)); const n = infNow();
+  if (ms > 100 && inf0) (PT.spikes = PT.spikes || []).push({ t: +PT.t.toFixed(2), place: k, ms: +ms.toFixed(1), drawMs: +drawMs.toFixed(1), prog: n.prog - inf0.prog, tex: n.tex - inf0.tex, geo: n.geo - inf0.geo, programs: n.prog, ev: (PT.ev || []).slice(-3).map((e) => e.k + ':' + String(e.v).slice(0, 60)) });
+  inf0 = n; drawMs = 0; };
 export const workSum = () => Object.fromEntries(Object.entries(PT.work || {}).map(([k, a]) => { const b = [...a].sort((x, y) => x - y), q = (f) => b[Math.min(b.length - 1, Math.floor(b.length * f))]; return [k, { frames: b.length, p50: q(0.5), p95: q(0.95), worst: b[b.length - 1], over16: b.filter((x) => x > 16.7).length }]; }));
 // (--arg every=N: a frame every N seconds of play, named by the time, for the route's contact sheet beside the references)
 let nextEvery = 0;
@@ -63,7 +70,7 @@ let nextEvery = 0;
 // the story's own veil (prologue.js ProUI: the fade to black or paper, 0.9 s on the wall clock) and the long blackouts, by their calls
 if (typeof ProUI !== 'undefined') { const fd = ProUI.fade.bind(ProUI), sh = ProUI.show ? ProUI.show.bind(ProUI) : null; let at = null; ProUI.fade = function (k) { const on = +k >= 0.99, ui = (() => { const e = document.getElementById('pro-ui'); return e && getComputedStyle(e).display !== 'none'; })(); if (on && at == null) at = PT.t; if (!on && at != null) { ev('veil', `${(PT.t - at).toFixed(2)} s held (+0.9 s of fade each way)`, { dur: +(PT.t - at).toFixed(2), shown: ui }); at = null; } return fd(k); }; if (sh) ProUI.show = function (v) { if (!v && at != null) { ev('veil', `${(PT.t - at).toFixed(2)} s held, closed by hiding the layer`, { dur: +(PT.t - at).toFixed(2) }); at = null; } return sh(v); }; }
 { const b0 = FX.blackout.bind(FX); FX.blackout = function (d, ...a) { if (d >= 1) ev('blackout', `${d} s`); return b0(d, ...a); }; }
-{ const f0 = Game.frame.bind(Game); let lt = null; Game.frame = function (t) { const w0 = performance.now(), r = f0(t); work(performance.now() - w0); const dt = lt == null ? 1 / 60 : Math.min(0.1, (t - lt) / 1000); lt = t; try { PT.monitor(dt); } catch (e) { PT.monitorErr = String(e.stack || e).slice(0, 300); } return r; }; }
+{ const f0 = Game.frame.bind(Game); let lt = null; Game.frame = function (t) { if (!inf0) inf0 = infNow(); drawMs = 0; const w0 = performance.now(), r = f0(t); work(performance.now() - w0); const dt = lt == null ? 1 / 60 : Math.min(0.1, (t - lt) / 1000); lt = t; try { PT.monitor(dt); } catch (e) { PT.monitorErr = String(e.stack || e).slice(0, 300); } return r; }; }
 
 // ── the driver's verbs; S(sec) steps the game (solo: __run; co-op: hands the step to the runner, which steps both machines) ──
 export function driver(S, opts = {}) {
