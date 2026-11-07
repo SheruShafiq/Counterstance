@@ -1,6 +1,9 @@
 # The trailer (dev only, not shipped)
 
-**Version 5 (2026-11-06, in progress; the plan, the review and the music in `v5/NOTES.md`):** recorded on any machine against a snapshot
+**Before the next trailer, read `LESSONS.md`** (2026-11-07: v5 approved, "10/10! ... Make sure you learn from this experience so that
+we don't have to repeat the same feedback again on the next trailer"): every rule v5's six passes taught, with the user's words.
+
+**Version 5 (2026-11-06, approved 2026-11-07 at 5e3adb87; the plan, the review and the music in `v5/NOTES.md`):** recorded on any machine against a snapshot
 of origin/main (`node snap.mjs`: a `git archive` in `~/.cs-trailer/snap` served on :8767; `snap.sh` was the Mac's and made a worktree,
 which the git door refuses; `snap.mjs --tools` re-copies lib.js and sets.js after an edit). The recorder now plays the live site's own
 defaults (`?shared`: js/defaults.js, the town's light, the parry's glow, the fov), keeps its clean profile (hints, rain and the stand-in

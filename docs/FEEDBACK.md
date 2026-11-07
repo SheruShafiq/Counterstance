@@ -6,6 +6,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-07 (chat): trailer v5 approved
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1242 | "Awesome work! 10/10! I love it! Make sure you learn from this experience so that we don't have to repeat the same feedback again on the next trailer" (2026-11-07, chat, on 5e3adb87) | **approved** (CS-144 done, BOARD §5); the lessons of v5's six passes, one rule each with the user's words, in dev/trailer/LESSONS.md (the README and the next-trailer prompt point to it) |
+
 ## 2026-11-07 (chat): the slow pass's verdict
 
 The user, on the slow pass (ddcef899): "The trailer looks very good, the only thing am still missing is the ending ..."
