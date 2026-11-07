@@ -316,6 +316,9 @@ const PostShader = {
       if (uSpeed > 0.0) col = mix(col, vec3(1.0), speedLines(vUv, uSpeedC, uSpeedInner, 90.0) * uSpeed * 0.55);
       if (uCut > 0.5) { gl_FragColor = vec4(cutIn(), 1.0); return; } // the Cut-in's card (its tones already run back through the tone mapping)
       // impact frames: ink or paper, speed lines, one accent stroke
+      // the negative card (Combat Gods 13, Remake 4:22+12: the decisive cut's one frame, the whole picture inverted, the scene kept): inverted
+      // through a soft tone curve so the HDR colour comes out as its photographic negative and back
+      if (uImpact > 4.5) { vec3 lc = col / (1.0 + col); gl_FragColor = vec4(pow(1.0 - lc, vec3(2.2)) * 0.12, 1.0); return; }
       if (uImpact > 3.5) { gl_FragColor = vec4(lineLight() * 2.0, 1.0); return; } // a black card: nothing but the line
       if (uImpact > 0.5) {
         vec3 paper = vec3(0.957, 0.937, 0.894), ink = vec3(0.0);
@@ -455,7 +458,7 @@ const R = {
     // impact frames: strip the world away, figures go flat ink, then invert
     const im = FX.impact; P.uCut.value = 0;
     if (im && im.cut) this.cutFrame(im);
-    else if (im) {
+    else if (im && im.mode !== 'negative') {
       const phase = im.t / im.dur;
       const mode = im.mode === 'black' ? 4 : im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
       this.world.visible = false; this.fxGroup.visible = false;
@@ -469,7 +472,7 @@ const R = {
       this.scene.background.copy(this.bg).multiplyScalar(FX.lit); this.scene.fog.density = World.fogDensity;
       this.scene.fog.color.copy(World.fogColor).multiplyScalar(FX.lit);
       for (const m of inkMats) m.uniforms.uFlat.value = 0;
-      P.uImpact.value = 0;
+      P.uImpact.value = im && im.mode === 'negative' ? 5 : 0; // (the negative card keeps the world: only the post inverts it)
       this.bloom.enabled = Gfx.bloomOn(); // (Settings → Graphics → Bloom)
     }
     Lit.apply(FX.lit);

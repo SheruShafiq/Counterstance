@@ -28,6 +28,11 @@ turns away, inner lines where planes meet, a shade under every body. The dive: n
 babies (sweet, not eerie)? Do the families read as people? Is the pencil the drawing you want, too much hatching or too little? Is the
 dive now near the title's shot?
 
+## The club's 00:17, its decisive frame (2026-11-07; CS-035, FB-1224)
+
+New campaign to the club, to 00:17. The frame the body lands on the counter, the whole picture flips to its negative for one frame, then
+the bar of silence. Settings, Comfort, Flashes under half: no flip. Judge: does that one frame land the cut, or is it too much?
+
 ## The club's dance in the fight's grammar (2026-11-07; CS-035, FB-1224)
 
 Motor off on the club floor. A hit (attack) now coils for a moment (the arm drawn in, the chest turned away), lets go in one frame into

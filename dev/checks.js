@@ -3510,6 +3510,21 @@ check("the dance in the fight's grammar; coil then smear then after-pose (row 2)
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// 00:17's decisive frame (CS-035, FB-1224, the brief's row 4; Combat Gods 13): the frame the body lands, one negative card (the whole picture
+// inverted, the scene kept), one frame; none with Flashes under half (HQ: "Off means no inversion")
+check("00:17's decisive frame; one negative frame on the landing (row 4)", () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, f0 = Settings.get('flashes');
+  const run = (fl) => { Settings.set('flashes', fl); Campaign.start({ v: 1, place: 'club', stage: 0, clock: 86400, explore: false, serial: 0 }); __run(0.5); const S = Club.scene; S.cupT = 999; FX.impact = null; FX.flashLog.length = 0; Club.midnight(S);
+    let n = 0, at = -1; for (let i = 0; i < 90; i++) { __run(1 / 60); if (FX.impact && FX.impact.mode === 'negative') { n++; if (at < 0) at = S.landed ? 1 : 0; } } return { n, at }; };
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true);
+    const a = run(1); if (a.n !== 1 || a.at !== 1) bad.push(`Flashes on: ${a.n} negative frames${a.at === 0 ? ', before the landing' : ''}`);
+    const b = run(0.4); if (b.n) bad.push(`Flashes at 0.4: ${b.n} negative frames`);
+    if (!bad.length) out.push('one negative frame on the landing, none with Flashes under half');
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Settings.set('flashes', f0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // The club's way in (CS-035, FB-1224 step 0; js/clubdoor.js; the user via HQ, 2026-11-05: "Keep the scanner", one hold): past the rope line
 // the door reads the implant (the warning on the lens, a line of light down the body, no button and no hold); MOTOR OFF not offered on the
 // floor before the counter; at the counter the suits come off (the aside, the suit's lights dark on the body, the objective to the floor);

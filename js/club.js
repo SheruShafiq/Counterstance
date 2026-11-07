@@ -200,7 +200,7 @@ const Club = {
     if (S.bodyE && t > 0.12) { const e = S.bodyE; S.bodyE = null; if (e.alive) { e.y = Math.max(e.y, 2.6); e.takeHit({ dmg: 9999, dir: [0, 1], power: 2, kind: 'slash' }); if (e.numT) { const i = HUD.texts.indexOf(e.numT); if (i >= 0) HUD.texts.splice(i, 1); } const c = Enemies.corpses[Enemies.corpses.length - 1]; // (no damage number over a body nobody hit)
       if (c && c.halves && c.halves.length > 1) { S.cut = c; c.halves[0].v.set(crand(-0.3, 0.3), 0, -0.4); c.halves[1].v.set(crand(-0.4, 0.4), 0.6, 2.3); } } } // (one half thrown toward you: it slides off the counter's front)
     this.slip(S, dt); // (cut once its body is a body: a few frames solved above the counter, so the halves fall from there)
-    if (!S.landed && t > 0.55) { S.landed = true; this.hear('club_bodyland', { pan: 0 }); if (S.body) { TownStructure.hit(S.body.x, 2.2, S.body.z, 1.0, 1.0); this.blood([S.body.x, 1.72, S.body.z], [0, -1, 0], 3); this.blood([S.body.x, 0.02, S.body.z + 1.1], [0, -1, 0], 2); } // (the bottles and lamps swept off; the blood: impact.js's stain kind, to come)
+    if (!S.landed && t > 0.55) { S.landed = true; this.hear('club_bodyland', { pan: 0 }); this.cutFrame(S); if (S.body) { TownStructure.hit(S.body.x, 2.2, S.body.z, 1.0, 1.0); this.blood([S.body.x, 1.72, S.body.z], [0, -1, 0], 3); this.blood([S.body.x, 0.02, S.body.z + 1.1], [0, -1, 0], 2); } // (the bottles and lamps swept off; the blood: impact.js's stain kind, to come)
       Cam.addTrauma && Cam.addTrauma(0.35); if (S.body) for (let i = 0; i < 18; i++) FX.dust(S.body.x + crand(-0.6, 0.6), 0.9, S.body.z + crand(-0.4, 0.4), 1, { speed: 2.5, up: 1.5, color: '#7a1010' }); } // (the landing: the picture's first cut)
     if (!S.dark && t > L) { S.dark = true; this.hear('club_horror'); FX.blackout(4.6); for (let i = 0; i < 4; i++) this.hear('club_scream', { pan: crand(-1, 1), k: 1 }); } // (the lights go: the second cut, the song's horror phase)
     if (S.dark && t < 5.9 + D) { FX.dark = Math.max(FX.dark, 6.0 + D - t); // (held dark; the flickers lift it for a blink)
@@ -533,3 +533,10 @@ Club.police6 = function () { return Club.active() && Campaign.stage === 3; };
 { const d0 = Enemy.prototype.die; Enemy.prototype.die = function (h) { const big = Beat.big(this), r = d0.apply(this, arguments); try { if (!big && this.cop && Club.police6()) FX.killBlink(); } catch (e) { /* never the kill's */ } return r; }; }
 { const c0 = Game.camDist; Game.camDist = function () { const d = c0.call(this); if (!Club.police6() || Player.aiming) return d; const P = Player; let near = false; for (const e of Enemies.list) if (e.alive && e.cop && Math.hypot(e.x - P.x, e.z - P.z) < 6) { near = true; break; }
   return near ? Math.max(d * 1.25, 7.2) : d; }; }
+
+// 00:17's decisive frame (the brief's row 4; Combat Gods 13: one inverted frame for the decisive cut, 15: the biggest blow a boom with the
+// highs carved, after near silence): the frame the body lands, the whole picture inverts once (FX.impactFrame's 'negative' card, render.js: the
+// scene kept, its photographic negative; the films' own, not the ink card) for one frame, then the bar of silence. One card, no slow motion (rule 2); none with Flashes
+// under half (HQ 2026-11-06: "Off means no inversion"; aa415f7b's Comfort) or Ink frames off, and under the flash budget. The boom is
+// club_bodyland's as it was: measured, 97% of its energy sub and low, its highs 1% (the bottle), already carved
+Club.cutFrame = function (S) { if (Settings.get('flashes') < 0.5) return; const B = S.body || Player; FX.impactFrame(B.x, (B.y || 0) + 1.2, B.z, { mode: 'negative', dur: 0.9 / 60 }); };
