@@ -207,6 +207,9 @@ function mergeEntries(mine, was, now) {
 // turn and went to the back of the queue, because 311fa010 had appended a check to dev/checks.js where theirs went too): both kept,
 // theirs first (they landed first), then yours. A clash where either side changed or took out a line of the base stays a clash; the
 // landing's check then runs on the merged tree as on any other.
+// One side's lines already among the other's are kept once (the seamless lane, 2026-11-07: a copy's lines written back to a disk file that
+// already held them went in twice, dev/checks.js on two days running)
+const has = (a, b) => { if (!b.length || b.length > a.length) return !b.length; for (let i = 0; i + b.length <= a.length; i++) { let k = 0; while (k < b.length && a[i + k] === b[k]) k++; if (k === b.length) return true; } return false; };
 function bothAdded(o, b, t) {
   const r = spawnSync('git', ['merge-file', '-p', '--diff3', '--marker-size=13', o, b, t], { cwd: ROOT, maxBuffer: 64 << 20 }); if (!(r.status > 0 && r.status < 128)) return null;
   const L = r.stdout.toString().split('\n'), out = [], M = (c) => c.repeat(13);
@@ -214,7 +217,7 @@ function bothAdded(o, b, t) {
     if (!L[i].startsWith(M('<') + ' ')) { out.push(L[i]); continue; }
     const mine = [], base = [], theirs = []; let part = mine;
     for (i++; i < L.length && !L[i].startsWith(M('>') + ' '); i++) { if (L[i].startsWith(M('|'))) part = base; else if (L[i] === M('=')) part = theirs; else part.push(L[i]); }
-    if (base.length || i >= L.length) return null; out.push(...theirs, ...mine);
+    if (base.length || i >= L.length) return null; out.push(...(has(mine, theirs) ? mine : has(theirs, mine) ? theirs : [...theirs, ...mine]));
   }
   console.log(`${path.basename(o)}: both sides added lines at the same place: theirs kept, then yours`); return { status: 0, stdout: Buffer.from(out.join('\n')) };
 }
