@@ -194,7 +194,7 @@ const TownArt = {
     const glow=['amber','dim','blue','rose','white','red'].includes(key), m=glow?Lit.track(new THREE.MeshBasicMaterial({color:new THREE.Color(this.colors[key]).multiplyScalar(key==='dim'?1:2.4)}),'color'):new THREE.MeshLambertMaterial({color:this.colors[key]});
     // Directional face shading and fine material joints survive at gameplay distance. No screen grain.
     if(!glow) {m.onBeforeCompile=s=>{s.uniforms.townLit=Lit.u;s.uniforms.townLight=this.light;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 townP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec4 tp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntp=instanceMatrix*tp;\n#endif\ntownP=(modelMatrix*tp).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 townP; uniform float townLit; uniform float townLight;').replace('#include <color_fragment>',`#include <color_fragment>\nfloat joint=smoothstep(.97,.996,fract(townP.y*.5)); diffuseColor.rgb*=1.-joint*.12;`).replace('#include <opaque_fragment>','outgoingLight *= townLit * townLight;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=> 'tombaugh-readable';}
-    if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.uniforms.townNight=this.night;s.uniforms.townWet=this.wet;s.uniforms.townFlashP={value:LightRig.flashPos};s.uniforms.townFlashC={value:TownLook.flash};s.uniforms.townEdge=this.edge;s.uniforms.townFloorC={value:TownLook.floorC};s.uniforms.townWallC={value:TownLook.wallC};s.uniforms.townGP={value:TownLook.gP};s.uniforms.townGQ={value:TownLook.gQ};s.uniforms.townGA={value:TownLook.gA};s.uniforms.townGB={value:TownLook.gB};s.uniforms.townFloorK=TownLook.floorK;s.uniforms.townFeet={value:TownLook.feet};s.uniforms.townShadeTex=TownShade.u.tex;s.uniforms.townShadeM=TownShade.u.M;s.uniforms.townShadeI=TownShade.u.i;s.vertexShader=s.vertexShader.replace('varying vec3 townP;','varying vec3 townP; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; varying float townFl; attribute float townHide;').replace('townP=(modelMatrix*tp).xyz;','townP=(modelMatrix*tp).xyz; townL=transformed; townLN=objectNormal; townS=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz)); townH=vec4(mod(townHide,2.),mod(floor(townHide*.5),2.),mod(floor(townHide*.25),2.),mod(floor(townHide*.125),2.)); townFl=step(15.5,townHide);\n#ifdef USE_INSTANCING\ntownS*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif');s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[32]; uniform vec3 townColors[32]; uniform sampler2D townShadeTex; uniform mat4 townShadeM; uniform int townShadeI; uniform float townNight; uniform float townWet; uniform vec3 townFlashP; uniform vec3 townFlashC; uniform float townEdge; uniform vec3 townFloorC; uniform vec3 townWallC; uniform vec4 townGP; uniform vec4 townGQ; uniform vec3 townGA; uniform vec3 townGB; uniform float townFloorK; uniform vec4 townFeet[8]; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; varying float townFl;\n'+TownLook.EDGE).replace('outgoingLight *= townLit * townLight;',TownLook.glsl);};}
+    if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.uniforms.townNight=this.night;s.uniforms.townWet=this.wet;s.uniforms.townFlashP={value:LightRig.flashPos};s.uniforms.townFlashC={value:TownLook.flash};s.uniforms.townEdge=this.edge;s.uniforms.townFloorC={value:TownLook.floorC};s.uniforms.townWallC={value:TownLook.wallC};s.uniforms.townGP={value:TownLook.gP};s.uniforms.townGQ={value:TownLook.gQ};s.uniforms.townGA={value:TownLook.gA};s.uniforms.townGB={value:TownLook.gB};s.uniforms.townFloorK=TownLook.floorK;s.uniforms.townArt=TownLook.art;s.uniforms.townFeet={value:TownLook.feet};s.uniforms.townShadeTex=TownShade.u.tex;s.uniforms.townShadeM=TownShade.u.M;s.uniforms.townShadeI=TownShade.u.i;s.vertexShader=s.vertexShader.replace('varying vec3 townP;','varying vec3 townP; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; varying float townFl; attribute float townHide;').replace('townP=(modelMatrix*tp).xyz;','townP=(modelMatrix*tp).xyz; townL=transformed; townLN=objectNormal; townS=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz)); townH=vec4(mod(townHide,2.),mod(floor(townHide*.5),2.),mod(floor(townHide*.25),2.),mod(floor(townHide*.125),2.)); townFl=step(15.5,townHide);\n#ifdef USE_INSTANCING\ntownS*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif');s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[32]; uniform vec3 townColors[32]; uniform sampler2D townShadeTex; uniform mat4 townShadeM; uniform int townShadeI; uniform float townNight; uniform float townWet; uniform vec3 townFlashP; uniform vec3 townFlashC; uniform float townEdge; uniform vec3 townFloorC; uniform vec3 townWallC; uniform vec4 townGP; uniform vec4 townGQ; uniform vec3 townGA; uniform vec3 townGB; uniform float townFloorK; uniform float townArt; uniform vec4 townFeet[8]; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; varying float townFl;\n'+TownLook.EDGE).replace('outgoingLight *= townLit * townLight;',TownLook.glsl);};}
     this.mats.push(m); return m;
   },
   box(x,y,z,w,h,d,mat='stone',solid=true,opts={}) {return TownStructure.add([x,y,z,w,h,d],mat,'box',solid,opts);},
@@ -246,7 +246,7 @@ const TownArt = {
   stairs(x,z,w,len,h,base=0,up=-1,mat='metal') {
     const steps=Math.ceil(h/.3), d=len/steps;let last=null;
     for(let i=0;i<steps;i++){const height=(i+1)*h/steps,zz=z+up*((i+.5)*d-len/2),ramp={x0:x-w/2,x1:x+w/2,z0:zz-d/2-.005,z1:zz+d/2+.005,base,lo:base+i*h/steps,hi:base+height,up:up<0?'-z':'+z',top:base+h};World.ramps.push(ramp);last=this.box(x,base+height/2,zz,w,height,d+.02,mat,false,{hp:3,ramp});}
-    this.beam([x-w/2,base+1,z-up*len/2],[x-w/2,base+h+1,z+up*len/2],.08,'amber');return last;
+    this.beam([x-w/2,base+1,z-up*len/2],[x-w/2,base+h+1,z+up*len/2],.08,'copper');return last; // (a handrail, not a light: in 'amber' it was a 12.6 m glowing tube, the brightest thing in Chapel Square, HQ's reset 2026-11-07)
   },
   deck(x,y,z,w,d,mat='metal',supports=[]) {
     if(!supports.length && y>1) {for(const sx of [-1,1])for(let zz=-d/2+.3;zz<d/2;zz+=Math.min(8,Math.max(1,d-.6)))supports.push(this.box(x+sx*(w/2-.3),y/2,z+zz,.3,y,.3,'copper',true,{hp:4}));}
@@ -424,8 +424,8 @@ const TownArt = {
     this.square(0,-8);
     // the wedding night (Storyboard: "The chapel doors open onto Chapel Square at 23:57"): lanterns strung across the square from the chapel's
     // east wall, a flower stall shut by its doors, the guests who stayed out late, someone at the memorial, a couple walking
-    if(!late){for(const zz of [20,2,-16])this.string(-10.4,17.6,zz,6.6,1.1,'#ffc47a');
-    const stall=this.box(-6.4,1,28,2.4,2,1.4,'metal');this.attached(stall,-6.4,2.05,28.72,2.4,.1,.04,'rose');this.box(-6.4,.55,28.9,2.2,.2,.6,'rose',false,{supports:[stall]});this.pool(-6,.045,29.6,3.5,'#f1a0a8',stall);
+    if(!late){for(const zz of [20,2,-16])this.string(-10.4,17.6,zz,6.6,1.1,'#ffc47a',true);
+    const stall=this.box(-6.4,1,28,2.4,2,1.4,'metal');this.attached(stall,-6.4,2.05,28.72,2.4,.1,.04,'rose');this.box(-6.4,.55,28.9,2.2,.2,.6,'dark',false,{supports:[stall]});this.pool(-6,.045,29.6,3.5,'#f1a0a8',stall);
     TownFolk.add(-5.6,33.4,-.9,{kind:'dancer'});TownFolk.add(-4.5,32.6,2.3,{kind:'gunner'});TownFolk.add(-6.4,26.7,0,{kind:'ronin'});TownFolk.add(1.6,-3.2,Math.PI,{kind:'dancer'});
     TownFolk.add(12,10,Math.PI,{kind:'gunner',walk:[12,-30]});TownFolk.add(12.8,11,Math.PI,{kind:'dancer',walk:[12.8,-29]});TownFolk.add(-6,-20,Math.PI/2,{kind:'ronin',walk:[14,-20],axis:'x'});}
     this.heart(0,-88);this.sign('TOMBAUGH',2,13,-43,26,3);this.sign('THE HEART OF THE OUTER SYSTEM',2,9.8,-43,25,1.1);
@@ -664,9 +664,11 @@ const TownArt = {
     this.pool(x-side*1.6,.045,z,3,color,c);TownFolk.add(x+side*.95,z,side>0?-Math.PI/2:Math.PI/2,{kind});return c;
   },
   // A string of lanterns across a street or a square (x0 to x1 at z, hung at y, sagging by `sag`): every third one lights the ground below
-  string(x0,x1,z,y,sag,color) {
+  // (ground: its light a pool on the ground under it instead of round the lantern, HQ's reset 2026-11-07: hung at 6.6 m with a 6 m reach the
+  // square's lanterns never reached the paving, so the lift had no light to come from)
+  string(x0,x1,z,y,sag,color,ground=false) {
     const N=Math.max(4,Math.round((x1-x0)/2.6));let prev=null;for(let i=0;i<=N;i++){const t=i/N,x=x0+(x1-x0)*t,yy=y-sag*4*t*(1-t);if(prev)this.beam(prev,[x,yy,z],.025,'metal');prev=[x,yy,z];
-      if(i>0&&i<N){const l=this.box(x,yy-.22,z,.26,.32,.26,'amber',false);if(i%3===1)this.glowAt(x,yy-1,z,6,color,l);}}
+      if(i>0&&i<N){const l=this.box(x,yy-.22,z,.26,.32,.26,'amber',false);if(i%3===1){if(ground)this.pool(x,.045,z,2.6,color,l,6.5);else this.glowAt(x,yy-1,z,6,color,l);}}}
   },
   // Every exit reads as one (the user, 2026-10-30, FB-1172: "I also can't tell where to go in the club to get out of it"; HQ: one rule across
   // every place): a doorway at the place's exit, its inner edges lit warm white, the next place's name over it, its light pouring out onto the
@@ -944,7 +946,7 @@ const TownLook = {
   // 28% value on screen; walls, fronts and sky as they were, the figures untouched. Its own light and value: lighter in the lamps' pools,
   // darker toward a wall or a drop and into the distance, each slab a little different and worn in broad patches, its puddles darker and mirroring every
   // practical, a soft shadow under each figure; all of it under townLit (a parry still blacks it out, rule 3). Town floor scales it (0: off)
-  floorC: new THREE.Color('#46546a'), floorK: { value: 1 }, feet: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)),
+  floorC: new THREE.Color('#46546a'), floorK: { value: 1 }, art: { value: 0 }, feet: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)),
   // each place's own ground at D's value (HQ, 2026-11-04: "the same value band and gradient, different material and reflection"): the
   // colour (about the slate's luminance), P = (tile size in m, how much tiles differ, fine grain, gloss: how much the practicals mirror in it),
   // Q = (kind: 0 the slate's own tiles, 1 panels, 2 laid stone, 3 polished tiles, 4 gravel, 5 asphalt; cracks; seams; puddles), and the two
@@ -962,6 +964,10 @@ const TownLook = {
   // props, ceilings never pure black: about 8 to 12% value on screen, darker than the ground, their own colour kept a little, under
   // townLit (a parry still blacks it out) and the fog (distance still falls away); Town floor scales it with the floor
   wallC: new THREE.Color('#2a2f38'),
+  // the first hour's places to the bar (HQ's reset, 2026-11-07; the user: "it's all looking very drafty", FB-1171; the bar: the opening shot,
+  // light with a source, the brightest things small): per place, 0 to 1, the lift made by the lights (the ground darker away from them,
+  // brighter in their pools, its average kept, never under ~15% where you walk) and the faint line kept only on top edges and silhouettes
+  ART: { chapel: 1 },
   gP: new THREE.Vector4(1, 0, 0, 1), gQ: new THREE.Vector4(0, 0, 0, 1), gA: new THREE.Color(0), gB: new THREE.Color(0), gId: '',
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
@@ -1046,16 +1052,19 @@ if(townFl>.5&&townFloorK>0.){float fu=smoothstep(.8,.97,tN.y); if(fu>0.){
     vec2 cq=townP.xz*.9; vec2 ci=floor(cq),cf=fract(cq); cf=cf*cf*(3.-2.*cf); float c00=fract(sin(dot(ci,vec2(91.7,23.3)))*43758.5),c10=fract(sin(dot(ci+vec2(1.,0.),vec2(91.7,23.3)))*43758.5),c01=fract(sin(dot(ci+vec2(0.,1.),vec2(91.7,23.3)))*43758.5),c11=fract(sin(dot(ci+vec2(1.,1.),vec2(91.7,23.3)))*43758.5);
     float cn=mix(mix(c00,c10,cf.x),mix(c01,c11,cf.x),cf.y), cfw=fwidth(cn), crack=1.-townGQ.y*(1.-smoothstep(.0015+cfw*.4,.005+cfw,abs(cn-.5)))*.9, patchK=gk>4.5?mix(.88,1.1,step(.62,cn)):1.;
     slab=(1.-townGP.y*.5+townGP.y*tv)*seam*spec*crack*patchK; if(townGA.r+townGA.g+townGA.b>0.)gTint=mix(townGA,townGB,step(.5,tv))*(.25+.75*smoothstep(.55,1.,fract(tv*7.31)))*seam;}
-  vec3 base=townFloorC*townFloorK*fu*slab*wear*(.92+.16*grain)*(1.-.32*puddle*townGQ.w)*wall*far*sh+gTint*townFloorK*fu*.05*wall*far*sh;
+  float lit=dot(localLight,vec3(.2126,.7152,.0722)), pool=mix(1.,mix(.88,1.5,smoothstep(.0,.3,lit)),townArt);
+  float shade=max(wear*(.92+.16*grain)*(1.-.32*puddle*townGQ.w)*wall*far*pool,.6*townArt); // (HQ, 2026-11-07: the lift from the lights never takes a patch you walk under about 15%, the dark the user called "terrible" for accessibility)
+  vec3 base=townFloorC*townFloorK*fu*slab*shade*sh+gTint*townFloorK*fu*.05*wall*far*sh;
   outgoingLight+=(base+base*localLight*gain*.7+wetLight*tUp*1.1*townFloorK*townGP.w*mix(1.,1./max(.4,mix(.25,1.,puddle)),step(1.5,townGP.w)))*townLit*townLight;}}
 if(townEdge>0.){vec3 eA=abs(townLN); float al=step(.99,max(eA.x,max(eA.y,eA.z))), side=1.-step(.5,eA.y); vec3 eD=(.5-abs(townL))*townS;
   float ex=1.-(townL.x<0.?townH.x:townH.y), ez=1.-(townL.z<0.?townH.z:townH.w); // (a side with a neighbour at the same height: a seam, not an edge)
   float lx=al*step(eA.x,.5)*townEdgeLine(eD.x)*ex, lz=al*step(eA.z,.5)*townEdgeLine(eD.z)*ez, ly=side*townEdgeLine(eD.y)*(eA.x>.5?ex:eA.z>.5?ez:1.);
   float rim=townL.y>0.?1.:.25, top=eA.y>.5?(townL.y>0.?1.:.25):.45;
   float nv=abs(dot(normalize(normal),normalize(vViewPosition))), fn=fwidth(nv); float curve=(1.-al)*(1.-smoothstep(fn*1.2,fn*2.6+.004,nv))*.8; // (a pod's round side has no edge: its silhouette instead)
-  float e=max(max(max(lx,lz)*top,ly*rim),curve)*smoothstep(.03,.12,townP.y)*smoothstep(70.,25.,length(cameraPosition-townP));
-  vec3 eC=min(localLight*gain*1.4+vec3(.035,.05,.075)*(1.+townLight),vec3(1.4));
-  outgoingLight+=eC*e*townEdge*mix(.2,1.,clamp(townLight*.5,0.,1.))*townLit;}`,
+  float ed=smoothstep(.03,.12,townP.y)*smoothstep(70.,25.,length(cameraPosition-townP)), e=max(max(max(lx,lz)*top,ly*rim),curve)*ed;
+  float eT=max(max(max(lx,lz)*step(.5,eA.y),ly)*step(0.,townL.y),curve)*ed; // (the art pass, HQ's reset 2026-11-07, "drafty": the faint line only on a top edge or a round silhouette, where you can stand or a shape meets the sky; every other edge only where light falls on it)
+  vec3 eF=vec3(.035,.05,.075)*(1.+townLight), eC=min(localLight*gain*1.4+eF*(1.-townArt),vec3(1.4))*e+eF*eT*townArt;
+  outgoingLight+=eC*townEdge*mix(.2,1.,clamp(townLight*.5,0.,1.))*townLit;}`,
   tick() {
     const k = this.night; TownArt.night.value = k; TownArt.wet.value = clamp(Settings.get('townWet') ?? 1, 0, 1.5); TownArt.edge.value = k * clamp(Settings.get('townEdges') ?? 1, 0, 1.5);
     if (k === this.k) return; this.k = k;
@@ -1075,6 +1084,7 @@ if(townEdge>0.){vec3 eA=abs(townLN); float al=step(.99,max(eA.x,max(eA.y,eA.z)))
     // the lifted floor's setting, and the bodies standing on it (the heroes, the partner, the nearest of the rest) for their soft shadows
     this.floorK.value = clamp(Settings.get('townFloor') ?? 1, 0, 1.5) * k; const F = this.feet; let n = 0;
     { const id = typeof Campaign !== 'undefined' && this.GROUND[Campaign.place] ? Campaign.place : 'slate';
+      this.art.value = (typeof Campaign !== 'undefined' && this.ART[Campaign.place] || 0) * k;
       if (id !== this.gId) { this.gId = id; const [c, p, q, a, b] = this.GROUND[id]; this.floorC.set(c); this.gP.set(...p); this.gQ.set(...q); this.gA.set(a || 0); this.gB.set(b || 0); } }
     const put = (b) => { if (n < 8 && b && b.alive !== false && b.x !== undefined) F[n++].set(b.x, b.z, .55, b.y || 0); };
     put(Player); if (typeof Partner !== 'undefined' && Partner.here) put(Partner); for (const e of Enemies.list) put(e); for (const w of TownFolk.list) put(w); for (; n < 8; n++) F[n].set(0, 0, 0, 0);
