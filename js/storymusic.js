@@ -148,11 +148,30 @@ const StoryMusic = (() => {
     const p = Game.state === 'paused'; if (p !== cur.paused) { cur.paused = p; apply(now, 0.25); }
     if (cur.id === 'last') last(w[2], now); else oath(w[2], w[3], w[1], now);
   }
-  { const f = Sound.tickAmbience; Sound.tickAmbience = function (dt, i) { try { tick(dt); } catch (e) { /* never the game's */ } return f.call(this, dt, i); }; }
+  // ── the club's bass down the Long Streets (the Storyboard: "From a distance, the bass of a club"; HQ, 2026-11-06: from the start of the street,
+  // by distance to the club, barely there at the start and growing the whole walk, ducked under the walk's lines) ──
+  // The wedding night only (Day 1, before Day 2's morning; the club is dark after). k from your own place along the street, 0 at its start and
+  // 1 at the doors (co-op: each machine its own player). ClubMusic.street (coop-a's) plays the dance's drums and bass through a wall on the
+  // club's own clock, so at the doors the same song goes on into the room. Leaving any other way hands it back (street(null) stops it on a bar);
+  // into the club nothing is said, the room takes it
+  const ST = { on: false, k: 0 };
+  function streetTick() {
+    if (typeof ClubMusic === 'undefined' || !ClubMusic.street) return;
+    const L = typeof World !== 'undefined' && World.layout, night = Game.mode === 'campaign' && !Campaign.explore && Campaign.clock < (typeof DAY2 !== 'undefined' ? DAY2.MORNING : 108120);
+    if (night && Campaign.place === 'approach' && L && L.id === 'approach' && L.start && L.exit) {
+      const z0 = L.start[1], z1 = L.exit[1], k = Math.max(0.001, Math.min(1, (Player.z - z0) / (z1 - z0)));
+      const talk = typeof Dialogue !== 'undefined' && (Dialogue.cur || Dialogue.asides.length), fight = typeof FightMusic !== 'undefined' && FightMusic.playing;
+      ST.on = true; ST.k = k; ClubMusic.street(k, { duck: fight ? 1 : talk ? 0.5 : 0 }); return;
+    }
+    if (!ST.on) return; ST.on = false;
+    if (Campaign.place !== 'club') ClubMusic.street(null); // (through the doors: the room's)
+  }
+  { const f = Sound.tickAmbience; Sound.tickAmbience = function (dt, i) { try { tick(dt); } catch (e) { /* never the game's */ } try { streetTick(); } catch (e) { /* nor the street's */ } return f.call(this, dt, i); }; }
   { const wrap = (name, fn) => { const f = Sound[name]; if (typeof f !== 'function') return; Sound[name] = function (...a) { try { fn(...a); } catch (e) { /* the music never breaks a sound */ } return f.apply(this, a); }; };
     wrap('parry', (o) => parry(o && o.weight)); wrap('parryMedium', () => parry('medium')); wrap('parryHeavy', () => parry('heavy')); }
   return {
     BPM, SCORES, MIX, get playing() { return !!cur; }, get score() { return cur && cur.id; }, get part() { return cur && cur.part; }, get log() { return log; }, get now() { return clock(); }, get measures() { return cur && { ...cur.m }; }, get debug() { return cur && { src: Object.keys(cur.src).map((k) => k + ' ' + (+cur.src[k].g.gain.value.toFixed(2))), lv: cur.lv, bus: bus && +bus.gain.value.toFixed(2), loaded: Object.keys(buf).length }; },
+    get street() { return { ...ST } },
     owns: () => !!cur || !!want(), // (the fight score stays out of a beat scored here)
     test(on = true) { if (cur) end(0); dry = on === true; log = []; cur = null; },
   };

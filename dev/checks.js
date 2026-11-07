@@ -4010,6 +4010,26 @@ check('roofGates', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// The club's bass down the Long Streets (HQ, 2026-11-06; js/storymusic.js's streetTick into ClubMusic.street): on the wedding night k rises
+// with your place along the street, 0 at its start to 1 at the doors; a line on screen ducks it; leaving back to the square hands it back
+// (street(null)), going through into the club says nothing (the room takes the same song); Day 2's walk never calls it
+check('story scores: the club\'s bass down the Long Streets (CS-020)', () => {
+  fresh(); const bad = [], CM = ClubMusic, s0 = CM.street, calls = [];
+  CM.street = (k, o) => { calls.push(k === null ? null : { k, duck: (o && o.duck) || 0 }); };
+  const at = (z) => { Player.x = 0; Player.z = z; Player.vx = Player.vz = 0; __run(0.1); return calls[calls.length - 1]; };
+  try {
+    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: false, serial: 0, got: [] }); __run(0.3); Dialogue.reset();
+    const ks = [240, 120, 0, -120, -240].map((z) => at(z)), K = ks.map((c) => (c && c.k) || 0);
+    if (!K.every((k, i) => !i || k > K[i - 1]) || K[0] > 0.05 || K[4] < 0.95) bad.push(`k along the street ${K.map((k) => k.toFixed(2)).join(' ')}`);
+    Dialogue.aside([{ who: 'VEE', text: 'A line.' }]); const d = at(-120); if (!d || !(d.duck > 0.3)) bad.push(`under a line duck ${d && d.duck}`); Dialogue.reset();
+    calls.length = 0; Campaign.place = 'chapel'; __run(0.1); if (calls[0] !== null) bad.push(`back to the square: ${JSON.stringify(calls[0])}, not null`);
+    Campaign.place = 'approach'; at(-240); calls.length = 0; Campaign.place = 'club'; __run(0.1); if (calls.includes(null)) bad.push('into the club: street(null) cut the song at the doors');
+    calls.length = 0; Campaign.start({ v: 1, place: 'approach', stage: 0, clock: typeof DAY2 !== 'undefined' ? DAY2.WALK : 130620, explore: false, serial: 0, got: [] }); __run(0.3); at(0);
+    if (calls.some((c) => c && c.k)) bad.push('Day 2\'s walk called the street');
+    return { ok: !bad.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : `k ${K.map((k) => k.toFixed(2)).join(' → ')}, a line ducks it ${d.duck}, the square hands it back, the club takes it, Day 2 silent` };
+  } finally { CM.street = s0; Dialogue.reset(); }
+});
+
 // the scenes' own music (CS-020, js/scenemusic.js): the flight's bed begins on the bike in the chapel's light and goes on to the taken, a
 // fight on the leg takes the room on a bar line, the works' bed plays under the talk at 01:40 and goes with the place
 // The story's own scores (js/storymusic.js, 2026-11-04): Chapter 6's parts follow its phases (the chorus on its beat, the melt's silence, the
