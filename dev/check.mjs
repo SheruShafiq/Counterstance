@@ -126,6 +126,15 @@ try {
   const fresh = rows.filter((r) => !KNOWN.includes(`${r.file}:${r.line}`));
   say(!fresh.length, 'comments', fresh.length ? `code inside a comment (it never runs): ${fresh.map((r) => `${r.file}:${r.line}`).join(', ')} · node dev/tools/comment-lint.mjs` : 'no code hidden in comments');
 } catch (e) { say(false, 'comments', String(e.stderr || e.message).split('\n')[0]); }
+// 3b3. the story's lines (dev/tools/lines-audit.mjs, HQ 2026-11-03: "typos, truncations, lines that cut mid-word, speakers' names, any line
+// that runs off its box"): fails on a line with an unknown speaker, said by the wrong one of the storyboard's (story QA, 2026-11-04), no end punctuation, past three
+// rows or bad spacing; counts the lines
+// the storyboard doesn't hold (the game's own, or a typo: the tool names the nearest) and the storyboard's the game doesn't say
+try {
+  const { out, missing } = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'lines-audit.mjs'), '--json'], { stdio: 'pipe' }).toString());
+  const bad = out.filter((o) => o.why.some((w) => w !== 'not in the storyboard' && w !== 'written')), off = out.filter((o) => o.why.includes('not in the storyboard'));
+  say(!bad.length, 'story lines', bad.length ? `${bad.map((o) => `${o.at} ${o.who}: "${o.text.slice(0, 40)}" (${o.why.join('; ')})`).join(' · ')} · node dev/tools/lines-audit.mjs` : `every line's speaker, ending and length · ${off.length} not in the storyboard, ${missing.length} of its spoken lines not in the game (node dev/tools/lines-audit.mjs)`);
+} catch (e) { say(false, 'story lines', String(e.stderr || e.message).split('\n')[0]); }
 
 // 3b2a. the impact map still reads (dev/tools/impact.mjs, --changed): it is derived by scanning, so a scan that broke would pick nothing and
 // say nothing. The places and the story stay apart (HQ's proof, 2026-11-02: town.js picks the town's checks and none of the strip's,

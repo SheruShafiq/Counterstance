@@ -222,7 +222,7 @@ const Chapter7 = {
 };
 const _c7c = new THREE.Color(), _c7c2 = new THREE.Color();
 // no move's chip in the silence or over his look (one flourish, none over the story's held moments); teach.js loads after this file
-{ const q = () => { if (typeof Teach === 'undefined' || Teach.ch7q) return; Teach.ch7q = true; const q0 = Teach.quiet; Teach.quiet = function () { const S = Chapter7.scene, ph = S && S.f.ph; return q0.call(this) || ph === 'silence' || ph === 'done' || !!(S && S.f.q && !S.f.q.done); }; }; const t0 = Prologue.tick; Prologue.tick = function (dt) { q(); return t0.call(this, dt); }; }
+{ const q = () => { if (typeof Teach === 'undefined' || Teach.ch7q) return; Teach.ch7q = true; const q0 = Teach.quiet; Teach.quiet = function () { const S = Chapter7.scene, ph = S && S.f.ph; return q0.call(this) || (!!ph && ph !== 'walk') || !!(S && S.f.q && !S.f.q.done); }; }; const t0 = Prologue.tick; Prologue.tick = function (dt) { q(); return t0.call(this, dt); }; }
 // what breaks in the chapel falls as the town's own dark (HQ's gate: "Magenta isn't the game's palette ... Make debris the town's own dark
 // material"): the square's stall's rose strip and every lit panel's chunks and shards are drawn in TownArt's dark while the chapter runs
 { const s0 = Breakables.spawnChunk; Breakables.spawnChunk = function (...a) { if (Chapter7.scene && Chapter7.glow(a[9])) a[9] = TownArt.colors.dark; return s0.apply(this, a); }; }

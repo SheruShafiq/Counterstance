@@ -3119,6 +3119,23 @@ check('taught by doing and the moves list (CS-202)', () => {
   } finally { Touch.on = tch0; Unlocks.has = has0; Teach._n = n0; Teach._lt = null; Settings.set('hints', h0); if (Menu.cur) Game.resume(); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
+// the grapple's chip sat beside the hero in every connector and town frame (the review, 2026-11-04): a move prompted by calm alone shows
+// LIVE seconds, then waits; shown SHOWN times unused it retires (STALE re-arms it); a use clears its showings
+check('a calm hint retires unused (CS-202)', () => {
+  const bad = [], out = []; errs0(); const P = fresh(), has0 = Unlocks.has, h0 = Settings.get('hints'), tch0 = Touch.on, d0 = Combat.debt, st0 = ['taught_v1', 'taught_t1', 'taught_s1'].map((k) => store.get(k, {}));
+  try { Touch.on = false; if (Menu.cur) Game.resume(); if (Game.state !== 'play') Game.state = 'play'; Settings.set('hints', true); Unlocks.has = () => true; Combat.debt = 0;
+    Teach._n = {}; Teach._lt = {}; Teach._sh = {}; for (const r of Teach.rows) if (r.id !== 'grapple' && r.when) Teach.n[r.id] = Teach_T.TIMES, Teach.lt[r.id] = Date.now(); Teach.cur = null; Teach.rest = {};
+    if (!Teach.row.grapple.calm) bad.push('the grapple row is not marked calm');
+    // stood still, out of a fight: a showing, then gone within LIVE
+    const watch = (sec) => { let on = 0, longest = 0, run = 0; for (let i = 0; i < 60 * sec; i++) { __run(1 / 60); const g = !!(Teach.cur && Teach.cur.id === 'grapple'); if (g && !run) on++; run = g ? run + 1 / 60 : 0; longest = Math.max(longest, run); } return { on, longest }; };
+    for (let n = 1; n <= Teach_T.SHOWN; n++) { const w = watch(Teach_T.LIVE + 6); if (w.on !== 1) bad.push(`showing ${n}: ${w.on} chip(s) in ${Teach_T.LIVE + 6} s`); if (w.longest > Teach_T.LIVE + 0.2) bad.push(`showing ${n} stayed ${w.longest.toFixed(1)} s`); Teach.rest = {}; }
+    out.push(`shown ${Teach.sh.grapple || 0} times`);
+    const after = watch(20); if (after.on) bad.push(`GRAPPLE back after ${Teach_T.SHOWN} unused showings`); else out.push('then retired');
+    Teach.used('grapple'); if (Teach.sh.grapple) bad.push('a use did not clear the showings'); Teach.lt.grapple = Date.now() - Teach_T.STALE - 1; Teach.rest = {}; Teach.n.grapple = 0;
+    if (!watch(Teach_T.LIVE + 6).on) bad.push('re-armed (stale), no chip'); else out.push('re-armed when stale');
+  } finally { Touch.on = tch0; Unlocks.has = has0; Combat.debt = d0; Settings.set('hints', h0); ['taught_v1', 'taught_t1', 'taught_s1'].forEach((k, i) => store.set(k, st0[i])); Teach._n = Teach._lt = Teach._sh = null; Teach.cur = null; Teach.rest = {}; if (Menu.cur) Game.resume(); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
 check('the cast by default (CS-191)', () => {
   const bad = [], out = []; errs0(); const P = fresh(), v0 = Variant.v.cast;
   try { delete Variant.v.cast; if (Variant.get('cast') !== 'B') bad.push(`the default is ${Variant.get('cast')}`);
@@ -4346,6 +4363,23 @@ check('a card times out in a held scene (CS-030)', () => {
     __run(3); if (Game.banner) bad.push(`the card still up in the sit: ${Game.banner.text} · ${Game.banner.over}`);
   } finally { PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : 'the place card of the load, gone 3 s into the sit') + errsOut() };
+});
+// Chapter 7 played in co-op (story QA, 2026-11-04): no move chip in the chapel past the walk ("HOLD Q · CHOOSE AN ABILITY" over the
+// priest); the implant HUD (the gather's "LV 10") gone under a composed shot, as the hero's own is
+// (its walk toggle put back after: StoryPose's walk cap lets go only on a tick inside the scene; left on, Vee walked the roof's depot lip, 2026-11-07)
+check('the chapel without a chip, no implant HUD under a shot (CS-030)', () => {
+  fresh(); errs0(); const bad = [], out = [], P = Player, h0 = Settings.get('hints'), t0 = Touch.on, w0 = !!P.walkToggle;
+  try {
+    Settings.set('hints', true); Touch.on = false; PG.invulnerable = true; Settings.set('hero', 'vee'); P.setHero('vee', true);
+    Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(2); const S7 = Chapter7.scene;
+    if (!S7) bad.push('no Chapter 7 scene at 00:58'); else { Game.state = 'play'; for (const ph of ['inside', 'stance', 'turn', 'oath']) { S7.f.ph = ph; if (!Teach.quiet()) bad.push(`a chip allowed in the chapel at ${ph}`); } S7.f.ph = 'walk'; out.push('the chapel quiet past the walk'); }
+    // the implant HUD under a composed shot: not drawn; without one: drawn
+    const n = { i: 0 }, d0 = HUD.iDraw, l0 = HUD.iLife; HUD.iDraw = function () { n.i++; return d0.apply(this, arguments); }; HUD.iLife = function () { n.i++; return l0.apply(this, arguments); };
+    try { Game.state = 'play'; shot(new V3(P.x, P.y + 2, P.z + 4), new V3(P.x, P.y + 1, P.z)); __run(0.1); n.i = 0; Game.draw && Game.draw(0); const under = n.i; Cam.cine = null; __run(0.1); n.i = 0; Game.draw && Game.draw(0); const free = n.i;
+      if (under) bad.push('the implant HUD drawn under a composed shot'); if (!free) bad.push('no implant HUD without a shot (the case proves nothing)'); out.push(`implant HUD under a shot ${under}, without ${free}`); }
+    finally { HUD.iDraw = d0; HUD.iLife = l0; }
+  } finally { Cam.cine = null; Settings.set('hints', h0); Touch.on = t0; PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); P.walkToggle = w0; }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 // Clyde tiring through the 18:17 fight (the storyboard: "His movement is sluggish, his parries build slowly, his Counters do less and less"):
 // whole at its start, down to CH5.FLOOR by CH5.TIRE s; Vee untouched; the parry's window never touched; the two lines at half the queue
