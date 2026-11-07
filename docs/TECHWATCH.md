@@ -8,13 +8,16 @@ An adopt or a spike goes to the lane that owns the area, as a card it can do. Ne
 
 ## 2026-11-07
 
-The user brought one find ("see if it's intresting for us").
+Lean (the week at 54% against a pace of 37%: no spikes routed). The user brought one find ("see if it's intresting for us").
 
 | Find | Call | Why, for this game |
 |---|---|---|
 | Vork (Voyager, research preview, 2026-11-06): a headless 3D/VFX renderer built for agents; scenes as JSON from a Python/TS SDK, Slang shader hooks, a CLI that renders PNG/MP4 on Vulkan/Metal; claims 2x fewer tokens and up to 24x faster than Blender EEVEE (its README: "timings, not equal-quality speedups") | ignore for the game; watch the idea | Offline and native only (no WebGL/WebGPU, no three.js path), while the game is realtime three.js in the browser and the trailer is raw gameplay. Our loop already is "write the scene as code, render, look, revise" (headless three.js: fx-booth, pose-sheet). The idea worth keeping: a whole engine's core API in about 2,500 tokens, the same aim as the reset's short docs |
 
-Sources: [the post](https://x.com/ravisparikh/status/2118744950825275680) · [Vork](https://voyager.so/vork) · [GitHub](https://github.com/voyager-so/vork)
+| three.js: still r187; no r188 found | watch | Unchanged: the r170 upgrade pass comes before the mobile pass |
+| WebGPU and motion models: nothing new found (the latest Chrome notes seen are 146's; HY-Motion 1.0 is still the newest open text-to-motion) | ignore | No new release to weigh. Today's first-hour finding is WebGL's own: New Game compiles 78 programs in one draw (2 s); the fix is a burn during the title's hold (seamless), not new tech |
+
+Sources: [the post](https://x.com/ravisparikh/status/2118744950825275680) · [Vork](https://voyager.so/vork) · [GitHub](https://github.com/voyager-so/vork) · [three.js releases](https://www.github.com/mrdoob/three.js/releases) · [What's new in WebGPU](https://developer.chrome.com/blog/new-in-webgpu-113)
 
 ## 2026-11-06
 
