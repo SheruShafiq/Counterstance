@@ -28,6 +28,12 @@ turns away, inner lines where planes meet, a shade under every body. The dive: n
 babies (sweet, not eerie)? Do the families read as people? Is the pencil the drawing you want, too much hatching or too little? Is the
 dive now near the title's shot?
 
+## The club's dance in the fight's grammar (2026-11-07; CS-035, FB-1224)
+
+Motor off on the club floor. A hit (attack) now coils for a moment (the arm drawn in, the chest turned away), lets go in one frame into
+its held point, and a white smear with a hard edge follows the hand's path, the way the films' cuts do; the spin leaves an arc. Judge:
+does it feel like the same body that fights later? Is the smear too small, or too much on a dance?
+
 ## The club's police wave as the serious fight (2026-11-07; CS-035, FB-1224)
 
 Production, the club past the reunion (or a restore at the police). While a cop is within reach the shot pulls back to hold the exchange

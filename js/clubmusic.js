@@ -9,6 +9,12 @@
 //             the second) start the horror loop from its top with the drop on that frame (the player's moments are never put on a beat,
 //             rule 6: the grid follows the picture), and it plays on in the dark until the club's fights begin: there the fight score
 //             (js/fightmusic.js, devil 1's DNA too: the same song going on) comes in by its pickup and this one gives way over two seconds
+// The street (the brief's row 0, agreed with the music lane 2026-11-06): ClubMusic.street(k, { mix, duck, lp }) plays the dance on the
+// Long Streets before the doors, the music lane's to call by distance (k 0..1, 1 at the doors): drums and bass only by default, a gain and a
+// low-pass ahead of the room's chain (0.02 + 0.5 k², 90 + 400 k³ Hz unless opts.lp), opts.duck under the walk's lines; street(null) stops
+// it on the next bar line. The same sources and t0 go on into the club: the frame the club's doors part (its scene starts) the wall's
+// muffle is gone, mine, and the room takes the stems (street() ignored inside). No bar sync between machines on the street (each player
+// hears only their own). ClubMusic.load() fetches early; clock() and buffers() for the street's own use
 // ClubMusic.songAt(t) is the song's own position for Club.songAt (the dancers' beat): the beat, its count and bar at scene time t, the
 // scene's phase and the part sounding; null when it isn't playing (Club keeps its placeholder clock then).
 // On the live site too (music/club is served, .vercelignore; rule 15, no gates: it was localhost only until 2026-11-04 and the live club
@@ -21,7 +27,7 @@ const ClubMusic = (() => {
   // dance-rise one bar of roll and riser whose hit is the next bar's one)
   const STEM = 0.54, STEMS = ['dance-drums', 'dance-bass', 'dance-stabs', 'dance-hook'];
   const FILES = { dance: ['dance'], stems: STEMS, rise: ['dance-rise'], wrong: ['wrong-floor', 'wrong-hook', 'wrong-stabs', 'wrong-drone'], horror: ['horror'], shot: ['drop'] };
-  const buf = {}; let loading = null, bus = null, lp = null, shelf = null, rose = false, dropAt = 0, playing = false, part = null, t0 = 0, scene = null, src = {}, gain = {}, cut = false, dark = false, lastPos = 0;
+  const buf = {}; let loading = null, bus = null, lp = null, shelf = null, rose = false, dropAt = 0, playing = false, part = null, t0 = 0, scene = null, src = {}, gain = {}, cut = false, dark = false, lastPos = 0, mode = null, stLp = null, stG = null, stK = 0, stO = null, stEnd = 0;
   const on = () => typeof Settings === 'undefined' || Settings.get('clubMusic') !== false;
   const want = () => !navigator.webdriver && on() && typeof Club !== 'undefined' && Club.scene && Club.active() && (Game.state === 'play' || Game.state === 'paused');
   const ctx = () => Sound.ctx, clock = () => ctx().currentTime;
@@ -39,18 +45,25 @@ const ClubMusic = (() => {
       s.start(at, LAT + (off % LOOP)); src[k] = s; gain[k] = v; }
   }
   function stop(p, at, tc = 0.01) { for (const k of keys(p)) { if (!src[k]) continue; gain[k].gain.cancelScheduledValues(at); gain[k].gain.setTargetAtTime(0, at, tc); try { src[k].stop(at + tc * 8); } catch (e) { /* stopped */ } delete src[k]; } }
+  // the chain, once: the stems into bus, then the street's low-pass and gain (open in the club), the room's low-pass and shelf
+  function chain() { const c = ctx(); if (bus) return; bus = c.createGain(); stLp = c.createBiquadFilter(); stLp.type = 'lowpass'; stLp.Q.value = 0.5; stLp.frequency.value = 20000; stG = c.createGain();
+    lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5; shelf = c.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 110; bus.connect(stLp); stLp.connect(stG); stG.connect(lp); lp.connect(shelf); shelf.connect(Sound.musicIn()); }
   function begin(S) {
     if (playing || !ctx() || !Sound.musicIn()) return;
-    load().then(() => { if (playing || !want() || !buf.dance) return; const c = ctx(); if (!bus) { bus = c.createGain(); lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5; shelf = c.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 110; bus.connect(lp); lp.connect(shelf); shelf.connect(Sound.musicIn()); } bus.gain.value = 0;
+    load().then(() => { if (playing || !want() || !buf.dance) return; chain(); mode = 'club'; stG.gain.value = 1; stLp.frequency.value = 20000; bus.gain.value = 0;
       const t = clock() + 0.05; playing = true; scene = S; cut = dark = false; t0 = t; part = S.phase === 'wrong' ? 'wrong' : 'dance'; start(part, t); bus.gain.setTargetAtTime(1, t, 0.4); });
   }
   function end(fade = 1.2) {
-    if (!playing) return; playing = false; const t = clock(); bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, fade / 3);
+    if (!playing) return; playing = false; mode = null; stEnd = 0; const t = clock(); bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, fade / 3);
     for (const p of ['dance', 'wrong', 'horror']) stop(p, t + fade * 2); part = null; scene = null;
   }
   function tick() {
+    if (mode === 'street') { if (stEnd && clock() > stEnd + 0.1) { playing = false; mode = null; stEnd = 0; part = null; } if (!want()) return; } // (the street's own: playing on until street(null)'s bar line, or into the club)
     if (!want() || (scene && Club.scene !== scene)) { if (playing) end(); return; }
     const S = Club.scene; if (!playing) { if (!S.mid) begin(S); return; } // (a scene joined after 00:17 starts nothing)
+    // the doors part (the club's scene starts) on a song already playing from the street: the same sources and t0 on, the wall's muffle off
+    // in a frame, the room's chain from here (a stop already scheduled by street(null) lets it end and the room starts its own)
+    if (mode === 'street') { if (stEnd || S.mid) { end(0.3); return; } const n = clock(); mode = 'club'; scene = S; stLp.frequency.cancelScheduledValues(n); stLp.frequency.setTargetAtTime(20000, n, 0.03); stG.gain.cancelScheduledValues(n); stG.gain.setTargetAtTime(1, n, 0.03); }
     if (S.mid && typeof FightMusic !== 'undefined' && FightMusic.playing) { end(2); return; } // the club's fights: the fight score takes over (HQ, 2026-10-29)
     const now = clock(); bus.gain.setTargetAtTime(Game.state === 'paused' ? 0.3 : 1, now, 0.3);
     // the song open and loud from the door (the Storyboard: "the music unbelievably loud"; HQ, 2026-11-05: no muffle on the arrival), the low
@@ -76,7 +89,22 @@ const ClubMusic = (() => {
     return { beat: b % 1, n: Math.floor(b), bar: Math.floor(b / 4), phase: scene.phase, part };
   }
   { const f = Sound.tickAmbience; Sound.tickAmbience = function (dt, i) { try { tick(dt); } catch (e) { /* never the game's */ } return f.call(this, dt, i); }; }
+  // the street (above): k by distance, the music lane's; the mix, the duck and the cutoff applied now and glided
+  function street(k, o) {
+    if (!on() || navigator.webdriver || !ctx() || !Sound.musicIn() || mode === 'club') return;
+    stK = k > 0 ? Math.min(1, k) : 0; stO = o || null; const now = clock();
+    if (!stK) { if (playing && mode === 'street' && !stEnd) { stEnd = t0 + Math.ceil((now + 0.05 - t0) / BAR) * BAR; bus.gain.setTargetAtTime(0, stEnd, 0.01); stop('dance', stEnd + 0.02); } return; }
+    if (playing && mode === 'street' && !stEnd) { apply(now); return; }
+    if (playing) return;
+    load().then(() => { if (playing || !stK || !buf.dance || mode === 'club') return; chain(); const t = clock() + 0.05; playing = true; mode = 'street'; scene = null; cut = dark = false; t0 = t; part = 'dance'; start('dance', t); bus.gain.setTargetAtTime(1, t, 0.4); apply(t); });
+  }
+  function apply(now) {
+    const k = stK, o = stO || {}, mix = o.mix || { drums: 1, bass: 1, stabs: 0, hook: 0 };
+    stG.gain.setTargetAtTime((0.02 + 0.5 * k * k) * (1 - Math.min(1, o.duck || 0)), now, 0.1); stLp.frequency.setTargetAtTime(o.lp || 90 + 400 * k * k * k, now, 0.1);
+    for (const n of ['drums', 'bass', 'stabs', 'hook']) { const g = gain['dance-' + n]; if (g) g.gain.setTargetAtTime((mix[n] || 0) * STEM, now, 0.1); }
+  }
+  function clockOf() { return { playing, t0, BPM, BEAT, BAR, LOOP, part }; }
   // the drop's moment on the scene's clock (the rig's strobe): true once the audio clock has passed it, once
   function dropped() { if (!dropAt || !playing || clock() < dropAt) return false; dropAt = 0; return true; }
-  return { BPM, songAt, playing: () => playing, part: () => part, dropped };
+  return { BPM, songAt, playing: () => playing, part: () => part, dropped, load, street, clock: clockOf, buffers: () => buf };
 })();

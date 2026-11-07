@@ -9,7 +9,7 @@
 // While you dance, attack and dash are the dance's (Input.press and Input.held keep them from the hero: no blade drawn, no gun fired).
 'use strict';
 
-const DANCE = { HIT: 0.45, POSE: 0.3, SPIN: 0.55, WIN: 0.25, GAIN: 0.075, MOVE: 0.02, COOL: 0.022, IDLE: 3.5, COLD: 0.07 };
+const DANCE = { HIT: 0.45, POSE: 0.3, COIL: 0.07, SPIN: 0.55, WIN: 0.25, GAIN: 0.075, MOVE: 0.02, COOL: 0.022, IDLE: 3.5, COLD: 0.07 };
 const ClubDance = {
   heat: 0, moves: [], cur: null, last: [], idleT: 0, side: 1, said: false, n: 0,
   // dancing: the motor off on the floor (in the air too: a jump's arms), the room still the dance's (the turn's thinning too, till MOTOR ON), nothing real to fight
@@ -30,7 +30,8 @@ const ClubDance = {
     if (!this.said && Club.motorOff && !Game.banner) { this.said = true; this.n0 = this.n; this.line = `${Input.label('attack')} · HIT    HOLD · POSE    ${Input.label('dash')} · SPIN    ${Input.label('jump')} · JUMP`; Prompt.show(this.line, { dur: 12 }); }
     if (this.line && this.n - this.n0 >= 2) { if (Prompt.cur && Prompt.cur.text === this.line) Prompt.cur = null; this.line = null; }
     const P = Player, mv = Math.hypot(P.vx, P.vz) > 1;
-    if (this.cur) { this.cur.t += dt; const end = this.cur.k === 'spin' ? DANCE.SPIN : this.cur.k === 'jump' ? (P.onGround && this.cur.t > 0.2 ? 0 : 9) : this.cur.k === 'pose' ? 9 : DANCE.HIT; if (this.cur.t > end) this.cur = null; }
+    if (this.cur) { const c = this.cur, t0 = c.t; c.t += dt; if (c.due === 1 && (c.k === 'hit' || c.k === 'pose')) { c.due = 2; this.smear(Player, c); } else if (t0 < DANCE.COIL && c.t >= DANCE.COIL) c.due = 1; else if (c.k === 'spin' && t0 < DANCE.SPIN * 0.75 && c.t >= DANCE.SPIN * 0.75) this.smear(Player, c); }
+    if (this.cur) { const end = this.cur.k === 'spin' ? DANCE.SPIN : this.cur.k === 'jump' ? (P.onGround && this.cur.t > 0.2 ? 0 : 9) : this.cur.k === 'pose' ? 9 : DANCE.HIT; if (this.cur.t > end) this.cur = null; }
     if (this.cur && this.cur.k === 'hit' && this.cur.t > DANCE.POSE && this.raw('attack')) this.cur.k = 'pose'; // (held past the hit: the pose)
     if (this.cur && this.cur.k === 'pose' && !this.raw('attack')) this.cur = null;
     this.idleT = mv || this.cur ? 0 : this.idleT + dt;
@@ -58,9 +59,33 @@ const ClubDance = {
     p.rR = lerp(p.rR, 0.3 + 0.06 * lag, K); p.aR = lerp(p.aR, 1.2, K); p.yR = lerp(p.yR, 0.02 + 0.34 * lag, K); p.rL = lerp(p.rL, 0.3 + 0.06 * lag, K); p.aL = lerp(p.aL, -1.2, K); p.yL = lerp(p.yL, 0.02 + 0.34 * lag, K);
     p.hdP = lerp(p.hdP, 0.1 + 0.3 * bob, K); p.cLean = lerp(p.cLean, -0.05, K); p.hdY = lerp(p.hdY, 0.08 * w2, K); p.hy += -0.075 * bob * K;
   },
+  // the dance in the fight's grammar (the brief's row 2; Combat Gods standards 2 and 5: the before and the after, the middle hidden in a
+  // white smear of 1 to 3 film frames): a hit coils for COIL (the arm drawn in across the body, the chest turned away, a sink), lets go
+  // in one frame to its held after-pose, and the arc between is FX.crescent, the cut's own smear, brighter (beside Remake 4:02+06 it was a faint wash on the light floor where the films' is a solid fan); the spin's arc at its last quarter. The
+  // move still starts on the frame you press (the coil is the move's): rule 6. Under Motion effects like every smear
+  smear(e, c) {
+    const vee = e.hero === 'vee' || e.style === 0, f = [Math.sin(e.yaw || 0), 0, Math.cos(e.yaw || 0)], r = [-f[2], 0, f[0]], sd = c.side > 0 ? 1 : -1;
+    if (c.k === 'spin') { const v = r.map((x) => x * (vee ? 1 : -1)); this.arc([e.x, e.y + 1.25, e.z], f, v, 0.95, 3.4, 1.2); return; }
+    // (from the shoulder to where the hand is now, the frame after the let-go: the arc swept from in front of the chest, where the coil held
+    // it, to the hand; the joints are last frame's solve, already the after-pose)
+    const J = e.J, sh = J && (sd > 0 ? J.shR : J.shL), ha = J && (sd > 0 ? J.haR : J.haL); if (!sh || !ha) return;
+    const d = [ha.x - sh.x, ha.y - sh.y, ha.z - sh.z], L = Math.hypot(d[0], d[1], d[2]) || 1, q = d.map((x) => x / L), k = q[0] * f[0] + q[2] * f[2];
+    let v = [q[0] - k * f[0], q[1], q[2] - k * f[2]]; const vl = Math.hypot(v[0], v[1], v[2]) || 1; v = v.map((x) => x / vl);
+    this.arc([sh.x, sh.y, sh.z], f, v, L, Math.max(0.5, Math.acos(Math.max(-1, Math.min(1, k)))), 1.4);
+  },
+  // the smear with its edge (HQ, 2026-11-07, beside Remake 4:02+06: "the films' smear reads because of its edge, not its size"): the soft
+  // fan at a lower alpha behind, and a hard bright line along the hand's path at the arc's rim, gone with it
+  arc(C, u, v, R, A, alpha) {
+    FX.crescent(C, u, v, R, A, { w: 0.3, sweep: 0.03, alpha });
+    const at = (g) => [C[0] + (u[0] * Math.cos(g) + v[0] * Math.sin(g)) * R, C[1] + (u[1] * Math.cos(g) + v[1] * Math.sin(g)) * R, C[2] + (u[2] * Math.cos(g) + v[2] * Math.sin(g)) * R], n = 8;
+    for (let i = 0; i < n; i++) { const a = at(A * i / n), b = at(A * (i + 1) / n); FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ffffff', width: 0.022 + 0.018 * Math.sin(Math.PI * (i + 0.5) / n), life: CG.SMEAR }); }
+  },
   poseOf(e, p, c) {
     const t = c.t, vee = e.hero === 'vee' || e.style === 0;
-    if (c.k === 'hit') { const u = t < 0.08 ? t / 0.08 : t < 0.28 ? 1 : Math.max(0, 1 - (t - 0.28) / 0.17), R = c.side > 0; // (held long enough for the body's own smoothing to arrive)
+    if ((c.k === 'hit' || c.k === 'pose') && t < DANCE.COIL) { const k = Ease.outCubic(t / DANCE.COIL), R = c.side > 0;
+      if (R) { p.rR = lerp(p.rR, 0.7, k); p.aR = lerp(p.aR, 0.15, k); p.yR = lerp(p.yR, -0.15, k); } else { p.rL = lerp(p.rL, 0.7, k); p.aL = lerp(p.aL, -0.15, k); p.yL = lerp(p.yL, -0.15, k); }
+      p.cYaw = (p.cYaw || 0) + (R ? 0.5 : -0.5) * k; p.roll += (R ? 0.12 : -0.12) * k; p.lean += 0.1 * k; p.hy -= 0.09 * k; return; }
+    if (c.k === 'hit') { const u = t < 0.28 ? 1 : Math.max(0, 1 - (t - 0.28) / 0.17), R = c.side > 0; // (let go in one frame from the coil to the after-pose, held, then out)
       if (R) { p.rR = lerp(p.rR, vee ? 0.62 : 0.66, u); p.aR = lerp(p.aR, vee ? 1.45 : 0.55, u); p.yR = lerp(p.yR, vee ? 0.26 : 1.05, u); } else { p.rL = lerp(p.rL, vee ? 0.62 : 0.7, u); p.aL = lerp(p.aL, vee ? -1.45 : -0.55, u); p.yL = lerp(p.yL, vee ? 0.26 : 1.05, u); } // (a point at the shoulder's height: hers out to the side, his the dork's disco point flung up at the sky)
       p.roll += (R ? -0.1 : 0.1) * (vee ? 1 : 2.2) * u; p.lean += (vee ? 0.06 : -0.08) * u; p.hdP -= 0.08 * u; p.hy -= 0.04 * u; return; }
     if (c.k === 'pose') { const u = Math.min(1, (t - DANCE.POSE) / 0.12 + 0.6);

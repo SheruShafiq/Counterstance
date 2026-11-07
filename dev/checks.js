@@ -3493,6 +3493,23 @@ check('the police wave as the serious fight (step 6)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// The dance in the fight's grammar (CS-035, FB-1224, the brief's row 2; Combat Gods 2 and 5): a hit coils first (the arm drawn in), lets
+// go in one frame to its after-pose with one white smear (FX.crescent, aimed at the solved hand: the frame after), and starts on the press's own frame (rule 6)
+check("the dance in the fight's grammar; coil then smear then after-pose (row 2)", () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); for (let i = 0; i < 80 && Game.banner; i++) __run(0.1);
+    const S = Club.scene; S.door = { ...(S.door || {}), scan: 1, scanT: -1, suit: true }; S.cupT = 999; P.x = 0; P.z = 0; P.vx = P.vz = 0; Club.release(); __run(1);
+    FX.arcs.length = 0; ClubDance.press('attack'); if (!ClubDance.cur || ClubDance.cur.t !== 0) bad.push('the move not started on the press');
+    let at = -1; for (let i = 0; i < 12 && at < 0; i++) { __run(1 / 60); if (FX.arcs.length) at = ClubDance.cur.t; }
+    if (!(at >= DANCE.COIL && at < DANCE.COIL + 2 / 60 + 1e-6)) bad.push(`the smear at ${at.toFixed(3)} s (the coil ${DANCE.COIL})`);
+    const n1 = FX.arcs.length; __run(0.15); if (n1 !== 1 || FX.arcs.length > 1) bad.push(`${n1} smears on the let-go`);
+    FX.arcs.length = 0; ClubDance.cur = null; __run(0.3); ClubDance.press('dash'); __run(DANCE.SPIN * 0.8); if (!FX.arcs.length) bad.push('no arc on the spin');
+    if (!bad.length) out.push(`the move on the press's frame · the coil ${DANCE.COIL} s, one smear on the let-go frame (${at.toFixed(3)} s) · an arc on the spin`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Club.motorOff = false; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // The club's way in (CS-035, FB-1224 step 0; js/clubdoor.js; the user via HQ, 2026-11-05: "Keep the scanner", one hold): past the rope line
 // the door reads the implant (the warning on the lens, a line of light down the body, no button and no hold); MOTOR OFF not offered on the
 // floor before the counter; at the counter the suits come off (the aside, the suit's lights dark on the body, the objective to the floor);
