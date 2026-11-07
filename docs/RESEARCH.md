@@ -2,6 +2,70 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Pluto backlit, and a far planet handed to a near one (2026-11-07, the prologue lane; CS-030, FB-1213)
+
+The user: the intro "isn't very visually nearly as cool as our opening shot". New Horizons' look back 15 minutes after closest approach
+shows the night side black and the atmosphere a thin blue ring of more than a dozen haze layers, brightest toward the Sun behind it
+(JPL PIA20038; the Planetary Society's annotated hazes). Kerbal Space Program 2 draws a far planet as a mesh and the near ground as
+procedural terrain and crossfades them; Pluto has real layers to hide that swap in. **Conclusion:** the dive keeps the title's look (black,
+a hairline limb, the Sun's point, fine lights) and the handoff is a dissolve between the two at a matching limb, never a white cut.
+Sources: https://www.jpl.nasa.gov/images/pia20038-a-full-view-of-plutos-stunning-crescent/ ;
+https://www.planetary.org/space-images/plutos-hazes-annotated ; https://phys.org/news/2015-09-pluto-stuns-spectacular-backlit-panorama.pdf ;
+https://forum.kerbalspaceprogram.com/topic/205930-developer-insights-12-%E2%80%93-planet-tech
+
+## Drawing 3D for the pencil: how games and films build 3D for a drawn look (2026-11-04, the prologue lane; CS-030, FB-1214)
+
+The user, playing the prologue: "Whilst the pencil on paper approach is extremely cool, none fo the 3D feels intended to get the most out
+of that effect. Our approach is to get the most visually impressive presentation, regardless of what tricks and techniques went into them
+behind the scenes." What the four references the card named have in common: **the drawn look is designed in the 3D, not filtered onto it**.
+Lines go where an artist would put them, and the shadow shapes are made clean on purpose; a post filter on a scene lit for something else
+only finds the light's edges.
+
+- **Guilty Gear Xrd** (Arc System Works; Junya C. Motomura, GDC 2015, "GuiltyGearXrd's Art Style: The X Factor Between 2D and 3D"):
+  outlines from an inverted hull (a copy of the mesh pushed out along its normals, drawn back-faces only), its width painted per vertex so
+  the line thins where a drawing's would; inner lines placed by hand in the texture, aligned to the UVs so they stay crisp; the shading a
+  hard threshold, the shadow's shape steered per vertex (vertex colours, and normals edited so a face's shadow falls in clean graphic
+  shapes rather than wherever the geometry's normals put it). Lesson for us: place the lines and the shadow shapes, don't take whatever
+  the lighting gives. Sources: [GDC Vault](https://gdcvault.com/play/1022031/GuiltyGearXrd-s-Art-Style-The),
+  [Motomura's handout (PDF)](https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf),
+  [Arc System Works on the talk](https://www.arcsystemworks.com/guilty-gear-xrd-art-talk-at-game-developers-conference-2015/),
+  [ASW Academy, toon line control](https://image.docswell.com/s/ASW_Academy/5LVY67-GG-Toonline-Eng),
+  [BlenderNation summary](https://www.blendernation.com/2015/07/26/junya-c-motomura-behind-the-scenes-of-guilty-gear-xrd/).
+- **Hi-Fi Rush** (Tango Gameworks; Kosuke Tanaka and Takashi Komada, GDC 2024, "3D Toon Rendering in Hi-Fi RUSH"): a deferred toon
+  renderer in UE4 with 2D stylisation on top: flat bands of shade, halftone dots for the tone (a comic's Ben-Day screen), the shade held
+  where the art wants it whatever the sun does. Lesson: tone as a printed pattern in a few steps, not a smooth gradient.
+  Sources: [GDC Vault](https://gdcvault.com/play/1034251/3D-Toon-Rendering-in-Hi),
+  [80.lv, the making of the style](https://80.lv/articles/the-making-of-hi-fi-rush-s-3d-toon-rendering-style),
+  [GDC schedule](https://schedule.gdconf.com/session/3d-toon-rendering-in-hi-fi-rush/899802).
+- **Spider-Verse** (Sony Pictures Imageworks): linework kept hand-drawn where it carries the face, with heavy hatching on top; a Stroke
+  System in Nuke rendering brushes in 3D space (it replaced costlier 3D render work with compositing); MaskToInk rendering a mask as wet
+  ink; on Across the Spider-Verse, Kismet in Houdini outputs curves, so lines sit in 3D round a silhouette. Lesson: strokes are objects
+  placed by intent, and hatching rides on the forms. Sources:
+  [Cartoon Brew](https://www.cartoonbrew.com/feature-film/if-its-not-broke-break-it-sony-imageworks-renegade-approach-to-spider-man-into-the-spider-verse-167321.html),
+  [Foundry, the graphic look in comp](https://www.foundry.com/insights/film-tv/graphic-look-in-comp-spiderman),
+  [befores & afters, the inking team](https://beforesandafters.com/2023/06/28/this-was-the-first-cg-animated-movie-ive-ever-heard-of-that-actually-had-a-dedicated-inking-team/),
+  [SIGGRAPH 2023, Linework in Across the Spider-Verse](https://history.siggraph.org/learning/linework-in-spider-man-across-the-spider-verse-by-grochola-maccari-lee-and-boulet-gilly).
+- **Ōkami** (Clover Studio, 2006): sumi-e and ukiyo-e: calligraphic black outlines of varying weight over flat washes, and a paper texture
+  over everything (the "paper filter", stronger on the PS2 than in the remasters); cel shading chosen partly for the hardware, which led
+  to the Celestial Brush. No developer write-up of the shaders turned up. Sources:
+  [Wikipedia](https://en.wikipedia.org/wiki/Okami), [ACMI](https://www.acmi.net.au/works/117892--okami/),
+  [ITE 2018, contour drawing in sumi-e (mokkotsu, horinuri)](https://www.jstage.jst.go.jp/article/iteac/2018/0/2018_31E-4/_article/-char/en).
+- **Real-time hatching** (Praun, Hoppe, Webb, Finkelstein, SIGGRAPH 2001): tonal art maps, hatch images at a few tones, each tone's
+  strokes a superset of the lighter one's (so the hatching thickens rather than swaps as a surface darkens), the strokes following the
+  surface's curvature. Sources: [the paper (core.ac.uk)](https://core.ac.uk/download/42938944.pdf),
+  [the record (scilit)](https://scilit.com/publications/7118cf84e41e2f408387f074246ea614).
+
+**What we took (js/pencil.js, the prologue's 3D, 2026-11-04):** the paper pass read the game's own light, so the dark sets drew as an
+almost empty sheet (the birth: a few depth lines). Now a second pass rebuilds each surface's normal from the depth and gives the hand
+what a drawing has: (1) **form tone under a drawing's light** (above and to the left, the convention every hand draws by), whatever the
+game's lamps do; (2) **tone in steps, hatched as a tonal art map** (one direction for the half tone, crossed for the shade, a third for
+the core, each step adding strokes over the last), broken as a pencil breaks; (3) **crease lines** where planes meet, the inner lines a
+drawing places (GG Xrd's), weighted per hand; (4) **a contact shade** where something nearer stands close round a point (corners, the
+floor under a body), the first shade a hand puts down to sit things on the ground. The hand's age sets how much of each (Pencil.HAND:
+form, crease). And the sets: the babies as round, simple shapes with clean silhouettes; the first-steps room furnished (a crib's slats, a
+low table, blocks, a ball, cushions, a porthole) where it had a floor and a wall. Not taken: inverted-hull outlines (the depth pass
+already draws silhouettes, at no cost per mesh) and screen-space halftone (dots read as print, not pencil).
+
 ## Hornet in 3D: Silksong's 2D combat translated (2026-11-04, the user's reference)
 
 The user, 2026-11-04: "New refrence to learn from" — a 5 s clip by @MunozArthur1 of Team Cherry's Hornet animated in 3D

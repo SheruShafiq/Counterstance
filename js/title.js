@@ -714,31 +714,36 @@ function frame(now) {
   Snd.update(dt);
   requestAnimationFrame(frame);
 }
-// ── New Game's dive (CS-030, localhost until approved: Descent.on): the camera off the menu's view and onto Tombaugh's light, the long
-// lens punching in as it goes, and a flash the game's descent
-// (js/descent.js) opens out of. A trick, not a journey (2026-10-13: "most games and movies imply alot of tricks to convey the scale"):
+// ── New Game's dive (CS-030, localhost until approved: Descent.on): the camera off the menu's view and down onto Tombaugh, turning to the
+// sunward limb as it comes (the haze's blue arc and the Sun's point over the curve, as New Horizons saw it leaving), and no white cut: the
+// title's own Pluto holds over the game until the game's dive is compiled and ready, then dissolves into it (HQ's reset 2026-11-07, FB-1213:
+// "isn't very visually nearly as cool as our opening shot"; the white flash threw the title's Pluto away at its best moment). A trick, not a journey (2026-10-13: "most games and movies imply alot of tricks to convey the scale"):
 // 2.1 s from the menu to a few hundred km, the zoom doing most of the work
 // (no score of its own: 2026-10-13, "don't bother with your own track transitioning into mine, remove your track period"; since 2026-11-04 the title's own voice carries it, its jump and its flight, no new track: js/introsound.js, FB-1211)
 let dive = null, diveEnd = -1e9;
 function startDive(done) { const F = new V3(); cam2.getWorldDirection(F);
-  dive = { t: 0, T: 2.1, done, dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov, ui: {} };
+  dive = { t: 0, T: 3, done, dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov, ui: {} };
   Snd.go(); // (the title's jump: the reversed swell into the flight chord, the menu's loop out under it; the flight rises below and on in the descent, FB-1211)
   for (const k in ui) if (ui[k] && ui[k].style) dive.ui[k] = ui[k].style.opacity;
-  const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%);opacity:0'; root.appendChild(fl); dive.fl = fl;
   }
-function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / D.T), s = u * u, A1 = 320 / 1188;
-  const LL = (L, B) => new V3(Math.cos(B * d2r) * Math.cos(L * d2r), Math.sin(B * d2r), -Math.cos(B * d2r) * Math.sin(L * d2r));
-  const town = TOWN_L.clone().applyQuaternion(plutoMesh.quaternion).normalize(), hc = LL(-8, 14).applyQuaternion(plutoMesh.quaternion), up1 = hc.clone().addScaledVector(town, -hc.dot(town)).normalize();
+function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / D.T), s = u * u, A1 = 150 / 1188, A2 = 60 / 1188;
   const sm = (e0, e1, x) => { const v = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return v * v * (3 - 2 * v); };
-  const a = Math.exp(Math.log(D.a0) + s * (Math.log(A1) - Math.log(D.a0))), q = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(D.dir, town), sm(0, 0.75, u));
-  cam2.position.copy(D.dir).applyQuaternion(q).multiplyScalar(1 + a); cam2.up.copy(D.up).lerp(up1, sm(0.1, 0.9, u)).normalize();
-  cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(town.clone().negate(), sm(0.05, 0.85, u)).normalize())); sky2.position.copy(cam2.position);
-  cam2.fov = D.fov + (18 - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); townMat.uniforms.fade.value = 1; rp.scene = scene2; rp.camera = cam2;
-  for (const k in D.ui) ui[k].style.opacity = String(Math.min(+(D.ui[k] || 1), Math.max(0, 1 - D.t / 0.5)));
+  const town = TOWN_L.clone().applyQuaternion(plutoMesh.quaternion).normalize();
+  // (after the press: the long fall to 150 km over 3 s, then on down toward 60 km while the game's dive compiles under it)
+  const a = D.fired ? A2 + (A1 - A2) * Math.exp(-(D.t - D.T) / 1.6) : Math.exp(Math.log(D.a0) + s * (Math.log(A1) - Math.log(D.a0))), q = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(D.dir, town), sm(0, 0.75, u));
+  // the end's look: toward the Sun's side of the sky, pitched down so the limb sits just above the frame's middle (its dip at this height + 7°)
+  const hz = SUNDIR.clone().addScaledVector(town, -SUNDIR.dot(town)); if (hz.lengthSq() < 1e-8) hz.set(0, 1, 0).addScaledVector(town, -town.y); hz.normalize();
+  const pd = Math.acos(1 / (1 + a)) + 0.12, L1 = hz.multiplyScalar(Math.cos(pd)).addScaledVector(town, -Math.sin(pd)).normalize();
+  cam2.position.copy(D.dir).applyQuaternion(q).multiplyScalar(1 + a); cam2.up.copy(D.up).lerp(town, sm(0.1, 0.9, u)).normalize();
+  cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(L1, sm(0.05, 0.9, u)).normalize())); sky2.position.copy(cam2.position);
+  cam2.fov = D.fov + (30 - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); townMat.uniforms.fade.value = 1; rp.scene = scene2; rp.camera = cam2;
+  if (!D.fired || D.rel == null) for (const k in D.ui) ui[k].style.opacity = String(Math.min(+(D.ui[k] || 1), Math.max(0, 1 - D.t / 0.5)));
   // (no speed lines: 2026-10-13, "The speed lines are ugly")
-  D.fl.style.opacity = String(sm(0.8, 1, u)); Snd.flight(0.2 + 0.9 * s);
-  if (u >= 1 && !D.fired) { D.fired = true; diveEnd = performance.now(); const done = D.done;
-    setTimeout(() => { D.fl.remove(); for (const k in D.ui) ui[k].style.opacity = D.ui[k]; dive = null; }, 400); done(); } }
+  Snd.flight(0.2 + 0.9 * s);
+  if (u >= 1 && !D.fired) { D.fired = true; D.hold = true; D.relAt = D.t + 4; diveEnd = performance.now(); D.done(); } // (the game starts under the title; Descent.tick releases it on its first frame)
+  if (D.fired && D.rel == null && D.t > D.relAt) D.rel = D.t; // (never held longer: the game's dive didn't call)
+  if (D.rel != null) { const k = Math.min(1, (D.t - D.rel) / 0.9); root.host.style.opacity = String(1 - k * k * (3 - 2 * k)); // the dissolve, Pluto into Tombaugh's air
+    if (k >= 1) { dive = null; root.host.style.opacity = ''; for (const k2 in D.ui) ui[k2].style.opacity = D.ui[k2]; if (D.hidden) { root.host.hidden = true; shown = false; } } } }
 // the descent's previs only (?devdescent; CS-030, 2026-10-13, the user: "the beginning has to transition from Pluto's position during the
 // title screen, so you click new game and the transition begins right into the background"): the title's own camera, frame by frame, off
 // the menu's view and down onto Tombaugh's light, to 200 km straight down (screen-top toward the heart's middle), where the descent's
@@ -796,8 +801,9 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     { const f = root.getElementById('foot'); if (f) { f.style.pointerEvents = 'auto'; f.addEventListener('pointerdown', (e) => { e.stopPropagation(); DevGate.tap(); }); } } // developer mode on the public site: the build id tapped 7 times asks the password (util.js DevGate, 2026-10-13)
     if (typeof Touch !== 'undefined' && Touch.detect()) { const pr = root.getElementById('press'), sk = root.getElementById('skip'); if (pr) pr.lastChild.textContent = 'Tap to start'; if (sk) sk.textContent = 'tap to skip'; } // a phone has no keys (2026-10-13, CS-119)
     return {
-      show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') { buildRows(); Snd.back(); } if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
-      hide() { root.host.hidden = true; shown = false; Snd.duck(true); },
+      show() { if (dive && dive.hold) { dive = null; root.host.style.opacity = ''; } root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') { buildRows(); Snd.back(); } if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
+      hide() { Snd.duck(true); if (dive && dive.hold) { dive.hidden = true; return; } root.host.hidden = true; shown = false; }, // (New Game's dive: the title's Pluto stays over the game until the game's dive releases it)
+      release() { if (dive && dive.hold && dive.rel == null) dive.rel = dive.t; },
       key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
       sound: Snd, // (New Game's dive carries the title's own voice down to the street: js/introsound.js, CS-030 2026-11-04)
     };
@@ -816,6 +822,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       try { api = setup(); this.on = true; } catch (e) { console.error('title', e); host.remove(); api = null; this.on = false; }
     },
     visible(v) { if (api) (v ? api.show() : api.hide()); },
+    release() { if (api) api.release(); }, // (js/descent.js, on its first frame: the title's Pluto dissolves into the dive)
     ui(code) { return api ? api.key(code) : false; },
     boot(how) { if (api) api.boot(how); }, // how: 'route' or 'agent' (route.js), straight to the menu
     refresh() { if (api) api.refresh(); },

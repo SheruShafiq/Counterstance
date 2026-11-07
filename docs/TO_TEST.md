@@ -6,6 +6,28 @@ to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026
 
 
 
+## New Game's dive, out of the title's Pluto (2026-11-07; CS-030)
+
+Production, New campaign. No white flash now: the title's camera keeps falling toward Pluto's lit edge, the Sun's point over it, and
+dissolves into the dive; the dive is black with a thin blue band on the horizon and the Sun setting behind it as you fall. Judge the
+dissolve's length (0.9 s) and whether the 3 s fall from the menu feels fast enough.
+
+## The chapel doors and the skip (2026-11-04; CS-030)
+
+Production, New campaign. On a pad, Start skips a memory (the corner says the pad's own button). At the chapel doors at 23:57 the
+camera holds a wider, higher shot over the square for a breath, then glides back behind the two of you; moving releases it at once.
+Judge: is the breath long enough, and is the framing the one you want (the Heart isn't in it from the doors)?
+
+## The prologue's looks: the babies, the families, the pencil (2026-11-04; CS-030, FB-1214)
+
+Production, New campaign, solo. The birth: a real newborn (a round head, no neck, fat limbs, no hair) and around the pod his or her own
+family, distinct people (a mother, a father, two grandparents, each built and dressed their own way), the same four in the pews at the
+wedding, the cast's priest at the altar. First steps: two toddlers, his little cowlick and her sprout, in a furnished room. On the sheet
+every memory is now drawn with its forms: the walls and furniture shaded from the upper left in hatching that thickens as a surface
+turns away, inner lines where planes meet, a shade under every body. The dive: no banding or seams, darker. Judge: are the babies
+babies (sweet, not eerie)? Do the families read as people? Is the pencil the drawing you want, too much hatching or too little? Is the
+dive now near the title's shot?
+
 ## The town, lived in: people who react, the small scenes, the doors on Day 3 (2026-11-04; CS-031)
 
 Production, New campaign. Out of the chapel doors at 23:57: the square looks round at the two of you in turn, a hand up here and there, then

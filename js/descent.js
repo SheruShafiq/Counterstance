@@ -46,11 +46,12 @@ const Descent = {
           vec3 ice = vec3(.016, .021, .03) * (.5 + .5 * cells) + vec3(.006, .008, .012) * fbm(m / 900.);
           float cr = land > .01 ? vor(m / 1800. + 5.).x : 1., rim = smoothstep(.36, .3, cr) * smoothstep(.2, .3, cr), chaos = smoothstep(1400., 0., -vE) * land;
           vec3 dirt = mix(vec3(.008, .006, .005), vec3(.018, .014, .012), fbm(m / 400.)) * (1. + rim * .6) + chaos * vec3(.012, .013, .016) * smoothstep(.3, .7, vn(m / 300.));
-          vec3 c = mix(ice, dirt, land);
+          vec3 c = mix(ice, dirt, land) * .45; // (near-black: Tombaugh before sunrise, the opening shot's black, FB-1213)
           float dh = length(m - uHeart), dp = length(m); c += vec3(1., .55, .22) * (.12 * exp(-dh / 700.) + .025 * exp(-dh / 3000.)) + vec3(1., .7, .4) * .025 * exp(-dp / 900.);
           float bay = exp(-length((m - uHeart - vec2(600., -50.)) / vec2(1300., 900.)) * 2.) * (1. - land); c = mix(c, vec3(.18, .07, .03), bay * .7);
-          float haze = 1. - exp(-vD / 90000.); c = mix(c, vec3(.02, .035, .07), haze * .7); gl_FragColor = vec4(c, 1.); }` });
-    for (const [size, seg] of [[60000, phone ? 96 : 160], [8000, phone ? 160 : 256]]) { const gm = groundMat.clone(); gm.uniforms = { ...groundMat.uniforms, uFine: { value: size < 10000 ? 1 : 0 } }; const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size, seg, seg), gm); g.rotation.x = -Math.PI / 2; g.renderOrder = -10 - size / 60000; g.frustumCulled = false; g.userData.follow = size; G.root.add(g); }
+          float haze = 1. - exp(-vD / 90000.); c = mix(c, vec3(.006, .01, .022), haze * .5); c += (h21(gl_FragCoord.xy + fract(vD)) - .5) * (2. / 255.); gl_FragColor = vec4(c, 1.); }` }); // (dithered: the dark ground's slow gradients broke into 8-bit bands, the dive's worst look beside the title's clean black, FB-1213)
+    // (the coarse ground 200 km: at 60 km it ended short of the curve's horizon and the town floated over the limb)
+    for (const [size, seg] of [[200000, phone ? 128 : 224], [8000, phone ? 160 : 256]]) { const gm = groundMat.clone(); gm.uniforms = { ...groundMat.uniforms, uFine: { value: size < 10000 ? 1 : 0 } }; const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size, seg, seg), gm); g.rotation.x = -Math.PI / 2; g.renderOrder = -10 - size / 200000; g.frustumCulled = false; g.userData.follow = size; G.root.add(g); }
     // the town as light: every light from the map, one draw; each sized in metres and drawn at least a pixel, the faint ones fading out
     { let s = 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, pos = [], col = [], siz = [], C = new THREE.Color();
       const put = (x, y, h, hex, k, sz) => { const [sx, sz2] = this.toS(x, y); pos.push(sx, h, sz2); C.set(hex).multiplyScalar(k); col.push(C.r, C.g, C.b); siz.push(sz); };
@@ -69,8 +70,8 @@ const Descent = {
       const pts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         vertexShader: `uniform float uCurve; uniform vec3 uCam; uniform float uDpr; attribute float size; attribute vec3 color; varying vec3 vC; varying float vA;
           void main(){ vec4 w = modelMatrix * vec4(position, 1.); float d = length(w.xz - uCam.xz); w.y -= d * d * uCurve; vec4 mv = viewMatrix * w; float px = size * projectionMatrix[1][1] * 450. / -mv.z;
-            vA = clamp(px / 1.2, 0., 1.); vC = color; gl_PointSize = clamp(px, 1.2, 9.) * uDpr; gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: `varying vec3 vC; varying float vA; void main(){ float r = length(gl_PointCoord - .5) * 2.; float a = exp(-r * r * 3.5) * vA; if (a < .01) discard; gl_FragColor = vec4(vC * a, 1.); }` }));
+            vA = clamp(px / 1.2, 0., 1.); vC = color; gl_PointSize = clamp(px, 1.2, 6.) * uDpr; gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `varying vec3 vC; varying float vA; void main(){ float r = length(gl_PointCoord - .5) * 2.; float a = (exp(-r * r * 16.) * 1.4 + exp(-r * r * 3.) * .12) * vA; if (a < .01) discard; gl_FragColor = vec4(vC * a, 1.); }` })); // (hard cores, a faint halo: the opening shot's fine bright lights, not bokeh discs, FB-1213)
       pts.frustumCulled = false; G.root.add(pts); G.lights = pos.length / 3; }
     // the domes: glass seen by its rim (fresnel), a faint lattice, a lit ring at the base
     { const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -93,14 +94,14 @@ const Descent = {
         fragmentShader: `varying vec3 vW; varying vec3 vN; ${this.NOISE} void main(){ float k = smoothstep(-3000., 600., vW.y); vec3 c = vec3(.025, .022, .024) * (.7 + .6 * fbm(vW.xy / 60.)) + vec3(1., .5, .2) * .25 * pow(k, 6.) * max(dot(vN, normalize(vec3(.6, .4, 0.))), 0.) + vec3(.9, .4, .15) * .12 * (1. - k); gl_FragColor = vec4(c, 1.); }` }));
       rock.position.set(x, -1150, z); rock.rotation.y = 0.4; G.root.add(rock);
       for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(2, 70, 34), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff7a2a').multiplyScalar(0.9) })); f.position.set(x + 62, 520, z - 70 + i * 17); G.root.add(f); }
-      const beam = glowSprite('#fff1dc', 120, 1); beam.position.set(x, 720, z); G.root.add(beam); const halo = glowSprite('#ffb65c', 1600, 0.45); halo.position.set(x, 700, z); G.root.add(halo);
-      for (let i = 0; i < 24; i++) { const sp = glowSprite(i % 3 ? '#ff8a3a' : '#c9b8a8', 500 + i * 60, 0.06); sp.position.set(x + 700 + (i % 5) * 160 - 300, -2700 + (i % 4) * 90, z + ((i * 37) % 900) - 450); G.root.add(sp); } }
+      const beam = glowSprite('#fff1dc', 120, 1); beam.position.set(x, 720, z); G.root.add(beam); const halo = glowSprite('#ffb65c', 900, 0.2); halo.position.set(x, 700, z); G.root.add(halo);
+      for (let i = 0; i < 24; i++) { const sp = glowSprite(i % 3 ? '#ff8a3a' : '#c9b8a8', 500 + i * 60, 0.03); sp.position.set(x + 700 + (i % 5) * 160 - 300, -2700 + (i % 4) * 90, z + ((i * 37) % 900) - 450); G.root.add(sp); } }
     // the gate's ring itself, floodlit, 40 km out
     { const [gx, gz] = this.toS(40000, 0), ring = new THREE.Mesh(new THREE.TorusGeometry(8000, 220, 10, 160, Math.PI * 1.6), new THREE.MeshBasicMaterial({ color: '#2a2622' })); ring.position.set(gx, -3000 + 8000, gz); ring.rotation.set(0, Math.PI / 2, -Math.PI / 2 - 0.8 * Math.PI); G.root.add(ring); }
     // the haze, three sheets (Pluto's layers), and the air threads and embers of the dive
-    { const c = document.createElement('canvas'), W = 256; c.width = c.height = W; const g = c.getContext('2d'); for (let i = 0; i < 90; i++) { const x = Math.random() * W, y = Math.random() * W, rr = 20 + Math.random() * 60, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(160,180,220,0.10)'); gr.addColorStop(1, 'rgba(160,180,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); }
+    { const c = document.createElement('canvas'), W = 256; c.width = c.height = W; const g = c.getContext('2d'); for (let i = 0; i < 90; i++) { const x0 = Math.random() * W, y0 = Math.random() * W, rr = 20 + Math.random() * 60; for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) { const x = x0 + ox, y = y0 + oy; if (x + rr < 0 || x - rr > W || y + rr < 0 || y - rr > W) continue; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(160,180,220,0.10)'); gr.addColorStop(1, 'rgba(160,180,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); } } // (each puff drawn across the tile's edges too: repeated, the tiles' seams ran straight across the frame, FB-1213)
       const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); G.haze = [];
-      for (const h of [26000, 16000, 9000]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.position.y = h; m.userData.h = h; m.frustumCulled = false; G.root.add(m); G.haze.push(m); } }
+      for (const h of [26000, 16000, 9000]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending, dithering: true })); m.rotation.x = -Math.PI / 2; m.position.y = h; m.userData.h = h; m.frustumCulled = false; G.root.add(m); G.haze.push(m); } }
     { const N = 70, pos = new Float32Array(N * 6), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#bcd0f0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; G.root.add(m);
       G.threads = { m, pos, N, p: Array.from({ length: N }, () => [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1]) }; }
     { const N = 260, pos = new Float32Array(N * 3), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ff8a3a', size: 3, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; G.root.add(m);
@@ -108,6 +109,21 @@ const Descent = {
     // the stars (Pluto's sky, black, no air to scatter: the title's own colours, fine), round the camera
     { const N = phone ? 1500 : 3000, pos = [], col = [], C = new THREE.Color(); for (let i = 0; i < N; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u), m = Math.pow(Math.random(), 3); pos.push(s * Math.cos(a) * 3e5, Math.abs(u) * 3e5 - 4e4, s * Math.sin(a) * 3e5); C.setRGB(0.8 + 0.2 * Math.random(), 0.82, 0.95 - 0.3 * Math.random()).multiplyScalar(0.25 + 0.75 * m); col.push(C.r, C.g, C.b); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const st = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.4 * Math.min(2, devicePixelRatio || 1), sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false })); st.frustumCulled = false; st.userData.stars = true; G.root.add(st); G.stars = st; }
+    // the sky's haze band and the Sun (HQ's reset 2026-11-07, FB-1213, beside the opening shot and New Horizons' look back at the crescent,
+    // PIA20038: a dozen thin blue layers along the limb, brightest toward the Sun behind it): a shell round the camera drawn before the
+    // ground (the ground covers it below the horizon), the band hugging the horizon the camera really sees (uHor, from the curve), thin
+    // layers in it, warm where the Sun is; the Sun a hard point that sets behind the curve as we fall (the title's Sun, carried on)
+    { const K0 = new THREE.Vector3(...this.toS(78000, -11000).flatMap((v, i) => i ? [0, v] : [v])), K1 = new THREE.Vector3(...this.toS(14000, 500).flatMap((v, i) => i ? [0, v] : [v])), h = K1.sub(K0).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.32);
+      G.sunH = h; U.uHor = { value: -0.3 }; U.uSun = { value: h.clone() }; U.uBand = { value: 1 };
+      const sky = new THREE.Mesh(new THREE.SphereGeometry(2e5, 64, 48), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false, transparent: true, blending: THREE.AdditiveBlending,
+        vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader: `uniform float uHor; uniform vec3 uSun; uniform float uBand; varying vec3 vD; ${this.NOISE} void main(){ vec3 d = normalize(vD); float el = asin(clamp(d.y, -1., 1.)), e = el - uHor;
+          if (e < -.004) discard; float az = max(dot(normalize(d.xz + 1e-6), normalize(uSun.xz)), 0.), fwd = .18 + 1.6 * pow(az, 10.) + 3. * pow(az, 80.);
+          float band = exp(-max(e, 0.) / .007) * smoothstep(-.004, .002, e), layers = .55 + .45 * sin(e * 1400. + 1.3 * sin(e * 300.));
+          vec3 c = mix(vec3(.42, .62, 1.), vec3(1., .74, .46), pow(az, 40.)) * band * (.75 + .25 * layers) * fwd * .3 * uBand; c += vec3(1., .78, .5) * pow(az, 300.) * exp(-max(e, 0.) / .025) * .12 * uBand;
+          gl_FragColor = vec4(c * (1. + (h21(gl_FragCoord.xy) - .5) * .06), 1.); }` }));
+      sky.renderOrder = -30; sky.frustumCulled = false; G.root.add(sky); G.sky = sky;
+      const sun = new THREE.Group(), core = glowSprite('#fff0dc', 900, 1), glow = glowSprite('#ff9a50', 4000, 0.12); for (const sp of [core, glow]) { sp.material.depthTest = false; sp.renderOrder = -25; sun.add(sp); } G.root.add(sun); G.sun = sun; }
     // ── the street's multiplane (the user's reference, 2026-10-14: Guillaume Scoffier's parallax opening, docs/guide/cinematics.md §6):
     // flat painted cards set out in depth along the corridor the camera flies, pod stacks in silhouette with lit round windows, near ones
     // darkest, a skyline behind the homes, cables strung with lanterns across the street; each card painted once for its distance ──
@@ -134,6 +150,9 @@ const Descent = {
     // the path (map metres and altitude): in over the ice from the east, past the gate's top, over the shore and the Heart, to Pod Row
     const K = [[78000, -11000, 42000], [44000, -2500, 21000], [14000, 500, 6500], [400, 900, 2600], [-1500, 1700, 1300], [-1880, 1660, 420], [-1900, 1600, 30]].map(([x, y, a]) => { const [sx, sz] = this.toS(x, y); return new THREE.Vector3(sx, a, sz); });
     G.path = new THREE.CatmullRomCurve3(K, false, 'centripetal'); G.tab = []; for (let i = 0; i <= 2000; i++) G.tab.push([i / 2000, Math.log(Math.max(1, G.path.getPoint(i / 2000).y))]);
+    // (what the shaders don't bend by the curve, bent as a whole each frame: the domes, the Heart, the gate stood ~10 km over the bent ground
+    // seen from 30 km, floating over the limb)
+    { const skip = new Set([G.sky, G.sun, G.stars, ...G.haze, G.threads.m, G.embers.m]); for (const c of G.root.children) if (!skip.has(c) && !(c.material && c.material.vertexShader && c.material.vertexShader.includes('uCurve'))) c.userData.y0 = c.position.y; }
     R.scene.add(G.root); G.root.updateMatrix(); try { R.renderer.compile(G.root, R.camera, R.scene); } catch (e) { /* compiled on the first frame instead */ } R.scene.remove(G.root); // (visible while compiling: compile skips what's hidden)
     G.ms = Math.round(performance.now() - T0);
   },
@@ -144,8 +163,9 @@ const Descent = {
   uAt(alt) { const T = this.G.tab, l = Math.log(Math.max(1, alt)); for (let i = 1; i < T.length; i++) if (T[i][1] <= l) { const a = T[i - 1], b = T[i]; return a[0] + (b[0] - a[0]) * (a[1] - l) / Math.max(1e-6, a[1] - b[1]); } return 1; },
   build(M) {
     this.prepare(); const G = this.G; if (!G) return; G.root.position.copy(M.O); G.root.updateMatrix(); G.root.matrixWorldNeedsUpdate = true; M.root.add(G.root); G.u.uO.value.copy(M.O);
-    const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%);opacity:1'; document.body.appendChild(flash);
-    const heat = document.createElement('div'); heat.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:39;background:radial-gradient(ellipse at center,rgba(255,120,40,0) 45%,rgba(255,110,30,.55) 100%);opacity:0;mix-blend-mode:screen'; document.body.appendChild(heat);
+    // (no white: the title's Pluto held over the game dissolves into the dive; without the title, out of black)
+    const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:#000;opacity:' + (typeof Title !== 'undefined' && Title.covers && Title.covers() ? 0 : 1); document.body.appendChild(flash);
+    const heat = document.createElement('div'); heat.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:39;background:radial-gradient(ellipse at center,rgba(255,120,40,0) 62%,rgba(255,110,30,.5) 100%);opacity:0;mix-blend-mode:screen'; document.body.appendChild(heat);
     const ro = document.createElement('div'); ro.style.cssText = 'position:fixed;left:34px;top:28px;z-index:41;font:13px/1.6 "Chivo Mono",ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.06em;white-space:pre;opacity:.85;pointer-events:none;text-shadow:0 0 6px rgba(0,0,0,.8)'; document.body.appendChild(ro);
     const labels = [['THE GATE', '16 km · half built', 40000, 0, -3000 + 16300], ['THE HEART', 'tombaugh reactor', this.PLACES.heart[0], this.PLACES.heart[1], 760], ['POD ROW', '/home', this.PLACES.home[0], this.PLACES.home[1], 330]].map(([a, b, x, y, h]) => {
       const el = document.createElement('div'); el.style.cssText = 'position:fixed;z-index:41;font:12px/1.4 "Chivo Mono",ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.08em;white-space:pre;pointer-events:none;opacity:0;transform:translate(10px,-50%);text-shadow:0 0 6px #000'; el.textContent = `${a}\n${b}`; document.body.appendChild(el); const [sx, sz] = this.toS(x, y); return { el, p: new THREE.Vector3(M.O.x + sx, M.O.y + h, M.O.z + sz) }; });
@@ -162,11 +182,13 @@ const Descent = {
   },
   tick(M, t, dt) {
     const G = this.G, D = M.f.dv, O = M.O; if (!G || !D) return; dt = dt || 1 / 60; G.u.uTime.value = t;
-    D.flash.style.opacity = String(Math.max(0, 1 - t / 0.45));
+    if (!D.released) { D.released = true; D.flash0 = +D.flash.style.opacity; if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the dive's first frame: the title's Pluto dissolves into it)
+    if (!D.glass) D.flash.style.opacity = String(D.flash0 * Math.max(0, 1 - t / 0.45));
     const alt = this.altAt(t), u = this.uAt(alt), p = G.path.getPoint(Math.min(1, u)), pos = new THREE.Vector3(O.x + p.x, O.y + alt, O.z + p.z);
     const ahead = G.path.getPoint(Math.min(1, u + 0.02)), hd = new THREE.Vector3(ahead.x - p.x, 0, ahead.z - p.z); if (hd.lengthSq() < 1e-6) hd.set(-1, 0, 0); hd.normalize();
+    // (from -36°: the limb just above the frame's middle, an arch like the title's crescent; from -24° it sat below and curved up, HQ's reset 2026-11-07)
     // the attitude: the horizon in frame high up (the curve, the gate), steeper over the town, straight down in the hang, then the street
-    const pitch = t < 8.6 ? -24 - 40 * Math.pow(t / 8.6, 1.4) : t < 11.9 ? -64 - 24 * Math.min(1, (t - 8.6) / 2) : -88;
+    const pitch = t < 8.6 ? -36 - 28 * Math.pow(t / 8.6, 1.4) : t < 11.9 ? -64 - 24 * Math.min(1, (t - 8.6) / 2) : -88;
     const pr = pitch * Math.PI / 180, dir = new THREE.Vector3(hd.x * Math.cos(pr), Math.sin(pr), hd.z * Math.cos(pr));
     let look = pos.clone().addScaledVector(dir, Math.max(60, alt * 1.2)), fov = -30 + 40 * Math.min(1, Math.log(42000 / alt) / Math.log(42000 / 30)), altE = alt; // (a long lens high up, 28°, wide by the glass, 68°)
     // the swoop: from under the glass into the street, carrying the plunge's speed, onto the windows (the windows' own first pose)
@@ -179,10 +201,12 @@ const Descent = {
     // the speed (for every effect: they all grow with it), from the move itself
     const v = D.last ? pos.distanceTo(D.last) / dt : 0; D.last = pos.clone(); D.v += (v - D.v) * Math.min(1, dt * 6); const sp = D.v, rel = Math.min(1, sp / Math.max(30, alt * 0.9)); // (speed against height: how fast it reads)
     // the haze layers ignite the air: each crossing a burst; heat builds in them, embers stream up past the lens, the frame shakes
-    let heat = 0; for (const m of G.haze) { const d = (pos.y - O.y) - m.userData.h; m.position.x = pos.x - O.x; m.position.z = pos.z - O.z; m.material.opacity = 0.9 * Math.exp(-Math.abs(d) / (m.userData.h * 0.25)); heat = Math.max(heat, Math.exp(-Math.abs(d) / (m.userData.h * 0.18)));
+    // (the sheets unseen, their heights kept for the heat: their puffs were the grey-blue murk, then ragged 8-bit patches on the black ground, they were the grey-blue murk against the title's clean black, FB-1213; the haze is seen edge-on now, the sky's band)
+    let heat = 0; for (const m of G.haze) { const d = (pos.y - O.y) - m.userData.h; m.position.x = pos.x - O.x; m.position.z = pos.z - O.z; m.visible = false; heat = Math.max(heat, Math.exp(-Math.abs(d) / (m.userData.h * 0.18)));
       if (d < 0 && !D.crossed.has(m)) { D.crossed.add(m); D.burst = 1; Cam.addTrauma && Cam.addTrauma(0.25); FX.chroma = Math.max(FX.chroma, 0.8); if (typeof IntroSound !== 'undefined') IntroSound.burst(); } }
+    // (the heat at the frame's edges only, and less: it washed the black dive brown, FB-1213)
     D.burst = Math.max(0, (D.burst || 0) - dt * 2.5); const hk = Math.min(1, heat * rel * 1.6 + D.burst * 0.7) * (t < 11.9 ? 1 : 0);
-    D.heat.style.opacity = hk.toFixed(3); FX.chroma = Math.max(FX.chroma, hk * 0.6); if (typeof IntroSound !== 'undefined') IntroSound.dive(t, alt, rel, hk, t > 11.9);
+    D.heat.style.opacity = (hk * 0.45).toFixed(3); FX.chroma = Math.max(FX.chroma, hk * 0.6); if (typeof IntroSound !== 'undefined') IntroSound.dive(t, alt, rel, hk, t > 11.9);
     if (t < 11.9) FX.zoomBlur(look.x, look.y, look.z, 0.05 + 0.25 * rel * rel);
     // the air threads (3D, so their parallax is true): a box round the camera that scales with the height, streaming against the motion
     { const T = G.threads, S = Math.max(6, alt * 0.08), dv = D.prev ? pos.clone().sub(D.prev) : new THREE.Vector3(), L = Math.min(S * 0.5, dv.length() * 1.1); D.prev = pos.clone(); const n = dv.lengthSq() > 1e-10 ? dv.clone().normalize() : new THREE.Vector3(0, -1, 0);
@@ -192,16 +216,21 @@ const Descent = {
     { const E = G.embers, S = Math.max(4, alt * 0.04); for (let i = 0; i < E.N; i++) { const q = E.p[i]; q[1] += dt * q[3] * 2.4; if (q[1] > 1) { q[1] = -1; q[0] = Math.random() * 2 - 1; q[2] = Math.random() * 2 - 1; } E.pos.set([pos.x - O.x + q[0] * S, pos.y - O.y - S * 0.5 + q[1] * S, pos.z - O.z + q[2] * S], i * 3); }
       E.m.geometry.attributes.position.needsUpdate = true; E.m.material.opacity = hk; }
     // the glass: the plunge goes through Pod Row's dome, a ring of light across it, a hit, the frame punched in
-    if (!D.glass && alt < this.PLACES.home[2]) { D.glass = true; D.hit = 1; if (typeof IntroSound !== 'undefined') IntroSound.glass(); Cam.addTrauma && Cam.addTrauma(0.45); FX.chroma = 1; FX.zoomBlur(pos.x, O.y, pos.z, 1); }
+    if (!D.glass && alt < this.PLACES.home[2]) { D.glass = true; D.hit = 1; D.flash.style.background = 'radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%)'; if (typeof IntroSound !== 'undefined') IntroSound.glass(); Cam.addTrauma && Cam.addTrauma(0.45); FX.chroma = 1; FX.zoomBlur(pos.x, O.y, pos.z, 1); }
     if (D.hit) { D.hit = Math.max(0, D.hit - dt * 3); D.flash.style.opacity = String(Math.max(+D.flash.style.opacity, D.hit * 0.35)); fov += D.hit * -8; }
     // the shake, by hand (the cine camera has none): trauma squared, small, never a turn
     const tr = (Cam.trauma || 0), sh = tr * tr * Math.max(0.3, alt * 0.004); pos.x += (Math.random() - 0.5) * sh; pos.y += (Math.random() - 0.5) * sh; look.x += (Math.random() - 0.5) * sh;
     Cam.cine = { menu: true, k: 60, pos, look, fovAdd: fov, roll: t > 11.9 ? (D.roll || 0) : 0 };
-    G.u.uCam.value.copy(pos); G.u.uCurve.value = 1 / (2 * Math.max(1188000 * 0.12, 1188000 * 0.12 * Math.pow(42000 / Math.max(altE, 30), 0.8))); if (G.stars) G.stars.position.set(pos.x - O.x, pos.y - O.y, pos.z - O.z); for (const c of G.root.children) if (c.userData.follow) { c.position.x = pos.x - O.x; c.position.z = pos.z - O.z; }
+    G.u.uCam.value.copy(pos); G.u.uCurve.value = 1 / (2 * Math.max(1188000 * 0.12, 1188000 * 0.12 * Math.pow(42000 / Math.max(altE, 30), 0.8))); if (G.stars) G.stars.position.set(pos.x - O.x, pos.y - O.y, pos.z - O.z); for (const c of G.root.children) { if (c.userData.follow) { c.position.x = pos.x - O.x; c.position.z = pos.z - O.z; } else if (c.userData.y0 != null) { const dx = c.position.x + O.x - pos.x, dz = c.position.z + O.z - pos.z; c.position.y = c.userData.y0 - (dx * dx + dz * dz) * G.u.uCurve.value; } }
     R.camera.near = Math.max(0.1, Math.min(50, altE * 0.004)); R.camera.updateProjectionMatrix();
+    // the horizon the camera sees (the ground bent by uCurve: the tangent point, or the coarse ground's edge if that's nearer) and the Sun on it,
+    // a little above at the top of the fall, set behind the curve by about 1.5 km
+    { const c = G.u.uCurve.value, hh = Math.max(altE, 1), E = 100000, dt0 = Math.sqrt(hh / c), hor = dt0 < E ? -Math.atan(2 * Math.sqrt(hh * c)) : -Math.atan((hh + E * E * c) / E);
+      G.u.uHor.value = hor; G.u.uBand.value = t < 11.9 ? 1 : Math.max(0, 1 - (t - 11.9) * 0.8); const se = hor + 0.05 * Math.min(1, Math.log(Math.max(altE, 1) / 1500) / Math.log(28)), H = G.sunH;
+      G.sun.position.set(pos.x - O.x + H.x * Math.cos(se) * 1.9e5, pos.y - O.y + Math.sin(se) * 1.9e5, pos.z - O.z + H.z * Math.cos(se) * 1.9e5); G.sun.visible = se > hor - 0.01 && t < 11.9; G.sky.position.set(pos.x - O.x, pos.y - O.y, pos.z - O.z); }
     // the readouts (the title's code): the year rolling back as we fall, and the names of what we pass
     { const yr = 7755.42 - 19.72 * Math.min(1, t / 11.5), km = alt / 1000; D.ro.textContent = t < 12.2 ? `t   = ${yr.toFixed(4)} y\nalt = ${km >= 10 ? km.toFixed(1) : km.toFixed(2)} km\nv   = ${(sp / 1000).toFixed(2)} km/s` : '7735-09-14 02:40:12\nTOMBAUGH · POD ROW'; D.ro.style.opacity = String(t < 13.5 ? 0.85 : Math.max(0, 0.85 - (t - 13.5)));
-      const s = [0, 0, 0]; for (const L of D.labels) { R.toScreen(L.p.x, L.p.y, L.p.z, s); const d = pos.distanceTo(L.p), on = s[2] < 1 && s[0] > 0 && s[0] < R.w && s[1] > 0 && s[1] < R.h, k = on && t < 11.6 ? Math.min(1, Math.max(0, 1 - Math.abs(Math.log(d / Math.max(400, alt * 1.6))) * 0.9)) : 0;
+      const s = [0, 0, 0]; for (const L of D.labels) { R.toScreen(L.p.x, L.p.y - ((L.p.x - pos.x) ** 2 + (L.p.z - pos.z) ** 2) * G.u.uCurve.value, L.p.z, s); const d = pos.distanceTo(L.p), on = s[2] < 1 && s[0] > 0 && s[0] < R.w && s[1] > 0 && s[1] < R.h, k = on && t < 11.6 ? Math.min(1, Math.max(0, 1 - Math.abs(Math.log(d / Math.max(400, alt * 1.6))) * 0.9)) : 0;
         L.el.style.opacity = k.toFixed(2); L.el.style.left = s[0] + 'px'; L.el.style.top = s[1] + 'px'; } }
   },
   endDive(M) { const D = M.f && M.f.dv; if (!D || D.ended) return; D.ended = true; if (typeof IntroSound !== 'undefined') IntroSound.land(); for (const e of [D.flash, D.heat, D.ro, ...D.labels.map((l) => l.el)]) e.remove(); R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix(); [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; },
