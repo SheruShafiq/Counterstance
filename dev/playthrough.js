@@ -40,6 +40,7 @@ const lum = () => { const gl = document.getElementById('gl'), hud = document.get
 let blackFrom = null, frames = 0, lastClock = null, still = 0;
 PT.monitor = (dt) => {
   PT.t += dt; frames++;
+  if (PT.every && PT.t >= nextEvery && R.render !== window.__noRender) { nextEvery = PT.t + PT.every; const n = 't' + String(Math.round(PT.t)).padStart(4, '0'); __shot(`${PT.tag}_${n}`); PT.shots.push({ n, t: +PT.t.toFixed(1) }); }
   for (const k in FIELDS) { let v = ''; try { v = FIELDS[k](); } catch (e) { v = 'ERR ' + e.message; } if (v !== last[k]) { if (k !== 'enemies' || v === '0' || last[k] === '0' || last[k] === undefined) ev(k, v); last[k] = v; } }
   if (Game.mode === 'campaign') { const c = Campaign.clock; for (const [k, at] of [['18:18', 152280], ['21:45', 164700]]) if (c >= at && !(PT.at = PT.at || {})[k]) PT.at[k] = +PT.t.toFixed(1); if (lastClock != null && Math.abs(c - lastClock) > 30) ev('clockJump', `${Campaign.clockText(lastClock)} → ${Campaign.clockText(c)}`, { by: Math.round(c - lastClock) }); lastClock = c; }
   if (frames % 6 === 0 && R.render !== window.__noRender) {
@@ -49,6 +50,12 @@ PT.monitor = (dt) => {
     if (!black && blackFrom != null) { const d = PT.t - blackFrom.t; if (d >= 0.3) ev('black', `${d.toFixed(2)} s (${blackFrom.why})`, { dur: +d.toFixed(2) }); blackFrom = null; }
   }
 };
+// (the first-hour QA lane, 2026-11-07) each frame's work in ms (the game's own update and draw, on the wall clock; in the stepped harness a cost,
+// not a frame rate the user sees), per place: p50, p95, worst and the frames over 16.7 ms, for the seams and the club's height
+const work = (ms) => { const k = Game.mode === 'campaign' ? Campaign.place : Game.mode; ((PT.work = PT.work || {})[k] = PT.work[k] || []).push(+ms.toFixed(2)); };
+export const workSum = () => Object.fromEntries(Object.entries(PT.work || {}).map(([k, a]) => { const b = [...a].sort((x, y) => x - y), q = (f) => b[Math.min(b.length - 1, Math.floor(b.length * f))]; return [k, { frames: b.length, p50: q(0.5), p95: q(0.95), worst: b[b.length - 1], over16: b.filter((x) => x > 16.7).length }]; }));
+// (--arg every=N: a frame every N seconds of play, named by the time, for the route's contact sheet beside the references)
+let nextEvery = 0;
 // the wave's rings this machine plays (each machine its own since 61d40e43: 11, not 22)
 { const s0 = Sound.say; Sound.say = function (n, o) { if (n === 'wave_scream' && !(o && o.bed)) PT.rings = (PT.rings || 0) + 1; return s0.apply(this, arguments); }; }
 // every save the game makes, with what it holds (restored afterwards by the runner)
@@ -56,7 +63,7 @@ PT.monitor = (dt) => {
 // the story's own veil (prologue.js ProUI: the fade to black or paper, 0.9 s on the wall clock) and the long blackouts, by their calls
 if (typeof ProUI !== 'undefined') { const fd = ProUI.fade.bind(ProUI), sh = ProUI.show ? ProUI.show.bind(ProUI) : null; let at = null; ProUI.fade = function (k) { const on = +k >= 0.99, ui = (() => { const e = document.getElementById('pro-ui'); return e && getComputedStyle(e).display !== 'none'; })(); if (on && at == null) at = PT.t; if (!on && at != null) { ev('veil', `${(PT.t - at).toFixed(2)} s held (+0.9 s of fade each way)`, { dur: +(PT.t - at).toFixed(2), shown: ui }); at = null; } return fd(k); }; if (sh) ProUI.show = function (v) { if (!v && at != null) { ev('veil', `${(PT.t - at).toFixed(2)} s held, closed by hiding the layer`, { dur: +(PT.t - at).toFixed(2) }); at = null; } return sh(v); }; }
 { const b0 = FX.blackout.bind(FX); FX.blackout = function (d, ...a) { if (d >= 1) ev('blackout', `${d} s`); return b0(d, ...a); }; }
-{ const f0 = Game.frame.bind(Game); let lt = null; Game.frame = function (t) { const r = f0(t); const dt = lt == null ? 1 / 60 : Math.min(0.1, (t - lt) / 1000); lt = t; try { PT.monitor(dt); } catch (e) { PT.monitorErr = String(e.stack || e).slice(0, 300); } return r; }; }
+{ const f0 = Game.frame.bind(Game); let lt = null; Game.frame = function (t) { const w0 = performance.now(), r = f0(t); work(performance.now() - w0); const dt = lt == null ? 1 / 60 : Math.min(0.1, (t - lt) / 1000); lt = t; try { PT.monitor(dt); } catch (e) { PT.monitorErr = String(e.stack || e).slice(0, 300); } return r; }; }
 
 // ── the driver's verbs; S(sec) steps the game (solo: __run; co-op: hands the step to the runner, which steps both machines) ──
 export function driver(S, opts = {}) {
@@ -356,6 +363,8 @@ export async function play(S0, opts = {}) {
     await U(() => Club.scene.sp && (Club.scene.sp.mate || Net.connected) && Dialogue.offerOn, Net.connected ? 4 : 12, 'the lights back: HOLD THE ARM'); await shot('10_lights');
     PT.guard = PT.fighting = true; // (from here to the breakout the fair reader parries whatever reaches it, walking or fighting)
     hold('KeyF', true); hold('KeyW', true); await U(() => Club.scene.sp.ph === 'torn', 10, 'torn apart'); hold('KeyW', false); hold('KeyF', false); await S(1); await shot('11_torn');
+    // (the first-hour QA lane's route ends here, HQ 2026-11-06: "the club through the cut"; 20 s of the separation's fight, then stop)
+    if (opts.upto === 'firsthour') { await fight('the club: your half, the first 20 s', 20, () => false, false); await shot('12_fight'); await mark('firsthour'); }
     await fight('the club: your half (the tutorial)', 90, () => (Club.scene.sp && ['find', 'met', 'down'].includes(Club.scene.sp.ph)) || Campaign.stage >= 3);
     // reunion (beat 5): find the other, the words, HEAL, the other down, REVIVE
     const A = Club.scene.sp, other = () => (Net.connected && Partner.here ? Partner : A && A.mate); if (A && other() && A.ph === 'find') { await fight('the club: the floor on the way to the other', 60, () => A.ph !== 'find' || !Enemies.list.some((e) => e.alive)); } if (A && other() && A.ph === 'find') { const m = other(); await walkTo(m.x, m.z, 'the other', 40, 2.2); if (!(await U(() => A.ph === 'met', 6, 'met'))) ev('notMet', `you (${Player.x.toFixed(1)}, ${Player.y.toFixed(2)}, ${Player.z.toFixed(1)}) ${Player.state}; the other (${m.x.toFixed(1)}, ${(m.y || 0).toFixed(2)}, ${m.z.toFixed(1)}); ${Math.hypot(m.x - Player.x, m.z - Player.z).toFixed(2)} m; enemies ${Enemies.list.filter((e) => e.alive).length}; game ${Game.state}`); await S(1); await shot('12_met'); }

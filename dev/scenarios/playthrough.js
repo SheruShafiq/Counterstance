@@ -11,8 +11,8 @@ if (ARGS.phone) { Settings.set('touchMode', 1); Touch.apply(); R.resize(); HUD.r
 window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.set('hero', hero); Player.setHero(hero, true);
 Sound.init(); Sound.setVolume(0); if (Sound.ctx && Sound.ctx.state !== 'running') { try { await Sound.ctx.resume(); } catch (e) { /* no gesture */ } } // (a running context, so the music and the ambience change state as in play; nothing out loud)
 const M = await import('/dev/playthrough.js?v=' + Date.now());
-const S = async (s) => __run(s), opts = { hero, tag, shots: ARGS.shots !== '0', time: !!ARGS.time, upto: ARGS.upto, from: ARGS.from, to: ARGS.to }; // (--arg upto=podrow: stop on reaching that place, no restores)
+const S = async (s) => __run(s), opts = { hero, tag, shots: ARGS.shots !== '0', time: !!ARGS.time, upto: ARGS.upto, from: ARGS.from, to: ARGS.to }; window.__pt.every = +ARGS.every || 0; window.__pt.tag = tag; // (--arg upto=firsthour: New Game to 20 s into the club's separation; --arg every=5: a frame every 5 s) // (--arg upto=podrow: stop on reaching that place, no restores)
 let err = null; try { await M.play(S, opts); } catch (e) { err = String(e && e.stack || e).slice(0, 600); }
 const PT = window.__pt; let rest = null; if (!opts.upto) try { rest = await M.restores(S, opts); } catch (e) { rest = String(e && e.stack || e).slice(0, 300); }
 await Promise.all(window.__shots);
-return { hero, secs: +PT.t.toFixed(1), err, monitorErr: PT.monitorErr, places: PT.places, waits: PT.waits, fights: PT.fights, stalls: PT.stalls, saves: PT.saves.map((s) => s.key), restores: rest, ev: PT.ev, snaps: PT.snaps, at: PT.at, errs: __errs.slice(0, 8) };
+return { hero, secs: +PT.t.toFixed(1), err, work: M.workSum ? M.workSum() : null, monitorErr: PT.monitorErr, places: PT.places, waits: PT.waits, fights: PT.fights, stalls: PT.stalls, saves: PT.saves.map((s) => s.key), restores: rest, ev: PT.ev, snaps: PT.snaps, at: PT.at, errs: __errs.slice(0, 8) };
