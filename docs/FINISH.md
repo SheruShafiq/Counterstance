@@ -89,6 +89,26 @@ the user asked for. The verdict behind it: dev/refs/lanes/2026-11-06-hq-think-re
 
 ## Pastes for Claude Work, ready (Opus 5.5, medium; one session each, started when the user looks in)
 
+**2026-11-07, once Claude Work's week resets (the user: "claude work should be resetting today so we can continue maybe there too"):**
+two lanes there, no more, while the Claude account rests to its pace line (58% at 74 h): the PC's load ran every check to 35 minutes and
+flaked co-op scripts with eight lanes. Each paste is one session in the Claude Work app (Code tab, `D:\code\MeProjects\Counterstance`,
+Opus 5.5 at medium effort, subagents Haiku at xhigh). Neither messages the Claude account's sessions: report to the user, and land through
+safe-commit as every lane does. If the user says they're playing on the PC, stop every browser and render at once (AGENTS §4.4).
+
+- **QA, the reel that shows the week:** "You're the first-hour QA lane in Claude Work. Read AGENTS.md, dev/refs/lanes/2026-11-06-qa-firsthour.md
+  and dev/refs/qa-reel/2026-11-07/README.md. The week-1 reel (0682e367) records only the 3D canvas: the prologue's pencil pass and the
+  title's overlay are missing (the birth shows grey mannequins, the title black), so before and after look alike. Make dev/trailer/capture.mjs
+  (or the reel's own path) record the composited page as the player sees it. Prove it on two frames, the birth in pencil and the title's
+  Earth, then re-take the reel's after on main (the before stays c162f919's), with route framings for Chapel Square (art-style's camera in
+  dev/refs/look/2026-11-07-chapel-square/). Sound by measurement (ebur128, a spectrogram under the frame strip). Batches of about 15 minutes
+  on dev/tools/slot.mjs. Land it, and give the user the stack video with three lines on what changed."
+- **Seamless, the club's first sight and the seam's co-op:** "You're the seamless lane in Claude Work. Read AGENTS.md, docs/guide/
+  architecture.md and the seamless lane's patch and README in handoff/2026-11-07-seam3/ (seam 3: solo working, co-op open). First, the club's 12 dancers
+  build on first sight (190-280 ms): warm them ahead through Cast.warm (283b3e2f); if Cast.warm's own 22-37 ms per look hitches, slice it
+  in cast.js the way 95b593d8 sliced dress.js (steps of a few ms, the same arrays as the one-go build). Prove it with QA's over-100 ms frame log. Then seam 3, the club's
+  vestibule airlock, in co-op: the airlock opens only with both inside, and the partner's screen is in every worst-frame measurement. Land
+  each step through safe-commit and report to the user."
+
 **On the PC (2026-11-02, FB-1196), with the paste below:** Claude Work rested on the Mac for the move. Before the paste's steps, read
 docs/PC_MIGRATION.md, "Claude Work", and dev/refs/lanes/2026-11-02-mac/README.md. The four lanes the paste names are done or rested: don't
 start them over. Restart from each lane's `<lane>.md` there, in this order: the story (06:17 if it hadn't landed, then the first hour's
