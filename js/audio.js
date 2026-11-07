@@ -724,8 +724,12 @@ const Sound = (() => {
     club(b, t, dt, S0) {
       const C = typeof Club !== 'undefined' ? Club : null, S = S0 || (C && C.scene), ph = S ? S.phase : 'dance', s = S ? (C && C.songAt ? C.songAt(S.t) : { n: Math.floor(S.t * 2), bar: Math.floor(S.t / 2) }) : null; // (the song's clock: Club.songAt, the club's music's own beat when it plays, its placeholder else)
       const k = ph === 'horror' ? 0 : ph === 'wrong' ? Math.max(0.25, 1 - (S.wt || 0) / 8) : 1; // (the turn: it thins under the screams; after 00:17, gone)
-      if (b.k !== k) { b.k = k; b.g.gain.setTargetAtTime(ph === 'horror' ? 0.0001 : 1, t, ph === 'horror' ? 0.6 : 0.45); for (const x of b.babble) { x.g.gain.setTargetAtTime(x.k0 * Math.max(0.0001, k), t, 1.2); x.lg.gain.setTargetAtTime(x.k0 * 0.55 * Math.max(0.0001, k), t, 1.2); } }
+      if (b.k !== k) { b.k = k; b.g.gain.setTargetAtTime(ph === 'horror' ? 0.0001 : 1, t, ph === 'horror' ? 0.03 : 0.45); // (at 00:17 the crowd is cut with the drop: the bar after it reads as silence)
+      for (const x of b.babble) { x.g.gain.setTargetAtTime(x.k0 * Math.max(0.0001, k), t, 1.2); x.lg.gain.setTargetAtTime(x.k0 * 0.55 * Math.max(0.0001, k), t, 1.2); } }
       if (ph === 'horror') { // near silence: drips and the dark's hum, in a bed of their own on the level
+        // (held until the lights die, Club.LIGHTS after midnight: the bar after the drop is silence; the club lane, 2026-11-07: "the sub rumble
+        // shouldn't be there", measured at about -36 dB in mu_cut)
+        if (S && S.mid && C && S.mt < C.LIGHTS) return;
         if (!b.dark) { const g = ctx.createGain(); g.gain.value = 0; g.connect(b.out || ambLevel); g.gain.setTargetAtTime(1, t, 1.5); b.dark = { g, n: [this.hum(g, 55, 0.015), this.hum(g, 110, 0.008), this.loop(brown, g, { type: 'lowpass', f: 90, gain: 0.04 })], dripT: 1 }; b.n.push(...b.dark.n); }
         const d = b.dark; d.dripT -= dt; if (d.dripT <= 0) { d.dripT = crand(0.8, 2.6); const f = crand(1400, 2600); tone({ type: 'sine', f, f2: f * 0.55, t, a: 0.001, d: 0.07, fEnd: 0.05, gain: 0.03, dest: d.g }); }
         return;
