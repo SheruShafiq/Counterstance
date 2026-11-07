@@ -12,7 +12,7 @@ const H = await open(), G = await open();
 let result = null;
 try {
   // (nothing is drawn on either machine: the solo runs judge the frames, this one the link)
-  for (const [h, host] of [[H, true], [G, false]]) await h.page.evaluate(async (host) => { await import('/dev/drive.js'); R.render = () => {}; window.__noRender = R.render; Net.ICE = []; Settings.v.partner = false; Settings.set('storyPrologue', true); window.__descent = true; window.__nosong = true; Sound.init(); Sound.setVolume(0); }, host);
+  for (const [h, host] of [[H, true], [G, false]]) await h.page.evaluate(async (host) => { await import('/dev/drive.js'); window.__realRender = R.render.bind(R); R.render = () => {}; window.__noRender = R.render; Net.ICE = []; Settings.v.partner = false; Settings.set('storyPrologue', true); window.__descent = true; window.__nosong = true; Sound.init(); Sound.setVolume(0); }, host);
   // (from a save there are no windows to pick from: the guest is given the other hero, or both played Vee and the works' scorch, Clyde's, was
   // no one's, 2026-11-02)
   if (from) await G.page.evaluate((h) => { const o = h === 'clyde' ? 'vee' : 'clyde'; Settings.set('hero', o); Player.setHero(o, true); }, hero);
