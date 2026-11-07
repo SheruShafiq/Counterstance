@@ -69,7 +69,7 @@ const Cutscene = {
     if (s.def.cleanup) s.def.cleanup(s);
     s.gl.style.filter = ''; s.gl.style.transform = '';
     this.el.classList.remove('on');
-    Cam.cine = null; Player.visible = true; if (World.rain) World.rain.visible = true;
+    Cam.cine = null; Player.visible = true; if (World.rain) World.rain.visible = !(World.layout && World.layout.kind === 'campaign');
     if (!quiet) { if (s.prev.mode === 'playground') { Game.state = 'play'; } else { Game.state = s.prev.state === 'cutscene' ? 'title' : s.prev.state; } }
   },
 };
