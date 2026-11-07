@@ -3702,6 +3702,23 @@ check('story scores: the Last Dance and the Oath (CS-020)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// The places' own ambience beds (the music lane's map, 2026-11-04: the works, the strip, the port, the road and the chapel all had the
+// rooftops' rain): each place asks for its own bed, the chapel's only inside on Day 4; each bed builds, steps its events and is heard
+// (rendered offline, its peak over -60 dB; an RMS between -60 and -20 dB, a bed and not a cue)
+check('ambience: the places\' own beds (CS-020)', async () => {
+  const bad = [], out = [], A = Sound.Ambience, G = Game.mode, P = Campaign.place, C7 = Chapter7.scene, IN = Chapter7.inside;
+  try {
+    Game.mode = 'campaign';
+    for (const [p, want] of [['works', 'works'], ['strip', 'strip'], ['port', 'port'], ['line', 'line'], ['club', 'club'], ['home', 'room'], ['roof', 'storm'], ['chapel', 'storm']]) { Campaign.place = p; if (A.want() !== want) bad.push(`${p} asks for ${A.want()}, not ${want}`); }
+    Campaign.place = 'chapel'; Chapter7.scene = {}; Chapter7.inside = () => true; if (A.want() !== 'chapel') bad.push(`inside the chapel on Day 4: ${A.want()}`);
+  } finally { Game.mode = G; Campaign.place = P; Chapter7.scene = C7; Chapter7.inside = IN; }
+  for (const id of ['works', 'strip', 'port', 'line', 'chapel']) {
+    try { const m = await Sound._measure(() => { Sound._force(true); A.preview(id, 4); }, 4); if (m.peak < -60 || m.rms < -60 || m.rms > -20) bad.push(`${id}: peak ${m.peak} rms ${m.rms}`); else out.push(`${id} ${m.rms} dB`); }
+    catch (e) { bad.push(`${id}: ${e.message}`); }
+  }
+  return { ok: !bad.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : 'each place its own bed, the chapel inside on Day 4 · rms ' + out.join(', ')) };
+});
+
 check('scene music: the flight and the works (CS-020)', () => {
   fresh(); const bad = [], hero0 = Player.hero, L0 = Partner.local, SM = SceneMusic;
   try {
