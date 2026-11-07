@@ -525,3 +525,11 @@ Club.onBeat = function (e) { return Campaign.place === 'club' && Game.mode === '
       at.t = left <= dt * 0.5 ? Math.max(at.t, first - dt) : next + Math.max(-dt, Math.min(dt * 2, want - next)) - dt;
     }
     return r0.call(this, dt); }; }
+
+// the police wave as the serious fight (the brief's row 6; Combat Gods standards 7 and 10: one dark frame per kill in a horde, the
+// exchanges seen wide): at the club's police stage every kill gets the films' dark frame (FX.killBlink, under Flashes and its 3 a
+// second), and while one of them is within reach the shot pulls back to hold the exchange whole (distance only, never the yaw: rule 5)
+Club.police6 = function () { return Club.active() && Campaign.stage === 3; };
+{ const d0 = Enemy.prototype.die; Enemy.prototype.die = function (h) { const big = Beat.big(this), r = d0.apply(this, arguments); try { if (!big && this.cop && Club.police6()) FX.killBlink(); } catch (e) { /* never the kill's */ } return r; }; }
+{ const c0 = Game.camDist; Game.camDist = function () { const d = c0.call(this); if (!Club.police6() || Player.aiming) return d; const P = Player; let near = false; for (const e of Enemies.list) if (e.alive && e.cop && Math.hypot(e.x - P.x, e.z - P.z) < 6) { near = true; break; }
+  return near ? Math.max(d * 1.25, 7.2) : d; }; }

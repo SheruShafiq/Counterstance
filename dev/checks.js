@@ -3475,6 +3475,24 @@ check('the taken land on their beat through every freeze (step 6)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// The police wave as the serious fight (CS-035, FB-1224, the brief's row 6; Combat Gods 7 and 10): every police kill one dark frame (none
+// with Flashes under half), the shot pulled back while one is within reach (the yaw untouched)
+check('the police wave as the serious fight (step 6)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, f0 = Settings.get('flashes');
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Settings.set('flashes', 1);
+    Campaign.start({ v: 1, place: 'club', stage: 3, clock: 87600, explore: false, serial: 0 }); __run(0.5); Campaign.queue = []; Enemies.reset();
+    P.x = 0; P.z = 0; P.y = 0; P.vx = P.vz = 0; const yaw0 = Cam.yaw, e = Enemies.spawn('ronin', P.x, P.z + 2.5, { spawn: 'none' }); e.cooldown = 99; __run(0.3); e.x = P.x; e.z = P.z + 2.5; __run(0.1);
+    if (!e.cop) bad.push('not a cop'); const d = Game.camDist(); if (!(d >= 7.2)) bad.push(`the shot at ${d.toFixed(1)} m in the exchange`);
+    FX.flashLog.length = 0; FX.blink = 0; e.takeHit({ dmg: 99999, dir: [0, 1], kind: 'slash', power: 1 }); const b1 = FX.blink;
+    if (!(b1 > 0)) bad.push('no dark frame on the kill');
+    __run(1.2); const e2 = Enemies.spawn('ronin', P.x, P.z + 2.5, { spawn: 'none' }); e2.cooldown = 99; __run(0.3); e2.x = P.x; e2.z = P.z + 2.5; Settings.set('flashes', 0.4); FX.blink = 0; e2.takeHit({ dmg: 99999, dir: [0, 1], kind: 'slash', power: 1 });
+    if (FX.blink > 0) bad.push('a dark frame under reduced flashes'); if (Math.abs(Cam.yaw - yaw0) > 1e-6) bad.push('the camera turned');
+    if (!bad.length) out.push(`the shot ${d.toFixed(1)} m in the exchange · a dark frame on the kill, none under reduced flashes · the yaw untouched`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Settings.set('flashes', f0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // The club's way in (CS-035, FB-1224 step 0; js/clubdoor.js; the user via HQ, 2026-11-05: "Keep the scanner", one hold): past the rope line
 // the door reads the implant (the warning on the lens, a line of light down the body, no button and no hold); MOTOR OFF not offered on the
 // floor before the counter; at the counter the suits come off (the aside, the suit's lights dark on the body, the objective to the floor);

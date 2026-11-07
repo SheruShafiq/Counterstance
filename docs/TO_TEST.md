@@ -28,6 +28,12 @@ turns away, inner lines where planes meet, a shade under every body. The dive: n
 babies (sweet, not eerie)? Do the families read as people? Is the pencil the drawing you want, too much hatching or too little? Is the
 dive now near the title's shot?
 
+## The club's police wave as the serious fight (2026-11-07; CS-035, FB-1224)
+
+Production, the club past the reunion (or a restore at the police). While a cop is within reach the shot pulls back to hold the exchange
+whole (never a turn), and every police kill gets the films' one dark frame (Settings, Flashes under half: none). Judge: does the wave feel
+heavier than the halves? Is the pull-back too far?
+
 ## The club's fights on the taken's beat (2026-11-07; CS-035, FB-1224)
 
 Production, New campaign to the club, past 00:17 (or Explore: the club). In the fights after the lights go (the halves, the reunion, the
