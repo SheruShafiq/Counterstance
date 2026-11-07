@@ -6,6 +6,12 @@ to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026
 
 
 
+## The birth's colour flood (2026-11-07; CS-030)
+
+Production, New campaign, the birth. When the baby's eyes find its mother, her face fills the frame (drawn: eyes closed, smiling)
+and the colour spreads out from it across the pencil like watercolour, in about a second, as the boot log says COLOUR. Judge the
+speed, the colours (violet shade, rose, cream) and her face.
+
 ## New Game's dive, out of the title's Pluto (2026-11-07; CS-030)
 
 Production, New campaign. No white flash now: the title's camera keeps falling toward Pluto's lit edge, the Sun's point over it, and
