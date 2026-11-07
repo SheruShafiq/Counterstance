@@ -201,3 +201,14 @@ window.startSet = (x, z, yaw = Math.PI, y = null) => {
   Cam.yaw = yaw + Math.PI; Cam.look.set(x, Player.y + 1.3, z); Cam.pos.set(x - Math.sin(yaw) * 4, Player.y + 2, z - Math.cos(yaw) * 4);
   if (typeof Level !== 'undefined') Level.lastSafe = { x, y: Player.y, z }; // (Level is gone from the game since the campaign's places: 2026-11-06)
 };
+
+// The Playground as a trailer set (2026-11-06, FB-1239: "in a non story location, playground for example ... that best showcases the
+// grapple, the meat hook, the wall hop ... charged sprints"): the game's own movement range (js/playground.js: the runway, the alley, the
+// garden's pillars and gantry), loaded with its signs left off (World.label) and the HUD's station names said as PLUTO; World.load builds
+// only the arena, the town and the playground since 2026-11-06, so the night set above no longer collides: this is the set to run on.
+window.playset = (x, z, yaw = Math.PI, hero = 'vee') => {
+  Player.setHero(hero, true);
+  const lab = World.label; World.label = () => null; try { World.load(PLAYGROUND); } finally { World.label = lab; }
+  startSet(x, z, yaw);
+  if (!HUD.__v7) { HUD.__v7 = 1; const it = HUD.iText; HUD.iText = function (ctx, str, ...a) { return it.call(this, ctx, str === 'PLAYGROUND' ? 'PLUTO' : (typeof PLAYGROUND !== 'undefined' && PLAYGROUND.stations.some((s) => s.name === str)) ? 'NIGHT' : str, ...a); }; }
+};

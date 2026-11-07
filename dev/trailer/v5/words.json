@@ -3,12 +3,12 @@
  "labels": [
   {
    "text": "CLYDE",
-   "bar": 7.09,
+   "bar": 11.09,
    "bars": 0.9
   },
   {
    "text": "VEE",
-   "bar": 5.98,
+   "bar": 4.5,
    "bars": 0.8
   }
  ],
@@ -28,7 +28,7 @@
    ],
    [
     "out",
-    "  free, in your browser, solo or co-op"
+    "  free, in your desktop browser, solo or co-op"
    ],
    [
     "cmd",

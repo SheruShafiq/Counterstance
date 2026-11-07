@@ -6,6 +6,16 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-07 (chat): the kit pass's verdict
+
+The user, on the kit pass (83ce0730): "Very nice, it's good enough to be posted but ..."
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1237 | "I still don't see any showcase of Vee's charge levels properly" (2026-11-06, chat, on 83ce0730) | **built** (the trailer lane, CS-144, 2026-11-07): agreed, the cut had her charged jump and the Star but never the attack held. One take (v7_vee_charge) holds it three times, each level its own move: level 2's spray marks the crowd, level 1 with marks out runs the chain through all six (they drop together at the end), level 3's chase on a brute. The spray and the chain sit in the groove, the chase on the drop |
+| FB-1238 | "Clyde dives like 6 times" (2026-11-06, chat) | **built** (the trailer lane, CS-144, 2026-11-07): agreed, four meteors and the high jump. Down to two: the one after the meathook (the flow) and the one out of the drum's jetpack. The high jump's take and the street meteor are cut |
+| FB-1239 | "I don't see still just a casual showcase, proper showcase of wall running, or charged sprints. I like the speed at which the combat is cut and shown, but we can also take a slow moment, slow as in a longer cut to do some of the mechanics justice. For example, in a non story location, playground for example, or a whole new custom built location tailor made for the trailer, that best showcases the grapple, the meat hook, the wall hop, glide and run, charged sprints etc etc." (2026-11-06, chat) | **built** (the trailer lane, CS-144, 2026-11-07): two slow stretches of long takes (3 to 5 s each, against the combat's 0.3 to 1.5), on the Playground with its signs reading PLUTO / NIGHT. Over devil 1's drums-only bars: the alley's wall hops, wall to wall, and the runway's charged sprint (the coil, Weight burning into it, the break on the boom, the rush into a lunge). Over the breakdown's quiet, where the game's own sound carries: two of Clyde's meathook bites with POINT BLANK, and Vee's grapple across the garden's pillars (27 m up, 50 m/s) into the dive's landing. The fast cutting is kept as it was. There is no glide in the game, so the grapple's swings stand in for it. The trailer's old custom sets can't be used: the loader builds only the arena, the town and the Playground now, so their walls don't collide |
+
 ## 2026-11-06 (chat): the rebuild's caveats
 
 The user, on the rebuild (7a23eebe): "100000 times better, I like this one alot. Small caveats."

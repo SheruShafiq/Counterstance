@@ -101,3 +101,29 @@ and looked at as sheets at 5 frames a second (every shot), about 30 of the 97 se
   groove holds the two kits, the breakdown the parries and the Wall, the drop the big moves (the cannon on the drop, the jetpack's
   meteor, the air charge, the Gigaflare), the hook at its loudest the Counters, the held drums the Star. Every marked hit snapped to a
   beat by its own in-point (`plan.json`).
+
+## The slow pass (2026-11-07, the user on the kit pass: "good enough to be posted but ...")
+
+- **"I still don't see any showcase of Vee's charge levels properly":** `shots/v7_vee_charge.js` holds attack three times on the
+  square: level 2's spray marks the six (1.4 s), level 1 with marks out runs the chain through them and they drop together (3.2-3.8 s),
+  level 3's chase on a brute (6.4-7.8 s). The spray and the chain in the groove (the spray's fan on a boom), the chase on the drop.
+- **"Clyde dives like 6 times":** four meteors and the high jump; two left (the flow's after the meathook, the drum's jetpack).
+  `v6_clyde_high` and `v5_clyde_run`'s street meteor are out of the cut.
+- **"a slow moment ... the grapple, the meat hook, the wall hop, glide and run, charged sprints":** two stretches of long takes on the
+  Playground (`sets.js` `playset`: its signs read PLUTO / NIGHT, the stations unnamed), at their own speed so their sound plays:
+  - over devil 1's drums-only bars (song 5.5-9.5): `v7_vee_alley` (the wall hops, wall to wall down the alley, 10 to 19 m/s, 3.3 s)
+    and `v7_vee_runway` (the coil, Weight burning into it, the break's ink on the boom at bar 8, the rush at 22 m/s, the lunge into a
+    line, her string; 4.4 s);
+  - over the breakdown's quiet (song 24-28), where the game's sound carries: `v7_clyde_garden` (two meathook bites across the garden,
+    POINT BLANK at each; a third is recorded) and `v7_vee_garden` (the grapple over three pillars, 27 m up at 50 m/s, the dive, the
+    landing's ink and crater; 5.3 s).
+  - No glide exists in the game; the grapple's swings stand for it. The old custom sets (sets.js NIGHT, LOVETOWN) can't be used: the
+    loader now builds only the arena, the town and the Playground, so their boxes don't collide.
+- **The cut:** devil 1 bars 1-39 unbroken, then 54-55 and 59-62 (about 90 s with the end card). The groove's marks keep their bars
+  (the slow stretch and the descent fill exactly bars 4-9.5); the parries and the Wall tightened into the riser (28-31: the vee_sky
+  charge, a third tell, two Wall windows and two vee_brawl parries cut). The end card's line says "free, in your desktop browser" (no
+  mobile pass yet). Every mark snapped to a beat by moving the out-point of the shot before it.
+- **Checked:** check5.py: flashes at most 3 in a second (the limit), -14.0 LUFS, true peak -1.2 dB. Stills (160x90 luma under 3 for
+  0.3 s or more): none over 0.65 s outside the cards; the longest in the new stretches 0.45 s (the alley's dark walls under a following
+  camera, Clyde between bites). Both slow stretches looked at frame by frame in the cut. **Not checked:** the sound by ear; the garden
+  swing's Vee is small against the skyline (kept for the scale: judge it).

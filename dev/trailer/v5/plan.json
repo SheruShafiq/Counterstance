@@ -1,17 +1,9 @@
 {
- "_": "The kit pass's cut (2026-11-06, FB-1234..1236): every window chosen from its take's sheet; devil 1's phrases (song.py): the drums' intro, the groove (the kits), the breakdown and the riser (the parries, the Wall at its own speed), the drop (the big moves), the hook at its loudest (the Counters), the held drums, the last two hits. No club.",
+ "_": "The slow pass's cut (2026-11-07, FB-1237 to FB-1239): the kit pass's cut with two slow stretches of long takes (the Playground as PLUTO: the alley's wall hops, the runway's charged sprint over the drums' intro; the garden's grapple and dive, Clyde's meathook chain over the breakdown's quiet), Vee's charge levels (the spray, the chain, the chase), Clyde's meteors down to two; devil 1 from bar 1 to 40, then the climax and the last hits.",
  "bpm": 124,
  "song": [
   [
    1,
-   4
-  ],
-  [
-   8,
-   24
-  ],
-  [
-   26,
    40
   ],
   [
@@ -138,9 +130,24 @@
    "_": "through the dome's glass into Pluto's city, the black hole over it"
   },
   {
+   "take": "v7_vee_alley",
+   "in": 1.8,
+   "out": 5.122,
+   "game": 0.9,
+   "_": "the slow stretch, on the Playground as PLUTO: Vee's wall hops down the alley, wall to wall, gaining speed"
+  },
+  {
+   "take": "v7_vee_runway",
+   "in": 0.8,
+   "out": 5.223,
+   "mark": 2.32,
+   "game": 0.9,
+   "_": "the charged sprint: the coil, Weight burning into it, the break on the boom, the rush, the lunge into the line, her string"
+  },
+  {
    "take": "v5_bigair",
    "in": 0.14,
-   "out": 2.05,
+   "out": 2.045,
    "speed": 1.3,
    "mark": 1.4,
    "_": "the charged jump: launch, dive, its ink frame on the choir, the landing's wave"
@@ -271,26 +278,26 @@
   {
    "take": "v5_clyde_run",
    "in": 1.1,
-   "out": 1.75,
+   "out": 1.945,
    "_": "Clyde on his blasts"
   },
   {
-   "take": "v6_clyde_high",
-   "in": 1.35,
-   "out": 1.95,
-   "_": "the loader lets go: the high jump out of the crowd"
+   "take": "v7_vee_charge",
+   "in": 0.75,
+   "out": 1.85,
+   "mark": 1.4,
+   "_": "Vee's charge, level 2: the spray marks the whole crowd"
   },
   {
-   "take": "v6_clyde_high",
-   "in": 2.556,
-   "out": 3.6,
-   "mark": 2.8,
-   "_": "the meteor down into them, the crater"
+   "take": "v7_vee_charge",
+   "in": 2.95,
+   "out": 4.1,
+   "_": "level 1 with marks out: the chain through every marked one"
   },
   {
    "take": "v6_vee_strings",
    "in": 4.8,
-   "out": 5.4,
+   "out": 5.568,
    "_": "the held launcher"
   },
   {
@@ -320,12 +327,6 @@
    "_": "the slug ink"
   },
   {
-   "take": "v5b_vee_brawl",
-   "in": 3.0,
-   "out": 3.4,
-   "_": "white sweeps"
-  },
-  {
    "take": "v6_vee_strings",
    "in": 6.4,
    "out": 7.0,
@@ -340,14 +341,30 @@
   {
    "take": "v6_clyde_flow",
    "in": 3.4,
-   "out": 4.0,
+   "out": 3.969,
    "_": "Clyde shooting into them after the crater"
   },
   {
-   "take": "v5b_vee_brawl",
-   "in": 3.55,
-   "out": 4.087,
-   "_": "parry in the dark, the sweep"
+   "take": "v7_clyde_garden",
+   "in": 0.45,
+   "out": 1.55,
+   "game": 0.9,
+   "_": "the slow stretch over the breakdown: Clyde's meathook bites, reels him in, POINT BLANK"
+  },
+  {
+   "take": "v7_clyde_garden",
+   "in": 2.45,
+   "out": 3.84,
+   "game": 0.9,
+   "_": "the next bite across the garden, POINT BLANK"
+  },
+  {
+   "take": "v7_vee_garden",
+   "in": 0.8,
+   "out": 6.052,
+   "mark": 4.6,
+   "game": 0.9,
+   "_": "Vee's grapple: three swings over the garden, up to 27 m and 50 m/s, the dive, the landing's ink and crater"
   },
   {
    "take": "v5b_tells",
@@ -366,16 +383,9 @@
    "_": "the gold tell, the heavy parry"
   },
   {
-   "take": "v5b_tells",
-   "in": 3.1,
-   "out": 3.5,
-   "game": 0.9,
-   "_": "the third"
-  },
-  {
    "take": "v5b_clyde_parry",
    "in": 2.45,
-   "out": 3.1,
+   "out": 3.016,
    "game": 0.9,
    "_": "Clyde parries with his arm"
   },
@@ -387,16 +397,9 @@
    "_": "co-op, IN STEP"
   },
   {
-   "take": "v6_vee_sky",
-   "in": 0.4,
-   "out": 1.6,
-   "game": 0.9,
-   "_": "Vee charging the jump, parrying as it charges"
-  },
-  {
    "take": "e_y_parry",
    "in": 1.6,
-   "out": 3.0,
+   "out": 2.5,
    "game": 0.9,
    "_": "Clyde's parries by limb"
   },
@@ -406,13 +409,6 @@
    "out": 1.3,
    "game": 0.9,
    "_": "the Wall starts, the lights out"
-  },
-  {
-   "take": "v5_wall",
-   "in": 3.0,
-   "out": 3.8,
-   "game": 0.9,
-   "_": "the Wall climbing"
   },
   {
    "take": "v5_wall",
@@ -431,15 +427,9 @@
   {
    "take": "v5_wall",
    "in": 9.15,
-   "out": 10.55,
+   "out": 10.233,
    "game": 0.9,
    "_": "the Wall again"
-  },
-  {
-   "take": "v5b_vee_brawl",
-   "in": 1.65,
-   "out": 2.22,
-   "_": "parry in the dark"
   },
   {
    "take": "v5_clyde_kit",
@@ -447,13 +437,6 @@
    "out": 6.41,
    "mark": 5.67,
    "_": "the drop: the cannon"
-  },
-  {
-   "take": "v5_clyde_run",
-   "in": 5.804,
-   "out": 7.9,
-   "mark": 7.0,
-   "_": "the meteor down the street"
   },
   {
    "take": "v6_clyde_rungs",
@@ -464,7 +447,7 @@
   {
    "take": "v6_clyde_rungs",
    "in": 5.0,
-   "out": 5.8,
+   "out": 5.96,
    "_": "the drum as a jetpack"
   },
   {
@@ -480,6 +463,12 @@
    "out": 3.6,
    "mark": 3.4,
    "_": "Vee: the charged jump, high over the square, the charge"
+  },
+  {
+   "take": "v7_vee_charge",
+   "in": 6.3,
+   "out": 7.752,
+   "_": "level 3: the chase on the brute"
   },
   {
    "take": "v5b_coop",
@@ -510,7 +499,7 @@
   {
    "take": "v5b_vee_fight",
    "in": 5.3,
-   "out": 6.39,
+   "out": 6.87,
    "_": "her strings"
   },
   {
@@ -534,7 +523,7 @@
   {
    "take": "v6_clyde_rungs",
    "in": 1.7,
-   "out": 2.0,
+   "out": 2.004,
    "game": 0.7,
    "_": "the double barrel"
   },
@@ -548,7 +537,7 @@
   {
    "take": "v5_flame",
    "in": 2.9,
-   "out": 4.84,
+   "out": 4.835,
    "mark": 3.383,
    "_": "the climax: the Flame Dance"
   },
