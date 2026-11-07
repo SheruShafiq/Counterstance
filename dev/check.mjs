@@ -354,7 +354,8 @@ const ALONE = ['prologue-coop.mjs'];
 // (the scripts that flipped only in the pool run after it, two at a time as the serial check runs them: HQ's measurement, 2026-11-05, at 4
 // and 6 wide on the PC, one serial run passing all: partner-solo's revive, latejoin's reunion, campaign and day2 each failed once, the pool
 // taking them 3 to 8 times as long; the page checks matched on every run)
-const AFTER = ['partner-solo.mjs', 'day2-coop.mjs', 'latejoin-coop.mjs', 'campaign-coop.mjs'];
+// (beats and synergy joined them, 2026-11-07: they failed land17 and land21 in the pool, a 60 s wait and a step, each passing alone)
+const AFTER = ['partner-solo.mjs', 'day2-coop.mjs', 'latejoin-coop.mjs', 'campaign-coop.mjs', 'beats-coop.mjs', 'synergy-coop.mjs'];
 const { execFile } = await import('child_process');
 const runs = new Array(coopJobs.length);
 // (each script's guard half again as long while it shares the machine, twice in the pool past two wide)
@@ -368,6 +369,11 @@ if (tasks.length || (JOBS > 1 && coopJobs.length)) {
   await Promise.all(Array.from({ length: Math.min(JOBS, order.length) }, async () => { while (next < order.length) await order[next++].run(); }));
   { const a = AFTER_TASKS.sort((x, y) => y.est - x.est); let i = 0; await Promise.all([0, 1].map(async () => { while (i < a.length) await a[i++].run(); })); }
   for (const t of ALONE_TASKS) await t.run();
+  // (a script that failed beside others gets one run alone before it counts: HQ, 2026-11-07, the club lane's land17 and land21 refused
+  // twice on day2, beats and synergy under the lanes' load, none touching the club, each passing alone; a rerun costs one script, a refused
+  // landing the whole check. A pass alone still gets a warning row, so a fault that shows only under load is named, never hidden)
+  const coopOk = (r) => { if (r.e) return false; try { const j = JSON.parse(r.out.slice(r.out.indexOf('{'))), steps = j.checks ? j.checks.length : Object.values(j).filter((v) => typeof v === 'boolean').length; return (j.ok === true || (j.ok === undefined && steps > 0)) && !Object.values(j).includes(false) && !(j.errors || []).flat().length; } catch (x) { return false; } };
+  for (let k = 0; k < runs.length; k++) if (runs[k] && !ALONE.includes(runs[k].f) && !coopOk(runs[k])) { const r2 = await run1(runs[k].f, false); if (coopOk(r2)) { say('warn', coopName(runs[k].f) + ' under load', `failed beside the others (${(runs[k].ms / 1000).toFixed(0)} s), passed alone (${(r2.ms / 1000).toFixed(0)} s)`); runs[k] = r2; } }
   if (tasks.closeH) await tasks.closeH();
   for (const rows of flush) for (const r of rows) sayRow(...r);
   for (const r of runs) if (r) coopRow(r);
