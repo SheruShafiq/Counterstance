@@ -28,7 +28,7 @@ const Descent = {
     float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++) { s += a * vn(p); p = p * 2.03 + 17.; a *= .5; } return s; }
     vec2 vor(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 8., b = 8.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = h22(i + g); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return vec2(a, b); }`,
   prepare() {
-    if (this.G || !this.on() || typeof R === 'undefined' || !R.renderer) return; const T0 = performance.now(), phone = typeof Touch !== 'undefined' && Touch.on;
+    if (!this.on() || typeof R === 'undefined' || !R.renderer) return; if (this.G) return void this.warm(); const T0 = performance.now(), phone = typeof Touch !== 'undefined' && Touch.on;
     const G = this.G = { root: new THREE.Group(), u: { uCurve: { value: 1 / 150000 }, uCam: { value: new THREE.Vector3() }, uO: { value: new THREE.Vector3() }, uDpr: { value: Math.min(2, devicePixelRatio || 1) }, uTime: { value: 0 } } };
     G.root.name = 'descent'; G.root.matrixAutoUpdate = false; const U = G.u, H = this.PLACES.home;
     const sh = this.SHORE.map(([x, y]) => new THREE.Vector2(x - H[0], y - H[1])), hx = this.PLACES.heart[0] - H[0], hy = this.PLACES.heart[1] - H[1];
@@ -153,8 +153,7 @@ const Descent = {
     // (what the shaders don't bend by the curve, bent as a whole each frame: the domes, the Heart, the gate stood ~10 km over the bent ground
     // seen from 30 km, floating over the limb)
     { const skip = new Set([G.sky, G.sun, G.stars, ...G.haze, G.threads.m, G.embers.m]); for (const c of G.root.children) if (!skip.has(c) && !(c.material && c.material.vertexShader && c.material.vertexShader.includes('uCurve'))) c.userData.y0 = c.position.y; }
-    R.scene.add(G.root); G.root.updateMatrix(); try { R.renderer.compile(G.root, R.camera, R.scene); } catch (e) { /* compiled on the first frame instead */ } R.scene.remove(G.root); // (visible while compiling: compile skips what's hidden)
-    G.ms = Math.round(performance.now() - T0);
+    G.ms = Math.round(performance.now() - T0); this.warm();
   },
   T: 15.6, // (the dive's whole length; the windows' own move takes over after)
   // ln(altitude) against time: fast out of the flash and braking (the air), the hang over Pod Row, the plunge through the glass
@@ -174,15 +173,27 @@ const Descent = {
     R.camera.far = 400000; World.fogDensity = World.fogDensityTarget = 0; if (R.bg) { D0.bg = R.bg.clone(); R.bg.setRGB(0, 0, 0); } // (the world's own sky colour, R.bg, washed the night brown-grey)
     // every shader the street and the set need, compiled in the background under the white (KHR_parallel_shader_compile where the GPU has
     // it); the dive waits for it, holding the white, rather than freezing on its first frame (412 ms, 35 programs, 2026-10-14)
-    const D = D0; D.ready = false; const done = () => { D.ready = true; };
-    try { (R.renderer.compileAsync ? R.renderer.compileAsync(M.root, R.camera, R.scene) : Promise.resolve(R.renderer.compile(M.root, R.camera, R.scene))).then(done, done); } catch (e) { done(); }
-    setTimeout(done, 2500); // (never held longer than this)
-    if (typeof Pencil !== 'undefined') Pencil.warm(); // (the pencil's two passes compiled under the white too, js/pencil.js)
+    const D = D0; D.ready = false; M.root.visible = false; const mats = new Set();
+    const done = () => { if (D.ready) return; D.ready = true; M.root.visible = true; if (typeof Pencil !== 'undefined' && typeof Prologue !== 'undefined' && Prologue.M === M) Pencil.warm(); }; // (not once the memory's gone: warm sets the paper's uniforms) // (the pencil's two passes drawn once their programs are linked, js/pencil.js)
+    { const r = R.renderer, rt = r.getRenderTarget(); if (R.composer) r.setRenderTarget(R.composer.renderTarget1); // (the target the game draws into: its programs' key, 2026-11-07)
+      // (and the world as the frame lights it: the sun's two lights are in a group the hide above takes, and a program's key counts the
+      // visible lights; compiled hidden, every lit one came out keyed for none and was compiled again on the frame, 2026-11-07)
+      // (the whole scene: R.render shows the world's group again every frame, so the dive draws it, and a press before the launch's burn had
+      // ended compiled it on the frame, 28 programs, 2.6 s; and the post's passes, the burn's last step, 10 more, 925 ms)
+      for (const o of D0.hide) o.visible = true; M.root.visible = true; try { for (const m of r.compile(R.scene, R.camera)) mats.add(m); } catch (e) { /* compiled on the frame instead */ } finally { M.root.visible = false; for (const o of D0.hide) o.visible = false; r.setRenderTarget(rt); } }
+    for (const m of this.post()) mats.add(m);
+    if (typeof Pencil !== 'undefined' && Pencil.prewarm) for (const m of Pencil.prewarm()) mats.add(m);
+    // hidden until it's ready, the title's held picture over it (drawn while held, the first frames linked every program at once, 2026-11-07):
+    // its programs linked, and, if the title's warm hadn't finished, its buffers sent a few objects a frame (HQ: "the burn goes on behind the
+    // dive's first black frames rather than in one draw")
+    (async () => { await this.linked(mats); if (!M.f.warm) for (let i = 0, o = M.root.children.slice(); i < o.length && !D.ready; i += 3) { await new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = () => res(); ch.port2.postMessage(0); }); if (M.root.parent) this.upload(o.slice(i, i + 3)); } done(); })().catch(() => done());
+    setTimeout(() => done(), 2500); // (never held longer than this)
     if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title(); if (T) T.duck(false); } // (the fall heard: the title's flight carried on under the game's air, js/introsound.js)
   },
   tick(M, t, dt) {
     const G = this.G, D = M.f.dv, O = M.O; if (!G || !D) return; dt = dt || 1 / 60; G.u.uTime.value = t;
-    if (!D.released) { D.released = true; D.flash0 = +D.flash.style.opacity; if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the dive's first frame: the title's Pluto dissolves into it)
+    if (!D.released) { D.released = true; M.root.visible = true; D.flash0 = +D.flash.style.opacity; // (shown however it got ready: a check sets ready itself)
+      if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the dive's first frame: the title's Pluto dissolves into it)
     if (!D.glass) D.flash.style.opacity = String(D.flash0 * Math.max(0, 1 - t / 0.45));
     const alt = this.altAt(t), u = this.uAt(alt), p = G.path.getPoint(Math.min(1, u)), pos = new THREE.Vector3(O.x + p.x, O.y + alt, O.z + p.z);
     const ahead = G.path.getPoint(Math.min(1, u + 0.02)), hd = new THREE.Vector3(ahead.x - p.x, 0, ahead.z - p.z); if (hd.lengthSq() < 1e-6) hd.set(-1, 0, 0); hd.normalize();
@@ -252,7 +263,52 @@ const Descent = {
     g.lineWidth = 22; g.lineCap = 'round'; g.strokeStyle = 'rgba(28,12,8,0.9)'; g.beginPath(); g.moveTo(-40, 236); g.bezierCurveTo(-20, 320, 40, 360, 92, 352); g.stroke(); // her arm, the hand on the pod
     g.restore(); g.filter = 'none';
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; },
+  // New Game's first frames, ready while the title holds (HQ, 2026-11-07: "QA pinned the 2 s freeze on New Game ... compiling 78 programs";
+  // the title's shot holds until the press, so that time is free). The dive's programs were compiled at the title for the screen, but the
+  // game draws into the post chain's target, a different key: all of them compiled again on the first frames, with Pod Row's street, built
+  // only on the press (a frame of 576 ms and one of 521 after the launch's burn, 3.6 s without it; dev/scenarios/newgame-first.js). So the
+  // street is built ahead and the two compiled into that target, a few objects a step (KHR_parallel_shader_compile links them off the
+  // thread where the GPU has it); street() takes the built one on the press
+  pre: null, warming: null, warmed: false,
+  warm() {
+    // (part of the launch's burn: off, the first time things appear hitches, its row says)
+    if (this.warming || this.warmed || !this.G || !R.composer || Game.state !== 'title' || (typeof Gfx !== 'undefined' && !Gfx.burnOn())) return; const r = R.renderer, laps = this.warmLaps = []; let t0 = performance.now();
+    // (it stops when the title's left: the press compiles its own set, and the rest would only compete with the dive's frames)
+    const tick = (k) => { laps.push([k, +(performance.now() - t0).toFixed(1)]); if (Game.state !== 'title') return Promise.reject(this); return new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = () => { t0 = performance.now(); res(); }; ch.port2.postMessage(0); }); }; // (each step's time kept: dev/scenarios/newgame-first.js)
+    const run = async () => { await tick('start'); if (!this.pre) { const P = { O: new THREE.Vector3(0, 400, 0), root: new THREE.Group(), f: {} }; this.street(P); this.pre = P; } // (M.O: every memory's set stands there)
+      const objs = [...this.G.root.children, ...this.pre.root.children], mats = new Set();
+      for (let i = 0; i < objs.length; i += 6) { await tick(i ? 'compile' : 'street'); const rt = r.getRenderTarget(); r.setRenderTarget(R.composer.renderTarget1);
+        try { for (const o of objs.slice(i, i + 6)) for (const m of r.compile(o, R.camera, R.scene)) mats.add(m); } catch (e) { /* compiled on the frame instead */ } finally { r.setRenderTarget(rt); } }
+      await tick('compile'); for (const m of this.post()) mats.add(m); if (typeof Pencil !== 'undefined' && Pencil.prewarm) for (const m of Pencil.prewarm()) mats.add(m); // (the montage's paper: its two passes, drawn at the press, held the first frame 300 ms)
+      // the set's pictures sent to the GPU ahead (the first drawn frame uploaded 50, 118 ms), a few a step; and the intro score's noise and hall
+      // made (cached, js/introsound.js: 54 ms at the press), connected to nothing, so nothing is heard
+      const tex = new Set(); for (const o of objs) o.traverse((q) => { for (const m of [].concat(q.material || [])) { for (const v of Object.values(m)) if (v && v.isTexture) tex.add(v); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) tex.add(u.value); } });
+      let k = 0; for (const t of tex) { if (k++ % 4 === 0) await tick(k > 1 ? 'texture' : 'pencil'); try { r.initTexture(t); } catch (e) { /* uploaded on its first frame instead */ } }
+      // and their buffers: drawn once, a few objects a step, into a 16 px target with the title's own scene round them (its lights: the keys the
+      // frame will use, the programs above already linked), everything else of the set hidden (the first drawn frame sent 196, 70 ms)
+      for (let i = 0; i < objs.length; i += 3) { await tick(i ? 'upload' : 'texture'); this.upload(objs.slice(i, i + 3)); }
+      await tick('upload'); if (typeof IntroSound !== 'undefined' && typeof Sound !== 'undefined' && Sound.ctx) try { IntroSound.noise(Sound.ctx, 'white'); await tick('white'); IntroSound.noise(Sound.ctx, 'brown'); await tick('brown'); for (const _ of IntroSound.hallSteps(Sound.ctx)) await tick('hall'); laps.push(['hall', +(performance.now() - t0).toFixed(1)]); } catch (e) { /* made at the press instead */ }
+      await this.linked(mats);
+      this.warmed = !!this.pre; }; // (taken by a press mid-warm: the next title warms a new one)
+    this.warming = run().catch((e) => { if (e !== this) console.error('dive warm', e); }).finally(() => { this.warming = null; });
+  },
+  // the post's passes compiled on a stand-in quad into what each draws into (the last on the screen), as Pencil.prewarm; returns them to wait on
+  post() { const r = R.renderer, C = R.composer, out = []; if (!C) return out; const q = this.pq || (this.pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2))), was = r.getRenderTarget(), on = C.passes.filter((ps) => ps.enabled);
+    try { for (const ps of on) { const t = ps === on[on.length - 1] ? null : C.renderTarget1; for (const v of Object.values(ps)) for (const m of [].concat(v || [])) if (m && m.isMaterial) { q.material = m; r.setRenderTarget(t); for (const x of r.compile(q, R.camera, q)) out.push(x); } } }
+    catch (e) { /* compiled on the frame instead */ } finally { r.setRenderTarget(was); } return out; },
+  // until every program of a set is linked (KHR_parallel_shader_compile: polled, never waited on; 20 s at most)
+  linked(mats) { const r = R.renderer; return new Promise((res) => { const t1 = performance.now(), go = () => { for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); } if (!mats.size || performance.now() - t1 > 20000) res(); else setTimeout(go, 16); }; go(); }); },
+  // a few of a set's objects drawn once into a 16 px target, so their buffers and pictures are on the GPU before the frame that shows them (the
+  // first drawn frame sent 196, 70 ms): the scene round them as the frame has it (its lights: the keys the frame uses, the programs already
+  // linked), every other drawable hidden for the draw (the title's world never drawn offscreen would compile here; their groups stay, so the
+  // lights count the same), their roots added if they stand outside the scene
+  upload(batch) { const r = R.renderer, rt = r.getRenderTarget(), t = this.t16 || (this.t16 = new THREE.WebGLRenderTarget(16, 16)), mine = new Set(), off = [], cull = [], add = [], show = [];
+    for (const o of batch) { let q = o; while (q.parent) q = q.parent; if (q !== R.scene && !add.includes(q)) add.push(q); for (let p = o.parent; p && p !== R.scene; p = p.parent) if (!p.visible) { p.visible = true; show.push(p); } o.traverse((n) => { mine.add(n); if (n.frustumCulled) { n.frustumCulled = false; cull.push(n); } }); }
+    for (const g of add) R.scene.add(g); R.scene.traverse((q) => { if (q.material && q.visible && !mine.has(q)) { q.visible = false; off.push(q); } });
+    try { r.setRenderTarget(t); r.render(R.scene, R.camera); } catch (e) { /* uploaded on its first frame instead */ }
+    finally { for (const q of off) q.visible = true; for (const g of add) R.scene.remove(g); for (const p of show) p.visible = false; for (const q of cull) q.frustumCulled = true; r.setRenderTarget(rt); } },
   street(M) {
+    { const P = this.pre; if (P && P.O.equals(M.O)) { M.f.warm = this.warmed; this.pre = null; this.warmed = false; while (P.root.children.length) M.root.add(P.root.children[0]); Object.assign(M.f, P.f); return; } }
     const O = M.O, f = M.f; f.winK = 0.55; const mat = (c) => new THREE.MeshLambertMaterial({ color: c }), dark = mat('#0a0b0e'), darker = mat('#07080a'), trim = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf86').multiplyScalar(0.7) });
     const add = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(O.x + x, O.y + y, O.z + z); m.rotation.set(rx, ry, rz); M.root.add(m); return m; };
     const pod = (x, y, z, len, r, ry = 0, m = dark) => add(new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 20), m), x, y, z, 0, ry, Math.PI / 2);
@@ -332,3 +388,6 @@ const Descent = {
   // the cut: when the song's clock passes the memory's slot (or, if the song failed, its own clock past the slot's length)
   due(M) { const S = this.SLOTS[M.def.id]; if (!S) return false; const st = this.songT(); return st != null && this.track ? st >= S[1] : M.t - (M.f.joinT || 0) >= S[1] - S[0]; },
 };
+// nothing of the game drawn while the dive is held for its programs: the title's picture (its own canvas) or the dive's black is over it, and a
+// held frame drawn linked whatever wasn't ready at once (the post's 10 on a press before the launch's burn ended, 925 ms, 2026-11-07)
+{ const r0 = R.render; R.render = function () { const M = typeof Prologue !== 'undefined' && Prologue.M; if (M && M.f.dv && !M.f.dv.ready) return; return r0.apply(this, arguments); }; }

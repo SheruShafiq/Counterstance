@@ -160,6 +160,10 @@ const Pencil = {
   // both programs compiled under the descent's white (Descent.build), not on the first frame they're needed (cinematics.md §5)
   warm() { if (this.warmed || !R.composer) return; this.ensure(); this.warmed = true; this.hang(); const r = R.renderer, rt = R.composer.renderTarget1, was = r.getRenderTarget();
     try { this.edge.render(r, null, rt); this.paper.uniforms.tDiffuse.value = rt.texture; this.paper.uniforms.uP.value = 0; r.setRenderTarget(this.edge.rt); this.paper.fsQuad.render(r); } catch (e) { /* compiled on its first frame instead */ } r.setRenderTarget(was); },
+  // the same two compiled while the title holds (Descent.warm, 2026-11-07), on a stand-in quad into the targets they draw into, nothing hung
+  // on the title's buffers; returns the materials to wait on (KHR_parallel_shader_compile links them off the thread)
+  prewarm() { if (this.warmed || !R.composer) return []; this.ensure(); if (!this.edge) return []; const r = R.renderer, was = r.getRenderTarget(), out = [], q = this.pq || (this.pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)));
+    try { for (const [m, t] of [[this.edge.material, this.edge.rt], [this.paper.material, R.composer.renderTarget1]]) { q.material = m; r.setRenderTarget(t); for (const x of r.compile(q, R.camera, q)) out.push(x); } } catch (e) { /* compiled at the press instead */ } finally { r.setRenderTarget(was); } return out; },
   on() { this.ensure(); if (!this.edge) return; this.hang(); this.edge.enabled = this.paper.enabled = true; this.live = true; },
   // the value plan (D, 2026-11-07; the brief: "no frame is composed: no focal light, no value plan"): one pool of light on the memory's
   // subject (its def.focus(M), else the player's own child), the frame falling off round it into hatching, crossed further out (the

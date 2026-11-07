@@ -4747,6 +4747,36 @@ check('a hop after the burn', async () => {
   } finally { Game.state = st0; Settings.set('townShade', sh0); Streamer.on = on0; for (const J of [Streamer.job, Streamer.ready]) if (J) Streamer.drop(J); Streamer.job = Streamer.ready = null; store.set(Campaign.SAVE, save0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
+// New Game's first frames (HQ, 2026-11-07: "QA pinned the 2 s freeze on New Game ... compiling 78 programs and uploading 56 textures and
+// 113 geometries"): after the launch's burn and the dive's warm, both run while the title holds, the press compiles nothing (the dive and
+// Pod Row's street, built ahead, compiled into the post's target with the scene as the frame lights it, and the pencil's two passes), and
+// its first frame's draw compiles nothing; a press early in the warm keeps the set hidden under the title's picture until its programs are
+// linked and its buffers sent, a few objects a frame, never in one draw. Every frame timed: dev/scenarios/newgame-first.js, dev/newgame-coop.mjs
+check('New Game after the warm', async () => {
+  const st0 = Game.state, was = Settings.get('storyPrologue'), home = World.layout, r = R.renderer, bad = [], out = [], n = () => (r.info.programs || []).length;
+  const draw = () => { const rt = r.getRenderTarget(); r.setRenderTarget(R.composer.renderTarget1); try { r.render(R.scene, R.camera); } finally { r.setRenderTarget(rt); } };
+  const settle = async () => { for (let i = 0; i < 3000 && Descent.warming; i++) { __run(1 / 60); await Gfx.tick(); } };
+  try {
+    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Player.setHero('vee', true);
+    Game.state = 'title'; if (!(await Gfx.burn())) bad.push('the burn stopped'); Game.state = 'title'; Descent.prepare(); await settle();
+    if (!Descent.warmed || !Descent.pre) bad.push(`the title's warm didn't finish (warmed ${Descent.warmed}, the street ${!!Descent.pre})`);
+    let p0 = n(); Prologue.start(); const M = Prologue.M, D = M && M.f.dv; const atPress = n() - p0; p0 = n(); __run(1 / 60); draw(); const atDraw = n() - p0;
+    if (!M || !M.f.warm) bad.push('the press built its own street'); if (atPress) bad.push(`the press compiled ${atPress} program(s)`); if (atDraw) bad.push(`its first frame's draw compiled ${atDraw}`);
+    let f = 0; while (D && !D.ready && f++ < 300) { __run(1 / 60); await Gfx.tick(); } out.push(`after the warm: the press and its first draw compile ${atPress + atDraw}, ready in ${f} frame(s)`);
+    Prologue.finish(); __run(0.2);
+    // the press early in the warm: the title's street taken, the set hidden until it's ready, its buffers over several frames
+    World.load(home); __run(0.1); Game.state = 'title'; Descent.warmed = false; Descent.prepare(); // (the title's own world back, as the burn leaves it: the chapel's lights would key every program anew)
+    for (let i = 0; i < 2; i++) { __run(1 / 60); await Gfx.tick(); }
+    Prologue.start(); const E = Prologue.M, ED = E && E.f.dv; if (!E || !ED) bad.push('no dive at the early press');
+    // (a few frames of it: on the check's software GL each upload step of the dive's ground takes seconds; the GPU's run is the scenario's)
+    else { const hidden = !E.root.visible; let g = 0, shownEarly = 0; while (!ED.ready && g++ < 6) { __run(1 / 60); await Gfx.tick(); if (E.root.visible && !ED.ready) shownEarly++; }
+      if (!hidden || shownEarly) bad.push(`the early press drew the set before it was ready (${hidden ? shownEarly + ' frames' : 'at once'})`); if (Descent.warming) bad.push("the title's warm went on into the dive");
+      if (E.f.warm) bad.push('the early press counted the half-warmed street as warm'); else if (ED.ready && g < 2) bad.push(`the early press's set got ready in ${g} frame: uploaded in one draw`);
+      out.push(`a press 2 steps into the warm: the set hidden ${g} frames${ED.ready ? ', then shown' : ' (still uploading)'}, the title's warm stopped`); }
+    Prologue.finish(); __run(0.2);
+  } finally { window.__descent = false; window.__nosong = false; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); Game.state = st0; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+}, { draw: true });
 // SEAMLESS seam 3 (2026-11-07; the user: "Not enjoying the whole hold F to enter a new zone, it should all transition seemlessly", FB-1170):
 // Day 1's street ends in the club's vestibule and the club is entered past its landmark, never through a fade: the club built ahead, you,
 // the camera and the walk's stand-in carried by the copies' offset, the clock 00:16 at the door; Day 2's street leaves by its gate as before;
