@@ -583,7 +583,8 @@ const Sound = (() => {
     want() {
       if (typeof Game === 'undefined' || Game.mode !== 'campaign' || typeof Campaign === 'undefined') return 'storm';
       const p = Campaign.place; if (p === 'works' || p === 'strip' || p === 'port' || p === 'line') return p; // (each its own: the music lane's map, 2026-11-04)
-      if (p === 'chapel' && typeof Chapter7 !== 'undefined' && Chapter7.scene && Chapter7.inside(Player)) return 'chapel'; // (inside the house on Day 4; the square keeps the storm)
+      if (p === 'chapel' && typeof Chapter7 !== 'undefined' && Chapter7.scene && Chapter7.inside(Player)) return 'chapel'; // (inside the house on Day 4)
+      if (p === 'chapel' || p === 'approach') return 'town'; // (the square and the Long Streets: no rain, the town shows none; HQ, 2026-11-06)
       return p === 'club' ? 'club' : p === 'podrow' ? 'podrow' : p === 'home' ? 'room' : 'storm';
     },
     loop(buf, dest, { type = 'lowpass', f = 1000, q = 0.7, gain = 0.1, rate = 1 } = {}) { // a looped noise, filtered, into a bed
@@ -632,6 +633,18 @@ const Sound = (() => {
         n.push(this.loop(brown, g, { type: 'lowpass', f: 120, gain: 0.11 }), this.loop(pink, g, { type: 'bandpass', f: 520, q: 1.8, gain: 0.1 }), this.loop(pink, g, { type: 'bandpass', f: 260, q: 2.5, gain: 0.042, rate: 0.8 }));
         return { n, sirenT: crand(14, 26) };
       }
+      // the town at night, the square and the Long Streets (HQ, 2026-11-06: "the signs' hum and buzz close to them, the Heart's low presence over
+      // everything, almost nothing else"; the Storyboard's "neon-lit and empty"): the Heart a sub hum breathing slowly; the nearest two signs each a
+      // mains buzz (60 or 50 Hz, its harmonics through a narrow band) that you hear only within a few metres, panned to where it hangs, from your own
+      // position (co-op: each player's own); now and then the nearest stutters
+      if (id === 'town') {
+        n.push(this.hum(g, 38, 0.02), this.hum(g, 76.3, 0.012), this.hum(g, 114, 0.0055), this.hum(g, 152.6, 0.002), this.loop(brown, g, { type: 'lowpass', f: 70, gain: 0.07 }), this.loop(pink, g, { type: 'lowpass', f: 480, gain: 0.014 }));
+        const br = ctx.createOscillator(), bg = ctx.createGain(); br.frequency.value = 0.06; bg.gain.value = 0.008; br.connect(bg); bg.connect(n[0].g.gain); br.start(); n.push({ s: br }); // (the Heart breathing)
+        const V = [0, 1].map(() => { const pn = ctx.createStereoPanner(), v = ctx.createGain(); v.gain.value = 0; v.connect(pn); pn.connect(g);
+          const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 120; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 2.2; const og = ctx.createGain(); og.gain.value = 7; o.connect(bp); bp.connect(og); og.connect(v);
+          const h = ctx.createOscillator(); h.frequency.value = 120; const hg = ctx.createGain(); hg.gain.value = 0.6; h.connect(hg); hg.connect(v); o.start(); h.start(); n.push({ s: o }, { s: h }); return { pn, v, o, h, bp, og, id: -1 }; });
+        return { n, V, signs: null, scanT: 0, flickT: crand(3, 8), thrumT: crand(10, 16) };
+      }
       if (id === 'chapel') { // the square under the Heart, and the house: a long room's air, the lit windows' hum, the tower's old antennas ticking
         n.push(this.loop(brown, g, { type: 'lowpass', f: 110, gain: 0.07 }), this.loop(pink, g, { type: 'bandpass', f: 700, q: 1.2, gain: 0.025 }), this.hum(g, 55, 0.012), this.hum(g, 82.4, 0.005));
         return { n, tickT: crand(4, 9) };
@@ -673,8 +686,29 @@ const Sound = (() => {
         if (b.chimeT <= 0) { b.chimeT = crand(40, 60); const H = bus2(crand(-0.6, 0.6), { drive: 0.2, space: 0.8, world: true }); [[659, 0], [523, 0.42]].forEach(([f, d]) => tone({ type: 'sine', f, t: t + d, a: 0.01, d: 1.4, gain: 0.02, dest: H })); } } // (the PA's chime, and no announcement after it)
       else if (b.id === 'line') { b.sirenT -= dt;
         if (b.sirenT <= 0) { b.sirenT = crand(22, 40); const H = bus2(crand(-0.9, 0.9), { drive: 0.3, space: 0.9, world: true }); for (let i = 0; i < 3; i++) tone({ type: 'triangle', f: 620, f2: 880, t: t + i * 1.6, a: 0.6, d: 1.0, gain: 0.006, dest: H }); } } // (a siren across town, never coming)
+      else if (b.id === 'town') this.town(b, t, dt, S);
       else if (b.id === 'chapel') { b.tickT -= dt;
         if (b.tickT <= 0) { b.tickT = crand(5, 11); const H = bus2(crand(-0.4, 0.4), { drive: 0.2, space: 0.9, world: true }); noise({ t, a: 0.0006, d: 0.012, gain: 0.02, dest: H, filter: 'bandpass', f: crand(1500, 2600), q: 5 }); } } // (the old antennas in the tower, ticking)
+    },
+    // the town's signs: the nearest two (from TownStructure, rescanned ten times a second), each slot's buzz glided to its distance and side;
+    // S: the Lab's preview, where the nearest sits 3 m off to the right
+    town(b, t, dt, S) {
+      b.thrumT -= dt; if (b.thrumT <= 0) { b.thrumT = crand(12, 20); tone({ type: 'sine', f: 36, f2: 33, t, a: 1.6, d: 3.6, gain: 0.026, dest: b.g }); } // (the Heart turning over, far under the town)
+      b.scanT -= dt; if (b.scanT > 0) return; b.scanT = 0.1;
+      const near = [];
+      if (S) near.push({ id: 0, d: 3, pan: 0.6 }, { id: 1, d: 9, pan: -0.5 });
+      else if (typeof TownStructure !== 'undefined' && typeof Player !== 'undefined') {
+        if (!b.signs || b.nodeN !== TownStructure.nodes.length) { b.nodeN = TownStructure.nodes.length; b.signs = TownStructure.nodes.filter((x) => x.sign); }
+        const yaw = typeof Cam !== 'undefined' ? Cam.yaw || 0 : 0, rx = Math.cos(yaw), rz = -Math.sin(yaw);
+        for (const x of b.signs) { if (!x.alive) continue; const dx = x.x - Player.x, dz = x.z - Player.z, dy = (x.y - 1.6) * 0.5, d = Math.hypot(dx, dz, dy); if (d > 14) continue;
+          const e = { id: x.id, d, pan: Math.max(-0.85, Math.min(0.85, (dx * rx + dz * rz) / Math.max(1, Math.hypot(dx, dz)))) };
+          if (!near[0] || d < near[0].d) { near[1] = near[0]; near[0] = e; } else if (!near[1] || d < near[1].d) near[1] = e; }
+      }
+      for (let i = 0; i < 2; i++) { const v = b.V[i], e = near[i];
+        if (!e) { v.v.gain.setTargetAtTime(0, t, 0.25); continue; }
+        if (v.id !== e.id) { v.id = e.id; const f = e.id % 3 === 2 ? 100 : 120; v.o.frequency.setValueAtTime(f, t); v.h.frequency.setValueAtTime(f, t); v.bp.frequency.setValueAtTime(1300 + (e.id * 337) % 1400, t); } // (each sign its own: 50 or 60 Hz mains, its own band)
+        v.v.gain.setTargetAtTime(0.034 / (1 + (e.d / 3) ** 2), t, 0.15); v.pn.pan.setTargetAtTime(e.pan, t, 0.15); }
+      b.flickT -= 0.1; if (b.flickT <= 0 && near[0] && near[0].d < 6) { b.flickT = crand(4, 11); const k = b.V[0].og.gain; k.setValueAtTime(0.3, t); k.setValueAtTime(11, t + 0.04); k.setValueAtTime(0.3, t + 0.08); k.setValueAtTime(10, t + 0.13); k.setTargetAtTime(7, t + 0.17, 0.05); } // (the sign stuttering, a tube's arc)
     },
     // the club: on the song's placeholder clock (Club.songAt); its phase from the scene
     club(b, t, dt, S0) {

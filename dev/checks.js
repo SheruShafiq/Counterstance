@@ -4049,14 +4049,14 @@ check('ambience: the places\' own beds (CS-020)', async () => {
   const bad = [], out = [], A = Sound.Ambience, G = Game.mode, P = Campaign.place, C7 = Chapter7.scene, IN = Chapter7.inside;
   try {
     Game.mode = 'campaign';
-    for (const [p, want] of [['works', 'works'], ['strip', 'strip'], ['port', 'port'], ['line', 'line'], ['club', 'club'], ['home', 'room'], ['roof', 'storm'], ['chapel', 'storm']]) { Campaign.place = p; if (A.want() !== want) bad.push(`${p} asks for ${A.want()}, not ${want}`); }
+    for (const [p, want] of [['works', 'works'], ['strip', 'strip'], ['port', 'port'], ['line', 'line'], ['club', 'club'], ['home', 'room'], ['roof', 'storm'], ['chapel', 'town'], ['approach', 'town']]) { Campaign.place = p; if (A.want() !== want) bad.push(`${p} asks for ${A.want()}, not ${want}`); }
     Campaign.place = 'chapel'; Chapter7.scene = {}; Chapter7.inside = () => true; if (A.want() !== 'chapel') bad.push(`inside the chapel on Day 4: ${A.want()}`);
   } finally { Game.mode = G; Campaign.place = P; Chapter7.scene = C7; Chapter7.inside = IN; }
-  for (const id of ['works', 'strip', 'port', 'line', 'chapel']) {
+  for (const id of ['works', 'strip', 'port', 'line', 'chapel', 'town']) {
     try { const m = await Sound._measure(() => { Sound._force(true); A.preview(id, 4); }, 4); if (m.peak < -60 || m.rms < -60 || m.rms > -20) bad.push(`${id}: peak ${m.peak} rms ${m.rms}`); else out.push(`${id} ${m.rms} dB`); }
     catch (e) { bad.push(`${id}: ${e.message}`); }
   }
-  return { ok: !bad.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : 'each place its own bed, the chapel inside on Day 4 · rms ' + out.join(', ')) };
+  return { ok: !bad.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : 'each place its own bed, the square and the Long Streets the town (no rain), the chapel inside on Day 4 · rms ' + out.join(', ')) };
 });
 
 check('scene music: the flight and the works (CS-020)', () => {
