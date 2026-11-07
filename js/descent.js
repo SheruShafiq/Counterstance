@@ -341,9 +341,10 @@ const Descent = {
   // ── the opening's song (the user's pick, 2026-10-12: "Juvenile affection plays during the opening cutscene"; 2026-10-13: "give player like
   // 1 second to settle in and realise they are looking at a child birth and the track slowly builds in"): a second into the birth, six
   // seconds of build, then on under the montage in place of its lullaby. music/ is never served (.vercelignore): localhost only for now
+  // (its end fades over 6 s, the town's bed already in under it a second after the doors: a 2 s cut read as a cliff, HQ 2026-11-07)
   track: null,
   song(on, at = null, now = false) { const c = Sound.ctx, dest = Sound.musicIn && Sound.musicIn(); // (at: start the song at that second, a partner joining mid-montage; now: stop without the fade)
-    if (!on) { const T = this.track; this.track = null; if (T && T.g && c) { T.g.gain.cancelScheduledValues(c.currentTime); T.g.gain.setValueAtTime(T.g.gain.value, c.currentTime); T.g.gain.linearRampToValueAtTime(0, c.currentTime + (now ? 0.05 : 2)); setTimeout(() => { try { T.s.stop(); } catch (e) { /* done */ } }, now ? 100 : 2200); } return; }
+    if (!on) { const T = this.track; this.track = null; if (T && T.g && c) { T.g.gain.cancelScheduledValues(c.currentTime); T.g.gain.setValueAtTime(T.g.gain.value, c.currentTime); T.g.gain.linearRampToValueAtTime(0, c.currentTime + (now ? 0.05 : 6)); setTimeout(() => { try { T.s.stop(); } catch (e) { /* done */ } }, now ? 100 : 6200); } return; }
     if (this.track || !c || !dest || window.__nosong) return; const T = this.track = { s: null, g: null, t0: at == null ? c.currentTime + 1.0 : c.currentTime - at, asked: c.currentTime };
     fetch('music/' + encodeURIComponent('juvenile affection.mp3')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => c.decodeAudioData(b)).then((buf) => {
       if (this.track !== T) return; const s = c.createBufferSource(), g = c.createGain(), off = at == null ? 0 : at + (c.currentTime - T.asked) + 0.05, t0 = at == null ? c.currentTime + 1.0 : c.currentTime + 0.05 - off; T.t0 = t0; s.buffer = buf; g.gain.setValueAtTime(0, c.currentTime); g.gain.setValueAtTime(0.0001, Math.max(t0, c.currentTime)); g.gain.linearRampToValueAtTime(0.9, at == null ? t0 + 6 : c.currentTime + 0.5);
