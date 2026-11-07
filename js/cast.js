@@ -763,8 +763,10 @@ class CastFigure extends Figure {
 }
 const Cast = {
   // a person of the story as an actor: { build, scale, x, y, z, yaw, stancePose, anim, J, fig } (a scene poses it: solveRig, fig.update)
+  // (opts.y: where it stands, or opts.fromY: the ground found below that height; indoors World.groundAt from the sky is the roof: the
+  // prologue lane's chapel pews, 2026-11-07, guests on the roof at 10.8 m)
   person(who, x = 0, z = 0, yaw = 0, opts = {}) { const P = who === 'townsfolk' ? castTownsfolk(opts.seed || 1, opts) : CAST_PEOPLE[who], b = BUILD[P.build], pose = A[P.stance];
-    const e = { who, build: b, scale: P.scale, x, y: World.groundAt(x, z), z, yaw, vx: 0, vz: 0, time: 0, stancePose: pose, anim: { pose: copyPose(pose) }, J: newJoints() };
+    const e = { who, build: b, scale: P.scale, x, y: opts.y !== undefined ? opts.y : World.groundAt(x, z, opts.fromY), z, yaw, vx: 0, vz: 0, time: 0, stancePose: pose, anim: { pose: copyPose(pose) }, J: newJoints() };
     e.scale = P.scale; e.fig = new CastFigure(b, { cast: who, castOpts: { seed: opts.seed || 1, trade: opts.trade, district: opts.district, age: opts.age, wear: opts.wear }, rim: opts.rim || '#efe8d8', eyes: opts.eyes || '#e8e0d8' }); e.base = copyPose(pose); e.draw = () => { copyPose(e.base, e.anim.pose); if (e.fig.persona) castPersonaOn(e.anim.pose, e, e.fig.persona); solveRig(e, e.J); e.fig.update(e.J, e); }; e.draw(); return e; }, // (the persona on a fresh copy of the stance each draw)
   // a look built into the cache ahead of its first frame, with no figure (the seamless lane, 2026-11-05: Chapter 5's road spent 925 ms in
   // build0 on the frame after the hop): the same key Cast.person's figure will ask for in that place, so its build0 is a hit. who and opts
@@ -778,9 +780,11 @@ const Cast = {
   // (two adults and a child between them), 'queue' (n, opts.n, in a line behind x, z, facing yaw), 'smoker' (one alone, the ember), 'kerb'
   // (one sat on a 0.2 m kerb), 'pair' (two side by side). Cast.person actors (the lane draws each, e.draw(), and walks them at
   // e.fig.persona.pace); the seeds from opts.seed up, so a group is the same people every time; opts as Cast.person's (district, trade, rim)
+  // (its pose drawn once as it is made, out of the far tier: made at a cut with the camera far away, that one draw hid the group for good
+  // when the lane drew it no more; the prologue lane, 2026-11-07)
   group(kind, x, z, yaw = 0, opts = {}) { let sd = opts.seed || 1; const out = [], fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw), o0 = { ...opts, n: undefined };
     const next = (ok) => { for (let i = 0; i < 600; i++) { const W = castTownsfolk(sd, o0); sd++; if (!ok || ok(W)) return sd - 1; } return sd - 1; };
-    const add = (dx, dz, yw, seed, o = {}, pose = null) => { const p = Cast.person('townsfolk', x + rx * dx + fx * dz, z + rz * dx + fz * dz, yw, { ...o0, ...o, seed }); if (pose) { p.base = copyPose(pose); p.draw(); } out.push(p); return p; };
+    const add = (dx, dz, yw, seed, o = {}, pose = null) => { const p = Cast.person('townsfolk', x + rx * dx + fx * dz, z + rz * dx + fz * dz, yw, { ...o0, ...o, seed }); if (pose) { p.base = copyPose(pose); p.fig.baking = true; try { p.draw(); } finally { p.fig.baking = false; } } out.push(p); return p; };
     const adult = (W) => W.age === 'adult' || W.age === 'middle';
     if (kind === 'talk') { add(-0.55, 0, yaw + Math.PI / 2 - 0.3, next(), {}, A.CAST_TALK); add(0.55, 0, yaw - Math.PI / 2 + 0.3, next()); }
     else if (kind === 'family') { const a = next((W) => adult(W) && W.fem), b = next((W) => adult(W) && !W.fem); add(-0.5, 0, yaw, a); add(0, -0.05, yaw, next(), { age: 'child' }); add(0.5, 0, yaw, b); }

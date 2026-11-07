@@ -3214,6 +3214,12 @@ check('cast (CS-191)', () => {
     { const q = Cast.person('townsfolk', P.x + 4, P.z + 8, 0, { seed: 7 }); q.draw(); const J = q.J, u = J.hpR.clone().sub(J.knR).normalize(), v = J.ftR.clone().sub(J.knR).normalize(), k = 180 - Math.acos(clamp(u.dot(v), -1, 1)) * 57.2958, fy = J.ftR.y - q.y; q.fig.dispose();
       if (!(k < 16 && fy < 0.01)) bad.push(`a townsperson's knee at rest ${k.toFixed(1)}°, the foot ${(fy * 100).toFixed(1)} cm up`); if (BUILD.vee.legSoft || BUILD.clyde.legSoft || BUILD.ronin.legSoft) bad.push('a hero or a fighter with the townsfolk’s soft reach');
       out.push(`a townsperson's knee at rest ${k.toFixed(0)}°, the heroes' stance untouched`); }
+    // a group made far from the camera stays visible (its pose drawn once out of the far tier: the prologue lane's pews, 2026-11-07), and a
+    // person stands at opts.y or on the ground under opts.fromY, not on a roof
+    { const G = Cast.group('talk', P.x + 300, P.z + 300, 0, { seed: 11 }), hid = G.filter((q) => !q.fig.group.visible || q.fig.farHid).length; for (const q of G) q.fig.dispose();
+      const q = Cast.person('townsfolk', P.x + 4, P.z + 8, 0, { seed: 7, y: 3.25 }), y = q.y; q.fig.dispose();
+      if (hid) bad.push(`${hid} of a group made far away hidden by its first draw`); if (y !== 3.25) bad.push(`Cast.person's opts.y ignored: ${y}`);
+      out.push('a group made far away visible; opts.y honoured'); }
     out.push(`the people: ${Object.keys(CAST_PEOPLE).join(', ')}, each one surface`);
     // the seven kinds: every enemy kind wears its person (no old hat, horns, halo or sash), one surface each
     for (const [type, k] of Object.entries(CAST_ENEMY)) { const q = Enemies.spawn(type, P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); const f = q.fig; if (!(f instanceof CastFigure) || f.kind !== k || !f.body || !(f.verts < 6000) || Object.keys(f.acc).length || q.rope) bad.push(`${type}: ${f.kind || 'mannequin'}, ${f.verts} vertices, accessories ${Object.keys(f.acc).join(',')}, rope ${!!q.rope}`); q.alive = false; q.dispose && q.dispose(); }
