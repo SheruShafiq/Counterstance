@@ -6,6 +6,16 @@ system and hence the best possible game we can create" (FB-1186). Each find gets
 **ignore**, with one line on why for this game (everything is code, synthesized sounds, the dark look, co-op first, desktop first).
 An adopt or a spike goes to the lane that owns the area, as a card it can do. Newest first; keep each entry short.
 
+## 2026-11-07
+
+The user brought one find ("see if it's intresting for us").
+
+| Find | Call | Why, for this game |
+|---|---|---|
+| Vork (Voyager, research preview, 2026-11-06): a headless 3D/VFX renderer built for agents; scenes as JSON from a Python/TS SDK, Slang shader hooks, a CLI that renders PNG/MP4 on Vulkan/Metal; claims 2x fewer tokens and up to 24x faster than Blender EEVEE (its README: "timings, not equal-quality speedups") | ignore for the game; watch the idea | Offline and native only (no WebGL/WebGPU, no three.js path), while the game is realtime three.js in the browser and the trailer is raw gameplay. Our loop already is "write the scene as code, render, look, revise" (headless three.js: fx-booth, pose-sheet). The idea worth keeping: a whole engine's core API in about 2,500 tokens, the same aim as the reset's short docs |
+
+Sources: [the post](https://x.com/ravisparikh/status/2118744950825275680) · [Vork](https://voyager.so/vork) · [GitHub](https://github.com/voyager-so/vork)
+
 ## 2026-11-06
 
 Lean (the week at 39% against a pace of 24%: no spikes routed). Nothing that changes the plan.
