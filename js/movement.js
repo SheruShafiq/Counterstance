@@ -268,6 +268,8 @@ Object.assign(Player, {
     // a charged jump, and the back dash's load into a charged sprint (veemove.js load: rushCharge without a sprint under it); a charge begun
     // while sprinting keeps the run (GDD 1.3, 1.4: momentum is sacred)
     if ((this.jumpCharging() || this.rushCharge > 0) && !this.sprint) return 0;
+    // (the story's walk, StoryPose.walkCap: a cap of the scene's own, the player's walk toggle left alone)
+    if (typeof StoryPose !== 'undefined' && StoryPose.walkCap(this)) return MV.WALK;
     if (this.sprint) return MV.SPRINT + this.rushBonus;
     if (this.walkToggle) return MV.WALK;
     return MV.RUN;

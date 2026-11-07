@@ -4381,6 +4381,29 @@ check('the chapel without a chip, no implant HUD under a shot (CS-030)', () => {
   } finally { Cam.cine = null; Settings.set('hints', h0); Touch.on = t0; PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); P.walkToggle = w0; }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
+// the story's walk cap never leaks (2026-11-07: StoryPose set the player's walk toggle and gave it back only on a tick inside the scene;
+// a check that left Chapter 7 by another way had Vee walking the roof's depot lip at 1.8 m/s): in the walk she walks and her toggle is
+// untouched; left to the title mid-walk and into another mode, she runs at full speed with the toggle as the player left it, either way
+check('the story walk cap leaves no walk behind (CS-030)', () => {
+  fresh(); errs0(); const bad = [], out = [], P = Player, w0 = !!P.walkToggle;
+  const pace = (sec) => { const x = P.x, z = P.z; hold('KeyW', true); for (let i = 0; i < sec * 60; i++) { Cam.yaw = Math.PI; __run(1 / 60); } hold('KeyW', false); return Math.hypot(P.x - x, P.z - z) / sec; };
+  try {
+    for (const mine of [false, true]) {
+      Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invulnerable = true;
+      Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(2); const S7 = Chapter7.scene;
+      if (!S7) { bad.push('no Chapter 7 scene'); break; }
+      Game.state = 'play'; S7.f.ph = 'walk'; P.walkToggle = mine; P.sprint = false; __run(0.2);
+      if (P.gaitSpeed0() !== MV.WALK) bad.push(`in the walk her gait ${P.gaitSpeed0().toFixed(2)}, not a walk (${MV.WALK})`);
+      if (P.walkToggle !== mine) bad.push(`in the walk her toggle ${P.walkToggle}, the player's ${mine}`);
+      Game.toTitle(); __run(0.3); fresh(); place(-95, 7, 0); P.state = 'free'; P.sprint = false; P.vx = P.vz = 0; __run(0.3);
+      if (P.walkToggle !== mine) bad.push(`after the title her toggle ${P.walkToggle}, the player left it ${mine}`);
+      const want = mine ? MV.WALK : MV.RUN, v = pace(1.2); if (Math.abs(P.gaitSpeed0() - want) > 1e-6) bad.push(`after the title (toggle ${mine}) her gait ${P.gaitSpeed0().toFixed(2)}, not ${want}`);
+      out.push(`toggle ${mine ? 'on' : 'off'}: a walk in the scene, then ${v.toFixed(1)} m/s in the playground`);
+      if (Chapter7.scene) bad.push('Chapter 7 still on after the title');
+    }
+  } finally { hold('KeyW', false); PG.invulnerable = false; P.walkToggle = w0; Settings.set('hero', 'vee'); P.setHero('vee', true); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
 // Clyde tiring through the 18:17 fight (the storyboard: "His movement is sluggish, his parries build slowly, his Counters do less and less"):
 // whole at its start, down to CH5.FLOOR by CH5.TIRE s; Vee untouched; the parry's window never touched; the two lines at half the queue
 check('Clyde tires in the 18:17 fight (CS-030)', () => {

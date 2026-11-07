@@ -32,15 +32,22 @@ const StoryPose = {
   force: null, at: null, // (a sheet's: dev/scenarios/story-poses.js shows a layer outside its chapter, facing a point)
   // Vee as the player (veemove.js pose(), before the wrist): the chapter's layer eased in and out, gone at once under a clip or an overlay
   // (as the motion pass's own layers: a parry's first frames are the clip's)
+  // the story's walk cap, read live from the scenes' own state (2026-11-07: it set the player's walk toggle and gave it back only on a tick
+  // inside the scene, so leaving Chapter 7 any other way left Vee walking everywhere after; nothing stored now, so no way out can leak it)
+  walkCap(P) {
+    if (!P || P.hero !== 'vee') return false;
+    const f7 = typeof Chapter7 !== 'undefined' && Chapter7.scene && Chapter7.scene.f, S6 = typeof Chapter6 !== 'undefined' && Chapter6.scene;
+    return this.force === 'walk' || !!(f7 && f7.ph === 'walk') || !!(S6 && S6.f.ph === 'after' && S6.f.low && S6.f.low.stood);
+  },
   hero(P, p, m, dt, own, free, v) {
     const c6 = !own && free && (this.force === 'guard' || (typeof Chapter6 !== 'undefined' && Chapter6.scene && Chapter6.guarding())) ? 1 : 0;
     const f7 = typeof Chapter7 !== 'undefined' && Chapter7.scene && Chapter7.scene.f, left = typeof Chapter6 !== 'undefined' && Chapter6.scene && Chapter6.scene.f.ph === 'after' && Chapter6.scene.f.low && Chapter6.scene.f.low.stood, c7 = !own && free && P.onGround && (this.force === 'walk' || (f7 && f7.ph === 'walk') || left) ? 1 - sstep(2.6, 4.6, v) : 0; // (left: up from him into the walk, HQ 2026-11-04) // (a run is her own run)
     if (own) m.spG = m.spW = 0; else { m.spG = damp(m.spG || 0, c6, c6 ? 7 : 11, dt); m.spW = damp(m.spW || 0, c7, 5, dt); }
     m.story = m.spG > 0.05 || m.spW > 0.05; // (veemove.js: no sheathing by herself inside them; both are about the blade in her hand)
     if (m.story && P.vGrip === VG.SHEATH && P.state === 'free' && !m.tr) VeeMove.grip(P, VG.REV, 'draw', true);
-    // Chapter 7's walk is a walk (HQ, 2026-11-04: "cap her to a walk ... story first; she can still steer"): the walk's gait held while it's on,
-    // a sprint let go; the player's own walk toggle given back after
-    const cap = !!(f7 && f7.ph === 'walk') || this.force === 'walk' || !!left; if (cap) { if (!m.spCap) m.spCap = { was: !!P.walkToggle }; P.walkToggle = true; if (P.sprint && P.stopSprint) P.stopSprint(); } else if (m.spCap) { P.walkToggle = m.spCap.was; m.spCap = null; }
+    // Chapter 7's walk is a walk (HQ, 2026-11-04: "cap her to a walk ... story first; she can still steer"): a sprint let go while it's on; the
+    // gait itself capped by walkCap, read by movement.js, never through the player's own walk toggle
+    if (this.walkCap(P) && P.sprint && P.stopSprint) P.stopSprint();
     if (m.spG > 0.002) Chapter6.pose.guard(P, p, m.spG, v);
     if (m.spW > 0.002) Chapter7.pose.walk(P, p, m.spW, v);
   },
