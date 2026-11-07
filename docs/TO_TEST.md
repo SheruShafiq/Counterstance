@@ -34,6 +34,12 @@ turns away, inner lines where planes meet, a shade under every body. The dive: n
 babies (sweet, not eerie)? Do the families read as people? Is the pencil the drawing you want, too much hatching or too little? Is the
 dive now near the title's shot?
 
+## The club's separation without the hold (2026-11-07; CS-035, FB-1224)
+
+After 00:17, when the lights come back: no HOLD F any more. Walk close to the other in the dark and the hands find each other by
+themselves (the implant reads HAND IN HAND, the crowd's pull filling); the crowd tears you apart a couple of seconds later whatever you do.
+Judge: does finding the hand feel like yours without a button?
+
 ## The club's 00:17, its decisive frame (2026-11-07; CS-035, FB-1224)
 
 New campaign to the club, to 00:17. The frame the body lands on the counter, the whole picture flips to its negative for one frame, then

@@ -88,6 +88,7 @@ const Club = {
   // this body's part in the hands, this frame: 'reach' (down, F held, or the solo figure by itself), 'down' (the reviver beside them), 'hold'
   // (just up, both); the other body and how far the hand comes
   handPart(e, A) {
+    if (A && A.ph === 'arm' && (A.holding || A.otherHold)) { const o = e === A.mate ? Player : A.mate || (Net.connected && Partner.here ? Partner : null); return o && o.J && Math.hypot(o.x - e.x, o.z - e.z) < 1.8 ? { o, drop: 0.35 } : null; } // (the arm beat: hand in hand while you hold on, row 5)
     if (!A || !(A.ph === 'down' || (A.ph === 'up' && A.rt < 1.3))) return null; const o = e === A.mate ? Player : A.mate || (Net.connected && Partner.here ? Partner : null); if (!o || !o.J) return null;
     const d = Math.hypot(o.x - e.x, o.z - e.z); if (A.ph === 'up') return d < 1.05 ? { o, drop: 0.35 } : null; // (standing, the hands held only where two arms reach)
     const downE = e === A.mate || (e === Player && Player.state === 'dead');
@@ -248,9 +249,10 @@ const Club = {
       // across the room, the arm never offered, torn by the clock): the beat begins when the two of you are within reach, its line then, its
       // crowd's seven seconds from then; till then nothing but the crush and finding each other. Solo is as approved (FB-1065)
       if (A.reach) { const q = this.other(S); if (!q || Math.hypot(q.x - P.x, q.z - P.z) > 4 || Math.abs((q.y || 0) - P.y) > 2) return; A.reach = false; A.metT = A.t; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Your hand. Don\'t let go.' }], {}, true); }
-      const near = () => { const q = this.other(S); return !!q && A.ph === 'arm' && Math.hypot(q.x - P.x, q.z - P.z) < 4; };
-      if (!A.holding && !Dialogue.offers.some((q) => q.id === 'arm')) Dialogue.offer({ id: 'arm', local: true, label: `HOLD ${this.otherHero() === 'vee' ? 'HER' : 'HIS'} ARM`, near, enter: () => { A.holding = true; A.ht = 0; Dialogue.asides.length = 0; if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', arm: 1 }); } });
-      if (A.holding) { A.ht += dt; const pull = clamp01(A.ht / 2.6), bar = Math.round(pull * 14); Dialogue.act = { rows: [`${this.otherHero().toUpperCase()} ········ HAND IN HAND`, 'THE CROWD ······ ' + '▓'.repeat(bar) + '░'.repeat(14 - bar)], prog: pull, label: 'HOLD ON', done: `LOST ${this.otherHero() === 'vee' ? 'HER' : 'HIM'}`, col: typeof IMP !== 'undefined' ? IMP[Player.hero === 'clyde' ? 'clyde' : 'vee'].main : '#f2f1ec' }; } // (holding on: the crowd's pull fills; it wins)
+      // no prompt and no hold (the brief's row 5; the user, FB-1170: "Not enjoying the whole hold F"; NightWalk.hand: "No prompt and no line:
+      // you find it"): close to the other in the dark, the hands find each other as on the floor, and the crowd tears them apart whatever you do
+      { const q = this.other(S); if (!A.holding && q && Math.hypot(q.x - P.x, q.z - P.z) < 1.6 && A.t - (A.metT || 0) > 0.4) { A.holding = true; A.ht = 0; Dialogue.asides.length = 0; if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', arm: 1 }); } }
+      if (A.holding) { A.ht += dt; const pull = clamp01(A.ht / 2.6), bar = Math.round(pull * 14); Dialogue.act = { rows: [`${this.otherHero().toUpperCase()} ········ HAND IN HAND`, 'THE CROWD ······ ' + '▓'.repeat(bar) + '░'.repeat(14 - bar)], prog: pull, col: typeof IMP !== 'undefined' ? IMP[Player.hero === 'clyde' ? 'clyde' : 'vee'].main : '#f2f1ec' }; } // (holding on: the crowd's pull fills; it wins)
       if (A.mate) { const m = A.mate; if (A.holding) { const tx = P.x + Math.cos(P.yaw) * 0.7 + Math.sin(P.yaw) * 0.5, tz = P.z - Math.sin(P.yaw) * 0.7 + Math.cos(P.yaw) * 0.5, dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz), v = Math.min(5, d * 3); m.step(dt, d > 0.12 ? dx / d * v : 0, d > 0.12 ? dz / d * v : 0, 8); } else m.step(dt, 0, 0, 6); m.face(P.x, P.z, dt, 4); m.update(dt); } // (solo: led by the hand, a step behind you)
       if (!Net.guest_ && (A.holding || A.otherHold ? (A.hostHt = (A.hostHt || 0) + dt) > 2.6 : A.t - (A.metT || 0) > 7)) { if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', tear: 1 }); this.tear(S); }
       return;

@@ -3388,9 +3388,9 @@ check('the club dance: the keys as moves and heat from the beat (FB-1224)', () =
       const on = at(0), off = at(0.25); if (!(on > 0.3 && on > off * 3)) bad.push(`${hero}: heat on the beat ${on.toFixed(2)}, off it ${off.toFixed(2)}`);
       // (the walk in: up to 9 m at 1.6 m/s; in play the heat takes longer than that to climb)
       // the room answering: a hot dance rings you (the taken never in it), a cold one lets them go home
-      const S = Club.scene, w0 = S.near[0]; S.t = 5; w0.blue = true; S.danceT = 0; for (let i = 0; i < 10 * 60; i++) { ClubDance.heat = 0.95; __run(1 / 60); } const ring = S.near.filter((w) => w.inRing).length, blueIn = w0.inRing, why = `on ${ClubDance.on()} motor ${Club.motorOff} ${S.phase} ${Game.state} at ${Player.x.toFixed(1)},${Player.z.toFixed(1)} near ${S.near.length}`; ClubDance.heat = 0; __run(4); const after = S.near.filter((w) => w.inRing).length; w0.blue = false;
+      const S = Club.scene, w0 = S.near[0]; S.t = 5; w0.blue = true; S.danceT = 0; let ringT = 0; for (let i = 0; i < 20 * 60; i++) { ClubDance.heat = 0.95; __run(1 / 60); ringT = (i + 1) / 60; if (ringT >= 4 && S.near.filter((w) => w.inRing).length >= 4) break; } const ring = S.near.filter((w) => w.inRing).length, /* (the ring waited on, up to 20 s: each dancer walks from a home the crowd's cosmetic dice laid out, so it gathers in 4 to 12 s; read at a fixed 10 s it held 1 or 2 in some runs, HQ 2026-11-07) */ blueIn = w0.inRing, why = `on ${ClubDance.on()} motor ${Club.motorOff} ${S.phase} ${Game.state} at ${Player.x.toFixed(1)},${Player.z.toFixed(1)} near ${S.near.length}`; ClubDance.heat = 0; __run(4); const after = S.near.filter((w) => w.inRing).length; w0.blue = false;
       if (ring < 4 || blueIn || after) bad.push(`${hero}: the ring ${ring}, the taken in it ${blueIn}, after it cooled ${after} (${why})`);
-      if (!bad.length) out.push(`${hero}: hit, pose, spin, jump, none the hero's; heat ${on.toFixed(2)} on the beat, ${off.toFixed(2)} off; a ring of ${ring} at the top, home when cold`);
+      if (!bad.length) out.push(`${hero}: hit, pose, spin, jump, none the hero's; heat ${on.toFixed(2)} on the beat, ${off.toFixed(2)} off; a ring of ${ring} at the top in ${ringT.toFixed(1)} s, home when cold`);
     }
   } catch (x) { bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
@@ -3523,6 +3523,24 @@ check("00:17's decisive frame; one negative frame on the landing (row 4)", () =>
     const b = run(0.4); if (b.n) bad.push(`Flashes at 0.4: ${b.n} negative frames`);
     if (!bad.length) out.push('one negative frame on the landing, none with Flashes under half');
   } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Settings.set('flashes', f0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The separation without the hold (CS-035, FB-1224, the brief's row 5; FB-1170): no HOLD offer; close to the other the hands join by
+// themselves (both hands reach), and the crowd tears you apart 2.6 s later whatever you do
+check('the separation without the hold (row 5)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Campaign.start({ v: 1, place: 'club', stage: 0, clock: 86400, explore: false, serial: 0 }); __run(0.5);
+    const S = Club.scene; S.cupT = 999; Club.midnight(S); for (let i = 0; i < 120 && !(S.sp && S.sp.ph === 'arm' && S.sp.mate); i++) __run(0.1);
+    const A = S.sp; if (!A || A.ph !== 'arm' || !A.mate) { bad.push(`no arm beat (${A && A.ph})`); throw 0; }
+    if (Dialogue.offers.some((o) => o.id === 'arm')) bad.push('a HOLD offer');
+    const m = A.mate; P.x = m.x + 1.1; P.z = m.z; P.vx = P.vz = 0; __run(0.8); const held = A.holding, hk = P.handK || 0;
+    if (!held) bad.push('the hands never joined'); if (!(hk > 0.5)) bad.push(`the hand ${hk.toFixed(2)}`);
+    let t = 0; for (; t < 5 && A.ph === 'arm'; t += 0.1) __run(0.1); if (A.ph === 'arm') bad.push('never torn');
+    if (Dialogue.act && /HOLD/.test(Dialogue.act.label || '')) bad.push('a HOLD key on the readout');
+    if (!bad.length) out.push(`no offer · the hands joined at 1.1 m (the hand ${hk.toFixed(2)}) · torn ${t.toFixed(1)} s later`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
