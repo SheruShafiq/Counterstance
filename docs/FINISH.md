@@ -99,7 +99,8 @@ safe-commit as every lane does. If the user says they're playing on the PC, stop
   and dev/refs/qa-reel/2026-11-07/README.md. The week-1 reel (0682e367) records only the 3D canvas: the prologue's pencil pass and the
   title's overlay are missing (the birth shows grey mannequins, the title black), so before and after look alike. Make dev/trailer/capture.mjs
   (or the reel's own path) record the composited page as the player sees it. Prove it on two frames, the birth in pencil and the title's
-  Earth, then re-take the reel's after on main (the before stays c162f919's), with route framings for Chapel Square (art-style's camera in
+  Earth, with the club's and the fight's music (they skip under
+  navigator.webdriver: unset it as the music lane's mu_* shots do), then re-take the reel's after on main (the before stays c162f919's), with route framings for Chapel Square (art-style's camera in
   dev/refs/look/2026-11-07-chapel-square/). Sound by measurement (ebur128, a spectrogram under the frame strip). Batches of about 15 minutes
   on dev/tools/slot.mjs. Land it, and give the user the stack video with three lines on what changed."
 - **Seamless, the club's first sight and the seam's co-op:** "You're the seamless lane in Claude Work. Read AGENTS.md, docs/guide/

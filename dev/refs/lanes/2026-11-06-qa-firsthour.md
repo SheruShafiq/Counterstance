@@ -72,5 +72,7 @@ after. The fix:
 2. Re-take the "after" only, from main. The week-1 "before" takes (`~/.cs-qa/reel-before`) have the same flaw, so they stay as they are
    until HQ says otherwise.
 3. Chapel Square in route framings (the play camera on the route), not `v5_chapel`'s trailer framing.
+4. The music too: clubmusic.js and fightmusic.js skip under `navigator.webdriver`, so every Playwright capture (the reel's club -20.4
+   and fight -17 LUFS included) is crowd and effects only. Unset it the way the music lane's `mu_*` shots do (music lane, 2026-11-07).
 The sound findings from week 1 stand and went to music: the club +0.8 and the fight +1.6 dBFS true peak, and the descent to the chapel
 dropping 27.6 LU.
