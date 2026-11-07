@@ -13,10 +13,13 @@
   }
  ],
  "end": {
+  "from": "black",
+  "logoType": 0.75,
+  "logoCps": 1000,
   "white": 0.6,
-  "lift": 0.75,
-  "type": 1.1,
-  "tail": 1.2,
+  "lift": 1.6,
+  "type": 1.95,
+  "tail": 1.0,
   "session": [
    [
     "cmd",

@@ -24,6 +24,7 @@ for w in P['windows']:
         s = {'bar': round(t / BAR, 4), 'take': w['take'], 'in': w['in']}
         if sp != 1.0: s['speed'] = sp
         if 'game' in w: s['game'] = w['game']
+        s.update({k: w[k] for k in ('fadein', 'fadeout', 'white_out', 'lights_out') if k in w})  # edit.py's picture effects
     if w.get('_'): s['_'] = w['_']
     shots.append(s)
     mk = ''

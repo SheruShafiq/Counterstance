@@ -5,7 +5,7 @@
  "game": 0.55,
  "music": 1.0,
  "lufs": -14.0,
- "end_bar": 46.6184,
+ "end_bar": 46.5733,
  "tail": 0.0,
  "keys": "out/v5/cards/end_keys.wav",
  "shots": [
@@ -362,65 +362,58 @@
    "_": "Vee: the charged jump, high over the square, the charge"
   },
   {
-   "bar": 33.1029,
-   "take": "v7_vee_charge",
-   "in": 6.3,
-   "_": "level 3: the chase on the brute"
+   "bar": 33.1546,
+   "take": "v8_vee_chase",
+   "in": 1.75,
+   "_": "level 3, the chase, every beat pressed: the wide cut sends the crowd flying, the rising cut, the hang charged above them, the slam's ink, the shaft of light, all down"
   },
   {
-   "bar": 33.8531,
+   "bar": 34.6033,
    "take": "v5b_coop",
    "in": 1.632,
    "_": "co-op: TOGETHER"
   },
   {
-   "bar": 34.6116,
+   "bar": 35.3618,
    "take": "v6_clyde_sun",
    "in": 5.482,
    "_": "the Gigaflare"
   },
   {
-   "bar": 36.2226,
+   "bar": 36.4561,
    "take": "v5b_vee_brawl",
    "in": 5.75,
    "_": "gold-ringed parry"
   },
   {
-   "bar": 36.3776,
+   "bar": 36.6111,
    "take": "v5b_clyde_brawl",
    "in": 5.4,
    "_": "Clyde flash"
   },
   {
-   "bar": 36.5584,
+   "bar": 36.7919,
    "take": "v5b_vee_fight",
    "in": 5.3,
    "_": "her strings"
   },
   {
-   "bar": 37.3696,
+   "bar": 37.3551,
    "take": "v5b_clyde_brawl",
    "in": 1.6,
    "_": "Clyde blasts"
   },
   {
-   "bar": 37.8346,
-   "take": "v5b_clyde_brawl",
-   "in": 4.27,
-   "_": "Clyde's rings"
-  },
-  {
-   "bar": 38.0051,
+   "bar": 37.8201,
    "take": "v6_vee_draw",
    "in": 0.95,
    "_": "the draw-cut again, through them"
   },
   {
-   "bar": 38.2892,
-   "take": "v6_clyde_rungs",
-   "in": 1.7,
-   "game": 0.7,
-   "_": "the double barrel"
+   "bar": 38.1043,
+   "take": "v6_clyde_high",
+   "in": 1.36,
+   "_": "Clyde's high jump: every shell at once, thrown up over the rooftops (the launch only: the dives stay two, FB-1238)"
   },
   {
    "bar": 38.4463,
@@ -451,16 +444,17 @@
    "bar": 41.9994,
    "take": "v5_star",
    "in": 3.95,
-   "_": "the hit: the Star's white, its ink, THE STAR"
+   "_": "the hit: the Star's white, its ink (the flat hold on the wall after it cut, 2026-11-07)"
   },
   {
-   "bar": 42.4024,
+   "bar": 42.2113,
    "take": "v5_star",
-   "in": 4.85,
-   "_": "the Star's cut down the street, Vee in its debris"
+   "in": 4.86,
+   "lights_out": 0.3,
+   "_": "the Star's cut down the street, the debris still in the air, and the lights go out before Vee settles: black and the cursor alone for the bar's last beat"
   },
   {
-   "bar": 42.9966,
+   "bar": 42.6122,
    "card": "end",
    "_": "> counterstance, the terminal"
   }

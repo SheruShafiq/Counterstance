@@ -127,3 +127,20 @@ and looked at as sheets at 5 frames a second (every shot), about 30 of the 97 se
   0.3 s or more): none over 0.65 s outside the cards; the longest in the new stretches 0.45 s (the alley's dark walls under a following
   camera, Clyde between bites). Both slow stretches looked at frame by frame in the cut. **Not checked:** the sound by ear; the garden
   swing's Vee is small against the skyline (kept for the scale: judge it).
+
+## The ending and level 3 (2026-11-07, the user on the slow pass: "the only thing am still missing is the ending")
+
+- **"the star doesn't transition as well to the ending as I'd like":** the frames had three faults: after the Star's white, a flat
+  grey hold on a wall (`v5_star` 4.37-4.78); Vee standing still with her back to us (5.6 on, motion under 3); then a white card from
+  nowhere, fading through grey. Now: the white and the ink (3.95-4.36), the wide reveal of the cut down the street with the debris in
+  the air (4.86-5.64), and the lights go out over its last 0.3 s (edit.py `lights_out`: the frame crushed to video black, its brightest
+  light last, the parry's signature); 0.75 s of black with the cursor alone, and on devil 1's last hit "> counterstance" lands whole
+  (cards.mjs `from: 'black'`), then the terminal. `v5_star` re-recorded at 7 s from main (the same frames as the old take, by its sheet).
+- **"I still dont see Vee's level 3 charged attack":** level 3 is four timed presses (vee.js `elimChase`); `v7_vee_charge` pressed
+  none after the release, so it ran the wide cut and MISSED. `v8_vee_chase` presses every beat on the game's own cue: the wide cut
+  sends six flying (2.2 s), the rising cut and its pillar (2.7), the hang above them charged (3.1-3.7), the slam's ink (3.87), the shaft
+  of light, all down. 2.8 s on the drop, the slam on a beat. Room from the Gigaflare's last repeating second and her strings' half.
+- **HQ's release pass (FB-1230 to FB-1239):** Clyde's high jump back as its launch only (`v6_clyde_high` 1.36-2.0, every shell at
+  once; no dive, FB-1238), in place of the double barrel's repeat and Clyde's rings; the sped takes keep their sound, stretched by
+  atempo with the pitch kept (FB-1235: the bigair, the run, the Star's charge); the limiter's ceiling -1.5 dBFS so the true peak stays
+  under -1 dBTP; no shot records the title or the prologue (both cards are drawn by cards.mjs; QA's capture hole doesn't reach this cut).

@@ -1,5 +1,5 @@
 {
- "_": "The slow pass's cut (2026-11-07, FB-1237 to FB-1239): the kit pass's cut with two slow stretches of long takes (the Playground as PLUTO: the alley's wall hops, the runway's charged sprint over the drums' intro; the garden's grapple and dive, Clyde's meathook chain over the breakdown's quiet), Vee's charge levels (the spray, the chain, the chase), Clyde's meteors down to two; devil 1 from bar 1 to 40, then the climax and the last hits.",
+ "_": "The slow pass's cut (2026-11-07, FB-1237): the kit pass's cut with two slow stretches of long takes (the Playground as PLUTO: the alley's wall hops, the runway's charged sprint over the drums' intro; the garden's grapple and dive, Clyde's meathook chain over the breakdown's quiet), Vee's charge levels (the spray, the chain, the chase), Clyde's meteors down to two; devil 1 from bar 1 to 40, then the climax and the last hits.",
  "bpm": 124,
  "song": [
   [
@@ -460,15 +460,16 @@
   {
    "take": "v6_vee_sky",
    "in": 2.449,
-   "out": 3.6,
+   "out": 3.7,
    "mark": 3.4,
    "_": "Vee: the charged jump, high over the square, the charge"
   },
   {
-   "take": "v7_vee_charge",
-   "in": 6.3,
-   "out": 7.752,
-   "_": "level 3: the chase on the brute"
+   "take": "v8_vee_chase",
+   "in": 1.75,
+   "out": 4.554,
+   "mark": 3.87,
+   "_": "level 3, the chase, every beat pressed: the wide cut sends the crowd flying, the rising cut, the hang charged above them, the slam's ink, the shaft of light, all down"
   },
   {
    "take": "v5b_coop",
@@ -480,7 +481,7 @@
   {
    "take": "v6_clyde_sun",
    "in": 5.482,
-   "out": 8.6,
+   "out": 7.6,
    "mark": 5.75,
    "_": "the Gigaflare"
   },
@@ -499,7 +500,7 @@
   {
    "take": "v5b_vee_fight",
    "in": 5.3,
-   "out": 6.87,
+   "out": 6.39,
    "_": "her strings"
   },
   {
@@ -509,23 +510,16 @@
    "_": "Clyde blasts"
   },
   {
-   "take": "v5b_clyde_brawl",
-   "in": 4.27,
-   "out": 4.6,
-   "_": "Clyde's rings"
-  },
-  {
    "take": "v6_vee_draw",
    "in": 0.95,
    "out": 1.5,
    "_": "the draw-cut again, through them"
   },
   {
-   "take": "v6_clyde_rungs",
-   "in": 1.7,
-   "out": 2.004,
-   "game": 0.7,
-   "_": "the double barrel"
+   "take": "v6_clyde_high",
+   "in": 1.36,
+   "out": 2.022,
+   "_": "Clyde's high jump: every shell at once, thrown up over the rooftops (the launch only: the dives stay two, FB-1238)"
   },
   {
    "take": "v5b_vee_brawl",
@@ -559,18 +553,19 @@
   {
    "take": "v5_star",
    "in": 3.95,
-   "out": 4.73,
-   "_": "the hit: the Star's white, its ink, THE STAR"
+   "out": 4.36,
+   "_": "the hit: the Star's white, its ink (the flat hold on the wall after it cut, 2026-11-07)"
   },
   {
    "take": "v5_star",
-   "in": 4.85,
-   "out": 6.0,
-   "_": "the Star's cut down the street, Vee in its debris"
+   "in": 4.86,
+   "out": 5.636,
+   "_": "the Star's cut down the street, the debris still in the air, and the lights go out before Vee settles: black and the cursor alone for the bar's last beat",
+   "lights_out": 0.3
   },
   {
    "card": "end",
-   "dur": 7.01,
+   "dur": 7.6667,
    "_": "> counterstance, the terminal"
   }
  ]

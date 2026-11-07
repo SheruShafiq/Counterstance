@@ -1,7 +1,8 @@
 // Dev-only: v5's cards, drawn in the game's own type (Google Fonts, as index.html loads them) by a headless page through dev/headless.mjs:
 //   the labels (lower left, the HUD's voice: Rajdhani over a dark slant), RGBA PNGs   → out/v5/cards/label_<n>.png
 //   the end: "> counterstance" (the title screen's own wordmark) black on the Star's white, then the white goes, the mark lifts and a
-//   terminal session types itself out (the evolution trailer's end card, evolution/edit/endterm.mjs, rewritten for v5)  → out/v5/cards/end/
+//   terminal session types itself out; since 2026-11-07 (from: 'black', the user: "the star doesn't transition as well to the ending")
+//   it opens on the black the lights left, the cursor alone, then the mark typed as the title types it (the evolution trailer's end card, evolution/edit/endterm.mjs, rewritten for v5)  → out/v5/cards/end/
 //   and its keystrokes' times (end_events.json) for the typing sounds.
 //   node dev/trailer/v5/cards.mjs [labels|end]            (both by default; the words are the plan's: v5/NOTES.md §5)
 import fs from 'node:fs';
@@ -62,10 +63,12 @@ if (what === 'all' || what === 'end') {
     .ps{color:rgba(242,241,236,.45)} .out{color:rgba(242,241,236,.72)}`;
   const frame = (tt) => {
     // on the white: black ink; the white falls away to black over 0.6 s from T_WHITE, the ink turning to paper with it
-    const w = 1 - ease((tt - T_WHITE) / 0.6), bg = Math.round(255 * w), ink = Math.round(242 - 242 * w);
+    const w = E.from === 'black' ? 0 : 1 - ease((tt - T_WHITE) / 0.6), bg = Math.round(255 * w), ink = Math.round(242 - 242 * w);
     const k = ease((tt - T_LIFT) / LIFT_DUR), size = 112 + (60 - 112) * k, top = 47 + (17 - 47) * k;
     const blink = Math.floor(tt * 2) % 2 === 0 ? 1 : 0, col = `rgb(${ink},${ink},${Math.round(ink * 0.975)})`;
-    let html = `<div id="logo" style="top:${top}%;font-size:${size}px;color:${col}"><span class="p">&gt;</span>counterstance${tt < T_TYPE ? `<span class="cur" style="background:${col};opacity:${blink}"></span>` : ''}</div>`;
+    // the mark typed in (from black): the whole word laid out from the first frame, the untyped letters hidden, the cursor solid while it types
+    const W0 = 'counterstance', nk = E.logoType === undefined ? W0.length : Math.max(0, Math.min(W0.length, Math.floor((tt - E.logoType) * (E.logoCps || 26)) + 1)), on = nk > 0 && nk < W0.length ? 1 : blink;
+    let html = `<div id="logo" style="top:${top}%;font-size:${size}px;color:${col}"><span class="p" style="opacity:${nk > 0 ? '' : 0}">&gt;</span>${W0.slice(0, nk)}${tt < T_TYPE ? `<span class="cur" style="background:${col};opacity:${on}"></span>` : ''}<span style="visibility:hidden">${W0.slice(nk)}</span></div>`;
     let term = '', placed = false;
     for (const L of lines) {
       if (tt < L.start) break;

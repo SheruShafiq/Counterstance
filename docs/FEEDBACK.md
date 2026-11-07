@@ -6,6 +6,15 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-07 (chat): the slow pass's verdict
+
+The user, on the slow pass (ddcef899): "The trailer looks very good, the only thing am still missing is the ending ..."
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1240 | "the star doesn't transition as well to the ending as I'd like" (2026-11-07, chat, on ddcef899) | **built** (the trailer lane, CS-144, 2026-11-07): agreed, three faults in the frames: a flat grey hold on a wall after the Star's white, Vee standing still with her back to us for the last half second, then a white card from nowhere fading through grey. Now the white and the ink, the wide reveal of the cut down the street with the debris still in the air, and the lights go out (the parry's signature: the frame crushes to black, its brightest light last); three quarters of a second of black with the cursor alone, and on devil 1's last hit "> counterstance" lands whole, then the terminal |
+| FB-1241 | "I still dont see Vee's level 3 charged attack" (2026-11-07, chat) | **built** (the trailer lane, CS-144, 2026-11-07): right, the take never showed it: level 3 is four timed presses and v7_vee_charge pressed none after the release, so the chase stopped at its first cut (MISSED). A new take presses every beat as a player would (v8_vee_chase): the wide cut sends six swordsmen flying, the rising cut and its pillar of light, the hang above them charged, the slam's ink, the shaft of light, all down; 2.8 s on the drop, the slam on a beat. The Gigaflare's last repeating second and her strings' extra half second make the room |
+
 ## 2026-11-07 (chat): the kit pass's verdict
 
 The user, on the kit pass (83ce0730): "Very nice, it's good enough to be posted but ..."

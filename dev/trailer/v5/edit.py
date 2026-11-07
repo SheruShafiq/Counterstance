@@ -37,6 +37,12 @@ for i, s in enumerate(shots):
     if s.get('fadein'): vf.append(f"fade=t=in:st=0:d={s['fadein']}")
     if s.get('fadeout'): vf.append(f"fade=t=out:st={dur - s['fadeout']:.4f}:d={s['fadeout']}")
     if s.get('white_out'): vf.append(f"fade=t=out:st={dur - s['white_out']:.4f}:d={s['white_out']}:color=white")
+    # the lights go out (2026-11-07, the ending: the game's own signature, every parry cuts the light): over the last d seconds the
+    # frame crushes toward black from the bottom up, its brightest light (the Star's shaft, the lamps) last, then nothing (video
+    # black, 16: the end card's black, so the hand-off has no step)
+    if s.get('lights_out'):
+        d = float(s['lights_out']); st = dur - d; k = f'clip((T-{st:.4f})/{d},0,1)'
+        vf.append(f"format=yuv420p,geq=lum='16+clip((lum(X,Y)-16-197*{k})/(1.0001-0.9*{k}),0,219)*clip((1-{k})/0.3,0,1)':cb='128+(cb(X,Y)-128)*clip(1-1.2*{k},0,1)':cr='128+(cr(X,Y)-128)*clip(1-1.2*{k},0,1)':enable='gte(t,{st - 0.02:.4f})'")
     run(['-ss', f'{max(0, tin):.4f}', '-i', src, '-frames:v', str(n), '-vf', ','.join(vf) + ',format=yuv420p', '-an'] + ENC + [seg])
     plan_audio.append((t0, s['take'], max(0, tin), dur, float(s.get('game', cut.get('game', 0.55))), sp))
 lst = os.path.join(tmp, 'list.txt'); open(lst, 'w').write(''.join(f"file '{p}'\n" for p in parts))
@@ -65,8 +71,12 @@ for (t0, take, tin, dur, g, sp) in plan_audio:
     wav = os.path.join(RAW, take + '.wav')
     if g <= 0 or not os.path.exists(wav): continue
     a, sr = sf.read(wav, dtype='float32', always_2d=True); assert sr == SR
-    if abs(sp - 1) > 1e-6: continue  # (a sped or slowed take: its sound would not match its picture; the music carries it)
     i0 = int(round(tin * SR)); n = int(round((dur + TAIL) * SR)); seg = a[i0:i0 + n].copy()
+    # a sped take keeps its sound (FB-1235, "Audio cuts out"): its span stretched to the picture's by atempo, the pitch kept
+    if abs(sp - 1) > 1e-6:
+        src_w, dst_w = os.path.join(tmp, 'sp_in.wav'), os.path.join(tmp, 'sp_out.wav'); sf.write(src_w, a[i0:i0 + int(round((dur + TAIL) * sp * SR))], SR, subtype='FLOAT')
+        tempo = ','.join(['atempo=2.0'] * int(np.log2(sp) // 1) + [f'atempo={sp / 2 ** int(np.log2(sp) // 1):.6f}']) if sp >= 1 else f'atempo={sp:.6f}'
+        run(['-i', src_w, '-af', tempo, dst_w]); seg = sf.read(dst_w, dtype='float32', always_2d=True)[0][:n].copy()
     if not len(seg): continue
     e = int(TAIL * SR); fade = np.linspace(1, 0, min(e, len(seg)), dtype=np.float32)[:, None]; seg[-len(fade):] *= fade
     seg[:int(0.004 * SR)] *= np.linspace(0, 1, int(0.004 * SR), dtype=np.float32)[:, None][:len(seg[:int(0.004 * SR)])]
@@ -76,8 +86,9 @@ if keys and os.path.exists(os.path.join(TR, keys)):
     k, ksr = sf.read(os.path.join(TR, keys), dtype='float32', always_2d=True)
     if ksr == SR:
         j0 = int(round(T(next(s['bar'] for s in shots if s.get('card') == 'end')) * SR)); j1 = min(N, j0 + len(k)); mix[j0:j1] += k[:j1 - j0] * cut.get('keys_gain', 0.4)
-# a peak limiter (1 ms attack, 80 ms release) at -1 dBFS, then the whole to -14 LUFS by a linear gain (measured by ffmpeg's ebur128)
-def limit(x, ceil=10 ** (-1 / 20)):
+# a peak limiter (1 ms attack, 80 ms release) at -1.5 dBFS (sample peaks: the AAC and the peaks between samples add about 0.3 dB, and
+# the master's true peak stays under -1 dBTP), then the whole to -14 LUFS by a linear gain (measured by ffmpeg's ebur128)
+def limit(x, ceil=10 ** (-1.5 / 20)):
     env = np.maximum(np.abs(x).max(1), 1e-9); g = np.minimum(1, ceil / env); out = np.empty_like(g); cur = 1.0; rel = np.exp(-1 / (0.08 * SR))
     for i in range(len(g)): cur = g[i] if g[i] < cur else 1 - (1 - cur) * rel if cur < 1 else 1.0; out[i] = min(cur, g[i]) if g[i] < cur else cur
     return x * out[:, None]
