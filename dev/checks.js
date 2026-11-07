@@ -1543,6 +1543,74 @@ check('prologue', () => {
   return { ok: off && end && teen && ids.length === MEMORIES.length, detail: `off: ${off ? 'straight in' : 'NOT straight in'}; memories ${ids.join(' → ')}; the teen at the robot: ${teen}; ends in ${Game.mode} at ${Campaign.place} ${Campaign.clockText()}, scale ${Player.scale}, the grown body back: ${Player.fig === fig0}` + errsOut() };
 });
 
+// ── The babies (prologue.js BabyFigure, CS-030; FB-1214, 2026-11-04: "Babies still look like sized down versions of our characters....which
+// baby has hair this long"): the newborn and the toddler are babies, not small adults. Measured as a sheet would: the newborn about 52 cm
+// and four heads tall, the one-year-old about 76 cm and 4.3, the legs about a third of the height, no hair longer than a toddler's tuft
+// (nothing reaching below the head) and no grown clothes; posed by the same rig, walking ──
+check('babies', () => {
+  const bad = [], out = [], box = new THREE.Box3(), hb = new THREE.Box3(), b = new THREE.Box3(), cull = Kid.cull; errs0(); Kid.cull = false; // (posed off camera: the body is built only where it's seen)
+  try {
+  for (const [age, cm, heads] of [['baby', 52, 4], ['toddler', 76, 4.3]]) for (const hero of ['vee', 'clyde']) {
+    const k = new Kid(hero, age, { x: 0, y: 0, z: 0 }); k.vx = age === 'toddler' ? 0.4 : 0; for (let i = 0; i < 20; i++) { k.step(1 / 30, k.vx, 0); k.update(1 / 30); } k.vx = 0; for (let i = 0; i < 40; i++) { k.step(1 / 30, 0, 0); k.update(1 / 30); }
+    const g = k.fig.group; g.updateMatrixWorld(true); box.makeEmpty(); let below = 0;
+    k.fig.headM.geometry.computeBoundingBox(); hb.copy(k.fig.headM.geometry.boundingBox).applyMatrix4(k.fig.headM.matrixWorld);
+    g.traverse((o) => { if (!o.isMesh || !o.visible) return; o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(b); if (k.fig.mHair && o.material === k.fig.mHair && b.min.y < hb.min.y + 0.3 * (hb.max.y - hb.min.y)) below++; });
+    const H = box.max.y - box.min.y, hd = H / (hb.max.y - hb.min.y), legs = ((k.J.hpR.y + k.J.hpL.y) / 2 - box.min.y) / H;
+    out.push(`${hero} ${age} ${Math.round(H * 100)} cm, ${hd.toFixed(1)} heads, legs ${legs.toFixed(2)}`);
+    if (!(k.fig instanceof BabyFigure)) bad.push(`${hero} ${age} is not a baby's body`);
+    if (Math.abs(H * 100 - cm) > 10) bad.push(`${hero} ${age} ${Math.round(H * 100)} cm (about ${cm})`); if (Math.abs(hd - heads) > 0.5) bad.push(`${hero} ${age} ${hd.toFixed(2)} heads tall (about ${heads})`);
+    if (!(legs < 0.42)) bad.push(`${hero} ${age} legs ${legs.toFixed(2)} of the height (a baby's ~0.35)`); if (below) bad.push(`${hero} ${age}: hair reaching below the head`);
+    if (![...Object.values(k.J)].every((v) => !v.isVector3 || Number.isFinite(v.x + v.y + v.z))) bad.push(`${hero} ${age}: the rig's joints not finite`);
+    k.dispose(); if (R.actors.children.includes(g)) bad.push(`${hero} ${age}: the body left in the scene`);
+  }
+  } finally { Kid.cull = cull; }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join('; ')) + errsOut() };
+});
+// ── The prologue's people (prologue.js Extra, CS-030; FB-1214, 2026-11-04: "The characters around also look extremely generic"): the
+// parents, the grandparents and the guests are the cast's own seeded people (cast.js), each a different one, a woman or a man as the role
+// is and of its age; a family the same people from the birth to the wedding; the priest the cast's priest; no taken blue eyes ──
+check('prologue-people', () => {
+  const bad = [], seen = new Map(); errs0();
+  for (const fam of ['clyde', 'vee']) for (const [role, fem, ages] of [['mom', true, ['young', 'adult']], ['dad', false, ['adult', 'middle']], ['granpa', false, ['old']], ['granma', true, ['old']]]) {
+    const key = `${fam}.${role}`, x = new Extra(key), P = x.folk; x.update(1 / 30);
+    if (!(x.fig instanceof CastFigure) || !P) bad.push(`${key}: not one of the cast`); else { if (P.fem !== fem || (P.age && !ages.includes(P.age))) bad.push(`${key}: ${P.fem ? 'a woman' : 'a man'}${P.age ? ', ' + P.age : ''}`); if (P.hoodUp || P.hat || P.cap || P.bag) bad.push(`${key}: a hood, hat or bag at a family's day`); if (seen.has(P.seed)) bad.push(`${key} is ${seen.get(P.seed)} again`); seen.set(P.seed, key); }
+    const e = x.fig.eye && x.fig.eye.material.color; if (e && e.b > 0.8 && e.r < 0.5) bad.push(`${key}: the taken's blue eyes`);
+    if (folkSeed(key) !== (P && P.seed)) bad.push(`${key}: a different person the second time`); x.dispose();
+  }
+  const pr = new Extra('priest'); pr.update(1 / 30); if (!(pr.fig instanceof CastFigure) || pr.fig.kind !== 'priest') bad.push('the priest is not the cast\'s priest'); pr.dispose();
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `8 people, all different (${[...seen.values()].join(', ')}), the priest the cast's`) + errsOut() };
+});
+// ── The pencil draws form (pencil.js, the form pass; FB-1214, 2026-11-04: "none fo the 3D feels intended to get the most out of that
+// effect"): at the birth the sheet carries the room's forms (their tone under a drawing's light, hatched; the creases; the contact shade),
+// measured as the share of the frame in ink against the same frame with the form off (every hand's form and crease at 0): it was a few
+// depth lines on an empty sheet; since the value plan (388eb72b) tones the sheet with the form off too, the gate is the form's own share,
+// at least 2% of the frame and a quarter more ink (2026-11-07: 8.4% against 5.7%) ──
+check('pencil-form', () => {
+  const was = Settings.get('storyPrologue'), p0 = Settings.v.pencil, bad = [], H = Pencil.HAND, keep = H.map(([, h]) => [h.form, h.crease]); errs0(); let on = 0, off = 0;
+  const ink = () => { const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); g.drawImage(gl, 0, 0, 160, 90); const d = g.getImageData(0, 0, 160, 90).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] < 205) n++; return n / (d.length / 4); };
+  const draw = (n) => { __draw(true); __run(n / 60); __draw(false); };
+  try {
+    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.v.pencil = 100; Player.setHero('vee', true); __draw(false); Prologue.start(); Prologue.hero = 'vee';
+    Prologue.go(MEMORIES.findIndex((m) => m.id === 'birth')); __run(5.5); Pencil.frame(); draw(2); on = ink();
+    for (const [, h] of H) { h.form = 0; h.crease = 0; } Pencil.frame(); draw(1); off = ink();
+    if (!Pencil.live) bad.push('the pencil is not on at the birth'); if (!(on > 0.06)) bad.push(`the birth's sheet nearly empty: ${(on * 100).toFixed(1)}% in ink`); if (!(on - off > 0.02 && on > off * 1.25)) bad.push(`the form adds little: ${(on * 100).toFixed(1)}% in ink against ${(off * 100).toFixed(1)}% without it`);
+  } finally { H.forEach(([, h], i) => { h.form = keep[i][0]; h.crease = keep[i][1]; }); __draw(false); window.__descent = false; window.__nosong = false; Settings.v.pencil = p0; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); Pencil.frame(); __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the birth ${(on * 100).toFixed(1)}% in ink with the form, ${(off * 100).toFixed(1)}% without`) + errsOut() };
+}, { draw: true });
+// ── The prologue's skip on any device, and the chapel doors' held shot (prologue.js; 2026-11-04: the story lane's "on a gamepad there's no
+// skip and the label names a key the player hasn't got"; FIRSTHOUR staging 6): the pause press (a pad's start, not only Esc's keydown)
+// skips the memory, the label is the device's own word, and the doors open on a composed shot that hands back to play ──
+check('prologue-skip', () => {
+  const was = Settings.get('storyPrologue'), bad = []; errs0(); let first = null;
+  try {
+    Settings.set('storyPrologue', true); Player.setHero('vee', true); Prologue.start(); __run(0.5); first = Prologue.M && Prologue.M.def.id;
+    const lab = ProUI.q('.pu-skip').textContent; if (!lab.includes(Input.label('pause'))) bad.push(`the skip's label "${lab}" is not the device's own (${Input.label('pause')})`);
+    Input.press('pause'); __run(3); const id = Prologue.M && Prologue.M.def.id; if (id === first) bad.push(`the pause press didn't skip the ${first}`);
+    Prologue.finish(); __run(0.3); if (!Cam.cine) bad.push('the chapel doors open without the held shot'); if (Game.mode !== 'campaign') bad.push(`after the doors: ${Game.mode}`);
+    __run(3); if (Cam.cine) bad.push('the held shot never hands back');
+  } finally { Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(true); Cam.cine = null; __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the pause press skipped the ${first}; the label the device's; the doors held a breath and handed back`) + errsOut() };
+});
 // ── The montage's cuts build nothing heavy (HQ, 2026-11-07, QA's first-hour run: "Each next memory is built at the veil's cut, and the
 // build outlasts the 0.18 s cover", 755-964 ms): every grown child's body is made ahead (no cold head march or skin inside a cut), the
 // robot's yard and the wedding's chapel arrive built by the Streamer, and each cut's set is drawn only once its programs are linked ──
