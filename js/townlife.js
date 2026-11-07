@@ -239,7 +239,7 @@ const TOWN_SCENES = {
   TownArt.stall = function (x, z, side) { return this.day1Street ? TownLife.shut(this, x, z, side) : s0.apply(this, arguments); };
   TownFolk.add = function (x, z, yaw, o) { if (TownArt.day1Street && !TownLife.FAR.some(([fx, fz]) => Math.abs(fx - x) < 0.5 && Math.abs(fz - z) < 0.5)) return; return f0.apply(this, arguments); };
   TownArt.approach = function* (G, L) {
-    if (!TownLife.day1()) { yield* a0.apply(this, arguments); TownFolk.add(-7.7, 160, -Math.PI / 2, { kind: 'gunner', scene: 'buyer' }); TownFolk.add(-11.5, 58, Math.PI / 2, { kind: 'ronin', scene: 'busker' }); return; }
+    if (!TownLife.day1()) { yield* a0.apply(this, arguments); TownFolk.add(-7.7, 160, -Math.PI / 2, { kind: 'gunner', scene: 'buyer' }); TownFolk.add(-11.5, 58, Math.PI / 2, { kind: 'ronin', scene: 'busker' }); TownLife.groups('approach'); return; }
     this.day1Street = true; try { yield* a0.apply(this, arguments); } finally { this.day1Street = false; }
   }; }
 // the parts: who plays which, once the bodies are made (the cook and the waving man are the Long Streets' own stallholders)
@@ -247,8 +247,41 @@ const TOWN_SCENES = {
   for (const w of this.list) { const s = w.spot; if (Campaign.place === 'approach' && !s.scene && Math.hypot(s.x - 10.55, s.z - 205) < 0.6) s.scene = 'cook'; if (Campaign.place === 'approach' && !s.scene && Math.hypot(s.x - 10.55, s.z - 115) < 0.6) s.scene = 'waver';
     const p0 = w.post; w.post = function (e, out) { if (p0) p0(e, out); TownLife.post(e, out); }; w.tlPost = TownScenes.POSES[s.scene] || null; }
   TownScenes.reset(); return r; }; }
+// the people in small groups, each with a relation (the cast lane on loan, town life resting: HQ's reset, 2026-11-06, the brief's row C,
+// dev/refs/lanes/2026-11-06-cast.md: "A crowd with no relations reads as extras"): a pair talking, a smoker alone at the edge of a light,
+// a family with a child between them; set down as TownFolk spots, so they react, bark and turn to the two of you like everyone else. A spot
+// may ask for a person by what they do (pick: 'smoke'): the first seed from its own that makes one
+Object.assign(TownLife, {
+  GROUPS: {
+    // 23:57, Chapel Square (the Storyboard: "the guests who stayed out late"): a smoker under the lanterns' first string, a family heading
+    // home under the last; the pair at the flower stall made a pair talking (town.js's own spots, tagged at build)
+    chapel: [['smoker', -5.6, 6.8, Math.PI / 2], ['family', 5.6, -13.2, Math.PI]],
+    // the Long Streets from Day 2's morning (Day 1 stays "Nearly empty", FB-1228): two talking by a stall's light, a smoker at another's
+    // edge, a family walking the street
+    approach: [['talk', -9.6, 121.5, Math.PI / 2], ['smoker', 12.3, -64.6, -Math.PI / 2], ['family', -2.4, 30, Math.PI, [-2.4, -60]]],
+  },
+  groups(place) {
+    for (const [g, x, z, yaw, walk] of this.GROUPS[place] || []) {
+      const c = Math.cos(yaw), sn = Math.sin(yaw), at = (dx, dz, o) => TownFolk.add(x + dx * c + dz * sn, z - dx * sn + dz * c, o.yaw === undefined ? yaw : o.yaw, Object.assign(o, walk ? { walk: [walk[0] + dx * c + dz * sn, walk[1] - dx * sn + dz * c] } : {}));
+      if (g === 'talk') { at(-0.55, 0, { kind: 'gunner', yaw: yaw + Math.PI / 2 - 0.3, scene: 'talk' }); at(0.55, 0, { kind: 'dancer', yaw: yaw - Math.PI / 2 + 0.3, scene: 'listen' }); }
+      else if (g === 'smoker') at(0, 0, { kind: 'gunner', pick: 'smoke' });
+      else if (g === 'family') { at(-0.62, 0, { kind: 'dancer' }); at(0, -0.12, { kind: 'child' }); at(0.66, 0.05, { kind: 'gunner' }); }
+    }
+  },
+  pick(s, seed) {
+    if (typeof castTownsfolk === 'undefined') return seed; const trade = CAST_TRADE_OF[s.kind] || null;
+    for (let k = seed; k < seed + 600; k++) { const W = castTownsfolk(Cast.local(k), { trade }); if (s.pick !== 'smoke' || W.smoke) return k; } return seed;
+  },
+});
+{ const c0 = TownArt.chapel; TownArt.chapel = function (G, L) { const r = c0.apply(this, arguments); if (this.variant(L) !== 'late') TownLife.groups('chapel'); return r; }; }
+{ const b0 = TownFolk.build; TownFolk.build = function () { if (typeof Day2 === 'undefined') return b0.apply(this, arguments);
+  const tb = Day2.townBody, S = this.spots; Day2.townBody = function (kind, x, z, yaw, seed) { const sp = S[seed - 3]; return tb.call(this, kind, x, z, yaw, sp && sp.pick ? TownLife.pick(sp, seed) : seed); };
+  for (const sp of S) if (Campaign.place === 'chapel' && !sp.scene && (Math.hypot(sp.x + 5.6, sp.z - 33.4) < 0.3 || Math.hypot(sp.x + 4.5, sp.z - 32.6) < 0.3)) sp.scene = sp.x < -5 ? 'talk' : 'listen';
+  try { return b0.apply(this, arguments); } finally { Day2.townBody = tb; } }; }
 // their arms: the busker's strum, the buyer's and the seller's hands while they talk, the waving arm (till it's put right), the cook stirring
 TownScenes.POSES = {
+  talk: (e, out) => { if (e.tl && e.tl.m !== 'idle') return; const t = (e.time || 0) + (e.ph || 0), T = A.CAST_TALK; out.rR = T.rR; out.aR = T.aR + 0.18 * Math.sin(t * 2.3) * Math.max(0, Math.sin(t * 0.4)); out.yR = T.yR + 0.1 * Math.sin(t * 1.7); out.hdP = (out.hdP || 0) + 0.04 * Math.sin(t * 2.3); },
+  listen: (e, out) => { if (e.tl && e.tl.m !== 'idle') return; const t = (e.time || 0) + (e.ph || 0); out.hdP = (out.hdP || 0) + 0.06 * Math.max(0, Math.sin(t * 0.9)) ** 4; },
   busker: (e, out) => { const t = e.time || 0, b = e.build; if (e.tl && e.tl.m !== 'idle') return; out.rR = b.sw * 0.7; out.aR = 0.5; out.yR = -0.46 + 0.05 * Math.sin(t * 2 * Math.PI * 2.8); out.rL = b.sw * 0.9; out.aL = -0.75; out.yL = -0.3; out.hdP = (out.hdP || 0) + 0.25; },
   buyer: (e, out) => { if (!(e.tlTalk > 0)) return; const t = e.time || 0; out.rR = 0.3; out.aR = 0.5 + 0.35 * Math.sin(t * 3.4); out.yR = -0.3 + 0.12 * Math.sin(t * 2.6); },
   cook: (e, out) => { const t = e.time || 0; out.rR = 0.28; out.aR = 0.45 + 0.12 * Math.sin(t * 4); out.yR = -0.5; },
