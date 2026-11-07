@@ -13,9 +13,10 @@
 
 // ── the children: the heroes' own bodies (dress.js), younger ───────────────────────────────────────────────────────────────────────────
 // k: how young (1 a toddler, 0 grown): shorter legs and arms, narrower shoulders, a bigger head, and none of the grown body's shape (her bust
-// and hips, his chest: the forms and the rows' lobes scaled out); s: the whole body's size. Heads into height: ~5.4 at 1, ~6 at 7, ~7 at 15
+// and hips, his chest: the forms and the rows' lobes scaled out); s: the whole body's size. Heads into height: ~6 at 7, ~7 at 15.
+// The newborn and the toddler are babies, built as babies (BabyFigure below)
 const KID_AGES = {
-  baby: { k: 1, s: 0.36, walk: 0 }, toddler: { k: 1, s: 0.5, walk: 0.55 }, child: { k: 0.8, s: 0.7, walk: 1.5, run: 3.4 },
+  baby: { k: 1, s: 0.44, walk: 0, baby: true }, toddler: { k: 1, s: 0.6, walk: 0.55, baby: true }, child: { k: 0.8, s: 0.7, walk: 1.5, run: 3.4 },
   teen: { k: 0.4, s: 0.93, walk: 1.6, run: 5 }, adult: { k: 0, s: 1, walk: 1.5, run: 5 },
 };
 function kidBuild(base, k) {
@@ -35,6 +36,86 @@ function kidFigure(hero, k) { // (suitShape wrapped for this one build, so dress
   try { return { fig: H.look ? new HeroFigure(b, H.look, { rim: H.rim, weapon: 'none', accessories: [] }) : new Figure(b, { rim: H.rim, weapon: 'none' }), build: b }; } finally { suitShape = real; }
 }
 
+// ── the babies: their own bodies on the same rig (2026-11-04, the user: "Babies still look like sized down versions of our characters....
+// which baby has hair this long", FB-1214). A baby is not a small adult, and a grown body squeezed into one tore (her shoulders, his
+// athletic chest) and kept a grown face's long oval; so the newborn and the toddler are built as what they are, on the rig the memories
+// already pose (the same joints: kidPose and the birth's holds unchanged). The head a quarter of the height, round, the cranium over a
+// small face with full cheeks; no neck to speak of; a soft egg of a body, the belly forward; short fat limbs, round at every joint (the
+// hands reach the hips), mitten hands, oval feet; the heroes' black and their own rim, two small glints for eyes. No grown hair: the
+// newborn bare, the toddler with the seed of each one's own (his cowlick of points, her sprout tied on top). Shapes for the pencil to draw:
+// every form a clean round silhouette against the next (pencil.js reads the shapes' edges from depth). Sizes from the growth charts: a
+// newborn about 52 cm and four heads tall, a one-year-old about 76 cm and 4.3 (dev/scenarios/kid-sheet.js measures them) ──
+const BABY_BUILD = {
+  baby: { hipH: 0.4, th: 0.2, sh: 0.18, torso: 0.37, neck: 0.03, headR: 0.162, ua: 0.17, fa: 0.15, sw: 0.115, hipW: 0.07, blade: 0, hilt: 0, r: { torsoW: 0.17, torsoD: 0.155, ua: 0.064, fa: 0.056, th: 0.098, sh: 0.074, neck: 0.06 } },
+  toddler: { hipH: 0.48, th: 0.24, sh: 0.22, torso: 0.39, neck: 0.035, headR: 0.168, ua: 0.19, fa: 0.17, sw: 0.12, hipW: 0.075, blade: 0, hilt: 0, r: { torsoW: 0.165, torsoD: 0.15, ua: 0.06, fa: 0.052, th: 0.092, sh: 0.07, neck: 0.06 } },
+};
+// the two apart from the first frame (HQ, 2026-11-04: "Two identical babies lose the story"): him a little bigger and rounder, her smaller
+const BABY_OF = { clyde: { len: 1.05, girth: 1.09 }, vee: { len: 0.96, girth: 0.96 } };
+function babyBuild(hero, age) { const B = BABY_BUILD[age], k = BABY_OF[hero] || BABY_OF.vee, out = { r: {} }; for (const [key, v] of Object.entries(B)) if (key !== 'r') out[key] = typeof v === 'number' ? v * k.len : v; for (const [key, v] of Object.entries(B.r)) out.r[key] = v * k.girth * (key === 'torsoW' || key === 'torsoD' ? 1.03 : 1); return out; }
+function babyHeadGeometry() { // a sphere filled out to a baby's: the cranium full and a little long behind, the face below its middle, cheeks, a small chin
+  const g = new THREE.SphereGeometry(1, 40, 30), p = g.attributes.position, v = new V3(), n = new V3(), bump = (x, y, z, cx, cy, cz, w) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (w * w));
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); let { x, y, z } = v;
+    const low = sstep(0.15, -0.9, y); x *= 1 - 0.1 * low; z *= 1 - 0.06 * low + (z < 0 ? 0.1 * sstep(0.2, 0.9, y) : 0); y *= 0.94;
+    const ch = 0.12 * (bump(x, y, z, 0.5, -0.38, 0.62, 0.32) + bump(x, y, z, -0.5, -0.38, 0.62, 0.32)); // (the cheeks, full)
+    v.set(x, y, z); n.copy(v).normalize(); v.addScaledVector(n, ch); if (v.y < -0.75) v.y = -0.75 + (v.y + 0.75) * 0.6; // (the chin's underside flattened toward the throat)
+    p.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); return g;
+}
+function babyLimbGeometry(r0, r1, len) { // a fat sausage along +Y about its middle: full in the middle, rounded at each end (the joints' balls fill the gaps)
+  const prof = [new THREE.Vector2(0, -len / 2 - r0 * 0.6)]; for (let i = 0; i <= 12; i++) { const u = i / 12; prof.push(new THREE.Vector2(lerp(r0, r1, u) * (1 + 0.12 * Math.sin(Math.PI * u)), (u - 0.5) * len)); }
+  prof.push(new THREE.Vector2(0, len / 2 + r1 * 0.6)); return new THREE.LatheGeometry(prof, 20);
+}
+const _kz = new V3(), _kv = new V3(), _kw = new V3(), _ka = new V3(), _kb = new V3(), _kc = new V3(), _kq = new THREE.Quaternion(), _ke = new THREE.Euler(), _km = new THREE.Matrix4();
+class BabyFigure {
+  constructor(hero, age) {
+    const H = HEROES[hero] || HEROES.vee, b = this.build = babyBuild(hero, age), r = b.r, he = hero === 'clyde', D = H.look || {};
+    this.group = new THREE.Group(); this.mats = []; this.ropes = []; this.lastPos = null; R.actors.add(this.group);
+    const T = (hex, o) => { const m = makeShadow(hex, o); if (m.uniforms.uRim) m.uniforms.uRim.value.set(H.rim || '#efe8d8'); this.mats.push(m); return m; };
+    const suit = this.mSuit = T(he ? '#15161b' : '#17151a', { rimK: 1.1 }); this.mHead = suit;
+    const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; this.group.add(m); return m; };
+    this.headM = mesh(babyHeadGeometry(), suit);
+    // the body: an egg, widest at the belly, the belly forward, the shoulders soft and narrow (a lathe along +Y from 0 at the hips to 1)
+    { const prof = []; for (let i = 0; i <= 16; i++) { const u = i / 16, w = 0.58 + 0.42 * Math.exp(-(((u - 0.3) / 0.33) ** 2)) - 0.2 * sstep(0.62, 1, u); prof.push(new THREE.Vector2(Math.max(0.001, w * (i === 0 || i === 16 ? 0.4 : 1)), u)); }
+      const g = new THREE.LatheGeometry(prof, 28), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); if (z > 0) p.setZ(i, z * (1 + 0.4 * Math.exp(-(((y - 0.3) / 0.2) ** 2)))); } g.computeVertexNormals(); this.torso = mesh(g, suit); }
+    this.limbs = [['shR', 'elR', r.ua, r.fa * 1.05, b.ua], ['elR', 'haR', r.fa, r.fa * 0.86, b.fa], ['shL', 'elL', r.ua, r.fa * 1.05, b.ua], ['elL', 'haL', r.fa, r.fa * 0.86, b.fa],
+      ['hpR', 'knR', r.th, r.sh * 1.05, b.th], ['knR', 'ftR', r.sh, r.sh * 0.82, b.sh], ['hpL', 'knL', r.th, r.sh * 1.05, b.th], ['knL', 'ftL', r.sh, r.sh * 0.82, b.sh]].map(([a, z, r0, r1, len]) => ({ a, z, len, rr: [r0, r1], m: mesh(babyLimbGeometry(r0, r1, len), suit) }));
+    const ring = new THREE.TorusGeometry(1, 0.11, 6, 22); this.creases = [];
+    for (const L of this.limbs) { const leg = L.a.startsWith('hp') || L.a.startsWith('kn'), upper = L.a.startsWith('hp') || L.a.startsWith('sh'), [r0, r1] = L.rr;
+      for (const u of leg ? (upper ? [0.42, 0.72] : [0.9]) : (upper ? [0.55] : [0.86])) this.creases.push({ L, u, rr: lerp(r0, r1, u) * (1 + 0.12 * Math.sin(Math.PI * u)) * 0.98, m: mesh(ring, suit) }); }
+    // no neck (HQ, 2026-11-05: "a doll's ball head on a stick ... the chin rests on a soft chest fold, and the head sinks into the shoulders"):
+    // a soft fold over the chest's top, as wide as the shoulders, full under the jaw in front, that the head sinks into
+    this.neckFold = mesh(new THREE.SphereGeometry(1, 20, 14), suit);
+    const ball = new THREE.SphereGeometry(1, 16, 12); this.joints = [['elR', r.fa], ['elL', r.fa], ['knR', r.sh * 1.05], ['knL', r.sh * 1.05], ['shR', r.ua * 1.02], ['shL', r.ua * 1.02], ['hpR', r.th * 0.98], ['hpL', r.th * 0.98]].map(([j, rr]) => ({ j, rr, m: mesh(ball, suit) }));
+    this.hands = ['haR', 'haL'].map((j) => ({ j, m: mesh(ball, suit) })); this.feet = ['ftR', 'ftL'].map((j) => ({ j, m: mesh(ball, suit) }));
+    // the eyes: two small glints a little below the head's middle, wide apart (a baby's), warm
+    const eg = new THREE.SphereGeometry(1, 10, 8), em = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe8cc').multiplyScalar(0.8), fog: true }); this.eyes = [1, -1].map((sx) => ({ sx, m: mesh(eg, em) })); this.eyeMat = em;
+    // the seed of the grown hair, on the toddler only: his cowlick of points, her sprout tied on top
+    this.tufts = []; { const hm = this.mHair = T(D.hair || '#17110f', { rimK: 0.45 }), cone = new THREE.ConeGeometry(1, 1, 8), k = age === 'toddler' ? 1 : 0.6; // (the newborn has the seed already, smaller)
+      for (const [x, z, tilt, len, w] of he ? [[0.05, -0.1, 0.5, 0.42, 0.13], [-0.08, -0.16, 0.7, 0.36, 0.11], [0.12, -0.22, 0.85, 0.3, 0.1]] : [[0, 0.05, 0.12, 0.3, 0.12]]) this.tufts.push({ x, z, tilt, len: len * k, w: w * k, m: mesh(cone, hm) });
+      if (!he) this.tufts.push({ x: 0, z: 0.05, tilt: 0.12, len: 0.05, w: 0.07, tie: true, m: mesh(new THREE.TorusGeometry(1, 0.35, 6, 14), suit) }); }
+  }
+  setVisible(v) { this.group.visible = v; }
+  update(J, ent) {
+    const b = this.build, r = b.r, s = ent.scale || 1, hr = b.headR * s;
+    _ka.copy(J.torsoUp); _kb.copy(J.cRt).addScaledVector(_ka, -J.cRt.dot(_ka)).normalize(); _kc.crossVectors(_kb, _ka); _km.makeBasis(_kb, _ka, _kc);
+    this.torso.quaternion.setFromRotationMatrix(_km); this.torso.position.copy(J.hip).addScaledVector(J.torsoUp, -0.09 * s); this.torso.scale.set(r.torsoW * s, (b.torso + 0.1) * s, r.torsoD * s);
+    // the head low on the shoulders, facing where the head looks (the rig's faceF), its top up the body's
+    _km.lookAt(_kz.set(0, 0, 0), _kv.copy(J.faceF).negate(), J.torsoUp); this.headM.quaternion.setFromRotationMatrix(_km); this.headM.position.copy(J.head).addScaledVector(J.torsoUp, -0.55 * hr).addScaledVector(J.faceF, 0.16 * hr); this.headM.scale.setScalar(hr); // (forward and low, into the shoulders)
+    { const top = _kw.copy(J.hip).addScaledVector(J.torsoUp, (b.torso - 0.02) * s), hb = _kv.copy(this.headM.position).addScaledVector(J.torsoUp, -0.62 * hr);
+      this.neckFold.quaternion.copy(this.torso.quaternion); this.neckFold.position.lerpVectors(top, hb, 0.35); this.neckFold.scale.set(r.torsoW * 0.8 * s, Math.max(0.5 * hr, top.distanceTo(hb) * 0.7), r.torsoD * 0.8 * s); }
+    for (const L of this.limbs) { placeBetween(L.m, J[L.a], J[L.z]); const d = J[L.a].distanceTo(J[L.z]); L.m.scale.set(s, d / L.len, s); }
+    for (const q of this.joints) { q.m.position.copy(J[q.j]); q.m.scale.setScalar(q.rr * s); }
+    for (const c of this.creases) { const A = J[c.L.a], Z = J[c.L.z]; c.m.position.lerpVectors(A, Z, c.u); _kv.subVectors(Z, A).normalize(); c.m.quaternion.setFromUnitVectors(_kz.set(0, 0, 1), _kv); c.m.scale.set(c.rr * s, c.rr * s, c.rr * s * 1.4); }
+    for (const h of this.hands) { h.m.position.copy(J[h.j]); h.m.scale.setScalar(r.fa * 1.25 * s); }
+    for (const f of this.feet) { f.m.position.copy(J[f.j]); f.m.position.y += r.sh * 0.55 * s; f.m.quaternion.setFromUnitVectors(_kz.set(0, 0, 1), J.F); f.m.scale.set(r.sh * 1.05 * s, r.sh * 0.48 * s, r.sh * 1.75 * s); } // (flat paddles)
+    const hq = this.headM.quaternion, c = this.headM.position;
+    for (const e of this.eyes) { e.m.position.copy(c).add(_kv.set(e.sx * 0.38, -0.18, 0.86).applyQuaternion(hq).multiplyScalar(hr)); e.m.scale.setScalar(0.085 * hr); }
+    for (const t of this.tufts) { _kv.set(t.x, 0.9, t.z).normalize(); t.m.position.copy(c).add(_kw.copy(_kv).multiplyScalar(t.tie ? 1.02 : 0.97).applyQuaternion(hq).multiplyScalar(hr)); t.m.quaternion.copy(hq).multiply(_kq.setFromEuler(_ke.set(-t.tilt, 0, t.x * 2)));
+      if (t.tie) { t.m.position.add(_kw.set(0, 0.08 * hr, 0).applyQuaternion(hq)); t.m.scale.setScalar(t.w * hr); t.m.rotateX(Math.PI / 2); } else { t.m.translateY(t.len * hr * 0.4); t.m.scale.set(t.w * hr * 1.3, t.len * hr * 1.4, t.w * hr * 1.3); } }
+  }
+  dispose() { R.actors.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of this.mats) { const i = inkMats.indexOf(m); if (i >= 0) inkMats.splice(i, 1); m.dispose(); } this.eyeMat.dispose(); }
+}
+
 // a child's body at rest and walking: arms that hang and swing (no sword stance), a toddler's arms up for balance, the head turned to look
 const _kp = basePose();
 function kidPose(e, out) {
@@ -45,6 +126,7 @@ function kidPose(e, out) {
   if (v > 0.05) { const g = gaitAt(v), R = footAt(e.runPhase, g), L = footAt(e.runPhase + Math.PI, g); out.fRz = R[0] * legK; out.fRy = R[1] * legK; out.fLz = L[0] * legK; out.fLy = L[1] * legK; out.hy = g.hy * legK + g.bob * legK * Math.abs(Math.sin(e.runPhase)); out.yaw = Math.sin(e.runPhase) * 0.12 * mv; out.cYaw = -out.yaw * 1.2; }
   else { out.fRz = 0.02; out.fLz = -0.02; out.hy = -0.005 * Math.sin(e.time * 1.7); }
   out.fRx = (tod ? 0.13 : 0.1) * legK; out.fLx = -out.fRx;
+  if (e.fig instanceof BabyFigure) { out.fRx = 0.2 * legK; out.fLx = -out.fRx; out.hy = (out.hy || 0) - 0.07 * legK; } // (a baby's legs bowed: the feet wide, the hips low, so the knees bend out)
   out.rR = b.sw + 0.04; out.aR = 1.38 + (0.42 + 0.5 * run) * sw * mv; out.yR = hang + 0.1 * run; out.rL = b.sw + 0.04; out.aL = -1.38 + (0.42 + 0.5 * run) * sw * mv; out.yL = hang + 0.1 * run;
   out.lean = 0.04 + 0.22 * run;
   if (tod) { // a toddler: arms up and out for balance, a wide stance, the whole body rocking over each foot, leaning into the walk
@@ -58,7 +140,7 @@ function kidPose(e, out) {
 class Kid {
   constructor(hero, age, o = {}) {
     const A = KID_AGES[age]; Object.assign(this, { hero, age, k: A.k, scale: A.s, walk: A.walk, run: A.run || A.walk, x: o.x || 0, y: o.y || 0, z: o.z || 0, yaw: o.yaw || 0, vx: 0, vz: 0, time: 0, runPhase: 0, sway: 0, act: null, post: null, lookAt: null, bounds: o.bounds || null, world: !!o.world, net: null });
-    const { fig, build } = kidFigure(hero, A.k); this.fig = fig; this.build = build;
+    if (A.baby) { this.fig = new BabyFigure(hero, age); this.build = this.fig.build; } else { const { fig, build } = kidFigure(hero, A.k); this.fig = fig; this.build = build; } // (a baby's own body; the older children the heroes', younger)
     this.anim = new Animator(); this.J = newJoints(); this.anim.setProc(kidPose, 0.001); this.anim.update(0, this); solveRig(this, this.J);
   }
   // move toward a wanted velocity (world xz, m/s), with the body's own acceleration; collide with the set's bounds or the town
@@ -92,11 +174,34 @@ Kid.cull = true;
 const _kidFr = new THREE.Frustum(), _kidM = new THREE.Matrix4(), _kidS = new THREE.Sphere();
 function kidSeen(k) { const c = R.camera; c.updateMatrixWorld(); _kidM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); _kidFr.setFromProjectionMatrix(_kidM); _kidS.center.set(k.x, (k.y || 0) + 0.9 * (k.scale || 1), k.z); _kidS.radius = 1.6 * (k.scale || 1); return _kidFr.intersectsSphere(_kidS); } // (a generous sphere: the camera's last frame, and the cloth and the blade reach past the body)
 
-// a grown figure for the parents, the priest and the townsfolk in a memory (the old ink bodies: lit from behind, they read as silhouettes)
+// a grown figure for the parents, the priest and the townsfolk in a memory: Tombaugh's own people (cast.js), each a seeded person of their own
+// (2026-11-04, the user: "The characters around also look extremely generic", FB-1214; they were the old capsule mannequins in five builds).
+// A family is the same people from the birth to the wedding: each role's seed is the first from its own start that gives that role (a
+// woman or a man, of that age), so his mother is always his mother. Each has a build, a height, clothes, hair, a stance and the cast's own
+// small life when still (castPersonaOn: the weight shifting, a look round); the priest is the cast's priest. The eyes never the taken's blue
+const FOLK = { mom: [true, ['young', 'adult']], dad: [false, ['adult', 'middle']], granma: [true, ['old']], granpa: [false, ['old']], guest: [null, ['young', 'adult', 'middle', 'old']] };
+// the two families are drawn first and in one fixed order, each seed used once, so the same eight people come back in every memory and on
+// every play, whichever memory asks first; an age is matched only where cast.js gives its people one (2026-11-05: not yet on main)
+const _folkSeeds = {}, _folkUsed = new Set(); let _folkDrawn = false;
+function folkSeed(key) { // key: 'clyde.mom', 'vee.granpa' ... (the family, the role)
+  if (!_folkDrawn) { _folkDrawn = true; for (const fam of ['clyde', 'vee']) for (const role of ['mom', 'dad', 'granma', 'granpa']) folkSeed(fam + '.' + role); }
+  if (_folkSeeds[key]) return _folkSeeds[key]; const [fam, role] = key.split('.'), [fem, ages] = FOLK[role] || FOLK.guest; let s = 101; for (const ch of key) s = (s * 31 + ch.charCodeAt(0)) % 9973; const s0 = s;
+  for (let n = 0; n < 4000; n++, s++) { const p = castTownsfolk(s); if (!_folkUsed.has(s) && (fem === null || p.fem === fem) && (!p.age || ages.includes(p.age)) && !p.hoodUp && !p.hat && !p.cap && !p.bag && ['tee', 'jacket', 'coat', 'longcoat'].includes(p.top) && p.legs !== 'coveralls' && p.legs !== 'cargo') { _folkUsed.add(s); return (_folkSeeds[key] = s); } } // (dressed for a family's day, HQ 2026-11-04: no hats indoors, no work clothes, no bags; a wardrobe per occasion asked of cast.js)
+  while (_folkUsed.has(s0 + n)) n++; _folkUsed.add(s0 + n); return (_folkSeeds[key] = s0 + n); }
+// what each one wears for the day (HQ, 2026-11-04: "home clothes at the birth and the first steps, their best at the wedding, no work hats
+// indoors"): cast.js's wardrobe on the seed's own person (castTownsfolk's o.wear: the face, build and stance stay the seed's)
+function folkWear(seed, fem, occasion) {
+  if (occasion === 'best') return { top: fem ? (seed % 2 ? 'longcoat' : 'coat') : (seed % 3 ? 'coat' : 'jacket'), legs: fem && seed % 3 === 0 ? 'skirt' : 'trousers', hat: null, bag: null, hoodUp: false };
+  return { top: ['tee', 'hoodie', 'jacket'][seed % 3], legs: 'trousers', hat: null, bag: null, hoodUp: false };
+}
 class Extra {
-  constructor(build, o = {}) {
-    Object.assign(this, { x: o.x || 0, y: o.y || 0, z: o.z || 0, yaw: o.yaw || 0, scale: o.scale || 1, time: 0, build: BUILD[build] || BUILD.player });
-    this.anim = new Animator(); this.J = newJoints(); this.fig = new Figure(this.build, { rim: o.rim || '#efe8d8', weapon: 'none', accessories: o.acc || [] });
+  constructor(who, o = {}) {
+    Object.assign(this, { x: o.x || 0, y: o.y || 0, z: o.z || 0, yaw: o.yaw || 0, scale: o.scale || 1, time: 0, vx: 0, vz: 0, runPhase: 0, stancePose: A.CAST_REST });
+    this.anim = new Animator(); this.J = newJoints();
+    if (who === 'priest') { this.build = BUILD.priest; this.fig = new CastFigure(this.build, { cast: 'priest', rim: o.rim || '#efe8d8', eyes: '#e8e0d8', weapon: 'none' }); }
+    else if (typeof CastFigure !== 'undefined' && who.includes('.')) { const seed = folkSeed(who), P = castTownsfolk(seed); P.seed = seed; this.build = BUILD[P.build] || BUILD.player; this.scale = o.scale || P.scale; this.folk = P;
+      this.fig = new CastFigure(this.build, { cast: 'townsfolk', castOpts: { seed, district: o.district || 'home', wear: folkWear(seed, P.fem, o.wear || 'home') }, rim: o.rim || '#efe8d8', eyes: '#e8e0d8', weapon: 'none' }); }
+    else { this.build = BUILD[who] || BUILD.player; this.fig = new Figure(this.build, { rim: o.rim || '#efe8d8', weapon: 'none', accessories: o.acc || [] }); }
     this.hold(o.pose || PD({ rR: 0.24, aR: 80, yR: -0.52, rL: 0.24, aL: -80, yL: -0.52 }));
   }
   hold(p, blend = 0.001) { this.anim.setProc((e, out) => copyPose(p, out), blend); }
@@ -209,8 +314,8 @@ const Prologue = {
   start(at) {
     Menu.close(); Sound.init(); this.live = true; this.i = -1; this.montage = Descent.on(); this.hero = null; this.partnerHero = null; this.otherDone = -1;
     Game.mode = 'prologue'; Game.state = 'cutscene'; Player.visible = false; Enemies.reset(); Threats.reset(); FX.reset();
-    ProUI.show(true); ProUI.fade(1); ProUI.set('.pu-skip', 'ESC · SKIP THIS MEMORY', true);
-    if (this.keys) removeEventListener('keydown', this.keys, true); this.keys = (e) => { if (!this.live) return; if (e.code === 'Escape' && Game.state === 'cutscene') { e.preventDefault(); e.stopPropagation(); this.skip(); } };
+    ProUI.show(true); ProUI.fade(1); ProUI.set('.pu-skip', `${Input.label('pause')} · SKIP THIS MEMORY`, true);
+    if (this.keys) removeEventListener('keydown', this.keys, true); this.keys = (e) => { if (!this.live) return; if (e.code === 'Escape' && Game.state === 'cutscene') { e.preventDefault(); e.stopPropagation(); this.skipAt = performance.now(); this.skip(); } };
     addEventListener('keydown', this.keys, true);
     if (at === undefined) this.go(0);
   },
@@ -262,6 +367,9 @@ const Prologue = {
     const mont = this.montage && Descent.SLOTS[M.def.id]; if (mont) Descent.drive(M);
     M.def.tick(M, dt, this);
     { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = mont ? 'hidden' : ''; } // (a watched montage shows no HUD)
+    // the skip on the pause press of any device (2026-11-04, the story lane: on a pad there was no skip and the label named a key the player
+    // hasn't got): the label in the device's own words, the press taken here (Esc's own keydown above, which a pad never sends)
+    if (Game.state === 'cutscene') { ProUI.set('.pu-skip', `${Input.label('pause')} · SKIP THIS MEMORY`, true); if (Input.take('pause', 0.3) && performance.now() - (this.skipAt || 0) > 400) { this.skipAt = performance.now(); this.skip(); return; } }
     if (mont) { ProUI.set('.pu-prompt', ''); if (Descent.due(M) && !(this.coop && Net.guest_)) { if (M.def.id === 'wedding') { this.fin(); this.finish(); } else { ProUI.fade(1); this.next(); } return; } } // (co-op: the host's clock cuts for both; a guest that gets there first holds its last frame for the host's 'go')
     for (const k of M.kids) k.update(dt);
     for (const x of M.extras) x.update(dt);
@@ -282,9 +390,9 @@ const Prologue = {
   fin() { if (this.coop) Net.send('ev', { t: 'pro', k: 'fin' }); }, // (the montage is watched together: its end, or either player's skip, ends it on both)
   next() { const i = this.i + 1; if (this.coop && Net.host_) Net.send('ev', { t: 'pro', k: 'go', i, h: this.hero }); this.go(i); },
   // (in the montage, a skip skips the whole of it)
-  skip() { const M = this.M; if (!M) return; if (this.montage && Descent.SLOTS[M.def.id]) { this.fin(); this.finish(); return; } if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
+  skip() { const M = this.M; if (!M) return; if (this.montage && Descent.SLOTS[M.def.id]) { this.fin(); this.finish(true); return; } if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
   // the end of the montage: the chapel doors open on Chapel Square at 23:57, and the campaign takes over (no loading, the same set)
-  finish() {
+  finish(skipped = false) {
     Descent.song(false); { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = ''; }
     this.leave(); this.live = false; removeEventListener('keydown', this.keys, true); ProUI.set('.pu-wait', ''); ProUI.set('.pu-skip', '', false);
     Player.visible = true; Player.scale = 1; if (this.hero) Player.setHero(this.hero, true);
@@ -292,6 +400,17 @@ const Prologue = {
     const P = Player; P.x = -19.5; P.z = 44.5; P.yaw = 1.9; Cam.yaw = P.yaw - Math.PI; Cam.look.set(P.x, 1.3, P.z); Cam.pos.set(P.x - Math.sin(P.yaw) * 4, 2.6, P.z - Math.cos(P.yaw) * 4);
     setTimeout(() => { ProUI.fade(0); setTimeout(() => ProUI.show(false), 1000); }, 60);
     Music.stop(4);
+    if (!skipped) this.doors(P); // (a skip lands straight in play)
+  },
+  // the chapel doors open (docs/FIRSTHOUR.md staging 6, HQ 2026-11-04): a composed shot held a breath, wider and higher behind the two of them,
+  // the square, the lanterns on the chapel's wall and the Heart over the roofs ahead; then it glides home to the play camera (rule 5: a
+  // composed shot that glides back, the player's yaw never turned). The player has the controls all along: a move releases it at once
+  doors(P) {
+    const F = new V3(Math.sin(P.yaw), 0, Math.cos(P.yaw)), pos = new V3(P.x - F.x * 7.5, 3.8, P.z - F.z * 7.5), look = new V3(P.x + F.x * 14, 5.2, P.z + F.z * 14), t0 = performance.now(), cine = { menu: true, k: 1.2, pos, look, fovAdd: 6 };
+    Cam.pos.copy(P).setY(2.6).addScaledVector(F, -4); Cam.cine = cine;
+    const off = () => { if (Cam.cine === cine) Cam.cine = null; }, step = () => { if (Cam.cine !== cine) return; const st = Input.stick();
+      if (Math.hypot(st[0], st[1]) > 0.25 || performance.now() - t0 > 2200 || Game.mode !== 'campaign') { off(); return; } requestAnimationFrame(step); };
+    requestAnimationFrame(step); setTimeout(off, 2200); // (the held breath's end, whichever clock runs: a frame's, or the timer's alone)
   },
   // the link (net.js hands every 'pro' message here)
   net(m) {
@@ -354,6 +473,19 @@ const ProSound = {
 };
 
 // ── the camera: a composed shot that follows a point, gliding (no cut whip: cuts happen under black) ─────────────────────────────────────
+// the mother's face, drawn (HQ, 2026-11-07, on the birth's portrait: "a blank mask with a slot ... it reads like an icon or a robot rather
+// than a mother. Give her features in the pencil's own line"): the cast's heads carry no features (the rig's glint is the eye), so the
+// one face the story is about is drawn on, in ink: eyes soft and nearly closed, the brows lifted, a smile, the nose's one line, a strand
+// of hair across. On the sheet they're drawn in the pencil's ink key (js/pencil.js inks that colour as a line; lit, a dark face's ink
+// strokes were too faint for its edges), in the game's own look in dark ink. Laid on her face, square to it, while the portrait holds
+function momFace(key) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.strokeStyle = key ? '#ff00ff' : '#1a1210'; g.lineCap = g.lineJoin = 'round';
+  const arc = (pts, w) => { g.lineWidth = w * 1.6; g.beginPath(); g.moveTo(pts[0], pts[1]); g.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); g.stroke(); };
+  for (const sx of [-1, 1]) { const x = 128 + sx * 46; arc([x - 24, 116, x, 130, x + 24, 116], 7); for (const k of [-14, 0, 14]) arc([x + k, 125, x + k * 1.3, 133, x + k * 1.5, 138], 3); arc([x - 26, 88, x + sx * 4, 78, x + 26, 86], 6); }
+  arc([128, 128, 120, 158, 134, 166], 4); arc([94, 192, 128, 214, 162, 190], 7); arc([102, 188, 104, 194, 98, 198], 3); arc([154, 188, 152, 194, 158, 198], 3);
+  arc([52, 22, 128, 30, 112, 78], 2.2); arc([70, 18, 140, 34, 128, 70], 1.6); // (a strand fallen across the brow: thin and curling, the hair's weight; straight and thick it read as a scar, HQ)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false, depthTest: false })); }
+const _fx = new V3(), _fy = new V3(), _fm = new THREE.Matrix4();
 function shot(pos, look, k = 2.5, fov = 0, roll = 0) { Cam.cine = { menu: true, k, pos, look, fovAdd: fov, roll }; }
 function cutTo(pos, look) { Cam.pos.copy(pos); Cam.look.copy(look); }
 // the stick, in the shot's own frame: right on screen is right, up is away from the camera
@@ -495,6 +627,8 @@ const MEMORIES = [
   // find her face and hold it (Storyboard, "Birth"; the user, FB-723: "none of my ideas are conveyed in it"; LORE: a cheap colony carries its
   // babies "in pods mounted on the mother's belly, connected to her"; "Smooth, painless; everyone celebrates. Extremely brief and funny") ──
   { id: 'birth', fadeIn: 700, tail: 1.6, song: 'lullaby',
+    // the sheet's pool of light (js/pencil.js focusAt): the pod while it opens, then him; none in his own eyes (the flood is that frame's light)
+    focus: (M) => (M.f.pov ? null : M.t < 9.8 ? M.f.pc : M.me && new V3(M.me.x, M.me.y + 0.2, M.me.z)),
     // (born the same night, 2026-10-12, the user: "make them be born on the same day why not": she is 21 minutes older)
     stamp: (h) => (h === 'clyde' ? '7735-09-14 03:12:07' : '7735-09-14 02:51:30') + ' · POD ROW · BIRTH',
     enter(M, Pro) {
@@ -517,9 +651,10 @@ const MEMORIES = [
         K.box(M, 1.9, 0.42, 0.8, K.solid('#1a1418'), -0.6, 0.21, 0); const back = K.box(M, 0.2, 0.9, 0.8, K.solid('#1a1418'), -1.5, 0.75, 0); back.rotation.z = -0.45;
         K.box(M, 0.5, 0.7, 0.22, K.solid('#1d1c22'), 0.6, 1.3, -2.6); f.screen = K.box(M, 0.34, 0.2, 0.01, K.lit('#7adae6'), 0.6, 1.4, -2.48);
         K.box(M, 1.1, 2.1, 0.08, K.lit('#3a2a1c'), 2.6, 1.05, -2.0); }
-      f.mom = Pro.extra(M, he ? 'player' : 'dancer', { x: O.x - 0.6, y: O.y + 0.05, z: O.z - 0.05, yaw: Math.PI / 2 + 0.2, rim: he ? '#ffd9c0' : '#ffc8d0' });
-      f.dad = Pro.extra(M, he ? 'ronin' : 'gunner', { x: O.x + 0.6, y: O.y, z: O.z + 0.5, yaw: -Math.PI / 2 - 0.35, rim: he ? '#cfe0ff' : '#d8f0e0' });
-      f.gran = [Pro.extra(M, 'caster', { x: O.x + 2.3, y: O.y, z: O.z - 1.5, yaw: -Math.PI / 2 - 0.4, rim: '#e8dcc8' }), Pro.extra(M, he ? 'dancer' : 'player', { x: O.x + 2.75, y: O.y, z: O.z - 0.95, yaw: -Math.PI / 2 - 0.5, rim: '#e8d0c8' })];
+      const fam = he ? 'clyde' : 'vee'; // (the child's own family: the same people at the wedding)
+      f.mom = Pro.extra(M, fam + '.mom', { x: O.x - 0.6, y: O.y + 0.05, z: O.z - 0.05, yaw: Math.PI / 2 + 0.2, rim: he ? '#ffd9c0' : '#ffc8d0' });
+      f.dad = Pro.extra(M, fam + '.dad', { x: O.x + 0.6, y: O.y, z: O.z + 0.5, yaw: -Math.PI / 2 - 0.35, rim: he ? '#cfe0ff' : '#d8f0e0' });
+      f.gran = [Pro.extra(M, fam + '.granpa', { x: O.x + 2.3, y: O.y, z: O.z - 1.5, yaw: -Math.PI / 2 - 0.4, rim: '#e8dcc8' }), Pro.extra(M, fam + '.granma', { x: O.x + 2.75, y: O.y, z: O.z - 0.95, yaw: -Math.PI / 2 - 0.5, rim: '#e8d0c8' })];
       f.mom.hold(PD({ hy: -0.5, lean: -24, hdP: 8, rR: 0.32, aR: 40, yR: -0.2, rL: 0.3, aL: -30, yL: -0.25, fRx: 0.16, fRz: 0.5, fLx: -0.16, fLz: 0.45 }));
       f.dad.hold(PD({ hy: -0.02, lean: 4, hdP: 6, rR: 0.16, aR: 70, yR: 0.42, rL: 0.16, aL: -70, yL: 0.42, fRx: 0.14, fRz: 0.1, fLx: -0.14, fLz: -0.1 })); // (hands on his head: the one who is not calm)
       for (const g of f.gran) g.hold(PD({ hdP: 10, rR: 0.2, aR: 20, yR: -0.25, rL: 0.2, aL: -20, yL: -0.25 }));
@@ -531,8 +666,8 @@ const MEMORIES = [
       const cable = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 12 }, () => new V3())), new THREE.LineBasicMaterial({ color: '#2a2630' })); cable.frustumCulled = false; M.root.add(cable);
       const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 10), K.lit('#e8dcc0')); M.root.add(mug); // (her tea: she is the calm one)
       Object.assign(f, { pod, seam, hinge, inner, tray, cable, mug, open: 0, slide: 0, vy: 0, vp: 0, gaze: 0, cal: 0, pov: false, nLines: 0, X: new V3(), Y: new V3(), Z: new V3(), pc: new V3() });
-      f.baby = M.me = Pro.kid(M, Pro.hero, 'baby', { x: O.x, y: O.y + 0.6, z: O.z, yaw: -Math.PI / 2 }); f.baby.scale = 0.26; // (a newborn, small enough to have come out of the pod)
-      f.baby.act = (e, out) => { const b = e.build; out.hy = -b.hipH * 0.55; out.lean = 0.7; out.hdP = 0.4; out.fRz = 0.25; out.fLz = 0.22; out.fRy = out.fLy = 0.12; out.rR = out.rL = 0.12; out.aR = 0.4; out.aL = -0.4; out.yR = out.yL = -0.15; };
+      f.baby = M.me = Pro.kid(M, Pro.hero, 'baby', { x: O.x, y: O.y + 0.6, z: O.z, yaw: -Math.PI / 2 }); f.baby.scale = 0.36; // (a newborn, ~45 cm on its own body: still small enough to have come out of the pod)
+      f.baby.act = (e, out) => { const b = e.build; out.hy = -b.hipH * 0.55; out.lean = 0.7; out.hdP = 0.4; out.fRz = 0.2; out.fLz = 0.18; out.fRy = out.fLy = 0.17; out.fRx = 0.08; out.fLx = -0.08; out.rR = out.rL = 0.1; out.aR = 0.55; out.aL = -0.55; out.yR = out.yL = 0.03; }; // (curled: the legs drawn up and out like a frog's, fists up by the face)
       f.baby.fig.setVisible(false);
       cutTo(new V3(O.x + 1.0, O.y + 1.1, O.z + 1.9), new V3(O.x - 0.3, O.y + 0.85, O.z - 0.1)); ProUI.letterbox(true);
     },
@@ -573,7 +708,7 @@ const MEMORIES = [
       } else { // ── the baby's eyes: you are the baby. Grey, upside down, shaking: find her face and hold it ──
         if (!f.pov) { f.pov = true; f.open = 1; f.dad.hold(PD({ hy: -0.06, lean: 34, hdP: 40, rR: 0.3, aR: 0, yR: -0.05, rL: 0.3, aL: 0, yL: -0.05, fRx: 0.16, fRz: 0.25, fLx: -0.16, fLz: -0.1 }), 0.4); f.mom.hold(PD({ hy: -0.15, lean: 20, hdP: 28, rR: 0.3, aR: 40, yR: 0, rL: 0.3, aL: -40, yL: 0, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: 0.1 }), 0.8); f.mom.x = O.x + 0.55; f.mom.z = O.z + 0.75; f.mom.yaw = Math.PI * 1.15; f.baby.fig.setVisible(false); f.povT = 0; }
         f.povT += dt; const dJ = f.dad.J; f.baby.x = (dJ.haR.x + dJ.haL.x) / 2; f.baby.y = (dJ.haR.y + dJ.haL.y) / 2 - 0.2; f.baby.z = (dJ.haR.z + dJ.haL.z) / 2;
-        const eye = new V3(f.baby.x, f.baby.y + 0.16, f.baby.z), toDad = new V3().subVectors(f.dad.J.head, eye);
+        const eye = new V3(f.baby.x, f.baby.y + 0.32, f.baby.z), toDad = new V3().subVectors(f.dad.J.head, eye);
         if (f.povT < dt * 1.5) { f.vy = Math.atan2(toDad.x, toDad.z); f.vp = Math.atan2(toDad.y, Math.hypot(toDad.x, toDad.z)); }
         const cal = f.cal, lk = Input.look(dt), st = Input.stick(), free = cal <= 0;
         if (free) { f.vy += lk[0] - st[0] * 1.6 * dt; f.vp = clamp(f.vp + lk[1] + st[1] * 1.2 * dt, -1.2, 1.3); }
@@ -582,20 +717,37 @@ const MEMORIES = [
         if (free && (f.gaze >= 1.25 || f.povT > 28)) { f.cal = 0.0001; ProSound.play('calib'); }
         if (!free) f.cal += dt;
         const k = clamp01(f.cal / 0.9), sh = (1 - k) * (6 - 4 * clamp01(f.gaze)), calK = Ease.inOutSine(k);
-        const look = free ? eye.clone().add(dir) : eye.clone().add(dir.lerp(toMom, calK));
-        Cam.cine = { menu: true, k: 30, pos: eye, look, fovAdd: 12, roll: 0 };
-        FX.keyLight(eye.x, eye.y + 0.4, eye.z, 2.2, '#fff4e8');
-        gl.style.filter = `grayscale(${1 - calK}) contrast(${lerp(1.35 + 0.3 * Math.sin(t * 7), 1, calK)}) brightness(${lerp(1.2, 1, calK)}) blur(${(1 - clamp01(f.povT / 4)) * 2.5 * (1 - calK)}px)`;
+        // found: the eyes settle on her face, framed as the portrait it is (the camera eased from his eye to in front of her face: the frame
+        // the colour floods out from; the brief, 2026-11-06: "no frame is composed"); before it, his eye where the dad holds him
+        // (his eye above the dad's hands, which hold him under the arms: below them the camera sat between the dad's fists; found, she turns
+        // her face to him)
+        const mJ = f.mom.J, faceP = mJ.head.clone().addScaledVector(mJ.faceF, 0.06), port = faceP.clone().addScaledVector(new V3(mJ.faceF.x, 0, mJ.faceF.z).normalize(), 0.48).add(new V3(0, -0.04, 0));
+        // (the dad leans over him, round the camera: out of the shot once her face is found, as a POV hides whoever is behind the lens)
+        f.dad.fig.setVisible(free || calK < 0.05);
+        if (!f.face) { f.face = momFace(typeof Pencil !== 'undefined' && Pencil.live); f.face.renderOrder = 10; f.face.visible = false; M.root.add(f.face); }
+        { const on = !free && calK > 0.02, s = f.mom.scale || 1, hr = f.mom.build.headR * s; f.face.visible = on; if (f.mom.fig.eye) f.mom.fig.eye.visible = !on;
+          if (on) { _fx.copy(mJ.cRt).addScaledVector(mJ.faceF, -mJ.cRt.dot(mJ.faceF)).normalize(); _fx.negate(); _fy.crossVectors(mJ.faceF, _fx); f.face.quaternion.setFromRotationMatrix(_fm.makeBasis(_fx, _fy, mJ.faceF));
+            f.face.position.copy(mJ.head).addScaledVector(mJ.faceF, hr * 1.02).addScaledVector(_fy, -hr * 0.2); f.face.scale.set(hr * 1.9, hr * 2.1, 1); } }
+        if (!free && !f.foundPose) { f.foundPose = true; f.mom.hold(PD({ hy: -0.15, lean: 6, hdP: -2, rR: 0.3, aR: 20, yR: -0.3, rL: 0.3, aL: -20, yL: -0.3, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: 0.1 }), 0.5); } // (her face up to his, her hands low and open for him: raised, at the lens, they hid her face)
+        if (!free) { const want = Math.atan2(eye.x - f.mom.x, eye.z - f.mom.z), d = Math.atan2(Math.sin(want - f.mom.yaw), Math.cos(want - f.mom.yaw)); f.mom.yaw += d * Math.min(1, dt * 5); }
+        const pos = free ? eye : eye.clone().lerp(port, calK), look = free ? eye.clone().add(dir) : eye.clone().add(dir).lerp(faceP, calK);
+        Cam.cine = { menu: true, k: 30, pos, look, fovAdd: lerp(12, -6, calK), roll: 0 };
+        // (the light: on his eye while he searches; found, a dimmer key from up and to one side, so her face has a lit side and a shade)
+        { const sx = -mJ.faceF.z, sz = mJ.faceF.x; FX.keyLight(pos.x + sx * 0.6 * calK, pos.y + 0.4 - 0.25 * calK, pos.z + sz * 0.6 * calK, lerp(2.2, 1.4, calK), '#fff4e8'); }
+        // the colour floods out from her face on the sheet, under the boot log's VISION · COLOUR, and is done in a second (HQ, 2026-11-07)
+        const pen = typeof Pencil !== 'undefined' && Pencil.live, fu = clamp01((f.cal - 0.3) / 1.0);
+        if (pen && !free && fu > 0) { const P = faceP.clone().project(R.camera); Pencil.flood = { x: P.x * 0.5 + 0.5, y: P.y * 0.5 + 0.5, r: 1.5 * Ease.outCubic(fu), a: 1 }; } else if (typeof Pencil !== 'undefined') Pencil.flood = null;
+        if (pen) gl.style.filter = `blur(${(1 - clamp01(f.povT / 4)) * 2.5 * (1 - calK)}px)`; else gl.style.filter = `grayscale(${1 - calK}) contrast(${lerp(1.35 + 0.3 * Math.sin(t * 7), 1, calK)}) brightness(${lerp(1.2, 1, calK)}) blur(${(1 - clamp01(f.povT / 4)) * 2.5 * (1 - calK)}px)`;
         gl.style.transform = `rotate(${180 * (1 - calK)}deg) translate(${crand(-sh, sh)}px, ${crand(-sh, sh)}px)`;
         if (free && f.povT > 4 && f.gaze < 0.1) ProUI.set('.pu-prompt', `${Touch.on ? 'DRAG' : 'MOUSE · ' + Input.label('fwd') + Input.label('left') + Input.label('back') + Input.label('right')} · LOOK AROUND`); else ProUI.set('.pu-prompt', '');
-        const bar = Math.round(clamp01(f.gaze / 1.3) * 8), lines = ['NEURAL IMPLANT · FIRMWARE 1.0.0', 'FIRMWARE SIGNED · PLUTO REGIONAL · VALID', 'MOTOR CONTROL ······ CALIBRATING', 'VESTIBULAR ········· ' + (free ? '▓'.repeat(bar) + '░'.repeat(8 - bar) : 'OK'), 'VISION ············· ' + (free ? 'GREYSCALE' : 'COLOUR'), 'HEARING ············ OK', 'KNOWLEDGE BANK ····· 0.0000001 %'];
+        const bar = Math.round(clamp01(f.gaze / 1.3) * 8), lines = ['NEURAL IMPLANT · FIRMWARE 1.0.0', 'FIRMWARE SIGNED · PLUTO REGIONAL · VALID', 'MOTOR CONTROL ······ CALIBRATING', 'VESTIBULAR ········· ' + (free ? '▓'.repeat(bar) + '░'.repeat(8 - bar) : 'OK'), 'VISION ············· ' + (fu > 0 ? 'COLOUR' : 'GREYSCALE'), 'HEARING ············ OK', 'KNOWLEDGE BANK ····· 0.0000001 %'];
         const n = Math.min(lines.length, Math.floor(f.povT / 0.55) + 1); if (n > f.nLines) { f.nLines = n; ProSound.play('boot', n); }
         ProUI.boot(lines.slice(0, n).join('\n') + (f.cal > 1.1 ? '\n\nHELLO.' : ''));
         if (f.cal > 3.4) Pro.done();
       }
     },
-    leave(M) { ProUI.boot(''); },
-    skip(M) { ProUI.boot(''); },
+    leave(M) { ProUI.boot(''); if (typeof Pencil !== 'undefined') Pencil.flood = null; },
+    skip(M) { ProUI.boot(''); if (typeof Pencil !== 'undefined') Pencil.flood = null; },
   },
   // ── 2 · first steps: he toddles to her and falls head-first just short; she looks at him, confused (Storyboard, "First Steps") ──
   // As Clyde you walk (too fast or too sharp a turn and you sit down); as Vee you draw on the wall while he comes. Co-op: each your own.
@@ -607,6 +759,16 @@ const MEMORIES = [
       const back = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.2), new THREE.MeshBasicMaterial({ color: '#2a1c17' })); back.position.set(O.x, O.y + 1.6, O.z - 3.49); M.root.add(back); // the wall they're seen against: warm, so the children read as shapes
       const rug = new THREE.Mesh(new THREE.CircleGeometry(1.8, 32), new THREE.MeshBasicMaterial({ color: '#24171a' })); rug.rotation.x = -Math.PI / 2; rug.position.set(O.x - 0.5, O.y + 0.005, O.z + 0.2); M.root.add(rug);
       K.box(M, 3.2, 0.06, 0.06, K.lit('#ffb060'), -2.2, 2.9, -3.45); K.box(M, 0.9, 1.6, 0.5, K.solid('#18141a'), -4.2, 0.8, -2.9); K.box(M, 0.4, 0.04, 0.3, K.lit('#ffe8c4'), -4.2, 1.62, -2.9);
+      { // a toddler's room worth drawing (2026-11-04, FB-1214: on the sheet it was a floor and a wall): a crib's slats, a low table, a stack of
+        // blocks, a ball, cushions against the wall, a porthole onto the street; round and simple shapes, clear of the walk from him to her
+        const d = K.solid('#1a1519'), d2 = K.solid('#141116'), add = (geo, mat, x, y, z, ry = 0, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(O.x + x, O.y + y, O.z + z); m.rotation.set(rx, ry, 0); M.root.add(m); return m; };
+        for (let i = 0; i < 9; i++) add(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 8), d, 2.55 + i * 0.12, 0.43, -1.15); for (const y of [0.12, 0.76]) add(new THREE.BoxGeometry(1.1, 0.06, 0.08), d2, 3.03, y, -1.15); // the crib's side
+        add(new THREE.BoxGeometry(1.1, 0.06, 0.62), d2, 3.03, 0.14, -1.45); for (const x of [2.5, 3.56]) add(new THREE.BoxGeometry(0.07, 0.82, 0.62), d2, x, 0.41, -1.45);
+        add(new THREE.BoxGeometry(0.9, 0.05, 0.6), d, 3.3, 0.4, 1.7, 0.3); for (const [x, z] of [[-0.36, -0.22], [0.36, -0.22], [-0.36, 0.22], [0.36, 0.22]]) add(new THREE.CylinderGeometry(0.03, 0.03, 0.38, 8), d2, 3.3 + x * 0.95 - z * 0.3, 0.19, 1.7 + z + x * 0.3); // a low table
+        for (const [x, y, z, r, sz] of [[2.2, 0.07, 0.5, 0.2, 0.14], [2.36, 0.07, 0.55, -0.3, 0.14], [2.28, 0.21, 0.52, 0.6, 0.13], [2.5, 0.07, 0.3, 0.1, 0.12]]) add(new THREE.BoxGeometry(sz, sz, sz), d, x, y, z, r); // blocks
+        add(new THREE.SphereGeometry(0.16, 20, 14), d, -1.9, 0.16, -1.5); // a ball
+        for (const [x, r] of [[-2.9, 0.2], [-2.35, -0.15]]) { const c = add(new THREE.SphereGeometry(0.34, 20, 14), d2, x, 0.2, -3.15, r); c.scale.set(1, 0.6, 0.55); } // cushions
+        const port = add(new THREE.CircleGeometry(0.45, 36), K.lit('#3a2c24'), -1.4, 1.95, -3.47); add(new THREE.TorusGeometry(0.45, 0.06, 8, 36), d2, -1.4, 1.95, -3.46); add(new THREE.BoxGeometry(0.9, 0.04, 0.04), d2, -1.4, 1.95, -3.45); } // a porthole
       f.wall = drawWall(M, 2.6, 1.05, 1.5, 0.7, -3.48); f.u = 0.4; f.v = 0.4; f.wob = 0; f.fallT = -1; f.turnT = -1; f.plopT = -1;
       const he = Pro.hero === 'clyde';
       f.clyde = Pro.kid(M, 'clyde', 'toddler', { x: O.x - 3.2, y: O.y, z: O.z + 1.6, yaw: 1.2, bounds: [O.x - 4.6, O.x + 4.6, O.z - 3.1, O.z + 3.1] });
@@ -622,7 +784,12 @@ const MEMORIES = [
       // the camera: low, at their height, between them; closer when he falls
       const w = he ? 0.4 : 0.72, mx = lerp(C.x, V.x, w), mz = lerp(C.z, V.z, w), close = f.fallT >= 0 ? Ease.inOutSine(clamp01(f.fallT / 1.2)) : 0; // (the shot leans toward the player's own child)
       const sep = Math.hypot(C.x - V.x, C.z - V.z);
-      shot(new V3(lerp(mx + 0.2, V.x - 0.7, close), O.y + lerp(0.7, 0.5, close), lerp(mz + 1.5 + Math.min(sep, 4) * 0.45, V.z + 1.6, close)), new V3(lerp(mx, V.x - 0.4, close), O.y + 0.38, mz - 0.4), 2.2, -4);
+      // composed (D, 2026-11-07: the wide two-shot was a near-empty sheet, him a sliver at the edge, her a speck): over his shoulder at a
+      // toddler's height, his back the frame's dark foreground on the left third, her at the wall beyond him; as he nears, the shot holds
+      // on her (the separation eases it in); closer when he falls
+      const dx = (V.x - C.x) / (sep || 1), dz = (V.z - C.z) / (sep || 1), back = 0.75 + Math.min(sep, 4) * 0.12;
+      const ox = C.x - dx * back - dz * 0.6, oz = C.z - dz * back + dx * 0.6, lx = lerp(C.x, V.x, 0.62), lz = lerp(C.z, V.z, 0.62);
+      shot(new V3(lerp(ox, V.x - 0.7, close), O.y + lerp(0.55, 0.5, close), lerp(oz, V.z + 1.6, close)), new V3(lerp(lx, V.x - 0.4, close), O.y + lerp(0.4, 0.38, close), lerp(lz, mz - 0.4, close)), 2.2, -4);
       // her crayon: the player's stick (Vee), or a scribble of her own (Clyde's side), or the link (co-op)
       if (!he) { const st = Input.stick(), mv = Math.hypot(st[0], st[1]) > 0.15; f.u = clamp(f.u + st[0] * 0.4 * dt, 0.05, 0.95); f.v = clamp(f.v + st[1] * 0.4 * dt, 0.08, 0.92); if (f.turnT < 0 && (mv || holding('attack'))) { f.wall.draw(f.u, f.v); ProSound.play('scribble', 1, 0.07); } else f.wall.lift(); M.myAct = `${f.u.toFixed(3)},${f.v.toFixed(3)},${mv || holding('attack') ? 1 : 0}`; if (M.t > 2 && M.t < 7) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : 'MOVE'} · DRAW`); else ProUI.set('.pu-prompt', ''); }
       else if (coop && M.otherAct) { const [u, v, d] = M.otherAct.split(',').map(Number); f.u = u; f.v = v; if (d) f.wall.draw(u, v); else f.wall.lift(); }
@@ -704,7 +871,8 @@ const MEMORIES = [
         if (f.runT > 0.8) { const tx = (C.x + V.x) / 2, tz = (C.z + V.z) / 2 + 3.2, sp = gone ? -2 : 2.6; f.dr.x += clamp(tx - f.dr.x, -sp * dt * 2, sp * dt * 2); f.dr.z += gone ? 3 * dt : clamp(tz - f.dr.z, -sp * dt, sp * dt); f.dr.y = damp(f.dr.y, gone ? 7 : 2.6, 2, dt); }
         f.dr.g.position.set(f.dr.x, Y + f.dr.y + Math.sin(M.t * 3) * 0.08, f.dr.z); FX.keyLight(f.dr.x, Y + f.dr.y - 0.4, f.dr.z, 1.1, Math.sin(M.t * 14) > 0 ? '#ff3a3a' : '#5ab0ff'); f.dr.eye.material.color.set(Math.sin(M.t * 14) > 0 ? '#ff3a3a' : '#5ab0ff'); if (f.runT > 0.8 && !gone) ProSound.play('whir', 1, 0.9);
         if (away && f.runT < 4.5) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : Input.label('fwd')} · RUN`); else ProUI.set('.pu-prompt', '');
-        shot(new V3(me.x + 3.2, Y + 2.3, me.z + 5.2), new V3(me.x - 0.3, Y + 0.7, me.z - 3.5), 3, -2);
+        // closer (D, 2026-11-07: from 6 m behind they were specks; a camera leading them swung through the machine and the kids as they split)
+        shot(new V3(me.x + 1.7, Y + 1.5, me.z + 3.0), new V3(me.x - 0.2, Y + 0.8, me.z - 3.5), 3, -2);
         if (gone && !f.slow) { f.slow = true; f.slowT = 0; }
         if (f.slow) { f.slowT += dt; if (f.slowT > 1) { C.act = V.act = KP.laugh; } if (f.slowT > 3.2) Pro.done(); }
       }
@@ -916,8 +1084,8 @@ const MEMORIES = [
       const f = M.f, he = Pro.hero === 'clyde', X = -21;
       f.clyde = Pro.kid(M, 'clyde', 'adult', { x: X - 0.45, z: 38.5, yaw: Math.PI, world: true }); f.vee = Pro.kid(M, 'vee', 'adult', { x: X + 0.45, z: 38.5, yaw: Math.PI, world: true });
       M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde; f.phase = 'aisle'; f.line = -1;
-      f.priest = Pro.extra(M, 'caster', { x: X, z: 13.7, yaw: 0, rim: '#f2e6d0', acc: ['robe'] }); f.priest.hold(PD({ hdP: 8, rR: 0.3, aR: 30, yR: -0.25, rL: 0.3, aL: -30, yL: -0.25 }));
-      for (const [x, z, b, rim] of [[X - 5, 22, 'player', '#ffd9c0'], [X - 6.2, 22, 'ronin', '#cfe0ff'], [X + 5, 22, 'dancer', '#ffc8d0'], [X + 6.2, 22, 'gunner', '#d8f0e0']]) { const p = Pro.extra(M, b, { x, z, yaw: Math.PI, rim }); p.hold(PD({ hy: -0.45, lean: -6, fRz: 0.42, fLz: 0.42, fRx: 0.14, fLx: -0.14, rR: 0.25, aR: 30, yR: -0.42, rL: 0.25, aL: -30, yL: -0.42 })); } // their parents, in the pews
+      f.priest = Pro.extra(M, 'priest', { x: X, z: 13.7, yaw: 0, rim: '#f2e6d0' }); f.priest.hold(PD({ hdP: 8, rR: 0.3, aR: 30, yR: -0.25, rL: 0.3, aL: -30, yL: -0.25 }));
+      for (const [x, z, b, rim] of [[X - 5, 22, 'clyde.mom', '#ffd9c0'], [X - 6.2, 22, 'clyde.dad', '#cfe0ff'], [X + 5, 22, 'vee.mom', '#ffc8d0'], [X + 6.2, 22, 'vee.dad', '#d8f0e0']]) { const p = Pro.extra(M, b, { x, z, yaw: Math.PI, rim, wear: 'best' }); p.hold(PD({ hy: -0.45, lean: -6, fRz: 0.42, fLz: 0.42, fRx: 0.14, fLx: -0.14, rR: 0.25, aR: 30, yR: -0.42, rL: 0.25, aL: -30, yL: -0.42 })); } // their parents, in the pews
       // the chapel's end wall for the ceremony (the town's chapel stands open at the altar end): warm stone, a round window, candles
       { const wall = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 10.6), new THREE.MeshBasicMaterial({ color: '#2b1d16' })); wall.position.set(X, 5.3, 9.9); M.root.add(wall);
         const rose = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), SetKit.lit('#ffb65c')); rose.position.set(X, 6.6, 9.92); M.root.add(rose); const rg = glowSprite('#ffb65c', 7, 0.35); rg.position.set(X, 6.6, 10.1); M.root.add(rg);
