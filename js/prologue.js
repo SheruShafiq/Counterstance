@@ -15,6 +15,8 @@
 // k: how young (1 a toddler, 0 grown): shorter legs and arms, narrower shoulders, a bigger head, and none of the grown body's shape (her bust
 // and hips, his chest: the forms and the rows' lobes scaled out); s: the whole body's size. Heads into height: ~6 at 7, ~7 at 15.
 // The newborn and the toddler are babies, built as babies (BabyFigure below)
+// the age each memory's grown children are, for the bodies made ahead of its cut (Prologue.ahead)
+const AHEAD_AGE = { vending: 'child', robot: 'teen', walk: 'adult', proposal: 'adult', wedding: 'adult' };
 const KID_AGES = {
   baby: { k: 1, s: 0.44, walk: 0, baby: true }, toddler: { k: 1, s: 0.6, walk: 0.55, baby: true }, child: { k: 0.8, s: 0.7, walk: 1.5, run: 3.4 },
   teen: { k: 0.4, s: 0.93, walk: 1.6, run: 5 }, adult: { k: 0, s: 1, walk: 1.5, run: 5 },
@@ -164,13 +166,16 @@ class Kid {
   // Streets on the phone, the playthrough 2026-10-29, off-screen 97% of the walk) is rebuilt only while the camera can see it (rule 8: nothing
   // skipped in time, its cloth's speed reset when it comes back into view). Kid.cull = false for a script's own cameras
   update(dt) {
-    this.time += dt; this.anim.update(dt, this); solveRig(this, this.J); if (!Kid.cull || kidSeen(this)) this.fig.update(this.J, this); else this.fig.lastPos = null;
+    this.time += dt; this.anim.update(dt, this); solveRig(this, this.J); if (!Kid.ff && (!Kid.cull || kidSeen(this))) this.fig.update(this.J, this); else this.fig.lastPos = null;
     if (this.k > 0 && this.fig.ropes) for (const r of this.fig.ropes) if (r.band || r.strap) { r.tube.mesh.visible = false; if (r.clip) r.clip.visible = false; if (r.tab) r.tab.visible = false; } // (a child's clothes: no grown straps and ties trailing on the floor)
   }
   head() { return this.J.head; }
   dispose() { this.fig.dispose(); }
 }
 Kid.cull = true;
+// (while a memory is fast-forwarded under black, Prologue.sim: the bodies' poses and joints run every step, their meshes only on the first
+// frame shown; the join drew every body's skin and cloth for seconds nobody sees, the wedding's 2.5 s 200 ms at its cut, 2026-11-07)
+Kid.ff = false;
 const _kidFr = new THREE.Frustum(), _kidM = new THREE.Matrix4(), _kidS = new THREE.Sphere();
 function kidSeen(k) { const c = R.camera; c.updateMatrixWorld(); _kidM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); _kidFr.setFromProjectionMatrix(_kidM); _kidS.center.set(k.x, (k.y || 0) + 0.9 * (k.scale || 1), k.z); _kidS.radius = 1.6 * (k.scale || 1); return _kidFr.intersectsSphere(_kidS); } // (a generous sphere: the camera's last frame, and the cloth and the blade reach past the body)
 
@@ -205,7 +210,7 @@ class Extra {
     this.hold(o.pose || PD({ rR: 0.24, aR: 80, yR: -0.52, rL: 0.24, aL: -80, yL: -0.52 }));
   }
   hold(p, blend = 0.001) { this.anim.setProc((e, out) => copyPose(p, out), blend); }
-  update(dt) { this.time += dt; this.anim.update(dt, this); solveRig(this, this.J); this.fig.update(this.J, this); }
+  update(dt) { this.time += dt; this.anim.update(dt, this); solveRig(this, this.J); if (Kid.ff) this.fig.lastPos = null; else this.fig.update(this.J, this); }
   dispose() { this.fig.dispose(); }
 }
 
@@ -336,11 +341,23 @@ const Prologue = {
     Cam.cine = null; Game.state = 'cutscene'; Player.visible = false; Input.clear();
     if (def.place) { World.load(TOMBAUGH.find((p) => p.id === def.place)); }
     def.enter(M, this); if (this.montage) Descent.join(M, this); // (the montage: each memory joined at its key moment)
+    { const nx = MEMORIES[i + 1], age = nx && AHEAD_AGE[nx.id]; this.aheadQ = age ? ['vee', 'clyde'].map((h) => [h, KID_AGES[age].k]) : []; this.aheadPlace = this.montage && nx && nx.place ? TOMBAUGH.find((p) => p.id === nx.place) : null; this.placeAsked = false; }
     if (def.stamp) setTimeout(() => { if (this.M === M) ProUI.set('.pu-stamp', def.stamp(this.hero || 'vee'), true); }, 400);
-    setTimeout(() => { if (this.M === M) ProUI.fade(0); }, this.montage && Descent.SLOTS[def.id] ? 160 : def.fadeIn ?? 500);
+    if (this.montage && Descent.SLOTS[def.id]) this.link(M);
+    setTimeout(() => { const up = () => { if (this.M !== M) return; if (M.f.linking) { setTimeout(up, 16); return; } ProUI.fade(0); }; up(); }, this.montage && Descent.SLOTS[def.id] ? 160 : def.fadeIn ?? 500); // (the veil lifts once the set's programs are linked: link)
     if (this.montage) Music.stop(0.3); if (def.id === 'birth' && this.montage) Descent.song(true); // (localhost: the opening's own song, js/descent.js)
     if (def.song && Music.playing !== def.song && !this.montage) Music.play(def.song); // (the same tune carries on between memories of one age)
   },
+  // a memory's programs linked under the veil (HQ, 2026-11-07, QA: the vending's first frame drew 265 ms compiling 9 programs, and the birth's
+  // portrait 1.1 s compiling 7 for the room behind the first shot, frustum culled till then): everything in the scene compiled at the cut into
+  // the frame's own target (its key; the lights as the frame has them), the set and the children hidden and the veil held until each program
+  // is linked (KHR_parallel_shader_compile: off the thread, polled, Descent.linked; 3 s at most), so no frame waits on a link
+  link(M) { const r = R.renderer; if (!R.composer || M.f.linking) return; const rt = r.getRenderTarget(), mats = new Set(); r.setRenderTarget(R.composer.renderTarget1);
+    try { for (const m of r.compile(R.scene, R.camera)) mats.add(m); } catch (e) { return; } finally { r.setRenderTarget(rt); }
+    for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); } if (!mats.size) return;
+    const hid = [M.root, ...M.kids.map((k) => k.fig.group || k.fig.root).filter(Boolean)].filter((o) => o.visible); for (const o of hid) o.visible = false; M.f.linking = true;
+    const t1 = performance.now(), poll = () => { for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); }
+      if (mats.size && performance.now() - t1 < 3000 && this.M === M) { setTimeout(poll, 16); return; } for (const o of hid) o.visible = true; M.f.linking = false; }; poll(); },
   leave() {
     const M = this.M; if (!M) return; this.M = null; Descent.release(M);
     if (M.def.leave) M.def.leave(M, this);
@@ -365,6 +382,7 @@ const Prologue = {
     const M = this.M; if (!M) return;
     M.t += dt; if (Game.state === 'cutscene') Time.real += dt; // (the bodies' cloth and hair run on Time.real, which only a fight's tick moves)
     const mont = this.montage && Descent.SLOTS[M.def.id]; if (mont) Descent.drive(M);
+    this.ahead();
     M.def.tick(M, dt, this);
     { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = mont ? 'hidden' : ''; } // (a watched montage shows no HUD)
     // the skip on the pause press of any device (2026-11-04, the story lane: on a pad there was no skip and the label named a key the player
@@ -386,14 +404,24 @@ const Prologue = {
       if (both && M.doneT > (M.def.tail ?? 1.2)) { ProUI.fade(1); if (M.doneT > (M.def.tail ?? 1.2) + 1) { if (!this.coop || Net.host_) { this.next(); } } }
     }
   },
-  sim(M, dt) { M.t += dt; Time.real += dt; M.def.tick(M, dt, this); for (const k of M.kids) k.update(dt); for (const x of M.extras) x.update(dt); }, // (a memory's own clock, fast-forwarded under black: Descent.join)
+  // the next memory's bodies made ahead (HQ, 2026-11-07, QA's first-hour run: "Each next memory is built at the veil's cut, and the build
+  // outlasts the 0.18 s cover", the vending 755 ms, the robot's 753): each new age's body marched its head and made its skin in one go at the
+  // cut, 0.3-0.7 s a body. Now, while a memory plays, the next one's ages are built dry, one a frame (DressAhead on: the cold head and
+  // skin queued as steps, the dry body thrown away), and the steps run 4 ms a frame (js/dress.js); the cut's own build then finds them made
+  ahead() { const Q = this.aheadQ; if (DressAhead.q.length) { DressAhead.run(4); return; }
+    if (Q && Q.length) { const [h, k] = Q.shift(); DressAhead.on = true; try { kidFigure(h, k).fig.dispose(); } finally { DressAhead.on = false; } return; }
+    // (then the next memory's place, the robot's yard or the wedding's chapel, built by the Streamer a slice a frame: World.load takes it at the
+    // cut, js/streamer.js; it was 160 ms of each of those cuts)
+    const P = this.aheadPlace; if (!P || typeof Streamer === 'undefined' || World.layout === P) return;
+    if (!this.placeAsked) { this.placeAsked = true; Streamer.want(P, Campaign.clock); } if (Streamer.job) Streamer.slice(3); },
+  sim(M, dt) { M.t += dt; Time.real += dt; Kid.ff = true; try { M.def.tick(M, dt, this); for (const k of M.kids) k.update(dt); for (const x of M.extras) x.update(dt); } finally { Kid.ff = false; } }, // (a memory's own clock, fast-forwarded under black: Descent.join)
   fin() { if (this.coop) Net.send('ev', { t: 'pro', k: 'fin' }); }, // (the montage is watched together: its end, or either player's skip, ends it on both)
   next() { const i = this.i + 1; if (this.coop && Net.host_) Net.send('ev', { t: 'pro', k: 'go', i, h: this.hero }); this.go(i); },
   // (in the montage, a skip skips the whole of it)
   skip() { const M = this.M; if (!M) return; if (this.montage && Descent.SLOTS[M.def.id]) { this.fin(); this.finish(true); return; } if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
   // the end of the montage: the chapel doors open on Chapel Square at 23:57, and the campaign takes over (no loading, the same set)
   finish(skipped = false) {
-    Descent.song(false); { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = ''; }
+    Descent.song(false); { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = ''; } this.aheadQ = []; this.aheadPlace = null; DressAhead.q.length = 0;
     this.leave(); this.live = false; removeEventListener('keydown', this.keys, true); ProUI.set('.pu-wait', ''); ProUI.set('.pu-skip', '', false);
     Player.visible = true; Player.scale = 1; if (this.hero) Player.setHero(this.hero, true);
     Campaign.start(null, null, true);

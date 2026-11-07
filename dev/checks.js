@@ -1543,6 +1543,29 @@ check('prologue', () => {
   return { ok: off && end && teen && ids.length === MEMORIES.length, detail: `off: ${off ? 'straight in' : 'NOT straight in'}; memories ${ids.join(' → ')}; the teen at the robot: ${teen}; ends in ${Game.mode} at ${Campaign.place} ${Campaign.clockText()}, scale ${Player.scale}, the grown body back: ${Player.fig === fig0}` + errsOut() };
 });
 
+// ── The montage's cuts build nothing heavy (HQ, 2026-11-07, QA's first-hour run: "Each next memory is built at the veil's cut, and the
+// build outlasts the 0.18 s cover", 755-964 ms): every grown child's body is made ahead (no cold head march or skin inside a cut), the
+// robot's yard and the wedding's chapel arrive built by the Streamer, and each cut's set is drawn only once its programs are linked ──
+check('memory-cuts', () => {
+  const was = Settings.get('storyPrologue'), bad = [], cold = [], placed = [], shown = []; errs0(); let inGo = null;
+  const sb = window.buildSkin, sh = window.sheetHeadSteps, g0 = Prologue.go, wl = World.load;
+  window.buildSkin = function (w) { if (inGo) cold.push(inGo + ' skin ' + w); return sb.apply(this, arguments); };
+  window.sheetHeadSteps = function () { if (inGo && !DressAhead.on) cold.push(inGo + ' head'); return sh.apply(this, arguments); };
+  Prologue.go = function (i) { inGo = MEMORIES[i] && MEMORIES[i].id; try { return g0.call(this, i); } finally { inGo = null; } };
+  World.load = function (L) { if (inGo && L && L.kind === 'campaign') placed.push(L.id + (Streamer.ready && Streamer.ready.def === L ? ' built' : ' COLD')); return wl.apply(this, arguments); };
+  try {
+    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Player.setHero('vee', true);
+    Prologue.start(); Prologue.hero = 'vee'; Prologue.go(MEMORIES.findIndex((m) => m.id === 'birth')); let id = null, g = 0;
+    while (Prologue.live && g++ < 75 * 60) { __run(1 / 60); const M = Prologue.M; if (!M) continue;
+      if (M.def.id !== id) { id = M.def.id; shown.push([id, M.f.linking ? 'held' : 'drawn']); }
+      if (id === 'wedding' && M.t > 0.5) break; }
+    if (id !== 'wedding') bad.push(`the montage didn't reach the wedding (at ${id})`);
+  } finally { Object.assign(window, { buildSkin: sb, sheetHeadSteps: sh }); Prologue.go = g0; World.load = wl; window.__descent = false; window.__nosong = false; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); __run(0.2); }
+  if (cold.length) bad.push('built cold inside a cut: ' + cold.join(', '));
+  if (placed.length !== 2 || placed.some((p) => p.endsWith('COLD'))) bad.push('the places: ' + (placed.join(', ') || 'none loaded'));
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `no body built cold inside a cut; ${placed.join(', ')}; ${shown.filter(([, s]) => s === 'held').length} of ${shown.length} cuts held for their programs`) + errsOut() };
+});
+
 // ── The intro's sound (introsound.js, CS-030; FB-1211/1212, 2026-11-04: "No music currently playing during the intro, no sfx either to
 // speak of"): New Game's dive is heard (the air live, every haze layer's burst), the cut lands on the street, two hearts beat behind the
 // curtains while the choice waits, and the pick takes it all out on the white, before the birth's song (the graph let go) ──

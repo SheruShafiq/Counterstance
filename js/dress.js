@@ -457,17 +457,22 @@ function sheetHead(R, H, box, hS) {
   const [cy, L] = box, key = [R, cy, L, ...hS].map((v) => v.toFixed(5)).join(), C = H.geoCache || (H.geoCache = new Map());
   const g = new THREE.SphereGeometry(R, 96, 72), p = g.attributes.position; g.userData.grid = [96, 72];
   if (C.has(key)) { const K = C.get(key); p.array.set(K.pos); p.needsUpdate = true; g.userData.rad = K.rad; g.computeVertexNormals(); return g; }
+  if (DressAhead.on) { DressAhead.push(sheetHeadSteps(R, H, box, hS, key, C, p)); g.userData.rad = new Float32Array(97 * 73).fill(R); g.computeVertexNormals(); return g; } // (made ahead: a stand-in now, the march as steps)
+  const it = sheetHeadSteps(R, H, box, hS, key, C, p); while (!it.next().done); g.userData.rad = C.get(key).rad; g.computeVertexNormals(); return g;
+}
+function* sheetHeadSteps(R, H, box, hS, key, C, p) {
+  const [cy, L] = box;
   const d = new V3(), P = [0, 0, 0];
-  for (let i = 0; i < p.count; i++) {
+  for (let i = 0; i < p.count; i++) { if (i % 200 === 199) yield;
     d.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); headPoint(H, d.x, d.y, d.z, P);
     p.setXYZ(i, P[0] * L / hS[0], (cy + P[1] * L) / hS[1], P[2] * L / hS[2]);
   }
   // (and the surface's distance from the geometry's middle along each grid direction, for skullAt: the hair's cap and clumps)
   const rad = new Float32Array(97 * 73), fx = hS[0] / L, fy = hS[1] / L, fz = hS[2] / L, oy = -cy / L;
-  for (let i = 0; i <= 72; i++) for (let j = 0; j <= 96; j++) { const th = Math.PI * i / 72, ph = TAU * j / 96 - Math.PI / 2, x = Math.sin(th) * Math.sin(ph), y = Math.cos(th), z = Math.sin(th) * Math.cos(ph), at = (t) => headField(H, x * t * fx, oy + y * t * fy, z * t * fz);
+  for (let i = 0; i <= 72; i++) { yield; for (let j = 0; j <= 96; j++) { const th = Math.PI * i / 72, ph = TAU * j / 96 - Math.PI / 2, x = Math.sin(th) * Math.sin(ph), y = Math.cos(th), z = Math.sin(th) * Math.cos(ph), at = (t) => headField(H, x * t * fx, oy + y * t * fy, z * t * fz);
     let a = 0, b = 0; for (let t = R * 0.04; t < R * 3; t += R * 0.04) { if (at(t) > 0) { b = t; break; } a = t; }
-    if (b) for (let q = 0; q < 14; q++) { const m = (a + b) / 2; if (at(m) > 0) b = m; else a = m; } rad[i * 97 + j] = b ? (a + b) / 2 : a; }
-  g.userData.rad = rad; C.set(key, { pos: Float32Array.from(p.array), rad }); g.computeVertexNormals(); return g;
+    if (b) for (let q = 0; q < 14; q++) { const m = (a + b) / 2; if (at(m) > 0) b = m; else a = m; } rad[i * 97 + j] = b ? (a + b) / 2 : a; } }
+  C.set(key, { pos: Float32Array.from(p.array), rad });
 }
 // 2026-10-19: the sheet eyes are light on the face, not flat lenses hovering over it. Reuse the face's triangles and offset 0.2 mm.
 // Keep a patch large enough for the expressions and moving gaze; only its shader moves, never its surface away from the skin.
@@ -920,6 +925,10 @@ const SKIN = {
 };
 // columns round the torso (a multiple of 4: the hips part at its front and back), an arm, a leg (a leg's opening is half the torso's
 // ring and the seam under the crotch, so the seam's points are the leg's columns less half the torso's, and the hip's bridge is all quads)
+// a body made ahead (the prologue lane, 2026-11-07): while on, a figure's cold head and skin push their making here as steps and hand
+// back stand-ins (the figure built is a dry run, thrown away); run() then makes them a few ms at a time, into the caches the real build finds
+const DressAhead = { on: false, q: [], push(g) { this.q.push(g); },
+  run(ms) { const end = performance.now() + ms; while (this.q.length && performance.now() < end) { if (this.q[0].next().done) this.q.shift(); } return this.q.length; } };
 const SKIN_COLS = [32, 18, 24], SKIN_CACHE = new Map();
 // (the check sets it: every build then audits itself in full, as the bind's audit)
 let SKIN_AUDIT = false;
@@ -960,20 +969,29 @@ function polarRing(ph, rh, n, tab, o, NP) {
   }
 }
 
+// (the prologue lane, 2026-11-07: a body's first skin took 0.3-0.7 s in one go, a freeze at the montage's cuts, HQ: "build the next memory
+// ahead ... in small steps (a few ms a frame)". So it is made as steps, a yield between its statements: buildSkin runs them straight
+// through, the same numbers as before; DressAhead runs a few a frame)
 // ── making the skin (once per body): spec { b (the build), seat (the head's seat on its point), torso: { rows, vTop, round, off, sm,
 // v0, v1 }, neck (its girth), arm: { u0, u1, n, r(u, θ) }, leg: { u0, u1, n, r: [right, left] } } ──
-function buildSkin(who, sp) {
+function* buildSkinSteps(who, sp) {
   // Six rings spread the shoulder's curvature into the trunk; each hero keeps its own width and bind pose.
   const base = SKIN[who], D = sp.torso.rows.sheetBase ? {...base,k:[who==='clyde'?.042:.034,...base.k.slice(1)],bridge:[6,base.bridge[1]]} : base, b = sp.b, NC = sp.torso.rows.sheetDensity?.[1] || SKIN_COLS[0], NA_ = SKIN_COLS[1], NG = SKIN_COLS[2], NP = 96;
   // the bind pose: the rig's own solve, the arms out from the sides, the legs apart, all else at rest
   const pose = basePose(), La = (b.ua + b.fa) * 0.995, ae = D.arms[0] * Math.PI / 180, az = D.arms[1] * Math.PI / 180, la = D.legs * Math.PI / 180;
+  yield;
   Object.assign(pose, { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, grip: 0, bY: 0, bP: 0, bR: 0, lY: 0, lP: 0, eR: 0, eL: 0, kR: 0, kL: 0, flip: 0, sq: 1, aR: Math.PI / 2, aL: -Math.PI / 2 });
   // (the arms ae from straight down and az from straight ahead toward the side: the hand's target round the neck, as the rig reads it)
   { const fw = La * Math.sin(ae) * Math.cos(az), sd = b.sw + La * Math.sin(ae) * Math.sin(az); pose.rR = pose.rL = Math.hypot(fw, sd); pose.aR = Math.atan2(sd, fw); pose.aL = -pose.aR; pose.yR = pose.yL = -0.05 - La * Math.cos(ae); }
+  yield;
   pose.fRx = 0.1 + (b.hipH - 0.04) * Math.tan(la); pose.fLx = -pose.fRx; pose.fRz = pose.fLz = pose.fRy = pose.fLy = 0;
+  yield;
   const J = solveRig({ x: 0, y: 0, z: 0, yaw: 0, build: b, anim: { pose }, scale: 1 }, newJoints());
+  yield;
   const Rp = new V3(), Up = new V3(), Lt = pelvisFrame(J, Rp, Up), C = new V3(), T = new V3(), X = new V3(), Z = new V3(), tf = torsoFramer(J, Rp, Up, Lt, C, T, X, Z);
+  yield;
   const chain = (pts, rd) => new Chain().set(pts, rd), hu = new V3().subVectors(J.head, J.neck).normalize(), hc = J.head.clone().addScaledVector(hu, sp.seat);
+  yield;
   const ch = { armR: chain([J.shR, J.elR, J.haR], 0.05), armL: chain([J.shL, J.elL, J.haL], 0.05), legR: chain([J.hpR, J.knR, J.ftR], 0.07), legL: chain([J.hpL, J.knL, J.ftL], 0.07), neck: chain([J.neck.clone().addScaledVector(hu, -0.04), hc.clone().addScaledVector(hu, -0.03)], 0.01) };
   // the parts: each one's span of params, its frame at a param (into C, X, T, Z, as update() makes it), its ring (local x, z at θ)
   // the limbs' parents here (the chest's frame at the shoulders' height, the pelvis's: [right, up, forward]); each limb's first
@@ -981,11 +999,17 @@ function buildSkin(who, sp) {
   // a leg faces ahead as the tubes' did). Each ring's frame: that front swung the shortest way onto the ring's direction (in the bind
   // the chain is all but straight, so this is the frame Skin.limbs carries along it)
   const vs = 1 - 0.05 / b.torso; tf(vs); const pc = [X.clone(), T.clone(), Z.clone()], pp = [Rp.clone(), Up.clone(), new V3().crossVectors(Up, Rp)], lim = {};
+  yield;
   for (const nm of ['armR', 'armL', 'legR', 'legL']) { const P3 = nm[0] === 'a' ? pc : pp, t0 = ch[nm].at(0).t.clone(), X0 = swingTo(P3[1].clone().negate(), t0, P3[2], new V3()); X0.addScaledVector(t0, -t0.dot(X0)).normalize(); lim[nm] = { t0, X0, par: nm[0] === 'a' ? 0 : 1, tL: P3.map((a) => a.dot(t0)), xL: P3.map((a) => a.dot(X0)) }; }
+  yield;
   const limbAt = (nm) => { const c = ch[nm], l = lim[nm]; return (u) => { let at; if (u < 0) { at = c.at(0); C.copy(at.p).addScaledVector(at.t, u * c.L); } else { at = c.at(u * c.L); C.copy(at.p); } T.copy(at.t); swingTo(l.t0, T, l.X0, X); X.addScaledVector(T, -T.dot(X)).normalize(); Z.crossVectors(T, X); }; };
+  yield;
   const domed = (r, d, u0) => d ? (u, th) => r(u, th) * Math.sqrt(Math.max(0.02, 1 - Math.max(0, (u0 + d - u) / d) ** 2)) : r;
+  yield;
   const ring = (r) => (u, th, o) => { const q = r(u, th); o[0] = Math.cos(th) * q; o[1] = Math.sin(th) * q; return o; };
+  yield;
   const to = sp.torso, A = sp.arm, L = sp.leg;
+  yield;
   const parts = [
     { name: 'torso', p0: to.v0, p1: to.v1, n: to.rows.sheetDensity?.[0] || D.rows[0], dn: 96, at: tf, xz: (v, th, o) => torsoXZ(to.rows, to.vTop, to.round, v, th, to.off, to.sm, 1, 1, o), cols: NC, ph: 0 },
     // (the neck's frame faces the face: its 0 is the front, so its columns turn a quarter to meet the torso's, whose 0 is the right; its
@@ -998,9 +1022,10 @@ function buildSkin(who, sp) {
   ];
   // ── the field: each part's solid (frames at dense samples, its rings as radius tables), their smooth union ──
   const xz = [0, 0], NA = NP * 4, ph = new Float64Array(NA), rh = new Float64Array(NA);
+  yield;
   for (const q of parts) {
     const m = q.dn; q.dF = new Float64Array(m * 12); q.tab = new Float64Array(m * NP); q.lo = [1e9, 1e9, 1e9]; q.hi = [-1e9, -1e9, -1e9];
-    for (let i = 0; i < m; i++) {
+    for (let i = 0; i < m; i++) { if (i % 12 === 11) yield;
       const s = lerp(q.p0, q.p1, i / (m - 1)); q.at(s); putFrame(q.dF, i, C, X, T, Z); let rmax = 0;
       // (a limb's ring is its radius at each angle already; the torso's, a squared ellipse with lobes, is resampled to even angles)
       if (q.polar) for (let a = 0; a < NP; a++) { q.xz(s, a / NP * TAU, xz); rmax = Math.max(rmax, q.tab[i * NP + a] = Math.hypot(xz[0], xz[1])); }
@@ -1023,7 +1048,9 @@ function buildSkin(who, sp) {
     const x = dx * (F[a + 3] * g + F[o + 3] * f) + dy * (F[a + 4] * g + F[o + 4] * f) + dz * (F[a + 5] * g + F[o + 5] * f), z = dx * (F[a + 9] * g + F[o + 9] * f) + dy * (F[a + 10] * g + F[o + 10] * f) + dz * (F[a + 11] * g + F[o + 11] * f);
     return Math.max(Math.hypot(x, z) - radAt(q, k.i, f, Math.atan2(z, x)), cap);
   };
+  yield;
   const fs = new Float64Array(6), K = D.k;
+  yield;
   const fU = (px, py, pz) => { for (let k = 0; k < 6; k++) fs[k] = fieldOf(parts[k], px, py, pz); const f = smin(smin(smin(smin(fs[0], fs[1], K[3]), fs[2], K[0]), fs[3], K[0]), smin(fs[4], fs[5], K[2]), K[1]); return f; };
   // the union's gradient: central differences for the normals; forward, with the value at hand, to step onto the surface
   const grad = (p, out, f0) => { const h = 4e-4; if (f0 === undefined) return out.set(fU(p.x + h, p.y, p.z) - fU(p.x - h, p.y, p.z), fU(p.x, p.y + h, p.z) - fU(p.x, p.y - h, p.z), fU(p.x, p.y, p.z + h) - fU(p.x, p.y, p.z - h)).normalize(); return out.set(fU(p.x + h, p.y, p.z) - f0, fU(p.x, p.y + h, p.z) - f0, fU(p.x, p.y, p.z + h) - f0).normalize(); };
@@ -1043,17 +1070,25 @@ function buildSkin(who, sp) {
   // the shoulders, nearly flat) even rings jumped from the shoulder to the neck in one step, and the shoulder's opening with them
   { const q = parts[0], m = q.dn, sl = new Float64Array(m); for (let i = 1; i < m; i++) { const a = (i - 1) * 12, o = i * 12; let ds = 0; const dc = Math.hypot(q.dF[o] - q.dF[a], q.dF[o + 1] - q.dF[a + 1], q.dF[o + 2] - q.dF[a + 2]); for (let k = 0; k < NP; k++) ds = Math.max(ds, Math.hypot(dc, q.tab[i * NP + k] - q.tab[(i - 1) * NP + k])); sl[i] = sl[i - 1] + ds; }
     for (let r = 0, i = 0; r < q.n; r++) { const t = sl[m - 1] * r / (q.n - 1); while (i < m - 2 && sl[i + 1] < t) i++; q.rp[r] = lerp(q.p0, q.p1, (i + (t - sl[i]) / ((sl[i + 1] - sl[i]) || 1)) / (m - 1)); } }
+  yield;
   const F0 = new Float64Array(nS * 12); for (const q of parts) { q.F0 = new Float64Array(q.n * 12); for (let i = 0; i < q.n; i++) { q.at(q.rp[i]); putFrame(F0, q.k0 + i, C, X, T, Z); putFrame(q.F0, i, C, X, T, Z); } }
   // ── the vertices ──
   const PX = [], PY = [], PZ = [], Wt = [], GP = [], GR = [], FR = [], idx = [], p = new V3(), dir = new V3(), out = new V3();
+  yield;
   const addV = (v, w, gp = -1, gr = -1, fr = 0) => { PX.push(v.x); PY.push(v.y); PZ.push(v.z); for (let k = 0; k < 6; k++) Wt.push(w[k] || 0); GP.push(gp); GR.push(gr); FR.push(fr); return PX.length - 1; };
+  yield;
   const posOf = (i, o) => o.set(PX[i], PY[i], PZ[i]);
+  yield;
   const onGrid = (pi, i, j, w) => { const q = parts[pi], s = q.rp[i]; q.at(s); q.xz(s, j / q.cols * TAU + q.ph, xz); p.copy(C).addScaledVector(X, xz[0]).addScaledVector(Z, xz[1]); dir.copy(p).sub(C).normalize(); castOut(p, dir, out); return addV(out, w, pi, i); };
+  yield;
   const quad = (a, b2, c, d) => { idx.push(a, b2, c, b2, d, c); };
   // the torso's tube, on up the neck: its rings from the cut, then the neck's above the torso's top
   const to0 = parts[0], nk = parts[1]; let iCut = 0; for (let i = 0; i < to0.n; i++) if (Math.abs(to0.rp[i] - D.cut) < Math.abs(to0.rp[iCut] - D.cut)) iCut = i;
+  yield;
   const tubeRows = []; for (let i = iCut; i < to0.n; i++) tubeRows.push([0, i]);
+  yield;
   { const top = (to0.n - 1) * 12; for (let i = 0; i < nk.n; i++) { const o = i * 12; if ((nk.F0[o] - F0[top]) * hu.x + (nk.F0[o + 1] - F0[top + 1]) * hu.y + (nk.F0[o + 2] - F0[top + 2]) * hu.z > 0.015) tubeRows.push([1, i]); } }
+  yield;
   const tube = tubeRows.map(([pi, i]) => { const w = [0, 0, 0, 0, 0, 0]; if (pi === 1) w[1] = 1; else { const v = to0.rp[i], nw = to.v1 > 1 ? sstep(1.0, to.v1, v) : 0; w[0] = 1 - nw; w[1] = nw; } return Array.from({ length: NC }, (_, j) => onGrid(pi, i, j, w)); });
   // each limb's own rings, from where it's past its junction
   const limbs = {}; for (let pi = 2; pi < 6; pi++) { const q = parts[pi]; let i0 = 0; for (let i = 0; i < q.n; i++) if (Math.abs(q.rp[i] - q.start) < Math.abs(q.rp[i0] - q.start)) i0 = i; const w = [0, 0, 0, 0, 0, 0]; w[pi] = 1; limbs[q.name] = { i0, ids: [] }; for (let i = i0; i < q.n; i++) limbs[q.name].ids.push(Array.from({ length: q.cols }, (_, j) => onGrid(pi, i, j, w))); }
@@ -1069,10 +1104,13 @@ function buildSkin(who, sp) {
     rlo = Math.max(rlo, 2); rhi = Math.min(rhi, topR - 2); clo = Math.max(clo, -NC / 4 + 2); chi = Math.min(chi, NC / 4 - 2);
     return { rlo, rhi, clo, chi, mid };
   };
+  yield;
   const holes = [hole(2, 0), hole(3, NC / 2)];
   // the quad at row r, column j touches an opening
   const inHole = (r, j) => holes.some((h) => { const c = ((j - h.mid + NC * 1.5) % NC) - NC / 2; return r >= h.rlo - 1 && r <= h.rhi && c >= h.clo - 1 && c <= h.chi; });
+  yield;
   for (let r = 0; r < tube.length - 1; r++) for (let j = 0; j < NC; j++) if (!inHole(r, j)) quad(tube[r][j], tube[r][(j + 1) % NC], tube[r + 1][j], tube[r + 1][(j + 1) % NC]);
+  yield;
   for (const nm in limbs) { const g = limbs[nm].ids, nc = g[0].length; for (let i = 0; i < g.length - 1; i++) for (let j = 0; j < nc; j++) quad(g[i][j], g[i][(j + 1) % nc], g[i + 1][j], g[i + 1][(j + 1) % nc]); }
   // ── bridges: from an opening (loop A) to a limb's first ring (B), rings between them on the union's surface ──
   const dist = (a, c) => Math.hypot(PX[c] - PX[a], PY[c] - PY[a], PZ[c] - PZ[a]);
@@ -1128,8 +1166,10 @@ function buildSkin(who, sp) {
     for (let j = NC / 4; j <= NC * 3 / 4; j++) left.push(cutR[j]); left.push(...seam.slice().reverse());
     bridge(right, limbs.legR.ids[0], D.bridge[1], 0, 4); bridge(left, limbs.legL.ids[0], D.bridge[1], 0, 5);
   }
+  yield;
   const nV = PX.length, nb2 = Array.from({ length: nV }, () => new Set());
-  for (let t = 0; t < idx.length; t += 3) { const a = idx[t], c = idx[t + 1], e = idx[t + 2]; nb2[a].add(c).add(e); nb2[c].add(a).add(e); nb2[e].add(a).add(c); }
+  yield;
+  for (let t = 0; t < idx.length; t += 3) { if (t % 6000 === 5997) yield; const a = idx[t], c = idx[t + 1], e = idx[t + 2]; nb2[a].add(c).add(e); nb2[c].add(a).add(e); nb2[e].add(a).add(c); }
   // ── the triangles all wound one way, by their neighbours (each edge once each way: a closed surface's two sides, by its topology),
   // then turned to face out where most do. (Each turned out by itself, by the gradient, a fold in the surface stayed hidden: the
   // triangle turned over to face out, and its edges ran the same way as its neighbours') ──
@@ -1148,11 +1188,14 @@ function buildSkin(who, sp) {
   // what still folds untangled point by point. Over every body and 40 sculpting and tuning edits, none left (2026-10-06); the check
   // (dev/checks.js, suitSkin) builds the bodies and eight edits each run ──
   const nrm = (t, o) => { const a = idx[t * 3], c = idx[t * 3 + 1], e = idx[t * 3 + 2]; dir.set(PX[c] - PX[a], PY[c] - PY[a], PZ[c] - PZ[a]); out.set(PX[e] - PX[a], PY[e] - PY[a], PZ[e] - PZ[a]); return o.crossVectors(dir, out); };
+  yield;
   const free = []; for (let v = 0; v < nV; v++) if (FR[v]) free.push(v);
-  for (let it = 0; it < 80; it++) for (const v of free) { let x = 0, y = 0, z = 0; for (const u of nb2[v]) { x += PX[u]; y += PY[u]; z += PZ[u]; } const k = 1 / nb2[v].size; PX[v] = x * k; PY[v] = y * k; PZ[v] = z * k; }
+  yield;
+  for (let it = 0; it < 80; it++) { if (it % 3 === 2) yield; for (const v of free) { let x = 0, y = 0, z = 0; for (const u of nb2[v]) { x += PX[u]; y += PY[u]; z += PZ[u]; } const k = 1 / nb2[v].size; PX[v] = x * k; PY[v] = y * k; PZ[v] = z * k; } }
+  yield;
   { const FN = new Float64Array(nV * 3), fn0 = new V3(), q = new V3(), gq = new V3();
     for (let t = 0; t < idx.length / 3; t++) { nrm(t, fn0); for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; if (!FR[v]) continue; FN[v * 3] += fn0.x; FN[v * 3 + 1] += fn0.y; FN[v * 3 + 2] += fn0.z; } }
-    for (const v of free) {
+    let nf = 0; for (const v of free) { if (++nf % 15 === 0) yield;
       // (both ways along it, the first crossing each way; the one whose surface faces the way the film does, the nearer if both: the
       // nearer alone could be the far wall of a crease, between an arm held forward and the chest)
       posOf(v, p); dir.set(FN[v * 3], FN[v * 3 + 1], FN[v * 3 + 2]).normalize(); const f0 = fU(p.x, p.y, p.z); let best = null, bs = -1e9;
@@ -1166,18 +1209,22 @@ function buildSkin(who, sp) {
     } }
   // (each vertex's surface normal, kept, and made again where a vertex moves)
   const GN = new Float64Array(nV * 3), gOf = (v) => { posOf(v, dir); grad(dir, gn); GN[v * 3] = gn.x; GN[v * 3 + 1] = gn.y; GN[v * 3 + 2] = gn.z; }, fn = new V3(), gn = new V3();
+  yield;
   const relax = (vs, n) => { for (let it = 0; it < n; it++) for (const v of vs) { p.set(0, 0, 0); for (const u of nb2[v]) p.add(posOf(u, dir)); p.divideScalar(nb2[v].size); project(p, out); PX[v] = out.x; PY[v] = out.y; PZ[v] = out.z; } for (const v of vs) gOf(v); };
-  for (let v = 0; v < nV; v++) gOf(v);
+  yield;
+  for (let v = 0; v < nV; v++) { if (v % 800 === 799) yield; gOf(v); }
   // (a triangle a, b, c faces out: against its corners' normals; centre: also against the surface's normal at its middle, put on the
   // surface, where a big triangle across a crease can face aside while its corners agree)
   // (the surface's normal near a point: one Newton step onto it, the gradient there, by forward differences: eight field samples)
   const surfN = (q, o) => { let f = fU(q.x, q.y, q.z); grad(q, o, f); q.addScaledVector(o, -f); f = fU(q.x, q.y, q.z); return grad(q, o, f); };
+  yield;
   const cq0 = new V3(), cg0 = new V3(), faces = (a, b, c, centre) => {
     dir.set(PX[b] - PX[a], PY[b] - PY[a], PZ[b] - PZ[a]); out.set(PX[c] - PX[a], PY[c] - PY[a], PZ[c] - PZ[a]); fn.crossVectors(dir, out);
     if (fn.x * (GN[a * 3] + GN[b * 3] + GN[c * 3]) + fn.y * (GN[a * 3 + 1] + GN[b * 3 + 1] + GN[c * 3 + 1]) + fn.z * (GN[a * 3 + 2] + GN[b * 3 + 2] + GN[c * 3 + 2]) <= 0) return false;
     if (!centre || !(FR[a] || FR[b] || FR[c])) return true;
     cq0.set((PX[a] + PX[b] + PX[c]) / 3, (PY[a] + PY[b] + PY[c]) / 3, (PZ[a] + PZ[b] + PZ[c]) / 3); surfN(cq0, cg0); return fn.dot(cg0) > 0;
   };
+  yield;
   const folded = (centre) => { const bad = []; for (let t = 0; t < idx.length / 3; t++) if (!faces(idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2], centre)) bad.push(t); return bad; };
   // (a folded triangle whose quad was split along the wrong diagonal: split along the other, where both halves then face out)
   const flips = (list, centre) => {
@@ -1195,16 +1242,20 @@ function buildSkin(who, sp) {
     if (n) { for (const sV of nb2) sV.clear(); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], c = idx[t + 1], e = idx[t + 2]; nb2[a].add(c).add(e); nb2[c].add(a).add(e); nb2[e].add(a).add(c); } }
     return n;
   };
+  yield;
   let bad = folded();
-  for (let round = 0; round < 8 && bad.length; round++) { if (flips(bad)) { bad = folded(); if (!bad.length) break; } const near = new Set(); for (const t of bad) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; for (const u of [v, ...nb2[v]]) { if (FR[u]) near.add(u); for (const w2 of nb2[u]) if (FR[w2]) near.add(w2); } } relax([...near], 10); bad = folded(); }
+  yield;
+  for (let round = 0; round < 8 && bad.length; round++) { yield; if (flips(bad)) { yield; bad = folded(); if (!bad.length) break; } yield; const near = new Set(); for (const t of bad) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; for (const u of [v, ...nb2[v]]) { if (FR[u]) near.add(u); for (const w2 of nb2[u]) if (FR[w2]) near.add(w2); } } { const nr = [...near]; for (let q = 0; q < 10; q++) { relax(nr, 1); yield; } } bad = folded(); }
   // (what still folds: each free point of it moved, on the surface, to wherever round it its triangles are best opened out: the
   // smallest of their areas, signed by which way they face, made as large as it will go, from its neighbours' mean, a third of the
   // way to each neighbour, and small steps round it)
   const tri = new Map(); for (let t = 0; t < idx.length / 3; t++) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; if (FR[v]) { const l = tri.get(v); if (l) l.push(t); else tri.set(v, [t]); } }
+  yield;
   let centre = false; const cg = new V3(), cq = new V3(), tu = new V3(), tw = new V3(), worst = (v, x, y, z, nx, ny, nz) => { let m = 1e9; for (const t of tri.get(v) || []) { const q = [0, 1, 2].map((k) => idx[t * 3 + k]), P3 = q.map((w2) => w2 === v ? [x, y, z] : [PX[w2], PY[w2], PZ[w2]]), N3 = q.map((w2) => w2 === v ? [nx, ny, nz] : [GN[w2 * 3], GN[w2 * 3 + 1], GN[w2 * 3 + 2]]);
     const ux = P3[1][0] - P3[0][0], uy = P3[1][1] - P3[0][1], uz = P3[1][2] - P3[0][2], wx = P3[2][0] - P3[0][0], wy = P3[2][1] - P3[0][1], wz = P3[2][2] - P3[0][2], gx = N3[0][0] + N3[1][0] + N3[2][0], gy = N3[0][1] + N3[1][1] + N3[2][1], gz = N3[0][2] + N3[1][2] + N3[2][2], gl = Math.hypot(gx, gy, gz) || 1;
     const sx = uy * wz - uz * wy, sy = uz * wx - ux * wz, sz = ux * wy - uy * wx; m = Math.min(m, (sx * gx + sy * gy + sz * gz) / gl);
     if (centre) { cq0.set((P3[0][0] + P3[1][0] + P3[2][0]) / 3, (P3[0][1] + P3[1][1] + P3[2][1]) / 3, (P3[0][2] + P3[1][2] + P3[2][2]) / 3); surfN(cq0, cg0); m = Math.min(m, sx * cg0.x + sy * cg0.y + sz * cg0.z); } } return m; };
+  yield;
   const untangle = (vs) => { for (const v of vs) {
     if (!FR[v]) continue; let bq = worst(v, PX[v], PY[v], PZ[v], GN[v * 3], GN[v * 3 + 1], GN[v * 3 + 2]), bx = PX[v], by = PY[v], bz = PZ[v]; const cands = [];
     p.set(0, 0, 0); for (const u of nb2[v]) p.add(posOf(u, dir)); cands.push(p.divideScalar(nb2[v].size).clone()); for (const u of nb2[v]) cands.push(posOf(v, p).lerp(posOf(u, dir), 0.33).clone());
@@ -1213,18 +1264,23 @@ function buildSkin(who, sp) {
     for (const c of cands) { project(c, cq); grad(cq, cg); const q = worst(v, cq.x, cq.y, cq.z, cg.x, cg.y, cg.z); if (q > bq) { bq = q; bx = cq.x; by = cq.y; bz = cq.z; } }
     PX[v] = bx; PY[v] = by; PZ[v] = bz; gOf(v);
   } };
-  for (let round = 0; round < 6 && bad.length; round++) { const vs = new Set(); for (const t of bad) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; vs.add(v); for (const u of nb2[v]) vs.add(u); } untangle([...vs]); bad = folded(); }
+  yield;
+  for (let round = 0; round < 6 && bad.length; round++) { yield; const vs = new Set(); for (const t of bad) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; vs.add(v); for (const u of nb2[v]) vs.add(u); } untangle([...vs]); yield; bad = folded(); }
   // (then the same, each triangle against the surface at its middle too: across the crotch's crease a big one faced aside)
   centre = true; bad = folded(true);
-  for (let round = 0; round < 4 && bad.length; round++) { if (flips(bad, true)) bad = folded(true); const vs = new Set(); for (const t of bad) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; vs.add(v); for (const u of nb2[v]) vs.add(u); } tri.clear(); for (let t = 0; t < idx.length / 3; t++) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; if (FR[v]) { const l = tri.get(v); if (l) l.push(t); else tri.set(v, [t]); } } untangle([...vs]); bad = folded(true); }
+  yield;
+  for (let round = 0; round < 4 && bad.length; round++) { yield; if (flips(bad, true)) { yield; bad = folded(true); } yield; const vs = new Set(); for (const t of bad) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; vs.add(v); for (const u of nb2[v]) vs.add(u); } tri.clear(); for (let t = 0; t < idx.length / 3; t++) for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k]; if (FR[v]) { const l = tri.get(v); if (l) l.push(t); else tri.set(v, [t]); } } untangle([...vs]); yield; bad = folded(true); }
   // ── the weights: smoothed over the skin (each vertex toward its neighbours' mean), so a junction's bend spreads along the surface ──
   // (the upper body and the hips each their own reach: spread wide round a shoulder, the arm's weight reached the trapezius and lowering
   // the arms widened the neck and chest in the most common pose of all; round the hips a wide blend folds less in kicks and crouches)
   let Wa = Float64Array.from(Wt), Wb = new Float64Array(nV * 6); const upper = new Uint8Array(nV); for (let v = 0; v < nV; v++) upper[v] = PY[v] > J.hip.y + (J.neck.y - J.hip.y) * 0.45 ? 1 : 0;
-  for (let it = 0; it < Math.max(D.spread[0], D.spread[1]); it++) { for (let v = 0; v < nV; v++) { const o = v * 6; for (let k = 0; k < 6; k++) Wb[o + k] = Wa[o + k]; if (it >= D.spread[upper[v] ? 0 : 1]) continue; for (const u of nb2[v]) for (let k = 0; k < 6; k++) Wb[o + k] += Wa[u * 6 + k]; const d = 1 / (1 + nb2[v].size); for (let k = 0; k < 6; k++) Wb[o + k] *= d; } [Wa, Wb] = [Wb, Wa]; }
+  yield;
+  for (let it = 0; it < Math.max(D.spread[0], D.spread[1]); it++) { yield; for (let v = 0; v < nV; v++) { if (v % 1500 === 1499) yield; const o = v * 6; for (let k = 0; k < 6; k++) Wb[o + k] = Wa[o + k]; if (it >= D.spread[upper[v] ? 0 : 1]) continue; for (const u of nb2[v]) for (let k = 0; k < 6; k++) Wb[o + k] += Wa[u * 6 + k]; const d = 1 / (1 + nb2[v].size); for (let k = 0; k < 6; k++) Wb[o + k] *= d; } [Wa, Wb] = [Wb, Wa]; }
   // ── each vertex's rows to ride (up to six: three parts, each two rings round where it lies) ──
   const used = new Int32Array(nV).fill(-1); let n = 0; for (const v of idx) if (used[v] < 0) used[v] = n++;
+  yield;
   const p0 = new Float32Array(n * 3), n0 = new Float32Array(n * 3), br = new Float32Array(n * 3), cnt = new Uint8Array(n), ii = new Uint16Array(n * 6), ww = new Float32Array(n * 6), head = new Uint8Array(n), g = new V3();
+  yield;
   for (let v = 0; v < nV; v++) {
     const k = used[v]; if (k < 0) continue; posOf(v, p); const o = v * 6, cand = [];
     for (let pi = 0; pi < 6; pi++) if (Wa[o + pi] > 0.015) cand.push([pi, Wa[o + pi]]);
@@ -1250,6 +1306,7 @@ function buildSkin(who, sp) {
   }
   // the triangles as wound above, the neck's last (first person leaves them out)
   const body = [], neck = [];
+  yield;
   for (let t = 0; t < idx.length; t += 3) { const a = used[idx[t]], c = used[idx[t + 1]], e = used[idx[t + 2]]; (head[a] && head[c] && head[e] ? neck : body).push(a, c, e); }
   // which part's grid each vertex is on, and its row (-1: a bridge's), for the tools and the check
   const gp = new Int8Array(n), gr = new Int16Array(n); for (let v = 0; v < nV; v++) if (used[v] >= 0) { gp[used[v]] = GP[v]; gr[used[v]] = GR[v]; }
@@ -1258,14 +1315,17 @@ function buildSkin(who, sp) {
   // ends: the wrists, the ankles, the neck's top), none by three, no triangle facing against the field's gradient at its centre, and
   // the smallest triangle ──
   const audit = { folds: bad.length };
+  yield;
   if (SKIN_AUDIT) {
     const E = new Map(), K = 1048576; for (let t = 0; t < idx.length; t += 3) for (let k = 0; k < 3; k++) { const ek = idx[t + k] * K + idx[t + (k + 1) % 3]; E.set(ek, (E.get(ek) || 0) + 1); }
     let open = 0, three = 0, same = 0, cf = 0, minA = 1e9; for (const [ek, c] of E) { const a = Math.floor(ek / K), b = ek % K, r = E.get(b * K + a) || 0; if (c > 1) same++; if (a < b || !r) { if (c + r === 1) open++; if (c + r > 2) three++; } }
     for (let t = 0; t < idx.length / 3; t++) { nrm(t, fn); minA = Math.min(minA, fn.length() / 2); const a = idx[t * 3], c = idx[t * 3 + 1], e = idx[t * 3 + 2]; p.set((PX[a] + PX[c] + PX[e]) / 3, (PY[a] + PY[c] + PY[e]) / 3, (PZ[a] + PZ[c] + PZ[e]) / 3); surfN(p, gn); if (fn.dot(gn) <= 0) cf++; }
     Object.assign(audit, { open, ends: 2 * NA_ + 2 * NG + NC, three, sameWay: same, centreFolds: cf, minAreaMm2: +(minA * 1e6).toFixed(2), tris: idx.length / 3 });
   }
+  yield;
   return { n, nS, p0, n0, br, cnt, ii, ww, F0, idx: (n > 65535 ? Uint32Array : Uint16Array).from([...body, ...neck]), nBody: body.length / 3, parts: parts.map((q) => ({ name: q.name, k0: q.k0, n: q.n, rp: q.rp })), J, gp, gr, audit, pose: copyPose(pose), vs, lim: ['armR', 'armL', 'legR', 'legL'].map((nm) => ({ par: lim[nm].par, tL: lim[nm].tL, xL: lim[nm].xL })) };
 }
+function buildSkin(who, sp) { const g = buildSkinSteps(who, sp); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
 
 // ── a figure's skin: the shared bind, its own vertices, moved every frame by the rows' frames ──
 class Skin {
@@ -1767,6 +1827,7 @@ function suitBind(who, b, look, S = suitShape(who, b, look, 'A')) {
   const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, S.torsoRows.sheetBase ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck()]); let bind = SKIN_CACHE.get(key); // (the forms too: the rows' array alone hid them from the key)
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
   const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : vNeck()), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
+  if (DressAhead.on) { const stand = [...SKIN_CACHE.entries()].reverse().find(([k]) => k.startsWith(who)); if (stand) { DressAhead.push((function* () { const b2 = yield* buildSkinSteps(who, sp); SKIN_CACHE.set(key, b2); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value); })()); return stand[1]; } } // (made ahead: the hero's last skin as a stand-in, this one as steps)
   SKIN_CACHE.set(key, bind = buildSkin(who, sp)); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);
   return bind;
 }
