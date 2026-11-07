@@ -216,7 +216,9 @@ const TownArt = {
   // The signs on sheets (HQ, 2026-11-04: the Long Streets' 131 signs were 131 draw calls, more than half the street's): every sign but a
   // clock painted into a 4096 px sheet of 1024 x 160 cells, 100 to a sheet, one draw a sheet (with fog and without: the club's mast); the
   // cell read through the instance's rect, its back face flipped inside the cell as before. A clock keeps its own canvas, repainted each minute
-  signAtlas() {
+  // (a generator inside the build: a sheet's 100 signs were one 9-19 ms step, docs/SEAMLESS.md stage 1b)
+  signAtlas() {for(const _ of this.signAtlasSteps());},
+  *signAtlasSteps() {
     const sets={};for(const n of TownStructure.nodes){if(!n.sign||n.sign.clock)continue;const f=this.palette[n.mat].fog!==false?'f':'n';(sets[f]||(sets[f]=[])).push(n);}
     for(const [f,list] of Object.entries(sets))for(let a=0;a*100<list.length;a++){
       const part=list.slice(a*100,a*100+100),c=document.createElement('canvas');c.width=4096;c.height=Math.ceil(part.length/4)*160;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);
@@ -224,7 +226,8 @@ const TownArt = {
       mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 signRect;\nvarying vec4 vSignRect;').replace('#include <uv_vertex>','#include <uv_vertex>\nvSignRect=signRect;');
         sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vSignRect;').replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, vSignRect.xy + ( gl_FrontFacing ? vMapUv : vec2( 1.0 - vMapUv.x, vMapUv.y ) ) * vSignRect.zw )'));};
       mat.customProgramCacheKey=()=>'townSignSheet';const key='signSheet'+f+a;this.palette[key]=mat;
-      part.forEach((n,i)=>{const x=(i%4)*1024,y=Math.floor(i/4)*160;g.drawImage(n.sign.c,x,y);n.signRect=[x/4096,1-(y+160)/c.height,.25,160/c.height];n.batch=key;n.sign.t.dispose();});
+      for(let i=0;i<part.length;i++){if(i&&i%25===0)yield;const n=part[i],x=(i%4)*1024,y=Math.floor(i/4)*160;g.drawImage(n.sign.c,x,y);n.signRect=[x/4096,1-(y+160)/c.height,.25,160/c.height];n.batch=key;n.sign.t.dispose();}
+      yield;
     }
   },
   pool(x,y,z,r,color,parent=null,reach=r*1.8) {const n=TownStructure.add([x,y,z,r*2,r*2,1],'pool','plane',false,{rx:-Math.PI/2,supports:parent?[parent]:[],tint:color,hp:1});this.lights.push({x,y:y+2,z,r:reach,color,parent:n});return n;}, // (reach: how far its light goes, when a wall should stop it)
@@ -331,7 +334,7 @@ const TownArt = {
     // front flat and warm, the most light of any piece in the Long Streets; HQ 2026-11-02)
     const front=(x,z)=>L.id==='approach'&&this.MOVES.find(([fz,k,sd])=>k==='front'&&sd*x>0&&Math.abs(z-fz)<=12);
     if(!own&&!['club','works','home','port'].includes(L.id))for(let z=-d/2+10;z<d/2;z+=23)for(const x of [-11,11]){const c=(Math.round(z)%2)?'amber':'blue',f=front(x,z);if(f)this.wallLamp(f[2]*13.25,clamp(z,f[0]-8.5,f[0]+8.5),f[2],c);else this.lamp(x,z,5.4,c);}
-    this[own?L.id+'Night':L.id](G,L); // (the NIGHT list's places: their own night builders)
+    {const r=this[own?L.id+'Night':L.id](G,L);if(r&&typeof r.next==='function')yield* r;} // (the NIGHT list's places: their own night builders)
     yield;
     if(!['club','works','home','port'].includes(L.id))this.skyline(w,d);
     yield;
@@ -345,7 +348,7 @@ const TownArt = {
     // Every repeated structural panel shares its draw call, while retaining independent health and collision.
     const outline=new THREE.Shape();outline.moveTo(-.48,-.48);outline.lineTo(.48,-.48);outline.lineTo(.48,.48);outline.lineTo(-.48,.48);outline.closePath();const bevel=new THREE.ExtrudeGeometry(outline,{depth:.96,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.02,bevelThickness:.02});bevel.translate(0,0,-.48);
     const geos={box:bevel,cyl:new THREE.CylinderGeometry(.5,.5,1,12),plane:new THREE.PlaneGeometry(1,1)};
-    this.signAtlas();
+    yield* this.signAtlasSteps();
     yield;
     const SB=yield* TownLook.seamSteps(TownStructure.nodes),groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+(n.batch||n.mat);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
     yield;
@@ -430,18 +433,19 @@ const TownArt = {
     TownFolk.add(12,10,Math.PI,{kind:'gunner',walk:[12,-30]});TownFolk.add(12.8,11,Math.PI,{kind:'dancer',walk:[12.8,-29]});TownFolk.add(-6,-20,Math.PI/2,{kind:'ronin',walk:[14,-20],axis:'x'});}
     this.heart(0,-88);this.sign('TOMBAUGH',2,13,-43,26,3);this.sign('THE HEART OF THE OUTER SYSTEM',2,9.8,-43,25,1.1);
   },
-  approach(G,L) {
+  // (a generator, so a place built ahead yields inside it: its towers and signs were one 60-90 ms step, docs/SEAMLESS.md stage 1b)
+  *approach(G,L) {
     // The Long Streets made long (the user, 2026-10-30, FB-1173: "The long streets aren't long at all"; HQ: "a real walk of several hundred
     // metres to the club, the amber signs leading you on, the street's life along it"): the street as it was in the middle (Day 2's evening
     // market is laid out on it, z -14 to 45), and on past both its ends: shopfronts lit and named, bridges overhead, and over the street the
     // club's own amber, MOTOR / OFF, counting the metres down to its door. 500 m, start to exit; the lamps along it are the town's (TownArt.build)
-    this.street(G,L,false);const [,d]=L.size,ez=L.exit[1];
+    this.street(G,L,false);const [,d]=L.size,ez=L.exit[1];yield;
     const shops=['NOODLES / 24H','PAWN / CASH','KARAOKE','BATTERIES','SOBA','IMPLANTS / USED','LAUNDRY','CLINIC / NIGHT','TEA','ARCADE'];
-    for(const sg of [1,-1])for(let i=0,zc=sg*100;Math.abs(zc)<d/2-12;i++,zc+=sg*25)for(const side of [-1,1]){const k=i*2+(side>0?1:0)+(sg<0?5:0);this.tower(side*24,zc,14,19,8.4+((i+(side>0?1:0))%3)*4.2,shops[k%shops.length],k%2?'metal':'stone');}
-    for(const z of [130,205,-125,-195])this.bridge(0,8.4,z,33,4);
+    for(const sg of [1,-1])for(let i=0,zc=sg*100;Math.abs(zc)<d/2-12;i++,zc+=sg*25)for(const side of [-1,1]){yield;const k=i*2+(side>0?1:0)+(sg<0?5:0);this.tower(side*24,zc,14,19,8.4+((i+(side>0?1:0))%3)*4.2,shops[k%shops.length],k%2?'metal':'stone');}
+    for(const z of [130,205,-125,-195])this.bridge(0,8.4,z,33,4);yield;
     // the street's life: blade signs out from the facades, stacked down both sides as far as you can see, each lighting its own patch of street
     const blades=['RAMEN','PAWN','24H','IMPLANTS','KARAOKE','TEA','SOBA','REPAIR','BATTERIES','NOODLES','CLINIC','BAR','HOTEL','ARCADE','LAUNDRY','CASH'],hues=['#ffb65c','#f18b9a','#7adae6','#ffd9a0','#ff8a6a'];
-    for(let z=d/2-18,k=0;z>-d/2+18;z-=9,k++)for(const side of [-1,1]){if((k+(side>0?1:0))%3===2)continue;const c=hues[(k*3+(side>0?2:0))%hues.length],y=3.4+((k+(side>0?1:0))%3)*1.3,sg=this.sign(blades[(k*7+(side>0?5:0))%blades.length],side*15.2,y+.6,z,4.6,1.2,c);if(k%2===0)this.glowAt(side*14,y,z+.6,6,c,sg);}
+    for(let z=d/2-18,k=0;z>-d/2+18;z-=9,k++)for(const side of [-1,1]){if(side<0&&k%8===7)yield;if((k+(side>0?1:0))%3===2)continue;const c=hues[(k*3+(side>0?2:0))%hues.length],y=3.4+((k+(side>0?1:0))%3)*1.3,sg=this.sign(blades[(k*7+(side>0?5:0))%blades.length],side*15.2,y+.6,z,4.6,1.2,c);if(k%2===0)this.glowAt(side*14,y,z+.6,6,c,sg);}
     // and its people: a few at the shopfronts at this hour, a few walking it (TownFolk); Day 2's evening market brings its own crowd to the middle
     const kinds=['gunner','dancer','ronin'];[[215,-1],[172,1],[118,-1],[-70,1,15.9],[-118,-1],[-176,1],[-205,-1]].forEach(([z,side,x=12.8],i)=>TownFolk.add(side*x,z,side>0?-Math.PI/2:Math.PI/2,{kind:kinds[i%3]}));
     [[-4,200,120],[5,140,60],[-6,-60,-150],[3,-110,-200]].forEach(([x,z0,z1],i)=>TownFolk.add(x,z0,Math.PI,{kind:kinds[(i+1)%3],walk:[x,z1]}));
@@ -456,7 +460,7 @@ const TownArt = {
       for(const [y,t] of [[94,'M O T O R'],[88.5,'O F F']]){const n=this.sign(t,0,y,mz+1,17,4.4,'#ff9ab8',0,false,posts[0]);this.palette[n.mat].fog=false;}this.glowAt(0,16,ez+3,14,'#ff9ab8',posts[0]);
       const bm=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),Lit.track(new THREE.MeshBasicMaterial({color:'#ff3a28',fog:false}),'color'));bm.position.set(0,H+.8,mz);G.add(bm);this.blinkers.push(bm);}
     for(const z of [235,160,-90,-160,-225]){const m=Math.round((z-ez)/10)*10;this.arch(0,0,z,21,11,'metal');const sgn=this.sign('MOTOR / OFF  ·  '+m+' m  →',0,9,z,14,1.2,'#ffb65c');this.glowAt(0,7,z+1,9,'#ffb65c',sgn);}
-    this.moveLine();
+    yield;this.moveLine();
   },
   // The Long Streets' movement line (HQ, 2026-11-01, FB-1193, the user: "the whole point of long streets is to have a good long exploration of
   // movement abilities"; every ability is yours from New campaign, 3bed49ce): on the two outer stretches, where the street had nothing between

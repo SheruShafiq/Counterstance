@@ -15,6 +15,7 @@ for (const [id, clock] of Streamer.ROUTE) { if (!want.includes(id) || out[id]) c
   for (const k in T) T[k] = N[k] = 0; const p0 = (R.renderer.info.programs || []).length;
   let t = performance.now(); go(id, clock); gl.finish(); const hop = performance.now() - t; const hopT = { ...T };
   for (const k in T) T[k] = N[k] = 0; t = performance.now(); __run(1 / 60); gl.finish(); const first = performance.now() - t;
-  out[id] = { took: !Streamer.ready, hop: +hop.toFixed(1), hopParts: Object.fromEntries(Object.entries(hopT).map(([k, v]) => [k, +v.toFixed(1)])), first: +first.toFixed(1), parts: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, +v.toFixed(1)])), n: { ...N }, programs: (R.renderer.info.programs || []).length - p0 };
+  out[id] = { took: !Streamer.ready, hop: +hop.toFixed(1), hopParts: Object.fromEntries(Object.entries(hopT).map(([k, v]) => [k, +v.toFixed(1)])), first: +first.toFixed(1), parts: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, +v.toFixed(1)])), n: { ...N }, programs: (R.renderer.info.programs || []).length - p0, names: (R.renderer.info.programs || []).slice(p0).map((g) => g.name + ' ' + String(g.cacheKey)) };
   __run(0.3); }
+out.depthBurnt = (R.renderer.info.programs || []).filter((g) => g.name === 'MeshDepthMaterial' || String(g.cacheKey).startsWith('depth')).map((g) => String(g.cacheKey));
 return { out, errs: __errs.slice(0, 5) };

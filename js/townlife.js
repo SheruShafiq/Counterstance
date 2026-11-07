@@ -233,12 +233,15 @@ const TOWN_SCENES = {
   if (layout && layout.id === 'approach' && this.layout === layout && this.tlEmpty !== e) this.layout = { kind: 'campaign', id: 'tl-rebuild' };
   this.tlEmpty = e; return l0.apply(this, arguments);
 }; }
-{ const a0 = TownArt.approach; TownArt.approach = function (G, L) {
-  if (!TownLife.day1()) { const r = a0.apply(this, arguments); TownFolk.add(-7.7, 160, -Math.PI / 2, { kind: 'gunner', scene: 'buyer' }); TownFolk.add(-11.5, 58, Math.PI / 2, { kind: 'ronin', scene: 'busker' }); return r; }
-  const s0 = this.stall, f0 = TownFolk.add; this.stall = function (x, z, side) { return TownLife.shut(this, x, z, side); };
-  TownFolk.add = function (x, z, yaw, o) { if (TownLife.FAR.some(([fx, fz]) => Math.abs(fx - x) < 0.5 && Math.abs(fz - z) < 0.5)) return f0.apply(this, arguments); };
-  try { return a0.apply(this, arguments); } finally { this.stall = s0; TownFolk.add = f0; }
-}; }
+// (Day 1's street shut and nearly empty while TownArt.day1Street is set: a flag of the place being built, not a swap of stall and TownFolk.add,
+// since the build yields between frames and a place built ahead must never change the one you're in: docs/SEAMLESS.md stage 1b)
+{ const a0 = TownArt.approach, s0 = TownArt.stall, f0 = TownFolk.add;
+  TownArt.stall = function (x, z, side) { return this.day1Street ? TownLife.shut(this, x, z, side) : s0.apply(this, arguments); };
+  TownFolk.add = function (x, z, yaw, o) { if (TownArt.day1Street && !TownLife.FAR.some(([fx, fz]) => Math.abs(fx - x) < 0.5 && Math.abs(fz - z) < 0.5)) return; return f0.apply(this, arguments); };
+  TownArt.approach = function* (G, L) {
+    if (!TownLife.day1()) { yield* a0.apply(this, arguments); TownFolk.add(-7.7, 160, -Math.PI / 2, { kind: 'gunner', scene: 'buyer' }); TownFolk.add(-11.5, 58, Math.PI / 2, { kind: 'ronin', scene: 'busker' }); return; }
+    this.day1Street = true; try { yield* a0.apply(this, arguments); } finally { this.day1Street = false; }
+  }; }
 // the parts: who plays which, once the bodies are made (the cook and the waving man are the Long Streets' own stallholders)
 { const b0 = TownFolk.build; TownFolk.build = function () { const r = b0.apply(this, arguments);
   for (const w of this.list) { const s = w.spot; if (Campaign.place === 'approach' && !s.scene && Math.hypot(s.x - 10.55, s.z - 205) < 0.6) s.scene = 'cook'; if (Campaign.place === 'approach' && !s.scene && Math.hypot(s.x - 10.55, s.z - 115) < 0.6) s.scene = 'waver';

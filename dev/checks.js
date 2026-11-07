@@ -4614,3 +4614,26 @@ check('streamed place', () => {
   } finally { Streamer.on = on0; for (const J of [Streamer.job, Streamer.ready]) if (J) Streamer.drop(J); Streamer.job = Streamer.ready = null; store.set(Campaign.SAVE, save0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
+// SEAMLESS stage 1b (2026-11-07): after the launch's burn, a streamed hop into the club compiles nothing on its first frame (TownShade's depth
+// pass, which compile() never saw, was 4 programs and 128 ms of it); and Day 1's street, built ahead in slices, never shows its flag (the
+// shut stalls, the empty street) to the place you're in between them
+check('a hop after the burn', async () => {
+  const save0 = store.get(Campaign.SAVE, null), on0 = Streamer.on, st0 = Game.state, sh0 = Settings.get('townShade'), bad = [], out = []; Settings.set('townShade', 1);
+  const go = (id, clock) => Campaign.start({ v: 1, place: id, stage: 5, clock, explore: false, serial: Campaign.serial, got: [] });
+  try {
+    Game.state = 'title'; const t0 = performance.now(), b = await Gfx.burn(); Game.state = st0; if (!b) bad.push('the burn stopped');
+    out.push(`the burn ${Math.round(performance.now() - t0)} ms`);
+    Streamer.on = false; go('chapel', 86220); __run(0.2); Streamer.on = true; Streamer.want(TOMBAUGH.find((d) => d.id === 'approach'), 86400);
+    let f = 0, leak = 0; while (Streamer.job && f++ < 1500) { __run(1 / 60); if (TownArt.day1Street) leak++; }
+    if (leak) bad.push(`Day 1's street flag in the place you're in on ${leak} frames`); if (!Streamer.ready) bad.push('the Long Streets not built ahead');
+    go('approach', 86400); __run(0.3); Streamer.want(TOMBAUGH.find((d) => d.id === 'club'), 87360); f = 0; while (Streamer.job && f++ < 1500) __run(1 / 60);
+    const r = R.renderer, p0 = (r.info.programs || []).length; go('club', 87360);
+    // (the harness's R.render draws nothing: the frame's two draws called here, the scene into the post's target and TownShade's depth pass,
+    // with the hero in a lamp's pool so it casts)
+    const c = TownHaze.list.find((v) => !v.k && v.light); if (c) { Player.x = c.x + 0.5; Player.z = c.z + 0.5; Player.y = World.groundAt(Player.x, Player.z, 1); }
+    __run(1 / 60); TownShade.frame(); const rt = r.getRenderTarget(); r.setRenderTarget(R.composer.renderTarget1); try { r.render(R.scene, R.camera); } finally { r.setRenderTarget(rt); }
+    const n = (r.info.programs || []).slice(p0).filter((g) => String(g.cacheKey).startsWith('depth')).length; if (TownShade.u.i.value < 0) bad.push('no lamp in the club cast');
+    if (n) bad.push(`the club's first frame compiled ${n} depth program(s)`); out.push(`the club's first frame ${n} depth programs`);
+  } finally { Game.state = st0; Settings.set('townShade', sh0); Streamer.on = on0; for (const J of [Streamer.job, Streamer.ready]) if (J) Streamer.drop(J); Streamer.job = Streamer.ready = null; store.set(Campaign.SAVE, save0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
