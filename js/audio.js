@@ -7,7 +7,7 @@
 
 const Sound = (() => {
   let ctx = null;
-  let master, comp, limiter, sfx, world, worldLP, verb, verbSend, duck, bed, amb; // (bed: the music, amb: the ambience, each dipped by the mix: duckMix)
+  let ceil = null, master, comp, limiter, sfx, world, worldLP, verb, verbSend, duck, bed, amb; // (bed: the music, amb: the ambience, each dipped by the mix: duckMix)
   let white, pink, brown, verbBuf = null, exciter = null, probe = null, probeBuf = null;
   let rainNode = null, rainGain = null, droneGain = null, ambLevel = null, ambUnder = null, stormG = null; // (ambLevel: Settings → Ambience over every bed; ambUnder: the duck under the music, after it; stormG: the storm's own, crossfaded by Ambience)
   let started = false;
@@ -98,6 +98,12 @@ const Sound = (() => {
     startAmbience();
     deepPrepare(); // (Vee's own sounds' takes, when her motion pass is on)
   }
+  let ceilC = null;
+  function ceilCurve() {
+    if (ceilC) return ceilC; const n = 8193, a = 0.708, c = 0.841; ceilC = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, m = Math.abs(x); ceilC[i] = Math.sign(x) * (m <= a ? m : a + (c - a) * Math.tanh((m - a) / (c - a))); }
+    return ceilC;
+  }
   function buildGraph() {
     master = ctx.createGain(); master.gain.value = muted || away ? 0 : Settings.get('volume');
     duck = ctx.createGain(); duck.gain.value = 1;
@@ -105,9 +111,13 @@ const Sound = (() => {
     comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 4;
     comp.attack.value = 0.002; comp.release.value = 0.18;
     limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
+    limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20;
     limiter.attack.value = 0.001; limiter.release.value = 0.08;
-    master.connect(duck); duck.connect(comp); comp.connect(limiter); limiter.connect(ctx.destination);
+    // the ceiling (QA's reel, 2026-11-07: the club's true peak +0.8 dBFS and the fight's +1.6, over full scale: the compressor-as-limiter lets
+    // a fast hit through before it acts, and the samples between samples go higher still): after it, a curve, 4x oversampled, straight to
+    // -3 dBFS (where the limiter holds what plays) and rounding over to -1.5 dBFS, so nothing leaves the game over -1 dBTP
+    ceil = ctx.createWaveShaper(); ceil.curve = ceilCurve(); ceil.oversample = '4x'; ceil.connect(ctx.destination);
+    master.connect(duck); duck.connect(comp); comp.connect(limiter); limiter.connect(ceil);
     // phones: a missing-fundamental exciter. A phone speaker can't play the 24-70 Hz subs every hit's weight lives
     // in, so their 2nd-4th harmonics are made in parallel and the ear fills the fundamental back in.
     if (window.matchMedia && matchMedia('(pointer: coarse)').matches && !(ctx instanceof OfflineAudioContext)) {
@@ -141,12 +151,12 @@ const Sound = (() => {
   // and the new sounds of 2026-10-09 were level-matched on those numbers. The sound now starts `preroll` seconds in, on a settled chain,
   // and the buffer returned starts there; preroll 0 is the old behaviour)
   async function _render(fn, seconds = 2, { rate = 44100, raw = false, preroll = 0.25 } = {}) { // raw: the master's compressor and limiter left out
-    const saved = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb };
+    const saved = { ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb };
     const k = Math.round(preroll * rate / 128) * 128, off = new OfflineAudioContext(2, Math.ceil(rate * seconds) + k, rate);
     ctx = off; buildGraph(); started = true; force = true;
     if (raw) { duck.disconnect(); duck.connect(ctx.destination); }
-    const offG = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb };
-    const put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
+    const offG = { ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb };
+    const put = (g) => ({ ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
     put(saved); // the game's own graph is back while the render runs, so a live sound can't land in it
     const go = () => { put(offG); try { fn(); } finally { put(saved); } };
     if (!k) { go(); return off.startRendering(); }
@@ -168,8 +178,8 @@ const Sound = (() => {
   // of the graph (the render pauses at each moment, the sounds are made, it goes on). It returns the audio, how long the render
   // took (ms, the audio thread's cost) and any sample that wasn't a number. `events` empty measures the pauses alone.
   async function _renderTimeline(events, seconds = 4, { raw = false } = {}) { // (raw: the master's compressor and limiter left out, to measure what they take)
-    const SWAP = () => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb });
-    const put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
+    const SWAP = () => ({ ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb });
+    const put = (g) => ({ ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
     const live = SWAP(), off = new OfflineAudioContext(2, Math.ceil(44100 * seconds), 44100);
     ctx = off; buildGraph(); if (raw) { duck.disconnect(); duck.connect(ctx.destination); } started = true; force = true; const offG = SWAP(); put(live);
     const q = 128 / 44100, groups = new Map();
@@ -186,10 +196,10 @@ const Sound = (() => {
   // output is a steady probe through the music's and ambience's dip (path 'bed') or the enemies' (path 'enemy'). Returns the dip's
   // depth in dB (a steady signal: LU) and how long until it's back within 0.5 dB, from the call.
   async function _duckTrace(fn, { path = 'bed', at = 0.2, seconds = 1.2 } = {}) {
-    const live = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb }, put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
+    const live = { ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb }, put = (g) => ({ ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
     const rate = 44100, off = new OfflineAudioContext(1, Math.ceil(rate * seconds), rate); ctx = off; buildGraph(); started = true; force = true; master.disconnect();
     const cs = off.createConstantSource(); cs.offset.value = 0.5; const P = path === 'bed' ? bed : rankBus(world, 2); P.disconnect(); cs.connect(P); P.connect(off.destination); cs.start(0);
-    const offG = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb }; put(live);
+    const offG = { ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb }; put(live);
     const k = Math.round(at * rate / 128) * 128; off.suspend(k / rate).then(() => { put(offG); try { fn(); } finally { put(live); } off.resume(); });
     const d = (await off.startRendering()).getChannelData(0), db = (i) => 20 * Math.log10(Math.max(1e-6, d[i]) / 0.5); let lo = 0, li = k;
     for (let i = k; i < d.length; i++) if (db(i) < lo) { lo = db(i); li = i; }
@@ -495,7 +505,7 @@ const Sound = (() => {
     const c2 = ctx.createDynamicsCompressor(), l2 = ctx.createDynamicsCompressor();
     for (const [a, b] of [[c2, comp], [l2, limiter]]) for (const k of ['threshold', 'knee', 'ratio', 'attack', 'release']) a[k].value = b[k].value;
     try { duck.disconnect(comp); comp.disconnect(); limiter.disconnect(); if (exciter) exciter.disconnect(limiter); } catch (e) {}
-    comp = c2; limiter = l2; duck.connect(comp); comp.connect(limiter); limiter.connect(ctx.destination); if (exciter) exciter.connect(limiter);
+    comp = c2; limiter = l2; duck.connect(comp); comp.connect(limiter); limiter.connect(ceil || ctx.destination); if (exciter) exciter.connect(limiter);
     if (probe) limiter.connect(probe); heals++;
   }
   function watch() {
