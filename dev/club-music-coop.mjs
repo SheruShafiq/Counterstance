@@ -29,7 +29,7 @@ try {
   await H.page.evaluate(() => { Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); }); await step(8); await mark('the club: the dance');
   await at(H, -1, 4); await at(G, 1, 4); await step(4);
   for (const h of [H, G]) { await h.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await h.page.evaluate(() => hold('KeyF', false)); await step(2); }
-  await H.page.evaluate(() => { Club.scene.danceT = 19; Club.scene.cupT = 99; }); await G.page.evaluate(() => { Club.scene.cupT = 99; }); await step(6); await mark('something is wrong');
+  await H.page.evaluate(() => { Club.scene.danceT = 76; Club.scene.cupT = 99; }); await G.page.evaluate(() => { Club.scene.cupT = 99; }); await step(6); await mark('something is wrong');
   await step(30); await at(H, -1, -22); await at(G, 1, -22); await step(3);
   for (const h of [H, G]) { await h.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await h.page.evaluate(() => hold('KeyF', false)); await step(2); }
   for (let g = 0; g < 60 && !(await G.page.evaluate(() => Club.scene && Club.scene.mid)); g++) await step(2); await mark('00:17');

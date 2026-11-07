@@ -51,7 +51,7 @@ if (ARGS.beat === 'reunion') { // beat 5: from the separation's checkpoint (each
 }
 if (ARGS.beat === 'separation') { // beat 4: the lights back, HOLD F · HOLD HER ARM, the crowd tears you apart, your half's tutorial (each step's enemies cut down by the script)
   hold('KeyW', true); until(() => Club.onFloor() && Player.z < 6, 8); hold('KeyW', false); hold('KeyF', true); __run(0.5); hold('KeyF', false);
-  Club.scene.danceT = 19; until(() => Club.scene.phase === 'wrong', 5); Club.scene.cupT = 99; Club.scene.swung = true;
+  Club.scene.danceT = 76; until(() => Club.scene.phase === 'wrong', 5); Club.scene.cupT = 99; Club.scene.swung = true;
   hold('KeyW', true); until(() => Club.atBar(), 8); hold('KeyW', false); __run(0.4); hold('KeyF', true); __run(0.5); hold('KeyF', false);
   until(() => Campaign.stage === 1, 30); __run(0.8);
   if (ARGS.time) { // the river's cost: the frame with the crowd running against none (in turns, gl.finish)
@@ -72,7 +72,7 @@ if (ARGS.beat === 'separation') { // beat 4: the lights back, HOLD F · HOLD HER
 }
 if (ARGS.beat === 'midnight') { // beat 3: 00:17 (from the bar, the motor back on)
   hold('KeyW', true); until(() => Club.onFloor() && Player.z < 6, 8); hold('KeyW', false); hold('KeyF', true); __run(0.5); hold('KeyF', false);
-  Club.scene.danceT = 19; until(() => Club.scene.phase === 'wrong', 5); Club.scene.cupT = 99; Club.scene.swung = true;
+  Club.scene.danceT = 76; until(() => Club.scene.phase === 'wrong', 5); Club.scene.cupT = 99; Club.scene.swung = true;
   hold('KeyW', true); until(() => Club.atBar(), 8); hold('KeyW', false); __run(0.4); hold('KeyF', true); __run(0.5); hold('KeyF', false); __run(1); info.ready = [Club.scene.ready, Campaign.clockText()]; await shot('bar_wait');
   until(() => Club.scene.mid, 14); info.midAt = Campaign.clockText(); __run(0.35); await shot('body_falls'); __run(0.5); await shot('body_landed'); __run(0.45); await shot('body_slip'); info.slip = !!Club.scene.slip; __run(0.6); await shot('dark');
   until(() => Club.scene.flickT > 0, 3); await shot('flicker'); const hp0 = Player.hp; __run(2.5); info.dark = { hits: hp0 - Player.hp }; until(() => Campaign.stage === 2, 5); __run(1.2); await shot('after');

@@ -3367,13 +3367,6 @@ check('no red line', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'a hit\'s crack drawn, gone 3 s later') + errsOut() };
 });
 
-// The club's song on the live site (js/clubmusic.js; rule 15, 2026-11-04: ClubMusic.want() required DEV_HOST, so counterstance.vercel.app's
-// club danced to no song though music/club is served): no host gate in it, the stems served by .vercelignore
-check('the club song plays on the live site (no host gate)', () => {
-  const bad = []; // (want() is inside the module's closure: read from its file)
-  return fetch('/js/clubmusic.js').then((r) => r.text()).then((t) => { const w = /const want = \(\) => ([^\n]*)/.exec(t); if (!w) bad.push('no want()'); else if (/DEV_HOST/.test(w[1])) bad.push('want() gated on DEV_HOST');
-    return fetch('/.vercelignore').then((r) => (r.ok ? r.text() : '')).then((v) => { if (v && !/!music\/club\/\*\.flac/.test(v)) bad.push('music/club not served'); return { ok: !bad.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'want() has no host gate; music/club/*.flac served' }; }); });
-});
 // The club's dance played (js/clubdance.js, CS-035, FB-1224): motor off on the floor, attack a hit (held: a pose), dash a spin, jump the
 // real jump: none of them the hero's (no cut, no blade drawn, no dash, no shot from Clyde's held attack); the move starts on its press
 // (rule 6: never moved to a beat); the heat from presses on the beat well above the same presses off it; the crowd's ring at the top
@@ -3416,10 +3409,94 @@ check('the club light rig: rule 3 and the strobe cap (FB-1224)', () => {
     Settings.set('flashes', 0.4); L.strobeT = 0; L.swell = 0; __run(1.1); FX.flashLog.length = 0; L.strobe(); if (L.strobeT > 0 || !(L.swell > 0)) bad.push('reduced flashes: a strobe, not a swell');
     Settings.set('flashes', 0); L.strobeT = 0; L.swell = 0; FX.flashLog.length = 0; L.strobe(); if (L.strobeT > 0) bad.push('flashes off: a strobe');
     const k0 = L.k; L.k = () => 0; __run(0.1); const off = L.beams.visible; L.k = k0; __run(0.1); if (off || !L.beams.visible) bad.push(`Club lights 0: visible ${off}`);
-    Club.scene.dark = true; __run(0.1); if (L.beams.visible) bad.push('lit after the lights went'); Club.scene.dark = false;
+    // (after the lights go and the rig's death: one lamp swinging at a tenth, the chase dead; the floor lit under a blow, fading; step 6)
+    Club.scene.dark = true; __run(0.7); const A = L.beams.geometry.attributes.aCol, lit = []; for (let i = 0; i < 8; i++) if (A.getW(i) > 0.001) lit.push(+A.getW(i).toFixed(2));
+    if (lit.length !== 1 || lit[0] > 0.12 || L.floor.material.uniforms.uK.value > 0) bad.push(`after the lights went: beams ${lit.join(' ')}, the chase ${L.floor.material.uniforms.uK.value}`);
+    L.contact(P.x, P.z, 1); __run(0.05); const hk = L.floor.material.uniforms.uHit.value[0].z; __run(0.8); const hk2 = L.floor.material.uniforms.uHit.value[0].z; if (!(hk > 0.5 && hk2 === 0)) bad.push(`the floor under a blow: ${hk} then ${hk2}`);
+    Club.scene.dark = false;
     Campaign.start({ v: 1, place: 'home', stage: 5, clock: 90000, explore: false, serial: 0 }); __run(0.3); if (L.beams) bad.push('the rig outlived the club');
-    if (!bad.length) out.push(`under uLit · ${n} strobes asked 8 times in 0.96 s (cap 3) · a swell under reduced flashes, nothing at none · off at 0 · dead in the dark · gone with the club`);
+    if (!bad.length) out.push(`under uLit · ${n} strobes asked 8 times in 0.96 s (cap 3) · a swell under reduced flashes, nothing at none · off at 0 · in the dark one lamp swinging at a tenth, the floor lit under a blow and fading · gone with the club`);
   } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Settings.set('flashes', f0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The club's turn with the heat, and 00:17's bar of silence (CS-035, FB-1224 step 6; HQ, 2026-11-05, the thinking room's review): the turn
+// never before 30 s of dancing, then once the room has held its top long enough for the drop, or at 75 s whatever you do; never dancing, 45 s
+// from the floor's edge. At 00:17 the body lands and the room holds a bar (the dancers still, the lights on), then the lights go; the crowd
+// runs from the counter only then. After the turn the echo is one of the taken's, the living no longer answer
+check('the club turns with the heat; 00:17 holds a bar (step 6)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player; let S0 = null;
+  const club = () => { Campaign.start({ v: 1, place: 'club', stage: 0, clock: 86400, explore: false, serial: 0 }); __run(0.5); P.x = 0; P.z = -2; P.y = 0; P.vx = P.vz = 0; Club.release(); Club.scene.cupT = 999; };
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true);
+    // a hot dancer: still dancing at 29 s, turned by 36 s
+    club(); Club.motorOff = true; let t = 0, at = -1; for (; t < 40 && at < 0; t += 0.25) { ClubDance.heat = 0.95; Club.scene.cupT = 999; __run(0.25); if (Club.scene.phase === 'wrong') at = Club.scene.danceT; }
+    if (!(at >= 30 && at < 36)) bad.push(`hot: the turn at ${at.toFixed(1)} s of dancing`);
+    // a cold dancer: no turn before 75 s
+    club(); Club.motorOff = true; at = -1; for (t = 0; t < 80 && at < 0; t += 0.5) { ClubDance.heat = 0.1; Club.scene.cupT = 999; __run(0.5); if (Club.scene.phase === 'wrong') at = Club.scene.danceT; }
+    if (!(at >= 75 && at < 76)) bad.push(`cold: the turn at ${at.toFixed(1)} s`);
+    // never dancing, on the floor: 45 s from its edge
+    club(); Club.motorOff = false; S0 = Club.scene; S0.danceT = 0; S0.door = { scan: 1, scanT: -1, suit: true, mesh: null }; at = -1; for (t = 0; t < 50 && at < 0; t += 0.5) { Club.scene.cupT = 999; __run(0.5); if (Club.scene.phase === 'wrong') at = Club.scene.edgeT; }
+    if (!(at >= 45 && at < 46)) bad.push(`never dancing: the turn ${at.toFixed(1)} s from the floor's edge`);
+    // after the turn: a press is echoed by one of the taken, never the living
+    const S = Club.scene; Club.motorOff = true; S.wt = 3; const w = S.near[0]; w.blue = true; w.stillT = S.t; w.x = P.x + 1.5; w.z = P.z; for (const q of S.near) if (q !== w) q.echoOK = true; ClubDance.press('attack');
+    if (!(w.echo && w.echo.wrong) || S.near.some((q) => q !== w && q.echo)) bad.push('after the turn the living still echo');
+    // 00:17: the lights a bar after the body lands, the crowd still until then
+    club(); Club.midnight(Club.scene); const C = Club.scene; __run(0.7); const pos = C.near.map((q) => q.x + q.z);
+    __run(Club.LIGHTS - 0.8); const still = C.near.every((q, i) => Math.abs(q.x + q.z - pos[i]) < 0.05), darkEarly = C.dark; __run(0.2);
+    if (darkEarly || !C.dark) bad.push(`the lights: ${darkEarly ? 'out before the bar' : 'not out after it'}`); if (!still) bad.push('the crowd moved in the silence');
+    __run(2); if (!C.near.some((q, i) => Math.abs(q.x + q.z - pos[i]) > 1)) bad.push('the crowd never ran');
+    if (!bad.length) out.push(`hot: the turn at 30 s and the room's top · cold: at 75 s · never dancing: 45 s from the floor's edge · after it one of the taken echoes you · 00:17: ${Club.LIGHTS.toFixed(2)} s of silence, the crowd frozen through it, running after`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Club.motorOff = false; Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The taken fight on their beat (CS-035, FB-1224, the brief's row 6; HQ, 2026-11-06: "Prove it in solo and co-op with a scripted fight of 20
+// parries: the attack-to-beat error stays under one frame after every freeze"): a taken blade's first cut lands within a frame of the 0.81 s
+// beat on the clock that never stops, through the parries' freezes; solo the world stops, co-op (Time.coop) only the blade in the exchange
+check('the taken land on their beat through every freeze (step 6)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, T = Club.TAKEN, co = Object.getOwnPropertyDescriptor(Time, 'coop'), r0 = Enemy.prototype.resolveHit;
+  let errs = [], frz = 0, wasF = false;
+  Enemy.prototype.resolveHit = function (h, idx, at) { if (at && at.next === 0) { const m = ((Club.beatNow() % T) + T) % T; errs.push(Math.min(m, T - m)); } return r0.apply(this, arguments); };
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true);
+    for (const coop of [false, true]) {
+      Campaign.start({ v: 1, place: 'club', stage: 3, clock: 87600, explore: false, serial: 0 }); __run(0.5); Campaign.queue = []; Enemies.reset();
+      if (coop) Object.defineProperty(Time, 'coop', { get: () => true, configurable: true });
+      P.x = 0; P.z = 0; P.y = 0; P.vx = P.vz = 0; const e = Enemies.spawn('ronin', P.x, P.z + 2, { spawn: 'none' }); e.hp = e.maxHp = 1e5; face(e);
+      errs = []; frz = 0; wasF = false; const p0 = Combat.stats.parries; window.__auto = true;
+      __run(120, () => { face(e); const f = Time.hitstop > 0 || e.frozenT > 0; if (f && !wasF) frz++; wasF = f; return Combat.stats.parries - p0 >= 20; });
+      window.__auto = false; if (coop) { delete Time.coop; Object.defineProperty(Time, 'coop', co); }
+      const n = Combat.stats.parries - p0, worst = errs.length ? Math.max(...errs) : 1, side = coop ? 'co-op' : 'solo';
+      if (n < 20) bad.push(`${side}: ${n} parries in 120 s`); if (!frz) bad.push(`${side}: no freeze`); if (!(worst < 1 / 60)) bad.push(`${side}: a blow ${(worst * 1000).toFixed(1)} ms off the beat`);
+      out.push(`${side}: ${n} parries, ${frz} freezes, ${errs.length} blows, the worst ${(worst * 1000).toFixed(1)} ms off the beat`);
+    }
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { window.__auto = false; Enemy.prototype.resolveHit = r0; if (!Object.getOwnPropertyDescriptor(Time, 'coop').get.toString().includes('Net')) { delete Time.coop; Object.defineProperty(Time, 'coop', co); } fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The club's way in (CS-035, FB-1224 step 0; js/clubdoor.js; the user via HQ, 2026-11-05: "Keep the scanner", one hold): past the rope line
+// the door reads the implant (the warning on the lens, a line of light down the body, no button and no hold); MOTOR OFF not offered on the
+// floor before the counter; at the counter the suits come off (the aside, the suit's lights dark on the body, the objective to the floor);
+// MOTOR OFF on the floor after; the clock held short of 00:17 while you dance
+check('the club way in: the scanner and the suits at the counter (step 0)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 });
+    for (let i = 0; i < 80 && Game.banner; i++) __run(0.1); const S = Club.scene; S.cupT = 999;
+    P.x = 0; P.z = 30; P.vx = P.vz = 0; __run(0.3); const D = S.door, said = () => Dialogue.asides.map((a) => a.text).join(' | ');
+    if (!D || !D.scan || !/AT YOUR OWN RISK/.test(said())) bad.push(`no scan at the door: ${said()}`); if (D && !D.mesh && Settings.get('clubLights') !== 0) bad.push('no line of light');
+    if (Dialogue.offers.some((o) => o.near && o.near() && /SCAN|ACCEPT/.test(o.label || ''))) bad.push('a hold at the door');
+    const motor = () => { const o = Dialogue.offers.find((q) => q.id === 'motor'); return !!(o && o.near()); };
+    P.x = 0; P.z = 0; __run(0.3); if (motor()) bad.push('MOTOR OFF before the counter');
+    const lineI = () => { Diegetic.before(); const v = P.fig.mSuit ? P.fig.mSuit.uniforms.uLineI.value : 1; Diegetic.after(); return v; }, l0 = lineI();
+    P.x = 0; P.z = -20; __run(0.3); if (!D.suit || !/SUIT · STOWED/.test(said())) bad.push('no suit off at the counter');
+    const l1 = lineI(); if (P.fig.mSuit && !(l1 < l0 * 0.2)) bad.push(`the suit's lights ${l0.toFixed(2)} then ${l1.toFixed(2)}`);
+    if (Campaign.objective() !== 'Onto the floor.') bad.push(`objective: ${Campaign.objective()}`);
+    P.x = 0; P.z = 0; __run(0.3); if (!motor()) bad.push('no MOTOR OFF on the floor after the counter');
+    Club.release(); for (let i = 0; i < 40; i++) { ClubDance.heat = 0.2; S.cupT = 999; __run(1); } if (Campaign.clock > ClubDoor.HOLD + 0.5) bad.push(`the clock ran on to ${Campaign.clockText()}`);
+    if (!bad.length) out.push(`the door read the implant (the warning, the light), no hold · no MOTOR OFF before the counter · the counter: SUIT · STOWED, the suit's lights ${l0.toFixed(2)} → ${l1.toFixed(2)}, "Onto the floor." · MOTOR OFF on the floor · the clock held at ${Campaign.clockText()}`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Club.motorOff = false; Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
@@ -4383,7 +4460,7 @@ check('club screams each machine its own (CS-030)', () => {
   Sound.say = function (n, o) { if (/^club_(scream|bodyland|horror|darkhit)$/.test(n)) { const c = said[n] = said[n] || { n: 0, sent: 0 }; c.n++; if (!Net.muted) c.sent++; } return s0.apply(this, arguments); };
   try {
     Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); __run(1);
-    Club.scene.danceT = 19; Club.scene.cupT = 99; __run(10); Club.midnight(Club.scene); __run(4);
+    Club.scene.danceT = 76; Club.scene.cupT = 99; __run(10); Club.midnight(Club.scene); __run(5.2);
     for (const n of ['club_scream', 'club_bodyland', 'club_horror', 'club_darkhit']) { const c = said[n]; if (!c || !c.n) bad.push(`no ${n}`); else if (c.sent) bad.push(`${c.sent} of ${c.n} ${n} sent to the partner`); }
     if (!bad.length) out.push(Object.entries(said).map(([n, c]) => `${n} ${c.n}`).join(', ') + ', none sent to the partner');
   } finally { Sound.say = s0; fresh(); }

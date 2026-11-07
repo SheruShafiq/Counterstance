@@ -96,6 +96,8 @@ try {
   // machine and seen on the other, no damage either side
   await H.page.evaluate(() => { Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); }); await step(8, 0.25);
   await at(H, -1, 4); await at(G, 1, 4); await step(4, 0.25);
+  // (each has been to the counter: MOTOR OFF waits for the suits to come off there, step 0)
+  for (const h of [H, G]) await h.page.evaluate(() => { Club.scene.door = { ...(Club.scene.door || {}), scan: 1, scanT: -1, suit: true }; });
   for (const h of [H, G]) { await h.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await h.page.evaluate(() => hold('KeyF', false)); await step(2, 0.25); }
   const dn = [await H.page.evaluate(() => [Club.motorOff, Club.partnerOff, Club.away(Player), Club.away(Partner)]), await G.page.evaluate(() => [Club.motorOff, Club.partnerOff, Club.away(Player), Club.away(Partner)])];
   assert(dn.every((d) => d.every(Boolean)), `the dance in co-op: both motors off, each sees the other's, the weapons away on both screens (${JSON.stringify(dn)})`);
@@ -106,7 +108,7 @@ try {
   const ch = await cupOn(H); await G.page.evaluate(() => __run(0.05)); const cg = await cupOn(G); const mir = [await seenOn(H), await seenOn(G)];
   assert(ch.parried >= 1 && cg.parried >= 1 && ch.lost <= 0 && cg.lost <= 0, `a cup at each, parried on its own machine, no damage (host ${JSON.stringify(ch)}, guest ${JSON.stringify(cg)}; cups on the screens ${mir})`);
   // something is wrong (beat 2): the host's turn reaches the guest; each gets their own swing; MOTOR ON at the bar on each machine
-  await H.page.evaluate(() => { Club.scene.danceT = 19; Club.scene.cupT = 99; }); await G.page.evaluate(() => { Club.scene.cupT = 99; }); await step(6, 0.25);
+  await H.page.evaluate(() => { Club.scene.danceT = 76; Club.scene.cupT = 99; }); await G.page.evaluate(() => { Club.scene.cupT = 99; }); await step(6, 0.25);
   const ph = [await H.page.evaluate(() => Club.scene.phase), await G.page.evaluate(() => Club.scene.phase)];
   await step(40, 0.25); const sw = [await H.page.evaluate(() => !!Club.scene.swung), await G.page.evaluate(() => !!Club.scene.swung)];
   await at(H, -1, -22); await at(G, 1, -22); await step(3, 0.25); for (const h of [H, G]) { await h.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await h.page.evaluate(() => hold('KeyF', false)); await step(2, 0.25); }

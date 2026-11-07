@@ -19,7 +19,7 @@ const ClubDance = {
   press(a) {
     const S = Club.scene, s = Club.songAt(S.t), b = s.beat, off = Math.min(b, 1 - b, Math.abs(b - 0.5)), q = clamp01(1 - off / DANCE.WIN);
     const k = a === 'dash' ? 'spin' : a === 'jump' ? 'jump' : 'hit', same = this.last.filter((x) => x === k).length;
-    this.cur = { k, t: 0, side: (this.side = -this.side), q }; this.n++; { const S2 = Club.scene, beat = 60 / (typeof ClubMusic !== 'undefined' && ClubMusic.playing() ? ClubMusic.BPM : Club.BPM); for (const w of S2.near) if (w.echoOK) w.echo = { k, t: -beat, side: -this.side, q }; } // (call and response: a beat after you)
+    this.cur = { k, t: 0, side: (this.side = -this.side), q }; this.n++; { const S2 = Club.scene, beat = 60 / (typeof ClubMusic !== 'undefined' && ClubMusic.playing() ? ClubMusic.BPM : Club.BPM); if (S2.phase === 'wrong') this.wrongEcho(k, beat); else for (const w of S2.near) if (w.echoOK) w.echo = { k, t: -beat, side: -this.side, q }; } // (call and response: a beat after you)
     this.heat = clamp01(this.heat + DANCE.GAIN * (0.3 + 0.7 * q) * (same >= 2 ? 0.35 : same ? 0.7 : 1)); this.idleT = 0;
     this.mine(k, q); this.last.push(k); if (this.last.length > 3) this.last.shift(); this.moves.push({ k, q: +q.toFixed(2), t: +S.t.toFixed(2) }); if (this.moves.length > 64) this.moves.shift();
   },
@@ -76,8 +76,13 @@ const ClubDance = {
 // clap on the beat (the cypher), more of them the hotter it is; at ECHO two of them answer your move a beat after it (call and
 // response); the taken (blue) never in it, and it lets them go home when the heat falls or the room turns wrong past its first scream
 const CROWD = { TURN: 0.2, RING: 0.35, ECHO: 0.8, R: 3.3, SPEED: 1.6, GAP: 1.0 };
+ClubDance.cheerT = 0;
 ClubDance.crowd = function (dt) {
-  const S = Club.scene; if (!S) return; const P = Player, [cx, cz] = this.centre(), h = this.heat, dancing = this.on(), list = S.near.filter((w) => !w.blue);
+  const S = Club.scene; if (!S) return;
+  this.cheerT = Math.max(0, this.cheerT - dt);
+  // the first scream inside a cheer (step 6a.1, the Storyboard's "somewhere between pain and fun"): the ring's arms go up and a few of the
+  // crowd whoop with it, so on a hot floor you can't tell it from delight
+  if (S.phase === 'wrong' && (S.scr || 0) >= 1 && !S.cheered) { S.cheered = true; if (S.near.some((w) => w.inRing)) { this.cheerT = 1.2; for (let i = 0; i < 4; i++) Club.hear('club_scream', { pan: crand(-0.7, 0.7), k: 0.22, d: crand(0.3, 0.5) }); } } const P = Player, [cx, cz] = this.centre(), h = this.heat, dancing = this.on(), list = S.near.filter((w) => !w.blue);
   for (const w of S.near) if (w.home === undefined) w.home = [w.x, w.z];
   list.sort((a, b) => Math.hypot(a.home[0] - P.x, a.home[1] - P.z) - Math.hypot(b.home[0] - P.x, b.home[1] - P.z));
   const n = dancing && h > CROWD.RING ? Math.min(list.length, 3 + Math.floor((h - CROWD.RING) / (1 - CROWD.RING) * (list.length - 3))) : 0;
@@ -90,11 +95,23 @@ ClubDance.crowd = function (dt) {
     w.echoOK = ring && i < 2 && h > CROWD.ECHO;
   });
 };
-// a crowd dancer's body over Club.dance's: the clap in the ring (hands meeting on the beat), an echo of your last move
+// after the turn the echo goes wrong (step 6a.4): the living stop answering you; the nearest of the taken answers instead, a beat and a half
+// late, the move cut short, the head dropped and the body tilted; the only thing that copies you after the first scream
+ClubDance.wrongEcho = function (k, beat) {
+  const S = Club.scene; let w = null, d = 5; for (const q of S.near) { if (!q.blue || (S.sw && S.sw.w === q)) continue; const dd = Math.hypot(q.x - Player.x, q.z - Player.z); if (dd < d) { d = dd; w = q; } }
+  if (w && !w.echo) w.echo = { k, t: -1.5 * beat, side: -this.side, q: 1, wrong: true };
+};
+// a crowd dancer's body over Club.dance's: the clap in the ring (hands meeting on the beat), an echo of your last move. After the turn
+// (step 6a.3, with the thinking room's idea): the living clappers drift off the beat a little more with every scream, each its own way;
+// the taken who were in the ring stand still and clap together on one beat of their own, off the song: two rhythms in one room, the
+// living losing it and the taken locking into one. The first scream lands in a cheer: the ring throws its arms up (6a.1)
 ClubDance.crowdPose = function (e, out) {
-  if (e.blue) return; const S = Club.scene; if (!S) return;
+  const S = Club.scene; if (!S) return;
+  if (e.echo && e.echo.wrong) { e.echo.t += 1 / 60; const c = e.echo; if (c.t > 0.3 || S.mid) e.echo = null; else if (c.t >= 0) { this.poseOf(e, out, c); out.roll += 0.28; out.hdP += 0.35; return; } }
+  if (e.blue) { if (e.inRing && S.phase === 'wrong' && !S.mid && !(S.sw && S.sw.w === e)) { const q = Math.abs(Math.cos(S.t / 0.81 * Math.PI)); out.rR = out.rL = 0.26; out.aR = 0.12 + 0.3 * (1 - q); out.aL = -(0.12 + 0.3 * (1 - q)); out.yR = out.yL = 0.42; } return; }
+  if (e.inRing && this.cheerT > 0) { out.rR = out.rL = 0.22; out.aR = 0.45; out.aL = -0.45; out.yR = out.yL = 0.95; out.hdP = -0.25; out.lean = -0.08; return; }
   if (e.echo) { e.echo.t += 1 / 60; const c = e.echo; if (c.t > 0.55) e.echo = null; else if (c.t >= 0) { this.poseOf(e, out, c); return; } } // (its beat's wait first)
-  if (e.inRing) { const s = Club.songAt(S.t), q = Math.abs(Math.cos(s.beat * Math.PI)); out.rR = out.rL = 0.26; out.aR = 0.12 + 0.3 * (1 - q); out.aL = -(0.12 + 0.3 * (1 - q)); out.yR = out.yL = 0.42; out.lean = 0.08; out.hdP = 0.05; }
+  if (e.inRing) { const s = Club.songAt(S.t), dr = S.phase === 'wrong' ? Math.min(0.45, (S.scr || 0) * 0.04) * ((e.ph || 0) * 2 - 1) : 0, q = Math.abs(Math.cos((s.beat + dr) * Math.PI)); out.rR = out.rL = 0.26; out.aR = 0.12 + 0.3 * (1 - q); out.aL = -(0.12 + 0.3 * (1 - q)); out.yR = out.yL = 0.42; out.lean = 0.08; out.hdP = 0.05; }
 };
 // ── co-op (FB-1224 step 5): the room's heat is the host's, from both dancers. A guest's press goes to the host (its beat measured on its
 // own song clock, so the q is its own); the host sends the heat back five times a second and each machine's crowd, song and lights answer
@@ -127,8 +144,9 @@ ClubDance.centre = function () { const o = Net.connected && Partner.here ? Partn
 { const p0 = Input.press, h0 = ClubDance.held0 = Input.held;
   Input.press = function (a) { if ((a === 'attack' || a === 'dash' || a === 'jump') && ClubDance.on()) { ClubDance.press(a); if (a !== 'jump') return; } return p0.call(this, a); };
   Input.held = function (a) { if ((a === 'attack' || a === 'dash') && ClubDance.on()) return false; return h0.call(this, a); }; }
-// no move's chip while you dance (one flourish: the prompt line and the room teach it); teach.js loads after this file
-{ let q = false; const t0 = Prologue.tick; Prologue.tick = function (dt) { if (!q && typeof Teach !== 'undefined') { q = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || ClubDance.on(); }; } return t0.call(this, dt); }; }
+// no move's chip while you dance (one flourish: the prompt line and the room teach it), nor anywhere in the club before its fights (the
+// thinking room, 2026-11-05: an X · GRAPPLE chip by Vee in the dance and in 00:17's dark); teach.js loads after this file
+{ let q = false; const t0 = Prologue.tick; Prologue.tick = function (dt) { if (!q && typeof Teach !== 'undefined') { q = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || ClubDance.on() || !!(Club.scene && Club.active() && Campaign.stage === 0); }; } return t0.call(this, dt); }; }
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { ClubDance.tick(dt); } catch (e) { console.warn('clubdance', e); } return t0.call(this, dt); }; }
 // the moves over each hero's own pose hook, after club.js's dance (loaded after it)
 for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pose = function (e, pose, dt) { if (p0) p0.call(this, e, pose, dt); ClubDance.pose(e, pose); }; }

@@ -11,6 +11,10 @@
 
 const Club = {
   BPM: 120, scene: null, motorOff: false,
+  // 00:17's bar of silence (HQ, 2026-11-05, the thinking room's review of step 6: "the frozen rig makes it an image"): the body lands at 0.55 s
+  // and the room holds, music dead, rig and dancers frozen, for one bar of devil 1 (124 BPM), then the lights go and the horror starts from
+  // its top. Was 1.45 s (0.9 s of dead air). The flickers, the faint hits and the separation move with it. Its length: TO TEST
+  LIGHTS: 0.55 + 4 * 60 / 124,
   // the song's hook: its beat (0..1 in the beat), its bar, the phase; the music's own clock when js/clubmusic.js plays devil 1's club version
   // (CS-035, 2026-10-28: 124 BPM, localhost, Settings → Sound → The club's music), this placeholder otherwise
   songAt(t) { const m = typeof ClubMusic !== 'undefined' && ClubMusic.songAt(t); if (m) return m; const b = t * this.BPM / 60; return { beat: b % 1, n: Math.floor(b), bar: Math.floor(b / 4), phase: this.scene ? this.scene.phase : 'dance' }; },
@@ -23,7 +27,7 @@ const Club = {
     const builds = ['dancer', 'player', 'ronin', 'gunner', 'caster'], rims = ['#ff7fae', '#7adae6', '#ffcf86', '#c8a0ff', '#ff9a6a'], N = phone ? 8 : 12;
     // on the cast (CS-191, 2026-11-04): each dancer one of the club's own people (the club's trade and tint, a seed of their own), on its own rig;
     // the same places, dance and events (rim0 a neutral, so the club's calm gives the eye back its own colour, not a taken blue)
-    const castOn = !!Cast.actor('rafe');
+    const castOn = typeof Cast.actor === 'function' && !!Cast.actor('rafe');
     for (let i = 0; i < N; i++) { const a = r() * TAU, d = 3 + r() * 6, sd = Cast.local(80 + i), T = castOn ? castTownsfolk(sd, { trade: 'club' }) : null, w = new Walker(T ? T.build : builds[i % 5], { x: Math.cos(a) * d * 0.9, y: 0, z: -3 + Math.sin(a) * d, yaw: r() * TAU, rim: rims[(i * 3) % 5], scale: T ? T.scale : 1 }); w.ph = r(); w.style = i % 3; w.rim0 = rims[(i * 3) % 5];
       if (T) { w.fig.dispose(); w.fig = new CastFigure(BUILD[T.build], { cast: 'townsfolk', castOpts: { seed: sd, trade: 'club' }, rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }); w.rim0 = '#e8e0d8'; }
       w.rimI0 = T ? 1 : w.fig.mat.uniforms.uRimI.value; w.act = (e, out) => this.dance(e, out); S.near.push(w); }
@@ -54,8 +58,8 @@ const Club = {
     const up = k * (1 - moving * 0.5); p.yR = lerp(p.yR, 0.42 + 0.1 * q, up); p.yL = lerp(p.yL, 0.42 - 0.1 * q, up); p.rR = lerp(p.rR, 0.18, up); p.rL = lerp(p.rL, 0.18, up); p.aR = lerp(p.aR, 0.35, up); p.aL = lerp(p.aL, -0.35, up);
   },
   // holding on (beat 4): the arm on the other's side reaches out to them, whatever your legs are doing
-  heroReach(e, p, dt) {
   // (the separation's hold, and the dance's hand too: clubdance.js)
+  heroReach(e, p, dt) {
     const A = this.scene && this.scene.sp, on = ((!!A && A.holding) || (typeof ClubDance !== 'undefined' && ClubDance.hand)) && e === Player, o = on && this.other(this.scene); e.reachK = clamp01((e.reachK || 0) + (o ? dt * 5 : -dt * 4)); const k = e.reachK; if (k <= 0) return;
     const L = o ? Math.sin(Math.atan2(o.x - e.x, o.z - e.z) - e.yaw) > 0 : e.reachL; e.reachL = L; // (which side the other is on, kept while the arm comes down)
     if (L) { p.rL = lerp(p.rL, 0.38, k); p.aL = lerp(p.aL, -0.75, k); p.yL = lerp(p.yL, 0.12, k); } else { p.rR = lerp(p.rR, 0.38, k); p.aR = lerp(p.aR, 0.75, k); p.yR = lerp(p.yR, 0.12, k); }
@@ -113,7 +117,7 @@ const Club = {
   tick(dt) {
     if (!this.active()) { if (this.scene) this.leave(); return; }
     if (!this.scene || this.scene.serial !== Campaign.entry) this.enter(); // (each arrival, story.js: a restore in the club rebuilds it)
-    const S = this.scene; S.t += dt; this.night((S.mid && S.mt > 1.45) || Campaign.stage >= 1);
+    const S = this.scene; S.t += dt; this.night((S.mid && S.mt > this.LIGHTS) || Campaign.stage >= 1);
     for (const w of S.near) { w.step(dt, 0, 0, 4); w.update(dt); if (w.blue && !(S.sw && S.sw.w === w)) w.face(Player.x, Player.z, dt, 1.2); if (w.glow) { w.glow.position.copy(w.fig.eye.position); w.glow.material.opacity = Math.min(1, 0.7 + 0.2 * Math.sin(S.t * 9 + w.ph * 6) + (S.flick || 0) * 1.5); } } // (the blue glow on the eye, flickering, flaring on each scream)
     // (hk: the far crowd's bob bigger as your dance lifts the room, FB-1224)
     { const F = S.far, s = this.songAt(S.t), hk = typeof ClubDance !== 'undefined' && !S.mid ? 1 + 2.4 * ClubDance.heat : 1; for (let i = 0; i < F.F; i++) { const [x, y, z, ph, sc] = F.at[i], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07 * hk; F.m.makeScale(sc, sc, sc).setPosition(x, y + b, z); F.inst.setMatrixAt(i, F.m); F.heads.setMatrixAt(i, F.m); } F.inst.instanceMatrix.needsUpdate = F.heads.instanceMatrix.needsUpdate = true;
@@ -123,13 +127,20 @@ const Club = {
   // ── beat 2, something is wrong (Storyboard: "a tiny scream, then another, then more ... somewhere between pain and fun ... glowing blue
   // eyes in the crowd, a few, then more ... Clyde takes a hit he can parry ... Vee doesn't like how strange it's getting. She feels sick.
   // They head to the bar and put their suits back on and their motor functions back under their own control"). It comes ~18 s into your
-  // dance, or ~45 s after you came in if you never dance (never forced, never waiting on you); the bar is where the motor comes back on
+  // dance, or ~45 s after you came in if you never dance (never forced, never waiting on you; since 2026-11-05 with the heat: see wrong());
+  // the bar is where the motor comes back on
   wrong(S, dt) {
     if (S.mid) { this.midnightTick(S, dt); return; }
-    if (S.phase === 'dance') { S.danceT = this.motorOff ? (S.danceT || 0) + dt : S.danceT || 0; if (!Net.guest_ && (S.danceT > 18 || S.t > 45)) this.turn(S); return; }
+    // the turn with the heat (HQ, 2026-11-05, the thinking room: 18 s was before the heat, too short for the set piece FB-1224 asked for,
+    // and the scream you can't tell from delight needs a hot room): never before 30 s of dancing; then once the room has been at its top long
+    // enough for the drop to land (the rise starts a bar early, the drop on the next bar line), or at 75 s whatever you do; never dancing,
+    // 45 s from the floor's edge (S.edgeT, not the club's start: the lead-in comes before it); never waiting on you
+    if (S.phase === 'dance') { S.danceT = this.motorOff ? (S.danceT || 0) + dt : S.danceT || 0; if (S.edgeT !== undefined || (this.onFloor() && (typeof ClubDoor === 'undefined' || ClubDoor.suitOff()))) S.edgeT = (S.edgeT || 0) + dt;
+      const h = typeof ClubDance !== 'undefined' ? ClubDance.heat : 0; S.topT = h >= 0.8 ? (S.topT || 0) + dt : 0;
+      if (!Net.guest_ && ((S.danceT > 30 && S.topT > 4.2) || S.danceT > 75 || (!S.danceT && S.edgeT > 45) || S.edgeT > 110)) this.turn(S); return; }
     if (S.phase !== 'wrong') return; S.wt = (S.wt || 0) + dt;
     // the screams, closer together as it goes; one more blue pair of eyes every couple of seconds, near and far
-    S.scrT = (S.scrT ?? 0.6) - dt; if (S.scrT <= 0) { S.scrT = Math.max(0.5, 3.2 - S.wt * 0.12) * (0.6 + crand(0, 0.8)); S.flick = 0.3; const free = S.near.filter((q) => !q.blue), w = free.length ? free[(S.scr = (S.scr || 0) + 1) % free.length] : null; this.hear('club_scream', { pan: w ? panOf(w.x, w.z) : 0, k: Math.min(1, 0.3 + S.wt / 25) }); if (w) w.jerkT = 0.6; } // (a scream jerks a dancer not yet taken: the taken stay still)
+    S.scrT = (S.scrT ?? 0.6) - dt; if (S.scrT <= 0) { S.scrT = Math.max(0.5, 3.2 - S.wt * 0.12) * (0.6 + crand(0, 0.8)); S.flick = 0.3; const free = S.near.filter((q) => !q.blue), w = free.length ? free[(S.scr = (S.scr || 0) + 1) % free.length] : null; this.hear('club_scream', { pan: w ? panOf(w.x, w.z) : 0, k: Math.min(1, 0.3 + S.wt / 25) }); if (w) { w.jerkT = 0.6; S.scrW = w; } } // (a scream jerks a dancer not yet taken: the taken stay still)
     S.flick = Math.max(0, (S.flick || 0) - dt);
     S.eyeT = (S.eyeT ?? 1) - dt; if (S.eyeT <= 0) { S.eyeT = 1.1; this.taken(S); } // (one more every 1.1 s: by the swing at 7 s the nearest six stand still and stare)
     // one of them comes at you, once: the glint, the swing, the one parry (missed, it lands)
@@ -185,20 +196,24 @@ const Club = {
     if (sl.t > 2.5 && c.t > c.hold + 3.1) { sl.done = true; c.halves.push(h); } // (back only once the cut has settled: before, its fall would lift the half back to the counter)
   },
   midnightTick(S, dt) {
-    S.mt += dt; const t = S.mt, P = Player;
+    S.mt += dt; const t = S.mt, P = Player, L = this.LIGHTS, D = L - 1.45;
     if (S.bodyE && t > 0.12) { const e = S.bodyE; S.bodyE = null; if (e.alive) { e.y = Math.max(e.y, 2.6); e.takeHit({ dmg: 9999, dir: [0, 1], power: 2, kind: 'slash' }); if (e.numT) { const i = HUD.texts.indexOf(e.numT); if (i >= 0) HUD.texts.splice(i, 1); } const c = Enemies.corpses[Enemies.corpses.length - 1]; // (no damage number over a body nobody hit)
       if (c && c.halves && c.halves.length > 1) { S.cut = c; c.halves[0].v.set(crand(-0.3, 0.3), 0, -0.4); c.halves[1].v.set(crand(-0.4, 0.4), 0.6, 2.3); } } } // (one half thrown toward you: it slides off the counter's front)
     this.slip(S, dt); // (cut once its body is a body: a few frames solved above the counter, so the halves fall from there)
     if (!S.landed && t > 0.55) { S.landed = true; this.hear('club_bodyland', { pan: 0 }); if (S.body) { TownStructure.hit(S.body.x, 2.2, S.body.z, 1.0, 1.0); this.blood([S.body.x, 1.72, S.body.z], [0, -1, 0], 3); this.blood([S.body.x, 0.02, S.body.z + 1.1], [0, -1, 0], 2); } // (the bottles and lamps swept off; the blood: impact.js's stain kind, to come)
       Cam.addTrauma && Cam.addTrauma(0.35); if (S.body) for (let i = 0; i < 18; i++) FX.dust(S.body.x + crand(-0.6, 0.6), 0.9, S.body.z + crand(-0.4, 0.4), 1, { speed: 2.5, up: 1.5, color: '#7a1010' }); } // (the landing: the picture's first cut)
-    if (!S.dark && t > 1.45) { S.dark = true; this.hear('club_horror'); FX.blackout(4.6); for (let i = 0; i < 4; i++) this.hear('club_scream', { pan: crand(-1, 1), k: 1 }); } // (the lights go: the second cut, the song's horror phase)
-    if (S.dark && t < 5.9) { FX.dark = Math.max(FX.dark, 6.0 - t); // (held dark; the flickers lift it for a blink)
-      for (const f of [2.6, 3.7, 4.6]) if (t > f && t - dt <= f) { FX.dark = 0; S.flickT = 0.16; for (let i = 0; i < 3; i++) this.blood([P.x + crand(-4, 4), 0.02, P.z + crand(-4, 4)], [0, -1, 0], 1.5); } // (each flicker reveals more of it)
+    if (!S.dark && t > L) { S.dark = true; this.hear('club_horror'); FX.blackout(4.6); for (let i = 0; i < 4; i++) this.hear('club_scream', { pan: crand(-1, 1), k: 1 }); } // (the lights go: the second cut, the song's horror phase)
+    if (S.dark && t < 5.9 + D) { FX.dark = Math.max(FX.dark, 6.0 + D - t); // (held dark; the flickers lift it for a blink)
+      for (const f0 of [2.6, 3.7, 4.6]) { const f = f0 + D; if (t > f && t - dt <= f) { FX.dark = 0; S.flickT = 0.16; for (let i = 0; i < 3; i++) this.blood([P.x + crand(-4, 4), 0.02, P.z + crand(-4, 4)], [0, -1, 0], 1.5); } } // (each flicker reveals more of it)
       if (S.flickT > 0) { S.flickT -= dt; FX.dark = 0; }
       S.hitT = (S.hitT ?? 1.6) - dt; if (S.hitT <= 0 && P.state !== 'dead') { S.hitT = 0.6 + crand(0, 0.5); const a = crand(0, TAU); this.hear('club_darkhit', { pan: Math.sin(a) }); Cam.addTrauma && Cam.addTrauma(0.12); P.hp = Math.max(P.hp - 2, 20); FX.dust(P.x + Math.sin(a) * 0.4, 1.2, P.z + Math.cos(a) * 0.4, 1, { speed: 1, color: '#c8c0c0' }); } } // (faint hits from nowhere)
-    for (const w of S.near) { if (t > 0.9) { const dx = w.x - P.x || 0.1, dz = w.z - P.z, d = Math.hypot(dx, dz) || 1; w.act = null; w.step(dt, dx / d * 4.5, dz / d * 4.5, 6); if (t > 3) w.fig.setVisible(false); } } // (the crowd runs into the dark)
-    if (t > 1) for (const m of S.mesh) m.visible = false;
-    if (t > 6.1 && !S.waved && !Net.guest_) { S.waved = true; Campaign.clock = Math.max(Campaign.clock, 87420); Campaign.stage = 1; Campaign.sync(true); } // (the lights back: beat 4, the separation)
+    // the panic, seen only in the three flickers (step 6, the Storyboard: "Screams fill the room, and all the lights go out ... The lights
+    // flicker"): frozen through the silence (their dance on the song's stopped clock), then from the lights each runs from the counter, round
+    // the floor's middle and on: turning at the first flicker, running at the second, the floor bare at the third. Seeded from the dancer's
+    // own number, so both machines see the same
+    for (const w of S.near) { if (t > L) { const B = S.body || P, dx = w.x - B.x || 0.1, dz = w.z - B.z, d = Math.hypot(dx, dz) || 1, sw = ((w.ph || 0) > 0.5 ? 1 : -1) * Math.min(1, 3 / d), u = Math.min(1, Math.max(0, (t - L - 0.6) / 1.0)); w.act = null; w.step(dt, (dx / d - dz / d * sw) * 4 * u, (dz / d + dx / d * sw) * 4 * u, 6); if (t > L + 2.9) w.fig.setVisible(false); } }
+    if (t > L) for (const m of S.mesh) m.visible = false;
+    if (t > 6.1 + D && !S.waved && !Net.guest_) { S.waved = true; Campaign.clock = Math.max(Campaign.clock, 87420); Campaign.stage = 1; Campaign.sync(true); } // (the lights back: beat 4, the separation)
   },
   // ── beat 4, the separation (Storyboard: "The player holds Vee's arm and tries to find a way out, and they're separated. Each is thrown into
   // their own fight to learn the basics: Vee with the blade, Clyde with the gun"; HQ, 2026-10-26: HOLD F · HOLD HER ARM, the crowd tearing
@@ -447,7 +462,7 @@ const Club = {
   onFloor() { return Math.abs(Player.x) < 9.5 && Player.z > -19 && Player.z < 13 && Player.y < 1; },
   // the dance floor: HOLD F · MOTOR OFF (the implant lets go of your body), then the cups now and then, for the one parry
   floor(S, dt) {
-    if (!this.motorOff && !Dialogue.offers.some((o) => o.id === 'motor')) Dialogue.offer({ id: 'motor', local: true, label: 'MOTOR OFF', near: () => this.onFloor() && !this.motorOff && Campaign.stage === 0 && this.scene && this.scene.phase === 'dance', enter: () => this.release() });
+    if (!this.motorOff && !Dialogue.offers.some((o) => o.id === 'motor')) Dialogue.offer({ id: 'motor', local: true, label: 'MOTOR OFF', near: () => this.onFloor() && !this.motorOff && Campaign.stage === 0 && (typeof ClubDoor === 'undefined' || ClubDoor.suitOff()) && this.scene && this.scene.phase === 'dance', enter: () => this.release() });
     if (!this.motorOff) return;
     S.cupT -= dt; if (S.cupT <= 0 && this.onFloor()) { S.cupT = 5 + crand(0, 4); this.cup(S); }
   },
@@ -482,3 +497,31 @@ for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pos
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Club.tick(dt); } catch (e) { console.warn('club', e); } return t0.call(this, dt); }; }
 // the reunion's heal lesson: any heal you pour while it's taught moves it on (abilities.js, wrapped)
 { const h0 = Abilities.do_heal; Abilities.do_heal = function (T, w) { const r = h0.call(this, T, w); try { Club.healed(); } catch (e) { /* never in the way */ } return r; }; }
+
+// the taken fight on their beat (the brief's row 6, CS-035, FB-1224; HQ 2026-11-06: "The enemies' beat runs on the music's clock, not the
+// game's"): after 00:17 every taken blade lands on the 0.81 s beat they clapped on in the ring, so the fight is a rhythm you already heard
+// on the floor (Hi-Fi Rush: enemies "always attack on the beat", so a missed parry reads). A blow waits at the coil for its beat, and its
+// wind-up runs on the clock that never stops, the song's (Time.real when no song plays): a parry's freeze or a kill's hold stops the blade
+// with the world, the next frames catch it up, and it still lands on the beat; one whose beat passed inside a freeze before its strike
+// began coils on to the next. Never the player's action on a beat (rule 6): only theirs. The host's, like every enemy's (a guest's are
+// puppets); not the herald's, whose blow is the one without warning
+Club.TAKEN = 0.81;
+Club.beatNow = function () { return typeof ClubMusic !== 'undefined' && ClubMusic.playing() && Sound.ctx ? Sound.ctx.currentTime : Time.real; };
+Club.onBeat = function (e) { return Campaign.place === 'club' && Game.mode === 'campaign' && Campaign.stage >= 1 && Campaign.stage <= 3 && !e.remote && !e.boss && e.type !== 'herald'; };
+{ const m0 = Enemy.prototype.startMelee; Enemy.prototype.startMelee = function (def) {
+    if (!Club.onBeat(this) || !def || !def.hits || !def.hits.length) return m0.call(this, def);
+    const T = Club.TAKEN, now = Club.beatNow(), first = def.hits[0].t, B = Math.ceil((now + first) / T) * T;
+    // (until the beat is a wind-up away it stands braced: think() asks again next frame, the token kept)
+    if (B - now - first > 0.12) return;
+    const r = m0.call(this, def); if (this.atk && this.atk.def === def && !this.atk.teach) this.atk.beatAt = B; return r; };
+  const r0 = Enemy.prototype.runAttack; Enemy.prototype.runAttack = function (dt) {
+    const at = this.atk;
+    if (dt > 0 && at && at.beatAt !== undefined && at.next === 0 && !at.custom) {
+      const T = Club.TAKEN, first = at.def.hits[0].t; let left = at.beatAt - Club.beatNow();
+      if (left < -dt && !at.played) { at.beatAt += Math.ceil(-left / T) * T; left = at.beatAt - Club.beatNow(); }
+      // where the wind-up should stand on the song's clock: behind it runs up to three times speed, ahead it holds the coil; within half a
+      // frame of the beat the blow lands this frame (r0 adds dt back)
+      const want = first - left, next = at.t + dt;
+      at.t = left <= dt * 0.5 ? Math.max(at.t, first - dt) : next + Math.max(-dt, Math.min(dt * 2, want - next)) - dt;
+    }
+    return r0.call(this, dt); }; }

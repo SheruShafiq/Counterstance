@@ -53,9 +53,11 @@ const ClubMusic = (() => {
     const S = Club.scene; if (!playing) { if (!S.mid) begin(S); return; } // (a scene joined after 00:17 starts nothing)
     if (S.mid && typeof FightMusic !== 'undefined' && FightMusic.playing) { end(2); return; } // the club's fights: the fight score takes over (HQ, 2026-10-29)
     const now = clock(); bus.gain.setTargetAtTime(Game.state === 'paused' ? 0.3 : 1, now, 0.3);
-    // the song follows how you dance (ClubDance.heat, FB-1224): from 2.2 kHz, loud but dull, open by 0.6, the low end lifted near the top;
-    // the mix only, never the tempo, nothing moved to a beat (rule 6); open again from 00:17 (the horror's own)
-    { const h = typeof ClubDance !== 'undefined' && !S.mid ? ClubDance.heat : null; lp.frequency.setTargetAtTime(h === null ? 20000 : 2200 * Math.pow(20000 / 2200, Math.min(1, h / 0.6)), now, 0.6); shelf.gain.setTargetAtTime(h > 0.7 ? (h - 0.7) / 0.3 * 4 : 0, now, 0.8);
+    // the song open and loud from the door (the Storyboard: "the music unbelievably loud"; HQ, 2026-11-05: no muffle on the arrival), the low
+    // end lifted as your dance nears the top (ClubDance.heat, FB-1224). The muffle is the turn's: from the first scream the song closes round
+    // you as the screams climb, 20 kHz to 1.1 kHz over 14 s, whatever you do (the room taken off you); open again from 00:17 (the horror's
+    // own). The mix only, never the tempo, nothing moved to a beat (rule 6)
+    { const h = typeof ClubDance !== 'undefined' && !S.mid ? ClubDance.heat : null, w = S.phase === 'wrong' && !S.mid ? Math.min(1, (S.wt || 0) / 14) : 0; lp.frequency.setTargetAtTime(20000 * Math.pow(1100 / 20000, w), now, 0.6); shelf.gain.setTargetAtTime(S.phase === 'dance' && h > 0.7 ? (h - 0.7) / 0.3 * 4 : 0, now, 0.8);
       // the stems by the heat: drums and bass always, the stabs from 0.3, the hook from 0.5 or after 12 s whatever you do (its callback in the
       // Last Dance needs it heard); at the top the rise a bar early and the drop on the bar line (dropAt: the rig strobes on it)
       if (part === 'dance' && src['dance-drums']) { const hh = h === null ? 1 : h, g = { 'dance-drums': 1, 'dance-bass': 1, 'dance-stabs': hh >= 0.3 ? 1 : 0.25, 'dance-hook': hh >= 0.5 || S.t > 12 ? 1 : 0 };

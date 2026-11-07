@@ -26,7 +26,7 @@ try {
   const mark = async (label) => { out.club.push({ label, phase: Club.scene && Club.scene.phase, clock: Campaign.clockText(), bed: A.cur, dark: !!(A.bed && A.bed.dark), db: await level() }); }; out.club = [];
   Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); await settle(); await mark('the door');
   hold('KeyW', true); until(() => Club.onFloor() && Player.z < 6, 8); hold('KeyW', false); hold('KeyF', true); __run(0.5); hold('KeyF', false); await settle(); await mark('dancing');
-  Club.scene.danceT = 19; until(() => Club.scene.phase === 'wrong', 5); Club.scene.cupT = 99; Club.scene.swung = true; await settle(); await mark('the turn');
+  Club.scene.danceT = 76; until(() => Club.scene.phase === 'wrong', 5); Club.scene.cupT = 99; Club.scene.swung = true; await settle(); await mark('the turn');
   hold('KeyW', true); until(() => Club.atBar(), 8); hold('KeyW', false); __run(0.4); hold('KeyF', true); __run(0.5); hold('KeyF', false); __run(1); await mark('at the bar');
   until(() => Club.scene.mid, 14); __run(1.3); await mark('00:17, the body'); __run(0.6); await mark('the dark'); await settle(4); await mark('the dark, 4 s on');
   until(() => Campaign.stage === 2, 5); __run(1.2); await mark('after');

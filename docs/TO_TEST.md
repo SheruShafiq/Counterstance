@@ -28,6 +28,28 @@ turns away, inner lines where planes meet, a shade under every body. The dive: n
 babies (sweet, not eerie)? Do the families read as people? Is the pencil the drawing you want, too much hatching or too little? Is the
 dive now near the title's shot?
 
+## The club's fights on the taken's beat (2026-11-07; CS-035, FB-1224)
+
+Production, New campaign to the club, past 00:17 (or Explore: the club). In the fights after the lights go (the halves, the reunion, the
+police) every taken blade lands on the beat they clapped on in the ring (0.81 s, slower than the song), whatever the parries' freezes do;
+your own moves are never put on a beat. Judge: does the fight feel like a rhythm you can read and answer? Too regular, or too slow?
+
+## The club's turn and 00:17, step 6 (2026-11-05; CS-035, FB-1224)
+
+Production, New campaign to the club (or Explore: the club). Motor off and dance: the song is loud and open from the door now (no muffle).
+The turn waits until you've danced 30 s and held the room at its top (or 75 s whatever you do; 45 s from the floor's edge if you never
+dance). Then: the first scream inside a cheer (the ring's arms go up); the taken in your ring stand still and clap together on a beat of
+their own while the living drift off the song's; one of the taken copies your moves late; the song closes round you as the screams climb;
+the beams glance at the first three screams only. MOTOR ON at the bar. At 00:17 the body lands and the room freezes, music dead, for a bar
+(2.5 s), then the rig dies in sparks and the lights go; the three flickers show the crowd turning, running, gone. In the fights after, one
+lamp swings over the dark floor and the floor lights under blows and parries.
+The way in (step 0): walking in past the rope line, the door reads your implant (a line of light down your body, MOTOR RELEASE · AT YOUR
+OWN RISK on the lens, a small scan sound), no button. MOTOR OFF waits until you've been to the bar at the back: the suits come off there
+(SUIT · STOWED, the suit's thin lines and core go dark on your body), the clock reads 00:16, then "Onto the floor." No lines at the bar
+yet: yours to pick (dev/refs/lanes/2026-11-05-club-bar-lines.md).
+For your ear and eye. Judge: is the bar of silence the right length (shorter, longer)? Does the first scream pass for a cheer? Do the
+taken's claps read as wrong?
+
 ## The town, lived in: people who react, the small scenes, the doors on Day 3 (2026-11-04; CS-031)
 
 Production, New campaign. Out of the chapel doors at 23:57: the square looks round at the two of you in turn, a hand up here and there, then

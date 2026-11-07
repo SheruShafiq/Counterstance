@@ -7,7 +7,7 @@ const M = await import('/dev/playthrough.js?p=' + Date.now()); const D = M.drive
 const until = (fn, max = 20) => { let g = 0; while (!fn() && g++ < max * 60) __run(1 / 60); return fn(); };
 Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); __run(1);
 hold('KeyW', true); until(() => Club.onFloor() && Player.z < 6, 8); hold('KeyW', false); hold('KeyF', true); __run(0.5); hold('KeyF', false);
-Club.scene.danceT = 19; until(() => Club.scene.phase === 'wrong', 5); Club.scene.cupT = 99; Club.scene.swung = true;
+Club.scene.danceT = 76; until(() => Club.scene.phase === 'wrong', 5); Club.scene.cupT = 99; Club.scene.swung = true;
 hold('KeyW', true); until(() => Club.atBar(), 8); hold('KeyW', false); __run(0.4); hold('KeyF', true); __run(0.5); hold('KeyF', false);
 until(() => Campaign.stage === 1, 30); __run(0.8); hold('KeyF', true); hold('KeyW', true); until(() => Club.scene.sp.ph === 'torn', 6); hold('KeyW', false); hold('KeyF', false); __run(2.5);
 const log = [], strikes = []; { const s0 = Combat.strike.bind(Combat); Combat.strike = function (...a) { strikes.push(+(window.__pt.t).toFixed(1)); return s0(...a); }; }

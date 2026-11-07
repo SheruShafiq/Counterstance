@@ -19,7 +19,7 @@ const fightSteps = (n, label) => { for (let i = 0; i < n; i++) { if (!until(() =
 FM.test(true); Settings.set('hero', 'vee'); Player.setHero('vee', true);
 Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); run(1); mark('the club: the dance');
 hold('KeyW', true); until(() => Club.onFloor() && Player.z < 6, 8); hold('KeyW', false); hold('KeyF', true); run(0.5); hold('KeyF', false); run(3);
-Club.scene.danceT = 19; until(() => Club.scene.phase === 'wrong', 5); mark('something is wrong'); Club.scene.cupT = 99; Club.scene.swung = true; run(3);
+Club.scene.danceT = 76; until(() => Club.scene.phase === 'wrong', 5); mark('something is wrong'); Club.scene.cupT = 99; Club.scene.swung = true; run(3);
 hold('KeyW', true); until(() => Club.atBar(), 8); hold('KeyW', false); run(0.4); hold('KeyF', true); run(0.5); hold('KeyF', false);
 until(() => Club.scene.mid, 15); mark('00:17'); until(() => Campaign.stage === 1, 30); mark('the lights back: the separation'); run(0.8);
 hold('KeyF', true); run(0.6); hold('KeyW', true); until(() => Club.scene.sp && Club.scene.sp.ph === 'torn', 8); hold('KeyW', false); hold('KeyF', false); mark('torn apart'); run(1);
