@@ -241,6 +241,8 @@ const TOWN_SCENES = {
   TownArt.approach = function* (G, L) {
     if (!TownLife.day1()) { yield* a0.apply(this, arguments); TownFolk.add(-7.7, 160, -Math.PI / 2, { kind: 'gunner', scene: 'buyer' }); TownFolk.add(-11.5, 58, Math.PI / 2, { kind: 'ronin', scene: 'busker' }); TownLife.groups('approach'); return; }
     this.day1Street = true; try { yield* a0.apply(this, arguments); } finally { this.day1Street = false; }
+    // (the street empty but for the club's door: a smoker and a pair who stepped out, in its light; the club lane, HQ 2026-11-05, "no queue")
+    if (this.seamOut(L)) TownLife.groups('clubdoor');
   }; }
 // the parts: who plays which, once the bodies are made (the cook and the waving man are the Long Streets' own stallholders)
 { const b0 = TownFolk.build; TownFolk.build = function () { const r = b0.apply(this, arguments);
@@ -259,6 +261,8 @@ Object.assign(TownLife, {
     // the Long Streets from Day 2's morning (Day 1 stays "Nearly empty", FB-1228): two talking by a stall's light, a smoker at another's
     // edge, a family walking the street
     approach: [['talk', -9.6, 121.5, Math.PI / 2], ['smoker', 12.3, -64.6, -Math.PI / 2], ['family', -2.4, 30, Math.PI, [-2.4, -60]]],
+    // Day 1, the club's door at the street's end (its mouth x 0, z -250): a smoker against the wall right of it, a pair talking left of it
+    clubdoor: [['smoker', 3.0, -249, -0.5], ['talk', -3.4, -248, Math.PI / 2]],
   },
   groups(place) {
     for (const [g, x, z, yaw, walk] of this.GROUPS[place] || []) {

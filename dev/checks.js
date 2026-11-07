@@ -183,7 +183,7 @@ check('town life', () => {
     // Day 1's walk (FB-1228, the user: "Nearly empty"): the Long Streets at most three figures, none near the start; no busker in Chapel Square
     // on the wedding night; Day 2's walk the street's life back, the busker by the market
     Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null;
-    out.day1 = TownFolk.list.length; out.day1Near = TownFolk.list.filter((w) => Math.hypot(w.x - P.x, w.z - P.z) < 120).length;
+    out.day1 = TownFolk.list.filter((w) => Math.hypot(w.x, w.z + 248.5) > 6).length; /* (but for the club's door: its own check) */ out.day1Near = TownFolk.list.filter((w) => Math.hypot(w.x - P.x, w.z - P.z) < 120).length;
     Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null; out.chapelBusker = TownFolk.list.some((w) => w.spot.scene === 'busker');
     Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 130620, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null; out.day2 = TownFolk.list.length; out.day2Busker = TownFolk.list.some((w) => w.spot.scene === 'busker');
   } finally { TownLines.show = s0; Dialogue.touchHold = false; Dialogue.act = null; Dialogue.visits = v0; store.set('dlgVisits', v0); store.set('tlArmFixed', fix0); fresh(); }
@@ -4858,6 +4858,19 @@ check('streamed place', () => {
       out.push(`${id} in ${f} frames, its worst slice ${worst.toFixed(1)} ms`); __run(0.2);
     }
   } finally { Streamer.on = on0; for (const J of [Streamer.job, Streamer.ready]) if (J) Streamer.drop(J); Streamer.job = Streamer.ready = null; store.set(Campaign.SAVE, save0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
+// the club's door on Day 1 (HQ, 2026-11-05: "no queue"; Cast.group, 48c4d576): the street still empty (FB-1228) but for its two far figures
+// and, outside the vestibule's mouth (x 0, z -250), a smoker and a pair talking, none of them in a wall; on Day 2 nobody at the door
+check("the club's door: Day 1's people outside it", async () => {
+  const save0 = store.get(Campaign.SAVE, null), bad = [], out = [], go = (clock) => Campaign.start({ v: 1, place: 'approach', stage: 0, clock, explore: false, serial: Campaign.serial, got: [] });
+  try {
+    go(87000); __run(0.3); const S = TownFolk.list.map((w) => w.spot).filter(Boolean), door = S.filter((s) => Math.hypot(s.x, s.z + 248.5) < 6);
+    if (door.length !== 3) bad.push(`${door.length} at the door, not 3`); if (!door.some((s) => s.scene === 'talk') || !door.some((s) => s.scene === 'listen')) bad.push('no pair talking at the door');
+    if (door.some((s) => World.solidAt(s.x, 1, s.z))) bad.push('one at the door stands in a wall'); if (S.length !== 5) bad.push(`${S.length} on Day 1's street, not its 2 far figures and the door's 3`);
+    out.push(`Day 1: ${S.length} on the street, ${door.length} at the door`);
+    go(DAY2.MORNING + 600); __run(0.3); const d2 = TownFolk.list.filter((w) => w.spot && Math.hypot(w.spot.x, w.spot.z + 248.5) < 6).length; if (d2) bad.push(`${d2} at the door on Day 2 (its gate, no club)`); out.push(`Day 2: ${d2} at the door`);
+  } finally { store.set(Campaign.SAVE, save0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
 // SEAMLESS stage 1b (2026-11-07): after the launch's burn, a streamed hop into the club compiles nothing on its first frame (TownShade's depth

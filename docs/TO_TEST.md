@@ -34,6 +34,11 @@ turns away, inner lines where planes meet, a shade under every body. The dive: n
 babies (sweet, not eerie)? Do the families read as people? Is the pencil the drawing you want, too much hatching or too little? Is the
 dive now near the title's shot?
 
+## The club's door on Day 1 (2026-11-07; CS-035, FB-1224)
+
+New campaign, Day 1's Long Streets to their end. The street still empty, but outside the club's door, in its light, a smoker against the
+wall to the right and two talking to the left: people who stepped out. No queue. Judge: does the door feel like a place people go?
+
 ## The club's light after 00:17, and the room's edges (2026-11-07; CS-035, FB-1224)
 
 Before 00:17 the floor beyond the dance floor (by the door, the bar, under the balconies) is darker; the dance floor as it was. After
