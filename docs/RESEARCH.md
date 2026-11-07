@@ -3501,3 +3501,34 @@ learn from, unless our workflow is already superior to them."
   plays, costs about 8× the render, and turns the ink frames' and the parry blackout's hard cuts into one-frame fades, and those impact
   frames are the look, rule 7); their post (grain, halation, aberration would restyle the game's approved look); their typography (a
   lyric video's; the trailer's words stay few, the user's trailer rules).
+
+## Crowds of shades told apart by their outline (2026-11-05, CS-191)
+
+**Asked:** the user, 2026-11-04: "The characters around also look extremely generic", then "Everyone is shades" (FB-1226): variety from
+the silhouette alone. The thinking room's review of the cast lane's plan (hq-think-silhouettes, 2026-11-05): "the silhouette is the face".
+
+**References, aimed:**
+- **Fan Ho's Hong Kong street photographs (1950s and 60s):** working people as dark shapes against lit streets and haze, told apart by
+  what they carry, how they stand and the light, never by a face. The crowd's standard on the lifted ground ("real places look real", for
+  crowds). [Phillips](https://www.phillips.com/detail/fan-ho/NY040024/106),
+  [ArtAsiaPacific](https://artasiapacific.com/news/ho-fan-1931-2016).
+- **Team Fortress 2's silhouette test** (Valve, "Illustrative Rendering in Team Fortress 2", NPAR 2007): each class readable by outline
+  alone. Ours is the kinds' guard (no townsperson reads as a kind; no townsperson's coat reaches the ankle, the duelist's), not the
+  townsfolk's goal. [Valve](https://www.valvesoftware.com/publications/2007/NPAR07_IllustrativeRenderingInTeamFortress2.pdf)
+- **Inside's controlled crowds (Playdead):** they move as one. The model for the taken: their own bodies (you recognise your customers),
+  one stance, the heads turning together.
+- **Hollow Knight's named characters:** one signature shape each, kept everywhere; the crowd gets combinations.
+
+**What it means for us (measured, dev/scenarios/cast-silhouette.js):** a mean IoU rewards average difference, but the failure is two
+people who look alike. So each person's nearest neighbour, as masks from the play camera at the pixel size 1080p gives them (244 px tall at
+10 m, 97 at 25 m). Chapter 5's 41 looks before (seeds 1-41): the worst pair 0.928 at 10 m, 10 with a near twin over 0.9; every twin was
+the same plain man (about 1.00 scale, trousers, short hair, no hat, nothing carried). Loads barely show from the front, and two average
+men of one height overlap over 0.92 whatever their heads, so the fix is the crowd's palette: the 41 most distinct of 200 (CAST_CROWD),
+worst 0.846, no twins, with no one left plain in the generator. The taken's 5 cm glint, a ray from the play camera: a hard hat's front
+brim hid it at 10 and 25 m, nothing else did.
+
+**Umbrellas, and rain in the story (HQ, 2026-11-05):** the umbrellas show only where World.rain does (the Arcade, Explore, the
+Playground). The Storyboard never puts rain in the story's places, and the lifted night (GDD 16.6) was built and judged dry, so the
+campaign stays dry and no umbrella shows there. If the town ever rains in the story, that is a world-look change for the user first,
+proposed with its best beat: the umbrellas dropping as the crowd turns (built: castUmbrellaDrop), the canopies falling and rolling on the
+wet ground, the heads and the blue underneath.

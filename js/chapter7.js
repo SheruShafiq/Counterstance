@@ -53,7 +53,7 @@ const Chapter7 = {
     // the priest at the altar, the warm light of the house on him; the sheltered asleep in the pews and along the walls
     const [px, , pz] = C.priest, pr = S.priest = new Walker('priest', { x: px, y: World.groundAt(px, pz, 1), z: pz, yaw: 0, rim: '#ffd9a0' }); pr.fig.dispose(); pr.fig = new CastFigure(BUILD.priest, { cast: 'priest', rim: '#ffd9a0', eyes: '#e8e0d8', weapon: 'none' }); pr.hold(A.CAST_REST); S.kids.push(pr);
     if (f.ph !== 'done') TownArt.chapelSleepers().forEach(([x, y, z, ry, how], i) => {
-      const seed = 1 + (i * 5) % CAST_LOOKS, W = castTownsfolk(seed), w = new Walker(W.build, { x, y: World.groundAt(x, z, y + 1), z, yaw: ry, rim: '#d8d0c4', scale: W.scale });
+      const seed = CAST_CROWD[(i * 5) % CAST_LOOKS], W = castTownsfolk(seed), w = new Walker(W.build, { x, y: World.groundAt(x, z, y + 1), z, yaw: ry, rim: '#d8d0c4', scale: W.scale });
       w.fig.dispose(); w.fig = new CastFigure(BUILD[W.build], { cast: 'townsfolk', castOpts: { seed }, rim: '#d8d0c4', eyes: '#58bfff', weapon: 'none' }); w.i = i; w.kind = ['ronin', 'brute', 'dancer', 'ronin'][i % 4];
       w.act = how === 'lie' ? (e, out) => Port.prone(e, out) : (e, out) => { KP.sit(e, out); out.hy = -e.build.hipH + 0.5; out.lean = 0.42; out.hdP = 0.62; out.rR = out.rL = 0.2; out.yR = out.yL = -0.3; return out; }; // (slumped asleep, the head down)
       S.sleepers.push(w); S.kids.push(w);
@@ -168,7 +168,7 @@ const Chapter7 = {
   },
   massTick(S, dt) {
     const M = S.mass; if (M.gone) return;
-    for (let k = 0; k < 30 && M.q.length; k++) { const o = M.q.shift(), seed = 1 + (o.i * 3) % CAST_LOOKS, W = castTownsfolk(seed), y = World.groundAt(o.x, o.z, 1), w = new Walker(W.build, { x: o.x, y, z: o.z, yaw: Math.atan2(o.tx - o.x, o.tz - o.z), rim: '#d8d0c4', scale: W.scale });
+    for (let k = 0; k < 30 && M.q.length; k++) { const o = M.q.shift(), seed = CAST_CROWD[(o.i * 3) % CAST_LOOKS], W = castTownsfolk(seed), y = World.groundAt(o.x, o.z, 1), w = new Walker(W.build, { x: o.x, y, z: o.z, yaw: Math.atan2(o.tx - o.x, o.tz - o.z), rim: '#d8d0c4', scale: W.scale });
       w.fig.dispose(); w.fig = new CastFigure(BUILD[W.build], { cast: 'townsfolk', castOpts: { seed }, rim: '#d8d0c4', eyes: '#58bfff', weapon: 'none' }); w.hold(A.CAST_REST); w.update(0); w.tx = o.tx; w.tz = o.tz; w.k = M.list.length; w.tickN = w.k % 10;
       if (!CastFar.pin(w.fig, w)) w.update(0); M.list.push(w); this.massEye(M, w); }
     // pressing in: a stride every tenth frame toward their break, till they stand at its edge

@@ -134,6 +134,10 @@ Production, the campaign, anywhere with people: Pod Row's street and the garage 
 coveralls, dusters, skirts; hands in pockets, arms crossed, a hand on a hip, a phone, hands behind; one small warm light each, at a wrist or an
 arm, in the district's colours (nothing lit on a head, no blue: a taken's eyes should still find you in a crowd). The dock crews, the police and the rest keep their shapes in a fight but are each a person. Judge from the play camera:
 does a crowd read as Tombaugh's people, not clones? Which looks are wrong for the world?
+Since 2026-11-05 (the silhouette pass), new outlines: afros, mohawks, a bun on the crown, brimmed hats, beanies with a pom, crates carried
+before the chest, long cases on the back, a bag in the hand; where it rains, umbrellas on the living. In Chapter 5, as the crowd turns, the
+taken stand alike and turn their heads together, and any umbrella falls. Does a blue eye still find you under every hat and hood? Is the
+lockstep eerie or stiff?
 
 ## Accessibility options: the tells by shape, readable HUD, captions, a softer blackout (2026-11-04; CS-055, FB-1216)
 

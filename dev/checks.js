@@ -3086,6 +3086,39 @@ check('cast (CS-191)', () => {
           if ((em > 0.01 || ch > 0.12) && hsl.s > 0.2) { const dh = Math.abs(((hsl.h * 360 - tb + 540) % 360) - 180); if (dh < hMin) hMin = dh; if (dh < 40) { bad.push(`townsperson ${o.seed} (${o.district}): a hue ${dh.toFixed(0)}° from the taken's blue`); break; } } }
         q.fig.dispose(); q.alive = false; }
       out.push(`the taken's blue theirs: townsfolk lights at least ${(dMin * 100).toFixed(0)} cm from the head, hues at least ${hMin.toFixed(0)}° from the taken's`); }
+    // the taken's glint (5 cm) behind every head outline, from the play camera at 10 and 25 m (the thinking room, 2026-11-05): a ray from the
+    // camera to a blue eye reaches it before their own body (a brim, a hood, a hard hat, big hair); the kinds too, the taken of the fights
+    { const want = { hood: (W) => W.hoodUp, cap: (W) => W.hat === 'cap' && !W.brim, brim: (W) => W.brim, pom: (W) => W.pom, hardhat: (W) => W.hat === 'hardhat', visor: (W) => W.hat === 'visor', afro: (W) => W.hair === 'afro', topknot: (W) => W.topknot }, found = {};
+      for (const tr of [undefined, 'dock', 'club']) for (let sd = 1; sd < 600; sd++) { const W = castTownsfolk(sd, { trade: tr }); for (const k in want) if (!found[k] && want[k](W)) found[k] = { seed: sd, trade: tr }; }
+      const x0 = P.x, z0 = P.z + 30, C = new THREE.Vector3(), E = new THREE.Vector3(), ray = new THREE.Raycaster(), p0 = [P.x, P.z, P.yaw, Cam.yaw]; let n = 0;
+      const camAt = (d) => { P.x = x0; P.z = z0 - d; P.yaw = 0; Cam.yaw = Math.PI; for (let i = 0; i < 60; i++) Cam.update(1 / 60, null); R.camera.updateMatrixWorld(true); const back = Math.hypot(R.camera.position.x - x0, R.camera.position.z - z0) - d; P.z = z0 - d + back; for (let i = 0; i < 60; i++) Cam.update(1 / 60, null); R.camera.updateMatrixWorld(true); C.copy(R.camera.position); };
+      const seen = (fig) => { fig.eye.getWorldPosition(E); const b = fig.body; b.skeleton.update(); b.geometry.boundingSphere = null; const dir = E.clone().sub(C), L = dir.length(); ray.set(C, dir.normalize()); ray.far = L; return !ray.intersectObject(b, true).some((h) => h.distance < L - 0.03); };
+      for (const d of [10, 25]) { camAt(d);
+        for (const k in found) { const q = Cast.person('townsfolk', x0, z0, Math.PI, { seed: found[k].seed, trade: found[k].trade, eyes: '#58bfff' }); q.draw(); if (!seen(q.fig)) bad.push(`the taken's glint hidden by the ${k} at ${d} m (seed ${found[k].seed})`); n++; q.fig.dispose(); }
+        for (const kind of ['ronin', 'dancer']) { const e = Enemies.spawn(kind, x0, z0, { spawn: 'none' }); e.cooldown = 99; for (let i = 0; i < 4; i++) { e.x = x0; e.z = z0; e.yaw = Math.PI; e.state = 'idle'; __run(1 / 60); } e.fig.eye.material.color.set('#58bfff');
+          if (e.fig.body && !seen(e.fig)) bad.push(`the taken's glint hidden on a ${kind} at ${d} m`); n++; e.alive = false; e.dispose && e.dispose(); Enemies.list.splice(Enemies.list.indexOf(e), 1); } }
+      [P.x, P.z, P.yaw, Cam.yaw] = p0; out.push(`the glint seen from the play camera at 10 and 25 m (${n} heads: ${Object.keys(found).join(', ')}, two kinds)`); }
+    // a seed is the same person everywhere it appears (Tobias at the garage is Tobias in the flock): the profile and the body the same in any
+    // district, at any place; the crowd's palette (Chapters 5 and 7) the looks it names
+    { const prof = (W) => JSON.stringify({ ...W, r: 0, persona: { ...W.persona, rest: W.persona.restName } }); let diff = 0;
+      for (const sd of CAST_CROWD.slice(0, 12)) { const a = prof(castTownsfolk(sd)), b = prof(castTownsfolk(sd, { district: 'port' })); if (a !== b) diff++; const q1 = Cast.person('townsfolk', P.x + 4, P.z + 4, 0, { seed: sd, district: 'club' }), q2 = Cast.person('townsfolk', P.x + 5, P.z + 4, 0, { seed: sd, district: 'yard' });
+        if (q1.fig.verts !== q2.fig.verts) diff++; q1.fig.dispose(); q2.fig.dispose(); }
+      if (diff) bad.push(`${diff} seeds not the same person in two districts`); if (CAST_CROWD.length !== CAST_LOOKS || new Set(CAST_CROWD).size !== CAST_LOOKS) bad.push('the crowd palette is not 41 looks');
+      out.push('a seed the same person in every district; the crowd palette 41 looks'); }
+    // the vertex cap for every look (the ten over it before the rebuild, cast-silhouette.js, and twenty more), the long coat off the ankle,
+    // an umbrella on the living where it rains and dropped as they're taken, the taken one stance with their heads in sync
+    { let vMax = 0; for (const [sd, tr] of [[42], [41, 'port'], [19, 'reactor'], [61, 'reactor'], [29, 'club'], [61, 'club'], [72, 'club'], [81, 'club'], [14, 'club'], [77, 'reactor'], ...Array.from({ length: 20 }, (_, i) => [200 + i * 11, ['dock', 'port', undefined, 'club'][i % 4]])]) {
+        const q = Cast.person('townsfolk', P.x + 4, P.z + 4, 0, { seed: sd, trade: tr }); vMax = Math.max(vMax, q.fig.verts); if (!(q.fig.verts < 6000)) bad.push(`townsperson ${sd} ${tr || ''}: ${q.fig.verts} vertices`); q.fig.dispose(); }
+      let us = 0; for (let sd = 1; sd < 400 && !us; sd++) if (castTownsfolk(sd).umbrella) us = sd; const rain0 = World.rain && World.rain.visible; if (World.rain) World.rain.visible = true;
+      const u = Cast.person('townsfolk', P.x + 4, P.z + 4, 0, { seed: us }); u.draw(); u.draw(); const on = !!u.fig.umbOn, d0 = CAST_DROPS.length; u.fig.eye.material.color.set('#58bfff'); u.draw();
+      if (!on || u.fig.umbOn || CAST_DROPS.length !== d0 + 1) bad.push(`the umbrella: on ${on}, still on when taken ${!!u.fig.umbOn}, dropped ${CAST_DROPS.length - d0}`); u.fig.dispose(); if (World.rain) World.rain.visible = rain0;
+      let long = 0; for (let sd = 1; sd < 300; sd++) { const W = castTownsfolk(sd); if (W.top === 'longcoat') long = Math.max(long, 0.48 + W.coatLen * 0.16); } if (!(long < 0.66)) bad.push(`a townsperson's long coat to ${long.toFixed(2)} of the leg (the duelist's is the ankle)`);
+      const a = Cast.person('townsfolk', P.x + 4, P.z + 6, 0, { seed: CAST_CROWD[3], eyes: '#58bfff' }), b = Cast.person('townsfolk', P.x + 6, P.z + 6, 0, { seed: CAST_CROWD[9], eyes: '#58bfff' }); a.draw(); b.draw();
+      const pa = a.anim.pose, pb = b.anim.pose; if (Math.abs((pa.hdY || 0) - (pb.hdY || 0)) > 1e-6 || Math.abs((pa.lean || 0) - (A.CAST_REST.lean || 0)) > 1e-6) bad.push(`the taken not in lockstep: heads ${(pa.hdY || 0).toFixed(3)} and ${(pb.hdY || 0).toFixed(3)}, a lean ${(pa.lean || 0).toFixed(3)}`); a.fig.dispose(); b.fig.dispose();
+      out.push(`every look under the cap (${vMax} the most of 30); an umbrella in the rain, dropped when taken; long coats to ${long.toFixed(2)} of the leg; the taken in lockstep`); }
+    // a look built ahead for the next place (Cast.warm, the seamless lane, 2026-11-05) is the hit that place's figure asks for
+    { const m0 = Game.mode, p0 = Campaign.place, sd = CAST_CROWD[7]; Cast.warm('townsfolk', { seed: sd, trade: 'dock' }, 'port'); Game.mode = 'campaign'; Campaign.place = 'port'; const b0 = CAST_LOOKC.built, q = Cast.person('townsfolk', P.x + 4, P.z + 4, 0, { seed: sd, trade: 'dock' }), b1 = CAST_LOOKC.built - b0;
+      const l = Cast.local(3) === Cast.local(3, 'port'); Game.mode = m0; Campaign.place = p0; q.fig.dispose(); if (b1 || !l) bad.push(`Cast.warm: the place's figure built again ${b1}, Cast.local of the next place ${l}`); else out.push('a look warmed for the next place is a cache hit there'); }
     out.push(`the people: ${Object.keys(CAST_PEOPLE).join(', ')}, each one surface`);
     // the seven kinds: every enemy kind wears its person (no old hat, horns, halo or sash), one surface each
     for (const [type, k] of Object.entries(CAST_ENEMY)) { const q = Enemies.spawn(type, P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); const f = q.fig; if (!(f instanceof CastFigure) || f.kind !== k || !f.body || !(f.verts < 6000) || Object.keys(f.acc).length || q.rope) bad.push(`${type}: ${f.kind || 'mannequin'}, ${f.verts} vertices, accessories ${Object.keys(f.acc).join(',')}, rope ${!!q.rope}`); q.alive = false; q.dispose && q.dispose(); }
@@ -3098,7 +3131,9 @@ check('cast (CS-191)', () => {
       f.x = c.x; f.z = c.z + 10; f.draw(); if (!f.fig.group.visible) bad.push('a townsperson at 10 m not on its body'); f.fig.dispose();
       const q = Enemies.spawn('ronin', c.x, c.z + 30, { spawn: 'none' }); q.cooldown = 99; __run(0.05); if (!q.fig.group.visible) bad.push('an enemy at 30 m lost its body');
       if (K) out.push(`far: an instance of ${K.geo.userData.verts} points past ${CAST_FAR} m, a body nearer, an enemy always its body`); }
-    Variant.set('cast', 'A'); const o = Enemies.spawn('brute', P.x - 2, P.z + 4, { spawn: 'none', boss: true, bossId: 'hal' }); if (o.fig instanceof CastFigure) bad.push('with the option off, Hal still the cast\'s'); else out.push('off: the mannequin');
+    // the option off in memory only, never saved: a check killed here (the app's restart, 2026-11-05) left 'A' in the headless profile's
+    // storage, and every later run there played the old mannequins (QA's grey figures at Chapter 7's turn)
+    Variant.v.cast = 'A'; const o = Enemies.spawn('brute', P.x - 2, P.z + 4, { spawn: 'none', boss: true, bossId: 'hal' }); if (o.fig instanceof CastFigure) bad.push('with the option off, Hal still the cast\'s'); else out.push('off: the mannequin');
   } finally { Variant.set('cast', v0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : out.join(' · ')) + errsOut() };
 });

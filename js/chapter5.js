@@ -40,7 +40,7 @@ const Road = {
   stand(S) {
     const spots = TownArt.lineCrowd(), woke = new Set(Net.guest_ ? [] : this.woke()); // (a guest's are the host's, by its word)
     spots.forEach(([x, y, z, ry], i) => {
-      const seed = 1 + (i * 7) % CH5.SEEDS, W = castTownsfolk(seed), w = new Walker(W.build, { x, y, z, yaw: ry, rim: '#d8d0c4', scale: W.scale });
+      const seed = CAST_CROWD[(i * 7) % CH5.SEEDS], W = castTownsfolk(seed), w = new Walker(W.build, { x, y, z, yaw: ry, rim: '#d8d0c4', scale: W.scale });
       w.fig.dispose(); w.fig = new CastFigure(BUILD[W.build], { cast: 'townsfolk', castOpts: { seed }, rim: '#d8d0c4', eyes: '#58bfff', weapon: 'none' }); w.stancePose = A.CAST_REST; w.hold(A.CAST_REST);
       w.farAt = CH5.FAR; w.i = i; w.kind = ['ronin', 'gunner', 'brute', 'dancer'][i % 4]; w.ground = y < 1; w.phase = i * 0.37; w.time = i * 0.11; w.tickN = i % 10; w.update(0); if (woke.has(i)) { w.gone = true; w.fig.setVisible(false); } S.crowd.push(w);
     });
