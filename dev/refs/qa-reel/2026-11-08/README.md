@@ -15,7 +15,7 @@ are player-view takes.
   descent (`v5_descent`), Chapel Square (`qa_chapel`, new: the art lane's play-camera view from `look/2026-11-07-chapel-square/square.mjs`,
   walking from (0, 32) toward the exit; its before is `v5_chapel`), the Long Streets, the club, the cut at 00:17, and the first fight.
   Each before is trimmed or padded to its after's length.
-- `before.mp4`, `after.mp4`: each with its own sound. `stack.mp4`: before above, after below, with the after's sound. `stack_sheet.jpg`:
+- `before.mp4`, `after.mp4`: each with its own sound. `stack.mp4`: before above, after below, with the after's sound, through a true-peak limiter at -1 dBTP (HQ's gate: it clipped at +1.5); the takes themselves are unlimited. `stack_sheet.jpg`:
   a frame every 6 s.
 - `birth_before_after.jpg`: the birth at 3, 8 and 13 s (top: week 1, mannequins; bottom: the pencil, the mother's flood, first steps
   in crayon). The montage now runs on its song's clock, so at 13 s it is already in the next memory, as it is in play.
@@ -35,7 +35,7 @@ are player-view takes.
 | v5_club | **-10.6**, TP **+0.7** | -20.4 | the club's music, now in (a beat grid and pitched bands in its spectrogram) |
 | qa_cut | **-10.4**, TP -0.4 | -17.0 | the club's music up to 00:17 |
 | qa_fight | **-10.3**, TP **+1.6** | -17.0 | the fight's music, now in |
-| the stack | -11.6, LRA 21.0 LU, TP +1.5 | | |
+| the stack | -11.8, LRA 21.0 LU, TP -1.0 (limited; -11.6 and +1.5 before the limiter) | | |
 
 **Findings (for their lanes):**
 - **The music lane:** with the music in, the club and the fight still go over full scale (+0.7 and +1.6 dBFS true peak). The descent
