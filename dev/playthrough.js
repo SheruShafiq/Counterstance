@@ -121,7 +121,18 @@ export function driver(S, opts = {}) {
   const use = async (label) => { const a = Campaign.action(); ev('use', `${label}: ${a || '(no action)'}`); Campaign.use(); await S(1.2); };
   // an exit is walked through, never pressed (FB-1170): standing in it carries you (both of you in co-op) to the next place; the time to walk it
   // grows with the distance (2026-11-02, the PC's first hour: the Long Streets are 500 m, a walk about 7 m/s, so 60 s ended at z -95 and teleported)
-  const toExit = async (label) => { const ex = Campaign.def.exit, n0 = Campaign.serial; await walkTo(ex[0], ex[1] - 0.8, 'exit of ' + label, Math.max(60, Math.hypot(ex[0] - Player.x, ex[1] - Player.z) / 5 + 20), 1.2); PT.exitWith = true; await S(0.6); const p0 = Campaign.place; if (Net.connected) { const e = Campaign.def.exit, q = Partner; ev('exitPress', `${label}: the partner as the link last put it (${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)}), ${Math.hypot(q.x - e[0], q.z - e[1]).toFixed(2)} m from the exit, here ${!!q.here}, on it ${Campaign.nearExit(q)}`); } await U(() => Campaign.serial !== n0, 8, 'walked through the exit of ' + label); ev('exitWalked', `${label}: ${Campaign.place} (no press)`); PT.exitWith = false; }; // (co-op: the guest steps onto the exit with you; the host sees it a beat later, so the press is tried again)
+  // a place left by a seam (docs/SEAMLESS.md: the Long Streets into the club's vestibule) has no exit to press: the place changes when one
+  // of you walks past its landmark with both of you inside (Campaign.seamPass). The host walks the connector's own way to its end; the
+  // guest is sent inside, a step behind the landmark, as a partner who keeps up stands. The old exit's spot is only the vestibule's mouth
+  // (0.8 m along), where a co-op run stood forever and a solo one waited out its timeout (the QA lane's drawn co-op run, 2026-11-08)
+  const throughSeam = async (label) => { const c = TownArt.seamA, n0 = Campaign.serial, L = Campaign.along(c, ...c.landmark), pl = Campaign.place;
+    let acc = 0, gAt = null; for (let k = 0; k + 1 < c.path.length; k++) { const [ax, az] = c.path[k], [bx, bz] = c.path[k + 1], d = Math.hypot(bx - ax, bz - az), want = Math.max(2, L - 1.5); if (!gAt && acc + d >= want) { const t = (want - acc) / d; gAt = [ax + (bx - ax) * t, az + (bz - az) * t, pl]; } acc += d; }
+    // (the street first, at a walk's time for its length: a 30 s limit gave up 300 m short and walkTo's rescue put the host at the mouth;
+    // the guest goes in only once the host is there, or its own along ran the street's clock to 00:15 while the host was still walking)
+    const [px, pz] = c.path[0]; await walkTo(px, pz, `${label}: to the seam`, Math.hypot(px - Player.x, pz - Player.z) / 5 + 20, 1.2);
+    PT.guestAt = Net.connected ? gAt : null; for (const [x, z] of c.path.slice(1)) { if (Campaign.serial !== n0) break; await walkTo(x, z, `${label}: the seam's way`, 20, 0.9); }
+    await U(() => Campaign.serial !== n0, 12, 'walked through the seam of ' + label); PT.guestAt = null; ev('seamWalked', `${label}: ${Campaign.place} (the airlock: ${Campaign.waitText || 'open'})`); };
+  const toExit = async (label) => { if (Campaign.seamOn && Campaign.seamOn()) return throughSeam(label); const ex = Campaign.def.exit, n0 = Campaign.serial; await walkTo(ex[0], ex[1] - 0.8, 'exit of ' + label, Math.max(60, Math.hypot(ex[0] - Player.x, ex[1] - Player.z) / 5 + 20), 1.2); PT.exitWith = true; await S(0.6); const p0 = Campaign.place; if (Net.connected) { const e = Campaign.def.exit, q = Partner; ev('exitPress', `${label}: the partner as the link last put it (${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)}), ${Math.hypot(q.x - e[0], q.z - e[1]).toFixed(2)} m from the exit, here ${!!q.here}, on it ${Campaign.nearExit(q)}`); } await U(() => Campaign.serial !== n0, 8, 'walked through the exit of ' + label); ev('exitWalked', `${label}: ${Campaign.place} (no press)`); PT.exitWith = false; }; // (co-op: the guest steps onto the exit with you; the host sees it a beat later, so the press is tried again)
   return { U, S, shot, holdF, talk, steer, walkTo, seen, fight, use, toExit, hero };
 }
 
@@ -354,6 +365,9 @@ export async function play(S0, opts = {}) {
   await U(() => placeIs('club'), 6, 'the club'); await mark('club'); await S(1); await shot('04_club_door');
   // ── the club (club-beats.js's beats, in order, nothing skipped by the script) ──
   if (placeIs('club')) {
+    // (arrived through the seam, you stand in the vestibule: its way round the coat check first, then the floor; a straight W hold walked into
+    // the coat check's wall at z 46.6 and every dance beat timed out, the QA lane's drawn co-op run, 2026-11-08)
+    { const v = TownArt.seamB; if (v && v.path) { const me = Campaign.along(v, Player.x, Player.z); if (me >= 0) for (const [x, z] of v.path) if (Campaign.along(v, x, z) > me + 0.5) await walkTo(x, z, 'the club: through the vestibule', 12, 0.8); } }
     hold('KeyW', true); await U(() => Club.onFloor() && Player.z < 6, 12, 'onto the dance floor'); hold('KeyW', false); await S(0.6);
     await U(() => Dialogue.offerOn, 4, 'the floor offer'); await shot('05_floor_offer'); await holdF(0.5); await S(1.5); await shot('06_dance');
     // the cup thrown into the dance: parried as it reaches

@@ -69,3 +69,6 @@ Done 2026-11-08: the recorder takes what the player sees (`PLAYER=1 node dev/tra
 Next: week 2, with both sides as player-view takes (the before from the 2026-11-08 after); then the co-op takes. The descent beside the 27-32 s recording: done 2026-11-08 (the reel's README: the dive opens on a horizon, not the title's crescent and Sun).
 00:17's silence is measured (2026-11-08): `qa_cut`'s window held the drop all along, the short-term window hid it; landing to horror is
 the bar the code asks for, about 1.0 s of it dead air (the reel's README; `tools/measure.sh` now prints momentary loudness).
+Co-op done 2026-11-08: both hosts on two real GPU browsers through the airlock to the separation (`playthrough-coop.mjs --render --player`;
+the reel's README, `coop/`); the frame log went to the seamless lane. Next: the four stale club beats in `dev/playthrough.js` (the floor
+offer, the cup, the bar offer, HOLD THE ARM), then week 2's reel with both sides as player-view takes.

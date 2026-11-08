@@ -4,17 +4,36 @@
 // what is its hero's to take (the works' scorch, Clyde's) where the driver sends it.
 //   node dev/playthrough-coop.mjs [--hero vee] [--shots 0] [--from day3|port] [--cards]
 // → dev/shots/ptc_<hero>_*.png; the timeline (host and guest) as JSON on stdout
-import { open } from './headless.mjs';
+import { open, SHOTS } from './headless.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const hero = arg('hero', 'vee'), shots = arg('shots', '1') !== '0', partial = arg('partial', null), upto = arg('upto', null), from = arg('from', null), halLog = process.argv.includes('--hal'), cardLog = process.argv.includes('--cards'); // (--upto podrow: stop on reaching that place, no restores)
 import { writeFileSync } from 'node:fs';
-const H = await open(), G = await open();
+// --render --player (the first-hour QA lane, HQ 2026-11-08: "the co-op takes of the first hour, both screens, player view, as two real
+// browsers ... Log every frame over 100 ms on both screens"): both machines draw on the real GPU at 1920x1080, as the player sees it
+// (navigator.webdriver unset after boot, as PLAYER=1 in the recorder: the montage, its pencil and the music's gates as in play), every
+// frame is timed on both with gl.finish, any over 100 ms is logged with where and what it built, and both screens are taken at each place
+// --frames <file>: the slow frames as JSON (default dev/shots/ptc_<hero>_frames.json)
+const render = process.argv.includes('--render'), player = process.argv.includes('--player'), framesOut = arg('frames', null);
+const H = await open(render ? { gpu: true, w: 1920, h: 1080 } : {}), G = await open(render ? { gpu: true, w: 1920, h: 1080 } : {});
 let result = null;
+// the slow frames of both screens to a file, written on a crash too (where it stopped is the finding then)
+const dumpFrames = async () => { const fr = async (P) => P.page.evaluate(() => (window.__fr ? { frames: window.__fr.n, meanMs: +(window.__fr.sum / Math.max(1, window.__fr.n)).toFixed(1), maxMs: +window.__fr.max.toFixed(1), over100: window.__slow.length, slow: window.__slow } : null)).catch((e) => ({ err: String(e).slice(0, 200) }));
+  const F = { hero, at: new Date().toISOString(), size: '1920x1080', host: await fr(H), guest: await fr(G) }; writeFileSync(framesOut || `${SHOTS}/ptc_${hero}_frames.json`, JSON.stringify(F, null, 1)); return F; };
 try {
   // (nothing is drawn on either machine: the solo runs judge the frames, this one the link)
-  for (const [h, host] of [[H, true], [G, false]]) await h.page.evaluate(async (host) => { await import('/dev/drive.js'); window.__realRender = R.render.bind(R); R.render = () => {}; window.__noRender = R.render; Net.ICE = []; Settings.v.partner = false; Settings.set('storyPrologue', true); window.__descent = true; window.__nosong = true; Sound.init(); Sound.setVolume(0); }, host);
+  for (const [h, host] of [[H, true], [G, false]]) await h.page.evaluate(async (o) => { const host = o.host; await import('/dev/drive.js'); window.__realRender = R.render.bind(R); if (!o.render) { R.render = () => {}; window.__noRender = R.render; } Net.ICE = []; Settings.v.partner = false; Settings.set('storyPrologue', true); window.__descent = true; window.__nosong = true; Sound.init(); Sound.setVolume(0);
+    if (o.player) { DefaultsSync.on = false; Object.defineProperty(navigator, 'webdriver', { configurable: true, get: () => false }); Settings.v.newsAtLaunch = false; const nw = document.getElementById('news'); if (nw) nw.hidden = true; } // (localhost's What's new is a dev tool the public site never shows: a player's screen has none)
+    // every frame timed (step and draw, gl.finish) and any over 100 ms kept: where, when, and what it built (programs, geometries, looks)
+    if (o.render) { const gl = R.renderer.getContext(), r0 = window.__run, slow = window.__slow = [], n = window.__fr = { n: 0, sum: 0, max: 0 };
+      window.__run = (sec, each) => { const k = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < k; i++) { const inf = R.renderer.info, p0 = inf.programs ? inf.programs.length : 0, g0 = inf.memory.geometries, l0 = typeof CAST_LOOKC !== 'undefined' ? CAST_LOOKC.built : 0, pl = Game.mode === 'campaign' ? Campaign.place : Game.mode, a = performance.now();
+          let stop = false; r0(1 / 60, each ? () => (stop = !!each(i)) : undefined); gl.finish(); const ms = performance.now() - a; n.n++; n.sum += ms; if (ms > n.max) n.max = ms;
+          if (ms > 100) slow.push({ ms: +ms.toFixed(1), t: +(window.__pt ? window.__pt.t : 0).toFixed(2), place: Game.mode === 'campaign' ? Campaign.place + ':' + Campaign.stage + ' ' + Campaign.clockText() : Game.mode, from: pl, progs: (inf.programs ? inf.programs.length : 0) - p0, geos: inf.memory.geometries - g0, looks: (typeof CAST_LOOKC !== 'undefined' ? CAST_LOOKC.built : 0) - l0, partner: !!(typeof Partner !== 'undefined' && Partner.here), scene: window.__pt && window.__pt.scene ? window.__pt.scene : '' });
+          if (stop) break; } }; } }, { host, render, player });
   // (from a save there are no windows to pick from: the guest is given the other hero, or both played Vee and the works' scorch, Clyde's, was
   // no one's, 2026-11-02)
+  // the guest takes the window the host didn't (it always leaned left, Clyde's, and beat a Clyde host to it: every co-op run so far was Vee
+  // hosting, whatever --hero said, the QA lane, 2026-11-08)
+  await G.page.evaluate((h) => { window.__otherSide = h === 'clyde' ? 'KeyD' : 'KeyA'; }, hero);
   if (from) await G.page.evaluate((h) => { const o = h === 'clyde' ? 'vee' : 'clyde'; Settings.set('hero', o); Player.setHero(o, true); }, hero);
   const offer = await H.page.evaluate(() => Net.host()); const answer = await G.page.evaluate((c) => Net.join(c), offer); await H.page.evaluate((c) => Net.accept(c), answer);
   await Promise.all([H.page.waitForFunction(() => Net.connected), G.page.waitForFunction(() => Net.connected)]);
@@ -37,7 +56,7 @@ try {
     const p7 = Chapter7.pick; Chapter7.pick = function () { const r = p7.apply(this, arguments); if (r) L.snaps++; return r; }; });
   // the guest's own monitor (what the second player sees), and its keep-up: the other window; the host's side; the exits with the host
   await G.page.evaluate(async () => { await import('/dev/playthrough.js?g=1'); window.__keep = () => {
-    if (typeof Prologue !== 'undefined' && Prologue.live && !Prologue.hero && Prologue.M && Prologue.M.def.id === 'windows' && (window.__pk = (window.__pk || 0) + 1) % 10 === 0) { hold('KeyA', true); __run(0.2); hold('KeyA', false); tap('Space'); }
+    if (typeof Prologue !== 'undefined' && Prologue.live && !Prologue.hero && Prologue.M && Prologue.M.def.id === 'windows' && (window.__pk = (window.__pk || 0) + 1) % 10 === 0) { const k = window.__otherSide || 'KeyA'; hold(k, true); __run(0.2); hold(k, false); tap('Space'); }
     // (its steps land on the partner's level, not the top surface over the spot: groundAt(x, z, 10) put Clyde on the club's balcony over his own
     // half's enemies, the co-op tutorial's 80 s stall, 2026-10-29)
     // it holds when the screen asks both of you to (the oath's bench: a cutscene since 404b2d19, so outside the play-only half below)
@@ -81,9 +100,18 @@ try {
     if (st.done) break;
     if (++guard > 400000) throw new Error('the run never ended');
     const n = Math.max(1, Math.round(st.want / 0.5)), dt = st.want / n; // (0.5 s a turn each: the link's own messages flow every frame inside it)
-    if (guard % 200 === 0) { const p = await H.page.evaluate(() => ({ t: +window.__pt.t.toFixed(1), place: Game.mode === 'campaign' ? Campaign.place + ':' + Campaign.stage + ' ' + Campaign.clockText() : Game.mode, n: window.__pt.ev.length })); process.stderr.write(`[coop] ${new Date().toTimeString().slice(0, 8)} game ${p.t} s · ${p.place} · ${p.n} events\n`); if (partial) writeFileSync(partial, JSON.stringify(await H.page.evaluate(() => ({ ev: window.__pt.ev, waits: window.__pt.waits, fights: window.__pt.fights, stalls: window.__pt.stalls, places: window.__pt.places })))); }
+    if (guard % 200 === 0) { const p = await H.page.evaluate(() => ({ t: +window.__pt.t.toFixed(1), place: Game.mode === 'campaign' ? Campaign.place + ':' + Campaign.stage + ' ' + Campaign.clockText() : Game.mode, n: window.__pt.ev.length })); process.stderr.write(`[coop] ${new Date().toTimeString().slice(0, 8)} game ${p.t} s · ${p.place} · ${p.n} events\n`);
+      // (--render: where each player stands, how far along the club's airlock, what it says, and the host's last wait; both screens taken)
+      if (render) { const where = () => { const c = typeof TownArt !== 'undefined' && TownArt.seamA, P = Player, al = (x, z) => (c && Campaign.along ? +Campaign.along(c, x, z).toFixed(2) : null);
+          return { me: [+P.x.toFixed(1), +P.z.toFixed(1), P.state], along: al(P.x, P.z), partner: Partner.here ? [+Partner.x.toFixed(1), +Partner.z.toFixed(1)] : null, pAlong: Partner.here ? al(Partner.x, Partner.z) : null, lm: c && c.landmark ? al(...c.landmark) : null, wait: Campaign.waitText || '', dlg: Dialogue.cur ? 'talk' : Dialogue.offerOn ? 'offer ' + Dialogue.offerOn.label : '', last: window.__pt && window.__pt.waits.length ? window.__pt.waits[window.__pt.waits.length - 1].label : '' }; };
+        process.stderr.write(`[coop]   host ${JSON.stringify(await H.page.evaluate(where))}\n[coop]   guest ${JSON.stringify(await G.page.evaluate(where))}\n`);
+        if (guard % 600 === 0) for (const [P, side] of [[H, 'host'], [G, 'guest']]) await P.page.screenshot({ path: `${SHOTS}/ptc_${hero}_t${String(Math.round(p.t)).padStart(4, '0')}_${side}.jpg`, type: 'jpeg', quality: 80 }).catch(() => {}); }
+      if (partial) writeFileSync(partial, JSON.stringify(await H.page.evaluate(() => ({ ev: window.__pt.ev, waits: window.__pt.waits, fights: window.__pt.fights, stalls: window.__pt.stalls, places: window.__pt.places })))); }
     await G.page.evaluate(([e, at]) => { window.__exitWith = e; window.__guestAt = at; }, [st.exit, st.at]);
     for (let i = 0; i < n; i++) { await H.page.evaluate((d) => __run(d), dt); await G.page.evaluate((d) => { __run(d); window.__keep(); }, dt); }
+    // (--render: both screens as the players see them, the whole page, at each new place on the host's route and each one on the guest's)
+    if (render) for (const [P, side] of [[H, 'host'], [G, 'guest']]) { const pl = await P.page.evaluate(() => (Game.mode === 'campaign' ? Campaign.place + '_' + Campaign.stage : Game.mode + (typeof Prologue !== 'undefined' && Prologue.M ? '_' + Prologue.M.def.id : ''))); const seen = (globalThis.__seen = globalThis.__seen || {});
+      if (seen[side] !== pl) { seen[side] = pl; const k = (globalThis.__shotN = (globalThis.__shotN || 0) + 1); await P.page.screenshot({ path: `${SHOTS}/ptc_${hero}_v_${String(k).padStart(3, '0')}_${side}_${pl.replace(/[^a-z0-9_]/gi, '')}.jpg`, type: 'jpeg', quality: 85 }).catch(() => {}); } }
     // --cards (HQ, 2026-11-03: the guest's 18:17 card missing in a run from the port): when a story's "to be continued" card shows on either
     // machine, both machines' state at that step: where each player stands against the card's spot, their state, the taken near, each card
     if (cardLog) { const look = () => { const sc = typeof Road !== 'undefined' && Road.scene, at = sc && TownArt.LINE ? (sc.f.ph === 'done' ? [TownArt.LINE.seats[0][0] + 0.6, TownArt.LINE.seats[0][1] + 1.2] : [0, TownArt.LINE.cards['18:10'][1] - 6]) : null, P = Player;
@@ -97,7 +125,9 @@ try {
   await H.page.evaluate(() => Promise.all(window.__shots));
   const host = await H.page.evaluate(() => { const PT = window.__pt; return { err: window.__ptErr || null, secs: +PT.t.toFixed(1), rings: PT.rings || 0, monitorErr: PT.monitorErr, places: PT.places, waits: PT.waits, fights: PT.fights, snaps: PT.snaps, at: PT.at, stalls: PT.stalls, saves: PT.saves.map((s) => s.key), restores: window.__ptRest, ev: PT.ev, errs: __errs.slice(0, 8), coopA: window.__aLog || null }; });
   const guest = await G.page.evaluate(() => { const PT = window.__pt; return { secs: +PT.t.toFixed(1), rings: PT.rings || 0, ev: PT.ev, errs: __errs.slice(0, 8), end: [Game.mode, Game.state, Campaign.place, Campaign.clockText(), Player.hero], noPartnerSteps: window.__noPartner || 0, aSeen: window.__aSeen || null }; });
+  if (render) { const F = await dumpFrames();
+    host.frames = { n: F.host.frames, mean: F.host.meanMs, max: F.host.maxMs, over100: F.host.over100 }; guest.frames = { n: F.guest.frames, mean: F.guest.meanMs, max: F.guest.maxMs, over100: F.guest.over100 }; }
   result = { hero, host, guest, ...(cardLog ? { cards: globalThis.__cards || [] } : {}), ...(halLog ? { hal: await H.page.evaluate(() => window.__hal), halFw: await G.page.evaluate(() => window.__fw) } : {}) };
-} catch (e) { result = { threw: String(e && e.stack || e).slice(0, 800) }; }
+} catch (e) { result = { threw: String(e && e.stack || e).slice(0, 800) }; if (render) await dumpFrames().catch(() => {}); }
 finally { await H.close(); await G.close(); }
 console.log(JSON.stringify(result, null, 1));

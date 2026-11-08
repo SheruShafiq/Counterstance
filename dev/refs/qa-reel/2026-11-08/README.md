@@ -19,7 +19,10 @@ are player-view takes.
   a frame every 6 s.
 - `birth_before_after.jpg`: the birth at 3, 8 and 13 s (top: week 1, mannequins; bottom: the pencil, the mother's flood, first steps
   in crayon). The montage now runs on its song's clock, so at 13 s it is already in the next memory, as it is in play.
-- `title_2s_vs_opening_shot.jpg`: the user's capture (left) beside the take at 2.0 s (right).
+- `title_2s_vs_opening_shot.jpg`: the user's capture (left) beside the take at the title's own T = 2.0 s (right: the take's frame 117,
+  from its log's T = 0.05 + k/60; was the recorder's 2.0 s, T = 2.05). `title_T2.0_full.png` is that frame at 1920x1080: read numbers
+  there, or from the game's state, never from a scaled JPEG. `qa_title` now logs that frame itself from the title's own readout
+  (`T2.0 frame 117 T=2.000 earth=49,139 km scale=0.2 h/s` on aa9f06a8; the reel's take read 49,896 off its frame: the pull moves fast there).
 - `sound/<take>_sheet.jpg`: a frame every second above that take's spectrogram, on the same time axis. `tools/`: the scripts that made all
   of this (tree-run, reel, reelcut2, measure).
 
@@ -40,8 +43,11 @@ are player-view takes.
 **Findings (for their lanes):**
 - **The music lane:** with the music in, the club and the fight still go over full scale (+0.7 and +1.6 dBFS true peak). The descent
   (-9.4) and the club, the cut and the fight (about -10.5) are now each around 26 LU louder than the chapel (-36.5) between them.
-- **The title lane:** at 2.0 s the take frames Earth farther away than the user's capture did (50,307 km against 47,722 km in its own
-  readout, with the Sun higher and the rings more scattered). Their capture was taken at 1.0 h/s, and the take reads 8.2 h/s.
+- **The title lane: withdrawn (corrected the same day, the prologue lane's trace via HQ).** The first version said the take frames Earth
+  farther away (50,307 km against 47,722 km) at 8.2 h/s. The title isn't drifting: the rate is 0.2 h/s (the scaled JPEG made the 0 an
+  8; the full frame reads 0.2), and the distance is where the press lands on the pull's steep part (47,722 km at T≈1.85 s, 50,307 at
+  T≈2.1 s; at T = 2.0 s the full frame reads 49,896 km). The higher Sun and the scattered rings are approved changes since the user's
+  capture (d8291876, FB-1047's realistic orbit).
 - **QA itself (corrected the same day):** the first version of this README said `qa_cut`'s window ends before 00:17's drop. It doesn't:
   the take holds it, and the 3 s short-term loudness simply cannot see a 2 s silence. Measured at 50 ms (`sound/qa_cut_drop_sheet.jpg`:
   4.5-8.5 s, a frame every 0.25 s above its spectrogram and waveform): the music stops dead under the body landing at 5.55 s, the
@@ -65,4 +71,29 @@ the dive to start where the title ends: Pluto backlit, the Sun in frame.
   stars) and descend from it, so the haze and the ground arrive after the shot the user approved. Judged by the eye on six frames; no
   pixel match was attempted, since the recording is 2606x1438 with the title's UI over it.
 
-**Not checked:** how any of it sounds (the user's ears); the look beside its references (HQ's eyes); co-op; the descent in motion (six stills only).
+**Co-op, the first hour on two real browsers (2026-11-08, HQ: "both screens, player view ... Include Clyde as host through the club's
+airlock ... Log every frame over 100 ms on both screens"):** `coop/`. `node dev/playthrough-coop.mjs --hero <host> --render --player
+--upto firsthour` on a clean tree of main (aa9f06a8): two Chromiums on the PC's GPU at 1920x1080, each drawing every frame, `navigator.
+webdriver` unset after boot (the montage, its pencil, the music's gates as in play; localhost's What's new kept shut, as the public site
+has none), each frame's step and draw timed with `gl.finish`, a WebRTC link between them. Both runs went from New Game through the
+montage, Chapel Square, the Long Streets and the club's airlock to 20 s into the separation's fight; neither machine threw, and the guest
+never lost the host's body.
+- `clyde-host_both-screens.jpg`, `vee-host_both-screens.jpg`: host (left) and guest (right) at each place each arrived at.
+  `*_frames.json`: every frame over 100 ms on both screens, with where, when, and what it built (programs, geometries, looks).
+- **The airlock (163e90c6), Clyde hosting and Vee hosting:** opens with both inside, both arrive in the club at 00:16 (the guest 3 s after
+  the host, over the link), and **no frame over 100 ms on either screen at the swap**. No airlock bug found.
+- **Frames over 100 ms** (host / guest; Clyde hosting, then Vee): 12 / 7 and 13 / 9, out of about 23,000 a screen (mean 5.4-6.2 ms).
+  The same spikes in both runs: the montage's first frames (200-523 ms: 63-64 programs compiled on the host at t 0.03, then a 343-523 ms
+  frame with nothing built), the windows to the birth (157-340 ms at t 18.6), the birth's first drawn frames (279-297 ms, 2 programs and
+  4 looks), the memories' changes (100-190 ms, hundreds of geometries made and dropped), **the arrival at Chapel Square** (host 410-484
+  ms, nothing built; guest 101-114 ms), **00:17's drop** (229-235 ms on both screens, one program compiled on the landing's frame) and
+  the separation (138-144 ms, 8 looks built). For the seamless lane: the chapel's arrival and 00:17's program.
+- **The harness, fixed in this pass (`dev/playthrough.js`, `dev/playthrough-coop.mjs`):** the route walked to the Long Streets' old exit,
+  which since the seam is only the vestibule's mouth (0.8 m along): no one passed the landmark, and a co-op run stood there 700 s. It now
+  walks the seam's own way, the guest a step behind. In the club it walks the vestibule's zigzag round the coat check before the floor
+  (a straight W hold met its wall). And the guest took the left window, Clyde's, whatever `--hero` said: every co-op run before this one
+  was Vee hosting.
+- **Still stale in the harness:** four club beats time out in both runs (the floor offer, the cup, the bar offer, "HOLD THE ARM", the
+  last removed by 43d8658a); the club runs on its own clock to 00:17, so the route still ends where it should. The next card.
+
+**Not checked:** how any of it sounds (the user's ears); the look beside its references (HQ's eyes); co-op in real time (the runs step both machines on a fixed clock, so a frame's time is its own cost, not what the other screen costs it); the descent in motion (six stills only).
