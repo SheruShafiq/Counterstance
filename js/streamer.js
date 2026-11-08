@@ -56,7 +56,7 @@ const Streamer = {
   },
   // a built place nobody went to: its GPU side and its people go (its JS objects with it)
   drop(J) {
-    if (J.rig) { this.unrig(J.rig); J.rig = null; }
+    if (J.rig) { this.unrig(J.rig); J.rig = null; } if (J.figs && this.FIGS[J.def.id]) this.FIGS[J.def.id].drop();
     const live = this.take(); this.put(J.state);
     try { TownArt.clear(); World.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } catch (e) { console.warn('streamer drop', e); } finally { this.put(live); }
   },
@@ -87,6 +87,8 @@ const Streamer = {
   },
   // a place's people made ahead once the place is (the cast's looks, CastAhead): [who, opts, stance pose] each
   LOOKS: { club: () => Club.looks() },
+  // and the figures its scene will wear ([step: one made, false when done; groups: theirs, compiled and uploaded with the place; drop])
+  FIGS: { club: { step: () => Club.poolStep(), groups: () => (Club.pool ? [...Club.pool.values()].map((f) => f.group) : []), drop: () => Club.unpool() } },
   // then its programs (the seamless lane, 2026-11-08: the frame after the club's hop linked 5, 72 ms: its light rig, made by ClubLights only
   // on entry, so the title's burn never compiles it, and a sign of its own): the place built ahead and its rigs (built dry, held till entry)
   // compiled into the frame's own target a few objects a frame; KHR_parallel_shader_compile links them off the thread
@@ -96,7 +98,7 @@ const Streamer = {
   dry(o, k) { const snap = { ...o }, before = new Set(R.scene.children); try { o[k](); } finally { for (const q of Object.keys(o)) if (!(q in snap)) delete o[q]; Object.assign(o, snap); }
     const G = new THREE.Group(); for (const q of R.scene.children.filter((c) => !before.has(c))) { R.scene.remove(q); q.visible = true; G.add(q); } return G; },
   progs(J, ms) {
-    if (!J.progs) { const f = this.RIGS[J.def.id]; try { J.rig = f ? f() : null; } catch (e) { console.warn('streamer rig', e); J.rig = null; } J.progs = [...J.state[0].children, ...(J.rig ? J.rig.children : [])]; J.pi = 0; J.mats = new Set(); }
+    if (!J.progs) { const f = this.RIGS[J.def.id]; try { J.rig = f ? f() : null; } catch (e) { console.warn('streamer rig', e); J.rig = null; } J.progs = [...J.state[0].children, ...(J.rig ? J.rig.children : []), ...(this.FIGS[J.def.id] ? this.FIGS[J.def.id].groups() : [])]; J.pi = 0; J.mats = new Set(); }
     const r = R.renderer, rt = r.getRenderTarget(), end = performance.now() + ms; if (R.composer) r.setRenderTarget(R.composer.renderTarget1);
     try { while (J.pi < J.progs.length && performance.now() < end) for (const m of r.compile(J.progs[J.pi++], R.camera, R.scene)) J.mats.add(m); } catch (e) { console.warn('streamer progs', e); J.pi = J.progs.length; } finally { r.setRenderTarget(rt); }
   },
@@ -111,20 +113,27 @@ const Streamer = {
     if (!J.up) { const G = new Set(), T = new Set(), seen = (m) => { for (const v of Object.values(m)) if (v && v.isTexture) T.add(v); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) T.add(u.value); };
       for (const o of J.progs) o.traverse((q) => { if (q.geometry && !q.isInstancedMesh) G.add(q.geometry); for (const m of [].concat(q.material || [])) seen(m); });
       for (const k of J.lookKeys || []) { const L = CAST_LOOKC.get(k); if (L) G.add(L.geo); }
-      J.up = [...[...G].map((g) => [1, g]), ...[...T].map((t) => [0, t])]; J.ui = 0; }
+      // (then each object drawn once on its own materials (Descent.upload: a 16 px target, the scene round it, the rest hidden), so the first
+      // use of a linked program, its uniforms read back, is paid here too: the club's frame after the swap drew in 12 ms, steady 2)
+      J.up = [...[...G].map((g) => [1, g]), ...[...T].map((t) => [0, t]), ...(typeof Descent !== 'undefined' && Descent.upload ? J.progs.map((o) => [2, o]) : [])]; J.ui = 0; }
     const rt = r.getRenderTarget(), end = performance.now() + ms; r.setRenderTarget(U.rt);
-    try { while (J.ui < J.up.length && performance.now() < end) { const [k, x] = J.up[J.ui++]; if (k === 0) { r.initTexture(x); break; } else { U.m.geometry = x; r.render(U.scene, U.cam); } } }
+    try { while (J.ui < J.up.length && performance.now() < end) { const [k, x] = J.up[J.ui++]; if (k === 0) { r.initTexture(x); break; } else if (k === 2) { r.setRenderTarget(rt); Descent.upload([x]); r.setRenderTarget(U.rt); } else { U.m.geometry = x; r.render(U.scene, U.cam); } } }
     catch (e) { console.warn('streamer uploads', e); J.ui = J.up.length; } finally { r.setRenderTarget(rt); }
   },
   unrig(G) { const m = new Set(); G.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const x of [].concat(o.material || [])) m.add(x); }); for (const x of m) x.dispose(); },
+  // (nothing made ahead for the first frames in a new place: its arrival's frames are the dearest there are, and the next place's slice
+  // ran on them, 4-8 ms of the club's 36; the seamless lane, 2026-11-08)
+  CALM: 12, calm: 0, stamp: null,
   frame() {
     if (!this.on || Game.mode !== 'campaign' || !World.layout || World.layout.kind !== 'campaign') return;
+    if (Campaign.stamp !== this.stamp) { this.stamp = Campaign.stamp; this.calm = this.CALM; } if (this.calm > 0) { this.calm--; return; }
     const n = this.next(); if (n && n.def) this.want(n.def, n.clock);
     const H = this.held; if (H && (Campaign.place === H.id ? ++H.n > 60 : true)) { this.unrig(H.G); this.held = null; }
     if (this.job) this.slice(this.BUDGET);
     else if (this.ready) { const J = this.ready, f = this.LOOKS[J.def.id], a = performance.now();
       if (!J.looks) { J.looks = true; J.lookKeys = []; if (f && typeof CastAhead !== 'undefined') for (const [w, o, p] of f()) { const k = CastAhead.push(w, o, J.def.id, p); if (k) J.lookKeys.push(k); } }
-      if (typeof CastAhead !== 'undefined' && CastAhead.q.length) CastAhead.run(this.BUDGET); else if (!J.progs || J.pi < J.progs.length) this.progs(J, this.BUDGET); else if (!J.up || J.ui < J.up.length) this.uploads(J, this.BUDGET);
+      const F = this.FIGS[J.def.id];
+      if (typeof CastAhead !== 'undefined' && CastAhead.q.length) CastAhead.run(this.BUDGET); else if (F && !J.figs) { const t = performance.now(); while (!J.figs && performance.now() - t < this.BUDGET) J.figs = !F.step(); } else if (!J.progs || J.pi < J.progs.length) this.progs(J, this.BUDGET); else if (!J.up || J.ui < J.up.length) this.uploads(J, this.BUDGET);
       const dt = performance.now() - a; if (dt > this.stats.worst) this.stats.worst = dt; }
   },
 };

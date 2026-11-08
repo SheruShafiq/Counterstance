@@ -28,9 +28,9 @@ const Club = {
     // on the cast (CS-191, 2026-11-04): each dancer one of the club's own people (the club's trade and tint, a seed of their own), on its own rig;
     // the same places, dance and events (rim0 a neutral, so the club's calm gives the eye back its own colour, not a taken blue)
     const castOn = typeof Cast.actor === 'function' && !!Cast.actor('rafe');
-    for (let i = 0; i < N; i++) { const a = r() * TAU, d = 3 + r() * 6, sd = Cast.local(80 + i), T = castOn ? castTownsfolk(sd, { trade: 'club' }) : null, w = new Walker(T ? T.build : builds[i % 5], { x: Math.cos(a) * d * 0.9, y: 0, z: -3 + Math.sin(a) * d, yaw: r() * TAU, rim: rims[(i * 3) % 5], scale: T ? T.scale : 1 }); w.ph = r(); w.style = i % 3; w.rim0 = rims[(i * 3) % 5];
-      if (T) { w.fig.dispose(); w.fig = new CastFigure(BUILD[T.build], { cast: 'townsfolk', castOpts: { seed: sd, trade: 'club' }, rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }); w.rim0 = '#e8e0d8'; }
+    for (let i = 0; i < N; i++) { const a = r() * TAU, d = 3 + r() * 6, sd = Cast.local(80 + i), T = castOn ? castTownsfolk(sd, { trade: 'club' }) : null, w = new Walker(T ? T.build : builds[i % 5], { x: Math.cos(a) * d * 0.9, y: 0, z: -3 + Math.sin(a) * d, yaw: r() * TAU, rim: rims[(i * 3) % 5], scale: T ? T.scale : 1, fig: T ? this.poolTake(sd) || new CastFigure(BUILD[T.build], { cast: 'townsfolk', castOpts: { seed: sd, trade: 'club' }, rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }) : null }); w.ph = r(); w.style = i % 3; w.rim0 = T ? '#e8e0d8' : rims[(i * 3) % 5]; // (a cast dancer wears its own body: Extra's o.fig)
       w.rimI0 = T ? 1 : w.fig.mat.uniforms.uRimI.value; w.act = (e, out) => this.dance(e, out); S.near.push(w); }
+    this.unpool();
     // the far crowd: silhouettes round the floor's edge and on the mezzanines, one instanced draw, bobbing on the beat (48; 30 on a phone)
     { const F = phone ? 30 : 48, body = new THREE.CapsuleGeometry(0.2, 0.9, 3, 8); body.translate(0, 0.65, 0); const head = new THREE.SphereGeometry(0.13, 8, 6); head.translate(0, 1.42, 0);
       const mat = Lit.track(new THREE.MeshBasicMaterial({ color: '#07060a' }), 'color'), inst = new THREE.InstancedMesh(body, mat, F), heads = new THREE.InstancedMesh(head, mat, F); for (const m of [inst, heads]) { m.frustumCulled = false; R.scene.add(m); S.mesh.push(m); } // (two draws: the bodies, the heads)
@@ -40,6 +40,12 @@ const Club = {
   // 2026-11-08: the 12 built on the club's first frame were 167 of its 201 ms)
   looks() { if (!(typeof Cast.actor === 'function' && Cast.actor('rafe'))) return []; const out = [];
     for (let i = 0; i < (this.phone() ? 8 : 12); i++) out.push(['townsfolk', { seed: Cast.local(80 + i, 'club'), trade: 'club' }, A.CAST_REST]); return out; }, // (a Walker stands on CAST_REST)
+  // their figures made ahead too, one a call, kept out of the scene till enter takes them (the seamless lane, 2026-11-08: the 12 made in
+  // enter were 9 of the swap frame's 34 ms); enter disposes what it didn't take
+  pool: null,
+  poolStep() { const P = this.pool || (this.pool = new Map()); for (const [, o] of this.looks()) if (!P.has(o.seed)) { const T = castTownsfolk(o.seed, { trade: 'club' }), f = new CastFigure(BUILD[T.build], { cast: 'townsfolk', castOpts: { seed: o.seed, trade: 'club' }, rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }); R.actors.remove(f.group); P.set(o.seed, f); return true; } return false; },
+  poolTake(sd) { const f = this.pool && this.pool.get(sd); if (!f) return null; this.pool.delete(sd); R.actors.add(f.group); return f; },
+  unpool() { if (this.pool) for (const f of this.pool.values()) { R.actors.add(f.group); f.dispose(); } this.pool = null; },
   leave() { this.night(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); const S = this.scene; if (!S) return; if (this.motorOff && Net.connected) Net.send('ev', { t: 'pro', k: 'club', off: 0 }); this.partnerOff = false; this.scene = null; for (const w of S.near) w.dispose(); Lit.forget(...S.mesh); for (const m of S.mesh) { R.scene.remove(m); if (m.geometry) m.geometry.dispose(); } this.motorOff = false; Dialogue.drop('motor'); },
   // a dancer's body, motor off: the bounce on the beat, the hips' sway on the bar, arms up or out by their style
   dance(e, out) {

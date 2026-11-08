@@ -211,7 +211,10 @@ class Extra {
   constructor(who, o = {}) {
     Object.assign(this, { x: o.x || 0, y: o.y || 0, z: o.z || 0, yaw: o.yaw || 0, scale: o.scale || 1, time: 0, vx: 0, vz: 0, runPhase: 0, stancePose: A.CAST_REST });
     this.anim = new Animator(); this.J = newJoints();
-    if (who === 'priest') { this.build = BUILD.priest; this.fig = new CastFigure(this.build, { cast: 'priest', rim: o.rim || '#efe8d8', eyes: '#e8e0d8', weapon: 'none' }); }
+    // (o.fig: a body its caller made, worn as it is, so no old figure is built to be thrown away: the club's 12 dancers built and disposed
+    // one each, about 5 of the 11 ms of Club.enter on the club's first frame; the seamless lane, 2026-11-08)
+    if (o.fig) { this.build = BUILD[who] || BUILD.player; this.fig = o.fig; }
+    else if (who === 'priest') { this.build = BUILD.priest; this.fig = new CastFigure(this.build, { cast: 'priest', rim: o.rim || '#efe8d8', eyes: '#e8e0d8', weapon: 'none' }); }
     else if (typeof CastFigure !== 'undefined' && who.includes('.')) { const seed = folkSeed(who), P = castTownsfolk(seed); P.seed = seed; this.build = BUILD[P.build] || BUILD.player; this.scale = o.scale || P.scale; this.folk = P;
       this.fig = new CastFigure(this.build, { cast: 'townsfolk', castOpts: { seed, district: o.district || 'home', wear: folkWear(seed, P.fem, o.wear || 'home') }, rim: o.rim || '#efe8d8', eyes: '#e8e0d8', weapon: 'none' }); }
     else { this.build = BUILD[who] || BUILD.player; this.fig = new Figure(this.build, { rim: o.rim || '#efe8d8', weapon: 'none', accessories: o.acc || [] }); }
