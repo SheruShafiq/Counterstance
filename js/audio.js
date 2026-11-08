@@ -98,6 +98,55 @@ const Sound = (() => {
     startAmbience();
     deepPrepare(); // (Vee's own sounds' takes, when her motion pass is on)
   }
+  // The true-peak ceiling (QA's reel, 2026-11-08: through the curve the club still reached +0.7 dBTP and the fight +1.6, their samples at
+  // -0.4 and -0.3 dBFS: a 4x curve overshoots as it comes back down to the clock's rate, and the peaks between samples go over again).
+  // A look-ahead limiter on the audio thread: each sample's peak, between samples too (a 12-tap sinc read at the quarters), sets the gain it
+  // needs to stay under -1.5 dBTP; that gain is the least over the next 1.5 ms, released over 60 ms and smoothed by a 1.5 ms average, so
+  // it is already down when the peak arrives (the signal is held back 1.5 ms) and it bends no wave (no clipping, nothing added above).
+  // While its module loads (a few ms, once per context) and where there are no worklets, the curve stands in.
+  const TP_SRC = `class CsTp extends AudioWorkletProcessor {
+  constructor() {
+    super(); const L = Math.max(16, Math.round(sampleRate * 0.0015)); this.C = 0.841; this.L = L; this.N = L + 6; this.rel = 1 - Math.exp(-1 / (0.06 * sampleRate));
+    this.dl = [new Float32Array(this.N), new Float32Array(this.N)]; this.di = 0; this.h = [new Float32Array(12), new Float32Array(12)]; this.hi = 0;
+    this.gm = new Float32Array(L).fill(1); this.rb = new Float32Array(L).fill(1); this.gi = 0; this.rs = L; this.r = 1; this.ps = 0;
+    this.K = [1, 2, 3].map((q) => { const f = q / 4, k = new Float32Array(12); let s = 0; for (let i = 0; i < 12; i++) { const t = i - 5 - f, w = 0.5 + 0.5 * Math.cos(Math.PI * t / 6.5); k[i] = (t === 0 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t)) * w; s += k[i]; } for (let i = 0; i < 12; i++) k[i] /= s; return k; });
+  }
+  process(ins, outs) {
+    const I = ins[0], O = outs[0]; if (!O || !O.length) return true; const n = O[0].length, K = this.K, L = this.L, N = this.N;
+    for (let j = 0; j < n; j++) {
+      let sp = 0; const hi = this.hi;
+      for (let ch = 0; ch < 2; ch++) {
+        const src = I && I.length ? I[ch] || I[0] : null; let x = src ? src[j] : 0; if (!Number.isFinite(x)) x = 0;
+        const h = this.h[ch]; h[hi] = x; this.dl[ch][this.di] = x;
+        let m = Math.max(Math.abs(h[(hi + 6) % 12]), Math.abs(h[(hi + 7) % 12]));
+        for (let q = 0; q < 3; q++) { const k = K[q]; let v = 0; for (let i = 0; i < 12; i++) v += k[i] * h[(hi + 1 + i) % 12]; v = Math.abs(v); if (v > m) m = v; }
+        if (m > sp) sp = m;
+      }
+      this.hi = (hi + 1) % 12;
+      const pk = Math.max(sp, this.ps); this.ps = sp; this.gm[this.gi] = pk > this.C ? this.C / pk : 1;
+      let g = 1; for (let i = 0; i < L; i++) if (this.gm[i] < g) g = this.gm[i];
+      this.r = g < this.r ? g : this.r + (g - this.r) * this.rel;
+      this.rs += this.r - this.rb[this.gi]; this.rb[this.gi] = this.r; this.gi = (this.gi + 1) % L;
+      if (this.gi === 0) { let s = 0; for (let i = 0; i < L; i++) s += this.rb[i]; this.rs = s; }
+      const a = Math.min(1, this.rs / L), o = (this.di + 1) % N;
+      O[0][j] = this.dl[0][o] * a; if (O[1]) O[1][j] = this.dl[1][o] * a; this.di = o;
+    }
+    return true;
+  }
+}
+registerProcessor('cs-tp', CsTp);`;
+  let tpURL = null; const tpMods = new WeakMap();
+  // the curve `sh` gives way to the limiter once its module is in (resolves true), or stays (false); renders await it, so they're exact
+  function tpAttach(c, sh) {
+    try {
+      if (!c.audioWorklet || typeof AudioWorkletNode === 'undefined') return Promise.resolve(false);
+      if (!tpURL) tpURL = URL.createObjectURL(new Blob([TP_SRC], { type: 'application/javascript' }));
+      let p = tpMods.get(c); if (!p) { p = c.audioWorklet.addModule(tpURL).then(() => true, () => false); tpMods.set(c, p); }
+      return p.then((ok) => { if (!ok) return false; try {
+        const n = new AudioWorkletNode(c, 'cs-tp', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
+        sh.disconnect(); sh.connect(n); n.connect(c.destination); sh.curve = null; sh.oversample = 'none'; sh._tpNode = n; return true; } catch (e) { return false; } });
+    } catch (e) { return Promise.resolve(false); }
+  }
   let ceilC = null;
   function ceilCurve() {
     if (ceilC) return ceilC; const n = 8193, a = 0.708, c = 0.841; ceilC = new Float32Array(n);
@@ -117,6 +166,8 @@ const Sound = (() => {
     // a fast hit through before it acts, and the samples between samples go higher still): after it, a curve, 4x oversampled, straight to
     // -3 dBFS (where the limiter holds what plays) and rounding over to -1.5 dBFS, so nothing leaves the game over -1 dBTP
     ceil = ctx.createWaveShaper(); ceil.curve = ceilCurve(); ceil.oversample = '4x'; ceil.connect(ctx.destination);
+    // (then the true-peak limiter in its place, above)
+    ceil._tp = tpAttach(ctx, ceil);
     master.connect(duck); duck.connect(comp); comp.connect(limiter); limiter.connect(ceil);
     // phones: a missing-fundamental exciter. A phone speaker can't play the 24-70 Hz subs every hit's weight lives
     // in, so their 2nd-4th harmonics are made in parallel and the ear fills the fundamental back in.
@@ -158,6 +209,7 @@ const Sound = (() => {
     const offG = { ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb };
     const put = (g) => ({ ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
     put(saved); // the game's own graph is back while the render runs, so a live sound can't land in it
+    await offG.ceil._tp;
     const go = () => { put(offG); try { fn(); } finally { put(saved); } };
     if (!k) { go(); return off.startRendering(); }
     let err = null; off.suspend(k / rate).then(() => { try { go(); } catch (e) { err = e; } off.resume(); }); // (a sound that throws still lets the render finish; the error is thrown after)
@@ -170,8 +222,11 @@ const Sound = (() => {
     const d = buf.getChannelData(0);
     let peak = 0, sum = 0, early = 0;
     for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; sum += v * v; if (i < 4410) early = Math.max(early, v); }
+    // the true peak (both channels, read at the quarters between samples with a 32-tap windowed sinc, as a true-peak meter does)
+    const K = [1, 2, 3].map((q) => { const k = new Float32Array(32); for (let i = 0; i < 32; i++) { const t = i - 15 - q / 4, w = 0.42 + 0.5 * Math.cos(Math.PI * t / 16.5) + 0.08 * Math.cos(2 * Math.PI * t / 16.5); k[i] = (t === 0 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t)) * w; } return k; });
+    let tp = 0; for (let ch = 0; ch < buf.numberOfChannels; ch++) { const x = buf.getChannelData(ch); for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > tp) tp = a; if (i < 15 || i + 17 > x.length) continue; for (const k of K) { let v = 0; for (let j = 0; j < 32; j++) v += k[j] * x[i - 15 + j]; v = Math.abs(v); if (v > tp) tp = v; } } }
     const db = (x) => +(20 * Math.log10(x + 1e-9)).toFixed(1);
-    return { peak: db(peak), rms: db(Math.sqrt(sum / d.length)), first100ms: db(early) };
+    return { peak: db(peak), rms: db(Math.sqrt(sum / d.length)), first100ms: db(early), tp: db(tp) };
   }
 
   // A whole stretch of play rendered offline (CS-183): `events` are [seconds, fn] pairs, each fn run at its time on an offline copy
@@ -182,6 +237,7 @@ const Sound = (() => {
     const put = (g) => ({ ctx, master, duck, comp, limiter, ceil, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
     const live = SWAP(), off = new OfflineAudioContext(2, Math.ceil(44100 * seconds), 44100);
     ctx = off; buildGraph(); if (raw) { duck.disconnect(); duck.connect(ctx.destination); } started = true; force = true; const offG = SWAP(); put(live);
+    await offG.ceil._tp;
     const q = 128 / 44100, groups = new Map();
     for (const [t, fn] of events) { const k = Math.max(1, Math.round(t / q)); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(fn); }
     let made = 0, threw = 0;

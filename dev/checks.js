@@ -4069,14 +4069,16 @@ check('story scores: the Last Dance and the Oath (CS-020)', () => {
 
 // The master's ceiling (QA's reel, 2026-11-07: the club's true peak +0.8 dBFS and the fight's +1.6): a tone driven 16 dB over full scale and
 // a hard square burst on top, through the game's own master, leave it under -1 dBFS (rendered offline, the samples' peak), and a quiet tone
-// passes untouched (the curve straight to -3 dBFS)
+// passes untouched (the curve straight to -3 dBFS). Since 2026-11-08 (QA's reel: the club +0.7 dBTP, the fight +1.6, through the curve) the
+// true peak: a quarter-rate wave whose samples sit 3 dB under its crests is added, and the gate is the peak between samples, under -1 dBTP
 check('sound: the master\'s ceiling holds under -1 dBFS', async () => {
   const hot = (g) => () => { Sound._force(true); const o = Sound.uiOut(); if (!o) return; const c = o.context, t = c.currentTime;
     const s = c.createOscillator(), v = c.createGain(); s.frequency.value = 110; v.gain.value = g; s.connect(v); v.connect(o); s.start(t); s.stop(t + 1.2);
-    const q = c.createOscillator(), w = c.createGain(); q.type = 'square'; q.frequency.value = 55; w.gain.value = g; q.connect(w); w.connect(o); q.start(t + 0.3); q.stop(t + 0.36); };
+    const q = c.createOscillator(), w = c.createGain(); q.type = 'square'; q.frequency.value = 55; w.gain.value = g; q.connect(w); w.connect(o); q.start(t + 0.3); q.stop(t + 0.36);
+    const b = c.createBuffer(1, 4, c.sampleRate); b.getChannelData(0).set([0.8, 0.8, -0.8, -0.8]); const bs = c.createBufferSource(), u = c.createGain(); bs.buffer = b; bs.loop = true; u.gain.value = g; bs.connect(u); u.connect(o); bs.start(t + 0.6); bs.stop(t + 1.0); };
   const loud = await Sound._measure(hot(6), 1.5), soft = await Sound._measure(hot(0.02), 1.5);
-  const ok = loud.peak <= -1 && soft.peak > -60;
-  return { ok, detail: `driven 16 dB over: peak ${loud.peak} dBFS (rms ${loud.rms}); a quiet tone: peak ${soft.peak}` + (ok ? '' : ' · FAILED: over -1 dBFS or nothing heard') };
+  const ok = loud.peak <= -1 && loud.tp <= -1 && soft.peak > -60;
+  return { ok, detail: `driven 16 dB over: true peak ${loud.tp} dBTP, samples ${loud.peak} dBFS (rms ${loud.rms}); a quiet tone: peak ${soft.peak}` + (ok ? '' : ' · FAILED: over -1 dBTP or nothing heard') };
 });
 
 // The places' own ambience beds (the music lane's map, 2026-11-04: the works, the strip, the port, the road and the chapel all had the
