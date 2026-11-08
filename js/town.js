@@ -451,6 +451,10 @@ const TownArt = {
     // the street's life: blade signs out from the facades, stacked down both sides as far as you can see, each lighting its own patch of street
     const blades=['RAMEN','PAWN','24H','IMPLANTS','KARAOKE','TEA','SOBA','REPAIR','BATTERIES','NOODLES','CLINIC','BAR','HOTEL','ARCADE','LAUNDRY','CASH'],hues=['#ffb65c','#f18b9a','#7adae6','#ffd9a0','#ff8a6a'];
     for(let z=d/2-18,k=0;z>-d/2+18;z-=9,k++)for(const side of [-1,1]){if(side<0&&k%8===7)yield;if((k+(side>0?1:0))%3===2)continue;const c=hues[(k*3+(side>0?2:0))%hues.length],y=3.4+((k+(side>0?1:0))%3)*1.3,sg=this.sign(blades[(k*7+(side>0?5:0))%blades.length],side*15.2,y+.6,z,4.6,1.2,c);if(k%2===0)this.glowAt(side*14,y,z+.6,6,c,sg);}
+    // the street's lamps (the art lane, 2026-11-08, from real night streets, dev/refs/places/2026-11-08-long-streets: a shotengai reads long by
+    // two lines of small lamps at one height and one spacing, stepping down into the haze): one every 6 m on a bracket off each side's shopfronts
+    // on the two outer stretches, under the blade signs, none where a move's piece stands; every third pools on the pavement in front of the shops
+    for(let z=d/2-8,k=0;z>-d/2+8;z-=6,k++){if(k%20===19)yield;if(Math.abs(z)<92)continue;for(const side of [-1,1]){if(this.MOVES.some(([mz,,sd])=>sd===side&&Math.abs(mz-z)<12))continue;const b=this.box(side*16.75,3.05,z,.7,.05,.05,'metal',false),l=this.attached(b,side*16.4,2.9,z,.28,.28,.28,'amber');if((k+(side>0?1:0))%3===0)this.pool(side*14.8,.045,z,2.4,'#ffc47a',l,6);}}
     // and its people: a few at the shopfronts at this hour, a few walking it (TownFolk); Day 2's evening market brings its own crowd to the middle
     const kinds=['gunner','dancer','ronin'];[[215,-1],[172,1],[118,-1],[-70,1,15.9],[-118,-1],[-176,1],[-205,-1]].forEach(([z,side,x=12.8],i)=>TownFolk.add(side*x,z,side>0?-Math.PI/2:Math.PI/2,{kind:kinds[i%3]}));
     [[-4,200,120],[5,140,60],[-6,-60,-150],[3,-110,-200]].forEach(([x,z0,z1],i)=>TownFolk.add(x,z0,Math.PI,{kind:kinds[(i+1)%3],walk:[x,z1]}));
