@@ -75,13 +75,15 @@ const PencilPaperShader = {
       float line = max(max(max(E.r, E.g * uWidth), E.b * uLum), S.g * uCrease) * far;
       float grain = h21(px), charc = smoothstep(0.25, 0.6, vn(px / 5.0)) * 0.8 + 0.2, wax = step(0.35, grain) * 0.7 + 0.3;
       line *= mix(1.0, mix(charc, wax, uWax), uBrk);
-      vec2 b = min(vUv, 1.0 - vUv); float diss = mix(1.0, smoothstep(0.0, 0.3, min(b.x, b.y) + 0.14 * (vn(px / 30.0) - 0.5)), uDissolve);
+      vec2 b = min(vUv, 1.0 - vUv); float diss = mix(1.0, smoothstep(0.0, 0.3, min(b.x, b.y) + 0.14 * (0.6 * vn(mat2(0.8, -0.6, 0.6, 0.8) * px / 41.0) + 0.4 * vn(px / 17.0) - 0.5)), uDissolve);
       float vis = smoothstep(0.0, 0.3, uReveal * 1.3 - vn(px / 9.0));
       line *= uLineK * (0.25 + 0.75 * diss) * vis;
       vec3 ink = uInk;
       vec2 o = (10.0 * uRes.y / 720.0) / uRes, o2 = o * 2.2; vec3 bl = (texture2D(tDiffuse, vUv + o).rgb + texture2D(tDiffuse, vUv - o).rgb + texture2D(tDiffuse, vUv + vec2(o.x, -o.y)).rgb + texture2D(tDiffuse, vUv - vec2(o.x, -o.y)).rgb
         + texture2D(tDiffuse, vUv + vec2(o2.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(o2.x, 0.0)).rgb + texture2D(tDiffuse, vUv + vec2(0.0, o2.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, o2.y)).rgb) * 0.125;
-      float L = pow(dot(mix(scene, bl, 0.8), vec3(0.3, 0.59, 0.11)), 0.38) + (h21(px + 3.1) - 0.5) * 0.03;
+      // (the near-black held to one value: the curve's 0.38 power turned each 1/255 step of a dark surface into its own tone, and the blur
+      // into soft squares, the walk's and the proposal's "square grey blotches", HQ 2026-11-08)
+      float L = pow(max(dot(mix(scene, bl, 0.8), vec3(0.3, 0.59, 0.11)), 0.035), 0.38) + (h21(px + 3.1) - 0.5) * 0.03;
       vec3 col = uPaper;
       float hatch = mix(1.0, smoothstep(0.32, 0.46, abs(fract((px.x + px.y) * 0.14) - 0.5)) * 1.6, uHatch);
       col = mix(col, uToneCol, clamp(smoothstep(0.45, 0.85, 1.0 - L) * uTone * hatch, 0.0, 1.0) * far * diss * vis);
@@ -90,12 +92,14 @@ const PencilPaperShader = {
         col = mix(col, uInk, clamp(fk * uForm * 0.6, 0.0, 1.0) * far * diss * vis);
         float vg = smoothstep(uFocus.z, uFocus.z + 1.1, length((vUv - uFocus.xy) * vec2(uRes.x / uRes.y, 1.0)) + 0.12 * (vn(px / 60.0) - 0.5)) * uVig;
         float vk = max(st1 * smoothstep(0.15, 0.45, vg), st2 * smoothstep(0.45, 0.8, vg)) * (0.7 + 0.3 * vn(px / 7.0));
-        // (the dark round the pool, tighter and darker: the paper dimmed and hatched in the darker of the hand's ink and tone. The walk's and
-        // the proposal's pale blue tone made the surround as light as the paper, so the pool didn't read; HQ 2026-11-08: "the dark around
-        // each pool needs to be visibly darker")
-        float vg2 = smoothstep(uFocus.z * 0.8, uFocus.z + 0.65, length((vUv - uFocus.xy) * vec2(uRes.x / uRes.y, 1.0)) + 0.12 * (vn(px / 60.0) - 0.5)) * uVig;
-        float vk2 = max(st1 * smoothstep(0.1, 0.35, vg2), st2 * smoothstep(0.35, 0.65, vg2)) * (0.7 + 0.3 * vn(px / 7.0));
-        col = mix(col * (1.0 - 0.38 * vg2), min(uToneCol, uInk), clamp(vk2 * 0.6, 0.0, 1.0) * diss * vis); } // (the form's tone in steps, hatched: the half tone one way, the shade crossed, the core a third; broken as a pencil breaks)
+        // (the dark round the pool made as a pencil makes it, by stroke density on clean paper: one way, then crossed, then a third, nearer
+        // the frame's edge, in the darker of the hand's ink and tone; HQ 2026-11-08: "In pencil, dark is made by hatching ... The tone itself
+        // shouldn't go grey". The paper was dimmed 38% under it, a grey wash like a dirty photocopy; and no 60 px wobble on its edge, whose
+        // square cells mottled it; not dissolved at the frame's edge, which cut it into blotches, and the dissolve's own noise two rotated
+        // octaves, not one square one)
+        float vg2 = smoothstep(uFocus.z * 0.8, uFocus.z + 0.65, length((vUv - uFocus.xy) * vec2(uRes.x / uRes.y, 1.0))) * uVig;
+        float vk2 = max(st1 * smoothstep(0.06, 0.28, vg2), max(st2 * smoothstep(0.28, 0.52, vg2), st3 * smoothstep(0.52, 0.8, vg2))) * (0.75 + 0.25 * vn(px / 7.0));
+        col = mix(col, min(uToneCol, uInk), clamp(vk2 * 0.85, 0.0, 1.0) * vis); } // (the form's tone in steps, hatched: the half tone one way, the shade crossed, the core a third; broken as a pencil breaks)
       float br = max(bl.r, max(bl.g, bl.b)); vec3 hue = bl / (br + 1e-3);
       float pool = smoothstep(0.33, 0.85, br) * (0.6 + 0.4 * vn(px / 9.0)) * diss * uPools * mix(1.0, smoothstep(0.08, 0.35, hue.r - hue.b), uWarm);
       col = mix(col, 0.55 + 0.45 * hue * uSat, pool);
@@ -148,8 +152,8 @@ const Pencil = {
     [1.05, { warm: 0, vig: 0.55, width: 1, warp: 3.5, warpF: 0.05, brk: 0.6, wax: 1, jit: 0, ink: [214, 92, 40], lineK: 1, crayon: 1, tone: 0, hatch: 0, toneCol: [30, 30, 34], pools: 0, sat: 1, show: 0, paper: [248, 244, 232], dissolve: 0, form: 0.5, crease: 0.5, lum: 0.5 }], // first steps: crayon, a toddler's scrawl
     [6.5, { warm: 0, vig: 0.55, width: 0.25, warp: 1, warpF: 0.05, brk: 0.1, wax: 0, jit: 0, ink: [30, 30, 34], lineK: 0.85, crayon: 0, tone: 0.14, hatch: 1, toneCol: [30, 30, 34], pools: 0, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 0, form: 0.85, crease: 0.7, lum: 0.5 }], // 6-8: loose pencil
     [13.9, { warm: 0, vig: 0.6, width: 0.6, warp: 3, warpF: 0.08, brk: 0.55, wax: 0, jit: 1, ink: [44, 38, 34], lineK: 1, crayon: 0, tone: 0.16, hatch: 1, toneCol: [44, 38, 34], pools: 0.18, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 1, form: 0.9, crease: 0.8, lum: 0.35 }], // 14: charcoal, frantic in the fight
-    [18.2, { warm: 0, vig: 0.5, width: 0.2, warp: 1.2, warpF: 0.08, brk: 0.5, wax: 0, jit: 0, ink: [44, 38, 34], lineK: 0.8, crayon: 0, tone: 0.12, hatch: 0, toneCol: [90, 100, 120], pools: 0.55, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 1, form: 0.75, crease: 0.6, lum: 0.35 }], // 18-19: charcoal and wash, calm
-    [19.3, { warm: 0, vig: 0.5, width: 0.2, warp: 1, warpF: 0.08, brk: 0.45, wax: 0, jit: 0, ink: [44, 38, 34], lineK: 0.8, crayon: 0, tone: 0.12, hatch: 0, toneCol: [90, 100, 120], pools: 0.75, sat: 1, show: 0, paper: [246, 243, 236], dissolve: 1, form: 0.7, crease: 0.6, lum: 0.35 }], // the proposal: more colour in the wash
+    [18.2, { warm: 0, vig: 0.5, width: 0.2, warp: 1.2, warpF: 0.08, brk: 0.5, wax: 0, jit: 0, ink: [44, 38, 34], lineK: 0.8, crayon: 0, tone: 0.12, hatch: 1, toneCol: [90, 100, 120], pools: 0.55, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 1, form: 0.75, crease: 0.6, lum: 0.35 }], // 18-19: charcoal and wash, calm
+    [19.3, { warm: 0, vig: 0.5, width: 0.2, warp: 1, warpF: 0.08, brk: 0.45, wax: 0, jit: 0, ink: [44, 38, 34], lineK: 0.8, crayon: 0, tone: 0.12, hatch: 1, toneCol: [90, 100, 120], pools: 0.75, sat: 1, show: 0, paper: [246, 243, 236], dissolve: 1, form: 0.7, crease: 0.6, lum: 0.35 }], // the proposal: more colour in the wash
     [19.6, { warm: 0, vig: 0.2, width: 0.5, warp: 0.5, warpF: 0.08, brk: 0.15, wax: 0, jit: 0, ink: [34, 28, 24], lineK: 1, crayon: 0, tone: 0, hatch: 0, toneCol: [34, 28, 24], pools: 0, sat: 1, show: 0.6, paper: [246, 243, 236], dissolve: 0.5, form: 0.3, crease: 0.5, lum: 0.5 }], // the wedding: nearly the game, ink over light
     [20, { warm: 0, vig: 0, width: 0.1, warp: 0, warpF: 0.1, brk: 0, wax: 0, jit: 0, ink: [34, 28, 24], lineK: 0, crayon: 0, tone: 0, hatch: 0, toneCol: [34, 28, 24], pools: 0, sat: 1, show: 1, paper: [246, 243, 236], dissolve: 0, form: 0, crease: 0, lum: 0.5 }], // the present: the game's own look, at the chapel doors
   ],
