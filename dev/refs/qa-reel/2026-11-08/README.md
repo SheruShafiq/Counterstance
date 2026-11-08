@@ -51,5 +51,18 @@ are player-view takes.
   landing. Whether that's long enough is the user's ears (TO TEST: "Its length"). `tools/measure.sh` now also prints the momentary
   minimum and the longest stretch under -30 LUFS, so a short silence can't hide again.
 
-**Not checked:** how any of it sounds (the user's ears); the look beside its references (HQ's eyes); co-op; the descent's frames beside
-the 27-32 s recording.
+**The dive beside the title recording (2026-11-08, the route's beat 2):** `dive_vs_title_recording_27-32s.jpg`: top, the user's own
+capture of the title (`dev/refs/title/title-run-2026-10-07.mov`) at 27-32 s, a frame a second; bottom, the descent's first 6 s from this
+week's after (`v5_descent`, main at 1f3bc3bb; js/descent.js and js/prologue.js unchanged on main since). The verdict (2026-11-06) wants
+the dive to start where the title ends: Pluto backlit, the Sun in frame.
+- **The recording:** Pluto as a thin crescent from its night side, a fine blue limb, the Sun a small orange star with a soft glow, deep
+  black with fine stars, mean luma 17 (23 once the menu is up).
+- **The dive:** it opens 38.6 km up on a grey-blue horizon arc, with no crescent, no Sun and no stars (speed streaks instead), and the labels
+  (THE GATE, THE HEART, POD ROW) already on. From 1 s it's a murky blue-grey ground in an orange-brown vignette, mean luma 11-13, then
+  20 once the reactor's glow column arrives at 4 s. It isn't brighter than the title, but it's murkier: large dim surfaces in place of
+  black with a few bright points. The composition doesn't carry over: the cut from the title to the dive is a jump, not a continuation.
+- **For the prologue lane (CS-030, FB-1213):** open the dive on the title's own frame (the crescent, the Sun at the right, the same
+  stars) and descend from it, so the haze and the ground arrive after the shot the user approved. Judged by the eye on six frames; no
+  pixel match was attempted, since the recording is 2606x1438 with the title's UI over it.
+
+**Not checked:** how any of it sounds (the user's ears); the look beside its references (HQ's eyes); co-op; the descent in motion (six stills only).
