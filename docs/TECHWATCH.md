@@ -6,6 +6,18 @@ system and hence the best possible game we can create" (FB-1186). Each find gets
 **ignore**, with one line on why for this game (everything is code, synthesized sounds, the dark look, co-op first, desktop first).
 An adopt or a spike goes to the lane that owns the area, as a card it can do. Newest first; keep each entry short.
 
+## 2026-11-08
+
+Lean (the week at 61% against a pace of 51%; every lane rests).
+
+| Find | Call | Why, for this game |
+|---|---|---|
+| Web Audio's `AudioContext.playbackStats` (Chromium Intent to Ship, 2026-01): average/min/max output latency, underrun count and duration | spike, the music lane's next route measurement | "Sound by measurement" today is LUFS and peaks; underruns are the clicks a freeze makes in the audio. Logged beside QA's over-100 ms frame log, it would say whether the freezes we fixed also dropped sound. Feature-detect it; nothing changes if it's absent |
+| Web Audio's configurable render quantum (Chromium experiment, extended 2026-04) | watch | Lower latency for the parry's ring, but still an experiment with a fingerprinting debate |
+| three.js: still r187; WebGPU/TSL: no new release found | watch | Unchanged: the r170 upgrade pass comes before the mobile pass |
+
+Sources: [playbackStats, Intent to Ship](https://groups.google.com/a/chromium.org/g/blink-dev/c/p-IHBp8Nw2Q) · [render quantum, Intent to Extend](https://groups.google.com/a/chromium.org/g/blink-dev/c/MlLqosTB0cQ) · [three.js releases](https://www.github.com/mrdoob/three.js/releases)
+
 ## 2026-11-07
 
 Lean (the week at 54% against a pace of 37%: no spikes routed). The user brought one find ("see if it's intresting for us").
