@@ -98,7 +98,8 @@ const Streamer = {
       out.push(['townsfolk', { seed: Cast.local(n, seedAt), trade: CAST_TRADE_OF[kind] || null, age: kind === 'child' ? 'child' : undefined }, A.CAST_REST]); }); return out; },
   // the place you're in, before the campaign starts in it: the montage's last memory stands in Chapel Square's chapel, and the hand-over
   // made its people cold (Prologue.finish)
-  prologueFrame() { const M = typeof Prologue !== 'undefined' && Prologue.live && Prologue.M; if (!M || M.def.id !== 'wedding' || typeof CastAhead === 'undefined') return;
+  prologueFrame() { if (typeof Prologue !== 'undefined' && Prologue.ff) { Prologue.ffStep(6); return; } // (a partner's join, fast-forwarded a slice a frame: Prologue.joinAt)
+    const M = typeof Prologue !== 'undefined' && Prologue.live && Prologue.M; if (!M || M.def.id !== 'wedding' || typeof CastAhead === 'undefined') return;
     if (!M.f.folkAhead) { M.f.folkAhead = true; for (const [w, o, p] of this.folk(TownFolk.spots, M.def.place, '')) CastAhead.push(w, o, M.def.place, p); }
     if (CastAhead.q.length) CastAhead.run(this.BUDGET); },
   // and the figures its scene will wear ([step: one made, false when done; groups: theirs, compiled and uploaded with the place; drop])

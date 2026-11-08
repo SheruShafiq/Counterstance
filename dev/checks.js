@@ -1630,6 +1630,20 @@ check('wedding-guests', () => {
 // robot's yard and the wedding's chapel arrive built by the Streamer, and each cut's set is drawn only once its programs are linked ──
 // SEAMLESS seam 1 (2026-11-08): the montage's wedding hands over to Chapel Square with the square's people already made (the Streamer, during the
 // wedding: they were 11 looks built on the hand-over's next frame, 262 of its 451 ms)
+// a partner joining late in a memory (Prologue.joinAt): fast-forwarded a slice a frame under the black, not in one go (378 ms joining 36.8 s
+// into the wedding; QA's New Game co-op guest frame of 408.8 ms), then shown caught up (the seamless lane, 2026-11-08)
+check('a late join catches up a slice a frame', () => {
+  const was = Settings.get('storyPrologue'), bad = []; let one = -1, frames = 0, at = null; errs0();
+  try {
+    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Player.setHero('vee', true);
+    const i = MEMORIES.findIndex((m) => m.id === 'wedding'); Prologue.start(); Prologue.go(i); __run(0.3); Prologue.leave(); Prologue.live = false;
+    Prologue.joinAt({ i, mt: 36.8, jt: 0, song: null, h: 'clyde' }); const M = Prologue.M; one = M ? M.t : -1;
+    while (M && (M.f.linking || Prologue.ff) && frames++ < 600) __run(1 / 60); at = M ? M.t : null;
+    if (!M || one >= 36.8) bad.push(`caught up in one go (${one.toFixed(1)} s on the join's own frame)`);
+    if (!M || Prologue.ff || M.f.linking || !(at >= 36.8)) bad.push(`not shown caught up after ${frames} frames (at ${at})`);
+  } finally { window.__descent = false; window.__nosong = false; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(true); Prologue.ff = null; __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `joined 36.8 s into the wedding: ${one.toFixed(1)} s on the join's frame, caught up and shown ${frames} frames later at ${at.toFixed(1)} s`) + errsOut() };
+});
 check('the wedding hands over to the square made', () => {
   const was = Settings.get('storyPrologue'), bad = []; let built = -1, ahead = 0; errs0();
   try {

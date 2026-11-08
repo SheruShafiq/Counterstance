@@ -343,9 +343,17 @@ const Prologue = {
   joinAt(m) {
     if (!this.live) this.start(true); this.partnerHero = m.h || null; const mine = m.h === 'clyde' ? 'vee' : 'clyde'; this.hero = mine; Player.setHero(mine, true);
     if (m.i <= 0) { this.go(0); return; } this.go(m.i); const M = this.M; if (!M) return;
-    let n = 0; while (M.t < m.mt && n++ < 60 * 90) { if (this.montage) Descent.drive(M); this.sim(M, 1 / 60); } if (this.montage && M.f.joinT !== undefined) M.f.joinT = m.jt;
-    if (this.montage && m.song != null) { Descent.song(false, null, true); Descent.song(true, m.song); }
+    // (fast-forwarded 6 ms a frame under the black (ffStep, from the Streamer's frame), the veil held (M.f.linking) till it has caught up with
+    // the host's clock, which ran on meanwhile; in one go it was one frame of 23-86 ms joining early in a memory and 378 ms late in the
+    // wedding: QA's New Game co-op guest frame of 408.8 ms; the seamless lane, 2026-11-08)
+    this.ff = { M, m, t0: performance.now(), held: !!M.f.linking, n: 0 }; M.f.linking = true; this.ffStep(6);
   },
+  ffStep(ms) { const F = this.ff; if (!F) return; const M = F.M, m = F.m; if (this.M !== M) { this.ff = null; return; }
+    const goal = m.mt + (performance.now() - F.t0) / 1000, end = performance.now() + ms;
+    while (M.t < goal && F.n++ < 60 * 90 && performance.now() < end) { if (this.montage) Descent.drive(M); this.sim(M, 1 / 60); }
+    if (M.t < goal && F.n < 60 * 90) return; this.ff = null;
+    if (this.montage && M.f.joinT !== undefined) M.f.joinT = m.jt; if (!F.held) M.f.linking = false;
+    if (this.montage && m.song != null) { Descent.song(false, null, true); Descent.song(true, m.song + (performance.now() - F.t0) / 1000); } },
   // a memory's start: under black, the set built, the date stamped, then the picture fades up
   go(i) {
     this.leave(); this.i = i; const def = MEMORIES[i]; if (!def) return this.finish();
