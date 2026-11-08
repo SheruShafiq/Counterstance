@@ -13,21 +13,21 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 ## Who works where (one writer per file set)
 
-Since 2026-11-07 evening (Review 8; the user: "rest em, we want to be careful with our usage", then "Do finish the trailer off, then
-we can rest"): every lane rests, each with its next card written in its lane page and nothing unlanded. Claude Work takes two lanes
-once its week resets ("Pastes for Claude Work", 2026-11-07). Every lane runs Opus 5.5 at medium, subagents Haiku at xhigh; nothing heavy while the user is on the PC.
+Since 2026-11-08 (Review 9): Claude Work runs its own HQ ("Counterstance Claude Work reset") with QA and seamless, reached by
+SendMessage by name (the user: "attempt making direct connection rather than copy paste texts"); its HQ relays, this HQ gates both
+accounts and keeps this table. File loans between accounts go through the two HQs. On this account only art-style works. Every lane runs Opus 5.5 at medium, subagents Haiku at xhigh; nothing heavy while the user is on the PC.
 
 | Lane | Files | Card now |
 |---|---|---|
 | HQ ("Counterstance HQ (PC)") | its docs and tools | gates every lane against the bar (AGENTS §5) |
 | hq-think (Opus 5.5, max; read-only) | none | a verdict on every HQ design call |
-| prologue | js/prologue.js, pencil.js, introsound.js; the chapel's inside | resting; next: the rest of D (the robot, walk, proposal shots, the paper's strokes), then C (its lane page) |
+| prologue | js/prologue.js, pencil.js, introsound.js; the chapel's inside (loans to Claude Work's seamless: Extra, joinAt, finish, the wedding def) | resting (D and C on main); next: Clyde's sheets, the proposal's build on a quiet PC, varied hatching (aa9f06a8) |
 | cast | js/cast.js; townlife.js on loan | resting (phase 1 on main); next: Cast.warm sliced a few ms a frame |
-| art-style | js/town.js's look, the places' kit | resting (Chapel Square on main); next: the chapel's outside, the Long Streets, the club's outside (7971fce6) |
+| art-style | js/town.js's look, the places' kit | working: the chapel's outside, the Long Streets' lamps, the club's outside on main; the door's pulse on the song's clock next |
 | coop-a | js/club*.js | resting: the club's brief all on main; waits on the user's play of the club |
-| music | dev/music, js/storymusic.js, audio.js's beds | resting (the bed, the bass, the ceiling, the silence on main); next card in its page (82cf15ef) |
-| seamless | the seams in town.js, World/Campaign; the connectors | resting; next (Claude Work's paste): the club's dancers warmed, then seam 3 drawn in co-op (handoff/2026-11-07-seam3) |
-| qa-story | dev/playthrough*, the weekly reel | resting; next (Claude Work's paste): the capture records the composited page and the music, then the after re-taken |
+| music | dev/music, js/storymusic.js, audio.js's beds (loan: ClubMusic's trim) | resting (the true-peak limiter, the levels on main); next card in its page |
+| seamless (Claude Work) | the seams in town.js, World/Campaign; the connectors | working: seams 3 and 1 on main; the hand-over's 85-130 ms hitch next |
+| qa (Claude Work) | dev/playthrough*, the weekly reel | working: the reel as the player sees it, the first hour in co-op on two GPU browsers (a1c9a46e) |
 | trailer | dev/trailer | resting: v5 approved, "10/10" (44e17d09); the next trailer from dev/trailer/LESSONS.md |
 | resting | story-wave (A and the walk-cap fix on main), text-audit, anim-clips, townlife, places-lamps, fx-crescent (the parry teach waits on the user's play), access, body-cost, qa-modes | |
 
@@ -449,6 +449,22 @@ with our usage", then "Do finish the trailer off, then we can rest".
 - **Waiting on the user:** the re-lock of clyde-parry (its lock drifts 5-9% from the rain and spark dice and the lifted floor, the parry
   itself the same); the heroes' idle knee bend (45-48 degrees, a fighter's crouch; their call, not changed); the first hour by ear (the intro dive is -9.5 LUFS, about 8 LU over the
   game); the club, played; the club's bar lines ("You draft, I edit").
+
+**Review 9, 2026-11-08 (the daily review).** 26 landings, most from Claude Work. The user: "Keep resting for now, deploy work to Claude Work",
+"try to collaborate with Claude Work, attempt making direct connection", then "Continue".
+- **Claude Work, reached directly:** its sessions take SendMessage by name; its HQ relays its lanes. QA: the reel taken as the player sees and
+  hears it (da0a63a6), 00:17's silence measured at 50 ms (90cad216), the first hour in co-op on two real GPU browsers (a1c9a46e).
+  Seamless: the club's first sight 201 → 26 ms (5543b439, 87f09b25), seam 3 in co-op (163e90c6), seam 1, no cut after the wedding
+  (22bd87b7, e7f7e534), the wedding's freeze 451 → 147 ms (2d4c2644).
+- **This account:** music's true-peak limiter and levels (26da8c4d, 574a9729: a parry's ring 11-12.6 dB over the music); prologue's D and C
+  (557e5bd1, 4ea135cc, 87e29c95, the street the closest yet to the opening shot; the pools as hatching, 51115c1b); art-style's chapel
+  outside, the Long Streets' lamps, the club's front (89acb57a, ebb0ec35, 45f82afb).
+- **HQ's calls:** loans of prologue.js to Claude Work's seamless; seam 1 walked within the song (the montage stays the song's length, the
+  user's 2026-10-13 rule), the vows' reading holds kept at 3.6 s; the club at -16 LUFS, the fights -17; the title's "drift" traced to a
+  misread JPEG and approved changes.
+- **The pace:** 64% at 105 h (the line 59%).
+- **Waiting on the user:** the re-lock of clyde-parry; the heroes' idle knee bend; the first hour by ear (the dive -9.4 LUFS, the new
+  levels, the night-town bed); the club, played; the club's bar lines.
 
 ## Where it stands (2026-11-03, the PC, both accounts resting)
 
