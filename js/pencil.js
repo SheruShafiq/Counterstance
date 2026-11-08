@@ -55,13 +55,13 @@ const PencilEdgeShader = {
 const PencilPaperShader = {
   uniforms: {
     tDiffuse: { value: null }, tEdge: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 },
-    uP: { value: 0 }, uReveal: { value: 1 }, uLit: { value: 1 }, tShape: { value: null }, uForm: { value: 0 }, uCrease: { value: 0 },
+    uP: { value: 0 }, uWipe: { value: 1 }, uReveal: { value: 1 }, uLit: { value: 1 }, tShape: { value: null }, uForm: { value: 0 }, uCrease: { value: 0 },
     uWidth: { value: 0.3 }, uWarp: { value: 1 }, uWarpF: { value: 0.08 }, uBrk: { value: 0 }, uWax: { value: 0 }, uJit: { value: 0 }, uLineK: { value: 1 }, uCrayon: { value: 0 },
     uTone: { value: 0 }, uHatch: { value: 0 }, uPools: { value: 0 }, uDebug: { value: 0 }, uSat: { value: 1 }, uShow: { value: 0 }, uDissolve: { value: 0 }, uLum: { value: 0.4 }, uFlood: { value: new THREE.Vector3(0.5, 0.5, 0) }, uFloodA: { value: 0 }, uFocus: { value: new THREE.Vector3(0.5, 0.5, 0.3) }, uVig: { value: 0 }, uWarm: { value: 0 },
     uInk: { value: new THREE.Vector3(0.1, 0.1, 0.1) }, uPaper: { value: new THREE.Vector3(0.96, 0.95, 0.92) }, uToneCol: { value: new THREE.Vector3(0.1, 0.1, 0.1) },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse, tEdge, tShape; uniform vec2 uRes; uniform float uForm, uCrease, uTime, uP, uReveal, uLit, uWidth, uWarp, uWarpF, uBrk, uWax, uJit, uLineK, uCrayon, uTone, uHatch, uPools, uSat, uShow, uDissolve, uLum, uDebug, uFloodA, uVig, uWarm;
+  fragmentShader: `uniform sampler2D tDiffuse, tEdge, tShape; uniform vec2 uRes; uniform float uForm, uCrease, uTime, uP, uWipe, uReveal, uLit, uWidth, uWarp, uWarpF, uBrk, uWax, uJit, uLineK, uCrayon, uTone, uHatch, uPools, uSat, uShow, uDissolve, uLum, uDebug, uFloodA, uVig, uWarm;
     uniform vec3 uInk, uPaper, uToneCol, uFlood, uFocus; varying vec2 vUv;
     float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -104,7 +104,10 @@ const PencilPaperShader = {
       col = mix(col, ink, clamp(line, 0.0, 1.0));
       col += (grain - 0.5) * 0.025 * (1.0 - uShow);
       col *= mix(1.0, uLit, 0.85 * (1.0 - uShow));
-      gl_FragColor = vec4(mix(scene, col, uP), 1.0); }`,
+      // (the push into the window: the paper laid over the last colour frame in long diagonal strokes, the hand moving left to right, not a fade;
+      // the prologue brief's D, 2026-11-08)
+      float sn = vn(vec2((px.x - px.y) * 0.11 * 720.0 / uRes.y, (px.x + px.y) * 0.006 * 720.0 / uRes.y)), wipe = smoothstep(0.0, 0.04, uWipe * 1.8 - sn - 0.6 * vUv.x - 0.1 * grain);
+      gl_FragColor = vec4(mix(scene, col, uP * wipe), 1.0); }`,
 };
 // (the hand wanders: the line is read a little away from where it is, by a coarse noise (crayon 3.5 px, pencil 0.6); frantic, that wander
 // jumps a dozen times a second. Broken strokes: charcoal by a 5 px noise and the grain, crayon's wax by the grain alone. The frame's borders
@@ -179,7 +182,7 @@ const Pencil = {
     if (!S) { P = clamp01((M.f.T - 0.25) / 1.1); age = 0; reveal = 0; } // (the push into the window: the picture whites to a blank sheet)
     else { P = 1; age = Descent.ageAt(M) ?? 0; reveal = clamp01((Descent.montageT(M) - Descent.SLOTS.birth[0]) / 4); } // (the birth draws itself in over its first four seconds)
     const h = this.handAt(age), U = this.paper.uniforms, k = this.strength(); this.age = age; this.P = P * k;
-    U.uP.value = P * k; U.uReveal.value = reveal; this.focusAt(M, U.uFocus.value); { const fl = this.flood; U.uFloodA.value = fl ? fl.a : 0; if (fl) U.uFlood.value.set(fl.x, fl.y, fl.r); } U.uLit.value = FX.lit; U.uTime.value = Time.real; U.uRes.value.set(this.edge.rt.width, this.edge.rt.height);
+    U.uP.value = k; U.uWipe.value = P; U.uReveal.value = reveal; this.focusAt(M, U.uFocus.value); { const fl = this.flood; U.uFloodA.value = fl ? fl.a : 0; if (fl) U.uFlood.value.set(fl.x, fl.y, fl.r); } U.uLit.value = FX.lit; U.uTime.value = Time.real; U.uRes.value.set(this.edge.rt.width, this.edge.rt.height);
     U.uDebug.value = navigator.webdriver && window.__pencilDebug ? 1 : 0; // (the edge texture itself, for the harness's eyes only: dev/scenarios/pencil-ages.js --arg debug=1; no setting reaches it, HQ 2026-10-25)
     this.edge.form = h.form > 0.01 || h.crease > 0.01; for (const key of ['warm', 'vig', 'width', 'warp', 'warpF', 'brk', 'wax', 'jit', 'lineK', 'crayon', 'tone', 'hatch', 'pools', 'sat', 'show', 'dissolve', 'lum', 'form', 'crease']) U['u' + key[0].toUpperCase() + key.slice(1)].value = h[key];
     U.uInk.value.set(h.ink[0] / 255, h.ink[1] / 255, h.ink[2] / 255); U.uPaper.value.set(h.paper[0] / 255, h.paper[1] / 255, h.paper[2] / 255); U.uToneCol.value.set(h.toneCol[0] / 255, h.toneCol[1] / 255, h.toneCol[2] / 255);
