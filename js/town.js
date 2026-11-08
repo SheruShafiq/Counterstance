@@ -399,7 +399,7 @@ const TownArt = {
   chapel(G,L) {
     // Wedding chapel: warm nave, repeated ribs, open doors and an antenna bell tower, beneath the industrial Heart.
     const x=-21,z=24;const roof=[],late=this.chapelLate(),hold=this.chapelHold={west:[],east:[],roof:[]},keep=late?{hold:true}:{};
-    for(const side of [-1,1])for(let zz=12;zz<=39;zz+=4.5){const n=this.box(x+side*10,4.5,zz,.55,9,4.4,'cream',true,keep);if(late&&(zz===25.5||zz===30))hold[side<0?'west':'east'].push(n);this.attached(n,x+side*9.7,5.2,zz,.08,late?3.4:4.3,late?.35:2.2,'amber');if(side>0){const w=this.attached(n,x+side*10.31,5.2,zz,.06,3.4,.35,'amber');this.glowAt(x+side*(late?11.8:11.2),5,zz,late?2.4:4.2,'#ffb066',w);}} // (the east wall's slits onto the square, each a pool of light on the wall that falls off: HQ 2026-10-29, the first thing a New Game shows)
+    for(const side of [-1,1])for(let zz=12;zz<=39;zz+=4.5){const n=this.box(x+side*10,4.5,zz,.55,9,4.4,'cream',true,keep);if(late&&(zz===25.5||zz===30))hold[side<0?'west':'east'].push(n);this.attached(n,x+side*9.7,5.2,zz,.08,late?3.4:4.3,late?.35:2.2,'amber');if(side>0){const w=this.attached(n,x+side*10.31,5.2,zz,.06,3.4,.35,'amber');this.box(x+side*10.31,6.9,zz,.06,.25,.25,'amber',false,{supports:[n],hp:1,rx:Math.PI/4});this.glowAt(x+side*(late?11.8:11.2),5,zz,late?2.4:4.2,'#ffb066',w);}} // (the east wall's slits onto the square, each a pool of light on the wall that falls off: HQ 2026-10-29, the first thing a New Game shows)
     for(let zz=10;zz<=40;zz+=5)this.arch(x,0,zz,20,12,'copper');
     for(const side of [-1,1])for(let zz=12;zz<40;zz+=4){const n=this.box(x+side*5,10.7,zz,10,.22,3.95,'metal',true,{hp:3,...keep});if(late&&zz>=20&&zz<=28)hold.roof.push(n);}
     if(!late){
