@@ -36,6 +36,10 @@ const Club = {
       const mat = Lit.track(new THREE.MeshBasicMaterial({ color: '#07060a' }), 'color'), inst = new THREE.InstancedMesh(body, mat, F), heads = new THREE.InstancedMesh(head, mat, F); for (const m of [inst, heads]) { m.frustumCulled = false; R.scene.add(m); S.mesh.push(m); } // (two draws: the bodies, the heads)
       S.far = { inst, heads, F, at: Array.from({ length: F }, (_, i) => { const up = i < F * 0.3, side = i % 2 ? 1 : -1, x = up ? side * (14 + r() * 8) : (r() - 0.5) * 22, z = up ? -20 + r() * 38 : (r() < 0.5 ? -16 - r() * 4 : 12 + r() * 6); return [x, up ? 4.8 : 0, z, r(), 0.9 + r() * 0.25]; }), m: new THREE.Matrix4() }; }
   },
+  // the dancers' looks, as enter makes them (the cast's): the Streamer has them made ahead once the club is built (the seamless lane,
+  // 2026-11-08: the 12 built on the club's first frame were 167 of its 201 ms)
+  looks() { if (!(typeof Cast.actor === 'function' && Cast.actor('rafe'))) return []; const out = [];
+    for (let i = 0; i < (this.phone() ? 8 : 12); i++) out.push(['townsfolk', { seed: Cast.local(80 + i, 'club'), trade: 'club' }, A.CAST_REST]); return out; }, // (a Walker stands on CAST_REST)
   leave() { this.night(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); const S = this.scene; if (!S) return; if (this.motorOff && Net.connected) Net.send('ev', { t: 'pro', k: 'club', off: 0 }); this.partnerOff = false; this.scene = null; for (const w of S.near) w.dispose(); Lit.forget(...S.mesh); for (const m of S.mesh) { R.scene.remove(m); if (m.geometry) m.geometry.dispose(); } this.motorOff = false; Dialogue.drop('motor'); },
   // a dancer's body, motor off: the bounce on the beat, the hips' sway on the bar, arms up or out by their style
   dance(e, out) {

@@ -105,29 +105,36 @@ const _rv = new THREE.Vector3();
 function castPlace(T, X, G, k, p, out) { const L = X.L[k] / T.len[k]; _rv.copy(p).applyMatrix4(T.inv[k]); const g = G[k](_rv.y / T.len[k]); _rv.set(_rv.x * g[0], _rv.y * L, _rv.z * g[1]); return out.copy(_rv).applyMatrix4(X.B[k]); }
 // the body and a shell over it into the shape: o.col(part, v) → colour; o.shell: { off, keep(v) → bool, open(v) → bool, col } (a garment
 // lofted the same distance outside the body all over, the way the heroes' clothes are)
-function castFromTemplate(S, X, T, o) {
+// (as steps, a yield every 1,024 triangles or points: the seamless lane, 2026-11-08, CastAhead)
+function castFromTemplate(S, X, T, o) { castRun(castFromTemplateSteps(S, X, T, o)); }
+function* castFromTemplateSteps(S, X, T, o) {
   { const gT = (o.girth && o.girth.torso) || [1, 1]; X.tw = T.b.r.torsoW * X.s * gT[0]; X.td = T.b.r.torsoD * X.s * (gT.length > 2 ? gT[2] : gT[0]); } // (the body's own width and depth at the hips: the garments' measure)
   const B = T.B, G = castGirth(T, X, o.girth), n = B.n, P0 = B.p0, N0 = B.n0, par = T.par, ids = new Array(n), C = new THREE.Color(), p = new THREE.Vector3(), q = new THREE.Vector3();
   const wOf = (v) => T.W[v].map(([bn, w]) => [X.i[bn], w]);
   const hid = (v) => !!o.hide && o.hide(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3]), id = (v) => { if (ids[v] === undefined) { p.set(P0[v * 3], P0[v * 3 + 1], P0[v * 3 + 2]); castPlace(T, X, G, T.main[v], p, q); C.set(o.col(par[v * 4], par[v * 4 + 1], v)); ids[v] = S.vert(q.x, q.y, q.z, null, wOf(v), C, 0); (S.body || (S.body = new Set())).add(ids[v]); } return ids[v]; };
-  for (let t = 0; t < T.tris; t++) { const a = B.idx[t * 3], c = B.idx[t * 3 + 1], d = B.idx[t * 3 + 2]; if (hid(a) && hid(c) && hid(d)) continue; S.ix.push(id(a), id(c), id(d)); }
-  if (!X.anat) { X.anat = []; for (let v = 0; v < n; v++) { p.set(P0[v * 3], P0[v * 3 + 1], P0[v * 3 + 2]); castPlace(T, X, G, T.main[v], p, q); X.anat.push([T.main[v], q.x, q.y, q.z]); } } // (the body where it lies, drawn or under a garment: the gate's anatomy) // (the body under a garment, hidden all round, isn't drawn: the budget)
+  for (let t = 0; t < T.tris; t++) { if ((t & 1023) === 1023) yield; const a = B.idx[t * 3], c = B.idx[t * 3 + 1], d = B.idx[t * 3 + 2]; if (hid(a) && hid(c) && hid(d)) continue; S.ix.push(id(a), id(c), id(d)); }
+  if (!X.anat) { X.anat = []; for (let v = 0; v < n; v++) { if ((v & 1023) === 1023) yield; p.set(P0[v * 3], P0[v * 3 + 1], P0[v * 3 + 2]); castPlace(T, X, G, T.main[v], p, q); X.anat.push([T.main[v], q.x, q.y, q.z]); } } // (the body where it lies, drawn or under a garment: the gate's anatomy) // (the body under a garment, hidden all round, isn't drawn: the budget)
   for (const sh of [].concat(o.shell || [], o.shells || [])) {
   const sid = new Array(n).fill(-1); C.set(sh.col);
-  for (let v = 0; v < n; v++) { if (!sh.keep(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3])) continue; const off = typeof sh.off === 'function' ? sh.off(par[v * 4], par[v * 4 + 1]) : sh.off; p.set(P0[v * 3] + N0[v * 3] * off, P0[v * 3 + 1] + N0[v * 3 + 1] * off, P0[v * 3 + 2] + N0[v * 3 + 2] * off); castPlace(T, X, G, T.main[v], p, q); sid[v] = S.vert(q.x, q.y, q.z, null, wOf(v), C, 0); }
+  for (let v = 0; v < n; v++) { if ((v & 1023) === 1023) yield; if (!sh.keep(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3])) continue; const off = typeof sh.off === 'function' ? sh.off(par[v * 4], par[v * 4 + 1]) : sh.off; p.set(P0[v * 3] + N0[v * 3] * off, P0[v * 3 + 1] + N0[v * 3 + 1] * off, P0[v * 3 + 2] + N0[v * 3 + 2] * off); castPlace(T, X, G, T.main[v], p, q); sid[v] = S.vert(q.x, q.y, q.z, null, wOf(v), C, 0); }
   const gap = (v) => !!sh.open && sh.open(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3]);
-  for (let t = 0; t < T.tris; t++) { const a = B.idx[t * 3], c = B.idx[t * 3 + 1], d = B.idx[t * 3 + 2]; if (sid[a] < 0 || sid[c] < 0 || sid[d] < 0 || gap(a) || gap(c) || gap(d)) continue; S.ix.push(sid[a], sid[c], sid[d]); } } // (each garment its own shell: a jacket, trousers, a robe)
+  for (let t = 0; t < T.tris; t++) { if ((t & 1023) === 1023) yield; const a = B.idx[t * 3], c = B.idx[t * 3 + 1], d = B.idx[t * 3 + 2]; if (sid[a] < 0 || sid[c] < 0 || sid[d] < 0 || gap(a) || gap(c) || gap(d)) continue; S.ix.push(sid[a], sid[c], sid[d]); } } // (each garment its own shell: a jacket, trousers, a robe)
 }
 // the head: the approved sheet heads' envelope (dress.js headField, marched as sheetHead marches it, on a coarser grid), its sections the
 // person's (Hal: Clyde's, the jaw broader), sized to the heroes' ratio (7.5 heads tall, HQ: "the heroes' head family ... with plainer
 // features, a jaw and a brow line at his build"); no eyes cut: the rig's glint is the eye (blue on the taken)
 function castHeight(X) { return X.Jb.head.y * 15 / 14.1; } // (the head's middle at its height less half a head: 7.5 heads tall)
-function castSheetHead(S, X, H, col) {
+// (as steps, a yield every 64 of its 713 points: about 1 ms each on the PC, a look made ahead a slice a frame, CastAhead; the seamless
+// lane, 2026-11-08: the head was 7 of a look's 13-17 ms)
+function* castSheetHeadSteps(S, X, H, col) {
   if (X.hv) H = castHeadVar(H, X.hv); // (a person's own head, CS-191's variety; the named people keep theirs)
   const L = castHeight(X) / 15 * (X.headK || 1), HL = X.L.head, g = new THREE.SphereGeometry(1, 30, 22), P = g.attributes.position, C = new THREE.Color(col), d = new THREE.Vector3(), Q = [0, 0, 0], base = S.p.length / 3;
-  for (let i = 0; i < P.count; i++) { d.set(P.getX(i), P.getY(i), P.getZ(i)).normalize(); headPoint(H, d.x, d.y, d.z, Q); _cX.set(-Q[0] * L, HL + Q[1] * L, Q[2] * L).applyMatrix4(X.B.head); S.vert(_cX.x, _cX.y, _cX.z, null, [[X.i.head, 1]], C, 0); }
+  for (let i = 0; i < P.count; i++) { d.set(P.getX(i), P.getY(i), P.getZ(i)).normalize(); headPoint(H, d.x, d.y, d.z, Q); _cX.set(-Q[0] * L, HL + Q[1] * L, Q[2] * L).applyMatrix4(X.B.head); S.vert(_cX.x, _cX.y, _cX.z, null, [[X.i.head, 1]], C, 0); if ((i & 63) === 63) yield; }
   const ix = g.index.array; for (let t = 0; t < ix.length; t++) S.ix.push(base + ix[t]); X.headL = L; X.H = H; g.dispose(); return L;
 }
+// steps run straight through: the same numbers as one go
+const castRun = (it) => { let r; while (!(r = it.next()).done); return r.value; };
+function castSheetHead(S, X, H, col) { return castRun(castSheetHeadSteps(S, X, H, col)); }
 // the hands. 'fist': the cast's own (HQ, 2026-10-28: "A tight fist ... a new hand shape for the cast, closed, the knuckles forward. The
 // heroes' approved hands stay as they are"): one rounded block from the wrist to the knuckles, the fingers rolled under it into the palm,
 // the knuckles its far edge, the thumb a ridge across the front; a number: the heroes' own hand (dress.js openHandGeometry) at that curl (0
@@ -250,9 +257,10 @@ function castHeadVar(H, r) { const jaw = 0.9 + r() * 0.2, chk = 0.95 + r() * 0.1
   return { c0: H.c0, c1: H.c1, sections: H.sections.map(([y, w, f, b]) => [y, w * (y < -0.3 ? jaw : y < 0.1 ? chk : cr), f * (y < -0.5 ? chin : 1), b * (y > 0.1 ? cr : 1)]) }; }
 // a shell over the head (hair, a beard): the head's own surface (dress.js headPoint, marched as castSheetHead marches it) pushed out along
 // its ray where keep(d) holds, off(d) head units out, drop(d) how far it falls (a long cut down the back)
-function castHeadShell(S, X, keep, off, col, { drop = null, seg = [20, 14] } = {}) {
+function castHeadShell(S, X, keep, off, col, o) { castRun(castHeadShellSteps(S, X, keep, off, col, o)); }
+function* castHeadShellSteps(S, X, keep, off, col, { drop = null, seg = [20, 14] } = {}) {
   const H = X.H, L = X.headL, HL = X.L.head, g = new THREE.SphereGeometry(1, seg[0], seg[1]), P = g.attributes.position, C = new THREE.Color(col), d = new THREE.Vector3(), Q = [0, 0, 0], id = new Int32Array(P.count).fill(-1), w = [[X.i.head, 1]];
-  for (let i = 0; i < P.count; i++) { d.set(P.getX(i), P.getY(i), P.getZ(i)).normalize(); if (!keep(d)) continue; headPoint(H, d.x, d.y, d.z, Q); const o = off(d), dy = drop ? drop(d) : 0;
+  for (let i = 0; i < P.count; i++) { if ((i & 63) === 63) yield; d.set(P.getX(i), P.getY(i), P.getZ(i)).normalize(); if (!keep(d)) continue; headPoint(H, d.x, d.y, d.z, Q); const o = off(d), dy = drop ? drop(d) : 0;
     _cX.set(-(Q[0] + d.x * o) * L, HL + (Q[1] + d.y * o - dy) * L, (Q[2] + d.z * o) * L).applyMatrix4(X.B.head); id[i] = S.vert(_cX.x, _cX.y, _cX.z, null, w, C, 0); }
   const ix = g.index.array; for (let t = 0; t < ix.length; t += 3) { const a = id[ix[t]], b = id[ix[t + 1]], c = id[ix[t + 2]]; if (a < 0 || b < 0 || c < 0) continue; S.ix.push(a, b, c); }
   g.dispose();
@@ -279,8 +287,9 @@ function castHairTie(S, X, col, tail) { const L = X.headL, HL = X.L.head, w = ()
   if (!tail) { S.loft(X.B.head, [[HL + 0.24 * L, 0.24 * L, 0.24 * L, { dz: -1.04 * L }], [HL + 0.5 * L, 0.46 * L, 0.44 * L, { dz: -1.22 * L }], [HL + 0.8 * L, 0.42 * L, 0.4 * L, { dz: -1.2 * L }], [HL + 1.02 * L, 0.12 * L, 0.12 * L, { dz: -1.08 * L }]], { col, n: 12, pow: 2, weight: w }); return; }
   S.loft(X.B.head, [[HL + 0.34 * L, 0.16 * L, 0.16 * L, { dz: -1.06 * L }], [HL + 0.1 * L, 0.2 * L, 0.18 * L, { dz: -1.2 * L }], [HL - 0.5 * L, 0.18 * L, 0.15 * L, { dz: -1.26 * L }], [HL - 1.2 * L, 0.12 * L, 0.1 * L, { dz: -1.22 * L }], [HL - 1.6 * L, 0.03 * L, 0.03 * L, { dz: -1.16 * L }]], { col, n: 10, pow: 2, weight: w }); }
 // hair reads as hair, not a bigger skull, by its broken edge: each style's thickness tousled by a seeded lumpiness (tz: how much)
-function castHair(S, X, style, col, tz = 0.3) { const H = CAST_HAIR[style]; if (!H) return; const a = (X.hv ? X.hv() : 0.5) * 9, n = (d) => Math.sin(d.x * 11 + a) * Math.sin(d.y * 9 - a * 0.7) * Math.sin(d.z * 10 + a * 1.3);
-  castHeadShell(S, X, H.keep, (d) => H.off(d) * (1 + tz * n(d)) + 0.03 * Math.max(0, n(d)), col, { drop: H.drop }); }
+function castHair(S, X, style, col, tz) { castRun(castHairSteps(S, X, style, col, tz)); }
+function* castHairSteps(S, X, style, col, tz = 0.3) { const H = CAST_HAIR[style]; if (!H) return; const a = (X.hv ? X.hv() : 0.5) * 9, n = (d) => Math.sin(d.x * 11 + a) * Math.sin(d.y * 9 - a * 0.7) * Math.sin(d.z * 10 + a * 1.3);
+  yield* castHeadShellSteps(S, X, H.keep, (d) => H.off(d) * (1 + tz * n(d)) + 0.03 * Math.max(0, n(d)), col, { drop: H.drop }); }
 // a beard: stubble close on the jaw, or full, falling a little
 function castBeard(S, X, full, col) { castHeadShell(S, X, (d) => d.y < -0.12 && d.z > -0.15 && d.y > -0.99 && !(d.z > 0.6 && d.y > -0.32 && Math.abs(d.x) < 0.35), (d) => full ? 0.08 + 0.18 * Math.max(-d.y - 0.45, 0) : 0.025, col, { drop: full ? (d) => 0.12 * Math.max(-d.y - 0.6, 0) * Math.max(d.z, 0) : null }); }
 // headwear: a beanie, headphones, a hard hat, a visor pushed up, a headband
@@ -542,7 +551,11 @@ const CAST = {
   // generic"): Tombaugh's ordinary people, each from a seed (castTownsfolk: who, how old, how built, their trade, what they wear, their hair
   // and headwear, an implant, how they stand): a man's or a woman's template made that person, the clothes' silhouette by their trade, the
   // ink tinted by their district, one or two small lights (HQ: "dark tones with one small accent each, never coloured clothes") ──
-  townsfolk(S, X, o) {
+  townsfolk(S, X, o) { castRun(CAST_STEPS.townsfolk(S, X, o)); },
+};
+// a builder as steps (a yield between its pieces, the head's march inside), for a look made ahead a slice a frame (CastAhead)
+const CAST_STEPS = {
+  *townsfolk(S, X, o) {
     const W = castTownsfolk(o.seed || 1, o), r = W.r; if (W.child) X.headK = 1.3; const T = castTemplate(W.fem ? 'vee' : 'clyde'), g = W.girth, top = W.top, s = X.s, TL = X.L.torso, rn = X.b.r.neck * s, D = castDistrict(o.district);
     const cTop = castTint(W.cTop, D, 0.45), cLeg = castTint(W.cLeg, D, 0.3), cHair = W.cHair, acc = D.acc[W.accent % D.acc.length], sleeve = top === 'tee' ? 0.38 : 2;
     const shells = [], hides = [], hem = { crop: 0.4, vest: -0.02 }[top] ?? -0.02;
@@ -551,23 +564,23 @@ const CAST = {
     else if (top !== 'tee') { shells.push(CAST_WEAR.jacket(cTop, { top: hem, open: W.open && top !== 'hoodie' })); hides.push(CAST_WEAR.jacketHides(W.open && top !== 'hoodie', hem)); }
     if (top !== 'coveralls') { if (W.legs === 'trousers' || W.legs === 'cargo') { shells.push(CAST_WEAR.trousers(cLeg, W.legs === 'cargo' ? 0.034 : W.loose)); hides.push(CAST_WEAR.trousersHide); }
       if (W.legs === 'wide') { shells.push({ ...CAST_WEAR.trousers(cLeg, 0.02), off: (part, v) => part === 4 || part === 5 ? 0.02 + 0.11 * sstep(0.4, 0.92, v) : 0.02 }); hides.push(CAST_WEAR.trousersHide); } }
-    castFromTemplate(S, X, T, { girth: g, col: (part, v) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? (top === 'coveralls' ? cTop : cLeg) : (part === 2 || part === 3) && v > sleeve ? CAST_INK.skin : cTop, hide: anyOf(...hides), shells });
+    yield* castFromTemplateSteps(S, X, T, { girth: g, col: (part, v) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? (top === 'coveralls' ? cTop : cLeg) : (part === 2 || part === 3) && v > sleeve ? CAST_INK.skin : cTop, hide: anyOf(...hides), shells }); yield;
     if (top === 'coat') castSkirt(S, X, cTop, { to: X.L.thR * W.coatLen, flare: 1.12, open: W.open ? [-0.3, 0.3] : null, k: 1 });
     if (top === 'longcoat') castSkirt(S, X, cTop, { to: (X.L.thR + X.L.shR) * (0.48 + W.coatLen * 0.16), flare: 1.16, open: [-0.4, 0.4], k: 0.7 }); // (a long coat, open, to the knee or the calf and never the ankle: an ankle-long duster is the duelist's; the thinking room, 2026-11-05)
     if (W.legs === 'skirt' && top !== 'longcoat') castSkirt(S, X, cLeg, { to: X.L.thR * W.skirtLen, flare: 1.18, k: 1.4, from: 0.04 });
     if (top === 'puffer' || top === 'coat' || top === 'longcoat') { if (W.collar) S.loft(X.B.torso, [[TL * 0.88, rn * 2.6, rn * 2.3, { dz: -0.01 * s }], [TL * 1.0, rn * 2.25, rn * 2.05, { dz: -0.02 * s }], [TL * 1.1, rn * 2.05, rn * 1.9, { dz: -0.03 * s }]], { col: cTop, n: 24, pow: 2, open: [-0.45, 0.45], weight: () => [[X.i.torso, 1]] }); } // (a collar up)
     if (top === 'coveralls') S.loft(X.B.torso, [[TL * 0.1, 0.006 * s, 0.006 * s, { dz: X.td + 0.035 * s }], [TL * 0.95, 0.006 * s, 0.006 * s, { dz: X.td + 0.03 * s }]], { col: castTint('#2a2b31', D, 0.3), n: 6, pow: 2, weight: () => [[X.i.torso, 1]] }); // (the zip)
     if (W.scarf) S.loft(X.B.torso, [[TL * 0.9, rn * 2.7, rn * 2.6], [TL * 0.97, rn * 2.9, rn * 2.8], [TL * 1.05, rn * 2.4, rn * 2.3]], { col: castTint('#1e1c21', D, 0.5), n: 20, pow: 2, weight: () => [[X.i.torso, 1]] });
-    X.hv = r; const L = castSheetHead(S, X, W.fem || W.child ? CAST_HEADS.noor : CAST_HEADS.rafe, CAST_INK.skin), HL = X.L.head; // (a child's softer face: the slighter sheet head)
+    yield; X.hv = r; const L = yield* castSheetHeadSteps(S, X, W.fem || W.child ? CAST_HEADS.noor : CAST_HEADS.rafe, CAST_INK.skin), HL = X.L.head; // (a child's softer face: the slighter sheet head)
     // (a relaxed half-fist: open fingers hanging read as claws; HQ, 2026-11-04)
-    castHands(S, X, W.gloves ? '#121116' : CAST_INK.skin, 0.55 + r() * 0.35); castFeet(S, X, CAST_INK.boots);
+    castHands(S, X, W.gloves ? '#121116' : CAST_INK.skin, 0.55 + r() * 0.35); yield; castFeet(S, X, CAST_INK.boots); yield;
     // the head: the hood, or the hair and what's on it
     if (top === 'hoodie' && W.hoodUp) S.loft(X.B.head, [[HL - 0.9 * L, 1.15 * L, 1.1 * L, { dz: -0.15 * L }], [HL - 0.2 * L, 1.22 * L, 1.28 * L, { dz: -0.06 * L }], [HL + 0.5 * L, 1.16 * L, 1.24 * L, { dz: -0.08 * L }], [HL + 1.05 * L, 0.72 * L, 0.8 * L, { dz: -0.12 * L }], [HL + 1.25 * L, 0.12 * L, 0.12 * L, { dz: -0.16 * L }]], { col: cTop, n: 22, pow: 2, open: [-0.75, 0.75], weight: () => [[X.i.head, 1]] }); // (the hood up, its face open)
     else { if (top === 'hoodie') S.loft(X.B.torso, [[TL * 0.9, rn * 2.6, rn * 2.4, { dz: -0.06 * s }], [TL * 0.98, rn * 3.0, rn * 2.9, { dz: -0.09 * s }], [TL * 1.05, rn * 2.4, rn * 2.4, { dz: -0.1 * s }]], { col: cTop, n: 22, pow: 2, open: [-0.6, 0.6], weight: () => [[X.i.torso, 1]] }); // (the hood down, bunched at the nape)
       // (under a beanie or a hard hat only what hangs below it)
-      const hw = W.hat; if (hw !== 'beanie' && hw !== 'hardhat' && !(hw === 'cap' && W.brim)) castHair(S, X, W.hair, cHair); if (W.topknot && !hw) castTopknot(S, X, cHair); if (W.pom && hw === 'beanie') castPom(S, X, castTint('#1c1b20', D, 0.5)); if ((W.hair === 'tied' && !(W.topknot && !hw)) || (W.hair === 'long' && (hw === 'beanie' || hw === 'hardhat'))) castHairTie(S, X, cHair, W.tail || W.hair === 'long'); if (hw === 'cap') (W.brim ? castBrimHat : castCap)(S, X, castTint('#1b1b20', D, 0.4)); if (hw === 'beanie') castBeanie(S, X, castTint('#1c1b20', D, 0.5), null); if (hw === 'hardhat') castHardHat(S, X, castTint('#24252b', D, 0.3));
+      const hw = W.hat; if (hw !== 'beanie' && hw !== 'hardhat' && !(hw === 'cap' && W.brim)) yield* castHairSteps(S, X, W.hair, cHair); if (W.topknot && !hw) castTopknot(S, X, cHair); if (W.pom && hw === 'beanie') castPom(S, X, castTint('#1c1b20', D, 0.5)); if ((W.hair === 'tied' && !(W.topknot && !hw)) || (W.hair === 'long' && (hw === 'beanie' || hw === 'hardhat'))) castHairTie(S, X, cHair, W.tail || W.hair === 'long'); if (hw === 'cap') (W.brim ? castBrimHat : castCap)(S, X, castTint('#1b1b20', D, 0.4)); if (hw === 'beanie') castBeanie(S, X, castTint('#1c1b20', D, 0.5), null); if (hw === 'hardhat') castHardHat(S, X, castTint('#24252b', D, 0.3));
       if (hw === 'phones') castPhones(S, X, '#1a1a20', acc); if (hw === 'visor') castVisor(S, X, acc); if (hw === 'band') castHeadband(S, X, castTint('#26222a', D, 0.5)); }
-    if (W.beard) castBeard(S, X, W.beard === 'full', cHair);
+    yield; if (W.beard) castBeard(S, X, W.beard === 'full', cHair);
     if (W.carry === 'crate') castCrate(S, X, castTint('#221f1c', D, 0.4)); if (W.carry === 'case') castCase(S, X, '#16151a'); if (W.carry === 'bag') castHandBag(S, X, W.umbrella ? -1 : W.bagSide, '#17161b'); // (in the other hand from an umbrella's)
     if (W.bag === 'hip') { castBag(S, X, W.bagSide, '#18171c', [0.05, 0.13, 0.11]); castStrap(S, X, -W.bagSide, '#141318', 0.03, 0.035); }
     if (W.bag === 'pack') S.loft(X.B.torso, [[TL * 0.22, X.tw * 0.7, 0.07 * s, { dz: -X.td - 0.12 * s }], [TL * 0.3, X.tw * 0.86, 0.12 * s, { dz: -X.td - 0.14 * s }], [TL * 0.9, X.tw * 0.82, 0.12 * s, { dz: -X.td - 0.13 * s }], [TL * 1.0, X.tw * 0.55, 0.06 * s, { dz: -X.td - 0.1 * s }]], { col: '#17161b', n: 16, pow: 3.4, weight: () => [[X.i.torso, 1]] }); // (a pack on the back)
@@ -706,6 +719,45 @@ const CAST_LOOKC = Object.assign(new Map(), { hits: 0, built: 0 }), _castIds = n
 const castId = (o) => { if (!o || typeof o !== 'object') return String(o); let i = _castIds.get(o); if (i === undefined) _castIds.set(o, (i = ++_castIdN)); return i; };
 function castLookKey(fig, ent) { const D = castPlaceNow();
   return [fig.kind, JSON.stringify(fig.castOpts || {}), castId(fig.build), castId(ent.stancePose || A.B_STANCE), (ent.scale || 1).toFixed(3), D, CAST_KIND_HAIR[fig.kind] ? fig.vseed : ''].join('|'); }
+// a look's build as steps (fig: its kind, build, options and dice; ent: its scale and stance; key: its place in the cache): the figure's
+// build0 runs them straight through, CastAhead a few ms a frame (the seamless lane, 2026-11-08). Returns the look, cached
+function* castLookSteps(fig, ent, key) {
+    const b = fig.build, s = ent.scale || 1, J = newJoints(), B0 = { build: b, scale: s, x: 0, y: 0, z: 0, yaw: 0, anim: { pose: copyPose(ent.stancePose || A.B_STANCE) } }; solveRig(B0, J, B0.anim.pose);
+    const flip = J.cRt.clone().cross(J.torsoUp).dot(J.F) < 0; // (X × Y the front)
+    // (built again with fewer sides when a townsperson's look is over the 6,000-vertex cap: the cap held for every seed, cast-silhouette.js)
+    const mk = function* (lod) { const X = { b, s, r: b.r, B: {}, L: {}, i: {}, w: {}, Jb: J }; CAST_BONES.forEach((k, i) => { X.i[k] = i; X.B[k] = castBoneMatrix(J, k, flip, new THREE.Matrix4()); const [a, c] = castBoneEnds(J, k); X.L[k] = a.distanceTo(c); });
+    X.r = { ...b.r }; X.w.right = new THREE.Vector3().subVectors(J.hpR, J.hip).applyMatrix4(new THREE.Matrix4().copy(X.B.torso).invert().setPosition(0, 0, 0)).x > 0; // (which side local +x is: the right thigh's)
+    const vr = CAST_KIND_HAIR[fig.kind] ? castRng(fig.vseed) : null; X.fem = fig.kind === 'clubgoer'; // (an enemy's own person: CS-191's variety; the clubgoers are on Vee's body)
+    if (vr) { const j = () => 0.93 + vr() * 0.14; X.gj = { torso: j(), ua: j(), fa: 0.97 + vr() * 0.06, th: j(), sh: 0.97 + vr() * 0.06 }; X.hv = vr; }
+    const S = new CastShape(); S.lod = lod; if (CAST_STEPS[fig.kind]) yield* CAST_STEPS[fig.kind](S, X, fig.castOpts || {}); else (CAST[fig.kind] || CAST.hal)(S, X, fig.castOpts || {}); if (vr) castVary(S, X, fig.kind, vr); return { X, S }; };
+    let { X, S } = yield* mk(0); if (fig.kind === 'townsfolk' && S.p.length / 3 > 5960) { yield; ({ X, S } = yield* mk(1)); }
+    yield;
+    // each limb's sections in the person's bind, for the gate (HQ: "each joint's section narrower than the segment above and below it, as
+    // on Clyde"): the mean distance of its own vertices from the bone's axis, in eight bins along it
+    let sections; { const inv = {}, sec = {}; for (const k of CAST_BONES) { inv[k] = X.B[k].clone().invert(); sec[k] = Array.from({ length: 8 }, () => [0, 0]); } const v = new THREE.Vector3();
+      for (const [k, x, y, z] of X.anat || []) {
+        v.set(x, y, z).applyMatrix4(inv[k]); const t = v.y / X.L[k]; if (t < 0 || t >= 1) continue; const b8 = sec[k][Math.floor(t * 8)]; b8[0] += Math.hypot(v.x, v.z); b8[1]++; }
+      sections = Object.fromEntries(Object.entries(sec).map(([k, a]) => [k, a.map(([sum, n]) => n ? +(sum / n).toFixed(3) : 0)])); }
+    yield;
+    const L = { geo: S.geometry(), inv: CAST_BONES.map((k) => X.B[k].clone().invert()), flip, sections, height: castHeight(X), verts: S.p.length / 3, persona: X.persona || null };
+    const had = CAST_LOOKC.get(key); if (had) { L.geo.dispose(); return had; } // (built by the game while this was made ahead: theirs stays)
+    CAST_LOOKC.set(key, L); CAST_LOOKC.built++; return L;
+}
+// looks made ahead (the seamless lane, 2026-11-08: the club's 12 dancers built on its first frame, 167 ms of a 201 ms hop): each a job of
+// castLookSteps in the place it will stand in; run(ms) makes them a few ms a frame (the Streamer, once the next place is built). A look the
+// game built meanwhile is left as it is
+const CastAhead = { q: [],
+  push(who, opts = {}, place = '', pose = null) { const P = who === 'townsfolk' ? castTownsfolk(opts.seed || 1, opts) : CAST_PEOPLE[who]; if (!P) return null;
+    const fig = { kind: who, castOpts: { seed: opts.seed || 1, trade: opts.trade, district: opts.district, age: opts.age, wear: opts.wear }, build: BUILD[P.build], vseed: 0 }, ent = { scale: P.scale, stancePose: pose || A[P.stance] };
+    _castPlace = place || ''; let key; try { key = castLookKey(fig, ent); } finally { _castPlace = null; }
+    if (!CAST_LOOKC.has(key) && !this.q.some((j) => j.key === key)) this.q.push({ key, place: place || '', it: null, fig, ent }); return key; }, // (its key: CAST_LOOKC.get(key) once made)
+  run(ms) { const end = performance.now() + ms;
+    while (this.q.length && performance.now() < end) { const j = this.q[0]; if (!j.it && CAST_LOOKC.has(j.key)) { this.q.shift(); continue; }
+      _castPlace = j.place; let done; try { if (!j.it) j.it = castLookSteps(j.fig, j.ent, j.key); done = j.it.next().done; } catch (e) { console.warn('cast ahead', e); done = true; } finally { _castPlace = null; }
+      if (done) this.q.shift(); }
+    return this.q.length; },
+  clear() { this.q.length = 0; },
+};
 // ── the figure ──
 class CastFigure extends Figure {
   constructor(build, opts) {
@@ -719,24 +771,8 @@ class CastFigure extends Figure {
   // options (a seed, a trade), its rig, scale and stance, the district and (an enemy's) own dice, so the geometry, the bind and what the gate
   // reads are made once per look and shared; each figure keeps its own material, skeleton and bones
   build0(ent) {
-    const key = castLookKey(this, ent), C = CAST_LOOKC.get(key); if (C) { this.flip = C.flip; this.sections = C.sections; this.height = C.height; this.place(C, ent); CAST_LOOKC.hits++; return; }
-    const b = this.build, s = ent.scale || 1, J = newJoints(), B0 = { build: b, scale: s, x: 0, y: 0, z: 0, yaw: 0, anim: { pose: copyPose(ent.stancePose || A.B_STANCE) } }; solveRig(B0, J, B0.anim.pose);
-    const flip = J.cRt.clone().cross(J.torsoUp).dot(J.F) < 0; this.flip = flip; // (X × Y the front)
-    // (built again with fewer sides when a townsperson's look is over the 6,000-vertex cap: the cap held for every seed, cast-silhouette.js)
-    const mk = (lod) => { const X = { b, s, r: b.r, B: {}, L: {}, i: {}, w: {}, Jb: J }; CAST_BONES.forEach((k, i) => { X.i[k] = i; X.B[k] = castBoneMatrix(J, k, flip, new THREE.Matrix4()); const [a, c] = castBoneEnds(J, k); X.L[k] = a.distanceTo(c); });
-    X.r = { ...b.r }; X.w.right = new THREE.Vector3().subVectors(J.hpR, J.hip).applyMatrix4(new THREE.Matrix4().copy(X.B.torso).invert().setPosition(0, 0, 0)).x > 0; // (which side local +x is: the right thigh's)
-    const vr = CAST_KIND_HAIR[this.kind] ? castRng(this.vseed) : null; X.fem = this.kind === 'clubgoer'; // (an enemy's own person: CS-191's variety; the clubgoers are on Vee's body)
-    if (vr) { const j = () => 0.93 + vr() * 0.14; X.gj = { torso: j(), ua: j(), fa: 0.97 + vr() * 0.06, th: j(), sh: 0.97 + vr() * 0.06 }; X.hv = vr; }
-    const S = new CastShape(); S.lod = lod; (CAST[this.kind] || CAST.hal)(S, X, this.castOpts || {}); if (vr) castVary(S, X, this.kind, vr); return { X, S }; };
-    let { X, S } = mk(0); if (this.kind === 'townsfolk' && S.p.length / 3 > 5960) ({ X, S } = mk(1));
-    // each limb's sections in the person's bind, for the gate (HQ: "each joint's section narrower than the segment above and below it, as
-    // on Clyde"): the mean distance of its own vertices from the bone's axis, in eight bins along it
-    { const inv = {}, sec = {}; for (const k of CAST_BONES) { inv[k] = X.B[k].clone().invert(); sec[k] = Array.from({ length: 8 }, () => [0, 0]); } const v = new THREE.Vector3();
-      for (const [k, x, y, z] of X.anat || []) {
-        v.set(x, y, z).applyMatrix4(inv[k]); const t = v.y / X.L[k]; if (t < 0 || t >= 1) continue; const b8 = sec[k][Math.floor(t * 8)]; b8[0] += Math.hypot(v.x, v.z); b8[1]++; }
-      this.sections = Object.fromEntries(Object.entries(sec).map(([k, a]) => [k, a.map(([sum, n]) => n ? +(sum / n).toFixed(3) : 0)])); this.height = castHeight(X); }
-    const L = { geo: S.geometry(), inv: CAST_BONES.map((k) => X.B[k].clone().invert()), flip, sections: this.sections, height: this.height, verts: S.p.length / 3, persona: X.persona || null };
-    CAST_LOOKC.set(key, L); CAST_LOOKC.built++; this.place(L, ent);
+    const key = castLookKey(this, ent); let C = CAST_LOOKC.get(key); if (C) CAST_LOOKC.hits++; else C = castRun(castLookSteps(this, ent, key));
+    this.flip = C.flip; this.sections = C.sections; this.height = C.height; this.place(C, ent);
   }
   // a look's body on this figure: its own skeleton and bones over the shared geometry, the persona hooked on its own animator
   place(L, ent) {

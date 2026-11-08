@@ -266,7 +266,7 @@ day2.js, roof.js, cycle.js, chapter4.js, chapter7.js, story.js) calls `Campaign.
    its landmark (`Campaign.seamPass`, solo at once, co-op once the one ahead is past it and both are past its gate line), you, the camera
    and the walk's stand-in carried by the copies' offset (0, 305.65), the clock 00:12 to 00:16 inside it, the club's doors open onto it;
    its floor one look in both copies and 1 cm over the street's tiles. Walked: `dev/scenarios/seam-walk.js`, `dev/seam-coop.mjs`; the
-   check "the club's vestibule walked". Still: the club's first frame (its 12 dancers on first sight, about 220 ms) waits on `Cast.warm`. Check: the walk, both heroes, co-op through the
+   check "the club's vestibule walked". The club's first sight made ahead (2026-11-08): once the club is built, the Streamer makes its 12 dancers' bodies (`CastAhead`, a body's build in 1-2 ms steps), then compiles its programs (its light rig built dry, which the burn never saw) and sends its buffers and pictures, a few ms a frame: the hop frame 201 → about 35 ms, the next 95 → 15-25 (`dev/scenarios/club-sight.js`); still over the 25 ms target on the hop frame (`Club.enter`, 11 ms, half of it each dancer's throwaway old figure). Check: the walk, both heroes, co-op through the
    harness's two browsers.
 3. **Open seams and rides (8 hops):** two places drawn at once, the rebase with A in view. Check: the walk plus the draw-cost probe
    (`streets-draws.js`) at the seam.

@@ -56,6 +56,7 @@ const Streamer = {
   },
   // a built place nobody went to: its GPU side and its people go (its JS objects with it)
   drop(J) {
+    if (J.rig) { this.unrig(J.rig); J.rig = null; }
     const live = this.take(); this.put(J.state);
     try { TownArt.clear(); World.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } catch (e) { console.warn('streamer drop', e); } finally { this.put(live); }
   },
@@ -63,6 +64,7 @@ const Streamer = {
   arrive(def) {
     const J = this.ready; if (!J || J.def !== def) return false;
     this.ready = null; if (this.variant(def) !== J.variant) { this.drop(J); return false; }
+    if (J.rig) { if (this.held) this.unrig(this.held.G); this.held = { id: def.id, G: J.rig, n: 0 }; J.rig = null; } // (its programs kept till the place's own rig is drawn)
     if (World.layout && World.layout.kind === 'campaign') TownArt.clear();
     if (World.G) { R.world.remove(World.G); World.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     Destruct.clearLayout(); this.put(J.state); R.world.add(World.G);
@@ -80,10 +82,47 @@ const Streamer = {
     const n = Campaign.def.next && TOMBAUGH.find((d) => d.id === Campaign.def.next);
     return n ? { def: n, clock: c } : null;
   },
+  // a place's people made ahead once the place is (the cast's looks, CastAhead): [who, opts, stance pose] each
+  LOOKS: { club: () => Club.looks() },
+  // then its programs (the seamless lane, 2026-11-08: the frame after the club's hop linked 5, 72 ms: its light rig, made by ClubLights only
+  // on entry, so the title's burn never compiles it, and a sign of its own): the place built ahead and its rigs (built dry, held till entry)
+  // compiled into the frame's own target a few objects a frame; KHR_parallel_shader_compile links them off the thread
+  RIGS: { club: () => Streamer.dry(ClubLights, 'build') },
+  held: null,
+  // what o[k]() adds to the scene, taken into a group of its own, o's fields as they were (a dry build: nothing of it is drawn)
+  dry(o, k) { const snap = { ...o }, before = new Set(R.scene.children); try { o[k](); } finally { for (const q of Object.keys(o)) if (!(q in snap)) delete o[q]; Object.assign(o, snap); }
+    const G = new THREE.Group(); for (const q of R.scene.children.filter((c) => !before.has(c))) { R.scene.remove(q); q.visible = true; G.add(q); } return G; },
+  progs(J, ms) {
+    if (!J.progs) { const f = this.RIGS[J.def.id]; try { J.rig = f ? f() : null; } catch (e) { console.warn('streamer rig', e); J.rig = null; } J.progs = [...J.state[0].children, ...(J.rig ? J.rig.children : [])]; J.pi = 0; J.mats = new Set(); }
+    const r = R.renderer, rt = r.getRenderTarget(), end = performance.now() + ms; if (R.composer) r.setRenderTarget(R.composer.renderTarget1);
+    try { while (J.pi < J.progs.length && performance.now() < end) for (const m of r.compile(J.progs[J.pi++], R.camera, R.scene)) J.mats.add(m); } catch (e) { console.warn('streamer progs', e); J.pi = J.progs.length; } finally { r.setRenderTarget(rt); }
+  },
+  // then its buffers and pictures on the GPU (the club's: 46 geometries and 3 textures sent on its first frame, 36 ms): once its programs
+  // have linked (polled), each geometry drawn once on a plain material into a 16 px target from a scene of its own (its program compiled
+  // there once, off the thread), the people's looks with them; the textures through initTexture. A few ms a frame
+  linked(mats) { const r = R.renderer; for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); } return !mats.size; },
+  uploads(J, ms) {
+    const r = R.renderer, U = this.U || (this.U = { scene: new THREE.Scene(), mat: new THREE.MeshBasicMaterial(), rt: new THREE.WebGLRenderTarget(16, 16), cam: new THREE.PerspectiveCamera(), m: null });
+    if (!U.m) { U.m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1, 0.1, 0, -1, 0, 0.1, -1], 3)), U.mat); U.m.frustumCulled = false; U.scene.add(U.m); U.mats = new Set(); const rt = r.getRenderTarget(); r.setRenderTarget(U.rt); try { for (const m of r.compile(U.scene, U.cam)) U.mats.add(m); } finally { r.setRenderTarget(rt); } }
+    if (!this.linked(U.mats) || !this.linked(J.mats)) return;
+    if (!J.up) { const G = new Set(), T = new Set(), seen = (m) => { for (const v of Object.values(m)) if (v && v.isTexture) T.add(v); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) T.add(u.value); };
+      for (const o of J.progs) o.traverse((q) => { if (q.geometry && !q.isInstancedMesh) G.add(q.geometry); for (const m of [].concat(q.material || [])) seen(m); });
+      for (const k of J.lookKeys || []) { const L = CAST_LOOKC.get(k); if (L) G.add(L.geo); }
+      J.up = [...[...G].map((g) => [1, g]), ...[...T].map((t) => [0, t])]; J.ui = 0; }
+    const rt = r.getRenderTarget(), end = performance.now() + ms; r.setRenderTarget(U.rt);
+    try { while (J.ui < J.up.length && performance.now() < end) { const [k, x] = J.up[J.ui++]; if (k === 0) { r.initTexture(x); break; } else { U.m.geometry = x; r.render(U.scene, U.cam); } } }
+    catch (e) { console.warn('streamer uploads', e); J.ui = J.up.length; } finally { r.setRenderTarget(rt); }
+  },
+  unrig(G) { const m = new Set(); G.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const x of [].concat(o.material || [])) m.add(x); }); for (const x of m) x.dispose(); },
   frame() {
     if (!this.on || Game.mode !== 'campaign' || !World.layout || World.layout.kind !== 'campaign') return;
     const n = this.next(); if (n && n.def) this.want(n.def, n.clock);
+    const H = this.held; if (H && (Campaign.place === H.id ? ++H.n > 60 : true)) { this.unrig(H.G); this.held = null; }
     if (this.job) this.slice(this.BUDGET);
+    else if (this.ready) { const J = this.ready, f = this.LOOKS[J.def.id], a = performance.now();
+      if (!J.looks) { J.looks = true; J.lookKeys = []; if (f && typeof CastAhead !== 'undefined') for (const [w, o, p] of f()) { const k = CastAhead.push(w, o, J.def.id, p); if (k) J.lookKeys.push(k); } }
+      if (typeof CastAhead !== 'undefined' && CastAhead.q.length) CastAhead.run(this.BUDGET); else if (!J.progs || J.pi < J.progs.length) this.progs(J, this.BUDGET); else if (!J.up || J.ui < J.up.length) this.uploads(J, this.BUDGET);
+      const dt = performance.now() - a; if (dt > this.stats.worst) this.stats.worst = dt; }
   },
 };
 

@@ -3217,6 +3217,11 @@ check('cast (CS-191)', () => {
     // a look built ahead for the next place (Cast.warm, the seamless lane, 2026-11-05) is the hit that place's figure asks for
     { const m0 = Game.mode, p0 = Campaign.place, sd = CAST_CROWD[7]; Cast.warm('townsfolk', { seed: sd, trade: 'dock' }, 'port'); Game.mode = 'campaign'; Campaign.place = 'port'; const b0 = CAST_LOOKC.built, q = Cast.person('townsfolk', P.x + 4, P.z + 4, 0, { seed: sd, trade: 'dock' }), b1 = CAST_LOOKC.built - b0;
       const l = Cast.local(3) === Cast.local(3, 'port'); Game.mode = m0; Campaign.place = p0; q.fig.dispose(); if (b1 || !l) bad.push(`Cast.warm: the place's figure built again ${b1}, Cast.local of the next place ${l}`); else out.push('a look warmed for the next place is a cache hit there'); }
+    // a look made ahead in slices (CastAhead, the seamless lane, 2026-11-08) is the same body as the one-go build, array by array
+    { const o = { seed: CAST_CROWD[11], trade: 'club' }, k = CastAhead.push('townsfolk', o, 'club', A.CAST_REST); CAST_LOOKC.delete(k); CastAhead.clear(); CastAhead.push('townsfolk', o, 'club', A.CAST_REST); let n = 0; while (CastAhead.run(0.01) && n < 5000) n++;
+      const a = CAST_LOOKC.get(k); CAST_LOOKC.delete(k); const P = castTownsfolk(o.seed, o), fig = { kind: 'townsfolk', castOpts: { seed: o.seed, trade: 'club' }, build: BUILD[P.build], vseed: 0 }; _castPlace = 'club'; let b; try { b = castRun(castLookSteps(fig, { scale: P.scale, stancePose: A.CAST_REST }, k)); } finally { _castPlace = null; }
+      const diff = !a || !b ? ['missing'] : Object.keys(b.geo.attributes).filter((q) => { const x = a.geo.attributes[q].array, y = b.geo.attributes[q].array; return x.length !== y.length || x.some((v, i) => v !== y[i]); }).concat(a && b && a.geo.index.array.some((v, i) => v !== b.geo.index.array[i]) ? ['index'] : []);
+      if (diff.length || n < 4) bad.push(`CastAhead: ${n + 1} slices, differs in ${diff.join(', ') || 'nothing'}`); else out.push(`a look made in ${n + 1} slices is the one-go build's arrays`); }
     // the first hour's people (HQ's reset, 2026-11-06, FB-1214): every body family in 300 seeds, the old bent past the parents, the townsfolk's
     // line under the heroes', no meaningless band, and the groups (a pair facing, a family with its child, a queue of n)
     { const fams = new Set(); let oldLean = 0, adLean = 0, nO = 0, nA = 0; for (let sd = 1; sd < 300; sd++) { const W = castTownsfolk(sd); fams.add(W.fam); if (W.age === 'old' && W.persona.restName !== 'CAST_STOOP') { oldLean += W.persona.lean; nO++; } else if (W.age === 'adult') { adLean += W.persona.lean; nA++; } }
@@ -5027,9 +5032,12 @@ check("the club's vestibule walked", () => {
     if (Campaign.place !== 'approach' || fadeA() > 0.05) bad.push(`the square's gate: ${Campaign.place}, fade ${fadeA()}`);
     go('approach', 87000); __run(0.2); const A = TownArt.seamA; if (!A) { bad.push('no vestibule on Day 1'); throw 0; }
     Streamer.on = true; let f = 0; while (!(Streamer.ready && Streamer.ready.def.id === 'club') && f++ < 900) __run(1 / 60); if (!Streamer.ready) bad.push('the club not built ahead');
+    // (its dancers made ahead too, then its programs and buffers, the seamless lane, 2026-11-08: the 12 built on the club's first frame were 167 of its 201 ms)
+    for (let g = 0; g < 900 && Streamer.ready && !(Streamer.ready.up && Streamer.ready.ui >= Streamer.ready.up.length); g++) __run(1 / 60); const b0 = CAST_LOOKC.built, h0 = CAST_LOOKC.hits;
     const mate = NightWalk.S && NightWalk.S.mate, [lx, lz] = A.landmark; P.x = A.path[2][0]; P.z = A.path[2][1]; P.y = 0; __run(0.1); for (let i = 0; i < 40 && Math.hypot(Cam.pos.x - P.x, Cam.pos.z - P.z) > 6; i++) __run(0.1); if (Campaign.place !== 'approach') bad.push('through before the landmark');
     P.x = lx; P.z = lz - 0.1; let fade = 0, off = null, jump = 0; for (let i = 0; i < 6; i++) { const o = [Cam.pos.x - P.x, Cam.pos.z - P.z], was = Campaign.place; __run(1 / 60); fade = Math.max(fade, fadeA()); if (was !== Campaign.place) jump = Math.hypot(Cam.pos.x - P.x - o[0], Cam.pos.z - P.z - o[1]); }
-    if (Campaign.place !== 'club') bad.push('not through at the landmark'); const sh = Campaign.lastSeam;
+    if (Campaign.place !== 'club') bad.push('not through at the landmark'); const sh = Campaign.lastSeam; __run(0.1);
+    if (CAST_LOOKC.built - b0 || CAST_LOOKC.hits - h0 < Club.looks().length) bad.push(`the dancers: ${CAST_LOOKC.built - b0} looks built on entering, ${CAST_LOOKC.hits - h0} made ahead`); else out.push(`the ${Club.looks().length} dancers made ahead`);
     if (!sh || Math.abs(P.z - (lz + sh.dz)) > 1.5 || jump > 0.5) bad.push(`not carried: you ${P.z.toFixed(2)}, the camera's offset moved ${jump.toFixed(2)} m`);
     if (fade > 0.01) bad.push('a fade ' + fade); if (Math.abs(Campaign.clock - 87360) > 2) bad.push('the clock ' + Campaign.clock);
     if (mate && !(NightWalk.S && NightWalk.S.mate === mate)) bad.push('the stand-in made again'); out.push(`through at the landmark, carried ${sh ? sh.dz.toFixed(2) : '?'} m, no fade, 00:16, the same stand-in`);
