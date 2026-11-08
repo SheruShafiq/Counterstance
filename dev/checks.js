@@ -1635,11 +1635,15 @@ check('the wedding hands over to the square made', () => {
   try {
     window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Player.setHero('vee', true);
     Prologue.start(); Prologue.hero = 'vee'; Prologue.go(MEMORIES.findIndex((m) => m.id === 'wedding')); let g = 0;
-    while (Game.mode !== 'campaign' && g++ < 70 * 60) __run(1 / 60); ahead = Prologue.M ? 0 : 1;
+    // (seam 1: walked out to the doors' spot as the song ends, the hand-over in place: the camera where it was, you on the spot, the stand-in where
+    // the other stood)
+    let cam = null, oth = null; while (Game.mode !== 'campaign' && g++ < 70 * 60) { const M = Prologue.M; if (M && M.other) oth = [M.other.x, M.other.z]; cam = Cam.pos.clone(); __run(1 / 60); } ahead = Prologue.M ? 0 : 1;
+    const jump = cam ? cam.distanceTo(Cam.pos) : 99, spot = Math.hypot(Player.x - WED_OUT.me[0], Player.z - WED_OUT.me[1]), mate = NightWalk.S && NightWalk.S.mate, mOff = mate && oth ? Math.hypot(mate.x - oth[0], mate.z - oth[1]) : 99;
+    if (jump > 0.3 || spot > 0.01 || mOff > 0.05) bad.push(`the hand-over: the camera moved ${jump.toFixed(2)} m, you ${spot.toFixed(2)} m off the doors' spot, the stand-in ${mOff.toFixed(2)} m from the other`);
     if (Game.mode !== 'campaign' || Campaign.place !== 'chapel') bad.push(`the wedding didn't hand over (${Game.mode}, ${Campaign.place})`);
     const b0 = CAST_LOOKC.built; __run(0.25); built = CAST_LOOKC.built - b0; if (built) bad.push(`${built} of the square's people built on the hand-over`);
   } finally { window.__descent = false; window.__nosong = false; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); __run(0.2); }
-  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the square's people made ahead: none built on the hand-over (${TownFolk.list.length} there)`) + errsOut() };
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `walked out to the doors' spot, handed over in place (the camera, you and the stand-in where they were); the square's people made ahead: none built on the hand-over (${TownFolk.list.length} there)`) + errsOut() };
 });
 check('memory-cuts', () => {
   const was = Settings.get('storyPrologue'), bad = [], cold = [], placed = [], shown = []; errs0(); let inGo = null;
