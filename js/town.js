@@ -468,6 +468,17 @@ const TownArt = {
       for(let y=0,i=0;y<H-4;y+=5,i++)for(const [p,q] of [[[-a,0,-a],[a,0,-a]],[[a,0,-a],[a,0,a]],[[a,0,a],[-a,0,a]],[[-a,0,a],[-a,0,-a]]])this.beam([p[0],y+(i%2?5:0),mz+p[2]],[q[0],y+(i%2?0:5),mz+q[2]],.06,'dark',posts[0]);
       for(const [y,t] of [[94,'M O T O R'],[88.5,'O F F']]){const n=this.sign(t,0,y,mz+1,17,4.4,'#ff9ab8',0,false,posts[0]);this.palette[n.mat].fog=false;}this.glowAt(0,16,ez+3,14,'#ff9ab8',posts[0]);
       const bm=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),Lit.track(new THREE.MeshBasicMaterial({color:'#ff3a28',fog:false}),'color'));bm.position.set(0,H+.8,mz);G.add(bm);this.blinkers.push(bm);}
+    // the club's front (the art lane, 2026-11-08, the brief: the 500 m walk ended on a lone doorway in the open): a dark front across the
+    // street's end with the door set into it, piers stepping it forward, a canopy over the door; the door's rose edges and its spill on the
+    // ground pulse with the kick you hear through the wall (the music lane's ClubMusic.street, on the song's own clock, as the speakers play
+    // it now), steady when the street's music isn't playing. Picture only: nothing waits on the beat (rule 6)
+    {const fz=ez-.75;for(const s of [-1,1]){this.box(s*12.5,5,fz,19.2,10,.7,'dark',true,{hp:20});for(const px of [8,13,18])this.box(s*px,5,fz+.55,.9,10,.5,'dark',true,{hp:20});this.box(s*12.5,10.1,fz+.4,19.4,.3,1.3,'metal',false);}
+      this.box(0,7.65,fz,5.8,4.7,.7,'dark',true,{hp:20});this.box(0,6.1,ez+2,8.4,.22,3.6,'metal',false);
+      const beat=()=>{const M=typeof ClubMusic!=='undefined'&&ClubMusic.clock&&ClubMusic.clock(),c=typeof Sound!=='undefined'&&Sound.ctx;if(!M||!M.playing||!c)return .55;const b=(c.currentTime-(c.outputLatency||c.baseLatency||0)-M.t0)/M.BEAT;return .4+1.2*Math.exp(-7*(b-Math.floor(b)));};
+      const rose=new THREE.Color('#ff6fa0'),em=new THREE.MeshBasicMaterial({color:rose.clone()}),edges=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),em,3),m4=new THREE.Matrix4();
+      [[0,6,ez+3.82,8.4,.06,.06],[-3.02,2.6,fz+.37,.06,5,.06],[3.02,2.6,fz+.37,.06,5,.06]].forEach(([x,y,z,w,h,d],i)=>edges.setMatrixAt(i,m4.makeScale(w,h,d).setPosition(x,y,z)));
+      const sm=new THREE.MeshBasicMaterial({map:this.palette.pool.map,color:rose.clone(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),spill=new THREE.Mesh(new THREE.PlaneGeometry(9,7),sm);spill.rotation.x=-Math.PI/2;spill.position.set(0,.05,ez+3.4);
+      edges.onBeforeRender=()=>{const k=beat()*Lit.k;em.color.copy(rose).multiplyScalar(k);sm.color.copy(rose).multiplyScalar(k*.9*Settings.get('townGlow'));};edges.name='clubPulse';spill.name='clubSpill';G.add(edges,spill);}
     for(const z of [235,160,-90,-160,-225]){const m=Math.round((z-ez)/10)*10;this.arch(0,0,z,21,11,'metal');const sgn=this.sign('MOTOR / OFF  ·  '+m+' m  →',0,9,z,14,1.2,'#ffb65c');this.glowAt(0,7,z+1,9,'#ffb65c',sgn);}
     yield;this.moveLine();
   },
