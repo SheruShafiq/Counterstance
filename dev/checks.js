@@ -5041,6 +5041,10 @@ check("the club's vestibule walked", () => {
     if (!sh || Math.abs(P.z - (lz + sh.dz)) > 1.5 || jump > 0.5) bad.push(`not carried: you ${P.z.toFixed(2)}, the camera's offset moved ${jump.toFixed(2)} m`);
     if (fade > 0.01) bad.push('a fade ' + fade); if (Math.abs(Campaign.clock - 87360) > 2) bad.push('the clock ' + Campaign.clock);
     if (mate && !(NightWalk.S && NightWalk.S.mate === mate)) bad.push('the stand-in made again'); out.push(`through at the landmark, carried ${sh ? sh.dz.toFixed(2) : '?'} m, no fade, 00:16, the same stand-in`);
+    // (in co-op, the partner's state of this place not arrived: the airlock holds and says who for; a drawn run's host went through alone, 2026-11-08)
+    { go('approach', 87000); __run(0.2); const B = TownArt.seamA, n0 = { c: Net.connected, r: Net.role, s: Net.send, ev: Net.ev, p: Partner.net }; Object.assign(Net, { connected: true, role: 'host', send: () => {}, ev: { readyState: 'open', bufferedAmount: 0, send: () => {} } }); Partner.net = null;
+      try { P.x = B.landmark[0]; P.z = B.landmark[1] - 1; for (let i = 0; i < 20; i++) __run(1 / 60); if (Campaign.place !== 'approach') bad.push('co-op: through alone, the partner not here'); else if (!/waits for you both/.test(Campaign.waitText)) bad.push('co-op: held without a line'); else if (![Streamer.job, Streamer.ready].some((J) => J && J.def.id === 'club')) bad.push(`co-op: the club dropped while held (the clock ${Campaign.clock})`); else out.push(`co-op, the partner not here: held ("${Campaign.waitText}")`); }
+      finally { Object.assign(Net, { connected: n0.c, role: n0.r, send: n0.s, ev: n0.ev }); Partner.net = n0.p; } }
     go('approach', 130620); __run(0.2); if (TownArt.seamA) bad.push('a vestibule on Day 2'); else out.push("Day 2's street by its gate");
   } catch (e) { if (e) throw e; } finally { Streamer.on = on0; for (const J of [Streamer.job, Streamer.ready]) if (J) Streamer.drop(J); Streamer.job = Streamer.ready = null; store.set(Campaign.SAVE, save0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };

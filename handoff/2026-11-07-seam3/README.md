@@ -13,7 +13,7 @@ is what the co-op logging runs found, so the next pass starts from it.
   carried by (0, 305.65), the stand-in beside you.
 - **Co-op, drawing off** (`node dev/seam-coop.mjs`, two browsers on a local link): every step passes (run 9, 2026-11-07 07:59).
   The host alone past the landmark stays, the guest walks in and both go through, both are carried, there's no fade and each sees the other.
-- **Co-op, drawn: open.** With `--render` the harness starves the link: the guest's `campaignEnter` never arrives. That's a harness
+- **Co-op, drawn: done 2026-11-08** (the next pass's commit: the harness drew on SwiftShader, now the real GPU; two bugs found and fixed, the swap's frame 32.7 / 39.9 ms). Was: With `--render` the harness starves the link: the guest's `campaignEnter` never arrives. That's a harness
   limit, not proven in the game. The next step is a drawn run through `dev/tools/slot.mjs` on a quiet machine, or two real
   browsers.
 - **The swap's frame:** 221 ms on the host and 205 ms on the guest, both CPU only with drawing off. Solo drawn it's about 210-220 ms.

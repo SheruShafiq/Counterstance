@@ -77,7 +77,10 @@ const Streamer = {
   // what comes after the place you're in, by the story's order
   next() {
     if (Game.mode !== 'campaign' || typeof Campaign === 'undefined' || !Campaign.def) return null;
-    const c = Campaign.clock, here = Campaign.place;
+    const c = Campaign.clock, here = Campaign.place, d = Campaign.def;
+    // (a place left by a seam goes on to its next whatever the clock: a host waiting in the club's vestibule for the other has its clock at
+    // the club's 00:16, which the route's "after now" passed, and the built club was dropped for Pod Row, then built cold at the swap, 2026-11-08)
+    if (d.seamOut && d.next && TownArt.seamA) { const n = TOMBAUGH.find((x) => x.id === d.next), r = this.ROUTE.find(([id, at]) => id === d.next && at >= c - 3600); if (n) return { def: n, clock: r ? Math.max(c, r[1]) : c }; }
     if (!Campaign.explore) for (const [id, at] of this.ROUTE) if (at > c && id !== here) return { def: TOMBAUGH.find((d) => d.id === id), clock: at };
     const n = Campaign.def.next && TOMBAUGH.find((d) => d.id === Campaign.def.next);
     return n ? { def: n, clock: c } : null;

@@ -118,9 +118,13 @@ const Campaign = {
   seamOn() { return !!(TownArt.seamA && this.def && this.def.seamOut && Game.mode === 'campaign' && Game.state === 'play' && !this.awaitingHost); },
   // how far along the connector's way (x, z) is, in metres; -1 off it
   along(c, x, z) { let best = 1e9, at = 0, acc = 0; for (let k = 0; k + 1 < c.path.length; k++) { const [ax, az] = c.path[k], [bx, bz] = c.path[k + 1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), t = clamp01(((x - ax) * dx + (z - az) * dz) / (L * L)), d = Math.hypot(ax + dx * t - x, az + dz * t - z); if (d < best) { best = d; at = acc + t * L; } acc += L; } return best < 3 ? at : -1; },
+  // (in co-op the partner counts as outside until their state of this place has arrived: Partner.here false read as solo, and a drawn run's
+  // host went through alone while the guest's state lagged, 2026-11-08; each machine's own line says who the airlock waits for)
   seamPass() {
-    if (Net.guest_ || Player.state === 'dead') return; const c = TownArt.seamA, lm = this.along(c, ...c.landmark), me = this.along(c, Player.x, Player.z), coop = Net.connected && Partner.here;
-    const them = coop ? (Partner.state === 'dead' ? -1 : this.along(c, Partner.x, Partner.z)) : me; if (Math.max(me, them) < lm || Math.min(me, them) < 1.4) return;
+    if (Player.state === 'dead') return; const c = TownArt.seamA, lm = this.along(c, ...c.landmark), me = this.along(c, Player.x, Player.z), coop = Net.connected;
+    const them = !coop ? me : !Partner.here || Partner.state === 'dead' ? -1 : this.along(c, Partner.x, Partner.z), who = Partner.hero === 'clyde' ? 'Clyde' : Partner.hero === 'vee' ? 'Vee' : 'Your partner';
+    this.waitText = coop && me >= lm - 0.2 && them < 1.4 ? `${who} is on the way. The club waits for you both.` : coop && them >= lm - 0.2 && me < 1.4 ? `${who} waits inside the club's door.` : '';
+    if (Net.guest_ || Math.max(me, them) < lm || Math.min(me, them) < 1.4) return;
     const nd = TOMBAUGH.find((d) => d.id === this.def.next), at = nd.seamAt || nd.start; this.seamShift = { dx: at[0] - c.out[0], dz: at[1] - c.out[1] };
     this.start({ v: 1, place: nd.id, stage: nd.id === 'home' ? 5 : 0, clock: nd.id === 'club' ? Math.max(this.clock, 87360) : this.clock, explore: this.explore, serial: this.serial });
   },
