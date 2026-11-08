@@ -923,6 +923,8 @@ const MEMORIES = [
   // The arms are the brute's swings (slow, obvious). Clyde tries to shut it down from his console; Vee cuts it apart. Then they laugh.
   { id: 'robot', place: 'yard', fadeIn: 700, tail: 1.6, song: 'lullaby_teen', clock: DAY(21, 5),
     stamp: () => '7749-08-09 21:05:44 · THE SCRAPYARD',
+    // (D, the brief: one drawing per memory: the pool on the teen and the arm coming in, the machine a dark mass in front)
+    focus: (M) => { const e = Enemies.list.find((q) => q.type === 'brute' && q.alive); return e ? new V3(lerp(e.x, Player.x, 0.7), 1.2, lerp(e.z, Player.z, 0.7)) : new V3(Player.x, 1.1, Player.z); }, focusR: 0.26,
     enter(M, Pro) {
       const f = M.f, he = Pro.hero === 'clyde', other = Pro.otherHero();
       Game.begin(true); Game.mode = 'prologue'; Player.setHero(Pro.hero, true); Player.init(-2.5, 14); Player.y = 0; Player.onGround = true; Player.yaw = Math.PI; Player.visible = true; Cam.yaw = 0; Cam.look.set(-2.5, 1.3, 14); Cam.pos.set(-2.5, 3, 19);
@@ -966,6 +968,9 @@ const MEMORIES = [
       if (Player.hp < 25) Player.hp = 25; // a memory isn't a test: nobody dies at fourteen
       FX.keyLight(-1.5, 4.6, 7.2, 1.3, '#ffcf86'); // (the crane's work lamp: the light the wrecks' edges catch)
       const e = Enemies.list.find((q) => q.type === 'brute') || null;
+      // the montage watches it (no player's camera to keep, rule 5's ground): low from the side, the fourteen-year-old and the machine in profile
+      // across the lamp's pool, the boom over them (Klaus's one key per shot; Combat Gods' low angle on the smaller fighter)
+      if (Pro.montage && e && e.alive) { const dx = Player.x - e.x, dz = Player.z - e.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d; const mx = lerp(e.x, Player.x, 0.55), mz = lerp(e.z, Player.z, 0.55), sd = Math.max(3.4, d * 1.05); shot(new V3(mx + uz * sd, 0.55, mz - ux * sd), new V3(mx, 1.5, mz), 2.4, -4); }
       if (e && !e.robot) { e.robot = f.robot; const r0 = e.render; e.render = function () { r0.call(this); this.fig.setVisible(false); }; }
       if (e) { f.robot.g.visible = true; f.robot.update(e, dt); f.robot.eye.material.color.set(e.state === 'attack' ? '#ff4a2a' : '#ffb65c'); }
       // the first wind-ups: the parry, named once (the arms are slow and obvious; the first one that rings off is the first parry of the game)
@@ -998,6 +1003,7 @@ const MEMORIES = [
   // ── 5 · ages 18-19: the walk home. Hands that keep touching and pulling apart; he tumbles, she catches his hand; back to back, the stars ──
   { id: 'walk', fadeIn: 700, tail: 1.8, song: 'lullaby_teen', clock: DAY(22, 30),
     stamp: () => '7753-11-30 22:31:05 · POD ROW',
+    focus: (M) => { const f = M.f; return f.clyde && f.vee ? new V3().addVectors(f.clyde.J.haL, f.vee.J.haR).multiplyScalar(0.5) : null; }, focusR: 0.28, // (the hands that keep touching)
     enter(M, Pro) {
       const f = M.f, he = Pro.hero === 'clyde', Y = M.O.y, r = Place.rnd(17);
       // Pod Row (the map: "the cheap housing dome where they were born across one street"): home from the yard down the street of the two
@@ -1030,7 +1036,7 @@ const MEMORIES = [
         const moving = Math.hypot(me.vx, me.vz) > 0.4, near = Math.hypot(C.x - V.x, C.z - V.z) < 1.0;
         f.nextBrush -= moving ? dt : 0; if (f.nextBrush <= 0 && near) { f.brushT = 0; f.nextBrush = 3.5 + Math.random() * 2; }
         if (f.brushT !== undefined) { f.brushT += dt; const t = f.brushT; f.brush = t < 0.9 ? Ease.inOutSine(t / 0.9) : t < 1.05 ? 1 : Math.max(0, 1 - (t - 1.05) / 0.18); f.shy = t > 1.05 ? Math.max(0, 1 - (t - 1.3) / 1.2) : 0; if (t > 1.0 && !f.touched) { f.touched = true; ProSound.play('brush'); } if (t > 2.6) { f.brushT = undefined; f.touched = false; } }
-        shot(new V3((C.x + V.x) / 2 + 2.2, Y + 1.85, (C.z + V.z) / 2 + 4.4), new V3((C.x + V.x) / 2, Y + 1.15, (C.z + V.z) / 2 - 1.5), 2.2, -4);
+        shot(new V3((C.x + V.x) / 2 + 3.6, Y + 1.0, (C.z + V.z) / 2 - 4.6), new V3((C.x + V.x) / 2, Y + 1.2, (C.z + V.z) / 2 + 0.6), 2.2, -10); // (ahead of them, low, the right-hand pods near: their faces and hands, the lamps strung over)
         // the curb: he tumbles. Vee catches his hand: the player's press on her side (late is still a catch, a little clumsier), her own on his
         if ((he || !coop) && Math.min(C.z, V.z) < f.tripZ && f.catch < 0) { f.phase = 'trip'; f.tripT = 0; f.catch = he || coop ? -1 : 0; Pro.ev('trip'); ProSound.play('pat', 1.6); }
       } else if (f.phase === 'trip') {
@@ -1047,7 +1053,7 @@ const MEMORIES = [
         if (f.phase === 'freeze') { f.shy = Math.min(1, f.fT / 0.6); if (f.fT > 2.2) { f.phase = 'stars'; f.sT = 0; f.yaw0 = C.yaw; } }
         if (f.phase === 'stars') { f.sT += dt; const k = Ease.inOutSine(clamp01(f.sT / 1.4)); C.yaw = f.yaw0 + Math.PI / 2 * k; V.yaw = f.yaw0 - Math.PI / 2 * k; C.post2 = true; for (const K of [C, V]) K.lookAt = new V3(K.x, K.y + 30, K.z - 6); if (f.sT > 6.5) Pro.done(); }
         const mx = (C.x + V.x) / 2, mz = (C.z + V.z) / 2, up = f.phase === 'stars' ? Ease.inOutSine(clamp01((f.sT - 1.2) / 4.5)) : 0;
-        shot(new V3(mx + lerp(2.6, 0.8, up), Y + lerp(1.5, 0.6, up), mz + lerp(3.2, 3.6, up)), new V3(mx, Y + lerp(1.2, 6.5, up), mz - lerp(0, 6, up)), 1.4, lerp(-6, 4, up)); // (low, looking up past them at the sky)
+        shot(new V3(mx + lerp(1.4, 0.8, up), Y + lerp(0.95, 0.6, up), mz + lerp(2.4, 3.6, up)), new V3(mx, Y + lerp(1.0, 6.5, up), mz - lerp(0, 6, up)), 1.4, lerp(-12, 4, up)); // (low, looking up past them at the sky)
       }
     },
     onEv(M, n) { const f = M.f; if (n === 'trip' && f.phase === 'walk') { f.phase = 'trip'; f.tripT = 0; f.catch = -1; } if (n === 'catch' && f.catch < 0) f.catch = f.tripT || 0; },
@@ -1056,6 +1062,7 @@ const MEMORIES = [
   // ── 6 · the proposal: on the old honeymoon strip, under the dead LOVE TOWN sign. She kneels; he lifts her and spins her; cut before the kiss ──
   { id: 'proposal', fadeIn: 700, tail: 1.2, song: 'lullaby_adult', clock: DAY(23, 10),
     stamp: () => '7755-01-17 23:10:40 · THE OLD HONEYMOON STRIP',
+    focus: (M) => (M.f.ring ? M.f.ring.position : null), focusR: 0.3, // (the ring)
     enter(M, Pro) {
       const f = M.f, he = Pro.hero === 'clyde', Y = M.O.y, r = Place.rnd(41);
       // the Old Honeymoon Strip (the map: "the glass promenade along the cliff's edge, every window on the white heart ... dead to the north,
@@ -1099,7 +1106,7 @@ const MEMORIES = [
       } else if (f.phase === 'kneel') {
         f.kneel += dt; C.step(dt, 0, 0); V.step(dt, 0, 0); C.face(V.x, V.z, dt, 4); V.face(C.x, C.z, dt, 4); V.act = KP.kneel; C.lookAt = new V3(V.x, V.y + 0.9, V.z); V.lookAt = new V3(C.x, C.y + 1.6, C.z);
         if (f.kneel > 0.6 && !f.chimed) { f.chimed = true; ProSound.play('ring'); }
-        shot(new V3((C.x + V.x) / 2 + 2.6, Y + 1.2, (C.z + V.z) / 2 - 2.2), new V3((C.x + V.x) / 2, Y + 1.1, (C.z + V.z) / 2), 2.4, -10);
+        { const dx = V.x - C.x, dz = V.z - C.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, sx = uz > 0 ? -1 : 1; shot(new V3(V.x + ux * 1.6 + uz * 1.7 * sx, Y + 0.9, V.z + uz * 1.6 - ux * 1.7 * sx), new V3(lerp(V.x, C.x, 0.6), Y + 1.3, lerp(V.z, C.z, 0.6)), 2.4, -12); } // (past her shoulder as she kneels, up at him: her back near, his face and the ring in the pool; from the glass's side either way, the dead hotels behind them)
         if (he) { if (f.kneel > 1.4) { ProUI.set('.pu-prompt', `${Touch.on ? 'TAP' : Input.label('use')} · LIFT HER`); if (pressed('use', 'attack', 'jump')) { f.lift = 0; f.phase = 'lift'; Pro.ev('lift'); ProUI.set('.pu-prompt', ''); ProSound.play('spin'); } } }
         else if (!coop && f.kneel > 2.4) { f.lift = 0; f.phase = 'lift'; ProSound.play('spin'); }
       } else { // lifted and spun, then set down, foreheads together, noses crossed, about to kiss for the first time: cut
