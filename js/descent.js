@@ -47,8 +47,9 @@ const Descent = {
           float cr = land > .01 ? vor(m / 1800. + 5.).x : 1., rim = smoothstep(.36, .3, cr) * smoothstep(.2, .3, cr), chaos = smoothstep(1400., 0., -vE) * land;
           vec3 dirt = mix(vec3(.008, .006, .005), vec3(.018, .014, .012), fbm(m / 400.)) * (1. + rim * .6) + chaos * vec3(.012, .013, .016) * smoothstep(.3, .7, vn(m / 300.));
           vec3 c = mix(ice, dirt, land) * .45; // (near-black: Tombaugh before sunrise, the opening shot's black, FB-1213)
-          float dh = length(m - uHeart), dp = length(m); c += vec3(1., .55, .22) * (.12 * exp(-dh / 700.) + .025 * exp(-dh / 3000.)) + vec3(1., .7, .4) * .025 * exp(-dp / 900.);
-          float bay = exp(-length((m - uHeart - vec2(600., -50.)) / vec2(1300., 900.)) * 2.) * (1. - land); c = mix(c, vec3(.18, .07, .03), bay * .7);
+          float dh = length(m - uHeart), dp = length(m); c += vec3(1., .55, .22) * (.12 * exp(-dh / 700.) + .025 * exp(-dh / 3000.)) + mix(vec3(.55, .56, .6), vec3(1., .7, .4), smoothstep(150., 900., vD)) * .025 * exp(-dp / 900.);
+          float bay = exp(-length((m - uHeart - vec2(600., -50.)) / vec2(1300., 900.)) * 2.) * (1. - land); c = mix(c, vec3(.18, .07, .03), bay * .7); // (Pod Row's own light on the ground: warm far off, neutral under the camera, so in the street it isn't an orange wash the murk's teal turns olive, C 2026-11-08)
+          
           float haze = 1. - exp(-vD / 90000.); c = mix(c, vec3(.006, .01, .022), haze * .5); c += (h21(gl_FragCoord.xy + fract(vD)) - .5) * (2. / 255.); gl_FragColor = vec4(c, 1.); }` }); // (dithered: the dark ground's slow gradients broke into 8-bit bands, the dive's worst look beside the title's clean black, FB-1213)
     // (the coarse ground 200 km: at 60 km it ended short of the curve's horizon and the town floated over the limb)
     for (const [size, seg] of [[200000, phone ? 128 : 224], [8000, phone ? 160 : 256]]) { const gm = groundMat.clone(); gm.uniforms = { ...groundMat.uniforms, uFine: { value: size < 10000 ? 1 : 0 } }; const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size, seg, seg), gm); g.rotation.x = -Math.PI / 2; g.renderOrder = -10 - size / 200000; g.frustumCulled = false; g.userData.follow = size; G.root.add(g); }
@@ -129,11 +130,11 @@ const Descent = {
     // darkest, a skyline behind the homes, cables strung with lanterns across the street; each card painted once for its distance ──
     { let sd = 21; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
       const card = (w, h, draw, px = 512) => { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const g = c.getContext('2d'); draw(g, c.width, c.height, c.width / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; try { R.renderer.initTexture(t); } catch (e) { /* uploaded on first use */ } return t; };
-      const pods = (tone) => (g, W, H, k) => { const body = tone === 0 ? '#040406' : tone === 1 ? '#07080c' : '#0d111a', rim = tone === 0 ? 'rgba(255,190,120,.55)' : 'rgba(255,190,120,.35)';
+      const pods = (tone) => (g, W, H, k) => { const body = tone === 0 ? '#040406' : tone === 1 ? '#07080c' : '#0d111a', rim = tone === 0 ? 'rgba(255,196,128,.9)' : 'rgba(255,196,128,.6)';
         let x = 0; while (x < W) { const pw = (3.4 + r() * 2.2) * k * 2, n = 1 + Math.floor(r() * 4), rr = pw * 0.5; let y = H;
           for (let i = 0; i < n; i++) { const len = pw * (1.4 + r() * 1.2), cy = y - rr; g.fillStyle = body; g.beginPath(); g.roundRect(x, cy - rr, len, rr * 2, rr); g.fill();
-            g.strokeStyle = rim; g.lineWidth = Math.max(1, k * 0.12); g.beginPath(); g.arc(x + rr, cy, rr, Math.PI * 1.05, Math.PI * 1.5); g.lineTo(x + len - rr, cy - rr); g.arc(x + len - rr, cy, rr, Math.PI * 1.5, Math.PI * 1.95); g.stroke(); // (the warm street light catching its top)
-            for (let q = 0; q < 2; q++) if (r() < 0.55) { const wx = x + rr * 0.8 + r() * (len - rr * 1.6), wr = rr * (0.3 + r() * 0.18), lit = r() < 0.6; if (lit) { const gr = g.createRadialGradient(wx, cy, 0, wx, cy, wr * 3); gr.addColorStop(0, 'rgba(255,200,130,.5)'); gr.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = gr; g.fillRect(wx - wr * 3, cy - wr * 3, wr * 6, wr * 6); }
+            g.strokeStyle = rim; g.lineWidth = Math.max(1, k * 0.05); g.beginPath(); g.arc(x + rr, cy, rr, Math.PI * 1.05, Math.PI * 1.5); g.lineTo(x + len - rr, cy - rr); g.arc(x + len - rr, cy, rr, Math.PI * 1.5, Math.PI * 1.95); g.stroke(); // (the warm street light catching its top)
+            for (let q = 0; q < 2; q++) if (r() < 0.55) { const wx = x + rr * 0.8 + r() * (len - rr * 1.6), wr = rr * (0.1 + r() * 0.07), lit = r() < 0.45; // (small hard windows, no halo: C, the prologue brief)
               g.fillStyle = lit ? (r() < 0.85 ? '#ffc888' : '#ffe9cc') : '#14161d'; g.beginPath(); g.arc(wx, cy, wr, 0, Math.PI * 2); g.fill(); }
             if (r() < 0.25) { g.fillStyle = body; g.fillRect(x + len - rr * 0.3, cy - rr * 2.2, k * 0.25, rr * 2.2); } // (a downpipe)
             y -= rr * 2 * (0.94 + r() * 0.08); }
@@ -145,7 +146,7 @@ const Descent = {
       { const w = 160, h = 46, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(card(w, h, (g, W, H, k) => { pods(2)(g, W, H, k); g.strokeStyle = 'rgba(160,180,220,.18)'; g.lineWidth = 1.5; for (let i = 0; i < 7; i++) { g.beginPath(); g.ellipse(W / 2, H * 1.9, W * (0.4 + i * 0.09), H * (1.4 + i * 0.1), 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); } }, 1024)));
         m.position.set(0, h / 2, -100); G.root.add(m); G.cards.push(m); } // (behind the homes: the far stacks, the dome's lattice arching over)
       for (const z of [232, 176, 122, 74, 40]) { const w = 30, h = 6, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(card(w, h, (g, W, H, k) => { g.strokeStyle = '#06070a'; g.lineWidth = Math.max(2, k * 0.08); g.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40, x = u * W, y = H * 0.15 + H * 0.45 * Math.sin(Math.PI * u); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
-          for (const u of [0.2, 0.38, 0.55, 0.72, 0.86]) { const x = u * W, y = H * 0.15 + H * 0.45 * Math.sin(Math.PI * u) + k * 0.6, gr = g.createRadialGradient(x, y, 0, x, y, k * 1.6); gr.addColorStop(0, 'rgba(255,214,150,.95)'); gr.addColorStop(0.3, 'rgba(255,190,120,.35)'); gr.addColorStop(1, 'rgba(255,190,120,0)'); g.fillStyle = gr; g.fillRect(x - k * 1.6, y - k * 1.6, k * 3.2, k * 3.2); } }, 768)));
+          for (const u of [0.2, 0.38, 0.55, 0.72, 0.86]) { const x = u * W, y = H * 0.15 + H * 0.45 * Math.sin(Math.PI * u) + k * 0.6, gr = g.createRadialGradient(x, y, 0, x, y, k * 0.6); gr.addColorStop(0, 'rgba(255,226,170,1)'); gr.addColorStop(0.25, 'rgba(255,200,130,.5)'); gr.addColorStop(1, 'rgba(255,190,120,0)'); g.fillStyle = gr; g.fillRect(x - k * 0.6, y - k * 0.6, k * 1.2, k * 1.2); } }, 768)));
         m.position.set(0, 9.5 + r() * 2, z); G.root.add(m); G.cards.push(m); } }
     // the path (map metres and altitude): in over the ice from the east, past the gate's top, over the shore and the Heart, to Pod Row
     const K = [[78000, -11000, 42000], [44000, -2500, 21000], [14000, 500, 6500], [400, 900, 2600], [-1500, 1700, 1300], [-1880, 1660, 420], [-1900, 1600, 30]].map(([x, y, a]) => { const [sx, sz] = this.toS(x, y); return new THREE.Vector3(sx, a, sz); });
@@ -311,8 +312,12 @@ const Descent = {
     { const P = this.pre; if (P && P.O.equals(M.O)) { M.f.warm = this.warmed; this.pre = null; this.warmed = false; while (P.root.children.length) M.root.add(P.root.children[0]); Object.assign(M.f, P.f); return; } }
     const O = M.O, f = M.f; f.winK = 0.55; const mat = (c) => new THREE.MeshLambertMaterial({ color: c }), dark = mat('#0a0b0e'), darker = mat('#07080a'), trim = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf86').multiplyScalar(0.7) });
     const add = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(O.x + x, O.y + y, O.z + z); m.rotation.set(rx, ry, rz); M.root.add(m); return m; };
-    const pod = (x, y, z, len, r, ry = 0, m = dark) => add(new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 20), m), x, y, z, 0, ry, Math.PI / 2);
-    const port = (x, y, z, r, col, k = 1) => { add(new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k) })), x, y, z); add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.08, 6, 32), darker), x, y, z + 0.02); };
+    // (C, the prologue brief 2026-11-06: "fine warm rim lines on the pods instead of glowing discs; small hard windows; the two mothers' windows
+    // the only big warm shapes"): each pod's top edge toward the street a hair of warm light (one shared line, scaled to its length)
+    const rimG = this.rimG || (this.rimG = new THREE.CylinderGeometry(0.03, 0.03, 1, 4)), rimM = this.rimM || (this.rimM = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc890').multiplyScalar(0.85) }));
+    const pod = (x, y, z, len, r, ry = 0, m = dark) => { const rim = add(new THREE.Mesh(rimG, rimM), x, y + r * 0.9, z + r * 0.48, 0, ry, Math.PI / 2); rim.scale.x = rim.scale.z = 1; rim.scale.y = len + r * 0.6; return add(new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 20), m), x, y, z, 0, ry, Math.PI / 2); };
+    const port = (x, y, z, r, col, k = 1) => { add(new THREE.Mesh(new THREE.CircleGeometry(r * 0.45, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k) })), x, y, z); // (a small hard window in its dark frame)
+      add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.08, 6, 32), darker), x, y, z + 0.02); };
     // (no ground of its own: the dive's procedural ground runs under the street; a disk read as a black hole from above, 2026-10-14)
     // the two homes: a stack of three pods, the middle one hers (a big round window, the curtain, the shadow), a door below, a porch light
     for (const sx of [-1, 1]) { const x0 = sx * 3.8, z0 = -8;
@@ -325,7 +330,7 @@ const Descent = {
       const beat = glowSprite('#ffa040', 0.7, 0.8); beat.position.set(O.x + x0 + sx * 0.4 + (sx < 0 ? 0.18 : -0.18), O.y + 4.25, O.z + z0 + 1.9); M.root.add(beat); f[sx < 0 ? 'beatL' : 'beatR'] = beat; // (the pod's glow, through the curtain)
       port(x0 - sx * 1.1, 1.5, z0 + 1.62, 0.55, '#3a2a1c'); port(x0 - sx * 0.3, 7.5, z0 + 1.4, 0.4, '#ffd9a0', 0.7); port(x0 + sx * 1.4, 1.9, z0 + 1.6, 0.35, '#ffd9a0', 0.4);
       add(new THREE.Mesh(new THREE.CircleGeometry(0.75, 32), new THREE.MeshBasicMaterial({ color: '#07080b' })), x0 + sx * 0.6, 1.05, z0 + 1.63); // (the round door)
-      const porch = glowSprite('#ffcf86', 1.6, 0.8); porch.position.set(O.x + x0 + sx * 0.6, O.y + 2.2, O.z + z0 + 1.9); M.root.add(porch);
+      const porch = glowSprite('#ffcf86', 0.45, 0.9); porch.position.set(O.x + x0 + sx * 0.6, O.y + 2.2, O.z + z0 + 1.9); M.root.add(porch);
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 9, 8), darker), x0 + sx * 2.2, 4.5, z0 + 1.2); } // (a downpipe)
     // the rest of Pod Row: stacks of pods down the street, a lit porthole in some
     let sd = 9; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
@@ -334,7 +339,7 @@ const Descent = {
         if (r() < 0.45) port(x0 + (r() - 0.5) * 1.6, y, z0 + rr + 0.02, 0.35 + r() * 0.2, r() < 0.85 ? '#ffc888' : '#7adae6', 0.5 + r() * 0.5); } }
     // cables strung across the street, small lamps hung on them
     for (const z of [-2, -14, -26]) { const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24, x = -10 + 20 * u; pts.push(new THREE.Vector3(O.x + x, O.y + 7.5 - 1.4 * Math.sin(Math.PI * u), O.z + z)); }
-      M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#2a2c33' }))); for (const u of [0.25, 0.5, 0.75]) { const l = glowSprite('#ffcf86', 0.9, 0.85); l.position.copy(pts[Math.round(u * 24)]).add(new THREE.Vector3(0, -0.25, 0)); M.root.add(l); } }
+      M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#2a2c33' }))); for (const u of [0.25, 0.5, 0.75]) { const l = glowSprite('#ffcf86', 0.32, 0.95); l.position.copy(pts[Math.round(u * 24)]).add(new THREE.Vector3(0, -0.25, 0)); M.root.add(l); } }
     // (no light of its own: a light added mid-scene recompiles every lit material in the game, the stall at New Game, 2026-10-14)
   },
   tickStreet(M, t) { for (const k of ['beatL', 'beatR']) { const b = M.f[k]; if (!b) continue; const ph = (t * (k === 'beatL' ? 1.08 : 1.15)) % 1, p = Math.exp(-ph * 9) + 0.6 * Math.exp(-Math.max(0, ph - 0.18) * 11) * (ph > 0.18 ? 1 : 0); b.material.opacity = 0.35 + 0.6 * p; } },
