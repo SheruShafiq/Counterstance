@@ -227,7 +227,8 @@ class Extra {
 
 // ── the overlay: the date stamped like a log line, the implant's boot log, a prompt, a line of dialogue, the fade ──────────────────────
 // where the game takes them at the chapel doors (Prologue.finish, doors()): you, the stand-in beside you (NightWalk's 0.9, 0.6), facing the square
-const WED_OUT = { me: [-19.5, 44.5], other: [-18.6, 45.1], yaw: 1.9, F() { return new V3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); } };
+// (in co-op the guest's own is the spot beside: the host's on the doors' spot, the two never on one)
+const WED_OUT = { me: [-19.5, 44.5], other: [-18.6, 45.1], yaw: 1.9, F() { return new V3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }, mine() { return Net.connected && Net.guest_ ? this.other : this.me; } };
 const ProUI = {
   el: null,
   make() {
@@ -447,12 +448,15 @@ const Prologue = {
     Descent.song(false); { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = ''; } this.aheadQ = []; this.aheadPlace = null; this.aheadLooks = null; DressAhead.q.length = 0;
     // (seam 1, the hand-over in place: the wedding walks them out to the doors' spot as the song ends; short of it when the clock ran out first,
     // you start where you stand, the camera as it was; the seamless lane, 2026-11-08)
-    const W = !skipped && this.M && this.M.def.id === 'wedding' && this.M.me, O = W && !this.coop ? this.M.other : null, near = W && Math.hypot(W.x - WED_OUT.me[0], W.z - WED_OUT.me[1]) < 0.6, at = W && !near ? { x: W.x, z: W.z, yaw: W.yaw } : null;
+    const W = !skipped && this.M && this.M.def.id === 'wedding' && this.M.me, O = W && !this.coop ? this.M.other : null, Y = WED_OUT.mine(), near = W && Math.hypot(W.x - Y[0], W.z - Y[1]) < 0.6, at = W && !near ? { x: W.x, z: W.z, yaw: W.yaw } : null;
     if (W) this.M.kids = this.M.kids.filter((k) => k !== W && k !== O); // (yours kept a frame, the other's for the night: below)
     this.leave(); this.live = false; removeEventListener('keydown', this.keys, true); ProUI.set('.pu-wait', ''); ProUI.set('.pu-skip', '', false);
     Player.visible = true; Player.scale = 1; if (this.hero) Player.setHero(this.hero, true);
     Campaign.start(null, null, true);
-    const P = Player; P.x = at ? at.x : WED_OUT.me[0]; P.z = at ? at.z : WED_OUT.me[1]; P.yaw = at ? at.yaw : WED_OUT.yaw; Cam.yaw = P.yaw - Math.PI;
+    const P = Player; P.x = at ? at.x : Y[0]; P.z = at ? at.z : Y[1]; P.yaw = at ? at.yaw : WED_OUT.yaw; Cam.yaw = P.yaw - Math.PI; Campaign.safe = { x: P.x, y: 0, z: P.z };
+    // (the guest: the host's entry, arriving after its 'fin', would put it at the square's start; it stays where its own walk ended, the camera as is)
+    if (W && Net.connected && Net.guest_) { const k = { x: P.x, z: P.z, yaw: P.yaw, cy: Cam.yaw, cp: Cam.pos.clone(), cl: Cam.look.clone() }, e0 = Campaign.enter;
+      Campaign.enter = function () { Campaign.enter = e0; const r = e0.apply(this, arguments); Object.assign(Player, { x: k.x, z: k.z, yaw: k.yaw }); Cam.yaw = k.cy; Cam.pos.copy(k.cp); Cam.look.copy(k.cl); Campaign.safe = { x: k.x, y: 0, z: k.z }; return r; }; }
     if (!W) { Cam.look.set(P.x, 1.3, P.z); Cam.pos.set(P.x - Math.sin(P.yaw) * 4, 2.6, P.z - Math.cos(P.yaw) * 4); }
     // (the other's body goes on as the night's stand-in (NightWalk's: the same adult body, so nothing is built and nothing pops: a new one was 15 ms
     // and its first frame unposed); yours shows from the next frame, posed, the couple's own drawn on this one: drawn on its first frame it showed
@@ -1198,11 +1202,11 @@ const MEMORIES = [
         else { C.lookAt = V.lookAt = null; const [wx, wz] = stickWorld(me.walk), sp = me.z < 39.2 ? Math.max(0, wz) : Math.hypot(wx, wz), go = (k, side, spot, v) => { const tx = k.z < 39.2 ? X + side : spot[0], tz = k.z < 39.2 ? 40 : spot[1], dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz);
             if (k.z >= 39.2 && (d < 0.1 || k.atDoors)) { k.atDoors = true; k.step(dt, 0, 0, 4); k.face(k.x + Math.sin(WED_OUT.yaw), k.z + Math.cos(WED_OUT.yaw), dt, 8); return true; }
             if (k.z < 39.2) k.step(dt, (tx - k.x) * 2, v, 4); else { const w = Math.min(v, d * 3); k.step(dt, dx / d * w, dz / d * w, 4); } return false; };
-          f.there = go(me, he ? -0.45 : 0.45, WED_OUT.me, sp); if (!coop) go(o, he ? 0.45 : -0.45, WED_OUT.other, sp);
+          f.there = go(me, he ? -0.45 : 0.45, WED_OUT.mine(), sp); if (!coop) go(o, he ? 0.45 : -0.45, WED_OUT.other, sp);
           if (f.oT > 2.6 && Math.hypot(me.vx, me.vz) < 0.1 && !f.there) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : 'MOVE'} · THE DOORS`); else ProUI.set('.pu-prompt', ''); }
         // (behind them up the aisle; past the doors the camera settles where the game's own camera starts, so the hand-over moves nothing)
         if (me.z < 41.5) shot(new V3(X - 1.4, 1.8, me.z - 4.5), new V3(X, 1.5, me.z + 4), 2, -4);
-        else { const F = WED_OUT.F(); shot(new V3(WED_OUT.me[0] - F.x * 4, 2.6, WED_OUT.me[1] - F.z * 4), new V3(WED_OUT.me[0], 1.3, WED_OUT.me[1]), 1.6, 0); }
+        else { const F = WED_OUT.F(), Y = WED_OUT.mine(); shot(new V3(Y[0] - F.x * 4, 2.6, Y[1] - F.z * 4), new V3(Y[0], 1.3, Y[1]), 1.6, 0); }
         if (f.there) { ProUI.set('.pu-prompt', ''); Pro.done(); }
       }
     },
