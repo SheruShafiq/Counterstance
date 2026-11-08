@@ -1,0 +1,24 @@
+// Seam 1 looked at (the seamless lane, 2026-11-08): the montage's wedding played to its end and on into Chapel Square, every frame timed and
+// what the player sees at it (the veil's opacity, the pencil, the camera, where you stand, the mode), frames shot either side of the hand-over.
+//   node dev/tools/run.mjs dev/scenarios/seam1-look.js --size 1280x720 [--arg hero=clyde] [--arg shots=0] [--arg skip=1]
+await import('/dev/drive.js');
+const burn = Game.state === 'title' && Gfx.burnOn() ? await Gfx.burn() : null;
+const hero = ARGS.hero || 'vee', gl = R.renderer.getContext(); window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.set('hero', hero); Player.setHero(hero, true);
+const T = {}, wrap = (o, k, tag) => { if (!o || typeof o[k] !== 'function') return; const g = o[k]; o[k] = function () { const a = performance.now(); try { return g.apply(this, arguments); } finally { T[tag] = (T[tag] || 0) + performance.now() - a; } }; };
+for (const [o, ks, p] of [[Prologue, ['finish', 'leave', 'doors'], 'Prologue.'], [Campaign, ['start', 'enter', 'tick'], 'Campaign.'], [Game, ['begin', 'tick', 'draw'], 'Game.'], [World, ['load'], 'World.'], [TownArt, ['finish', 'steps'], 'TownArt.'], [Streamer, ['arrive', 'slice'], 'Streamer.'], [typeof TownLife !== 'undefined' ? TownLife : null, ['enter', 'tick', 'build'], 'TownLife.'], [typeof TownFolk !== 'undefined' ? TownFolk : null, ['build', 'spawn', 'tick'], 'TownFolk.'], [typeof NightWalk !== 'undefined' ? NightWalk : null, ['enter', 'tick'], 'NightWalk.'], [typeof Story !== 'undefined' ? Story : null, ['enter'], 'Story.'], [Music, ['play', 'update'], 'Music.'], [CastFigure.prototype, ['build0'], 'build0.']]) for (const k of ks) wrap(o, k, p + k);
+wrap(R.renderer, 'render', 'draw3'); for (const [o, k] of [[typeof Pencil !== 'undefined' && Pencil, 'frame'], [typeof Pencil !== 'undefined' && Pencil, 'off'], [typeof TownLook !== 'undefined' && TownLook, 'frame'], [typeof TownShade !== 'undefined' && TownShade, 'frame'], [typeof FarBody !== 'undefined' && FarBody, 'frame'], [typeof CastFar !== 'undefined' && CastFar, 'flush'], [typeof Diegetic !== 'undefined' && Diegetic, 'before'], [typeof Kid !== 'undefined' && Kid.prototype, 'update'], [Player, 'render'], [typeof Partner !== 'undefined' && Partner, 'render'], [typeof HUD !== 'undefined' && HUD, 'draw'], [R, 'composer']]) if (o) wrap(o, k, (o.constructor && o !== Player ? '' : '') + k + '@' + (o === Player ? 'Player' : o === R ? 'R' : Object.keys(window).find((w) => window[w] === o) || 'x')); wrap(R.renderer, 'compile', 'compile');
+const veil = () => { const e = document.querySelector('#pro-ui .pu-fade'), u = document.getElementById('pro-ui'); return !e || !u || getComputedStyle(u).display === 'none' || getComputedStyle(u).visibility === 'hidden' ? -1 : +(e.style.opacity || getComputedStyle(e).opacity); }; // (the veil's target: its CSS transition runs on the wall clock; -1 the overlay not shown)
+Prologue.start(); Prologue.hero = hero; Prologue.go(MEMORIES.findIndex((m) => m.id === 'wedding'));
+const rows = [], shots = []; let endAt = -1, n = 0;
+for (let f = 0; f < 60 * 60; f++) {
+  for (const q in T) delete T[q]; const pr0 = R.renderer.info.programs.length, g0 = R.renderer.info.memory.geometries, t0 = R.renderer.info.memory.textures, lb0 = CAST_LOOKC.built; const M = Prologue.M, was = Game.mode, a = performance.now(); __run(1 / 60); gl.finish(); const ms = performance.now() - a;
+  const row = { f, ms: +ms.toFixed(1), mode: Game.mode, st: Game.state, ph: Prologue.M ? Prologue.M.f.phase : '-', veil: +veil().toFixed(2), pen: typeof Pencil !== 'undefined' && Pencil.live, cam: [Cam.pos.x, Cam.pos.y, Cam.pos.z].map((v) => +v.toFixed(1)), you: [+Player.x.toFixed(1), +Player.z.toFixed(1)], cine: !!Cam.cine }; if (ms > 30) row.split = { progs: R.renderer.info.programs.length - pr0, geos: R.renderer.info.memory.geometries - g0, tex: R.renderer.info.memory.textures - t0, looks: CAST_LOOKC.built - lb0, ...Object.fromEntries(Object.entries(T).filter(([, v]) => v > 0.5).map(([k, v]) => [k, +v.toFixed(1)])) };
+  if (ARGS.skip && f === 120) Prologue.skip();
+  if (endAt < 0 && was !== 'campaign' && Game.mode === 'campaign') endAt = f;
+  rows.push(row);
+  if (ARGS.shots !== 0 && (endAt < 0 ? Prologue.M && Prologue.M.f.phase === 'out' && f % 30 === 0 : f - endAt <= 150 && (f - endAt) % 15 === 0)) shots.push(__shot(`seam1_${hero}_${String(f).padStart(4, '0')}`));
+  if (endAt >= 0 && f - endAt > 180) break;
+}
+await Promise.all(shots);
+const near = endAt >= 0 ? rows.slice(Math.max(0, endAt - 90), endAt + 120).filter((r, i) => i % 5 === 0 || Math.abs(r.f - endAt) < 4) : rows.slice(-20);
+return { burn, endAt, frames: rows.length, worstNear: endAt >= 0 ? Math.max(...rows.slice(endAt - 5, endAt + 30).map((r) => r.ms)) : null, near, errs: __errs.slice(0, 5) };

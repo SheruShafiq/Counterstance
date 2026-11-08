@@ -87,6 +87,20 @@ const Streamer = {
   },
   // a place's people made ahead once the place is (the cast's looks, CastAhead): [who, opts, stance pose] each
   LOOKS: { club: () => Club.looks() },
+  // a place's townsfolk looks from its spots (TownFolk.add), as Day2.townBody makes them: the i-th spot's seed Cast.local(i + 3) of that place,
+  // a kind's trade, a child's age, standing on CAST_REST (the seamless lane, 2026-11-08: Chapel Square's 11 built on the frame after the
+  // wedding's hand-over, 262 ms)
+  // (seedAt: the place Cast.local reads when they're made; the prologue's hand-over makes them before the campaign's mode is on, so '')
+  folk(spots, place, seedAt = place) { const out = []; if (typeof Cast === 'undefined' || !Cast.kind) return out;
+    (spots || []).forEach((sp, i) => { let kind = sp.kind || 'gunner'; if (kind === 'child' && !Cast.kind({}, 'dancer')) kind = 'dancer'; if (!(Cast.kind({}, kind) || kind === 'child')) return;
+      // (a spot that picks its person, the smoker: TownLife.pick, read in the place it will be made in)
+      let n = i + 3; if (sp.pick && typeof TownLife !== 'undefined' && TownLife.pick) { const was = _castPlace; _castPlace = seedAt; try { n = TownLife.pick(sp, n); } finally { _castPlace = was; } }
+      out.push(['townsfolk', { seed: Cast.local(n, seedAt), trade: CAST_TRADE_OF[kind] || null, age: kind === 'child' ? 'child' : undefined }, A.CAST_REST]); }); return out; },
+  // the place you're in, before the campaign starts in it: the montage's last memory stands in Chapel Square's chapel, and the hand-over
+  // made its people cold (Prologue.finish)
+  prologueFrame() { const M = typeof Prologue !== 'undefined' && Prologue.live && Prologue.M; if (!M || M.def.id !== 'wedding' || typeof CastAhead === 'undefined') return;
+    if (!M.f.folkAhead) { M.f.folkAhead = true; for (const [w, o, p] of this.folk(TownFolk.spots, M.def.place, '')) CastAhead.push(w, o, M.def.place, p); }
+    if (CastAhead.q.length) CastAhead.run(this.BUDGET); },
   // and the figures its scene will wear ([step: one made, false when done; groups: theirs, compiled and uploaded with the place; drop])
   FIGS: { club: { step: () => Club.poolStep(), groups: () => (Club.pool ? [...Club.pool.values()].map((f) => f.group) : []), drop: () => Club.unpool() } },
   // then its programs (the seamless lane, 2026-11-08: the frame after the club's hop linked 5, 72 ms: its light rig, made by ClubLights only
@@ -114,8 +128,10 @@ const Streamer = {
       for (const o of J.progs) o.traverse((q) => { if (q.geometry && !q.isInstancedMesh) G.add(q.geometry); for (const m of [].concat(q.material || [])) seen(m); });
       for (const k of J.lookKeys || []) { const L = CAST_LOOKC.get(k); if (L) G.add(L.geo); }
       // (then each object drawn once on its own materials (Descent.upload: a 16 px target, the scene round it, the rest hidden), so the first
-      // use of a linked program, its uniforms read back, is paid here too: the club's frame after the swap drew in 12 ms, steady 2)
-      J.up = [...[...G].map((g) => [1, g]), ...[...T].map((t) => [0, t]), ...(typeof Descent !== 'undefined' && Descent.upload ? J.progs.map((o) => [2, o]) : [])]; J.ui = 0; }
+      // use of a linked program, its uniforms read back, is paid here too: the club's frame after the swap drew in 12 ms, steady 2). Only for
+      // a place entered without a fade (seamIn): the first such draw waits on the GPU's queued work for the place, 290-370 ms for the Long
+      // Streets prepared in Chapel Square, a freeze in play there, where the street's own first draw is under its fade (2026-11-08)
+      J.up = [...[...G].map((g) => [1, g]), ...[...T].map((t) => [0, t]), ...(J.def.seamIn && typeof Descent !== 'undefined' && Descent.upload ? J.progs.map((o) => [2, o]) : [])]; J.ui = 0; }
     const rt = r.getRenderTarget(), end = performance.now() + ms; r.setRenderTarget(U.rt);
     try { while (J.ui < J.up.length && performance.now() < end) { const [k, x] = J.up[J.ui++]; if (k === 0) { r.initTexture(x); break; } else if (k === 2) { r.setRenderTarget(rt); Descent.upload([x]); r.setRenderTarget(U.rt); } else { U.m.geometry = x; r.render(U.scene, U.cam); } } }
     catch (e) { console.warn('streamer uploads', e); J.ui = J.up.length; } finally { r.setRenderTarget(rt); }
@@ -125,13 +141,15 @@ const Streamer = {
   // ran on them, 4-8 ms of the club's 36; the seamless lane, 2026-11-08)
   CALM: 12, calm: 0, stamp: null,
   frame() {
+    if (this.on && Game.mode === 'prologue') { this.prologueFrame(); return; }
     if (!this.on || Game.mode !== 'campaign' || !World.layout || World.layout.kind !== 'campaign') return;
     if (Campaign.stamp !== this.stamp) { this.stamp = Campaign.stamp; this.calm = this.CALM; } if (this.calm > 0) { this.calm--; return; }
     const n = this.next(); if (n && n.def) this.want(n.def, n.clock);
     const H = this.held; if (H && (Campaign.place === H.id ? ++H.n > 60 : true)) { this.unrig(H.G); this.held = null; }
     if (this.job) this.slice(this.BUDGET);
     else if (this.ready) { const J = this.ready, f = this.LOOKS[J.def.id], a = performance.now();
-      if (!J.looks) { J.looks = true; J.lookKeys = []; if (f && typeof CastAhead !== 'undefined') for (const [w, o, p] of f()) { const k = CastAhead.push(w, o, J.def.id, p); if (k) J.lookKeys.push(k); } }
+      if (!J.looks) { J.looks = true; J.lookKeys = []; const si = this.SLOTS().findIndex(([o, k]) => o === TownFolk && k === 'spots');
+        if (typeof CastAhead !== 'undefined') for (const [w, o, p] of [...(f ? f() : []), ...this.folk(J.state[si], J.def.id)]) { const k = CastAhead.push(w, o, J.def.id, p); if (k) J.lookKeys.push(k); } }
       const F = this.FIGS[J.def.id];
       if (typeof CastAhead !== 'undefined' && CastAhead.q.length) CastAhead.run(this.BUDGET); else if (F && !J.figs) { const t = performance.now(); while (!J.figs && performance.now() - t < this.BUDGET) J.figs = !F.step(); } else if (!J.progs || J.pi < J.progs.length) this.progs(J, this.BUDGET); else if (!J.up || J.ui < J.up.length) this.uploads(J, this.BUDGET);
       const dt = performance.now() - a; if (dt > this.stats.worst) this.stats.worst = dt; }

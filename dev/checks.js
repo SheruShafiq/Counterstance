@@ -1627,6 +1627,19 @@ check('wedding-guests', () => {
 // ── The montage's cuts build nothing heavy (HQ, 2026-11-07, QA's first-hour run: "Each next memory is built at the veil's cut, and the
 // build outlasts the 0.18 s cover", 755-964 ms): every grown child's body is made ahead (no cold head march or skin inside a cut), the
 // robot's yard and the wedding's chapel arrive built by the Streamer, and each cut's set is drawn only once its programs are linked ──
+// SEAMLESS seam 1 (2026-11-08): the montage's wedding hands over to Chapel Square with the square's people already made (the Streamer, during the
+// wedding: they were 11 looks built on the hand-over's next frame, 262 of its 451 ms)
+check('the wedding hands over to the square made', () => {
+  const was = Settings.get('storyPrologue'), bad = []; let built = -1, ahead = 0; errs0();
+  try {
+    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Player.setHero('vee', true);
+    Prologue.start(); Prologue.hero = 'vee'; Prologue.go(MEMORIES.findIndex((m) => m.id === 'wedding')); let g = 0;
+    while (Game.mode !== 'campaign' && g++ < 70 * 60) __run(1 / 60); ahead = Prologue.M ? 0 : 1;
+    if (Game.mode !== 'campaign' || Campaign.place !== 'chapel') bad.push(`the wedding didn't hand over (${Game.mode}, ${Campaign.place})`);
+    const b0 = CAST_LOOKC.built; __run(0.25); built = CAST_LOOKC.built - b0; if (built) bad.push(`${built} of the square's people built on the hand-over`);
+  } finally { window.__descent = false; window.__nosong = false; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the square's people made ahead: none built on the hand-over (${TownFolk.list.length} there)`) + errsOut() };
+});
 check('memory-cuts', () => {
   const was = Settings.get('storyPrologue'), bad = [], cold = [], placed = [], shown = []; errs0(); let inGo = null;
   const sb = window.buildSkin, sh = window.sheetHeadSteps, g0 = Prologue.go, wl = World.load;
