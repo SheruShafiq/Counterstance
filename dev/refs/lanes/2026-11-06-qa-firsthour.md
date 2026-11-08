@@ -61,18 +61,10 @@ The route ends 20 s into the separation's fight. Every gate also runs `node dev/
 **Not covered:** iPhone (desktop first), the Arcade, everything after the separation (onward chapter by chapter, later), and the ears:
 only the user can judge the sound.
 
-## Next card, on waking (HQ, 2026-11-07)
+## Next card (2026-11-08)
 
-Resting since 2026-11-07 (the user: "rest em, we want to be careful with our usage"). The first thing on waking, from HQ:
-**the capture records the composited page, not the 3D canvas.** Week 1's reel (0682e367) took only the WebGL canvas: no composer pencil
-pass, no overlay canvases. So the birth showed grey mannequins with no pencil and no flood, the title was black, and before matched
-after. The fix:
-1. Make `dev/trailer/capture.mjs` (or the QA shots) record what the player sees: the composer's output plus the overlay canvases. Prove
-   it with two stills: the birth in pencil, and the title's Earth.
-2. Re-take the "after" only, from main. The week-1 "before" takes (`~/.cs-qa/reel-before`) have the same flaw, so they stay as they are
-   until HQ says otherwise.
-3. Chapel Square in route framings (the play camera on the route), not `v5_chapel`'s trailer framing.
-4. The music too: clubmusic.js and fightmusic.js skip under `navigator.webdriver`, so every Playwright capture (the reel's club -20.4
-   and fight -17 LUFS included) is crowd and effects only. Unset it the way the music lane's `mu_*` shots do (music lane, 2026-11-07).
-The sound findings from week 1 stand and went to music: the club +0.8 and the fight +1.6 dBFS true peak, and the descent to the chapel
-dropping 27.6 LU.
+Done 2026-11-08: the recorder takes what the player sees (`PLAYER=1 node dev/trailer/capture.mjs`: the whole page every frame,
+`navigator.webdriver` unset after boot, so the pencil, the title and the music are in). The after was re-taken from main, with the title
+(`qa_title`) and Chapel Square at the play camera (`qa_chapel`); the reel, measurements and findings are in `dev/refs/qa-reel/2026-11-08/`.
+Next: week 2, with both sides as player-view takes (the before from the 2026-11-08 after); `qa_cut`'s window moved onto 00:17's drop, so
+the silence gets measured; the descent beside the 27-32 s recording; then the co-op takes.

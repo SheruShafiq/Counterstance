@@ -88,7 +88,15 @@ const URL0 = 'http://localhost:8767/' + (process.env.NOSHARED ? '' : '?shared');
 await page.goto(URL0);
 await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined', null, { timeout: 60000 });
 await page.evaluate(async (port) => { window.__CAP = 'http://127.0.0.1:' + port; await import('/dev/trailer/lib.js?v=' + Date.now()); }, PORT);
+// PLAYER=1, as the player sees it (the QA reel, HQ 2026-11-07: week 1's reel took the 3D canvas alone, so the birth was grey mannequins
+// and the title black): every frame is the whole page (the composer's output with the pencil, the title's own canvas, the HTML over them),
+// and navigator.webdriver is unset once the game has booted, as the music lane's mu_* shots do, so what the harness skips plays: the
+// descent's montage and its pencil (descent.js on()), the title's, the club's, the fight's, the story's music. The shared defaults never
+// write from here (input.js DefaultsSync: a lazy writer on localhost once webdriver is off)
+const PLAYER = !!process.env.PLAYER;
+if (PLAYER) await page.evaluate(() => { DefaultsSync.on = false; Object.defineProperty(navigator, 'webdriver', { configurable: true, get: () => false }); });
 await page.addScriptTag({ content: fs.readFileSync(shotFile, 'utf8') });
+if (PLAYER) console.log('player view', JSON.stringify(await page.evaluate(() => { const was = window.SHOT.hud; window.SHOT.hud = 'screen'; return { hud: was + ' -> screen', webdriver: navigator.webdriver }; })));
 // the frame's real size and the graphics it ran at, in every log (a capture that fell back to a smaller canvas says so)
 console.log('frame', JSON.stringify(await page.evaluate(() => { const g = document.getElementById('gl'), h = document.getElementById('hud'); return { gl: g.width + 'x' + g.height, hud: h.width + 'x' + h.height, pr: R.renderer.getPixelRatio(), resH: Settings.get('resH'), preset: Settings.get('gfxPreset'), aa: Settings.get('aa') }; })));
 // co-op (SHOT.coop): a second page plays the partner, linked through the game's own Net (no matchmaker: the offer and answer are handed

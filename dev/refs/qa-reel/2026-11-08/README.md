@@ -1,0 +1,49 @@
+# The first hour's reel, week 1 re-taken as the player sees it (2026-11-08): before c162f919, after 1f3bc3bb
+
+Week 1's reel (`../2026-11-07/`) took only the WebGL canvas, under the harness: the birth was grey mannequins (no pencil, no flood), the
+title was black, and the club and the fight had no music. So before and after looked alike. The fix is in the recorder, not the game:
+`PLAYER=1 node dev/trailer/capture.mjs <shot>` (the QA reel always sets it) grabs the whole page every frame (the composer's output with the
+pencil, the title's own canvas, the HTML over them). Once the game has booted it also unsets `navigator.webdriver`, as the music lane's
+`mu_*` shots do, so what the harness skips plays: the descent's montage and its pencil, and the title's, the club's and the fight's music.
+
+The after was re-taken from main (1f3bc3bb) in a clean `git archive`. The before was **not** re-taken (HQ: it stays c162f919's week-1
+takes, with the same flaw), so this week's stack mostly shows the recorder's fix and not a week of the game. From next week both sides
+are player-view takes.
+
+- **Route order, 110.0 s:** the title (`qa_title`, new: the boot's press made the way a first-time visitor makes it, so Earth, the
+  stamp and the title's score are in; the old `title.js` never pressed and stayed silent on the boot prompt), the birth (`p_birth`), the
+  descent (`v5_descent`), Chapel Square (`qa_chapel`, new: the art lane's play-camera view from `look/2026-11-07-chapel-square/square.mjs`,
+  walking from (0, 32) toward the exit; its before is `v5_chapel`), the Long Streets, the club, the cut at 00:17, and the first fight.
+  Each before is trimmed or padded to its after's length.
+- `before.mp4`, `after.mp4`: each with its own sound. `stack.mp4`: before above, after below, with the after's sound. `stack_sheet.jpg`:
+  a frame every 6 s.
+- `birth_before_after.jpg`: the birth at 3, 8 and 13 s (top: week 1, mannequins; bottom: the pencil, the mother's flood, first steps
+  in crayon). The montage now runs on its song's clock, so at 13 s it is already in the next memory, as it is in play.
+- `title_2s_vs_opening_shot.jpg`: the user's capture (left) beside the take at 2.0 s (right).
+- `sound/<take>_sheet.jpg`: a frame every second above that take's spectrogram, on the same time axis. `tools/`: the scripts that made all
+  of this (tree-run, reel, reelcut2, measure).
+
+**Sound, measured (ffmpeg ebur128: integrated LUFS, true peak in dBFS):**
+
+| Take | After | Week 1 | |
+|---|---|---|---|
+| qa_title | -17.5, TP -3.4 | silent | the title's sound and score, new |
+| p_birth | -20.0, TP -7.2 | -17.9 | the descent's montage on its song's clock |
+| v5_descent | -9.4, TP -0.5 | -9.5 | |
+| qa_chapel | -36.5, TP -0.8 | (v5_chapel -37.1) | footsteps over a quiet bed |
+| qa_streets | -29.9, TP -1.0 | -29.9 | |
+| v5_club | **-10.6**, TP **+0.7** | -20.4 | the club's music, now in (a beat grid and pitched bands in its spectrogram) |
+| qa_cut | **-10.4**, TP -0.4 | -17.0 | the club's music up to 00:17 |
+| qa_fight | **-10.3**, TP **+1.6** | -17.0 | the fight's music, now in |
+| the stack | -11.6, LRA 21.0 LU, TP +1.5 | | |
+
+**Findings (for their lanes):**
+- **The music lane:** with the music in, the club and the fight still go over full scale (+0.7 and +1.6 dBFS true peak). The descent
+  (-9.4) and the club, the cut and the fight (about -10.5) are now each around 26 LU louder than the chapel (-36.5) between them.
+- **The title lane:** at 2.0 s the take frames Earth farther away than the user's capture did (50,307 km against 47,722 km in its own
+  readout, with the Sun higher and the rings more scattered). Their capture was taken at 1.0 h/s, and the take reads 8.2 h/s.
+- **QA itself:** `qa_cut`'s 16 s window ends before 00:17's drop (short-term loudness stays between -8.7 and -13.1 LUFS throughout), so
+  the claim that the silence is silent still isn't measured. Next week the window moves to the drop.
+
+**Not checked:** how any of it sounds (the user's ears); the look beside its references (HQ's eyes); co-op; the descent's frames beside
+the 27-32 s recording.
