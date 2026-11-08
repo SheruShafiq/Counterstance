@@ -33,7 +33,7 @@ are player-view takes.
 | qa_chapel | -36.5, TP -0.8 | (v5_chapel -37.1) | footsteps over a quiet bed |
 | qa_streets | -29.9, TP -1.0 | -29.9 | |
 | v5_club | **-10.6**, TP **+0.7** | -20.4 | the club's music, now in (a beat grid and pitched bands in its spectrogram) |
-| qa_cut | **-10.4**, TP -0.4 | -17.0 | the club's music up to 00:17 |
+| qa_cut | **-10.4**, TP -0.4 | -17.0 | the club's music, 00:17's drop at 5.55 s, about 1.0 s of dead air (momentary -37.1), the horror at 7.50 s |
 | qa_fight | **-10.3**, TP **+1.6** | -17.0 | the fight's music, now in |
 | the stack | -11.8, LRA 21.0 LU, TP -1.0 (limited; -11.6 and +1.5 before the limiter) | | |
 
@@ -42,8 +42,14 @@ are player-view takes.
   (-9.4) and the club, the cut and the fight (about -10.5) are now each around 26 LU louder than the chapel (-36.5) between them.
 - **The title lane:** at 2.0 s the take frames Earth farther away than the user's capture did (50,307 km against 47,722 km in its own
   readout, with the Sun higher and the rings more scattered). Their capture was taken at 1.0 h/s, and the take reads 8.2 h/s.
-- **QA itself:** `qa_cut`'s 16 s window ends before 00:17's drop (short-term loudness stays between -8.7 and -13.1 LUFS throughout), so
-  the claim that the silence is silent still isn't measured. Next week the window moves to the drop.
+- **QA itself (corrected the same day):** the first version of this README said `qa_cut`'s window ends before 00:17's drop. It doesn't:
+  the take holds it, and the 3 s short-term loudness simply cannot see a 2 s silence. Measured at 50 ms (`sound/qa_cut_drop_sheet.jpg`:
+  4.5-8.5 s, a frame every 0.25 s above its spectrogram and waveform): the music stops dead under the body landing at 5.55 s, the
+  landing's hit and its ring fill the next 0.9 s, then there is dead air at about -36 dBFS RMS (a low room tone, momentary down to -37.1
+  LUFS) from 6.45 to 7.45 s, and the horror comes in at 7.50 s with the lights out. Landing to horror is 1.95 s: the one bar of devil 1
+  at 124 BPM that `Club.LIGHTS` asks for (1.94 s). So the silence is silent, but only about 1.0 s of it is empty; the other half is the
+  landing. Whether that's long enough is the user's ears (TO TEST: "Its length"). `tools/measure.sh` now also prints the momentary
+  minimum and the longest stretch under -30 LUFS, so a short silence can't hide again.
 
 **Not checked:** how any of it sounds (the user's ears); the look beside its references (HQ's eyes); co-op; the descent's frames beside
 the 27-32 s recording.

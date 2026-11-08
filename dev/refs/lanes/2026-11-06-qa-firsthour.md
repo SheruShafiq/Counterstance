@@ -66,5 +66,6 @@ only the user can judge the sound.
 Done 2026-11-08: the recorder takes what the player sees (`PLAYER=1 node dev/trailer/capture.mjs`: the whole page every frame,
 `navigator.webdriver` unset after boot, so the pencil, the title and the music are in). The after was re-taken from main, with the title
 (`qa_title`) and Chapel Square at the play camera (`qa_chapel`); the reel, measurements and findings are in `dev/refs/qa-reel/2026-11-08/`.
-Next: week 2, with both sides as player-view takes (the before from the 2026-11-08 after); `qa_cut`'s window moved onto 00:17's drop, so
-the silence gets measured; the descent beside the 27-32 s recording; then the co-op takes.
+Next: week 2, with both sides as player-view takes (the before from the 2026-11-08 after); the descent beside the 27-32 s recording; then the co-op takes.
+00:17's silence is measured (2026-11-08): `qa_cut`'s window held the drop all along, the short-term window hid it; landing to horror is
+the bar the code asks for, about 1.0 s of it dead air (the reel's README; `tools/measure.sh` now prints momentary loudness).
