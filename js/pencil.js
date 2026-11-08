@@ -90,7 +90,12 @@ const PencilPaperShader = {
         col = mix(col, uInk, clamp(fk * uForm * 0.6, 0.0, 1.0) * far * diss * vis);
         float vg = smoothstep(uFocus.z, uFocus.z + 1.1, length((vUv - uFocus.xy) * vec2(uRes.x / uRes.y, 1.0)) + 0.12 * (vn(px / 60.0) - 0.5)) * uVig;
         float vk = max(st1 * smoothstep(0.15, 0.45, vg), st2 * smoothstep(0.45, 0.8, vg)) * (0.7 + 0.3 * vn(px / 7.0));
-        col = mix(col * (1.0 - 0.08 * vg), uToneCol, clamp(vk * 0.3, 0.0, 1.0) * diss * vis); } // (the form's tone in steps, hatched: the half tone one way, the shade crossed, the core a third; broken as a pencil breaks)
+        // (the dark round the pool, tighter and darker: the paper dimmed and hatched in the darker of the hand's ink and tone. The walk's and
+        // the proposal's pale blue tone made the surround as light as the paper, so the pool didn't read; HQ 2026-11-08: "the dark around
+        // each pool needs to be visibly darker")
+        float vg2 = smoothstep(uFocus.z * 0.8, uFocus.z + 0.65, length((vUv - uFocus.xy) * vec2(uRes.x / uRes.y, 1.0)) + 0.12 * (vn(px / 60.0) - 0.5)) * uVig;
+        float vk2 = max(st1 * smoothstep(0.1, 0.35, vg2), st2 * smoothstep(0.35, 0.65, vg2)) * (0.7 + 0.3 * vn(px / 7.0));
+        col = mix(col * (1.0 - 0.38 * vg2), min(uToneCol, uInk), clamp(vk2 * 0.6, 0.0, 1.0) * diss * vis); } // (the form's tone in steps, hatched: the half tone one way, the shade crossed, the core a third; broken as a pencil breaks)
       float br = max(bl.r, max(bl.g, bl.b)); vec3 hue = bl / (br + 1e-3);
       float pool = smoothstep(0.33, 0.85, br) * (0.6 + 0.4 * vn(px / 9.0)) * diss * uPools * mix(1.0, smoothstep(0.08, 0.35, hue.r - hue.b), uWarm);
       col = mix(col, 0.55 + 0.45 * hue * uSat, pool);

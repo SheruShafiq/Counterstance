@@ -1586,7 +1586,8 @@ check('prologue-people', () => {
 // depth lines on an empty sheet; since the value plan (388eb72b) tones the sheet with the form off too, the gate is the form's own share,
 // at least 2% of the frame and a quarter more ink (2026-11-07: 8.4% against 5.7%) ──
 check('pencil-form', () => {
-  const was = Settings.get('storyPrologue'), p0 = Settings.v.pencil, bad = [], H = Pencil.HAND, keep = H.map(([, h]) => [h.form, h.crease]); errs0(); let on = 0, off = 0;
+  const was = Settings.get('storyPrologue'), p0 = Settings.v.pencil, bad = [], H = Pencil.HAND, keep = H.map(([, h]) => [h.form, h.crease, h.vig]); errs0(); let on = 0, off = 0;
+  for (const [, h] of H) h.vig = 0; // (the form alone: the pool's dark surround, 2026-11-08, is ink-dark in both and hid what the form adds)
   const ink = () => { const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); g.drawImage(gl, 0, 0, 160, 90); const d = g.getImageData(0, 0, 160, 90).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] < 205) n++; return n / (d.length / 4); };
   const draw = (n) => { __draw(true); __run(n / 60); __draw(false); };
   try {
@@ -1594,7 +1595,7 @@ check('pencil-form', () => {
     Prologue.go(MEMORIES.findIndex((m) => m.id === 'birth')); __run(5.5); Pencil.frame(); draw(2); on = ink();
     for (const [, h] of H) { h.form = 0; h.crease = 0; } Pencil.frame(); draw(1); off = ink();
     if (!Pencil.live) bad.push('the pencil is not on at the birth'); if (!(on > 0.06)) bad.push(`the birth's sheet nearly empty: ${(on * 100).toFixed(1)}% in ink`); if (!(on - off > 0.02 && on > off * 1.25)) bad.push(`the form adds little: ${(on * 100).toFixed(1)}% in ink against ${(off * 100).toFixed(1)}% without it`);
-  } finally { H.forEach(([, h], i) => { h.form = keep[i][0]; h.crease = keep[i][1]; }); __draw(false); window.__descent = false; window.__nosong = false; Settings.v.pencil = p0; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); Pencil.frame(); __run(0.2); }
+  } finally { H.forEach(([, h], i) => { h.form = keep[i][0]; h.crease = keep[i][1]; h.vig = keep[i][2]; }); __draw(false); window.__descent = false; window.__nosong = false; Settings.v.pencil = p0; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); Pencil.frame(); __run(0.2); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the birth ${(on * 100).toFixed(1)}% in ink with the form, ${(off * 100).toFixed(1)}% without`) + errsOut() };
 }, { draw: true });
 // ── The prologue's skip on any device, and the chapel doors' held shot (prologue.js; 2026-11-04: the story lane's "on a gamepad there's no
