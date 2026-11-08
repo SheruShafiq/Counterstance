@@ -101,12 +101,12 @@ const Sound = (() => {
   // The true-peak ceiling (QA's reel, 2026-11-08: through the curve the club still reached +0.7 dBTP and the fight +1.6, their samples at
   // -0.4 and -0.3 dBFS: a 4x curve overshoots as it comes back down to the clock's rate, and the peaks between samples go over again).
   // A look-ahead limiter on the audio thread: each sample's peak, between samples too (a 12-tap sinc read at the quarters), sets the gain it
-  // needs to stay under -1.5 dBTP; that gain is the least over the next 1.5 ms, released over 60 ms and smoothed by a 1.5 ms average, so
+  // needs to stay under -1.8 dBTP (-1.5 read -1.0 on ffmpeg's meter in a fight: its own reading between samples runs higher); that gain is the least over the next 1.5 ms, released over 60 ms and smoothed by a 1.5 ms average, so
   // it is already down when the peak arrives (the signal is held back 1.5 ms) and it bends no wave (no clipping, nothing added above).
   // While its module loads (a few ms, once per context) and where there are no worklets, the curve stands in.
   const TP_SRC = `class CsTp extends AudioWorkletProcessor {
   constructor() {
-    super(); const L = Math.max(16, Math.round(sampleRate * 0.0015)); this.C = 0.841; this.L = L; this.N = L + 6; this.rel = 1 - Math.exp(-1 / (0.06 * sampleRate));
+    super(); const L = Math.max(16, Math.round(sampleRate * 0.0015)); this.C = 0.813; this.L = L; this.N = L + 6; this.rel = 1 - Math.exp(-1 / (0.06 * sampleRate));
     this.dl = [new Float32Array(this.N), new Float32Array(this.N)]; this.di = 0; this.h = [new Float32Array(12), new Float32Array(12)]; this.hi = 0;
     this.gm = new Float32Array(L).fill(1); this.rb = new Float32Array(L).fill(1); this.gi = 0; this.rs = L; this.r = 1; this.ps = 0;
     this.K = [1, 2, 3].map((q) => { const f = q / 4, k = new Float32Array(12); let s = 0; for (let i = 0; i < 12; i++) { const t = i - 5 - f, w = 0.5 + 0.5 * Math.cos(Math.PI * t / 6.5); k[i] = (t === 0 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t)) * w; s += k[i]; } for (let i = 0; i < 12; i++) k[i] /= s; return k; });

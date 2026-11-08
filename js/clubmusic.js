@@ -26,6 +26,11 @@ const ClubMusic = (() => {
   // (the dance as stems since 2026-11-04, the music lane's, each at STEM to sum to dance.flac; dance.flac the fallback while they load or fail;
   // dance-rise one bar of roll and riser whose hit is the next bar's one)
   const STEM = 0.54, STEMS = ['dance-drums', 'dance-bass', 'dance-stabs', 'dance-hook'];
+  // the room's level (HQ, 2026-11-08: the club before 00:17 at -16 LUFS, not -10: "a packed nightclub ... the room should feel louder than a
+  // fight without pinning the limiter"; at -10 a parry's ring was pressed to the limiter, 8 dB over the song), on the room's gain from the
+  // doors on; the street's own curve (street()) is untouched. The music lane's trim, on loan from coop-a's file (HQ)
+  // (the wrong song, from the turn to 00:17, a little under the dance: HQ's -17 for the cut against the room's -16)
+  const ROOM = 0.35, WRONG = 0.7;
   const FILES = { dance: ['dance'], stems: STEMS, rise: ['dance-rise'], wrong: ['wrong-floor', 'wrong-hook', 'wrong-stabs', 'wrong-drone'], horror: ['horror'], shot: ['drop'] };
   const buf = {}; let loading = null, bus = null, lp = null, shelf = null, rose = false, dropAt = 0, playing = false, part = null, t0 = 0, scene = null, src = {}, gain = {}, cut = false, dark = false, lastPos = 0, mode = null, stLp = null, stG = null, stK = 0, stO = null, stEnd = 0;
   const on = () => typeof Settings === 'undefined' || Settings.get('clubMusic') !== false;
@@ -41,7 +46,7 @@ const ClubMusic = (() => {
   // a part's stems from `at`, `off` seconds into the loop (the same place in the bar), each through its own gain
   function start(p, at, off = 0, g = 1) {
     const c = ctx(); for (const k of keys(p)) { if (!buf[k]) continue;
-      const s = c.createBufferSource(), v = c.createGain(); s.buffer = buf[k]; s.loop = true; v.gain.value = 0; v.gain.setTargetAtTime(STEMS.includes(k) ? g * STEM : g, at, 0.01); s.connect(v); v.connect(bus);
+      const s = c.createBufferSource(), v = c.createGain(); s.buffer = buf[k]; s.loop = true; v.gain.value = 0; v.gain.setTargetAtTime(STEMS.includes(k) ? g * STEM : p === 'wrong' ? g * WRONG : g, at, 0.01); s.connect(v); v.connect(bus);
       s.start(at, LAT + (off % LOOP)); src[k] = s; gain[k] = v; }
   }
   function stop(p, at, tc = 0.01) { for (const k of keys(p)) { if (!src[k]) continue; gain[k].gain.cancelScheduledValues(at); gain[k].gain.setTargetAtTime(0, at, tc); try { src[k].stop(at + tc * 8); } catch (e) { /* stopped */ } delete src[k]; } }
@@ -50,7 +55,7 @@ const ClubMusic = (() => {
     lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5; shelf = c.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 110; bus.connect(stLp); stLp.connect(stG); stG.connect(lp); lp.connect(shelf); shelf.connect(Sound.musicIn()); }
   function begin(S) {
     if (playing || !ctx() || !Sound.musicIn()) return;
-    load().then(() => { if (playing || !want() || !buf.dance) return; chain(); mode = 'club'; stG.gain.value = 1; stLp.frequency.value = 20000; bus.gain.value = 0;
+    load().then(() => { if (playing || !want() || !buf.dance) return; chain(); mode = 'club'; stG.gain.value = ROOM; stLp.frequency.value = 20000; bus.gain.value = 0;
       const t = clock() + 0.05; playing = true; scene = S; cut = dark = false; t0 = t; part = S.phase === 'wrong' ? 'wrong' : 'dance'; start(part, t); bus.gain.setTargetAtTime(1, t, 0.4); });
   }
   function end(fade = 1.2) {
@@ -63,7 +68,7 @@ const ClubMusic = (() => {
     const S = Club.scene; if (!playing) { if (!S.mid) begin(S); return; } // (a scene joined after 00:17 starts nothing)
     // the doors part (the club's scene starts) on a song already playing from the street: the same sources and t0 on, the wall's muffle off
     // in a frame, the room's chain from here (a stop already scheduled by street(null) lets it end and the room starts its own)
-    if (mode === 'street') { if (stEnd || S.mid) { end(0.3); return; } const n = clock(); mode = 'club'; scene = S; stLp.frequency.cancelScheduledValues(n); stLp.frequency.setTargetAtTime(20000, n, 0.03); stG.gain.cancelScheduledValues(n); stG.gain.setTargetAtTime(1, n, 0.03); }
+    if (mode === 'street') { if (stEnd || S.mid) { end(0.3); return; } const n = clock(); mode = 'club'; scene = S; stLp.frequency.cancelScheduledValues(n); stLp.frequency.setTargetAtTime(20000, n, 0.03); stG.gain.cancelScheduledValues(n); stG.gain.setTargetAtTime(ROOM, n, 0.03); }
     if (S.mid && typeof FightMusic !== 'undefined' && FightMusic.playing) { end(2); return; } // the club's fights: the fight score takes over (HQ, 2026-10-29)
     const now = clock(); bus.gain.setTargetAtTime(Game.state === 'paused' ? 0.3 : 1, now, 0.3);
     // the song open and loud from the door (the Storyboard: "the music unbelievably loud"; HQ, 2026-11-05: no muffle on the arrival), the low

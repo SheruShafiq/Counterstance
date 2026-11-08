@@ -78,7 +78,11 @@ const FightMusic = (() => {
   const more = () => typeof Campaign !== 'undefined' && typeof Campaign.more === 'function' && Game.mode === 'campaign' && Campaign.more();
   const amb = (k, tc) => { try { if (!dry && Sound.Ambience && Sound.Ambience.under) Sound.Ambience.under(k, tc); } catch (e) { /* the ambience's own */ } };
   const halOn = () => !!story && story.stage === 'fight' && typeof Campaign !== 'undefined' && Campaign.place === story.place;
-  const ctx = () => rc || Sound.ctx, clock = () => (rc ? Time.real - rcT0 : dry ? Time.real : ctx().currentTime), dest = () => (rc ? rc.destination : Sound.musicIn()); // rc: an offline render of a scripted fight
+  // the score's level (HQ, 2026-11-08: the fights at -17 LUFS, not -10.3: at -10 the master's limiter held the music all the time and a
+  // parry's ring was pressed to it, 8 dB over the music; the trim gives the signature its punch back), one gain on every way out
+  const TRIM = 0.2, trims = new WeakMap();
+  const trimmed = (d) => { if (!d) return null; let o = trims.get(d); if (!o) { o = d.context.createGain(); o.gain.value = TRIM; o.connect(d); trims.set(d, o); } return o; };
+  const ctx = () => rc || Sound.ctx, clock = () => (rc ? Time.real - rcT0 : dry ? Time.real : ctx().currentTime), dest = () => trimmed(rc ? rc.destination : Sound.musicIn()); // rc: an offline render of a scripted fight
   const ev = (k, at, o) => { if (log.length > 400) log.shift(); log.push({ k, at, now: clock(), bar: (at - t0) / BAR, phase, level, ...o }); };
   function load() {
     if (loading) return loading; const c = ctx();
