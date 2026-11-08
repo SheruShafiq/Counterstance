@@ -5068,6 +5068,8 @@ check("the club's vestibule walked", () => {
     Streamer.on = true; let f = 0; while (!(Streamer.ready && Streamer.ready.def.id === 'club') && f++ < 900) __run(1 / 60); if (!Streamer.ready) bad.push('the club not built ahead');
     // (its dancers made ahead too, then its programs and buffers, the seamless lane, 2026-11-08: the 12 built on the club's first frame were 167 of its 201 ms)
     for (let g = 0; g < 900 && Streamer.ready && !(Streamer.ready.up && Streamer.ready.ui >= Streamer.ready.up.length); g++) __run(1 / 60); const b0 = CAST_LOOKC.built, h0 = CAST_LOOKC.hits;
+    // (and the impact marks' program, linked before the club: it was 195 ms of 00:17's landing, the game's first mark; QA, 2026-11-08)
+    if (!(typeof Impact !== 'undefined' && Impact.sys && R.renderer.properties.get(Impact.sys.mesh.material).currentProgram)) bad.push("the impact marks' program not made with the club");
     const mate = NightWalk.S && NightWalk.S.mate, [lx, lz] = A.landmark; P.x = A.path[2][0]; P.z = A.path[2][1]; P.y = 0; __run(0.1); for (let i = 0; i < 40 && Math.hypot(Cam.pos.x - P.x, Cam.pos.z - P.z) > 6; i++) __run(0.1); if (Campaign.place !== 'approach') bad.push('through before the landmark');
     P.x = lx; P.z = lz - 0.1; let fade = 0, off = null, jump = 0; for (let i = 0; i < 6; i++) { const o = [Cam.pos.x - P.x, Cam.pos.z - P.z], was = Campaign.place; __run(1 / 60); fade = Math.max(fade, fadeA()); if (was !== Campaign.place) jump = Math.hypot(Cam.pos.x - P.x - o[0], Cam.pos.z - P.z - o[1]); }
     if (Campaign.place !== 'club') bad.push('not through at the landmark'); const sh = Campaign.lastSeam; __run(0.1);

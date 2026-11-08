@@ -56,7 +56,7 @@ const Streamer = {
   },
   // a built place nobody went to: its GPU side and its people go (its JS objects with it)
   drop(J) {
-    if (J.rig) { this.unrig(J.rig); J.rig = null; } if (J.figs && this.FIGS[J.def.id]) this.FIGS[J.def.id].drop();
+    if (J.rig) { this.unrig(J.rig); J.rig = null; } if (J.figs && this.FIGS[J.def.id]) this.FIGS[J.def.id].drop(); if (J.extra) { for (const d of J.extra[1]) d(); J.extra = null; }
     const live = this.take(); this.put(J.state);
     try { TownArt.clear(); World.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } catch (e) { console.warn('streamer drop', e); } finally { this.put(live); }
   },
@@ -64,7 +64,7 @@ const Streamer = {
   arrive(def) {
     const J = this.ready; if (!J || J.def !== def) return false;
     this.ready = null; if (this.variant(def) !== J.variant) { this.drop(J); return false; }
-    if (J.rig) { if (this.held) this.unrig(this.held.G); this.held = { id: def.id, G: J.rig, n: 0 }; J.rig = null; } // (its programs kept till the place's own rig is drawn)
+    if (J.rig || J.extra) { if (this.held) this.unhold(this.held); this.held = { id: def.id, G: J.rig, n: 0, drops: J.extra ? J.extra[1] : [] }; J.rig = null; J.extra = null; } // (its programs kept till the place's own rig is drawn)
     if (World.layout && World.layout.kind === 'campaign') TownArt.clear();
     if (World.G) { R.world.remove(World.G); World.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     Destruct.clearLayout(); this.put(J.state); R.world.add(World.G);
@@ -108,12 +108,18 @@ const Streamer = {
   // on entry, so the title's burn never compiles it, and a sign of its own): the place built ahead and its rigs (built dry, held till entry)
   // compiled into the frame's own target a few objects a frame; KHR_parallel_shader_compile links them off the thread
   RIGS: { club: () => Streamer.dry(ClubLights, 'build') },
+  // and what a place's story will draw first later (the club's 00:17, QA's two-browser first hour, 229-235 ms: the impact marks' one mesh,
+  // empty till the first mark, its program linked on the landing body's mark, 195 ms): its objects compiled with the place's; [objects,
+  // drops: what to dispose on leaving]
+  EXTRA: { club: () => { const objs = [], drops = []; if (typeof Impact !== 'undefined') { if (!Impact.sys) Impact.init(); objs.push(Impact.sys.mesh); }
+    return [objs, drops]; } },
   held: null,
   // what o[k]() adds to the scene, taken into a group of its own, o's fields as they were (a dry build: nothing of it is drawn)
   dry(o, k) { const snap = { ...o }, before = new Set(R.scene.children); try { o[k](); } finally { for (const q of Object.keys(o)) if (!(q in snap)) delete o[q]; Object.assign(o, snap); }
     const G = new THREE.Group(); for (const q of R.scene.children.filter((c) => !before.has(c))) { R.scene.remove(q); q.visible = true; G.add(q); } return G; },
   progs(J, ms) {
-    if (!J.progs) { const f = this.RIGS[J.def.id]; try { J.rig = f ? f() : null; } catch (e) { console.warn('streamer rig', e); J.rig = null; } J.progs = [...J.state[0].children, ...(J.rig ? J.rig.children : []), ...(this.FIGS[J.def.id] ? this.FIGS[J.def.id].groups() : [])]; J.pi = 0; J.mats = new Set(); }
+    if (!J.progs) { const f = this.RIGS[J.def.id], x = this.EXTRA[J.def.id]; try { J.rig = f ? f() : null; } catch (e) { console.warn('streamer rig', e); J.rig = null; } try { J.extra = x ? x() : null; } catch (e) { console.warn('streamer extra', e); J.extra = null; }
+      J.progs = [...J.state[0].children, ...(J.rig ? J.rig.children : []), ...(this.FIGS[J.def.id] ? this.FIGS[J.def.id].groups() : []), ...(J.extra ? J.extra[0] : [])]; J.pi = 0; J.mats = new Set(); }
     const r = R.renderer, rt = r.getRenderTarget(), end = performance.now() + ms; if (R.composer) r.setRenderTarget(R.composer.renderTarget1);
     try { while (J.pi < J.progs.length && performance.now() < end) for (const m of r.compile(J.progs[J.pi++], R.camera, R.scene)) J.mats.add(m); } catch (e) { console.warn('streamer progs', e); J.pi = J.progs.length; } finally { r.setRenderTarget(rt); }
   },
@@ -137,6 +143,7 @@ const Streamer = {
     try { while (J.ui < J.up.length && performance.now() < end) { const [k, x] = J.up[J.ui++]; if (k === 0) { r.initTexture(x); break; } else if (k === 2) { r.setRenderTarget(rt); Descent.upload([x]); r.setRenderTarget(U.rt); } else { U.m.geometry = x; r.render(U.scene, U.cam); } } }
     catch (e) { console.warn('streamer uploads', e); J.ui = J.up.length; } finally { r.setRenderTarget(rt); }
   },
+  unhold(H) { if (H.G) this.unrig(H.G); for (const d of H.drops || []) d(); },
   unrig(G) { const m = new Set(); G.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const x of [].concat(o.material || [])) m.add(x); }); for (const x of m) x.dispose(); },
   // (nothing made ahead for the first frames in a new place: its arrival's frames are the dearest there are, and the next place's slice
   // ran on them, 4-8 ms of the club's 36; the seamless lane, 2026-11-08)
@@ -146,7 +153,8 @@ const Streamer = {
     if (!this.on || Game.mode !== 'campaign' || !World.layout || World.layout.kind !== 'campaign') return;
     if (Campaign.stamp !== this.stamp) { this.stamp = Campaign.stamp; this.calm = this.CALM; } if (this.calm > 0) { this.calm--; return; }
     const n = this.next(); if (n && n.def) this.want(n.def, n.clock);
-    const H = this.held; if (H && (Campaign.place === H.id ? ++H.n > 60 : true)) { this.unrig(H.G); this.held = null; }
+    // (the rig's copy goes once the place's own is drawn; the stand-ins stay while you're there: 00:17 comes minutes in)
+    const H = this.held; if (H) { if (Campaign.place !== H.id) { this.unhold(H); this.held = null; } else if (H.G && ++H.n > 60) { this.unrig(H.G); H.G = null; } }
     if (this.job) this.slice(this.BUDGET);
     else if (this.ready) { const J = this.ready, f = this.LOOKS[J.def.id], a = performance.now();
       if (!J.looks) { J.looks = true; J.lookKeys = []; const si = this.SLOTS().findIndex(([o, k]) => o === TownFolk && k === 'spots');
