@@ -758,12 +758,17 @@ const TownArt = {
   // screen, a barrel fire, a cart's lantern, each lighting what's round it. Each piece (x, z, k: a 0..1 variety)
   kit() {
     const D='dark';
+    // the lockdown (the art lane, 2026-11-09, HQ on Chapter 7's walk): after the 21:30 alert a place under the quarantine key, and the line,
+    // keep the town's power but not its people: "A lantern is lit by a person, and the people fled" (the carts' lanterns out); "Machines
+    // don't flee" (the vending faces on), but "about one face in four dead, smashed or kicked dark", picked by the machine's position so both
+    // co-op screens agree and every run repeats. Work lamps and barrel fires stay
+    const lock=this.quar(this.L)||!!(this.L&&this.L.id==='line'&&typeof Campaign!=='undefined'&&(Campaign.clock||0)>=163800),dead=(x,z)=>{const v=Math.sin(x*91.7+z*47.3)*43758.5453;return lock&&v-Math.floor(v)<.25;};
     return [
       (x,z,k)=>{const n=1+Math.floor(k*3);let c;for(let i=0;i<n;i++){const cx=x+(i%2)*.8,cy=.39+Math.floor(i/2)*.8,cz=z+(i===1?.2:0);c=this.box(cx,cy,cz,.76,.76,.76,D,true,{hp:2});this.box(cx,cy+.4,cz,.84,.05,.84,D,false,{supports:[c]});
         for(const s of [-1,1])for(const dy of [-.18,.18])this.box(cx,cy+dy,cz+s*.39,.78,.08,.03,D,false,{supports:[c]});} // (crates: slats, a lid lip)
         if(k>.4){const l=this.box(x,.86+Math.floor((n-1)/2)*.8,z,.3,.08,.2,'amber',false,{supports:[c]});this.glowAt(x+.4,1.4,z+.6,4,'#ffc47a',l);}}, // (a work lamp left on them)
-      (x,z,k)=>{const v=this.box(x,1,z,1,2,.8,D,true,{hp:4});this.box(x,2.04,z+.05,1.06,.1,.9,D,false,{supports:[v]});const f=this.sign(k<.5?'DRINKS':'NOODLES',x,1.15,z+.42,.78,1.2,k<.5?'#7adae6':'#ffb65c',0,false,v); // (its front a lit face, not a lamp: as glow it blew out up close)
-        this.box(x,.35,z+.42,.5,.14,.04,D,false,{supports:[v]});this.pool(x,.045,z+1,2.2,k<.5?'#7adae6':'#ffb65c',f,3);}, // (a vending machine: its panel the light)
+      (x,z,k)=>{const v=this.box(x,1,z,1,2,.8,D,true,{hp:4});this.box(x,2.04,z+.05,1.06,.1,.9,D,false,{supports:[v]});const off=dead(x,z),f=this.sign(k<.5?'DRINKS':'NOODLES',x,1.15,z+.42,.78,1.2,off?'#23272e':k<.5?'#7adae6':'#ffb65c',0,false,v); // (its front a lit face, not a lamp: as glow it blew out up close)
+        this.box(x,.35,z+.42,.5,.14,.04,D,false,{supports:[v]});if(!off)this.pool(x,.045,z+1,2.2,k<.5?'#7adae6':'#ffb65c',f,3);}, // (a vending machine: its panel the light)
       (x,z,k)=>{for(const dz of [-.55,.55])this.cyl(x,.35,z+dz,.35,.05,D,false,{rz:Math.PI/2});this.beam([x,.35,z-.55],[x,.85,z+.05],.05,D);this.beam([x,.85,z+.05],[x,.35,z+.55],.05,D);this.beam([x,.85,z+.05],[x,.85,z-.35],.05,D);this.box(x,.92,z-.4,.1,.05,.25,D,false);this.beam([x-.25,1,z+.5],[x+.25,1,z+.5],.04,D);}, // (a bike: wheels, frame, bars)
       (x,z,k)=>{const p=this.box(x,.4,z,1.6,.8,.8,D,true,{hp:3});this.box(x,.82,z,1.7,.05,.9,D,false,{supports:[p]});for(let i=0;i<6;i++)this.beam([x-.6+i*.24,.82,z],[x-.75+i*.3,1.4+(i%3)*.3,z+(i%3-1)*.2],.035,D,p);const u=this.attached(p,x,.86,z+.43,1.3,.03,.03,'dim');this.glowAt(x,1.3,z+.8,3,'#e0a868',u);}, // (a planter, its uplight)
       (x,z,k)=>{for(let i=0;i<3;i++){const b=this.cyl(x+i*.72,.5,z,.3,1,D,true,{hp:2});this.cyl(x+i*.72,1.02,z,.33,.05,D,false,{supports:[b]});}}, // (bins, their lids)
@@ -772,7 +777,7 @@ const TownArt = {
       (x,z,k)=>{for(let i=0;i<3;i++){const b=this.cyl(x,.45,z-1.2+i*1.2,.16,.9,D,true,{hp:6});this.cyl(x,.93,z-1.2+i*1.2,.19,.06,D,false,{supports:[b]});}}, // (bollards)
       (x,z,k)=>{const l=this.box(x,1.1,z,.7,2.2,1.8,D,true,{hp:5});for(let i=0;i<6;i++)this.box(x+.36,.5+Math.floor(i/2)*.65,z-.45+(i%2)*.9,.02,.56,.8,D,false,{supports:[l]});const sc=this.attached(l,x+.37,1.75,z+.45,.02,.22,.3,'blue');this.glowAt(x+.9,1.6,z+.4,2.5,'#7adae6',sc);}, // (parcel lockers: their doors, one screen on)
       (x,z,k)=>{const c=this.box(x,.75,z,.9,.7,1.6,D,true,{hp:3});for(const dz of [-.55,.55])this.cyl(x+.5,.3,z+dz,.3,.06,D,false,{rz:Math.PI/2});for(const dz of [-.7,.7])this.box(x-.35,1.55,z+dz,.05,1.1,.05,D,false,{supports:[c]});this.box(x-.1,2.12,z,1.3,.05,1.8,D,false,{supports:[c],rz:.15});
-        const lt=this.box(x-.1,1.85,z,.18,.22,.18,'amber',false,{supports:[c]});this.glowAt(x+.4,1.6,z,4.5,'#ffc47a',lt);}, // (a cart: wheels, its canopy, its lantern)
+        const lt=this.box(x-.1,1.85,z,.18,.22,.18,lock?'metal':'amber',false,{supports:[c]});if(!lock)this.glowAt(x+.4,1.6,z,4.5,'#ffc47a',lt);}, // (a cart: wheels, its canopy, its lantern)
     ];
   },
   // A street stall open at night (x, z; side: which side of the street it stands, its counter facing the middle): the counter, a canopy, bulbs
@@ -1057,7 +1062,7 @@ const TownArt = {
     {const rod=this.box(-15,6.6,13.6,.05,4.4,.05,'metal',false),head=this.box(-15,4.35,13.6,.32,.14,.32,'metal',false,{supports:[rod]});this.attached(head,-15,4.27,13.6,.22,.02,.22,'amber');this.pool(-15,.045,14.5,1.5,'#ffc47a',head,3.8);this.glowAt(-15,1.5,13.9,2.2,'#ffc47a',head);this.glowAt(-15,.9,14.6,2.4,'#ffc47a',head);TownHaze.cone(-15,4.25,13.6,4.2,.55,'#ffc47a',head,this.lights[this.lights.length-1]);}
     const vend=this.box(9.5,1.1,-3,1.2,2.2,.9,'metal');this.attached(vend,9.5,1.3,-2.53,.6,1.1,.04,'blue');this.pool(9.5,.045,-1.9,1.2,'#7adae6',vend,2.4);
     // the board: every line suspended
-    const board=this.sign('TOMBAUGH / DEPARTURES',0,11,29,29,2.2);this.pool(0,.045,25,7,'#ffcf95',board);this.glowAt(0,9.5,27.5,16,'#ff9a6a',board); // (the board a light up high, the polished floor's mirror has something to hold: the art lane, 2026-11-09)
+    const board=this.sign('TOMBAUGH / DEPARTURES',0,11,29,29,2.2);this.glowAt(0,9.5,27.5,11,'#b06a4a',board); // (the board a light up high, the polished floor's mirror has something to hold: the art lane, 2026-11-09; a notch down after the first hour's run, and no pool under it: at 16 m and full, with a 7 m pool, it lifted the floor under it to 49% mean, the route's brightest, out of family; a board 11 m up throws no hot spot, and the floor mirror carries it now)
     [['07:40  MARS / ARES PORT','SUSPENDED'],['09:15  EUROPA','SUSPENDED'],['11:00  EARTH / LUNA RELAY','SUSPENDED'],['12:30  MARS / ARES PORT','SUSPENDED']].forEach(([a,b],i)=>{this.sign(a+'   '+b,0,8.9-i*.95,29.05,22,.8,i===3?'#ffd9a0':'#ff8a6a',0,false,board);});
     {const sus=this.sign('ALL DEPARTURES SUSPENDED',0,10,-34,29,2,'#ffb08a');this.glowAt(0,9.5,-32.5,14,'#ffb08a',sus);}this.sign('12:16',0,6.6,-33,7,1.3,'#ffe0ba',0,true);
     for(const side of [-1,1]){this.arch(side*21,0,-47,12,8,'cream');this.sign(side<0?'01 / EARTH':'02 / MARS',side*21,7,-46,12,1);const sh=this.box(side*21,2.6,-47.4,10.6,5.2,.3,'metal',true,{hp:6});this.attached(sh,side*21,5.4,-47.2,10.6,.12,.12,'red');this.sign('GATE CLOSED',side*21,2.4,-47.2,6,.7,'#ff6a5a',0,false,sh);this.pool(side*21,.045,-45,6,'#ff5a46',sh);}
