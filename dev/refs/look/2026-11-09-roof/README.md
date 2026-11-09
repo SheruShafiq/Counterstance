@@ -6,7 +6,9 @@
 
 **Frames:** `before_after.jpg` shows the street view, then the roof in play at 00:12.
 
-**The 00:12 frame's grey** is not this pass. HQ is finding its owner: `Campaign.start` at 00:12 (clock 173520), explore off, plus 10 s.
+**The 00:12 frame's grey** was the probe's own fault: it let the hero die (roof.js starts Vee at 15% by design, and `PG.invulnerable`
+holds only in the Playground), and the death screen greyed the frame (QA 0516afe8). `inplay_hp_kept.jpg` shows it re-shot with the hp
+kept full: colour.
 
 **The floor** (measurements.txt): solo mean 30.8 / 34.6% (HEAD 32.5 / 35.1%); co-op 29.9-36.3%, under 15% at most 2.7%.
 

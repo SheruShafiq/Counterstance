@@ -18,7 +18,9 @@ they're as they were. The hierarchy comes from the stalls' bulbs and the sirens 
 - `sirens.jpg`: the turn at +0.2 s and +0.45 s, the fight at +8 s, passed at +26 s.
 - `beside_opening_shot.jpg`.
 
-The +26 s frame's grey is the scene's own (`Day2`), not this pass.
+The +26 s frame first came out grey: the probe let the hero die (`PG.invulnerable` holds only in the Playground), so the death screen
+greyed it (HQ and Claude Work found it, QA 0516afe8). Re-shot with the hero's hp kept full; `sirens.jpg` is the new set. The red at +26 s
+is the hurt flash from the hits still taken.
 
 **Not checked:**
 - the sirens heard against their light (the sound is the scene's own `siren()`);
