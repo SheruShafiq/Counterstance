@@ -81,7 +81,9 @@ class CastShape {
 // The template is a hero's skin bind (dress.js suitBind: its vertices, triangles and ring weights, its bind pose's joints). Each ring maps
 // to the cast's bones by its part and how far along its limb it lies (the elbow and the knee blended); each vertex is read in its main
 // bone's frame on the hero's bind and set in the person's, its length along the bone and its girth across it scaled by the person's build
-// against the hero's. The hero's head (past its body's triangles) is left out: a person has a plain head of their own.
+// against the hero's. The hero's head is left out (a person has a plain head of their own), never the neck: the bind keeps the neck's triangles
+// after its body's (so first person can leave them out), and a template of the body's alone drew every person headless on a gap, the head
+// floating over the collar, worst hunched or looking down (HQ, 2026-11-09, the birth's dad).
 const CAST_TPL = {};
 function castTemplate(who) {
   if (CAST_TPL[who]) return CAST_TPL[who];
@@ -93,7 +95,7 @@ function castTemplate(who) {
   for (let v = 0; v < n; v++) { const agg = {}; for (let e = 0; e < B.cnt[v]; e++) for (const [bn, w] of ringB[B.ii[v * 6 + e]]) agg[bn] = (agg[bn] || 0) + w * B.ww[v * 6 + e];
     const L = Object.entries(agg).filter(([, w]) => w > 0.01); W.push(L); main[v] = L.reduce((q, r) => r[1] > q[1] ? r : q)[0]; }
   const M = {}, inv = {}, len = {}; for (const k of CAST_BONES) { M[k] = castBoneMatrix(J, k, flip, new THREE.Matrix4()); inv[k] = M[k].clone().invert(); const [a, c] = castBoneEnds(J, k); len[k] = a.distanceTo(c); }
-  return (CAST_TPL[who] = { who, b, B, J, par, W, main, inv, len, tris: B.nBody });
+  return (CAST_TPL[who] = { who, b, B, J, par, W, main, inv, len, tris: B.idx.length / 3 });
 }
 // the person's girth against the hero's, per bone, along it (HQ, 2026-10-28: "Girth by anatomy, not uniformly. A heavy man is thick in the
 // torso, the neck, the upper arms and the thighs. His forearms, wrists, hands, calves and ankles stay near normal ... so the hero's tapers
@@ -128,7 +130,9 @@ function castHeight(X) { return X.Jb.head.y * 15 / 14.1; } // (the head's middle
 // lane, 2026-11-08: the head was 7 of a look's 13-17 ms)
 function* castSheetHeadSteps(S, X, H, col) {
   if (X.hv) H = castHeadVar(H, X.hv); // (a person's own head, CS-191's variety; the named people keep theirs)
-  const L = castHeight(X) / 15 * (X.headK || 1), HL = X.L.head, g = new THREE.SphereGeometry(1, 30, 22), P = g.attributes.position, C = new THREE.Color(col), d = new THREE.Vector3(), Q = [0, 0, 0], base = S.p.length / 3;
+  const L = castHeight(X) / 15 * (X.headK || 1), HL = X.L.head, g = S.lod ? new THREE.SphereGeometry(1, 26, 20) : new THREE.SphereGeometry(1, 30, 22), P = g.attributes.position, C = new THREE.Color(col), d = new THREE.Vector3(), Q = [0, 0, 0], base = S.p.length / 3;
+  // (a look over the vertex cap, built again: the same envelope on a coarser march, 567 points for 713; the neck's 60 or so put nine looks
+  // in 400 over, 2026-11-09)
   for (let i = 0; i < P.count; i++) { d.set(P.getX(i), P.getY(i), P.getZ(i)).normalize(); headPoint(H, d.x, d.y, d.z, Q); _cX.set(-Q[0] * L, HL + Q[1] * L, Q[2] * L).applyMatrix4(X.B.head); S.vert(_cX.x, _cX.y, _cX.z, null, [[X.i.head, 1]], C, 0); if ((i & 63) === 63) yield; }
   const ix = g.index.array; for (let t = 0; t < ix.length; t++) S.ix.push(base + ix[t]); X.headL = L; X.H = H; g.dispose(); return L;
 }
