@@ -130,6 +130,18 @@ const Player = {
     if (this.state !== 'dead' && this.state !== 'release' && Input.take('parry', 0.1)) this.tryParry();
     if (this.state === 'gather') this.gatherReal(dtReal);
     this.drawBeams();
+    this.airDrive(dtReal);
+  },
+  // The blade's air (audio.js bladeAir): while a cut that had the old swing's tick is on, the tip's speed against the hero's own body,
+  // every frame of real time, so a hit's freeze stops the air where the blade stops. Smoothed over ~12 ms: a frame between two steps of
+  // the simulation reads no travel.
+  airDrive(dtReal) {
+    const at = this.attack, on = this.state === 'attack' && at && !at.def.snd && this.def.blade && this.J && dtReal > 0;
+    if (!on) { if (this.airTip) { this.airTip = null; this.airV = 0; Sound.bladeAir(0); } return; }
+    const J = this.J, x = J.tip.x - this.x, y = J.tip.y - this.y, z = J.tip.z - this.z, p = this.airTip;
+    if (!p) { this.airTip = [x, y, z]; this.airV = 0; return; }
+    const v = Math.hypot(x - p[0], y - p[1], z - p[2]) / dtReal; p[0] = x; p[1] = y; p[2] = z;
+    this.airV += (v - this.airV) * (1 - Math.exp(-dtReal / 0.012)); Sound.bladeAir(this.airV);
   },
 
   // ═══ simulation half ═══════════════════════════════════════════════════════
@@ -313,7 +325,7 @@ const Player = {
       if (carrySpeed > 1) this.yaw = Math.atan2(this.vx, this.vz);
       if (def.boost) { const sp = Math.max(carrySpeed, def.boost); this.vx = Math.sin(this.yaw) * sp; this.vz = Math.cos(this.yaw) * sp; }
       this.anim.play(A[def.clip], def.boost ? 1.4 : 1.15);
-      Sound.say(def.snd || 'swing', { c: def.cut, p: def.power }); this.attack.swung = true; this.squash(0.9);
+      Sound.say(def.snd || 'swing', { c: def.cut, p: def.power, air: this.def.blade && !def.snd ? 1 : 0 }); this.attack.swung = true; this.squash(0.9);
       FX.slashLine(this.x, this.y + 0.4, this.z, this.x + this.vx * 0.12, this.y + 2, this.z + this.vz * 0.12, { color: '#fff', width: 0.05, life: 0.18 });
       if (def.boost) { FX.dust(this.x, this.y, this.z, 10, { dir: [-Math.sin(this.yaw), -Math.cos(this.yaw)], speed: 5 }); Cam.punchZoom(-0.05); }
       return;
@@ -351,7 +363,7 @@ const Player = {
     if (!at.swung && at.t >= (def.swing ?? def.active[0] - 0.03)) {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
-      Sound.say(def.snd || 'swing', { c: def.cut, p: def.power }); this.squash(def.finisher ? 0.86 : 0.93);
+      Sound.say(def.snd || 'swing', { c: def.cut, p: def.power, air: this.def.blade && !def.snd ? 1 : 0 }); this.squash(def.finisher ? 0.86 : 0.93);
       if (!this.onGround && AIR_STRING.includes(at.key)) this.airCuts = (this.airCuts || 0) + 1; // no hop: you hang by connecting (below), and a miss falls
     }
     if (def.hop && !at.hopped && at.t >= def.hop) { at.hopped = true; this.vy = 5.5; this.onGround = false; }

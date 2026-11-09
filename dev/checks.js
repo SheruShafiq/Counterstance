@@ -966,7 +966,7 @@ check('doorMuted', () => {
 });
 
 check('soundSpam', () => {
-  const SET = new Set(['init', 'now', 'guard', 'tickAmbience', 'setMuted', 'setVolume', 'setPulse', 'musicIn', 'strainHold', 'slideScrape', 'rushHum', 'diveDrone', 'lift', 'wind', 'grappleReel', 'thunderHum', 'starHum', 'flameBed', 'beamGrind', 'abilityTick', 'gatherStop', 'setAmbience', 'deepPrepare', 'prebake', 'muffle', 'unmuffle', 'restoreMix', 'uiOut', 'pulseClock']);
+  const SET = new Set(['init', 'now', 'guard', 'tickAmbience', 'setMuted', 'setVolume', 'setPulse', 'musicIn', 'strainHold', 'slideScrape', 'rushHum', 'diveDrone', 'lift', 'wind', 'grappleReel', 'bladeAir', 'thunderHum', 'starHum', 'flameBed', 'beamGrind', 'abilityTick', 'gatherStop', 'setAmbience', 'deepPrepare', 'prebake', 'muffle', 'unmuffle', 'restoreMix', 'uiOut', 'pulseClock']);
   const bad = [], rep = [];
   for (const hero of ['vee', 'clyde']) { // (Vee's motion pass is her plain behaviour since 2026-10-17: one Vee)
     const win = {}, orig = {}; let gt = 0, hush = 0, sd = 0;
@@ -2223,6 +2223,32 @@ check('stutter', () => {
 
 // ── The live mixer (CS-232): a kind of sound muted is never played, a solo plays only its kind, a stop always gets through, the
 // last sounds are listed by name; nothing is wrapped before the mixer opens (js/mixer.js) ──
+// The blade's air (2026-11-09, audio.js bladeAir, player.js airDrive): the held voice a cut drives with its tip's speed, in place of the old
+// 40 ms tick. It must follow the blade (its loudest frame the blade's fastest), let go when the cut ends, keep the old tick quiet for the
+// one who swings, stay out of a hero with no blade, and sit well under a hit.
+check('bladeAir', async () => {
+  const bad = [], b0 = Settings.v.bakeSfx, air0 = Sound.bladeAir, say0 = Sound.say; let fr = 0; const calls = [], said = [], tipV = [];
+  Sound.init(); Sound._force(true);
+  Sound.bladeAir = function (v) { calls.push([fr, v || 0]); return air0.apply(this, arguments); };
+  Sound.say = function (n, o) { if (n === 'swing') said.push(o && o.air ? 1 : 0); return say0.apply(this, arguments); };
+  try {
+    const P = fresh(); P.setHero('vee', true); __run(0.3); let tp = null; tap('Mouse0');
+    __run(0.75, (i) => { fr = i; const J = P.J, q = [J.tip.x - P.x, J.tip.y - P.y, J.tip.z - P.z]; tipV.push(tp && P.state === 'attack' ? Math.hypot(q[0] - tp[0], q[1] - tp[1], q[2] - tp[2]) * 60 : 0); tp = q; });
+    const peak = calls.reduce((a, c) => (c[1] > a[1] ? c : a), [0, 0]), tipAt = tipV.indexOf(Math.max(...tipV)), last = calls[calls.length - 1];
+    if (!(peak[1] > 50)) bad.push(`the air's fastest ${peak[1].toFixed(0)} m/s (a cut's tip passes 50)`);
+    if (Math.abs(peak[0] - tipAt) > 2) bad.push(`the air peaks on frame ${peak[0]}, the blade on ${tipAt}`);
+    if (!last || last[1] !== 0 || P.state === 'attack') bad.push(`not let go after the cut (${last ? last[1].toFixed(1) : 'no call'}, ${P.state})`);
+    if (!said.length || said.some((a) => !a)) bad.push(`the old tick not kept quiet for the one who swings (${said.join(',') || 'never asked'})`);
+    const veeCalls = calls.length; calls.length = 0; P.setHero('clyde', true); __run(0.2); tap('Mouse0'); __run(0.5);
+    if (calls.some((c) => c[1] > 0)) bad.push(`a hero with no blade drove it (${calls.length} calls)`);
+    P.setHero('vee', true); Settings.v.bakeSfx = false;
+    const drive = [0, 40, 120, 120, 30, 0].map((v, i) => [0.2 + i / 60, () => air0.call(Sound, v)]);
+    const a = await Sound._renderTimeline(drive, 0.8, { raw: true }), h = await Sound._renderTimeline([[0.2, () => Sound.say('hit', {})]], 0.8, { raw: true }), q = await Sound._renderTimeline([[0.2, () => air0.call(Sound, 8)]], 0.5, { raw: true });
+    if (!(a.peak > -32 && a.peak < h.peak - 9)) bad.push(`its peak ${a.peak} dBFS against a hit's ${h.peak} (heard, and 9 dB or more under)`);
+    if (q.peak > -90) bad.push(`a blade at 8 m/s sounds (${q.peak} dBFS)`);
+    return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `Vee's cut drives it ${veeCalls} frames, fastest ${peak[1].toFixed(0)} m/s on frame ${peak[0]} (the blade's own fastest: ${tipAt}); let go at the cut's end; the old tick quiet for her, sent as before; Clyde never drives it; ${a.peak} dBFS against a hit's ${h.peak}${errsOut()}` };
+  } finally { Sound.bladeAir = air0; Sound.say = say0; Sound._force(false); Settings.v.bakeSfx = b0; Player.setHero('vee', true); }
+});
 check('mixer', () => {
   const bad = [], wrapped0 = Mixer.wrapped; fresh(); Game.startPlayground(9); __run(0.3);
   Mixer.open(); if (wrapped0) bad.push('wrapped before it opened');

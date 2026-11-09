@@ -6,6 +6,13 @@ to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026
 
 
 
+## The blade's air (2026-11-09; CS-050)
+
+Production, any fight as Vee. Her cuts no longer make the old tick before the hit: the air follows the blade, rising into the cut,
+loudest on its fastest frame, softer for a thrust than for a slash, cut short when a hit stops the blade. Judge by ear whether each
+cut sounds like the cut you see, and its level against the hits (a whiff should sit well under a hit). In co-op your partner still
+hears the old tick.
+
 ## The birth's colour flood (2026-11-07; CS-030)
 
 Production, New campaign, the birth. When the baby's eyes find its mother, her face fills the frame (drawn: eyes closed, smiling)

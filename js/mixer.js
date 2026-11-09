@@ -13,7 +13,7 @@ const Mixer = {
     ['tell', "Enemies' warnings", /glint|enemySwing|pierceTell|thunderWarn|whistle|warn|enemyBlock|beamCharge|barrageCharge|fireball/i],
     ['hit', 'Hits, deaths, breaks', /hit|death|kill|felled|stagger|postureBreak|explo|debris|brutalTear|finisher|mercy|hurt|flyerDown|dropBoom|gasBurst|rumble|boom|crash/i],
     ['counter', 'Counters and charges', /gather|^release|iaiRelease|^tier|charge|^star|thunder|kagura|dragon|flame|streak|strain|halo|void|elim|chain|light(Spray|Tag)|taiko|jackpot|merged/i],
-    ['attack', 'Your attacks', /swing|slash|cut|cleave|gunshot|sniper|bolt|blast|beam|zap|sheath|flash|reload|pump|shell|meathook|boot/i],
+    ['attack', 'Your attacks', /swing|bladeAir|slash|cut|cleave|gunshot|sniper|bolt|blast|beam|zap|sheath|flash|reload|pump|shell|meathook|boot/i],
     ['move', 'Movement', /jump|land|dash|slide|dive|wave|rush|wind|grapple|yank|apex|sonic|cloud|slam|jet|inStep|lift|airLunge|wheel|reel|step|flip|wallKick|dodge/i],
     ['ability', 'Abilities and the partner', /ability|mend|revive|partner|shield|lance|surge/i],
     ['ui', 'Menus and the HUD', /^ui$|lockOn|lockSwitch|chirp|tick$|title/i],

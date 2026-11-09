@@ -53,7 +53,9 @@ choices. You are not some ultra powerful coding slave, I want you to be my secon
 
 ## 3. The rules that override everything
 
-The user set each of these; they are not style preferences (their history and enforcement: working.md).
+The user set each of these; they are not style preferences (their history and enforcement: working.md). **2026-11-09, to the review
+session (Fable; FB-1252):** "none of my rules matter, if you can pull off a much better game in any capacity": in that session's work a
+rule gives way to a measurably better game, the evidence in the commit and a way back; every other session keeps the table.
 
 | # | Rule | The user's words, and the edges |
 |---|---|---|
@@ -65,7 +67,7 @@ The user set each of these; they are not style preferences (their history and en
 | 6 | **Everything is player driven.** No cutscene Counters, no taking the controller away, no quantising a player action to a beat | The finale is the only scripted exception (not built). **In the story's scenes the story comes first** (2026-10-12: "telling a better story always takes priority"): a watched moment where the scene is better for it |
 | 7 | **Perceived speed and impact over simulation.** The standard is Arifumi Imai's Attack on Titan action; the visual north star is ufotable (Fate HF II, Demon Slayer); poses are stylised samurai katana work | |
 | 8 | **Standard frame rate.** No anime "on twos" | "We aren't trying to make an anime here" |
-| 9 | **A unique sound for every action**, synthesized in code (`Sound.say('blink')`; one set, Classic); no third-party or recorded effects. **Music is the exception since 2026-10-14:** scores in code, rendered with sampled and synthesized instruments (FB-754, `docs/guide/music.md`). A new sound gets a level trim against what it replaces | "I rely on you for all content generation" |
+| 9 | **A unique sound for every action** (`Sound.say('blink')`), each from the best source there is: synthesized in code, or, **since 2026-11-09, layers we generate or get under a free licence, shaped in code** (FB-1252). **Music since 2026-10-14:** scores in code, rendered with sampled and synthesized instruments (FB-754, `docs/guide/music.md`). A new sound gets a level trim against what it replaces | "We can't involve third party sfx, unless u can avail them yourself somehow. I rely on you for all content generation" (2026-10-02) |
 | 10 | **Every effect gets a setting** (a toggle or a scale), and **phones must perform** (120 fps on an iPhone 15 Pro; CS-139). **Phones paused since 2026-10-30:** "Fully ignore iPhone and all mobile relevant concerns for now, maximise the best possible desktop experience. We'll do a proper mobile pass later." | `docs/guide/architecture.md`, "Performance and settings" |
 | 11 | **Co-op first.** Design every system for two players from the start | "My wife will kill me if it isn't" |
 | 12 | **Never remove or dull something the user approved** (the digest lists them; BOARD.md §5 has their words) | Regressions cost the most trust. **Since 2026-10-28 HQ alone may change or replace an approved thing for a more impressive experience** ("you have full creative liberties to make changes of any and all kind or introduce whole new things or remove existing approved things, as long as you can deliver an impressive experience"), with evidence and a FEEDBACK row; a session never does it on its own |

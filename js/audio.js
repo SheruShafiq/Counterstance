@@ -278,7 +278,7 @@ registerProcessor('cs-tp', CsTp);`;
     [2, /^(enemy|glint|pierceTell|thunderWarn|whistle|fireball|beamCharge|beamFire|barrageCharge|gunshot|stagger|reflect|deflected)/],
     [3, /^(step|land|jump|apex|lift|cloud|dash|flip|wallKick|slide|chip_|break_|debris|rumble|scrape_|roll_|town_|collapse|wallBreak|explosion|explode|chainRattle|shell|reload|dryFire|gunFold|gunTap|gunCheck|gunShoulder|shoulderRoll|prop|inStep|dodgeRead|flowEnd|sheath|chiburi|swordFlick|glintSky|lightning|thunderFar|blastFar|mendTick|lockOn|lockSwitch)/]];
   const NOVOICE = new Set(['setAmbienceLevel', 'ui', 'uiOut', 'renderTake', 'pulseClock', 'init', 'deepPrepare', 'prebake', 'bakeStats', 'setPulse', 'setMuted', 'setVolume', 'now', 'guard', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'restoreMix', 'tickAmbience', 'setAmbience', 'partner', 'taiko',
-    'slideScrape', 'wind', 'rushHum', 'strainHold', 'diveDrone', 'lift', 'grappleReel', 'cycleEngine', 'thunderHum', 'starHum', 'flameBed', 'gatherStart', 'gatherStop', 'beamGrind', 'bladeDrag', 'beatFlareEnd', 'musicIn']); // (held beds, the mix's own controls)
+    'slideScrape', 'wind', 'rushHum', 'strainHold', 'diveDrone', 'lift', 'grappleReel', 'cycleEngine', 'thunderHum', 'starHum', 'flameBed', 'gatherStart', 'gatherStop', 'beamGrind', 'bladeDrag', 'bladeAir', 'beatFlareEnd', 'musicIn']); // (held beds, the mix's own controls)
   const VLIM = [6, 12, 10, 8]; let VTOT = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 24 : 32; // (wave-mix.js: the busiest second of a wave-5 fight sits well under these; a phone holds them)
   const rankOf = (() => { const m = new Map(); return (n) => { let r = m.get(n); if (r === undefined) { r = NOVOICE.has(n) ? -1 : 1; for (const [k, re] of RANK) if (re.test(n)) { r = k; break; } m.set(n, r); } return r; }; })();
   const voxOf = new WeakMap(), rkOf = new WeakMap(); let curV = null; const voxN = { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } };
@@ -580,6 +580,7 @@ registerProcessor('cs-tp', CsTp);`;
     const a = AGENT_PANE || (Settings.get('muteAway') && !document.hasFocus());
     if (a !== away) { away = a; if (master && !muted) master.gain.setTargetAtTime(a ? 0 : Settings.get('volume'), ctx.currentTime, 0.06); }
     if (started && !muted) watch();
+    airIdle(ctx.currentTime);
     if (toCut.length && !(ctx.currentTime - (ctx.__swept || 0) < 0.25)) sweep(ctx, ctx.currentTime);
     if (!playing) { lowT = lpT = 0; return; }
     cgLead();
@@ -1520,6 +1521,36 @@ registerProcessor('cs-tp', CsTp);`;
     const t = now(); const d = out('sfx', pan);
     noise({ t, a: 0.012, d: 0.1 + power * 0.05, gain: 0.55 + power * 0.15, dest: d, filter: 'bandpass', f: 2800, f2: 500, q: 1.6 });
     tone({ type: 'sine', f: 900, f2: 300, t, a: 0.005, d: 0.08, gain: 0.05, dest: d });
+  }
+  // The blade's air (2026-11-09; the user: "more diverse, punchier impactful sounds"; dev/refs/lanes/2026-11-09-fable-review.md). The swing
+  // above is one 40 ms tick of noise fired 100 ms before the hit, the same for every cut. A blade's air is loudest where the blade is
+  // fastest, so this one is driven by the picture: every frame a cut hands over its tip's speed against the hero's own body (player.js
+  // airDrive) and a held voice follows it. Four bands of pink noise, a different noise in each ear, at fractions of the tip's pitch (the
+  // steel near the hilt moves slower and sounds lower: the idea of Selfridge, Moffat and Reiss's sword model, 2017, not its numbers); the
+  // pitch climbs with the speed, the level with its power. It rises into the cut, peaks on the blade's fastest frame and is gone when the
+  // blade stops, so a hit's freeze cuts it at the contact, as the films' whoosh is cut (RESEARCH, Combat Gods standard 19), and every
+  // cut sounds like itself with nothing written per cut. The one who swings keeps the old tick quiet (say's `air`); a partner still hears
+  // the tick, as before (their own air, from the puppet's blade, is not built).
+  const AIR_BANDS = [[0.28, 2.2, 0.9], [0.5, 2.4, 1], [0.78, 2.6, 0.8], [1, 3, 0.55]], AIR_V0 = 9, AIR_V1 = 120, AIR_G = 0.7;
+  let airV = null;
+  function bladeAir(v = 0) {
+    if (!ok()) return; const t = now();
+    if (airV && airV.c !== ctx) airV = null;
+    if (!airV) {
+      if (!(v > AIR_V0)) return;
+      const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = pink; src.loop = true; g.gain.value = 0;
+      const fs = AIR_BANDS.map(([k, q, a]) => { const f = ctx.createBiquadFilter(), bg = ctx.createGain(); f.type = 'bandpass'; f.Q.value = q; f.frequency.value = 600 * k; bg.gain.value = a; src.connect(f); f.connect(bg); bg.connect(g); return f; });
+      g.connect(sfx); src.start(t, Math.random() * 1.5); airV = { c: ctx, src, g, fs, at: t, on: true };
+    }
+    const W = airV, k = clamp01((v - AIR_V0) / (AIR_V1 - AIR_V0)), lvl = AIR_G * Math.pow(k, 1.7), ft = clamp(260 + 34 * v, 300, 5600); W.at = t; W.on = true;
+    glide(W.g.gain, lvl, t, lvl > (W.g.gain._glide || 0) ? 0.006 : 0.018);
+    if (k > 0) for (let i = 0; i < W.fs.length; i++) glide(W.fs[i].frequency, ft * AIR_BANDS[i][0], t, 0.01);
+  }
+  // (guard, every frame) nobody driving it for 0.15 s: it lets go; a second of that and the voice itself goes
+  function airIdle(t) {
+    const W = airV; if (!W || W.c !== ctx) return;
+    if (W.on && t - W.at > 0.15) { W.on = false; W.g.gain._glide = 0; W.g.gain.cancelScheduledValues(t); W.g.gain.setTargetAtTime(0, t, 0.02); }
+    if (t - W.at > 1.2) { airV = null; try { W.src.stop(); W.src.disconnect(); W.g.disconnect(); } catch (e) { /* gone */ } }
   }
   const CUT_VOICE = [1, 1.12, 0.9, 1.06, 0.8]; let crackRR = 0;
   function slashHit({ pan = 0, power = 1, stop = 0, cut = 0, chain = 0, punish = false, seq = 0 }) {
@@ -3390,7 +3421,7 @@ registerProcessor('cs-tp', CsTp);`;
     drag.lp.frequency.setTargetAtTime(1800 + 4200 * k, t, 0.05); deepN.bladeDrag = (deepN.bladeDrag || 0) + 1;
   }
   function say(name, o = {}) {
-    if (!ok()) return; if (CG_SAY[name] && cgOn()) return CG_SAY[name](o); if (name === 'bladeDrag') return dragTick(o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = !OWN.has(name);
+    if (!ok()) return; if (name === 'swing' && o.air && !realSfx) return; if (CG_SAY[name] && cgOn()) return CG_SAY[name](o); if (name === 'bladeDrag') return dragTick(o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = !OWN.has(name);
     if (name in HOT && !baking()) return hot(name, classic ? 'c' : 'n', o, HOT[name]);
     if (classic) return e[0](o);
     trimDb = TRIM[name] || 0; wetK = Settings.get('sfxSpace'); try { e[1](o); } finally { trimDb = 0; wetK = 1; }
@@ -3440,7 +3471,7 @@ registerProcessor('cs-tp', CsTp);`;
     uiOut: () => (ctx ? out('sfx', 0) : null), pulseClock: () => ({ beat: BEAT, step: stepN, at: nextStep, tier: pulseTier }),
     init, _cutting, _sweep, LIFE, deepPrepare, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, setAmbienceLevel, get Ambience() { return Ambience; }, taiko, restoreMix, guard, get restores() { return restores; }, get toCut() { return toCut.filter((e) => e[2] === ctx).length; }, get cuts() { return cutN; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
-    parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
+    parry, whiff, rust, block, swing, bladeAir, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
@@ -3450,7 +3481,7 @@ registerProcessor('cs-tp', CsTp);`;
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     cycleEngine, cycleBoost, cycleLand, cycleBump, cycleCrash, // (the cycle's: cycle.js)
     elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
-    say, timeCatch, get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
+    say, timeCatch, _air: () => (airV && airV.c === ctx ? { on: airV.on, level: airV.g.gain._glide || 0 } : null), get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
     get mixStats() { return { ...voxN, ducks: { ...voxN.ducks }, peakRank: voxN.peakRank.slice(), alive: ctx ? vlist().length : 0, limits: { rank: VLIM.slice(), total: VTOT } }; }, _mixReset: () => { Object.assign(voxN, { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } }); }, rankOf, weightOf, _duckTrace, _charged: (L) => { charged = { L, t: now() }; }, _mixTotal: (n) => { const w = VTOT; if (n) VTOT = n; return w; }, // (the checks and the Lab: a charge gathered to L, for the landing that spends it)
   };
   // every call from outside a voice of the mix (its rank, its limit, its ducks, its weight); the held beds and the controls pass straight through

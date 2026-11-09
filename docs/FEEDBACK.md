@@ -6,6 +6,16 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-09 (chat, to the review session, Fable 5.2): the review, the grant, "pursue everything"
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1250 | "I have been struggling to get good sfx, pose and animation work done ... properly analyse and highlight every single thing that we could improve to create the best possible game given the setup." | **done**: the review, dev/refs/lanes/2026-11-09-fable-review.md (measured: the master's two compressors flatten the mix; the play camera sees about 60% of each pose change, a side camera 90%; rule 9 was stricter than FB-032) |
+| FB-1251 | "why are all your screenshots so stretched horizantally" | **found**: the session's sheets were tall and narrow (landscape since); the weekly reel's stack really is squeezed 2:1 (dev/refs/qa-reel/2026-11-08/tools/reelcut2.sh:20), open for the QA lane |
+| FB-1252 | "Yes yes none of my rules matter, if you can pull off a much better game in any capacity, more diverse, punchier impactful sounds, sleeker, cooler, sick(er) animations or entire movesets maybe. Better higher quality or improved mix music? Better looking character models? Anything and everything is welcome." | **recorded** (AGENTS §3): in the review session's work a rule gives way to a measurably better game, the evidence in the commit and a way back; rule 9 allows generated or free-licence sound layers. **Built, to test** first: the blade's air (audio.js bladeAir, TO_TEST) |
+| FB-1253 | "it did slightly disappoint me that those three points were all you could come up with… really? ... Or were you tied by instructions from Agents.md?" | **owned**: partly the rules (short reports; rules 5, 9, 12 and 16 taken as walls), partly a review that never reached Clyde, the enemies, the music, the models or the world; the wider list given in chat |
+| FB-1254 | "Pursue everything, I expect alot from you, ignore all existing notions. go deep, scan every single thing, even archived stuff. I need you to crack the code here ... I have full faith that you can deliver me the game of my visions. What I have been picturing since 2022." | **in progress** (the review session): the blade's air (built); a duel view, the camera side-on when you lock, as the films are seen; real sound layers; the full scan of the archives and the origin threads |
+
 ## 2026-11-07 to 11-09 (chat, to HQ): the pace, Claude Work, and HQ's calls
 
 | # | Feedback | Status |
