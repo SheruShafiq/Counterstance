@@ -1099,6 +1099,13 @@ const TownArt = {
     this.box(0,32,-150,22,64,22,'dark',false);this.box(0,32,-138.9,1.1,62,.1,'blue',false);for(let y=10;y<64;y+=9)this.box(0,y,-138.9,22,.2,.1,'dim',false);this.cyl(0,66,-150,13,1.4,'blue',false);
     this.sign('REGIONAL HUB',0,12,-138.6,18,2,'#9ae6ef');
     this.core(-75,-185,1.15);
+    // the road's afternoon (the art lane, 2026-11-09, HQ's (a): the line runs 15:00 to 00:16 in one place): the reactor district past the
+    // hub on its day shift, its blocks' windows lit, the street's own towers' windows lit above the terraces (people kept in), and its grey work light down the street, until 18:30, when they go out (the fight
+    // after 18:17 under way); then only the checkpoints' floods and strobes. Intensity only, built up front (TownArt.during)
+    {const g=this.during(21600,66600),win=[];for(const side of [-1,1])for(let i=0;i<5;i++){const x=side*(30+(i%2)*10),z=-120-i*16,h=14+(i*5%3)*6;this.box(x,h/2,z,12,h,10,'dark',false);
+        for(let y=3;y<h-1;y+=2.4)for(let c=-1;c<=1;c++){const v=Math.sin((i*17+y*5+c*7+side*3)*12.9898)*43758.5;if(v-Math.floor(v)<.5)win.push([x+c*3.5,y,z+5.05,2,1,.04]);}}
+      for(let i=0;i<7;i++)for(const side of [-1,1])for(const y of [5.8,10])for(let dz=-6,j=0;dz<7;dz+=3,j++){const v=Math.sin((i*11+side*3+y*2+j*5)*12.9898)*43758.5,k=v-Math.floor(v);if(k>.3)win.push([side*16.84,y,75-i*25+dz,.04,1.4,2.4,.45+k*.55]);}
+      this.timedMesh(g,this.glowBoxes(win,'#b9c9dc'));for(const z of [70,30,-10,-50])this.glowAt(0,12,z,28,'#a9bcd0',g.p);}
   },
   // A plain block for the roof: walls in panels with their window bands, a roof of 2 m tiles at h (skip(x, z): a tile left out), what it hands back to stand on
   block(x,z,w,d,h,mat='stone',skip=null,lit='amber') {
