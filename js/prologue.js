@@ -433,7 +433,7 @@ const Prologue = {
   ahead() { const Q = this.aheadQ; if (DressAhead.q.length) { DressAhead.run(4); return; }
     if (Q && Q.length) { const [h, k] = Q.shift(); DressAhead.on = true; try { kidFigure(h, k).fig.dispose(); } finally { DressAhead.on = false; } return; }
     // (the wedding's guests: each look built into the cast's cache a frame at a time, Cast.warm, so the cut's Cast.group only places them)
-    const W = this.aheadLooks; if (W === true) { this.aheadLooks = wedLooks(); return; } if (W) { const L = W.shift(); if (L) Cast.warm(L[0], L[1], castPlaceNow()); if (!W.length) this.aheadLooks = null; return; }
+    const W = this.aheadLooks; if (W === true) { this.aheadLooks = wedLooks(); return; } if (W) { const L = W.shift(); if (L) Cast.warm(L[0], L[1], castPlaceNow()); else Cast.ahead(); if (!W.length && !CastAhead.q.length) this.aheadLooks = null; return; }
     // (then the next memory's place, the robot's yard or the wedding's chapel, built by the Streamer a slice a frame: World.load takes it at the
     // cut, js/streamer.js; it was 160 ms of each of those cuts)
     const P = this.aheadPlace; if (!P || typeof Streamer === 'undefined' || World.layout === P) return;

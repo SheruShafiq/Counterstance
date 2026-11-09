@@ -807,10 +807,16 @@ const Cast = {
   // a look built into the cache ahead of its first frame, with no figure (the seamless lane, 2026-11-05: Chapter 5's road spent 925 ms in
   // build0 on the frame after the hop): the same key Cast.person's figure will ask for in that place, so its build0 is a hit. who and opts
   // as Cast.person's (seed, trade, district, age, wear); place the campaign place it will stand in. Not the enemies (their dice are the
-  // order they were made in). Returns true when it built, false when the look was already there
-  warm(who, opts = {}, place = null) { const P = who === 'townsfolk' ? castTownsfolk(opts.seed || 1, opts) : CAST_PEOPLE[who]; if (!P) return false;
-    const n0 = CAST_LOOKC.built, stub = { kind: who, castOpts: { seed: opts.seed || 1, trade: opts.trade, district: opts.district, age: opts.age, wear: opts.wear }, build: BUILD[P.build], vseed: 0, place() {} };
-    _castPlace = place === null ? null : place || ''; try { CastFigure.prototype.build0.call(stub, { scale: P.scale, stancePose: A[P.stance] }); } finally { _castPlace = null; } return CAST_LOOKC.built > n0; },
+  // order they were made in). Queued on CastAhead and the queue moved on by WARM_MS (the cast lane, 2026-11-09: built in one go it was 22-37 ms
+  // a look under load, the prologue lane's measure); whoever warms keeps calling Cast.ahead() each frame until it says 0. now: built before
+  // it returns (a check, a cut that needs it this frame). Returns true when the look is new (queued or built), false when it was already there
+  warm(who, opts = {}, place = null, now = false) { const P = who === 'townsfolk' ? castTownsfolk(opts.seed || 1, opts) : CAST_PEOPLE[who]; if (!P) return false;
+    const key = CastAhead.push(who, opts, place === null ? castPlaceNow() : place || ''); if (!key || CAST_LOOKC.has(key)) return false;
+    if (now) { const i = CastAhead.q.findIndex((j) => j.key === key), j = i >= 0 && CastAhead.q.splice(i, 1)[0]; if (j) { _castPlace = j.place; try { if (j.it) while (!j.it.next().done); else castRun(castLookSteps(j.fig, j.ent, j.key)); } finally { _castPlace = null; } } } else CastAhead.run(this.WARM_MS);
+    return true; },
+  WARM_MS: 4,
+  // the warmed looks' queue moved on a slice (WARM_MS); how many are left
+  ahead() { return CastAhead.q.length ? CastAhead.run(this.WARM_MS) : 0; },
   // a small group with a relation, where a lane stands it (HQ's reset, 2026-11-06: a crowd spread evenly, each alone, read as extras; Fan Ho's
   // one figure against the light, Inside's crowds of one intent): 'talk' (two facing, open to the front, one talking with a hand), 'family'
   // (two adults and a child between them), 'queue' (n, opts.n, in a line behind x, z, facing yaw), 'smoker' (one alone, the ember), 'kerb'
