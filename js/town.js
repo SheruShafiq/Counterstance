@@ -1045,9 +1045,9 @@ const TownArt = {
     {const rod=this.box(-15,6.6,13.6,.05,4.4,.05,'metal',false),head=this.box(-15,4.35,13.6,.32,.14,.32,'metal',false,{supports:[rod]});this.attached(head,-15,4.27,13.6,.22,.02,.22,'amber');this.pool(-15,.045,14.5,1.5,'#ffc47a',head,3.8);this.glowAt(-15,1.5,13.9,2.2,'#ffc47a',head);this.glowAt(-15,.9,14.6,2.4,'#ffc47a',head);TownHaze.cone(-15,4.25,13.6,4.2,.55,'#ffc47a',head,this.lights[this.lights.length-1]);}
     const vend=this.box(9.5,1.1,-3,1.2,2.2,.9,'metal');this.attached(vend,9.5,1.3,-2.53,.6,1.1,.04,'blue');this.pool(9.5,.045,-1.9,1.2,'#7adae6',vend,2.4);
     // the board: every line suspended
-    const board=this.sign('TOMBAUGH / DEPARTURES',0,11,29,29,2.2);this.pool(0,.045,25,7,'#ffcf95',board);
+    const board=this.sign('TOMBAUGH / DEPARTURES',0,11,29,29,2.2);this.pool(0,.045,25,7,'#ffcf95',board);this.glowAt(0,9.5,27.5,16,'#ff9a6a',board); // (the board a light up high, the polished floor's mirror has something to hold: the art lane, 2026-11-09)
     [['07:40  MARS / ARES PORT','SUSPENDED'],['09:15  EUROPA','SUSPENDED'],['11:00  EARTH / LUNA RELAY','SUSPENDED'],['12:30  MARS / ARES PORT','SUSPENDED']].forEach(([a,b],i)=>{this.sign(a+'   '+b,0,8.9-i*.95,29.05,22,.8,i===3?'#ffd9a0':'#ff8a6a',0,false,board);});
-    this.sign('ALL DEPARTURES SUSPENDED',0,10,-34,29,2,'#ffb08a');this.sign('12:16',0,6.6,-33,7,1.3,'#ffe0ba',0,true);
+    {const sus=this.sign('ALL DEPARTURES SUSPENDED',0,10,-34,29,2,'#ffb08a');this.glowAt(0,9.5,-32.5,14,'#ffb08a',sus);}this.sign('12:16',0,6.6,-33,7,1.3,'#ffe0ba',0,true);
     for(const side of [-1,1]){this.arch(side*21,0,-47,12,8,'cream');this.sign(side<0?'01 / EARTH':'02 / MARS',side*21,7,-46,12,1);const sh=this.box(side*21,2.6,-47.4,10.6,5.2,.3,'metal',true,{hp:6});this.attached(sh,side*21,5.4,-47.2,10.6,.12,.12,'red');this.sign('GATE CLOSED',side*21,2.4,-47.2,6,.7,'#ff6a5a',0,false,sh);this.pool(side*21,.045,-45,6,'#ff5a46',sh);}
     // the grounded ships, outside the west glass: long hulls on their pads, beacons red, the pads' floods white
     for(const [z,yaw] of [[18,.15],[-24,-.1]]){
@@ -1210,7 +1210,7 @@ const TownLook = {
     'home:day': ['#4c5a72', [1, 0, 0, 1], [0, 0, 0, 1]], // home by day: the grey morning's cold
     club: ['#4a4566', [1.2, .5, .08, 2.6], [1, 0, .9, .4], '#ff3fa0', '#2fd8e6'], // the dance floor: dark glossy panels catching the club's pink and teal
     chapel: ['#645e59', [.62, .55, .55, .5], [2, .25, .85, .8]], // the square's old stone, laid in courses, worn and uneven, a little warm
-    port: ['#4e5866', [2.4, .1, .05, 2.0], [3, 0, .5, .15]], // the terminal's polished floor: big pale tiles that mirror every light
+    port: ['#4e5866', [3.2, .08, .05, 2.0], [3, 0, .22, .6]], // the terminal's polished floor: big pale tiles that mirror every light (the art lane, 2026-11-09: 2.4 m tiles with seams at .5 read as a showroom grid; 3.2 m, the seams .22)
     works: ['#62574c', [1.6, .15, .3, .6], [1, .08, .3, .3]], // the outer works' deck: steel plates, warm with the Heart's light, worn (the art lane, 2026-11-09)
     roof: ['#5d5b56', [1, 0, .3, .35], [4, 0, 0, 1.2]], // (the speckle .95 to .3, the art lane 2026-11-09: at the play camera .95 read as TV static, as the yard's first try did) // tar and gravel: no tiles, a fine stone speckle, matte, pooled water
     strip: ['#5d5f66', [1, 0, .3, .8], [4, .08, 0, 1.4]], // cracked asphalt: cracked, puddled (the art lane, 2026-11-09: the patches read as camouflage contours at the play camera; kind 4, the cracks .55 to .08)
@@ -1227,7 +1227,7 @@ const TownLook = {
   // the first hour's places to the bar (HQ's reset, 2026-11-07; the user: "it's all looking very drafty", FB-1171; the bar: the opening shot,
   // light with a source, the brightest things small): per place, 0 to 1, the lift made by the lights (the ground darker away from them,
   // brighter in their pools, its average kept, never under ~15% where you walk) and the faint line kept only on top edges and silhouettes
-  ART: { chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1, roof: 1, works: 1, strip: 1 },
+  ART: { chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1, roof: 1, works: 1, strip: 1, port: 1 },
   gP: new THREE.Vector4(1, 0, 0, 1), gQ: new THREE.Vector4(0, 0, 0, 1), gA: new THREE.Color(0), gB: new THREE.Color(0), gId: '',
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
