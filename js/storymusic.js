@@ -170,7 +170,7 @@ const StoryMusic = (() => {
   { const wrap = (name, fn) => { const f = Sound[name]; if (typeof f !== 'function') return; Sound[name] = function (...a) { try { fn(...a); } catch (e) { /* the music never breaks a sound */ } return f.apply(this, a); }; };
     wrap('parry', (o) => parry(o && o.weight)); wrap('parryMedium', () => parry('medium')); wrap('parryHeavy', () => parry('heavy')); }
   return {
-    BPM, SCORES, MIX, get playing() { return !!cur; }, get score() { return cur && cur.id; }, get part() { return cur && cur.part; }, get log() { return log; }, get now() { return clock(); }, get measures() { return cur && { ...cur.m }; }, get debug() { return cur && { src: Object.keys(cur.src).map((k) => k + ' ' + (+cur.src[k].g.gain.value.toFixed(2))), lv: cur.lv, bus: bus && +bus.gain.value.toFixed(2), loaded: Object.keys(buf).length }; },
+    BPM, SCORES, MIX, get playing() { return !!cur; }, get score() { return cur && cur.id; }, get t0() { return cur ? cur.t0 : null; }, /* the grid's top: the line's last-dance light breathes on its bars (the art lane, 2026-11-09) */ get part() { return cur && cur.part; }, get log() { return log; }, get now() { return clock(); }, get measures() { return cur && { ...cur.m }; }, get debug() { return cur && { src: Object.keys(cur.src).map((k) => k + ' ' + (+cur.src[k].g.gain.value.toFixed(2))), lv: cur.lv, bus: bus && +bus.gain.value.toFixed(2), loaded: Object.keys(buf).length }; },
     get street() { return { ...ST } },
     owns: () => !!cur || !!want(), // (the fight score stays out of a beat scored here)
     test(on = true) { if (cur) end(0); dry = on === true; log = []; cur = null; },

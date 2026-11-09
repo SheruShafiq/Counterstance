@@ -1106,6 +1106,21 @@ const TownArt = {
         for(let y=3;y<h-1;y+=2.4)for(let c=-1;c<=1;c++){const v=Math.sin((i*17+y*5+c*7+side*3)*12.9898)*43758.5;if(v-Math.floor(v)<.5)win.push([x+c*3.5,y,z+5.05,2,1,.04]);}}
       for(let i=0;i<7;i++)for(const side of [-1,1])for(const y of [5.8,10])for(let dz=-6,j=0;dz<7;dz+=3,j++){const v=Math.sin((i*11+side*3+y*2+j*5)*12.9898)*43758.5,k=v-Math.floor(v);if(k>.3)win.push([side*16.84,y,75-i*25+dz,.04,1.4,2.4,.45+k*.55]);}
       this.timedMesh(g,this.glowBoxes(win,'#b9c9dc'));for(const z of [70,30,-10,-50])this.glowAt(0,12,z,28,'#a9bcd0',g.p);}
+    // the last dance (the art lane, 2026-11-09; HQ: "a breath, not a beat. In the club the pulse was a party. Here it's a memory of one"):
+    // from the chorus to the cut (Chapter6's phases chorus, glance, last) the club's rose and teal come back as light on the ground, rose round
+    // her and teal round him, faded in over 2.5 s, low and soft, swelling gently toward each downbeat of the Last Dance's score (its bar on
+    // StoryMusic's clock, a cosine, never a strobe; Flashes takes the swell down to steady at 0), out at once with the cut, as the club's was.
+    // Under townLit (a parry still blacks it out, rule 3) and Town glow. Picture only, nothing waits on it (rule 6); always drawn, black when
+    // off, so nothing compiles at the chorus
+    {const mk=(c,nm)=>{const m=new THREE.MeshBasicMaterial({map:this.palette.pool.map,color:new THREE.Color(0),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),q=new THREE.Mesh(new THREE.PlaneGeometry(10,10),m);q.rotation.x=-Math.PI/2;q.position.y=.05;q.frustumCulled=false;q.name=nm;q.userData.c=new THREE.Color(c);G.add(q);return q;};
+      const R=mk('#ff6fa0','lastDanceRose'),T=mk('#2fd8e6','lastDanceTeal');let a=0,t0=0;
+      const step=()=>{const S=typeof Chapter6!=='undefined'&&Chapter6.scene,f=S&&S.f,V=f&&Chapter6.vee(),e=S&&S.boss&&S.boss.alive?S.boss:null,on=!!(V&&e&&(f.ph==='chorus'||f.ph==='glance'||f.ph==='last')&&Campaign.place==='line'),now=Time.real,dt=Math.max(0,Math.min(.1,now-t0));t0=now;
+        if(!on){if(a){a=0;R.material.color.setRGB(0,0,0);T.material.color.setRGB(0,0,0);}return;}
+        const k0=a?Math.min(1,dt*3):1;a=Math.min(1,a+dt/2.5);R.position.x+=(V.x-R.position.x)*k0;R.position.z+=(V.z-R.position.z)*k0;T.position.x+=(e.x-T.position.x)*k0;T.position.z+=(e.z-T.position.z)*k0;
+        const M=typeof StoryMusic!=='undefined'&&StoryMusic.score==='last'&&StoryMusic.t0!=null?StoryMusic:null,c=typeof Sound!=='undefined'&&Sound.ctx,BAR=240/124,b=M?(M.now-(c&&(c.outputLatency||c.baseLatency)||0)-M.t0)/BAR:now/BAR,
+          sw=1-.35*Math.min(1,Math.max(0,Settings.get('flashes')))*(.5-.5*Math.cos(2*Math.PI*(b-Math.floor(b)))),k=a*a*(3-2*a)*sw*1.2*Lit.k*Settings.get('townGlow');
+        R.material.color.copy(R.userData.c).multiplyScalar(k);T.material.color.copy(T.userData.c).multiplyScalar(k);};
+      R.onBeforeRender=step;}
   },
   // A plain block for the roof: walls in panels with their window bands, a roof of 2 m tiles at h (skip(x, z): a tile left out), what it hands back to stand on
   block(x,z,w,d,h,mat='stone',skip=null,lit='amber') {
