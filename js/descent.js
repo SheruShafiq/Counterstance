@@ -29,7 +29,7 @@ const Descent = {
     vec2 vor(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 8., b = 8.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = h22(i + g); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return vec2(a, b); }`,
   prepare() {
     if (!this.on() || typeof R === 'undefined' || !R.renderer) return; if (this.G) return void this.warm(); const T0 = performance.now(), phone = typeof Touch !== 'undefined' && Touch.on;
-    const G = this.G = { root: new THREE.Group(), u: { uCurve: { value: 1 / 150000 }, uCam: { value: new THREE.Vector3() }, uO: { value: new THREE.Vector3() }, uDpr: { value: Math.min(2, devicePixelRatio || 1) }, uTime: { value: 0 } } };
+    const G = this.G = { root: new THREE.Group(), u: { uCurve: { value: 1 / 150000 }, uCam: { value: new THREE.Vector3() }, uO: { value: new THREE.Vector3() }, uDpr: { value: Math.min(2, devicePixelRatio || 1) }, uTime: { value: 0 }, uExp: { value: 1 } } };
     G.root.name = 'descent'; G.root.matrixAutoUpdate = false; const U = G.u, H = this.PLACES.home;
     const sh = this.SHORE.map(([x, y]) => new THREE.Vector2(x - H[0], y - H[1])), hx = this.PLACES.heart[0] - H[0], hy = this.PLACES.heart[1] - H[1];
     // the ground: two quads of one shader (60 km coarse, 8 km fine), the vertex bending them down by the exaggerated curve; the ice
@@ -40,7 +40,7 @@ const Descent = {
         void main(){ vec4 w = modelMatrix * vec4(position, 1.); vM = vec2(w.x - uO.x, -(w.z - uO.z)); float e = vM.x - shoreX(vM.y); vE = e;
           w.y += -3000. * smoothstep(-40., 260., e) + 40. * smoothstep(-400., -40., e) * (1. - smoothstep(-40., 60., e)); // (the ice 3 km down; the shore's lip a little raised)
           vRel = w.xz - uCam.xz; float d = length(vRel); vD = d; w.y -= d * d * uCurve; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform vec2 uHeart; uniform vec3 uCam; uniform float uFine; varying vec2 vM; varying float vD; varying float vE; varying vec2 vRel; ${this.NOISE}
+      fragmentShader: `uniform vec2 uHeart; uniform vec3 uCam; uniform float uFine; uniform float uExp; varying vec2 vM; varying float vD; varying float vE; varying vec2 vRel; ${this.NOISE}
         void main(){ if (uFine < .5 && max(abs(vRel.x), abs(vRel.y)) < 3900.) discard; vec2 m = vM; float land = 1. - smoothstep(-30., 30., vE);
           vec2 c1 = vor(m / 26000.); float cells = smoothstep(0., .06, c1.y - c1.x); if (vD < 9000.) { vec2 c2 = vor(m / 2600. + 3.); cells *= .85 + .15 * smoothstep(0., .1, c2.y - c2.x); }
           vec3 ice = vec3(.016, .021, .03) * (.5 + .5 * cells) + vec3(.006, .008, .012) * fbm(m / 900.);
@@ -50,7 +50,7 @@ const Descent = {
           float dh = length(m - uHeart), dp = length(m); c += vec3(1., .55, .22) * (.12 * exp(-dh / 700.) + .025 * exp(-dh / 3000.)) + mix(vec3(.55, .56, .6), vec3(1., .7, .4), smoothstep(150., 900., vD)) * .025 * exp(-dp / 900.);
           float bay = exp(-length((m - uHeart - vec2(600., -50.)) / vec2(1300., 900.)) * 2.) * (1. - land); c = mix(c, vec3(.18, .07, .03), bay * .7); // (Pod Row's own light on the ground: warm far off, neutral under the camera, so in the street it isn't an orange wash the murk's teal turns olive, C 2026-11-08)
           
-          float haze = 1. - exp(-vD / 90000.); c = mix(c, vec3(.006, .01, .022), haze * .5); c += (h21(gl_FragCoord.xy + fract(vD)) - .5) * (2. / 255.); gl_FragColor = vec4(c, 1.); }` }); // (dithered: the dark ground's slow gradients broke into 8-bit bands, the dive's worst look beside the title's clean black, FB-1213)
+          float haze = 1. - exp(-vD / 90000.); c = mix(c, vec3(.006, .01, .022), haze * .5) * uExp; c += (h21(gl_FragCoord.xy + fract(vD)) - .5) * (2. / 255.); gl_FragColor = vec4(c, 1.); }` }); // (dithered: the dark ground's slow gradients broke into 8-bit bands, the dive's worst look beside the title's clean black, FB-1213)
     // (the coarse ground 200 km: at 60 km it ended short of the curve's horizon and the town floated over the limb)
     for (const [size, seg] of [[200000, phone ? 128 : 224], [8000, phone ? 160 : 256]]) { const gm = groundMat.clone(); gm.uniforms = { ...groundMat.uniforms, uFine: { value: size < 10000 ? 1 : 0 } }; const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size, seg, seg), gm); g.rotation.x = -Math.PI / 2; g.renderOrder = -10 - size / 200000; g.frustumCulled = false; g.userData.follow = size; G.root.add(g); }
     // the town as light: every light from the map, one draw; each sized in metres and drawn at least a pixel, the faint ones fading out
@@ -165,7 +165,7 @@ const Descent = {
     this.prepare(); const G = this.G; if (!G) return; G.root.position.copy(M.O); G.root.updateMatrix(); G.root.matrixWorldNeedsUpdate = true; M.root.add(G.root); G.u.uO.value.copy(M.O);
     // (no white: the title's Pluto held over the game dissolves into the dive; without the title, out of black)
     const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:#000;opacity:' + (typeof Title !== 'undefined' && Title.covers && Title.covers() ? 0 : 1); document.body.appendChild(flash);
-    const heat = document.createElement('div'); heat.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:39;background:radial-gradient(ellipse at center,rgba(255,120,40,0) 62%,rgba(255,110,30,.5) 100%);opacity:0;mix-blend-mode:screen'; document.body.appendChild(heat);
+    const heat = document.createElement('div'); heat.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:39;background:radial-gradient(ellipse at center,rgba(255,120,40,0) 84%,rgba(255,110,30,.5) 100%);opacity:0;mix-blend-mode:screen'; document.body.appendChild(heat);
     const ro = document.createElement('div'); ro.style.cssText = 'position:fixed;left:34px;top:28px;z-index:41;font:13px/1.6 "Chivo Mono",ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.06em;white-space:pre;opacity:.85;pointer-events:none;text-shadow:0 0 6px rgba(0,0,0,.8)'; document.body.appendChild(ro);
     const labels = [['THE GATE', '16 km · half built', 40000, 0, -3000 + 16300], ['THE HEART', 'tombaugh reactor', this.PLACES.heart[0], this.PLACES.heart[1], 760], ['POD ROW', '/home', this.PLACES.home[0], this.PLACES.home[1], 330]].map(([a, b, x, y, h]) => {
       const el = document.createElement('div'); el.style.cssText = 'position:fixed;z-index:41;font:12px/1.4 "Chivo Mono",ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.08em;white-space:pre;pointer-events:none;opacity:0;transform:translate(10px,-50%);text-shadow:0 0 6px #000'; el.textContent = `${a}\n${b}`; document.body.appendChild(el); const [sx, sz] = this.toS(x, y); return { el, p: new THREE.Vector3(M.O.x + sx, M.O.y + h, M.O.z + sz) }; });
@@ -200,7 +200,14 @@ const Descent = {
     const ahead = G.path.getPoint(Math.min(1, u + 0.02)), hd = new THREE.Vector3(ahead.x - p.x, 0, ahead.z - p.z); if (hd.lengthSq() < 1e-6) hd.set(-1, 0, 0); hd.normalize();
     // (from -36°: the limb just above the frame's middle, an arch like the title's crescent; from -24° it sat below and curved up, HQ's reset 2026-11-07)
     // the attitude: the horizon in frame high up (the curve, the gate), steeper over the town, straight down in the hang, then the street
-    const pitch = t < 8.6 ? -36 - 28 * Math.pow(t / 8.6, 1.4) : t < 11.9 ? -64 - 24 * Math.min(1, (t - 8.6) / 2) : -88;
+    // the hand-off (HQ 2026-11-09, FB-1213: "the cut from the title to the dive is a jump"; one take showed the limb and the Sun carried
+    // through the dissolve, then in half a second the labels, the heat ring, the streaks and the ground's murk all at once, and the limb
+    // pitched out of the top with the stars): over the dive's first 3.5 s the camera holds the title's framing, the limb 7 deg over the
+    // middle, the ground comes up out of the night side's black, and the readouts, the streaks and the heat come after it
+    const h = Math.min(1, t / 3.5), he = h * h * (3 - 2 * h), h2 = he * he;
+    const pitch0 = t < 8.6 ? -36 - 28 * Math.pow(t / 8.6, 1.4) : t < 11.9 ? -64 - 24 * Math.min(1, (t - 8.6) / 2) : -88;
+    const cH = 1 / (2 * Math.max(1188000 * 0.12, 1188000 * 0.12 * Math.pow(42000 / Math.max(alt, 30), 0.8))), horD = -Math.atan(2 * Math.sqrt(Math.max(alt, 1) * cH)) * 180 / Math.PI;
+    const pitch = h < 1 ? horD - 7 + (pitch0 - (horD - 7)) * he : pitch0; G.u.uExp.value = 0.04 + 0.96 * he;
     const pr = pitch * Math.PI / 180, dir = new THREE.Vector3(hd.x * Math.cos(pr), Math.sin(pr), hd.z * Math.cos(pr));
     let look = pos.clone().addScaledVector(dir, Math.max(60, alt * 1.2)), fov = -30 + 40 * Math.min(1, Math.log(42000 / alt) / Math.log(42000 / 30)), altE = alt; // (a long lens high up, 28°, wide by the glass, 68°)
     // the swoop: from under the glass into the street, carrying the plunge's speed, onto the windows (the windows' own first pose)
@@ -218,15 +225,15 @@ const Descent = {
       if (d < 0 && !D.crossed.has(m)) { D.crossed.add(m); D.burst = 1; Cam.addTrauma && Cam.addTrauma(0.25); FX.chroma = Math.max(FX.chroma, 0.8); if (typeof IntroSound !== 'undefined') IntroSound.burst(); } }
     // (the heat at the frame's edges only, and less: it washed the black dive brown, FB-1213)
     D.burst = Math.max(0, (D.burst || 0) - dt * 2.5); const hk = Math.min(1, heat * rel * 1.6 + D.burst * 0.7) * (t < 11.9 ? 1 : 0);
-    D.heat.style.opacity = (hk * 0.45).toFixed(3); FX.chroma = Math.max(FX.chroma, hk * 0.6); if (typeof IntroSound !== 'undefined') IntroSound.dive(t, alt, rel, hk, t > 11.9);
-    if (t < 11.9) FX.zoomBlur(look.x, look.y, look.z, 0.05 + 0.25 * rel * rel);
+    D.heat.style.opacity = (hk * h2 * 0.45).toFixed(3); FX.chroma = Math.max(FX.chroma, hk * h2 * 0.6); if (typeof IntroSound !== 'undefined') IntroSound.dive(t, alt, rel, hk, t > 11.9);
+    if (t < 11.9) FX.zoomBlur(look.x, look.y, look.z, (0.05 + 0.25 * rel * rel) * h2);
     // the air threads (3D, so their parallax is true): a box round the camera that scales with the height, streaming against the motion
     { const T = G.threads, S = Math.max(6, alt * 0.08), dv = D.prev ? pos.clone().sub(D.prev) : new THREE.Vector3(), L = Math.min(S * 0.5, dv.length() * 1.1); D.prev = pos.clone(); const n = dv.lengthSq() > 1e-10 ? dv.clone().normalize() : new THREE.Vector3(0, -1, 0);
       for (let i = 0; i < T.N; i++) { const q = T.p[i]; for (let a = 0; a < 3; a++) { q[a] -= [dv.x, dv.y, dv.z][a] / S; q[a] = ((q[a] + 1) % 2 + 2) % 2 - 1; } // (each thread still in the world, the box round us moving: they stream past at the true speed)
         const ax = pos.x - O.x + q[0] * S, ay = pos.y - O.y + q[1] * S, az = pos.z - O.z + q[2] * S; T.pos.set([ax, ay, az, ax + n.x * L, ay + n.y * L, az + n.z * L], i * 6); }
-      T.m.geometry.attributes.position.needsUpdate = true; T.m.material.opacity = Math.min(0.28, 0.05 + rel * 0.25) * (t < 11.9 ? 1 : Math.max(0, 1 - (t - 11.9) * 0.7)); T.m.material.color.set(alt < 2500 ? '#ffd2a0' : '#bcd0f0'); }
+      T.m.geometry.attributes.position.needsUpdate = true; T.m.material.opacity = Math.min(0.28, 0.05 + rel * 0.25) * h2 * (t < 11.9 ? 1 : Math.max(0, 1 - (t - 11.9) * 0.7)); T.m.material.color.set(alt < 2500 ? '#ffd2a0' : '#bcd0f0'); }
     { const E = G.embers, S = Math.max(4, alt * 0.04); for (let i = 0; i < E.N; i++) { const q = E.p[i]; q[1] += dt * q[3] * 2.4; if (q[1] > 1) { q[1] = -1; q[0] = Math.random() * 2 - 1; q[2] = Math.random() * 2 - 1; } E.pos.set([pos.x - O.x + q[0] * S, pos.y - O.y - S * 0.5 + q[1] * S, pos.z - O.z + q[2] * S], i * 3); }
-      E.m.geometry.attributes.position.needsUpdate = true; E.m.material.opacity = hk; }
+      E.m.geometry.attributes.position.needsUpdate = true; E.m.material.opacity = hk * h2; }
     // the glass: the plunge goes through Pod Row's dome, a ring of light across it, a hit, the frame punched in
     if (!D.glass && alt < this.PLACES.home[2]) { D.glass = true; D.hit = 1; D.flash.style.background = 'radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%)'; if (typeof IntroSound !== 'undefined') IntroSound.glass(); Cam.addTrauma && Cam.addTrauma(0.45); FX.chroma = 1; FX.zoomBlur(pos.x, O.y, pos.z, 1); }
     if (D.hit) { D.hit = Math.max(0, D.hit - dt * 3); D.flash.style.opacity = String(Math.max(+D.flash.style.opacity, D.hit * 0.35)); fov += D.hit * -8; }
@@ -238,12 +245,12 @@ const Descent = {
     // the horizon the camera sees (the ground bent by uCurve: the tangent point, or the coarse ground's edge if that's nearer) and the Sun on it,
     // a little above at the top of the fall, set behind the curve by about 1.5 km
     { const c = G.u.uCurve.value, hh = Math.max(altE, 1), E = 100000, dt0 = Math.sqrt(hh / c), hor = dt0 < E ? -Math.atan(2 * Math.sqrt(hh * c)) : -Math.atan((hh + E * E * c) / E);
-      G.u.uHor.value = hor; G.u.uBand.value = t < 11.9 ? 1 : Math.max(0, 1 - (t - 11.9) * 0.8); const se = hor + 0.05 * Math.min(1, Math.log(Math.max(altE, 1) / 1500) / Math.log(28)), H = G.sunH;
+      G.u.uHor.value = hor; G.u.uBand.value = t < 11.9 ? 1 : Math.max(0, 1 - (t - 11.9) * 0.8); const se = hor + 0.05 * Math.min(1, Math.log(Math.max(altE, 1) / 1500) / Math.log(28)) + 0.035 * (1 - he), H = G.sunH;
       G.sun.position.set(pos.x - O.x + H.x * Math.cos(se) * 1.9e5, pos.y - O.y + Math.sin(se) * 1.9e5, pos.z - O.z + H.z * Math.cos(se) * 1.9e5); G.sun.visible = se > hor - 0.01 && t < 11.9; G.sky.position.set(pos.x - O.x, pos.y - O.y, pos.z - O.z); }
     // the readouts (the title's code): the year rolling back as we fall, and the names of what we pass
-    { const yr = 7755.42 - 19.72 * Math.min(1, t / 11.5), km = alt / 1000; D.ro.textContent = t < 12.2 ? `t   = ${yr.toFixed(4)} y\nalt = ${km >= 10 ? km.toFixed(1) : km.toFixed(2)} km\nv   = ${(sp / 1000).toFixed(2)} km/s` : '7735-09-14 02:40:12\nTOMBAUGH · POD ROW'; D.ro.style.opacity = String(t < 13.5 ? 0.85 : Math.max(0, 0.85 - (t - 13.5)));
+    { const yr = 7755.42 - 19.72 * Math.min(1, t / 11.5), km = alt / 1000; D.ro.textContent = t < 12.2 ? `t   = ${yr.toFixed(4)} y\nalt = ${km >= 10 ? km.toFixed(1) : km.toFixed(2)} km\nv   = ${(sp / 1000).toFixed(2)} km/s` : '7735-09-14 02:40:12\nTOMBAUGH · POD ROW'; const hr = (typeof Title !== 'undefined' && Title.covers && Title.covers()) ? 0 : Math.max(0, Math.min(1, (h - 0.8) / 0.2)); D.ro.style.opacity = String((t < 13.5 ? 0.85 : Math.max(0, 0.85 - (t - 13.5))) * hr);
       const s = [0, 0, 0]; for (const L of D.labels) { R.toScreen(L.p.x, L.p.y - ((L.p.x - pos.x) ** 2 + (L.p.z - pos.z) ** 2) * G.u.uCurve.value, L.p.z, s); const d = pos.distanceTo(L.p), on = s[2] < 1 && s[0] > 0 && s[0] < R.w && s[1] > 0 && s[1] < R.h, k = on && t < 11.6 ? Math.min(1, Math.max(0, 1 - Math.abs(Math.log(d / Math.max(400, alt * 1.6))) * 0.9)) : 0;
-        L.el.style.opacity = k.toFixed(2); L.el.style.left = s[0] + 'px'; L.el.style.top = s[1] + 'px'; } }
+        L.el.style.opacity = (k * hr).toFixed(2); L.el.style.left = s[0] + 'px'; L.el.style.top = s[1] + 'px'; } }
   },
   endDive(M) { const D = M.f && M.f.dv; if (!D || D.ended) return; D.ended = true; if (typeof IntroSound !== 'undefined') IntroSound.land(); for (const e of [D.flash, D.heat, D.ro, ...D.labels.map((l) => l.el)]) e.remove(); R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix(); [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; },
   leave(M) { this.endDive(M); if (this.G && this.G.root.parent) this.G.root.parent.remove(this.G.root); }, // (the dive's set is kept for the next New Game: prologue.js disposes only what stays in M.root)
