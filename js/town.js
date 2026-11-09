@@ -363,6 +363,7 @@ const TownArt = {
   },
   tick(seconds) {const m=Math.floor(seconds/60);if(m===this.minute)return;this.minute=m;for(const paint of this.clocks)paint(Campaign.clockText(seconds));},
   lightFrame() {
+    this.hoursTick(); // (the hours inside a place: a group's lights alive or not before they're picked)
     // The nearest 32 fixtures light the surfaces (16 until HQ, 2026-10-30, FB-1168: desktop first, no pool popping in as you run); broken signs
     // and lamps lose their reflected light too.
     const px=typeof Player!=='undefined'?Player.x:0,pz=typeof Player!=='undefined'?Player.z:0;
@@ -394,6 +395,16 @@ const TownArt = {
   // the floods at a place's barricades (cycle.js's story route places them): a mast at each one's side, a cold head, its pool and cone
   quarFloods(id) {const R=typeof CYCLE_ROUTES!=='undefined'&&CYCLE_ROUTES.story&&CYCLE_ROUTES.story.place[id];if(!R)return;
     for(const [x,z,w] of R.bar){const mx=x+(x<0?-1:1)*(w/2+.7),m=this.box(mx,3.2,z,.18,6.4,.18,'copper',false),h=this.box(mx-(x<0?-1:1)*.35,6.45,z,.9,.18,.5,'metal',false,{supports:[m]}),l=this.attached(h,mx-(x<0?-1:1)*.35,6.33,z,.7,.04,.36,'white');this.pool(x,.045,z,3.6,'#a9b8ca',l,7);TownHaze.cone(mx-(x<0?-1:1)*.35,6.3,z,6.3,3,'#b8c6d6',l,this.lights[this.lights.length-1]);this.box(mx,6.75,z,.16,.16,.16,'amber',false,{supports:[m]});}},
+  // the hours inside a place (the art lane, 2026-11-09, HQ's (a): "both states are built and compiled up front, and the switch only
+  // toggles visibility or intensity. No hitch"): a group lit from a to b on the clock (seconds of the day) — its own materials' Lit bases
+  // scaled 1 or 0, its lights' parent alive or not — checked with the lights (lightFrame, every 0.2 s). Everything in it is built and drawn
+  // from the place's first frame at either intensity, so nothing compiles at the switch. The groups ride on the place's own group (G.userData),
+  // so a place the streamer builds ahead keeps them
+  during(a,b) {const g={a,b,on:null,mats:[],p:{alive:false}};(this.G.userData.timed=this.G.userData.timed||[]).push(g);return g;},
+  timedMesh(g,m) {for(const q of [].concat(m.material)){q.userData.c0=q.color.clone();g.mats.push(q);}return m;},
+  hoursTick() {const T=this.G&&this.G.userData.timed;if(!T||typeof Campaign==='undefined')return;const s=(Campaign.clock||0)%86400;
+    for(const g of T){const on=g.a<g.b?s>=g.a&&s<g.b:s>=g.a||s<g.b;if(on===g.on)continue;g.on=on;g.p.alive=on;
+      for(const m of g.mats){const it=Lit.items.find(i=>i.o===m);if(it&&it.base.copy){it.base.copy(m.userData.c0).multiplyScalar(on?1:0);m.color.copy(it.base).multiplyScalar(Lit.k);}else m.color.copy(m.userData.c0).multiplyScalar(on?1:0);}}},
   hour(L) {if(!L||!this.HOURS[L.id]||typeof Campaign==='undefined')return '';const s=(Campaign.clock||0)%86400;return s>=21600&&s<66600?'day':'';},
   // a flat lit panel (a window's slats, a tube's face, light fallen on the floor): one plane in one colour, a canvas pattern on it, under
   // the world's light (a parry blacks it out); add: light laid over what's under it
@@ -1007,6 +1018,14 @@ const TownArt = {
     const lintel=this.box(0,6.6,86.9,10.4,1,.4,'stone',true,{supports:mw,hp:8});this.sign('SERVICE TUNNEL 4 / OUTER WORKS',0,6.6,86.65,8.6,.75,'#7a5e48',0,false,lintel);
     const tl=this.box(0,5.7,90.5,.12,.06,6.4,'amber',false,{supports:[lintel]});this.glowAt(0,4.6,89.5,6,'#ff9a50',tl);this.pool(0,.045,87.5,4,'#c88a58',tl);
     this.core(-70,-175,1.1);
+    // the reactor district past the strip's south end (the art lane, 2026-11-09): dark blocks, and at 06:00 its day shift (TownArt.hour's
+    // 06:00 to 18:30) coming on, the hour told inside the place: their windows lit, two work floods at the strip's south end and the district's
+    // glow over it pooling on the asphalt, between the broadcast at 05:30 and the wave at 06:17
+    {const g=this.during(21600,66600),win=[];for(let i=0;i<9;i++){const x=-48+i*12,h=10+(i*7%4)*4,z=-106-(i%3)*4;this.box(x,h/2,z,10,h,8,'dark',false);
+        for(let y=3;y<h-1;y+=2.2)for(let c=-1;c<=1;c++){const v=Math.sin((i*13+y*7+c*3)*12.9898)*43758.5;if(v-Math.floor(v)<.45)win.push([x+c*3,y,z+4.05,1.6,.9,.04]);}}
+      this.timedMesh(g,this.glowBoxes(win,'#b9c9dc'));
+      for(const x of [-16,16]){const m=this.box(x,4,-76,.22,8,.22,'metal',true,{hp:3});this.attached(m,x,8,-76,.9,.3,.5,'metal');this.timedMesh(g,this.panel(x,7.78,-76,.7,.36,Math.PI/2,0,'#eef4fb'));this.glowAt(x,6.5,-74,13,'#c8d6e6',g.p);}
+      this.glowAt(0,9,-92,16,'#a9bccf',g.p);}
   },
   portNight(G,L) {
     // "The spaceport, grounded under quarantine": the hall on its night power (one tube in three), the seats empty, the gates shut red,
@@ -1194,7 +1213,7 @@ const TownLook = {
     port: ['#4e5866', [2.4, .1, .05, 2.0], [3, 0, .5, .15]], // the terminal's polished floor: big pale tiles that mirror every light
     works: ['#62574c', [1.6, .15, .3, .6], [1, .08, .3, .3]], // the outer works' deck: steel plates, warm with the Heart's light, worn (the art lane, 2026-11-09)
     roof: ['#5d5b56', [1, 0, .3, .35], [4, 0, 0, 1.2]], // (the speckle .95 to .3, the art lane 2026-11-09: at the play camera .95 read as TV static, as the yard's first try did) // tar and gravel: no tiles, a fine stone speckle, matte, pooled water
-    strip: ['#5d5f66', [1, 0, .5, .8], [5, .55, 0, 1.4]], // cracked asphalt: patched, cracked, puddled
+    strip: ['#5d5f66', [1, 0, .3, .8], [4, .08, 0, 1.4]], // cracked asphalt: cracked, puddled (the art lane, 2026-11-09: the patches read as camouflage contours at the play camera; kind 4, the cracks .55 to .08)
     ring: ['#585c63', [1.1, .18, .25, 1.4], [2, .12, .35, 1.4]], // the Lower Ring's market stones: laid, trodden, wet, the stalls' light in the puddles (the art lane, 2026-11-09)
     yard: ['#5e5a53', [1, 0, .3, .45], [4, 0, 0, 1.3]], // the scrapyard's packed gravel: no tiles, a fine speckle, oil in the puddles (the art lane, 2026-11-09)
   },
@@ -1208,7 +1227,7 @@ const TownLook = {
   // the first hour's places to the bar (HQ's reset, 2026-11-07; the user: "it's all looking very drafty", FB-1171; the bar: the opening shot,
   // light with a source, the brightest things small): per place, 0 to 1, the lift made by the lights (the ground darker away from them,
   // brighter in their pools, its average kept, never under ~15% where you walk) and the faint line kept only on top edges and silhouettes
-  ART: { chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1, roof: 1, works: 1 },
+  ART: { chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1, roof: 1, works: 1, strip: 1 },
   gP: new THREE.Vector4(1, 0, 0, 1), gQ: new THREE.Vector4(0, 0, 0, 1), gA: new THREE.Color(0), gB: new THREE.Color(0), gId: '',
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
