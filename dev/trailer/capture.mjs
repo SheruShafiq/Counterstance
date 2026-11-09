@@ -3,7 +3,7 @@
 // The game is stepped on a fake clock at 60 fps while its WebAudio graph renders into an
 // OfflineAudioContext that is suspended at every frame, so each frame's sounds land on that frame.
 // Frames are piped to ffmpeg (x264, near-lossless); the sound is written as a 48 kHz float WAV.
-// Needs: the dev server (python dev/serve.py 8767), Playwright (PLAYWRIGHT_DIR), FFMPEG.
+// Needs: the dev server serving this tree (python dev/serve.py 8767; GAME_PORT for another port), Playwright (PLAYWRIGHT_DIR), FFMPEG.
 import { spawn } from 'child_process';
 import http from 'http';
 import fs from 'fs';
@@ -18,6 +18,16 @@ const shotFile = process.argv[2], name = path.basename(shotFile, '.js');
 const outDir = process.argv[3] || path.join(HERE, 'out', process.env.DRY ? 'dry' : 'raw'); // a dry run never touches the takes
 fs.mkdirSync(outDir, { recursive: true });
 const W = +(process.env.W || 1920), H = +(process.env.H || 1080);
+// the served tree must be this one (2026-11-09, the prologue lane: 8767 on the PC served another tree, so a take meant for main measured
+// -9.8 LUFS against main's -12.9): every js/ file on the server is compared with this tree's before the browser starts. GAME_PORT
+// points at another server; ANYTREE=1 takes whatever is served, on purpose
+const GPORT = +(process.env.GAME_PORT || 8767), GAME = 'http://localhost:' + GPORT + '/', ROOT = path.resolve(HERE, '..', '..');
+if (!process.env.ANYTREE) {
+  if (!(await fetch(GAME + 'index.html').then((r) => r.ok, () => false))) { console.error('no game server at ' + GAME + ': python dev/serve.py ' + GPORT + ' ' + ROOT); process.exit(2); }
+  const off = [];
+  for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js'))) { const t = await fetch(GAME + 'js/' + f).then((r) => (r.ok ? r.text() : null), () => null); if (t !== fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')) off.push(f); }
+  if (off.length) { console.error('the server at ' + GAME + ' serves another tree than ' + ROOT + ' (' + off.length + ' js files differ: ' + off.slice(0, 5).join(', ') + '); serve this one (python dev/serve.py ' + GPORT + ' ' + ROOT + '), set GAME_PORT, or ANYTREE=1 to take it anyway'); process.exit(2); }
+}
 let PORT = 8790 + Math.floor(Math.random() * 100);
 // SCALE=2 (v5, 2026-11-06, learned from the p(doom) video's true-4K export): the game's own Ultra preset at its own 2160p resolution on a
 // 2× display, a true 3840×2160 frame with the HUD drawn at 2× (hud.js DPR), the layout still 1920×1080; the 1080p cut is then supersampled
@@ -84,7 +94,7 @@ await page.addInitScript((scale) => {
 await page.exposeFunction('__screen', async () => { const b = await page.screenshot({ type: 'jpeg', quality: 93 }); if (!ff) startFF(); frames++; await new Promise((r) => ff.stdin.write(b, r)); });
 // ?shared: the user's defaults (js/defaults.js, what the live site plays: the town's light, the parry's glow, the hit-stop, the fov...);
 // the harness skips them under Playwright unless asked (input.js DefaultsSync.init), so takes before 2026-11-06 played the code's numbers
-const URL0 = 'http://localhost:8767/' + (process.env.NOSHARED ? '' : '?shared');
+const URL0 = GAME + (process.env.NOSHARED ? '' : '?shared');
 await page.goto(URL0);
 await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined', null, { timeout: 60000 });
 await page.evaluate(async (port) => { window.__CAP = 'http://127.0.0.1:' + port; await import('/dev/trailer/lib.js?v=' + Date.now()); }, PORT);
