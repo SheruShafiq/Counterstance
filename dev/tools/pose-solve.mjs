@@ -12,6 +12,12 @@
 //   goals: { hand: 'R', at: [r, f, u] } · { tip: [r, f, u] } · { blade: [r, f, u] } (a direction) · { hip: [r, f, u] } (or { hipU: 0.8 })
 //          · { foot: 'L', at: [r, f, u] } · { elbow: 'R', at: [r, f, u] } · { look: [r, f, u] } (the face towards a point) · { chest: [r, f, u] } (the chest's facing)
 //          · { head: [r, f, u] } (the head's centre there)
+//   goals in the picture (2026-11-09, the rough: dev/refs/lanes/2026-11-09-fable-study.md, method part 1): a key drawn as strokes in the
+//   frame of the camera that will show it, the body solved to fit; what lies along the view is left to the prior and the body's limits
+//          · { pic: 'haR', at: [x, y], view } a joint at a point of the picture (metres from the root on the ground, x to the picture's right)
+//          · { picDir: ['shR', 'haR'], dir: [x, y], view } a stroke: the picture's direction from one joint to another (proportions may differ)
+//          view: 'side' (from their right: x is forward, the default), 'back' (from behind: x is their right) or { yaw, pitch } in degrees
+//          round the body as the eye's orbit (0 behind, 90 their right); joints: hip neck head shR shL elR elL haR haL tip hpR hpL knR knL ftR ftL
 //   each may carry w (weight, default 1); ch fixes channels outright (degrees for angles, as in PD()); free: [...] limits what may move.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,6 +31,10 @@ const ang3 = (a, m, z) => { const u = a.clone().sub(m).normalize(), v = z.clone(
 export const FREE = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'eR', 'eL', 'kR', 'kL', 'pR', 'sR', 'sL'];
 const PRIOR_W = { default: 0.04, hx: 0.3, hz: 0.3, hy: 0.3, fRx: 0.4, fRz: 0.4, fLx: 0.4, fLz: 0.4, fRy: 0.6, fLy: 0.6 }; // (m channels pulled harder: a metre is a lot, a radian isn't)
 
+const cross = (m, n) => [m[1] * n[2] - m[2] * n[1], m[2] * n[0] - m[0] * n[2], m[0] * n[1] - m[1] * n[0]], unit = (m) => { const l = Math.hypot(...m) || 1; return m.map((x) => x / l); };
+// a view's picture axes in body terms [r, f, u], and a joint's place in that picture (no perspective: a rough has none)
+export function viewOf(v = 'side') { const a = (v === 'side' ? 90 : v === 'back' ? 0 : v.yaw || 0) * D2R, q = (typeof v === 'object' ? v.pitch || 0 : 0) * D2R, look = [-Math.sin(a) * Math.cos(q), Math.cos(a) * Math.cos(q), -Math.sin(q)], ex = unit(cross(look, [0, 0, 1])); return { ex, ey: cross(ex, look) }; }
+export const picOf = (P, V) => [-P.x * V.ex[0] + P.z * V.ex[1] + P.y * V.ex[2], -P.x * V.ey[0] + P.z * V.ey[1] + P.y * V.ey[2]];
 function joints(pose, b) { const J = R.newJoints(); R.RigDebug.on = true; R.RigDebug.reset(); R.solveRig({ x: 0, y: 0, z: 0, yaw: 0, build: b, anim: { pose } }, J); const short = R.RigDebug.worst || 0; R.RigDebug.on = false; return { J, short: R.RigDebug.clamps ? short : 0 }; }
 // the residuals: each goal's miss (m, or radians for directions), then the body's limits, then the prior
 function residuals(pose, b, goals, prior, free) {
@@ -41,6 +51,8 @@ function residuals(pose, b, goals, prior, free) {
     else if (g.look) push(J.faceF.clone().sub(W(g.look).sub(J.head).normalize()));
     else if (g.head) push(J.head.clone().sub(W(g.head))); // (2026-11-04: where the head rests, the embrace's cheek on his shoulder)
     else if (g.chest) push(J.cF.clone().sub(W(g.chest).normalize()));
+    else if (g.pic) { const q = picOf(J[g.pic], viewOf(g.view)); out.push((q[0] - g.at[0]) * w, (q[1] - g.at[1]) * w); }
+    else if (g.picDir) { const V = viewOf(g.view), a = picOf(J[g.picDir[0]], V), z = picOf(J[g.picDir[1]], V), l = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1e-6, t = Math.hypot(g.dir[0], g.dir[1]) || 1; out.push(((z[0] - a[0]) / l - g.dir[0] / t) * w, ((z[1] - a[1]) / l - g.dir[1] / t) * w); }
   }
   // a body: the folds (5° short of the floor), the reach, the blade out of the torso
   for (const [a, m, z, lim] of [[J.shR, J.elR, J.haR, FOLD.elbow], [J.shL, J.elL, J.haL, FOLD.elbow], [J.hpR, J.knR, J.ftR, FOLD.knee], [J.hpL, J.knL, J.ftL, FOLD.knee]]) out.push(Math.max(0, (lim + 5) * D2R - ang3(a, m, z)) * 3);
@@ -82,7 +94,8 @@ function gauss(M, y) { const n = y.length, a = M.map((r, i) => [...r, y[i]]); fo
 // how far each goal is from met, in its own units
 export function misses(pose, b, goals) {
   const { J } = joints(pose, b), cm = (v) => +(v * 100).toFixed(1), dg = (a, z) => +(Math.acos(Math.max(-1, Math.min(1, a.clone().normalize().dot(z.clone().normalize())))) / D2R).toFixed(1);
-  return goals.map((g) => g.hand ? `${g.hand} hand ${cm((g.hand === 'R' ? J.haR : J.haL).distanceTo(W(g.at)))} cm off` : g.tip ? `tip ${cm(J.tip.distanceTo(W(g.tip)))} cm off` : g.blade ? `blade ${dg(J.bDir, W(g.blade))}° off` : g.elbow ? `${g.elbow} elbow ${cm((g.elbow === 'R' ? J.elR : J.elL).distanceTo(W(g.at)))} cm off` : g.hip ? `hips ${cm(J.hip.distanceTo(W(g.hip)))} cm off` : g.hipU !== undefined ? `hip height ${cm(Math.abs(J.hip.y - g.hipU))} cm off` : g.foot ? `${g.foot} foot ${cm((g.foot === 'R' ? J.ftR : J.ftL).distanceTo(W(g.at)))} cm off` : g.look ? `look ${dg(J.faceF, W(g.look).sub(J.head))}° off` : g.head ? `head ${cm(J.head.distanceTo(W(g.head)))} cm off` : g.chest ? `chest ${dg(J.cF, W(g.chest))}° off` : '?');
+  const picMiss = (g) => { const V = viewOf(g.view); if (g.pic) { const q = picOf(J[g.pic], V); return `${g.pic} ${cm(Math.hypot(q[0] - g.at[0], q[1] - g.at[1]))} cm off in the picture`; } const a = picOf(J[g.picDir[0]], V), z = picOf(J[g.picDir[1]], V); return `${g.picDir[0]}-${g.picDir[1]} ${+(Math.abs(Math.atan2(Math.sin(Math.atan2(z[1] - a[1], z[0] - a[0]) - Math.atan2(g.dir[1], g.dir[0])), Math.cos(Math.atan2(z[1] - a[1], z[0] - a[0]) - Math.atan2(g.dir[1], g.dir[0])))) / D2R).toFixed(1)}° off in the picture`; };
+  return goals.map((g) => g.pic || g.picDir ? picMiss(g) : g.hand ? `${g.hand} hand ${cm((g.hand === 'R' ? J.haR : J.haL).distanceTo(W(g.at)))} cm off` : g.tip ? `tip ${cm(J.tip.distanceTo(W(g.tip)))} cm off` : g.blade ? `blade ${dg(J.bDir, W(g.blade))}° off` : g.elbow ? `${g.elbow} elbow ${cm((g.elbow === 'R' ? J.elR : J.elL).distanceTo(W(g.at)))} cm off` : g.hip ? `hips ${cm(J.hip.distanceTo(W(g.hip)))} cm off` : g.hipU !== undefined ? `hip height ${cm(Math.abs(J.hip.y - g.hipU))} cm off` : g.foot ? `${g.foot} foot ${cm((g.foot === 'R' ? J.ftR : J.ftL).distanceTo(W(g.at)))} cm off` : g.look ? `look ${dg(J.faceF, W(g.look).sub(J.head))}° off` : g.head ? `head ${cm(J.head.distanceTo(W(g.head)))} cm off` : g.chest ? `chest ${dg(J.cF, W(g.chest))}° off` : '?');
 }
 // a solved pose as the code a clip key is written in (PD: degrees for angles), only the channels away from the base pose
 export function asPD(pose) {
