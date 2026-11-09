@@ -371,7 +371,7 @@ co-op the host runs it and a guest's call asks the host.
 - **In tight rooms,** walls between you and the camera fade. (As built: walls and roofs pull the camera in front of them; lamp posts in the way fade to 12%.)
 - **Drone shots through walls:** the biggest abilities and Counters get a see-through-walls shot, watching the character blend through the whole room.
 - **Off-screen threat arrows:** kept.
-- **Hard lock:** frames you and the target.
+- **Hard lock:** frames you and the target. Since 2026-11-09 from the side, the duel view (the user: "ignore all existing notions", FB-1254): alone with it the camera sits 77° round from behind, as the films draw a duel, about 42° with one more within 11 m and 15° in a crowd; a direction held through the swing keeps its meaning until it is let go; Settings → Camera → Duel view puts it back behind you (`dev/refs/animation/2026-11-09-duel-view/`).
 - **Options:** Last of Us-level configurability (FOV, shake, motion blur, distances, cinematic toggles). Every effect can be turned down, and also turned *up* to crazy. (Built so far: FOV, camera distance, shake, soft lock, cinematic cameras, damage numbers, rain, partner's sounds.)
 
 ---

@@ -578,7 +578,7 @@ const Cam = {
     if (this.heroWas && P.def !== this.heroWas) this.swapT = 0.5; this.heroWas = P.def; this.swapT = Math.max(0, (this.swapT || 0) - dt);
     this.aimK = damp(this.aimK || 0, P.aiming || (HC && HC.aim) ? 1 : 0, 9, dt);
     if (!P.aiming && this.aimK < 0.98) this.pitch = clamp(this.pitch, lerp(-0.85, -1.4, this.aimK), lerp(0.95, 1.15, this.aimK)); // the range closes back smoothly
-    this.shoulder = damp(this.shoulder, P.aiming ? 0.8 : HC ? HC.shoulder : 0.55, this.swapT > 0 ? 12 : 10, dt);
+    this.shoulder = damp(this.shoulder, (P.aiming ? 0.8 : HC ? HC.shoulder : 0.55) * (1 - (this.duelK || 0)), this.swapT > 0 ? 12 : 10, dt);
     // springs
     this.punchV += (-300 * this.punch - 22 * this.punchV) * dt; this.punch += this.punchV * dt;
     this.kickV.addScaledVector(this.kick, -240 * dt).multiplyScalar(Math.exp(-16 * dt)); this.kick.addScaledVector(this.kickV, dt);
@@ -595,14 +595,28 @@ const Cam = {
     this.rollV += (-200 * (this.roll - this.rollBias) - 16 * this.rollV) * dt; this.roll += this.rollV * dt;
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     const shakeK = Settings.get('shake');
-    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) * (P.state === 'ride' ? 0.8 : 1) * (typeof Touch !== 'undefined' && Touch.isUp ? 1.15 : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : this.swapT > 0 ? 8 : 3, dt); } // a fast body gets the space round it
+    const duelD = HL && this.duelK > 0.01 ? clamp((Math.hypot(HL.x - P.x, HL.z - P.z) / 2 + 1.5) / (Math.tan(R.camera.fov * Math.PI / 360) * R.camera.aspect), 3.2, 9) : 0; // (a duel: the two of you and 1.5 m each side, across the frame)
+    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : duelD ? lerp(this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1), duelD, this.duelK) : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) * (P.state === 'ride' ? 0.8 : 1) * (typeof Touch !== 'undefined' && Touch.isUp ? 1.15 : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : this.swapT > 0 ? 8 : 3, dt); } // a fast body gets the space round it
     // the Star's blade of light: the view widens and rises with it (the whole camera moves up; it never tilts)
     const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura' || Game.release.form === 'thunder'))) ? P.starCam : null;
     this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);
     const cam = R.camera;
     this.fovBase = Settings.get('fov');
     if (typeof Touch !== 'undefined' && Touch.isUp && R.w < R.h) this.fovBase = Math.min(100, Math.max(this.fovBase, 2 * Math.atan(Math.tan(Math.PI / 6) * R.h / R.w) * 180 / Math.PI)); // Play upright (touch.js): the view about 60° across, as on its side, not a 28° slit
-    if (HL) { const want = Math.atan2(P.x - HL.x, P.z - HL.z); this.yaw += wrapAngle(want - this.yaw) * (1 - Math.exp(-5 * dt)); } // behind you, facing it
+    // The duel view (2026-11-09, the user: "ignore all existing notions"; dev/refs/lanes/2026-11-09-fable-review.md, finding 2). A lock put the
+    // camera behind you, facing it: the two of you stacked along the view, and every pose, posed like the films' in the plane you fight
+    // along, seen end-on (the play camera saw about 60% of a cut's change, a side camera 90%). Now a lock frames you both from the side, as
+    // the films draw a duel ("exchanges play in a locked wide side shot"), and less so the more of them there are: alone with it, 77° round
+    // from behind; one more within 11 m, about 42°; a crowd, 15° (a horde is read from behind and wide, as theirs is). It turns only on
+    // your lock (your press), keeps to the side it was already on, and Settings → Camera → Duel view puts it back behind you.
+    if (HL) {
+      const axis = Math.atan2(P.x - HL.x, P.z - HL.z); let n = 0;
+      if (Settings.get('duelView') !== false) { for (const e of Enemies.list) if (e.alive && e !== HL && e.state !== 'spawn' && Math.hypot(e.x - P.x, e.z - P.z) < 11) n++; }
+      this.duelK = damp(this.duelK || 0, Settings.get('duelView') === false ? 0 : n === 0 ? 1 : n === 1 ? 0.55 : 0.2, 2.5, dt);
+      if (!this.duelSide) this.duelSide = wrapAngle(this.yaw - axis) >= 0 ? 1 : -1;
+      const want = axis + this.duelSide * this.duelK * 1.35; this.swing = Math.abs(wrapAngle(want - this.yaw));
+      this.yaw += wrapAngle(want - this.yaw) * (1 - Math.exp(-5 * dt));
+    } else { this.duelSide = 0; this.swing = 0; this.duelK = damp(this.duelK || 0, 0, 4, dt); }
     if (cine) {
       if (cine.cut && cine.cut !== this.lastCut) { this.lastCut = cine.cut; const ox = this.pos.x; this.pos.copy(cine.pos); this.look.copy(cine.look); FX.whip(Math.sign(cine.pos.x - ox) || 1, 0, 0.6); } // a hard cut, sold with a whip smear
       this.pos.lerp(cine.pos, 1 - Math.exp(-cine.k * dt));
@@ -612,7 +626,7 @@ const Cam = {
       if (this.fromCine) { this.fromCine = false; this.blendT = 0.7; this.blendPos = (this.blendPos || new V3()).copy(this.pos); } // glide home from a composed shot, never cut
       if (this.focus) this.lookTarget.set(this.focus.x, this.focus.y, this.focus.z); // a point framed instead of the hero (Clyde's Dome: the fight he circles); still the player's yaw and pitch
       else this.lookTarget.set(P.x, P.y + 1.35 + this.lift + (this.aimK || 0) * 0.3, P.z); // aiming: pivot about the head
-      if (HL) { const k = Math.min(0.3, 4 / (Math.hypot(HL.x - P.x, HL.z - P.z) || 1)); this.lookTarget.x += (HL.x - P.x) * k; this.lookTarget.z += (HL.z - P.z) * k; } // a little toward it, so you're both in frame
+      if (HL) { const k = lerp(Math.min(0.3, 4 / (Math.hypot(HL.x - P.x, HL.z - P.z) || 1)), 0.5, this.duelK || 0); this.lookTarget.x += (HL.x - P.x) * k; this.lookTarget.z += (HL.z - P.z) * k; } // a little toward it, so you're both in frame (a duel: the point between you)
       this.dashLag = damp(this.dashLag || 0, P.state === 'dash' ? 1 : 0, P.state === 'dash' ? 30 : 5, dt);
       const airK = P.airK || 0, kf = lerp(10 + sp * 0.8, 7, this.dashLag), ky = lerp(6 + fall * 0.5, 2.5, airK); // at speed the camera keeps up instead of trailing; in big air it lags, so a launch tears away from it
       this.look.x = damp(this.look.x, this.lookTarget.x, kf, dt);

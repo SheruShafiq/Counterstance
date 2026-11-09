@@ -19,6 +19,7 @@ const PV_SHOT = { // the camera round the hero: a (radians off the way they face
 const PV_ROWS = {
   's-fov': ['play', null, 'The game\'s own camera, behind you: the field of view as you play.'],
   's-camd': ['play', null, 'The game\'s own camera: how far behind you it sits.'],
+  's-duel': ['play', null, 'Locked on: the two of you seen from the side, both in frame.'],
   's-cine': ['hero', 'parry', 'A parry, framed: cinematic cameras compose the big moments.'],
   's-shake': ['hero', 'hit', 'A hit landing: how hard the camera shakes with it.'],
   's-tellsize': ['hero', 'parry', 'A blow coming: the glint before it lands.'],

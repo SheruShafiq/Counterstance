@@ -2223,6 +2223,23 @@ check('stutter', () => {
 
 // ── The live mixer (CS-232): a kind of sound muted is never played, a solo plays only its kind, a stop always gets through, the
 // last sounds are listed by name; nothing is wrapped before the mixer opens (js/mixer.js) ──
+// The duel view (2026-11-09, render.js Cam): a hard lock frames the two of you from the side, by how alone you are with it; the push you
+// were holding keeps its meaning through the swing; the setting puts the camera back behind you.
+check('duelView', () => {
+  const bad = [], d0 = Settings.v.duelView, P = Player, V = new THREE.Vector3();
+  const round = (e) => Math.abs(wrapAngle(Cam.yaw - Math.atan2(P.x - e.x, P.z - e.z))) * 180 / Math.PI;
+  const lock = (others) => { fresh(); P.setHero('vee', true); Cam.duelK = 0; Cam.duelSide = 0; __run(0.3); const f = Cam.forward(V), e = spawnDummy('ronin', f.x * 5, f.z * 5); for (let i = 0; i < others; i++) spawnDummy('ronin', f.x * 3 + f.z * (2 + i), f.z * 3 - f.x * (2 + i)); __run(0.1); P.hardLock = e; P.target = e; return e; };
+  try {
+    Settings.v.duelView = true; let e = lock(0); __run(1.8); const alone = round(e), a = V.set(P.x, P.y + 1, P.z).project(R.camera).x, b = V.set(e.x, e.y + 1, e.z).project(R.camera).x;
+    if (!(alone > 62 && alone < 90)) bad.push(`alone with it the view sits ${alone.toFixed(0)}° round from behind (77)`);
+    if (Math.abs(a) > 0.85 || Math.abs(b) > 0.85 || a * b > 0) bad.push(`the two not either side of the middle (${a.toFixed(2)}, ${b.toFixed(2)})`);
+    e = lock(0); const far = Math.hypot(e.x - P.x, e.z - P.z); hold('KeyW', true); __run(0.7); hold('KeyW', false); const near = Math.hypot(e.x - P.x, e.z - P.z);
+    if (!(near < far - 1.5)) bad.push(`holding toward it through the swing closed ${(far - near).toFixed(1)} m (it must still close on it)`);
+    e = lock(3); __run(1.8); const crowd = round(e); if (!(crowd < 30)) bad.push(`in a crowd the view sits ${crowd.toFixed(0)}° round (under 30)`);
+    Settings.v.duelView = false; e = lock(0); __run(1.8); const off = round(e); if (!(off < 10)) bad.push(`with the setting off the view sits ${off.toFixed(0)}° round (behind you)`);
+    return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `locked and alone with it: ${alone.toFixed(0)}° round from behind, you at ${a.toFixed(2)} and it at ${b.toFixed(2)} of the frame; a held push closed ${(far - near).toFixed(1)} m through the swing; in a crowd ${crowd.toFixed(0)}°; off ${off.toFixed(0)}°${errsOut()}` };
+  } finally { Settings.v.duelView = d0; P.hardLock = null; P.target = null; Cam.duelK = 0; Cam.duelSide = 0; hold('KeyW', false); fresh(); }
+});
 // The blade's air (2026-11-09, audio.js bladeAir, player.js airDrive): the held voice a cut drives with its tip's speed, in place of the old
 // 40 ms tick. It must follow the blade (its loudest frame the blade's fastest), let go when the cut ends, keep the old tick quiet for the
 // one who swings, stay out of a hero with no blade, and sit well under a hit.

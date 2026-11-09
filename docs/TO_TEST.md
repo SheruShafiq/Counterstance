@@ -6,6 +6,14 @@ to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026
 
 
 
+## The duel view (2026-11-09; the program, dev/refs/lanes/2026-11-09-fable-program.md)
+
+Production, any fight as Vee. Lock onto an enemy (the lock: middle mouse). Alone with it, the camera swings round to your side and
+frames you both across the screen, the way a duel is drawn; with one more nearby it stays three-quarter; in a crowd it stays behind
+you. From the side, left and right move you toward it and away, and a direction you were already holding keeps its meaning until you
+let go. Judge whether the cuts and the parries read better from there, whether the swing ever takes the controls from you, and the
+distance. Settings, Camera, Duel view turns it off.
+
 ## The blade's air (2026-11-09; CS-050)
 
 Production, any fight as Vee. Her cuts no longer make the old tick before the hit: the air follows the blade, rising into the cut,

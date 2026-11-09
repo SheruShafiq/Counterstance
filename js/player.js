@@ -233,9 +233,12 @@ const Player = {
     this.animate(dt);
   },
 
+  // (a duel view swinging the camera round, render.js Cam: the push you began keeps its meaning until you let go, so holding toward
+  // them still closes on them while the view turns; a new push reads the view as it is)
   worldMove(st) {
-    const F = Cam.forward(_v1), Rr = Cam.right(_v2);
-    return [F.x * st[1] + Rr.x * st[0], F.z * st[1] + Rr.z * st[0]];
+    if (!((Cam.duelK || 0) > 0.05 && Math.hypot(st[0], st[1]) > 0.2) || this.moveYaw === undefined) this.moveYaw = Cam.yaw;
+    const y = this.moveYaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y);
+    return [fx * st[1] + rx * st[0], fz * st[1] + rz * st[0]];
   },
   // soft lock: the enemy in the direction you're pushing (or looking), never a random one
   pickTarget(mv) {
@@ -338,6 +341,7 @@ const Player = {
       const d = Math.hypot(t.x - this.x, t.z - this.z) - (t.r + 1.1);
       this.attack.lungeV = clamp(d / 0.12, 0, 16) + def.lunge * 0.3;
     } else if (mv && Math.hypot(mv[0], mv[1]) > 0.2) this.yaw = Math.atan2(mv[0], mv[1]);
+    else if (this.hardLock && this.hardLock.alive) this.faceTo(this.hardLock.x, this.hardLock.z);
     else { const f = Cam.forward(_v1); this.yaw = Math.atan2(f.x, f.z); }
     this.anim.play(A[def.clip], 1);
   },

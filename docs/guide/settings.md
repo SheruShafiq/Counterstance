@@ -29,6 +29,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-inv` | Invert vertical look | comfort | flight-stick players |
 | `s-fov` | Field of view | choice | wide or close |
 | `s-camd` | Camera distance | choice | how far behind the hero |
+| `s-duel` | Duel view | choice | a lock frames you both from the side, as the films draw a duel, and stays behind you in a crowd (render.js Cam, 2026-11-09); off: behind you, as it was |
 | `s-soft` | Soft lock | choice | cuts turn toward the enemy you push at, or go exactly where you face |
 | `s-holdpress` | Press instead of hold | comfort | a talk's holds (0.35 s of F a line) as one press, for hands a hold costs (the accessibility lane, 2026-11-04); in a fight the latch rule (Input.down/up, HQ 2026-11-05, XAG 107): a hold past 0.3 s latches when let go, the next press of the same key lets it go, the parry's press passes as always |
 | `s-cine` | Cinematic cameras | comfort | the Counters' composed shots, off for players they disorient |
