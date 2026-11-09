@@ -14,6 +14,11 @@
 
 const IntroSound = {
   G: null, // the live graph, from the dive (or the windows, without it) to the white
+  // the dive's level (HQ, 2026-11-09, the user: "Dont wait on any decisions from me, all go ahead!"): the dive at about -13 LUFS, not -9.4,
+  // still the first hour's loudest moment (3 to 4 LU over the fights and the club) but off the master's limiter, which at -9 held it the
+  // whole way and flattened the rise and the bursts; one gain on every voice of the dive, so the rise, the bursts and the glass keep their
+  // places against each other (the music lane's trim, on loan from the prologue lane's file for the level only)
+  DIVE: 0.57,
   ok() { const c = Sound.ctx; return !!(c && !(c instanceof OfflineAudioContext) && Sound.started && Sound.uiOut && Sound.musicIn); },
   title() { return typeof Title !== 'undefined' && Title.sound ? Title.sound : null; }, // (the title's own voice, title.js)
   state() { const G = this.G; return G ? { phase: G.phase, beats: G.beats, notes: G.notes, bursts: G.bursts } : null; }, // (the harness's eyes: dev/scenarios/prologue-look.js)
@@ -33,8 +38,9 @@ const IntroSound = {
     if (this.G || !this.ok()) return; const c = Sound.ctx, t = c.currentTime, sfx = Sound.uiOut(), mus = Sound.musicIn(), hall = this.hall(c), wet = this.gain(c, 0.5);
     try { hall.disconnect(); } catch (e) { /* new */ } hall.connect(mus); wet.connect(hall);
     const G = this.G = { c, sfx, mus, wet, phase: 'dive', beats: 0, notes: 0, bursts: 0, srcs: [], nodes: [], t0: t };
+    G.dv = this.gain(c, this.DIVE, sfx); G.dw = this.gain(c, this.DIVE, wet); G.nodes.push(G.dv, G.dw);
     // the air: a band of noise that opens and brightens with the speed, a tearing hiss at the fastest, a rumble under the heat
-    const air = this.gain(c, 0, sfx), airF = this.filt(c, 'bandpass', 300, 0.7, air), hiss = this.gain(c, 0, sfx), hissF = this.filt(c, 'highpass', 4200, 0.7, hiss), rum = this.gain(c, 0, sfx), rumF = this.filt(c, 'lowpass', 90, 0.8, rum);
+    const air = this.gain(c, 0, G.dv), airF = this.filt(c, 'bandpass', 300, 0.7, air), hiss = this.gain(c, 0, G.dv), hissF = this.filt(c, 'highpass', 4200, 0.7, hiss), rum = this.gain(c, 0, G.dv), rumF = this.filt(c, 'lowpass', 90, 0.8, rum);
     G.srcs.push(this.loop(c, 'white', airF), this.loop(c, 'white', hissF), this.loop(c, 'brown', rumF)); Object.assign(G, { air, airF, hiss, rum });
     // the street, silent until the landing: the dome's hum (the mains and its octave), the far town breathing, the bed
     const st = this.gain(c, 0, sfx), hum = this.gain(c, 0.3, st), humF = this.filt(c, 'lowpass', 260, 0.7, hum); for (const [f, a] of [[55, 0.06], [110, 0.03], [165, 0.012]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = this.gain(c, a, humF); o.connect(g); o.start(t); G.srcs.push(o); }
@@ -52,23 +58,23 @@ const IntroSound = {
   dive(t, alt, rel, hk, swoop) { const G = this.G; if (!G || G.phase !== 'dive') return; const c = G.c, now = c.currentTime, r2 = rel * rel;
     if (swoop && !G.swooped) { G.swooped = true; this.swoop(c, G, now); }
     this.to(G.air.gain, 0.04 + 0.32 * r2 + 0.1 * hk, now); this.to(G.airF.frequency, 260 + 2400 * rel + 900 * hk, now); this.to(G.hiss.gain, 0.12 * r2 * rel, now); this.to(G.rum.gain, 0.35 * Math.max(rel * 0.6, hk), now);
-    if (hk > 0.05 && Math.random() < hk * 0.7) this.grain(c, G.sfx, now, 0.25 * hk); // (the haze burning on the lens: crackle as thick as the heat)
+    if (hk > 0.05 && Math.random() < hk * 0.7) this.grain(c, G.dv, now, 0.25 * hk); // (the haze burning on the lens: crackle as thick as the heat)
     const T = this.title(); if (T && T.flight) T.flight(Math.min(1.1, 0.25 + rel)); },
   // a haze layer crossed (descent.js): the air igniting round the lens: a whump under it, the fire's roar, a crackle, a flash's sizzle
   burst() { const G = this.G; if (!G || G.phase !== 'dive') return; const c = G.c, t = c.currentTime + 0.005; G.bursts++;
-    this.tone(c, G.sfx, t, 72, 26, 0.9, 0.6); this.swish(c, G.sfx, t, 0.9, 0.3, 900, 180, 'bandpass', 0.8); this.swish(c, G.wet, t, 0.3, 0.1, 6500, 3000, 'highpass', 0.7);
-    for (let i = 0; i < 26; i++) this.grain(c, G.sfx, t + Math.pow(Math.random(), 1.6) * 0.5, 0.35); },
+    this.tone(c, G.dv, t, 72, 26, 0.9, 0.6); this.swish(c, G.dv, t, 0.9, 0.3, 900, 180, 'bandpass', 0.8); this.swish(c, G.dw, t, 0.3, 0.1, 6500, 3000, 'highpass', 0.7);
+    for (let i = 0; i < 26; i++) this.grain(c, G.dv, t + Math.pow(Math.random(), 1.6) * 0.5, 0.35); },
   // through Pod Row's dome (descent.js, the glass): the pane's crack, its shards ringing out across the frame, a boom under it, the hall
   glass() { const G = this.G; if (!G || G.phase !== 'dive') return; const c = G.c, t = c.currentTime + 0.005; G.glassed = true;
-    this.swish(c, G.sfx, t, 0.05, 0.6, 5200, 2600, 'bandpass', 0.9); this.swish(c, G.wet, t, 0.5, 0.25, 3600, 1200, 'bandpass', 1.2); this.tone(c, G.sfx, t, 48, 24, 1.8, 0.9); this.tone(c, G.wet, t, 96, 40, 0.9, 0.25);
-    for (let i = 0; i < 34; i++) { const p = c.createStereoPanner(); p.pan.value = Math.random() * 2 - 1; p.connect(G.sfx); const at = t + 0.02 + Math.pow(Math.random(), 2) * 0.9, f = 2200 + Math.random() * 5200; this.tone(c, p, at, f, f * 0.985, 0.08 + Math.random() * 0.5, 0.05 + Math.random() * 0.06); if (i % 3 === 0) this.tone(c, G.wet, at, f * 1.5, f * 1.48, 0.3, 0.02); } },
+    this.swish(c, G.dv, t, 0.05, 0.6, 5200, 2600, 'bandpass', 0.9); this.swish(c, G.dw, t, 0.5, 0.25, 3600, 1200, 'bandpass', 1.2); this.tone(c, G.dv, t, 48, 24, 1.8, 0.9); this.tone(c, G.dw, t, 96, 40, 0.9, 0.25);
+    for (let i = 0; i < 34; i++) { const p = c.createStereoPanner(); p.pan.value = Math.random() * 2 - 1; p.connect(G.dv); const at = t + 0.02 + Math.pow(Math.random(), 2) * 0.9, f = 2200 + Math.random() * 5200; this.tone(c, p, at, f, f * 0.985, 0.08 + Math.random() * 0.5, 0.05 + Math.random() * 0.06); if (i % 3 === 0) this.tone(c, G.dw, at, f * 1.5, f * 1.48, 0.3, 0.02); } },
   // the catch: out of the plunge the camera pulls up into the street's corridor: a long whoosh rising and falling past, the air braking
-  swoop(c, G, t) { this.swish(c, G.sfx, t, 1.4, 0.35, 260, 1900, 'bandpass', 0.9); this.swish(c, G.sfx, t + 1.2, 2.2, 0.22, 1900, 240, 'bandpass', 0.9); this.swish(c, G.wet, t + 0.6, 1.8, 0.08, 900, 300, 'bandpass', 0.7); },
+  swoop(c, G, t) { this.swish(c, G.dv, t, 1.4, 0.35, 260, 1900, 'bandpass', 0.9); this.swish(c, G.dv, t + 1.2, 2.2, 0.22, 1900, 240, 'bandpass', 0.9); this.swish(c, G.dw, t + 0.6, 1.8, 0.08, 900, 300, 'bandpass', 0.7); },
   // the dive cuts to the street (descent.js endDive): the air sucked out, the title's voice cut with it, a deep arrival, a held breath, the street
   land() { const G = this.G; if (!G || G.phase !== 'dive') return; G.phase = 'street'; const c = G.c, t = c.currentTime;
     for (const g of [G.air, G.hiss, G.rum]) this.to(g.gain, 0, t, 0.04);
     const T = this.title(); if (T) { try { T.skip(); T.duck(true); } catch (e) { /* the title's own */ } }
-    this.tone(c, G.sfx, t + 0.02, 54, 30, 2.2, 0.55); this.tone(c, G.wet, t + 0.02, 54, 30, 1.4, 0.3); this.swish(c, G.wet, t, 0.6, 0.06, 2200, 400, 'bandpass', 0.6);
+    this.tone(c, G.dv, t + 0.02, 54, 30, 2.2, 0.55); this.tone(c, G.dw, t + 0.02, 54, 30, 1.4, 0.3); this.swish(c, G.dw, t, 0.6, 0.06, 2200, 400, 'bandpass', 0.6);
     this.to(G.st.gain, 0.5, t + 0.9, 0.9); this.to(G.bed.gain, 0.5, t + 1.6, 2.2); G.landT = t; }, // (trims measured 2026-11-04: the street 6 dB under the dive, the bed 6 dB under Juvenile Affection's opening)
   // ── the windows (prologue.js, every frame): t the windows' clock (tickStreet's, the glows' beat), sel the window pointed at (0 Clyde, 1
   // Vee) or null before the choice shows, picked once chosen, push the push into the window (0 to 1) ──
