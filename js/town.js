@@ -389,9 +389,11 @@ const TownArt = {
   hour(L) {if(!L||!this.HOURS[L.id]||typeof Campaign==='undefined')return '';const s=(Campaign.clock||0)%86400;return s>=21600&&s<66600?'day':'';},
   // a flat lit panel (a window's slats, a tube's face, light fallen on the floor): one plane in one colour, a canvas pattern on it, under
   // the world's light (a parry blacks it out); add: light laid over what's under it
-  panel(x,y,z,w,h,rx,ry,color,tex=null,add=false) {const mat=Lit.track(new THREE.MeshBasicMaterial({color,map:tex,transparent:!!(tex||add),depthWrite:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,side:THREE.DoubleSide}),'color');this.mats.push(mat);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');this.G.add(m);return m;},
+  panel(x,y,z,w,h,rx,ry,color,tex=null,add=false,rz=0) {const mat=Lit.track(new THREE.MeshBasicMaterial({color,map:tex,transparent:!!(tex||add),depthWrite:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,side:THREE.DoubleSide}),'color');this.mats.push(mat);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz,'YXZ');this.G.add(m);return m;},
   // boxes of one lit colour as one draw (a street's shop rooms by day): [x, y, z, w, h, d, brightness] each, under the world's light
   glowBoxes(list,color) {const mat=Lit.track(new THREE.MeshBasicMaterial({color}),'color');this.mats.push(mat);const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat,list.length),m4=new THREE.Matrix4();const c=new THREE.Color();list.forEach(([x,y,z,w,h,d,k=1],i)=>{m.setMatrixAt(i,m4.makeScale(w,h,d).setPosition(x,y,z));m.setColorAt(i,c.setScalar(k));});this.G.add(m);return m;},
+  // a shaft of light: bright at its top (the window), gone at its foot, soft at its sides
+  shaft() {const c=document.createElement('canvas');c.width=32;c.height=64;const g=c.getContext('2d'),v=g.createLinearGradient(0,0,0,64);v.addColorStop(0,'#ffffff');v.addColorStop(1,'#000000');g.fillStyle=v;g.fillRect(0,0,32,64);g.globalCompositeOperation='multiply';const h=g.createLinearGradient(0,0,32,0);h.addColorStop(0,'#000000');h.addColorStop(.25,'#ffffff');h.addColorStop(.75,'#ffffff');h.addColorStop(1,'#000000');g.fillStyle=h;g.fillRect(0,0,32,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);return t;},
   // stripes on a canvas: n bars across its width, each lit share `on` of its pitch, from colour a on b (blinds, their light on a floor)
   bars(n,on,a,b,fade=0) {const c=document.createElement('canvas');c.width=128;c.height=8;const g=c.getContext('2d');g.fillStyle=b;g.fillRect(0,0,128,8);for(let i=0;i<n;i++){g.globalAlpha=1-fade*i/n;const x0=i*128/n,w=128/n*on,q=g.createLinearGradient(x0,0,x0+w,0);q.addColorStop(0,b);q.addColorStop(.3,a);q.addColorStop(.7,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(x0,0,w,8);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);return t;},
   // a row of n windows on one canvas, their frames between: by day grey light in slats (blinds), by night dark glass with the street's
@@ -583,6 +585,7 @@ const TownArt = {
     const desk=this.box(0,1.15,-19.2,3.6,1.1,1,'dark',true,{hp:4});this.attached(desk,0,1.68,-18.69,3.4,.03,.03,'blue');this.attached(desk,0,1.68,-19.7,3.4,.03,.03,'rose');this.glowAt(0,2.4,-18,3,'#7adae6',desk);
   },
   home(G,L) {
+    const day=this.hour(L)==='day'; // (the hour: by day the lamps hang dark and the light is the windows', by night the windows are black and the lamps lit; HQ 2026-11-09)
     for(const side of [-1,1])for(let z=-8;z<26;z+=4)this.box(side*15,4,z,.35,8,3.95,'stone');
     // (a back way out to the yard and (0, -35), 6 m under the wall lamp: the wall ran unbroken from side to side, the way out was round
     // the building, and nothing showed it; the first-hour playthrough stood 89 s at it twice, HQ 2026-11-01)
@@ -592,14 +595,14 @@ const TownArt = {
     this.sign('W32.STUXNET / 2010',-8,4,-9.7,8,1.2);this.sign('OFF THIS ROCK',8,2.8,0,3.5,.55);this.cyl(8,2.1,0,.25,.65,'glass');
     for(let y=1;y<6;y+=1.5){this.deck(-12,y,-5,4,6);for(let i=0;i<3;i++)this.box(-12,y+.4,-7+i*2,1,.8,1,'copper');}
     this.box(6,4.6,-5,5,.8,3,'cream');this.box(6,5,-6,4,.15,1,'rose');this.sign('VEE + CLYDE / REPAIRS',0,6.7,26,24,1.8);
-    for(const x of [-8,8]){this.box(x,7,6,5,.12,.4,'white',false);this.pool(x,.04,6,9,'#e3b982');}
+    for(const x of [-8,8]){this.box(x,7,6,5,.12,.4,day?'metal':'white',false);if(!day)this.pool(x,.04,6,9,'#e3b982');}
     this.tower(-24,-26,12,19,12,'FOURTH STREET');this.tower(24,-26,12,19,16,'REPAIRS');this.vessel(-11,0,20);
     // their shop and their home, lived in (FB-1171, "drafty"): the job on the lift under its work lamp, the tools on the wall, the parts on the
     // shelves, cables slung from the roof, their corner at the back with its screen still on, and the jar on the bench lit
     const lift=[-1,1].map(s=>this.box(-6+s*2.6,.9,14,.3,1.8,.3,'copper',true,{hp:6}));const plat=this.box(-6,1.85,14,5.6,.16,2.4,'metal',true,{hp:6,supports:lift});
     const car=this.box(-6,2.45,14,4.4,.8,1.9,'metal',true,{hp:5,supports:[plat]});this.box(-6.3,3.05,14,2.2,.55,1.6,'glass',false,{supports:[car]});this.box(-3.6,3.15,14,1.4,.08,1.8,'metal',false,{rz:-.7,supports:[car]});
     for(const s of [-1,1])this.attached(car,-6,2.3,14+s*.97,4,.06,.04,'blue');
-    this.hangLamp(-6,14,8,6.2,'#ffe2b8',3);this.hangLamp(-8,0,8,4.9,'#ffd2a0',2.2);
+    this.hangLamp(-6,14,8,6.2,'#ffe2b8',3,day);this.hangLamp(-8,0,8,4.9,'#ffd2a0',2.2,day);
     const peg=this.box(-14.75,3.2,8,.08,2.6,8,'dark',false);for(let i=0;i<14;i++){const zz=4.6+i*.5,h=.3+(i%4)*.18;this.box(-14.68,3.4+(i%3)*.5,zz,.04,h,.06+(i%2)*.08,'dim',false,{supports:[peg]});}
     for(let y=.6;y<4;y+=1.2){const sh=this.box(14.4,y,13,1,.08,12,'metal',true,{hp:3});for(let i=0;i<8;i++){this.box(14.3,y+.25,7.8+i*1.5,.8,.42,1.2,'dark',false,{supports:[sh]});if((i+Math.round(y))%3===0)this.box(13.88,y+.32,7.8+i*1.5,.03,.05,.05,'amber',false,{supports:[sh]});}}
     for(const [a,b] of [[[-14,7.8,4],[2,6.9,10]],[[-2,7.8,20],[13,7,8]],[[-12,7.8,-6],[4,7.2,2]]])this.beam(a,b,.03,'dark');
@@ -608,7 +611,7 @@ const TownArt = {
     const jl=this.box(8,1.78,0,.6,.04,.6,'amber',false);this.glowAt(8,2.4,.4,3.2,'#ffc070',jl);
     // the back wall (it was a dark wall over the benches): their tool wall, lit by a lamp hung over the benches, a wiring diagram, a calendar
     const tw=this.box(-1,4.6,-9.75,26,3.4,.1,'dark',false);for(let i=0;i<30;i++){const tx=-13+i*.86,h=.35+(i%5)*.12;this.box(tx,4.2+(i%3)*.75,-9.68,.05+(i%2)*.05,h,.05,'dark',false,{supports:[tw]});}
-    const wl=this.hangLamp(-1,-8.2,8,5.4,'#ffd8a8',2.4);this.glowAt(-1,4.6,-9.1,6,'#ffd8a8',wl);this.glowAt(-1,1.6,-8.6,4,'#ffd8a8',wl);this.sign('WIRING · BAY 2',4,5.9,-9.65,4.5,.7,'#c8a070',0,false,tw);this.sign('OCT 7755',-10,6,-9.65,2.6,.7,'#c89a70',0,false,tw); // (hung close to the wall and washing it: the tools' edges and the calendar catch it, not only the floor)
+    const wl=this.hangLamp(-1,-8.2,8,5.4,'#ffd8a8',2.4,day);if(!day){this.glowAt(-1,4.6,-9.1,6,'#ffd8a8',wl);this.glowAt(-1,1.6,-8.6,4,'#ffd8a8',wl);}this.sign('WIRING · BAY 2',4,5.9,-9.65,4.5,.7,'#c8a070',0,false,tw);this.sign('OCT 7755',-10,6,-9.65,2.6,.7,'#c89a70',0,false,tw); // (hung close to the wall and washing it: the tools' edges and the calendar catch it, not only the floor)
     // the benches' fronts (the art lane, 2026-11-09: a 7 m blank slab at the play camera): drawers and their pulls, both sides
     for(const x of [-9,6])for(const s of [-1,1])for(let i=0;i<4;i++){this.box(x-2.6+i*1.73,.8,s*1.03,1.55,1.3,.06,'dark',false);this.box(x-2.6+i*1.73,1.3,s*1.07,.45,.05,.04,'copper',false);}
     // the hours (HQ, 2026-11-09: "the shutters and the work light should say 'morning' at the play camera without a clock on screen"):
@@ -617,24 +620,28 @@ const TownArt = {
     // blinds"); by night the shutter down to head height with the door's caged lamp lit under it, the tubes dark, the blinds dark with the street's sodium in two lines, the warm
     // lamps alone. The night's lamps are the same both times: the day adds cold light, the night adds the shutter; the clerestory says it
     // first, high across the back wall
-    const day=this.hour(L)==='day';
     // the clerestory over the tool wall, the room's own clock seen straight down it from the door: six windows under the roof
-    this.box(0,7.75,-9.66,27.4,.1,.16,'metal',false);this.box(0,6.45,-9.66,27.4,.1,.16,'metal',false);this.panel(0,7.1,-9.68,27,1.2,0,0,day?'#8e9fb2':'#ffffff',this.windows(6,day));
-    if(day){this.glowAt(0,6.6,-8.4,8,'#c0d0e2',{alive:true});this.panel(-7.4,.04,-5.6,3,4.8,-Math.PI/2,Math.PI/2,'#2c3744',this.bars(8,.5,'#ffffff','#000000',.6),true);}
+    this.box(0,7.75,-9.66,27.4,.1,.16,'metal',false);this.box(0,6.45,-9.66,27.4,.1,.16,'metal',false);this.panel(0,7.1,-9.68,27,1.2,0,0,day?'#c3d0de':'#ffffff',this.windows(6,day));
+    if(day){this.glowAt(0,6.6,-8.4,8,'#c0d0e2',{alive:true});for(const [x,z] of [[-8,9],[6,15],[-2,2]])this.glowAt(x,5.5,z,10,'#aebfd4',{alive:true});
+      // (HQ, 2026-11-09: "the clerestory's grey daylight thrown as long slat-shadows across the floor and up the far wall": a shaft down
+      // from each pane, to the floor left of the loft and onto the loft's deck; the bars long on the floor and on the left wall)
+      const sh=this.shaft();for(let i=0;i<6;i++){const x=-11.25+i*4.5,y0=x<-4.5?0:4.25,dy=7.1-y0,dz=dy*1.15,L=Math.hypot(dy,dz);this.panel(x,y0+dy/2,-9.6+dz/2,3.6,L,-Math.atan2(dz,dy),0,'#8a9cb4',sh,true);}
+      const sl=()=>this.bars(10,.42,'#ffffff','#000000',.4);this.panel(-9.4,.04,1,18,9.2,-Math.PI/2,Math.PI/2,'#c4d4e8',sl(),true);this.panel(4.6,.04,8,8,18.8,-Math.PI/2,Math.PI/2,'#a8bad0',this.bars(5,.42,'#ffffff','#000000',.4),true);
+      this.panel(-14.7,2.4,-1,4.4,14,0,Math.PI/2,'#b4c6dc',sl(),true,Math.PI/2);}
     for(const s of [-1,1])this.box(s*14.55,3.95,25.6,.14,7.9,.22,'copper',false);this.box(0,7.6,25.6,29,.6,.6,'metal',false);
     this.box(14.72,3.35,21.8,.16,.1,3.5,'metal',false);this.box(14.72,1.45,21.8,.16,.1,3.5,'metal',false);
     if(day){this.pool(0,.045,28.5,4.5,'#7d90a6');
       this.panel(14.74,2.4,21.8,3.4,1.8,0,-Math.PI/2,'#c4d2e0',this.bars(9,.72,'#ffffff','#20262e'));this.glowAt(13.4,2.6,21.8,8,'#c8d8ea',{alive:true});
       this.panel(12.4,.04,21.8,4.4,3.2,-Math.PI/2,0,'#3a4859',this.bars(9,.55,'#ffffff','#000000',.7),true);
-      for(const [x,y] of [[-9,7.84],[6,4.06]]){this.box(x,y,0,4.4,.12,.36,'metal',false);this.panel(x,y-.07,0,4.2,.2,Math.PI/2,0,'#e4eef8');this.pool(x,.045,0,3.4,'#9fb3c9');}}
+      for(const [x,y] of [[-9,7.84],[6,4.06]])this.box(x,y,0,4.4,.12,.36,'metal',false);}
     else{this.pool(0,.045,30,4,'#c98a52');this.box(0,5.75,25.6,28.9,4.3,.08,'metal',false);for(let y=4.1;y<7.6;y+=.45)this.box(0,y,25.55,28.9,.04,.05,'dark',false);this.box(0,3.62,25.55,28.9,.1,.12,'copper',false);
       this.panel(14.74,2.4,21.8,3.4,1.8,0,-Math.PI/2,'#1a1d22');this.box(14.7,2.0,21.8,.03,.03,3.3,'dim',false);this.box(14.7,2.75,21.8,.03,.03,3.3,'dim',false);
-      for(const [x,y] of [[-9,7.84],[6,4.06]])this.box(x,y,0,4.4,.12,.36,'metal',false);
+      for(const [x,y] of [[-9,7.84],[6,4.06]]){this.box(x,y,0,4.4,.12,.36,'metal',false);this.panel(x,y-.07,0,4.2,.2,Math.PI/2,0,'#ffa850');this.pool(x,.045,0,3.2,'#c98a52');}
       const dl=this.box(0,3.25,25.3,.3,.18,.18,'amber',false);this.glowAt(0,3.1,24.6,6,'#ffbe78',dl);}
   },
   // A lamp hung from a ceiling at `top` on a cable, its shade at y: its pool on the floor, its cone of light in the air (TownHaze)
-  hangLamp(x,z,top,y,color,r) {
-    this.beam([x,top,z],[x,y+.2,z],.02,'dark');const shade=this.box(x,y+.1,z,.9,.22,.9,'metal',false);this.attached(shade,x,y-.02,z,.7,.04,.7,'white');
+  hangLamp(x,z,top,y,color,r,off=false) {
+    this.beam([x,top,z],[x,y+.2,z],.02,'dark');const shade=this.box(x,y+.1,z,.9,.22,.9,'metal',false);this.attached(shade,x,y-.02,z,.7,.04,.7,off?'metal':'white');if(off)return shade; // (off: hung there dark, home by day)
     this.pool(x,.045,z,r*1.4,color,shade,r*1.8);TownHaze.cone(x,y-.05,z,y-.05,r,color,shade,this.lights[this.lights.length-1]);return shade;
   },
   yard(G,L) {
@@ -1168,6 +1175,8 @@ const TownLook = {
   // colours a panel can catch
   GROUND: {
     slate: ['#46546a', [1, 0, 0, 1], [0, 0, 0, 1]],
+    home: ['#4f463e', [1, 0, 0, 1], [0, 0, 0, 1]], // home by night: a warm dark slate the lamps' pools lift (the art lane, 2026-11-09)
+    'home:day': ['#4c5a72', [1, 0, 0, 1], [0, 0, 0, 1]], // home by day: the grey morning's cold
     club: ['#4a4566', [1.2, .5, .08, 2.6], [1, 0, .9, .4], '#ff3fa0', '#2fd8e6'], // the dance floor: dark glossy panels catching the club's pink and teal
     chapel: ['#645e59', [.62, .55, .55, .5], [2, .25, .85, .8]], // the square's old stone, laid in courses, worn and uneven, a little warm
     port: ['#4e5866', [2.4, .1, .05, 2.0], [3, 0, .5, .15]], // the terminal's polished floor: big pale tiles that mirror every light
@@ -1180,11 +1189,13 @@ const TownLook = {
   // everything to be black ... We can't even explain lore wise why everything is black. Doesn't make sense for Plutos"): walls, fronts,
   // props, ceilings never pure black: about 8 to 12% value on screen, darker than the ground, their own colour kept a little, under
   // townLit (a parry still blacks it out) and the fog (distance still falls away); Town floor scales it with the floor
-  wallC: new THREE.Color('#2a2f38'),
+  wallC: new THREE.Color('#2a2f38'), wall0: new THREE.Color('#2a2f38'),
+  // per place and hour ('home:' is home by night), the walls' share of the lift: the night's room darker between its lamps, never black
+  WALLK: { 'home:': .6 },
   // the first hour's places to the bar (HQ's reset, 2026-11-07; the user: "it's all looking very drafty", FB-1171; the bar: the opening shot,
   // light with a source, the brightest things small): per place, 0 to 1, the lift made by the lights (the ground darker away from them,
   // brighter in their pools, its average kept, never under ~15% where you walk) and the faint line kept only on top edges and silhouettes
-  ART: { chapel: 1, home: 1, yard: 1, ring: 1 },
+  ART: { chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1 },
   gP: new THREE.Vector4(1, 0, 0, 1), gQ: new THREE.Vector4(0, 0, 0, 1), gA: new THREE.Color(0), gB: new THREE.Color(0), gId: '',
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
@@ -1300,8 +1311,9 @@ if(townEdge>0.){vec3 eA=abs(townLN); float al=step(.99,max(eA.x,max(eA.y,eA.z)))
     this.flash.copy(LightRig.flashColor).multiplyScalar(LightRig.flashI * 10 * k);
     // the lifted floor's setting, and the bodies standing on it (the heroes, the partner, the nearest of the rest) for their soft shadows
     this.floorK.value = clamp(Settings.get('townFloor') ?? 1, 0, 1.5) * k; const F = this.feet; let n = 0;
-    { const id = typeof Campaign !== 'undefined' && this.GROUND[Campaign.place] ? Campaign.place : 'slate';
-      this.art.value = (typeof Campaign !== 'undefined' && this.ART[Campaign.place] || 0) * k;
+    { const hv = typeof Campaign !== 'undefined' && this.GROUND[Campaign.place + ':' + World.variant] ? Campaign.place + ':' + World.variant : null, id = hv || (typeof Campaign !== 'undefined' && this.GROUND[Campaign.place] ? Campaign.place : 'slate');
+      { const a = typeof Campaign !== 'undefined' && this.ART[Campaign.place]; this.art.value = (typeof a === 'function' ? a() : a || 0) * k; } // (a place's ART may read its hour: home's night pools deeper)
+      { const wk = this.WALLK[(typeof Campaign !== 'undefined' ? Campaign.place : '') + ':' + World.variant] ?? 1; if (wk !== this.wk) { this.wk = wk; this.wallC.copy(this.wall0).multiplyScalar(wk); } }
       if (id !== this.gId) { this.gId = id; const [c, p, q, a, b] = this.GROUND[id]; this.floorC.set(c); this.gP.set(...p); this.gQ.set(...q); this.gA.set(a || 0); this.gB.set(b || 0); } }
     const put = (b) => { if (n < 8 && b && b.alive !== false && b.x !== undefined) F[n++].set(b.x, b.z, .55, b.y || 0); };
     put(Player); if (typeof Partner !== 'undefined' && Partner.here) put(Partner); for (const e of Enemies.list) put(e); for (const w of TownFolk.list) put(w); for (; n < 8; n++) F[n].set(0, 0, 0, 0);
