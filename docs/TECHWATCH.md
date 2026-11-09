@@ -6,6 +6,18 @@ system and hence the best possible game we can create" (FB-1186). Each find gets
 **ignore**, with one line on why for this game (everything is code, synthesized sounds, the dark look, co-op first, desktop first).
 An adopt or a spike goes to the lane that owns the area, as a card it can do. Newest first; keep each entry short.
 
+## 2026-11-09
+
+Lean (the week at 68% against a pace of 64%; every lane on this account rests). Nothing new that changes the plan.
+
+| Find | Call | Why, for this game |
+|---|---|---|
+| three.js: still r187, no r188 found | watch | Unchanged: the upgrade pass from r170 comes before the mobile pass |
+| WebGPU: Chrome's "What's New in WebGPU" runs to 155-156; no item found that a WebGL 2 desktop game needs | watch | WebGPURenderer waits for the same upgrade pass |
+| Motion models: no new open release past MotionBricks and HY-Motion 1.0 | watch | Nothing to add to the motion spike's recipe |
+
+Sources: [three.js releases](https://www.github.com/mrdoob/three.js/releases) · [three.js r186](https://radiancefields.com/three.js-ships-its-native-gaussian-splat-renderer-and-splat-raycasting-in-r186) · [What's New in WebGPU](https://developer.chrome.com/docs/web-platform/webgpu/news) · [MotionBricks](https://www.i-scoop.eu/nvidia-motionbricks/)
+
 ## 2026-11-08
 
 Lean (the week at 61% against a pace of 51%; every lane rests).
