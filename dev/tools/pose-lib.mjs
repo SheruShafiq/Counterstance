@@ -28,9 +28,10 @@ export function clipInfo(name, buildKey) {
   return { name, c, bk, b, atkKey, atk: atkKey ? R.ATTACKS[atkKey] : null, contact: R.strikeT(c) };
 }
 // one solved frame: the joints, and how far each limb was short of what the pose asked (the IK clamps silently)
-export function solve(pose, b) {
+// (tall: rig.js's standTall, the heroes standing like people off-combat, FB-1249; 0, combat, unless asked)
+export function solve(pose, b, tall = 0) {
   const J = R.newJoints(); R.RigDebug.on = true; R.RigDebug.reset();
-  R.solveRig({ x: 0, y: 0, z: 0, yaw: 0, build: b, anim: { pose } }, J);
+  R.solveRig({ x: 0, y: 0, z: 0, yaw: 0, build: b, anim: { pose }, standTall: tall }, J);
   const by = new Map(R.RigDebug.by); R.RigDebug.on = false;
   return { J, short: { armR: by.get(J.haR) || 0, armL: by.get(J.haL) || 0, legR: by.get(J.ftR) || 0, legL: by.get(J.ftL) || 0 } };
 }

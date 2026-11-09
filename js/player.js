@@ -146,6 +146,11 @@ const Player = {
     Abilities.update(dt); // the radial (abilities.js): while it's open, the attack button uses the ability instead
     this.updatePendingCuts(dt);
     this.details(dt);
+    // (standing like people off-combat, FB-1249: rig.js's standTall, up in half a second standing still in the story with no fight within 25 m;
+    // down in a quarter when you move off, in a tenth the moment a fight, a guard or a parry starts: in combat the approved 45-48° knees, untouched)
+    { const fight = !(this.state === 'free' && this.onGround && Game.mode === 'campaign') || this.guarding || this.parryWin > 0 || this.rushCharge > 0 || Enemies.list.some((e) => e.alive && Math.abs(e.x - this.x) < 25 && Math.abs(e.z - this.z) < 25);
+      // (never under a dance: the club floor's or Vee's idle acts (the lean on the sword, her dance) keep the knees they were made with)
+      const t = this.standTall || 0, own = (this.vm && this.vm.act) || (typeof ClubDance !== 'undefined' && ClubDance.on()); this.standTall = !fight && !own && Math.hypot(this.vx, this.vz) < 0.8 ? Math.min(1, t + dt * 2) : Math.max(0, t - dt * (fight ? 10 : 4)); }
     const st = Input.stick();
     const mv = this.worldMove(st);
     const canAct = this.state === 'free';

@@ -9,6 +9,7 @@
 //   node dev/tools/pose-sheet.mjs slash1 --frames 4      every 4th 120 Hz frame instead of the keys
 //   node dev/tools/pose-sheet.mjs slash1 --build clyde      on another body (default: the one that plays it)
 //   node dev/tools/pose-sheet.mjs A.STANCE,A.GUARD       poses side by side (one row each)
+//   node dev/tools/pose-sheet.mjs A.STANCE --tall 1      as the heroes stand off-combat (rig.js standTall, FB-1249)
 // About 1 s; the PNG is ~800 px wide (about 1k image tokens for four keys).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +17,7 @@ import { R, clipInfo, sample, solve, loc, analyse, deg, JOINTS } from './pose-li
 import { renderHTML, SHOTS } from '../headless.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const name = args.find((a, i) => !a.startsWith('--') && (i === 0 || !['--build', '--frames', '--out'].includes(args[i - 1])));
+const name = args.find((a, i) => !a.startsWith('--') && (i === 0 || !['--build', '--frames', '--out', '--tall'].includes(args[i - 1])));
 if (!name) { console.error('usage: node dev/tools/pose-sheet.mjs <clip | A.POSE,A.POSE> [--frames N] [--build vee|clyde|player] [--out name]'); process.exit(2); }
 
 const S = 78, CW = 250, CH = 270, PAD = 6; // px per metre; a cell (±1.6 m across, 3 m up: a raised blade stays in)
@@ -61,7 +62,7 @@ if (name.includes('A.') || !R.A[name] || !R.A[name].keys) {
   const names = name.split(',').map((s) => s.replace(/^A\./, '')), bk = opt('--build', 'vee'), b = R.BUILD[bk];
   title = `${names.join(', ')} · on ${bk}'s body`;
   let prev = null;
-  for (const n of names) { const p = R.A[n]; if (!p || p.keys) { console.error('not a pose: ' + n); process.exit(2); } const s = solve(p, b); rows.push({ label: n, sub: '', J: s.J, short: s.short, ghost: prev }); prev = s.J; }
+  for (const n of names) { const p = R.A[n]; if (!p || p.keys) { console.error('not a pose: ' + n); process.exit(2); } const s = solve(p, b, +opt('--tall', 0)); rows.push({ label: n, sub: '', J: s.J, short: s.short, ghost: prev }); prev = s.J; }
 } else {
   info = clipInfo(name, opt('--build')); const F = sample(info); A = analyse(info, F);
   const every = +opt('--frames', 0), contact = info.contact, keyTimes = every ? F.filter((f, i) => i % every === 0).map((f) => f.t) : info.c.keys.map((k) => k.t);

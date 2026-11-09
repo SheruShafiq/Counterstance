@@ -3274,6 +3274,14 @@ check('cast (CS-191)', () => {
       const q = Cast.person('townsfolk', P.x + 4, P.z + 8, 0, { seed: 7, y: 3.25 }), y = q.y; q.fig.dispose();
       if (hid) bad.push(`${hid} of a group made far away hidden by its first draw`); if (y !== 3.25) bad.push(`Cast.person's opts.y ignored: ${y}`);
       out.push('a group made far away visible; opts.y honoured'); }
+    // the heroes standing like people off-combat (rig.js standTall, FB-1249): their stance's knees under 22° with the feet on the ground, standTall 0
+    // the same joints as none (the combat poses: the golden), and the player in the Playground (a fight's place) never stands tall
+    { const knee = (J) => Math.max(...[['hpR', 'knR', 'ftR'], ['hpL', 'knL', 'ftL']].map(([h, k, f]) => { const u = J[h].clone().sub(J[k]).normalize(), v = J[f].clone().sub(J[k]).normalize(); return 180 - Math.acos(clamp(u.dot(v), -1, 1)) * 57.2958; }));
+      for (const h of ['vee', 'clyde']) { const e = (t) => ({ x: 0, y: 0, z: 0, yaw: 0.7, build: BUILD[h], scale: 1, standTall: t }), J0 = solveRig(e(undefined), newJoints(), A.STANCE), Jz = solveRig(e(0), newJoints(), A.STANCE), J1 = solveRig(e(1), newJoints(), A.STANCE);
+        if (Object.keys(J0).some((k) => J0[k].distanceTo(Jz[k]) > 0)) bad.push(`${h}: standTall 0 moved a joint`); const k0 = knee(J0), k1 = knee(J1);
+        if (!(k0 > 40 && k1 < 22 && Math.max(J1.ftR.y, J1.ftL.y) < 0.01)) bad.push(`${h}'s knees standing tall ${k1.toFixed(1)}° (combat ${k0.toFixed(1)}°), the feet ${(Math.max(J1.ftR.y, J1.ftL.y) * 100).toFixed(1)} cm up`);
+        out.push(`${h} stands tall off-combat: knees ${k0.toFixed(0)}° → ${k1.toFixed(0)}°`); }
+      if (Game.mode !== 'campaign' && P.standTall > 0) bad.push(`the player stands tall in ${Game.mode} (${P.standTall.toFixed(2)})`); }
     out.push(`the people: ${Object.keys(CAST_PEOPLE).join(', ')}, each one surface`);
     // the seven kinds: every enemy kind wears its person (no old hat, horns, halo or sash), one surface each
     for (const [type, k] of Object.entries(CAST_ENEMY)) { const q = Enemies.spawn(type, P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); const f = q.fig; if (!(f instanceof CastFigure) || f.kind !== k || !f.body || !(f.verts < 6000) || Object.keys(f.acc).length || q.rope) bad.push(`${type}: ${f.kind || 'mannequin'}, ${f.verts} vertices, accessories ${Object.keys(f.acc).join(',')}, rope ${!!q.rope}`); q.alive = false; q.dispose && q.dispose(); }

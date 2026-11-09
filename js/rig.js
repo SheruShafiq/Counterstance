@@ -257,6 +257,8 @@ function dirIn(F, Rt, yaw, pitch, out) {
 // IK reach, observed (GPT's motion manual: "Claude must know that its requested pose was changed"): with RigDebug.on, every
 // time a limb can't reach what the pose asked for, the shortfall is counted (and the worst kept), so a tool can report
 // "this clip asks the arm for 18 cm more than it has". Off, it costs one comparison.
+// standing like people off-combat (ent.standTall): the straighter leg's knee bend, a relaxed standing person's 10-15° (FB-1249)
+const STAND_KNEE = 12 * Math.PI / 180;
 const RigDebug = { on: false, clamps: 0, worst: 0, by: new Map(), reset() { this.clamps = 0; this.worst = 0; this.by.clear(); } }; // by: the worst per limb (keyed by its hand or foot joint)
 // The limbs' limits (CS-238 step 5, 2026-10-15; every body's since Q167, 2026-10-17, FB-939, its row and the off path gone): a soft reach, the
 // limb easing towards straight over its last 4% instead of snapping to it (soft IK), and a fold floor, an elbow closing no tighter than
@@ -291,6 +293,14 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   // hips
   J.hip.copy(J.root).addScaledVector(Rt, p.hx * s).addScaledVector(F, p.hz * s).addScaledVector(_U, (b.hipH + p.hy) * s);
   const hipYaw = ent.yaw + p.yaw, chYaw = hipYaw + p.cYaw;
+  // (standing like people, ent.standTall 0-1, off-combat only (FB-1249, HQ 2026-11-09): the heroes' 45-48° knees are the hip's height, not
+  // the soft reach, so the hip rises until the straighter leg bends STAND_KNEE, never past what the other foot allows; unset in combat)
+  const tall = ent.standTall || 0;
+  if (tall > 0) { frame(hipYaw, _t1, _t2); const hw = b.hipW || 0.1, a = b.th, c = b.sh, dT = Math.sqrt(a * a + c * c + 2 * a * c * Math.cos(STAND_KNEE)); let lift = 0.12;
+    for (const sg of [1, -1]) { const fx = sg > 0 ? p.fRx : p.fLx, fz = sg > 0 ? p.fRz : p.fLz, fy = sg > 0 ? p.fRy : p.fLy;
+      const dx = fx - p.hx - _t2.dot(Rt) * hw * sg, dz = fz - p.hz - _t2.dot(F) * hw * sg, h2 = dx * dx + dz * dz;
+      lift = Math.min(lift, h2 < dT * dT ? Math.sqrt(dT * dT - h2) - (b.hipH + p.hy - 0.04 - fy) : 0); }
+    J.hip.addScaledVector(_U, Math.max(0, lift) * tall * s); }
   frame(chYaw, J.cF, J.cRt);
   const lean = p.lean + p.cLean;
   // torso direction: up, pitched forward by lean, rolled sideways
@@ -340,8 +350,10 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   if (p.kL) pkL.applyAxisAngle(_t1.subVectors(fL, J.hpL).normalize(), p.kL);
   // (a body's own soft reach, opt-in: the townsfolk stand on near-straight knees, legSoft 0.012; every other body the 4% it always had.
   // The cast lane, HQ's reset, 2026-11-06: the 4% left every standing townsperson's knees bent ~30°, a fighter's crouch)
-  ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR, 0.524, b.legSoft || 0.04);
-  ik3(J.hpL, fL, b.th * s, b.sh * s, pkL, J.knL, J.ftL, 0.524, b.legSoft || 0.04);
+  // (standing tall: the townsfolk's near-straight soft reach as well, or the 4% eats the lift back)
+  const soft = tall > 0 ? lerp(b.legSoft || 0.04, 0.012, tall) : b.legSoft || 0.04;
+  ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR, 0.524, soft);
+  ik3(J.hpL, fL, b.th * s, b.sh * s, pkL, J.knL, J.ftL, 0.524, soft);
   // scarf anchor: back of the neck
   J.scarf.copy(J.neck).addScaledVector(J.cF, -0.07 * s).addScaledVector(J.torsoUp, -0.02 * s);
   // somersault: rotate everything about the hips
