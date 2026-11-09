@@ -48,14 +48,18 @@ if (args[0] === 'approve') {
   process.exit(0);
 }
 const i = args.indexOf('--only'), only = i >= 0 ? ['--arg', 'only=' + args[i + 1]] : [];
-let out;
-try { out = execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'run.mjs'), path.join(ROOT, 'dev', 'scenarios', 'approved.js'), '--swiftshader', '--seed', '1', ...only], { stdio: 'pipe', timeout: 600000 }).toString(); }
+// the draw as a function: a shot that moved is drawn once more before it counts (the art lane, 2026-11-09: clyde-parry read 12.8% on a
+// clean archive under ~20 Chrome processes and 0% on a quiet one, the same parry a frame or two apart plus the rain; a real change moves
+// both draws, load noise rarely the same way twice)
+const draw = (extra) => { let out;
+try { out = execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'run.mjs'), path.join(ROOT, 'dev', 'scenarios', 'approved.js'), '--swiftshader', '--seed', '1', ...extra], { stdio: 'pipe', timeout: 600000 }).toString(); }
 catch (e) { out = String(e.stdout || ''); if (!out.includes('"result"')) { console.log('the draw failed: ' + (String(e.stderr || e.message).split('\n').find(Boolean) || '')); process.exit(1); } }
-const j = JSON.parse(out.slice(out.indexOf('{'))), r = j.result || {};
-if (j.threw) { console.log('threw: ' + j.threw.split('\n')[0]); process.exit(1); }
+const j = JSON.parse(out.slice(out.indexOf('{'))); if (j.threw) { console.log('threw: ' + j.threw.split('\n')[0]); process.exit(1); } return j.result || {}; };
+const r = draw(only), moved = M.shots.filter((s) => r[s.name] && r[s.name].status === 'moved').map((s) => s.name);
+if (moved.length) { const r2 = draw(['--arg', 'only=' + moved.join(',')]); for (const n of moved) { const a = r[n], b = r2[n]; if (b && b.status === 'same') r[n] = { ...b, status: 'same', note: `the second draw; the first moved ${a.pct}%, load noise` }; } }
 let bad = 0;
 for (const s of M.shots) { const x = r[s.name]; if (!x) continue;
   if (x.status === 'moved') bad++;
-  console.log(`${x.status === 'same' ? 'same ' : x.status === 'moved' ? 'MOVED' : 'new  '} ${s.name.padEnd(14)} ${x.status === 'same' ? `(${x.pct}% of pixels)` : x.status === 'moved' ? `${x.why || x.pct + '% of pixels, mean ' + x.mean}: dev/shots/approved-diff-${s.name}.png` : x.status}`); }
+  console.log(`${x.status === 'same' ? 'same ' : x.status === 'moved' ? 'MOVED' : 'new  '} ${s.name.padEnd(14)} ${x.status === 'same' ? `(${x.pct}% of pixels${x.note ? '; ' + x.note : ''})` : x.status === 'moved' ? `${x.why || x.pct + '% of pixels, mean ' + x.mean}: dev/shots/approved-diff-${s.name}.png` : x.status}`); }
 if (bad) console.log(`\n${bad} approved look(s) moved. Show the user before and after; only their yes runs: node dev/tools/approved.mjs approve <name>`);
 process.exit(bad ? 1 : 0);
