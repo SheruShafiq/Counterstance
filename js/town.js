@@ -401,9 +401,15 @@ const TownArt = {
   // from the place's first frame at either intensity, so nothing compiles at the switch. The groups ride on the place's own group (G.userData),
   // so a place the streamer builds ahead keeps them
   during(a,b) {const g={a,b,on:null,mats:[],p:{alive:false}};(this.G.userData.timed=this.G.userData.timed||[]).push(g);return g;},
+  hz:new THREE.Matrix4().makeScale(0,0,0),
+  // a flood lit only in the group's hours (the art lane, 2026-11-09, the line by day): built as flood() builds it, so its hours lit are exactly
+  // the flood it was; out of them its lamp and its pool unseen (not broken: the nodes stay alive) and its light and haze cone off
+  timedFlood(g,...a) {const N=TownStructure.nodes,i0=N.length,p=this.flood(...a),l=this.lights[this.lights.length-1],c=TownHaze.list[TownHaze.list.length-1],on=(n)=>({get alive(){return n.alive&&g.on!==false;}});
+    (g.nodes=g.nodes||[]).push(...N.slice(i0).filter((n)=>n.mat===a[3]||n.mat==='pool'));l.parent=on(l.parent);c.parent=on(c.parent);return p;},
   timedMesh(g,m) {for(const q of [].concat(m.material)){q.userData.c0=q.color.clone();g.mats.push(q);}return m;},
   hoursTick() {const T=this.G&&this.G.userData.timed;if(!T||typeof Campaign==='undefined')return;const s=(Campaign.clock||0)%86400;
-    for(const g of T){const on=g.a<g.b?s>=g.a&&s<g.b:s>=g.a||s<g.b;if(on===g.on)continue;g.on=on;g.p.alive=on;
+    for(const g of T){const on=g.a<g.b?s>=g.a&&s<g.b:s>=g.a||s<g.b;if(g.nodes&&!on)for(const n of g.nodes)if(n.alive&&n.mesh){n.mesh.setMatrixAt(n.slot,this.hz);TownStructure.dirty.add(n.mesh);} // (held unseen each check: a place's reset redraws every node)
+      if(on===g.on)continue;g.on=on;g.p.alive=on;if(g.nodes&&on)for(const n of g.nodes)TownStructure.draw(n);
       for(const m of g.mats){const it=Lit.items.find(i=>i.o===m);if(it&&it.base.copy){it.base.copy(m.userData.c0).multiplyScalar(on?1:0);m.color.copy(it.base).multiplyScalar(Lit.k);}else m.color.copy(m.userData.c0).multiplyScalar(on?1:0);}}},
   hour(L) {if(!L||!this.HOURS[L.id]||typeof Campaign==='undefined')return '';const s=(Campaign.clock||0)%86400;return s>=21600&&s<66600?'day':'';},
   // a flat lit panel (a window's slats, a tube's face, light fallen on the floor): one plane in one colour, a canvas pattern on it, under
@@ -1111,13 +1117,14 @@ const TownArt = {
     // the road at -64, where the two of them drop and sit. The crowd's spots: lineCrowd()
     // (the checkpoints' barricades near black, read by their edges, each flood a small pool at its foot: an 8 m white pool and the cream and
     // copper walls lit the 16:30 leg flat tan like daylight, HQ 2026-11-02)
-    for(const z of [60,10]){for(const side of [-1,1]){const f=this.flood(side*9.5,z+1.5,8,'white',3);this.attached(f,side*9.5,8.4,z+1.5,.2,.2,.2,'red');}for(const x of [-6,-2.6])this.box(x,.55,z-2,3.2,1.1,.6,'dark',true,{hp:6});this.box(7,.55,z-2,4,1.1,.6,'dark',true,{hp:6});}
+    const night=this.during(66600,21600); // (the art lane, 2026-11-09, HQ: "give it home's treatment (what's lit, not colour)": the floods are the night's lamps, out by day as home's are)
+    for(const z of [60,10]){for(const side of [-1,1]){const f=this.timedFlood(night,side*9.5,z+1.5,8,'white',3);this.attached(f,side*9.5,8.4,z+1.5,.2,.2,.2,'red');}for(const x of [-6,-2.6])this.box(x,.55,z-2,3.2,1.1,.6,'dark',true,{hp:6});this.box(7,.55,z-2,4,1.1,.6,'dark',true,{hp:6});}
     {const F=this.LINE.floor;(this.moveClear||(this.moveClear=[])).push(F,[1,8,-66,-60]);
       // the line: jersey barriers across the avenue, the boom up over a 4.3 m gap (the flight and the way on ride through it); a white flood and
       // its red strobe on the far side; on theirs a dead flood and one hazard lamp on the barrier, a small warm pool on the kerb they sit on
       const blocks=[];for(const x of [-3.7,-7,-10.3,-13.6,3.8,7.1,10.4,13.7])blocks.push(this.box(x,.55,-64,3.2,1.1,.6,'dark',true,{hp:6})); // (near black, read by its edges: in stone the kerb lamp lit the face behind the two of them flat tan, HQ 2026-11-03, the sit at 00:16)
       const boom=this.box(2.45,2.4,-64,.14,3.6,.14,'metal',true,{hp:3});this.attached(boom,2.45,4.1,-64,.16,.2,.16,'red');
-      const f=this.flood(-9.5,-65.6,8,'white',8);this.attached(f,-9.5,8.4,-65.6,.2,.2,.2,'red');
+      const f=this.timedFlood(night,-9.5,-65.6,8,'white',8);this.attached(f,-9.5,8.4,-65.6,.2,.2,.2,'red');
       const dead=this.box(7.2,4,-65.4,.22,8,.22,'metal',true,{hp:3});this.attached(dead,7.2,8,-65.4,.9,.3,.5,'dark');
       this.box(3.9,.225,-63.3,3.2,.45,.8,'stone',true,{hp:6});this.attached(blocks[4],5.2,1.16,-64,.16,.1,.16,'dim');this.pool(4.2,.045,-62.6,1.6,'#ffc47a',blocks[4],2.6);}
     for(const z of [74,22,-28,-70]){const a=this.box(-17.4,6,z,.2,1.4,10.4,'metal',false);this.sign('REMAIN INDOORS',-17.25,6,z,10,1,'#ff8f6a',Math.PI/2,false,a);}
