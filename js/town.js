@@ -950,9 +950,9 @@ const TownArt = {
   worksNight(G,L) {
     // "Service tunnels in the reactor's outer shielding: warm, humming, the Heart's light through the gaps." The braces every two metres
     // are the rhythm (lit edges in the dark); the light is the Heart's, through the gaps in the inner (east) shielding, and the crews' lamps.
-    for(let z=-70;z<72;z+=2)for(const side of [-1,1]){
+    const bars=[];for(let z=-70;z<72;z+=2)for(const side of [-1,1]){
       const gap=side>0&&((z+70)%12===6), brace=this.box(side*12,5,z,.45,10,.3,'copper',true,{hp:7});this.box(side*10,9,z,.6,.6,1.9,'copper',true,{supports:[brace]});
-      if(gap){this.box(side*12.9,5,z+1,.08,8.6,.5,'white',false);this.glowAt(side*11.2,1.5,z+1,5.5,'#ff9a4a',brace);continue;} // (a gap: the Heart's light, a slit in the dark)
+      if(gap){this.box(side*12.9,5,z+1,.08,8.6,.5,'white',false);this.glowAt(side*11.2,1.5,z+1,8,'#ff8a3a',brace);bars.push(z+1);continue;} // (a gap: the Heart's light, a slit in the dark)
       this.box(side*12.3,5,z+1,.25,9,1.65,'metal',true,{hp:2});
     }
     for(const side of [-1,1])for(let z=-69;z<72;z+=6){const p=this.box(side*12.6,14,z,.5,8,5.9,'dark',false);this.beam([-12.6,18,z],[12.6,18,z],.3,'copper',p);}
@@ -973,6 +973,9 @@ const TownArt = {
     this.beam([-11.95,1.1,12.2],[-11.95,1.9,13.8],.05,'dim');this.box(-11.92,1.5,14.4,.04,.8,.04,'amber',false); // (at face and shoulder height, where a hand rests on them: the story lane, 2026-10-29)
     this.sign('OUTER SHIELDING / SALVAGE 04',0,8,50,19,1.4,'#c99a62');this.sign('RETIRED SEGMENTS / ISOLATED',0,7,-24,19,1.2,'#c99a62');{const sb=this.box(-11.97,2.45,13.7,.06,.8,4.7,'dark',false),sg=this.sign('BRACES EVERY 2 m',-11.9,2.45,13.7,4.6,.7,'#a87a4a',Math.PI/2,false,sb),b=sg.b,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,hw=(b.x1-b.x0)/2,hd=(b.z1-b.z0)/2;b.x0=cx-hd;b.x1=cx+hd;b.z0=cz-hw;b.z1=cz+hw;} // (on the west shielding over her marks, on a plate, no posts: hung across the tunnel at 3 m it stood in the camera behind you at the seam, its post between the two of them in the shot, the playthrough lane and HQ 2026-11-01; its box turned with it, add() boxes a plane unturned)
     this.core(70,-10,1.3); // (the Heart beyond the east shielding: its crown over the wall, its light through the gaps)
+    // the Heart's light through each gap laid across the tunnel's floor, warm, fading toward the west wall (the art lane, 2026-11-09; the
+    // brief: "The storyboard says 'warm, humming, the Heart's light through the gaps'. The frames are cool blue slate")
+    {const t=this.shaft();for(const z of bars)this.panel(1,.04,z,1.6,22,-Math.PI/2,-Math.PI/2,'#a8582a',t,true);}
   },
   stripNight(G,L) {
     // "Hotel towers dark, heart-shaped pools frozen solid, a faded sign over all of it: LOVE TOWN." Dead twenty years: no window lit, the
@@ -1189,6 +1192,7 @@ const TownLook = {
     club: ['#4a4566', [1.2, .5, .08, 2.6], [1, 0, .9, .4], '#ff3fa0', '#2fd8e6'], // the dance floor: dark glossy panels catching the club's pink and teal
     chapel: ['#645e59', [.62, .55, .55, .5], [2, .25, .85, .8]], // the square's old stone, laid in courses, worn and uneven, a little warm
     port: ['#4e5866', [2.4, .1, .05, 2.0], [3, 0, .5, .15]], // the terminal's polished floor: big pale tiles that mirror every light
+    works: ['#62574c', [1.6, .15, .3, .6], [1, .08, .3, .3]], // the outer works' deck: steel plates, warm with the Heart's light, worn (the art lane, 2026-11-09)
     roof: ['#5d5b56', [1, 0, .3, .35], [4, 0, 0, 1.2]], // (the speckle .95 to .3, the art lane 2026-11-09: at the play camera .95 read as TV static, as the yard's first try did) // tar and gravel: no tiles, a fine stone speckle, matte, pooled water
     strip: ['#5d5f66', [1, 0, .5, .8], [5, .55, 0, 1.4]], // cracked asphalt: patched, cracked, puddled
     ring: ['#585c63', [1.1, .18, .25, 1.4], [2, .12, .35, 1.4]], // the Lower Ring's market stones: laid, trodden, wet, the stalls' light in the puddles (the art lane, 2026-11-09)
@@ -1204,7 +1208,7 @@ const TownLook = {
   // the first hour's places to the bar (HQ's reset, 2026-11-07; the user: "it's all looking very drafty", FB-1171; the bar: the opening shot,
   // light with a source, the brightest things small): per place, 0 to 1, the lift made by the lights (the ground darker away from them,
   // brighter in their pools, its average kept, never under ~15% where you walk) and the faint line kept only on top edges and silhouettes
-  ART: { chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1, roof: 1 },
+  ART: { chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1, roof: 1, works: 1 },
   gP: new THREE.Vector4(1, 0, 0, 1), gQ: new THREE.Vector4(0, 0, 0, 1), gA: new THREE.Color(0), gB: new THREE.Color(0), gId: '',
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
