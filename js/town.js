@@ -385,7 +385,7 @@ const TownArt = {
   // night (LORE.md: the Sun under the heart's rim the whole story), so no daylight and no sky change (GDD 16.6); the town tells the hour by
   // its own schedule: 'day' from 06:00 to 18:30, the reactor district's shift (shutters up, the cold work light on), '' the night. A place
   // with hours (HOURS) builds again when it changes (variant); its builder reads hour(L)
-  HOURS:{home:1},
+  HOURS:{home:1,yard:1},
   hour(L) {if(!L||!this.HOURS[L.id]||typeof Campaign==='undefined')return '';const s=(Campaign.clock||0)%86400;return s>=21600&&s<66600?'day':'';},
   // a flat lit panel (a window's slats, a tube's face, light fallen on the floor): one plane in one colour, a canvas pattern on it, under
   // the world's light (a parry blacks it out); add: light laid over what's under it
@@ -636,6 +636,16 @@ const TownArt = {
     const hook=this.box(0,17,-15,.16,14,.16,'metal',true,{supports:[a,b]});this.deck(0,10,-15,8,6,'copper',[hook]);
     for(const z of [24,-6,-37]){this.bridge(0,7.8,z,31,3);this.vessel(-9,0,z);this.vessel(10,0,z+3);}
     this.stairs(-15,49,6,12,5.2);this.sign("IF IT EXPLODES IT'S NOT FOR SALE",0,7.5,42,30,1.7);this.heart(64,-105);
+    // the yard to the bar (the art lane, 2026-11-09; brief dev/refs/lanes/2026-11-09-art-day2.md: "reads as another street: a clean tiled
+    // floor, barrels and lamp posts"): the salvage itself, added round the layout (FB-1216). Piles of crushed blocks along both sides of the
+    // way (|x| 8 to 12, clear of the lane, the vessels and the stairs; the furnishing's street props give way to them); a skyline of bigger
+    // piles past the stacks, out of reach, leaning; the sign's clip lamps; and one floodlight on a mast over the far end, the yard's key
+    // light, on in the day's shift (TownArt.hour) and dark at night, when the sign's lamps and the stacks' own lights are all there is
+    let k=0;for(let z=44;z>-48;z-=7.5)for(const side of [-1,1]){k++;const x=side*(9+(k%3)*1.4);if([[-9,24],[-9,-6],[-9,-37],[10,27],[10,-3],[10,-34]].some(([vx,vz])=>Math.abs(vx-x)<3.5&&Math.abs(vz-z)<3.5)||(side<0&&z>40))continue;this.junk(x,z,2+(k*5%3),true,k);}
+    for(let z=52;z>-60;z-=6.5)for(const side of [-1,1]){k++;this.junk(side*(44+(k%4)*2),z,5+(k%4),false,k,.8,1.7);}
+    const sg=this.box(0,8.55,42.2,26,.08,.08,'metal',false);for(const x of [-10,0,10]){const l=this.box(x,8.45,42.5,.3,.18,.25,'amber',false,{supports:[sg]});this.glowAt(x,8,43.4,5,'#ffd9a0',l);}
+    {const mx=24,mz=-42,mast=this.box(mx,8,mz,.45,16,.45,'copper',false),head=this.box(mx-.6,16.1,mz+.6,2.4,.5,1.2,'metal',false,{supports:[mast]});
+      if(this.hour(L)==='day'){const f=this.attached(head,mx-.6,15.82,mz+.6,2.1,.06,.9,'white');this.pool(mx-6,.045,mz+8,9,'#d8c6a4',f,16);TownHaze.cone(mx-.6,15.7,mz+.6,15.6,9,'#e6d8bc',f,this.lights[this.lights.length-1]);}}
   },
   ring(G,L) {
     for(let i=0;i<5;i++)for(const side of [-1,1]){const x=side*29,z=55-i*28;this.tower(x,z,14,21,8.4+(i%3)*4.2);const legs=[this.box(side*14,1.6,z-3,.15,3.2,.15,'copper'),this.box(side*21,1.6,z+3,.15,3.2,.15,'copper')];const canopy=this.deck(side*17.5,3.2,z,9,8,'copper',legs);const ctr=this.box(side*17,1,z,4,2,2,'dark');const bulb=this.box(side*17.5,2.8,z,.22,.3,.22,'amber',false,{supports:[canopy[0]]});this.glowAt(side*16.5,2.2,z,4.5,'#ffcf86',bulb); // (the counter dark, lit by its own bulb under the canopy: the material rule, HQ 2026-10-30)
@@ -656,6 +666,10 @@ const TownArt = {
   // (their old grey layouts gone). The routes, starts and exits pass the campaign check.
   NIGHT:['works','strip','port','line','roof'],
   glowAt(x,y,z,r,color,parent) {this.lights.push({x,y,z,r,color,parent});},
+  // a pile of crushed blocks (the art lane, 2026-11-09, the scrapyard: "climb the salvage stacks"): n bales stacked and offset, each its own
+  // size and metal, the same every build; solid ones stand square (what you bump into is what you see), far ones may lean (ry)
+  junk(x,z,n,solid,seed,lean=0,S=1) {const r=(i,k)=>{const v=Math.sin((seed*7.31+i*3.17+k)*12.9898)*43758.5453;return v-Math.floor(v);};let y=0;
+    for(let i=0;i<n;i++){const q=1-i*.12/n,w=(1.8+r(i,1)*1.8)*S*q,h=(.7+r(i,2)*.6)*S,d=(1.3+r(i,3)*.8)*S*q;this.box(x+(r(i,4)-.5)*(i?1.3:0)*S,y+h/2,z+(r(i,5)-.5)*(i?1.1:0)*S,w,h,d,['metal','copper','dark','cream','metal'][Math.floor(r(i,6)*5)],solid,{ry:lean*(r(i,7)-.5),hp:3});y+=h;}return y;},
   // A town square at (x, z): a ring of light inlaid in the paving round the settlers' memorial (a ring on a plinth, the Heart's own figure, lit
   // from below), benches facing it (FB-1171: a place you know you're in the middle of)
   square(x,z,R=9) {
@@ -1152,6 +1166,7 @@ const TownLook = {
     port: ['#4e5866', [2.4, .1, .05, 2.0], [3, 0, .5, .15]], // the terminal's polished floor: big pale tiles that mirror every light
     roof: ['#5d5b56', [1, 0, .95, .35], [4, 0, 0, 1.2]], // tar and gravel: no tiles, a fine stone speckle, matte, pooled water
     strip: ['#5d5f66', [1, 0, .5, .8], [5, .55, 0, 1.4]], // cracked asphalt: patched, cracked, puddled
+    yard: ['#5e5a53', [1, 0, .3, .45], [4, 0, 0, 1.3]], // the scrapyard's packed gravel: no tiles, a fine speckle, oil in the puddles (the art lane, 2026-11-09)
   },
   // the rest of the place a notch up (the user, 2026-11-04, FB-1216: "Whilst I do want a night look, it doesn't mean at all that I want
   // everything to be black ... We can't even explain lore wise why everything is black. Doesn't make sense for Plutos"): walls, fronts,
@@ -1161,7 +1176,7 @@ const TownLook = {
   // the first hour's places to the bar (HQ's reset, 2026-11-07; the user: "it's all looking very drafty", FB-1171; the bar: the opening shot,
   // light with a source, the brightest things small): per place, 0 to 1, the lift made by the lights (the ground darker away from them,
   // brighter in their pools, its average kept, never under ~15% where you walk) and the faint line kept only on top edges and silhouettes
-  ART: { chapel: 1, home: 1 },
+  ART: { chapel: 1, home: 1, yard: 1 },
   gP: new THREE.Vector4(1, 0, 0, 1), gQ: new THREE.Vector4(0, 0, 0, 1), gA: new THREE.Color(0), gB: new THREE.Color(0), gId: '',
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
