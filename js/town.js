@@ -385,11 +385,13 @@ const TownArt = {
   // night (LORE.md: the Sun under the heart's rim the whole story), so no daylight and no sky change (GDD 16.6); the town tells the hour by
   // its own schedule: 'day' from 06:00 to 18:30, the reactor district's shift (shutters up, the cold work light on), '' the night. A place
   // with hours (HOURS) builds again when it changes (variant); its builder reads hour(L)
-  HOURS:{home:1,yard:1},
+  HOURS:{home:1,yard:1,approach:1},
   hour(L) {if(!L||!this.HOURS[L.id]||typeof Campaign==='undefined')return '';const s=(Campaign.clock||0)%86400;return s>=21600&&s<66600?'day':'';},
   // a flat lit panel (a window's slats, a tube's face, light fallen on the floor): one plane in one colour, a canvas pattern on it, under
   // the world's light (a parry blacks it out); add: light laid over what's under it
   panel(x,y,z,w,h,rx,ry,color,tex=null,add=false) {const mat=Lit.track(new THREE.MeshBasicMaterial({color,map:tex,transparent:!!(tex||add),depthWrite:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,side:THREE.DoubleSide}),'color');this.mats.push(mat);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');this.G.add(m);return m;},
+  // boxes of one lit colour as one draw (a street's shop rooms by day): [x, y, z, w, h, d, brightness] each, under the world's light
+  glowBoxes(list,color) {const mat=Lit.track(new THREE.MeshBasicMaterial({color}),'color');this.mats.push(mat);const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat,list.length),m4=new THREE.Matrix4();const c=new THREE.Color();list.forEach(([x,y,z,w,h,d,k=1],i)=>{m.setMatrixAt(i,m4.makeScale(w,h,d).setPosition(x,y,z));m.setColorAt(i,c.setScalar(k));});this.G.add(m);return m;},
   // stripes on a canvas: n bars across its width, each lit share `on` of its pitch, from colour a on b (blinds, their light on a floor)
   bars(n,on,a,b,fade=0) {const c=document.createElement('canvas');c.width=128;c.height=8;const g=c.getContext('2d');g.fillStyle=b;g.fillRect(0,0,128,8);for(let i=0;i<n;i++){g.globalAlpha=1-fade*i/n;const x0=i*128/n,w=128/n*on,q=g.createLinearGradient(x0,0,x0+w,0);q.addColorStop(0,b);q.addColorStop(.3,a);q.addColorStop(.7,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(x0,0,w,8);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);return t;},
   // a row of n windows on one canvas, their frames between: by day grey light in slats (blinds), by night dark glass with the street's
@@ -462,6 +464,11 @@ const TownArt = {
     const shops=['NOODLES / 24H','PAWN / CASH','KARAOKE','BATTERIES','SOBA','IMPLANTS / USED','LAUNDRY','CLINIC / NIGHT','TEA','ARCADE'];
     for(const sg of [1,-1])for(let i=0,zc=sg*100;Math.abs(zc)<d/2-12;i++,zc+=sg*25)for(const side of [-1,1]){yield;const k=i*2+(side>0?1:0)+(sg<0?5:0);this.tower(side*24,zc,14,19,8.4+((i+(side>0?1:0))%3)*4.2,shops[k%shops.length],k%2?'metal':'stone');}
     for(const z of [130,205,-125,-195])this.bridge(0,8.4,z,33,4);yield;
+    // the hours (the art lane, 2026-11-09; the brief: "the night's street unchanged ... nothing says noon"): by day the shops are open, a row of
+    // cool lit shop windows down both sides' street walls at eye height (each its own brightness, a few still shut), their light out on the pavement, and the day shift's cold work tubes under
+    // each bridge pooling across the street ahead (the walk at 12:17 goes down this stretch facing them); at night, Day 1's walk ("nearly empty", FB-1228), the street as it was
+    if(this.hour(L)==='day'){const rooms=[];for(const sg of [1,-1])for(let zc=sg*100;Math.abs(zc)<d/2-12;zc+=sg*25)for(const side of [-1,1]){for(let dz=-7.5,j=0;dz<8;dz+=3,j++){const h=Math.sin((zc*.37+side*5.1+j*2.3)*12.9898)*43758.5,k=h-Math.floor(h),b=k<.18?0:.35+k*.65;if(b)for(const o of [-.6,.6])rooms.push([side*16.84,1.9,zc+dz+o,.04,1.7,1.08,b]);}this.glowAt(side*15.2,2.2,zc,8,'#b8c8da',{alive:true});}this.glowBoxes(rooms,'#6f7f92');
+      const tubes=[];for(const z of [130,205,-125,-195])for(const x of [-9,0,9]){tubes.push([x,8.12,z,3.6,.08,.3]);this.pool(x,.045,z,4.2,'#93a8bf',null,8);}this.glowBoxes(tubes,'#dde8f3');}
     // the street's life: blade signs out from the facades, stacked down both sides as far as you can see, each lighting its own patch of street
     const blades=['RAMEN','PAWN','24H','IMPLANTS','KARAOKE','TEA','SOBA','REPAIR','BATTERIES','NOODLES','CLINIC','BAR','HOTEL','ARCADE','LAUNDRY','CASH'],hues=['#ffb65c','#f18b9a','#7adae6','#ffd9a0','#ff8a6a'];
     for(let z=d/2-18,k=0;z>-d/2+18;z-=9,k++)for(const side of [-1,1]){if(side<0&&k%8===7)yield;if((k+(side>0?1:0))%3===2)continue;const c=hues[(k*3+(side>0?2:0))%hues.length],y=3.4+((k+(side>0?1:0))%3)*1.3,sg=this.sign(blades[(k*7+(side>0?5:0))%blades.length],side*15.2,y+.6,z,4.6,1.2,c);if(k%2===0)this.glowAt(side*14,y,z+.6,6,c,sg);}
