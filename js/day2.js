@@ -674,7 +674,7 @@ const Day2 = {
       if (!Net.guest_ && t > 2.6 && !f.saw) { f.saw = true; Dialogue.aside([{ who: 'CLYDE', text: 'Vee.' }, { who: 'VEE', text: 'I see it.' }]); }
       if (!Net.guest_ && t > 7) { this.turn(S); this.send({ a: 'ph', ph: 'turn' }); }
       return; }
-    if (f.ph === 'turn' || f.ph === 'fight') this.crowdTick(S, dt);
+    if (f.ph === 'turn' || f.ph === 'fight') { this.crowdTick(S, dt); this.sirenTick(S); }
     if (f.ph === 'turn') { const H = f.halE; if (!Net.guest_ && H) { const T = V || P, d = Math.hypot(H.x - T.x, H.z - T.z); H.cooldown = Math.max(H.cooldown, 0.5);
         if (!f.plead && d < 7) { f.plead = f.T; Dialogue.aside([{ who: 'VEE', text: 'Hal. Hal, it\'s Vee, it\'s—' }]); }
         if ((f.plead && f.T - f.plead > 1.8) || f.T - f.turnT > 14) { this.fight(S); this.send({ a: 'ph', ph: 'fight' }); } }
@@ -698,7 +698,7 @@ const Day2 = {
   turn(S, resumed = false) {
     const f = S.f; if (f.ph === 'turn' || f.ph === 'fight') return; f.ph = 'turn'; f.turnT = f.T; for (const w of f.crowd) { w.frozen = w.frozen ?? f.T; this.blueEyes(w); }
     for (const b of f.bags) if (!b.drop) { b.drop = true; b.v.set(crand(-0.6, 0.6), 0.4, crand(-0.6, 0.6)); }
-    if (typeof FightMusic !== 'undefined') FightMusic.cue('turn'); this.siren();
+    if (typeof FightMusic !== 'undefined') FightMusic.cue('turn'); this.siren(); this.sirenLights(S);
     if (Net.guest_) return; Campaign.clock = Math.max(Campaign.clock, DAY2.TURN);
     const P = Player, z = [28, 14, 0, -12].reduce((a, q) => Math.abs(q - (P.z - 16)) < Math.abs(a - (P.z - 16)) ? q : a), H = f.halE = Enemies.spawn('brute', clamp(P.x + (P.x > 0 ? -4.5 : 4.5), -8, 8), z, { spawn: 'walk', boss: true, bossId: 'hal', leash: World.area }); // (in front of you, at the far side of the crowd: he comes through it)
     if (H) { H.cooldown = 99; if (H.fig) { H.fig.eye.material.color.set('#58bfff'); } }
@@ -820,6 +820,12 @@ const Day2 = {
     const f = S.f; if (f.took) return; f.took = true; f.mod.visible = false; Dialogue.drop('module'); f.mateBusy = false; if (S.mate) S.mate.act = null; Sound.say('pickup');
     if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.SETTLED); f.ph = 'home'; Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); this.send({ a: 'ph', ph: 'home' }); } else f.ph = 'home';
   },
+  // the sirens' light (the art lane, 2026-11-09, js/day2.js on loan for it; HQ: "as light only: no gameplay, timing or wave change"; the
+  // Storyboard: "Sirens all over town"): four beacons' light in from the side streets at the fight room's edges (|x| 14: among the
+  // nearest lights, TownArt.lightFrame), red and blue turning on the wet stones (the town's light: a parry blacks them out with the rest); full for 15 s, gone by 25 s, the fight lit as before
+  sirenLights(S) { const f = S.f; if (f.sirens) return; f.sirens = [[-14, 34], [14, 18], [-14, 2], [14, -14]].map(([x, z], i) => { const l = this.practical(S, x, 4.5, z, 15, '#000000'); l.color = new THREE.Color(0); return { l, i }; }); },
+  sirenTick(S) { const f = S.f; if (!f.sirens) return; const t = f.T - f.turnT, k = clamp(1 - (t - 15) / 10, 0, 1);
+    for (const s of f.sirens) { const on = Math.floor(t / 0.45 + s.i * 0.5) % 2, b = k * (0.55 + 0.45 * Math.abs(Math.sin(t * 6.3 + s.i * 1.7))); if (on) s.l.color.setRGB(2.6 * b, 0.16 * b, 0.12 * b); else s.l.color.setRGB(0.16 * b, 0.45 * b, 2.8 * b); } },
   // the sirens all over town (Storyboard, 18:17): two far off on either side, wailing (synthesized: the sound kit's own voices)
   siren() {
     const K = Sound._kit; if (!K || !K.ok || !K.ctx || typeof K.tone !== 'function') return; const t = K.now();

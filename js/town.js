@@ -1173,6 +1173,7 @@ const TownLook = {
     port: ['#4e5866', [2.4, .1, .05, 2.0], [3, 0, .5, .15]], // the terminal's polished floor: big pale tiles that mirror every light
     roof: ['#5d5b56', [1, 0, .95, .35], [4, 0, 0, 1.2]], // tar and gravel: no tiles, a fine stone speckle, matte, pooled water
     strip: ['#5d5f66', [1, 0, .5, .8], [5, .55, 0, 1.4]], // cracked asphalt: patched, cracked, puddled
+    ring: ['#585c63', [1.1, .18, .25, 1.4], [2, .12, .35, 1.4]], // the Lower Ring's market stones: laid, trodden, wet, the stalls' light in the puddles (the art lane, 2026-11-09)
     yard: ['#5e5a53', [1, 0, .3, .45], [4, 0, 0, 1.3]], // the scrapyard's packed gravel: no tiles, a fine speckle, oil in the puddles (the art lane, 2026-11-09)
   },
   // the rest of the place a notch up (the user, 2026-11-04, FB-1216: "Whilst I do want a night look, it doesn't mean at all that I want
@@ -1183,7 +1184,7 @@ const TownLook = {
   // the first hour's places to the bar (HQ's reset, 2026-11-07; the user: "it's all looking very drafty", FB-1171; the bar: the opening shot,
   // light with a source, the brightest things small): per place, 0 to 1, the lift made by the lights (the ground darker away from them,
   // brighter in their pools, its average kept, never under ~15% where you walk) and the faint line kept only on top edges and silhouettes
-  ART: { chapel: 1, home: 1, yard: 1 },
+  ART: { chapel: 1, home: 1, yard: 1, ring: 1 },
   gP: new THREE.Vector4(1, 0, 0, 1), gQ: new THREE.Vector4(0, 0, 0, 1), gA: new THREE.Color(0), gB: new THREE.Color(0), gId: '',
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
