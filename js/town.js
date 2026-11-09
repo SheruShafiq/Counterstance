@@ -380,7 +380,21 @@ const TownArt = {
   // Day 4 the square is the one place whole in a broken town; the chapel's wedding and Day 1 build as they were
   chapelLate() {return this.variant(this.L)==='late';},
   // a place's look by the clock (World.load builds it again when this changes): the chapel's Day 4
-  variant(L) {return L&&L.id==='chapel'&&typeof Campaign!=='undefined'&&(Campaign.clock||0)>=259200?'late':'';},
+  variant(L) {return L&&L.id==='chapel'&&typeof Campaign!=='undefined'&&(Campaign.clock||0)>=259200?'late':this.hour(L);},
+  // the town's hours (the art lane, 2026-11-09, HQ: "clock-keyed practicals ... one system every later day reuses"): the canon's one 66 h
+  // night (LORE.md: the Sun under the heart's rim the whole story), so no daylight and no sky change (GDD 16.6); the town tells the hour by
+  // its own schedule: 'day' from 06:00 to 18:30, the reactor district's shift (shutters up, the cold work light on), '' the night. A place
+  // with hours (HOURS) builds again when it changes (variant); its builder reads hour(L)
+  HOURS:{home:1},
+  hour(L) {if(!L||!this.HOURS[L.id]||typeof Campaign==='undefined')return '';const s=(Campaign.clock||0)%86400;return s>=21600&&s<66600?'day':'';},
+  // a flat lit panel (a window's slats, a tube's face, light fallen on the floor): one plane in one colour, a canvas pattern on it, under
+  // the world's light (a parry blacks it out); add: light laid over what's under it
+  panel(x,y,z,w,h,rx,ry,color,tex=null,add=false) {const mat=Lit.track(new THREE.MeshBasicMaterial({color,map:tex,transparent:!!(tex||add),depthWrite:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,side:THREE.DoubleSide}),'color');this.mats.push(mat);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');this.G.add(m);return m;},
+  // stripes on a canvas: n bars across its width, each lit share `on` of its pitch, from colour a on b (blinds, their light on a floor)
+  bars(n,on,a,b,fade=0) {const c=document.createElement('canvas');c.width=128;c.height=8;const g=c.getContext('2d');g.fillStyle=b;g.fillRect(0,0,128,8);for(let i=0;i<n;i++){g.globalAlpha=1-fade*i/n;const x0=i*128/n,w=128/n*on,q=g.createLinearGradient(x0,0,x0+w,0);q.addColorStop(0,b);q.addColorStop(.3,a);q.addColorStop(.7,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(x0,0,w,8);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);return t;},
+  // a row of n windows on one canvas, their frames between: by day grey light in slats (blinds), by night dark glass with the street's
+  // sodium in one line each (a few fine warm highlights, each a lamp outside)
+  windows(n,day) {const c=document.createElement('canvas');c.width=64*n;c.height=32;const g=c.getContext('2d');g.fillStyle='#000000';g.fillRect(0,0,c.width,32);for(let i=0;i<n;i++){const x=i*64+5;if(day)for(let y=3;y<29;y+=4){g.fillStyle='#ffffff';g.fillRect(x,y,54,3);}else{g.fillStyle='#0d1014';g.fillRect(x,3,54,26);g.fillStyle='#ffc070';g.fillRect(x+2,10+(i*7)%9,50,2);}}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);return t;},
   // what the story lane's Chapter 7 stands on: the altar, the priest behind it (facing the door, +z), the door, the aisle's x; the pews'
   // sleepers [x, y, z, ry, 'sit'|'lie'] (the sheltered, asleep: sitting slumped facing the altar, a few lying along the walls); the break-ins
   CHAPEL:{altar:[-21,12],priest:[-21,10.4,0],door:[-21,41],aisle:-21,breaks:['west','east','roof']},
@@ -588,6 +602,28 @@ const TownArt = {
     // the back wall (it was a dark wall over the benches): their tool wall, lit by a lamp hung over the benches, a wiring diagram, a calendar
     const tw=this.box(-1,4.6,-9.75,26,3.4,.1,'dark',false);for(let i=0;i<30;i++){const tx=-13+i*.86,h=.35+(i%5)*.12;this.box(tx,4.2+(i%3)*.75,-9.68,.05+(i%2)*.05,h,.05,'dark',false,{supports:[tw]});}
     const wl=this.hangLamp(-1,-8.2,8,5.4,'#ffd8a8',2.4);this.glowAt(-1,4.6,-9.1,6,'#ffd8a8',wl);this.glowAt(-1,1.6,-8.6,4,'#ffd8a8',wl);this.sign('WIRING · BAY 2',4,5.9,-9.65,4.5,.7,'#c8a070',0,false,tw);this.sign('OCT 7755',-10,6,-9.65,2.6,.7,'#c89a70',0,false,tw); // (hung close to the wall and washing it: the tools' edges and the calendar catch it, not only the floor)
+    // the benches' fronts (the art lane, 2026-11-09: a 7 m blank slab at the play camera): drawers and their pulls, both sides
+    for(const x of [-9,6])for(const s of [-1,1])for(let i=0;i<4;i++){this.box(x-2.6+i*1.73,.8,s*1.03,1.55,1.3,.06,'dark',false);this.box(x-2.6+i*1.73,1.3,s*1.07,.45,.05,.04,'copper',false);}
+    // the hours (HQ, 2026-11-09: "the shutters and the work light should say 'morning' at the play camera without a clock on screen"):
+    // by day the front's shutter rolled up, the street's cold work light in at the door, the cold tubes on over the benches, grey morning
+    // through the blinds by the couch and laid in bars on the floor (the storyboard: "Grey light from the reactor district through the
+    // blinds"); by night the shutter down to head height with the door's caged lamp lit under it, the tubes dark, the blinds dark with the street's sodium in two lines, the warm
+    // lamps alone. The night's lamps are the same both times: the day adds cold light, the night adds the shutter; the clerestory says it
+    // first, high across the back wall
+    const day=this.hour(L)==='day';
+    // the clerestory over the tool wall, the room's own clock seen straight down it from the door: six windows under the roof
+    this.box(0,7.75,-9.66,27.4,.1,.16,'metal',false);this.box(0,6.45,-9.66,27.4,.1,.16,'metal',false);this.panel(0,7.1,-9.68,27,1.2,0,0,day?'#8e9fb2':'#ffffff',this.windows(6,day));
+    if(day){this.glowAt(0,6.6,-8.4,8,'#c0d0e2',{alive:true});this.panel(-7.4,.04,-5.6,3,4.8,-Math.PI/2,Math.PI/2,'#2c3744',this.bars(8,.5,'#ffffff','#000000',.6),true);}
+    for(const s of [-1,1])this.box(s*14.55,3.95,25.6,.14,7.9,.22,'copper',false);this.box(0,7.6,25.6,29,.6,.6,'metal',false);
+    this.box(14.72,3.35,21.8,.16,.1,3.5,'metal',false);this.box(14.72,1.45,21.8,.16,.1,3.5,'metal',false);
+    if(day){this.pool(0,.045,28.5,4.5,'#7d90a6');
+      this.panel(14.74,2.4,21.8,3.4,1.8,0,-Math.PI/2,'#c4d2e0',this.bars(9,.72,'#ffffff','#20262e'));this.glowAt(13.4,2.6,21.8,8,'#c8d8ea',{alive:true});
+      this.panel(12.4,.04,21.8,4.4,3.2,-Math.PI/2,0,'#3a4859',this.bars(9,.55,'#ffffff','#000000',.7),true);
+      for(const [x,y] of [[-9,7.84],[6,4.06]]){this.box(x,y,0,4.4,.12,.36,'metal',false);this.panel(x,y-.07,0,4.2,.2,Math.PI/2,0,'#e4eef8');this.pool(x,.045,0,3.4,'#9fb3c9');}}
+    else{this.pool(0,.045,30,4,'#c98a52');this.box(0,5.75,25.6,28.9,4.3,.08,'metal',false);for(let y=4.1;y<7.6;y+=.45)this.box(0,y,25.55,28.9,.04,.05,'dark',false);this.box(0,3.62,25.55,28.9,.1,.12,'copper',false);
+      this.panel(14.74,2.4,21.8,3.4,1.8,0,-Math.PI/2,'#1a1d22');this.box(14.7,2.0,21.8,.03,.03,3.3,'dim',false);this.box(14.7,2.75,21.8,.03,.03,3.3,'dim',false);
+      for(const [x,y] of [[-9,7.84],[6,4.06]])this.box(x,y,0,4.4,.12,.36,'metal',false);
+      const dl=this.box(0,3.25,25.3,.3,.18,.18,'amber',false);this.glowAt(0,3.1,24.6,6,'#ffbe78',dl);}
   },
   // A lamp hung from a ceiling at `top` on a cable, its shade at y: its pool on the floor, its cone of light in the air (TownHaze)
   hangLamp(x,z,top,y,color,r) {
@@ -1125,7 +1161,7 @@ const TownLook = {
   // the first hour's places to the bar (HQ's reset, 2026-11-07; the user: "it's all looking very drafty", FB-1171; the bar: the opening shot,
   // light with a source, the brightest things small): per place, 0 to 1, the lift made by the lights (the ground darker away from them,
   // brighter in their pools, its average kept, never under ~15% where you walk) and the faint line kept only on top edges and silhouettes
-  ART: { chapel: 1 },
+  ART: { chapel: 1, home: 1 },
   gP: new THREE.Vector4(1, 0, 0, 1), gQ: new THREE.Vector4(0, 0, 0, 1), gA: new THREE.Color(0), gB: new THREE.Color(0), gId: '',
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
