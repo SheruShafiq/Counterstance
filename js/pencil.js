@@ -105,7 +105,7 @@ const PencilPaperShader = {
         float fq = 0.15 * mix(0.8, 1.25, vg2), wt = mix(0.4, 0.31, smoothstep(0.25, 0.85, 1.0 - L)), hb1 = smoothstep(wt, wt + 0.12, abs(fract((r2.x + r2.y) * fq + wob) - 0.5)), hb2 = smoothstep(wt, wt + 0.12, abs(fract((r2.x - r2.y) * fq * 1.07 + 0.3 - wob) - 0.5)), hb3 = smoothstep(wt + 0.02, wt + 0.13, abs(fract((r2.x * 0.21 + r2.y * 0.07) * fq / 0.15 + wob) - 0.5));
         float lift1 = 0.45 + 0.55 * smoothstep(0.25, 0.6, vn(vec2((r2.x - r2.y) * 0.035, (r2.x + r2.y) * 0.5))), lift2 = 0.45 + 0.55 * smoothstep(0.25, 0.6, vn(vec2((r2.x + r2.y) * 0.035 + 7.0, (r2.x - r2.y) * 0.5)));
         float vk2 = max(hb1 * lift1 * smoothstep(0.06, 0.28, vg2), max(hb2 * lift2 * smoothstep(0.28, 0.52, vg2), hb3 * smoothstep(0.52, 0.8, vg2))) * (0.75 + 0.25 * vn(px / 7.0));
-        col = mix(col, min(uToneCol, uInk), clamp(vk2 * 0.85, 0.0, 1.0) * vis); } // (the form's tone in steps, hatched: the half tone one way, the shade crossed, the core a third; broken as a pencil breaks)
+        col = mix(col, min(uToneCol, uInk), clamp(vk2 * 0.85 * (1.0 - smoothstep(0.8, 0.94, L)), 0.0, 1.0) * vis); } // (the form's tone in steps, hatched: the half tone one way, the shade crossed, the core a third; broken as a pencil breaks)
       float br = max(bl.r, max(bl.g, bl.b)); vec3 hue = bl / (br + 1e-3);
       float pool = smoothstep(0.33, 0.85, br) * (0.6 + 0.4 * vn(px / 9.0)) * diss * uPools * mix(1.0, smoothstep(0.08, 0.35, hue.r - hue.b), uWarm);
       col = mix(col, mix(0.55 + 0.45 * hue * uSat, vec3(0.93, 0.62, 0.3) * (0.75 + 0.25 * hue.r), 0.65 * uWarm), pool);

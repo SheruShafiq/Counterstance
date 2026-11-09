@@ -5,7 +5,7 @@
 // → dev/shots/birth_<hero>_<t>.png
 return (async () => {
 const hero = ARGS.hero || 'vee', T = String(ARGS.at || '7,9.9,11.4,13.4,15.0,15.6,16.3,17.1').split(',').map(Number);
-window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.set('pencil', 100); Settings.set('hero', hero); Player.setHero(hero, true);
+window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.set('pencil', ARGS.pencil == null ? 100 : +ARGS.pencil); Settings.set('hero', hero); Player.setHero(hero, true);
 Prologue.start(); Prologue.hero = hero; Prologue.go(MEMORIES.findIndex((m) => m.id === 'birth'));
 const until = (fn, max = 60) => { let g = 0; while (!fn() && g++ < max * 60) __run(1 / 60); return fn(); };
 until(() => Prologue.M && Prologue.M.def.id === 'birth', 30);

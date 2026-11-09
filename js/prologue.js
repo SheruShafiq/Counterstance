@@ -693,7 +693,7 @@ const MEMORIES = [
   // babies "in pods mounted on the mother's belly, connected to her"; "Smooth, painless; everyone celebrates. Extremely brief and funny") ──
   { id: 'birth', fadeIn: 700, tail: 1.6, song: 'lullaby',
     // the sheet's pool of light (js/pencil.js focusAt): the pod while it opens, then him; none in his own eyes (the flood is that frame's light)
-    focus: (M) => (M.f.pov ? null : M.t < 9.8 ? M.f.pc : M.me && new V3(M.me.x, M.me.y + 0.2, M.me.z)),
+    focus: (M) => (M.f.pov ? null : M.t < 9.8 ? M.f.pc : M.t < 12.6 && M.f.dad && M.me ? new V3().addVectors(M.f.dad.J.head, M.me).multiplyScalar(0.5).add(new V3(0, 0.1, 0)) : M.me && new V3(M.me.x, M.me.y + 0.2, M.me.z)),
     // (born the same night, 2026-10-12, the user: "make them be born on the same day why not": she is 21 minutes older)
     stamp: (h) => (h === 'clyde' ? '7735-09-14 03:12:07' : '7735-09-14 02:51:30') + ' · POD ROW · BIRTH',
     enter(M, Pro) {
@@ -715,7 +715,7 @@ const MEMORIES = [
         // the couch she reclines on, the pod's unit on the wall (its screen a heartbeat), the door the family crowds into
         K.box(M, 1.9, 0.42, 0.8, K.solid('#1a1418'), -0.6, 0.21, 0); const back = K.box(M, 0.2, 0.9, 0.8, K.solid('#1a1418'), -1.5, 0.75, 0); back.rotation.z = -0.45;
         K.box(M, 0.5, 0.7, 0.22, K.solid('#1d1c22'), 0.6, 1.3, -2.6); f.screen = K.box(M, 0.34, 0.2, 0.01, K.lit('#7adae6'), 0.6, 1.4, -2.48);
-        K.box(M, 1.1, 2.1, 0.08, K.lit('#3a2a1c'), 2.6, 1.05, -2.0); }
+        K.box(M, 1.1, 2.1, 0.08, K.lit('#3a2a1c'), 2.6, 1.05, -2.0); K.box(M, 0.04, 2.2, 1.5, K.lit('#ece9e2'), 3.4, 1.1, -1.05); }
       const fam = he ? 'clyde' : 'vee'; // (the child's own family: the same people at the wedding)
       f.mom = Pro.extra(M, fam + '.mom', { x: O.x - 0.6, y: O.y + 0.05, z: O.z - 0.05, yaw: Math.PI / 2 + 0.2, rim: he ? '#ffd9c0' : '#ffc8d0' });
       f.dad = Pro.extra(M, fam + '.dad', { x: O.x + 0.6, y: O.y, z: O.z + 0.5, yaw: -Math.PI / 2 - 0.35, rim: he ? '#cfe0ff' : '#d8f0e0' });
@@ -763,9 +763,10 @@ const MEMORIES = [
       // the room, from behind her by the window (HQ 2026-11-09, the birth's sheet: "the dad's back is the subject"; from the door side his back
       // hid her, the pod and the baby): her shoulder the foreground, him in three-quarter front, the grandparents a second group in the
       // doorway with the floor between. His first gesture, before the boot passes: nervous, a hand over his mouth, the other on the couch
-      else if (t < 12.6) { if (!f.c2) { f.c2 = 1; f.open = 1; f.baby.fig.setVisible(true); cutTo(new V3(O.x - 1.0, O.y + 1.4, O.z - 1.6), new V3(O.x + 1.4, O.y + 1.05, O.z + 0.1)); f.dad.hold(PD({ hy: -0.05, lean: 20, hdP: 16, rR: 0.16, aR: 8, yR: 0.02, rL: 0.46, aL: -18, yL: -0.46, fRx: 0.15, fRz: 0.12, fLx: -0.13, fLz: -0.06 }), 0.25); }
+      else if (t < 12.6) { if (!f.c2) { f.c2 = 1; f.open = 1; f.baby.fig.setVisible(true); cutTo(new V3(O.x - 1.0, O.y + 1.4, O.z - 1.6), new V3(O.x + 1.4, O.y + 1.05, O.z + 0.1)); f.dad.hold(PD({ hy: -0.06, lean: 16, hdP: 18, rR: 0.2, aR: 10, yR: -0.16, eR: -20, rL: 0.2, aL: -10, yL: -0.16, eL: 20, fRx: 0.15, fRz: 0.12, fLx: -0.13, fLz: -0.06 }), 0.25); f.dad.yaw = -1.05; }
         shot(new V3(O.x - 0.95, O.y + 1.38, O.z - 1.5), new V3(O.x + 1.4, O.y + 1.05, O.z + 0.1), 1.5, -4);
         const lift = Ease.inOutSine(clamp01((t - 10.6) / 1.3));
+        if (t > 10.6) f.dad.yaw += (-Math.PI / 2 - 0.35 - f.dad.yaw) * Math.min(1, dt * 6);
         if (!f.lifted && t > 10.6) { f.lifted = true; f.dad.hold(PD({ hy: -0.08, lean: 24, hdP: 30, rR: 0.36, aR: 0, yR: 0.05, rL: 0.36, aL: 0, yL: 0.05, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: -0.1 }), 0.6); }
         const dJ = f.dad.J, hx = (dJ.haR.x + dJ.haL.x) / 2, hy = (dJ.haR.y + dJ.haL.y) / 2, hz = (dJ.haR.z + dJ.haL.z) / 2;
         f.baby.x = lerp(trayAt.x, hx, lift); f.baby.z = lerp(trayAt.z, hz, lift); f.baby.y = lerp(trayAt.y, hy - 0.2, lift); if (lift > 0) f.baby.yaw = Math.atan2(f.dad.x - f.baby.x, f.dad.z - f.baby.z);
@@ -803,9 +804,9 @@ const MEMORIES = [
         if (f.hello) { f.helloT += dt; const mh = f.mom.J; f.baby.x = (mh.haR.x + mh.haL.x) / 2; f.baby.y = (mh.haR.y + mh.haL.y) / 2 - 0.12; f.baby.z = (mh.haR.z + mh.haL.z) / 2; f.baby.yaw = f.mom.yaw + Math.PI;
           Cam.cine = { menu: true, k: 30, pos: new V3(O.x - 0.95, O.y + 1.43, O.z - 1.5), look: new V3(O.x + 1.5, O.y + 1.1, O.z + 0.35), fovAdd: -4, roll: 0 };
           for (const g of f.gran) g.yaw += Math.sin(t * 11) * 0.02;
-          if (f.helloT < 1.2 && cchance(dt * 30)) { const dh = f.dad.J.head; FX.ember(dh.x + crand(-0.6, 0.6), dh.y + crand(-0.1, 0.5), dh.z + crand(-0.5, 0.5), { vy: crand(0.4, 1.2), life: crand(0.7, 1.4), color: cpick(['#ffe2b0', '#ffb65c']) }); } }
+          FX.keyLight(O.x - 0.2, O.y + 2.3, O.z - 0.9, 1.5, '#fff0dc'); }
         // (the light: on his eye while he searches; found, a dimmer key from up and to one side, so her face has a lit side and a shade)
-        { const sx = -mJ.faceF.z, sz = mJ.faceF.x; FX.keyLight(pos.x + sx * 0.6 * calK, pos.y + 0.4 - 0.25 * calK, pos.z + sz * 0.6 * calK, lerp(2.2, 1.4, calK), '#fff4e8'); }
+        if (!f.hello) { const sx = -mJ.faceF.z, sz = mJ.faceF.x; FX.keyLight(pos.x + sx * 0.6 * calK, pos.y + 0.4 - 0.25 * calK, pos.z + sz * 0.6 * calK, lerp(2.2, 1.4, calK), '#fff4e8'); }
         // the colour floods out from her face on the sheet, under the boot log's VISION · COLOUR, and is done in a second (HQ, 2026-11-07)
         const pen = typeof Pencil !== 'undefined' && Pencil.live, fu = clamp01((f.cal - 0.3) / 1.0);
         if (pen && !free && fu > 0) { const P = faceP.clone().project(R.camera); Pencil.flood = { x: P.x * 0.5 + 0.5, y: P.y * 0.5 + 0.5, r: 1.5 * Ease.outCubic(fu) * (1 - Ease.inOutSine(clamp01((f.cal - 2.3) / 0.9))), a: 1 }; } else if (typeof Pencil !== 'undefined') Pencil.flood = null;
