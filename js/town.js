@@ -380,12 +380,20 @@ const TownArt = {
   // Day 4 the square is the one place whole in a broken town; the chapel's wedding and Day 1 build as they were
   chapelLate() {return this.variant(this.L)==='late';},
   // a place's look by the clock (World.load builds it again when this changes): the chapel's Day 4
-  variant(L) {return L&&L.id==='chapel'&&typeof Campaign!=='undefined'&&(Campaign.clock||0)>=259200?'late':this.hour(L);},
+  variant(L) {return L&&L.id==='chapel'&&typeof Campaign!=='undefined'&&(Campaign.clock||0)>=259200?'late':this.hour(L)+(this.quar(L)?'q':'');},
   // the town's hours (the art lane, 2026-11-09, HQ: "clock-keyed practicals ... one system every later day reuses"): the canon's one 66 h
   // night (LORE.md: the Sun under the heart's rim the whole story), so no daylight and no sky change (GDD 16.6); the town tells the hour by
   // its own schedule: 'day' from 06:00 to 18:30, the reactor district's shift (shutters up, the cold work light on), '' the night. A place
   // with hours (HOURS) builds again when it changes (variant); its builder reads hour(L)
   HOURS:{home:1,yard:1,approach:1},
+  // the quarantine (the art lane, 2026-11-09, HQ's call (b): "from the 21:30 alert, with Day 1 untouched"): the town's night after the
+  // alert is a lockdown, signs and shops dark, nobody out, floods at the barricades the few bright things; the chapel isn't in it (the
+  // Storyboard at 00:50: "Its windows are lit. Nothing around it is broken")
+  QUAR:{approach:1,ring:1},
+  quar(L) {return !!(L&&this.QUAR[L.id]&&typeof Campaign!=='undefined'&&(Campaign.clock||0)>=163800&&this.hour(L)!=='day');},
+  // the floods at a place's barricades (cycle.js's story route places them): a mast at each one's side, a cold head, its pool and cone
+  quarFloods(id) {const R=typeof CYCLE_ROUTES!=='undefined'&&CYCLE_ROUTES.story&&CYCLE_ROUTES.story.place[id];if(!R)return;
+    for(const [x,z,w] of R.bar){const mx=x+(x<0?-1:1)*(w/2+.7),m=this.box(mx,3.2,z,.18,6.4,.18,'copper',false),h=this.box(mx-(x<0?-1:1)*.35,6.45,z,.9,.18,.5,'metal',false,{supports:[m]}),l=this.attached(h,mx-(x<0?-1:1)*.35,6.33,z,.7,.04,.36,'white');this.pool(x,.045,z,3.6,'#a9b8ca',l,7);TownHaze.cone(mx-(x<0?-1:1)*.35,6.3,z,6.3,3,'#b8c6d6',l,this.lights[this.lights.length-1]);this.box(mx,6.75,z,.16,.16,.16,'amber',false,{supports:[m]});}},
   hour(L) {if(!L||!this.HOURS[L.id]||typeof Campaign==='undefined')return '';const s=(Campaign.clock||0)%86400;return s>=21600&&s<66600?'day':'';},
   // a flat lit panel (a window's slats, a tube's face, light fallen on the floor): one plane in one colour, a canvas pattern on it, under
   // the world's light (a parry blacks it out); add: light laid over what's under it
@@ -462,9 +470,9 @@ const TownArt = {
     // metres to the club, the amber signs leading you on, the street's life along it"): the street as it was in the middle (Day 2's evening
     // market is laid out on it, z -14 to 45), and on past both its ends: shopfronts lit and named, bridges overhead, and over the street the
     // club's own amber, MOTOR / OFF, counting the metres down to its door. 500 m, start to exit; the lamps along it are the town's (TownArt.build)
-    this.street(G,L,false);const [,d]=L.size,ez=L.exit[1];yield;
+    this.street(G,L,false);const [,d]=L.size,ez=L.exit[1],q=this.quar(L);yield;
     const shops=['NOODLES / 24H','PAWN / CASH','KARAOKE','BATTERIES','SOBA','IMPLANTS / USED','LAUNDRY','CLINIC / NIGHT','TEA','ARCADE'];
-    for(const sg of [1,-1])for(let i=0,zc=sg*100;Math.abs(zc)<d/2-12;i++,zc+=sg*25)for(const side of [-1,1]){yield;const k=i*2+(side>0?1:0)+(sg<0?5:0);this.tower(side*24,zc,14,19,8.4+((i+(side>0?1:0))%3)*4.2,shops[k%shops.length],k%2?'metal':'stone');}
+    for(const sg of [1,-1])for(let i=0,zc=sg*100;Math.abs(zc)<d/2-12;i++,zc+=sg*25)for(const side of [-1,1]){yield;const k=i*2+(side>0?1:0)+(sg<0?5:0);this.tower(side*24,zc,14,19,8.4+((i+(side>0?1:0))%3)*4.2,q?'':shops[k%shops.length],k%2?'metal':'stone',!q);}
     for(const z of [130,205,-125,-195])this.bridge(0,8.4,z,33,4);yield;
     // the hours (the art lane, 2026-11-09; the brief: "the night's street unchanged ... nothing says noon"): by day the shops are open, a row of
     // cool lit shop windows down both sides' street walls at eye height (each its own brightness, a few still shut), their light out on the pavement, and the day shift's cold work tubes under
@@ -473,23 +481,23 @@ const TownArt = {
       const tubes=[];for(const z of [130,205,-125,-195])for(const x of [-9,0,9]){tubes.push([x,8.12,z,3.6,.08,.3]);this.pool(x,.045,z,4.2,'#93a8bf',null,8);}this.glowBoxes(tubes,'#dde8f3');}
     // the street's life: blade signs out from the facades, stacked down both sides as far as you can see, each lighting its own patch of street
     const blades=['RAMEN','PAWN','24H','IMPLANTS','KARAOKE','TEA','SOBA','REPAIR','BATTERIES','NOODLES','CLINIC','BAR','HOTEL','ARCADE','LAUNDRY','CASH'],hues=['#ffb65c','#f18b9a','#7adae6','#ffd9a0','#ff8a6a'];
-    for(let z=d/2-18,k=0;z>-d/2+18;z-=9,k++)for(const side of [-1,1]){if(side<0&&k%8===7)yield;if((k+(side>0?1:0))%3===2)continue;const c=hues[(k*3+(side>0?2:0))%hues.length],y=3.4+((k+(side>0?1:0))%3)*1.3,sg=this.sign(blades[(k*7+(side>0?5:0))%blades.length],side*15.2,y+.6,z,4.6,1.2,c);if(k%2===0)this.glowAt(side*14,y,z+.6,6,c,sg);}
+    for(let z=d/2-18,k=0;z>-d/2+18;z-=9,k++)for(const side of [-1,1]){if(side<0&&k%8===7)yield;if((k+(side>0?1:0))%3===2)continue;const c=hues[(k*3+(side>0?2:0))%hues.length],y=3.4+((k+(side>0?1:0))%3)*1.3,sg=this.sign(blades[(k*7+(side>0?5:0))%blades.length],side*15.2,y+.6,z,4.6,1.2,q?'#2a2e36':c);if(k%2===0&&!q)this.glowAt(side*14,y,z+.6,6,c,sg);}
     // the street's lamps (the art lane, 2026-11-08, from real night streets, dev/refs/places/2026-11-08-long-streets: a shotengai reads long by
     // two lines of small lamps at one height and one spacing, stepping down into the haze): one every 6 m on a bracket off each side's shopfronts
     // on the two outer stretches, under the blade signs, none where a move's piece stands; every third pools on the pavement in front of the shops
     for(let z=d/2-8,k=0;z>-d/2+8;z-=6,k++){if(k%20===19)yield;if(Math.abs(z)<92)continue;for(const side of [-1,1]){if(this.MOVES.some(([mz,,sd])=>sd===side&&Math.abs(mz-z)<12))continue;const b=this.box(side*16.75,3.05,z,.7,.05,.05,'metal',false),l=this.attached(b,side*16.4,2.9,z,.28,.28,.28,'amber');if((k+(side>0?1:0))%3===0)this.pool(side*14.8,.045,z,2.4,'#ffc47a',l,6);}}
     // and its people: a few at the shopfronts at this hour, a few walking it (TownFolk); Day 2's evening market brings its own crowd to the middle
-    const kinds=['gunner','dancer','ronin'];[[215,-1],[172,1],[118,-1],[-70,1,15.9],[-118,-1],[-176,1],[-205,-1]].forEach(([z,side,x=12.8],i)=>TownFolk.add(side*x,z,side>0?-Math.PI/2:Math.PI/2,{kind:kinds[i%3]}));
-    [[-4,200,120],[5,140,60],[-6,-60,-150],[3,-110,-200]].forEach(([x,z0,z1],i)=>TownFolk.add(x,z0,Math.PI,{kind:kinds[(i+1)%3],walk:[x,z1]}));
+    const kinds=['gunner','dancer','ronin'];if(!q)[[215,-1],[172,1],[118,-1],[-70,1,15.9],[-118,-1],[-176,1],[-205,-1]].forEach(([z,side,x=12.8],i)=>TownFolk.add(side*x,z,side>0?-Math.PI/2:Math.PI/2,{kind:kinds[i%3]}));
+    if(!q)[[-4,200,120],[5,140,60],[-6,-60,-150],[3,-110,-200]].forEach(([x,z0,z1],i)=>TownFolk.add(x,z0,Math.PI,{kind:kinds[(i+1)%3],walk:[x,z1]}));
     // stalls open at this hour along it, each its vendor behind the counter (HQ, 2026-10-30: "the street's life (people, the stalls open)")
-    [[205,1,'#ffb65c'],[160,-1,'#f18b9a'],[115,1,'#7adae6'],[-65,-1,'#ffd9a0'],[-92,1,'#ffb65c'],[-137,-1,'#f18b9a'],[-185,1,'#ffd9a0'],[-230,-1,'#7adae6']].forEach(([z,side,c],i)=>this.stall(side*9.6,z,side,c,['gunner','dancer','ronin'][i%3]));
+    [[205,1,'#ffb65c'],[160,-1,'#f18b9a'],[115,1,'#7adae6'],[-65,-1,'#ffd9a0'],[-92,1,'#ffb65c'],[-137,-1,'#f18b9a'],[-185,1,'#ffd9a0'],[-230,-1,'#7adae6']].forEach(([z,side,c],i)=>this.stall(side*9.6,z,side,c,['gunner','dancer','ronin'][i%3],q));
     // the club at the street's end, seen from its start (HQ: "does it read as a few hundred metres?"): MOTOR / OFF's own tall sign over its door,
     // standing above the street's roofs, small at the far end of 500 m and growing as you walk
     // on a lattice mast 100 m up (at 80 its name only peeked over the bridge from the start) with a red beacon blinking at its top (HQ, 2026-10-30: "so it reads as a tower and not a floating sign ... Seen tiny
     // from the first step and growing as you walk, the sign is what makes the 490 m felt"): over the bridges' line from the start, clear of the fog
     {const mz=ez-2.5,H=100,a=.9,posts=[];for(const sx of [-1,1])for(const sz of [-1,1])posts.push(this.box(sx*a,H/2,mz+sz*a,.16,H,.16,'dark',false));
       for(let y=0,i=0;y<H-4;y+=5,i++)for(const [p,q] of [[[-a,0,-a],[a,0,-a]],[[a,0,-a],[a,0,a]],[[a,0,a],[-a,0,a]],[[-a,0,a],[-a,0,-a]]])this.beam([p[0],y+(i%2?5:0),mz+p[2]],[q[0],y+(i%2?0:5),mz+q[2]],.06,'dark',posts[0]);
-      for(const [y,t] of [[94,'M O T O R'],[88.5,'O F F']]){const n=this.sign(t,0,y,mz+1,17,4.4,'#ff9ab8',0,false,posts[0]);this.palette[n.mat].fog=false;}this.glowAt(0,16,ez+3,14,'#ff9ab8',posts[0]);
+      for(const [y,t] of [[94,'M O T O R'],[88.5,'O F F']]){const n=this.sign(t,0,y,mz+1,17,4.4,q?'#3a2a30':'#ff9ab8',0,false,posts[0]);this.palette[n.mat].fog=false;}if(!q)this.glowAt(0,16,ez+3,14,'#ff9ab8',posts[0]);
       const bm=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),Lit.track(new THREE.MeshBasicMaterial({color:'#ff3a28',fog:false}),'color'));bm.position.set(0,H+.8,mz);G.add(bm);this.blinkers.push(bm);}
     // the club's front (the art lane, 2026-11-08, the brief: the 500 m walk ended on a lone doorway in the open): a dark front across the
     // street's end with the door set into it, piers stepping it forward, a canopy over the door; the door's rose edges and its spill on the
@@ -497,13 +505,13 @@ const TownArt = {
     // it now), steady when the street's music isn't playing. Picture only: nothing waits on the beat (rule 6)
     {const fz=ez-.75;for(const s of [-1,1]){this.box(s*12.5,5,fz,19.2,10,.7,'dark',true,{hp:20});for(const px of [8,13,18])this.box(s*px,5,fz+.55,.9,10,.5,'dark',true,{hp:20});this.box(s*12.5,10.1,fz+.4,19.4,.3,1.3,'metal',false);}
       this.box(0,7.65,fz,5.8,4.7,.7,'dark',true,{hp:20});this.box(0,6.1,ez+2,8.4,.22,3.6,'metal',false);
-      const beat=()=>{const M=typeof ClubMusic!=='undefined'&&ClubMusic.clock&&ClubMusic.clock(),c=typeof Sound!=='undefined'&&Sound.ctx;if(!M||!M.playing||!c)return .55;const b=(c.currentTime-(c.outputLatency||c.baseLatency||0)-M.t0)/M.BEAT;return .4+1.2*Math.exp(-7*(b-Math.floor(b)));};
+      if(!q){const beat=()=>{const M=typeof ClubMusic!=='undefined'&&ClubMusic.clock&&ClubMusic.clock(),c=typeof Sound!=='undefined'&&Sound.ctx;if(!M||!M.playing||!c)return .55;const b=(c.currentTime-(c.outputLatency||c.baseLatency||0)-M.t0)/M.BEAT;return .4+1.2*Math.exp(-7*(b-Math.floor(b)));};
       const rose=new THREE.Color('#ff6fa0'),em=new THREE.MeshBasicMaterial({color:rose.clone()}),edges=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),em,3),m4=new THREE.Matrix4();
       [[0,6,ez+3.82,8.4,.06,.06],[-3.02,2.6,fz+.37,.06,5,.06],[3.02,2.6,fz+.37,.06,5,.06]].forEach(([x,y,z,w,h,d],i)=>edges.setMatrixAt(i,m4.makeScale(w,h,d).setPosition(x,y,z)));
       const sm=new THREE.MeshBasicMaterial({map:this.palette.pool.map,color:rose.clone(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),spill=new THREE.Mesh(new THREE.PlaneGeometry(9,7),sm);spill.rotation.x=-Math.PI/2;spill.position.set(0,.05,ez+3.4);
-      edges.onBeforeRender=()=>{const k=beat()*Lit.k;em.color.copy(rose).multiplyScalar(k);sm.color.copy(rose).multiplyScalar(k*.9*Settings.get('townGlow'));};edges.name='clubPulse';spill.name='clubSpill';G.add(edges,spill);}
-    for(const z of [235,160,-90,-160,-225]){const m=Math.round((z-ez)/10)*10;this.arch(0,0,z,21,11,'metal');const sgn=this.sign('MOTOR / OFF  ·  '+m+' m  →',0,9,z,14,1.2,'#ffb65c');this.glowAt(0,7,z+1,9,'#ffb65c',sgn);}
-    yield;this.moveLine();
+      edges.onBeforeRender=()=>{const k=beat()*Lit.k;em.color.copy(rose).multiplyScalar(k);sm.color.copy(rose).multiplyScalar(k*.9*Settings.get('townGlow'));};edges.name='clubPulse';spill.name='clubSpill';G.add(edges,spill);}}
+    for(const z of [235,160,-90,-160,-225]){const m=Math.round((z-ez)/10)*10;this.arch(0,0,z,21,11,'metal');const sgn=this.sign('MOTOR / OFF  ·  '+m+' m  →',0,9,z,14,1.2,q?'#2e2a26':'#ffb65c');if(!q)this.glowAt(0,7,z+1,9,'#ffb65c',sgn);}
+    if(q)this.quarFloods('approach');yield;this.moveLine();
   },
   // The Long Streets' movement line (HQ, 2026-11-01, FB-1193, the user: "the whole point of long streets is to have a good long exploration of
   // movement abilities"; every ability is yours from New campaign, 3bed49ce): on the two outer stretches, where the street had nothing between
@@ -662,8 +670,9 @@ const TownArt = {
       if(this.hour(L)==='day'){const f=this.attached(head,mx-.6,15.82,mz+.6,2.1,.06,.9,'white');this.pool(mx-6,.045,mz+8,9,'#d8c6a4',f,16);TownHaze.cone(mx-.6,15.7,mz+.6,15.6,9,'#e6d8bc',f,this.lights[this.lights.length-1]);}}
   },
   ring(G,L) {
-    for(let i=0;i<5;i++)for(const side of [-1,1]){const x=side*29,z=55-i*28;this.tower(x,z,14,21,8.4+(i%3)*4.2);const legs=[this.box(side*14,1.6,z-3,.15,3.2,.15,'copper'),this.box(side*21,1.6,z+3,.15,3.2,.15,'copper')];const canopy=this.deck(side*17.5,3.2,z,9,8,'copper',legs);const ctr=this.box(side*17,1,z,4,2,2,'dark');const bulb=this.box(side*17.5,2.8,z,.22,.3,.22,'amber',false,{supports:[canopy[0]]});this.glowAt(side*16.5,2.2,z,4.5,'#ffcf86',bulb); // (the counter dark, lit by its own bulb under the canopy: the material rule, HQ 2026-10-30)
-      this.sign(i%2?'BREAD / FRESH':'HOT FOOD',side*17.5,3,z+4.2,7,1,'#ffce86',0,false,canopy[0]);this.pool(side*17,.04,z+3,6,'#d89457');}
+    const q=this.quar(L);
+    for(let i=0;i<5;i++)for(const side of [-1,1]){const x=side*29,z=55-i*28;this.tower(x,z,14,21,8.4+(i%3)*4.2);const legs=[this.box(side*14,1.6,z-3,.15,3.2,.15,'copper'),this.box(side*21,1.6,z+3,.15,3.2,.15,'copper')];const canopy=this.deck(side*17.5,3.2,z,9,8,'copper',legs);const ctr=this.box(side*17,1,z,4,2,2,'dark');const bulb=this.box(side*17.5,2.8,z,.22,.3,.22,q?'metal':'amber',false,{supports:[canopy[0]]});if(!q)this.glowAt(side*16.5,2.2,z,4.5,'#ffcf86',bulb); // (the counter dark, lit by its own bulb under the canopy: the material rule, HQ 2026-10-30)
+      this.sign(i%2?'BREAD / FRESH':'HOT FOOD',side*17.5,3,z+4.2,7,1,q?'#2e2a26':'#ffce86',0,false,canopy[0]);if(!q)this.pool(side*17,.04,z+3,6,'#d89457');}
     this.stairs(-15,74,5,10,3.2);for(const z of [40,-16,-72])this.bridge(0,8.4,z,40,4);
     this.sign('LOWER RING',0,10,-28,19,2);this.sign('18:16',0,7.5,-28,7,1.3,'#ffdfb0',0,true);this.heart(0,-145);
     // its layers (HQ, 2026-10-30: "Keep its fight room clear at the play camera: the kit goes to the edges and the layers, nothing knee-high in
@@ -671,9 +680,9 @@ const TownArt = {
     // strung across outside the market (Day 2 strings its own over it)
     {const t=this.box(12,12,-63,5,24,5,'dark',true,{hp:20});this.box(12,24.4,-63,5.8,.8,5.8,'dark',false,{supports:[t]});const f=this.sign('18:16',12,20.5,-60.4,4.2,1.6,'#ffdfb0',0,true,t);this.sign('RING CLOCK',12,18.6,-60.4,4,.6,'#c8a070',0,false,t);this.glowAt(12,20,-58,9,'#ffdfb0',t);
       const bm=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),Lit.track(new THREE.MeshBasicMaterial({color:'#ff3a28',fog:false}),'color'));bm.position.set(12,25.2,-63);G.add(bm);this.blinkers.push(bm);}
-    for(const z of [62,52,-40,-52])this.string(-13,13,z,6.4,1,'#ffc47a');
+    for(const z of [62,52,-40,-52])this.string(-13,13,z,6.4,1,'#ffc47a',false,q);if(q)this.quarFloods('ring');
     // three stallholders at their counters, outside the 18:00 scene's crowd and the fight room (HQ, 2026-10-30; the lore lane's lines find them by position: js/townlines.js)
-    [[-19.3,55,'gunner'],[19.3,-29,'dancer'],[-19.3,-57,'ronin']].forEach(([x,z,kind])=>TownFolk.add(x,z,x<0?Math.PI/2:-Math.PI/2,{kind}));
+    if(!q)[[-19.3,55,'gunner'],[19.3,-29,'dancer'],[-19.3,-57,'ronin']].forEach(([x,z,kind])=>TownFolk.add(x,z,x<0?Math.PI/2:-Math.PI/2,{kind}));
   },
   // ─── The chapters to come, in the night look (CS-029, HQ 2026-10-29: "so the story lanes dress finished places instead of grey layouts") ───
   // Built from Storyboard.md's own words, lit only by what is in them, their movement read by the edge lines; in production since FB-1153
@@ -745,18 +754,18 @@ const TownArt = {
   },
   // A street stall open at night (x, z; side: which side of the street it stands, its counter facing the middle): the counter, a canopy, bulbs
   // under it lighting the counter and the street in front, its vendor behind (TownFolk)
-  stall(x,z,side,color,kind) {
-    const c=this.box(x,.55,z,1.1,1.1,2.8,'metal',true,{hp:3});this.attached(c,x-side*.56,.95,z,.04,.08,2.6,'amber');
+  stall(x,z,side,color,kind,shut=false) {
+    const c=this.box(x,.55,z,1.1,1.1,2.8,'metal',true,{hp:3});this.attached(c,x-side*.56,.95,z,.04,.08,2.6,shut?'metal':'amber');
     for(const dz of [-1.3,1.3])this.box(x+side*.6,1.25,z+dz,.08,2.5,.08,'metal',false,{supports:[c]});const can=this.box(x-side*.1,2.55,z,2.2,.08,3.2,'copper',false,{supports:[c],rz:side*.12});
-    for(const dz of [-.9,0,.9]){const b=this.box(x-side*.3,2.25,z+dz,.18,.22,.18,'amber',false,{supports:[can]});if(!dz)this.glowAt(x-side*1.4,1.6,z,5,color,b);}
-    this.pool(x-side*1.6,.045,z,3,color,c);TownFolk.add(x+side*.95,z,side>0?-Math.PI/2:Math.PI/2,{kind});return c;
+    for(const dz of [-.9,0,.9]){const b=this.box(x-side*.3,2.25,z+dz,.18,.22,.18,shut?'metal':'amber',false,{supports:[can]});if(!dz&&!shut)this.glowAt(x-side*1.4,1.6,z,5,color,b);}
+    if(shut)return c;this.pool(x-side*1.6,.045,z,3,color,c);TownFolk.add(x+side*.95,z,side>0?-Math.PI/2:Math.PI/2,{kind});return c;
   },
   // A string of lanterns across a street or a square (x0 to x1 at z, hung at y, sagging by `sag`): every third one lights the ground below
   // (ground: its light a pool on the ground under it instead of round the lantern, HQ's reset 2026-11-07: hung at 6.6 m with a 6 m reach the
   // square's lanterns never reached the paving, so the lift had no light to come from)
-  string(x0,x1,z,y,sag,color,ground=false) {
+  string(x0,x1,z,y,sag,color,ground=false,dark=false) {
     const N=Math.max(4,Math.round((x1-x0)/2.6));let prev=null;for(let i=0;i<=N;i++){const t=i/N,x=x0+(x1-x0)*t,yy=y-sag*4*t*(1-t);if(prev)this.beam(prev,[x,yy,z],.025,'metal');prev=[x,yy,z];
-      if(i>0&&i<N){const l=this.box(x,yy-.22,z,.26,.32,.26,'amber',false);if(i%3===1){if(ground)this.pool(x,.045,z,2.6,color,l,6.5);else this.glowAt(x,yy-1,z,6,color,l);}}}
+      if(i>0&&i<N){const l=this.box(x,yy-.22,z,.26,.32,.26,dark?'metal':'amber',false);if(i%3===1&&!dark){if(ground)this.pool(x,.045,z,2.6,color,l,6.5);else this.glowAt(x,yy-1,z,6,color,l);}}}
   },
   // Every exit reads as one (the user, 2026-10-30, FB-1172: "I also can't tell where to go in the club to get out of it"; HQ: one rule across
   // every place): a doorway at the place's exit, its inner edges lit warm white, the next place's name over it, its light pouring out onto the
