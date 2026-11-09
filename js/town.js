@@ -1180,7 +1180,7 @@ const TownLook = {
     club: ['#4a4566', [1.2, .5, .08, 2.6], [1, 0, .9, .4], '#ff3fa0', '#2fd8e6'], // the dance floor: dark glossy panels catching the club's pink and teal
     chapel: ['#645e59', [.62, .55, .55, .5], [2, .25, .85, .8]], // the square's old stone, laid in courses, worn and uneven, a little warm
     port: ['#4e5866', [2.4, .1, .05, 2.0], [3, 0, .5, .15]], // the terminal's polished floor: big pale tiles that mirror every light
-    roof: ['#5d5b56', [1, 0, .95, .35], [4, 0, 0, 1.2]], // tar and gravel: no tiles, a fine stone speckle, matte, pooled water
+    roof: ['#5d5b56', [1, 0, .3, .35], [4, 0, 0, 1.2]], // (the speckle .95 to .3, the art lane 2026-11-09: at the play camera .95 read as TV static, as the yard's first try did) // tar and gravel: no tiles, a fine stone speckle, matte, pooled water
     strip: ['#5d5f66', [1, 0, .5, .8], [5, .55, 0, 1.4]], // cracked asphalt: patched, cracked, puddled
     ring: ['#585c63', [1.1, .18, .25, 1.4], [2, .12, .35, 1.4]], // the Lower Ring's market stones: laid, trodden, wet, the stalls' light in the puddles (the art lane, 2026-11-09)
     yard: ['#5e5a53', [1, 0, .3, .45], [4, 0, 0, 1.3]], // the scrapyard's packed gravel: no tiles, a fine speckle, oil in the puddles (the art lane, 2026-11-09)
@@ -1195,7 +1195,7 @@ const TownLook = {
   // the first hour's places to the bar (HQ's reset, 2026-11-07; the user: "it's all looking very drafty", FB-1171; the bar: the opening shot,
   // light with a source, the brightest things small): per place, 0 to 1, the lift made by the lights (the ground darker away from them,
   // brighter in their pools, its average kept, never under ~15% where you walk) and the faint line kept only on top edges and silhouettes
-  ART: { chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1 },
+  ART: { chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1, roof: 1 },
   gP: new THREE.Vector4(1, 0, 0, 1), gQ: new THREE.Vector4(0, 0, 0, 1), gA: new THREE.Color(0), gB: new THREE.Color(0), gId: '',
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
