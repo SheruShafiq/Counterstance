@@ -124,7 +124,7 @@ const Descent = {
           vec3 c = mix(vec3(.42, .62, 1.), vec3(1., .74, .46), pow(az, 40.)) * band * (.75 + .25 * layers) * fwd * .3 * uBand; c += vec3(1., .78, .5) * pow(az, 300.) * exp(-max(e, 0.) / .025) * .12 * uBand;
           gl_FragColor = vec4(c * (1. + (h21(gl_FragCoord.xy) - .5) * .06), 1.); }` }));
       sky.renderOrder = -30; sky.frustumCulled = false; G.root.add(sky); G.sky = sky;
-      const sun = new THREE.Group(), core = glowSprite('#fff0dc', 900, 1), glow = glowSprite('#ff9a50', 4000, 0.12); for (const sp of [core, glow]) { sp.material.depthTest = false; sp.renderOrder = -25; sun.add(sp); } G.root.add(sun); G.sun = sun; }
+      const sun = new THREE.Group(), core = glowSprite('#fff0dc', 900, 1), glow = glowSprite('#ff9a50', 4000, 0.12); for (const sp of [core, glow]) { sp.material.depthTest = false; sp.renderOrder = -25; sun.add(sp); } G.root.add(sun); G.sun = sun; G.sunS = [core, glow]; }
     // ── the street's multiplane (the user's reference, 2026-10-14: Guillaume Scoffier's parallax opening, docs/guide/cinematics.md §6):
     // flat painted cards set out in depth along the corridor the camera flies, pod stacks in silhouette with lit round windows, near ones
     // darkest, a skyline behind the homes, cables strung with lanterns across the street; each card painted once for its distance ──
@@ -246,7 +246,7 @@ const Descent = {
     // a little above at the top of the fall, set behind the curve by about 1.5 km
     { const c = G.u.uCurve.value, hh = Math.max(altE, 1), E = 100000, dt0 = Math.sqrt(hh / c), hor = dt0 < E ? -Math.atan(2 * Math.sqrt(hh * c)) : -Math.atan((hh + E * E * c) / E);
       G.u.uHor.value = hor; G.u.uBand.value = t < 11.9 ? 1 : Math.max(0, 1 - (t - 11.9) * 0.8); const se = hor + 0.05 * Math.min(1, Math.log(Math.max(altE, 1) / 1500) / Math.log(28)) + 0.035 * (1 - he), H = G.sunH;
-      G.sun.position.set(pos.x - O.x + H.x * Math.cos(se) * 1.9e5, pos.y - O.y + Math.sin(se) * 1.9e5, pos.z - O.z + H.z * Math.cos(se) * 1.9e5); G.sun.visible = se > hor - 0.01 && t < 11.9; G.sky.position.set(pos.x - O.x, pos.y - O.y, pos.z - O.z); }
+      G.sun.position.set(pos.x - O.x + H.x * Math.cos(se) * 1.9e5, pos.y - O.y + Math.sin(se) * 1.9e5, pos.z - O.z + H.z * Math.cos(se) * 1.9e5); const sk = t < 11.9 ? clamp01((se - hor + 0.01) / 0.012) : 0; G.sun.visible = sk > 0; G.sunS[0].material.opacity = sk; G.sunS[1].material.opacity = 0.12 * sk; G.sky.position.set(pos.x - O.x, pos.y - O.y, pos.z - O.z); }
     // the readouts (the title's code): the year rolling back as we fall, and the names of what we pass
     { const yr = 7755.42 - 19.72 * Math.min(1, t / 11.5), km = alt / 1000; D.ro.textContent = t < 12.2 ? `t   = ${yr.toFixed(4)} y\nalt = ${km >= 10 ? km.toFixed(1) : km.toFixed(2)} km\nv   = ${(sp / 1000).toFixed(2)} km/s` : '7735-09-14 02:40:12\nTOMBAUGH · POD ROW'; const hr = (typeof Title !== 'undefined' && Title.covers && Title.covers()) ? 0 : Math.max(0, Math.min(1, (h - 0.8) / 0.2)); D.ro.style.opacity = String((t < 13.5 ? 0.85 : Math.max(0, 0.85 - (t - 13.5))) * hr);
       const s = [0, 0, 0]; for (const L of D.labels) { R.toScreen(L.p.x, L.p.y - ((L.p.x - pos.x) ** 2 + (L.p.z - pos.z) ** 2) * G.u.uCurve.value, L.p.z, s); const d = pos.distanceTo(L.p), on = s[2] < 1 && s[0] > 0 && s[0] < R.w && s[1] > 0 && s[1] < R.h, k = on && t < 11.6 ? Math.min(1, Math.max(0, 1 - Math.abs(Math.log(d / Math.max(400, alt * 1.6))) * 0.9)) : 0;

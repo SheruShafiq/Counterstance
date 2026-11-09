@@ -76,7 +76,8 @@ const PencilPaperShader = {
       float grain = h21(px), charc = smoothstep(0.25, 0.6, vn(px / 5.0)) * 0.8 + 0.2, wax = step(0.35, grain) * 0.7 + 0.3;
       line *= mix(1.0, mix(charc, wax, uWax), uBrk);
       vec2 b = min(vUv, 1.0 - vUv); float diss = mix(1.0, smoothstep(0.0, 0.3, min(b.x, b.y) + 0.14 * (0.6 * vn(mat2(0.8, -0.6, 0.6, 0.8) * px / 41.0) + 0.4 * vn(px / 17.0) - 0.5)), uDissolve);
-      float vis = smoothstep(0.0, 0.3, uReveal * 1.3 - vn(px / 9.0));
+      // (the birth drawn in by the hand's strokes, left to right like the push, not a 9 px stipple of grey blocks; HQ 2026-11-09)
+      float vis = smoothstep(0.0, 0.05, uReveal * 1.75 - 0.55 * vn(vec2((px.x - px.y) * 0.11 * 720.0 / uRes.y, (px.x + px.y) * 0.006 * 720.0 / uRes.y)) - 0.6 * vUv.x - 0.08 * grain);
       line *= uLineK * (0.25 + 0.75 * diss) * vis;
       vec3 ink = uInk;
       vec2 o = (10.0 * uRes.y / 720.0) / uRes, o2 = o * 2.2; vec3 bl = (texture2D(tDiffuse, vUv + o).rgb + texture2D(tDiffuse, vUv - o).rgb + texture2D(tDiffuse, vUv + vec2(o.x, -o.y)).rgb + texture2D(tDiffuse, vUv - vec2(o.x, -o.y)).rgb
@@ -98,15 +99,23 @@ const PencilPaperShader = {
         // square cells mottled it; not dissolved at the frame's edge, which cut it into blotches, and the dissolve's own noise two rotated
         // octaves, not one square one)
         float vg2 = smoothstep(uFocus.z * 0.8, uFocus.z + 0.65, length((vUv - uFocus.xy) * vec2(uRes.x / uRes.y, 1.0))) * uVig;
-        float vk2 = max(st1 * smoothstep(0.06, 0.28, vg2), max(st2 * smoothstep(0.28, 0.52, vg2), st3 * smoothstep(0.52, 0.8, vg2))) * (0.75 + 0.25 * vn(px / 7.0));
+        // (drawn, not screened: "a little even, like an engraving screen", HQ 2026-11-08: the strokes waver as a hand's do, they open out
+        // near the pool and close up toward the edge, they thicken where the scene is dark, and each breaks along its length as a pencil lifts)
+        vec2 r2 = q; float wob = 0.35 * (vn(px / 220.0) - 0.5);
+        float fq = 0.15 * mix(0.8, 1.25, vg2), wt = mix(0.4, 0.31, smoothstep(0.25, 0.85, 1.0 - L)), hb1 = smoothstep(wt, wt + 0.12, abs(fract((r2.x + r2.y) * fq + wob) - 0.5)), hb2 = smoothstep(wt, wt + 0.12, abs(fract((r2.x - r2.y) * fq * 1.07 + 0.3 - wob) - 0.5)), hb3 = smoothstep(wt + 0.02, wt + 0.13, abs(fract((r2.x * 0.21 + r2.y * 0.07) * fq / 0.15 + wob) - 0.5));
+        float lift1 = 0.45 + 0.55 * smoothstep(0.25, 0.6, vn(vec2((r2.x - r2.y) * 0.035, (r2.x + r2.y) * 0.5))), lift2 = 0.45 + 0.55 * smoothstep(0.25, 0.6, vn(vec2((r2.x + r2.y) * 0.035 + 7.0, (r2.x - r2.y) * 0.5)));
+        float vk2 = max(hb1 * lift1 * smoothstep(0.06, 0.28, vg2), max(hb2 * lift2 * smoothstep(0.28, 0.52, vg2), hb3 * smoothstep(0.52, 0.8, vg2))) * (0.75 + 0.25 * vn(px / 7.0));
         col = mix(col, min(uToneCol, uInk), clamp(vk2 * 0.85, 0.0, 1.0) * vis); } // (the form's tone in steps, hatched: the half tone one way, the shade crossed, the core a third; broken as a pencil breaks)
       float br = max(bl.r, max(bl.g, bl.b)); vec3 hue = bl / (br + 1e-3);
       float pool = smoothstep(0.33, 0.85, br) * (0.6 + 0.4 * vn(px / 9.0)) * diss * uPools * mix(1.0, smoothstep(0.08, 0.35, hue.r - hue.b), uWarm);
-      col = mix(col, 0.55 + 0.45 * hue * uSat, pool);
+      col = mix(col, mix(0.55 + 0.45 * hue * uSat, vec3(0.93, 0.62, 0.3) * (0.75 + 0.25 * hue.r), 0.65 * uWarm), pool);
       col = mix(col, scene, uShow);
       if (uFloodA > 0.0) { vec2 dv = (vUv - uFlood.xy) * vec2(uRes.x / uRes.y, 1.0); float r = length(dv) + 0.1 * (vn(px / 46.0) - 0.5) + 0.035 * (vn(px / 12.0) - 0.5);
         float m = 1.0 - smoothstep(uFlood.z - 0.035, uFlood.z, r), rim = smoothstep(uFlood.z - 0.06, uFlood.z - 0.01, r) * m, gr = 0.84 + 0.16 * vn(px / 41.0) + 0.08 * vn(px / 7.3);
-        vec3 key = mix(mix(vec3(0.7, 0.72, 0.86), vec3(0.97, 0.76, 0.7), smoothstep(0.3, 0.62, L)), vec3(1.0, 0.92, 0.78), smoothstep(0.62, 0.92, L));
+        // (warm out of the pod's amber, HQ 2026-11-09: the front amber, the colours settling behind it; the dark a warm grey, not violet: the
+        // dark is most of the sheet, and the whole frame went lavender)
+        vec3 key = mix(mix(vec3(0.95, 0.79, 0.62), vec3(0.99, 0.72, 0.6), smoothstep(0.3, 0.62, L)), vec3(1.0, 0.9, 0.7), smoothstep(0.62, 0.92, L));
+        key = mix(vec3(0.98, 0.7, 0.38), key, smoothstep(0.0, 0.35, uFlood.z - r));
         vec3 wash = mix(key, 0.55 + 0.5 * hue, 0.4 * smoothstep(0.15, 0.6, br));
         col = mix(col, col * mix(vec3(1.0), wash, gr), m * uFloodA); col *= 1.0 - 0.22 * rim * uFloodA; }
       line = max(line, smoothstep(0.25, 0.55, min(scene.r, scene.b) - scene.g) * vis);

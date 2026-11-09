@@ -743,7 +743,7 @@ const MEMORIES = [
       f.mug.position.copy(f.mom.J.haR).add(new V3(0, 0.05, 0)); },
     tick(M, dt, Pro) {
       const O = M.O, f = M.f, t = M.t, gl = document.getElementById('gl'), def = MEMORIES.find((d) => d.id === 'birth');
-      if (!f.pov && t > 1.2 && t < 13.5 && pressed('attack', 'jump', 'use', 'parry')) { M.t = 13.5; } // any key: on to the part you play
+      if (!f.pov && t > 1.2 && t < 12.1 && pressed('attack', 'jump', 'use', 'parry')) { M.t = 12.1; } // any key: on to the part you play
       def.podFrame(M); const pc = f.pc;
       FX.keyLight(O.x + 0.4, O.y + 1.9, O.z + 0.9, 1.1, Pro.hero === 'clyde' ? '#ffb060' : '#ffc0a8');
       if (t < 6.6 && Math.floor(t * 1.15) !== Math.floor((t - dt) * 1.15)) ProSound.play('heart'); // her heartbeat (and the unit's screen with it)
@@ -760,16 +760,15 @@ const MEMORIES = [
       if (t < 6.6) { const u = clamp01((t - 1.0) / 5.6); shot(new V3(O.x + 1.0 - u * 0.25, O.y + 1.1, O.z + 1.9 - u * 0.3), new V3(O.x - 0.3, O.y + 0.85, O.z - 0.1), 1.2, -6); f.baby.x = pc.x; f.baby.y = pc.y - 0.1; f.baby.z = pc.z; }
       else if (t < 9.8) { if (!f.c1) { f.c1 = 1; cutTo(new V3(pc.x + 1.15, pc.y + 0.4, pc.z + 0.7), pc.clone().add(new V3(0, 0.2, 0))); } shot(new V3(pc.x + 1.05, pc.y + 0.38, pc.z + 0.62), pc.clone().addScaledVector(f.Z, 0.2).add(new V3(0, 0.18, 0)), 2, -6);
         f.baby.x = trayAt.x; f.baby.y = trayAt.y; f.baby.z = trayAt.z; f.baby.yaw = Math.atan2(f.Z.x, f.Z.z) + Math.PI / 2; }
-      else if (t < 14) { if (!f.c2) { f.c2 = 1; f.open = 1; f.baby.fig.setVisible(true); cutTo(new V3(O.x + 1.7, O.y + 1.5, O.z + 2.3), new V3(O.x + 0.4, O.y + 1.15, O.z - 0.5)); }
-        shot(new V3(O.x + 1.5, O.y + 1.5, O.z + 2.2), new V3(O.x + 0.5, O.y + 1.2, O.z - 0.6), 1.5, -4);
-        const lift = Ease.inOutSine(clamp01((t - 10.2) / 1.6));
-        if (!f.lifted && t > 10.2) { f.lifted = true; f.dad.hold(PD({ hy: -0.08, lean: 24, hdP: 30, rR: 0.36, aR: 0, yR: 0.05, rL: 0.36, aL: 0, yL: 0.05, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: -0.1 }), 0.6); }
-        if (!f.raised && t > 12.2) { f.raised = true; f.dad.hold(PD({ hy: 0.02, lean: -6, hdP: -24, rR: 0.12, aR: 0, yR: 0.55, rL: 0.12, aL: 0, yL: 0.55, fRx: 0.16, fRz: 0.1, fLx: -0.16, fLz: -0.1 }), 0.5); ProSound.play('pick');
-          for (const g of f.gran) g.hold(PD({ hdP: -12, lean: -6, rR: 0.14, aR: 25, yR: 0.55, rL: 0.14, aL: -25, yL: 0.55 }), 0.3); f.mom.hold(PD({ hy: -0.5, lean: -20, hdP: 0, rR: 0.16, aR: 30, yR: 0.5, rL: 0.3, aL: -30, yL: -0.25, fRx: 0.16, fRz: 0.5, fLx: -0.16, fLz: 0.45 }), 0.4); } // (everyone up: the grandparents' arms, her tea raised)
+      // the room, from behind her by the window (HQ 2026-11-09, the birth's sheet: "the dad's back is the subject"; from the door side his back
+      // hid her, the pod and the baby): her shoulder the foreground, him in three-quarter front, the grandparents a second group in the
+      // doorway with the floor between. His first gesture, before the boot passes: nervous, a hand over his mouth, the other on the couch
+      else if (t < 12.6) { if (!f.c2) { f.c2 = 1; f.open = 1; f.baby.fig.setVisible(true); cutTo(new V3(O.x - 1.0, O.y + 1.4, O.z - 1.6), new V3(O.x + 1.4, O.y + 1.05, O.z + 0.1)); f.dad.hold(PD({ hy: -0.05, lean: 20, hdP: 16, rR: 0.16, aR: 8, yR: 0.02, rL: 0.46, aL: -18, yL: -0.46, fRx: 0.15, fRz: 0.12, fLx: -0.13, fLz: -0.06 }), 0.25); }
+        shot(new V3(O.x - 0.95, O.y + 1.38, O.z - 1.5), new V3(O.x + 1.4, O.y + 1.05, O.z + 0.1), 1.5, -4);
+        const lift = Ease.inOutSine(clamp01((t - 10.6) / 1.3));
+        if (!f.lifted && t > 10.6) { f.lifted = true; f.dad.hold(PD({ hy: -0.08, lean: 24, hdP: 30, rR: 0.36, aR: 0, yR: 0.05, rL: 0.36, aL: 0, yL: 0.05, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: -0.1 }), 0.6); }
         const dJ = f.dad.J, hx = (dJ.haR.x + dJ.haL.x) / 2, hy = (dJ.haR.y + dJ.haL.y) / 2, hz = (dJ.haR.z + dJ.haL.z) / 2;
         f.baby.x = lerp(trayAt.x, hx, lift); f.baby.z = lerp(trayAt.z, hz, lift); f.baby.y = lerp(trayAt.y, hy - 0.2, lift); if (lift > 0) f.baby.yaw = Math.atan2(f.dad.x - f.baby.x, f.dad.z - f.baby.z);
-        if (t > 12.2) for (const g of f.gran) g.yaw += Math.sin(t * 11) * 0.02;
-        if (t > 12.2 && t < 13.4 && cchance(dt * 40)) FX.ember(hx + crand(-0.9, 0.9), hy + crand(0, 0.9), hz + crand(-0.7, 0.7), { vy: crand(0.4, 1.4), life: crand(0.8, 1.6), color: cpick(['#ffe2b0', '#ffb65c', '#f18b9a', '#7adae6']) });
       } else { // ── the baby's eyes: you are the baby. Grey, upside down, shaking: find her face and hold it ──
         if (!f.pov) { f.pov = true; f.open = 1; f.dad.hold(PD({ hy: -0.06, lean: 34, hdP: 40, rR: 0.3, aR: 0, yR: -0.05, rL: 0.3, aL: 0, yL: -0.05, fRx: 0.16, fRz: 0.25, fLx: -0.16, fLz: -0.1 }), 0.4); f.mom.hold(PD({ hy: -0.15, lean: 20, hdP: 28, rR: 0.3, aR: 40, yR: 0, rL: 0.3, aL: -40, yL: 0, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: 0.1 }), 0.8); f.mom.x = O.x + 0.55; f.mom.z = O.z + 0.75; f.mom.yaw = Math.PI * 1.15; f.baby.fig.setVisible(false); f.povT = 0; }
         f.povT += dt; const dJ = f.dad.J; f.baby.x = (dJ.haR.x + dJ.haL.x) / 2; f.baby.y = (dJ.haR.y + dJ.haL.y) / 2 - 0.2; f.baby.z = (dJ.haR.z + dJ.haL.z) / 2;
@@ -788,7 +787,7 @@ const MEMORIES = [
         // her face to him)
         const mJ = f.mom.J, faceP = mJ.head.clone().addScaledVector(mJ.faceF, 0.06), port = faceP.clone().addScaledVector(new V3(mJ.faceF.x, 0, mJ.faceF.z).normalize(), 0.48).add(new V3(0, -0.04, 0));
         // (the dad leans over him, round the camera: out of the shot once her face is found, as a POV hides whoever is behind the lens)
-        f.dad.fig.setVisible(free || calK < 0.05);
+        f.dad.fig.setVisible(free || calK < 0.05 || f.hello);
         if (!f.face) { f.face = momFace(typeof Pencil !== 'undefined' && Pencil.live); f.face.renderOrder = 10; f.face.visible = false; M.root.add(f.face); }
         { const on = !free && calK > 0.02, s = f.mom.scale || 1, hr = f.mom.build.headR * s; f.face.visible = on; if (f.mom.fig.eye) f.mom.fig.eye.visible = !on;
           if (on) { _fx.copy(mJ.cRt).addScaledVector(mJ.faceF, -mJ.cRt.dot(mJ.faceF)).normalize(); _fx.negate(); _fy.crossVectors(mJ.faceF, _fx); f.face.quaternion.setFromRotationMatrix(_fm.makeBasis(_fx, _fy, mJ.faceF));
@@ -797,11 +796,19 @@ const MEMORIES = [
         if (!free) { const want = Math.atan2(eye.x - f.mom.x, eye.z - f.mom.z), d = Math.atan2(Math.sin(want - f.mom.yaw), Math.cos(want - f.mom.yaw)); f.mom.yaw += d * Math.min(1, dt * 5); }
         const pos = free ? eye : eye.clone().lerp(port, calK), look = free ? eye.clone().add(dir) : eye.clone().add(dir).lerp(faceP, calK);
         Cam.cine = { menu: true, k: 30, pos, look, fovAdd: lerp(12, -6, calK), roll: 0 };
+        // HELLO: the second gesture, the storyboard's "everyone celebrates" (HQ 2026-11-09: "elbows bent, fists, leaning back, the
+        // grandparents' group answering in the doorway"): out of his eyes to the room as the colour takes the sheet, him in her arms
+        if (f.cal > 1.1 && !f.hello) { f.hello = true; f.helloT = 0; f.dad.x = O.x + 1.35; f.dad.z = O.z + 0.2; f.dad.yaw = -Math.PI / 2 - 0.55; f.dad.hold(PD({ hy: -0.03, lean: -18, hdP: -26, rR: 0.32, aR: 86, yR: 0.36, eR: -80, rL: 0.32, aL: -86, yL: 0.36, eL: 80, fRx: 0.17, fRz: 0.1, fLx: -0.17, fLz: -0.04 }), 0.25);
+          for (const g of f.gran) g.hold(PD({ hdP: -16, lean: -10, rR: 0.3, aR: 82, yR: 0.3, eR: -70, rL: 0.3, aL: -82, yL: 0.3, eL: 70 }), 0.35); f.mom.hold(PD({ hy: -0.04, lean: 8, hdP: 22, rR: 0.3, aR: 22, yR: -0.22, rL: 0.3, aL: -22, yL: -0.22, fRx: 0.14, fRz: 0.08, fLx: -0.14, fLz: -0.04 }), 0.3); f.mom.yaw = -Math.PI / 2 - 0.9; f.baby.fig.setVisible(true); cutTo(new V3(O.x - 1.0, O.y + 1.45, O.z - 1.55), new V3(O.x + 1.5, O.y + 1.1, O.z + 0.35)); ProSound.play('pick'); }
+        if (f.hello) { f.helloT += dt; const mh = f.mom.J; f.baby.x = (mh.haR.x + mh.haL.x) / 2; f.baby.y = (mh.haR.y + mh.haL.y) / 2 - 0.12; f.baby.z = (mh.haR.z + mh.haL.z) / 2; f.baby.yaw = f.mom.yaw + Math.PI;
+          Cam.cine = { menu: true, k: 30, pos: new V3(O.x - 0.95, O.y + 1.43, O.z - 1.5), look: new V3(O.x + 1.5, O.y + 1.1, O.z + 0.35), fovAdd: -4, roll: 0 };
+          for (const g of f.gran) g.yaw += Math.sin(t * 11) * 0.02;
+          if (f.helloT < 1.2 && cchance(dt * 30)) { const dh = f.dad.J.head; FX.ember(dh.x + crand(-0.6, 0.6), dh.y + crand(-0.1, 0.5), dh.z + crand(-0.5, 0.5), { vy: crand(0.4, 1.2), life: crand(0.7, 1.4), color: cpick(['#ffe2b0', '#ffb65c']) }); } }
         // (the light: on his eye while he searches; found, a dimmer key from up and to one side, so her face has a lit side and a shade)
         { const sx = -mJ.faceF.z, sz = mJ.faceF.x; FX.keyLight(pos.x + sx * 0.6 * calK, pos.y + 0.4 - 0.25 * calK, pos.z + sz * 0.6 * calK, lerp(2.2, 1.4, calK), '#fff4e8'); }
         // the colour floods out from her face on the sheet, under the boot log's VISION · COLOUR, and is done in a second (HQ, 2026-11-07)
         const pen = typeof Pencil !== 'undefined' && Pencil.live, fu = clamp01((f.cal - 0.3) / 1.0);
-        if (pen && !free && fu > 0) { const P = faceP.clone().project(R.camera); Pencil.flood = { x: P.x * 0.5 + 0.5, y: P.y * 0.5 + 0.5, r: 1.5 * Ease.outCubic(fu), a: 1 }; } else if (typeof Pencil !== 'undefined') Pencil.flood = null;
+        if (pen && !free && fu > 0) { const P = faceP.clone().project(R.camera); Pencil.flood = { x: P.x * 0.5 + 0.5, y: P.y * 0.5 + 0.5, r: 1.5 * Ease.outCubic(fu) * (1 - Ease.inOutSine(clamp01((f.cal - 2.3) / 0.9))), a: 1 }; } else if (typeof Pencil !== 'undefined') Pencil.flood = null;
         if (pen) gl.style.filter = `blur(${(1 - clamp01(f.povT / 4)) * 2.5 * (1 - calK)}px)`; else gl.style.filter = `grayscale(${1 - calK}) contrast(${lerp(1.35 + 0.3 * Math.sin(t * 7), 1, calK)}) brightness(${lerp(1.2, 1, calK)}) blur(${(1 - clamp01(f.povT / 4)) * 2.5 * (1 - calK)}px)`;
         gl.style.transform = `rotate(${180 * (1 - calK)}deg) translate(${crand(-sh, sh)}px, ${crand(-sh, sh)}px)`;
         if (free && f.povT > 4 && f.gaze < 0.1) ProUI.set('.pu-prompt', `${Touch.on ? 'DRAG' : 'MOUSE · ' + Input.label('fwd') + Input.label('left') + Input.label('back') + Input.label('right')} · LOOK AROUND`); else ProUI.set('.pu-prompt', '');
