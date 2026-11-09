@@ -1062,6 +1062,27 @@ const TownArt = {
       for(const dz of [-10,10])this.flood(-46.5,z+dz,12,'white',7);
     }
     this.core(-60,-200,1,false); // (indoors: the hall is lit by its own night power, the Heart only seen through the glass)
+    // the polished floor's mirror (the art lane, 2026-11-09, HQ's carried note: "the port's floor mirror"; the shader mirrors point lights
+    // only, narrowly, so the boards' faces never reached the floor): each board's face laid on the floor where a mirror shows it from the
+    // camera, found each frame from where the camera is (the board's lines reflected through the floor plane), soft and smeared toward you
+    // the way a polished floor blurs, most of the board's own light, blurred. Picture only; under townLit and Town glow
+    this.floorMirror(G,{x:0,y0:6,y1:12.1,z:29,w:26,rows:[['#ffcf95',.82,1],['#ff8a6a',.62,.72],['#ff8a6a',.47,.72],['#ff8a6a',.31,.72],['#ffd9a0',.16,.72]]});
+    this.floorMirror(G,{x:0,y0:9,y1:11,z:-34,w:26,rows:[['#ffb08a',.5,1]]});
+  },
+  // a board's face mirrored in a polished floor: rows [colour, height up the face 0-1, brightness]; a quad on the floor placed each frame from
+  // the camera (a point at height y above the floor at z mirrors to where the line from the camera to (z, -y) meets the floor), the face's foot
+  // at its far edge, smeared on toward the camera, drawn
+  // only from the board's lit side
+  floorMirror(G,b) {
+    const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,64,128);g.filter='blur(2px)';
+    for(const [col,h,k] of b.rows){g.globalAlpha=k;g.fillStyle=col;g.fillRect(10,h*32+2,44,3);}
+    g.filter='none';g.globalAlpha=1;g.globalCompositeOperation='multiply';const v=g.createLinearGradient(0,0,0,128);v.addColorStop(0,'#ffffff');v.addColorStop(.4,'#b0b0b0');v.addColorStop(1,'#000000');g.fillStyle=v;g.fillRect(0,0,64,128);
+    const h=g.createLinearGradient(0,0,64,0);h.addColorStop(0,'#000');h.addColorStop(.35,'#fff');h.addColorStop(.65,'#fff');h.addColorStop(1,'#000');g.fillStyle=h;g.fillRect(0,0,64,128);
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);
+    const m=new THREE.MeshBasicMaterial({map:t,color:new THREE.Color(0),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),q=new THREE.Mesh(new THREE.PlaneGeometry(1,1),m);q.rotation.x=-Math.PI/2;q.frustumCulled=false;q.name='floorMirror';G.add(q);
+    q.onBeforeRender=(r,sc,cam)=>{const P=cam.position,hc=Math.max(.5,P.y),dz=P.z-b.z;if(dz<1){m.color.setRGB(0,0,0);return;}
+      const t0=hc/(hc+b.y0),t1=hc/(hc+b.y1),tm=(t0+t1)/2,za=P.z-dz*t0,zb=P.z-dz*t1,len=Math.max(.5,(zb-za)*3.6);
+      q.position.set(P.x+(b.x-P.x)*tm,.046,za+len/2);q.scale.set(b.w*tm,len,1);m.color.setRGB(1,1,1).multiplyScalar(.7*Lit.k*Settings.get('townGlow'));};
   },
   // Chapter 5 on the line (agreed with the story lane, 2026-11-02): where its clock cards sit, the turn's centre, the fight floor [x0, x1, z0,
   // z1], the two kerb seats against the line (seat height 0.45, facing +z, back up the road they came), the hazard lamp's light over them
