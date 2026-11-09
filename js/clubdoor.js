@@ -9,13 +9,17 @@
 //                 their suits back on at the bar is why they weren't taken. The player can work that out; nobody says it"): the implant's
 //                 aside, the suit's own lights (its data lines and core) gone dark on the body all dance, back on at MOTOR ON. The clock
 //                 behind the bar reads 00:16 and holds short of 00:17 until the turn's MOTOR ON (the canon's clock turns at the cut, not
-//                 while you dance). The bar's lines are the user's to pick (dev/refs/lanes/2026-11-05-club-bar-lines.md); none till then
+//                 while you dance). The bar's lines: Option A, the promise (dev/refs/lanes/2026-11-05-club-bar-lines.md; HQ's pick for the
+//                 user, 2026-11-09: Clyde won't dance, then the player dances; the warmth the horror at 00:17 needs). Said once, by the host's
+//                 machine (a guest's asides come from it), both screens; solo the stand-in says the other hero's
 //   the floor     MOTOR OFF offered on the floor once the suits are off (club.js floor(); the turn's 45 s count starts from here)
 // Each machine its own (the scan, the suits, the hold); a load past 00:17 skips it all.
 'use strict';
 
 const ClubDoor = {
   ROPE: 31.5, CLOCK: 87360, HOLD: 87400,
+  // (Storyboard.md, Chapter 1, The Dance Floor)
+  LINES: [{ who: 'VEE', text: 'You actually brought me.' }, { who: 'CLYDE', text: 'I promised. I never promised to dance.' }, { who: 'VEE', text: "You'll dance." }],
   state() { const S = Club.scene; if (!S) return null; return S.door || (S.door = { scan: 0, scanT: -1, suit: false, mesh: null }); },
   // true once this machine's hero has left the suit at the counter (the floor's MOTOR OFF waits for it), or the beat is past
   suitOff() { const S = Club.scene, D = S && S.door; return !S || S.mid || Campaign.stage > 0 || (D && D.suit) || S.t > 60; },
@@ -29,7 +33,7 @@ const ClubDoor = {
     }
     if (D.scanT >= 0) this.scanTick(D, dt);
     // the counter: the suits off, the clock read
-    if (!D.suit && Club.atBar()) { D.suit = true; Campaign.clock = Math.max(Campaign.clock, this.CLOCK); Dialogue.aside([{ who: 'IMPLANT', text: 'SUIT · STOWED' }]); if (Net.connected) Net.send('ev', { t: 'pro', k: 'cdoor', suit: 1 }); }
+    if (!D.suit && Club.atBar()) { D.suit = true; Campaign.clock = Math.max(Campaign.clock, this.CLOCK); Dialogue.aside([{ who: 'IMPLANT', text: 'SUIT · STOWED' }, ...this.LINES]); if (Net.connected) Net.send('ev', { t: 'pro', k: 'cdoor', suit: 1 }); }
     if (!S.ready) Campaign.clock = Math.min(Campaign.clock, this.HOLD);
   },
   // the scan's line of light: a thin ring falling from the head to the feet over 0.8 s, twice, white (Club lights 0: none)

@@ -3791,11 +3791,13 @@ check('the club way in: the scanner and the suits at the counter (step 0)', () =
     P.x = 0; P.z = 0; __run(0.3); if (motor()) bad.push('MOTOR OFF before the counter');
     const lineI = () => { Diegetic.before(); const v = P.fig.mSuit ? P.fig.mSuit.uniforms.uLineI.value : 1; Diegetic.after(); return v; }, l0 = lineI();
     P.x = 0; P.z = -20; __run(0.3); if (!D.suit || !/SUIT · STOWED/.test(said())) bad.push('no suit off at the counter');
+    // (the bar's lines, Option A, after the suit, in their speakers: HQ for the user, 2026-11-09)
+    { const L = Dialogue.asides.map((x) => x.who + ': ' + x.text).join(' | '); if (!/VEE: You actually brought me\. \| CLYDE: I promised\. I never promised to dance\. \| VEE: You'll dance\./.test(L)) bad.push("the bar's lines missing or out of order: " + L); }
     const l1 = lineI(); if (P.fig.mSuit && !(l1 < l0 * 0.2)) bad.push(`the suit's lights ${l0.toFixed(2)} then ${l1.toFixed(2)}`);
     if (Campaign.objective() !== 'Onto the floor.') bad.push(`objective: ${Campaign.objective()}`);
     P.x = 0; P.z = 0; __run(0.3); if (!motor()) bad.push('no MOTOR OFF on the floor after the counter');
     Club.release(); for (let i = 0; i < 40; i++) { ClubDance.heat = 0.2; S.cupT = 999; __run(1); } if (Campaign.clock > ClubDoor.HOLD + 0.5) bad.push(`the clock ran on to ${Campaign.clockText()}`);
-    if (!bad.length) out.push(`the door read the implant (the warning, the light), no hold · no MOTOR OFF before the counter · the counter: SUIT · STOWED, the suit's lights ${l0.toFixed(2)} → ${l1.toFixed(2)}, "Onto the floor." · MOTOR OFF on the floor · the clock held at ${Campaign.clockText()}`);
+    if (!bad.length) out.push(`the door read the implant (the warning, the light), no hold · no MOTOR OFF before the counter · the counter: SUIT · STOWED and the bar's lines, the suit's lights ${l0.toFixed(2)} → ${l1.toFixed(2)}, "Onto the floor." · MOTOR OFF on the floor · the clock held at ${Campaign.clockText()}`);
   } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Club.motorOff = false; Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });

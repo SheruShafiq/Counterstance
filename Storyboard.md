@@ -109,6 +109,12 @@ The long walk teaches movement: charged sprint, jump, double jump, wall-run and 
 
 ### The Dance Floor
 
+At the bar the suits come off, the implant's aside; the clock behind the bar reads 00:16, and there's a drink each.
+
+- **VEE:** You actually brought me.
+- **CLYDE:** I promised. *(beat)* I never promised to dance.
+- **VEE:** You'll dance.
+
 The party is already wild. People dancing, the music unbelievably loud. Clyde and Vee switch off their motor functions and join in. It's beautiful and full of energy.
 
 Every so often a flying cup or can comes Clyde's way, and he parries it with his fist. The parry, first learned on the robot at fourteen, comes back in the middle of the dance, for fun.
