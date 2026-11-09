@@ -6,6 +6,18 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-07 to 11-09 (chat, to HQ): the pace, Claude Work, and HQ's calls
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1243 | "Yeah rest em, we want to be careful with our usage" (2026-11-07) | **done**: cast, seamless, QA and the trailer rested after their landings (Review 8) |
+| FB-1244 | "Do finish the trailer off, then we can rest" (2026-11-07) | **done**: v5's release cut (5e3adb87), approved 10/10 (FB-1242); then every lane rested |
+| FB-1245 | "Also claude work should be resetting today so we can continue maybe there too" (2026-11-07) | **done**: two pastes (08c85c15); Claude Work's HQ runs QA and seamless |
+| FB-1246 | "Keep resting for now, deploy work to Claude Work, it's still idling" (2026-11-08) | **done**: one paste starts Claude Work's HQ and its two lanes |
+| FB-1247 | "try to collaborate with Claude Work, attempt making direct connection rather than copy paste texts" (2026-11-08) | **done**: Claude Work's sessions take SendMessage by name; its HQ relays, this HQ gates both (Review 9; memory "Claude Work direct line") |
+| FB-1248 | "Coninue" (2026-11-08) | **done**: prologue, art-style and music woke on their cards (Review 9) |
+| FB-1249 | "Dont wait on any decisions from me, all go ahead! Think each call thoroughly and make a decision! As long as you have thought everything out proper, it has my go." (2026-11-09) | **decided by HQ** (2026-11-09): (1) clyde-parry re-locked from a clean HEAD: the parry, ring and lights unchanged, the lock had drifted 5-9% on the rain and spark dice and the lifted floor, which blinded the gate; (2) the club's bar lines: Option A, the promise ("I never promised to dance" pays off as the player dances; B telegraphed the turn); (3) the intro dive from -9.4 to about -13 LUFS, still the first hour's loudest moment, the limiter off its back; (4) the heroes' idle knee bend (45-48 degrees) kept in combat, a fighter's stance in the approved motion; straighter legs only for story and town idles (the opt-in legSoft), on the cast lane's next card |
+
 ## 2026-11-07 (chat): trailer v5 approved
 
 | # | Feedback | Status |
