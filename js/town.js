@@ -1217,6 +1217,7 @@ const TownLook = {
     'home:day': ['#4c5a72', [1, 0, 0, 1], [0, 0, 0, 1]], // home by day: the grey morning's cold
     club: ['#4a4566', [1.2, .5, .08, 2.6], [1, 0, .9, .4], '#ff3fa0', '#2fd8e6'], // the dance floor: dark glossy panels catching the club's pink and teal
     chapel: ['#645e59', [.62, .55, .55, .5], [2, .25, .85, .8]], // the square's old stone, laid in courses, worn and uneven, a little warm
+    'chapel:late': ['#5d5752', [.62, .3, .3, .8], [2, .12, .3, .8]], // the square at 00:58 on Day 4 (the art lane, 2026-11-09): the same stone, its joints soft (the seams .85 to .3: at the play camera they read as a black brick grid, 17% of the aisle under 15%), its pools from its own lights
     port: ['#4e5866', [3.2, .08, .05, 2.0], [3, 0, .22, .6]], // the terminal's polished floor: big pale tiles that mirror every light (the art lane, 2026-11-09: 2.4 m tiles with seams at .5 read as a showroom grid; 3.2 m, the seams .22)
     works: ['#62574c', [1.6, .15, .3, .6], [1, .08, .3, .3]], // the outer works' deck: steel plates, warm with the Heart's light, worn (the art lane, 2026-11-09)
     roof: ['#5d5b56', [1, 0, .3, .35], [4, 0, 0, 1.2]], // (the speckle .95 to .3, the art lane 2026-11-09: at the play camera .95 read as TV static, as the yard's first try did) // tar and gravel: no tiles, a fine stone speckle, matte, pooled water
