@@ -1,0 +1,4 @@
+her 94 151 upperarm_r lowerarm_r
+her 86 151 upperarm_l lowerarm_l
+aim her hand_r 94 151 -0.7071 -0.7071 0
+pos her hand_l 86 151

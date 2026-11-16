@@ -1,0 +1,10 @@
+00:01.234  blend            | Read blend: "D:\code\MeProjects\CounterstanceGame\proofs\a4-physics\data\run\clip_run.blend"
+00:02.453  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a5-trace\out\o_slash_wind\f_0072.jpg'
+00:02.578  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a5-trace\out\o_slash_wind\side.jpg'
+00:02.656  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a5-trace\out\o_slash_wind\front.jpg'
+Info: Saved as "pair_physics.blend"
+IMPORT done
+RENDER done
+Blender 5.1.2 (hash ec6e62d40fa9 built 2026-05-19 01:37:34)
+
+Blender quit

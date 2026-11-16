@@ -1,0 +1,55 @@
+{
+ "name": "slash1",
+ "feet": "ready",
+ "driven": true,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "ready",
+   "frames": 1
+  },
+  {
+   "to": "slash_wind",
+   "frames": 3,
+   "ease": "out"
+  },
+  {
+   "pose": "slash_wind",
+   "frames": 1
+  },
+  {
+   "pose": "slash_mid",
+   "frames": 1,
+   "mark": "hit"
+  },
+  {
+   "pose": "slash_through",
+   "frames": 6,
+   "arrive": {
+    "from": "slash_mid",
+    "settle": 3
+   },
+   "mark": "arrive"
+  },
+  {
+   "to": "ready",
+   "frames": 7,
+   "ease": "smooth",
+   "mark": "recover"
+  }
+ ],
+ "stroke": {
+  "path": [
+   "slash_wind",
+   "slash_mid",
+   "slash_through"
+  ],
+  "mark": "hit",
+  "short_from": "slash_mid"
+ },
+ "play": {
+  "next": "slash2",
+  "cancel_from": "arrive",
+  "cancel_plus": 2
+ }
+}

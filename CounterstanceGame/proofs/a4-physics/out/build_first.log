@@ -1,0 +1,159 @@
+﻿cmd.exe : 'vswhere.exe' is not recognized as an internal or external command,
+At line:1 char:302
++ ... tch {} } }; & cmd.exe /c "D:\code\MeProjects\CounterstanceGame\proofs ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ('vswhere.exe' i...ternal command,:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+operable program or batch file.
+-- The CXX compiler identification is MSVC 19.51.36247.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (2.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: D:/code/MeProjects/CounterstanceGame/proofs/a4-physics/build
+[1/142] Building CXX object CMakeFiles\a4sim.dir\main.cpp.obj
+[2/142] Building CXX object jolt\CMakeFiles\Jolt.dir\cmake_pch.cxx.obj
+[3/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\Color.cpp.obj
+[4/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\IssueReporting.cpp.obj
+[5/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Compute\ComputeSystem.cpp.obj
+[6/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\Memory.cpp.obj
+[7/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\AABBTree\AABBTreeBuilder.cpp.obj
+[8/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\LinearCurve.cpp.obj
+[9/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\JobSystemSingleThreaded.cpp.obj
+[10/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\JobSystemWithBarrier.cpp.obj
+[11/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\RTTI.cpp.obj
+[12/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\Profiler.cpp.obj
+[13/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\Factory.cpp.obj
+[14/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\StringTools.cpp.obj
+[15/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Geometry\ConvexHullBuilder2D.cpp.obj
+[16/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Geometry\Indexify.cpp.obj
+[17/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Geometry\OrientedBox.cpp.obj
+[18/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Math\Vec3.cpp.obj
+[19/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\Semaphore.cpp.obj
+[20/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\ObjectStream\SerializableObject.cpp.obj
+[21/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\TickCounter.cpp.obj
+[22/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Core\JobSystemThreadPool.cpp.obj
+[23/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Body\MotionProperties.cpp.obj
+[24/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Geometry\ConvexHullBuilder.cpp.obj
+[25/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\BroadPhase\BroadPhase.cpp.obj
+[26/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Body\MassProperties.cpp.obj
+[27/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Character\CharacterBase.cpp.obj
+[28/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Body\BodyCreationSettings.cpp.obj
+[29/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Body\BodyManager.cpp.obj
+[30/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Body\Body.cpp.obj
+[31/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Body\BodyInterface.cpp.obj
+[32/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Character\Character.cpp.obj
+[33/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\BroadPhase\BroadPhaseBruteForce.cpp.obj
+[34/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\BroadPhase\BroadPhaseQuadTree.cpp.obj
+[35/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\CollisionDispatch.cpp.obj
+[36/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\CollisionGroup.cpp.obj
+[37/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\CastSphereVsTriangles.cpp.obj
+[38/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\CollideSphereVsTriangles.cpp.obj
+[39/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\GroupFilterTable.cpp.obj
+[40/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\GroupFilter.cpp.obj
+[41/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\NarrowPhaseStats.cpp.obj
+[42/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\CastConvexVsTriangles.cpp.obj
+[43/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\ManifoldBetweenTwoFaces.cpp.obj
+[44/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\BroadPhase\QuadTree.cpp.obj
+[45/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\PhysicsMaterial.cpp.obj
+[46/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\PhysicsMaterialSimple.cpp.obj
+[47/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\EstimateCollisionResponse.cpp.obj
+[48/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\CollideConvexVsTriangles.cpp.obj
+[49/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\NarrowPhaseQuery.cpp.obj
+[50/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\BoxShape.cpp.obj
+[51/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Character\CharacterVirtual.cpp.obj
+[52/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\DecoratedShape.cpp.obj
+[53/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\CapsuleShape.cpp.obj
+[54/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\EmptyShape.cpp.obj
+[55/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\CylinderShape.cpp.obj
+[56/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\CompoundShape.cpp.obj
+[57/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\OffsetCenterOfMassShape.cpp.obj
+[58/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\ScaledShape.cpp.obj
+[59/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\ConvexShape.cpp.obj
+[60/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\PlaneShape.cpp.obj
+[61/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\RotatedTranslatedShape.cpp.obj
+[62/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\SphereShape.cpp.obj
+[63/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\MutableCompoundShape.cpp.obj
+[64/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\TaperedCapsuleShape.cpp.obj
+[65/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\TransformedShape.cpp.obj
+[66/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\Shape.cpp.obj
+[67/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\ConvexHullShape.cpp.obj
+[68/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\TriangleShape.cpp.obj
+[69/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\TaperedCylinderShape.cpp.obj
+[70/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\Constraint.cpp.obj
+[71/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\ConstraintManager.cpp.obj
+[72/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\DistanceConstraint.cpp.obj
+[73/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\ConeConstraint.cpp.obj
+[74/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\FixedConstraint.cpp.obj
+[75/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\GearConstraint.cpp.obj
+[76/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\MotorSettings.cpp.obj
+[77/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\StaticCompoundShape.cpp.obj
+[78/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\PathConstraintPath.cpp.obj
+[79/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\HingeConstraint.cpp.obj
+[80/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\PathConstraintPathHermite.cpp.obj
+[81/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\PointConstraint.cpp.obj
+[82/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\PulleyConstraint.cpp.obj
+[83/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\RackAndPinionConstraint.cpp.obj
+[84/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\SpringSettings.cpp.obj
+[85/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\DeterminismLog.cpp.obj
+[86/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\PathConstraint.cpp.obj
+[87/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\TwoBodyConstraint.cpp.obj
+[88/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\SliderConstraint.cpp.obj
+[89/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Hair\RegisterHair.cpp.obj
+[90/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\SixDOFConstraint.cpp.obj
+[91/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\IslandBuilder.cpp.obj
+[92/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\SwingTwistConstraint.cpp.obj
+[93/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Hair\HairShaders.cpp.obj
+[94/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\LargeIslandSplitter.cpp.obj
+[95/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\PhysicsUpdateContext.cpp.obj
+[96/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Hair\Hair.cpp.obj
+[97/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\SoftBody\SoftBodyCreationSettings.cpp.obj
+[98/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\PhysicsScene.cpp.obj
+[99/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\StateRecorderImpl.cpp.obj
+[100/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\SoftBody\SoftBodyShape.cpp.obj
+[101/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Constraints\ContactConstraintManager.cpp.obj
+[102/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\SoftBody\SoftBodyMotionProperties.cpp.obj
+[103/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Ragdoll\Ragdoll.cpp.obj
+[104/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\VehicleAntiRollBar.cpp.obj
+[105/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\PhysicsSystem.cpp.obj
+[106/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\VehicleController.cpp.obj
+[107/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\VehicleCollisionTester.cpp.obj
+[108/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\VehicleDifferential.cpp.obj
+[109/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\TrackedVehicleController.cpp.obj
+[110/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\MotorcycleController.cpp.obj
+[111/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Hair\HairSettings.cpp.obj
+[112/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\VehicleEngine.cpp.obj
+[113/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\VehicleTrack.cpp.obj
+[114/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\VehicleTransmission.cpp.obj
+[115/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\VehicleConstraint.cpp.obj
+[116/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Renderer\DebugRendererPlayback.cpp.obj
+[117/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Renderer\DebugRenderer.cpp.obj
+[118/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Renderer\DebugRendererRecorder.cpp.obj
+[119/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\Wheel.cpp.obj
+[120/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Renderer\DebugRendererSimple.cpp.obj
+[121/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\MeshShape.cpp.obj
+[122/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\TriangleSplitter\TriangleSplitter.cpp.obj
+[123/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Collision\Shape\HeightFieldShape.cpp.obj
+[124/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\RegisterTypes.cpp.obj
+[125/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Skeleton\SkeletonPose.cpp.obj
+[126/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Skeleton\Skeleton.cpp.obj
+[127/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\TriangleSplitter\TriangleSplitterMean.cpp.obj
+[128/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Skeleton\SkeletonMapper.cpp.obj
+[129/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\ObjectStream\ObjectStream.cpp.obj
+[130/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\TriangleSplitter\TriangleSplitterBinning.cpp.obj
+[131/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Skeleton\SkeletalAnimation.cpp.obj
+[132/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\Vehicle\WheeledVehicleController.cpp.obj
+[133/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\ObjectStream\ObjectStreamBinaryIn.cpp.obj
+[134/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\Physics\SoftBody\SoftBodySharedSettings.cpp.obj
+[135/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\ObjectStream\ObjectStreamTextOut.cpp.obj
+[136/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\ObjectStream\ObjectStreamOut.cpp.obj
+[137/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\ObjectStream\ObjectStreamBinaryOut.cpp.obj
+[138/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\ObjectStream\ObjectStreamTextIn.cpp.obj
+[139/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\ObjectStream\TypeDeclarations.cpp.obj
+[140/142] Building CXX object jolt\CMakeFiles\Jolt.dir\D_\code\MeProjects\CounterstanceGame\proofs\a4-physics\third_party\JoltPhysics\Jolt\ObjectStream\ObjectStreamIn.cpp.obj
+[141/142] Linking CXX static library jolt\Jolt.lib
+[142/142] Linking CXX executable a4sim.exe

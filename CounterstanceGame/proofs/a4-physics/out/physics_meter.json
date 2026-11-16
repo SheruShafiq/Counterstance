@@ -1,0 +1,67 @@
+{
+ "place_white": {
+  "joint_frames_out_of_range_pct": 1.01,
+  "joints": {
+   "spine_01": {
+    "frames_pct": 0.7,
+    "worst_deg": 2.5,
+    "worst_frame": 90
+   },
+   "neck_01": {
+    "frames_pct": 7.9,
+    "worst_deg": 14.7,
+    "worst_frame": 35
+   },
+   "head": {
+    "frames_pct": 6.0,
+    "worst_deg": 10.1,
+    "worst_frame": 35
+   },
+   "foot_l": {
+    "frames_pct": 0.7,
+    "worst_deg": 3.5,
+    "worst_frame": 90
+   },
+   "hand_r": {
+    "frames_pct": 0.7,
+    "worst_deg": 2.9,
+    "worst_frame": 41
+   },
+   "thigh_r": {
+    "frames_pct": 3.3,
+    "worst_deg": 12.8,
+    "worst_frame": 93
+   }
+  }
+ },
+ "place_red": {
+  "joint_frames_out_of_range_pct": 2.13,
+  "joints": {
+   "neck_01": {
+    "frames_pct": 2.0,
+    "worst_deg": 2.9,
+    "worst_frame": 33
+   },
+   "head": {
+    "frames_pct": 32.5,
+    "worst_deg": 149.4,
+    "worst_frame": 135
+   },
+   "upperarm_l": {
+    "frames_pct": 3.3,
+    "worst_deg": 6.6,
+    "worst_frame": 93
+   },
+   "lowerarm_l": {
+    "frames_pct": 0.7,
+    "worst_deg": 2.9,
+    "worst_frame": 97
+   },
+   "foot_l": {
+    "frames_pct": 2.0,
+    "worst_deg": 2.7,
+    "worst_frame": 25
+   }
+  }
+ }
+}

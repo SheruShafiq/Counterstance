@@ -1,0 +1,80 @@
+Normalizing the input clip to 30fps
+Detecting and tracking the primary person
+Extracting native77 2D observations
+Estimating camera rotation
+Extracting frozen body Pose features
+Predicting native temporal Motion
+Applying SOMA contact translation and CCD IK
+D:\t\gemx\repo\.venv\Lib\site-packages\soma\geometry\skeleton_transfer.py:248: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\Context.cpp:767.)
+  self.sparse_rbf_matrix = torch.sparse_csr_tensor(
+D:\t\gemx\repo\.venv\Lib\site-packages\soma\geometry\skeleton_transfer.py:248: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\SparseCsrTensorImpl.cpp:51.)
+  self.sparse_rbf_matrix = torch.sparse_csr_tensor(
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.5
+   Devices:
+     "cpu"      : "AMD64 Family 25 Model 33 Stepping 0, AuthenticAMD"
+     "cuda:0"   : "NVIDIA GeForce RTX 4090" (24 GiB, sm_89, mempool supported)
+   Kernel cache:
+     \\?\C:\Users\Sheru\AppData\Local\NVIDIA\warp\Cache\1.19.0
+Module soma.geometry.align_vectors_warp 924fca9 load on device 'cuda:0' took 9.81 ms  (cached)
+Module soma.geometry.lbs_warp 1cfb16a load on device 'cuda:0' took 2.12 ms  (cached)
+Saved motion-video predictions to D:/code/MeProjects/CounterstanceGame/proofs/a3-animate/solve/v4_red_motion.pt
+Reconstructing SOMA visualization meshes
+Rendering overlay (151 frames)
+Traceback (most recent call last):
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\importlib\metadata\__init__.py", line 397, in from_name
+    return next(cls.discover(name=name))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+StopIteration
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\t\gemx\repo\gem\inference\render.py", line 280, in render_motion
+    MotionMeshRenderer(render_width, height, backend=backend) as renderer,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\t\gemx\repo\gem\common\rendering.py", line 29, in __init__
+    installed = version("open3d")
+                ^^^^^^^^^^^^^^^^^
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\importlib\metadata\__init__.py", line 889, in version
+    return distribution(distribution_name).version
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\importlib\metadata\__init__.py", line 862, in distribution
+    return Distribution.from_name(distribution_name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\importlib\metadata\__init__.py", line 399, in from_name
+    raise PackageNotFoundError(name)
+importlib.metadata.PackageNotFoundError: No package metadata was found for open3d
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Sheru\\AppData\\Local\\Temp\\gem-render-xhfilfku\\overlay.npy'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "D:\t\gemx\repo\.venv\Scripts\gem-infer.exe\__main__.py", line 10, in <module>
+  File "D:\t\gemx\repo\gem\inference\cli.py", line 389, in main
+    render_motion(
+  File "D:\t\gemx\repo\gem\inference\render.py", line 217, in render_motion
+    with TemporaryDirectory(prefix="gem-render-") as temporary, ExitStack() as stack:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\tempfile.py", line 950, in __exit__
+    self.cleanup()
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Sheru\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Sheru\\AppData\\Local\\Temp\\gem-render-xhfilfku\\overlay.npy'

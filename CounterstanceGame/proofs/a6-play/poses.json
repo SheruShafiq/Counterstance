@@ -1,0 +1,1197 @@
+{
+ "_about": "Vee poses for the playable set, written as limb directions (see a5-trace/tools/pose3d_solve.py). X = toward the opponent, Y = her left, Z = up.",
+ "ready": {
+  "say": "Done. She stands tall and still, back to the camera, weight on the left leg, the blade flicked down to her right.",
+  "hips": 10,
+  "chest": -18,
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "torso": [
+   -0.02,
+   -0.07,
+   1.0
+  ],
+  "head": [
+   0.06,
+   -0.2,
+   0.98
+  ],
+  "upperarm_r": [
+   0.0,
+   -0.42,
+   -0.91
+  ],
+  "lowerarm_r": [
+   0.05,
+   -0.5,
+   -0.86
+  ],
+  "blade": [
+   -0.15,
+   -0.62,
+   -0.77
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "slash_wind": {
+  "say": "Raised. The sword is cocked over her right shoulder, elbow down and in, the blade angled up and out to her right. Chest turned right, eyes on him.",
+  "hips": 6,
+  "chest": -32,
+  "look": 0,
+  "torso": [
+   -0.03,
+   -0.07,
+   1.0
+  ],
+  "head": [
+   0.08,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   -0.25,
+   -0.8,
+   -0.55
+  ],
+  "lowerarm_r": [
+   0.15,
+   -0.15,
+   0.98
+  ],
+  "blade": [
+   -0.25,
+   -0.62,
+   0.74
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "slash_mid": {
+  "say": "Mid-cut, one frame. The arm is out toward him at shoulder height, the blade coming down through the front.",
+  "hips": 10,
+  "chest": -6,
+  "look": 0,
+  "torso": [
+   0.03,
+   -0.03,
+   1.0
+  ],
+  "head": [
+   0.08,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.8,
+   -0.3,
+   -0.15
+  ],
+  "lowerarm_r": [
+   0.9,
+   0.15,
+   -0.25
+  ],
+  "blade": [
+   0.8,
+   0.4,
+   -0.42
+  ],
+  "upperarm_l": [
+   -0.05,
+   0.18,
+   -0.98
+  ],
+  "lowerarm_l": [
+   0.12,
+   0.1,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "slash_through": {
+  "say": "The cut is done. The sword arm lies across her front, the blade out to her left and low. Chest turned left, the rest of her as she stood.",
+  "hips": 14,
+  "chest": 20,
+  "look": 4,
+  "torso": [
+   0.07,
+   0.02,
+   1.0
+  ],
+  "head": [
+   0.1,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.6,
+   0.22,
+   -0.77
+  ],
+  "lowerarm_r": [
+   0.42,
+   0.68,
+   -0.6
+  ],
+  "blade": [
+   0.1,
+   0.88,
+   -0.46
+  ],
+  "upperarm_l": [
+   -0.1,
+   0.2,
+   -0.97
+  ],
+  "lowerarm_l": [
+   0.1,
+   0.12,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "slash2_mid": {
+  "say": "Mid-cut, one frame. The arm sweeps back across her front, rising, the blade toward him.",
+  "hips": 12,
+  "chest": 4,
+  "look": 0,
+  "torso": [
+   0.05,
+   0.0,
+   1.0
+  ],
+  "head": [
+   0.08,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.8,
+   -0.05,
+   -0.3
+  ],
+  "lowerarm_r": [
+   0.92,
+   -0.15,
+   0.0
+  ],
+  "blade": [
+   0.85,
+   -0.3,
+   0.25
+  ],
+  "upperarm_l": [
+   -0.1,
+   0.2,
+   -0.97
+  ],
+  "lowerarm_l": [
+   0.1,
+   0.12,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "slash2_end": {
+  "say": "The backhand is done. Her arm is out level to her right, the blade rising from it. Chest turned right, the rest of her as she stood.",
+  "hips": 6,
+  "chest": -26,
+  "look": 0,
+  "torso": [
+   -0.02,
+   -0.05,
+   1.0
+  ],
+  "head": [
+   0.08,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.2,
+   -0.93,
+   -0.05
+  ],
+  "lowerarm_r": [
+   0.12,
+   -0.85,
+   0.5
+  ],
+  "blade": [
+   -0.1,
+   -0.55,
+   0.83
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "back_air": {
+  "say": "Off the ground, going back. Knees bent under her, leaning a little toward him, the blade trailing ahead and low.",
+  "anchor": "pelvis",
+  "lift": 0.1,
+  "hips": 10,
+  "chest": -8,
+  "look": 0,
+  "pelvis": [
+   0.1,
+   0.04,
+   0.99
+  ],
+  "torso": [
+   0.2,
+   0.0,
+   0.98
+  ],
+  "head": [
+   0.05,
+   0.0,
+   1.0
+  ],
+  "upperarm_l": [
+   0.2,
+   0.2,
+   -0.96
+  ],
+  "lowerarm_l": [
+   0.45,
+   0.1,
+   -0.89
+  ],
+  "thigh_l": [
+   0.25,
+   0.08,
+   -0.96
+  ],
+  "calf_l": [
+   -0.35,
+   0.03,
+   -0.94
+  ],
+  "thigh_r": [
+   0.35,
+   -0.18,
+   -0.92
+  ],
+  "calf_r": [
+   -0.3,
+   -0.05,
+   -0.95
+  ],
+  "foot_l": [
+   8,
+   22
+  ],
+  "foot_r": [
+   -25,
+   25
+  ],
+  "upperarm_r": [
+   0.05,
+   -0.4,
+   -0.91
+  ],
+  "lowerarm_r": [
+   0.15,
+   -0.48,
+   -0.86
+  ],
+  "blade": [
+   0.2,
+   -0.6,
+   -0.77
+  ]
+ },
+ "back_land": {
+  "say": "Landed, low. The left foot behind takes her weight, the right ahead; she is already looking at him.",
+  "anchor": "pelvis",
+  "hips": 14,
+  "chest": -6,
+  "look": 0,
+  "pelvis": [
+   0.12,
+   0.04,
+   0.99
+  ],
+  "torso": [
+   0.24,
+   0.0,
+   0.97
+  ],
+  "head": [
+   0.04,
+   0.0,
+   1.0
+  ],
+  "upperarm_l": [
+   0.1,
+   0.22,
+   -0.97
+  ],
+  "lowerarm_l": [
+   0.35,
+   0.12,
+   -0.93
+  ],
+  "thigh_l": [
+   0.22,
+   0.1,
+   -0.97
+  ],
+  "calf_l": [
+   -0.55,
+   0.03,
+   -0.83
+  ],
+  "thigh_r": [
+   0.52,
+   -0.2,
+   -0.83
+  ],
+  "calf_r": [
+   -0.12,
+   -0.03,
+   -0.99
+  ],
+  "foot_l": [
+   8,
+   12
+  ],
+  "foot_r": [
+   -22,
+   0
+  ],
+  "upperarm_r": [
+   0.05,
+   -0.4,
+   -0.91
+  ],
+  "lowerarm_r": [
+   0.15,
+   -0.48,
+   -0.86
+  ],
+  "blade": [
+   0.2,
+   -0.6,
+   -0.77
+  ]
+ },
+ "run_0": {
+  "say": "Run, key 0 of 8. Leaning into it, the body steady; the legs do the work, the sword arm stays low with the blade trailing.",
+  "anchor": "pelvis",
+  "hips": 6.0,
+  "chest": -5.0,
+  "look": 0,
+  "pelvis": [
+   0.18,
+   0.0,
+   0.98
+  ],
+  "torso": [
+   0.34,
+   0.0,
+   0.94
+  ],
+  "head": [
+   0.16,
+   0.0,
+   0.99
+  ],
+  "thigh_r": [
+   0.381,
+   -0.05,
+   -0.923
+  ],
+  "calf_r": [
+   0.12,
+   -0.02,
+   -0.993
+  ],
+  "foot_r": [
+   0,
+   -8
+  ],
+  "thigh_l": [
+   -0.301,
+   0.05,
+   -0.952
+  ],
+  "calf_l": [
+   -0.921,
+   0.02,
+   -0.39
+  ],
+  "foot_l": [
+   0,
+   60
+  ],
+  "upperarm_l": [
+   0.302,
+   0.121,
+   -0.946
+  ],
+  "lowerarm_l": [
+   0.858,
+   -0.101,
+   -0.504
+  ],
+  "upperarm_r": [
+   -0.311,
+   -0.292,
+   -0.904
+  ],
+  "lowerarm_r": [
+   -0.13,
+   -0.379,
+   -0.916
+  ],
+  "blade": [
+   -0.72,
+   -0.3,
+   -0.62
+  ]
+ },
+ "run_1": {
+  "say": "Run, key 1 of 8. Leaning into it, the body steady; the legs do the work, the sword arm stays low with the blade trailing.",
+  "anchor": "pelvis",
+  "hips": 4.2,
+  "chest": -3.5,
+  "look": 0,
+  "pelvis": [
+   0.18,
+   0.0,
+   0.98
+  ],
+  "torso": [
+   0.34,
+   0.0,
+   0.94
+  ],
+  "head": [
+   0.16,
+   0.0,
+   0.99
+  ],
+  "thigh_r": [
+   0.301,
+   -0.05,
+   -0.952
+  ],
+  "calf_r": [
+   -0.382,
+   -0.02,
+   -0.924
+  ],
+  "foot_r": [
+   0,
+   0
+  ],
+  "thigh_l": [
+   0.1,
+   0.05,
+   -0.994
+  ],
+  "calf_l": [
+   -0.971,
+   0.02,
+   0.24
+  ],
+  "foot_l": [
+   0,
+   50
+  ],
+  "upperarm_l": [
+   0.198,
+   0.13,
+   -0.971
+  ],
+  "lowerarm_l": [
+   0.789,
+   -0.083,
+   -0.609
+  ],
+  "upperarm_r": [
+   -0.285,
+   -0.294,
+   -0.912
+  ],
+  "lowerarm_r": [
+   -0.106,
+   -0.38,
+   -0.919
+  ],
+  "blade": [
+   -0.72,
+   -0.3,
+   -0.62
+  ]
+ },
+ "run_2": {
+  "say": "Run, key 2 of 8. Leaning into it, the body steady; the legs do the work, the sword arm stays low with the blade trailing.",
+  "anchor": "pelvis",
+  "hips": 0.0,
+  "chest": -0.0,
+  "look": 0,
+  "pelvis": [
+   0.18,
+   0.0,
+   0.98
+  ],
+  "torso": [
+   0.34,
+   0.0,
+   0.94
+  ],
+  "head": [
+   0.16,
+   0.0,
+   0.99
+  ],
+  "thigh_r": [
+   0.15,
+   -0.05,
+   -0.987
+  ],
+  "calf_r": [
+   -0.399,
+   -0.02,
+   -0.917
+  ],
+  "foot_r": [
+   0,
+   0
+  ],
+  "thigh_l": [
+   0.721,
+   0.05,
+   -0.691
+  ],
+  "calf_l": [
+   -0.349,
+   0.02,
+   -0.937
+  ],
+  "foot_l": [
+   0,
+   20
+  ],
+  "upperarm_l": [
+   -0.081,
+   0.146,
+   -0.986
+  ],
+  "lowerarm_l": [
+   0.537,
+   -0.028,
+   -0.843
+  ],
+  "upperarm_r": [
+   -0.22,
+   -0.3,
+   -0.928
+  ],
+  "lowerarm_r": [
+   -0.05,
+   -0.381,
+   -0.923
+  ],
+  "blade": [
+   -0.72,
+   -0.3,
+   -0.62
+  ]
+ },
+ "run_3": {
+  "say": "Run, key 3 of 8. Leaning into it, the body steady; the legs do the work, the sword arm stays low with the blade trailing.",
+  "anchor": "pelvis",
+  "hips": -4.2,
+  "chest": 3.5,
+  "look": 0,
+  "pelvis": [
+   0.18,
+   0.0,
+   0.98
+  ],
+  "torso": [
+   0.34,
+   0.0,
+   0.94
+  ],
+  "head": [
+   0.16,
+   0.0,
+   0.99
+  ],
+  "thigh_r": [
+   -0.381,
+   -0.05,
+   -0.923
+  ],
+  "calf_r": [
+   -0.622,
+   -0.02,
+   -0.783
+  ],
+  "foot_r": [
+   0,
+   45
+  ],
+  "thigh_l": [
+   0.66,
+   0.05,
+   -0.75
+  ],
+  "calf_l": [
+   0.301,
+   0.02,
+   -0.953
+  ],
+  "foot_l": [
+   0,
+   0
+  ],
+  "upperarm_l": [
+   -0.353,
+   0.151,
+   -0.923
+  ],
+  "lowerarm_l": [
+   0.223,
+   0.03,
+   -0.974
+  ],
+  "upperarm_r": [
+   -0.151,
+   -0.303,
+   -0.941
+  ],
+  "lowerarm_r": [
+   0.007,
+   -0.382,
+   -0.924
+  ],
+  "blade": [
+   -0.72,
+   -0.3,
+   -0.62
+  ]
+ },
+ "run_4": {
+  "say": "Run, key 4 of 8. Leaning into it, the body steady; the legs do the work, the sword arm stays low with the blade trailing.",
+  "anchor": "pelvis",
+  "hips": -6.0,
+  "chest": 5.0,
+  "look": 0,
+  "pelvis": [
+   0.18,
+   0.0,
+   0.98
+  ],
+  "torso": [
+   0.34,
+   0.0,
+   0.94
+  ],
+  "head": [
+   0.16,
+   0.0,
+   0.99
+  ],
+  "thigh_r": [
+   -0.301,
+   -0.05,
+   -0.952
+  ],
+  "calf_r": [
+   -0.921,
+   -0.02,
+   -0.39
+  ],
+  "foot_r": [
+   0,
+   60
+  ],
+  "thigh_l": [
+   0.381,
+   0.05,
+   -0.923
+  ],
+  "calf_l": [
+   0.12,
+   0.02,
+   -0.993
+  ],
+  "foot_l": [
+   0,
+   -8
+  ],
+  "upperarm_l": [
+   -0.45,
+   0.15,
+   -0.88
+  ],
+  "lowerarm_l": [
+   0.1,
+   0.05,
+   -0.994
+  ],
+  "upperarm_r": [
+   -0.122,
+   -0.305,
+   -0.945
+  ],
+  "lowerarm_r": [
+   0.03,
+   -0.382,
+   -0.924
+  ],
+  "blade": [
+   -0.72,
+   -0.3,
+   -0.62
+  ]
+ },
+ "run_5": {
+  "say": "Run, key 5 of 8. Leaning into it, the body steady; the legs do the work, the sword arm stays low with the blade trailing.",
+  "anchor": "pelvis",
+  "hips": -4.2,
+  "chest": 3.5,
+  "look": 0,
+  "pelvis": [
+   0.18,
+   0.0,
+   0.98
+  ],
+  "torso": [
+   0.34,
+   0.0,
+   0.94
+  ],
+  "head": [
+   0.16,
+   0.0,
+   0.99
+  ],
+  "thigh_r": [
+   0.1,
+   -0.05,
+   -0.994
+  ],
+  "calf_r": [
+   -0.971,
+   -0.02,
+   0.24
+  ],
+  "foot_r": [
+   0,
+   50
+  ],
+  "thigh_l": [
+   0.301,
+   0.05,
+   -0.952
+  ],
+  "calf_l": [
+   -0.382,
+   0.02,
+   -0.924
+  ],
+  "foot_l": [
+   0,
+   0
+  ],
+  "upperarm_l": [
+   -0.353,
+   0.151,
+   -0.923
+  ],
+  "lowerarm_l": [
+   0.223,
+   0.03,
+   -0.974
+  ],
+  "upperarm_r": [
+   -0.151,
+   -0.303,
+   -0.941
+  ],
+  "lowerarm_r": [
+   0.007,
+   -0.382,
+   -0.924
+  ],
+  "blade": [
+   -0.72,
+   -0.3,
+   -0.62
+  ]
+ },
+ "run_6": {
+  "say": "Run, key 6 of 8. Leaning into it, the body steady; the legs do the work, the sword arm stays low with the blade trailing.",
+  "anchor": "pelvis",
+  "hips": -0.0,
+  "chest": 0.0,
+  "look": 0,
+  "pelvis": [
+   0.18,
+   0.0,
+   0.98
+  ],
+  "torso": [
+   0.34,
+   0.0,
+   0.94
+  ],
+  "head": [
+   0.16,
+   0.0,
+   0.99
+  ],
+  "thigh_r": [
+   0.721,
+   -0.05,
+   -0.691
+  ],
+  "calf_r": [
+   -0.349,
+   -0.02,
+   -0.937
+  ],
+  "foot_r": [
+   0,
+   20
+  ],
+  "thigh_l": [
+   0.15,
+   0.05,
+   -0.987
+  ],
+  "calf_l": [
+   -0.399,
+   0.02,
+   -0.917
+  ],
+  "foot_l": [
+   0,
+   0
+  ],
+  "upperarm_l": [
+   -0.081,
+   0.146,
+   -0.986
+  ],
+  "lowerarm_l": [
+   0.537,
+   -0.028,
+   -0.843
+  ],
+  "upperarm_r": [
+   -0.22,
+   -0.3,
+   -0.928
+  ],
+  "lowerarm_r": [
+   -0.05,
+   -0.381,
+   -0.923
+  ],
+  "blade": [
+   -0.72,
+   -0.3,
+   -0.62
+  ]
+ },
+ "run_7": {
+  "say": "Run, key 7 of 8. Leaning into it, the body steady; the legs do the work, the sword arm stays low with the blade trailing.",
+  "anchor": "pelvis",
+  "hips": 4.2,
+  "chest": -3.5,
+  "look": 0,
+  "pelvis": [
+   0.18,
+   0.0,
+   0.98
+  ],
+  "torso": [
+   0.34,
+   0.0,
+   0.94
+  ],
+  "head": [
+   0.16,
+   0.0,
+   0.99
+  ],
+  "thigh_r": [
+   0.66,
+   -0.05,
+   -0.75
+  ],
+  "calf_r": [
+   0.301,
+   -0.02,
+   -0.953
+  ],
+  "foot_r": [
+   0,
+   0
+  ],
+  "thigh_l": [
+   -0.381,
+   0.05,
+   -0.923
+  ],
+  "calf_l": [
+   -0.622,
+   0.02,
+   -0.783
+  ],
+  "foot_l": [
+   0,
+   45
+  ],
+  "upperarm_l": [
+   0.198,
+   0.13,
+   -0.971
+  ],
+  "lowerarm_l": [
+   0.789,
+   -0.083,
+   -0.609
+  ],
+  "upperarm_r": [
+   -0.285,
+   -0.294,
+   -0.912
+  ],
+  "lowerarm_r": [
+   -0.106,
+   -0.38,
+   -0.919
+  ],
+  "blade": [
+   -0.72,
+   -0.3,
+   -0.62
+  ]
+ }
+}

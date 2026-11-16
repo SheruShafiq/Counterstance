@@ -17,3 +17,11 @@ dev/music/out/
 
 # python caches from dev/music/ (2026-10-16)
 __pycache__/
+
+# CounterstanceGame/ (the experiments for the next version, in this repo since 2026-11-16): what rebuilds or downloads again stays out
+CounterstanceGame/**/.venv/
+CounterstanceGame/**/blender_profile/
+CounterstanceGame/**/*.blend1
+CounterstanceGame/proofs/a4-physics/build/
+# Jolt Physics v5.7.0 (commit cf16769b, github.com/jrouwe/JoltPhysics): cloned there by hand, see proofs/a4-physics/README.md
+CounterstanceGame/proofs/a4-physics/third_party/

@@ -1,0 +1,302 @@
+{
+ "ok": true,
+ "made": "proofs/a1-move/tools/web/export.js in the old build page, 2026-11-10T14:07:01.742Z",
+ "variant": "B",
+ "build": {
+  "ua": 0.28,
+  "fa": 0.26,
+  "th": 0.5,
+  "sh": 0.53,
+  "sw": 0.16
+ },
+ "joints": {
+  "hip": [
+   0,
+   1.03,
+   0
+  ],
+  "neck": [
+   0,
+   1.51,
+   0
+  ],
+  "shR": [
+   -0.16,
+   1.46,
+   0
+  ],
+  "elR": [
+   -0.2892,
+   1.2257,
+   -0.0824
+  ],
+  "haR": [
+   -0.26,
+   0.9808,
+   0
+  ],
+  "shL": [
+   0.16,
+   1.46,
+   0
+  ],
+  "elL": [
+   0.2892,
+   1.2257,
+   -0.0824
+  ],
+  "haL": [
+   0.26,
+   0.9808,
+   0
+  ],
+  "hpR": [
+   -0.077,
+   0.99,
+   0
+  ],
+  "knR": [
+   -0.1177,
+   0.5111,
+   0.1377
+  ],
+  "ftR": [
+   -0.09,
+   0,
+   0
+  ],
+  "hpL": [
+   0.077,
+   0.99,
+   0
+  ],
+  "knL": [
+   0.1177,
+   0.5111,
+   0.1377
+  ],
+  "ftL": [
+   0.09,
+   0,
+   0
+  ],
+  "head": [
+   0,
+   1.678,
+   0
+  ]
+ },
+ "bbox": [
+  [
+   -0.3167266845703125,
+   0.000019841450921376236,
+   -0.2774052619934082
+  ],
+  [
+   0.3167266845703125,
+   1.7976815700531006,
+   0.21088885789612988
+  ]
+ ],
+ "meshes": [
+  {
+   "name": "body_head",
+   "vertices": 7079,
+   "triangles": 13632,
+   "weights": "rigid on the head",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "eye_L",
+   "vertices": 1896,
+   "triangles": 3600,
+   "weights": "rigid on the head",
+   "inClaySheet": false,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "eye_R",
+   "vertices": 1923,
+   "triangles": 3588,
+   "weights": "rigid on the head",
+   "inClaySheet": false,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hair",
+   "vertices": 2147,
+   "triangles": 4032,
+   "weights": "rigid on the head",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hair",
+   "vertices": 1200,
+   "triangles": 2240,
+   "weights": "rigid on the head",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hand_R",
+   "vertices": 178,
+   "triangles": 280,
+   "weights": "rigid on hand.R",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hand_L",
+   "vertices": 178,
+   "triangles": 280,
+   "weights": "rigid on hand.L",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hand_R",
+   "vertices": 97,
+   "triangles": 140,
+   "weights": "rigid on hand.R",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hand_L",
+   "vertices": 97,
+   "triangles": 140,
+   "weights": "rigid on hand.L",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "suit_core_light",
+   "vertices": 34,
+   "triangles": 32,
+   "weights": "rigid on the torso",
+   "inClaySheet": false,
+   "shader": "MeshBasicMaterial"
+  },
+  {
+   "name": "suit_core_light",
+   "vertices": 82,
+   "triangles": 80,
+   "weights": "rigid on the torso",
+   "inClaySheet": false,
+   "shader": "MeshBasicMaterial"
+  },
+  {
+   "name": "suit_core_light",
+   "vertices": 22,
+   "triangles": 20,
+   "weights": "rigid on the torso",
+   "inClaySheet": false,
+   "shader": "MeshBasicMaterial"
+  },
+  {
+   "name": "body_skin",
+   "vertices": 4282,
+   "triangles": 8422,
+   "weights": "the suit's ring weights, mapped as cast.js maps them",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_foot_R",
+   "vertices": 922,
+   "triangles": 1840,
+   "weights": "rigid on foot.R",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_foot_L",
+   "vertices": 922,
+   "triangles": 1840,
+   "weights": "rigid on foot.L",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hair",
+   "vertices": 91,
+   "triangles": 144,
+   "weights": "rigid on the head",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hair_rope",
+   "vertices": 189,
+   "triangles": 320,
+   "weights": "rigid on the head",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hair_rope",
+   "vertices": 162,
+   "triangles": 272,
+   "weights": "rigid on the head",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hair_rope",
+   "vertices": 153,
+   "triangles": 256,
+   "weights": "rigid on the head",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hair_rope",
+   "vertices": 126,
+   "triangles": 208,
+   "weights": "rigid on the head",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hair_rope",
+   "vertices": 72,
+   "triangles": 112,
+   "weights": "rigid on the head",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "body_hair_rope",
+   "vertices": 72,
+   "triangles": 112,
+   "weights": "rigid on the head",
+   "inClaySheet": true,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "cloth_waistband_0",
+   "vertices": 132,
+   "triangles": 192,
+   "weights": "the nearest 6 body vertices' weights (own side below the hips), smoothed over the garment",
+   "inClaySheet": false,
+   "shader": "ShaderMaterial"
+  },
+  {
+   "name": "cloth_trousers",
+   "vertices": 2059,
+   "triangles": 4003,
+   "weights": "the nearest 6 body vertices' weights (own side below the hips), smoothed over the garment",
+   "inClaySheet": false,
+   "shader": "ShaderMaterial"
+  }
+ ],
+ "skippedNonMesh": [],
+ "log": [
+  "sheetBody variant: B",
+  "J.head 0.000,1.678,0.000 vs head mesh centre 0.000,1.645,-0.013 (distance 0.035 m)",
+  "skin parts: torso(32) neck(6) armR(22) armL(22) legR(24) legL(24)"
+ ],
+ "errs": []
+}

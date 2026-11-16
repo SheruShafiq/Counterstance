@@ -24,3 +24,5 @@ music/**/*.*
 native/
 # the machine move's held copies of unfinished work (2026-10-15): never served
 handoff/
+# the experiments for the next version (2026-11-16): never served
+CounterstanceGame/

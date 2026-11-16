@@ -1,0 +1,648 @@
+{
+ "fps": 24,
+ "frames": 80,
+ "release": 57,
+ "beats": [
+  {
+   "frame": 1,
+   "beat": "coil",
+   "i": 0,
+   "n": 12,
+   "her_src": 36.0,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 2,
+   "beat": "coil",
+   "i": 1,
+   "n": 12,
+   "her_src": 37.388,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 3,
+   "beat": "coil",
+   "i": 2,
+   "n": 12,
+   "her_src": 38.645,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 4,
+   "beat": "coil",
+   "i": 3,
+   "n": 12,
+   "her_src": 39.769,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 5,
+   "beat": "coil",
+   "i": 4,
+   "n": 12,
+   "her_src": 40.76,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 6,
+   "beat": "coil",
+   "i": 5,
+   "n": 12,
+   "her_src": 41.62,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 7,
+   "beat": "coil",
+   "i": 6,
+   "n": 12,
+   "her_src": 42.347,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 8,
+   "beat": "coil",
+   "i": 7,
+   "n": 12,
+   "her_src": 42.942,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 9,
+   "beat": "coil",
+   "i": 8,
+   "n": 12,
+   "her_src": 43.405,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 10,
+   "beat": "coil",
+   "i": 9,
+   "n": 12,
+   "her_src": 43.736,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 11,
+   "beat": "coil",
+   "i": 10,
+   "n": 12,
+   "her_src": 43.934,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 12,
+   "beat": "coil",
+   "i": 11,
+   "n": 12,
+   "her_src": 44.0,
+   "her_dx": -2.2
+  },
+  {
+   "frame": 13,
+   "beat": "streak",
+   "i": 0,
+   "n": 1,
+   "her_src": 72.0,
+   "her_dx": -0.6
+  },
+  {
+   "frame": 14,
+   "beat": "invert",
+   "i": 0,
+   "n": 1,
+   "her_src": 79.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 15,
+   "beat": "hold",
+   "i": 0,
+   "n": 11,
+   "her_src": 82.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 16,
+   "beat": "hold",
+   "i": 1,
+   "n": 11,
+   "her_src": 83.52,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 17,
+   "beat": "hold",
+   "i": 2,
+   "n": 11,
+   "her_src": 84.88,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 18,
+   "beat": "hold",
+   "i": 3,
+   "n": 11,
+   "her_src": 86.08,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 19,
+   "beat": "hold",
+   "i": 4,
+   "n": 11,
+   "her_src": 87.12,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 20,
+   "beat": "hold",
+   "i": 5,
+   "n": 11,
+   "her_src": 88.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 21,
+   "beat": "hold",
+   "i": 6,
+   "n": 11,
+   "her_src": 88.72,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 22,
+   "beat": "hold",
+   "i": 7,
+   "n": 11,
+   "her_src": 89.28,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 23,
+   "beat": "hold",
+   "i": 8,
+   "n": 11,
+   "her_src": 89.68,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 24,
+   "beat": "hold",
+   "i": 9,
+   "n": 11,
+   "her_src": 89.92,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 25,
+   "beat": "hold",
+   "i": 10,
+   "n": 11,
+   "her_src": 90.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 26,
+   "beat": "dark",
+   "i": 0,
+   "n": 1,
+   "her_src": 90.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 27,
+   "beat": "strobe",
+   "i": 0,
+   "n": 7,
+   "her_src": 90.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 28,
+   "beat": "strobe",
+   "i": 1,
+   "n": 7,
+   "her_src": 90.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 29,
+   "beat": "strobe",
+   "i": 2,
+   "n": 7,
+   "her_src": 90.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 30,
+   "beat": "strobe",
+   "i": 3,
+   "n": 7,
+   "her_src": 90.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 31,
+   "beat": "strobe",
+   "i": 4,
+   "n": 7,
+   "her_src": 90.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 32,
+   "beat": "strobe",
+   "i": 5,
+   "n": 7,
+   "her_src": 90.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 33,
+   "beat": "strobe",
+   "i": 6,
+   "n": 7,
+   "her_src": 90.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 34,
+   "beat": "red",
+   "i": 0,
+   "n": 22,
+   "her_src": 90.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 35,
+   "beat": "red",
+   "i": 1,
+   "n": 22,
+   "her_src": 90.186,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 36,
+   "beat": "red",
+   "i": 2,
+   "n": 22,
+   "her_src": 90.363,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 37,
+   "beat": "red",
+   "i": 3,
+   "n": 22,
+   "her_src": 90.531,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 38,
+   "beat": "red",
+   "i": 4,
+   "n": 22,
+   "her_src": 90.689,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 39,
+   "beat": "red",
+   "i": 5,
+   "n": 22,
+   "her_src": 90.839,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 40,
+   "beat": "red",
+   "i": 6,
+   "n": 22,
+   "her_src": 90.98,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 41,
+   "beat": "red",
+   "i": 7,
+   "n": 22,
+   "her_src": 91.111,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 42,
+   "beat": "red",
+   "i": 8,
+   "n": 22,
+   "her_src": 91.234,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 43,
+   "beat": "red",
+   "i": 9,
+   "n": 22,
+   "her_src": 91.347,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 44,
+   "beat": "red",
+   "i": 10,
+   "n": 22,
+   "her_src": 91.451,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 45,
+   "beat": "red",
+   "i": 11,
+   "n": 22,
+   "her_src": 91.546,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 46,
+   "beat": "red",
+   "i": 12,
+   "n": 22,
+   "her_src": 91.633,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 47,
+   "beat": "red",
+   "i": 13,
+   "n": 22,
+   "her_src": 91.71,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 48,
+   "beat": "red",
+   "i": 14,
+   "n": 22,
+   "her_src": 91.778,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 49,
+   "beat": "red",
+   "i": 15,
+   "n": 22,
+   "her_src": 91.837,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 50,
+   "beat": "red",
+   "i": 16,
+   "n": 22,
+   "her_src": 91.887,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 51,
+   "beat": "red",
+   "i": 17,
+   "n": 22,
+   "her_src": 91.927,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 52,
+   "beat": "red",
+   "i": 18,
+   "n": 22,
+   "her_src": 91.959,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 53,
+   "beat": "red",
+   "i": 19,
+   "n": 22,
+   "her_src": 91.982,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 54,
+   "beat": "red",
+   "i": 20,
+   "n": 22,
+   "her_src": 91.995,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 55,
+   "beat": "red",
+   "i": 21,
+   "n": 22,
+   "her_src": 92.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 56,
+   "beat": "cutline",
+   "i": 0,
+   "n": 1,
+   "her_src": 92.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 57,
+   "beat": "release",
+   "i": 0,
+   "n": 24,
+   "her_src": 92.0,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 58,
+   "beat": "release",
+   "i": 1,
+   "n": 24,
+   "her_src": 92.681,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 59,
+   "beat": "release",
+   "i": 2,
+   "n": 24,
+   "her_src": 93.331,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 60,
+   "beat": "release",
+   "i": 3,
+   "n": 24,
+   "her_src": 93.951,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 61,
+   "beat": "release",
+   "i": 4,
+   "n": 24,
+   "her_src": 94.541,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 62,
+   "beat": "release",
+   "i": 5,
+   "n": 24,
+   "her_src": 95.1,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 63,
+   "beat": "release",
+   "i": 6,
+   "n": 24,
+   "her_src": 95.629,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 64,
+   "beat": "release",
+   "i": 7,
+   "n": 24,
+   "her_src": 96.129,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 65,
+   "beat": "release",
+   "i": 8,
+   "n": 24,
+   "her_src": 96.597,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 66,
+   "beat": "release",
+   "i": 9,
+   "n": 24,
+   "her_src": 97.036,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 67,
+   "beat": "release",
+   "i": 10,
+   "n": 24,
+   "her_src": 97.444,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 68,
+   "beat": "release",
+   "i": 11,
+   "n": 24,
+   "her_src": 97.822,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 69,
+   "beat": "release",
+   "i": 12,
+   "n": 24,
+   "her_src": 98.17,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 70,
+   "beat": "release",
+   "i": 13,
+   "n": 24,
+   "her_src": 98.488,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 71,
+   "beat": "release",
+   "i": 14,
+   "n": 24,
+   "her_src": 98.775,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 72,
+   "beat": "release",
+   "i": 15,
+   "n": 24,
+   "her_src": 99.032,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 73,
+   "beat": "release",
+   "i": 16,
+   "n": 24,
+   "her_src": 99.259,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 74,
+   "beat": "release",
+   "i": 17,
+   "n": 24,
+   "her_src": 99.456,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 75,
+   "beat": "release",
+   "i": 18,
+   "n": 24,
+   "her_src": 99.622,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 76,
+   "beat": "release",
+   "i": 19,
+   "n": 24,
+   "her_src": 99.758,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 77,
+   "beat": "release",
+   "i": 20,
+   "n": 24,
+   "her_src": 99.864,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 78,
+   "beat": "release",
+   "i": 21,
+   "n": 24,
+   "her_src": 99.94,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 79,
+   "beat": "release",
+   "i": 22,
+   "n": 24,
+   "her_src": 99.985,
+   "her_dx": 0.0
+  },
+  {
+   "frame": 80,
+   "beat": "release",
+   "i": 23,
+   "n": 24,
+   "her_src": 100.0,
+   "her_dx": 0.0
+  }
+ ],
+ "source": "Combat Gods Remake 3:59+06 to 4:01+11 (the Slaughter Pass), measured from dev/refs/combat-gods/frames"
+}

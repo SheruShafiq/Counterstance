@@ -1,0 +1,55 @@
+{
+ "name": "run",
+ "feet": "free",
+ "driven": false,
+ "loop": true,
+ "beats": [
+  {
+   "pose": "run_0",
+   "frames": 1
+  },
+  {
+   "to": "run_1",
+   "frames": 2,
+   "ease": "linear"
+  },
+  {
+   "to": "run_2",
+   "frames": 2,
+   "ease": "linear"
+  },
+  {
+   "to": "run_3",
+   "frames": 2,
+   "ease": "linear"
+  },
+  {
+   "to": "run_4",
+   "frames": 2,
+   "ease": "linear"
+  },
+  {
+   "to": "run_5",
+   "frames": 2,
+   "ease": "linear"
+  },
+  {
+   "to": "run_6",
+   "frames": 2,
+   "ease": "linear"
+  },
+  {
+   "to": "run_7",
+   "frames": 2,
+   "ease": "linear"
+  },
+  {
+   "to": "run_0",
+   "frames": 2,
+   "ease": "linear"
+  }
+ ],
+ "play": {
+  "speed": 4.6
+ }
+}

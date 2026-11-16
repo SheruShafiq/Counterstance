@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counterstance</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="clock"><span id="clock-t">00:00</span><span id="clock-sub">PLUTO · DOME 4</span></div>
+  <div id="channel"></div>
+  <div id="objective"></div>
+  <div id="cross"><i></i></div>
+  <div id="hint"></div>
+  <div id="prompt"></div>
+  <div id="bossline"></div>
+  <div id="bottom">
+    <div id="heroes">
+      <div class="hero" id="hero-a"><svg viewBox="0 0 40 64"></svg><b></b><em></em></div>
+      <div class="hero" id="hero-b"><svg viewBox="0 0 40 64"></svg><b></b><em></em></div>
+      <div id="vow"></div>
+    </div>
+    <div id="stored"><div id="pips"></div><span>STORED</span></div>
+  </div>
+  <div id="panel"></div>
+  <div id="hurt"></div>
+</div>
+
+<div id="bars"><i></i><i></i></div>
+<div id="bigtime"></div>
+<div id="fade"></div>
+<div id="card"></div>
+<div id="choice"></div>
+<div id="credits"><div id="credits-roll"></div></div>
+<div id="title">
+  <div id="title-in">
+    <h1>COUNTERSTANCE</h1>
+    <p class="sub">PLUTO · 7755</p>
+    <p class="go" id="title-go">CLICK TO BEGIN</p>
+    <div id="chapters"></div>
+    <table id="keys">
+      <tr><td>WASD</td><td>move</td><td>LMB</td><td>strike</td></tr>
+      <tr><td>SHIFT</td><td>sprint</td><td>RMB</td><td>parry</td></tr>
+      <tr><td>SPACE</td><td>jump · again · again</td><td>F</td><td>counter (spends stored)</td></tr>
+      <tr><td>C</td><td>slide · dive from height</td><td>R</td><td>mend (hold)</td></tr>
+      <tr><td>E</td><td>grapple · use</td><td>Q</td><td>trade places</td></tr>
+    </table>
+  </div>
+</div>
+<div id="paused">PAUSED<span>click to return</span></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

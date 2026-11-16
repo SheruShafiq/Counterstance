@@ -1,0 +1,22 @@
+{
+ "_about": "Frame classes set by eye from the frames (Claude, 2026-11-10). 'skip' lists the fighters not traced in a partial frame. Frames not listed are traced in full.",
+ "4:12+00": {"class": "smear", "note": "a white sword arc covers both; the red figure is a ghost"},
+ "4:12+01": {"class": "partial: close-up", "note": "both cut at the waist or knees by the bottom edge; upper bodies traced"},
+ "4:12+02": {"class": "partial: close-up", "note": "both cut by the bottom edge; upper bodies traced"},
+ "4:12+03": {"class": "partial: close-up", "note": "both cut by the bottom edge; upper bodies traced"},
+ "4:12+04": {"class": "flash"},
+ "4:12+05": {"class": "close-up", "note": "red's legs and yellow's raised hand leave the frame; a smear fills the middle"},
+ "4:12+06": {"class": "partial: close-up", "note": "legs cut by the bottom edge"},
+ "4:12+07": {"class": "partial: close-up", "note": "legs cut; yellow's sword hand at the top edge"},
+ "4:12+08": {"class": "partial: close-up", "note": "yellow is a raised arm and head only", "skip": ["yellow"]},
+ "4:12+09": {"class": "partial: close-up", "note": "yellow is a raised arm and head only", "skip": ["yellow"]},
+ "4:12+10": {"class": "close-up", "note": "red fills the frame and the tracer takes his shoulder for his head; yellow is an arm"},
+ "4:12+11": {"class": "flash"},
+ "4:12+12": {"class": "close-up", "note": "a cut of yellow's shoulder and the crossed blades"},
+ "4:12+13": {"class": "flash", "note": "a light burst on yellow; red is a motion ghost"},
+ "4:12+14": {"class": "partial: smear", "note": "red is a motion smear", "skip": ["red"]},
+ "4:12+18": {"class": "partial: flash", "note": "yellow is a glowing ghost", "skip": ["yellow"]},
+ "4:12+19": {"class": "partial: smear", "note": "yellow is half-hidden behind the sword arc", "skip": ["yellow"]},
+ "4:12+22": {"class": "partial: flash", "note": "yellow is a glowing ghost; red's legs fade", "skip": ["yellow"]},
+ "4:12+23": {"class": "partial: smear", "note": "both half-transparent behind a white arc; traced, low trust"}
+}

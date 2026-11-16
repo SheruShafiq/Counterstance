@@ -1,0 +1,12 @@
+{
+ "name": "idle",
+ "feet": "ready",
+ "driven": false,
+ "loop": true,
+ "beats": [
+  {
+   "pose": "ready",
+   "frames": 2
+  }
+ ]
+}

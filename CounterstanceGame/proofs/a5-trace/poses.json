@@ -1,0 +1,10 @@
+{
+ "after": {"frame": "frames/0359_14.png", "from": "Combat Gods Remake 3:59+14, the Slaughter Pass's held after-pose",
+  "hip": [957, 690], "neck": [1022, 640], "head": [1050, 623],
+  "elbow_r": [955, 626], "hand_r": [887, 613], "elbow_l": [955, 628], "hand_l": [900, 616], "blade_tip": [637, 610],
+  "knee_l": [1057, 730], "foot_l": [1058, 805], "knee_r": [892, 754], "foot_r": [828, 818]},
+ "run": {"frame": "frames/0406_10.png", "from": "Combat Gods Remake 4:06+10, running with the sword (the Rudder Run)",
+  "hip": [887, 662], "neck": [998, 599], "head": [1043, 576],
+  "elbow_r": [888, 597], "hand_r": [778, 599], "elbow_l": [1037, 672], "hand_l": [1066, 634], "blade_tip": [515, 653],
+  "knee_l": [935, 758], "foot_l": [970, 893], "knee_r": [749, 739], "foot_r": [599, 730]}
+}

@@ -11,3 +11,20 @@ dev/refs/**/*.md -filter -diff -merge text
 # 3.1 GB and four at once filled the disk (2026-10-15). No check reads it; the scenarios that do run against the real checkout.
 dev/refs/** export-ignore
 dev/trailer/out/** export-ignore
+# CounterstanceGame/ (2026-11-16, the user: "all of the Counterstance progress, including the new engine stuff should be in the same
+# Counterstance repo"): its models, renders and videos go to LFS like the references; its text stays ordinary git.
+CounterstanceGame/**/*.blend filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.png filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.mov filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.webm filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.wav filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.glb filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.zip filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.ply filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.pt filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.npz filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/** export-ignore

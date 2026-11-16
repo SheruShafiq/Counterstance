@@ -1,0 +1,1988 @@
+{
+ "film": "remake-2026",
+ "source": "combat-gods-remake-2026.mp4",
+ "fps": 24,
+ "width": 1920,
+ "height": 1080,
+ "first_frame_index": 6048,
+ "label_format": "m:ss+ff (as on the frame sheets)",
+ "points_are": "pixels in the full frame, x right, y down; conf 0..1 is a heuristic, not a measured error",
+ "sides": "'near'/'far' = the limb nearer to / farther from the opponent in x, not anatomical left/right",
+ "classes_by_eye_from": "remake-2026_04-12_eye.json",
+ "frames": [
+  {
+   "frame": 6048,
+   "label": "4:12+00",
+   "auto_flags": [
+    "close-up? (yellow fills 5% and touches the edge)"
+   ],
+   "fighters": {},
+   "class": "smear",
+   "class_note": "a white sword arc covers both; the red figure is a ghost"
+  },
+  {
+   "frame": 6049,
+   "label": "4:12+01",
+   "auto_flags": [
+    "close-up? (yellow fills 5% and touches the edge)",
+    "close-up? (red fills 5% and touches the edge)"
+   ],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       1212,
+       741
+      ],
+      "neck": [
+       1175,
+       806
+      ],
+      "hips": [
+       1175,
+       806
+      ],
+      "foot_near": [
+       1216,
+       1074
+      ],
+      "knee_near": [
+       1172,
+       1039
+      ],
+      "foot_far": [
+       1226,
+       1074
+      ],
+      "knee_far": [
+       1297,
+       864
+      ],
+      "hand_near": [
+       1045,
+       633
+      ],
+      "elbow_near": [
+       1205,
+       606
+      ],
+      "hand_far": [
+       1064,
+       680
+      ],
+      "elbow_far": [
+       1194,
+       712
+      ]
+     },
+     "conf": {
+      "head": 0.97,
+      "neck": 0.9,
+      "hips": 0.4,
+      "foot_near": 0.05,
+      "knee_near": 0.85,
+      "foot_far": 0.05,
+      "knee_far": 0.85,
+      "hand_near": 0.8,
+      "elbow_near": 0.85,
+      "hand_far": 0.8,
+      "elbow_far": 0.85
+     },
+     "notes": [
+      "legs part at the neck: torso not found on the skeleton",
+      "foot_near is on the frame edge: the limb leaves the frame, the point is not the joint",
+      "foot_far is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 71.0,
+     "limb_thickness": 80.0
+    },
+    "red": {
+     "points": {
+      "head": [
+       619,
+       583
+      ],
+      "neck": [
+       597,
+       507
+      ],
+      "hips": [
+       611,
+       691
+      ],
+      "foot_near": [
+       627,
+       1013
+      ],
+      "knee_near": [
+       669,
+       866
+      ],
+      "foot_far": [
+       615,
+       1077
+      ],
+      "knee_far": [
+       533,
+       896
+      ],
+      "hand_near": [
+       738,
+       602
+      ],
+      "elbow_near": [
+       627,
+       493
+      ],
+      "hand_far": [
+       732,
+       624
+      ],
+      "elbow_far": [
+       661,
+       641
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.8,
+      "knee_near": 0.85,
+      "foot_far": 0.05,
+      "knee_far": 0.85,
+      "hand_near": 0.8,
+      "elbow_near": 0.85,
+      "hand_far": 0.8,
+      "elbow_far": 0.85
+     },
+     "notes": [
+      "foot_far is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 75.2,
+     "limb_thickness": 73.5
+    }
+   },
+   "class": "partial: close-up",
+   "class_note": "both cut at the waist or knees by the bottom edge; upper bodies traced"
+  },
+  {
+   "frame": 6050,
+   "label": "4:12+02",
+   "auto_flags": [
+    "close-up? (yellow fills 6% and touches the edge)",
+    "close-up? (red fills 5% and touches the edge)"
+   ],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       1262,
+       657
+      ],
+      "neck": [
+       1226,
+       597
+      ],
+      "hips": [
+       1303,
+       921
+      ],
+      "foot_near": [
+       1224,
+       988
+      ],
+      "knee_near": [
+       1243,
+       942
+      ],
+      "foot_far": [
+       1233,
+       1076
+      ],
+      "knee_far": [
+       1300,
+       1046
+      ],
+      "hand_near": [
+       1135,
+       921
+      ],
+      "elbow_near": [
+       1256,
+       662
+      ],
+      "hand_far": [
+       1495,
+       970
+      ],
+      "elbow_far": [
+       1425,
+       796
+      ]
+     },
+     "conf": {
+      "head": 0.99,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.5,
+      "knee_near": 0.85,
+      "foot_far": 0.05,
+      "knee_far": 0.85,
+      "hand_near": 0.5,
+      "elbow_near": 0.85,
+      "hand_far": 0.5,
+      "elbow_far": 0.82
+     },
+     "notes": [
+      "5 limb ends (4 expected): hand/foot names are guesses",
+      "foot_far is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 66.3,
+     "limb_thickness": 74.0
+    },
+    "red": {
+     "points": {
+      "head": [
+       489,
+       736
+      ],
+      "neck": [
+       513,
+       654
+      ],
+      "hips": [
+       493,
+       737
+      ],
+      "foot_near": [
+       573,
+       1077
+      ],
+      "knee_near": [
+       461,
+       1026
+      ],
+      "foot_far": [
+       339,
+       830
+      ],
+      "knee_far": [
+       380,
+       836
+      ],
+      "hand_near": [
+       650,
+       565
+      ],
+      "elbow_near": [
+       556,
+       520
+      ],
+      "hand_far": [
+       648,
+       583
+      ],
+      "elbow_far": [
+       537,
+       581
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.05,
+      "knee_near": 0.85,
+      "foot_far": 0.8,
+      "knee_far": 0.85,
+      "hand_near": 0.8,
+      "elbow_near": 0.85,
+      "hand_far": 0.8,
+      "elbow_far": 0.85
+     },
+     "notes": [
+      "foot_near is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 81.3,
+     "limb_thickness": 82.7
+    }
+   },
+   "class": "partial: close-up",
+   "class_note": "both cut by the bottom edge; upper bodies traced"
+  },
+  {
+   "frame": 6051,
+   "label": "4:12+03",
+   "auto_flags": [
+    "close-up? (red fills 6% and touches the edge)"
+   ],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       1221,
+       530
+      ],
+      "neck": [
+       1275,
+       504
+      ],
+      "hips": [
+       1245,
+       578
+      ],
+      "foot_near": [
+       1261,
+       893
+      ],
+      "knee_near": [
+       1234,
+       825
+      ],
+      "foot_far": [
+       1532,
+       925
+      ],
+      "knee_far": [
+       1465,
+       729
+      ],
+      "hand_near": [
+       1059,
+       691
+      ],
+      "elbow_near": [
+       1036,
+       523
+      ],
+      "hand_far": [
+       1125,
+       437
+      ],
+      "elbow_far": [
+       1255,
+       400
+      ]
+     },
+     "conf": {
+      "head": 0.56,
+      "neck": 0.56,
+      "hips": 0.8,
+      "foot_near": 0.8,
+      "knee_near": 0.62,
+      "foot_far": 0.8,
+      "knee_far": 0.85,
+      "hand_near": 0.8,
+      "elbow_near": 0.85,
+      "hand_far": 0.8,
+      "elbow_far": 0.85
+     },
+     "notes": [],
+     "head_radius": 57.0,
+     "limb_thickness": 78.7,
+     "blade": {
+      "hilt": [
+       1087,
+       740
+      ],
+      "tip": [
+       1242,
+       946
+      ],
+      "conf": 0.48
+     }
+    },
+    "red": {
+     "points": {
+      "head": [
+       565,
+       808
+      ],
+      "neck": [
+       660,
+       782
+      ],
+      "hips": [
+       537,
+       992
+      ],
+      "foot_near": [
+       662,
+       1078
+      ],
+      "knee_near": [
+       602,
+       1054
+      ],
+      "foot_far": [
+       422,
+       1078
+      ],
+      "knee_far": [
+       481,
+       1052
+      ],
+      "hand_one": [
+       590,
+       520
+      ],
+      "elbow_one": [
+       652,
+       526
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.05,
+      "knee_near": 0.78,
+      "foot_far": 0.05,
+      "knee_far": 0.84,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "3 limb ends (4 expected): hand/foot names are guesses",
+      "foot_near is on the frame edge: the limb leaves the frame, the point is not the joint",
+      "foot_far is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 93.8,
+     "limb_thickness": 80.3
+    }
+   },
+   "class": "partial: close-up",
+   "class_note": "both cut by the bottom edge; upper bodies traced"
+  },
+  {
+   "frame": 6052,
+   "label": "4:12+04",
+   "auto_flags": [
+    "flash? (26% of the frame near white)"
+   ],
+   "fighters": {},
+   "class": "flash",
+   "class_note": ""
+  },
+  {
+   "frame": 6053,
+   "label": "4:12+05",
+   "auto_flags": [
+    "close-up? (yellow fills 7% and touches the edge)"
+   ],
+   "fighters": {},
+   "class": "close-up",
+   "class_note": "red's legs and yellow's raised hand leave the frame; a smear fills the middle"
+  },
+  {
+   "frame": 6054,
+   "label": "4:12+06",
+   "auto_flags": [
+    "close-up? (yellow fills 6% and touches the edge)",
+    "close-up? (red fills 6% and touches the edge)"
+   ],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       1633,
+       423
+      ],
+      "neck": [
+       1569,
+       383
+      ],
+      "hips": [
+       1647,
+       974
+      ],
+      "foot_near": [
+       1507,
+       1074
+      ],
+      "knee_near": [
+       1568,
+       1051
+      ],
+      "foot_far": [
+       1747,
+       1078
+      ],
+      "knee_far": [
+       1696,
+       1048
+      ],
+      "hand_near": [
+       1527,
+       134
+      ],
+      "elbow_near": [
+       1537,
+       288
+      ],
+      "hand_far": [
+       1862,
+       533
+      ],
+      "elbow_far": [
+       1675,
+       558
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.05,
+      "knee_near": 0.81,
+      "foot_far": 0.05,
+      "knee_far": 0.85,
+      "hand_near": 0.8,
+      "elbow_near": 0.52,
+      "hand_far": 0.8,
+      "elbow_far": 0.85
+     },
+     "notes": [
+      "foot_near is on the frame edge: the limb leaves the frame, the point is not the joint",
+      "foot_far is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 71.7,
+     "limb_thickness": 79.1,
+     "blade": {
+      "hilt": [
+       1460,
+       126
+      ],
+      "tip": [
+       1202,
+       0
+      ],
+      "conf": 0.41
+     }
+    },
+    "red": {
+     "points": {
+      "head": [
+       510,
+       524
+      ],
+      "neck": [
+       558,
+       558
+      ],
+      "hips": [
+       675,
+       934
+      ],
+      "foot_near": [
+       823,
+       1078
+      ],
+      "knee_near": [
+       748,
+       1052
+      ],
+      "foot_far": [
+       536,
+       1078
+      ],
+      "knee_far": [
+       624,
+       1038
+      ],
+      "hand_near": [
+       575,
+       489
+      ],
+      "elbow_near": [
+       513,
+       525
+      ],
+      "hand_far": [
+       208,
+       848
+      ],
+      "elbow_far": [
+       443,
+       787
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.05,
+      "knee_near": 0.85,
+      "foot_far": 0.05,
+      "knee_far": 0.85,
+      "hand_near": 0.5,
+      "elbow_near": 0.85,
+      "hand_far": 0.5,
+      "elbow_far": 0.85
+     },
+     "notes": [
+      "6 limb ends (4 expected): hand/foot names are guesses",
+      "foot_near is on the frame edge: the limb leaves the frame, the point is not the joint",
+      "foot_far is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 55.7,
+     "limb_thickness": 62.0
+    }
+   },
+   "class": "partial: close-up",
+   "class_note": "legs cut by the bottom edge"
+  },
+  {
+   "frame": 6055,
+   "label": "4:12+07",
+   "auto_flags": [
+    "close-up? (yellow fills 6% and touches the edge)",
+    "close-up? (red fills 6% and touches the edge)"
+   ],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       1749,
+       451
+      ],
+      "neck": [
+       1713,
+       546
+      ],
+      "hips": [
+       1713,
+       976
+      ],
+      "foot_near": [
+       1565,
+       1074
+      ],
+      "knee_near": [
+       1633,
+       1050
+      ],
+      "foot_far": [
+       1808,
+       1073
+      ],
+      "knee_far": [
+       1759,
+       1049
+      ],
+      "hand_near": [
+       1661,
+       164
+      ],
+      "elbow_near": [
+       1610,
+       321
+      ],
+      "hand_far": [
+       1751,
+       301
+      ],
+      "elbow_far": [
+       1794,
+       399
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.05,
+      "knee_near": 0.82,
+      "foot_far": 0.05,
+      "knee_far": 0.85,
+      "hand_near": 0.5,
+      "elbow_near": 0.85,
+      "hand_far": 0.5,
+      "elbow_far": 0.85
+     },
+     "notes": [
+      "6 limb ends (4 expected): hand/foot names are guesses",
+      "foot_near is on the frame edge: the limb leaves the frame, the point is not the joint",
+      "foot_far is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 96.7,
+     "limb_thickness": 80.0
+    },
+    "red": {
+     "points": {
+      "head": [
+       509,
+       556
+      ],
+      "neck": [
+       568,
+       506
+      ],
+      "hips": [
+       652,
+       946
+      ],
+      "foot_near": [
+       814,
+       1078
+      ],
+      "knee_near": [
+       687,
+       1035
+      ],
+      "foot_far": [
+       548,
+       1078
+      ],
+      "knee_far": [
+       647,
+       1033
+      ],
+      "hand_near": [
+       445,
+       642
+      ],
+      "elbow_near": [
+       475,
+       648
+      ],
+      "hand_far": [
+       234,
+       809
+      ],
+      "elbow_far": [
+       579,
+       699
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.05,
+      "knee_near": 0.85,
+      "foot_far": 0.05,
+      "knee_far": 0.85,
+      "hand_near": 0.5,
+      "elbow_near": 0.85,
+      "hand_far": 0.5,
+      "elbow_far": 0.85
+     },
+     "notes": [
+      "6 limb ends (4 expected): hand/foot names are guesses",
+      "foot_near is on the frame edge: the limb leaves the frame, the point is not the joint",
+      "foot_far is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 73.5,
+     "limb_thickness": 72.3,
+     "blade": {
+      "hilt": [
+       234,
+       846
+      ],
+      "tip": [
+       230,
+       922
+      ],
+      "conf": 0.19
+     }
+    }
+   },
+   "class": "partial: close-up",
+   "class_note": "legs cut; yellow's sword hand at the top edge"
+  },
+  {
+   "frame": 6056,
+   "label": "4:12+08",
+   "auto_flags": [
+    "close-up? (yellow fills 6% and touches the edge)",
+    "close-up? (red fills 5% and touches the edge)"
+   ],
+   "fighters": {
+    "red": {
+     "points": {
+      "head": [
+       561,
+       604
+      ],
+      "neck": [
+       484,
+       577
+      ],
+      "hips": [
+       630,
+       1031
+      ],
+      "foot_near": [
+       779,
+       1078
+      ],
+      "knee_near": [
+       670,
+       1039
+      ],
+      "foot_far": [
+       516,
+       1078
+      ],
+      "knee_far": [
+       603,
+       1051
+      ],
+      "hand_near": [
+       709,
+       572
+      ],
+      "elbow_near": [
+       563,
+       599
+      ],
+      "hand_far": [
+       257,
+       797
+      ],
+      "elbow_far": [
+       494,
+       824
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.05,
+      "knee_near": 0.23,
+      "foot_far": 0.05,
+      "knee_far": 0.55,
+      "hand_near": 0.5,
+      "elbow_near": 0.85,
+      "hand_far": 0.5,
+      "elbow_far": 0.85
+     },
+     "notes": [
+      "5 limb ends (4 expected): hand/foot names are guesses",
+      "foot_near is on the frame edge: the limb leaves the frame, the point is not the joint",
+      "foot_far is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 77.5,
+     "limb_thickness": 74.7
+    }
+   },
+   "class": "partial: close-up",
+   "class_note": "yellow is a raised arm and head only"
+  },
+  {
+   "frame": 6057,
+   "label": "4:12+09",
+   "auto_flags": [
+    "close-up? (yellow fills 7% and touches the edge)",
+    "close-up? (red fills 6% and touches the edge)"
+   ],
+   "fighters": {
+    "red": {
+     "points": {
+      "head": [
+       695,
+       531
+      ],
+      "neck": [
+       752,
+       591
+      ],
+      "hips": [
+       560,
+       853
+      ],
+      "foot_near": [
+       465,
+       1077
+      ],
+      "knee_near": [
+       535,
+       1037
+      ],
+      "foot_far": [
+       392,
+       852
+      ],
+      "knee_far": [
+       472,
+       850
+      ],
+      "hand_one": [
+       361,
+       611
+      ],
+      "elbow_one": [
+       676,
+       523
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.05,
+      "knee_near": 0.85,
+      "foot_far": 0.5,
+      "knee_far": 0.15,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "3 limb ends (4 expected): hand/foot names are guesses",
+      "foot_near is on the frame edge: the limb leaves the frame, the point is not the joint"
+     ],
+     "head_radius": 78.4,
+     "limb_thickness": 84.0
+    }
+   },
+   "class": "partial: close-up",
+   "class_note": "yellow is a raised arm and head only"
+  },
+  {
+   "frame": 6058,
+   "label": "4:12+10",
+   "auto_flags": [
+    "close-up? (red fills 10% and touches the edge)"
+   ],
+   "fighters": {},
+   "class": "close-up",
+   "class_note": "red fills the frame and the tracer takes his shoulder for his head; yellow is an arm"
+  },
+  {
+   "frame": 6059,
+   "label": "4:12+11",
+   "auto_flags": [
+    "flash? (56% of the frame near white)"
+   ],
+   "fighters": {},
+   "class": "flash",
+   "class_note": ""
+  },
+  {
+   "frame": 6060,
+   "label": "4:12+12",
+   "auto_flags": [
+    "close-up? (yellow fills 15% and touches the edge)",
+    "close-up? (red fills 5% and touches the edge)"
+   ],
+   "fighters": {},
+   "class": "close-up",
+   "class_note": "a cut of yellow's shoulder and the crossed blades"
+  },
+  {
+   "frame": 6061,
+   "label": "4:12+13",
+   "auto_flags": [],
+   "fighters": {},
+   "class": "flash",
+   "class_note": "a light burst on yellow; red is a motion ghost"
+  },
+  {
+   "frame": 6062,
+   "label": "4:12+14",
+   "auto_flags": [],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       745,
+       442
+      ],
+      "neck": [
+       718,
+       432
+      ],
+      "hips": [
+       736,
+       632
+      ],
+      "foot_near": [
+       811,
+       812
+      ],
+      "knee_near": [
+       793,
+       810
+      ],
+      "foot_far": [
+       634,
+       816
+      ],
+      "knee_far": [
+       690,
+       747
+      ],
+      "hand_near": [
+       701,
+       509
+      ],
+      "elbow_near": [
+       697,
+       460
+      ],
+      "hand_far": [
+       683,
+       676
+      ],
+      "elbow_far": [
+       737,
+       630
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.8,
+      "knee_near": 0.68,
+      "foot_far": 0.8,
+      "knee_far": 0.61,
+      "hand_near": 0.8,
+      "elbow_near": 0.85,
+      "hand_far": 0.8,
+      "elbow_far": 0.85
+     },
+     "notes": [],
+     "head_radius": 27.4,
+     "limb_thickness": 28.0,
+     "blade": {
+      "hilt": [
+       715,
+       477
+      ],
+      "tip": [
+       687,
+       747
+      ],
+      "conf": 0.6
+     }
+    }
+   },
+   "class": "partial: smear",
+   "class_note": "red is a motion smear"
+  },
+  {
+   "frame": 6063,
+   "label": "4:12+15",
+   "auto_flags": [],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       640,
+       500
+      ],
+      "neck": [
+       604,
+       482
+      ],
+      "hips": [
+       652,
+       661
+      ],
+      "foot_near": [
+       700,
+       832
+      ],
+      "knee_near": [
+       703,
+       810
+      ],
+      "foot_far": [
+       539,
+       817
+      ],
+      "knee_far": [
+       617,
+       679
+      ],
+      "hand_one": [
+       582,
+       504
+      ],
+      "elbow_one": [
+       616,
+       522
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.5,
+      "knee_near": 0.41,
+      "foot_far": 0.5,
+      "knee_far": 0.77,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "3 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 38.2,
+     "limb_thickness": 37.6,
+     "blade": {
+      "hilt": [
+       583,
+       537
+      ],
+      "tip": [
+       527,
+       782
+      ],
+      "conf": 0.61
+     }
+    },
+    "red": {
+     "points": {
+      "head": [
+       1314,
+       487
+      ],
+      "neck": [
+       1313,
+       528
+      ],
+      "foot_one": [
+       1364,
+       820
+      ],
+      "knee_one": [
+       1319,
+       731
+      ],
+      "hand_one": [
+       1373,
+       762
+      ],
+      "elbow_one": [
+       1387,
+       687
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "foot_one": 0.5,
+      "knee_one": 0.82,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "2 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 38.3,
+     "limb_thickness": 36.0
+    }
+   },
+   "class": "traced"
+  },
+  {
+   "frame": 6064,
+   "label": "4:12+16",
+   "auto_flags": [],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       608,
+       500
+      ],
+      "neck": [
+       611,
+       458
+      ],
+      "hips": [
+       622,
+       659
+      ],
+      "foot_near": [
+       694,
+       808
+      ],
+      "knee_near": [
+       669,
+       809
+      ],
+      "foot_far": [
+       519,
+       835
+      ],
+      "knee_far": [
+       572,
+       702
+      ],
+      "hand_one": [
+       551,
+       508
+      ],
+      "elbow_one": [
+       583,
+       525
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.5,
+      "knee_near": 0.85,
+      "foot_far": 0.5,
+      "knee_far": 0.85,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "3 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 40.0,
+     "limb_thickness": 38.0,
+     "blade": {
+      "hilt": [
+       551,
+       542
+      ],
+      "tip": [
+       495,
+       788
+      ],
+      "conf": 0.61
+     }
+    },
+    "red": {
+     "points": {
+      "head": [
+       1283,
+       489
+      ],
+      "neck": [
+       1282,
+       530
+      ],
+      "foot_one": [
+       1316,
+       821
+      ],
+      "knee_one": [
+       1288,
+       733
+      ],
+      "hand_one": [
+       1343,
+       765
+      ],
+      "elbow_one": [
+       1356,
+       689
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "foot_one": 0.5,
+      "knee_one": 0.5,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "2 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 38.3,
+     "limb_thickness": 36.0
+    }
+   },
+   "class": "traced"
+  },
+  {
+   "frame": 6065,
+   "label": "4:12+17",
+   "auto_flags": [],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       672,
+       472
+      ],
+      "neck": [
+       663,
+       512
+      ],
+      "hips": [
+       662,
+       633
+      ],
+      "foot_near": [
+       702,
+       807
+      ],
+      "knee_near": [
+       686,
+       807
+      ],
+      "foot_far": [
+       520,
+       816
+      ],
+      "knee_far": [
+       623,
+       660
+      ],
+      "hand_one": [
+       579,
+       553
+      ],
+      "elbow_one": [
+       651,
+       544
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.5,
+      "knee_near": 0.73,
+      "foot_far": 0.5,
+      "knee_far": 0.51,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "3 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 38.8,
+     "limb_thickness": 37.6,
+     "blade": {
+      "hilt": [
+       592,
+       577
+      ],
+      "tip": [
+       455,
+       788
+      ],
+      "conf": 0.64
+     }
+    },
+    "red": {
+     "points": {
+      "head": [
+       1231,
+       485
+      ],
+      "neck": [
+       1193,
+       474
+      ],
+      "hips": [
+       1277,
+       632
+      ],
+      "foot_near": [
+       1292,
+       747
+      ],
+      "knee_near": [
+       1259,
+       667
+      ],
+      "foot_far": [
+       1346,
+       815
+      ],
+      "knee_far": [
+       1321,
+       691
+      ],
+      "hand_one": [
+       1337,
+       530
+      ],
+      "elbow_one": [
+       1252,
+       531
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.5,
+      "knee_near": 0.85,
+      "foot_far": 0.5,
+      "knee_far": 0.85,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "3 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 37.0,
+     "limb_thickness": 36.4
+    }
+   },
+   "class": "traced"
+  },
+  {
+   "frame": 6066,
+   "label": "4:12+18",
+   "auto_flags": [],
+   "fighters": {
+    "red": {
+     "points": {
+      "head": [
+       1227,
+       618
+      ],
+      "neck": [
+       1209,
+       633
+      ],
+      "hips": [
+       1209,
+       633
+      ],
+      "foot_near": [
+       1149,
+       801
+      ],
+      "knee_near": [
+       1164,
+       686
+      ],
+      "foot_far": [
+       1377,
+       805
+      ],
+      "knee_far": [
+       1263,
+       646
+      ],
+      "hand_near": [
+       1134,
+       541
+      ],
+      "elbow_near": [
+       1206,
+       538
+      ],
+      "hand_far": [
+       1272,
+       498
+      ],
+      "elbow_far": [
+       1206,
+       537
+      ]
+     },
+     "conf": {
+      "head": 0.35,
+      "neck": 0.35,
+      "hips": 0.4,
+      "foot_near": 0.8,
+      "knee_near": 0.85,
+      "foot_far": 0.8,
+      "knee_far": 0.85,
+      "hand_near": 0.8,
+      "elbow_near": 0.85,
+      "hand_far": 0.8,
+      "elbow_far": 0.85
+     },
+     "notes": [
+      "legs part at the neck: torso not found on the skeleton"
+     ],
+     "head_radius": 22.0,
+     "limb_thickness": 34.4
+    }
+   },
+   "class": "partial: flash",
+   "class_note": "yellow is a glowing ghost"
+  },
+  {
+   "frame": 6067,
+   "label": "4:12+19",
+   "auto_flags": [],
+   "fighters": {
+    "red": {
+     "points": {
+      "head": [
+       1188,
+       486
+      ],
+      "neck": [
+       1201,
+       523
+      ],
+      "hips": [
+       1240,
+       626
+      ],
+      "foot_near": [
+       1171,
+       807
+      ],
+      "knee_near": [
+       1178,
+       693
+      ],
+      "foot_far": [
+       1392,
+       810
+      ],
+      "knee_far": [
+       1319,
+       695
+      ],
+      "hand_near": [
+       1125,
+       575
+      ],
+      "elbow_near": [
+       1195,
+       518
+      ],
+      "hand_far": [
+       1271,
+       460
+      ],
+      "elbow_far": [
+       1264,
+       515
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.8,
+      "knee_near": 0.85,
+      "foot_far": 0.8,
+      "knee_far": 0.59,
+      "hand_near": 0.8,
+      "elbow_near": 0.68,
+      "hand_far": 0.8,
+      "elbow_far": 0.85
+     },
+     "notes": [],
+     "head_radius": 37.2,
+     "limb_thickness": 36.4
+    }
+   },
+   "class": "partial: smear",
+   "class_note": "yellow is half-hidden behind the sword arc"
+  },
+  {
+   "frame": 6068,
+   "label": "4:12+20",
+   "auto_flags": [],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       732,
+       460
+      ],
+      "neck": [
+       716,
+       497
+      ],
+      "hips": [
+       706,
+       645
+      ],
+      "foot_near": [
+       759,
+       812
+      ],
+      "knee_near": [
+       731,
+       673
+      ],
+      "foot_far": [
+       589,
+       813
+      ],
+      "knee_far": [
+       605,
+       808
+      ],
+      "hand_one": [
+       713,
+       398
+      ],
+      "elbow_one": [
+       746,
+       416
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.5,
+      "knee_near": 0.73,
+      "foot_far": 0.5,
+      "knee_far": 0.42,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "3 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 38.2,
+     "limb_thickness": 37.6
+    },
+    "red": {
+     "points": {
+      "head": [
+       1182,
+       498
+      ],
+      "neck": [
+       1200,
+       538
+      ],
+      "foot_one": [
+       1272,
+       649
+      ],
+      "knee_one": [
+       1227,
+       638
+      ],
+      "hand_one": [
+       1274,
+       567
+      ],
+      "elbow_one": [
+       1236,
+       545
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "foot_one": 0.5,
+      "knee_one": 0.85,
+      "hand_one": 0.5,
+      "elbow_one": 0.69
+     },
+     "notes": [
+      "2 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 41.2,
+     "limb_thickness": 35.2,
+     "blade": {
+      "hilt": [
+       1303,
+       598
+      ],
+      "tip": [
+       1362,
+       659
+      ],
+      "conf": 0.2
+     }
+    }
+   },
+   "class": "traced"
+  },
+  {
+   "frame": 6069,
+   "label": "4:12+21",
+   "auto_flags": [],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       711,
+       468
+      ],
+      "neck": [
+       751,
+       455
+      ],
+      "foot_one": [
+       601,
+       813
+      ],
+      "knee_one": [
+       691,
+       494
+      ],
+      "hand_one": [
+       764,
+       811
+      ],
+      "elbow_one": [
+       684,
+       600
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "foot_one": 0.5,
+      "knee_one": 0.85,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "2 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 39.8,
+     "limb_thickness": 37.6
+    },
+    "red": {
+     "points": {
+      "head": [
+       1176,
+       479
+      ],
+      "neck": [
+       1183,
+       519
+      ],
+      "hips": [
+       1227,
+       647
+      ],
+      "foot_near": [
+       1197,
+       811
+      ],
+      "knee_near": [
+       1189,
+       703
+      ],
+      "foot_far": [
+       1367,
+       814
+      ],
+      "knee_far": [
+       1244,
+       657
+      ],
+      "hand_one": [
+       1236,
+       462
+      ],
+      "elbow_one": [
+       1235,
+       486
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.5,
+      "knee_near": 0.85,
+      "foot_far": 0.5,
+      "knee_far": 0.25,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "3 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 38.3,
+     "limb_thickness": 36.4
+    }
+   },
+   "class": "traced"
+  },
+  {
+   "frame": 6070,
+   "label": "4:12+22",
+   "auto_flags": [],
+   "fighters": {
+    "red": {
+     "points": {
+      "head": [
+       1198,
+       454
+      ],
+      "neck": [
+       1196,
+       494
+      ],
+      "hips": [
+       1196,
+       494
+      ],
+      "foot_near": [
+       1117,
+       480
+      ],
+      "knee_near": [
+       1189,
+       474
+      ],
+      "foot_far": [
+       1241,
+       624
+      ],
+      "knee_far": [
+       1195,
+       604
+      ],
+      "hand_one": [
+       1286,
+       471
+      ],
+      "elbow_one": [
+       1246,
+       523
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.4,
+      "foot_near": 0.5,
+      "knee_near": 0.85,
+      "foot_far": 0.5,
+      "knee_far": 0.85,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "legs part at the neck: torso not found on the skeleton",
+      "3 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 38.0,
+     "limb_thickness": 33.6
+    }
+   },
+   "class": "partial: flash",
+   "class_note": "yellow is a glowing ghost; red's legs fade"
+  },
+  {
+   "frame": 6071,
+   "label": "4:12+23",
+   "auto_flags": [],
+   "fighters": {
+    "yellow": {
+     "points": {
+      "head": [
+       706,
+       467
+      ],
+      "neck": [
+       695,
+       506
+      ],
+      "hips": [
+       667,
+       625
+      ],
+      "foot_near": [
+       762,
+       773
+      ],
+      "knee_near": [
+       738,
+       673
+      ],
+      "foot_far": [
+       621,
+       811
+      ],
+      "knee_far": [
+       639,
+       800
+      ],
+      "hand_one": [
+       734,
+       596
+      ],
+      "elbow_one": [
+       690,
+       535
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.8,
+      "foot_near": 0.5,
+      "knee_near": 0.85,
+      "foot_far": 0.5,
+      "knee_far": 0.65,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "3 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 38.0,
+     "limb_thickness": 36.0
+    },
+    "red": {
+     "points": {
+      "head": [
+       1207,
+       456
+      ],
+      "neck": [
+       1205,
+       497
+      ],
+      "hips": [
+       1205,
+       497
+      ],
+      "foot_near": [
+       1074,
+       518
+      ],
+      "knee_near": [
+       1197,
+       476
+      ],
+      "foot_far": [
+       1247,
+       625
+      ],
+      "knee_far": [
+       1206,
+       609
+      ],
+      "hand_one": [
+       1294,
+       480
+      ],
+      "elbow_one": [
+       1256,
+       524
+      ]
+     },
+     "conf": {
+      "head": 1.0,
+      "neck": 0.9,
+      "hips": 0.4,
+      "foot_near": 0.5,
+      "knee_near": 0.85,
+      "foot_far": 0.5,
+      "knee_far": 0.85,
+      "hand_one": 0.5,
+      "elbow_one": 0.85
+     },
+     "notes": [
+      "legs part at the neck: torso not found on the skeleton",
+      "3 limb ends (4 expected): hand/foot names are guesses"
+     ],
+     "head_radius": 38.6,
+     "limb_thickness": 35.6
+    }
+   },
+   "class": "partial: smear",
+   "class_note": "both half-transparent behind a white arc; traced, low trust"
+  }
+ ]
+}

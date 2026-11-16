@@ -1,0 +1,1 @@
+{"name": "backstep", "fps": 24, "frames": 16, "loop": false, "marks": {"go": 2, "land": 6, "recover": 10}, "play": {"speed": -14.0, "travel_frames": 4}}

@@ -1,0 +1,10 @@
+{
+ "place_white": {
+  "joint_frames_out_of_range_pct": 0.0,
+  "joints": {}
+ },
+ "place_red": {
+  "joint_frames_out_of_range_pct": 0.0,
+  "joints": {}
+ }
+}

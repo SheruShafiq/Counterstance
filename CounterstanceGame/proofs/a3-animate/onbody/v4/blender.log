@@ -1,0 +1,188 @@
+15:19:01 | INFO: Data are loaded, start creating Blender stuff
+15:19:01 | INFO: Blender create Mesh node Body
+15:19:02 | INFO: glTF import finished in 0.21s
+15:19:02 | INFO: Data are loaded, start creating Blender stuff
+15:19:02 | INFO: Blender create Mesh node Body
+15:19:02 | INFO: glTF import finished in 0.21s
+00:04.000  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0001.jpg'
+00:04.063  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0002.jpg'
+00:04.141  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0003.jpg'
+00:04.203  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0004.jpg'
+00:04.282  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0005.jpg'
+00:04.360  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0006.jpg'
+00:04.438  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0007.jpg'
+00:04.500  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0008.jpg'
+00:04.578  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0009.jpg'
+00:04.657  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0010.jpg'
+00:04.735  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0011.jpg'
+00:04.797  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0012.jpg'
+00:04.875  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0013.jpg'
+00:04.953  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0014.jpg'
+00:05.016  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0015.jpg'
+00:05.094  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0016.jpg'
+00:05.172  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0017.jpg'
+00:05.235  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0018.jpg'
+00:05.313  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0019.jpg'
+00:05.391  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0020.jpg'
+00:05.453  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0021.jpg'
+00:05.532  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0022.jpg'
+00:05.610  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0023.jpg'
+00:05.672  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0024.jpg'
+00:05.735  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0025.jpg'
+00:05.813  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0026.jpg'
+00:05.891  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0027.jpg'
+00:05.953  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0028.jpg'
+00:06.032  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0029.jpg'
+00:06.094  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0030.jpg'
+00:06.172  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0031.jpg'
+00:06.235  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0032.jpg'
+00:06.313  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0033.jpg'
+00:06.375  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0034.jpg'
+00:06.453  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0035.jpg'
+00:06.516  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0036.jpg'
+00:06.594  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0037.jpg'
+00:06.672  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0038.jpg'
+00:06.750  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0039.jpg'
+00:06.813  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0040.jpg'
+00:06.891  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0041.jpg'
+00:06.969  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0042.jpg'
+00:07.047  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0043.jpg'
+00:07.110  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0044.jpg'
+00:07.188  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0045.jpg'
+00:07.266  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0046.jpg'
+00:07.328  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0047.jpg'
+00:07.407  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0048.jpg'
+00:07.485  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0049.jpg'
+00:07.547  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0050.jpg'
+00:07.625  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0051.jpg'
+00:07.703  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0052.jpg'
+00:07.782  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0053.jpg'
+00:07.844  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0054.jpg'
+00:07.922  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0055.jpg'
+00:07.985  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0056.jpg'
+00:08.063  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0057.jpg'
+00:08.125  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0058.jpg'
+00:08.203  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0059.jpg'
+00:08.266  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0060.jpg'
+00:08.344  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0061.jpg'
+00:08.407  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0062.jpg'
+00:08.469  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0063.jpg'
+00:08.547  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0064.jpg'
+00:08.610  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0065.jpg'
+00:08.688  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0066.jpg'
+00:08.766  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0067.jpg'
+00:08.828  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0068.jpg'
+00:08.907  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0069.jpg'
+00:08.969  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0070.jpg'
+00:09.032  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0071.jpg'
+00:09.110  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0072.jpg'
+00:09.172  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0073.jpg'
+00:09.250  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0074.jpg'
+00:09.313  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0075.jpg'
+00:09.375  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0076.jpg'
+00:09.453  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0077.jpg'
+00:09.516  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0078.jpg'
+00:09.594  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0079.jpg'
+00:09.657  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0080.jpg'
+00:09.735  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0081.jpg'
+00:09.797  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0082.jpg'
+00:09.875  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0083.jpg'
+00:09.938  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0084.jpg'
+00:10.016  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0085.jpg'
+00:10.078  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0086.jpg'
+00:10.157  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0087.jpg'
+00:10.219  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0088.jpg'
+00:10.297  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0089.jpg'
+00:10.375  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0090.jpg'
+00:10.438  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0091.jpg'
+00:10.516  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0092.jpg'
+00:10.578  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0093.jpg'
+00:10.657  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0094.jpg'
+00:10.735  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0095.jpg'
+00:10.797  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0096.jpg'
+00:10.875  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0097.jpg'
+00:10.953  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0098.jpg'
+00:11.032  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0099.jpg'
+00:11.094  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0100.jpg'
+00:11.172  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0101.jpg'
+00:11.235  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0102.jpg'
+00:11.313  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0103.jpg'
+00:11.375  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0104.jpg'
+00:11.453  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0105.jpg'
+00:11.516  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0106.jpg'
+00:11.594  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0107.jpg'
+00:11.657  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0108.jpg'
+00:11.735  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0109.jpg'
+00:11.813  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0110.jpg'
+00:11.875  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0111.jpg'
+00:11.953  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0112.jpg'
+00:12.016  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0113.jpg'
+00:12.094  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0114.jpg'
+00:12.157  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0115.jpg'
+00:12.235  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0116.jpg'
+00:12.297  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0117.jpg'
+00:12.375  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0118.jpg'
+00:12.438  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0119.jpg'
+00:12.516  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0120.jpg'
+00:12.578  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0121.jpg'
+00:12.657  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0122.jpg'
+00:12.719  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0123.jpg'
+00:12.797  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0124.jpg'
+00:12.860  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0125.jpg'
+00:12.938  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0126.jpg'
+00:13.016  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0127.jpg'
+00:13.078  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0128.jpg'
+00:13.157  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0129.jpg'
+00:13.219  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0130.jpg'
+00:13.297  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0131.jpg'
+00:13.360  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0132.jpg'
+00:13.438  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0133.jpg'
+00:13.500  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0134.jpg'
+00:13.563  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0135.jpg'
+00:13.641  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0136.jpg'
+00:13.703  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0137.jpg'
+00:13.782  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0138.jpg'
+00:13.844  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0139.jpg'
+00:13.922  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0140.jpg'
+00:13.985  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0141.jpg'
+00:14.063  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0142.jpg'
+00:14.141  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0143.jpg'
+00:14.203  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0144.jpg'
+00:14.282  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0145.jpg'
+00:14.344  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0146.jpg'
+00:14.422  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0147.jpg'
+00:14.485  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0148.jpg'
+00:14.563  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0149.jpg'
+00:14.625  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0150.jpg'
+00:14.703  render           | Saved: 'D:\code\MeProjects\CounterstanceGame\proofs\a3-animate\onbody\v4\f_0151.jpg'
+	parsing bvh 'D:/code/MeProjects/CounterstanceGame/proofs/a3-animate/motion/pair_white.bvh'...0.0058
+	updating scene FPS (was 24.000000) to BVH FPS (30.000300)
+	importing to blender...	zero length bone found: Jaw
+	zero length bone found: LeftEye
+	zero length bone found: RightEye
+	zero length bone found: LeftHandThumbEnd
+	zero length bone found: LeftHandMiddleEnd
+	zero length bone found: RightHandThumbEnd
+	zero length bone found: RightHandMiddleEnd
+	zero length bone found: LeftToeBase
+	zero length bone found: RightToeBase
+Done in 0.0350
+
+	parsing bvh 'D:/code/MeProjects/CounterstanceGame/proofs/a3-animate/motion/pair_red.bvh'...0.0040
+	updating scene FPS (was 30.000300) to BVH FPS (30.000300)
+	importing to blender...	zero length bone found: Jaw
+	zero length bone found: LeftEye
+	zero length bone found: RightEye
+	zero length bone found: LeftHandThumbEnd
+	zero length bone found: LeftHandMiddleEnd
+	zero length bone found: RightHandThumbEnd
+	zero length bone found: RightHandMiddleEnd
+	zero length bone found: LeftToeBase
+	zero length bone found: RightToeBase
+Done in 0.0352
+
+Info: Saved as "pair.blend"
+DONE frames 1 151 fps 30
+Blender 5.1.2 (hash ec6e62d40fa9 built 2026-05-19 01:37:34)
+
+Blender quit

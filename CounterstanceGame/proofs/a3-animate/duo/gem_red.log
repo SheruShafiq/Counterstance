@@ -1,0 +1,21 @@
+Normalizing the input clip to 30fps
+Detecting and tracking the primary person
+Extracting native77 2D observations
+Estimating camera rotation
+Extracting frozen body Pose features
+Predicting native temporal Motion
+Applying SOMA contact translation and CCD IK
+D:\t\gemx\repo\.venv\Lib\site-packages\soma\geometry\skeleton_transfer.py:248: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\Context.cpp:767.)
+  self.sparse_rbf_matrix = torch.sparse_csr_tensor(
+D:\t\gemx\repo\.venv\Lib\site-packages\soma\geometry\skeleton_transfer.py:248: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\SparseCsrTensorImpl.cpp:51.)
+  self.sparse_rbf_matrix = torch.sparse_csr_tensor(
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.5
+   Devices:
+     "cpu"      : "AMD64 Family 25 Model 33 Stepping 0, AuthenticAMD"
+     "cuda:0"   : "NVIDIA GeForce RTX 4090" (24 GiB, sm_89, mempool supported)
+   Kernel cache:
+     \\?\C:\Users\Sheru\AppData\Local\NVIDIA\warp\Cache\1.19.0
+Module soma.geometry.align_vectors_warp 924fca9 load on device 'cuda:0' took 8.96 ms  (cached)
+Module soma.geometry.lbs_warp 1cfb16a load on device 'cuda:0' took 2.35 ms  (cached)
+Saved motion-video predictions to D:/code/MeProjects/CounterstanceGame/proofs/a3-animate/duo/d_red_motion.pt

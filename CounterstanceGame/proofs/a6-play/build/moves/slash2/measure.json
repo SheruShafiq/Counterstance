@@ -1,0 +1,26 @@
+{
+ "frames": 16, "cut": -1, "gain": 0.600, "substeps": 10,
+ "between_fighters": {"clip": {"frames_over_1cm": 0, "worst_cm": 0.0, "worst_frame": 0}, "physics": {"frames_over_1cm": 0, "worst_cm": 0.0, "worst_frame": 0}},
+ "within_one_fighter": {"clip": {"frames_over_1cm": 1, "worst_cm": 1.6, "worst_frame": 1}, "physics": {"frames_over_1cm": 1, "worst_cm": 1.6, "worst_frame": 1}},
+ "into_floor": {"clip": {"frames_over_1cm": 0, "worst_cm": 0.0, "worst_frame": 0}, "physics": {"frames_over_1cm": 0, "worst_cm": 0.0, "worst_frame": 0}},
+ "stray_from_clip_cm": {"her_mean_of_worst_part": 3.7, "her_max": 19.8, "him_before_cut_mean": 0.5, "him_before_cut_max": 0.6},
+ "per_frame": [
+  [1, 0.00, 0.00, 1.57, 1.57, 0.00, 0.00, 0.00, 0.00],
+  [2, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 14.99, 0.18],
+  [3, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 14.36, 0.29],
+  [4, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 19.79, 0.36],
+  [5, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 3.44, 0.42],
+  [6, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.65, 0.46],
+  [7, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.22, 0.50],
+  [8, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.22, 0.53],
+  [9, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.21, 0.56],
+  [10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.55, 0.57],
+  [11, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.78, 0.59],
+  [12, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.89, 0.60],
+  [13, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.89, 0.61],
+  [14, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.79, 0.62],
+  [15, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.57, 0.63],
+  [16, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.24, 0.63]
+ ],
+ "per_frame_columns": ["frame", "cross_clip_cm", "cross_physics_cm", "self_clip_cm", "self_physics_cm", "floor_clip_cm", "floor_physics_cm", "her_stray_cm", "him_stray_cm"]
+}

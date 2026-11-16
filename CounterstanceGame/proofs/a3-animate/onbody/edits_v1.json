@@ -1,0 +1,9 @@
+[
+ {"kind": "sword"},
+ {"kind": "plant", "foot": "l", "from": 1, "to": 12, "at": 3, "blend": 1},
+ {"kind": "plant", "foot": "r", "from": 1, "to": 12, "at": 3, "blend": 1},
+ {"kind": "two_hands", "from": 84, "blend": 6},
+ {"kind": "plant", "foot": "l", "from": 104, "to": 151, "at": 125, "blend": 6},
+ {"kind": "plant", "foot": "r", "from": 104, "to": 151, "at": 125, "blend": 6},
+ {"kind": "reach", "from": 103, "to": 151, "blend": 8, "grip": [0.62, 0.72], "aim": [1.0, 0.0, -0.06]}
+]

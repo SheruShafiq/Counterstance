@@ -1,0 +1,3 @@
+saved vee.glb 1497336 bytes
+saved vee_export.json 5445 bytes
+done: {"ok":true,"meshes":24,"log":["sheetBody variant: B","J.head 0.000,1.678,0.000 vs head mesh centre 0.000,1.645,-0.013 (distance 0.035 m)","skin parts: torso(32) neck(6) armR(22) armL(22) legR(24) legL(24)"],"errs":[]}

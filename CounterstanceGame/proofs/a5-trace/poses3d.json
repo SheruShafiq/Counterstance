@@ -1,0 +1,590 @@
+{
+ "_about": "Original poses for a Vee finisher, written by Claude as limb directions in 3D. X = toward the opponent, Y = her left, Z = up. The play camera is behind her, so each pose is spread across the screen (Y and Z), not along X. hips/chest = which way they face, in degrees turned to her left from the opponent. Feet: heading in degrees, pitch = heel raised.",
+ "coil": {
+  "say": "Before. She stands almost upright, a quarter turned, head a little bowed, right hand resting on the handle at her left hip, the blade low behind her. Nothing spread.",
+  "hips": 20,
+  "chest": 32,
+  "pelvis": [
+   0.04,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   0.12,
+   0.03,
+   0.99
+  ],
+  "head": [
+   0.24,
+   -0.05,
+   0.97
+  ],
+  "upperarm_r": [
+   0.3,
+   0.22,
+   -0.93
+  ],
+  "lowerarm_r": [
+   0.2,
+   0.82,
+   -0.53
+  ],
+  "blade": [
+   -0.55,
+   0.6,
+   -0.58
+  ],
+  "upperarm_l": [
+   -0.18,
+   0.22,
+   -0.96
+  ],
+  "lowerarm_l": [
+   0.4,
+   0.08,
+   -0.91
+  ],
+  "thigh_r": [
+   0.22,
+   -0.12,
+   -0.97
+  ],
+  "calf_r": [
+   -0.1,
+   -0.03,
+   -0.99
+  ],
+  "thigh_l": [
+   -0.06,
+   0.16,
+   -0.98
+  ],
+  "calf_l": [
+   -0.18,
+   0.03,
+   -0.98
+  ],
+  "foot_r": [
+   -8,
+   0
+  ],
+  "foot_l": [
+   38,
+   0
+  ]
+ },
+ "cut": {
+  "say": "After the draw-cut. She is upright and composed, one step taken, the sword arm out level to her right with the blade continuing it, her left hand still at her hip. Only the blade reaches.",
+  "hips": -12,
+  "chest": -30,
+  "pelvis": [
+   0.03,
+   -0.05,
+   1.0
+  ],
+  "torso": [
+   0.08,
+   -0.1,
+   0.99
+  ],
+  "head": [
+   0.14,
+   0.04,
+   0.99
+  ],
+  "upperarm_r": [
+   0.25,
+   -0.95,
+   0.04
+  ],
+  "lowerarm_r": [
+   0.22,
+   -0.97,
+   0.08
+  ],
+  "blade": [
+   0.18,
+   -0.97,
+   0.12
+  ],
+  "upperarm_l": [
+   -0.28,
+   0.28,
+   -0.92
+  ],
+  "lowerarm_l": [
+   0.12,
+   0.42,
+   -0.9
+  ],
+  "thigh_r": [
+   0.3,
+   -0.26,
+   -0.92
+  ],
+  "calf_r": [
+   -0.12,
+   0.05,
+   -0.99
+  ],
+  "thigh_l": [
+   -0.12,
+   0.2,
+   -0.97
+  ],
+  "calf_l": [
+   -0.22,
+   0.05,
+   -0.97
+  ],
+  "foot_r": [
+   -25,
+   0
+  ],
+  "foot_l": [
+   30,
+   0
+  ]
+ },
+ "flick": {
+  "say": "Done. She stands tall and still, back to the camera, weight on the left leg, the blade flicked down to her right.",
+  "hips": 10,
+  "chest": -18,
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "torso": [
+   -0.02,
+   -0.07,
+   1.0
+  ],
+  "head": [
+   0.06,
+   -0.2,
+   0.98
+  ],
+  "upperarm_r": [
+   0.0,
+   -0.42,
+   -0.91
+  ],
+  "lowerarm_r": [
+   0.05,
+   -0.5,
+   -0.86
+  ],
+  "blade": [
+   -0.15,
+   -0.62,
+   -0.77
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "coil_v2_rejected": {
+  "say": "Low and wide, facing him, chest wound to the left, the blade at her left hip pointing out to screen-left.",
+  "hips": 0,
+  "chest": 60,
+  "pelvis": [
+   0.25,
+   0.0,
+   0.97
+  ],
+  "torso": [
+   0.52,
+   0.16,
+   0.84
+  ],
+  "head": [
+   0.45,
+   -0.15,
+   0.88
+  ],
+  "upperarm_r": [
+   0.55,
+   0.5,
+   -0.67
+  ],
+  "lowerarm_r": [
+   0.05,
+   0.95,
+   -0.3
+  ],
+  "blade": [
+   -0.25,
+   0.93,
+   -0.27
+  ],
+  "upperarm_l": [
+   -0.3,
+   0.5,
+   -0.81
+  ],
+  "lowerarm_l": [
+   0.5,
+   0.1,
+   -0.86
+  ],
+  "thigh_l": [
+   0.3,
+   0.85,
+   -0.43
+  ],
+  "calf_l": [
+   -0.12,
+   0.05,
+   -0.99
+  ],
+  "thigh_r": [
+   0.3,
+   -0.85,
+   -0.43
+  ],
+  "calf_r": [
+   -0.12,
+   -0.05,
+   -0.99
+  ],
+  "foot_l": [
+   35,
+   0
+  ],
+  "foot_r": [
+   -35,
+   0
+  ]
+ },
+ "cut_v2_rejected": {
+  "say": "The cut has passed. A deep side-lunge to the right: one diagonal from her left foot through the hips and the sword arm to the blade tip.",
+  "hips": -10,
+  "chest": -40,
+  "pelvis": [
+   0.05,
+   -0.3,
+   0.95
+  ],
+  "torso": [
+   0.15,
+   -0.5,
+   0.85
+  ],
+  "head": [
+   0.25,
+   0.0,
+   0.97
+  ],
+  "upperarm_r": [
+   0.18,
+   -0.9,
+   0.4
+  ],
+  "lowerarm_r": [
+   0.18,
+   -0.9,
+   0.4
+  ],
+  "blade": [
+   0.1,
+   -0.9,
+   0.42
+  ],
+  "upperarm_l": [
+   -0.12,
+   0.88,
+   -0.46
+  ],
+  "lowerarm_l": [
+   -0.12,
+   0.88,
+   -0.46
+  ],
+  "thigh_r": [
+   0.25,
+   -0.88,
+   -0.4
+  ],
+  "calf_r": [
+   -0.05,
+   0.2,
+   -0.98
+  ],
+  "thigh_l": [
+   -0.08,
+   0.86,
+   -0.5
+  ],
+  "calf_l": [
+   -0.08,
+   0.86,
+   -0.5
+  ],
+  "foot_r": [
+   -50,
+   0
+  ],
+  "foot_l": [
+   15,
+   0
+  ]
+ },
+ "slash_wind": {
+  "say": "Raised. The sword is cocked over her right shoulder, elbow down and in, the blade angled up and out to her right. Chest turned right, eyes on him.",
+  "hips": 6,
+  "chest": -32,
+  "look": 0,
+  "torso": [
+   -0.03,
+   -0.07,
+   1.0
+  ],
+  "head": [
+   0.08,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   -0.25,
+   -0.8,
+   -0.55
+  ],
+  "lowerarm_r": [
+   0.15,
+   -0.15,
+   0.98
+  ],
+  "blade": [
+   -0.25,
+   -0.62,
+   0.74
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "slash_mid": {
+  "say": "Mid-cut, one frame. The arm is out toward him at shoulder height, the blade coming down through the front.",
+  "hips": 10,
+  "chest": -6,
+  "look": 0,
+  "torso": [
+   0.03,
+   -0.03,
+   1.0
+  ],
+  "head": [
+   0.08,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.8,
+   -0.3,
+   -0.15
+  ],
+  "lowerarm_r": [
+   0.9,
+   0.15,
+   -0.25
+  ],
+  "blade": [
+   0.8,
+   0.4,
+   -0.42
+  ],
+  "upperarm_l": [
+   -0.05,
+   0.18,
+   -0.98
+  ],
+  "lowerarm_l": [
+   0.12,
+   0.1,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "slash_through": {
+  "say": "The cut is done. The sword arm lies across her front, the blade out to her left and low. Chest turned left, the rest of her as she stood.",
+  "hips": 14,
+  "chest": 20,
+  "look": 4,
+  "torso": [
+   0.07,
+   0.02,
+   1.0
+  ],
+  "head": [
+   0.1,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.6,
+   0.22,
+   -0.77
+  ],
+  "lowerarm_r": [
+   0.42,
+   0.68,
+   -0.6
+  ],
+  "blade": [
+   0.1,
+   0.88,
+   -0.46
+  ],
+  "upperarm_l": [
+   -0.1,
+   0.2,
+   -0.97
+  ],
+  "lowerarm_l": [
+   0.1,
+   0.12,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ }
+}
