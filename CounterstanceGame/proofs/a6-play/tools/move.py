@@ -32,11 +32,14 @@ SIM = A4 + "/build/a4sim.exe"
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe"
 BLEND = A4 + "/data/run/clip_run.blend"
 SHORT = {"upperarm_r": 0.12, "lowerarm_r": 0.20, "hand_r": 0.30}
+SHORT_L = {"upperarm_l": 0.12, "lowerarm_l": 0.20, "hand_l": 0.30}     # with both hands on the handle the left arm arrives short too
+RIG = json.load(open(os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/rig.json"))
 ARC_N = 32
 move_path = sys.argv[1]
 SHEET = "--no-sheet" not in sys.argv
 move = json.load(open(move_path))
 NAME = move["name"]
+FPS = move.get("fps", 24)
 POSES = json.load(open(HERE + "/poses.json"))
 
 
@@ -129,6 +132,22 @@ def solved(name):
         chk = run([sys.executable, A5 + "/tools/pose3d_solve.py", "check", HERE + "/poses.json", name, BODIES, d + "/sim.txt"]).strip()
         over = [l for l in out.splitlines() if "within_one_fighter" in l]
         print("  solved", chk, "|", over[0].split("physics:")[1].strip() if over else "")
+        if POSES[name].get("grip") == "two":                     # second pass: the left hand goes to the handle, its arm follows
+            first = last(d + "/sim.txt", "her")
+            hp, hq = first["hand_r"]
+            g = add(hp, rot(hq, RIG["left_grip_from_hand_r"]))
+            lines = []
+            for line in open(d + "/targets.txt"):
+                t = line.split()
+                if t[1] == "her" and t[2] == "hand_l":
+                    t[3:6] = ["%.6f" % x for x in g]
+                lines.append(" ".join(t))
+            open(d + "/targets.txt", "w").write("\n".join(lines) + "\n")
+            eff = [l for l in open(d + "/effectors.txt") if l.split()[2] not in ("upperarm_l", "lowerarm_l", "hand_l")]
+            open(d + "/effectors.txt", "w").write("".join(eff) + "her 1 72 upperarm_l lowerarm_l\npos her hand_l 1 72\n")
+            run([SIM, d + "/bodies.txt", d + "/targets.txt", d, "0.4", "10", "1.0", "1", "150", "1500"])
+            off = math.dist(last(d + "/sim.txt", "her")["hand_l"][0], g)
+            print("    both hands: the left hand is %.1f cm from its place on the handle" % (100 * off))
         open(d + "/hash", "w").write(h)
     _solved[name] = last(d + "/sim.txt", "her")
     return _solved[name]
@@ -182,7 +201,10 @@ for beat in move["beats"]:
         for i in range(n):
             if arr:
                 u = min(1.0, i / max(1, arr.get("settle", 4)))
-                frames.append(arrive(P, solved(arr["from"]), arr.get("short", SHORT), (1 - u) ** 2))
+                sh = dict(arr.get("short", SHORT))
+                if POSES[beat["pose"]].get("grip") == "two" and POSES[arr["from"]].get("grip") == "two":
+                    sh.update(SHORT_L)
+                frames.append(arrive(P, solved(arr["from"]), sh, (1 - u) ** 2))
             else:
                 frames.append(between(P, P, 0.0))
         cur = P
@@ -201,12 +223,12 @@ with open(out + "/bodies.txt", "w") as f:
         if line.startswith("cut "):
             f.write("cut -1\n")
         elif line.startswith("frames "):
-            f.write("frames 1 %d 24\n" % NF)
+            f.write("frames 1 %d %d\n" % (NF, FPS))
         elif not line.startswith("push "):
             f.write(line)
 note = "poses turned, no physics over the timeline"
 if move.get("driven"):
-    log = run([SIM, out + "/bodies.txt", out + "/targets.txt", out, "0.6", "10", "1.0", "1", "150", "1500"])
+    log = run([SIM, out + "/bodies.txt", out + "/targets.txt", out, "0.6", str(max(1, 240 // FPS)), "1.0", "1", "150", "1500"])
     placed = [l.split(":")[0].replace("A4 frame ", "") for l in log.splitlines() if "placed" in l]
     over = [l.split("physics:")[1].strip() for l in log.splitlines() if "within_one_fighter" in l or "into_floor" in l]
     note = "physics: snapped at %s; self-overlap %s; floor %s" % (", ".join(placed) or "none", over[0], over[1])
@@ -214,12 +236,12 @@ else:
     shutil.copyfile(out + "/targets.txt", out + "/sim.txt")
 
 # --- the stroke's path, as the sword hand turned through the poses ----------------------------------------------------------------
-job = {"frames": NF, "sheet_dir": out + "/sheet" if SHEET else None, "arc_hand": None}
+job = {"frames": NF, "fps": FPS, "sheet_dir": out + "/sheet" if SHEET else None, "sheet_step": max(1, NF // 18), "arc_hand": None}
 st = move.get("stroke")
 if st:
     A, B, C = (solved(x) for x in st["path"])
     if st.get("short_from"):
-        C = arrive(C, solved(st["short_from"]), SHORT, 1.0)
+        C = arrive(C, solved(st["short_from"]), dict(SHORT, **SHORT_L) if POSES[st["path"][2]].get("grip") == "two" else SHORT, 1.0)
     job["arc_hand"] = []
     for k in range(ARC_N + 1):
         s = k / ARC_N
@@ -233,18 +255,19 @@ if SHEET:
     os.makedirs(out + "/sheet")
 log = run([BLENDER, "-b", BLEND, "--python", HERE + "/tools/bake_clip.py", "--", BODIES, out + "/sim.txt", glb, out + "/job.json", out + "/baked.json"])
 baked = json.load(open(out + "/baked.json"))
-meta = {"name": NAME, "fps": 24, "frames": NF, "loop": bool(move.get("loop")), "marks": marks, "play": move.get("play", {})}
+meta = {"name": NAME, "fps": FPS, "frames": NF, "loop": bool(move.get("loop")), "marks": marks, "play": move.get("play", {})}
 if st:
     meta["stroke"] = {"frame": marks[st["mark"]], "tip": baked["arc_tip"], "inner": baked["arc_inner"]}
 json.dump(meta, open(HERE + "/play/clips/" + NAME + ".json", "w"))
 if SHEET:
     from PIL import Image
-    cols = min(NF, 9)
-    rows = (NF + cols - 1) // cols
+    NS = baked.get("sheet_n", NF)
+    cols = min(NS, 9)
+    rows = (NS + cols - 1) // cols
     sheet = Image.new("RGB", (cols * 320, rows * 320))
-    for k in range(NF):
+    for k in range(NS):
         im = Image.open(out + "/sheet/f_%04d.jpg" % (k + 1))
         w, h = im.size
         sheet.paste(im.crop(((w - h) // 2, 0, (w + h) // 2, h)).resize((320, 320)), ((k % cols) * 320, (k // cols) * 320))
     sheet.save(out + "/sheet.jpg", quality=85)
-print("MOVE %s: %d frames (%.2f s), marks %s; %s; clip %d KB" % (NAME, NF, NF / 24.0, marks, note, os.path.getsize(glb) // 1024))
+print("MOVE %s: %d frames at %d (%.2f s), marks %s; %s; clip %d KB" % (NAME, NF, FPS, NF / FPS, marks, note, os.path.getsize(glb) // 1024))

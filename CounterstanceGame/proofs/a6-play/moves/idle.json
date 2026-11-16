@@ -1,5 +1,6 @@
 {
  "name": "idle",
+ "fps": 60,
  "feet": "ready",
  "driven": false,
  "loop": true,

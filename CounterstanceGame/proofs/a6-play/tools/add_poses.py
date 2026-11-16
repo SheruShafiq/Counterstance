@@ -27,32 +27,39 @@ def stand(say, **kw):
     return d
 
 
-# --- cut two: from the first cut's end (blade low on her left) a backhand rising to her right ----------------------------------
+# --- the cuts: both hands on the handle (her recorded grip in a fight). The left arm is not written: it follows the handle. ---
+LEFT = dict(upperarm_l=[0.0, 0.16, -0.99], lowerarm_l=[0.15, 0.08, -0.99])        # only where the solve starts from
+P["slash_wind"] = stand(
+    "Raised, both hands. The sword stands in front of her right shoulder, elbows down, the blade upright, leaning a little to her right.",
+    grip="two", hips=6, chest=-28, look=0, torso=[-0.02, -0.06, 1.0], head=[0.08, 0.0, 0.99],
+    upperarm_r=[0.15, -0.45, -0.88], lowerarm_r=[0.35, 0.25, 0.90], blade=[0.0, -0.23, 0.97], **LEFT)
+P["slash_mid"] = stand(
+    "Mid-cut, a blink. Both arms out toward him, the blade coming down through the front.",
+    grip="two", hips=10, chest=-4, look=0, torso=[0.04, -0.02, 1.0], head=[0.08, 0.0, 0.99],
+    upperarm_r=[0.75, 0.05, -0.30], lowerarm_r=[0.90, 0.25, -0.20], blade=[0.80, 0.40, -0.42], **LEFT)
+P["slash_through"] = stand(
+    "The cut is done. Both hands at her left hip, the blade out to her left and low. Chest turned left, the rest of her as she stood.",
+    grip="two", hips=14, chest=20, look=4, torso=[0.07, 0.02, 1.0], head=[0.10, 0.0, 0.99],
+    upperarm_r=[0.60, 0.22, -0.77], lowerarm_r=[0.42, 0.68, -0.60], blade=[0.10, 0.88, -0.46], **LEFT)
 P["slash2_mid"] = stand(
-    "Mid-cut, one frame. The arm sweeps back across her front, rising, the blade toward him.",
-    hips=12, chest=4, look=0, torso=[0.05, 0.0, 1.0], head=[0.08, 0.0, 0.99],
-    upperarm_r=[0.80, -0.05, -0.30], lowerarm_r=[0.92, -0.15, 0.0], blade=[0.85, -0.30, 0.25],
-    upperarm_l=[-0.10, 0.20, -0.97], lowerarm_l=[0.10, 0.12, -0.99])
+    "Mid-cut, a blink. The blade sweeps back across her front, rising, both arms toward him.",
+    grip="two", hips=12, chest=4, look=0, torso=[0.05, 0.0, 1.0], head=[0.08, 0.0, 0.99],
+    upperarm_r=[0.78, 0.0, -0.30], lowerarm_r=[0.92, -0.05, 0.05], blade=[0.85, -0.30, 0.25], **LEFT)
 P["slash2_end"] = stand(
-    "The backhand is done. Her arm is out level to her right, the blade rising from it. Chest turned right, the rest of her as she stood.",
-    hips=6, chest=-26, look=0, torso=[-0.02, -0.05, 1.0], head=[0.08, 0.0, 0.99],
-    upperarm_r=[0.20, -0.93, -0.05], lowerarm_r=[0.12, -0.85, 0.50], blade=[-0.10, -0.55, 0.83],
-    upperarm_l=[0.0, 0.16, -0.99], lowerarm_l=[0.15, 0.08, -0.99])
+    "The backhand is done. Both hands up by the right side of her head, the blade standing up and out to her right: the raise again.",
+    grip="two", hips=6, chest=-28, look=0, torso=[-0.02, -0.06, 1.0], head=[0.08, 0.0, 0.99],
+    upperarm_r=[0.15, -0.45, -0.88], lowerarm_r=[0.35, 0.25, 0.90], blade=[0.0, -0.23, 0.97], **LEFT)
 
-# --- the backstep: a short hop back, landing low ------------------------------------------------------------------------------
-ARM_R = dict(upperarm_r=[0.05, -0.40, -0.91], lowerarm_r=[0.15, -0.48, -0.86], blade=[0.20, -0.60, -0.77])
-P["back_air"] = dict(
-    say="Off the ground, going back. Knees bent under her, leaning a little toward him, the blade trailing ahead and low.",
-    anchor="pelvis", lift=0.10, hips=10, chest=-8, look=0, pelvis=[0.10, 0.04, 0.99], torso=[0.20, 0.0, 0.98], head=[0.05, 0.0, 1.0],
-    upperarm_l=[0.20, 0.20, -0.96], lowerarm_l=[0.45, 0.10, -0.89],
-    thigh_l=[0.25, 0.08, -0.96], calf_l=[-0.35, 0.03, -0.94], thigh_r=[0.35, -0.18, -0.92], calf_r=[-0.30, -0.05, -0.95],
-    foot_l=[8, 22], foot_r=[-25, 25], **ARM_R)
-P["back_land"] = dict(
-    say="Landed, low. The left foot behind takes her weight, the right ahead; she is already looking at him.",
-    anchor="pelvis", hips=14, chest=-6, look=0, pelvis=[0.12, 0.04, 0.99], torso=[0.24, 0.0, 0.97], head=[0.04, 0.0, 1.0],
-    upperarm_l=[0.10, 0.22, -0.97], lowerarm_l=[0.35, 0.12, -0.93],
-    thigh_l=[0.22, 0.10, -0.97], calf_l=[-0.55, 0.03, -0.83], thigh_r=[0.52, -0.20, -0.83], calf_r=[-0.12, -0.03, -0.99],
-    foot_l=[8, 12], foot_r=[-22, 0], **ARM_R)
+# --- the backstep: one committed pose, held while she slides back; the page hides the travel with dust and a burst of speed ----
+P["back_slide"] = dict(
+    say="Sliding back, low. The right leg is out ahead with the foot flat, the left folded under her on the ball of the foot; she leans over the front knee, the blade low ahead of her, the left hand out for balance.",
+    anchor="pelvis", hips=18, chest=-4, look=0, pelvis=[0.20, 0.0, 0.98], torso=[0.42, 0.0, 0.91], head=[0.05, 0.0, 1.0],
+    upperarm_r=[-0.10, -0.50, -0.86], lowerarm_r=[0.20, -0.60, -0.77], blade=[0.55, -0.50, -0.67],
+    upperarm_l=[0.30, 0.30, -0.90], lowerarm_l=[0.60, 0.10, -0.79],
+    thigh_r=[0.80, -0.22, -0.56], calf_r=[0.25, -0.05, -0.97], thigh_l=[0.45, 0.35, -0.82], calf_l=[-0.75, 0.10, -0.65],
+    foot_r=[-10, 0], foot_l=[25, 35])
+for _old in ("back_air", "back_land"):
+    P.pop(_old, None)
 
 # --- the run: one leg's eight keys round the cycle; the other leg is the same, half a cycle on --------------------------------
 #        thigh (x, z)      calf (x, z)      heel raised

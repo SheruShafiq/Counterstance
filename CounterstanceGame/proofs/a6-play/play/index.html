@@ -9,7 +9,7 @@
   canvas { display: block; }
   #hud { position: fixed; left: 14px; top: 12px; pointer-events: none; text-shadow: 0 1px 2px #000; }
   #hud b { color: #fff; }
-  #state { position: fixed; right: 14px; top: 12px; text-align: right; pointer-events: none; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
+  #state { position: fixed; right: 14px; bottom: 12px; text-align: right; pointer-events: none; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
   #load { position: fixed; inset: 0; display: grid; place-items: center; background: #1c1716; font-size: 15px; }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
@@ -17,9 +17,9 @@
 <body>
 <div id="load">Loading Vee…</div>
 <div id="hud">
-  <b>Move</b> WASD / left stick &nbsp; <b>Look</b> mouse (click to grab) / right stick<br>
-  <b>Cut</b> left mouse or J / X &nbsp; <b>Backstep</b> Shift / RT<br>
-  <b>T</b> held frames on/off &nbsp; <b>R</b> reset &nbsp; <b>Esc</b> free the mouse
+  <b>Move</b> WASD / left stick &nbsp; <b>Look</b> mouse, or hold right button and drag, or arrow keys / right stick<br>
+  <b>Cut</b> left mouse or J / X (press again to chain) &nbsp; <b>Backstep</b> Shift / RT<br>
+  <b>T</b> 24-frame look on/off &nbsp; <b>R</b> reset &nbsp; <b>Esc</b> free the mouse
 </div>
 <div id="state"></div>
 <script type="module" src="./main.js"></script>

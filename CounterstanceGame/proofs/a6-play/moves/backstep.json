@@ -1,5 +1,6 @@
 {
  "name": "backstep",
+ "fps": 60,
  "feet": "free",
  "driven": false,
  "loop": false,
@@ -9,29 +10,20 @@
    "frames": 1
   },
   {
-   "pose": "back_air",
-   "frames": 4,
+   "pose": "back_slide",
+   "frames": 17,
    "mark": "go"
   },
   {
-   "to": "back_land",
-   "frames": 2,
-   "ease": "out",
-   "mark": "land"
-  },
-  {
-   "pose": "back_land",
-   "frames": 2
-  },
-  {
    "to": "ready",
-   "frames": 7,
+   "frames": 18,
    "ease": "smooth",
    "mark": "recover"
   }
  ],
  "play": {
   "speed": -14.0,
-  "travel_frames": 4
+  "burst": 0.11,
+  "glide": 0.15
  }
 }
