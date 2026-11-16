@@ -35,4 +35,8 @@ for six days: "I didn't know that our repository wasn't being updated in realtim
 - Git only finds the repository from inside `D:\code\MeProjects\Counterstance`. To save: there, `git add CounterstanceGame/<your folder>`,
   commit, push. Add only your own folder; never `git add -A` (the old build's loose files are not yours).
 - Work here is committed and pushed as it is made. That is my reading of your words above, set against rule 2; strike it if it is wrong.
+- **Media is not on GitHub yet (2026-11-16).** Models, renders and videos here go through Git LFS, and GitHub refused them: "This
+  repository exceeded its LFS budget". Until you raise that budget, or say to keep media in ordinary git, commit text only (notes,
+  tools, data); a commit holding a `.png`, `.jpg`, `.mp4`, `.blend` or `.glb` cannot be pushed and blocks every push after it.
+  The media as it stood today is held locally at the tag `backup-consolidate-2026-11-16`.
 - Left out of git because they rebuild: Python environments, compiled output, the Blender profile, `.blend1` backups, Jolt's source.
