@@ -13,6 +13,10 @@ try{
  const offer=await H.page.evaluate(()=>Net.host()),answer=await G.page.evaluate(c=>Net.join(c),offer);await H.page.evaluate(c=>Net.accept(c),answer);
  await Promise.all(P.map(h=>h.page.waitForFunction(()=>Net.connected)));
  await H.page.evaluate(()=>{Game.start(1);Game.queue=[];Synergy.force=true;});await G.page.waitForFunction(()=>Game.mode==='arcade');
+ // (the guest's synergies are live 3 s of wall clock past the host's last beat, sent once a second from its frame: real play steps 60 times a
+ // second, this stepped harness between its evaluates, which under six workers left the host unstepped past 3 s and the guest's chain at 0
+ // to 2 of its 3 (5 of 5 runs, 2026-11-05); the first beat waited for, then held: the beat's own window is not what this checks)
+ for(let i=0;i<300&&!(await G.page.evaluate(()=>Synergy.live));i++){await H.page.evaluate(()=>__run(1/60));await new Promise(r=>setTimeout(r,100));}await G.page.evaluate(()=>{const o=Synergy.onNet.bind(Synergy);Synergy.onNet=(m)=>{const r=o(m);if(m&&m.k==='on')Synergy.toldUntil=Infinity;return r;};Synergy.toldUntil=Infinity;});
  const shot=async(k)=>{if(sheet)for(const [h,n] of [[H,'host'],[G,'guest']]){await h.page.evaluate(()=>{Game.banner=null;Prompt.cur=null;});await h.page.screenshot({path:`${sheet}/2026-10-29_synergy_${k}_${n}.png`});}};
  // --sheet: the Cut-in's frames, one at a time on both machines (FB-1175: the catch and one target land as its moments)
  const strip=async(k,n)=>{for(let i=1;i<=n;i++){await Promise.all(P.map(h=>h.page.evaluate(()=>__run(1/60))));await new Promise(r=>setTimeout(r,60));await shot(`${k}_f${String(i).padStart(2,'0')}`);}};
@@ -59,9 +63,12 @@ try{
  const want=await H.page.evaluate(()=>Synergy.chain);
  await H.page.evaluate(()=>{const e=__e;e.x=0;e.z=3;e.vx=e.vz=0;});await H.page.evaluate(()=>Net.onCounter());await G.page.evaluate(()=>Net.onCounter());await run(0.2);
  const mk=await H.page.evaluate(()=>({merged:Net.merged(),chain:Synergy.mergeChain}));
+ // (the merge lasts 7 s of wall clock, the Counters' blows a second of game time apart: under load the evaluates between them ran past it;
+ // the window held once it's made, then the guest's blow, which the host takes on arrival, waited for on the clock without stepping the game)
+ for(const h of P)await h.page.evaluate(()=>{if(Net.merged())Net.mergedUntil=performance.now()/1000+120;});
  await G.page.evaluate(()=>{window.__one=0;const o=Synergy.onNet.bind(Synergy);Synergy.onNet=(m)=>{if(m.k==='one')__one++;return o(m);};});
  const dmg=await H.page.evaluate(()=>{const e=__e;e.one=false;e.rel=null;e.state='idle';const h0=e.hp;e.takeHit({dmg:100,dir:[0,1],power:3,kind:'release'});const a=h0-e.hp;return a;});
- await G.page.evaluate((id)=>Net.remote.get(id).takeHit({dmg:100,dir:[0,1],power:3,kind:'release'}),id);if(sheet)await strip('one',18);else{await run(0.05);await shot('one');await run(0.25);}
+ await G.page.evaluate((id)=>Net.remote.get(id).takeHit({dmg:100,dir:[0,1],power:3,kind:'release'}),id);for(let i=0;i<100&&!(await H.page.evaluate(()=>!!__e.one)&&await G.page.evaluate(()=>__one>=1));i++)await new Promise(r=>setTimeout(r,100));if(sheet)await strip('one',18);else{await run(0.05);await shot('one');await run(0.25);}
  const two=await H.page.evaluate(()=>({one:!!__e.one}));const h3=await H.page.evaluate(()=>__e.hp);
  await H.page.evaluate(()=>{window.__h3=__e.hp;__e.takeHit({dmg:100,dir:[0,1],power:3,kind:'release'});});const third=await H.page.evaluate(()=>__h3-__e.hp);
  steps.mergedSizedByChain=mk.merged&&want>=1&&mk.chain===want&&Math.abs(dmg-100*(1.5+0.25*want))<1;

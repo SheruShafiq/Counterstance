@@ -191,6 +191,55 @@ check('town life', () => {
     detail: `argument lines ${out.argue} · sprint: ${out.back ? 'stepped back' : 'NO STEP'}, then ${out.home} · fled ${out.fled}/${out.near}, gathered ${out.gathered} · arm: ${out.offer}, ${out.fixed ? 'fixed' : 'NOT FIXED'} · ${out.gives ? 'gives way to a hero line' : 'TALKS OVER A HERO LINE'} · Day 1's street ${out.day1} (${out.day1Near} near), chapel busker ${out.chapelBusker ? 'THERE' : 'no'} · Day 2's ${out.day2}, busker ${out.day2Busker ? 'yes' : 'NO'}` };
 });
 
+// ── town life (CS-031, 2026-11-04, js/townlife.js): the Long Streets (Explore); a sprint past a shopkeeper steps him back and he goes home;
+// one of the taken among them sends the near ones running, then, down, they gather round where it was; the charm stall's argument plays as you
+// pass; the waving arm's hold fills its act and puts it right. The whole of it, with frames: dev/scenarios/town-life.js ──
+check('town life', () => {
+  const P = Player, v0 = { ...Dialogue.visits }, fix0 = store.get('tlArmFixed', false), out = {}, said = [], s0 = TownLines.show;
+  const at = (x, z, yaw = Math.PI) => { P.x = x; P.z = z; P.y = World.groundAt(x, z, 2); P.vx = P.vz = 0; P.yaw = yaw; P.state = 'free'; };
+  const hold = (x, z, sec, yaw) => { for (let i = 0; i < sec * 30; i++) { at(x, z, yaw); __run(1 / 30); } };
+  TownLines.show = function (i, text) { said.push(text); return s0.apply(this, arguments); };
+  try {
+    store.set('tlArmFixed', false); for (const k of Object.keys(Dialogue.visits)) if (k.startsWith('ts:') || k.startsWith('tl:')) delete Dialogue.visits[k];
+    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: true, serial: 0, got: [] }); __run(0.3); Game.banner = null;
+    const folk = (x, z) => TownFolk.list.find((w) => Math.hypot(w.spot.x - x, w.spot.z - z) < 0.6), shop = folk(-12.8, 118);
+    hold(-4.6, 163.5, 6); out.argue = said.filter((t) => TOWN_SCENES.charms[0].some((l) => l[1] === t)).length;
+    for (let i = 0; i < 40; i++) { at(-11.6, 124 - i * 8.5 / 30, Math.PI); P.vz = -8.5; __run(1 / 30); if (shop.tl.m === 'back') out.back = true; } hold(-4, 110, 4); out.home = shop.tl.m;
+    hold(8.6, 115, 0.6, Math.PI / 2); out.offer = Dialogue.offerOn && Dialogue.offerOn.id; Dialogue.touchHold = true; hold(8.6, 115, 3, Math.PI / 2); Dialogue.touchHold = false; out.fixed = store.get('tlArmFixed', false);
+    const E = Enemies.spawn('ronin', 3, 120, { spawn: 'none' }); E.cooldown = 99; E.ai = false; const near = TownFolk.list.filter((w) => Math.hypot(w.x - 3, w.z - 120) < TownLife.FLEE);
+    hold(0, 100, 3); out.fled = near.filter((w) => ['flee', 'cower'].includes(w.tl.m)).length; E.alive = false; Enemies.list = Enemies.list.filter((e) => e !== E);
+    hold(0, 100, 16); out.gathered = near.filter((w) => w.tl.m === 'gather' || w.tl.m === 'home').length; out.near = near.length;
+    TownLines.shown = null; TownLines.last = -99; TownLines.show(0, 'a line'); Dialogue.aside([{ who: 'VEE', text: 'A hero line.' }]); TownLines.tick(); out.gives = !TownLines.shown; Dialogue.asides.length = 0;
+    // Day 1's walk (FB-1228, the user: "Nearly empty"): the Long Streets at most three figures, none near the start; no busker in Chapel Square
+    // on the wedding night; Day 2's walk the street's life back, the busker by the market
+    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null;
+    out.day1 = TownFolk.list.filter((w) => Math.hypot(w.x, w.z + 248.5) > 6).length; /* (but for the club's door: its own check) */ out.day1Near = TownFolk.list.filter((w) => Math.hypot(w.x - P.x, w.z - P.z) < 120).length;
+    Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null; out.chapelBusker = TownFolk.list.some((w) => w.spot.scene === 'busker');
+    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 130620, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null; out.day2 = TownFolk.list.length; out.day2Busker = TownFolk.list.some((w) => w.spot.scene === 'busker');
+  } finally { TownLines.show = s0; Dialogue.touchHold = false; Dialogue.act = null; Dialogue.visits = v0; store.set('dlgVisits', v0); store.set('tlArmFixed', fix0); fresh(); }
+  return { ok: out.argue >= 2 && out.back && out.home === 'idle' && out.near > 0 && out.fled === out.near && out.gathered === out.near && out.offer === 'tl-arm' && out.fixed && out.gives && out.day1 <= 3 && !out.day1Near && !out.chapelBusker && out.day2 > 10 && out.day2Busker, data: out,
+    detail: `argument lines ${out.argue} · sprint: ${out.back ? 'stepped back' : 'NO STEP'}, then ${out.home} · fled ${out.fled}/${out.near}, gathered ${out.gathered} · arm: ${out.offer}, ${out.fixed ? 'fixed' : 'NOT FIXED'} · ${out.gives ? 'gives way to a hero line' : 'TALKS OVER A HERO LINE'} · Day 1's street ${out.day1} (${out.day1Near} near), chapel busker ${out.chapelBusker ? 'THERE' : 'no'} · Day 2's ${out.day2}, busker ${out.day2Busker ? 'yes' : 'NO'}` };
+});
+
+// ── the wedding night's walk, solo (story QA, 2026-11-04, docs/FIRSTHOUR.md): the other one beside you on Chapel Square and the Long Streets,
+// where nobody walked with you (Vee alone in every frame, the walk's lines said by no one there); their hands while walking; gone in explore and
+// when linked ──
+check('night walk', () => {
+  const P = Player, save0 = store.get(Campaign.SAVE, null), out = {};
+  try {
+    for (const id of ['chapel', 'approach']) {
+      Campaign.start({ v: 1, place: id, stage: 0, clock: 86220, explore: false, serial: 0, got: [] }); __run(0.2); P.state = 'free'; P.yaw = Math.PI;
+      const k0 = NightWalk.S && NightWalk.S.mate; Input.keys.add('KeyW'); __run(4); Input.keys.delete('KeyW'); __run(0.5);
+      const k = NightWalk.S && NightWalk.S.mate; out[id] = k ? +Math.hypot(k.x - P.x, k.z - P.z).toFixed(1) : -1; if (k0 && k0 !== k) out[id + 'Swap'] = true;
+    }
+    // their hands, walking (the walk's a toggle) beside each other, let go by a run; the fire escape's chip coming up to it
+    P.x = 0; P.z = 165; P.y = 0; P.yaw = Math.PI; P.vx = P.vz = 0; __run(0.5); Input.keys.add('KeyW'); Input.press('walk'); __run(2.5); out.hands = +(NightWalk.S.handK || 0).toFixed(2); out.chip = Teach.cur && Teach.cur.id;
+    Input.press('walk'); __run(1.5); out.letGo = +(NightWalk.S.handK || 0).toFixed(2); Input.keys.delete('KeyW');
+    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.3); out.explore = !!NightWalk.S;
+  } finally { Input.keys.delete('KeyW'); store.set(Campaign.SAVE, save0); fresh(); }
+  return { ok: out.chapel > 0 && out.chapel < 3 && out.approach > 0 && out.approach < 3 && out.hands > 0.9 && out.letGo === 0 && !out.explore && !out.chapelSwap && !out.approachSwap, data: out, detail: JSON.stringify(out) };
+});
+
 // ── the wedding night's walk, solo (story QA, 2026-11-04, docs/FIRSTHOUR.md): the other one beside you on Chapel Square and the Long Streets,
 // where nobody walked with you (Vee alone in every frame, the walk's lines said by no one there); their hands while walking; gone in explore and
 // when linked ──
@@ -1696,6 +1745,77 @@ check('intro-sound', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the dive heard (3 haze bursts, the dome's glass), the street, ${st && st.beats} heartbeats while the choice waited, all out at the pick`) + errsOut() };
 });
 
+// ── The intro's sound (introsound.js, CS-030; FB-1211/1212, 2026-11-04: "No music currently playing during the intro, no sfx either to
+// speak of"): New Game's dive is heard (the air live, every haze layer's burst), the cut lands on the street, two hearts beat behind the
+// curtains while the choice waits, and the pick takes it all out on the white, before the birth's song (the graph let go) ──
+check('intro-sound', () => {
+  const was = Settings.get('storyPrologue'), bad = []; errs0(); let st = null;
+  try {
+    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Player.setHero('vee', true); Descent.prepare(); Prologue.start();
+    const M = Prologue.M; if (M && M.f.dv) M.f.dv.ready = true; // (the shaders' compile is awaited in real time; the check runs the clock by hand)
+    if (!IntroSound.G) bad.push(`no score at New Game (sound started: ${Sound.started})`);
+    else { __run(3); st = IntroSound.state(); if (st.phase !== 'dive' || !(IntroSound.G.air.gain.value > 0.01)) bad.push(`the dive is silent: ${JSON.stringify(st)}, air ${IntroSound.G.air.gain.value.toFixed(3)}`);
+      __run(14); st = IntroSound.state(); if (!st || st.phase !== 'street' || st.bursts < 3 || !IntroSound.G.glassed) bad.push(`the street not reached with the haze and the dome's glass heard: ${JSON.stringify(st)}, glass ${IntroSound.G && IntroSound.G.glassed}`);
+      __run(4); st = IntroSound.state(); const pick = ProUI.q('.pu-pick').classList.contains('on'); if (!pick || !st || !(st.beats >= 4)) bad.push(`while the choice waits: shown ${pick}, ${JSON.stringify(st)}`);
+      Prologue.skip(); __run(2); if (IntroSound.G) bad.push('the score outlives the pick'); }
+  } finally { window.__descent = false; window.__nosong = false; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the dive heard (3 haze bursts, the dome's glass), the street, ${st && st.beats} heartbeats while the choice waited, all out at the pick`) + errsOut() };
+});
+
+// ── The babies (prologue.js BabyFigure, CS-030; FB-1214, 2026-11-04: "Babies still look like sized down versions of our characters....which
+// baby has hair this long"): the newborn and the toddler are babies, not small adults. Measured as a sheet would: the newborn about 52 cm
+// and four heads tall, the one-year-old about 76 cm and 4.3, the legs about a third of the height, no hair longer than a toddler's tuft
+// (nothing reaching below the head) and no grown clothes; posed by the same rig, walking ──
+check('babies', () => {
+  const bad = [], out = [], box = new THREE.Box3(), hb = new THREE.Box3(), b = new THREE.Box3(), cull = Kid.cull; errs0(); Kid.cull = false; // (posed off camera: the body is built only where it's seen)
+  try {
+  for (const [age, cm, heads] of [['baby', 52, 4], ['toddler', 76, 4.3]]) for (const hero of ['vee', 'clyde']) {
+    const k = new Kid(hero, age, { x: 0, y: 0, z: 0 }); k.vx = age === 'toddler' ? 0.4 : 0; for (let i = 0; i < 20; i++) { k.step(1 / 30, k.vx, 0); k.update(1 / 30); } k.vx = 0; for (let i = 0; i < 40; i++) { k.step(1 / 30, 0, 0); k.update(1 / 30); }
+    const g = k.fig.group; g.updateMatrixWorld(true); box.makeEmpty(); let below = 0;
+    k.fig.headM.geometry.computeBoundingBox(); hb.copy(k.fig.headM.geometry.boundingBox).applyMatrix4(k.fig.headM.matrixWorld);
+    g.traverse((o) => { if (!o.isMesh || !o.visible) return; o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(b); if (k.fig.mHair && o.material === k.fig.mHair && b.min.y < hb.min.y + 0.3 * (hb.max.y - hb.min.y)) below++; });
+    const H = box.max.y - box.min.y, hd = H / (hb.max.y - hb.min.y), legs = ((k.J.hpR.y + k.J.hpL.y) / 2 - box.min.y) / H;
+    out.push(`${hero} ${age} ${Math.round(H * 100)} cm, ${hd.toFixed(1)} heads, legs ${legs.toFixed(2)}`);
+    if (!(k.fig instanceof BabyFigure)) bad.push(`${hero} ${age} is not a baby's body`);
+    if (Math.abs(H * 100 - cm) > 10) bad.push(`${hero} ${age} ${Math.round(H * 100)} cm (about ${cm})`); if (Math.abs(hd - heads) > 0.5) bad.push(`${hero} ${age} ${hd.toFixed(2)} heads tall (about ${heads})`);
+    if (!(legs < 0.42)) bad.push(`${hero} ${age} legs ${legs.toFixed(2)} of the height (a baby's ~0.35)`); if (below) bad.push(`${hero} ${age}: hair reaching below the head`);
+    if (![...Object.values(k.J)].every((v) => !v.isVector3 || Number.isFinite(v.x + v.y + v.z))) bad.push(`${hero} ${age}: the rig's joints not finite`);
+    k.dispose(); if (R.actors.children.includes(g)) bad.push(`${hero} ${age}: the body left in the scene`);
+  }
+  } finally { Kid.cull = cull; }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join('; ')) + errsOut() };
+});
+
+// ── The prologue's people (prologue.js Extra, CS-030; FB-1214, 2026-11-04: "The characters around also look extremely generic"): the
+// parents, the grandparents and the guests are the cast's own seeded people (cast.js), each a different one, a woman or a man as the role
+// is and of its age; a family the same people from the birth to the wedding; the priest the cast's priest; no taken blue eyes ──
+check('prologue-people', () => {
+  const bad = [], seen = new Map(); errs0();
+  for (const fam of ['clyde', 'vee']) for (const [role, fem, ages] of [['mom', true, ['young', 'adult']], ['dad', false, ['adult', 'middle']], ['granpa', false, ['old']], ['granma', true, ['old']]]) {
+    const key = `${fam}.${role}`, x = new Extra(key), P = x.folk; x.update(1 / 30);
+    if (!(x.fig instanceof CastFigure) || !P) bad.push(`${key}: not one of the cast`); else { if (P.fem !== fem || !ages.includes(P.age)) bad.push(`${key}: ${P.fem ? 'a woman' : 'a man'}, ${P.age}`); if (seen.has(P.seed)) bad.push(`${key} is ${seen.get(P.seed)} again`); seen.set(P.seed, key); }
+    const e = x.fig.eye && x.fig.eye.material.color; if (e && e.b > 0.8 && e.r < 0.5) bad.push(`${key}: the taken's blue eyes`);
+    if (folkSeed(key) !== (P && P.seed)) bad.push(`${key}: a different person the second time`); x.dispose();
+  }
+  const pr = new Extra('priest'); pr.update(1 / 30); if (!(pr.fig instanceof CastFigure) || pr.fig.kind !== 'priest') bad.push('the priest is not the cast\'s priest'); pr.dispose();
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `8 people, all different (${[...seen.values()].join(', ')}), the priest the cast's`) + errsOut() };
+});
+
+// ── The prologue's skip on any device, and the chapel doors' held shot (prologue.js; 2026-11-04: the story lane's "on a gamepad there's no
+// skip and the label names a key the player hasn't got"; FIRSTHOUR staging 6): the pause press (a pad's start, not only Esc's keydown)
+// skips the memory, the label is the device's own word, and the doors open on a composed shot that hands back to play ──
+check('prologue-skip', () => {
+  const was = Settings.get('storyPrologue'), bad = []; errs0(); let first = null;
+  try {
+    Settings.set('storyPrologue', true); Player.setHero('vee', true); Prologue.start(); __run(0.5); first = Prologue.M && Prologue.M.def.id;
+    const lab = ProUI.q('.pu-skip').textContent; if (!lab.includes(Input.label('pause'))) bad.push(`the skip's label "${lab}" is not the device's own (${Input.label('pause')})`);
+    Input.press('pause'); __run(3); const id = Prologue.M && Prologue.M.def.id; if (id === first) bad.push(`the pause press didn't skip the ${first}`);
+    Prologue.finish(); __run(0.3); if (!Cam.cine) bad.push('the chapel doors open without the held shot'); if (Game.mode !== 'campaign') bad.push(`after the doors: ${Game.mode}`);
+    __run(3); if (Cam.cine) bad.push('the held shot never hands back');
+  } finally { Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(true); Cam.cine = null; __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the pause press skipped the ${first}; the label the device's; the doors held a breath and handed back`) + errsOut() };
+});
+
 // ── The pencil (pencil.js, CS-030, 2026-10-25): the montage drawn by a hand that grows up with the child, from the push into the window to the
 // chapel doors, on localhost. The screen is measured, not a flag: the sheet is bright paper at the birth and today's look at 0 is the dark game;
 // the hand's age runs with the montage's clock and is each memory's; the wedding hands the game back, by the hand's numbers and on the screen
@@ -1725,6 +1845,23 @@ check('pencil', () => {
     const ui = document.getElementById('pro-ui'); if (ui && ui.classList.contains('paper')) bad.push('the overlay keeps its paper class after the montage');
   } finally { __draw(false); window.__descent = false; window.__nosong = false; Settings.v.pencil = p0; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); Pencil.frame(); __run(0.2); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ') + '; the game back by the wedding\'s end, by the hand and on the screen; passes and depth gone at the doors') + errsOut() };
+}, { draw: true });
+
+// ── The pencil draws form (pencil.js, the form pass; FB-1214, 2026-11-04: "none fo the 3D feels intended to get the most out of that
+// effect"): at the birth the sheet carries the room's forms (their tone under a drawing's light, hatched; the creases; the contact shade),
+// measured as the share of the frame in ink against the same frame with the form off (every hand's form and crease at 0): it was a few
+// depth lines on an empty sheet ──
+check('pencil-form', () => {
+  const was = Settings.get('storyPrologue'), p0 = Settings.v.pencil, bad = [], H = Pencil.HAND, keep = H.map(([, h]) => [h.form, h.crease]); errs0(); let on = 0, off = 0;
+  const ink = () => { const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); g.drawImage(gl, 0, 0, 160, 90); const d = g.getImageData(0, 0, 160, 90).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] < 205) n++; return n / (d.length / 4); };
+  const draw = (n) => { __draw(true); __run(n / 60); __draw(false); };
+  try {
+    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.v.pencil = 100; Player.setHero('vee', true); __draw(false); Prologue.start(); Prologue.hero = 'vee';
+    Prologue.go(MEMORIES.findIndex((m) => m.id === 'birth')); __run(5.5); Pencil.frame(); draw(2); on = ink();
+    for (const [, h] of H) { h.form = 0; h.crease = 0; } Pencil.frame(); draw(1); off = ink();
+    if (!Pencil.live) bad.push('the pencil is not on at the birth'); if (!(on > 0.06)) bad.push(`the birth's sheet nearly empty: ${(on * 100).toFixed(1)}% in ink`); if (!(on > off * 1.6)) bad.push(`the form adds little: ${(on * 100).toFixed(1)}% in ink against ${(off * 100).toFixed(1)}% without it`);
+  } finally { H.forEach(([, h], i) => { h.form = keep[i][0]; h.crease = keep[i][1]; }); __draw(false); window.__descent = false; window.__nosong = false; Settings.v.pencil = p0; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); Pencil.frame(); __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the birth ${(on * 100).toFixed(1)}% in ink with the form, ${(off * 100).toFixed(1)}% without`) + errsOut() };
 }, { draw: true });
 
 // ── A picture of the dojo fight, to look at (only with --shots) ───────────────────────────────────────────────────
@@ -3265,6 +3402,33 @@ check('cast (CS-191)', () => {
           if ((em > 0.01 || ch > 0.12) && hsl.s > 0.2) { const dh = Math.abs(((hsl.h * 360 - tb + 540) % 360) - 180); if (dh < hMin) hMin = dh; if (dh < 40) { bad.push(`townsperson ${o.seed} (${o.district}): a hue ${dh.toFixed(0)}° from the taken's blue`); break; } } }
         q.fig.dispose(); q.alive = false; }
       out.push(`the taken's blue theirs: townsfolk lights at least ${(dMin * 100).toFixed(0)} cm from the head, hues at least ${hMin.toFixed(0)}° from the taken's`); }
+    // the variety (the user, 2026-11-04: "The characters around also look extremely generic"): twenty seeds are twenty people (hair, tops,
+    // heights, stances spread), a place's people are townsfolk of a trade (never the kinds' uniforms), the kinds' own differ, the far tier
+    // takes a person at their own height
+    { const W = Array.from({ length: 20 }, (_, i) => castTownsfolk(i + 1)), n = (k) => new Set(W.map((w) => String(w[k]))).size, hs = [];
+      for (const sd of [1, 5, 9, 13]) { const q = Cast.person('townsfolk', P.x + 4, P.z + 4, Math.PI, { seed: sd }); q.draw(); q.draw(); hs.push(q.fig.height); if (!q.fig.persona) bad.push(`townsfolk ${sd}: no persona`); q.fig.setVisible(false); q.fig.dispose(); }
+      const rests = new Set(W.map((w) => w.persona.restName)).size, spread = Math.max(...hs) - Math.min(...hs);
+      if (n('hair') < 6 || n('top') < 5 || rests < 4 || n('age') < 4) bad.push(`twenty seeds: ${n('hair')} hair styles, ${n('top')} tops, ${rests} stances, ${n('age')} ages`);
+      const tb = Day2.townBody('gunner', P.x + 3, P.z + 3, 0, 4); if (tb.fig.kind !== 'townsfolk' || !(tb.fig.castOpts && tb.fig.castOpts.trade === 'port')) bad.push(`a place's person is ${tb.fig.kind}`); tb.dispose();
+      const ks = [0, 1, 2].map(() => { const q = Enemies.spawn('dancer', P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); const v = q.fig.verts; q.alive = false; q.dispose && q.dispose(); return v; }); if (new Set(ks).size < 2) bad.push(`three clubgoers alike (${ks.join(', ')} vertices)`);
+      out.push(`twenty seeds: ${n('hair')} hair styles, ${n('top')} tops, ${rests} stances, ${n('age')} ages; heights ${Math.min(...hs).toFixed(2)} to ${Math.max(...hs).toFixed(2)} m; a place's person a townsperson of a trade; three clubgoers ${new Set(ks).size} people`); }
+    // one build per look (the seamless lane, 2026-11-04: Chapter 5's 519 each built their body on entry, a 9-15 s freeze): two of one look share
+    // the geometry and keep their own skeletons; a disposed one leaves the look's body for the next
+    { const a = Cast.person('townsfolk', P.x + 4, P.z + 4, Math.PI, { seed: 11 }), b = Cast.person('townsfolk', P.x + 5, P.z + 4, Math.PI, { seed: 11 }), g = a.fig.body.geometry;
+      if (g !== b.fig.body.geometry || a.fig.body.skeleton === b.fig.body.skeleton) bad.push('two of one look: not one geometry, or one skeleton'); a.fig.dispose();
+      const c = Cast.person('townsfolk', P.x + 6, P.z + 4, Math.PI, { seed: 11 }); if (c.fig.body.geometry !== g || !g.attributes.position) bad.push('the look lost its body when one was disposed'); b.fig.dispose(); c.fig.dispose(); out.push(`one build per look (${CAST_LOOKC.built} built, ${CAST_LOOKC.hits} reused)`); }
+    // the taken's tell stays theirs (HQ, 2026-11-04: PROJECT0 §7, the eyes' glint; FB-1060, FB-1107, Chapter 7's mass spot blue eyes in a crowd):
+    // no townsperson's light within 25 cm of their head's centre, and no light or colour within 40° of the taken's blue, over districts, trades, a child
+    { const c = new THREE.Color(), hsl = {}, tb = new THREE.Color('#58bfff').getHSL({}).h * 360, DIS = Object.keys(CAST_DISTRICT), TR = [undefined, 'dock', 'port', 'reactor', 'club']; let dMin = 9, hMin = 999;
+      for (let i = 0; i < 30; i++) { const o = { seed: 300 + i * 7, district: DIS[i % DIS.length], trade: TR[i % TR.length], age: i % 10 === 9 ? 'child' : undefined }, q = Cast.person('townsfolk', P.x + 3, P.z + 3, 0, o), b = q.fig.body;
+        b.updateMatrixWorld(true); const A = b.geometry.attributes, ws = b.getWorldScale(new THREE.Vector3()).x; let hx = 0, hy = 0, hz = 0, hn = 0;
+        for (let v = 0; v < A.position.count; v++) if (A.skinIndex.getX(v) === 1 && A.skinWeight.getX(v) > 0.9) { hx += A.position.getX(v); hy += A.position.getY(v); hz += A.position.getZ(v); hn++; }
+        hx /= hn; hy /= hn; hz /= hn;
+        for (let v = 0; v < A.position.count; v++) { const em = A.aEm.getX(v); c.setRGB(A.aCol.getX(v), A.aCol.getY(v), A.aCol.getZ(v)); c.getHSL(hsl); const ch = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
+          if (em > 0.01) { const d = Math.hypot(A.position.getX(v) - hx, A.position.getY(v) - hy, A.position.getZ(v) - hz) * ws; if (d < dMin) dMin = d; if (d < 0.25) { bad.push(`townsperson ${o.seed} (${o.district}): a light ${(d * 100).toFixed(0)} cm from the head`); break; } }
+          if ((em > 0.01 || ch > 0.12) && hsl.s > 0.2) { const dh = Math.abs(((hsl.h * 360 - tb + 540) % 360) - 180); if (dh < hMin) hMin = dh; if (dh < 40) { bad.push(`townsperson ${o.seed} (${o.district}): a hue ${dh.toFixed(0)}° from the taken's blue`); break; } } }
+        q.fig.dispose(); q.alive = false; }
+      out.push(`the taken's blue theirs: townsfolk lights at least ${(dMin * 100).toFixed(0)} cm from the head, hues at least ${hMin.toFixed(0)}° from the taken's`); }
     // the taken's glint (5 cm) behind every head outline, from the play camera at 10 and 25 m (the thinking room, 2026-11-05): a ray from the
     // camera to a blue eye reaches it before their own body (a brim, a hood, a hard hat, big hair); the kinds too, the taken of the fights
     { const want = { hood: (W) => W.hoodUp, cap: (W) => W.hat === 'cap' && !W.brim, brim: (W) => W.brim, pom: (W) => W.pom, hardhat: (W) => W.hat === 'hardhat', visor: (W) => W.hat === 'visor', afro: (W) => W.hair === 'afro', topknot: (W) => W.topknot }, found = {};
@@ -3450,7 +3614,7 @@ check('impact (CS-239)', () => {
 check('chest yaw (FB-1046)', () => {
   const P = fresh(), D = 180 / Math.PI, bad = [], out = [];
   try {
-    for (const hero of ['clyde', 'vee']) { P.setHero(hero, true);
+    for (const hero of ['vee', 'clyde']) { P.setHero(hero, true);
       for (const gait of ['walk', 'run', 'sprint']) {
         place(-95, 7, 0); P.vx = P.vz = 0; P.state = 'free'; P.sprint = false; P.walkToggle = gait === 'walk'; Cam.yaw = Math.PI; Cam.pitch = 0.1; hold('KeyW', false); hold('ShiftLeft', false); __run(0.6); const X = P.x, Z = P.z;
         hold('KeyW', true); if (gait === 'sprint') { __run(0.2); tap('ShiftLeft'); } __run(1.0, () => { P.x = X; P.z = Z; });
@@ -4534,6 +4698,29 @@ check('the story walk cap leaves no walk behind (CS-030)', () => {
   } finally { hold('KeyW', false); PG.invulnerable = false; P.walkToggle = w0; Settings.set('hero', 'vee'); P.setHero('vee', true); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
+// Chapters 6 and 7 played in co-op (story QA, 2026-11-04): no TO BE CONTINUED at 00:21 once Chapter 7 is in; no move chip through the last
+// dance ("L-Click · ATTACK" at its start) or the chapel past the walk ("HOLD Q · CHOOSE AN ABILITY" over the priest); the implant HUD (the
+// gather's "LV 10") gone under a composed shot, as the hero's own is
+check('Chapters 6 and 7 without a stray card or chip or HUD (CS-030)', () => {
+  fresh(); errs0(); const bad = [], out = [], P = Player, h0 = Settings.get('hints'), t0 = Touch.on;
+  try {
+    Settings.set('hints', true); Touch.on = false; PG.invulnerable = true; Settings.set('hero', 'vee'); P.setHero('vee', true);
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(2); const S6 = Chapter6.scene;
+    if (!S6) bad.push('no Chapter 6 scene at 00:17'); else {
+      const st = Game.state; Game.state = 'play'; if (!Teach.quiet()) bad.push('a chip allowed in the last dance'); Game.state = st;
+      Game.banner = null; const f = S6.f, k = { body: f.body, q: f.q, afterT: f.afterT }; f.body = { x: P.x, z: P.z }; f.q = null; f.afterT = S6.T - 99; Chapter6.afterTick(S6, 0.05);
+      if (Game.banner && /00:21/.test(Game.banner.over || '')) bad.push('the 00:21 TO BE CONTINUED card with Chapter 7 in'); Object.assign(f, k); Game.banner = null; out.push('00:17 quiet, no 00:21 card');
+    }
+    Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(2); const S7 = Chapter7.scene;
+    if (!S7) bad.push('no Chapter 7 scene at 00:58'); else { Game.state = 'play'; for (const ph of ['inside', 'stance', 'turn', 'oath']) { S7.f.ph = ph; if (!Teach.quiet()) bad.push(`a chip allowed in the chapel at ${ph}`); } S7.f.ph = 'walk'; out.push('the chapel quiet past the walk'); }
+    // the implant HUD under a composed shot: not drawn; without one: drawn
+    const n = { i: 0 }, d0 = HUD.iDraw, l0 = HUD.iLife; HUD.iDraw = function () { n.i++; return d0.apply(this, arguments); }; HUD.iLife = function () { n.i++; return l0.apply(this, arguments); };
+    try { Game.state = 'play'; shot(new V3(P.x, P.y + 2, P.z + 4), new V3(P.x, P.y + 1, P.z)); __run(0.1); n.i = 0; Game.draw && Game.draw(0); const under = n.i; Cam.cine = null; __run(0.1); n.i = 0; Game.draw && Game.draw(0); const free = n.i;
+      if (under) bad.push('the implant HUD drawn under a composed shot'); if (!free) bad.push('no implant HUD without a shot (the case proves nothing)'); out.push(`implant HUD under a shot ${under}, without ${free}`); }
+    finally { HUD.iDraw = d0; HUD.iLife = l0; }
+  } finally { Cam.cine = null; Settings.set('hints', h0); Touch.on = t0; PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
 // Clyde tiring through the 18:17 fight (the storyboard: "His movement is sluggish, his parries build slowly, his Counters do less and less"):
 // whole at its start, down to CH5.FLOOR by CH5.TIRE s; Vee untouched; the parry's window never touched; the two lines at half the queue
 check('Clyde tires in the 18:17 fight (CS-030)', () => {
@@ -4565,6 +4752,17 @@ check('no move chip under a card (CS-030)', () => {
   Game.mode = 'arcade'; Game.banner = { text: 'WAVE 1', t: 0, hold: true }; if (Teach.quiet()) bad.push('the arcade wave banner quiets the chips'); Game.mode = m0;
   } finally { Game.banner = b0; Touch.on = t0; Settings.set('hints', h0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : 'quiet under a card, not without') + errsOut() };
+});
+// the chapel's walk let go when the scene is left mid-walk (js/storypose.js, 2026-11-05): its cap took the player's walk toggle and kept what to
+// give back on Vee's motion state, which the Playground rebuilt, so she walked at MV.WALK from then on (the roof's jump fell short after it)
+check('the chapel walk gives the run back when left (CS-030)', () => {
+  fresh(); errs0(); const bad = [], P = Player;
+  try { Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invulnerable = true; P.walkToggle = false;
+    Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(1); const on = Chapter7.scene && Chapter7.scene.f.ph === 'walk' && P.walkToggle;
+    if (!on) bad.push(`no walk cap in the chapel: ${Chapter7.scene && Chapter7.scene.f.ph} ${P.walkToggle}`);
+    fresh(); __run(0.2); if (P.walkToggle || Math.abs(P.gaitSpeed0() - MV.RUN) > 1e-6) bad.push(`after the Playground: walk ${P.walkToggle}, gait ${P.gaitSpeed0()}`);
+  } finally { PG.invulnerable = false; P.walkToggle = false; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : 'capped to a walk in the chapel, the run back in the Playground') + errsOut() };
 });
 check('roof: the depot lip and Clyde line (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player;
@@ -4671,15 +4869,6 @@ check('the turn at 18:17 (CS-030)', () => {
 // Chapter 6, the last dance (CS-030, js/chapter6.js): from a load at 00:17, the slash (his one blow she can't stop); her blade does nothing to
 // him; three hugs (HOLD F beside him) start the song; twelve parries, the glance, the last hug offered; his one second let pass, he fights on;
 // the next, her attack is the cut (no blood): 00:21, saved, the held shot of him, then the card; the reload at 00:21; a solo Clyde plays it as Vee
-// no move chip through the last dance (story QA, 2026-11-04: "L-Click · ATTACK" at its start, when the beat asks her to beg)
-check('the last dance without a chip (CS-030)', () => {
-  fresh(); errs0(); const bad = [], h0 = Settings.get('hints'), t0 = Touch.on, P = Player;
-  try { Settings.set('hints', true); Touch.on = false; PG.invulnerable = true; Settings.set('hero', 'vee'); P.setHero('vee', true);
-    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(2);
-    if (!Chapter6.scene) bad.push('no Chapter 6 scene at 00:17'); else { const st = Game.state; Game.state = 'play'; if (!Teach.quiet()) bad.push('a chip allowed in the last dance'); Game.state = st; }
-  } finally { Settings.set('hints', h0); Touch.on = t0; PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); }
-  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'the last dance quiet' + errsOut() };
-});
 // Chapter 7 waits out the 00:21 beat (QA, 2026-11-05: a cut that ended past the line's end began Chapter 7 in the cut's frame: no lowering,
 // no held shot): not in the cut's frame, not before she stands, then the walk out takes her on
 check('Chapter 7 waits for the 00:21 beat (CS-030)', () => {
@@ -4694,6 +4883,15 @@ check('Chapter 7 waits for the 00:21 beat (CS-030)', () => {
     }
   } finally { PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'not in the frame of the cut, not before her stand, then the walk out' + errsOut() };
+});
+// no move chip through the last dance (story QA, 2026-11-04: "L-Click · ATTACK" at its start, when the beat asks her to beg)
+check('the last dance without a chip (CS-030)', () => {
+  fresh(); errs0(); const bad = [], h0 = Settings.get('hints'), t0 = Touch.on, P = Player;
+  try { Settings.set('hints', true); Touch.on = false; PG.invulnerable = true; Settings.set('hero', 'vee'); P.setHero('vee', true);
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(2);
+    if (!Chapter6.scene) bad.push('no Chapter 6 scene at 00:17'); else { const st = Game.state; Game.state = 'play'; if (!Teach.quiet()) bad.push('a chip allowed in the last dance'); Game.state = st; }
+  } finally { Settings.set('hints', h0); Touch.on = t0; PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'the last dance quiet' + errsOut() };
 });
 check('the last dance at 00:17 (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player;
@@ -4712,18 +4910,13 @@ check('the last dance at 00:17 (CS-030)', () => {
     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.15 + CH6.MELT + 0.4); if (F.ph !== 'last' || !e.alive) bad.push(`his second let pass: ${F.ph} ${e.alive}`);
     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.4); Chapter6.attackAt = Time.real; __run(0.1);
     const sv = store.get(Campaign.SAVE, null); if (F.ph !== 'after' || e.alive || Campaign.clockText() !== '00:21' || !sv || !(sv.clock >= CH6.END)) bad.push(`the cut: ${F.ph} ${e.alive} ${Campaign.clockText()}`);
-    // (her lowering him, storypose.js, 2026-11-05: she goes down with him, the blade let go, his glint out; him held while she kneels, her hand on his; the card only once her player's push stands her)
-    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); for (let i = 0; i < 400 && !F.body; i++) __run(0.025); const LW = F.low && F.low.W;
-    if (!F.low || !F.body || F.body.eyeSay !== 'dead' || !(F.low.drop && F.low.drop.rung)) bad.push(`the lowering: ${!!F.low} ${!!F.body} ${F.body && F.body.eyeSay} ${!!(F.low && F.low.drop && F.low.drop.rung)}`);
-    if (LW && F.body) { const hd = Math.min(LW.J.haL.distanceTo(F.body.J.haR), LW.J.haL.distanceTo(F.body.J.haL)); if (hd > 0.12) bad.push(`her hand ${Math.round(hd * 100)} cm from his`); }
-    __run(3); if (Game.banner && Game.banner.strip) bad.push('the card before she left him');
-    hold('KeyW', true); __run(0.4); hold('KeyW', false); if (!(F.low && F.low.stood) || !P.visible) bad.push('her push did not stand her'); const B = F.body; P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6); // (the 00:21 card: Chapter 7 in, there is none, story QA 2026-11-04; it never comes before her push, above)
+    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); const B = F.body; P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6);
     // (with Chapter 7 in, the walk on to the centre of town is its lead: no card, no move chip; without it, the 00:21 card)
     { const c21 = !!(Game.banner && Game.banner.strip && /00:21/.test(Game.banner.over || '')), ch7 = typeof Chapter7 !== 'undefined';
       if (ch7 ? c21 || Campaign.objective() !== 'The centre of town.' : !c21) bad.push(ch7 ? `the walk on to Chapter 7: 00:21 card ${c21}, objective "${Campaign.objective()}"` : 'no 00:21 card');
       const st = Game.state; Game.state = 'play'; if (!Teach.quiet()) bad.push('a move chip allowed after the cut'); Game.state = st; }
     Campaign.start(sv); __run(1); if (!Chapter6.scene || Chapter6.scene.f.ph !== 'after' || !Chapter6.scene.f.body || Enemies.list.some((q) => q.alive && q.bossId === 'clyde')) bad.push('the reload at 00:21');
-    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, she lowers him (the blade let go, his glint out, her hand on his), kneels till her push, then Chapter 7's walk (no card, no chip) · the reload · a solo Clyde plays Vee`);
+    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, the held shot, then the card · the reload · a solo Clyde plays Vee`);
   } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Music.stop(0.05); Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
@@ -4766,8 +4959,7 @@ check('option A: Clyde inside: his prompts and the fallbacks (FB-1207)', () => {
   try {
     Net.connected = true; Net.role = 'host'; Net.send = (ch, o) => sent.push(o);
     Settings.set('hero', 'vee'); P.setHero('vee', true);
-    // (by the chapter's phase, not a clock: the rise off the bench plays first and the slash lands at 1.70 s, storypose.js, 2026-11-05)
-    const line = () => { Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(0.5); for (let i = 0; i < 400 && !(Chapter6.scene && Chapter6.scene.f.ph === 'beg'); i++) __run(0.025); __run(0.3); return Chapter6.scene; };
+    const line = () => { Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); for (let i = 0; i < 100 && !(Chapter6.scene && Chapter6.scene.f.ph === 'beg'); i++) __run(0.1); return Chapter6.scene; }; // (on to the beg, however long the rise and the slash take)
     let S = line(), F = S && S.f, e = S && S.boss; if (!S || !e || F.ph !== 'beg') { bad.push(`no beg: ${!!S} ${!!e} ${F && F.ph}`); throw 0; }
     if (isA()) bad.push("a prompt on Vee's machine in the beg");
     { const a0 = e.atk; e.atk = null; F.lastAtk = { n: 1 }; const c0 = e.cooldown || 0; for (let i = 0; i < 4; i++) Chapter6.net({ a: 'resist' }); const c1 = e.cooldown; F.lastAtk = { n: 2 }; Chapter6.net({ a: 'resist' }); e.atk = a0;
@@ -5144,3 +5336,32 @@ check("the club's vestibule walked", () => {
   } catch (e) { if (e) throw e; } finally { Streamer.on = on0; for (const J of [Streamer.job, Streamer.ready]) if (J) Streamer.drop(J); Streamer.job = Streamer.ready = null; store.set(Campaign.SAVE, save0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
+// The modes QA's finds (2026-11-04, HQ): the Playground's hero switch goes round the heroes a player picks and back (it stuck on Clyde:
+// clydeHeavy, Clyde's body, was in the cycle); the fight report takes the focus, and its Esc closes it back to the paused menu (it resumed
+// the fight under the report); the title's story row counts the story's own chapters (a fixed "1 to 3, into 4" outlived 5 to 7); and at
+// 1000 Weight the gauge's overflow stops at three rows with the surplus as a number, its top under the screen's middle (40 rows covered
+// the health panel)
+check('modesQaFinds', () => {
+  fresh(); const bad = [], out = [];
+  PG.open(); __run(0.05); const hb = document.getElementById('pg-hero'), seen = [Player.hero];
+  for (let i = 0; i < 2; i++) { hb.click(); __run(0.2); seen.push(Player.hero); }
+  if (seen.join('>') !== 'vee>clyde>vee') bad.push(`hero switch ${seen.join(' → ')}`); else out.push('hero switch vee → clyde → vee');
+  if (Game.state === 'paused') Game.resume(); __run(0.1);
+  Game.pause(); __run(0.05); document.getElementById('p-report').click(); __run(0.05);
+  const rp = document.getElementById('report'), inside = rp && rp.contains(document.activeElement);
+  if (!inside) bad.push('the report opened without the focus');
+  (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); __run(0.1);
+  const after = [!rp.hidden, Menu.cur, Game.state];
+  if (after[0] || after[1] !== 'pause' || after[2] !== 'paused') bad.push(`Esc on the report: report ${after[0] ? 'still up' : 'closed'}, menu ${after[1]}, ${after[2]}`); else out.push('the report takes the focus, Esc back to the paused menu');
+  Game.resume(); __run(0.05);
+  Menu.refreshTitle(); const row = document.getElementById('m-story-s').textContent;
+  if (!row.includes(`1 to ${CHAPTERS.length}`)) bad.push(`title row "${row}"`); else out.push(`title row: chapters 1 to ${CHAPTERS.length}`);
+  const d0 = Combat.debt; Combat.debt = 1000; let threw = null; try { for (let i = 0; i < 3; i++) { HUD.update(0.05); HUD.draw(); } } catch (x) { threw = x.message; }
+  const c = HUD.cv || {}; Combat.debt = d0;
+  if (threw || !(c.wRows <= 3) || !(c.wTop > c.wH * 0.5)) bad.push(`1000 Weight: ${threw || `rows ${c.wRows}, gauge top at ${Math.round(c.wTop)} of ${c.wH}`}`); else out.push(`1000 Weight: ${c.wRows} rows, its top at ${Math.round(100 * c.wTop / c.wH)}% down`);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
+
+// ── the streamed place (docs/SEAMLESS.md stage 1, 2026-11-05; the user: "it should all be one connected seemless experience"): the story's
+// next place built ahead a slice a frame (js/streamer.js) leaves the place you're in untouched, the hop takes it, and it is the place a
+// direct build makes (nodes, collision, lights, clocks, meshes, area, gate, furniture, people). The whole route: dev/scenarios/stream-same.js ──

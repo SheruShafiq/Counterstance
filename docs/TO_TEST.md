@@ -49,11 +49,6 @@ turns away, inner lines where planes meet, a shade under every body. The dive: n
 babies (sweet, not eerie)? Do the families read as people? Is the pencil the drawing you want, too much hatching or too little? Is the
 dive now near the title's shot?
 
-## The club's door on Day 1 (2026-11-07; CS-035, FB-1224)
-
-New campaign, Day 1's Long Streets to their end. The street still empty, but outside the club's door, in its light, a smoker against the
-wall to the right and two talking to the left: people who stepped out. No queue. Judge: does the door feel like a place people go?
-
 ## The club's light after 00:17, and the room's edges (2026-11-07; CS-035, FB-1224)
 
 Before 00:17 the floor beyond the dance floor (by the door, the bar, under the balconies) is darker; the dance floor as it was. After
@@ -137,6 +132,22 @@ Production, the campaign, the sit at 00:16 into 00:17 (or a load at 00:17). Off 
 with no lean, turning to her on the spot, then spins a wheel kick into her: the hit lands as his leg comes round, then the fight. Judge:
 does the stand read wrong (taken), and does the wheel read as the blow that hits her?
 
+## The chapel doors and the skip (2026-11-04; CS-030)
+
+Production, New campaign. On a pad, Start skips a memory (the corner says the pad's own button). At the chapel doors at 23:57 the
+camera holds a wider, higher shot over the square for a breath, then glides back behind the two of you; moving releases it at once.
+Judge: is the breath long enough, and is the framing the one you want (the Heart isn't in it from the doors)?
+
+## The prologue's looks: the babies, the families, the pencil (2026-11-04; CS-030, FB-1214)
+
+Production, New campaign, solo. The birth: a real newborn (a round head, no neck, fat limbs, no hair) and around the pod his or her own
+family, distinct people (a mother, a father, two grandparents, each built and dressed their own way), the same four in the pews at the
+wedding, the cast's priest at the altar. First steps: two toddlers, his little cowlick and her sprout, in a furnished room. On the sheet
+every memory is now drawn with its forms: the walls and furniture shaded from the upper left in hatching that thickens as a surface
+turns away, inner lines where planes meet, a shade under every body. The dive: no banding or seams, darker. Judge: are the babies
+babies (sweet, not eerie)? Do the families read as people? Is the pencil the drawing you want, too much hatching or too little? Is the
+dive now near the title's shot?
+
 ## The intro, heard: New Game to the pick (2026-11-04; CS-030, FB-1211)
 
 Production, New campaign, solo (the dive is solo only). From the menu's press: the title's jump (its reversed swell) and its rising flight
@@ -173,6 +184,34 @@ the enemy now, not on its blade. The HUD's faint words are outlined and brighter
 (one press of F goes on a talk; in a fight, hold R-Click past a moment and let go: the guard stays up until the next R-Click, which
 parries; the same for a cut's charge, E's gather, the jump's charge, a sprint and the grapple's aim). Judge: do the three tells read at a
 glance and keep the fight's look, is the hint under the enemy still easy to see, and does the latch feel like a hold you never drop?
+
+
+## The town, lived in: people who react, the small scenes, the doors on Day 3 (2026-11-04; CS-031)
+
+Production, New campaign (or Explore: Chapel Square, the Long Streets). Chapel Square: the busker by the stairs on the right, his quiet
+plucked tune growing as you walk up; HOLD F · GIVE A COIN. The Long Streets: walk past the charm stall at z 160 (the argument over the two
+of them); sprint past a shopkeeper (a step back, "Oi!"); stand in front of one (the head comes round); HOLD F · BUY NOODLES at the kitchen,
+HOLD F · FIX THE ARM at the man whose arm waves. Day 3, the port: voices behind its staff doors. Chapter 5's road: voices behind the shutters, and the two of them naming their customers.
+For your ear (the harness is muted): the busker plays the title's hook (devil 1) on a plucked string, his bass the devil cell; the coin rings. Judge: does the busker's tune belong (too much, too little), do the reactions read or feel busy, and is the door voices' warm text right?
+Settings → The look → Townsfolk react turns it all off.
+
+## The intro, heard: New Game to the pick (2026-11-04; CS-030, FB-1211)
+
+Production, New campaign, solo (the dive is solo only). From the menu's press: the title's jump (its reversed swell) and its rising flight
+carry on down the dive, the air louder and brighter with the speed, a burst of fire at each of the three haze layers, the crack and the
+ringing shards of Pod Row's dome, the whoosh of the pull-up. Then the street: a low hum, two heartbeats behind the curtains drifting in and
+out of step, a cold low chord, a music box finding the lullaby's first notes. Point at a window: its heart comes forward. Pick: a swell into
+the white, a second of silence, then Juvenile Affection. Judge: does the dive feel fast and dangerous, is the street quiet enough, are the
+hearts a good idea or too much?
+
+## The people around you: every one their own (2026-11-04; CS-191)
+
+Production, the campaign, anywhere with people: Pod Row's street and the garage on Day 2, Chapel Square, the Long Streets, Chapter 5's road
+(519 of them), Chapter 7's town. You said "The characters around also look extremely generic": now no two alike. Old and young (1.5 to
+1.9 m), heavy and thin, a stoop or a straight back; hoods, bobs, buns, quiffs, caps, beanies, hard hats, headphones; puffers, work vests,
+coveralls, dusters, skirts; hands in pockets, arms crossed, a hand on a hip, a phone, hands behind; one small implant light each, in the
+district's colours. The dock crews, the police and the rest keep their shapes in a fight but are each a person. Judge from the play camera:
+does a crowd read as Tombaugh's people, not clones? Which looks are wrong for the world?
 
 ## The story's four poses: her open arms, the embrace, her trailing walk, his standing corpse (2026-11-04; CS-030)
 

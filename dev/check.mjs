@@ -350,7 +350,10 @@ else if (!ONLY && !flag('--no-coop') && (!PART || PART.startsWith('coop'))) for 
 else if (CHANGED && !flag('--no-coop')) coopJobs.push(...CHANGED.coop); // (--changed: the co-op scripts the changed files are read by)
 const coopName = (f) => 'coop ' + f.replace('-coop.mjs', '');
 const coopRow = ({ f, e, out, err, ms }) => {
-  try { if (e) throw Object.assign(e, { stderr: err }); const j = JSON.parse(out.slice(out.indexOf('{')));
+  // (a script that printed its JSON and exited 1 says its failed steps, not "Command failed": 2026-11-05, 'coop synergy' failed two landings
+  // with only that)
+  let j0 = null; try { j0 = JSON.parse(out.slice(out.indexOf('{'))); } catch (x) { /* no JSON: the error below */ }
+  try { if (e && !j0) throw Object.assign(e, { stderr: err }); const j = j0 || JSON.parse(out.slice(out.indexOf('{')));
     // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })
     // (a run whose steps all passed but whose pages threw says its first error, not just "ok": 2026-10-29, the story's day2-coop read "failed: ok")
     const steps = j.checks ? j.checks.length : Object.values(j).filter((v) => typeof v === 'boolean').length, bad = Object.entries(j).filter(([k, v]) => v === false).map(([k]) => k), errs = (j.errors || []).flat();
