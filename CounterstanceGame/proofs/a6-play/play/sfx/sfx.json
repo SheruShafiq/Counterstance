@@ -1,0 +1,61 @@
+{
+ "whoosh": [
+  "whoosh_0.wav",
+  "whoosh_1.wav",
+  "whoosh_2.wav"
+ ],
+ "hit": [
+  "hit_0.wav",
+  "hit_1.wav",
+  "hit_2.wav"
+ ],
+ "step": [
+  "step_0.wav",
+  "step_1.wav",
+  "step_2.wav",
+  "step_3.wav"
+ ],
+ "skid": [
+  "skid_0.wav",
+  "skid_1.wav"
+ ],
+ "push": [
+  "push_0.wav",
+  "push_1.wav"
+ ],
+ "clang": [
+  "clang_0.wav",
+  "clang_1.wav"
+ ],
+ "coil": [
+  "coil_0.wav",
+  "coil_1.wav"
+ ],
+ "strike": [
+  "strike_0.wav",
+  "strike_1.wav",
+  "strike_2.wav"
+ ],
+ "tick": [
+  "tick_0.wav",
+  "tick_1.wav"
+ ],
+ "red": [
+  "red_0.wav",
+  "red_1.wav"
+ ],
+ "release": [
+  "release_0.wav",
+  "release_1.wav",
+  "release_2.wav"
+ ],
+ "thud": [
+  "thud_0.wav",
+  "thud_1.wav",
+  "thud_2.wav"
+ ],
+ "air": [
+  "air_0.wav",
+  "air_1.wav"
+ ]
+}

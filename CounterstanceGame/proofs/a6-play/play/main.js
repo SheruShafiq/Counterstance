@@ -373,6 +373,7 @@ function readInput(dt) {
   if (pressed.has('KeyT')) S.stepped = !S.stepped;
   if (pressed.has('KeyF')) S.flashes = !S.flashes;
   if (pressed.has('KeyM')) sound.mute(!sound.muted);
+  if (pressed.has('KeyN')) sound.set = sound.set === 'fal' ? 'made' : 'fal';   // the two sets of sounds, to hear one beside the other
   if (pressed.has('KeyR')) { hero.position.set(0, 0, 0); S.yaw = 0; S.camYaw = 0; S.vel.set(0, 0, 0); S.kill = null; S.pivot = 0; S.burst = 0; S.camAt.copy(hero.position); enter('idle', 0.1); respawn(); }
   pressed.clear();
   const f = new THREE.Vector3(Math.cos(S.camYaw), 0, -Math.sin(S.camYaw)), r = new THREE.Vector3(Math.sin(S.camYaw), 0, Math.cos(S.camYaw));
@@ -810,7 +811,7 @@ function tick(dt) {                                                  // one step
   rim.position.copy(hero.position).add(new THREE.Vector3(8, 5, -4));
   rim.target.position.copy(hero.position);
   renderer.render(scene, camera);
-  stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   sound ${sound.muted ? 'off' : 'on'}`;
+  stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   sound ${sound.muted ? 'off' : sound.set === 'fal' && sound.loaded ? 'on, new (fal)' : 'on, old (made here)'}`;
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 window.__game = { S, F, meta, keys, pressed, enter, tick, startKill, hit, respawn, steps, TUNE, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; }, get soft() { return soft; }, get life() { return life; } };

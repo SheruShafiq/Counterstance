@@ -14,6 +14,12 @@ const TURN = 0.42;                                   // the model has the handle
                                                      // this much toward the little finger and the sword keeps its line, so the handle lies across the palm
 const LEFT_AT = -0.115;                              // the left hand's place on the handle, metres from the right palm toward the pommel
 const N = 20;                                        // a shape: 4 fingers x 3 joints, 4 spreads, 4 for the thumb
+// Her chest, as far as her arms are concerned: balls that ride on the spine. [bone, where from that bone's place at rest, radius]
+// Measured off the model: the front of her chest is 19 to 20 cm in front of her spine at its fullest, the belly 15 to 17.
+const CHEST = [['spine_03', [0.055, 0.015, 0.09], 0.095], ['spine_03', [-0.045, 0.015, 0.09], 0.095], ['spine_02', [0.006, -0.015, 0.05], 0.1], ['spine_01', [0.007, -0.01, 0.03], 0.1]];
+const ARM = [0.05, 0.038];                           // half the thickness of her upper arm in its rolled sleeve, and of her forearm
+const GIVE = 0.012;                                  // cloth and flesh give this much: an arm may lie that deep on her chest
+const SOFT = 0.018;                                  // an elbow is only swung for an arm deeper than this, and only until it is no deeper (so nothing moves at a stand)
 
 // A shape: each finger's three joints (radians of curl), each finger's spread, and the thumb: across the palm, lifted out of the
 // palm, then its two outer joints (below zero they tuck toward the palm, above zero they fold back down over a handle).
@@ -26,6 +32,7 @@ export const SHAPES = {
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const turn = (axis, a) => new THREE.Quaternion().setFromAxisAngle(axis, a);
+const V = () => new THREE.Vector3(), Qn = () => new THREE.Quaternion();
 
 class Hand {
   constructor(bones, side, sword) {
@@ -153,37 +160,152 @@ export class Hands {
     this.mix = new Float32Array(N);
     this.a = new THREE.Vector3(); this.b = new THREE.Vector3();
     this.saved = [];
+    const sk = actor.skinned[0].skeleton;
+    this.chest = CHEST.map(([name, at, r]) => {
+      const inv = sk.boneInverses[sk.bones.findIndex((b) => b.name === name)];
+      return { bone: actor.bones[name], at: new THREE.Vector3().setFromMatrixPosition(inv.clone().invert()).add(new THREE.Vector3(...at)).applyMatrix4(inv), r };
+    });
+    this.swivel = { l: 0, r: 0 };                                     // how far each elbow is swung round, radians
+    this.twist = 0;                                                   // how far her chest is turned into a two-handed hold, radians
   }
 
-  // The left hand, put on the handle. The clips bring it near (they were made to, but the two hands' shapes collide in the
-  // solver and it stops 4 to 20 cm short), so the page finishes the reach: the hand is turned the least it needs to lie along
-  // the handle, set on its place, and the arm's two bones are bent and swung to carry it there. w: how much of the way.
-  reach(w) {
-    const B = this.actor.bones, up = B.upperarm_l, lo = B.lowerarm_l, hand = this.l.hand, V = () => new THREE.Vector3(), Qn = () => new THREE.Quaternion();
-    const col = B.clavicle_l;
-    this.saved = [col, up, lo, hand].map((b) => [b, b.quaternion.clone()]);
-    const world = (bone, R) => { const P = bone.parent.getWorldQuaternion(Qn()); bone.quaternion.premultiply(P.clone().invert().multiply(R).multiply(P)); };
-    const S = up.getWorldPosition(V()), E = lo.getWorldPosition(V()), H = hand.getWorldPosition(V()), Q0 = hand.getWorldQuaternion(Qn());
-    const line = this.r.along.clone().transformDirection(this.r.hand.matrixWorld);
-    const Q = Qn().setFromUnitVectors(this.l.along.clone().applyQuaternion(Q0).normalize(), line).multiply(Q0);
-    // The hand may sit anywhere round the handle: take the side its wrist is already on, so the arm has least to do.
-    const p0 = this.l.palm.clone().applyQuaternion(Q).negate(), want = H.clone().sub(this.a);
-    p0.addScaledVector(line, -p0.dot(line)); want.addScaledVector(line, -want.dot(line));
-    if (p0.lengthSq() > 1e-8 && want.lengthSq() > 1e-8) Q.premultiply(Qn().setFromAxisAngle(line, Math.atan2(line.dot(p0.clone().cross(want)), p0.dot(want))));
-    const to = H.clone().lerp(this.a.clone().sub(this.l.palm.clone().applyQuaternion(Q)), w);      // where the wrist goes
-    const a = S.distanceTo(E), b = E.distanceTo(H), far = S.distanceTo(to) - (a + b) * 0.98;
-    if (far > 0) {                                                     // out of the arm's reach: the shoulder comes forward to help, as a shoulder does
+  keep(b) { if (!this.saved.some(([x]) => x === b)) this.saved.push([b, b.quaternion.clone()]); }   // a bone as it was, to put back before the next pose
+  world(bone, R) { const P = bone.parent.getWorldQuaternion(Qn()); bone.quaternion.premultiply(P.clone().invert().multiply(R).multiply(P)); }   // turn a bone by a turn given in the world
+  balls() { return this.chest.map((b) => [b.at.clone().applyMatrix4(b.bone.matrixWorld), b.r]); }
+  // How deep an arm is in her chest: shoulder, elbow, wrist. The shoulder's end is joined to the chest and the wrist is where it
+  // has to be, so it is the stretch between that is measured.
+  deep(balls, S, e, H) {
+    const a = S.clone().lerp(e, 0.5), b = e.clone().lerp(H, 0.75), seg = new THREE.Line3(), c = V();
+    let worst = -1;
+    for (const [at, r] of balls) {
+      worst = Math.max(worst, r + ARM[0] - seg.set(a, e).closestPointToPoint(at, true, c).distanceTo(at));
+      worst = Math.max(worst, r + ARM[1] - seg.set(e, b).closestPointToPoint(at, true, c).distanceTo(at));
+    }
+    return worst;
+  }
+  // The same, at the best place the elbow could be for a wrist at T (elbows do not go above the shoulder).
+  least(balls, S, T, a, b, up) {
+    const n = T.clone().sub(S), d = Math.max(Math.abs(a - b) + 1e-3, Math.min(n.length(), (a + b) * 0.999));
+    n.normalize();
+    const x = (a * a - b * b + d * d) / (2 * d), rho = Math.sqrt(Math.max(0, a * a - x * x));
+    const u = (Math.abs(n.dot(up)) > 0.95 ? new THREE.Vector3(1, 0, 0) : up).clone().cross(n).normalize(), v = n.clone().cross(u);
+    const c = S.clone().addScaledVector(n, x), H = S.clone().addScaledVector(n, d);
+    let best = Infinity;
+    for (let i = 0; i < 12; i++) {
+      const e = c.clone().addScaledVector(u, rho * Math.cos(i * Math.PI / 6)).addScaledVector(v, rho * Math.sin(i * Math.PI / 6));
+      if (e.clone().sub(S).dot(up) < 0.04) best = Math.min(best, this.deep(balls, S, e, H));
+    }
+    return best;
+  }
+
+  // An arm kept out of her chest. The wrist stays where it is and the hand keeps facing the way it faces; only the elbow swings
+  // round the line from shoulder to wrist, the least it needs to for the upper arm and the forearm to clear her chest.
+  clear(side, dt) {
+    const B = this.actor.bones, up = B['upperarm_' + side], lo = B['lowerarm_' + side], hand = B['hand_' + side];
+    const S = up.getWorldPosition(V()), e0 = lo.getWorldPosition(V()).sub(S), H = hand.getWorldPosition(V()), n = H.clone().sub(S);
+    if (n.lengthSq() < 1e-6) return;
+    n.normalize();
+    const balls = this.balls(), B0 = this.actor.bones, high = B0.neck_01.getWorldPosition(V()).sub(B0.spine_02.getWorldPosition(V())).normalize();
+    const into = (phi) => {                                           // how deep, with the elbow swung this far (an elbow lifted above the shoulder counts as no answer)
+      const e = e0.clone().applyAxisAngle(n, phi), lift = e.dot(high) - 0.04;
+      return Math.max(this.deep(balls, S, S.clone().add(e), H), phi !== 0 && lift > 0 ? SOFT + 0.01 + lift : -1);
+    };
+    let want = 0, least = into(0);
+    if (least > SOFT) {
+      search: for (let a = 0.08; a <= 2.6; a += 0.08) for (const sg of this.swivel[side] < 0 ? [-1, 1] : [1, -1]) {
+        const d = into(sg * a);
+        if (d <= SOFT) {                                              // clear: find where between this and the last try it came clear
+          let x = sg * (a - 0.08), y = sg * a;
+          for (let i = 0; i < 5; i++) { const m = (x + y) / 2; if (into(m) <= SOFT) y = m; else x = m; }
+          want = y; break search;
+        }
+        if (d + 0.03 * a < least) { least = d + 0.03 * a; want = sg * a; }   // nothing clears: the least bad, not far round
+      }
+    }
+    const phi = this.swivel[side] += (want - this.swivel[side]) * Math.min(1, 24 * dt);
+    if (Math.abs(phi) < 1e-3) return;
+    const hq = hand.getWorldQuaternion(Qn());
+    this.keep(up); if (side === 'l' || !this.r.was) this.keep(hand);
+    this.world(up, Qn().setFromAxisAngle(n, phi));
+    hand.quaternion.copy(lo.getWorldQuaternion(Qn()).invert().multiply(hq));
+  }
+
+  // An arm's wrist carried to a place, the hand left facing a given way: the two bones are bent and swung, and when the place is
+  // out of the arm's reach the shoulder comes forward to help, as a shoulder does. Gives back what it could not reach.
+  carry(side, to, Qw) {
+    const B = this.actor.bones, col = B['clavicle_' + side], up = B['upperarm_' + side], lo = B['lowerarm_' + side], hand = B['hand_' + side];
+    this.keep(col); this.keep(up); this.keep(lo); if (side === 'l' || !this.r.was) this.keep(hand);
+    const S = up.getWorldPosition(V()), E = lo.getWorldPosition(V()), H = hand.getWorldPosition(V());
+    const a = S.distanceTo(E), b = E.distanceTo(H), far = S.distanceTo(to) - Math.max((a + b) * 0.98, S.distanceTo(H));   // further than the arm already is, and than it can go
+    if (far > 0) {
       const C = col.getWorldPosition(V()), cs = S.clone().sub(C), ct = to.clone().sub(C).normalize(), len = cs.length();
       const swing = Qn().setFromUnitVectors(cs.normalize(), ct), ang = 2 * Math.acos(Math.min(1, Math.abs(swing.w)));
-      if (ang > 1e-4) world(col, Qn().slerp(swing, Math.min(1, Math.min(0.5, 1.4 * far / len) / ang)));
+      if (ang > 1e-4) this.world(col, Qn().slerp(swing, Math.min(1, Math.min(0.5, 1.4 * far / len) / ang)));
       up.getWorldPosition(S); lo.getWorldPosition(E); hand.getWorldPosition(H);
     }
     const d = Math.max(Math.abs(a - b) + 1e-3, Math.min((a + b) * 0.999, S.distanceTo(to)));
     const es = S.clone().sub(E).normalize(), eh = H.clone().sub(E).normalize(), n = es.clone().cross(eh);
-    if (n.lengthSq() > 1e-8) world(lo, Qn().setFromAxisAngle(n.normalize(), Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b)))) - es.angleTo(eh)));
-    world(up, Qn().setFromUnitVectors(hand.getWorldPosition(V()).sub(S).normalize(), to.clone().sub(S).normalize()));
-    hand.quaternion.copy(lo.getWorldQuaternion(Qn()).invert().multiply(Q0.slerp(Q, w)));
-    this.short = hand.getWorldPosition(V()).distanceTo(to);            // what the arm could not reach
+    if (n.lengthSq() > 1e-8) this.world(lo, Qn().setFromAxisAngle(n.normalize(), Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b)))) - es.angleTo(eh)));
+    this.world(up, Qn().setFromUnitVectors(hand.getWorldPosition(V()).sub(S).normalize(), to.clone().sub(S).normalize()));
+    hand.quaternion.copy(lo.getWorldQuaternion(Qn()).invert().multiply(Qw));
+    return hand.getWorldPosition(V()).distanceTo(to);
+  }
+
+  // Where the left hand goes to hold the handle: turned the least it needs to lie along it, on the side of the handle its wrist
+  // is already on, so the arm has least to do.
+  goal() {
+    const hand = this.l.hand, H = hand.getWorldPosition(V()), Q0 = hand.getWorldQuaternion(Qn());
+    this.r.hand.updateWorldMatrix(true, false);
+    this.a.copy(this.r.palm).addScaledVector(this.r.along, LEFT_AT).applyMatrix4(this.r.hand.matrixWorld);
+    const line = this.r.along.clone().transformDirection(this.r.hand.matrixWorld);
+    const Q = Qn().setFromUnitVectors(this.l.along.clone().applyQuaternion(Q0).normalize(), line).multiply(Q0);
+    const p0 = this.l.palm.clone().applyQuaternion(Q).negate(), want = H.clone().sub(this.a);
+    p0.addScaledVector(line, -p0.dot(line)); want.addScaledVector(line, -want.dot(line));
+    if (p0.lengthSq() > 1e-8 && want.lengthSq() > 1e-8) Q.premultiply(Qn().setFromAxisAngle(line, Math.atan2(line.dot(p0.clone().cross(want)), p0.dot(want))));
+    return { H, Q0, Q, to: this.a.clone().sub(this.l.palm.clone().applyQuaternion(Q)) };
+  }
+
+  // Her shoulders turn into a two-handed hold. The clips leave her chest square while the left hand has to come 15 to 20 cm
+  // across her body to the handle, and an arm that long can only get there through her chest. So her chest turns toward the
+  // handle, the least that lets the left arm come round the front of her; her sword arm is set again so the sword stays exactly
+  // where the clip put it, and her neck turns back so her head stays where it was looking.
+  // fit: how far her chest would have to turn for the hold, and whether the hold can be had at all (1) or not (0): where even
+  // the most she can turn leaves the arm in her chest, the left hand lets go and the cut is finished with one hand.
+  fit() {
+    const B = this.actor.bones, O = B.spine_02.getWorldPosition(V()), axis = B.neck_01.getWorldPosition(V()).sub(O).normalize();
+    const Sl = B.upperarm_l.getWorldPosition(V()), El = B.lowerarm_l.getWorldPosition(V()), a = Sl.distanceTo(El), b = El.distanceTo(this.l.hand.getWorldPosition(V()));
+    const Sr = B.upperarm_r.getWorldPosition(V()), Er = B.lowerarm_r.getWorldPosition(V()), Pr = this.r.hand.getWorldPosition(V()), armR = Sr.distanceTo(Er) + Er.distanceTo(Pr);
+    const T = this.goal().to, balls = this.balls();
+    const seen = (p, th) => p.clone().sub(O).applyAxisAngle(axis, -th).add(O);   // her chest turned by th is the same as the place turned back by th, seen from her chest
+    const cost = (th) => (Sr.distanceTo(seen(Pr, th)) > armR * 0.985 + 0.03 ? 9 : this.least(balls, Sl, seen(T, th), a, b, axis));   // 9: the sword arm could not hold the sword where it is
+    const sg = Sl.distanceTo(seen(T, 0.1)) < Sl.distanceTo(seen(T, -0.1)) ? 1 : -1;   // only the way that brings the left shoulder toward the handle
+    let th = 0, least = cost(0);
+    if (least > GIVE) for (let m = 0.04; m <= 0.57; m += 0.04) {
+      const d = cost(sg * m);
+      if (d <= GIVE) {
+        let x = sg * (m - 0.04), y = sg * m;
+        for (let k = 0; k < 4; k++) { const h = (x + y) / 2; if (cost(h) <= GIVE) y = h; else x = h; }
+        th = y; least = GIVE; break;
+      }
+      if (d < least) { least = d; th = sg * m; }
+    }
+    const t = Math.max(0, Math.min(1, (least - GIVE) / 0.02));
+    return { th, can: 1 - t * t * (3 - 2 * t) };
+  }
+  square(want, dt) {
+    const B = this.actor.bones, th = this.twist += (want - this.twist) * Math.min(1, 14 * dt);
+    if (Math.abs(th) < 1e-3) return;
+    const axis = B.neck_01.getWorldPosition(V()).sub(B.spine_02.getWorldPosition(V())).normalize();
+    const Pr = this.r.hand.getWorldPosition(V()), Qr = this.r.hand.getWorldQuaternion(Qn());
+    for (const [name, k] of [['spine_02', 0.5], ['spine_03', 0.5], ['neck_01', -1]]) { this.keep(B[name]); this.world(B[name], Qn().setFromAxisAngle(axis, th * k)); }
+    this.pulled = this.carry('r', Pr, Qr);                             // how far the sword hand was moved by it (it should not be)
+  }
+
+  // The left hand, put on the handle. The clips bring it near (they were made to, but the two hands' shapes collide in the
+  // solver and it stops 4 to 20 cm short), so the page finishes the reach. w: how much of the way.
+  reach(w) {
+    const g = this.goal();
+    this.short = this.carry('l', g.H.clone().lerp(g.to, w), g.Q0.slerp(g.Q, w));   // what the arm could not reach
   }
   // left: the free hand's shape by name. right: null for the grip, or a shape's name when the sword has left the hand.
   undo() { this.r.undo(); this.l.undo(); for (const [b, q] of this.saved) b.quaternion.copy(q); this.saved = []; }
@@ -191,7 +313,7 @@ export class Hands {
     const k = Math.min(1, 16 * dt), held = !right && this.sword.parent === this.r.hand;
     this.r.turnWrist(1);
     this.r.set(held ? this.r.grip : SHAPES[right || 'relax'], k);
-    let w = 0;
+    let w = 0, th = 0; this.can = 1;
     if (held) {                                                       // the left hand closes as its palm comes to its place on the handle
       this.r.hand.updateWorldMatrix(true, false); this.l.hand.updateWorldMatrix(true, false);
       this.a.copy(this.r.palm).addScaledVector(this.r.along, LEFT_AT).applyMatrix4(this.r.hand.matrixWorld);
@@ -199,11 +321,14 @@ export class Hands {
       this.gap = this.a.distanceTo(this.b);
       w = Math.max(0, Math.min(1, (0.36 - this.gap) / 0.13));
       w = w * w * (3 - 2 * w);
+      if (w > 1e-3) { const f = this.fit(); th = f.th; w *= f.can; this.can = f.can; }
     }
-    w = this.onHandle += (w - this.onHandle) * Math.min(1, (w > this.onHandle ? 30 : 9) * dt);   // quick to take hold, slower to let go
+    w = this.onHandle += (w - this.onHandle) * Math.min(1, (w > this.onHandle ? 30 : this.can < 0.5 ? 26 : 9) * dt);   // quick to take hold, slower to let go, quick again when the hold cannot be had
+    this.square(th * w, dt);
     if (held && w > 1e-3) this.reach(w);
     const free = SHAPES[left] || SHAPES.relax, g = this.l.grip;
     for (let i = 0; i < N; i++) this.mix[i] = free[i] + (g[i] - free[i]) * w;
     this.l.set(this.mix, k);
+    this.clear('r', dt); this.clear('l', dt);
   }
 }

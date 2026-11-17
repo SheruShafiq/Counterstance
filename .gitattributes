@@ -21,6 +21,7 @@ CounterstanceGame/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 CounterstanceGame/**/*.mov filter=lfs diff=lfs merge=lfs -text
 CounterstanceGame/**/*.webm filter=lfs diff=lfs merge=lfs -text
 CounterstanceGame/**/*.wav filter=lfs diff=lfs merge=lfs -text
+CounterstanceGame/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
 CounterstanceGame/**/*.glb filter=lfs diff=lfs merge=lfs -text
 CounterstanceGame/**/*.fbx filter=lfs diff=lfs merge=lfs -text
 CounterstanceGame/**/*.zip filter=lfs diff=lfs merge=lfs -text

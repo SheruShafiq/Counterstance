@@ -291,3 +291,64 @@ and the kill: the shoulder no longer comes through, the hair stays behind and ov
 
 Known: the balls are a rough body, a centimetre or two inside the real one in places, so a little hair can still sink into her.
 Hair does not collide with her forearms, hands or the sword. Strands the model lays in front of her shoulders stay there.
+
+## The user's verdict on the hair, and two new things (2026-11-17, after playing)
+
+"Might be a model flaw she still looks a bit stiff, also I noticed her arms go through her own boobs during basic attacks.
+Could you also try doing the sfx via FAL? Not a fan of the sfx u make unfortunately, I have wasted countless tokens tryna get
+you to create decent sfx"
+
+- The hair: no complaint this time.
+- Still a bit stiff (their guess: the model). Open.
+- Her arms go through her chest in the two cuts. Fixed below.
+- The sounds made in the browser: not liked, and not for the first time. Sounds from a sound model through fal: below.
+
+## Her arms kept out of her chest (2026-11-17), in `play/hands.js`
+
+The cause was the page's own two-handed hold (the left hand's reach, added with the hands). The clips stop the left hand 15 to
+20 cm short of the handle with her chest square to the front; the reach closed that gap by swinging a nearly straight arm
+across her, and the upper arm went up to 13 cm into her left breast, for most of both cuts. Measured against four balls that
+ride on her spine (`CHEST`: the front of her chest is 19 to 20 cm in front of her spine at its fullest, measured off the model).
+
+- **Her shoulders turn into the hold** (`fit`, `square`): her chest turns toward the handle, up to 32 degrees and only as far
+  as lets the left arm come round the front of her. Her sword arm is set again so the sword stays exactly where the clip put
+  it (it moved 0 mm in the check), and her neck turns back so her head stays where it was looking.
+- **Where even that is not enough, the left hand lets go** and the cut is finished with one hand, as the clip has it: the end
+  of the first cut and the last frames of the second. The hold is on through the wind-up of the first cut and nearly all of the
+  second.
+- **Elbows swing clear** (`clear`, both arms, every move): the wrist stays where it is and the hand keeps facing the way it
+  faces; the elbow swings round the line from shoulder to wrist, the least it needs to. Nothing moves at a stand.
+- The shoulder no longer comes forward to "help" a hand that is already where it should be: that had been making a small jump of
+  the elbow some seconds after a cut. Gone.
+
+Checked by stepping a real cut, cut at 60 pictures a second: deepest the arm goes into the balls 6.5 cm in the first cut and
+5.4 in the second (it was 12.4 and 13.5), and what is left is the clip's own arm lying along the side of her chest, where the
+balls are fatter than she is; in the pictures it is clear of her. The whole fight still runs. `out/arms_sheet.jpg` (before above,
+now below). **Not seen in motion.**
+
+Known: the balls are a rough chest. The left hand now lets go part-way through the first cut, which is a change to a cut that
+passed in play; if it reads worse, the hold can be dropped from that cut altogether. The chest's turn is new movement in both
+cuts.
+
+## Sounds from a sound model, through fal (2026-11-17)
+
+`tools/sfx_fal.py` asks ElevenLabs' sound-effects model (fal endpoint `elevenlabs/sound-effects/v3`, $0.002 a second) for each
+of the page's thirteen sounds, two to four takes of each (33 takes), and cuts them (start on the first loud moment, no silent
+tail, every take to the same peak) into `play/sfx/*.wav` with `play/sfx/sfx.json`. The takes as they came are in
+`build/sfx_raw/` with a log of every request. Cost: about 8 cents.
+
+- `play/sound.js` now has two sets. **N** switches between them; the line at the bottom of the page says which is playing.
+  New (fal) is the default. A different take is picked at each play and its pitch nudged, so no two footfalls or cuts are
+  alike. The old set (made in the browser from noise and tones) is still there to hear beside it.
+- The model's checker refuses words of violence ("a blade slicing through cloth and flesh" came back as a content violation),
+  so the cut and the blood were asked for the way a foley artist makes them: a blade through a melon in cloth, a water balloon
+  bursting.
+- `out/sfx_audition.mp3`: every take, one after another (the order is in `out/sfx_audition.txt`).
+
+Checked: all 33 takes load, and all thirteen sounds play from the new set through a run, a stop and the whole fight. **Not
+heard**: Claude cannot hear them. What was measured is only length, loudness and where the weight of each sound lies. The
+levels between sounds are first guesses.
+
+Known from the numbers: two of the three "body falls" have a second thump 0.17 s in; the falls and the cut's landing are not
+very low (their weight sits at 1.5 to 5 kHz), so they may want a low layer under them; the gather before the kill came back
+shorter than asked (0.4 and 0.6 s) and is stretched to fit.
