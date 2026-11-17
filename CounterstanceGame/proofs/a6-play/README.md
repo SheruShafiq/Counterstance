@@ -129,3 +129,16 @@ Known:
 - Her feet shuffle as she goes into the coil (two different stances), hidden by the dust of her step in.
 - Found and fixed while testing: blends between clips had stopped advancing (she stayed in the last clip's pose), and the
   picture was drawn at double size on sharp screens.
+
+## The user's verdict on the exchange (2026-11-17, after playing)
+
+Their words: "Still don't like the movement but my god the basic slashes with the finisher felt INCREDIBLE, holy shit."
+
+- **The exchange passed, in play.** This is the first thing in this proof they have called a leap by feel, and the first judged with
+  an enemy, a camera, hits that stop the world, blood and sound around the cuts. The cuts themselves are the second pass's cuts, which
+  alone were "not big enough of a leap": what changed is everything that answers them.
+- **The movement still fails.** Third verdict against it (written poses, then the captured jog, now this). Nothing was changed in
+  the movement for this pass, so this is the same run as the second pass, judged again beside something that works.
+- What the movement lacks that the cuts now have (Claude's reading, not theirs): it is one captured jog loop blended with a stand.
+  No start, no stop, no turn, no lean into a change of direction, no footfall sound, no camera answer, and the loop is played about a
+  third faster than it was captured. The cuts had all of that kind of answer built for them; the run had none.
