@@ -1,0 +1,12 @@
+{
+ "name": "stop",
+ "fps": 60,
+ "feet": "free",
+ "driven": false,
+ "loop": false,
+ "beats": [
+  {"pose": "brake", "frames": 13, "mark": "hold"},
+  {"to": "ready", "frames": 15, "ease": "smooth", "mark": "recover"}
+ ],
+ "play": {"slide": 0.2}
+}

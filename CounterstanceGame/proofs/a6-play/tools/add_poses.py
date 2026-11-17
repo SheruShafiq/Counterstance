@@ -125,5 +125,13 @@ P["kill_coil"] = dict(A5["coil"])
 P["kill_coil_w"] = dict(A5["coil"], chest=A5["coil"]["chest"] + 6, head=[0.32, -0.05, 0.95],
                         say="The coil wound: the chest turned six degrees further, the head bowed.")
 P["kill_cut"] = dict(A5["cut"])
+# --- the movement's answer (2026-11-17): one pose for the stop. A turn or a start needs none: the page leans the run. ----
+P["brake"] = dict(
+    say="Stopping from a run, sliding. The right leg is out ahead taking the weight, foot flat; the left is bent under her on the ball of the foot. She sits back against the slide, hips turned a little, head level, the blade trailing low behind her right, the left hand out ahead.",
+    anchor="pelvis", hips=20, chest=6, look=0, pelvis=[-0.12, 0.0, 0.99], torso=[-0.20, 0.0, 0.98], head=[0.10, 0.0, 0.99],
+    upperarm_r=[-0.25, -0.45, -0.86], lowerarm_r=[-0.30, -0.55, -0.78], blade=[-0.62, -0.45, -0.64],
+    upperarm_l=[0.35, 0.40, -0.85], lowerarm_l=[0.70, 0.20, -0.68],
+    thigh_r=[0.74, -0.12, -0.66], calf_r=[0.30, -0.02, -0.95], thigh_l=[0.12, 0.22, -0.97], calf_l=[-0.78, 0.05, -0.62],
+    foot_r=[-8, 0], foot_l=[30, 30])
 json.dump(P, open(PATH, "w"), indent=1)
 print("POSES", len([k for k in P if not k.startswith("_")]))

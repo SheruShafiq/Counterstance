@@ -92,6 +92,30 @@ export class Sound {
     this.noise(t + 0.05, 0.25, 'bandpass', 2600, 1400, 2, [[0.01, 0.25], [0.25, 0.001]]);
     for (let k = 0; k < 9; k++) this.noise(t + 0.2 + k * 0.05 + Math.random() * 0.04, 0.02, 'bandpass', 900 + Math.random() * 1600, 800, 2, [[0.002, 0.12], [0.02, 0.001]]);
   }
+  step(k = 1) {                                                        // a foot coming down at a run: the weight, the sole on the grit
+    if (!this.ok) return;
+    const t = this.ctx.currentTime, p = 0.9 + Math.random() * 0.2;
+    this.tone(t, 0.07, 'sine', 105 * p, 52, [[0.004, 0.34 * k], [0.07, 0.001]]);
+    this.noise(t, 0.06, 'bandpass', 1500 * p, 600, 1.1, [[0.003, 0.2 * k], [0.06, 0.001]]);
+    this.noise(t + 0.012, 0.04, 'highpass', 4200, 5200, 0.7, [[0.004, 0.045 * k], [0.04, 0.001]]);
+  }
+  push(k = 1) {                                                        // driving off from a stand: the sole biting, cloth snapping, a low shove
+    if (!this.ok) return;
+    const t = this.ctx.currentTime;
+    this.noise(t, 0.14, 'bandpass', 500, 1900, 1.2, [[0.03, 0.34 * k], [0.14, 0.001]]);
+    this.tone(t, 0.12, 'sine', 90, 44, [[0.006, 0.5 * k], [0.12, 0.001]]);
+    this.noise(t + 0.03, 0.1, 'highpass', 3600, 6000, 0.7, [[0.02, 0.07 * k], [0.1, 0.001]]);
+  }
+  air(k) {                                                             // the air past her at a run: a bed under the footfalls, there only while she moves
+    if (!this.ctx) return;
+    if (!this.airG) {
+      const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter();
+      this.airG = c.createGain(); this.airG.gain.value = 0;
+      s.buffer = this.noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = 0.5;
+      s.connect(f); f.connect(this.airG); this.airG.connect(this.out); s.start();
+    }
+    this.airG.gain.setTargetAtTime(0.05 * k * k, this.ctx.currentTime, 0.08);
+  }
   thud(k = 1) {                                                        // a body, or a head, meeting the floor
     if (!this.ok) return;
     const t = this.ctx.currentTime;

@@ -142,3 +142,36 @@ Their words: "Still don't like the movement but my god the basic slashes with th
 - What the movement lacks that the cuts now have (Claude's reading, not theirs): it is one captured jog loop blended with a stand.
   No start, no stop, no turn, no lean into a change of direction, no footfall sound, no camera answer, and the loop is played about a
   third faster than it was captured. The cuts had all of that kind of answer built for them; the run had none.
+
+## The movement's answer (2026-11-17, at the user's word: "Yes, build it")
+
+The run got what the cuts got: things that answer it. The run clip itself is unchanged (the captured jog). All of it is in
+`play/main.js` except one new pose.
+
+- **Start.** She drives off a foot that has just come down, and for a third of a second is quicker than her run (peak about
+  5.0 m/s, settling to 4.4), leaning forward into it (about 10 degrees at most). Dust behind her, a push-off sound. The same after
+  a cut, a backstep or the kill when a direction is held.
+- **Stop.** From speed (over 2.6 m/s) she plants and slides about 0.3 m in a braking pose (`brake` in poses.json: front leg out,
+  sat back against the slide, blade trailing; `moves/stop.json`, 28 frames), with dust at the front foot and a skid. A direction, a
+  cut or a backstep takes her out of it at once. Letting go of the keys for under 0.05 s does nothing, so changing keys does not
+  trigger it. From less than that speed she only stands, as before.
+- **Hard turn back** (more than about 115 degrees at speed): she drops to a quarter speed, comes round on the spot in about a tenth
+  of a second and drives off again with the start's burst. Dust and a skid. No pose of its own: the run keeps playing.
+- **Lean.** Forward with speed, more when she drives off; into a turn (up to 17 degrees on a sharp one). Part on the whole body
+  and the rest in the spine, so the feet stay within about a centimetre of where the clip put them.
+- **Footfalls.** The page reads from the run clip where each foot comes down (two in the loop) and gives each a sound in three
+  layers and a small puff of dust at that foot. A faint bed of air under them while she moves.
+- **Camera.** It trails her by up to half a metre: she pulls ahead off a start and it settles on a stop. Four degrees wider at a run.
+
+Also fixed, both mine from the exchange: running into him pulled her 0.3 m into him each frame instead of keeping her off him
+(she jittered through him); the lean, as first written, could build up in the spine while a pose was held.
+
+`tools/serve.py` now serves the page (`python tools/serve.py`): it tells the browser to keep no copy, because the plain server
+let the browser play an old `main.js` after a change. It also takes pictures the page hands it (`POST /shot/<name>` to `out/shots`).
+
+Checked by stepping the page by hand: the numbers above, a start, run, turns, a hard turn back, a stop, a stop cancelled by a
+direction, and the whole exchange again (cut, cut, kill, the next man). Seven stills: `out/movement_sheet.jpg`.
+**Not seen in motion and not heard.** The stop, the hard turn and every sound are judged from stills and numbers only.
+
+Known: the run is still the captured jog, played a third faster than it was captured; if it still looks wrong with all this
+around it, the loop itself needs another source. The hard turn has no pose of its own. Her hands are still open.
