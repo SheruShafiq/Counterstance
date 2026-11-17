@@ -175,3 +175,43 @@ direction, and the whole exchange again (cut, cut, kill, the next man). Seven st
 
 Known: the run is still the captured jog, played a third faster than it was captured; if it still looks wrong with all this
 around it, the loop itself needs another source. The hard turn has no pose of its own. Her hands are still open.
+
+## The user's verdict on the movement's answer (2026-11-17, after playing)
+
+"It's quite a bit of an upgrade again yeah, but still a little stiff, also her hand poses are abysmal"
+
+- The movement: better again, not there. "A little stiff" is not yet pinned to a cause.
+- Her hands: rejected outright. They were flat and open in every move (no clip poses a finger), the sword stuck to an open palm.
+
+## Her hands (2026-11-17, after that verdict)
+
+`play/hands.js`, used by `play/main.js`. No clip was changed or baked again: the clips leave the fingers at rest, the page strips
+those tracks and shapes all thirty finger bones itself, every frame.
+
+- **The sword hand closes round the handle.** Worked out once at load, from the rig: each finger turns joint by joint from the
+  knuckle until some part of it meets the handle, so the grip fits where the sword really sits. The thumb is found by trial: laid
+  over the first finger, clear of the handle and of the fingers.
+- **The model had the sword seated badly, and that is put right in the page.** The handle ran 46 degrees off the fingers, so
+  only the first finger crossed it, and the guard sat inside the fingers. Now the wrist turns 24 degrees toward the little
+  finger and the sword keeps its line (the handle lies across the palm, all four fingers wrap it), and the sword sits 3.5 cm
+  further out of the hand (the guard clears the fingers). The blade's line in the world is the same; it moves about 3 cm.
+- **The free hand has shapes**: relaxed (standing, the kill), loosely cupped (the run, the cuts when it is off the handle),
+  spread (the stop, the backstep). It eases between them.
+- **Both hands hold the handle in the cuts.** The clips bring the left hand near (4 to 20 cm short: the solver's hand shapes
+  collide). As its palm comes within 36 cm of its place on the handle the page finishes the reach: the hand is set on the handle
+  on the side its wrist is already on, the arm's two bones carry it there, and the shoulder comes forward when the arm alone is
+  short. Quick to take hold, slower to let go. In cut one it is on the handle from frame 5 to 36, at most 5 cm short for three
+  frames after the snap; in cut two from the start to frame 28, never short.
+- **His hands too** (he is the same model): his sword hand grips, and opens when the sword is beaten out of it.
+- For checking: `play/dev_shots.js` (the game never loads it) takes lit close pictures of a hand in any frame of any clip.
+
+Checked: close pictures of both hands in every move (`out/hands_sheet.jpg`: before, the grip, both hands in cut one, the free
+hand); the whole exchange stepped by hand again (cut, cut, kill, his sword out of his hand). **Not seen in motion.** The hands are
+judged from stills only, so the easing between shapes and the left hand taking and leaving the handle are unseen.
+
+Known: the glove is black and unlit in play, so at the game's camera the hands read mostly as outline. The wrist turn is fixed,
+not per move. The sword is still the stand-in slab. The thumb is one found shape, the same in every move.
+
+What I measured about "stiff" (my reading, not the user's words): standing, nothing on her moves at all (the idle is one frozen
+pose: no breath, no shift of weight); in the run her sword arm swings 21 degrees where the free arm swings 36 and the legs 50,
+and her head turns 7; nothing on her trails or settles (no hair or cloth bones in this model, and the sword never lags).

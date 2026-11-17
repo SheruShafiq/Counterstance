@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
 import { Fx } from './fx.js';
 import { Sound } from './sound.js';
+import { Hands } from './hands.js';
 
 const HELD = 24;                                                     // the films' rate: held frames, the stroke, the kill's graphic frames
 const HER_CLIPS = ['idle', 'run', 'stop', 'slash1', 'slash2', 'backstep', 'kill'];
@@ -100,14 +101,15 @@ class Actor {
     this.mixer.update(0);
   }
 }
-let her, foe, hero;                                                   // hero = her.root
+let her, foe, hero, hands, hisHands;                                                   // hero = her.root
 
 const loader = new GLTFLoader();
 const load = (url) => new Promise((ok, no) => loader.load(url, ok, undefined, no));
+const FINGER = /^(index|middle|ring|pinky|thumb)_0/;
 function tidy(clip, name) {                                          // start at zero; keep turns, the hips' place, and any part the clip moves freely
   const t0 = Math.min(...clip.tracks.map((t) => t.times[0]));
   const loc = new Set(['pelvis.position', ...(meta[name].loc || []).map((b) => b + '.position')]);
-  clip.tracks = clip.tracks.filter((t) => t.name.endsWith('.quaternion') || loc.has(t.name));
+  clip.tracks = clip.tracks.filter((t) => (t.name.endsWith('.quaternion') || loc.has(t.name)) && !FINGER.test(t.name));   // the fingers are the page's (hands.js)
   const done = new Set();                                            // tracks share one array of times: shift each array once
   for (const t of clip.tracks) { if (done.has(t.times)) continue; done.add(t.times); for (let i = 0; i < t.times.length; i++) t.times[i] -= t0; }
   clip.name = name;
@@ -228,6 +230,7 @@ function silhouettes(A) {                                              // a flat
 async function boot() {
   const [a, b] = await Promise.all([load('./vee.glb'), load('./vee.glb')]);
   her = new Actor(a.scene); foe = new Actor(b.scene); hero = her.root;
+  hands = new Hands(her); hisHands = new Hands(foe);                  // measured now, while both stand at rest
   dressFoe(foe); splitHead(foe); silhouettes(her); silhouettes(foe);
   foe.model.traverse((o) => { if (!foe.sword && o.name.toLowerCase().startsWith('sword')) foe.sword = o; });
   for (const [A, names] of [[her, HER_CLIPS], [foe, HIS_CLIPS]]) for (const name of names) {
@@ -301,6 +304,12 @@ function leanStep(dt) {                                               // forward
   S.pitch += (pitch - S.pitch) * Math.min(1, 10 * dt);
   S.roll += (roll - S.roll) * Math.min(1, 9 * dt);
   S.speedK += (Math.min(1.3, S.vel.length() / TUNE.runSpeed) - S.speedK) * Math.min(1, 4 * dt);
+}
+// Her free hand by what she is doing; it closes on the handle by itself when it comes to it (hands.js). His sword hand opens when the sword is beaten out of it.
+const FREE_HAND = { idle: 'relax', run: 'cup', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', kill: 'relax' };
+function handStep(dt) {
+  hands.update(dt, FREE_HAND[her.cur] || 'relax');
+  hisHands.update(dt, 'relax', F.sw || F.state === 'dead' ? 'relax' : null);
 }
 let spineWas = null;                                                // the spine as the clip left it: the player only rewrites a bone when the clip moves it
 function leanUndo() { if (spineWas) { her.bones.spine_01.quaternion.copy(spineWas); spineWas = null; } }
@@ -720,7 +729,10 @@ function sheet(name) {                                               // ?sheet=<
   A.cur = name; A.prev = null;
   for (let i = 0; i < n; i++) {
     A.curT = (m.loop ? i * (m.frames - 1) / n : i * Math.max(1, Math.floor(m.frames / n))) / m.fps;
+    hands.undo(); hisHands.undo();
     A.pose(0, false);
+    A.root.updateMatrixWorld(true);
+    (A === her ? hands : hisHands).update(9, A === her ? FREE_HAND[name] || 'relax' : 'relax');
     if (A === her) showStroke();
     A.skinned.forEach((o) => { o.skeleton.frame = -1; });          // the renderer poses a skeleton once a frame: ask again per tile
     const x = (i % cols) * w, y = innerHeight - (Math.floor(i / cols) + 1) * h;
@@ -745,9 +757,10 @@ function tick(dt) {                                                  // one step
   foe.root.rotation.y = F.yaw;
   foe.model.position.x = S.hitstop > 0 ? (Math.random() - 0.5) * 0.05 : 0;      // he shudders while the world holds
   dustStep(dt); bloodStep(held() ? 0 : dt);
-  leanUndo();
+  leanUndo(); hands.undo(); hisHands.undo();
   her.pose(dt, S.stepped); foe.pose(dt, false);                       // dt here only moves the blend between two clips
   leanPose();
+  handStep(dt);
   for (const [b, s] of foe.stumps) if (!F.headOff) { s.position.copy(b.position); s.quaternion.copy(b.quaternion); }
   showStroke();
   scene.updateMatrixWorld();
@@ -790,5 +803,5 @@ function tick(dt) {                                                  // one step
   stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   sound ${sound.muted ? 'off' : 'on'}`;
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-window.__game = { S, F, meta, keys, pressed, enter, tick, startKill, hit, respawn, steps, TUNE, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx };
+window.__game = { S, F, meta, keys, pressed, enter, tick, startKill, hit, respawn, steps, TUNE, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; } };
 boot().catch((e) => { document.getElementById('load').textContent = 'Could not load: ' + e.message; console.error(e); });
