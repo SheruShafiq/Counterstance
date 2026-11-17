@@ -77,6 +77,12 @@ def add(a, b):
     return tuple(x + y for x, y in zip(a, b))
 
 
+def qmul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return (aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz)
+
+
 def sub(a, b):
     return tuple(x - y for x, y in zip(a, b))
 
@@ -123,6 +129,19 @@ _solved = {}
 def solved(name):
     if name in _solved:
         return _solved[name]
+    if "raw" in POSES[name]:                                     # a pose taken whole from a physical clip: turned and set down, not solved
+        r = POSES[name]["raw"]
+        src = last(HERE + "/" + r["sim"], r["figure"], r["frame"])
+        h = math.radians(r.get("turn", 0)) / 2
+        qz = (0.0, 0.0, math.sin(h), math.cos(h))
+        px, py = src["pelvis"][0][:2]
+        ax, ay = r.get("pelvis_at", [0.0, 0.0])
+        out_pose = {}
+        for part, (pos, q) in src.items():
+            v = rot(qz, (pos[0] - px, pos[1] - py, 0.0))
+            out_pose[part] = ((v[0] + ax, v[1] + ay, pos[2]), qmul(qz, q))
+        _solved[name] = out_pose
+        return out_pose
     d = HERE + "/build/poses/" + name
     h = hashlib.sha1(json.dumps(POSES[name], sort_keys=True).encode()).hexdigest()[:12]
     if not (os.path.exists(d + "/hash") and open(d + "/hash").read() == h and os.path.exists(d + "/sim.txt")):
@@ -221,11 +240,14 @@ with open(out + "/targets.txt", "w") as f:
 with open(out + "/bodies.txt", "w") as f:
     for line in open(BODIES):
         if line.startswith("cut "):
-            f.write("cut -1\n")
+            f.write("" if move.get("ragdoll") else "cut -1\n")
         elif line.startswith("frames "):
             f.write("frames 1 %d %d\n" % (NF, FPS))
         elif not line.startswith("push "):
             f.write(line)
+    rag = move.get("ragdoll")                                    # the body is cut loose at a frame: the head freed and sent, the drive let go
+    if rag:
+        f.write("victim her\ncut %d\npush %s\n" % (rag["cut"], " ".join("%.3f" % x for x in rag.get("push", [0, 1, 0]))))
 note = "poses turned, no physics over the timeline"
 if move.get("driven"):
     log = run([SIM, out + "/bodies.txt", out + "/targets.txt", out, "0.6", str(max(1, 240 // FPS)), "1.0", "1", "150", "1500"])
@@ -236,7 +258,7 @@ else:
     shutil.copyfile(out + "/targets.txt", out + "/sim.txt")
 
 # --- the stroke's path, as the sword hand turned through the poses ----------------------------------------------------------------
-job = {"frames": NF, "fps": FPS, "sheet_dir": out + "/sheet" if SHEET else None, "sheet_step": max(1, NF // 18), "arc_hand": None}
+job = {"frames": NF, "fps": FPS, "loc": move.get("loc", []), "blade_frames": [marks[m] + d for m, d in move.get("blade_at", [])], "sheet_dir": out + "/sheet" if SHEET else None, "sheet_step": max(1, NF // 18), "arc_hand": None}
 st = move.get("stroke")
 if st:
     A, B, C = (solved(x) for x in st["path"])
@@ -258,6 +280,12 @@ baked = json.load(open(out + "/baked.json"))
 meta = {"name": NAME, "fps": FPS, "frames": NF, "loop": bool(move.get("loop")), "marks": marks, "play": move.get("play", {})}
 if st:
     meta["stroke"] = {"frame": marks[st["mark"]], "tip": baked["arc_tip"], "inner": baked["arc_inner"]}
+if move.get("loc"):
+    meta["loc"] = move["loc"]
+if baked.get("blade"):
+    meta["blade"] = baked["blade"]                               # the sword at the asked frames: [hilt, tip], in the clip's own space
+if move.get("neck_at"):                                          # where the neck is in a named pose (for the cut through it)
+    meta["neck"] = [round(x, 4) for x in solved(move["neck_at"])["neck_01"][0]]
 json.dump(meta, open(HERE + "/play/clips/" + NAME + ".json", "w"))
 if SHEET:
     from PIL import Image

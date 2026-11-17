@@ -85,5 +85,45 @@ for k in range(8):
         thigh_l=n([l[0][0], 0.05, l[0][1]]), calf_l=n([l[1][0], 0.02, l[1][1]]), foot_l=[0, l[2]],
         upperarm_l=ua_l, lowerarm_l=fa_l,
         upperarm_r=n([-0.22 - 0.10 * s, -0.30, -0.93]), lowerarm_r=n([-0.05 - 0.08 * s, -0.38, -0.92]), blade=[-0.72, -0.30, -0.62])
+# --- the exchange (2026-11-17): him, and her kill ---------------------------------------------------------------------------------
+# He is built on the same body, so his poses are written the same way, from his own side: X is toward her, Y is his left.
+GUARD_LEGS = dict(pelvis=[0.0, 0.0, 1.0], thigh_r=[0.30, -0.10, -0.95], calf_r=[-0.06, -0.02, -1.0], thigh_l=[-0.22, 0.14, -0.96],
+                  calf_l=[-0.30, 0.03, -0.95], foot_r=[0, 0], foot_l=[35, 0])
+
+
+def him(say, **kw):
+    d = {"say": say}
+    d.update(kw)
+    d.update(GUARD_LEGS)
+    return d
+
+
+P["him_guard"] = him(
+    "On guard. Right foot ahead, knees soft, both hands on the handle at his belt, the point at her throat. Still.",
+    grip="two", hips=12, chest=8, look=0, torso=[0.06, 0.0, 1.0], head=[0.06, 0.0, 1.0],
+    upperarm_r=[0.22, -0.22, -0.95], lowerarm_r=[0.86, 0.24, -0.34], blade=[0.86, 0.06, 0.50], **LEFT)
+P["him_guard_b"] = him(
+    "On guard, the breath out: the chest a touch lower, the point dipped a hand.",
+    grip="two", hips=12, chest=8, look=0, torso=[0.09, 0.0, 1.0], head=[0.07, 0.0, 1.0],
+    upperarm_r=[0.20, -0.22, -0.95], lowerarm_r=[0.86, 0.24, -0.38], blade=[0.88, 0.06, 0.45], **LEFT)
+P["him_recoil1"] = him(
+    "Cut across from his left. The chest is wrenched round to his right and back, the head snapped with it, the sword beaten out wide to his right, the left hand torn off the handle and thrown up.",
+    hips=4, chest=-38, look=-30, torso=[-0.30, -0.22, 0.93], head=[-0.22, -0.30, 0.93],
+    upperarm_r=[-0.10, -0.75, -0.65], lowerarm_r=[0.10, -0.86, -0.50], blade=[0.30, -0.78, -0.55],
+    upperarm_l=[0.10, 0.80, -0.59], lowerarm_l=[0.80, 0.30, 0.52])
+P["him_recoil2"] = him(
+    "Cut back across, rising, from his right. He is lifted and thrown open to his left, chin up, both arms flung wide, the sword gone from his hand.",
+    hips=18, chest=36, look=24, torso=[-0.30, 0.24, 0.92], head=[-0.40, 0.18, 0.90],
+    upperarm_r=[-0.15, -0.78, -0.61], lowerarm_r=[0.05, -0.80, 0.60], blade=[0.10, -0.60, 0.79],
+    upperarm_l=[-0.20, 0.80, -0.57], lowerarm_l=[-0.10, 0.85, 0.52])
+# on his knees: the pose the physical clip left him in (a4-physics, frame 100), the same one the loved strike was made on
+P["him_kneel"] = {"say": "On his knees, sat back on his heels, upright, head up, arms hanging. Taken whole from the physical clip, not written.",
+                  "raw": {"sim": "../a4-physics/out/s2/sim.txt", "figure": "him", "frame": 100, "turn": 180, "pelvis_at": [0.10, 0.0]}}
+
+A5 = json.load(open(os.path.join(os.path.dirname(PATH), "..", "a5-trace", "poses3d.json")))
+P["kill_coil"] = dict(A5["coil"])
+P["kill_coil_w"] = dict(A5["coil"], chest=A5["coil"]["chest"] + 6, head=[0.32, -0.05, 0.95],
+                        say="The coil wound: the chest turned six degrees further, the head bowed.")
+P["kill_cut"] = dict(A5["cut"])
 json.dump(P, open(PATH, "w"), indent=1)
 print("POSES", len([k for k in P if not k.startswith("_")]))

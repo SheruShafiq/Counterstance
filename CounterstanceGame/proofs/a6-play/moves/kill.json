@@ -1,0 +1,52 @@
+{
+ "name": "kill",
+ "fps": 60,
+ "feet": "free",
+ "driven": true,
+ "loop": false,
+ "blade_at": [
+  [
+   "strike",
+   -1
+  ],
+  [
+   "strike",
+   0
+  ]
+ ],
+ "beats": [
+  {
+   "pose": "ready",
+   "frames": 1
+  },
+  {
+   "to": "kill_coil",
+   "frames": 10,
+   "ease": "out"
+  },
+  {
+   "pose": "kill_coil",
+   "frames": 10
+  },
+  {
+   "to": "kill_coil_w",
+   "frames": 8,
+   "ease": "in",
+   "mark": "wind"
+  },
+  {
+   "pose": "ready",
+   "frames": 150,
+   "arrive": {
+    "from": "kill_cut",
+    "settle": 15,
+    "short": {
+     "upperarm_r": 0.15,
+     "lowerarm_r": 0.25,
+     "hand_r": 0.35
+    }
+   },
+   "mark": "strike"
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "name": "him_idle",
+ "fps": 60,
+ "feet": "him_guard",
+ "driven": false,
+ "loop": true,
+ "beats": [
+  {
+   "pose": "him_guard",
+   "frames": 1
+  },
+  {
+   "to": "him_guard_b",
+   "frames": 50,
+   "ease": "smooth"
+  },
+  {
+   "to": "him_guard",
+   "frames": 50,
+   "ease": "smooth"
+  }
+ ]
+}

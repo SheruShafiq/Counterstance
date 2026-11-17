@@ -1,0 +1,23 @@
+{
+ "name": "him_fall",
+ "fps": 60,
+ "feet": "free",
+ "driven": true,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "him_recoil2",
+   "frames": 1
+  },
+  {
+   "to": "him_kneel",
+   "frames": 16,
+   "ease": "in"
+  },
+  {
+   "pose": "him_kneel",
+   "frames": 20,
+   "mark": "down"
+  }
+ ]
+}

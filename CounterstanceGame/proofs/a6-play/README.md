@@ -86,3 +86,46 @@ than it was captured; there is no faster take for a sprint yet.
   the run is a realistic jog (their recorded words say realism missed before: "slick, clean, always effortlessly cool" is the wish),
   she runs at 4.4 m/s where the old build runs at 7.2, and nothing answers her (no enemy, no sound, no camera work).
 - The capture files (`mocap/cmu09/`) are kept out of git; they download again from mocap.cs.cmu.edu/subjects/09/.
+
+## The exchange: cut, cut, kill, on a man who reacts (2026-11-17, at the user's word: "Yes, build it")
+
+After the second pass's verdict I proposed stopping the widening and pushing one exchange as far as it goes. This is it.
+Three presses of the cut on him: he staggers, he is disarmed and drops to his knees, and the third is the hidden strike
+with its impact frames, live in the page. Frames from it: `out/exchange_sheet.jpg` (stepped by hand, not a recording).
+
+- **Him.** The same body and model as Vee (there is no other rigged model), tinted red: a stand-in, not a design. His poses are
+  written the way hers are (`him_guard`, `him_recoil1`, `him_recoil2` in `tools/add_poses.py`); the kneel is taken whole from the
+  physical clip the loved strike was made on (a pose may now be `"raw"`: a frame of a simulation, turned and set down).
+  Clips: `him_idle`, `him_recoil1`, `him_recoil2`, `him_fall`, `him_kneel`, `him_death`.
+- **His death is the physics.** `him_death` kneels, then at frame 4 his head is freed and sent to her right and his body is let
+  go (a move file may carry `"ragdoll": {"cut": n, "push": [x, y, z]}`; a4sim gained a `victim` line so the body that dies can be
+  the one the move tool writes). 170 frames, baked. The page splits his mesh in two by what the head carries, so the head leaves.
+- **Her kill** (`moves/kill.json`): ready to the coil in 10 frames, held 10, wound 8, then she is in the flick, arriving short
+  and settling. The strike is at frame 30, about half a second after the press. The coil and the pose she arrives from are the
+  judged ones (a5-trace `coil`, `cut`); the flick is `ready`.
+- **The impact frames run live** (`play/fx.js`, and `look()` in `main.js`): the judged video's beats, shorter (streak 1, negative
+  1, crescent and ring 5, dark 1, strobe 4, red 8, cut line 1 film frames, 0.88 s; the video ran 44). The figures become flat
+  shapes by swapping materials; lines, rays, stars and the white splash are drawn on two flat layers, one under and one over the
+  figures, placed from where his neck is on the screen. The crescent is the designed one, rebuilt as shapes in her space.
+  The camera goes to where the video's camera stood (behind her right shoulder, higher, a 36-degree view) and comes back after.
+- **F turns the flashes off**: the negative frame is skipped and the strobe is one steady dark frame.
+- **Cuts one and two land**: the world holds for 0.09 s (0.13 on the second), he shudders, a white glint where the blade bit,
+  blood from the cut, he is driven back on his feet with dust, the camera kicks. The second cut sends his sword spinning away.
+- **Blood** flies, falls and stays where it lands. **Sound** (`play/sound.js`) is made in the browser, layered, a first draft:
+  the blade through air, the hit, his skid, his sword on the floor, her gathering, the strike's high note, clicks on the graphic
+  frames, the wet burst, the body and the head landing. M mutes.
+- After he dies another man appears four metres ahead of her. Left alone on his knees for six seconds, he gets up.
+
+Checked by me: every beat stepped by hand and looked at (the sheet); the whole exchange run through twice without errors, with
+flashes on and off; the next man appears with his sword back. **Not seen in motion and not heard: the app's pane runs the page
+too slowly to judge, and I cannot hear.** The timing and the sound are the two things most likely to be wrong.
+
+Known:
+- He is Vee's twin in red. His first recoil is mild seen from behind her.
+- A figure's real shadow is not drawn when it stands a couple of metres to one side of where the sun is aimed (found on both
+  figures; the cause in the 3D library was not found). A soft patch under each figure stands in.
+- The neck is an open hole (skin colour inside, hidden mostly by the blood); some long hair stays on the body.
+- He does not attack, block or turn fast. The kill works from any side but is made for the front.
+- Her feet shuffle as she goes into the coil (two different stances), hidden by the dust of her step in.
+- Found and fixed while testing: blends between clips had stopped advancing (she stayed in the last clip's pose), and the
+  picture was drawn at double size on sharp screens.

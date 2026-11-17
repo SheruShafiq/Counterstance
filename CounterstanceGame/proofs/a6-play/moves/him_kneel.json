@@ -1,0 +1,14 @@
+{
+ "name": "him_kneel",
+ "fps": 60,
+ "feet": "free",
+ "driven": false,
+ "loop": true,
+ "neck_at": "him_kneel",
+ "beats": [
+  {
+   "pose": "him_kneel",
+   "frames": 2
+  }
+ ]
+}

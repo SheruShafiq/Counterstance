@@ -111,6 +111,7 @@ int main(int argc, char **argv)
 	// ---- read the bodies --------------------------------------------------------------------------------------------
 	std::vector<Figure> figs;
 	int cut = -1, f0 = 1, f1 = 1, fps = 30;
+	std::string victim = "him";                 // a victim line in the bodies file: which figure the cut kills (default him)
 	bool has_push = false;                       // a push line in the bodies file: which way the freed head is sent
 	Vec3 push_dir = Vec3::sZero();
 	{
@@ -141,6 +142,7 @@ int main(int argc, char **argv)
 			}
 			else if (k == "skip") { std::string a, b; s >> a >> b; figs.back().skips.push_back({ a, b }); }
 			else if (k == "cut") s >> cut;
+			else if (k == "victim") s >> victim;
 			else if (k == "push") { push_dir = V(s); has_push = true; }
 			else if (k == "frames") s >> f0 >> f1 >> fps;
 		}
@@ -386,7 +388,7 @@ int main(int argc, char **argv)
 	// ---- simulate -----------------------------------------------------------------------------------------------------
 	const float dt = 1.0f / (fps * substeps);
 	int him = -1;
-	for (size_t i = 0; i < figs.size(); ++i) if (figs[i].name == "him") him = (int)i;
+	for (size_t i = 0; i < figs.size(); ++i) if (figs[i].name == victim) him = (int)i;
 	auto target_at = [&](int fi, int pi, float t) -> Pose     // t in frames from f0
 	{
 		t = std::min(std::max(t, 0.0f), (float)(nf - 1));

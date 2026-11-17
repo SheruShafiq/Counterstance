@@ -1122,5 +1122,535 @@
    25,
    35
   ]
+ },
+ "him_guard": {
+  "say": "On guard. Right foot ahead, knees soft, both hands on the handle at his belt, the point at her throat. Still.",
+  "grip": "two",
+  "hips": 12,
+  "chest": 8,
+  "look": 0,
+  "torso": [
+   0.06,
+   0.0,
+   1.0
+  ],
+  "head": [
+   0.06,
+   0.0,
+   1.0
+  ],
+  "upperarm_r": [
+   0.22,
+   -0.22,
+   -0.95
+  ],
+  "lowerarm_r": [
+   0.86,
+   0.24,
+   -0.34
+  ],
+  "blade": [
+   0.86,
+   0.06,
+   0.5
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "thigh_r": [
+   0.3,
+   -0.1,
+   -0.95
+  ],
+  "calf_r": [
+   -0.06,
+   -0.02,
+   -1.0
+  ],
+  "thigh_l": [
+   -0.22,
+   0.14,
+   -0.96
+  ],
+  "calf_l": [
+   -0.3,
+   0.03,
+   -0.95
+  ],
+  "foot_r": [
+   0,
+   0
+  ],
+  "foot_l": [
+   35,
+   0
+  ]
+ },
+ "him_guard_b": {
+  "say": "On guard, the breath out: the chest a touch lower, the point dipped a hand.",
+  "grip": "two",
+  "hips": 12,
+  "chest": 8,
+  "look": 0,
+  "torso": [
+   0.09,
+   0.0,
+   1.0
+  ],
+  "head": [
+   0.07,
+   0.0,
+   1.0
+  ],
+  "upperarm_r": [
+   0.2,
+   -0.22,
+   -0.95
+  ],
+  "lowerarm_r": [
+   0.86,
+   0.24,
+   -0.38
+  ],
+  "blade": [
+   0.88,
+   0.06,
+   0.45
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "thigh_r": [
+   0.3,
+   -0.1,
+   -0.95
+  ],
+  "calf_r": [
+   -0.06,
+   -0.02,
+   -1.0
+  ],
+  "thigh_l": [
+   -0.22,
+   0.14,
+   -0.96
+  ],
+  "calf_l": [
+   -0.3,
+   0.03,
+   -0.95
+  ],
+  "foot_r": [
+   0,
+   0
+  ],
+  "foot_l": [
+   35,
+   0
+  ]
+ },
+ "him_recoil1": {
+  "say": "Cut across from his left. The chest is wrenched round to his right and back, the head snapped with it, the sword beaten out wide to his right, the left hand torn off the handle and thrown up.",
+  "hips": 4,
+  "chest": -38,
+  "look": -30,
+  "torso": [
+   -0.3,
+   -0.22,
+   0.93
+  ],
+  "head": [
+   -0.22,
+   -0.3,
+   0.93
+  ],
+  "upperarm_r": [
+   -0.1,
+   -0.75,
+   -0.65
+  ],
+  "lowerarm_r": [
+   0.1,
+   -0.86,
+   -0.5
+  ],
+  "blade": [
+   0.3,
+   -0.78,
+   -0.55
+  ],
+  "upperarm_l": [
+   0.1,
+   0.8,
+   -0.59
+  ],
+  "lowerarm_l": [
+   0.8,
+   0.3,
+   0.52
+  ],
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "thigh_r": [
+   0.3,
+   -0.1,
+   -0.95
+  ],
+  "calf_r": [
+   -0.06,
+   -0.02,
+   -1.0
+  ],
+  "thigh_l": [
+   -0.22,
+   0.14,
+   -0.96
+  ],
+  "calf_l": [
+   -0.3,
+   0.03,
+   -0.95
+  ],
+  "foot_r": [
+   0,
+   0
+  ],
+  "foot_l": [
+   35,
+   0
+  ]
+ },
+ "him_recoil2": {
+  "say": "Cut back across, rising, from his right. He is lifted and thrown open to his left, chin up, both arms flung wide, the sword gone from his hand.",
+  "hips": 18,
+  "chest": 36,
+  "look": 24,
+  "torso": [
+   -0.3,
+   0.24,
+   0.92
+  ],
+  "head": [
+   -0.4,
+   0.18,
+   0.9
+  ],
+  "upperarm_r": [
+   -0.15,
+   -0.78,
+   -0.61
+  ],
+  "lowerarm_r": [
+   0.05,
+   -0.8,
+   0.6
+  ],
+  "blade": [
+   0.1,
+   -0.6,
+   0.79
+  ],
+  "upperarm_l": [
+   -0.2,
+   0.8,
+   -0.57
+  ],
+  "lowerarm_l": [
+   -0.1,
+   0.85,
+   0.52
+  ],
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "thigh_r": [
+   0.3,
+   -0.1,
+   -0.95
+  ],
+  "calf_r": [
+   -0.06,
+   -0.02,
+   -1.0
+  ],
+  "thigh_l": [
+   -0.22,
+   0.14,
+   -0.96
+  ],
+  "calf_l": [
+   -0.3,
+   0.03,
+   -0.95
+  ],
+  "foot_r": [
+   0,
+   0
+  ],
+  "foot_l": [
+   35,
+   0
+  ]
+ },
+ "him_kneel": {
+  "say": "On his knees, sat back on his heels, upright, head up, arms hanging. Taken whole from the physical clip, not written.",
+  "raw": {
+   "sim": "../a4-physics/out/s2/sim.txt",
+   "figure": "him",
+   "frame": 100,
+   "turn": 180,
+   "pelvis_at": [
+    0.1,
+    0.0
+   ]
+  }
+ },
+ "kill_coil": {
+  "say": "Before. She stands almost upright, a quarter turned, head a little bowed, right hand resting on the handle at her left hip, the blade low behind her. Nothing spread.",
+  "hips": 20,
+  "chest": 32,
+  "pelvis": [
+   0.04,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   0.12,
+   0.03,
+   0.99
+  ],
+  "head": [
+   0.24,
+   -0.05,
+   0.97
+  ],
+  "upperarm_r": [
+   0.3,
+   0.22,
+   -0.93
+  ],
+  "lowerarm_r": [
+   0.2,
+   0.82,
+   -0.53
+  ],
+  "blade": [
+   -0.55,
+   0.6,
+   -0.58
+  ],
+  "upperarm_l": [
+   -0.18,
+   0.22,
+   -0.96
+  ],
+  "lowerarm_l": [
+   0.4,
+   0.08,
+   -0.91
+  ],
+  "thigh_r": [
+   0.22,
+   -0.12,
+   -0.97
+  ],
+  "calf_r": [
+   -0.1,
+   -0.03,
+   -0.99
+  ],
+  "thigh_l": [
+   -0.06,
+   0.16,
+   -0.98
+  ],
+  "calf_l": [
+   -0.18,
+   0.03,
+   -0.98
+  ],
+  "foot_r": [
+   -8,
+   0
+  ],
+  "foot_l": [
+   38,
+   0
+  ]
+ },
+ "kill_coil_w": {
+  "say": "The coil wound: the chest turned six degrees further, the head bowed.",
+  "hips": 20,
+  "chest": 38,
+  "pelvis": [
+   0.04,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   0.12,
+   0.03,
+   0.99
+  ],
+  "head": [
+   0.32,
+   -0.05,
+   0.95
+  ],
+  "upperarm_r": [
+   0.3,
+   0.22,
+   -0.93
+  ],
+  "lowerarm_r": [
+   0.2,
+   0.82,
+   -0.53
+  ],
+  "blade": [
+   -0.55,
+   0.6,
+   -0.58
+  ],
+  "upperarm_l": [
+   -0.18,
+   0.22,
+   -0.96
+  ],
+  "lowerarm_l": [
+   0.4,
+   0.08,
+   -0.91
+  ],
+  "thigh_r": [
+   0.22,
+   -0.12,
+   -0.97
+  ],
+  "calf_r": [
+   -0.1,
+   -0.03,
+   -0.99
+  ],
+  "thigh_l": [
+   -0.06,
+   0.16,
+   -0.98
+  ],
+  "calf_l": [
+   -0.18,
+   0.03,
+   -0.98
+  ],
+  "foot_r": [
+   -8,
+   0
+  ],
+  "foot_l": [
+   38,
+   0
+  ]
+ },
+ "kill_cut": {
+  "say": "After the draw-cut. She is upright and composed, one step taken, the sword arm out level to her right with the blade continuing it, her left hand still at her hip. Only the blade reaches.",
+  "hips": -12,
+  "chest": -30,
+  "pelvis": [
+   0.03,
+   -0.05,
+   1.0
+  ],
+  "torso": [
+   0.08,
+   -0.1,
+   0.99
+  ],
+  "head": [
+   0.14,
+   0.04,
+   0.99
+  ],
+  "upperarm_r": [
+   0.25,
+   -0.95,
+   0.04
+  ],
+  "lowerarm_r": [
+   0.22,
+   -0.97,
+   0.08
+  ],
+  "blade": [
+   0.18,
+   -0.97,
+   0.12
+  ],
+  "upperarm_l": [
+   -0.28,
+   0.28,
+   -0.92
+  ],
+  "lowerarm_l": [
+   0.12,
+   0.42,
+   -0.9
+  ],
+  "thigh_r": [
+   0.3,
+   -0.26,
+   -0.92
+  ],
+  "calf_r": [
+   -0.12,
+   0.05,
+   -0.99
+  ],
+  "thigh_l": [
+   -0.12,
+   0.2,
+   -0.97
+  ],
+  "calf_l": [
+   -0.22,
+   0.05,
+   -0.97
+  ],
+  "foot_r": [
+   -25,
+   0
+  ],
+  "foot_l": [
+   30,
+   0
+  ]
  }
 }

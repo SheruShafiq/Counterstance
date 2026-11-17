@@ -1,155 +1,264 @@
-// Proof A6: the test page. Vee, a floor and a post to hit. It plays the clips the move tool bakes (clips/<name>.glb and
-// clips/<name>.json) and nothing else: no pose here is written by hand. Clips face +X; the page turns her to where she goes.
-// URL switches for checking: ?view=side|front (a fixed camera beside or ahead of her), ?play=<clip> (loop one clip on the spot).
+// Proof A6: the test page. Vee, a floor, and a man to cut down. It plays the clips the move tool bakes (clips/<name>.glb and
+// clips/<name>.json) and nothing else: no pose here is written by hand. Clips face +X; the page turns each figure to where it faces.
+// The exchange (2026-11-17): cut, cut, kill. He staggers from the first cut, loses his sword and drops to his knees from the
+// second, and the third press is the hidden strike with its impact frames, played on him where he kneels.
+// URL switches for checking: ?view=side|front (a fixed camera), ?play=<clip> (loop one clip on the spot), ?sheet=<clip>.
 import * as THREE from 'three';
 import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
+import { Fx } from './fx.js';
+import { Sound } from './sound.js';
 
-const HELD = 24;                                                     // held-frames mode steps at the films' rate
-const CLIPS = ['idle', 'run', 'slash1', 'slash2', 'backstep'];
+const HELD = 24;                                                     // the films' rate: held frames, the stroke, the kill's graphic frames
+const HER_CLIPS = ['idle', 'run', 'slash1', 'slash2', 'backstep', 'kill'];
+const HIS_CLIPS = ['him_idle', 'him_recoil1', 'him_recoil2', 'him_fall', 'him_kneel', 'him_death'];
 const Q = new URLSearchParams(location.search);
-const TUNE = { camDist: 4.2, camSide: 0.55, camAim: 1.35, fov: 58, turn: 14, accel: 40, reach: 2.4, hitstop: 0.07, lunge: 0.5, runSpeed: 4.4 };
+const TUNE = { camDist: 4.2, camSide: 0.55, camAim: 1.35, fov: 58, turn: 14, accel: 40, reach: 2.4, hitstop: 0.09, lunge: 0.5, runSpeed: 4.4,
+               killGap: 1.35, killRange: 3.6, killFov: 36 };
+// the kill's film frames after the coil, as the judged video ran them but shorter (that one: 1, 1, 11, 1, 7, 22, 1)
+const BEATS = [['streak', 1], ['invert', 1], ['hold', 5], ['dark', 1], ['strobe', 4], ['red', 8], ['cutline', 1]];
+const FILM_TOTAL = BEATS.reduce((a, b) => a + b[1], 0);
+const WORLD_BG = 0x4a3d38;
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+Object.assign(renderer.domElement.style, { position: 'fixed', left: '0', top: '0', zIndex: '1' });   // keep the size the renderer set
 document.body.appendChild(renderer.domElement);
+const fx = new Fx();
+const sound = new Sound();
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x4a3d38);
-scene.fog = new THREE.Fog(0x4a3d38, 18, 60);
+scene.background = new THREE.Color(WORLD_BG);
+scene.fog = new THREE.Fog(WORLD_BG, 18, 60);
 const camera = new THREE.PerspectiveCamera(TUNE.fov, innerWidth / innerHeight, 0.1, 200);
 scene.add(new THREE.HemisphereLight(0xfff0e0, 0x3a2c28, 1.1));
 const sun = new THREE.DirectionalLight(0xffe6cc, 2.4);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 40 });
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 });
 scene.add(sun, sun.target);
 const rim = new THREE.DirectionalLight(0xbfd4ff, 1.6);             // from ahead of her, so the black suit has an edge
 scene.add(rim, rim.target);
 
+const ground = new THREE.Group();                                    // everything that is the world and not a figure: hidden in the graphic frames
+scene.add(ground);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x8a6f62, roughness: 0.9 }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
-scene.add(floor);
 const grid = new THREE.GridHelper(400, 200, 0x5c4a42, 0x7a6257);     // two-metre squares, so travel can be read
 grid.position.y = 0.002;
-scene.add(grid);
+ground.add(floor, grid);
 
-// the post: something to hit
-const post = new THREE.Group();
-const postMat = new THREE.MeshStandardMaterial({ color: 0x9c1414, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0 });
-const postBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.15, 6, 16), postMat);
-postBody.position.y = 0.82;
-postBody.castShadow = true;
-post.add(postBody);
-post.position.set(4, 0, 0);
-scene.add(post);
-const postState = { lean: 0, vel: 0, dir: new THREE.Vector3(1, 0, 0), flash: 0 };
+const S = { yaw: 0, vel: new THREE.Vector3(), state: 'idle', t: 0, buffered: null, hitDone: false, whooshed: false, stepped: false, hitstop: 0, shake: 0,
+            camYaw: 0, camPitch: 0.2, killCam: 0, fovKick: 0, move: new THREE.Vector3(), flashes: true, kill: null, spark: null, kills: 0 };
+const F = { state: 'idle', t: 0, hits: 0, vel: new THREE.Vector3(), yaw: Math.PI, sw: null, swHome: null, headOff: false, bled: 0, thuds: [] };
 
-const hero = new THREE.Group();                                      // where she is and which way she faces (yaw about Y)
-scene.add(hero);
-const S = { yaw: 0, vel: new THREE.Vector3(), state: 'idle', t: 0, buffered: null, hitDone: false, stepped: false, hitstop: 0, shake: 0,
-            camYaw: 0, camPitch: 0.2, move: new THREE.Vector3() };
+// --- a figure: a model, its clips, one current and one fading out ------------------------------------------------------------------
+const meta = {};
+class Actor {
+  constructor(model) {
+    this.root = new THREE.Group();                                   // where it stands and which way it faces (yaw about Y)
+    this.root.add(model);
+    scene.add(this.root);
+    this.model = model;
+    this.mixer = new THREE.AnimationMixer(model);
+    this.actions = {}; this.cur = null; this.curT = 0; this.prev = null; this.prevT = 0; this.fade = 0; this.fadeDur = 0;
+    this.meshes = []; this.skinned = []; this.bones = {};
+    model.traverse((o) => {
+      if (o.isBone) this.bones[o.name] = o;
+      if (o.isSkinnedMesh) this.skinned.push(o);
+      if (o.isMesh) { this.meshes.push(o); o.castShadow = true; o.frustumCulled = false; if (o.material) o.material.envMapIntensity = 0.4; }
+    });
+  }
+  add(name, clip) {
+    const a = this.mixer.clipAction(clip);
+    a.play(); a.setEffectiveTimeScale(0); a.setEffectiveWeight(0);
+    this.actions[name] = a;
+  }
+  enter(name, fade) {
+    if (this.cur) { this.prev = this.cur; this.prevT = this.curT; }
+    this.cur = name; this.curT = 0; this.fade = 0; this.fadeDur = fade;
+  }
+  done() { return this.curT >= (meta[this.cur].frames - 1) / meta[this.cur].fps; }
+  clock(name, t) { const m = meta[name], dur = (m.frames - 1) / m.fps; return m.loop ? t % dur : Math.min(t, dur); }
+  pose(dt, stepped) {
+    this.fade += dt;
+    const w = this.prev && this.fadeDur > 0 ? Math.min(1, this.fade / this.fadeDur) : 1;
+    for (const n in this.actions) this.actions[n].setEffectiveWeight(0);
+    let t = this.clock(this.cur, this.curT);
+    if (stepped && !meta[this.cur].loop) t = Math.floor(t * HELD + 1e-4) / HELD;   // held frames: a pose stays until the next one, as drawn
+    this.actions[this.cur].time = t;
+    this.actions[this.cur].setEffectiveWeight(w);
+    if (w < 1) { this.actions[this.prev].time = this.clock(this.prev, this.prevT); this.actions[this.prev].setEffectiveWeight(1 - w); } else this.prev = null;
+    this.mixer.update(0);
+  }
+}
+let her, foe, hero;                                                   // hero = her.root
 
-// --- loading ---------------------------------------------------------------------------------------------------------------
 const loader = new GLTFLoader();
 const load = (url) => new Promise((ok, no) => loader.load(url, ok, undefined, no));
-const meta = {}, actions = {};
-let mixer;
-const skinned = [];
-
-function tidy(clip, name) {                                          // start at zero; keep turns, and only the hips' place
+function tidy(clip, name) {                                          // start at zero; keep turns, the hips' place, and any part the clip moves freely
   const t0 = Math.min(...clip.tracks.map((t) => t.times[0]));
-  clip.tracks = clip.tracks.filter((t) => t.name.endsWith('.quaternion') || t.name === 'pelvis.position');
+  const loc = new Set(['pelvis.position', ...(meta[name].loc || []).map((b) => b + '.position')]);
+  clip.tracks = clip.tracks.filter((t) => t.name.endsWith('.quaternion') || loc.has(t.name));
   const done = new Set();                                            // tracks share one array of times: shift each array once
   for (const t of clip.tracks) { if (done.has(t.times)) continue; done.add(t.times); for (let i = 0; i < t.times.length; i++) t.times[i] -= t0; }
   clip.name = name;
   clip.resetDuration();
   return clip;
 }
+const P = (v) => new THREE.Vector3(v[0], v[2], -v[1]);               // Blender (x, y, z up) to here (x, y up, z)
 
-const strokes = {};                                                  // per clip: the white stroke's shapes, one per frame it shows
+// --- the white stroke on a cut: shapes along the blade's path, a film frame each ---------------------------------------------------
+const white = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false, toneMapped: false });
+const strokes = {};
+function ribbon(pairs) {                                             // a strip from pairs of points (outer edge, inner edge)
+  const pos = [], idx = [];
+  for (const [a, b] of pairs) pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  for (let k = 0; k < pairs.length - 1; k++) idx.push(2 * k, 2 * k + 1, 2 * k + 3, 2 * k, 2 * k + 3, 2 * k + 2);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, white);
+  m.visible = false; m.frustumCulled = false;
+  hero.add(m);
+  return m;
+}
 function buildStroke(name, st) {
-  const P = (v) => new THREE.Vector3(v[0], v[2], -v[1]);             // Blender (x, y, z up) to here (x, y up, z)
   const tip = st.tip.map(P), inner = st.inner.map(P), N = tip.length - 1;
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
   const shape = (u0, u1, width) => {
-    const k0 = Math.round(u0 * N), k1 = Math.round(u1 * N), pos = [], idx = [];
+    const k0 = Math.round(u0 * N), k1 = Math.round(u1 * N), pairs = [];
     for (let k = k0; k <= k1; k++) {
       const v = (k - k0) / Math.max(1, k1 - k0), w = Math.pow(Math.sin(Math.PI * v), 0.6) * (1 - 0.3 * v) * width;
-      const a = tip[k], b = tip[k].clone().lerp(inner[k], w);
-      pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      pairs.push([tip[k], tip[k].clone().lerp(inner[k], w)]);
     }
-    for (let k = 0; k < pos.length / 6 - 1; k++) idx.push(2 * k, 2 * k + 1, 2 * k + 3, 2 * k, 2 * k + 3, 2 * k + 2);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    const m = new THREE.Mesh(g, mat);
-    m.visible = false;
-    m.frustumCulled = false;
-    hero.add(m);
-    return m;
+    return ribbon(pairs);
   };
   strokes[name] = { frame: st.frame, shapes: [shape(0, 0.5, 1), shape(0, 1, 1), shape(0.35, 1, 0.7), shape(0.6, 1, 0.42), shape(0.8, 1, 0.18)] };
 }
+// the kill's crescent: designed, not simulated (a5's strike_scene.py). Out of the coil at her left hip, level through his neck,
+// round her right and down into the blade where it ends. One whole shape for the first frame, then five that thin and shorten.
+const crescents = [];
+let cutA, cutB, ring;
+function spline(keys, u) {
+  const n = keys.length - 1, x = Math.min(u * n, n - 1e-6), i = Math.floor(x), t = x - i;
+  const p0 = keys[Math.max(i - 1, 0)], p1 = keys[i], p2 = keys[i + 1], p3 = keys[Math.min(i + 2, n)], o = new THREE.Vector3();
+  for (const c of ['x', 'y', 'z']) o[c] = 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t * t + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t * t * t);
+  return o;
+}
+function buildCrescent() {
+  const [[h0], [h4, t4]] = meta.kill.blade, nk = meta.him_kneel.neck;
+  const n = [TUNE.killGap - nk[0], -nk[1], nk[2]];                   // his neck, seen from where she stands
+  const TIP = [h0, [0.80, 0.60, n[2] - 0.02], [n[0] + 0.05, n[1], n[2] + 0.02], [1.00, -0.62, n[2] + 0.06], [0.45, -1.15, n[2] - 0.05], t4].map(P);
+  const HILT = [h0, [0.45, 0.28, 1.00], [0.60, -0.08, 1.05], [0.42, -0.38, 1.08], [0.10, -0.52, 1.05], h4].map(P);
+  const N = 56, shape = (keep, width) => {
+    const pairs = [];
+    for (let k = Math.round((1 - keep) * N); k <= N; k++) {
+      const u = k / N, tip = spline(TIP, u), hilt = spline(HILT, u), w = Math.pow(Math.sin(Math.PI * u), 0.6) * (1 - 0.45 * u) * width;
+      pairs.push([tip, tip.clone().lerp(hilt, 0.5 * w)]);
+    }
+    return ribbon(pairs);
+  };
+  crescents.push(shape(1, 1));
+  [1.0, 0.8, 0.55, 0.3, 0.12].forEach((w, i) => crescents.push(shape(1 - 0.17 * i, w)));
+  cutA = spline(TIP, 0.4 - 0.03); cutB = spline(TIP, 0.4 + 0.03);     // the cut's line where it crosses his neck
+  ring = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, fog: false, toneMapped: false, depthWrite: false }));
+  ring.position.y = 0.02; ring.visible = false;
+  hero.add(ring);
+}
+
+// --- him: the same body, dressed apart, and made so the head can leave it ------------------------------------------------------------
+function dressFoe(A) {
+  for (const o of A.meshes) {
+    const m = o.material.clone();
+    m.color.multiply(new THREE.Color(1.0, 0.34, 0.30));
+    if (m.emissive) m.emissive = new THREE.Color(0x240303);
+    if (o.isSkinnedMesh && m.side !== THREE.DoubleSide) {              // the inside of him, where a cut opens it, is dark red
+      m.side = THREE.DoubleSide;
+      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n\tif ( ! gl_FrontFacing ) diffuseColor.rgb = vec3( 0.30, 0.01, 0.02 );'); };
+    }
+    o.material = m;
+  }
+}
+function splitHead(A) {                                                // each mesh in two: what the head carries, and the rest
+  const head = A.bones.head, headBones = new Set();
+  head.traverse((b) => { if (b.isBone) headBones.add(b); });
+  A.stumps = new Map();                                                // the body keeps a stand-in for the head's bones, fixed to the neck
+  head.traverse((b) => {
+    if (!b.isBone) return;
+    const s = new THREE.Bone();
+    s.position.copy(b.position); s.quaternion.copy(b.quaternion); s.scale.copy(b.scale);
+    (A.stumps.get(b.parent) || b.parent).add(s);
+    A.stumps.set(b, s);
+  });
+  for (const o of [...A.skinned]) {
+    const g = o.geometry, sk = o.skeleton, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, idx = g.index.array;
+    const isHead = sk.bones.map((b) => headBones.has(b)), hw = new Float32Array(si.count);
+    for (let v = 0; v < si.count; v++) for (let k = 0; k < 4; k++) if (isHead[si.getComponent(v, k)]) hw[v] += sw.getComponent(v, k);
+    const hi = [], bi = [];
+    for (let t = 0; t < idx.length; t += 3) (hw[idx[t]] >= 0.5 && hw[idx[t + 1]] >= 0.5 && hw[idx[t + 2]] >= 0.5 ? hi : bi).push(idx[t], idx[t + 1], idx[t + 2]);
+    if (!hi.length) continue;
+    const part = (ix) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(ix); return n; };
+    const hm = new THREE.SkinnedMesh(part(hi), o.material);
+    hm.position.copy(o.position); hm.quaternion.copy(o.quaternion); hm.scale.copy(o.scale);
+    hm.castShadow = true; hm.frustumCulled = false; hm.name = o.name + '_head';
+    o.parent.add(hm);
+    hm.bind(sk, o.bindMatrix);
+    A.meshes.push(hm); A.skinned.push(hm);
+    o.geometry = part(bi);
+    o.bind(new THREE.Skeleton(sk.bones.map((b) => A.stumps.get(b) || b), sk.boneInverses.map((m) => m.clone())), o.bindMatrix);
+  }
+}
+function silhouettes(A) {                                              // a flat stand-in for every material, for the graphic frames
+  for (const o of A.meshes) {
+    const m = o.material, cut = !!m.map && (m.alphaTest > 0 || m.transparent);
+    const s = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, toneMapped: false, side: m.side, map: cut ? m.map : null, alphaTest: cut ? (m.alphaTest || 0.3) : 0 });
+    if (cut) s.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n\tdiffuseColor.a *= texture2D( map, vMapUv ).a;\n#endif'); };
+    o.userData.lit = m; o.userData.sil = s;
+  }
+}
 
 async function boot() {
-  const model = await load('./vee.glb');
-  model.scene.traverse((o) => {
-    if (o.isSkinnedMesh) skinned.push(o);
-    if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) o.material.envMapIntensity = 0.4; }
-  });
-  hero.add(model.scene);
-  mixer = new THREE.AnimationMixer(model.scene);
-  for (const name of CLIPS) {
+  const [a, b] = await Promise.all([load('./vee.glb'), load('./vee.glb')]);
+  her = new Actor(a.scene); foe = new Actor(b.scene); hero = her.root;
+  dressFoe(foe); splitHead(foe); silhouettes(her); silhouettes(foe);
+  foe.model.traverse((o) => { if (!foe.sword && o.name.toLowerCase().startsWith('sword')) foe.sword = o; });
+  for (const [A, names] of [[her, HER_CLIPS], [foe, HIS_CLIPS]]) for (const name of names) {
     const [g, m] = await Promise.all([load(`./clips/${name}.glb`), fetch(`./clips/${name}.json`).then((r) => r.json())]);
     meta[name] = m;
-    const a = mixer.clipAction(tidy(g.animations[0], name));
-    a.play();
-    a.setEffectiveTimeScale(0);
-    a.setEffectiveWeight(0);
-    actions[name] = a;
+    A.add(name, tidy(g.animations[0], name));
     if (m.stroke) buildStroke(name, m.stroke);
   }
+  buildCrescent();
   document.getElementById('load').remove();
-  enter(Q.get('play') || 'idle', 0);
+  enter('idle', 0);
+  foe.enter('him_idle', 0);
+  foe.root.position.set(4, 0, 0);
+  const solo = Q.get('play');
+  if (solo) (solo.startsWith('him_') ? foe : her).enter(solo, 0);
   renderer.setAnimationLoop(frame);
 }
 
-// --- playing clips: one current, one fading out ----------------------------------------------------------------------------------
-const anim = { cur: null, curT: 0, prev: null, prevT: 0, fade: 0, fadeDur: 0 };
 function enter(name, fade) {
-  if (anim.cur) { anim.prev = anim.cur; anim.prevT = anim.curT; }
-  anim.cur = name; anim.curT = 0; anim.fade = 0; anim.fadeDur = fade;
-  S.state = name; S.t = 0; S.hitDone = false; S.buffered = null;
+  her.enter(name, fade);
+  S.state = name; S.t = 0; S.hitDone = false; S.whooshed = false; S.buffered = null;
 }
 const frameOf = (name, t) => Math.floor(t * meta[name].fps + 1e-4) + 1;        // the clip's frame, counting from 1 as the move files do
 const timeOfMark = (name, mark, plus = 0) => (meta[name].marks[mark] - 1) / meta[name].fps + plus;
-function pose(dt) {
-  anim.fade += dt;
-  const w = anim.prev && anim.fadeDur > 0 ? Math.min(1, anim.fade / anim.fadeDur) : 1;
-  for (const n in actions) actions[n].setEffectiveWeight(0);
-  const m = meta[anim.cur], dur = (m.frames - 1) / m.fps;
-  let t = m.loop ? anim.curT % dur : Math.min(anim.curT, dur);
-  if (S.stepped && !m.loop) t = Math.floor(t * HELD + 1e-4) / HELD;    // held frames: a pose stays until the next one, as drawn
-  actions[anim.cur].time = t;
-  actions[anim.cur].setEffectiveWeight(w);
-  if (w < 1) { actions[anim.prev].time = anim.prevT; actions[anim.prev].setEffectiveWeight(1 - w); } else anim.prev = null;
-  mixer.update(0);
+function showStroke() {
   for (const n in strokes) strokes[n].shapes.forEach((s) => (s.visible = false));
-  const st = strokes[anim.cur];
-  if (st) {                                                           // the stroke: five shapes, a film frame (1/24 s) each, from the hit
-    const k = Math.floor((anim.curT - (st.frame - 1) / meta[anim.cur].fps) * HELD + 1e-4);
-    if (k >= 0 && k < st.shapes.length) st.shapes[k].visible = true;
-  }
+  const st = strokes[her.cur];
+  if (!st) return;                                                    // five shapes, a film frame (1/24 s) each, from the hit
+  const k = Math.floor((her.curT - (st.frame - 1) / meta[her.cur].fps) * HELD + 1e-4);
+  if (k >= 0 && k < st.shapes.length) st.shapes[k].visible = true;
 }
 
 // --- input -----------------------------------------------------------------------------------------------------------------
 const keys = new Set(), pressed = new Set();
-addEventListener('keydown', (e) => { if (!e.repeat) pressed.add(e.code); keys.add(e.code); });
+addEventListener('keydown', (e) => { sound.start(); if (!e.repeat) pressed.add(e.code); keys.add(e.code); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 // The mouse: grabbed where the browser allows it (left button cuts, moving looks). Where it does not (the app's own pane),
 // hold the right button and drag to look; the left button still cuts.
@@ -157,6 +266,7 @@ let dragging = false;
 const locked = () => document.pointerLockElement === renderer.domElement;
 renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 renderer.domElement.addEventListener('mousedown', (e) => {
+  sound.start();
   if (e.button === 2) { dragging = true; return; }
   if (e.button !== 0) return;
   if (locked() || S.noLock) pressed.add('Attack');
@@ -182,10 +292,14 @@ function readInput(dt) {
     S.camYaw -= dz(pad.axes[2]) * 2.6 * dt;
     S.camPitch = Math.min(1.2, Math.max(-0.3, S.camPitch + dz(pad.axes[3]) * 1.8 * dt));
     const edge = (i) => { const d = pad.buttons[i]?.pressed, e = d && !padWas[i]; padWas[i] = d; return e; };
-    attack = edge(2) || attack; back = edge(7) || back;
+    const a = edge(2), b = edge(7);
+    if (a || b) sound.start();
+    attack = a || attack; back = b || back;
   }
   if (pressed.has('KeyT')) S.stepped = !S.stepped;
-  if (pressed.has('KeyR')) { hero.position.set(0, 0, 0); S.yaw = 0; S.camYaw = 0; S.vel.set(0, 0, 0); enter('idle', 0.1); }
+  if (pressed.has('KeyF')) S.flashes = !S.flashes;
+  if (pressed.has('KeyM')) sound.mute(!sound.muted);
+  if (pressed.has('KeyR')) { hero.position.set(0, 0, 0); S.yaw = 0; S.camYaw = 0; S.vel.set(0, 0, 0); S.kill = null; enter('idle', 0.1); respawn(); }
   pressed.clear();
   const f = new THREE.Vector3(Math.cos(S.camYaw), 0, -Math.sin(S.camYaw)), r = new THREE.Vector3(Math.sin(S.camYaw), 0, Math.cos(S.camYaw));
   S.move.copy(f).multiplyScalar(y).addScaledVector(r, x);
@@ -194,35 +308,62 @@ function readInput(dt) {
 }
 
 // --- the game ------------------------------------------------------------------------------------------------------------------
-const fwd = () => new THREE.Vector3(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
-function turnTo(dir, rate, dt) {
-  const want = Math.atan2(-dir.z, dir.x);
-  let d = want - S.yaw;
-  d = Math.atan2(Math.sin(d), Math.cos(d));
-  S.yaw += Math.sign(d) * Math.min(Math.abs(d), rate * dt);
-}
+const dirOf = (yaw) => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+const yawOf = (d) => Math.atan2(-d.z, d.x);
+const fwd = () => dirOf(S.yaw);
+const turn = (from, want, most) => { const d = Math.atan2(Math.sin(want - from), Math.cos(want - from)); return from + Math.sign(d) * Math.min(Math.abs(d), most); };
+const toFoe = () => foe.root.position.clone().sub(hero.position).setY(0);
+const world = (bone) => bone.getWorldPosition(new THREE.Vector3());
+const canKill = () => (F.state === 'recoil2' || F.state === 'fall' || F.state === 'kneel') && toFoe().length() < TUNE.killRange;
+
+function foeEnter(state, clip, fade) { F.state = state; F.t = 0; foe.enter(clip, fade); }
 function startCut(name) {
-  const toPost = post.position.clone().sub(hero.position).setY(0);    // a cut faces the post when it is close, else where she is pushed
-  if (toPost.length() < 4.5) S.yaw = Math.atan2(-toPost.z, toPost.x);
-  else if (S.move.lengthSq() > 0.04) S.yaw = Math.atan2(-S.move.z, S.move.x);
+  if (canKill()) return startKill();
+  const to = toFoe();                                                 // a cut faces him when he is close, else where she is pushed
+  if (to.length() < 4.5 && F.state !== 'dead') S.yaw = yawOf(to);
+  else if (S.move.lengthSq() > 0.04) S.yaw = yawOf(S.move);
   enter(name, 0.04);
 }
 function hit() {
-  const to = post.position.clone().sub(hero.position).setY(0), d = to.length();
+  const to = toFoe(), d = to.length();
+  if (F.state !== 'idle' && F.state !== 'recoil1') return;
   if (d > TUNE.reach || to.normalize().dot(fwd()) < 0.3) return;
-  S.hitstop = TUNE.hitstop; S.shake = 0.12;
-  postState.vel = 5; postState.flash = 1; postState.dir.copy(to);
+  const second = F.state === 'recoil1';
+  S.hitstop = TUNE.hitstop * (second ? 1.4 : 1); S.shake = second ? 0.2 : 0.13; S.fovKick = 1;
+  F.yaw = yawOf(to.clone().negate());                                 // he takes it facing her
+  F.vel.copy(to).multiplyScalar(second ? 6.5 : 5);                    // and is driven back on his feet
+  const at = world(foe.bones.spine_03);
+  S.spark = { t: 0.075, at };
+  const side = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)).multiplyScalar(second ? 1 : -1);   // the way the blade was going
+  bleed(at, second ? 46 : 26, side.add(to.clone().multiplyScalar(0.5)), 3.2, 0.7, 0.5);
+  sound.hit(second ? 1.2 : 1); sound.skid();
+  if (!second) { F.hits = 1; foeEnter('recoil1', 'him_recoil1', 0.02); }
+  else { F.hits = 2; foeEnter('recoil2', 'him_recoil2', 0.02); dropSword(to, side); }
+}
+function startKill() {
+  const dir = toFoe().negate().normalize();                           // from him to her
+  S.kill = { dir, from: hero.position.clone(), struck: false, film: 0, released: false, tRel: 0, seed: 1 + Math.floor(Math.random() * 9999), look: '' };
+  S.yaw = yawOf(dir.clone().negate());
+  enter('kill', 0.06);
+  F.t = 0;
+  sound.coil();
+}
+function release() {                                                  // the world comes back, and what was done to him shows
+  S.kills++;
+  foeEnter('dead', 'him_death', 0);
+  F.bled = 0; F.thuds = [[0.62, 1], [0.95, 0.6]];
+  sound.release();
 }
 function update(dt, input) {
   const m = meta[S.state];
   S.t += dt;
-  anim.curT += dt * (S.state === 'run' ? Math.min(1.6, Math.max(0.5, S.vel.length() / meta.run.play.speed)) : 1);   // the run's legs keep pace with the ground
+  her.curT += dt * (S.state === 'run' ? Math.min(1.6, Math.max(0.5, S.vel.length() / meta.run.play.speed)) : 1);   // the run's legs keep pace with the ground
   const moving = S.move.lengthSq() > 0.04, speed = TUNE.runSpeed;
   if (S.state === 'idle' || S.state === 'run') {
     if (input.attack) return startCut('slash1');
     if (input.back) return enter('backstep', 0.03);
     if (moving) {
-      turnTo(S.move, TUNE.turn, dt);
+      S.yaw = turn(S.yaw, yawOf(S.move), TUNE.turn * dt);
       S.vel.lerp(fwd().multiplyScalar(speed * Math.min(1, S.move.length())), Math.min(1, TUNE.accel * dt / speed));
       if (S.state === 'idle') enter('run', 0.12);
     } else {
@@ -233,8 +374,9 @@ function update(dt, input) {
     if (input.attack) S.buffered = 'cut';
     if (input.back) S.buffered = 'back';
     const tHit = timeOfMark(S.state, 'hit'), tCancel = timeOfMark(S.state, 'arrive', m.play.cancel_after_arrive ?? 0.08), tRec = timeOfMark(S.state, 'recover');
-    const gap = post.position.clone().sub(hero.position).setY(0).length();
-    S.vel.copy(fwd()).multiplyScalar(S.t < tHit && (gap > 1.5 || gap > 4.5) ? TUNE.lunge / Math.max(tHit, 0.05) : 0);   // a short step in before the cut lands, never into the post
+    const gap = F.state === 'dead' ? 99 : toFoe().length();
+    S.vel.copy(fwd()).multiplyScalar(S.t < tHit && gap > 1.5 ? TUNE.lunge / Math.max(tHit, 0.05) : 0);   // a short step in before the cut lands, never into him
+    if (!S.whooshed && S.t >= tHit - 0.05) { S.whooshed = true; sound.whoosh(S.state === 'slash2' ? 1.15 : 1); }
     if (!S.hitDone && S.t >= tHit) { S.hitDone = true; hit(); }
     if (S.t >= tCancel && S.buffered === 'cut') return startCut(S.state === 'slash1' ? 'slash2' : 'slash1');
     if (S.t >= tCancel && S.buffered === 'back') return enter('backstep', 0.03);
@@ -249,20 +391,120 @@ function update(dt, input) {
     if (S.t >= timeOfMark('backstep', 'recover') && S.buffered === 'cut') return startCut('slash1');
     if (S.t >= timeOfMark('backstep', 'recover') && moving) return enter('run', 0.12);
     if (S.t >= (m.frames - 1) / m.fps) return enter('idle', 0.08);
+  } else if (S.state === 'kill') {
+    const K = S.kill, tS = timeOfMark('kill', 'strike');
+    const spot = foe.root.position.clone().addScaledVector(K.dir, TUNE.killGap), u = Math.min(1, S.t / 0.16);
+    hero.position.lerpVectors(K.from, spot, 1 - (1 - u) ** 2);          // she is in front of him at once: the step is not shown, only its dust
+    if (u < 1 && Math.random() < 0.8) puff(hero.position, 0.7);
+    S.vel.set(0, 0, 0);
+    if (!K.struck && her.curT >= tS - 1 / 60) { K.struck = true; her.curT = tS - 1 / 60 - 1e-3; sound.strike(); }
+    else if (K.struck && !K.released) {
+      K.film += dt;
+      her.curT = K.film * HELD < 1 ? tS - 1 / 60 - 1e-3 : tS + K.film - 1 / HELD;   // the coil is held for the streak; after it she is already done
+      if (K.film * HELD >= FILM_TOTAL) { K.released = true; release(); }
+    }
+    if (K.released) {
+      K.tRel += dt;
+      if (K.tRel > 0.6 && moving) { S.kill = null; return enter('run', 0.15); }
+      if (K.tRel > 1.3) { S.kill = null; return enter('idle', 0.25); }
+    }
+    return;
   }
   hero.position.addScaledVector(S.vel, dt);
+  const d = hero.position.clone().sub(foe.root.position).setY(0);    // she does not walk through him
+  if (F.state !== 'dead' && d.length() < 0.7 && d.length() > 1e-4) hero.position.add(d.normalize().multiplyScalar(0.7 - d.length()));
+}
+const held = () => S.kill && S.kill.struck && !S.kill.released;      // the graphic frames: the world waits
+function updateFoe(dt) {
+  if (held()) return;
+  F.t += dt; foe.curT += dt;
+  const to = toFoe().negate(), want = yawOf(to);                     // from him to her
+  if (F.state === 'idle') F.yaw = turn(F.yaw, want, 3 * dt);
+  else if (F.state === 'recoil1') { if (foe.done()) { F.hits = 0; foeEnter('idle', 'him_idle', 0.18); } }
+  else if (F.state === 'recoil2') { if (foe.done()) foeEnter('fall', 'him_fall', 0); }
+  else if (F.state === 'fall') { if (foe.done()) foeEnter('kneel', 'him_kneel', 0.05); }
+  else if (F.state === 'kneel') {
+    if (S.state === 'kill') { if (Math.abs(Math.atan2(Math.sin(want - F.yaw), Math.cos(want - F.yaw))) < 1.3) F.yaw = turn(F.yaw, want, 5 * dt); }
+    else if (F.t > 6) { F.hits = 0; takeSword(); foeEnter('idle', 'him_idle', 0.5); }      // left alone, he gets up
+  } else if (F.state === 'dead') {
+    if (!F.headOff && F.t >= 3 / 60) F.headOff = true;
+    const neck = world(foe.bones.neck_01), right = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw));
+    if (F.bled === 0 && F.t >= 0.04) { F.bled = 1; bleed(neck, 150, right, 5.2, 0.75, 1.0); }
+    else if (F.bled >= 1 && F.bled < 9 && F.t >= 0.04 + F.bled / HELD) { F.bled++; bleed(neck, 16, right, 3, 0.4, 0.9); bleed(world(foe.bones.head), 4, right, 1, 1.2, 0.5); }
+    while (F.thuds.length && F.t >= F.thuds[0][0]) sound.thud(F.thuds.shift()[1]);
+    if (F.t > 5) respawn();
+  }
+  foe.root.position.addScaledVector(F.vel, dt);
+  if (F.vel.length() > 0.9 && Math.random() < 0.6) puff(foe.root.position, 0.6);
+  F.vel.multiplyScalar(Math.max(0, 1 - 9 * dt));
+  if (F.sw) {                                                         // his sword, beaten out of his hand
+    const sw = foe.sword;
+    if (!F.sw.landed) {
+      F.sw.vel.y -= 9.8 * dt;
+      sw.position.addScaledVector(F.sw.vel, dt);
+      sw.rotateOnWorldAxis(F.sw.axis, 13 * dt);
+      if (sw.position.y < 0.05 && F.sw.vel.y < 0) { F.sw.landed = true; sw.position.y = 0.05; sound.clang(); }
+    }
+  }
+}
+function dropSword(to, side) {
+  if (F.sw || !foe.sword) return;
+  const sw = foe.sword;
+  F.swHome = { parent: sw.parent, p: sw.position.clone(), q: sw.quaternion.clone(), s: sw.scale.clone() };
+  scene.attach(sw);
+  F.sw = { vel: to.clone().multiplyScalar(2.2).addScaledVector(side, 2.6).setY(4.6), axis: new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.3, Math.random() - 0.5).normalize(), landed: false };
+}
+function takeSword() {
+  if (!F.sw) return;
+  const sw = foe.sword, h = F.swHome;
+  h.parent.add(sw);
+  sw.position.copy(h.p); sw.quaternion.copy(h.q); sw.scale.copy(h.s);
+  F.sw = null;
+}
+function respawn() {                                                  // another one, where the first stood
+  takeSword();
+  F.headOff = false; F.hits = 0; F.vel.set(0, 0, 0);
+  const at = hero.position.clone().addScaledVector(fwd(), 4);
+  foe.root.position.copy(at);
+  F.yaw = yawOf(fwd().negate());
+  foeEnter('idle', 'him_idle', 0);
+  for (let k = 0; k < 6; k++) puff(at, 1);
 }
 
-// dust: flat discs on the floor that spread and fade (the backstep's slide)
+// --- a soft dark patch under each figure, so neither floats. Her real shadow is kept; his is often missing: the 3D library
+// stops drawing a figure's shadow a couple of metres to one side of where the sun is aimed (not found why, 2026-11-17).
+const blobs = [];
+{
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(18,10,8,0.55)'); g.addColorStop(0.6, 'rgba(18,10,8,0.28)'); g.addColorStop(1, 'rgba(18,10,8,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  for (let k = 0; k < 2; k++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    ground.add(m);
+    blobs.push(m);
+  }
+}
+function blobStep() {
+  [her, foe].forEach((A, k) => {
+    const p = world(A.bones.pelvis);
+    blobs[k].position.set(p.x, 0.004 + k * 0.0005, p.z);
+    blobs[k].scale.setScalar(1.1 + 0.5 * Math.max(0, 1 - p.y));          // wider when the body is low
+  });
+}
+
+// --- dust: flat discs on the floor that spread and fade ----------------------------------------------------------------------------
 const dust = [];
 const dustGeo = new THREE.CircleGeometry(0.5, 20);
 function puff(at, size) {
   let d = dust.find((x) => x.life <= 0);
   if (!d) {
-    if (dust.length >= 40) return;
+    if (dust.length >= 60) return;
     d = { mesh: new THREE.Mesh(dustGeo, new THREE.MeshBasicMaterial({ color: 0xd8c8bc, transparent: true, depthWrite: false })), life: 0 };
     d.mesh.rotation.x = -Math.PI / 2;
-    scene.add(d.mesh);
+    ground.add(d.mesh);
     dust.push(d);
   }
   d.life = 1; d.size = size * (0.5 + Math.random() * 0.5);
@@ -276,22 +518,118 @@ function dustStep(dt) {
     d.mesh.material.opacity = 0.35 * d.life;
   }
 }
+// --- blood: drops that fly and fall, and stay where they land ------------------------------------------------------------------------
+const DROPS = 300, STAINS = 500, drops = [];
+const dropMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0x9a0d16 }), DROPS);
+const stainMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5c080c, transparent: true, opacity: 0.92, depthWrite: false }), STAINS);
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V3 = new THREE.Vector3(), ZAX = new THREE.Vector3(0, 0, 1);
+let stainAt = 0;
+for (let i = 0; i < DROPS; i++) { drops.push({ on: false, p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0 }); dropMesh.setMatrixAt(i, ZERO); }
+for (let i = 0; i < STAINS; i++) stainMesh.setMatrixAt(i, ZERO);
+dropMesh.frustumCulled = stainMesh.frustumCulled = false;
+ground.add(dropMesh, stainMesh);
+function bleed(at, n, dir, speed, spread, up) {                       // n drops from a point, mostly along dir, thrown upward
+  const d = dir.clone().setY(0).normalize(), s = new THREE.Vector3(-d.z, 0, d.x);
+  for (const q of drops) {
+    if (n <= 0) break;
+    if (q.on) continue;
+    n--;
+    const a = (Math.random() + Math.random() - 1) * spread * 1.6, v = (0.3 + 0.7 * Math.random()) * speed;
+    q.on = true; q.r = 0.007 + Math.random() * 0.014;
+    q.p.copy(at);
+    q.v.copy(d).multiplyScalar(Math.cos(a) * v).addScaledVector(s, Math.sin(a) * v * 0.8).setY((0.25 + Math.random() * 0.9) * v * 0.55 * up);
+  }
+}
+function bloodStep(dt) {
+  drops.forEach((q, i) => {
+    if (!q.on) return dropMesh.setMatrixAt(i, ZERO);
+    q.v.y -= 9.8 * dt;
+    q.p.addScaledVector(q.v, dt);
+    if (q.p.y <= 0.012) {
+      q.on = false;
+      const r = q.r * (3 + Math.random() * 5);
+      M4.compose(V3.set(q.p.x, 0.006 + stainAt * 1e-5, q.p.z), Q4.identity(), new THREE.Vector3(r, 1, r * (0.7 + Math.random() * 0.6)));
+      stainMesh.setMatrixAt(stainAt, M4);
+      stainAt = (stainAt + 1) % STAINS;
+      stainMesh.instanceMatrix.needsUpdate = true;
+      return dropMesh.setMatrixAt(i, ZERO);
+    }
+    const sp = q.v.length();
+    Q4.setFromUnitVectors(ZAX, V3.copy(q.v).multiplyScalar(1 / Math.max(sp, 1e-4)));
+    M4.compose(q.p, Q4, V3.set(q.r, q.r, q.r * (1.5 + sp * 0.9)));
+    dropMesh.setMatrixAt(i, M4);
+  });
+  dropMesh.instanceMatrix.needsUpdate = true;
+}
+
+// --- the kill's look, a film frame at a time ----------------------------------------------------------------------------------------
+function beatNow() {
+  if (!held()) return null;
+  let f = Math.floor(S.kill.film * HELD + 1e-4);
+  for (const [name, n] of BEATS) { if (f < n) return [name, f]; f -= n; }
+  return null;
+}
+function screen(v) { const p = v.clone().project(camera); return [(p.x * 0.5 + 0.5) * innerWidth, (-p.y * 0.5 + 0.5) * innerHeight]; }
+let lookKey = '', fxDirty = false;
+function look(b) {
+  const key = b ? b[0] + b[1] + (S.flashes ? '' : 'q') : '';
+  if (key === lookKey) return;
+  lookKey = key;
+  let sil = null, bg = WORLD_BG, inv = false, cres = -1, ringI = -1, draw = null, figs = true;
+  if (b) {
+    const [name, i] = b;
+    if (name === 'streak') draw = 'streak';
+    else if (name === 'invert') { inv = S.flashes; cres = 0; }
+    else if (name === 'hold') { cres = 1 + i; ringI = i; }
+    else if (name === 'dark') draw = 'dark';
+    else if (name === 'cutline') draw = 'cutline';
+    else if (name === 'red') { sil = 0xffffff; bg = null; draw = 'red'; }
+    else if (!S.flashes) { sil = 0x78787c; bg = 0x060608; draw = 'calm'; }          // flashes off: the strobe is one steady dark frame
+    else {
+      const v = [0, 1, 2, 5][i];
+      draw = 'strobe' + v;
+      if (v === 0) { sil = 0x0a0a0c; bg = 0xfafaf8; } else if (v === 1) { sil = 0xebebeb; bg = 0x060608; } else if (v === 2) { sil = 0x0c0c0e; bg = null; } else { sil = 0; bg = 0x060608; figs = false; }
+    }
+    if (name === 'strobe' || name === 'red') sound.tick(i);
+    if (name === 'red' && i === 0) sound.red();
+  }
+  const graphic = sil !== null;
+  ground.visible = !graphic;
+  scene.background = bg === null ? null : new THREE.Color(bg);
+  for (const A of [her, foe]) {
+    for (const o of A.meshes) { o.material = graphic ? o.userData.sil : o.userData.lit; if (graphic) o.material.color.setHex(sil); o.visible = figs; }
+  }
+  renderer.domElement.style.filter = inv ? 'invert(1)' : '';
+  crescents.forEach((c, k) => (c.visible = k === cres));
+  ring.visible = ringI >= 0;
+  if (ringI >= 0) { ring.scale.setScalar(0.35 + 0.28 * ringI); ring.material.opacity = 0.6 * (1 - ringI / 6); }
+  if (draw) {
+    const n = screen(world(foe.bones.neck_01)), a = screen(hero.localToWorld(cutA.clone())), c = screen(hero.localToWorld(cutB.clone()));
+    const L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+    fx.draw(draw, b[1], n, [(c[0] - a[0]) / L, (c[1] - a[1]) / L], innerHeight / 720, S.kill.seed);
+    fxDirty = true;
+  } else if (fxDirty) { fx.clear(); fxDirty = false; }
+}
+
 const clock = new THREE.Clock();
 const stateEl = document.getElementById('state');
 function sheet(name) {                                               // ?sheet=<clip>&n=8&view=side|front|back: n frames of one clip in one picture
+  const A = name.startsWith('him_') ? foe : her, other = A === her ? foe : her;
   const m = meta[name], n = +(Q.get('n') || (m.loop ? 8 : m.frames)), cols = Math.min(n, +(Q.get('cols') || 8)), rows = Math.ceil(n / cols);
   const w = Math.floor(innerWidth / cols), h = Math.floor(innerHeight / rows), view = Q.get('view') || 'side';
   const eye = { side: [0.1, 1.05, 2.7], front: [2.7, 1.2, 0.4], back: [-2.7, 1.45, 0.8] }[view];
   renderer.setScissorTest(true);
   camera.aspect = w / h; camera.fov = 50; camera.updateProjectionMatrix();
   camera.position.set(...eye); camera.lookAt(0.1, 0.95, 0);
-  hero.position.set(0, 0, 0); hero.rotation.y = 0;
+  other.root.visible = false;
+  A.root.position.set(0, 0, 0); A.root.rotation.y = 0;
   sun.position.set(-6, 12, 5); sun.target.position.set(0, 0, 0); rim.position.set(8, 5, -4);
-  anim.cur = name; anim.prev = null;
+  A.cur = name; A.prev = null;
   for (let i = 0; i < n; i++) {
-    anim.curT = (m.loop ? i * (m.frames - 1) / n : i * Math.max(1, Math.floor(m.frames / n))) / m.fps;
-    pose(0);
-    skinned.forEach((o) => { o.skeleton.frame = -1; });           // the renderer poses a skeleton once a frame: ask again per tile
+    A.curT = (m.loop ? i * (m.frames - 1) / n : i * Math.max(1, Math.floor(m.frames / n))) / m.fps;
+    A.pose(0, false);
+    if (A === her) showStroke();
+    A.skinned.forEach((o) => { o.skeleton.frame = -1; });          // the renderer poses a skeleton once a frame: ask again per tile
     const x = (i % cols) * w, y = innerHeight - (Math.floor(i / cols) + 1) * h;
     renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
     renderer.render(scene, camera);
@@ -300,41 +638,58 @@ function sheet(name) {                                               // ?sheet=<
 }
 function frame() {
   if (Q.get('sheet')) return sheet(Q.get('sheet'));
+  if (S.paused) return;                                               // testing: the page is stepped by hand
   tick(Math.min(clock.getDelta(), 0.05));
 }
 function tick(dt) {                                                  // one step of the game and one picture (also called by hand when testing)
   const input = readInput(dt);
-  if (Q.get('play')) { anim.curT += dt; S.t += dt; if (!meta[S.state].loop && S.t > (meta[S.state].frames + 20) / meta[S.state].fps) enter(S.state, 0); }
+  const solo = Q.get('play');
+  if (solo) { const A = solo.startsWith('him_') ? foe : her; A.curT += dt; if (!meta[solo].loop && A.curT > (meta[solo].frames + 20) / meta[solo].fps) A.curT = 0; }
   else if (S.hitstop > 0) S.hitstop -= dt;                            // the world holds for a moment when a cut lands
-  else update(dt, input);
+  else { update(dt, input); updateFoe(dt); }
   hero.rotation.y = S.yaw;
-  dustStep(dt);
-  pose(S.hitstop > 0 ? 0 : dt);
+  foe.root.rotation.y = F.yaw;
+  foe.model.position.x = S.hitstop > 0 ? (Math.random() - 0.5) * 0.05 : 0;      // he shudders while the world holds
+  dustStep(dt); bloodStep(held() ? 0 : dt);
+  her.pose(dt, S.stepped); foe.pose(dt, false);                       // dt here only moves the blend between two clips
+  for (const [b, s] of foe.stumps) if (!F.headOff) { s.position.copy(b.position); s.quaternion.copy(b.quaternion); }
+  showStroke();
+  scene.updateMatrixWorld();
+  blobStep();
 
-  postState.vel += (-postState.lean * 180 - postState.vel * 9) * dt;  // the post rocks and comes back
-  postState.lean += postState.vel * dt;
-  post.rotation.set(0, 0, 0);
-  post.rotateOnWorldAxis(new THREE.Vector3(postState.dir.z, 0, -postState.dir.x), postState.lean * 0.25);
-  postState.flash = Math.max(0, postState.flash - dt * 7);
-  postMat.emissiveIntensity = postState.flash;
-
-  const view = Q.get('view');
-  const f = new THREE.Vector3(Math.cos(S.camYaw), 0, -Math.sin(S.camYaw)), r = new THREE.Vector3(Math.sin(S.camYaw), 0, Math.cos(S.camYaw));
+  // The kill is seen from where the judged video's camera stood: behind her right shoulder, higher and tighter, him to her right.
+  const view = Q.get('view'), inKill = S.state === 'kill' && (!S.kill.released || S.kill.tRel < 0.8);
+  if (inKill) { S.camYaw = turn(S.camYaw, S.yaw + 0.3, 5 * dt); S.camPitch += (0.2 - S.camPitch) * Math.min(1, 5 * dt); }   // so the hand-back to the following camera is short
+  S.killCam += ((inKill ? 1 : 0) - S.killCam) * Math.min(1, (inKill ? 10 : 3) * dt);
+  S.fovKick = Math.max(0, S.fovKick - dt * 7);
+  camera.fov = TUNE.fov + (TUNE.killFov - TUNE.fov) * S.killCam - 2.5 * S.fovKick; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  const f = dirOf(S.camYaw), r = new THREE.Vector3(Math.sin(S.camYaw), 0, Math.cos(S.camYaw));
   const aim = hero.position.clone().addScaledVector(r, TUNE.camSide).setY(TUNE.camAim);
-  if (view === 'side') { camera.position.copy(hero.position).add(new THREE.Vector3(0.3, 1.1, 4.6)); camera.lookAt(hero.position.x + 0.3, 1.0, hero.position.z); }
+  const hf = fwd(), hr = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw));
+  const kEye = hero.position.clone().addScaledVector(hf, -3.4).addScaledVector(hr, 1.3).setY(1.9), kAim = hero.position.clone().addScaledVector(hf, 0.6).addScaledVector(hr, 0.05).setY(0.95);
+  if (view === 'side') { camera.position.copy(hero.position).add(new THREE.Vector3(0.9, 1.1, 5.2)); camera.lookAt(hero.position.x + 0.9, 1.0, hero.position.z); }
   else if (view === 'front') { camera.position.copy(hero.position).add(new THREE.Vector3(4.6, 1.3, 0.6)); camera.lookAt(hero.position.x, 1.0, hero.position.z); }
   else {
     camera.position.copy(aim).addScaledVector(f, -TUNE.camDist * Math.cos(S.camPitch)).setY(TUNE.camAim + TUNE.camDist * Math.sin(S.camPitch));
-    if (S.shake > 0) { S.shake -= dt; camera.position.x += (Math.random() - 0.5) * 0.06; camera.position.y += (Math.random() - 0.5) * 0.06; }
-    camera.lookAt(aim);
+    camera.position.lerp(kEye, S.killCam);
+    if (S.shake > 0) { S.shake -= dt; camera.position.x += (Math.random() - 0.5) * 0.07; camera.position.y += (Math.random() - 0.5) * 0.07; }
+    camera.lookAt(aim.lerp(kAim, S.killCam));
+  }
+  camera.updateMatrixWorld();
+  scene.updateMatrixWorld();
+  look(beatNow());
+  if (S.spark && !held()) {                                          // a cut landing: one white glint where it bit, two frames
+    S.spark.t -= dt;
+    fx.clear();
+    if (S.spark.t > 0) { fx.spark(screen(S.spark.at), innerHeight / 720); fxDirty = true; } else { S.spark = null; fxDirty = false; }
   }
   sun.position.copy(hero.position).add(new THREE.Vector3(-6, 12, 5));
   sun.target.position.copy(hero.position);
   rim.position.copy(hero.position).add(new THREE.Vector3(8, 5, -4));
   rim.target.position.copy(hero.position);
   renderer.render(scene, camera);
-  stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(S.state, anim.curT), meta[S.state].frames)}/${meta[S.state].frames}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s`;
+  stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   sound ${sound.muted ? 'off' : 'on'}`;
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-window.__game = { S, anim, meta, hero, post, enter, pressed, keys, pose, actions, tick, get mixer() { return mixer; } };
+window.__game = { S, F, meta, keys, pressed, enter, tick, startKill, hit, respawn, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx };
 boot().catch((e) => { document.getElementById('load').textContent = 'Could not load: ' + e.message; console.error(e); });

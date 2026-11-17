@@ -97,16 +97,22 @@ for f in range(1, NF + 1):
         prev[name] = qb
         pb.rotation_quaternion = qb
         pb.keyframe_insert("rotation_quaternion", frame=f)
-        if name == "pelvis":
+        if name == "pelvis" or name in job.get("loc", []):
             pb.location = basis.translation
             pb.keyframe_insert("location", frame=f)
 scene.frame_set(1)
 export(glb_out, [her], True)
 
 baked = {}
+palm = B["hand_r"].head_local + 0.7 * (B["middle_01_r"].head_local - B["hand_r"].head_local) + Vector((0, 0, -0.03))
+axis = Vector((-0.7071, -0.7071, 0.0))
+if job.get("blade_frames"):
+    baked["blade"] = []
+    for f in job["blade_frames"]:
+        p, q = sim[(f, "hand_r")]
+        hilt = p + q @ (palm - centre["hand_r"])
+        baked["blade"].append([[round(x, 4) for x in hilt + q @ axis * 0.05], [round(x, 4) for x in hilt + q @ axis * 0.80]])
 if job.get("arc_hand"):
-    palm = B["hand_r"].head_local + 0.7 * (B["middle_01_r"].head_local - B["hand_r"].head_local) + Vector((0, 0, -0.03))
-    axis = Vector((-0.7071, -0.7071, 0.0))
     tips, inner = [], []
     for p, q in job["arc_hand"]:
         p, q = Vector(p), Quaternion((q[3], q[0], q[1], q[2]))

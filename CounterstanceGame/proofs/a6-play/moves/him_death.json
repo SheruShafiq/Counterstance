@@ -1,0 +1,24 @@
+{
+ "name": "him_death",
+ "fps": 60,
+ "feet": "free",
+ "driven": true,
+ "loop": false,
+ "loc": [
+  "head"
+ ],
+ "ragdoll": {
+  "cut": 4,
+  "push": [
+   0,
+   1,
+   0
+  ]
+ },
+ "beats": [
+  {
+   "pose": "him_kneel",
+   "frames": 170
+  }
+ ]
+}

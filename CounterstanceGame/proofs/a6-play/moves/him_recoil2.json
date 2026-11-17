@@ -1,0 +1,34 @@
+{
+ "name": "him_recoil2",
+ "fps": 60,
+ "feet": "him_guard",
+ "driven": true,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "him_recoil1",
+   "frames": 1
+  },
+  {
+   "pose": "him_recoil2",
+   "frames": 14,
+   "arrive": {
+    "from": "him_recoil1",
+    "settle": 9,
+    "short": {
+     "spine_02": 0.2,
+     "spine_03": 0.3,
+     "neck_01": 0.3,
+     "head": 0.4,
+     "upperarm_r": 0.2,
+     "lowerarm_r": 0.3,
+     "hand_r": 0.35,
+     "upperarm_l": 0.3,
+     "lowerarm_l": 0.4,
+     "hand_l": 0.4
+    }
+   },
+   "mark": "hit"
+  }
+ ]
+}
