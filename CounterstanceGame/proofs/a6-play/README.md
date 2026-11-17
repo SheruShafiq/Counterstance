@@ -263,3 +263,31 @@ Known: the swing is one push per part, not real cloth: hair moves as a mass with
 and nothing collides except the hair's stop at her back. The trouser leg of a lifted leg still folds as a flat slab at the
 knee (the model's skin, untouched). His hair and clothes do not move. The run loop is still the captured jog. Her hands still
 have no style.
+
+## The user's verdict on life (2026-11-17, after playing)
+
+"Pants look great, but her hair's going through her body, which is not great"
+
+- The trouser legs: passed.
+- The hair: failed, it cut through her body.
+
+## Her hair kept out of her body (2026-11-17, after that verdict), in `play/soft.js`
+
+The cause was not the swing. The model hangs every hair vertex on the head bone, so the whole mass, down to the middle of her
+back, turned with her head as one solid piece. That had always been so; the head now turning up to 50 degrees to watch him
+(`life.js`) swept it through her shoulder.
+
+- **Hair below the nape now hangs on her chest**, not her head: at load the page re-weights the hair's vertices between the
+  head and the chest bone by how far down they are. So it lies on her back and shoulders whatever her head does, and only the
+  hair on her head turns with it.
+- **Her body stops it.** Twelve balls ride on her bones (skull, neck, chest and shoulder blades, waist, hips, shoulders, upper
+  arms). Each is made as big as it can be without touching any hair as the model was built, so hair at rest is never pushed;
+  any hair vertex that would end up inside one is put back on its surface. Done in the vertex step, hair only.
+- The hair's swing is now measured from the chest, and "cannot swing forward through her back" follows the way the chest
+  faces, not the way she is running.
+
+Checked from behind and both sides with her head turned (the case that failed), in the run, a stop, a hard turn back, both cuts
+and the kill: the shoulder no longer comes through, the hair stays behind and over her. `out/hair_sheet.jpg`. Not seen in motion.
+
+Known: the balls are a rough body, a centimetre or two inside the real one in places, so a little hair can still sink into her.
+Hair does not collide with her forearms, hands or the sword. Strands the model lays in front of her shoulders stay there.
