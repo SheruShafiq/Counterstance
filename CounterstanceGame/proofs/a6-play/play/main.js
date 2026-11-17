@@ -10,6 +10,8 @@ import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
 import { Fx } from './fx.js';
 import { Sound } from './sound.js';
 import { Hands } from './hands.js';
+import { Soft } from './soft.js';
+import { Life } from './life.js';
 
 const HELD = 24;                                                     // the films' rate: held frames, the stroke, the kill's graphic frames
 const HER_CLIPS = ['idle', 'run', 'stop', 'slash1', 'slash2', 'backstep', 'kill'];
@@ -58,7 +60,7 @@ ground.add(floor, grid);
 
 const S = { yaw: 0, vel: new THREE.Vector3(), state: 'idle', t: 0, buffered: null, hitDone: false, whooshed: false, stepped: false, hitstop: 0, shake: 0,
             camYaw: 0, camPitch: 0.2, killCam: 0, fovKick: 0, move: new THREE.Vector3(), flashes: true, kill: null, spark: null, kills: 0,
-            burst: 0, pivot: 0, idleFor: 0, stopV: 0, pitch: 0, roll: 0, yawWas: 0, speedWas: 0, speedK: 0, camAt: new THREE.Vector3() };
+            burst: 0, pivot: 0, idleFor: 0, stopV: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, yawWas: 0, speedWas: 0, speedK: 0, camAt: new THREE.Vector3() };
 const F = { state: 'idle', t: 0, hits: 0, vel: new THREE.Vector3(), yaw: Math.PI, sw: null, swHome: null, headOff: false, bled: 0, thuds: [] };
 
 // --- a figure: a model, its clips, one current and one fading out ------------------------------------------------------------------
@@ -101,7 +103,7 @@ class Actor {
     this.mixer.update(0);
   }
 }
-let her, foe, hero, hands, hisHands;                                                   // hero = her.root
+let her, foe, hero, hands, hisHands, soft, life;                                                   // hero = her.root
 
 const loader = new GLTFLoader();
 const load = (url) => new Promise((ok, no) => loader.load(url, ok, undefined, no));
@@ -232,6 +234,9 @@ async function boot() {
   her = new Actor(a.scene); foe = new Actor(b.scene); hero = her.root;
   hands = new Hands(her); hisHands = new Hands(foe);                  // measured now, while both stand at rest
   dressFoe(foe); splitHead(foe); silhouettes(her); silhouettes(foe);
+  life = new Life(her, hands);                                        // breath, her head, steps that differ, a sword with weight (life.js)
+  soft = new Soft(her);                                               // her hair and trouser legs get weight of their own (soft.js)
+  for (const o of her.skinned) { soft.wear(o.userData.lit); soft.wear(o.userData.sil); }
   foe.model.traverse((o) => { if (!foe.sword && o.name.toLowerCase().startsWith('sword')) foe.sword = o; });
   for (const [A, names] of [[her, HER_CLIPS], [foe, HIS_CLIPS]]) for (const name of names) {
     const [g, m] = await Promise.all([load(`./clips/${name}.glb`), fetch(`./clips/${name}.json`).then((r) => r.json())]);
@@ -287,6 +292,7 @@ function footfall(bone) {
   const k = Math.min(1.2, S.vel.length() / TUNE.runSpeed);
   puff(world(bone).setY(0), 0.3 * k, 0.1);
   sound.step(k);
+  life.onStep();
 }
 function pushOff(fade = 0.09) {                                       // into the run: on a foot that has just come down, with a burst of speed
   enter('run', fade);
@@ -301,8 +307,8 @@ function leanStep(dt) {                                               // forward
   S.speedWas = v; S.yawWas = S.yaw;
   const pitch = run ? 0.08 * Math.max(0, v) / TUNE.runSpeed + Math.max(-0.1, Math.min(0.2, acc * 0.012)) : 0;
   const roll = run ? Math.max(-0.3, Math.min(0.3, -rate * v * 0.012)) : 0;
-  S.pitch += (pitch - S.pitch) * Math.min(1, 10 * dt);
-  S.roll += (roll - S.roll) * Math.min(1, 9 * dt);
+  S.pitchV += (121 * (pitch - S.pitch) - 11 * S.pitchV) * d; S.pitch += S.pitchV * d;      // on springs, so she swings a little past and settles
+  S.rollV += (100 * (roll - S.roll) - 10 * S.rollV) * d; S.roll += S.rollV * d;
   S.speedK += (Math.min(1.3, S.vel.length() / TUNE.runSpeed) - S.speedK) * Math.min(1, 4 * dt);
 }
 // Her free hand by what she is doing; it closes on the handle by itself when it comes to it (hands.js). His sword hand opens when the sword is beaten out of it.
@@ -757,13 +763,17 @@ function tick(dt) {                                                  // one step
   foe.root.rotation.y = F.yaw;
   foe.model.position.x = S.hitstop > 0 ? (Math.random() - 0.5) * 0.05 : 0;      // he shudders while the world holds
   dustStep(dt); bloodStep(held() ? 0 : dt);
-  leanUndo(); hands.undo(); hisHands.undo();
+  hands.undo(); hisHands.undo(); life.undo(); leanUndo();           // taken off in the reverse of the order they were put on
   her.pose(dt, S.stepped); foe.pose(dt, false);                       // dt here only moves the blend between two clips
   leanPose();
+  const live = held() ? 0 : dt, him = F.state !== 'dead' && !F.headOff;
+  life.body(live, { state: S.state, yaw: S.yaw, speed: Math.min(1, S.vel.length() / TUNE.runSpeed), pitch: S.pitch, roll: S.roll, watch: him ? world(foe.bones.head) : null });
   handStep(dt);
+  life.blade_(live);
   for (const [b, s] of foe.stumps) if (!F.headOff) { s.position.copy(b.position); s.quaternion.copy(b.quaternion); }
   showStroke();
   scene.updateMatrixWorld();
+  soft.update(live, S.vel);
   blobStep();
 
   // The kill is seen from where the judged video's camera stood: behind her right shoulder, higher and tighter, him to her right.
@@ -803,5 +813,5 @@ function tick(dt) {                                                  // one step
   stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   sound ${sound.muted ? 'off' : 'on'}`;
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-window.__game = { S, F, meta, keys, pressed, enter, tick, startKill, hit, respawn, steps, TUNE, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; } };
+window.__game = { S, F, meta, keys, pressed, enter, tick, startKill, hit, respawn, steps, TUNE, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; }, get soft() { return soft; }, get life() { return life; } };
 boot().catch((e) => { document.getElementById('load').textContent = 'Could not load: ' + e.message; console.error(e); });

@@ -215,3 +215,51 @@ not per move. The sword is still the stand-in slab. The thumb is one found shape
 What I measured about "stiff" (my reading, not the user's words): standing, nothing on her moves at all (the idle is one frozen
 pose: no breath, no shift of weight); in the run her sword arm swings 21 degrees where the free arm swings 36 and the legs 50,
 and her head turns 7; nothing on her trails or settles (no hair or cloth bones in this model, and the sword never lags).
+
+## The user's verdict on the hands, and on what is missing (2026-11-17, after playing)
+
+"Hands do look much better but they still don't look great, there's no style. They look good though for sure, her movement is
+also very robotic. See games hide that kinda 'same animation looking stiff' with other things like Genshin hides it with Clothes
+swivling about, other games hide with extensive hair physics, some games just have variable animation, making each step look
+more dynamic than the last, that's the 'life' we are missing in our animation I feel. but those are just ideas maybe there's
+more to it, I trust your intelligence and thought process."
+
+- Hands: passed as correct, not as good. No style yet: they grip, they do not perform.
+- Movement: "very robotic". Their name for what is missing: **life**. Their examples: cloth that moves, hair that moves, steps that differ.
+- Claude's reading (not the user's words): nothing on her had weight of its own. Every part was locked to the clip, so a loop
+  looked the same every time, and standing she was one frozen pose.
+
+## Life (2026-11-17, after that verdict; the user left the call to Claude)
+
+Three things, all in the page, no clip changed. Everything here rides on top of whatever clip is playing.
+
+- **Her hair and trouser legs move** (`play/soft.js`). The model is one skin with no hair or cloth bones: 24,000 hair vertices
+  turned with the head as one solid piece. Now each loose part has a point that rides on a bone (the middle of the hair, each
+  hem) and two weights on springs that chase it, one quick, one slow. Every vertex of the part moves by how far the weights are
+  from the point, times how loose that vertex is: nothing at the scalp or the knee, everything at the tips and hems (worked
+  out from the mesh at load: distance from the skull; distance out from the shin and down the leg). So hair and hems trail
+  her, swing past when she stops, and settle. They also stream back with her speed (about 5 cm at a run) and flutter while she
+  moves. Hair cannot swing forward through her back or stretch downward. Done in the material's vertex step.
+- **Her body is never still or the same twice** (`play/life.js`):
+  - breath: chest and shoulders, quicker and a little deeper after she has run or fought, easing back over some seconds;
+  - standing: a slow wander of the chest, head and sword that does not repeat (the blade's tip drifts about 6 cm in ten seconds);
+  - her head turns to the man she is fighting (up to about 50 degrees, shared down the neck and chest), or into her turn
+    when no one is there, and stays more level than her leaning body;
+  - the run: the sword arm swings with her stride (the clip held it at 21 degrees against the free arm's 36), and each
+    footfall draws a small difference in how far the chest turns, the shoulders dip, the free arm swings and the head nods;
+  - the sword has weight: outside the cuts and the kill the blade trails the hand by up to 12 degrees and swings past when
+    the hand stops, turning about the palm so the grip stays shut.
+- **The lean is on springs** (`leanStep` in `play/main.js`): she swings a little past and settles instead of easing to a halt.
+
+The cuts and the kill are left as they were made: the breath runs under them at a third, the head and sword layers are off.
+The graphic frames of the kill hold everything, hair included.
+
+Checked by stepping the page by hand: every bone's largest change in one frame (no jumps: head 1.3 degrees at most in the
+run), the hair's and hems' offsets through a start, a run and a stop, her look reaching him, the whole exchange again (cut,
+cut, kill). Pictures: `out/life_sheet.jpg`. **Not seen in motion.** This is the hardest thing yet to judge from stills: life is
+motion. The amounts are first guesses.
+
+Known: the swing is one push per part, not real cloth: hair moves as a mass with a bend along its length, it has no strands,
+and nothing collides except the hair's stop at her back. The trouser leg of a lifted leg still folds as a flat slab at the
+knee (the model's skin, untouched). His hair and clothes do not move. The run loop is still the captured jog. Her hands still
+have no style.
