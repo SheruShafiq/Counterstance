@@ -126,6 +126,13 @@ export class Sound {
     for (let k = 0; k < 9; k++) this.noise(t + 0.2 + k * 0.05 + Math.random() * 0.04, 0.02, 'bandpass', 900 + Math.random() * 1600, 800, 2, [[0.002, 0.12], [0.02, 0.001]]);
   }
   // --- the rest of her movement: each has takes of its own; without them, the nearest of the made sounds ------------------
+  clash() {                                                            // blade on blade: a parry
+    if (!this.ok || this.take('clash', 0.95, { vary: 0.04 })) return;
+    const t = this.ctx.currentTime;
+    for (const [f, a] of [[2390, 0.12], [3580, 0.09], [5120, 0.06]]) this.tone(t, 0.5, 'triangle', f, f * 0.995, [[0.002, a], [0.5, 0.0005]]);
+    this.noise(t, 0.04, 'highpass', 3500, 6000, 0.7, [[0.002, 0.5], [0.04, 0.001]]);
+  }
+  glint() { if (this.ok && !this.take('glint', 0.5, { vary: 0.03 })) this.tone(this.ctx.currentTime, 0.16, 'sine', 3200, 3900, [[0.01, 0.12], [0.16, 0.001]]); }   // the warning before his cut
   jump() { if (this.ok && !this.take('jump', 0.7)) this.push(1.1); }
   airJump() { if (this.ok && !this.take('airjump', 0.65)) this.push(0.8); }
   land(k = 1) { if (!this.ok || this.take('land', Math.min(1, 0.75 * k))) return; this.thud(0.55 * k); this.step(1.2); }

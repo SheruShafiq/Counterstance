@@ -38,6 +38,7 @@ CLIPS = {
     "run": dict(loop=True, parts=[("16", "16_45", 6, 47), ("16", "16_46", 8, 49)]),      # two different strides of a steady run, 3.9 and 4.0 m/s
     "start": dict(loop=False, parts=[("16", "16_55", 0, 71)], into="run"),                # from nearly a stand up to a run, his own first steps
     "stop": dict(loop=False, parts=[("16", "16_57", 56, 124)], floor=0.0, arm=0.2),       # the end of a run to a stand: the right foot down, two short steps, he settles
+    "walk": dict(loop=True, parts=[("16", "16_21", 38, 95), ("16", "16_21", 95, 152)], arm=0.3),   # two strides of a brisk walk, 1.6 m/s: the man she fights comes at her on these
     "sprint": dict(loop=True, parts=[("127", "127_08", 23, 62)], arm=0.6),                # the fastest stride in the library: a man driving up to 4.9 m/s
     # a high jump from a stand: he sinks (deepest at "deep"), drives up, leaves the ground, comes down, soaks it up, stands
     "jump": dict(loop=False, parts=[("16", "16_03", 56, 160)], floor=0.0, arm=0.5, air=(91, 126), marks=dict(deep=76, apex=108)),
@@ -145,7 +146,37 @@ def slide():
     write("slide", c, pos, [1.0, 1.0], dict(l=[1, 1], r=[1, 1]), "written (tools/real_clip.py), after the old build's knee slide")
 
 
+def guard(name, lean, low, hand_r, hand_l, blade, source):
+    """A stance on her feet, written (nobody in the library holds a sword): left foot forward, knees bent, both hands low before her
+    with the blade up. lean: how far her back leans back (metres at the neck); low: how far her hips are sunk."""
+    h = np.array([0.0, 0.0, 0.88 - low])
+    p = dict(hip=h, lowb=h + [-0.2 * lean, 0, 0.10], upb=h + [-0.5 * lean, 0, 0.21], chest=h + [-0.8 * lean, 0, 0.32], neck=h + [-lean, 0, 0.42])
+    p["nape"] = p["neck"] + [0.005, 0, 0.07]
+    p["head"] = p["nape"] + [0.025, 0, 0.10]                          # chin a little down: she is looking at him
+    p["shl"], p["shr"] = p["neck"] + [-0.05, 0.15, -0.03], p["neck"] + [0.05, -0.15, -0.03]    # her sword shoulder comes forward
+    wr, wl = np.array(hand_r, float), np.array(hand_l, float)
+    p["elr"] = (p["shr"] + wr) / 2 + [-0.03, -0.07, -0.07]            # elbows down and a little out
+    p["wrr"] = wr
+    p["ell"] = (p["shl"] + wl) / 2 + [-0.03, 0.08, -0.07]
+    p["wrl"] = wl
+    p["hpl"], p["hpr"] = h + [0, 0.085, -0.02], h + [0, -0.085, -0.02]
+    p["knl"] = p["hpl"] + [0.17, 0.03, -0.32 + 0.35 * low]            # the left foot forward
+    p["anl"] = np.array([0.20, 0.12, 0.10])
+    p["tol"] = p["anl"] + [0.13, 0.02, -0.07]
+    p["tipl"] = p["tol"] + [0.05, 0.0, 0.0]
+    p["knr"] = p["hpr"] + [0.03, -0.07, -0.35 + 0.35 * low]           # the right foot back and turned out
+    p["anr"] = np.array([-0.20, -0.20, 0.11])
+    p["tor"] = p["anr"] + [0.10, -0.08, -0.08]
+    p["tipr"] = p["tor"] + [0.04, -0.03, 0.0]
+    c = dict(loop=True, arm=1.0, blade=blade)
+    write(name, c, [[p[n] for n in NAMES]] * 2, [1.0, 1.0], dict(l=[1, 1], r=[1, 1]), source)
+
+
 if __name__ == "__main__":
     for name in CLIPS:
         build(name)
     slide()
+    # The parry: the blade stood up before her left shoulder, where a cut from his right comes down (his cut is her own first cut).
+    guard("parry", 0.02, 0.05, [0.31, -0.01, 1.20], [0.29, -0.03, 1.09], [0.14, 0.20, 0.97], "written (tools/real_clip.py): the parry, the blade stood up to meet his")
+    # and the moment after the blades meet: knocked a little back and down, her blade turned aside over her left shoulder
+    guard("deflect", 0.07, 0.09, [0.27, 0.07, 1.27], [0.25, 0.05, 1.16], [-0.14, 0.50, 0.85], "written (tools/real_clip.py): the parry landed, his blade turned aside")

@@ -560,3 +560,50 @@ Known:
 - Two cuts in the air where the old build has four, and no plunge.
 - A carried cut slides in on planted feet: there are no steps in it.
 - In the flip her legs are drawn up but not hugged in.
+
+## He fights back, and she can parry (2026-11-18, at the user's "Yeah sure, and get parrying working too")
+
+**The parry's rules are the old build's** (`js/combat.js`, read from the old tree; nothing there was changed): a press opens a
+window of 0.15 s, and a blow that arrives in it is parried; a press up to 0.07 s after a blow has landed still reads it; a press
+that catches nothing, or a second press inside an open window, locks the parry for 0.38 s, and a catch gives it straight back;
+his blade glints 0.42 s before it lands; a parry costs him his footing, never his health (he reels for 0.55 s), and what she does
+with that is the reward. It is read every frame, even while the world holds. Keys: **K**, the right mouse button where the page
+holds the mouse (in the app's own pane the right button looks, so K there), RB on a pad.
+
+**What he does (`foeThink`, `foeCut` in `play/main.js`).** He turns to her, walks her down, and when she is in reach lifts his
+blade for 0.75 s (a slow lift that can be read, a glint, then it comes down fast), stepping into it; then he stands 0.9 to 1.8 s
+before the next. He can be cut while he walks or lifts his blade (that breaks his cut off). **H** makes him only stand there
+again, to try cuts on a still man; **G** makes him guard his front as the old build's men do (her cut from in front is thrown
+off and his answer comes at once; from behind it lands). Both are off or on from the keys, he fights by default, he does not
+guard by default.
+
+**What can happen when his blade arrives:**
+- parried: the blades meet (a spark, a clash, the world holds 0.09 s), she is driven back a little and he reels, open: **one cut
+  on him then does what two do**, and the finisher follows (parry, cut, kill);
+- dodged: the first 0.22 s of a backstep, or simply not being there (out of his reach, behind him, or over it in a jump);
+- struck: she reels and is driven back 5 m/s; the page counts it ("struck" on the bottom line, with "parried"). She cannot die.
+
+**Made from what there was, plus two written poses:**
+- his walk: two strides of a real walk (`16_21`, 1.6 m/s; `real_walk.json`). Takes fetched: `16_15.amc` 375,603 bytes, `16_21.amc`
+  249,295 bytes (kept out of git);
+- his cut: her own first cut, on him (the same skeleton wears every clip), its lift slowed;
+- his reel when parried, and her reel when struck: his reaction to her first cut;
+- her parry and the moment after it lands: two stances written as joint places (`guard` in `tools/real_clip.py`): left foot
+  forward, both hands on the handle before her chest, the blade stood up; then the blade turned aside over her left shoulder.
+  Her arms are 46 cm from shoulder to wrist, so the hands are 30 cm out and no further: at 46 cm the two-handed hold could not
+  be had at all, and at belly height the forearms lay in her body;
+- two sounds through fal: blade on blade (3 takes) and the glint (2).
+
+Checked by stepping each outcome with the press placed to the frame: nothing pressed (struck), pressed 3 frames before his
+blade arrives (parried), 4 frames after (parried: the late grace), 8 frames after (struck), 16 frames before (the window shuts,
+the lock holds, struck), a backstep 6 frames before (dodged), a cut during his lift (his cut broken off), his guard from in
+front (thrown off, and he answers) and from behind (it lands), and 90 s of every key at random with him fighting: nothing
+broke. Pictures: `out/parry_sheet.jpg` (the last picture is the page itself at the glint). **Not seen in motion, not heard,
+not felt: whether 0.75 s of lift and 0.42 s of glint can be read and answered by a hand is the user's to say.**
+
+Known:
+- He has one cut and one way of coming on (a walk). There is one of him.
+- His cut has no white stroke of its own, and no sound of its own beyond a whoosh.
+- The parry is on her feet only, and it is one pose that she snaps into: her arms are nearly straight in it.
+- Not made from the old build: her guard (holding the button), his posture and its breaking, counters, the chain, Weight.
+- The old build's slide cut still does not launch him.

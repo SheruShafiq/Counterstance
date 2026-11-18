@@ -50,6 +50,9 @@ SOUNDS = {
     "rush": ("A powerful burst into a sprint: a deep punch of air and a rushing whoosh that trails away, no music, no voice", 1.2, 2, dict(on=0.02, lead=0.01, keep=1.0)),
     "stepfast": ("One single light quick footstep of a boot on gritty concrete at a sprint, very short" + DRY, 0.5, 3, dict(lead=0.003, keep=0.14)),
     "slide": ("Sliding along gritty concrete on cloth and a boot: one long steady even scrape, no bumps, no music, no voice", 3.0, 2, dict(loop=True)),
+    # the man fights back (2026-11-18): a parry and the warning before his cut
+    "clash": ("Two steel bars struck together hard: one sharp bright metallic clang with a short clean ring" + DRY, 0.8, 3, dict(lead=0.004, keep=0.7)),
+    "glint": ("One very short bright high metallic shimmer, a tiny bell-like ping with a quick fade, no music, no voice", 0.5, 2, dict(lead=0.005, keep=0.4)),
     "air": ("Steady wind rushing past the ears while sprinting, a soft even airy rush, no gusts, no music, no voice", 4.0, 2, dict(loop=True)),
 }
 

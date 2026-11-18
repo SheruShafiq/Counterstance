@@ -77,10 +77,21 @@
  ],
  "stepfast": [
   "stepfast_0.wav",
+  "stepfast_1.wav",
   "stepfast_2.wav"
  ],
  "slide": [
-  "slide_0.wav"
+  "slide_0.wav",
+  "slide_1.wav"
+ ],
+ "clash": [
+  "clash_0.wav",
+  "clash_1.wav",
+  "clash_2.wav"
+ ],
+ "glint": [
+  "glint_0.wav",
+  "glint_1.wav"
  ],
  "air": [
   "air_0.wav",

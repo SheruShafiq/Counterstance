@@ -23,7 +23,7 @@ let lamp;
 async function post(url, body) {                                      // the pane sometimes runs out of sockets when many pictures go at once: wait and try again
   for (let k = 0; ; k++) { try { return await fetch(url, { method: 'POST', body }); } catch (e) { if (k > 5) throw e; await new Promise((r) => setTimeout(r, 400 * (k + 1))); } }
 }
-export async function record(name, { script = SCRIPTS[name], shots = 0, from = [-40, 0, 0] } = {}) {
+export async function record(name, { script = SCRIPTS[name], shots = 0, from = [-40, 0, 0], both = false } = {}) {   // both: the pictures take in him as well as her
   const S = g.S, her = g.her, hero = g.hero, V = () => new T.Vector3(), r3 = (v) => [+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)];
   S.paused = true;
   g.keys.clear(); g.pressed.clear(); g.pressed.add('KeyR');
@@ -51,9 +51,10 @@ export async function record(name, { script = SCRIPTS[name], shots = 0, from = [
         deep: +deep.toFixed(4), on: +g.hands.onHandle.toFixed(3), lean: [+S.pitch.toFixed(4), +S.roll.toFixed(4)] });
       if (shots && n % shots === 0) {
         const at = her.bones.pelvis.getWorldPosition(V()); at.y = Math.max(0.95, at.y - 0.05);   // the picture goes up with her in a jump
+        if (both) { const him = g.foe.bones.pelvis.getWorldPosition(V()); him.y = at.y; if (him.distanceTo(at) < 7) at.lerp(him, 0.5); }
         for (const [view, d] of [['side', V().set(0, 0.08, 1)], ['front', V().set(1, 0.08, 0)]]) {
           g.camera.fov = 32; g.camera.aspect = 0.75; g.camera.updateProjectionMatrix();
-          g.camera.position.copy(at).addScaledVector(d.normalize(), 4.3); g.camera.lookAt(at); g.camera.updateMatrixWorld();
+          g.camera.position.copy(at).addScaledVector(d.normalize(), both ? 6.4 : 4.3); g.camera.lookAt(at); g.camera.updateMatrixWorld();
           lamp.position.copy(g.camera.position).add(V().set(0, 1.2, 0)); lamp.updateMatrixWorld();
           g.renderer.render(g.scene, g.camera);
           const blob = await new Promise((res) => g.renderer.domElement.toBlob(res, 'image/jpeg', 0.85));

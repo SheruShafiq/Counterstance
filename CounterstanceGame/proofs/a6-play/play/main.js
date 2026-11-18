@@ -22,7 +22,8 @@ const TUNE = { camDist: 4.2, camSide: 0.55, camAim: 1.35, fov: 58, turn: 14, acc
                killGap: 1.35, killRange: 3.6, killFov: 36,
                burst: 0.3, burstTime: 0.3, stopTime: 0.22, stopFrom: 2.6, pivotTime: 0.14, turnBrake: 0.1, turnRound: 0.16,
                sprintSpeed: 6.4, rush: 5.2, rushBleed: 1.5, jumpV: 10, doubleV: 12, gravity: 30, jumpLaunch: 0.016, airAccel: 18,
-               dashSpeed: 20, dashTime: 0.15, dashCool: 0.28, flipTime: 0.5, cutCarry: 7, cutDrag: 6, airReach: 1.7, slideBoost: 3.2, slideCap: 8.5, slideMin: 2.4, slideEnd: 2.0, slideDrag: 0.9, camLag: 9, runFov: 4 };
+               dashSpeed: 20, dashTime: 0.15, dashCool: 0.28, parryWindow: 0.15, parryGrace: 0.07, parryRust: 0.38, parryStop: 0.09, glintLead: 0.42, foeFights: true, foeGuards: false, foeReach: 2.5, foeWind: 0.75, stagger: 0.55,
+               flipTime: 0.5, cutCarry: 7, cutDrag: 6, airReach: 1.7, slideBoost: 3.2, slideCap: 8.5, slideMin: 2.4, slideEnd: 2.0, slideDrag: 0.9, camLag: 9, runFov: 4 };
 // the kill's film frames after the coil, as the judged video ran them but shorter (that one: 1, 1, 11, 1, 7, 22, 1)
 const BEATS = [['streak', 1], ['invert', 1], ['hold', 5], ['dark', 1], ['strobe', 4], ['red', 8], ['cutline', 1]];
 const FILM_TOTAL = BEATS.reduce((a, b) => a + b[1], 0);
@@ -64,8 +65,8 @@ ground.add(floor, grid);
 const S = { yaw: 0, vel: new THREE.Vector3(), state: 'idle', t: 0, buffered: null, hitDone: false, whooshed: false, stepped: false, hitstop: 0, shake: 0,
             camYaw: 0, camPitch: 0.2, killCam: 0, fovKick: 0, move: new THREE.Vector3(), flashes: true, kill: null, spark: null, kills: 0,
             burst: 0, pivot: 0, idleFor: 0, stopV: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, yawWas: 0, speedWas: 0, speedK: 0, camAt: new THREE.Vector3(),
-            y: 0, vy: 0, air: false, airJumps: 0, airDash: 0, sprint: false, slow: 0, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, camY: 0, flip: 0, cutV: 0, cutHold: false, pre: 0, hang: 0, airCuts: 0 };
-const F = { state: 'idle', t: 0, hits: 0, vel: new THREE.Vector3(), yaw: Math.PI, sw: null, swHome: null, headOff: false, bled: 0, thuds: [] };
+            y: 0, vy: 0, air: false, airJumps: 0, airDash: 0, sprint: false, slow: 0, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, camY: 0, flip: 0, cutV: 0, cutHold: false, pre: 0, hang: 0, airCuts: 0, parryWin: 0, parryRust: 0, caught: false, parries: 0, hurts: 0 };
+const F = { state: 'idle', t: 0, hits: 0, vel: new THREE.Vector3(), yaw: Math.PI, sw: null, swHome: null, headOff: false, bled: 0, thuds: [], cool: 1.5, atk: null, glint: 0, pending: 0 };
 
 // --- a figure: a model, its clips, one current and one fading out ------------------------------------------------------------------
 const meta = {};
@@ -251,7 +252,7 @@ async function boot() {
   // Her run and her start, straight from a real person's capture (realclip.js). ?oldrun=1 keeps the first run, to see one beside the other.
   if (!Q.has('oldrun')) {
     let lift;
-    for (const name of ['run', 'start', 'stop', 'sprint', 'jump', 'air', 'dash', 'slide']) {
+    for (const name of ['run', 'start', 'stop', 'sprint', 'jump', 'air', 'dash', 'slide', 'walk', 'parry', 'deflect']) {
       const data = await fetch(`./clips/real_${name}.json`).then((r) => r.json());
       for (const d of name === 'stop' ? [data, mirrored(data)] : [data]) {      // the stop begins on the left foot; its mirror, on the right
         const made = realClip(her, hands, d, lift);
@@ -273,6 +274,13 @@ async function boot() {
     meta[name] = { ...meta[from], name, air: true };
     her.add(name, new THREE.AnimationClip(name, -1, tracks));
     if (strokes[from]) strokes[name] = strokes[from];
+  }
+  // The man fights back with what there is: he comes on at a real walk, his cut is her own first cut, and when she is struck she
+  // reels as he does when he is cut (both wear the same skeleton, so every clip fits either of them).
+  if (meta.walk && meta.parry) {
+    foe.add('walk', her.actions.walk.getClip());
+    foe.add('him_cut', her.actions.slash1.getClip()); meta.him_cut = { ...meta.slash1, name: 'him_cut' };
+    her.add('hurt', foe.actions.him_recoil1.getClip()); meta.hurt = { ...meta.him_recoil1, name: 'hurt' };
   }
   document.getElementById('load').remove();
   enter('idle', 0);
@@ -351,7 +359,7 @@ function leanStep(dt) {                                               // forward
   S.speedK += (Math.min(2.6, S.vel.length() / TUNE.runSpeed) - S.speedK) * Math.min(1, 4 * dt);
 }
 // Her free hand by what she is doing; it closes on the handle by itself when it comes to it (hands.js). His sword hand opens when the sword is beaten out of it.
-const FREE_HAND = { idle: 'relax', run: 'cup', start: 'cup', sprint: 'cup', jump: 'splay', air: 'splay', aircut: 'cup', aircut2: 'cup', dash: 'cup', slide: 'splay', stop_m: 'splay', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', kill: 'relax' };
+const FREE_HAND = { idle: 'relax', run: 'cup', start: 'cup', sprint: 'cup', jump: 'splay', air: 'splay', aircut: 'cup', aircut2: 'cup', parry: 'cup', deflect: 'cup', hurt: 'splay', dash: 'cup', slide: 'splay', stop_m: 'splay', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', kill: 'relax' };
 function handStep(dt) {
   hands.oneHand = ['run', 'stop', 'backstep', 'jump', 'land', 'dash', 'slide'].includes(S.state);   // a real run brings her hands near each other; that is not a two-handed hold
   hands.update(dt, FREE_HAND[her.cur] || 'relax');
@@ -383,7 +391,7 @@ const locked = () => document.pointerLockElement === renderer.domElement;
 renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 renderer.domElement.addEventListener('mousedown', (e) => {
   sound.start();
-  if (e.button === 2) { dragging = true; return; }
+  if (e.button === 2) { if (locked()) pressed.add('Parry'); else dragging = true; return; }   // the right button parries where the mouse is held by the page; where it is not, it looks (K parries)
   if (e.button !== 0) return;
   if (locked() || S.noLock) pressed.add('Attack');
   else Promise.resolve(renderer.domElement.requestPointerLock?.()).then(() => { if (!locked()) S.noLock = true; }).catch(() => { S.noLock = true; pressed.add('Attack'); });
@@ -398,12 +406,12 @@ const padWas = {};
 function readInput(dt) {
   let x = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), y = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
   let attack = pressed.has('Attack') || pressed.has('KeyJ'), back = pressed.has('ShiftLeft') || pressed.has('ShiftRight');
-  const jumpKey = pressed.has('Space'), slideKey = pressed.has('KeyC');   // read now: the presses are cleared before this function ends
+  const jumpKey = pressed.has('Space'), slideKey = pressed.has('KeyC'), parryKey = pressed.has('KeyK') || pressed.has('Parry');   // read now: the presses are cleared before this function ends
   const look = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);          // the arrow keys also turn the camera
   S.camYaw -= look * 2.4 * dt;
   S.camPitch = Math.min(1.2, Math.max(-0.3, S.camPitch + ((keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0)) * 1.4 * dt));
   const pad = navigator.getGamepads?.().find((p) => p);
-  let padJump = false, padSlide = false;
+  let padJump = false, padSlide = false, padParry = false;
   if (pad) {
     const dz = (v) => (Math.abs(v) < 0.18 ? 0 : v);
     x += dz(pad.axes[0]); y -= dz(pad.axes[1]);
@@ -411,20 +419,22 @@ function readInput(dt) {
     S.camPitch = Math.min(1.2, Math.max(-0.3, S.camPitch + dz(pad.axes[3]) * 1.8 * dt));
     const edge = (i) => { const d = pad.buttons[i]?.pressed, e = d && !padWas[i]; padWas[i] = d; return e; };
     const a = edge(2), b = edge(7);
-    padJump = edge(0); padSlide = edge(1);
+    padJump = edge(0); padSlide = edge(1); padParry = edge(5);
     if (a || b) sound.start();
     attack = a || attack; back = b || back;
   }
   if (pressed.has('KeyT')) S.stepped = !S.stepped;
   if (pressed.has('KeyF')) S.flashes = !S.flashes;
   if (pressed.has('KeyM')) sound.mute(!sound.muted);
+  if (pressed.has('KeyH')) TUNE.foeFights = !TUNE.foeFights;         // he fights back, or only stands there (to try cuts on a still man)
+  if (pressed.has('KeyG')) TUNE.foeGuards = !TUNE.foeGuards;         // he guards his front, as the old build's men do: parry him or get round him
   if (pressed.has('KeyN')) sound.set = sound.set === 'fal' ? 'made' : 'fal';   // the two sets of sounds, to hear one beside the other
-  if (pressed.has('KeyR')) { Object.assign(S, { y: 0, vy: 0, air: false, sprint: false, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, flip: 0, cutV: 0, pre: 0, hang: 0, airCuts: 0 }); hero.position.set(0, 0, 0); S.yaw = 0; S.camYaw = 0; S.vel.set(0, 0, 0); S.kill = null; S.pivot = 0; S.burst = 0; S.camAt.copy(hero.position); enter('idle', 0.1); respawn(); }
+  if (pressed.has('KeyR')) { Object.assign(S, { y: 0, vy: 0, air: false, sprint: false, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, flip: 0, cutV: 0, pre: 0, hang: 0, airCuts: 0, parryWin: 0, parryRust: 0, caught: false, parries: 0, hurts: 0 }); hero.position.set(0, 0, 0); S.yaw = 0; S.camYaw = 0; S.vel.set(0, 0, 0); S.kill = null; S.pivot = 0; S.burst = 0; S.camAt.copy(hero.position); enter('idle', 0.1); respawn(); }
   pressed.clear();
   const f = new THREE.Vector3(Math.cos(S.camYaw), 0, -Math.sin(S.camYaw)), r = new THREE.Vector3(Math.sin(S.camYaw), 0, Math.cos(S.camYaw));
   S.move.copy(f).multiplyScalar(y).addScaledVector(r, x);
   if (S.move.lengthSq() > 1) S.move.normalize();
-  return { attack, back, jump: jumpKey || padJump, jumpHeld: keys.has('Space') || !!pad?.buttons[0]?.pressed, slide: slideKey || padSlide,
+  return { attack, back, jump: jumpKey || padJump, jumpHeld: keys.has('Space') || !!pad?.buttons[0]?.pressed, slide: slideKey || padSlide, parry: parryKey || padParry,
     dashHeld: keys.has('ShiftLeft') || keys.has('ShiftRight') || !!pad?.buttons[7]?.pressed };
 }
 
@@ -456,9 +466,17 @@ function startCut(name, fade = 0.04, pre = 0) {
 }
 function hit() {
   const to = toFoe(), d = to.length();
-  if (F.state !== 'idle' && F.state !== 'recoil1') return;
+  if (!['idle', 'recoil1', 'walk', 'wind', 'follow', 'stagger'].includes(F.state)) return;
   if (d > TUNE.reach || to.normalize().dot(fwd()) < 0.3) return;
-  const second = F.state === 'recoil1';
+  if (TUNE.foeGuards && (F.state === 'idle' || F.state === 'walk') && to.dot(dirOf(F.yaw)) < -0.25) {   // he guards his front: her cut is thrown off, and his answer is coming
+    S.hitstop = 0.06; S.shake = 0.12; S.spark = { t: 0.08, at: foe.sword.localToWorld(new THREE.Vector3(0, 0, -0.4)) };
+    sound.clash();
+    enter('deflect', 0.03); S.vel.copy(to).multiplyScalar(-2.4);
+    F.cool = Math.min(F.cool, 0.15);
+    return;
+  }
+  const second = F.state === 'recoil1' || F.state === 'stagger';      // reeling from a parry he is open: one cut does what two do
+  F.atk = null; F.glint = 0;
   S.hitstop = TUNE.hitstop * (second ? 1.4 : 1); S.shake = second ? 0.2 : 0.13; S.fovKick = 1;
   F.yaw = yawOf(to.clone().negate());                                 // he takes it facing her
   F.vel.copy(to).multiplyScalar(second ? 6.5 : 5);                    // and is driven back on his feet
@@ -682,6 +700,87 @@ function moreMoves(dt, input, moving) {                               // true wh
   }
   return false;
 }
+// --- the parry, and the man who fights back ------------------------------------------------------------------------------
+// The old build's rules (js/combat.js): a press opens a window of 0.15 s; a blow that arrives in it is parried; a press up to
+// 0.07 s after a blow has landed still reads it; a press that catches nothing, or a second press inside an open window, locks
+// the parry for 0.38 s; a catch gives it straight back. A parry costs him his footing, never his health: he staggers for
+// 0.55 s, and what she does with that is the reward. His blade glints 0.42 s before it lands.
+function parryStep(dt, input) {
+  if (S.parryWin > 0) { S.parryWin -= dt; if (S.parryWin <= 0 && !S.caught) S.parryRust = TUNE.parryRust; }
+  else if (S.parryRust > 0) S.parryRust -= dt;
+  if (input.parry) tryParry();
+  if (F.pending > 0) { F.pending -= dt; if (F.pending <= 0) herHit(); }   // his blow landed and nothing answered it in time
+}
+function tryParry() {
+  if (S.air || ['kill', 'hurt', 'dash', 'slide', 'jump', 'land', 'aircut'].includes(S.state)) return;   // on her feet, for now
+  if (S.parryRust > 0) return;
+  if (S.parryWin > 0) { S.parryWin = 0; S.parryRust = TUNE.parryRust; return; }
+  S.parryWin = TUNE.parryWindow; S.caught = false; S.sprint = false;
+  const to = toFoe();
+  if (to.length() < 6 && F.state !== 'dead') S.yaw = yawOf(to);        // she turns to him
+  enter('parry', 0.04);
+  if (F.pending > 0) parried();                                        // a hair late: it still reads
+}
+function parried() {
+  const to = toFoe().normalize();
+  S.caught = true; S.parryWin = 0; S.parryRust = 0; S.parries++;
+  F.pending = 0; F.atk = null; F.glint = 0;
+  S.yaw = yawOf(to);
+  S.hitstop = TUNE.parryStop; S.shake = 0.16; S.fovKick = 0.6;
+  S.spark = { t: 0.09, at: hands.sword.localToWorld(new THREE.Vector3(0, 0, -0.45)) };   // where the blades meet
+  sound.clash();
+  enter('deflect', 0.03);
+  S.vel.copy(to).multiplyScalar(-1.6);                                 // it drives her back a little, and him more
+  F.vel.copy(to).multiplyScalar(5);
+  foeEnter('stagger', 'him_recoil1', 0.02);
+}
+function herHit() {
+  if (S.state === 'kill') return;
+  const from = toFoe().negate().normalize();                           // from him to her
+  S.hurts++; S.sprint = false; S.parryWin = 0; S.flip = 0;
+  S.hitstop = 0.08; S.shake = 0.22;
+  const at = world(her.bones.spine_03);
+  S.spark = { t: 0.075, at };
+  bleed(at, 18, from, 3, 0.6, 0.5);
+  sound.hit(1.1);
+  enter('hurt', 0.03);
+  S.yaw = yawOf(from.clone().negate());                                // she takes it facing him
+  S.vel.copy(from).multiplyScalar(5);
+}
+function foeStrike() {                                                 // his blade arrives: what it meets
+  const to = toFoe(), d = to.length();                                 // from her to him
+  if (d > TUNE.foeReach || to.normalize().dot(dirOf(F.yaw)) > -0.35 || S.y > 1.1 || S.state === 'kill') return;   // out of reach, behind him, or over it
+  if (S.state === 'backstep' && S.t < 0.22) return;                    // the backstep's dodge (the old build's 0.16 s, with the step's start)
+  if (S.parryWin > 0) return parried();
+  F.pending = TUNE.parryGrace;
+}
+function foeThink(dt, to, want) {                                     // to: from him to her. He turns to her, walks her down, and cuts when she is in reach
+  const d = to.length(), fights = TUNE.foeFights && meta.walk && !F.sw && S.state !== 'kill';
+  F.yaw = turn(F.yaw, want, (fights ? 6 : 3) * dt);
+  F.cool -= dt;
+  if (!fights) { if (F.state === 'walk') foeEnter('idle', 'him_idle', 0.25); return; }
+  const off = Math.abs(Math.atan2(Math.sin(want - F.yaw), Math.cos(want - F.yaw)));
+  if (d < TUNE.foeReach - 0.3 && F.cool <= 0 && off < 0.5) {
+    F.atk = { t: 0, glinted: false };
+    return foeEnter('wind', 'him_cut', 0.14);
+  }
+  if (d > TUNE.foeReach - 0.5) {
+    if (F.state !== 'walk') foeEnter('walk', 'walk', 0.22);
+    foe.root.position.addScaledVector(dirOf(F.yaw), meta.walk.play.speed * dt);
+  } else if (F.state === 'walk') foeEnter('idle', 'him_idle', 0.25);
+}
+function foeCut(dt, to) {                                              // his cut: a slow lift that can be read, a glint, then it comes down fast
+  const A = F.atk, hitT = timeOfMark('him_cut', 'hit'), T = TUNE.foeWind;
+  if (F.state === 'wind') {
+    A.t += dt;
+    const u = Math.min(1, A.t / T), k = u / 0.7;
+    foe.curT = hitT * (u < 0.7 ? 0.55 * k * k * (3 - 2 * k) : 0.55 + 0.45 * ((u - 0.7) / 0.3) ** 2);
+    if (u < 0.6) F.yaw = turn(F.yaw, yawOf(to), 4 * dt);              // he follows her until he commits
+    else if (to.length() > 1.7) foe.root.position.addScaledVector(dirOf(F.yaw), 2.2 * dt);   // then steps into it
+    if (!A.glinted && A.t >= T - TUNE.glintLead) { A.glinted = true; F.glint = 0.37; sound.glint(); }
+    if (u >= 1) { sound.whoosh(0.9); F.state = 'follow'; F.t = 0; foeStrike(); }
+  } else if (foe.curT >= timeOfMark('him_cut', 'recover')) { F.cool = 0.9 + Math.random() * 0.9; F.atk = null; foeEnter('idle', 'him_idle', 0.25); }
+}
 function update(dt, input) {
   const m = meta[S.state], yawWas = S.yaw;
   S.t += dt;
@@ -778,6 +877,18 @@ function update(dt, input) {
     if (u < 1 && Math.random() < 0.7) puff(hero.position.clone().addScaledVector(fwd(), 0.5), 0.4 + 0.5 * (1 - u), 0.25);
     if (moving && S.t > 0.05) return pushOff(0.08);
     if (S.t >= (m.frames - 1) / m.fps) return enter('idle', 0.05);
+  } else if (S.state === 'parry' || S.state === 'deflect') {
+    S.vel.multiplyScalar(Math.max(0, 1 - 12 * dt));
+    if (input.attack && (S.state === 'deflect' || S.t > 0.1)) return startCut('slash1');   // her answer: straight out of the parry
+    if (input.jump && meta.air && S.t > 0.12) return startJump();
+    if (input.back && S.t > 0.08) return moving && meta.dash && S.cool <= 0 ? startDash() : enter('backstep', 0.03);
+    if (S.state === 'parry' && S.parryWin <= 0 && S.t > TUNE.parryWindow + 0.1) return moving ? pushOff(0.12) : enter('idle', 0.16);
+    if (S.state === 'deflect' && S.t > 0.34) return moving ? pushOff(0.12) : enter('idle', 0.2);
+  } else if (S.state === 'hurt') {
+    S.vel.multiplyScalar(Math.max(0, 1 - 8 * dt));
+    if (S.t > 0.32 && input.attack) return startCut('slash1');
+    if (S.t > 0.3 && moving && !S.air) return pushOff(0.14);
+    if (S.t > 0.5 && !S.air) return enter('idle', 0.2);
   } else if (meta.air && moreMoves(dt, input, moving)) {
     // sprint, jump, dash and slide: below
   } else if (S.state === 'slash1' || S.state === 'slash2') {
@@ -854,7 +965,9 @@ function updateFoe(dt) {
   if (held()) return;
   F.t += dt; foe.curT += dt;
   const to = toFoe().negate(), want = yawOf(to);                     // from him to her
-  if (F.state === 'idle') F.yaw = turn(F.yaw, want, 3 * dt);
+  if (F.state === 'idle' || F.state === 'walk') foeThink(dt, to, want);
+  else if (F.state === 'wind' || F.state === 'follow') foeCut(dt, to);
+  else if (F.state === 'stagger') { if (F.t > TUNE.stagger) { F.cool = 0.5 + Math.random() * 0.5; foeEnter('idle', 'him_idle', 0.2); } }
   else if (F.state === 'recoil1') { if (foe.done()) { F.hits = 0; foeEnter('idle', 'him_idle', 0.18); } }
   else if (F.state === 'recoil2') { if (foe.done()) foeEnter('fall', 'him_fall', 0); }
   else if (F.state === 'fall') { if (foe.done()) foeEnter('kneel', 'him_kneel', 0.05); }
@@ -899,6 +1012,7 @@ function takeSword() {
 function respawn(far) {                                               // another one: straight ahead on a reset; after a kill further off and to one side, so she has ground to cross to him
   takeSword();
   F.headOff = false; F.hits = 0; F.vel.set(0, 0, 0);
+  F.cool = 1.2 + Math.random() * 0.6; F.atk = null; F.glint = 0; F.pending = 0;
   const dir = far ? dirOf(S.yaw + (Math.random() - 0.5) * 2.4) : fwd();
   const at = hero.position.clone().setY(0).addScaledVector(dir, far ? 8 + Math.random() * 3 : 4);
   foe.root.position.copy(at);
@@ -1083,6 +1197,7 @@ function frame() {
 function tick(dt) {                                                  // one step of the game and one picture (also called by hand when testing)
   const input = readInput(dt);
   const solo = Q.get('play');
+  if (!solo && meta.parry) parryStep(dt, input);                     // the parry is read every frame, even while the world holds (the old build's rule)
   if (solo) { const A = solo.startsWith('him_') ? foe : her; A.curT += dt; if (!meta[solo].loop && A.curT > (meta[solo].frames + 20) / meta[solo].fps) A.curT = 0; }
   else if (S.hitstop > 0) S.hitstop -= dt;                            // the world holds for a moment when a cut lands
   else { update(dt, input); updateFoe(dt); leanStep(dt); }
@@ -1096,7 +1211,7 @@ function tick(dt) {                                                  // one step
   her.pose(dt, S.stepped); foe.pose(dt, false);                       // dt here only moves the blend between two clips
   leanPose();
   const live = held() ? 0 : dt, him = F.state !== 'dead' && !F.headOff;
-  life.body(live, { state: S.state === 'aircut' ? 'slash1' : S.state, yaw: S.yaw, speed: Math.min(1, S.vel.length() / TUNE.runSpeed), pitch: S.pitch, roll: S.roll, watch: him ? world(foe.bones.head) : null, armSwing: meta.run.real ? 0 : 1 });
+  life.body(live, { state: ['aircut', 'parry', 'deflect', 'hurt'].includes(S.state) ? 'slash1' : S.state, yaw: S.yaw, speed: Math.min(1, S.vel.length() / TUNE.runSpeed), pitch: S.pitch, roll: S.roll, watch: him ? world(foe.bones.head) : null, armSwing: meta.run.real ? 0 : 1 });
   handStep(dt);
   life.blade_(live);
   for (const [b, s] of foe.stumps) if (!F.headOff) { s.position.copy(b.position); s.quaternion.copy(b.quaternion); }
@@ -1130,6 +1245,12 @@ function tick(dt) {                                                  // one step
   camera.updateMatrixWorld();
   scene.updateMatrixWorld();
   look(beatNow());
+  if (F.glint > 0 && S.hitstop <= 0 && foe.sword) {                  // the warning: a star on his blade, swelling and gone, before it lands
+    F.glint -= dt;
+    const k = Math.sin(Math.PI * Math.min(1, 1 - F.glint / 0.37));
+    fx.clear();
+    if (F.glint > 0) { fx.star(fx.over, screen(foe.sword.localToWorld(new THREE.Vector3(0, 0, -0.55))), '#fff', 150 * k, 60 * k, innerHeight / 720); fxDirty = true; } else fxDirty = false;
+  }
   if (S.spark && !held()) {                                          // a cut landing: one white glint where it bit, two frames
     S.spark.t -= dt;
     fx.clear();
@@ -1140,7 +1261,7 @@ function tick(dt) {                                                  // one step
   rim.position.copy(hero.position).add(new THREE.Vector3(8, 5, -4));
   rim.target.position.copy(hero.position);
   renderer.render(scene, camera);
-  stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   sound ${sound.muted ? 'off' : sound.set === 'fal' && sound.loaded ? 'on, new (fal)' : 'on, old (made here)'}`;
+  stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   parried ${S.parries}  struck ${S.hurts}  he ${TUNE.foeFights ? 'fights' : 'stands'}${TUNE.foeGuards ? ', guards' : ''}   sound ${sound.muted ? 'off' : sound.set === 'fal' && sound.loaded ? 'on, new (fal)' : 'on, old (made here)'}`;
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 window.__game = { S, F, meta, keys, pressed, enter, tick, startKill, hit, respawn, stepsOf, TUNE, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; }, get soft() { return soft; }, get life() { return life; } };
