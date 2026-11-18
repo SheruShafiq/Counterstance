@@ -32,6 +32,8 @@ machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The 
 
 **CS-234:** Driven, Directed, By material and the limbs' limits are built in since 2026-10-17 (Q167, FB-939), their rows and every other version's code gone (FB-965).
 
+2026-11-18 · Afterlight is ready for playtesting in its own folder. Vee and Clyde each have a player-triggered return after a melee parry. The six-stop Meridian Line opens into endless Arcade. The first exchange is captured in [the playtest clip](dev/refs/afterlight/first-exchange.mp4). FB-1255.
+
 **Ownership (2026-10-15):** Claude owns the project. The user explicitly requested merging Codex’s CS-234 into `main` for the machine move and continuing it there. The old branch-only instruction is superseded. Read `docs/EMBODIED_COMBAT.md` for the handoff; CS-238 owns posing tools and CS-239 broader procedural impacts. Performance/stutter and encounter-lab work stay with the other session.
 
 ## 1. NEEDS THE USER (blocked on a decision)

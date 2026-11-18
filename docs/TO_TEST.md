@@ -4,6 +4,10 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Afterlight · 2026-11-18
+
+Open [Afterlight](https://counterstance.vercel.app/afterlight/), pick Vee and enter the line. Right-click the first ronin's strike, then left-click while RETURN is up. Try Clyde on the same exchange. Does his palm strike feel heavier than Vee's cut? On the fourth platform, listen for the rail signal during the fight. Can you tell the sweep is coming before you look down?
+
 
 
 ## The duel view (2026-11-09; the program, dev/refs/lanes/2026-11-09-fable-program.md)

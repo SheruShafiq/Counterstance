@@ -6,6 +6,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-17 · Afterlight
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1255 | "recreate this game all on your own, in a new folder, however you see best fit and try to top it, in all aspects, animation, combat, visuals, fx work, sfx work, UI, UX, performance, everything." | **built** on CS-234. Afterlight adds six rail encounters, a different return strike for each hero, station art, sound and score. The original combat engine, campaign and co-op underpin the separate edition. |
+
 ## 2026-11-09 (chat, to the review session, Fable 5.2): the review, the grant, "pursue everything"
 
 | # | Feedback | Status |

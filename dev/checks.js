@@ -4758,7 +4758,7 @@ check('no move chip under a card (CS-030)', () => {
 check('the chapel walk gives the run back when left (CS-030)', () => {
   fresh(); errs0(); const bad = [], P = Player;
   try { Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invulnerable = true; P.walkToggle = false;
-    Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(1); const on = Chapter7.scene && Chapter7.scene.f.ph === 'walk' && P.walkToggle;
+    Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(1); const on = Chapter7.scene && Chapter7.scene.f.ph === 'walk' && !P.walkToggle && Math.abs(P.gaitSpeed0() - MV.WALK) < 1e-6;
     if (!on) bad.push(`no walk cap in the chapel: ${Chapter7.scene && Chapter7.scene.f.ph} ${P.walkToggle}`);
     fresh(); __run(0.2); if (P.walkToggle || Math.abs(P.gaitSpeed0() - MV.RUN) > 1e-6) bad.push(`after the Playground: walk ${P.walkToggle}, gait ${P.gaitSpeed0()}`);
   } finally { PG.invulnerable = false; P.walkToggle = false; fresh(); }
@@ -4910,13 +4910,18 @@ check('the last dance at 00:17 (CS-030)', () => {
     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.15 + CH6.MELT + 0.4); if (F.ph !== 'last' || !e.alive) bad.push(`his second let pass: ${F.ph} ${e.alive}`);
     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.4); Chapter6.attackAt = Time.real; __run(0.1);
     const sv = store.get(Campaign.SAVE, null); if (F.ph !== 'after' || e.alive || Campaign.clockText() !== '00:21' || !sv || !(sv.clock >= CH6.END)) bad.push(`the cut: ${F.ph} ${e.alive} ${Campaign.clockText()}`);
-    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); const B = F.body; P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6);
+    // (her lowering him, storypose.js, 2026-11-05: she goes down with him, the blade let go, his glint out; him held while she kneels, her hand on his; the card only once her player's push stands her)
+    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); for (let i = 0; i < 400 && !F.body; i++) __run(0.025); const LW = F.low && F.low.W;
+    if (!F.low || !F.body || F.body.eyeSay !== 'dead' || !(F.low.drop && F.low.drop.rung)) bad.push(`the lowering: ${!!F.low} ${!!F.body} ${F.body && F.body.eyeSay} ${!!(F.low && F.low.drop && F.low.drop.rung)}`);
+    if (LW && F.body) { const hd = Math.min(LW.J.haL.distanceTo(F.body.J.haR), LW.J.haL.distanceTo(F.body.J.haL)); if (hd > 0.12) bad.push(`her hand ${Math.round(hd * 100)} cm from his`); }
+    __run(3); if (Game.banner && Game.banner.strip) bad.push('the card before she left him');
+    hold('KeyW', true); __run(0.4); hold('KeyW', false); if (!(F.low && F.low.stood) || !P.visible) bad.push('her push did not stand her'); const B = F.body; P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6); // (the 00:21 card: Chapter 7 in, there is none, story QA 2026-11-04; it never comes before her push, above)
     // (with Chapter 7 in, the walk on to the centre of town is its lead: no card, no move chip; without it, the 00:21 card)
     { const c21 = !!(Game.banner && Game.banner.strip && /00:21/.test(Game.banner.over || '')), ch7 = typeof Chapter7 !== 'undefined';
       if (ch7 ? c21 || Campaign.objective() !== 'The centre of town.' : !c21) bad.push(ch7 ? `the walk on to Chapter 7: 00:21 card ${c21}, objective "${Campaign.objective()}"` : 'no 00:21 card');
       const st = Game.state; Game.state = 'play'; if (!Teach.quiet()) bad.push('a move chip allowed after the cut'); Game.state = st; }
     Campaign.start(sv); __run(1); if (!Chapter6.scene || Chapter6.scene.f.ph !== 'after' || !Chapter6.scene.f.body || Enemies.list.some((q) => q.alive && q.bossId === 'clyde')) bad.push('the reload at 00:21');
-    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, the held shot, then the card · the reload · a solo Clyde plays Vee`);
+    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, she lowers him (the blade let go, his glint out, her hand on his), kneels till her push, then Chapter 7's walk (no card, no chip) · the reload · a solo Clyde plays Vee`);
   } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Music.stop(0.05); Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
