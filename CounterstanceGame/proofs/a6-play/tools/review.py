@@ -5,6 +5,7 @@ turns motion into stills and numbers, and sets a real person's capture beside ou
   python tools/review.py time <ours.json>                                         the whole stretch on one timeline, with faults
   python tools/review.py stop <ours.json> <skeleton.asf> <real_stop.amc>          a stop: ours beside a real sudden stop
   python tools/review.py mesh <name> <view> <first> <last> [every]                the page's own pictures of her, as one sheet
+  python tools/review.py take <skeleton.asf> <real.amc> [first last every]        a real take on its own, to study before using it
 
 <ours.json> is a recording made by play/review.js (out/review/<name>.json). Everything is written to out/review/.
 The real capture is scaled to her leg length, nothing else. Left limbs are drawn blue, right limbs red.
@@ -485,6 +486,32 @@ def cmd_stop(ours_path, asf, amc):
     print("stop: ours let go at frame %d (%.2f m/s); real slows from frame %d (%.2f m/s)" % (rel, o.speed[rel], onset, r.speed[onset]))
 
 
+def cmd_take(asf, amc, first="0", last="-1", every="3"):
+    """a real take on its own, to study before using it: every few frames from the side and from the front, with what the feet and hips do"""
+    m = Motion(read_real(asf, amc), "real").scaled(0.802)
+    a, b, st = int(first), (m.n - 1 if int(last) < 0 else min(int(last), m.n - 1)), int(every)
+    idx = list(range(a, b + 1, st))[:26]
+    K, CW = 105, 92
+    im = Image.new("RGB", (len(idx) * CW + 20, 2 * 260 + 150), "white")
+    dr = ImageDraw.Draw(im)
+    for row, view in enumerate(("side", "front")):
+        y = row * 260 + 235
+        dr.line([0, y, im.width, y], fill=(190, 190, 190))
+        for c, i in enumerate(idx):
+            pts = pose2(m, i, view)
+            figure(dr, pts, 10 + c * CW + CW // 2, y, K, width=2)
+            if row == 0:
+                dr.text((10 + c * CW + 4, 4), "%d" % i, fill=(0, 0, 0), font=SMALL)
+            for s_, x0, cl in (("l", 14, COL[1]), ("r", 52, COL[2])):
+                if m.contact[s_][i]:
+                    dr.rectangle([10 + c * CW + x0, y + 4, 10 + c * CW + x0 + 26, y + 8], fill=cl)
+    plot(dr, [5, 535, im.width // 2 - 5, 665], [(m.P[a:b + 1, I["hip"], 1] * 100, OC, False)], "hip height (cm), frames %d to %d" % (a, b))
+    plot(dr, [im.width // 2 + 5, 535, im.width - 5, 665], [(m.speed[a:b + 1], RC, False)], "speed (m/s)")
+    tag = os.path.splitext(os.path.basename(amc))[0]
+    im.save(os.path.join(OUT, "take_%s_%d_%d.png" % (tag, a, b)))
+    print("take_%s_%d_%d.png" % (tag, a, b), im.size)
+
+
 def cmd_mesh(name, view, first, last, every="1"):
     shots = os.path.join(HERE, "out", "shots")
     files = sorted(f for f in os.listdir(shots) if f.startswith("rv_%s_%s_" % (name, view)))
@@ -503,4 +530,4 @@ def cmd_mesh(name, view, first, last, every="1"):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    {"run": cmd_run, "time": cmd_time, "stop": cmd_stop, "mesh": cmd_mesh}[sys.argv[1]](*sys.argv[2:])
+    {"run": cmd_run, "time": cmd_time, "stop": cmd_stop, "mesh": cmd_mesh, "take": cmd_take}[sys.argv[1]](*sys.argv[2:])

@@ -418,3 +418,53 @@ pictures (`out/movement2_sheet.jpg`), the whole fight (run, cut, cut, kill), and
 **Not seen in motion, and nothing here says how it feels.** Three things changed that the user will feel: full speed comes in
 0.13 s instead of 0.07, a stop takes 0.48 s and 0.9 m instead of 0.23 s and 0.6 m (any key cuts it short), and a hard turn back
 takes 0.4 s to full speed the other way instead of 0.22.
+
+## The user's verdict on the movement from real strides (2026-11-18, after playing)
+
+"much much better, but I am worried how this is gonna work with our extensive movement, the charged sprint, jump, slide, dash and
+everything. Let's give those a shot"
+
+- The run, start, stop and turn from real strides: passed ("much much better").
+- Next, at their word: the sprint, jump, slide and dash, made the same way.
+
+## Sprint, rush, jump, double jump, dash and knee slide: a first shot (2026-11-18, at the user's "Let's give those a shot")
+
+Their worry: "how this is gonna work with our extensive movement, the charged sprint, jump, slide, dash and everything".
+
+**The rules and numbers are the old build's** (`js/movement.js`, read by a search of the old tree; nothing there was changed),
+with speeds brought down to this page's run (4.4 m/s where the old run was 7.2): sprint 6.4 m/s; a rush up to 11.6, bleeding away
+at 1.5 m/s2; jump 10 m/s up under 30 m/s2 (1.6 m), heavier coming down, a short hang at the top; charged up to +35% over 0.6 s
+after 0.2 s held; second jump 12 m/s; dash 20 m/s for 0.15 s (3 m), 0.28 s between; slide: a push of 3.2 m/s in, drag by speed, over
+below 2 m/s. Keys as the old build: **Space** jump (hold to charge; again in the air), **Shift** with a direction dash, which ends in
+the sprint (while sprinting, hold Shift and let go to rush; a tap dashes), Shift with no direction is still the backstep, **C** slide
+(C again stands; Space jumps out of it). Pad: A, RT, B.
+
+**What moves her body.** The answer to the worry is a split:
+- **Where a person can do the thing, a real take.** The library has a performer who does action-game moves (subjects 127 and 128:
+  runs, quick stops, side steps, running jumps, ducks, rolls). Sprint: his fastest stride (`127_08`, 4.5 m/s), paced by the ground.
+  Jump: a real sink and drive from a stand (`16_03`, a high jump), a real last step and drive off one foot at a run (`127_25`), and
+  a real landing. In the air she is in the running jump's flight (one knee driven up, knees drawn up at the top, legs let down):
+  which moment of it goes by how fast she is rising or falling, so it fits any height, and the game lifts her (his own rise is
+  taken out of those frames).
+- **Where nobody can, one held pose and the game's own speed.** The dash is one moment of that fastest stride, held (back leg
+  long, front thigh up), 4 cm off the floor: the user's own words for it, "a none leg work pose ... a couple centimeters above
+  ground". The knee slide is a pose written as joint places in `tools/real_clip.py` after the old build's design (right leg out
+  ahead, left folded under, leaning back, free arm out, the blade's tip dragging): nobody in the library slides on a knee.
+  A held pose is a still, which is the thing Claude can judge.
+- New in the tools: `review.py take` draws any real take frame by frame, to study it before using it; `real_clip.py` cuts jumps
+  (with the leaving and landing marked) and held poses; `realclip.js` can mirror a clip and carry the sword a clip's own way.
+- Takes fetched (kept out of git; mocap.cs.cmu.edu): 23 of subject 127 with its skeleton (4.9 MB), 2 of subject 128 (0.25 MB),
+  and `16_01` to `16_07` (1.4 MB).
+
+Checked: pictures of every move (`out/moves_sheet.jpg`), heights and speeds from recordings (1.61, 2.70 and 3.93 m; dash 20 m/s;
+rush 10.9 m/s), the fight, and 90 seconds of every key at random with nothing broken. **Not seen in motion, not felt.**
+
+Known, by Claude's own review:
+- **The sprint is a run played 1.4 times too fast**, the fault the old run had: the library holds no sprint. In a rush the legs
+  cannot keep up at all and skim.
+- **The rush has no look of its own**: more speed and a little more lean.
+- In a fall she tips forward as a man landing a running jump does, even when she went straight up.
+- The slide is one frozen pose; getting into it is a quarter-second blend through a crouch, not a drop onto the knee.
+- Not made: the charged sprint from a stand, the dive, the slide armed in the air, the slide cut, anything that needs a wall.
+- The quick stop of subject 127 (`127_05`: a deep two-footed brace, hips down to 63 cm) is a harder stop than the one in the page,
+  ready to be tried.

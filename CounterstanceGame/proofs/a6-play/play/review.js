@@ -13,6 +13,10 @@ export const SCRIPTS = {
   run: [[0.2, []], [5.0, ['KeyW']], [0.3, []]],                                                           // a long steady run
   cuts: [[0.4, []], [0.42, [], ['KeyJ']], [1.2, [], ['KeyJ']], [1.2, []]],                                // cut, cut, back to a stand
   back: [[0.4, []], [1.0, [], ['ShiftLeft']], [0.6, []]],
+  jump: [[0.4, []], [0.05, [], ['Space']], [1.4, []], [0.7, ['Space'], ['Space']], [1.8, []]],                                              // a tap jump from a stand, then a charged one
+  runjump: [[0.2, []], [1.2, ['KeyW']], [0.05, ['KeyW'], ['Space']], [0.4, ['KeyW']], [0.05, ['KeyW'], ['Space']], [1.4, ['KeyW']], [0.8, []]],   // run, jump, jump again in the air, land running
+  sprint: [[0.2, []], [0.6, ['KeyW']], [0.05, ['KeyW'], ['ShiftLeft']], [1.5, ['KeyW']], [0.9, ['KeyW', 'ShiftLeft']], [1.8, ['KeyW']], [0.9, []]],   // run, dash into the sprint, coil a rush, break, stop
+  slide: [[0.2, []], [1.0, ['KeyW']], [0.05, ['KeyW'], ['KeyC']], [1.8, ['KeyW']], [0.6, []], [1.0, ['KeyW']], [0.05, ['KeyW'], ['KeyC']], [1.5, []]],   // run, slide and pop back into the run; then slide to a stand
 };
 let lamp;
 export async function record(name, { script = SCRIPTS[name], shots = 0, from = [-40, 0, 0] } = {}) {
@@ -42,7 +46,7 @@ export async function record(name, { script = SCRIPTS[name], shots = 0, from = [
         j: JOINTS.map((b) => r3(her.bones[b].getWorldPosition(V()))), tip: r3(sword.localToWorld(V().set(0, 0, -0.8))),
         deep: +deep.toFixed(4), on: +g.hands.onHandle.toFixed(3), lean: [+S.pitch.toFixed(4), +S.roll.toFixed(4)] });
       if (shots && n % shots === 0) {
-        const at = her.bones.pelvis.getWorldPosition(V()); at.y = 0.95;
+        const at = her.bones.pelvis.getWorldPosition(V()); at.y = Math.max(0.95, at.y - 0.05);   // the picture goes up with her in a jump
         for (const [view, d] of [['side', V().set(0, 0.08, 1)], ['front', V().set(1, 0.08, 0)]]) {
           g.camera.fov = 32; g.camera.aspect = 0.75; g.camera.updateProjectionMatrix();
           g.camera.position.copy(at).addScaledVector(d.normalize(), 4.3); g.camera.lookAt(at); g.camera.updateMatrixWorld();

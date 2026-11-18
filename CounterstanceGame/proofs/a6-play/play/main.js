@@ -20,7 +20,9 @@ const HIS_CLIPS = ['him_idle', 'him_recoil1', 'him_recoil2', 'him_fall', 'him_kn
 const Q = new URLSearchParams(location.search);
 const TUNE = { camDist: 4.2, camSide: 0.55, camAim: 1.35, fov: 58, turn: 14, accel: 40, reach: 2.4, hitstop: 0.09, lunge: 0.5, runSpeed: 4.4,
                killGap: 1.35, killRange: 3.6, killFov: 36,
-               burst: 0.3, burstTime: 0.3, stopTime: 0.22, stopFrom: 2.6, pivotTime: 0.14, turnBrake: 0.1, turnRound: 0.16, camLag: 9, runFov: 4 };
+               burst: 0.3, burstTime: 0.3, stopTime: 0.22, stopFrom: 2.6, pivotTime: 0.14, turnBrake: 0.1, turnRound: 0.16,
+               sprintSpeed: 6.4, rush: 5.2, rushBleed: 1.5, jumpV: 10, doubleV: 12, gravity: 30, jumpLaunch: 0.06, airAccel: 18,
+               dashSpeed: 20, dashTime: 0.15, dashCool: 0.28, slideBoost: 3.2, slideCap: 8.5, slideMin: 2.4, slideEnd: 2.0, slideDrag: 0.9, camLag: 9, runFov: 4 };
 // the kill's film frames after the coil, as the judged video ran them but shorter (that one: 1, 1, 11, 1, 7, 22, 1)
 const BEATS = [['streak', 1], ['invert', 1], ['hold', 5], ['dark', 1], ['strobe', 4], ['red', 8], ['cutline', 1]];
 const FILM_TOTAL = BEATS.reduce((a, b) => a + b[1], 0);
@@ -61,7 +63,8 @@ ground.add(floor, grid);
 
 const S = { yaw: 0, vel: new THREE.Vector3(), state: 'idle', t: 0, buffered: null, hitDone: false, whooshed: false, stepped: false, hitstop: 0, shake: 0,
             camYaw: 0, camPitch: 0.2, killCam: 0, fovKick: 0, move: new THREE.Vector3(), flashes: true, kill: null, spark: null, kills: 0,
-            burst: 0, pivot: 0, idleFor: 0, stopV: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, yawWas: 0, speedWas: 0, speedK: 0, camAt: new THREE.Vector3() };
+            burst: 0, pivot: 0, idleFor: 0, stopV: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, yawWas: 0, speedWas: 0, speedK: 0, camAt: new THREE.Vector3(),
+            y: 0, vy: 0, air: false, airJumps: 0, airDash: 0, sprint: false, slow: 0, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, camY: 0 };
 const F = { state: 'idle', t: 0, hits: 0, vel: new THREE.Vector3(), yaw: Math.PI, sw: null, swHome: null, headOff: false, bled: 0, thuds: [] };
 
 // --- a figure: a model, its clips, one current and one fading out ------------------------------------------------------------------
@@ -248,7 +251,7 @@ async function boot() {
   // Her run and her start, straight from a real person's capture (realclip.js). ?oldrun=1 keeps the first run, to see one beside the other.
   if (!Q.has('oldrun')) {
     let lift;
-    for (const name of ['run', 'start', 'stop']) {
+    for (const name of ['run', 'start', 'stop', 'sprint', 'jump', 'air', 'dash', 'slide']) {
       const data = await fetch(`./clips/real_${name}.json`).then((r) => r.json());
       for (const d of name === 'stop' ? [data, mirrored(data)] : [data]) {      // the stop begins on the left foot; its mirror, on the right
         const made = realClip(her, hands, d, lift);
@@ -259,7 +262,7 @@ async function boot() {
     }
   }
   buildCrescent();
-  for (const name of ['run', 'start', 'stop', 'stop_m']) if (meta[name]) findSteps(name);
+  for (const name of ['run', 'start', 'stop', 'stop_m', 'sprint']) if (meta[name]) findSteps(name);
   document.getElementById('load').remove();
   enter('idle', 0);
   foe.enter('him_idle', 0);
@@ -331,14 +334,15 @@ function leanStep(dt) {                                               // forward
   S.speedWas = v; S.yawWas = S.yaw;
   const pitch = run || (S.state === 'stop' && meta.stop.real) ? (meta.run.real ? Math.max(-0.08, Math.min(0.09, acc * 0.005)) : 0.08 * Math.max(0, v) / TUNE.runSpeed + Math.max(-0.1, Math.min(0.2, acc * 0.012))) : 0;   // a real run, and a real start, have their own lean
   const roll = run ? Math.max(-0.3, Math.min(0.3, -rate * v * 0.012)) : 0;
-  S.pitchV += (121 * (pitch - S.pitch) - 11 * S.pitchV) * d; S.pitch += S.pitchV * d;      // on springs, so she swings a little past and settles
+  const lean = pitch + (S.state === 'dash' ? 0.2 : 0) + (S.sprint && run ? 0.05 + 0.12 * S.charge : 0);   // a dash and a coiling rush lean further
+  S.pitchV += (121 * (lean - S.pitch) - 11 * S.pitchV) * d; S.pitch += S.pitchV * d;      // on springs, so she swings a little past and settles
   S.rollV += (100 * (roll - S.roll) - 10 * S.rollV) * d; S.roll += S.rollV * d;
-  S.speedK += (Math.min(1.3, S.vel.length() / TUNE.runSpeed) - S.speedK) * Math.min(1, 4 * dt);
+  S.speedK += (Math.min(2.6, S.vel.length() / TUNE.runSpeed) - S.speedK) * Math.min(1, 4 * dt);
 }
 // Her free hand by what she is doing; it closes on the handle by itself when it comes to it (hands.js). His sword hand opens when the sword is beaten out of it.
-const FREE_HAND = { idle: 'relax', run: 'cup', start: 'cup', stop_m: 'splay', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', kill: 'relax' };
+const FREE_HAND = { idle: 'relax', run: 'cup', start: 'cup', sprint: 'cup', jump: 'splay', air: 'splay', dash: 'cup', slide: 'splay', stop_m: 'splay', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', kill: 'relax' };
 function handStep(dt) {
-  hands.oneHand = S.state === 'run' || S.state === 'stop' || S.state === 'backstep';   // a real run brings her hands near each other; that is not a two-handed hold
+  hands.oneHand = ['run', 'stop', 'backstep', 'jump', 'land', 'dash', 'slide'].includes(S.state);   // a real run brings her hands near each other; that is not a two-handed hold
   hands.update(dt, FREE_HAND[her.cur] || 'relax');
   hisHands.update(dt, 'relax', F.sw || F.state === 'dead' ? 'relax' : null);
 }
@@ -381,10 +385,12 @@ const padWas = {};
 function readInput(dt) {
   let x = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), y = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
   let attack = pressed.has('Attack') || pressed.has('KeyJ'), back = pressed.has('ShiftLeft') || pressed.has('ShiftRight');
+  const jumpKey = pressed.has('Space'), slideKey = pressed.has('KeyC');   // read now: the presses are cleared before this function ends
   const look = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);          // the arrow keys also turn the camera
   S.camYaw -= look * 2.4 * dt;
   S.camPitch = Math.min(1.2, Math.max(-0.3, S.camPitch + ((keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0)) * 1.4 * dt));
   const pad = navigator.getGamepads?.().find((p) => p);
+  let padJump = false, padSlide = false;
   if (pad) {
     const dz = (v) => (Math.abs(v) < 0.18 ? 0 : v);
     x += dz(pad.axes[0]); y -= dz(pad.axes[1]);
@@ -392,6 +398,7 @@ function readInput(dt) {
     S.camPitch = Math.min(1.2, Math.max(-0.3, S.camPitch + dz(pad.axes[3]) * 1.8 * dt));
     const edge = (i) => { const d = pad.buttons[i]?.pressed, e = d && !padWas[i]; padWas[i] = d; return e; };
     const a = edge(2), b = edge(7);
+    padJump = edge(0); padSlide = edge(1);
     if (a || b) sound.start();
     attack = a || attack; back = b || back;
   }
@@ -399,12 +406,13 @@ function readInput(dt) {
   if (pressed.has('KeyF')) S.flashes = !S.flashes;
   if (pressed.has('KeyM')) sound.mute(!sound.muted);
   if (pressed.has('KeyN')) sound.set = sound.set === 'fal' ? 'made' : 'fal';   // the two sets of sounds, to hear one beside the other
-  if (pressed.has('KeyR')) { hero.position.set(0, 0, 0); S.yaw = 0; S.camYaw = 0; S.vel.set(0, 0, 0); S.kill = null; S.pivot = 0; S.burst = 0; S.camAt.copy(hero.position); enter('idle', 0.1); respawn(); }
+  if (pressed.has('KeyR')) { Object.assign(S, { y: 0, vy: 0, air: false, sprint: false, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0 }); hero.position.set(0, 0, 0); S.yaw = 0; S.camYaw = 0; S.vel.set(0, 0, 0); S.kill = null; S.pivot = 0; S.burst = 0; S.camAt.copy(hero.position); enter('idle', 0.1); respawn(); }
   pressed.clear();
   const f = new THREE.Vector3(Math.cos(S.camYaw), 0, -Math.sin(S.camYaw)), r = new THREE.Vector3(Math.sin(S.camYaw), 0, Math.cos(S.camYaw));
   S.move.copy(f).multiplyScalar(y).addScaledVector(r, x);
   if (S.move.lengthSq() > 1) S.move.normalize();
-  return { attack, back };
+  return { attack, back, jump: jumpKey || padJump, jumpHeld: keys.has('Space') || !!pad?.buttons[0]?.pressed, slide: slideKey || padSlide,
+    dashHeld: keys.has('ShiftLeft') || keys.has('ShiftRight') || !!pad?.buttons[7]?.pressed };
 }
 
 // --- the game ------------------------------------------------------------------------------------------------------------------
@@ -454,22 +462,181 @@ function release() {                                                  // the wor
   F.bled = 0; F.thuds = [[0.62, 1], [0.95, 0.6]];
   sound.release();
 }
+
+// --- the rest of her movement: sprint and rush, jump and double jump, dash, knee slide --------------------------------------
+// The rules and numbers are the old build's (js/movement.js), with speeds brought down to this page's run (4.4 m/s where the
+// old run was 7.2). What moves her body: real strides where a person can do the thing (the sprint; the sink, drive, flight
+// and landing of a jump), and one held pose where nobody can (a dash that glides; a knee slide that goes on for metres).
+function intoRun(fade) {                                              // straight into the run or the sprint, already at speed
+  enter('run', fade);
+  if (S.sprint) her.cur = 'sprint';
+  her.curT = 0; S.pivot = 0; S.idleFor = 0;
+}
+function beginStop(v) {
+  S.sprint = false; S.rushV = 0;
+  S.stopV = v; sound.skid(0.4);
+  const foot = nextFoot();
+  enter('stop', 0.12);
+  her.cur = foot === 'r' ? 'stop' : 'stop_m';
+  S.stopRate = Math.max(1.3, Math.min(2.2, v / meta.stop.play.nat[0]));
+}
+function startJump() {                                                // Space down: she sinks; she leaves when it is let go (held, the jump is charged)
+  const running = S.vel.length() > 2.2;                               // at a run there is no sinking: one last step and a drive off one foot
+  S.jump = { phase: running ? 'launch' : 'coil', run: running, hold: 0, c: 0, v0: 0, ct: 0, t: 0, f: meta.air.marks.takeoff };
+  enter('jump', 0.07);
+  if (running) { her.cur = 'air'; her.curT = 0; }
+}
+function takeoff(v, keep) {
+  const J = S.jump || (S.jump = { c: 0 });
+  J.phase = 'air'; J.v0 = v; J.f = meta.air.marks.takeoff;
+  if (her.cur !== 'air') { her.enter('air', 0.12); her.curT = J.f / meta.air.fps; }   // every flight is the running jump's: knees up at the top, legs let down
+  S.air = true; S.vy = v;
+  if (!keep) { S.airJumps = 0; S.airDash = 0; }
+  sound.push(1.1); puff(hero.position, 0.9); puff(hero.position.clone().addScaledVector(fwd(), -0.2), 0.7);
+}
+function land() {
+  S.y = 0; S.air = false; S.vy = 0;
+  sound.thud(0.55); sound.step(1.2);
+  for (let k = 0; k < 4; k++) puff(hero.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0, (Math.random() - 0.5) * 0.6)), 0.8);
+  if (S.state !== 'jump') return;
+  if (S.move.lengthSq() > 0.04 && S.vel.length() > 2) return intoRun(0.16);   // she lands running
+  her.enter('jump', 0.07); her.curT = meta.jump.marks.land / meta.jump.fps;   // or soaks it up and stands, as he did
+  S.state = 'land'; S.t = 0; S.sprint = false;
+}
+function startDash() {
+  const dir = S.move.lengthSq() > 0.04 ? S.move.clone().normalize() : fwd();
+  S.dash = { t: 0, dir, pre: S.vel.length(), air: S.air };
+  S.yaw = yawOf(dir); S.cool = TUNE.dashCool + TUNE.dashTime; S.vy = 0;
+  enter('dash', 0.045);
+  sound.push(1.2); sound.whoosh(0.7);
+  for (let k = 0; k < 3; k++) puff(hero.position.clone().addScaledVector(dir, -0.2 * k), 0.8);
+}
+function startSlide() {
+  const v = S.vel.length();
+  S.vel.setLength(S.slideCool > 0 ? v : Math.max(v, Math.min(TUNE.slideCap, v + TUNE.slideBoost)));
+  S.slideCool = 2; S.sprintWas = S.sprint;
+  enter('slide', 0.12);
+  sound.skid(1);
+}
+function moreMoves(dt, input, moving) {                               // true when she is in one of these and it has been dealt with
+  const mk = meta.jump.marks, fps = meta.jump.fps, ma = meta.air.marks, clamp = (x) => Math.max(0, Math.min(1, x));
+  if (S.state === 'jump') {
+    const J = S.jump;
+    if (J.phase === 'coil') {                                         // sinking: a little for a tap, all the way for a full charge
+      J.hold += dt;
+      J.c = clamp((J.hold - 0.2) / 0.6);
+      J.ct += ((0.4 + 0.6 * J.c) * mk.deep / fps - J.ct) * Math.min(1, 16 * dt);
+      her.curT = J.ct;
+      if (!S.sprint) S.vel.multiplyScalar(Math.max(0, 1 - 12 * dt));   // planted, unless she is sprinting
+      if (!input.jumpHeld) { J.phase = 'launch'; J.t = 0; }
+    } else if (J.phase === 'launch') {                                // the drive up: his, done in a twentieth of the time
+      J.t += dt;
+      const u = Math.min(1, J.t / TUNE.jumpLaunch);
+      her.curT = J.run ? u * ma.takeoff / fps : J.ct + (mk.takeoff / fps - J.ct) * u * u;   // at a run: his last step and drive
+      if (u >= 1) takeoff(TUNE.jumpV * (1 + 0.35 * J.c) * (S.sprint ? 1.15 : 1));
+    } else {                                                          // in the air
+      if (moving) {                                                   // she can steer, never faster than she was going
+        const cap = Math.max(S.vel.length(), 0.85 * TUNE.runSpeed);
+        S.vel.addScaledVector(S.move, TUNE.airAccel * dt);
+        if (S.vel.length() > cap) S.vel.setLength(cap);
+        if (S.vel.lengthSq() > 1) S.yaw = turn(S.yaw, yawOf(S.vel), 9 * dt);
+      }
+      if (input.jump && S.airJumps < 1) {                             // the second jump: straight up off nothing, and round to where the stick points
+        S.airJumps++;
+        if (moving) { S.vel.copy(S.move).setLength(Math.max(S.vel.length(), 0.9 * TUNE.runSpeed)); S.yaw = yawOf(S.move); }
+        takeoff(TUNE.doubleV, true);
+      }
+      if (input.back && S.airDash < 1 && S.cool <= 0) { S.airDash++; startDash(); return true; }
+      // which moment of his flight she is in goes by how fast she is rising or falling, so any height of jump fits
+      const f = S.vy > 0 ? ma.takeoff + (ma.apex - ma.takeoff) * clamp(1 - S.vy / J.v0) : ma.apex + (ma.land - 2 - ma.apex) * clamp(-S.vy / (TUNE.jumpV * 1.1));
+      J.f += (f - J.f) * Math.min(1, 16 * dt);
+      her.curT = J.f / fps;
+    }
+    return true;
+  }
+  if (S.state === 'land') {
+    S.vel.multiplyScalar(Math.max(0, 1 - 10 * dt));
+    if (input.attack) { startCut('slash1'); return true; }
+    if (input.jump) { startJump(); return true; }
+    if (moving && S.t > 0.08) { pushOff(0.14); return true; }
+    if (her.curT >= (meta.jump.frames - 1) / fps - 0.3) enter('idle', 0.3);
+    return true;
+  }
+  if (S.state === 'dash') {                                           // a glide: no steps, a held drive, a few centimetres off the floor
+    const D = S.dash;
+    D.t += dt;
+    S.vel.copy(D.dir).multiplyScalar(Math.max(TUNE.dashSpeed, D.pre + 4));
+    if (Math.random() < 0.7 && !D.air) puff(hero.position.clone().addScaledVector(D.dir, -0.3), 0.5);
+    if (D.t >= TUNE.dashTime) {
+      if (D.air || S.air) {                                           // back into the fall
+        S.vel.setLength(Math.max(0.75 * TUNE.sprintSpeed, D.pre));
+        enter('jump', 0.1); her.cur = 'air';
+        if (!S.jump) S.jump = { c: 0 };
+        Object.assign(S.jump, { phase: 'air', v0: TUNE.jumpV, f: ma.apex });
+        her.curT = ma.apex / fps; S.air = true;
+      } else if (moving) { S.sprint = true; S.slow = 0; S.vel.setLength(TUNE.sprintSpeed); intoRun(0.14); }   // a dash with the stick held ends in the sprint
+      else beginStop(Math.min(S.vel.length(), TUNE.sprintSpeed));
+    }
+    return true;
+  }
+  if (S.state === 'slide') {
+    let v = S.vel.length();
+    v -= Math.max(v, TUNE.slideMin) * TUNE.slideDrag * dt;            // no clock: it runs down by drag
+    if (moving) S.yaw = turn(S.yaw, yawOf(S.move), 0.9 * dt);
+    S.vel.copy(fwd()).multiplyScalar(Math.max(0, v));
+    if (Math.random() < 0.8) puff(hero.position.clone().addScaledVector(fwd(), 0.5), 0.35 + 0.08 * v, 0.2);
+    if (S.t % 0.35 < dt) sound.skid(0.5 + 0.06 * v);
+    if (input.jump) { S.vel.setLength(Math.max(1.05 * v, 1.25 * TUNE.runSpeed)); enter('jump', 0.1); her.cur = 'air'; S.jump = { c: 0 }; takeoff(TUNE.jumpV * 1.05); return true; }
+    if (input.attack) { startCut('slash1'); return true; }
+    if (input.back && S.cool <= 0) { startDash(); return true; }
+    if ((input.slide && S.t > 0.12) || v < TUNE.slideEnd) {
+      if (moving && v > 1.5) { S.sprint = S.sprintWas && v > 0.8 * TUNE.runSpeed; intoRun(0.18); }   // a quick pop back into the run
+      else { S.sprint = false; enter('idle', 0.3); }                 // or a slow rise to a stand
+    }
+    return true;
+  }
+  return false;
+}
 function update(dt, input) {
   const m = meta[S.state];
   S.t += dt;
   const tWas = her.curT;
   const mc = meta[her.cur], pace = mc.play?.nat ? mc.play.nat[Math.min(mc.play.nat.length - 1, Math.floor(her.clock(her.cur, her.curT) * mc.fps))] : mc.play?.speed;
   const braking = mc.real && (her.cur === 'stop' || her.cur === 'stop_m');
-  her.curT += dt * (braking ? S.stopRate : S.state === 'run' ? Math.min(her.cur === 'start' ? 3 : 1.6, Math.max(0.5, S.vel.length() / pace)) : 1);   // the run's legs keep pace with the ground
+  her.curT += dt * (braking ? S.stopRate : S.state === 'run' ? Math.min(her.cur === 'start' ? 3 : her.cur === 'sprint' ? 1.75 : 1.6, Math.max(0.5, S.vel.length() / pace)) : S.state === 'land' ? 1.5 : 1);   // the run's legs keep pace with the ground
   if ((S.state === 'run' || braking) && S.vel.length() > 0.8 && stepsOf[her.cur]) {   // each foot as it comes down
     const dur = (mc.frames - 1) / mc.fps, a = mc.loop ? tWas % dur : tWas, b = mc.loop ? her.curT % dur : her.curT;
     for (const [t, bone] of stepsOf[her.cur]) if (a <= b ? t > a && t <= b : t > a || t <= b) footfall(bone);
   }
-  if (her.cur === 'start' && her.curT >= (mc.frames - 1) / mc.fps) { her.enter('run', 0.12); her.curT = 0; }   // the start ends on the foot the run begins on
-  const moving = S.move.lengthSq() > 0.04, speed = TUNE.runSpeed;
+  if (her.cur === 'start' && her.curT >= (mc.frames - 1) / mc.fps) { her.enter(S.sprint ? 'sprint' : 'run', 0.12); her.curT = 0; }   // the start ends on the foot the run begins on
+  const moving = S.move.lengthSq() > 0.04, speed = S.sprint ? TUNE.sprintSpeed : TUNE.runSpeed;
+  S.cool = Math.max(0, S.cool - dt); S.slideCool = Math.max(0, S.slideCool - dt);
   if (S.state === 'idle' || S.state === 'run') {
-    if (input.attack) return startCut('slash1');
-    if (input.back) return enter('backstep', 0.03);
+    if (input.attack) { S.sprint = false; return startCut('slash1'); }
+    if (input.jump && meta.jump) return startJump();
+    if (input.slide && meta.slide && S.vel.length() > TUNE.slideMin) return startSlide();
+    if (S.sprint && S.state === 'run') {                              // Shift while she sprints: a tap is a dash, a hold coils a rush and letting go breaks it
+      if (input.dashHeld) { S.shiftT += dt; S.charge = Math.max(0, Math.min(1, (S.shiftT - 0.15) / 0.9)); }
+      else if (S.shiftT > 0) {
+        const c = S.charge, held = S.shiftT;
+        S.shiftT = 0; S.charge = 0;
+        if (held <= 0.15 && moving && S.cool <= 0) return startDash();
+        if (c > 0) {                                                  // the break: she explodes forward, and it bleeds away slowly
+          S.vel.copy(fwd()).multiplyScalar(Math.max(S.vel.length(), TUNE.sprintSpeed + TUNE.rush * (0.25 + 0.75 * c)));
+          S.fovKick = 1; sound.push(1.3); sound.whoosh(1.1);
+          for (let k = 0; k < 5; k++) puff(hero.position.clone().addScaledVector(fwd(), -0.3 * k), 1);
+        }
+      }
+    } else if (input.back) {
+      if (moving && meta.dash && S.cool <= 0) return startDash();     // Shift with the stick: a dash, and it ends in the sprint
+      if (!moving) return enter('backstep', 0.03);
+    }
+    if (S.state === 'run' && meta.sprint) {                           // the sprint is lost when she slows for a moment
+      S.slow = S.sprint && S.vel.length() < 0.8 * TUNE.runSpeed ? S.slow + dt : 0;
+      if (S.slow > 0.12) S.sprint = false;
+      if (her.cur === 'run' && S.sprint) { const half = (meta.run.frames - 1) / meta.run.fps / 2, ph = (her.curT % half) / half; her.enter('sprint', 0.2); her.curT = ph * (meta.sprint.frames - 1) / meta.sprint.fps; }
+      else if (her.cur === 'sprint' && !S.sprint) { const ds = (meta.sprint.frames - 1) / meta.sprint.fps, ph = (her.curT % ds) / ds; her.enter('run', 0.25); her.curT = ph * (meta.run.frames - 1) / meta.run.fps / 2; }
+    }
     if (moving) {
       const want = yawOf(S.move), off = Math.abs(Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw)));
       S.idleFor = 0;
@@ -492,28 +659,27 @@ function update(dt, input) {
         S.yaw = S.pivotFrom + d * u * u * (3 - 2 * u);
       } else S.yaw = turn(S.yaw, want, (piv ? 30 : TUNE.turn) * dt);
       const top = speed * Math.min(1, S.move.length()) * (piv ? 0.25 : 1 + TUNE.burst * S.burst / TUNE.burstTime);
-      S.vel.lerp(fwd().multiplyScalar(top), Math.min(1, TUNE.accel * (S.burst > 0 && !meta.run.real ? 2 : 1) * dt / speed));   // off a start she is quicker than her run, then settles to it
+      const vNow = S.vel.length();
+      if (vNow > top + 0.3 && !piv) S.vel.copy(fwd()).multiplyScalar(Math.max(top, vNow - TUNE.rushBleed * dt));   // speed above her gait (a rush) is kept, and only bleeds away
+      else S.vel.lerp(fwd().multiplyScalar(top), Math.min(1, TUNE.accel * (S.burst > 0 && !meta.run.real ? 2 : 1) * dt / speed));   // off a start she is quicker than her run, then settles to it
     } else {
       S.idleFor += dt; S.pivot = 0; S.burst = 0;
       const v = S.vel.length();
       if (S.state === 'run' && v > TUNE.stopFrom) {                   // from speed she plants and slides; from less she only stands
         if (S.idleFor > 0.05) {
-          S.stopV = v; sound.skid(meta.stop.real ? 0.4 : 0.85);
-          if (!meta.stop.real) return enter('stop', 0.07);
-          const foot = nextFoot();                                        // the real stop begins with a foot coming down: the one of hers that is about to
-          enter('stop', 0.12);
-          her.cur = foot === 'r' ? 'stop' : 'stop_m';
-          S.stopRate = Math.max(1.3, Math.min(2.2, v / meta.stop.play.nat[0]));
-          return;
+          if (!meta.stop.real) { S.stopV = v; sound.skid(0.85); return enter('stop', 0.07); }
+          return beginStop(v);                                            // the real stop begins with a foot coming down: the one of hers that is about to
         }
       } else {
         S.vel.multiplyScalar(Math.max(0, 1 - 14 * dt));
+        S.sprint = false;
         if (S.state === 'run') enter('idle', 0.16);
       }
     }
   } else if (S.state === 'stop') {
     if (input.attack) return startCut('slash1');
-    if (input.back) return enter('backstep', 0.03);
+    if (input.jump && meta.jump) return startJump();
+    if (input.back) return moving && meta.dash && S.cool <= 0 ? startDash() : enter('backstep', 0.03);
     if (meta.stop.real) {                                               // a real stop: she is moved at the speed his steps were taken at, so her feet hold the ground
       const mk = meta[her.cur], end = (mk.frames - 1) / mk.fps;
       S.vel.copy(fwd()).multiplyScalar(mk.play.nat[Math.min(mk.frames - 1, Math.floor(her.curT * mk.fps))] * S.stopRate * (her.curT < end ? 1 : 0));
@@ -526,6 +692,8 @@ function update(dt, input) {
     if (u < 1 && Math.random() < 0.7) puff(hero.position.clone().addScaledVector(fwd(), 0.5), 0.4 + 0.5 * (1 - u), 0.25);
     if (moving && S.t > 0.05) return pushOff(0.08);
     if (S.t >= (m.frames - 1) / m.fps) return enter('idle', 0.05);
+  } else if (meta.air && moreMoves(dt, input, moving)) {
+    // sprint, jump, dash and slide: below
   } else if (S.state === 'slash1' || S.state === 'slash2') {
     if (input.attack) S.buffered = 'cut';
     if (input.back) S.buffered = 'back';
@@ -566,7 +734,13 @@ function update(dt, input) {
     }
     return;
   }
+  if (S.air && S.state !== 'dash') {                                  // the old build's fall: heavier coming down, a short hang at the top
+    S.vy -= TUNE.gravity * (S.vy < 0 ? 1.3 : 1) * (Math.abs(S.vy) < 2.2 ? 0.72 : 1) * dt;
+    S.y += S.vy * dt;
+    if (S.y <= 0 && S.vy < 0) land();
+  }
   hero.position.addScaledVector(S.vel, dt);
+  hero.position.y = S.y + (S.state === 'dash' && !S.air ? 0.04 : 0);
   const d = hero.position.clone().sub(foe.root.position).setY(0);    // she does not walk through him
   const gap = d.length();
   if (F.state !== 'dead' && gap < 0.7 && gap > 1e-4) {
@@ -838,13 +1012,14 @@ function tick(dt) {                                                  // one step
   const f = dirOf(S.camYaw), r = new THREE.Vector3(Math.sin(S.camYaw), 0, Math.cos(S.camYaw));
   if (S.camAt.distanceTo(hero.position) > 3) S.camAt.copy(hero.position);
   S.camAt.lerp(hero.position, 1 - Math.exp(-TUNE.camLag * dt));       // the camera trails her: she pulls ahead off a start and it settles on a stop
-  const aim = S.camAt.clone().addScaledVector(r, TUNE.camSide).setY(TUNE.camAim);
+  S.camY += (S.y - S.camY) * Math.min(1, 7 * dt);                      // the camera rises with a jump, a little behind her
+  const aim = S.camAt.clone().addScaledVector(r, TUNE.camSide).setY(TUNE.camAim + 0.6 * S.camY);
   const hf = fwd(), hr = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw));
   const kEye = hero.position.clone().addScaledVector(hf, -3.4).addScaledVector(hr, 1.3).setY(1.9), kAim = hero.position.clone().addScaledVector(hf, 0.6).addScaledVector(hr, 0.05).setY(0.95);
   if (view === 'side') { camera.position.copy(hero.position).add(new THREE.Vector3(0.9, 1.1, 5.2)); camera.lookAt(hero.position.x + 0.9, 1.0, hero.position.z); }
   else if (view === 'front') { camera.position.copy(hero.position).add(new THREE.Vector3(4.6, 1.3, 0.6)); camera.lookAt(hero.position.x, 1.0, hero.position.z); }
   else {
-    camera.position.copy(aim).addScaledVector(f, -TUNE.camDist * Math.cos(S.camPitch)).setY(TUNE.camAim + TUNE.camDist * Math.sin(S.camPitch));
+    camera.position.copy(aim).addScaledVector(f, -TUNE.camDist * Math.cos(S.camPitch)).setY(TUNE.camAim + 0.6 * S.camY + TUNE.camDist * Math.sin(S.camPitch));
     camera.position.lerp(kEye, S.killCam);
     if (S.shake > 0) { S.shake -= dt; camera.position.x += (Math.random() - 0.5) * 0.07; camera.position.y += (Math.random() - 0.5) * 0.07; }
     camera.lookAt(aim.lerp(kAim, S.killCam));

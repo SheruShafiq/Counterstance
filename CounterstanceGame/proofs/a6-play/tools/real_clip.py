@@ -10,6 +10,13 @@ page (play/realclip.js) fits her own skeleton to those places when it loads.
 What is written, per frame: where each joint is about a point that travels evenly with her (forward, to her left, up), so
 the hips keep their own surge and sway; the speed that goes with that frame (her feet stand still on the ground when she is
 moved at it); and whether each foot is down.
+
+Three kinds of clip:
+  a stretch of a take (the run, the start, the stop, the sprint);
+  a jump: a stretch with the moments he leaves the ground and comes down marked, and his own rise taken out of the frames
+    between (the game lifts her; a game's jump is three times a man's);
+  a held pose: one frame of a take (the dash), or a pose written here as joint places (the knee slide: nobody in the library
+    does one).
 """
 import json
 import os
@@ -31,11 +38,19 @@ CLIPS = {
     "run": dict(loop=True, parts=[("16", "16_45", 6, 47), ("16", "16_46", 8, 49)]),      # two different strides of a steady run, 3.9 and 4.0 m/s
     "start": dict(loop=False, parts=[("16", "16_55", 0, 71)], into="run"),                # from nearly a stand up to a run, his own first steps
     "stop": dict(loop=False, parts=[("16", "16_57", 56, 124)], floor=0.0, arm=0.2),       # the end of a run to a stand: the right foot down, two short steps, he settles
+    "sprint": dict(loop=True, parts=[("127", "127_08", 23, 62)], arm=0.6),                # the fastest stride in the library: a man driving up to 4.9 m/s
+    # a high jump from a stand: he sinks (deepest at "deep"), drives up, leaves the ground, comes down, soaks it up, stands
+    "jump": dict(loop=False, parts=[("16", "16_03", 56, 160)], floor=0.0, arm=0.5, air=(91, 126), marks=dict(deep=76, apex=108)),
+    # a running jump over something: the last step, the drive off one foot, knees drawn up at the top, legs let down, and running on.
+    # Its flight is used for every jump of hers: a jump straight up from a stand is a stiff pencil in the air, in him as much as in her.
+    "air": dict(loop=False, parts=[("127", "127_25", 22, 100)], floor=0.0, arm=0.4, air=(30, 67), marks=dict(apex=48)),
+    "dash": dict(loop=True, parts=[("127", "127_08", 36, 37)], arm=0.25, hold=True,       # one moment of that stride, held: the back leg long, the front thigh up
+                 carry=dict(up=[-0.45, -0.25, -0.86], lo=[-0.55, -0.25, -0.80]), blade=[-0.90, -0.20, 0.38]),
 }
 UP = np.array([0.0, 1.0, 0.0])
 
 
-def part(sub, take, a, b, steady, slowest=0.5):
+def part(sub, take, a, b, steady, slowest=0.5, air=None):
     Q, lens = R.read_all("%s/mocap/cmu%s/%s.asf" % (HERE, sub, sub), "%s/mocap/cmu%s/%s.amc" % (HERE, sub, take))
     k = LEG / (lens["lfemur"] + lens["ltibia"])
     P = np.stack([Q[J[n]] for n in NAMES], axis=1) * k
@@ -45,20 +60,26 @@ def part(sub, take, a, b, steady, slowest=0.5):
     hip = P[:, 0]
     t = hip[b] - hip[a]
     t[1] = 0
+    if np.linalg.norm(t) < 0.5:                                      # he hardly travels (a jump on the spot): forward is the way his hips face
+        t = np.cross(P[a, NAMES.index("hpl")] - P[a, NAMES.index("hpr")], UP)
+        t[1] = 0
     t /= np.linalg.norm(t)
     left = np.cross(UP, t)
     along = (hip - hip[a]) @ t
     if steady:
-        trend = np.linspace(0, along[b] - along[a], n + 1)[: n + 1] + along[a]
-        trend = along[a] + (along[b] - along[a]) * (np.arange(len(along)) - a) / n
+        trend = along[a] + (along[b] - along[a]) * (np.arange(len(along)) - a) / max(n, 1)
     else:                                                            # she is gathering speed: the travelling point gathers it with her
         trend = R.smooth(along, 31)
     nat = np.gradient(trend) * 60
+    rise = np.zeros(len(P))
+    if air:                                                          # his own rise, taken out: the game lifts her
+        i0, i1 = air
+        base = hip[i0, 1] + (hip[i1, 1] - hip[i0, 1]) * (np.arange(i0, i1 + 1) - i0) / (i1 - i0)
+        rise[i0:i1 + 1] = hip[i0:i1 + 1, 1] - base
     out = np.zeros((n + 1, len(NAMES), 3))
     for i in range(a, b + 1):
         d = P[i] - hip[a] * np.array([1, 0, 1])
-        out[i - a] = np.stack([d @ t - trend[i], d @ left, d[:, 1]], axis=1)
-    toe, an = P[:, NAMES.index("tol"), 1], P[:, NAMES.index("anl"), 1]
+        out[i - a] = np.stack([d @ t - trend[i], d @ left, d[:, 1] - rise[i]], axis=1)
     con = {}
     for s in "lr":
         toe, an = P[:, NAMES.index("to" + s), 1], P[:, NAMES.index("an" + s), 1]
@@ -66,27 +87,64 @@ def part(sub, take, a, b, steady, slowest=0.5):
     return out, np.maximum(nat[a:b + 1], slowest), con
 
 
+def write(name, c, pos, nat, con, source, marks=None):
+    out = dict(name=name, fps=60, loop=c["loop"], joints=NAMES, frames=len(pos), speed=round(float(np.mean(nat)), 3),
+               arm=c.get("arm"), carry=c.get("carry"), blade=c.get("blade"), marks=marks or {},
+               nat=[round(float(x), 3) for x in nat], contact={s: [int(x) for x in con[s]] for s in "lr"},
+               pos=[[[round(float(x), 4) for x in j] for j in f] for f in pos], source=source)
+    path = "%s/play/clips/real_%s.json" % (HERE, name)
+    json.dump(out, open(path, "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
+    print("%-6s %3d frames, %.2f s, speed %.2f to %.2f m/s, %d bytes %s" % (name, len(pos), len(pos) / 60, min(nat), max(nat), os.path.getsize(path), marks or ""))
+
+
 def build(name):
     c = CLIPS[name]
-    parts = [part(*p, steady=c["loop"], slowest=c.get("floor", 0.5)) for p in c["parts"]]
+    parts = [part(*p, steady=c["loop"], slowest=c.get("floor", 0.5), air=c.get("air")) for p in c["parts"]]
     nxt = [parts[(i + 1) % len(parts)][0][0] for i in range(len(parts))]            # the pose each part must end on
     if not c["loop"]:
         nxt[-1] = part(*CLIPS[c["into"]]["parts"][0], steady=True)[0][0] if c.get("into") else parts[-1][0][-1]
+    if c.get("hold"):
+        nxt = [p[0][-1] for p in parts]
     pos, nat, con = [], [], {"l": [], "r": []}
     for (P, v, k), goal in zip(parts, nxt):
         n = len(P) - 1
         ramp = np.linspace(0, 1, n + 1) if c["loop"] else np.clip((np.arange(n + 1) - (n - 18)) / 18, 0, 1)   # a loop's parts are eased over their whole length
         P = P + (goal - P[n])[None] * (ramp * ramp * (3 - 2 * ramp))[:, None, None]
         pos += list(P[:n]); nat += list(v[:n]); con["l"] += list(k["l"][:n]); con["r"] += list(k["r"][:n])
-    out = dict(name=name, fps=60, loop=c["loop"], joints=NAMES, frames=len(pos), speed=round(float(np.mean(nat)), 3),
-               arm=c.get("arm"), nat=[round(float(x), 3) for x in nat], contact={s: [int(x) for x in con[s]] for s in "lr"},
-               pos=[[[round(float(x), 4) for x in j] for j in f] for f in pos],
-               source=", ".join("%s.amc frames %d-%d" % (p[1], p[2], p[3]) for p in c["parts"]) + ", Carnegie Mellon motion capture database (mocap.cs.cmu.edu)")
-    path = "%s/play/clips/real_%s.json" % (HERE, name)
-    json.dump(out, open(path, "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
-    print("%-6s %3d frames, %.2f s, speed %.2f to %.2f m/s, %d bytes" % (name, len(pos), len(pos) / 60, min(nat), max(nat), os.path.getsize(path)))
+    a = c["parts"][0][2]
+    marks = {k: v - a for k, v in c.get("marks", {}).items()}
+    if c.get("air"):
+        marks.update(takeoff=c["air"][0] - a, land=c["air"][1] - a)
+    write(name, c, pos, nat, con, ", ".join("%s.amc frames %d-%d" % (p[1], p[2], p[3]) for p in c["parts"]) + ", Carnegie Mellon motion capture database (mocap.cs.cmu.edu)", marks)
+
+
+def slide():
+    """The knee slide, written: nobody in the library does one. The user's own design (the old build's veemove.js): the right
+    leg out ahead, toes up; the left folded under on its shin; hips low, leaning back; the free arm out; the blade's tip dragging."""
+    h = np.array([0.0, 0.0, 0.30])                                    # (forward, to her left, up), metres; her hips
+    p = dict(hip=h, lowb=h + [-0.05, 0, 0.09], upb=h + [-0.12, 0, 0.19], chest=h + [-0.19, 0, 0.28], neck=h + [-0.25, 0, 0.36])   # leaning well back
+    p["nape"] = p["neck"] + [0.01, 0, 0.07]
+    p["head"] = p["nape"] + [0.05, 0, 0.09]                           # her head is up: she looks where she slides
+    p["shl"], p["shr"] = p["neck"] + [-0.06, 0.15, -0.03], p["neck"] + [0.05, -0.15, -0.03]     # her chest opens a little to her left
+    p["ell"] = p["shl"] + [-0.06, 0.24, -0.03]
+    p["wrl"] = p["ell"] + [0.02, 0.22, 0.05]                          # the free arm thrown out to her side, for balance
+    p["elr"] = p["shr"] + [-0.05, -0.08, -0.24]
+    p["wrr"] = p["elr"] + [-0.10, -0.06, -0.20]
+    p["hpl"], p["hpr"] = h + [0, 0.085, -0.02], h + [0, -0.085, -0.02]
+    p["knr"] = p["hpr"] + [0.33, -0.04, -0.05]
+    p["anr"] = p["knr"] + [0.40, 0.0, -0.17]                          # the right leg out ahead, the knee a little up
+    p["tor"] = p["anr"] + [0.07, 0, 0.09]                             # toes up
+    p["tipr"] = p["tor"] + [0.03, 0, 0.05]
+    p["knl"] = p["hpl"] + [0.29, 0.05, -0.21]                         # the left knee forward and down
+    p["anl"] = p["knl"] + [-0.42, -0.06, -0.01]                       # its shin back along the floor, under her
+    p["tol"] = p["anl"] + [-0.10, 0, -0.04]
+    p["tipl"] = p["tol"] + [-0.05, 0, -0.01]
+    pos = [[p[n] for n in NAMES]] * 2
+    c = dict(loop=True, arm=0.0, carry=dict(up=[-0.12, -0.30, -0.95], lo=[-0.45, -0.22, -0.86]), blade=[-0.96, -0.26, -0.08])
+    write("slide", c, pos, [1.0, 1.0], dict(l=[1, 1], r=[1, 1]), "written (tools/real_clip.py), after the old build's knee slide")
 
 
 if __name__ == "__main__":
     for name in CLIPS:
         build(name)
+    slide()
