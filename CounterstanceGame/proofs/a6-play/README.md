@@ -352,3 +352,15 @@ levels between sounds are first guesses.
 Known from the numbers: two of the three "body falls" have a second thump 0.17 s in; the falls and the cut's landing are not
 very low (their weight sits at 1.5 to 5 kHz), so they may want a low layer under them; the gather before the kill came back
 shorter than asked (0.4 and 0.6 s) and is stretched to fit.
+
+## The user's verdict on the fal sounds and the movement (2026-11-18, after playing)
+
+"The sound effects make quite a bit of difference, damn, not the best but a huge upgrade comapred to what we had. Her movement
+is still okay, better than everything we have made so far in some aspects, but still subpar."
+
+- The fal sounds: a huge upgrade, not the best. They stay the default.
+- The movement: still subpar. Nothing said about the arms.
+- On where this goes: "What we have right now looks and feels incredible but I just know it's not fully scalable to our whole
+  game later." Their three worries: not enough varied, reactive animation (they had just watched a review of a game praised
+  for it); the model, AI-generated, may not be good to animate; Claude cannot review its own animation and relies on them.
+- Cascadeur's MCP: "We'll test cascadeur later".
