@@ -25,3 +25,6 @@ CounterstanceGame/**/*.blend1
 CounterstanceGame/proofs/a4-physics/build/
 # Jolt Physics v5.7.0 (commit cf16769b, github.com/jrouwe/JoltPhysics): cloned there by hand, see proofs/a4-physics/README.md
 CounterstanceGame/proofs/a4-physics/third_party/
+# the review's recordings and working pictures (play/review.js makes them again)
+CounterstanceGame/proofs/a6-play/out/review/*.json
+CounterstanceGame/proofs/a6-play/out/shots/rv_*.jpg

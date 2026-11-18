@@ -364,3 +364,28 @@ is still okay, better than everything we have made so far in some aspects, but s
   game later." Their three worries: not enough varied, reactive animation (they had just watched a review of a game praised
   for it); the model, AI-generated, may not be good to animate; Claude cannot review its own animation and relies on them.
 - Cascadeur's MCP: "We'll test cascadeur later".
+
+## Claude's eyes on motion (2026-11-18): `play/review.js`, `tools/review.py`
+
+The user: "I want you to be able to work autonomously, I want you to be able to review your own work, I feel like you don't know
+what you are animating and hoping each attempt is better than the last one." And to the plan below: "Let's do that, I think
+that'll helps us so much! If you can reliably see what you are doing instead of hoping and praying".
+
+Claude can read a still and a table, not a moving picture. So far movement was judged from a few single frames; what a still
+can judge passed (the cuts, the finisher) and what only motion can judge failed. This turns motion into stills:
+
+- `play/review.js` (checking only) plays a written stretch of the game by hand, 60 steps a second, exactly as the game runs it,
+  and writes down every joint at every step (`out/review/<name>.json`, through the server's new `/data/` route), with a picture
+  of her from the side and the front every few steps if asked. Stretches: `loco`, `run`, `cuts`, `back`.
+- `tools/review.py` reads that and a real person's capture (Carnegie Mellon's library, scaled to her legs) and draws both the
+  same way: `run` (one stride in 16 moments, ours above the real one; the paths of hands, elbows, knees, feet and head about the
+  hips, a dot a frame; every curve over a stride; a table), `time` (a whole stretch on one timeline: speed, feet sliding while
+  planted, lean, arm in chest, pops), `stop` (ours beside a real sudden stop), `mesh` (the page's pictures as one sheet).
+- Real takes used, kept out of git like `cmu09` (they download again from mocap.cs.cmu.edu/subjects/16/): `16.asf` 7,257 bytes,
+  `16_55.amc` 144,219 (run), `16_57.amc` 214,195 (run, sudden stop), `16_51.amc` 141,743 (run, 90-degree turn), `16_35.amc` 128,829.
+
+**The test of it:** Claude's own list of what is wrong with the movement, written before being told: `out/review/FINDINGS-run.md`.
+Eight faults, each with a number beside a real body's. Whether they are the faults the user sees is theirs to say.
+
+Known: the real take holds one clean stride, of one man, jogging without a sword. Foot contact is read from height alone. The
+"falls like a real body" measure is too blunt to trust yet (it gives the real one -0.4 g, not -1). It says nothing about feel.
