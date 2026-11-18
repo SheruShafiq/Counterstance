@@ -6,6 +6,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-18 · Bellwake
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1256 | "I asked you to make a whole new game fro scratch based off of my game.... not give me a new UI launcher to launch the same game with same models and sfx and a new bg stage" | **built**, CS-234. Bellwake runs its own WebGL 2 renderer, combat simulation, character rigs, animation, sound instruments, co-op protocol and three-bell campaign in its own folder. |
+
 ## 2026-11-17 · Afterlight
 
 | # | Feedback | Status |

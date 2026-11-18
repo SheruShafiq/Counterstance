@@ -30,3 +30,4 @@ afterlight/*.mjs
 !afterlight/music/juvenile affection.mp3
 !afterlight/music/club/*.flac
 !afterlight/music/combat/*.flac
+bellwake/serve.mjs

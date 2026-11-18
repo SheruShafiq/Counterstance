@@ -4,6 +4,10 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Bellwake · 2026-11-18
+
+[Play Bellwake](https://counterstance.vercel.app/bellwake/). As Reed, catch the Ferry Warden's first cut and let the rest of its flurry ring against the guard. As Flint, jump and strike to bring the hammer down. Plant a resonator with C, step away, then press R after two catches to release it where you planted it. Judge the distinction between catching a blow, striking back, and ringing the field from a distance.
+
 ## Afterlight · 2026-11-18
 
 Open [Afterlight](https://counterstance.vercel.app/afterlight/), pick Vee and enter the line. Right-click the first ronin's strike, then left-click while RETURN is up. Try Clyde on the same exchange. Does his palm strike feel heavier than Vee's cut? On the fourth platform, listen for the rail signal during the fight. Can you tell the sweep is coming before you look down?
