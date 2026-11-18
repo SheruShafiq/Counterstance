@@ -75,7 +75,7 @@ Still open, by the review's own account:
 
 # What the review missed (2026-11-18, the user's verdict after playing)
 
-The user: "She really has butt out during any kind of run" and "The turns during movement are a bit \"slidy\"". Neither was in
+The user: "She really has butt out during any kind of run" and "The turns during movement are a bit "slidy"". Neither was in
 the review's list. Claude had looked at the side pictures of the run and not seen the first; the second had no stretch of play
 recorded for it at all. Both now have a measure, and the movement as it was fails both:
 
