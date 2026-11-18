@@ -517,3 +517,46 @@ Checked: the numbers above, pictures (`out/fixes_sheet.jpg`), the fight, a minut
 
 Known: the second jump's rise is a straight body with the arms down, which may still read as stiff; in the fall she sits in the
 air with her knees forward until the reach; her run now leans a little less than a real one.
+
+## The user's verdict on the five fixes, and movement joined to the cuts (2026-11-18, after playing)
+
+"Looks great, feels great, the double jump's second should be a flip Id say not just a secondary vertical elevation. Lets get
+more in depth into combat, I wanna see how well does the movement integrate with the combat. Slide also looks kinda good? I am
+starting to feel that the rest will be improved with fx and camera work etc, I can't tell."
+
+- Passed: her run with her hips under her, the hard turns, the sounds for the moves, the jump's delay ("Looks great, feels
+  great"); the slide, with a question mark.
+- Asked for: the second jump as a flip; movement and combat together.
+
+**The flip (`play/main.js`).** The second jump now turns her once round, forward, in half a second, knees drawn up (the top
+of the real running jump, held), and then she opens and comes down as from any jump. She turns about her middle, not her feet
+(`leanPose` moves the model as it turns it): in a recording her hips stay within 4 cm of where the game has her while her head
+goes from 43 cm above them to 43 cm below and back.
+
+**Movement into cuts, cuts into movement.** The rules are the old build's own (`js/player.js`, its table of attacks: the dash
+cut is the first cut with `carry`, the slide cut is the second cut with `carry`, a cut that lands in the air holds her up):
+- **A cut out of a run, a sprint or a dash keeps her speed** (up to 7 m/s) instead of stopping her dead. With him ahead she
+  keeps it right up to the cut and a tenth of a second past it, so she arrives on him; with nobody ahead it dies away at once.
+  A cut asked for 3.3 m from him at a run used to fall short; it lands now.
+- **A cut asked for during a dash** comes out of the end of it, carried by it.
+- **A cut out of a slide** is the rising second cut: she comes up into it over a tenth of a second and the slide's speed goes
+  with her.
+- **Cuts in the air** (two): each ground cut as it is from the hips up, so its white stroke still lies on the blade, with her
+  legs as they are in a jump. A cut that lands holds her where she is for 0.45 s (the old build's rule); a miss falls. If she
+  comes down in the middle of one it is finished on the ground. One reaches a standing man while her feet are below his head.
+- **Out of a cut:** a dash at any moment with a direction held (it breaks the cut off); a jump once the cut has landed; the next
+  cut, as before. When a cut has driven him out of the next one's reach, she darts in after him first (up to 0.8 m); a string
+  that already reached is left exactly as it was.
+- After a kill the next man stands 8 to 11 m off and to one side, so she has ground to cross to him.
+
+Checked by stepping each one: run cut, dash cut, slide cut, two cuts in the air with the hold and then the finisher on landing,
+a dash out of a cut, a jump out of a cut, and the fight from a stand, which runs on the same frames as before (cut, cut, kill).
+90 seconds of every key at random broke nothing. Pictures: `out/combat_sheet.jpg`. **Not seen in motion, not felt.**
+
+Known:
+- He still only stands there. Nothing can be parried, dodged or answered, so half of what movement is for in a fight is untested.
+- The old build's slide cut launches him and its sprint cut is a thrust. He has no way of being in the air yet and there is no
+  thrust, so the slide cut only drives him back and a sprint cut is the first cut.
+- Two cuts in the air where the old build has four, and no plunge.
+- A carried cut slides in on planted feet: there are no steps in it.
+- In the flip her legs are drawn up but not hugged in.

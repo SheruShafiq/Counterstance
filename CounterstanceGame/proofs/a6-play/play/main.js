@@ -22,7 +22,7 @@ const TUNE = { camDist: 4.2, camSide: 0.55, camAim: 1.35, fov: 58, turn: 14, acc
                killGap: 1.35, killRange: 3.6, killFov: 36,
                burst: 0.3, burstTime: 0.3, stopTime: 0.22, stopFrom: 2.6, pivotTime: 0.14, turnBrake: 0.1, turnRound: 0.16,
                sprintSpeed: 6.4, rush: 5.2, rushBleed: 1.5, jumpV: 10, doubleV: 12, gravity: 30, jumpLaunch: 0.016, airAccel: 18,
-               dashSpeed: 20, dashTime: 0.15, dashCool: 0.28, slideBoost: 3.2, slideCap: 8.5, slideMin: 2.4, slideEnd: 2.0, slideDrag: 0.9, camLag: 9, runFov: 4 };
+               dashSpeed: 20, dashTime: 0.15, dashCool: 0.28, flipTime: 0.5, cutCarry: 7, cutDrag: 6, airReach: 1.7, slideBoost: 3.2, slideCap: 8.5, slideMin: 2.4, slideEnd: 2.0, slideDrag: 0.9, camLag: 9, runFov: 4 };
 // the kill's film frames after the coil, as the judged video ran them but shorter (that one: 1, 1, 11, 1, 7, 22, 1)
 const BEATS = [['streak', 1], ['invert', 1], ['hold', 5], ['dark', 1], ['strobe', 4], ['red', 8], ['cutline', 1]];
 const FILM_TOTAL = BEATS.reduce((a, b) => a + b[1], 0);
@@ -64,7 +64,7 @@ ground.add(floor, grid);
 const S = { yaw: 0, vel: new THREE.Vector3(), state: 'idle', t: 0, buffered: null, hitDone: false, whooshed: false, stepped: false, hitstop: 0, shake: 0,
             camYaw: 0, camPitch: 0.2, killCam: 0, fovKick: 0, move: new THREE.Vector3(), flashes: true, kill: null, spark: null, kills: 0,
             burst: 0, pivot: 0, idleFor: 0, stopV: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, yawWas: 0, speedWas: 0, speedK: 0, camAt: new THREE.Vector3(),
-            y: 0, vy: 0, air: false, airJumps: 0, airDash: 0, sprint: false, slow: 0, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, camY: 0 };
+            y: 0, vy: 0, air: false, airJumps: 0, airDash: 0, sprint: false, slow: 0, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, camY: 0, flip: 0, cutV: 0, cutHold: false, pre: 0, hang: 0, airCuts: 0 };
 const F = { state: 'idle', t: 0, hits: 0, vel: new THREE.Vector3(), yaw: Math.PI, sw: null, swHome: null, headOff: false, bled: 0, thuds: [] };
 
 // --- a figure: a model, its clips, one current and one fading out ------------------------------------------------------------------
@@ -263,6 +263,17 @@ async function boot() {
   }
   buildCrescent();
   for (const name of ['run', 'start', 'stop', 'stop_m', 'sprint']) if (meta[name]) findSteps(name);
+  // The cuts in the air: each ground cut as it is from the hips up (so its white stroke still lies on the blade), with her legs
+  // as they are in a jump, drawn up and then let down. The old build's air string began the same way, on the first cut.
+  if (meta.air) for (const [name, from] of [['aircut', 'slash1'], ['aircut2', 'slash2']]) {
+    const src = her.actions[from].getClip(), air = her.actions.air.getClip(), LEG = /^(thigh|calf|foot)_[lr]\.quaternion$/;
+    const f0 = meta.air.marks.apex * 4, f1 = meta.air.marks.open * 4;
+    const tracks = src.tracks.filter((t) => !LEG.test(t.name)).map((t) => t.clone());
+    for (const t of air.tracks) if (LEG.test(t.name)) tracks.push(new THREE.QuaternionKeyframeTrack(t.name, [0, src.duration], [...t.values.slice(f0, f0 + 4), ...t.values.slice(f1, f1 + 4)]));
+    meta[name] = { ...meta[from], name, air: true };
+    her.add(name, new THREE.AnimationClip(name, -1, tracks));
+    if (strokes[from]) strokes[name] = strokes[from];
+  }
   document.getElementById('load').remove();
   enter('idle', 0);
   foe.enter('him_idle', 0);
@@ -334,13 +345,13 @@ function leanStep(dt) {                                               // forward
   S.speedWas = v; S.yawWas = S.yaw;
   const pitch = run || (S.state === 'stop' && meta.stop.real) ? (meta.run.real ? Math.max(-0.08, Math.min(0.09, acc * 0.005)) : 0.08 * Math.max(0, v) / TUNE.runSpeed + Math.max(-0.1, Math.min(0.2, acc * 0.012))) : 0;   // a real run, and a real start, have their own lean
   const roll = run ? Math.max(-0.3, Math.min(0.3, -rate * v * 0.012)) : 0;
-  const lean = pitch + (S.state === 'dash' ? 0.2 : 0) + (S.sprint && run ? 0.05 + 0.12 * S.charge : 0) + (S.air && S.vy < 0 ? -0.3 : 0);   // a dash and a coiling rush lean further
+  const lean = pitch + (S.state === 'dash' ? 0.2 : 0) + (S.sprint && run ? 0.05 + 0.12 * S.charge : 0) + (S.air && S.vy < 0 && S.state === 'jump' && !S.flip ? -0.3 : 0);   // a dash and a coiling rush lean further
   S.pitchV += (121 * (lean - S.pitch) - 11 * S.pitchV) * d; S.pitch += S.pitchV * d;      // on springs, so she swings a little past and settles
   S.rollV += (100 * (roll - S.roll) - 10 * S.rollV) * d; S.roll += S.rollV * d;
   S.speedK += (Math.min(2.6, S.vel.length() / TUNE.runSpeed) - S.speedK) * Math.min(1, 4 * dt);
 }
 // Her free hand by what she is doing; it closes on the handle by itself when it comes to it (hands.js). His sword hand opens when the sword is beaten out of it.
-const FREE_HAND = { idle: 'relax', run: 'cup', start: 'cup', sprint: 'cup', jump: 'splay', air: 'splay', dash: 'cup', slide: 'splay', stop_m: 'splay', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', kill: 'relax' };
+const FREE_HAND = { idle: 'relax', run: 'cup', start: 'cup', sprint: 'cup', jump: 'splay', air: 'splay', aircut: 'cup', aircut2: 'cup', dash: 'cup', slide: 'splay', stop_m: 'splay', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', kill: 'relax' };
 function handStep(dt) {
   hands.oneHand = ['run', 'stop', 'backstep', 'jump', 'land', 'dash', 'slide'].includes(S.state);   // a real run brings her hands near each other; that is not a two-handed hold
   hands.update(dt, FREE_HAND[her.cur] || 'relax');
@@ -349,7 +360,9 @@ function handStep(dt) {
 let spineWas = null;                                                // the spine as the clip left it: the player only rewrites a bone when the clip moves it
 function leanUndo() { if (spineWas) { her.bones.spine_01.quaternion.copy(spineWas); spineWas = null; } }
 function leanPose() {                                                 // part on the whole body, the rest in the spine, so the feet stay near the floor
-  her.model.rotation.set(S.roll * 0.55, 0, -S.pitch * 0.35);
+  const fl = -S.flip, mid = 0.95;                                     // a flip turns her about her middle, not about her feet
+  her.model.rotation.set(S.roll * 0.55, 0, -S.pitch * 0.35 + fl);
+  her.model.position.set(mid * Math.sin(fl), mid * (1 - Math.cos(fl)), 0);
   if (Math.abs(S.roll) + Math.abs(S.pitch) < 1e-4) return;
   const sp = her.bones.spine_01;
   spineWas = sp.quaternion.clone();
@@ -406,7 +419,7 @@ function readInput(dt) {
   if (pressed.has('KeyF')) S.flashes = !S.flashes;
   if (pressed.has('KeyM')) sound.mute(!sound.muted);
   if (pressed.has('KeyN')) sound.set = sound.set === 'fal' ? 'made' : 'fal';   // the two sets of sounds, to hear one beside the other
-  if (pressed.has('KeyR')) { Object.assign(S, { y: 0, vy: 0, air: false, sprint: false, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0 }); hero.position.set(0, 0, 0); S.yaw = 0; S.camYaw = 0; S.vel.set(0, 0, 0); S.kill = null; S.pivot = 0; S.burst = 0; S.camAt.copy(hero.position); enter('idle', 0.1); respawn(); }
+  if (pressed.has('KeyR')) { Object.assign(S, { y: 0, vy: 0, air: false, sprint: false, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, flip: 0, cutV: 0, pre: 0, hang: 0, airCuts: 0 }); hero.position.set(0, 0, 0); S.yaw = 0; S.camYaw = 0; S.vel.set(0, 0, 0); S.kill = null; S.pivot = 0; S.burst = 0; S.camAt.copy(hero.position); enter('idle', 0.1); respawn(); }
   pressed.clear();
   const f = new THREE.Vector3(Math.cos(S.camYaw), 0, -Math.sin(S.camYaw)), r = new THREE.Vector3(Math.sin(S.camYaw), 0, Math.cos(S.camYaw));
   S.move.copy(f).multiplyScalar(y).addScaledVector(r, x);
@@ -425,12 +438,21 @@ const world = (bone) => bone.getWorldPosition(new THREE.Vector3());
 const canKill = () => (F.state === 'recoil2' || F.state === 'fall' || F.state === 'kneel') && toFoe().length() < TUNE.killRange;
 
 function foeEnter(state, clip, fade) { F.state = state; F.t = 0; foe.enter(clip, fade); }
-function startCut(name) {
-  if (canKill()) return startKill();
-  const to = toFoe();                                                 // a cut faces him when he is close, else where she is pushed
-  if (to.length() < 4.5 && F.state !== 'dead') S.yaw = yawOf(to);
+function startCut(name, fade = 0.04, pre = 0) {
+  if (canKill() && !S.air) return startKill();
+  const from = S.state, v = S.vel.length(), to = toFoe();              // a cut faces him when he is close (and from further off, the faster she comes), else where she is pushed
+  const near = F.state !== 'dead' && to.length() < 4.5 + 0.25 * v;
+  if (near) S.yaw = yawOf(to);
   else if (S.move.lengthSq() > 0.04) S.yaw = yawOf(S.move);
-  enter(name, 0.04);
+  S.cutV = from === 'run' || from === 'dash' || from === 'slide' ? Math.min(TUNE.cutCarry, v) : 0;   // the speed she comes in with goes into the cut (the old build's dash cut and slide cut: "carry")
+  S.cutHold = near && S.cutV > 0;                                     // with him ahead she keeps that speed right up to the cut, so she arrives on him and not short of him
+  if ((from === 'slash1' || from === 'slash2') && near) {             // the next cut of a string, when he has been driven out of its reach: she darts in after him first
+    const short = to.length() - 0.17 - (TUNE.reach - 0.02);           // (a string that already reaches is left exactly as it was)
+    if (short > 0 && short < 0.8) { pre = Math.max(pre, 0.05); S.cutV = (short + 0.3) / 0.05; S.cutHold = true; }
+  }
+  S.sprint = false; S.pre = pre; S.flip = 0;
+  if (S.cutV > 3) sound.skid(0.6);
+  enter(name, fade);
 }
 function hit() {
   const to = toFoe(), d = to.length();
@@ -488,11 +510,12 @@ function startJump() {                                                // Space d
 }
 function takeoff(v, keep) {
   const J = S.jump || (S.jump = { c: 0 });
-  J.phase = 'air'; J.v0 = v; J.f = meta.air.marks.takeoff; J.second = !!keep;
-  if (keep) { J.f = meta.jump.marks.takeoff; her.enter('jump', 0.09); her.curT = J.f / meta.jump.fps; }   // the second jump: out of the tuck she snaps long and straight, as a man does going straight up
-  else if (her.cur !== 'air') { her.enter('air', 0.12); her.curT = J.f / meta.air.fps; }   // a first flight is the running jump's: knees up at the top, legs let down
+  J.phase = 'air'; J.v0 = v; J.second = false;
+  J.flip = keep ? 0 : null;                                           // the second jump is a flip (the user: "should be a flip ... not just a secondary vertical elevation")
+  if (!keep) J.f = meta.air.marks.takeoff; else if (J.f == null) J.f = meta.air.marks.apex;
+  if (her.cur !== 'air') { her.enter('air', 0.12); her.curT = J.f / meta.air.fps; }   // every flight is the running jump's: knees up at the top, legs let down
   S.air = true; S.vy = v;
-  if (!keep) { S.airJumps = 0; S.airDash = 0; }
+  if (!keep) { S.airJumps = 0; S.airDash = 0; S.airCuts = 0; S.flip = 0; }
   if (keep) sound.airJump(); else sound.jump();
   puff(hero.position, 0.9); puff(hero.position.clone().addScaledVector(fwd(), -0.2), 0.7);
 }
@@ -500,18 +523,42 @@ function land() {
   sound.land(Math.min(1.3, 0.5 - S.vy / 20));                         // harder the faster she came down
   S.y = 0; S.air = false; S.vy = 0;
   for (let k = 0; k < 4; k++) puff(hero.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0, (Math.random() - 0.5) * 0.6)), 0.8);
+  S.flip = 0; S.airCuts = 0; S.hang = 0;
+  if (S.jump) S.jump.flip = null;
+  if (S.state === 'aircut') {                                         // she comes down in the middle of a cut: it is finished on the ground, from where it had got to
+    const g = her.cur === 'aircut2' ? 'slash2' : 'slash1', t = her.curT;
+    her.enter(g, 0.08); her.curT = t; S.state = g; S.pre = 0;
+    S.cutV = Math.min(TUNE.cutCarry, S.vel.length()); S.cutHold = F.state !== 'dead' && toFoe().length() < 5;   // and what she was moving at in the air goes into it
+    return;
+  }
   if (S.state !== 'jump') return;
   if (S.move.lengthSq() > 0.04 && S.vel.length() > 2) return intoRun(0.16);   // she lands running
   her.enter('jump', 0.07); her.curT = meta.jump.marks.land / meta.jump.fps;   // or soaks it up and stands, as he did
   S.state = 'land'; S.t = 0; S.sprint = false;
 }
 function startDash() {
+  S.flip = 0; if (S.jump) S.jump.flip = null;
   const dir = S.move.lengthSq() > 0.04 ? S.move.clone().normalize() : fwd();
   S.dash = { t: 0, dir, pre: S.vel.length(), air: S.air };
   S.yaw = yawOf(dir); S.cool = TUNE.dashCool + TUNE.dashTime; S.vy = 0;
   enter('dash', 0.045);
   sound.dash();
   for (let k = 0; k < 3; k++) puff(hero.position.clone().addScaledVector(dir, -0.2 * k), 0.8);
+}
+function fallAgain(fade, frame) {                                     // back to plain falling, from a dash or a cut in the air
+  enter('jump', fade); her.cur = 'air';
+  if (!S.jump) S.jump = { c: 0 };
+  Object.assign(S.jump, { phase: 'air', v0: TUNE.jumpV, f: frame, flip: null });
+  her.curT = frame / meta.air.fps;
+}
+function startAirCut() {                                              // a cut in the air: the first, then the second (the old build's air string has four; these two are what exists)
+  S.airCuts++;
+  const to = toFoe();
+  if (to.length() < 4.5 && F.state !== 'dead') S.yaw = yawOf(to); else if (S.move.lengthSq() > 0.04) S.yaw = yawOf(S.move);
+  S.flip = 0; if (S.jump) S.jump.flip = null;
+  S.hang = 0; S.cutV = 0; S.pre = 0;
+  enter('aircut', 0.06);
+  if (S.airCuts % 2 === 0) her.cur = 'aircut2';
 }
 function startSlide() {
   const v = S.vel.length();
@@ -549,17 +596,48 @@ function moreMoves(dt, input, moving) {                               // true wh
         takeoff(TUNE.doubleV, true);
       }
       if (input.back && S.airDash < 1 && S.cool <= 0) { S.airDash++; startDash(); return true; }
+      if (input.attack && S.airCuts < 2 && meta.aircut) { startAirCut(); return true; }
       // which moment of his flight she is in goes by how fast she is rising or falling, so any height of jump fits
-      if (J.second && S.vy < 1.5) { J.second = false; J.f = ma.apex; her.enter('air', 0.22); }   // at the top she folds again, and comes down as from any jump
+      if (J.flip != null) {                                           // the flip: knees drawn up, once round forward, done by the top of the jump
+        J.flip += dt;
+        const u = clamp(J.flip / TUNE.flipTime);
+        S.flip = 2 * Math.PI * u * u * (3 - 2 * u);
+        if (u >= 1) { J.flip = null; S.flip = 0; }
+      }
       // Falling: first she opens out of the fold; she only reaches for the floor in the last sixth of a second before it, however
       // far she has to fall. (Going by her speed alone, a long fall was spent held in the reach, bent over like a bow.)
       const gFall = TUNE.gravity * 1.3, toFloor = S.vy >= 0 ? 9 : (S.vy + Math.sqrt(S.vy * S.vy + 2 * gFall * Math.max(0, S.y))) / gFall;
       const open = ma.apex + ((ma.open ?? ma.apex + 7) - ma.apex) * clamp(-S.vy / (0.5 * TUNE.jumpV)), reach = clamp(1 - toFloor / 0.17);
-      const f = J.second ? mk.takeoff + (mk.apex - mk.takeoff) * clamp(1 - S.vy / J.v0)
+      const f = J.flip != null ? ma.apex
         : S.vy > 0 ? ma.takeoff + (ma.apex - ma.takeoff) * clamp(1 - S.vy / J.v0) : open + (ma.land - 2 - open) * reach * reach * (3 - 2 * reach);
       J.f += (f - J.f) * Math.min(1, 16 * dt);
       her.curT = J.f / fps;
     }
+    return true;
+  }
+  if (S.state === 'aircut') {
+    const name = her.cur, mm = meta[name], tHit = timeOfMark(name, 'hit'), tCancel = timeOfMark(name, 'arrive', mm.play.cancel_after_arrive ?? 0.08), tRec = timeOfMark(name, 'recover');
+    if (input.attack) S.buffered = 'cut';
+    S.vel.multiplyScalar(Math.max(0, 1 - 2.5 * dt));
+    S.hang = Math.max(0, S.hang - dt);
+    if (!S.whooshed && S.t >= tHit - 0.05) { S.whooshed = true; sound.whoosh(name === 'aircut2' ? 1.15 : 1); }
+    if (!S.hitDone && S.t >= tHit) {                                  // a cut that lands holds her where she is; a miss falls (the old build's rule)
+      S.hitDone = true;
+      const was = F.state;
+      if (S.y < TUNE.airReach) hit();
+      if (F.state !== was) { S.hang = 0.45; S.vy = Math.max(S.vy, 0.15); }
+    }
+    if (S.t >= tCancel) {
+      if (input.jump && S.airJumps < 1) {                             // out of it: the flip, a dash, or the next cut
+        S.airJumps++;
+        if (moving) S.vel.copy(S.move).setLength(Math.max(S.vel.length(), 0.9 * TUNE.runSpeed));
+        fallAgain(0.1, ma.apex); takeoff(TUNE.doubleV, true);
+        return true;
+      }
+      if (input.back && S.airDash < 1 && S.cool <= 0) { S.airDash++; startDash(); return true; }
+      if (S.buffered === 'cut' && S.airCuts < 2) { startAirCut(); return true; }
+    }
+    if (S.t >= tRec) fallAgain(0.16, ma.open ?? ma.apex);
     return true;
   }
   if (S.state === 'land') {
@@ -573,16 +651,16 @@ function moreMoves(dt, input, moving) {                               // true wh
   if (S.state === 'dash') {                                           // a glide: no steps, a held drive, a few centimetres off the floor
     const D = S.dash;
     D.t += dt;
+    if (input.attack) D.cut = true;                                   // a cut asked for in the dash comes out of the end of it, carried by it
     S.vel.copy(D.dir).multiplyScalar(Math.max(TUNE.dashSpeed, D.pre + 4));
     if (Math.random() < 0.7 && !D.air) puff(hero.position.clone().addScaledVector(D.dir, -0.3), 0.5);
     if (D.t >= TUNE.dashTime) {
       if (D.air || S.air) {                                           // back into the fall
         S.vel.setLength(Math.max(0.75 * TUNE.sprintSpeed, D.pre));
-        enter('jump', 0.1); her.cur = 'air';
-        if (!S.jump) S.jump = { c: 0 };
-        Object.assign(S.jump, { phase: 'air', v0: TUNE.jumpV, f: ma.apex });
-        her.curT = ma.apex / fps; S.air = true;
-      } else if (moving) { S.sprint = true; S.slow = 0; S.vel.setLength(TUNE.sprintSpeed); intoRun(0.14); }   // a dash with the stick held ends in the sprint
+        S.air = true;
+        if (D.cut && S.airCuts < 2) startAirCut(); else fallAgain(0.1, ma.apex);
+      } else if (D.cut) startCut('slash1');
+      else if (moving) { S.sprint = true; S.slow = 0; S.vel.setLength(TUNE.sprintSpeed); intoRun(0.14); }   // a dash with the stick held ends in the sprint
       else beginStop(Math.min(S.vel.length(), TUNE.sprintSpeed));
     }
     return true;
@@ -594,7 +672,7 @@ function moreMoves(dt, input, moving) {                               // true wh
     S.vel.copy(fwd()).multiplyScalar(Math.max(0, v));
     if (Math.random() < 0.8) puff(hero.position.clone().addScaledVector(fwd(), 0.5), 0.35 + 0.08 * v, 0.2);
     if (input.jump) { S.vel.setLength(Math.max(1.05 * v, 1.25 * TUNE.runSpeed)); enter('jump', 0.1); her.cur = 'air'; S.jump = { c: 0 }; takeoff(TUNE.jumpV * 1.05); return true; }
-    if (input.attack) { startCut('slash1'); return true; }
+    if (input.attack) { startCut('slash2', 0.1, 0.09); return true; }   // the slide cut: the rising second cut, and the slide's speed goes into it (the old build's slideCut)
     if (input.back && S.cool <= 0) { startDash(); return true; }
     if ((input.slide && S.t > 0.12) || v < TUNE.slideEnd) {
       if (moving && v > 1.5) { S.sprint = S.sprintWas && v > 0.8 * TUNE.runSpeed; intoRun(0.18); }   // a quick pop back into the run
@@ -703,14 +781,21 @@ function update(dt, input) {
   } else if (meta.air && moreMoves(dt, input, moving)) {
     // sprint, jump, dash and slide: below
   } else if (S.state === 'slash1' || S.state === 'slash2') {
+    if (S.pre > 0) { S.pre -= dt; S.t = 0; her.curT = 0; }           // coming up out of a slide: the cut waits a moment for her to rise into it
     if (input.attack) S.buffered = 'cut';
-    if (input.back) S.buffered = 'back';
+    if (input.jump) S.buffered = 'jump';
+    if (input.back) { if (moving && meta.dash && S.cool <= 0) return startDash(); S.buffered = 'back'; }   // a dash breaks a cut off at any moment (the old build's rule)
     const tHit = timeOfMark(S.state, 'hit'), tCancel = timeOfMark(S.state, 'arrive', m.play.cancel_after_arrive ?? 0.08), tRec = timeOfMark(S.state, 'recover');
-    const gap = F.state === 'dead' ? 99 : toFoe().length();
-    S.vel.copy(fwd()).multiplyScalar(S.t < tHit && gap > 1.5 ? TUNE.lunge / Math.max(tHit, 0.05) : 0);   // a short step in before the cut lands, never into him
-    if (!S.whooshed && S.t >= tHit - 0.05) { S.whooshed = true; sound.whoosh(S.state === 'slash2' ? 1.15 : 1); }
-    if (!S.hitDone && S.t >= tHit) { S.hitDone = true; hit(); }
+    const gap = F.state === 'dead' ? 99 : toFoe().length(), ready = !(S.pre > 0);
+    if (!(S.cutHold && S.t < tHit + 0.1)) S.cutV *= Math.exp(-TUNE.cutDrag * dt);   // what she came in with dies away as she cuts (at once, when nobody is ahead of her)
+    let v = Math.max(S.cutV > 0.3 ? S.cutV : 0, S.t < tHit ? TUNE.lunge / Math.max(tHit, 0.05) : 0);   // and from a stand, the short step in before the cut lands
+    if (gap < 99) v = Math.min(v, Math.max(0, gap - 1.5) / Math.max(dt, 1e-3));   // never into him
+    S.vel.copy(fwd()).multiplyScalar(v);
+    if (S.cutV > 1.5 && Math.random() < 0.7) puff(hero.position.clone().addScaledVector(fwd(), 0.4), 0.5, 0.2);
+    if (ready && !S.whooshed && S.t >= tHit - 0.05) { S.whooshed = true; sound.whoosh(S.state === 'slash2' ? 1.15 : 1); }
+    if (ready && !S.hitDone && S.t >= tHit) { S.hitDone = true; hit(); }
     if (S.t >= tCancel && S.buffered === 'cut') return startCut(S.state === 'slash1' ? 'slash2' : 'slash1');
+    if (S.t >= tCancel && S.buffered === 'jump' && meta.air) return startJump();   // a jump takes her out of a cut once it has landed
     if (S.t >= tCancel && S.buffered === 'back') return enter('backstep', 0.03);
     if (S.t >= tRec && moving) return pushOff(0.12);
     if (S.t >= (m.frames - 1) / m.fps) return enter('idle', 0.08);
@@ -743,7 +828,7 @@ function update(dt, input) {
     return;
   }
   if (S.air && S.state !== 'dash') {                                  // the old build's fall: heavier coming down, a short hang at the top
-    S.vy -= TUNE.gravity * (S.vy < 0 ? 1.3 : 1) * (Math.abs(S.vy) < 2.2 ? 0.72 : 1) * dt;
+    S.vy -= TUNE.gravity * (S.vy < 0 ? 1.3 : 1) * (Math.abs(S.vy) < 2.2 ? 0.72 : 1) * (S.state === 'aircut' && S.hang > 0 ? 0.12 : 1) * dt;
     S.y += S.vy * dt;
     if (S.y <= 0 && S.vy < 0) land();
   }
@@ -782,7 +867,7 @@ function updateFoe(dt) {
     if (F.bled === 0 && F.t >= 0.04) { F.bled = 1; bleed(neck, 150, right, 5.2, 0.75, 1.0); }
     else if (F.bled >= 1 && F.bled < 9 && F.t >= 0.04 + F.bled / HELD) { F.bled++; bleed(neck, 16, right, 3, 0.4, 0.9); bleed(world(foe.bones.head), 4, right, 1, 1.2, 0.5); }
     while (F.thuds.length && F.t >= F.thuds[0][0]) sound.thud(F.thuds.shift()[1]);
-    if (F.t > 5) respawn();
+    if (F.t > 5) respawn(true);
   }
   foe.root.position.addScaledVector(F.vel, dt);
   if (F.vel.length() > 0.9 && Math.random() < 0.6) puff(foe.root.position, 0.6);
@@ -811,12 +896,13 @@ function takeSword() {
   sw.position.copy(h.p); sw.quaternion.copy(h.q); sw.scale.copy(h.s);
   F.sw = null;
 }
-function respawn() {                                                  // another one, where the first stood
+function respawn(far) {                                               // another one: straight ahead on a reset; after a kill further off and to one side, so she has ground to cross to him
   takeSword();
   F.headOff = false; F.hits = 0; F.vel.set(0, 0, 0);
-  const at = hero.position.clone().addScaledVector(fwd(), 4);
+  const dir = far ? dirOf(S.yaw + (Math.random() - 0.5) * 2.4) : fwd();
+  const at = hero.position.clone().setY(0).addScaledVector(dir, far ? 8 + Math.random() * 3 : 4);
   foe.root.position.copy(at);
-  F.yaw = yawOf(fwd().negate());
+  F.yaw = yawOf(dir.clone().negate());
   foeEnter('idle', 'him_idle', 0);
   for (let k = 0; k < 6; k++) puff(at, 1);
 }
@@ -1010,7 +1096,7 @@ function tick(dt) {                                                  // one step
   her.pose(dt, S.stepped); foe.pose(dt, false);                       // dt here only moves the blend between two clips
   leanPose();
   const live = held() ? 0 : dt, him = F.state !== 'dead' && !F.headOff;
-  life.body(live, { state: S.state, yaw: S.yaw, speed: Math.min(1, S.vel.length() / TUNE.runSpeed), pitch: S.pitch, roll: S.roll, watch: him ? world(foe.bones.head) : null, armSwing: meta.run.real ? 0 : 1 });
+  life.body(live, { state: S.state === 'aircut' ? 'slash1' : S.state, yaw: S.yaw, speed: Math.min(1, S.vel.length() / TUNE.runSpeed), pitch: S.pitch, roll: S.roll, watch: him ? world(foe.bones.head) : null, armSwing: meta.run.real ? 0 : 1 });
   handStep(dt);
   life.blade_(live);
   for (const [b, s] of foe.stumps) if (!F.headOff) { s.position.copy(b.position); s.quaternion.copy(b.quaternion); }
