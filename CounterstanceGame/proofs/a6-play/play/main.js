@@ -15,15 +15,28 @@ import { Soft } from './soft.js';
 import { Life } from './life.js';
 
 const HELD = 24;                                                     // the films' rate: held frames, the stroke, the kill's graphic frames
-const HER_CLIPS = ['idle', 'run', 'stop', 'slash1', 'slash2', 'backstep', 'kill'];
-const HIS_CLIPS = ['him_idle', 'him_recoil1', 'him_recoil2', 'him_fall', 'him_kneel', 'him_death'];
+const HER_CLIPS = ['idle', 'run', 'stop', 'slash1', 'slash2', 'flurry', 'thrust', 'wheel', 'fall', 'backstep', 'kill'];
+const HIS_CLIPS = ['him_idle', 'him_recoil1', 'him_recoil2', 'him_pierced', 'him_fall', 'him_kneel', 'him_death'];
 const Q = new URLSearchParams(location.search);
 const TUNE = { camDist: 4.2, camSide: 0.55, camAim: 1.35, fov: 58, turn: 14, accel: 40, reach: 2.4, hitstop: 0.09, lunge: 0.5, runSpeed: 4.4,
                killGap: 1.35, killRange: 3.6, killFov: 36,
                burst: 0.3, burstTime: 0.3, stopTime: 0.22, stopFrom: 2.6, pivotTime: 0.14, turnBrake: 0.1, turnRound: 0.16,
                sprintSpeed: 6.4, rush: 5.2, rushBleed: 1.5, jumpV: 10, doubleV: 12, gravity: 30, jumpLaunch: 0.016, airAccel: 18,
                dashSpeed: 20, dashTime: 0.15, dashCool: 0.28, parryWindow: 0.15, parryGrace: 0.07, parryRust: 0.38, parryStop: 0.09, glintLead: 0.42, foeFights: true, foeGuards: false, foeReach: 2.5, foeWind: 0.75, stagger: 0.55,
-               flipTime: 0.5, cutCarry: 7, cutDrag: 6, airReach: 1.7, slideBoost: 3.2, slideCap: 8.5, slideMin: 2.4, slideEnd: 2.0, slideDrag: 0.9, camLag: 9, runFov: 4 };
+               flipTime: 0.5, cutCarry: 7, cutDrag: 6, airReach: 1.7, slideBoost: 3.2, slideCap: 8.5, slideMin: 2.4, slideEnd: 2.0, slideDrag: 0.9, camLag: 9, runFov: 4, foeHp: 90, wheelTime: 0.2, hop: 0.42 };
+// Her ground string: six cuts in the old build's order (js/veemove.js, settled by the user 2026-10-09): the draw, the return, a
+// flurry of five, the thrust, the wheel, the fall. dmg is the old attack table's, and he has TUNE.foeHp of it: when it is gone
+// his sword is beaten out of his hands and he goes down for the kill. next: the cut a press brings after it. push: how hard it
+// drives him back. stop: how long the world holds, against a plain cut's. step: she moves in only this long before it lands
+// (the rest of the wind-up she stands). most: the furthest she will go to reach him. close: how near him she stops.
+const CUTS = {
+  slash1: { next: 'slash2', dmg: 12 },
+  slash2: { next: 'flurry', dmg: 12, air: 1.15 },
+  flurry: { next: 'thrust', dmg: 5, push: 1.3, stop: 0.35, shake: 0.07, blood: 9, most: 2.2, close: 1.3, reach: 1.9, loud: 0.6, air: 0.75 },
+  thrust: { next: 'wheel', dmg: 15, push: 11, stop: 1.5, shake: 0.2, blood: 30, step: 0.07, most: 2.4, free: 1.2, close: 1.1, reach: 2.9, loud: 1.25, air: 1.3, into: 0.07 },
+  wheel: { next: 'fall', dmg: 14, push: 5.5, stop: 1.1, shake: 0.16, blood: 30, most: 1.8, free: 0.3, close: 1.2, round: true, reach: 2.6, loud: 1.1, air: 1.4, into: 0.06 },
+  fall: { next: 'slash1', dmg: 30, push: 2.5, stop: 1.8, shake: 0.3, blood: 50, most: 2.2, free: 0.8, reach: 2.7, loud: 1.5, air: 1.5, into: 0.08 },
+};
 // the kill's film frames after the coil, as the judged video ran them but shorter (that one: 1, 1, 11, 1, 7, 22, 1)
 const BEATS = [['streak', 1], ['invert', 1], ['hold', 5], ['dark', 1], ['strobe', 4], ['red', 8], ['cutline', 1]];
 const FILM_TOTAL = BEATS.reduce((a, b) => a + b[1], 0);
@@ -65,8 +78,8 @@ ground.add(floor, grid);
 const S = { yaw: 0, vel: new THREE.Vector3(), state: 'idle', t: 0, buffered: null, hitDone: false, whooshed: false, stepped: false, hitstop: 0, shake: 0,
             camYaw: 0, camPitch: 0.2, killCam: 0, fovKick: 0, move: new THREE.Vector3(), flashes: true, kill: null, spark: null, kills: 0,
             burst: 0, pivot: 0, idleFor: 0, stopV: 0, pitch: 0, roll: 0, pitchV: 0, rollV: 0, yawWas: 0, speedWas: 0, speedK: 0, camAt: new THREE.Vector3(),
-            y: 0, vy: 0, air: false, airJumps: 0, airDash: 0, sprint: false, slow: 0, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, camY: 0, flip: 0, cutV: 0, cutHold: false, pre: 0, hang: 0, airCuts: 0, parryWin: 0, parryRust: 0, caught: false, parries: 0, hurts: 0 };
-const F = { state: 'idle', t: 0, hits: 0, vel: new THREE.Vector3(), yaw: Math.PI, sw: null, swHome: null, headOff: false, bled: 0, thuds: [], cool: 1.5, atk: null, glint: 0, pending: 0 };
+            y: 0, vy: 0, air: false, airJumps: 0, airDash: 0, sprint: false, slow: 0, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, camY: 0, flip: 0, cutV: 0, cutHold: false, pre: 0, hang: 0, airCuts: 0, parryWin: 0, parryRust: 0, caught: false, parries: 0, hurts: 0, hitN: 0, stepD: 0.5, home: 0, spin: 0, hopped: false };
+const F = { state: 'idle', t: 0, hits: 0, vel: new THREE.Vector3(), yaw: Math.PI, sw: null, swHome: null, headOff: false, bled: 0, thuds: [], cool: 1.5, atk: null, glint: 0, pending: 0, hp: 90 };
 
 // --- a figure: a model, its clips, one current and one fading out ------------------------------------------------------------------
 const meta = {};
@@ -183,6 +196,73 @@ function buildCrescent() {
   hero.add(ring);
 }
 
+// The string's other strokes are designed, as the kill's crescent is: each from where the blade is before a cut and where it is
+// after (the clip's own blade at those frames, written beside it by the move tool), bowed out through where he stands.
+function arcShapes(TIP, HILT, plan, N = 44) {                          // plan: [from, to, width] along the path, one shape each
+  return plan.map(([u0, u1, width]) => {
+    const pairs = [], k0 = Math.round(u0 * N), k1 = Math.round(u1 * N);
+    for (let k = k0; k <= k1; k++) {
+      const v = (k - k0) / Math.max(1, k1 - k0), tip = spline(TIP, k / N), w = Math.pow(Math.sin(Math.PI * v), 0.6) * (1 - 0.3 * v) * width;
+      pairs.push([tip, tip.clone().lerp(spline(HILT, k / N), 0.5 * w)]);
+    }
+    return ribbon(pairs);
+  });
+}
+function buildString() {
+  const blades = (name) => meta[name].blade.map(([h, t]) => [P(h), P(t)]);   // [hilt, tip] in her own space: x ahead, y up, z her right
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  if (meta.flurry?.blade) {                                           // five crescents, corner to corner, each gone in a sixth of a second
+    const b = blades('flurry');
+    strokes.flurry = meta.flurry.play.hits.map((mk, k) => {
+      const [h0, t0] = b[k], [h1, t1] = b[k + 1], tm = t0.clone().lerp(t1, 0.5), hm = h0.clone().lerp(h1, 0.5);
+      tm.x = 1.4; tm.z *= 0.6; hm.x = 0.75; hm.z *= 0.6;
+      return { frame: meta.flurry.marks[mk], shapes: arcShapes([t0, tm, t1], [h0, hm, h1], [[0, 1, 0.85], [0.25, 1, 0.6], [0.55, 1, 0.36], [0.8, 1, 0.16]]) };
+    });
+  }
+  if (meta.thrust?.blade) {                                           // the thrust: a white lance along the blade's line, through him and on
+    const [, [h, t]] = blades('thrust'), d = t.clone().sub(h).normalize(), a = h.clone().addScaledVector(d, -0.7), L = 3.4;
+    const up = V3(0, 1, 0), side = d.clone().cross(up).normalize();
+    const lance = (u0, width, r) => {
+      const g = new THREE.Group(), rg = new THREE.Mesh(new THREE.RingGeometry(r * (1 - 0.22 * width), r, 40), white);   // seen from behind her the lance is only a point: a ring opens round where it goes in
+      rg.position.copy(h).addScaledVector(d, 0.62); rg.quaternion.setFromUnitVectors(V3(0, 0, 1), d); rg.frustumCulled = false;
+      g.add(rg);
+      for (const n of [up, side]) {
+        const pairs = [];
+        for (let k = 0; k <= 14; k++) {
+          const v = k / 14, p = a.clone().addScaledVector(d, (u0 + (1 - u0) * v) * L), w = 0.05 * width * Math.min(1, v * 6) * (1 - v) ** 0.7;
+          pairs.push([p.clone().addScaledVector(n, w), p.clone().addScaledVector(n, -w)]);
+        }
+        const r = ribbon(pairs);
+        r.visible = true; g.add(r);
+      }
+      g.visible = false; hero.add(g);
+      return g;
+    };
+    strokes.thrust = { frame: meta.thrust.marks.hit, shapes: [lance(0, 1, 0.2), lance(0.25, 0.8, 0.42), lance(0.5, 0.55, 0.62), lance(0.72, 0.3, 0.8), lance(0.88, 0.15, 0.95)] };
+  }
+  if (meta.wheel?.blade) {                                            // the wheel: a ring at the blade's height, from the wind, through him, once round her, to where her arm ends
+    const [[, tw], [, tm], [, te]] = blades('wheel'), ang = (v) => Math.atan2(-v.z, v.x);
+    const R = Math.hypot(tm.x, tm.z), y = tm.y, a0 = ang(tw), a1 = ang(te) - 2 * Math.PI;
+    const arc = (u0, u1, width, N = 56) => {
+      const pairs = [];
+      for (let k = 0; k <= N; k++) {
+        const v = k / N, a = a0 + (a1 - a0) * (u0 + (u1 - u0) * v), w = Math.pow(Math.sin(Math.PI * v), 0.6) * (1 - 0.3 * v) * width;
+        pairs.push([V3(R * Math.cos(a), y, -R * Math.sin(a)), V3((R - 0.42 * w) * Math.cos(a), y - 0.04 * w, -(R - 0.42 * w) * Math.sin(a))]);
+      }
+      return ribbon(pairs);
+    };
+    strokes.wheel = { frame: meta.wheel.marks.hit, shapes: [arc(0, 0.3, 1), arc(0, 0.62, 1), arc(0.25, 0.9, 0.85), arc(0.5, 1, 0.6), arc(0.75, 1, 0.3)] };
+  }
+  if (meta.fall?.blade) {                                             // the fall: from behind her head, over, and down through him to the floor
+    const [[h0, t0], [h1]] = blades('fall');
+    const TIP = [t0.clone().add(V3(0, 0.3, 0)), V3(0.3, 2.75, 0), V3(1.3, 2.3, 0), V3(1.85, 1.2, 0), V3(1.6, 0.08, 0)];
+    const HILT = [h0.clone().add(V3(0, 0.3, 0)), V3(0.25, 2.0, 0.05), V3(0.65, 1.6, 0.08), V3(0.8, 1.05, 0.12), h1];
+    const cut = arcShapes(TIP, HILT, [[0, 1, 1], [0.15, 1, 0.9], [0.4, 1, 0.65], [0.62, 1, 0.4], [0.82, 1, 0.18]]);   // whole from the first: the world holds on this one, and the cut must be seen to have come down
+    const line = arcShapes(TIP, HILT, [[0.1, 1, 0.07]])[0];              // and the cut is left hanging in the air a moment: a thin bright line (the old build's zanshin)
+    strokes.fall = { frame: meta.fall.marks.hit, shapes: [...cut, ...Array(7).fill(line)] };
+  }
+}
+
 // --- him: the same body, dressed apart, and made so the head can leave it ------------------------------------------------------------
 function dressFoe(A) {
   for (const o of A.meshes) {
@@ -263,6 +343,7 @@ async function boot() {
     }
   }
   buildCrescent();
+  buildString();
   for (const name of ['run', 'start', 'stop', 'stop_m', 'sprint']) if (meta[name]) findSteps(name);
   // The cuts in the air: each ground cut as it is from the hips up (so its white stroke still lies on the blade), with her legs
   // as they are in a jump, drawn up and then let down. The old build's air string began the same way, on the first cut.
@@ -292,17 +373,18 @@ async function boot() {
 }
 
 function enter(name, fade) {
+  if (S.state === 'fall' && !S.air && S.y > 0.02) { S.air = true; S.vy = 0; }   // knocked out of the falling cut's hop: she drops from where she was
   her.enter(name, fade);
-  S.state = name; S.t = 0; S.hitDone = false; S.whooshed = false; S.buffered = null;
+  S.state = name; S.t = 0; S.hitDone = false; S.whooshed = false; S.buffered = null; S.hitN = 0; S.spin = 0; S.hopped = false;
 }
 const frameOf = (name, t) => Math.floor(t * meta[name].fps + 1e-4) + 1;        // the clip's frame, counting from 1 as the move files do
 const timeOfMark = (name, mark, plus = 0) => (meta[name].marks[mark] - 1) / meta[name].fps + plus;
-function showStroke() {
-  for (const n in strokes) strokes[n].shapes.forEach((s) => (s.visible = false));
-  const st = strokes[her.cur];
-  if (!st) return;                                                    // five shapes, a film frame (1/24 s) each, from the hit
-  const k = Math.floor((her.curT - (st.frame - 1) / meta[her.cur].fps) * HELD + 1e-4);
-  if (k >= 0 && k < st.shapes.length) st.shapes[k].visible = true;
+function showStroke() {                                                // a clip has one stroke, or several (the flurry: one for each of its cuts)
+  for (const n in strokes) for (const st of [].concat(strokes[n])) st.shapes.forEach((s) => (s.visible = false));
+  for (const st of [].concat(strokes[her.cur] || [])) {               // each: its shapes, a film frame (1/24 s) apiece, from its hit
+    const k = Math.floor((her.curT - (st.frame - 1) / meta[her.cur].fps) * HELD + 1e-4);
+    if (k >= 0 && k < st.shapes.length) st.shapes[k].visible = true;
+  }
 }
 
 // --- the run's answer: where each foot comes down, the drive off a stand, the lean ---------------------------------------------------
@@ -359,7 +441,7 @@ function leanStep(dt) {                                               // forward
   S.speedK += (Math.min(2.6, S.vel.length() / TUNE.runSpeed) - S.speedK) * Math.min(1, 4 * dt);
 }
 // Her free hand by what she is doing; it closes on the handle by itself when it comes to it (hands.js). His sword hand opens when the sword is beaten out of it.
-const FREE_HAND = { idle: 'relax', run: 'cup', start: 'cup', sprint: 'cup', jump: 'splay', air: 'splay', aircut: 'cup', aircut2: 'cup', parry: 'cup', deflect: 'cup', hurt: 'splay', dash: 'cup', slide: 'splay', stop_m: 'splay', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', kill: 'relax' };
+const FREE_HAND = { idle: 'relax', run: 'cup', start: 'cup', sprint: 'cup', jump: 'splay', air: 'splay', aircut: 'cup', aircut2: 'cup', parry: 'cup', deflect: 'cup', hurt: 'splay', dash: 'cup', slide: 'splay', stop_m: 'splay', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', flurry: 'cup', thrust: 'cup', wheel: 'cup', fall: 'cup', kill: 'relax' };
 function handStep(dt) {
   hands.oneHand = ['run', 'stop', 'backstep', 'jump', 'land', 'dash', 'slide'].includes(S.state);   // a real run brings her hands near each other; that is not a two-handed hold
   hands.update(dt, FREE_HAND[her.cur] || 'relax');
@@ -369,8 +451,9 @@ let spineWas = null;                                                // the spine
 function leanUndo() { if (spineWas) { her.bones.spine_01.quaternion.copy(spineWas); spineWas = null; } }
 function leanPose() {                                                 // part on the whole body, the rest in the spine, so the feet stay near the floor
   const fl = -S.flip, mid = 0.95;                                     // a flip turns her about her middle, not about her feet
-  her.model.rotation.set(S.roll * 0.55, 0, -S.pitch * 0.35 + fl);
+  her.model.rotation.set(S.roll * 0.55, S.spin, -S.pitch * 0.35 + fl);
   her.model.position.set(mid * Math.sin(fl), mid * (1 - Math.cos(fl)), 0);
+  if (S.spin) { const pz = -0.17, c = Math.cos(S.spin), s = Math.sin(S.spin); her.model.position.x -= s * pz; her.model.position.z += pz - c * pz; }   // the wheel: about her left foot, the one her weight is on
   if (Math.abs(S.roll) + Math.abs(S.pitch) < 1e-4) return;
   const sp = her.bones.spine_01;
   spineWas = sp.quaternion.clone();
@@ -427,6 +510,7 @@ function readInput(dt) {
   if (pressed.has('KeyF')) S.flashes = !S.flashes;
   if (pressed.has('KeyM')) sound.mute(!sound.muted);
   if (pressed.has('KeyH')) TUNE.foeFights = !TUNE.foeFights;         // he fights back, or only stands there (to try cuts on a still man)
+  if (pressed.has('KeyB')) { TUNE.foeHp = TUNE.foeHp > 30 ? 24 : 90; F.hp = TUNE.foeHp; }   // how much he takes: the whole string, or two cuts as it was
   if (pressed.has('KeyG')) TUNE.foeGuards = !TUNE.foeGuards;         // he guards his front, as the old build's men do: parry him or get round him
   if (pressed.has('KeyN')) sound.set = sound.set === 'fal' ? 'made' : 'fal';   // the two sets of sounds, to hear one beside the other
   if (pressed.has('KeyR')) { Object.assign(S, { y: 0, vy: 0, air: false, sprint: false, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, flip: 0, cutV: 0, pre: 0, hang: 0, airCuts: 0, parryWin: 0, parryRust: 0, caught: false, parries: 0, hurts: 0 }); hero.position.set(0, 0, 0); S.yaw = 0; S.camYaw = 0; S.vel.set(0, 0, 0); S.kill = null; S.pivot = 0; S.burst = 0; S.camAt.copy(hero.position); enter('idle', 0.1); respawn(); }
@@ -445,48 +529,83 @@ const fwd = () => dirOf(S.yaw);
 const turn = (from, want, most) => { const d = Math.atan2(Math.sin(want - from), Math.cos(want - from)); return from + Math.sign(d) * Math.min(Math.abs(d), most); };
 const toFoe = () => foe.root.position.clone().sub(hero.position).setY(0);
 const world = (bone) => bone.getWorldPosition(new THREE.Vector3());
-const canKill = () => (F.state === 'recoil2' || F.state === 'fall' || F.state === 'kneel') && toFoe().length() < TUNE.killRange;
+const canKill = () => ((F.state === 'recoil2' && F.sw) || F.state === 'fall' || F.state === 'kneel') && toFoe().length() < TUNE.killRange;
 
 function foeEnter(state, clip, fade) { F.state = state; F.t = 0; foe.enter(clip, fade); }
 function startCut(name, fade = 0.04, pre = 0) {
   if (canKill() && !S.air) return startKill();
-  const from = S.state, v = S.vel.length(), to = toFoe();              // a cut faces him when he is close (and from further off, the faster she comes), else where she is pushed
-  const near = F.state !== 'dead' && to.length() < 4.5 + 0.25 * v;
+  const from = S.state, v = S.vel.length(), to = toFoe(), C = CUTS[name];   // a cut faces him when he is close (and from further off, the faster she comes), else where she is pushed
+  const near = F.state !== 'dead' && to.length() < 4.5 + 0.25 * v, tHit = timeOfMark(name, (meta[name].play.hits || ['hit'])[0]);
   if (near) S.yaw = yawOf(to);
   else if (S.move.lengthSq() > 0.04) S.yaw = yawOf(S.move);
   S.cutV = from === 'run' || from === 'dash' || from === 'slide' ? Math.min(TUNE.cutCarry, v) : 0;   // the speed she comes in with goes into the cut (the old build's dash cut and slide cut: "carry")
   S.cutHold = near && S.cutV > 0;                                     // with him ahead she keeps that speed right up to the cut, so she arrives on him and not short of him
-  if ((from === 'slash1' || from === 'slash2') && near) {             // the next cut of a string, when he has been driven out of its reach: she darts in after him first
-    const short = to.length() - 0.17 - (TUNE.reach - 0.02);           // (a string that already reaches is left exactly as it was)
-    if (short > 0 && short < 0.8) { pre = Math.max(pre, 0.05); S.cutV = (short + 0.3) / 0.05; S.cutHold = true; }
+  S.stepD = C.free ?? TUNE.lunge; S.home = 0;                         // how far she steps in before it lands, with nobody ahead of her
+  if (CUTS[from] && near) {                                           // the next cut of a string, when he has been driven out of its reach: she goes in after him
+    if (C.most) {                                                     // the new cuts: she closes on him as the cut comes, as far as it takes (he may still be sliding back)
+      S.home = C.most;
+      if (tHit < 0.08 && to.length() - (C.close ?? 1.5) > 0.15) pre = Math.max(pre, 0.05);   // one that lands at once waits a moment for her to get there
+    } else if (tHit < 0.08) {                                         // cut two: she darts in first (a string that already reaches is left exactly as it was)
+      const short = to.length() - 0.17 - (TUNE.reach - 0.02);
+      if (short > 0 && short < 0.8) { pre = Math.max(pre, 0.05); S.cutV = (short + 0.3) / 0.05; S.cutHold = true; }
+    }
   }
   S.sprint = false; S.pre = pre; S.flip = 0;
   if (S.cutV > 3) sound.skid(0.6);
   enter(name, fade);
 }
-function hit() {
-  const to = toFoe(), d = to.length();
-  if (!['idle', 'recoil1', 'walk', 'wind', 'follow', 'stagger'].includes(F.state)) return;
-  if (d > TUNE.reach || to.normalize().dot(fwd()) < 0.3) return;
+function hit(name = S.state, k = 0) {                                  // one cut of hers arriving (k: which, in a cut of several). True when it lands
+  const C = CUTS[name] || CUTS.slash1, to = toFoe(), d = to.length();
+  to.normalize();
+  if (F.sw || !['idle', 'recoil1', 'recoil2', 'pierced', 'walk', 'wind', 'follow', 'stagger'].includes(F.state)) return false;
+  if (d > (C.reach ?? TUNE.reach) || (!C.round && to.dot(fwd()) < 0.3)) return false;
   if (TUNE.foeGuards && (F.state === 'idle' || F.state === 'walk') && to.dot(dirOf(F.yaw)) < -0.25) {   // he guards his front: her cut is thrown off, and his answer is coming
     S.hitstop = 0.06; S.shake = 0.12; S.spark = { t: 0.08, at: foe.sword.localToWorld(new THREE.Vector3(0, 0, -0.4)) };
     sound.clash();
     enter('deflect', 0.03); S.vel.copy(to).multiplyScalar(-2.4);
     F.cool = Math.min(F.cool, 0.15);
-    return;
+    return false;
   }
-  const second = F.state === 'recoil1' || F.state === 'stagger';      // reeling from a parry he is open: one cut does what two do
-  F.atk = null; F.glint = 0;
-  S.hitstop = TUNE.hitstop * (second ? 1.4 : 1); S.shake = second ? 0.2 : 0.13; S.fovKick = 1;
+  F.hp -= F.state === 'stagger' ? 999 : C.dmg;                        // reeling from a parry he is open: one cut is enough
+  const down = F.hp <= 0, stop = C.stop ?? 1, right = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw));
+  F.atk = null; F.glint = 0; F.cool = Math.max(F.cool, 0.45);       // and it is a moment before he can think of cutting back
+  S.hitstop = Math.min(0.2, TUNE.hitstop * stop * (down ? 1.4 : 1)); S.shake = Math.max(C.shake ?? 0.13, down ? 0.2 : 0); S.fovKick = stop < 0.5 ? 0.35 : 1;
   F.yaw = yawOf(to.clone().negate());                                 // he takes it facing her
-  F.vel.copy(to).multiplyScalar(second ? 6.5 : 5);                    // and is driven back on his feet
-  const at = world(foe.bones.spine_03);
+  F.vel.copy(to).multiplyScalar(C.push ?? (down ? 6.5 : 5));          // and is driven back on his feet
+  if (name === 'wheel') F.vel.addScaledVector(right, 2.5);            // (the wheel carries him round with it)
+  const way = name === 'slash1' ? -1 : name === 'slash2' || name === 'wheel' ? 1 : name === 'flurry' ? [-1, 1, 1, -1, 1][k] : 0;   // the way the blade was going across him, by her right
+  const at = world(foe.bones.spine_03), side = right.clone().multiplyScalar(way || (Math.random() < 0.5 ? -1 : 1));
   S.spark = { t: 0.075, at };
-  const side = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)).multiplyScalar(second ? 1 : -1);   // the way the blade was going
-  bleed(at, second ? 46 : 26, side.add(to.clone().multiplyScalar(0.5)), 3.2, 0.7, 0.5);
-  sound.hit(second ? 1.2 : 1); sound.skid();
-  if (!second) { F.hits = 1; foeEnter('recoil1', 'him_recoil1', 0.02); }
-  else { F.hits = 2; foeEnter('recoil2', 'him_recoil2', 0.02); dropSword(to, side); }
+  bleed(at, C.blood ?? (down ? 46 : 26), side.clone().multiplyScalar(way ? 1 : 0.3).add(to.clone().multiplyScalar(0.5)), 3.2, 0.7, 0.5);
+  if (name === 'thrust') bleed(at.clone().addScaledVector(to, 0.2), 44, to, 6.5, 0.2, 0.22);   // the point comes out of his back: a line of it on the floor behind him
+  if (name === 'thrust') { sound.stab(1.1); sound.hit(0.5); } else sound.hit((C.loud ?? 1) * (down ? 1.2 : 1));
+  if (stop >= 1) sound.skid();
+  if (down) {                                                         // the cut that finishes him: his sword goes, and he goes down
+    F.hits = 2; dropSword(to, side);
+    if (name === 'fall') foeEnter('fall', 'him_fall', 0.04); else foeEnter('recoil2', 'him_recoil2', F.state === 'recoil2' ? 0 : 0.02);
+  } else if (name === 'thrust') foeEnter('pierced', 'him_pierced', 0.02);
+  else {                                                              // thrown the way the blade went; a cut of the flurry, the other way from the last
+    const r = name === 'slash1' ? 'recoil1' : name === 'slash2' || name === 'wheel' ? 'recoil2' : F.state === 'recoil1' ? 'recoil2' : 'recoil1';
+    F.hits = 1; foeEnter(r, 'him_' + r, F.state === r ? 0 : 0.02);
+  }
+  return true;
+}
+// The falling cut comes down whether or not he is under it: dust thrown up along its line, and the floor scored where it ended.
+const scars = [];
+function slam() {
+  const f = fwd(), at = hero.position.clone().setY(0);
+  for (let k = 0; k < 7; k++) puff(at.clone().addScaledVector(f, 0.5 + 0.3 * k).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5)), 0.9, 0.6);
+  sound.slam();
+  const g = new THREE.BufferGeometry();                               // a long thin wedge: a hand wide where the blade met the floor, to nothing
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.022, 0, 0, 0.022, 2.1, 0, 0], 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x1c1310, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+  m.position.copy(at).addScaledVector(f, 1.25).setY(0.006); m.rotation.y = S.yaw;
+  ground.add(m); scars.push({ m, t: 0 });
+  if (scars.length > 6) ground.remove(scars.shift().m);
+}
+function scarStep(dt) {
+  for (const s of scars) { s.t += dt; s.m.material.opacity = 0.85 * Math.max(0, Math.min(1, (14 - s.t) / 3)); }
+  while (scars.length && scars[0].t > 14) ground.remove(scars.shift().m);
 }
 function startKill() {
   const dir = toFoe().negate().normalize();                           // from him to her
@@ -545,7 +664,7 @@ function land() {
   if (S.jump) S.jump.flip = null;
   if (S.state === 'aircut') {                                         // she comes down in the middle of a cut: it is finished on the ground, from where it had got to
     const g = her.cur === 'aircut2' ? 'slash2' : 'slash1', t = her.curT;
-    her.enter(g, 0.08); her.curT = t; S.state = g; S.pre = 0;
+    her.enter(g, 0.08); her.curT = t; S.state = g; S.pre = 0; S.hitN = S.hitDone ? 1 : 0; S.stepD = 0;
     S.cutV = Math.min(TUNE.cutCarry, S.vel.length()); S.cutHold = F.state !== 'dead' && toFoe().length() < 5;   // and what she was moving at in the air goes into it
     return;
   }
@@ -641,9 +760,7 @@ function moreMoves(dt, input, moving) {                               // true wh
     if (!S.whooshed && S.t >= tHit - 0.05) { S.whooshed = true; sound.whoosh(name === 'aircut2' ? 1.15 : 1); }
     if (!S.hitDone && S.t >= tHit) {                                  // a cut that lands holds her where she is; a miss falls (the old build's rule)
       S.hitDone = true;
-      const was = F.state;
-      if (S.y < TUNE.airReach) hit();
-      if (F.state !== was) { S.hang = 0.45; S.vy = Math.max(S.vy, 0.15); }
+      if (S.y < TUNE.airReach && hit(name === 'aircut2' ? 'slash2' : 'slash1')) { S.hang = 0.45; S.vy = Math.max(S.vy, 0.15); }
     }
     if (S.t >= tCancel) {
       if (input.jump && S.airJumps < 1) {                             // out of it: the flip, a dash, or the next cut
@@ -712,7 +829,7 @@ function parryStep(dt, input) {
   if (F.pending > 0) { F.pending -= dt; if (F.pending <= 0) herHit(); }   // his blow landed and nothing answered it in time
 }
 function tryParry() {
-  if (S.air || ['kill', 'hurt', 'dash', 'slide', 'jump', 'land', 'aircut'].includes(S.state)) return;   // on her feet, for now
+  if (S.air || S.y > 0.02 || ['kill', 'hurt', 'dash', 'slide', 'jump', 'land', 'aircut'].includes(S.state)) return;   // on her feet, for now
   if (S.parryRust > 0) return;
   if (S.parryWin > 0) { S.parryWin = 0; S.parryRust = TUNE.parryRust; return; }
   S.parryWin = TUNE.parryWindow; S.caught = false; S.sprint = false;
@@ -891,21 +1008,42 @@ function update(dt, input) {
     if (S.t > 0.5 && !S.air) return enter('idle', 0.2);
   } else if (meta.air && moreMoves(dt, input, moving)) {
     // sprint, jump, dash and slide: below
-  } else if (S.state === 'slash1' || S.state === 'slash2') {
-    if (S.pre > 0) { S.pre -= dt; S.t = 0; her.curT = 0; }           // coming up out of a slide: the cut waits a moment for her to rise into it
+  } else if (CUTS[S.state]) {
+    const C = CUTS[S.state], hits = m.play.hits || ['hit'];           // most cuts land once; the flurry, five times
+    if (S.pre > 0) { S.pre -= dt; S.t = 0; her.curT = 0; }           // coming up out of a slide, or darting in after him: the cut waits a moment
+    const tHit = timeOfMark(S.state, hits[0]), tCancel = timeOfMark(S.state, 'arrive', m.play.cancel_after_arrive ?? 0.08), tRec = timeOfMark(S.state, 'recover');
+    const hop = S.state === 'fall' && S.t < tHit;                     // off the ground in the falling cut: nothing else until she is down
     if (input.attack) S.buffered = 'cut';
     if (input.jump) S.buffered = 'jump';
-    if (input.back) { if (moving && meta.dash && S.cool <= 0) return startDash(); S.buffered = 'back'; }   // a dash breaks a cut off at any moment (the old build's rule)
-    const tHit = timeOfMark(S.state, 'hit'), tCancel = timeOfMark(S.state, 'arrive', m.play.cancel_after_arrive ?? 0.08), tRec = timeOfMark(S.state, 'recover');
-    const gap = F.state === 'dead' ? 99 : toFoe().length(), ready = !(S.pre > 0);
+    if (input.back && !hop) { if (moving && meta.dash && S.cool <= 0) return startDash(); S.buffered = 'back'; }   // a dash breaks a cut off at any moment (the old build's rule)
+    const gap = F.state === 'dead' ? 99 : toFoe().length(), ready = !(S.pre > 0), tStep = C.step ? Math.max(0, tHit - C.step) : 0;
     if (!(S.cutHold && S.t < tHit + 0.1)) S.cutV *= Math.exp(-TUNE.cutDrag * dt);   // what she came in with dies away as she cuts (at once, when nobody is ahead of her)
-    let v = Math.max(S.cutV > 0.3 ? S.cutV : 0, S.t < tHit ? TUNE.lunge / Math.max(tHit, 0.05) : 0);   // and from a stand, the short step in before the cut lands
-    if (gap < 99) v = Math.min(v, Math.max(0, gap - 1.5) / Math.max(dt, 1e-3));   // never into him
+    const tLast = timeOfMark(S.state, hits[hits.length - 1]), tNext = timeOfMark(S.state, hits[Math.min(S.hitN, hits.length - 1)]);
+    const homing = S.home > 0 && gap < 99 && S.t < tLast;             // closing on him: to be there by the next time the blade lands
+    const stepV = homing ? Math.min(S.home, Math.max(0, gap - (C.close ?? 1.5))) / Math.max(tNext - S.t, dt) : S.t < tHit ? S.stepD / Math.max(tHit - tStep, 0.05) : 0;
+    let v = Math.max(S.cutV > 0.3 ? S.cutV : 0, S.t >= tStep ? Math.min(26, stepV) : 0);   // and the step in before the cut lands
+    if (gap < 99) v = Math.min(v, Math.max(0, gap - (C.close ?? 1.5)) / Math.max(dt, 1e-3));   // never into him
     S.vel.copy(fwd()).multiplyScalar(v);
-    if (S.cutV > 1.5 && Math.random() < 0.7) puff(hero.position.clone().addScaledVector(fwd(), 0.4), 0.5, 0.2);
-    if (ready && !S.whooshed && S.t >= tHit - 0.05) { S.whooshed = true; sound.whoosh(S.state === 'slash2' ? 1.15 : 1); }
-    if (ready && !S.hitDone && S.t >= tHit) { S.hitDone = true; hit(); }
-    if (S.t >= tCancel && S.buffered === 'cut') return startCut(S.state === 'slash1' ? 'slash2' : 'slash1');
+    if (homing) { S.home = Math.max(1e-6, S.home - v * dt); S.yaw = yawOf(toFoe()); }   // and she stays on him until it lands
+    if ((S.cutV > 1.5 || v > 6) && Math.random() < 0.7) puff(hero.position.clone().addScaledVector(fwd(), 0.4), 0.5, 0.2);
+    if (S.state === 'wheel') {                                        // the wheel: the whole of her turns once to her right, fast out of the cut and easing home
+      const u = (S.t - timeOfMark('wheel', 'spin')) / TUNE.wheelTime;
+      S.spin = u > 0 && u < 1 ? -2 * Math.PI * (1 - (1 - u) ** 2) : 0;
+      if (S.spin && Math.random() < 0.8) puff(hero.position.clone().addScaledVector(dirOf(S.yaw + S.spin), 0.7), 0.55, 0.2);
+    }
+    if (S.state === 'fall') {                                         // the fall: a hop that has her back on the floor as the cut lands
+      const t0 = timeOfMark('fall', 'hop'), u = (S.t - t0) / (tHit - t0);
+      S.y = u > 0 && u < 1 ? TUNE.hop * 4 * u * (1 - u) : 0;
+      if (!S.hopped && u > 0) { S.hopped = true; sound.push(0.9); puff(hero.position, 0.8); }
+    }
+    if (ready && !S.whooshed && S.t >= tHit - 0.05) { S.whooshed = true; if (S.state === 'wheel') sound.spin(); else sound.whoosh(C.air ?? 1); }
+    while (ready && S.hitN < hits.length && S.t >= timeOfMark(S.state, hits[S.hitN])) {
+      const k = S.hitN++;
+      if (k > 0) sound.whoosh(0.72 + 0.06 * k);
+      if (S.state === 'fall') slam();
+      hit(S.state, k);
+    }
+    if (S.t >= tCancel && S.buffered === 'cut') return startCut(C.next, C.into ?? 0.04);
     if (S.t >= tCancel && S.buffered === 'jump' && meta.air) return startJump();   // a jump takes her out of a cut once it has landed
     if (S.t >= tCancel && S.buffered === 'back') return enter('backstep', 0.03);
     if (S.t >= tRec && moving) return pushOff(0.12);
@@ -969,11 +1107,13 @@ function updateFoe(dt) {
   else if (F.state === 'wind' || F.state === 'follow') foeCut(dt, to);
   else if (F.state === 'stagger') { if (F.t > TUNE.stagger) { F.cool = 0.5 + Math.random() * 0.5; foeEnter('idle', 'him_idle', 0.2); } }
   else if (F.state === 'recoil1') { if (foe.done()) { F.hits = 0; foeEnter('idle', 'him_idle', 0.18); } }
-  else if (F.state === 'recoil2') { if (foe.done()) foeEnter('fall', 'him_fall', 0); }
+  else if (F.state === 'recoil2') {                                   // thrown open: with his sword gone he goes down; with it, he gathers himself
+    if (foe.done()) { if (F.sw) foeEnter('fall', 'him_fall', 0); else if (F.t > 0.42) { F.hits = 0; foeEnter('idle', 'him_idle', 0.3); } }
+  } else if (F.state === 'pierced') { if (foe.done()) { F.hits = 0; foeEnter('idle', 'him_idle', 0.2); } }
   else if (F.state === 'fall') { if (foe.done()) foeEnter('kneel', 'him_kneel', 0.05); }
   else if (F.state === 'kneel') {
     if (S.state === 'kill') { if (Math.abs(Math.atan2(Math.sin(want - F.yaw), Math.cos(want - F.yaw))) < 1.3) F.yaw = turn(F.yaw, want, 5 * dt); }
-    else if (F.t > 6) { F.hits = 0; takeSword(); foeEnter('idle', 'him_idle', 0.5); }      // left alone, he gets up
+    else if (F.t > 6) { F.hits = 0; F.hp = Math.round(0.4 * TUNE.foeHp); takeSword(); foeEnter('idle', 'him_idle', 0.5); }      // left alone, he gets up, with less in him
   } else if (F.state === 'dead') {
     if (!F.headOff && F.t >= 3 / 60) F.headOff = true;
     const neck = world(foe.bones.neck_01), right = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw));
@@ -1011,7 +1151,7 @@ function takeSword() {
 }
 function respawn(far) {                                               // another one: straight ahead on a reset; after a kill further off and to one side, so she has ground to cross to him
   takeSword();
-  F.headOff = false; F.hits = 0; F.vel.set(0, 0, 0);
+  F.headOff = false; F.hits = 0; F.hp = TUNE.foeHp; F.vel.set(0, 0, 0);
   F.cool = 1.2 + Math.random() * 0.6; F.atk = null; F.glint = 0; F.pending = 0;
   const dir = far ? dirOf(S.yaw + (Math.random() - 0.5) * 2.4) : fwd();
   const at = hero.position.clone().setY(0).addScaledVector(dir, far ? 8 + Math.random() * 3 : 4);
@@ -1163,11 +1303,13 @@ function look(b) {
 
 const clock = new THREE.Clock();
 const stateEl = document.getElementById('state');
-function sheet(name) {                                               // ?sheet=<clip>&n=8&view=side|front|back: n frames of one clip in one picture
+function sheet(name) {                                               // ?sheet=<clip>&n=8&view=side|front|back|play: n frames of one clip in one picture (&from=&to= for a stretch of it, frames counted from 0)
+  document.getElementById('hud').style.display = 'none';
   const A = name.startsWith('him_') ? foe : her, other = A === her ? foe : her;
   const m = meta[name], n = +(Q.get('n') || (m.loop ? 8 : m.frames)), cols = Math.min(n, +(Q.get('cols') || 8)), rows = Math.ceil(n / cols);
   const w = Math.floor(innerWidth / cols), h = Math.floor(innerHeight / rows), view = Q.get('view') || 'side';
-  const eye = { side: [0.1, 1.05, 2.7], front: [2.7, 1.2, 0.4], back: [-2.7, 1.45, 0.8] }[view];
+  const eye = { side: [0.1, 1.05, 2.7], front: [2.7, 1.2, 0.4], back: [-2.7, 1.45, 0.8], play: [-3.2, 1.9, 1.3] }[view];
+  const f0 = +(Q.get('from') || 0), f1 = +(Q.get('to') || 0);
   renderer.setScissorTest(true);
   camera.aspect = w / h; camera.fov = 50; camera.updateProjectionMatrix();
   camera.position.set(...eye); camera.lookAt(0.1, 0.95, 0);
@@ -1176,7 +1318,7 @@ function sheet(name) {                                               // ?sheet=<
   sun.position.set(-6, 12, 5); sun.target.position.set(0, 0, 0); rim.position.set(8, 5, -4);
   A.cur = name; A.prev = null;
   for (let i = 0; i < n; i++) {
-    A.curT = (m.loop ? i * (m.frames - 1) / n : i * Math.max(1, Math.floor(m.frames / n))) / m.fps;
+    A.curT = (f1 ? f0 + i * (f1 - f0) / Math.max(1, n - 1) : m.loop ? i * (m.frames - 1) / n : i * Math.max(1, Math.floor(m.frames / n))) / m.fps;
     hands.undo(); hisHands.undo();
     A.pose(0, false);
     A.root.updateMatrixWorld(true);
@@ -1206,12 +1348,12 @@ function tick(dt) {                                                  // one step
   hero.rotation.y = S.yaw;
   foe.root.rotation.y = F.yaw;
   foe.model.position.x = S.hitstop > 0 ? (Math.random() - 0.5) * 0.05 : 0;      // he shudders while the world holds
-  dustStep(dt); bloodStep(held() ? 0 : dt);
+  dustStep(dt); scarStep(held() ? 0 : dt); bloodStep(held() ? 0 : dt);
   hands.undo(); hisHands.undo(); life.undo(); leanUndo();           // taken off in the reverse of the order they were put on
   her.pose(dt, S.stepped); foe.pose(dt, false);                       // dt here only moves the blend between two clips
   leanPose();
   const live = held() ? 0 : dt, him = F.state !== 'dead' && !F.headOff;
-  life.body(live, { state: ['aircut', 'parry', 'deflect', 'hurt'].includes(S.state) ? 'slash1' : S.state, yaw: S.yaw, speed: Math.min(1, S.vel.length() / TUNE.runSpeed), pitch: S.pitch, roll: S.roll, watch: him ? world(foe.bones.head) : null, armSwing: meta.run.real ? 0 : 1 });
+  life.body(live, { state: CUTS[S.state] || ['aircut', 'parry', 'deflect', 'hurt'].includes(S.state) ? 'slash1' : S.state, yaw: S.yaw, speed: Math.min(1, S.vel.length() / TUNE.runSpeed), pitch: S.pitch, roll: S.roll, watch: him && !S.spin ? world(foe.bones.head) : null, armSwing: meta.run.real ? 0 : 1 });
   handStep(dt);
   life.blade_(live);
   for (const [b, s] of foe.stumps) if (!F.headOff) { s.position.copy(b.position); s.quaternion.copy(b.quaternion); }
@@ -1261,8 +1403,8 @@ function tick(dt) {                                                  // one step
   rim.position.copy(hero.position).add(new THREE.Vector3(8, 5, -4));
   rim.target.position.copy(hero.position);
   renderer.render(scene, camera);
-  stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   parried ${S.parries}  struck ${S.hurts}  he ${TUNE.foeFights ? 'fights' : 'stands'}${TUNE.foeGuards ? ', guards' : ''}   sound ${sound.muted ? 'off' : sound.set === 'fal' && sound.loaded ? 'on, new (fal)' : 'on, old (made here)'}`;
+  stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   parried ${S.parries}  struck ${S.hurts}  he ${TUNE.foeFights ? 'fights' : 'stands'}${TUNE.foeGuards ? ', guards' : ''}, has ${Math.max(0, F.hp)} of ${TUNE.foeHp}   sound ${sound.muted ? 'off' : sound.set === 'fal' && sound.loaded ? 'on, new (fal)' : 'on, old (made here)'}`;
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-window.__game = { S, F, meta, keys, pressed, enter, tick, startKill, hit, respawn, stepsOf, TUNE, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; }, get soft() { return soft; }, get life() { return life; } };
+window.__game = { S, F, meta, CUTS, strokes, keys, pressed, enter, tick, startKill, hit, respawn, stepsOf, TUNE, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; }, get soft() { return soft; }, get life() { return life; } };
 boot().catch((e) => { document.getElementById('load').textContent = 'Could not load: ' + e.message; console.error(e); });

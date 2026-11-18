@@ -1727,5 +1727,904 @@
    30,
    30
   ]
+ },
+ "fl_right": {
+  "say": "The level cut is done. Both hands in front of her right side at chest height, the blade level, out to her right and a little ahead. Chest turned right.",
+  "grip": "two",
+  "hips": 6,
+  "chest": -26,
+  "look": -2,
+  "torso": [
+   0.04,
+   -0.03,
+   1.0
+  ],
+  "head": [
+   0.08,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.3,
+   -0.25,
+   -0.92
+  ],
+  "lowerarm_r": [
+   0.86,
+   -0.12,
+   0.38
+  ],
+  "blade": [
+   0.42,
+   -0.9,
+   0.1
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "fl_upleft": {
+  "say": "Raised on her left. Both hands up in front of her left shoulder, held out from her chest, the blade up and back across over her head. Chest turned left.",
+  "grip": "two",
+  "hips": 14,
+  "chest": 24,
+  "look": 2,
+  "torso": [
+   -0.02,
+   0.05,
+   1.0
+  ],
+  "head": [
+   0.08,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.86,
+   0.22,
+   -0.46
+  ],
+  "lowerarm_r": [
+   0.3,
+   0.5,
+   0.81
+  ],
+  "blade": [
+   -0.25,
+   -0.45,
+   0.86
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "fl_lowright": {
+  "say": "Cut down to her right. Both hands at her right hip, the blade low, ahead of her and out to her right. Chest turned right.",
+  "grip": "two",
+  "hips": 4,
+  "chest": -22,
+  "look": -2,
+  "torso": [
+   0.07,
+   -0.03,
+   1.0
+  ],
+  "head": [
+   0.1,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.3,
+   -0.12,
+   -0.95
+  ],
+  "lowerarm_r": [
+   0.78,
+   -0.12,
+   -0.61
+  ],
+  "blade": [
+   0.52,
+   -0.66,
+   -0.54
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "th_wind": {
+  "say": "The point is on him. The hilt is drawn in before her stomach in both hands, a forearm's length out from her, her right side a little back, the blade level. Still.",
+  "grip": "two",
+  "hips": 0,
+  "chest": -12,
+  "look": 0,
+  "torso": [
+   0.05,
+   -0.03,
+   1.0
+  ],
+  "head": [
+   0.1,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.5,
+   -0.42,
+   -0.76
+  ],
+  "lowerarm_r": [
+   0.96,
+   0.1,
+   -0.26
+  ],
+  "blade": [
+   0.99,
+   0.13,
+   0.04
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "th_out": {
+  "say": "The thrust. One line from her back foot to the point: the right foot ahead with the knee over it, the back leg long, both hands on the hilt out ahead of her breastbone, elbows a little bent, the blade level at his chest. Her head is up.",
+  "grip": "two",
+  "hips": 2,
+  "chest": 4,
+  "look": 0,
+  "pelvis": [
+   0.1,
+   0.0,
+   0.99
+  ],
+  "torso": [
+   0.24,
+   0.0,
+   0.97
+  ],
+  "head": [
+   0.08,
+   0.0,
+   1.0
+  ],
+  "upperarm_r": [
+   0.8,
+   0.25,
+   -0.54
+  ],
+  "lowerarm_r": [
+   0.84,
+   0.47,
+   0.27
+  ],
+  "blade": [
+   1.0,
+   -0.02,
+   0.0
+  ],
+  "thigh_r": [
+   0.55,
+   -0.1,
+   -0.83
+  ],
+  "calf_r": [
+   0.02,
+   0.0,
+   -1.0
+  ],
+  "thigh_l": [
+   -0.38,
+   0.1,
+   -0.92
+  ],
+  "calf_l": [
+   -0.46,
+   0.04,
+   -0.89
+  ],
+  "foot_r": [
+   -4,
+   0
+  ],
+  "foot_l": [
+   32,
+   22
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ]
+ },
+ "wh_wind": {
+  "say": "Wound to her left. Both hands at her left hip, the blade back along her left side and low; her chest is turned well left, her head still on him.",
+  "grip": "two",
+  "hips": 16,
+  "chest": 32,
+  "look": 0,
+  "torso": [
+   0.05,
+   0.03,
+   1.0
+  ],
+  "head": [
+   0.1,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.45,
+   0.3,
+   -0.84
+  ],
+  "lowerarm_r": [
+   0.2,
+   0.85,
+   -0.49
+  ],
+  "blade": [
+   -0.45,
+   0.8,
+   -0.4
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "wh_mid": {
+  "say": "In the wheel. Both arms long ahead of her, the blade level and going through; her body is upright over her left foot.",
+  "grip": "two",
+  "hips": 8,
+  "chest": 0,
+  "look": 0,
+  "torso": [
+   0.05,
+   0.0,
+   1.0
+  ],
+  "head": [
+   0.08,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.8,
+   0.1,
+   -0.3
+  ],
+  "lowerarm_r": [
+   0.96,
+   0.12,
+   -0.02
+  ],
+  "blade": [
+   0.96,
+   0.26,
+   0.03
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "wh_end": {
+  "say": "The wheel is done. She is upright and composed, the sword arm out level to her right with the blade continuing it, her left hand at her hip. Only the blade reaches.",
+  "hips": -4,
+  "chest": -30,
+  "look": 0,
+  "torso": [
+   0.04,
+   -0.06,
+   1.0
+  ],
+  "head": [
+   0.1,
+   0.02,
+   0.99
+  ],
+  "upperarm_r": [
+   0.25,
+   -0.95,
+   0.04
+  ],
+  "lowerarm_r": [
+   0.22,
+   -0.97,
+   0.08
+  ],
+  "blade": [
+   0.18,
+   -0.97,
+   0.12
+  ],
+  "upperarm_l": [
+   -0.2,
+   0.25,
+   -0.94
+  ],
+  "lowerarm_l": [
+   0.12,
+   0.42,
+   -0.9
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
+ },
+ "fall_up": {
+  "say": "At the top of the hop. Both hands over her head, the blade back behind her, her body long, her knees a little bent and her toes down.",
+  "grip": "two",
+  "anchor": "pelvis",
+  "hips": 4,
+  "chest": 0,
+  "look": 0,
+  "pelvis": [
+   -0.03,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   -0.1,
+   0.0,
+   0.99
+  ],
+  "head": [
+   0.12,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.3,
+   -0.2,
+   0.93
+  ],
+  "lowerarm_r": [
+   -0.42,
+   0.34,
+   0.84
+  ],
+  "blade": [
+   -0.8,
+   0.05,
+   0.6
+  ],
+  "thigh_r": [
+   0.3,
+   -0.1,
+   -0.95
+  ],
+  "calf_r": [
+   -0.4,
+   0.0,
+   -0.92
+  ],
+  "thigh_l": [
+   0.05,
+   0.08,
+   -0.99
+  ],
+  "calf_l": [
+   -0.5,
+   0.0,
+   -0.87
+  ],
+  "foot_r": [
+   -10,
+   35
+  ],
+  "foot_l": [
+   10,
+   40
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ]
+ },
+ "fall_down": {
+  "say": "Landed, the cut through. Low over her bent front knee, both hands on the hilt ahead of her belly, the blade ahead of her and down. Her head is up, on him.",
+  "grip": "two",
+  "hips": 6,
+  "chest": 4,
+  "look": 0,
+  "pelvis": [
+   0.1,
+   0.0,
+   0.99
+  ],
+  "torso": [
+   0.4,
+   0.0,
+   0.92
+  ],
+  "head": [
+   0.22,
+   0.0,
+   0.98
+  ],
+  "upperarm_r": [
+   0.4,
+   0.05,
+   -0.92
+  ],
+  "lowerarm_r": [
+   0.77,
+   0.62,
+   -0.19
+  ],
+  "blade": [
+   0.8,
+   -0.25,
+   -0.55
+  ],
+  "thigh_r": [
+   0.72,
+   -0.14,
+   -0.68
+  ],
+  "calf_r": [
+   -0.08,
+   0.0,
+   -1.0
+  ],
+  "thigh_l": [
+   -0.05,
+   0.16,
+   -0.99
+  ],
+  "calf_l": [
+   -0.72,
+   0.03,
+   -0.69
+  ],
+  "foot_r": [
+   -6,
+   0
+  ],
+  "foot_l": [
+   30,
+   40
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ]
+ },
+ "him_pierced": {
+  "say": "Run through. He is folded over the point: his hips driven back, his chest caved forward over it, his head down, both arms thrown forward and the sword dipped.",
+  "hips": 4,
+  "chest": 0,
+  "look": 0,
+  "torso": [
+   0.52,
+   0.0,
+   0.85
+  ],
+  "head": [
+   0.68,
+   0.0,
+   0.73
+  ],
+  "upperarm_r": [
+   0.5,
+   -0.36,
+   -0.79
+  ],
+  "lowerarm_r": [
+   0.78,
+   -0.16,
+   -0.6
+  ],
+  "blade": [
+   0.62,
+   -0.42,
+   -0.66
+  ],
+  "upperarm_l": [
+   0.5,
+   0.36,
+   -0.79
+  ],
+  "lowerarm_l": [
+   0.78,
+   0.16,
+   -0.6
+  ],
+  "pelvis": [
+   -0.16,
+   0.0,
+   0.99
+  ],
+  "thigh_r": [
+   0.3,
+   -0.1,
+   -0.95
+  ],
+  "calf_r": [
+   -0.06,
+   -0.02,
+   -1.0
+  ],
+  "thigh_l": [
+   -0.22,
+   0.14,
+   -0.96
+  ],
+  "calf_l": [
+   -0.3,
+   0.03,
+   -0.95
+  ],
+  "foot_r": [
+   0,
+   0
+  ],
+  "foot_l": [
+   35,
+   0
+  ]
+ },
+ "fl_lowleft": {
+  "say": "Cut down to her left. Both hands low ahead of her left hip, held out from her, the blade down and out to her left. Chest turned left.",
+  "grip": "two",
+  "hips": 14,
+  "chest": 20,
+  "look": 4,
+  "torso": [
+   0.07,
+   0.02,
+   1.0
+  ],
+  "head": [
+   0.1,
+   0.0,
+   0.99
+  ],
+  "upperarm_r": [
+   0.55,
+   0.15,
+   -0.82
+  ],
+  "lowerarm_r": [
+   0.65,
+   0.54,
+   -0.53
+  ],
+  "blade": [
+   0.35,
+   0.75,
+   -0.56
+  ],
+  "upperarm_l": [
+   0.0,
+   0.16,
+   -0.99
+  ],
+  "lowerarm_l": [
+   0.15,
+   0.08,
+   -0.99
+  ],
+  "pelvis": [
+   0.0,
+   0.1,
+   0.99
+  ],
+  "thigh_l": [
+   0.0,
+   0.03,
+   -1.0
+  ],
+  "calf_l": [
+   0.0,
+   0.02,
+   -1.0
+  ],
+  "thigh_r": [
+   0.12,
+   -0.3,
+   -0.95
+  ],
+  "calf_r": [
+   -0.15,
+   -0.02,
+   -0.99
+  ],
+  "foot_l": [
+   10,
+   0
+  ],
+  "foot_r": [
+   -40,
+   0
+  ]
  }
 }

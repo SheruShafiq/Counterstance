@@ -7,7 +7,7 @@ A move file names solved poses (poses.json) and says how long each beat takes:
   {"pose": P, "frames": n, "arrive": {"from": Q, "settle": 4}}
                                                  arrive a little short of P, back toward Q, and finish over `settle` frames
   {"to": P, "frames": n, "ease": "smooth"}       turn from the last pose to P over n frames (smooth, in, out or linear)
-  any beat may carry "mark": "name"              the beat's first frame, for the game (hit, cancel ...)
+  any beat may carry "mark": "name"              the beat's first frame, for the game (hit, cancel ...); a list gives it several names
 Top level: "feet": a pose name (her feet stay that pose's in every frame; the legs follow) or "free" (hung from the hips,
 for moves whose feet travel); "driven": true runs the physics over the timeline (the body follows inside its muscle limit),
 false keeps the turned poses as they are; "loop"; "stroke": {"path": [A, B, C], "mark": "hit", "short_from": B} for a white
@@ -165,8 +165,12 @@ def solved(name):
             eff = [l for l in open(d + "/effectors.txt") if l.split()[2] not in ("upperarm_l", "lowerarm_l", "hand_l")]
             open(d + "/effectors.txt", "w").write("".join(eff) + "her 1 72 upperarm_l lowerarm_l\npos her hand_l 1 72\n")
             run([SIM, d + "/bodies.txt", d + "/targets.txt", d, "0.4", "10", "1.0", "1", "150", "1500"])
-            off = math.dist(last(d + "/sim.txt", "her")["hand_l"][0], g)
-            print("    both hands: the left hand is %.1f cm from its place on the handle" % (100 * off))
+            two = last(d + "/sim.txt", "her")
+            off = math.dist(two["hand_l"][0], g)
+            was, now = rot(first["hand_r"][1], RIG["blade_axis"]), rot(two["hand_r"][1], RIG["blade_axis"])
+            turned = math.degrees(math.acos(max(-1.0, min(1.0, sum(x * y for x, y in zip(was, now))))))
+            print("    both hands: the left hand is %.1f cm from its place on the handle; taking hold turned the blade %.0f degrees%s" % (
+                100 * off, turned, "  <-- TOO FAR: the pose is not what was written" if turned > 15 else ""))
         open(d + "/hash", "w").write(h)
     _solved[name] = last(d + "/sim.txt", "her")
     return _solved[name]
@@ -206,8 +210,8 @@ def arrive(P, back, short, k):
 frames, marks, cur = [], {}, None
 for beat in move["beats"]:
     n = beat["frames"]
-    if "mark" in beat:
-        marks[beat["mark"]] = len(frames) + 1
+    for mk in ([beat["mark"]] if isinstance(beat.get("mark"), str) else beat.get("mark", [])):   # one name, or several for the same frame
+        marks[mk] = len(frames) + 1
     if "to" in beat:
         B = solved(beat["to"])
         e = EASE[beat.get("ease", "smooth")]

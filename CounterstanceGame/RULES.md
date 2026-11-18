@@ -17,6 +17,15 @@ is the proof of concept and the parts shelf. Nothing comes across by default.
 6. One thing at a time. The next thing waits until you have looked at or played the last.
 7. When I am unsure, I ask.
 
+## Added 2026-11-18
+
+8. When you say you love something, that is taste, not approval. It tells me the kind of thing to build more of; it does not
+   freeze the thing. I write it down as what it shows about what you like, and the thing itself can still be changed, bettered or
+   replaced. Only your word that something is approved, or an order to leave it alone, counts for rule 3.
+   You, 2026-11-18: "whenever I said that I loved something the docs and claude model treated as if it cant be changed and iits
+   approved. thats not what I mean at alll, all am trying to convey is thats the kind of things I like and what impresses me, so
+   that u build more things like that and have a better understanding of what we are tryna achieve."
+
 ## Where things are
 
 - What the game is: `VISION.md` (a draft until you have cut it).

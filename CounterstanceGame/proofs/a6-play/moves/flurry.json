@@ -1,0 +1,103 @@
+{
+ "name": "flurry",
+ "fps": 60,
+ "feet": "ready",
+ "driven": false,
+ "loop": false,
+ "blade_at": [
+  [
+   "hit1",
+   -1
+  ],
+  [
+   "hit1",
+   3
+  ],
+  [
+   "hit2",
+   3
+  ],
+  [
+   "hit3",
+   3
+  ],
+  [
+   "hit4",
+   3
+  ],
+  [
+   "hit5",
+   5
+  ]
+ ],
+ "beats": [
+  {
+   "pose": "slash2_end",
+   "frames": 1
+  },
+  {
+   "pose": "fl_lowleft",
+   "frames": 7,
+   "arrive": {
+    "from": "slash2_end",
+    "settle": 3
+   },
+   "mark": "hit1"
+  },
+  {
+   "pose": "fl_right",
+   "frames": 6,
+   "arrive": {
+    "from": "fl_lowleft",
+    "settle": 3
+   },
+   "mark": "hit2"
+  },
+  {
+   "pose": "fl_upleft",
+   "frames": 5,
+   "arrive": {
+    "from": "fl_right",
+    "settle": 3
+   },
+   "mark": "hit3"
+  },
+  {
+   "pose": "fl_lowright",
+   "frames": 5,
+   "arrive": {
+    "from": "fl_upleft",
+    "settle": 3
+   },
+   "mark": "hit4"
+  },
+  {
+   "pose": "slash2_end",
+   "frames": 14,
+   "arrive": {
+    "from": "fl_lowright",
+    "settle": 6
+   },
+   "mark": [
+    "hit5",
+    "arrive"
+   ]
+  },
+  {
+   "to": "ready",
+   "frames": 22,
+   "ease": "smooth",
+   "mark": "recover"
+  }
+ ],
+ "play": {
+  "cancel_after_arrive": 0.08,
+  "hits": [
+   "hit1",
+   "hit2",
+   "hit3",
+   "hit4",
+   "hit5"
+  ]
+ }
+}

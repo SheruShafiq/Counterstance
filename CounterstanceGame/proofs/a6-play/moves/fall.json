@@ -1,0 +1,54 @@
+{
+ "name": "fall",
+ "fps": 60,
+ "feet": "free",
+ "driven": false,
+ "loop": false,
+ "blade_at": [
+  [
+   "hit",
+   -1
+  ],
+  [
+   "hit",
+   8
+  ]
+ ],
+ "beats": [
+  {
+   "pose": "wh_end",
+   "frames": 1
+  },
+  {
+   "to": "fall_up",
+   "frames": 9,
+   "ease": "out",
+   "mark": "hop"
+  },
+  {
+   "pose": "fall_up",
+   "frames": 5
+  },
+  {
+   "pose": "fall_down",
+   "frames": 26,
+   "arrive": {
+    "from": "fall_up",
+    "settle": 8
+   },
+   "mark": [
+    "hit",
+    "arrive"
+   ]
+  },
+  {
+   "to": "ready",
+   "frames": 28,
+   "ease": "smooth",
+   "mark": "recover"
+  }
+ ],
+ "play": {
+  "cancel_after_arrive": 0.2
+ }
+}

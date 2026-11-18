@@ -93,6 +93,18 @@
   "glint_0.wav",
   "glint_1.wav"
  ],
+ "stab": [
+  "stab_0.wav",
+  "stab_1.wav"
+ ],
+ "spin": [
+  "spin_0.wav",
+  "spin_1.wav"
+ ],
+ "slam": [
+  "slam_0.wav",
+  "slam_1.wav"
+ ],
  "air": [
   "air_0.wav",
   "air_1.wav"

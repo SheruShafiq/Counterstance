@@ -607,3 +607,102 @@ Known:
 - The parry is on her feet only, and it is one pose that she snaps into: her arms are nearly straight in it.
 - Not made from the old build: her guard (holding the button), his posture and its breaking, counters, the chain, Weight.
 - The old build's slide cut still does not launch him.
+
+## The user's verdict on the fight and the parry (2026-11-18, after playing)
+
+Their words: "Parry timing was is fine, but I still can only do two basic slashes which lead into a punisher, speaking of, I LOVE
+LOVE the little detail that the sword flies away from the enemie's hands before the finisher, so cool. In the past though, whenever
+I said that I loved something the docs and claude model treated as if it cant be changed and iits approved. thats not what I mean
+at alll, all am trying to convey is thats the kind of things I like and what impresses me, so that u build more things like that
+and have a better understanding of what we are tryna achieve."
+
+- **The parry's timing passed** (0.75 s of lift, a glint 0.42 s before it lands, a 0.15 s window).
+- **Two cuts and the finisher is still all she has.** That is what the next section builds.
+- **His sword flying from his hands before the finisher: loved, as a detail.** And what a "love" means, in their words above: the
+  kind of thing to build more of, never an approval that freezes the thing. It is now rule 8 in `RULES.md`. (Line 72 of this file
+  says the white stroke "is kept on every cut" after an "I absolutely adore": that was Claude's reading, not their words. Read it
+  as taste: a drawn mark that follows the blade is the kind of thing they like.)
+- Claude's reading of the sword (not their words): a small physical consequence that tells what has just happened, without a word
+  or a meter. So each new cut below was given one of its own.
+
+## The rest of her ground string: the flurry, the thrust, the wheel, the fall (2026-11-19)
+
+**Their recorded words first.** The string is the old build's (`js/veemove.js`, `js/player.js`, read from the old tree; nothing
+there was changed), settled by the user on 2026-10-09: "Yeah 6 cut string is perfectly fine by me, I hated how basic and one way
+our basic string was to begin with, very unfun and painfully static." Six cuts: the draw, the return, a flurry of five, the
+thrust, the wheel, the fall. Also theirs: the old flurry "looks a bit silly" ("her little left to right swings that she does
+really fast with a short blade"), the old ending on a small blast was "nice, but not great" (it became the cut left hanging in
+the air), and of the thrust: "I like it more than anything else we made". Not brought across: the blade changing length from cut
+to cut, the branches (the pause cut, the launcher, the impale), the wheel's let-go-and-catch.
+
+**Keep pressing the cut: one, two, and now on through four more.** Each is made the way cuts one and two were (a calm body,
+poses written as limb directions and solved onto the physical body, the cut itself never drawn as a body: a white stroke in its
+place), and each has something that answers it.
+
+| Cut | It lands | Her | The stroke | What answers it |
+|---|---|---|---|---|
+| 3 the flurry | five times in 0.4 s, quickening | her feet never move; the blade goes corner to corner: low left, level right, up, low right, up | a crescent for each cut, four film frames each, so they cross | he is thrown the other way by each; the world holds 0.03 s on each; she closes to 1.3 m and stays on him as he gives ground |
+| 4 the thrust | 0.18 s after the press | the hilt drawn in before her stomach, both hands; then she is at the end of a lunge, right foot ahead, 1.1 m from him | a white lance along the blade's line, through him and 2 m on; and a ring opening where it goes in, so it reads from behind her too | he folds over the point and is driven back 1.2 m; blood out of his back in a line on the floor behind him |
+| 5 the wheel | 0.1 s after | wound to her left; then the whole of her turns once to her right about her left foot (0.2 s) while her arm opens, and she ends upright with the sword arm level to her right, the blade continuing it | a ring at the blade's height, right round her | he is thrown open and carried a little round with it; dust thrown out from her feet as she turns |
+| 6 the fall | 0.25 s after | a hop (0.42 m), both hands over her head; she is down as it lands, low over her front knee, the blade ahead and down | a sickle from behind her head, over, and down through him to the floor; then a thin bright line left hanging in the air for a third of a second | dust thrown up along its line and the floor scored where it ended (the mark stays 14 s); **it is the cut that beats his sword out of his hands and puts him on his knees** |
+
+**Him.** He has health now: 90, against the old attack table's numbers (cuts one and two 12 each, the flurry 5 a cut, the thrust
+15, the wheel 14, the fall 30: 108 for the whole string). When it is gone, whatever cut took the last of it sends his sword
+spinning away and he goes down for the kill: so the whole string ends with the sword leaving his hands, on its last and heaviest
+cut. **Reeling from a parry he is still open at once** (one cut, then the kill), as before. **B** switches him between taking
+the whole string and going down to two cuts as he did. The bottom line shows what he has left. Left on his knees six seconds
+he gets up with 36. A new pose and clip for him: run through, folded over the point (`him_pierced`).
+
+**How it is made.**
+- Poses: `tools/add_string_poses.py` (12 new, in `poses.json`). Moves: `moves/flurry.json`, `thrust.json`, `wheel.json`,
+  `fall.json`, `him_pierced.json`. One command each, about 7 s: `python tools/move.py moves/<name>.json --no-sheet`.
+- `tools/move.py`: a beat may carry several marks; and after a two-handed pose is solved it now says how far taking the hold
+  turned the blade, and flags it past 15 degrees (the pose is then not what was written).
+- `tools/pose_peek.py <pose> ...`: where a written pose puts her hands, blade and feet, and how far the left hand has to reach
+  for the handle, before any time is spent solving it.
+- The page (`play/main.js`): `CUTS` (the string's table), `buildString` (the four new strokes, designed from where the clip's
+  own blade is before and after each cut), `hit` (which cut, his health, how he takes it), `slam` (the fall's dust and the
+  floor's scar). `?sheet=<clip>` takes `&from=&to=` (a stretch of a clip) and `&view=play`.
+- Three sounds through fal, two takes each: the thrust going in, the wheel's sweep, the fall meeting the floor (`stab`, `spin`,
+  `slam` in `tools/sfx_fal.py`; 6 s, $0.012; by the log all sounds so far come to $0.173).
+
+**Checked by me.**
+- Every outcome stepped by hand at 60 a second: the whole string on a standing man from 2 m (all ten blows land; he is down
+  on the fall, 2.57 s after the first press with a press every sixth of a second; the kill follows); B (cut, cut, down, kill, as
+  it was); parry, one cut, down, kill; a blow taken in the middle of the hop (she drops from where she was); a dash and a parry
+  out of the wheel while she is turning (the turn is let go); and two runs of 90 s of keys at random with him fighting, one of
+  them nearly all cuts (4 kills in the one, 7 in the other): no error, nothing left turned or off the floor.
+- Pictures: her poses for each cut from the front, the side and the play camera; the whole string from the side, every third
+  step (`out/review/mesh_string_side_*.jpg`); and from the play camera, `out/string_sheet.jpg`.
+- **Not seen in motion, not heard, not felt.** The app's pane cannot show me motion and I cannot hear. How the flurry reads at
+  speed, whether the wheel looks like a turn or like a figure on a turntable, and all three new sounds are the user's to say.
+
+**What my own review caught, and what was done.**
+- The flurry lost him after two cuts (each drives him 14 cm back): she now closes on him and stays on him through all five.
+- The landing's blade pointed straight down, like a stick stood on the floor: driving the physics over the timeline let the
+  sword sag. The flurry, the thrust and the fall are now the written poses exactly (`"driven": false`); only the wheel is driven.
+- In the thrust and in the landing her left hand was not holding the handle (19 cm and 9 cm from it): the page refuses a hold
+  when the arm would have to go through her chest, or when the sword arm is at full stretch. Both were rewritten with the hilt on
+  her middle line and the elbows a little bent. Left hand on the handle now: the thrust 100% of its steps, the fall from the top
+  of the hop on; the flurry from its second cut.
+- Her left arm passed through her chest for two or three steps where a pose jumps (the flurry's first cut, the rise into the
+  hop). An arm found deep in her chest is now swung clear at once instead of eased out (`clear` in `play/hands.js`).
+  What is left, by the stand-in for her chest (cuts one and two measure 6.5 and 5.7 cm, which is clear to the eye): the flurry
+  10.2 cm for two steps on its first cut and under 7 after; the thrust's wind 7.6 for five steps; the wheel's wind 7.8 for two;
+  the hop's rise 7.0 for two. In the stills her arms lie against the sides of her chest, not through it.
+
+Known:
+- Her feet do not step: in the flurry she glides 0.7 m on planted feet as she follows him; into the thrust, the wheel and the
+  fall she is moved (up to 26 m/s for a few steps) and only dust covers it.
+- The wheel turns the whole figure as one piece; her feet turn on the spot.
+- The flurry's five corners are held poses; at speed it may read as a flicker of stances. From the side its strokes look like
+  chevrons, from behind like crossing lines.
+- From behind her, the thrust's lance is a point; the ring is what shows.
+- At the flurry's first corner (low left) the left hand cannot keep the handle, as in cut one's end.
+- He takes the flurry as his two old recoils, one way and the other; the wheel as his second recoil; only the thrust has a
+  reaction of its own.
+- Against one man who does not guard, pressing the cut and nothing else wins every time: the string holds him from first cut
+  to last. It did with two cuts as well. What makes the parry needed in the old build (his guard, more than one of him) is here
+  only as G.
+- Not made: the string's branches, the launcher and what follows it in the air, the blade's changing length, her guard on a
+  held button, his posture, counters, the chain, Weight.

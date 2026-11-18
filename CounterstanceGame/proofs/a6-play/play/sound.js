@@ -81,6 +81,10 @@ export class Sound {
     this.noise(t + 0.005, 0.12, 'lowpass', 1100, 420, 0.9, [[0.006, 0.6 * k], [0.12, 0.001]]);
     for (const [f, a] of [[2140, 0.07], [3310, 0.05], [4730, 0.03]]) this.tone(t, 0.4, 'sine', f, f * 0.995, [[0.003, a * k], [0.4, 0.0005]], Math.random() * 20 - 10);
   }
+  // the rest of her ground string: each has takes of its own; without them, the nearest of the others
+  stab(k = 1) { if (this.ok && !this.take('stab', 0.85 * k)) this.hit(k); }             // the thrust going in
+  spin(k = 1) { if (this.ok && !this.take('spin', 0.7 * k, { vary: 0.03 })) this.whoosh(1.4 * k); }   // the wheel: one long sweep round her
+  slam(k = 1) { if (!this.ok || this.take('slam', 0.8 * k)) return; this.thud(0.7 * k); this.step(1.2); }   // the falling cut meeting the floor
   skid(k = 1) { if (this.ok && !this.take('skid', 0.4 * k)) this.noise(this.ctx.currentTime, 0.3, 'bandpass', 1300, 500, 0.8, [[0.02, 0.22 * k], [0.3, 0.001]]); }
   clang() {                                                            // his sword hitting the floor
     if (!this.ok || this.take('clang', 0.6)) return;

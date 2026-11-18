@@ -53,6 +53,10 @@ SOUNDS = {
     # the man fights back (2026-11-18): a parry and the warning before his cut
     "clash": ("Two steel bars struck together hard: one sharp bright metallic clang with a short clean ring" + DRY, 0.8, 3, dict(lead=0.004, keep=0.7)),
     "glint": ("One very short bright high metallic shimmer, a tiny bell-like ping with a quick fade, no music, no voice", 0.5, 2, dict(lead=0.005, keep=0.4)),
+    # the rest of her ground string (2026-11-19): the thrust going in, the wheel's sweep, the falling cut meeting the floor
+    "stab": ("One single steel rod driven hard and deep into a wet watermelon wrapped in thick cloth: a short dull punch, a wet squelch and a scrape of steel" + DRY, 0.8, 2, dict(lead=0.005, keep=0.6)),
+    "spin": ("A long sword swung in one full fast circle through the air: one wide deep whoosh that sweeps round once and tails off, no impact" + DRY, 1.0, 2, dict(on=0.02, lead=0.02, keep=0.7)),
+    "slam": ("A heavy steel blade brought down hard onto a stone floor: one deep hard thump with a sharp crack, then grit and small stones scattering" + DRY, 1.2, 2, dict(lead=0.005, keep=1.0)),
     "air": ("Steady wind rushing past the ears while sprinting, a soft even airy rush, no gusts, no music, no voice", 4.0, 2, dict(loop=True)),
 }
 

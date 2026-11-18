@@ -223,7 +223,7 @@ export class Hands {
         if (d + 0.03 * a < least) { least = d + 0.03 * a; want = sg * a; }   // nothing clears: the least bad, not far round
       }
     }
-    const phi = this.swivel[side] += (want - this.swivel[side]) * Math.min(1, 24 * dt);
+    const phi = this.swivel[side] += (want - this.swivel[side]) * (into(this.swivel[side]) > 0.045 ? 1 : Math.min(1, 24 * dt));   // eased, so an elbow does not twitch; but an arm found deep in her chest (a pose that has just jumped) is swung clear at once
     if (Math.abs(phi) < 1e-3) return;
     const hq = hand.getWorldQuaternion(Qn());
     this.keep(up); if (side === 'l' || !this.r.was) this.keep(hand);

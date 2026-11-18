@@ -1,0 +1,53 @@
+{
+ "name": "thrust",
+ "fps": 60,
+ "feet": "free",
+ "driven": false,
+ "loop": false,
+ "blade_at": [
+  [
+   "hit",
+   -1
+  ],
+  [
+   "hit",
+   6
+  ]
+ ],
+ "beats": [
+  {
+   "pose": "slash2_end",
+   "frames": 1
+  },
+  {
+   "to": "th_wind",
+   "frames": 7,
+   "ease": "out"
+  },
+  {
+   "pose": "th_wind",
+   "frames": 3
+  },
+  {
+   "pose": "th_out",
+   "frames": 20,
+   "arrive": {
+    "from": "th_wind",
+    "settle": 6
+   },
+   "mark": [
+    "hit",
+    "arrive"
+   ]
+  },
+  {
+   "to": "ready",
+   "frames": 24,
+   "ease": "smooth",
+   "mark": "recover"
+  }
+ ],
+ "play": {
+  "cancel_after_arrive": 0.1
+ }
+}
