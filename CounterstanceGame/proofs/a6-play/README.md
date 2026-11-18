@@ -706,3 +706,13 @@ Known:
   only as G.
 - Not made: the string's branches, the launcher and what follows it in the air, the blade's changing length, her guard on a
   held button, his posture, counters, the chain, Weight.
+
+## The user's verdict on the rest of the string (2026-11-19, after playing)
+
+Their answer to "How do the four new cuts feel when you play them?", given on a button of Claude's wording: "They feel good".
+
+- **The flurry, the thrust, the wheel and the fall passed in play**, taken together.
+- It came with no detail. Nothing is known yet about any one of the four, the three new sounds, his health, or the weak points
+  listed above (her feet gliding into the new cuts, the wheel turning her as one piece, the flurry's held corners). They were
+  not complained of; that is all.
+- By rule 8 in `RULES.md` this is a pass, not a lock: any of the four can still be changed or bettered.
