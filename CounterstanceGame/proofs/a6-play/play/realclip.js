@@ -10,6 +10,7 @@ import * as THREE from 'three';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Qn = () => new THREE.Quaternion();
 const UP = V(0, 1, 0);
+const HIPS = 0.2;                                                     // how much of his hips' forward tip hers keep: the rest of his lean is put in her back, so her seat does not stick out
 const ARM = 0.45;                                                     // how much of his right arm's swing her sword arm keeps
 const CARRY = { up: [-0.14, -0.30, -0.94], lo: [0.06, -0.28, -0.96] }; // the sword arm at rest in a run: upper arm, forearm (forward, to her left, up)
 const BLADE = [-0.80, -0.22, -0.56];                                  // and the way the blade points
@@ -45,9 +46,18 @@ export function realClip(actor, hands, data, lift) {
   const solve = (f, dy) => {
     const T = {}; for (const n of J) T[n] = at(f, n);
     const W = {};                                                      // each bone's turn from rest, in the world
-    const Dp = between(rp.thigh_l.clone().sub(rp.thigh_r), rp.spine_02.clone().sub(rp.pelvis), T.hpl.clone().sub(T.hpr), T.upb.clone().sub(T.hip));
+    // Her hips: turned and tilted as his are. How far they tip forward is read from his hips themselves (the root above the
+    // hip joints), not from his back: read from his back, all of a runner's lean went into her hips and her seat stuck out.
+    const hipLine = T.hpl.clone().sub(T.hpr).normalize(), hipMid = T.hpl.clone().add(T.hpr).multiplyScalar(0.5);
+    let hipUp = T.upb.clone().sub(T.hip).normalize();
+    if (data.tilt != null) {
+      hipUp = T.hip.clone().sub(hipMid).normalize().applyAxisAngle(hipLine, data.tilt);
+      const fh = hipLine.clone().cross(UP).normalize();
+      hipUp.addScaledVector(fh, -(1 - HIPS) * hipUp.dot(fh)).normalize();
+    }
+    const Dp = between(rp.thigh_l.clone().sub(rp.thigh_r), data.tilt != null ? UP : rp.spine_02.clone().sub(rp.pelvis), hipLine, hipUp);
     const Dc = between(rp.upperarm_l.clone().sub(rp.upperarm_r), rp.neck_01.clone().sub(rp.spine_02), T.shl.clone().sub(T.shr), T.neck.clone().sub(T.upb));
-    W.pelvis = Dp; W.spine_01 = Dp.clone().slerp(Dc, 0.25); W.spine_02 = Dp.clone().slerp(Dc, 0.6); W.spine_03 = Dc; W.clavicle_l = Dc; W.clavicle_r = Dc;
+    W.pelvis = Dp; W.spine_01 = Dp.clone().slerp(Dc, 0.35); W.spine_02 = Dp.clone().slerp(Dc, 0.7); W.spine_03 = Dc; W.clavicle_l = Dc; W.clavicle_r = Dc;
     const limb = (up, lo, end, D, tU, tL) => {                         // two bones pointed the way his point
       const dU = dir(up, lo), dL = dir(lo, end);
       const DU = Qn().setFromUnitVectors(dU.clone().applyQuaternion(D), tU).multiply(D);

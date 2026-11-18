@@ -468,3 +468,52 @@ Known, by Claude's own review:
 - Not made: the charged sprint from a stand, the dive, the slide armed in the air, the slide cut, anything that needs a wall.
 - The quick stop of subject 127 (`127_05`: a deep two-footed brace, hips down to 63 cm) is a harder stop than the one in the page,
   ready to be tried.
+
+## The user's verdict on the new moves, and five fixes (2026-11-18, after playing)
+
+"Double jumps do not look great
+She really has butt out during any kind of run, I do love how she starts very fast with a sprint and then continues to run it's great
+The sfx are falling apart, makes sense of course
+The turns during movement are a bit "slidy" when I take hard turns during movement"
+
+And while the fixes were being made: "Also when pressing jump there's a bit of delay before the jump actually happens"
+
+- Passed: the fast start into the run.
+- Faults: the look of the double jump; her seat out in any run; the sounds; hard turns slide; a delay before a jump.
+
+**1. Her seat out (`play/realclip.js`).** The fit read how far her hips tip forward from the line of his lower back, so all
+of a runner's lean went into her hips and her back was left hollow. Now it is read from his hips themselves (the root of the
+hips above the hip joints, less the 22.5 degrees the capture's skeleton has there standing straight; `rest_tilt` in
+`tools/review.py`, written into each clip by `real_clip.py`), and she keeps a fifth of it (`HIPS`); the rest of his lean is in
+her back. A new line in the review, "hips tipped forward": **20.7 degrees before, 2.1 now; a real runner's 6.4.** Her back was
+hollowed by 5.5 degrees where his rounds forward by 5.3; hers now rounds forward by 1.2. Her whole lean is now 5.6 degrees to
+his 8.4, a little upright.
+**The review had not caught this.** Claude had looked at the side pictures of the run and not flagged it, and the review had no
+measure for it. It has one now, and the old run fails it plainly (checked by putting the old fit back for one recording).
+
+**2. Hard turns (`play/main.js`).** Two causes: the way she travelled trailed the way she faced (by up to 48 degrees), and she
+was turned about her own middle while a foot was on the ground. Now she always travels the way she faces, and a turn swings her
+about the foot that is down. `tools/turn_check.py` on a new stretch of right-angle turns (`turns` in `play/review.js`): **a
+planted foot slid 13.4 cm on average in a turn (31.9 at worst); now 4.3 (8.5).**
+
+**3. The double jump (`play/main.js`).** Before, the second jump played the running take-off again in mid air, snapped her
+round to the stick, and any long fall was spent held in the last reach for the floor, bent over. Now: out of the fold she snaps
+long and straight (the rise of the real standing jump, `16_03`) and folds again at the top; falling, she opens first and only
+reaches for the floor in the last sixth of a second, however far she falls; she is tipped back while she falls; and she comes
+round to the stick in the air instead of being snapped round.
+
+**4. The sounds.** Seven more made through fal for the moves (`tools/sfx_fal.py`): jump, landing, dash, the jump in the air,
+the rush, a sprint's footfall, and the slide as a bed that lasts while she slides. 14 takes kept; two were lost to a dropped
+connection and not asked for again. Footfalls that come closer together than 85 ms are let go (a sprint's were one blur). By
+the log every sound request so far comes to $0.15.
+
+**5. The delay before a jump.** She left the ground four pictures after the press. Now two, at a run or with a direction held.
+From a true stand she still sinks while Space is down and leaves when it is let go, one picture later: that is the old build's
+rule, and it is what lets a jump be charged. If a jump from a stand still feels late, it can leave on the press and the charge
+can move to another input: the user's call.
+
+Checked: the numbers above, pictures (`out/fixes_sheet.jpg`), the fight, a minute of every key at random with nothing broken.
+**Not seen in motion; the sounds not heard.**
+
+Known: the second jump's rise is a straight body with the arms down, which may still read as stiff; in the fall she sits in the
+air with her knees forward until the reach; her run now leans a little less than a real one.

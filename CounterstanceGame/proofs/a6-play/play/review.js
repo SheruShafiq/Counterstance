@@ -13,12 +13,16 @@ export const SCRIPTS = {
   run: [[0.2, []], [5.0, ['KeyW']], [0.3, []]],                                                           // a long steady run
   cuts: [[0.4, []], [0.42, [], ['KeyJ']], [1.2, [], ['KeyJ']], [1.2, []]],                                // cut, cut, back to a stand
   back: [[0.4, []], [1.0, [], ['ShiftLeft']], [0.6, []]],
+  turns: [[0.2, []], [1.2, ['KeyW']], [0.7, ['KeyD']], [0.7, ['KeyS']], [0.7, ['KeyA']], [0.7, ['KeyW']], [0.5, ['KeyW', 'KeyD']], [0.5, ['KeyW', 'KeyA']], [0.6, []]],   // hard turns at a run: four right angles, then two half ones
   jump: [[0.4, []], [0.05, [], ['Space']], [1.4, []], [0.7, ['Space'], ['Space']], [1.8, []]],                                              // a tap jump from a stand, then a charged one
   runjump: [[0.2, []], [1.2, ['KeyW']], [0.05, ['KeyW'], ['Space']], [0.4, ['KeyW']], [0.05, ['KeyW'], ['Space']], [1.4, ['KeyW']], [0.8, []]],   // run, jump, jump again in the air, land running
   sprint: [[0.2, []], [0.6, ['KeyW']], [0.05, ['KeyW'], ['ShiftLeft']], [1.5, ['KeyW']], [0.9, ['KeyW', 'ShiftLeft']], [1.8, ['KeyW']], [0.9, []]],   // run, dash into the sprint, coil a rush, break, stop
   slide: [[0.2, []], [1.0, ['KeyW']], [0.05, ['KeyW'], ['KeyC']], [1.8, ['KeyW']], [0.6, []], [1.0, ['KeyW']], [0.05, ['KeyW'], ['KeyC']], [1.5, []]],   // run, slide and pop back into the run; then slide to a stand
 };
 let lamp;
+async function post(url, body) {                                      // the pane sometimes runs out of sockets when many pictures go at once: wait and try again
+  for (let k = 0; ; k++) { try { return await fetch(url, { method: 'POST', body }); } catch (e) { if (k > 5) throw e; await new Promise((r) => setTimeout(r, 400 * (k + 1))); } }
+}
 export async function record(name, { script = SCRIPTS[name], shots = 0, from = [-40, 0, 0] } = {}) {
   const S = g.S, her = g.her, hero = g.hero, V = () => new T.Vector3(), r3 = (v) => [+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)];
   S.paused = true;
@@ -53,7 +57,7 @@ export async function record(name, { script = SCRIPTS[name], shots = 0, from = [
           lamp.position.copy(g.camera.position).add(V().set(0, 1.2, 0)); lamp.updateMatrixWorld();
           g.renderer.render(g.scene, g.camera);
           const blob = await new Promise((res) => g.renderer.domElement.toBlob(res, 'image/jpeg', 0.85));
-          await fetch(`/shot/rv_${name}_${view}_${String(n).padStart(4, '0')}`, { method: 'POST', body: blob });
+          await post(`/shot/rv_${name}_${view}_${String(n).padStart(4, '0')}`, blob);
         }
       }
     }
@@ -61,6 +65,6 @@ export async function record(name, { script = SCRIPTS[name], shots = 0, from = [
   g.keys.clear();
   if (lamp) lamp.position.set(0, -50, 0);
   const rec = { name, fps: 60, joints: JOINTS, marks, frames, tune: g.TUNE };
-  const res = await fetch('/data/' + name, { method: 'POST', body: JSON.stringify(rec) });
+  const res = await post('/data/' + name, JSON.stringify(rec));
   return { name, frames: frames.length, saved: res.status };
 }

@@ -43,7 +43,7 @@ CLIPS = {
     "jump": dict(loop=False, parts=[("16", "16_03", 56, 160)], floor=0.0, arm=0.5, air=(91, 126), marks=dict(deep=76, apex=108)),
     # a running jump over something: the last step, the drive off one foot, knees drawn up at the top, legs let down, and running on.
     # Its flight is used for every jump of hers: a jump straight up from a stand is a stiff pencil in the air, in him as much as in her.
-    "air": dict(loop=False, parts=[("127", "127_25", 22, 100)], floor=0.0, arm=0.4, air=(30, 67), marks=dict(apex=48)),
+    "air": dict(loop=False, parts=[("127", "127_25", 22, 100)], floor=0.0, arm=0.4, air=(30, 67), marks=dict(apex=48, open=55)),   # open: out of the fold, legs coming down, not yet reaching for the floor
     "dash": dict(loop=True, parts=[("127", "127_08", 36, 37)], arm=0.25, hold=True,       # one moment of that stride, held: the back leg long, the front thigh up
                  carry=dict(up=[-0.45, -0.25, -0.86], lo=[-0.55, -0.25, -0.80]), blade=[-0.90, -0.20, 0.38]),
 }
@@ -51,7 +51,7 @@ UP = np.array([0.0, 1.0, 0.0])
 
 
 def part(sub, take, a, b, steady, slowest=0.5, air=None):
-    Q, lens = R.read_all("%s/mocap/cmu%s/%s.asf" % (HERE, sub, sub), "%s/mocap/cmu%s/%s.amc" % (HERE, sub, take))
+    Q, lens, dirs = R.read_all("%s/mocap/cmu%s/%s.asf" % (HERE, sub, sub), "%s/mocap/cmu%s/%s.amc" % (HERE, sub, take))
     k = LEG / (lens["lfemur"] + lens["ltibia"])
     P = np.stack([Q[J[n]] for n in NAMES], axis=1) * k
     floor = np.percentile(np.minimum(P[:, NAMES.index("tol"), 1], P[:, NAMES.index("tor"), 1]), 2)
@@ -84,12 +84,12 @@ def part(sub, take, a, b, steady, slowest=0.5, air=None):
     for s in "lr":
         toe, an = P[:, NAMES.index("to" + s), 1], P[:, NAMES.index("an" + s), 1]
         con[s] = ((toe < 0.045) & (an < np.percentile(an, 3) + 0.07))[a:b + 1]
-    return out, np.maximum(nat[a:b + 1], slowest), con
+    return out, np.maximum(nat[a:b + 1], slowest), con, R.rest_tilt(lens, dirs)
 
 
-def write(name, c, pos, nat, con, source, marks=None):
+def write(name, c, pos, nat, con, source, marks=None, tilt=None):
     out = dict(name=name, fps=60, loop=c["loop"], joints=NAMES, frames=len(pos), speed=round(float(np.mean(nat)), 3),
-               arm=c.get("arm"), carry=c.get("carry"), blade=c.get("blade"), marks=marks or {},
+               arm=c.get("arm"), carry=c.get("carry"), blade=c.get("blade"), marks=marks or {}, tilt=tilt,
                nat=[round(float(x), 3) for x in nat], contact={s: [int(x) for x in con[s]] for s in "lr"},
                pos=[[[round(float(x), 4) for x in j] for j in f] for f in pos], source=source)
     path = "%s/play/clips/real_%s.json" % (HERE, name)
@@ -105,8 +105,9 @@ def build(name):
         nxt[-1] = part(*CLIPS[c["into"]]["parts"][0], steady=True)[0][0] if c.get("into") else parts[-1][0][-1]
     if c.get("hold"):
         nxt = [p[0][-1] for p in parts]
+    tilt = parts[0][3]
     pos, nat, con = [], [], {"l": [], "r": []}
-    for (P, v, k), goal in zip(parts, nxt):
+    for (P, v, k, _), goal in zip(parts, nxt):
         n = len(P) - 1
         ramp = np.linspace(0, 1, n + 1) if c["loop"] else np.clip((np.arange(n + 1) - (n - 18)) / 18, 0, 1)   # a loop's parts are eased over their whole length
         P = P + (goal - P[n])[None] * (ramp * ramp * (3 - 2 * ramp))[:, None, None]
@@ -115,7 +116,7 @@ def build(name):
     marks = {k: v - a for k, v in c.get("marks", {}).items()}
     if c.get("air"):
         marks.update(takeoff=c["air"][0] - a, land=c["air"][1] - a)
-    write(name, c, pos, nat, con, ", ".join("%s.amc frames %d-%d" % (p[1], p[2], p[3]) for p in c["parts"]) + ", Carnegie Mellon motion capture database (mocap.cs.cmu.edu)", marks)
+    write(name, c, pos, nat, con, ", ".join("%s.amc frames %d-%d" % (p[1], p[2], p[3]) for p in c["parts"]) + ", Carnegie Mellon motion capture database (mocap.cs.cmu.edu)", marks, tilt)
 
 
 def slide():

@@ -104,12 +104,22 @@ def read_all(asf, amc):
             Q[n] = Q[par[n]] + M[n] @ b["dir"] * b["len"] * SCALE
         for n in out:
             out[n][fi] = Q[n]
-    return out, {n: b["len"] * SCALE for n, b in bones.items()}
+    return out, {n: b["len"] * SCALE for n, b in bones.items()}, {n: b["dir"] for n, b in bones.items()}
+
+
+def rest_tilt(lens, dirs):
+    """The capture puts the middle of his hip joints forward of straight down from the root of his hips, even standing straight.
+    This is that angle (radians): the line from one to the other tells how far his hips are tipped only once it is taken off."""
+    mid = dirs["lhipjoint"] * lens["lhipjoint"] + dirs["rhipjoint"] * lens["rhipjoint"]
+    fwd = dirs["lfoot"] + dirs["rfoot"]
+    fwd = np.array([fwd[0], 0.0, fwd[2]])
+    return float(math.atan2(mid @ (fwd / np.linalg.norm(fwd)), -mid[1]))
 
 
 def read_real(asf, amc):
     """the same, as the eighteen joints the review draws"""
-    Q, _ = read_all(asf, amc)
+    Q, lens, dirs = read_all(asf, amc)
+    read_real.tilt = rest_tilt(lens, dirs)
     return np.stack([Q[REAL[n]] for n in N], axis=1)
 
 
@@ -122,8 +132,8 @@ def read_ours(path):
 class Motion:
     """joint places through time, with what can be worked out from them"""
 
-    def __init__(self, P, name, fps=60):
-        self.name, self.fps, self.n = name, fps, len(P)
+    def __init__(self, P, name, fps=60, tilt0=0.0):
+        self.name, self.fps, self.n, self.tilt0 = name, fps, len(P), tilt0
         floor = np.percentile(np.minimum(P[:, I["tol"], 1], P[:, I["tor"], 1]), 2)
         P = P.copy()
         P[:, :, 1] -= floor                                           # heights are above the lowest the ball of a foot goes
@@ -156,8 +166,7 @@ class Motion:
 
     def scaled(self, leg):
         k = leg / self.leg
-        m = Motion(self.P * k, self.name, self.fps)
-        return m
+        return Motion(self.P * k, self.name, self.fps, self.tilt0)
 
     def starts(self, s):
         c = self.contact[s]
@@ -212,6 +221,10 @@ def curves(m, a, b):
     c["hips tilt (deg)"], c["shoulders tilt (deg)"] = roll("hpl", "hpr"), roll("shl", "shr")
     sp = P[sl, I["neck"]] - hip
     c["lean forward (deg)"] = np.degrees(np.arctan2(sp @ t, sp[:, 1]))
+    hp = hip - (P[sl, I["hpl"]] + P[sl, I["hpr"]]) / 2                  # from between the hip joints up to the root of the hips
+    c["hips tipped forward (deg)"] = np.degrees(np.arctan2(hp @ t, hp[:, 1]) + m.tilt0)
+    low = P[sl, I["chest"]] - hip
+    c["hollow of the back (deg): chest's lean less hips' tip"] = np.degrees(np.arctan2(low @ t, low[:, 1])) - c["hips tipped forward (deg)"]
     for s, nm in (("l", "left"), ("r", "right")):
         ua = P[sl, I["el" + s]] - P[sl, I["sh" + s]]
         c[nm + " upper arm, forward of down (deg)"] = np.degrees(np.arctan2(ua @ t, -ua[:, 1]))
@@ -241,6 +254,8 @@ def measure(m, a, b):
     for k in ("hips turn (deg)", "shoulders turn (deg)", "shoulders against hips (deg)", "hips tilt (deg)", "shoulders tilt (deg)"):
         d[k.replace(" (deg)", ", range (deg)")] = rng(k)
     d["lean forward, mean (deg)"], d["lean forward, range (deg)"] = float(np.mean(c["lean forward (deg)"])), rng("lean forward (deg)")
+    d["hips tipped forward, mean (deg)"] = float(np.mean(c["hips tipped forward (deg)"]))
+    d["chest's lean less hips' tip, mean (deg): below 0 her back is hollowed, her seat out"] = float(np.mean(c["hollow of the back (deg): chest's lean less hips' tip"]))
     for nm in ("left", "right"):
         d[nm + " arm swing (deg)"] = rng(nm + " upper arm, forward of down (deg)")
         d[nm + " elbow bend, mean (deg)"] = float(np.mean(c[nm + " elbow bend (deg)"]))
@@ -314,7 +329,8 @@ OC, RC = (230, 120, 20), (40, 90, 200)                              # ours, the 
 def cmd_run(ours_path, asf, amc):
     P, rec = read_ours(ours_path)
     o = Motion(P, "ours")
-    r = Motion(read_real(asf, amc), "real").scaled(o.leg)
+    rr = read_real(asf, amc)
+    r = Motion(rr, "real", tilt0=read_real.tilt).scaled(o.leg)
     foot = "l" if len(r.strides("l")) >= len(r.strides("r")) else "r"        # whichever foot the real take holds whole strides of
     so, sr = o.strides(foot), r.strides(foot)
     if not so or not sr:

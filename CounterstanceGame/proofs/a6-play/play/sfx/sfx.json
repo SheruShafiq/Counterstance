@@ -54,6 +54,34 @@
   "thud_1.wav",
   "thud_2.wav"
  ],
+ "jump": [
+  "jump_0.wav",
+  "jump_1.wav"
+ ],
+ "land": [
+  "land_0.wav",
+  "land_1.wav",
+  "land_2.wav"
+ ],
+ "dashgo": [
+  "dashgo_0.wav",
+  "dashgo_1.wav"
+ ],
+ "airjump": [
+  "airjump_0.wav",
+  "airjump_1.wav"
+ ],
+ "rush": [
+  "rush_0.wav",
+  "rush_1.wav"
+ ],
+ "stepfast": [
+  "stepfast_0.wav",
+  "stepfast_2.wav"
+ ],
+ "slide": [
+  "slide_0.wav"
+ ],
  "air": [
   "air_0.wav",
   "air_1.wav"

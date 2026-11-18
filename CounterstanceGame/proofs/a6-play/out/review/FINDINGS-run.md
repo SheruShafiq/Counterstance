@@ -70,3 +70,20 @@ Still open, by the review's own account:
   on the spot: there is no capture of a person reversing at a run.
 - The stop is a man slowing down: soft. It has no hard brake in it.
 - None of this says how it feels.
+
+---
+
+# What the review missed (2026-11-18, the user's verdict after playing)
+
+The user: "She really has butt out during any kind of run" and "The turns during movement are a bit \"slidy\"". Neither was in
+the review's list. Claude had looked at the side pictures of the run and not seen the first; the second had no stretch of play
+recorded for it at all. Both now have a measure, and the movement as it was fails both:
+
+| | as it was | now | real |
+|---|---|---|---|
+| hips tipped forward in the run (`review.py run`) | 20.7 degrees | 2.1 | 6.4 |
+| chest's lean less hips' tip (below 0: a hollow back, the seat out) | -5.5 | +1.2 | +5.3 |
+| a planted foot's slide in a hard turn (`turn_check.py`) | 13.4 cm (31.9 at worst) | 4.3 (8.5) | |
+| travel off the way she faces in a turn | 11 degrees (48 at worst) | 0 | |
+
+The rule this leaves: when the user catches a fault the review did not, the review gets a measure for it the same day.

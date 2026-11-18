@@ -42,6 +42,14 @@ SOUNDS = {
     "red": ("A deep dark sub bass swell, a low ominous breath swelling quickly and stopping, short, no music, no voice", 0.7, 2, dict(on=0.02, lead=0.02, keep=0.6)),
     "release": ("A water balloon bursting: a sudden wet splash and spray of water slapping onto a hard floor, then a few heavy drips" + DRY, 1.8, 3, dict(lead=0.01, keep=1.6)),
     "thud": ("A heavy body collapsing onto a concrete floor: one dull heavy thud with a rustle of cloth" + DRY, 0.9, 3, dict(lead=0.006, keep=0.7)),
+    # the rest of her movement (2026-11-18): the sounds above were made for a run and a fight, and fell apart on these
+    "jump": ("A quick athletic jump take-off: two boots pushing hard off gritty concrete with a sharp rustle of cloth, very short" + DRY, 0.6, 2, dict(lead=0.006, keep=0.4)),
+    "land": ("Landing on both feet on concrete after a jump: one firm double thump of boots and cloth settling, short" + DRY, 0.7, 3, dict(lead=0.005, keep=0.5)),
+    "dashgo": ("A sudden very fast dash: a sharp airy burst and a snap of cloth rushing past, very short, no impact, no music, no voice", 0.6, 2, dict(on=0.02, lead=0.01, keep=0.45)),
+    "airjump": ("A short soft burst of air and a snap of cloth, like kicking off in mid air, very short, no impact, no music, no voice", 0.5, 2, dict(on=0.02, lead=0.01, keep=0.35)),
+    "rush": ("A powerful burst into a sprint: a deep punch of air and a rushing whoosh that trails away, no music, no voice", 1.2, 2, dict(on=0.02, lead=0.01, keep=1.0)),
+    "stepfast": ("One single light quick footstep of a boot on gritty concrete at a sprint, very short" + DRY, 0.5, 3, dict(lead=0.003, keep=0.14)),
+    "slide": ("Sliding along gritty concrete on cloth and a boot: one long steady even scrape, no bumps, no music, no voice", 3.0, 2, dict(loop=True)),
     "air": ("Steady wind rushing past the ears while sprinting, a soft even airy rush, no gusts, no music, no voice", 4.0, 2, dict(loop=True)),
 }
 
@@ -110,7 +118,7 @@ def safe(name, take):
         return one(name, take)
     except urllib.error.HTTPError as e:                                # 422 with "content_policy_violation": the checker refused the words
         return "%s take %d: FAILED (%d %s)" % (name, take, e.code, e.read().decode(errors="replace")[:160])
-    except (urllib.error.URLError, subprocess.CalledProcessError, KeyError) as e:
+    except (OSError, subprocess.CalledProcessError, KeyError) as e:   # a dropped line: run make again, it only makes what is missing
         return "%s take %d: FAILED (%s)" % (name, take, type(e).__name__)
 
 

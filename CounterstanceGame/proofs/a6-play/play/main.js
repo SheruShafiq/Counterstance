@@ -21,7 +21,7 @@ const Q = new URLSearchParams(location.search);
 const TUNE = { camDist: 4.2, camSide: 0.55, camAim: 1.35, fov: 58, turn: 14, accel: 40, reach: 2.4, hitstop: 0.09, lunge: 0.5, runSpeed: 4.4,
                killGap: 1.35, killRange: 3.6, killFov: 36,
                burst: 0.3, burstTime: 0.3, stopTime: 0.22, stopFrom: 2.6, pivotTime: 0.14, turnBrake: 0.1, turnRound: 0.16,
-               sprintSpeed: 6.4, rush: 5.2, rushBleed: 1.5, jumpV: 10, doubleV: 12, gravity: 30, jumpLaunch: 0.06, airAccel: 18,
+               sprintSpeed: 6.4, rush: 5.2, rushBleed: 1.5, jumpV: 10, doubleV: 12, gravity: 30, jumpLaunch: 0.016, airAccel: 18,
                dashSpeed: 20, dashTime: 0.15, dashCool: 0.28, slideBoost: 3.2, slideCap: 8.5, slideMin: 2.4, slideEnd: 2.0, slideDrag: 0.9, camLag: 9, runFov: 4 };
 // the kill's film frames after the coil, as the judged video ran them but shorter (that one: 1, 1, 11, 1, 7, 22, 1)
 const BEATS = [['streak', 1], ['invert', 1], ['hold', 5], ['dark', 1], ['strobe', 4], ['red', 8], ['cutline', 1]];
@@ -317,7 +317,7 @@ function nextFoot() {                                                // which of
 function footfall(bone) {
   const k = Math.min(1.2, S.vel.length() / TUNE.runSpeed);
   puff(world(bone).setY(0), 0.3 * k, 0.1);
-  sound.step(k);
+  sound.step(k, S.sprint);
   life.onStep();
 }
 function pushOff(fade = 0.09) {                                       // into the run: on a foot that has just come down, with a burst of speed
@@ -334,7 +334,7 @@ function leanStep(dt) {                                               // forward
   S.speedWas = v; S.yawWas = S.yaw;
   const pitch = run || (S.state === 'stop' && meta.stop.real) ? (meta.run.real ? Math.max(-0.08, Math.min(0.09, acc * 0.005)) : 0.08 * Math.max(0, v) / TUNE.runSpeed + Math.max(-0.1, Math.min(0.2, acc * 0.012))) : 0;   // a real run, and a real start, have their own lean
   const roll = run ? Math.max(-0.3, Math.min(0.3, -rate * v * 0.012)) : 0;
-  const lean = pitch + (S.state === 'dash' ? 0.2 : 0) + (S.sprint && run ? 0.05 + 0.12 * S.charge : 0);   // a dash and a coiling rush lean further
+  const lean = pitch + (S.state === 'dash' ? 0.2 : 0) + (S.sprint && run ? 0.05 + 0.12 * S.charge : 0) + (S.air && S.vy < 0 ? -0.3 : 0);   // a dash and a coiling rush lean further
   S.pitchV += (121 * (lean - S.pitch) - 11 * S.pitchV) * d; S.pitch += S.pitchV * d;      // on springs, so she swings a little past and settles
   S.rollV += (100 * (roll - S.roll) - 10 * S.rollV) * d; S.roll += S.rollV * d;
   S.speedK += (Math.min(2.6, S.vel.length() / TUNE.runSpeed) - S.speedK) * Math.min(1, 4 * dt);
@@ -481,22 +481,24 @@ function beginStop(v) {
   S.stopRate = Math.max(1.3, Math.min(2.2, v / meta.stop.play.nat[0]));
 }
 function startJump() {                                                // Space down: she sinks; she leaves when it is let go (held, the jump is charged)
-  const running = S.vel.length() > 2.2;                               // at a run there is no sinking: one last step and a drive off one foot
+  const running = S.vel.length() > 2.2 || S.move.lengthSq() > 0.04;   // at a run, or with a direction held, there is no sinking: one last step and a drive off one foot
   S.jump = { phase: running ? 'launch' : 'coil', run: running, hold: 0, c: 0, v0: 0, ct: 0, t: 0, f: meta.air.marks.takeoff };
   enter('jump', 0.07);
   if (running) { her.cur = 'air'; her.curT = 0; }
 }
 function takeoff(v, keep) {
   const J = S.jump || (S.jump = { c: 0 });
-  J.phase = 'air'; J.v0 = v; J.f = meta.air.marks.takeoff;
-  if (her.cur !== 'air') { her.enter('air', 0.12); her.curT = J.f / meta.air.fps; }   // every flight is the running jump's: knees up at the top, legs let down
+  J.phase = 'air'; J.v0 = v; J.f = meta.air.marks.takeoff; J.second = !!keep;
+  if (keep) { J.f = meta.jump.marks.takeoff; her.enter('jump', 0.09); her.curT = J.f / meta.jump.fps; }   // the second jump: out of the tuck she snaps long and straight, as a man does going straight up
+  else if (her.cur !== 'air') { her.enter('air', 0.12); her.curT = J.f / meta.air.fps; }   // a first flight is the running jump's: knees up at the top, legs let down
   S.air = true; S.vy = v;
   if (!keep) { S.airJumps = 0; S.airDash = 0; }
-  sound.push(1.1); puff(hero.position, 0.9); puff(hero.position.clone().addScaledVector(fwd(), -0.2), 0.7);
+  if (keep) sound.airJump(); else sound.jump();
+  puff(hero.position, 0.9); puff(hero.position.clone().addScaledVector(fwd(), -0.2), 0.7);
 }
 function land() {
+  sound.land(Math.min(1.3, 0.5 - S.vy / 20));                         // harder the faster she came down
   S.y = 0; S.air = false; S.vy = 0;
-  sound.thud(0.55); sound.step(1.2);
   for (let k = 0; k < 4; k++) puff(hero.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0, (Math.random() - 0.5) * 0.6)), 0.8);
   if (S.state !== 'jump') return;
   if (S.move.lengthSq() > 0.04 && S.vel.length() > 2) return intoRun(0.16);   // she lands running
@@ -508,7 +510,7 @@ function startDash() {
   S.dash = { t: 0, dir, pre: S.vel.length(), air: S.air };
   S.yaw = yawOf(dir); S.cool = TUNE.dashCool + TUNE.dashTime; S.vy = 0;
   enter('dash', 0.045);
-  sound.push(1.2); sound.whoosh(0.7);
+  sound.dash();
   for (let k = 0; k < 3; k++) puff(hero.position.clone().addScaledVector(dir, -0.2 * k), 0.8);
 }
 function startSlide() {
@@ -531,7 +533,7 @@ function moreMoves(dt, input, moving) {                               // true wh
       if (!input.jumpHeld) { J.phase = 'launch'; J.t = 0; }
     } else if (J.phase === 'launch') {                                // the drive up: his, done in a twentieth of the time
       J.t += dt;
-      const u = Math.min(1, J.t / TUNE.jumpLaunch);
+      const u = Math.min(1, J.t / (J.run ? TUNE.jumpLaunch : 0.016));   // from a stand she has already sunk: she leaves on the next picture
       her.curT = J.run ? u * ma.takeoff / fps : J.ct + (mk.takeoff / fps - J.ct) * u * u;   // at a run: his last step and drive
       if (u >= 1) takeoff(TUNE.jumpV * (1 + 0.35 * J.c) * (S.sprint ? 1.15 : 1));
     } else {                                                          // in the air
@@ -543,12 +545,18 @@ function moreMoves(dt, input, moving) {                               // true wh
       }
       if (input.jump && S.airJumps < 1) {                             // the second jump: straight up off nothing, and round to where the stick points
         S.airJumps++;
-        if (moving) { S.vel.copy(S.move).setLength(Math.max(S.vel.length(), 0.9 * TUNE.runSpeed)); S.yaw = yawOf(S.move); }
+        if (moving) S.vel.copy(S.move).setLength(Math.max(S.vel.length(), 0.9 * TUNE.runSpeed));   // she comes round to it in the air; she is not snapped round
         takeoff(TUNE.doubleV, true);
       }
       if (input.back && S.airDash < 1 && S.cool <= 0) { S.airDash++; startDash(); return true; }
       // which moment of his flight she is in goes by how fast she is rising or falling, so any height of jump fits
-      const f = S.vy > 0 ? ma.takeoff + (ma.apex - ma.takeoff) * clamp(1 - S.vy / J.v0) : ma.apex + (ma.land - 2 - ma.apex) * clamp(-S.vy / (TUNE.jumpV * 1.1));
+      if (J.second && S.vy < 1.5) { J.second = false; J.f = ma.apex; her.enter('air', 0.22); }   // at the top she folds again, and comes down as from any jump
+      // Falling: first she opens out of the fold; she only reaches for the floor in the last sixth of a second before it, however
+      // far she has to fall. (Going by her speed alone, a long fall was spent held in the reach, bent over like a bow.)
+      const gFall = TUNE.gravity * 1.3, toFloor = S.vy >= 0 ? 9 : (S.vy + Math.sqrt(S.vy * S.vy + 2 * gFall * Math.max(0, S.y))) / gFall;
+      const open = ma.apex + ((ma.open ?? ma.apex + 7) - ma.apex) * clamp(-S.vy / (0.5 * TUNE.jumpV)), reach = clamp(1 - toFloor / 0.17);
+      const f = J.second ? mk.takeoff + (mk.apex - mk.takeoff) * clamp(1 - S.vy / J.v0)
+        : S.vy > 0 ? ma.takeoff + (ma.apex - ma.takeoff) * clamp(1 - S.vy / J.v0) : open + (ma.land - 2 - open) * reach * reach * (3 - 2 * reach);
       J.f += (f - J.f) * Math.min(1, 16 * dt);
       her.curT = J.f / fps;
     }
@@ -585,7 +593,6 @@ function moreMoves(dt, input, moving) {                               // true wh
     if (moving) S.yaw = turn(S.yaw, yawOf(S.move), 0.9 * dt);
     S.vel.copy(fwd()).multiplyScalar(Math.max(0, v));
     if (Math.random() < 0.8) puff(hero.position.clone().addScaledVector(fwd(), 0.5), 0.35 + 0.08 * v, 0.2);
-    if (S.t % 0.35 < dt) sound.skid(0.5 + 0.06 * v);
     if (input.jump) { S.vel.setLength(Math.max(1.05 * v, 1.25 * TUNE.runSpeed)); enter('jump', 0.1); her.cur = 'air'; S.jump = { c: 0 }; takeoff(TUNE.jumpV * 1.05); return true; }
     if (input.attack) { startCut('slash1'); return true; }
     if (input.back && S.cool <= 0) { startDash(); return true; }
@@ -598,7 +605,7 @@ function moreMoves(dt, input, moving) {                               // true wh
   return false;
 }
 function update(dt, input) {
-  const m = meta[S.state];
+  const m = meta[S.state], yawWas = S.yaw;
   S.t += dt;
   const tWas = her.curT;
   const mc = meta[her.cur], pace = mc.play?.nat ? mc.play.nat[Math.min(mc.play.nat.length - 1, Math.floor(her.clock(her.cur, her.curT) * mc.fps))] : mc.play?.speed;
@@ -623,7 +630,7 @@ function update(dt, input) {
         if (held <= 0.15 && moving && S.cool <= 0) return startDash();
         if (c > 0) {                                                  // the break: she explodes forward, and it bleeds away slowly
           S.vel.copy(fwd()).multiplyScalar(Math.max(S.vel.length(), TUNE.sprintSpeed + TUNE.rush * (0.25 + 0.75 * c)));
-          S.fovKick = 1; sound.push(1.3); sound.whoosh(1.1);
+          S.fovKick = 1; sound.rush();
           for (let k = 0; k < 5; k++) puff(hero.position.clone().addScaledVector(fwd(), -0.3 * k), 1);
         }
       }
@@ -661,7 +668,8 @@ function update(dt, input) {
       const top = speed * Math.min(1, S.move.length()) * (piv ? 0.25 : 1 + TUNE.burst * S.burst / TUNE.burstTime);
       const vNow = S.vel.length();
       if (vNow > top + 0.3 && !piv) S.vel.copy(fwd()).multiplyScalar(Math.max(top, vNow - TUNE.rushBleed * dt));   // speed above her gait (a rush) is kept, and only bleeds away
-      else S.vel.lerp(fwd().multiplyScalar(top), Math.min(1, TUNE.accel * (S.burst > 0 && !meta.run.real ? 2 : 1) * dt / speed));   // off a start she is quicker than her run, then settles to it
+      else if (meta.run.real) S.vel.copy(fwd()).multiplyScalar(vNow + (top - vNow) * Math.min(1, TUNE.accel * dt / speed));   // she goes the way she faces: no drifting sideways through a turn
+      else S.vel.lerp(fwd().multiplyScalar(top), Math.min(1, TUNE.accel * (S.burst > 0 ? 2 : 1) * dt / speed));   // off a start she is quicker than her run, then settles to it
     } else {
       S.idleFor += dt; S.pivot = 0; S.burst = 0;
       const v = S.vel.length();
@@ -738,6 +746,14 @@ function update(dt, input) {
     S.vy -= TUNE.gravity * (S.vy < 0 ? 1.3 : 1) * (Math.abs(S.vy) < 2.2 ? 0.72 : 1) * dt;
     S.y += S.vy * dt;
     if (S.y <= 0 && S.vy < 0) land();
+  }
+  const turned = Math.atan2(Math.sin(S.yaw - yawWas), Math.cos(S.yaw - yawWas)), mt = meta[her.cur];
+  if (Math.abs(turned) > 1e-4 && mt?.contact && !S.air && (S.state === 'run' || S.state === 'stop')) {   // a turn swings her about the foot that is on the ground, so that foot does not slide
+    const i = Math.min(mt.frames - 1, Math.floor(her.clock(her.cur, her.curT) * mt.fps)), side = mt.contact.l[i] ? 'l' : mt.contact.r[i] ? 'r' : null;
+    if (side) {
+      const foot = world(her.bones['ball_' + side]), rel = hero.position.clone().sub(foot).setY(0).applyAxisAngle(new THREE.Vector3(0, 1, 0), turned);
+      hero.position.x = foot.x + rel.x; hero.position.z = foot.z + rel.z;
+    }
   }
   hero.position.addScaledVector(S.vel, dt);
   hero.position.y = S.y + (S.state === 'dash' && !S.air ? 0.04 : 0);
@@ -984,6 +1000,7 @@ function tick(dt) {                                                  // one step
   if (solo) { const A = solo.startsWith('him_') ? foe : her; A.curT += dt; if (!meta[solo].loop && A.curT > (meta[solo].frames + 20) / meta[solo].fps) A.curT = 0; }
   else if (S.hitstop > 0) S.hitstop -= dt;                            // the world holds for a moment when a cut lands
   else { update(dt, input); updateFoe(dt); leanStep(dt); }
+  sound.slide(S.state === 'slide' ? Math.min(1, 0.25 + S.vel.length() / 7) : 0);
   sound.air(S.state === 'run' || S.state === 'stop' ? Math.min(1, S.vel.length() / TUNE.runSpeed) : 0);
   hero.rotation.y = S.yaw;
   foe.root.rotation.y = F.yaw;

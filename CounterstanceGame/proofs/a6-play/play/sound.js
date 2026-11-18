@@ -125,8 +125,38 @@ export class Sound {
     this.noise(t + 0.05, 0.25, 'bandpass', 2600, 1400, 2, [[0.01, 0.25], [0.25, 0.001]]);
     for (let k = 0; k < 9; k++) this.noise(t + 0.2 + k * 0.05 + Math.random() * 0.04, 0.02, 'bandpass', 900 + Math.random() * 1600, 800, 2, [[0.002, 0.12], [0.02, 0.001]]);
   }
-  step(k = 1) {                                                        // a foot coming down at a run: the weight, the sole on the grit
-    if (!this.ok || this.take('step', 0.42 * k * (0.85 + Math.random() * 0.3), { vary: 0.08 })) return;
+  // --- the rest of her movement: each has takes of its own; without them, the nearest of the made sounds ------------------
+  jump() { if (this.ok && !this.take('jump', 0.7)) this.push(1.1); }
+  airJump() { if (this.ok && !this.take('airjump', 0.65)) this.push(0.8); }
+  land(k = 1) { if (!this.ok || this.take('land', Math.min(1, 0.75 * k))) return; this.thud(0.55 * k); this.step(1.2); }
+  dash() { if (!this.ok || this.take('dashgo', 0.7)) return; this.push(1.2); this.whoosh(0.7); }
+  rush() { if (!this.ok || this.take('rush', 0.9)) return; this.push(1.3); this.whoosh(1.1); }
+  slide(k) {                                                           // the scrape of a slide: a bed that is there only while she slides, louder the faster
+    if (!this.ctx) return;
+    const taken = this.set === 'fal' && this.takes.slide && this.takes.slide.length;
+    if (!this.slideG) {
+      const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter();
+      this.slideG = c.createGain(); this.slideG.gain.value = 0;
+      s.buffer = this.noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.6;
+      s.connect(f); f.connect(this.slideG); this.slideG.connect(this.out); s.start();
+    }
+    if (taken && !this.slideT) {
+      const c = this.ctx, s = c.createBufferSource();
+      this.slideT = c.createGain(); this.slideT.gain.value = 0;
+      s.buffer = this.takes.slide[0]; s.loop = true;
+      s.connect(this.slideT); this.slideT.connect(this.out); s.start();
+    }
+    const on = this.muted ? 0 : k;
+    this.slideG.gain.setTargetAtTime(taken ? 0 : 0.16 * on, this.ctx.currentTime, 0.05);
+    if (this.slideT) this.slideT.gain.setTargetAtTime(taken ? 0.7 * on : 0, this.ctx.currentTime, 0.05);
+  }
+  step(k = 1, fast = false) {                                          // a foot coming down at a run: the weight, the sole on the grit
+    if (!this.ok) return;
+    const now = this.ctx.currentTime;
+    if (now - (this.stepAt || 0) < 0.085) return;                      // feet that come down faster than that are one blur of sound: let some go
+    this.stepAt = now;
+    if (fast && this.take('stepfast', 0.36 * k * (0.85 + Math.random() * 0.3), { vary: 0.08 })) return;
+    if (this.take('step', 0.42 * k * (0.85 + Math.random() * 0.3), { vary: 0.08 })) return;
     const t = this.ctx.currentTime, p = 0.9 + Math.random() * 0.2;
     this.tone(t, 0.07, 'sine', 105 * p, 52, [[0.004, 0.34 * k], [0.07, 0.001]]);
     this.noise(t, 0.06, 'bandpass', 1500 * p, 600, 1.1, [[0.003, 0.2 * k], [0.06, 0.001]]);
