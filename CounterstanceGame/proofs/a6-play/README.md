@@ -389,3 +389,32 @@ Eight faults, each with a number beside a real body's. Whether they are the faul
 
 Known: the real take holds one clean stride, of one man, jogging without a sword. Foot contact is read from height alone. The
 "falls like a real body" measure is too blunt to trust yet (it gives the real one -0.4 g, not -1). It says nothing about feel.
+
+## The movement from real strides (2026-11-18, at the user's "Yes, fix them")
+
+The user had agreed the review's eight faults were the ones they saw. Fixed by replacing what the movement is made of, then
+checked with the review until its own numbers sat beside a real runner's (`out/review/FINDINGS-run.md`, second half).
+
+- **The cause of the bounce:** the first run was a jog capture (its own speed 3.3 m/s) pushed through a physical body and
+  played a third too fast, with the sword arm held still by choice. A jog's bounce at a run's speed.
+- **`tools/real_clip.py`** cuts stretches of real takes on a foot coming down and writes every joint's place, scaled to her
+  leg length, about a point travelling evenly with her: `play/clips/real_run.json` (two different strides of a steady run,
+  `16_45` and `16_46`, 3.9 and 4.0 m/s, joined into one loop), `real_start.json` (`16_55`: his own first steps from nearly a stand
+  up to a run) and `real_stop.json` (`16_57`: the end of a run to a stand). More takes fetched for it (kept out of git):
+  `16_45.amc` 107,464 bytes, `16_46.amc` 108,057, `16_56.amc` 134,838, `16_36.amc` 150,705.
+- **`play/realclip.js`** fits her skeleton to those places when the page loads and hands back an ordinary clip: hips and chest
+  turned the way his face and lean, each limb bone pointed the way his points, feet level on the floor. Her sword arm is a
+  carry (low at her side, blade trailing) with 45% of his arm's swing laid over it; in the stop, 20%.
+- **In `play/main.js`:** the legs keep pace with the ground by each frame's own speed (so a start's slow first steps and the
+  run's fast ones both hold the floor); a start plays his first steps and hands over to the run on the foot they end on; a stop
+  plays his last steps from whichever foot of hers is about to come down (the capture, or its mirror) and she is moved at the
+  speed those steps were taken at; a hard turn back is his braking step, then a turn eased over 0.16 s while she drops into the
+  start, then the start. The lean the page used to add in a run is off (the capture has its own); the two-handed hold no longer
+  switches on in a run (a real run brings her hands near each other).
+- `?oldrun=1` on the address plays the first run, stop and turn, to see one beside the other.
+
+Checked: the review beside a real steady run (table, strip, arcs, graphs), the start, stop and turn on a timeline and in
+pictures (`out/movement2_sheet.jpg`), the whole fight (run, cut, cut, kill), and 40 seconds of random keys with nothing broken.
+**Not seen in motion, and nothing here says how it feels.** Three things changed that the user will feel: full speed comes in
+0.13 s instead of 0.07, a stop takes 0.48 s and 0.9 m instead of 0.23 s and 0.6 m (any key cuts it short), and a hard turn back
+takes 0.4 s to full speed the other way instead of 0.22.

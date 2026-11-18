@@ -37,3 +37,36 @@ The real one is a man jogging without a sword, and one stride of him: a measure 
 
 Whether it feels good in the hand. A real stop of 1.4 s would feel slow in a game; the fault is not that ours is fast but that
 her body shows none of the force a fast stop takes.
+
+---
+
+# After the fix (2026-11-18, at the user's "Yes, fix them")
+
+**A correction to finding 1 first.** The "real" stride it was measured against (`16_55`) turned out to be a man still gathering
+speed from a stand, whose hips hardly bounce. A steady run of his (`16_45`) bounces 7 cm, not 4. So "she bounces twice what a
+real runner does" was overstated. What was true: the old run was a jog (its own speed 3.3 m/s) played a third too fast.
+
+Measured again the same way, beside his steady run (`table_run_vs_16_45.md`, `strip_`, `arcs_`, `graphs_`, `time_loco`, `stop_`):
+
+| | before | now | real |
+|---|---|---|---|
+| stride, in leg lengths | 3.1 | 3.2 to 3.3 | 3.3 |
+| a foot on the ground, share of a stride | 19% | 21% | 24% |
+| hips rise and fall | 9.2 cm | 7.6 cm | 7.2 cm |
+| heels kick up to | 60 cm | 42 to 48 cm | 39 to 46 cm |
+| left elbow opens and closes | 12 degrees | 40 to 47 | 40 |
+| sword arm: bend, and how much it opens and closes | 25, 14 | 57, 15 | (118, 38: his free arm) |
+| a planted foot slides, per step | 11 cm | 4 cm | 3 to 5 cm (the capture's noise) |
+| stride to stride | one stride, repeated | two different real strides, and a real start before them | |
+| standing to nine tenths of full speed | 0.07 s | 0.13 s, in a real runner's first driving steps | 1.2 s |
+| a stop from a run | 0.23 s, one footfall, then frozen | 0.48 s and 0.9 m, in real short steps that settle | 1.4 s, 1.9 m |
+| hard turn back: hardest jolt | 345 m/s2 | 307 | |
+
+Still open, by the review's own account:
+- Her trunk still rocks less than his through a stride (lean changes 5 to 7 degrees; his 10).
+- The sword arm is alive but quiet: by choice (a carry, with 45% of his arm's swing), not measured against anything.
+- An arm still brushes her chest in the run (up to 4 to 6 cm against the rough stand-in for her chest; not visible in the stills).
+- The turn back is a real braking step, then a turn on the spot in 0.16 s, then a real start. The turn itself is still a turn
+  on the spot: there is no capture of a person reversing at a run.
+- The stop is a man slowing down: soft. It has no hard brake in it.
+- None of this says how it feels.

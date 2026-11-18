@@ -53,6 +53,7 @@ class Hand {
     this.cur = Float32Array.from(SHAPES.relax);
     // Where the handle runs through this hand when it holds the sword: measured on the right hand, mirrored for the left.
     const u = new THREE.Vector3(0, 0, -1).applyQuaternion(sword.quaternion).normalize(), o = sword.position.clone();
+    this.blade0 = u.clone();                                          // the way the blade points in this hand as the model seats it (realclip.js aims it)
     if (side === 'l') { o.x = -o.x; u.x = -u.x; }
     this.wrist = turn(Z, this.s * TURN);
     this.palm = o; this.along = u.applyQuaternion(this.wrist.clone().invert());
@@ -314,7 +315,7 @@ export class Hands {
     this.r.turnWrist(1);
     this.r.set(held ? this.r.grip : SHAPES[right || 'relax'], k);
     let w = 0, th = 0; this.can = 1;
-    if (held) {                                                       // the left hand closes as its palm comes to its place on the handle
+    if (held && !this.oneHand) {                                      // the left hand closes as its palm comes to its place on the handle (never while she runs: oneHand)
       this.r.hand.updateWorldMatrix(true, false); this.l.hand.updateWorldMatrix(true, false);
       this.a.copy(this.r.palm).addScaledVector(this.r.along, LEFT_AT).applyMatrix4(this.r.hand.matrixWorld);
       this.b.copy(this.l.palm).applyMatrix4(this.l.hand.matrixWorld);

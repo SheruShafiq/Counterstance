@@ -69,7 +69,8 @@ export class Life {
     if (this.wRun > 0.01) {
       const w = this.wRun, L = this.B.foot_l.getWorldPosition(V()), R = this.B.foot_r.getWorldPosition(V());
       const stride = clamp(L.sub(R).dot(f) / 0.8, -1, 1);                // +1: left foot forward, so the right arm goes forward
-      this.turn('upperarm_r', r, 0.17 * stride * w); this.turn('lowerarm_r', r, 0.12 * stride * w);
+      const sw = s.armSwing ?? 1;                                       // a clip from a real capture swings the sword arm itself
+      this.turn('upperarm_r', r, 0.17 * stride * w * sw); this.turn('lowerarm_r', r, 0.12 * stride * w * sw);
       this.turn('spine_03', UP, (this.vary.twist + 0.03 * wave(this.t, 0.9, 1.7, 0.5)) * w);
       this.turn('spine_02', f, this.vary.dip * w);
       this.turn('upperarm_l', r, this.vary.arm * w);

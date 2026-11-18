@@ -47,8 +47,8 @@ def euler(x, y, z):
     return rot("z", z) @ rot("y", y) @ rot("x", x)
 
 
-def read_real(asf, amc):
-    """a capture from Carnegie Mellon's database, as joint places 60 times a second, Y up, metres"""
+def read_all(asf, amc):
+    """a capture from Carnegie Mellon's database: where every bone ends, 60 times a second, Y up, metres; and the bones' lengths"""
     bones, par, sec, cur = {}, {}, None, None
     for line in open(asf):
         t = line.split()
@@ -91,7 +91,7 @@ def read_real(asf, amc):
             takes.append(f)
         elif f is not None:
             f[t[0]] = list(map(float, t[1:]))
-    P = np.zeros((len(takes[::2]), len(N), 3))
+    out = {n: np.zeros((len(takes[::2]), 3)) for n in ["root"] + order}
     for fi, fr in enumerate(takes[::2]):                              # 120 a second to 60
         r = fr["root"]
         M, Q = {"root": euler(*r[3:6])}, {"root": np.array(r[0:3]) * SCALE}
@@ -101,9 +101,15 @@ def read_real(asf, amc):
                 a[k] = v
             M[n] = M[par[n]] @ b["C"] @ euler(a["rx"], a["ry"], a["rz"]) @ b["C"].T
             Q[n] = Q[par[n]] + M[n] @ b["dir"] * b["len"] * SCALE
-        for n in N:
-            P[fi, I[n]] = Q[REAL[n]]
-    return P
+        for n in out:
+            out[n][fi] = Q[n]
+    return out, {n: b["len"] * SCALE for n, b in bones.items()}
+
+
+def read_real(asf, amc):
+    """the same, as the eighteen joints the review draws"""
+    Q, _ = read_all(asf, amc)
+    return np.stack([Q[REAL[n]] for n in N], axis=1)
 
 
 def read_ours(path):
@@ -156,9 +162,9 @@ class Motion:
         c = self.contact[s]
         return [i for i in range(1, self.n) if c[i] and not c[i - 1]]
 
-    def strides(self):
-        """left foot down to left foot down, at a steady run"""
-        st = self.starts("l")
+    def strides(self, foot="l"):
+        """one foot down to the same foot down again, at a steady run"""
+        st = self.starts(foot)
         out = [(a, b) for a, b in zip(st, st[1:]) if 12 < b - a < 80]
         if not out:
             return []
@@ -308,7 +314,8 @@ def cmd_run(ours_path, asf, amc):
     P, rec = read_ours(ours_path)
     o = Motion(P, "ours")
     r = Motion(read_real(asf, amc), "real").scaled(o.leg)
-    so, sr = o.strides(), r.strides()
+    foot = "l" if len(r.strides("l")) >= len(r.strides("r")) else "r"        # whichever foot the real take holds whole strides of
+    so, sr = o.strides(foot), r.strides(foot)
     if not so or not sr:
         sys.exit("no steady strides found: ours %d, real %d" % (len(so), len(sr)))
     tag = os.path.splitext(os.path.basename(ours_path))[0] + "_vs_" + os.path.splitext(os.path.basename(amc))[0]
@@ -327,7 +334,7 @@ def cmd_run(ours_path, asf, amc):
                 dr.rectangle([90 + c * CW + 20, y + 4, 90 + c * CW + 60, y + 9], fill=COL[1])
             if m.contact["r"][i]:
                 dr.rectangle([90 + c * CW + 90, y + 4, 90 + c * CW + 130, y + 9], fill=COL[2])
-    dr.text((90, im.height - 22), "One stride, left foot down to left foot down, 16 moments. Bars under a figure: that foot is on the ground (blue her left, red her right).", fill=(0, 0, 0), font=SMALL)
+    dr.text((90, im.height - 22), "One stride, one foot down to the same foot down again, 16 moments. Bars under a figure: that foot is on the ground (blue her left, red her right).", fill=(0, 0, 0), font=SMALL)
     im.save(os.path.join(OUT, "strip_%s.png" % tag))
     # 2. arcs: the paths of hands, elbows, knees, feet and head about the hips, every frame a dot
     K2, W = 300, 420

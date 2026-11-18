@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
 import { Fx } from './fx.js';
 import { Sound } from './sound.js';
+import { realClip, mirrored } from './realclip.js';
 import { Hands } from './hands.js';
 import { Soft } from './soft.js';
 import { Life } from './life.js';
@@ -19,7 +20,7 @@ const HIS_CLIPS = ['him_idle', 'him_recoil1', 'him_recoil2', 'him_fall', 'him_kn
 const Q = new URLSearchParams(location.search);
 const TUNE = { camDist: 4.2, camSide: 0.55, camAim: 1.35, fov: 58, turn: 14, accel: 40, reach: 2.4, hitstop: 0.09, lunge: 0.5, runSpeed: 4.4,
                killGap: 1.35, killRange: 3.6, killFov: 36,
-               burst: 0.3, burstTime: 0.3, stopTime: 0.22, stopFrom: 2.6, pivotTime: 0.14, camLag: 9, runFov: 4 };
+               burst: 0.3, burstTime: 0.3, stopTime: 0.22, stopFrom: 2.6, pivotTime: 0.14, turnBrake: 0.1, turnRound: 0.16, camLag: 9, runFov: 4 };
 // the kill's film frames after the coil, as the judged video ran them but shorter (that one: 1, 1, 11, 1, 7, 22, 1)
 const BEATS = [['streak', 1], ['invert', 1], ['hold', 5], ['dark', 1], ['strobe', 4], ['red', 8], ['cutline', 1]];
 const FILM_TOTAL = BEATS.reduce((a, b) => a + b[1], 0);
@@ -244,8 +245,21 @@ async function boot() {
     A.add(name, tidy(g.animations[0], name));
     if (m.stroke) buildStroke(name, m.stroke);
   }
+  // Her run and her start, straight from a real person's capture (realclip.js). ?oldrun=1 keeps the first run, to see one beside the other.
+  if (!Q.has('oldrun')) {
+    let lift;
+    for (const name of ['run', 'start', 'stop']) {
+      const data = await fetch(`./clips/real_${name}.json`).then((r) => r.json());
+      for (const d of name === 'stop' ? [data, mirrored(data)] : [data]) {      // the stop begins on the left foot; its mirror, on the right
+        const made = realClip(her, hands, d, lift);
+        lift = made.lift;
+        meta[d.name] = made.meta;
+        her.add(d.name, made.clip);
+      }
+    }
+  }
   buildCrescent();
-  findSteps();
+  for (const name of ['run', 'start', 'stop', 'stop_m']) if (meta[name]) findSteps(name);
   document.getElementById('load').remove();
   enter('idle', 0);
   foe.enter('him_idle', 0);
@@ -270,13 +284,17 @@ function showStroke() {
 }
 
 // --- the run's answer: where each foot comes down, the drive off a stand, the lean ---------------------------------------------------
-const steps = [];                                                    // [time in the run's loop, that foot's bone], read from the clip itself
-function findSteps() {
-  const m = meta.run, n = m.frames - 1, h = { foot_l: [], foot_r: [] };
+const stepsOf = {};                                                  // clip: [[time in the clip, that foot's bone]], read from the clip itself
+function findSteps(name) {
+  const m = meta[name], n = m.frames - 1, h = { foot_l: [], foot_r: [] }, steps = (stepsOf[name] = []);
+  if (m.contact) {                                                   // a real capture says when each foot comes down
+    for (const s of ['l', 'r']) for (let i = 1; i < m.contact[s].length; i++) if (m.contact[s][i] && !m.contact[s][i - 1]) steps.push([i / m.fps, her.bones['foot_' + s]]);
+    return steps.sort((a, b) => a[0] - b[0]);
+  }
   for (const k in her.actions) her.actions[k].setEffectiveWeight(0);
-  her.actions.run.setEffectiveWeight(1);
+  her.actions[name].setEffectiveWeight(1);
   for (let i = 0; i < n; i++) {
-    her.actions.run.time = i / m.fps;
+    her.actions[name].time = i / m.fps;
     her.mixer.update(0);
     her.root.updateMatrixWorld(true);
     for (const f in h) h[f].push(her.bones[f].getWorldPosition(new THREE.Vector3()).y);
@@ -288,6 +306,11 @@ function findSteps() {
   }
   steps.sort((a, b) => a[0] - b[0]);
 }
+function nextFoot() {                                                // which of her feet comes down next in the run
+  const st = stepsOf.run, dur = (meta.run.frames - 1) / meta.run.fps, t = her.cur === 'run' ? her.curT % dur : 0;
+  const nx = st.find((s) => s[0] > t) || st[0];
+  return nx[1] === her.bones.foot_l ? 'l' : 'r';
+}
 function footfall(bone) {
   const k = Math.min(1.2, S.vel.length() / TUNE.runSpeed);
   puff(world(bone).setY(0), 0.3 * k, 0.1);
@@ -295,8 +318,9 @@ function footfall(bone) {
   life.onStep();
 }
 function pushOff(fade = 0.09) {                                       // into the run: on a foot that has just come down, with a burst of speed
-  enter('run', fade);
-  her.curT = steps.length ? steps[0][0] : 0;
+  enter('run', meta.start ? Math.max(fade, 0.13) : fade);
+  if (meta.start) her.cur = 'start';                                  // a real person's first steps from a stand; the run takes over where they end
+  her.curT = meta.start ? 0 : stepsOf.run.length ? stepsOf.run[0][0] : 0;
   S.burst = TUNE.burstTime; S.pivot = 0; S.idleFor = 0;
   sound.push(1);
   puff(hero.position.clone().addScaledVector(fwd(), -0.25), 0.9); puff(hero.position, 0.6);
@@ -305,15 +329,16 @@ function leanStep(dt) {                                               // forward
   const v = S.vel.dot(fwd()), run = S.state === 'run', d = Math.max(dt, 1e-3);
   const acc = (v - S.speedWas) / d, rate = Math.atan2(Math.sin(S.yaw - S.yawWas), Math.cos(S.yaw - S.yawWas)) / d;
   S.speedWas = v; S.yawWas = S.yaw;
-  const pitch = run ? 0.08 * Math.max(0, v) / TUNE.runSpeed + Math.max(-0.1, Math.min(0.2, acc * 0.012)) : 0;
+  const pitch = run || (S.state === 'stop' && meta.stop.real) ? (meta.run.real ? Math.max(-0.08, Math.min(0.09, acc * 0.005)) : 0.08 * Math.max(0, v) / TUNE.runSpeed + Math.max(-0.1, Math.min(0.2, acc * 0.012))) : 0;   // a real run, and a real start, have their own lean
   const roll = run ? Math.max(-0.3, Math.min(0.3, -rate * v * 0.012)) : 0;
   S.pitchV += (121 * (pitch - S.pitch) - 11 * S.pitchV) * d; S.pitch += S.pitchV * d;      // on springs, so she swings a little past and settles
   S.rollV += (100 * (roll - S.roll) - 10 * S.rollV) * d; S.roll += S.rollV * d;
   S.speedK += (Math.min(1.3, S.vel.length() / TUNE.runSpeed) - S.speedK) * Math.min(1, 4 * dt);
 }
 // Her free hand by what she is doing; it closes on the handle by itself when it comes to it (hands.js). His sword hand opens when the sword is beaten out of it.
-const FREE_HAND = { idle: 'relax', run: 'cup', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', kill: 'relax' };
+const FREE_HAND = { idle: 'relax', run: 'cup', start: 'cup', stop_m: 'splay', stop: 'splay', backstep: 'splay', slash1: 'cup', slash2: 'cup', kill: 'relax' };
 function handStep(dt) {
+  hands.oneHand = S.state === 'run' || S.state === 'stop' || S.state === 'backstep';   // a real run brings her hands near each other; that is not a two-handed hold
   hands.update(dt, FREE_HAND[her.cur] || 'relax');
   hisHands.update(dt, 'relax', F.sw || F.state === 'dead' ? 'relax' : null);
 }
@@ -433,11 +458,14 @@ function update(dt, input) {
   const m = meta[S.state];
   S.t += dt;
   const tWas = her.curT;
-  her.curT += dt * (S.state === 'run' ? Math.min(1.6, Math.max(0.5, S.vel.length() / meta.run.play.speed)) : 1);   // the run's legs keep pace with the ground
-  if (S.state === 'run' && S.vel.length() > 1.2) {                    // each foot as it comes down
-    const dur = (meta.run.frames - 1) / meta.run.fps, a = tWas % dur, b = her.curT % dur;
-    for (const [t, bone] of steps) if (a <= b ? t > a && t <= b : t > a || t <= b) footfall(bone);
+  const mc = meta[her.cur], pace = mc.play?.nat ? mc.play.nat[Math.min(mc.play.nat.length - 1, Math.floor(her.clock(her.cur, her.curT) * mc.fps))] : mc.play?.speed;
+  const braking = mc.real && (her.cur === 'stop' || her.cur === 'stop_m');
+  her.curT += dt * (braking ? S.stopRate : S.state === 'run' ? Math.min(her.cur === 'start' ? 3 : 1.6, Math.max(0.5, S.vel.length() / pace)) : 1);   // the run's legs keep pace with the ground
+  if ((S.state === 'run' || braking) && S.vel.length() > 0.8 && stepsOf[her.cur]) {   // each foot as it comes down
+    const dur = (mc.frames - 1) / mc.fps, a = mc.loop ? tWas % dur : tWas, b = mc.loop ? her.curT % dur : her.curT;
+    for (const [t, bone] of stepsOf[her.cur]) if (a <= b ? t > a && t <= b : t > a || t <= b) footfall(bone);
   }
+  if (her.cur === 'start' && her.curT >= (mc.frames - 1) / mc.fps) { her.enter('run', 0.12); her.curT = 0; }   // the start ends on the foot the run begins on
   const moving = S.move.lengthSq() > 0.04, speed = TUNE.runSpeed;
   if (S.state === 'idle' || S.state === 'run') {
     if (input.attack) return startCut('slash1');
@@ -447,21 +475,37 @@ function update(dt, input) {
       S.idleFor = 0;
       if (S.state === 'idle') pushOff();
       else if (S.pivot <= 0 && off > 2.0 && S.vel.length() > 3) {       // a hard turn back: she plants, comes round on the spot and drives off again
-        S.pivot = TUNE.pivotTime; S.burst = 0;
+        S.pivot = meta.stop.real ? TUNE.turnBrake + TUNE.turnRound : TUNE.pivotTime; S.burst = 0;
+        if (meta.stop.real) { her.enter(nextFoot() === 'r' ? 'stop' : 'stop_m', 0.07); S.stopRate = 2.2; S.pivotFrom = S.yaw; S.pivotLow = false; }   // a real braking step first
         sound.skid(0.7);
         for (let k = 0; k < 3; k++) puff(hero.position.clone().addScaledVector(fwd(), 0.35), 0.7);
       }
       const piv = S.pivot > 0;
-      if (piv) { S.pivot -= dt; if (S.pivot <= 0) { S.burst = TUNE.burstTime; sound.push(0.8); puff(hero.position, 0.8); } }
+      if (piv) {
+        S.pivot -= dt;
+        if (meta.stop.real && !S.pivotLow && S.pivot <= TUNE.turnRound) { S.pivotLow = true; her.enter('start', 0.22); her.curT = 0; }   // she comes round already low, into the drive
+        if (S.pivot <= 0) { S.burst = TUNE.burstTime; sound.push(0.8); puff(hero.position, 0.8); }
+      }
       S.burst = Math.max(0, S.burst - dt);
-      S.yaw = turn(S.yaw, want, (piv ? 30 : TUNE.turn) * dt);
+      if (piv && meta.stop.real) {                                       // she holds her line while she brakes, then comes round eased, not at one rate
+        const u = Math.max(0, Math.min(1, 1 - S.pivot / TUNE.turnRound)), d = Math.atan2(Math.sin(want - S.pivotFrom), Math.cos(want - S.pivotFrom));
+        S.yaw = S.pivotFrom + d * u * u * (3 - 2 * u);
+      } else S.yaw = turn(S.yaw, want, (piv ? 30 : TUNE.turn) * dt);
       const top = speed * Math.min(1, S.move.length()) * (piv ? 0.25 : 1 + TUNE.burst * S.burst / TUNE.burstTime);
-      S.vel.lerp(fwd().multiplyScalar(top), Math.min(1, TUNE.accel * (S.burst > 0 ? 2 : 1) * dt / speed));   // off a start she is quicker than her run, then settles to it
+      S.vel.lerp(fwd().multiplyScalar(top), Math.min(1, TUNE.accel * (S.burst > 0 && !meta.run.real ? 2 : 1) * dt / speed));   // off a start she is quicker than her run, then settles to it
     } else {
       S.idleFor += dt; S.pivot = 0; S.burst = 0;
       const v = S.vel.length();
       if (S.state === 'run' && v > TUNE.stopFrom) {                   // from speed she plants and slides; from less she only stands
-        if (S.idleFor > 0.05) { S.stopV = v; sound.skid(0.85); return enter('stop', 0.07); }
+        if (S.idleFor > 0.05) {
+          S.stopV = v; sound.skid(meta.stop.real ? 0.4 : 0.85);
+          if (!meta.stop.real) return enter('stop', 0.07);
+          const foot = nextFoot();                                        // the real stop begins with a foot coming down: the one of hers that is about to
+          enter('stop', 0.12);
+          her.cur = foot === 'r' ? 'stop' : 'stop_m';
+          S.stopRate = Math.max(1.3, Math.min(2.2, v / meta.stop.play.nat[0]));
+          return;
+        }
       } else {
         S.vel.multiplyScalar(Math.max(0, 1 - 14 * dt));
         if (S.state === 'run') enter('idle', 0.16);
@@ -470,6 +514,13 @@ function update(dt, input) {
   } else if (S.state === 'stop') {
     if (input.attack) return startCut('slash1');
     if (input.back) return enter('backstep', 0.03);
+    if (meta.stop.real) {                                               // a real stop: she is moved at the speed his steps were taken at, so her feet hold the ground
+      const mk = meta[her.cur], end = (mk.frames - 1) / mk.fps;
+      S.vel.copy(fwd()).multiplyScalar(mk.play.nat[Math.min(mk.frames - 1, Math.floor(her.curT * mk.fps))] * S.stopRate * (her.curT < end ? 1 : 0));
+      if (moving && S.t > 0.05) return pushOff(0.1);
+      if (her.curT >= end - 0.3) return enter('idle', 0.3);            // his last third of a second is a stand: hers eases into her own
+      return;
+    }
     const u = Math.min(1, S.t / TUNE.stopTime);
     S.vel.copy(fwd()).multiplyScalar(S.stopV * (1 - u) ** 2);
     if (u < 1 && Math.random() < 0.7) puff(hero.position.clone().addScaledVector(fwd(), 0.5), 0.4 + 0.5 * (1 - u), 0.25);
@@ -768,7 +819,7 @@ function tick(dt) {                                                  // one step
   her.pose(dt, S.stepped); foe.pose(dt, false);                       // dt here only moves the blend between two clips
   leanPose();
   const live = held() ? 0 : dt, him = F.state !== 'dead' && !F.headOff;
-  life.body(live, { state: S.state, yaw: S.yaw, speed: Math.min(1, S.vel.length() / TUNE.runSpeed), pitch: S.pitch, roll: S.roll, watch: him ? world(foe.bones.head) : null });
+  life.body(live, { state: S.state, yaw: S.yaw, speed: Math.min(1, S.vel.length() / TUNE.runSpeed), pitch: S.pitch, roll: S.roll, watch: him ? world(foe.bones.head) : null, armSwing: meta.run.real ? 0 : 1 });
   handStep(dt);
   life.blade_(live);
   for (const [b, s] of foe.stumps) if (!F.headOff) { s.position.copy(b.position); s.quaternion.copy(b.quaternion); }
@@ -814,5 +865,5 @@ function tick(dt) {                                                  // one step
   stateEl.textContent = `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   sound ${sound.muted ? 'off' : sound.set === 'fal' && sound.loaded ? 'on, new (fal)' : 'on, old (made here)'}`;
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-window.__game = { S, F, meta, keys, pressed, enter, tick, startKill, hit, respawn, steps, TUNE, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; }, get soft() { return soft; }, get life() { return life; } };
+window.__game = { S, F, meta, keys, pressed, enter, tick, startKill, hit, respawn, stepsOf, TUNE, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; }, get soft() { return soft; }, get life() { return life; } };
 boot().catch((e) => { document.getElementById('load').textContent = 'Could not load: ' + e.message; console.error(e); });

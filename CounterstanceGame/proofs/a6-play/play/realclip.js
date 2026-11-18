@@ -1,0 +1,104 @@
+// Proof A6: a clip for her from a real person's capture (tools/real_clip.py wrote where each of his joints is, frame by frame,
+// scaled to her leg length). Here her own skeleton is fitted to those places, once, when the page loads, and the result is an
+// ordinary clip the page plays like any other.
+//
+// Fitted by direction, not by place, so her proportions stay hers: her hips and chest are turned the way his face and lean,
+// each limb bone is pointed the way his points, and her hips are set where his are. Her feet are then at the height the
+// capture's were, and the whole clip is lifted or lowered once so the lowest a foot goes is the floor.
+// The sword arm is not his: half his swing, laid over a carry (the arm low at her side, the blade trailing back and down).
+import * as THREE from 'three';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Qn = () => new THREE.Quaternion();
+const UP = V(0, 1, 0);
+const ARM = 0.45;                                                     // how much of his right arm's swing her sword arm keeps
+const CARRY = { up: [-0.14, -0.30, -0.94], lo: [0.06, -0.28, -0.96] }; // the sword arm at rest in a run: upper arm, forearm (forward, to her left, up)
+const BLADE = [-0.80, -0.22, -0.56];                                  // and the way the blade points
+const ORDER = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r',
+  'neck_01', 'head', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'];
+
+function basis(left, up) {                                            // a turn from two directions: to her left, and up
+  const x = left.clone().normalize(), y = up.clone().addScaledVector(x, -up.dot(x)).normalize(), z = x.clone().cross(y);
+  return Qn().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+}
+const between = (rl, ru, tl, tu) => basis(tl, tu).multiply(basis(rl, ru).invert());   // the turn that takes one such pair to another
+const footBasis = (d) => { const l = UP.clone().cross(d).normalize(); return basis(l, d.clone().cross(l)); };
+
+// The same capture with left and right changed over (a stop that begins on the other foot).
+export function mirrored(data) {
+  const J = data.joints, swap = J.map((n) => J.indexOf(/l$/.test(n) && J.includes(n.slice(0, -1) + 'r') ? n.slice(0, -1) + 'r' : /r$/.test(n) && J.includes(n.slice(0, -1) + 'l') ? n.slice(0, -1) + 'l' : n));
+  return { ...data, name: data.name + '_m', contact: { l: data.contact.r, r: data.contact.l }, pos: data.pos.map((f) => swap.map((i) => [f[i][0], -f[i][1], f[i][2]])) };
+}
+
+// data: what tools/real_clip.py wrote. lift: metres to raise the whole clip by (left out, it is worked out and handed back).
+export function realClip(actor, hands, data, lift) {
+  const sk = actor.skinned[0].skeleton, root = actor.root, B = actor.bones;
+  const was = [root.position.clone(), root.quaternion.clone(), actor.model.quaternion.clone()];
+  root.position.set(0, 0, 0); root.quaternion.identity(); actor.model.quaternion.identity();
+  sk.pose(); root.updateMatrixWorld(true);
+  const rp = {}, rq = {};
+  for (const b of sk.bones) { rp[b.name] = b.getWorldPosition(V()); rq[b.name] = b.getWorldQuaternion(Qn()); }
+  const dir = (a, b) => rp[b].clone().sub(rp[a]).normalize();
+  const J = data.joints, at = (f, n) => { const p = data.pos[f][J.indexOf(n)]; return V(p[0], p[2], -p[1]); };   // (forward, left, up) to the page's (x, up, right)
+  const blade0 = hands.r.blade0, N = data.frames, arm = data.arm ?? ARM;   // a clip may ask for less of his arm (a stop: her sword arm comes down to her side)
+
+  const solve = (f, dy) => {
+    const T = {}; for (const n of J) T[n] = at(f, n);
+    const W = {};                                                      // each bone's turn from rest, in the world
+    const Dp = between(rp.thigh_l.clone().sub(rp.thigh_r), rp.spine_02.clone().sub(rp.pelvis), T.hpl.clone().sub(T.hpr), T.upb.clone().sub(T.hip));
+    const Dc = between(rp.upperarm_l.clone().sub(rp.upperarm_r), rp.neck_01.clone().sub(rp.spine_02), T.shl.clone().sub(T.shr), T.neck.clone().sub(T.upb));
+    W.pelvis = Dp; W.spine_01 = Dp.clone().slerp(Dc, 0.25); W.spine_02 = Dp.clone().slerp(Dc, 0.6); W.spine_03 = Dc; W.clavicle_l = Dc; W.clavicle_r = Dc;
+    const limb = (up, lo, end, D, tU, tL) => {                         // two bones pointed the way his point
+      const dU = dir(up, lo), dL = dir(lo, end);
+      const DU = Qn().setFromUnitVectors(dU.clone().applyQuaternion(D), tU).multiply(D);
+      const DL = Qn().setFromUnitVectors(dL.clone().applyQuaternion(DU), tL).multiply(DU);
+      W[up] = DU; W[lo] = DL;
+      return DL;
+    };
+    const d2 = (a, b) => T[b].clone().sub(T[a]).normalize();
+    W.hand_l = limb('upperarm_l', 'lowerarm_l', 'hand_l', Dc, d2('shl', 'ell'), d2('ell', 'wrl'));
+    // the sword arm: a carry that rides her chest, with part of his swing
+    const fc = V(0, 0, 1).applyQuaternion(Dc).setY(0).normalize(), lc = UP.clone().cross(fc);
+    const body = (v) => fc.clone().multiplyScalar(v[0]).addScaledVector(lc, v[1]).addScaledVector(UP, v[2]).normalize();
+    const tU = body(CARRY.up).lerp(d2('shr', 'elr'), arm).normalize(), tL = body(CARRY.lo).lerp(d2('elr', 'wrr'), arm).normalize();
+    const Dh = limb('upperarm_r', 'lowerarm_r', 'hand_r', Dc, tU, tL);
+    const hq = Dh.clone().multiply(rq.hand_r);                         // the hand as the forearm carries it; then turned so the blade points where it should
+    W.hand_r = Qn().setFromUnitVectors(blade0.clone().applyQuaternion(hq), body(BLADE)).multiply(Dh);
+    for (const s of ['l', 'r']) {
+      limb('thigh_' + s, 'calf_' + s, 'foot_' + s, Dp, d2('hp' + s, 'kn' + s), d2('kn' + s, 'an' + s));
+      W['foot_' + s] = footBasis(d2('an' + s, 'to' + s)).multiply(footBasis(dir('foot_' + s, 'ball_' + s)).invert());
+    }
+    const Dn = Qn().setFromUnitVectors(dir('neck_01', 'head').applyQuaternion(Dc), d2('neck', 'nape')).multiply(Dc);
+    const Dhd = Qn().setFromUnitVectors(UP.clone().applyQuaternion(Dn), d2('nape', 'head')).multiply(Dn);
+    const face = V(0, 0, 1).applyQuaternion(Dhd);                      // her head looks more nearly where she is going than his chest does
+    W.neck_01 = Dn; W.head = Qn().setFromAxisAngle(UP, -0.7 * Math.atan2(-face.z, face.x)).multiply(Dhd);
+    // hips where his are
+    const mid = T.hpl.clone().add(T.hpr).multiplyScalar(0.5), midR = rp.thigh_l.clone().add(rp.thigh_r).multiplyScalar(0.5);
+    const pelvis = mid.add(rp.pelvis.clone().sub(midR).applyQuaternion(Dp)); pelvis.y += dy;
+    const out = { pos: B.pelvis.parent.worldToLocal(pelvis.clone()), q: {} };
+    const world = {}; for (const n of ORDER) world[n] = W[n].clone().multiply(rq[n]);
+    for (const n of ORDER) { const p = B[n].parent.name; out.q[n] = (world[p] || rq[p]).clone().invert().multiply(world[n]); }
+    return out;
+  };
+  const wear = (pose) => { B.pelvis.position.copy(pose.pos); for (const n of ORDER) B[n].quaternion.copy(pose.q[n]); root.updateMatrixWorld(true); };
+
+  if (lift === undefined) {                                           // the lowest a foot goes is the floor
+    let low = Infinity;
+    for (let f = 0; f < N; f++) { wear(solve(f, 0)); low = Math.min(low, B.ball_l.getWorldPosition(V()).y, B.ball_r.getWorldPosition(V()).y); }
+    lift = rp.ball_l.y - low;
+  }
+  const frames = [];
+  for (let f = 0; f < N; f++) frames.push(solve(f, lift));
+  if (data.loop) frames.push(frames[0]);
+  const times = frames.map((_, i) => i / data.fps), tracks = [new THREE.VectorKeyframeTrack('pelvis.position', times, frames.flatMap((p) => p.pos.toArray()))];
+  for (const n of ORDER) {
+    const vals = []; let last = null;
+    for (const p of frames) { const q = p.q[n].clone(); if (last && last.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w); vals.push(q.x, q.y, q.z, q.w); last = q; }
+    tracks.push(new THREE.QuaternionKeyframeTrack(n + '.quaternion', times, vals));
+  }
+  sk.pose();
+  root.position.copy(was[0]); root.quaternion.copy(was[1]); actor.model.quaternion.copy(was[2]); root.updateMatrixWorld(true);
+  const con = (s) => (data.loop ? [...data.contact[s], data.contact[s][0]] : data.contact[s]);
+  return { lift, clip: new THREE.AnimationClip(data.name, -1, tracks),
+    meta: { name: data.name, fps: data.fps, frames: frames.length, loop: data.loop, marks: {}, real: true, source: data.source,
+      play: { speed: data.speed, nat: data.loop ? [...data.nat, data.nat[0]] : data.nat }, contact: { l: con('l'), r: con('r') } } };
+}
