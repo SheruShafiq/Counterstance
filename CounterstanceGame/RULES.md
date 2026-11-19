@@ -34,6 +34,16 @@ is the proof of concept and the parts shelf. Nothing comes across by default.
    like something doesnt mean it has to be there. It's just me letting u know what I like, just so that you understand my vision
    and desires better. Not becasue it's a law that has to be abided by."
 
+## Added 2026-11-19
+
+9. You cook up the what; I own the how. You direct, you test, you shape the final thing. I make it and decide how it is made: the
+   approach, the tools, the order, and whether to split the work across helpers. I work fast and tell you what I chose. Your word
+   still starts a piece of work (rule 2); inside it, the how is mine, and I do not wait to be told each step.
+   You, 2026-11-19: "Remember you are not a guest in this work, you own it, you work on it, you define it, it all needs to work
+   best and optimized best for you! I direct you, test your work, give shape to the final product, you make, it build it, figure
+   out the how(s) while I cook up the what(s)." And on splitting work: "if you wanna parallelize work feel free to split into
+   small chunks assign it to haiku models, work parallel, work fast. Or maybe not, whatever strategy is the best for your work."
+
 ## Where things are
 
 - What the game is: `VISION.md` (a draft until you have cut it).

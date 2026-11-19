@@ -57,6 +57,7 @@ SOUNDS = {
     "stab": ("One single steel rod driven hard and deep into a wet watermelon wrapped in thick cloth: a short dull punch, a wet squelch and a scrape of steel" + DRY, 0.8, 2, dict(lead=0.005, keep=0.6)),
     "spin": ("A long sword swung in one full fast circle through the air: one wide deep whoosh that sweeps round once and tails off, no impact" + DRY, 1.0, 2, dict(on=0.02, lead=0.02, keep=0.7)),
     "slam": ("A heavy steel blade brought down hard onto a stone floor: one deep hard thump with a sharp crack, then grit and small stones scattering" + DRY, 1.2, 2, dict(lead=0.005, keep=1.0)),
+    "blast": ("One very large old iron signal cannon fired once outdoors, heard from close by: a deep hard boom with a sharp crack at its front and a short heavy tail" + DRY, 1.4, 2, dict(lead=0.005, keep=1.2)),
     "air": ("Steady wind rushing past the ears while sprinting, a soft even airy rush, no gusts, no music, no voice", 4.0, 2, dict(loop=True)),
 }
 

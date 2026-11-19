@@ -105,6 +105,10 @@
   "slam_0.wav",
   "slam_1.wav"
  ],
+ "blast": [
+  "blast_0.wav",
+  "blast_1.wav"
+ ],
  "air": [
   "air_0.wav",
   "air_1.wav"
