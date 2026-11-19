@@ -849,3 +849,26 @@ random keys, 150 s, with the man fighting: no error, no press without an answer.
 
 **Not built, proposed to the user:** the call. A tap brings the other in to end the man you put down and sends them back, and
 you never leave your body; a hold trades places as now.
+
+## Any finish heals, and his guard is on (2026-11-19, at the user's word)
+
+Their thought first: "it can just be a cool cosmetic detail that if Vee leaves the field while a man is awaiting finisher, and
+you switch to Clyde he just finishes them off, like a cool thought out little detail rather than a enforced mechanic. Just an
+idea though. Because we also can't lore wise justify why one is incappable of finishing off any target on their own." Then, to
+"Should any finish heal, whoever makes it?": "Yes, I think that might be the idea yeah".
+
+**The test now.**
+- **Either of them ends a man, and any finish gives Life:** 1, and 1 for each spare still on his belt. There is no rule about
+  who ends whom.
+- **Switching while a man is down still ends him as the other arrives.** A detail; nothing hangs on it.
+- The flaring lines and the ring are gone: they marked whose he was. Her cuts still stay on him as white lines.
+- **He guards his front by default** (G turns it off). It is the guard the page already had: one blocked cut throws her off and
+  he answers at once. She opens him by parrying his cut, or from behind. Clyde's blast breaks the guard and throws him down.
+- **Known, and not fixed:** his blasts cost nothing, so against a guarding man Clyde is simply the easy answer. Their price is
+  Weight, which is not in the test.
+
+**Checked by me,** stepping by hand: her cut on his guard (thrown off, he takes nothing); parry, cut, the kill by her own hand
+(Life 4 to 7); Clyde's blast on a guarding man and a second to end him (Life 4 to 7); two runs of random keys with the guard on,
+150 s and 120 s: no error, no press without an answer. **Not checked:** motion, sound, feel.
+
+**For the user's play:** is breaking a guard with him a reason to be Clyde?

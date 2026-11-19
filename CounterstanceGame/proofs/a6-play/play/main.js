@@ -403,6 +403,7 @@ async function boot() {
   foe.root.position.set(4, 0, 0);
   if (clyde) {
     TUNE.foeHp = TUNE.pairHp; F.hp = TUNE.foeHp; F.spares = 2; F.downBy = null; PAIR.life = TUNE.lifeMax;
+    TUNE.foeGuards = true;                                              // he guards his front (G turns it off): she has to parry him or get behind him; his blast breaks the guard
     clyde.enter('idle', 0); clyde.root.position.set(-3, 0, 5.5);
     foe.root.rotation.y = F.yaw; foe.pose(0, false); scene.updateMatrixWorld(true);
     spareMake();
@@ -684,7 +685,7 @@ function release() {                                                  // the wor
   foeEnter('dead', 'him_death', 0);
   F.bled = 0; F.thuds = [[0.62, 1], [0.95, 0.6]];
   sound.release();
-  if (PAIR.on) { if (F.downBy === 'clyde') gain(); else alone(); }      // the pair: ended by the one who did not put him down, it pays; ended alone, it gains nothing
+  if (PAIR.on) gain();                                                // the pair: any finish gives Life back, whoever makes it
 }
 
 // --- the rest of her movement: sprint and rush, jump and double jump, dash, knee slide --------------------------------------
@@ -1006,7 +1007,6 @@ function cutDowned(C, to, d, force) {                                  // her cu
   F.vel.copy(to).multiplyScalar(Math.min(4, C.push ?? 3));
   return true;
 }
-const alone = () => say('Ended alone. Nothing gained.');
 function loseSpare(side) {                                             // a spare, off his belt: it flies as his sword did, and it is one mend fewer (and one less to take from him)
   F.spares--;
   const m = spareBits.splice(F.spares, 1)[0];
@@ -1032,21 +1032,10 @@ function wearOut() {                                                   // nothin
   F.downBy = null; F.atk = null; F.glint = 0;
   foeEnter('out', 'him_death', 0.06); F.thuds = [[0.62, 1], [0.95, 0.6]];
 }
-let pinRing = null;
-function signStep() {                                                  // his body says whose he is: her cuts flare on a man she cut down (Clyde's to end); a ring lies round a man Clyde threw down (hers)
-  const down = ['recoil2', 'fall', 'kneel'].includes(F.state), k = 0.5 + 0.5 * Math.sin(performance.now() * 0.011);
-  for (const m of seams) m.scale.y = F.downBy === 'vee' && down ? 1.8 + 2.4 * k : 1;
-  if (!pinRing) {
-    pinRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.88, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, fog: false, toneMapped: false, depthWrite: false }));
-    ground.add(pinRing);
-  }
-  pinRing.visible = F.downBy === 'clyde' && down;
-  if (pinRing.visible) { pinRing.position.set(foe.root.position.x, 0.012, foe.root.position.z); pinRing.material.opacity = 0.35 + 0.6 * k; pinRing.scale.setScalar(1 + 0.08 * k); }
-}
-function gain() {                                                      // a finish, by both: the only thing that gives Life back. What mends them is what he still carried
+function gain() {                                                      // a finish: the only thing that gives Life back, whoever makes it (the user, 2026-11-19). What mends them is what he still carried
   const n = 1 + F.spares;
   PAIR.life = Math.min(TUNE.lifeMax, PAIR.life + n); PAIR.finished++;
-  say(`Finished together. Life +${n}: 1, and ${F.spares} for the spares he still carried.`);
+  say(`Finished. Life +${n}: 1, and ${F.spares} for the spares he still carried.`);
 }
 function hurt(n) {                                                     // true when that was the last of their Life: the room again
   PAIR.life -= n;
@@ -1076,7 +1065,7 @@ function mendStep() {                                                  // on his
     } else wearOut();
   }
 }
-function finishByClyde(away, together = true) {                        // his blow on a man who is down. On one she cut down it takes him apart along her lines (here: every seam bursts, and the head goes), and that pays
+function finishByClyde(away) {                                         // his blow on a man who is down: it takes him apart along her lines if she left any (here: every seam bursts, and the head goes)
   for (const s of seams) bleed(s.getWorldPosition(new THREE.Vector3()), 36, away, 6, 1.1, 0.8);
   bleed(world(foe.bones.spine_03), 150, away, 7, 1.0, 0.9);
   S.hitstop = 0.16; S.shake = 0.35; S.fovKick = 1;
@@ -1084,7 +1073,7 @@ function finishByClyde(away, together = true) {                        // his bl
   F.vel.copy(away).multiplyScalar(9);
   S.kills++;
   foeEnter('dead', 'him_death', 0); F.bled = 0; F.thuds = [[0.62, 1], [0.95, 0.6]];
-  if (together) gain(); else alone();
+  gain();
 }
 function finishByVee() {                                               // her line through a man he put down: the head
   S.hitstop = 0.14; S.shake = 0.3; S.fovKick = 1;
@@ -1096,8 +1085,7 @@ function finishByVee() {                                               // her li
 function clydeEnter(state, clip, fade, from = 0) { CL.state = state; CL.t = 0; clyde.enter(clip, fade); clyde.curT = from; }
 function clydeHits(away, speed, landing = false) {                     // a blow of his reaching the man. True when it ended him or put him down
   const down = ['recoil2', 'fall', 'kneel'].includes(F.state);
-  if (F.downBy === 'vee' && down) { finishByClyde(away); return true; }
-  if (F.downBy === 'clyde' && down) { finishByClyde(away, false); return true; }   // his blast on a man he threw down himself ends him too: alone, so nothing is gained
+  if (down) { finishByClyde(away); return true; }                       // his blast on a man who is down ends him, whoever put him there
   if (landing) {                                                       // his landing shoves a standing man off and breaks his cut; it does not put him down (or two crossings would kill anyone)
     S.hitstop = 0.05; sound.hit(0.9);
     F.atk = null; F.glint = 0; F.pending = 0; F.cool = Math.max(F.cool, 0.7);
@@ -1106,6 +1094,7 @@ function clydeHits(away, speed, landing = false) {                     // a blow
     foeEnter('recoil1', 'him_recoil1', 0.02);
     return false;
   }
+  if (TUNE.foeGuards && (F.state === 'idle' || F.state === 'walk')) sound.clash();   // his guard, broken
   S.hitstop = 0.07; sound.hit(1.3);
   F.atk = null; F.glint = 0; F.pending = 0; F.hits = 0;
   F.yaw = yawOf(away.clone().negate());
@@ -1717,7 +1706,7 @@ function tick(dt) {                                                  // one step
   if (clyde) clyde.root.rotation.y = CL.yaw;
   foe.model.position.x = S.hitstop > 0 ? (Math.random() - 0.5) * 0.05 : 0;      // he shudders while the world holds
   dustStep(dt); scarStep(held() ? 0 : dt); bloodStep(held() ? 0 : dt);
-  if (PAIR.on) { looseStep(held() ? 0 : dt); signStep(); }
+  if (PAIR.on) looseStep(held() ? 0 : dt);
   hands.undo(); hisHands.undo(); if (clydeHands) clydeHands.undo(); life.undo(); leanUndo();           // taken off in the reverse of the order they were put on
   her.pose(dt, S.stepped); foe.pose(dt, false); if (clyde) clyde.pose(dt, false);                       // dt here only moves the blend between two clips
   leanPose();
@@ -1774,7 +1763,7 @@ function tick(dt) {                                                  // one step
   rim.target.position.copy(lp);
   renderer.render(scene, camera);
   if (noteEl) { noteEl.textContent = PAIR.on && PAIR.noteT > 0 ? PAIR.note : ''; noteEl.style.opacity = Math.min(1, PAIR.noteT / 0.4); }
-  const pairLine = PAIR.on ? `in your hands: ${PAIR.who === 'vee' ? 'Vee' : 'Clyde (a stand-in)'}   Life ${Math.max(0, PAIR.life)} of ${TUNE.lifeMax}   his spares ${F.spares}   finished together ${PAIR.finished}   worn out ${PAIR.worn}${PAIR.out > 0 ? '   Vee is down for ' + PAIR.out.toFixed(1) + ' s' : ''}\n` : '';
+  const pairLine = PAIR.on ? `in your hands: ${PAIR.who === 'vee' ? 'Vee' : 'Clyde (a stand-in)'}   Life ${Math.max(0, PAIR.life)} of ${TUNE.lifeMax}   his spares ${F.spares}   finished ${PAIR.finished}   worn out ${PAIR.worn}${PAIR.out > 0 ? '   Vee is down for ' + PAIR.out.toFixed(1) + ' s' : ''}\n` : '';
   stateEl.textContent = pairLine + `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   parried ${S.parries}  struck ${S.hurts}  he ${TUNE.foeFights ? 'fights' : 'stands'}${TUNE.foeGuards ? ', guards' : ''}, has ${Math.max(0, F.hp)} of ${TUNE.foeHp}   sound ${sound.muted ? 'off' : sound.set === 'fal' && sound.loaded ? 'on, new (fal)' : 'on, old (made here)'}`;
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });

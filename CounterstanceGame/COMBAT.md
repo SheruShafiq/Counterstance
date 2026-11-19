@@ -23,7 +23,7 @@ becasue it's a law that has to be abided by."
 | 2026-11-19 | It is hard, and it stays hard. | "I am going for the Dark souls model, it's difficult and you are gonna have to get better." |
 | 2026-11-19 | The player stays in control. | "the idea is that the user must remain in control, nothing should be done for them. Even if it's a spam click, they should feel like they just parried a million things away" |
 | 2026-11-19 | No ceilings. | "No ceiling no, as minimal as possible, hate cielings" |
-| 2026-11-19 | Finishing together heals. Weight never buys health. | "I do think finishing together should heal yeah, and converting weight into healing makes very little technical sense as well, like from a lore point of view, whereas finishing a guy off and using their idk, parts or energy or whatever makes a little more sense" |
+| 2026-11-19 | Finishing a man heals, whoever makes the finish. Weight never buys health. | First: "I do think finishing together should heal yeah, and converting weight into healing makes very little technical sense as well, like from a lore point of view, whereas finishing a guy off and using their idk, parts or energy or whatever makes a little more sense". Then, once either of them could end a man, to "Should any finish heal, whoever makes it?": "Yes, I think that might be the idea yeah" |
 | 2026-11-19 | No list of abilities. | "No abilities on a list is a fair call" |
 | 2026-09-25 | Anything that can hurt or hinder you can be parried. | One button. No slow motion on it. Enemies fast, never deceptive. The camera is always yours |
 | 2026-11-10 | Earned. | "Everything should feel earned, healing earned, bigass attack earned, constant tradeoffs" |
@@ -38,8 +38,7 @@ Everything from here to §15 is **PROPOSED** unless a line says DECIDED.
 
 ## 2. The idea
 
-**A dance for two. She turns the world's force aside and keeps its speed. He stops it dead and keeps the thing itself. What one
-of them starts and the other ends is what pays.**
+**A dance for two. She turns the world's force aside and keeps its speed. He stops it dead and keeps the thing itself.**
 
 ## 3. The two of them
 
@@ -73,7 +72,7 @@ My pick: the Sephiroth route.
 
 ## 4. Life and Weight
 
-- **DECIDED: Life comes back only when they finish someone together,** and Weight never buys health.
+- **DECIDED: Life comes back only by finishing a man,** whoever makes the finish, and Weight never buys health.
 - **DECIDED: Weight has no ceiling.** It is filled only by parrying, sized by the force caught, and it pays for his blasts, her
   great cut and the oath.
 - **One Life for the pair.** One bar. The same blow costs far more of it through her than through him.
@@ -160,39 +159,27 @@ if you can only finish off eachother's targetss!!"), marked here as the riskiest
 
 Nothing necessitated it. A lock with no reason the player can see is out.
 
-**In its place (PROPOSED; in the test since the same day):**
-- **Either of them can end a man.** Vee takes the head. Clyde's blast ends a man who is down.
-- **Ended by the one who put him down, nothing is gained. Ended by the other, it pays:** 1 Life, and 1 for each spare still
-  on his belt (finishing together heals: DECIDED, §4). In this town that means: to heal, the two of them have to end, between
-  them, someone they fitted.
+**Now (DECIDED 2026-11-19): either of them can end a man, and any finish gives Life,** whoever makes it: 1, and 1 for each
+spare still on his belt. There is no rule about who ends whom. Your answer to "Should any finish heal, whoever makes it?":
+"Yes, I think that might be the idea yeah".
+
+**The detail (a thought of yours the same day, "Just an idea though"; recorded as a thought, not a rule):** "it can just be a
+cool cosmetic detail that if Vee leaves the field while a man is awaiting finisher, and you switch to Clyde he just finishes
+them off, like a cool thought out little detail rather than a enforced mechanic", "Because we also can't lore wise justify why
+one is incappable of finishing off any target on their own." The test does it: cross while a man is down and the one arriving
+ends him in their own way.
+
+PROPOSED, alongside:
 - **No press without an answer.** A strike that reaches a body always does something to it.
-- **His body says who it would pay for.** Her cuts stay on him as white lines, and flare on a man she cut down: Clyde ending
-  him pays. A ring lies round a man Clyde threw down: Vee ending him pays.
+- **Her cuts stay on him** as thin white lines until he mends. They are marks, nothing more.
+- **The pair's reason has to come from what only the other can answer** (§5, §9), not from a rule about kills. The first such
+  thing is in the test since 2026-11-19: he guards his front, her cuts are thrown off unless she parries him first or gets
+  behind him, and Clyde's blast breaks the guard (your canon: his rounds are field-breakers).
+- **Known, and not fixed:** his blasts cost nothing yet, so against a guarding man he is simply the easy answer. Their price is
+  Weight (§4), which is not in the test.
 
-**Not answered yet: why you would want to be the other one.** In the test there is one kind of man, and Vee answers him
-completely. The reasons to hold Clyde are the forces she cannot answer (§5, §9: weight, a guard only a blast breaks), and none
-of them is in the page. Until one is, any reason to switch is one I invented.
-
-**A thought of yours on it, 2026-11-19 ("Just an idea though"; recorded as a thought, not a rule):** "it can just be a cool
-cosmetic detail that if Vee leaves the field while a man is awaiting finisher, and you switch to Clyde he just finishes them
-off, like a cool thought out little detail rather than a enforced mechanic", "Because we also can't lore wise justify why one
-is incappable of finishing off any target on their own."
-- **The test already does the detail:** cross while a man is down and the one arriving ends him in their own way.
-- **What your reason undoes besides the lock (MINE):** "ended alone gains nothing" has no ground in the world either. By your
-  own line on healing ("finishing a guy off and using their idk, parts or energy"), any finish would give back what he still
-  carried, whoever makes it. That changes the DECIDED line in §1 and §4 from "finishing together heals" to "finishing heals".
-  **Awaiting your word; the test has not been changed.**
-- **Then the pair has no rule about kills at all,** and the call below has no job.
-- **Where the pair's reason has to come from instead:** what only the other can answer (§5, §9). The cheapest thing to try in
-  the page is a man who guards (already there under G): she has to parry him to open him; his blast simply breaks the guard
-  (your canon: Clyde's rounds are field-breakers).
-
-**Withdrawn (MINE, never built): the call.** A tap that brought the other in to end the man you put down and sent them back,
-with a hold to trade places. It was an answer to "switching ... just to press one button"; if no rule asks for that press, it
-answers nothing.
-
-The storyboard reads either way. Before the oath, "What you cut down will mend". Noor and Rafe "fall to their blades and can be
-mended". At the end the switch is dead, and the one head she takes alone is his, "inside the arms".
+**Withdrawn (MINE, never built): the call.** A tap that brought the other in to end the man you put down and sent them back.
+With no rule asking for that press, it answers nothing.
 
 ### 7.3 The oath
 
@@ -209,7 +196,7 @@ mended". At the end the switch is dead, and the one head she takes alone is his,
 
 - **A blow that lands on her** takes Life and takes her out of the fight for a few seconds. He crosses in and you are him.
 - **He takes blows and stays.** Only the heaviest take him out.
-- **While one of them is out there is no crossing,** so nothing is ended between them and nothing heals.
+- **While one of them is out there is no crossing.**
 - **Life gone is the retry.**
 
 ## 8. Counters
@@ -255,8 +242,8 @@ where you can see them. Each spare is one mend. It is the only count on an enemy
 - **Exhausting him is one way to win** (from your thought, 2026-11-19: "exhausting them of spares could be the battle"). With
   no spares left, what you cut off stays off, and a body cut down stays down for this fight. He lives, and he is back at the next
   wave.
-- **Ending him is the other.** Ended between the two of them, what it gives back is what he still carried (§4). So a body that
-  still has its spares is worth ending together, early; worn out, or ended alone, it gives nothing.
+- **Ending him is the other,** and what it gives back is what he still carried (§4). So a body that still has its spares is
+  worth ending early, while he still fights and mends; worn out, it gives nothing.
 - **A boss carries many.** How long that fight is hangs on his belt.
 
 ## 10. Bosses
@@ -264,8 +251,7 @@ where you can see them. Each spare is one mend. It is the only count on an enemy
 The fights and their places are the storyboard's. The rules are proposed.
 
 A boss is a person, not a bar.
-- **Three movements,** each ended by a crossing onto the prepared boss, each dropping them a step you can see: standing, one
-  knee, both knees.
+- **Three movements,** each dropping them a step you can see: standing, one knee, both knees.
 - **Each movement's great blow needs both of them.** One turns or stops it; the other takes what it opens.
 - **The room comes apart as the fight goes on.**
 - **Two ways to the end,** already in the storyboard (beat 38): the finish, or parrying on until the body is spent.
@@ -313,7 +299,7 @@ Your canon:
 - The taken are their customers: an amber light behind the ear. Bodies mend, and there is a limb shop in the montage.
 - The news wall counts the dead.
 
-Proposed on top of it: the crossing and the finish come from the oath; the news wall counts the finishes.
+Proposed on top of it: the crossing comes from the oath; the news wall counts the finishes.
 
 | Beat (yours) | What the player is given, or loses (proposed) |
 |---|---|
@@ -322,7 +308,7 @@ Proposed on top of it: the crossing and the finish come from the oath; the news 
 | 13, apart | each alone: cuts and the parry; what you cut down mends |
 | 14, the reunion | being struck, and the other reaching |
 | 15, the police | Power caught for the first time; the Counter |
-| 17 and 19, home and the yard | the oath: the crossing, and with it the finish |
+| 17 and 19, home and the yard | the oath: the crossing |
 | 23, Hal | Mass; a body spent |
 | 26, the roof | flurries; the oath holding |
 | 28, the works | the long blade in a tight place |
@@ -354,7 +340,7 @@ Proposed, and new here:
 | Movement | hers: contact (parries, cuts that land, walls, her line); his: Weight | getting past a guard; speed as damage; reaching force; the ground for a crossing |
 | Strikes | speed, the kind carried, Weight (his blast, her great cut) | seams and pinned bodies |
 | The crossing | prepared bodies at both ends; a blow about to land | the finish; the right body in front of a force; him up, her in |
-| Ending a man together | one putting him down, the other ending him | Life, by the spares he still carried |
+| Ending a man | the strikes that put him down | Life, by the spares he still carried |
 | The Counter | Weight, the oath's cover, the kind carried | many prepared and, on time, many finished |
 | The oath | the other's body, Weight | time to hold |
 | Being struck | a blow that landed | which body you hold; no crossing for a while |
@@ -368,10 +354,9 @@ Proposed, and new here:
 2. Where her blade lives: the sheath, animated, or the Sephiroth route (§3).
 
 **For play to answer, not this page:**
-- **Answered by play: the lock on finishing is out** (§7.2). The test in `proofs/a6-play` now lets either of them end a man,
-  and pays only when the other one does it. That version has not been played.
-- Whether ending a man together for Life is reason enough to cross, with nothing in the page yet that only the other can
-  answer.
+- **Answered by play and by your word:** the lock on finishing is out, and any finish heals (§7.2).
+- Whether a guard that only his blast breaks is a reason to be Clyde. In the test in `proofs/a6-play` since 2026-11-19; not
+  yet played.
 - Whether heavy blows belong inside a flurry, and whether fast tapping feels like parrying a million things (§5).
 - Whether the timed press makes a Counter better or only harder (§8).
 - Whether the oath's cover feels like help or like the game playing itself (§7.3).
