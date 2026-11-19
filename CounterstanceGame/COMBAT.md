@@ -86,7 +86,9 @@ My pick: the Sephiroth route.
 - Its look: the user is having an image model make concept art from written prompts (2026-11-20).
   Round 1 (`research/combat/clyde-weapon-concepts/`): of the door-shaped one, "I only like image 1 for the design so far, it
   has the most horizantal width, the other two are too typical. But yeah dare I say it should be even wider."
-- The black slab in the test page is a stand-in drawn in code, not the design.
+- Round 3, the slabsword (a hilt and crossguard on a blunt slab): "this is a strong concept"; and "Yeah go for it build it,
+  expand Clyde's combat alongside it, implement some of the ideas we discussed". In the test page since 2026-11-20, drawn in
+  code, with digging up a load, the heavy shot, and throwing it (fists until he has it back). Not yet played.
 
 ## 4. Life and Weight
 

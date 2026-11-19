@@ -332,7 +332,7 @@ export class Hands {
       this.gap = this.a.distanceTo(this.b);
       w = Math.max(0, Math.min(1, ((this.near ?? 0.36) - this.gap) / 0.13));
       w = w * w * (3 - 2 * w);
-      if (w > 1e-3) { const f = this.fit(); th = f.th; w *= f.can; this.can = f.can; }
+      if (w > 1e-3 && !this.plain) { const f = this.fit(); th = f.th; w *= f.can; this.can = f.can; }   // plain: a body whose chest was not measured (the fit is for hers): the hand is simply carried there
     }
     w = this.onHandle += (w - this.onHandle) * Math.min(1, (w > this.onHandle ? 30 : this.can < 0.5 ? 26 : 9) * dt);   // quick to take hold, slower to let go, quick again when the hold cannot be had
     this.square(th * w, dt);

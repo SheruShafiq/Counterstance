@@ -52,7 +52,7 @@ CLIPS = {
     # A jog, two different strides, 2.6 m/s: he does not walk and he does not run.
     # (2026-11-20: he carries it across his right shoulder, as the concept the user chose has him; his left arm is the runner's.)
     "c_walk": dict(loop=True, parts=[("16", "16_35", 26, 73), ("16", "16_36", 18, 64)], arm=0.0, steady=0.7,
-                   carry=dict(up=[0.50, -0.30, -0.81], lo=[-0.10, 0.05, 0.99]), blade=[-0.72, -0.30, 0.62]),
+                   carry=dict(up=[0.30, -0.30, -0.90], lo=[0.10, 0.05, 0.99]), blade=[-0.93, -0.22, 0.28]),
     # Behind the gun stood up: two strides of a slow walk, 1.0 m/s, his arms out on its back
     "c_shuffle": dict(loop=True, parts=[("16", "16_15", 36, 162)], arm=0.0, steady=0.8,
                       carry=dict(up=[0.62, -0.12, -0.77], lo=[0.97, 0.10, 0.22]), carry_l=dict(up=[0.62, 0.12, -0.77], lo=[0.97, -0.10, 0.22]), blade=[0.20, 0.0, -0.98]),

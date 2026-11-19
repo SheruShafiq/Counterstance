@@ -348,7 +348,7 @@ function dressClyde(A) {                                               // the st
   sw.add(gun);
   A.gun = gun; A.roll = 0; A.fix = new THREE.Quaternion(); A.slide = 0; A.back = 0;
   A.rail = { on: gun, at: new THREE.Vector3(0, GUN.grip, 0.035), line: new THREE.Vector3(0, 0, -1) };   // where his left hand has it when it is stood up
-  clydeHands.near = 0.5;                                               // his left hand takes hold from further off than a hand takes a sword's handle: the clips only bring it near
+  clydeHands.near = 1.2; clydeHands.plain = true;                                               // his left hand takes hold from further off than a hand takes a sword's handle: the clips only bring it near
 }
 const GUN = { near: 0.42, far: 1.82, half: 0.475, thick: 0.08, grip: 0.26, hold: 0.115, len: 1.9 };   // from his right hand: where the slab begins and ends; half its width and thickness; the rails either side of its middle, and off its face; to the ports' ends
 const FACE = { guard: 'front', stop: 'front' };                        // how its body is turned: lying flat (as it is carried, fired and swung), or its face to the front
@@ -399,7 +399,7 @@ function gunStep(dt) {                                                 // the gu
   const xw = new T.Vector3(1, 0, 0).applyQuaternion(gun.quaternion).applyQuaternion(Qs);
   const b = new T.Vector3((xw.dot(f) < 0 ? 1 : -1) * clyde.back, 0, -clyde.slide);
   gun.position.copy(b).applyQuaternion(gun.quaternion).negate();
-  clyde.rail.at.set(b.x, GUN.grip, b.z + 0.035);
+  clyde.rail.at.set(b.x, 0.14, b.z + 0.035);                           // beside his right hand, as near as his short arms reach
   clydeHands.handle = face === 'front' ? clyde.rail : null;           // his left hand: on a rail beside his right, or on the hilt below it as on a sword's
   if (face !== 'front' && !CL.air) for (let pass = 0; pass < 2; pass++) {   // whatever way it is turned just now, no corner of its far edge is under the ground
     gun.updateWorldMatrix(true, false);
@@ -455,7 +455,7 @@ function gunFlies(dt) {
       sound.slam(); S.shake = Math.max(S.shake, 0.3);
       for (let j = 0; j < 9; j++) puff(c.clone().setY(0).add(new THREE.Vector3((Math.random() - 0.5) * 1.6, 0, (Math.random() - 0.5) * 1.6)), 1.1, 0.6);
     }
-  } else if (PAIR.who === 'clyde' && !PAIR.cross && !CL.air && clyde.root.position.distanceTo(middle().setY(0)) < 1.7) takeGun(true);
+  } else if (PAIR.who === 'clyde' && !PAIR.cross && !CL.air && clyde.root.position.distanceTo(middle().setY(0)) < 2.0) takeGun(true);
   bind(was);
 }
 function takeGun(seen) {                                                // it is in his hands again
@@ -1585,7 +1585,7 @@ function clydeStep(dt, input, mv) {                                    // Clyde 
   clyde.root.position.addScaledVector(CL.vel, dt);
   clyde.root.position.y = CL.y;
   for (const e of enemies) {                                           // he does not walk through any of them
-    if (e.F.state === 'gone' || e.F.state === 'dead' || CL.y > 1) continue;
+    if (['gone', 'dead', 'out', 'fall', 'kneel'].includes(e.F.state) || CL.y > 1) continue;   // (he steps over a man who is down)
     const off = clyde.root.position.clone().sub(e.A.root.position).setY(0), gap = off.length();
     if (gap < 0.85 && gap > 1e-4) clyde.root.position.addScaledVector(off, (0.85 - gap) / gap);
   }

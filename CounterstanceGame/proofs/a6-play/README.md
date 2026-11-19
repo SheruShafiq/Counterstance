@@ -1072,3 +1072,40 @@ attacks, its AWESOME."
 - **The wait before the first picture now counts megabytes.** Nothing is smaller yet: Vee's own body is 18 of the 45.
 - Their thoughts on Clyde moving fast (a committed charge like Overwatch's Reinhardt, driven by the gun; the old build's hop
   at speed) are thoughts, not built. COMBAT.md section 6.
+
+## The slabsword, and more of Clyde's combat on it (2026-11-20)
+
+Asked: the user, of the third round of concept art (`research/combat/clyde-weapon-concepts/2026-11-20-r3-slabsword.webp`): "this
+is a strong concept", then "Yeah go for it build it, expand Clyde's combat alongside it, implement some of the ideas we
+discussed". Decided by them that day: it does not cut ("you can still blunt hit like a sword ... my god it hurts like hell").
+
+**The gun is now that sword** (drawn in code, still a stand-in for a modelled one): a hilt for both hands, a crossguard and
+pommel, a blunt slab 1.4 m long and 0.95 m wide with three ports in its far edge, rails down both faces, and a window in each
+face that shows what it holds. The concept drew it about 0.8 m wide; it is wider here because they asked twice for wider.
+- **Both hands are on the hilt**, as on a sword. (His model's chest was never measured, so his left hand is simply carried
+  there: `plain` in `play/hands.js`.)
+- **At rest and when fired it lies flat**, its far edge on the ground at rest.
+- **The guard is the other way up:** ports on the ground, hilt in the air, him behind it with his hands on the rails. So he
+  cannot fire from behind it.
+- **He walks with it across his right shoulder**, his left arm the runner's own.
+
+**What he can do that he could not** (the ideas of that day's talk that were built):
+| Input | What it does |
+|---|---|
+| E / LB | he drives it into the ground and it comes up loaded: the window turns brown |
+| cut, loaded with ground | one heavy shot: straight, narrow, 1.6 times as far, and it ends a man who is on his feet |
+| cut, loaded with power he stopped | as before: forked, wide and far; the window is blue |
+| cut, empty | the short wide blast |
+| Q / LT | he throws it: flat, spinning, 21 m/s; whoever it meets is put down, a man already down is ended |
+| without it | cut is a fist (a man reels, a man who is down is ended); no guard, no stop, no blast, no jump, no dash; any of those keys says so on the screen; walking to where it lies puts it back in his hands |
+
+**Not built from that talk:** the committed charge driven by the gun and the hop at speed (the user: not yet); what he caught
+going back out as the thing it was, beyond the bolt and the ground; throwing as something Vee can knock back to him.
+
+**Checked by me:** stills (`out/shots/slab_second.jpg`); an unattended run of random keys, 5 minutes, with E and Q among them:
+no error, no press without an answer, the gun never more than 1 cm under the ground, his left hand never off the hilt when it
+should be on; he threw it once and dug three times in that run. Both forms of the page load. **Not checked:** motion, sound,
+feel; nobody has played it.
+**Known:** in the guard his left hand stops about 19 cm short of its rail. His fist uses the stop's clip (arms driven out), and
+the throw uses the swing's: neither has a move of its own yet. He walks without the gun with his right arm still held as if it
+were on his shoulder.
