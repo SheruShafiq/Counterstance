@@ -26,6 +26,14 @@ is the proof of concept and the parts shelf. Nothing comes across by default.
    approved. thats not what I mean at alll, all am trying to convey is thats the kind of things I like and what impresses me, so
    that u build more things like that and have a better understanding of what we are tryna achieve."
 
+   **Sharpened 2026-11-19, because I did it again within a day** (under an idea you had said you loved I wrote "It is now a rule
+   of its own"). A like is not an instruction either. I do not add a thing, keep it or make it a rule because you liked it, and
+   I do not give your liking as the reason a line stands. A like goes on one list, as what it tells me about what you are after.
+   A line stands because it makes the game better, and it stays a proposal until you decide it or play it.
+   You, 2026-11-19: "You are doing it again, I warned you against this. This is what failed us last attempt... just because I
+   like something doesnt mean it has to be there. It's just me letting u know what I like, just so that you understand my vision
+   and desires better. Not becasue it's a law that has to be abided by."
+
 ## Where things are
 
 - What the game is: `VISION.md` (a draft until you have cut it).
