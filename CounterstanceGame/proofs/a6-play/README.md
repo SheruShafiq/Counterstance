@@ -872,3 +872,95 @@ idea though. Because we also can't lore wise justify why one is incappable of fi
 150 s and 120 s: no error, no press without an answer. **Not checked:** motion, sound, feel.
 
 **For the user's play:** is breaking a guard with him a reason to be Clyde?
+
+## Clyde's own body and moves, the jam's cast as three kinds of men, and thrown power (2026-11-19)
+
+Asked: the user, 2026-11-19, after playing the pair with the guard on ("It plays nicely together, it's all pieced nicely"): "why
+don't we drag in CLyde's model from the Epic mega jam repo as well, have some fun with him too, get his movement in, give him a
+weapon, get some of the other NPC models as well, make some enemies out of them with some basic mechanics. Give our combat more
+shape". And how to work: "you are not a guest in this work, you own it ... figure out the how(s) while I cook up the what(s)"
+(now rule 9 in `RULES.md`). Splitting the work across helpers was offered and used: two ran beside the main work, one on the
+bodies and one on the motions; what each reported was checked in the page before it was used.
+
+**The jam's content is here for the test page only**, as Vee's model was. The bodies in `play/models/` and the clips named
+`vid_*` come from `D:\code\UnrealGameJam` (read, never changed) and cannot ship in Counterstance.
+
+**The bodies** (`play/models/`, seven: Clyde, the judge, Axon, and four passers-by; made by `tools/body_run.py`).
+- The jam's bodies carry the same 68 bone names as Vee's, but their rest poses were not hers (a head up to 146° off), so her
+  clips would have mangled them. Each was re-posed into her rest pose, the mesh following by its own weights. Each has a `sword`
+  node in the right hand, and its pictures at 1024.
+- **Checked:** each file (68 joints in her order, the sword under `hand_r`); all seven loaded in the page; every kind cut down
+  and killed; `out/shots/bodies_lineup_front.jpg`; the helper's sheets, `out/models/*_sheet.jpg`.
+- **Faults known and left:** the woman in the suit: her skirt tears in long lunges (not in the clips the men use: looked at in
+  `out/shots/suitw_check.jpg`); long coats go through the floor when a man kneels or lies; the judge and the man in the suit
+  stand with one sole up to 1.9 cm above the other. Axon is made and not used.
+- The page loads in about 2 s now: each of these is 2.7 MB, where Vee's 18 MB body stood in for every one of them.
+
+**The page holds several men at once.**
+- It was written for one man. Rather than rewrite it, one man at a time is "bound" (`bind` in `play/main.js`): the old code runs
+  on him, each in turn. `enemies[]` holds each man's body, state, hands, the cuts on him and his spares.
+- **Waves.** When the floor is empty the next come: a guard; two townsfolk; two and a guard; the big one alone; three and the big
+  one; two, a guard and the big one; then round again from the second.
+- **At most two of them cut at a time** (`TUNE.slots`); the rest wait a step further off. They do not stand inside each other.
+- **Her cut meets every man in its way.** One parry answers every blow arriving with it. The glint shows on every blade about
+  to land.
+- **Bodies of different sizes.** A clip made on Vee's body is fitted to another by the height of its hips (`fitClip`).
+
+**Three kinds of men** (`KINDS`): all get up while they have a spare, all give Life when finished. They are told apart by who
+they are, not by a tint (a tint is only put on Vee's body when it has to stand in for a missing file).
+| Kind | Body | What he asks |
+|---|---|---|
+| townsfolk | three of the jam's passers-by | numbers: quick cuts, no guard, 24 health, one spare |
+| the guard | the jam's man in a suit; he stands in a guard, and his blade is lit | his guard: her cuts are thrown off unless she parries him, gets behind him, or Clyde breaks it; from 5 m and more he throws power (below); 36 health, two spares |
+| the driven | the jam's judge, a sixth larger | weight: her cuts land but do not stop his swing; his blow throws her 8 m/s even when she parries it and costs 5 Life unparried (2 through Clyde); 70 health, two spares |
+
+**Clyde.** His own body from the jam, a tenth larger here: the jam's Clyde is a slim man in a long coat, and the user's Clyde is
+"chunky, beefy, meaty", "a tank"; the size is a stand-in for that, not a redesign. The gun is a black slab with three barrels at
+its end, in the grip the sword had.
+| Input | What it does |
+|---|---|
+| cut | the blast: every man in its cone is thrown down; a guard is broken; a man already down is ended |
+| C | the gun swung all round him: men on their feet are thrown open for over a second (hers to cut down in one); men who are down are ended |
+| Space | a blast at the ground: he is thrown 1.6 m up, steers a little, and from that height his landing throws down everyone within 3.4 m |
+| Shift | a blast behind him: he is thrown about 3 m the way he is moving |
+| K, pressed as a blow lands | the stop: the blow dies on him, the weapon is torn from the man's hand and the man goes down |
+| K, held | the guard |
+His blast has a sound of its own (two takes through fal: 2.8 s, $0.006; all sounds so far about $0.18 of the $2).
+
+**Thrown power** (the Power row of `COMBAT.md` §5; proposed there, and here only to be played).
+- From a distance the guard winds up as for a cut, his blade glints, and a pale bolt leaves it: 14 m/s, straight at where you
+  stood. Stepping aside is enough.
+- **Vee parries it** (the same press, the same window, a press 0.07 s late still reads): it rides her blade, which is lit. Her
+  next cut that lands jumps to every man on his feet within 6 m of the one it met; a guard does not turn it.
+- **Clyde stops it** (K on time, or K held): it loads the gun, whose edge is lit. His next blast forks: 1.7 times as far, in a
+  cone twice as wide.
+- Unanswered: on her, 3 Life and she is down as from any blow; on him, 1.
+
+**The jam's video-made motions** (16 converted to the page's skeleton by `tools/vid_all.sh`; sheets in `out/vid/`).
+- **On Clyde: none used.** Five were tried on him with the gun (`out/shots/clyde_clips_compare.jpg`). They were made for a
+  pistol and bare hands; with a gun the size of a door in the sword's grip, an aiming arm points it at the sky. He wears Vee's
+  clips, fitted to his height.
+- **On the men: three used**, each with its hips kept in place (`inPlace`): `vid_guard` is the guard's stance, played there and
+  back so it never stops; `vid_parried` is a man whose cut she parried, thrown wide; `vid_stagger` is a man the gun's swing threw
+  open. `out/shots/men_clips_compare.jpg` shows them beside what they replace.
+
+**Faults the review found, and their fixes.**
+- **A press made while the world holds on a hit was lost** (any press but her parry; a hold is up to 0.2 s). It has been so
+  since the page had a hold. Now such a press is read the moment the world moves again.
+- **Clyde ignored a press made while he was landing, struck, or ending a blast.** Now his last press is kept half a second.
+- **A head cut from one of the jam's bodies drew the neck out between head and body** (their necks are weighted to both). Once
+  the head is off, its share of the neck goes with it.
+- **A worn-out man's neck stretched two metres.** He goes down by the kill's clip, which throws the head; his head now stays on
+  him. This was in the page since the pair's first test and was missed then. The measure added for it: the unattended run reads
+  the distance from head to neck on every man whose head is on (0.084 m at most over the run below).
+
+**Checked by me.** Stepping by hand: a bolt turned by her on time and a hair late; the cut after it jumping to two men; a bolt
+nothing answers (Life 10 to 7, he crosses in); a bolt on his guard, then the forked blast (two men down at 2.3 m and 7.1 m); a
+bolt he takes (10 to 9); every kind cut down and killed by her; a press in a hold kept; a press in his landing kept. An
+unattended run of random keys, 5 min 25 s, the men fighting: the 20th wave reached, 49 finishes, no error, no press without an answer, Life
+never below 3. **Not checked:** motion, sound, feel. Nothing here has been played by a person. Random keys never lose a life,
+so it is probably too easy; that is for play to say.
+
+**How it is tested without a screen.** `play/harness.js` is pasted into the page's tab (it waits for the load, gives the window
+a size when the Browser pane is hidden, and adds `__step`, `__only`, `__shot`, `__sheet`). Pictures go to `out/shots/` through
+the server (`tools/serve.py`). It is not loaded by the page itself.

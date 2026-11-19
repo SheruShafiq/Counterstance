@@ -1,0 +1,1 @@
+{"name": "vid_hit_light", "fps": 60, "frames": 108, "loop": false, "marks": {"hit": 16, "recover": 43}, "play": {}, "source": "vidmo_hit_light.bvh (D:/code/UnrealGameJam/Handoff/anim/vidmo), tools/vid_retarget.py"}

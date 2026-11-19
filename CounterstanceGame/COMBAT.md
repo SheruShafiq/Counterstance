@@ -355,8 +355,13 @@ Proposed, and new here:
 
 **For play to answer, not this page:**
 - **Answered by play and by your word:** the lock on finishing is out, and any finish heals (§7.2).
-- Whether a guard that only his blast breaks is a reason to be Clyde. In the test in `proofs/a6-play` since 2026-11-19; not
-  yet played.
+- Whether a guard that only his blast breaks is a reason to be Clyde. The form with the guard on was played 2026-11-19 ("It
+  plays nicely together, it's all pieced nicely"). Of the guard itself you wrote afterwards: "I missed that, yeah thats a good
+  call, CLyde can be used to make Vee fights easier if he just insta blasts some enemies open for Vee to go in crazy with". So
+  it may not have been noticed in play, and his blasts cost nothing there (Weight is not in the test). Still for play.
+- Thrown power, the Power row of §5: in the test since 2026-11-19, thrown by the man who guards. She parries it and it rides
+  her blade; he stops it and it loads the gun. Not yet played.
+- Several men at once, of three kinds (§9 in small), on the jam's bodies: in the test since 2026-11-19. Not yet played.
 - Whether heavy blows belong inside a flurry, and whether fast tapping feels like parrying a million things (§5).
 - Whether the timed press makes a Counter better or only harder (§8).
 - Whether the oath's cover feels like help or like the game playing itself (§7.3).
@@ -389,6 +394,7 @@ Proposed, and new here:
 - 2026-11-19, after playing the pair's first test:
   - the test as a whole: "It is really cool"
   - the stand-in's black slab: "wow cool big sword, looks actually pretty cool, I like ridiculous sizes like this"
+- 2026-11-19, after playing the pair with any finish healing and the guard on: "It plays nicely together, it's all pieced nicely"
 
 What I take from these, and it is only my reading: you like a consequence you can see, the two of them needing each other, and
 rules that leave the doing to the player.

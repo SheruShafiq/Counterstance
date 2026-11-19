@@ -1,0 +1,1 @@
+{"name": "vid_parried", "fps": 60, "frames": 106, "loop": false, "marks": {"hit": 28, "recover": 63}, "play": {}, "source": "vidmo_parried.bvh (D:/code/UnrealGameJam/Handoff/anim/vidmo), tools/vid_retarget.py"}

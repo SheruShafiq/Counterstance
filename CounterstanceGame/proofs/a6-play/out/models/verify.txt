@@ -1,0 +1,59 @@
+Vee: vee.glb  18.33 MB  height 1.700 m  pelvis y 1.0136
+
+clyde  (play\models\clyde.glb)  OK
+   size 2.84 MB (source 4.98 MB)   joints 68   sword parent hand_r   primitives 2  materials ['Material_0.001', 'CoatSkirt']
+   textures JPEG 1024x1024, JPEG 1024x1024, JPEG 1024x1024
+   rest vs Vee: largest 0.000 deg (foot_r); largest on a major bone 0.000 deg (calf_r); largest parent-relative 0.000 deg
+   how far the fix turned the bones (new rest vs the source's own): largest 164.7 deg (ik_hand_gun); on a major bone 146.3 deg (head); 61 bones over 3 deg
+   height 1.792 m (source 1.800 m)   lowest point +0.0000 m   span 1.49 m wide (arms out) 0.35 m deep   pelvis y 1.0237 (source 1.0305)  k = 1.010
+   soles (lowest vertex of each foot): left +0.0003 m, right +0.0000 m   inverse-bind error 1.5e-06   position min/max error 5.8e-08
+
+judge  (play\models\judge.glb)  OK
+   size 2.78 MB (source 4.45 MB)   joints 68   sword parent hand_r   primitives 2  materials ['Material_0.001', 'CoatSkirt']
+   textures JPEG 1024x1024, JPEG 1024x1024, JPEG 1024x1024
+   rest vs Vee: largest 0.000 deg (foot_r); largest on a major bone 0.000 deg (calf_r); largest parent-relative 0.000 deg
+   how far the fix turned the bones (new rest vs the source's own): largest 164.7 deg (ik_hand_gun); on a major bone 92.1 deg (head); 67 bones over 3 deg
+   height 1.806 m (source 1.800 m)   lowest point +0.0000 m   span 1.44 m wide (arms out) 0.44 m deep   pelvis y 1.0969 (source 1.0887)  k = 1.082
+   soles (lowest vertex of each foot): left +0.0000 m, right +0.0187 m   inverse-bind error 1.5e-06   position min/max error 5.4e-08
+
+axon  (play\models\axon.glb)  OK
+   size 2.74 MB (source 4.79 MB)   joints 68   sword parent hand_r   primitives 1  materials ['Material_0']
+   textures JPEG 1024x1024, JPEG 1024x1024, JPEG 1024x1024
+   rest vs Vee: largest 0.000 deg (foot_r); largest on a major bone 0.000 deg (calf_r); largest parent-relative 0.000 deg
+   how far the fix turned the bones (new rest vs the source's own): largest 172.3 deg (ik_hand_l); on a major bone 119.6 deg (head); 63 bones over 3 deg
+   height 1.786 m (source 1.780 m)   lowest point +0.0000 m   span 1.35 m wide (arms out) 0.31 m deep   pelvis y 1.0083 (source 1.0114)  k = 0.995
+   soles (lowest vertex of each foot): left +0.0000 m, right +0.0000 m   inverse-bind error 1.5e-06   position min/max error 5.8e-08
+
+npc_casual  (play\models\npc_casual.glb)  OK
+   size 2.74 MB (source 4.69 MB)   joints 68   sword parent hand_r   primitives 1  materials ['Material_0']
+   textures JPEG 1024x1024, JPEG 1024x1024, JPEG 1024x1024
+   rest vs Vee: largest 0.000 deg (foot_r); largest on a major bone 0.000 deg (calf_r); largest parent-relative 0.000 deg
+   how far the fix turned the bones (new rest vs the source's own): largest 93.3 deg (ik_hand_r); on a major bone 40.9 deg (hand_l); 62 bones over 3 deg
+   height 1.774 m (source 1.780 m)   lowest point +0.0000 m   span 1.33 m wide (arms out) 0.36 m deep   pelvis y 1.0065 (source 1.0113)  k = 0.993
+   soles (lowest vertex of each foot): left +0.0002 m, right +0.0000 m   inverse-bind error 1.5e-06   position min/max error 2.9e-08
+
+npc_ponytail  (play\models\npc_ponytail.glb)  OK
+   size 2.88 MB (source 5.11 MB)   joints 68   sword parent hand_r   primitives 1  materials ['Material_0']
+   textures JPEG 1024x1024, JPEG 1024x1024, JPEG 1024x1024
+   rest vs Vee: largest 0.000 deg (foot_r); largest on a major bone 0.000 deg (calf_r); largest parent-relative 0.000 deg
+   how far the fix turned the bones (new rest vs the source's own): largest 66.9 deg (lowerarm_r); on a major bone 66.9 deg (lowerarm_r); 56 bones over 3 deg
+   height 1.653 m (source 1.660 m)   lowest point +0.0000 m   span 1.21 m wide (arms out) 0.35 m deep   pelvis y 0.9918 (source 0.9969)  k = 0.979
+   soles (lowest vertex of each foot): left +0.0014 m, right +0.0000 m   inverse-bind error 1.5e-06   position min/max error 3.2e-08
+
+npc_suitm  (play\models\npc_suitm.glb)  OK
+   size 2.65 MB (source 4.53 MB)   joints 68   sword parent hand_r   primitives 1  materials ['Material_0']
+   textures JPEG 1024x1024, JPEG 1024x1024, JPEG 1024x1024
+   rest vs Vee: largest 0.000 deg (foot_r); largest on a major bone 0.000 deg (calf_r); largest parent-relative 0.000 deg
+   how far the fix turned the bones (new rest vs the source's own): largest 93.3 deg (ik_hand_r); on a major bone 41.1 deg (hand_l); 61 bones over 3 deg
+   height 1.798 m (source 1.800 m)   lowest point +0.0000 m   span 1.42 m wide (arms out) 0.36 m deep   pelvis y 1.0487 (source 1.0499)  k = 1.035
+   soles (lowest vertex of each foot): left +0.0000 m, right +0.0086 m   inverse-bind error 1.5e-06   position min/max error 3.9e-08
+
+npc_suitw  (play\models\npc_suitw.glb)  OK
+   size 2.83 MB (source 4.33 MB)   joints 68   sword parent hand_r   primitives 1  materials ['Material_0']
+   textures JPEG 1024x1024, JPEG 1024x1024, JPEG 1024x1024
+   rest vs Vee: largest 0.000 deg (foot_r); largest on a major bone 0.000 deg (calf_r); largest parent-relative 0.000 deg
+   how far the fix turned the bones (new rest vs the source's own): largest 179.2 deg (pinky_03_r); on a major bone 67.6 deg (lowerarm_r); 54 bones over 3 deg
+   height 1.690 m (source 1.680 m)   lowest point +0.0000 m   span 1.19 m wide (arms out) 0.30 m deep   pelvis y 0.9711 (source 0.9618)  k = 0.958
+   soles (lowest vertex of each foot): left +0.0000 m, right +0.0034 m   inverse-bind error 1.5e-06   position min/max error 4.7e-08
+
+ALL OK

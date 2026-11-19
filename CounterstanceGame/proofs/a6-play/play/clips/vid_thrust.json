@@ -1,0 +1,1 @@
+{"name": "vid_thrust", "fps": 60, "frames": 160, "loop": false, "marks": {"hit": 67, "recover": 101}, "play": {}, "source": "vidmo_thrust.bvh (D:/code/UnrealGameJam/Handoff/anim/vidmo), tools/vid_retarget.py"}
