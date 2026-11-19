@@ -13,16 +13,19 @@
   #hud b { color: #fff; }
   #state { position: fixed; right: 14px; bottom: 12px; text-align: right; pointer-events: none; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
   #load { position: fixed; inset: 0; display: grid; place-items: center; background: #1c1716; font-size: 15px; }
+  #note { position: fixed; left: 0; right: 0; top: 17%; z-index: 3; text-align: center; pointer-events: none; font-size: 19px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
 </head>
 <body>
 <div id="load">Loading Vee…</div>
 <div id="hud">
+  <b>The pair (a first test):</b> <b>V</b> / Y the crossing: Vee and a stand-in Clyde trade places and you hold the other one. Whoever put a man down cannot end him; the other can. As Clyde: cut is a blast, hold K / RB to guard. He mends while he has a spare at his hip.<br>
   <b>Move</b> WASD / left stick &nbsp; <b>Look</b> mouse, or hold right button and drag, or arrow keys / right stick<br>
   <b>Cut</b> left mouse or J / X: keep pressing for her string of six (cut, return, flurry, thrust, wheel, fall); when his sword is gone, once more for the kill &nbsp; <b>Backstep</b> Shift / RT<br>
   <b>F</b> flashes on/off &nbsp; <b>Space</b> jump (hold to charge; again in the air) &nbsp; <b>Shift</b> + move: dash, into a sprint (while sprinting: hold and let go to rush) &nbsp; <b>C</b> slide &nbsp; <b>K</b> / right mouse / RB parry: press as his blade glints &nbsp; <b>H</b> he fights or stands &nbsp; <b>G</b> he guards &nbsp; <b>B</b> he takes the whole string, or two cuts<br> a cut also comes out of a run, a dash, a slide and in the air<br><b>M</b> sound on/off &nbsp; <b>N</b> new/old sounds &nbsp; <b>T</b> 24-frame look &nbsp; <b>R</b> reset &nbsp; <b>Esc</b> free the mouse
 </div>
+<div id="note"></div>
 <div id="state"></div>
 <script type="module" src="./main.js"></script>
 </body>

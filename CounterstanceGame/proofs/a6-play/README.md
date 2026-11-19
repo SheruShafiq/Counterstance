@@ -735,3 +735,51 @@ perfecting our animations first in this sandbox little envoirnment, seems like a
   so a clip made for a skeleton cannot be played on her. The clips here are ordinary glTF animation on the jam model's 68-bone
   game skeleton. The moves themselves are files of limb directions, so for another body the tool is run again against that body's
   measurements. That has not been tried.
+
+## The pair, a first test: "alone, neither of them can end anything" (2026-11-19)
+
+Asked: the user, 2026-11-19, after a day of working the combat out on paper (`CounterstanceGame/COMBAT.md`): "I'd say yeah lets
+begin trying things out a little". What is tried first is the riskiest line on that page (§7.2). It is on by default;
+`?pair=0` is the page as it was.
+
+**What is in the page.**
+- **A stand-in for Clyde.** Vee's own model made a little larger with a cold cast, wearing her clips, a black slab where the
+  sword was. Nothing about him is Clyde yet: no model of his own, no moves of his own.
+- **V (pad: Y) is the crossing.** They trade places in 0.24 s. You stay where you are, the body in your hands changes, and the
+  camera does not move.
+- **Whoever put a man down cannot end him; the other can.**
+  - Vee cuts a man down (36 health): he kneels, and her cut does nothing more to him. Clyde ends him, by arriving within 3.4 m
+    or with a blast.
+  - Clyde's blast (the cut button, reach 7.5 m) throws a man down and pins him for 4.5 s. Clyde cannot end him. Vee ends him,
+    by arriving within 3.6 m or along her line, or by hand (the old kill, with its film frames).
+- **Men mend.** Two pale spares hang at his hips. Cut down and left for 5 s, he puts one on and gets up whole. With none left he
+  is worn out: he is gone from the fight, and nothing is gained.
+- **Her cuts stay on him** as thin white lines until he mends.
+- **Life** is one count for both: 10. A blow through Vee costs 3 and takes her out for 4 s (he crosses in for her, and there is
+  no crossing until she is up). A blow through Clyde costs 1. A finish gives back 1, and 1 more for each spare the man still
+  carried. At nothing, the room again.
+- **An arrival** ends what the other put down there. A standing man is shoved off by his landing, or cut once by her line. An
+  arrival that does neither leaves you open for 0.45 s.
+- **As Clyde:** he walks (3.3 m/s), blasts (0.9 s apart) and guards while K / RB is held (blows stop on the slab).
+
+**Stand-ins, and what is not in it.** No Weight, so his blasts cost nothing and there is no Counter. The crossing does not yet
+answer a blow about to land. The slab is not swung. The one you are not playing only stands on the far side. One man at a time.
+Spares cannot be cut off the belt. His blast is her thrust's pose and his landing her falling cut's.
+
+**Checked by me**, stepping the page by hand:
+- every rule above once (cut down, cannot end, mends; the crossing with a finish at his end and at hers; an empty crossing; her
+  finishing by hand; worn out; struck and the forced crossing; no crossing while she is down; his guard; Life run out);
+- two runs of random keys with the man fighting, 90 s and 120 s (107 crossings in the second): no error, nothing left off the
+  floor or turned;
+- `?pair=0` still plays as before.
+
+**What that review caught.** Two crossings alone killed any man in reach: his landing pinned him and her arrival ended him. His
+landing now only shoves a standing man.
+
+**Not checked:** how any of it looks or feels in motion; sound; the gamepad's Y.
+
+**For the user's play:** is it fun that nothing dies until you cross; does the crossing read, and do you know who you are after
+it; is one man enough to tell.
+
+Stills: `out/shots/pair_start.jpg`, `pair_clyde.jpg`, `pair_seams.jpg`, `pair_cross.jpg`, `pair_blast.jpg` (the last three were
+taken before he was given the cold cast).

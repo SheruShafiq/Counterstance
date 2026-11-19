@@ -340,7 +340,9 @@ Proposed, and new here:
 2. Where her blade lives: the sheath, animated, or the Sephiroth route (§3).
 
 **For play to answer, not this page:**
-- Whether "alone, neither can end anything" is fun (§7.2). The riskiest line here.
+- Whether "alone, neither can end anything" is fun (§7.2). The riskiest line here. **A first test of it is in `proofs/a6-play`
+  since 2026-11-19** (a stand-in Clyde, the crossing, men who mend; its README says what stands in for what). Not yet played
+  by you.
 - Whether heavy blows belong inside a flurry, and whether fast tapping feels like parrying a million things (§5).
 - Whether the timed press makes a Counter better or only harder (§8).
 - Whether the oath's cover feels like help or like the game playing itself (§7.3).
