@@ -395,6 +395,10 @@ Proposed, and new here:
   - the test as a whole: "It is really cool"
   - the stand-in's black slab: "wow cool big sword, looks actually pretty cool, I like ridiculous sizes like this"
 - 2026-11-19, after playing the pair with any finish healing and the guard on: "It plays nicely together, it's all pieced nicely"
+- 2026-11-19, after playing Clyde with his own animations (over a stream, briefly):
+  - his gun: "I LOVE clyde's weapon, idk wtf the idea is, but I LOVE IT. It's SO ME!"
+  - how he moves: "he really feels like a giant, with his big steps camera fx and shots, love it"
+  - the two of them: "This is a great identity between Clyde and Vee. Our Blitz Creek Vee and a monster CLyde."
 
 What I take from these, and it is only my reading: you like a consequence you can see, the two of them needing each other, and
 rules that leave the doing to the player.

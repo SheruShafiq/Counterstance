@@ -1038,3 +1038,25 @@ he's heavy, he's a tank, he's doom guy from doom eternal, he hits hard and block
 5. **His right hand closes as it would on the sword's handle.** No fingers were posed for the gun.
 6. **His coat hangs as it is skinned.** It is not given weight, as Vee's hair and trousers were.
 7. He stands the gun up **muzzle to the sky**. That was the way a hand can hold it; it may not be what the user sees.
+
+## Playing it from another machine (2026-11-19)
+
+Asked: the user, 2026-11-19, after a first short play over a stream: "I can't test further overmoonlight, deploy it somewhere
+for me to test remotely".
+
+- `bash tools/deploy_remote.sh` puts a copy of only what the page loads (no tools, no test harness) on Vercel, as its own project
+  `a6-play` on the account this PC's Vercel tool is signed in to. It is not the live site and shares nothing with it.
+- **The link is new every time, and it is private:** it asks for that account's sign-in, nothing is attached to a public
+  address, and the pages ask not to be indexed. The jam's bodies are in the page for testing only and must stay behind that
+  sign-in: no domain and no change to the protection without the user's word.
+- **After any change to the page while the user is away from this PC, run it again and give them the new link.**
+- It is made as what Vercel calls a production deployment with `--skip-domain`. A "preview" is just as private, but Vercel
+  writes its comment toolbar into a preview's page, and a game that uses the keyboard does not want that.
+
+**Checked:** opened without a sign-in, the page and its files are refused (sent to Vercel's sign-in); fetched with the signed-in
+tool, the page and the files asked for come back byte for byte; all 148 files the page asks for are in the copy by exact
+spelling (the host tells capitals from small letters, this PC does not). **Not checked:** the page running in a browser from
+that address, which needs the user's own sign-in.
+
+Three copies are in that project from the day it was set up: the first, one made as a preview while the recipe was tried, and
+the recipe's final form. All three are private.
