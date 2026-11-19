@@ -428,6 +428,14 @@ Proposed, and new here:
   - how he moves: "he really feels like a giant, with his big steps camera fx and shots, love it"
   - the two of them: "This is a great identity between Clyde and Vee. Our Blitz Creek Vee and a monster CLyde."
 - 2026-11-20, after playing from the link: "my god it's awesome, Vee's ultra fast sword attacks and Clyde's heavy ass attacks, its AWESOME"
+- 2026-11-20, after playing the slabsword build: "Plays pretty darn fun, I love especially the switch animation on V, the little
+  thrust forward she does? It's good stuff"
+
+**What you said is missing, same play, 2026-11-20 (a verdict, not taste):** "we are missing alot of the personality we decided,
+Vee needs her moveset redone based off of a much much longer sword, and Clyde's thing, whatever his weapon is, is a bit short on
+length, and his animations, locomotion in this case doesn't convey the weight at all, there's no style or personality to it."
+And a question, not yet answered by you: "since these are test models, is it okay to proceed further like this one them...? Or
+should we make some proper models first..?" Neither length has a number yet.
 
 What I take from these, and it is only my reading: you like a consequence you can see, the two of them needing each other, and
 rules that leave the doing to the player.
