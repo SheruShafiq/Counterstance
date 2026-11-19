@@ -154,6 +154,13 @@ Built from a thought of yours, 2026-11-19: "what if you can only finish off each
 think it is what makes the two of them need each other, not because the thought excited you. **It is also the riskiest line
 here.** If it is not fun in play, it goes.
 
+**First play, 2026-11-19** (the test in `proofs/a6-play`): "It is really cool, but ever so slightly jarring, that why did I
+suddenly stop doing damage..." The fault was a press that landed on nothing, with a line of text for a reason. The next bullet
+is what was changed for it.
+
+- **No press without an answer** (proposed after that play). A strike that reaches a body always takes something off it. On a
+  man already down, her cut takes a spare from his belt, and so does his blast; neither ends him. His body says whose he is:
+  her white lines flare on a man she cut down, and a ring lies round a man he threw down.
 - **Alone, each of them can take a body only as far as down.** It mends and gets up (§9). Ending it takes both.
 - **Her cuts leave seams:** thin white lines where she cut, which stay on the body.
 - **His blows leave bodies pinned:** guard broken, thrown, stuck to a wall, under his boot or held in his hand.
@@ -341,8 +348,8 @@ Proposed, and new here:
 
 **For play to answer, not this page:**
 - Whether "alone, neither can end anything" is fun (§7.2). The riskiest line here. **A first test of it is in `proofs/a6-play`
-  since 2026-11-19** (a stand-in Clyde, the crossing, men who mend; its README says what stands in for what). Not yet played
-  by you.
+  since 2026-11-19** (a stand-in Clyde, the crossing, men who mend; its README says what stands in for what). Played once by
+  you: "really cool", with the fault recorded in §7.2. The changed version has not been played.
 - Whether heavy blows belong inside a flurry, and whether fast tapping feels like parrying a million things (§5).
 - Whether the timed press makes a Counter better or only harder (§8).
 - Whether the oath's cover feels like help or like the game playing itself (§7.3).
@@ -372,6 +379,9 @@ Proposed, and new here:
   - her parrying his shot into others: "I LOVE THE IDEA ... That's the kinda player freedom and creativity I love!"
   - a Counter as a duet: "Now that I like"
   - "Overall I like the system alot"
+- 2026-11-19, after playing the pair's first test:
+  - the test as a whole: "It is really cool"
+  - the stand-in's black slab: "wow cool big sword, looks actually pretty cool, I like ridiculous sizes like this"
 
 What I take from these, and it is only my reading: you like a consequence you can see, the two of them needing each other, and
 rules that leave the doing to the player.

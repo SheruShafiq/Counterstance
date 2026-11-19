@@ -783,3 +783,39 @@ it; is one man enough to tell.
 
 Stills: `out/shots/pair_start.jpg`, `pair_clyde.jpg`, `pair_seams.jpg`, `pair_cross.jpg`, `pair_blast.jpg` (the last three were
 taken before he was given the cold cast).
+
+## The user's verdict on the pair's first test, and what was changed for it (2026-11-19, after playing)
+
+Their words: "It is really cool, but ever so slightly jarring, that why did I suddenly stop doing damage... Also wow cool big
+sword, looks actually pretty cool, I like ridiculous sizes like this."
+
+- **The rule passed its first play** ("really cool"), with one fault: the moment her cuts stopped doing anything.
+- **The slab reads as a big sword,** and they like its size. That is taste (rule 8): it decides nothing about what Clyde carries.
+  One fact worth keeping from it: at this size and shape the stand-in does not read as a gun.
+
+**Claude's reading of the fault (not their words).** Once he was down, her next press landed on nothing, and a line of text
+said why. In the page as it was before the pair, that same press was the kill. A press that reaches a man and gets no answer
+feels like the game switching her off.
+
+**What was changed.**
+- **Her cuts keep landing on a man she has cut down:** blood, the stop, the sound, another white line on him. The whole string
+  now runs through him.
+- **On his knees, each cut takes a spare off his belt.** It flies as his sword did. With none left, the next cut wears him out
+  at once (he lies there, and another man comes). So she can beat a man alone, the long way, and gain nothing.
+- **Crossing early is now worth something you can see:** every spare still on his belt when Clyde ends him is Life.
+- **Clyde the same:** his blast on a man he threw down throws him again and blows a spare off; it cannot end him.
+- **Any cut of hers that reaches a man Clyde threw down ends him,** from the air too.
+- **His body says whose he is.** Her white lines flare on a man she cut down (Clyde's to end); a white ring lies round a man
+  Clyde threw down (hers).
+- The two lines of text that explained the refusals are gone.
+
+**The measure this gives the review** (a fault the user caught and the review had missed): no press without an answer. The page
+counts every strike that reaches a living man and does nothing (`PAIR.unanswered`), and the count has to be zero. First run
+after the change: 3 (her cuts in the air over a man Clyde had thrown down); fixed; then 0 in two runs of random keys, 150 s and
+120 s, with no error.
+
+**Checked by me:** the string through a downed man step by step (down at the flurry's third cut, the thrust and the wheel land
+on him, the fall takes one spare, two more cuts wear him out); Clyde's blasts on a man on his knees (two spares off, then worn
+out); stills `out/shots/pair2_down.jpg`, `pair2_spare.jpg`, `pair2_ring.jpg`. **Seen in the stills:** from behind the one in
+your hands, the man straight ahead is half hidden by your own body, and the ring with him; it shows from any angle to the side.
+**Not checked:** motion, sound, feel.

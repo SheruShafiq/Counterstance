@@ -126,11 +126,11 @@ let her, foe, hero, hands, hisHands, soft, life;                                
 // The pair: a first test of COMBAT.md §7 (2026-11-19), "alone, neither of them can end anything". Clyde here is a stand-in: her
 // own model made broader, her clips, a slab where the sword was. V is the crossing: they trade places, you stay where you are
 // and the body in your hands changes. Whoever put a man down cannot finish him; the other can. ?pair=0 is the page as it was.
-const PAIR = { on: Q.get('pair') !== '0', who: 'vee', cross: null, life: 10, out: 0, open: 0, note: '', noteT: 0, finished: 0, worn: 0, deaths: 0 };
+const PAIR = { on: Q.get('pair') !== '0', who: 'vee', cross: null, life: 10, out: 0, open: 0, note: '', noteT: 0, finished: 0, worn: 0, deaths: 0, unanswered: 0 };
 const CL = { yaw: Math.PI * 0.5, vel: new THREE.Vector3(), state: 'idle', t: 0, cool: 0, guard: false, fired: false };
 const BLANK = { attack: false, back: false, jump: false, jumpHeld: false, slide: false, parry: false, dashHeld: false, cross: false, guard: false };
 let clyde = null, clydeHands = null;
-const seams = [], spareBits = [];
+const seams = [], spareBits = [], loose = [];
 
 const loader = new GLTFLoader();
 const load = (url) => new Promise((ok, no) => loader.load(url, ok, undefined, no));
@@ -582,6 +582,7 @@ const canKill = () => ((F.state === 'recoil2' && F.sw) || F.state === 'fall' || 
 const lead = () => (PAIR.on && PAIR.who === 'clyde' ? clyde.root : hero);                           // the body in your hands
 const toFoeFrom = (root) => foe.root.position.clone().sub(root.position).setY(0);
 const say = (text) => { PAIR.note = text; PAIR.noteT = 3; };
+const gone = () => F.state === 'dead' || F.state === 'out';                                              // killed, or worn out and lying there
 
 function foeEnter(state, clip, fade) { F.state = state; F.t = 0; foe.enter(clip, fade); }
 function startCut(name, fade = 0.04, pre = 0) {
@@ -609,8 +610,16 @@ function startCut(name, fade = 0.04, pre = 0) {
 function hit(name = S.state, k = 0, force = false) {                   // one cut of hers arriving (k: which, in a cut of several). True when it lands. force: she cut through him on her way (the crossing)
   const C = CUTS[name] || CUTS.slash1, to = toFoe(), d = to.length();
   to.normalize();
-  if (PAIR.on && F.downBy === 'vee' && ['recoil2', 'fall', 'kneel'].includes(F.state) && d < 3.2) { say('You cut him down, so you cannot end him. V: Clyde can.'); return false; }
-  if (F.sw || !['idle', 'recoil1', 'recoil2', 'pierced', 'walk', 'wind', 'follow', 'stagger'].includes(F.state)) return false;
+  if (PAIR.on && F.downBy === 'vee' && ['recoil2', 'fall', 'kneel'].includes(F.state)) return cutDowned(C, to, d, force);   // the pair: her cuts keep landing on a man she has cut down; they cannot end him
+  if (PAIR.on && F.downBy === 'clyde' && ['fall', 'kneel'].includes(F.state)) {   // and any cut of hers that reaches a man he threw down ends him (from the air too, where the kill's own sequence cannot begin)
+    if (!force && (d > (C.reach ?? TUNE.reach) + 0.3 || (!C.round && to.dot(fwd()) < 0.3))) return false;
+    finishByVee();
+    return true;
+  }
+  if (F.sw || !['idle', 'recoil1', 'recoil2', 'pierced', 'walk', 'wind', 'follow', 'stagger'].includes(F.state)) {
+    if (PAIR.on && !gone() && d < (C.reach ?? TUNE.reach) && to.dot(fwd()) > 0.3) PAIR.unanswered++;      // a press that reached him and did nothing: the review counts these, and there should be none
+    return false;
+  }
   if (!force && (d > (C.reach ?? TUNE.reach) || (!C.round && to.dot(fwd()) < 0.3))) return false;
   if (TUNE.foeGuards && (F.state === 'idle' || F.state === 'walk') && to.dot(dirOf(F.yaw)) < -0.25) {   // he guards his front: her cut is thrown off, and his answer is coming
     S.hitstop = 0.06; S.shake = 0.12; S.spark = { t: 0.08, at: foe.sword.localToWorld(new THREE.Vector3(0, 0, -0.4)) };
@@ -985,6 +994,55 @@ function addSeam(at, to, way) {                                        // where 
   if (seams.length > 8) { const old = seams.shift(); old.parent?.remove(old); }
 }
 function clearSeams() { for (const m of seams) m.parent?.remove(m); seams.length = 0; }
+function cutDowned(C, to, d, force) {                                  // her cut on a man she has already cut down. It lands like any cut; on his knees it takes a spare off his belt
+  if (!force && (d > (C.reach ?? TUNE.reach) + 0.3 || (!C.round && to.dot(fwd()) < 0.3))) return false;
+  const right = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw)), way = Math.random() < 0.5 ? -1 : 1, side = right.multiplyScalar(way);
+  const at = world(foe.bones.spine_03);
+  S.hitstop = Math.min(0.12, TUNE.hitstop * (C.stop ?? 1) * 0.8); S.shake = Math.max(C.shake ?? 0.1, 0.1); S.fovKick = 0.6;
+  S.spark = { t: 0.075, at };
+  bleed(at, C.blood ?? 22, side.clone().add(to.clone().multiplyScalar(0.5)), 3.2, 0.7, 0.5);
+  sound.hit((C.loud ?? 1) * 0.9);
+  addSeam(at, to, way);
+  F.vel.copy(to).multiplyScalar(Math.min(4, C.push ?? 3));
+  if (F.state === 'kneel') { if (F.spares > 0) { loseSpare(side); F.t = 0; } else wearOut(); }
+  return true;
+}
+function loseSpare(side) {                                             // a spare, off his belt: it flies as his sword did, and it is one mend fewer (and one less to take from him)
+  F.spares--;
+  const m = spareBits.splice(F.spares, 1)[0];
+  if (!m) return;
+  scene.attach(m);
+  loose.push({ m, t: 0, landed: false, vel: side.clone().multiplyScalar(2.6).add(new THREE.Vector3(0, 4.4, 0)).addScaledVector(dirOf(F.yaw), -1.2), axis: new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.3, Math.random() - 0.5).normalize() });
+  sound.clang();
+}
+function looseStep(dt) {
+  for (const L of loose) {
+    L.t += dt;
+    if (L.landed) continue;
+    L.vel.y -= 9.8 * dt;
+    L.m.position.addScaledVector(L.vel, dt);
+    L.m.rotateOnWorldAxis(L.axis, 11 * dt);
+    if (L.m.position.y < 0.06 && L.vel.y < 0) { L.landed = true; L.m.position.y = 0.06; sound.thud(0.5); }
+  }
+  while (loose.length && loose[0].t > 9) scene.remove(loose.shift().m);
+}
+function wearOut() {                                                   // nothing left to mend with: he is out of this fight, alive, and nothing is gained
+  PAIR.worn++;
+  say('Worn out: he has nothing left to mend with. Nothing gained.');
+  F.downBy = null; F.atk = null; F.glint = 0;
+  foeEnter('out', 'him_death', 0.06); F.thuds = [[0.62, 1], [0.95, 0.6]];
+}
+let pinRing = null;
+function signStep() {                                                  // his body says whose he is: her cuts flare on a man she cut down (Clyde's to end); a ring lies round a man Clyde threw down (hers)
+  const down = ['recoil2', 'fall', 'kneel'].includes(F.state), k = 0.5 + 0.5 * Math.sin(performance.now() * 0.011);
+  for (const m of seams) m.scale.y = F.downBy === 'vee' && down ? 1.8 + 2.4 * k : 1;
+  if (!pinRing) {
+    pinRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.88, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, fog: false, toneMapped: false, depthWrite: false }));
+    ground.add(pinRing);
+  }
+  pinRing.visible = F.downBy === 'clyde' && down;
+  if (pinRing.visible) { pinRing.position.set(foe.root.position.x, 0.012, foe.root.position.z); pinRing.material.opacity = 0.35 + 0.6 * k; pinRing.scale.setScalar(1 + 0.08 * k); }
+}
 function gain() {                                                      // a finish, by both: the only thing that gives Life back. What mends them is what he still carried
   const n = 1 + F.spares;
   PAIR.life = Math.min(TUNE.lifeMax, PAIR.life + n); PAIR.finished++;
@@ -1015,11 +1073,7 @@ function mendStep() {                                                  // on his
       F.downBy = null; F.hits = 0; F.hp = TUNE.foeHp; F.cool = 0.8;
       takeSword(); foeEnter('idle', 'him_idle', 0.5);
       say(`He mends. Spares left: ${F.spares}.`);
-    } else {                                                           // nothing left to mend with: he is out of this fight, alive, and nothing is gained
-      PAIR.worn++;
-      say('Worn out: he has nothing left to mend with. Nothing gained.');
-      respawn(true);
-    }
+    } else wearOut();
   }
 }
 function finishByClyde(away) {                                         // his blow on a man she cut down: it takes him apart along her lines (here: every seam bursts, and the head goes)
@@ -1043,7 +1097,12 @@ function clydeEnter(state, clip, fade, from = 0) { CL.state = state; CL.t = 0; c
 function clydeHits(away, speed, landing = false) {                     // a blow of his reaching the man. True when it ended him or put him down
   const down = ['recoil2', 'fall', 'kneel'].includes(F.state);
   if (F.downBy === 'vee' && down) { finishByClyde(away); return true; }
-  if (F.downBy === 'clyde' && down) { F.vel.copy(away).multiplyScalar(speed * 0.4); say('You put him down, so you cannot end him. V: Vee can.'); return false; }
+  if (F.downBy === 'clyde' && down) {                                   // his blast on a man he has thrown down: it throws him again, and off his knees it blows a spare from his belt. It cannot end him
+    S.hitstop = 0.06; sound.hit(1.1);
+    F.vel.copy(away).multiplyScalar(speed * 0.5);
+    if (F.state === 'kneel') { if (F.spares > 0) { loseSpare(new THREE.Vector3(-away.z, 0, away.x)); F.t = 0; } else wearOut(); }
+    return true;
+  }
   if (landing) {                                                       // his landing shoves a standing man off and breaks his cut; it does not put him down (or two crossings would kill anyone)
     S.hitstop = 0.05; sound.hit(0.9);
     F.atk = null; F.glint = 0; F.pending = 0; F.cool = Math.max(F.cool, 0.7);
@@ -1066,7 +1125,7 @@ function blast() {                                                     // the gu
   S.shake = 0.3; S.fovKick = 1; S.spark = { t: 0.09, at: clyde.root.position.clone().addScaledVector(f, 1.9).setY(1.15) };
   sound.slam();
   for (let k = 0; k < 8; k++) puff(clyde.root.position.clone().addScaledVector(f, 0.9 + 0.75 * k), 1.1, 0.7);
-  if (F.state === 'dead' || d > TUNE.blastReach || to.clone().normalize().dot(f) < 0.8) return;
+  if (gone() || d > TUNE.blastReach || to.clone().normalize().dot(f) < 0.8) return;
   clydeHits(to.normalize(), 9);
 }
 function clydeStruck() {                                               // the man's blade arriving on him
@@ -1097,7 +1156,7 @@ function clydeStep(dt, input, mv) {                                    // the st
     if (!CL.fired && CL.t >= 0.16) { CL.fired = true; blast(); }
     if (CL.t > 0.6) clydeEnter('idle', 'idle', 0.2);
   } else if (free && input.attack && CL.cool <= 0) {
-    if (to.length() < 9 && F.state !== 'dead') CL.yaw = yawOf(to);      // he turns to the man, as she does
+    if (to.length() < 9 && !gone()) CL.yaw = yawOf(to);                 // he turns to the man, as she does
     CL.fired = false; CL.cool = TUNE.blastCool;
     clydeEnter('blast', 'thrust', 0.05, Math.max(0, timeOfMark('thrust', 'hit') - 0.16));
   } else {
@@ -1148,7 +1207,7 @@ function crossEnd() {
   PAIR.cross = null;
   hero.position.copy(X.from === 'vee' ? X.b : X.a); clyde.root.position.copy(X.from === 'vee' ? X.a : X.b);
   PAIR.who = X.from === 'vee' ? 'clyde' : 'vee';
-  const to = toFoeFrom(lead()), d = to.length(), alive = F.state !== 'dead';
+  const to = toFoeFrom(lead()), d = to.length(), alive = !gone();
   let did = false;
   S.vel.set(0, 0, 0); S.y = 0; S.vy = 0; S.air = false; S.sprint = false; CL.vel.set(0, 0, 0);
   if (PAIR.who === 'clyde') {                                           // he lands, and it hits all round him
@@ -1412,6 +1471,9 @@ function updateFoe(dt) {
     if (S.state === 'kill') { if (Math.abs(Math.atan2(Math.sin(want - F.yaw), Math.cos(want - F.yaw))) < 1.3) F.yaw = turn(F.yaw, want, 5 * dt); }
     else if (PAIR.on) mendStep();
     else if (F.t > 6) { F.hits = 0; F.hp = Math.round(0.4 * TUNE.foeHp); takeSword(); foeEnter('idle', 'him_idle', 0.5); }      // left alone, he gets up, with less in him
+  } else if (F.state === 'out') {                                       // worn out: he lies where he fell, and another comes
+    while (F.thuds.length && F.t >= F.thuds[0][0]) sound.thud(F.thuds.shift()[1]);
+    if (F.t > 3.2) respawn(true);
   } else if (F.state === 'dead') {
     if (!F.headOff && F.t >= 3 / 60) F.headOff = true;
     const neck = world(foe.bones.neck_01), right = new THREE.Vector3(Math.sin(S.yaw), 0, Math.cos(S.yaw));
@@ -1596,6 +1658,7 @@ function look(b) {
   }
   spareBits.forEach((m, k) => (m.visible = !graphic && k < F.spares));  // what is not a figure's own surface waits outside the graphic frames
   for (const m of seams) m.visible = !graphic;
+  for (const L of loose) L.m.visible = !graphic;
   if (clyde) clyde.edge.visible = !graphic;
   renderer.domElement.style.filter = inv ? 'invert(1)' : '';
   crescents.forEach((c, k) => (c.visible = k === cres));
@@ -1659,6 +1722,7 @@ function tick(dt) {                                                  // one step
   if (clyde) clyde.root.rotation.y = CL.yaw;
   foe.model.position.x = S.hitstop > 0 ? (Math.random() - 0.5) * 0.05 : 0;      // he shudders while the world holds
   dustStep(dt); scarStep(held() ? 0 : dt); bloodStep(held() ? 0 : dt);
+  if (PAIR.on) { looseStep(held() ? 0 : dt); signStep(); }
   hands.undo(); hisHands.undo(); if (clydeHands) clydeHands.undo(); life.undo(); leanUndo();           // taken off in the reverse of the order they were put on
   her.pose(dt, S.stepped); foe.pose(dt, false); if (clyde) clyde.pose(dt, false);                       // dt here only moves the blend between two clips
   leanPose();
