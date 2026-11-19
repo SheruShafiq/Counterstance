@@ -10,3 +10,7 @@ were refused by the image service.
 broadsword formation, cool concept though, save for the dust fart coming out of it". Claude's prompts had dropped the hilt and
 turned it into a barricade; that was Claude's mistake, not their wish. What they want is both: as wide as a door, and a
 greatsword with a hilt.
+
+**Round 3** (the hilt put back: a greatsword whose blade is a blunt slab). `r3-slabsword`, with four ways of holding it: at
+rest on the ground, across the shoulder walking, a wide level swing, stood up as cover. The user: "There are some severe body
+deformities on the guy holding it, but this is a strong concept". Taste, and the strongest so far; not yet called the design.
