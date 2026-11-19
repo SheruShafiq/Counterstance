@@ -578,7 +578,7 @@ const fwd = () => dirOf(S.yaw);
 const turn = (from, want, most) => { const d = Math.atan2(Math.sin(want - from), Math.cos(want - from)); return from + Math.sign(d) * Math.min(Math.abs(d), most); };
 const toFoe = () => foe.root.position.clone().sub(hero.position).setY(0);
 const world = (bone) => bone.getWorldPosition(new THREE.Vector3());
-const canKill = () => ((F.state === 'recoil2' && F.sw) || F.state === 'fall' || F.state === 'kneel') && toFoe().length() < TUNE.killRange && (!PAIR.on || F.downBy === 'clyde');   // the pair: she ends only what he put down
+const canKill = () => ((F.state === 'recoil2' && F.sw) || F.state === 'fall' || F.state === 'kneel') && toFoe().length() < TUNE.killRange;   // (the pair's first test locked this to men Clyde had put down; played twice 2026-11-19 and taken out: "why can't Vee just slice his head off while she's at it")
 const lead = () => (PAIR.on && PAIR.who === 'clyde' ? clyde.root : hero);                           // the body in your hands
 const toFoeFrom = (root) => foe.root.position.clone().sub(root.position).setY(0);
 const say = (text) => { PAIR.note = text; PAIR.noteT = 3; };
@@ -684,7 +684,7 @@ function release() {                                                  // the wor
   foeEnter('dead', 'him_death', 0);
   F.bled = 0; F.thuds = [[0.62, 1], [0.95, 0.6]];
   sound.release();
-  if (PAIR.on) gain();
+  if (PAIR.on) { if (F.downBy === 'clyde') gain(); else alone(); }      // the pair: ended by the one who did not put him down, it pays; ended alone, it gains nothing
 }
 
 // --- the rest of her movement: sprint and rush, jump and double jump, dash, knee slide --------------------------------------
@@ -1004,9 +1004,9 @@ function cutDowned(C, to, d, force) {                                  // her cu
   sound.hit((C.loud ?? 1) * 0.9);
   addSeam(at, to, way);
   F.vel.copy(to).multiplyScalar(Math.min(4, C.push ?? 3));
-  if (F.state === 'kneel') { if (F.spares > 0) { loseSpare(side); F.t = 0; } else wearOut(); }
   return true;
 }
+const alone = () => say('Ended alone. Nothing gained.');
 function loseSpare(side) {                                             // a spare, off his belt: it flies as his sword did, and it is one mend fewer (and one less to take from him)
   F.spares--;
   const m = spareBits.splice(F.spares, 1)[0];
@@ -1076,7 +1076,7 @@ function mendStep() {                                                  // on his
     } else wearOut();
   }
 }
-function finishByClyde(away) {                                         // his blow on a man she cut down: it takes him apart along her lines (here: every seam bursts, and the head goes)
+function finishByClyde(away, together = true) {                        // his blow on a man who is down. On one she cut down it takes him apart along her lines (here: every seam bursts, and the head goes), and that pays
   for (const s of seams) bleed(s.getWorldPosition(new THREE.Vector3()), 36, away, 6, 1.1, 0.8);
   bleed(world(foe.bones.spine_03), 150, away, 7, 1.0, 0.9);
   S.hitstop = 0.16; S.shake = 0.35; S.fovKick = 1;
@@ -1084,7 +1084,7 @@ function finishByClyde(away) {                                         // his bl
   F.vel.copy(away).multiplyScalar(9);
   S.kills++;
   foeEnter('dead', 'him_death', 0); F.bled = 0; F.thuds = [[0.62, 1], [0.95, 0.6]];
-  gain();
+  if (together) gain(); else alone();
 }
 function finishByVee() {                                               // her line through a man he put down: the head
   S.hitstop = 0.14; S.shake = 0.3; S.fovKick = 1;
@@ -1097,12 +1097,7 @@ function clydeEnter(state, clip, fade, from = 0) { CL.state = state; CL.t = 0; c
 function clydeHits(away, speed, landing = false) {                     // a blow of his reaching the man. True when it ended him or put him down
   const down = ['recoil2', 'fall', 'kneel'].includes(F.state);
   if (F.downBy === 'vee' && down) { finishByClyde(away); return true; }
-  if (F.downBy === 'clyde' && down) {                                   // his blast on a man he has thrown down: it throws him again, and off his knees it blows a spare from his belt. It cannot end him
-    S.hitstop = 0.06; sound.hit(1.1);
-    F.vel.copy(away).multiplyScalar(speed * 0.5);
-    if (F.state === 'kneel') { if (F.spares > 0) { loseSpare(new THREE.Vector3(-away.z, 0, away.x)); F.t = 0; } else wearOut(); }
-    return true;
-  }
+  if (F.downBy === 'clyde' && down) { finishByClyde(away, false); return true; }   // his blast on a man he threw down himself ends him too: alone, so nothing is gained
   if (landing) {                                                       // his landing shoves a standing man off and breaks his cut; it does not put him down (or two crossings would kill anyone)
     S.hitstop = 0.05; sound.hit(0.9);
     F.atk = null; F.glint = 0; F.pending = 0; F.cool = Math.max(F.cool, 0.7);

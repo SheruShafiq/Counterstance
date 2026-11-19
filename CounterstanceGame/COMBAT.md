@@ -31,14 +31,15 @@ becasue it's a law that has to be abided by."
 
 **OUT:** the Wall, by name and as a parry that answers for you ("not a huge fan of the 'wall' (Hated that name btw) parrying
 everything for u"), and the 0.3 s carry with it. Any softer way through for newcomers. A ceiling on Weight. Health bought with
-Weight. A list or a wheel of abilities.
+Weight. A list or a wheel of abilities. A lock on finishing ("alone, neither of them can end anything"): played twice on
+2026-11-19 and taken out (§7.2).
 
 Everything from here to §15 is **PROPOSED** unless a line says DECIDED.
 
 ## 2. The idea
 
-**A dance for two. She turns the world's force aside and keeps its speed. He stops it dead and keeps the thing itself. Alone,
-neither of them can end anything.**
+**A dance for two. She turns the world's force aside and keeps its speed. He stops it dead and keeps the thing itself. What one
+of them starts and the other ends is what pays.**
 
 ## 3. The two of them
 
@@ -150,28 +151,34 @@ cuts, or a burst of bullets, as a row of dots:
 
 ### 7.2 The finish
 
-Built from a thought of yours, 2026-11-19: "what if you can only finish off eachother's targetss!!" It is on this page because I
-think it is what makes the two of them need each other, not because the thought excited you. **It is also the riskiest line
-here.** If it is not fun in play, it goes.
+**OUT, by play (2026-11-19): the lock, "alone, neither of them can end anything".** It was built from a thought of yours ("what
+if you can only finish off eachother's targetss!!"), marked here as the riskiest line, and tried twice in `proofs/a6-play`.
+- First play: "It is really cool, but ever so slightly jarring, that why did I suddenly stop doing damage..."
+- After a fix for that (her cuts kept landing and took his spares): "Still a little jarring, because no matter what I do I
+  can't finish the guy off, and it's not the smoothest switching to a different guy just to press one button. That's the whole
+  problem, why can't Vee just slice his head off while she's at it, what is it that necasssitates Clyde jumping in?"
 
-**First play, 2026-11-19** (the test in `proofs/a6-play`): "It is really cool, but ever so slightly jarring, that why did I
-suddenly stop doing damage..." The fault was a press that landed on nothing, with a line of text for a reason. The next bullet
-is what was changed for it.
+Nothing necessitated it. A lock with no reason the player can see is out.
 
-- **No press without an answer** (proposed after that play). A strike that reaches a body always takes something off it. On a
-  man already down, her cut takes a spare from his belt, and so does his blast; neither ends him. His body says whose he is:
-  her white lines flare on a man she cut down, and a ring lies round a man he threw down.
-- **Alone, each of them can take a body only as far as down.** It mends and gets up (§9). Ending it takes both.
-- **Her cuts leave seams:** thin white lines where she cut, which stay on the body.
-- **His blows leave bodies pinned:** guard broken, thrown, stuck to a wall, under his boot or held in his hand.
-- **His arrival takes seamed bodies apart along her lines,** all of them at once.
-- **Her arrival takes the heads of the pinned,** all that lie in her line.
-- So she prepares the many for him, and he holds the one great thing still for her.
-- **A finish is the real kill, and it is what gives Life back** (DECIDED, §4). In this town that means: to heal, the two of
-  them have to end someone they fitted. Whoever is only cut down is back, mended, at the next wave.
+**In its place (PROPOSED; in the test since the same day):**
+- **Either of them can end a man.** Vee takes the head. Clyde's blast ends a man who is down.
+- **Ended by the one who put him down, nothing is gained. Ended by the other, it pays:** 1 Life, and 1 for each spare still
+  on his belt (finishing together heals: DECIDED, §4). In this town that means: to heal, the two of them have to end, between
+  them, someone they fitted.
+- **No press without an answer.** A strike that reaches a body always does something to it.
+- **His body says who it would pay for.** Her cuts stay on him as white lines, and flare on a man she cut down: Clyde ending
+  him pays. A ring lies round a man Clyde threw down: Vee ending him pays.
 
-The storyboard already reads this way. Before the oath, "What you cut down will mend". Noor and Rafe "fall to their blades and
-can be mended". At the end the switch is dead, and the one head she takes alone is his, "inside the arms".
+**Not answered yet: why you would want to be the other one.** In the test there is one kind of man, and Vee answers him
+completely. The reasons to hold Clyde are the forces she cannot answer (§5, §9: weight, a guard only a blast breaks), and none
+of them is in the page. Until one is, any reason to switch is one I invented.
+
+**Proposed, not built: the call.** A tap, and the other crosses in, ends the man you put down and goes back to where they
+stood; you never leave your body. A hold trades places, as now. Your line of 2026-11-10: "the oath is the same crossing made
+for you."
+
+The storyboard reads either way. Before the oath, "What you cut down will mend". Noor and Rafe "fall to their blades and can be
+mended". At the end the switch is dead, and the one head she takes alone is his, "inside the arms".
 
 ### 7.3 The oath
 
@@ -188,7 +195,7 @@ can be mended". At the end the switch is dead, and the one head she takes alone 
 
 - **A blow that lands on her** takes Life and takes her out of the fight for a few seconds. He crosses in and you are him.
 - **He takes blows and stays.** Only the heaviest take him out.
-- **While one of them is out there is no crossing,** so nothing can be finished and nothing heals.
+- **While one of them is out there is no crossing,** so nothing is ended between them and nothing heals.
 - **Life gone is the retry.**
 
 ## 8. Counters
@@ -234,8 +241,8 @@ where you can see them. Each spare is one mend. It is the only count on an enemy
 - **Exhausting him is one way to win** (from your thought, 2026-11-19: "exhausting them of spares could be the battle"). With
   no spares left, what you cut off stays off, and a body cut down stays down for this fight. He lives, and he is back at the next
   wave.
-- **Finishing him is the other,** and what it gives back is what he still carried (§4). So every body asks the same question:
-  wear him out and gain nothing, or finish him early, while he still fights and mends, and take what he has.
+- **Ending him is the other.** Ended between the two of them, what it gives back is what he still carried (§4). So a body that
+  still has its spares is worth ending together, early; worn out, or ended alone, it gives nothing.
 - **A boss carries many.** How long that fight is hangs on his belt.
 
 ## 10. Bosses
@@ -333,7 +340,7 @@ Proposed, and new here:
 | Movement | hers: contact (parries, cuts that land, walls, her line); his: Weight | getting past a guard; speed as damage; reaching force; the ground for a crossing |
 | Strikes | speed, the kind carried, Weight (his blast, her great cut) | seams and pinned bodies |
 | The crossing | prepared bodies at both ends; a blow about to land | the finish; the right body in front of a force; him up, her in |
-| The finish | the crossing | Life, by the spares he still carried; the end of his mending |
+| Ending a man together | one putting him down, the other ending him | Life, by the spares he still carried |
 | The Counter | Weight, the oath's cover, the kind carried | many prepared and, on time, many finished |
 | The oath | the other's body, Weight | time to hold |
 | Being struck | a blow that landed | which body you hold; no crossing for a while |
@@ -347,9 +354,10 @@ Proposed, and new here:
 2. Where her blade lives: the sheath, animated, or the Sephiroth route (§3).
 
 **For play to answer, not this page:**
-- Whether "alone, neither can end anything" is fun (§7.2). The riskiest line here. **A first test of it is in `proofs/a6-play`
-  since 2026-11-19** (a stand-in Clyde, the crossing, men who mend; its README says what stands in for what). Played once by
-  you: "really cool", with the fault recorded in §7.2. The changed version has not been played.
+- **Answered by play: the lock on finishing is out** (§7.2). The test in `proofs/a6-play` now lets either of them end a man,
+  and pays only when the other one does it. That version has not been played.
+- Whether ending a man together for Life is reason enough to cross, with nothing in the page yet that only the other can
+  answer.
 - Whether heavy blows belong inside a flurry, and whether fast tapping feels like parrying a million things (§5).
 - Whether the timed press makes a Counter better or only harder (§8).
 - Whether the oath's cover feels like help or like the game playing itself (§7.3).

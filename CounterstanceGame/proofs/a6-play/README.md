@@ -819,3 +819,33 @@ on him, the fall takes one spare, two more cuts wear him out); Clyde's blasts on
 out); stills `out/shots/pair2_down.jpg`, `pair2_spare.jpg`, `pair2_ring.jpg`. **Seen in the stills:** from behind the one in
 your hands, the man straight ahead is half hidden by your own body, and the ring with him; it shows from any angle to the side.
 **Not checked:** motion, sound, feel.
+
+## The user's second verdict on the pair: the lock goes (2026-11-19, after playing the changed test)
+
+Their words: "Still a little jarring, because no matter what I do I can't finish the guy off, and it's not the smoothest
+switching to a different guy just to press one button. That's the whole problem, why can't Vee just slice his head off while
+she's at it, what is it that necasssitates Clyde jumping in?"
+
+- **Nothing necessitated it.** "Alone, neither of them can end anything" was a lock with no reason the player could see. It was
+  built from a thought of theirs, marked in `COMBAT.md` as the riskiest line with "if it is not fun in play, it goes", and
+  played twice. It is out.
+- The fix made after the first play (her cuts taking his spares) answered the wrong question: it gave the press an answer and
+  left the lock.
+- **Claude's reading of the second half (not their words):** switching felt like pressing one button because, with one kind of
+  man whom Vee answers completely, there is no reason in the page to be Clyde except the rule.
+
+**The test now.**
+- **Either of them can end a man.** Vee takes the head by hand as before (the kill with its film frames). Clyde's blast ends a
+  man who is down.
+- **Ended by the one who put him down: nothing gained. Ended by the other: Life,** 1 and 1 for each spare still on his belt.
+  So after he drops, one more cut ends him alone, and V instead brings Clyde in and pays.
+- The signs keep their places with a new meaning: her white lines flare on a man she cut down (Clyde ending him pays); a ring
+  lies round a man Clyde threw down (Vee ending him pays).
+- Her cuts no longer take spares, and nothing wears a man out but leaving him alone with none.
+
+**Checked by me,** stepping by hand: Vee alone (cut down, the kill, Life unchanged); together both ways (she cuts down and he
+crosses in: Life +3; he throws down and she crosses in: Life +3); Clyde alone (two blasts: ended, Life unchanged); a run of
+random keys, 150 s, with the man fighting: no error, no press without an answer. **Not checked:** motion, sound, feel.
+
+**Not built, proposed to the user:** the call. A tap brings the other in to end the man you put down and sends them back, and
+you never leave your body; a hold trades places as now.
