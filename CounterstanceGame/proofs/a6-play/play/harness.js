@@ -42,9 +42,9 @@ window.__cam = (dx, dy, dz, tx = 0.5, ty = 1.05) => () => { const p = window.__g
 window.__probe = () => {
   const g = window.__game, T = g.THREE, H = g.clydeHands, gun = g.clyde.gun, f = (v) => v.toArray().map((x) => +x.toFixed(2));
   gun.updateWorldMatrix(true, false);
-  const corners = []; for (const y of [-0.15, 0.41]) for (const x of [-0.05, 0.05]) corners.push(new T.Vector3(x, y, -1.7).applyMatrix4(gun.matrixWorld).y);
+  const corners = []; for (const y of [-0.475, 0.475]) for (const x of [-0.08, 0.08]) corners.push(new T.Vector3(x, y, -1.82).applyMatrix4(gun.matrixWorld).y);
   return { state: g.CL.state, clip: g.clyde.cur, t: +g.clyde.curT.toFixed(2), axis: f(new T.Vector3(0, 0, -1).transformDirection(gun.matrixWorld)), farLow: +Math.min(...corners).toFixed(2),
-    heelY: +new T.Vector3(0, 0.13, 0.18).applyMatrix4(gun.matrixWorld).y.toFixed(2), gap: +(H.gap ?? -1).toFixed(2), on: +H.onHandle.toFixed(2), short: +(H.short ?? -1).toFixed(3), can: +(H.can ?? 1).toFixed(2), twist: +H.twist.toFixed(2),
+    portsY: +new T.Vector3(0, 0, -1.9).applyMatrix4(gun.matrixWorld).y.toFixed(2), load: g.CL.charged ? 'power' : g.CL.rock ? 'ground' : 'none', armed: g.CL.armed, gap: +(H.gap ?? -1).toFixed(2), on: +H.onHandle.toFixed(2), short: +(H.short ?? -1).toFixed(3), can: +(H.can ?? 1).toFixed(2), twist: +H.twist.toFixed(2),
     hips: +g.clyde.bones.pelvis.getWorldPosition(new T.Vector3()).y.toFixed(2), feet: ['ball_l', 'ball_r'].map((n) => f(g.clyde.bones[n].getWorldPosition(new T.Vector3()))) };
 };
 // film(name, start, frames, cams, cols): start() presses the key; the frames named (counted from there) are drawn from each camera into out/shots/clyde_own_<name>.jpg

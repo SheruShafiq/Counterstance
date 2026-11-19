@@ -139,11 +139,11 @@ P["c_kick"] = stand("The kick has gone through him. The muzzle is thrown up, his
 
 # --- the guard: the gun stood up on its heel, and him behind it ----------------------------------------------------------------------
 P["c_guard"] = stand("The guard. The gun stands on its heel in front of him like a door, muzzle up, and he is behind it: knees bent, leaning into it, both hands on its back at his chest, head down behind it.",
-                     hips=-4, chest=-4, blade=[-0.09, 0.0, 0.996], hold=DOOR, drop=0.19, fwd=0.05, torso=[0.23, 0.0, 0.97], head=[0.25, 0.0, 0.96])
+                     hips=-4, chest=-4, blade=[0.20, 0.0, -0.98], hold=DOOR, drop=0.19, fwd=0.05, torso=[0.23, 0.0, 0.97], head=[0.25, 0.0, 0.96])
 P["c_guard_b"] = stand("The same, a breath in behind it.",
-                       hips=-4, chest=-4, blade=[-0.09, 0.0, 0.996], hold=DOOR, drop=0.17, fwd=0.04, torso=[0.20, 0.0, 0.98], head=[0.23, 0.0, 0.97])
+                       hips=-4, chest=-4, blade=[0.20, 0.0, -0.98], hold=DOOR, drop=0.17, fwd=0.04, torso=[0.20, 0.0, 0.98], head=[0.23, 0.0, 0.97])
 P["c_shove"] = stand("The stop. He has driven the door forward into the blow: arms out, his weight behind them, its top tipped at the man.",
-                     hips=-2, chest=-2, blade=[0.12, 0.0, 0.993], hold=SHOVE, drop=0.23, fwd=0.15, torso=[0.35, 0.0, 0.94], head=[0.22, 0.0, 0.97])
+                     hips=-2, chest=-2, blade=[0.30, 0.0, -0.95], hold=SHOVE, drop=0.23, fwd=0.15, torso=[0.35, 0.0, 0.94], head=[0.22, 0.0, 0.97])
 
 # --- the swing: the gun flat and level, drawn back to his right, through the front, round to his left -----------------------------------
 P["c_sw_wind"] = stand("Wound up. His chest is turned hard to his right and the gun is back there, level, flat, trailing behind his hip.",

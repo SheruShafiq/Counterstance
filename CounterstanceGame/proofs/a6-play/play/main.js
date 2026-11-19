@@ -138,7 +138,7 @@ function fitClip(clip, k) {                                            // a clip
 // own model made broader, her clips, a slab where the sword was. V is the crossing: they trade places, you stay where you are
 // and the body in your hands changes. Whoever put a man down cannot finish him; the other can. ?pair=0 is the page as it was.
 const PAIR = { on: Q.get('pair') !== '0', who: 'vee', cross: null, life: 10, out: 0, open: 0, note: '', noteT: 0, finished: 0, worn: 0, deaths: 0, unanswered: 0, turned: 0, loaded: 0 };
-const CL = { yaw: Math.PI * 0.5, vel: new THREE.Vector3(), state: 'idle', t: 0, cool: 0, guard: false, fired: false, y: 0, vy: 0, air: false, fell: 0, stop: 0, dashCool: 0, stops: 0, want: null, charged: false };
+const CL = { yaw: Math.PI * 0.5, vel: new THREE.Vector3(), state: 'idle', t: 0, cool: 0, guard: false, fired: false, y: 0, vy: 0, air: false, fell: 0, stop: 0, dashCool: 0, stops: 0, want: null, charged: false, rock: false, armed: true, did: false };
 const BLANK = { attack: false, back: false, jump: false, jumpHeld: false, slide: false, parry: false, dashHeld: false, cross: false, guard: false };
 let clyde = null, clydeHands = null;
 let seams = [], spareBits = [];
@@ -322,86 +322,148 @@ function dressClyde(A) {                                               // the st
   A.meshes = A.meshes.filter((o) => !parts.includes(o));
   for (const o of parts) { o.material = new THREE.MeshBasicMaterial({ visible: false }); o.castShadow = false; }
   if (!A.own) for (const o of A.meshes) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(0.42, 0.55, 0.95)); }   // a cold blue cast, so he is told from her at a glance
-  // The gun: a slab the size of a door, held by its near edge. Two grips there, one above the other: his right hand has the
-  // lower (it lies where the sword's handle lay, so the hand closes on it as it did), his left the upper. The body turns about
-  // the lower grip, as on a swivel, so the page can point its face where a move needs it whatever his wrist is doing.
-  const gun = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.45, metalness: 0.7 });
-  const add = (geo, x, y, z) => { const m = new THREE.Mesh(geo, steel); m.position.set(x, y, z); m.castShadow = true; m.frustumCulled = false; gun.add(m); A.meshes.push(m); return m; };
-  const slab = add(new THREE.BoxGeometry(0.1, 0.56, 1.6), 0, GUN.mid, -0.9);
+  // The gun, after the concept the user chose (research/combat/clyde-weapon-concepts, r3): a greatsword whose blade is a blunt
+  // slab nearly as wide as a door, with three ports in its far edge. A hilt for both hands, a crossguard, rails down both faces
+  // for when it is stood up, and a window in each face that shows what it holds. Its body turns about the hilt (the page's part).
+  const gun = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x1a1c21, roughness: 0.55, metalness: 0.65 });
+  const add = (geo, x, y, z, mat = steel) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.frustumCulled = false; gun.add(m); A.meshes.push(m); return m; };
+  const mid = -(GUN.near + GUN.far) / 2, long = GUN.far - GUN.near;
+  const slab = add(new THREE.BoxGeometry(GUN.thick * 2, GUN.half * 2, long), 0, 0, mid);
   A.edge = new THREE.LineSegments(new THREE.EdgesGeometry(slab.geometry), new THREE.LineBasicMaterial({ color: 0xe9eef7, fog: false }));
   A.edge.position.copy(slab.position); gun.add(A.edge);
-  for (const y of [-0.17, 0, 0.17]) add(new THREE.CylinderGeometry(0.06, 0.06, 0.26, 14).rotateX(Math.PI / 2), 0, GUN.mid + y, -1.78);   // three barrels at its far end
-  for (const y of [0, GUN.grip]) {                                      // the two grips, and the bars that carry them
-    add(new THREE.CylinderGeometry(0.021, 0.021, 0.3, 10).rotateX(Math.PI / 2), 0, y, 0.03);
-    add(new THREE.BoxGeometry(0.03, 0.03, 0.05), 0, y, -0.105);
+  const dark = new THREE.MeshBasicMaterial({ color: 0x030304 });
+  for (const y of [-0.3, 0, 0.3]) {                                     // three ports in its far edge
+    add(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 18).rotateX(Math.PI / 2), 0, y, -GUN.far - 0.03);
+    add(new THREE.CircleGeometry(0.09, 18).rotateY(Math.PI), 0, y, -GUN.far - 0.082, dark).castShadow = false;
   }
-  for (const x of [-GUN.hold, GUN.hold]) for (const y of [0, GUN.grip]) add(new THREE.CylinderGeometry(0.016, 0.016, 1.3, 8).rotateX(Math.PI / 2), x, y, -0.85);   // rails down both faces: where his hands have it when it is stood up
+  add(new THREE.CylinderGeometry(0.024, 0.024, 0.66, 10).rotateX(Math.PI / 2), 0, 0, -0.1);   // the hilt, his hands on it
+  add(new THREE.BoxGeometry(0.075, 0.075, 0.07), 0, 0, 0.25);                                  // its pommel
+  add(new THREE.BoxGeometry(0.08, 0.56, 0.07), 0, 0, -GUN.near + 0.035);                       // the crossguard
+  A.win = new THREE.MeshBasicMaterial({ color: 0x050607, fog: false });                         // what it holds, seen
+  for (const x of [-1, 1]) {
+    for (const y of [-GUN.grip, 0, GUN.grip]) add(new THREE.CylinderGeometry(0.016, 0.016, long - 0.2, 8).rotateX(Math.PI / 2), x * GUN.hold, y, mid);
+    add(new THREE.BoxGeometry(0.012, 0.16, long - 0.5), x * (GUN.thick + 0.004), GUN.grip / 2, mid, A.win).castShadow = false;
+    add(new THREE.BoxGeometry(0.012, 0.16, long - 0.5), x * (GUN.thick + 0.004), -GUN.grip / 2, mid, A.win).castShadow = false;
+  }
   sw.add(gun);
   A.gun = gun; A.roll = 0; A.fix = new THREE.Quaternion(); A.slide = 0; A.back = 0;
-  clydeHands.handle = { on: gun, at: new THREE.Vector3(0, GUN.grip, 0.035), line: new THREE.Vector3(0, 0, -1) };
-  clydeHands.near = 0.5;                                               // his left hand takes its grip from further off than a hand takes a sword's handle: the clips only bring it near
+  A.rail = { on: gun, at: new THREE.Vector3(0, GUN.grip, 0.035), line: new THREE.Vector3(0, 0, -1) };   // where his left hand has it when it is stood up
+  clydeHands.near = 0.5;                                               // his left hand takes hold from further off than a hand takes a sword's handle: the clips only bring it near
 }
-const GUN = { grip: 0.26, mid: 0.13, len: 1.91, heel: 0.18, hold: 0.07 };   // the upper grip above the lower; the slab's middle above the lower grip; from the lower grip to the barrels' ends; and to its heel; the rails stand this far off its middle
-const FACE = { guard: 'front', stop: 'front', swing: 'flat' };         // which way the gun's body is turned in a move: its edge up (as it is carried), its face to the front, or lying flat
+const GUN = { near: 0.42, far: 1.82, half: 0.475, thick: 0.08, grip: 0.26, hold: 0.115, len: 1.9 };   // from his right hand: where the slab begins and ends; half its width and thickness; the rails either side of its middle, and off its face; to the ports' ends
+const FACE = { guard: 'front', stop: 'front' };                        // how its body is turned: lying flat (as it is carried, fired and swung), or its face to the front
 const Z1 = new THREE.Vector3(0, 0, 1);
 function gunStep(dt) {                                                 // the gun's own part in what he does: the page's, not the clips'
+  if (!CL.armed) return;                                               // thrown: it is its own thing until he has it again
   const sw = clydeHands.sword, gun = clyde.gun, T = THREE, size = clyde.root.scale.x, k = Math.min(1, 18 * dt);
   sw.updateWorldMatrix(true, false);
   const Qs = sw.getWorldQuaternion(new T.Quaternion()), inv = Qs.clone().invert(), at = sw.getWorldPosition(new T.Vector3());
   const axis0 = new T.Vector3(0, 0, -1).applyQuaternion(Qs), up = new T.Vector3(0, 1, 0), f = dirOf(CL.yaw);
-  const face = FACE[CL.state] || 'edge';
-  // Where it points. A clip says, and two things are the gun's own: stood up, it stands (no wrist holds it so: the grip is a
-  // swivel), let down through his hands until its heel is on the ground; and at rest its far corner is on the ground.
+  const face = FACE[CL.state] || 'flat';
+  // Where it points. A clip says, and two things are the gun's own: stood up, it stands on its ports with its hilt in the air
+  // (no wrist holds it so: the grip is a swivel), and his hands have it by the rails, as high on it as they are off the ground;
+  // and its far edge is never under the ground: where a pose points it lower than his hands allow, it lies there (at rest, always).
   const axis = axis0.clone();
   let slide = 0, back = 0, grounded = false;
   if (face === 'front') {
-    axis.copy(up).addScaledVector(f, -0.10).normalize();
-    slide = Math.max(0, Math.min(1.3, at.y / size / axis.y - GUN.heel));
+    axis.copy(up).negate().addScaledVector(f, 0.10).normalize();
+    slide = Math.max(GUN.near + 0.2, Math.min(GUN.far - 0.2, GUN.len - at.y / size / -axis.y));
     back = GUN.hold;
-  } else if (at.y > 0.25) {                                            // its far end never goes under the ground: where a pose points it lower than his hands allow, it lies on the ground (at rest, always)
-    const off = face === 'flat' ? 0.05 : 0.15, most = Math.asin(Math.min(1, at.y / size / Math.hypot(1.7, off))) - Math.atan2(off, 1.7), flat = axis0.clone().setY(0), fl = flat.length();
+  } else if (at.y > 0.25) {
+    const most = Math.asin(Math.min(1, at.y / size / Math.hypot(GUN.far, GUN.thick))) - Math.atan2(GUN.thick, GUN.far), flat = axis0.clone().setY(0), fl = flat.length();
     grounded = fl > 0.2 && Math.atan2(-axis0.y, fl) > most;
     if (grounded) axis.copy(flat.normalize()).multiplyScalar(Math.cos(most)).addScaledVector(up, -Math.sin(most));
   }
-  if (grounded && !clyde.grounded && clyde.wasUp > 0.25 && PAIR.who === 'clyde') {   // and coming down onto it from high enough is heard and seen
+  if (grounded && !clyde.grounded && clyde.wasUp > 0.25 && PAIR.who === 'clyde') {   // and coming down onto the ground from high enough is heard and seen
     sound.thud(0.8); S.shake = Math.max(S.shake, 0.06);
     const m = muzzle().setY(0); for (let j = 0; j < 4; j++) puff(m.clone().add(new T.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5)), 0.9, 0.5);
   }
-  clyde.wasUp = grounded ? 0 : Math.max(clyde.wasUp || 0, axis0.y + 0.55);   // how far above its resting slope it has been since it last lay there
+  clyde.wasUp = grounded ? 0 : Math.max(clyde.wasUp || 0, axis0.y + 0.55);
   clyde.grounded = grounded;
   const to = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, -1), axis.applyQuaternion(inv).normalize());
   if (grounded) clyde.fix.copy(to); else clyde.fix.slerp(to, k);     // the ground is not eased into: it is there
   clyde.slide += (slide - clyde.slide) * k; clyde.back += (back - clyde.back) * k;
-  // Which way its body is turned about that line.
+  // Which way its body is turned about that line: flat (its width level), or its face to the front (its width across him).
   const Qf = Qs.clone().multiply(clyde.fix), line = new T.Vector3(0, 0, -1).applyQuaternion(Qf);
-  const want = face === 'edge' ? up.clone() : face === 'flat' ? new T.Vector3().crossVectors(up, line) : new T.Vector3(f.z, 0, -f.x);   // the edge with the upper grip: up, level, or to his left
+  const want = face === 'flat' ? new T.Vector3().crossVectors(up, line) : new T.Vector3(f.z, 0, -f.x);
   want.addScaledVector(line, -want.dot(line));
-  if (want.lengthSq() > 1e-4) {
-    const w = want.normalize().applyQuaternion(Qf.clone().invert()), to = Math.atan2(-w.x, w.y);
-    clyde.roll += Math.atan2(Math.sin(to - clyde.roll), Math.cos(to - clyde.roll)) * k;
+  if (want.lengthSq() > 1e-3) {
+    const w = want.normalize().applyQuaternion(Qf.clone().invert());
+    let d = Math.atan2(-w.x, w.y) - clyde.roll;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) > Math.PI / 2) d -= Math.sign(d) * Math.PI;      // it is the same slab either way up: the nearer of the two
+    clyde.roll += d * k;
   }
   gun.quaternion.copy(clyde.fix).multiply(new T.Quaternion().setFromAxisAngle(Z1, clyde.roll));
-  // Where his hands have it: by its near edge, or (stood up) by the rails on the side toward him.
+  // Where his hands have it: by the hilt, or (stood up) by the rails on the face toward him.
   const xw = new T.Vector3(1, 0, 0).applyQuaternion(gun.quaternion).applyQuaternion(Qs);
   const b = new T.Vector3((xw.dot(f) < 0 ? 1 : -1) * clyde.back, 0, -clyde.slide);
   gun.position.copy(b).applyQuaternion(gun.quaternion).negate();
-  clydeHands.handle.at.set(b.x, GUN.grip, b.z + 0.035);
-  if (face !== 'front' && !CL.air) for (let pass = 0; pass < 2; pass++) {   // and whatever way it is turned just now (half-way between two moves, say), no corner of its far end is under the ground
+  clyde.rail.at.set(b.x, GUN.grip, b.z + 0.035);
+  clydeHands.handle = face === 'front' ? clyde.rail : null;           // his left hand: on a rail beside his right, or on the hilt below it as on a sword's
+  if (face !== 'front' && !CL.air) for (let pass = 0; pass < 2; pass++) {   // whatever way it is turned just now, no corner of its far edge is under the ground
     gun.updateWorldMatrix(true, false);
     let low = 9;
-    for (const y of [GUN.mid - 0.28, GUN.mid + 0.28]) for (const x of [-0.05, 0.05]) low = Math.min(low, new T.Vector3(x, y, -1.7).applyMatrix4(gun.matrixWorld).y);
+    for (const y of [-GUN.half, GUN.half]) for (const x of [-GUN.thick, GUN.thick]) low = Math.min(low, new T.Vector3(x, y, -GUN.far).applyMatrix4(gun.matrixWorld).y);
     if (low > -0.004) break;
     const now = new T.Vector3(0, 0, -1).applyQuaternion(clyde.fix).applyQuaternion(Qs), across = new T.Vector3().crossVectors(now, up);
     if (across.lengthSq() < 1e-4) break;
-    const lift = new T.Quaternion().setFromAxisAngle(across.normalize(), Math.asin(Math.min(1, -low / (1.7 * size))));   // tipped up about his hand by what it lacks
+    const lift = new T.Quaternion().setFromAxisAngle(across.normalize(), Math.asin(Math.min(1, -low / (GUN.far * size))));
     clyde.fix.premultiply(inv.clone().multiply(lift).multiply(Qs));
     gun.quaternion.copy(clyde.fix).multiply(new T.Quaternion().setFromAxisAngle(Z1, clyde.roll));
     gun.position.copy(b).applyQuaternion(gun.quaternion).negate();
   }
+  clyde.win.color.setHex(CL.charged ? 0x7fd8ff : CL.rock ? 0x8a5a36 : 0x050607);   // what it holds
 }
 function muzzle(back = 0) {                                             // the gun's far end, in the world
   clyde.gun.updateWorldMatrix(true, false);
-  return new THREE.Vector3(0, GUN.mid, -GUN.len + back).applyMatrix4(clyde.gun.matrixWorld);
+  return new THREE.Vector3(0, 0, -GUN.len + back).applyMatrix4(clyde.gun.matrixWorld);
+}
+// --- thrown: it leaves his hands, goes through whoever is in its way, and lies where it lands until he walks to it ---------------
+const TH = { vel: new THREE.Vector3(), t: 0, landed: true, hit: new Set() };
+function throwGun() {
+  const gun = clyde.gun, f = dirOf(CL.yaw);
+  scene.attach(gun);
+  gun.position.copy(clyde.root.position).addScaledVector(f, 0.9).setY(1.15);
+  gun.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), f).multiply(new THREE.Quaternion().setFromAxisAngle(Z1, Math.PI / 2));   // flat, ports first
+  gun.scale.setScalar(clyde.root.scale.x);
+  TH.vel.copy(f).multiplyScalar(21); TH.t = 0; TH.landed = false; TH.hit.clear();
+  CL.armed = false; CL.charged = false; CL.rock = false; clydeHands.handle = null;
+  sound.whoosh(1.6); sound.spin(1.2); S.shake = 0.2;
+  say('Thrown. No gun, no guard: fists, until he has it again.');
+}
+function gunFlies(dt) {
+  if (CL.armed) return;
+  const gun = clyde.gun, was = cur;
+  const middle = () => new THREE.Vector3(0, 0, -(GUN.near + GUN.far) / 2).applyMatrix4(gun.matrixWorld);
+  if (!TH.landed) {
+    TH.t += dt;
+    if (TH.t > 0.3) TH.vel.y -= 16 * dt;
+    TH.vel.x *= 1 - 0.9 * dt; TH.vel.z *= 1 - 0.9 * dt;
+    gun.position.addScaledVector(TH.vel, dt);
+    gun.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 17 * dt);
+    gun.updateMatrixWorld(true);
+    const c = middle(), away = TH.vel.clone().setY(0).normalize();
+    for (const e of enemies) {                                         // whoever it meets: put down, and a man already down is ended
+      if (TH.hit.has(e) || ['gone', 'dead', 'out'].includes(e.F.state) || e.A.root.position.distanceTo(c.clone().setY(0)) > 1.25) continue;
+      TH.hit.add(e); bind(e);
+      clydeHits(away, 13); S.shake = Math.max(S.shake, 0.3);
+    }
+    if (gun.position.y < 0.14 || TH.t > 1.1) {
+      TH.landed = true; gun.position.y = 0.1;
+      gun.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), away).multiply(new THREE.Quaternion().setFromAxisAngle(Z1, Math.PI / 2));
+      sound.slam(); S.shake = Math.max(S.shake, 0.3);
+      for (let j = 0; j < 9; j++) puff(c.clone().setY(0).add(new THREE.Vector3((Math.random() - 0.5) * 1.6, 0, (Math.random() - 0.5) * 1.6)), 1.1, 0.6);
+    }
+  } else if (PAIR.who === 'clyde' && !PAIR.cross && !CL.air && clyde.root.position.distanceTo(middle().setY(0)) < 1.7) takeGun(true);
+  bind(was);
+}
+function takeGun(seen) {                                                // it is in his hands again
+  const gun = clyde.gun;
+  clydeHands.sword.add(gun);
+  gun.position.set(0, 0, 0); gun.quaternion.identity(); gun.scale.setScalar(1);
+  CL.armed = true; TH.landed = true;
+  if (seen) { clydeEnter('land', 'c_land', 0.06); sound.thud(0.9); say('He has it again.'); }
 }
 function splitHead(A) {                                                // each mesh in two: what the head carries, and the rest
   const head = A.bones.head, headBones = new Set();
@@ -619,7 +681,7 @@ function handStep(dt) {
   hands.oneHand = ['run', 'stop', 'backstep', 'jump', 'land', 'dash', 'slide'].includes(S.state);   // a real run brings her hands near each other; that is not a two-handed hold
   hands.update(dt, FREE_HAND[her.cur] || 'relax');
   for (const e of enemies) if (e.F.state !== 'gone') e.hands.update(dt, 'relax', e.F.sw || e.F.state === 'dead' || e.F.state === 'out' ? 'relax' : null);
-  if (clydeHands) { clydeHands.after = () => gunStep(dt); clydeHands.oneHand = CL.state === 'dash'; clydeHands.update(dt, 'cup'); }
+  if (clydeHands) { clydeHands.after = () => gunStep(dt); clydeHands.oneHand = !CL.armed || ['dash', 'walk', 'throw', 'punch'].includes(CL.state); clydeHands.update(dt, CL.armed ? 'cup' : 'cup'); }
 }
 let spineWas = null;                                                // the spine as the clip left it: the player only rewrites a bone when the clip moves it
 function leanUndo() { if (spineWas) { her.bones.spine_01.quaternion.copy(spineWas); spineWas = null; } }
@@ -669,9 +731,12 @@ function readInput(dt) {
   S.camPitch = Math.min(1.2, Math.max(-0.3, S.camPitch + ((keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0)) * 1.4 * dt));
   const pad = navigator.getGamepads?.().find((p) => p);
   let padJump = false, padSlide = false, padParry = false, padCross = false;
-  const crossKey = pressed.has('KeyV');
+  const crossKey = pressed.has('KeyV'), digKey = pressed.has('KeyE'), hurlKey = pressed.has('KeyQ');
+  let padDig = false, padHurl = false;
   if (pad) {
     padCross = !!pad.buttons[3]?.pressed && !padWas[3]; padWas[3] = !!pad.buttons[3]?.pressed;
+    padDig = !!pad.buttons[4]?.pressed && !padWas[4]; padWas[4] = !!pad.buttons[4]?.pressed;      // LB
+    padHurl = !!pad.buttons[6]?.pressed && !padWas[6]; padWas[6] = !!pad.buttons[6]?.pressed;    // LT
     const dz = (v) => (Math.abs(v) < 0.18 ? 0 : v);
     x += dz(pad.axes[0]); y -= dz(pad.axes[1]);
     S.camYaw -= dz(pad.axes[2]) * 2.6 * dt;
@@ -696,7 +761,7 @@ function readInput(dt) {
   if (S.move.lengthSq() > 1) S.move.normalize();
   return { attack, back, jump: jumpKey || padJump, jumpHeld: keys.has('Space') || !!pad?.buttons[0]?.pressed, slide: slideKey || padSlide, parry: parryKey || padParry,
     dashHeld: keys.has('ShiftLeft') || keys.has('ShiftRight') || !!pad?.buttons[7]?.pressed,
-    cross: crossKey || padCross, guard: keys.has('KeyK') || !!pad?.buttons[5]?.pressed };
+    cross: crossKey || padCross, guard: keys.has('KeyK') || !!pad?.buttons[5]?.pressed, dig: digKey || padDig, hurl: hurlKey || padHurl };
 }
 function resetHer() {
   Object.assign(S, { y: 0, vy: 0, air: false, sprint: false, charge: 0, shiftT: 0, rushV: 0, jump: null, dash: null, cool: 0, slideCool: 0, flip: 0, cutV: 0, pre: 0, hang: 0, airCuts: 0, parryWin: 0, parryRust: 0, caught: false, parries: 0, hurts: 0 });
@@ -1271,7 +1336,8 @@ function hurt(n) {                                                     // true w
 function pairReset() {
   Object.assign(PAIR, { who: 'vee', cross: null, life: TUNE.lifeMax, out: 0, open: 0 });
   resetHer();
-  CL.vel.set(0, 0, 0); CL.yaw = Math.PI * 0.5; CL.cool = 0; CL.y = 0; CL.vy = 0; CL.air = false; CL.stop = 0; CL.want = null;
+  CL.vel.set(0, 0, 0); CL.yaw = Math.PI * 0.5; CL.cool = 0; CL.y = 0; CL.vy = 0; CL.air = false; CL.stop = 0; CL.want = null; CL.rock = false;
+  if (!CL.armed) takeGun(false);
   clyde.root.position.set(-3, 0, 5.5);
   clydeEnter('idle', 'c_idle', 0.1);
   restart();
@@ -1332,14 +1398,16 @@ function blast() {                                                     // the gu
   S.shake = 0.3; S.fovKick = 1; S.spark = { t: 0.09, at: muzzle(-0.1) };
   sound.blast();
   for (let k = 0; k < 8; k++) puff(clyde.root.position.clone().addScaledVector(f, 0.9 + 0.75 * k), 1.1, 0.7);
-  const was = cur, wide = CL.charged;                                  // power he stopped loads this blast: it forks wide and reaches further
+  const was = cur, wide = CL.charged, heavy = !wide && CL.rock;        // what it holds goes back out: power he stopped forks wide and far; ground he dug up is one heavy shot, straight, that ends a man on his feet
   if (wide) { CL.charged = false; S.shake = 0.45; sound.clash(); }
+  if (heavy) { CL.rock = false; S.shake = 0.55; sound.slam(); CL.vel.addScaledVector(f, -3); for (let j = 0; j < 10; j++) puff(muzzle().setY(0).addScaledVector(f, 0.8 * j), 1.3, 0.5); }
   for (const e of enemies) {                                           // every man in its cone
     bind(e);
     const t2 = toFoeFrom(clyde.root), d2 = t2.length();
-    if (gone() || d2 > TUNE.blastReach * (wide ? 1.7 : 1) || t2.clone().normalize().dot(f) < (wide ? 0.3 : 0.8)) continue;
+    if (gone() || d2 > TUNE.blastReach * (wide ? 1.7 : heavy ? 1.6 : 1) || t2.clone().normalize().dot(f) < (wide ? 0.3 : heavy ? 0.93 : 0.8)) continue;
     if (wide) arcTo(clyde.root.position.clone().addScaledVector(f, 1.6).setY(1.15), world(foe.bones.spine_03));
-    clydeHits(t2.normalize(), 9);
+    clydeHits(t2.normalize(), heavy ? 14 : 9);
+    if (heavy && !gone()) clydeHits(t2.normalize(), 14);
   }
   bind(was);
 }
@@ -1371,6 +1439,24 @@ function clydeStruck() {                                               // the ma
   bleed(world(clyde.bones.spine_03), 12, from, 3, 0.6, 0.5);
   CL.vel.copy(from).multiplyScalar(2.5);
   if (CL.state !== 'blast') clydeEnter('hurt', 'c_hurt', 0.03);         // he takes it and keeps going: a blast already begun still fires
+}
+function punch() {                                                     // a fist the size of a head: a man on his feet reels, a man who is down is ended. It guards nothing
+  const was = cur, f = dirOf(CL.yaw);
+  let any = false;
+  for (const e of enemies) {
+    bind(e);
+    const t2 = toFoeFrom(clyde.root);
+    if (gone() || t2.length() > 2.1 || t2.clone().normalize().dot(f) < 0.3) continue;
+    const away = t2.normalize(); any = true;
+    if (['recoil2', 'fall', 'kneel'].includes(F.state)) { finishByClyde(away); continue; }
+    S.hitstop = 0.06; sound.hit(1.2);
+    F.atk = null; F.glint = 0; F.pending = 0; F.hp -= 12;
+    F.yaw = yawOf(away.clone().negate()); F.vel.copy(away).multiplyScalar(4.5);
+    if (F.hp <= 0) { F.downBy = 'clyde'; F.hits = 2; dropSword(away, new THREE.Vector3(-away.z, 0, away.x)); foeEnter('recoil2', 'him_recoil2', 0.02); }
+    else { foeEnter('stagger', 'him_recoil1', 0.02); F.t = 0.2; }
+  }
+  if (any) S.shake = Math.max(S.shake, 0.16); else sound.whoosh(0.8);
+  bind(was);
 }
 function swing() {                                                     // the gun swung all round him: a man on his feet is thrown open (hers to cut down in one); a man who is down is ended
   const was = cur;
@@ -1416,7 +1502,19 @@ function clydeStep(dt, input, mv) {                                    // Clyde 
   if (CL.want && (CL.want.t -= dt) <= 0) CL.want = null;
   const act = (k) => !!CL.want && CL.want.k === k && !(CL.want = null);   // true once: the press is spent
   const wants = (k) => !!CL.want && CL.want.k === k;
-  if (CL.air) {                                                         // thrown up by a blast at the ground: he steers a little, and comes down as a blow
+  gunFlies(dt);
+  if (!CL.armed && CL.want && CL.want.k !== 'attack') { CL.want = null; say('No gun: fists only. Walk to it.'); }   // a press is answered, even when the answer is no
+  if (!CL.armed && (input.dig || input.hurl || input.parry)) say('No gun: fists only. Walk to it.');
+  if (CL.state === 'dig') {                                             // E: he drives it into the ground and it comes up full
+    if (!CL.did && CL.t >= 0.2) { CL.did = true; CL.rock = true; CL.charged = false; sound.slam(); S.shake = 0.25; const m = muzzle().setY(0); for (let j = 0; j < 9; j++) puff(m.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 0, (Math.random() - 0.5) * 1.2)), 1.2, 0.6); say('Loaded with ground: the next blast is one heavy shot.'); }
+    if (CL.t > 0.5) clydeEnter('idle', 'c_idle', 0.25);
+  } else if (CL.state === 'throw') {                                    // Q: wound up and let go
+    if (!CL.did && clyde.curT >= timeOfMark('c_swing', 'hit') - 1 / 60) { CL.did = true; throwGun(); }
+    if (clyde.done()) clydeEnter('idle', 'c_idle', 0.15);
+  } else if (CL.state === 'punch') {                                    // no gun: his fists
+    if (!CL.did && CL.t >= 0.07) { CL.did = true; punch(); }
+    if (CL.t > 0.34) clydeEnter('idle', 'c_idle', 0.12);
+  } else if (CL.air) {                                                  // thrown up by a blast at the ground: he steers a little, and comes down as a blow
     CL.vy -= TUNE.gravity * dt; CL.y += CL.vy * dt; CL.fell = Math.max(CL.fell, CL.y);
     if (moving) { CL.vel.lerp(mv.clone().multiplyScalar(TUNE.clydeSpeed * 1.7), Math.min(1, 2.5 * dt)); CL.yaw = turn(CL.yaw, yawOf(mv), 5 * dt); }
     drive = true;
@@ -1433,6 +1531,18 @@ function clydeStep(dt, input, mv) {                                    // Clyde 
   } else if (CL.state === 'dash') {
     drive = true; CL.vel.multiplyScalar(Math.max(0, 1 - 5 * dt));
     if (CL.t > 0.3) clydeEnter('idle', 'c_idle', 0.18);
+  } else if (!CL.armed) {                                               // without it: he walks, and he hits
+    if (free && wants('attack') && act('attack')) { if (to.length() < 5 && !gone()) CL.yaw = yawOf(to); CL.did = false; clydeEnter('punch', 'c_stop', 0.03); }
+    else {
+      if (moving) { drive = true; CL.yaw = turn(CL.yaw, yawOf(mv), 9 * dt); CL.vel.lerp(mv.clone().multiplyScalar(TUNE.clydeSpeed * 1.15), Math.min(1, 10 * dt)); }
+      const st = drive ? 'walk' : 'idle', clip = drive ? 'c_walk' : 'c_idle';
+      if (CL.state !== st || clyde.cur !== clip) clydeEnter(st, clip, 0.18);
+    }
+  } else if (free && input.dig) {                                       // E: dig up a load
+    CL.did = false; CL.vel.multiplyScalar(0.2); clydeEnter('dig', 'c_land', 0.05);
+  } else if (free && input.hurl) {                                      // Q: throw it
+    if (to.length() < 14 && !gone()) CL.yaw = yawOf(to);
+    CL.did = false; CL.vel.multiplyScalar(0.2); clydeEnter('throw', 'c_swing', 0.05);
   } else if (free && CL.cool <= 0 && wants('attack') && act('attack')) {   // the blast
     if (to.length() < 9 && !gone()) CL.yaw = yawOf(to);                 // he turns to the man, as she does
     CL.fired = false; CL.dropped = false; CL.cool = TUNE.blastCool;
@@ -2160,7 +2270,7 @@ function tick(dt) {                                                  // one step
   rim.target.position.copy(lp);
   renderer.render(scene, camera);
   if (noteEl) { noteEl.textContent = PAIR.on && PAIR.noteT > 0 ? PAIR.note : ''; noteEl.style.opacity = Math.min(1, PAIR.noteT / 0.4); }
-  const pairLine = PAIR.on ? `in your hands: ${PAIR.who === 'vee' ? 'Vee' : clyde.own ? 'Clyde' : 'Clyde (a stand-in)'}${S.charged ? '   her blade carries power' : ''}${CL.charged ? '   his gun is loaded' : ''}   Life ${Math.max(0, PAIR.life)} of ${TUNE.lifeMax}   his spares ${F.spares}   finished ${PAIR.finished}   worn out ${PAIR.worn}${PAIR.out > 0 ? '   Vee is down for ' + PAIR.out.toFixed(1) + ' s' : ''}\n` : '';
+  const pairLine = PAIR.on ? `in your hands: ${PAIR.who === 'vee' ? 'Vee' : clyde.own ? 'Clyde' : 'Clyde (a stand-in)'}${S.charged ? '   her blade carries power' : ''}${CL.charged ? '   his gun holds power' : CL.rock ? '   his gun holds ground' : ''}${CL.armed ? '' : '   NO GUN'}   Life ${Math.max(0, PAIR.life)} of ${TUNE.lifeMax}   his spares ${F.spares}   finished ${PAIR.finished}   worn out ${PAIR.worn}${PAIR.out > 0 ? '   Vee is down for ' + PAIR.out.toFixed(1) + ' s' : ''}\n` : '';
   stateEl.textContent = pairLine + `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   parried ${S.parries}  struck ${S.hurts}  he ${TUNE.foeFights ? 'fights' : 'stands'}${TUNE.foeGuards ? ', guards' : ''}, has ${Math.max(0, F.hp)} of ${K().hp ?? TUNE.foeHp}   sound ${sound.muted ? 'off' : sound.set === 'fal' && sound.loaded ? 'on, new (fal)' : 'on, old (made here)'}`;
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });

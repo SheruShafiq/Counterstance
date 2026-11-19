@@ -50,11 +50,12 @@ CLIPS = {
     # Clyde (2026-11-19). His own gaits, his arms not the runner's: both hands stay on the gun (carry, carry_l: upper arm and forearm
     # from his chest), and the gun keeps to the way he is going more than to his chest (steady), as a weight does.
     # A jog, two different strides, 2.6 m/s: he does not walk and he does not run.
+    # (2026-11-20: he carries it across his right shoulder, as the concept the user chose has him; his left arm is the runner's.)
     "c_walk": dict(loop=True, parts=[("16", "16_35", 26, 73), ("16", "16_36", 18, 64)], arm=0.0, steady=0.7,
-                   carry=dict(up=[0.08, -0.10, -0.99], lo=[0.52, 0.34, -0.79]), carry_l=dict(up=[0.28, 0.02, -0.96], lo=[0.55, -0.80, 0.25]), blade=[0.90, 0.0, -0.44]),
+                   carry=dict(up=[0.50, -0.30, -0.81], lo=[-0.10, 0.05, 0.99]), blade=[-0.72, -0.30, 0.62]),
     # Behind the gun stood up: two strides of a slow walk, 1.0 m/s, his arms out on its back
     "c_shuffle": dict(loop=True, parts=[("16", "16_15", 36, 162)], arm=0.0, steady=0.8,
-                      carry=dict(up=[0.62, -0.12, -0.77], lo=[0.97, 0.10, 0.22]), carry_l=dict(up=[0.62, 0.12, -0.77], lo=[0.97, -0.10, 0.22]), blade=[-0.09, 0.0, 0.996]),
+                      carry=dict(up=[0.62, -0.12, -0.77], lo=[0.97, 0.10, 0.22]), carry_l=dict(up=[0.62, 0.12, -0.77], lo=[0.97, -0.10, 0.22]), blade=[0.20, 0.0, -0.98]),
 }
 UP = np.array([0.0, 1.0, 0.0])
 
