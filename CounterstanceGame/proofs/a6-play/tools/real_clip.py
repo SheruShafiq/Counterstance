@@ -51,8 +51,12 @@ CLIPS = {
     # from his chest), and the gun keeps to the way he is going more than to his chest (steady), as a weight does.
     # A jog, two different strides, 2.6 m/s: he does not walk and he does not run.
     # (2026-11-20: he carries it across his right shoulder, as the concept the user chose has him; his left arm is the runner's.)
-    "c_walk": dict(loop=True, parts=[("16", "16_35", 26, 73), ("16", "16_36", 18, 64)], arm=0.0, steady=0.7,
-                   carry=dict(up=[0.30, -0.30, -0.90], lo=[0.10, 0.05, 0.99]), blade=[-0.93, -0.22, 0.28]),
+    # (2026-11-20, the user of the jog he had: "doesn't convey the weight at all, there's no style or personality to it". Now two
+    # strides of a real walk, and the page makes them his (heavy, in realclip.js): each stride longer and wider with his feet
+    # held to the ground where they land, his hips sunk and their own rise, fall and sway made larger, his back bent under it.)
+    "c_walk": dict(loop=True, parts=[("16", "16_21", 38, 95), ("16", "16_21", 95, 152)], arm=0.0, steady=0.7,
+                   carry=dict(up=[0.30, -0.30, -0.90], lo=[0.10, 0.05, 0.99]), blade=[-0.93, -0.22, 0.28],
+                   heavy=dict(stride=1.45, wide=0.07, bob=1.9, sway=2.0, sink=0.05, lean=0.34, arm=0.3)),
     # Behind the gun stood up: two strides of a slow walk, 1.0 m/s, his arms out on its back
     "c_shuffle": dict(loop=True, parts=[("16", "16_15", 36, 162)], arm=0.0, steady=0.8,
                       carry=dict(up=[0.62, -0.12, -0.77], lo=[0.97, 0.10, 0.22]), carry_l=dict(up=[0.62, 0.12, -0.77], lo=[0.97, -0.10, 0.22]), blade=[0.20, 0.0, -0.98]),
@@ -99,7 +103,7 @@ def part(sub, take, a, b, steady, slowest=0.5, air=None):
 
 def write(name, c, pos, nat, con, source, marks=None, tilt=None):
     out = dict(name=name, fps=60, loop=c["loop"], joints=NAMES, frames=len(pos), speed=round(float(np.mean(nat)), 3),
-               arm=c.get("arm"), carry=c.get("carry"), carry_l=c.get("carry_l"), steady=c.get("steady"), blade=c.get("blade"), marks=marks or {}, tilt=tilt,
+               arm=c.get("arm"), heavy=c.get("heavy"), carry=c.get("carry"), carry_l=c.get("carry_l"), steady=c.get("steady"), blade=c.get("blade"), marks=marks or {}, tilt=tilt,
                nat=[round(float(x), 3) for x in nat], contact={s: [int(x) for x in con[s]] for s in "lr"},
                pos=[[[round(float(x), 4) for x in j] for j in f] for f in pos], source=source)
     path = "%s/play/clips/real_%s.json" % (HERE, name)

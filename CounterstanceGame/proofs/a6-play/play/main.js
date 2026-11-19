@@ -383,6 +383,7 @@ function gunStep(dt) {                                                 // the gu
   // (no wrist holds it so: the grip is a swivel), and his hands have it by the rails, as high on it as they are off the ground;
   // and its far edge is never under the ground: where a pose points it lower than his hands allow, it lies there (at rest, always).
   const axis = axis0.clone();
+  if (clyde.jolt > 0.02 && CL.state === 'walk') axis.addScaledVector(up, 0.11 * clyde.jolt * (axis0.dot(f) < 0 ? -1 : 1)).normalize();   // a footfall: its far end dips behind him, and comes back
   let slide = 0, back = 0, grounded = false;
   if (face === 'front') {
     axis.copy(up).negate().addScaledVector(f, 0.10).normalize();
@@ -1512,6 +1513,13 @@ function meteor(big) {                                                 // he com
   }
   bind(was);
 }
+function clydeFoot(s) {
+  const k = Math.min(1, CL.vel.length() / TUNE.clydeSpeed), at = world(clyde.bones['foot_' + s]).setY(0);
+  clyde.jolt = 1;
+  for (let j = 0; j < 3; j++) puff(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0, (Math.random() - 0.5) * 0.4)), 0.7 * k, 0.35);
+  if (PAIR.who !== 'clyde') return;
+  sound.thud(0.45 * k); S.shake = Math.max(S.shake, 0.045 * k);
+}
 function clydeStep(dt, input, mv) {                                    // Clyde in your hands: heavy on his feet, thrown about by his own gun
   CL.t += dt; CL.cool = Math.max(0, CL.cool - dt); CL.stop = Math.max(0, CL.stop - dt); CL.dashCool = Math.max(0, CL.dashCool - dt);
   const gait = meta[clyde.cur]?.real;                                   // a gait from real strides: its legs keep pace with the ground (he is drawn a tenth larger than the stride was made)
@@ -1519,6 +1527,12 @@ function clydeStep(dt, input, mv) {                                    // Clyde 
   const to = toFoeFrom(clyde.root), free = PAIR.open <= 0, f = dirOf(CL.yaw), moving = mv.lengthSq() > 0.04;
   let drive = false;
   CL.guard = false;
+  CL.foot ||= { l: 1, r: 1 };
+  if (gait && clyde.cur === 'c_walk') {                                 // each foot of his walk coming down is heard and seen, and what is on his shoulder feels it
+    const m = meta.c_walk, fr = Math.floor(clyde.clock('c_walk', clyde.curT) * m.fps) % (m.frames - 1);
+    for (const s of 'lr') { const on = m.contact[s][fr]; if (on && !CL.foot[s]) clydeFoot(s); CL.foot[s] = on; }
+  }
+  clyde.jolt = (clyde.jolt || 0) * Math.exp(-9 * dt);
   for (const k of ['attack', 'slide', 'jump', 'back']) if (input[k]) CL.want = { k, t: 0.5 };   // a press is kept through whatever he is in the middle of (a landing, a blow taken, the end of a blast), for half a second
   if (CL.want && (CL.want.t -= dt) <= 0) CL.want = null;
   const act = (k) => !!CL.want && CL.want.k === k && !(CL.want = null);   // true once: the press is spent
@@ -1591,7 +1605,7 @@ function clydeStep(dt, input, mv) {                                    // Clyde 
     if (moving) {
       drive = true;
       CL.yaw = turn(CL.yaw, yawOf(mv), 9 * dt);
-      CL.vel.lerp(mv.clone().multiplyScalar(CL.guard ? 1.3 : TUNE.clydeSpeed), Math.min(1, 10 * dt));
+      CL.vel.lerp(mv.clone().multiplyScalar(CL.guard ? 1.3 : TUNE.clydeSpeed), Math.min(1, (CL.guard ? 10 : 4.5) * dt));   // he gathers way as a weight does
     }
     const st = CL.guard ? 'guard' : drive ? 'walk' : 'idle', clip = CL.guard ? (drive ? 'c_shuffle' : 'c_guard') : drive ? 'c_walk' : 'c_idle';
     if (CL.state !== st || clyde.cur !== clip) {

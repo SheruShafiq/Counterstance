@@ -40,7 +40,17 @@ export function realClip(actor, hands, data, lift) {
   for (const b of sk.bones) { rp[b.name] = b.getWorldPosition(V()); rq[b.name] = b.getWorldQuaternion(Qn()); }
   const dir = (a, b) => rp[b].clone().sub(rp[a]).normalize();
   const size = root.scale.x;                                          // a body drawn larger than it was made (Clyde): the capture is brought to its size
-  const J = data.joints, at = (f, n) => { const p = data.pos[f][J.indexOf(n)]; return V(p[0], p[2], -p[1]).multiplyScalar(size); };   // (forward, left, up) to the page's (x, up, right)
+  // heavy (Clyde's walk): a real walk made a heavy man's. Each stride is longer and wider (the legs' places are moved out from
+  // the hips before anything is fitted), and afterwards his hips are sunk until both legs reach, their own rise, fall and sway
+  // are made larger, and each leg is bent again so its ankle is where the capture's was: his feet stay where they land.
+  const H = data.heavy, SIDE = { l: 1, r: -1 };
+  let stretch = false;
+  const J = data.joints, at = (f, n) => {                             // (forward, left, up) to the page's (x, up, right)
+    let p = data.pos[f][J.indexOf(n)];
+    const m = stretch && /^(kn|an|to|tip)([lr])$/.exec(n);
+    if (m) { const w = m[1] === 'kn' ? 0.5 : 1; p = [p[0] * (1 + (H.stride - 1) * w), p[1] + SIDE[m[2]] * H.wide * w, p[2]]; }
+    return V(p[0], p[2], -p[1]).multiplyScalar(size);
+  };
   const carry = data.carry ?? CARRY, bladeTo = data.blade ?? BLADE;   // a clip may carry the sword its own way (a slide drags the tip; a dash throws the arm back)
   const blade0 = hands.r.blade0, N = data.frames, arm = data.arm ?? ARM;   // a clip may ask for less of his arm (a stop: her sword arm comes down to her side)
 
@@ -58,6 +68,7 @@ export function realClip(actor, hands, data, lift) {
     }
     const Dp = between(rp.thigh_l.clone().sub(rp.thigh_r), data.tilt != null ? UP : rp.spine_02.clone().sub(rp.pelvis), hipLine, hipUp);
     const Dc = between(rp.upperarm_l.clone().sub(rp.upperarm_r), rp.neck_01.clone().sub(rp.spine_02), T.shl.clone().sub(T.shr), T.neck.clone().sub(T.upb));
+    if (H && stretch) Dc.premultiply(Qn().setFromAxisAngle(hipLine, H.lean));   // his back bent forward under what he carries; his head is still the walker's, up
     W.pelvis = Dp; W.spine_01 = Dp.clone().slerp(Dc, 0.35); W.spine_02 = Dp.clone().slerp(Dc, 0.7); W.spine_03 = Dc; W.clavicle_l = Dc; W.clavicle_r = Dc;
     const limb = (up, lo, end, D, tU, tL) => {                         // two bones pointed the way his point
       const dU = dir(up, lo), dL = dir(lo, end);
@@ -73,7 +84,7 @@ export function realClip(actor, hands, data, lift) {
     const lc = UP.clone().cross(fc);
     const body = (v) => fc.clone().multiplyScalar(v[0]).addScaledVector(lc, v[1]).addScaledVector(UP, v[2]).normalize();
     W.hand_l = data.carry_l ? limb('upperarm_l', 'lowerarm_l', 'hand_l', Dc, body(data.carry_l.up), body(data.carry_l.lo))   // a left arm that is written (both hands on a gun), not the runner's
-      : limb('upperarm_l', 'lowerarm_l', 'hand_l', Dc, d2('shl', 'ell'), d2('ell', 'wrl'));
+      : limb('upperarm_l', 'lowerarm_l', 'hand_l', Dc, H && stretch ? d2('shl', 'ell').lerp(body([0, 0.5, -0.87]), H.arm).normalize() : d2('shl', 'ell'), d2('ell', 'wrl'));   // (a heavy man's free arm hangs out from his side)
     const tU = body(carry.up).lerp(d2('shr', 'elr'), arm).normalize(), tL = body(carry.lo).lerp(d2('elr', 'wrr'), arm).normalize();
     const Dh = limb('upperarm_r', 'lowerarm_r', 'hand_r', Dc, tU, tL);
     const hq = Dh.clone().multiply(rq.hand_r);                         // the hand as the forearm carries it; then turned so the blade points where it should
@@ -102,7 +113,57 @@ export function realClip(actor, hands, data, lift) {
     lift = rp.ball_l.y - low;
   }
   const frames = [];
+  stretch = !!H;
   for (let f = 0; f < N; f++) frames.push(solve(f, lift));
+  if (H) {
+    const a = rp.calf_l.distanceTo(rp.thigh_l), b = rp.foot_l.distanceTo(rp.calf_l), reach = 0.985 * (a + b);
+    let lowAn = Infinity;
+    for (let f = 0; f < N; f++) for (const s of 'lr') lowAn = Math.min(lowAn, at(f, 'an' + s).y);
+    const up0 = rp.foot_l.y - lowAn;                                   // his ankle at rest stands this much higher than the capture's lowest
+    const I = frames.map((pose, f) => {
+      wear(pose);
+      const o = { hip: B.pelvis.getWorldPosition(V()), th: {}, an: {}, fq: {}, knee: {} };
+      for (const s of 'lr') {
+        o.th[s] = B['thigh_' + s].getWorldPosition(V()); o.an[s] = at(f, 'an' + s).add(V(0, up0, 0));
+        o.fq[s] = B['foot_' + s].getWorldQuaternion(Qn()); o.knee[s] = B['calf_' + s].getWorldPosition(V()).sub(o.th[s]);
+      }
+      return o;
+    });
+    const my = I.reduce((t, o) => t + o.hip.y, 0) / N, mz = I.reduce((t, o) => t + o.hip.z, 0) / N;
+    const move = (o) => V(0, (my + (o.hip.y - my) * H.bob) - o.hip.y, (mz + (o.hip.z - mz) * H.sway) - o.hip.z);
+    let drop = 0;
+    for (const o of I) for (const s of 'lr') {
+      const t = o.th[s].clone().add(move(o)), h = Math.hypot(t.x - o.an[s].x, t.z - o.an[s].z);
+      drop = Math.max(drop, t.y - (o.an[s].y + Math.sqrt(Math.max(0, reach * reach - h * h))));
+    }
+    drop += H.sink * size;
+    const turnTo = (bone, from, to) => {
+      const Wq = Qn().setFromUnitVectors(from.normalize(), to.normalize()).multiply(bone.getWorldQuaternion(Qn()));
+      bone.quaternion.copy(bone.parent.getWorldQuaternion(Qn()).invert().multiply(Wq)); bone.updateWorldMatrix(false, true);
+    };
+    frames.forEach((pose, f) => {
+      const o = I[f];
+      wear(pose);
+      const hip = o.hip.clone().add(move(o)); hip.y -= drop;
+      B.pelvis.position.copy(B.pelvis.parent.worldToLocal(hip.clone())); root.updateMatrixWorld(true);
+      for (const s of 'lr') {
+        const th = B['thigh_' + s], ca = B['calf_' + s], ft = B['foot_' + s];
+        const T0 = th.getWorldPosition(V()), d = o.an[s].clone().sub(T0), L = Math.min(d.length(), a + b - 1e-3), dn = d.clone().normalize();
+        const pole = o.knee[s].clone().addScaledVector(dn, -o.knee[s].dot(dn));
+        if (pole.lengthSq() < 1e-5) pole.set(1, 0, 0).addScaledVector(dn, -dn.x);
+        pole.normalize();
+        const cosA = (a * a + L * L - b * b) / (2 * a * L), K = T0.clone().addScaledVector(dn, a * cosA).addScaledVector(pole, a * Math.sqrt(Math.max(0, 1 - cosA * cosA)));
+        turnTo(th, ca.getWorldPosition(V()).sub(T0), K.clone().sub(T0));
+        const C0 = ca.getWorldPosition(V());
+        turnTo(ca, ft.getWorldPosition(V()).sub(C0), T0.clone().addScaledVector(dn, L).sub(C0));
+        ft.quaternion.copy(ca.getWorldQuaternion(Qn()).invert().multiply(o.fq[s])); ft.updateWorldMatrix(false, true);
+        for (const n of ['thigh_' + s, 'calf_' + s, 'foot_' + s]) pose.q[n] = B[n].quaternion.clone();
+      }
+      pose.pos = B.pelvis.position.clone();
+    });
+    data = { ...data, speed: data.speed * H.stride, nat: data.nat.map((v) => v * H.stride) };
+    actor.heavy = { drop, reach, a, b };
+  }
   if (data.loop) frames.push(frames[0]);
   const times = frames.map((_, i) => i / data.fps), tracks = [new THREE.VectorKeyframeTrack('pelvis.position', times, frames.flatMap((p) => p.pos.toArray()))];
   for (const n of ORDER) {
