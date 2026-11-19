@@ -249,7 +249,7 @@ function arcShapes(TIP, HILT, plan, N = 44) {                          // plan: 
   });
 }
 function buildString() {
-  const blades = (name) => meta[name].blade.map(([h, t]) => [P(h), P(t)]);   // [hilt, tip] in her own space: x ahead, y up, z her right
+  const blades = (name) => meta[name].blade.map(([h, t]) => { const H = P(h); return [H, H.clone().lerp(P(t), SIZE.blade / SIZE.bladeWas)]; });   // [hilt, tip] in her own space: x ahead, y up, z her right
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   if (meta.flurry?.blade) {                                           // five crescents, corner to corner, each gone in a sixth of a second
     const b = blades('flurry');
@@ -316,6 +316,25 @@ function dressFoe(A, tint = [1.0, 0.34, 0.30], glow = true) {           // a sta
     o.material = m;
   }
 }
+// Sizes under trial (the user, 2026-11-20: "Vee needs her moveset redone based off of a much much longer sword, and Clyde's
+// thing ... is a bit short on length"; and of him, "Actual Clyde will be alot more muscular"). First guesses, theirs to change:
+// her blade 1.7 m from its guard (it was 0.75; she stands about 1.5 m), his slab 2.6 m overall (GUN.len; it was 1.9), and
+// the test body's chest, shoulders and arms larger by SIZE.bulk with his head left as it was. Her moves are not remade for it.
+const SIZE = { blade: 1.7, bladeWas: 0.75, guard: -0.05, bulk: 1.22 };
+function longBlade(sw) {                                               // her sword's mesh, drawn out from its guard to the tip
+  sw.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry = o.geometry.clone();
+    const p = o.geometry.attributes.position, k = SIZE.blade / SIZE.bladeWas;
+    for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (z < SIZE.guard - 0.01) p.setZ(i, SIZE.guard + (z - SIZE.guard) * k); }
+    p.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); o.frustumCulled = false;
+  });
+}
+function bulk(A) {                                                     // a broader build on the slim test body: the chest and all it carries, but not his head
+  if (!A.own) return;
+  A.bones.spine_03.scale.multiplyScalar(SIZE.bulk); A.bones.neck_01.scale.multiplyScalar(1 / SIZE.bulk);
+  A.bones.spine_02.scale.multiplyScalar(1.06); A.bones.spine_03.scale.multiplyScalar(1 / 1.06);
+}
 function dressClyde(A) {                                               // the stand-in's gun: a slab the size of a door where the sword sat, in the same grip
   const sw = clydeHands.sword, parts = [];
   sw.traverse((o) => { if (o.isMesh) parts.push(o); });
@@ -350,7 +369,7 @@ function dressClyde(A) {                                               // the st
   A.rail = { on: gun, at: new THREE.Vector3(0, GUN.grip, 0.035), line: new THREE.Vector3(0, 0, -1) };   // where his left hand has it when it is stood up
   clydeHands.near = 1.2; clydeHands.plain = true;                                               // his left hand takes hold from further off than a hand takes a sword's handle: the clips only bring it near
 }
-const GUN = { near: 0.42, far: 1.82, half: 0.475, thick: 0.08, grip: 0.26, hold: 0.115, len: 1.9 };   // from his right hand: where the slab begins and ends; half its width and thickness; the rails either side of its middle, and off its face; to the ports' ends
+const GUN = { near: 0.42, far: 2.52, half: 0.475, thick: 0.08, grip: 0.26, hold: 0.115, len: 2.6 };   // from his right hand: where the slab begins and ends; half its width and thickness; the rails either side of its middle, and off its face; to the ports' ends
 const FACE = { guard: 'front', stop: 'front' };                        // how its body is turned: lying flat (as it is carried, fired and swung), or its face to the front
 const Z1 = new THREE.Vector3(0, 0, 1);
 function gunStep(dt) {                                                 // the gun's own part in what he does: the page's, not the clips'
@@ -534,6 +553,7 @@ async function boot() {
     clydeHands = new Hands(clyde);
     dressClyde(clyde); silhouettes(clyde);
   }
+  longBlade(hands.sword);
   hands.sword.traverse((o) => { if (o.isMesh) swordGlow.push(o); });   // her blade can be lit when it carries something
   life = new Life(her, hands);                                        // breath, her head, steps that differ, a sword with weight (life.js)
   soft = new Soft(her);                                               // her hair and trouser legs get weight of their own (soft.js)
@@ -592,6 +612,7 @@ async function boot() {
       liftC = made.lift; meta[name] = made.meta; clyde.add(name, made.clip);
     }
     her.add('kneel', clipOf.him_kneel); meta.kneel = { ...meta.him_kneel, name: 'kneel' };
+    bulk(clyde);                                                      // after his gaits are fitted: fitting puts a body back as it was made
   }
   document.getElementById('load').remove();
   enter('idle', 0);
