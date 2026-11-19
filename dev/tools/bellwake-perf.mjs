@@ -8,9 +8,9 @@ try{const page=await b.newPage({viewport:{width:1280,height:720}});
   const {View}=await import('./view.js'),{createRun,advance,EMPTY}=await import('./sim.js');const v=new View(document.querySelector('canvas'),{effects:1,flash:1,shake:1,quality:1}),gl=v.r.g;
   const rId=gl.getExtension('WEBGL_debug_renderer_info'),renderer=rId?gl.getParameter(rId.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);const modes={};
   const raf=()=>new Promise(ok=>requestAnimationFrame(ok)),quant=(arr,p)=>+arr.slice().sort((a,b)=>a-b)[Math.floor((arr.length-1)*p)].toFixed(2);
-  for(const scenario of ['court','foundry-party','abbess-party']){
-   const stage=scenario==='court'?0:scenario==='foundry-party'?1:2,s=createRun(stage?['reed','flint']:['reed'],stage,1);
-   s.wave=stage===1?2:stage===2?1:0;for(let n=0;n<225;n++)advance(s,1/90,[EMPTY,EMPTY]);
+  for(const scenario of ['court','glasswing','foundry-party','abbess-party']){
+   const stage=scenario==='abbess-party'?2:scenario==='foundry-party'?1:0,s=createRun(stage?['reed','flint']:['reed'],stage,1);
+   s.wave=scenario==='glasswing'?1:stage===1?2:stage===2?1:0;for(let n=0;n<225;n++)advance(s,1/90,[EMPTY,EMPTY]);
    if(stage===2){const boss=s.enemies.find(e=>e.kind==='abbot');boss.hp=boss.max*.49;advance(s,1/90,[EMPTY,EMPTY]);}
    let last=0;const times=[],frames=[];v.reset();
    for(let i=0;i<84;i++){const at=await raf(),beg=performance.now();v.render(s,1/60,false,0,'reed',false,!!stage);gl.finish();if(i>=16){times.push(performance.now()-beg);frames.push(at-last);}last=at;}

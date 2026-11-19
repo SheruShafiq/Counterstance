@@ -32,6 +32,8 @@ machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The 
 
 **CS-234:** Driven, Directed, By material and the limbs' limits are built in since 2026-10-17 (Q167, FB-939), their rows and every other version's code gone (FB-965).
 
+2026-11-19 · Bellwake's first court now has a Glasswing duel. Both heroes can catch a projectile and choose when and where to return it. A returned shard, strong melee hit or resonance can break the moth's two lenses. [First-court duel](dev/refs/bellwake/glasswing.mp4)
+
 2026-11-18 · Bellwake answers FB-1256 with a new game in `bellwake/`. The two fighters climb three courts and two broken crossings, with a separate boss at each bell. Its own simulations reached the ending with either hero and with a partner. The browser playthrough also reached the ending through the controls. Ready for the director to play.
 
 2026-11-18 · Afterlight is ready for playtesting in its own folder. Vee and Clyde each have a player-triggered return after a melee parry. The six-stop Meridian Line opens into endless Arcade. The first exchange is captured in [the playtest clip](dev/refs/afterlight/first-exchange.mp4). FB-1255.

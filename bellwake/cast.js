@@ -1,3 +1,4 @@
+import {Glasswing} from './glasswing.js';
 import {identity,trs,mul,point} from './gl.js';
 const PI=Math.PI,TAU=PI*2,rad=v=>v*PI/180;
 const palettes={
@@ -154,7 +155,14 @@ function pose(r,a,t){
     rot('armR',-172+133*hit,8,-21);rot('elR',-19-16*hit);rot('weapon',167-38*hit,-8,-6);rot('armL',-151+110*hit,-8,-6);rot('elL',-37);}
    else{lean=16+18*hit;chYaw=-49+106*hit;hipYaw=-18+46*hit;roll=-19+25*hit;rot('armR',-60,-65+119*hit,22-41*hit);rot('elR',-40+24*hit);rot('weapon',115,0,39);rot('armL',-18,-16,-75);}}
  }
- if(a.act==='guard'||a.act==='catch'){const caught=a.act==='catch';height-=.13;lean=caught?-12:7;chYaw=-25;rot('armR',-83,16,-26);rot('elR',-41,-12,18);rot('weapon',135,0,41);rot('armL',-63,-17,-17);rot('elL',-73,0,-19);rot('legL',-32,0,-9);rot('shinL',47);rot('legR',12,0,11);}
+ if(a.act==='guard'||a.act==='catch'||a.shard&&a.act==='idle'){const caught=a.act==='catch';height-=.13;lean=caught?-12:7;chYaw=-25;rot('armR',-83,16,-26);rot('elR',-41,-12,18);rot('weapon',135,0,41);rot('armL',-63,-17,-17);rot('elL',-73,0,-19);rot('legL',-32,0,-9);rot('shinL',47);rot('legR',12,0,11);}
+ if(a.act==='swing'&&a.style===5){
+  const send=smooth((u-.21)/.18),ease=smooth((u-.58)/.42);
+  lean=(-14+34*send)*(1-ease);chYaw=(-48+102*send)*(1-ease);hipYaw=chYaw*.44;height-=.10*(1-ease);
+  rot('head',-lean*.45,-chYaw*.70);rot('armR',r.hammer?-90+38*send:-87-18*send,-42+108*send,34-76*send);
+  rot('elR',-83+65*send);rot('weapon',r.hammer?142:102,9,40-77*send);
+  rot('armL',-51+32*send,-18,-43-12*send);
+ }
  if(a.act==='dash'){lean=43;chYaw=20;height-=.23*Math.sin(u*PI);rot('legL',-69+67*u,0,-9);rot('shinL',72);rot('legR',38-55*u,0,12);rot('armR',35,0,30);rot('weapon',67);}
  if(a.y>.06){rot('legL',-50,0,-8);rot('shinL',68);rot('legR',4,0,10);rot('shinR',36);roll-=7;}
  if(a.act==='hurt'){const v=Math.sin(u*PI);lean=-27*v;roll=-11*v;height-=v*.10;rot('armL',28,0,-40);rot('armR',13,0,48);}
@@ -175,8 +183,8 @@ export class Cast{
  constructor(r){this.r=r;this.rigs=new Map();}
  clear(){this.rigs.clear();}
  draw(a,t,groundColor){
-  let r=this.rigs.get(a.id);if(!r||r.kind!==a.kind){r=makeRig(a.kind);r.kind=a.kind;this.rigs.set(a.id,r);}
-  const gl=this.r;pose(r,a,t);const sc=r.scale;
+  let r=this.rigs.get(a.id);if(!r||r.kind!==a.kind){r=a.kind==='glasswing'?new Glasswing():makeRig(a.kind);r.kind=a.kind;this.rigs.set(a.id,r);}
+  const gl=this.r;if(a.kind==='glasswing')return r.draw(gl,a,t);pose(r,a,t);const sc=r.scale;
   const vanish=!a.live&&a.squad?Math.max(0,1-(a.age-.6)*1.5):1;if(vanish<=0)return;
   trs(r.base,a.x,a.y+Math.min(0,vanish-1)*.6,a.z,0,a.yaw,0,sc,sc,sc);
   for(const n of r.nodes)mul(n.world,n.parent<0?r.base:r.nodes[n.parent].world,n.local);

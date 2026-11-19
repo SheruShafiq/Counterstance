@@ -1,12 +1,12 @@
 export const KEY={attack:1,parry:2,dash:4,counter:8,jump:16,use:32,focus:64,anchor:128};
 export const EMPTY={x:0,z:0,press:0};
 export const STAGES=[
- {name:'The drowned court',region:'Low water',color:[.40,.54,.54],sky:[.045,.115,.147],light:[1,.74,.46],waves:[['vigil'],['vigil','needle'],['keeper','vigil'],['warden']],bell:'The Wake Bell'},
+ {name:'The drowned court',region:'Low water',color:[.40,.54,.54],sky:[.045,.115,.147],light:[1,.74,.46],waves:[['vigil'],['glasswing'],['vigil','needle'],['keeper','vigil'],['warden']],bell:'The Wake Bell'},
  {name:'House of cinders',region:'The foundry',color:[.51,.36,.29],sky:[.13,.062,.072],light:[1,.52,.27],waves:[['needle','keeper'],['cantor','vigil'],['keeper','needle','cantor'],['ox']],bell:'The Furnace Bell'},
  {name:'The hollow crown',region:'High belfry',color:[.40,.45,.57],sky:[.07,.074,.15],light:[.94,.75,.62],waves:[['cantor','needle'],['abbot']],bell:'The Last Bell'}
 ];
-export const NAMES={reed:'Reed',flint:'Flint',vigil:'Salt vigil',needle:'Thread dancer',keeper:'Kiln keeper',cantor:'Ash cantor',warden:'The Ferry Warden',ox:'The Crucible Ox',abbot:'Abbess of the Hollow Crown'};
-export const chief=k=>k==='warden'||k==='ox'||k==='abbot';
+export const NAMES={reed:'Reed',flint:'Flint',glasswing:'The Glasswing',vigil:'Salt vigil',needle:'Thread dancer',keeper:'Kiln keeper',cantor:'Ash cantor',warden:'The Ferry Warden',ox:'The Crucible Ox',abbot:'Abbess of the Hollow Crown'};
+export const chief=k=>k==='glasswing'||k==='warden'||k==='ox'||k==='abbot';
 export const BRIDGES=[
  {name:'The pilgrim sluice',pieces:[[13.3,23,0,0,4.6],[24.45,31.8,0,-2.5,3.9],[33.15,41.5,-2.5,.5,3.8],[42.9,49,.5,0,4.3],[49,57.5,0,0,12]]},
  {name:'The casting run',pieces:[[13.3,21.9,0,0,4.4],[23.55,30.3,0,3.0,3.65],[31.95,38.8,3,1.3,3.45],[40.45,48.5,1.3,0,4.0],[48.5,57.5,0,0,12]]}
@@ -14,7 +14,7 @@ export const BRIDGES=[
 export function bridgeAt(stage,x,z){for(const [a,b,x0,x1,w] of BRIDGES[stage].pieces){if(z<a||z>b)continue;const mid=x0+(x1-x0)*(z-a)/(b-a);if(Math.abs(x-mid)<=w*.5+.06)return true;}return false;}
 export const SPECS={
  reed:{hp:100,speed:5.6,reach:2.95,dmg:18},flint:{hp:120,speed:4.95,reach:3.1,dmg:24},
- vigil:{hp:46,speed:2.75,reach:2.85,dmg:13},needle:{hp:38,speed:3.48,reach:2.65,dmg:9},
+ glasswing:{hp:106,speed:3.25,reach:15,dmg:14},vigil:{hp:46,speed:2.75,reach:2.85,dmg:13},needle:{hp:38,speed:3.48,reach:2.65,dmg:9},
  keeper:{hp:83,speed:2.06,reach:3.45,dmg:19},cantor:{hp:42,speed:2.22,reach:10,dmg:13},warden:{hp:155,speed:3.05,reach:3.8,dmg:15},ox:{hp:208,speed:2.20,reach:3.7,dmg:20},abbot:{hp:285,speed:2.45,reach:4.1,dmg:19}
 };
 const PI=Math.PI,TAU=PI*2;
@@ -40,24 +40,30 @@ export function createRun(kinds=['reed'],stage=0,seed=815){
 }
 function spawnWave(s){
  const set=STAGES[s.stage].waves[s.wave];if(!set)return;
- const roster=set.slice();if(s.players.length>1&&set[0]!=='abbot'&&s.wave>0)roster.push('vigil');
+ const roster=set.slice();if(s.players.length>1&&!['abbot','glasswing'].includes(set[0])&&s.wave>0)roster.push('vigil');
  for(let i=0;i<roster.length;i++){
   const k=roster[i],spread=(i-(roster.length-1)/2)*3.8;
   const startX=s.wave===0||k==='abbot'?spread:s.wave%2?-7.4+spread*.45:6.7+spread*.42;
   const startZ=s.wave===0||k==='abbot'?6.2+(i%2)*2:s.wave%2?2+spread*.8:-5.5+spread*.85;
   const p=make(s.nextId++,k,startX,startZ,1);
+  if(k==='glasswing'){p.x=s.players.reduce((sum,q)=>sum+q.x,0)>=0?-6:6;p.z=3.8;p.lenses=2;p.style=4;face(p,nearest(p,s.players));}
   if(s.players.length>1)p.hp=p.max=Math.round(p.hp*(k==='abbot'?1.55:1.12));
   p.cd=.55+i*.55;p.pace=rand(s)*2;state(p,'arrive',.8+i*.12);s.enemies.push(p);event(s,'arrive',p);
  }s.wave++;s.inter=-1;event(s,'wave',{x:0,z:0},{wave:s.wave});
 }
 function beginStage(s,n){
  s.stage=n;s.checkpoint=n;s.wave=0;s.inter=.9;s.hazardT=8;s.enemies.length=s.bolts.length=s.hazards.length=s.pulses.length=0;s.status='fight';
- for(const [i,p] of s.players.entries()){p.live=true;p.hp=Math.min(p.max,Math.max(p.hp,p.max*.5)+p.max*.25);p.x=i?2:0;p.z=-3;p.y=p.vx=p.vz=p.vy=0;p.wall=-1;p.returnT=0;p.focus=0;p.anchor=null;state(p,'idle',1);}
+ for(const [i,p] of s.players.entries()){p.live=true;p.hp=Math.min(p.max,Math.max(p.hp,p.max*.5)+p.max*.25);p.x=i?2:0;p.z=-3;p.y=p.vx=p.vz=p.vy=0;p.wall=-1;p.returnT=0;p.focus=0;p.anchor=null;p.shard=null;state(p,'idle',1);}
  event(s,'stage',{x:0,z:0},{stage:n});
 }
-function changeHp(s,a,n,source,stun=true){
- if(!a.live)return; a.hp=Math.max(0,a.hp-n);event(s,'hit',a,{power:n,from:source.id,hero:!a.squad,yaw:bearing(source,a)});
- if(a.hp<=0){a.live=false;state(a,'fall',1);a.vx=a.vz=0;event(s,'fall',a,{boss:chief(a.kind)});if(a.squad)s.stats.defeated++;return;}
+function changeHp(s,a,n,source,stun=true,breaksLens=false){
+ if(!a.live)return;
+ if(a.lenses>0){
+  if(!breaksLens){a.blockT=.18;event(s,'brace',a,{from:source.id});return false;}
+  a.lenses--;a.mark=.16;event(s,'glassBreak',a,{side:a.lenses?1:-1,yaw:a.yaw});n=Math.ceil(n*.65);
+ }
+ a.hp=Math.max(0,a.hp-n);event(s,'hit',a,{power:n,from:source.id,hero:!a.squad,yaw:bearing(source,a)});
+ if(a.hp<=0){a.live=false;a.shard=null;state(a,'fall',1);a.vx=a.vz=0;event(s,'fall',a,{boss:chief(a.kind)});if(a.squad)s.stats.defeated++;return;}
  if(stun&&(a.squad?!chief(a.kind)&&a.act!=='wind'&&a.act!=='strike':true))state(a,'hurt',a.squad?.19:.28);
 }
 function answer(s,p,att,id,dmg,{ground=false,dir=null,carriable=true}={}){
@@ -68,11 +74,15 @@ function answer(s,p,att,id,dmg,{ground=false,dir=null,carriable=true}={}){
   p.charge=Math.min(6,p.charge+1);p.returnT=.86;p.freeze=.039;if(carriable){p.wall=id;p.wallLeft=2.05;}
   p.combo=0;if(pressed)p.guardCd=.11;state(p,'catch',.175);if(dir!==null)p.yaw=dir;else face(p,att);
   s.stats.parries++;if(carry)s.stats.carried++;if(att.squad)att.openT=1.20;if(p.kind==='reed')p.dashCd=0;
-  event(s,'parry',p,{from:att.id,heavy:dmg>=18,carried:carry,yaw:p.yaw});return;
+  event(s,'parry',p,{from:att.id,heavy:dmg>=18,carried:carry,yaw:p.yaw});return true;
  }
  p.wall=-1;changeHp(s,p,dmg,att);
 }
 function swing(s,p,variant){
+ if(p.shard){
+  const target=s.enemies.find(e=>e.live&&e.id===p.focus)||s.enemies.find(e=>e.live&&e.id===p.shard.source)||nearest(p,s.enemies);
+  if(target)face(p,target);p.style=5;p.returnT=0;state(p,'swing',p.kind==='flint'?.46:.35);return;
+ }
  const near=nearest(p,s.enemies);
  const forced=p.returnT>0&&near&&dist(p,near)<4.3;
  p.style=p.y>.25?4:forced?3:variant;if(near&&dist(p,near)<4.65)face(p,near);
@@ -82,16 +92,22 @@ function swing(s,p,variant){
  event(s,'swing',p,{style:p.style,kind:p.kind,yaw:p.yaw});
 }
 function attackHit(s,p){
+ if(p.style===5){
+  if(!p.shard)return;
+  const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw),b={id:s.nextId++,owner:p.id,friendly:true,x:p.x+dx*.38,z:p.z+dz*.38,y:1.24,dx,dz,age:0};
+  s.bolts.push(b);p.shard=null;event(s,'sendShard',p,{yaw:p.yaw});return;
+ }
  const spec=SPECS[p.kind],air=p.style===4,range=spec.reach+(air?1.05:p.style===3?.58:0);
  if(air&&p.kind==='flint')event(s,'slam',p);
  for(const e of s.enemies){if(!e.live||e.act==='arrive'||dist(e,p)>range||Math.abs(angle(p.yaw,bearing(p,e)))>(air?2.7:1.43)||Math.abs(p.y-e.y)>2.45)continue;
   const frontal=Math.abs(angle(e.yaw,bearing(e,p)))<1.72,armored=e.kind==='vigil'||e.kind==='keeper'||chief(e.kind);
-  if(armored&&frontal&&e.openT<=0&&p.style<2&&['idle','wind','strike'].includes(e.act)){
+  if(!e.lenses&&armored&&frontal&&e.openT<=0&&p.style<2&&['idle','wind','strike'].includes(e.act)){
    changeHp(s,e,Math.ceil(spec.dmg*.17),p,false);e.blockT=.19;event(s,'brace',e,{from:p.id});continue;
   }
   if(air||p.style===2)e.openT=Math.max(e.openT,.53);
   const amount=Math.round(spec.dmg*(1+s.upgrades[0]*.15)*(p.style===3?1.7:air?1.45:p.style===2?1.3:1));
-  changeHp(s,e,amount,p);p.freeze=.026;e.mark=.13;if(p.style===3&&e.live&&e.kind!=='abbot')state(e,'hurt',.45);
+  if(changeHp(s,e,amount,p,true,air||p.style===2||p.style===3)===false)continue;
+  p.freeze=.026;e.mark=.13;if(p.style===3&&e.live&&e.kind!=='abbot')state(e,'hurt',.45);
  }
 }
 function release(s,p){
@@ -108,11 +124,12 @@ function interact(s,p){
  }
  if(s.status==='bell'&&dist(p,s.bell)<3.4){s.stats.bells++;event(s,'bell',s.bell,{stage:s.stage});
   if(s.stage===2){s.status='coda';s.inter=2.1;event(s,'coda',s.bell);return;}s.status='crossing';s.crossTime=0;s.hazards.length=s.bolts.length=s.pulses.length=0;
-  for(const q of s.players){q.safeX=0;q.safeZ=15;q.anchor=null;q.railHit=-1;}
+  for(const q of s.players){q.safeX=0;q.safeZ=15;q.anchor=null;q.shard=null;q.railHit=-1;}
  }
 }
 function tickPlayer(s,p,c,dt){
  if(!p.live){p.age+=dt;return;}
+ if(p.shard&&!(p.act==='swing'&&p.style===5)&&(p.shard.ttl-=dt)<=0)p.shard=null;
  p.guardCd-=dt;p.dashCd-=dt;p.wallLeft-=dt;p.returnT-=dt;p.chain-=dt;p.bufferT-=dt;p.anchorCd-=dt;
  if(c.press&(KEY.attack|KEY.parry|KEY.dash|KEY.counter)){p.buffer=c.press;p.bufferT=.15;}
  if(c.press&KEY.focus){const f=nearest(p,s.enemies);p.focus=p.focus?0:f?.id||(s.status==='bell'||s.status==='crossing'?-1:0);}
@@ -171,8 +188,8 @@ function crossing(s,dt,commands){
 }
 function wind(s,e,target){
  e.pattern++;const k=e.kind;
- e.style=k==='cantor'?4:k==='keeper'||k==='ox'?2:k==='needle'?(e.pattern%2):k==='abbot'?[2,0,1,4,2][(e.pattern-1)%5]:(e.pattern%2);
- e.volley=s.nextId++;e.left=k==='needle'?3:k==='warden'?2+(e.pattern%2):k==='abbot'&&e.phase===2?3:k==='vigil'&&e.pattern%3===0?2:1;
+ e.style=k==='cantor'||k==='glasswing'?4:k==='keeper'||k==='ox'?2:k==='needle'?(e.pattern%2):k==='abbot'?[2,0,1,4,2][(e.pattern-1)%5]:(e.pattern%2);
+ e.volley=s.nextId++;e.left=k==='glasswing'?(e.lenses===0?2:1):k==='needle'?3:k==='warden'?2+(e.pattern%2):k==='abbot'&&e.phase===2?3:k==='vigil'&&e.pattern%3===0?2:1;
  e.target=target.id;face(e,target);e.wind=e.style===4?.92:e.style===2?1.08:.77;
  state(e,'wind',e.wind);event(s,'tell',e,{style:e.style});
 }
@@ -196,6 +213,11 @@ function tickEnemy(s,e,dt){
   if(e.age>=e.dur){if(--e.left>0){face(e,p);e.style=e.style===4?4:e.style===0?1:0;state(e,'wind',.235);event(s,'tell',e,{style:e.style,short:true});}
    else{state(e,'recover',e.kind==='keeper'?1.06:.73);e.cd=.48;}}boundary(e);return;
  }
+ if(e.kind==='glasswing'&&e.act==='recover'){
+  const a=bearing(e,p),side=e.pattern%2?1:-1,v=3.5*Math.sin(Math.PI*Math.min(1,e.age/e.dur));
+  move(e,Math.cos(a)*side*v,-Math.sin(a)*side*v,dt);e.yaw+=angle(e.yaw,a)*Math.min(1,dt*7);boundary(e);
+  if(e.age>=e.dur){state(e,'idle',1);e.target=0;}return;
+ }
  if(e.act!=='idle'){move(e,0,0,dt);if(e.age>=e.dur){state(e,'idle',1);e.target=0;}return;}
  p=nearest(e,s.players);const d=dist(e,p),reach=SPECS[e.kind].reach; e.cd-=dt;
  const active=s.enemies.reduce((n,o)=>n+(o.live&&(o.act==='wind'||o.act==='strike')?1:0),0);
@@ -208,11 +230,22 @@ function tickEnemy(s,e,dt){
 }
 function projectiles(s,dt){
  for(let i=s.pulses.length-1;i>=0;i--){const h=s.pulses[i];h.age+=dt;const radius=h.max*clamp((h.age-.16)/.52,0,1);
-  for(const e of s.enemies)if(e.live&&!h.struck.includes(e.id)&&dist(h,e)<radius+.48){h.struck.push(e.id);changeHp(s,e,h.damage,h);if(e.live)state(e,'hurt',e.kind==='abbot'?.39:.7);}
+  for(const e of s.enemies)if(e.live&&!h.struck.includes(e.id)&&dist(h,e)<radius+.48){h.struck.push(e.id);changeHp(s,e,h.damage,h,true,true);if(e.live)state(e,'hurt',e.kind==='abbot'?.39:.7);}
   if(h.age>.92)s.pulses.splice(i,1);
  }
- for(let i=s.bolts.length-1;i>=0;i--){const b=s.bolts[i];b.age+=dt;b.x+=b.dx*9.2*dt;b.z+=b.dz*9.2*dt;
-  const q=s.players.find(p=>p.live&&dist(p,b)<.88&&Math.abs(p.y)<1.25);if(q){answer(s,q,b,b.volley,13,{dir:Math.atan2(-b.dx,-b.dz)});s.bolts.splice(i,1);}else if(b.age>3.1)s.bolts.splice(i,1);
+ for(let i=s.bolts.length-1;i>=0;i--){
+  const b=s.bolts[i],speed=b.friendly?21:9.2;b.age+=dt;b.x+=b.dx*speed*dt;b.z+=b.dz*speed*dt;
+  if(b.friendly){
+   const target=s.enemies.find(e=>e.live&&e.act!=='arrive'&&dist(e,b)<(e.kind==='glasswing'?1.25:.89));
+   if(target){changeHp(s,target,34,b,true,true);target.openT=.96;target.mark=.17;event(s,'shardHit',target,{from:b.owner});s.bolts.splice(i,1);continue;}
+  }else{
+   const q=s.players.find(p=>p.live&&dist(p,b)<.88&&p.y<1.25&&!(p.act==='dash'&&p.age<.29));
+   if(q){
+    if(answer(s,q,b,b.volley,13,{dir:Math.atan2(-b.dx,-b.dz)}))q.shard={source:b.owner,ttl:2.4};
+    s.bolts.splice(i,1);continue;
+   }
+  }
+  if(b.age>(b.friendly?1.5:3.1))s.bolts.splice(i,1);
  }
  if(s.stage>0&&s.status==='fight'&&s.inter<0){s.hazardT-=dt;if(s.hazardT<=0){const p=s.players.find(p=>p.live);if(p){s.hazards.push({id:s.nextId++,kind:s.stage===1?'lane':'circle',x:p.x,z:p.z,r:s.stage===1?1.22:2.8,age:0,lead:1.28,hit:false});event(s,'hazard',p);}s.hazardT=s.stage===1?9.3:12;}}
  for(let i=s.hazards.length-1;i>=0;i--){const h=s.hazards[i];h.age+=dt;if(h.age>=h.lead&&!h.hit){h.hit=true;event(s,'vent',h);for(const p of s.players)if(h.kind==='lane'?Math.abs(h.x-p.x)<h.r:dist(p,h)<h.r)answer(s,p,h,h.id,12,{ground:true,carriable:false});}if(h.age>h.lead+.45)s.hazards.splice(i,1);}

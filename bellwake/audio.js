@@ -19,6 +19,17 @@ function bronze(low,dur){
  for(let i=0;i<data.length;i++){const t=i/SR;let v=0;for(const [k,w,d] of modes)v+=w*Math.sin(t*TAU*low*k+Math.sin(t*low*.7)*.036)*Math.exp(-t*d/dur);data[i]=v*.26*Math.min(1,t/.0018)*Math.min(1,(dur-t)/.03);}
  return data;
 }
+function glassSound(breaking){
+ const duration=breaking?.63:.28,data=new Float32Array(Math.ceil(duration*SR)),chips=breaking?11:3;
+ for(let j=0;j<chips;j++){
+  const start=Math.floor((breaking?.0048*j*j:.012*j)*SR),base=breaking?790+(j*811)%2300:958+j*630;
+  for(let i=start;i<data.length;i++){const t=(i-start)/SR,env=Math.min(1,t/.0016)*Math.exp(-t*(breaking?22+j:19))/(1+j*.31);
+   const ph=TAU*t*base*(breaking?1:1-.21*t);
+   data[i]+=(Math.sin(ph)+.32*Math.sin(ph*2.71)+.12*Math.sin(ph*4.41))*env*(breaking?.17:.24);
+  }
+ }
+ return data;
+}
 export class Orchestra{
  constructor(opts){this.opts=opts;this.ctx=null;this.samples=new Map();this.next=0;this.beat=0;this.lastEvent=0;this.lastStage=-1;}
  async wake(){
@@ -26,7 +37,7 @@ export class Orchestra{
    this.music=ctx.createGain();this.music.connect(main);this.effects=ctx.createGain();this.effects.connect(main);this.delay=ctx.createDelay(.65);this.delay.delayTime.value=.227;
    const ret=ctx.createGain();ret.gain.value=.17;this.delay.connect(ret);ret.connect(main);this.delayGain=ctx.createGain();this.delayGain.gain.value=.33;ret.connect(this.delayGain);this.delayGain.connect(this.delay);
    this.mix();let seed=728;for(const name of Object.keys(BANK))this.cache(name,sample(name,++seed));
-   this.cache('parry',bronze(771,.85));this.cache('heavyParry',bronze(492,1.02));this.cache('ring',bronze(131,2.1));this.cache('altar',bronze(278,1.5));this.cache('bell',bronze(86,3.4));this.cache('drum',sample('hammer',1851));
+   this.cache('glassBreak',glassSound(true));this.cache('sendGlass',glassSound(false));this.cache('parry',bronze(771,.85));this.cache('heavyParry',bronze(492,1.02));this.cache('ring',bronze(131,2.1));this.cache('altar',bronze(278,1.5));this.cache('bell',bronze(86,3.4));this.cache('drum',sample('hammer',1851));
   }
   if(this.ctx.state==='suspended')await this.ctx.resume().catch(()=>{});
  }
@@ -50,6 +61,9 @@ export class Orchestra{
   const play=(k,v=1,pitch=1)=>this.play(k,v,pan,rate*pitch);
   switch(e.type){
    case 'swing':play(e.kind==='flint'?'hammer':'swing',.9,e.style===3?1.13:1);break;
+   case 'sendShard':play('sendGlass',.90);play('swing',.55,1.55);break;
+   case 'shardHit':play('guard',.54,1.57);break;
+   case 'glassBreak':play('glassBreak',1.03);play('hurt',.33,.88);break;
    case 'parry':play(e.heavy?'heavyParry':'parry',.83);play('hurt',.5,.81);break;
    case 'hit':play('hurt',e.hero?.91:.70,e.hero?.88:1.12);break;
    case 'release':play('ring',1);play('dash',1,.65);break;

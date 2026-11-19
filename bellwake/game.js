@@ -52,6 +52,7 @@ function showEnd(){
 }
 function newEvent(e){if(e.n<=lastEvent)return;lastEvent=e.n;view.effect(e);orchestra.cue(e,sim.players[localIndex]);
  if(e.type==='parry'&&e.id===localIndex+1)report(e.carried?'Carried.':'Caught.',.64);
+ if(e.type==='glassBreak')report('Wing lens shattered',.92);
  if(e.type==='release')report('Resonance released',.86);
  if(e.type==='altar')chapter(STAGES[sim.stage].bell,'THE COURT IS CLEAR');
  if(e.type==='bell')report('The bell wakes',1.1);
@@ -98,13 +99,13 @@ function hud(){
  if($('party').children.length!==sim.players.length)partyHTML();
  sim.players.forEach((a,i)=>{const el=$('party').children[i];text(el.children[0],NAMES[a.kind]);text(el.children[1],a.live?Math.ceil(a.hp)+' / '+a.max:'DOWN');el.querySelector('i').style.width=(100*a.hp/a.max)+'%';});
  const loc=$('location');text(loc.children[0],'BELL '+['I','II','III'][sim.stage]+' / III');text(loc.children[1],stage.name);text(loc.children[2],sim.status==='fight'?'PASSAGE '+Math.max(1,sim.wave)+' / '+stage.waves.length:stage.region.toUpperCase());
- const boss=sim.enemies.find(e=>chief(e.kind)&&e.live);$('enemybar').hidden=!boss;if(boss){text($('enemybar').firstElementChild,NAMES[boss.kind]);$('enemybar').querySelector('i').style.width=100*boss.hp/boss.max+'%';}
+ const boss=sim.enemies.find(e=>chief(e.kind)&&e.live);$('enemybar').hidden=!boss;if(boss){text($('enemybar').firstElementChild,NAMES[boss.kind]);$('lenses').hidden=boss.kind!=='glasswing';if(boss.kind==='glasswing')text($('lenses'),['Both lenses broken','◆  ◇   One wing lens','◆  ◆   Two wing lenses'][boss.lenses]);$('enemybar').querySelector('i').style.width=100*boss.hp/boss.max+'%';}
  const buddy=sim.players.find(a=>!a.live&&a!==p),bellNear=Math.hypot(p.x-sim.bell.x,p.z-sim.bell.z)<3.4;
  const use=mode==='couch'?'F / Enter':'F';
  let obj='';if(!p.live&&buddy!==p)obj='Downed · your partner can revive you';if(buddy&&p.live)obj=Math.hypot(p.x-buddy.x,p.z-buddy.z)<3?use+'  ·  Revive '+NAMES[buddy.kind]:'Reach your fallen partner';
  if(sim.status==='bell')obj=bellNear?use+'  ·  Ring '+stage.bell:'Approach the hanging bell';
  if(sim.status==='crossing'){obj=p.z<48?'Cross '+BRIDGES[sim.stage].name:p.z<51||Math.abs(p.x)<1.4?'Choose a relic · bronze bell or silver blade':sim.players.some(q=>q.live&&q.z<47)?'Wait for your partner at the gate':use+'  ·  Take '+(p.x<0?'tempered edge (+15% damage)':'bronze vessel (+18 vitality)');}text($('objective'),obj);
- const lesson=sim.status==='crossing'?'Space  ·  Jump the broken spans':sim.stage===0&&sim.stats.parries===0&&sim.t<24?'Right-click when the weapon flashes white.':p.returnT>0?'Left-click  ·  Riposte':sim.stage===1&&sim.wave<=1?'The furnace marks the floor. Jump, dash or parry.':p.charge>=2&&!p.anchor?'C plants a resonator. R rings it from anywhere.':sim.stage===0&&sim.t<13?'WASD  Move     Shift  Dash     Left-click  Strike':'';
+ const lesson=p.shard?'Strike  ·  Send the caught shard':boss?.kind==='glasswing'&&boss.lenses>0?'Parry the flying shard, then strike to return it.':sim.status==='crossing'?'Space  ·  Jump the broken spans':sim.stage===0&&sim.stats.parries===0&&sim.t<24?'Right-click when the weapon flashes white.':p.returnT>0?'Left-click  ·  Riposte':sim.stage===1&&sim.wave<=1?'The furnace marks the floor. Jump, dash or parry.':p.charge>=2&&!p.anchor?'C plants a resonator. R rings it from anywhere.':sim.stage===0&&sim.t<13?'WASD  Move     Shift  Dash     Left-click  Strike':'';
  text($('lesson'),lesson);const n=p.charge;for(let i=0;i<6;i++)$('chimes').children[i].classList.toggle('on',i<n);text($('res').lastElementChild,n>=2?'R  ·  Release':'Catch blows to charge');
  const target=sim.enemies.find(e=>e.id===p.focus&&e.live),pt=target&&view.r.project(target.x,target.kind==='abbot'?3.65:2.60,target.z);$('reticle').hidden=!pt;if(pt){$('reticle').style.left=pt[0]+'px';$('reticle').style.top=pt[1]+'px';}
  const incoming=sim.enemies.find(e=>e.live&&(e.act==='wind'||e.act==='strike')&&e.target===p.id),arrow=$('direction');arrow.hidden=true;

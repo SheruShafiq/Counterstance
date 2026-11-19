@@ -2,6 +2,10 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Glasswing · 2026-11-19 · CS-234
+
+The luna moth’s long hindwing tails and paired eyespots make its outline readable at a distance. The Glasswing carries one breakable lens on each forewing. The deflection study separates the silhouette of a projectile from the brief star of contact. In Bellwake, incoming amber glass can hang at the weapon before the player sends it back in a pale blue streak. [Luna moth field guide](https://mdc.mo.gov/discover-nature/field-guide/luna-moth) · [Deflection frame](../dev/refs/combat-gods/keys/ii-2022_4m21s15_kunai-tink-star.jpg)
+
 ## Bellwake · 2026-11-18 · CS-234
 
 Bellwake, 2026-11-18. In Counterstance a single good read can carry several contacts and the player chooses when to cash them in. The combat study shows contact occupying a much shorter interval than the preparation and landing poses. Carry those timing relationships into two new weapon rigs. A bronze bell gives the delayed counter an audible attack, decay and a visible place in the world. [Counterstance combat](../js/combat.js) · [Shot timing](../dev/refs/combat-gods/tables/exchanges/2019_07-the-sword-duel.csv) · [Bell acoustics](https://www.hibberts.co.uk/classic-papers-on-bell-tuning/)

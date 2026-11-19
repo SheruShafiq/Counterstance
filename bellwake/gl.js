@@ -36,7 +36,32 @@ function eave(){const m=mesh();const pt=(i,j,s)=>{const x=i/12*2-1,q=j/8;return 
  for(const s of [-1,1])for(let i=0;i<12;i++)for(let j=0;j<8;j++){const a=pt(i,j,s),b=pt(i+1,j,s),c=pt(i+1,j+1,s),d=pt(i,j+1,s);if(s>0)m.quad(a,b,c,d);else m.quad(b,a,d,c);}
  return m;}
 function dome(){const p=[];for(let i=0;i<=8;i++){const a=i*Math.PI/8-Math.PI/2;p.push([Math.cos(a)*.5,Math.sin(a)*.5]);}return lathe(p,14);}
+// Material and tint travel with each pane's vertices, so the whole hinged wing shares one draw.
+function wingGlass(outline,center,palette){
+ const panes=[mesh(),mesh(),mesh(),mesh()],frame=mesh(),h=(x,y)=>.07*Math.sin(x*1.5)+.04*y;
+ const point=(p,z=0)=>[p[0],p[1],h(p[0],p[1])+z];
+ const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+ function pane(corners,tone){
+  const c=corners.reduce((a,v)=>[a[0]+v[0]/corners.length,a[1]+v[1]/corners.length],[0,0]);
+  const mid=point(c,.054),near=corners.map(v=>point(mix(v,c,.060),.02));
+  for(let j=0;j<corners.length;j++)panes[tone].tri(mid,near[j],near[(j+1)%near.length]);
+ }
+ for(let i=0;i<outline.length;i++){
+  const a=outline[i],b=outline[(i+1)%outline.length],m=mix(center,a,.58),n=mix(center,b,.58);
+  frame.tri(point(center),point(a),point(b));frame.quad(point(a),point(b),point(b,-.04),point(a,-.04));
+  pane([center,m,n],i%3===0?2:0);pane([m,mix(center,a,.88),mix(center,b,.88),n],i%4===0?0:i%3===1?2:1);
+  pane([mix(center,a,.88),a,b,mix(center,b,.88)],i%3?3:2);
+ }
+ const data=[],facets=[];
+ for(const [i,g] of [frame,...panes].entries()){
+  data.push(...g.data);const color=palette[i],r=color>>16,gc=color>>8&255,b=color&255;
+  for(let n=0;n<g.data.length;n+=6)facets.push(r,gc,b,i?9:1);
+ }
+ return {data,facets:new Uint8Array(facets)};
+}
 export const shapes={
+ fore:wingGlass([[.00,0],[.18,.49],[.82,.98],[1.59,1.25],[2.22,1.20],[2.49,1.02],[2.28,.78],[2.10,.49],[1.78,.32],[1.51,.04],[1.18,-.03],[.93,-.16],[.38,-.13]],[.81,.36],[0x987854,0x4c9294,0x8bd5bc,0xf1d5aa,0x617c94]),
+ hind:wingGlass([[0,.10],[.53,.26],[1.22,.10],[1.54,-.13],[1.43,-.45],[1.17,-.65],[.92,-.68],[.64,-.91],[.43,-.70],[.18,-.68],[-.03,-.25]],[.52,-.23],[0xa28062,0x527b88,0x7eb29c,0xcaba94,0x655f77]),
  box:box(),ball:dome(),pole:lathe([[0,-.5],[.5,-.5],[.5,.5],[0,.5]],12),
  post:lathe([[0,-.5],[.5,-.5],[.5,.5],[0,.5]],6),cone:lathe([[0,-.5],[.5,-.5],[0,.5]],12),
  ring:ring(),fillet:ribbonRing(),eave:eave(),leaves:leaves(),blade:blade(),vane:vane(),coat:lathe([[.53,-.5],[.46,-.31],[.35,.18],[.32,.5]],14),
@@ -75,9 +100,9 @@ void main(){
  sky+=ember*.17*exp(-abs(d-.105)*170.);frag=vec4(sky*(1.-.72*uDark),1.);}`;
 const solidVS=`#version 300 es
 layout(location=0) in vec3 pos;layout(location=1) in vec3 norm;
-layout(location=2) in mat4 model;layout(location=6) in vec4 paint;
+layout(location=2) in mat4 model;layout(location=6) in vec4 paint;layout(location=7) in vec4 facet;
 uniform mat4 vp;out vec3 P,N,C,L;flat out float mode,architecture;
-void main(){vec4 w=model*vec4(pos,1.);P=w.xyz;L=pos;mat3 m=mat3(model);N=normalize(mat3(cross(m[1],m[2]),cross(m[2],m[0]),cross(m[0],m[1]))*norm);C=paint.rgb;mode=mod(paint.w,16.);architecture=step(15.9,paint.w);gl_Position=vp*w;}`;
+void main(){vec4 w=model*vec4(pos,1.);P=w.xyz;L=pos;mat3 m=mat3(model);N=normalize(mat3(cross(m[1],m[2]),cross(m[2],m[0]),cross(m[0],m[1]))*norm);C=paint.rgb;mode=mod(paint.w,16.);if(mode==10.){C=facet.rgb;mode=floor(facet.a*255.+.5);}architecture=step(15.9,paint.w);gl_Position=vp*w;}`;
 const solidFS=`#version 300 es
 precision highp float;in vec3 P,N,C,L;flat in float mode,architecture;out vec4 frag;uniform vec3 eye,uSky,uLight,bodyA,bodyB;uniform float uT,uDark,uStage,hasMatte,cutaway;uniform sampler2D horizon,shadows;uniform mat4 lightVP;
 float hash(vec2 p){return fract(sin(dot(p,vec2(47.91,87.15)))*4375.545);}
@@ -108,6 +133,7 @@ void main(){if(cutaway>.5&&architecture>.5&&P.y>.22){float vis=min(min(clearance
  if(mode>6.5&&mode<7.5){float fine=.5+.5*sin(L.y*176.)*cos(L.x*201.);col*=.94+.05*fine;vec2 cel=fract(L.xy*vec2(13.,9.)+vec2(floor(L.y*9.)*.5,0.))-vec2(.5,.15);float f=length(cel);float arc=1.-smoothstep(.014,.048,min(abs(f-.34),abs(f-.44)));col+=vec3(.07,.054,.023)*arc*step(.01,cel.y)*smoothstep(.05,.3,abs(L.y));}
  if(mode>7.5&&mode<8.5){float flute=sin(L.x*151.)*.5+.5;col*=.8+.18*flute;col+=uLight*.07*pow(flute,5.);}
  if(abs(mode-2.)>.1&&abs(mode-4.)>.1&&abs(mode-5.)>.1){float shadow=shade(n);col*=mix(vec3(.44,.51,.57),vec3(1.),shadow);col+=C*(.11*max(0.,dot(n,normalize(vec3(.28,.15,-.9)))));}
+ if(mode>8.5){float grain=noise2(L.xy*24.);float grazing=1.-abs(dot(n,v));col=C*(.66+.22*abs(nd)+.11*grain)+vec3(.18,.22,.22)*grazing*grazing+uLight*.38*pow(abs(dot(n,normalize(v+l))),28.);}
  float fog=1.-exp(-length(eye-P)*.008);col=mix(col,uSky*1.46,fog);col*=mix(1.,mode>1.5&&mode<2.5?.55:.13,uDark);
  frag=vec4(col,1.);}`;
 function program(g,vs,fs){
@@ -128,7 +154,7 @@ export class Renderer{
   this.canvas=canvas;this.program=program(g,solidVS,solidFS);this.sky=program(g,skyVS,skyFS);this.vp=identity();this.tmp=identity();this.eye=[0,3,-8];this.fixed={};this.live={};this.geom={};this.calls=0;
   this.depth=program(g,depthVS,depthFS);this.bloom=program(g,bloomVS,bloomFS);
   this.uniforms=new Map();for(const p of [this.program,this.sky,this.depth,this.bloom]){const m={};for(const k of ['vp','eye','uF','uR','uU','uLens','uSky','uT','uStage','uLight','uDark','horizon','hasMatte','shadows','lightVP','scale','cutaway','bodyA','bodyB'])m[k]=g.getUniformLocation(p,k);this.uniforms.set(p,m);}
-  for(const [name,shape] of Object.entries(shapes)){const v=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,v);g.bufferData(g.ARRAY_BUFFER,new Float32Array(shape.data),g.STATIC_DRAW);this.geom[name]={v,n:shape.data.length/6};}
+  for(const [name,shape] of Object.entries(shapes)){const v=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,v);g.bufferData(g.ARRAY_BUFFER,new Float32Array(shape.data),g.STATIC_DRAW);let facets=null;if(shape.facets){facets=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,facets);g.bufferData(g.ARRAY_BUFFER,shape.facets,g.STATIC_DRAW);}this.geom[name]={v,facets,n:shape.data.length/6};}
   this.colors=new Map();g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);
   this.matte=g.createTexture();g.bindTexture(g.TEXTURE_2D,this.matte);g.texImage2D(g.TEXTURE_2D,0,g.RGB,1,1,0,g.RGB,g.UNSIGNED_BYTE,new Uint8Array([31,54,58]));
   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);this.hasMatte=0;const img=new Image();
@@ -147,6 +173,7 @@ export class Renderer{
  batch(set,name){
   if(set[name])return set[name];const g=this.g,geo=this.geom[name],vao=g.createVertexArray(),buf=g.createBuffer();g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,geo.v);
   for(let j=0;j<2;j++){g.enableVertexAttribArray(j);g.vertexAttribPointer(j,3,g.FLOAT,false,24,j*12);}
+  if(geo.facets){g.bindBuffer(g.ARRAY_BUFFER,geo.facets);g.enableVertexAttribArray(7);g.vertexAttribPointer(7,4,g.UNSIGNED_BYTE,true,0,0);}
   g.bindBuffer(g.ARRAY_BUFFER,buf);for(let j=0;j<5;j++){g.enableVertexAttribArray(j+2);g.vertexAttribPointer(j+2,4,g.FLOAT,false,80,j*16);g.vertexAttribDivisor(j+2,1);}g.bindVertexArray(null);
   return set[name]={vao,buf,n:0,data:new Float32Array(20*128),dirty:true,verts:geo.n};
  }
