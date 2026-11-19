@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="960" viewBox="0 0 1920 960" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <filter id="rim" x="-20%" y="-20%" width="140%" height="140%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"/>
+      <feFlood flood-color="#e9eef7"/>
+      <feComposite in2="d" operator="in" result="r"/>
+      <feMerge><feMergeNode in="r"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1920" height="960" fill="#0a0c11"/>
+  <text x="60" y="70" font-size="34" fill="#e9eef7">Vee's sheath: a sketch of the idea, to scale</text>
+  <text x="60" y="108" font-size="22" fill="#8d97aa">Not how it will look. It shows its length, how it opens, and that its lights are the Weight.</text>
+  <line x1="60" y1="800" x2="1860" y2="800" stroke="#2a2f3a" stroke-width="2"/>
+
+  <!-- her height -->
+  <g stroke="#5b6475" stroke-width="2">
+    <line x1="150" y1="358" x2="150" y2="800"/>
+    <line x1="140" y1="358" x2="160" y2="358"/>
+    <line x1="140" y1="800" x2="160" y2="800"/>
+  </g>
+  <text x="62" y="588" font-size="24" fill="#8d97aa">1.70 m</text>
+
+  <!-- 1: carried, seen from behind -->
+  <g filter="url(#rim)" stroke="#06070a" fill="#06070a" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="320" cy="389" r="31" stroke="none"/>
+    <line x1="320" y1="416" x2="320" y2="438" stroke-width="16"/>
+    <polygon points="262,440 378,440 356,520 367,580 273,580 284,520" stroke-width="6"/>
+    <polyline points="262,446 250,520 254,596" fill="none" stroke-width="20"/>
+    <polyline points="378,446 390,520 386,596" fill="none" stroke-width="20"/>
+    <polyline points="296,580 292,680 290,794" fill="none" stroke-width="28"/>
+    <polyline points="344,580 348,680 350,794" fill="none" stroke-width="28"/>
+  </g>
+  <g filter="url(#rim)" stroke-linecap="round">
+    <line x1="402" y1="380" x2="238" y2="745" stroke="#151922" stroke-width="14"/>
+    <line x1="402" y1="380" x2="434" y2="309" stroke="#3b4353" stroke-width="9"/>
+    <line x1="391" y1="375" x2="413" y2="385" stroke="#3b4353" stroke-width="5"/>
+  </g>
+  <g fill="#39414f">
+    <circle cx="379" cy="431" r="4.5"/><circle cx="361" cy="471" r="4.5"/><circle cx="343" cy="511" r="4.5"/><circle cx="325" cy="552" r="4.5"/>
+    <circle cx="307" cy="592" r="4.5"/><circle cx="289" cy="632" r="4.5"/><circle cx="271" cy="672" r="4.5"/><circle cx="253" cy="712" r="4.5"/>
+  </g>
+  <text x="170" y="852" font-size="26" fill="#cfd6e4">Between fights: across her back.</text>
+  <text x="170" y="888" font-size="22" fill="#8d97aa">As long as the blade: 1.5 m.</text>
+
+  <!-- 2: in a fight, seen from her right -->
+  <g filter="url(#rim)" stroke="#06070a" fill="#06070a" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="900" cy="389" r="31" stroke="none"/>
+    <line x1="899" y1="416" x2="898" y2="438" stroke-width="16"/>
+    <line x1="898" y1="452" x2="892" y2="566" stroke-width="46"/>
+    <polyline points="892,576 940,680 952,794" fill="none" stroke-width="28"/>
+    <polyline points="892,576 846,676 818,794" fill="none" stroke-width="28"/>
+    <polyline points="896,446 866,520 905,589" fill="none" stroke-width="20"/>
+    <polyline points="900,446 952,510 975,576" fill="none" stroke-width="20"/>
+  </g>
+  <g filter="url(#rim)" stroke-linecap="round">
+    <line x1="930" y1="584" x2="548" y2="650" stroke="#151922" stroke-width="14"/>
+    <line x1="930" y1="584" x2="1007" y2="571" stroke="#3b4353" stroke-width="9"/>
+    <line x1="928" y1="573" x2="932" y2="595" stroke="#3b4353" stroke-width="5"/>
+  </g>
+  <g fill="#9ff0ff">
+    <circle cx="876" cy="593" r="4.5"/><circle cx="834" cy="600" r="4.5"/><circle cx="792" cy="608" r="4.5"/><circle cx="750" cy="615" r="4.5"/><circle cx="708" cy="622" r="4.5"/>
+  </g>
+  <g fill="#39414f">
+    <circle cx="666" cy="630" r="4.5"/><circle cx="624" cy="637" r="4.5"/><circle cx="582" cy="644" r="4.5"/>
+  </g>
+  <g stroke="#5b6475" stroke-width="2">
+    <line x1="548" y1="700" x2="930" y2="700"/>
+    <line x1="548" y1="690" x2="548" y2="710"/>
+    <line x1="930" y1="690" x2="930" y2="710"/>
+  </g>
+  <text x="706" y="736" font-size="24" fill="#8d97aa">1.5 m</text>
+  <text x="640" y="852" font-size="26" fill="#cfd6e4">In a fight: in her left hand, at the hip.</text>
+  <text x="640" y="888" font-size="22" fill="#8d97aa">Its lights are the Weight the two of them hold.</text>
+
+  <!-- 3: the draw -->
+  <path d="M 1100 668 Q 1500 900 1893 126 Q 1540 770 1100 668 Z" fill="#ffffff" fill-opacity="0.16"/>
+  <path d="M 1100 668 Q 1500 900 1893 126" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="3"/>
+  <g filter="url(#rim)" stroke="#06070a" fill="#06070a" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="1490" cy="395" r="31" stroke="none"/>
+    <line x1="1489" y1="422" x2="1487" y2="444" stroke-width="16"/>
+    <line x1="1486" y1="458" x2="1472" y2="568" stroke-width="46"/>
+    <polyline points="1470,578 1530,672 1548,794" fill="none" stroke-width="28"/>
+    <polyline points="1470,578 1412,674 1372,794" fill="none" stroke-width="28"/>
+    <polyline points="1484,452 1448,524 1440,598" fill="none" stroke-width="20"/>
+    <polyline points="1490,452 1548,430 1600,404" fill="none" stroke-width="20"/>
+  </g>
+  <g filter="url(#rim)" stroke-linecap="round">
+    <line x1="1100" y1="668" x2="1478" y2="580" stroke="#151922" stroke-width="7"/>
+    <line x1="1100" y1="668" x2="1478" y2="604" stroke="#151922" stroke-width="7"/>
+    <circle cx="1100" cy="668" r="7" fill="#3b4353"/>
+  </g>
+  <g fill="#9ff0ff">
+    <circle cx="1425" cy="613" r="4"/><circle cx="1384" cy="620" r="4"/>
+  </g>
+  <g fill="#39414f">
+    <circle cx="1342" cy="627" r="4"/><circle cx="1300" cy="634" r="4"/><circle cx="1259" cy="641" r="4"/><circle cx="1217" cy="648" r="4"/><circle cx="1176" cy="655" r="4"/><circle cx="1134" cy="662" r="4"/>
+  </g>
+  <g stroke-linecap="round">
+    <line x1="1586" y1="414" x2="1612" y2="395" stroke="#aeb7c6" stroke-width="9"/>
+    <line x1="1605" y1="388" x2="1619" y2="402" stroke="#aeb7c6" stroke-width="5"/>
+    <line x1="1612" y1="395" x2="1893" y2="126" stroke="#f4f8ff" stroke-width="5"/>
+  </g>
+  <text x="1190" y="852" font-size="26" fill="#cfd6e4">The draw: it opens along its side,</text>
+  <text x="1190" y="888" font-size="22" fill="#8d97aa">so the long blade leaves in one swing. Clyde built it.</text>
+</svg>

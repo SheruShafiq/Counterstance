@@ -29,6 +29,8 @@ is the proof of concept and the parts shelf. Nothing comes across by default.
 ## Where things are
 
 - What the game is: `VISION.md` (a draft until you have cut it).
+- How the fights work: `COMBAT.md` (a living draft since 2026-11-19; every line is marked yours, liked, mine or out). The research
+  behind it: `research/combat/`.
 - The story, the world's rules and the plan live in the old tree for now, as committed there on 2026-11-10 (`15c59e92`):
   `Storyboard.md`, `dev/refs/lanes/2026-11-10-rules-page-draft.md`, `dev/refs/lanes/2026-11-10-plan-draft.md`. They move here when you
   say so, so there is never more than one living copy.

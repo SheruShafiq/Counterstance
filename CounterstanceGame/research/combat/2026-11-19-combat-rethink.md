@@ -2,6 +2,9 @@
 
 **Not agreed. Nothing here is built.** Your words are in quotes with their dates. Everything else is Claude's, to be cut.
 
+**For the design itself, read `CounterstanceGame/COMBAT.md`:** the living page, begun later the same day after your replies to
+the second pass. This file keeps the research and the two proposals as they were put to you.
+
 ## What was asked
 
 You, 2026-11-19, after playing the six-cut string in `proofs/a6-play`: "the attack string u brought is 1:1 from the previous
