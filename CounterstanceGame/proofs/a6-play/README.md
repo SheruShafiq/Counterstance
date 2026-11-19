@@ -716,3 +716,22 @@ Their answer to "How do the four new cuts feel when you play them?", given on a 
   listed above (her feet gliding into the new cuts, the wheel turning her as one piece, the flurry's held corners). They were
   not complained of; that is all.
 - By rule 8 in `RULES.md` this is a pass, not a lock: any of the four can still be changed or bettered.
+
+## The user on the six-cut string, and what comes before any more of it (2026-11-19, later)
+
+Their words: "the attack string u brought is 1:1 from the previous itteration, I think we can do better, our basic attack string,
+actually while we are at it, I wanna rethink our battle system from ground up, how does combat work in this game, let's figure
+that out first. I never felt like our combat was that thought out in the previous attempt." And of this page: "I am also enjoying
+perfecting our animations first in this sandbox little envoirnment, seems like a good aproach to get our work done".
+
+- **The six-cut string is not the plan.** It stays in the page as it is, for comparison; its four new cuts are parts on the shelf.
+  Carrying the old string across as it was answered "what did she have", not "what is a cut for".
+- **His guard as the default** (Claude's proposal of the same morning) is withdrawn: it was the old build's answer too.
+- **Nothing more is built here until the combat is worked out with them.** The research and the one proposal on the table:
+  `CounterstanceGame/research/combat/2026-11-19-combat-rethink.md`. Not agreed.
+- **Working here first is confirmed as the approach:** moves are made right in this page before they go anywhere else.
+- **Asked the same day: would these clips work on the live site's Vee?** No. She is drawn by code and posed through her own dials
+  (`js/rig.js` in the old tree: a hand's place round the body, the blade's direction, the feet), with no spine, wrists or fingers,
+  so a clip made for a skeleton cannot be played on her. The clips here are ordinary glTF animation on the jam model's 68-bone
+  game skeleton. The moves themselves are files of limb directions, so for another body the tool is run again against that body's
+  measurements. That has not been tried.
