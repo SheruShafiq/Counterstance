@@ -130,6 +130,12 @@ cuts, or a burst of bullets, as a row of dots:
 - **Outside the domes** (your FB-612: low gravity as "a movement mode for a few story beats"): she barely comes down, and one
   blast throws him the length of a street.
 
+**Clyde at speed: the user's thoughts, 2026-11-20 (PROPOSED, not built).** "We do still want Clyde moving fast enough, but
+obviously with appropriate animations and weight". Two pictures they gave: Overwatch's Reinhardt and "his front boost ability
+that is impossible to turn, and once you are commited, it wont stop until we hit a wall of some kind or fall off the map ...
+some jet engine initiates from his swordgun that properlls him helplessly forward"; and the old build's sprint for him, "where
+at high speed, unlike Vee who rapidly moves her legs, he like almost leaps/jumps/hops forward, it looked awesome".
+
 ## 7. The pair
 
 ### 7.1 The crossing (the switch)
@@ -194,7 +200,9 @@ With no rule asking for that press, it answers nothing.
 
 ### 7.4 Struck
 
-- **A blow that lands on her** takes Life and takes her out of the fight for a few seconds. He crosses in and you are him.
+- **A blow that lands on her** takes more Life than it takes from him, and she stays in your hands.
+  OUT, 2026-11-20: a blow taking her out of the fight and forcing him in. Played; the user: "Not a fan of Vee dying in one
+  hit, that's not what I meant with her having less life."
 - **He takes blows and stays.** Only the heaviest take him out.
 - **While one of them is out there is no crossing.**
 - **Life gone is the retry.**
@@ -399,6 +407,7 @@ Proposed, and new here:
   - his gun: "I LOVE clyde's weapon, idk wtf the idea is, but I LOVE IT. It's SO ME!"
   - how he moves: "he really feels like a giant, with his big steps camera fx and shots, love it"
   - the two of them: "This is a great identity between Clyde and Vee. Our Blitz Creek Vee and a monster CLyde."
+- 2026-11-20, after playing from the link: "my god it's awesome, Vee's ultra fast sword attacks and Clyde's heavy ass attacks, its AWESOME"
 
 What I take from these, and it is only my reading: you like a consequence you can see, the two of them needing each other, and
 rules that leave the doing to the player.

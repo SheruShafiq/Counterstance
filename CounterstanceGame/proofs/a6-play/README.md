@@ -1060,3 +1060,15 @@ that address, which needs the user's own sign-in.
 
 Three copies are in that project from the day it was set up: the first, one made as a preview while the recipe was tried, and
 the recipe's final form. All three are private.
+
+## The user's first play from the link (2026-11-20)
+
+Their words: "It's stuck on "Loading Vee" for a long ass time but then it started working. Not a fan of Vee dying in one hit,
+that's not what I meant with her having less life. But my god it's awesome, Vee's ultra fast sword attacks and Clyde's heavy ass
+attacks, its AWESOME."
+
+- **A blow no longer takes Vee out of your hands.** It costs what it did (3 Life, 5 from the big one, against Clyde's 1 and 2)
+  and she stays. The four seconds down and the forced crossing are gone. Stepped by hand: three blows, Life 10, 7, 4, 1, still her.
+- **The wait before the first picture now counts megabytes.** Nothing is smaller yet: Vee's own body is 18 of the 45.
+- Their thoughts on Clyde moving fast (a committed charge like Overwatch's Reinhardt, driven by the gun; the old build's hop
+  at speed) are thoughts, not built. COMBAT.md section 6.

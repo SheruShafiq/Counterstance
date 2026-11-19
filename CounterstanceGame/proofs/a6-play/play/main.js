@@ -159,7 +159,12 @@ const POOL = PAIR.on ? [['taken', './models/npc_casual.glb'], ['taken', './model
 const WAVES = PAIR.on ? [[3], [0, 1], [0, 1, 3], [4], [0, 1, 2, 4], [0, 2, 3, 4]] : [[0]];   // which of the pool come, wave by wave; after the last, round again from the second
 
 const loader = new GLTFLoader();
-const load = (url) => new Promise((ok, no) => loader.load(url, ok, undefined, no));
+const got = {};                                                      // bytes in so far, by file: the wait before the first picture says how far it is
+const load = (url) => new Promise((ok, no) => loader.load(url, ok, (e) => {
+  got[url] = e.loaded;
+  const el = document.getElementById('load');
+  if (el) el.textContent = `Loading… ${(Object.values(got).reduce((a, b) => a + b, 0) / 1048576).toFixed(0)} MB of about 45`;
+}, no));
 const FINGER = /^(index|middle|ring|pinky|thumb)_0/;
 function tidy(clip, name) {                                          // start at zero; keep turns, the hips' place, and any part the clip moves freely
   const t0 = Math.min(...clip.tracks.map((t) => t.times[0]));
@@ -1082,9 +1087,7 @@ function herHit() {
   S.yaw = yawOf(from.clone().negate());                                // she takes it facing him
   S.vel.copy(from).multiplyScalar(5);
   if (PAIR.on && PAIR.who === 'vee' && !PAIR.cross) {                   // the pair: a blow that lands takes her out for a while, and he crosses in
-    if (hurt(K().heavy ? 5 : 3)) return;
-    PAIR.out = TUNE.veeOut;
-    crossStart(true);
+    if (hurt(K().heavy ? 5 : 3)) return;                                // it costs her more than it costs him, and she stays in your hands (the user, 2026-11-20: one hit taking her out "is not what I meant with her having less life")
   }
 }
 function foeStrike() {                                                 // his blade arrives: what it meets
