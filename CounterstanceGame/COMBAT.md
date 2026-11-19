@@ -84,6 +84,8 @@ My pick: the Sephiroth route.
 - PROPOSED, theirs: throwing it is its own punishment. "he's stuck with no ability to parry but can still I'd say mash his
   way through enormouse fists and legs."
 - Its look: the user is having an image model make concept art from written prompts (2026-11-20).
+  Round 1 (`research/combat/clyde-weapon-concepts/`): of the door-shaped one, "I only like image 1 for the design so far, it
+  has the most horizantal width, the other two are too typical. But yeah dare I say it should be even wider."
 - The black slab in the test page is a stand-in drawn in code, not the design.
 
 ## 4. Life and Weight
