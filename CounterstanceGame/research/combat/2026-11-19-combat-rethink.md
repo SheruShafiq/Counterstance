@@ -129,6 +129,137 @@ Clyde (his rounds are field-breakers in your canon, so his job is likely to open
 
 ---
 
+## Second pass, the same day: both of them, the world's force, movement, mobs and bosses
+
+**Not agreed. Nothing built.**
+
+You, 2026-11-19, on the proposal above: "Yeah you have to considered Clyde at all in this combat design, Vee is a sleek swordswoman
+with a beautiful long Katana, which she dances with, exceedingly agile but also equally as easy to damage and break, I want a mix
+between 2B and Sephiroth. Clyde on the other hand is chunky, beefy, meaty, he's heavy, he's a tank, he's doom guy from doom eternal,
+he hits hard and blocks hard. You have two very definingly different characters that need to work together, and I want a parry
+system beyond what Sekiro or Sifu had, I wanna parry incoming debris, I wanna parry a lightning strike somehow, if the enemy throws
+a bowlder at me I wanna parry it away, if the earth below me cracks I wanna parry out of it, I want a movement system that feels so
+free and unending. With all those wishes (all negotiable), I want you to brainstorm a combat system for me, basic mobs and boss
+fights included, how would that work? I am open to all suggestions, maybe Clyde has a giant sword, like Cloud or Guts, maybe Vee
+has twin katanas, or a handgun, I allow you full creativity and freedom to help me shape a combat system that I'd love."
+
+### More of your lines, found for this pass
+
+| When | Your words | Where |
+|---|---|---|
+| 2026-09-25 | "Anything that can hurt or hinder you can be parried, and at no point in the game are you unable to parry" | old design document, pillar 1. The old build already parried lightning, debris, beams, ground waves and falls, with one answer for both heroes |
+| 2026-10-01 | "Vee the blade, Clyde the guns" | STORY, Agreed 1 |
+| 2026-10-07 | "parrying away light hits with hands, stronger with his arms and even stronger with legs and knees"; "No Clyde's parries should feel like the same mechanic but with the style, personality and weight of his own" | FB-277, FB-380 |
+| 2026-10-07 | "Make him all shotgun focused, the original idea I had, he boosts himself with shotgun"; "THE GUNS TRANSLATE SO WELL TO MOVEMENT IT"S INCREDIBLE." | FB-306, FB-353 |
+| 2026-10-09 | "I want her to have a Sephiroth like sword, this is not a must have, but if we can, it'd be great. The Masamune, extremely loong and stylish sword." | FB-476 |
+| 2026-10-16, 10-17 | Your wife: "I want to be able to parry for each other and have combined attacks etc."; "It takes longer than it needs to, to adjust switch." | FB-895, FB-949 |
+| 2026-11-10 | No teleporting people. Throwing power needs a licence: security, police, the gate's engineers | rules page §3 |
+| The storyboard | Beat 10: "You dance: the fight's keys as moves". 13: "What you cut down will mend". 15: the police "are the first who can throw power". 17: "the one you leave holds the other side of every fight". 19: "The pipe at her back; her arm comes up by itself. She throws it back." 23: Hal "driven past what a body can take, throwing power no townsman can ... he is spent". 26: "She is struck down and her body parries for him anyway." 35: "in your hands he is slower each time you switch to him". 37: "Parrying the person you have been playing". 38: the head "inside the arms", or "go on parrying until he is spent, as Hal was". 41: "Holding; he does the rest" | `Storyboard.md` |
+
+### The idea
+
+**A dance for two. She turns the world's force aside and keeps its speed. He stops it dead and keeps the thing itself. Each
+parries for the other.** The storyboard already asks for most of it: the fight's keys are taught as a dance, the oath is built on
+the first night, and the last fight is the player parrying the person they have been playing.
+
+### The two of them
+
+| | Vee | Clyde |
+|---|---|---|
+| What they are | the edge: speed and reach, no weight | the wall: mass and force, no speed |
+| Weapon | one long katana and its sheath | a gun the size of a door, which he built |
+| Standing | a calm body and a long blade: single cuts, the thrust (Sephiroth) | planted: the gun stood on the ground is a wall; its blast breaks a guard |
+| Moving | the dance: cuts that carry her speed past a guard (2B) | recoil: every shell is a leap or a dash; the hook pulls him in |
+| In the air | the falling cut | the meteor: his landing is a blow |
+| Their parry | turns it aside and keeps its speed | stops it dead and keeps the thing |
+| Can take | a few hits | a great many |
+| Cannot | stand in front of weight | answer speed or numbers |
+
+**Weapons.**
+- **Vee: one long katana** (FB-476). Not twins: two blades halve the reach that makes her Sephiroth and double the hands, the
+  hardest thing here to animate. Not a handgun: her ranged answer is whatever she turns back, and Clyde.
+- **Clyde: keep the gun and make the gun the giant sword.** Scrap-built, as tall as he is, a slab of plate for a body. He stands
+  it up to block, swings it as a slab of iron, and fires it to move. One object gives the silhouette asked for, "blocks hard" and
+  "hits hard", without a second sword hero and without leaving "Vee the blade, Clyde the guns". Nearest references: Doom: The Dark
+  Ages (a Slayer who blocks and parries with a shield), Monster Hunter's gunlance. Standards, not templates.
+
+### The parry, past blades
+
+One button and everything, as it has been since the first build. What is new: each of them answers in their own way, and **what
+you parry becomes yours**.
+
+| What comes | Vee turns it | Clyde stops it |
+|---|---|---|
+| A blade or a fist | he reels and she is already past him | he catches the weapon and tears it away |
+| Bullets, a volley | sent back the way they came | caught: they are his shells now |
+| A boulder, wreckage, a thrown body | she splits it, or springs off it and goes higher | he catches it and has a cannonball |
+| Lightning, thrown fire | it rides her blade into her next cut | it grounds through him into the gun's next blast |
+| A charge | she vaults it and lands behind | he stops it dead and holds the man |
+| The ground breaking | she springs off the falling slab | he stamps and the crack stops at him: an island |
+| A fall | she lands in a slide with all her speed | he lands as a blast |
+
+Both can parry everything. The wrong body pays in its own way: a weight she turns still throws her (a good player uses it as a
+launch); a swarm he stops still lands its other blows on his guard.
+
+### Movement that does not end
+
+- **Vee: contact gives her everything back.** A parry, a cut that lands, a wall, her line, a head underfoot: each returns her
+  jump and her dash. While she keeps touching the fight she never has to land.
+- **Clyde: shells are his movement.** Each one is a leap, a dash or a kill, and he gets them back by catching and by killing.
+  Shoot to move, or shoot to hurt.
+
+### Together
+
+1. **The switch is a crossing.** No teleport: they trade places in a blur, you now hold the other where you stood, and whatever
+   stood on the line between them is hit by both. Instant (FB-949).
+2. **The oath.** The one you are not playing parries for you where you cannot: at your back (beat 19), while you hold a Counter
+   (beat 41), and when you are struck down (beat 26). It spends the Weight they share, so leaning on it costs the Counters.
+3. **Hand-offs.** What one sets up the other finishes, fired by switching at the right moment: he holds a man and she takes the
+   head; she launches one and he shoots it out of the air; he throws her; she turns lightning into his gun. The biggest Counters
+   are these, made by both (FB-895).
+4. **Two bodies, one life.** If the one in your hands breaks, the other crosses in and you are them while the first mends
+   behind. Both broken is the retry. This touches the 2026-11-10 line that the other "never goes down outside a story beat".
+
+Weight stays one pool that both fill by parrying. It now buys three things: the Counter, mending, and the oath's cover.
+
+### Mobs: four families, by the force they bring
+
+- **The taken** (townsfolk): many, fast, no guard, feel nothing, mend. Her dance; he holds a doorway.
+- **The driven** (bodies driven too hard, Hal's kind): mass. They charge and throw the torn-up street. He stops; she takes.
+- **The licensed** (police, security, the gate's engineers): fields up and thrown power: lightning, fire, lifted rock, split
+  ground. The best catches in the game. His rounds break their fields.
+- **Drones**: the sky and its volleys. She turns them back; he catches them for shells.
+
+Cut down, they mend and rise again in the same fight. The head is forever.
+
+### Bosses: a person, not a bar
+
+- Three movements. Each ends with the boss dropping a step anyone can see: standing, one knee, both knees.
+- Each movement's great blow needs both of them: one turns or stops it, the other takes what it opens.
+- The room joins in and comes apart as the fight goes on.
+- Two endings, already in the storyboard: take the head, or keep parrying until the body is spent.
+- **Hal, worked.** One: his fists. She can only be thrown by them; he can stop them. Switch on the blow, Clyde stops the fist,
+  switch back, Vee cuts the held arm, and it mends. Two: driven harder, he throws the street: slabs to split or catch, the ground
+  cracking under you. Three: failing, faster and wilder, smoke from his joints; every blow you parry costs him, until he is spent.
+- **The last one is Clyde.** Everything he stopped for you he now stops against you, with strings you have played a hundred
+  times.
+
+### What worries me in this pass
+
+1. Seven forces answered by two bodies is fourteen parries to animate: the largest animation bill in the game, in the weakest
+   craft. Prove three forces first: a blade, a boulder, lightning.
+2. The oath must never play the game for the player. Its price has to bite.
+3. Movement has failed three times in the sandbox on how it looks, not on its rules. These two laws are cheap; the motion is not.
+4. A fragile Vee on one difficulty will break newcomers. Clyde is meant to be the body they survive in, and the ending takes him
+   away.
+
+### One idea for the story, yours to strike
+
+The news wall counts the dead (31, then 34). If it also counted the heads the player took, the last screen's
+`TOMBAUGH · POPULATION` would be partly their number.
+
+---
+
 ## Appendix A: your words on combat, from `docs/FEEDBACK.md` (a reader's report, 2026-11-19)
 
 The reader read all 2,107 lines (2026-10-01 to 2026-11-19). Quotes are as the reader copied them. FB numbers repeat in places in
