@@ -149,8 +149,7 @@ export function realClip(actor, hands, data, lift) {
       for (const s of 'lr') {
         const th = B['thigh_' + s], ca = B['calf_' + s], ft = B['foot_' + s];
         const T0 = th.getWorldPosition(V()), d = o.an[s].clone().sub(T0), L = Math.min(d.length(), a + b - 1e-3), dn = d.clone().normalize();
-        const pole = o.knee[s].clone().addScaledVector(dn, -o.knee[s].dot(dn));
-        if (pole.lengthSq() < 1e-5) pole.set(1, 0, 0).addScaledVector(dn, -dn.x);
+        const pole = V(1, 0, -0.12 * SIDE[s]).addScaledVector(dn, -(dn.x - 0.12 * SIDE[s] * dn.z));   // his knees point the way he is going, a little out
         pole.normalize();
         const cosA = (a * a + L * L - b * b) / (2 * a * L), K = T0.clone().addScaledVector(dn, a * cosA).addScaledVector(pole, a * Math.sqrt(Math.max(0, 1 - cosA * cosA)));
         turnTo(th, ca.getWorldPosition(V()).sub(T0), K.clone().sub(T0));

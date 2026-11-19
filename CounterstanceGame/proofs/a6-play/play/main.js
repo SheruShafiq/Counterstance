@@ -1616,7 +1616,8 @@ function clydeStep(dt, input, mv) {                                    // Clyde 
   }
   if (!drive) CL.vel.multiplyScalar(Math.max(0, 1 - 9 * dt));
   if (CL.state === 'blast' && CL.vel.lengthSq() > 1 && Math.random() < 0.6) puff(clyde.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0, (Math.random() - 0.5) * 0.4)), 0.7, 0.4);   // the kick drives him back on his planted feet: they skid
-  if (CL.guard && drive && Math.random() < 0.25) puff(clyde.root.position.clone().addScaledVector(f, 0.55), 0.5, 0.3);   // the gun's heel dragged over the ground
+  if (CL.guard && drive && Math.random() < 0.25) puff(clyde.root.position.clone().addScaledVector(f, 0.55), 0.5, 0.3);
+  if (CL.state === 'walk' && CL.armed && clyde.grounded && Math.random() < 0.5) puff(muzzle().setY(0), 0.6, 0.35);   // dragged behind him: its far edge on the ground   // the gun's heel dragged over the ground
   clyde.root.position.addScaledVector(CL.vel, dt);
   clyde.root.position.y = CL.y;
   for (const e of enemies) {                                           // he does not walk through any of them

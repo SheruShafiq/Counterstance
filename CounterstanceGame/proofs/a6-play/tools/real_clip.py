@@ -55,8 +55,11 @@ CLIPS = {
     # strides of a real walk, and the page makes them his (heavy, in realclip.js): each stride longer and wider with his feet
     # held to the ground where they land, his hips sunk and their own rise, fall and sway made larger, his back bent under it.)
     "c_walk": dict(loop=True, parts=[("16", "16_21", 38, 95), ("16", "16_21", 95, 152)], arm=0.0, steady=0.7,
-                   carry=dict(up=[0.30, -0.30, -0.90], lo=[0.10, 0.05, 0.99]), blade=[-0.93, -0.22, 0.28],
-                   heavy=dict(stride=1.45, wide=0.07, bob=1.9, sway=2.0, sink=0.05, lean=0.34, arm=0.3)),
+                   # (the same day, of the slab across his shoulder: "Idk if carrying such a thing over your shoulder even makes
+                   # sense, there's no style to his wield"; and "His legs are wonky". Now he drags it: his arm back and down, its
+                   # far edge on the ground behind him. The strides are stretched less and the knees point the way he goes.)
+                   carry=dict(up=[-0.42, -0.22, -0.88], lo=[-0.66, -0.12, -0.74]), blade=[-0.95, -0.08, -0.30],
+                   heavy=dict(stride=1.2, wide=0.05, bob=1.4, sway=1.5, sink=0.05, lean=0.34, arm=0.3)),
     # Behind the gun stood up: two strides of a slow walk, 1.0 m/s, his arms out on its back
     "c_shuffle": dict(loop=True, parts=[("16", "16_15", 36, 162)], arm=0.0, steady=0.8,
                       carry=dict(up=[0.62, -0.12, -0.77], lo=[0.97, 0.10, 0.22]), carry_l=dict(up=[0.62, 0.12, -0.77], lo=[0.97, -0.10, 0.22]), blade=[0.20, 0.0, -0.98]),
