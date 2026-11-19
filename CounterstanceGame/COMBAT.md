@@ -70,6 +70,17 @@ My pick: the Sephiroth route.
   cut begins. Your canon already has the implant holding things by electromagnetic control.
 - **Weight then shows on the blade itself,** and on his gun.
 
+**His weapon: the user's words, 2026-11-20.**
+- DECIDED: it does not cut. "I agree, it shouldnt cut, but you can still blunt hit like a sword, so not something that cuts,
+  but my god it hurts like hell."
+- PROPOSED, theirs: he wields it like a greatsword. "Actual Clyde will be alot more muscular, so I'd say he treats this thing
+  like a greatsword, you know Buster sword? Great swords from Monster Hunter? ... absolute clossal beheameth to wield."
+- PROPOSED, theirs, open: what comes out of it. "what comes out of it can be flexible, make it fire, shotgun shells like
+  thingies? Laser?" And of what he catches going back out: "I do love the idea ... if we do it right it could be really cool
+  to play" (taste).
+- A thought of theirs: "maybe he even throws it around sometimes, that should do plenty damage."
+- The black slab in the test page is a stand-in drawn in code, not the design.
+
 ## 4. Life and Weight
 
 - **DECIDED: Life comes back only by finishing a man,** whoever makes the finish, and Weight never buys health.
