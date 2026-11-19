@@ -173,9 +173,23 @@ Nothing necessitated it. A lock with no reason the player can see is out.
 completely. The reasons to hold Clyde are the forces she cannot answer (§5, §9: weight, a guard only a blast breaks), and none
 of them is in the page. Until one is, any reason to switch is one I invented.
 
-**Proposed, not built: the call.** A tap, and the other crosses in, ends the man you put down and goes back to where they
-stood; you never leave your body. A hold trades places, as now. Your line of 2026-11-10: "the oath is the same crossing made
-for you."
+**A thought of yours on it, 2026-11-19 ("Just an idea though"; recorded as a thought, not a rule):** "it can just be a cool
+cosmetic detail that if Vee leaves the field while a man is awaiting finisher, and you switch to Clyde he just finishes them
+off, like a cool thought out little detail rather than a enforced mechanic", "Because we also can't lore wise justify why one
+is incappable of finishing off any target on their own."
+- **The test already does the detail:** cross while a man is down and the one arriving ends him in their own way.
+- **What your reason undoes besides the lock (MINE):** "ended alone gains nothing" has no ground in the world either. By your
+  own line on healing ("finishing a guy off and using their idk, parts or energy"), any finish would give back what he still
+  carried, whoever makes it. That changes the DECIDED line in §1 and §4 from "finishing together heals" to "finishing heals".
+  **Awaiting your word; the test has not been changed.**
+- **Then the pair has no rule about kills at all,** and the call below has no job.
+- **Where the pair's reason has to come from instead:** what only the other can answer (§5, §9). The cheapest thing to try in
+  the page is a man who guards (already there under G): she has to parry him to open him; his blast simply breaks the guard
+  (your canon: Clyde's rounds are field-breakers).
+
+**Withdrawn (MINE, never built): the call.** A tap that brought the other in to end the man you put down and sent them back,
+with a hold to trade places. It was an answer to "switching ... just to press one button"; if no rule asks for that press, it
+answers nothing.
 
 The storyboard reads either way. Before the oath, "What you cut down will mend". Noor and Rafe "fall to their blades and can be
 mended". At the end the switch is dead, and the one head she takes alone is his, "inside the arms".
