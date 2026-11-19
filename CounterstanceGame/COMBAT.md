@@ -79,6 +79,11 @@ My pick: the Sephiroth route.
   thingies? Laser?" And of what he catches going back out: "I do love the idea ... if we do it right it could be really cool
   to play" (taste).
 - A thought of theirs: "maybe he even throws it around sometimes, that should do plenty damage."
+- Empty, it fires a short, wide, ugly blast: "I love that!" (taste). PROPOSED, theirs: he is never without something to
+  catch; "maybe he just digs up some ground sometimes to fire, why not?"
+- PROPOSED, theirs: throwing it is its own punishment. "he's stuck with no ability to parry but can still I'd say mash his
+  way through enormouse fists and legs."
+- Its look: the user is having an image model make concept art from written prompts (2026-11-20).
 - The black slab in the test page is a stand-in drawn in code, not the design.
 
 ## 4. Life and Weight
