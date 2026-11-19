@@ -254,11 +254,20 @@ export class Hands {
 
   // Where the left hand goes to hold the handle: turned the least it needs to lie along it, on the side of the handle its wrist
   // is already on, so the arm has least to do.
+  // Where the left palm belongs and the line its handle runs along, in the world: on the sword's handle below the right hand,
+  // or on a grip of its own when one is given (handle: { on: an object, at and line in that object's frame }).
+  place() {
+    if (this.handle) {
+      const o = this.handle.on;
+      o.updateWorldMatrix(true, false);
+      return [this.a.copy(this.handle.at).applyMatrix4(o.matrixWorld), this.handle.line.clone().transformDirection(o.matrixWorld)];
+    }
+    this.r.hand.updateWorldMatrix(true, false);
+    return [this.a.copy(this.r.palm).addScaledVector(this.r.along, LEFT_AT).applyMatrix4(this.r.hand.matrixWorld), this.r.along.clone().transformDirection(this.r.hand.matrixWorld)];
+  }
   goal() {
     const hand = this.l.hand, H = hand.getWorldPosition(V()), Q0 = hand.getWorldQuaternion(Qn());
-    this.r.hand.updateWorldMatrix(true, false);
-    this.a.copy(this.r.palm).addScaledVector(this.r.along, LEFT_AT).applyMatrix4(this.r.hand.matrixWorld);
-    const line = this.r.along.clone().transformDirection(this.r.hand.matrixWorld);
+    const line = this.place()[1];
     const Q = Qn().setFromUnitVectors(this.l.along.clone().applyQuaternion(Q0).normalize(), line).multiply(Q0);
     const p0 = this.l.palm.clone().applyQuaternion(Q).negate(), want = H.clone().sub(this.a);
     p0.addScaledVector(line, -p0.dot(line)); want.addScaledVector(line, -want.dot(line));
@@ -313,14 +322,15 @@ export class Hands {
   update(dt, left = 'relax', right = null) {
     const k = Math.min(1, 16 * dt), held = !right && this.sword.parent === this.r.hand;
     this.r.turnWrist(1);
+    if (this.after) this.after();                                     // what he holds may have a part of its own to play, once his wrist is where it will be (a gun's body, turned about its grip)
     this.r.set(held ? this.r.grip : SHAPES[right || 'relax'], k);
     let w = 0, th = 0; this.can = 1;
     if (held && !this.oneHand) {                                      // the left hand closes as its palm comes to its place on the handle (never while she runs: oneHand)
-      this.r.hand.updateWorldMatrix(true, false); this.l.hand.updateWorldMatrix(true, false);
-      this.a.copy(this.r.palm).addScaledVector(this.r.along, LEFT_AT).applyMatrix4(this.r.hand.matrixWorld);
+      this.l.hand.updateWorldMatrix(true, false);
+      this.place();
       this.b.copy(this.l.palm).applyMatrix4(this.l.hand.matrixWorld);
       this.gap = this.a.distanceTo(this.b);
-      w = Math.max(0, Math.min(1, (0.36 - this.gap) / 0.13));
+      w = Math.max(0, Math.min(1, ((this.near ?? 0.36) - this.gap) / 0.13));
       w = w * w * (3 - 2 * w);
       if (w > 1e-3) { const f = this.fit(); th = f.th; w *= f.can; this.can = f.can; }
     }

@@ -1,0 +1,23 @@
+{
+ "name": "c_guard",
+ "fps": 60,
+ "feet": "c_rest",
+ "driven": false,
+ "loop": true,
+ "beats": [
+  {
+   "pose": "c_guard",
+   "frames": 1
+  },
+  {
+   "to": "c_guard_b",
+   "frames": 80,
+   "ease": "smooth"
+  },
+  {
+   "to": "c_guard",
+   "frames": 80,
+   "ease": "smooth"
+  }
+ ]
+}

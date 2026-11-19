@@ -1,0 +1,23 @@
+{
+ "name": "c_idle",
+ "fps": 60,
+ "feet": "c_rest",
+ "driven": false,
+ "loop": true,
+ "beats": [
+  {
+   "pose": "c_rest",
+   "frames": 1
+  },
+  {
+   "to": "c_rest_b",
+   "frames": 115,
+   "ease": "smooth"
+  },
+  {
+   "to": "c_rest",
+   "frames": 115,
+   "ease": "smooth"
+  }
+ ]
+}

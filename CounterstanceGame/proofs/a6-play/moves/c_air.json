@@ -1,0 +1,22 @@
+{
+ "name": "c_air",
+ "fps": 60,
+ "feet": "free",
+ "driven": false,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "c_launch",
+   "frames": 3
+  },
+  {
+   "to": "c_air",
+   "frames": 11,
+   "ease": "out"
+  },
+  {
+   "pose": "c_air",
+   "frames": 2
+  }
+ ]
+}

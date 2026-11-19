@@ -1,0 +1,30 @@
+{
+ "name": "c_stop",
+ "fps": 60,
+ "feet": "c_rest",
+ "driven": false,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "c_shove",
+   "frames": 9,
+   "arrive": {
+    "from": "c_guard",
+    "settle": 4,
+    "short": {
+     "upperarm_r": 0.2,
+     "lowerarm_r": 0.3,
+     "upperarm_l": 0.2,
+     "lowerarm_l": 0.3
+    }
+   },
+   "mark": "hit"
+  },
+  {
+   "to": "c_guard",
+   "frames": 16,
+   "ease": "smooth",
+   "mark": "recover"
+  }
+ ]
+}

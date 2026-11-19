@@ -943,8 +943,8 @@ user, on reading that: "Yeah no we weren't supposed to use the Jam's motions at 
 be redone from scratch. Especially to match his gameplay personality."
 - Removed: the three from the page's code, all sixteen clips, the tools that made them, their sheets and the pictures that
   compared them. The page's code is as it was before they went in.
-- Every motion in the page is now the page's own. The men wear the clips they had. **Clyde wears Vee's clips, fitted to his
-  height: stand-ins, every one.** His own are to be made from scratch, to fit how he plays.
+- Every motion in the page is now the page's own. The men wear the clips they had. Clyde wore Vee's clips, fitted to his
+  height, as stand-ins until his own were made the same night (the section after this one).
 - The guard no longer has a stance of his own; his lit blade still marks him.
 
 **Faults the review found, and their fixes.**
@@ -969,3 +969,72 @@ lost all their Life; in the third they lost it once. Whether that is too easy is
 **How it is tested without a screen.** `play/harness.js` is pasted into the page's tab (it waits for the load, gives the window
 a size when the Browser pane is hidden, and adds `__step`, `__only`, `__shot`, `__sheet`). Pictures go to `out/shots/` through
 the server (`tools/serve.py`). It is not loaded by the page itself.
+
+## Clyde's own animations, from scratch (2026-11-19)
+
+Asked: the user, 2026-11-19, of the jam's motions: "animations gonna have to be redone from scratch. Especially to match his
+gameplay personality." Then, to "animate him after you have played his moves, or start now?": "Start now, I won't be able to
+seperate the lack of animation to actual gameplay specific problems". Of Clyde himself, earlier that day: "chunky, beefy, meaty,
+he's heavy, he's a tank, he's doom guy from doom eternal, he hits hard and blocks hard".
+
+**Nothing he does is Vee's now, and nothing is the jam's.** Every state he can be in has a clip made for him.
+
+**How he is written** (my reading of their words; theirs to correct): the gun is the weight in every pose and his body answers it.
+- At rest its far end is on the ground ahead of him and he stands over the near end, both hands on it. He never holds it up for
+  nothing.
+- Every move is a heave from there. The blast: he sinks, rips the muzzle level, fires; the kick goes back through his arms into
+  his hips and skids him; then the muzzle falls and lands.
+- The guard: he stands the gun up on its heel like a door and gets behind it. The stop is the same thing done as a shove.
+- He does not dance. In everything that is not a jump or a dash his feet are wide and do not move.
+
+**His moves** (the keys are unchanged):
+| State | Clip | What it is | Made from |
+|---|---|---|---|
+| standing | `c_idle` | at rest over the gun, breathing, 3.85 s | two poses |
+| moving | `c_walk` | a jog, both hands on the gun, its far end a hand above the ground | real strides: CMU 16_35 and 16_36, 2.6 m/s, two different strides |
+| cut | `c_blast` | sink, rip it level, shot at 0.17 s, kick, the muzzle falls; 0.65 s | four poses |
+| K held | `c_guard` | behind the gun stood on its heel, breathing | two poses |
+| K held, moving | `c_shuffle` | walking behind it, its heel dragged | real strides: CMU 16_15, 1.0 m/s |
+| K on time | `c_stop` | the gun shoved into the blow; 0.42 s | two poses |
+| C | `c_swing` | wound back to his right, swung through the front at 0.3 s, down on his left; 0.83 s | four poses |
+| Space | `c_air`, then `c_land` | bent over the gun pointed at the ground; thrown up with his knees drawn; lands deep over it | three poses |
+| Shift, and crossing in | `c_dash` | pitched forward, the gun behind him in one hand pointing back | one pose |
+| struck | `c_hurt` | his chest knocked round a little; his feet do not move; 0.4 s | two poses |
+
+**How they are made.** The same way Vee's cuts were: poses written as limb directions and turned into clips by `tools/move.py`.
+- `python tools/add_clyde_poses.py --build` writes his 16 poses into `poses.json` (`c_*`) and his 9 moves into `moves/c_*.json`
+  and builds them: about 35 s for all of it, so a pose can be changed and seen again in a minute.
+- **His feet do not slide between two poses of a move.** Standing poses say where his hips go (down, forward, sideways); the
+  script works his legs out to the same two planted feet.
+- **His gaits are a real man's strides** (`tools/real_clip.py c_walk c_shuffle`), fitted to his own skeleton by the page
+  (`play/realclip.js`). His arms are not the runner's: both are written onto the gun, and the gun keeps to the way he is going
+  more than to his chest, as a weight does.
+- **The gun plays its own part, and that part is the page's** (`gunStep` in `play/main.js`), because no clip made on one body
+  can put a two-metre gun exactly on the ground under another:
+  - it has two grips on its near edge, one above the other, and rails down both faces; his right hand has the lower grip, and
+    the page carries his left onto the upper (`place` in `play/hands.js`);
+  - its body turns about the lower grip as on a swivel: edge up when carried, face to the front in the guard, flat in the swing;
+  - at rest its far corner lies on the ground exactly; nowhere does any corner of it go under the ground;
+  - in the guard it stands on its heel exactly, let down through his hands until it does.
+
+**Checked by me.**
+- Stills of every move on his body (`out/shots/clyde_own_*.jpg`; `clyde_own_moves.jpg` has one of each).
+- The stop, stepped by hand against a man who cuts: the gun goes into the blow and the man's blade is torn away.
+- Three unattended runs of random keys with the men fighting (4, 5 and 4 minutes; he was in hand about half of each, in every
+  state): no error, no press without an answer. Read every frame: the gun's far end was never more than 6 mm under the ground;
+  his hips on the ground were between 0.81 and 1.13 m; his left hand was off its grip in about 6 in 100 frames (mostly as he
+  lands from a crossing or leaves the ground: it is coming back from where the dash threw it).
+- His jog at the page's speed (3.3 m/s) plays 1.12 times as fast as it was run; a foot that is down moves 4 mm a frame.
+- Both forms of the page load.
+**Not checked: motion, sound, feel. I have only seen stills and numbers. Nobody has played it.**
+
+**What I think is weak, before anyone plays it:**
+1. **The swing does not go all round him.** His body sweeps from behind his right, through the front, to his left with his feet
+   planted; only the ring of dust says "all round". A full turn needs steps, which this way of making moves does not give yet.
+2. **Nothing in his jog says the gun is heavy** except that his arms do not swing. He is upright, as the man who was captured was.
+3. **Being struck is small on purpose** and may read as nothing happening.
+4. **In the guard the gun slides through his hands** as it stands up, from its near edge to its rails. A still shows it; whether
+   motion hides it is for play.
+5. **His right hand closes as it would on the sword's handle.** No fingers were posed for the gun.
+6. **His coat hangs as it is skinned.** It is not given weight, as Vee's hair and trousers were.
+7. He stands the gun up **muzzle to the sky**. That was the way a hand can hold it; it may not be what the user sees.

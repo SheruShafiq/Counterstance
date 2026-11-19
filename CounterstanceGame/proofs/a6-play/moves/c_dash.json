@@ -1,0 +1,13 @@
+{
+ "name": "c_dash",
+ "fps": 60,
+ "feet": "free",
+ "driven": false,
+ "loop": true,
+ "beats": [
+  {
+   "pose": "c_dash",
+   "frames": 2
+  }
+ ]
+}

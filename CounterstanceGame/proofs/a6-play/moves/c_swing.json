@@ -1,0 +1,43 @@
+{
+ "name": "c_swing",
+ "fps": 60,
+ "feet": "c_rest",
+ "driven": false,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "c_rest",
+   "frames": 1
+  },
+  {
+   "to": "c_sw_wind",
+   "frames": 11,
+   "ease": "out"
+  },
+  {
+   "pose": "c_sw_wind",
+   "frames": 2
+  },
+  {
+   "to": "c_sw_mid",
+   "frames": 4,
+   "ease": "in"
+  },
+  {
+   "to": "c_sw_end",
+   "frames": 7,
+   "ease": "out",
+   "mark": "hit"
+  },
+  {
+   "pose": "c_sw_end",
+   "frames": 5
+  },
+  {
+   "to": "c_rest",
+   "frames": 20,
+   "ease": "smooth",
+   "mark": "recover"
+  }
+ ]
+}

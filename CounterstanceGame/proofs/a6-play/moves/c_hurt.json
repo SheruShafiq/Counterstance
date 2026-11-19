@@ -1,0 +1,24 @@
+{
+ "name": "c_hurt",
+ "fps": 60,
+ "feet": "c_rest",
+ "driven": false,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "c_hurt",
+   "frames": 8,
+   "arrive": {
+    "from": "c_rest",
+    "settle": 3
+   },
+   "mark": "hit"
+  },
+  {
+   "to": "c_rest",
+   "frames": 16,
+   "ease": "smooth",
+   "mark": "recover"
+  }
+ ]
+}

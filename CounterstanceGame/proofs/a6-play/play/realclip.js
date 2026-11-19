@@ -39,7 +39,8 @@ export function realClip(actor, hands, data, lift) {
   const rp = {}, rq = {};
   for (const b of sk.bones) { rp[b.name] = b.getWorldPosition(V()); rq[b.name] = b.getWorldQuaternion(Qn()); }
   const dir = (a, b) => rp[b].clone().sub(rp[a]).normalize();
-  const J = data.joints, at = (f, n) => { const p = data.pos[f][J.indexOf(n)]; return V(p[0], p[2], -p[1]); };   // (forward, left, up) to the page's (x, up, right)
+  const size = root.scale.x;                                          // a body drawn larger than it was made (Clyde): the capture is brought to its size
+  const J = data.joints, at = (f, n) => { const p = data.pos[f][J.indexOf(n)]; return V(p[0], p[2], -p[1]).multiplyScalar(size); };   // (forward, left, up) to the page's (x, up, right)
   const carry = data.carry ?? CARRY, bladeTo = data.blade ?? BLADE;   // a clip may carry the sword its own way (a slide drags the tip; a dash throws the arm back)
   const blade0 = hands.r.blade0, N = data.frames, arm = data.arm ?? ARM;   // a clip may ask for less of his arm (a stop: her sword arm comes down to her side)
 
@@ -66,10 +67,13 @@ export function realClip(actor, hands, data, lift) {
       return DL;
     };
     const d2 = (a, b) => T[b].clone().sub(T[a]).normalize();
-    W.hand_l = limb('upperarm_l', 'lowerarm_l', 'hand_l', Dc, d2('shl', 'ell'), d2('ell', 'wrl'));
     // the sword arm: a carry that rides her chest, with part of his swing
-    const fc = V(0, 0, 1).applyQuaternion(Dc).setY(0).normalize(), lc = UP.clone().cross(fc);
+    const fc = V(0, 0, 1).applyQuaternion(Dc).setY(0).normalize();
+    if (data.steady) fc.lerp(V(1, 0, 0), data.steady).normalize();    // what is carried keeps to the way it is going more than to the chest (a weight does)
+    const lc = UP.clone().cross(fc);
     const body = (v) => fc.clone().multiplyScalar(v[0]).addScaledVector(lc, v[1]).addScaledVector(UP, v[2]).normalize();
+    W.hand_l = data.carry_l ? limb('upperarm_l', 'lowerarm_l', 'hand_l', Dc, body(data.carry_l.up), body(data.carry_l.lo))   // a left arm that is written (both hands on a gun), not the runner's
+      : limb('upperarm_l', 'lowerarm_l', 'hand_l', Dc, d2('shl', 'ell'), d2('ell', 'wrl'));
     const tU = body(carry.up).lerp(d2('shr', 'elr'), arm).normalize(), tL = body(carry.lo).lerp(d2('elr', 'wrr'), arm).normalize();
     const Dh = limb('upperarm_r', 'lowerarm_r', 'hand_r', Dc, tU, tL);
     const hq = Dh.clone().multiply(rq.hand_r);                         // the hand as the forearm carries it; then turned so the blade points where it should

@@ -47,6 +47,14 @@ CLIPS = {
     "air": dict(loop=False, parts=[("127", "127_25", 22, 100)], floor=0.0, arm=0.4, air=(30, 67), marks=dict(apex=48, open=55)),   # open: out of the fold, legs coming down, not yet reaching for the floor
     "dash": dict(loop=True, parts=[("127", "127_08", 36, 37)], arm=0.25, hold=True,       # one moment of that stride, held: the back leg long, the front thigh up
                  carry=dict(up=[-0.45, -0.25, -0.86], lo=[-0.55, -0.25, -0.80]), blade=[-0.90, -0.20, 0.38]),
+    # Clyde (2026-11-19). His own gaits, his arms not the runner's: both hands stay on the gun (carry, carry_l: upper arm and forearm
+    # from his chest), and the gun keeps to the way he is going more than to his chest (steady), as a weight does.
+    # A jog, two different strides, 2.6 m/s: he does not walk and he does not run.
+    "c_walk": dict(loop=True, parts=[("16", "16_35", 26, 73), ("16", "16_36", 18, 64)], arm=0.0, steady=0.7,
+                   carry=dict(up=[0.08, -0.10, -0.99], lo=[0.52, 0.34, -0.79]), carry_l=dict(up=[0.28, 0.02, -0.96], lo=[0.55, -0.80, 0.25]), blade=[0.90, 0.0, -0.44]),
+    # Behind the gun stood up: two strides of a slow walk, 1.0 m/s, his arms out on its back
+    "c_shuffle": dict(loop=True, parts=[("16", "16_15", 36, 162)], arm=0.0, steady=0.8,
+                      carry=dict(up=[0.62, -0.12, -0.77], lo=[0.97, 0.10, 0.22]), carry_l=dict(up=[0.62, 0.12, -0.77], lo=[0.97, -0.10, 0.22]), blade=[-0.09, 0.0, 0.996]),
 }
 UP = np.array([0.0, 1.0, 0.0])
 
@@ -90,7 +98,7 @@ def part(sub, take, a, b, steady, slowest=0.5, air=None):
 
 def write(name, c, pos, nat, con, source, marks=None, tilt=None):
     out = dict(name=name, fps=60, loop=c["loop"], joints=NAMES, frames=len(pos), speed=round(float(np.mean(nat)), 3),
-               arm=c.get("arm"), carry=c.get("carry"), blade=c.get("blade"), marks=marks or {}, tilt=tilt,
+               arm=c.get("arm"), carry=c.get("carry"), carry_l=c.get("carry_l"), steady=c.get("steady"), blade=c.get("blade"), marks=marks or {}, tilt=tilt,
                nat=[round(float(x), 3) for x in nat], contact={s: [int(x) for x in con[s]] for s in "lr"},
                pos=[[[round(float(x), 4) for x in j] for j in f] for f in pos], source=source)
     path = "%s/play/clips/real_%s.json" % (HERE, name)
@@ -173,6 +181,10 @@ def guard(name, lean, low, hand_r, hand_l, blade, source):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1:                                            # only the clips named
+        for name in sys.argv[1:]:
+            build(name)
+        raise SystemExit
     for name in CLIPS:
         build(name)
     slide()

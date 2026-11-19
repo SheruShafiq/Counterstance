@@ -1,0 +1,24 @@
+{
+ "name": "c_land",
+ "fps": 60,
+ "feet": "c_rest",
+ "driven": false,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "c_land",
+   "frames": 14,
+   "arrive": {
+    "from": "c_rest",
+    "settle": 5
+   },
+   "mark": "hit"
+  },
+  {
+   "to": "c_rest",
+   "frames": 22,
+   "ease": "smooth",
+   "mark": "recover"
+  }
+ ]
+}
