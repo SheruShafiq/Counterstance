@@ -17,7 +17,6 @@ import { Life } from './life.js';
 const HELD = 24;                                                     // the films' rate: held frames, the stroke, the kill's graphic frames
 const HER_CLIPS = ['idle', 'run', 'stop', 'slash1', 'slash2', 'flurry', 'thrust', 'wheel', 'fall', 'backstep', 'kill'];
 const HIS_CLIPS = ['him_idle', 'him_recoil1', 'him_recoil2', 'him_pierced', 'him_fall', 'him_kneel', 'him_death'];
-const MEN_VID = ['vid_guard', 'vid_parried', 'vid_stagger'];        // made from video for the jam's cast (tools/vid_retarget.py), used where they hold up: a guard that can be seen, a parry that throws him wide, a longer reel
 const Q = new URLSearchParams(location.search);
 const TUNE = { camDist: 4.2, camSide: 0.55, camAim: 1.35, fov: 58, turn: 14, accel: 40, reach: 2.4, hitstop: 0.09, lunge: 0.5, runSpeed: 4.4,
                killGap: 1.35, killRange: 3.6, killFov: 36,
@@ -115,11 +114,7 @@ class Actor {
     this.cur = name; this.curT = 0; this.fade = 0; this.fadeDur = fade;
   }
   done() { return this.curT >= (meta[this.cur].frames - 1) / meta[this.cur].fps; }
-  clock(name, t) {
-    const m = meta[name], dur = (m.frames - 1) / m.fps;
-    if (m.pong) { const u = t % (2 * dur); return u < dur ? u : 2 * dur - u; }   // there and back
-    return m.loop ? t % dur : Math.min(t, dur);
-  }
+  clock(name, t) { const m = meta[name], dur = (m.frames - 1) / m.fps; return m.loop ? t % dur : Math.min(t, dur); }
   pose(dt, stepped) {
     this.fade += dt;
     const w = this.prev && this.fadeDur > 0 ? Math.min(1, this.fade / this.fadeDur) : 1;
@@ -133,10 +128,6 @@ class Actor {
   }
 }
 let her, foe, hero, hands, hisHands, soft, life;                                                   // hero = her.root
-function inPlace(clip) {                                               // a clip that carries the hips across the floor, kept where it began: here the floor is crossed by the game, not by the clip
-  for (const t of clip.tracks) if (/pelvis\.position$/.test(t.name)) for (let i = 3; i < t.values.length; i += 3) { t.values[i] = t.values[0]; t.values[i + 1] = t.values[1]; }   // (the rig's third number is height)
-  return clip;
-}
 function fitClip(clip, k) {                                            // a clip made on Vee's body, for one with longer or shorter legs: the hips' place is scaled, so the feet still meet the floor
   const c = clip.clone();
   for (const t of c.tracks) if (/pelvis\.position$/.test(t.name)) t.values = t.values.map((v) => v * k);
@@ -159,7 +150,7 @@ function bind(e) { if (!e || e === cur) return e; cur = e; F = e.F; foe = e.A; h
 const KINDS = {
   plain: { guards: true, spares: 0 },                                                                                   // the page as it was: one man, on Vee's body (?pair=0)
   taken: { hp: 24, guards: false, spares: 1, wind: 0.6, speed: 1.5, cool: 0.5, tint: [1.0, 0.36, 0.30] },                // townsfolk: quick, no guard, in numbers
-  guard: { hp: 36, guards: true, spares: 2, throws: true, stance: 'vid_guard', tint: [0.62, 0.66, 0.82] },                                                 // the licensed: he guards his front
+  guard: { hp: 36, guards: true, spares: 2, throws: true, tint: [0.62, 0.66, 0.82] },                                                 // the licensed: he guards his front
   driven: { hp: 70, guards: false, spares: 2, wind: 1.05, speed: 0.8, scale: 1.16, armour: true, heavy: true, tint: [0.62, 0.22, 0.18] },   // a body driven too hard: her cuts do not stop his swing, and his blow is weight
 };
 const K = () => (cur ? cur.kind : KINDS.plain);
@@ -457,18 +448,10 @@ async function boot() {
   if (clyde) {                                                        // he wears her clips (the same skeleton), fitted to his height, and she can kneel as the men do
     for (const n of ['idle', 'run', 'walk', 'thrust', 'fall', 'parry', 'deflect', 'hurt', 'slash1', 'wheel', 'jump', 'air', 'dash']) if (her.actions[n]) clyde.add(n, her.actions[n].getClip());
     her.add('kneel', clipOf.him_kneel); meta.kneel = { ...meta.him_kneel, name: 'kneel' };
-    for (const name of MEN_VID) {                                      // a clip that is not there is not missed: the old ones stand in
-      try {
-        const [gl, m] = await Promise.all([load(`./clips/${name}.glb`), fetch(`./clips/${name}.json`).then((r) => r.json())]);
-        meta[name] = m; if (name === 'vid_guard') m.pong = true;         // the stance is held: played there and back, so it never stops and never jumps
-        const clip = inPlace(tidy(gl.animations[0], name));
-        for (const e of enemies) e.A.add(name, clip);
-      } catch { /* not made yet */ }
-    }
   }
   document.getElementById('load').remove();
   enter('idle', 0);
-  for (const e of enemies) { bind(e); foeEnter('idle', idleOf(), 0); retire(); }   // nobody yet: the first wave comes with the first step
+  for (const e of enemies) { bind(e); foeEnter('idle', 'him_idle', 0); retire(); }   // nobody yet: the first wave comes with the first step
   if (clyde) {
     PAIR.life = TUNE.lifeMax;
     TUNE.foeGuards = true;                                              // the ones who guard do (G turns it off): she has to parry them or get behind them; his blast breaks a guard
@@ -653,12 +636,6 @@ const say = (text) => { PAIR.note = text; PAIR.noteT = 3; };
 const gone = () => F.state === 'dead' || F.state === 'out' || F.state === 'gone';                                              // killed, or worn out and lying there
 
 function foeEnter(state, clip, fade) { F.state = state; F.t = 0; foe.enter(clip, fade); }
-const idleOf = () => (K().stance && foe.actions[K().stance] ? K().stance : 'him_idle');   // how he stands when nothing is happening to him: a man who guards stands in his guard
-function reel(clip, fade) {                                           // thrown open: by her parry, or by the gun swung round. A clip from the jam's cast begins where the blow lands in it
-  const has = !!foe.actions[clip];
-  foeEnter('stagger', has ? clip : 'him_recoil1', fade);
-  if (has) foe.curT = timeOfMark(clip, 'hit');
-}
 function startCut(name, fade = 0.04, pre = 0) {
   if (canKill() && !S.air) return startKill();
   const from = S.state, v = S.vel.length(), to = toFoe(), C = CUTS[name];   // a cut faces him when he is close (and from further off, the faster she comes), else where she is pushed
@@ -1013,7 +990,7 @@ function parried() {
   enter('deflect', 0.03);
   S.vel.copy(to).multiplyScalar(K().heavy ? -8 : -1.6);                // it drives her back a little, and him more (a weight she turns still throws her)
   F.vel.copy(to).multiplyScalar(5);
-  reel('vid_parried', 0.02);
+  foeEnter('stagger', 'him_recoil1', 0.02);
 }
 function herHit() {
   if (S.state === 'kill') return;
@@ -1046,7 +1023,7 @@ function foeThink(dt, to, want) {                                     // to: fro
   const k = K(), d = to.length(), fights = TUNE.foeFights && meta.walk && !F.sw && S.state !== 'kill';
   F.yaw = turn(F.yaw, want, (fights ? 6 : 3) * dt);
   F.cool -= dt;
-  if (!fights) { if (F.state === 'walk') foeEnter('idle', idleOf(), 0.25); return; }
+  if (!fights) { if (F.state === 'walk') foeEnter('idle', 'him_idle', 0.25); return; }
   const off = Math.abs(Math.atan2(Math.sin(want - F.yaw), Math.cos(want - F.yaw))), free = attacking() < TUNE.slots;
   if (free && d < TUNE.foeReach - 0.3 && F.cool <= 0 && off < 0.5) {
     F.atk = { t: 0, glinted: false };
@@ -1060,7 +1037,7 @@ function foeThink(dt, to, want) {                                     // to: fro
   if (d > hold) {
     if (F.state !== 'walk') foeEnter('walk', 'walk', 0.22);
     foe.root.position.addScaledVector(dirOf(F.yaw), meta.walk.play.speed * (k.speed ?? 1) * dt);
-  } else if (F.state === 'walk') foeEnter('idle', idleOf(), 0.25);
+  } else if (F.state === 'walk') foeEnter('idle', 'him_idle', 0.25);
 }
 function foeCut(dt, to) {                                              // his cut: a slow lift that can be read, a glint, then it comes down fast
   const A = F.atk, hitT = timeOfMark('him_cut', 'hit'), T = TUNE.foeWind * (K().wind ?? 1);
@@ -1072,7 +1049,7 @@ function foeCut(dt, to) {                                              // his cu
     else if (!A.bolt && to.length() > 1.7) foe.root.position.addScaledVector(dirOf(F.yaw), 2.2 * dt);   // then steps into it
     if (!A.glinted && A.t >= T - TUNE.glintLead) { A.glinted = true; F.glint = 0.37; sound.glint(); }
     if (u >= 1) { sound.whoosh(0.9); F.state = 'follow'; F.t = 0; if (A.bolt) throwBolt(); else foeStrike(); }
-  } else if (foe.curT >= timeOfMark('him_cut', 'recover')) { F.cool = (A.bolt ? 2.4 : K().cool ?? 0.9) + Math.random() * 0.9; F.atk = null; foeEnter('idle', idleOf(), 0.25); }
+  } else if (foe.curT >= timeOfMark('him_cut', 'recover')) { F.cool = (A.bolt ? 2.4 : K().cool ?? 0.9) + Math.random() * 0.9; F.atk = null; foeEnter('idle', 'him_idle', 0.25); }
 }
 // --- the pair: a stand-in Clyde, the crossing, men who mend, and only the other can finish (COMBAT.md §7; a first test) ---------
 function spareMake() {                                                 // his spares, where they can be seen: pale limbs strapped at his hips. Each is one mend
@@ -1221,12 +1198,12 @@ function pairReset() {
 }
 function mendStep() {                                                  // on his knees and left alone
   if (F.downBy === 'clyde') {                                          // thrown down, not cut: he gets up as he was
-    if (F.t > TUNE.pinTime) { F.downBy = null; F.hits = 0; F.cool = 0.8; takeSword(); foeEnter('idle', idleOf(), 0.5); }
+    if (F.t > TUNE.pinTime) { F.downBy = null; F.hits = 0; F.cool = 0.8; takeSword(); foeEnter('idle', 'him_idle', 0.5); }
   } else if (F.t > TUNE.mendTime) {
     if (F.spares > 0) {                                                // a spare goes on, and he is whole again
       F.spares--; spareShow(); clearSeams();
       F.downBy = null; F.hits = 0; F.hp = K().hp ?? TUNE.foeHp; F.cool = 0.8;
-      takeSword(); foeEnter('idle', idleOf(), 0.5);
+      takeSword(); foeEnter('idle', 'him_idle', 0.5);
       say(`He mends. Spares left: ${F.spares}.`);
     } else wearOut();
   }
@@ -1328,7 +1305,7 @@ function swing() {                                                     // the gu
     F.atk = null; F.glint = 0; F.pending = 0; F.hits = 0;
     F.yaw = yawOf(away.clone().negate());
     F.vel.copy(away).multiplyScalar(6);
-    reel('vid_stagger', 0.02);
+    foeEnter('stagger', 'him_recoil1', 0.02);
     F.t = -0.6;                                                         // open a good deal longer than her parry leaves him
   }
   bind(was);
@@ -1720,16 +1697,16 @@ function updateFoeOne(dt) {
   const to = toFoeFrom(lead()).negate(), want = yawOf(to);           // from him to whoever is in your hands
   if (F.state === 'idle' || F.state === 'walk') foeThink(dt, to, want);
   else if (F.state === 'wind' || F.state === 'follow') foeCut(dt, to);
-  else if (F.state === 'stagger') { if (F.t > TUNE.stagger) { F.cool = 0.5 + Math.random() * 0.5; foeEnter('idle', idleOf(), 0.2); } }
-  else if (F.state === 'recoil1') { if (foe.done()) { F.hits = 0; foeEnter('idle', idleOf(), 0.18); } }
+  else if (F.state === 'stagger') { if (F.t > TUNE.stagger) { F.cool = 0.5 + Math.random() * 0.5; foeEnter('idle', 'him_idle', 0.2); } }
+  else if (F.state === 'recoil1') { if (foe.done()) { F.hits = 0; foeEnter('idle', 'him_idle', 0.18); } }
   else if (F.state === 'recoil2') {                                   // thrown open: with his sword gone he goes down; with it, he gathers himself
-    if (foe.done()) { if (F.sw) foeEnter('fall', 'him_fall', 0); else if (F.t > 0.42) { F.hits = 0; foeEnter('idle', idleOf(), 0.3); } }
-  } else if (F.state === 'pierced') { if (foe.done()) { F.hits = 0; foeEnter('idle', idleOf(), 0.2); } }
+    if (foe.done()) { if (F.sw) foeEnter('fall', 'him_fall', 0); else if (F.t > 0.42) { F.hits = 0; foeEnter('idle', 'him_idle', 0.3); } }
+  } else if (F.state === 'pierced') { if (foe.done()) { F.hits = 0; foeEnter('idle', 'him_idle', 0.2); } }
   else if (F.state === 'fall') { if (foe.done()) foeEnter('kneel', 'him_kneel', 0.05); }
   else if (F.state === 'kneel') {
     if (S.state === 'kill') { if (Math.abs(Math.atan2(Math.sin(want - F.yaw), Math.cos(want - F.yaw))) < 1.3) F.yaw = turn(F.yaw, want, 5 * dt); }
     else if (PAIR.on) mendStep();
-    else if (F.t > 6) { F.hits = 0; F.hp = Math.round(0.4 * TUNE.foeHp); takeSword(); foeEnter('idle', idleOf(), 0.5); }      // left alone, he gets up, with less in him
+    else if (F.t > 6) { F.hits = 0; F.hp = Math.round(0.4 * TUNE.foeHp); takeSword(); foeEnter('idle', 'him_idle', 0.5); }      // left alone, he gets up, with less in him
   } else if (F.state === 'out') {                                       // worn out: he lies where he fell, and another comes
     while (F.thuds.length && F.t >= F.thuds[0][0]) sound.thud(F.thuds.shift()[1]);
     if (F.t > 3.2) retire();
@@ -1788,7 +1765,7 @@ function spawn(e, n, of) {                                             // one of
   const at = lead().position.clone().setY(0).addScaledVector(dir, wave > 0 ? 8 + Math.random() * 3 : 5);
   foe.root.visible = true; foe.root.position.copy(at);
   F.yaw = yawOf(dir.clone().negate());
-  foeEnter('idle', idleOf(), 0);
+  foeEnter('idle', 'him_idle', 0);
   for (let k = 0; k < 6; k++) puff(at, 1);
   foe.root.rotation.y = F.yaw; foe.pose(0, false); foe.root.updateMatrixWorld(true);
   if (PAIR.on) spareMake();

@@ -880,10 +880,11 @@ don't we drag in CLyde's model from the Epic mega jam repo as well, have some fu
 weapon, get some of the other NPC models as well, make some enemies out of them with some basic mechanics. Give our combat more
 shape". And how to work: "you are not a guest in this work, you own it ... figure out the how(s) while I cook up the what(s)"
 (now rule 9 in `RULES.md`). Splitting the work across helpers was offered and used: two ran beside the main work, one on the
-bodies and one on the motions; what each reported was checked in the page before it was used.
+bodies and one on the jam's motions; what each reported was checked in the page before it was used. **The motions were a
+misreading of "get his movement in" and are gone again: see "The jam's motions" below.**
 
-**The jam's content is here for the test page only**, as Vee's model was. The bodies in `play/models/` and the clips named
-`vid_*` come from `D:\code\UnrealGameJam` (read, never changed) and cannot ship in Counterstance.
+**The jam's bodies are here for the test page only**, as Vee's model was. They come from `D:\code\UnrealGameJam` (read, never
+changed) and cannot ship in Counterstance. Nothing else of the jam's is in the page.
 
 **The bodies** (`play/models/`, seven: Clyde, the judge, Axon, and four passers-by; made by `tools/body_run.py`).
 - The jam's bodies carry the same 68 bone names as Vee's, but their rest poses were not hers (a head up to 146° off), so her
@@ -911,7 +912,7 @@ they are, not by a tint (a tint is only put on Vee's body when it has to stand i
 | Kind | Body | What he asks |
 |---|---|---|
 | townsfolk | three of the jam's passers-by | numbers: quick cuts, no guard, 24 health, one spare |
-| the guard | the jam's man in a suit; he stands in a guard, and his blade is lit | his guard: her cuts are thrown off unless she parries him, gets behind him, or Clyde breaks it; from 5 m and more he throws power (below); 36 health, two spares |
+| the guard | the jam's man in a suit; his blade is lit | his guard: her cuts are thrown off unless she parries him, gets behind him, or Clyde breaks it; from 5 m and more he throws power (below); 36 health, two spares |
 | the driven | the jam's judge, a sixth larger | weight: her cuts land but do not stop his swing; his blow throws her 8 m/s even when she parries it and costs 5 Life unparried (2 through Clyde); 70 health, two spares |
 
 **Clyde.** His own body from the jam, a tenth larger here: the jam's Clyde is a slim man in a long coat, and the user's Clyde is
@@ -936,13 +937,15 @@ His blast has a sound of its own (two takes through fal: 2.8 s, $0.006; all soun
   cone twice as wide.
 - Unanswered: on her, 3 Life and she is down as from any blow; on him, 1.
 
-**The jam's video-made motions** (16 converted to the page's skeleton by `tools/vid_all.sh`; sheets in `out/vid/`).
-- **On Clyde: none used.** Five were tried on him with the gun (`out/shots/clyde_clips_compare.jpg`). They were made for a
-  pistol and bare hands; with a gun the size of a door in the sword's grip, an aiming arm points it at the sky. He wears Vee's
-  clips, fitted to his height.
-- **On the men: three used**, each with its hips kept in place (`inPlace`): `vid_guard` is the guard's stance, played there and
-  back so it never stops; `vid_parried` is a man whose cut she parried, thrown wide; `vid_stagger` is a man the gun's swing threw
-  open. `out/shots/men_clips_compare.jpg` shows them beside what they replace.
+**The jam's motions: taken out the same night, at the user's word.** I had sixteen of the jam's video-made motions converted
+to the page's skeleton and used three on the men (a guard's stance, a parried man, a man the gun's swing threw open). The
+user, on reading that: "Yeah no we weren't supposed to use the Jam's motions at all, just the model, animations gonna have to
+be redone from scratch. Especially to match his gameplay personality."
+- Removed: the three from the page's code, all sixteen clips, the tools that made them, their sheets and the pictures that
+  compared them. The page's code is as it was before they went in.
+- Every motion in the page is now the page's own. The men wear the clips they had. **Clyde wears Vee's clips, fitted to his
+  height: stand-ins, every one.** His own are to be made from scratch, to fit how he plays.
+- The guard no longer has a stance of his own; his lit blade still marks him.
 
 **Faults the review found, and their fixes.**
 - **A press made while the world holds on a hit was lost** (any press but her parry; a hold is up to 0.2 s). It has been so
@@ -958,8 +961,10 @@ His blast has a sound of its own (two takes through fal: 2.8 s, $0.006; all soun
 nothing answers (Life 10 to 7, he crosses in); a bolt on his guard, then the forked blast (two men down at 2.3 m and 7.1 m); a
 bolt he takes (10 to 9); every kind cut down and killed by her; a press in a hold kept; a press in his landing kept. An
 unattended run of random keys, 5 min 25 s, the men fighting: the 20th wave reached, 49 finishes, no error, no press without an answer, Life
-never below 3. **Not checked:** motion, sound, feel. Nothing here has been played by a person. Random keys never lose a life,
-so it is probably too easy; that is for play to say.
+never below 3. After the jam's motions were taken out: the page loaded again in both forms, a parry and the gun's swing
+stepped by hand (both back on the clips they had), and a third unattended run of 3 min: no error, no press without an answer.
+**Not checked:** motion, sound, feel. Nothing here has been played by a person. In two of the three runs random keys never
+lost all their Life; in the third they lost it once. Whether that is too easy is for play to say.
 
 **How it is tested without a screen.** `play/harness.js` is pasted into the page's tab (it waits for the load, gives the window
 a size when the Browser pane is hidden, and adds `__step`, `__only`, `__shot`, `__sheet`). Pictures go to `out/shots/` through
