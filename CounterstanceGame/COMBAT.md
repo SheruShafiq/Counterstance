@@ -16,8 +16,11 @@ agreed) · **OUT** (you rejected it).
 | YOURS 2026-09-25 | Anything that can hurt or hinder you can be parried. | One button. No slow motion on it. Enemies fast, never deceptive. The camera is always yours |
 | YOURS 2026-11-10 | Earned. | "Everything should feel earned, healing earned, bigass attack earned, constant tradeoffs" |
 | YOURS 2026-11-10 | Bodies mend; the head is the only real kill. | Carnage for every kill |
+| YOURS 2026-11-19 | No ceilings. | "No ceiling no, as minimal as possible, hate cielings" (and 2026-10-05: "Parries stack infinitely until spent") |
+| LIKED 2026-11-19 | Rules the player can combine in ways nobody scripted. | "That's the kinda player freedom and creativity I love!", of her parrying his shot into others |
 
-**OUT:** the Wall, by name and as a parry that answers for you, and the 0.3 s carry with it. Any softer way through for newcomers.
+**OUT:** the Wall, by name and as a parry that answers for you, and the 0.3 s carry with it. Any softer way through for
+newcomers. A ceiling on Weight. Health bought with Weight. A list or a wheel of abilities.
 
 ## 2. The idea (LIKED: "Overall I like the system alot")
 
@@ -29,29 +32,48 @@ neither of them can end anything.**
 | | Vee | Clyde |
 |---|---|---|
 | | speed and reach, no weight | mass and force, no speed |
-| Weapon | one long katana and its sheath (the long blade YOURS, FB-476; the sheath MINE) | a gun the size of a door, which he built (LIKED: "YES") |
+| Weapon | one long katana (YOURS, FB-476); where it lives when she is not cutting is open, below | a gun the size of a door, which he built (LIKED: "YES") |
 | Free strike | her cuts | the gun swung as a slab |
-| Paid strike | the draw | the blast |
+| Paid strike | the great cut | the blast |
 | Standing | a calm body and a long blade: single cuts, the thrust (Sephiroth) | planted, the gun stood up in front of him |
 | Moving | the dance: cuts that carry her speed past a guard (2B) | recoil: every blast throws him; the hook pulls him in |
 | In the air | the falling cut | his landing is a blow |
 | When hit | one blow takes her out of the fight for a moment | he takes blows and keeps going |
 | Cannot | stand in front of weight | answer speed or numbers |
 
-**The sheath (MINE).** As long as the blade: about 1.5 m against her 1.7 m. Across her back between fights, in her left hand in
-one. It is a rail open along one side: the blade does not slide out of its end, it swings out of its side, so the long blade is
-drawn in one move, and the rail shuts on it with a click. Its lights are the Weight the two of them hold; the same count glows on
-his gun, so neither needs a meter. Clyde built it. A sketch, to scale: `research/combat/2026-11-19-sheath-sketch.png`.
+**Where her blade lives when she is not cutting (open).** You, 2026-11-19, on the sketch of a sheath as long as the blade
+(`research/combat/2026-11-19-sheath-sketch.png`): "either we are gonna have to really coolly animate the sheethe and unsheethe
+during combat and movement... Or we are gonna go the sephiroth route, where lord knows where the sword comes from or is stored,
+but it just kinda 'forms into existence' whenever he needs it."
 
-## 4. Two shared things: Life and Weight (MINE; your question, "like a shared health bar?? and resourcess??")
+MINE: the Sephiroth route.
+- **The sheath is the dearest thing on the page to animate.** A 1.5 m object in her left hand has to be worked into every move
+  she has (the run, the slide, the wall, the crossing, being struck). It takes her left hand off the sword, and it meets every
+  doorway.
+- **The forming costs nothing new.** What already works in the sandbox is the cut hidden behind its white stroke. The blade can
+  form inside that stroke, and that is the unsheathing beat you like (FB-1222, FB-485) without a draw to animate.
+- **Her hands stay free** for movement and for two-handed cuts.
+- **If a mechanism is wanted underneath:** the steel hangs in her own field at her back, as 2B's does, and is in her hand as a
+  cut begins. Your canon already has the implant holding things by electromagnetic control.
+- **Weight then shows on the blade itself,** and on his gun.
 
-- **One Life.** One bar for the pair. The same blow costs far more of it through her than through him.
-- **One Weight.** Filled only by parrying, by either of them, sized by the force caught. It is his blasts, her draw and the
-  oath's price. It has a ceiling: what the sheath and the gun can hold.
-- **Life comes back only when they finish someone together** (§7.2). Nothing else heals.
-- Gone: shells as a count of their own, the heal bought with Weight, the streak, posture as a number.
+## 4. Life and Weight
 
-The ceiling goes against your 2026-10-05 "Parries stack infinitely until spent". It would lift once, at the Heart. Your call.
+- **One Life for the pair** (LIKED: "I love that too, like a shared health bar??"). One bar. The same blow costs far more of it
+  through her than through him.
+- **Life comes back only when they finish someone together** (YOURS 2026-11-19: "I do think finishing together should heal
+  yeah"). Weight never buys health (YOURS: "converting weight into healing makes very little technical sense as well, like from
+  a lore point of view, whereas finishing a guy off and using their idk, parts or energy or whatever makes a little more sense").
+- **Life is salvage (MINE, from those words).** What mends them is what the finished body still carried: the spares on his belt
+  (§9). A body finished with its spares unused gives the most; one already exhausted gives almost nothing. It is also their
+  trade: they fitted those parts.
+- **Weight has no ceiling** (YOURS 2026-11-19). It is filled only by parrying, sized by the force caught, and it pays for his
+  blasts, her great cut and the oath.
+- **One Weight or two is open** (YOURS 2026-11-19: "Idk idk if we should have one weight for both"). MINE: two, passed by play.
+  Each keeps what they catch, on her blade and in his gun. A shared count lets whoever you are playing spend the other's power
+  without doing anything for it. With two, sharing is something you do: she turns a shot into him and it is his shells; he sends
+  her a blast and it is on her blade (§5, the relay).
+- Gone: shells as a third count, the streak, posture as a number.
 
 ## 5. The parry
 
@@ -71,24 +93,40 @@ lightning and light are only what energy looks like leaving. A kind is what the 
 
 - **Every parry loads the next strike.** The kind caught decides what the next cut or blast does, its size adds Weight, and for
   her every catch is also movement. That is what stops this being a mechanic for its own sake.
-- **The pair can make force for each other.** His blast is Mass and Ground, and she can parry it: that is how he throws her. She
-  can turn Power into him and his gun is loaded.
 - **The wrong body pays.** A Mass she turns still throws her. Shots he stops one at a time; the rest land on his guard.
 
-**The barrage, in place of the Wall (MINE, from your "spam click or something else, something more intelligent").** A barrage is
-light blows with accents.
-- **The light blows forgive.** She answers each with a tap, as fast as they come: your spam click. He holds the gun up and they
-  break on it.
-- **The accents do not.** An accent is a heavier blow inside the barrage, told by its glint and its sound. It needs a true
-  parry from either of them, or a crossing that puts the right body in front of it. Mash through an accent and it lands.
-- Each light blow she turns gives her dash back, so she can climb a barrage toward whoever is throwing it. His held guard gives
-  ground and earns nothing.
+**The relay (LIKED: "I LOVE THE IDEA of her parrying his shot into other! We can do some super cool things with it! That's the
+kinda player freedom and creativity I love!").** Anything either of them sends, the other can parry, and it leaves changed.
+Turned by her, it goes where she points, faster. Stopped by him, it is held, and heavier when he lets it go. None of these is a
+move of its own; each falls out of that rule and "what you parry becomes yours" (MINE):
+- **The bank shot.** He fires at her, and she turns it into the back of a guard he could not break from the front.
+- **The split.** He sends her a boulder and she cuts it. It leaves as a spread of shards.
+- **The throw.** She parries his blast under her feet. That is how he throws her.
+- **The load.** She turns lightning into him and his gun carries it.
+- **The rally.** One force passed back and forth between them grows with every pass, with no ceiling, and is harder to catch
+  each time. Whoever sends it into the enemy spends it.
+
+**Many fast blows at once, in place of the Wall (MINE; your words: "I'd rather have a spam click or something else, something
+more intelligent"). This is the question you could not place on 2026-11-19, put plainly.** Picture a flurry of cuts, or a burst
+of bullets, as a row of dots:
+
+`· · · ● · · · · ●`
+
+- **The small dots are light blows.** Timing barely matters on them. Tap the parry once for each, as fast as they come. That is
+  your spam click.
+- **The big dots are heavy blows hidden in the flurry.** Each one glints and sounds before it lands. On those you stop tapping
+  and parry properly, on time. Tap blindly through one and it hits you.
+- So a flurry is: tap, tap, tap, parry, tap, tap, tap, tap, parry. A harder enemy puts more heavy blows in, closer together.
+  The glint never lies.
+- **Hers and his.** Each light blow she turns gives her dash back, so she can climb a flurry toward whoever is throwing it. He
+  holds the gun up and the light blows break on it, earning nothing; the heavy ones he still has to parry on time.
+- **The call that is yours:** is this the "more intelligent" you meant, or should it be spam click and nothing else?
 
 ## 6. Movement (MINE)
 
 - **Vee: contact gives her everything back.** A parry, a cut that lands, a wall, her line, a head underfoot: each returns her
   jump and her dash. While she keeps touching the fight she never has to land.
-- **Clyde: Weight is his movement.** Every blast throws him: a leap, a dash or a kill, paid from the same count.
+- **Clyde: Weight is his movement.** Every blast throws him: a leap, a dash or a kill, each paid from his Weight.
 - **The crossing moves them both.** She carries him up to where he could never climb; he carries her into the middle of what
   she could never push through.
 - **Outside the domes** (YOURS, FB-612: low gravity as "a movement mode for a few story beats"): she barely comes down, and one
@@ -143,16 +181,27 @@ can be mended". At the end the switch is dead, and the one head she takes alone 
 - **While one of them is out there is no crossing,** so nothing can be finished and nothing heals.
 - **Life gone is the retry.**
 
-## 8. Counters (MINE; YOURS: a Counter costs its price and holding longer makes it bigger, FB-166; an air form for each, FB-W01)
+## 8. Counters
 
-- **A Counter spends Weight to prepare many at once. It does not kill; the crossing that follows does.** "I like just nuking
-  the whole battle field" (FB-016) becomes two presses that you earn.
-- **Hers is the draw, from the sheath.** Standing: a ring at the blade's reach. Moving: a line through them, and she ends far
-  beyond. In the air: straight down. Everything it touches is seamed.
-- **His is the gun's whole load.** Standing: a cone that breaks every guard and pins them to the walls. Moving: he is the shot.
-  In the air: the meteor, and everything round the crater goes up.
-- **What the blade or the gun was carrying goes into it.** Power makes her draw jump between bodies; Mass makes it throw.
-- **At its smallest it is one guard-breaking blow.**
+YOURS: a Counter costs its price and holding longer makes it bigger (FB-166); an air form for each (FB-W01). Your doubt,
+2026-11-19, of the first draft here, in which a Counter only prepared: "I don't know if Counters not killing is fun... could be,
+Iam not sure."
+
+MINE, revised after that doubt: **every Counter is a duet, and a duet kills.**
+- **A Counter has two halves.** The one in your hands does the first. The other arrives and does the second.
+- **Her half is one great cut** that seams everything it touches. **His half is the gun's whole load,** which pins everything it
+  reaches.
+- **The halves are joined by one press on time** (your Tifa line, FB-145: "Let's make the player work for it with just timed
+  input"). Hit it and the other arrives inside the same move and finishes everything the first half prepared: one composed kill,
+  by both. That keeps "Counter kills are beautiful and perfect" (FB-001) and "I like just nuking the whole battle field"
+  (FB-016), and it is your wife's "combined attacks" (FB-895).
+- **Miss the press and everything is only prepared.** A crossing still finishes it, if you are quick.
+- **Its form is where the first half begins.** Standing: all round. Moving: a line through them. In the air: straight down.
+- **What the blade or the gun was carrying goes into it.** Power makes her cut jump between bodies; Mass makes it throw.
+- **Holding makes it bigger, with no ceiling.** The oath covers the hold, at a price (§7.3).
+- **At its smallest, with no hold, it is one guard-breaking blow.**
+- **Before the oath there is no second half.** Against the police (beat 15) a Counter throws them back and breaks the wall, and
+  what it cut down mends.
 - **The last Counter is this rule at its end:** she holds, his body answers everything, and the Heart feeds it.
 
 ## 9. Enemies (MINE; you have said almost nothing yet on how enemies behave)
@@ -170,9 +219,15 @@ Four families, by the force they bring:
 - **The place itself is a fifth** (YOURS: hazards are "level-dependent: lightning, debris, artillery, gusts, collapses, and more.
   Be as creative as possible here").
 
-**Spares (MINE, from YOURS 2026-11-10: enemies with "little limbs storage ... a bit zombie like").** A body carries its spare
-limbs where you can see them. Each spare is one mend. Cut the spare off first and that mend is gone. It is the only count on an
-enemy, and it is on his belt.
+**Spares (LIKED 2026-11-19: "I like the enemies healing themselves with spares alot, exhausting them of spares could be the
+battle, fun"; from YOURS 2026-11-10: enemies with "little limbs storage ... a bit zombie like").** A body carries its spare limbs
+where you can see them. Each spare is one mend. It is the only count on an enemy, and it is on his belt.
+- **A spare can be cut off his belt** before he uses it.
+- **Exhausting him is one way to win** (YOURS, above). With no spares left, what you cut off stays off, and a body cut down
+  stays down for this fight. He lives, and he is back at the next wave.
+- **Finishing him is the other,** and what it gives back is what he still carried (§4). So every body asks the same question
+  (MINE): wear him out and gain nothing, or finish him early, while he still fights and mends, and take what he has.
+- **A boss carries many.** How long that fight is hangs on his belt.
 
 ## 10. Bosses (the rules MINE; the fights and their places YOURS, from the storyboard)
 
@@ -241,7 +296,8 @@ levels.
 
 ## 13. No list of abilities, and what the old build never had
 
-**No wheel and no list** (YOURS, FB-894: "I realized Clyde and Vee's abilities suck"; law 1). What used to be abilities is the
+**No wheel and no list** (YOURS 2026-11-19: "No abilities on a list is a fair call"; FB-894: "I realized Clyde and Vee's
+abilities suck"). What used to be abilities is the
 system itself: healing is the finish, the shield is his gun stood in front of her, the lance is Power on her blade, the launch
 is her parrying his blast. Each keeps one tool that is not a strike: **her line** (YOURS, FB-1161) and **his hook** (YOURS,
 FB-317). Both are contact for movement, and both prepare: the hook brings a body into his hand, pinned.
@@ -260,10 +316,11 @@ New here (MINE):
 |---|---|---|
 | The parry | every force: enemies, the place, the other's own blasts | Weight; what the next strike does; her movement |
 | Movement | hers: contact (parries, cuts that land, walls, her line); his: Weight | getting past a guard; speed as damage (FB-296); reaching force; the ground for a crossing |
-| Strikes | speed, the kind carried, Weight (his blast, her draw) | seams and pinned bodies |
+| Strikes | speed, the kind carried, Weight (his blast, her great cut) | seams and pinned bodies |
 | The crossing | prepared bodies at both ends; a blow about to land | the finish; the right body in front of a force; him up, her in |
-| The finish | the crossing | Life; the end of a body's mending |
-| The Counter | Weight, the oath's cover, the kind carried | many prepared at once |
+| The finish | the crossing | Life, by the spares he still carried; the end of his mending |
+| The relay | anything either of them sends | a force that grows with every pass; shots that arrive where a guard is not looking |
+| The Counter | Weight, the oath's cover, the kind carried | many prepared and, on time, many finished |
 | The oath | the other's body, Weight | time to hold |
 | Being struck | a blow that landed | which body you hold; no crossing for a while |
 | Spares | time left alone | a reason to finish; a target |
@@ -271,13 +328,17 @@ New here (MINE):
 
 ## 15. Still open
 
+**Settled by you on 2026-11-19 and no longer open:** finishing together is the only heal; no ceiling; no list of abilities.
+
 **Calls that are yours:**
-1. Healing only by finishing together, and what that means in this town.
-2. One Weight for both, so that his blasts are paid from it and he cannot fire on an empty count.
-3. The ceiling on Weight.
-4. The barrage as light blows and accents.
+1. Many fast blows: taps for the light ones and a true parry for the heavy ones, or spam click and nothing else (§5).
+2. Counters as duets that kill, joined by one press on time (§8).
+3. One Weight or two (§4).
+4. Where her blade lives: the sheath, animated, or the Sephiroth route (§3).
 
 **What worries me:**
+- With no ceiling, Weight saved up on a crowd can be poured into a boss. That is your "what if I'd held out a little longer",
+  so it stays; it wants watching in play.
 - Five kinds of force answered by two bodies is ten parries, plus the barrage: the largest animation bill in the game, in our
   weakest craft. Prove three first: Edge, Mass, Power.
 - A Clyde with no Weight has only the slab. It has to be fun by itself.
