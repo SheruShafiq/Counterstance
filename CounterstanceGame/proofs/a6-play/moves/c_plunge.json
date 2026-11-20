@@ -1,0 +1,22 @@
+{
+ "name": "c_plunge",
+ "fps": 60,
+ "feet": "free",
+ "driven": false,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "c_fall_a",
+   "frames": 7
+  },
+  {
+   "to": "c_fall_b",
+   "frames": 21,
+   "ease": "in"
+  },
+  {
+   "pose": "c_fall_b",
+   "frames": 4
+  }
+ ]
+}

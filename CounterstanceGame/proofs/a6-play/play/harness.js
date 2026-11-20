@@ -37,7 +37,7 @@ window.__step = (n = 1) => { for (let i = 0; i < n; i++) window.__game.tick(1 / 
 window.__only = (list) => { const g = window.__game; g.restart(); list.forEach(([i, x, z], n) => { g.spawn(g.enemies[i], n, list.length); g.enemies[i].A.root.position.set(x, 0, z); }); };
 window.__waitBolt = () => { const g = window.__game; let f = 0; for (; f < 900 && !g.bolts.length; f++) g.tick(1 / 60); return f; };
 // --- Clyde: put him in your hands, read what the gun and his hands are doing, and film a move frame by frame ---------------------
-window.__toClyde = () => { const g = window.__game; g.TUNE.foeFights = false; g.pairReset(); window.__only([[3, 18, 0]]); window.__step(10); g.pressed.add('KeyV'); window.__step(80); g.CL.yaw = 0; window.__step(40); };
+window.__toClyde = () => { const g = window.__game; g.keys.clear(); g.pressed.clear(); g.TUNE.foeFights = false; g.pairReset(); window.__only([[3, 18, 0]]); window.__step(10); g.pressed.add('KeyV'); window.__step(80); g.CL.yaw = 0; window.__step(40); };
 window.__cam = (dx, dy, dz, tx = 0.5, ty = 1.05) => () => { const p = window.__game.clyde.root.position; return { p: [p.x + dx, dy, p.z + dz], t: [p.x + tx, ty, p.z] }; };
 window.__probe = () => {
   const g = window.__game, T = g.THREE, H = g.clydeHands, gun = g.clyde.gun, f = (v) => v.toArray().map((x) => +x.toFixed(2));
@@ -69,5 +69,36 @@ window.__film = async (name, start, frames, cams, cols, W = 400, H = 330) => {
   shots.forEach((s, i) => x.drawImage(s, (i % cols) * W, Math.floor(i / cols) * H));
   return [await window.__post('clyde_own_' + name, c), log];
 };
+// How fast things jump from one frame to the next (the user, 2026-11-20: "the switches in poses and body movement and weapon
+// position is so rapid and unnautral"). script: [[frame, fn], ...]. Gives the worst of each measure, with the state and clips it
+// happened in: the slab's turning (degrees a second) and its far end's speed, his joints' speed seen from his own feet, his turning.
+window.__whip = (n, script = []) => {
+  const g = window.__game, T = g.THREE, B = g.clyde.bones, names = ['hand_r', 'hand_l', 'head', 'spine_03', 'calf_l', 'calf_r', 'foot_l', 'foot_r'];
+  let pa = null, pf = null, pr = null, prt = null, py = g.CL.yaw, wasCur = null, since = 99, armedWas = g.CL.armed;
+  const worst = {}, note = (kind, v, i) => { const key = kind + ' ' + g.CL.state + '/' + g.clyde.cur + (since < 20 ? '<' + wasCur : ''); if (!(worst[key] >= v)) worst[key] = +v.toFixed(1); };
+  let cur0 = g.clyde.cur;
+  for (let i = 0; i < n; i++) {
+    for (const [f, fn] of script) if (f === i) fn(g);
+    window.__step(1);
+    if (g.clyde.cur !== cur0) { wasCur = cur0; cur0 = g.clyde.cur; since = 0; } else since++;
+    const gun = g.clyde.gun; gun.updateWorldMatrix(true, false);
+    const axis = new T.Vector3(0, 0, -1).transformDirection(gun.matrixWorld), far = new T.Vector3(0, 0, -g.GUN.far).applyMatrix4(gun.matrixWorld);
+    g.clyde.root.updateWorldMatrix(true, false);
+    const inv = g.clyde.root.matrixWorld.clone().invert(), rel = names.map((nm) => B[nm].getWorldPosition(new T.Vector3()).applyMatrix4(inv).multiplyScalar(g.clyde.root.scale.x));
+    const jumped = prt && prt.distanceTo(g.clyde.root.position) > 2;   // put somewhere else (a new round, a crossing's end): not a movement
+    prt = g.clyde.root.position.clone();
+    if (jumped || g.CL.armed !== armedWas) { pa = pf = pr = null; py = g.CL.yaw; }   // (or the slab put back in his hands by a new round)
+    armedWas = g.CL.armed;
+    if (pa && g.CL.armed) { note('gun deg/s', pa.angleTo(axis) * 57.3 * 60, i); note('far m/s', pf.distanceTo(far) * 60, i); }
+    if (pr) { note('arms m/s', Math.max(rel[0].distanceTo(pr[0]), rel[1].distanceTo(pr[1])) * 60, i); note('body m/s', Math.max(rel[2].distanceTo(pr[2]), rel[3].distanceTo(pr[3])) * 60, i); note('legs m/s', Math.max(...[4, 5, 6, 7].map((k) => rel[k].distanceTo(pr[k]))) * 60, i); }
+    note('turn deg/s', Math.abs(Math.atan2(Math.sin(g.CL.yaw - py), Math.cos(g.CL.yaw - py))) * 57.3 * 60, i);
+    pa = axis; pf = far; pr = rel; py = g.CL.yaw;
+  }
+  const out = {};
+  for (const kind of ['gun deg/s', 'far m/s', 'arms m/s', 'body m/s', 'legs m/s', 'turn deg/s']) out[kind] = Object.entries(worst).filter(([k]) => k.startsWith(kind)).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => v + ' ' + k.slice(kind.length + 1));
+  return out;
+};
+window.__press = (k) => (g) => g.pressed.add(k);
+window.__hold = (k, on = true) => (g) => (on ? g.keys.add(k) : g.keys.delete(k));
 window.__game.S.paused = true; window.__game.sound.mute(true);
 'ready'

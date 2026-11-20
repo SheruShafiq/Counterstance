@@ -1,0 +1,13 @@
+{
+ "name": "c_ram",
+ "fps": 60,
+ "feet": "free",
+ "driven": false,
+ "loop": true,
+ "beats": [
+  {
+   "pose": "c_ram",
+   "frames": 2
+  }
+ ]
+}

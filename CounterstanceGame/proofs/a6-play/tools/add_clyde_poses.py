@@ -181,6 +181,33 @@ P["c_dash"] = free("Thrown along by a blast behind him. His body is pitched forw
                    hips=-10, chest=-26, blade=[-0.90, -0.12, -0.42], hold=BACK, torso=[0.52, 0.0, 0.85], pelvis=[0.30, 0.0, 0.95], head=[0.26, 0.0, 0.97],
                    legs_=dict(thigh_l=[0.40, 0.12, -0.91], calf_l=[-0.55, 0.0, -0.83], thigh_r=[-0.42, -0.12, -0.90], calf_r=[-0.74, 0.0, -0.67], foot_l=[5, 20], foot_r=[-10, 45]))
 
+# --- from where it lies (the user, 2026-11-20: "it still falls apart when he jumps or dashes, it's not consistent"). In the air he
+# hauls it over his head and comes down with it, from wherever it was when he left the ground; thrown along with it ahead of
+# him, he drives it before him.
+OVER = ([0.25, -0.28, 0.93], [-0.35, 0.10, 0.93], [0.25, 0.28, 0.93], [-0.35, -0.10, 0.93], [-0.2, 0.0, 0.98])       # both hands over his head
+REACH = ([0.72, -0.18, 0.67], [0.90, 0.10, 0.42], [0.72, 0.18, 0.67], [0.90, -0.10, 0.42], [0.8, 0.0, 0.6])          # both arms up and out ahead of him
+DOWN = ([0.50, -0.14, -0.85], [0.92, 0.12, -0.36], [0.50, 0.14, -0.85], [0.92, -0.12, -0.36], [0.9, 0.0, -0.4])     # both arms driving it down ahead of him
+TRAIL = ([-0.35, -0.25, -0.90], [-0.55, -0.15, -0.82], [0.55, 0.30, 0.78], [0.72, 0.20, 0.66])                       # it hangs behind him from his right hand; his left is thrown up ahead
+AIR_LEGS = dict(thigh_l=[0.60, 0.16, -0.78], calf_l=[-0.30, 0.02, -0.95], thigh_r=[0.34, -0.20, -0.92], calf_r=[-0.52, -0.02, -0.85], foot_l=[10, 25], foot_r=[-20, 30])
+FALL_LEGS = dict(thigh_l=[0.36, 0.15, -0.92], calf_l=[-0.16, 0.02, -0.99], thigh_r=[0.10, -0.17, -0.98], calf_r=[-0.32, -0.02, -0.95], foot_l=[10, 10], foot_r=[-20, 15])
+P["c_raise"] = free("Thrown up, and the slab is coming up in front of him in both hands.",
+                    hips=-6, chest=-8, blade=[0.80, 0.0, 0.60], hold=REACH, legs_=AIR_LEGS, torso=[0.05, 0.0, 1.0], head=[0.18, 0.0, 0.98])
+P["c_launch_f"] = stand("The blast at the ground in front of him, where the slab lies. He has sunk over it, both hands on its hilt.",
+                        hips=-10, chest=-16, blade=[0.834, 0.0, -0.552], hold=LOW, drop=0.16, torso=[0.20, 0.0, 0.98], head=[0.20, 0.0, 0.98])
+P["c_over"] = free("At the top. The slab is over his head in both hands, pointing up and a little behind him; his back is arched under it and his knees are up.",
+                   hips=-4, chest=-4, blade=[-0.25, 0.0, 0.97], hold=OVER, legs_=AIR_LEGS, torso=[-0.14, 0.0, 0.99], head=[0.12, 0.0, 0.99])
+P["c_fall_a"] = free("Coming down, and it is coming over with him: the slab ahead of him and high, his arms reaching after it, his legs let down.",
+                     hips=-4, chest=-6, blade=[0.74, 0.0, 0.67], hold=REACH, legs_=FALL_LEGS, torso=[0.20, 0.0, 0.98], head=[0.22, 0.0, 0.97])
+P["c_fall_b"] = free("The last of the fall: the slab driven down ahead of him, his body folded after it.",
+                     hips=-6, chest=-10, blade=[0.93, 0.0, -0.36], hold=DOWN, legs_=FALL_LEGS, torso=[0.34, 0.0, 0.94], head=[0.20, 0.0, 0.98])
+P["c_launch_d"] = stand("The blast at the ground behind him. He has sunk and bent forward, the slab still behind him in his right hand where it lay.",
+                        hips=-8, chest=-24, blade=[-0.95, -0.08, -0.30], hold=DRAG, drop=0.17, torso=[0.26, 0.0, 0.96], head=[0.20, 0.0, 0.98])
+P["c_air_trail"] = free("Thrown up and forward, the slab hanging behind and below him from his right hand, his left arm thrown up ahead, his knees up.",
+                        hips=-8, chest=-20, blade=[-0.60, -0.06, -0.80], hold=TRAIL, legs_=AIR_LEGS, torso=[0.30, 0.0, 0.95], head=[0.20, 0.0, 0.98])
+P["c_ram"] = free("Driving it before him: low behind the slab, both hands on its hilt at his belt, its far edge on the ground ahead, one leg driving.",
+                  hips=-6, chest=-10, blade=[0.93, 0.0, -0.37], hold=LEVEL, torso=[0.42, 0.0, 0.91], pelvis=[0.20, 0.0, 0.98], head=[0.24, 0.0, 0.97],
+                  legs_=dict(thigh_l=[0.58, 0.12, -0.80], calf_l=[-0.30, 0.0, -0.95], thigh_r=[-0.40, -0.12, -0.91], calf_r=[-0.72, 0.0, -0.69], foot_l=[5, 10], foot_r=[-10, 40]))
+
 json.dump(P, open(PATH, "w"), indent=1)
 
 # --- his moves ------------------------------------------------------------------------------------------------------------------------
@@ -198,8 +225,8 @@ MOVES = {
         dict(to="c_guard", frames=16, ease="smooth", mark="recover")]),
     # the gun arrives in front of him 18 pictures after the press (0.3 s), as the page had it
     "c_swing": dict(feet="c_rest", beats=[
-        dict(pose="c_rest", frames=1), dict(to="c_sw_wind", frames=11, ease="out"), dict(pose="c_sw_wind", frames=2),
-        dict(to="c_sw_mid", frames=4, ease="in"), dict(to="c_sw_end", frames=7, ease="out", mark="hit"),
+        dict(pose="c_rest", frames=1), dict(to="c_sw_wind", frames=10, ease="out"), dict(pose="c_sw_wind", frames=1),
+        dict(to="c_sw_mid", frames=8, ease="in"), dict(to="c_sw_end", frames=10, ease="out", mark="hit"),   # (2026-11-20: the sweep takes 18 pictures, not 11: the slab is twice the size it was when this was written)
         dict(pose="c_sw_end", frames=5), dict(to="c_rest", frames=20, ease="smooth", mark="recover")]),
     # from the drag: where he stops after walking, and the first blow from there, which has to bring it round first
     "c_wait": dict(feet="c_rest", loop=True, beats=[
@@ -209,13 +236,21 @@ MOVES = {
         dict(pose="c_kick", frames=5, arrive={"from": "c_fire", "settle": 3, "short": {"upperarm_r": 0.3, "lowerarm_r": 0.3, "hand_r": 0.45, "spine_03": 0.2}}, mark="hit"),
         dict(to="c_rest", frames=16, ease="in", mark="recover"), dict(pose="c_rest", frames=8)]),
     "c_swing_d": dict(feet="c_rest", beats=[
-        dict(pose="c_drag", frames=1), dict(to="c_sw_wind", frames=9, ease="out"), dict(pose="c_sw_wind", frames=2),
-        dict(to="c_sw_mid", frames=4, ease="in"), dict(to="c_sw_end", frames=7, ease="out", mark="hit"),
+        dict(pose="c_drag", frames=1), dict(to="c_sw_wind", frames=8, ease="out"), dict(pose="c_sw_wind", frames=1),
+        dict(to="c_sw_mid", frames=8, ease="in"), dict(to="c_sw_end", frames=10, ease="out", mark="hit"),
         dict(pose="c_sw_end", frames=5), dict(to="c_rest", frames=20, ease="smooth", mark="recover")]),
     "c_hurt": dict(feet="c_rest", beats=[
         dict(pose="c_hurt", frames=8, arrive={"from": "c_rest", "settle": 3}, mark="hit"), dict(to="c_rest", frames=16, ease="smooth", mark="recover")]),
+    # off the ground for 40 pictures (he leaves it at 10 m/s). From in front of him: up in front, over his head, down ahead of him.
     "c_air": dict(feet="free", beats=[
-        dict(pose="c_launch", frames=3), dict(to="c_air", frames=11, ease="out"), dict(pose="c_air", frames=2)]),
+        dict(pose="c_launch_f", frames=3), dict(to="c_raise", frames=10, ease="smooth"), dict(to="c_over", frames=8, ease="smooth"), dict(pose="c_over", frames=1),
+        dict(to="c_fall_a", frames=10, ease="in"), dict(to="c_fall_b", frames=8, ease="linear"), dict(pose="c_fall_b", frames=2)]),
+    # from behind him: it hangs after him as he goes up, comes up behind him and over his head, and down ahead of him
+    "c_air_d": dict(feet="free", beats=[
+        dict(pose="c_launch_d", frames=3), dict(to="c_air_trail", frames=7, ease="out"), dict(pose="c_air_trail", frames=1),
+        dict(to="c_over", frames=13, ease="smooth"), dict(pose="c_over", frames=1), dict(to="c_fall_a", frames=9, ease="in"), dict(to="c_fall_b", frames=8, ease="linear"), dict(pose="c_fall_b", frames=1)]),
+    "c_plunge": dict(feet="free", beats=[dict(pose="c_fall_a", frames=7), dict(to="c_fall_b", frames=21, ease="in"), dict(pose="c_fall_b", frames=4)]),   # coming in through a crossing (played at twice its speed)
+    "c_ram": dict(feet="free", beats=[dict(pose="c_ram", frames=2)], loop=True),         # thrown along with the slab ahead of him
     "c_land": dict(feet="c_rest", beats=[
         dict(pose="c_land", frames=14, arrive={"from": "c_rest", "settle": 5}, mark="hit"), dict(to="c_rest", frames=22, ease="smooth", mark="recover")]),
     "c_dash": dict(feet="free", beats=[dict(pose="c_dash", frames=2)], loop=True),

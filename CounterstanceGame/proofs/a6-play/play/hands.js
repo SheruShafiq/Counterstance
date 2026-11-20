@@ -334,7 +334,7 @@ export class Hands {
       w = w * w * (3 - 2 * w);
       if (w > 1e-3 && !this.plain) { const f = this.fit(); th = f.th; w *= f.can; this.can = f.can; }   // plain: a body whose chest was not measured (the fit is for hers): the hand is simply carried there
     }
-    w = this.onHandle += (w - this.onHandle) * Math.min(1, (w > this.onHandle ? 30 : this.can < 0.5 ? 26 : 9) * dt);   // quick to take hold, slower to let go, quick again when the hold cannot be had
+    w = this.onHandle += (w - this.onHandle) * Math.min(1, (w > this.onHandle ? (this.take ?? 30) : this.can < 0.5 ? 26 : 9) * dt);   // quick to take hold, slower to let go, quick again when the hold cannot be had
     this.square(th * w, dt);
     if (held && w > 1e-3) this.reach(w);
     const free = SHAPES[left] || SHAPES.relax, g = this.l.grip;

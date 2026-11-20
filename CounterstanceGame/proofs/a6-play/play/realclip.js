@@ -129,6 +129,45 @@ export function realClip(actor, hands, data, lift) {
       }
       return o;
     });
+    // His feet (the user, 2026-11-20: "His feet are also weirdly bent upwards when walking around"). A foot was pointed the way the
+    // walker's pointed; but the walker's ankle sits lower over his toes than this body's does in its shoes, so a foot flat on the
+    // ground came out with its toes in the air. Now the walker's foot flat on the ground is this body's foot flat on the ground
+    // (the same turn is taken off every picture), and no part of his sole goes under the ground: where it would, his ankle is raised.
+    sk.pose(); root.updateMatrixWorld(true);
+    const solePoints = (s) => {
+      const A = rp['foot_' + s], pts = [], v = V();
+      for (const m of actor.skinned) {
+        const ids = new Set(['foot_' + s, 'ball_' + s].map((n) => m.skeleton.bones.findIndex((b) => b.name === n)).filter((i) => i >= 0));
+        const si = m.geometry.attributes.skinIndex, wt = m.geometry.attributes.skinWeight;
+        if (!ids.size || !si) continue;
+        for (let i = 0; i < si.count; i++) {
+          let w = 0;
+          for (let k = 0; k < 4; k++) if (ids.has(si.getComponent(i, k))) w += wt.getComponent(i, k);
+          if (w > 0.6) pts.push(m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).clone());
+        }
+      }
+      if (pts.length < 8) return [V(0, -A.y, -0.05 * size), V(0, -A.y, 0.12 * size), V(0, -A.y, 0.2 * size)];   // (no shoe found: a heel, a ball and a toe under the ankle)
+      const lowY = pts.reduce((t, q) => Math.min(t, q.y), Infinity);
+      return pts.filter((q) => q.y < lowY + 0.02 * size).map((q) => q.sub(A));
+    };
+    actor.feet = {};
+    for (const s of 'lr') {
+      const sole = solePoints(s), flats = [];
+      let lowS = Infinity;
+      for (let f = 0; f < N; f++) lowS = Math.min(lowS, at(f, 'an' + s).y);
+      for (let f = 0; f < N; f++) if (data.contact[s][f] && at(f, 'an' + s).y < lowS + 0.012 * size) flats.push(Math.asin(at(f, 'to' + s).sub(at(f, 'an' + s)).normalize().y));
+      flats.sort((a, b) => a - b);
+      const th = (flats.length ? flats[flats.length >> 1] : 0) - Math.asin(dir('foot_' + s, 'ball_' + s).y);
+      I.forEach((o, f) => {
+        const d = at(f, 'to' + s).sub(at(f, 'an' + s)).normalize();
+        o.fq[s] = Qn().setFromAxisAngle(UP.clone().cross(d).normalize(), th).multiply(o.fq[s]);
+        const rel = o.fq[s].clone().multiply(rq['foot_' + s].clone().invert());
+        let low = Infinity;
+        for (const q of sole) low = Math.min(low, q.clone().applyQuaternion(rel).y);
+        o.an[s].y = Math.max(o.an[s].y - 0.004 * size, -low);
+      });
+      actor.feet[s] = { toesUp: +(th * 57.3).toFixed(1), sole: sole.length };
+    }
     const my = I.reduce((t, o) => t + o.hip.y, 0) / N, mz = I.reduce((t, o) => t + o.hip.z, 0) / N;
     const move = (o) => V(0, (my + (o.hip.y - my) * H.bob) - o.hip.y, (mz + (o.hip.z - mz) * H.sway) - o.hip.z);
     let drop = 0;

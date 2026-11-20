@@ -437,5 +437,25 @@ length, and his animations, locomotion in this case doesn't convey the weight at
 And a question, not yet answered by you: "since these are test models, is it okay to proceed further like this one them...? Or
 should we make some proper models first..?" Neither length has a number yet.
 
+**What followed, the same day (verdicts, not taste):**
+- Staying on the test bodies and sizing the weapons first: "Yes, size them". Of the sizes shown: "Sizes are right". On screen
+  those are: Vee's blade 1.7 m from its guard; Clyde's slab about 3.9 m from pommel to ports, its blade 2.9 m by 1.3 m (I
+  reported 2.6 m by 0.95 m at the time: widening his chest had also enlarged what he holds, and I had not measured it); and a
+  broader chest and arms on his test body.
+- Of his remade walk with the slab on his shoulder: "His legs are wonky, Idk if carrying such a thing over your shoulder even
+  makes sense, there's no style to his wield".
+- DECIDED, theirs: he drags it. "Yes, drag it"; and after playing it, "The drag approach is good".
+- Of that build: "it still falls apart when he jumps or dashes, it's not consistent, the switches in poses and body movement and
+  weapon position is so rapid and unnautral. His feet are also weirdly bent upwards when walking around..."
+
+**What the page does about that, PROPOSED and not yet played** (proofs/a6-play/README.md, "The slab has a place of its own"):
+- The slab lies where it was put and stays there when he turns; it follows only as he pulls it.
+- So where it lies decides how fast his first blow is. Turned to face a slab that lay behind him he fires at once; with it
+  behind him he has to haul it round first (a third of a second to the shot). It works off how he has been moving (§14's test).
+- A dash throws him and the slab comes after him; with it ahead of the way he goes, he drives it before him. A jump takes it
+  over his head and he comes down with it.
+- Costs I see: the guard from behind him is slower to come up (0.28 s), and he turns left more slowly than right while he
+  drags it. Both are for play to answer.
+
 What I take from these, and it is only my reading: you like a consequence you can see, the two of them needing each other, and
 rules that leave the doing to the player.

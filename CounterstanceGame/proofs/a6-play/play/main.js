@@ -17,7 +17,7 @@ import { Life } from './life.js';
 const HELD = 24;                                                     // the films' rate: held frames, the stroke, the kill's graphic frames
 const HER_CLIPS = ['idle', 'run', 'stop', 'slash1', 'slash2', 'flurry', 'thrust', 'wheel', 'fall', 'backstep', 'kill'];
 const HIS_CLIPS = ['him_idle', 'him_recoil1', 'him_recoil2', 'him_pierced', 'him_fall', 'him_kneel', 'him_death'];
-const CLYDE_CLIPS = ['c_idle', 'c_blast', 'c_guard', 'c_stop', 'c_swing', 'c_hurt', 'c_air', 'c_land', 'c_dash', 'c_wait', 'c_blast_d', 'c_swing_d'];   // Clyde's own, written from scratch (tools/add_clyde_poses.py)
+const CLYDE_CLIPS = ['c_idle', 'c_blast', 'c_guard', 'c_stop', 'c_swing', 'c_hurt', 'c_air', 'c_land', 'c_dash', 'c_wait', 'c_blast_d', 'c_swing_d', 'c_air_d', 'c_plunge', 'c_ram'];   // Clyde's own, written from scratch (tools/add_clyde_poses.py)
 const Q = new URLSearchParams(location.search);
 const TUNE = { camDist: 4.2, camSide: 0.55, camAim: 1.35, fov: 58, turn: 14, accel: 40, reach: 2.4, hitstop: 0.09, lunge: 0.5, runSpeed: 4.4,
                killGap: 1.35, killRange: 3.6, killFov: 36,
@@ -110,7 +110,17 @@ class Actor {
     a.play(); a.setEffectiveTimeScale(0); a.setEffectiveWeight(0);
     this.actions[name] = a;
   }
+  weightNow() { const p = this.fadeDur > 0 ? Math.min(1, this.fade / this.fadeDur) : 1; return this.out && this.out.length ? (this.u0 || 0) + (1 - (this.u0 || 0)) * p : 1; }
   enter(name, fade) {
+    if (this.multi) {                                                // (Clyde) what is showing goes on showing as it fades, however many clips that is: a pose never jumps because a third clip came in while two were still changing over
+      const u = this.weightNow(), out = (this.out || []).map((o) => ({ ...o, w: o.w * (1 - u) }));
+      if (this.cur) out.push({ name: this.cur, t: this.curT, w: u });
+      const again = out.find((o) => o.name === name);
+      this.u0 = again ? again.w : 0;
+      this.out = out.filter((o) => o.name !== name && o.w > 0.004);
+      const sum = this.out.reduce((t, o) => t + o.w, 0);
+      if (sum > 0) for (const o of this.out) o.w /= sum; else this.u0 = 1;
+    }
     if (this.cur) { this.prev = this.cur; this.prevT = this.curT; }
     this.cur = name; this.curT = 0; this.fade = 0; this.fadeDur = fade;
   }
@@ -118,6 +128,15 @@ class Actor {
   clock(name, t) { const m = meta[name], dur = (m.frames - 1) / m.fps; return m.loop ? t % dur : Math.min(t, dur); }
   pose(dt, stepped) {
     this.fade += dt;
+    if (this.multi) {
+      const wc = this.weightNow();
+      for (const n in this.actions) this.actions[n].setEffectiveWeight(0);
+      this.actions[this.cur].time = this.clock(this.cur, this.curT); this.actions[this.cur].setEffectiveWeight(wc);
+      if (wc < 1) for (const o of this.out) { this.actions[o.name].time = this.clock(o.name, o.t); this.actions[o.name].setEffectiveWeight(o.w * (1 - wc)); }
+      else { this.out = []; this.prev = null; }
+      this.mixer.update(0);
+      return;
+    }
     const w = this.prev && this.fadeDur > 0 ? Math.min(1, this.fade / this.fadeDur) : 1;
     for (const n in this.actions) this.actions[n].setEffectiveWeight(0);
     let t = this.clock(this.cur, this.curT);
@@ -365,54 +384,152 @@ function dressClyde(A) {                                               // the st
     add(new THREE.BoxGeometry(0.012, 0.16, long - 0.5), x * (GUN.thick + 0.004), -GUN.grip / 2, mid, A.win).castShadow = false;
   }
   sw.add(gun);
-  A.gun = gun; A.roll = 0; A.fix = new THREE.Quaternion(); A.slide = 0; A.back = 0;
+  A.gun = gun; A.roll = 0; A.fix = new THREE.Quaternion(); A.slide = 0; A.back = 0; A.carryW = 0;
   A.rail = { on: gun, at: new THREE.Vector3(0, GUN.grip, 0.035), line: new THREE.Vector3(0, 0, -1) };   // where his left hand has it when it is stood up
-  clydeHands.near = 1.2; clydeHands.plain = true;                                               // his left hand takes hold from further off than a hand takes a sword's handle: the clips only bring it near
+  clydeHands.near = 1.2; clydeHands.plain = true; clydeHands.take = 8;                                               // his left hand takes hold from further off than a hand takes a sword's handle: the clips only bring it near
 }
 const GUN = { near: 0.42, far: 2.52, half: 0.475, thick: 0.08, grip: 0.26, hold: 0.115, len: 2.6 };   // from his right hand: where the slab begins and ends; half its width and thickness; the rails either side of its middle, and off its face; to the ports' ends
 const FACE = { guard: 'front', stop: 'front' };                        // how its body is turned: lying flat (as it is carried, fired and swung), or its face to the front
 const Z1 = new THREE.Vector3(0, 0, 1);
-function gunStep(dt) {                                                 // the gun's own part in what he does: the page's, not the clips'
-  if (!CL.armed) return;                                               // thrown: it is its own thing until he has it again
+// --- Where it is (2026-11-20). The user, of the build before this: "it still falls apart when he jumps or dashes, it's not
+// consistent, the switches in poses and body movement and weapon position is so rapid and unnautral". Until now a pose said where
+// the slab pointed, so every change of pose threw 2.6 m of it from one place to another in a picture or two (measured: up to 9,000
+// degrees a second). Now it has a place of its own.
+// On the ground (LIE) it lies where it was last put: its far edge stays where it is and follows only as he pulls it, so it trails
+// him as he walks and stays where it is when he turns; his right arm is carried to its hilt, wherever that is about him.
+// In a blow, the guard and the air a pose says where it points, as before, but it starts from where it is: what is between the
+// two is kept and let go of over a time that fits how far it has to come (SWING), and from behind him it comes round his right.
+const LIE = new Set(['idle', 'walk', 'hurt', 'dig', 'dash', 'take']);
+const SWING = 9, YANK = 3.4;                                          // radians a second: the fastest a change of pose brings it round, and the fastest he turns while he has to haul it round with him
+const D2R = Math.PI / 180, PELVIS = 1.0;
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// his right hand's place for where it lies about him (degrees round from straight ahead, his left positive): forward, to his left, up, in the body's own measure
+const HOLD = [[-180, [-0.32, -0.21, 1.045]], [-90, [-0.08, -0.36, 1.07]], [0, [0.106, -0.227, 1.053]], [95, [0.17, -0.05, 1.12]], [125, [-0.30, -0.13, 1.08]], [180, [-0.32, -0.21, 1.045]]];
+const LIM = [95 * D2R, 125 * D2R];                                     // it cannot lie between these on his left: his own body is there. It is hauled round with him instead
+function holdAt(beta) {
+  const d = beta / D2R;
+  for (let i = 0; i < HOLD.length - 1; i++) if (d <= HOLD[i + 1][0]) {
+    const [a0, p0] = HOLD[i], [a1, p1] = HOLD[i + 1];
+    let u = Math.max(0, Math.min(1, (d - a0) / (a1 - a0))); u = u * u * (3 - 2 * u);
+    return p0.map((v, k) => v + (p1[k] - v) * u);
+  }
+  return HOLD[0][1];
+}
+function gunMode() {
+  if (PAIR.cross) return PAIR.cross.from === 'clyde' ? 'lie' : 'clip';  // a crossing: leaving, it is dragged after him; coming in, it is over his head as the clip has it
+  if (FACE[CL.state]) return 'front';
+  return LIE.has(CL.state) ? 'lie' : 'clip';
+}
+function gunStep(dt, live = dt) {                                     // the gun's own part in what he does: the page's, not the clips'. live: no time passes for it while the world holds
+  if (!CL.armed) return;
   const sw = clydeHands.sword, gun = clyde.gun, T = THREE, size = clyde.root.scale.x, k = Math.min(1, 18 * dt);
+  const up = new T.Vector3(0, 1, 0), f = dirOf(CL.yaw), left = dirOf(CL.yaw + Math.PI / 2), root = clyde.root.position;
+  const gs = sw.getWorldScale(new T.Vector3()).x;                       // how large the slab itself is drawn: it hangs from his hand, and his chest and arms were made larger (bulk), so it is larger than he is
+  const mode = gunMode(), face = mode === 'front' ? 'front' : 'flat', Lfar = GUN.far * gs;
+  const dirYP = (y, p) => new T.Vector3(Math.cos(y) * Math.cos(p), Math.sin(p), -Math.sin(y) * Math.cos(p));
+  const fresh = clyde.gdir == null || clyde.rearm;
+  if (mode === 'lie' && clyde.mode !== 'lie') {                         // it comes to lie the way it is pointing now (stood up, that is in front of him)
+    clyde.lie = fresh ? (clyde.lie ?? CL.yaw) : Math.abs(clyde.gp) < 1.2 ? clyde.gy : CL.yaw;
+    clyde.farP = null;
+  }
+  // On the ground: his hand goes to its hilt, wherever that is about him.
+  clyde.carryW = fresh ? (mode === 'lie' ? 1 : 0) : clyde.carryW + ((mode === 'lie' ? 1 : 0) - clyde.carryW) * Math.min(1, 10 * live);
   sw.updateWorldMatrix(true, false);
+  const axisClip = new T.Vector3(0, 0, -1).applyQuaternion(sw.getWorldQuaternion(new T.Quaternion()));   // where the clip has it pointing, before his arm is carried anywhere
+  if (clyde.carryW > 0.003 && clyde.lie != null) {
+    const h = holdAt(wrap(clyde.lie - CL.yaw)), w = clyde.carryW;
+    const low = Math.min(0.05, (world(clyde.bones.pelvis).y - root.y) / size - PELVIS);       // he is lower than he stands: so is his hand
+    const to = root.clone().addScaledVector(f, h[0] * size).addScaledVector(left, h[1] * size); to.y = root.y + (h[2] + low) * size;
+    const hand = clyde.bones.hand_r, Hn = hand.getWorldPosition(new T.Vector3()), Qh = hand.getWorldQuaternion(new T.Quaternion());
+    const want = dirYP(clyde.lie, -Math.asin(Math.min(1, Math.max(0.05, to.y) / Lfar)));
+    const Qw = new T.Quaternion().setFromUnitVectors(axisClip, want).multiply(Qh);                   // and his hand is turned to lie along it
+    clydeHands.carry('r', Hn.lerp(to, w), Qh.clone().slerp(Qw, w));
+    sw.updateWorldMatrix(true, false);
+  }
   const Qs = sw.getWorldQuaternion(new T.Quaternion()), inv = Qs.clone().invert(), at = sw.getWorldPosition(new T.Vector3());
-  const axis0 = new T.Vector3(0, 0, -1).applyQuaternion(Qs), up = new T.Vector3(0, 1, 0), f = dirOf(CL.yaw);
-  const face = FACE[CL.state] || 'flat';
-  // Where it points. A clip says, and two things are the gun's own: stood up, it stands on its ports with its hilt in the air
-  // (no wrist holds it so: the grip is a swivel), and his hands have it by the rails, as high on it as they are off the ground;
-  // and its far edge is never under the ground: where a pose points it lower than his hands allow, it lies there (at rest, always).
-  const axis = axis0.clone();
-  if (clyde.jolt > 0.02 && CL.state === 'walk') axis.addScaledVector(up, 0.11 * clyde.jolt * (axis0.dot(f) < 0 ? -1 : 1)).normalize();   // a footfall: its far end dips behind him, and comes back
-  let slide = 0, back = 0, grounded = false;
-  if (face === 'front') {
-    axis.copy(up).negate().addScaledVector(f, 0.10).normalize();
-    slide = Math.max(GUN.near + 0.2, Math.min(GUN.far - 0.2, GUN.len - at.y / size / -axis.y));
-    back = GUN.hold;
-  } else if (at.y > 0.25) {
-    const most = Math.asin(Math.min(1, at.y / size / Math.hypot(GUN.far, GUN.thick))) - Math.atan2(GUN.thick, GUN.far), flat = axis0.clone().setY(0), fl = flat.length();
-    grounded = fl > 0.2 && Math.atan2(-axis0.y, fl) > most;
-    if (grounded) axis.copy(flat.normalize()).multiplyScalar(Math.cos(most)).addScaledVector(up, -Math.sin(most));
+  const axis0 = new T.Vector3(0, 0, -1).applyQuaternion(Qs), hgt = Math.max(0.05, at.y);
+  // Where it should point: as a direction always (Tv), and as round (yt) and up-or-down (pt) when it can be said so.
+  let yt = null, pt = null, Tv;
+  if (mode === 'lie') {
+    const R = Math.sqrt(Math.max(0.04, Lfar * Lfar - hgt * hgt));
+    if (!clyde.farP) clyde.farP = new T.Vector3(at.x + Math.cos(clyde.lie) * R, 0, at.z - Math.sin(clyde.lie) * R);
+    const d = clyde.farP.clone().sub(at).setY(0);
+    if (d.lengthSq() > 1e-4) clyde.lie = yawOf(d);                     // its far edge stays where it is; the slab turns about it as his hand moves
+    const moved = clyde.rootWas && live > 0 ? root.clone().sub(clyde.rootWas).setY(0).length() / live : 0;
+    let b = wrap(clyde.lie - CL.yaw);
+    if (CL.state === 'dash' && CL.ram) clyde.lie = turn(clyde.lie, CL.yaw, 9 * live);          // driven before him: it is kept to the way he goes
+    else if (CL.state === 'walk' && moved > 0.6 && Math.abs(b) < 100 * D2R) clyde.lie -= 3.6 * Math.min(1, moved / TUNE.clydeSpeed) * live;   // walking toward it: he swings it out round his right side, and it falls in behind him
+    b = wrap(clyde.lie - CL.yaw);
+    if (b > LIM[0] && b < LIM[1]) clyde.lie = CL.yaw + (b < (LIM[0] + LIM[1]) / 2 ? LIM[0] : LIM[1]);   // against his own body: it is hauled round with him
+    clyde.beta = wrap(clyde.lie - CL.yaw);
+    const farWas = clyde.farP.clone();
+    clyde.farP.set(at.x + Math.cos(clyde.lie) * R, 0, at.z - Math.sin(clyde.lie) * R);
+    const slid = live > 0 ? farWas.distanceTo(clyde.farP) / live : 0;
+    if (slid > 0.8 && Math.random() < Math.min(0.9, slid / 7)) puff(clyde.farP.clone(), 0.6, 0.35);   // dragged: its far edge over the ground
+    yt = clyde.lie; pt = -Math.asin(Math.min(1, hgt / Lfar)); Tv = dirYP(yt, pt);
+  } else if (mode === 'front') {
+    yt = CL.yaw; pt = -1.471; Tv = dirYP(yt, pt);                       // stood on its ports with its hilt in the air, tipped a little at the man
+  } else {
+    const c = clipDir(clyde.cur, clyde.curT);                           // as the clip itself has it (not the pose he is still changing out of), about the way he will be facing (he may still be turning to it)
+    Tv = c ? c.applyAxisAngle(up, CL.face ?? CL.yaw) : axisClip.clone();
+    if (Math.hypot(Tv.x, Tv.z) > 0.3) { yt = yawOf(Tv); pt = Math.asin(Tv.y); }
   }
-  if (grounded && !clyde.grounded && clyde.wasUp > 0.25 && PAIR.who === 'clyde') {   // and coming down onto the ground from high enough is heard and seen
+  clyde.rootWas = root.clone();
+  // From where it is: what is between that and where it should be is kept, and let go of.
+  const key = mode + (mode === 'clip' ? ':' + clyde.cur : ''), G = clyde.gdir;
+  if (fresh || !G) { clyde.off = null; clyde.rearm = false; }
+  else if (key !== clyde.modeKey) {
+    const rate = mode === 'lie' ? 6 : mode === 'front' ? 8 : clyde.mode === 'front' ? 7 : SWING, least0 = mode === 'lie' ? 0.12 : 0.07, fall = mode === 'lie';
+    if (yt != null && Math.hypot(G.x, G.z) > 0.3) {
+      let oy = wrap(yawOf(G) - yt); if (oy > LIM[1]) oy -= 2 * Math.PI;   // from behind him it comes round his right side
+      const gp0 = Math.asin(G.y), op = gp0 - pt;
+      clyde.off = { yp: true, y: oy, p: op, t: 0, k: 1, fall, dur: Math.max(least0, Math.min(0.4, Math.hypot(oy * Math.cos((gp0 + pt) / 2), op) / rate)) };
+    } else clyde.off = { yp: false, q: new T.Quaternion().setFromUnitVectors(Tv, G), t: 0, k: 1, fall, dur: Math.max(least0, Math.min(0.4, Tv.angleTo(G) / rate)) };
+  }
+  clyde.modeKey = key; clyde.mode = mode;
+  let axis = Tv.clone();
+  const o = clyde.off;
+  if (o) {
+    o.t += live;
+    const u = Math.min(1, o.t / o.dur), base = o.fall ? 1 - u * u : 1 - u * u * (3 - 2 * u);   // let down onto the ground, it gathers speed as it falls
+    if (u >= 1 || base <= 0) clyde.off = null;
+    else {
+      if (o.yp && yt == null) { o.yp = false; o.q = new T.Quaternion().setFromUnitVectors(Tv, G); o.k = 1 / base; }   // the clip is taking it over the top, where "round" means nothing: what is left is kept as a plain turn
+      const w = base * o.k;
+      axis = o.yp ? dirYP(yt + o.y * w, pt + o.p * w) : Tv.clone().applyQuaternion(new T.Quaternion().slerp(o.q, w));
+    }
+  }
+  // Stood up, his hands have it by the rails, as high on it as they are off the ground; and its far edge is never under the ground.
+  const pitch0 = Math.asin(Math.max(-1, Math.min(1, axis.y)));
+  let slide = 0, back = 0;
+  const onPorts = GUN.len - hgt / gs / Math.max(0.2, Math.sin(-pitch0));       // how far up it his hands are when its ports are on the ground at this lean
+  if (face === 'front') { back = GUN.hold; clyde.slide = Math.max(0, Math.min(GUN.far - 0.2, onPorts)); }   // (not eased: it is as far up it as keeps its ports on the ground, at every lean on the way up)
+  else clyde.slide = Math.max(0, Math.min(clyde.slide, onPorts));               // let down from standing, his hands come down it to the hilt only as fast as it falls: its ports stay on the ground
+  clyde.back += (back - clyde.back) * k;
+  const reach = ((face === 'front' || clyde.slide > 0.01 ? GUN.len : GUN.far) - clyde.slide) * gs, least = -Math.asin(Math.min(1, hgt / reach));
+  const grounded = !CL.air && pitch0 <= least + 0.012;
+  if (pitch0 < least && !CL.air) axis = dirYP(Math.hypot(axis.x, axis.z) > 0.05 ? yawOf(axis) : (yt ?? CL.yaw), least);
+  const farY = hgt + reach * axis.y;
+  if (grounded && !clyde.grounded && clyde.wasUp > 0.4 && PAIR.who === 'clyde' && live > 0) {   // coming down onto the ground from high enough is heard and seen
     sound.thud(0.8); S.shake = Math.max(S.shake, 0.06);
-    const m = muzzle().setY(0); for (let j = 0; j < 4; j++) puff(m.clone().add(new T.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5)), 0.9, 0.5);
+    const m = at.clone().addScaledVector(axis, reach).setY(0); for (let j = 0; j < 4; j++) puff(m.clone().add(new T.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5)), 0.9, 0.5);
   }
-  clyde.wasUp = grounded ? 0 : Math.max(clyde.wasUp || 0, axis0.y + 0.55);
-  clyde.grounded = grounded;
-  const to = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, -1), axis.applyQuaternion(inv).normalize());
-  if (grounded) clyde.fix.copy(to); else clyde.fix.slerp(to, k);     // the ground is not eased into: it is there
-  clyde.slide += (slide - clyde.slide) * k; clyde.back += (back - clyde.back) * k;
-  // Which way its body is turned about that line: flat (its width level), or its face to the front (its width across him).
+  clyde.wasUp = grounded ? 0 : Math.max(clyde.wasUp || 0, farY);
+  clyde.grounded = grounded; clyde.gdir = axis.clone(); clyde.gp = Math.asin(Math.max(-1, Math.min(1, axis.y)));
+  if (Math.hypot(axis.x, axis.z) > 0.05) clyde.gy = yawOf(axis); else clyde.gy ??= CL.yaw;
+  clyde.fix.setFromUnitVectors(new T.Vector3(0, 0, -1), axis.clone().applyQuaternion(inv).normalize());
+  // Which way its body is turned about that line: its width is always level. Lying, that is flat on the ground; stood up, it is
+  // across him. One rule for both, so it does not roll on its way up or down (a door let fall lands on its face).
   const Qf = Qs.clone().multiply(clyde.fix), line = new T.Vector3(0, 0, -1).applyQuaternion(Qf);
-  const want = face === 'flat' ? new T.Vector3().crossVectors(up, line) : new T.Vector3(f.z, 0, -f.x);
+  const want = new T.Vector3().crossVectors(up, line);
+  if (want.lengthSq() < 0.004) want.set(f.z, 0, -f.x);
   want.addScaledVector(line, -want.dot(line));
   if (want.lengthSq() > 1e-3) {
-    const w = want.normalize().applyQuaternion(Qf.clone().invert());
-    let d = Math.atan2(-w.x, w.y) - clyde.roll;
+    const w2 = want.normalize().applyQuaternion(Qf.clone().invert());
+    let d = Math.atan2(-w2.x, w2.y) - clyde.roll;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     if (Math.abs(d) > Math.PI / 2) d -= Math.sign(d) * Math.PI;      // it is the same slab either way up: the nearer of the two
-    clyde.roll += d * k;
+    clyde.roll += d;                                                 // (kept level exactly: a slab that lags as it is swung round puts a corner in the ground)
   }
   gun.quaternion.copy(clyde.fix).multiply(new T.Quaternion().setFromAxisAngle(Z1, clyde.roll));
   // Where his hands have it: by the hilt, or (stood up) by the rails on the face toward him.
@@ -421,14 +538,14 @@ function gunStep(dt) {                                                 // the gu
   gun.position.copy(b).applyQuaternion(gun.quaternion).negate();
   clyde.rail.at.set(b.x, 0.14, b.z + 0.035);                           // beside his right hand, as near as his short arms reach
   clydeHands.handle = face === 'front' ? clyde.rail : null;           // his left hand: on a rail beside his right, or on the hilt below it as on a sword's
-  if (face !== 'front' && !CL.air) for (let pass = 0; pass < 2; pass++) {   // whatever way it is turned just now, no corner of its far edge is under the ground
+  if (!CL.air) for (let pass = 0; pass < 2; pass++) {                  // whatever way it is turned just now, no corner of its far edge is under the ground
     gun.updateWorldMatrix(true, false);
     let low = 9;
-    for (const y of [-GUN.half, GUN.half]) for (const x of [-GUN.thick, GUN.thick]) low = Math.min(low, new T.Vector3(x, y, -GUN.far).applyMatrix4(gun.matrixWorld).y);
+    for (const y of [-GUN.half, GUN.half]) for (const x of [-0.12, 0.12]) for (const z of [-GUN.far, -GUN.len]) low = Math.min(low, new T.Vector3(x, y, z).applyMatrix4(gun.matrixWorld).y);   // (its ports are rounder than it is thick, and stand out past its end)
     if (low > -0.004) break;
     const now = new T.Vector3(0, 0, -1).applyQuaternion(clyde.fix).applyQuaternion(Qs), across = new T.Vector3().crossVectors(now, up);
     if (across.lengthSq() < 1e-4) break;
-    const lift = new T.Quaternion().setFromAxisAngle(across.normalize(), Math.asin(Math.min(1, -low / (GUN.far * size))));
+    const lift = new T.Quaternion().setFromAxisAngle(across.normalize(), Math.asin(Math.min(1, -low / Math.max(0.4, (GUN.far - clyde.slide) * gs))));
     clyde.fix.premultiply(inv.clone().multiply(lift).multiply(Qs));
     gun.quaternion.copy(clyde.fix).multiply(new T.Quaternion().setFromAxisAngle(Z1, clyde.roll));
     gun.position.copy(b).applyQuaternion(gun.quaternion).negate();
@@ -442,11 +559,11 @@ function muzzle(back = 0) {                                             // the g
 // --- thrown: it leaves his hands, goes through whoever is in its way, and lies where it lands until he walks to it ---------------
 const TH = { vel: new THREE.Vector3(), t: 0, landed: true, hit: new Set() };
 function throwGun() {
-  const gun = clyde.gun, f = dirOf(CL.yaw);
+  const gun = clyde.gun, f = dirOf(CL.yaw), big = gun.getWorldScale(new THREE.Vector3()).x;   // as large in the air as it was in his hand
   scene.attach(gun);
   gun.position.copy(clyde.root.position).addScaledVector(f, 0.9).setY(1.15);
   gun.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), f).multiply(new THREE.Quaternion().setFromAxisAngle(Z1, Math.PI / 2));   // flat, ports first
-  gun.scale.setScalar(clyde.root.scale.x);
+  gun.scale.setScalar(big);
   TH.vel.copy(f).multiplyScalar(21); TH.t = 0; TH.landed = false; TH.hit.clear();
   CL.armed = false; CL.charged = false; CL.rock = false; clydeHands.handle = null;
   sound.whoosh(1.6); sound.spin(1.2); S.shake = 0.2;
@@ -478,12 +595,15 @@ function gunFlies(dt) {
   } else if (PAIR.who === 'clyde' && !PAIR.cross && !CL.air && clyde.root.position.distanceTo(middle().setY(0)) < 2.0) takeGun(true);
   bind(was);
 }
-function takeGun(seen) {                                                // it is in his hands again
+function takeGun(seen) {                                                // it is in his hands again, lying the way it lay
   const gun = clyde.gun;
+  gun.updateWorldMatrix(true, false);
+  const mid = new THREE.Vector3(0, 0, -(GUN.near + GUN.far) / 2).applyMatrix4(gun.matrixWorld).sub(clyde.root.position).setY(0);
+  clyde.lie = seen && mid.lengthSq() > 0.01 ? yawOf(mid) : CL.yaw; clyde.rearm = true; clyde.mode = null; clyde.farP = null;
   clydeHands.sword.add(gun);
   gun.position.set(0, 0, 0); gun.quaternion.identity(); gun.scale.setScalar(1);
   CL.armed = true; TH.landed = true;
-  if (seen) { clydeEnter('land', 'c_land', 0.06); sound.thud(0.9); say('He has it again.'); }
+  if (seen) { clydeEnter('take', 'c_land', 0.12); sound.thud(0.9); say('He has it again.'); }
 }
 function splitHead(A) {                                                // each mesh in two: what the head carries, and the rest
   const head = A.bones.head, headBones = new Set();
@@ -547,7 +667,7 @@ async function boot() {
   });
   bind(enemies[0]);
   if (c) {                                                            // Clyde: his own body from the jam when it is there; else Vee's, made broader, stands in
-    clyde = new Actor(c[0].scene); clyde.own = c[1];
+    clyde = new Actor(c[0].scene); clyde.own = c[1]; clyde.multi = true;
     clyde.k = clyde.pelvisY / REF_Y;
     clyde.root.scale.setScalar(clyde.own ? 1.12 : 1.16);               // the jam's Clyde is a slim man in a coat: a little larger here, to be the heavy one of the two
     clyde.root.updateMatrixWorld(true);
@@ -614,6 +734,8 @@ async function boot() {
     }
     her.add('kneel', clipOf.him_kneel); meta.kneel = { ...meta.him_kneel, name: 'kneel' };
     bulk(clyde);                                                      // after his gaits are fitted: fitting puts a body back as it was made
+    for (const n of ['c_blast', 'c_blast_d', 'c_swing', 'c_swing_d', 'c_air', 'c_air_d', 'c_land', 'c_plunge']) dirTab[n] = dirTable(n);   // (read once: in a blow the slab goes by the clip itself, not by a pose still changing over)
+    yawTab.c_blast_d = yawsOf(dirTab.c_blast_d);
   }
   document.getElementById('load').remove();
   enter('idle', 0);
@@ -703,7 +825,7 @@ function handStep(dt) {
   hands.oneHand = ['run', 'stop', 'backstep', 'jump', 'land', 'dash', 'slide'].includes(S.state);   // a real run brings her hands near each other; that is not a two-handed hold
   hands.update(dt, FREE_HAND[her.cur] || 'relax');
   for (const e of enemies) if (e.F.state !== 'gone') e.hands.update(dt, 'relax', e.F.sw || e.F.state === 'dead' || e.F.state === 'out' ? 'relax' : null);
-  if (clydeHands) { clydeHands.after = () => gunStep(dt); clydeHands.oneHand = !CL.armed || ['dash', 'walk', 'throw', 'punch'].includes(CL.state) || clyde.cur === 'c_wait'; clydeHands.update(dt, CL.armed ? 'cup' : 'cup'); }
+  if (clydeHands) { clydeHands.after = () => gunStep(dt, S.hitstop > 0 ? 0 : dt); clydeHands.oneHand = !CL.armed || ['throw', 'punch'].includes(CL.state) || (clyde.mode === 'lie' && Math.abs(clyde.beta ?? 0) > 1.15) || clyde.cur === 'c_dash' || (clyde.cur === 'c_air_d' && clyde.curT < 0.3); clydeHands.update(dt, CL.armed ? 'cup' : 'cup'); }
 }
 let spineWas = null;                                                // the spine as the clip left it: the player only rewrites a bone when the clip moves it
 function leanUndo() { if (spineWas) { her.bones.spine_01.quaternion.copy(spineWas); spineWas = null; } }
@@ -1361,6 +1483,7 @@ function pairReset() {
   CL.vel.set(0, 0, 0); CL.yaw = Math.PI * 0.5; CL.cool = 0; CL.y = 0; CL.vy = 0; CL.air = false; CL.stop = 0; CL.want = null; CL.rock = false;
   if (!CL.armed) takeGun(false);
   clyde.root.position.set(-3, 0, 5.5);
+  CL.face = null; CL.ram = false; clyde.lie = CL.yaw; clyde.rearm = true; clyde.mode = null; clyde.farP = null;
   clydeEnter('idle', 'c_idle', 0.1);
   restart();
 }
@@ -1460,7 +1583,7 @@ function clydeStruck() {                                               // the ma
   S.hitstop = 0.07; S.shake = 0.2; sound.hit(1.0);
   bleed(world(clyde.bones.spine_03), 12, from, 3, 0.6, 0.5);
   CL.vel.copy(from).multiplyScalar(2.5);
-  if (CL.state !== 'blast') clydeEnter('hurt', 'c_hurt', 0.03);         // he takes it and keeps going: a blast already begun still fires
+  if (CL.state !== 'blast') clydeEnter('hurt', 'c_hurt', 0.12);         // he takes it and keeps going: a blast already begun still fires
 }
 function punch() {                                                     // a fist the size of a head: a man on his feet reels, a man who is down is ended. It guards nothing
   const was = cur, f = dirOf(CL.yaw);
@@ -1500,7 +1623,7 @@ function swing() {                                                     // the gu
   bind(was);
 }
 function meteor(big) {                                                 // he comes down: from high enough, the landing is a blow all round him
-  clydeEnter('land', 'c_land', 0.03);
+  clydeEnter('land', 'c_land', 0.05);
   CL.vel.multiplyScalar(0.3);
   if (!big) { sound.thud(0.8); return; }
   S.shake = 0.35; S.fovKick = 1; sound.slam();
@@ -1515,25 +1638,71 @@ function meteor(big) {                                                 // he com
 }
 function clydeFoot(s) {
   const k = Math.min(1, CL.vel.length() / TUNE.clydeSpeed), at = world(clyde.bones['foot_' + s]).setY(0);
-  clyde.jolt = 1;
   for (let j = 0; j < 3; j++) puff(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0, (Math.random() - 0.5) * 0.4)), 0.7 * k, 0.35);
   if (PAIR.who !== 'clyde') return;
   sound.thud(0.45 * k); S.shake = Math.max(S.shake, 0.045 * k);
+}
+const slabYaw = () => (!CL.armed ? CL.yaw : clyde.mode === 'lie' && clyde.lie != null ? clyde.lie : clyde.gy != null && Math.abs(clyde.gp) < 1.2 ? clyde.gy : CL.yaw);   // which way the slab points now, seen from above
+const fromB = (yaw) => { let b = wrap(slabYaw() - yaw); if (b > LIM[1]) b -= 2 * Math.PI; return b; };   // where it lies about him once he faces that way: 0 ahead, below 0 round his right side (from behind him on his left, the long way)
+function clydeIdle() {                                                 // how he stands: over it when it lies in front of him; else as he stopped, with it behind or beside him
+  if (!CL.armed) return 'c_idle';
+  return Math.abs(wrap(slabYaw() - CL.yaw)) > (clyde.cur === 'c_wait' ? 0.85 : 1.1) ? 'c_wait' : 'c_idle';
+}
+const crosses = (lo, hi, lim) => lim + 2 * Math.PI * Math.ceil((lo - lim) / (2 * Math.PI) + 1e-9) < hi;
+function clydeTurn(want, rate, dt) {                                   // he turns. With the slab against him on his left he has to haul it round with him, and that is slower
+  let d = wrap(want - CL.yaw), most = rate * dt;
+  if (CL.armed && clyde.mode === 'lie' && clyde.lie != null) {
+    const b = wrap(clyde.lie - CL.yaw), hits = (dd) => (dd > 0 ? crosses(b - dd, b, LIM[1]) : crosses(b, b - dd, LIM[0]));
+    if (Math.abs(d) > 2.6) { const other = d > 0 ? d - 2 * Math.PI : d + 2 * Math.PI; if (hits(d) && !hits(other)) d = other; }   // right about: the way that keeps it on his right
+    if ((d > 0 && b >= LIM[1] - 0.02 && b < LIM[1] + 0.16) || (d < 0 && b > LIM[0] - 0.16 && b <= LIM[0] + 0.02)) most = Math.min(most, YANK * dt);
+  }
+  CL.yaw += Math.sign(d) * Math.min(Math.abs(d), most);
+}
+const yawTab = {}, dirTab = {};
+function dirTable(name) {                                              // where a clip has the slab pointing, picture by picture, about him (as if he faced along x)
+  const A = clyde, m = meta[name], out = [];
+  for (const n in A.actions) A.actions[n].setEffectiveWeight(0);
+  A.actions[name].setEffectiveWeight(1);
+  for (let i = 0; i < m.frames; i++) {
+    A.actions[name].time = i / m.fps; A.mixer.update(0);
+    clydeHands.r.turnWrist(1); A.root.updateMatrixWorld(true);
+    out.push(new THREE.Vector3(0, 0, -1).transformDirection(clydeHands.sword.matrixWorld).applyAxisAngle(new THREE.Vector3(0, 1, 0), -A.root.rotation.y));
+    clydeHands.r.undo();
+  }
+  A.actions[name].setEffectiveWeight(0);
+  return out;
+}
+function clipDir(name, t) {
+  const tab = dirTab[name];
+  if (!tab) return null;
+  const x = Math.max(0, Math.min(tab.length - 1, clyde.clock(name, t) * meta[name].fps)), i = Math.floor(x), j = Math.min(tab.length - 1, i + 1);
+  return tab[i].clone().lerp(tab[j], x - i).normalize();
+}
+const yawsOf = (tab) => { let last = null; return tab.map((d) => { const y = Math.atan2(-d.z, d.x); return (last = last == null ? (y > LIM[1] ? y - 2 * Math.PI : y) : last + wrap(y - last)); }); };   // round from straight ahead, his left above 0; what begins behind him counted round his right
+function startAt(name, b) {                                            // the picture of a clip that begins at the drag at which it has the slab where it lies now: from beside him there is less of it to do
+  const tab = yawTab[name], last = Math.max(0, meta[name].marks.hit - 9);
+  let i = 0;
+  while (i < last && tab[i] < b - 0.06) i++;
+  return i / meta[name].fps;
 }
 function clydeStep(dt, input, mv) {                                    // Clyde in your hands: heavy on his feet, thrown about by his own gun
   CL.t += dt; CL.cool = Math.max(0, CL.cool - dt); CL.stop = Math.max(0, CL.stop - dt); CL.dashCool = Math.max(0, CL.dashCool - dt);
   const gait = meta[clyde.cur]?.real;                                   // a gait from real strides: its legs keep pace with the ground (he is drawn a tenth larger than the stride was made)
   clyde.curT += dt * (gait ? Math.min(1.5, Math.max(0.45, CL.vel.length() / (meta[clyde.cur].play.speed * clyde.root.scale.x))) : 1);
-  const to = toFoeFrom(clyde.root), free = PAIR.open <= 0, f = dirOf(CL.yaw), moving = mv.lengthSq() > 0.04;
+  const to = toFoeFrom(clyde.root), free = PAIR.open <= 0, moving = mv.lengthSq() > 0.04;
+  if (CL.face != null) {                                                // he turns to what he is doing over a few pictures, not in one
+    const d = wrap(CL.face - CL.yaw), most = (CL.state === 'dash' ? 14 : 22) * dt;
+    CL.yaw += Math.sign(d) * Math.min(Math.abs(d), most);
+    if (Math.abs(d) <= most) CL.face = null;
+  }
+  const f = dirOf(CL.yaw);
   let drive = false;
   CL.guard = false;
-  const dragged = clyde.cur === 'c_walk' || clyde.cur === 'c_wait';   // it is behind him (he walked, and has done nothing since): a blow from here has to bring it round first
   CL.foot ||= { l: 1, r: 1 };
-  if (gait && clyde.cur === 'c_walk') {                                 // each foot of his walk coming down is heard and seen, and what is on his shoulder feels it
+  if (gait && clyde.cur === 'c_walk') {                                 // each foot of his walk coming down is heard and seen
     const m = meta.c_walk, fr = Math.floor(clyde.clock('c_walk', clyde.curT) * m.fps) % (m.frames - 1);
     for (const s of 'lr') { const on = m.contact[s][fr]; if (on && !CL.foot[s]) clydeFoot(s); CL.foot[s] = on; }
   }
-  clyde.jolt = (clyde.jolt || 0) * Math.exp(-9 * dt);
   for (const k of ['attack', 'slide', 'jump', 'back']) if (input[k]) CL.want = { k, t: 0.5 };   // a press is kept through whatever he is in the middle of (a landing, a blow taken, the end of a blast), for half a second
   if (CL.want && (CL.want.t -= dt) <= 0) CL.want = null;
   const act = (k) => !!CL.want && CL.want.k === k && !(CL.want = null);   // true once: the press is spent
@@ -1541,9 +1710,9 @@ function clydeStep(dt, input, mv) {                                    // Clyde 
   gunFlies(dt);
   if (!CL.armed && CL.want && CL.want.k !== 'attack') { CL.want = null; say('No gun: fists only. Walk to it.'); }   // a press is answered, even when the answer is no
   if (!CL.armed && (input.dig || input.hurl || input.parry)) say('No gun: fists only. Walk to it.');
-  if (CL.state === 'dig') {                                             // E: he drives it into the ground and it comes up full
+  if (CL.state === 'dig') {                                             // E: he drives it into the ground where it lies, and it comes up full
     if (!CL.did && CL.t >= 0.2) { CL.did = true; CL.rock = true; CL.charged = false; sound.slam(); S.shake = 0.25; const m = muzzle().setY(0); for (let j = 0; j < 9; j++) puff(m.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 0, (Math.random() - 0.5) * 1.2)), 1.2, 0.6); say('Loaded with ground: the next blast is one heavy shot.'); }
-    if (CL.t > 0.5) clydeEnter('idle', 'c_idle', 0.25);
+    if (CL.t > 0.5) clydeEnter('idle', clydeIdle(), 0.25);
   } else if (CL.state === 'throw') {                                    // Q: wound up and let go
     if (!CL.did && clyde.curT >= timeOfMark(clyde.cur, 'hit') - 1 / 60) { CL.did = true; throwGun(); }
     if (clyde.done()) clydeEnter('idle', 'c_idle', 0.15);
@@ -1555,70 +1724,73 @@ function clydeStep(dt, input, mv) {                                    // Clyde 
     if (moving) { CL.vel.lerp(mv.clone().multiplyScalar(TUNE.clydeSpeed * 1.7), Math.min(1, 2.5 * dt)); CL.yaw = turn(CL.yaw, yawOf(mv), 5 * dt); }
     drive = true;
     if (CL.y <= 0 && CL.vy < 0) { CL.y = 0; CL.vy = 0; CL.air = false; meteor(CL.fell > 1.2); }
-  } else if (CL.state === 'hurt') { if (clyde.done()) clydeEnter('idle', 'c_idle', 0.15); }
-  else if (CL.state === 'stop') { if (CL.t > 0.3) clydeEnter('idle', 'c_idle', 0.2); }
-  else if (CL.state === 'arrive' || CL.state === 'land') { if (CL.t > 0.45) clydeEnter('idle', 'c_idle', 0.25); }
+  } else if (CL.state === 'hurt') { if (clyde.done()) clydeEnter('idle', clydeIdle(), 0.2); }
+  else if (CL.state === 'stop') { if (CL.t > 0.3) clydeEnter('idle', clydeIdle(), 0.2); }
+  else if (CL.state === 'arrive' || CL.state === 'land' || CL.state === 'take') { if (CL.t > 0.45) clydeEnter('idle', clydeIdle(), 0.25); }
   else if (CL.state === 'blast') {
     if (!CL.fired && clyde.curT >= timeOfMark(clyde.cur, 'hit') - 1 / 60) { CL.fired = true; blast(); }   // the picture the kick is on him
-    if (clyde.done()) clydeEnter('idle', 'c_idle', 0.12);
+    if (clyde.done()) clydeEnter('idle', clydeIdle(), 0.15);
   } else if (CL.state === 'swing') {
     if (!CL.fired && clyde.curT >= timeOfMark(clyde.cur, 'hit') - 1 / 60) { CL.fired = true; swing(); }
-    if (clyde.done()) clydeEnter('idle', 'c_idle', 0.15);
+    if (clyde.done()) clydeEnter('idle', clydeIdle(), 0.18);
   } else if (CL.state === 'dash') {
     drive = true; CL.vel.multiplyScalar(Math.max(0, 1 - 5 * dt));
-    if (CL.t > 0.3) clydeEnter('idle', 'c_idle', 0.18);
+    if (CL.t > 0.3) { clydeEnter('idle', clydeIdle(), 0.22); CL.ram = false; }
   } else if (!CL.armed) {                                               // without it: he walks, and he hits
-    if (free && wants('attack') && act('attack')) { if (to.length() < 5 && !gone()) CL.yaw = yawOf(to); CL.did = false; clydeEnter('punch', 'c_stop', 0.03); }
+    if (free && wants('attack') && act('attack')) { if (to.length() < 5 && !gone()) CL.face = yawOf(to); CL.did = false; clydeEnter('punch', 'c_stop', 0.05); }
     else {
       if (moving) { drive = true; CL.yaw = turn(CL.yaw, yawOf(mv), 9 * dt); CL.vel.lerp(mv.clone().multiplyScalar(TUNE.clydeSpeed * 1.15), Math.min(1, 10 * dt)); }
       const st = drive ? 'walk' : 'idle', clip = drive ? 'c_walk' : 'c_idle';
       if (CL.state !== st || clyde.cur !== clip) clydeEnter(st, clip, 0.18);
     }
-  } else if (free && input.dig) {                                       // E: dig up a load
-    CL.did = false; CL.vel.multiplyScalar(0.2); clydeEnter('dig', 'c_land', 0.05);
+  } else if (free && input.dig) {                                       // E: dig up a load, where it lies
+    CL.did = false; CL.vel.multiplyScalar(0.2); clydeEnter('dig', 'c_land', 0.1);
   } else if (free && input.hurl) {                                      // Q: throw it
-    if (to.length() < 14 && !gone()) CL.yaw = yawOf(to);
-    CL.did = false; CL.vel.multiplyScalar(0.2); clydeEnter('throw', dragged ? 'c_swing_d' : 'c_swing', 0.05);
-  } else if (free && CL.cool <= 0 && wants('attack') && act('attack')) {   // the blast
-    if (to.length() < 9 && !gone()) CL.yaw = yawOf(to);                 // he turns to the man, as she does
-    CL.fired = false; CL.dropped = false; CL.cool = TUNE.blastCool;
-    clydeEnter('blast', dragged ? 'c_blast_d' : 'c_blast', dragged ? 0.08 : 0.04);
+    if (to.length() < 14 && !gone()) CL.face = yawOf(to);
+    CL.did = false; CL.vel.multiplyScalar(0.2); clydeEnter('throw', fromB(CL.face ?? CL.yaw) > -0.9 ? 'c_swing' : 'c_swing_d', 0.08);
+  } else if (free && CL.cool <= 0 && wants('attack') && act('attack')) {   // the blast, from where the slab lies
+    const aim = to.length() < 9 && !gone() ? yawOf(to) : CL.yaw, b = fromB(aim);   // he turns to the man, as she does. The slab does not turn with him: turned to face it he can fire at once, and from behind him it has to be hauled round first
+    CL.face = aim; CL.fired = false; CL.dropped = false; CL.cool = TUNE.blastCool;
+    if (b > -0.9) clydeEnter('blast', 'c_blast', 0.1);
+    else clydeEnter('blast', 'c_blast_d', 0.1, startAt('c_blast_d', b));
   } else if (free && wants('slide') && act('slide')) {                 // C: the gun swung all round him
     CL.fired = false; CL.vel.multiplyScalar(0.3);
-    clydeEnter('swing', dragged ? 'c_swing_d' : 'c_swing', 0.05);
-  } else if (free && wants('jump') && act('jump')) {                   // Space: a blast at the ground throws him up
+    clydeEnter('swing', fromB(CL.yaw) > -0.9 ? 'c_swing' : 'c_swing_d', 0.08);
+  } else if (free && wants('jump') && act('jump')) {                   // Space: a blast at the ground throws him up, from where the slab lies; in the air he hauls it over his head and comes down with it
     CL.air = true; CL.vy = 10; CL.y = 0.01; CL.fell = 0;
     if (moving) CL.vel.copy(mv).multiplyScalar(TUNE.clydeSpeed * 1.8);
     sound.blast(0.75); S.shake = 0.2; S.fovKick = 0.6;
     for (let k = 0; k < 8; k++) puff(clyde.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6, 0, (Math.random() - 0.5) * 1.6)), 1.2, 0.6);
-    clydeEnter('jump', 'c_air', 0.03);
+    clydeEnter('jump', Math.abs(wrap(slabYaw() - CL.yaw)) < 1.2 ? 'c_air' : 'c_air_d', 0.07);
     drive = true;
-  } else if (free && CL.dashCool <= 0 && wants('back') && act('back')) {   // Shift: a blast behind him throws him along
+  } else if (free && CL.dashCool <= 0 && wants('back') && act('back')) {   // Shift: thrown along. The slab stays as it lies: behind the way he goes it comes after him, ahead of it he drives it before him
     const dir = moving ? mv.clone().normalize() : f;
-    CL.yaw = yawOf(dir); CL.vel.copy(dir).multiplyScalar(16); CL.dashCool = 0.7;
+    const bd = wrap(slabYaw() - yawOf(dir));                            // where the slab will lie about him once he faces the way he is thrown
+    CL.ram = bd > -1.3 && bd < LIM[1] + 0.04;                           // ahead of him, or on his left where it cannot come round behind him: he drives it before him. Else it comes after him
+    CL.face = yawOf(dir); CL.vel.copy(dir).multiplyScalar(16); CL.dashCool = 0.7;
     sound.blast(0.65); S.shake = 0.18;
     for (let k = 0; k < 6; k++) puff(clyde.root.position.clone().addScaledVector(dir, -0.5 - 0.5 * k), 1.1, 0.6);
-    clydeEnter('dash', 'c_dash', 0.05);
+    clydeEnter('dash', CL.ram ? 'c_ram' : 'c_dash', 0.08);
     drive = true;
   } else {
     if (free && input.parry) CL.stop = TUNE.stopWindow;                 // K, pressed as the blow lands: the stop. Held: the guard
     CL.guard = free && input.guard;
     if (moving) {
       drive = true;
-      CL.yaw = turn(CL.yaw, yawOf(mv), 9 * dt);
+      clydeTurn(yawOf(mv), 6.5, dt);
       CL.vel.lerp(mv.clone().multiplyScalar(CL.guard ? 1.3 : TUNE.clydeSpeed), Math.min(1, (CL.guard ? 10 : 4.5) * dt));   // he gathers way as a weight does
     }
-    const st = CL.guard ? 'guard' : drive ? 'walk' : 'idle', clip = CL.guard ? (drive ? 'c_shuffle' : 'c_guard') : drive ? 'c_walk' : dragged ? 'c_wait' : 'c_idle';
+    const st = CL.guard ? 'guard' : drive ? 'walk' : 'idle', clip = CL.guard ? (drive ? 'c_shuffle' : 'c_guard') : drive ? 'c_walk' : clydeIdle();
     if (CL.state !== st || clyde.cur !== clip) {
-      if (st === 'guard' && CL.state !== 'guard') CL.plant = 0.1;        // the gun is coming up onto its heel
-      clydeEnter(st, clip, st === 'guard' ? 0.09 : CL.state === 'guard' ? 0.14 : st === 'walk' && !dragged ? 0.32 : clip === 'c_wait' ? 0.28 : 0.18);   // (setting off from where it lay in front of him, it comes round behind him as he goes)
+      const near = Math.abs(wrap(slabYaw() - CL.yaw)) < 0.9;             // the slab is in front of him already
+      if (st === 'guard' && CL.state !== 'guard') CL.plant = near ? 0.1 : 0.2;   // the gun is coming up onto its heel
+      clydeEnter(st, clip, st === 'guard' ? (CL.state === 'guard' ? 0.12 : near ? 0.09 : 0.2) : CL.state === 'guard' ? 0.16 : 0.26);
     }
     if (CL.plant > 0 && (CL.plant -= dt) <= 0) { sound.thud(0.9); S.shake = Math.max(S.shake, 0.08); for (let k = 0; k < 5; k++) puff(clyde.root.position.clone().addScaledVector(f, 0.55).add(new THREE.Vector3((Math.random() - 0.5) * 0.7, 0, (Math.random() - 0.5) * 0.7)), 0.9, 0.5); }   // and it is down
   }
   if (!drive) CL.vel.multiplyScalar(Math.max(0, 1 - 9 * dt));
   if (CL.state === 'blast' && CL.vel.lengthSq() > 1 && Math.random() < 0.6) puff(clyde.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0, (Math.random() - 0.5) * 0.4)), 0.7, 0.4);   // the kick drives him back on his planted feet: they skid
-  if (CL.guard && drive && Math.random() < 0.25) puff(clyde.root.position.clone().addScaledVector(f, 0.55), 0.5, 0.3);
-  if (CL.state === 'walk' && CL.armed && clyde.grounded && Math.random() < 0.5) puff(muzzle().setY(0), 0.6, 0.35);   // dragged behind him: its far edge on the ground   // the gun's heel dragged over the ground
+  if (CL.guard && drive && Math.random() < 0.25) puff(clyde.root.position.clone().addScaledVector(f, 0.55), 0.5, 0.3);   // the gun's heel dragged over the ground
   clyde.root.position.addScaledVector(CL.vel, dt);
   clyde.root.position.y = CL.y;
   for (const e of enemies) {                                           // he does not walk through any of them
@@ -1636,9 +1808,10 @@ function crossStart(forced) {                                          // V: the
   const other = PAIR.who === 'vee' ? clyde.root : hero;
   PAIR.cross = { t: 0, a: lead().position.clone().setY(0), b: other.position.clone().setY(0), from: PAIR.who, forced };
   PAIR.open = 0;
-  S.vel.set(0, 0, 0); S.sprint = false; S.buffered = null; CL.vel.set(0, 0, 0);
+  S.vel.set(0, 0, 0); S.sprint = false; S.buffered = null; CL.vel.set(0, 0, 0); CL.face = null;
   if (meta.dash && !forced) her.enter('dash', 0.03);
-  clyde.enter('c_dash', 0.03);
+  if (PAIR.who === 'vee') { const way = PAIR.cross.a.clone().sub(PAIR.cross.b); if (way.lengthSq() > 0.09) CL.face = yawOf(way); }   // coming in: the slab is brought over for the way he will be facing, not swung about with him as he turns to it
+  clyde.enter(PAIR.who === 'vee' ? 'c_plunge' : 'c_dash', 0.07); clyde.curT = 0;   // coming in, the slab is over his head and coming down; leaving, it is dragged after him
   sound.whoosh(1.4);
 }
 function crossStep(dt) {
@@ -1650,7 +1823,7 @@ function crossStep(dt) {
   const side = L > 0.3 ? new THREE.Vector3(-ab.z, 0, ab.x).multiplyScalar(0.6 * Math.sin(Math.PI * u) / L) : new THREE.Vector3();   // they pass each other a little apart
   leaving.position.lerpVectors(X.a, X.b, e).add(side);
   coming.position.lerpVectors(X.b, X.a, e).sub(side);
-  if (L > 0.3) { const y = yawOf(ab); if (X.from === 'vee') { S.yaw = y; CL.yaw = y + Math.PI; } else { CL.yaw = y; S.yaw = y + Math.PI; } }
+  if (L > 0.3) { const y = yawOf(ab); if (X.from === 'vee') { S.yaw = y; CL.yaw = turn(CL.yaw, y + Math.PI, 25 * dt); } else { CL.yaw = turn(CL.yaw, y, 25 * dt); S.yaw = y + Math.PI; } }
   her.curT += dt; clyde.curT += dt * 2;
   puff(leaving.position, 0.8); puff(coming.position, 0.8);
   if (u >= 1) crossEnd();
@@ -1666,8 +1839,8 @@ function crossEnd() {
   S.vel.set(0, 0, 0); S.y = 0; S.vy = 0; S.air = false; S.sprint = false; CL.vel.set(0, 0, 0);
   const was = cur;
   if (PAIR.who === 'clyde') {                                           // he lands, and it hits all round him
-    if (alive && d < 9) CL.yaw = yawOf(to);
-    clydeEnter('arrive', 'c_land', 0.03);
+    if (alive && d < 9) CL.face = yawOf(to);                            // he turns to the man as he lands, over a few pictures
+    clydeEnter('arrive', 'c_land', 0.05);
     S.shake = 0.3; S.fovKick = 1; sound.slam();
     for (let k = 0; k < 12; k++) puff(X.a.clone().add(new THREE.Vector3(Math.cos(k * 0.524) * 1.3, 0, Math.sin(k * 0.524) * 1.3)), 1.2, 0.6);
     for (const e of enemies) {
@@ -1692,7 +1865,7 @@ function crossEnd() {
       if (['fall', 'kneel'].includes(F.state) || (F.state === 'recoil2' && F.sw)) { finishByVee(); did = true; }
       else if (hitOne('thrust', 0, true)) did = true;
     }
-    clydeEnter('idle', 'c_idle', 0.15);                                  // he is the one holding the far side now
+    clydeEnter('idle', clydeIdle(), 0.25);                               // he is the one holding the far side now
   }
   bind(focus(was));
   if (!did && !X.forced) { PAIR.open = TUNE.emptyOpen; say('An empty crossing: nothing was prepared here. Open for a beat.'); }
@@ -1705,9 +1878,9 @@ function pairStep(dt, input) {
   if (PAIR.who === 'vee') {
     update(dt, PAIR.open > 0 ? { ...input, attack: false, parry: false, jump: false, slide: false, back: false } : input);
     clyde.curT += dt;                                                   // he holds the far side: for now he stands there, and turns to the man
-    if (clyde.cur !== 'c_idle' && CL.t > 0.3) clydeEnter('idle', 'c_idle', 0.2);
+    if (clyde.cur !== clydeIdle() && CL.t > 0.3) clydeEnter('idle', clydeIdle(), 0.3);
     CL.t += dt;
-    if (!gone()) CL.yaw = turn(CL.yaw, yawOf(toFoeFrom(clyde.root)), 3 * dt);
+    if (!gone()) clydeTurn(yawOf(toFoeFrom(clyde.root)), 3, dt);
   } else {
     clydeStep(dt, input, S.move.clone());
     her.curT += dt;                                                     // she holds the far side, or is down and mending
@@ -2311,5 +2484,5 @@ function tick(dt) {                                                  // one step
   stateEl.textContent = pairLine + `${S.state}  frame ${Math.min(frameOf(her.cur, her.curT), meta[her.cur].frames)}/${meta[her.cur].frames}   him: ${F.state}\n${S.stepped ? '24-frame look' : 'smooth'}  ${S.vel.length().toFixed(1)} m/s   flashes ${S.flashes ? 'on' : 'off'}   parried ${S.parries}  struck ${S.hurts}  he ${TUNE.foeFights ? 'fights' : 'stands'}${TUNE.foeGuards ? ', guards' : ''}, has ${Math.max(0, F.hp)} of ${K().hp ?? TUNE.foeHp}   sound ${sound.muted ? 'off' : sound.set === 'fal' && sound.loaded ? 'on, new (fal)' : 'on, old (made here)'}`;
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-window.__game = { S, get F() { return F; }, enemies, bolts, arcs, bind, focus, KINDS, get wave() { return wave; }, get cur() { return cur; }, restart, meta, CUTS, strokes, keys, pressed, enter, tick, startKill, hit, stepsOf, TUNE, PAIR, CL, get seams() { return seams; }, get spareBits() { return spareBits; }, spawn, crossStart, pairReset, get clyde() { return clyde; }, get clydeHands() { return clydeHands; }, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; }, get soft() { return soft; }, get life() { return life; } };
+window.__game = { S, get F() { return F; }, enemies, bolts, arcs, bind, focus, KINDS, get wave() { return wave; }, get cur() { return cur; }, restart, meta, CUTS, strokes, keys, pressed, GUN, enter, tick, startKill, hit, stepsOf, TUNE, PAIR, CL, get seams() { return seams; }, get spareBits() { return spareBits; }, spawn, crossStart, pairReset, get clyde() { return clyde; }, get clydeHands() { return clydeHands; }, get her() { return her; }, get foe() { return foe; }, get hero() { return hero; }, sound, fx, THREE, renderer, scene, camera, get hands() { return hands; }, get hisHands() { return hisHands; }, get soft() { return soft; }, get life() { return life; } };
 boot().catch((e) => { document.getElementById('load').textContent = 'Could not load: ' + e.message; console.error(e); });

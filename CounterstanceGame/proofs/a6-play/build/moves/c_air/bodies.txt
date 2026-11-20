@@ -111,4 +111,4 @@ skip thigh_r calf_r
 skip upperarm_l lowerarm_l
 skip upperarm_r lowerarm_r
 cut -1
-frames 1 16 60
+frames 1 42 60

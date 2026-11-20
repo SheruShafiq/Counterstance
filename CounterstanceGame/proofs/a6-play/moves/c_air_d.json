@@ -1,0 +1,45 @@
+{
+ "name": "c_air_d",
+ "fps": 60,
+ "feet": "free",
+ "driven": false,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "c_launch_d",
+   "frames": 3
+  },
+  {
+   "to": "c_air_trail",
+   "frames": 7,
+   "ease": "out"
+  },
+  {
+   "pose": "c_air_trail",
+   "frames": 1
+  },
+  {
+   "to": "c_over",
+   "frames": 13,
+   "ease": "smooth"
+  },
+  {
+   "pose": "c_over",
+   "frames": 1
+  },
+  {
+   "to": "c_fall_a",
+   "frames": 9,
+   "ease": "in"
+  },
+  {
+   "to": "c_fall_b",
+   "frames": 8,
+   "ease": "linear"
+  },
+  {
+   "pose": "c_fall_b",
+   "frames": 1
+  }
+ ]
+}

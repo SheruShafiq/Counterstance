@@ -1109,3 +1109,59 @@ feel; nobody has played it.
 **Known:** in the guard his left hand stops about 19 cm short of its rail. His fist uses the stop's clip (arms driven out), and
 the throw uses the swing's: neither has a move of its own yet. He walks without the gun with his right arm still held as if it
 were on his shoulder.
+
+
+## The slab has a place of its own (2026-11-20)
+
+The user, after playing the drag: "The drag approach is good, but it still falls apart when he jumps or dashes, it's not
+consistent, the switches in poses and body movement and weapon position is so rapid and unnautral. His feet are also weirdly bent
+upwards when walking around..."
+
+**What was wrong, measured.** `play/harness.js` has a meter now, `__whip(frames, script)`: frame by frame it measures how fast
+the slab turns, how fast its far end moves, how fast his hands, body and legs move seen from his own feet, and how fast he turns,
+and names the state and clips of the worst of each. Before this change a pose said where the slab pointed, so every change of pose
+threw it across: up to 9,000 degrees a second on a jump, 2,300 on the guard, 1,300 coming out of a dash, and 512 whenever he
+turned (it was rigid to his body). His feet: the walker's foot flat on the ground came out on this body with its toes about 34
+degrees in the air (the walker's ankle sits lower over his toes than this body's does in its shoes).
+
+**What it is now** (`play/main.js`, from "Where it is"):
+- **On the ground it lies where it was put** (states in `LIE`). Its far edge stays where it is and follows only as he pulls it,
+  so it trails him as he walks and stays where it is when he turns. His right arm is carried to its hilt wherever that is about
+  him (`HOLD`), and both hands have it when it lies in front of him.
+- **It cannot lie across his own body.** Between 95 and 125 degrees round on his left it is hauled round with him, and he turns
+  more slowly while he does (`YANK`). Walking toward it, he swings it out round his right side and it falls in behind him.
+- **In a blow, the guard and the air a clip says where it points** (read once from each clip into `dirTab`, so a pose still
+  changing over cannot throw it), but it starts from where it is: what is between the two is kept and let go of over a time that
+  fits how far it has to come (`SWING`), and from behind him it comes round his right side.
+- **What follows from that.** Turned to face a slab that lay behind him, he fires at once; with it behind him he hauls it round
+  first (the blast begun part-way through `c_blast_d` when it lies beside him). A dash throws him and the slab comes after him;
+  with the slab ahead of the way he goes, he drives it before him (`c_ram`). A jump leaves the ground with the slab where it lay
+  (`c_air` from in front, `c_air_d` from behind), brings it over his head and comes down with it. Coming in through a crossing
+  it is over his head and coming down (`c_plunge`). Dig, a blow taken and picking it up leave it where it lies.
+- **He turns to what he is doing over a few pictures** (`CL.face`), not in one. His walking turn is 6.5 radians a second (it was 9).
+- **A pose never jumps because a third clip came in** while two were still changing over (`Actor.multi`, Clyde only).
+- **His feet** (`play/realclip.js`, heavy): the walker's foot flat on the ground is this body's foot flat on the ground, and no
+  part of his sole (taken from the mesh) goes under the ground: where it would, his ankle is raised.
+- **The swing's sweep takes 18 pictures, not 11**, and the hit comes 2 pictures later: the slab is twice the size it was when
+  that move was written.
+
+**After, by the same meter** (9,000 to 12,000 frames of random keys with men fighting back; no error, no press without an
+answer): the slab's fastest turning is in the strikes themselves (the swing about 1,500 degrees a second, the blast's haul and the
+guard coming up about 1,300, the jump about 1,050) and in a crossing (about 1,700, in a quarter of a second); walking, turning and
+dashing are about 250. His legs were at 22 to 27 m/s on a change of move and are at 17 or less. The lowest any part of the slab's
+far end went was 2 cm under the ground.
+
+**A mistake of mine, found here.** Making his chest and arms larger (`bulk`) also made everything his hand holds larger, by the
+same 1.22. So since the build the user called right ("Sizes are right") the slab on screen has been about 3.9 m from pommel to
+ports, its blade 2.9 m by 1.3 m, not the 2.6 m by 0.95 m I reported; and the page's own sums for where its far end is were
+22% short. The sums are corrected (`gs` in `gunStep`); what is on screen is unchanged, since that is what was approved.
+
+**Checked by:** the meter, stills (`out/shots/place_*.jpg`), unattended runs, and the Vee-only page (`?pair=0`). **Not checked:**
+motion, by eye; sound (the drag has no scrape yet); play.
+
+**What I think is weak:**
+- The guard from behind him takes 0.28 s to come up. It is his block and his timed stop, so that changes how they play.
+- The blast from the drag is 0.33 s to the shot, and its haul still passes through anyone beside him without touching them.
+- Sharp left turns are slower than right turns while he drags it (it has to be hauled round his body).
+- The punch and the throw still borrow other moves' animation; without the slab he walks as if he still had it.
+- Only the open walk was remade; his walk behind the guard is the old one.

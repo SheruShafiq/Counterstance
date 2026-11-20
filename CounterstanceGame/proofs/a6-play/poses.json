@@ -4119,5 +4119,633 @@
    -10,
    45
   ]
+ },
+ "c_raise": {
+  "say": "Thrown up, and the slab is coming up in front of him in both hands.",
+  "anchor": "pelvis",
+  "hips": -6,
+  "chest": -8,
+  "look": 0,
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   0.0499,
+   0.0,
+   0.9988
+  ],
+  "head": [
+   0.1807,
+   0.0,
+   0.9835
+  ],
+  "blade": [
+   0.8,
+   0.0,
+   0.6
+  ],
+  "upperarm_r": [
+   0.688,
+   -0.2785,
+   0.6701
+  ],
+  "lowerarm_r": [
+   0.9068,
+   -0.0263,
+   0.4208
+  ],
+  "upperarm_l": [
+   0.7381,
+   0.078,
+   0.6701
+  ],
+  "lowerarm_l": [
+   0.8789,
+   -0.2247,
+   0.4208
+  ],
+  "hand_l": [
+   0.7922,
+   -0.1113,
+   0.6
+  ],
+  "thigh_l": [
+   0.6,
+   0.16,
+   -0.78
+  ],
+  "calf_l": [
+   -0.3,
+   0.02,
+   -0.95
+  ],
+  "thigh_r": [
+   0.34,
+   -0.2,
+   -0.92
+  ],
+  "calf_r": [
+   -0.52,
+   -0.02,
+   -0.85
+  ],
+  "foot_l": [
+   10,
+   25
+  ],
+  "foot_r": [
+   -20,
+   30
+  ]
+ },
+ "c_launch_f": {
+  "say": "The blast at the ground in front of him, where the slab lies. He has sunk over it, both hands on its hilt.",
+  "hips": -10,
+  "chest": -16,
+  "look": 0,
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   0.2,
+   0.0,
+   0.9798
+  ],
+  "head": [
+   0.2,
+   0.0,
+   0.9798
+  ],
+  "blade": [
+   0.8339,
+   0.0,
+   -0.5519
+  ],
+  "upperarm_r": [
+   0.0494,
+   -0.1184,
+   -0.9917
+  ],
+  "lowerarm_r": [
+   0.5906,
+   0.1826,
+   -0.786
+  ],
+  "upperarm_l": [
+   0.2746,
+   -0.0579,
+   -0.9598
+  ],
+  "lowerarm_l": [
+   0.3074,
+   -0.9183,
+   0.2494
+  ],
+  "hand_l": [
+   0.2628,
+   -0.916,
+   0.303
+  ],
+  "thigh_l": [
+   0.6859,
+   0.4064,
+   -0.6036
+  ],
+  "calf_l": [
+   -0.4754,
+   -0.0273,
+   -0.8794
+  ],
+  "foot_l": [
+   22,
+   0
+  ],
+  "thigh_r": [
+   0.438,
+   -0.496,
+   -0.7498
+  ],
+  "calf_r": [
+   -0.6345,
+   0.0876,
+   -0.768
+  ],
+  "foot_r": [
+   -36,
+   0
+  ]
+ },
+ "c_over": {
+  "say": "At the top. The slab is over his head in both hands, pointing up and a little behind him; his back is arched under it and his knees are up.",
+  "anchor": "pelvis",
+  "hips": -4,
+  "chest": -4,
+  "look": 0,
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   -0.14,
+   0.0,
+   0.9901
+  ],
+  "head": [
+   0.1203,
+   0.0,
+   0.9927
+  ],
+  "blade": [
+   -0.2496,
+   0.0,
+   0.9684
+  ],
+  "upperarm_r": [
+   0.2292,
+   -0.2959,
+   0.9273
+  ],
+  "lowerarm_r": [
+   -0.3427,
+   0.1243,
+   0.9312
+  ],
+  "upperarm_l": [
+   0.2682,
+   0.2611,
+   0.9273
+  ],
+  "lowerarm_l": [
+   -0.3566,
+   -0.0754,
+   0.9312
+  ],
+  "hand_l": [
+   -0.1995,
+   0.014,
+   0.9798
+  ],
+  "thigh_l": [
+   0.6,
+   0.16,
+   -0.78
+  ],
+  "calf_l": [
+   -0.3,
+   0.02,
+   -0.95
+  ],
+  "thigh_r": [
+   0.34,
+   -0.2,
+   -0.92
+  ],
+  "calf_r": [
+   -0.52,
+   -0.02,
+   -0.85
+  ],
+  "foot_l": [
+   10,
+   25
+  ],
+  "foot_r": [
+   -20,
+   30
+  ]
+ },
+ "c_fall_a": {
+  "say": "Coming down, and it is coming over with him: the slab ahead of him and high, his arms reaching after it, his legs let down.",
+  "anchor": "pelvis",
+  "hips": -4,
+  "chest": -6,
+  "look": 0,
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   0.2,
+   0.0,
+   0.9798
+  ],
+  "head": [
+   0.2212,
+   0.0,
+   0.9752
+  ],
+  "blade": [
+   0.7413,
+   0.0,
+   0.6712
+  ],
+  "upperarm_r": [
+   0.6973,
+   -0.2543,
+   0.6701
+  ],
+  "lowerarm_r": [
+   0.9071,
+   0.0054,
+   0.4208
+  ],
+  "upperarm_l": [
+   0.735,
+   0.1037,
+   0.6701
+  ],
+  "lowerarm_l": [
+   0.8862,
+   -0.1939,
+   0.4208
+  ],
+  "hand_l": [
+   0.7956,
+   -0.0836,
+   0.6
+  ],
+  "thigh_l": [
+   0.36,
+   0.15,
+   -0.92
+  ],
+  "calf_l": [
+   -0.16,
+   0.02,
+   -0.99
+  ],
+  "thigh_r": [
+   0.1,
+   -0.17,
+   -0.98
+  ],
+  "calf_r": [
+   -0.32,
+   -0.02,
+   -0.95
+  ],
+  "foot_l": [
+   10,
+   10
+  ],
+  "foot_r": [
+   -20,
+   15
+  ]
+ },
+ "c_fall_b": {
+  "say": "The last of the fall: the slab driven down ahead of him, his body folded after it.",
+  "anchor": "pelvis",
+  "hips": -6,
+  "chest": -10,
+  "look": 0,
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   0.3401,
+   0.0,
+   0.9404
+  ],
+  "head": [
+   0.2,
+   0.0,
+   0.9798
+  ],
+  "blade": [
+   0.9326,
+   0.0,
+   -0.361
+  ],
+  "upperarm_r": [
+   0.47,
+   -0.2256,
+   -0.8534
+  ],
+  "lowerarm_r": [
+   0.9313,
+   -0.0418,
+   -0.3617
+  ],
+  "upperarm_l": [
+   0.5188,
+   0.0513,
+   -0.8534
+  ],
+  "lowerarm_l": [
+   0.8894,
+   -0.2793,
+   -0.3617
+  ],
+  "hand_l": [
+   0.8999,
+   -0.1587,
+   -0.4061
+  ],
+  "thigh_l": [
+   0.36,
+   0.15,
+   -0.92
+  ],
+  "calf_l": [
+   -0.16,
+   0.02,
+   -0.99
+  ],
+  "thigh_r": [
+   0.1,
+   -0.17,
+   -0.98
+  ],
+  "calf_r": [
+   -0.32,
+   -0.02,
+   -0.95
+  ],
+  "foot_l": [
+   10,
+   10
+  ],
+  "foot_r": [
+   -20,
+   15
+  ]
+ },
+ "c_launch_d": {
+  "say": "The blast at the ground behind him. He has sunk and bent forward, the slab still behind him in his right hand where it lay.",
+  "hips": -8,
+  "chest": -24,
+  "look": 0,
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   0.2614,
+   0.0,
+   0.9652
+  ],
+  "head": [
+   0.2,
+   0.0,
+   0.9798
+  ],
+  "blade": [
+   -0.9505,
+   -0.08,
+   -0.3002
+  ],
+  "upperarm_r": [
+   -0.4734,
+   -0.0302,
+   -0.8804
+  ],
+  "lowerarm_r": [
+   -0.6525,
+   0.1591,
+   -0.7409
+  ],
+  "upperarm_l": [
+   0.1448,
+   0.1772,
+   -0.9735
+  ],
+  "lowerarm_l": [
+   0.2417,
+   0.0018,
+   -0.9703
+  ],
+  "thigh_l": [
+   0.704,
+   0.4096,
+   -0.5802
+  ],
+  "calf_l": [
+   -0.4816,
+   -0.0303,
+   -0.8759
+  ],
+  "foot_l": [
+   22,
+   0
+  ],
+  "thigh_r": [
+   0.4499,
+   -0.5032,
+   -0.7379
+  ],
+  "calf_r": [
+   -0.6487,
+   0.095,
+   -0.7551
+  ],
+  "foot_r": [
+   -36,
+   0
+  ]
+ },
+ "c_air_trail": {
+  "say": "Thrown up and forward, the slab hanging behind and below him from his right hand, his left arm thrown up ahead, his knees up.",
+  "anchor": "pelvis",
+  "hips": -8,
+  "chest": -20,
+  "look": 0,
+  "pelvis": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "torso": [
+   0.3011,
+   0.0,
+   0.9536
+  ],
+  "head": [
+   0.2,
+   0.0,
+   0.9798
+  ],
+  "blade": [
+   -0.5989,
+   -0.0599,
+   -0.7986
+  ],
+  "upperarm_r": [
+   -0.4154,
+   -0.1155,
+   -0.9023
+  ],
+  "lowerarm_r": [
+   -0.5689,
+   0.0472,
+   -0.8211
+  ],
+  "upperarm_l": [
+   0.6192,
+   0.0938,
+   0.7796
+  ],
+  "lowerarm_l": [
+   0.7473,
+   -0.0585,
+   0.662
+  ],
+  "thigh_l": [
+   0.6,
+   0.16,
+   -0.78
+  ],
+  "calf_l": [
+   -0.3,
+   0.02,
+   -0.95
+  ],
+  "thigh_r": [
+   0.34,
+   -0.2,
+   -0.92
+  ],
+  "calf_r": [
+   -0.52,
+   -0.02,
+   -0.85
+  ],
+  "foot_l": [
+   10,
+   25
+  ],
+  "foot_r": [
+   -20,
+   30
+  ]
+ },
+ "c_ram": {
+  "say": "Driving it before him: low behind the slab, both hands on its hilt at his belt, its far edge on the ground ahead, one leg driving.",
+  "anchor": "pelvis",
+  "hips": -6,
+  "chest": -10,
+  "look": 0,
+  "pelvis": [
+   0.2,
+   0.0,
+   0.9798
+  ],
+  "torso": [
+   0.4191,
+   0.0,
+   0.908
+  ],
+  "head": [
+   0.2402,
+   0.0,
+   0.9707
+  ],
+  "blade": [
+   0.9292,
+   0.0,
+   -0.3697
+  ],
+  "upperarm_r": [
+   -0.0873,
+   -0.1479,
+   -0.9851
+  ],
+  "lowerarm_r": [
+   0.8762,
+   0.149,
+   -0.4584
+  ],
+  "upperarm_l": [
+   0.3,
+   -0.0325,
+   -0.9534
+  ],
+  "lowerarm_l": [
+   0.4822,
+   -0.8365,
+   0.2601
+  ],
+  "hand_l": [
+   0.3571,
+   -0.8835,
+   0.303
+  ],
+  "thigh_l": [
+   0.58,
+   0.12,
+   -0.8
+  ],
+  "calf_l": [
+   -0.3,
+   0.0,
+   -0.95
+  ],
+  "thigh_r": [
+   -0.4,
+   -0.12,
+   -0.91
+  ],
+  "calf_r": [
+   -0.72,
+   0.0,
+   -0.69
+  ],
+  "foot_l": [
+   5,
+   10
+  ],
+  "foot_r": [
+   -10,
+   40
+  ]
  }
 }

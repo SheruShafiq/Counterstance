@@ -6,16 +6,35 @@
  "loop": false,
  "beats": [
   {
-   "pose": "c_launch",
+   "pose": "c_launch_f",
    "frames": 3
   },
   {
-   "to": "c_air",
-   "frames": 11,
-   "ease": "out"
+   "to": "c_raise",
+   "frames": 10,
+   "ease": "smooth"
   },
   {
-   "pose": "c_air",
+   "to": "c_over",
+   "frames": 8,
+   "ease": "smooth"
+  },
+  {
+   "pose": "c_over",
+   "frames": 1
+  },
+  {
+   "to": "c_fall_a",
+   "frames": 10,
+   "ease": "in"
+  },
+  {
+   "to": "c_fall_b",
+   "frames": 8,
+   "ease": "linear"
+  },
+  {
+   "pose": "c_fall_b",
    "frames": 2
   }
  ]
