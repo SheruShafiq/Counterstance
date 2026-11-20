@@ -123,6 +123,16 @@ SHOVE = ([0.86, -0.10, -0.50], [1.0, 0.05, 0.05], [0.86, 0.10, -0.50], [1.0, -0.
 OUT = ([0.45, -0.12, -0.88], [0.92, 0.26, -0.28], [0.50, 0.04, -0.87], [0.74, -0.60, 0.30], [0.5, -0.8, 0.3])       # held out from him, for a swing
 BACK = ([-0.55, -0.30, -0.78], [-0.80, -0.12, -0.58], [0.55, 0.35, -0.76], [0.85, 0.15, 0.50], [0.9, 0.1, 0.4])     # the gun behind him in one hand, the other thrown ahead
 
+DRAG = ([-0.42, -0.22, -0.88], [-0.66, -0.12, -0.74], [0.06, 0.22, -0.97], [0.22, 0.10, -0.97])                         # dragged: his right arm back and down with it, his left hanging free
+
+# --- dragged (the user, 2026-11-20: "Yes, drag it"). Where he stops after walking: it lies behind him, as he walked with it. -------
+P["c_drag"] = stand("Stopped, the slab behind him. His right arm is back and down, its hilt in that hand, its far edge on the ground behind him; his left arm hangs. His chest is turned a little to it and bent forward against it. Chin level.",
+                    hips=-8, chest=-22, blade=[-0.95, -0.08, -0.30], hold=DRAG, drop=0.03, torso=[0.14, 0.0, 0.99], head=[0.12, 0.0, 0.99])
+P["c_drag_b"] = stand("The same, a breath in.",
+                      hips=-8, chest=-21, blade=[-0.95, -0.08, -0.30], hold=DRAG, drop=0.016, torso=[0.10, 0.0, 0.99], head=[0.10, 0.0, 0.99])
+P["c_haul"] = stand("Hauling it round. He has sunk and turned hard to his right, both hands on the hilt at his right hip, and the slab is coming round his right side, its far edge still on the ground.",
+                    hips=-22, chest=-58, blade=rz([0.90, 0.0, -0.42], -82), hold=LOW, drop=0.15, fwd=-0.02, torso=[0.14, -0.10, 0.98], head=[0.14, 0.0, 0.99], look=-8)
+
 # --- standing ---------------------------------------------------------------------------------------------------------------------
 P["c_rest"] = stand("At rest. Feet wide, the left a little ahead. The gun's far end is on the ground in front of him and he stands over its near end, both hands on it at his belt. Chin level.",
                     hips=-10, chest=-16, blade=[0.834, 0.0, -0.552], hold=LOW, torso=[0.09, 0.0, 1.0], head=[0.15, 0.0, 0.99])
@@ -189,6 +199,17 @@ MOVES = {
     # the gun arrives in front of him 18 pictures after the press (0.3 s), as the page had it
     "c_swing": dict(feet="c_rest", beats=[
         dict(pose="c_rest", frames=1), dict(to="c_sw_wind", frames=11, ease="out"), dict(pose="c_sw_wind", frames=2),
+        dict(to="c_sw_mid", frames=4, ease="in"), dict(to="c_sw_end", frames=7, ease="out", mark="hit"),
+        dict(pose="c_sw_end", frames=5), dict(to="c_rest", frames=20, ease="smooth", mark="recover")]),
+    # from the drag: where he stops after walking, and the first blow from there, which has to bring it round first
+    "c_wait": dict(feet="c_rest", loop=True, beats=[
+        dict(pose="c_drag", frames=1), dict(to="c_drag_b", frames=115, ease="smooth"), dict(to="c_drag", frames=115, ease="smooth")]),
+    "c_blast_d": dict(feet="c_rest", beats=[
+        dict(pose="c_drag", frames=1), dict(to="c_haul", frames=10, ease="in"), dict(to="c_fire", frames=8, ease="in"),
+        dict(pose="c_kick", frames=5, arrive={"from": "c_fire", "settle": 3, "short": {"upperarm_r": 0.3, "lowerarm_r": 0.3, "hand_r": 0.45, "spine_03": 0.2}}, mark="hit"),
+        dict(to="c_rest", frames=16, ease="in", mark="recover"), dict(pose="c_rest", frames=8)]),
+    "c_swing_d": dict(feet="c_rest", beats=[
+        dict(pose="c_drag", frames=1), dict(to="c_sw_wind", frames=9, ease="out"), dict(pose="c_sw_wind", frames=2),
         dict(to="c_sw_mid", frames=4, ease="in"), dict(to="c_sw_end", frames=7, ease="out", mark="hit"),
         dict(pose="c_sw_end", frames=5), dict(to="c_rest", frames=20, ease="smooth", mark="recover")]),
     "c_hurt": dict(feet="c_rest", beats=[

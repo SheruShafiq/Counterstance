@@ -1,0 +1,23 @@
+{
+ "name": "c_wait",
+ "fps": 60,
+ "feet": "c_rest",
+ "driven": false,
+ "loop": true,
+ "beats": [
+  {
+   "pose": "c_drag",
+   "frames": 1
+  },
+  {
+   "to": "c_drag_b",
+   "frames": 115,
+   "ease": "smooth"
+  },
+  {
+   "to": "c_drag",
+   "frames": 115,
+   "ease": "smooth"
+  }
+ ]
+}

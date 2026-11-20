@@ -1,0 +1,48 @@
+{
+ "name": "c_blast_d",
+ "fps": 60,
+ "feet": "c_rest",
+ "driven": false,
+ "loop": false,
+ "beats": [
+  {
+   "pose": "c_drag",
+   "frames": 1
+  },
+  {
+   "to": "c_haul",
+   "frames": 10,
+   "ease": "in"
+  },
+  {
+   "to": "c_fire",
+   "frames": 8,
+   "ease": "in"
+  },
+  {
+   "pose": "c_kick",
+   "frames": 5,
+   "arrive": {
+    "from": "c_fire",
+    "settle": 3,
+    "short": {
+     "upperarm_r": 0.3,
+     "lowerarm_r": 0.3,
+     "hand_r": 0.45,
+     "spine_03": 0.2
+    }
+   },
+   "mark": "hit"
+  },
+  {
+   "to": "c_rest",
+   "frames": 16,
+   "ease": "in",
+   "mark": "recover"
+  },
+  {
+   "pose": "c_rest",
+   "frames": 8
+  }
+ ]
+}
