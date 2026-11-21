@@ -46,6 +46,14 @@ export const Light = {
     club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 140, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.08, airGlow: 0.06, airH: 9.5, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
   },
   ev: 2, env: null, lights: [], HAZE_LAYER: 10,
+  // what reads as white to the camera (1.2 x 2^EV nits), for materials that give off light in the camera's terms (figure.js)
+  whiteNode() { return this.white || (this.white = window.TSL.uniform(1.2 * 2 ** this.ev)); },
+  // the place's light probe, one target for the life of the game, so a material can point at it before the first place is lit
+  envTexture() {
+    const THREE = window.THREE;
+    if (!this.cubeRT) { this.cubeRT = new THREE.CubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cube = new THREE.CubeCamera(0.1, 150, this.cubeRT); }
+    return this.cubeRT.texture;
+  },
 
   place(TA, L, W) {
     const THREE = window.THREE, G = TA.G, env = this.env = { ...this.ENV.default, ...(this.ENV[L.id] || {}) };
@@ -164,10 +172,13 @@ export const Light = {
   // changes; a fight's lights and flashes are not in it.)
   probe(R) {
     const THREE = window.THREE, at = this.env.probe;
-    if (!this.cube) { this.cubeRT = new THREE.CubeRenderTarget(256, { type: THREE.HalfFloatType }); this.cube = new THREE.CubeCamera(0.1, 150, this.cubeRT); }
-    const a = R.actors.visible, f = R.fxGroup.visible; R.actors.visible = false; R.fxGroup.visible = false; R.scene.environment = null;
+    this.envTexture();
+    // (no figure in it: a figure's rim reads this very target, and a target can't be drawn into and read in one pass; the townsfolk
+    // stand in the place's own group, so they're found by their material)
+    const a = R.actors.visible, f = R.fxGroup.visible, off = []; R.actors.visible = false; R.fxGroup.visible = false; R.scene.environment = null;
+    R.scene.traverseVisible((o) => { if (o.material && [].concat(o.material).some((m) => m.isFigure)) off.push(o); }); for (const o of off) o.visible = false;
     this.cube.position.set(at[0], at[1], at[2]); this.cube.updateMatrixWorld(true); this.cube.update(R.renderer, R.scene);
-    R.actors.visible = a; R.fxGroup.visible = f; R.scene.environment = this.cubeRT.texture; R.scene.environmentIntensity = this.env.probeK;
+    for (const o of off) o.visible = true; R.actors.visible = a; R.fxGroup.visible = f; R.scene.environment = this.cubeRT.texture; R.scene.environmentIntensity = this.env.probeK;
   },
 
   // each frame: a broken fixture goes dark; the camera's exposure; bloom from what is brighter than white
@@ -182,7 +193,7 @@ export const Light = {
       near.shadow.needsUpdate = true; S[this.turn++ % S.length].shadow.needsUpdate = true;
     }
     for (const e of this.lights) e.light.visible = !e.parent || e.parent.alive !== false;
-    const white = 1.2 * 2 ** this.ev;
+    const white = 1.2 * 2 ** this.ev; this.whiteNode().value = white;
     R.renderer.toneMappingExposure = 1 / white; if (W.exposure) W.exposure.value = 1 / white;
     W.glow.threshold.value = white;
     if (R.scene.fog) R.scene.fog.color.multiplyScalar(white * this.env.haze); // the haze lit by the room (until real haze): R.render sets its colour each frame

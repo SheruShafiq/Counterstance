@@ -9,6 +9,7 @@ import { bloom } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/Bloom
 import { ssr } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/SSRNode.js';
 import { gaussianBlur } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { Light } from './light.js';
+import { translate } from './figure.js';
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
 
@@ -138,7 +139,8 @@ export async function start() {
   // a WebGL shader material can't draw here: hidden, and named in WGPU.missing, until it is carried across to nodes
   for (const k of ['ShaderMaterial', 'RawShaderMaterial']) {
     const Base = T[k];
-    THREE[k] = class extends Base { constructor(p) { super(p); this.visible = false; WGPU.miss(madeAt(), k + ': hidden until carried across'); } };
+    // (a figure's shader becomes the lit figure material, js/webgpu/figure.js: a constructor may hand back another object)
+    THREE[k] = class extends Base { constructor(p) { const f = translate(p); if (f) return f; super(p); this.visible = false; WGPU.miss(madeAt(), k + ': hidden until carried across'); } };
   }
   window.THREE = THREE; window.TSL = TSL; window.WGPU = WGPU;
 }

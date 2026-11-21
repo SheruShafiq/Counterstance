@@ -13,6 +13,8 @@ const VIEWS = {
     corner: [[14, 1.7, 8], [-4, 2.4, -20]],   // eye level, off the dance floor's corner, across it to the stage and the bar
     floor: [[-3, 1.6, 11], [2, 2.6, -22]],    // standing on the floor's edge, down its length
     overview: [[15, 10, 23], [0, 1, -14]],
+    hero: [[0.4, 1.55, -0.6], [-2, 1.1, -3.6], [-2, -3.6]],
+    face: [[-1.1, 1.5, -2.3], [-2, 1.35, -3.6], [-2, -3.6, 0]],   // close, facing the camera   // the player on the dance floor, from close by (a view's third part: where they stand)
   },
 };
 const views = VIEWS[place] || { overview: [[18, 17, 30], [0, 2, -10]] };
@@ -27,8 +29,9 @@ try {
     Campaign.start(null, place); const render = R.render; R.render = () => {}; __run(3); R.render = render;
   }, place);
   let first = true;
-  for (const [view, [pos, look]] of Object.entries(views)) {
-    const r = await H.page.evaluate(async ([pos, look, measure]) => {
+  for (const [view, [pos, look, stand]] of Object.entries(views)) {
+    const r = await H.page.evaluate(async ([pos, look, measure, stand]) => {
+      if (stand) { Player.x = stand[0]; Player.z = stand[1]; Player.vx = Player.vz = 0; if (stand[2] !== undefined) Player.yaw = Math.atan2(pos[0] - stand[0], pos[2] - stand[1]) + stand[2]; __run(0.5); } // (stand[2]: turned that much from facing the camera)
       __cam(pos, look); __run(0.25);
       const png = window.WGPU ? await WGPU.still(R) : R.renderer.domElement.toDataURL('image/png');
       let cost = null;
@@ -39,7 +42,7 @@ try {
         cost = { cpuMs: +t[30].toFixed(2), frameMs: +g[15].toFixed(2), renderer: window.WGPU ? 'webgpu (' + WGPU.backend + ')' : 'webgl' };
       }
       return { png, cost };
-    }, [pos, look, first]);
+    }, [pos, look, first, stand || null]);
     fs.writeFileSync(`${SHOTS}/${name}-${view}.png`, Buffer.from(r.png.split(',')[1], 'base64'));
     console.log(`${SHOTS}/${name}-${view}.png`); if (r.cost) console.log('cost', JSON.stringify(r.cost));
     first = false;
