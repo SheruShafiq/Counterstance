@@ -1065,7 +1065,8 @@ const TownArt = {
     // the board: every line suspended
     const board=this.sign('TOMBAUGH / DEPARTURES',0,11,29,29,2.2);this.glowAt(0,9.5,27.5,11,'#b06a4a',board); // (the board a light up high, the polished floor's mirror has something to hold: the art lane, 2026-11-09; a notch down after the first hour's run, and no pool under it: at 16 m and full, with a 7 m pool, it lifted the floor under it to 49% mean, the route's brightest, out of family; a board 11 m up throws no hot spot, and the floor mirror carries it now)
     [['07:40  MARS / ARES PORT','SUSPENDED'],['09:15  EUROPA','SUSPENDED'],['11:00  EARTH / LUNA RELAY','SUSPENDED'],['12:30  MARS / ARES PORT','SUSPENDED']].forEach(([a,b],i)=>{this.sign(a+'   '+b,0,8.9-i*.95,29.05,22,.8,i===3?'#ffd9a0':'#ff8a6a',0,false,board);});
-    {const sus=this.sign('ALL DEPARTURES SUSPENDED',0,10,-34,13,1,'#ffb08a');this.glowAt(0,9.5,-32.5,14,'#ffb08a',sus);}this.sign('12:16',0,6.6,-33,7,1.3,'#ffe0ba',0,true);
+    {const sus=this.sign('GATES 01 – 02',0,10,-34,9,1,'#ffb08a'); // (the hall's own header: the board at the other end already says every flight is suspended, 2026-11-21)
+    this.glowAt(0,9.5,-32.5,14,'#ffb08a',sus);}this.sign('12:16',0,6.6,-33,7,1.3,'#ffe0ba',0,true);
     for(const side of [-1,1]){this.arch(side*21,0,-47,12,8,'cream');this.sign(side<0?'01 / EARTH':'02 / MARS',side*21,7,-46,12,1);const sh=this.box(side*21,2.6,-47.4,10.6,5.2,.3,'metal',true,{hp:6});this.attached(sh,side*21,5.4,-47.2,10.6,.12,.12,'red');this.sign('GATE CLOSED',side*21,2.4,-47.2,6,.7,'#ff6a5a',0,false,sh);this.pool(side*21,.045,-45,6,'#ff5a46',sh);}
     // the grounded ships, outside the west glass: long hulls on their pads, beacons red, the pads' floods white
     for(const [z,yaw] of [[18,.15],[-24,-.1]]){
@@ -1133,7 +1134,7 @@ const TownArt = {
       const f=this.timedFlood(night,-9.5,-65.6,8,'white',8);this.attached(f,-9.5,8.4,-65.6,.2,.2,.2,'red');
       const dead=this.box(7.2,4,-65.4,.22,8,.22,'metal',true,{hp:3});this.attached(dead,7.2,8,-65.4,.9,.3,.5,'dark');
       this.box(3.9,.225,-63.3,3.2,.45,.8,'stone',true,{hp:6});this.attached(blocks[4],5.2,1.16,-64,.16,.1,.16,'dim');this.pool(4.2,.045,-62.6,1.6,'#ffc47a',blocks[4],2.6);}
-    for(const z of [74,22,-28,-70]){const a=this.box(-17.4,6,z,.2,1.4,10.4,'metal',false);this.sign('REMAIN INDOORS',-17.25,6,z,10,1,'#ff8f6a',Math.PI/2,false,a);}
+    for(const z of [22]){const a=this.box(-17.4,6,z,.2,1.4,10.4,'metal',false);this.sign('REMAIN INDOORS',-17.25,6,z,10,1,'#ff8f6a',Math.PI/2,false,a);}
     const wall=this.box(17.4,7,-2,.2,1.5,22.4,'metal',false);this.sign('HEALTH ORDER IN EFFECT',17.25,7,-2,9,.8,'#ffb38a',-Math.PI/2,false,wall);
     // the hub: the planet AI's regional tower, past the line, at the end of the street; a blue seam from foot to crown
     this.box(0,32,-150,22,64,22,'dark',false);this.box(0,32,-138.9,1.1,62,.1,'blue',false);for(let y=10;y<64;y+=9)this.box(0,y,-138.9,22,.2,.1,'dim',false);this.cyl(0,66,-150,13,1.4,'blue',false);

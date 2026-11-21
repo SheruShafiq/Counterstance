@@ -286,7 +286,7 @@ const StoryCards = {
 // one rule for a card's over-line (the playthrough lane, 2026-11-01: the Lower Ring read "CHAPTER 2 · MORNING · 18:27" at 18:27 and "DAY 2 · 18:00" at
 // 18:00, the chapter's name over an evening clock and two styles for one place): the chapter's name on its first card, every other card the day
 // and the time
-Story.over = function () { const c = Campaign.chapterText(), d = `DAY ${Math.floor(Campaign.clock / 86400) + 1} · ${Campaign.clockText()}`; if (this.cardChapter === c) return d; this.cardChapter = c; return `${c} · ${d}`; };
+Story.over = function () { const c = Campaign.chapterText(), d = `DAY ${Math.floor(Campaign.clock / 86400) + 1} · ${Campaign.clockText()}`; if (this.cardChapter === c) return d; this.cardChapter = c; return `${c.split(' · ')[0]} · ${d}`; }; // (the chapter's number on its card, not its name, 2026-11-21: "OUR CUSTOMERS", "THE LAST DANCE" gave the turns away before they came)
 Story.clockStamp = function () {
   if (Game.mode !== 'campaign' || Campaign.explore || Game.state === 'title') { this.clockSeen = null; return; }
   const c = Campaign.clock; if (this.clockSeen == null || c < this.clockSeen) this.clockSeen = c;

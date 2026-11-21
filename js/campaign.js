@@ -58,7 +58,7 @@ const Campaign = {
     if (sh) this.seamCarry(sh); else { const [x, z] = this.def.start; Player.init(x, z); Player.y = 0; Player.onGround = true; Player.yaw = Math.PI; Player.fig.setVisible(true);
     Player.apexY = 0; this.safe = { x, y: 0, z }; Cam.yaw = 0; Cam.look.set(x, 1.3, z); Cam.pos.set(x, 3, z + 5); }
     // (a place walked into through a seam has no card: you walked there, the door's own sign said where; a load or a jump gets a quiet one)
-    Game.wave = 1; Game.banner = sh ? null : { text: this.def.name, over: this.explore ? '' : 'CHAPTER 1 · THE CLUB', t: 0 };
+    Game.wave = 1; Game.banner = sh ? null : { text: this.def.name, over: this.explore ? '' : 'CHAPTER 1', t: 0 };
     Prompt.cur = null; this.checkpoint = { ...this.data() }; this.save();
     if (!this.explore && this.place === 'club' && this.stage >= 2 && this.stage <= 3 && !Net.guest_) this.wave(this.stage);
     if (Net.guest_) Net.stepAside(); this.ui(); this.updateUI();
