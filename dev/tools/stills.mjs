@@ -16,7 +16,8 @@ const VIEWS = {
   },
 };
 const views = VIEWS[place] || { overview: [[18, 17, 30], [0, 2, -10]] };
-const query = gpu ? '?gpu=1' + (args.includes('--ssr') ? '&ssr=1' : '') : '';
+const extra = (args.find((a) => a.startsWith('--q=')) || '').slice(4); // (--q=a=1&b=2: more switches on the page's address)
+const query = gpu ? '?gpu=1' + (args.includes('--ssr') ? '&ssr=1' : '') + (extra ? '&' + extra : '') : '';
 
 const H = await open({ path: '/' + query, w: 1600, h: 900, gpu: true });
 try {

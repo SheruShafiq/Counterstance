@@ -7,6 +7,7 @@ import * as TSL from 'three/tsl';
 import { ClusteredLighting } from '../../vendor/three@0.187.0/examples/jsm/lighting/ClusteredLighting.js';
 import { bloom } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/BloomNode.js';
 import { ssr } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/SSRNode.js';
+import { gaussianBlur } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { Light } from './light.js';
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
@@ -70,6 +71,12 @@ export const WGPU = {
       refl.maxDistance.value = 12; refl.thickness.value = 0.03; refl.quality.value = 1; // (a room's reach; a thin hit test, or a ray behind a table's foot took its colour)
       lit = blendColor(color, refl);
     }
+    // The air: a place's haze (Light.haze, js/webgpu/light.js) is drawn in a pass of its own at a quarter of the resolution, the light it
+    // gathers on the way to each surface (beams from the spots, the room's glow), blurred and added to the scene before bloom and tone.
+    const hazeLayer = new T.Layers(); hazeLayer.disableAll(); hazeLayer.enable(Light.HAZE_LAYER);
+    const haze = pass(R.scene, R.camera, { depthBuffer: false, samples: 0 }); haze.setLayers(hazeLayer); haze.setResolutionScale(0.25);
+    this.sceneDepth = scene.getTextureNode('depth');
+    lit = lit.add(gaussianBlur(haze.getTextureNode(), 1, 3).rgb);
     lit = lit.min(6e4); // (nothing past what a half-float holds goes on to the bloom, which would spread it as black)
     const glow = bloom(lit, 0.45, 0.45, 1);
     // The tone curve keeps a light's colour. Film's curve (ACES, the old renderer's) takes each channel up it on its own, so a bright

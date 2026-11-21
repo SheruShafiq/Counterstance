@@ -39,11 +39,13 @@ export const Light = {
   ENV: {
     // spotLux: lux where a fixture's beam lands; washLux: lux under a coloured wash; glowLux: lux at a glow's reach; signLux: a sign's
     // light per square metre of sign, in candela; ambient: the light that bounces about a room, in lux (until real bounce light)
-    // stripCd: a lit strip's light per metre of strip, in candela; haze: how much of the camera's white the haze glows at (until real haze)
-    default: { indoor: false, ev: 1.5, ambient: 0.3, spotLux: 60, washLux: 4, glowLux: 6, signLux: 1.5, stripCd: 4, haze: 0.08, shadows: 4, probe: [0, 2.5, 0], probeK: 1, surface: {} },
-    club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 140, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.08, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
+    // stripCd: a lit strip's light per metre of strip, in candela; haze: how much of the camera's white the distance fog glows at;
+    // air: how thick the place's haze is (0: clear air; a club's haze machine, about 0.08), airH: how high it fills; airGlow: how much
+    // of the room's average light the haze shows everywhere (the rest of its light is where beams pass)
+    default: { indoor: false, ev: 1.5, ambient: 0.3, spotLux: 60, washLux: 4, glowLux: 6, signLux: 1.5, stripCd: 4, haze: 0.08, air: 0, airGlow: 0.12, shadows: 4, probe: [0, 2.5, 0], probeK: 1, surface: {} },
+    club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 140, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.08, airGlow: 0.06, airH: 9.5, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
   },
-  ev: 2, env: null, lights: [],
+  ev: 2, env: null, lights: [], HAZE_LAYER: 10,
 
   place(TA, L, W) {
     const THREE = window.THREE, G = TA.G, env = this.env = { ...this.ENV.default, ...(this.ENV[L.id] || {}) };
@@ -77,6 +79,7 @@ export const Light = {
       G.add(p); this.lights.push({ light: p, parent: rec.parent });
     }
     this.strips(TA, env, G);
+    this.haze(L, env, G);
     // the room's own light: an indoor place has no sky, no moon; what bounces about it is a little even light, until real bounce light
     for (const it of Lit.items) {
       if (!(it.o.isHemisphereLight || it.o.isDirectionalLight) || !R.scene) continue;
@@ -105,6 +108,32 @@ export const Light = {
         G.add(l); this.lights.push({ light: l, parent: n });
       }
     }
+  },
+
+  // The place's haze: a box of air the size of the place, raymarched (three's volume material): at each step it gathers the light the spots
+  // put there (their beams, with the shadows of what stands in them) and the room's glow, the average of every other light at the room's
+  // middle, so the air carries the room's colour as a club's haze does. Thickness from ENV.air; drawn by its own pass (boot.js).
+  haze(L, env, G) {
+    const THREE = window.THREE, { Fn, uniform, vec3, screenCoordinate, interleavedGradientNoise, lights, screenUV } = window.TSL, W = window.WGPU;
+    if (!env.air || !W || !W.sceneDepth || /[?&]air=0/.test(location.search)) return; // (?air=0: clear air, to compare)
+    const at = new THREE.Vector3(...env.probe), glow = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const e of this.lights) {
+      const l = e.light; if (!l.isPointLight) continue;
+      const d2 = Math.max(1, l.position.distanceToSquared(at)); if (l.distance && d2 > l.distance * l.distance) continue;
+      glow.add(c.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity / d2));
+    }
+    const density = uniform(env.air), air = uniform(glow.multiplyScalar(env.air * env.airGlow));
+    const m = new THREE.VolumeNodeMaterial({ steps: 12 });
+    m.offsetNode = interleavedGradientNoise(screenCoordinate); // (each pixel starts its steps at its own offset: no bands)
+    m.scatteringNode = Fn(() => density);
+    m.scatteringEmissiveNode = Fn(() => air);
+    const beams = this.lights.filter((e) => e.light.isSpotLight).map((e) => e.light);
+    for (const b of beams) b.layers.enable(this.HAZE_LAYER); // (a light counts in a pass only if the pass's camera sees its layer)
+    m.lightsNode = lights(beams); // (the beams: the spots)
+    m.depthNode = W.sceneDepth.sample(screenUV); // (the air stops at the first surface)
+    const [w, d] = L.size, box = new THREE.Mesh(new THREE.BoxGeometry(w, env.airH, d), m);
+    box.position.set(0, env.airH / 2, 0); box.layers.set(this.HAZE_LAYER); box.receiveShadow = true; box.frustumCulled = false;
+    G.add(box); this.air = { density, air, box };
   },
 
   // a backlit sign lights what is in front of it
