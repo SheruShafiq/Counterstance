@@ -13,7 +13,10 @@ off: "I should simply continue refining that rather than beginning yet another r
   to develop to good looking LLM made animations."
 - What they love here: "fantastic musical work, incredible depth of combat ... an exceedingly strong base of combat, the intro
   section is so good". What they hate: "the lighting is godawful, performance is also not so great, creating that story mode has
-  been abysmal."
+  been abysmal." And "tacky text everywhere, like very on the nose things, anything but subtle".
+- Real Pluto (they had traded its realism and lighting away before): "recreate the Pluto environment and feel as close as possible
+  to reality and science, wherever possible our lore, setting and environments and combat should be be as close as possible to
+  reality."
 - Vee (a blade) and Clyde (a gun), newlyweds, one night on Pluto. The story at beat level is `Storyboard.md`.
 
 ## How we work
@@ -33,7 +36,7 @@ off: "I should simply continue refining that rather than beginning yet another r
 - **The game:** `index.html`, `js/`, `audio/`, `music/`, `img/`, `vendor/`. What is pushed to `main` is served to players, so new
   work stays on a branch or behind a switch until they have played it.
 - **Now:** one corner of the club, lit for real, on three.js's WebGPU renderer (their first test: "the club scene from Sifu ...
-  ours looks sad"). Then the parts they love carried across; then physics and animation; then a format for story scenes.
+  ours looks sad"), on the branch `webgpu` behind `?gpu=1` (`js/webgpu/`). Then the parts they love carried across; then physics and animation; then a format for story scenes.
 - **`engine/`:** the shell and the engine ("the same project to me, both are means to a far superior build"). It is another Claude
   account's work, from `engine/BRIEF.md`, on the branch `engine` of this same repository (its checkout is
   `D:\code\MeProjects\Counterstance-engine`). Do not edit there, and do not let it hold the game up.
