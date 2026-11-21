@@ -16,7 +16,8 @@ off: "I should simply continue refining that rather than beginning yet another r
   been abysmal." And "tacky text everywhere, like very on the nose things, anything but subtle".
 - Real Pluto (they had traded its realism and lighting away before): "recreate the Pluto environment and feel as close as possible
   to reality and science, wherever possible our lore, setting and environments and combat should be be as close as possible to
-  reality."
+  reality." Combat keeps Earth's gravity (their word: "Gravity being earth like is fine? We established the dome already"): a dome
+  holds air and warmth, not gravity, so that is the one invented rule.
 - Vee (a blade) and Clyde (a gun), newlyweds, one night on Pluto. The story at beat level is `Storyboard.md`.
 
 ## How we work
