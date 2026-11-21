@@ -290,7 +290,7 @@ Story.over = function () { const c = Campaign.chapterText(), d = `DAY ${Math.flo
 Story.clockStamp = function () {
   if (Game.mode !== 'campaign' || Campaign.explore || Game.state === 'title') { this.clockSeen = null; return; }
   const c = Campaign.clock; if (this.clockSeen == null || c < this.clockSeen) this.clockSeen = c;
-  else if (c - this.clockSeen >= 300) { this.clockSeen = c; if (!(Game.banner && Game.banner.t < 2.4) && Game.state === 'play') Game.banner = { text: Campaign.def.name.toUpperCase(), over: Story.over(), t: 0 }; }
+  else if (c - this.clockSeen >= 300) { this.clockSeen = c; } // (no card for the clock's jump any more, 2026-11-21: the clocks in the world carry the time; a card every five minutes was the HUD talking over the place)
   else if (c - this.clockSeen > 120) this.clockSeen = c - 120;
 };
 { const d0 = HUD.draw; HUD.draw = function () { const r = d0.apply(this, arguments); try { Story.clockStamp(); if (typeof Partner !== 'undefined' && Net.connected && Partner.here && Game.mode === 'campaign') Campaign.nearExit(Partner); const T = Story.tipLater; if (T && !(typeof Prologue !== 'undefined' && Prologue.live) && Game.state === 'play') { Story.tipLater = null; Prompt.show(T[0], T[1]); } } catch (e) { console.warn('clock stamp', e); } return r; }; } // (a tip held through the watched montage (net.js's co-op tip, the playthrough's #12) shown once play is back)
