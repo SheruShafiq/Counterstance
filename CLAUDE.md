@@ -19,7 +19,8 @@ off: "I should simply continue refining that rather than beginning yet another r
 ## How we work
 
 1. **They direct and play; Claude owns the how.** A thought from them is not an order. When unsure, ask them; do not dig through
-   old notes for an answer.
+   old notes for an answer. And own it: "you own the code as much as I, you dont need permissions for things like this, work like
+   you own it" (said of downloading tools, 2026-11-21). Decide the engineering, get what the work needs, say what was done.
 2. **Systems, not hacks.** "everytime I'd describe a feature or functionality, I'd get a hacky solution rather than a reusable
    system that can be employed throughout the whole game." Build a thing once, so every place, hero and enemy can use it.
 3. **Judged by play.** One finished minute at a time, beside a reference. Show pictures early.
@@ -34,7 +35,8 @@ off: "I should simply continue refining that rather than beginning yet another r
 - **Now:** one corner of the club, lit for real, on three.js's WebGPU renderer (their first test: "the club scene from Sifu ...
   ours looks sad"). Then the parts they love carried across; then physics and animation; then a format for story scenes.
 - **`engine/`:** the shell and the engine ("the same project to me, both are means to a far superior build"). It is another Claude
-  account's work, from `engine/BRIEF.md`. Do not edit there, and do not let it hold the game up.
+  account's work, from `engine/BRIEF.md`, on the branch `engine` of this same repository (its checkout is
+  `D:\code\MeProjects\Counterstance-engine`). Do not edit there, and do not let it hold the game up.
 - **`CounterstanceGame/proofs/a6-play`:** the workbench, for getting one move right before it goes into the game.
 - **The past** (`AGENTS.md`, `BOARD.md`, `docs/`, `dev/refs/lanes/`, `handoff/`, `CounterstanceGame/research/`): not instructions,
   and not to be read unless the user asks a question about it. It is being moved out of the way.
@@ -42,6 +44,7 @@ off: "I should simply continue refining that rather than beginning yet another r
 ## Hard limits
 
 - `D:\code\UnrealGameJam` is read-only, and nothing from the jam ships in Counterstance.
-- Spending money (fal) and downloading anything need the user's word each time.
+- Spending money (fal) needs the user's word each time. Tools and libraries from their official sources do not: get them, and say
+  what was got.
 - Private: `docs/PROJECT0.md` (the canon: the game never shows or states its twist), and other studios' films and music kept as
   references.
