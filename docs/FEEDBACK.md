@@ -6,23 +6,14 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
-## 2026-11-19 · Bellwake
+## 2026-11-19 · Remake withdrawal
 
 | # | Feedback | Status |
 |---|---|---|
-| FB-1257 | "continue" | **built**, CS-234. Continue the standalone game with the Glasswing encounter and a player-timed return for caught projectiles. |
-
-## 2026-11-18 · Bellwake
-
-| # | Feedback | Status |
-|---|---|---|
-| FB-1256 | "I asked you to make a whole new game fro scratch based off of my game.... not give me a new UI launcher to launch the same game with same models and sfx and a new bg stage" | **built**, CS-234. Bellwake runs its own WebGL 2 renderer, combat simulation, character rigs, animation, sound instruments, co-op protocol and three-bell campaign in its own folder. |
-
-## 2026-11-17 · Afterlight
-
-| # | Feedback | Status |
-|---|---|---|
-| FB-1255 | "recreate this game all on your own, in a new folder, however you see best fit and try to top it, in all aspects, animation, combat, visuals, fx work, sfx work, UI, UX, performance, everything." | **built** on CS-234. Afterlight adds six rail encounters, a different return strike for each hero, station art, sound and score. The original combat engine, campaign and co-op underpin the separate edition. |
+| FB-1258 | "Good heavens u suck, undo all the work you have done so far, make sure none of your godawful attempts are part of an actual playable experience, leave an apology for what you did" | **addressed**, CS-234. Both attempts removed. [Apology](APOLOGY.md). |
+| FB-1257 | "continue" | **withdrawn**, FB-1258. |
+| FB-1256 | "I asked you to make a whole new game fro scratch based off of my game.... not give me a new UI launcher to launch the same game with same models and sfx and a new bg stage" | **withdrawn**, FB-1258. |
+| FB-1255 | "recreate this game all on your own, in a new folder, however you see best fit and try to top it, in all aspects, animation, combat, visuals, fx work, sfx work, UI, UX, performance, everything." | **withdrawn**, FB-1258. |
 
 ## 2026-11-09 (chat, to the review session, Fable 5.2): the review, the grant, "pursue everything"
 

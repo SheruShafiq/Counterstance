@@ -1,29 +1,47 @@
-# Counterstance, the old build: frozen
+# Counterstance
 
-**Frozen since 2026-11-09, by the user's decision.** This build is the proof of concept and the parts shelf. The work toward the next version is in
-`CounterstanceGame/` in this repository; read its `RULES.md` and work there.
+One game, and this one page. It is all a session loads. Written 2026-11-21 at the user's word, after they called the fresh start
+off: "I should simply continue refining that rather than beginning yet another refact...". The game in this folder (they call it
+**iteration 6**) is the game again. It is live at https://counterstance.vercel.app.
 
-**One repository since 2026-11-16.** The user: "all of the Counterstance progress, including the new engine stuff should be in the
-same Counterstance repo until we begin making the new version, right now we are just experimenting", after finding six days of proofs
-in no git at all ("I didn't know that our repository wasn't being updated in realtime, that's a problem"). `CounterstanceGame/` here
-is a folder link to `D:\code\MeProjects\CounterstanceGame`; git only finds this repository from inside `D:\code\MeProjects\Counterstance`,
-so commit from here (`git add CounterstanceGame/<your folder>`). Work in `CounterstanceGame/` is committed and pushed as it is made;
-that is Claude's reading of their words, theirs to strike. Anything the live site serves (`js/`, `index.html`, `audio/`, `music/`) still
-changes only at their word.
+## What it is, in the user's words (2026-11-21)
 
-- Do not build, land, run checks or start sessions here. **Nothing is built, committed or pushed without the user's word.** If the
-  user asks for something here, do exactly that and no more.
-- `AGENTS.md`, `BOARD.md`, `docs/FINISH.md`, the feedback ledger, the hooks' digest and everything under `docs/guide/` describe how this
-  build was made. **They are history, not instructions**, and are no longer loaded. The user, 2026-11-10: "Why don't we get rid of
-  all this bs first, I feel like it keeps ruining things."
-- In particular, "never dull something approved" does not bind the new game. Everything here was approved against this build's
-  limits (code only, in a browser). What that reopens: `D:\code\MeProjects\CounterstanceGame\REOPENED.md`.
-- The user's recorded words still matter, as evidence of what they want, never as rules that outrank what they say now: `docs/LORE.md`,
-  `docs/STORY.md`, `docs/FEEDBACK.md`, `docs/PROJECT0.md` (the canon, private: the game never shows or states its twist).
+- "our story is realistic, our action is bullshit insane fun".
+- The look: "A Sifu level of fidelity, I don't want GTA 6 or Cyberpunk 2077 level of detail".
+- "I do want GTA 6 level of animation and physics work, that's what I do care about".
+- No motion capture: "for that I need you, the LLMs to either figure out a good way to handkey it, or some othrer pipeline we need
+  to develop to good looking LLM made animations."
+- What they love here: "fantastic musical work, incredible depth of combat ... an exceedingly strong base of combat, the intro
+  section is so good". What they hate: "the lighting is godawful, performance is also not so great, creating that story mode has
+  been abysmal."
+- Vee (a blade) and Clyde (a gun), newlyweds, one night on Pluto. The story at beat level is `Storyboard.md`.
 
-**What holds now (the user's, 2026-11-09 and 11-10):** they direct, and a thought from them is not an order; their recorded words
-first, then one worked-through answer, no quick menus; show pictures early; one thing at a time; never slow the PC while they play;
-ask when unsure.
+## How we work
 
-**Where things are:** the story at beat level, `Storyboard.md`; the world's rules, `dev/refs/lanes/2026-11-10-rules-page-draft.md`;
-the plan, `dev/refs/lanes/2026-11-10-plan-draft.md`; what was learned from this build, `dev/refs/lanes/2026-11-09-fable-study.md`.
+1. **They direct and play; Claude owns the how.** A thought from them is not an order. When unsure, ask them; do not dig through
+   old notes for an answer.
+2. **Systems, not hacks.** "everytime I'd describe a feature or functionality, I'd get a hacky solution rather than a reusable
+   system that can be employed throughout the whole game." Build a thing once, so every place, hero and enemy can use it.
+3. **Judged by play.** One finished minute at a time, beside a reference. Show pictures early.
+4. **No piles.** "the countless documentation and my likings and dislikings constantly crippling the AI's creativity and
+   intelligence". No board, no ledger, no plans. A verdict changes the game, and that is its record. A like is taste, not a rule.
+5. Never slow the PC while they play. Reports are plain and short.
+
+## Where things are
+
+- **The game:** `index.html`, `js/`, `audio/`, `music/`, `img/`, `vendor/`. What is pushed to `main` is served to players, so new
+  work stays on a branch or behind a switch until they have played it.
+- **Now:** one corner of the club, lit for real, on three.js's WebGPU renderer (their first test: "the club scene from Sifu ...
+  ours looks sad"). Then the parts they love carried across; then physics and animation; then a format for story scenes.
+- **`engine/`:** the shell and the engine ("the same project to me, both are means to a far superior build"). It is another Claude
+  account's work, from `engine/BRIEF.md`. Do not edit there, and do not let it hold the game up.
+- **`CounterstanceGame/proofs/a6-play`:** the workbench, for getting one move right before it goes into the game.
+- **The past** (`AGENTS.md`, `BOARD.md`, `docs/`, `dev/refs/lanes/`, `handoff/`, `CounterstanceGame/research/`): not instructions,
+  and not to be read unless the user asks a question about it. It is being moved out of the way.
+
+## Hard limits
+
+- `D:\code\UnrealGameJam` is read-only, and nothing from the jam ships in Counterstance.
+- Spending money (fal) and downloading anything need the user's word each time.
+- Private: `docs/PROJECT0.md` (the canon: the game never shows or states its twist), and other studios' films and music kept as
+  references.

@@ -26,8 +26,7 @@ native/
 handoff/
 # the experiments for the next version (2026-11-16): never served
 CounterstanceGame/
-afterlight/*.mjs
-!afterlight/music/juvenile affection.mp3
-!afterlight/music/club/*.flac
-!afterlight/music/combat/*.flac
-bellwake/serve.mjs
+
+# The shell and engine (another account's work) and the archive are never served (2026-11-21).
+engine/
+archive/

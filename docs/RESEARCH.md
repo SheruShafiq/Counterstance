@@ -2,18 +2,6 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
-## Glasswing · 2026-11-19 · CS-234
-
-The luna moth’s long hindwing tails and paired eyespots make its outline readable at a distance. The Glasswing carries one breakable lens on each forewing. The deflection study separates the silhouette of a projectile from the brief star of contact. In Bellwake, incoming amber glass can hang at the weapon before the player sends it back in a pale blue streak. [Luna moth field guide](https://mdc.mo.gov/discover-nature/field-guide/luna-moth) · [Deflection frame](../dev/refs/combat-gods/keys/ii-2022_4m21s15_kunai-tink-star.jpg)
-
-## Bellwake · 2026-11-18 · CS-234
-
-Bellwake, 2026-11-18. In Counterstance a single good read can carry several contacts and the player chooses when to cash them in. The combat study shows contact occupying a much shorter interval than the preparation and landing poses. Carry those timing relationships into two new weapon rigs. A bronze bell gives the delayed counter an audible attack, decay and a visible place in the world. [Counterstance combat](../js/combat.js) · [Shot timing](../dev/refs/combat-gods/tables/exchanges/2019_07-the-sword-duel.csv) · [Bell acoustics](https://www.hibberts.co.uk/classic-papers-on-bell-tuning/)
-
-## Afterlight · 2026-11-17 · CS-234
-
-The opening-shot capture puts nearly all its light along a single edge. The sword exchange at 3:09 in the 2019 film keeps the fighters apart in silhouette, briefly connects them with a white arc, then holds the landing pose. The original game already awards Weight and catches an entire barrage for one read. For the new edition, use the rail platform's lights to show depth and give a caught blow a short return stroke that a player can choose to take. Keep the authored campaign, the co-op authority model and the rig's hip-to-blade motion. Sources: [opening frame](../dev/refs/title/2026-10-07_opening-shot_2.0s_user-capture.png), [film](https://www.youtube.com/watch?v=d_qGO4GrbQM&t=189s), [exchange breakdown](../dev/refs/combat-gods/tables/exchanges/2019_07-the-sword-duel.csv), [combat rules](../js/combat.js).
-
 ## Pluto backlit, and a far planet handed to a near one (2026-11-07, the prologue lane; CS-030, FB-1213)
 
 The user: the intro "isn't very visually nearly as cool as our opening shot". New Horizons' look back 15 minutes after closest approach

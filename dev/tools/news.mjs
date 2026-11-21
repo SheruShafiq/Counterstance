@@ -23,7 +23,9 @@ for (const part of md.split(/^## /m).slice(1, 13)) {
 }
 let commits = [];
 try {
-  commits = execFileSync('git', ['log', '-40', '--format=%cs\t%s'], { cwd: ROOT }).toString().trim().split('\n').map((l) => { const [date, ...s] = l.split('\t'); return { date, s: s.join('\t').replace(/\s*\((CS|FB)-[^)]*\)\s*$/, '') }; })
+  // The director withdrew these releases from the playable game and its news (FB-1258).
+  const withdrawn = new Set(['2d823be8022f1ebf66474378e1da1e2c58278851', 'efc9a73a8c5c698f78e041c84680a636aca647e0', '9e7b28b87ca5edb28fc344d18b7811d9764dfb96']);
+  commits = execFileSync('git', ['log', '-40', '--format=%H\t%cs\t%s'], { cwd: ROOT }).toString().trim().split('\n').filter((l) => !withdrawn.has(l.split('\t', 1)[0])).map((l) => { const [, date, ...s] = l.split('\t'); return { date, s: s.join('\t').replace(/\s*\((CS|FB)-[^)]*\)\s*$/, '') }; })
     .filter((c) => !/^(The bundle rebuilt|FEEDBACK|Merge )/.test(c.s));
 } catch (e) { /* no git: the sections alone */ }
 // the build id (util.js buildId): HEAD's short hash, date and count, so a moment or a screenshot says which code it came from (2026-10-12)

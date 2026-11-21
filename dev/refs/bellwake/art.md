@@ -1,7 +1,0 @@
-# Bellwake landscape
-
-The distant valley was generated with the built-in image generation tool on 2026-11-18. The full-size source is [foundry-panorama.png](foundry-panorama.png). The game samples the exported [horizon.webp](../../../bellwake/horizon.webp) behind the geometry and on distant water. The combatants, foreground buildings, bridges, trees, bell instruments and weapons are modeled in the game.
-
-## Generation prompt
-
-A seamless panoramic distant landscape matte for an original stylized 3D samurai fantasy action game called Bellwake. Very wide horizontal aspect at least 2:1. Painted night, a vast drowned valley of tall steep weathered karst and tiny multi-tiered copper-roof belfries and furnace vents clinging to cliff terraces. Seen at a distance of hundreds of meters, layered silhouettes in blue-green dusk, gold mist suspended between cliffs, warm tiny points of window light and one or two narrow red pennants. Top 45 percent is a finely painted storm sky with a trailing pale-gold break between clouds, a few stars. Horizon center at 60 percent from top, bottom fifth is a flat dark teal lake. Atmospheric, convincingly three-dimensional, painterly textures like a theatrical gouache background, rich indigo teal + copper cinematic lighting. Both edges fade into midnight teal fog for joining as a horizon panorama. No foreground, no characters, no sun or moon disc, no writing, no frames or UI.
