@@ -1,8 +1,11 @@
 # The engine: a brief for the account that builds it (2026-11-21)
 
 You are building the shell that Counterstance will run in outside a browser. Its owner calls the shell and the engine "the same
-project to me, both are means to a far superior build". The game itself (the folder above this one) is another account's work.
-Read `../CLAUDE.md` first: it is one page.
+project to me, both are means to a far superior build". The game itself is another account's work. Read `../CLAUDE.md` first: it
+is one page.
+
+Your checkout is `D:\code\MeProjects\Counterstance-engine` (branch `engine`), and it holds only `engine/` and `native/`. The game's
+code is in `D:\code\MeProjects\Counterstance` (`js/`, `index.html`): read it there, never write there.
 
 ## What the owner wants (their words)
 
