@@ -360,7 +360,8 @@ const R = {
   w: 1, h: 1,
 
   init(canvas) {
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const gpu = this.gpu = !!(window.WGPU && WGPU.on); // ?gpu=1: three r187's WebGPU renderer and its post chain (js/webgpu/boot.js)
+    const r = gpu ? WGPU.renderer(canvas) : new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     r.localClippingEnabled = true;
@@ -378,6 +379,7 @@ const R = {
     const fire = Lit.track(new THREE.DirectionalLight('#ff7a3a', 1.3), 'intensity'); fire.position.set(20, 5, 30); this.world.add(fire);
     this.flashLight = new THREE.PointLight('#8ff4ff', 0, 12, 2); s.add(this.flashLight);
     // post
+    if (gpu) { WGPU.post(this, PostShader); this.resize(); return; }
     const comp = new EffectComposer(r);
     // antialiasing: the canvas's own MSAA never reaches a composer, so the scene target gets it (4×, WebGL2). The second,
     // flat target stays single-sampled (render() makes sure the scene lands in this one).
@@ -395,7 +397,7 @@ const R = {
     const w = Math.max(1, window.innerWidth || 1280), h = Math.max(1, window.innerHeight || 720);
     this.w = w; this.h = h;
     this.renderer.setSize(w, h, false);
-    this.composer.setSize(w, h);
+    if (this.composer) this.composer.setSize(w, h);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.post.uniforms.uAspect.value = w / h;
     this.sizeKey = window.innerWidth + 'x' + window.innerHeight;
@@ -403,6 +405,7 @@ const R = {
   // The Cut-in's card (FX.cutIn): an ink card draws the scene's normals and depth into a target of its own, only on these frames (so it
   // costs nothing the rest of the time), and the post pass turns them into lines and hatching; the black card is the post pass alone
   cutFrame(im) {
+    if (this.gpu) return WGPU.miss('js/render.js cutFrame', 'the cut-in card');
     const P = this.post.uniforms, r = this.renderer;
     this.world.visible = true; this.fxGroup.visible = false; this.bloom.enabled = false; for (const m of inkMats) m.uniforms.uFlat.value = 0;
     P.uImpact.value = 0; P.uCut.value = 1; P.uCutBlack.value = im.black; P.uPol.value = im.pol; P.uSeed.value = im.seed;
@@ -519,6 +522,7 @@ const R = {
       if (v === 'C') { this.bloom.strength = 0.35; this.bloom.threshold = 0.95; this.bloom.radius = 0.15; }
       else { this.bloom.radius = rad; this.bloom.strength = v === 'B' ? base : Math.min(1.25, base + dk * 0.55); this.bloom.threshold = v === 'B' ? thr : thr - dk * 0.2; }
     }
+    if (this.gpu) { WGPU.frame(this); return; }
     if (this.composer.readBuffer !== this.composer.renderTarget1) this.composer.swapBuffers(); // the scene always draws into the antialiased target
     this.composer.render();
     if (this.cutCrop) { this.cutCrop = false; this.camera.clearViewOffset(); }

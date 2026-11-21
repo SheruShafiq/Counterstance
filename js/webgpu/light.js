@@ -1,0 +1,142 @@
+// The lighting system (2026-11-21): a place lit by what is in it, in real units, so it can be checked against the real thing.
+// A place declares its light the way it always has (js/town.js: a lamp, a pool where a lamp's light lands, a spot's cone, a glow, a
+// sign, a palette of surfaces); this makes each of those physical: lamps and spots are lights in candela, tubes and signs are
+// surfaces that give off light in nits (cd/m²), and every other surface is a material with a real roughness and metalness. The camera
+// has an exposure value (EV100), as a photographer's does: a surface of 1.2 x 2^EV nits is the brightest that still reads as white.
+// Every place goes through here; a place's own numbers (how bright its fixtures are, its exposure, what its floor is) are in ENV.
+// (the user, 2026-11-21: "recreate the Pluto environment and feel as close as possible to reality and science". Outdoors comes next:
+// Pluto's sun at its real brightness, a black sky, Charon; the club, indoors, is the first test.)
+
+const SURFACE = { // roughness, metalness: what the palette's surfaces are made of
+  stone: [0.8, 0], pave: [0.55, 0], cream: [0.7, 0], dark: [0.5, 0], ice: [0.12, 0], pane: [0.08, 0], glass: [0.06, 0],
+  metal: [0.36, 0.85], copper: [0.32, 1],
+};
+const GLOW = { amber: 1, dim: 0.3, blue: 1, rose: 1, white: 1.3, red: 1 }; // the palette's emitters, as a share of a lit tube
+// (what the camera sees of a lit tube or strip and a backlit sign, cd/m²: real ones are brighter, but a camera set for the room
+// clips them to white, and a tube that reads as its colour is what a photograph of a club shows)
+const TUBE_NITS = 16, SIGN_NITS = 14;
+
+export const Light = {
+  ENV: {
+    // spotLux: lux where a fixture's beam lands; washLux: lux under a coloured wash; glowLux: lux at a glow's reach; signLux: a sign's
+    // light per square metre of sign, in candela; ambient: the light that bounces about a room, in lux (until real bounce light)
+    // stripCd: a lit strip's light per metre of strip, in candela; haze: how much of the camera's white the haze glows at (until real haze)
+    default: { indoor: false, ev: 1.5, ambient: 0.3, spotLux: 60, washLux: 4, glowLux: 6, signLux: 1.5, stripCd: 4, haze: 0.08, shadows: 4, probe: [0, 2.5, 0], probeK: 1, surface: {} },
+    club: { indoor: true, ev: 2.0, ambient: 0.5, spotLux: 140, washLux: 4, glowLux: 8, signLux: 2, stripCd: 6, haze: 0.08, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.2, 0], stone: [0.3, 0] } },
+  },
+  ev: 2, env: null, lights: [],
+
+  place(TA, L, W) {
+    const THREE = window.THREE, G = TA.G, env = this.env = { ...this.ENV.default, ...(this.ENV[L.id] || {}) };
+    this.ev = env.ev; this.lights = []; this.shadowed = []; this.turn = 0; this.probeDue = true; if (R.scene) R.scene.environment = null;
+    // surfaces
+    const swap = new Map();
+    for (const [key, old] of Object.entries(TA.palette)) { const m = this.material(key, old, TA, env); swap.set(old, m); if (m) TA.mats.push(m); }
+    G.traverse((o) => {
+      if (!o.isInstancedMesh || !swap.has(o.material)) return;
+      const m = swap.get(o.material); if (!m) { o.visible = false; return; }
+      o.material = m; const solid = !m.userData.glow && !m.transparent; o.castShadow = solid; o.receiveShadow = solid;
+    });
+    // the old stand-ins for light (the painted pools above, TownHaze's sprites and cones): real light lands there now
+    for (const m of TownHaze.meshes || []) m.visible = false;
+    // a fixture with a beam: a spot from the fixture straight down, as wide as its cone
+    const used = new Set(); let shadows = 0;
+    for (const h of TownHaze.list) {
+      if (h.k === 1) { this.sign(h, env, G); continue; }
+      const s = new THREE.SpotLight(h.color, env.spotLux * h.h * h.h, h.h * 2.2, Math.min(1.2, Math.atan2(h.r, h.h) * 1.15), 0.5, 2);
+      s.position.set(h.x, h.y, h.z); s.target.position.set(h.x, h.y - h.h, h.z);
+      if (shadows++ < env.shadows) { s.castShadow = true; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; this.shadowed.push(s); s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.02; s.shadow.camera.near = 0.3; s.shadow.camera.far = h.h * 2.2; }
+      G.add(s, s.target); this.lights.push({ light: s, parent: h.parent });
+      if (h.light) used.add(h.light);
+    }
+    // a pool without a beam is a coloured wash from up in the rig; a glow is a small source (a table lamp, the mirror ball, a desk)
+    for (const rec of TA.lights) {
+      if (used.has(rec)) continue;
+      const wash = !!(rec.parent && rec.parent.mat === 'pool'), up = wash ? 5 : rec.r * 0.6;
+      const p = new THREE.PointLight(rec.color, (wash ? env.washLux : env.glowLux) * up * up, wash ? rec.r * 1.6 : rec.r * 1.4, 2);
+      p.position.set(rec.x, wash ? rec.y + 3 : rec.y, rec.z);
+      G.add(p); this.lights.push({ light: p, parent: rec.parent });
+    }
+    this.strips(TA, env, G);
+    // the room's own light: an indoor place has no sky, no moon; what bounces about it is a little even light, until real bounce light
+    for (const it of Lit.items) {
+      if (!(it.o.isHemisphereLight || it.o.isDirectionalLight) || !R.scene) continue;
+      if (it.wgpuBase === undefined) it.wgpuBase = it.base;
+      it.base = it.o.isHemisphereLight ? env.ambient : env.indoor ? 0 : it.wgpuBase;
+    }
+    Lit.k = -1; Lit.apply(typeof FX !== 'undefined' ? FX.lit : 1);
+  },
+
+  // a lit strip (a neon tube, an LED edge: the palette's emitters) lights what it is mounted on: a light every 2.5 m or so along it, a
+  // little off the surface it lights (the side away from what holds it), as many as a strip is long
+  strips(TA, env, G) {
+    const THREE = window.THREE;
+    for (const n of TownStructure.nodes) {
+      if (GLOW[n.mat] === undefined || n.shape !== 'box' || n.latent) continue;
+      const len = Math.max(n.w, n.h, n.d); if (len < 0.8) continue;
+      const along = n.w === len ? [1, 0, 0] : n.h === len ? [0, 1, 0] : [0, 0, 1];
+      const p = n.supports && n.supports[0], off = [0, 0, 0];
+      // (a strip set into a floor or a deck's top lights nothing here: a row of point lights over a glossy floor reads as a row of lamps.
+      // Its glow on the floor is the reflection of the strip itself, and real bounce light, when it comes)
+      if (p) { const dims = [p.w, p.h, p.d], k = dims.indexOf(Math.min(...dims)), d = [n.x - p.x, n.y - p.y, n.z - p.z][k]; if (k === 1) continue; off[k] = (d >= 0 ? 1 : -1) * 0.5; }
+      const seg = Math.max(1, Math.round(len / 2.5)), step = len / seg, color = new THREE.Color(TA.colors[n.mat]);
+      for (let i = 0; i < seg; i++) {
+        const t = -len / 2 + step * (i + 0.5), l = new THREE.PointLight(color, env.stripCd * step * GLOW[n.mat], 5, 2);
+        l.position.set(n.x + along[0] * t + off[0], n.y + along[1] * t + off[1], n.z + along[2] * t + off[2]);
+        G.add(l); this.lights.push({ light: l, parent: n });
+      }
+    }
+  },
+
+  // a backlit sign lights what is in front of it
+  sign(h, env, G) {
+    const THREE = window.THREE, n = [Math.sin(h.yaw || 0), Math.cos(h.yaw || 0)];
+    const p = new THREE.PointLight(h.color, env.signLux * h.w * h.h, Math.max(6, h.w * 1.4), 2);
+    p.position.set(h.x + n[0] * 1.2, h.y, h.z + n[1] * 1.2); G.add(p); this.lights.push({ light: p, parent: h.parent });
+  },
+
+  material(key, old, TA, env) {
+    const THREE = window.THREE, { texture, attribute, uv, frontFacing, vec2, select } = window.TSL;
+    if (key === 'pool') return null; // the painted pools of light: real light lands there now
+    if (key.startsWith('sign')) { // a sign: its canvas, lit from behind; a sheet of signs reads its own cell (signRect), either face
+      const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+      const u = uv(), face = select(frontFacing, u, vec2(u.x.oneMinus(), u.y));
+      const at = key.startsWith('signSheet') ? (() => { const r = attribute('signRect', 'vec4'); return r.xy.add(face.mul(r.zw)); })() : face;
+      const t = texture(old.map, at); m.colorNode = t.rgb.mul(SIGN_NITS); m.opacityNode = t.a; m.fog = old.fog !== false; m.userData.glow = true;
+      return m;
+    }
+    if (GLOW[key] !== undefined) { const m = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(TA.colors[key]).multiplyScalar(TUBE_NITS * GLOW[key]) }); m.userData.glow = true; return m; }
+    const s = env.surface[key] || SURFACE[key] || [0.7, 0];
+    return new THREE.MeshStandardNodeMaterial({ color: TA.colors[key], roughness: s[0], metalness: s[1] });
+  },
+
+  // The place's light probe: the room seen from one point, once, after it is built, kept as the light that comes from everywhere: every
+  // glossy surface reflects the room's own neon and signs, and what is in shadow gets the room's coloured bounce light. (One point for a
+  // whole room is off by the room's size in what a reflection shows: placed where the eye spends its time. Taken again when the place
+  // changes; a fight's lights and flashes are not in it.)
+  probe(R) {
+    const THREE = window.THREE, at = this.env.probe;
+    if (!this.cube) { this.cubeRT = new THREE.CubeRenderTarget(256, { type: THREE.HalfFloatType }); this.cube = new THREE.CubeCamera(0.1, 150, this.cubeRT); }
+    const a = R.actors.visible, f = R.fxGroup.visible; R.actors.visible = false; R.fxGroup.visible = false; R.scene.environment = null;
+    this.cube.position.set(at[0], at[1], at[2]); this.cube.updateMatrixWorld(true); this.cube.update(R.renderer, R.scene);
+    R.actors.visible = a; R.fxGroup.visible = f; R.scene.environment = this.cubeRT.texture; R.scene.environmentIntensity = this.env.probeK;
+  },
+
+  // each frame: a broken fixture goes dark; the camera's exposure; bloom from what is brighter than white
+  frame(R, W) {
+    if (this.probeDue && this.env) { this.probeDue = false; this.probe(R); }
+    // shadows on a budget: each shadowed spot redraws the whole place, so a frame redraws the one nearest the player and one more in turn
+    // (a body walking under the others has its shadow a few frames late; the place itself doesn't move)
+    const S = this.shadowed;
+    if (S.length) {
+      const px = typeof Player !== 'undefined' ? Player.x : 0, pz = typeof Player !== 'undefined' ? Player.z : 0;
+      let near = null, nd = 1e9; for (const s of S) { const d = (s.position.x - px) ** 2 + (s.position.z - pz) ** 2; if (d < nd) { nd = d; near = s; } }
+      near.shadow.needsUpdate = true; S[this.turn++ % S.length].shadow.needsUpdate = true;
+    }
+    for (const e of this.lights) e.light.visible = !e.parent || e.parent.alive !== false;
+    const white = 1.2 * 2 ** this.ev;
+    R.renderer.toneMappingExposure = 1 / white;
+    W.glow.threshold.value = white;
+    if (R.scene.fog) R.scene.fog.color.multiplyScalar(white * this.env.haze); // the haze lit by the room (until real haze): R.render sets its colour each frame
+  },
+};

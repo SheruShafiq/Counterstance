@@ -142,7 +142,9 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
   const port = server.address().port;
   // (--disable-features=WebRtcHideLocalIpsWithMdns: two pages on one machine can only open a WebRTC link without mDNS names; the
   // co-op scripts timed out after 30 s without it, 2026-10-05)
-  const launch = { headless: !headed, args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--disable-features=WebRtcHideLocalIpsWithMdns', ...(gpu ? ['--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] : ['--enable-unsafe-swiftshader'])] };
+  // (gpu on Windows: Playwright's full Chromium, headless, not its slim headless shell: WebGPU there needs the DirectX shader compiler
+  // (dxil.dll, dxcompiler.dll), which only the full build carries; the shell's requestDevice fails, 2026-11-21)
+  const launch = { headless: !headed, ...(gpu && process.platform === 'win32' ? { channel: 'chromium' } : {}), args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--disable-features=WebRtcHideLocalIpsWithMdns', ...(gpu ? ['--enable-gpu', '--enable-unsafe-webgpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] : ['--enable-unsafe-swiftshader'])] };
   const browser = ENGINE === 'webkit' ? await pw.webkit.launch({ headless: !headed }) : await launchBrowser(pw, launch);
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
   page.setDefaultTimeout(30000 * SLACK);

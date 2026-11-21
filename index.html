@@ -564,7 +564,9 @@
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three@0.170.0/build/three.module.js",
-  "three/addons/": "./vendor/three@0.170.0/examples/jsm/"
+  "three/addons/": "./vendor/three@0.170.0/examples/jsm/",
+  "three/webgpu": "./vendor/three@0.187.0/build/three.webgpu.js",
+  "three/tsl": "./vendor/three@0.187.0/build/three.tsl.js"
 } }
 </script>
 <!--BOOT-->
@@ -576,6 +578,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
+  if (/[?&]gpu=1/.test(location.search)) await (await import('./js/webgpu/boot.js')).start(); // three r187's WebGPU renderer in place of r170's (js/webgpu/boot.js)
   const files = ['util', 'defaults', 'audio', 'deepkit', 'deep-vee', 'deep-ui', 'music', 'fightmusic', 'clubmusic', 'scenemusic', 'storymusic', 'input', 'kernels', 'jobs', 'variant', 'time', 'hits', 'render', 'fx', 'shafts', 'beats', 'beatfx', 'rig', 'dress', 'manpu', 'anims', 'cast', 'world', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'hook', 'deflect', 'enemies', 'bodies', 'boss', 'drones', 'cycle', 'hazards', 'breakables', 'impact', 'oath', 'unlocks', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'preview', 'menu', 'gfx', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'embodied', 'cutscene', 'touch', 'town', 'mbclips-data', 'mbclips', 'heart', 'campaign', 'prologue', 'descent', 'pencil', 'introsound', 'dialogue', 'story', 'diegetic', 'club', 'clubdance', 'clublights', 'clubdoor', 'day2', 'roof', 'townlines', 'townlife', 'chapter4', 'chapter5', 'chapter6', 'chapter7', 'storypose', 'unlockbeats', 'teach', 'parryteach', 'viewer', 'news', 'whatsnew', 'notice', 'latency', 'replay', 'theatre', 'stutter', 'mixer', 'report', 'bot', 'seats', 'farbody', 'synergy', 'desync', 'route', 'streamer', 'main'];
   // (a script that doesn't arrive is asked for again, three times, before the boot gives up: the user's wife on her iPhone 16 Pro Max,
   // 2026-10-17, FB-952: "Error was given something along the lines of not being able to find 'job'". One dropped request out of the ~70

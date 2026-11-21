@@ -118,7 +118,7 @@ const Gfx = {
   // the club's first frame still compiled its 4 depth programs, 128 ms (docs/SEAMLESS.md stage 1b, 2026-11-07). So each stage draws that pass
   // once for real, into a 16 px target (a program is shared by its settings: TownShade's own material finds them)
   depth() {
-    if (typeof TownShade === 'undefined') return; const r = R.renderer, sc = R.scene, rt = r.getRenderTarget(), om = sc.overrideMaterial;
+    if (typeof TownShade === 'undefined' || R.gpu) return; // (?gpu=1 has no TownShade pass to warm) const r = R.renderer, sc = R.scene, rt = r.getRenderTarget(), om = sc.overrideMaterial;
     const dm = this.depthMat || (this.depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })), t = this.depthRT || (this.depthRT = new THREE.WebGLRenderTarget(16, 16));
     // (a skinned stand-in: the people's bodies are the only skinned meshes, and none stands in the burn's places; a program
     // doesn't care how many bones)

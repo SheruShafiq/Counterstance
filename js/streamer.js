@@ -120,6 +120,7 @@ const Streamer = {
   progs(J, ms) {
     if (!J.progs) { const f = this.RIGS[J.def.id], x = this.EXTRA[J.def.id]; try { J.rig = f ? f() : null; } catch (e) { console.warn('streamer rig', e); J.rig = null; } try { J.extra = x ? x() : null; } catch (e) { console.warn('streamer extra', e); J.extra = null; }
       J.progs = [...J.state[0].children, ...(J.rig ? J.rig.children : []), ...(this.FIGS[J.def.id] ? this.FIGS[J.def.id].groups() : []), ...(J.extra ? J.extra[0] : [])]; J.pi = 0; J.mats = new Set(); }
+    if (R.gpu) { J.pi = J.progs.length; return; } // (?gpu=1: WebGPU builds a pipeline on first use; the WebGL warm-up below has no equivalent yet)
     const r = R.renderer, rt = r.getRenderTarget(), end = performance.now() + ms; if (R.composer) r.setRenderTarget(R.composer.renderTarget1);
     try { while (J.pi < J.progs.length && performance.now() < end) for (const m of r.compile(J.progs[J.pi++], R.camera, R.scene)) J.mats.add(m); } catch (e) { console.warn('streamer progs', e); J.pi = J.progs.length; } finally { r.setRenderTarget(rt); }
   },
@@ -128,6 +129,7 @@ const Streamer = {
   // there once, off the thread), the people's looks with them; the textures through initTexture. A few ms a frame
   linked(mats) { const r = R.renderer; for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); } return !mats.size; },
   uploads(J, ms) {
+    if (R.gpu) { J.up = []; J.ui = 0; return; } // (?gpu=1: as progs)
     const r = R.renderer, U = this.U || (this.U = { scene: new THREE.Scene(), mat: new THREE.MeshBasicMaterial(), rt: new THREE.WebGLRenderTarget(16, 16), cam: new THREE.PerspectiveCamera(), m: null });
     if (!U.m) { U.m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1, 0.1, 0, -1, 0, 0.1, -1], 3)), U.mat); U.m.frustumCulled = false; U.scene.add(U.m); U.mats = new Set(); const rt = r.getRenderTarget(); r.setRenderTarget(U.rt); try { for (const m of r.compile(U.scene, U.cam)) U.mats.add(m); } finally { r.setRenderTarget(rt); } }
     if (!this.linked(U.mats) || !this.linked(J.mats)) return;

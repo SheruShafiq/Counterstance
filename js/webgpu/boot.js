@@ -1,0 +1,123 @@
+// The game on three.js r187's WebGPU renderer (2026-11-21), behind ?gpu=1 while it is carried across. Players get r170's WebGL renderer
+// until the user has played this one. index.html runs start() before the game's scripts load: r187 goes where they look for three.js
+// (window.THREE), and what the WebGL-era code reads that r187's WebGPU build does not have is stood in for here, in one place.
+// WGPU.missing names each piece not carried across yet (a WebGL shader hidden, a WebGL-only step skipped), the file and line that made it.
+import * as T from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { ClusteredLighting } from '../../vendor/three@0.187.0/examples/jsm/lighting/ClusteredLighting.js';
+import { bloom } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/BloomNode.js';
+import { ssr } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/SSRNode.js';
+import { Light } from './light.js';
+
+const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
+
+// where an object was made, for the list of what is missing: the first of the game's own files on the stack
+const madeAt = () => { const m = (new Error().stack || '').match(/js\/(?!webgpu\/)[\w-]+\.js:\d+/); return m ? m[0] : 'unknown'; };
+
+// A renderer that draws nothing, for code that makes a WebGL renderer of its own (the title's intro, js/title.js): it loads and runs, and
+// its canvas stays blank until that code is carried across.
+const inert = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : inert()), apply: () => inert(), construct: () => inert(), set: () => true });
+class InertRenderer {
+  constructor(o = {}) {
+    WGPU.miss(madeAt(), 'its own WebGL renderer: draws nothing yet');
+    this.domElement = o.canvas || document.createElement('canvas'); this.capabilities = { isWebGL2: true, maxTextureSize: 8192 };
+    this.info = { autoReset: true, reset() {}, render: { calls: 0, triangles: 0 }, memory: { geometries: 0, textures: 0 }, programs: [] };
+    this.shadowMap = {}; this.toneMappingExposure = 1; this.outputColorSpace = T.SRGBColorSpace; this.toneMapping = T.NoToneMapping;
+    return new Proxy(this, { get: (t, k) => (k in t ? t[k] : typeof k === 'string' && /^(get|set|render|compile|clear|init|dispose|read|copy|reset)/.test(k) ? () => inert() : undefined) });
+  }
+  getPixelRatio() { return 1; } getSize(v) { return v ? v.set(this.domElement.width, this.domElement.height) : { x: 0, y: 0 }; }
+}
+
+export const WGPU = {
+  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light,
+  miss(where, what) { if (!this.missing.has(where)) this.missing.set(where, what); },
+
+  // the renderer for js/render.js R.init. WebGPU where the browser has it, WebGL 2 under the same node materials where it doesn't.
+  renderer(canvas) {
+    // (WebGL 2 is chosen here when the browser has no WebGPU adapter: three's own fallback after a failed WebGPU start finds the canvas
+    // already claimed and gets no WebGL context)
+    const r = new T.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: !this.adapter });
+    const clear = r.clear.bind(r); r.clear = (...a) => (this.ready ? clear(...a) : undefined); // (the title's first clear can come before the start)
+    const fallback = r._getFallback; if (fallback) r._getFallback = (e) => { this.startError = String((e && (e.stack || e.message)) || e); console.warn('[gpu] WebGPU did not start:', this.startError); return fallback(e); }; // (why WebGPU didn't start, kept: WGPU.startError)
+    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+    r.lighting = new ClusteredLighting(); // forward+ clustered: a place's dozens of practical lights, each fragment shading only those near it
+    // (the game's shader warm-ups call r.compile(scene, camera) inside a try: r187's compile is its compileAsync, which is fine)
+    r.init().then(() => { this.ready = true; this.backend = r.backend.isWebGPUBackend ? 'webgpu' : 'webgl2'; console.log('[gpu] three r' + T.REVISION + ' on ' + this.backend); },
+      (e) => { console.error('[gpu] the renderer did not start', e); });
+    this.r = r; return r;
+  },
+
+  // R's post chain as nodes: the scene with its normals and surface for reflections, screen-space reflections, bloom, tone mapping.
+  // The old post shader's effects (vignette, impact cards, flashes, speed lines) are not carried across yet: R.post keeps their uniforms
+  // so the game can go on writing them.
+  post(R, PostShader) {
+    const { pass, mrt, output, normalView, metalness, roughness, vec2, blendColor } = TSL;
+    R.post = { uniforms: cloneUniforms(PostShader.uniforms), enabled: true }; R.composer = null;
+    this.miss('js/render.js PostShader', 'vignette, impact cards, flashes, speed lines, grade');
+    const pipe = new T.RenderPipeline(R.renderer);
+    // (screen-space reflections only with ?ssr=1: on the club's floor r187's smeared at the foot of everything and copied the floor's own
+    // light pools into it, 2026-11-21; the place's light probe gives glossy surfaces their reflections meanwhile, js/webgpu/light.js.
+    // Without them the scene pass writes colour alone: the normals and surface buffers cost ~3 ms of a 4090's frame at 1600x900)
+    const ssrOn = new URLSearchParams(location.search).get('ssr') === '1';
+    const scene = pass(R.scene, R.camera, { samples: 0 }), color = scene.getTextureNode('output');
+    let lit = color;
+    if (ssrOn) {
+      // (normals at half precision: in 8 bits a flat floor's reflected rays drifted over a room's distance, in steps)
+      scene.setMRT(mrt({ output, normal: normalView, metalrough: vec2(metalness, roughness) }));
+      scene.getTexture('metalrough').type = T.UnsignedByteType;
+      const mr = scene.getTextureNode('metalrough');
+      const refl = this.refl = ssr(color, scene.getTextureNode('depth'), scene.getTextureNode('normal'), { metalnessNode: mr.r, roughnessNode: mr.g, reflectNonMetals: true, camera: R.camera });
+      refl.maxDistance.value = 12; refl.thickness.value = 0.03; refl.quality.value = 1; // (a room's reach; a thin hit test, or a ray behind a table's foot took its colour)
+      lit = blendColor(color, refl);
+    }
+    const glow = bloom(lit, 0.6, 0.35, 1);
+    pipe.outputNode = lit.add(glow);
+    this.pipe = pipe; this.glow = glow; this.scenePass = scene;
+    // R.bloom as the game uses it (strength, radius, threshold, enabled): the node's uniforms underneath. The threshold the game sets is
+    // in the old renderer's units (0 to 1 on screen); here it is scaled into the scene's light by the exposure (Light.frame).
+    const g = glow;
+    R.bloom = { enabled: true, threshold: 0.86, setSize() {} /* the node sizes itself to the frame */, get strength() { return g.strength.value; }, set strength(v) { g.strength.value = v; }, get radius() { return g.radius.value; }, set radius(v) { g.radius.value = v; } };
+  },
+
+  frames: 0,
+  frame(R) {
+    if (!this.ready) return; this.frames++;
+    // a new frame for three's nodes (its post passes redraw once per frame): three advances it from its own requestAnimationFrame loop,
+    // which the game's dev harness stops (dev/harness.js); the game draws each frame itself, so a frame it draws is always a new one
+    const nf = R.renderer._nodes && R.renderer._nodes.nodeFrame; if (nf && nf.frameId === this.lastFrameId) { nf.update(); R.renderer.info.frame = nf.frameId; } if (nf) this.lastFrameId = nf.frameId;
+    Light.frame(R, this);
+    this.glow.strength.value = R.bloom.enabled ? R.bloom.strength : 0;
+    this.pipe.render();
+  },
+
+  // a place built by TownArt (js/town.js finish): its surfaces and its light made physical
+  place(TA, L) { Light.place(TA, L, this); },
+
+  // the frame as a picture (a PNG data URL): drawn into a target of its own and read back, without the page's text over it. (The
+  // canvas itself can't be read reliably: headless Chromium kept handing back an older frame, 2026-11-21.) Call after R.render().
+  async still(R) {
+    const r = R.renderer, s = r.getDrawingBufferSize(new T.Vector2()), w = s.x, h = s.y;
+    let rt = this.stillRT; if (!rt || rt.width !== w || rt.height !== h) { if (rt) rt.dispose(); rt = this.stillRT = new T.RenderTarget(w, h); }
+    r.setRenderTarget(rt); this.pipe.render(); r.setRenderTarget(null);
+    const px = await r.readRenderTargetPixelsAsync(rt, 0, 0, w, h), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), img = g.createImageData(w, h); img.data.set(px.subarray(0, w * h * 4)); g.putImageData(img, 0, 0);
+    return c.toDataURL('image/png');
+  },
+};
+
+export async function start() {
+  WGPU.adapter = navigator.gpu ? await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null) : null;
+  const THREE = { ...T };
+  // WebGL program text the old code splices into its shaders: never compiled here (WebGPU ignores onBeforeCompile), so it is empty
+  THREE.ShaderChunk = new Proxy({}, { get: () => '' });
+  THREE.ShaderLib = new Proxy({}, { get: () => ({ uniforms: {}, vertexShader: '', fragmentShader: '' }) });
+  THREE.UniformsLib = new Proxy({}, { get: () => ({}) });
+  THREE.UniformsUtils = { clone: cloneUniforms, merge: (list) => Object.assign({}, ...list.map(cloneUniforms)) };
+  THREE.WebGLRenderer = InertRenderer;
+  // a WebGL shader material can't draw here: hidden, and named in WGPU.missing, until it is carried across to nodes
+  for (const k of ['ShaderMaterial', 'RawShaderMaterial']) {
+    const Base = T[k];
+    THREE[k] = class extends Base { constructor(p) { super(p); this.visible = false; WGPU.miss(madeAt(), k + ': hidden until carried across'); } };
+  }
+  window.THREE = THREE; window.TSL = TSL; window.WGPU = WGPU;
+}

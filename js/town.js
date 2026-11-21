@@ -360,6 +360,7 @@ const TownArt = {
   finish(L) {
     TownFolk.build();this.lightFrame();this.tick(L.clock);
     TownLook.k=-1;TownLook.tick();World.fogBase.copy(World.fogBaseTarget);World.fogDensity=World.fogDensityTarget;
+    if(window.WGPU)WGPU.place(this,L); // ?gpu=1: the place's surfaces and light made physical (js/webgpu/light.js)
   },
   tick(seconds) {const m=Math.floor(seconds/60);if(m===this.minute)return;this.minute=m;for(const paint of this.clocks)paint(Campaign.clockText(seconds));},
   lightFrame() {
@@ -1463,6 +1464,7 @@ const TownShade = {
   hideCb(o) { if (o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending || o.isPoints)) TownShade.off.push(o); },
   u: { tex: { value: null }, M: { value: new THREE.Matrix4() }, i: { value: -1 } },
   frame() {
+    if (R.gpu) return; // (?gpu=1: real shadow maps from the place's spots, js/webgpu/light.js)
     const k = TownStructure.active || World.arenaNight ? clamp(Settings.get('townShade') ?? 0, 0, 1) * TownLook.night : 0; this.u.i.value = -1; if (!k) return;
     const hx = [Player.x], hz = [Player.z]; if (typeof Partner !== 'undefined' && Partner.here) { hx.push(Partner.x); hz.push(Partner.z); }
     let best = null, bd = 1e9; for (const v of TownHaze.list) { if (v.k || !v.light || v.dead || !v.parent.alive) continue; for (let j = 0; j < hx.length; j++) { const d = Math.hypot(v.x - hx[j], v.z - hz[j]) / v.r; if (d < bd) { bd = d; best = v; } } }
