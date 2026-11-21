@@ -5,7 +5,9 @@
 
 mod js;
 
-use cs_core::render;
+use cscore::render;
+#[cfg(feature = "dlss")]
+mod dlss;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -24,6 +26,8 @@ struct Gpu {
     device: wgpu::Device,
     view_format: wgpu::TextureFormat,
     renderer: Rc<RefCell<render::Renderer>>,
+    #[cfg(feature = "dlss")]
+    dlss: Option<dlss::Dlss>,
 }
 
 struct App {
@@ -60,7 +64,17 @@ impl App {
             Some("vulkan") | None => wgpu::Backends::VULKAN,
             Some(_) => wgpu::Backends::PRIMARY,
         };
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, ..wgpu::InstanceDescriptor::new_without_display_handle_from_env() });
+        let desc = wgpu::InstanceDescriptor { backends, ..wgpu::InstanceDescriptor::new_without_display_handle_from_env() };
+        let device_desc = wgpu::DeviceDescriptor { label: Some("core"), required_features: wgpu::Features::empty(), required_limits: wgpu::Limits::default(), ..Default::default() };
+        // with DLSS built in, Vulkan instances and devices are made through dlss_wgpu, which adds the extensions NGX needs
+        #[cfg(feature = "dlss")]
+        let mut support = dlss_wgpu::FeatureSupport::default();
+        #[cfg(feature = "dlss")]
+        let use_dlss = backends == wgpu::Backends::VULKAN;
+        #[cfg(feature = "dlss")]
+        let instance = if use_dlss { dlss_wgpu::create_instance(dlss::project_id(), &desc, &mut support).expect("instance (DLSS)") } else { wgpu::Instance::new(desc) };
+        #[cfg(not(feature = "dlss"))]
+        let instance = wgpu::Instance::new(desc);
         let surface = instance.create_surface(window.clone()).expect("surface");
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
@@ -69,13 +83,14 @@ impl App {
             ..Default::default()
         }))
         .expect("adapter");
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("core"),
-            required_features: wgpu::Features::empty(),
-            required_limits: wgpu::Limits::default(),
-            ..Default::default()
-        }))
-        .expect("device");
+        #[cfg(feature = "dlss")]
+        let (device, queue) = if use_dlss {
+            dlss_wgpu::request_device(dlss::project_id(), &adapter, &device_desc, &mut support, None).expect("device (DLSS)")
+        } else {
+            pollster::block_on(adapter.request_device(&device_desc)).expect("device")
+        };
+        #[cfg(not(feature = "dlss"))]
+        let (device, queue) = pollster::block_on(adapter.request_device(&device_desc)).expect("device");
         let size = window.inner_size();
         let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).expect("surface config");
         config.present_mode = match arg(&self.args, "present") {
@@ -97,10 +112,29 @@ impl App {
             height: config.height,
         };
         println!("core: {} on {:?}, {}x{}, {:?}", ai.name, ai.backend, config.width, config.height, config.present_mode);
-        let renderer = Rc::new(RefCell::new(render::Renderer::new(device.clone(), queue, view_format, config.width, config.height)));
+        let renderer = Rc::new(RefCell::new(render::Renderer::new(device.clone(), queue.clone(), view_format, config.width, config.height)));
         let host = js::Host::new(renderer.clone(), self.args.clone(), info);
+        #[cfg(feature = "dlss")]
+        let dlss = if use_dlss && support.super_resolution_supported {
+            match dlss::Dlss::new(adapter.clone(), device.clone(), queue.clone()) {
+                Ok(d) => Some(d),
+                Err(e) => { eprintln!("core: DLSS unavailable: {e}"); None }
+            }
+        } else { None };
+        #[cfg(feature = "dlss")]
+        println!("core: DLSS {}", if dlss.is_some() { "ready" } else { "not available on this backend or GPU" });
+        {
+            let mut hm = host.borrow_mut();
+            hm.upscaler = format!("DLSS OFF {}X{}", config.width, config.height);
+            hm.upscaler_request = arg(&self.args, "upscaler").map(str::to_string);
+        }
+        let _ = &queue;
         let mut js = js::Js::new(host.clone());
-        self.gpu = Some(Gpu { surface, config, device, view_format, renderer });
+        self.gpu = Some(Gpu {
+            surface, config, device, view_format, renderer,
+            #[cfg(feature = "dlss")]
+            dlss,
+        });
         self.window = Some(window);
         self.host = Some(host);
         self.gilrs = gilrs::Gilrs::new().ok();
@@ -154,11 +188,25 @@ impl App {
         let ok = js.frame(now);
         let js_ms = tj.elapsed().as_secs_f64() * 1000.0;
         let lock = host.borrow_mut().mouse_lock.take();
+        let request = host.borrow_mut().upscaler_request.take();
         let Some(gpu) = self.gpu.as_mut() else { return };
+        if let Some(req) = request { let st = apply_upscaler(gpu, &req); println!("core: {st}"); host.borrow_mut().upscaler = st; }
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor { format: Some(gpu.view_format), ..Default::default() });
         let native_ms = {
             let mut r = gpu.renderer.borrow_mut();
-            r.render(&view);
+            #[cfg(feature = "dlss")]
+            {
+                if let Some(d) = gpu.dlss.as_mut().filter(|d| d.active()) {
+                    let size = r.render_size();
+                    r.jitter = d.next_jitter(size);
+                    let mut up = |enc: &mut wgpu::CommandEncoder, i: &render::UpscaleInputs| d.encode(enc, i);
+                    r.render(&view, Some(&mut up));
+                } else {
+                    r.render(&view, None);
+                }
+            }
+            #[cfg(not(feature = "dlss"))]
+            r.render(&view, None);
             r.present(frame);
             r.last_cpu_ms
         };
@@ -188,6 +236,29 @@ impl App {
     }
 }
 
+/// Switches the upscaler (off, dlaa, quality, balanced, performance, ultra) and says what is now on.
+#[cfg(feature = "dlss")]
+fn apply_upscaler(gpu: &mut Gpu, req: &str) -> String {
+    let Some(d) = gpu.dlss.as_mut() else { return "DLSS NOT AVAILABLE HERE (VULKAN ON AN RTX GPU ONLY)".into() };
+    let Some(mode) = dlss::Mode::parse(req) else { return format!("NO UPSCALER MODE CALLED {req}") };
+    let out = gpu.renderer.borrow().out_size();
+    match d.set_mode(mode, out) {
+        Ok(Some(size)) => { gpu.renderer.borrow_mut().set_upscaling(Some(size)); format!("DLSS {} {}X{} TO {}X{}", mode.name().to_uppercase(), size[0], size[1], out[0], out[1]) }
+        Ok(None) => { gpu.renderer.borrow_mut().set_upscaling(None); format!("DLSS OFF {}X{}", out[0], out[1]) }
+        Err(e) => { gpu.renderer.borrow_mut().set_upscaling(None); format!("DLSS FAILED: {e}") }
+    }
+}
+#[cfg(not(feature = "dlss"))]
+fn apply_upscaler(_gpu: &mut Gpu, _req: &str) -> String {
+    "DLSS NOT BUILT IN (BUILD THE CORE WITH --FEATURES DLSS)".into()
+}
+#[cfg(feature = "dlss")]
+fn current_mode(gpu: &Gpu) -> Option<String> {
+    gpu.dlss.as_ref().filter(|d| d.active()).map(|d| d.mode.name().to_string())
+}
+#[cfg(not(feature = "dlss"))]
+fn current_mode(_gpu: &Gpu) -> Option<String> { None }
+
 impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_none() { self.init(event_loop); }
@@ -203,7 +274,14 @@ impl ApplicationHandler for App {
                         gpu.config.height = size.height;
                         gpu.surface.configure(&gpu.device, &gpu.config);
                         gpu.renderer.borrow_mut().resize(size.width, size.height);
-                        if let Some(h) = self.host.as_ref() { let mut hm = h.borrow_mut(); hm.info.width = size.width; hm.info.height = size.height; }
+                        let again = current_mode(gpu); // DLSS is made for one output size: make it again for the new one
+                        let status = again.map(|m| apply_upscaler(gpu, &m));
+                        if let Some(h) = self.host.as_ref() {
+                            let mut hm = h.borrow_mut();
+                            hm.info.width = size.width;
+                            hm.info.height = size.height;
+                            if let Some(st) = status { hm.upscaler = st; }
+                        }
                     }
                 }
             }

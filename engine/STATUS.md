@@ -35,12 +35,23 @@ D3D12's Fifo stutters, Chromium's cadence moves with the client), so the native 
 held 120 with nothing late and a spread of 0.04 to 0.07 ms, against Chromium's 0.25 to 0.4. Uncapped numbers wander between
 sittings on this display, so they compare only within one.
 
+**Proof 3, DLSS in the core**: `bash engine/core/build.sh` builds it in when NVIDIA's DLSS SDK, the Vulkan headers and libclang
+are in `engine/.hosts` (no system installs, no admin rights), then **U** cycles off, DLAA, Quality (from 1280x720), Balanced,
+Performance and Ultra Performance (from 640x360) while playing, and the readout says which. The renderer now renders at a render
+size, jitters the camera by DLSS's own sequence, writes motion vectors from each object's last transform (the bridge sends three.js's
+stable object id), and runs DLSS between the scene and tone mapping; with no upscaler it is exactly as before. Pictures of one held
+moment: off shows stair-stepped edges, DLAA and Quality are clean and nearly the same, Ultra Performance is clean and a little soft;
+in motion there are no trails, so the motion vectors are right. On the CPU it costs nothing measurable (the game's JavaScript about
+0.2 ms, native drawing 0.25 to 0.39 ms in every mode). The GPU side was not measured: this sitting's display capped the native core
+at 120, so the next tool is GPU timestamps. NGX names 960x540 its "optimal" size for Quality, Balanced and Performance alike on
+this PC (an NVIDIA App override, perhaps) while accepting anything up to full size, so the core picks the usual shares itself.
+
 ## What is next
 
-1. Proof 3: DLSS in the core (`dlss_wgpu`, Vulkan: Super Resolution and Ray Reconstruction), switched on and off in the scene.
-   The renderer first needs what every upscaler takes: a jittered camera, motion vectors and a lower-resolution render.
-2. A phone build (Android first; the iPhone build needs the owner's Mac, and on iPhone the game's JavaScript runs without a JIT).
-3. Then HDR output (wgpu 30 has surface colour spaces), and the game's menus and sound in the core's world.
+1. GPU timestamps in the core, so each pass (and DLSS) has a cost in milliseconds, whatever the display does.
+2. HDR output (wgpu 30 has surface colour spaces) in the same window.
+3. A phone build (Android first; the iPhone build needs the owner's Mac, and on iPhone the game's JavaScript runs without a JIT).
+4. The game's menus and sound in the core's world, which decides how much of the browser the core has to replace.
 
 ## What I need
 
@@ -56,3 +67,7 @@ rustup (it added `%USERPROFILE%\.cargo\bin` to the user PATH); the core builds i
 (set `CARGO_TARGET_DIR` to that): V8's build script needs its output on the same drive as Cargo's crate cache, or it wants to make
 a symlink, which Windows only allows with admin rights. Hutch 0.30.0 with Electrobun 2.0.7 in `C:\Users\Sheru\.hutch` (its
 installer added `C:\Users\Sheru\.hutch\bin` to the user PATH). Deno's desktop build cached its raw backend (laufey 0.7.0).
+For DLSS, in `engine/.hosts/`: NVIDIA's DLSS SDK v310.9.1 (1.6 GB; its licence lets us ship `nvngx_dlss.dll` with the game, with
+its licence text, never the SDK), Khronos's Vulkan headers, and libclang 18.1.1 (pip). Like every DLSS game, the core asks NVIDIA
+for newer DLSS models when it starts. `bindgen` 0.73 does not build against `syn` 3, so `bytemuck_derive` is held at 1.10.2 in
+`Cargo.lock` to keep `syn` 3 out. For the browser build: the `wasm32-unknown-unknown` target and wasm-bindgen-cli 0.2.130.

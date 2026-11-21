@@ -8,11 +8,12 @@
 //   [61] shadow bias  [62] shadows on  [63] point light count  [64..67) sky  [67] hemisphere present  [68..71) ground
 //   [72..75) hemisphere direction  [76..79) towards the sun  [79] sun present  [80..83) sun colour  [83] sun casts shadow
 //   [84..148) 8 point lights x (position, distance, colour x intensity, decay)
-//   from 160: one 20-float record per object: world matrix, mesh id, material id, render order, flags (1 casts, 2 receives)
+//   from 160: one 24-float record per object: world matrix, mesh id, material id, render order, flags (1 casts, 2 receives),
+//   the object's id (stable across frames, for motion vectors), 3 spare
 // Material params (16 floats): colour rgb, opacity, roughness, metalness, kind (0 lit, 1 overlay), flags (1 transparent,
 // 2 depth test, 4 depth write, 8 tone mapped, 16 checker, 32 map), checker colour rgb, -, checker scale xy, map id, -.
 
-const HEADER = 160, OBJECT = 20, MAX_POINTS = 8;
+const HEADER = 160, OBJECT = 24, MAX_POINTS = 8;
 
 export class CoreRenderer {
   constructor(THREE, core) {
@@ -122,6 +123,7 @@ export class CoreRenderer {
         u[b + 17] = this.material(Array.isArray(o.material) ? o.material[0] : o.material);
         f[b + 18] = o.renderOrder;
         u[b + 19] = (o.castShadow ? 1 : 0) | (o.receiveShadow ? 2 : 0);
+        u[b + 20] = o.id;
         n++;
       } else if (o.isHemisphereLight) {
         const i = o.intensity;

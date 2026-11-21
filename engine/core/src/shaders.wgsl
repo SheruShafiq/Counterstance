@@ -16,8 +16,13 @@ struct Frame {
   dir_dir: vec4f,       // xyz = towards the light, w = present
   dir_color: vec4f,     // rgb = colour x intensity, w = casts a shadow
   points: array<PointLight, 8>,
+  // filled by the core, not the game: the projection with this frame's sub-pixel jitter (the scene only), last frame's
+  // view-projection (for motion vectors), and the render and output sizes
+  proj_jittered: mat4x4f,
+  prev_view_proj: mat4x4f,
+  sizes: vec4f,
 };
-struct Object { model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32 };
+struct Object { model: mat4x4f, prev_model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32, id: u32, p0: u32, p1: u32, p2: u32 };
 struct Material { color: vec4f, params: vec4f, checker_b: vec4f, extra: vec4f };
 // params: roughness, metalness, kind (0 lit, 1 unlit), flags (16 checker, 32 has a map)
 
@@ -48,6 +53,8 @@ struct VOut {
   @location(2) uv: vec2f,
   @location(3) @interpolate(flat) inst: u32,
   @location(4) view_depth: f32,
+  @location(5) curr: vec4f, // unjittered clip position now and last frame, for motion vectors
+  @location(6) prev: vec4f,
 };
 
 @vertex fn vs_standard(v: VIn, @builtin(instance_index) i: u32) -> VOut {
@@ -55,7 +62,9 @@ struct VOut {
   let world = o.model * vec4f(v.pos, 1.0);
   let view = frame.view * world;
   var out: VOut;
-  out.clip = frame.proj * view;
+  out.clip = frame.proj_jittered * view;
+  out.curr = frame.proj * view;
+  out.prev = frame.prev_view_proj * (o.prev_model * vec4f(v.pos, 1.0));
   out.world = world.xyz;
   out.normal = (o.model * vec4f(v.normal, 0.0)).xyz; // uniform scale, as in this scene
   out.uv = v.uv;
@@ -106,7 +115,9 @@ fn shadow_factor(world: vec3f) -> f32 {
   return sum / 9.0;
 }
 
-@fragment fn fs_standard(in: VOut) -> @location(0) vec4f {
+struct StandardOut { @location(0) color: vec4f, @location(1) motion: vec2f };
+
+@fragment fn fs_standard(in: VOut) -> StandardOut {
   let o = objects[in.inst];
   let m = materials[o.material];
   let mflags = u32(m.params.w);
@@ -158,7 +169,9 @@ fn shadow_factor(world: vec3f) -> f32 {
   if (frame.misc.x > 0.0) {
     color = mix(color, frame.fog_color_near.rgb, smoothstep(frame.fog_color_near.w, frame.misc.x, in.view_depth));
   }
-  return vec4f(color, m.color.a);
+  // motion in texture space, now minus last frame (the upscaler scales it to pixels)
+  let motion = (in.curr.xy / in.curr.w - in.prev.xy / in.prev.w) * vec2f(0.5, -0.5);
+  return StandardOut(vec4f(color, m.color.a), motion);
 }
 
 // ---- tone mapping: the whole HDR picture to the screen ------------------------------------------------------------------------

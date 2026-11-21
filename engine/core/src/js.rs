@@ -3,10 +3,11 @@
 //!   core.createTexture(w, h, rgba, srgb) -> id   core.updateTexture(id, rgba)
 //!   core.submit(frameBlock, objectCount)         once a frame: camera, lights and one record per object (see render.rs)
 //!   core.setFrameCallback(fn)                    fn(nowMs) is called once a frame, after the next screen image is taken
-//!   core.now()  core.pollInput()  core.setMouseLock(on)  core.stats()  core.info  core.args  core.writeFile(path, text)  core.quit()
+//!   core.now()  core.pollInput()  core.setMouseLock(on)  core.stats()  core.getInfo()  core.args  core.writeFile(path, text)  core.quit()
+//!   core.setUpscaler(mode: off, dlaa, quality, balanced, performance or ultra)   core.upscaler() -> what is on now
 //! plus console, performance.now, setTimeout/clearTimeout and queueMicrotask. ES modules load from files, relative imports only.
 
-use cs_core::render::Renderer;
+use cscore::render::Renderer;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -61,6 +62,9 @@ pub struct Host {
     pub info: Info,
     pub start: Instant,
     scratch: Vec<f32>,
+    /// What the upscaler is doing now (shown by the game), and a mode the game asked for, applied before the next draw.
+    pub upscaler: String,
+    pub upscaler_request: Option<String>,
 }
 
 pub type HostRc = Rc<RefCell<Host>>;
@@ -69,7 +73,7 @@ impl Host {
     pub fn new(renderer: Rc<RefCell<Renderer>>, args: Vec<String>, info: Info) -> HostRc {
         Rc::new(RefCell::new(Host {
             renderer, frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
-            quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(),
+            quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None,
         }))
     }
     pub fn now_ms(&self) -> f64 {
@@ -296,6 +300,16 @@ fn write_file(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut
     rv.set(v8::Boolean::new(scope, ok).into());
 }
 
+fn set_upscaler(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let mode = str_arg(scope, args.get(0));
+    host(scope).borrow_mut().upscaler_request = Some(mode);
+}
+
+fn upscaler(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let s = host(scope).borrow().upscaler.clone();
+    rv.set(v8::String::new(scope, &s).unwrap().into());
+}
+
 fn quit(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
     host(scope).borrow_mut().quit = true;
 }
@@ -403,6 +417,8 @@ impl Js {
             set_fn(scope, core, "getInfo", info);
             set_fn(scope, core, "writeFile", write_file);
             set_fn(scope, core, "quit", quit);
+            set_fn(scope, core, "setUpscaler", set_upscaler);
+            set_fn(scope, core, "upscaler", upscaler);
             let args: Vec<String> = host_rc.borrow().args.clone();
             let vals: Vec<v8::Local<v8::Value>> = args.iter().map(|a| v8::String::new(scope, a).unwrap().into()).collect();
             let arr = v8::Array::new_with_elements(scope, &vals);

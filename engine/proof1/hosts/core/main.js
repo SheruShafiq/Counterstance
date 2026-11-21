@@ -11,10 +11,12 @@ const info = core.getInfo();
 const input = createInput();
 const resizers = [];
 let held = new Set(), w = info.width, h = info.height, frames = 0;
+const modes = ['off', 'dlaa', 'quality', 'balanced', 'performance', 'ultra'];
+let mode = Math.max(0, modes.indexOf(arg('upscaler', 'off')));
 input.poll = () => {
   const s = core.pollInput();
   const now = new Set(s.keys);
-  for (const k of now) if (!held.has(k)) input.keyDown(k);
+  for (const k of now) if (!held.has(k)) { input.keyDown(k); if (k === 'KeyU') { mode = (mode + 1) % modes.length; core.setUpscaler(modes[mode]); } }
   for (const k of held) if (!now.has(k)) input.keyUp(k);
   held = now;
   if (s.dx || s.dy) input.mouseMove(s.dx, s.dy, s.x, s.y);
@@ -34,6 +36,8 @@ await run({
   input, now: () => core.now(),
   get lastWaitMs() { return core.stats().waitMs; },
   get lastNativeMs() { return core.stats().nativeMs; },
+  statusLine: () => core.upscaler() + '   U = NEXT MODE',
+  stillAt: arg('still') !== undefined ? +arg('still') : undefined, // --still=SECONDS holds the scene at that moment
   adapterInfo: { description: info.adapter },
   info: { js: 'V8 IN CS-CORE', binding: `CS-CORE RUST + WGPU ${info.backend}, SCENE DATA ONLY`, present: info.present },
   mode: arg('run', 'measure'), seconds: +arg('seconds', 30), warmup: +arg('warmup', 3), refreshHz: +arg('hz', 120), autoQuit: !!arg('autoquit'),

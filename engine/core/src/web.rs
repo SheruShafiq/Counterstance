@@ -64,7 +64,7 @@ impl Core {
             _ => return 0.0,
         };
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor { format: Some(self.view_format), ..Default::default() });
-        self.renderer.render(&view);
+        self.renderer.render(&view, None); // no upscaler in the browser (DLSS is native only)
         self.renderer.present(frame);
         self.renderer.last_cpu_ms
     }

@@ -127,18 +127,20 @@ export async function run(host) {
     const now = host.now();
     pacing.frame(now, lastWork, host.lastWaitMs || 0, host.lastNativeMs || 0); // hosts that know say how long the wait and the native drawing took
     host.input.poll?.(); // hosts that poll (the Gamepad API) read their devices here, once a frame
-    const t = (now - t0) / 1000, dt = Math.min(0.1, (now - last) / 1000); last = now; frameNo++;
+    // a host can hold the scene still at one moment (to compare pictures); frames, jitter and pacing carry on
+    const t = host.stillAt ?? (now - t0) / 1000, dt = Math.min(0.1, (now - last) / 1000); last = now; frameNo++;
 
     if (mode === 'measure') {
-      if (measureStart < 0 && t >= warmup) { pacing.start(); measureStart = t; }
-      if (measureStart >= 0 && t - measureStart >= seconds) finish(t);
+      const tm = (now - t0) / 1000; // measuring runs on the real clock, even when the scene is held still
+      if (measureStart < 0 && tm >= warmup) { pacing.start(); measureStart = tm; }
+      if (measureStart >= 0 && tm - measureStart >= seconds) finish(tm);
       rails(t);
     } else fly(dt);
     if (host.input.keys.has('KeyP') && mode === 'measure') { mode = 'play'; pacing.stop(); look.pos.copy(camera.position); look.yaw = camera.rotation.y; look.pitch = camera.rotation.x; }
 
     for (const o of movers) {
       o.m.position.y = o.base.y + 0.35 * Math.sin(t * o.f + o.p);
-      o.m.rotation.x += o.r * dt; o.m.rotation.y += o.r * 0.7 * dt;
+      o.m.rotation.x = o.r * t; o.m.rotation.y = o.r * 0.7 * t; // from the clock, so every host draws the same moment
     }
     lamps.forEach((l, i) => { l.position.z = -50 + ((t * 6 + i * 26) % 100); l.position.x = 2.5 * Math.sin(t + i); });
     hud.moveProbe(t);
@@ -165,6 +167,7 @@ export async function run(host) {
       [`KEYS ${keys}   MOUSE ${k.mouse.buttons ? 'BTN ' + k.mouse.buttons : ''} EV ${k.events.mouse}`, 'white'],
       [p.connected ? `PAD L ${p.lx.toFixed(2)} ${p.ly.toFixed(2)} R ${p.rx.toFixed(2)} ${p.ry.toFixed(2)} T ${p.lt.toFixed(1)} ${p.rt.toFixed(1)}` : 'PAD NONE', p.connected ? 'white' : 'dim'],
     ];
+    if (host.statusLine) lines.push([host.statusLine().slice(0, 64), 'yellow']); // what the host is doing, e.g. which upscaler
     return lines;
   }
 

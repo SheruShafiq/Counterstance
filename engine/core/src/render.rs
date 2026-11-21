@@ -1,8 +1,13 @@
 //! The renderer. It owns every GPU resource; the game's JavaScript only hands it meshes, materials and textures once, and one
-//! block of frame data per frame (camera, lights, and a 20-float record per object). Objects that share a mesh are drawn in one
+//! block of frame data per frame (camera, lights, and a 24-float record per object). Objects that share a mesh are drawn in one
 //! instanced call, so the cost of a frame does not grow with JavaScript calls.
+//!
+//! The scene renders at a render size and is shown at an output size. With an upscaler (DLSS) the render size is smaller, the
+//! camera is jittered by a sub-pixel each frame, and the main pass also writes motion vectors; the upscaler runs between the main
+//! pass and tone mapping. Without one, the two sizes are the same and nothing is jittered.
 
 use bytemuck::{Pod, Zeroable};
+use std::collections::HashMap;
 use wgpu::util::DeviceExt;
 
 /// Milliseconds from an arbitrary start, on every platform (std's clock does not exist in the browser).
@@ -18,12 +23,16 @@ pub fn now_ms() -> f64 {
 
 /// The frame block's layout, shared with js/three-bridge.js.
 pub const HEADER_FLOATS: usize = 160;
-pub const UNIFORM_FLOATS: usize = 148;
-pub const OBJECT_FLOATS: usize = 20;
+pub const OBJECT_FLOATS: usize = 24;
+/// What the shaders see: the header's first 148 floats, then the jittered projection, last frame's view-projection, and sizes.
+const HEADER_UNIFORM: usize = 148;
+const UNIFORM_FLOATS: usize = HEADER_UNIFORM + 16 + 16 + 4;
 const SHADOW_SIZE: u32 = 2048;
 const HDR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
+const MOTION_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg16Float;
 
+/// One object as JavaScript sends it.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct Object {
@@ -32,6 +41,22 @@ pub struct Object {
     pub material: u32,
     pub order: f32,
     pub flags: u32, // 1 casts a shadow, 2 receives shadows
+    pub id: u32,    // stable across frames (three.js's object id), for motion vectors
+    pub pad: [u32; 3],
+}
+
+/// One object as the shaders see it: with where it was last frame.
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct GpuObject {
+    model: [f32; 16],
+    prev_model: [f32; 16],
+    mesh: u32,
+    material: u32,
+    order: f32,
+    flags: u32,
+    id: u32,
+    pad: [u32; 3],
 }
 
 struct Mesh {
@@ -47,11 +72,37 @@ struct Texture {
     height: u32,
 }
 
+/// What an upscaler gets each frame: the render-size inputs and the output-size texture it writes.
+pub struct UpscaleInputs<'a> {
+    pub color: &'a wgpu::TextureView,
+    pub depth: &'a wgpu::TextureView,
+    pub motion: &'a wgpu::TextureView,
+    pub output: &'a wgpu::TextureView,
+    pub jitter: [f32; 2],
+    pub render_size: [u32; 2],
+    pub reset: bool,
+}
+
+/// An upscaler records its work into the frame's encoder (and may hand back its own command buffer, submitted after it).
+pub type Upscale<'u> = &'u mut dyn FnMut(&mut wgpu::CommandEncoder, &UpscaleInputs) -> Option<wgpu::CommandBuffer>;
+
+struct Targets {
+    hdr: wgpu::TextureView,
+    depth: wgpu::TextureView,
+    motion: wgpu::TextureView,
+    upscaled: Option<wgpu::TextureView>,
+    tonemap_bg: wgpu::BindGroup,
+}
+
 pub struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
-    width: u32,
-    height: u32,
+    out_size: [u32; 2],
+    render_size: [u32; 2],
+    upscaling: bool,
+    reset: bool,
+    /// Sub-pixel camera offset in render-size pixels, set each frame by the upscaler (zero without one).
+    pub jitter: [f32; 2],
     frame_buf: wgpu::Buffer,
     objects_buf: wgpu::Buffer,
     objects_cap: usize,
@@ -62,10 +113,8 @@ pub struct Renderer {
     tonemap_bgl: wgpu::BindGroupLayout,
     scene_bg: wgpu::BindGroup,
     shadow_bg: wgpu::BindGroup,
-    tonemap_bg: wgpu::BindGroup,
+    targets: Targets,
     shadow_view: wgpu::TextureView,
-    hdr_view: wgpu::TextureView,
-    depth_view: wgpu::TextureView,
     sampler_linear: wgpu::Sampler,
     p_shadow: wgpu::RenderPipeline,
     p_standard: wgpu::RenderPipeline,
@@ -77,8 +126,12 @@ pub struct Renderer {
     textures: Vec<Texture>,
     white: usize,
     header: Vec<f32>,
+    uniform: Vec<f32>,
     objects: Vec<Object>,
-    sorted: Vec<Object>,
+    gpu: Vec<GpuObject>,
+    prev_models: HashMap<u32, [f32; 16]>,
+    next_models: HashMap<u32, [f32; 16]>,
+    prev_view_proj: Option<[f32; 16]>,
     pub last_cpu_ms: f64,
 }
 
@@ -97,6 +150,17 @@ fn tex2d(device: &wgpu::Device, label: &str, w: u32, h: u32, format: wgpu::Textu
 
 fn bgl_entry(binding: u32, visibility: wgpu::ShaderStages, ty: wgpu::BindingType) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry { binding, visibility, ty, count: None }
+}
+
+/// Column-major 4x4 product, a * b.
+fn mat4_mul(a: &[f32], b: &[f32]) -> [f32; 16] {
+    let mut out = [0f32; 16];
+    for c in 0..4 {
+        for r in 0..4 {
+            out[c * 4 + r] = (0..4).map(|k| a[k * 4 + r] * b[c * 4 + k]).sum();
+        }
+    }
+    out
 }
 
 impl Renderer {
@@ -132,7 +196,7 @@ impl Renderer {
 
         let frame_buf = device.create_buffer(&wgpu::BufferDescriptor { label: Some("frame"), size: (UNIFORM_FLOATS * 4) as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let objects_cap = 4096;
-        let objects_buf = Self::storage_buffer(&device, "objects", objects_cap * OBJECT_FLOATS * 4);
+        let objects_buf = Self::storage_buffer(&device, "objects", objects_cap * std::mem::size_of::<GpuObject>());
         let materials_cap = 256;
         let materials_buf = Self::storage_buffer(&device, "materials", materials_cap * 64);
         let scene_bg = Self::scene_bind_group(&device, &scene_bgl, &frame_buf, &objects_buf, &materials_buf);
@@ -155,8 +219,7 @@ impl Renderer {
             ],
         });
         let sampler_linear = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("linear"), mag_filter: wgpu::FilterMode::Nearest, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
-
-        let (hdr_view, depth_view, tonemap_bg) = Self::targets(&device, &tonemap_bgl, &sampler_linear, width, height);
+        let targets = Self::make_targets(&device, &tonemap_bgl, &sampler_linear, [width, height], [width, height], false);
 
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("core shaders"), source: wgpu::ShaderSource::Wgsl(include_str!("shaders.wgsl").into()) });
         let vertex_layout = wgpu::VertexBufferLayout {
@@ -169,9 +232,8 @@ impl Renderer {
         let l_standard = layout(&[Some(&scene_bgl), Some(&shadow_bgl)]);
         let l_overlay = layout(&[Some(&scene_bgl), None, Some(&overlay_bgl)]);
         let l_tonemap = layout(&[Some(&scene_bgl), None, None, Some(&tonemap_bgl)]);
-        let depth_state = |write: bool, compare| Some(wgpu::DepthStencilState { format: DEPTH_FORMAT, depth_write_enabled: Some(write), depth_compare: Some(compare), stencil: Default::default(), bias: Default::default() });
-        let pipeline = |label: &str, layout: &wgpu::PipelineLayout, vs: &str, fs: Option<&str>, buffers: &[Option<wgpu::VertexBufferLayout>], target: Option<wgpu::ColorTargetState>, depth: Option<wgpu::DepthStencilState>, cull: Option<wgpu::Face>| {
-            let targets = [target];
+        let vbufs = [Some(vertex_layout)];
+        let pipeline = |label: &str, layout: &wgpu::PipelineLayout, vs: &str, fs: Option<&str>, buffers: &[Option<wgpu::VertexBufferLayout>], targets: &[Option<wgpu::ColorTargetState>], depth: Option<wgpu::DepthStencilState>, cull: Option<wgpu::Face>| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(layout),
@@ -179,31 +241,34 @@ impl Renderer {
                 primitive: wgpu::PrimitiveState { cull_mode: cull, ..Default::default() },
                 depth_stencil: depth,
                 multisample: Default::default(),
-                fragment: fs.map(|fs| wgpu::FragmentState { module: &module, entry_point: Some(fs), compilation_options: Default::default(), targets: if targets[0].is_some() { &targets[..] } else { &[] } }),
+                fragment: fs.map(|fs| wgpu::FragmentState { module: &module, entry_point: Some(fs), compilation_options: Default::default(), targets }),
                 multiview_mask: None,
                 cache: None,
             })
         };
-        let vbufs = [Some(vertex_layout)];
         // slope-scaled bias in the shadow pass keeps surfaces at a grazing angle to the sun from shadowing themselves (acne)
         let shadow_depth = Some(wgpu::DepthStencilState {
             format: DEPTH_FORMAT, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::LessEqual), stencil: Default::default(),
             bias: wgpu::DepthBiasState { constant: 4, slope_scale: 3.0, clamp: 0.0 },
         });
-        let p_shadow = pipeline("shadow", &l_shadow, "vs_shadow", None, &vbufs, None, shadow_depth, Some(wgpu::Face::Back));
+        let main_depth = Some(wgpu::DepthStencilState { format: DEPTH_FORMAT, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::Less), stencil: Default::default(), bias: Default::default() });
+        let p_shadow = pipeline("shadow", &l_shadow, "vs_shadow", None, &vbufs, &[], shadow_depth, Some(wgpu::Face::Back));
         let p_standard = pipeline("standard", &l_standard, "vs_standard", Some("fs_standard"), &vbufs,
-            Some(wgpu::ColorTargetState { format: HDR_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL }), depth_state(true, wgpu::CompareFunction::Less), Some(wgpu::Face::Back));
+            &[Some(wgpu::ColorTargetState { format: HDR_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL }), Some(wgpu::ColorTargetState { format: MOTION_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL })],
+            main_depth, Some(wgpu::Face::Back));
         let p_tonemap = pipeline("tonemap", &l_tonemap, "vs_fullscreen", Some("fs_tonemap"), &[],
-            Some(wgpu::ColorTargetState { format: target_format, blend: None, write_mask: wgpu::ColorWrites::ALL }), None, None);
+            &[Some(wgpu::ColorTargetState { format: target_format, blend: None, write_mask: wgpu::ColorWrites::ALL })], None, None);
         let p_overlay = pipeline("overlay", &l_overlay, "vs_overlay", Some("fs_overlay"), &vbufs,
-            Some(wgpu::ColorTargetState { format: target_format, blend: Some(wgpu::BlendState::ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL }), None, None);
+            &[Some(wgpu::ColorTargetState { format: target_format, blend: Some(wgpu::BlendState::ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })], None, None);
 
         let mut r = Renderer {
-            device, queue, width, height, frame_buf, objects_buf, objects_cap, materials_buf, materials_cap,
-            scene_bgl, overlay_bgl, tonemap_bgl, scene_bg, shadow_bg, tonemap_bg, shadow_view, hdr_view, depth_view, sampler_linear,
+            device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, reset: true, jitter: [0.0, 0.0],
+            frame_buf, objects_buf, objects_cap, materials_buf, materials_cap,
+            scene_bgl, overlay_bgl, tonemap_bgl, scene_bg, shadow_bg, targets, shadow_view, sampler_linear,
             p_shadow, p_standard, p_tonemap, p_overlay,
             meshes: Vec::new(), materials: Vec::new(), materials_dirty: false, textures: Vec::new(), white: 0,
-            header: vec![0.0; HEADER_FLOATS], objects: Vec::new(), sorted: Vec::new(), last_cpu_ms: 0.0,
+            header: vec![0.0; HEADER_FLOATS], uniform: vec![0.0; UNIFORM_FLOATS], objects: Vec::new(), gpu: Vec::new(),
+            prev_models: HashMap::new(), next_models: HashMap::new(), prev_view_proj: None, last_cpu_ms: 0.0,
         };
         r.white = r.create_texture(1, 1, &[255, 255, 255, 255], false) as usize;
         r
@@ -225,20 +290,28 @@ impl Renderer {
         })
     }
 
-    fn targets(device: &wgpu::Device, tonemap_bgl: &wgpu::BindGroupLayout, sampler: &wgpu::Sampler, w: u32, h: u32) -> (wgpu::TextureView, wgpu::TextureView, wgpu::BindGroup) {
-        let hdr = tex2d(device, "hdr", w, h, HDR_FORMAT, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING);
-        let depth = tex2d(device, "depth", w, h, DEPTH_FORMAT, wgpu::TextureUsages::RENDER_ATTACHMENT);
-        let hdr_view = hdr.create_view(&Default::default());
-        let depth_view = depth.create_view(&Default::default());
-        let bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
+    fn make_targets(device: &wgpu::Device, tonemap_bgl: &wgpu::BindGroupLayout, sampler: &wgpu::Sampler, render: [u32; 2], out: [u32; 2], upscaling: bool) -> Targets {
+        let sampled = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING;
+        let hdr = tex2d(device, "hdr", render[0], render[1], HDR_FORMAT, sampled).create_view(&Default::default());
+        let depth = tex2d(device, "depth", render[0], render[1], DEPTH_FORMAT, sampled).create_view(&Default::default());
+        let motion = tex2d(device, "motion", render[0], render[1], MOTION_FORMAT, sampled).create_view(&Default::default());
+        let upscaled = upscaling.then(|| {
+            tex2d(device, "upscaled", out[0], out[1], HDR_FORMAT, wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING).create_view(&Default::default())
+        });
+        let tonemap_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("tonemap"),
             layout: tonemap_bgl,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&hdr_view) },
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(upscaled.as_ref().unwrap_or(&hdr)) },
                 wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
             ],
         });
-        (hdr_view, depth_view, bg)
+        Targets { hdr, depth, motion, upscaled, tonemap_bg }
+    }
+
+    fn rebuild_targets(&mut self) {
+        self.targets = Self::make_targets(&self.device, &self.tonemap_bgl, &self.sampler_linear, self.render_size, self.out_size, self.upscaling);
+        self.reset = true;
     }
 
     /// wgpu 30 presents through the queue.
@@ -246,14 +319,24 @@ impl Renderer {
         self.queue.present(frame);
     }
 
+    pub fn out_size(&self) -> [u32; 2] { self.out_size }
+    pub fn render_size(&self) -> [u32; 2] { self.render_size }
+
+    /// The window's size. Without an upscaler the scene renders at it.
     pub fn resize(&mut self, width: u32, height: u32) {
-        if width == 0 || height == 0 || (width == self.width && height == self.height) { return; }
-        self.width = width;
-        self.height = height;
-        let (h, d, bg) = Self::targets(&self.device, &self.tonemap_bgl, &self.sampler_linear, width, height);
-        self.hdr_view = h;
-        self.depth_view = d;
-        self.tonemap_bg = bg;
+        if width == 0 || height == 0 || [width, height] == self.out_size { return; }
+        self.out_size = [width, height];
+        if !self.upscaling { self.render_size = self.out_size; }
+        self.rebuild_targets();
+    }
+
+    /// Turns upscaling on at a render size (an upscaler's choice), or off (render size back to the window's).
+    pub fn set_upscaling(&mut self, render_size: Option<[u32; 2]>) {
+        match render_size {
+            Some(size) => { self.upscaling = true; self.render_size = [size[0].max(1), size[1].max(1)]; }
+            None => { self.upscaling = false; self.render_size = self.out_size; self.jitter = [0.0, 0.0]; }
+        }
+        self.rebuild_targets();
     }
 
     pub fn create_mesh(&mut self, positions: &[f32], normals: &[f32], uvs: &[f32], indices: &[u32]) -> u32 {
@@ -324,8 +407,15 @@ impl Renderer {
         self.materials.get(o.material as usize).map(|m| m[6] as u32).unwrap_or(0)
     }
 
-    /// Draws the last submitted frame into `target`. Returns nothing; `last_cpu_ms` says how long the CPU side took.
-    pub fn render(&mut self, target: &wgpu::TextureView) {
+    fn gpu_object(&mut self, o: &Object) -> GpuObject {
+        let prev = self.prev_models.get(&o.id).copied().unwrap_or(o.model);
+        self.next_models.insert(o.id, o.model);
+        GpuObject { model: o.model, prev_model: prev, mesh: o.mesh, material: o.material, order: o.order, flags: o.flags, id: o.id, pad: [0; 3] }
+    }
+
+    /// Draws the last submitted frame into `target`, with `upscale` (if any) between the scene and tone mapping. `last_cpu_ms`
+    /// says how long the CPU side took.
+    pub fn render(&mut self, target: &wgpu::TextureView, upscale: Option<Upscale>) {
         let t0 = now_ms();
         // order: lit objects grouped by mesh, then shadow casters grouped by mesh, then overlays by render order
         let mut lit: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == 0).collect();
@@ -333,15 +423,17 @@ impl Renderer {
         let casters: Vec<Object> = lit.iter().copied().filter(|o| o.flags & 1 != 0).collect();
         let mut overlay: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == 1).collect();
         overlay.sort_by(|a, b| a.order.partial_cmp(&b.order).unwrap_or(std::cmp::Ordering::Equal));
-        self.sorted.clear();
-        self.sorted.extend_from_slice(&lit);
-        self.sorted.extend_from_slice(&casters);
-        self.sorted.extend_from_slice(&overlay);
+        let mut gpu = std::mem::take(&mut self.gpu);
+        gpu.clear();
+        for o in lit.iter().chain(casters.iter()).chain(overlay.iter()) { gpu.push(self.gpu_object(o)); }
+        std::mem::swap(&mut self.prev_models, &mut self.next_models);
+        self.next_models.clear();
+        let sorted: Vec<(u32, u32)> = gpu.iter().map(|g| (g.mesh, g.material)).collect();
         let (n_lit, n_cast) = (lit.len(), casters.len());
 
-        if self.sorted.len() > self.objects_cap {
-            self.objects_cap = self.sorted.len().next_power_of_two();
-            self.objects_buf = Self::storage_buffer(&self.device, "objects", self.objects_cap * OBJECT_FLOATS * 4);
+        if gpu.len() > self.objects_cap {
+            self.objects_cap = gpu.len().next_power_of_two();
+            self.objects_buf = Self::storage_buffer(&self.device, "objects", self.objects_cap * std::mem::size_of::<GpuObject>());
             self.scene_bg = Self::scene_bind_group(&self.device, &self.scene_bgl, &self.frame_buf, &self.objects_buf, &self.materials_buf);
         }
         if self.materials.len() > self.materials_cap {
@@ -350,26 +442,42 @@ impl Renderer {
             self.scene_bg = Self::scene_bind_group(&self.device, &self.scene_bgl, &self.frame_buf, &self.objects_buf, &self.materials_buf);
             self.materials_dirty = true;
         }
-        if !self.sorted.is_empty() { self.queue.write_buffer(&self.objects_buf, 0, bytemuck::cast_slice(&self.sorted)); }
+        if !gpu.is_empty() { self.queue.write_buffer(&self.objects_buf, 0, bytemuck::cast_slice(&gpu)); }
+        self.gpu = gpu;
         if self.materials_dirty && !self.materials.is_empty() {
             self.queue.write_buffer(&self.materials_buf, 0, bytemuck::cast_slice(&self.materials));
             self.materials_dirty = false;
         }
-        self.queue.write_buffer(&self.frame_buf, 0, bytemuck::cast_slice(&self.header[..UNIFORM_FLOATS]));
+
+        // the uniform: the header, the jittered projection (the scene only), last frame's view-projection, and the two sizes
+        let view_proj = mat4_mul(&self.header[16..32], &self.header[0..16]);
+        let mut jittered = [0f32; 16];
+        jittered.copy_from_slice(&self.header[16..32]);
+        if self.upscaling {
+            jittered[8] += self.jitter[0] * 2.0 / self.render_size[0] as f32;
+            jittered[9] -= self.jitter[1] * 2.0 / self.render_size[1] as f32;
+        }
+        let prev_vp = self.prev_view_proj.unwrap_or(view_proj);
+        self.uniform[..HEADER_UNIFORM].copy_from_slice(&self.header[..HEADER_UNIFORM]);
+        self.uniform[HEADER_UNIFORM..HEADER_UNIFORM + 16].copy_from_slice(&jittered);
+        self.uniform[HEADER_UNIFORM + 16..HEADER_UNIFORM + 32].copy_from_slice(&prev_vp);
+        self.uniform[HEADER_UNIFORM + 32..].copy_from_slice(&[self.render_size[0] as f32, self.render_size[1] as f32, self.out_size[0] as f32, self.out_size[1] as f32]);
+        self.prev_view_proj = Some(view_proj);
+        self.queue.write_buffer(&self.frame_buf, 0, bytemuck::cast_slice(&self.uniform));
 
         let h = &self.header;
         let background = wgpu::Color { r: h[52] as f64, g: h[53] as f64, b: h[54] as f64, a: 1.0 };
         let shadows = h[62] > 0.5 && h[83] > 0.5 && n_cast > 0;
-        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
+        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("scene") });
 
         // runs of one mesh inside a range of `sorted`, drawn as one instanced call each
-        let runs = |sorted: &[Object], start: usize, end: usize| -> Vec<(u32, u32, u32)> {
+        let runs = |start: usize, end: usize| -> Vec<(u32, u32, u32)> {
             let mut out = Vec::new();
             let mut i = start;
             while i < end {
-                let mesh = sorted[i].mesh;
+                let mesh = sorted[i].0;
                 let mut j = i + 1;
-                while j < end && sorted[j].mesh == mesh { j += 1; }
+                while j < end && sorted[j].0 == mesh { j += 1; }
                 out.push((mesh, i as u32, j as u32));
                 i = j;
             }
@@ -385,7 +493,7 @@ impl Renderer {
             });
             pass.set_pipeline(&self.p_shadow);
             pass.set_bind_group(0, &self.scene_bg, &[]);
-            for (mesh, a, b) in runs(&self.sorted, n_lit, n_lit + n_cast) {
+            for (mesh, a, b) in runs(n_lit, n_lit + n_cast) {
                 let Some(m) = self.meshes.get(mesh as usize) else { continue };
                 pass.set_vertex_buffer(0, m.vbuf.slice(..));
                 pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
@@ -393,35 +501,46 @@ impl Renderer {
             }
         }
         {
+            let clear = |view, value| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(value), store: wgpu::StoreOp::Store } });
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("main"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &self.hdr_view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(background), store: wgpu::StoreOp::Store } })],
-                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.depth_view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard }), stencil_ops: None }),
+                color_attachments: &[clear(&self.targets.hdr, background), clear(&self.targets.motion, wgpu::Color::TRANSPARENT)],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.targets.depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
                 ..Default::default()
             });
             pass.set_pipeline(&self.p_standard);
             pass.set_bind_group(0, &self.scene_bg, &[]);
             pass.set_bind_group(1, &self.shadow_bg, &[]);
-            for (mesh, a, b) in runs(&self.sorted, 0, n_lit) {
+            for (mesh, a, b) in runs(0, n_lit) {
                 let Some(m) = self.meshes.get(mesh as usize) else { continue };
                 pass.set_vertex_buffer(0, m.vbuf.slice(..));
                 pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
                 pass.draw_indexed(0..m.index_count, 0, a..b);
             }
         }
+
+        // the upscaler, if there is one and it has an output to write: it may hand back its own command buffer
+        let mut upscaler_cb = None;
+        if let (Some(up), Some(output)) = (upscale, self.targets.upscaled.as_ref()) {
+            let inputs = UpscaleInputs { color: &self.targets.hdr, depth: &self.targets.depth, motion: &self.targets.motion, output, jitter: self.jitter, render_size: self.render_size, reset: self.reset };
+            upscaler_cb = up(&mut enc, &inputs);
+        }
+        self.reset = false;
+
+        let mut post = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("post") });
         {
-            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            let mut pass = post.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("tonemap"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
                 ..Default::default()
             });
             pass.set_pipeline(&self.p_tonemap);
             pass.set_bind_group(0, &self.scene_bg, &[]);
-            pass.set_bind_group(3, &self.tonemap_bg, &[]);
+            pass.set_bind_group(3, &self.targets.tonemap_bg, &[]);
             pass.draw(0..3, 0..1);
         }
         if !overlay.is_empty() {
-            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            let mut pass = post.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("overlay"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
                 ..Default::default()
@@ -441,7 +560,10 @@ impl Renderer {
                 pass.draw_indexed(0..m.index_count, 0, i..i + 1);
             }
         }
-        self.queue.submit(Some(enc.finish()));
+        let mut buffers = vec![enc.finish()];
+        buffers.extend(upscaler_cb);
+        buffers.push(post.finish());
+        self.queue.submit(buffers);
         self.last_cpu_ms = now_ms() - t0;
     }
 }

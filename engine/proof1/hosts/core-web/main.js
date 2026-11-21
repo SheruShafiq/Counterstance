@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { run } from '../../scene.js';
 import { domInput } from '../../lib/dom-input.js';
 import { CoreRenderer } from '/core/js/three-bridge.js';
-import init, { Core } from '/core/pkg/cs_core.js';
+import init, { Core } from '/core/pkg/cscore.js';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('c');
