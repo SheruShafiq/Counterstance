@@ -1,0 +1,218 @@
+// The core's shaders. Lighting follows three.js's physical model (its GGX, Smith-correlated visibility, Schlick Fresnel, light
+// falloff, hemisphere light and AgX), so a scene looks the same here as under three.js's WebGPU renderer.
+
+struct PointLight { pos_range: vec4f, color_decay: vec4f };
+struct Frame {
+  view: mat4x4f,
+  proj: mat4x4f,
+  shadow_vp: mat4x4f,
+  cam_pos_exposure: vec4f,
+  background_tonemap: vec4f,
+  fog_color_near: vec4f,
+  misc: vec4f,          // fog far (0 = no fog), shadow bias, shadows on, point light count
+  hemi_sky: vec4f,      // rgb = colour x intensity, w = present
+  hemi_ground: vec4f,
+  hemi_dir: vec4f,
+  dir_dir: vec4f,       // xyz = towards the light, w = present
+  dir_color: vec4f,     // rgb = colour x intensity, w = casts a shadow
+  points: array<PointLight, 8>,
+};
+struct Object { model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32 };
+struct Material { color: vec4f, params: vec4f, checker_b: vec4f, extra: vec4f };
+// params: roughness, metalness, kind (0 lit, 1 unlit), flags (16 checker, 32 has a map)
+
+@group(0) @binding(0) var<uniform> frame: Frame;
+@group(0) @binding(1) var<storage, read> objects: array<Object>;
+@group(0) @binding(2) var<storage, read> materials: array<Material>;
+@group(1) @binding(0) var shadow_map: texture_depth_2d;
+@group(1) @binding(1) var shadow_sampler: sampler_comparison;
+@group(2) @binding(0) var overlay_tex: texture_2d<f32>;
+@group(2) @binding(1) var overlay_sampler: sampler;
+@group(3) @binding(0) var hdr_tex: texture_2d<f32>;
+@group(3) @binding(1) var hdr_sampler: sampler;
+
+const PI = 3.141592653589793;
+
+struct VIn { @location(0) pos: vec3f, @location(1) normal: vec3f, @location(2) uv: vec2f };
+
+// ---- shadow map: depth from the sun ----------------------------------------------------------------------------------------
+@vertex fn vs_shadow(v: VIn, @builtin(instance_index) i: u32) -> @builtin(position) vec4f {
+  return frame.shadow_vp * objects[i].model * vec4f(v.pos, 1.0);
+}
+
+// ---- lit surfaces -------------------------------------------------------------------------------------------------------------
+struct VOut {
+  @builtin(position) clip: vec4f,
+  @location(0) world: vec3f,
+  @location(1) normal: vec3f,
+  @location(2) uv: vec2f,
+  @location(3) @interpolate(flat) inst: u32,
+  @location(4) view_depth: f32,
+};
+
+@vertex fn vs_standard(v: VIn, @builtin(instance_index) i: u32) -> VOut {
+  let o = objects[i];
+  let world = o.model * vec4f(v.pos, 1.0);
+  let view = frame.view * world;
+  var out: VOut;
+  out.clip = frame.proj * view;
+  out.world = world.xyz;
+  out.normal = (o.model * vec4f(v.normal, 0.0)).xyz; // uniform scale, as in this scene
+  out.uv = v.uv;
+  out.inst = i;
+  out.view_depth = -view.z;
+  return out;
+}
+
+fn f_schlick(f0: vec3f, f90: f32, dot_vh: f32) -> vec3f {
+  let fr = exp2((-5.55473 * dot_vh - 6.98316) * dot_vh);
+  return f0 * (1.0 - fr) + vec3f(f90 * fr);
+}
+fn v_ggx_smith_correlated(alpha: f32, dot_nl: f32, dot_nv: f32) -> f32 {
+  let a2 = alpha * alpha;
+  let gv = dot_nl * sqrt(a2 + (1.0 - a2) * dot_nv * dot_nv);
+  let gl = dot_nv * sqrt(a2 + (1.0 - a2) * dot_nl * dot_nl);
+  return 0.5 / max(gv + gl, 1e-6);
+}
+fn d_ggx(alpha: f32, dot_nh: f32) -> f32 {
+  let a2 = alpha * alpha;
+  let d = 1.0 - dot_nh * dot_nh * (1.0 - a2);
+  return a2 / (d * d) / PI;
+}
+fn brdf_ggx(l: vec3f, v: vec3f, n: vec3f, f0: vec3f, roughness: f32) -> vec3f {
+  let r = max(roughness, 0.045);
+  let alpha = r * r;
+  let h = normalize(l + v);
+  let dot_nl = clamp(dot(n, l), 0.0, 1.0);
+  let dot_nv = clamp(dot(n, v), 0.0, 1.0);
+  let dot_nh = clamp(dot(n, h), 0.0, 1.0);
+  let dot_vh = clamp(dot(v, h), 0.0, 1.0);
+  return f_schlick(f0, 1.0, dot_vh) * v_ggx_smith_correlated(alpha, dot_nl, dot_nv) * d_ggx(alpha, dot_nh);
+}
+
+fn shadow_factor(world: vec3f) -> f32 {
+  let p = frame.shadow_vp * vec4f(world, 1.0);
+  let ndc = p.xyz / p.w;
+  let uv = vec2f(ndc.x * 0.5 + 0.5, -ndc.y * 0.5 + 0.5);
+  if (any(uv < vec2f(0.0)) || any(uv > vec2f(1.0)) || ndc.z > 1.0) { return 1.0; }
+  let depth = ndc.z + frame.misc.y;
+  let texel = 1.0 / vec2f(textureDimensions(shadow_map));
+  var sum = 0.0;
+  for (var y = -1; y <= 1; y++) {
+    for (var x = -1; x <= 1; x++) {
+      sum += textureSampleCompareLevel(shadow_map, shadow_sampler, uv + vec2f(f32(x), f32(y)) * texel, depth);
+    }
+  }
+  return sum / 9.0;
+}
+
+@fragment fn fs_standard(in: VOut) -> @location(0) vec4f {
+  let o = objects[in.inst];
+  let m = materials[o.material];
+  let mflags = u32(m.params.w);
+  var base = m.color.rgb;
+  if ((mflags & 16u) != 0u) {
+    // three.js's checker(): sign(mod(floor(2u) + floor(2v), 2))
+    let c = in.uv * m.extra.xy * 2.0;
+    let s = floor(c.x) + floor(c.y);
+    let k = sign(s - 2.0 * floor(s / 2.0));
+    base = mix(m.color.rgb, m.checker_b.rgb, k);
+  }
+  let roughness = m.params.x;
+  let metalness = m.params.y;
+  let diffuse_color = base * (1.0 - metalness);
+  let f0 = mix(vec3f(0.04), base, metalness);
+  let n = normalize(in.normal);
+  let v = normalize(frame.cam_pos_exposure.xyz - in.world);
+
+  var diffuse = vec3f(0.0);
+  var specular = vec3f(0.0);
+  if (frame.dir_dir.w > 0.5) {
+    let l = normalize(frame.dir_dir.xyz);
+    var shadow = 1.0;
+    if (frame.dir_color.w > 0.5 && frame.misc.z > 0.5 && (o.flags & 2u) != 0u) { shadow = shadow_factor(in.world); }
+    let irradiance = clamp(dot(n, l), 0.0, 1.0) * frame.dir_color.rgb * shadow;
+    diffuse += irradiance * diffuse_color / PI;
+    specular += irradiance * brdf_ggx(l, v, n, f0, roughness);
+  }
+  let count = u32(frame.misc.w);
+  for (var i = 0u; i < count; i++) {
+    let p = frame.points[i];
+    let d = p.pos_range.xyz - in.world;
+    let dist = max(length(d), 1e-4);
+    let l = d / dist;
+    var falloff = 1.0 / max(pow(dist, p.color_decay.w), 0.01);
+    if (p.pos_range.w > 0.0) {
+      let w = clamp(1.0 - pow(dist / p.pos_range.w, 4.0), 0.0, 1.0);
+      falloff *= w * w;
+    }
+    let irradiance = clamp(dot(n, l), 0.0, 1.0) * p.color_decay.rgb * falloff;
+    diffuse += irradiance * diffuse_color / PI;
+    specular += irradiance * brdf_ggx(l, v, n, f0, roughness);
+  }
+  if (frame.hemi_sky.w > 0.5) {
+    let w = dot(n, normalize(frame.hemi_dir.xyz)) * 0.5 + 0.5;
+    diffuse += mix(frame.hemi_ground.rgb, frame.hemi_sky.rgb, w) * diffuse_color / PI;
+  }
+  var color = diffuse + specular;
+  if (frame.misc.x > 0.0) {
+    color = mix(color, frame.fog_color_near.rgb, smoothstep(frame.fog_color_near.w, frame.misc.x, in.view_depth));
+  }
+  return vec4f(color, m.color.a);
+}
+
+// ---- tone mapping: the whole HDR picture to the screen ------------------------------------------------------------------------
+struct FsOut { @builtin(position) clip: vec4f, @location(0) uv: vec2f };
+
+@vertex fn vs_fullscreen(@builtin(vertex_index) i: u32) -> FsOut {
+  let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
+  var o: FsOut;
+  o.clip = vec4f(p * 2.0 - 1.0, 0.0, 1.0);
+  o.uv = vec2f(p.x, 1.0 - p.y);
+  return o;
+}
+
+fn agx_contrast(x: vec3f) -> vec3f {
+  let x2 = x * x;
+  let x4 = x2 * x2;
+  return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+}
+fn agx(color_in: vec3f, exposure: f32) -> vec3f {
+  let srgb_to_2020 = mat3x3f(vec3f(0.6274, 0.0691, 0.0164), vec3f(0.3293, 0.9195, 0.0880), vec3f(0.0433, 0.0113, 0.8956));
+  let rec2020_to_srgb = mat3x3f(vec3f(1.6605, -0.1246, -0.0182), vec3f(-0.5876, 1.1329, -0.1006), vec3f(-0.0728, -0.0083, 1.1187));
+  let inset = mat3x3f(vec3f(0.856627153315983, 0.137318972929847, 0.11189821299995), vec3f(0.0951212405381588, 0.761241990602591, 0.0767994186031903), vec3f(0.0482516061458583, 0.101439036467562, 0.811302368396859));
+  let outset = mat3x3f(vec3f(1.1271005818144368, -0.1413297634984383, -0.14132976349843826), vec3f(-0.11060664309660323, 1.157823702216272, -0.11060664309660294), vec3f(-0.016493938717834573, -0.016493938717834257, 1.2519364065950405));
+  let min_ev = -12.47393;
+  let max_ev = 4.026069;
+  var c = srgb_to_2020 * (color_in * exposure);
+  c = inset * c;
+  c = log2(max(c, vec3f(1e-10)));
+  c = clamp((c - min_ev) / (max_ev - min_ev), vec3f(0.0), vec3f(1.0));
+  c = outset * agx_contrast(c);
+  c = pow(max(vec3f(0.0), c), vec3f(2.2));
+  return clamp(rec2020_to_srgb * c, vec3f(0.0), vec3f(1.0));
+}
+
+@fragment fn fs_tonemap(in: FsOut) -> @location(0) vec4f {
+  let c = textureSampleLevel(hdr_tex, hdr_sampler, in.uv, 0.0).rgb;
+  if (frame.background_tonemap.w > 0.5) { return vec4f(agx(c, frame.cam_pos_exposure.w), 1.0); }
+  return vec4f(clamp(c * frame.cam_pos_exposure.w, vec3f(0.0), vec3f(1.0)), 1.0);
+}
+
+// ---- overlays: unlit quads drawn after tone mapping (the readout) ------------------------------------------------------------
+struct OOut { @builtin(position) clip: vec4f, @location(0) uv: vec2f, @location(1) @interpolate(flat) inst: u32 };
+
+@vertex fn vs_overlay(v: VIn, @builtin(instance_index) i: u32) -> OOut {
+  var o: OOut;
+  o.clip = frame.proj * frame.view * objects[i].model * vec4f(v.pos, 1.0);
+  o.uv = v.uv;
+  o.inst = i;
+  return o;
+}
+
+@fragment fn fs_overlay(in: OOut) -> @location(0) vec4f {
+  let m = materials[objects[in.inst].material];
+  var c = m.color;
+  if ((u32(m.params.w) & 32u) != 0u) { c = c * textureSample(overlay_tex, overlay_sampler, in.uv); }
+  return c;
+}

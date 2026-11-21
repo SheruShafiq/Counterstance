@@ -2,68 +2,52 @@
 
 2026-11-21. Owner of this file: the engine account (checkout `Counterstance-engine`, branch `engine`).
 
-**For the game's account:** nothing in the game has to change yet.
+**For the game's account:** nothing in the game has to change. The engine is heading for its own core (the owner's call,
+2026-11-21): a native renderer of ours (Rust on wgpu, also to be compiled to WebAssembly for browsers) that the game's JavaScript
+feeds with scene data, instead of a patched Chromium. The game keeps three.js until ours draws the club better; then scenes move
+over one at a time. The first bridge reads three.js scene graphs, so scenes built from three.js objects carry over.
 
 ## What runs
 
-**Proof 1**, `engine/proof1/run.cmd`: double-click, pick a host. The same three.js r187 WebGPU scene on five hosts, in play
-mode (keyboard, mouse, gamepad) or measured. A hall of 60 pillars and 120 moving PBR objects, a shadowed sun and four lamps:
-about 200 draws plus the shadow pass, close to iteration 6's 90 to 190. The readout and frame graph are drawn by three.js itself,
-so every host shows the same numbers; a white bar crosses the bottom at a steady speed, so a stutter shows as a jump.
+**Proof 1**, `engine/proof1/run.cmd`: one three.js r187 WebGPU scene (a hall of pillars, 120 moving PBR objects, a shadowed sun,
+four lamps; about 200 draws plus shadows, close to iteration 6) on five hosts, in play mode (keyboard, mouse, gamepad) or measured.
+Uncapped, Chromium (Electron 44) made 769 frames/s at 1.2 ms of JavaScript per frame; Node + Dawn and Deno + wgpu about 275 at
+3.4 ms; Bun + Electrobun 109 at 9.1 ms; Deno's desktop raw window and Mystral Native did not run it. A WebGPU call in Chromium only
+queues a command for its GPU process; the other runtimes do the GPU work on the game's thread. So a JavaScript runtime with WebGPU
+is not the shell to build.
 
-Same scene, 1920×1080, RTX 4090, vsync off so each host's own cost shows, 15 s each:
+**Proof 2 (in progress), the engine core**, `engine/core` (`cs-core.exe`): a winit window, wgpu (Vulkan or D3D12), V8 for the
+game's JavaScript, and a renderer of ours. JavaScript sends meshes, materials and textures once and one block of numbers per frame
+(`engine/core/js/three-bridge.js` reads a three.js scene graph into it); objects sharing a mesh draw in one instanced call. The
+lighting is three.js's own math ported to WGSL (GGX, Smith, Schlick, light falloff, hemisphere light, AgX), so the proof scene
+looks the same. Keyboard, mouse with real pointer lock, and gamepads (gilrs) work. Run it from `engine/proof1`:
+`node measure.mjs core --play` (or `core-dx12`).
 
-| Host | Frames/s | JavaScript per frame | Input |
-|---|---|---|---|
-| Chromium (Electron 44), the game's path today | 769 | 1.2 ms | everything a browser has |
-| Node 26 + Dawn (D3D12) in an SDL3 window | 277 | 3.4 ms | keys, relative mouse, pad |
-| Node 26 + Dawn (Vulkan) | 263 | 3.6 ms | same |
-| Deno 2.9.8 + wgpu, its own SDL3 window by FFI | 276 | 3.4 ms | keys, relative mouse, pad by XInput |
-| Bun 1.4 + Electrobun 2.0.7 (Dawn through bun:ffi) | 109 (vsync only) | 9.1 ms | none: its GPU window has no input events |
-| Deno 2.9.8 `deno desktop` raw window | does not run | | its surface never presents; Deno's own example fails too |
-| Mystral Native 0.1.6 | does not run | | aborts: one global command encoder, three.js needs two |
-
-Every native host needed shims against the WebGPU spec (Electrobun four, Mystral two before it still failed, Deno one: its
-surface takes only the plain configuration; three.js also runs there in compatibility mode). With vsync on, Chromium, Deno and Node + Dawn all held 120 Hz with at most 0.3% late
-frames. Node + Dawn had 12.8% late until it took the next image at the start of each frame instead of mid-frame, a lesson for
-any host we build. This PC's screen is the streaming virtual display (Sunshine, 120 Hz), and its vsync follows the streaming
-client: tonight it moved to about 101 Hz, and to 21 Hz for wgpu, as the client changed. So vsync-locked numbers compare only
-within one sitting.
-
-## What it means (my reading)
-
-Pacing does not separate the hosts; the cost of a frame on the game's thread does. Chromium runs three.js's WebGPU about three
-times cheaper than any native JavaScript runtime, because a WebGPU call in Chromium only writes a command into a buffer (Dawn
-Wire) and the GPU process validates and records it in parallel. Deno, Node and Bun do all of that on the game's own thread. The
-game is bound by JavaScript, so shape (a), a native host with its own JavaScript engine, would make it slower before a single
-menu, sound or co-op line had been ported. Shape (b) with Dawn for Node under a Chromium page pays the same price.
-
-The shape I recommend is (c): Chromium stays the host, and the native features go in where Chromium already talks to the GPU. A
-patched Electron whose Dawn offers DLSS (NVIDIA's NGX on D3D12, the backend Chromium uses on Windows), HDR control and later ray
-tracing to the page as WebGPU extensions. The game keeps Chrome's speed and everything a browser gives it, and still runs in a
-plain browser, since the extensions sit behind a feature check. Dawn's whole API, wire included, is generated from one file, so
-a new command is a contained patch. Chromium already offers extended-range (HDR) WebGPU canvases without a patch, which proof 3
-checks. Frame generation needs to own the swap
-chain, which Chromium's compositor holds, so it waits for a later patch (a game canvas on its own swap chain).
+First numbers, same scene, same sitting: uncapped, the core made 1,580 frames/s with 0.19 ms of JavaScript per frame, against
+Chromium's 652 at 1.39 ms. At 120 Hz the core's JavaScript takes 0.2 to 0.3 ms and its native drawing 0.3 ms. This PC's screen is
+the streaming virtual display, whose vsync cannot be trusted (Vulkan ignores Fifo there, D3D12's Fifo stutters, and Chromium's
+cadence moves with the streaming client), so the core paces itself (`--fps=120`): every backend then held 120 with nothing late and
+a spread of 0.06 ms, against Chromium's 0.4. Uncapped numbers also wander between sittings on this display (a later run gave 504),
+so they compare only within one sitting.
 
 ## What is next
 
-Proof 2 in that shape: build Electron from source with a small Dawn patch that adds a DLSS pass, and switch it on and off in the
-proof scene. The first risk is the build itself: tens of GB of source and a full build that will take hours on this 8-core
-5800X (later rebuilds after a Dawn change take minutes). Then proof 3 (HDR in that window) and proof 4 (the real menus and sound,
-which this shape gets for free).
+1. Finish proof 2: the same core compiled to WebAssembly, drawing the proof scene in Chrome through the browser's WebGPU; then a
+   phone build (Android first; the iPhone build needs the owner's Mac, and on iPhone the game's JavaScript runs without a JIT).
+2. Proof 3: DLSS in the core (`dlss_wgpu`, Vulkan: Super Resolution and Ray Reconstruction), switched on and off in the scene.
+3. Then HDR output (wgpu 30 has surface colour spaces), and the game's menus and sound in the core's world.
 
 ## What I need
 
-1. Your call on the shape: Chromium stays and we patch its GPU side (my recommendation), or a native host of our own, which would
-   need its own wire to a GPU thread to catch up with Chromium.
-2. A stretch of hours when the PC is free, for the first Electron build (it uses the whole CPU). About 150 GB, on C:.
-3. If you can ever plug a monitor into the 4090: frame pacing is only meaningful on a real display.
+1. For the phone step: whether there is an Android phone to test on, and a way to build on the Mac for the iPhone.
+2. If a monitor can ever go on the 4090: frame pacing is only meaningful on a real display.
 
 ## Installed
 
-In `engine/.hosts/` (fetch again with `bash engine/proof1/fetch-hosts.sh`): Deno 2.9.8, Bun 1.4.5, Mystral Native 0.1.6 (V8 +
-Dawn and V8 + wgpu), PresentMon 2.6.0. By npm: three.js r187, @kmamal/gpu 1.0.0-7 and @kmamal/sdl 1.0.0-9 (`engine/proof1`),
-Electron 44.7.0 (`engine/proof1/hosts/electron`; npm 11 skipped its download step, so run `node node_modules/electron/install.js`
-there). Hutch 0.30.0 with Electrobun 2.0.7 in `C:\Users\Sheru\.hutch`: its installer added `C:\Users\Sheru\.hutch\bin` to your
-user PATH. Deno's desktop build cached its raw backend (laufey 0.7.0).
+In `engine/.hosts/` (fetch again with `bash engine/proof1/fetch-hosts.sh`): Deno 2.9.8, Bun 1.4.5, Mystral Native 0.1.6, PresentMon
+2.6.0. By npm: three.js r187, @kmamal/gpu 1.0.0-7, @kmamal/sdl 1.0.0-9 (`engine/proof1`), Electron 44.7.0
+(`engine/proof1/hosts/electron`; npm 11 skipped its download, so run `node node_modules/electron/install.js` there). Rust 1.100 by
+rustup (it added `%USERPROFILE%\.cargo\bin` to the user PATH); the core builds into `%USERPROFILE%\.cargo\target-cs-core`
+(set `CARGO_TARGET_DIR` to that): V8's build script needs its output on the same drive as Cargo's crate cache, or it wants to make
+a symlink, which Windows only allows with admin rights. Hutch 0.30.0 with Electrobun 2.0.7 in `C:\Users\Sheru\.hutch` (its
+installer added `C:\Users\Sheru\.hutch\bin` to the user PATH). Deno's desktop build cached its raw backend (laufey 0.7.0).

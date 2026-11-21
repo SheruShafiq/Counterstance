@@ -1,5 +1,5 @@
 // Runs proof 1 on any host the same way: node measure.mjs <host|all> [--play] [--seconds=30] [--pm]
-//   hosts: chromium, node-d3d12, node-vulkan, deno, electrobun   (all = each in turn, measuring)
+//   hosts: core, core-dx12 (our engine core), chromium, node-d3d12, node-vulkan, deno, electrobun   (all = each in turn)
 //   --play     free camera instead of the measured rails (keyboard, mouse, gamepad), until you close the window
 //   --pm       also record the presents with PresentMon (what reached the display, and in which present mode)
 // Results land in results/; node report.mjs puts them side by side.
@@ -22,7 +22,13 @@ const common = [...(play ? ['--run=play'] : [`--run=measure`, `--seconds=${secon
 
 const bun = path.join(hostsDir, 'bun-1.4.5', 'bun-windows-x64');
 const hutchBin = path.join(process.env.USERPROFILE || '', '.hutch', 'bin');
+// the engine core, built with: cd engine/core && cargo build --release (CARGO_TARGET_DIR=%USERPROFILE%\.cargo	arget-cs-core: V8's
+// build needs its output on the same drive as Cargo's crate cache)
+const coreExe = path.join(process.env.CARGO_TARGET_DIR || path.join(process.env.USERPROFILE || '', '.cargo', 'target-cs-core'), 'release', 'cs-core.exe');
 const HOSTS = {
+  // capped, the core paces itself at the refresh rate (this PC's streamed display does not give a vsync it can trust)
+  core: { exe: 'cs-core.exe', cwd: here, cmd: coreExe, argv: ['hosts/core/main.js', '--backend=vulkan', `--hz=${hz}`], capped: ['--present=mailbox', `--fps=${hz}`] },
+  'core-dx12': { exe: 'cs-core.exe', cwd: here, cmd: coreExe, argv: ['hosts/core/main.js', '--backend=dx12', `--hz=${hz}`], capped: ['--present=mailbox', `--fps=${hz}`] },
   chromium: { exe: 'electron.exe', cwd: path.join(here, 'hosts', 'electron'), cmd: path.join(here, 'hosts', 'electron', 'node_modules', 'electron', 'dist', 'electron.exe'), argv: ['main.cjs', `--hz=${hz}`] },
   'node-d3d12': { exe: 'node.exe', cwd: here, cmd: process.execPath, argv: ['hosts/node/main.mjs', '--backend=d3d12', `--hz=${hz}`] },
   'node-vulkan': { exe: 'node.exe', cwd: here, cmd: process.execPath, argv: ['hosts/node/main.mjs', '--backend=vulkan', `--hz=${hz}`] },
@@ -39,6 +45,8 @@ function runHost(name) {
   const env = { ...process.env, ...(h.env || {}) };
   const argv = [...h.argv];
   if (h.viaEnv) env.PROOF_ARGS = [...common, `--hz=${hz}`].join(' '); else argv.push(...common);
+  if (h.capped && !uncapped) argv.push(...h.capped);
+  if (!fs.existsSync(h.cmd)) { console.log(`  ${name}: ${h.cmd} is missing` + (name.startsWith('core') ? ' (build it: cd engine/core && cargo build --release)' : '')); return Promise.resolve(); }
   console.log(`\n== ${name}${play ? ' (play: close the window to end)' : ` (${seconds} s measured after a 3 s warm-up)`}`);
   // PresentMon without admin rights can only follow a process that was already running when it started, so it starts 6 s in
   let pm = null;

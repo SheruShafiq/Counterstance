@@ -25,7 +25,8 @@ export async function run(host) {
   const mode0 = host.mode || 'measure';
   const warmup = host.warmup ?? 3, seconds = host.seconds ?? 30, refreshHz = host.refreshHz || 0;
 
-  const renderer = new THREE.WebGPURenderer({
+  // a host can bring its own renderer (the engine core does); otherwise three.js's WebGPU renderer draws
+  const renderer = host.createRenderer ? host.createRenderer() : new THREE.WebGPURenderer({
     canvas: host.canvas, context: host.context, device: host.device,
     antialias: false, alpha: false, powerPreference: 'high-performance',
   });
@@ -47,6 +48,7 @@ export async function run(host) {
   // ---- the room: a long hall of pillars, so a turning camera sweeps hard vertical edges across the screen -------------------
   const floorMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.55, metalness: 0.0 });
   floorMat.colorNode = mix(color(0x1a1d24), color(0x3a3f4a), checker(uv().mul(vec2(30, 60))));
+  floorMat.userData.checker = { a: 0x1a1d24, b: 0x3a3f4a, scale: [30, 60] }; // the same checker in plain numbers, for renderers without TSL
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 120), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
@@ -123,7 +125,7 @@ export async function run(host) {
 
   function frame() {
     const now = host.now();
-    pacing.frame(now, lastWork, host.lastWaitMs || 0); // hosts that take the next image before the frame say how long that took
+    pacing.frame(now, lastWork, host.lastWaitMs || 0, host.lastNativeMs || 0); // hosts that know say how long the wait and the native drawing took
     host.input.poll?.(); // hosts that poll (the Gamepad API) read their devices here, once a frame
     const t = (now - t0) / 1000, dt = Math.min(0.1, (now - last) / 1000); last = now; frameNo++;
 
@@ -159,7 +161,7 @@ export async function run(host) {
       mode === 'measure'
         ? [measureStart < 0 ? `WARMING UP ${(warmup - t).toFixed(1)} S` : `MEASURING ${(t - measureStart).toFixed(1)} / ${seconds} S   P = PLAY`, 'yellow']
         : [result ? `DONE: ${s.fps.toFixed(1)} FPS  MEDIAN ${s.medianMs} MS  MISSED ${s.missed} (${s.missedPct}%)` : 'PLAY: WASD MOUSE PAD  SHIFT FAST', result ? 'green' : 'white'],
-      [`NOW ${live.fps.toFixed(1)} FPS  MED ${live.median.toFixed(2)}  MAX ${live.max.toFixed(2)}  JS ${lastWork.toFixed(2)}  WAIT ${(host.lastWaitMs || 0).toFixed(2)}`, live.missed ? 'yellow' : 'green'],
+      [`NOW ${live.fps.toFixed(1)} FPS  MED ${live.median.toFixed(2)}  MAX ${live.max.toFixed(2)}  JS ${lastWork.toFixed(2)}  WAIT ${(host.lastWaitMs || 0).toFixed(2)}${host.lastNativeMs !== undefined ? '  NATIVE ' + host.lastNativeMs.toFixed(2) : ''}`, live.missed ? 'yellow' : 'green'],
       [`KEYS ${keys}   MOUSE ${k.mouse.buttons ? 'BTN ' + k.mouse.buttons : ''} EV ${k.events.mouse}`, 'white'],
       [p.connected ? `PAD L ${p.lx.toFixed(2)} ${p.ly.toFixed(2)} R ${p.rx.toFixed(2)} ${p.ry.toFixed(2)} T ${p.lt.toFixed(1)} ${p.rt.toFixed(1)}` : 'PAD NONE', p.connected ? 'white' : 'dim'],
     ];

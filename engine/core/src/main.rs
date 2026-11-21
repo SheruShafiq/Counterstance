@@ -1,0 +1,269 @@
+//! cs-core: Counterstance's own engine core. A native window and GPU (wgpu), the game's JavaScript in V8, and a renderer the
+//! JavaScript feeds with scene data. Usage:
+//!   cs-core <entry.js> [--backend=vulkan|dx12] [--present=fifo|mailbox|immediate] [--fps=N] [--width=1920] [--height=1080] [game args...]
+//! Every argument also reaches the game as core.args.
+
+mod js;
+mod render;
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Instant;
+use winit::application::ApplicationHandler;
+use winit::event::{DeviceEvent, ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::window::{CursorGrabMode, Window, WindowId};
+
+struct Gpu {
+    surface: wgpu::Surface<'static>,
+    config: wgpu::SurfaceConfiguration,
+    device: wgpu::Device,
+    view_format: wgpu::TextureFormat,
+    renderer: Rc<RefCell<render::Renderer>>,
+}
+
+struct App {
+    entry: PathBuf,
+    args: Vec<String>,
+    window: Option<Arc<Window>>,
+    gpu: Option<Gpu>,
+    js: Option<js::Js>,
+    host: Option<js::HostRc>,
+    gilrs: Option<gilrs::Gilrs>,
+    failed: bool,
+    /// --fps=N: the core paces frames itself (a high-resolution sleep, then a short spin to the deadline). On a display whose
+    /// vsync cannot be trusted (this PC streams from a virtual display: Vulkan ignores Fifo there, D3D12's Fifo stutters) this
+    /// is what keeps frames even.
+    pace: Option<std::time::Duration>,
+    next_deadline: Option<Instant>,
+}
+
+fn arg<'a>(args: &'a [String], key: &str) -> Option<&'a str> {
+    args.iter().find_map(|a| a.strip_prefix(&format!("--{key}=")))
+}
+
+impl App {
+    fn init(&mut self, event_loop: &ActiveEventLoop) {
+        let width: u32 = arg(&self.args, "width").and_then(|v| v.parse().ok()).unwrap_or(1920);
+        let height: u32 = arg(&self.args, "height").and_then(|v| v.parse().ok()).unwrap_or(1080);
+        let attrs = Window::default_attributes()
+            .with_title("Proof 1 · our core (wgpu)")
+            .with_inner_size(winit::dpi::PhysicalSize::new(width, height));
+        let window = Arc::new(event_loop.create_window(attrs).expect("window"));
+
+        let backends = match arg(&self.args, "backend") {
+            Some("dx12") => wgpu::Backends::DX12,
+            Some("vulkan") | None => wgpu::Backends::VULKAN,
+            Some(_) => wgpu::Backends::PRIMARY,
+        };
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, ..wgpu::InstanceDescriptor::new_without_display_handle_from_env() });
+        let surface = instance.create_surface(window.clone()).expect("surface");
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::HighPerformance,
+            force_fallback_adapter: false,
+            compatible_surface: Some(&surface),
+            ..Default::default()
+        }))
+        .expect("adapter");
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("core"),
+            required_features: wgpu::Features::empty(),
+            required_limits: wgpu::Limits::default(),
+            ..Default::default()
+        }))
+        .expect("device");
+        let size = window.inner_size();
+        let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).expect("surface config");
+        config.present_mode = match arg(&self.args, "present") {
+            Some("immediate") => wgpu::PresentMode::Immediate,
+            Some("mailbox") => wgpu::PresentMode::Mailbox,
+            _ => wgpu::PresentMode::Fifo,
+        };
+        config.desired_maximum_frame_latency = 2;
+        let view_format = config.format.add_srgb_suffix();
+        if view_format != config.format { config.view_formats = vec![view_format]; }
+        surface.configure(&device, &config);
+
+        let ai = adapter.get_info();
+        let info = js::Info {
+            adapter: ai.name.clone(),
+            backend: format!("{:?}", ai.backend).to_uppercase(),
+            present: format!("{:?}", config.present_mode).to_uppercase(),
+            width: config.width,
+            height: config.height,
+        };
+        println!("core: {} on {:?}, {}x{}, {:?}", ai.name, ai.backend, config.width, config.height, config.present_mode);
+        let renderer = Rc::new(RefCell::new(render::Renderer::new(device.clone(), queue, view_format, config.width, config.height)));
+        let host = js::Host::new(renderer.clone(), self.args.clone(), info);
+        let mut js = js::Js::new(host.clone());
+        self.gpu = Some(Gpu { surface, config, device, view_format, renderer });
+        self.window = Some(window);
+        self.host = Some(host);
+        self.gilrs = gilrs::Gilrs::new().ok();
+        if !js.run_module(&self.entry) { self.failed = true; event_loop.exit(); }
+        self.js = Some(js);
+    }
+
+    fn poll_pad(&mut self) {
+        let (Some(gilrs), Some(host)) = (self.gilrs.as_mut(), self.host.as_ref()) else { return };
+        while gilrs.next_event().is_some() {}
+        let pad = gilrs.gamepads().find(|(_, g)| g.is_connected()).map(|(_, g)| {
+            use gilrs::{Axis, Button};
+            let dz = |v: f32| if v.abs() < 0.12 { 0.0 } else { v };
+            let trig = |b: Button| g.button_data(b).map(|d| d.value()).unwrap_or(0.0);
+            // the standard layout's order: A B X Y LB RB LT RT Back Start LS RS Up Down Left Right Guide
+            let order = [Button::South, Button::East, Button::West, Button::North, Button::LeftTrigger, Button::RightTrigger, Button::LeftTrigger2, Button::RightTrigger2,
+                Button::Select, Button::Start, Button::LeftThumb, Button::RightThumb, Button::DPadUp, Button::DPadDown, Button::DPadLeft, Button::DPadRight, Button::Mode];
+            let mut bits = 0u32;
+            for (i, b) in order.iter().enumerate() { if g.is_pressed(*b) { bits |= 1 << i; } }
+            js::Pad {
+                id: g.name().to_string(),
+                axes: [dz(g.value(Axis::LeftStickX)), -dz(g.value(Axis::LeftStickY)), dz(g.value(Axis::RightStickX)), -dz(g.value(Axis::RightStickY)), trig(Button::LeftTrigger2), trig(Button::RightTrigger2)],
+                buttons: bits,
+            }
+        });
+        host.borrow_mut().input.pad = pad;
+    }
+
+    fn set_lock(&self, on: bool) {
+        let (Some(window), Some(host)) = (self.window.as_ref(), self.host.as_ref()) else { return };
+        let locked = on && (window.set_cursor_grab(CursorGrabMode::Locked).is_ok() || window.set_cursor_grab(CursorGrabMode::Confined).is_ok());
+        if !locked { let _ = window.set_cursor_grab(CursorGrabMode::None); }
+        window.set_cursor_visible(!locked);
+        host.borrow_mut().input.locked = locked;
+    }
+
+    fn frame(&mut self, event_loop: &ActiveEventLoop) {
+        let Some(gpu) = self.gpu.as_mut() else { return };
+        // take the next screen image before the game runs, so its wait is counted apart from the game's own time
+        let t0 = Instant::now();
+        let frame = match gpu.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => { gpu.surface.configure(&gpu.device, &gpu.config); return; }
+            _ => return,
+        };
+        let wait_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        self.poll_pad();
+        let (Some(js), Some(host)) = (self.js.as_mut(), self.host.as_ref()) else { return };
+        let now = host.borrow().now_ms();
+        let tj = Instant::now();
+        let ok = js.frame(now);
+        let js_ms = tj.elapsed().as_secs_f64() * 1000.0;
+        let lock = host.borrow_mut().mouse_lock.take();
+        let Some(gpu) = self.gpu.as_mut() else { return };
+        let view = frame.texture.create_view(&wgpu::TextureViewDescriptor { format: Some(gpu.view_format), ..Default::default() });
+        let native_ms = {
+            let mut r = gpu.renderer.borrow_mut();
+            r.render(&view);
+            r.present(frame);
+            r.last_cpu_ms
+        };
+        let quit = {
+            let mut hm = host.borrow_mut();
+            hm.stats = js::Stats { wait_ms, js_ms, native_ms };
+            hm.quit
+        };
+        if let Some(on) = lock { self.set_lock(on); }
+        if !ok && std::env::var("CORE_KEEP_GOING").is_err() { self.failed = true; event_loop.exit(); }
+        if quit { event_loop.exit(); }
+        self.pace_frame();
+    }
+
+    fn pace_frame(&mut self) {
+        let Some(period) = self.pace else { return };
+        let now = Instant::now();
+        let deadline = match self.next_deadline {
+            Some(d) if d + period > now => d + period, // on time: keep the beat
+            _ => now + period,                          // late by more than a frame: start a new beat from now
+        };
+        let deadline = if deadline < now { now } else { deadline };
+        let spin = std::time::Duration::from_micros(1500);
+        if deadline > now + spin { std::thread::sleep(deadline - now - spin); }
+        while Instant::now() < deadline { std::hint::spin_loop(); }
+        self.next_deadline = Some(deadline);
+    }
+}
+
+impl ApplicationHandler for App {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_none() { self.init(event_loop); }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        match event {
+            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::Resized(size) => {
+                if let Some(gpu) = self.gpu.as_mut() {
+                    if size.width > 0 && size.height > 0 {
+                        gpu.config.width = size.width;
+                        gpu.config.height = size.height;
+                        gpu.surface.configure(&gpu.device, &gpu.config);
+                        gpu.renderer.borrow_mut().resize(size.width, size.height);
+                        if let Some(h) = self.host.as_ref() { let mut hm = h.borrow_mut(); hm.info.width = size.width; hm.info.height = size.height; }
+                    }
+                }
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                if let (PhysicalKey::Code(code), Some(host)) = (event.physical_key, self.host.as_ref()) {
+                    // winit names physical keys the way KeyboardEvent.code does: KeyW, ShiftLeft, ArrowUp, Space
+                    let name = format!("{code:?}");
+                    let pressed = event.state == ElementState::Pressed;
+                    if pressed { host.borrow_mut().input.keys.insert(name); } else { host.borrow_mut().input.keys.remove(&name); }
+                    if pressed && code == KeyCode::Escape { self.set_lock(false); }
+                }
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                let bit = match button { MouseButton::Left => 1, MouseButton::Middle => 2, MouseButton::Right => 4, _ => 0 };
+                let locked = if let Some(host) = self.host.as_ref() {
+                    let mut hm = host.borrow_mut();
+                    if state == ElementState::Pressed { hm.input.buttons |= bit; } else { hm.input.buttons &= !bit; }
+                    hm.input.locked
+                } else { true };
+                if state == ElementState::Pressed && !locked { self.set_lock(true); }
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                if let Some(host) = self.host.as_ref() {
+                    let dy = match delta { MouseScrollDelta::LineDelta(_, y) => -y as f64 * 100.0, MouseScrollDelta::PixelDelta(p) => -p.y };
+                    host.borrow_mut().input.wheel += dy;
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                if let Some(host) = self.host.as_ref() { let mut hm = host.borrow_mut(); hm.input.x = position.x; hm.input.y = position.y; }
+            }
+            WindowEvent::Focused(false) => {
+                if let Some(host) = self.host.as_ref() { host.borrow_mut().input.keys.clear(); }
+                self.set_lock(false);
+            }
+            WindowEvent::RedrawRequested => self.frame(event_loop),
+            _ => {}
+        }
+    }
+
+    fn device_event(&mut self, _event_loop: &ActiveEventLoop, _id: winit::event::DeviceId, event: DeviceEvent) {
+        if let (DeviceEvent::MouseMotion { delta }, Some(host)) = (event, self.host.as_ref()) {
+            let mut hm = host.borrow_mut();
+            if hm.input.locked { hm.input.dx += delta.0; hm.input.dy += delta.1; }
+        }
+    }
+
+    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        if let Some(w) = self.window.as_ref() { w.request_redraw(); }
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let Some(entry) = args.iter().find(|a| !a.starts_with("--")).cloned() else {
+        eprintln!("usage: cs-core <entry.js> [--backend=vulkan|dx12] [--present=fifo|mailbox|immediate] [game args...]");
+        std::process::exit(2);
+    };
+    let event_loop = EventLoop::new().expect("event loop");
+    event_loop.set_control_flow(ControlFlow::Poll);
+    let pace = arg(&args, "fps").and_then(|v| v.parse::<f64>().ok()).filter(|f| *f > 0.0).map(|f| std::time::Duration::from_secs_f64(1.0 / f));
+    let mut app = App { entry: PathBuf::from(entry), args, window: None, gpu: None, js: None, host: None, gilrs: None, failed: false, pace, next_deadline: None };
+    event_loop.run_app(&mut app).expect("run");
+    std::process::exit(if app.failed { 1 } else { 0 });
+}
