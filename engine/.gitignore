@@ -1,0 +1,9 @@
+# downloaded runtimes and packages (engine/STATUS.md says what and where from)
+.hosts/
+node_modules/
+# measurement output: the summary goes in STATUS.md
+proof1/results/
+# build output of the hosts that compile
+proof1/hosts/deno/dist/
+proof1/hosts/electrobun/build/
+proof1/hosts/electrobun/artifacts/

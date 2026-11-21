@@ -1,0 +1,12 @@
+{
+  "name": "counterstance-engine-proof1-electron",
+  "private": true,
+  "main": "main.cjs",
+  "description": "Proof 1 in Electron: Chromium's own WebGPU (the browser baseline), and Chromium on top of a Dawn GPU of our own.",
+  "devDependencies": {
+    "electron": "44.7.0"
+  },
+  "allowScripts": {
+    "electron@44.7.0": true
+  }
+}

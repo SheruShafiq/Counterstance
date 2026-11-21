@@ -1,0 +1,11 @@
+{
+  "desktop": {
+    "backend": "raw",
+    "app": { "name": "proof1-deno", "identifier": "app.counterstance.engine.proof1" },
+    "output": { "windows": "./dist" }
+  },
+  "unstable": ["webgpu", "ffi"],
+  "imports": {
+    "three/webgpu": "../../node_modules/three/build/three.webgpu.js"
+  }
+}
