@@ -457,5 +457,41 @@ should we make some proper models first..?" Neither length has a number yet.
 - Costs I see: the guard from behind him is slower to come up (0.28 s), and he turns left more slowly than right while he
   drags it. Both are for play to answer.
 
+**2026-11-21, after playing that build (verdicts, not taste):**
+- "Walking around looks good, but jumping is still absurd looking..."
+- "In general, I don't know how much I like this clossal sword gameplay, the clunkyness not very fun at all... could be maybe
+  one of his crazier counter forms or something but right now he's not fun to play at all. Unless we need a full combat set
+  animated to really see this combat take shape...?"
+
+**My reading of it (mine, not theirs).** Between the build called "Plays pretty darn fun" (2026-11-20, commit aaf5386c) and this
+one I turned two dials at once. Their asks in between were about how he looks ("doesn't convey the weight", "no style",
+"so rapid and unnautral"); I paid for the look with how quickly he answers.
+
+| | When he was fun | Now |
+|---|---|---|
+| The slab, on screen | about 2.1 m | about 3.9 m |
+| Press to shot | 0.17 s | 0.17 s with it in front of him, 0.33 s from the drag |
+| The guard coming up | 0.09 s | 0.09 s with it in front of him, about 0.28 s from the drag |
+| Up to walking speed | about 0.15 s | about 0.5 s |
+| Turning | 9 radians a second | 6.5, and slower to his left while he drags it |
+| The swing's hit | 0.30 s | 0.33 s |
+| The jump | thrown up at once, the gun hanging under him | a 0.67 s move that takes the slab over his head |
+
+Their own lines for him: "doom guy from doom eternal, he hits hard and blocks hard" (2026-11-19) and "We do still want Clyde
+moving fast enough" (2026-11-20). The page's own table (§3) has him thrown by his blasts, with his landing as the blow.
+
+**PROPOSED (mine, on their thought), not built:**
+- **Fast hands, heavy world.** A press of his is answered in the same short time whatever he was doing. His weight is in what
+  the blow does (the kick, the skid, the thud, men thrown), never in the wait before it.
+- **The colossal slab is his Counter, not his everyday weapon.** It is what the gun becomes while he holds: bigger the longer he
+  holds, with no ceiling (their FB-166, and "No ceiling"), and it is the "bigass attack earned" of §1. Slow and committed is the
+  price there, and the oath covers the hold (§7.3).
+- **Day to day the slab is smaller** (about 2.9 m on screen is my guess: taller than him, and the size I meant to show when I
+  said 2.6 m in the page's own units), dragged when he is only walking and carried in front of him once he is fighting, so a
+  blow never has to begin by changing its side.
+- **The jump goes back to §3 and §6:** a blast throws him, he does nothing with the slab in the air, and his landing is the blow.
+- **Not a full set of animations: one exchange.** What made her cuts feel right was cut, cut, kill on a man who answered (§16,
+  2026-11-17). He has single presses and no exchange of his own yet.
+
 What I take from these, and it is only my reading: you like a consequence you can see, the two of them needing each other, and
 rules that leave the doing to the player.
