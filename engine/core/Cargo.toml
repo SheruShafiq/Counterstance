@@ -5,17 +5,30 @@ edition = "2024"
 description = "Counterstance's own engine core: a native renderer that the game's JavaScript feeds with scene data."
 publish = false
 
+# The renderer is a library that builds for every platform; the browser loads it as WebAssembly (src/web.rs).
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+# The native program: a window, V8 for the game's JavaScript, input, and the renderer.
 [[bin]]
 name = "cs-core"
 path = "src/main.rs"
 
 [dependencies]
 wgpu = "30.0.2"
+bytemuck = { version = "1.25.2", features = ["derive"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 winit = "0.30.13"
 gilrs = "0.11.2"
 v8 = "152.2.0"
-bytemuck = { version = "1.25.2", features = ["derive"] }
 pollster = "1.0.3"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["HtmlCanvasElement", "Window", "Performance"] }
 
 [profile.release]
 debug = 1

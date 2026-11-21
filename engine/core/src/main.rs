@@ -4,7 +4,8 @@
 //! Every argument also reaches the game as core.args.
 
 mod js;
-mod render;
+
+use cs_core::render;
 
 use std::cell::RefCell;
 use std::path::PathBuf;

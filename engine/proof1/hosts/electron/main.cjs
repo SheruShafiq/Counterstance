@@ -23,15 +23,18 @@ app.whenReady().then(async () => {
   const { screen } = require('electron');
   const dpr = screen.getPrimaryDisplay().scaleFactor;
   const w = Math.round(1920 / dpr), h = Math.round(1080 / dpr);
-  const q = new URLSearchParams({ mode: arg('run', 'measure'), seconds: arg('seconds', '30'), hz: arg('hz', '120'), tag: 'chromium' + (arg('uncapped') ? '-uncapped' : '') });
+  // --page picks what the window shows: three.js's renderer (the default) or our core as WebAssembly (hosts/core-web/index.html)
+  const page = arg('page', 'hosts/browser/index.html');
+  const web = page.includes('core-web');
+  const q = new URLSearchParams({ mode: arg('run', 'measure'), seconds: arg('seconds', '30'), hz: arg('hz', '120'), tag: (web ? 'core-web' : 'chromium') + (arg('uncapped') ? '-uncapped' : '') });
   if (arg('autoquit')) q.set('autoquit', '1');
-  if (arg('uncapped')) q.set('name', 'CHROMIUM (ELECTRON ' + process.versions.electron + ') UNCAPPED');
+  if (arg('uncapped')) q.set('name', (web ? 'OUR CORE AS WASM IN ELECTRON ' : 'CHROMIUM (ELECTRON ') + process.versions.electron + (web ? '' : ')') + ' UNCAPPED');
   const win = new BrowserWindow({
     width: w, height: h, useContentSize: true, backgroundColor: '#000000', title: 'Proof 1 · Chromium', autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false },
   });
   win.webContents.on('console-message', (e) => { const m = e.message ?? e; if (/^RESULT|error|Error/.test(String(m))) console.log('[page]', String(m).slice(0, 600)); });
   win.webContents.on('render-process-gone', (e, d) => console.log('renderer gone', d));
-  await win.loadURL(`http://localhost:${port}/hosts/browser/index.html?${q}`);
+  await win.loadURL(`http://localhost:${port}/${page}?${q}`);
 });
 app.on('window-all-closed', () => app.quit());

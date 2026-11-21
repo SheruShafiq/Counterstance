@@ -212,7 +212,6 @@ struct OOut { @builtin(position) clip: vec4f, @location(0) uv: vec2f, @location(
 
 @fragment fn fs_overlay(in: OOut) -> @location(0) vec4f {
   let m = materials[objects[in.inst].material];
-  var c = m.color;
-  if ((u32(m.params.w) & 32u) != 0u) { c = c * textureSample(overlay_tex, overlay_sampler, in.uv); }
-  return c;
+  // always sampled (an overlay without a map has a white texture bound): WGSL allows textureSample only in uniform control flow
+  return m.color * textureSample(overlay_tex, overlay_sampler, in.uv);
 }

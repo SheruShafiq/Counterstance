@@ -9,3 +9,5 @@ proof1/hosts/electrobun/build/
 proof1/hosts/electrobun/artifacts/
 # the core's build output
 core/target/
+# the browser build of the core
+core/pkg/

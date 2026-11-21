@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const coreRoot = path.resolve(root, '..', 'core');
 const port = +(process.env.PORT || 8790);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.wasm': 'application/wasm' };
 
@@ -26,8 +27,11 @@ export function serve() {
       req.on('end', () => { const f = saveResult(url.searchParams.get('name') || 'result', body); console.log('saved ' + f); res.end('ok'); });
       return;
     }
-    const file = path.normalize(path.join(root, decodeURIComponent(url.pathname)));
-    if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+    // /core/ is the engine core's folder (its JavaScript bridge and its WebAssembly build); everything else is the proof's
+    const p = decodeURIComponent(url.pathname);
+    const base = p.startsWith('/core/') ? coreRoot : root;
+    const file = path.normalize(path.join(base, p.startsWith('/core/') ? p.slice(5) : p));
+    if (!file.startsWith(base)) { res.writeHead(403).end(); return; }
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(404).end('not found'); return; }
       res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });

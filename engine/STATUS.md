@@ -23,18 +23,23 @@ lighting is three.js's own math ported to WGSL (GGX, Smith, Schlick, light fallo
 looks the same. Keyboard, mouse with real pointer lock, and gamepads (gilrs) work. Run it from `engine/proof1`:
 `node measure.mjs core --play` (or `core-dx12`).
 
-First numbers, same scene, same sitting: uncapped, the core made 1,580 frames/s with 0.19 ms of JavaScript per frame, against
-Chromium's 652 at 1.39 ms. At 120 Hz the core's JavaScript takes 0.2 to 0.3 ms and its native drawing 0.3 ms. This PC's screen is
-the streaming virtual display, whose vsync cannot be trusted (Vulkan ignores Fifo there, D3D12's Fifo stutters, and Chromium's
-cadence moves with the streaming client), so the core paces itself (`--fps=120`): every backend then held 120 with nothing late and
-a spread of 0.06 ms, against Chromium's 0.4. Uncapped numbers also wander between sittings on this display (a later run gave 504),
-so they compare only within one sitting.
+The same renderer also builds as WebAssembly (`bash engine/core/build-web.sh`: 351 KB of wasm) and draws the same scene in a
+browser through its WebGPU (`engine/proof1/hosts/core-web`), fed by the same bridge. So one renderer serves native and web, and
+the game still runs in a plain browser.
+
+Numbers, same scene: the game's JavaScript costs 0.2 to 0.3 ms per frame on the core, native or in the browser, against 1.0 to
+2.1 ms with three.js's renderer in Chromium. Uncapped in one sitting, the core as WebAssembly in Chromium made 1,926 frames/s
+against three.js's 910 in the same Chromium; the native core made 1,580 against Chromium's 652 in another. This PC's screen is the
+streaming virtual display, whose vsync cannot be trusted (Vulkan ignores Fifo or is capped by it depending on the streaming state,
+D3D12's Fifo stutters, Chromium's cadence moves with the client), so the native core paces itself (`--fps=120`): every backend then
+held 120 with nothing late and a spread of 0.04 to 0.07 ms, against Chromium's 0.25 to 0.4. Uncapped numbers wander between
+sittings on this display, so they compare only within one.
 
 ## What is next
 
-1. Finish proof 2: the same core compiled to WebAssembly, drawing the proof scene in Chrome through the browser's WebGPU; then a
-   phone build (Android first; the iPhone build needs the owner's Mac, and on iPhone the game's JavaScript runs without a JIT).
-2. Proof 3: DLSS in the core (`dlss_wgpu`, Vulkan: Super Resolution and Ray Reconstruction), switched on and off in the scene.
+1. Proof 3: DLSS in the core (`dlss_wgpu`, Vulkan: Super Resolution and Ray Reconstruction), switched on and off in the scene.
+   The renderer first needs what every upscaler takes: a jittered camera, motion vectors and a lower-resolution render.
+2. A phone build (Android first; the iPhone build needs the owner's Mac, and on iPhone the game's JavaScript runs without a JIT).
 3. Then HDR output (wgpu 30 has surface colour spaces), and the game's menus and sound in the core's world.
 
 ## What I need

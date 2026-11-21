@@ -6,7 +6,7 @@
 //!   core.now()  core.pollInput()  core.setMouseLock(on)  core.stats()  core.info  core.args  core.writeFile(path, text)  core.quit()
 //! plus console, performance.now, setTimeout/clearTimeout and queueMicrotask. ES modules load from files, relative imports only.
 
-use crate::render::Renderer;
+use cs_core::render::Renderer;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

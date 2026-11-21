@@ -410,6 +410,9 @@ dependencies = [
  "gilrs",
  "pollster",
  "v8",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
  "wgpu",
  "winit",
 ]

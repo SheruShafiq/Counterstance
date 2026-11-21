@@ -1,5 +1,6 @@
 // Runs proof 1 on any host the same way: node measure.mjs <host|all> [--play] [--seconds=30] [--pm]
-//   hosts: core, core-dx12 (our engine core), chromium, node-d3d12, node-vulkan, deno, electrobun   (all = each in turn)
+//   hosts: core, core-dx12 (our engine core), core-web (the core as WebAssembly in Chromium), chromium (three.js in Chromium),
+//          node-d3d12, node-vulkan, deno, electrobun   (all = each in turn)
 //   --play     free camera instead of the measured rails (keyboard, mouse, gamepad), until you close the window
 //   --pm       also record the presents with PresentMon (what reached the display, and in which present mode)
 // Results land in results/; node report.mjs puts them side by side.
@@ -22,14 +23,16 @@ const common = [...(play ? ['--run=play'] : [`--run=measure`, `--seconds=${secon
 
 const bun = path.join(hostsDir, 'bun-1.4.5', 'bun-windows-x64');
 const hutchBin = path.join(process.env.USERPROFILE || '', '.hutch', 'bin');
-// the engine core, built with: cd engine/core && cargo build --release (CARGO_TARGET_DIR=%USERPROFILE%\.cargo	arget-cs-core: V8's
-// build needs its output on the same drive as Cargo's crate cache)
+// the engine core, built with: cd engine/core && cargo build --release, with CARGO_TARGET_DIR=%USERPROFILE%/.cargo/target-cs-core
+// (V8's build needs its output on the same drive as Cargo's crate cache); its browser build with: bash engine/core/build-web.sh
 const coreExe = path.join(process.env.CARGO_TARGET_DIR || path.join(process.env.USERPROFILE || '', '.cargo', 'target-cs-core'), 'release', 'cs-core.exe');
 const HOSTS = {
   // capped, the core paces itself at the refresh rate (this PC's streamed display does not give a vsync it can trust)
   core: { exe: 'cs-core.exe', cwd: here, cmd: coreExe, argv: ['hosts/core/main.js', '--backend=vulkan', `--hz=${hz}`], capped: ['--present=mailbox', `--fps=${hz}`] },
   'core-dx12': { exe: 'cs-core.exe', cwd: here, cmd: coreExe, argv: ['hosts/core/main.js', '--backend=dx12', `--hz=${hz}`], capped: ['--present=mailbox', `--fps=${hz}`] },
   chromium: { exe: 'electron.exe', cwd: path.join(here, 'hosts', 'electron'), cmd: path.join(here, 'hosts', 'electron', 'node_modules', 'electron', 'dist', 'electron.exe'), argv: ['main.cjs', `--hz=${hz}`] },
+  // our core compiled to WebAssembly, in the same Chromium: the browser path of our own renderer
+  'core-web': { exe: 'electron.exe', cwd: path.join(here, 'hosts', 'electron'), cmd: path.join(here, 'hosts', 'electron', 'node_modules', 'electron', 'dist', 'electron.exe'), argv: ['main.cjs', '--page=hosts/core-web/index.html', `--hz=${hz}`] },
   'node-d3d12': { exe: 'node.exe', cwd: here, cmd: process.execPath, argv: ['hosts/node/main.mjs', '--backend=d3d12', `--hz=${hz}`] },
   'node-vulkan': { exe: 'node.exe', cwd: here, cmd: process.execPath, argv: ['hosts/node/main.mjs', '--backend=vulkan', `--hz=${hz}`] },
   deno: { exe: 'deno.exe', cwd: path.join(here, 'hosts', 'deno'), cmd: path.join(hostsDir, 'deno-2.9.8', 'deno.exe'), argv: ['run', '--no-check', '--allow-all', 'sdl.ts', `--hz=${hz}`] },

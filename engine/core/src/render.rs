@@ -3,8 +3,18 @@
 //! instanced call, so the cost of a frame does not grow with JavaScript calls.
 
 use bytemuck::{Pod, Zeroable};
-use std::time::Instant;
 use wgpu::util::DeviceExt;
+
+/// Milliseconds from an arbitrary start, on every platform (std's clock does not exist in the browser).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn now_ms() -> f64 {
+    static T0: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    T0.get_or_init(std::time::Instant::now).elapsed().as_secs_f64() * 1000.0
+}
+#[cfg(target_arch = "wasm32")]
+pub fn now_ms() -> f64 {
+    web_sys::window().and_then(|w| w.performance()).map(|p| p.now()).unwrap_or(0.0)
+}
 
 /// The frame block's layout, shared with js/three-bridge.js.
 pub const HEADER_FLOATS: usize = 160;
@@ -316,7 +326,7 @@ impl Renderer {
 
     /// Draws the last submitted frame into `target`. Returns nothing; `last_cpu_ms` says how long the CPU side took.
     pub fn render(&mut self, target: &wgpu::TextureView) {
-        let t0 = Instant::now();
+        let t0 = now_ms();
         // order: lit objects grouped by mesh, then shadow casters grouped by mesh, then overlays by render order
         let mut lit: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == 0).collect();
         lit.sort_by_key(|o| o.mesh);
@@ -432,6 +442,6 @@ impl Renderer {
             }
         }
         self.queue.submit(Some(enc.finish()));
-        self.last_cpu_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        self.last_cpu_ms = now_ms() - t0;
     }
 }
