@@ -70,8 +70,22 @@ export const WGPU = {
       refl.maxDistance.value = 12; refl.thickness.value = 0.03; refl.quality.value = 1; // (a room's reach; a thin hit test, or a ray behind a table's foot took its colour)
       lit = blendColor(color, refl);
     }
-    const glow = bloom(lit, 0.6, 0.35, 1);
-    pipe.outputNode = lit.add(glow);
+    lit = lit.min(6e4); // (nothing past what a half-float holds goes on to the bloom, which would spread it as black)
+    const glow = bloom(lit, 0.45, 0.45, 1);
+    // The tone curve keeps a light's colour. Film's curve (ACES, the old renderer's) takes each channel up it on its own, so a bright
+    // saturated colour goes to white: pink tubes read lavender and the light they threw read pale. Here the brightest channel goes up
+    // the curve and the others follow in proportion, keeping hue and saturation; only far above white does a tube's core go white-hot,
+    // as it does in a photograph. (The user, 2026-11-21: "the Cyberpunk2077 radiance/color isn't there".)
+    const { Fn, max, smoothstep, mix, vec3, vec4, renderOutput, uniform } = TSL;
+    const exposure = this.exposure = uniform(1);
+    const curve = (v) => v.mul(v.mul(2.51).add(0.03)).div(v.mul(v.mul(2.43).add(0.59)).add(0.14)).clamp(0, 1); // (Narkowicz's fit of ACES)
+    const tone = Fn(([hdr]) => {
+      const x = hdr.rgb.mul(exposure).toVar(), peak = max(x.r, max(x.g, x.b)).max(1e-5); // (colour only: scaling the alpha too made the brightest pixels see-through)
+      const top = curve(peak); // (a core far above white goes toward white, keeping its hue on the way: never toward another hue)
+      return vec4(mix(x.mul(top.div(peak)), vec3(top), smoothstep(2, 14, peak).mul(0.65)), 1);
+    });
+    pipe.outputColorTransform = false;
+    pipe.outputNode = renderOutput(tone(lit.add(glow)), T.NoToneMapping, T.SRGBColorSpace);
     this.pipe = pipe; this.glow = glow; this.scenePass = scene;
     // R.bloom as the game uses it (strength, radius, threshold, enabled): the node's uniforms underneath. The threshold the game sets is
     // in the old renderer's units (0 to 1 on screen); here it is scaled into the scene's light by the exposure (Light.frame).

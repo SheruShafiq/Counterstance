@@ -8,13 +8,32 @@
 // Pluto's sun at its real brightness, a black sky, Charon; the club, indoors, is the first test.)
 
 const SURFACE = { // roughness, metalness: what the palette's surfaces are made of
-  stone: [0.8, 0], pave: [0.55, 0], cream: [0.7, 0], dark: [0.5, 0], ice: [0.12, 0], pane: [0.08, 0], glass: [0.06, 0],
+  // (nothing glossier than 0.15: a near-mirror under a spot made a highlight past what a half-float holds, and its bloom spread it as black)
+  stone: [0.8, 0], pave: [0.55, 0], cream: [0.7, 0], dark: [0.5, 0], ice: [0.15, 0], pane: [0.15, 0], glass: [0.15, 0],
   metal: [0.36, 0.85], copper: [0.32, 1],
 };
 const GLOW = { amber: 1, dim: 0.3, blue: 1, rose: 1, white: 1.3, red: 1 }; // the palette's emitters, as a share of a lit tube
 // (what the camera sees of a lit tube or strip and a backlit sign, cd/m²: real ones are brighter, but a camera set for the room
-// clips them to white, and a tube that reads as its colour is what a photograph of a club shows)
-const TUBE_NITS = 16, SIGN_NITS = 14;
+// clips them, and a tube that reads as its colour is what a photograph of a club shows; the tone curve keeps that colour, boot.js)
+const TUBE_NITS = 14, SIGN_NITS = 20;
+// What a light is made of decides its colour. Neon gas, a tube's phosphors and LEDs give nearly pure colour; the old renderer's palette
+// is pastel, a surface's tint. (The user, 2026-11-21, of the first WebGPU club: "the colors of lights are weirdly light, they aren't
+// proper neon, like the Cyberpunk2077 radiance/color isn't there".) So each emitter in the palette has its tube's colour, and any other
+// light is taken to its pure hue (pinks to neon pink, cyans to neon cyan), unless it is a white or warm lamp, pale by nature.
+const NEON = { rose: '#ff1a8c', blue: '#00d5ff', amber: '#ff7a14', dim: '#ff7a14', red: '#ff2414', white: '#ffd8b0' };
+const _hsl = {}, _rgb = {};
+function emitter(color) {
+  const THREE = window.THREE, c = new THREE.Color(color), S = THREE.SRGBColorSpace;
+  c.getHSL(_hsl, S); c.getRGB(_rgb, S);
+  const h = _hsl.h * 360, chroma = Math.max(_rgb.r, _rgb.g, _rgb.b) - Math.min(_rgb.r, _rgb.g, _rgb.b);
+  if (chroma < 0.2 || (h >= 18 && h <= 65)) return c; // a white or a warm lamp
+  return c.setHSL((h >= 300 || h < 18 ? 330 : h >= 165 && h < 205 ? 188 : h) / 360, 1, 0.5, S);
+}
+// a colour with a brightness of one (photometric: the eye's weighting of red, green and blue), so a light of so many candela or a tube
+// of so many nits is that bright whatever its colour; a pure pink otherwise came out at a quarter of a white of the same number
+const unit = (c) => c.multiplyScalar(1 / Math.max(0.05, 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b));
+const tube = (TA, key) => unit(emitter(NEON[key] || TA.colors[key]));
+const lightColor = (c) => unit(emitter(c));
 
 export const Light = {
   ENV: {
@@ -22,7 +41,7 @@ export const Light = {
     // light per square metre of sign, in candela; ambient: the light that bounces about a room, in lux (until real bounce light)
     // stripCd: a lit strip's light per metre of strip, in candela; haze: how much of the camera's white the haze glows at (until real haze)
     default: { indoor: false, ev: 1.5, ambient: 0.3, spotLux: 60, washLux: 4, glowLux: 6, signLux: 1.5, stripCd: 4, haze: 0.08, shadows: 4, probe: [0, 2.5, 0], probeK: 1, surface: {} },
-    club: { indoor: true, ev: 2.0, ambient: 0.5, spotLux: 140, washLux: 4, glowLux: 8, signLux: 2, stripCd: 6, haze: 0.08, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.2, 0], stone: [0.3, 0] } },
+    club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 140, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.08, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
   },
   ev: 2, env: null, lights: [],
 
@@ -43,7 +62,7 @@ export const Light = {
     const used = new Set(); let shadows = 0;
     for (const h of TownHaze.list) {
       if (h.k === 1) { this.sign(h, env, G); continue; }
-      const s = new THREE.SpotLight(h.color, env.spotLux * h.h * h.h, h.h * 2.2, Math.min(1.2, Math.atan2(h.r, h.h) * 1.15), 0.5, 2);
+      const s = new THREE.SpotLight(lightColor(h.color), env.spotLux * h.h * h.h, h.h * 2.2, Math.min(1.2, Math.atan2(h.r, h.h) * 1.15), 0.5, 2);
       s.position.set(h.x, h.y, h.z); s.target.position.set(h.x, h.y - h.h, h.z);
       if (shadows++ < env.shadows) { s.castShadow = true; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; this.shadowed.push(s); s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.02; s.shadow.camera.near = 0.3; s.shadow.camera.far = h.h * 2.2; }
       G.add(s, s.target); this.lights.push({ light: s, parent: h.parent });
@@ -53,7 +72,7 @@ export const Light = {
     for (const rec of TA.lights) {
       if (used.has(rec)) continue;
       const wash = !!(rec.parent && rec.parent.mat === 'pool'), up = wash ? 5 : rec.r * 0.6;
-      const p = new THREE.PointLight(rec.color, (wash ? env.washLux : env.glowLux) * up * up, wash ? rec.r * 1.6 : rec.r * 1.4, 2);
+      const p = new THREE.PointLight(lightColor(rec.color), (wash ? env.washLux : env.glowLux) * up * up, wash ? rec.r * 1.6 : rec.r * 1.4, 2);
       p.position.set(rec.x, wash ? rec.y + 3 : rec.y, rec.z);
       G.add(p); this.lights.push({ light: p, parent: rec.parent });
     }
@@ -79,7 +98,7 @@ export const Light = {
       // (a strip set into a floor or a deck's top lights nothing here: a row of point lights over a glossy floor reads as a row of lamps.
       // Its glow on the floor is the reflection of the strip itself, and real bounce light, when it comes)
       if (p) { const dims = [p.w, p.h, p.d], k = dims.indexOf(Math.min(...dims)), d = [n.x - p.x, n.y - p.y, n.z - p.z][k]; if (k === 1) continue; off[k] = (d >= 0 ? 1 : -1) * 0.5; }
-      const seg = Math.max(1, Math.round(len / 2.5)), step = len / seg, color = new THREE.Color(TA.colors[n.mat]);
+      const seg = Math.max(1, Math.round(len / 2.5)), step = len / seg, color = tube(TA, n.mat);
       for (let i = 0; i < seg; i++) {
         const t = -len / 2 + step * (i + 0.5), l = new THREE.PointLight(color, env.stripCd * step * GLOW[n.mat], 5, 2);
         l.position.set(n.x + along[0] * t + off[0], n.y + along[1] * t + off[1], n.z + along[2] * t + off[2]);
@@ -91,21 +110,21 @@ export const Light = {
   // a backlit sign lights what is in front of it
   sign(h, env, G) {
     const THREE = window.THREE, n = [Math.sin(h.yaw || 0), Math.cos(h.yaw || 0)];
-    const p = new THREE.PointLight(h.color, env.signLux * h.w * h.h, Math.max(6, h.w * 1.4), 2);
+    const p = new THREE.PointLight(lightColor(h.color), env.signLux * h.w * h.h, Math.max(6, h.w * 1.4), 2);
     p.position.set(h.x + n[0] * 1.2, h.y, h.z + n[1] * 1.2); G.add(p); this.lights.push({ light: p, parent: h.parent });
   },
 
   material(key, old, TA, env) {
-    const THREE = window.THREE, { texture, attribute, uv, frontFacing, vec2, select } = window.TSL;
+    const THREE = window.THREE, { texture, attribute, uv, frontFacing, vec2, select, saturation } = window.TSL;
     if (key === 'pool') return null; // the painted pools of light: real light lands there now
     if (key.startsWith('sign')) { // a sign: its canvas, lit from behind; a sheet of signs reads its own cell (signRect), either face
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
       const u = uv(), face = select(frontFacing, u, vec2(u.x.oneMinus(), u.y));
       const at = key.startsWith('signSheet') ? (() => { const r = attribute('signRect', 'vec4'); return r.xy.add(face.mul(r.zw)); })() : face;
-      const t = texture(old.map, at); m.colorNode = t.rgb.mul(SIGN_NITS); m.opacityNode = t.a; m.fog = old.fog !== false; m.userData.glow = true;
+      const t = texture(old.map, at); m.colorNode = saturation(t.rgb, 1.7).mul(SIGN_NITS); // (its paint as a lit tube's colour) m.opacityNode = t.a; m.fog = old.fog !== false; m.userData.glow = true;
       return m;
     }
-    if (GLOW[key] !== undefined) { const m = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(TA.colors[key]).multiplyScalar(TUBE_NITS * GLOW[key]) }); m.userData.glow = true; return m; }
+    if (GLOW[key] !== undefined) { const m = new THREE.MeshBasicNodeMaterial({ color: tube(TA, key).multiplyScalar(TUBE_NITS * GLOW[key]) }); m.userData.glow = true; return m; }
     const s = env.surface[key] || SURFACE[key] || [0.7, 0];
     return new THREE.MeshStandardNodeMaterial({ color: TA.colors[key], roughness: s[0], metalness: s[1] });
   },
@@ -135,7 +154,7 @@ export const Light = {
     }
     for (const e of this.lights) e.light.visible = !e.parent || e.parent.alive !== false;
     const white = 1.2 * 2 ** this.ev;
-    R.renderer.toneMappingExposure = 1 / white;
+    R.renderer.toneMappingExposure = 1 / white; if (W.exposure) W.exposure.value = 1 / white;
     W.glow.threshold.value = white;
     if (R.scene.fog) R.scene.fog.color.multiplyScalar(white * this.env.haze); // the haze lit by the room (until real haze): R.render sets its colour each frame
   },
