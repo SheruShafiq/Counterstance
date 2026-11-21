@@ -6,7 +6,7 @@
 // takes the place's real lights like everything else. The game goes on writing the same uniforms: nothing in it changes.
 // Not carried across yet (WGPU.missing): the suits' drawn lines, the veins, the heads' sheen, the patent-leather highlight.
 import * as T from 'three/webgpu';
-import { reference, normalWorld, positionWorld, cameraPosition, cubeTexture, output, select, smoothstep, dot, vec3, vec4, float, mix } from 'three/tsl';
+import { reference, normalWorld, positionWorld, cameraPosition, cubeTexture, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length } from 'three/tsl';
 import { Light } from './light.js';
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
@@ -49,9 +49,32 @@ export class FigureMaterial extends T.MeshStandardNodeMaterial {
   }
 }
 
-// a WebGL shader material the figures make (makeInk, makeShadow) becomes this; anything else is left to the stand-in (boot.js)
+// The heroes' eyes (js/dress.js HeroFigure, the face's eye patches): an almond between two lids (open, tilt, the lower lid's lift, how
+// wide), a bright core, a hot middle, a faint glow round it; the same shapes from the same uniforms (HeroFigure.EYES' expressions write
+// them), lit as the camera sees a glowing thing. The patch outside the almond is the head's dark.
+const EYE = 'uniform float uOpen, uTilt, uLow, uSide, uW, uSheet;';
+function eyeMaterial(p) {
+  const U = p.uniforms || {}, r = (n, t, f) => (U[n] ? reference('value', t, U[n]) : f);
+  const M = +((/\* ([\d.]+) \/ uSize/.exec(p.vertexShader || '') || [])[1] || 1); // (the patch's half-size, baked into the old shader's text)
+  const m = new T.MeshBasicNodeMaterial(); m.uniforms = U; m.vertexShader = p.vertexShader; m.fragmentShader = p.fragmentShader; m.isFigure = true;
+  const vP = uv().mul(2).sub(1).mul(M).div(r('uSize', 'float', float(1))), shift = r('uShift', 'vec2', vec2(0)), side = r('uSide', 'float', float(1)), W = r('uW', 'float', float(1));
+  const open = r('uOpen', 'float', float(0.42)), tilt = r('uTilt', 'float', float(0)), low = r('uLow', 'float', float(0)), sheet = r('uSheet', 'float', float(0));
+  const x0 = vP.x.sub(shift.x).mul(side).div(W), y0 = vP.y.sub(shift.y), a = tilt.mul(0.28), turn = sheet.greaterThan(0.5);
+  const x = select(turn, x0.mul(cos(a)).add(y0.mul(sin(a))), x0), y = select(turn, x0.negate().mul(sin(a)).add(y0.mul(cos(a))), y0);
+  const w = max(0, float(1).sub(x.mul(x))), sw = w.sqrt(), flat = float(1).sub(sheet);
+  const top = open.mul(w).add(tilt.mul(flat).mul(0.3).mul(x).mul(sw)), bot = open.mul(-0.78).mul(w).add(low.mul(open).mul(1.4).mul(w)).add(tilt.mul(flat).mul(0.08).mul(x).mul(w));
+  const d = max(max(y.sub(top), bot.sub(y)), abs(x).sub(1)), aa = fwidth(d).mul(1.2).add(0.004), lids = step(0.004, top.sub(bot));
+  const core = float(1).sub(smoothstep(aa.negate(), aa, d)).mul(lids);
+  const glow = exp(max(d, 0).mul(-70)).mul(0.04).mul(lids).mul(float(1).sub(smoothstep(0.6, 1, max(abs(vP.x), abs(vP.y)).div(M))));
+  const hx = x.sub(shift.x.mul(side).mul(2.2).div(W)), hot = core.mul(float(1).sub(smoothstep(0, 0.5, length(vec2(hx.mul(0.8), y.sub(top.add(bot).mul(0.5)).div(max(0.05, top.sub(bot))).mul(2))))));
+  m.colorNode = r('uCol', 'color', vec3(1)).mul(core.mul(0.84).add(glow.mul(core)).add(hot.mul(0.35))).mul(Light.whiteNode()).mul(1.4);
+  return m;
+}
+
+// a WebGL shader material the figures make (makeInk, makeShadow, the eyes) becomes its lit equal; anything else is left to the stand-in (boot.js)
 export function translate(p) {
   if (!p || !p.fragmentShader) return null;
+  if (p.fragmentShader.startsWith(EYE)) return eyeMaterial(p);
   // (the game's shaders are constants of its own scripts, js/render.js and js/dress.js, loaded before any figure is made)
   const fs = p.fragmentShader, ink = typeof InkShader !== 'undefined' ? InkShader : null, shade = typeof ShadowShader !== 'undefined' ? ShadowShader : null, suit = typeof SUIT_FS !== 'undefined' ? SUIT_FS : null;
   if (ink && fs === ink.fragmentShader) return new FigureMaterial(p, 'ink');
