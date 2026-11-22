@@ -135,14 +135,27 @@ bring it back, no clip played. 51 bodies step in about 0.1 ms; 120 frames/s with
 that driven joints reach their targets. (Adding Rapier moved DLSS's bindgen onto syn 3, which it cannot build with; its entry in
 Cargo.lock is held at syn 2.)
 
+**The whole game in the native core** (2026-11-22; `engine/game`): `cs-core.exe engine/game/main.js --start=club` from the
+repository's root runs the game's own page and 121 scripts unchanged in V8, with a stand-in browser (`engine/game/dom.js`: the
+page's elements read from index.html, events, timers, storage, fetch from the folder, keyboard, mouse and pad from the core) and
+the renderer taken over as the browser build does (`engine/live/patch.js`, shared by both). It plays: the club draws with ray
+tracing and DLSS at 120 frames/s (GPU 2.4 ms, the game's JavaScript about 3 ms), Vee walks, jumps and fights (`--start=fight`,
+scripted with `--keys=KeyW@3+2,Mouse0@6`), enemies hit back. The core gained classic scripts (`core.runScript`), import maps,
+and meshes the game reshapes every frame (`core.updateMesh`: Vee's dressed body had been frozen at its first, empty shape, in the
+browser build too). Where it falls apart, by how much is missing:
+- **Nothing 2D is drawn**: the menus and story text (HTML), the HUD and every canvas the game paints (its 2D canvases: the HUD,
+  the club's signs, labels). The game runs them; nobody sees them.
+- **No sound**: the game's Web Audio graph is stood in for (hundreds of nodes a second, all silent).
+- **Pictures from image files** aren't decoded yet (a texture from a .png stays blank).
+- The arcade's arena is near black: its floor and sky are WebGL shaders the game hasn't carried to WebGPU (its own list).
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
-1. The game's fighters on the core's physics: its figures are jointed rigid parts already (js/rig.js), so an active ragdoll fits
-   them as they are: hits that knock a body physically, falls, stumbles. That is the game's account's to wire (the engine's part is
-   done), or ours if the owner wants it. Then
-2. the live game in the native core (ray tracing, DLSS), which needs the game's menus and sound in the core's world: the game's
-   menus and sound in the core's world, which decides how the real game moves over and how much of the browser the core
-   has to replace.
+1. The native game's missing halves, each a piece of the core: 2D drawing (a canvas in the core, for the HUD, the signs and
+   whatever the game paints; the menus' HTML is the larger question of how much of a page the core should draw), sound (Web
+   Audio in the core: the web-audio-api crate implements the API in Rust), and image decoding.
+2. The game's fighters on the core's physics: its figures are jointed rigid parts already (js/rig.js), so an active ragdoll fits
+   them as they are: hits that knock a body physically, falls, stumbles. The game's account's to wire, or ours if the owner wants.
 
 ## What I need
 
