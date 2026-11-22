@@ -1,0 +1,233 @@
+// Draws a three.js scene graph with the engine core. The game keeps building its scenes with three.js objects (meshes, instanced
+// meshes, materials, lights, cameras); this reads them and sends the core only what it needs: each geometry, material and texture
+// once (and again when it changes), then per frame one block of numbers for the camera, sun, sky and objects, and one for the lights.
+// No GPU calls come from JavaScript.
+//
+// The frame block (Float32Array, shared layout with engine/core/src/render.rs and shaders.wgsl):
+//   [0..16) view  [16..32) projection  [32..48) sun shadow view-projection  [48..51) camera position  [51] exposure
+//   [52..55) background  [55] tone mapping (0 none, 1 AgX, 2 the game's: ACES's curve on the brightest channel)
+//   [56..59) fog colour  [59] fog near  [60] fog far (0 = no linear fog)  [61] shadow bias  [62] shadows on  [63] light count
+//   [64..67) sky  [67] hemisphere present  [68..71) ground  [72..75) hemisphere direction  [76..79) towards the sun  [79] sun present
+//   [80..83) sun colour  [83] sun casts shadow  [84] the sun's angular radius in radians  [85] exponential fog's density (FogExp2)
+//   [86] bloom's strength (0 = none)  [87] bloom's threshold, in the scene's light before exposure
+//   [88] the haze's density (0 = clear air)  [89] its steps a pixel  [92..95) its glow  [96..99) and [100..103) its box's corners
+//   [104..160) spare
+//   from 160: one 24-float record per object (an instanced mesh: one per instance): world matrix, mesh id, material id, render
+//   order, flags (1 casts, 2 receives), id (stable across frames, for motion vectors), its own colour rgb (an instance's colour)
+// The light block (core.submitLights): 16 floats per lamp or spot: position, reach (0 = endless), colour x intensity, decay, a
+// spot's direction, the cosine of its outer edge, the cosine of its inner edge (penumbra), radius, kind (0 lamp, 1 spot), spare.
+// Light sizes soften ray-traced shadows; a scene sets them as Unreal and Unity name them: userData.sourceAngle on a directional light
+// (its angular diameter in degrees; the real sun's, 0.5, if not given) and userData.sourceRadius on a lamp or spot (metres; 0.05 if
+// not given). With ray-traced light every light casts shadows (castShadow only asks for the sun's shadow map, which the core keeps
+// for whatever it does not trace).
+// Material params (20 floats): colour rgb, opacity, roughness, metalness, kind, flags (1 transparent, 2 depth test, 4 depth write,
+// 8 tone mapped, 16 checker, 32 map), checker colour rgb, -, checker scale xy, map id, -, the light it gives off rgb, -.
+// Kinds: 0 lit (standard materials; a basic material in the world is a surface that only glows: its colour is its light),
+// 1 the readout (a basic material drawn without the depth test: over the finished picture), 2 see-through (a transparent basic
+// material in the world, a sign: its picture's light, blended over the scene by its alpha).
+
+const HEADER = 160, OBJECT = 24, LIGHT = 16;
+
+export class CoreRenderer {
+  constructor(THREE, core) {
+    this.THREE = THREE;
+    this.core = core;
+    this.toneMapping = THREE.AgXToneMapping; // AgX; ACESFilmicToneMapping (or 'game') for the game's curve; anything else none
+    this.toneMappingExposure = 1;
+    this.shadowMap = { enabled: false, type: THREE.PCFShadowMap };
+    this.bloom = { strength: 0, threshold: 1 }; // bloom's strength and threshold (in the scene's light, before exposure)
+    // A place's haze, as the game describes it (js/webgpu/light.js haze): the air's density, the light it shows everywhere (rgb,
+    // already times the density), the box of air it fills (min and max corners) and the steps each pixel takes through it. The
+    // spots' beams show in it, shadowed by what stands in them. null: clear air.
+    this.haze = null;
+    this.backend = { device: null, compatibilityMode: false };
+    this.domElement = { width: 0, height: 0, style: {} };
+    this.pixelRatio = 1;
+    this.meshes = new WeakMap();
+    this.materials = new WeakMap();
+    this.textures = new WeakMap();
+    this.params = new Float32Array(20);
+    this.white = new THREE.Color(1, 1, 1);
+    this.tmpColor = new THREE.Color();
+    this.v = new THREE.Vector3();
+    this.t = new THREE.Vector3();
+    this.m = new THREE.Matrix4();
+    this.im = new THREE.Matrix4();
+    this.lightBlock = new Float32Array(LIGHT * 64);
+    this.grow(1024);
+  }
+
+  grow(capacity) {
+    this.capacity = capacity;
+    const buf = new ArrayBuffer((HEADER + capacity * OBJECT) * 4);
+    const old = this.f32;
+    this.f32 = new Float32Array(buf);
+    this.u32 = new Uint32Array(buf);
+    if (old) this.f32.set(old.subarray(0, Math.min(old.length, this.f32.length)));
+  }
+
+  async init() { return this; }
+  setPixelRatio(r) { this.pixelRatio = r; }
+  setSize(w, h) { this.domElement.width = w * this.pixelRatio; this.domElement.height = h * this.pixelRatio; } // the core owns the window
+  setAnimationLoop(fn) { this.core.setFrameCallback(fn ? (t) => fn(t) : null); }
+
+  mesh(geometry) {
+    let id = this.meshes.get(geometry);
+    if (id !== undefined) return id;
+    const a = geometry.attributes;
+    id = this.core.createMesh(a.position.array, a.normal ? a.normal.array : null, a.uv ? a.uv.array : null, geometry.index ? geometry.index.array : null);
+    this.meshes.set(geometry, id);
+    return id;
+  }
+
+  texture(tex) {
+    let rec = this.textures.get(tex);
+    if (!rec) {
+      const img = tex.image;
+      rec = { id: this.core.createTexture(img.width, img.height, img.data, tex.colorSpace === this.THREE.SRGBColorSpace), version: tex.version };
+      this.textures.set(tex, rec);
+    } else if (rec.version !== tex.version) {
+      this.core.updateTexture(rec.id, tex.image.data);
+      rec.version = tex.version;
+    }
+    return rec.id;
+  }
+
+  material(mat) {
+    const mapId = mat.map ? this.texture(mat.map) : 0; // a texture can change while its material does not
+    let rec = this.materials.get(mat);
+    if (rec && rec.version === mat.version) return rec.id;
+    const p = this.params.fill(0), c = mat.color || this.white;
+    const lit = !!(mat.isMeshStandardMaterial || mat.isMeshStandardNodeMaterial || mat.isMeshPhysicalMaterial || mat.isMeshPhysicalNodeMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial);
+    const kind = lit ? 0 : mat.depthTest === false ? 1 : mat.transparent ? 2 : 0;
+    p[3] = mat.opacity ?? 1;
+    if (lit) {
+      p[0] = c.r; p[1] = c.g; p[2] = c.b; p[4] = mat.roughness ?? 1; p[5] = mat.metalness ?? 0;
+      if (mat.emissive) { const k = mat.emissiveIntensity ?? 1; p[16] = mat.emissive.r * k; p[17] = mat.emissive.g * k; p[18] = mat.emissive.b * k; }
+    } else if (kind === 1) {
+      p[0] = c.r; p[1] = c.g; p[2] = c.b; p[4] = 1; // the readout: its colour as it is
+    } else {
+      p[4] = 1; p[16] = c.r; p[17] = c.g; p[18] = c.b; // a glowing surface or a sign: its colour is the light it gives off
+    }
+    p[6] = kind;
+    let flags = (mat.transparent ? 1 : 0) | (mat.depthTest ? 2 : 0) | (mat.depthWrite ? 4 : 0) | (mat.toneMapped ? 8 : 0);
+    const ch = mat.userData && mat.userData.checker;
+    if (ch) {
+      // a checker the scene described in plain numbers (its TSL colour node is three.js's own and is not read here)
+      flags |= 16;
+      this.tmpColor.set(ch.a); p[0] = this.tmpColor.r; p[1] = this.tmpColor.g; p[2] = this.tmpColor.b;
+      this.tmpColor.set(ch.b); p[8] = this.tmpColor.r; p[9] = this.tmpColor.g; p[10] = this.tmpColor.b;
+      p[12] = ch.scale[0]; p[13] = ch.scale[1];
+    }
+    if (mat.map) { flags |= 32; p[14] = mapId; }
+    p[7] = flags;
+    if (!rec) { rec = { id: this.core.createMaterial(p), version: mat.version }; this.materials.set(mat, rec); }
+    else { this.core.updateMaterial(rec.id, p); rec.version = mat.version; }
+    return rec.id;
+  }
+
+  // one object's record at slot n: its world matrix (already in f32 at b), mesh, material, order, flags, id and colour
+  record(n, o, mesh, material, id, r, g, b) {
+    const k = HEADER + n * OBJECT, u = this.u32, f = this.f32;
+    u[k + 16] = mesh; u[k + 17] = material; f[k + 18] = o.renderOrder;
+    u[k + 19] = (o.castShadow ? 1 : 0) | (o.receiveShadow ? 2 : 0);
+    u[k + 20] = id; f[k + 21] = r; f[k + 22] = g; f[k + 23] = b;
+  }
+
+  light(i, o) {
+    if ((i + 1) * LIGHT > this.lightBlock.length) { const n = new Float32Array(this.lightBlock.length * 2); n.set(this.lightBlock); this.lightBlock = n; }
+    const L = this.lightBlock, b = i * LIGHT;
+    this.v.setFromMatrixPosition(o.matrixWorld);
+    L[b] = this.v.x; L[b + 1] = this.v.y; L[b + 2] = this.v.z; L[b + 3] = o.distance || 0;
+    L[b + 4] = o.color.r * o.intensity; L[b + 5] = o.color.g * o.intensity; L[b + 6] = o.color.b * o.intensity; L[b + 7] = o.decay ?? 2;
+    L[b + 8] = 0; L[b + 9] = 0; L[b + 10] = 0; L[b + 11] = -2; L[b + 12] = -1; L[b + 13] = o.userData.sourceRadius ?? 0.05; L[b + 14] = 0; L[b + 15] = 0;
+    if (o.isSpotLight) {
+      this.t.setFromMatrixPosition(o.target.matrixWorld).sub(this.v).normalize();
+      L[b + 8] = this.t.x; L[b + 9] = this.t.y; L[b + 10] = this.t.z;
+      L[b + 11] = Math.cos(o.angle); L[b + 12] = Math.cos(o.angle * (1 - (o.penumbra || 0))); L[b + 14] = 1;
+    }
+  }
+
+  render(scene, camera) {
+    const THREE = this.THREE;
+    if (camera.coordinateSystem !== THREE.WebGPUCoordinateSystem) { camera.coordinateSystem = THREE.WebGPUCoordinateSystem; camera.updateProjectionMatrix(); }
+    scene.updateMatrixWorld();
+    if (camera.parent === null) camera.updateMatrixWorld();
+    let f = this.f32;
+    f.fill(0, 0, HEADER);
+    f.set(camera.matrixWorldInverse.elements, 0);
+    f.set(camera.projectionMatrix.elements, 16);
+    this.v.setFromMatrixPosition(camera.matrixWorld);
+    f[48] = this.v.x; f[49] = this.v.y; f[50] = this.v.z; f[51] = this.toneMappingExposure;
+    if (scene.background && scene.background.isColor) { f[52] = scene.background.r; f[53] = scene.background.g; f[54] = scene.background.b; }
+    f[55] = this.toneMapping === THREE.AgXToneMapping ? 1 : (this.toneMapping === THREE.ACESFilmicToneMapping || this.toneMapping === 'game') ? 2 : 0;
+    if (scene.fog && (scene.fog.isFog || scene.fog.isFogExp2)) {
+      f[56] = scene.fog.color.r; f[57] = scene.fog.color.g; f[58] = scene.fog.color.b;
+      if (scene.fog.isFogExp2) f[85] = scene.fog.density; else { f[59] = scene.fog.near; f[60] = scene.fog.far; }
+    }
+    f[62] = this.shadowMap.enabled ? 1 : 0;
+    f[84] = (0.5 * Math.PI) / 360; // the real sun's angular radius, unless the scene's sun says otherwise
+    f[86] = this.bloom.strength; f[87] = this.bloom.threshold;
+    const hz = this.haze;
+    if (hz && hz.density > 0) {
+      f[88] = hz.density; f[89] = hz.steps ?? 12;
+      f[92] = hz.glow[0]; f[93] = hz.glow[1]; f[94] = hz.glow[2];
+      f[96] = hz.min[0]; f[97] = hz.min[1]; f[98] = hz.min[2];
+      f[100] = hz.max[0]; f[101] = hz.max[1]; f[102] = hz.max[2];
+    }
+
+    let lights = 0, n = 0;
+    scene.traverseVisible((o) => {
+      if (o.isMesh) {
+        const mesh = this.mesh(o.geometry), material = this.material(Array.isArray(o.material) ? o.material[0] : o.material);
+        if (o.isInstancedMesh) {
+          const count = o.count, cols = o.instanceColor;
+          if (n + count > this.capacity) { this.grow(Math.max(this.capacity * 2, n + count)); f = this.f32; }
+          for (let i = 0; i < count; i++) {
+            o.getMatrixAt(i, this.im); this.m.multiplyMatrices(o.matrixWorld, this.im);
+            f.set(this.m.elements, HEADER + n * OBJECT);
+            if (cols) { o.getColorAt(i, this.tmpColor); this.record(n, o, mesh, material, (o.id * 65536 + i) >>> 0, this.tmpColor.r, this.tmpColor.g, this.tmpColor.b); }
+            else this.record(n, o, mesh, material, (o.id * 65536 + i) >>> 0, 1, 1, 1);
+            n++;
+          }
+        } else {
+          if (n >= this.capacity) { this.grow(this.capacity * 2); f = this.f32; }
+          f.set(o.matrixWorld.elements, HEADER + n * OBJECT);
+          this.record(n, o, mesh, material, o.id, 1, 1, 1);
+          n++;
+        }
+      } else if (o.isHemisphereLight) {
+        const i = o.intensity;
+        f[64] = o.color.r * i; f[65] = o.color.g * i; f[66] = o.color.b * i; f[67] = 1;
+        f[68] = o.groundColor.r * i; f[69] = o.groundColor.g * i; f[70] = o.groundColor.b * i;
+        this.v.setFromMatrixPosition(o.matrixWorld).normalize();
+        f[72] = this.v.x; f[73] = this.v.y; f[74] = this.v.z;
+      } else if (o.isDirectionalLight) {
+        if (o.intensity <= 0) return;
+        this.v.setFromMatrixPosition(o.matrixWorld);
+        this.t.setFromMatrixPosition(o.target.matrixWorld);
+        const d = this.v.clone().sub(this.t).normalize();
+        f[76] = d.x; f[77] = d.y; f[78] = d.z; f[79] = 1;
+        f[80] = o.color.r * o.intensity; f[81] = o.color.g * o.intensity; f[82] = o.color.b * o.intensity;
+        f[83] = o.castShadow ? 1 : 0;
+        f[84] = ((o.userData.sourceAngle ?? 0.5) * Math.PI) / 360; // angular diameter in degrees to radius in radians
+        if (o.castShadow) {
+          const sc = o.shadow.camera;
+          if (sc.coordinateSystem !== THREE.WebGPUCoordinateSystem) sc.coordinateSystem = THREE.WebGPUCoordinateSystem;
+          sc.position.copy(this.v);
+          sc.lookAt(this.t);
+          sc.updateMatrixWorld();
+          sc.updateProjectionMatrix();
+          this.m.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
+          f.set(this.m.elements, 32);
+          f[61] = o.shadow.bias;
+        }
+      } else if ((o.isPointLight || o.isSpotLight) && o.intensity > 0) {
+        this.light(lights++, o);
+      }
+    });
+    f[63] = lights;
+    this.core.submitLights(this.lightBlock.subarray(0, lights * LIGHT), lights);
+    this.core.submit(f.subarray(0, HEADER + n * OBJECT), n);
+  }
+}

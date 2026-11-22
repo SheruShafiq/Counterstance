@@ -1,0 +1,134 @@
+# Engine status
+
+2026-11-22. Owner of this file: the engine account (checkout `Counterstance-engine`, branch `engine`).
+
+**For the game's account:** one ask from the owner (2026-11-22): the club's "MOTOR / OFF" sign (js/town.js, the club's labels,
+about line 563) reads tacky to them. Remove it, or do something better with it. Nothing else in the game has to change. The engine is heading for its own core (the owner's call,
+2026-11-21): a native renderer of ours (Rust on wgpu, also to be compiled to WebAssembly for browsers) that the game's JavaScript
+feeds with scene data, instead of a patched Chromium. The game keeps three.js until ours draws the club better; then scenes move
+over one at a time. The first bridge reads three.js scene graphs, so scenes built from three.js objects carry over.
+
+## What runs
+
+**Proof 1**, `engine/proof1/run.cmd`: one three.js r187 WebGPU scene (a hall of pillars, 120 moving PBR objects, a shadowed sun,
+four lamps; about 200 draws plus shadows, close to iteration 6) on five hosts, in play mode (keyboard, mouse, gamepad) or measured.
+Uncapped, Chromium (Electron 44) made 769 frames/s at 1.2 ms of JavaScript per frame; Node + Dawn and Deno + wgpu about 275 at
+3.4 ms; Bun + Electrobun 109 at 9.1 ms; Deno's desktop raw window and Mystral Native did not run it. A WebGPU call in Chromium only
+queues a command for its GPU process; the other runtimes do the GPU work on the game's thread. So a JavaScript runtime with WebGPU
+is not the shell to build.
+
+**Proof 2 (in progress), the engine core**, `engine/core` (`cs-core.exe`): a winit window, wgpu (Vulkan or D3D12), V8 for the
+game's JavaScript, and a renderer of ours. JavaScript sends meshes, materials and textures once and one block of numbers per frame
+(`engine/core/js/three-bridge.js` reads a three.js scene graph into it); objects sharing a mesh draw in one instanced call. The
+lighting is three.js's own math ported to WGSL (GGX, Smith, Schlick, light falloff, hemisphere light, AgX), so the proof scene
+looks the same. Keyboard, mouse with real pointer lock, and gamepads (gilrs) work. Run it from `engine/proof1`:
+`node measure.mjs core --play` (or `core-dx12`).
+
+The same renderer also builds as WebAssembly (`bash engine/core/build-web.sh`: 351 KB of wasm) and draws the same scene in a
+browser through its WebGPU (`engine/proof1/hosts/core-web`), fed by the same bridge. So one renderer serves native and web, and
+the game still runs in a plain browser.
+
+Numbers, same scene: the game's JavaScript costs 0.2 to 0.3 ms per frame on the core, native or in the browser, against 1.0 to
+2.1 ms with three.js's renderer in Chromium. Uncapped in one sitting, the core as WebAssembly in Chromium made 1,926 frames/s
+against three.js's 910 in the same Chromium; the native core made 1,580 against Chromium's 652 in another. This PC's screen is the
+streaming virtual display, whose vsync cannot be trusted (Vulkan ignores Fifo or is capped by it depending on the streaming state,
+D3D12's Fifo stutters, Chromium's cadence moves with the client), so the native core paces itself (`--fps=120`): every backend then
+held 120 with nothing late and a spread of 0.04 to 0.07 ms, against Chromium's 0.25 to 0.4. Uncapped numbers wander between
+sittings on this display, so they compare only within one.
+
+**Proof 3, DLSS in the core**: `bash engine/core/build.sh` builds it in when NVIDIA's DLSS SDK, the Vulkan headers and libclang
+are in `engine/.hosts` (no system installs, no admin rights), then **U** cycles off, DLAA, Quality (from 1280x720), Balanced,
+Performance and Ultra Performance (from 640x360) while playing, and the readout says which. The renderer now renders at a render
+size, jitters the camera by DLSS's own sequence, writes motion vectors from each object's last transform (the bridge sends three.js's
+stable object id), and runs DLSS between the scene and tone mapping; with no upscaler it is exactly as before. Pictures of one held
+moment: off shows stair-stepped edges, DLAA and Quality are clean and nearly the same, Ultra Performance is clean and a little soft;
+in motion there are no trails, so the motion vectors are right. On the CPU it costs nothing measurable (the game's JavaScript about
+0.2 ms, native drawing 0.25 to 0.39 ms in every mode). NGX names 960x540 its "optimal" size for Quality, Balanced and Performance
+alike on this PC (an NVIDIA App override, perhaps) while accepting anything up to full size, so the core picks the usual shares.
+
+**GPU timing**: every pass writes timestamps (read back a frame or two later, never stalling), so the readout and each run's
+results give the GPU's cost by part. At 1080p on the 4090 the whole proof frame costs 0.10 ms with DLSS off, and about 0.5 ms with
+it on in any mode: DLSS's own cost, about 0.4 ms, follows the output size, not the render size.
+
+**HDR output**: the core reads the display's live HDR state at start. This one reports 1,600 nits peak, Rec.2020, 10 bits (the
+MacBook's screen, through the streaming display), but Windows has HDR off for it, so the core stays SDR and says why. With Windows
+HDR on it switches itself to 16-bit scRGB: paper white at Windows' own SDR-content brightness, highlights rolling off to the
+display's peak, the readout at paper white. **H** switches it while playing; forced on here it runs clean, but only an HDR display
+can judge the picture.
+
+**Ray-traced reflections** (the owner's pick, 2026-11-22): on GPUs with ray queries (wgpu's experimental feature on Vulkan, here
+alongside DLSS on one device) every mesh gets an acceleration structure, the scene gets one rebuilt each frame (an instance per lit
+object), and smooth surfaces (roughness under 0.6) send one mirror ray. What it hits is shaded by the same lighting function as
+everything else (sun and shadow map, lamps, sky), from that triangle's real normal and texture coordinate, so the reflected floor
+keeps its checker; the reflection is weighted by Fresnel and fades as the surface roughens. The proof's floor is now polished. On:
+the floor mirrors the pillars, knots, spheres and lamps, and metal that was black (nothing to reflect) shows its surroundings. It is
+on by default where available, **R** switches it, `--rt=off` goes without; the browser has no ray queries, so its build leaves it
+out. Its cost here is under about 0.1 ms: this scene is so light the 4090 idles at low clocks, and timings at this load drift more
+than that between runs. HDR formats come and go with the streaming client (this sitting the surface offered none).
+
+**DLSS Ray Reconstruction** (the owner's pick, 2026-11-22): **G** adds it to whichever DLSS mode is on (from DLAA if DLSS was
+off); `--upscaler=rr-quality` and the like start with it. It takes over from Super Resolution: one network that denoises as it
+upscales. With it the reflections turn glossy: every surface sends one ray a pixel in a direction drawn from its own roughness
+(GGX's visible normals, fresh white noise per pixel and frame), so rough metal blurs what it reflects the way real metal does, and
+the lit pass also writes the guide buffers it reads (diffuse and specular albedo, world normal with roughness, each reflection
+ray's hit distance; NVIDIA's own formulas and sky values). With no denoiser the core keeps the sharp reflections; `--rt=raw`
+shows the raw, grainy rays. Pictures of one held moment: before, the floor was a perfect mirror and rough metal stayed black; one
+glossy ray a pixel is grainy; with Ray Reconstruction it is clean, reflections soften with distance from the floor, and rough
+metal shows its blurred surroundings. Moving, no smearing. Measured over 15 s, every mode held 120 frames/s with nothing late: the
+GPU spends about 2.0 ms a frame at Quality (from 1280x720) and 2.2 at DLAA, against 0.7 for Super Resolution Quality; the rays
+themselves cost under 0.1 ms, and single readings swing from 1 to 4 ms with the 4090's clocks at this light load. Ray
+Reconstruction has no dynamic resolution, so NGX picks its sizes: 1280x720, 1114x626, 960x540 and 640x360 for Quality to Ultra
+Performance. Every switch (G, U, R in any order, all six modes) was run by script without an error. The proof's floor is now
+smoother (roughness 0.07), so its reflections read clearly; the readout's lines were shortened to fit.
+
+**Ray-traced shadows and light** (the owner's pick, 2026-11-22): on by default where the GPU ray traces, **L** switches it. Every
+light now casts its shadow by ray, the four lamps too (before, only the sun had a shadow map and the lamps cast none). With no
+denoiser the shadows are exact and hard: a ray to the sun and to each lamp's centre. With Ray Reconstruction they are soft, since
+each pixel's ray aims at a random point on the sun's disk or the lamp's sphere, so shadows are sharp where things touch and blur
+with distance; and one more ray a pixel gathers the light bouncing off whatever it hits (shaded like everything else), or the sky
+where it escapes, in place of the hemisphere light's flat glow. Corners and undersides darken, lit colours spill onto their
+neighbours, and an open surface keeps exactly the glow it had. Light sizes come from the scene, named as Unreal and Unity name
+them: `userData.sourceAngle` on the sun (degrees across) and `userData.sourceRadius` on a point light (metres); the layout is in
+`engine/core/js/three-bridge.js`. The proof's sun is 2 degrees wide (a hazy sun), its lamps 0.2 m, and its floor is lighter now,
+because bounced light barely shows off a near-black floor. This sitting, over 15 s at Ray Reconstruction Quality, the GPU spent
+1.39 ms a frame with it and 1.30 without; every run held 120 frames/s (single late frames, up to 4 in 1,800, came with it and
+without: the streamed display). Every switch (L, G, R, U) ran by script without an error. `--rt=raw` shows all the rays before
+denoising; `--light=off` and `--reflections=off` start without them, and the measuring script passes these on.
+
+**The club in our core** (the owner's ask, 2026-11-22; `engine/club`): `node club/capture.mjs` captures the game's club at one
+moment, as the game (webgpu branch, unpacked in `engine/.hosts/game-webgpu`) builds and draws it: 4,064 objects, 422k triangles,
+239 lights, its signs, its dance floor's glow, camera, fog, bloom, exposure and haze. `cs-core.exe main.js` in `engine/club`
+draws it again through the same three.js bridge (`--still` at the game's camera, otherwise fly), with ray-traced shadows from
+every light, bounce light and reflections under Ray Reconstruction, the game's tone curve and bloom. New in the core for it: any
+number of lights with spot cones, materials that glow, signs (glowing pictures with alpha), exponential fog, bloom, the game's
+tone curve, a depth pre-pass (each pixel shaded once), and **the haze**: the air marched at a quarter of the output size, gathering
+the spots' beams with the shadows of the people standing in them (a ray per beam per step) and the room's glow, added before
+bloom, as the game does (`renderer.haze` on the bridge; `--air=0` clears it). At Ray Reconstruction Quality it holds 120 frames/s,
+GPU about 3.4 ms a frame (the haze 0.3 of it). The beams are stronger and more of them show than in the game, whose 12 steps
+run over the whole box of air and so miss most of a thin beam; ours stop at the first surface.
+
+## What is next (desktop first; the owner parked phone builds, 2026-11-22)
+
+1. The owner's verdict on the club beside the game, then what it lacks: texture maps, skinned characters, the moving show. Or
+2. the game's menus and sound in the core's world, which decides how the real game moves over and how much of the browser the core
+   has to replace.
+
+## What I need
+
+1. To see HDR: in Windows' display settings, Use HDR on for this display, and HDR on in the streaming client; the core then
+   switches by itself (or press H).
+2. If a monitor can ever go on the 4090: frame pacing and variable refresh are only meaningful on a real display.
+
+## Installed
+
+In `engine/.hosts/` (fetch again with `bash engine/proof1/fetch-hosts.sh`): Deno 2.9.8, Bun 1.4.5, Mystral Native 0.1.6, PresentMon
+2.6.0. By npm: three.js r187, @kmamal/gpu 1.0.0-7, @kmamal/sdl 1.0.0-9 (`engine/proof1`), Electron 44.7.0
+(`engine/proof1/hosts/electron`; npm 11 skipped its download, so run `node node_modules/electron/install.js` there). Rust 1.100 by
+rustup (it added `%USERPROFILE%\.cargo\bin` to the user PATH); the core builds into `%USERPROFILE%\.cargo\target-cs-core`
+(set `CARGO_TARGET_DIR` to that): V8's build script needs its output on the same drive as Cargo's crate cache, or it wants to make
+a symlink, which Windows only allows with admin rights. Hutch 0.30.0 with Electrobun 2.0.7 in `C:\Users\Sheru\.hutch` (its
+installer added `C:\Users\Sheru\.hutch\bin` to the user PATH). Deno's desktop build cached its raw backend (laufey 0.7.0).
+For DLSS, in `engine/.hosts/`: NVIDIA's DLSS SDK v310.9.1 (1.6 GB; its licence lets us ship `nvngx_dlss.dll` and Ray
+Reconstruction's `nvngx_dlssd.dll`, both copied beside cs-core.exe by build.sh, with the game and its licence text, never the SDK), Khronos's Vulkan headers, and libclang 18.1.1 (pip). Like every DLSS game, the core asks NVIDIA
+for newer DLSS models when it starts. `bindgen` 0.73 does not build against `syn` 3, so `bytemuck_derive` is held at 1.10.2 in
+`Cargo.lock` to keep `syn` 3 out. For the browser build: the `wasm32-unknown-unknown` target and wasm-bindgen-cli 0.2.130.

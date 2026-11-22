@@ -1,0 +1,18 @@
+{
+  "name": "counterstance-engine-proof1",
+  "private": true,
+  "type": "module",
+  "description": "Proof 1: one three.js r187 WebGPU scene in a native window on each candidate host, with keyboard, mouse and gamepad, and its frame pacing measured.",
+  "scripts": {
+    "serve": "node hosts/serve.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0",
+    "@kmamal/gpu": "1.0.0-7",
+    "@kmamal/sdl": "1.0.0-9"
+  },
+  "allowScripts": {
+    "@kmamal/gpu@1.0.0-7": true,
+    "@kmamal/sdl@1.0.0-9": true
+  }
+}
