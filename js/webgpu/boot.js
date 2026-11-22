@@ -11,6 +11,8 @@ import { gaussianBlur } from '../../vendor/three@0.187.0/examples/jsm/tsl/displa
 import { Light } from './light.js';
 import { InertRenderer } from '../inert.js';
 import { translate } from './figure.js';
+import { Effects } from './fx.js';
+import { Screen } from './screen.js';
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
 
@@ -22,7 +24,7 @@ const madeAt = () => { const m = (new Error().stack || '').match(/js\/(?!webgpu\
 InertRenderer.made = () => WGPU.miss(madeAt(), 'its own WebGL renderer: draws nothing yet');
 
 export const WGPU = {
-  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light,
+  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light, Effects, Screen,
   miss(where, what) { if (!this.missing.has(where)) this.missing.set(where, what); },
 
   // the renderer for js/render.js R.init. WebGPU where the browser has it, WebGL 2 under the same node materials where it doesn't.
@@ -49,7 +51,7 @@ export const WGPU = {
   post(R, PostShader) {
     const { pass, mrt, output, normalView, metalness, roughness, vec2, blendColor } = TSL;
     R.post = { uniforms: cloneUniforms(PostShader.uniforms), enabled: true }; R.composer = null;
-    this.miss('js/render.js PostShader', 'vignette, impact cards, flashes, speed lines, grade');
+    Screen.setup(this); // (the screen's effects, made new: js/webgpu/screen.js names what it doesn't draw yet)
     const pipe = new T.RenderPipeline(R.renderer);
     // (screen-space reflections only with ?ssr=1: on the club's floor r187's smeared at the foot of everything and copied the floor's own
     // light pools into it, 2026-11-21; the place's light probe gives glossy surfaces their reflections meanwhile, js/webgpu/light.js.
@@ -79,6 +81,7 @@ export const WGPU = {
     const clean = TSL.Fn(([c]) => TSL.vec3(select(finite(c.r), c.r, float(0)), select(finite(c.g), c.g, float(0)), select(finite(c.b), c.b, float(0))).max(0));
     lit = clean(lit).add(clean(gaussianBlur(haze.getTextureNode(), 1, 3).rgb));
     lit = lit.min(6e4); // (nothing past what a half-float holds goes on to the bloom, which would spread it as black)
+    lit = Screen.hdr(lit); // (a flash's light, the films' dark frame)
     const glow = bloom(lit, 0.45, 0.45, 1);
     // The tone curve keeps a light's colour. Film's curve (ACES, the old renderer's) takes each channel up it on its own, so a bright
     // saturated colour goes to white: pink tubes read lavender and the light they threw read pale. Here the brightest channel goes up
@@ -93,8 +96,9 @@ export const WGPU = {
       return vec4(mix(x.mul(top.div(peak)), vec3(top), smoothstep(2, 14, peak).mul(0.65)), 1);
     });
     pipe.outputColorTransform = false;
-    pipe.outputNode = renderOutput(tone(lit.add(glow)), T.NoToneMapping, T.SRGBColorSpace);
+    pipe.outputNode = renderOutput(Screen.ldr(tone(lit.add(glow)), this.sceneDepth), T.NoToneMapping, T.SRGBColorSpace); // (the ink frames, the Cut-in, speed lines, the hurt's red...)
     this.pipe = pipe; this.glow = glow; this.scenePass = scene;
+    Effects.setup(R); // (the fight's effects, drawn new: js/webgpu/fx.js; its lights go in now, before any place is built)
     // R.bloom as the game uses it (strength, radius, threshold, enabled): the node's uniforms underneath. The threshold the game sets is
     // in the old renderer's units (0 to 1 on screen); here it is scaled into the scene's light by the exposure (Light.frame).
     const g = glow;
@@ -113,7 +117,9 @@ export const WGPU = {
     const nf = R.renderer._nodes && R.renderer._nodes.nodeFrame; if (nf && nf.frameId === this.lastFrameId) { nf.update(); R.renderer.info.frame = nf.frameId; } if (nf) this.lastFrameId = nf.frameId;
     Light.frame(R, this);
     this.glow.strength.value = R.bloom.enabled ? R.bloom.strength : 0;
+    Effects.frame(R); Screen.frame(R, this);
     this.pipe.render();
+    if (R.cutCrop) { R.cutCrop = false; R.camera.clearViewOffset(); } // (the Cut-in's punch-in is this frame's only: render.js cutFrame)
   },
 
   // a place built by TownArt (js/town.js finish): its surfaces and its light made physical

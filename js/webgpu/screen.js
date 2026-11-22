@@ -1,0 +1,156 @@
+// The screen's own effects on the WebGPU renderer (2026-11-22): what the old post shader drew over the whole frame (js/render.js
+// PostShader), made new for the new look, as the fight's effects were (js/webgpu/fx.js; the user: "make new and better ones", "a mix,
+// both sharp and graphic and hot and bright"). The game writes the same numbers it always did (R.render: R.post.uniforms, FX.impact);
+// this reads them each frame. Two halves:
+//  - in the scene's light, before the bloom: a flash is light added over the frame in its colour, so it blooms; the films' dark frame
+//    (standard 7: one frame at about a quarter) takes the world's light down and leaves what is hot
+//  - on the finished picture: the ink frames (the films' white-out, negative, red frame and strobe: FX.impactFrame), the Cut-in's cards
+//    (FX.cutIn, the default since FB-1175: a black card with only the hot thing lit, ink cards drawn from the frame's own depth and
+//    light), speed lines, the hurt's red, the drained colour of a read dodge or a death, a flood, the gather's dark, a line of light
+// Not here yet (WGPU.missing): the shockwave's ripple, the zoom and whip blurs, the lights' trails at speed, the world split, the
+// chromatic fringe, the murk and the grain.
+import { Light } from './light.js';
+
+const lin = (hex) => new window.THREE.Color(hex); // (a THREE.Color holds linear values: what the picture is composed in before sRGB)
+
+export const Screen = {
+  U: null, tones: new Map(),
+
+  setup(W) {
+    const T = window.THREE, { uniform } = window.TSL, V2 = (x, y) => new T.Vector2(x, y);
+    this.U = {
+      flash: uniform(0), flashCol: uniform(lin('#ffffff')), dim: uniform(0),
+      impact: uniform(0), impC: uniform(V2(0.5, 0.5)), impCol: uniform(lin('#8ff4ff')), seed: uniform(0), ang: uniform(0), style: uniform(0),
+      aspect: uniform(1.7), res: uniform(V2(1280, 720)),
+      speed: uniform(0), speedC: uniform(V2(0.5, 0.5)), gather: uniform(0), flood: uniform(0), floodCol: uniform(lin('#b0101e')), grey: uniform(0), red: uniform(0), vig: uniform(0.55),
+      line: uniform(0), lineY: uniform(0.5), lineCol: uniform(lin('#ffe6b0')),
+      cut: uniform(0), cutBlack: uniform(0), pol: uniform(0), cutZ: uniform(5), near: uniform(0.1), far: uniform(1200), tanV: uniform(V2(0.6, 0.35)), upV: uniform(new T.Vector3(0, 1, 0)), ink: uniform(lin('#000000')), paper: uniform(lin('#ffffff')), hue: uniform(lin('#ff8000')),
+    };
+    for (const k of ['shockwave', 'zoom and whip blurs', "lights' trails at speed", 'world split', 'chromatic fringe', 'murk and grain']) W.miss('js/webgpu/screen.js ' + k, 'the screen effect not drawn yet');
+  },
+
+  // each frame, after R.render has written its numbers and before the frame is drawn
+  frame(R, W) {
+    const P = R.post.uniforms, U = this.U, T = window.THREE;
+    U.flash.value = P.uFlash.value; U.flashCol.value.copy(P.uFlashCol.value); U.dim.value = P.uDim.value;
+    U.impact.value = P.uImpact.value; U.impC.value.copy(P.uImpactC.value); U.impCol.value.copy(P.uImpactCol.value); U.seed.value = P.uSeed.value; U.ang.value = P.uAccentAng.value; U.style.value = P.uImpStyle.value;
+    U.aspect.value = P.uAspect.value; U.res.value.copy(P.uRes.value);
+    U.speed.value = P.uSpeed.value; U.speedC.value.copy(P.uSpeedC.value); U.gather.value = P.uGather.value; U.flood.value = P.uFlood.value; U.floodCol.value.copy(P.uFloodCol.value);
+    U.grey.value = P.uGrey.value; U.red.value = P.uRed.value; U.vig.value = P.uVig.value; U.line.value = P.uLine.value; U.lineY.value = P.uLineY.value; U.lineCol.value.copy(P.uLineCol.value);
+    U.cut.value = P.uCut.value; U.cutBlack.value = P.uCutBlack.value; U.pol.value = P.uPol.value;
+    U.near.value = R.camera.near; U.far.value = R.camera.far; // (the scene camera's: in this pass cameraNear and cameraFar are the full-screen quad's)
+    { const ty = Math.tan((R.camera.fov * Math.PI) / 360) / (R.camera.zoom || 1); U.tanV.value.set(ty * R.camera.aspect, ty); U.upV.value.set(0, 1, 0).transformDirection(R.camera.matrixWorldInverse); } // (a surface's slope, from the depth)
+    const im = typeof FX !== 'undefined' ? FX.impact : null;
+    if (U.cut.value > 0.5 && im) { // the Cut-in's card: its two tones from the moment's hue, and how far the contact is (what is behind it gets the spikes)
+      const t = this.tonesOf(im.color); U.ink.value.copy(t[0]); U.paper.value.copy(t[1]); U.hue.value.copy(t[2]);
+      const v = new T.Vector3(im.x, im.y, im.z).applyMatrix4(R.camera.matrixWorldInverse); U.cutZ.value = Math.max(0.5, -v.z);
+    }
+  },
+
+  // the moment's two tones, as the Cut-in has them (ZZZ: cyan on near-black, cream on burnt orange, white on black for a plain one):
+  // ink, the hue's own near-black; paper, its palest; and the hue itself, for a card that flips
+  tonesOf(hex) {
+    let t = this.tones.get(hex); if (t) return t;
+    const T = window.THREE, S = T.SRGBColorSpace, h = {}; lin(hex).getHSL(h, S);
+    t = [new T.Color().setHSL(h.h, h.s, 0.05, S), new T.Color().setHSL(h.h, h.s * 0.7, 0.9, S), new T.Color().setHSL(h.h, Math.max(0.75, h.s), 0.55, S)];
+    this.tones.set(hex, t); return t;
+  },
+
+  // in the scene's light (HDR), before the bloom
+  hdr(lit) {
+    const { vec3, dot, mix, smoothstep, float } = window.TSL, U = this.U, white = Light.whiteNode();
+    const l = dot(lit.rgb, vec3(0.2126, 0.7152, 0.0722)).div(white);
+    return lit.rgb.mul(mix(float(1).sub(U.dim), 1, smoothstep(1.5, 4, l))).add(U.flashCol.mul(white).mul(U.flash).mul(0.7));
+  },
+
+  // on the finished picture (linear, 0 to 1, before sRGB)
+  ldr(col, depthNode) {
+    const TSL = window.TSL, U = this.U;
+    const { Fn, If, vec2, vec3, vec4, float, screenUV, dot, cross, mix, smoothstep, clamp, length, abs, atan, sin, cos, fract, floor, max, min, exp, step, select, perspectiveDepthToViewZ } = TSL;
+    const PI2 = 6.283185;
+    const h1 = (x) => fract(sin(x.mul(127.1).add(U.seed)).mul(43758.5453));
+    const h2 = (v) => fract(sin(dot(v, vec2(12.9898, 78.233)).add(U.seed)).mul(43758.5453));
+    const vnoise = (x) => { const i = floor(x), f = fract(x); return mix(h1(i), h1(i.add(1)), f.mul(f).mul(float(3).sub(f.mul(2)))); };
+    const lum = (c) => dot(c, vec3(0.2126, 0.7152, 0.0722));
+    return Fn(() => {
+      const p = vec2(screenUV.x, screenUV.y.oneMinus()), asp = vec2(U.aspect, 1); // (p: up the screen, as the game's screen points are)
+      const c = vec3(col.rgb).toVar();
+      const toward = (C) => p.sub(C).mul(asp);
+      const speedLines = (C, inner, dens) => { const d = toward(C), r = length(d), n = vnoise(atan(d.y, d.x).mul(dens)), reach = n.oneMinus().mul(0.35).add(inner); return smoothstep(0.62, 0.9, n).mul(smoothstep(reach, reach.add(0.25), r)); };
+      const star = (C, size) => { const q = abs(toward(C)).div(size); return max(smoothstep(0, q.x.oneMinus().mul(0.13).add(0.006), q.y).oneMinus().mul(step(q.x, 1)), smoothstep(0, q.y.oneMinus().mul(0.13).add(0.006), q.x).oneMinus().mul(step(q.y, 1))); };
+      // the gather (the Counter's): everything but the brightest goes dark and warm
+      c.assign(mix(c, c.mul(vec3(1.05, 0.85, 0.7)).mul(0.55), U.gather.mul(smoothstep(0.6, 1.4, lum(c)).oneMinus())));
+      // a flood: the world one colour for a beat (hurt, a kill, a Counter), what is bright surviving it
+      c.assign(mix(c, U.floodCol.mul(lum(c).mul(1.4).add(0.18)), U.flood.mul(smoothstep(0.7, 1.3, lum(c)).oneMinus())));
+      // a read dodge's, or a death's, drained colour
+      c.assign(mix(c, vec3(lum(c).mul(1.1)), U.grey));
+      // the hurt's red at the edges (a blow taken; low health's heartbeat), and the view closing (the G of a hard climb, a death)
+      const r0 = length(toward(vec2(0.5, 0.5)));
+      c.assign(mix(c, vec3(0.42, 0.006, 0.02), U.red.mul(smoothstep(0.3, 1.0, r0)).mul(0.85)));
+      c.assign(c.mul(clamp(U.vig.sub(0.55), 0, 1).mul(smoothstep(0.25, 0.95, r0)).oneMinus()));
+      // speed lines: thin white strokes rushing in from the edges toward where the move goes
+      c.assign(mix(c, vec3(1), speedLines(U.speedC, 0.35, 90).mul(U.speed).mul(0.75)));
+      // a line of light across the whole frame (the Kagura strike): a core a couple of pixels thick and its glow
+      const dy = abs(p.y.sub(U.lineY)).mul(U.res.y);
+      c.assign(c.add(U.lineCol.mul(exp(dy.mul(dy).div(-2)).mul(1.6).add(exp(dy.div(-14)).mul(0.35))).mul(U.line)));
+      If(U.cut.greaterThan(0.5), () => {
+        // ── the Cut-in's cards ──
+        const d = toward(U.impC), r = length(d);
+        If(U.cutBlack.greaterThan(0.5), () => { // the black card: nothing but the hot thing at the contact
+          const g = exp(r.mul(-16)).mul(1.3).add(star(U.impC, 0.2)).add(speedLines(U.impC, 0.05, 40).mul(exp(r.mul(-5))).mul(0.8));
+          c.assign(U.paper.mul(clamp(g, 0, 1)));
+        }).Else(() => { // an ink card: the scene in two tones, its contours from its own depth, its dark hatched toward the contact
+          const px = vec2(1.6).div(U.res).mul(max(1, U.res.y.div(900)));
+          const z = (o) => perspectiveDepthToViewZ(depthNode.sample(screenUV.add(o)).r, U.near, U.far).negate();
+          const zc = z(vec2(0)), e = float(0).toVar(), OFF = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]], zs = OFF.map((o) => z(vec2(o[0], o[1]).mul(px)));
+          zs.forEach((zn) => e.assign(max(e, smoothstep(0.03, 0.09, abs(zn.sub(zc)).div(min(zn, zc).max(0.01))))));
+          // the surface's slope from its depth (a floor is hatched into a moire, so floors get their contours only)
+          const at = (o, zz) => vec3(p.x.add(o[0]).mul(2).sub(1).mul(U.tanV.x), p.y.sub(o[1]).mul(2).sub(1).mul(U.tanV.y), -1).mul(zz);
+          const n = cross(at([px.x, 0], zs[0]).sub(at([px.x.negate(), 0], zs[1])), at([0, px.y], zs[2]).sub(at([0, px.y.negate()], zs[3]))).normalize();
+          const flat = smoothstep(0.7, 0.88, abs(dot(n, U.upV)));
+          const far = smoothstep(22, 60, zc).oneMinus(), l = lum(c), ang = atan(d.y, d.x);
+          const l1 = smoothstep(0.16, 0.3, abs(fract(ang.mul(56)).sub(0.5))).oneMinus(), l2 = smoothstep(0.16, 0.3, abs(fract(p.x.mul(U.res.x).sub(p.y.mul(U.res.y)).div(9)).sub(0.5))).oneMinus();
+          const near = smoothstep(1, 2.5, abs(zc.sub(U.cutZ)).div(U.cutZ.max(1)).mul(4)).oneMinus(); // (only round the blow: the whole dark club hatched was a moire)
+          const hatch = smoothstep(0.02, 0.12, l).oneMinus().mul(l1).add(smoothstep(0.004, 0.03, l).oneMinus().mul(l2)).mul(near).mul(flat.oneMinus());
+          const k = ang.div(PI2).add(0.5).mul(34), hh = h2(vec2(floor(k), 0)), len = hh.mul(0.45).add(0.22);
+          const spike = step(0.4, hh).mul(step(abs(fract(k).sub(0.5)), smoothstep(0.06, len, r).oneMinus().mul(0.2))).mul(step(0.06, r));
+          const back = max(step(U.cutZ.add(3), zc).mul(spike), smoothstep(U.cutZ.add(1.5), U.cutZ.add(8), zc).mul(speedLines(U.impC, 0.22, 70)).mul(0.9));
+          const m = clamp(max(max(e.mul(far), hatch), max(back, star(U.impC, 0.2))), 0, 1);
+          c.assign(mix(U.paper, select(U.pol.greaterThan(0.5), U.hue, U.ink), m));
+        });
+      }).ElseIf(U.impact.greaterThan(0.5), () => {
+        // ── the ink frames ── (R.render hides the world for 1 to 4: what is left is the figures; where anything was drawn, its depth says)
+        const d = toward(U.impC), r = length(d), a = atan(d.y, d.x), st = U.style;
+        const fig = step(perspectiveDepthToViewZ(depthNode.sample(screenUV).r, U.near, U.far).negate(), U.far.mul(0.95));
+        // the lines, by the blow: a burst of spikes (the parry's), a cut along the blade, a drop raining onto it, rings
+        const lines = float(0).toVar();
+        If(st.lessThan(0.5), () => {
+          const k = a.div(PI2).add(0.5).mul(40), hh = h1(floor(k).mul(3.7)), len = hh.mul(0.5).add(0.25);
+          lines.assign(step(0.35, hh).mul(smoothstep(0, 0.02, abs(fract(k).sub(0.5)).sub(smoothstep(0.05, len, r).oneMinus().mul(0.22))).oneMinus()).mul(step(0.05, r)));
+        }).ElseIf(st.lessThan(1.5), () => {
+          const ad = vec2(cos(U.ang), sin(U.ang)), nd = vec2(ad.y.negate(), ad.x), across = dot(d, nd), along = dot(d, ad);
+          lines.assign(smoothstep(0.55, 0.85, vnoise(across.mul(140))).mul(smoothstep(0.02, 0.1, abs(along))).mul(smoothstep(0.25, 0.7, abs(across)).oneMinus()));
+        }).ElseIf(st.lessThan(2.5), () => {
+          const n = vnoise(d.x.mul(120)), len = n.oneMinus().mul(0.6).add(0.15);
+          const rain = smoothstep(0.66, 0.74, n).mul(step(0, d.y)).mul(smoothstep(0.04, 0.12, d.y)).mul(smoothstep(len, len.add(0.2), d.y).oneMinus());
+          lines.assign(max(rain, smoothstep(0.004, 0.009, abs(d.y.add(0.01))).oneMinus().mul(smoothstep(0.3, 0.9, abs(d.x)).oneMinus())));
+        }).Else(() => {
+          lines.assign(smoothstep(0.8, 0.92, fract(r.mul(9).sub(U.seed))).mul(smoothstep(0.45, 0.7, vnoise(a.mul(18).add(r.mul(5))))).mul(smoothstep(0.08, 0.14, r)));
+        });
+        const paper = vec3(0.905, 0.862, 0.776), ink = vec3(0.0037, 0.0034, 0.006), hue = U.impCol, md = U.impact;
+        If(md.lessThan(1.5), () => { // ink on paper: the figures black on a paper touched by the moment's hue, the lines dark in its hue
+          c.assign(mix(mix(mix(paper, hue, 0.1), ink, fig), mix(ink, hue.mul(0.35), 0.5), lines));
+        }).ElseIf(md.lessThan(2.5), () => { // the strobe's other frame: paper figures on ink, the lines lit in the moment's colour
+          c.assign(mix(mix(hue.mul(0.03), paper, fig), hue, lines));
+        }).ElseIf(md.lessThan(3.5), () => { // a colour card: the films' red frame, white figures on the deep colour
+          c.assign(mix(mix(hue.mul(0.5), paper, fig), paper.mul(0.7), lines.mul(0.6)));
+        }).ElseIf(md.lessThan(4.5), () => { // the black card: dark, and the hot thing at the contact
+          c.assign(hue.mul(clamp(exp(r.mul(-16)).mul(1.3).add(star(U.impC, 0.18)), 0, 1)));
+        }).Else(() => { // the negative: the world kept, its light turned inside out
+          c.assign(vec3(1).sub(clamp(c, 0, 1)));
+        });
+      });
+      return vec4(c, 1);
+    })();
+  },
+};

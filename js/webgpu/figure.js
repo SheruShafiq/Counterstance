@@ -40,12 +40,18 @@ export class FigureMaterial extends T.MeshStandardNodeMaterial {
     const toF = r('uFlashPos', 'vec3', vec3(0, -100, 0)).sub(positionWorld), fd = toF.length();
     const flash = r('uFlashI', 'float', float(0)).div(fd.mul(fd).mul(0.6).add(1));
     glow = glow.add(r('uFlashColor', 'color', vec3(1)).mul(flash).mul(band.mul(1.4).add(0.04)).mul(dot(N, toF.div(fd)).mul(0.8).add(0.2).clamp(0, 1)).mul(white));
-    // the hit's white, strongest at the outline
-    glow = glow.add(vec3(1).mul(r('uHit', 'float', float(0))).mul(band.mul(0.85).add(0.15)).mul(white).mul(1.5));
+    // the hit: a white-hot rim that fades (enemies.js: a blow sets it full and it falls over a fifth of a second); and for the first of the
+    // films' frames of a full blow the whole body flat white, below (2026-11-22, the new effects: the white held over the whole body for
+    // that fifth of a second read as a figure lit from inside, where the films' white figure is a single frame)
+    const hit = r('uHit', 'float', float(0));
+    glow = glow.add(vec3(1).mul(hit).mul(band.mul(1.6).add(0.03)).mul(white));
     this.emissiveNode = glow;
     this.opacityNode = r('uAlpha', 'float', float(1));
     // the impact frames: the figure as one flat colour, nothing else (render.js)
-    if (U.uFlat) this.outputNode = select(r('uFlat', 'float', float(0)).greaterThan(0.5), vec4(r('uFlatColor', 'color', vec3(0)), 1), output);
+    let out = output;
+    if (U.uHit) out = select(hit.greaterThan(0.47), vec4(vec3(1.2).mul(white), 1), out); // (0.47: a full blow's flash, one film frame into its fall; the player's i-frame blink, 0.35, never)
+    if (U.uFlat) out = select(r('uFlat', 'float', float(0)).greaterThan(0.5), vec4(r('uFlatColor', 'color', vec3(0)), 1), out);
+    if (out !== output) this.outputNode = out;
   }
 }
 

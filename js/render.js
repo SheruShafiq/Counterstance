@@ -405,7 +405,6 @@ const R = {
   // The Cut-in's card (FX.cutIn): an ink card draws the scene's normals and depth into a target of its own, only on these frames (so it
   // costs nothing the rest of the time), and the post pass turns them into lines and hatching; the black card is the post pass alone
   cutFrame(im) {
-    if (this.gpu) return WGPU.miss('js/render.js cutFrame', 'the cut-in card');
     const P = this.post.uniforms, r = this.renderer;
     this.world.visible = true; this.fxGroup.visible = false; this.bloom.enabled = false; for (const m of inkMats) m.uniforms.uFlat.value = 0;
     P.uImpact.value = 0; P.uCut.value = 1; P.uCutBlack.value = im.black; P.uPol.value = im.pol; P.uSeed.value = im.seed;
@@ -422,7 +421,7 @@ const R = {
     if (!im.black && seen && !this.cutCrop) { const k = 2.25, W = this.w, H = this.h, w = W / k, h = H / k;
       this.camera.setViewOffset(W, H, clamp(lerp(W / 2, p[0], 0.85) - w / 2, 0, W - w), clamp(lerp(H / 2, p[1], 0.85) - h / 2, 0, H - h), w, h); this.cutCrop = true; }
     const uv = this.toUV(im.x, im.y, im.z); if (!seen) { if (p[2] >= 1) { uv[0] = 1 - uv[0]; uv[1] = 1 - uv[1]; } uv[0] = clamp(uv[0], 0.12, 0.88); uv[1] = clamp(uv[1], 0.12, 0.88); } P.uImpactC.value.set(uv[0], uv[1]); const T = this.cutTones(im.color); P.uTone0.value.copy(T[0]); P.uTone1.value.copy(T[1]); P.uTone2.value.copy(T[2]);
-    if (im.black) return;
+    if (im.black || this.gpu) return; // (WebGPU draws the ink card from the frame's own depth: js/webgpu/screen.js)
     const g = this.geoTarget(), s = this.scene, bg = s.background, fog = s.fog, ca = r.getClearAlpha(); r.getClearColor(_cutCC);
     s.background = null; s.fog = null; s.overrideMaterial = this.normMat; r.setRenderTarget(g); r.setClearColor(0x000000, 0); r.clear(); r.render(s, this.camera);
     r.setRenderTarget(null); s.overrideMaterial = null; s.background = bg; s.fog = fog; r.setClearColor(_cutCC, ca);
