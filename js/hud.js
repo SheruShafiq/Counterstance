@@ -157,9 +157,9 @@ const HUD = {
   gatherLevel() { this.gatherLT = 0; },
   edgeWarn(e, heavy) { this.edges.push({ e, t: 0, heavy }); },
   edgeWarnAt(x, y, z) { this.edges.push({ p: [x, y, z], t: 0 }); },
-  worldText(x, y, z, str, { size = 22, color = '#fff', life = 1.2, vy = 30, pop = 1.6, num = false, tag = '', code = '' } = {}) {
+  worldText(x, y, z, str, { size = 22, color = '#fff', life = 1.2, vy = 30, pop = 1.6, num = false, tag = '', code = '', cheer = false } = {}) {
     if (!num) for (let k = 0; k < 5; k++) { if (!this.texts.some((t) => Math.hypot(t.x - x, t.z - z) < 1.5 && Math.abs(t.y - y) < 0.4)) break; y += 0.45; }
-    const t = { x, y, z, str, size, color, life, max: life, rise: 0, vy, pop, num, tag, code, vx: num ? crand(-55, 55) : 0, dx: 0, tilt: num ? crand(-0.12, 0.12) : 0, seed: Math.random() * 100 };
+    const t = { x, y, z, str, size, color, life, max: life, rise: 0, vy, pop, num, tag, code, cheer, vx: num ? crand(-55, 55) : 0, dx: 0, tilt: num ? crand(-0.12, 0.12) : 0, seed: Math.random() * 100 };
     this.texts.push(t); return t;
   },
   worldKanji(x, y, z, ch, { size = 48, life = 0.3 } = {}) { this.kanjis.push({ x, y, z, ch, size, life, max: life, rot: crand(-0.2, 0.2) }); },
@@ -231,14 +231,20 @@ const HUD = {
       ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(8,6,12,0.85)'; ctx.strokeText(k.ch, 0, 0);
       ctx.fillStyle = '#fff'; ctx.fillText(k.ch, 0, 0); ctx.restore();
     }
+    // the story's HUD has no numbers flying off the bodies (2026-11-21, the user: "Yes, do those", of the hit numbers and the enemies' bars):
+    // a blow reads in the body, the spark, the sound and the stagger; a heal in the glow. Words that teach or answer a move stay, the
+    // arcade and the Playground keep every number. Nor the cheers (cheer: true at the call: PAID, COLLECTED, a tier's name, THE WALL ×n, READ, the
+    // co-op multipliers), 2026-11-21, "Yes, quiet them": the hit lands, the music lifts; nobody shouts the score at the newlyweds. Settings → HUD → Story HUD: Full brings them back with the rest
+    const bodyHud = typeof Diegetic !== 'undefined' && Diegetic.on();
     for (const t of this.texts) {
+      if (bodyHud && (t.num || t.cheer || /^[+-×]?d[d.,]*$/.test(String(t.str).trim()))) continue;
       const p = proj(t.x, t.y, t.z); if (!p) continue;
       if (t.num) this.drawNumber(ctx, t, p, s); else this.iWorldText(ctx, t, p, s, W);
     }
     ctx.globalAlpha = 1;
     // target brackets — who your blade is pointed at
     const tg = Player.target;
-    if (tg && tg.alive && Game.state === 'play') {
+    if (tg && tg.alive && Game.state === 'play' && !bodyHud) { // (none in the story: the blade and the camera say who it's at)
       const top = proj(tg.x, tg.y + tg.h + 0.15, tg.z), bot = proj(tg.x, tg.y - 0.05, tg.z);
       if (top && bot) { const ww = (bot[1] - top[1]) * 0.42, cx = (top[0] + bot[0]) / 2; this.iTarget(ctx, tg, cx - ww / 2, top[1], cx + ww / 2, bot[1], s); }
     }

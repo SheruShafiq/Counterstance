@@ -19,7 +19,9 @@ const _dgC = new THREE.Color(), _dgR = new THREE.Color();
 const RIM_STEPS = ['#efe8d8', '#f3dfc0', '#f5d3a2', '#f4c385', '#eeae6a'].map((c) => new THREE.Color(c)), RIM_PARTNER = new THREE.Color('#ffc2d2'); // (the partner's own rim, net.js)
 
 const Diegetic = {
-  on() { return Game.mode === 'campaign' && typeof Campaign !== 'undefined' && !Campaign.explore && Settings.get('storyHud') !== 'full'; },
+  // (exploring Tombaugh too, 2026-11-21: walking the town is the story's world, not the arcade's; its implant panels, COMBAT MODE and the
+  // streak's box over an empty street, were the loudest thing on screen. Settings → HUD → Story HUD: Full brings them back)
+  on() { return Game.mode === 'campaign' && typeof Campaign !== 'undefined' && Settings.get('storyHud') !== 'full'; },
   fighting() { return Enemies.list.some((e) => e.alive); },
   cracks: new Map(), // a body → its crack lines
   // a body's cracks: fixed jagged lines on the torso's surface (front and back), in its own frame (u across, v up the spine, the side),

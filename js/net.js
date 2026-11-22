@@ -718,7 +718,7 @@ const Net = {
     const P = Player;
     this.muted++; // each machine draws its own
     try {
-      FX.text(P.x, P.y + 3.2, P.z, `TOGETHER · ×${typeof Synergy !== 'undefined' && Synergy.live && Synergy.chain ? (1.5 + 0.25 * Synergy.chain).toFixed(2) : '1.5'}`, { size: 30, color: '#ffd0e0', life: 2, pop: 2.2 }); // (co-op synergy's In Step chain sizes it: synergy.js)
+      FX.text(P.x, P.y + 3.2, P.z, `TOGETHER · ×${typeof Synergy !== 'undefined' && Synergy.live && Synergy.chain ? (1.5 + 0.25 * Synergy.chain).toFixed(2) : '1.5'}`, { size: 30, color: '#ffd0e0', life: 2, pop: 2.2, cheer: true }); // (co-op synergy's In Step chain sizes it: synergy.js)
       FX.ring(P.x, P.y + 0.05, P.z, 0.5, 9, { color: PINK, life: 0.9, thick: 0.1, ground: true });
       if (Partner.visible) { FX.slashLine(P.x, P.y + 1.3, P.z, Partner.x, Partner.y + 1.3, Partner.z, { color: '#fff', width: 0.08, life: 0.9 }); FX.slashLine(P.x, P.y + 1.3, P.z, Partner.x, Partner.y + 1.3, Partner.z, { color: PINK, width: 0.2, life: 0.5 }); }
       Sound.merged();
@@ -792,8 +792,12 @@ const Net = {
     const p = proj(Partner.x, Partner.y + 2.2, Partner.z), m = 60 * s;
     const on = p && p[0] > m && p[0] < W - m && p[1] > m && p[1] < H - m;
     const d = Math.hypot(Partner.x - Player.x, Partner.z - Player.z);
+    // in the story your partner is a person, not a marker (2026-11-21, the user: on-the-nose things "rather than being subtle or in the
+    // background and natural"): on screen nothing over them (their health reads off the body, diegetic.js); off it, past 14 m, a small faint
+    // arrow at the edge and no words. Down is said as before: that one you must not miss
+    const quiet = typeof Diegetic !== 'undefined' && Diegetic.on() && !down;
     if (on) {
-      if (!down) { // always: a diamond over them, their health and overflow, and how far once they're far
+      if (!down && !quiet) { // always: a diamond over them, their health and overflow, and how far once they're far
         ctx.fillStyle = PINK; ctx.beginPath(); ctx.moveTo(p[0], p[1] - 16 * s); ctx.lineTo(p[0] + 6 * s, p[1] - 9 * s); ctx.lineTo(p[0], p[1] - 2 * s); ctx.lineTo(p[0] - 6 * s, p[1] - 9 * s); ctx.closePath(); ctx.fill();
         if (Partner.name) { ctx.font = `${10 * s}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,143,176,0.75)'; ctx.fillText(name, p[0], p[1] - 24 * s); }
         const bw = 46 * s; ctx.fillStyle = 'rgba(8,6,12,0.65)'; ctx.fillRect(p[0] - bw / 2 - 2 * s, p[1] + 2 * s, bw + 4 * s, 6 * s);
@@ -809,15 +813,15 @@ const Net = {
         ctx.font = `${12 * s}px ${FONT.num}`; ctx.textAlign = 'center'; ctx.fillStyle = PINK;
         ctx.fillText(k > 0 ? 'REVIVING' : Game.mode === 'playground' ? 'DOWN' : d > 4 ? `STAND BESIDE THEM · ${Math.round(d)} M` : `STAND BESIDE THEM · OR ${Input.label('ability')}: REVIVE`, p[0], p[1] - r - 12 * s);
       }
-    } else { // an arrow at the edge, pointing to them, with how far
+    } else if (!quiet || d > 14) { // an arrow at the edge, pointing to them, with how far
       const dx = Partner.x - Cam.pos.x, dz = Partner.z - Cam.pos.z, rt = Cam.right(_v1), fw = Cam.forward(_v2);
       const a = Math.atan2(dx * rt.x + dz * rt.z, dx * fw.x + dz * fw.z), cx = W / 2, cy = H / 2, rx = W / 2 - m, ry = H / 2 - m;
       const ax = cx + Math.sin(a) * rx, ay = cy - Math.cos(a) * ry;
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(a);
-      const sc = down ? 1.25 + 0.15 * Math.sin(Time.real * 8) : 1;
+      const sc = down ? 1.25 + 0.15 * Math.sin(Time.real * 8) : quiet ? 0.6 : 1; if (quiet) ctx.globalAlpha = 0.5;
       ctx.fillStyle = down ? (Math.sin(Time.real * 8) > 0 ? '#fff' : PINK) : PINK;
-      ctx.beginPath(); ctx.moveTo(0, -14 * s * sc); ctx.lineTo(10 * s * sc, 8 * s * sc); ctx.lineTo(-10 * s * sc, 8 * s * sc); ctx.closePath(); ctx.fill(); ctx.restore();
-      ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillStyle = PINK; ctx.fillText(`${down ? name + ' DOWN · ' : Partner.name ? name + ' · ' : ''}${Math.round(d)} M`, ax - Math.sin(a) * 26 * s, ay + Math.cos(a) * 26 * s);
+      ctx.beginPath(); ctx.moveTo(0, -14 * s * sc); ctx.lineTo(10 * s * sc, 8 * s * sc); ctx.lineTo(-10 * s * sc, 8 * s * sc); ctx.closePath(); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1;
+      if (!quiet) { ctx.font = `${11 * s}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillStyle = PINK; ctx.fillText(`${down ? name + ' DOWN · ' : Partner.name ? name + ' · ' : ''}${Math.round(d)} M`, ax - Math.sin(a) * 26 * s, ay + Math.cos(a) * 26 * s); }
     }
     // IN STEP: your partner just parried; parry now and you're in step
     const since = performance.now() / 1000 - this.theirParryAt;

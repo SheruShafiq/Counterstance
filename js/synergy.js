@@ -82,7 +82,7 @@ const Synergy = {
       if (m.k === 'one') { // two Counters into one body: the two lights meet in it
         const c = e.center || [e.x, e.y + 1.1, e.z];
         for (const w of [m.a, m.b]) { const b = this.bodyHere(w); if (b) { FX.slashLine(b.x, b.y + 1.3, b.z, c[0], c[1], c[2], { color: '#fff', width: 0.09, life: 0.6 }); FX.slashLine(b.x, b.y + 1.3, b.z, c[0], c[1], c[2], { color: PINK, width: 0.22, life: 0.4 }); } }
-        FX.ring(c[0], c[1], c[2], 0.4, 6, { color: '#ffd0e0', life: 0.7, thick: 0.12 }); FX.star(c[0], c[1], c[2], 3, { color: '#ffffff', life: 0.35 }); FX.text(c[0], c[1] + 2, c[2], 'ONE', { size: 34, color: '#ffd0e0', life: 1.4, pop: 2 });
+        FX.ring(c[0], c[1], c[2], 0.4, 6, { color: '#ffd0e0', life: 0.7, thick: 0.12 }); FX.star(c[0], c[1], c[2], 3, { color: '#ffffff', life: 0.35 }); FX.text(c[0], c[1] + 2, c[2], 'ONE', { size: 34, color: '#ffd0e0', life: 1.4, pop: 2, cheer: true });
         { const fit = [c]; for (const w of [m.a, m.b]) { const b = this.bodyHere(w); if (b) fit.push([b.x, b.y + 0.1, b.z], [b.x, b.y + 1.8, b.z]); } // (the card frames the two of you and what you broke: HQ)
           FX.impactFrame(c[0], c[1], c[2], { color: PINK, cut: 'finisher', fit }); } // (both of yours: the Cut-in's paper on both screens, the flash budget its own)
         Sound.oneCounter(); Cam.addTrauma(0.35); return;
@@ -115,7 +115,7 @@ const Synergy = {
   // step 3: In Steps in a row (each within CHAIN_T of the last) make a chain, ×2, ×3 ... no ceiling, kept only by parrying together
   stepped() {
     if (!this.live) return; const now = Time.game; this.chain = now - this.stepAt < this.CHAIN_T ? this.chain + 1 : 1; this.stepAt = now;
-    if (this.chain >= 2) { const P = Player; Net.muted++; try { FX.text(P.x, P.y + 3.1, P.z, `×${this.chain}`, { size: 18 + Math.min(16, this.chain * 2), color: PINK, life: 1, pop: 1.6 }); Sound.stepChain(this.chain); } finally { Net.muted--; } }
+    if (this.chain >= 2) { const P = Player; Net.muted++; try { FX.text(P.x, P.y + 3.1, P.z, `×${this.chain}`, { size: 18 + Math.min(16, this.chain * 2), color: PINK, life: 1, pop: 1.6, cheer: true }); Sound.stepChain(this.chain); } finally { Net.muted--; } }
   },
   draw() {
     const now = Time.game; const list = Net.role === 'guest' ? Net.remote.values() : Enemies.list;

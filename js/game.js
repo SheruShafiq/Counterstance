@@ -136,7 +136,7 @@ const Game = {
   },
   onFlowStart() {},
   onFlowEnd(n) {
-    if (n >= 3) FX.text(Player.x, Player.y + 2.5, Player.z, `THE WALL  ×${n}`, { size: n >= 10 ? 30 : 24, color: '#fff', life: 1.6, pop: 1.8 });
+    if (n >= 3) FX.text(Player.x, Player.y + 2.5, Player.z, `THE WALL  ×${n}`, { size: n >= 10 ? 30 : 24, color: '#fff', life: 1.6, pop: 1.8, cheer: true });
     Prompt.show('That was one decision.', { dur: 3.2, key: 'wall' });
   },
   onBarrageTell(e) {
@@ -147,7 +147,7 @@ const Game = {
   onTierUp(t) {
     Sound.tierUp(t);
     if (t > HUD.seenTiers) { HUD.seenTiers = t; store.set('seenTiers', t); }
-    FX.text(Player.x, Player.y + 2.8, Player.z, tierName(t), { size: 24, color: tierColor(t, 78), life: 1.4, pop: 2 });
+    FX.text(Player.x, Player.y + 2.8, Player.z, tierName(t), { size: 24, color: tierColor(t, 78), life: 1.4, pop: 2, cheer: true });
     FX.ring(Player.x, Player.y + 0.05, Player.z, 0.4, 6, { color: tierColor(t, 70), life: 0.6, thick: 0.05, ground: true });
     // the streak isn't a currency (the user, 2026-09-29: "it feels like there's something I can use resonance on"): say what it does, once a session
     if (!this.toldStreak) { this.toldStreak = true; HUD.notes.push({ text: `A STREAK ISN'T SPENT · EACH TIER: COUNTERS +12% · A HIT ENDS IT`, t: 0, color: tierColor(t, 78) }); }
@@ -310,7 +310,7 @@ const Game = {
     for (let i = 0; i < 50 + r.debt * 3; i++) FX.ember(P.x + rand(-r.R, r.R), P.y + rand(0, 6), P.z + rand(-r.R, r.R), { vx: rand(-3, 3), vy: rand(1, 6), vz: rand(-3, 3), life: rand(1, 2.5), size: rand(0.04, 0.09), color: pick([COL.gold, COL.ember, '#fff']) });
     if (big) World.moonCut = Math.min(1.5, (r.debt - 8) / 16);
     if (huge) FX.skyTear = 1;
-    FX.text(P.x, P.y + 2.2, P.z, huge ? 'PAID IN FULL' : big ? 'COLLECTED' : 'PAID', { size: huge ? 34 : big ? 28 : 24, color: COL.gold, life: 1.8, pop: 2.2 });
+    FX.text(P.x, P.y + 2.2, P.z, huge ? 'PAID IN FULL' : big ? 'COLLECTED' : 'PAID', { size: huge ? 34 : big ? 28 : 24, color: COL.gold, life: 1.8, pop: 2.2, cheer: true });
     this.lastPayAt = Time.real;
     Prompt.show(r.debt >= 20 ? 'How much more was there?' : 'One more parry would have made that bigger.', { dur: 3, key: r.debt >= 20 ? 'more' : 'onemore' });
   },

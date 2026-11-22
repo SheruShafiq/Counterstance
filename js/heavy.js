@@ -109,7 +109,7 @@ const Heavy = {
   finale(P, e, total) {
     const c = e.center, G = P.gun, on = Settings.get('killFinale') !== false, hs = Settings.get('hitstop');
     if (G && !G.form) { G.ammo = Math.max(G.ammo, GUN_LADDER[G.ladder].mag); G.rel = 0; }
-    FX.text(c[0], c[1] + 1.4, c[2], `FINALE · ${total}`, { size: 24, color: '#ffd28a', life: 1.3, pop: 1.6 }); Touch.haptic('boss');
+    FX.text(c[0], c[1] + 1.4, c[2], `FINALE · ${total}`, { size: 24, color: '#ffd28a', life: 1.3, pop: 1.6, cheer: true }); Touch.haptic('boss');
     if (!on) { Sound.say('killTick'); return; }
     Net.muted++;
     try {
