@@ -146,6 +146,11 @@ export async function start() {
   THREE.UniformsLib = new Proxy({}, { get: () => ({}) });
   THREE.UniformsUtils = { clone: cloneUniforms, merge: (list) => Object.assign({}, ...list.map(cloneUniforms)) };
   THREE.WebGLRenderer = InertRenderer;
+  // a typed array made in another realm (the suits' body charts, dress.js) is one WebGPU's vertex formats don't recognise (matched by
+  // constructor): a buffer attribute copies it into this page's own
+  const own = (arr) => { const C = arr && ArrayBuffer.isView(arr) && globalThis[arr.constructor.name]; return C && !(arr instanceof C) ? new C(arr) : arr; };
+  THREE.BufferAttribute = class extends T.BufferAttribute { constructor(array, ...rest) { super(own(array), ...rest); } };
+  THREE.InstancedBufferAttribute = class extends T.InstancedBufferAttribute { constructor(array, ...rest) { super(own(array), ...rest); } };
   // An unlit material of the old game (a blade and its glowing edge, a scarf, a lit door's edges, a glint, a sprite) was given its colour as
   // the camera shows it, 1 being white, past 1 for a glow. In the light system's units (js/webgpu/light.js) that is a surface giving off
   // that many of the camera's whites, so its colour is scaled by the camera's white. (2026-11-22: a blade's streak glow and its parry
