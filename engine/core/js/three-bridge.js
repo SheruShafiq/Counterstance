@@ -56,7 +56,8 @@ export class CoreRenderer {
     // A game's hooks, for what the bridge cannot read from three.js's objects (shader graphs, a scene's own conventions):
     //   describe(material, params) -> false to leave it out, 'live' to have it described again every frame (its numbers change
     //     without material.version changing), anything else to keep it; it may change params (the numbers above) as it likes
-    //   tint(object, index, color, worldMatrix) -> true when it set an instance's colour (index -1 for a plain mesh)
+    //   tint(object) -> null, or a function (index, color, worldMatrix) that sets each instance's colour (index -1: a plain mesh);
+    //     asked once per object per frame
     this.describe = null;
     this.tint = null;
     this.uvRectAttributes = ['uvRect']; // instanced attributes (vec4: offset xy, scale zw) that pick an instance's cell of its texture
@@ -70,6 +71,7 @@ export class CoreRenderer {
     this.t = new THREE.Vector3();
     this.m = new THREE.Matrix4();
     this.im = new THREE.Matrix4();
+    this.identity = new THREE.Matrix4();
     this.lightBlock = new Float32Array(LIGHT * 64);
     this.grow(1024);
   }
@@ -251,20 +253,23 @@ export class CoreRenderer {
         const material = this.material(mat);
         if (material < 0) return;
         const mesh = this.mesh(o.geometry), rect = this.uvRect(o.geometry);
+        const tint = this.tint ? this.tint(o) : null;
         if (o.isInstancedMesh) {
-          const count = o.count, cols = o.instanceColor;
+          const count = o.count, cols = o.instanceColor, im = o.instanceMatrix.array, at = o.matrixWorld.equals(this.identity);
           if (n + count > this.capacity) { this.grow(Math.max(this.capacity * 2, n + count)); f = this.f32; }
           for (let i = 0; i < count; i++) {
-            o.getMatrixAt(i, this.im); this.m.multiplyMatrices(o.matrixWorld, this.im);
-            f.set(this.m.elements, HEADER + n * OBJECT);
-            if (!(this.tint && this.tint(o, i, c, this.m))) { if (cols) o.getColorAt(i, c); else c.setRGB(1, 1, 1); }
+            const k = HEADER + n * OBJECT;
+            if (at) f.set(im.subarray(i * 16, i * 16 + 16), k); // (at the origin: the instance's own matrix is its world matrix)
+            else { this.im.fromArray(im, i * 16); this.m.multiplyMatrices(o.matrixWorld, this.im); f.set(this.m.elements, k); }
+            if (tint) { if (!at) this.m.fromArray(f, k); else this.m.fromArray(im, i * 16); tint(i, c, this.m); }
+            else if (cols) { const ca = cols.array; c.r = ca[i * 3]; c.g = ca[i * 3 + 1]; c.b = ca[i * 3 + 2]; } else c.setRGB(1, 1, 1);
             this.record(n, o, mesh, material, (o.id * 65536 + i) >>> 0, c.r, c.g, c.b, rect, i);
             n++;
           }
         } else {
           if (n >= this.capacity) { this.grow(this.capacity * 2); f = this.f32; }
           f.set(o.matrixWorld.elements, HEADER + n * OBJECT);
-          if (!(this.tint && this.tint(o, -1, c, o.matrixWorld))) c.setRGB(1, 1, 1);
+          if (tint) tint(-1, c, o.matrixWorld); else c.setRGB(1, 1, 1);
           this.record(n, o, mesh, material, o.id, c.r, c.g, c.b, null, 0);
           n++;
         }

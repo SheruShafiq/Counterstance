@@ -85,19 +85,20 @@ export function adapt(r, { Light, Show }) {
 
   // the dance floor's glow at each tile (show.js floorMaterial), worked out where the tile is, every frame
   const pos = new THREE.Vector3();
-  r.tint = (o, i, out, world) => {
+  r.tint = (o) => {
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (kind(m) !== 'floor') return false;
+    return kind(m) === 'floor' ? floorTint : null;
+  };
+  function floorTint(i, out, world) {
     const S = show(), U = S && S.floor;
-    if (!U) { out.setRGB(0, 0, 0); return true; }
+    if (!U) { out.setRGB(0, 0, 0); return; }
     pos.setFromMatrixPosition(world);
     const x = pos.x, z = pos.z, t = U.t.value;
     const f = Math.sin(x * 0.31 + z * 0.17 + t * 0.6) * 0.5 + 0.5, g = Math.sin(z * 0.23 - x * 0.11 - t * 0.45) * 0.5 + 0.5;
     const pulse = Math.pow(1 - U.beat.value, 3) * 0.5 + 0.5, d = Math.hypot(x - U.P.value.x, z - U.P.value.y);
     const ring = smooth(1.55, 1.2, d) * smooth(0.95, 1.2, d), A = U.A.value, B = U.B.value, Wc = U.ring.value, k = U.k.value, s = (g * 0.8 + 0.2) * pulse * 0.9;
     out.setRGB(((A.r * (1 - f) + B.r * f) * s + Wc.r * ring * 2.5) * k, ((A.g * (1 - f) + B.g * f) * s + Wc.g * ring * 2.5) * k, ((A.b * (1 - f) + B.b * f) * s + Wc.b * ring * 2.5) * k);
-    return true;
-  };
+  }
 
   // the place's haze (light.js haze: a box of air, its density and its glow), as the core's
   r.hazeOf = () => {

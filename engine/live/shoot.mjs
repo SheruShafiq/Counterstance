@@ -25,6 +25,27 @@ try {
     page.on('pageerror', (e) => said.push('pageerror: ' + e.message.slice(0, 300)));
     await page.goto(`http://127.0.0.1:${port}/?gpu=1${which === 'core' ? '&core=1' : ''}`, { timeout: 120000 });
     await page.waitForFunction(() => typeof Game !== 'undefined' && typeof R !== 'undefined' && R.renderer && window.WGPU, null, { timeout: 120000 });
+    if (process.argv.includes('--play')) {
+      // the game's own loop, free running: the club for 8 s, each frame's time in R.render (the game's whole draw) and between frames
+      const m = await page.evaluate(async () => {
+        await new Promise((ok) => { const t0 = performance.now(), t = () => (WGPU.ready || performance.now() - t0 > 20000 ? ok() : setTimeout(t, 50)); t(); });
+        Campaign.start(null, 'club');
+        await new Promise((ok) => setTimeout(ok, 3000));
+        const draw = [], gap = []; let last = 0; const render = R.render.bind(R);
+        R.render = (...a) => { const t = performance.now(); if (last) gap.push(t - last); last = t; render(...a); draw.push(performance.now() - t); };
+        const bridge = [], wasm = [], rr = R.renderer;
+        if (rr.draw) { const b = rr.render.bind(rr), d = rr.draw.bind(rr); rr.render = (...a) => { const t = performance.now(); b(...a); bridge.push(performance.now() - t); }; rr.draw = () => { const t = performance.now(); d(); wasm.push(performance.now() - t); }; window.__split = { bridge, wasm }; }
+        await new Promise((ok) => setTimeout(ok, 8000));
+        R.render = render;
+        const med = (x) => { const s = [...x].sort((a, b) => a - b); return +s[s.length >> 1].toFixed(2); }, p99 = (x) => { const s = [...x].sort((a, b) => a - b); return +s[Math.floor(s.length * 0.99)].toFixed(2); };
+        const sp = window.__split ? { bridgeMed: med(window.__split.bridge), wasmMed: med(window.__split.wasm) } : {};
+        return { ...sp, frames: gap.length, fps: +(1000 / (gap.reduce((a, b) => a + b, 0) / gap.length)).toFixed(1), drawMed: med(draw), drawP99: p99(draw), gapP99: p99(gap) };
+      });
+      await page.screenshot({ path: path.join(out, `play-${which}.png`) });
+      console.log(`${which} in play: ${JSON.stringify(m)}`);
+      for (const l of said.slice(0, 8)) console.log('   ' + l);
+      await page.close(); continue;
+    }
     await page.evaluate(async () => { await import('/dev/drive.js'); });
     await page.evaluate(async () => { await new Promise((ok) => { const t0 = performance.now(), t = () => (WGPU.ready || performance.now() - t0 > 20000 ? ok() : __realTimeout(t, 50)); t(); }); });
     const t0 = Date.now();

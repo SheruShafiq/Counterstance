@@ -42,7 +42,11 @@ class LiveRenderer extends CoreRenderer {
     this.autoClear = true;
     this.size = [canvas.width || 1280, canvas.height || 720];
     this.clearColor = new T.Color(0, 0, 0); this.clearAlpha = 1;
-    // anything else a three.js renderer has that the game asks for answers harmlessly (as js/inert.js does)
+    // Anything else a three.js renderer has that the game asks for answers harmlessly (as js/inert.js does). The renderer's own
+    // methods are bound to it, so its work inside them never goes through the stand-in (every property read there would).
+    for (let o = Object.getPrototypeOf(this); o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
+      for (const k of Object.getOwnPropertyNames(o)) { if (k !== 'constructor' && typeof this[k] === 'function' && !Object.prototype.hasOwnProperty.call(this, k)) this[k] = this[k].bind(this); }
+    }
     return new Proxy(this, { get: (t, k) => (k in t ? t[k] : typeof k === 'string' && /^(get|set|render|compile|clear|init|dispose|read|copy|reset|has)/.test(k) ? () => undefined : undefined) });
   }
   getClearColor(c) { return c ? c.copy(this.clearColor) : this.clearColor; }

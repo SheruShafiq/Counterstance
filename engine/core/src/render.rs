@@ -832,8 +832,9 @@ impl Renderer {
     }
 
     fn gpu_object(&mut self, o: &Object) -> GpuObject {
-        let prev = self.prev_models.get(&o.id).copied().unwrap_or(o.model);
-        self.next_models.insert(o.id, o.model);
+        // last frame's place, for motion vectors: only an upscaler reads them
+        let prev = if self.upscaling { self.prev_models.get(&o.id).copied().unwrap_or(o.model) } else { o.model };
+        if self.upscaling { self.next_models.insert(o.id, o.model); }
         GpuObject { model: o.model, prev_model: prev, mesh: o.mesh, material: o.material, order: o.order, flags: o.flags, id: o.id, tint: o.tint, uv_rect: o.uv_rect }
     }
 
