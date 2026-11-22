@@ -12,3 +12,5 @@ core/target/
 # the browser build of the core
 core/pkg/
 club/captures/
+# pictures from engine/live/shoot.mjs
+live/shots/

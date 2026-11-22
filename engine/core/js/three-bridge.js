@@ -62,6 +62,8 @@ export class CoreRenderer {
     this.uvRectAttributes = ['uvRect']; // instanced attributes (vec4: offset xy, scale zw) that pick an instance's cell of its texture
     this.target = null; // a render target set by the game: the core draws only to the screen, so frames into a target are skipped
     this.frame = 0;
+    this.readCanvas = null; // (a 2D canvas for reading a picture's pixels, made when first needed)
+    this.skinned = 0;
     this.white = new THREE.Color(1, 1, 1);
     this.tmpColor = new THREE.Color();
     this.v = new THREE.Vector3();
@@ -95,14 +97,37 @@ export class CoreRenderer {
     return id;
   }
 
+  // A texture's pixels as RGBA8: a data texture's own, or (in a browser) a canvas's or an image's, read through a 2D canvas and turned
+  // upside down when three.js would flip it (flipY: its first row at the bottom). null when it cannot be read (not loaded yet).
+  pixels(tex) {
+    const img = tex.image;
+    if (!img || !img.width || !img.height) return null;
+    if (img.data) return img.data;
+    if (typeof document === 'undefined') return null;
+    const c = this.readCanvas || (this.readCanvas = document.createElement('canvas'));
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, c.width, c.height).data;
+    if (!tex.flipY) return px;
+    const rows = new Uint8Array(px.length), w4 = c.width * 4;
+    for (let y = 0; y < c.height; y++) rows.set(px.subarray(y * w4, y * w4 + w4), (c.height - 1 - y) * w4);
+    return rows;
+  }
+
+  // a texture's id in the core (0, the white one, until it can be read)
   texture(tex) {
     let rec = this.textures.get(tex);
     if (!rec) {
-      const img = tex.image;
-      rec = { id: this.core.createTexture(img.width, img.height, img.data, tex.colorSpace === this.THREE.SRGBColorSpace), version: tex.version };
+      const px = this.pixels(tex);
+      if (!px) return 0;
+      rec = { id: this.core.createTexture(tex.image.width, tex.image.height, px, tex.colorSpace === this.THREE.SRGBColorSpace), version: tex.version, w: tex.image.width, h: tex.image.height };
       this.textures.set(tex, rec);
     } else if (rec.version !== tex.version) {
-      this.core.updateTexture(rec.id, tex.image.data);
+      const px = this.pixels(tex);
+      if (px && tex.image.width === rec.w && tex.image.height === rec.h) this.core.updateTexture(rec.id, px);
+      else if (px) { this.textures.delete(tex); return this.texture(tex); } // (resized: a new one)
       rec.version = tex.version;
     }
     return rec.id;
