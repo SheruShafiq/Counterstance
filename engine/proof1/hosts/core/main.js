@@ -16,7 +16,11 @@ let mode = Math.max(0, modes.indexOf(arg('upscaler', 'off')));
 input.poll = () => {
   const s = core.pollInput();
   const now = new Set(s.keys);
-  for (const k of now) if (!held.has(k)) { input.keyDown(k); if (k === 'KeyU') { mode = (mode + 1) % modes.length; core.setUpscaler(modes[mode]); } }
+  for (const k of now) if (!held.has(k)) {
+    input.keyDown(k);
+    if (k === 'KeyU') { mode = (mode + 1) % modes.length; core.setUpscaler(modes[mode]); }
+    if (k === 'KeyH') core.setHdr(!core.hdr().startsWith('HDR ON'));
+  }
   for (const k of held) if (!now.has(k)) input.keyUp(k);
   held = now;
   if (s.dx || s.dy) input.mouseMove(s.dx, s.dy, s.x, s.y);
@@ -36,7 +40,12 @@ await run({
   input, now: () => core.now(),
   get lastWaitMs() { return core.stats().waitMs; },
   get lastNativeMs() { return core.stats().nativeMs; },
-  statusLine: () => core.upscaler() + '   U = NEXT MODE',
+  get lastGpuMs() { const s = core.stats(); return s.gpuKnown ? s.gpuMs : undefined; },
+  statusLines: () => {
+    const s = core.stats();
+    const gpu = s.gpuKnown ? `   GPU ${s.gpuMs.toFixed(2)} MS: SCENE ${(s.gpuShadowMs + s.gpuMainMs).toFixed(2)} DLSS ${s.gpuUpscaleMs.toFixed(2)}` : '';
+    return [core.upscaler() + gpu, core.hdr(), 'U = NEXT DLSS MODE   H = HDR ON OR OFF'];
+  },
   stillAt: arg('still') !== undefined ? +arg('still') : undefined, // --still=SECONDS holds the scene at that moment
   adapterInfo: { description: info.adapter },
   info: { js: 'V8 IN CS-CORE', binding: `CS-CORE RUST + WGPU ${info.backend}, SCENE DATA ONLY`, present: info.present },

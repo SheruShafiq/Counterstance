@@ -42,21 +42,30 @@ size, jitters the camera by DLSS's own sequence, writes motion vectors from each
 stable object id), and runs DLSS between the scene and tone mapping; with no upscaler it is exactly as before. Pictures of one held
 moment: off shows stair-stepped edges, DLAA and Quality are clean and nearly the same, Ultra Performance is clean and a little soft;
 in motion there are no trails, so the motion vectors are right. On the CPU it costs nothing measurable (the game's JavaScript about
-0.2 ms, native drawing 0.25 to 0.39 ms in every mode). The GPU side was not measured: this sitting's display capped the native core
-at 120, so the next tool is GPU timestamps. NGX names 960x540 its "optimal" size for Quality, Balanced and Performance alike on
-this PC (an NVIDIA App override, perhaps) while accepting anything up to full size, so the core picks the usual shares itself.
+0.2 ms, native drawing 0.25 to 0.39 ms in every mode). NGX names 960x540 its "optimal" size for Quality, Balanced and Performance
+alike on this PC (an NVIDIA App override, perhaps) while accepting anything up to full size, so the core picks the usual shares.
 
-## What is next
+**GPU timing**: every pass writes timestamps (read back a frame or two later, never stalling), so the readout and each run's
+results give the GPU's cost by part. At 1080p on the 4090 the whole proof frame costs 0.10 ms with DLSS off, and about 0.5 ms with
+it on in any mode: DLSS's own cost, about 0.4 ms, follows the output size, not the render size.
 
-1. GPU timestamps in the core, so each pass (and DLSS) has a cost in milliseconds, whatever the display does.
-2. HDR output (wgpu 30 has surface colour spaces) in the same window.
-3. A phone build (Android first; the iPhone build needs the owner's Mac, and on iPhone the game's JavaScript runs without a JIT).
-4. The game's menus and sound in the core's world, which decides how much of the browser the core has to replace.
+**HDR output**: the core reads the display's live HDR state at start. This one reports 1,600 nits peak, Rec.2020, 10 bits (the
+MacBook's screen, through the streaming display), but Windows has HDR off for it, so the core stays SDR and says why. With Windows
+HDR on it switches itself to 16-bit scRGB: paper white at Windows' own SDR-content brightness, highlights rolling off to the
+display's peak, the readout at paper white. **H** switches it while playing; forced on here it runs clean, but only an HDR display
+can judge the picture.
+
+## What is next (desktop first; the owner parked phone builds, 2026-11-22)
+
+1. Ray-traced reflections in the core (wgpu's ray queries on Vulkan), and DLSS Ray Reconstruction with them, or
+2. the game's menus and sound in the core's world, which decides how the real game moves over and how much of the browser the core
+   has to replace. The owner chooses which comes first.
 
 ## What I need
 
-1. For the phone step: whether there is an Android phone to test on, and a way to build on the Mac for the iPhone.
-2. If a monitor can ever go on the 4090: frame pacing is only meaningful on a real display.
+1. To see HDR: in Windows' display settings, Use HDR on for this display, and HDR on in the streaming client; the core then
+   switches by itself (or press H).
+2. If a monitor can ever go on the 4090: frame pacing and variable refresh are only meaningful on a real display.
 
 ## Installed
 

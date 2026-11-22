@@ -31,6 +31,7 @@ const cols = [
   ['JS MS', (r) => r.stats.workMeanMs.toFixed(2), 6],
   ['JS P99', (r) => r.stats.workP99Ms.toFixed(2), 6],
   ['WAIT', (r) => (r.stats.waitMeanMs ?? 0).toFixed(2), 5],
+  ['GPU MS', (r) => (r.stats.gpuMeanMs ? r.stats.gpuMeanMs.toFixed(2) : '-'), 6],
 ];
 const line = (cells) => cells.map((c, i) => String(c).padEnd(cols[i][2])).join(' ');
 console.log(line(cols.map((c) => c[0])));

@@ -8,6 +8,8 @@
 
 use bytemuck::{Pod, Zeroable};
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
 use wgpu::util::DeviceExt;
 
 /// Milliseconds from an arbitrary start, on every platform (std's clock does not exist in the browser).
@@ -26,7 +28,7 @@ pub const HEADER_FLOATS: usize = 160;
 pub const OBJECT_FLOATS: usize = 24;
 /// What the shaders see: the header's first 148 floats, then the jittered projection, last frame's view-projection, and sizes.
 const HEADER_UNIFORM: usize = 148;
-const UNIFORM_FLOATS: usize = HEADER_UNIFORM + 16 + 16 + 4;
+const UNIFORM_FLOATS: usize = HEADER_UNIFORM + 16 + 16 + 4 + 4; // + the output mode (SDR or HDR, paper white, peak)
 const SHADOW_SIZE: u32 = 2048;
 const HDR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
@@ -70,6 +72,77 @@ struct Texture {
     bind: wgpu::BindGroup,
     width: u32,
     height: u32,
+}
+
+/// What each part of the last measured frame cost on the GPU, in milliseconds (from timestamps the passes write; a frame or two
+/// late, since the GPU reports back asynchronously).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct GpuTimes {
+    pub shadow: f64,
+    pub main: f64,
+    /// Between the end of the main pass and the start of tone mapping: the upscaler's work (DLSS), or almost nothing without one.
+    pub upscale: f64,
+    pub post: f64,
+    pub total: f64,
+}
+
+/// Eight timestamps a frame (start and end of the shadow, main, tone-mapping and overlay passes), copied into one of a few
+/// readback buffers and read when the GPU has finished with it, so measuring never makes a frame wait.
+struct GpuTimer {
+    set: wgpu::QuerySet,
+    resolve: wgpu::Buffer,
+    readback: Vec<(wgpu::Buffer, Arc<AtomicU8>)>, // state: 0 free, 1 waiting for the GPU, 2 ready to read
+    period_ms: f64,
+}
+
+const IDLE: u8 = 0;
+const WAITING: u8 = 1;
+const READY: u8 = 2;
+
+impl GpuTimer {
+    fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
+        let set = device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("frame timestamps"), ty: wgpu::QueryType::Timestamp, count: 8 });
+        let resolve = device.create_buffer(&wgpu::BufferDescriptor { label: Some("timestamps resolve"), size: 64, usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
+        let readback = (0..3)
+            .map(|_| (device.create_buffer(&wgpu::BufferDescriptor { label: Some("timestamps readback"), size: 64, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }), Arc::new(AtomicU8::new(IDLE))))
+            .collect();
+        GpuTimer { set, resolve, readback, period_ms: queue.get_timestamp_period() as f64 / 1e6 }
+    }
+
+    fn writes(&self, first: u32) -> Option<wgpu::RenderPassTimestampWrites<'_>> {
+        Some(wgpu::RenderPassTimestampWrites { query_set: &self.set, beginning_of_pass_write_index: Some(first), end_of_pass_write_index: Some(first + 1) })
+    }
+
+    /// Reads whatever the GPU has finished; returns the newest frame's times.
+    fn collect(&self) -> Option<GpuTimes> {
+        let mut out = None;
+        for (buf, state) in &self.readback {
+            if state.load(Ordering::Acquire) != READY { continue; }
+            if let Ok(view) = buf.get_mapped_range(..) {
+                let t: &[u64] = bytemuck::cast_slice(&view);
+                let ms = |a: usize, b: usize| t[b].saturating_sub(t[a]) as f64 * self.period_ms;
+                out = Some(GpuTimes { shadow: ms(0, 1), main: ms(2, 3), upscale: ms(3, 4), post: ms(4, 7), total: ms(0, 7) });
+            }
+            buf.unmap();
+            state.store(IDLE, Ordering::Release);
+        }
+        out
+    }
+
+    /// Copies this frame's timestamps into a free readback buffer; returns which one, to map once the frame is submitted.
+    fn record(&self, enc: &mut wgpu::CommandEncoder) -> Option<usize> {
+        let slot = self.readback.iter().position(|(_, s)| s.load(Ordering::Acquire) == IDLE)?;
+        enc.resolve_query_set(&self.set, 0..8, &self.resolve, 0);
+        enc.copy_buffer_to_buffer(&self.resolve, 0, &self.readback[slot].0, 0, 64);
+        Some(slot)
+    }
+
+    fn map(&self, slot: usize) {
+        let (buf, state) = &self.readback[slot];
+        state.store(WAITING, Ordering::Release);
+        let state = state.clone();
+        buf.map_async(wgpu::MapMode::Read, .., move |r| state.store(if r.is_ok() { READY } else { IDLE }, Ordering::Release));
+    }
 }
 
 /// What an upscaler gets each frame: the render-size inputs and the output-size texture it writes.
@@ -120,6 +193,11 @@ pub struct Renderer {
     p_standard: wgpu::RenderPipeline,
     p_tonemap: wgpu::RenderPipeline,
     p_overlay: wgpu::RenderPipeline,
+    module: wgpu::ShaderModule,
+    l_tonemap: wgpu::PipelineLayout,
+    l_overlay: wgpu::PipelineLayout,
+    /// [HDR on, paper white in scRGB units (80 nits each), peak over paper white, 0]
+    output: [f32; 4],
     meshes: Vec<Mesh>,
     materials: Vec<[f32; 16]>,
     materials_dirty: bool,
@@ -133,6 +211,9 @@ pub struct Renderer {
     next_models: HashMap<u32, [f32; 16]>,
     prev_view_proj: Option<[f32; 16]>,
     pub last_cpu_ms: f64,
+    timer: Option<GpuTimer>,
+    /// The GPU's cost of a recent frame, when the device can time itself.
+    pub last_gpu: Option<GpuTimes>,
 }
 
 fn tex2d(device: &wgpu::Device, label: &str, w: u32, h: u32, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
@@ -256,22 +337,52 @@ impl Renderer {
         let p_standard = pipeline("standard", &l_standard, "vs_standard", Some("fs_standard"), &vbufs,
             &[Some(wgpu::ColorTargetState { format: HDR_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL }), Some(wgpu::ColorTargetState { format: MOTION_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL })],
             main_depth, Some(wgpu::Face::Back));
-        let p_tonemap = pipeline("tonemap", &l_tonemap, "vs_fullscreen", Some("fs_tonemap"), &[],
-            &[Some(wgpu::ColorTargetState { format: target_format, blend: None, write_mask: wgpu::ColorWrites::ALL })], None, None);
-        let p_overlay = pipeline("overlay", &l_overlay, "vs_overlay", Some("fs_overlay"), &vbufs,
-            &[Some(wgpu::ColorTargetState { format: target_format, blend: Some(wgpu::BlendState::ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })], None, None);
+        let (p_tonemap, p_overlay) = Self::output_pipelines(&device, &module, &l_tonemap, &l_overlay, target_format);
 
+        let timer = device.features().contains(wgpu::Features::TIMESTAMP_QUERY).then(|| GpuTimer::new(&device, &queue));
         let mut r = Renderer {
+            timer, last_gpu: None,
             device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, reset: true, jitter: [0.0, 0.0],
             frame_buf, objects_buf, objects_cap, materials_buf, materials_cap,
             scene_bgl, overlay_bgl, tonemap_bgl, scene_bg, shadow_bg, targets, shadow_view, sampler_linear,
-            p_shadow, p_standard, p_tonemap, p_overlay,
+            p_shadow, p_standard, p_tonemap, p_overlay, module, l_tonemap, l_overlay, output: [0.0, 1.0, 1.0, 0.0],
             meshes: Vec::new(), materials: Vec::new(), materials_dirty: false, textures: Vec::new(), white: 0,
             header: vec![0.0; HEADER_FLOATS], uniform: vec![0.0; UNIFORM_FLOATS], objects: Vec::new(), gpu: Vec::new(),
             prev_models: HashMap::new(), next_models: HashMap::new(), prev_view_proj: None, last_cpu_ms: 0.0,
         };
         r.white = r.create_texture(1, 1, &[255, 255, 255, 255], false) as usize;
         r
+    }
+
+    /// The two pipelines that draw on the surface (tone mapping and overlays), for its format.
+    fn output_pipelines(device: &wgpu::Device, module: &wgpu::ShaderModule, l_tonemap: &wgpu::PipelineLayout, l_overlay: &wgpu::PipelineLayout, format: wgpu::TextureFormat) -> (wgpu::RenderPipeline, wgpu::RenderPipeline) {
+        let vertex_layout = wgpu::VertexBufferLayout { array_stride: 32, step_mode: wgpu::VertexStepMode::Vertex, attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2] };
+        let make = |label: &str, layout: &wgpu::PipelineLayout, vs: &str, fs: &str, buffers: &[Option<wgpu::VertexBufferLayout>], blend: Option<wgpu::BlendState>| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(layout),
+                vertex: wgpu::VertexState { module, entry_point: Some(vs), compilation_options: Default::default(), buffers },
+                primitive: Default::default(),
+                depth_stencil: None,
+                multisample: Default::default(),
+                fragment: Some(wgpu::FragmentState { module, entry_point: Some(fs), compilation_options: Default::default(), targets: &[Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL })] }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        (make("tonemap", l_tonemap, "vs_fullscreen", "fs_tonemap", &[], None), make("overlay", l_overlay, "vs_overlay", "fs_overlay", &[Some(vertex_layout)], Some(wgpu::BlendState::ALPHA_BLENDING)))
+    }
+
+    /// Draws for a surface of `format`: SDR (tone mapped by AgX, sRGB) or, with `hdr = Some((paper_nits, peak_nits))`, HDR in
+    /// scRGB (linear, 1.0 = 80 nits): paper white at `paper_nits`, highlights rolling off up to `peak_nits`.
+    pub fn set_output(&mut self, format: wgpu::TextureFormat, hdr: Option<(f32, f32)>) {
+        let (t, o) = Self::output_pipelines(&self.device, &self.module, &self.l_tonemap, &self.l_overlay, format);
+        self.p_tonemap = t;
+        self.p_overlay = o;
+        self.output = match hdr {
+            Some((paper, peak)) => [1.0, paper / 80.0, (peak / paper).max(1.0), 0.0],
+            None => [0.0, 1.0, 1.0, 0.0],
+        };
     }
 
     fn storage_buffer(device: &wgpu::Device, label: &str, size: usize) -> wgpu::Buffer {
@@ -417,6 +528,10 @@ impl Renderer {
     /// says how long the CPU side took.
     pub fn render(&mut self, target: &wgpu::TextureView, upscale: Option<Upscale>) {
         let t0 = now_ms();
+        if let Some(timer) = &self.timer {
+            let _ = self.device.poll(wgpu::PollType::Poll); // lets finished readbacks report (a no-op in the browser)
+            if let Some(t) = timer.collect() { self.last_gpu = Some(t); }
+        }
         // order: lit objects grouped by mesh, then shadow casters grouped by mesh, then overlays by render order
         let mut lit: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == 0).collect();
         lit.sort_by_key(|o| o.mesh);
@@ -461,7 +576,8 @@ impl Renderer {
         self.uniform[..HEADER_UNIFORM].copy_from_slice(&self.header[..HEADER_UNIFORM]);
         self.uniform[HEADER_UNIFORM..HEADER_UNIFORM + 16].copy_from_slice(&jittered);
         self.uniform[HEADER_UNIFORM + 16..HEADER_UNIFORM + 32].copy_from_slice(&prev_vp);
-        self.uniform[HEADER_UNIFORM + 32..].copy_from_slice(&[self.render_size[0] as f32, self.render_size[1] as f32, self.out_size[0] as f32, self.out_size[1] as f32]);
+        self.uniform[HEADER_UNIFORM + 32..HEADER_UNIFORM + 36].copy_from_slice(&[self.render_size[0] as f32, self.render_size[1] as f32, self.out_size[0] as f32, self.out_size[1] as f32]);
+        self.uniform[HEADER_UNIFORM + 36..].copy_from_slice(&self.output);
         self.prev_view_proj = Some(view_proj);
         self.queue.write_buffer(&self.frame_buf, 0, bytemuck::cast_slice(&self.uniform));
 
@@ -484,16 +600,17 @@ impl Renderer {
             out
         };
 
-        if shadows {
+        {
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("shadow"),
                 color_attachments: &[],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.writes(0)),
                 ..Default::default()
             });
             pass.set_pipeline(&self.p_shadow);
             pass.set_bind_group(0, &self.scene_bg, &[]);
-            for (mesh, a, b) in runs(n_lit, n_lit + n_cast) {
+            for (mesh, a, b) in if shadows { runs(n_lit, n_lit + n_cast) } else { Vec::new() } {
                 let Some(m) = self.meshes.get(mesh as usize) else { continue };
                 pass.set_vertex_buffer(0, m.vbuf.slice(..));
                 pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
@@ -506,6 +623,7 @@ impl Renderer {
                 label: Some("main"),
                 color_attachments: &[clear(&self.targets.hdr, background), clear(&self.targets.motion, wgpu::Color::TRANSPARENT)],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.targets.depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.writes(2)),
                 ..Default::default()
             });
             pass.set_pipeline(&self.p_standard);
@@ -532,6 +650,7 @@ impl Renderer {
             let mut pass = post.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("tonemap"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.writes(4)),
                 ..Default::default()
             });
             pass.set_pipeline(&self.p_tonemap);
@@ -539,10 +658,11 @@ impl Renderer {
             pass.set_bind_group(3, &self.targets.tonemap_bg, &[]);
             pass.draw(0..3, 0..1);
         }
-        if !overlay.is_empty() {
+        {
             let mut pass = post.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("overlay"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.writes(6)),
                 ..Default::default()
             });
             pass.set_pipeline(&self.p_overlay);
@@ -560,10 +680,12 @@ impl Renderer {
                 pass.draw_indexed(0..m.index_count, 0, i..i + 1);
             }
         }
+        let slot = self.timer.as_ref().and_then(|t| t.record(&mut post));
         let mut buffers = vec![enc.finish()];
         buffers.extend(upscaler_cb);
         buffers.push(post.finish());
         self.queue.submit(buffers);
+        if let (Some(timer), Some(slot)) = (&self.timer, slot) { timer.map(slot); }
         self.last_cpu_ms = now_ms() - t0;
     }
 }

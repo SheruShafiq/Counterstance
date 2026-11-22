@@ -21,6 +21,8 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{CursorGrabMode, Window, WindowId};
 
 struct Gpu {
+    adapter: wgpu::Adapter,
+    hdr_caps: HdrCaps,
     surface: wgpu::Surface<'static>,
     config: wgpu::SurfaceConfiguration,
     device: wgpu::Device,
@@ -46,6 +48,15 @@ struct App {
     next_deadline: Option<Instant>,
 }
 
+/// What the screen offers for HDR, read at start.
+#[derive(Clone, Copy)]
+struct HdrCaps {
+    scrgb: bool,            // the surface takes Rgba16Float in extended linear sRGB
+    on_in_windows: bool,    // the display is in HDR mode now
+    peak_nits: f32,
+    paper_nits: f32,        // the desktop's white in HDR mode (Windows' SDR content brightness)
+}
+
 fn arg<'a>(args: &'a [String], key: &str) -> Option<&'a str> {
     args.iter().find_map(|a| a.strip_prefix(&format!("--{key}=")))
 }
@@ -65,7 +76,6 @@ impl App {
             Some(_) => wgpu::Backends::PRIMARY,
         };
         let desc = wgpu::InstanceDescriptor { backends, ..wgpu::InstanceDescriptor::new_without_display_handle_from_env() };
-        let device_desc = wgpu::DeviceDescriptor { label: Some("core"), required_features: wgpu::Features::empty(), required_limits: wgpu::Limits::default(), ..Default::default() };
         // with DLSS built in, Vulkan instances and devices are made through dlss_wgpu, which adds the extensions NGX needs
         #[cfg(feature = "dlss")]
         let mut support = dlss_wgpu::FeatureSupport::default();
@@ -83,6 +93,8 @@ impl App {
             ..Default::default()
         }))
         .expect("adapter");
+        // timestamps when the GPU has them, so every pass can be costed in milliseconds
+        let device_desc = wgpu::DeviceDescriptor { label: Some("core"), required_features: adapter.features() & wgpu::Features::TIMESTAMP_QUERY, required_limits: wgpu::Limits::default(), ..Default::default() };
         #[cfg(feature = "dlss")]
         let (device, queue) = if use_dlss {
             dlss_wgpu::request_device(dlss::project_id(), &adapter, &device_desc, &mut support, None).expect("device (DLSS)")
@@ -91,6 +103,18 @@ impl App {
         };
         #[cfg(not(feature = "dlss"))]
         let (device, queue) = pollster::block_on(adapter.request_device(&device_desc)).expect("device");
+        // what the screen can show: each surface format with its colour spaces, and the display's live HDR state
+        let caps = surface.get_capabilities(&adapter);
+        for fc in &caps.format_capabilities { println!("core: surface {:?} in {:?}", fc.format, fc.color_spaces); }
+        let info = surface.display_hdr_info(&adapter);
+        println!("core: display {:?}", info);
+        let lum = info.luminance.unwrap_or_default();
+        let hdr_caps = HdrCaps {
+            scrgb: caps.format_capabilities.iter().any(|f| f.format == wgpu::TextureFormat::Rgba16Float && f.color_spaces.contains(wgpu::SurfaceColorSpaces::EXTENDED_SRGB_LINEAR)),
+            on_in_windows: info.coarse.and_then(|c| c.high_dynamic_range).unwrap_or(false),
+            peak_nits: lum.max_nits.unwrap_or(1000.0).clamp(400.0, 4000.0),
+            paper_nits: arg(&self.args, "paper").and_then(|v| v.parse().ok()).or(lum.sdr_white_nits.filter(|n| *n > 80.0)).unwrap_or(200.0),
+        };
         let size = window.inner_size();
         let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).expect("surface config");
         config.present_mode = match arg(&self.args, "present") {
@@ -113,6 +137,8 @@ impl App {
         };
         println!("core: {} on {:?}, {}x{}, {:?}", ai.name, ai.backend, config.width, config.height, config.present_mode);
         let renderer = Rc::new(RefCell::new(render::Renderer::new(device.clone(), queue.clone(), view_format, config.width, config.height)));
+        // --hdr=auto (on when Windows has the display in HDR), on, or off
+        let want_hdr = match arg(&self.args, "hdr") { Some("on") => true, Some("off") => false, _ => hdr_caps.on_in_windows };
         let host = js::Host::new(renderer.clone(), self.args.clone(), info);
         #[cfg(feature = "dlss")]
         let dlss = if use_dlss && support.super_resolution_supported {
@@ -127,10 +153,13 @@ impl App {
             let mut hm = host.borrow_mut();
             hm.upscaler = format!("DLSS OFF {}X{}", config.width, config.height);
             hm.upscaler_request = arg(&self.args, "upscaler").map(str::to_string);
+            hm.hdr = hdr_status(&hdr_caps, false);
+            hm.hdr_request = want_hdr.then_some(true);
         }
         let _ = &queue;
         let mut js = js::Js::new(host.clone());
         self.gpu = Some(Gpu {
+            adapter: adapter.clone(), hdr_caps,
             surface, config, device, view_format, renderer,
             #[cfg(feature = "dlss")]
             dlss,
@@ -173,6 +202,11 @@ impl App {
 
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
         let Some(gpu) = self.gpu.as_mut() else { return };
+        // switching SDR and HDR reconfigures the surface, so it happens before the frame takes its image (asked for last frame)
+        if let Some(host) = self.host.as_ref() {
+            let req = host.borrow_mut().hdr_request.take();
+            if let Some(on) = req { let st = apply_hdr(gpu, on); println!("core: {st}"); host.borrow_mut().hdr = st; }
+        }
         // take the next screen image before the game runs, so its wait is counted apart from the game's own time
         let t0 = Instant::now();
         let frame = match gpu.surface.get_current_texture() {
@@ -208,11 +242,12 @@ impl App {
             #[cfg(not(feature = "dlss"))]
             r.render(&view, None);
             r.present(frame);
-            r.last_cpu_ms
+            (r.last_cpu_ms, r.last_gpu)
         };
+        let (native_ms, gpu) = native_ms;
         let quit = {
             let mut hm = host.borrow_mut();
-            hm.stats = js::Stats { wait_ms, js_ms, native_ms };
+            hm.stats = js::Stats { wait_ms, js_ms, native_ms, gpu };
             hm.quit
         };
         if let Some(on) = lock { self.set_lock(on); }
@@ -234,6 +269,33 @@ impl App {
         while Instant::now() < deadline { std::hint::spin_loop(); }
         self.next_deadline = Some(deadline);
     }
+}
+
+fn hdr_status(caps: &HdrCaps, on: bool) -> String {
+    if on { format!("HDR ON: SCRGB, PAPER WHITE {} NITS, PEAK {}", caps.paper_nits as u32, caps.peak_nits as u32) }
+    else if !caps.scrgb { "SDR: THIS SURFACE OFFERS NO HDR FORMAT".into() }
+    else if !caps.on_in_windows { format!("SDR (HDR IS OFF IN WINDOWS FOR THIS DISPLAY, PEAK {} NITS)", caps.peak_nits as u32) }
+    else { "SDR".into() }
+}
+
+/// Switches the surface between SDR (8-bit sRGB) and HDR (16-bit float scRGB) and the renderer with it.
+fn apply_hdr(gpu: &mut Gpu, on: bool) -> String {
+    let on = on && gpu.hdr_caps.scrgb;
+    if on {
+        gpu.config.format = wgpu::TextureFormat::Rgba16Float;
+        gpu.config.color_space = wgpu::SurfaceColorSpace::ExtendedSrgbLinear;
+        gpu.config.view_formats = vec![];
+        gpu.view_format = wgpu::TextureFormat::Rgba16Float;
+    } else {
+        let base = gpu.surface.get_default_config(&gpu.adapter, gpu.config.width, gpu.config.height).map(|c| c.format).unwrap_or(wgpu::TextureFormat::Bgra8Unorm);
+        gpu.config.format = base;
+        gpu.config.color_space = wgpu::SurfaceColorSpace::Auto;
+        gpu.view_format = base.add_srgb_suffix();
+        gpu.config.view_formats = if gpu.view_format != base { vec![gpu.view_format] } else { vec![] };
+    }
+    gpu.surface.configure(&gpu.device, &gpu.config);
+    gpu.renderer.borrow_mut().set_output(gpu.view_format, on.then_some((gpu.hdr_caps.paper_nits, gpu.hdr_caps.peak_nits)));
+    hdr_status(&gpu.hdr_caps, on)
 }
 
 /// Switches the upscaler (off, dlaa, quality, balanced, performance, ultra) and says what is now on.

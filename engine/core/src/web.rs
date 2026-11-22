@@ -37,7 +37,7 @@ impl Core {
             .await
             .map_err(js_err)?;
         let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor { label: Some("core"), required_features: wgpu::Features::empty(), required_limits: wgpu::Limits::default(), ..Default::default() })
+            .request_device(&wgpu::DeviceDescriptor { label: Some("core"), required_features: adapter.features() & wgpu::Features::TIMESTAMP_QUERY, required_limits: wgpu::Limits::default(), ..Default::default() })
             .await
             .map_err(js_err)?;
         let mut config = surface.get_default_config(&adapter, w, h).ok_or_else(|| JsValue::from_str("the canvas offers no surface configuration"))?;

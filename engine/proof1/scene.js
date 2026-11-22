@@ -125,7 +125,7 @@ export async function run(host) {
 
   function frame() {
     const now = host.now();
-    pacing.frame(now, lastWork, host.lastWaitMs || 0, host.lastNativeMs || 0); // hosts that know say how long the wait and the native drawing took
+    pacing.frame(now, lastWork, host.lastWaitMs || 0, host.lastNativeMs || 0, host.lastGpuMs || 0); // hosts that know say what the wait, native drawing and GPU took
     host.input.poll?.(); // hosts that poll (the Gamepad API) read their devices here, once a frame
     // a host can hold the scene still at one moment (to compare pictures); frames, jitter and pacing carry on
     const t = host.stillAt ?? (now - t0) / 1000, dt = Math.min(0.1, (now - last) / 1000); last = now; frameNo++;
@@ -145,7 +145,7 @@ export async function run(host) {
     lamps.forEach((l, i) => { l.position.z = -50 + ((t * 6 + i * 26) % 100); l.position.x = 2.5 * Math.sin(t + i); });
     hud.moveProbe(t);
 
-    if (frameNo % 4 === 0) hud.draw({ pacing, vsyncMs: refreshHz ? 1000 / refreshHz : 1000 / 60, lines: readout(t) });
+    if (frameNo % 4 === 0) hud.draw({ pacing, vsyncMs: refreshHz ? 1000 / refreshHz : 1000 / 60, lines: readout((now - t0) / 1000) }); // the readout's clock is the real one
     host.input.consume();
     renderer.render(scene, camera);
     lastWork = host.now() - now;
@@ -167,7 +167,8 @@ export async function run(host) {
       [`KEYS ${keys}   MOUSE ${k.mouse.buttons ? 'BTN ' + k.mouse.buttons : ''} EV ${k.events.mouse}`, 'white'],
       [p.connected ? `PAD L ${p.lx.toFixed(2)} ${p.ly.toFixed(2)} R ${p.rx.toFixed(2)} ${p.ry.toFixed(2)} T ${p.lt.toFixed(1)} ${p.rt.toFixed(1)}` : 'PAD NONE', p.connected ? 'white' : 'dim'],
     ];
-    if (host.statusLine) lines.push([host.statusLine().slice(0, 64), 'yellow']); // what the host is doing, e.g. which upscaler
+    // what the host is doing (which upscaler, HDR or not), a line each
+    for (const s of host.statusLines ? host.statusLines() : host.statusLine ? [host.statusLine()] : []) lines.push([s.slice(0, 64), 'yellow']);
     return lines;
   }
 

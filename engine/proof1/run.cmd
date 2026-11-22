@@ -6,7 +6,7 @@ echo.
 echo   PROOF 1 + 2  -  one scene, our engine core and the others
 echo.
 echo     1  Our core, native               Rust + wgpu + V8: the game's JavaScript sends scene data, the core draws.
-echo                                       U cycles DLSS: off, DLAA, Quality, Balanced, Performance, Ultra Performance
+echo                                       U cycles DLSS (off, DLAA, Quality, Balanced, Performance, Ultra), H switches HDR
 echo     2  Our core in the browser        the same renderer as WebAssembly, in Chromium's WebGPU
 echo     3  three.js in Chromium           the game's path today (Electron 44)
 echo     4  Node + Dawn, D3D12             no browser: Chromium's GPU library in plain Node

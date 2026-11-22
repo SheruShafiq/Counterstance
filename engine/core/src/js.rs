@@ -5,6 +5,7 @@
 //!   core.setFrameCallback(fn)                    fn(nowMs) is called once a frame, after the next screen image is taken
 //!   core.now()  core.pollInput()  core.setMouseLock(on)  core.stats()  core.getInfo()  core.args  core.writeFile(path, text)  core.quit()
 //!   core.setUpscaler(mode: off, dlaa, quality, balanced, performance or ultra)   core.upscaler() -> what is on now
+//!   core.setHdr(on)   core.hdr() -> what the output is now (SDR, or HDR with its paper white and peak)
 //! plus console, performance.now, setTimeout/clearTimeout and queueMicrotask. ES modules load from files, relative imports only.
 
 use cscore::render::Renderer;
@@ -39,6 +40,8 @@ pub struct Stats {
     pub wait_ms: f64,
     pub js_ms: f64,
     pub native_ms: f64,
+    /// The GPU's cost of a recent frame, by part (none when the device cannot time itself).
+    pub gpu: Option<cscore::render::GpuTimes>,
 }
 
 pub struct Info {
@@ -65,6 +68,9 @@ pub struct Host {
     /// What the upscaler is doing now (shown by the game), and a mode the game asked for, applied before the next draw.
     pub upscaler: String,
     pub upscaler_request: Option<String>,
+    /// The same for HDR output.
+    pub hdr: String,
+    pub hdr_request: Option<bool>,
 }
 
 pub type HostRc = Rc<RefCell<Host>>;
@@ -73,7 +79,7 @@ impl Host {
     pub fn new(renderer: Rc<RefCell<Renderer>>, args: Vec<String>, info: Info) -> HostRc {
         Rc::new(RefCell::new(Host {
             renderer, frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
-            quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None,
+            quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None, hdr: String::new(), hdr_request: None,
         }))
     }
     pub fn now_ms(&self) -> f64 {
@@ -268,7 +274,10 @@ fn set_mouse_lock(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments,
 fn stats(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
     let s = host(scope).borrow().stats;
     let obj = v8::Object::new(scope);
-    for (name, v) in [("waitMs", s.wait_ms), ("jsMs", s.js_ms), ("nativeMs", s.native_ms)] {
+    let g = s.gpu.unwrap_or_default();
+    let known = if s.gpu.is_some() { 1.0 } else { 0.0 };
+    for (name, v) in [("waitMs", s.wait_ms), ("jsMs", s.js_ms), ("nativeMs", s.native_ms), ("gpuKnown", known),
+        ("gpuMs", g.total), ("gpuShadowMs", g.shadow), ("gpuMainMs", g.main), ("gpuUpscaleMs", g.upscale), ("gpuPostMs", g.post)] {
         let n = v8::Number::new(scope, v);
         set_val(scope, obj, name, n.into());
     }
@@ -307,6 +316,16 @@ fn set_upscaler(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _
 
 fn upscaler(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
     let s = host(scope).borrow().upscaler.clone();
+    rv.set(v8::String::new(scope, &s).unwrap().into());
+}
+
+fn set_hdr(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let on = args.get(0).boolean_value(scope);
+    host(scope).borrow_mut().hdr_request = Some(on);
+}
+
+fn hdr(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let s = host(scope).borrow().hdr.clone();
     rv.set(v8::String::new(scope, &s).unwrap().into());
 }
 
@@ -419,6 +438,8 @@ impl Js {
             set_fn(scope, core, "quit", quit);
             set_fn(scope, core, "setUpscaler", set_upscaler);
             set_fn(scope, core, "upscaler", upscaler);
+            set_fn(scope, core, "setHdr", set_hdr);
+            set_fn(scope, core, "hdr", hdr);
             let args: Vec<String> = host_rc.borrow().args.clone();
             let vals: Vec<v8::Local<v8::Value>> = args.iter().map(|a| v8::String::new(scope, a).unwrap().into()).collect();
             let arr = v8::Array::new_with_elements(scope, &vals);

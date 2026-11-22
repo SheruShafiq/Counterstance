@@ -21,6 +21,7 @@ struct Frame {
   proj_jittered: mat4x4f,
   prev_view_proj: mat4x4f,
   sizes: vec4f,
+  output: vec4f, // x = HDR on, y = paper white in scRGB units (80 nits each), z = peak brightness over paper white
 };
 struct Object { model: mat4x4f, prev_model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32, id: u32, p0: u32, p1: u32, p2: u32 };
 struct Material { color: vec4f, params: vec4f, checker_b: vec4f, extra: vec4f };
@@ -206,8 +207,22 @@ fn agx(color_in: vec3f, exposure: f32) -> vec3f {
   return clamp(rec2020_to_srgb * c, vec3f(0.0), vec3f(1.0));
 }
 
+// HDR output: linear up to a knee, then a smooth shoulder up to the display's peak, on the brightest channel so hues hold.
+// In paper-white units (1.0 = the white of the desktop); the result is scaled to scRGB by the caller.
+fn hdr_shoulder(c: vec3f, peak: f32) -> vec3f {
+  let m = max(max(c.r, c.g), c.b);
+  if (m <= 0.0) { return vec3f(0.0); }
+  let knee = 0.6 * peak;
+  var mapped = m;
+  if (m > knee) { mapped = knee + (peak - knee) * (1.0 - exp(-(m - knee) / (peak - knee))); }
+  return c * (mapped / m);
+}
+
 @fragment fn fs_tonemap(in: FsOut) -> @location(0) vec4f {
   let c = textureSampleLevel(hdr_tex, hdr_sampler, in.uv, 0.0).rgb;
+  if (frame.output.x > 0.5) {
+    return vec4f(hdr_shoulder(c * frame.cam_pos_exposure.w, frame.output.z) * frame.output.y, 1.0);
+  }
   if (frame.background_tonemap.w > 0.5) { return vec4f(agx(c, frame.cam_pos_exposure.w), 1.0); }
   return vec4f(clamp(c * frame.cam_pos_exposure.w, vec3f(0.0), vec3f(1.0)), 1.0);
 }
@@ -226,5 +241,7 @@ struct OOut { @builtin(position) clip: vec4f, @location(0) uv: vec2f, @location(
 @fragment fn fs_overlay(in: OOut) -> @location(0) vec4f {
   let m = materials[objects[in.inst].material];
   // always sampled (an overlay without a map has a white texture bound): WGSL allows textureSample only in uniform control flow
-  return m.color * textureSample(overlay_tex, overlay_sampler, in.uv);
+  let c = m.color * textureSample(overlay_tex, overlay_sampler, in.uv);
+  // on an HDR surface the readout sits at paper white, like the desktop's own white
+  return vec4f(c.rgb * select(1.0, frame.output.y, frame.output.x > 0.5), c.a);
 }

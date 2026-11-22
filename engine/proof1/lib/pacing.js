@@ -6,6 +6,7 @@ export function createPacing({ capacity = 1 << 15 } = {}) {
   const work = new Float64Array(capacity); // ms of JavaScript the frame took (scene update + render submission)
   const wait = new Float64Array(capacity); // ms the host spent waiting for the swap chain to hand over the next image
   const native = new Float64Array(capacity); // ms a native renderer spent on the CPU drawing the frame (the engine core)
+  const gpu = new Float64Array(capacity); // ms the GPU took for a recent frame, where the host can time it
   let n = 0, last = -1, recording = false;
   const recent = new Float64Array(240); // the last 240 intervals, for the live graph
   let recentHead = 0, recentCount = 0;
@@ -16,22 +17,22 @@ export function createPacing({ capacity = 1 << 15 } = {}) {
     recent, get recentHead() { return recentHead; }, get recentCount() { return recentCount; },
     start() { recording = true; n = 0; },
     stop() { recording = false; },
-    frame(now, workMs, waitMs = 0, nativeMs = 0) {
+    frame(now, workMs, waitMs = 0, nativeMs = 0, gpuMs = 0) {
       if (last >= 0) {
         const dt = now - last;
         recent[recentHead] = dt; recentHead = (recentHead + 1) % recent.length; recentCount = Math.min(recentCount + 1, recent.length);
-        if (recording && n < capacity) { intervals[n] = dt; work[n] = workMs; wait[n] = waitMs; native[n] = nativeMs; n++; }
+        if (recording && n < capacity) { intervals[n] = dt; work[n] = workMs; wait[n] = waitMs; native[n] = nativeMs; gpu[n] = gpuMs; n++; }
       }
       last = now;
     },
-    stats(refreshHz) { return summarise(intervals.subarray(0, n), work.subarray(0, n), refreshHz, wait.subarray(0, n), native.subarray(0, n)); },
+    stats(refreshHz) { return summarise(intervals.subarray(0, n), work.subarray(0, n), refreshHz, wait.subarray(0, n), native.subarray(0, n), gpu.subarray(0, n)); },
     raw() { return { intervals: Array.from(intervals.subarray(0, n), round3), work: Array.from(work.subarray(0, n), round3), wait: Array.from(wait.subarray(0, n), round3) }; },
   };
 }
 
 const round3 = (x) => Math.round(x * 1000) / 1000;
 
-export function summarise(iv, wk, refreshHz, wt = new Float64Array(0), nt = new Float64Array(0)) {
+export function summarise(iv, wk, refreshHz, wt = new Float64Array(0), nt = new Float64Array(0), gt = new Float64Array(0)) {
   const n = iv.length;
   if (!n) return null;
   const s = Float64Array.from(iv).sort();
@@ -49,6 +50,7 @@ export function summarise(iv, wk, refreshHz, wt = new Float64Array(0), nt = new 
   const ws = Float64Array.from(wk).sort();
   let tsum = 0; for (let i = 0; i < wt.length; i++) tsum += wt[i];
   let nsum = 0; for (let i = 0; i < nt.length; i++) nsum += nt[i];
+  let gsum = 0, gmax = 0; for (let i = 0; i < gt.length; i++) { gsum += gt[i]; if (gt[i] > gmax) gmax = gt[i]; }
   return {
     frames: n, seconds: round3(sum / 1000), fps: round3(1000 / mean),
     meanMs: round3(mean), medianMs: round3(median), p95Ms: round3(q(0.95)), p99Ms: round3(q(0.99)), maxMs: round3(s[n - 1]),
@@ -58,5 +60,6 @@ export function summarise(iv, wk, refreshHz, wt = new Float64Array(0), nt = new 
     workMeanMs: round3(wsum / Math.max(1, wk.length)), workP99Ms: round3(ws.length ? ws[Math.min(ws.length - 1, Math.floor(0.99 * ws.length))] : 0), workMaxMs: round3(wmax),
     waitMeanMs: round3(tsum / Math.max(1, wt.length)),
     nativeMeanMs: round3(nsum / Math.max(1, nt.length)),
+    gpuMeanMs: round3(gsum / Math.max(1, gt.length)), gpuMaxMs: round3(gmax),
   };
 }
