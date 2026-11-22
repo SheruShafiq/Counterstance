@@ -94,11 +94,21 @@ because bounced light barely shows off a near-black floor. This sitting, over 15
 without: the streamed display). Every switch (L, G, R, U) ran by script without an error. `--rt=raw` shows all the rays before
 denoising; `--light=off` and `--reflections=off` start without them, and the measuring script passes these on.
 
+**The club in our core** (the owner's ask, 2026-11-22; `engine/club`): `node club/capture.mjs` captures the game's club at one
+moment, as the game (webgpu branch, unpacked in `engine/.hosts/game-webgpu`) builds and draws it: 4,064 objects, 422k triangles,
+239 lights, its signs, its dance floor's glow, camera, fog, bloom, exposure and haze. `cs-core.exe main.js` in `engine/club`
+draws it again through the same three.js bridge (`--still` at the game's camera, otherwise fly), with ray-traced shadows from
+every light, bounce light and reflections under Ray Reconstruction, the game's tone curve and bloom. New in the core for it: any
+number of lights with spot cones, materials that glow, signs (glowing pictures with alpha), exponential fog, bloom, the game's
+tone curve, a depth pre-pass (each pixel shaded once), and **the haze**: the air marched at a quarter of the output size, gathering
+the spots' beams with the shadows of the people standing in them (a ray per beam per step) and the room's glow, added before
+bloom, as the game does (`renderer.haze` on the bridge; `--air=0` clears it). At Ray Reconstruction Quality it holds 120 frames/s,
+GPU about 3.4 ms a frame (the haze 0.3 of it). The beams are stronger and more of them show than in the game, whose 12 steps
+run over the whole box of air and so miss most of a thin beam; ours stop at the first surface.
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
-1. The game's club corner drawn by our core, beside three.js's: the decisive test of the engine ("until ours draws the club
-   better"). What the bridge still lacks gets built as the club needs it: glowing surfaces that light the room (neon), texture
-   maps, skinned characters. Or
+1. The owner's verdict on the club beside the game, then what it lacks: texture maps, skinned characters, the moving show. Or
 2. the game's menus and sound in the core's world, which decides how the real game moves over and how much of the browser the core
    has to replace.
 

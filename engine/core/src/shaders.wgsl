@@ -1,23 +1,26 @@
 // The core's shaders. Lighting follows three.js's physical model (its GGX, Smith-correlated visibility, Schlick Fresnel, light
-// falloff, hemisphere light and AgX), so a scene looks the same here as under three.js's WebGPU renderer.
+// falloff, spot cones, hemisphere light and AgX), so a scene looks the same here as under three.js's WebGPU renderer.
 
-struct PointLight { pos_range: vec4f, color_decay: vec4f };
 struct Frame {
   view: mat4x4f,
   proj: mat4x4f,
   shadow_vp: mat4x4f,
   cam_pos_exposure: vec4f,
-  background_tonemap: vec4f,
+  background_tonemap: vec4f, // rgb = the background, w = tone mapping: 0 none, 1 AgX, 2 the game's (ACES on the brightest channel)
   fog_color_near: vec4f,
-  misc: vec4f,          // fog far (0 = no fog), shadow bias, shadows on, point light count
+  misc: vec4f,          // fog far (0 = no linear fog), shadow bias, shadows on, light count
   hemi_sky: vec4f,      // rgb = colour x intensity, w = present
   hemi_ground: vec4f,
   hemi_dir: vec4f,
-  dir_dir: vec4f,       // xyz = towards the light, w = present
+  dir_dir: vec4f,       // xyz = towards the sun, w = present
   dir_color: vec4f,     // rgb = colour x intensity, w = casts a shadow
-  points: array<PointLight, 8>,
-  sun_size: vec4f,                // x = the sun's angular radius in radians (its disk, for soft ray-traced shadows)
-  point_radius: array<vec4f, 2>,  // point light i's radius in metres is point_radius[i / 4][i % 4]
+  extra: vec4f,         // x = the sun's angular radius (radians), y = exponential fog's density (0 = none), z = bloom's strength,
+                        // w = bloom's threshold (in the scene's light, before exposure)
+  haze: vec4f,          // the place's haze: x = density (0 = clear air), y = steps a pixel
+  haze_glow: vec4f,     // rgb = the light the haze gives everywhere (the room's average light, already times its density)
+  haze_min: vec4f,      // xyz = the corners of the box of air
+  haze_max: vec4f,
+  reserved: array<vec4f, 14>,
   // filled by the core, not the game: the projection with this frame's sub-pixel jitter (the scene only), last frame's
   // view-projection (for motion vectors), and the render and output sizes
   proj_jittered: mat4x4f,
@@ -26,25 +29,37 @@ struct Frame {
   output: vec4f, // x = HDR on, y = paper white in scRGB units (80 nits each), z = peak over paper white,
                  // w = ray-traced reflections: 0 off, 1 sharp, 2 glossy (see shaders_rt.wgsl)
   rt: vec4f,     // x = this frame's number (for random numbers that change every frame),
-                 // y = ray-traced light: 0 off, 1 hard shadows, 2 soft shadows and bounce light (see shaders_rt.wgsl)
+                 // y = ray-traced light: 0 off, 1 hard shadows, 2 soft shadows and bounce light (see shaders_rt.wgsl),
+                 // z = 1 when bounce rays take up the light glowing surfaces give off,
+                 // w = how many of the lights are spots (they come first in the light buffer; the haze gathers only them)
 };
-struct Object { model: mat4x4f, prev_model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32, id: u32, p0: u32, p1: u32, p2: u32 };
-struct Material { color: vec4f, params: vec4f, checker_b: vec4f, extra: vec4f };
-// params: roughness, metalness, kind (0 lit, 1 unlit), flags (16 checker, 32 has a map)
+// an object: where it is now and was last frame, its mesh and material, and its own colour (three.js's instance colour)
+struct Object { model: mat4x4f, prev_model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32, id: u32, t0: f32, t1: f32, t2: f32 };
+struct Material { color: vec4f, params: vec4f, checker_b: vec4f, extra: vec4f, emissive: vec4f };
+// params: roughness, metalness, kind (0 lit, 1 the readout, 2 see-through), flags (16 checker, 32 has a map); emissive: the light it
+// gives off itself (rgb), in the scene's units
+// a lamp or a spot: position and reach (0 = endless), colour x intensity and decay, a spot's direction and the cosine of its outer
+// edge, the cosine of its inner edge, its radius (for soft shadows) and its kind (0 a lamp, 1 a spot)
+struct Light { pos_range: vec4f, color_decay: vec4f, dir_cos: vec4f, cone: vec4f };
 
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(1) var<storage, read> objects: array<Object>;
 @group(0) @binding(2) var<storage, read> materials: array<Material>;
+@group(0) @binding(3) var<storage, read> lights: array<Light>;
 @group(1) @binding(0) var shadow_map: texture_depth_2d;
 @group(1) @binding(1) var shadow_sampler: sampler_comparison;
 @group(2) @binding(0) var overlay_tex: texture_2d<f32>;
 @group(2) @binding(1) var overlay_sampler: sampler;
 @group(3) @binding(0) var hdr_tex: texture_2d<f32>;
 @group(3) @binding(1) var hdr_sampler: sampler;
+@group(3) @binding(2) var bloom_tex: texture_2d<f32>;
+@group(3) @binding(4) var haze_tex: texture_2d<f32>; // the haze, finished (for bloom's first level and tone mapping)
 
 const PI = 3.141592653589793;
 
 struct VIn { @location(0) pos: vec3f, @location(1) normal: vec3f, @location(2) uv: vec2f };
+
+fn tint_of(o: Object) -> vec3f { return vec3f(o.t0, o.t1, o.t2); }
 
 // ---- shadow map: depth from the sun ----------------------------------------------------------------------------------------
 @vertex fn vs_shadow(v: VIn, @builtin(instance_index) i: u32) -> @builtin(position) vec4f {
@@ -53,7 +68,7 @@ struct VIn { @location(0) pos: vec3f, @location(1) normal: vec3f, @location(2) u
 
 // ---- lit surfaces -------------------------------------------------------------------------------------------------------------
 struct VOut {
-  @builtin(position) clip: vec4f,
+  @builtin(position) @invariant clip: vec4f, // (invariant: the depth pre-pass and the lit pass must agree to the bit)
   @location(0) world: vec3f,
   @location(1) normal: vec3f,
   @location(2) uv: vec2f,
@@ -72,7 +87,7 @@ struct VOut {
   out.curr = frame.proj * view;
   out.prev = frame.prev_view_proj * (o.prev_model * vec4f(v.pos, 1.0));
   out.world = world.xyz;
-  out.normal = (o.model * vec4f(v.normal, 0.0)).xyz; // uniform scale, as in this scene
+  out.normal = (o.model * vec4f(v.normal, 0.0)).xyz; // uniform scale, or nearly: the normal is normalized where it is used
   out.uv = v.uv;
   out.inst = i;
   out.view_depth = -view.z;
@@ -170,19 +185,31 @@ fn sun_irradiance(s: Surface) -> vec3f {
   return clamp(dot(s.n, normalize(frame.dir_dir.xyz)), 0.0, 1.0) * frame.dir_color.rgb;
 }
 
-// Point light i seen from a point: the direction to it, how far it is, and its colour after three.js's falloff.
-struct Lamp { l: vec3f, dist: f32, color: vec3f };
+// Whether light i can reach a point at all (inside its reach, when it has one): a cheap test before the full falloff, so a place
+// with hundreds of lamps pays only for the few near each point.
+fn in_reach(i: u32, pos: vec3f) -> bool {
+  let p = lights[i];
+  let d = p.pos_range.xyz - pos;
+  return p.pos_range.w <= 0.0 || dot(d, d) < p.pos_range.w * p.pos_range.w;
+}
+
+// Light i seen from a point: the direction to it, how far it is, its colour after three.js's falloff (and a spot's cone), and
+// its radius.
+struct Lamp { l: vec3f, dist: f32, color: vec3f, radius: f32 };
 
 fn lamp(i: u32, pos: vec3f) -> Lamp {
-  let p = frame.points[i];
+  let p = lights[i];
   let d = p.pos_range.xyz - pos;
   let dist = max(length(d), 1e-4);
+  let l = d / dist;
   var falloff = 1.0 / max(pow(dist, p.color_decay.w), 0.01);
   if (p.pos_range.w > 0.0) {
     let w = clamp(1.0 - pow(dist / p.pos_range.w, 4.0), 0.0, 1.0);
     falloff *= w * w;
   }
-  return Lamp(d / dist, dist, p.color_decay.rgb * falloff);
+  // a spot's cone, as three.js has it: full inside the inner edge, fading to nothing at the outer one
+  if (p.cone.z > 0.5) { falloff *= smoothstep(p.dir_cos.w, p.cone.x, dot(-l, p.dir_cos.xyz)); }
+  return Lamp(l, dist, p.color_decay.rgb * falloff, p.cone.y);
 }
 
 // The sky's light on a surface's diffuse colour (three.js's hemisphere light), as if nothing were in the way.
@@ -192,8 +219,9 @@ fn sky_light(s: Surface) -> vec3f {
   return mix(frame.hemi_ground.rgb, frame.hemi_sky.rgb, w) * s.diffuse / PI;
 }
 
-// The light leaving a surface point towards `v`: the sun (with its shadow map), the lamps and the sky. The lit pass uses it, and
-// so does whatever a reflection or bounce ray hits (shaders_rt.wgsl), so a reflected thing is lit as it is when seen directly.
+// The light leaving a surface point towards `v`: the sun (with its shadow map), every lamp and spot (unshadowed), and the sky. The
+// lit pass uses it, and so does whatever a reflection or bounce ray hits (shaders_rt.wgsl), so a reflected thing is lit as it is
+// when seen directly.
 fn shade(world: vec3f, n: vec3f, v: vec3f, base: vec3f, roughness: f32, metalness: f32, receives_shadow: bool) -> vec3f {
   let s = surface_at(world, n, v, base, roughness, metalness);
   var c = vec3f(0.0);
@@ -204,13 +232,20 @@ fn shade(world: vec3f, n: vec3f, v: vec3f, base: vec3f, roughness: f32, metalnes
   }
   let count = u32(frame.misc.w);
   for (var i = 0u; i < count; i++) {
+    if (!in_reach(i, world)) { continue; }
     let p = lamp(i, world);
-    c += lit_by(s, p.l, clamp(dot(n, p.l), 0.0, 1.0) * p.color);
+    let e = clamp(dot(n, p.l), 0.0, 1.0) * p.color;
+    if (any(e > vec3f(0.0))) { c += lit_by(s, p.l, e); }
   }
   return c + sky_light(s);
 }
 
+// The scene's fog over a distance: three.js's exponential-squared fog when it has a density, its linear fog when it has a far edge.
 fn fog(color: vec3f, distance: f32) -> vec3f {
+  if (frame.extra.y > 0.0) {
+    let d = frame.extra.y * distance;
+    return mix(color, frame.fog_color_near.rgb, 1.0 - exp(-d * d));
+  }
   if (frame.misc.x > 0.0) { return mix(color, frame.fog_color_near.rgb, smoothstep(frame.fog_color_near.w, frame.misc.x, distance)); }
   return color;
 }
@@ -225,11 +260,21 @@ fn motion_of(curr: vec4f, prev: vec4f) -> vec2f {
   let m = materials[o.material];
   let n = normalize(in.normal);
   let v = normalize(frame.cam_pos_exposure.xyz - in.world);
-  let color = shade(in.world, n, v, material_base(m, in.uv), m.params.x, m.params.y, (o.flags & 2u) != 0u);
+  let tint = tint_of(o);
+  let color = shade(in.world, n, v, material_base(m, in.uv) * tint, m.params.x, m.params.y, (o.flags & 2u) != 0u) + m.emissive.rgb * tint;
   return StandardOut(vec4f(fog(color, in.view_depth), m.color.a), motion_of(in.curr, in.prev));
 }
 
-// ---- tone mapping: the whole HDR picture to the screen ------------------------------------------------------------------------
+// A see-through thing (a sign): the light its picture gives off, with the picture's alpha, blended over the scene (premultiplied).
+@fragment fn fs_see_through(in: VOut) -> @location(0) vec4f {
+  let o = objects[in.inst];
+  let m = materials[o.material];
+  let t = textureSample(overlay_tex, overlay_sampler, in.uv);
+  let a = t.a * m.color.a;
+  return vec4f(fog(m.emissive.rgb * tint_of(o) * t.rgb, in.view_depth) * a, a);
+}
+
+// ---- bloom: light past the threshold, spread wide ----------------------------------------------------------------------------
 struct FsOut { @builtin(position) clip: vec4f, @location(0) uv: vec2f };
 
 @vertex fn vs_fullscreen(@builtin(vertex_index) i: u32) -> FsOut {
@@ -240,6 +285,124 @@ struct FsOut { @builtin(position) clip: vec4f, @location(0) uv: vec2f };
   return o;
 }
 
+fn tap(uv: vec2f, t: vec2f, dx: f32, dy: f32) -> vec3f {
+  return min(textureSampleLevel(hdr_tex, hdr_sampler, uv + vec2f(dx, dy) * t, 0.0).rgb, vec3f(6e4)); // (nothing past a half float)
+}
+
+// thirteen taps, weighted so a bright speck does not flicker as it moves (Jimenez's "Next Generation Post Processing in Call of
+// Duty: Advanced Warfare", 2014): the source halved into this level
+fn down13(uv: vec2f) -> vec3f {
+  let t = 1.0 / vec2f(textureDimensions(hdr_tex));
+  let a = tap(uv, t, -2.0, -2.0); let b = tap(uv, t, 0.0, -2.0); let c = tap(uv, t, 2.0, -2.0);
+  let d = tap(uv, t, -1.0, -1.0); let e = tap(uv, t, 1.0, -1.0);
+  let f = tap(uv, t, -2.0, 0.0); let g = tap(uv, t, 0.0, 0.0); let h = tap(uv, t, 2.0, 0.0);
+  let i = tap(uv, t, -1.0, 1.0); let j = tap(uv, t, 1.0, 1.0);
+  let k = tap(uv, t, -2.0, 2.0); let l = tap(uv, t, 0.0, 2.0); let m = tap(uv, t, 2.0, 2.0);
+  return (d + e + i + j) * 0.125 + (a + c + k + m) * 0.03125 + (b + f + h + l) * 0.0625 + g * 0.125;
+}
+
+// the first level: only what is brighter than the threshold (a soft knee below it, so the edge does not shimmer)
+@fragment fn fs_bloom_first(in: FsOut) -> @location(0) vec4f {
+  let c = min(down13(in.uv) + haze_at(in.uv), vec3f(6e4));
+  let peak = max(c.r, max(c.g, c.b));
+  let t = max(frame.extra.w, 1e-4);
+  let knee = 0.25 * t;
+  let soft = clamp(peak - t + knee, 0.0, 2.0 * knee);
+  let w = max(soft * soft / (4.0 * knee), peak - t) / max(peak, 1e-5);
+  return vec4f(c * max(w, 0.0), 1.0);
+}
+
+@fragment fn fs_bloom_down(in: FsOut) -> @location(0) vec4f {
+  return vec4f(down13(in.uv), 1.0);
+}
+
+// back up: a 3x3 tent of the smaller level, added to the larger one
+@fragment fn fs_bloom_up(in: FsOut) -> @location(0) vec4f {
+  let t = 1.0 / vec2f(textureDimensions(hdr_tex));
+  var c = tap(in.uv, t, 0.0, 0.0) * 4.0;
+  c += (tap(in.uv, t, -1.0, 0.0) + tap(in.uv, t, 1.0, 0.0) + tap(in.uv, t, 0.0, -1.0) + tap(in.uv, t, 0.0, 1.0)) * 2.0;
+  c += tap(in.uv, t, -1.0, -1.0) + tap(in.uv, t, 1.0, -1.0) + tap(in.uv, t, -1.0, 1.0) + tap(in.uv, t, 1.0, 1.0);
+  return vec4f(c / 16.0, 1.0);
+}
+
+// ---- haze: light the air scatters (a club's beams) ---------------------------------------------------------------------------
+// As the game draws it (js/webgpu/light.js haze, three.js's VolumetricLightingModel): from the eye to the first surface, inside the
+// box of air, a few steps; at each, the light every spot puts there (its falloff and cone, and with ray tracing the shadow of
+// whatever stands in its beam) times the density, plus the room's glow, dimmed by what the air already took on the way. Drawn at a
+// quarter of the output size, each pixel's steps offset by its own noise (no bands), then blurred; bloom's first level and tone
+// mapping add it to the scene. A spot's shadow comes from beam_visible: a ray in shaders_rt.wgsl, or nothing in the way without one.
+@group(3) @binding(3) var scene_depth: texture_depth_2d;
+
+fn interleaved_noise(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715)))); }
+
+@fragment fn fs_haze(in: FsOut) -> @location(0) vec4f {
+  // the view ray through this pixel, from the unjittered projection
+  let p = frame.proj;
+  let ndc = vec2f(in.uv.x * 2.0 - 1.0, 1.0 - in.uv.y * 2.0);
+  let dir_view = vec3f((ndc.x + p[2][0]) / p[0][0], (ndc.y + p[2][1]) / p[1][1], -1.0);
+  // how far the first surface is (the depth buffer is at the render size, a little jittered: the blur hides it)
+  let dims = vec2i(textureDimensions(scene_depth));
+  let z = textureLoad(scene_depth, clamp(vec2i(in.uv * vec2f(dims)), vec2i(0), dims - 1), 0);
+  let len = length(dir_view);
+  var t_scene = 1e4;
+  if (z < 1.0) { t_scene = p[3][2] / (z + p[2][2]) * len; }
+  let rot = mat3x3f(frame.view[0].xyz, frame.view[1].xyz, frame.view[2].xyz);
+  let rd = transpose(rot) * (dir_view / len);
+  let ro = frame.cam_pos_exposure.xyz;
+  // the stretch of the ray inside the box of air
+  let inv = 1.0 / select(rd, vec3f(1e-6), abs(rd) < vec3f(1e-6));
+  let ta = (frame.haze_min.xyz - ro) * inv;
+  let tb = (frame.haze_max.xyz - ro) * inv;
+  let lo = min(ta, tb);
+  let hi = max(ta, tb);
+  let a = max(max(max(lo.x, lo.y), lo.z), 0.0);
+  let b = min(min(min(hi.x, hi.y), hi.z), t_scene);
+  if (b <= a) { return vec4f(0.0, 0.0, 0.0, 1.0); }
+  let steps = max(u32(frame.haze.y), 1u);
+  let step = (b - a) / f32(steps);
+  var t = a + interleaved_noise(in.clip.xy) * step;
+  let spots = u32(frame.rt.w);
+  var gathered = vec3f(0.0);
+  var transmittance = vec3f(1.0);
+  for (var k = 0u; k < steps; k++) {
+    let pos = ro + rd * t;
+    var beams = vec3f(0.0);
+    for (var i = 0u; i < spots; i++) {
+      if (!in_reach(i, pos)) { continue; }
+      let l = lamp(i, pos);
+      if (all(l.color <= vec3f(0.0))) { continue; }
+      var seen = 1.0;
+      if (frame.rt.y > 0.5) { seen = beam_visible(pos, l.l, l.dist - 0.05); }
+      beams += l.color * seen;
+    }
+    beams *= frame.haze.x;
+    gathered += (beams + frame.haze_glow.rgb) * 0.01 * transmittance * step;
+    transmittance *= exp(-beams * 0.01 * step);
+    t += step;
+  }
+  return vec4f(gathered, 1.0);
+}
+
+// a Gaussian blur along one axis (sigma: three texels of the source)
+fn blur(uv: vec2f, axis: vec2f) -> vec3f {
+  let t = axis / vec2f(textureDimensions(hdr_tex));
+  var c = vec3f(0.0);
+  var w = 0.0;
+  for (var i = -6; i <= 6; i++) {
+    let x = f32(i);
+    let k = exp(-x * x / 18.0);
+    c += textureSampleLevel(hdr_tex, hdr_sampler, uv + t * x, 0.0).rgb * k;
+    w += k;
+  }
+  return c / w;
+}
+@fragment fn fs_blur_across(in: FsOut) -> @location(0) vec4f { return vec4f(blur(in.uv, vec2f(1.0, 0.0)), 1.0); }
+@fragment fn fs_blur_down(in: FsOut) -> @location(0) vec4f { return vec4f(blur(in.uv, vec2f(0.0, 1.0)), 1.0); }
+
+// the haze at a point of the picture (cleared to nothing in clear air)
+fn haze_at(uv: vec2f) -> vec3f { return textureSampleLevel(haze_tex, hdr_sampler, uv, 0.0).rgb; }
+
+// ---- tone mapping: the whole HDR picture to the screen ------------------------------------------------------------------------
 fn agx_contrast(x: vec3f) -> vec3f {
   let x2 = x * x;
   let x4 = x2 * x2;
@@ -261,6 +424,16 @@ fn agx(color_in: vec3f, exposure: f32) -> vec3f {
   return clamp(rec2020_to_srgb * c, vec3f(0.0), vec3f(1.0));
 }
 
+// The game's tone curve (js/webgpu/boot.js): Narkowicz's fit of ACES taken on the brightest channel, so a colour keeps its hue on
+// the way up (film's curve, channel by channel, turns a bright pink lavender), and a core far above white goes toward white.
+fn aces_fit(v: f32) -> f32 { return clamp(v * (2.51 * v + 0.03) / (v * (2.43 * v + 0.59) + 0.14), 0.0, 1.0); }
+fn tone_game(c: vec3f, exposure: f32) -> vec3f {
+  let x = c * exposure;
+  let peak = max(max(x.r, x.g), max(x.b, 1e-5));
+  let top = aces_fit(peak);
+  return mix(x * (top / peak), vec3f(top), smoothstep(2.0, 14.0, peak) * 0.65);
+}
+
 // HDR output: linear up to a knee, then a smooth shoulder up to the display's peak, on the brightest channel so hues hold.
 // In paper-white units (1.0 = the white of the desktop); the result is scaled to scRGB by the caller.
 fn hdr_shoulder(c: vec3f, peak: f32) -> vec3f {
@@ -273,12 +446,17 @@ fn hdr_shoulder(c: vec3f, peak: f32) -> vec3f {
 }
 
 @fragment fn fs_tonemap(in: FsOut) -> @location(0) vec4f {
-  let c = textureSampleLevel(hdr_tex, hdr_sampler, in.uv, 0.0).rgb;
+  var c = textureSampleLevel(hdr_tex, hdr_sampler, in.uv, 0.0).rgb + haze_at(in.uv);
+  // bloom's levels, gathered: each was added with weight one, so their mean share (three's bloom, 0.6 a level) times its strength
+  if (frame.extra.z > 0.0) { c += textureSampleLevel(bloom_tex, hdr_sampler, in.uv, 0.0).rgb * frame.extra.z * 0.6; }
+  let exposure = frame.cam_pos_exposure.w;
   if (frame.output.x > 0.5) {
-    return vec4f(hdr_shoulder(c * frame.cam_pos_exposure.w, frame.output.z) * frame.output.y, 1.0);
+    return vec4f(hdr_shoulder(c * exposure, frame.output.z) * frame.output.y, 1.0);
   }
-  if (frame.background_tonemap.w > 0.5) { return vec4f(agx(c, frame.cam_pos_exposure.w), 1.0); }
-  return vec4f(clamp(c * frame.cam_pos_exposure.w, vec3f(0.0), vec3f(1.0)), 1.0);
+  let tone = frame.background_tonemap.w;
+  if (tone > 1.5) { return vec4f(tone_game(c, exposure), 1.0); }
+  if (tone > 0.5) { return vec4f(agx(c, exposure), 1.0); }
+  return vec4f(clamp(c * exposure, vec3f(0.0), vec3f(1.0)), 1.0);
 }
 
 // ---- overlays: unlit quads drawn after tone mapping (the readout) ------------------------------------------------------------

@@ -11,3 +11,4 @@ proof1/hosts/electrobun/artifacts/
 core/target/
 # the browser build of the core
 core/pkg/
+club/captures/

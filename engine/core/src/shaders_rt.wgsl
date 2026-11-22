@@ -6,11 +6,13 @@
 //   reflections (frame.output.w)  1 sharp: a mirror ray on smooth surfaces, fading out as they roughen
 //                                 2 glossy: on every surface, a ray drawn from its own GGX lobe, so rough metal blurs what it
 //                                   reflects as real metal does
-//   light (frame.rt.y)            1 hard shadows: a ray to the sun and to each lamp's centre; the sky's light stays flat
-//                                 2 soft shadows and bounce light: rays to a random point on the sun's disk and on each lamp's
-//                                   sphere, so shadows blur with distance from what casts them, and one ray in a cosine-weighted
-//                                   direction whose hit lights the surface's diffuse colour (or the sky, where it escapes):
-//                                   corners darken and lit colours spill onto their neighbours
+//   light (frame.rt.y)            1 hard shadows: a ray to the sun and to each of the four lamps that light a point most (the rest
+//                                   unshadowed); the sky's light stays flat
+//                                 2 soft shadows and bounce light: a ray to a random point on the sun's disk, and one to a random
+//                                   point on one lamp chosen in proportion to its light (so every lamp of hundreds casts its
+//                                   shadow, at the cost of one ray), and one ray in a cosine-weighted direction whose hit lights the
+//                                   surface's diffuse colour (or the sky, where it escapes): corners darken and lit colours spill
+//                                   onto their neighbours; with frame.rt.z the light glowing surfaces give off is taken up too
 // Whatever a reflection or bounce ray hits is shaded by the same shade() as the lit pass, from that triangle's own normal and
 // texture coordinate (with the sun's shadow map), so a thing seen in a reflection is lit as it is seen directly.
 
@@ -33,8 +35,10 @@ const LIFT = 0.01;
 fn rt_normal(i: u32) -> vec3f { let b = i * 8u + 3u; return vec3f(rt_vertices[b], rt_vertices[b + 1u], rt_vertices[b + 2u]); }
 fn rt_uv(i: u32) -> vec2f { let b = i * 8u + 6u; return vec2f(rt_vertices[b], rt_vertices[b + 1u]); }
 
+fn luminance(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
+
 // What a ray hit, ready to shade.
-struct Hit { found: bool, t: f32, pos: vec3f, n: vec3f, base: vec3f, roughness: f32, metalness: f32, receives_shadow: bool };
+struct Hit { found: bool, t: f32, pos: vec3f, n: vec3f, base: vec3f, roughness: f32, metalness: f32, receives_shadow: bool, emission: vec3f };
 
 fn trace(origin: vec3f, dir: vec3f) -> Hit {
   var rq: ray_query;
@@ -56,14 +60,16 @@ fn trace(origin: vec3f, dir: vec3f) -> Hit {
   var n = normalize((o.model * vec4f(n_obj, 0.0)).xyz);
   if (dot(n, dir) > 0.0) { n = -n; } // the side the ray sees
   let m = materials[o.material];
+  let tint = tint_of(o);
   h.found = true;
   h.t = hit.t;
   h.pos = origin + dir * hit.t;
   h.n = n;
-  h.base = material_base(m, uv);
+  h.base = material_base(m, uv) * tint;
   h.roughness = m.params.x;
   h.metalness = m.params.y;
   h.receives_shadow = (o.flags & 2u) != 0u;
+  h.emission = m.emissive.rgb * tint;
   return h;
 }
 
@@ -75,12 +81,15 @@ fn visible(origin: vec3f, dir: vec3f, t_max: f32) -> f32 {
   return select(0.0, 1.0, rayQueryGetCommittedIntersection(&rq).kind == RAY_QUERY_INTERSECTION_NONE);
 }
 
-// The light coming back along a reflection ray (rgb) and how far it went (a): the surface it hits, fogged over the distance,
-// or the scene's background.
+// whether a spot's beam reaches a point in the air (the haze, shaders.wgsl)
+fn beam_visible(origin: vec3f, dir: vec3f, t_max: f32) -> f32 { return visible(origin, dir, t_max); }
+
+// The light coming back along a reflection ray (rgb) and how far it went (a): the surface it hits (lit, and its own glow), fogged
+// over the distance, or the scene's background.
 fn trace_reflection(origin: vec3f, dir: vec3f) -> vec4f {
   let h = trace(origin, dir);
   if (!h.found) { return vec4f(frame.background_tonemap.rgb, NO_HIT); }
-  return vec4f(fog(shade(h.pos, h.n, -dir, h.base, h.roughness, h.metalness, h.receives_shadow), h.t), h.t);
+  return vec4f(fog(shade(h.pos, h.n, -dir, h.base, h.roughness, h.metalness, h.receives_shadow) + h.emission, h.t), h.t);
 }
 
 // The sky's radiance in a direction: three.js's hemisphere light as its sky colour above the horizon and its ground colour below,
@@ -100,8 +109,8 @@ fn pcg4d(seed: vec4u) -> vec4u {
   return v;
 }
 
-// Random numbers in [0, 1) for this pixel and frame; each effect draws from its own stream (0 reflection, 1 bounce, 2 the sun,
-// 3 and up the lamps), so no two use the same numbers.
+// Random numbers in [0, 1) for this pixel and frame; each use draws from its own stream (0 reflection, 1 bounce, 2 the sun, 3 the
+// choice of lamp, 4 the point on it), so no two use the same numbers.
 fn random4(pixel: vec2u, stream: u32) -> vec4f {
   return vec4f(pcg4d(vec4u(pixel, u32(frame.rt.x), stream)) >> vec4u(8u)) / 16777216.0;
 }
@@ -142,9 +151,18 @@ fn sample_cosine(n: vec3f, u: vec2f) -> vec3f {
   return basis(n) * vec3f(r * cos(phi), r * sin(phi), sqrt(max(0.0, 1.0 - u.x)));
 }
 
-// Direct light with ray-traced shadows: the sun and every lamp, each with a ray that says whether it reaches the surface. The
-// light's own direction shades the surface; with `soft` the shadow ray aims at a random point on the sun's disk or the lamp's
-// sphere instead of its centre, so shadows are sharp where things touch and blur with distance.
+// The ray towards light i from `origin`: at its centre, or (soft) at a random point on its sphere; and how far to look.
+fn lamp_ray(p: Lamp, soft: bool, pixel: vec2u) -> vec4f {
+  var dir = p.l;
+  if (soft && p.radius > 0.0 && p.dist > p.radius) {
+    let sin_max = p.radius / p.dist;
+    dir = sample_cone(p.l, sqrt(1.0 - sin_max * sin_max), random4(pixel, 4u).xy);
+  }
+  return vec4f(dir, max(p.dist - p.radius, 0.001));
+}
+
+// Direct light with ray-traced shadows: the sun, and every lamp and spot. Each light's own direction shades the surface; the rays
+// only say how much of it gets there.
 fn direct_traced(s: Surface, receives_shadow: bool, soft: bool, pixel: vec2u) -> vec3f {
   var c = vec3f(0.0);
   let origin = s.pos + s.n * LIFT;
@@ -155,40 +173,87 @@ fn direct_traced(s: Surface, receives_shadow: bool, soft: bool, pixel: vec2u) ->
       var vis = 1.0;
       if (receives_shadow) {
         var dir = l;
-        if (soft && frame.sun_size.x > 0.0) { dir = sample_cone(l, cos(frame.sun_size.x), random4(pixel, 2u).xy); }
+        if (soft && frame.extra.x > 0.0) { dir = sample_cone(l, cos(frame.extra.x), random4(pixel, 2u).xy); }
         vis = visible(origin, dir, 1e4);
       }
       c += lit_by(s, l, e * vis);
     }
   }
   let count = u32(frame.misc.w);
+  if (!receives_shadow) {
+    for (var i = 0u; i < count; i++) {
+      if (!in_reach(i, s.pos)) { continue; }
+      let p = lamp(i, s.pos);
+      let e = clamp(dot(s.n, p.l), 0.0, 1.0) * p.color;
+      if (any(e > vec3f(0.0))) { c += lit_by(s, p.l, e); }
+    }
+    return c;
+  }
+  if (soft) {
+    // Every lamp's light as if nothing were in the way, and one lamp chosen in proportion to it (weighted reservoir sampling, one
+    // random number carried along): a ray to a random point on the chosen one says whether its light gets through, and its share
+    // of the whole is divided back out, so on average this is every lamp with its own soft shadow, at the cost of one ray.
+    var w_sum = 0.0;
+    var pick = 0u;
+    var pick_f = vec3f(0.0);
+    var pick_w = 0.0;
+    var u = random4(pixel, 3u).x;
+    for (var i = 0u; i < count; i++) {
+      if (!in_reach(i, s.pos)) { continue; }
+      let p = lamp(i, s.pos);
+      let e = clamp(dot(s.n, p.l), 0.0, 1.0) * p.color;
+      if (!any(e > vec3f(0.0))) { continue; } // facing away, or out of its reach
+      let f = lit_by(s, p.l, e);
+      let w = luminance(f);
+      if (w <= 0.0) { continue; }
+      w_sum += w;
+      let q = w / w_sum; // the chance this one takes the place of the one held
+      if (u < q) { pick = i; pick_f = f; pick_w = w; u = u / q; } else { u = (u - q) / (1.0 - q); }
+    }
+    if (w_sum > 0.0) {
+      let r = lamp_ray(lamp(pick, s.pos), true, pixel);
+      c += pick_f * (w_sum / pick_w) * visible(origin, r.xyz, r.w);
+    }
+    return c;
+  }
+  // hard: a ray each for the four lamps that light this point most; the others, each a small part of the light, unshadowed
+  var top_i = array<u32, 4>(0u, 0u, 0u, 0u);
+  var top_w = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
+  var top_f = array<vec3f, 4>(vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0));
   for (var i = 0u; i < count; i++) {
+    if (!in_reach(i, s.pos)) { continue; }
     let p = lamp(i, s.pos);
     let e = clamp(dot(s.n, p.l), 0.0, 1.0) * p.color;
-    if (!any(e > vec3f(0.0))) { continue; } // facing away, or out of the lamp's reach: no ray
-    var vis = 1.0;
-    if (receives_shadow) {
-      let r = frame.point_radius[i / 4u][i % 4u];
-      var dir = p.l;
-      if (soft && r > 0.0 && p.dist > r) {
-        let sin_max = r / p.dist;
-        dir = sample_cone(p.l, sqrt(1.0 - sin_max * sin_max), random4(pixel, 3u + i).xy);
+    if (!any(e > vec3f(0.0))) { continue; }
+    var f = lit_by(s, p.l, e);
+    var w = luminance(f);
+    var idx = i;
+    for (var k = 0u; k < 4u; k++) { // carried down the four, the weakest falls out
+      if (w > top_w[k]) {
+        let tw = top_w[k]; let tf = top_f[k]; let ti = top_i[k];
+        top_w[k] = w; top_f[k] = f; top_i[k] = idx;
+        w = tw; f = tf; idx = ti;
       }
-      vis = visible(origin, dir, max(p.dist - r, 0.001));
     }
-    c += lit_by(s, p.l, e * vis);
+    c += f; // what fell out
+  }
+  for (var k = 0u; k < 4u; k++) {
+    if (top_w[k] <= 0.0) { continue; }
+    let r = lamp_ray(lamp(top_i[k], s.pos), false, pixel);
+    c += top_f[k] * visible(origin, r.xyz, r.w);
   }
   return c;
 }
 
-// One bounce of light: a ray in a cosine-weighted direction, and whatever it hits, lit as the lit pass lights it, lights this
-// surface's diffuse colour (or the sky does, where the ray escapes). On average that is all the light arriving from around, in
-// place of the hemisphere light's flat glow.
+// One bounce of light: a ray in a cosine-weighted direction, and whatever it hits, lit as the lit pass lights it (and glowing, when
+// glowing surfaces light the room), lights this surface's diffuse colour (or the sky does, where the ray escapes). On average that
+// is all the light arriving from around, in place of the hemisphere light's flat glow.
 fn bounce_light(s: Surface, pixel: vec2u) -> vec3f {
   let dir = sample_cosine(s.n, random4(pixel, 1u).xy);
   let h = trace(s.pos + s.n * LIFT, dir);
   if (!h.found) { return s.diffuse * sky_radiance(dir); }
-  return s.diffuse * shade(h.pos, h.n, -dir, h.base, h.roughness, h.metalness, h.receives_shadow);
+  let glow = select(vec3f(0.0), h.emission, frame.rt.z > 0.5);
+  return s.diffuse * (shade(h.pos, h.n, -dir, h.base, h.roughness, h.metalness, h.receives_shadow) + glow);
 }
 
 // Everything the lit pass knows about a pixel: its light (reflection included), and the material and geometry a denoiser needs.
@@ -199,7 +264,8 @@ fn shade_rt(in: VOut) -> Shaded {
   let m = materials[o.material];
   let n = normalize(in.normal);
   let v = normalize(frame.cam_pos_exposure.xyz - in.world);
-  let base = material_base(m, in.uv);
+  let tint = tint_of(o);
+  let base = material_base(m, in.uv) * tint;
   let roughness = m.params.x;
   let metalness = m.params.y;
   let receives_shadow = (o.flags & 2u) != 0u;
@@ -215,6 +281,7 @@ fn shade_rt(in: VOut) -> Shaded {
   } else {
     color = shade(in.world, n, v, base, roughness, metalness, receives_shadow);
   }
+  color += m.emissive.rgb * tint;
 
   var hit_distance = 0.0; // no reflection ray: the reflection moves with the surface
   let origin = in.world + n * LIFT;

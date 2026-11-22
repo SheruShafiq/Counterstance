@@ -1,7 +1,10 @@
 //! The game's JavaScript runs here, in V8. It reaches the engine through one global object, `core`:
-//!   core.createMesh(positions, normals, uvs, indices) -> id      core.createMaterial(params16) -> id   core.updateMaterial(id, p)
+//!   core.createMesh(positions, normals, uvs, indices) -> id      core.createMaterial(params20) -> id   core.updateMaterial(id, p)
 //!   core.createTexture(w, h, rgba, srgb) -> id   core.updateTexture(id, rgba)
-//!   core.submit(frameBlock, objectCount)         once a frame: camera, lights and one record per object (see render.rs)
+//!   core.submit(frameBlock, objectCount)         once a frame: camera, sun, sky and one record per object (see render.rs)
+//!   core.submitLights(lightBlock, count)         once a frame: every lamp and spot, a record each (see js/three-bridge.js)
+//!   core.readFile(path) -> ArrayBuffer           a file's bytes, its path relative to where the core started
+//!   core.setEmissiveBounce(on)                   whether glowing surfaces light the room by bounce (off where lamps stand in for them)
 //!   core.setFrameCallback(fn)                    fn(nowMs) is called once a frame, after the next screen image is taken
 //!   core.now()  core.pollInput()  core.setMouseLock(on)  core.stats()  core.getInfo()  core.args  core.writeFile(path, text)  core.quit()
 //!   core.setUpscaler(mode: off, dlaa, quality, balanced, performance or ultra; rr-<mode> for Ray Reconstruction)   core.upscaler() -> what is on now
@@ -10,7 +13,7 @@
 //!   core.setRayTracedLight(on)   core.rayTracedLight() -> what ray-traced shadows and bounce light are doing
 //! plus console, performance.now, setTimeout/clearTimeout and queueMicrotask. ES modules load from files, relative imports only.
 
-use cscore::render::Renderer;
+use cscore::render::{Renderer, MATERIAL_FLOATS};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -142,10 +145,10 @@ fn indices(v: v8::Local<v8::Value>) -> Vec<u32> {
     }
 }
 
-fn params16(v: v8::Local<v8::Value>) -> [f32; 16] {
+fn material_params(v: v8::Local<v8::Value>) -> [f32; MATERIAL_FLOATS] {
     let p = f32s(v);
-    let mut out = [0f32; 16];
-    for (i, x) in p.iter().take(16).enumerate() { out[i] = *x; }
+    let mut out = [0f32; MATERIAL_FLOATS];
+    for (i, x) in p.iter().take(MATERIAL_FLOATS).enumerate() { out[i] = *x; }
     out
 }
 
@@ -193,13 +196,13 @@ fn create_mesh(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mu
 }
 
 fn create_material(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
-    let id = host(scope).borrow().renderer.borrow_mut().create_material(params16(args.get(0)));
+    let id = host(scope).borrow().renderer.borrow_mut().create_material(material_params(args.get(0)));
     rv.set(v8::Integer::new_from_unsigned(scope, id).into());
 }
 
 fn update_material(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
     let id = num(scope, args.get(0)) as u32;
-    host(scope).borrow().renderer.borrow_mut().update_material(id, params16(args.get(1)));
+    host(scope).borrow().renderer.borrow_mut().update_material(id, material_params(args.get(1)));
 }
 
 fn create_texture(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
@@ -286,7 +289,7 @@ fn stats(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv:
     let g = s.gpu.unwrap_or_default();
     let known = if s.gpu.is_some() { 1.0 } else { 0.0 };
     for (name, v) in [("waitMs", s.wait_ms), ("jsMs", s.js_ms), ("nativeMs", s.native_ms), ("gpuKnown", known),
-        ("gpuMs", g.total), ("gpuShadowMs", g.shadow), ("gpuMainMs", g.main), ("gpuUpscaleMs", g.upscale), ("gpuPostMs", g.post)] {
+        ("gpuMs", g.total), ("gpuShadowMs", g.shadow), ("gpuMainMs", g.main), ("gpuUpscaleMs", g.upscale), ("gpuHazeMs", g.haze), ("gpuBloomMs", g.bloom), ("gpuPostMs", g.post)] {
         let n = v8::Number::new(scope, v);
         set_val(scope, obj, name, n.into());
     }
@@ -308,6 +311,31 @@ fn info(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: 
         set_val(scope, obj, name, n.into());
     }
     rv.set(obj.into());
+}
+
+/// Whether bounce rays take up the light glowing surfaces give off (off for a scene whose lamps already stand in for its glow).
+fn set_emissive_bounce(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let on = args.get(0).boolean_value(scope);
+    host(scope).borrow().renderer.borrow_mut().emissive_bounce = on;
+}
+
+fn submit_lights(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let count = num(scope, args.get(1)) as usize;
+    let block = f32s(args.get(0));
+    host(scope).borrow().renderer.borrow_mut().submit_lights(&block, count);
+}
+
+/// A file's bytes as an ArrayBuffer (undefined when it cannot be read), its path relative to where the core was started.
+fn read_file(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let path = str_arg(scope, args.get(0));
+    match std::fs::read(&path) {
+        Ok(bytes) => {
+            let store = v8::ArrayBuffer::new_backing_store_from_vec(bytes).make_shared();
+            let buf = v8::ArrayBuffer::with_backing_store(scope, &store);
+            rv.set(buf.into());
+        }
+        Err(e) => { eprintln!("core.readFile({path}): {e}"); rv.set_undefined(); }
+    }
 }
 
 fn write_file(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
@@ -457,6 +485,9 @@ impl Js {
             set_fn(scope, core, "createTexture", create_texture);
             set_fn(scope, core, "updateTexture", update_texture);
             set_fn(scope, core, "submit", submit);
+            set_fn(scope, core, "submitLights", submit_lights);
+            set_fn(scope, core, "readFile", read_file);
+            set_fn(scope, core, "setEmissiveBounce", set_emissive_bounce);
             set_fn(scope, core, "setFrameCallback", set_frame_callback);
             set_fn(scope, core, "now", now);
             set_fn(scope, core, "pollInput", poll_input);

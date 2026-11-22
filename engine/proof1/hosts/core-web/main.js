@@ -23,6 +23,7 @@ const core = {
   createTexture: (w, h, data, srgb) => wasm.create_texture(w, h, data, !!srgb),
   updateTexture: (id, data) => wasm.update_texture(id, data),
   submit: (block, n) => wasm.submit(block, n),
+  submitLights: (block, n) => wasm.submit_lights(block, n),
   setFrameCallback: (fn) => { frameCb = fn; },
   now: () => performance.now(),
   stats: () => stats,

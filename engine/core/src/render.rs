@@ -1,14 +1,20 @@
-//! The renderer. It owns every GPU resource; the game's JavaScript only hands it meshes, materials and textures once, and one
-//! block of frame data per frame (camera, lights, and a 24-float record per object). Objects that share a mesh are drawn in one
-//! instanced call, so the cost of a frame does not grow with JavaScript calls.
+//! The renderer. It owns every GPU resource; the game's JavaScript only hands it meshes, materials and textures once, and per
+//! frame one block of numbers (camera, sun, sky and a 24-float record per object) and one of lights (any number of lamps and
+//! spots). Objects that share a mesh are drawn in one instanced call, so the cost of a frame does not grow with JavaScript calls.
 //!
 //! The scene renders at a render size and is shown at an output size. With an upscaler (DLSS) the render size is smaller, the
 //! camera is jittered by a sub-pixel each frame, and the main pass also writes motion vectors; the upscaler runs between the main
 //! pass and tone mapping. Without one, the two sizes are the same and nothing is jittered.
 //!
 //! An upscaler that also denoises (DLSS Ray Reconstruction) asks for guide buffers: the main pass then also writes each pixel's
-//! diffuse and specular albedo, normal and roughness, and how far its reflection ray went, and ray-traced reflections become
-//! glossy (one ray a pixel drawn from the surface's own roughness, noisy until the denoiser cleans it).
+//! diffuse and specular albedo, normal and roughness, and how far its reflection ray went, and ray tracing takes its sampled forms
+//! (glossy reflections, soft shadows, bounce light: noisy until the denoiser cleans them).
+//!
+//! A frame: shadow map (the sun, for what rays do not reach), a depth pre-pass, the main pass (lit and glowing surfaces, each pixel
+//! shaded once), the see-through pass (signs:
+//! glowing pictures with alpha, blended over), the upscaler, the haze (light the air scatters: a club's beams), bloom (light brighter
+//! than white spreading, as in a lens), tone mapping,
+//! and the readout drawn last.
 
 use bytemuck::{Pod, Zeroable};
 use std::collections::HashMap;
@@ -27,13 +33,15 @@ pub fn now_ms() -> f64 {
     web_sys::window().and_then(|w| w.performance()).map(|p| p.now()).unwrap_or(0.0)
 }
 
-/// The frame block's layout, shared with js/three-bridge.js.
+/// The layouts shared with js/three-bridge.js: the frame header, an object's record, a material's numbers, a light's record.
 pub const HEADER_FLOATS: usize = 160;
 pub const OBJECT_FLOATS: usize = 24;
-/// What the shaders see: the whole header (lights and their sizes included), then the jittered projection, last frame's
-/// view-projection, and sizes.
+pub const MATERIAL_FLOATS: usize = 20;
+pub const LIGHT_FLOATS: usize = 16;
+/// What the shaders see: the whole header, then the jittered projection, last frame's view-projection, the sizes, the output mode
+/// and the ray-tracing settings.
 const HEADER_UNIFORM: usize = 160;
-const UNIFORM_FLOATS: usize = HEADER_UNIFORM + 16 + 16 + 4 + 4 + 4; // + the output mode (SDR or HDR, paper white, peak, reflections), the frame number
+const UNIFORM_FLOATS: usize = HEADER_UNIFORM + 16 + 16 + 4 + 4 + 4;
 const SHADOW_SIZE: u32 = 2048;
 const HDR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
@@ -41,6 +49,13 @@ const MOTION_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg16Float;
 /// The guide buffers: half floats, since a specular albedo near 0.04 needs more than 8 bits, and the sky's hit distance is 65504.
 const GUIDE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const HIT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R16Float;
+/// Bloom's levels, each half the size of the one before, from half the output size.
+const BLOOM_LEVELS: u32 = 6;
+
+/// A material's kind (its params[6]).
+const LIT: u32 = 0; // a surface lit by the scene (it may glow as well)
+const HUD: u32 = 1; // drawn over the finished picture (the readout)
+const SEE_THROUGH: u32 = 2; // a glowing picture with alpha, blended over the scene (a sign)
 
 /// What ray-traced reflections are doing.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -58,12 +73,13 @@ pub enum Reflections {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Light {
     Unavailable,
-    /// The sun's shadow map and the hemisphere light's flat glow, as without ray tracing.
+    /// The sun's shadow map and the hemisphere light's flat glow, as without ray tracing; lamps cast no shadows.
     Off,
-    /// A shadow ray to the sun and each lamp's centre: exact, hard shadows, clean without a denoiser. The sky's glow stays flat.
+    /// Shadow rays to the sun and to the four lamps that light a point most: exact, hard shadows, clean without a denoiser. The
+    /// sky's glow stays flat.
     Hard,
-    /// Shadow rays to random points on each light (soft shadows) and one bounce ray a pixel (light from around): noisy, for a
-    /// denoiser.
+    /// A shadow ray to a random point on the sun and on one lamp chosen in proportion to its light (soft shadows from every lamp),
+    /// and one bounce ray a pixel (light from around): noisy, for a denoiser.
     Soft,
 }
 
@@ -76,8 +92,8 @@ pub struct Object {
     pub material: u32,
     pub order: f32,
     pub flags: u32, // 1 casts a shadow, 2 receives shadows
-    pub id: u32,    // stable across frames (three.js's object id), for motion vectors
-    pub pad: [u32; 3],
+    pub id: u32,    // stable across frames (three.js's object id, and an instance's index), for motion vectors
+    pub tint: [f32; 3], // its own colour, multiplying its material's (three.js's instance colour)
 }
 
 /// One object as the shaders see it: with where it was last frame.
@@ -91,7 +107,7 @@ struct GpuObject {
     order: f32,
     flags: u32,
     id: u32,
-    pad: [u32; 3],
+    tint: [f32; 3],
 }
 
 struct Mesh {
@@ -136,15 +152,22 @@ struct Texture {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct GpuTimes {
     pub shadow: f64,
+    /// The main pass and the see-through pass.
     pub main: f64,
-    /// Between the end of the main pass and the start of tone mapping: the upscaler's work (DLSS), or almost nothing without one.
+    /// Between the scene and bloom: the upscaler's work (DLSS), or almost nothing without one.
     pub upscale: f64,
+    /// The haze: light scattered by the air, at a quarter of the output size, and its blur.
+    pub haze: f64,
+    pub bloom: f64,
+    /// Tone mapping and the readout.
     pub post: f64,
     pub total: f64,
 }
 
-/// Eight timestamps a frame (start and end of the shadow, main, tone-mapping and overlay passes), copied into one of a few
-/// readback buffers and read when the GPU has finished with it, so measuring never makes a frame wait.
+const TIMESTAMPS: u32 = 12;
+
+/// Twelve timestamps a frame (start and end of the shadow pass, the scene's passes, the haze, bloom, tone mapping and the readout), copied into
+/// one of a few readback buffers and read when the GPU has finished with it, so measuring never makes a frame wait.
 struct GpuTimer {
     set: wgpu::QuerySet,
     resolve: wgpu::Buffer,
@@ -158,16 +181,19 @@ const READY: u8 = 2;
 
 impl GpuTimer {
     fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
-        let set = device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("frame timestamps"), ty: wgpu::QueryType::Timestamp, count: 8 });
-        let resolve = device.create_buffer(&wgpu::BufferDescriptor { label: Some("timestamps resolve"), size: 64, usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
+        let bytes = TIMESTAMPS as u64 * 8;
+        let set = device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("frame timestamps"), ty: wgpu::QueryType::Timestamp, count: TIMESTAMPS });
+        let resolve = device.create_buffer(&wgpu::BufferDescriptor { label: Some("timestamps resolve"), size: bytes, usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
         let readback = (0..3)
-            .map(|_| (device.create_buffer(&wgpu::BufferDescriptor { label: Some("timestamps readback"), size: 64, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }), Arc::new(AtomicU8::new(IDLE))))
+            .map(|_| (device.create_buffer(&wgpu::BufferDescriptor { label: Some("timestamps readback"), size: bytes, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }), Arc::new(AtomicU8::new(IDLE))))
             .collect();
         GpuTimer { set, resolve, readback, period_ms: queue.get_timestamp_period() as f64 / 1e6 }
     }
 
-    fn writes(&self, first: u32) -> Option<wgpu::RenderPassTimestampWrites<'_>> {
-        Some(wgpu::RenderPassTimestampWrites { query_set: &self.set, beginning_of_pass_write_index: Some(first), end_of_pass_write_index: Some(first + 1) })
+    /// A pass's timestamps: at its start, at its end, both, or (neither) none.
+    fn at(&self, begin: Option<u32>, end: Option<u32>) -> Option<wgpu::RenderPassTimestampWrites<'_>> {
+        if begin.is_none() && end.is_none() { return None; }
+        Some(wgpu::RenderPassTimestampWrites { query_set: &self.set, beginning_of_pass_write_index: begin, end_of_pass_write_index: end })
     }
 
     /// Reads whatever the GPU has finished; returns the newest frame's times.
@@ -178,7 +204,7 @@ impl GpuTimer {
             if let Ok(view) = buf.get_mapped_range(..) {
                 let t: &[u64] = bytemuck::cast_slice(&view);
                 let ms = |a: usize, b: usize| t[b].saturating_sub(t[a]) as f64 * self.period_ms;
-                out = Some(GpuTimes { shadow: ms(0, 1), main: ms(2, 3), upscale: ms(3, 4), post: ms(4, 7), total: ms(0, 7) });
+                out = Some(GpuTimes { shadow: ms(0, 1), main: ms(2, 3), upscale: ms(3, 4), haze: ms(4, 5), bloom: ms(6, 7), post: ms(8, 11), total: ms(0, 11) });
             }
             buf.unmap();
             state.store(IDLE, Ordering::Release);
@@ -189,8 +215,8 @@ impl GpuTimer {
     /// Copies this frame's timestamps into a free readback buffer; returns which one, to map once the frame is submitted.
     fn record(&self, enc: &mut wgpu::CommandEncoder) -> Option<usize> {
         let slot = self.readback.iter().position(|(_, s)| s.load(Ordering::Acquire) == IDLE)?;
-        enc.resolve_query_set(&self.set, 0..8, &self.resolve, 0);
-        enc.copy_buffer_to_buffer(&self.resolve, 0, &self.readback[slot].0, 0, 64);
+        enc.resolve_query_set(&self.set, 0..TIMESTAMPS, &self.resolve, 0);
+        enc.copy_buffer_to_buffer(&self.resolve, 0, &self.readback[slot].0, 0, TIMESTAMPS as u64 * 8);
         Some(slot)
     }
 
@@ -237,6 +263,16 @@ struct Targets {
     motion: wgpu::TextureView,
     upscaled: Option<wgpu::TextureView>,
     guides: Option<GuideTargets>,
+    /// Bloom's levels (views of one texture's mips), each as a target and as a source for the next pass.
+    bloom: Vec<(wgpu::TextureView, wgpu::BindGroup)>,
+    /// Bloom's first sources: the finished scene (upscaled or not) and the haze.
+    scene_source: wgpu::BindGroup,
+    /// The haze at a quarter of the output size (finished: blurred both ways), and blurred across only, each as a target and as a
+    /// source. Bloom's first level and tone mapping add the finished one to the scene, as the game adds its haze before both.
+    haze: [(wgpu::TextureView, wgpu::BindGroup); 2],
+    /// The depth buffer, for the haze to know where the scene is.
+    haze_depth: wgpu::BindGroup,
+    /// Tone mapping's sources: the finished scene, bloom and the haze.
     tonemap_bg: wgpu::BindGroup,
 }
 
@@ -264,18 +300,29 @@ pub struct Renderer {
     objects_cap: usize,
     materials_buf: wgpu::Buffer,
     materials_cap: usize,
+    lights_buf: wgpu::Buffer,
+    lights_cap: usize,
     scene_bgl: wgpu::BindGroupLayout,
-    overlay_bgl: wgpu::BindGroupLayout,
+    tex_bgl: wgpu::BindGroupLayout,
     tonemap_bgl: wgpu::BindGroupLayout,
+    depth_bgl: wgpu::BindGroupLayout,
+    bloom_first_bgl: wgpu::BindGroupLayout,
     scene_bg: wgpu::BindGroup,
     shadow_bg: wgpu::BindGroup,
     targets: Targets,
     shadow_view: wgpu::TextureView,
     sampler_linear: wgpu::Sampler,
+    sampler_bilinear: wgpu::Sampler,
     p_shadow: wgpu::RenderPipeline,
+    /// The depth pre-pass: every lit surface's depth first, so the lit pass shades (and traces rays for) only what is seen.
+    p_depth: wgpu::RenderPipeline,
     p_standard: wgpu::RenderPipeline,
     /// The lit pass that also writes the guide buffers (with ray tracing only: a denoiser has nothing to do without it).
     p_standard_guides: Option<wgpu::RenderPipeline>,
+    p_see_through: wgpu::RenderPipeline,
+    p_bloom: [wgpu::RenderPipeline; 3], // the first level (with the threshold), the next ones down, and back up
+    p_haze: wgpu::RenderPipeline,
+    p_haze_blur: [wgpu::RenderPipeline; 2], // across, then down
     p_tonemap: wgpu::RenderPipeline,
     p_overlay: wgpu::RenderPipeline,
     module: wgpu::ShaderModule,
@@ -284,11 +331,12 @@ pub struct Renderer {
     /// [HDR on, paper white in scRGB units (80 nits each), peak over paper white, 0]
     output: [f32; 4],
     meshes: Vec<Mesh>,
-    materials: Vec<[f32; 16]>,
+    materials: Vec<[f32; MATERIAL_FLOATS]>,
     materials_dirty: bool,
     textures: Vec<Texture>,
     white: usize,
     header: Vec<f32>,
+    lights: Vec<f32>,
     uniform: Vec<f32>,
     objects: Vec<Object>,
     gpu: Vec<GpuObject>,
@@ -306,6 +354,9 @@ pub struct Renderer {
     pub rt_light: bool,
     /// Every ray-traced effect in its sampled form even with no denoiser, to see the raw signal a denoiser gets.
     pub rt_raw: bool,
+    /// Whether bounce rays take up the light glowing surfaces give off (neon lighting the room by itself). Off where a scene
+    /// already has lamps standing in for its glowing surfaces, which would then count twice.
+    pub emissive_bounce: bool,
     shadow_bgl: wgpu::BindGroupLayout,
     sampler_compare: wgpu::Sampler,
 }
@@ -342,12 +393,14 @@ impl Renderer {
     pub fn new(device: wgpu::Device, queue: wgpu::Queue, target_format: wgpu::TextureFormat, width: u32, height: u32) -> Self {
         let vf = wgpu::ShaderStages::VERTEX_FRAGMENT;
         let storage = |read_only| wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only }, has_dynamic_offset: false, min_binding_size: None };
+        // group 0: the frame, the objects, the materials, the lights
         let scene_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("scene"),
             entries: &[
                 bgl_entry(0, vf, wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None }),
                 bgl_entry(1, vf, storage(true)),
                 bgl_entry(2, vf, storage(true)),
+                bgl_entry(3, vf, storage(true)),
             ],
         });
         let rt_available = device.features().contains(wgpu::Features::EXPERIMENTAL_RAY_QUERY);
@@ -361,24 +414,25 @@ impl Renderer {
             for b in 3..6 { shadow_entries.push(bgl_entry(b, wgpu::ShaderStages::FRAGMENT, storage(true))); }
         }
         let shadow_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("shadow"), entries: &shadow_entries });
-        let tex_bgl = |label| {
-            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some(label),
-                entries: &[
-                    bgl_entry(0, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }),
-                    bgl_entry(1, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
-                ],
-            })
-        };
-        let overlay_bgl = tex_bgl("overlay");
-        let tonemap_bgl = tex_bgl("tonemap");
+        let float_tex = |b| bgl_entry(b, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false });
+        let filtering = |b| bgl_entry(b, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering));
+        // a texture and its sampler: a material's picture (group 2), or bloom's source (group 3)
+        let tex_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("texture"), entries: &[float_tex(0), filtering(1)] });
+        // tone mapping's sources (group 3): the finished scene, its sampler, bloom, and the haze
+        let tonemap_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("tonemap"), entries: &[float_tex(0), filtering(1), float_tex(2), float_tex(4)] });
+        // bloom's first level's sources (group 3): the finished scene, its sampler, and the haze
+        let bloom_first_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("bloom first"), entries: &[float_tex(0), filtering(1), float_tex(4)] });
+        // the haze's view of the depth buffer (group 3)
+        let depth_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("depth"), entries: &[bgl_entry(3, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Depth, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false })] });
 
         let frame_buf = device.create_buffer(&wgpu::BufferDescriptor { label: Some("frame"), size: (UNIFORM_FLOATS * 4) as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let objects_cap = 4096;
         let objects_buf = Self::storage_buffer(&device, "objects", objects_cap * std::mem::size_of::<GpuObject>());
         let materials_cap = 256;
-        let materials_buf = Self::storage_buffer(&device, "materials", materials_cap * 64);
-        let scene_bg = Self::scene_bind_group(&device, &scene_bgl, &frame_buf, &objects_buf, &materials_buf);
+        let materials_buf = Self::storage_buffer(&device, "materials", materials_cap * MATERIAL_FLOATS * 4);
+        let lights_cap = 256;
+        let lights_buf = Self::storage_buffer(&device, "lights", lights_cap * LIGHT_FLOATS * 4);
+        let scene_bg = Self::scene_bind_group(&device, &scene_bgl, &frame_buf, &objects_buf, &materials_buf, &lights_buf);
 
         let shadow_tex = tex2d(&device, "shadow map", SHADOW_SIZE, SHADOW_SIZE, DEPTH_FORMAT, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING);
         let shadow_view = shadow_tex.create_view(&Default::default());
@@ -398,13 +452,16 @@ impl Renderer {
             }
         });
         let shadow_bg = Self::make_shadow_bg(&device, &shadow_bgl, &shadow_view, &sampler_compare, rt.as_ref());
+        // the readout's pixels stay crisp when magnified; everything else filters
         let sampler_linear = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("linear"), mag_filter: wgpu::FilterMode::Nearest, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
-        let targets = Self::make_targets(&device, &tonemap_bgl, &sampler_linear, [width, height], [width, height], false, false);
+        let sampler_bilinear = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("bilinear"), mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
+        let targets = Self::make_targets(&device, &tex_bgl, &tonemap_bgl, &depth_bgl, &bloom_first_bgl, &sampler_bilinear, [width, height], [width, height], false, false);
 
+        // without ray queries, nothing stands in the haze's beams (shaders_rt.wgsl answers that with a ray)
         let source = if rt_available {
             format!("enable wgpu_ray_query;\n{}\n{}", include_str!("shaders.wgsl"), include_str!("shaders_rt.wgsl"))
         } else {
-            include_str!("shaders.wgsl").to_string()
+            format!("{}\nfn beam_visible(origin: vec3f, dir: vec3f, t_max: f32) -> f32 {{ return 1.0; }}\n", include_str!("shaders.wgsl"))
         };
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("core shaders"), source: wgpu::ShaderSource::Wgsl(source.into()) });
         let vertex_layout = wgpu::VertexBufferLayout {
@@ -415,8 +472,11 @@ impl Renderer {
         let layout = |groups: &[Option<&wgpu::BindGroupLayout>]| device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: groups, immediate_size: 0 });
         let l_shadow = layout(&[Some(&scene_bgl)]);
         let l_standard = layout(&[Some(&scene_bgl), Some(&shadow_bgl)]);
-        let l_overlay = layout(&[Some(&scene_bgl), None, Some(&overlay_bgl)]);
+        let l_overlay = layout(&[Some(&scene_bgl), None, Some(&tex_bgl)]);
+        let l_bloom = layout(&[Some(&scene_bgl), None, None, Some(&tex_bgl)]);
+        let l_bloom_first = layout(&[Some(&scene_bgl), None, None, Some(&bloom_first_bgl)]);
         let l_tonemap = layout(&[Some(&scene_bgl), None, None, Some(&tonemap_bgl)]);
+        let l_haze = layout(&[Some(&scene_bgl), Some(&shadow_bgl), None, Some(&depth_bgl)]);
         let vbufs = [Some(vertex_layout)];
         let pipeline = |label: &str, layout: &wgpu::PipelineLayout, vs: &str, fs: Option<&str>, buffers: &[Option<wgpu::VertexBufferLayout>], targets: &[Option<wgpu::ColorTargetState>], depth: Option<wgpu::DepthStencilState>, cull: Option<wgpu::Face>| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -436,8 +496,13 @@ impl Renderer {
             format: DEPTH_FORMAT, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::LessEqual), stencil: Default::default(),
             bias: wgpu::DepthBiasState { constant: 4, slope_scale: 3.0, clamp: 0.0 },
         });
-        let main_depth = Some(wgpu::DepthStencilState { format: DEPTH_FORMAT, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::Less), stencil: Default::default(), bias: Default::default() });
+        let pre_depth = Some(wgpu::DepthStencilState { format: DEPTH_FORMAT, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::Less), stencil: Default::default(), bias: Default::default() });
+        // the lit pass after the depth pre-pass: only the nearest surface at each pixel, already known (the vertex position is
+        // invariant, so both passes compute the same depth to the bit)
+        let main_depth = Some(wgpu::DepthStencilState { format: DEPTH_FORMAT, depth_write_enabled: Some(false), depth_compare: Some(wgpu::CompareFunction::Equal), stencil: Default::default(), bias: Default::default() });
+        let see_through_depth = Some(wgpu::DepthStencilState { format: DEPTH_FORMAT, depth_write_enabled: Some(false), depth_compare: Some(wgpu::CompareFunction::Less), stencil: Default::default(), bias: Default::default() });
         let p_shadow = pipeline("shadow", &l_shadow, "vs_shadow", None, &vbufs, &[], shadow_depth, Some(wgpu::Face::Back));
+        let p_depth = pipeline("depth pre-pass", &l_shadow, "vs_standard", None, &vbufs, &[], pre_depth, Some(wgpu::Face::Back));
         let target = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });
         let p_standard = pipeline("standard", &l_standard, "vs_standard", Some(if rt_available { "fs_standard_rt" } else { "fs_standard" }), &vbufs,
             &[target(HDR_FORMAT), target(MOTION_FORMAT)], main_depth.clone(), Some(wgpu::Face::Back));
@@ -447,17 +512,31 @@ impl Renderer {
         let p_standard_guides = (rt_available && guides_fit).then(|| pipeline("standard + guides", &l_standard, "vs_standard", Some("fs_standard_guides"), &vbufs,
             &[target(HDR_FORMAT), target(MOTION_FORMAT), target(GUIDE_FORMAT), target(GUIDE_FORMAT), target(GUIDE_FORMAT), target(HIT_FORMAT)],
             main_depth.clone(), Some(wgpu::Face::Back)));
+        let p_see_through = pipeline("see-through", &l_overlay, "vs_standard", Some("fs_see_through"), &vbufs,
+            &[Some(wgpu::ColorTargetState { format: HDR_FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
+            see_through_depth, Some(wgpu::Face::Back));
+        let add = wgpu::BlendState { color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add }, alpha: wgpu::BlendComponent::REPLACE };
+        let p_bloom = [
+            pipeline("bloom first level", &l_bloom_first, "vs_fullscreen", Some("fs_bloom_first"), &[], &[target(HDR_FORMAT)], None, None),
+            pipeline("bloom down", &l_bloom, "vs_fullscreen", Some("fs_bloom_down"), &[], &[target(HDR_FORMAT)], None, None),
+            pipeline("bloom up", &l_bloom, "vs_fullscreen", Some("fs_bloom_up"), &[], &[Some(wgpu::ColorTargetState { format: HDR_FORMAT, blend: Some(add), write_mask: wgpu::ColorWrites::ALL })], None, None),
+        ];
+        let p_haze = pipeline("haze", &l_haze, "vs_fullscreen", Some("fs_haze"), &[], &[target(HDR_FORMAT)], None, None);
+        let p_haze_blur = [
+            pipeline("haze blur across", &l_bloom, "vs_fullscreen", Some("fs_blur_across"), &[], &[target(HDR_FORMAT)], None, None),
+            pipeline("haze blur down", &l_bloom, "vs_fullscreen", Some("fs_blur_down"), &[], &[target(HDR_FORMAT)], None, None),
+        ];
         let (p_tonemap, p_overlay) = Self::output_pipelines(&device, &module, &l_tonemap, &l_overlay, target_format);
 
         let timer = device.features().contains(wgpu::Features::TIMESTAMP_QUERY).then(|| GpuTimer::new(&device, &queue));
         let mut r = Renderer {
-            timer, last_gpu: None, rt, rt_enabled: rt_available, rt_light: rt_available, rt_raw: false, shadow_bgl, sampler_compare,
+            timer, last_gpu: None, rt, rt_enabled: rt_available, rt_light: rt_available, rt_raw: false, emissive_bounce: true, shadow_bgl, sampler_compare,
             device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, guides: false, reset: true, frame_index: 0, jitter: [0.0, 0.0],
-            frame_buf, objects_buf, objects_cap, materials_buf, materials_cap,
-            scene_bgl, overlay_bgl, tonemap_bgl, scene_bg, shadow_bg, targets, shadow_view, sampler_linear,
-            p_shadow, p_standard, p_standard_guides, p_tonemap, p_overlay, module, l_tonemap, l_overlay, output: [0.0, 1.0, 1.0, 0.0],
+            frame_buf, objects_buf, objects_cap, materials_buf, materials_cap, lights_buf, lights_cap,
+            scene_bgl, tex_bgl, tonemap_bgl, depth_bgl, bloom_first_bgl, scene_bg, shadow_bg, targets, shadow_view, sampler_linear, sampler_bilinear,
+            p_shadow, p_depth, p_standard, p_standard_guides, p_see_through, p_bloom, p_haze, p_haze_blur, p_tonemap, p_overlay, module, l_tonemap, l_overlay, output: [0.0, 1.0, 1.0, 0.0],
             meshes: Vec::new(), materials: Vec::new(), materials_dirty: false, textures: Vec::new(), white: 0,
-            header: vec![0.0; HEADER_FLOATS], uniform: vec![0.0; UNIFORM_FLOATS], objects: Vec::new(), gpu: Vec::new(),
+            header: vec![0.0; HEADER_FLOATS], lights: Vec::new(), uniform: vec![0.0; UNIFORM_FLOATS], objects: Vec::new(), gpu: Vec::new(),
             prev_models: HashMap::new(), next_models: HashMap::new(), prev_view_proj: None, last_cpu_ms: 0.0,
         };
         r.white = r.create_texture(1, 1, &[255, 255, 255, 255], false) as usize;
@@ -483,8 +562,8 @@ impl Renderer {
         (make("tonemap", l_tonemap, "vs_fullscreen", "fs_tonemap", &[], None), make("overlay", l_overlay, "vs_overlay", "fs_overlay", &[Some(vertex_layout)], Some(wgpu::BlendState::ALPHA_BLENDING)))
     }
 
-    /// Draws for a surface of `format`: SDR (tone mapped by AgX, sRGB) or, with `hdr = Some((paper_nits, peak_nits))`, HDR in
-    /// scRGB (linear, 1.0 = 80 nits): paper white at `paper_nits`, highlights rolling off up to `peak_nits`.
+    /// Draws for a surface of `format`: SDR (tone mapped, sRGB) or, with `hdr = Some((paper_nits, peak_nits))`, HDR in scRGB (linear,
+    /// 1.0 = 80 nits): paper white at `paper_nits`, highlights rolling off up to `peak_nits`.
     pub fn set_output(&mut self, format: wgpu::TextureFormat, hdr: Option<(f32, f32)>) {
         let (t, o) = Self::output_pipelines(&self.device, &self.module, &self.l_tonemap, &self.l_overlay, format);
         self.p_tonemap = t;
@@ -535,7 +614,7 @@ impl Renderer {
         device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: size as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })
     }
 
-    fn scene_bind_group(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, frame: &wgpu::Buffer, objects: &wgpu::Buffer, materials: &wgpu::Buffer) -> wgpu::BindGroup {
+    fn scene_bind_group(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, frame: &wgpu::Buffer, objects: &wgpu::Buffer, materials: &wgpu::Buffer, lights: &wgpu::Buffer) -> wgpu::BindGroup {
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("scene"),
             layout,
@@ -543,11 +622,17 @@ impl Renderer {
                 wgpu::BindGroupEntry { binding: 0, resource: frame.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 1, resource: objects.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 2, resource: materials.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 3, resource: lights.as_entire_binding() },
             ],
         })
     }
 
-    fn make_targets(device: &wgpu::Device, tonemap_bgl: &wgpu::BindGroupLayout, sampler: &wgpu::Sampler, render: [u32; 2], out: [u32; 2], upscaling: bool, guides: bool) -> Targets {
+    fn rebind_scene(&mut self) {
+        self.scene_bg = Self::scene_bind_group(&self.device, &self.scene_bgl, &self.frame_buf, &self.objects_buf, &self.materials_buf, &self.lights_buf);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn make_targets(device: &wgpu::Device, tex_bgl: &wgpu::BindGroupLayout, tonemap_bgl: &wgpu::BindGroupLayout, depth_bgl: &wgpu::BindGroupLayout, bloom_first_bgl: &wgpu::BindGroupLayout, sampler: &wgpu::Sampler, render: [u32; 2], out: [u32; 2], upscaling: bool, guides: bool) -> Targets {
         let sampled = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING;
         let at_render = |label, format| tex2d(device, label, render[0], render[1], format, sampled).create_view(&Default::default());
         let hdr = at_render("hdr", HDR_FORMAT);
@@ -562,19 +647,55 @@ impl Renderer {
             normal_roughness: at_render("normal and roughness", GUIDE_FORMAT),
             hit_distance: at_render("reflection hit distance", HIT_FORMAT),
         });
+        let source = |view: &wgpu::TextureView| device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("source"),
+            layout: tex_bgl,
+            entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(view) }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) }],
+        });
+        // bloom: one texture at half the output size, a level per mip
+        let (bw, bh) = ((out[0] / 2).max(1), (out[1] / 2).max(1));
+        let levels = BLOOM_LEVELS.min(32 - bw.min(bh).max(1).leading_zeros()).max(1);
+        let bloom_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("bloom"), size: wgpu::Extent3d { width: bw, height: bh, depth_or_array_layers: 1 }, mip_level_count: levels, sample_count: 1,
+            dimension: wgpu::TextureDimension::D2, format: HDR_FORMAT, usage: sampled, view_formats: &[],
+        });
+        let bloom: Vec<(wgpu::TextureView, wgpu::BindGroup)> = (0..levels).map(|i| {
+            let v = bloom_tex.create_view(&wgpu::TextureViewDescriptor { base_mip_level: i, mip_level_count: Some(1), ..Default::default() });
+            let bg = source(&v);
+            (v, bg)
+        }).collect();
+        let finished = upscaled.as_ref().unwrap_or(&hdr);
+        // the haze, at a quarter of the output size (as the game draws it)
+        let haze = [0, 1].map(|_| {
+            let v = tex2d(device, "haze", (out[0] / 4).max(1), (out[1] / 4).max(1), HDR_FORMAT, sampled).create_view(&Default::default());
+            let bg = source(&v);
+            (v, bg)
+        });
+        let scene_source = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("bloom first"),
+            layout: bloom_first_bgl,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(finished) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
+                wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(&haze[0].0) },
+            ],
+        });
+        let haze_depth = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("haze depth"), layout: depth_bgl, entries: &[wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&depth) }] });
         let tonemap_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("tonemap"),
             layout: tonemap_bgl,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(upscaled.as_ref().unwrap_or(&hdr)) },
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(finished) },
                 wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&bloom[0].0) },
+                wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(&haze[0].0) },
             ],
         });
-        Targets { hdr, depth, motion, upscaled, guides, tonemap_bg }
+        Targets { hdr, depth, motion, upscaled, guides, bloom, scene_source, haze, haze_depth, tonemap_bg }
     }
 
     fn rebuild_targets(&mut self) {
-        self.targets = Self::make_targets(&self.device, &self.tonemap_bgl, &self.sampler_linear, self.render_size, self.out_size, self.upscaling, self.guides);
+        self.targets = Self::make_targets(&self.device, &self.tex_bgl, &self.tonemap_bgl, &self.depth_bgl, &self.bloom_first_bgl, &self.sampler_bilinear, self.render_size, self.out_size, self.upscaling, self.guides);
         self.reset = true;
     }
 
@@ -639,13 +760,13 @@ impl Renderer {
         id as u32
     }
 
-    pub fn create_material(&mut self, params: [f32; 16]) -> u32 {
+    pub fn create_material(&mut self, params: [f32; MATERIAL_FLOATS]) -> u32 {
         self.materials.push(params);
         self.materials_dirty = true;
         (self.materials.len() - 1) as u32
     }
 
-    pub fn update_material(&mut self, id: u32, params: [f32; 16]) {
+    pub fn update_material(&mut self, id: u32, params: [f32; MATERIAL_FLOATS]) {
         if let Some(m) = self.materials.get_mut(id as usize) { *m = params; self.materials_dirty = true; }
     }
 
@@ -655,7 +776,7 @@ impl Renderer {
         let view = tex.create_view(&Default::default());
         let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("texture"),
-            layout: &self.overlay_bgl,
+            layout: &self.tex_bgl,
             entries: &[
                 wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
                 wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.sampler_linear) },
@@ -688,14 +809,29 @@ impl Renderer {
         self.objects.extend_from_slice(bytemuck::cast_slice(&block[HEADER_FLOATS..HEADER_FLOATS + count * OBJECT_FLOATS]));
     }
 
+    /// This frame's lights from JavaScript: `count` records of LIGHT_FLOATS (see js/three-bridge.js).
+    pub fn submit_lights(&mut self, block: &[f32], count: usize) {
+        let count = count.min(block.len() / LIGHT_FLOATS);
+        self.lights.clear();
+        self.lights.extend_from_slice(&block[..count * LIGHT_FLOATS]);
+    }
+
+    fn material(&self, o: &Object) -> Option<&[f32; MATERIAL_FLOATS]> { self.materials.get(o.material as usize) }
+
     fn kind(&self, o: &Object) -> u32 {
-        self.materials.get(o.material as usize).map(|m| m[6] as u32).unwrap_or(0)
+        self.material(o).map(|m| m[6] as u32).unwrap_or(LIT)
+    }
+
+    /// The texture an object's material shows (white when it has none).
+    fn texture_of(&self, o: &Object) -> &Texture {
+        let tex = self.material(o).filter(|p| (p[7] as u32) & 32 != 0).map(|p| p[14] as usize).unwrap_or(self.white);
+        self.textures.get(tex).unwrap_or(&self.textures[self.white])
     }
 
     fn gpu_object(&mut self, o: &Object) -> GpuObject {
         let prev = self.prev_models.get(&o.id).copied().unwrap_or(o.model);
         self.next_models.insert(o.id, o.model);
-        GpuObject { model: o.model, prev_model: prev, mesh: o.mesh, material: o.material, order: o.order, flags: o.flags, id: o.id, pad: [0; 3] }
+        GpuObject { model: o.model, prev_model: prev, mesh: o.mesh, material: o.material, order: o.order, flags: o.flags, id: o.id, tint: o.tint }
     }
 
     /// The scene's acceleration structure for this frame: any new meshes' structures first, then one instance per lit object
@@ -745,6 +881,88 @@ impl Renderer {
         if rebind { self.shadow_bg = Self::make_shadow_bg(&self.device, &self.shadow_bgl, &self.shadow_view, &self.sampler_compare, self.rt.as_ref()); }
     }
 
+    /// Bloom: the finished scene's light above the threshold, halved level by level and gathered back up (each level a wider blur);
+    /// tone mapping adds it. With no strength it only marks its timestamps.
+    fn bloom(&self, enc: &mut wgpu::CommandEncoder, strength: f32) {
+        let levels = &self.targets.bloom;
+        let pass = |enc: &mut wgpu::CommandEncoder, label: &str, target: &wgpu::TextureView, load: wgpu::LoadOp<wgpu::Color>, ts: Option<wgpu::RenderPassTimestampWrites<'_>>| -> wgpu::RenderPass<'static> {
+            enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some(label),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load, store: wgpu::StoreOp::Store } })],
+                timestamp_writes: ts,
+                ..Default::default()
+            }).forget_lifetime()
+        };
+        let ts = |begin: Option<u32>, end: Option<u32>| self.timer.as_ref().and_then(|t| t.at(begin, end));
+        if strength <= 0.0 {
+            drop(pass(enc, "bloom (off)", &levels[0].0, wgpu::LoadOp::Load, ts(Some(6), Some(7))));
+            return;
+        }
+        let n = levels.len();
+        let last_down = n - 1;
+        {
+            let mut p = pass(enc, "bloom first level", &levels[0].0, wgpu::LoadOp::Clear(wgpu::Color::BLACK), ts(Some(6), if n == 1 { Some(7) } else { None }));
+            p.set_pipeline(&self.p_bloom[0]);
+            p.set_bind_group(0, &self.scene_bg, &[]);
+            p.set_bind_group(3, &self.targets.scene_source, &[]);
+            p.draw(0..3, 0..1);
+        }
+        for i in 1..n {
+            let mut p = pass(enc, "bloom down", &levels[i].0, wgpu::LoadOp::Clear(wgpu::Color::BLACK), None);
+            p.set_pipeline(&self.p_bloom[1]);
+            p.set_bind_group(0, &self.scene_bg, &[]);
+            p.set_bind_group(3, &levels[i - 1].1, &[]);
+            p.draw(0..3, 0..1);
+        }
+        for i in (1..=last_down).rev() {
+            let mut p = pass(enc, "bloom up", &levels[i - 1].0, wgpu::LoadOp::Load, if i == 1 { ts(None, Some(7)) } else { None });
+            p.set_pipeline(&self.p_bloom[2]);
+            p.set_bind_group(0, &self.scene_bg, &[]);
+            p.set_bind_group(3, &levels[i].1, &[]);
+            p.draw(0..3, 0..1);
+        }
+    }
+
+    /// The haze: light scattered by the place's air (the beams of its spots, with the shadows of what stands in them, and the room's
+    /// glow), marched at a quarter of the output size from the eye to the scene, then blurred across and back down; bloom's first
+    /// level and tone mapping add it to the scene (as the game adds it before both). With clear air it is cleared to nothing.
+    fn haze(&self, enc: &mut wgpu::CommandEncoder, on: bool) {
+        let ts = |begin: Option<u32>, end: Option<u32>| self.timer.as_ref().and_then(|t| t.at(begin, end));
+        let pass = |enc: &mut wgpu::CommandEncoder, label: &str, target: &wgpu::TextureView, load: wgpu::LoadOp<wgpu::Color>, ts: Option<wgpu::RenderPassTimestampWrites<'_>>| -> wgpu::RenderPass<'static> {
+            enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some(label),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load, store: wgpu::StoreOp::Store } })],
+                timestamp_writes: ts,
+                ..Default::default()
+            }).forget_lifetime()
+        };
+        let [a, b] = &self.targets.haze;
+        let clear = wgpu::LoadOp::Clear(wgpu::Color::BLACK);
+        if !on { drop(pass(enc, "haze (clear air)", &a.0, clear, ts(Some(4), Some(5)))); return; }
+        {
+            let mut p = pass(enc, "haze", &a.0, clear, ts(Some(4), None));
+            p.set_pipeline(&self.p_haze);
+            p.set_bind_group(0, &self.scene_bg, &[]);
+            p.set_bind_group(1, &self.shadow_bg, &[]);
+            p.set_bind_group(3, &self.targets.haze_depth, &[]);
+            p.draw(0..3, 0..1);
+        }
+        {
+            let mut p = pass(enc, "haze blur across", &b.0, clear, None);
+            p.set_pipeline(&self.p_haze_blur[0]);
+            p.set_bind_group(0, &self.scene_bg, &[]);
+            p.set_bind_group(3, &a.1, &[]);
+            p.draw(0..3, 0..1);
+        }
+        {
+            let mut p = pass(enc, "haze blur down", &a.0, clear, ts(None, Some(5)));
+            p.set_pipeline(&self.p_haze_blur[1]);
+            p.set_bind_group(0, &self.scene_bg, &[]);
+            p.set_bind_group(3, &b.1, &[]);
+            p.draw(0..3, 0..1);
+        }
+    }
+
     /// Draws the last submitted frame into `target`, with `upscale` (if any) between the scene and tone mapping. `last_cpu_ms`
     /// says how long the CPU side took.
     pub fn render(&mut self, target: &wgpu::TextureView, upscale: Option<Upscale>) {
@@ -753,40 +971,61 @@ impl Renderer {
             let _ = self.device.poll(wgpu::PollType::Poll); // lets finished readbacks report (a no-op in the browser)
             if let Some(t) = timer.collect() { self.last_gpu = Some(t); }
         }
-        // order: lit objects grouped by mesh, then shadow casters grouped by mesh, then overlays by render order
-        let mut lit: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == 0).collect();
+        // order: lit objects grouped by mesh, then shadow casters grouped by mesh, then see-through ones from far to near, then the
+        // readout by render order
+        let mut lit: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == LIT).collect();
         lit.sort_by_key(|o| o.mesh);
         let casters: Vec<Object> = lit.iter().copied().filter(|o| o.flags & 1 != 0).collect();
-        let mut overlay: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == 1).collect();
+        let eye = [self.header[48], self.header[49], self.header[50]];
+        let far = |o: &Object| (o.model[12] - eye[0]).powi(2) + (o.model[13] - eye[1]).powi(2) + (o.model[14] - eye[2]).powi(2);
+        let mut see: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == SEE_THROUGH).collect();
+        see.sort_by(|a, b| far(b).partial_cmp(&far(a)).unwrap_or(std::cmp::Ordering::Equal));
+        let mut overlay: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == HUD).collect();
         overlay.sort_by(|a, b| a.order.partial_cmp(&b.order).unwrap_or(std::cmp::Ordering::Equal));
         let mut gpu = std::mem::take(&mut self.gpu);
         gpu.clear();
-        for o in lit.iter().chain(casters.iter()).chain(overlay.iter()) { gpu.push(self.gpu_object(o)); }
+        for o in lit.iter().chain(casters.iter()).chain(see.iter()).chain(overlay.iter()) { gpu.push(self.gpu_object(o)); }
         std::mem::swap(&mut self.prev_models, &mut self.next_models);
         self.next_models.clear();
         let sorted: Vec<(u32, u32)> = gpu.iter().map(|g| (g.mesh, g.material)).collect();
         let gpu_meshes: Vec<(u32, [f32; 16], u32)> = gpu.iter().take(lit.len()).map(|g| (g.mesh, g.model, g.flags)).collect();
-        let (n_lit, n_cast) = (lit.len(), casters.len());
+        let (n_lit, n_cast, n_see) = (lit.len(), casters.len(), see.len());
 
+        let mut rebind = false;
         if gpu.len() > self.objects_cap {
             self.objects_cap = gpu.len().next_power_of_two();
             self.objects_buf = Self::storage_buffer(&self.device, "objects", self.objects_cap * std::mem::size_of::<GpuObject>());
-            self.scene_bg = Self::scene_bind_group(&self.device, &self.scene_bgl, &self.frame_buf, &self.objects_buf, &self.materials_buf);
+            rebind = true;
         }
         if self.materials.len() > self.materials_cap {
             self.materials_cap = self.materials.len().next_power_of_two();
-            self.materials_buf = Self::storage_buffer(&self.device, "materials", self.materials_cap * 64);
-            self.scene_bg = Self::scene_bind_group(&self.device, &self.scene_bgl, &self.frame_buf, &self.objects_buf, &self.materials_buf);
+            self.materials_buf = Self::storage_buffer(&self.device, "materials", self.materials_cap * MATERIAL_FLOATS * 4);
             self.materials_dirty = true;
+            rebind = true;
         }
+        let n_lights = self.lights.len() / LIGHT_FLOATS;
+        if n_lights > self.lights_cap {
+            self.lights_cap = n_lights.next_power_of_two();
+            self.lights_buf = Self::storage_buffer(&self.device, "lights", self.lights_cap * LIGHT_FLOATS * 4);
+            rebind = true;
+        }
+        if rebind { self.rebind_scene(); }
         if !gpu.is_empty() { self.queue.write_buffer(&self.objects_buf, 0, bytemuck::cast_slice(&gpu)); }
+        // the spots first, in their order, then the lamps: the haze gathers only the spots' beams
+        let records = |spot: bool| self.lights.chunks_exact(LIGHT_FLOATS).filter(move |l| (l[14] > 0.5) == spot);
+        let n_spots = records(true).count();
+        if n_lights > 0 {
+            let ordered: Vec<f32> = records(true).chain(records(false)).flatten().copied().collect();
+            self.queue.write_buffer(&self.lights_buf, 0, bytemuck::cast_slice(&ordered));
+        }
         self.gpu = gpu;
         if self.materials_dirty && !self.materials.is_empty() {
             self.queue.write_buffer(&self.materials_buf, 0, bytemuck::cast_slice(&self.materials));
             self.materials_dirty = false;
         }
 
-        // the uniform: the header, the jittered projection (the scene only), last frame's view-projection, and the two sizes
+        // the uniform: the header (its light count the lights actually sent), the jittered projection (the scene only), last frame's
+        // view-projection, the two sizes, the output mode, and what ray tracing does
         let view_proj = mat4_mul(&self.header[16..32], &self.header[0..16]);
         let mut jittered = [0f32; 16];
         jittered.copy_from_slice(&self.header[16..32]);
@@ -796,22 +1035,25 @@ impl Renderer {
         }
         let prev_vp = self.prev_view_proj.unwrap_or(view_proj);
         self.uniform[..HEADER_UNIFORM].copy_from_slice(&self.header[..HEADER_UNIFORM]);
+        self.uniform[63] = n_lights as f32;
         self.uniform[HEADER_UNIFORM..HEADER_UNIFORM + 16].copy_from_slice(&jittered);
         self.uniform[HEADER_UNIFORM + 16..HEADER_UNIFORM + 32].copy_from_slice(&prev_vp);
         self.uniform[HEADER_UNIFORM + 32..HEADER_UNIFORM + 36].copy_from_slice(&[self.render_size[0] as f32, self.render_size[1] as f32, self.out_size[0] as f32, self.out_size[1] as f32]);
         let mut output = self.output;
         output[3] = match self.reflections() { Reflections::Glossy => 2.0, Reflections::Sharp => 1.0, _ => 0.0 };
         self.uniform[HEADER_UNIFORM + 36..HEADER_UNIFORM + 40].copy_from_slice(&output);
-        // the frame number, kept within what a float holds exactly, and what ray-traced light does
+        // the frame number, kept within what a float holds exactly, what ray-traced light does, and whether glowing surfaces light by bounce
         self.frame_index = (self.frame_index + 1) & 0xFF_FFFF;
         let light = match self.light() { Light::Soft => 2.0, Light::Hard => 1.0, _ => 0.0 };
-        self.uniform[HEADER_UNIFORM + 40..].copy_from_slice(&[self.frame_index as f32, light, 0.0, 0.0]);
+        self.uniform[HEADER_UNIFORM + 40..].copy_from_slice(&[self.frame_index as f32, light, if self.emissive_bounce { 1.0 } else { 0.0 }, n_spots as f32]);
         self.prev_view_proj = Some(view_proj);
         self.queue.write_buffer(&self.frame_buf, 0, bytemuck::cast_slice(&self.uniform));
 
         let h = &self.header;
         let background = wgpu::Color { r: h[52] as f64, g: h[53] as f64, b: h[54] as f64, a: 1.0 };
         let shadows = h[62] > 0.5 && h[83] > 0.5 && n_cast > 0;
+        let bloom_strength = h[86];
+        let haze_on = h[88] > 0.0 && h[89] >= 1.0;
         let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("scene") });
         self.build_ray_tracing(&mut enc, &gpu_meshes, n_lit);
 
@@ -834,12 +1076,30 @@ impl Renderer {
                 label: Some("shadow"),
                 color_attachments: &[],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
-                timestamp_writes: self.timer.as_ref().and_then(|t| t.writes(0)),
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.at(Some(0), Some(1))),
                 ..Default::default()
             });
             pass.set_pipeline(&self.p_shadow);
             pass.set_bind_group(0, &self.scene_bg, &[]);
             for (mesh, a, b) in if shadows { runs(n_lit, n_lit + n_cast) } else { Vec::new() } {
+                let Some(m) = self.meshes.get(mesh as usize) else { continue };
+                pass.set_vertex_buffer(0, m.vbuf.slice(..));
+                pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
+                pass.draw_indexed(0..m.index_count, 0, a..b);
+            }
+        }
+        {
+            // the depth pre-pass: the lit surfaces' depth, nothing shaded
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("depth pre-pass"),
+                color_attachments: &[],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.targets.depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.at(Some(2), None)),
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.p_depth);
+            pass.set_bind_group(0, &self.scene_bg, &[]);
+            for (mesh, a, b) in runs(0, n_lit) {
                 let Some(m) = self.meshes.get(mesh as usize) else { continue };
                 pass.set_vertex_buffer(0, m.vbuf.slice(..));
                 pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
@@ -863,8 +1123,8 @@ impl Renderer {
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("main"),
                 color_attachments: &attachments,
-                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.targets.depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
-                timestamp_writes: self.timer.as_ref().and_then(|t| t.writes(2)),
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.targets.depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None }),
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.at(None, if n_see == 0 { Some(3) } else { None })),
                 ..Default::default()
             });
             pass.set_pipeline(guided.unwrap_or(&self.p_standard));
@@ -875,6 +1135,27 @@ impl Renderer {
                 pass.set_vertex_buffer(0, m.vbuf.slice(..));
                 pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
                 pass.draw_indexed(0..m.index_count, 0, a..b);
+            }
+        }
+        if n_see > 0 {
+            // see-through things (signs), from far to near over the lit scene, each with its own picture
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("see-through"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &self.targets.hdr, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.targets.depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None }),
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.at(None, Some(3))),
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.p_see_through);
+            pass.set_bind_group(0, &self.scene_bg, &[]);
+            let base = n_lit + n_cast;
+            for (k, o) in see.iter().enumerate() {
+                let Some(m) = self.meshes.get(o.mesh as usize) else { continue };
+                pass.set_bind_group(2, &self.texture_of(o).bind, &[]);
+                pass.set_vertex_buffer(0, m.vbuf.slice(..));
+                pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
+                let i = (base + k) as u32;
+                pass.draw_indexed(0..m.index_count, 0, i..i + 1);
             }
         }
 
@@ -891,11 +1172,13 @@ impl Renderer {
         self.reset = false;
 
         let mut post = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("post") });
+        self.haze(&mut post, haze_on);
+        self.bloom(&mut post, bloom_strength);
         {
             let mut pass = post.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("tonemap"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
-                timestamp_writes: self.timer.as_ref().and_then(|t| t.writes(4)),
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.at(Some(8), Some(9))),
                 ..Default::default()
             });
             pass.set_pipeline(&self.p_tonemap);
@@ -907,18 +1190,15 @@ impl Renderer {
             let mut pass = post.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("overlay"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
-                timestamp_writes: self.timer.as_ref().and_then(|t| t.writes(6)),
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.at(Some(10), Some(11))),
                 ..Default::default()
             });
             pass.set_pipeline(&self.p_overlay);
             pass.set_bind_group(0, &self.scene_bg, &[]);
-            let base = n_lit + n_cast;
+            let base = n_lit + n_cast + n_see;
             for (k, o) in overlay.iter().enumerate() {
                 let Some(m) = self.meshes.get(o.mesh as usize) else { continue };
-                let mat = self.materials.get(o.material as usize);
-                let tex = mat.filter(|p| (p[7] as u32) & 32 != 0).map(|p| p[14] as usize).unwrap_or(self.white);
-                let t = self.textures.get(tex).unwrap_or(&self.textures[self.white]);
-                pass.set_bind_group(2, &t.bind, &[]);
+                pass.set_bind_group(2, &self.texture_of(o).bind, &[]);
                 pass.set_vertex_buffer(0, m.vbuf.slice(..));
                 pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
                 let i = (base + k) as u32;

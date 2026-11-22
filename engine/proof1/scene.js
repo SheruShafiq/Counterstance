@@ -16,7 +16,7 @@
 // The host also makes sure globalThis.requestAnimationFrame exists and presents after each frame if its window needs that:
 // three.js drives its own per-frame work from requestAnimationFrame.
 
-import { createPacing } from './lib/pacing.js';
+import { createPacing, summariseRecent } from './lib/pacing.js';
 import { createHud } from './lib/hud.js';
 
 export async function run(host) {
@@ -189,13 +189,4 @@ export async function run(host) {
 
   renderer.setAnimationLoop(frame);
   return { renderer, scene, camera };
-}
-
-function summariseRecent(pacing, refreshHz) {
-  const n = pacing.recentCount, rec = pacing.recent, head = pacing.recentHead;
-  if (!n) return { fps: 0, median: 0, max: 0, missed: 0 };
-  const a = new Float64Array(n); let sum = 0, max = 0, missed = 0; const v = refreshHz ? 1000 / refreshHz : 16.7;
-  for (let k = 0; k < n; k++) { const ms = rec[(head - n + k + rec.length) % rec.length]; a[k] = ms; sum += ms; if (ms > max) max = ms; if (ms > 1.5 * v) missed++; }
-  a.sort();
-  return { fps: 1000 / (sum / n), median: a[n >> 1], max, missed };
 }

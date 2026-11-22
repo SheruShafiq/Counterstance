@@ -2,7 +2,7 @@
 //! wraps these calls in an object shaped like the native `core` (engine/proof1/hosts/core-web/main.js), so the same JavaScript
 //! (js/three-bridge.js) feeds both.
 
-use crate::render::Renderer;
+use crate::render::{Renderer, MATERIAL_FLOATS};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -19,9 +19,9 @@ fn js_err(e: impl std::fmt::Display) -> JsValue {
     JsValue::from_str(&e.to_string())
 }
 
-fn params16(p: &[f32]) -> [f32; 16] {
-    let mut out = [0f32; 16];
-    for (i, x) in p.iter().take(16).enumerate() { out[i] = *x; }
+fn material_params(p: &[f32]) -> [f32; MATERIAL_FLOATS] {
+    let mut out = [0f32; MATERIAL_FLOATS];
+    for (i, x) in p.iter().take(MATERIAL_FLOATS).enumerate() { out[i] = *x; }
     out
 }
 
@@ -50,11 +50,12 @@ impl Core {
 
     pub fn adapter(&self) -> String { self.adapter.clone() }
     pub fn create_mesh(&mut self, positions: &[f32], normals: &[f32], uvs: &[f32], indices: &[u32]) -> u32 { self.renderer.create_mesh(positions, normals, uvs, indices) }
-    pub fn create_material(&mut self, params: &[f32]) -> u32 { self.renderer.create_material(params16(params)) }
-    pub fn update_material(&mut self, id: u32, params: &[f32]) { self.renderer.update_material(id, params16(params)) }
+    pub fn create_material(&mut self, params: &[f32]) -> u32 { self.renderer.create_material(material_params(params)) }
+    pub fn update_material(&mut self, id: u32, params: &[f32]) { self.renderer.update_material(id, material_params(params)) }
     pub fn create_texture(&mut self, width: u32, height: u32, data: &[u8], srgb: bool) -> u32 { self.renderer.create_texture(width, height, data, srgb) }
     pub fn update_texture(&mut self, id: u32, data: &[u8]) { self.renderer.update_texture(id, data) }
     pub fn submit(&mut self, block: &[f32], count: u32) { self.renderer.submit(block, count as usize) }
+    pub fn submit_lights(&mut self, block: &[f32], count: u32) { self.renderer.submit_lights(block, count as usize) }
 
     /// Draws the last submitted frame on the canvas. Returns the milliseconds the renderer itself took.
     pub fn render(&mut self) -> f64 {

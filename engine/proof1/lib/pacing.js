@@ -63,3 +63,13 @@ export function summarise(iv, wk, refreshHz, wt = new Float64Array(0), nt = new 
     gpuMeanMs: round3(gsum / Math.max(1, gt.length)), gpuMaxMs: round3(gmax),
   };
 }
+
+// The last few seconds of frames, for a live readout: frames a second, the median and longest frame, and how many came late.
+export function summariseRecent(pacing, refreshHz) {
+  const n = pacing.recentCount, rec = pacing.recent, head = pacing.recentHead;
+  if (!n) return { fps: 0, median: 0, max: 0, missed: 0 };
+  const a = new Float64Array(n); let sum = 0, max = 0, missed = 0; const v = refreshHz ? 1000 / refreshHz : 16.7;
+  for (let k = 0; k < n; k++) { const ms = rec[(head - n + k + rec.length) % rec.length]; a[k] = ms; sum += ms; if (ms > max) max = ms; if (ms > 1.5 * v) missed++; }
+  a.sort();
+  return { fps: 1000 / (sum / n), median: a[n >> 1], max, missed };
+}
