@@ -35,8 +35,8 @@ pub fn now_ms() -> f64 {
 
 /// The layouts shared with js/three-bridge.js: the frame header, an object's record, a material's numbers, a light's record.
 pub const HEADER_FLOATS: usize = 160;
-pub const OBJECT_FLOATS: usize = 24;
-pub const MATERIAL_FLOATS: usize = 20;
+pub const OBJECT_FLOATS: usize = 28;
+pub const MATERIAL_FLOATS: usize = 32;
 pub const LIGHT_FLOATS: usize = 16;
 /// What the shaders see: the whole header, then the jittered projection, last frame's view-projection, the sizes, the output mode
 /// and the ray-tracing settings.
@@ -94,6 +94,8 @@ pub struct Object {
     pub flags: u32, // 1 casts a shadow, 2 receives shadows
     pub id: u32,    // stable across frames (three.js's object id, and an instance's index), for motion vectors
     pub tint: [f32; 3], // its own colour, multiplying its material's (three.js's instance colour)
+    /// The part of its texture it shows: offset xy, scale zw (0, 0, 1, 1 for all of it): one cell of an atlas or a sheet of signs.
+    pub uv_rect: [f32; 4],
 }
 
 /// One object as the shaders see it: with where it was last frame.
@@ -108,6 +110,7 @@ struct GpuObject {
     flags: u32,
     id: u32,
     tint: [f32; 3],
+    uv_rect: [f32; 4],
 }
 
 struct Mesh {
@@ -514,7 +517,7 @@ impl Renderer {
             main_depth.clone(), Some(wgpu::Face::Back)));
         let p_see_through = pipeline("see-through", &l_overlay, "vs_standard", Some("fs_see_through"), &vbufs,
             &[Some(wgpu::ColorTargetState { format: HDR_FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
-            see_through_depth, Some(wgpu::Face::Back));
+            see_through_depth, None);
         let add = wgpu::BlendState { color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add }, alpha: wgpu::BlendComponent::REPLACE };
         let p_bloom = [
             pipeline("bloom first level", &l_bloom_first, "vs_fullscreen", Some("fs_bloom_first"), &[], &[target(HDR_FORMAT)], None, None),
@@ -831,7 +834,7 @@ impl Renderer {
     fn gpu_object(&mut self, o: &Object) -> GpuObject {
         let prev = self.prev_models.get(&o.id).copied().unwrap_or(o.model);
         self.next_models.insert(o.id, o.model);
-        GpuObject { model: o.model, prev_model: prev, mesh: o.mesh, material: o.material, order: o.order, flags: o.flags, id: o.id, tint: o.tint }
+        GpuObject { model: o.model, prev_model: prev, mesh: o.mesh, material: o.material, order: o.order, flags: o.flags, id: o.id, tint: o.tint, uv_rect: o.uv_rect }
     }
 
     /// The scene's acceleration structure for this frame: any new meshes' structures first, then one instance per lit object

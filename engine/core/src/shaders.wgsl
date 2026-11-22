@@ -34,10 +34,12 @@ struct Frame {
                  // w = how many of the lights are spots (they come first in the light buffer; the haze gathers only them)
 };
 // an object: where it is now and was last frame, its mesh and material, and its own colour (three.js's instance colour)
-struct Object { model: mat4x4f, prev_model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32, id: u32, t0: f32, t1: f32, t2: f32 };
-struct Material { color: vec4f, params: vec4f, checker_b: vec4f, extra: vec4f, emissive: vec4f };
-// params: roughness, metalness, kind (0 lit, 1 the readout, 2 see-through), flags (16 checker, 32 has a map); emissive: the light it
-// gives off itself (rgb), in the scene's units
+// and the part of its texture it shows (offset xy, scale zw: a cell of an atlas)
+struct Object { model: mat4x4f, prev_model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32, id: u32, t0: f32, t1: f32, t2: f32, uv_rect: vec4f };
+struct Material { color: vec4f, params: vec4f, checker_b: vec4f, extra: vec4f, emissive: vec4f, rim: vec4f, style: vec4f, spare: vec4f };
+// params: roughness, metalness, kind (0 lit, 1 the readout, 2 see-through), flags (16 checker, 32 has a map, 64 two-sided, 128 a
+// two-sided picture reads the right way round from behind); checker_b.w: its picture's saturation (0 = as it is); emissive: the
+// light it gives off itself (rgb), in the scene's units; rim and style: the stylized look (shaders: see `stylize`)
 // a lamp or a spot: position and reach (0 = endless), colour x intensity and decay, a spot's direction and the cosine of its outer
 // edge, the cosine of its inner edge, its radius (for soft shadows) and its kind (0 a lamp, 1 a spot)
 struct Light { pos_range: vec4f, color_decay: vec4f, dir_cos: vec4f, cone: vec4f };
@@ -88,7 +90,7 @@ struct VOut {
   out.prev = frame.prev_view_proj * (o.prev_model * vec4f(v.pos, 1.0));
   out.world = world.xyz;
   out.normal = (o.model * vec4f(v.normal, 0.0)).xyz; // uniform scale, or nearly: the normal is normalized where it is used
-  out.uv = v.uv;
+  out.uv = o.uv_rect.xy + v.uv * o.uv_rect.zw;
   out.inst = i;
   out.view_depth = -view.z;
   return out;
@@ -266,10 +268,17 @@ fn motion_of(curr: vec4f, prev: vec4f) -> vec2f {
 }
 
 // A see-through thing (a sign): the light its picture gives off, with the picture's alpha, blended over the scene (premultiplied).
-@fragment fn fs_see_through(in: VOut) -> @location(0) vec4f {
+// Drawn from either side: a back face is dropped unless the material is two-sided, and a two-sided picture can read the right way
+// round from behind (a sign).
+@fragment fn fs_see_through(in: VOut, @builtin(front_facing) front: bool) -> @location(0) vec4f {
   let o = objects[in.inst];
   let m = materials[o.material];
-  let t = textureSample(overlay_tex, overlay_sampler, in.uv);
+  let flags = u32(m.params.w);
+  var uv = in.uv;
+  if (!front && (flags & 128u) != 0u) { uv.x = 2.0 * o.uv_rect.x + o.uv_rect.z - uv.x; } // (mirrored within its own cell)
+  var t = textureSample(overlay_tex, overlay_sampler, uv);
+  if (!front && (flags & 64u) == 0u) { discard; }
+  if (m.checker_b.w > 0.0) { let l = dot(t.rgb, vec3f(0.2126, 0.7152, 0.0722)); t = vec4f(max(vec3f(l) + (t.rgb - vec3f(l)) * m.checker_b.w, vec3f(0.0)), t.a); }
   let a = t.a * m.color.a;
   return vec4f(fog(m.emissive.rgb * tint_of(o) * t.rgb, in.view_depth) * a, a);
 }

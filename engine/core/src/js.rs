@@ -1,5 +1,5 @@
 //! The game's JavaScript runs here, in V8. It reaches the engine through one global object, `core`:
-//!   core.createMesh(positions, normals, uvs, indices) -> id      core.createMaterial(params20) -> id   core.updateMaterial(id, p)
+//!   core.createMesh(positions, normals, uvs, indices) -> id      core.createMaterial(params32) -> id   core.updateMaterial(id, p)
 //!   core.createTexture(w, h, rgba, srgb) -> id   core.updateTexture(id, rgba)
 //!   core.submit(frameBlock, objectCount)         once a frame: camera, sun, sky and one record per object (see render.rs)
 //!   core.submitLights(lightBlock, count)         once a frame: every lamp and spot, a record each (see js/three-bridge.js)

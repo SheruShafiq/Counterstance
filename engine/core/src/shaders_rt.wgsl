@@ -56,7 +56,7 @@ fn trace(origin: vec3f, dir: vec3f) -> Hit {
   let i2 = mesh.base_vertex + rt_indices[k + 2u];
   let b = vec3f(1.0 - hit.barycentrics.x - hit.barycentrics.y, hit.barycentrics);
   let n_obj = rt_normal(i0) * b.x + rt_normal(i1) * b.y + rt_normal(i2) * b.z;
-  let uv = rt_uv(i0) * b.x + rt_uv(i1) * b.y + rt_uv(i2) * b.z;
+  let uv = o.uv_rect.xy + (rt_uv(i0) * b.x + rt_uv(i1) * b.y + rt_uv(i2) * b.z) * o.uv_rect.zw;
   var n = normalize((o.model * vec4f(n_obj, 0.0)).xyz);
   if (dot(n, dir) > 0.0) { n = -n; } // the side the ray sees
   let m = materials[o.material];

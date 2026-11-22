@@ -12,21 +12,27 @@
 //   [86] bloom's strength (0 = none)  [87] bloom's threshold, in the scene's light before exposure
 //   [88] the haze's density (0 = clear air)  [89] its steps a pixel  [92..95) its glow  [96..99) and [100..103) its box's corners
 //   [104..160) spare
-//   from 160: one 24-float record per object (an instanced mesh: one per instance): world matrix, mesh id, material id, render
-//   order, flags (1 casts, 2 receives), id (stable across frames, for motion vectors), its own colour rgb (an instance's colour)
+//   from 160: one 28-float record per object (an instanced mesh: one per instance): world matrix, mesh id, material id, render
+//   order, flags (1 casts, 2 receives), id (stable across frames, for motion vectors), its own colour rgb (an instance's colour),
+//   the part of its texture it shows (offset xy, scale zw; from an instanced attribute named in uvRectAttributes)
 // The light block (core.submitLights): 16 floats per lamp or spot: position, reach (0 = endless), colour x intensity, decay, a
 // spot's direction, the cosine of its outer edge, the cosine of its inner edge (penumbra), radius, kind (0 lamp, 1 spot), spare.
 // Light sizes soften ray-traced shadows; a scene sets them as Unreal and Unity name them: userData.sourceAngle on a directional light
 // (its angular diameter in degrees; the real sun's, 0.5, if not given) and userData.sourceRadius on a lamp or spot (metres; 0.05 if
 // not given). With ray-traced light every light casts shadows (castShadow only asks for the sun's shadow map, which the core keeps
 // for whatever it does not trace).
-// Material params (20 floats): colour rgb, opacity, roughness, metalness, kind, flags (1 transparent, 2 depth test, 4 depth write,
-// 8 tone mapped, 16 checker, 32 map), checker colour rgb, -, checker scale xy, map id, -, the light it gives off rgb, -.
+// Material params (32 floats): colour rgb, opacity, roughness, metalness, kind, flags (1 transparent, 2 depth test, 4 depth write,
+// 8 tone mapped, 16 checker, 32 map, 64 two-sided, 128 a two-sided picture reads the right way round from behind), checker colour
+// rgb, its picture's saturation (0 = as it is), checker scale xy, map id, -, the light it gives off rgb, -, then the stylized look:
+// [20..24) rim colour rgb and strength, [24..28) the rim's band (from, to: how far round the outline), shading steps, softness,
+// [28..32) spare. A material's userData.core (an object of these by name, see STYLE) sets them.
 // Kinds: 0 lit (standard materials; a basic material in the world is a surface that only glows: its colour is its light),
 // 1 the readout (a basic material drawn without the depth test: over the finished picture), 2 see-through (a transparent basic
 // material in the world, a sign: its picture's light, blended over the scene by its alpha).
 
-const HEADER = 160, OBJECT = 24, LIGHT = 16;
+const HEADER = 160, OBJECT = 28, LIGHT = 16, MATERIAL = 32;
+// the stylized look's numbers by name (a material's userData.core), at their places in the params
+const STYLE = { saturation: 11, rim: 20, rimStrength: 23, rimBand: 24, steps: 26, softness: 27 };
 
 export class CoreRenderer {
   constructor(THREE, core) {
@@ -46,7 +52,16 @@ export class CoreRenderer {
     this.meshes = new WeakMap();
     this.materials = new WeakMap();
     this.textures = new WeakMap();
-    this.params = new Float32Array(20);
+    this.params = new Float32Array(MATERIAL);
+    // A game's hooks, for what the bridge cannot read from three.js's objects (shader graphs, a scene's own conventions):
+    //   describe(material, params) -> false to leave it out, 'live' to have it described again every frame (its numbers change
+    //     without material.version changing), anything else to keep it; it may change params (the numbers above) as it likes
+    //   tint(object, index, color, worldMatrix) -> true when it set an instance's colour (index -1 for a plain mesh)
+    this.describe = null;
+    this.tint = null;
+    this.uvRectAttributes = ['uvRect']; // instanced attributes (vec4: offset xy, scale zw) that pick an instance's cell of its texture
+    this.target = null; // a render target set by the game: the core draws only to the screen, so frames into a target are skipped
+    this.frame = 0;
     this.white = new THREE.Color(1, 1, 1);
     this.tmpColor = new THREE.Color();
     this.v = new THREE.Vector3();
@@ -93,10 +108,15 @@ export class CoreRenderer {
     return rec.id;
   }
 
+  setRenderTarget(t) { this.target = t || null; }
+  getRenderTarget() { return this.target; }
+
+  // a material's id, or -1 to leave it out
   material(mat) {
     const mapId = mat.map ? this.texture(mat.map) : 0; // a texture can change while its material does not
     let rec = this.materials.get(mat);
-    if (rec && rec.version === mat.version) return rec.id;
+    if (rec && rec.version === mat.version && !rec.live) return rec.id;
+    if (rec && rec.live && rec.frame === this.frame) return rec.id;
     const p = this.params.fill(0), c = mat.color || this.white;
     const lit = !!(mat.isMeshStandardMaterial || mat.isMeshStandardNodeMaterial || mat.isMeshPhysicalMaterial || mat.isMeshPhysicalNodeMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial);
     const kind = lit ? 0 : mat.depthTest === false ? 1 : mat.transparent ? 2 : 0;
@@ -120,18 +140,34 @@ export class CoreRenderer {
       p[12] = ch.scale[0]; p[13] = ch.scale[1];
     }
     if (mat.map) { flags |= 32; p[14] = mapId; }
+    if (mat.side === this.THREE.DoubleSide) flags |= 64;
     p[7] = flags;
-    if (!rec) { rec = { id: this.core.createMaterial(p), version: mat.version }; this.materials.set(mat, rec); }
-    else { this.core.updateMaterial(rec.id, p); rec.version = mat.version; }
+    const style = mat.userData && mat.userData.core;
+    if (style) for (const [k, v] of Object.entries(style)) { const at = STYLE[k]; if (at === undefined) continue; if (Array.isArray(v)) v.forEach((x, i) => { p[at + i] = x; }); else p[at] = v; }
+    const said = mat.isVolumeNodeMaterial ? false : this.describe ? this.describe(mat, p) : undefined;
+    if (said === false) { this.materials.set(mat, { id: -1, version: mat.version }); return -1; }
+    const live = said === 'live';
+    if (!rec || rec.id < 0) { rec = { id: this.core.createMaterial(p), version: mat.version, live, frame: this.frame, last: p.slice() }; this.materials.set(mat, rec); return rec.id; }
+    rec.version = mat.version; rec.live = live; rec.frame = this.frame;
+    let same = true;
+    for (let i = 0; i < MATERIAL; i++) if (rec.last[i] !== p[i]) { same = false; break; }
+    if (!same) { this.core.updateMaterial(rec.id, p); rec.last.set(p); }
     return rec.id;
   }
 
-  // one object's record at slot n: its world matrix (already in f32 at b), mesh, material, order, flags, id and colour
-  record(n, o, mesh, material, id, r, g, b) {
+  // one object's record at slot n: its world matrix (already in f32 at b), mesh, material, order, flags, id, colour and texture cell
+  record(n, o, mesh, material, id, r, g, b, rect, i) {
     const k = HEADER + n * OBJECT, u = this.u32, f = this.f32;
     u[k + 16] = mesh; u[k + 17] = material; f[k + 18] = o.renderOrder;
     u[k + 19] = (o.castShadow ? 1 : 0) | (o.receiveShadow ? 2 : 0);
     u[k + 20] = id; f[k + 21] = r; f[k + 22] = g; f[k + 23] = b;
+    if (rect) { f[k + 24] = rect.getX(i); f[k + 25] = rect.getY(i); f[k + 26] = rect.getZ(i); f[k + 27] = rect.getW(i); }
+    else { f[k + 24] = 0; f[k + 25] = 0; f[k + 26] = 1; f[k + 27] = 1; }
+  }
+
+  uvRect(geometry) {
+    for (const name of this.uvRectAttributes) { const a = geometry.attributes[name]; if (a) return a; }
+    return null;
   }
 
   light(i, o) {
@@ -150,6 +186,8 @@ export class CoreRenderer {
 
   render(scene, camera) {
     const THREE = this.THREE;
+    if (this.target) return; // (a frame into a render target: a light probe, a cube camera)
+    this.frame++;
     if (camera.coordinateSystem !== THREE.WebGPUCoordinateSystem) { camera.coordinateSystem = THREE.WebGPUCoordinateSystem; camera.updateProjectionMatrix(); }
     scene.updateMatrixWorld();
     if (camera.parent === null) camera.updateMatrixWorld();
@@ -177,23 +215,32 @@ export class CoreRenderer {
     }
 
     let lights = 0, n = 0;
+    const layers = camera.layers, c = this.tmpColor;
+    this.skinned = 0;
     scene.traverseVisible((o) => {
+      if (!o.layers.test(layers)) return; // (three.js draws an object only if the camera sees one of its layers)
       if (o.isMesh) {
-        const mesh = this.mesh(o.geometry), material = this.material(Array.isArray(o.material) ? o.material[0] : o.material);
+        if (o.isSkinnedMesh) { this.skinned++; return; } // (skinning: not yet)
+        const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (!mat || mat.visible === false) return;
+        const material = this.material(mat);
+        if (material < 0) return;
+        const mesh = this.mesh(o.geometry), rect = this.uvRect(o.geometry);
         if (o.isInstancedMesh) {
           const count = o.count, cols = o.instanceColor;
           if (n + count > this.capacity) { this.grow(Math.max(this.capacity * 2, n + count)); f = this.f32; }
           for (let i = 0; i < count; i++) {
             o.getMatrixAt(i, this.im); this.m.multiplyMatrices(o.matrixWorld, this.im);
             f.set(this.m.elements, HEADER + n * OBJECT);
-            if (cols) { o.getColorAt(i, this.tmpColor); this.record(n, o, mesh, material, (o.id * 65536 + i) >>> 0, this.tmpColor.r, this.tmpColor.g, this.tmpColor.b); }
-            else this.record(n, o, mesh, material, (o.id * 65536 + i) >>> 0, 1, 1, 1);
+            if (!(this.tint && this.tint(o, i, c, this.m))) { if (cols) o.getColorAt(i, c); else c.setRGB(1, 1, 1); }
+            this.record(n, o, mesh, material, (o.id * 65536 + i) >>> 0, c.r, c.g, c.b, rect, i);
             n++;
           }
         } else {
           if (n >= this.capacity) { this.grow(this.capacity * 2); f = this.f32; }
           f.set(o.matrixWorld.elements, HEADER + n * OBJECT);
-          this.record(n, o, mesh, material, o.id, 1, 1, 1);
+          if (!(this.tint && this.tint(o, -1, c, o.matrixWorld))) c.setRGB(1, 1, 1);
+          this.record(n, o, mesh, material, o.id, c.r, c.g, c.b, null, 0);
           n++;
         }
       } else if (o.isHemisphereLight) {
