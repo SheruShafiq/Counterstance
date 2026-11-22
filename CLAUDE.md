@@ -34,10 +34,15 @@ off: "I should simply continue refining that rather than beginning yet another r
 
 ## Where things are
 
-- **The game:** `index.html`, `js/`, `audio/`, `music/`, `img/`, `vendor/`. What is pushed to `main` is served to players, so new
-  work stays on a branch or behind a switch until they have played it.
-- **Now:** one corner of the club, lit for real, on three.js's WebGPU renderer (their first test: "the club scene from Sifu ...
-  ours looks sad"), on the branch `webgpu` behind `?gpu=1` (`js/webgpu/`). Then the parts they love carried across; then physics and animation; then a format for story scenes.
+- **Everyone works on `main`** (the user, 2026-11-22: "everyone should work in main", so that no session holds work the others
+  can't see). Every session, on either Claude account, works in `D:\code\MeProjects\Counterstance` on `main`: no other branches,
+  no worktrees, no other checkouts. Sessions share that one folder, so commit your own files by path (never `git add -A` or
+  `commit -a`) in small, working steps, and never revert or stash files another session is editing. `webgpu`, `engine`,
+  `places-approach` and `subtle-text` are retired once merged.
+- **The game:** `index.html`, `js/`, `audio/`, `music/`, `img/`, `vendor/`. What is pushed to `main` is served to players, so work
+  they haven't played stays behind a switch (like `?gpu=1`) rather than on a branch.
+- **Now:** the club, lit for real, on three.js's WebGPU renderer (their first test: "the club scene from Sifu ... ours looks
+  sad"), behind `?gpu=1` (`js/webgpu/`). Then the parts they love carried across; then physics and animation; then a format for story scenes.
 - **The places are designed before they are built** (they, 2026-11-22: the old ones "aren't thought through or planned at all").
   The fall to the club, approved 2026-11-22 ("Yes, all four as drawn"): https://claude.ai/artifact/3Wjpcfc8QBxXm26V5HYjXc (read it with
   the Artifact tool). Tombaugh stands on the water-ice uplands at Sputnik Planitia's western shore, so Charon never rises; domes are
@@ -45,8 +50,9 @@ off: "I should simply continue refining that rather than beginning yet another r
   is the old crawler depot; outside, the wedding night is in Pluto's daylight (Claude's pick of the two; they can still change it).
   Each place is a plan in metres that one builder turns into geometry, collision and lights.
 - **`engine/`:** the shell and the engine ("the same project to me, both are means to a far superior build"). It is another Claude
-  account's work, from `engine/BRIEF.md`, on the branch `engine` of this same repository (its checkout is
-  `D:\code\MeProjects\Counterstance-engine`). Do not edit there, and do not let it hold the game up.
+  account's work, from `engine/BRIEF.md`, on `main` in this folder like everything else (its old branch `engine` and checkout
+  `D:\code\MeProjects\Counterstance-engine` are retired once merged). Game sessions leave `engine/` to it; it leaves the game's
+  files to them. Neither holds the other up.
 - **`CounterstanceGame/proofs/a6-play`:** the workbench, for getting one move right before it goes into the game.
 - **The past** (`AGENTS.md`, `BOARD.md`, `docs/`, `dev/refs/lanes/`, `handoff/`, `CounterstanceGame/research/`): not instructions,
   and not to be read unless the user asks a question about it. It is being moved out of the way.
