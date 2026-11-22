@@ -51,6 +51,8 @@ export const Light = {
     // shadows. sun: [lux, its bearing in the place's frame (x, z toward it), its elevation in degrees]. The places' frames differ (the
     // chapel faces south down +z, the Long Streets run south down -z), so the bearing is each place's own. No air glow outside: too thin
     chapel: { indoor: false, ev: 3.4, ambient: 0.35, spotLux: 40, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, -4], probeK: 0.6, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [-0.7, 0.7], 14], stars: true },
+    // the Riggers' Yard at the dome's north foot (js/plans/yard.js): the same Pluto daylight through the glass, the Sun low in the south-west
+    yard: { indoor: false, ev: 3.2, ambient: 0.3, spotLux: 45, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 3, 0], probeK: 0.6, surface: { pave: [0.85, 0], stone: [0.9, 0], cream: [0.8, 0] }, sun: [55, [-0.7, 0.7], 12], stars: true },
     approach: { indoor: false, ev: 3.2, ambient: 0.3, spotLux: 45, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, 200], probeK: 0.5, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [0.7, -0.7], 14], stars: true },
   },
   ev: 2, env: null, lights: [], HAZE_LAYER: 10,

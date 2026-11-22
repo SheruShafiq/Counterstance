@@ -50,15 +50,15 @@ const World = {
     // 00:58 with the wedding night's chapel still standing kept no walls to break, its ends open, 2026-11-04)
     const variant = layout && layout.kind === 'campaign' && typeof TownArt !== 'undefined' ? TownArt.variant(layout) : '';
     if (this.layout === layout && this.variant === variant) return; this.variant = variant;
-    if (typeof TownArt !== 'undefined' && this.layout && this.layout.kind === 'campaign') TownArt.clear();
+    if (typeof TownArt !== 'undefined' && this.layout && (this.layout.kind === 'campaign' || this.layout.planned)) TownArt.clear();
     this.layout = layout;
     if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     this.G = new THREE.Group(); R.world.add(this.G);
-    this.arenaNight = false; this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.fades = []; Destruct.clearLayout();
+    this.arenaNight = false; this.boxes = []; this.ramps = []; this.pads = []; this.lifts = []; this.fires = []; this.lanterns = []; this.fades = []; Destruct.clearLayout();
     if (layout === 'arena') this.buildArena(this.G);
     else if (layout.kind === 'campaign') TownArt.build(this.G, layout);
-    else if (layout.kind === 'playground') this.buildPlayground(this.G, layout);
-    const town = layout.kind === 'campaign', night = layout === 'arena' && this.arenaNight; // (the arcade's night rooftop: no dusk sky, the rain kept)
+    else if (layout.kind === 'playground') { if (layout.planned) TownArt.build(this.G, layout); else this.buildPlayground(this.G, layout); } // (planned: the Riggers' Yard, js/plans/yard.js)
+    const town = layout.kind === 'campaign' || !!layout.planned, night = layout === 'arena' && this.arenaNight; // (the arcade's night rooftop: no dusk sky, the rain kept)
     this.sky.visible = this.moon.visible = !town && !night; this.rain.visible = !town;
     R.bg.set(town || night ? '#020203' : '#1a0f1e');
     if (!town && !night) this.fogDensityTarget = 0.011;

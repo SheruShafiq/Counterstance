@@ -112,6 +112,7 @@ Object.assign(Player, {
       if (this.padLock && Math.hypot(this.x - this.padLock.x, this.z - this.padLock.z) > this.padLock.r + 0.6) this.padLock = null;
       if (this.onGround && !this.padLock && this.state !== 'dead') for (const p of World.pads) if (Math.hypot(this.x - p.x, this.z - p.z) < p.r && Math.abs(this.y - p.y) < 0.3) { this.padLaunch(p); break; }
     }
+    if (this === Player && World.lifts && World.lifts.length) Lift.step(this, dt); // (a lift cage you ride to its deck: js/plans/yard.js)
     this.bigAir(dt);
     const climbing = this.vy > 0 && (this.airK || 0) > 0.1;
     Sound.wind(Math.max(0, climbing ? this.vy : -this.vy), diving || (climbing && this.airK > 0.3), Math.hypot(this.vx, this.vz));

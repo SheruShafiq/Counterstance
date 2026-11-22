@@ -1,0 +1,178 @@
+// The Riggers' Yard: the Playground made a place (design: https://claude.ai/artifact/D6xnoATpiTwkSUcWdDY97e; the user, 2026-11-22: "Yes
+// to all three, go build it"). The training ground of the crews who keep the great dome's net, at the dome's north foot behind the chapel,
+// where the glass comes down to the ground: the builders' laydown yard while the dome went up, kept as the crews' base. Every station is
+// what that yard would have, at the size the Playground already plays it, where it already stands (playground.js PLAYGROUND.stations):
+// the muster square, the run lane, the mock pane (slide hill), the chimney (the alley), the wall rack (the climb), the obstacle lane (the
+// hurdles), the mast grove (the garden), the drop stands with their lifts (the drops: a real tower and a lift you ride, the user's pick
+// over pads that throw you), the pane bays (the gaps), the ring (the sandbox). Words in the world are the stencils a yard has (station
+// numbers, heights, distances); the how-to text stays in the menu and the HUD.
+// Built when the places are (?gpu=1 or ?places=1, PLANNED_PLACES); the old Playground otherwise. x east, z south, the yard's middle at
+// the town map's (0, -1230): the foot line of the glass runs along z ≈ -170, 1400 m from the Heart.
+'use strict';
+
+if (PLANNED_PLACES) Object.assign(PLAYGROUND, { id: 'yard', size: [256, 256], planned: true });
+
+{
+  const MAP_Z = -1230, R = 1400;
+  const rimZ = (x) => -MAP_Z - Math.sqrt(R * R - x * x) ; // (where the glass meets the ground, x along the yard)
+  const glassY = (x, z) => Plan.domeY(Math.hypot(x, z + MAP_Z)); // (the glass's height over a point of the yard)
+  const FLOOD = '#e6ecf2', LAMP = '#ffc47a';
+
+  Object.assign(Plan, {
+    // footline: the dome's foot along the yard's north edge: the ring beam and its service gallery, the lowest glass in panes between
+    // the net's meridians (steep, nearly sheer for its first 60 m), anchor block N outside with its cable bundles lit from below, and the
+    // uplands beyond (ice, in the Sun)
+    footline(p, TA) {
+      const X = 150, col = 8, rows = [0, 6, 14, 26, 42, 62, 86, 116, 150];
+      for (let x = -X; x < X; x += col) {
+        const xm = x + col / 2, z0 = rimZ(xm);
+        TA.box(xm, 1.5, z0 + 1.5, col - 0.1, 3, 3, 'stone', false, { hp: 99 }); // the ring beam
+        // the glass: a pane a row, following the dome's section up from the foot
+        const seg = (y) => { // z at height y on this meridian, from the dome's section (its glass is over the foot line by r)
+          let lo = 0, hi = 140; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (glassY(xm, z0 + m) < y) lo = m; else hi = m; } return z0 + lo; };
+        for (let i = 0; i < rows.length - 1; i++) {
+          const ya = rows[i] + (i ? 0 : 3), yb = rows[i + 1], za = seg(ya), zb = seg(yb), dz = zb - za, dy = yb - ya, L = Math.hypot(dz, dy);
+          TA.box(xm, (ya + yb) / 2, (za + zb) / 2, col - 0.25, L, 0.12, 'vglass', false, { hp: 99, rx: Math.atan2(dz, dy) });
+          TA.box(x, (ya + yb) / 2, (za + zb) / 2 - 0.2, 0.35, L, 0.35, 'metal', false, { hp: 99, rx: Math.atan2(dz, dy) }); // the meridian
+        }
+      }
+      // outside: the uplands' ice, and anchor block N with its cables going up over the glass
+      for (let x = -X; x < X; x += 20) for (let z = -300; z < -160; z += 20) if (z + 20 < rimZ(x + 10) - 4) TA.box(x + 10, -0.5, z + 10, 20, 1, 20, 'cream', false, { hp: 99 }); // (water ice at 40 K is matte, frost-dulled: a glossy one only mirrored the black sky
+      // inside, round the yard: the town's paving out to its districts (seen, not walked: the yard's own floor is the place's)
+      for (let x = -420; x < 420; x += 24) for (let z = -170; z < 420; z += 24) { const cx = x + 12, cz = z + 12; if (Math.abs(cx) < 128 && cz > -116 && cz < 128) continue; /* (the yard's own floor is the place's tiles) */ if (cz - 12 < rimZ(cx) + 3) continue; TA.box(cx, -0.5, cz, 24, 1, 24, 'pave', false, { hp: 99 }); }
+      const az = rimZ(0) - 26, anchor = TA.box(0, 10, az, 64, 20, 22, 'stone', false, { hp: 99 });
+      for (const ax of [-24, -12, 0, 12, 24]) {
+        let prev = [ax, 20, az + 10];
+        for (const y of [30, 55, 90, 140]) { let z = rimZ(ax) - 1.2; for (let i = 0; i < 40 && glassY(ax, z + 1.2) < y; i++) z += 1; const q = [ax, y, z]; TA.beam(prev, q, 0.5, 'metal', anchor); prev = q; }
+        TA.glowAt(ax, 20.4, az + 9, 3, '#bfe8ff', anchor);
+      }
+    },
+    // flood { list: [[x, z]], h }: floodlight masts: four heads, neutral white, a pool of light below each; a red beacon on top
+    flood(p, TA) {
+      const h = p.h || 25;
+      for (const [x, z] of p.list) {
+        const mast = TA.box(x, h / 2, z, 0.5, h, 0.5, 'metal', true, { hp: 20 });
+        TA.attached(mast, x, h + 0.2, z, 0.25, 0.25, 0.25, 'red');
+        for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+          const head = TA.attached(mast, x + dx * 0.6, h - 0.6, z + dz * 0.6, 0.7, 0.35, 0.7, 'white');
+          TA.pool(x + dx * 7, 0.05, z + dz * 7, 11, FLOOD, head, 16);
+        }
+      }
+    },
+    // posts { list: [[x, z, h]], colour, r }: a lamp on a post, its pool (the square's and the ring's)
+    posts(p, TA) {
+      for (const [x, z, h = 3.2] of p.list) { const post = TA.box(x, h / 2, z, 0.16, h, 0.16, 'metal', true, { hp: 2 }); const head = TA.attached(post, x, h + 0.1, z, 0.4, 0.2, 0.4, 'amber'); TA.pool(x, 0.05, z, p.r || 4, p.colour || LAMP, head, (p.r || 4) * 1.7); }
+    },
+    // blocks { list: [[x, z, w, d, h, y0]], mat, top: a paint line on its top edge }: solid training structures
+    blocks(p, TA) {
+      for (const [x, z, w, d, h, y0 = 0] of p.list) { const b = TA.box(x, y0 + h / 2, z, w, h, d, p.mat || 'stone', true, { hp: p.hp || 30 }); if (p.top) TA.attached(b, x, y0 + h + 0.02, z, w + 0.06, 0.04, d + 0.06, p.top); }
+    },
+    // slope { x, z, w, d, lo, hi, up, colour }: a ramp you stand on (World.ramp: its slope is the floor), drawn as a lit surface
+    slope(p, TA) { World.ramp(TA.G, { ...p, color: p.colour || '#6f9aa6' }); },
+    // stencils { list: [[text, x, y, z, w, h, yaw]], colour }: painted words: numbers, heights, distances (no light of their own)
+    stencils(p, TA) { this.words({ list: p.list.map(([t, x, y, z, w, h, yaw]) => [t, x, y, z, w, h, p.colour || '#e8e2d2', yaw]) }, TA); },
+    // drops { x, z0, dz, heights }: the drop stands: a lattice of four columns to a deck at each height, a lift cage in the middle you
+    // stand in and ride to the deck (World.lifts; Lift, below); the last is the tower, its red beacon on top
+    drops(p, TA) {
+      p.heights.forEach((h, i) => {
+        const z = p.z0 + i * p.dz, x = p.x, s = h > 100 ? 3.4 : 2.6, hole = 1.25, cols = [];
+        for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) cols.push(TA.box(x + dx * s, h / 2, z + dz * s, h > 100 ? 1.1 : 0.4, h, h > 100 ? 1.1 : 0.4, 'metal', true, { hp: 40 }));
+        for (let y = 8; y < h - 2; y += 8) for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) TA.beam([x + a[0] * s, y, z + a[1] * s], [x + b[0] * s, y + 8, z + b[1] * s], h > 100 ? 0.25 : 0.12, 'metal', cols[0]);
+        // the deck at the top, round the shaft (the cage comes up through the hole), railed with a kick plate
+        const W = s * 2 + 2, ring = [[0, -(hole + (W / 2 - hole) / 2), W, W / 2 - hole], [0, hole + (W / 2 - hole) / 2, W, W / 2 - hole], [-(hole + (W / 2 - hole) / 2), 0, W / 2 - hole, hole * 2], [hole + (W / 2 - hole) / 2, 0, W / 2 - hole, hole * 2]];
+        for (const [dx, dz, w, d] of ring) TA.box(x + dx, h - 0.15, z + dz, w, 0.3, d, 'pave', true, { hp: 40, supports: cols });
+        TA.attached(cols[0], x, h + 0.3, z - W / 2, W, 0.6, 0.06, 'cream'); TA.attached(cols[0], x, h + 0.3, z + W / 2, W, 0.6, 0.06, 'cream');
+        TA.attached(cols[0], x + s, h + 0.25 + (h > 100 ? 2.5 : 0.4), z + s, 0.3, 0.3, 0.3, 'red');
+        Lift.add(TA.G, x, z, h, hole - 0.15);
+      });
+    },
+    // ring { x, z, r }: the sparring ring painted on the paving
+    ring(p) {
+      const m = new THREE.Mesh(new THREE.RingGeometry(p.r - 0.35, p.r, 96), new THREE.MeshStandardMaterial({ color: '#8a2433', roughness: 0.8, metalness: 0 }));
+      m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.012, p.z); this.TA.G.add(m);
+    },
+  });
+
+  // painted marks: the run lane's every 10 m, the wall rack's and the obstacle lane's heights, the station numbers
+  const marks = [];
+  for (let i = 1; i <= 10; i++) marks.push([`${i * 10}`, 12 + i * 10, 1.45, 29.3, 0.9, 0.36, 0]);
+  [2, 3, 4, 5, 6, 7, 9].forEach((h, i) => marks.push([`${h} M`, -20 + i * 5, Math.min(h - 0.5, 1.6), -39.2, 1.6, 0.5, 0]));
+  [0.6, 0.9, 1.2, 1.6, 2.0, 2.4].forEach((h, i) => marks.push([`${h.toFixed(1)}`, -17.95, h * 0.5, 20 + i * 6, 0.8, 0.32, Math.PI / 2]));
+  { let x0 = 37.5; for (const g of [0, 4, 6, 8, 10, 12, 14]) { if (g) marks.push([`${g} M`, x0 + g + 1.2, 2.2, 69.05, 1.2, 0.4, 0]); x0 += g + 5; } } // (painted on the side of the bay past each gap)
+  const nums = [[1, 0, -2.2], [2, 8, 34], [3, -50, -88.9], [4, 34.25, -24.4], [5, -5, -38], [6, -22.5, 16], [7, 55, -36], [8, -64, 44], [9, 22, 60.8], [10, -95, 15]];
+  for (const [n, x, z] of nums) marks.push([`${n}`, x, 2.3, z, 0.9, 0.9, 0]); // (each on a board on its post: the posts are a part below)
+
+  PLANS.yard = {
+    id: 'yard', own: true, gate: false,
+    parts: [
+      { k: 'town', at: [0, MAP_Z], keep: [[-140, 140, -190, 140]] },
+      { k: 'footline' },
+      // the crews' hall at the south edge, its windows lit along its front; its name painted over the door
+      { k: 'blocks', list: [[0, 115, 80, 22, 10]], mat: 'dark' },
+      { k: 'neon', list: [[-36, 2.4, 103.9, -4, 2.4, 103.9, 'white', [0, 0, -1]], [4, 2.4, 103.9, 36, 2.4, 103.9, 'white', [0, 0, -1]], [-36, 6, 103.9, 36, 6, 103.9, 'dim', [0, 0, -1]]], t: 0.5 },
+      { k: 'stencils', list: [['NET CREWS · NORTH YARD', 0, 8.3, 103.85, 14, 1.1, Math.PI]] },
+      // 1 · the muster square: its four lamps
+      { k: 'posts', list: [[-6, 6], [6, 6], [-6, 18], [6, 18]] },
+      // 2 · the run lane: marker posts every 10 m both sides
+      { k: 'blocks', list: Array.from({ length: 20 }, (_, i) => [22 + Math.floor(i / 2) * 10, i % 2 ? 38.6 : 29.4, 0.2, 0.2, 1.2]), mat: 'cream', hp: 2 },
+      // 3 · the mock pane: the deck twelve metres up, the two slopes of the dome's foot glazing, and the cable saddle to slide under
+      { k: 'blocks', list: [[-50, -95, 24, 10, 12]], mat: 'dark', top: 'cream' },
+      { k: 'slope', x: -56, z: -60, w: 10, d: 60, lo: 0, hi: 12, up: '-z' },
+      { k: 'slope', x: -44, z: -75, w: 10, d: 30, lo: 0, hi: 12, up: '-z' },
+      { k: 'blocks', list: [[-56, -24, 10, 0.6, 0.65, 1.15], [-61.2, -24, 0.3, 0.3, 1.15], [-50.8, -24, 0.3, 0.3, 1.15]], mat: 'copper', hp: 6 },
+      // 4 · the chimney: two shear walls to bridge between, then staggered panels, and the landing block
+      { k: 'blocks', list: [[31, -50, 1, 50, 9], [37.5, -50, 1, 50, 9], [31, -90, 1, 10, 9], [37.5, -105, 1, 10, 9], [31, -120, 1, 10, 9], [37.5, -135, 1, 10, 9], [34.25, -152, 8, 8, 3]], mat: 'stone', top: 'cream' },
+      // 5 · the wall rack: graded walls, 2 to 9 m
+      { k: 'blocks', list: [2, 3, 4, 5, 6, 7, 9].map((h, i) => [-20 + i * 5, -40, 3, 1.5, h]), mat: 'stone', top: 'cream' },
+      // 6 · the obstacle lane: vault blocks, then mantles
+      { k: 'blocks', list: [0.6, 0.9, 1.2, 1.6, 2.0, 2.4].map((h, i) => [-20, 20 + i * 6, 4, 1.2, h]), mat: 'metal', top: 'cream' },
+      // 7 · the mast grove: practice masts for the line launcher, and the stretch of net walkway between the two tallest
+      { k: 'blocks', list: [[60, -50, 3, 3, 14], [78, -58, 3, 3, 20], [95, -48, 3, 3, 26], [70, -78, 3, 3, 18], [90, -85, 3, 3, 30], [108, -70, 3, 3, 22], [62, -100, 3, 3, 24], [85, -108, 3, 3, 16], [55, -122, 3, 3, 28], [105, -122, 3, 3, 28]], mat: 'metal', top: 'red' },
+      { k: 'blocks', list: [[80, -122, 47, 1.2, 0.22, 27.78]], mat: 'pave' },
+      // 8 · the drop stands, 10 to 250 m, each with its lift
+      { k: 'drops', x: -70, z0: 52, dz: 12, heights: [10, 30, 60, 120, 250] },
+      // 9 · the pane bays: the ramp up, then platforms the size of the net's squares, each gap 2 m wider
+      { k: 'slope', x: 31.25, z: 65, w: 12.5, d: 8, lo: 0, hi: 4, up: '+x', colour: '#566473' },
+      { k: 'blocks', list: (() => { const out = []; let x0 = 37.5; for (const g of [0, 4, 6, 8, 10, 12, 14]) { x0 += g; out.push([x0 + 2.5, 65, 5, 8, 4]); x0 += 5; } return out; })(), mat: 'stone', top: 'cream' },
+      // 10 · the ring, its eight lamps
+      { k: 'ring', x: -95, z: 0, r: 14 },
+      { k: 'posts', list: Array.from({ length: 8 }, (_, i) => [-95 + Math.sin(i / 8 * TAU) * 15.5, Math.cos(i / 8 * TAU) * 15.5, 2.6]), r: 5 },
+      // the floodlight masts, and the marks painted on everything
+      { k: 'flood', list: [[-120, -118], [120, -118], [-120, 118], [120, 118], [0, -60], [80, 10], [-58, 8], [-118, -60], [120, -40], [40, 100]] },
+      { k: 'blocks', list: nums.map(([, x, z]) => [x, z - 0.12, 0.12, 0.12, 2.9]), mat: 'metal', hp: 3 },
+      { k: 'blocks', list: nums.map(([, x, z]) => [x, z - 0.06, 1.1, 0.04, 1.1, 1.75]), mat: 'dark', hp: 3 },
+      { k: 'stencils', list: marks },
+    ],
+  };
+
+  // The yard is a training ground: the whole of it the Playground's (TownArt builds it as a place, js/town.js steps)
+  TownArt.yard = function* (G, L) { yield* Plan.steps(PLANS.yard, this, G, L); };
+}
+
+// Lifts: a cage you stand in and ride up its tower to the deck at the top, and that goes back down once you have stepped off (the
+// Riggers' Yard's drop stands; any place's lift). Riding, you stand on its floor; jump and you are off it. World.lifts, stepped for the
+// player by movement.js.
+const Lift = {
+  add(G, x, z, top, r) {
+    const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#8a96a0', roughness: 0.5, metalness: 0.8 }), lamp = new THREE.MeshBasicMaterial({ color: '#ffb65c' });
+    const part = (w, h, d, px, py, pz, mat = m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(px, py, pz); g.add(o); };
+    part(r * 2, 0.12, r * 2, 0, -0.06, 0); part(r * 2, 0.08, r * 2, 0, 2.45, 0);
+    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) part(0.08, 2.5, 0.08, a * r, 1.2, b * r);
+    for (const [a, b, w, d] of [[0, r, r * 2, 0.04], [0, -r, r * 2, 0.04], [r, 0, 0.04, r * 2]]) part(w, 0.05, d, a, 1.05, b);
+    part(0.18, 0.1, 0.18, 0, 2.55, 0, lamp);
+    g.position.set(x, 0, z); G.add(g);
+    const floor = World.box({ x0: x - r, x1: x + r, y0: -0.12, y1: 0, z0: z - r, z1: z + r, lift: true }); // (its floor is a floor: the ground under whoever rides it)
+    World.lifts.push({ x, z, r, top, y: 0, v: 0, state: 'down', wait: 0, t: 0, mesh: g, floor, vmax: Math.min(16, 3 + top / 12) });
+  },
+  step(P, dt) {
+    for (const L of World.lifts) {
+      const inCage = Math.hypot(P.x - L.x, P.z - L.z) < L.r && Math.abs(P.y - L.y) < 0.35 && P.state !== 'dead';
+      const hold = (y) => { P.y = y; P.vy = Math.max(0, P.vy * 0); P.onGround = true; const dx = P.x - L.x, dz = P.z - L.z, d = Math.hypot(dx, dz), k = L.r - 0.25; if (d > k) { P.x = L.x + dx / d * k; P.z = L.z + dz / d * k; } };
+      if (L.state === 'down') { if (inCage && P.onGround) { L.wait += dt; if (L.wait > 0.6) { L.state = 'up'; L.v = 0; } } else L.wait = 0; }
+      else if (L.state === 'up') { L.v = Math.min(L.vmax, L.v + 5 * dt, Math.sqrt(Math.max(0.5, 2 * 5 * (L.top - L.y)))); L.y = Math.min(L.top, L.y + L.v * dt); if (inCage) hold(L.y); if (L.y >= L.top) { L.state = 'top'; L.t = 0; } }
+      else if (L.state === 'top') { if (inCage) { hold(L.top); L.t = 0; } else if ((L.t += dt) > 2.5) L.state = 'back'; }
+      else if (L.state === 'back') { L.y = Math.max(0, L.y - Math.min(L.vmax, 12) * dt); if (L.y <= 0) { L.y = 0; L.state = 'down'; L.wait = 0; } }
+      L.mesh.position.y = L.y; L.floor.y1 = L.y; L.floor.y0 = L.y - 0.12;
+    }
+  },
+};
