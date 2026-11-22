@@ -6,18 +6,14 @@
 // its darks are: never a neutral black). The user's frames, 2026-11-22 (a Cyberpunk 2077 club from above, its key art, a neon stair; kept
 // out of the repo): a magenta leaning to violet, not to red; darks of a deep blue-violet; neon as lines on the room's own shapes (a
 // booth's foot, under a gallery, a bar's front), haze, and people everywhere. Of the first planned club's pink and cyan: "not a fan of
-// those particular shades of red and blue or the way they are presented". The taken's eyes (#58bfff, js/club.js) stay the brightest
-// blue in the room: the looks' blues are deep and violet, a long way from that sky blue. ?look=<name> picks one; LOOK is the default.
+// those particular shades of red and blue or the way they are presented". Shown four looks side by side (violet; magenta on deep blue;
+// magenta and laser red; the pink and cyan before), the user picked magenta on deep blue, 2026-11-22. The taken's eyes (#58bfff,
+// js/club.js) stay the brightest blue in the room: its blue is deep, a long way from that sky blue. ?look=<name> picks another look
+// where there is one; LOOK is the default.
 
 export const LOOKS = {
-  // magenta-violet lines, beams of magenta and blue-violet, a deep indigo room
-  violet: { A: '#d01cff', B: '#5a2dff', W: '#f1e6ff', fill: ['#3b2ca0', '#160c30'], floor: ['#d01cff', '#5a2dff'] },
   // a hot magenta against a deep blue (the frames' bar and its gallery)
   magenta: { A: '#ff1fc6', B: '#2f50ff', W: '#ffffff', fill: ['#2c3aa8', '#100c2a'], floor: ['#ff1fc6', '#2f50ff'] },
-  // magenta and laser red in a blue room (the frames' stage)
-  laser: { A: '#ff2bd6', B: '#ff1e2e', W: '#ffffff', fill: ['#2a36a0', '#0e0a24'], floor: ['#ff2bd6', '#ff1e2e'] },
-  // what the club had: a red-leaning pink and cyan, the room near black (to compare)
-  neon: { A: '#ff1a8c', B: '#00d5ff', W: '#ffd8b0', fill: ['#7a5c96', '#3a1418'], floor: ['#ff1a8c', '#00d5ff'] },
 };
 export const LOOK = 'magenta';
 export const look = () => { const m = /[?&]look=(\w+)/.exec(location.search); return LOOKS[m && LOOKS[m[1]] ? m[1] : LOOK]; };
@@ -40,10 +36,10 @@ const cues = [
 export const Show = {
   heads: [], floor: null, t: 0, look: null, cols: null,
   // the place's light (light.js place): the heads (the rig's spots) and the colours of its look
-  place(heads, L) {
+  place(heads, L, screens = []) {
     const THREE = window.THREE, lk = this.look = look(), u = (c) => new THREE.Color(c);
     const one = (c) => c.multiplyScalar(1 / Math.max(0.05, 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b)); // (brightness one, as every light's: light.js unit)
-    this.heads = heads; this.cols = { A: one(u(lk.A)), B: one(u(lk.B)), W: one(u(lk.W)) }; this.t = 0;
+    this.heads = heads; this.screens = screens; this.cols = { A: one(u(lk.A)), B: one(u(lk.B)), W: one(u(lk.W)) }; this.t = 0; this._c = new THREE.Color();
     // each head's place in its row, so the cues can spread them
     const rows = [...new Set(heads.map((h) => h.z))].sort((a, b) => a - b);
     for (const h of heads) { const row = heads.filter((q) => q.z === h.z).sort((a, b) => a.x - b.x); h.row = rows.indexOf(h.z); h.i = row.indexOf(h); h.n = row.length; h.side = h.x < 0 ? -1 : 1; h.x0 = h.x; h.c = new THREE.Color(); }
@@ -58,6 +54,18 @@ export const Show = {
     const pulse = float(1).sub(U.beat).pow(3).mul(0.5).add(0.5), d = length(w.sub(U.P)), ring = smoothstep(1.55, 1.2, d).mul(smoothstep(0.95, 1.2, d));
     const m = new THREE.MeshStandardNodeMaterial({ color: '#07080b', roughness: 0.16, metalness: 0 });
     m.emissiveNode = mix(U.A, U.B, f).mul(g.mul(0.8).add(0.2)).mul(pulse).mul(0.9).add(U.ring.mul(ring).mul(2.5)).mul(U.k);
+    return m;
+  },
+  // an LED wall: its pixels in rows and columns, round, between them dark; an equaliser rising on each beat, or rings going out from the
+  // middle on each beat, a cue each eight bars as the rig's; the look's two colours up its height
+  screenMaterial(lk) {
+    const THREE = window.THREE, { uniform, uv, vec2, float, floor, fract, sin, mix, smoothstep, length, step, abs } = window.TSL;
+    const U = this.screen = { beat: uniform(0), n: uniform(0), k: uniform(1), mode: uniform(0), A: uniform(new THREE.Color(lk.A)), B: uniform(new THREE.Color(lk.B)) };
+    const g = vec2(112, 28), p = uv(), c = floor(p.mul(g)).add(0.5).div(g), pix = smoothstep(0.5, 0.3, length(fract(p.mul(g)).sub(0.5)));
+    const col = floor(c.x.mul(28)), h = fract(sin(col.mul(12.9898).add(U.n.mul(78.233))).mul(43758.5453)).mul(float(1).sub(U.beat).mul(0.75).add(0.25));
+    const bars = step(c.y, h), d = length(c.sub(0.5).mul(vec2(4.2, 1))), ring = smoothstep(0.1, 0, abs(d.sub(U.beat.mul(2.2))));
+    const m = new THREE.MeshBasicNodeMaterial();
+    m.colorNode = mix(U.A, U.B, c.y).mul(mix(bars, ring, U.mode).mul(0.94).add(0.06)).mul(pix).mul(11).mul(U.k);
     return m;
   },
   // each frame (light.js frame): k is the room's light now (a parry's blackout, the club's night)
@@ -75,6 +83,9 @@ export const Show = {
       L.target.position.set(h.x + dx, h.fy, h.z + dz);
       h.c.copy(this.cols[swell ? 'W' : cue.col(h)]); L.color.lerp(h.c, Math.min(1, dt * 6));
     }
+    const W = this.screen, cueI = Math.floor(bar / 8);
+    if (W) { W.beat.value = s.beat; W.n.value = s.n; W.mode.value = cueI % 2; W.k.value = dead ? 0 : k; }
+    for (const e of this.screens || []) { const pulse = 0.35 + 0.65 * (1 - s.beat) ** 2; e.light.intensity = dead ? 0 : e.base * k * pulse; this._c.copy(this.cols.A).lerp(this.cols.B, 0.5 + 0.5 * Math.sin(b * Math.PI / 4)); e.light.color.copy(this._c); }
     const F = this.floor; if (F) { F.beat.value = s.beat; F.t.value = T; F.k.value = dead ? 0 : k * (0.45 + 0.55 * heat); if (typeof Player !== 'undefined') F.P.value.set(Player.x, Player.z); }
   },
 };

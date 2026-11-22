@@ -35,7 +35,12 @@ export const WGPU = {
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
     r.lighting = new ClusteredLighting(); // forward+ clustered: a place's dozens of practical lights, each fragment shading only those near it
     // (the game's shader warm-ups call r.compile(scene, camera) inside a try: r187's compile is its compileAsync, which is fine)
-    r.init().then(() => { this.ready = true; this.backend = r.backend.isWebGPUBackend ? 'webgpu' : 'webgl2'; console.log('[gpu] three r' + T.REVISION + ' on ' + this.backend); },
+    // Every pipeline made off the page's thread: three draws an object only once its pipeline is ready (Pipelines.isReady), but its
+    // render path asks for each new one synchronously, and the GPU process compiled them one after another while the frame waited (the
+    // club's first frames, 2026-11-22: 24 and 27 at once, a freeze over a second each). Asked for asynchronously, a new one is compiled
+    // beside the others and its object appears a frame or two late. A place's own are compiled before its first frame (prepare).
+    const async = (pl) => { if (!pl || pl.__async) return; pl.__async = true; const sink = []; pl.updateForRender = (ro) => { pl.getForRender(ro, sink); if (sink.length > 512) sink.length = 0; }; };
+    r.init().then(() => { if (r.backend.isWebGPUBackend) async(r._pipelines); this.ready = true; this.backend = r.backend.isWebGPUBackend ? 'webgpu' : 'webgl2'; console.log('[gpu] three r' + T.REVISION + ' on ' + this.backend); },
       (e) => { console.error('[gpu] the renderer did not start', e); });
     this.r = r; return r;
   },
@@ -66,7 +71,7 @@ export const WGPU = {
     // The air: a place's haze (Light.haze, js/webgpu/light.js) is drawn in a pass of its own at a quarter of the resolution, the light it
     // gathers on the way to each surface (beams from the spots, the room's glow), blurred and added to the scene before bloom and tone.
     const hazeLayer = new T.Layers(); hazeLayer.disableAll(); hazeLayer.enable(Light.HAZE_LAYER);
-    const haze = pass(R.scene, R.camera, { depthBuffer: false, samples: 0 }); haze.setLayers(hazeLayer); haze.setResolutionScale(0.25);
+    const haze = pass(R.scene, R.camera, { depthBuffer: false, samples: 0 }); haze.setLayers(hazeLayer); haze.setResolutionScale(0.25); this.hazePass = haze; this.hazeLayers = hazeLayer;
     this.sceneDepth = scene.getTextureNode('depth');
     lit = lit.add(gaussianBlur(haze.getTextureNode(), 1, 3).rgb);
     lit = lit.min(6e4); // (nothing past what a half-float holds goes on to the bloom, which would spread it as black)
@@ -92,9 +97,34 @@ export const WGPU = {
     R.bloom = { enabled: true, threshold: 0.86, setSize() {} /* the node sizes itself to the frame */, get strength() { return g.strength.value; }, set strength(v) { g.strength.value = v; }, get radius() { return g.radius.value; }, set radius(v) { g.radius.value = v; } };
   },
 
+  // A place's pipelines compiled before its first frame. The club's first frame compiled 45 of them one after another, a 1.8 s freeze,
+  // and 9 more next, 2 s (measured 2026-11-22). three's compileAsync compiles them together, off the page's thread, for each target a
+  // frame draws into: the scene pass's, the haze pass's (its layer only), the light probe's. Meanwhile frames aren't drawn (the last one
+  // stays on screen), 5 s at most.
+  prepare(R) {
+    const r = R.renderer; if (!this.ready || !this.scenePass || this.preparing) return;
+    Light.envTexture();
+    // (into stand-ins of each target, the same formats at 1 px: the real ones are read by the very frame (the probe is the room's light, the
+    // scene pass's depth the haze's), and the scene pass resizes its own on its first frame, mid-compile: 2026-11-22, GPU validation errors)
+    const D = this.dummies || (this.dummies = new Map()), like = (t) => { let d = D.get(t); if (!d) { d = t.clone(); d.setSize(1, 1); D.set(t, d); } return d; };
+    const list = [[like(this.scenePass.renderTarget), R.camera], ...(this.hazePass ? [[like(this.hazePass.renderTarget), R.camera, this.hazeLayers.mask]] : []), [like(Light.cubeRT), Light.cube.children[0]]];
+    // one at a time: three keeps one precompile's state, and a second begun before the first ended broke the first (2026-11-22). Each takes
+    // its target and layers as it starts; the page's own are put back at once
+    const run = async () => {
+      for (const [target, camera, layers] of list) {
+        const prev = r.getRenderTarget(), m = camera.layers.mask; let p = null;
+        try { r.setRenderTarget(target); if (layers !== undefined) camera.layers.mask = layers; p = r.compileAsync(R.scene, camera); }
+        catch (e) { console.warn('[gpu] prepare', e); } finally { camera.layers.mask = m; r.setRenderTarget(prev); }
+        if (p) await p.catch((e) => console.warn('[gpu] prepare', e));
+      }
+    };
+    const t0 = performance.now();
+    this.preparing = Promise.race([run(), new Promise((ok) => setTimeout(ok, 5000))]).then(() => { this.prepared = Math.round(performance.now() - t0); this.preparing = null; });
+  },
+
   frames: 0,
   frame(R) {
-    if (!this.ready) return; this.frames++;
+    if (!this.ready || (this.preparing && !window.__run)) return; this.frames++; // (the dev harness steps its frames itself, dev/drive.js: no wait there)
     // a new frame for three's nodes (its post passes redraw once per frame): three advances it from its own requestAnimationFrame loop,
     // which the game's dev harness stops (dev/harness.js); the game draws each frame itself, so a frame it draws is always a new one
     const nf = R.renderer._nodes && R.renderer._nodes.nodeFrame; if (nf && nf.frameId === this.lastFrameId) { nf.update(); R.renderer.info.frame = nf.frameId; } if (nf) this.lastFrameId = nf.frameId;
@@ -104,7 +134,7 @@ export const WGPU = {
   },
 
   // a place built by TownArt (js/town.js finish): its surfaces and its light made physical
-  place(TA, L) { Light.place(TA, L, this); },
+  place(TA, L) { Light.place(TA, L, this); if (typeof R !== 'undefined' && R.renderer) this.prepare(R); },
 
   // the frame as a picture (a PNG data URL): drawn into a target of its own and read back, without the page's text over it. (The
   // canvas itself can't be read reliably: headless Chromium kept handing back an older frame, 2026-11-21.) Call after R.render().

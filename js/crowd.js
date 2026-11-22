@@ -46,7 +46,7 @@ const Crowd = {
     }
     const C = this.c = { P: all, n: all.length, meshes: [], placed: false, state: 'dance' };
     if (!C.n) return;
-    const geo = this.geometry(), mat = () => new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0 });
+    const geo = this.geometry(), mat = () => new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 }); // (cloth: rough, or a beam's highlight greyed it)
     const mk = (g, shadow) => { const m = new THREE.InstancedMesh(g, mat(), C.n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = false; m.userData.crowd = true; G.add(m); C.meshes.push(m); return m; };
     C.body = mk(geo.body, true); C.head = mk(geo.head, true); C.armL = mk(geo.arm, false); C.armR = mk(geo.arm, false);
     // the implants' lights: a bead at a wrist, brighter than white (it blooms; on ?gpu=1 the camera's white is in nits, js/webgpu/light.js)

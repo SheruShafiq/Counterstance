@@ -181,7 +181,7 @@ const TownStructure = {
 
 const TownArt = {
   mats:[], textures:[], clocks:[], blinkers:[], batches:null, light:{value:1.2}, night:{value:0}, wet:{value:0}, edge:{value:0}, lights:[],
-  colors:{stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',red:'#ff4434',pane:'#6f9aa6',pool:'#b48a6b',lumen:'#1d2630'},
+  colors:{stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',red:'#ff4434',pane:'#6f9aa6',pool:'#b48a6b',lumen:'#1d2630',screen:'#0c0f14'},
   clear() {
     const owned=new Set(this.mats);
     if(World.G)World.G.traverse(o=>{if(o.isInstancedMesh && owned.has(o.material))o.dispose();});

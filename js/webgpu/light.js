@@ -45,7 +45,7 @@ export const Light = {
     // air: how thick the place's haze is (0: clear air; a club's haze machine, about 0.08), airH: how high it fills; airGlow: how much
     // of the room's average light the haze shows everywhere (the rest of its light is where beams pass)
     default: { indoor: false, ev: 1.5, ambient: 0.3, spotLux: 60, washLux: 4, glowLux: 6, signLux: 1.5, stripCd: 4, haze: 0.08, air: 0, airGlow: 0.12, shadows: 4, probe: [0, 2.5, 0], probeK: 1, surface: {} },
-    club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 170, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.1, airGlow: 0.045, airH: 14, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
+    club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 170, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.075, airGlow: 0.045, airH: 14, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
   },
   ev: 2, env: null, lights: [], HAZE_LAYER: 10,
   // what reads as white to the camera (1.2 x 2^EV nits), for materials that give off light in the camera's terms (figure.js)
@@ -84,15 +84,18 @@ export const Light = {
       if (h.head) this.heads.push({ light: s, x: h.x, y: h.y, z: h.z, fy: h.y - h.h, base: s.intensity });
       if (h.light) used.add(h.light);
     }
-    Show.place(this.heads, L);
     // a pool without a beam is a coloured wash from up in the rig; a glow is a small source (a table lamp, the mirror ball, a desk)
+    // an LED wall's light, the show's (it follows the wall's picture): three lights before it
+    const screens = [];
     for (const rec of TA.lights) {
       if (used.has(rec)) continue;
+      if (rec.screen) { const p = new THREE.PointLight(lightColor(lk.A), env.glowLux * 40, rec.r, 2); p.position.set(rec.x, rec.y, rec.z); G.add(p); const e = { light: p, parent: rec.parent, screen: true, base: p.intensity }; this.lights.push(e); screens.push(e); continue; }
       const wash = !!(rec.parent && rec.parent.mat === 'pool'), up = wash ? 5 : rec.r * 0.6;
       const p = new THREE.PointLight(lightColor(rec.named ? NEON[rec.named] || rec.color : rec.color), (wash ? env.washLux : env.glowLux) * up * up, wash ? rec.r * 1.6 : rec.r * 1.4, 2);
       p.position.set(rec.x, wash ? rec.y + 3 : rec.y, rec.z);
       G.add(p); this.lights.push({ light: p, parent: rec.parent });
     }
+    Show.place(this.heads, L, screens);
     this.strips(TA, env, G);
     this.haze(L, env, G);
     // the room's own light: an indoor place has no sky, no moon; what bounces about it is a little even light in the look's colour (a
@@ -166,6 +169,7 @@ export const Light = {
     const THREE = window.THREE, { texture, attribute, uv, frontFacing, vec2, select, saturation } = window.TSL;
     if (key === 'pool') return null; // the painted pools of light: real light lands there now
     if (key === 'lumen') return Show.floorMaterial(this.look); // a dance floor's glass, lit from below by the show
+    if (key === 'screen') return Show.screenMaterial(this.look); // an LED wall: the show's picture
     if (key.startsWith('sign')) { // a sign: its canvas, lit from behind; a sheet of signs reads its own cell (signRect), either face
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
       const u = uv(), face = select(frontFacing, u, vec2(u.x.oneMinus(), u.y));
@@ -195,7 +199,10 @@ export const Light = {
 
   // each frame: a broken fixture goes dark; the camera's exposure; bloom from what is brighter than white
   frame(R, W) {
-    if (this.probeDue && this.env) { this.probeDue = false; this.probe(R); }
+    // (taken again a second and a half on: a pipeline made off the thread draws its object a frame or two late, boot.js, and the first
+    // take would keep that object missing from the room's reflections for good)
+    if (this.probeDue && this.env) { this.probeDue = false; this.probe(R); this.probeAgain = performance.now() + 1500; }
+    else if (this.probeAgain && performance.now() > this.probeAgain) { this.probeAgain = 0; this.probe(R); }
     // shadows on a budget: each shadowed spot redraws the whole place, so a frame redraws the one nearest the player and one more in turn
     // (a body walking under the others has its shadow a few frames late; the place itself doesn't move)
     const S = this.shadowed;
@@ -208,7 +215,7 @@ export const Light = {
     // the room's light now: a parry's blackout (Lit.k) and the club's night after 00:17 (Club.dark), on every light of the place; the
     // rig's heads are the show's (show.js), which takes the same k
     const k = Math.max(0, typeof Lit !== 'undefined' ? Lit.k : 1) * (typeof Club !== 'undefined' && Club.dark ? 0.05 : 1);
-    if (k !== this.k) { this.k = k; for (const e of this.lights) if (!e.head && e.base !== undefined) e.light.intensity = e.base * k; }
+    if (k !== this.k) { this.k = k; for (const e of this.lights) if (!e.head && !e.screen && e.base !== undefined) e.light.intensity = e.base * k; }
     { const now = typeof Time !== 'undefined' ? Time.real : performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (this.t0 ?? now))); this.t0 = now; Show.frame(dt, k); }
     const white = 1.2 * 2 ** this.ev; this.whiteNode().value = white;
     R.renderer.toneMappingExposure = 1 / white; if (W.exposure) W.exposure.value = 1 / white;

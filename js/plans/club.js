@@ -30,7 +30,11 @@
       { k: 'slab', name: 'bridge', x: 0, z: -23.1, w: 36, d: 2.6, y: 4.8, mat: 'metal', rails: ['n', 's'], edge: { colour: 'blue', face: { s: [0, 0, 1], n: [0, 0, -1] } } },
       { k: 'counter', name: 'dj', x: 0, z: -23.1, y: 4.8, w: 4, d: 1, h: 1.05, mat: 'dark', glow: [[0.52, 'rose'], [-0.52, 'blue']] },
       { k: 'stairs', list: [{ x: -22, z: 29, w: 3.6, len: 6, rise: 4.8, up: -1 }, { x: 22, z: 29, w: 3.6, len: 6, rise: 4.8, up: -1 }] },
-      { k: 'counter', x: -14, z: -20, w: 1.6, d: 1.3, h: 4, mat: 'metal' }, { k: 'counter', x: 14, z: -20, w: 1.6, d: 1.3, h: 4, mat: 'metal' },
+      // the sound: stacks at the floor's north corners and on the bridge either side of the DJ; behind the DJ, an LED wall the length of a
+      // crawler, low enough to leave the depot's name over it in sight from the floor
+      { k: 'speakers', list: [[-12.4, -19, 's'], [12.4, -19, 's'], [-11.6, 13.6, 'n'], [11.6, 13.6, 'n']], w: 1.3, h: 3.2 },
+      { k: 'speakers', list: [[-4.6, -22.7, 's', 4.8], [4.6, -22.7, 's', 4.8]], w: 0.8, h: 1.7 },
+      { k: 'screen', name: 'wall', x: 0, y: 5.35, z: -24.62, w: 8.4, h: 2.0, face: 's' },
       // the bar: the parts counter facing the floor; its back the wash bay's glass (each pane its own; a door in the middle, the way
       // out), bottles on glass shelves along it, the depot's shift clock over the door
       { k: 'counter', name: 'bar', x: 0, z: -29, w: 24, d: 1.2, h: 1.1, mat: 'dark', top: 'cream', front: ['white', 's'] },

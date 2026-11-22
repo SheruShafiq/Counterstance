@@ -141,11 +141,19 @@ const Plan = {
       if (along) TA.box(x - dir * 0.4, 0.75, z, 0.16, 0.6, len, 'dark', false, { supports: [seat] }); else TA.box(x, 0.75, z - dir * 0.4, len, 0.6, 0.16, 'dark', false, { supports: [seat] });
       const tx = along ? x + dir * 1.2 : x, tz = along ? z : z + dir * 1.2, tb = TA.cyl(tx, 0.36, tz, 0.5, 0.72, 'dark', true, { hp: 3 });
       if (p.lamp) { const l = TA.cyl(tx, 0.84, tz, 0.08, 0.22, 'amber', false, { supports: [tb] }); TA.glowAt(tx, 1.2, tz, 3.2, '#ffc890', l); }
+      this.drinks(TA, tx, 0.72, tz, 0.4, tb, (x * 7 + z * 3) | 0);
     }
   },
 
   // tables { list: [[x, z]], h }: standing tables
-  tables(p, TA) { for (const [x, z] of p.list) { const s = TA.cyl(x, (p.h || 1.1) / 2, z, 0.06, p.h || 1.1, 'metal', true, { hp: 2 }); TA.cyl(x, p.h || 1.1, z, 0.42, 0.05, p.top || 'cream', false, { supports: [s] }); } },
+  tables(p, TA) { for (const [x, z] of p.list) { const s = TA.cyl(x, (p.h || 1.1) / 2, z, 0.06, p.h || 1.1, 'metal', true, { hp: 2 }), t = TA.cyl(x, p.h || 1.1, z, 0.42, 0.05, p.top || 'cream', false, { supports: [s] }); this.drinks(TA, x, (p.h || 1.1) + 0.025, z, 0.3, t, (x * 5 + z * 11) | 0); } },
+
+  // what stands on a table: bottles and glasses, a few, seeded by the table's place (not a part: booths and tables call it)
+  drinks(TA, x, y, z, r, on, seed) {
+    let s = (Math.abs(seed) * 9301 + 49297) % 233280; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280, n = 2 + Math.floor(rnd() * 3);
+    for (let i = 0; i < n; i++) { const a = rnd() * Math.PI * 2, d = rnd() * r, bottle = rnd() < 0.45, h = bottle ? 0.26 + rnd() * 0.06 : 0.09 + rnd() * 0.04;
+      TA.cyl(x + Math.cos(a) * d, y + h / 2, z + Math.sin(a) * d, bottle ? 0.034 : 0.038, h, bottle && rnd() < 0.5 ? 'amber' : 'glass', false, { supports: [on], hp: 1 }); }
+  },
 
   // stools { x0, x1, z, step }
   stools(p, TA) { for (let x = p.x0; x <= p.x1 + 1e-6; x += p.step || 1.5) { const s = TA.cyl(x, 0.38, p.z, 0.05, 0.76, 'metal', true, { hp: 2 }); TA.cyl(x, 0.78, p.z, 0.2, 0.06, 'dark', false, { supports: [s] }); } },
@@ -172,6 +180,25 @@ const Plan = {
   // glows { list: [[x, y, z, r, colour]] }: small sources (a lamp in a room, a floodlight on a door), as far as r, each with its fixture
   // (break the fixture and the light goes)
   glows(p, TA) { for (const [x, y, z, r, c] of p.list) { const f = TA.box(x, y + 0.12, z, 0.28, 0.16, 0.28, 'metal', false, { hp: 2 }); TA.glowAt(x, y, z, r, c, f); } },
+
+  // speakers { list: [[x, z, facing: n|s|e|w, y]], w, h }: a stack: two cabinets on a sub, their grilles the way they face
+  speakers(p, TA) {
+    const w = p.w || 1.1, h = p.h || 2.8;
+    for (const [x, z, f, y = 0] of p.list) {
+      const ns = f === 'n' || f === 's', s = f === 's' || f === 'e' ? 1 : -1, d = 0.8, sub = TA.box(x, y + h * 0.18, z, ns ? w * 1.1 : d, h * 0.36, ns ? d : w * 1.1, 'dark', true, { hp: 8 });
+      const top = TA.box(x, y + h * 0.68, z, ns ? w : d * 0.9, h * 0.64, ns ? d * 0.9 : w, 'dark', true, { hp: 8, supports: [sub] });
+      for (const [yy, hh] of [[y + h * 0.18, h * 0.28], [y + h * 0.52, h * 0.26], [y + h * 0.84, h * 0.26]]) { const o = (ns ? d : d) / 2 + 0.01; if (ns) TA.attached(yy > y + h * 0.36 ? top : sub, x, yy, z + s * o, w * 0.86, hh, 0.02, 'metal'); else TA.attached(yy > y + h * 0.36 ? top : sub, x + s * o, yy, z, 0.02, hh, w * 0.86, 'metal'); }
+    }
+  },
+
+  // screen { x, y: its foot, z, w, h, face: n|s|e|w, name }: an LED wall, its picture the show's (js/webgpu/show.js), lighting what is
+  // before it; a frame round it
+  screen(p, TA) {
+    const ns = !p.face || p.face === 'n' || p.face === 's', s = p.face === 'n' || p.face === 'w' ? -1 : 1, t = 0.12;
+    const n = this.keep(p, ns ? TA.box(p.x, p.y + p.h / 2, p.z, p.w, p.h, t, 'screen', false, { hp: 6 }) : TA.box(p.x, p.y + p.h / 2, p.z, t, p.h, p.w, 'screen', false, { hp: 6 }));
+    for (const [dy, hh] of [[-0.06, 0.12], [p.h + 0.06, 0.12]]) TA.attached(n, p.x, p.y + dy, p.z, ns ? p.w + 0.24 : t + 0.1, hh, ns ? t + 0.1 : p.w + 0.24, 'metal');
+    for (let i = 0; i < 3; i++) { const a = (i - 1) * p.w / 3; TA.lights.push({ x: p.x + (ns ? a : s * 1.6), y: p.y + p.h / 2, z: p.z + (ns ? s * 1.6 : a), r: 16, color: '#ffffff', parent: n, screen: true }); }
+  },
 
   // crowd { groups: [{ area: [x0, x1, z0, z1], n, kind: dance|stand, y, face: [x, z] | 'in', gap, holes }] }: the place's people
   // (js/crowd.js: hundreds of them as a few instanced draws, moving on the song's clock)
