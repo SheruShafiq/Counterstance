@@ -20,6 +20,7 @@ input.poll = () => {
     input.keyDown(k);
     if (k === 'KeyU') { mode = (mode + 1) % modes.length; core.setUpscaler(modes[mode]); }
     if (k === 'KeyH') core.setHdr(!core.hdr().startsWith('HDR ON'));
+    if (k === 'KeyR') core.setRayTracing(core.rayTracing().endsWith('OFF'));
   }
   for (const k of held) if (!now.has(k)) input.keyUp(k);
   held = now;
@@ -44,7 +45,7 @@ await run({
   statusLines: () => {
     const s = core.stats();
     const gpu = s.gpuKnown ? `   GPU ${s.gpuMs.toFixed(2)} MS: SCENE ${(s.gpuShadowMs + s.gpuMainMs).toFixed(2)} DLSS ${s.gpuUpscaleMs.toFixed(2)}` : '';
-    return [core.upscaler() + gpu, core.hdr(), 'U = NEXT DLSS MODE   H = HDR ON OR OFF'];
+    return [core.upscaler() + gpu, core.rayTracing(), core.hdr(), 'U = DLSS MODE   R = REFLECTIONS   H = HDR'];
   },
   stillAt: arg('still') !== undefined ? +arg('still') : undefined, // --still=SECONDS holds the scene at that moment
   adapterInfo: { description: info.adapter },

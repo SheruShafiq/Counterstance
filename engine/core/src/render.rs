@@ -65,6 +65,30 @@ struct Mesh {
     vbuf: wgpu::Buffer,
     ibuf: wgpu::Buffer,
     index_count: u32,
+    /// The mesh's acceleration structure for ray tracing (built once, on the frame after the mesh arrives).
+    blas: Option<(wgpu::Blas, wgpu::BlasTriangleGeometrySizeDescriptor)>,
+}
+
+/// Ray tracing, when the GPU has ray queries: one acceleration structure per mesh, one for the scene rebuilt every frame (an
+/// instance per lit object, its custom data the object's index), and every mesh's vertices and indices in shared buffers so a ray
+/// hit can be shaded from its triangle.
+struct RayTracing {
+    tlas: wgpu::Tlas,
+    tlas_cap: u32,
+    used: u32,
+    vertices: Vec<f32>,
+    indices: Vec<u32>,
+    meshes: Vec<[u32; 4]>, // base vertex, first index, index count, -
+    vbuf: wgpu::Buffer,
+    ibuf: wgpu::Buffer,
+    mbuf: wgpu::Buffer,
+    dirty: bool,
+    pending: Vec<usize>,
+}
+
+/// A 4x4 column-major matrix as the 3x4 row-major transform an acceleration-structure instance takes.
+fn instance_transform(m: &[f32; 16]) -> [f32; 12] {
+    [m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6], m[10], m[14]]
 }
 
 struct Texture {
@@ -214,6 +238,11 @@ pub struct Renderer {
     timer: Option<GpuTimer>,
     /// The GPU's cost of a recent frame, when the device can time itself.
     pub last_gpu: Option<GpuTimes>,
+    rt: Option<RayTracing>,
+    /// Ray-traced reflections, when the GPU has ray queries.
+    pub rt_enabled: bool,
+    shadow_bgl: wgpu::BindGroupLayout,
+    sampler_compare: wgpu::Sampler,
 }
 
 fn tex2d(device: &wgpu::Device, label: &str, w: u32, h: u32, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
@@ -256,13 +285,17 @@ impl Renderer {
                 bgl_entry(2, vf, storage(true)),
             ],
         });
-        let shadow_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("shadow"),
-            entries: &[
-                bgl_entry(0, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Depth, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }),
-                bgl_entry(1, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison)),
-            ],
-        });
+        let rt_available = device.features().contains(wgpu::Features::EXPERIMENTAL_RAY_QUERY);
+        // group 1: the shadow map, and with ray tracing the scene's acceleration structure and shared geometry (four groups is the limit)
+        let mut shadow_entries = vec![
+            bgl_entry(0, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Depth, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }),
+            bgl_entry(1, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison)),
+        ];
+        if rt_available {
+            shadow_entries.push(bgl_entry(2, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::AccelerationStructure { vertex_return: false }));
+            for b in 3..6 { shadow_entries.push(bgl_entry(b, wgpu::ShaderStages::FRAGMENT, storage(true))); }
+        }
+        let shadow_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("shadow"), entries: &shadow_entries });
         let tex_bgl = |label| {
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                 label: Some(label),
@@ -291,18 +324,24 @@ impl Renderer {
             compare: Some(wgpu::CompareFunction::LessEqual),
             ..Default::default()
         });
-        let shadow_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("shadow"),
-            layout: &shadow_bgl,
-            entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&shadow_view) },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&sampler_compare) },
-            ],
+        let rt = rt_available.then(|| {
+            let small = |label| Self::storage_buffer(&device, label, 64);
+            RayTracing {
+                tlas: device.create_tlas(&wgpu::CreateTlasDescriptor { label: Some("scene"), flags: wgpu::AccelerationStructureFlags::PREFER_FAST_TRACE, update_mode: wgpu::AccelerationStructureUpdateMode::Build, max_instances: 1024 }),
+                tlas_cap: 1024, used: 0, vertices: Vec::new(), indices: Vec::new(), meshes: Vec::new(),
+                vbuf: small("rt vertices"), ibuf: small("rt indices"), mbuf: small("rt meshes"), dirty: false, pending: Vec::new(),
+            }
         });
+        let shadow_bg = Self::make_shadow_bg(&device, &shadow_bgl, &shadow_view, &sampler_compare, rt.as_ref());
         let sampler_linear = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("linear"), mag_filter: wgpu::FilterMode::Nearest, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
         let targets = Self::make_targets(&device, &tonemap_bgl, &sampler_linear, [width, height], [width, height], false);
 
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("core shaders"), source: wgpu::ShaderSource::Wgsl(include_str!("shaders.wgsl").into()) });
+        let source = if rt_available {
+            format!("enable wgpu_ray_query;\n{}\n{}", include_str!("shaders.wgsl"), include_str!("shaders_rt.wgsl"))
+        } else {
+            include_str!("shaders.wgsl").to_string()
+        };
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("core shaders"), source: wgpu::ShaderSource::Wgsl(source.into()) });
         let vertex_layout = wgpu::VertexBufferLayout {
             array_stride: 32,
             step_mode: wgpu::VertexStepMode::Vertex,
@@ -334,14 +373,14 @@ impl Renderer {
         });
         let main_depth = Some(wgpu::DepthStencilState { format: DEPTH_FORMAT, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::Less), stencil: Default::default(), bias: Default::default() });
         let p_shadow = pipeline("shadow", &l_shadow, "vs_shadow", None, &vbufs, &[], shadow_depth, Some(wgpu::Face::Back));
-        let p_standard = pipeline("standard", &l_standard, "vs_standard", Some("fs_standard"), &vbufs,
+        let p_standard = pipeline("standard", &l_standard, "vs_standard", Some(if rt_available { "fs_standard_rt" } else { "fs_standard" }), &vbufs,
             &[Some(wgpu::ColorTargetState { format: HDR_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL }), Some(wgpu::ColorTargetState { format: MOTION_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL })],
             main_depth, Some(wgpu::Face::Back));
         let (p_tonemap, p_overlay) = Self::output_pipelines(&device, &module, &l_tonemap, &l_overlay, target_format);
 
         let timer = device.features().contains(wgpu::Features::TIMESTAMP_QUERY).then(|| GpuTimer::new(&device, &queue));
         let mut r = Renderer {
-            timer, last_gpu: None,
+            timer, last_gpu: None, rt, rt_enabled: rt_available, shadow_bgl, sampler_compare,
             device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, reset: true, jitter: [0.0, 0.0],
             frame_buf, objects_buf, objects_cap, materials_buf, materials_cap,
             scene_bgl, overlay_bgl, tonemap_bgl, scene_bg, shadow_bg, targets, shadow_view, sampler_linear,
@@ -384,6 +423,22 @@ impl Renderer {
             None => [0.0, 1.0, 1.0, 0.0],
         };
     }
+
+    fn make_shadow_bg(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, view: &wgpu::TextureView, sampler: &wgpu::Sampler, rt: Option<&RayTracing>) -> wgpu::BindGroup {
+        let mut entries = vec![
+            wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(view) },
+            wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
+        ];
+        if let Some(rt) = rt {
+            entries.push(wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::AccelerationStructure(&rt.tlas) });
+            entries.push(wgpu::BindGroupEntry { binding: 3, resource: rt.vbuf.as_entire_binding() });
+            entries.push(wgpu::BindGroupEntry { binding: 4, resource: rt.ibuf.as_entire_binding() });
+            entries.push(wgpu::BindGroupEntry { binding: 5, resource: rt.mbuf.as_entire_binding() });
+        }
+        device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("shadow"), layout, entries: &entries })
+    }
+
+    pub fn ray_tracing_available(&self) -> bool { self.rt.is_some() }
 
     fn storage_buffer(device: &wgpu::Device, label: &str, size: usize) -> wgpu::Buffer {
         device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: size as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })
@@ -459,10 +514,30 @@ impl Renderer {
             if uvs.len() >= (i + 1) * 2 { v.extend_from_slice(&uvs[i * 2..i * 2 + 2]); } else { v.extend_from_slice(&[0.0, 0.0]); }
         }
         let idx: Vec<u32> = if indices.is_empty() { (0..n as u32).collect() } else { indices.to_vec() };
-        let vbuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("mesh vertices"), contents: bytemuck::cast_slice(&v), usage: wgpu::BufferUsages::VERTEX });
-        let ibuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("mesh indices"), contents: bytemuck::cast_slice(&idx), usage: wgpu::BufferUsages::INDEX });
-        self.meshes.push(Mesh { vbuf, ibuf, index_count: idx.len() as u32 });
-        (self.meshes.len() - 1) as u32
+        let rt_usage = if self.rt.is_some() { wgpu::BufferUsages::BLAS_INPUT } else { wgpu::BufferUsages::empty() };
+        let vbuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("mesh vertices"), contents: bytemuck::cast_slice(&v), usage: wgpu::BufferUsages::VERTEX | rt_usage });
+        let ibuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("mesh indices"), contents: bytemuck::cast_slice(&idx), usage: wgpu::BufferUsages::INDEX | rt_usage });
+        let id = self.meshes.len();
+        let blas = self.rt.as_mut().map(|rt| {
+            let size = wgpu::BlasTriangleGeometrySizeDescriptor {
+                vertex_format: wgpu::VertexFormat::Float32x3, vertex_count: n as u32,
+                index_format: Some(wgpu::IndexFormat::Uint32), index_count: Some(idx.len() as u32),
+                flags: wgpu::AccelerationStructureGeometryFlags::OPAQUE,
+            };
+            let blas = self.device.create_blas(
+                &wgpu::CreateBlasDescriptor { label: Some("mesh"), flags: wgpu::AccelerationStructureFlags::PREFER_FAST_TRACE, update_mode: wgpu::AccelerationStructureUpdateMode::Build },
+                wgpu::BlasGeometrySizeDescriptors::Triangles { descriptors: vec![size.clone()] },
+            );
+            // the shared copy that ray hits are shaded from
+            rt.meshes.push([(rt.vertices.len() / 8) as u32, rt.indices.len() as u32, idx.len() as u32, 0]);
+            rt.vertices.extend_from_slice(&v);
+            rt.indices.extend_from_slice(&idx);
+            rt.dirty = true;
+            rt.pending.push(id);
+            (blas, size)
+        });
+        self.meshes.push(Mesh { vbuf, ibuf, index_count: idx.len() as u32, blas });
+        id as u32
     }
 
     pub fn create_material(&mut self, params: [f32; 16]) -> u32 {
@@ -524,6 +599,51 @@ impl Renderer {
         GpuObject { model: o.model, prev_model: prev, mesh: o.mesh, material: o.material, order: o.order, flags: o.flags, id: o.id, pad: [0; 3] }
     }
 
+    /// The scene's acceleration structure for this frame: any new meshes' structures first, then one instance per lit object
+    /// (`lit` holds each one's mesh and transform, in the order of the objects buffer, whose index is the instance's custom data).
+    fn build_ray_tracing(&mut self, enc: &mut wgpu::CommandEncoder, lit: &[(u32, [f32; 16])], n_lit: usize) {
+        let Some(rt) = self.rt.as_mut() else { return };
+        let mut rebind = false;
+        if rt.dirty {
+            let fit = |buf: &mut wgpu::Buffer, bytes: &[u8], label: &str| -> bool {
+                let grow = (buf.size() as usize) < bytes.len();
+                if grow { *buf = Self::storage_buffer(&self.device, label, bytes.len().next_power_of_two().max(64)); }
+                self.queue.write_buffer(buf, 0, bytes);
+                grow
+            };
+            rebind |= fit(&mut rt.vbuf, bytemuck::cast_slice(&rt.vertices), "rt vertices");
+            rebind |= fit(&mut rt.ibuf, bytemuck::cast_slice(&rt.indices), "rt indices");
+            rebind |= fit(&mut rt.mbuf, bytemuck::cast_slice(&rt.meshes), "rt meshes");
+            rt.dirty = false;
+        }
+        if n_lit as u32 > rt.tlas_cap {
+            rt.tlas_cap = (n_lit as u32).next_power_of_two();
+            rt.tlas = self.device.create_tlas(&wgpu::CreateTlasDescriptor { label: Some("scene"), flags: wgpu::AccelerationStructureFlags::PREFER_FAST_TRACE, update_mode: wgpu::AccelerationStructureUpdateMode::Build, max_instances: rt.tlas_cap });
+            rt.used = 0;
+            rebind = true;
+        }
+        for (i, (mesh, model)) in lit.iter().enumerate() {
+            rt.tlas[i] = self.meshes.get(*mesh as usize).and_then(|m| m.blas.as_ref()).map(|(blas, _)| wgpu::TlasInstance::new(blas, instance_transform(model), i as u32, 0xff));
+        }
+        for i in n_lit..rt.used as usize { rt.tlas[i] = None; }
+        rt.used = n_lit as u32;
+        let entries: Vec<wgpu::BlasBuildEntry> = rt.pending.iter().filter_map(|&id| {
+            let m = self.meshes.get(id)?;
+            let (blas, size) = m.blas.as_ref()?;
+            Some(wgpu::BlasBuildEntry {
+                blas,
+                geometry: wgpu::BlasGeometries::TriangleGeometries(vec![wgpu::BlasTriangleGeometry {
+                    size, vertex_buffer: &m.vbuf, first_vertex: 0, vertex_stride: 32, index_buffer: Some(&m.ibuf), first_index: Some(0),
+                    transform_buffer: None, transform_buffer_offset: None,
+                }]),
+            })
+        }).collect();
+        enc.build_acceleration_structures(entries.iter(), std::iter::once(&rt.tlas));
+        drop(entries);
+        rt.pending.clear();
+        if rebind { self.shadow_bg = Self::make_shadow_bg(&self.device, &self.shadow_bgl, &self.shadow_view, &self.sampler_compare, self.rt.as_ref()); }
+    }
+
     /// Draws the last submitted frame into `target`, with `upscale` (if any) between the scene and tone mapping. `last_cpu_ms`
     /// says how long the CPU side took.
     pub fn render(&mut self, target: &wgpu::TextureView, upscale: Option<Upscale>) {
@@ -544,6 +664,7 @@ impl Renderer {
         std::mem::swap(&mut self.prev_models, &mut self.next_models);
         self.next_models.clear();
         let sorted: Vec<(u32, u32)> = gpu.iter().map(|g| (g.mesh, g.material)).collect();
+        let gpu_meshes: Vec<(u32, [f32; 16])> = gpu.iter().take(lit.len()).map(|g| (g.mesh, g.model)).collect();
         let (n_lit, n_cast) = (lit.len(), casters.len());
 
         if gpu.len() > self.objects_cap {
@@ -577,7 +698,9 @@ impl Renderer {
         self.uniform[HEADER_UNIFORM..HEADER_UNIFORM + 16].copy_from_slice(&jittered);
         self.uniform[HEADER_UNIFORM + 16..HEADER_UNIFORM + 32].copy_from_slice(&prev_vp);
         self.uniform[HEADER_UNIFORM + 32..HEADER_UNIFORM + 36].copy_from_slice(&[self.render_size[0] as f32, self.render_size[1] as f32, self.out_size[0] as f32, self.out_size[1] as f32]);
-        self.uniform[HEADER_UNIFORM + 36..].copy_from_slice(&self.output);
+        let mut output = self.output;
+        output[3] = if self.rt.is_some() && self.rt_enabled { 1.0 } else { 0.0 };
+        self.uniform[HEADER_UNIFORM + 36..].copy_from_slice(&output);
         self.prev_view_proj = Some(view_proj);
         self.queue.write_buffer(&self.frame_buf, 0, bytemuck::cast_slice(&self.uniform));
 
@@ -585,6 +708,7 @@ impl Renderer {
         let background = wgpu::Color { r: h[52] as f64, g: h[53] as f64, b: h[54] as f64, a: 1.0 };
         let shadows = h[62] > 0.5 && h[83] > 0.5 && n_cast > 0;
         let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("scene") });
+        self.build_ray_tracing(&mut enc, &gpu_meshes, n_lit);
 
         // runs of one mesh inside a range of `sorted`, drawn as one instanced call each
         let runs = |start: usize, end: usize| -> Vec<(u32, u32, u32)> {

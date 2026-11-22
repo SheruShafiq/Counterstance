@@ -6,6 +6,7 @@
 //!   core.now()  core.pollInput()  core.setMouseLock(on)  core.stats()  core.getInfo()  core.args  core.writeFile(path, text)  core.quit()
 //!   core.setUpscaler(mode: off, dlaa, quality, balanced, performance or ultra)   core.upscaler() -> what is on now
 //!   core.setHdr(on)   core.hdr() -> what the output is now (SDR, or HDR with its paper white and peak)
+//!   core.setRayTracing(on)   core.rayTracing() -> whether ray-traced reflections are on (or available)
 //! plus console, performance.now, setTimeout/clearTimeout and queueMicrotask. ES modules load from files, relative imports only.
 
 use cscore::render::Renderer;
@@ -71,6 +72,9 @@ pub struct Host {
     /// The same for HDR output.
     pub hdr: String,
     pub hdr_request: Option<bool>,
+    /// And for ray-traced reflections.
+    pub rt: String,
+    pub rt_request: Option<bool>,
 }
 
 pub type HostRc = Rc<RefCell<Host>>;
@@ -79,7 +83,7 @@ impl Host {
     pub fn new(renderer: Rc<RefCell<Renderer>>, args: Vec<String>, info: Info) -> HostRc {
         Rc::new(RefCell::new(Host {
             renderer, frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
-            quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None, hdr: String::new(), hdr_request: None,
+            quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None, hdr: String::new(), hdr_request: None, rt: String::new(), rt_request: None,
         }))
     }
     pub fn now_ms(&self) -> f64 {
@@ -329,6 +333,16 @@ fn hdr(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v
     rv.set(v8::String::new(scope, &s).unwrap().into());
 }
 
+fn set_ray_tracing(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let on = args.get(0).boolean_value(scope);
+    host(scope).borrow_mut().rt_request = Some(on);
+}
+
+fn ray_tracing(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let s = host(scope).borrow().rt.clone();
+    rv.set(v8::String::new(scope, &s).unwrap().into());
+}
+
 fn quit(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
     host(scope).borrow_mut().quit = true;
 }
@@ -440,6 +454,8 @@ impl Js {
             set_fn(scope, core, "upscaler", upscaler);
             set_fn(scope, core, "setHdr", set_hdr);
             set_fn(scope, core, "hdr", hdr);
+            set_fn(scope, core, "setRayTracing", set_ray_tracing);
+            set_fn(scope, core, "rayTracing", ray_tracing);
             let args: Vec<String> = host_rc.borrow().args.clone();
             let vals: Vec<v8::Local<v8::Value>> = args.iter().map(|a| v8::String::new(scope, a).unwrap().into()).collect();
             let arr = v8::Array::new_with_elements(scope, &vals);

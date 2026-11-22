@@ -21,7 +21,7 @@ struct Frame {
   proj_jittered: mat4x4f,
   prev_view_proj: mat4x4f,
   sizes: vec4f,
-  output: vec4f, // x = HDR on, y = paper white in scRGB units (80 nits each), z = peak brightness over paper white
+  output: vec4f, // x = HDR on, y = paper white in scRGB units (80 nits each), z = peak over paper white, w = ray-traced reflections on
 };
 struct Object { model: mat4x4f, prev_model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32, id: u32, p0: u32, p1: u32, p2: u32 };
 struct Material { color: vec4f, params: vec4f, checker_b: vec4f, extra: vec4f };
@@ -118,31 +118,29 @@ fn shadow_factor(world: vec3f) -> f32 {
 
 struct StandardOut { @location(0) color: vec4f, @location(1) motion: vec2f };
 
-@fragment fn fs_standard(in: VOut) -> StandardOut {
-  let o = objects[in.inst];
-  let m = materials[o.material];
-  let mflags = u32(m.params.w);
-  var base = m.color.rgb;
-  if ((mflags & 16u) != 0u) {
+// A material's base colour at a texture coordinate (with the checker a scene can describe in plain numbers).
+fn material_base(m: Material, uv: vec2f) -> vec3f {
+  if ((u32(m.params.w) & 16u) != 0u) {
     // three.js's checker(): sign(mod(floor(2u) + floor(2v), 2))
-    let c = in.uv * m.extra.xy * 2.0;
+    let c = uv * m.extra.xy * 2.0;
     let s = floor(c.x) + floor(c.y);
     let k = sign(s - 2.0 * floor(s / 2.0));
-    base = mix(m.color.rgb, m.checker_b.rgb, k);
+    return mix(m.color.rgb, m.checker_b.rgb, k);
   }
-  let roughness = m.params.x;
-  let metalness = m.params.y;
+  return m.color.rgb;
+}
+
+// The light leaving a surface point towards `v`: the sun (with its shadow map), the lamps and the sky. The lit pass uses it, and
+// so does whatever a reflection ray hits (shaders_rt.wgsl), so a reflected thing is lit exactly as it is when seen directly.
+fn shade(world: vec3f, n: vec3f, v: vec3f, base: vec3f, roughness: f32, metalness: f32, receives_shadow: bool) -> vec3f {
   let diffuse_color = base * (1.0 - metalness);
   let f0 = mix(vec3f(0.04), base, metalness);
-  let n = normalize(in.normal);
-  let v = normalize(frame.cam_pos_exposure.xyz - in.world);
-
   var diffuse = vec3f(0.0);
   var specular = vec3f(0.0);
   if (frame.dir_dir.w > 0.5) {
     let l = normalize(frame.dir_dir.xyz);
     var shadow = 1.0;
-    if (frame.dir_color.w > 0.5 && frame.misc.z > 0.5 && (o.flags & 2u) != 0u) { shadow = shadow_factor(in.world); }
+    if (frame.dir_color.w > 0.5 && frame.misc.z > 0.5 && receives_shadow) { shadow = shadow_factor(world); }
     let irradiance = clamp(dot(n, l), 0.0, 1.0) * frame.dir_color.rgb * shadow;
     diffuse += irradiance * diffuse_color / PI;
     specular += irradiance * brdf_ggx(l, v, n, f0, roughness);
@@ -150,7 +148,7 @@ struct StandardOut { @location(0) color: vec4f, @location(1) motion: vec2f };
   let count = u32(frame.misc.w);
   for (var i = 0u; i < count; i++) {
     let p = frame.points[i];
-    let d = p.pos_range.xyz - in.world;
+    let d = p.pos_range.xyz - world;
     let dist = max(length(d), 1e-4);
     let l = d / dist;
     var falloff = 1.0 / max(pow(dist, p.color_decay.w), 0.01);
@@ -166,13 +164,26 @@ struct StandardOut { @location(0) color: vec4f, @location(1) motion: vec2f };
     let w = dot(n, normalize(frame.hemi_dir.xyz)) * 0.5 + 0.5;
     diffuse += mix(frame.hemi_ground.rgb, frame.hemi_sky.rgb, w) * diffuse_color / PI;
   }
-  var color = diffuse + specular;
-  if (frame.misc.x > 0.0) {
-    color = mix(color, frame.fog_color_near.rgb, smoothstep(frame.fog_color_near.w, frame.misc.x, in.view_depth));
-  }
-  // motion in texture space, now minus last frame (the upscaler scales it to pixels)
-  let motion = (in.curr.xy / in.curr.w - in.prev.xy / in.prev.w) * vec2f(0.5, -0.5);
-  return StandardOut(vec4f(color, m.color.a), motion);
+  return diffuse + specular;
+}
+
+fn fog(color: vec3f, distance: f32) -> vec3f {
+  if (frame.misc.x > 0.0) { return mix(color, frame.fog_color_near.rgb, smoothstep(frame.fog_color_near.w, frame.misc.x, distance)); }
+  return color;
+}
+
+// motion in texture space, now minus last frame (the upscaler scales it to pixels)
+fn motion_of(curr: vec4f, prev: vec4f) -> vec2f {
+  return (curr.xy / curr.w - prev.xy / prev.w) * vec2f(0.5, -0.5);
+}
+
+@fragment fn fs_standard(in: VOut) -> StandardOut {
+  let o = objects[in.inst];
+  let m = materials[o.material];
+  let n = normalize(in.normal);
+  let v = normalize(frame.cam_pos_exposure.xyz - in.world);
+  let color = shade(in.world, n, v, material_base(m, in.uv), m.params.x, m.params.y, (o.flags & 2u) != 0u);
+  return StandardOut(vec4f(fog(color, in.view_depth), m.color.a), motion_of(in.curr, in.prev));
 }
 
 // ---- tone mapping: the whole HDR picture to the screen ------------------------------------------------------------------------

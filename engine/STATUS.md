@@ -55,11 +55,22 @@ HDR on it switches itself to 16-bit scRGB: paper white at Windows' own SDR-conte
 display's peak, the readout at paper white. **H** switches it while playing; forced on here it runs clean, but only an HDR display
 can judge the picture.
 
+**Ray-traced reflections** (the owner's pick, 2026-11-22): on GPUs with ray queries (wgpu's experimental feature on Vulkan, here
+alongside DLSS on one device) every mesh gets an acceleration structure, the scene gets one rebuilt each frame (an instance per lit
+object), and smooth surfaces (roughness under 0.6) send one mirror ray. What it hits is shaded by the same lighting function as
+everything else (sun and shadow map, lamps, sky), from that triangle's real normal and texture coordinate, so the reflected floor
+keeps its checker; the reflection is weighted by Fresnel and fades as the surface roughens. The proof's floor is now polished. On:
+the floor mirrors the pillars, knots, spheres and lamps, and metal that was black (nothing to reflect) shows its surroundings. It is
+on by default where available, **R** switches it, `--rt=off` goes without; the browser has no ray queries, so its build leaves it
+out. Its cost here is under about 0.1 ms: this scene is so light the 4090 idles at low clocks, and timings at this load drift more
+than that between runs. HDR formats come and go with the streaming client (this sitting the surface offered none).
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
-1. Ray-traced reflections in the core (wgpu's ray queries on Vulkan), and DLSS Ray Reconstruction with them, or
+1. DLSS Ray Reconstruction with the reflections: glossy (rough) reflections need several rays and a denoiser, which is what it is,
+   and it keeps reflections from smearing under DLSS when things move fast. Then ray-traced shadows and light, or
 2. the game's menus and sound in the core's world, which decides how the real game moves over and how much of the browser the core
-   has to replace. The owner chooses which comes first.
+   has to replace.
 
 ## What I need
 

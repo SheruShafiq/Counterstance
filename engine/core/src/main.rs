@@ -94,10 +94,19 @@ impl App {
         }))
         .expect("adapter");
         // timestamps when the GPU has them, so every pass can be costed in milliseconds
-        let device_desc = wgpu::DeviceDescriptor { label: Some("core"), required_features: adapter.features() & wgpu::Features::TIMESTAMP_QUERY, required_limits: wgpu::Limits::default(), ..Default::default() };
+        // and ray queries for ray-traced reflections (wgpu marks them experimental, so they need its token); --rt=off goes without
+        let rt = adapter.features().contains(wgpu::Features::EXPERIMENTAL_RAY_QUERY) && arg(&self.args, "rt") != Some("off");
+        let limits = if rt { wgpu::Limits::default().using_minimum_supported_acceleration_structure_values() } else { wgpu::Limits::default() };
+        let wanted = wgpu::Features::TIMESTAMP_QUERY | if rt { wgpu::Features::EXPERIMENTAL_RAY_QUERY } else { wgpu::Features::empty() };
+        let device_desc = wgpu::DeviceDescriptor {
+            label: Some("core"), required_features: adapter.features() & wanted, required_limits: limits.clone(),
+            // SAFETY: wgpu's experimental ray queries; the renderer uses them only through the documented ray-query API
+            experimental_features: if rt { unsafe { wgpu::ExperimentalFeatures::enabled() } } else { wgpu::ExperimentalFeatures::disabled() },
+            ..Default::default()
+        };
         #[cfg(feature = "dlss")]
         let (device, queue) = if use_dlss {
-            dlss_wgpu::request_device(dlss::project_id(), &adapter, &device_desc, &mut support, None).expect("device (DLSS)")
+            dlss_wgpu::request_device(dlss::project_id(), &adapter, &device_desc, &mut support, Some(limits)).expect("device (DLSS)")
         } else {
             pollster::block_on(adapter.request_device(&device_desc)).expect("device")
         };
@@ -154,6 +163,8 @@ impl App {
             hm.upscaler = format!("DLSS OFF {}X{}", config.width, config.height);
             hm.upscaler_request = arg(&self.args, "upscaler").map(str::to_string);
             hm.hdr = hdr_status(&hdr_caps, false);
+            hm.rt = rt_status(&renderer.borrow());
+            if arg(&self.args, "rt") == Some("off") { renderer.borrow_mut().rt_enabled = false; }
             hm.hdr_request = want_hdr.then_some(true);
         }
         let _ = &queue;
@@ -223,8 +234,15 @@ impl App {
         let js_ms = tj.elapsed().as_secs_f64() * 1000.0;
         let lock = host.borrow_mut().mouse_lock.take();
         let request = host.borrow_mut().upscaler_request.take();
+        let rt_request = host.borrow_mut().rt_request.take();
         let Some(gpu) = self.gpu.as_mut() else { return };
         if let Some(req) = request { let st = apply_upscaler(gpu, &req); println!("core: {st}"); host.borrow_mut().upscaler = st; }
+        if let Some(on) = rt_request {
+            gpu.renderer.borrow_mut().rt_enabled = on;
+            let st = rt_status(&gpu.renderer.borrow());
+            println!("core: {st}");
+            host.borrow_mut().rt = st;
+        }
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor { format: Some(gpu.view_format), ..Default::default() });
         let native_ms = {
             let mut r = gpu.renderer.borrow_mut();
@@ -269,6 +287,12 @@ impl App {
         while Instant::now() < deadline { std::hint::spin_loop(); }
         self.next_deadline = Some(deadline);
     }
+}
+
+fn rt_status(r: &render::Renderer) -> String {
+    if !r.ray_tracing_available() { "RAY TRACING NOT AVAILABLE ON THIS GPU OR BACKEND".into() }
+    else if r.rt_enabled { "RAY-TRACED REFLECTIONS ON".into() }
+    else { "RAY-TRACED REFLECTIONS OFF".into() }
 }
 
 fn hdr_status(caps: &HdrCaps, on: bool) -> String {
