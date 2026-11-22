@@ -125,10 +125,21 @@ colour grade per scene (split tints, saturation, contrast, vignette). A material
 mesh's own buffer; the ray tracing rebuilds from the pose, so shadows and reflections follow the bend. Five swaying columns: 120
 frames/s, GPU 1.9 ms with Ray Reconstruction.
 
+**Physics** (`engine/physics`; Rapier 0.36 inside the core, native and WebAssembly alike): bodies (boxes, spheres, capsules, a
+place's triangles), joints (ball, hinge, fixed, with limits), muscles that drive a joint towards a pose (force-based, in newton
+metres a radian: Rapier's default scaled a motor by the two bodies it joins, so hips holding up a torso were as weak as a wrist),
+pushes, kinematic bodies, a ragdoll's parts never colliding with each other. Stepped at 120 a second whatever the frame rate.
+`engine/core/js/physics.js` ties three.js objects to bodies and builds ragdolls. The scene: a ragdoll tumbling down a flight of
+stairs, a stack of crates, and an active ragdoll holding a guard while balls are thrown at it: each hit knocks it and its muscles
+bring it back, no clip played. 51 bodies step in about 0.1 ms; 120 frames/s with ray tracing. `cargo test --lib physics` checks
+that driven joints reach their targets. (Adding Rapier moved DLSS's bindgen onto syn 3, which it cannot build with; its entry in
+Cargo.lock is held at syn 2.)
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
-1. Physics in the core (rigid bodies, joints, ragdolls and bodies that react to hits), once the owner agrees to fetch a physics
-   engine (Rapier, Rust). Then
+1. The game's fighters on the core's physics: its figures are jointed rigid parts already (js/rig.js), so an active ragdoll fits
+   them as they are: hits that knock a body physically, falls, stumbles. That is the game's account's to wire (the engine's part is
+   done), or ours if the owner wants it. Then
 2. the live game in the native core (ray tracing, DLSS), which needs the game's menus and sound in the core's world: the game's
    menus and sound in the core's world, which decides how the real game moves over and how much of the browser the core
    has to replace.
