@@ -146,6 +146,15 @@ export async function start() {
   THREE.UniformsLib = new Proxy({}, { get: () => ({}) });
   THREE.UniformsUtils = { clone: cloneUniforms, merge: (list) => Object.assign({}, ...list.map(cloneUniforms)) };
   THREE.WebGLRenderer = InertRenderer;
+  // An unlit material of the old game (a blade and its glowing edge, a scarf, a lit door's edges, a glint, a sprite) was given its colour as
+  // the camera shows it, 1 being white, past 1 for a glow. In the light system's units (js/webgpu/light.js) that is a surface giving off
+  // that many of the camera's whites, so its colour is scaled by the camera's white. (2026-11-22: a blade's streak glow and its parry
+  // flare were all but black on WebGPU, the user: "alot of Vee's VFX missing, like around her sword and charging up".) The game's new
+  // materials (the places', the figures', the effects') are node materials made in their own units, and never come through here.
+  for (const [k, Node] of [['MeshBasicMaterial', T.MeshBasicNodeMaterial], ['SpriteMaterial', T.SpriteNodeMaterial], ['LineBasicMaterial', T.LineBasicNodeMaterial], ['PointsMaterial', T.PointsNodeMaterial]]) {
+    if (!Node) continue;
+    THREE[k] = class extends Node { setupDiffuseColor(builder) { super.setupDiffuseColor(builder); TSL.diffuseColor.assign(TSL.vec4(TSL.diffuseColor.rgb.mul(Light.whiteNode()), TSL.diffuseColor.a)); } };
+  }
   // a WebGL shader material can't draw here: hidden, and named in WGPU.missing, until it is carried across to nodes
   for (const k of ['ShaderMaterial', 'RawShaderMaterial']) {
     const Base = T[k];
