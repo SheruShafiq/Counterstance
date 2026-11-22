@@ -27,6 +27,8 @@ class LiveRenderer extends CoreRenderer {
       updateMaterial: (id, p) => live.wasm.update_material(id, p),
       createTexture: (w, h, data, srgb) => live.wasm.create_texture(w, h, data instanceof Uint8Array ? data : new Uint8Array(data.buffer, data.byteOffset, data.byteLength), !!srgb),
       updateTexture: (id, data) => live.wasm.update_texture(id, data instanceof Uint8Array ? data : new Uint8Array(data.buffer, data.byteOffset, data.byteLength)),
+      createSkinnedMesh: (p, n, uv, idx, si, sw) => live.wasm.create_skinned_mesh(p, n || empty, uv || empty, idx ? (idx instanceof Uint32Array ? idx : Uint32Array.from(idx)) : new Uint32Array(0), si, sw),
+      updateSkin: (id, bones) => live.wasm.update_skin(id, bones),
       submit: (block, n) => live.wasm.submit(block, n),
       submitLights: (block, n) => live.wasm.submit_lights(block, n),
       setFrameCallback: () => {},

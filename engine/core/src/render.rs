@@ -116,6 +116,19 @@ struct GpuObject {
     uv_rect: [f32; 4],
 }
 
+/// A skinned mesh: its rest pose and skin weights, its bones' matrices (written each frame it moves), and the compute pass's
+/// bindings that pose it into its mesh's vertex buffer.
+struct Skin {
+    mesh: usize,
+    vertices: u32,
+    src: wgpu::Buffer,
+    weights: wgpu::Buffer,
+    bones: wgpu::Buffer,
+    bind: wgpu::BindGroup,
+    /// Moved since the last frame: posed (and its ray-tracing structure rebuilt) in the next.
+    due: bool,
+}
+
 struct Mesh {
     vbuf: wgpu::Buffer,
     ibuf: wgpu::Buffer,
@@ -348,6 +361,9 @@ pub struct Renderer {
     mat_bgl: wgpu::BindGroupLayout,
     mat_bgs: HashMap<(u32, u32), wgpu::BindGroup>,
     sampler_repeat: wgpu::Sampler,
+    skins: Vec<Skin>,
+    skin_bgl: wgpu::BindGroupLayout,
+    p_skin: wgpu::ComputePipeline,
     header: Vec<f32>,
     lights: Vec<f32>,
     uniform: Vec<f32>,
@@ -544,10 +560,18 @@ impl Renderer {
         ];
         let (p_tonemap, p_overlay) = Self::output_pipelines(&device, &module, &l_tonemap, &l_overlay, target_format);
 
+        // skinning: a compute pass of its own
+        let skin_module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("skinning"), source: wgpu::ShaderSource::Wgsl(include_str!("skin.wgsl").into()) });
+        let cs = wgpu::ShaderStages::COMPUTE;
+        let skin_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("skin"), entries: &[bgl_entry(0, cs, storage(true)), bgl_entry(1, cs, storage(true)), bgl_entry(2, cs, storage(true)), bgl_entry(3, cs, storage(false))] });
+        let p_skin = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("skinning"), layout: Some(&device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&skin_bgl)], immediate_size: 0 })),
+            module: &skin_module, entry_point: Some("cs_skin"), compilation_options: Default::default(), cache: None,
+        });
         let timer = device.features().contains(wgpu::Features::TIMESTAMP_QUERY).then(|| GpuTimer::new(&device, &queue));
         let mut r = Renderer {
             timer, last_gpu: None, rt, rt_enabled: rt_available, rt_light: rt_available, rt_raw: false, emissive_bounce: true, shadow_bgl, sampler_compare,
-            flat_normal: 0, mat_bgl, mat_bgs: HashMap::new(), sampler_repeat,
+            flat_normal: 0, mat_bgl, mat_bgs: HashMap::new(), sampler_repeat, skins: Vec::new(), skin_bgl, p_skin,
             device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, guides: false, reset: true, frame_index: 0, jitter: [0.0, 0.0],
             frame_buf, objects_buf, objects_cap, materials_buf, materials_cap, lights_buf, lights_cap,
             scene_bgl, tex_bgl, tonemap_bgl, depth_bgl, bloom_first_bgl, scene_bg, shadow_bg, targets, shadow_view, sampler_linear, sampler_bilinear,
@@ -751,9 +775,15 @@ impl Renderer {
             if normals.len() >= (i + 1) * 3 { v.extend_from_slice(&normals[i * 3..i * 3 + 3]); } else { v.extend_from_slice(&[0.0, 1.0, 0.0]); }
             if uvs.len() >= (i + 1) * 2 { v.extend_from_slice(&uvs[i * 2..i * 2 + 2]); } else { v.extend_from_slice(&[0.0, 0.0]); }
         }
+        self.create_mesh_with(&v, indices, wgpu::BufferUsages::empty())
+    }
+
+    /// A mesh from interleaved vertices (8 floats: position, normal, uv), its vertex buffer also usable as `extra`.
+    fn create_mesh_with(&mut self, v: &[f32], indices: &[u32], extra: wgpu::BufferUsages) -> u32 {
+        let n = v.len() / 8;
         let idx: Vec<u32> = if indices.is_empty() { (0..n as u32).collect() } else { indices.to_vec() };
         let rt_usage = if self.rt.is_some() { wgpu::BufferUsages::BLAS_INPUT } else { wgpu::BufferUsages::empty() };
-        let vbuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("mesh vertices"), contents: bytemuck::cast_slice(&v), usage: wgpu::BufferUsages::VERTEX | rt_usage });
+        let vbuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("mesh vertices"), contents: bytemuck::cast_slice(v), usage: wgpu::BufferUsages::VERTEX | rt_usage | extra });
         let ibuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("mesh indices"), contents: bytemuck::cast_slice(&idx), usage: wgpu::BufferUsages::INDEX | rt_usage });
         let id = self.meshes.len();
         let blas = self.rt.as_mut().map(|rt| {
@@ -768,7 +798,7 @@ impl Renderer {
             );
             // the shared copy that ray hits are shaded from
             rt.meshes.push([(rt.vertices.len() / 8) as u32, rt.indices.len() as u32, idx.len() as u32, 0]);
-            rt.vertices.extend_from_slice(&v);
+            rt.vertices.extend_from_slice(v);
             rt.indices.extend_from_slice(&idx);
             rt.dirty = true;
             rt.pending.push(id);
@@ -776,6 +806,77 @@ impl Renderer {
         });
         self.meshes.push(Mesh { vbuf, ibuf, index_count: idx.len() as u32, blas });
         id as u32
+    }
+
+    /// A skinned mesh: like create_mesh, with four bone indices and four weights a vertex. Returns its mesh id; the mesh shows its
+    /// rest pose until update_skin gives its bones.
+    pub fn create_skinned_mesh(&mut self, positions: &[f32], normals: &[f32], uvs: &[f32], indices: &[u32], skin_index: &[u32], skin_weight: &[f32]) -> u32 {
+        let n = positions.len() / 3;
+        let mut v = Vec::with_capacity(n * 8);
+        for i in 0..n {
+            v.extend_from_slice(&positions[i * 3..i * 3 + 3]);
+            if normals.len() >= (i + 1) * 3 { v.extend_from_slice(&normals[i * 3..i * 3 + 3]); } else { v.extend_from_slice(&[0.0, 1.0, 0.0]); }
+            if uvs.len() >= (i + 1) * 2 { v.extend_from_slice(&uvs[i * 2..i * 2 + 2]); } else { v.extend_from_slice(&[0.0, 0.0]); }
+        }
+        let mut w: Vec<u32> = Vec::with_capacity(n * 8);
+        for i in 0..n {
+            for k in 0..4 { w.push(skin_index.get(i * 4 + k).copied().unwrap_or(0)); }
+            for k in 0..4 { w.push(skin_weight.get(i * 4 + k).copied().unwrap_or(if k == 0 { 1.0 } else { 0.0 }).to_bits()); }
+        }
+        let id = self.create_mesh_with(&v, indices, wgpu::BufferUsages::STORAGE);
+        let src = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("skin rest pose"), contents: bytemuck::cast_slice(&v), usage: wgpu::BufferUsages::STORAGE });
+        let weights = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("skin weights"), contents: bytemuck::cast_slice(&w), usage: wgpu::BufferUsages::STORAGE });
+        let bones = Self::storage_buffer(&self.device, "skin bones", 64);
+        let bind = self.skin_bind(&src, &weights, &bones, id as usize);
+        self.skins.push(Skin { mesh: id as usize, vertices: n as u32, src, weights, bones, bind, due: false });
+        id
+    }
+
+    fn skin_bind(&self, src: &wgpu::Buffer, weights: &wgpu::Buffer, bones: &wgpu::Buffer, mesh: usize) -> wgpu::BindGroup {
+        self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("skin"),
+            layout: &self.skin_bgl,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: src.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: weights.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 2, resource: bones.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 3, resource: self.meshes[mesh].vbuf.as_entire_binding() },
+            ],
+        })
+    }
+
+    /// A skinned mesh's bones this frame: 16 floats each (column-major), in the mesh's own space.
+    pub fn update_skin(&mut self, mesh: u32, bones: &[f32]) {
+        let Some(k) = self.skins.iter().position(|s| s.mesh == mesh as usize) else { return };
+        let bytes = (bones.len() * 4).max(64) as u64;
+        if self.skins[k].bones.size() < bytes {
+            let buf = Self::storage_buffer(&self.device, "skin bones", bytes.next_power_of_two() as usize);
+            let bind = self.skin_bind(&self.skins[k].src, &self.skins[k].weights, &buf, mesh as usize);
+            let s = &mut self.skins[k];
+            s.bones = buf;
+            s.bind = bind;
+        }
+        self.queue.write_buffer(&self.skins[k].bones, 0, bytemuck::cast_slice(bones));
+        self.skins[k].due = true;
+    }
+
+    /// Poses every skinned mesh that moved, and has its ray-tracing structure rebuilt.
+    fn pose_skins(&mut self, enc: &mut wgpu::CommandEncoder) {
+        if !self.skins.iter().any(|s| s.due) { return; }
+        {
+            let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("skinning"), timestamp_writes: None });
+            pass.set_pipeline(&self.p_skin);
+            for s in self.skins.iter().filter(|s| s.due) {
+                pass.set_bind_group(0, &s.bind, &[]);
+                pass.dispatch_workgroups(s.vertices.div_ceil(64), 1, 1);
+            }
+        }
+        for k in 0..self.skins.len() {
+            if !self.skins[k].due { continue; }
+            self.skins[k].due = false;
+            let mesh = self.skins[k].mesh;
+            if let Some(rt) = self.rt.as_mut() { if !rt.pending.contains(&mesh) { rt.pending.push(mesh); } }
+        }
     }
 
     pub fn create_material(&mut self, params: [f32; MATERIAL_FLOATS]) -> u32 {
@@ -1121,6 +1222,7 @@ impl Renderer {
         let bloom_strength = h[86];
         let haze_on = h[88] > 0.0 && h[89] >= 1.0;
         let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("scene") });
+        self.pose_skins(&mut enc);
         self.build_ray_tracing(&mut enc, &gpu_meshes, n_lit);
 
         // runs of one mesh inside a range of `sorted`, drawn as one instanced call each

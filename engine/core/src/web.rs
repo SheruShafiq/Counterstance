@@ -50,6 +50,8 @@ impl Core {
 
     pub fn adapter(&self) -> String { self.adapter.clone() }
     pub fn create_mesh(&mut self, positions: &[f32], normals: &[f32], uvs: &[f32], indices: &[u32]) -> u32 { self.renderer.create_mesh(positions, normals, uvs, indices) }
+    pub fn create_skinned_mesh(&mut self, positions: &[f32], normals: &[f32], uvs: &[f32], indices: &[u32], skin_index: &[u32], skin_weight: &[f32]) -> u32 { self.renderer.create_skinned_mesh(positions, normals, uvs, indices, skin_index, skin_weight) }
+    pub fn update_skin(&mut self, mesh: u32, bones: &[f32]) { self.renderer.update_skin(mesh, bones) }
     pub fn create_material(&mut self, params: &[f32]) -> u32 { self.renderer.create_material(material_params(params)) }
     pub fn update_material(&mut self, id: u32, params: &[f32]) { self.renderer.update_material(id, material_params(params)) }
     pub fn create_texture(&mut self, width: u32, height: u32, data: &[u8], srgb: bool) -> u32 { self.renderer.create_texture(width, height, data, srgb) }

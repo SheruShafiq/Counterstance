@@ -73,6 +73,7 @@ export class CoreRenderer {
     this.target = null; // a render target set by the game: the core draws only to the screen, so frames into a target are skipped
     this.frame = 0;
     this.readCanvas = null; // (a 2D canvas for reading a picture's pixels, made when first needed)
+    this.skins = new WeakMap();
     this.skinned = 0;
     this.white = new THREE.Color(1, 1, 1);
     this.tmpColor = new THREE.Color();
@@ -202,6 +203,30 @@ export class CoreRenderer {
     else { f[k + 24] = 0; f[k + 25] = 0; f[k + 26] = 1; f[k + 27] = 1; }
   }
 
+  // A skinned mesh's id in the core (its geometry with bone indices and weights, once), its bones posed for this frame: each bone's
+  // matrix in the mesh's own space (three.js: bindMatrixInverse x bone x its inverse at bind x bindMatrix). -1 when it has no skin.
+  skinnedMesh(o) {
+    let rec = this.skins.get(o);
+    if (!rec) {
+      const g = o.geometry, a = g.attributes;
+      if (!a.skinIndex || !a.skinWeight || !this.core.createSkinnedMesh) { this.skins.set(o, { id: -1 }); return -1; }
+      const id = this.core.createSkinnedMesh(a.position.array, a.normal ? a.normal.array : null, a.uv ? a.uv.array : null, g.index ? g.index.array : null,
+        Uint32Array.from(a.skinIndex.array), a.skinWeight.array instanceof Float32Array ? a.skinWeight.array : Float32Array.from(a.skinWeight.array));
+      rec = { id, bones: new Float32Array(o.skeleton.bones.length * 16) };
+      this.skins.set(o, rec);
+    }
+    if (rec.id < 0) return -1;
+    const sk = o.skeleton;
+    sk.update();
+    for (let i = 0; i < sk.bones.length; i++) {
+      this.im.fromArray(sk.boneMatrices, i * 16);
+      this.m.multiplyMatrices(o.bindMatrixInverse, this.im).multiply(o.bindMatrix);
+      this.m.toArray(rec.bones, i * 16);
+    }
+    this.core.updateSkin(rec.id, rec.bones);
+    return rec.id;
+  }
+
   uvRect(geometry) {
     for (const name of this.uvRectAttributes) { const a = geometry.attributes[name]; if (a) return a; }
     return null;
@@ -264,9 +289,21 @@ export class CoreRenderer {
     const layers = camera.layers, c = this.tmpColor;
     this.skinned = 0;
     scene.traverseVisible((o) => {
+      if (o.isSkinnedMesh && o.layers.test(layers)) {
+        // a skinned mesh: posed by its bones on the GPU (the core's skinning), drawn with its object's world matrix
+        const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (!mat || mat.visible === false) return;
+        const material = this.material(mat);
+        const mesh = material < 0 ? -1 : this.skinnedMesh(o);
+        if (mesh < 0) return;
+        if (n >= this.capacity) { this.grow(this.capacity * 2); f = this.f32; }
+        f.set(o.matrixWorld.elements, HEADER + n * OBJECT);
+        this.record(n, o, mesh, material, o.id, 1, 1, 1, null, 0);
+        n++; this.skinned++;
+        return;
+      }
       if (!o.layers.test(layers)) return; // (three.js draws an object only if the camera sees one of its layers)
       if (o.isMesh) {
-        if (o.isSkinnedMesh) { this.skinned++; return; } // (skinning: not yet)
         const mat = Array.isArray(o.material) ? o.material[0] : o.material;
         if (!mat || mat.visible === false) return;
         const material = this.material(mat);

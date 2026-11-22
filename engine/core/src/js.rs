@@ -195,6 +195,21 @@ fn create_mesh(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mu
     rv.set(v8::Integer::new_from_unsigned(scope, id).into());
 }
 
+// core.createSkinnedMesh(positions, normals, uvs, indices, skinIndex (4 a vertex), skinWeight (4 a vertex)) -> mesh id
+fn create_skinned_mesh(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (p, n, uv, idx) = (f32s(args.get(0)), f32s(args.get(1)), f32s(args.get(2)), indices(args.get(3)));
+    let (si, sw) = (indices(args.get(4)), f32s(args.get(5)));
+    let id = host(scope).borrow().renderer.borrow_mut().create_skinned_mesh(&p, &n, &uv, &idx, &si, &sw);
+    rv.set(v8::Integer::new_from_unsigned(scope, id).into());
+}
+
+// core.updateSkin(mesh id, bone matrices: 16 floats each)
+fn update_skin(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let bones = f32s(args.get(1));
+    host(scope).borrow().renderer.borrow_mut().update_skin(id, &bones);
+}
+
 fn create_material(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
     let id = host(scope).borrow().renderer.borrow_mut().create_material(material_params(args.get(0)));
     rv.set(v8::Integer::new_from_unsigned(scope, id).into());
@@ -480,6 +495,8 @@ impl Js {
 
             let core = v8::Object::new(scope);
             set_fn(scope, core, "createMesh", create_mesh);
+            set_fn(scope, core, "createSkinnedMesh", create_skinned_mesh);
+            set_fn(scope, core, "updateSkin", update_skin);
             set_fn(scope, core, "createMaterial", create_material);
             set_fn(scope, core, "updateMaterial", update_material);
             set_fn(scope, core, "createTexture", create_texture);
