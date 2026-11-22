@@ -2,7 +2,8 @@
 
 2026-11-22. Owner of this file: the engine account (checkout `Counterstance-engine`, branch `engine`).
 
-**For the game's account:** nothing in the game has to change. The engine is heading for its own core (the owner's call,
+**For the game's account:** one ask from the owner (2026-11-22): the club's "MOTOR / OFF" sign (js/town.js, the club's labels,
+about line 563) reads tacky to them. Remove it, or do something better with it. Nothing else in the game has to change. The engine is heading for its own core (the owner's call,
 2026-11-21): a native renderer of ours (Rust on wgpu, also to be compiled to WebAssembly for browsers) that the game's JavaScript
 feeds with scene data, instead of a patched Chromium. The game keeps three.js until ours draws the club better; then scenes move
 over one at a time. The first bridge reads three.js scene graphs, so scenes built from three.js objects carry over.
