@@ -286,11 +286,11 @@ const StoryCards = {
 // one rule for a card's over-line (the playthrough lane, 2026-11-01: the Lower Ring read "CHAPTER 2 · MORNING · 18:27" at 18:27 and "DAY 2 · 18:00" at
 // 18:00, the chapter's name over an evening clock and two styles for one place): the chapter's name on its first card, every other card the day
 // and the time
-Story.over = function () { const c = Campaign.chapterText(), d = `DAY ${Math.floor(Campaign.clock / 86400) + 1} · ${Campaign.clockText()}`; if (this.cardChapter === c) return d; this.cardChapter = c; return `${c} · ${d}`; };
+Story.over = function () { const c = Campaign.chapterText(), d = `DAY ${Math.floor(Campaign.clock / 86400) + 1} · ${Campaign.clockText()}`; if (this.cardChapter === c) return d; this.cardChapter = c; return `${c.split(' · ')[0]} · ${d}`; }; // (the chapter's number on its card, not its name, 2026-11-21: "OUR CUSTOMERS", "THE LAST DANCE" gave the turns away before they came)
 Story.clockStamp = function () {
   if (Game.mode !== 'campaign' || Campaign.explore || Game.state === 'title') { this.clockSeen = null; return; }
   const c = Campaign.clock; if (this.clockSeen == null || c < this.clockSeen) this.clockSeen = c;
-  else if (c - this.clockSeen >= 300) { this.clockSeen = c; if (!(Game.banner && Game.banner.t < 2.4) && Game.state === 'play') Game.banner = { text: Campaign.def.name.toUpperCase(), over: Story.over(), t: 0 }; }
+  else if (c - this.clockSeen >= 300) { this.clockSeen = c; } // (no card for the clock's jump any more, 2026-11-21: the clocks in the world carry the time; a card every five minutes was the HUD talking over the place)
   else if (c - this.clockSeen > 120) this.clockSeen = c - 120;
 };
 { const d0 = HUD.draw; HUD.draw = function () { const r = d0.apply(this, arguments); try { Story.clockStamp(); if (typeof Partner !== 'undefined' && Net.connected && Partner.here && Game.mode === 'campaign') Campaign.nearExit(Partner); const T = Story.tipLater; if (T && !(typeof Prologue !== 'undefined' && Prologue.live) && Game.state === 'play') { Story.tipLater = null; Prompt.show(T[0], T[1]); } } catch (e) { console.warn('clock stamp', e); } return r; }; } // (a tip held through the watched montage (net.js's co-op tip, the playthrough's #12) shown once play is back)

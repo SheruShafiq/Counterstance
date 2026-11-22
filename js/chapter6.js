@@ -119,7 +119,7 @@ const Chapter6 = {
     // (from the rise, on the wheel's frame; a body that can't rise, at 0.35 s as before: the card and the beg keep their distance from it)
     const f = S.f, at = f.rose ? StoryPose.RISE.HIT : 0.35, d = at - 0.35; if (!f.hit && S.T > at && V === Player && e) { f.hit = true; Sound.say('wheelKick', { pan: 0 }); Player.takeHit({ dmg: Player.maxHp * CH6.OPEN_DMG, fx: e.x, fz: e.z, weight: 'heavy', kind: 'slash' }); FX.burst(Player.x, Player.y + 1.2, Player.z, 14, { speed: [3, 8], colors: ['#3f9bff', '#fff'], life: [0.1, 0.35] }); }
     // (a load at 00:17 has the place's own card up already, Chapter 6's by chapterText below; the sit's handoff has none)
-    if (S.T > 1.6 + d && !f.card) { f.card = true; if (!Game.banner || Game.banner.t > 4) Game.banner = { over: 'CHAPTER 6 · THE LAST DANCE · DAY 4 · 00:17', text: 'THE QUARANTINE LINE', t: 0 }; } // (written: the chapter's name is the storyboard's)
+    if (S.T > 1.6 + d && !f.card) { f.card = true; if (!Game.banner || Game.banner.t > 4) Game.banner = { over: 'CHAPTER 6 · DAY 4 · 00:17', text: 'THE QUARANTINE LINE', t: 0 }; } // (written: the chapter's name is the storyboard's)
     if (S.T > 2.2 + d && !Net.guest_) { f.ph = 'beg'; f.begT = S.T; this.send({ a: 'ph', ph: 'beg' }); }
   },
   offer(S, e) {

@@ -5,8 +5,8 @@
 
 const TOMBAUGH = [
   { id: 'chapel', name: 'Chapel Square', chapter: 'THE CLUB', kind: 'campaign', size: [90, 120], start: [0, 39], exit: [0, -48], gateStyle: 'gate', next: 'approach', note: 'Leave the square for the lower ring.', clock: 86220 },
-  { id: 'approach', name: 'The Long Streets', chapter: 'THE CLUB', kind: 'campaign', size: [66, 520], start: [0, 250], exit: [0, -250], clear: [[-6.5, 6.5, -20, 50]], gateStyle: 'shutter', seamOut: 'vestibule', seamDay1: true, seamClock: [87120, 87360], next: 'club', note: 'Follow the amber signs to the club.', clock: 86400 },
-  { id: 'club', name: 'The Club', chapter: 'THE CLUB', kind: 'campaign', size: [62, 90], start: [0, 34], exit: [0, -37], gate: [0, -33.1], gateH: 3.1, gateW: 7, gateStyle: 'door', seamIn: 'vestibule', seamAt: [0, 41.65], clear: [[-14, 14, -31, 28]], next: 'home', note: 'Find the bar at the back of the dance floor.', clock: 87360 },
+  { id: 'approach', name: 'The Long Streets', chapter: 'THE CLUB', kind: 'campaign', size: [66, 520], start: [0, 250], exit: [0, -250], clear: [[-6.5, 6.5, -20, 50]], gateStyle: 'shutter', seamOut: 'vestibule', seamDay1: true, seamClock: [87120, 87360], next: 'club', note: 'The club is at the far end of the street.', clock: 86400 },
+  { id: 'club', name: 'The Club', chapter: 'THE CLUB', kind: 'campaign', size: [62, 90], start: [0, 34], exit: [0, -37], gate: [0, -33.1], gateH: 3.1, gateW: 7, gateStyle: 'door', seamIn: 'vestibule', seamAt: [0, 41.65], clear: [[-14, 14, -31, 28]], next: 'home', note: 'The bar is at the back, past the dance floor.', clock: 87360 },
   { id: 'home', name: 'Home & the Garage', chapter: 'MORNING', kind: 'campaign', size: [64, 90], start: [0, 33], exit: [0, -35], next: 'yard', note: 'Their workbench, their home, and the jar for two seats.', clock: 108120 },
   { id: 'yard', name: 'The Scrapyard', chapter: 'MORNING', kind: 'campaign', size: [104, 130], start: [0, 51], exit: [0, -53], next: 'ring', note: 'Climb the salvage stacks and cross the crane gantries.', clock: 110400 },
   { id: 'ring', name: 'The Lower Ring', chapter: 'MORNING', kind: 'campaign', size: [90, 180], start: [0, 76], exit: [0, -76], clear: [[-11, 11, -24, 46]], next: 'works', note: 'Market stalls open onto a broad central square.', clock: 151200 },
@@ -57,24 +57,25 @@ const Campaign = {
     if (Settings.get('breakables')) { for (const [x, z] of [[-7, 27], [7, 27], [-9, -28], [9, -28]]) if (!World.solidAt(x, 1, z)) Breakables.add('crate', x, 0, z, 0); } this.queue = []; this.fightT = 0; this.syncT = 0; this.dialogue = null; this.lineT = 0; this.talkI = 0;
     if (sh) this.seamCarry(sh); else { const [x, z] = this.def.start; Player.init(x, z); Player.y = 0; Player.onGround = true; Player.yaw = Math.PI; Player.fig.setVisible(true);
     Player.apexY = 0; this.safe = { x, y: 0, z }; Cam.yaw = 0; Cam.look.set(x, 1.3, z); Cam.pos.set(x, 3, z + 5); }
-    Game.wave = 1; Game.banner = { text: this.def.name.toUpperCase(), over: this.explore ? 'EXPLORE TOMBAUGH · BREAK / CLIMB / EXPLORE' : 'CHAPTER 1 · THE CLUB', t: 0 };
+    // (a place walked into through a seam has no card: you walked there, the door's own sign said where; a load or a jump gets a quiet one)
+    Game.wave = 1; Game.banner = sh ? null : { text: this.def.name, over: this.explore ? '' : 'CHAPTER 1', t: 0 };
     Prompt.cur = null; this.checkpoint = { ...this.data() }; this.save();
     if (!this.explore && this.place === 'club' && this.stage >= 2 && this.stage <= 3 && !Net.guest_) this.wave(this.stage);
     if (Net.guest_) Net.stepAside(); this.ui(); this.updateUI();
   },
   objective() {
     if (this.explore) return this.def.note;
-    if (this.place === 'chapel') return 'Leave the chapel square. The club is in the lower ring.';
-    if (this.place === 'approach') return 'Reach the club at the far end of the street.';
-    if (this.place === 'home') return 'Home. The opening combat pass ends here.';
-    return ['Find the bar beyond the dance floor.', 'Stay by the bar until 00:17.', 'Survive the taken on the dance floor.', 'The arriving security force has turned. Survive.', 'Get through the service exit. Go home.', 'Go home.'][this.stage];
+    if (this.place === 'chapel') return 'The club is down in the lower ring.';
+    if (this.place === 'approach') return 'The club is at the far end of the street.';
+    if (this.place === 'home') return '';
+    return ['The bar is at the back.', 'Wait at the bar.', '', '', 'The service door, at the back.', 'Home.'][this.stage];
   },
   // in the exit's doorway, not a radius round it (the world-look lane, FB-1172: every exit a lit doorway 4.6 m wide at def.exit, facing
   // back to the start): with the way on walked through (FB-1170), you're in it only once you step into the frame, never as a fight runs past
   nearExit(p = Player) { const e = this.def.exit, dz = p.z - e[1]; return p.state !== 'dead' && Math.abs(p.x - e[0]) < 2.3 && dz > -2 && dz < 0.8 && p.y >= World.floorY - 0.1 && p.y < 8; },
   action() {
     if (this.awaitingHost && !Net.connected) return '';
-    if (!this.explore && this.place === 'club') { if (this.stage === 0 && Math.hypot(Player.x, Player.z + 21) < 7 && Player.y < 2) return 'Wait at the bar · 00:17'; if (this.stage < 4) return ''; }
+    if (!this.explore && this.place === 'club') { if (this.stage === 0 && Math.hypot(Player.x, Player.z + 21) < 7 && Player.y < 2) return 'Wait'; if (this.stage < 4) return ''; }
     if (!this.explore && this.place === 'home') return '';
     if (this.seamOn()) return ''; // (through a connector the way on is walked, never offered)
     return this.nearExit() ? `Go to ${TOMBAUGH.find((d) => d.id === this.def.next).name}` : '';
@@ -86,7 +87,7 @@ const Campaign = {
     this.travel();
   },
   travel() {
-    if (Net.connected && Partner.here && (!this.nearExit(Partner) || Partner.state === 'dead')) { this.say('Wait for your partner at the exit.'); return; }
+    if (Net.connected && Partner.here && (!this.nearExit(Partner) || Partner.state === 'dead')) { this.say('Waiting for your partner.'); return; }
     const next = this.def.next;
     if (!this.explore && this.place === 'home') return;
     const stage = next === 'club' ? 0 : next === 'home' ? 5 : 0;
@@ -106,7 +107,7 @@ const Campaign = {
     const here = live && this.nearExit() && !!this.action(), there = coop && Partner.state !== 'dead' && this.nearExit(Partner), who = (Partner.hero === 'clyde' ? 'Clyde' : Partner.hero === 'vee' ? 'Vee' : 'Your partner');
     this.exitT = here ? this.exitT + dt : 0;
     // (each machine's own line, never the host's synced dialogue: on the guest the host's "is on the way" would name the guest itself)
-    this.waitText = here && coop && !there && this.exitT > 0.25 ? `${who} is on the way. The door waits for you both.` : !here && there && live ? `${who} is at the way out.` : '';
+    this.waitText = here && coop && !there && this.exitT > 0.25 ? `Waiting for ${who}.` : !here && there && live ? `${who} is at the door.` : '';
     if (here && (!coop || there) && this.exitT > 0.25 && !this.fadeT) { this.passT = 0.35; this.passFrom = this.serial; }
   },
   // ── the seams (docs/SEAMLESS.md; the first hour's card, dev/refs/lanes/2026-11-06-seamless.md). The user: "Not enjoying the whole hold F to
@@ -123,7 +124,7 @@ const Campaign = {
   seamPass() {
     if (Player.state === 'dead') return; const c = TownArt.seamA, lm = this.along(c, ...c.landmark), me = this.along(c, Player.x, Player.z), coop = Net.connected;
     const them = !coop ? me : !Partner.here || Partner.state === 'dead' ? -1 : this.along(c, Partner.x, Partner.z), who = Partner.hero === 'clyde' ? 'Clyde' : Partner.hero === 'vee' ? 'Vee' : 'Your partner';
-    this.waitText = coop && me >= lm - 0.2 && them < 1.4 ? `${who} is on the way. The club waits for you both.` : coop && them >= lm - 0.2 && me < 1.4 ? `${who} waits inside the club's door.` : '';
+    this.waitText = coop && me >= lm - 0.2 && them < 1.4 ? `Waiting for ${who}.` : coop && them >= lm - 0.2 && me < 1.4 ? `${who} is inside.` : '';
     if (Net.guest_ || Math.max(me, them) < lm || Math.min(me, them) < 1.4) return;
     const nd = TOMBAUGH.find((d) => d.id === this.def.next), at = nd.seamAt || nd.start; this.seamShift = { dx: at[0] - c.out[0], dz: at[1] - c.out[1] };
     this.start({ v: 1, place: nd.id, stage: nd.id === 'home' ? 5 : 0, clock: nd.id === 'club' ? Math.max(this.clock, 87360) : this.clock, explore: this.explore, serial: this.serial });
@@ -144,10 +145,11 @@ const Campaign = {
     const types = stage === 2 ? ['ronin', 'ronin', 'ronin', 'gunner', 'ronin', 'dancer', 'ronin', 'ronin'] : ['brute', 'gunner', 'ronin', 'dancer', 'gunner', 'brute'];
     const count = Net.connected ? types.length + 4 : types.length;
     this.queue = Array.from({ length: count }, (_, i) => ({ type: types[i % types.length], at: i * 1.25, x: (i % 2 ? -1 : 1) * (5 + i % 3 * 2), z: 8 - Math.floor(i / 2) * 7 }));
-    Game.wave = stage === 2 ? 2 : 4;
-    Game.banner = { text: stage === 2 ? '00:17' : 'THEY TURNED TOO', over: stage === 2 ? 'THE CLUB' : 'SECURITY', t: 0 };
-    this.say(stage === 2 ? 'The eyes in the crowd turn blue.' : 'The security force arrives. Their eyes turn blue too.');
+    Game.wave = stage === 2 ? 2 : 4; // (no card and no narrator: the eyes, the music and the crowd say it, 2026-11-21)
   },
+  // the objective's hint: unseen until the same goal has stood STUCK s unmet, then up for SHOW s every EVERY s while it stands
+  STUCK: 35, SHOW: 7, EVERY: 80,
+  hintOn(idle) { return idle >= this.STUCK && (idle - this.STUCK) % this.EVERY < this.SHOW; },
   say(text, seconds = 5) { this.dialogue = text; this.lineT = seconds; },
   // another wave coming (HQ, 2026-10-29, FB-1110: the music's chain, js/fightmusic.js): this place's queue (past the club's placeholder that
   // never spawns) or a scene's own flag; the guest's is the host's answer, carried in campaignState
@@ -187,7 +189,7 @@ const Campaign = {
         if (this.queue.length && this.queue[0].at <= this.fightT && Enemies.list.filter((e) => e.alive).length < (Net.connected ? 8 : 6)) { const q = this.queue.shift(); const e = Enemies.spawn(q.type, q.x, q.z, { spawn: 'walk', hpMult: Net.connected ? 1.2 : 1, leash: World.area }); e.fig.eye.material.color.set('#58bfff'); }
         if (!this.queue.length && !Enemies.list.some((e) => e.alive) && !Game.release) {
           if (this.stage === 2) { this.wave(3); this.checkpoint = { ...this.data() }; this.save(); }
-          else { this.stage = 4; this.say('The service exit is clear. Get home.'); this.checkpoint = { ...this.data() }; this.save(); }
+          else { this.stage = 4; this.checkpoint = { ...this.data() }; this.save(); }
           this.sync(true);
         }
       }
@@ -208,16 +210,22 @@ const Campaign = {
     if (this.el) return;
     const el = document.createElement('section'); el.id = 'campaign-hud';
     el.innerHTML = '<div class="cp-heading"></div><div class="cp-objective"></div><div class="cp-line" aria-live="polite"></div><button class="cp-action" type="button"></button>';
-    const css = document.createElement('style'); css.textContent = '#campaign-hud{position:fixed;left:50%;top:max(72px,10vh);transform:translateX(-50%);width:min(580px,86vw);text-align:center;pointer-events:none;z-index:12;color:#f4efe4;text-shadow:0 2px 4px #000;font:12px/1.5 "Chivo Mono",monospace}#campaign-hud[hidden]{display:none}.cp-heading{color:#e7b576;letter-spacing:.12em;font-size:11px}.cp-objective{margin-top:6px}.cp-line{position:fixed;top:56vh;left:50%;transform:translateX(-50%);width:min(640px,85vw);background:#050505db;padding:10px 14px;border-left:2px solid #b68144;font-size:14px}.cp-line:empty{display:none}.cp-action{pointer-events:auto;margin-top:12px;background:#0a0907e8;border:1px solid #b68a56;color:#ffdfa2;padding:12px 20px;font:inherit;cursor:pointer}.cp-action[hidden]{display:none}@media(max-height:500px){#campaign-hud{top:48px}.cp-objective{font-size:10px}.cp-line{top:47vh;font-size:11px}}';
+    const css = document.createElement('style'); css.textContent = '#campaign-hud{position:fixed;left:50%;top:max(72px,10vh);transform:translateX(-50%);width:min(580px,86vw);text-align:center;pointer-events:none;z-index:12;color:#f4efe4;text-shadow:0 2px 4px #000;font:12px/1.5 "Chivo Mono",monospace}#campaign-hud[hidden]{display:none}.cp-heading{display:none}.cp-objective{margin-top:6px;font-size:11px;color:#e9e1d2;opacity:0;transition:opacity 1.6s}.cp-line{position:fixed;top:auto;bottom:13vh;left:50%;transform:translateX(-50%);width:min(640px,85vw);font:14px/1.45 "Chivo Mono",monospace;color:#f4efe4;text-shadow:0 1px 3px #000,0 0 10px #000}.cp-line:empty{display:none}.cp-action{pointer-events:auto;margin-top:12px;background:#0a0907e8;border:1px solid #b68a56;color:#ffdfa2;padding:12px 20px;font:inherit;cursor:pointer}.cp-action[hidden]{display:none}@media(max-height:500px){#campaign-hud{top:48px}.cp-objective{font-size:10px}.cp-line{bottom:9vh;font-size:11px}}';
     document.head.appendChild(css); document.body.appendChild(el); this.el = el;
-    const sandbox=document.createElement('button');sandbox.type='button';sandbox.className='cp-action cp-sandbox';sandbox.textContent='Fights · powers · rebuild [Tab]';sandbox.hidden=true;sandbox.onpointerdown=e=>{e.preventDefault();e.stopPropagation();PG.open();};el.appendChild(sandbox);
+    // (the sandbox's way in is Tab, as in the Playground: no button over the world; kept as a hidden element for the wraps that look for it)
+    const sandbox=document.createElement('button');sandbox.type='button';sandbox.className='cp-action cp-sandbox';sandbox.hidden=true;el.appendChild(sandbox);
     el.querySelector('button').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.use(); });
   },
   updateUI() {
     this.ui(); this.el.hidden = Game.mode !== 'campaign' || Game.state !== 'play'; if (this.el.hidden) return;
     this.el.querySelector('.cp-heading').textContent = `${this.explore ? 'EXPLORATION' : 'CHAPTER 1'} · DAY ${Math.floor(this.clock / 86400) + 1} · ${this.clockText()}`;
-    this.el.querySelector('.cp-objective').textContent = this.awaitingHost && !Net.connected ? 'Host disconnected. Reconnect, or retry this checkpoint solo.' : this.objective(); this.el.querySelector('.cp-line').textContent = this.dialogue || this.waitText || '';
-    { const sb = this.el.querySelector('.cp-sandbox'), t = Touch.on ? 'Fights · powers · rebuild' : 'Fights · powers · rebuild [Tab]'; sb.hidden = !this.explore || !DEV_HOST; if (sb.textContent !== t) sb.textContent = t; } // (a thumb's words on a phone: it's a button, no key)
+    // the objective is a hint, not a headline (the user, 2026-11-21: "tacky text everywhere, like very on the nose things"): the place, its
+    // light and its people show the way first; the line fades in, small, only once the same goal has stood STUCK seconds unmet, for a few
+    // seconds, then again every so often while it still stands. A lost host is said at once
+    { const ob = this.el.querySelector('.cp-objective'), lost = this.awaitingHost && !Net.connected, want = lost ? 'Host disconnected. Reconnect, or retry this checkpoint solo.' : this.objective() || '';
+      if (want !== this.obText) { this.obText = want; this.obAt = Time.real; ob.textContent = want; }
+      const k = lost ? 1 : this.hintOn(Time.real - this.obAt) ? 0.7 : 0, v = String(k); if (ob.style.opacity !== v) ob.style.opacity = v; }
+    this.el.querySelector('.cp-line').textContent = this.dialogue || this.waitText || '';
     // on a phone the place's card owns the screen while it shows (HQ, 2026-10-29, FB-1155: "less is more: on arrival the place card owns the
     // screen"): the chapter line, the objective and the buttons under it wait, then come in
     { const y = Touch.on && !!Game.banner ? '0' : ''; if (this.el.style.opacity !== y) { this.el.style.transition = 'opacity 0.35s'; this.el.style.opacity = y; } }

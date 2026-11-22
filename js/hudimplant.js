@@ -312,6 +312,11 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   },
   // the wave banner: two rules shoot out, the words land split and settle
   iBanner(ctx, b, W, H, s) {
+    // the story's cards are quiet (the user, 2026-11-21: "tacky text everywhere ... anything but subtle"): a place's name low on the left, in
+    // its own case, its over-line small above it, fading in and out; no scrim, no rules, no split. The arcade's and the Playground's keep theirs
+    if (Game.mode === 'campaign' && !b.loud) { const a = b.hold ? Math.min(1, b.t * 1.2) : Math.max(0, Math.min(1, b.t * 1.4, (2.4 - b.t) * 1.4)), x = 44 * s, y = H * 0.8; ctx.save(); ctx.globalAlpha = a * 0.85; ctx.textBaseline = 'alphabetic';
+      if (b.over) { if ('letterSpacing' in ctx) ctx.letterSpacing = `${2 * s}px`; this.iText(ctx, String(b.over), x, y - 26 * s, `600 ${10 * s}px ${RJ}`, 'rgba(244,239,228,0.6)', 'left', W); }
+      if ('letterSpacing' in ctx) ctx.letterSpacing = `${1.5 * s}px`; this.iText(ctx, String(b.text), x, y, `600 ${22 * s}px ${RJ}`, '#f4efe4', 'left', W); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore(); return; }
     const pal = this.pal(), a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2), y = H * 0.33; ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'middle';
     // the rules stop a letter short of the title (HQ, 2026-10-29: through a long name, "HOME & THE GARAGE", they read as a strikethrough); the kicker sized and lit to read at a glance
     ctx.font = `700 ${50 * s}px ${RJ}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${6 * s}px`; const gap = Math.max(70 * s, ctx.measureText(String(b.text).toUpperCase()).width / 2 + 30 * s); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';

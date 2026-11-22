@@ -38,6 +38,12 @@ off: "I should simply continue refining that rather than beginning yet another r
   work stays on a branch or behind a switch until they have played it.
 - **Now:** one corner of the club, lit for real, on three.js's WebGPU renderer (their first test: "the club scene from Sifu ...
   ours looks sad"), on the branch `webgpu` behind `?gpu=1` (`js/webgpu/`). Then the parts they love carried across; then physics and animation; then a format for story scenes.
+- **The places are designed before they are built** (they, 2026-11-22: the old ones "aren't thought through or planned at all").
+  The fall to the club, approved 2026-11-22 ("Yes, all four as drawn"): https://claude.ai/artifact/3Wjpcfc8QBxXm26V5HYjXc (read it with
+  the Artifact tool). Tombaugh stands on the water-ice uplands at Sputnik Planitia's western shore, so Charon never rises; domes are
+  held down by cable nets anchored in the bedrock; the chapel is the founders' first pressure hall with its antennas; MOTOR / OFF
+  is the old crawler depot; outside, the wedding night is in Pluto's daylight (Claude's pick of the two; they can still change it).
+  Each place is a plan in metres that one builder turns into geometry, collision and lights.
 - **`engine/`:** the shell and the engine ("the same project to me, both are means to a far superior build"). It is another Claude
   account's work, from `engine/BRIEF.md`, on the branch `engine` of this same repository (its checkout is
   `D:\code\MeProjects\Counterstance-engine`). Do not edit there, and do not let it hold the game up.

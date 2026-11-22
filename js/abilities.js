@@ -196,7 +196,7 @@ const Abilities = {
     this.surgeT = 12;
     const P = Player;
     FX.ring(P.x, P.y + 0.05, P.z, 0.4, 5, { color: COL.gold, life: 0.8, thick: 0.1, ground: true }); FX.glow(P.x, P.y + 1, P.z, 2.4, COL.gold, 0.4);
-    FX.text(P.x, P.y + 2.6, P.z, 'SURGE · ×2 WEIGHT', { size: 20, color: COL.gold, life: 1.4 });
+    FX.text(P.x, P.y + 2.6, P.z, 'SURGE · ×2 WEIGHT', { size: 20, color: COL.gold, life: 1.4, cheer: true });
     Sound.abilitySurge();
   },
 
