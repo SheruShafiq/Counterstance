@@ -45,8 +45,9 @@ off: "I should simply continue refining that rather than beginning yet another r
   sad"), behind `?gpu=1` (`js/webgpu/`). Then the parts they love carried across; then physics and animation; then a format for story scenes.
 - **The places are designed before they are built** (they, 2026-11-22: the old ones "aren't thought through or planned at all").
   The fall to the club, approved 2026-11-22 ("Yes, all four as drawn"): https://claude.ai/artifact/3Wjpcfc8QBxXm26V5HYjXc (read it with
-  the Artifact tool). Tombaugh stands on the water-ice uplands at Sputnik Planitia's western shore, so Charon never rises; domes are
-  held down by cable nets anchored in the bedrock; the chapel is the founders' first pressure hall with its antennas; MOTOR / OFF
+  the Artifact tool). Tombaugh stands on the water-ice uplands at Sputnik Planitia's western shore, so Charon never rises; the whole town is
+  under one great dome, ~2.8 km across, held down by its cable net anchored in the bedrock (the user, 2026-11-22: "It's one big
+  dome"; the sheet's many small domes are wrong there); the chapel is the founders' first pressure hall with its antennas; MOTOR / OFF
   is the old crawler depot; outside, the wedding night is in Pluto's daylight (Claude's pick of the two; they can still change it).
   Each place is a plan in metres that one builder turns into geometry, collision and lights.
 - **`engine/`:** the shell and the engine ("the same project to me, both are means to a far superior build"). It is another Claude
