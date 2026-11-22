@@ -35,9 +35,9 @@ export const WGPU = {
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
     r.lighting = new ClusteredLighting(); // forward+ clustered: a place's dozens of practical lights, each fragment shading only those near it
     // (the game's shader warm-ups call r.compile(scene, camera) inside a try: r187's compile is its compileAsync, which is fine)
-    // (Every new pipeline was asked for asynchronously here from 2026-11-22, so no frame waited on one: in play, as against the dev
-    // harness's stepped frames, nothing was ever drawn, a black screen (the user, that evening). Taken out. A place's own pipelines
-    // are compiled before its first frame (prepare); one made later costs that frame its compile.)
+    // (Every new pipeline was asked for asynchronously here from 2026-11-22, so no frame waited on one. Taken out the same evening with
+    // the ahead-of-time compile below, when the club drew black on the user's Mac: a new pipeline now costs the frame that first draws
+    // it its compile.)
     r.init().then(() => { this.ready = true; this.backend = r.backend.isWebGPUBackend ? 'webgpu' : 'webgl2'; console.log('[gpu] three r' + T.REVISION + ' on ' + this.backend); },
       (e) => { console.error('[gpu] the renderer did not start', e); });
     this.r = r; return r;
@@ -101,34 +101,13 @@ export const WGPU = {
     R.bloom = { enabled: true, threshold: 0.86, setSize() {} /* the node sizes itself to the frame */, get strength() { return g.strength.value; }, set strength(v) { g.strength.value = v; }, get radius() { return g.radius.value; }, set radius(v) { g.radius.value = v; } };
   },
 
-  // A place's pipelines compiled before its first frame. The club's first frame compiled 45 of them one after another, a 1.8 s freeze,
-  // and 9 more next, 2 s (measured 2026-11-22). three's compileAsync compiles them together, off the page's thread, for each target a
-  // frame draws into: the scene pass's, the haze pass's (its layer only), the light probe's. Meanwhile frames aren't drawn (the last one
-  // stays on screen), 5 s at most.
-  prepare(R) {
-    const r = R.renderer; if (!this.ready || !this.scenePass || this.preparing) return;
-    Light.envTexture();
-    // (into stand-ins of each target, the same formats at 1 px: the real ones are read by the very frame (the probe is the room's light, the
-    // scene pass's depth the haze's), and the scene pass resizes its own on its first frame, mid-compile: 2026-11-22, GPU validation errors)
-    const D = this.dummies || (this.dummies = new Map()), like = (t) => { let d = D.get(t); if (!d) { d = t.clone(); d.setSize(1, 1); D.set(t, d); } return d; };
-    const list = [[like(this.scenePass.renderTarget), R.camera], ...(this.hazePass ? [[like(this.hazePass.renderTarget), R.camera, this.hazeLayers.mask]] : []), [like(Light.cubeRT), Light.cube.children[0]]];
-    // one at a time: three keeps one precompile's state, and a second begun before the first ended broke the first (2026-11-22). Each takes
-    // its target and layers as it starts; the page's own are put back at once
-    const run = async () => {
-      for (const [target, camera, layers] of list) {
-        const prev = r.getRenderTarget(), m = camera.layers.mask; let p = null;
-        try { r.setRenderTarget(target); if (layers !== undefined) camera.layers.mask = layers; p = r.compileAsync(R.scene, camera); }
-        catch (e) { console.warn('[gpu] prepare', e); } finally { camera.layers.mask = m; r.setRenderTarget(prev); }
-        if (p) await p.catch((e) => console.warn('[gpu] prepare', e));
-      }
-    };
-    const t0 = performance.now();
-    this.preparing = Promise.race([run(), new Promise((ok) => setTimeout(ok, 5000))]).then(() => { this.prepared = Math.round(performance.now() - t0); this.preparing = null; });
-  },
+  // (A place's pipelines were compiled ahead of its first frame here, 2026-11-22, with three's compileAsync into stand-ins of the
+  // frame's targets. On the user's Mac every frame after it drew black, with or without the stand-ins sharing anything, while a PC
+  // drew; with it switched off the Mac drew. Taken out: a place's first frames compile what they draw, a freeze of a second or two.)
 
   frames: 0,
   frame(R) {
-    if (!this.ready || (this.preparing && !window.__run)) return; this.frames++; // (the dev harness steps its frames itself, dev/drive.js: no wait there)
+    if (!this.ready) return; this.frames++;
     // a new frame for three's nodes (its post passes redraw once per frame): three advances it from its own requestAnimationFrame loop,
     // which the game's dev harness stops (dev/harness.js); the game draws each frame itself, so a frame it draws is always a new one
     const nf = R.renderer._nodes && R.renderer._nodes.nodeFrame; if (nf && nf.frameId === this.lastFrameId) { nf.update(); R.renderer.info.frame = nf.frameId; } if (nf) this.lastFrameId = nf.frameId;
@@ -138,7 +117,7 @@ export const WGPU = {
   },
 
   // a place built by TownArt (js/town.js finish): its surfaces and its light made physical
-  place(TA, L) { Light.place(TA, L, this); if (typeof R !== 'undefined' && R.renderer) this.prepare(R); },
+  place(TA, L) { Light.place(TA, L, this); },
 
   // the frame as a picture (a PNG data URL): drawn into a target of its own and read back, without the page's text over it. (The
   // canvas itself can't be read reliably: headless Chromium kept handing back an older frame, 2026-11-21.) Call after R.render().
