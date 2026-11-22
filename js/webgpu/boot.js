@@ -35,12 +35,10 @@ export const WGPU = {
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
     r.lighting = new ClusteredLighting(); // forward+ clustered: a place's dozens of practical lights, each fragment shading only those near it
     // (the game's shader warm-ups call r.compile(scene, camera) inside a try: r187's compile is its compileAsync, which is fine)
-    // Every pipeline made off the page's thread: three draws an object only once its pipeline is ready (Pipelines.isReady), but its
-    // render path asks for each new one synchronously, and the GPU process compiled them one after another while the frame waited (the
-    // club's first frames, 2026-11-22: 24 and 27 at once, a freeze over a second each). Asked for asynchronously, a new one is compiled
-    // beside the others and its object appears a frame or two late. A place's own are compiled before its first frame (prepare).
-    const async = (pl) => { if (!pl || pl.__async) return; pl.__async = true; const sink = []; pl.updateForRender = (ro) => { pl.getForRender(ro, sink); if (sink.length > 512) sink.length = 0; }; };
-    r.init().then(() => { if (r.backend.isWebGPUBackend) async(r._pipelines); this.ready = true; this.backend = r.backend.isWebGPUBackend ? 'webgpu' : 'webgl2'; console.log('[gpu] three r' + T.REVISION + ' on ' + this.backend); },
+    // (Every new pipeline was asked for asynchronously here from 2026-11-22, so no frame waited on one: in play, as against the dev
+    // harness's stepped frames, nothing was ever drawn, a black screen (the user, that evening). Taken out. A place's own pipelines
+    // are compiled before its first frame (prepare); one made later costs that frame its compile.)
+    r.init().then(() => { this.ready = true; this.backend = r.backend.isWebGPUBackend ? 'webgpu' : 'webgl2'; console.log('[gpu] three r' + T.REVISION + ' on ' + this.backend); },
       (e) => { console.error('[gpu] the renderer did not start', e); });
     this.r = r; return r;
   },
