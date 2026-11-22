@@ -46,7 +46,7 @@ export async function run(host) {
   scene.add(camera);
 
   // ---- the room: a long hall of pillars, so a turning camera sweeps hard vertical edges across the screen -------------------
-  const floorMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.15, metalness: 0.0 }); // polished, so reflections show
+  const floorMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.07, metalness: 0.0 }); // polished stone: ray-traced reflections show, softening with distance
   floorMat.colorNode = mix(color(0x1a1d24), color(0x3a3f4a), checker(uv().mul(vec2(30, 60))));
   floorMat.userData.checker = { a: 0x1a1d24, b: 0x3a3f4a, scale: [30, 60] }; // the same checker in plain numbers, for renderers without TSL
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 120), floorMat);

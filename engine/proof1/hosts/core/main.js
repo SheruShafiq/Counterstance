@@ -11,14 +11,19 @@ const info = core.getInfo();
 const input = createInput();
 const resizers = [];
 let held = new Set(), w = info.width, h = info.height, frames = 0;
+// U cycles DLSS's modes; G adds Ray Reconstruction to whichever is on (from DLAA if DLSS was off), so reflections turn glossy
 const modes = ['off', 'dlaa', 'quality', 'balanced', 'performance', 'ultra'];
-let mode = Math.max(0, modes.indexOf(arg('upscaler', 'off')));
+const startUp = String(arg('upscaler', 'off'));
+let rr = startUp.startsWith('rr-');
+let mode = Math.max(0, modes.indexOf(startUp.replace(/^rr-/, '')));
+const setUpscaler = () => core.setUpscaler((rr && mode ? 'rr-' : '') + modes[mode]);
 input.poll = () => {
   const s = core.pollInput();
   const now = new Set(s.keys);
   for (const k of now) if (!held.has(k)) {
     input.keyDown(k);
-    if (k === 'KeyU') { mode = (mode + 1) % modes.length; core.setUpscaler(modes[mode]); }
+    if (k === 'KeyU') { mode = (mode + 1) % modes.length; setUpscaler(); }
+    if (k === 'KeyG') { rr = !rr; if (rr && !mode) mode = 1; setUpscaler(); }
     if (k === 'KeyH') core.setHdr(!core.hdr().startsWith('HDR ON'));
     if (k === 'KeyR') core.setRayTracing(core.rayTracing().endsWith('OFF'));
   }
@@ -44,8 +49,8 @@ await run({
   get lastGpuMs() { const s = core.stats(); return s.gpuKnown ? s.gpuMs : undefined; },
   statusLines: () => {
     const s = core.stats();
-    const gpu = s.gpuKnown ? `   GPU ${s.gpuMs.toFixed(2)} MS: SCENE ${(s.gpuShadowMs + s.gpuMainMs).toFixed(2)} DLSS ${s.gpuUpscaleMs.toFixed(2)}` : '';
-    return [core.upscaler() + gpu, core.rayTracing(), core.hdr(), 'U = DLSS MODE   R = REFLECTIONS   H = HDR'];
+    const gpu = s.gpuKnown ? `GPU ${s.gpuMs.toFixed(2)} MS: SCENE ${(s.gpuShadowMs + s.gpuMainMs).toFixed(2)}  DLSS ${s.gpuUpscaleMs.toFixed(2)}  OUTPUT ${s.gpuPostMs.toFixed(2)}` : 'GPU TIME NOT KNOWN HERE';
+    return [core.upscaler(), gpu, core.rayTracing(), core.hdr(), 'U DLSS MODE   G RAY RECONSTRUCTION   R REFLECTIONS   H HDR'];
   },
   stillAt: arg('still') !== undefined ? +arg('still') : undefined, // --still=SECONDS holds the scene at that moment
   adapterInfo: { description: info.adapter },

@@ -2,7 +2,7 @@
 // No 2D canvas and no DOM, so it reads the same in a browser and in a bare native window.
 import { glyph, GLYPH_W, GLYPH_H, ADVANCE, LINE } from './font.js';
 
-const W = 400, H = 176;
+const W = 400, H = 185; // 65 characters a line
 
 export function createHud(THREE, camera) {
   const buf = new Uint8Array(W * H * 4);

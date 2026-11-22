@@ -16,8 +16,9 @@ if [ -d "$hosts/dlss-sdk-310.9.1/lib" ] && [ -d "$hosts/vulkan-headers/include/v
 fi
 cargo build --release $features
 if [ -n "$features" ]; then
-  cp -f "$DLSS_SDK/lib/Windows_x86_64/rel/nvngx_dlss.dll" "$CARGO_TARGET_DIR/release/"
-  echo "built with DLSS ($(basename "$DLSS_SDK")); nvngx_dlss.dll copied beside cs-core.exe"
+  # Super Resolution and Ray Reconstruction are one DLL each
+  cp -f "$DLSS_SDK/lib/Windows_x86_64/rel/nvngx_dlss.dll" "$DLSS_SDK/lib/Windows_x86_64/rel/nvngx_dlssd.dll" "$CARGO_TARGET_DIR/release/"
+  echo "built with DLSS ($(basename "$DLSS_SDK")); nvngx_dlss.dll and nvngx_dlssd.dll copied beside cs-core.exe"
 else
   echo "built without DLSS (the SDKs are not in engine/.hosts)"
 fi

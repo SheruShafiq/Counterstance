@@ -5,6 +5,10 @@
 //! The scene renders at a render size and is shown at an output size. With an upscaler (DLSS) the render size is smaller, the
 //! camera is jittered by a sub-pixel each frame, and the main pass also writes motion vectors; the upscaler runs between the main
 //! pass and tone mapping. Without one, the two sizes are the same and nothing is jittered.
+//!
+//! An upscaler that also denoises (DLSS Ray Reconstruction) asks for guide buffers: the main pass then also writes each pixel's
+//! diffuse and specular albedo, normal and roughness, and how far its reflection ray went, and ray-traced reflections become
+//! glossy (one ray a pixel drawn from the surface's own roughness, noisy until the denoiser cleans it).
 
 use bytemuck::{Pod, Zeroable};
 use std::collections::HashMap;
@@ -28,11 +32,26 @@ pub const HEADER_FLOATS: usize = 160;
 pub const OBJECT_FLOATS: usize = 24;
 /// What the shaders see: the header's first 148 floats, then the jittered projection, last frame's view-projection, and sizes.
 const HEADER_UNIFORM: usize = 148;
-const UNIFORM_FLOATS: usize = HEADER_UNIFORM + 16 + 16 + 4 + 4; // + the output mode (SDR or HDR, paper white, peak)
+const UNIFORM_FLOATS: usize = HEADER_UNIFORM + 16 + 16 + 4 + 4 + 4; // + the output mode (SDR or HDR, paper white, peak, reflections), the frame number
 const SHADOW_SIZE: u32 = 2048;
 const HDR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 const MOTION_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg16Float;
+/// The guide buffers: half floats, since a specular albedo near 0.04 needs more than 8 bits, and the sky's hit distance is 65504.
+const GUIDE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
+const HIT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R16Float;
+
+/// What ray-traced reflections are doing.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Reflections {
+    /// The GPU or backend has no ray queries.
+    Unavailable,
+    Off,
+    /// One mirror ray on smooth surfaces, fading out as they roughen: clean without a denoiser.
+    Sharp,
+    /// One ray a pixel on every surface, drawn from its roughness: noisy, for a denoiser.
+    Glossy,
+}
 
 /// One object as JavaScript sends it.
 #[repr(C)]
@@ -175,9 +194,24 @@ pub struct UpscaleInputs<'a> {
     pub depth: &'a wgpu::TextureView,
     pub motion: &'a wgpu::TextureView,
     pub output: &'a wgpu::TextureView,
+    /// For an upscaler that also denoises, when it asked for them (`set_upscaling(.., true)`).
+    pub guides: Option<Guides<'a>>,
     pub jitter: [f32; 2],
     pub render_size: [u32; 2],
     pub reset: bool,
+    /// This frame's camera, world to view and view to clip (unjittered): column-major as three.js keeps them, which is the same
+    /// sixteen numbers as the row-major, row-vector form NGX takes.
+    pub view: [f32; 16],
+    pub proj: [f32; 16],
+}
+
+/// The guide buffers, at the render size: diffuse albedo, specular albedo (the share of light reflected towards the eye), the
+/// world-space normal with the material's roughness in alpha, and each pixel's reflection hit distance (65504 for the sky).
+pub struct Guides<'a> {
+    pub diffuse_albedo: &'a wgpu::TextureView,
+    pub specular_albedo: &'a wgpu::TextureView,
+    pub normal_roughness: &'a wgpu::TextureView,
+    pub hit_distance: &'a wgpu::TextureView,
 }
 
 /// An upscaler records its work into the frame's encoder (and may hand back its own command buffer, submitted after it).
@@ -188,7 +222,15 @@ struct Targets {
     depth: wgpu::TextureView,
     motion: wgpu::TextureView,
     upscaled: Option<wgpu::TextureView>,
+    guides: Option<GuideTargets>,
     tonemap_bg: wgpu::BindGroup,
+}
+
+struct GuideTargets {
+    diffuse_albedo: wgpu::TextureView,
+    specular_albedo: wgpu::TextureView,
+    normal_roughness: wgpu::TextureView,
+    hit_distance: wgpu::TextureView,
 }
 
 pub struct Renderer {
@@ -197,7 +239,10 @@ pub struct Renderer {
     out_size: [u32; 2],
     render_size: [u32; 2],
     upscaling: bool,
+    /// The upscaler denoises too and wants guide buffers.
+    guides: bool,
     reset: bool,
+    frame_index: u32,
     /// Sub-pixel camera offset in render-size pixels, set each frame by the upscaler (zero without one).
     pub jitter: [f32; 2],
     frame_buf: wgpu::Buffer,
@@ -215,6 +260,8 @@ pub struct Renderer {
     sampler_linear: wgpu::Sampler,
     p_shadow: wgpu::RenderPipeline,
     p_standard: wgpu::RenderPipeline,
+    /// The lit pass that also writes the guide buffers (with ray tracing only: a denoiser has nothing to do without it).
+    p_standard_guides: Option<wgpu::RenderPipeline>,
     p_tonemap: wgpu::RenderPipeline,
     p_overlay: wgpu::RenderPipeline,
     module: wgpu::ShaderModule,
@@ -241,6 +288,8 @@ pub struct Renderer {
     rt: Option<RayTracing>,
     /// Ray-traced reflections, when the GPU has ray queries.
     pub rt_enabled: bool,
+    /// Glossy reflections even with no denoiser, to see the raw one-ray-a-pixel signal a denoiser gets.
+    pub rt_glossy_always: bool,
     shadow_bgl: wgpu::BindGroupLayout,
     sampler_compare: wgpu::Sampler,
 }
@@ -334,7 +383,7 @@ impl Renderer {
         });
         let shadow_bg = Self::make_shadow_bg(&device, &shadow_bgl, &shadow_view, &sampler_compare, rt.as_ref());
         let sampler_linear = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("linear"), mag_filter: wgpu::FilterMode::Nearest, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
-        let targets = Self::make_targets(&device, &tonemap_bgl, &sampler_linear, [width, height], [width, height], false);
+        let targets = Self::make_targets(&device, &tonemap_bgl, &sampler_linear, [width, height], [width, height], false, false);
 
         let source = if rt_available {
             format!("enable wgpu_ray_query;\n{}\n{}", include_str!("shaders.wgsl"), include_str!("shaders_rt.wgsl"))
@@ -373,18 +422,24 @@ impl Renderer {
         });
         let main_depth = Some(wgpu::DepthStencilState { format: DEPTH_FORMAT, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::Less), stencil: Default::default(), bias: Default::default() });
         let p_shadow = pipeline("shadow", &l_shadow, "vs_shadow", None, &vbufs, &[], shadow_depth, Some(wgpu::Face::Back));
+        let target = |format| Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL });
         let p_standard = pipeline("standard", &l_standard, "vs_standard", Some(if rt_available { "fs_standard_rt" } else { "fs_standard" }), &vbufs,
-            &[Some(wgpu::ColorTargetState { format: HDR_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL }), Some(wgpu::ColorTargetState { format: MOTION_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL })],
-            main_depth, Some(wgpu::Face::Back));
+            &[target(HDR_FORMAT), target(MOTION_FORMAT)], main_depth.clone(), Some(wgpu::Face::Back));
+        // six targets come to 38 bytes a pixel, over WebGPU's default of 32: the native core asks the GPU for its real limit, and
+        // where the device does not allow it there are no guide buffers (and so no denoiser)
+        let guides_fit = device.limits().max_color_attachment_bytes_per_sample >= 38;
+        let p_standard_guides = (rt_available && guides_fit).then(|| pipeline("standard + guides", &l_standard, "vs_standard", Some("fs_standard_guides"), &vbufs,
+            &[target(HDR_FORMAT), target(MOTION_FORMAT), target(GUIDE_FORMAT), target(GUIDE_FORMAT), target(GUIDE_FORMAT), target(HIT_FORMAT)],
+            main_depth.clone(), Some(wgpu::Face::Back)));
         let (p_tonemap, p_overlay) = Self::output_pipelines(&device, &module, &l_tonemap, &l_overlay, target_format);
 
         let timer = device.features().contains(wgpu::Features::TIMESTAMP_QUERY).then(|| GpuTimer::new(&device, &queue));
         let mut r = Renderer {
-            timer, last_gpu: None, rt, rt_enabled: rt_available, shadow_bgl, sampler_compare,
-            device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, reset: true, jitter: [0.0, 0.0],
+            timer, last_gpu: None, rt, rt_enabled: rt_available, rt_glossy_always: false, shadow_bgl, sampler_compare,
+            device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, guides: false, reset: true, frame_index: 0, jitter: [0.0, 0.0],
             frame_buf, objects_buf, objects_cap, materials_buf, materials_cap,
             scene_bgl, overlay_bgl, tonemap_bgl, scene_bg, shadow_bg, targets, shadow_view, sampler_linear,
-            p_shadow, p_standard, p_tonemap, p_overlay, module, l_tonemap, l_overlay, output: [0.0, 1.0, 1.0, 0.0],
+            p_shadow, p_standard, p_standard_guides, p_tonemap, p_overlay, module, l_tonemap, l_overlay, output: [0.0, 1.0, 1.0, 0.0],
             meshes: Vec::new(), materials: Vec::new(), materials_dirty: false, textures: Vec::new(), white: 0,
             header: vec![0.0; HEADER_FLOATS], uniform: vec![0.0; UNIFORM_FLOATS], objects: Vec::new(), gpu: Vec::new(),
             prev_models: HashMap::new(), next_models: HashMap::new(), prev_view_proj: None, last_cpu_ms: 0.0,
@@ -440,6 +495,19 @@ impl Renderer {
 
     pub fn ray_tracing_available(&self) -> bool { self.rt.is_some() }
 
+    /// Whether the main pass can write guide buffers for a denoiser (it can when the GPU ray traces).
+    pub fn can_write_guides(&self) -> bool { self.p_standard_guides.is_some() }
+
+    /// Whether a denoiser takes the frames now (the main pass writes its guide buffers).
+    pub fn denoising(&self) -> bool { self.targets.guides.is_some() }
+
+    pub fn reflections(&self) -> Reflections {
+        if self.rt.is_none() { Reflections::Unavailable }
+        else if !self.rt_enabled { Reflections::Off }
+        else if self.targets.guides.is_some() || self.rt_glossy_always { Reflections::Glossy }
+        else { Reflections::Sharp }
+    }
+
     fn storage_buffer(device: &wgpu::Device, label: &str, size: usize) -> wgpu::Buffer {
         device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: size as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })
     }
@@ -456,13 +524,20 @@ impl Renderer {
         })
     }
 
-    fn make_targets(device: &wgpu::Device, tonemap_bgl: &wgpu::BindGroupLayout, sampler: &wgpu::Sampler, render: [u32; 2], out: [u32; 2], upscaling: bool) -> Targets {
+    fn make_targets(device: &wgpu::Device, tonemap_bgl: &wgpu::BindGroupLayout, sampler: &wgpu::Sampler, render: [u32; 2], out: [u32; 2], upscaling: bool, guides: bool) -> Targets {
         let sampled = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING;
-        let hdr = tex2d(device, "hdr", render[0], render[1], HDR_FORMAT, sampled).create_view(&Default::default());
-        let depth = tex2d(device, "depth", render[0], render[1], DEPTH_FORMAT, sampled).create_view(&Default::default());
-        let motion = tex2d(device, "motion", render[0], render[1], MOTION_FORMAT, sampled).create_view(&Default::default());
+        let at_render = |label, format| tex2d(device, label, render[0], render[1], format, sampled).create_view(&Default::default());
+        let hdr = at_render("hdr", HDR_FORMAT);
+        let depth = at_render("depth", DEPTH_FORMAT);
+        let motion = at_render("motion", MOTION_FORMAT);
         let upscaled = upscaling.then(|| {
             tex2d(device, "upscaled", out[0], out[1], HDR_FORMAT, wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING).create_view(&Default::default())
+        });
+        let guides = (upscaling && guides).then(|| GuideTargets {
+            diffuse_albedo: at_render("diffuse albedo", GUIDE_FORMAT),
+            specular_albedo: at_render("specular albedo", GUIDE_FORMAT),
+            normal_roughness: at_render("normal and roughness", GUIDE_FORMAT),
+            hit_distance: at_render("reflection hit distance", HIT_FORMAT),
         });
         let tonemap_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("tonemap"),
@@ -472,11 +547,11 @@ impl Renderer {
                 wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
             ],
         });
-        Targets { hdr, depth, motion, upscaled, tonemap_bg }
+        Targets { hdr, depth, motion, upscaled, guides, tonemap_bg }
     }
 
     fn rebuild_targets(&mut self) {
-        self.targets = Self::make_targets(&self.device, &self.tonemap_bgl, &self.sampler_linear, self.render_size, self.out_size, self.upscaling);
+        self.targets = Self::make_targets(&self.device, &self.tonemap_bgl, &self.sampler_linear, self.render_size, self.out_size, self.upscaling, self.guides);
         self.reset = true;
     }
 
@@ -496,11 +571,12 @@ impl Renderer {
         self.rebuild_targets();
     }
 
-    /// Turns upscaling on at a render size (an upscaler's choice), or off (render size back to the window's).
-    pub fn set_upscaling(&mut self, render_size: Option<[u32; 2]>) {
+    /// Turns upscaling on at a render size (an upscaler's choice), or off (render size back to the window's). An upscaler that
+    /// also denoises asks for `guides`; it gets them when the main pass can write them (see `can_write_guides`).
+    pub fn set_upscaling(&mut self, render_size: Option<[u32; 2]>, guides: bool) {
         match render_size {
-            Some(size) => { self.upscaling = true; self.render_size = [size[0].max(1), size[1].max(1)]; }
-            None => { self.upscaling = false; self.render_size = self.out_size; self.jitter = [0.0, 0.0]; }
+            Some(size) => { self.upscaling = true; self.guides = guides && self.can_write_guides(); self.render_size = [size[0].max(1), size[1].max(1)]; }
+            None => { self.upscaling = false; self.guides = false; self.render_size = self.out_size; self.jitter = [0.0, 0.0]; }
         }
         self.rebuild_targets();
     }
@@ -699,8 +775,11 @@ impl Renderer {
         self.uniform[HEADER_UNIFORM + 16..HEADER_UNIFORM + 32].copy_from_slice(&prev_vp);
         self.uniform[HEADER_UNIFORM + 32..HEADER_UNIFORM + 36].copy_from_slice(&[self.render_size[0] as f32, self.render_size[1] as f32, self.out_size[0] as f32, self.out_size[1] as f32]);
         let mut output = self.output;
-        output[3] = if self.rt.is_some() && self.rt_enabled { 1.0 } else { 0.0 };
-        self.uniform[HEADER_UNIFORM + 36..].copy_from_slice(&output);
+        output[3] = match self.reflections() { Reflections::Glossy => 2.0, Reflections::Sharp => 1.0, _ => 0.0 };
+        self.uniform[HEADER_UNIFORM + 36..HEADER_UNIFORM + 40].copy_from_slice(&output);
+        // the frame number, kept within what a float holds exactly
+        self.frame_index = (self.frame_index + 1) & 0xFF_FFFF;
+        self.uniform[HEADER_UNIFORM + 40..].copy_from_slice(&[self.frame_index as f32, 0.0, 0.0, 0.0]);
         self.prev_view_proj = Some(view_proj);
         self.queue.write_buffer(&self.frame_buf, 0, bytemuck::cast_slice(&self.uniform));
 
@@ -743,14 +822,26 @@ impl Renderer {
         }
         {
             let clear = |view, value| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(value), store: wgpu::StoreOp::Store } });
+            let mut attachments = vec![clear(&self.targets.hdr, background), clear(&self.targets.motion, wgpu::Color::TRANSPARENT)];
+            let guided = match (&self.targets.guides, &self.p_standard_guides) {
+                (Some(g), Some(p)) => {
+                    // the sky's guide values, as NVIDIA's guide gives them: grey diffuse albedo, nothing else, and a reflection at infinity
+                    attachments.push(clear(&g.diffuse_albedo, wgpu::Color { r: 0.5, g: 0.5, b: 0.5, a: 1.0 }));
+                    attachments.push(clear(&g.specular_albedo, wgpu::Color::TRANSPARENT));
+                    attachments.push(clear(&g.normal_roughness, wgpu::Color::TRANSPARENT));
+                    attachments.push(clear(&g.hit_distance, wgpu::Color { r: 65504.0, g: 0.0, b: 0.0, a: 0.0 }));
+                    Some(p)
+                }
+                _ => None,
+            };
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("main"),
-                color_attachments: &[clear(&self.targets.hdr, background), clear(&self.targets.motion, wgpu::Color::TRANSPARENT)],
+                color_attachments: &attachments,
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.targets.depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
                 timestamp_writes: self.timer.as_ref().and_then(|t| t.writes(2)),
                 ..Default::default()
             });
-            pass.set_pipeline(&self.p_standard);
+            pass.set_pipeline(guided.unwrap_or(&self.p_standard));
             pass.set_bind_group(0, &self.scene_bg, &[]);
             pass.set_bind_group(1, &self.shadow_bg, &[]);
             for (mesh, a, b) in runs(0, n_lit) {
@@ -764,7 +855,11 @@ impl Renderer {
         // the upscaler, if there is one and it has an output to write: it may hand back its own command buffer
         let mut upscaler_cb = None;
         if let (Some(up), Some(output)) = (upscale, self.targets.upscaled.as_ref()) {
-            let inputs = UpscaleInputs { color: &self.targets.hdr, depth: &self.targets.depth, motion: &self.targets.motion, output, jitter: self.jitter, render_size: self.render_size, reset: self.reset };
+            let guides = self.targets.guides.as_ref().map(|g| Guides { diffuse_albedo: &g.diffuse_albedo, specular_albedo: &g.specular_albedo, normal_roughness: &g.normal_roughness, hit_distance: &g.hit_distance });
+            let (mut view, mut proj) = ([0f32; 16], [0f32; 16]);
+            view.copy_from_slice(&self.header[0..16]);
+            proj.copy_from_slice(&self.header[16..32]);
+            let inputs = UpscaleInputs { color: &self.targets.hdr, depth: &self.targets.depth, motion: &self.targets.motion, output, guides, jitter: self.jitter, render_size: self.render_size, reset: self.reset, view, proj };
             upscaler_cb = up(&mut enc, &inputs);
         }
         self.reset = false;

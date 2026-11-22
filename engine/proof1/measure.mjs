@@ -3,7 +3,8 @@
 //          node-d3d12, node-vulkan, deno, electrobun   (all = each in turn)
 //   --play     free camera instead of the measured rails (keyboard, mouse, gamepad), until you close the window
 //   --pm       also record the presents with PresentMon (what reached the display, and in which present mode)
-//   --upscaler=off|dlaa|quality|balanced|performance|ultra   DLSS mode for the native core (U cycles it while playing)
+//   --upscaler=off|dlaa|quality|balanced|performance|ultra   DLSS mode for the native core (U cycles it while playing);
+//                                                         rr-<mode> for Ray Reconstruction (G while playing)
 // Results land in results/; node report.mjs puts them side by side.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

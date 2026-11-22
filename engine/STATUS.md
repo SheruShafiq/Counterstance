@@ -1,6 +1,6 @@
 # Engine status
 
-2026-11-21. Owner of this file: the engine account (checkout `Counterstance-engine`, branch `engine`).
+2026-11-22. Owner of this file: the engine account (checkout `Counterstance-engine`, branch `engine`).
 
 **For the game's account:** nothing in the game has to change. The engine is heading for its own core (the owner's call,
 2026-11-21): a native renderer of ours (Rust on wgpu, also to be compiled to WebAssembly for browsers) that the game's JavaScript
@@ -65,10 +65,26 @@ on by default where available, **R** switches it, `--rt=off` goes without; the b
 out. Its cost here is under about 0.1 ms: this scene is so light the 4090 idles at low clocks, and timings at this load drift more
 than that between runs. HDR formats come and go with the streaming client (this sitting the surface offered none).
 
+**DLSS Ray Reconstruction** (the owner's pick, 2026-11-22): **G** adds it to whichever DLSS mode is on (from DLAA if DLSS was
+off); `--upscaler=rr-quality` and the like start with it. It takes over from Super Resolution: one network that denoises as it
+upscales. With it the reflections turn glossy: every surface sends one ray a pixel in a direction drawn from its own roughness
+(GGX's visible normals, fresh white noise per pixel and frame), so rough metal blurs what it reflects the way real metal does, and
+the lit pass also writes the guide buffers it reads (diffuse and specular albedo, world normal with roughness, each reflection
+ray's hit distance; NVIDIA's own formulas and sky values). With no denoiser the core keeps the sharp reflections; `--rt=glossy`
+shows the raw, grainy rays. Pictures of one held moment: before, the floor was a perfect mirror and rough metal stayed black; one
+glossy ray a pixel is grainy; with Ray Reconstruction it is clean, reflections soften with distance from the floor, and rough
+metal shows its blurred surroundings. Moving, no smearing. Measured over 15 s, every mode held 120 frames/s with nothing late: the
+GPU spends about 2.0 ms a frame at Quality (from 1280x720) and 2.2 at DLAA, against 0.7 for Super Resolution Quality; the rays
+themselves cost under 0.1 ms, and single readings swing from 1 to 4 ms with the 4090's clocks at this light load. Ray
+Reconstruction has no dynamic resolution, so NGX picks its sizes: 1280x720, 1114x626, 960x540 and 640x360 for Quality to Ultra
+Performance. Every switch (G, U, R in any order, all six modes) was run by script without an error. The proof's floor is now
+smoother (roughness 0.07), so its reflections read clearly; the readout's lines were shortened to fit.
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
-1. DLSS Ray Reconstruction with the reflections: glossy (rough) reflections need several rays and a denoiser, which is what it is,
-   and it keeps reflections from smearing under DLSS when things move fast. Then ray-traced shadows and light, or
+1. Ray-traced shadows and light: soft shadows from lamps of real size, and one bounce of light off coloured surfaces, denoised by
+   the same Ray Reconstruction. Lighting is what the owner hates most in the game today, and it is most of what makes Sifu's club
+   look lit. Or
 2. the game's menus and sound in the core's world, which decides how the real game moves over and how much of the browser the core
    has to replace.
 
@@ -87,7 +103,7 @@ rustup (it added `%USERPROFILE%\.cargo\bin` to the user PATH); the core builds i
 (set `CARGO_TARGET_DIR` to that): V8's build script needs its output on the same drive as Cargo's crate cache, or it wants to make
 a symlink, which Windows only allows with admin rights. Hutch 0.30.0 with Electrobun 2.0.7 in `C:\Users\Sheru\.hutch` (its
 installer added `C:\Users\Sheru\.hutch\bin` to the user PATH). Deno's desktop build cached its raw backend (laufey 0.7.0).
-For DLSS, in `engine/.hosts/`: NVIDIA's DLSS SDK v310.9.1 (1.6 GB; its licence lets us ship `nvngx_dlss.dll` with the game, with
-its licence text, never the SDK), Khronos's Vulkan headers, and libclang 18.1.1 (pip). Like every DLSS game, the core asks NVIDIA
+For DLSS, in `engine/.hosts/`: NVIDIA's DLSS SDK v310.9.1 (1.6 GB; its licence lets us ship `nvngx_dlss.dll` and Ray
+Reconstruction's `nvngx_dlssd.dll`, both copied beside cs-core.exe by build.sh, with the game and its licence text, never the SDK), Khronos's Vulkan headers, and libclang 18.1.1 (pip). Like every DLSS game, the core asks NVIDIA
 for newer DLSS models when it starts. `bindgen` 0.73 does not build against `syn` 3, so `bytemuck_derive` is held at 1.10.2 in
 `Cargo.lock` to keep `syn` 3 out. For the browser build: the `wasm32-unknown-unknown` target and wasm-bindgen-cli 0.2.130.

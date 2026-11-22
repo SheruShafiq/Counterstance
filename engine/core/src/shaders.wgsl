@@ -21,7 +21,9 @@ struct Frame {
   proj_jittered: mat4x4f,
   prev_view_proj: mat4x4f,
   sizes: vec4f,
-  output: vec4f, // x = HDR on, y = paper white in scRGB units (80 nits each), z = peak over paper white, w = ray-traced reflections on
+  output: vec4f, // x = HDR on, y = paper white in scRGB units (80 nits each), z = peak over paper white,
+                 // w = ray-traced reflections: 0 off, 1 sharp, 2 glossy (see shaders_rt.wgsl)
+  rt: vec4f,     // x = this frame's number (for random numbers that change every frame)
 };
 struct Object { model: mat4x4f, prev_model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32, id: u32, p0: u32, p1: u32, p2: u32 };
 struct Material { color: vec4f, params: vec4f, checker_b: vec4f, extra: vec4f };
@@ -98,6 +100,23 @@ fn brdf_ggx(l: vec3f, v: vec3f, n: vec3f, f0: vec3f, roughness: f32) -> vec3f {
   let dot_nh = clamp(dot(n, h), 0.0, 1.0);
   let dot_vh = clamp(dot(v, h), 0.0, 1.0);
   return f_schlick(f0, 1.0, dot_vh) * v_ggx_smith_correlated(alpha, dot_nl, dot_nv) * d_ggx(alpha, dot_nh);
+}
+
+// The average share of light a surface reflects specularly towards the eye (Ray Tracing Gems, chapter 32, as NVIDIA's Ray
+// Reconstruction guide gives it): the "specular albedo" a denoiser divides reflections by before it filters them.
+fn env_brdf_approx2(f0: vec3f, alpha: f32, dot_nv: f32) -> vec3f {
+  let nv = abs(dot_nv);
+  let x = vec4f(1.0, nv, nv * nv, nv * nv * nv);
+  let y = vec4f(1.0, alpha, alpha * alpha, alpha * alpha * alpha);
+  // the guide's HLSL mul(M, v), with M written row by row, is v * M here, with the same numbers filling M column by column
+  let m1 = mat2x2f(0.99044, -1.28514, 1.29678, -0.755907);
+  let m2 = mat3x3f(1.0, 2.92338, 59.4188, 20.3225, -27.0302, 222.592, 121.563, 626.13, 316.627);
+  let m3 = mat2x2f(0.0365463, 3.32707, 9.0632, -9.04756);
+  let m4 = mat3x3f(1.0, 3.59685, -1.36772, 9.04401, -16.3174, 9.22949, 5.56589, 19.7886, -20.2123);
+  var bias = dot(x.xy * m1, y.xy) / dot(x.xyw * m2, y.xyw);
+  let scale = dot(x.xy * m3, y.xy) / dot(x.xzw * m4, y.xyw);
+  bias *= clamp(f0.g * 50.0, 0.0, 1.0); // a surface with no specular reflects nothing
+  return f0 * max(0.0, scale) + vec3f(max(0.0, bias));
 }
 
 fn shadow_factor(world: vec3f) -> f32 {

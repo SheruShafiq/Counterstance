@@ -4,7 +4,7 @@
 //!   core.submit(frameBlock, objectCount)         once a frame: camera, lights and one record per object (see render.rs)
 //!   core.setFrameCallback(fn)                    fn(nowMs) is called once a frame, after the next screen image is taken
 //!   core.now()  core.pollInput()  core.setMouseLock(on)  core.stats()  core.getInfo()  core.args  core.writeFile(path, text)  core.quit()
-//!   core.setUpscaler(mode: off, dlaa, quality, balanced, performance or ultra)   core.upscaler() -> what is on now
+//!   core.setUpscaler(mode: off, dlaa, quality, balanced, performance or ultra; rr-<mode> for Ray Reconstruction)   core.upscaler() -> what is on now
 //!   core.setHdr(on)   core.hdr() -> what the output is now (SDR, or HDR with its paper white and peak)
 //!   core.setRayTracing(on)   core.rayTracing() -> whether ray-traced reflections are on (or available)
 //! plus console, performance.now, setTimeout/clearTimeout and queueMicrotask. ES modules load from files, relative imports only.

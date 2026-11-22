@@ -1,6 +1,8 @@
 //! cs-core: Counterstance's own engine core. A native window and GPU (wgpu), the game's JavaScript in V8, and a renderer the
 //! JavaScript feeds with scene data. Usage:
-//!   cs-core <entry.js> [--backend=vulkan|dx12] [--present=fifo|mailbox|immediate] [--fps=N] [--width=1920] [--height=1080] [game args...]
+//!   cs-core <entry.js> [--backend=vulkan|dx12] [--present=fifo|mailbox|immediate] [--fps=N] [--width=1920] [--height=1080]
+//!           [--upscaler=off|dlaa|quality|balanced|performance|ultra, or rr-<mode> for Ray Reconstruction] [--rt=off|glossy]
+//!           [--hdr=auto|on|off] [--paper=NITS] [game args...]
 //! Every argument also reaches the game as core.args.
 
 mod js;
@@ -96,7 +98,9 @@ impl App {
         // timestamps when the GPU has them, so every pass can be costed in milliseconds
         // and ray queries for ray-traced reflections (wgpu marks them experimental, so they need its token); --rt=off goes without
         let rt = adapter.features().contains(wgpu::Features::EXPERIMENTAL_RAY_QUERY) && arg(&self.args, "rt") != Some("off");
-        let limits = if rt { wgpu::Limits::default().using_minimum_supported_acceleration_structure_values() } else { wgpu::Limits::default() };
+        let mut limits = if rt { wgpu::Limits::default().using_minimum_supported_acceleration_structure_values() } else { wgpu::Limits::default() };
+        // the lit pass with a denoiser's guide buffers writes 38 bytes a pixel, more than WebGPU's portable 32: take what the GPU allows
+        limits.max_color_attachment_bytes_per_sample = limits.max_color_attachment_bytes_per_sample.max(adapter.limits().max_color_attachment_bytes_per_sample);
         let wanted = wgpu::Features::TIMESTAMP_QUERY | if rt { wgpu::Features::EXPERIMENTAL_RAY_QUERY } else { wgpu::Features::empty() };
         let device_desc = wgpu::DeviceDescriptor {
             label: Some("core"), required_features: adapter.features() & wanted, required_limits: limits.clone(),
@@ -151,20 +155,26 @@ impl App {
         let host = js::Host::new(renderer.clone(), self.args.clone(), info);
         #[cfg(feature = "dlss")]
         let dlss = if use_dlss && support.super_resolution_supported {
-            match dlss::Dlss::new(adapter.clone(), device.clone(), queue.clone()) {
+            match dlss::Dlss::new(adapter.clone(), device.clone(), queue.clone(), support.ray_reconstruction_supported) {
                 Ok(d) => Some(d),
                 Err(e) => { eprintln!("core: DLSS unavailable: {e}"); None }
             }
         } else { None };
         #[cfg(feature = "dlss")]
-        println!("core: DLSS {}", if dlss.is_some() { "ready" } else { "not available on this backend or GPU" });
+        println!("core: DLSS {}", match &dlss {
+            Some(d) if d.rr_supported => "ready, with Ray Reconstruction",
+            Some(_) => "ready (Super Resolution only)",
+            None => "not available on this backend or GPU",
+        });
         {
             let mut hm = host.borrow_mut();
             hm.upscaler = format!("DLSS OFF {}X{}", config.width, config.height);
             hm.upscaler_request = arg(&self.args, "upscaler").map(str::to_string);
             hm.hdr = hdr_status(&hdr_caps, false);
-            hm.rt = rt_status(&renderer.borrow());
             if arg(&self.args, "rt") == Some("off") { renderer.borrow_mut().rt_enabled = false; }
+            // --rt=glossy: glossy reflections even without a denoiser, to see the raw signal Ray Reconstruction is given
+            if arg(&self.args, "rt") == Some("glossy") { renderer.borrow_mut().rt_glossy_always = true; }
+            hm.rt = rt_status(&renderer.borrow());
             hm.hdr_request = want_hdr.then_some(true);
         }
         let _ = &queue;
@@ -236,9 +246,10 @@ impl App {
         let request = host.borrow_mut().upscaler_request.take();
         let rt_request = host.borrow_mut().rt_request.take();
         let Some(gpu) = self.gpu.as_mut() else { return };
-        if let Some(req) = request { let st = apply_upscaler(gpu, &req); println!("core: {st}"); host.borrow_mut().upscaler = st; }
-        if let Some(on) = rt_request {
-            gpu.renderer.borrow_mut().rt_enabled = on;
+        if let Some(on) = rt_request { gpu.renderer.borrow_mut().rt_enabled = on; }
+        if let Some(req) = request.as_deref() { let st = apply_upscaler(gpu, req); println!("core: {st}"); host.borrow_mut().upscaler = st; }
+        if request.is_some() || rt_request.is_some() {
+            // which reflections run depends on both: glossy when a denoiser takes the frame, sharp without one
             let st = rt_status(&gpu.renderer.borrow());
             println!("core: {st}");
             host.borrow_mut().rt = st;
@@ -290,9 +301,14 @@ impl App {
 }
 
 fn rt_status(r: &render::Renderer) -> String {
-    if !r.ray_tracing_available() { "RAY TRACING NOT AVAILABLE ON THIS GPU OR BACKEND".into() }
-    else if r.rt_enabled { "RAY-TRACED REFLECTIONS ON".into() }
-    else { "RAY-TRACED REFLECTIONS OFF".into() }
+    // short enough for the readout (65 characters); the game switches on the word OFF at the end
+    match r.reflections() {
+        render::Reflections::Unavailable => "REFLECTIONS: NO RAY TRACING ON THIS GPU OR BACKEND".into(),
+        render::Reflections::Glossy if r.denoising() => "REFLECTIONS: RAY-TRACED, GLOSSY, DENOISED BY DLSS RR".into(),
+        render::Reflections::Glossy => "REFLECTIONS: RAY-TRACED, GLOSSY, ONE RAY A PIXEL, NOT DENOISED".into(),
+        render::Reflections::Sharp => "REFLECTIONS: RAY-TRACED, SHARP ONLY (G FOR GLOSSY)".into(),
+        render::Reflections::Off => "REFLECTIONS: OFF".into(),
+    }
 }
 
 fn hdr_status(caps: &HdrCaps, on: bool) -> String {
@@ -322,16 +338,32 @@ fn apply_hdr(gpu: &mut Gpu, on: bool) -> String {
     hdr_status(&gpu.hdr_caps, on)
 }
 
-/// Switches the upscaler (off, dlaa, quality, balanced, performance, ultra) and says what is now on.
+/// Switches the upscaler (off, dlaa, quality, balanced, performance, ultra; "rr-" in front for Ray Reconstruction) and says what
+/// is now on. Ray Reconstruction falls back to Super Resolution where it cannot run, and says why.
 #[cfg(feature = "dlss")]
 fn apply_upscaler(gpu: &mut Gpu, req: &str) -> String {
     let Some(d) = gpu.dlss.as_mut() else { return "DLSS NOT AVAILABLE HERE (VULKAN ON AN RTX GPU ONLY)".into() };
-    let Some(mode) = dlss::Mode::parse(req) else { return format!("NO UPSCALER MODE CALLED {req}") };
+    let Some((mode, mut rr)) = dlss::parse_setting(req) else { return format!("NO UPSCALER MODE CALLED {req}") };
     let out = gpu.renderer.borrow().out_size();
-    match d.set_mode(mode, out) {
-        Ok(Some(size)) => { gpu.renderer.borrow_mut().set_upscaling(Some(size)); format!("DLSS {} {}X{} TO {}X{}", mode.name().to_uppercase(), size[0], size[1], out[0], out[1]) }
-        Ok(None) => { gpu.renderer.borrow_mut().set_upscaling(None); format!("DLSS OFF {}X{}", out[0], out[1]) }
-        Err(e) => { gpu.renderer.borrow_mut().set_upscaling(None); format!("DLSS FAILED: {e}") }
+    let mut note = "";
+    if rr && !gpu.renderer.borrow().can_write_guides() {
+        rr = false;
+        note = "RR NEEDS RAY TRACING: ";
+    }
+    let mut result = d.set_mode(mode, rr, out);
+    if rr {
+        if let Err(e) = &result {
+            eprintln!("core: DLSS Ray Reconstruction failed: {e}");
+            note = "RR UNAVAILABLE: ";
+            rr = false;
+            result = d.set_mode(mode, false, out);
+        }
+    }
+    let kind = if rr { "RAY RECONSTRUCTION " } else { "" };
+    match result {
+        Ok(Some(size)) => { gpu.renderer.borrow_mut().set_upscaling(Some(size), rr); format!("{note}DLSS {kind}{} {}X{} TO {}X{}", mode.name().to_uppercase(), size[0], size[1], out[0], out[1]) }
+        Ok(None) => { gpu.renderer.borrow_mut().set_upscaling(None, false); format!("DLSS OFF {}X{}", out[0], out[1]) }
+        Err(e) => { gpu.renderer.borrow_mut().set_upscaling(None, false); format!("{note}DLSS FAILED: {e}") }
     }
 }
 #[cfg(not(feature = "dlss"))]
@@ -340,7 +372,7 @@ fn apply_upscaler(_gpu: &mut Gpu, _req: &str) -> String {
 }
 #[cfg(feature = "dlss")]
 fn current_mode(gpu: &Gpu) -> Option<String> {
-    gpu.dlss.as_ref().filter(|d| d.active()).map(|d| d.mode.name().to_string())
+    gpu.dlss.as_ref().filter(|d| d.active()).map(|d| d.setting())
 }
 #[cfg(not(feature = "dlss"))]
 fn current_mode(_gpu: &Gpu) -> Option<String> { None }
