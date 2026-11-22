@@ -655,17 +655,24 @@ Gun.reloadBar = function (ctx, x, y, s, G, W, hy = 6) {
   let bot = yb + nh / 2; if (tch && Gun.relHint) { ctx.save(); ctx.textAlign = 'center'; ctx.font = `${13 * dp}px ${FONT.mono}`; ctx.fillStyle = '#ffb070'; ctx.fillText('tap Reload in the gold: reloaded at once', x, bot + 16 * dp); ctx.restore(); bot += 22 * dp; }
   Gun.relDrop = Math.max(0, bot - (y + hy * s));
 };
+// ── the crosshair, on its own: the hero's whole HUD is hidden on the story's ground outside a fight (diegetic.js), but a free-aim gun
+// is aimed by it, so the HUD draws it whenever he holds one (heroes' `aim`; the user, 2026-11-22: "Clyde can shoot things but has
+// no crosshair") ──
+Gun.crosshair = function (ctx, W, H, s) {
+  // the crosshair: the middle of the screen, always (the user, 2026-10-03: "Constant crosshairs"); a dot, four short lines, wider
+  // for the spread of the form in his hands, warm when it's over an enemy
+  const P = Player, G = P.gun; if (!G || P.state === 'dead') return;
+  const f = Gun.held(G), cx = W / 2, cy = H / 2, on = G.aimHit && G.aimHit.e, gap = (f === 'shotgun' ? 16 : f === 'akimbo' ? 10 : f === 'cannon' ? 9 : 6) * s + (G.kick || 0) * 5 * s, len = 6 * s;
+  ctx.save(); ctx.strokeStyle = on ? '#ffb070' : 'rgba(244,239,228,0.9)'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 1.6 * s; ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 3 * s;
+  ctx.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(cx + dx * gap, cy + dy * gap); ctx.lineTo(cx + dx * (gap + len), cy + dy * (gap + len)); } ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 1.4 * s, 0, TAU); ctx.fill(); ctx.restore();
+};
 // ── the HUD: the crosshair; under it the rounds (pips), the reload bar with its gold, a charge's ring; the ladder's form and rung
 // with a hairline to the next form; a Counter's name and time ──
 Gun.hud = function (ctx, W, H, s, proj) {
   const P = Player, G = P.gun; if (!G || P.state === 'dead') return;
   const f = Gun.held(G);
-  // the crosshair: the middle of the screen, always (the user, 2026-10-03: "Constant crosshairs"); a dot, four short lines, wider
-  // for the spread of the form in his hands, warm when it's over an enemy
-  { const cx = W / 2, cy = H / 2, on = G.aimHit && G.aimHit.e, gap = (f === 'shotgun' ? 16 : f === 'akimbo' ? 10 : f === 'cannon' ? 9 : 6) * s + (G.kick || 0) * 5 * s, len = 6 * s;
-    ctx.save(); ctx.strokeStyle = on ? '#ffb070' : 'rgba(244,239,228,0.9)'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 1.6 * s; ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 3 * s;
-    ctx.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(cx + dx * gap, cy + dy * gap); ctx.lineTo(cx + dx * (gap + len), cy + dy * (gap + len)); } ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, 1.4 * s, 0, TAU); ctx.fill(); ctx.restore(); }
+  Gun.crosshair(ctx, W, H, s);
   const x = W / 2, y = H / 2 + 46 * s, ring = (k, col) => { ctx.strokeStyle = col; ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.arc(x, y + 14 * s, 8 * s, -Math.PI / 2, -Math.PI / 2 + TAU * clamp01(k)); ctx.stroke(); };
   ctx.save(); ctx.textAlign = 'center';
   if (G.form) { // a Counter: its name and its time, as a bar that empties (the Spree: its beats left; the Sun Gun: its shots)
@@ -1220,6 +1227,7 @@ defineHero('clyde', {
   onKill: (P, e) => Flourish.start(P, 'spin'), // a kill: the gun spun round his hand (the heavy's own onKill does it too)
   counter: (form, level) => Gun.startForm(form, level), // his Counters: the Spree, the Dome, the Sun Gun; you play them
   hud: (ctx, W, H, s, proj) => Gun.hud(ctx, W, H, s, proj),
+  aim: (ctx, W, H, s) => Gun.crosshair(ctx, W, H, s), // (drawn when the rest of the HUD is hidden: hud.js)
   // the ladder follows the streak: a rung a parry; a hit takes off the Weight it cost you (combat.js)
   onStreak: (P, n) => { if (P.gun) Gun.setLevel(P, P.gun.level + n); },
   // a hit takes the same share of the ladder as of your Weight (half; all of it through a charge). Counted in rungs, the Weight a hit

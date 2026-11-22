@@ -894,6 +894,7 @@ defineHero('clydeHeavy', {
   pose: (P, p, dt) => Heavy.pose(P, p, dt),
   render: (ent) => Heavy.render(ent),
   hud: (ctx, W, H, s, proj) => Heavy.hud(ctx, W, H, s, proj),
+  aim: (ctx, W, H, s) => Gun.crosshair(ctx, W, H, s), // (drawn when the rest of the HUD is hidden: hud.js)
   dash: () => true, // (the body's dash, never: every Shift is a blast, taken before it gets there)
   jumpHold: (P) => Heavy.jumpHold(P), // jump held on the ground: the launch loads
   hook: (P) => Heavy.hookFire(P), // X: the meathook, never the grapple
