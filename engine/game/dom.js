@@ -81,7 +81,8 @@ class Node extends EventTarget {
   get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
   set textContent(v) { this._text = String(v ?? ''); this.children.forEach((c) => (c.parentNode = c.parentElement = null)); this.children.length = 0; }
   get innerText() { return this.textContent; } set innerText(v) { this.textContent = v; }
-  get innerHTML() { return this._html || this._text; } set innerHTML(v) { this._html = String(v ?? ''); this.textContent = this._html.replace(/<[^>]*>/g, ''); }
+  get innerHTML() { return this._html || this._text; }
+  set innerHTML(v) { this._html = String(v ?? ''); this.textContent = ''; if (this._html.includes('<')) parseInto(this, this._html); else this._text = this._html; }
   get outerHTML() { return this.innerHTML; }
   get firstChild() { return this.children[0] || null; } get lastChild() { return this.children[this.children.length - 1] || null; }
   get firstElementChild() { return this.firstChild; } get lastElementChild() { return this.lastChild; }
@@ -102,7 +103,7 @@ class Node extends EventTarget {
   prepend(...cs) { cs.reverse().forEach((c) => (typeof c === 'string' ? (this._text = c + this._text) : this.insertBefore(c, this.firstChild))); }
   insertBefore(c, ref) { if (!ref) return this.appendChild(c); if (c.parentNode) c.parentNode.removeChild(c); this.children.splice(Math.max(0, this.children.indexOf(ref)), 0, c); c.parentNode = c.parentElement = this; return c; }
   insertAdjacentElement(where, c) { return /begin/i.test(where) ? this.prepend(c) : this.appendChild(c); }
-  insertAdjacentHTML(where, html) { this._html = (this._html || '') + html; }
+  insertAdjacentHTML(where, html) { const f = document.createDocumentFragment(); parseInto(f, String(html)); const kids = [...f.children]; if (/^afterbegin$/i.test(where)) kids.reverse().forEach((k) => this.insertBefore(k, this.firstChild)); else if (/^beforebegin$/i.test(where)) kids.forEach((k) => this.before(k)); else if (/^afterend$/i.test(where)) kids.reverse().forEach((k) => this.after(k)); else kids.forEach((k) => this.appendChild(k)); }
   insertAdjacentText() {}
   after(...cs) { const p = this.parentNode; if (p) cs.forEach((c) => p.insertBefore(c, this.nextSibling)); }
   before(...cs) { const p = this.parentNode; if (p) cs.forEach((c) => p.insertBefore(c, this)); }
@@ -140,7 +141,7 @@ class Node extends EventTarget {
   requestPointerLock() { core.setMouseLock(true); document.pointerLockElement = this; G.setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); return Promise.resolve(); }
   requestFullscreen() { return Promise.resolve(); }
   setPointerCapture() {} releasePointerCapture() {} hasPointerCapture() { return false; }
-  attachShadow() { return this; }
+  attachShadow() { const r = document.createDocumentFragment(); r.host = this; r.mode = 'open'; this.shadowRoot = r; r.parentNode = null; this.__shadow = r; return r; }
   showModal() { this.open = true; } show() { this.open = true; } close() { this.open = false; }
   play() { return Promise.resolve(); } pause() {} load() {} canPlayType() { return ''; }
   select() {} setSelectionRange() {} checkValidity() { return true; }
@@ -250,16 +251,21 @@ G.document = document;
 
 // the page's elements, from its HTML: tag, id, class, hidden, data-*, nested as written (its text and inline handlers left out)
 export function buildPage(html) {
-  const body = html.slice(html.indexOf('<body'), html.lastIndexOf('</body>'));
-  const re = /<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g, VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
-  const stack = [document.body];
+  parseInto(document.body, html.slice(html.indexOf('<body'), html.lastIndexOf('</body>')), true);
+  return document;
+}
+
+// HTML into elements under el (the page, or what the game sets as innerHTML)
+function parseInto(into, body, page = false) {
+  const re = /<(\/?)([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^'">])*?)(\/?)>/g, VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
+  const stack = [into];
   let m, last = 0, skip = null;
   while ((m = re.exec(body))) {
     const [all, close, tag, attrs, self] = m, t = tag.toLowerCase();
     if (skip) { if (close && t === skip) skip = null; continue; }
     const top = stack[stack.length - 1];
     const text = body.slice(last, m.index).replace(/\s+/g, ' ').trim(); last = m.index + all.length;
-    if (text && top !== document.body) top._text += text;
+    if (text && !(page && top === document.body)) { if (top === into && !page) { const n = document.createTextNode(text); n.nodeType = 3; top.children.push(n); n.parentNode = top; } else top._text += text; }
     if (t === 'body') { for (const a of attrs.matchAll(/([\w-]+)(?:="([^"]*)")?/g)) document.body.setAttribute(a[1], a[2] ?? ''); continue; }
     if (close) { for (let i = stack.length - 1; i > 0; i--) if (stack[i].localName === t) { stack.length = i; break; } continue; }
     if (t === 'script' || t === 'style' || t === 'template') { if (!self) skip = t; continue; }
@@ -268,7 +274,7 @@ export function buildPage(html) {
     top.appendChild(el);
     if (!self && !VOID.test(t)) stack.push(el);
   }
-  return document;
+  const tail = body.slice(last).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); if (tail && stack.length > 1) stack[stack.length - 1]._text += tail;
 }
 
 // ---- the window ----

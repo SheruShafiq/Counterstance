@@ -1,7 +1,8 @@
 // The whole game, run by our native engine core: its page and scripts as they are (index.html, js/), in V8, with the browser stood in
 // for (dom.js) and its renderer taken over by the core (engine/live/patch.js, as the browser build does), so it is drawn with the
 // core's ray tracing and DLSS. No file of the game changes. What it reaches for that isn't here is listed every few seconds.
-//   cs-core.exe engine/game/main.js [--start=club] [--style] [--q=air=0]     (from the repository's root)
+//   cs-core.exe engine/game/main.js [--start=club|fight] [--keys=...] [--style] [--q=air=0] [--every=5] [--seconds=N] [--dump=S]
+// (from the repository's root). Every few seconds (--every) it says the game's state, the frame rate and what was stood in for.
 // --keys=KeyW@5+3,Space@9 holds keys, by the page's codes, at a time after the start (seconds) for a time (default a tenth): play
 // without a person. --start=<place> starts the story at a place once the game is ready (the menus are there for the game but not drawn yet: Enter and
 // the keys it listens for still work). --q= adds to the page's address.
@@ -55,20 +56,24 @@ const canvas = document.getElementById('gl');
 let frames = 0, lastReport = core.now(), lastFrames = 0, started = false;
 const place = arg('start');
 const keys = String(arg('keys', '')).split(',').filter(Boolean).map((k) => { const m = k.match(/^(\w+)@([\d.]+)(?:\+([\d.]+))?$/); return m && { code: m[1], at: +m[2] * 1000, len: (m[3] ? +m[3] : 0.1) * 1000 }; }).filter(Boolean);
-let startedAt = 0, dumped = false;
+let startedAt = 0, dumped = false, hero = null, states = new Set(), swings = 0, wasAttacking = false;
 core.setFrameCallback((t) => {
   frames++;
-  if (keys.length) { const since = startedAt ? core.now() - startedAt : -1; for (const k of keys) { if (since >= k.at && since < k.at + k.len) injected.add(k.code); else injected.delete(k.code); } }
+  if (keys.length) { const since = startedAt ? core.now() - startedAt : -1; const on = new Set(keys.filter((k) => since >= k.at && since < k.at + k.len).map((k) => k.code)); for (const k of keys) if (!on.has(k.code)) injected.delete(k.code); for (const c of on) injected.add(c); }
   runFrame(t, canvas);
+  if (started) { hero = hero || game('Player'); if (hero) { if (hero.attack && !wasAttacking) swings++; wasAttacking = !!hero.attack; states.add(hero.state); } }
   if ((place || keys.length) && !started && WGPU.ready && core.now() - t0 > 3000) {
     started = true; startedAt = core.now();
-    if (place) { console.log(`[game] starting the story at ${place}`); core.runScript(`Campaign.start(null, ${JSON.stringify(String(place))})`, 'start'); }
+    if (place === 'fight') { console.log('[game] starting a fight (the arcade, wave 1)'); core.runScript('Game.start(1)', 'start'); }
+    else if (place) { console.log(`[game] starting the story at ${place}`); core.runScript(`Campaign.start(null, ${JSON.stringify(String(place))})`, 'start'); }
   }
   const now = core.now();
   if (arg('dump') && startedAt && !dumped && now - startedAt > +arg('dump') * 1000) { dumped = true; dump(); }
   if (arg('seconds') && now - t0 > +arg('seconds') * 1000) core.quit();
-  if (now - lastReport > 5000) {
+  if (now - lastReport > +arg('every', 5) * 1000) {
     const s = core.stats(), fps = ((frames - lastFrames) * 1000) / (now - lastReport);
+    const Gm = game('Game'), Pl = game('Player');
+    console.log(`[game] state ${Gm && Gm.state}, hero ${Pl && Pl.state} at ${Pl ? [Pl.x, Pl.y, Pl.z].map((x) => x.toFixed(1)).join(' ') : '?'}${swings ? `, ${swings} swings` : ''} (states seen: ${[...states].join(' ')}), hp ${Pl && Pl.hp}${injected.size ? '; holding ' + [...injected].join(' ') : ''}`);
     console.log(`[game] ${fps.toFixed(0)} fps, js ${s.jsMs.toFixed(1)} ms, gpu ${s.gpuKnown ? s.gpuMs.toFixed(2) + ' ms' : '?'}; core ready ${WGPU.ready}`);
     const m = missing().slice(0, 12).map(([k, n]) => `${k} x${n}`).join(', ');
     if (m) console.log(`[game]   stood in for: ${m}`);
