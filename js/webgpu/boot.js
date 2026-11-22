@@ -13,6 +13,7 @@ import { InertRenderer } from '../inert.js';
 import { translate } from './figure.js';
 import { Effects } from './fx.js';
 import { Screen } from './screen.js';
+import { Fall } from './fall.js';
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
 
@@ -24,7 +25,7 @@ const madeAt = () => { const m = (new Error().stack || '').match(/js\/(?!webgpu\
 InertRenderer.made = () => WGPU.miss(madeAt(), 'its own WebGL renderer: draws nothing yet');
 
 export const WGPU = {
-  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light, Effects, Screen,
+  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light, Effects, Screen, Fall,
   miss(where, what) { if (!this.missing.has(where)) this.missing.set(where, what); },
 
   // the renderer for js/render.js R.init. WebGPU where the browser has it, WebGL 2 under the same node materials where it doesn't.

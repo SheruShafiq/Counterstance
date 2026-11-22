@@ -477,28 +477,48 @@ Object.assign(Plan, {
   // the great dome's cable net (Ø 2.8 km, its crown 600 m up, clear of the Heart's tower), the districts as dark blocks lit by the Sun,
   // and their windows. The map (design sheet 2, one dome now): the Heart's pit at the middle, Ø 300; the Lower Ring's districts round it,
   // the Upper Ring's further out to r 1250; eight radial streets 34 m wide between. No collision, no light of its own: it's far
-  town(p, TA) {
-    const G = TA.G, W = window.WGPU, [ax, az] = p.at, t = p.turn || 0, c = Math.cos(t), s = Math.sin(t), keep = p.keep || [];
-    const local = (mx, mz) => { const dx = mx - ax, dz = mz - az; return [dx * c + dz * s, -dx * s + dz * c]; }; // (map to the place's frame)
-    const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-    const lit = (col, k) => { if (!W) return new THREE.LineBasicMaterial({ color: col, fog: false }); const m = new THREE.LineBasicNodeMaterial({ fog: false }); m.colorNode = W.TSL.color(new THREE.Color(col)).mul(W.Light.whiteNode()).mul(k); return m; };
-    // the great dome: meridians and rings, anchored in a ring at its foot
-    const R = p.r || 1400, C = p.crown || 600, M = 72, N = 16, v = [], P = (a, j) => { const ph = (Math.PI / 2) * j / N, [x, z] = local(Math.cos(a) * R * Math.cos(ph), Math.sin(a) * R * Math.cos(ph)); return [x, C * Math.sin(ph), z]; };
-    for (let i = 0; i < M; i++) { const a = (i / M) * TAU, b = ((i + 1) / M) * TAU; for (let j = 0; j < N; j++) v.push(...P(a, j), ...P(a, j + 1)); for (let j = 0; j < N; j++) v.push(...P(a, j), ...P(b, j)); }
-    const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    const net = new THREE.LineSegments(ng, lit('#9fb3c4', 0.07)); net.frustumCulled = false; net.name = 'greatDome'; G.add(net);
-    // the districts: blocks on a polar grid, kept off the streets, the Heart's pit, and the place itself
-    const blocks = [], wins = [], inKeep = (x, z, r) => keep.some(([x0, x1, z0, z1]) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r);
+  // Tombaugh's map (design sheet 2, one dome), shared by every place that shows the town (town, below) and by the fall onto it
+  // (js/webgpu/fall.js): metres, x east, z south, the Heart's tower at the middle. The dome's section is flatter than a half ellipse (its
+  // net pulls it down, its feet stand steep), so the glass is 450 m over Pod Row; its meridians run to the collar on the Heart's tower.
+  TOWN: { R: 1400, crown: 600, collar: 45, pod: [-760, -760], chapel: [0, -935], depot: [0, -285], lock: [1330, 540], dead: [1130, -470] },
+  domeY(r) { const T = this.TOWN, u = Math.min(1, r / T.R); return T.crown * Math.sqrt(Math.max(0, 1 - u * u * u)); },
+  // the districts: blocks on a polar grid, off the radial streets, the ring road, the Heart's pit and a few open lots ([x, z, w, d, h,
+  // turn] each), and their windows ([x, y, z]); made once
+  districts() {
+    if (this.distCache) return this.distCache;
+    const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, blocks = [], wins = [];
     for (let r = 190, ri = 0; r < 1250; r += 38, ri++) {
       const n = Math.floor((TAU * r) / 38);
       for (let i = 0; i < n; i++) {
         const a = (i + (ri % 2) * 0.5) / n * TAU, sp = (a / (TAU / 8)) % 1, ring = Math.abs(r - 600) < 22;
-        if (Math.min(sp, 1 - sp) * (TAU / 8) * r < 22 || ring || rnd(ri, i) < 0.12) continue; // (the radial streets, the ring road, a few open lots)
-        const [x, z] = local(Math.cos(a) * r, Math.sin(a) * r), w = 20 + rnd(i, ri) * 12, d = 20 + rnd(ri, i + 3) * 12, h = 10 + rnd(i + 7, ri) * (r < 600 ? 14 : 26);
-        if (inKeep(x, z, Math.max(w, d) / 2 + 4)) continue;
-        blocks.push([x, z, w, d, h, -a + t]);
-        for (let k = 0; k < 6; k++) if (rnd(i * 13 + k, ri) < 0.55) { const side = rnd(k, i) * TAU, rr = Math.max(w, d) * 0.5; wins.push(x + Math.cos(side) * rr, 3 + rnd(k + 2, i) * (h - 4), z + Math.sin(side) * rr); }
+        if (Math.min(sp, 1 - sp) * (TAU / 8) * r < 22 || ring || rnd(ri, i) < 0.12) continue;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r, w = 20 + rnd(i, ri) * 12, d = 20 + rnd(ri, i + 3) * 12, h = 10 + rnd(i + 7, ri) * (r < 600 ? 14 : 26), bw = [];
+        for (let k = 0; k < 6; k++) if (rnd(i * 13 + k, ri) < 0.55) { const side = rnd(k, i) * TAU, rr = Math.max(w, d) * 0.5; bw.push([x + Math.cos(side) * rr, 3 + rnd(k + 2, i) * (h - 4), z + Math.sin(side) * rr]); }
+        blocks.push([x, z, w, d, h, -a, bw]);
       }
+    }
+    for (const b of blocks) wins.push(...b[6]);
+    return (this.distCache = { blocks, wins });
+  },
+  // town { at: [x, z] where the place's middle is on the town's map, turn: the place's frame turned from the map's (radians), keep: [[x0,
+  // x1, z0, z1]] the place's own ground, in its frame }: Tombaugh round the place, far off, as one shared backdrop (the user, 2026-11-22:
+  // the town is under one great dome, not many small ones; "a lot of games resolve such colossal buildings into skybox"). Built once from
+  // the town's map for every place, so it stands where it is as you walk (a painted sky would slide in a 500 m street), in three draws:
+  // the great dome's cable net, the districts as dark blocks lit by the Sun, and their windows. No collision, no light of its own: it's far
+  town(p, TA) {
+    const G = TA.G, W = window.WGPU, [ax, az] = p.at, t = p.turn || 0, c = Math.cos(t), s = Math.sin(t), keep = p.keep || [];
+    const local = (mx, mz) => { const dx = mx - ax, dz = mz - az; return [dx * c + dz * s, -dx * s + dz * c]; }; // (map to the place's frame)
+    const lit = (col, k) => { if (!W) return new THREE.LineBasicMaterial({ color: col, fog: false }); const m = new THREE.LineBasicNodeMaterial({ fog: false }); m.colorNode = W.TSL.color(new THREE.Color(col)).mul(W.Light.whiteNode()).mul(k); return m; };
+    // the great dome: meridians from the anchors round its foot to the collar on the Heart's tower, and rings
+    const T = this.TOWN, M = 72, N = 16, v = [], P = (a, j) => { const r = T.collar + (T.R - T.collar) * Math.cos((Math.PI / 2) * j / N), [x, z] = local(Math.cos(a) * r, Math.sin(a) * r); return [x, this.domeY(r), z]; };
+    for (let i = 0; i < M; i++) { const a = (i / M) * TAU, b = ((i + 1) / M) * TAU; for (let j = 0; j < N; j++) v.push(...P(a, j), ...P(a, j + 1)); for (let j = 0; j < N; j++) v.push(...P(a, j), ...P(b, j)); }
+    const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    const net = new THREE.LineSegments(ng, lit('#9fb3c4', 0.07)); net.frustumCulled = false; net.name = 'greatDome'; G.add(net);
+    // the districts, kept off the place itself
+    const blocks = [], wins = [], inKeep = (x, z, r) => keep.some(([x0, x1, z0, z1]) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r);
+    for (const [mx, mz, w, d, h, ry, bw] of this.districts().blocks) {
+      const [x, z] = local(mx, mz); if (inKeep(x, z, Math.max(w, d) / 2 + 4)) continue;
+      blocks.push([x, z, w, d, h, ry + t]); for (const [wx, wy, wz] of bw) { const [lx, lz] = local(wx, wz); wins.push(lx, wy, lz); }
     }
     if (blocks.length) {
       const g = new THREE.BoxGeometry(1, 1, 1); g.setAttribute('townHide', new THREE.InstancedBufferAttribute(new Float32Array(blocks.length), 1));

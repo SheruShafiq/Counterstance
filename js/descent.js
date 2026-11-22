@@ -28,7 +28,7 @@ const Descent = {
     float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++) { s += a * vn(p); p = p * 2.03 + 17.; a *= .5; } return s; }
     vec2 vor(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 8., b = 8.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = h22(i + g); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return vec2(a, b); }`,
   prepare() {
-    if (!this.on() || typeof R === 'undefined' || !R.renderer) return; if (this.G) return void this.warm(); const T0 = performance.now(), phone = typeof Touch !== 'undefined' && Touch.on;
+    if (!this.on() || typeof R === 'undefined' || !R.renderer || window.WGPU) return; if (this.G) return void this.warm(); // (on the WebGPU renderer the fall is js/webgpu/fall.js) const T0 = performance.now(), phone = typeof Touch !== 'undefined' && Touch.on;
     const G = this.G = { root: new THREE.Group(), u: { uCurve: { value: 1 / 150000 }, uCam: { value: new THREE.Vector3() }, uO: { value: new THREE.Vector3() }, uDpr: { value: Math.min(2, devicePixelRatio || 1) }, uTime: { value: 0 }, uExp: { value: 1 } } };
     G.root.name = 'descent'; G.root.matrixAutoUpdate = false; const U = G.u, H = this.PLACES.home;
     const sh = this.SHORE.map(([x, y]) => new THREE.Vector2(x - H[0], y - H[1])), hx = this.PLACES.heart[0] - H[0], hy = this.PLACES.heart[1] - H[1];
@@ -162,6 +162,7 @@ const Descent = {
     for (let i = 0; i < A.length - 1; i++) if (t <= A[i + 1][0]) { const u = (t - A[i][0]) / (A[i + 1][0] - A[i][0]), e = i === 0 ? 1 - Math.pow(1 - u, 1.7) : i === 1 ? u * u * (3 - 2 * u) : u * u * u; return Math.exp(A[i][1] + (A[i + 1][1] - A[i][1]) * e); } return 26; },
   uAt(alt) { const T = this.G.tab, l = Math.log(Math.max(1, alt)); for (let i = 1; i < T.length; i++) if (T[i][1] <= l) { const a = T[i - 1], b = T[i]; return a[0] + (b[0] - a[0]) * (a[1] - l) / Math.max(1e-6, a[1] - b[1]); } return 1; },
   build(M) {
+    if (window.WGPU && WGPU.Fall) { WGPU.Fall.build(M).fall = true; return; } // (the fall redrawn for one dome, on the WebGPU renderer: js/webgpu/fall.js)
     this.prepare(); const G = this.G; if (!G) return; G.root.position.copy(M.O); G.root.updateMatrix(); G.root.matrixWorldNeedsUpdate = true; M.root.add(G.root); G.u.uO.value.copy(M.O);
     // (no white: the title's Pluto held over the game dissolves into the dive; without the title, out of black)
     const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:#000;opacity:' + (typeof Title !== 'undefined' && Title.covers && Title.covers() ? 0 : 1); document.body.appendChild(flash);
@@ -192,6 +193,7 @@ const Descent = {
     if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title(); if (T) T.duck(false); } // (the fall heard: the title's flight carried on under the game's air, js/introsound.js)
   },
   tick(M, t, dt) {
+    if (M.f.dv && M.f.dv.fall) return WGPU.Fall.tick(M, t, dt);
     const G = this.G, D = M.f.dv, O = M.O; if (!G || !D) return; dt = dt || 1 / 60; G.u.uTime.value = t;
     if (!D.released) { D.released = true; M.root.visible = true; D.flash0 = +D.flash.style.opacity; // (shown however it got ready: a check sets ready itself)
       if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the dive's first frame: the title's Pluto dissolves into it)
@@ -252,8 +254,8 @@ const Descent = {
       const s = [0, 0, 0]; for (const L of D.labels) { R.toScreen(L.p.x, L.p.y - ((L.p.x - pos.x) ** 2 + (L.p.z - pos.z) ** 2) * G.u.uCurve.value, L.p.z, s); const d = pos.distanceTo(L.p), on = s[2] < 1 && s[0] > 0 && s[0] < R.w && s[1] > 0 && s[1] < R.h, k = on && t < 11.6 ? Math.min(1, Math.max(0, 1 - Math.abs(Math.log(d / Math.max(400, alt * 1.6))) * 0.9)) : 0;
         L.el.style.opacity = (k * hr).toFixed(2); L.el.style.left = s[0] + 'px'; L.el.style.top = s[1] + 'px'; } }
   },
-  endDive(M) { const D = M.f && M.f.dv; if (!D || D.ended) return; D.ended = true; if (typeof IntroSound !== 'undefined') IntroSound.land(); for (const e of [D.flash, D.heat, D.ro, ...D.labels.map((l) => l.el)]) e.remove(); R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix(); [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; },
-  leave(M) { this.endDive(M); if (this.G && this.G.root.parent) this.G.root.parent.remove(this.G.root); }, // (the dive's set is kept for the next New Game: prologue.js disposes only what stays in M.root)
+  endDive(M) { const D = M.f && M.f.dv; if (D && D.fall) return WGPU.Fall.end(M); if (!D || D.ended) return; D.ended = true; if (typeof IntroSound !== 'undefined') IntroSound.land(); for (const e of [D.flash, D.heat, D.ro, ...D.labels.map((l) => l.el)]) e.remove(); R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix(); [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; },
+  leave(M) { if (M.f && M.f.dv && M.f.dv.fall) return WGPU.Fall.leave(M); this.endDive(M); if (this.G && this.G.root.parent) this.G.root.parent.remove(this.G.root); }, // (the dive's set is kept for the next New Game: prologue.js disposes only what stays in M.root)
   // ── Pod Row's street, the present (2026-10-13, the user: "The actual final houses are not that pretty neither is the representation of
   // the mothers ... the visualisation needs an upgrade ... either by you putting in much more detail or putting a stylistic spin on it"):
   // the homes as what the name says, pod modules (rounded capsule units stacked two and three high, round windows, pipes between them,
