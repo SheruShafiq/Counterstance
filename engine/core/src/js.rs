@@ -59,6 +59,7 @@ pub struct Info {
 
 pub struct Host {
     pub renderer: Rc<RefCell<Renderer>>,
+    pub physics: cscore::physics::Physics,
     pub frame_cb: Option<v8::Global<v8::Function>>,
     timers: Vec<(u32, f64, v8::Global<v8::Function>)>,
     next_timer: u32,
@@ -89,7 +90,7 @@ pub type HostRc = Rc<RefCell<Host>>;
 impl Host {
     pub fn new(renderer: Rc<RefCell<Renderer>>, args: Vec<String>, info: Info) -> HostRc {
         Rc::new(RefCell::new(Host {
-            renderer, frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
+            renderer, physics: cscore::physics::Physics::new(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
             quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None, hdr: String::new(), hdr_request: None, rt: String::new(), rt_request: None,
             light: String::new(), light_request: None,
         }))
@@ -341,6 +342,67 @@ fn submit_lights(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, 
 }
 
 /// A file's bytes as an ArrayBuffer (undefined when it cannot be read), its path relative to where the core was started.
+// ---- physics (src/physics.rs; js/physics.js wraps these) ----
+fn ret_u32(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, v: u32) { rv.set(v8::Integer::new_from_unsigned(scope, v).into()); }
+fn physics_create_body(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let d = f32s(args.get(0));
+    let id = host(scope).borrow_mut().physics.create_body(&d);
+    ret_u32(scope, &mut rv, id);
+}
+fn physics_create_mesh_body(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (p, idx) = (f32s(args.get(0)), indices(args.get(1)));
+    let fr = num(scope, args.get(2)) as f32;
+    let id = host(scope).borrow_mut().physics.create_mesh_body(&p, &idx, fr);
+    ret_u32(scope, &mut rv, id);
+}
+fn physics_create_joint(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let d = f32s(args.get(0));
+    let id = host(scope).borrow_mut().physics.create_joint(&d);
+    ret_u32(scope, &mut rv, id);
+}
+fn physics_drive_joint(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let t = f32s(args.get(1));
+    let (k, c) = (num(scope, args.get(2)) as f32, num(scope, args.get(3)) as f32);
+    host(scope).borrow_mut().physics.drive_joint(id, &t, k, c);
+}
+fn physics_apply_impulse(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let (i, p) = (f32s(args.get(1)), f32s(args.get(2)));
+    host(scope).borrow_mut().physics.apply_impulse(id, &i, &p);
+}
+fn physics_set_kinematic(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let p = f32s(args.get(1));
+    if p.len() >= 7 { host(scope).borrow_mut().physics.set_kinematic(id, &p); }
+}
+fn physics_set_pose(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let p = f32s(args.get(1));
+    if p.len() >= 7 { host(scope).borrow_mut().physics.set_pose(id, &p); }
+}
+fn physics_set_gravity(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let g = f32s(args.get(0));
+    host(scope).borrow_mut().physics.set_gravity(&g);
+}
+fn physics_remove_body(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    host(scope).borrow_mut().physics.remove_body(id);
+}
+fn physics_step(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let dt = num(scope, args.get(0)) as f32;
+    let ms = { let h = host(scope); let mut h = h.borrow_mut(); h.physics.step(dt); h.physics.last_ms };
+    rv.set(v8::Number::new(scope, ms).into());
+}
+// core.physicsPoses() -> ArrayBuffer: every body's position xyz and rotation xyzw (7 floats each), in id order
+fn physics_poses(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let out = { let h = host(scope); let h = h.borrow(); let mut out = vec![0f32; h.physics.body_count() * cscore::physics::POSE_FLOATS]; h.physics.poses(&mut out); out };
+    let bytes: Vec<u8> = bytemuck::cast_slice(&out).to_vec();
+    let store = v8::ArrayBuffer::new_backing_store_from_vec(bytes).make_shared();
+    let buf = v8::ArrayBuffer::with_backing_store(scope, &store);
+    rv.set(buf.into());
+}
+
 fn read_file(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
     let path = str_arg(scope, args.get(0));
     match std::fs::read(&path) {
@@ -496,6 +558,17 @@ impl Js {
             let core = v8::Object::new(scope);
             set_fn(scope, core, "createMesh", create_mesh);
             set_fn(scope, core, "createSkinnedMesh", create_skinned_mesh);
+            set_fn(scope, core, "physicsCreateBody", physics_create_body);
+            set_fn(scope, core, "physicsCreateMeshBody", physics_create_mesh_body);
+            set_fn(scope, core, "physicsCreateJoint", physics_create_joint);
+            set_fn(scope, core, "physicsDriveJoint", physics_drive_joint);
+            set_fn(scope, core, "physicsApplyImpulse", physics_apply_impulse);
+            set_fn(scope, core, "physicsSetKinematic", physics_set_kinematic);
+            set_fn(scope, core, "physicsSetPose", physics_set_pose);
+            set_fn(scope, core, "physicsSetGravity", physics_set_gravity);
+            set_fn(scope, core, "physicsRemoveBody", physics_remove_body);
+            set_fn(scope, core, "physicsStep", physics_step);
+            set_fn(scope, core, "physicsPoses", physics_poses);
             set_fn(scope, core, "updateSkin", update_skin);
             set_fn(scope, core, "createMaterial", create_material);
             set_fn(scope, core, "updateMaterial", update_material);

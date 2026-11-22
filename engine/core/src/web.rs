@@ -3,6 +3,7 @@
 //! (js/three-bridge.js) feeds both.
 
 use crate::render::{Renderer, MATERIAL_FLOATS};
+use crate::physics::{Physics, POSE_FLOATS};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -13,6 +14,7 @@ pub struct Core {
     view_format: wgpu::TextureFormat,
     renderer: Renderer,
     adapter: String,
+    physics: Physics,
 }
 
 fn js_err(e: impl std::fmt::Display) -> JsValue {
@@ -45,13 +47,25 @@ impl Core {
         if view_format != config.format { config.view_formats = vec![view_format]; }
         surface.configure(&device, &config);
         let renderer = Renderer::new(device.clone(), queue, view_format, w, h);
-        Ok(Core { surface, config, device, view_format, renderer, adapter: adapter.get_info().name })
+        Ok(Core { surface, config, device, view_format, renderer, adapter: adapter.get_info().name, physics: Physics::new() })
     }
 
     pub fn adapter(&self) -> String { self.adapter.clone() }
     pub fn create_mesh(&mut self, positions: &[f32], normals: &[f32], uvs: &[f32], indices: &[u32]) -> u32 { self.renderer.create_mesh(positions, normals, uvs, indices) }
     pub fn create_skinned_mesh(&mut self, positions: &[f32], normals: &[f32], uvs: &[f32], indices: &[u32], skin_index: &[u32], skin_weight: &[f32]) -> u32 { self.renderer.create_skinned_mesh(positions, normals, uvs, indices, skin_index, skin_weight) }
     pub fn update_skin(&mut self, mesh: u32, bones: &[f32]) { self.renderer.update_skin(mesh, bones) }
+    // physics (src/physics.rs), the same calls as the native core's physics* functions
+    pub fn physics_create_body(&mut self, d: &[f32]) -> u32 { self.physics.create_body(d) }
+    pub fn physics_create_mesh_body(&mut self, p: &[f32], idx: &[u32], friction: f32) -> u32 { self.physics.create_mesh_body(p, idx, friction) }
+    pub fn physics_create_joint(&mut self, d: &[f32]) -> u32 { self.physics.create_joint(d) }
+    pub fn physics_drive_joint(&mut self, id: u32, t: &[f32], k: f32, c: f32) { self.physics.drive_joint(id, t, k, c) }
+    pub fn physics_apply_impulse(&mut self, id: u32, i: &[f32], p: &[f32]) { self.physics.apply_impulse(id, i, p) }
+    pub fn physics_set_kinematic(&mut self, id: u32, p: &[f32]) { if p.len() >= 7 { self.physics.set_kinematic(id, p) } }
+    pub fn physics_set_pose(&mut self, id: u32, p: &[f32]) { if p.len() >= 7 { self.physics.set_pose(id, p) } }
+    pub fn physics_set_gravity(&mut self, g: &[f32]) { self.physics.set_gravity(g) }
+    pub fn physics_remove_body(&mut self, id: u32) { self.physics.remove_body(id) }
+    pub fn physics_step(&mut self, dt: f32) -> f64 { self.physics.step(dt); self.physics.last_ms }
+    pub fn physics_poses(&self) -> Vec<f32> { let mut out = vec![0.0; self.physics.body_count() * POSE_FLOATS]; self.physics.poses(&mut out); out }
     pub fn create_material(&mut self, params: &[f32]) -> u32 { self.renderer.create_material(material_params(params)) }
     pub fn update_material(&mut self, id: u32, params: &[f32]) { self.renderer.update_material(id, material_params(params)) }
     pub fn create_texture(&mut self, width: u32, height: u32, data: &[u8], srgb: bool) -> u32 { self.renderer.create_texture(width, height, data, srgb) }
