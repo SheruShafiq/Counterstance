@@ -100,12 +100,17 @@ export class CoreRenderer {
   setSize(w, h) { this.domElement.width = w * this.pixelRatio; this.domElement.height = h * this.pixelRatio; } // the core owns the window
   setAnimationLoop(fn) { this.core.setFrameCallback(fn ? (t) => fn(t) : null); }
 
+  // a geometry's mesh in the core; a geometry whose vertices the game moves (needsUpdate on its positions or normals) is sent again
   mesh(geometry) {
-    let id = this.meshes.get(geometry);
-    if (id !== undefined) return id;
-    const a = geometry.attributes;
-    id = this.core.createMesh(a.position.array, a.normal ? a.normal.array : null, a.uv ? a.uv.array : null, geometry.index ? geometry.index.array : null);
-    this.meshes.set(geometry, id);
+    const a = geometry.attributes, pos = a.position, nor = a.normal, uv = a.uv;
+    let rec = this.meshes.get(geometry);
+    const pv = pos.version, nv = nor ? nor.version : 0;
+    if (rec && rec.count === pos.count) {
+      if (rec.pv !== pv || rec.nv !== nv) { this.core.updateMesh(rec.id, pos.array, nor ? nor.array : null, uv ? uv.array : null); rec.pv = pv; rec.nv = nv; }
+      return rec.id;
+    }
+    const id = this.core.createMesh(pos.array, nor ? nor.array : null, uv ? uv.array : null, geometry.index ? geometry.index.array : null);
+    this.meshes.set(geometry, { id, count: pos.count, pv, nv });
     return id;
   }
 

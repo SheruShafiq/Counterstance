@@ -1,5 +1,6 @@
 //! The game's JavaScript runs here, in V8. It reaches the engine through one global object, `core`:
 //!   core.createMesh(positions, normals, uvs, indices) -> id      core.createMaterial(params32) -> id   core.updateMaterial(id, p)
+//!   core.updateMesh(id, positions, normals, uvs)  a mesh's vertices moved (a body shaped each frame)
 //!   core.createTexture(w, h, rgba, srgb) -> id   core.updateTexture(id, rgba)
 //!   core.submit(frameBlock, objectCount)         once a frame: camera, sun, sky and one record per object (see render.rs)
 //!   core.submitLights(lightBlock, count)         once a frame: every lamp and spot, a record each (see js/three-bridge.js)
@@ -11,7 +12,9 @@
 //!   core.setHdr(on)   core.hdr() -> what the output is now (SDR, or HDR with its paper white and peak)
 //!   core.setRayTracing(on)   core.rayTracing() -> whether ray-traced reflections are on (or available)
 //!   core.setRayTracedLight(on)   core.rayTracedLight() -> what ray-traced shadows and bounce light are doing
-//! plus console, performance.now, setTimeout/clearTimeout and queueMicrotask. ES modules load from files, relative imports only.
+//!   core.runScript(text, name) -> ok          a classic script, as a page's <script> (its top-level names shared with the others)
+//! plus console, performance.now, setTimeout/clearTimeout and queueMicrotask. ES modules load from files: relative imports, and with an
+//! importmap.json beside the entry module, bare names and '/' paths as a web page's import map gives them.
 
 use cscore::render::{Renderer, MATERIAL_FLOATS};
 use std::cell::RefCell;
@@ -103,6 +106,10 @@ impl Host {
 struct Modules {
     by_hash: HashMap<i32, PathBuf>,
     by_path: HashMap<PathBuf, v8::Global<v8::Module>>,
+    // an importmap.json beside the entry module: { "root": dir for "/..." imports, "imports": { bare specifier or prefix/: path } },
+    // its paths relative to the file (as a page's import map, so a web page's modules load here unchanged)
+    imports: Vec<(String, PathBuf)>,
+    root: Option<PathBuf>,
 }
 
 pub struct Js {
@@ -202,6 +209,13 @@ fn create_skinned_mesh(scope: &mut v8::PinScope, args: v8::FunctionCallbackArgum
     let (si, sw) = (indices(args.get(4)), f32s(args.get(5)));
     let id = host(scope).borrow().renderer.borrow_mut().create_skinned_mesh(&p, &n, &uv, &idx, &si, &sw);
     rv.set(v8::Integer::new_from_unsigned(scope, id).into());
+}
+
+// core.updateMesh(mesh id, positions, normals, uvs): a mesh's vertices moved (as many as it had)
+fn update_mesh(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let (p, n, uv) = (f32s(args.get(1)), f32s(args.get(2)), f32s(args.get(3)));
+    host(scope).borrow().renderer.borrow_mut().update_mesh(id, &p, &n, &uv);
 }
 
 // core.updateSkin(mesh id, bone matrices: 16 floats each)
@@ -403,6 +417,43 @@ fn physics_poses(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments,
     rv.set(buf.into());
 }
 
+fn get_key<'s>(scope: &mut v8::PinScope<'s, '_>, o: v8::Local<'s, v8::Object>, k: &str) -> Option<v8::Local<'s, v8::Value>> { let key = v8::String::new(scope, k)?; o.get(scope, key.into()) }
+
+// the entry's importmap.json, if it has one (see Modules)
+fn load_import_map(scope: &mut v8::PinScope, entry: &Path) {
+    let dir = entry.canonicalize().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
+    let Ok(text) = std::fs::read_to_string(dir.join("importmap.json")) else { return };
+    let Some(code) = v8::String::new(scope, &text) else { return };
+    let Some(v) = v8::json::parse(scope, code) else { eprintln!("importmap.json: not JSON"); return };
+    let Ok(o) = v8::Local::<v8::Object>::try_from(v) else { return };
+    let abs = |p: &str| { let q = dir.join(p); q.canonicalize().map(|c| if p.ends_with('/') { c.join("") } else { c }).unwrap_or(q) };
+    let root = get_key(scope, o, "root").filter(|v| v.is_string()).map(|v| abs(&v.to_rust_string_lossy(scope)));
+    let mut imports = Vec::new();
+    if let Some(m) = get_key(scope, o, "imports").and_then(|v| v8::Local::<v8::Object>::try_from(v).ok()) {
+        if let Some(keys) = m.get_own_property_names(scope, Default::default()) {
+            for i in 0..keys.length() {
+                let Some(k) = keys.get_index(scope, i) else { continue };
+                let Some(val) = m.get(scope, k) else { continue };
+                imports.push((k.to_rust_string_lossy(scope), abs(&val.to_rust_string_lossy(scope))));
+            }
+        }
+    }
+    if let Some(m) = scope.get_slot_mut::<Modules>() { m.imports = imports; m.root = root; }
+}
+
+// core.runScript(text, name) -> true if it ran: a classic script, as a page's <script> runs (its top-level names are the page's, shared
+// with every other script), its errors reported under name
+fn run_script(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let name = str_arg(scope, args.get(1));
+    let Ok(code) = v8::Local::<v8::String>::try_from(args.get(0)) else { rv.set(v8::Boolean::new(scope, false).into()); return };
+    v8::tc_scope!(let tc, scope);
+    let n = v8::String::new(tc, &name).unwrap();
+    let origin = v8::ScriptOrigin::new(tc, n.into(), 0, 0, false, 0, None, false, false, false, None);
+    let ok = match v8::Script::compile(tc, code, Some(&origin)) { Some(s) => s.run(tc).is_some(), None => false };
+    if !ok { report(tc); }
+    rv.set(v8::Boolean::new(tc, ok).into());
+}
+
 fn read_file(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
     let path = str_arg(scope, args.get(0));
     match std::fs::read(&path) {
@@ -527,13 +578,20 @@ fn resolve<'s>(context: v8::Local<'s, v8::Context>, specifier: v8::Local<'s, v8:
     let spec = specifier.to_rust_string_lossy(scope);
     let base = scope.get_slot::<Modules>().and_then(|m| m.by_hash.get(&referrer.get_identity_hash().get())).cloned().unwrap_or_default();
     let dir = base.parent().map(Path::to_path_buf).unwrap_or_default();
-    if !(spec.starts_with("./") || spec.starts_with("../") || spec.starts_with('/')) {
-        let msg = v8::String::new(scope, &format!("only relative imports are supported here: '{spec}' in {}", base.display())).unwrap();
-        let err = v8::Exception::error(scope, msg);
-        scope.throw_exception(err);
-        return None;
+    if spec.starts_with("./") || spec.starts_with("../") { return compile_file(scope, &dir.join(spec)); }
+    let (map, root) = scope.get_slot::<Modules>().map(|m| (m.imports.clone(), m.root.clone())).unwrap_or_default();
+    if let (Some(rest), Some(root)) = (spec.strip_prefix('/'), root.as_ref()) { return compile_file(scope, &root.join(rest)); }
+    let hit = map.iter().find(|(k, _)| *k == spec).map(|(_, p)| p.clone())
+        .or_else(|| map.iter().filter(|(k, _)| k.ends_with('/') && spec.starts_with(k.as_str())).max_by_key(|(k, _)| k.len()).map(|(k, p)| p.join(&spec[k.len()..])));
+    match hit {
+        Some(p) => compile_file(scope, &p),
+        None => {
+            let msg = v8::String::new(scope, &format!("cannot resolve '{spec}' in {} (relative imports, '/' from an importmap.json's root, or its imports)", base.display())).unwrap();
+            let err = v8::Exception::error(scope, msg);
+            scope.throw_exception(err);
+            None
+        }
     }
-    compile_file(scope, &dir.join(spec))
 }
 
 // ---- the engine's side ------------------------------------------------------------------------------------------------------
@@ -548,7 +606,7 @@ impl Js {
         });
         let mut isolate = v8::Isolate::new(v8::CreateParams::default());
         isolate.set_slot(host_rc.clone());
-        isolate.set_slot(Modules { by_hash: HashMap::new(), by_path: HashMap::new() });
+        isolate.set_slot(Modules { by_hash: HashMap::new(), by_path: HashMap::new(), imports: Vec::new(), root: None });
         let context = {
             v8::scope!(let scope, &mut isolate);
             let context = v8::Context::new(scope, Default::default());
@@ -570,6 +628,7 @@ impl Js {
             set_fn(scope, core, "physicsStep", physics_step);
             set_fn(scope, core, "physicsPoses", physics_poses);
             set_fn(scope, core, "updateSkin", update_skin);
+            set_fn(scope, core, "updateMesh", update_mesh);
             set_fn(scope, core, "createMaterial", create_material);
             set_fn(scope, core, "updateMaterial", update_material);
             set_fn(scope, core, "createTexture", create_texture);
@@ -577,6 +636,7 @@ impl Js {
             set_fn(scope, core, "submit", submit);
             set_fn(scope, core, "submitLights", submit_lights);
             set_fn(scope, core, "readFile", read_file);
+            set_fn(scope, core, "runScript", run_script);
             set_fn(scope, core, "setEmissiveBounce", set_emissive_bounce);
             set_fn(scope, core, "setFrameCallback", set_frame_callback);
             set_fn(scope, core, "now", now);
@@ -622,6 +682,7 @@ impl Js {
         let context = v8::Local::new(scope, &self.context);
         let scope = &mut v8::ContextScope::new(scope, context);
         v8::tc_scope!(let tc, scope);
+        load_import_map(tc, path);
         let Some(module) = compile_file(tc, path) else { report(tc); return false };
         if module.instantiate_module(tc, resolve).is_none() { report(tc); return false; }
         let Some(result) = module.evaluate(tc) else { report(tc); return false };

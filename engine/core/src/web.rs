@@ -54,6 +54,7 @@ impl Core {
     pub fn create_mesh(&mut self, positions: &[f32], normals: &[f32], uvs: &[f32], indices: &[u32]) -> u32 { self.renderer.create_mesh(positions, normals, uvs, indices) }
     pub fn create_skinned_mesh(&mut self, positions: &[f32], normals: &[f32], uvs: &[f32], indices: &[u32], skin_index: &[u32], skin_weight: &[f32]) -> u32 { self.renderer.create_skinned_mesh(positions, normals, uvs, indices, skin_index, skin_weight) }
     pub fn update_skin(&mut self, mesh: u32, bones: &[f32]) { self.renderer.update_skin(mesh, bones) }
+    pub fn update_mesh(&mut self, mesh: u32, positions: &[f32], normals: &[f32], uvs: &[f32]) { self.renderer.update_mesh(mesh, positions, normals, uvs) }
     // physics (src/physics.rs), the same calls as the native core's physics* functions
     pub fn physics_create_body(&mut self, d: &[f32]) -> u32 { self.physics.create_body(d) }
     pub fn physics_create_mesh_body(&mut self, p: &[f32], idx: &[u32], friction: f32) -> u32 { self.physics.create_mesh_body(p, idx, friction) }

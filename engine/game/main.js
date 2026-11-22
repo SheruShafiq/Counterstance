@@ -1,0 +1,106 @@
+// The whole game, run by our native engine core: its page and scripts as they are (index.html, js/), in V8, with the browser stood in
+// for (dom.js) and its renderer taken over by the core (engine/live/patch.js, as the browser build does), so it is drawn with the
+// core's ray tracing and DLSS. No file of the game changes. What it reaches for that isn't here is listed every few seconds.
+//   cs-core.exe engine/game/main.js [--start=club] [--style] [--q=air=0]     (from the repository's root)
+// --keys=KeyW@5+3,Space@9 holds keys, by the page's codes, at a time after the start (seconds) for a time (default a tenth): play
+// without a person. --start=<place> starts the story at a place once the game is ready (the menus are there for the game but not drawn yet: Enter and
+// the keys it listens for still work). --q= adds to the page's address.
+import { buildPage, runFrame, ready, missing, setRoot, injected } from './dom.js';
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import * as T from 'three/webgpu';
+import { WGPU, start } from '/js/webgpu/boot.js';
+import { Light } from '/js/webgpu/light.js';
+import { Show } from '/js/webgpu/show.js';
+import { LiveRenderer, takeOver } from '/engine/live/patch.js';
+import { DEMO_STYLE } from '/engine/live/adapter.js';
+
+const arg = (k, d) => { const a = core.args.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : (core.args.includes(`--${k}`) ? true : d); };
+const t0 = core.now();
+const ms = () => (core.now() - t0).toFixed(0) + ' ms';
+setRoot(String(arg('root', '.')));
+
+// the page: its elements, from the game's own index.html
+const html = new TextDecoder().decode(core.readFile('index.html'));
+buildPage(html);
+
+// index.html's module boot, done here: r170 where the game looks first, then the WebGPU path (js/webgpu/boot.js), then the core in place of
+// its renderer
+Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
+await start();
+takeOver(WGPU, {
+  Light, Show, style: arg('style') ? DEMO_STYLE : null,
+  makeRenderer: (canvas) => new LiveRenderer(canvas, T, core, { start: async () => 'native, ' + core.getInfo().adapter }),
+});
+
+// the game's scripts, in the page's order (read from its boot, so a script it adds is run here too), each a classic script as on the page
+const list = html.match(/const files = (\[[^\]]*\])/);
+if (!list) throw new Error('index.html: the list of scripts was not found (const files = [...])');
+const files = JSON.parse(list[1].replace(/'/g, '"'));
+let failed = 0;
+for (const f of files) {
+  const buf = core.readFile(`js/${f}.js`);
+  if (!buf) { console.error(`[game] js/${f}.js is missing`); failed++; continue; }
+  if (!core.runScript(new TextDecoder().decode(buf), `js/${f}.js`)) failed++;
+}
+console.log(`[game] ${files.length} scripts run (${failed} failed), ${ms()}`);
+ready();
+
+// each frame: the page's input and its animation-frame callbacks (the game's loop)
+const canvas = document.getElementById('gl');
+let frames = 0, lastReport = core.now(), lastFrames = 0, started = false;
+const place = arg('start');
+const keys = String(arg('keys', '')).split(',').filter(Boolean).map((k) => { const m = k.match(/^(\w+)@([\d.]+)(?:\+([\d.]+))?$/); return m && { code: m[1], at: +m[2] * 1000, len: (m[3] ? +m[3] : 0.1) * 1000 }; }).filter(Boolean);
+let startedAt = 0, dumped = false;
+core.setFrameCallback((t) => {
+  frames++;
+  if (keys.length) { const since = startedAt ? core.now() - startedAt : -1; for (const k of keys) { if (since >= k.at && since < k.at + k.len) injected.add(k.code); else injected.delete(k.code); } }
+  runFrame(t, canvas);
+  if ((place || keys.length) && !started && WGPU.ready && core.now() - t0 > 3000) {
+    started = true; startedAt = core.now();
+    if (place) { console.log(`[game] starting the story at ${place}`); core.runScript(`Campaign.start(null, ${JSON.stringify(String(place))})`, 'start'); }
+  }
+  const now = core.now();
+  if (arg('dump') && startedAt && !dumped && now - startedAt > +arg('dump') * 1000) { dumped = true; dump(); }
+  if (arg('seconds') && now - t0 > +arg('seconds') * 1000) core.quit();
+  if (now - lastReport > 5000) {
+    const s = core.stats(), fps = ((frames - lastFrames) * 1000) / (now - lastReport);
+    console.log(`[game] ${fps.toFixed(0)} fps, js ${s.jsMs.toFixed(1)} ms, gpu ${s.gpuKnown ? s.gpuMs.toFixed(2) + ' ms' : '?'}; core ready ${WGPU.ready}`);
+    const m = missing().slice(0, 12).map(([k, n]) => `${k} x${n}`).join(', ');
+    if (m) console.log(`[game]   stood in for: ${m}`);
+    if (WGPU.missing.size) console.log(`[game]   the game's own list of what's not carried across: ${[...WGPU.missing.entries()].slice(0, 6).map(([w, x]) => w + ': ' + x).join('; ')}`);
+    lastReport = now; lastFrames = frames;
+  }
+});
+
+// one of the game's top-level names (its scripts' own, not the window's)
+function game(name) { core.runScript(`globalThis.__game = typeof ${name} === 'undefined' ? null : ${name};`, 'game name'); const v = globalThis.__game; delete globalThis.__game; return v; }
+
+// --dump=<s>: what is in the scene near the hero, s seconds after the start (meshes, their materials, whether they're seen), to a file
+function dump() {
+  const R = game('R'), Player = game('Player'), out = [];
+  if (!R || !R.scene) return;
+  const P = Player ? { x: Player.x, y: Player.y, z: Player.z } : { x: 0, y: 0, z: 0 }, v = new T.Vector3();
+  const fig = Player && (Player.fig && Player.fig.isObject3D ? Player.fig : Player.fig && (Player.fig.root || Player.fig.group || Player.fig.mesh));
+  console.log('[game] the hero figure: ' + (Player && Player.fig ? Object.keys(Player.fig).slice(0, 30).join(' ') : 'none'));
+  (fig || R.scene).traverse((o) => {
+    if (!o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.isSprite && !o.isLine && !o.isPoints) return;
+    o.getWorldPosition(v);
+    if (!fig && v.distanceTo(new T.Vector3(P.x, P.y, P.z)) > 3) return;
+    let seen = o.visible; for (let p = o.parent; p; p = p.parent) seen = seen && p.visible;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    out.push({ name: o.name, isFigure: !!(m && m.isFigure), cb: !!(m && m.onBeforeCompile && m.onBeforeCompile.toString().length > 20), side: m && m.side, color: m && m.color && m.color.getHexString(), emissive: m && m.emissive && m.emissive.getHexString(), frustum: o.frustumCulled, ro: o.renderOrder, type: o.type, seen, layers: o.layers.mask, mat: m && m.type, matName: m && m.name, matVisible: m && m.visible, opacity: m && m.opacity, transparent: m && m.transparent, colorNode: !!(m && m.colorNode), outputNode: !!(m && m.outputNode), fragmentNode: !!(m && m.fragmentNode), positionNode: !!(m && m.positionNode), verts: o.geometry && o.geometry.attributes.position && o.geometry.attributes.position.count, skinned: !!o.isSkinnedMesh, core: m && m.userData && m.userData.core ? 1 : 0 });
+  });
+  const parts = {};
+  if (Player && Player.fig) for (const k of ['torso', 'pelvis', 'head', 'uaR', 'faR', 'thR', 'shR', 'handR', 'footR']) {
+    const o = Player.fig[k]; if (!o || !o.isObject3D) { parts[k] = String(o && o.constructor && o.constructor.name); continue; }
+    const list = []; o.traverse((c) => { if (!c.isMesh) return; const g = c.geometry, sc = new T.Vector3(); c.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), sc); list.push({ vis: c.visible, attrs: Object.keys(g.attributes).join(','), idx: !!g.index, count: g.attributes.position.count, drawRange: g.drawRange.count, groups: g.groups.length, scale: sc.toArray().map((x) => +x.toFixed(3)), mat: c.material && c.material.type, matArr: Array.isArray(c.material), pos: !!(c.material && c.material.positionNode), layers: c.layers.mask, morph: !!c.morphTargetInfluences }); });
+    parts[k] = list;
+  }
+  core.writeFile('engine/game/dump.json', JSON.stringify({ player: P, parts, objects: out }, null, 1));
+  console.log(`[game] dumped ${out.length} objects near the hero to engine/game/dump.json`);
+}

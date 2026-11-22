@@ -1,0 +1,9 @@
+{
+  "root": "../..",
+  "imports": {
+    "three": "../../vendor/three@0.170.0/build/three.module.js",
+    "three/addons/": "../../vendor/three@0.170.0/examples/jsm/",
+    "three/webgpu": "../../vendor/three@0.187.0/build/three.webgpu.js",
+    "three/tsl": "../../vendor/three@0.187.0/build/three.tsl.js"
+  }
+}

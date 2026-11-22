@@ -133,6 +133,7 @@ struct Mesh {
     vbuf: wgpu::Buffer,
     ibuf: wgpu::Buffer,
     index_count: u32,
+    vertex_count: u32,
     /// The mesh's acceleration structure for ray tracing (built once, on the frame after the mesh arrives).
     blas: Option<(wgpu::Blas, wgpu::BlasTriangleGeometrySizeDescriptor)>,
 }
@@ -783,7 +784,7 @@ impl Renderer {
         let n = v.len() / 8;
         let idx: Vec<u32> = if indices.is_empty() { (0..n as u32).collect() } else { indices.to_vec() };
         let rt_usage = if self.rt.is_some() { wgpu::BufferUsages::BLAS_INPUT } else { wgpu::BufferUsages::empty() };
-        let vbuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("mesh vertices"), contents: bytemuck::cast_slice(v), usage: wgpu::BufferUsages::VERTEX | rt_usage | extra });
+        let vbuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("mesh vertices"), contents: bytemuck::cast_slice(v), usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST | rt_usage | extra }); // (COPY_DST: update_mesh)
         let ibuf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("mesh indices"), contents: bytemuck::cast_slice(&idx), usage: wgpu::BufferUsages::INDEX | rt_usage });
         let id = self.meshes.len();
         let blas = self.rt.as_mut().map(|rt| {
@@ -804,8 +805,33 @@ impl Renderer {
             rt.pending.push(id);
             (blas, size)
         });
-        self.meshes.push(Mesh { vbuf, ibuf, index_count: idx.len() as u32, blas });
+        self.meshes.push(Mesh { vbuf, ibuf, index_count: idx.len() as u32, vertex_count: n as u32, blas });
         id as u32
+    }
+
+    /// A mesh's vertices moved (a body the game shapes itself each frame): its new positions, normals and uvs, as many as it had. Its
+    /// ray-tracing structure is rebuilt in the next frame, and the copy that ray hits are shaded from is brought up to date.
+    pub fn update_mesh(&mut self, mesh: u32, positions: &[f32], normals: &[f32], uvs: &[f32]) {
+        let Some(m) = self.meshes.get(mesh as usize) else { return };
+        let n = m.vertex_count as usize;
+        if positions.len() < n * 3 { return; }
+        let mut v = Vec::with_capacity(n * 8);
+        for i in 0..n {
+            v.extend_from_slice(&positions[i * 3..i * 3 + 3]);
+            if normals.len() >= (i + 1) * 3 { v.extend_from_slice(&normals[i * 3..i * 3 + 3]); } else { v.extend_from_slice(&[0.0, 1.0, 0.0]); }
+            if uvs.len() >= (i + 1) * 2 { v.extend_from_slice(&uvs[i * 2..i * 2 + 2]); } else { v.extend_from_slice(&[0.0, 0.0]); }
+        }
+        self.queue.write_buffer(&m.vbuf, 0, bytemuck::cast_slice(&v));
+        if let Some(rt) = self.rt.as_mut() {
+            if let Some(&[base, ..]) = rt.meshes.get(mesh as usize) { // (one entry a mesh, in the meshes' order)
+                let at = base as usize * 8;
+                if at + v.len() <= rt.vertices.len() {
+                    rt.vertices[at..at + v.len()].copy_from_slice(&v);
+                    if !rt.dirty && (rt.vbuf.size() as usize) >= (at + v.len()) * 4 { self.queue.write_buffer(&rt.vbuf, (at * 4) as u64, bytemuck::cast_slice(&v)); }
+                }
+            }
+            if !rt.pending.contains(&(mesh as usize)) { rt.pending.push(mesh as usize); }
+        }
     }
 
     /// A skinned mesh: like create_mesh, with four bone indices and four weights a vertex. Returns its mesh id; the mesh shows its
