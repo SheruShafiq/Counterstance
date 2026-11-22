@@ -465,7 +465,7 @@ class Enemy {
     const c = this.center, to = this.P;
     if (to === Partner) Net.send('ev', { t: 'gift', n: 100 }); else Combat.debt += 100;
     FX.impactFrame(c[0], c[1], c[2], { dur: 0.2, mode: 'parry', color: COL.gold }); FX.zoomBlur(c[0], c[1], c[2], 0.8);
-    FX.text(to.x, to.y + 2.8, to.z, 'READ · +100 WEIGHT', { size: 28, color: COL.gold, life: 2, pop: 2.2 });
+    FX.text(to.x, to.y + 2.8, to.z, 'READ · +100 WEIGHT', { size: 28, color: COL.gold, life: 2, pop: 2.2, cheer: true });
     FX.ring(to.x, to.y + 0.05, to.z, 0.4, 7, { color: COL.gold, life: 0.8, thick: 0.1, ground: true });
     Sound.jackpot(); Cam.addTrauma(0.7);
     this.cooldown = Math.max(this.cooldown, 2); this.posture = Math.min(this.postureMax, this.posture + 4); // it reels
