@@ -11,7 +11,9 @@
 //   [80..83) sun colour  [83] sun casts shadow  [84] the sun's angular radius in radians  [85] exponential fog's density (FogExp2)
 //   [86] bloom's strength (0 = none)  [87] bloom's threshold, in the scene's light before exposure
 //   [88] the haze's density (0 = clear air)  [89] its steps a pixel  [92..95) its glow  [96..99) and [100..103) its box's corners
-//   [104..160) spare
+//   [104..107) where the room's light is gathered  [107] how much of it lights surfaces (0 = none)
+//   [108..112) the grade's shadow tint rgb, amount  [112..116) its lights' tint rgb, amount
+//   [116..120) saturation (0 = as it is), contrast (0 = as it is), vignette, on  [120..160) spare
 //   from 160: one 28-float record per object (an instanced mesh: one per instance): world matrix, mesh id, material id, render
 //   order, flags (1 casts, 2 receives), id (stable across frames, for motion vectors), its own colour rgb (an instance's colour),
 //   the part of its texture it shows (offset xy, scale zw; from an instanced attribute named in uvRectAttributes)
@@ -22,8 +24,9 @@
 // not given). With ray-traced light every light casts shadows (castShadow only asks for the sun's shadow map, which the core keeps
 // for whatever it does not trace).
 // Material params (32 floats): colour rgb, opacity, roughness, metalness, kind, flags (1 transparent, 2 depth test, 4 depth write,
-// 8 tone mapped, 16 checker, 32 map, 64 two-sided, 128 a two-sided picture reads the right way round from behind), checker colour
-// rgb, its picture's saturation (0 = as it is), checker scale xy, map id, -, the light it gives off rgb, -, then the stylized look:
+// 8 tone mapped, 16 checker, 32 map, 64 two-sided, 128 a two-sided picture reads the right way round from behind, 256 normal map),
+// checker colour rgb, its picture's saturation (0 = as it is), checker scale xy, map id, normal map id, the light it gives off rgb,
+// the normal map's strength (0 = 1), then the stylized look:
 // [20..24) rim colour rgb and strength, [24..28) the rim's band (from, to: how far round the outline), shading steps, softness,
 // [28..32) spare. A material's userData.core (an object of these by name, see STYLE) sets them.
 // Kinds: 0 lit (standard materials; a basic material in the world is a surface that only glows: its colour is its light),
@@ -46,6 +49,12 @@ export class CoreRenderer {
     // already times the density), the box of air it fills (min and max corners) and the steps each pixel takes through it. The
     // spots' beams show in it, shadowed by what stands in them. null: clear air.
     this.haze = null;
+    // The room's light: the light bounced about a place, gathered at one point ({ at: [x, y, z], strength }: how much of it lights
+    // surfaces; 0 or null for none). It also colours the stylized look's rims. The core works it out from the place's lights.
+    this.room = null;
+    // The scene's colour grade, on the finished picture: { shadows: [r, g, b], shadowsAmount, lights: [r, g, b], lightsAmount,
+    // saturation, contrast, vignette } (tints of 0.5 grey leave a colour as it is; saturation and contrast 1 as it is). null: none.
+    this.grade = null;
     this.backend = { device: null, compatibilityMode: false };
     this.domElement = { width: 0, height: 0, style: {} };
     this.pixelRatio = 1;
@@ -167,6 +176,7 @@ export class CoreRenderer {
       p[12] = ch.scale[0]; p[13] = ch.scale[1];
     }
     if (mat.map) { flags |= 32; p[14] = mapId; }
+    if (mat.normalMap) { const id = this.texture(mat.normalMap); if (id) { flags |= 256; p[15] = id; p[19] = mat.normalScale ? mat.normalScale.x : 1; } }
     if (mat.side === this.THREE.DoubleSide) flags |= 64;
     p[7] = flags;
     const style = mat.userData && mat.userData.core;
@@ -233,6 +243,15 @@ export class CoreRenderer {
     f[62] = this.shadowMap.enabled ? 1 : 0;
     f[84] = (0.5 * Math.PI) / 360; // the real sun's angular radius, unless the scene's sun says otherwise
     f[86] = this.bloom.strength; f[87] = this.bloom.threshold;
+    const rm = this.room;
+    if (rm && rm.strength !== undefined) { f[104] = rm.at[0]; f[105] = rm.at[1]; f[106] = rm.at[2]; f[107] = Math.max(rm.strength, 1e-6); }
+    const gr = this.grade;
+    if (gr) {
+      const sh = gr.shadows || [0.5, 0.5, 0.5], li = gr.lights || [0.5, 0.5, 0.5];
+      f[108] = sh[0]; f[109] = sh[1]; f[110] = sh[2]; f[111] = gr.shadowsAmount ?? 0;
+      f[112] = li[0]; f[113] = li[1]; f[114] = li[2]; f[115] = gr.lightsAmount ?? 0;
+      f[116] = gr.saturation ?? 0; f[117] = gr.contrast ?? 0; f[118] = gr.vignette ?? 0; f[119] = 1;
+    }
     const hz = this.haze;
     if (hz && hz.density > 0) {
       f[88] = hz.density; f[89] = hz.steps ?? 12;

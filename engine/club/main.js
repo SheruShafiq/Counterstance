@@ -4,7 +4,8 @@
 //   cd engine/club && cs-core.exe main.js [--upscaler=rr-quality] [--still] [--glow=stand-ins|bounce] [--air=0]
 // Fly with WASD and the mouse (shift fast, space and C up and down); --still keeps the game's camera, for pictures beside the game's
 // own (captures/game-<view>.png). --glow=bounce drops the lamps the game puts along its glowing strips and lets the strips light the
-// room themselves, by bounce rays. --air=0 clears the haze (the beams go), to compare, as the game's ?air=0.
+// room themselves, by bounce rays. --air=0 clears the haze (the beams go), to compare, as the game's ?air=0. --style shows the core's
+// stylized features: banded light on every lit surface, a rim on the figures, a grade (a demonstration; the look is the game's).
 import * as THREE from '../proof1/node_modules/three/build/three.webgpu.js';
 import { CoreRenderer } from '../core/js/three-bridge.js';
 import { coreSwitches, pollCoreInput } from '../core/js/controls.js';
@@ -25,6 +26,13 @@ const renderer = new CoreRenderer(THREE, core);
 renderer.toneMapping = 'game'; // the game's curve (js/webgpu/boot.js), its exposure and its bloom
 renderer.toneMappingExposure = club.renderer.exposure;
 renderer.bloom = { strength: club.renderer.bloom.strength, threshold: club.renderer.bloom.threshold };
+if (arg('style')) {
+  scene.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial) o.material.userData.core = { steps: 3, softness: 0.35, ...(o.isInstancedMesh && o.count > 50 ? { rim: [1, 0.85, 0.95], rimStrength: 1, rimBand: [0.62, 0.9] } : {}) }; });
+  renderer.grade = { shadows: [0.42, 0.4, 0.62], shadowsAmount: 0.5, lights: [0.62, 0.52, 0.45], lightsAmount: 0.35, saturation: 1.15, contrast: 1.08, vignette: 0.35 };
+}
+// the room's light, gathered where the game takes its light probe
+const env = club.renderer.env;
+if (env && env.probe) renderer.room = { at: env.probe, strength: env.probeK ?? 1 };
 // the haze: the game's box of air, centred on the place, from the floor up
 const air = club.renderer.haze;
 if (air && arg('air', '1') !== '0') {

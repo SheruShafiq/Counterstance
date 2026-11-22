@@ -20,7 +20,11 @@ struct Frame {
   haze_glow: vec4f,     // rgb = the light the haze gives everywhere (the room's average light, already times its density)
   haze_min: vec4f,      // xyz = the corners of the box of air
   haze_max: vec4f,
-  reserved: array<vec4f, 14>,
+  room_probe: vec4f,    // where the room's light is gathered (xyz) and how much of it lights surfaces (w; 0 = none)
+  grade_shadows: vec4f, // the colour grade: the shadows' tint (rgb) and how much (w)
+  grade_lights: vec4f,  //   the lights' tint (rgb) and how much (w)
+  grade_misc: vec4f,    //   saturation (0 = as it is), contrast (0 = as it is), vignette, on (w)
+  reserved: array<vec4f, 10>,
   // filled by the core, not the game: the projection with this frame's sub-pixel jitter (the scene only), last frame's
   // view-projection (for motion vectors), and the render and output sizes
   proj_jittered: mat4x4f,
@@ -32,6 +36,7 @@ struct Frame {
                  // y = ray-traced light: 0 off, 1 hard shadows, 2 soft shadows and bounce light (see shaders_rt.wgsl),
                  // z = 1 when bounce rays take up the light glowing surfaces give off,
                  // w = how many of the lights are spots (they come first in the light buffer; the haze gathers only them)
+  room: vec4f,   // the room's light, filled by the core: rgb = the radiance of the room around the probe, w = how much lights surfaces
 };
 // an object: where it is now and was last frame, its mesh and material, and its own colour (three.js's instance colour)
 // and the part of its texture it shows (offset xy, scale zw: a cell of an atlas)
@@ -52,6 +57,7 @@ struct Light { pos_range: vec4f, color_decay: vec4f, dir_cos: vec4f, cone: vec4f
 @group(1) @binding(1) var shadow_sampler: sampler_comparison;
 @group(2) @binding(0) var overlay_tex: texture_2d<f32>;
 @group(2) @binding(1) var overlay_sampler: sampler;
+@group(2) @binding(2) var normal_tex: texture_2d<f32>; // the lit pass: a material's picture at 0 (white without one), its normal map here
 @group(3) @binding(0) var hdr_tex: texture_2d<f32>;
 @group(3) @binding(1) var hdr_sampler: sampler;
 @group(3) @binding(2) var bloom_tex: texture_2d<f32>;
@@ -169,17 +175,70 @@ fn material_base(m: Material, uv: vec2f) -> vec3f {
   return m.color.rgb;
 }
 
-// What the lighting needs to know about a point on a surface, seen from `v`.
-struct Surface { pos: vec3f, n: vec3f, v: vec3f, diffuse: vec3f, f0: vec3f, roughness: f32 };
+// What the lighting needs to know about a point on a surface, seen from `v`; `steps` and `soft` are the stylized look's banded
+// light (0 steps: light as it falls).
+struct Surface { pos: vec3f, n: vec3f, v: vec3f, diffuse: vec3f, f0: vec3f, roughness: f32, steps: f32, soft: f32 };
 
 fn surface_at(pos: vec3f, n: vec3f, v: vec3f, base: vec3f, roughness: f32, metalness: f32) -> Surface {
-  return Surface(pos, n, v, base * (1.0 - metalness), mix(vec3f(0.04), base, metalness), roughness);
+  return Surface(pos, n, v, base * (1.0 - metalness), mix(vec3f(0.04), base, metalness), roughness, 0.0, 0.0);
+}
+
+// Light in bands, as a painter lays it: how much of a light a surface turned `x` towards it (0 to 1) takes, in `steps` flat
+// bands, their edges `soft` wide (0 hard, 1 a smooth ramp between them).
+fn band(x: f32, steps: f32, soft: f32) -> f32 {
+  let y = clamp(x, 0.0, 1.0) * steps;
+  let edge = smoothstep(0.5 - soft * 0.5, 0.5 + soft * 0.5 + 1e-4, fract(y));
+  return min((floor(y) + edge) / steps, 1.0);
 }
 
 // What a surface sends towards its viewer from one light: the irradiance arriving from direction l (any shadowing already in
-// it), through the diffuse and GGX specular lobes.
+// it), through the diffuse and GGX specular lobes; with banded light, the diffuse in bands.
 fn lit_by(s: Surface, l: vec3f, irradiance: vec3f) -> vec3f {
-  return irradiance * (s.diffuse / PI + brdf_ggx(l, s.v, s.n, s.f0, s.roughness));
+  var e = irradiance;
+  if (s.steps > 0.0) { let c = clamp(dot(s.n, l), 0.0, 1.0); e = irradiance * (band(c, s.steps, s.soft) / max(c, 1e-4)); }
+  return e * s.diffuse / PI + irradiance * brdf_ggx(l, s.v, s.n, s.f0, s.roughness);
+}
+
+// The room's light on a surface: the light bounced about the place, gathered at its probe (frame.room), as diffuse and as a soft
+// reflection. Where ray-traced bounce light runs, it is that instead.
+fn room_light(s: Surface) -> vec3f {
+  if (frame.room.w <= 0.0 || frame.rt.y > 1.5) { return vec3f(0.0); }
+  let nv = clamp(dot(s.n, s.v), 0.0, 1.0);
+  return frame.room.rgb * frame.room.w * (s.diffuse + env_brdf_approx2(s.f0, s.roughness * s.roughness, nv));
+}
+
+// The stylized look's rim: a crisp band of light at the outline (where the surface turns away from the eye), in the rim's colour
+// lit by the room around it (as the game's figures have it: js/webgpu/figure.js), fainter on what faces up.
+fn rim_light(m: Material, n: vec3f, v: vec3f) -> vec3f {
+  if (m.rim.w <= 0.0) { return vec3f(0.0); }
+  let edge = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+  let b = smoothstep(m.style.x, max(m.style.y, m.style.x + 1e-3), edge) * (1.0 - smoothstep(0.55, 0.95, n.y) * 0.6);
+  let room = frame.room.rgb; // (the room's radiance, whether or not it lights surfaces)
+  return b * m.rim.w * (room * m.rim.rgb * 1.8 + m.rim.rgb * m.spare.x * 0.06);
+}
+
+// A lit pixel's surface: its base colour (the material's, its picture's, its own colour) and its normal, bent by its normal map
+// (the surface's directions taken from how its position and texture coordinate change across the pixel: no tangents needed).
+// Called first in a lit pass: its texture reads and derivatives must come before anything branches.
+struct SurfaceIn { base: vec3f, n: vec3f };
+fn surface_in(in: VOut, m: Material, o: Object) -> SurfaceIn {
+  let pic = textureSample(overlay_tex, overlay_sampler, in.uv);
+  let nm = textureSample(normal_tex, overlay_sampler, in.uv).xyz * 2.0 - 1.0;
+  let dp1 = dpdx(in.world);
+  let dp2 = dpdy(in.world);
+  let duv1 = dpdx(in.uv);
+  let duv2 = dpdy(in.uv);
+  var n = normalize(in.normal);
+  if ((u32(m.params.w) & 256u) != 0u) {
+    let scale = select(1.0, m.emissive.w, m.emissive.w != 0.0);
+    let dp2p = cross(dp2, n);
+    let dp1p = cross(n, dp1);
+    let t = dp2p * duv1.x + dp1p * duv2.x;
+    let b = dp2p * duv1.y + dp1p * duv2.y;
+    let inv = inverseSqrt(max(max(dot(t, t), dot(b, b)), 1e-20));
+    n = normalize(mat3x3f(t * inv, b * inv, n) * vec3f(nm.xy * scale, nm.z));
+  }
+  return SurfaceIn(material_base(m, in.uv) * pic.rgb * tint_of(o), n);
 }
 
 // The sun's irradiance on a surface, before shadowing.
@@ -225,8 +284,13 @@ fn sky_light(s: Surface) -> vec3f {
 // lit pass uses it, and so does whatever a reflection or bounce ray hits (shaders_rt.wgsl), so a reflected thing is lit as it is
 // when seen directly.
 fn shade(world: vec3f, n: vec3f, v: vec3f, base: vec3f, roughness: f32, metalness: f32, receives_shadow: bool) -> vec3f {
-  let s = surface_at(world, n, v, base, roughness, metalness);
-  var c = vec3f(0.0);
+  return shade_styled(world, n, v, base, roughness, metalness, receives_shadow, vec2f(0.0));
+}
+fn shade_styled(world: vec3f, n: vec3f, v: vec3f, base: vec3f, roughness: f32, metalness: f32, receives_shadow: bool, steps: vec2f) -> vec3f {
+  var s = surface_at(world, n, v, base, roughness, metalness);
+  s.steps = steps.x;
+  s.soft = steps.y;
+  var c = room_light(s);
   if (frame.dir_dir.w > 0.5) {
     var shadow = 1.0;
     if (frame.dir_color.w > 0.5 && frame.misc.z > 0.5 && receives_shadow) { shadow = shadow_factor(world); }
@@ -260,10 +324,11 @@ fn motion_of(curr: vec4f, prev: vec4f) -> vec2f {
 @fragment fn fs_standard(in: VOut) -> StandardOut {
   let o = objects[in.inst];
   let m = materials[o.material];
-  let n = normalize(in.normal);
+  let si = surface_in(in, m, o);
+  let n = si.n;
   let v = normalize(frame.cam_pos_exposure.xyz - in.world);
   let tint = tint_of(o);
-  let color = shade(in.world, n, v, material_base(m, in.uv) * tint, m.params.x, m.params.y, (o.flags & 2u) != 0u) + m.emissive.rgb * tint;
+  let color = shade_styled(in.world, n, v, si.base, m.params.x, m.params.y, (o.flags & 2u) != 0u, m.style.zw) + m.emissive.rgb * tint + rim_light(m, n, v);
   return StandardOut(vec4f(fog(color, in.view_depth), m.color.a), motion_of(in.curr, in.prev));
 }
 
@@ -454,6 +519,24 @@ fn hdr_shoulder(c: vec3f, peak: f32) -> vec3f {
   return c * (mapped / m);
 }
 
+// The scene's colour grade, on the tone-mapped picture (0 to 1): saturation and contrast, a tint into the shadows and another into
+// the lights (as a colourist splits them), and a vignette.
+fn grade(c_in: vec3f, uv: vec2f) -> vec3f {
+  let g = frame.grade_misc;
+  if (g.w < 0.5) { return c_in; }
+  var c = c_in;
+  let l0 = dot(c, vec3f(0.2126, 0.7152, 0.0722));
+  if (g.x > 0.0) { c = max(vec3f(l0) + (c - vec3f(l0)) * g.x, vec3f(0.0)); }
+  if (g.y > 0.0) { c = clamp((c - 0.5) * g.y + 0.5, vec3f(0.0), vec3f(1.0)); }
+  let l = dot(c, vec3f(0.2126, 0.7152, 0.0722));
+  let sh = (1.0 - smoothstep(0.0, 0.55, l)) * frame.grade_shadows.w;
+  let hi = smoothstep(0.45, 1.0, l) * frame.grade_lights.w;
+  c = mix(c, c * frame.grade_shadows.rgb * 2.0, sh);
+  c = mix(c, c * frame.grade_lights.rgb * 2.0, hi);
+  if (g.z > 0.0) { c *= 1.0 - g.z * smoothstep(0.35, 0.95, length((uv - 0.5) * vec2f(1.2, 1.0)) * 1.4); }
+  return clamp(c, vec3f(0.0), vec3f(1.0));
+}
+
 @fragment fn fs_tonemap(in: FsOut) -> @location(0) vec4f {
   var c = textureSampleLevel(hdr_tex, hdr_sampler, in.uv, 0.0).rgb + haze_at(in.uv);
   // bloom's levels, gathered: each was added with weight one, so their mean share (three's bloom, 0.6 a level) times its strength
@@ -463,9 +546,9 @@ fn hdr_shoulder(c: vec3f, peak: f32) -> vec3f {
     return vec4f(hdr_shoulder(c * exposure, frame.output.z) * frame.output.y, 1.0);
   }
   let tone = frame.background_tonemap.w;
-  if (tone > 1.5) { return vec4f(tone_game(c, exposure), 1.0); }
-  if (tone > 0.5) { return vec4f(agx(c, exposure), 1.0); }
-  return vec4f(clamp(c * exposure, vec3f(0.0), vec3f(1.0)), 1.0);
+  if (tone > 1.5) { return vec4f(grade(tone_game(c, exposure), in.uv), 1.0); }
+  if (tone > 0.5) { return vec4f(grade(agx(c, exposure), in.uv), 1.0); }
+  return vec4f(grade(clamp(c * exposure, vec3f(0.0), vec3f(1.0)), in.uv), 1.0);
 }
 
 // ---- overlays: unlit quads drawn after tone mapping (the readout) ------------------------------------------------------------

@@ -21,8 +21,13 @@ function nodeTexture(node, seen = new Set()) {
 
 const smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
-export function adapt(r, { Light, Show }) {
+// The stylized features shown on the live game (?style=1): banded light on every lit surface and a grade. A demonstration of what the
+// core can do; the game's look is the game's to set (a material's userData.core, the renderer's grade).
+export const DEMO_STYLE = { steps: 3, softness: 0.35, grade: { shadows: [0.42, 0.4, 0.62], shadowsAmount: 0.5, lights: [0.62, 0.52, 0.45], lightsAmount: 0.35, saturation: 1.15, contrast: 1.08, vignette: 0.35 } };
+
+export function adapt(r, { Light, Show, style = null }) {
   const THREE = r.THREE;
+  const styled = (p) => { if (style && !p[26]) { p[26] = style.steps; p[27] = style.softness; } };
   r.uvRectAttributes.push('signRect'); // a sheet of signs: each instance its own cell of the sheet's canvas (light.js material)
   const texOf = new WeakMap(), kindOf = new WeakMap();
   const show = () => Show;
@@ -59,6 +64,7 @@ export function adapt(r, { Light, Show }) {
         p[24] = val('uBandLo', 0.64); p[25] = val('uBandHi', 0.9);
         p[16] = p[17] = p[18] = hit * white * 0.6;
         p[28] = white; // (the rim's scale: the camera's white)
+        styled(p);
         return 'live';
       }
       case 'sign': {
@@ -79,7 +85,7 @@ export function adapt(r, { Light, Show }) {
         p[16] = p[17] = p[18] = 1; // the glow per tile comes in each tile's colour (tint below)
         return;
       }
-      default: return;
+      default: if (m.isMeshStandardMaterial || m.isMeshStandardNodeMaterial || m.isMeshPhysicalMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial) styled(p); return;
     }
   };
 
@@ -99,6 +105,12 @@ export function adapt(r, { Light, Show }) {
     const ring = smooth(1.55, 1.2, d) * smooth(0.95, 1.2, d), A = U.A.value, B = U.B.value, Wc = U.ring.value, k = U.k.value, s = (g * 0.8 + 0.2) * pulse * 0.9;
     out.setRGB(((A.r * (1 - f) + B.r * f) * s + Wc.r * ring * 2.5) * k, ((A.g * (1 - f) + B.g * f) * s + Wc.g * ring * 2.5) * k, ((A.b * (1 - f) + B.b * f) * s + Wc.b * ring * 2.5) * k);
   }
+
+  // the place's light probe (light.js: where the room is seen from, how much its light counts) as the core's room light
+  r.roomOf = () => {
+    const env = Light.env;
+    return env && env.probe ? { at: env.probe, strength: env.probeK ?? 1 } : null;
+  };
 
   // the place's haze (light.js haze: a box of air, its density and its glow), as the core's
   r.hazeOf = () => {

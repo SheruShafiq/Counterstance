@@ -11,7 +11,8 @@ import { Light } from '/js/webgpu/light.js';
 import { Show } from '/js/webgpu/show.js';
 import { CoreRenderer } from '/engine/core/js/three-bridge.js';
 import init, { Core } from '/engine/core/pkg/cscore.js';
-import { adapt } from './adapter.js';
+import { adapt, DEMO_STYLE } from './adapter.js';
+const STYLE = /[?&]style=1/.test(location.search) ? DEMO_STYLE : null; // (?style=1: the core's stylized features on the game)
 
 const empty = new Float32Array(0);
 
@@ -80,7 +81,8 @@ class LiveRenderer extends CoreRenderer {
 const W = WGPU;
 W.renderer = function (canvas) {
   const r = new LiveRenderer(canvas);
-  adapt(r, { Light, Show });
+  adapt(r, { Light, Show, style: STYLE });
+  if (STYLE) r.grade = STYLE.grade;
   this.r = r;
   r.start().then((adapter) => { this.ready = true; this.backend = 'cs-core'; console.log('[core] the game on our engine core (WebAssembly, ' + adapter + ')'); },
     (e) => console.error('[core] the core did not start', e));
@@ -107,6 +109,7 @@ W.frame = function (R) {
   const r = R.renderer;
   r.bloom = { strength: R.bloom.enabled ? this.glow.strength.value : 0, threshold: this.glow.threshold.value };
   r.haze = r.hazeOf ? r.hazeOf() : null;
+  r.room = r.roomOf ? r.roomOf() : null;
   r.render(R.scene, R.camera);
   r.draw();
 };

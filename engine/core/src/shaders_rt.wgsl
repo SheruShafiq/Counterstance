@@ -262,26 +262,29 @@ struct Shaded { color: vec4f, diffuse_albedo: vec3f, specular_albedo: vec3f, nor
 fn shade_rt(in: VOut) -> Shaded {
   let o = objects[in.inst];
   let m = materials[o.material];
-  let n = normalize(in.normal);
+  let si = surface_in(in, m, o);
+  let n = si.n;
   let v = normalize(frame.cam_pos_exposure.xyz - in.world);
   let tint = tint_of(o);
-  let base = material_base(m, in.uv) * tint;
+  let base = si.base;
   let roughness = m.params.x;
   let metalness = m.params.y;
   let receives_shadow = (o.flags & 2u) != 0u;
   let pixel = vec2u(in.clip.xy);
-  let s = surface_at(in.world, n, v, base, roughness, metalness);
+  var s = surface_at(in.world, n, v, base, roughness, metalness);
+  s.steps = m.style.z;
+  s.soft = m.style.w;
   let nv = dot(n, v);
 
   var color: vec3f;
   if (frame.rt.y > 1.5) {
     color = direct_traced(s, receives_shadow, true, pixel) + bounce_light(s, pixel);
   } else if (frame.rt.y > 0.5) {
-    color = direct_traced(s, receives_shadow, false, pixel) + sky_light(s);
+    color = direct_traced(s, receives_shadow, false, pixel) + sky_light(s) + room_light(s);
   } else {
-    color = shade(in.world, n, v, base, roughness, metalness, receives_shadow);
+    color = shade_styled(in.world, n, v, base, roughness, metalness, receives_shadow, m.style.zw);
   }
-  color += m.emissive.rgb * tint;
+  color += m.emissive.rgb * tint + rim_light(m, n, v);
 
   var hit_distance = 0.0; // no reflection ray: the reflection moves with the surface
   let origin = in.world + n * LIFT;

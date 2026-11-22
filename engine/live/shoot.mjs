@@ -23,7 +23,7 @@ try {
     const said = [];
     page.on('console', (m) => { if (m.type() === 'error' || /\[core\]|\[gpu\]/.test(m.text())) said.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
     page.on('pageerror', (e) => said.push('pageerror: ' + e.message.slice(0, 300)));
-    await page.goto(`http://127.0.0.1:${port}/?gpu=1${which === 'core' ? '&core=1' : ''}`, { timeout: 120000 });
+    await page.goto(`http://127.0.0.1:${port}/?gpu=1${which === 'core' ? '&core=1' : ''}${which === 'core' && process.argv.includes('--style') ? '&style=1' : ''}`, { timeout: 120000 });
     await page.waitForFunction(() => typeof Game !== 'undefined' && typeof R !== 'undefined' && R.renderer && window.WGPU, null, { timeout: 120000 });
     if (process.argv.includes('--play')) {
       // the game's own loop, free running: the club for 8 s, each frame's time in R.render (the game's whole draw) and between frames
@@ -58,7 +58,7 @@ try {
       Object.assign(o, { scenePoint: pl, sceneSpot: sp, visibleLit: vis, camLayers: R.camera.layers.mask, f63: r.f32 && r.f32[63], frame: r.frame, target: !!r.target });
       return o;
     });
-    await page.screenshot({ path: path.join(out, `live-${which}-${view}.png`) });
+    await page.screenshot({ path: path.join(out, `live-${which}${which === 'core' && process.argv.includes('--style') ? '-style' : ''}-${view}.png`) });
     console.log(`${which}: ${JSON.stringify(info)}, the club and ${seconds} s run in ${ms} ms`);
     for (const l of said.slice(0, 12)) console.log('   ' + l);
     await page.close();

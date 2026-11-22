@@ -41,7 +41,10 @@ pub const LIGHT_FLOATS: usize = 16;
 /// What the shaders see: the whole header, then the jittered projection, last frame's view-projection, the sizes, the output mode
 /// and the ray-tracing settings.
 const HEADER_UNIFORM: usize = 160;
-const UNIFORM_FLOATS: usize = HEADER_UNIFORM + 16 + 16 + 4 + 4 + 4;
+const UNIFORM_FLOATS: usize = HEADER_UNIFORM + 16 + 16 + 4 + 4 + 4 + 4;
+/// What share of the light falling about a room comes back off its surfaces, for the room's light (a dim, painted room's walls,
+/// floor and crowd: about a fifth, which matches what the game's light probe sees in the club).
+const ROOM_ALBEDO: f32 = 0.2;
 const SHADOW_SIZE: u32 = 2048;
 const HDR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
@@ -145,6 +148,7 @@ fn instance_transform(m: &[f32; 16]) -> [f32; 12] {
 
 struct Texture {
     tex: wgpu::Texture,
+    view: wgpu::TextureView,
     bind: wgpu::BindGroup,
     width: u32,
     height: u32,
@@ -338,6 +342,12 @@ pub struct Renderer {
     materials_dirty: bool,
     textures: Vec<Texture>,
     white: usize,
+    /// A flat normal map (one texel facing straight out), bound where a material has none.
+    flat_normal: usize,
+    /// The lit pass's material pictures (group 2: a picture and a normal map), one bind group for each pair in use.
+    mat_bgl: wgpu::BindGroupLayout,
+    mat_bgs: HashMap<(u32, u32), wgpu::BindGroup>,
+    sampler_repeat: wgpu::Sampler,
     header: Vec<f32>,
     lights: Vec<f32>,
     uniform: Vec<f32>,
@@ -474,7 +484,10 @@ impl Renderer {
         };
         let layout = |groups: &[Option<&wgpu::BindGroupLayout>]| device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: groups, immediate_size: 0 });
         let l_shadow = layout(&[Some(&scene_bgl)]);
-        let l_standard = layout(&[Some(&scene_bgl), Some(&shadow_bgl)]);
+        // group 2 of the lit pass: a material's picture, its sampler (repeating), its normal map
+        let mat_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("material maps"), entries: &[float_tex(0), filtering(1), float_tex(2)] });
+        let sampler_repeat = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("repeat"), address_mode_u: wgpu::AddressMode::Repeat, address_mode_v: wgpu::AddressMode::Repeat, mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
+        let l_standard = layout(&[Some(&scene_bgl), Some(&shadow_bgl), Some(&mat_bgl)]);
         let l_overlay = layout(&[Some(&scene_bgl), None, Some(&tex_bgl)]);
         let l_bloom = layout(&[Some(&scene_bgl), None, None, Some(&tex_bgl)]);
         let l_bloom_first = layout(&[Some(&scene_bgl), None, None, Some(&bloom_first_bgl)]);
@@ -534,6 +547,7 @@ impl Renderer {
         let timer = device.features().contains(wgpu::Features::TIMESTAMP_QUERY).then(|| GpuTimer::new(&device, &queue));
         let mut r = Renderer {
             timer, last_gpu: None, rt, rt_enabled: rt_available, rt_light: rt_available, rt_raw: false, emissive_bounce: true, shadow_bgl, sampler_compare,
+            flat_normal: 0, mat_bgl, mat_bgs: HashMap::new(), sampler_repeat,
             device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, guides: false, reset: true, frame_index: 0, jitter: [0.0, 0.0],
             frame_buf, objects_buf, objects_cap, materials_buf, materials_cap, lights_buf, lights_cap,
             scene_bgl, tex_bgl, tonemap_bgl, depth_bgl, bloom_first_bgl, scene_bg, shadow_bg, targets, shadow_view, sampler_linear, sampler_bilinear,
@@ -543,6 +557,7 @@ impl Renderer {
             prev_models: HashMap::new(), next_models: HashMap::new(), prev_view_proj: None, last_cpu_ms: 0.0,
         };
         r.white = r.create_texture(1, 1, &[255, 255, 255, 255], false) as usize;
+        r.flat_normal = r.create_texture(1, 1, &[128, 128, 255, 255], false) as usize;
         r
     }
 
@@ -785,7 +800,7 @@ impl Renderer {
                 wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.sampler_linear) },
             ],
         });
-        self.textures.push(Texture { tex, bind, width, height });
+        self.textures.push(Texture { tex, view, bind, width, height });
         let id = (self.textures.len() - 1) as u32;
         self.update_texture(id, data);
         id
@@ -826,6 +841,49 @@ impl Renderer {
     }
 
     /// The texture an object's material shows (white when it has none).
+    /// A lit object's pictures: its material's picture and normal map (texture ids; the white one and the flat one without).
+    fn maps_of(&self, o: &Object) -> (u32, u32) {
+        let Some(p) = self.material(o) else { return (self.white as u32, self.flat_normal as u32) };
+        let flags = p[7] as u32;
+        let ok = |id: f32| (id as usize) < self.textures.len();
+        let map = if flags & 32 != 0 && ok(p[14]) { p[14] as u32 } else { self.white as u32 };
+        let normal = if flags & 256 != 0 && ok(p[15]) { p[15] as u32 } else { self.flat_normal as u32 };
+        (map, normal)
+    }
+
+    /// The bind group for a pair of pictures, made the first time it is drawn.
+    fn mat_bg(&mut self, key: (u32, u32)) {
+        if self.mat_bgs.contains_key(&key) { return; }
+        let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("material maps"),
+            layout: &self.mat_bgl,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&self.textures[key.0 as usize].view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.sampler_repeat) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&self.textures[key.1 as usize].view) },
+            ],
+        });
+        self.mat_bgs.insert(key, bg);
+    }
+
+    /// The room's light at its probe (header [104..108)): every lamp's and spot's light falling there, a share of it coming back off
+    /// the room's surfaces as an even glow (a spot counts for the share of the room its cone covers). Radiance, in the scene's units.
+    fn room_radiance(&self) -> [f32; 3] {
+        let h = &self.header;
+        if h[107] <= 0.0 { return [0.0; 3]; }
+        let p = [h[104], h[105], h[106]];
+        let mut e = [0f32; 3];
+        for l in self.lights.chunks_exact(LIGHT_FLOATS) {
+            let d2 = ((l[0] - p[0]).powi(2) + (l[1] - p[1]).powi(2) + (l[2] - p[2]).powi(2)).max(1.0);
+            let d = d2.sqrt();
+            let mut k = 1.0 / d.powf(l[7].max(0.0)).max(0.01);
+            if l[3] > 0.0 { let w = (1.0 - (d / l[3]).powi(4)).clamp(0.0, 1.0); k *= w * w; }
+            if l[14] > 0.5 { k *= ((1.0 - l[11]) * 0.5).clamp(0.0, 1.0); } // (a spot: its cone's share of all round)
+            for c in 0..3 { e[c] += l[4 + c] * k; }
+        }
+        e.map(|x| x * ROOM_ALBEDO / std::f32::consts::PI)
+    }
+
     fn texture_of(&self, o: &Object) -> &Texture {
         let tex = self.material(o).filter(|p| (p[7] as u32) & 32 != 0).map(|p| p[14] as usize).unwrap_or(self.white);
         self.textures.get(tex).unwrap_or(&self.textures[self.white])
@@ -978,7 +1036,9 @@ impl Renderer {
         // order: lit objects grouped by mesh, then shadow casters grouped by mesh, then see-through ones from far to near, then the
         // readout by render order
         let mut lit: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == LIT).collect();
-        lit.sort_by_key(|o| o.mesh);
+        lit.sort_by_key(|o| (o.mesh, self.maps_of(o)));
+        let lit_maps: Vec<(u32, u32)> = lit.iter().map(|o| self.maps_of(o)).collect();
+        for &key in &lit_maps { self.mat_bg(key); }
         let casters: Vec<Object> = lit.iter().copied().filter(|o| o.flags & 1 != 0).collect();
         let eye = [self.header[48], self.header[49], self.header[50]];
         let far = |o: &Object| (o.model[12] - eye[0]).powi(2) + (o.model[13] - eye[1]).powi(2) + (o.model[14] - eye[2]).powi(2);
@@ -1049,7 +1109,9 @@ impl Renderer {
         // the frame number, kept within what a float holds exactly, what ray-traced light does, and whether glowing surfaces light by bounce
         self.frame_index = (self.frame_index + 1) & 0xFF_FFFF;
         let light = match self.light() { Light::Soft => 2.0, Light::Hard => 1.0, _ => 0.0 };
-        self.uniform[HEADER_UNIFORM + 40..].copy_from_slice(&[self.frame_index as f32, light, if self.emissive_bounce { 1.0 } else { 0.0 }, n_spots as f32]);
+        self.uniform[HEADER_UNIFORM + 40..HEADER_UNIFORM + 44].copy_from_slice(&[self.frame_index as f32, light, if self.emissive_bounce { 1.0 } else { 0.0 }, n_spots as f32]);
+        let room = self.room_radiance();
+        self.uniform[HEADER_UNIFORM + 44..].copy_from_slice(&[room[0], room[1], room[2], self.header[107].max(0.0)]);
         self.prev_view_proj = Some(view_proj);
         self.queue.write_buffer(&self.frame_buf, 0, bytemuck::cast_slice(&self.uniform));
 
@@ -1134,11 +1196,19 @@ impl Renderer {
             pass.set_pipeline(guided.unwrap_or(&self.p_standard));
             pass.set_bind_group(0, &self.scene_bg, &[]);
             pass.set_bind_group(1, &self.shadow_bg, &[]);
-            for (mesh, a, b) in runs(0, n_lit) {
-                let Some(m) = self.meshes.get(mesh as usize) else { continue };
-                pass.set_vertex_buffer(0, m.vbuf.slice(..));
-                pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
-                pass.draw_indexed(0..m.index_count, 0, a..b);
+            // runs of one mesh and one pair of pictures
+            let mut i = 0;
+            while i < n_lit {
+                let (mesh, maps) = (sorted[i].0, lit_maps[i]);
+                let mut j = i + 1;
+                while j < n_lit && sorted[j].0 == mesh && lit_maps[j] == maps { j += 1; }
+                if let (Some(m), Some(bg)) = (self.meshes.get(mesh as usize), self.mat_bgs.get(&maps)) {
+                    pass.set_bind_group(2, bg, &[]);
+                    pass.set_vertex_buffer(0, m.vbuf.slice(..));
+                    pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
+                    pass.draw_indexed(0..m.index_count, 0, i as u32..j as u32);
+                }
+                i = j;
             }
         }
         if n_see > 0 {
