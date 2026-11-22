@@ -71,7 +71,13 @@ export const WGPU = {
     const hazeLayer = new T.Layers(); hazeLayer.disableAll(); hazeLayer.enable(Light.HAZE_LAYER);
     const haze = pass(R.scene, R.camera, { depthBuffer: false, samples: 0 }); haze.setLayers(hazeLayer); haze.setResolutionScale(0.25); this.hazePass = haze; this.hazeLayers = hazeLayer;
     this.sceneDepth = scene.getTextureNode('depth');
-    lit = lit.add(gaussianBlur(haze.getTextureNode(), 1, 3).rgb);
+    // Only finite light goes on: a NaN or an infinity in one pixel (a surface's maths gone wrong somewhere) is spread by the blur and the
+    // bloom over the whole frame, as black. Windows' GPUs drop a NaN at the min() below; a Mac's keep it: the club was all black on the
+    // user's Mac, 2026-11-22, and drew on a PC. Tested on the bits, as an x != x test can be folded away by the shader compiler.
+    const { floatBitsToUint, uint, select, float } = TSL;
+    const finite = (x) => floatBitsToUint(x).bitAnd(uint(0x7f800000)).notEqual(uint(0x7f800000));
+    const clean = TSL.Fn(([c]) => TSL.vec3(select(finite(c.r), c.r, float(0)), select(finite(c.g), c.g, float(0)), select(finite(c.b), c.b, float(0))).max(0));
+    lit = clean(lit).add(clean(gaussianBlur(haze.getTextureNode(), 1, 3).rgb));
     lit = lit.min(6e4); // (nothing past what a half-float holds goes on to the bloom, which would spread it as black)
     const glow = bloom(lit, 0.45, 0.45, 1);
     // The tone curve keeps a light's colour. Film's curve (ACES, the old renderer's) takes each channel up it on its own, so a bright
