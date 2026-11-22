@@ -10,7 +10,7 @@
 const SURFACE = { // roughness, metalness: what the palette's surfaces are made of
   // (nothing glossier than 0.15: a near-mirror under a spot made a highlight past what a half-float holds, and its bloom spread it as black)
   stone: [0.8, 0], pave: [0.55, 0], cream: [0.7, 0], dark: [0.5, 0], ice: [0.15, 0], pane: [0.15, 0], glass: [0.15, 0],
-  metal: [0.36, 0.85], copper: [0.32, 1],
+  metal: [0.36, 0.85], copper: [0.32, 1], leaf: [0.75, 0],
 };
 const GLOW = { amber: 1, dim: 0.3, blue: 1, rose: 1, white: 1.3, red: 1 }; // the palette's emitters, as a share of a lit tube
 // (what the camera sees of a lit tube or strip and a backlit sign, cd/m²: real ones are brighter, but a camera set for the room
@@ -46,6 +46,12 @@ export const Light = {
     // of the room's average light the haze shows everywhere (the rest of its light is where beams pass)
     default: { indoor: false, ev: 1.5, ambient: 0.3, spotLux: 60, washLux: 4, glowLux: 6, signLux: 1.5, stripCd: 4, haze: 0.08, air: 0, airGlow: 0.12, shadows: 4, probe: [0, 2.5, 0], probeK: 1, surface: {} },
     club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 170, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.075, airGlow: 0.045, airH: 14, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
+    // Pluto's daylight under the town's glass (the design, call 2: the wedding night falls in Pluto's day): a black sky, the Sun a
+    // dazzling point low in the south-west, about 80 lux at Pluto's distance, ~55 through the domes' vacuum-gap glazing; faint, sharp
+    // shadows. sun: [lux, its bearing in the place's frame (x, z toward it), its elevation in degrees]. The places' frames differ (the
+    // chapel faces south down +z, the Long Streets run south down -z), so the bearing is each place's own. No air glow outside: too thin
+    chapel: { indoor: false, ev: 3.4, ambient: 0.35, spotLux: 40, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, -4], probeK: 0.6, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [-0.7, 0.7], 14], stars: true },
+    approach: { indoor: false, ev: 3.2, ambient: 0.3, spotLux: 45, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, 200], probeK: 0.5, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [0.7, -0.7], 14], stars: true },
   },
   ev: 2, env: null, lights: [], HAZE_LAYER: 10,
   // what reads as white to the camera (1.2 x 2^EV nits), for materials that give off light in the camera's terms (figure.js)
@@ -98,12 +104,13 @@ export const Light = {
     Show.place(this.heads, L, screens);
     this.strips(TA, env, G);
     this.haze(L, env, G);
+    this.sky(env, G);
     // the room's own light: an indoor place has no sky, no moon; what bounces about it is a little even light in the look's colour (a
     // club's darks are coloured, never a neutral black), until real bounce light
     for (const it of Lit.items) {
       if (!(it.o.isHemisphereLight || it.o.isDirectionalLight) || !R.scene) continue;
       if (it.wgpuBase === undefined) { it.wgpuBase = it.base; if (it.o.isHemisphereLight) it.wgpuCols = [it.o.color.clone(), it.o.groundColor.clone()]; }
-      it.base = it.o.isHemisphereLight ? env.ambient : env.indoor ? 0 : it.wgpuBase;
+      it.base = it.o.isHemisphereLight ? env.ambient : env.indoor || env.sun ? 0 : it.wgpuBase; // (a place with a real sun has no other)
       if (it.o.isHemisphereLight) { if (env.indoor) { it.o.color.copy(unit(new THREE.Color(lk.fill[0]))); it.o.groundColor.copy(unit(new THREE.Color(lk.fill[1]))).multiplyScalar(0.35); } else { it.o.color.copy(it.wgpuCols[0]); it.o.groundColor.copy(it.wgpuCols[1]); } }
     }
     for (const e of this.lights) e.base = e.light.intensity;
@@ -158,6 +165,28 @@ export const Light = {
     G.add(box); this.air = { density, air, box };
   },
 
+  // A place under Pluto's sky: the Sun as a directional light in lux, its shadow a box that follows the player (Light.frame), and the
+  // sky itself: black, thick with stars (no air to wash them out), the Sun a small white point, far past the fog
+  sky(env, G) {
+    const THREE = window.THREE; this.sun = null; this.stars = null; if (!env.sun || /[?&]sky=0/.test(location.search)) return; // (?sky=0: none, to compare)
+    const [lux, [bx, bz], el] = env.sun, e = el * Math.PI / 180, h = Math.hypot(bx, bz) || 1, d = new THREE.Vector3(bx / h * Math.cos(e), Math.sin(e), bz / h * Math.cos(e));
+    const s = new THREE.DirectionalLight(lightColor('#fff4e8'), lux); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -0.0003; s.shadow.normalBias = 0.03;
+    const c = s.shadow.camera; c.left = c.bottom = -45; c.right = c.top = 45; c.near = 1; c.far = 400; G.add(s, s.target); this.sun = { light: s, dir: d };
+    this.lights.push({ light: s }); s.userData.sun = true;
+    if (env.stars) {
+      const n = 2600, pos = new Float32Array(n * 3), col = new Float32Array(n * 3); let k = 0; const rnd = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); };
+      for (let i = 0; i < n; i++) { const u = rnd(i, 1) * 2 - 1, a = rnd(i, 2) * TAU, r = Math.sqrt(1 - u * u), y = Math.abs(u) * 0.98 + 0.02, b = 0.25 + 3.5 * rnd(i, 3) ** 6; pos.set([Math.cos(a) * r * 900, y * 900, Math.sin(a) * r * 900], i * 3); const w = rnd(i, 4); col.set([b * (0.85 + 0.15 * w), b * 0.92, b * (1.1 - 0.2 * w)], i * 3); k++; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false }); m.color.setScalar(1.2 * 2 ** env.ev * 0.5);
+      const st = new THREE.Points(g, m); st.frustumCulled = false; st.renderOrder = -2; G.add(st); this.stars = st;
+      // the Sun: a point, not a disc (at Pluto it is 1/40 the width it is from Earth, a star too bright to look at): just over white,
+      // so it reads as the brightest thing in the sky without its glow flooding the frame (a disc far past white did)
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3));
+      const sm = new THREE.PointsMaterial({ size: 5, sizeAttenuation: false, fog: false, depthWrite: false }); sm.color.set('#fff6ea').multiplyScalar(1.2 * 2 ** env.ev * 1.15);
+      const sp = new THREE.Points(sg, sm); sp.position.copy(d).multiplyScalar(880); sp.frustumCulled = false; sp.visible = !/[?&]sun=0/.test(location.search); G.add(sp); this.sunDisc = sp; // (?sun=0: no disc, to compare)
+    }
+  },
+
   // a backlit sign lights what is in front of it
   sign(h, env, G) {
     const THREE = window.THREE, n = [Math.sin(h.yaw || 0), Math.cos(h.yaw || 0)];
@@ -168,6 +197,7 @@ export const Light = {
   material(key, old, TA, env) {
     const THREE = window.THREE, { texture, attribute, uv, frontFacing, vec2, select, saturation } = window.TSL;
     if (key === 'pool') return null; // the painted pools of light: real light lands there now
+    if (key === 'vglass') return new THREE.MeshStandardNodeMaterial({ color: TA.colors[key], roughness: 0.06, metalness: 0, transparent: true, opacity: 0.1, depthWrite: false }); // (the domes' and vaults' vacuum-gap glazing: the sky through it, the place's lights in it)
     if (key === 'lumen') return Show.floorMaterial(this.look); // a dance floor's glass, lit from below by the show
     if (key === 'screen') return Show.screenMaterial(this.look); // an LED wall: the show's picture
     if (key.startsWith('sign')) { // a sign: its canvas, lit from behind; a sheet of signs reads its own cell (signRect), either face
@@ -199,6 +229,7 @@ export const Light = {
 
   // each frame: a broken fixture goes dark; the camera's exposure; bloom from what is brighter than white
   frame(R, W) {
+    if (this.sun) { const { light: s, dir } = this.sun, c = R.camera, f = c.getWorldDirection(this.sunF || (this.sunF = new window.THREE.Vector3())), x = c.position.x + f.x * 30, z = c.position.z + f.z * 30; s.target.position.set(x, 0, z); s.position.set(x + dir.x * 200, dir.y * 200, z + dir.z * 200); /* (its shadow's box where the camera looks) */ if (this.stars) { this.stars.position.set(R.camera.position.x, 0, R.camera.position.z); this.sunDisc.position.copy(dir).multiplyScalar(880).add(this.stars.position); } }
     // (taken again a second and a half on: a pipeline made off the thread draws its object a frame or two late, boot.js, and the first
     // take would keep that object missing from the room's reflections for good)
     if (this.probeDue && this.env) { this.probeDue = false; this.probe(R); this.probeAgain = performance.now() + 1500; }

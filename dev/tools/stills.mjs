@@ -20,21 +20,37 @@ const VIEWS = {
     booth: [[-21.5, 1.8, -13], [-28, 0.7, -20]],   // a booth by the west wall, its table and lamp   // the bar from the dance floor: its glass, the wash bay, the vehicle door and its painted name   // the player on the dance floor, from close by (a view's third part: where they stand)
   },
 };
+VIEWS.chapel = {
+  doors: [[-2.5, 2.4, -15.5], [0, 3, 30]],          // from the chapel's doors, onto the square: the fountain, the trees, the gate ahead
+  square: [[-24, 6, 34], [0, 6, -30]],              // from by the gate, back to the founders' hall and its antennas under the dome's net
+  overview: [[40, 30, 50], [0, 6, -10]],
+};
+VIEWS.approach = {
+  start: [[1, 1.7, 246], [0, 4, 180]],              // the first step into the Long Streets
+  roofs: [[-9.5, 18.8, 150], [5, 15, 100]],         // on the west roofs, toward frame 1's bridge
+  frame: [[2, 1.7, 20], [0, 6, -40]],               // at frame 2, down the second half
+  club: [[0, 1.7, -205], [0, 4, -251]],             // the plaza and the club's door
+};
+const only = (args.find((a) => a.startsWith('--views=')) || '').slice(8);
+if (only) for (const v of Object.keys(VIEWS[place] || {})) if (!only.split(',').includes(v)) delete VIEWS[place][v]; // (--views=a,b: only those)
 const views = VIEWS[place] || { overview: [[18, 17, 30], [0, 2, -10]] };
+const clock = args.includes('--clock') ? +args[args.indexOf('--clock') + 1] : 0;
 const extra = (args.find((a) => a.startsWith('--q=')) || '').slice(4); // (--q=a=1&b=2: more switches on the page's address)
 const query = gpu ? '?gpu=1' + (args.includes('--ssr') ? '&ssr=1' : '') + (extra ? '&' + extra : '') : '';
 
 const H = await open({ path: '/' + query, w: 1600, h: 900, gpu: true });
 try {
   await H.page.evaluate(async () => { await import('/dev/drive.js'); });
-  await H.page.evaluate(async (place) => {
+  await H.page.evaluate(async ([place, clock]) => { // (--clock N: the story's place at that time, not Explore's)
     if (window.WGPU) await new Promise((ok) => { const t0 = performance.now(), t = () => (WGPU.ready || performance.now() - t0 > 15000 ? ok() : __realTimeout(t, 50)); t(); });
-    Campaign.start(null, place); const render = R.render; R.render = () => {}; __run(3); R.render = render;
-  }, place);
+    if (clock) Campaign.start({ v: 1, place, stage: 0, clock, explore: false, serial: 1 }); else Campaign.start(null, place); const render = R.render; R.render = () => {}; __run(3); R.render = render;
+  }, [place, clock]);
+  await H.page.evaluate(async () => { __run(0.25); if (window.WGPU) await WGPU.still(R); }); // (a frame thrown away: the first one drawn on WebGPU came out white)
   let first = true;
   for (const [view, [pos, look, stand]] of Object.entries(views)) {
-    const r = await H.page.evaluate(async ([pos, look, measure, stand]) => {
+    const r = await H.page.evaluate(async ([pos, look, measure, stand, noActors]) => {
       if (stand) { Player.x = stand[0]; Player.z = stand[1]; Player.vx = Player.vz = 0; if (stand[2] !== undefined) Player.yaw = Math.atan2(pos[0] - stand[0], pos[2] - stand[1]) + stand[2]; __run(0.5); } // (stand[2]: turned that much from facing the camera)
+      if (noActors) R.actors.visible = false; // (--noactors: the place alone)
       __cam(pos, look); __run(0.25);
       const png = window.WGPU ? await WGPU.still(R) : R.renderer.domElement.toDataURL('image/png');
       let cost = null;
@@ -45,7 +61,7 @@ try {
         cost = { cpuMs: +t[30].toFixed(2), frameMs: +g[15].toFixed(2), renderer: window.WGPU ? 'webgpu (' + WGPU.backend + ')' : 'webgl' };
       }
       return { png, cost };
-    }, [pos, look, first, stand || null]);
+    }, [pos, look, first, stand || null, args.includes('--noactors')]);
     fs.writeFileSync(`${SHOTS}/${name}-${view}.png`, Buffer.from(r.png.split(',')[1], 'base64'));
     console.log(`${SHOTS}/${name}-${view}.png`); if (r.cost) console.log('cost', JSON.stringify(r.cost));
     first = false;

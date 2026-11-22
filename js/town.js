@@ -2,6 +2,9 @@
 // The user, 2026-10-02: "DESTRUCTIBLE, REACTIVE, FUN ENVOIRNMENT!"
 'use strict';
 
+// The places built from their plans (js/plans/: Chapel Square and the Long Streets, 2026-11-22) stand behind a switch until the user has
+// played them: ?gpu=1 or ?places=1. Without it, the old ones (what main serves)
+const PLANNED_PLACES = typeof location !== 'undefined' && /[?&](gpu|places)=1/.test(location.search);
 const TownStructure = {
   nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0, fxAt: -1, fxLeft: 0, soundAt: {}, fallBudget: 0,
   get active() { return World.layout && World.layout.kind === 'campaign'; },
@@ -54,7 +57,7 @@ const TownStructure = {
     if(scale>0){FX.dust(p.x,p.y,p.z,Math.round(5*scale),{speed:4,size:[.25,.6],life:[.3,.7],color:'#aaa59a'});FX.chips(p.x,p.y,p.z,{n:Math.round(4*scale),speed:[3,7],size:[.07,.16]});}
     Cam.addTrauma(.07/(1+Math.hypot(p.x-Player.x,p.z-Player.z)*.05));
   },
-  material(n) { return n.mat==='glass'||n.mat==='ice'?'glass':['metal','copper','amber','blue','rose','white','dim'].includes(n.mat)?'metal':'stone'; },
+  material(n) { return n.mat==='glass'||n.mat==='vglass'||n.mat==='ice'?'glass':['metal','copper','amber','blue','rose','white','dim'].includes(n.mat)?'metal':'stone'; },
   sound(name,x,z,gap=.075) {
     if(Time.real<(this.soundAt[name]??-1))return;
     this.soundAt[name]=Time.real+gap; Sound.say(name,{pan:panOf(x,z)});
@@ -181,7 +184,7 @@ const TownStructure = {
 
 const TownArt = {
   mats:[], textures:[], clocks:[], blinkers:[], batches:null, light:{value:1.2}, night:{value:0}, wet:{value:0}, edge:{value:0}, lights:[],
-  colors:{stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',red:'#ff4434',pane:'#6f9aa6',pool:'#b48a6b',lumen:'#1d2630',screen:'#0c0f14'},
+  colors:{leaf:'#3c5e40',vglass:'#4d7488',stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',red:'#ff4434',pane:'#6f9aa6',pool:'#b48a6b',lumen:'#1d2630',screen:'#0c0f14'},
   clear() {
     const owned=new Set(this.mats);
     if(World.G)World.G.traverse(o=>{if(o.isInstancedMesh && owned.has(o.material))o.dispose();});
@@ -195,6 +198,7 @@ const TownArt = {
     // Directional face shading and fine material joints survive at gameplay distance. No screen grain.
     if(!glow) {m.onBeforeCompile=s=>{s.uniforms.townLit=Lit.u;s.uniforms.townLight=this.light;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 townP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec4 tp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntp=instanceMatrix*tp;\n#endif\ntownP=(modelMatrix*tp).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 townP; uniform float townLit; uniform float townLight;').replace('#include <color_fragment>',`#include <color_fragment>\nfloat joint=smoothstep(.97,.996,fract(townP.y*.5)); diffuseColor.rgb*=1.-joint*.12;`).replace('#include <opaque_fragment>','outgoingLight *= townLit * townLight;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=> 'tombaugh-readable';}
     if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.uniforms.townNight=this.night;s.uniforms.townWet=this.wet;s.uniforms.townFlashP={value:LightRig.flashPos};s.uniforms.townFlashC={value:TownLook.flash};s.uniforms.townEdge=this.edge;s.uniforms.townFloorC={value:TownLook.floorC};s.uniforms.townWallC={value:TownLook.wallC};s.uniforms.townGP={value:TownLook.gP};s.uniforms.townGQ={value:TownLook.gQ};s.uniforms.townGA={value:TownLook.gA};s.uniforms.townGB={value:TownLook.gB};s.uniforms.townFloorK=TownLook.floorK;s.uniforms.townArt=TownLook.art;s.uniforms.townFeet={value:TownLook.feet};s.uniforms.townShadeTex=TownShade.u.tex;s.uniforms.townShadeM=TownShade.u.M;s.uniforms.townShadeI=TownShade.u.i;s.vertexShader=s.vertexShader.replace('varying vec3 townP;','varying vec3 townP; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; varying float townFl; attribute float townHide;').replace('townP=(modelMatrix*tp).xyz;','townP=(modelMatrix*tp).xyz; townL=transformed; townLN=objectNormal; townS=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz)); townH=vec4(mod(townHide,2.),mod(floor(townHide*.5),2.),mod(floor(townHide*.25),2.),mod(floor(townHide*.125),2.)); townFl=step(15.5,townHide);\n#ifdef USE_INSTANCING\ntownS*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif');s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[32]; uniform vec3 townColors[32]; uniform sampler2D townShadeTex; uniform mat4 townShadeM; uniform int townShadeI; uniform float townNight; uniform float townWet; uniform vec3 townFlashP; uniform vec3 townFlashC; uniform float townEdge; uniform vec3 townFloorC; uniform vec3 townWallC; uniform vec4 townGP; uniform vec4 townGQ; uniform vec3 townGA; uniform vec3 townGB; uniform float townFloorK; uniform float townArt; uniform vec4 townFeet[8]; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; varying float townFl;\n'+TownLook.EDGE).replace('outgoingLight *= townLit * townLight;',TownLook.glsl);};}
+    if(key==='vglass'){m.transparent=true;m.opacity=.16;m.depthWrite=false;} // (the domes' and vaults' glazing: you see the sky through it)
     this.mats.push(m); return m;
   },
   box(x,y,z,w,h,d,mat='stone',solid=true,opts={}) {return TownStructure.add([x,y,z,w,h,d],mat,'box',solid,opts);},
@@ -326,21 +330,21 @@ const TownArt = {
       }
     }}
     const bed=new THREE.Mesh(new THREE.BoxGeometry(w,1,d),this.palette.dark);bed.position.y=-6.5;G.add(bed);
-    for(let z=-d/2+6;z<d/2;z+=12)for(const x of [-9,9]) {this.box(x,.025,z,.07,.04,6,'dim',false);this.box(x,-2,z,1,1,2,'copper',true,{hp:2});}
+    if(!Plan.owns(L))for(let z=-d/2+6;z<d/2;z+=12)for(const x of [-9,9]) {this.box(x,.025,z,.07,.04,6,'dim',false);this.box(x,-2,z,1,1,2,'copper',true,{hp:2});}
     yield;
     // (the chapters to come's places, CS-029, HQ 2026-10-29: each its own builder in the night look, lit by its own practicals; localhost first)
-    const own=this.NIGHT.includes(L.id);
+    const own=this.NIGHT.includes(L.id),planned=Plan.owns(L); // (planned: a place whose plan is the whole of it, js/plan.js, gets none of the town's generic fill)
     // (a street lamp beside a front to run hangs on that front instead, grazing it: on its post 1.7 m off the wall its pool washed the whole
     // front flat and warm, the most light of any piece in the Long Streets; HQ 2026-11-02)
     const front=(x,z)=>L.id==='approach'&&this.MOVES.find(([fz,k,sd])=>k==='front'&&sd*x>0&&Math.abs(z-fz)<=12);
-    if(!own&&!['club','works','home','port'].includes(L.id))for(let z=-d/2+10;z<d/2;z+=23)for(const x of [-11,11]){const c=(Math.round(z)%2)?'amber':'blue',f=front(x,z);if(f)this.wallLamp(f[2]*13.25,clamp(z,f[0]-8.5,f[0]+8.5),f[2],c);else this.lamp(x,z,5.4,c);}
+    if(!own&&!planned&&!['club','works','home','port'].includes(L.id))for(let z=-d/2+10;z<d/2;z+=23)for(const x of [-11,11]){const c=(Math.round(z)%2)?'amber':'blue',f=front(x,z);if(f)this.wallLamp(f[2]*13.25,clamp(z,f[0]-8.5,f[0]+8.5),f[2],c);else this.lamp(x,z,5.4,c);}
     {const r=this[own?L.id+'Night':L.id](G,L);if(r&&typeof r.next==='function')yield* r;} // (the NIGHT list's places: their own night builders)
     yield;
-    if(!['club','works','home','port'].includes(L.id))this.skyline(w,d);
+    if(!planned&&!['club','works','home','port'].includes(L.id))this.skyline(w,d);
     yield;
     // (the seams, docs/SEAMLESS.md, the first hour's card: a place joined to the next by a connector built into both, A's copy at its exit and
     // B's ending at its start; before furnish, which keeps the town's props off them)
-    this.exitGate(L);this.seamA=this.seamOut(L)?this.connector(L.seamOut,L.exit[0],L.exit[1],0,'a'):null;if(this.seamA){const [ox,oz]=this.seamA.out;this.box(ox,2,oz+.25,3.4,4,.3,'dark',true,{hp:99});}this.seamB=L.seamIn?this.connector(L.seamIn,...(L.seamAt||L.start),0,'b'):null;yield* this.furnishSteps(L);
+    if(!(Plan.applies(L)&&Plan.applies(L).gate===false))this.exitGate(L);this.seamA=this.seamOut(L)?this.connector(L.seamOut,L.exit[0],L.exit[1],0,'a'):null;if(this.seamA){const [ox,oz]=this.seamA.out;this.box(ox,2,oz+.25,3.4,4,.3,'dark',true,{hp:99});}this.seamB=L.seamIn?this.connector(L.seamIn,...(L.seamAt||L.start),0,'b'):null;yield* this.furnishSteps(L);
     yield;
     // Foundations matter too. Removing the paving under a support can bring its structure down.
     for(const n of TownStructure.nodes)if((n.solid || n.ramp) && !(n.supports&&n.supports.length) && n.b.y0>=-.01 && n.b.y0<.6){
@@ -427,7 +431,10 @@ const TownArt = {
   windows(n,day) {const c=document.createElement('canvas');c.width=64*n;c.height=32;const g=c.getContext('2d');g.fillStyle='#000000';g.fillRect(0,0,c.width,32);for(let i=0;i<n;i++){const x=i*64+5;if(day)for(let y=3;y<29;y+=4){g.fillStyle='#ffffff';g.fillRect(x,y,54,3);}else{g.fillStyle='#0d1014';g.fillRect(x,3,54,26);g.fillStyle='#ffc070';g.fillRect(x+2,10+(i*7)%9,50,2);}}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);return t;},
   // what the story lane's Chapter 7 stands on: the altar, the priest behind it (facing the door, +z), the door, the aisle's x; the pews'
   // sleepers [x, y, z, ry, 'sit'|'lie'] (the sheltered, asleep: sitting slumped facing the altar, a few lying along the walls); the break-ins
-  CHAPEL:{altar:[-21,12],priest:[-21,10.4,0],door:[-21,41],aisle:-21,breaks:['west','east','roof']},
+  // (the founders' hall since 2026-11-22, js/plans/chapel.js: its aisle on x 0, its doors at z -17 opening south onto the square; dz: how far
+  // it stands from where the old chapel stood, for what was set down in that one's frame; w: its width)
+  CHAPEL:PLANNED_PLACES?{altar:[0,-46],priest:[0,-47.6,0],door:[0,-17],aisle:0,dz:-58,w:14,outYaw:.12,breaks:['west','east','roof']} // (outYaw: the way the doors' spot faces, onto the square)
+    :{altar:[-21,12],priest:[-21,10.4,0],door:[-21,41],aisle:-21,dz:0,w:20,outYaw:1.9,breaks:['west','east','roof']}, // (the old chapel's)
   // the town lunging in (the Storyboard: "breaking through the walls and the ceiling"): one of breaks, or all; the panels hold until then
   // (nothing touches this house till he calls the town), and go the way any wall goes (TownStructure.apply, synced)
   chapelBreak(k=null,power=12) {
@@ -436,11 +443,14 @@ const TownArt = {
   },
   chapelSleepers() {
     const out=[],x=this.CHAPEL.aisle;
-    for(let zz=16;zz<39;zz+=4)for(const side of [-1,1])for(const dx of [-2.2,0,2.2]){if(((zz*7+dx*3+side*5)%5+5)%5===4)continue;out.push([x+side*5+dx,.45,zz-.05,Math.PI,'sit']);}
-    for(const [sx,zz] of [[-1,15],[1,19],[-1,27],[1,31],[-1,35],[1,37]])out.push([x+sx*8.6,0,zz,sx>0?Math.PI/2:-Math.PI/2,'lie']);
+    const C=this.CHAPEL,k=C.w/20,dz=C.dz;for(let zz=16;zz<39;zz+=4)for(const side of [-1,1])for(const dx of [-2.2,0,2.2]){if(((zz*7+dx*3+side*5)%5+5)%5===4)continue;out.push([x+(side*5+dx)*k,.45,zz-.05+dz,Math.PI,'sit']);}
+    for(const [sx,zz] of [[-1,15],[1,19],[-1,27],[1,31],[-1,35],[1,37]])out.push([x+sx*(C.w/2-1.4),0,zz+dz,sx>0?Math.PI/2:-Math.PI/2,'lie']);
     return out;
   },
-  chapel(G,L) {
+  // Chapel Square is built from its plan (js/plans/chapel.js: the founders' hall, designed 2026-11-22), every day of it; behind the switch
+  // (PLANNED_PLACES) until the user has played it, the old square otherwise
+  *chapel(G,L) { if(PLANNED_PLACES){yield* Plan.steps(PLANS.chapel,this,G,L);return;} this.chapelOld(G,L); },
+  chapelOld(G,L) {
     // Wedding chapel: warm nave, repeated ribs, open doors and an antenna bell tower, beneath the industrial Heart.
     const x=-21,z=24;const roof=[],late=this.chapelLate(),hold=this.chapelHold={west:[],east:[],roof:[]},keep=late?{hold:true}:{};
     for(const side of [-1,1])for(let zz=12;zz<=39;zz+=4.5){const n=this.box(x+side*10,4.5,zz,.55,9,4.4,'cream',true,keep);if(late&&(zz===25.5||zz===30))hold[side<0?'west':'east'].push(n);this.attached(n,x+side*9.7,5.2,zz,.08,late?3.4:4.3,late?.35:2.2,'amber');if(side>0){const w=this.attached(n,x+side*10.31,5.2,zz,.06,3.4,.35,'amber');this.box(x+side*10.31,6.9,zz,.06,.25,.25,'amber',false,{supports:[n],hp:1,rx:Math.PI/4});this.glowAt(x+side*(late?11.8:11.2),5,zz,late?2.4:4.2,'#ffb066',w);}} // (the east wall's slits onto the square, each a pool of light on the wall that falls off: HQ 2026-10-29, the first thing a New Game shows)
@@ -484,6 +494,7 @@ const TownArt = {
   },
   // (a generator, so a place built ahead yields inside it: its towers and signs were one 60-90 ms step, docs/SEAMLESS.md stage 1b)
   *approach(G,L) {
+    {const P=Plan.applies(L);if(P){yield* Plan.steps(P,this,G,L);return;}} // (the wedding night's street is built from its plan, js/plans/approach.js; its other days stand on this one until they're designed)
     // The Long Streets made long (the user, 2026-10-30, FB-1173: "The long streets aren't long at all"; HQ: "a real walk of several hundred
     // metres to the club, the amber signs leading you on, the street's life along it"): the street as it was in the middle (Day 2's evening
     // market is laid out on it, z -14 to 45), and on past both its ends: shopfronts lit and named, bridges overhead, and over the street the
@@ -702,7 +713,7 @@ const TownArt = {
     this.furnished=[];World.index(); // (the place's boxes indexed before the floor is read: the lookups saw the last place's)
     const [w,d]=L.size,clear=L.clear||[],hash=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};
     const busy=(x,z,r)=>{let hit=false;TownStructure.near(x,z,r+1,(n)=>{if(hit||n.ground||n.mat==='pool'||n.b.y0>2.6||n.b.y1<.15)return;const dx=Math.max(n.b.x0-x,0,x-n.b.x1),dz=Math.max(n.b.z0-z,0,z-n.b.z1);if(dx*dx+dz*dz<r*r)hit=true;});return hit;};
-    const props=this.kit();
+    const props=this.kit();if(Plan.owns(L)){this.moveClear=null;return;} // (a planned place's things are its plan's)
     // the floor you can walk: flooded from the start on a 1.5 m grid (ground at street level, nothing solid at body height), so nothing lands
     // behind a wall or outside the room
     const S=1.5,nx=Math.floor(w/S),nz=Math.floor(d/S),cx=(i)=>-w/2+(i+.5)*S,cz=(j)=>-d/2+(j+.5)*S,ok=new Uint8Array(nx*nz),seen=new Uint8Array(nx*nz),q=[];

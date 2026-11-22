@@ -11,19 +11,19 @@
 
 const TOWN_LINES = {
   chapel: [
-    { at: [-5.6, 33.4], A: ['The benches are heated. That\'s most of my faith, honestly.', 'Third service this week. Six of us. He preached like it was full.', 'Go on, the club\'s that way. I won\'t tell him.'],
+    { at: PLANNED_PLACES ? [30.8, -5.6] : [-5.6, 33.4], A: ['The benches are heated. That\'s most of my faith, honestly.', 'Third service this week. Six of us. He preached like it was full.', 'Go on, the club\'s that way. I won\'t tell him.'],
       B: ['They lit candles for the club. Thirty-one. Wax, in this century.', 'He read every name out. Took eleven minutes. Nobody left.'] },
-    { at: [-4.5, 32.6], A: ['She comes for the benches. I come for her.', 'I switched my overlay off in there once. It\'s just a room. Nice room.', 'Don\'t tell her I said that.'],
+    { at: PLANNED_PLACES ? [31.9, -6.4] : [-4.5, 32.6], A: ['She comes for the benches. I come for her.', 'I switched my overlay off in there once. It\'s just a room. Nice room.', 'Don\'t tell her I said that.'],
       B: ['My sister\'s boy was there. He\'s in a pod with new lungs.', 'He wants his old ones back. Says the new ones feel borrowed.'] },
-    { at: [-6.4, 26.7], A: ['Gate\'s five years out. It\'s been five years out since I was ten.', 'Someone pinned up "LOST: DOG". Who has a dog on Pluto?', 'It\'s my dog. Don\'t laugh.'],
+    { at: PLANNED_PLACES ? [-5, 40] : [-6.4, 26.7], A: ['Gate\'s five years out. It\'s been five years out since I was ten.', 'Someone pinned up "LOST: DOG". Who has a dog on Pluto?', 'It\'s my dog. Don\'t laugh.'],
       B: ['Board\'s full of names today. Someone keeps pinning up faces.', 'The feed took the list down. The board didn\'t.'] },
-    { at: [1.6, -3.2], A: ['My overlay paints this square as a cathedral. You\'re in concrete? Brave.', 'I turned mine off once. The Heart looked smaller. I put it back on.'],
+    { at: PLANNED_PLACES ? [2.4, 4.4] : [1.6, -3.2], A: ['My overlay paints this square as a cathedral. You\'re in concrete? Brave.', 'I turned mine off once. The Heart looked smaller. I put it back on.'],
       B: ['I keep the overlay on now. All the time.', 'Everything\'s fine under the paint. I checked. Twice.'] },
-    { at: [12, 10], A: ['Unplugged since Tuesday. Stairs are so long.', 'Did long division by hand today. Took an hour. Best hour of my week.'],
+    { at: PLANNED_PLACES ? [14, 38] : [12, 10], A: ['Unplugged since Tuesday. Stairs are so long.', 'Did long division by hand today. Took an hour. Best hour of my week.'],
       B: ['Plugged back in this morning. I timed the feed. Eleven minutes behind.'] },
-    { at: [12.8, 11], A: ['He\'s unplugged, so I do his maths. That\'s marriage now.', 'He asked me what nine times seven was. Twice.'],
+    { at: PLANNED_PLACES ? [14.8, 39] : [12.8, 11], A: ['He\'s unplugged, so I do his maths. That\'s marriage now.', 'He asked me what nine times seven was. Twice.'],
       B: ['We were going to go to that club. He wanted to sleep instead.', 'He\'s very smug about sleeping.'] },
-    { at: [-6, -20], A: ['Pod\'s late. Pods are never late. So I\'m walking it. Me. Walking.', 'Eleven floors, no lift. My suit says I\'m fine. My knees disagree.'],
+    { at: PLANNED_PLACES ? [-20, 30] : [-6, -20], A: ['Pod\'s late. Pods are never late. So I\'m walking it. Me. Walking.', 'Eleven floors, no lift. My suit says I\'m fine. My knees disagree.'],
       B: ['Half the Ring didn\'t open today. Nobody\'s ordering anything.', 'Flowers, mostly. All to the Lower Ring.'] },
   ],
   approach: [

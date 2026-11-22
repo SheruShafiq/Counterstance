@@ -22,7 +22,7 @@ const Streamer = {
       [W, 'floorY', -6], [W, 'floorSolid', true], [W, 'arenaNight', false],
       [A, 'G', null], [A, 'L', null], [A, 'palette', () => ({})], [A, 'sources', () => []], [A, 'sourceColors', () => []], [A, 'mats', () => []], [A, 'textures', () => []],
       [A, 'clocks', () => []], [A, 'lights', () => []], [A, 'blinkers', () => []], [A, 'minute', -1], [A, 'chapelHold', null], [A, 'gateAt', null], [A, 'furnished', () => []],
-      [A, 'moveClear', null], [A, 'day1Street', false], [A, 'seamA', null], [A, 'seamB', null],
+      [A, 'moveClear', null], [A, 'planMoves', null], [A, 'day1Street', false], [A, 'seamA', null], [A, 'seamB', null],
       [S, 'nodes', () => []], [S, 'grid', () => new Map()], [S, 'pending', () => []], [S, 'dirty', () => new Set()], [S, 'stamp', 0], [S, 'fxAt', -1], [S, 'fxLeft', 0],
       [S, 'soundAt', () => ({})], [S, 'fallBudget', 0],
       [TownHaze, 'list', () => []], [TownHaze, 'meshes', () => []], [TownFolk, 'spots', () => []], [TownFolk, 'list', () => []],

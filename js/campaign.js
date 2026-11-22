@@ -4,7 +4,7 @@
 'use strict';
 
 const TOMBAUGH = [
-  { id: 'chapel', name: 'Chapel Square', chapter: 'THE CLUB', kind: 'campaign', size: [90, 120], start: [0, 39], exit: [0, -48], gateStyle: 'gate', next: 'approach', note: 'Leave the square for the lower ring.', clock: 86220 },
+  { id: 'chapel', name: 'Chapel Square', chapter: 'THE CLUB', kind: 'campaign', size: PLANNED_PLACES ? [120, 120] : [90, 120], start: PLANNED_PLACES ? [1.5, -12] : [0, 39], exit: PLANNED_PLACES ? [0, 46] : [0, -48], gateStyle: 'gate', next: 'approach', note: 'Leave the square for the lower ring.', clock: 86220 },
   { id: 'approach', name: 'The Long Streets', chapter: 'THE CLUB', kind: 'campaign', size: [66, 520], start: [0, 250], exit: [0, -250], clear: [[-6.5, 6.5, -20, 50]], gateStyle: 'shutter', seamOut: 'vestibule', seamDay1: true, seamClock: [87120, 87360], next: 'club', note: 'The club is at the far end of the street.', clock: 86400 },
   { id: 'club', name: 'The Club', chapter: 'THE CLUB', kind: 'campaign', size: [62, 90], start: [0, 34], exit: [0, -37], gate: [0, -33.1], gateH: 3.1, gateW: 7, gateStyle: 'door', seamIn: 'vestibule', seamAt: [0, 41.65], clear: [[-14, 14, -31, 28]], next: 'home', note: 'The bar is at the back, past the dance floor.', clock: 87360 },
   { id: 'home', name: 'Home & the Garage', chapter: 'MORNING', kind: 'campaign', size: [64, 90], start: [0, 33], exit: [0, -35], next: 'yard', note: 'Their workbench, their home, and the jar for two seats.', clock: 108120 },
@@ -25,7 +25,7 @@ TOMBAUGH.push({ id: 'roof', name: 'The Roof', chapter: 'THE CLOCK', kind: 'campa
 // the wedding night's clock on the walk (HQ, 2026-11-04, docs/FIRSTHOUR.md: it sat at 23:57 the whole way and jumped to 00:16 at the club's
 // door): it moves with how far you've come, not with wall time: [the place's start z, its exit z, the time at its exit]. Lingering costs
 // nothing; walking fast brings nothing early (the club's own 00:16 and the wave at 00:17 are the club's)
-const CLUB_WALK_CLOCK = { chapel: [39, -48, 86340], approach: [250, -250, 87120] };
+const CLUB_WALK_CLOCK = { chapel: PLANNED_PLACES ? [-12, 46, 86340] : [39, -48, 86340], approach: [250, -250, 87120] };
 const CLUB_WALK_LINES = [[215, 'VEE: How long do you think until that gate is built?'], [95, 'CLYDE: They keep saying five years.'], [-25, 'VEE: You reckon we could honeymoon on Mars someday?'], [-170, "CLYDE: On Mars? We could honeymoon anywhere. That's the whole point of it."], [-175, "CLYDE: Well. After the jar's full."]];
 
 const Campaign = {

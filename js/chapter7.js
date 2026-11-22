@@ -119,7 +119,7 @@ const Chapter7 = {
   horde(S, dt) {
     const f = S.f; if (Net.guest_ || f.wave >= CH7.WAVE || S.T - f.turnT < 2) return; const alive = Enemies.list.filter((e) => e.alive && e.ch7).length; if (alive >= CH7.CAP || S.T < f.next) return; f.next = S.T + 0.45;
     const V = this.vee() || Player, w = S.sleepers.filter((q) => q.risen && !q.gone).sort((p, q) => Math.hypot(p.x - V.x, p.z - V.z) - Math.hypot(q.x - V.x, q.z - V.z))[0]; if (w) { this.join(S, w); f.next = S.T + 0.3; return; } // (the risen first, nearest her)
-    const C = TownArt.CHAPEL, at = [[C.aisle - 9, 26], [C.aisle + 9, 26], [C.aisle, 30]][f.wave % 3], x = at[0] + crand(-1.5, 1.5), z = at[1] + crand(-5, 5);
+    const C = TownArt.CHAPEL, in_ = C.w / 2 - 1, at = [[C.aisle - in_, 26 + C.dz], [C.aisle + in_, 26 + C.dz], [C.aisle, 30 + C.dz]][f.wave % 3], x = at[0] + crand(-1.5, 1.5), z = at[1] + crand(-5, 5);
     const e = Enemies.spawn(['ronin', 'dancer', 'brute', 'ronin'][f.wave % 4], x, z, { spawn: 'none', leash: World.area }); f.wave++; if (e) { e.ch7 = true; e.cooldown = 0.4; if (e.fig && e.fig.eye) e.fig.eye.material.color.set('#58bfff'); }
   },
   // the first that comes for her: dark, a bright set of sparks round her, and his body beside her; the oath armed
@@ -160,7 +160,7 @@ const Chapter7 = {
   // bright points (Road's own way); built a few dozen a frame so the turn doesn't hitch; gone at the push back
   massStart(S) {
     if (S.mass) return; const C = TownArt.CHAPEL, x0 = C.aisle, q = []; let i = 0; const h = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-    for (const [xa, xb, za, zb, tx, tz] of [[x0 - 24, x0 - 12, 12, 38, x0 - 9, 26], [x0 + 12, x0 + 24, 12, 38, x0 + 9, 26], [x0 - 9, x0 + 9, 46, 60, x0, C.door[1]]])
+    for (const [xa, xb, za, zb, tx, tz] of [[x0 - 24, x0 - 12, 12 + C.dz, 38 + C.dz, x0 - 9, 26 + C.dz], [x0 + 12, x0 + 24, 12 + C.dz, 38 + C.dz, x0 + 9, 26 + C.dz], [x0 - 9, x0 + 9, 46 + C.dz, 60 + C.dz, x0, C.door[1]]])
       for (let k = 0; k < CH7.MASS / 3; k++, i++) { const x = xa + (xb - xa) * h(i, 1), z = za + (zb - za) * h(i, 2); if (World.solidAt(x, 1, z)) continue; q.push({ x, z, tx, tz, i }); }
     S.mass = { q, list: [], eyes: null, n: q.length };
     const n = q.length, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3).fill(-999); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));

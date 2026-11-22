@@ -257,7 +257,7 @@ Object.assign(TownLife, {
   GROUPS: {
     // 23:57, Chapel Square (the Storyboard: "the guests who stayed out late"): a smoker under the lanterns' first string, a family heading
     // home under the last; the pair at the flower stall made a pair talking (town.js's own spots, tagged at build)
-    chapel: [['smoker', -5.6, 6.8, Math.PI / 2], ['family', 5.6, -13.2, Math.PI]],
+    chapel: PLANNED_PLACES ? [['smoker', -19.6, 1.5, -Math.PI / 2], ['family', 7, 27, 0]] : [['smoker', -5.6, 6.8, Math.PI / 2], ['family', 5.6, -13.2, Math.PI]], // (round Chapel Square's trees and on toward its gate since the founders' hall, 2026-11-22)
     // the Long Streets from Day 2's morning (Day 1 stays "Nearly empty", FB-1228): two talking by a stall's light, a smoker at another's
     // edge, a family walking the street
     approach: [['talk', -9.6, 121.5, Math.PI / 2], ['smoker', 12.3, -64.6, -Math.PI / 2], ['family', -2.4, 30, Math.PI, [-2.4, -60]]],
@@ -280,7 +280,7 @@ Object.assign(TownLife, {
 { const c0 = TownArt.chapel; TownArt.chapel = function (G, L) { const r = c0.apply(this, arguments); if (this.variant(L) !== 'late') TownLife.groups('chapel'); return r; }; }
 { const b0 = TownFolk.build; TownFolk.build = function () { if (typeof Day2 === 'undefined') return b0.apply(this, arguments);
   const tb = Day2.townBody, S = this.spots; Day2.townBody = function (kind, x, z, yaw, seed) { const sp = S[seed - 3]; return tb.call(this, kind, x, z, yaw, sp && sp.pick ? TownLife.pick(sp, seed) : seed); };
-  for (const sp of S) if (Campaign.place === 'chapel' && !sp.scene && (Math.hypot(sp.x + 5.6, sp.z - 33.4) < 0.3 || Math.hypot(sp.x + 4.5, sp.z - 32.6) < 0.3)) sp.scene = sp.x < -5 ? 'talk' : 'listen';
+  for (const sp of S) if (Campaign.place === 'chapel' && !sp.scene && (PLANNED_PLACES ? (Math.hypot(sp.x - 30.8, sp.z + 5.6) < 0.3 || Math.hypot(sp.x - 31.9, sp.z + 6.4) < 0.3) : (Math.hypot(sp.x + 5.6, sp.z - 33.4) < 0.3 || Math.hypot(sp.x + 4.5, sp.z - 32.6) < 0.3))) sp.scene = PLANNED_PLACES ? (sp.x < 31.4 ? 'talk' : 'listen') : (sp.x < -5 ? 'talk' : 'listen'); // (the pair by the shut stalls)
   try { return b0.apply(this, arguments); } finally { Day2.townBody = tb; } }; }
 // their arms: the busker's strum, the buyer's and the seller's hands while they talk, the waving arm (till it's put right), the cook stirring
 TownScenes.POSES = {

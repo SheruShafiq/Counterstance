@@ -301,7 +301,7 @@ const Cycle = {
     if (!Net.guest_ && Net.connected && Partner.here && !S.told && this.trip) { S.told = true; this.send({ a: 'story' }); this.send({ a: 'route', id: this.trip.id, leg: this.trip.leg }); } // (a stand-in linked after the route went out: told once)
     if (this.storyKids) for (const k of this.storyKids) { k.update(dt); if (this.bike) k.face(this.bike.x, this.bike.z, dt, 0.6); } // (their heads follow the bike past: still, not idle)
     { const b = this.bike, w = S.way; if (b && w) S.u = clamp01(((b.x - w[0]) * (w[2] - w[0]) + (b.z - w[1]) * (w[3] - w[1])) / ((w[2] - w[0]) ** 2 + (w[3] - w[1]) ** 2 || 1)); } // (how far along the leg: the beats sit on the road, not the clock)
-    if (S.leg === 'chapel') FX.keyLight(-21, 5.2, 26, 0.9, '#ffc890'); // "Its windows are lit. Nothing around it is broken."
+    if (S.leg === 'chapel') { const C = TownArt.CHAPEL; FX.keyLight(C.aisle, 5.2, 26 + C.dz, 0.9, '#ffc890'); } // "Its windows are lit. Nothing around it is broken."
     // the chapel's beat (the story lane, 2026-10-31): no line; with the chapel in view ahead the bike eases off for 3.5 s (the driver's throttle
     // capped at 60%, never the camera turned: rule 5), the beat's last image
     if (S.leg === 'chapel' && (S.u > 0.04 || S.legT > 0.8) && !S.said.chapel) { S.said.chapel = true; S.ease = 3.5; } this.ease = (S.ease = Math.max(0, S.ease - dt)) > 0 ? 0.6 : 1;
@@ -377,7 +377,7 @@ const CYCLE_ROUTES = {
     legs: ['approach', 'chapel', 'ring'],
     place: {
       approach: { rev: true, bar: [[-3, -170, 4], [3.2, -90, 4], [-3.4, 70, 4], [3, 150, 4], [-2.8, 215, 4]], ramp: [[0, -10, 4, 8, 1.6, '+z']] },
-      chapel: { bar: [[-13, 24, 4], [13, 12, 5], [-4.5, -21, 5]], ramp: [] }, // (the last off the middle: the square's posts at x ±7 left no way round a centred one)
+      get chapel() { return PLANNED_PLACES ? { bar: [[9, -4, 4], [-10, 22, 5], [5, 33, 4]], ramp: [] } : { bar: [[-13, 24, 4], [13, 12, 5], [-4.5, -21, 5]], ramp: [] }; }, // (read when used: this file loads before town.js, where the switch is) // (round the fountain and between the trees, from the chapel's doors to the gate: the founders' hall, 2026-11-22)
       ring: { bar: [[-6, 44, 6], [6, 18, 6], [-5, -12, 6], [5.5, -42, 6]], ramp: [] },
     },
   },
@@ -385,7 +385,7 @@ const CYCLE_ROUTES = {
     legs: ['home', 'chapel', 'line'],
     place: {
       home: { bar: [], ramp: [] }, // (out of the garage: the yard's own walls are the turns)
-      chapel: { bar: [[-13, 24, 4], [13, 12, 5], [0, -21, 6]], ramp: [[0, 2, 4, 7, 1.4, '-z']] },
+      get chapel() { return PLANNED_PLACES ? { bar: [[9, -4, 4], [-10, 22, 5], [0, 36, 6]], ramp: [[-8, 30, 4, 7, 1.4, '+z']] } : { bar: [[-13, 24, 4], [13, 12, 5], [0, -21, 6]], ramp: [[0, 2, 4, 7, 1.4, '-z']] }; },
       line: { bar: [], ramp: [[0, 47, 4, 8, 1.8, '-z'], [4, -10, 4, 8, 1.6, '-z']] }, // (the line has its own: barricades staggered across the avenue, the checkpoint's gate at z 36)
     },
     get start() { return { place: 'home', at: TOMBAUGH.find((d) => d.id === 'home').start }; },

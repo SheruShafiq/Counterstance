@@ -236,7 +236,7 @@ const MOVE_PIECE_ROW = { awning: 'grapple', gantry: 'grapple', front: 'jump', es
 // "still coming up to one of its pieces", so it goes once you're past (a row like the charged jump's has no when of its own)
 NightWalk.near = function (P, id) {
   if (Game.mode !== 'campaign' || Campaign.explore || Campaign.place !== 'approach' || typeof TownArt === 'undefined' || !TownArt.MOVES) return false;
-  return TownArt.MOVES.some(([z, k, sd]) => MOVE_PIECE_ROW[k] === id && P.z <= z + 16 && P.z >= z - 4 && sd * P.x >= -4); // (coming up to it: from the middle of the street or its own side)
+  return (TownArt.planMoves || TownArt.MOVES).some(([z, k, sd]) => MOVE_PIECE_ROW[k] === id && P.z <= z + 16 && P.z >= z - 4 && sd * P.x >= -4); // (coming up to it: from the middle of the street or its own side)
 };
 NightWalk.teach = function () { if (this.taught || typeof Teach === 'undefined') return; this.taught = true; const p0 = Teach.pick, rows = {}; Teach.pick = function (P) {
   if (!this.fight) for (const id of ['grapple', 'jump', 'chargedJump', 'slide']) {

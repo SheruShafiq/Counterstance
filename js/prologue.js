@@ -21,7 +21,7 @@
 // 1.2 m backs hid everyone, the parents too), turned to the aisle to watch them pass; the back rows left empty (23:41, a small wedding late
 // at night, the rest out on the square)
 const WED_GUESTS = [['pair', -4.2, 18, 401], ['family', 5, 18, 431], ['family', -5.2, 26, 461], ['pair', 3.6, 26, 491], ['pair', -3.4, 30, 521], ['family', 5, 30, 551]];
-const wedGuests = (X, fn) => { for (const [k, dx, z, seed] of WED_GUESTS) fn(Cast.group(k, X + dx, z, Math.PI + (dx < 0 ? -0.55 : 0.55), { seed, wear: 'best' })); };
+const wedGuests = (X, fn) => { for (const [k, dx, z, seed] of WED_GUESTS) fn(Cast.group(k, X + dx, z + TownArt.CHAPEL.dz, Math.PI + (dx < 0 ? -0.55 : 0.55), { seed, wear: 'best' })); };
 // the looks those groups will ask for, without a body: Cast.group's own seed picks, recorded through a stand-in Cast.person
 const wedLooks = () => { const out = [], p0 = Cast.person; Cast.person = (who, x, z, yaw, o) => { out.push([who, o]); return { draw() {} }; }; try { wedGuests(-21, () => {}); } finally { Cast.person = p0; } return out; };
 const AHEAD_AGE = { vending: 'child', robot: 'teen', walk: 'adult', proposal: 'adult', wedding: 'adult' };
@@ -228,7 +228,7 @@ class Extra {
 // ── the overlay: the date stamped like a log line, the implant's boot log, a prompt, a line of dialogue, the fade ──────────────────────
 // where the game takes them at the chapel doors (Prologue.finish, doors()): you, the stand-in beside you (NightWalk's 0.9, 0.6), facing the square
 // (in co-op the guest's own is the spot beside: the host's on the doors' spot, the two never on one)
-const WED_OUT = { me: [-19.5, 44.5], other: [-18.6, 45.1], yaw: 1.9, F() { return new V3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }, mine() { return Net.connected && Net.guest_ ? this.other : this.me; } };
+const WED_OUT = { get me() { const C = TownArt.CHAPEL; return [C.aisle + 1.5, C.door[1] + 3.5]; }, get other() { const C = TownArt.CHAPEL; return [C.aisle + 2.4, C.door[1] + 4.1]; }, get yaw() { return TownArt.CHAPEL.outYaw; }, F() { return new V3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }, mine() { return Net.connected && Net.guest_ ? this.other : this.me; } };
 const ProUI = {
   el: null,
   make() {
@@ -1161,39 +1161,39 @@ const MEMORIES = [
   { id: 'wedding', place: 'chapel', fadeIn: 700, tail: 0.01, song: 'lullaby_adult', clock: DAY(23, 41),
     stamp: () => '7755-04-26 23:41:02 · THE CHAPEL',
     enter(M, Pro) {
-      const f = M.f, he = Pro.hero === 'clyde', X = -21;
+      const f = M.f, he = Pro.hero === 'clyde', X = TownArt.CHAPEL.aisle, D = TownArt.CHAPEL.dz, P1 = TownArt.CHAPEL.w > 16 ? 5 : 4.4, P2 = TownArt.CHAPEL.w > 16 ? 6.2 : 5.5; // (the chapel's frame: js/town.js TownArt.CHAPEL)
       // (they start 9.2 m down the aisle, at 29.3, not 38.5: the walk out to the doors' spot takes the 6.2 s, so its last steps are the song's last
       // notes; HQ's D, 2026-11-08, the seamless lane: "its last notes are the chapel doors", Storyboard.md)
-      f.clyde = Pro.kid(M, 'clyde', 'adult', { x: X - 0.45, z: 29.3, yaw: Math.PI, world: true }); f.vee = Pro.kid(M, 'vee', 'adult', { x: X + 0.45, z: 29.3, yaw: Math.PI, world: true });
+      f.clyde = Pro.kid(M, 'clyde', 'adult', { x: X - 0.45, z: 29.3 + D, yaw: Math.PI, world: true }); f.vee = Pro.kid(M, 'vee', 'adult', { x: X + 0.45, z: 29.3 + D, yaw: Math.PI, world: true });
       M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde; f.phase = 'aisle'; f.line = -1;
-      f.priest = Pro.extra(M, 'priest', { x: X, z: 13.7, yaw: 0, rim: '#f2e6d0' }); f.priest.hold(PD({ hdP: 8, rR: 0.3, aR: 30, yR: -0.25, rL: 0.3, aL: -30, yL: -0.25 }));
-      for (const [x, z, b, rim] of [[X - 5, 22, 'clyde.mom', '#ffd9c0'], [X - 6.2, 22, 'clyde.dad', '#cfe0ff'], [X + 5, 22, 'vee.mom', '#ffc8d0'], [X + 6.2, 22, 'vee.dad', '#d8f0e0']]) { const p = Pro.extra(M, b, { x, z, yaw: Math.PI + (x < X ? -0.45 : 0.45), rim, wear: 'best' }); p.hold(PD({ hdP: 6, rR: 0.3, aR: 30, yR: -0.25, rL: 0.3, aL: -30, yL: -0.25 })); } // their parents in the front pews, standing with everyone, hands folded
+      f.priest = Pro.extra(M, 'priest', { x: X, z: 13.7 + D, yaw: 0, rim: '#f2e6d0' }); f.priest.hold(PD({ hdP: 8, rR: 0.3, aR: 30, yR: -0.25, rL: 0.3, aL: -30, yL: -0.25 }));
+      for (const [x, z, b, rim] of [[X - P1, 22 + D, 'clyde.mom', '#ffd9c0'], [X - P2, 22 + D, 'clyde.dad', '#cfe0ff'], [X + P1, 22 + D, 'vee.mom', '#ffc8d0'], [X + P2, 22 + D, 'vee.dad', '#d8f0e0']]) { const p = Pro.extra(M, b, { x, z, yaw: Math.PI + (x < X ? -0.45 : 0.45), rim, wear: 'best' }); p.hold(PD({ hdP: 6, rR: 0.3, aR: 30, yR: -0.25, rL: 0.3, aL: -30, yL: -0.25 })); } // their parents in the front pews, standing with everyone, hands folded
       // (on the chapel's floor, as the parents stand: the ground's height there is the roof's; drawn every frame, as the cast's people are, and
       // never handed to the far tier, which took them for good at the cut, decided from the last memory's camera)
       if (typeof Cast !== 'undefined' && Cast.group) wedGuests(X, (g) => { for (const p of g) { p.y = 0; p.farAt = 1e3; p.draw(); M.extras.push({ update() { if (!Kid.ff) p.draw(); }, dispose() { p.fig.dispose(); } }); } });
       // the chapel's end wall for the ceremony (the town's chapel stands open at the altar end): warm stone, a round window, candles
-      { const wall = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 10.6), new THREE.MeshBasicMaterial({ color: '#2b1d16' })); wall.position.set(X, 5.3, 9.9); M.root.add(wall);
-        const rose = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), SetKit.lit('#ffb65c')); rose.position.set(X, 6.6, 9.92); M.root.add(rose); const rg = glowSprite('#ffb65c', 7, 0.35); rg.position.set(X, 6.6, 10.1); M.root.add(rg);
-        for (let i = 0; i < 8; i++) { const a = i * TAU / 8, bar = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 3), new THREE.MeshBasicMaterial({ color: '#2b1d16' })); bar.position.set(X, 6.6, 9.94); bar.rotation.z = a; M.root.add(bar); }
+      { const wall = new THREE.Mesh(new THREE.PlaneGeometry(TownArt.CHAPEL.w - 0.8, 10.6), new THREE.MeshBasicMaterial({ color: '#2b1d16' })); wall.position.set(X, 5.3, 9.9 + D); M.root.add(wall);
+        const rose = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), SetKit.lit('#ffb65c')); rose.position.set(X, 6.6, 9.92 + D); M.root.add(rose); const rg = glowSprite('#ffb65c', 7, 0.35); rg.position.set(X, 6.6, 10.1 + D); M.root.add(rg);
+        for (let i = 0; i < 8; i++) { const a = i * TAU / 8, bar = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 3), new THREE.MeshBasicMaterial({ color: '#2b1d16' })); bar.position.set(X, 6.6, 9.94 + D); bar.rotation.z = a; M.root.add(bar); }
         { // the town's sign over the doors, seen from inside: its back reads mirrored, so the same sign faces the aisle (the user's eye, HQ 2026-10-25)
           const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#111922'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#ffc779'; g.fillRect(0, 148, 1024, 4); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 88px sans-serif'; g.fillText('THE CHAPEL', 512, 77, 980);
-          const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(17, 1.4), Lit.track(new THREE.MeshBasicMaterial({ map: t }), 'color')); sg.position.set(X, 8.3, 40.9); sg.rotation.y = Math.PI; M.root.add(sg); }
-        for (const dx of [-1.6, -1.2, 1.2, 1.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), SetKit.solid('#e8dcc0')); c.position.set(X + dx, 2.15, 12.2); M.root.add(c); const fl = glowSprite('#ffcf86', 0.35, 0.9); fl.position.set(X + dx, 2.36, 12.2); M.root.add(fl); } }
+          const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(17, 1.4), Lit.track(new THREE.MeshBasicMaterial({ map: t }), 'color')); sg.position.set(X, 8.3, 40.9 + D); sg.rotation.y = Math.PI; M.root.add(sg); }
+        for (const dx of [-1.6, -1.2, 1.2, 1.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), SetKit.solid('#e8dcc0')); c.position.set(X + dx, 2.15, 12.2 + D); M.root.add(c); const fl = glowSprite('#ffcf86', 0.35, 0.9); fl.position.set(X + dx, 2.36, 12.2 + D); M.root.add(fl); } }
       f.lines = [['THE PRIEST', 'We are gathered in this house, before God, for Clyde and Vee.'], ['THE PRIEST', 'Do you take each other, in the dark and in the light, for as long as you both shall live?'], ['', ''], ['THE PRIEST', 'Then what God has joined together, let no one put asunder.']];
-      cutTo(new V3(X + 2.2, 2.0, 45), new V3(X, 1.4, 30)); ProUI.letterbox(true);
+      cutTo(new V3(X + 2.2, 2.0, 45 + D), new V3(X, 1.4, 30 + D)); ProUI.letterbox(true);
     },
     tick(M, dt, Pro) {
-      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, o = M.other, coop = Pro.coop, X = -21;
-      FX.keyLight(X, 3.2, 15.5, 1.4, '#ffc890');
+      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, o = M.other, coop = Pro.coop, X = TownArt.CHAPEL.aisle, D = TownArt.CHAPEL.dz;
+      FX.keyLight(X, 3.2, 15.5 + D, 1.4, '#ffc890');
       const side = (k, sd) => { if (coop && k === o) return; const tx = X + sd * 0.45, dz = me.z - k.z; k.step(dt, (tx - k.x) * 2, k === me ? 0 : clamp(dz * 3, -1.6, 1.6), 5); };
       if (f.phase === 'aisle') { // down the aisle, side by side
-        const [, wz] = stickWorld(me.walk); me.step(dt, (X + (he ? -0.45 : 0.45) - me.x) * 2, Math.min(0, wz) * (me.z > 16.4 ? 1 : 0), 4); if (me.z < 16.4) { me.z = Math.max(me.z, 16.3); }
+        const [, wz] = stickWorld(me.walk); me.step(dt, (X + (he ? -0.45 : 0.45) - me.x) * 2, Math.min(0, wz) * (me.z > 16.4 + D ? 1 : 0), 4); if (me.z < 16.4 + D) { me.z = Math.max(me.z, 16.3 + D); }
         if (!coop) side(o, he ? 0.45 : -0.45);
-        if (M.t > 1.5 && me.z > 30 && Math.abs(wz) < 0.05) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : Input.label('fwd')} · THE AISLE`); else ProUI.set('.pu-prompt', '');
+        if (M.t > 1.5 && me.z > 30 + D && Math.abs(wz) < 0.05) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : Input.label('fwd')} · THE AISLE`); else ProUI.set('.pu-prompt', '');
         shot(new V3(X + 1.6, 1.9, me.z + 5.5), new V3(X, 1.5, me.z - 4), 2, -4);
-        if (me.z <= 16.5 && (coop ? o.z <= 17 : true)) { f.phase = 'vows'; f.vT = 0; f.line = 0; for (const k of [C, V]) { k.vx = k.vz = 0; } }
+        if (me.z <= 16.5 + D && (coop ? o.z <= 17 + D : true)) { f.phase = 'vows'; f.vT = 0; f.line = 0; for (const k of [C, V]) { k.vx = k.vz = 0; } }
       } else if (f.phase === 'vows') {
-        f.vT += dt; C.step(dt, 0, 0); V.step(dt, 0, 0); C.face(X, 13.7, dt, 3); V.face(X, 13.7, dt, 3); C.lookAt = V.lookAt = f.priest.J.head;
+        f.vT += dt; C.step(dt, 0, 0); V.step(dt, 0, 0); C.face(X, 13.7 + D, dt, 3); V.face(X, 13.7 + D, dt, 3); C.lookAt = V.lookAt = f.priest.J.head;
         const L = f.lines[f.line] || null;
         if (f.line === 2) { // "I do": the player's own words, then the other's
           ProUI.set('.pu-line', f.said ? (f.said2 ? 'CLYDE · VEE: I do.' : (he ? 'CLYDE' : 'VEE') + ': I do.') : '', !!f.said);
@@ -1201,19 +1201,19 @@ const MEMORIES = [
           else { f.saidT += dt; if (!coop && f.saidT > 1.1) f.said2 = true; if (f.said2 && f.saidT > 2.6) { f.line = 3; f.vT = 0; } }
         } else if (L) { ProUI.set('.pu-line', `${L[0]}: ${L[1]}`); if (f.vT > 3.6 + L[1].length * 0.025) { f.line++; f.vT = 0; if (f.line > 3) { f.phase = 'out'; f.oT = 0; ProUI.set('.pu-line', ''); } } }
         f.priest.hold(PD({ hdP: 4 + 4 * Math.sin(M.t * 2), rR: 0.32, aR: 30 + 8 * Math.sin(M.t * 1.3), yR: -0.18, rL: 0.32, aL: -30, yL: -0.2 }), 0.3);
-        shot(new V3(X + 2.6, 1.7, 19.4), new V3(X - 0.2, 1.5, 14.6), 1.6, -10);
+        shot(new V3(X + 2.6, 1.7, 19.4 + D), new V3(X - 0.2, 1.5, 14.6 + D), 1.6, -10);
       } else { // they turn to each other, then back up the aisle; out of the doors, and the game begins
         f.oT += dt; ProUI.letterbox(false);
         if (f.oT < 1.6) { C.step(dt, 0, 0); V.step(dt, 0, 0); C.face(V.x, V.z, dt, 4); V.face(C.x, C.z, dt, 4); C.lookAt = new V3(V.x, V.y + 1.6, V.z); V.lookAt = new V3(C.x, C.y + 1.65, C.z); }
         // (up the aisle, then out of the doors to the spot the game starts you on, WED_OUT, the other to the stand-in's beside it, and the turn
         // there to the square: the hand-over is in place, Prologue.finish; the seamless lane, 2026-11-08)
-        else { C.lookAt = V.lookAt = null; const [wx, wz] = stickWorld(me.walk), sp = me.z < 39.2 ? Math.max(0, wz) : Math.hypot(wx, wz), go = (k, side, spot, v) => { const tx = k.z < 39.2 ? X + side : spot[0], tz = k.z < 39.2 ? 40 : spot[1], dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz);
-            if (k.z >= 39.2 && (d < 0.1 || k.atDoors)) { k.atDoors = true; k.step(dt, 0, 0, 4); k.face(k.x + Math.sin(WED_OUT.yaw), k.z + Math.cos(WED_OUT.yaw), dt, 8); return true; }
-            if (k.z < 39.2) k.step(dt, (tx - k.x) * 2, v, 4); else { const w = Math.min(v, d * 3); k.step(dt, dx / d * w, dz / d * w, 4); } return false; };
+        else { C.lookAt = V.lookAt = null; const [wx, wz] = stickWorld(me.walk), sp = me.z < 39.2 + D ? Math.max(0, wz) : Math.hypot(wx, wz), go = (k, side, spot, v) => { const tx = k.z < 39.2 + D ? X + side : spot[0], tz = k.z < 39.2 + D ? 40 + D : spot[1], dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz);
+            if (k.z >= 39.2 + D && (d < 0.1 || k.atDoors)) { k.atDoors = true; k.step(dt, 0, 0, 4); k.face(k.x + Math.sin(WED_OUT.yaw), k.z + Math.cos(WED_OUT.yaw), dt, 8); return true; }
+            if (k.z < 39.2 + D) k.step(dt, (tx - k.x) * 2, v, 4); else { const w = Math.min(v, d * 3); k.step(dt, dx / d * w, dz / d * w, 4); } return false; };
           f.there = go(me, he ? -0.45 : 0.45, WED_OUT.mine(), sp); if (!coop) go(o, he ? 0.45 : -0.45, WED_OUT.other, sp);
           if (f.oT > 2.6 && Math.hypot(me.vx, me.vz) < 0.1 && !f.there) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : 'MOVE'} · THE DOORS`); else ProUI.set('.pu-prompt', ''); }
         // (behind them up the aisle; past the doors the camera settles where the game's own camera starts, so the hand-over moves nothing)
-        if (me.z < 41.5) shot(new V3(X - 1.4, 1.8, me.z - 4.5), new V3(X, 1.5, me.z + 4), 2, -4);
+        if (me.z < 41.5 + D) shot(new V3(X - 1.4, 1.8, me.z - 4.5), new V3(X, 1.5, me.z + 4), 2, -4);
         else { const F = WED_OUT.F(), Y = WED_OUT.mine(); shot(new V3(Y[0] - F.x * 4, 2.6, Y[1] - F.z * 4), new V3(Y[0], 1.3, Y[1]), 1.6, 0); }
         if (f.there) { ProUI.set('.pu-prompt', ''); Pro.done(); }
       }

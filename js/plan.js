@@ -204,3 +204,312 @@ const Plan = {
   // (js/crowd.js: hundreds of them as a few instanced draws, moving on the song's clock)
   crowd(p, TA) { if (typeof Crowd !== 'undefined') Crowd.make(p.groups, TA.G); },
 };
+
+// ─── The town's pressure architecture (2026-11-22, the design's sheets 2 to 4) ─────────────────────────────────────────────────────────
+// Outside is 40 K and a hundred-thousandth of an atmosphere, so everyone lives under glass: the domes and the vaulted streets hold 70 kPa,
+// every square metre of them pulling up with seven tonnes, held down by cable nets anchored in the water-ice bedrock. These kinds are that
+// architecture, for every place in town: a glazed vault, the pressure frames that cross it, a dome with its net and anchors, the founders'
+// metal hall, and the ordinary buildings that stand inside them. A plan whose place is the whole of what it says (own: true) gets none of
+// the town's generic fill (TownArt.steps: no street lamps, skyline, props or cables of its own); gate: false, it builds its own way out.
+Object.assign(Plan, {
+  // the plan that builds a place now, if any (a plan may say when it applies: when(L), e.g. only on the wedding night)
+  applies(L) { const P = L && PLANS[L.id]; return P && (!P.when || P.when(L)) ? P : null; },
+  owns(L) { const P = this.applies(L); return !!(P && P.own); },
+  // a plan built a part at a time, so the Streamer can build a place ahead a slice a frame (js/streamer.js); a part with `when`, a
+  // function of (TA, L), is built only when it says so (a place's other days: the chapel's Day 4)
+  *steps(plan, TA, G, L) {
+    this.TA = TA; this.L = L; this.sides = { n: [], s: [], e: [], w: [] }; this.named = {}; TA.planMoves = null; let n = 0;
+    for (const p of plan.parts) {
+      if (p.when && !p.when(TA, L)) continue;
+      const f = this[p.k]; if (!f) throw new Error('plan ' + (plan.id || '') + ': no kind of part called ' + p.k);
+      const r = f.call(this, p, TA); if (r && typeof r.next === 'function') yield* r; else if (++n % 3 === 0) yield;
+    }
+    return this.named;
+  },
+  // points round a half ellipse, its feet at ±half on the ground and its crown at `crown`, n segments of equal angle (a vault's section)
+  arc(half, crown, n) { const out = []; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; out.push([half * Math.cos(a), crown * Math.sin(a)]); } return out; },
+
+  // vault { z0, z1, half, crown, bay, segs, catwalk: { w, y }, up: [every so many bays, colour, reach] }: a glazed barrel vault along z
+  // (the Long Streets' roof, sheet 4b): vacuum-gap glazing, each pane its own, in a net of light cables (a rib every bay, purlins along
+  // it), its feet anchored in the bedrock every bay; uplights at its feet, cool, so the glass reads as a ceiling at night; a catwalk hung
+  // under its crown. The two panes either side of the crown are solid (a jump off the catwalk stops at the glass); the rest are out of reach
+  *vault(p, TA) {
+    const half = p.half, crown = p.crown, n = p.segs || 12, pts = this.arc(half, crown, n), za = Math.min(p.z0, p.z1), zb = Math.max(p.z0, p.z1);
+    const bays = Math.max(1, Math.round((zb - za) / (p.bay || 6.25))), step = (zb - za) / bays, ribs = [];
+    for (let b = 0; b <= bays; b++) {
+      const z = za + b * step;
+      for (let i = 0; i < n; i++) { const r = TA.beam([pts[i][0], pts[i][1], z], [pts[i + 1][0], pts[i + 1][1], z], p.rib || 0.14, 'metal'); r.hp = r.maxHp = 99; if (i === n / 2) ribs.push(r); }
+      for (const s of [-1, 1]) TA.box(s * (half + 0.5), 0.5, z, 1.4, 1, 1.4, 'stone', true, { hp: 99 }); // (the anchor block a rib's cable runs down into)
+      if (b % 8 === 7) yield;
+    }
+    for (let i = 1; i < n; i++) TA.box(pts[i][0], pts[i][1], (za + zb) / 2, 0.1, 0.1, zb - za, 'metal', false, { hp: 99 }); // (the purlins)
+    yield;
+    for (let b = 0; b < bays; b++) {
+      const z = za + (b + 0.5) * step;
+      for (let i = 0; i < n; i++) {
+        const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], top = i === n / 2 - 1 || i === n / 2;
+        TA.box((x0 + x1) / 2, (y0 + y1) / 2, z, Math.hypot(x1 - x0, y1 - y0) - 0.05, 0.07, step - 0.08, 'vglass', top, { rz: Math.atan2(y1 - y0, x1 - x0), hp: 2 });
+      }
+      if (b % 10 === 9) yield;
+    }
+    if (p.up) { const [every, c, reach] = p.up; for (let b = 0; b <= bays; b += every) for (const s of [-1, 1]) { const z = za + b * step, f = TA.box(s * (half - 0.6), 7.4, z, 0.3, 0.2, 0.3, 'metal', false, { hp: 2 }); TA.glowAt(s * (half - 1.6), 11, z, reach || 12, c, f); } }
+    if (p.catwalk) {
+      const { w, y } = p.catwalk, deck = TA.deck(0, y, (za + zb) / 2, w, zb - za, 'metal', ribs);
+      for (const s of [-1, 1]) TA.rail(s * w / 2, y, (za + zb) / 2, zb - za, 'z', deck[0]);
+      for (let b = 0; b <= bays; b += 2) { const z = za + b * step; for (const s of [-1, 1]) TA.beam([s * w / 2, y, z], [s * 1.2, crown - 0.3, z], 0.04, 'metal', deck[0]); } // (its hangers)
+    }
+  },
+
+  // frame { z, half, crown, face: the street's half-width, roof: the buildings' height, t: its thickness, gate: 'open' | 'shut', gauge: the
+  // pressure it reads, stair: { x, up } a stair from its bridge up to the catwalk at `catwalk`, clock }: a pressure frame across a vault
+  // (sheet 4: one every 125 m, so a breach never empties the street): a heavy rib the vault's shape, piers either side the buildings' depth,
+  // the gate's two leaves folded into the piers (open) or across the way (shut), a bridge over the gateway at the roofs' height, amber
+  // status lights and a pressure gauge on each pier's face; clock: a clock over the gateway (Chapel Square's own)
+  frame(p, TA) {
+    const z = p.z, f = p.face || 7, h = p.roof || 17, t = p.t || 3, half = p.half || 17, pts = this.arc(half + 0.5, (p.crown || 24) + 0.5, 16), fz = p.facing || 1; // (facing: the side you come up to it from)
+    const piers = [-1, 1].map((s) => TA.box(s * (f + half) / 2, h / 2, z, half - f, h, t, p.mat || 'dark', true, { hp: 99 }));
+    if (p.rib !== false) for (let i = 0; i < 16; i++) { const r = TA.beam([pts[i][0], pts[i][1], z], [pts[i + 1][0], pts[i + 1][1], z], 0.9, 'metal'); r.hp = r.maxHp = 99; } // (rib: false, a gate in a street with no vault over it)
+    const deck = TA.deck(0, h, z, 2 * f, t, 'metal', piers); for (const s of [-1, 1]) TA.rail(0, h, z + s * t / 2, 2 * f, 'x', deck[0]);
+    TA.box(0, h - 0.9, z, 2 * f, 1.1, t - 0.4, 'dark', false, { hp: 99, supports: piers }); // (the gate's head over the way)
+    for (const s of [-1, 1]) {
+      const pier = piers[s < 0 ? 0 : 1];
+      if (p.gate === 'shut') TA.box(s * f / 2, (h - 1.5) / 2, z, f, h - 1.5, 0.7, 'metal', true, { hp: 99 });
+      else { TA.box(s * (f + 0.3), (h - 1.5) / 2, z, 0.6, h - 1.5, t - 0.6, 'metal', false, { supports: [pier] }); for (let y = 2; y < h - 2; y += 3) TA.attached(pier, s * (f - 0.02), y, z, 0.06, 0.12, t - 0.7, 'metal'); }
+      for (const dz of [-1, 1]) { const l = TA.attached(pier, s * (f - 0.04), 3.2, z + dz * (t / 2 - 0.25), 0.1, 0.22, 0.22, 'amber'); TA.glowAt(s * (f - 0.8), 3, z + dz * (t / 2 + 0.6), 3.5, '#ffaa48', l); }
+      if (p.gauge) { const g = TA.attached(pier, s * (f - 0.05), 1.8, z + fz * (t / 2 - 0.5), 0.06, 0.5, 0.5, 'dark'); this.words({ list: [[p.gauge, s * (f - 0.1), 1.8, z + fz * (t / 2 + 0.02), 0.62, 0.16, '#ffb347', fz > 0 ? 0 : Math.PI]], lit: true, on: g }, TA); }
+    }
+    if (p.stair) { const { x, up } = p.stair, y = p.catwalk; TA.stairs(x, z + up * (t / 2 + 3), 1.4, 6, y - h, h, up, 'metal'); TA.deck(x, y, z + up * (t / 2 + 6.8), 1.4, 1.6, 'metal', deck); }
+    if (p.clock) TA.sign(p.clock, 0, h - 2.6, z + fz * (t / 2 + 0.05), 2.4, 0.66, '#ffd9a0', fz > 0 ? 0 : Math.PI, true, deck[0]);
+  },
+
+  // row { side: -1 west | 1 east, face: the street front's |x|, z0: where s = 0 is, dir: which way s runs, steps: [[|x|, h]] the
+  // buildings' section back from the street (sheet 4b), storey, lots: [[s0, s1, what]], lit: the share of windows with a lamp on, words:
+  // [[lot, name]] painted on shutters }: a row of ordinary buildings along a street, each lot its own building: its masses solid (their
+  // tops the roofs you run), at the street a shop's shutter (down at night) and its fascia, above a band of windows a storey. A lot's
+  // `what` (axis: 'x', a row along x instead): 'blank' a front without windows (a wall to run), 'escape' a fire escape up it to the roof, 'balconies', 'awning'
+  *row(p, TA) {
+    const s = p.side, f = p.face, H = p.storey || 3.4, mats = p.mats || ['stone', 'cream', 'dark', 'metal'], words = new Map(p.words || []), X = p.axis === 'x';
+    // (a row along x: the same row with x and z swapped; `a` across the street, `b` along it)
+    const box = (a, y, b, wa, h, wb, mat, solid, o) => (X ? TA.box(b, y, a, wb, h, wa, mat, solid, o) : TA.box(a, y, b, wa, h, wb, mat, solid, o));
+    const att = (n, a, y, b, wa, h, wb, mat) => (X ? TA.attached(n, b, y, a, wb, h, wa, mat) : TA.attached(n, a, y, b, wa, h, wb, mat));
+    const deck = (a, y, b, wa, wb, mat, sup) => (X ? TA.deck(b, y, a, wb, wa, mat, sup) : TA.deck(a, y, b, wa, wb, mat, sup));
+    const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+    for (let li = 0; li < p.lots.length; li++) {
+      const [s0, s1, what = ''] = p.lots[li], z = p.z0 + p.dir * (s0 + s1) / 2, l = s1 - s0, mat = mats[li % mats.length], fx = s * f;
+      let x0 = f; const masses = [];
+      for (const [x1, h] of p.steps) { masses.push(box(s * (x0 + x1) / 2, h / 2, z, x1 - x0, h, l, mat, true, { hp: 99 })); x0 = x1; }
+      const m = masses[0], top = p.steps[0][1], storeys = Math.round(top / H);
+      // the street floor: a shutter down, its slats, the fascia over it
+      box(fx - s * 0.07, 1.55, z, 0.1, 3.1, l - 1.4, 'metal', false, { supports: [m] });
+      for (const y of [0.9, 1.8, 2.6]) att(m, fx - s * 0.13, y, z, 0.03, 0.05, l - 1.5, 'dark');
+      att(m, fx - s * 0.15, H - 0.05, z, 0.3, 0.45, l, 'dark');
+      if (words.has(li)) this.words({ list: [[words.get(li), fx - s * 0.14, 2.35, z, Math.min(l - 2, 3.2), 0.42, p.paint || '#8c7a62', X ? (s > 0 ? Math.PI : 0) : -s * Math.PI / 2]].map((w) => (X ? [w[0], w[3], w[2], w[1], ...w.slice(4)] : w)) }, TA);
+      // above: a band of windows a storey (a wall to run has none: panels, each its own edges)
+      if (what === 'blank') for (let zz = -l / 2 + 1.25; zz < l / 2; zz += 2.5) att(m, fx - s * 0.06, (top + H) / 2, z + zz, 0.1, top - H - 0.3, 2.44, 'dark');
+      else for (let k = 1; k < storeys; k++) {
+        const y = k * H + H * 0.52, cells = Math.max(1, Math.round((l - 1.2) / 2.2));
+        att(m, fx - s * 0.03, y, z, 0.05, H * 0.5, l - 1.2, 'glass');
+        for (let c = 0; c <= cells; c++) att(m, fx - s * 0.08, y, z - (l - 1.2) / 2 + c * (l - 1.2) / cells, 0.08, H * 0.52, 0.12, 'dark');
+        att(m, fx - s * 0.1, k * H + 0.35, z, 0.16, 0.14, l - 0.8, 'cream');
+        for (let c = 0; c < cells; c++) if (rnd(li * 7 + k, c) < (p.lit || 0.1)) att(m, fx - s * 0.06, y - 0.1, z - (l - 1.2) / 2 + (c + 0.5) * (l - 1.2) / cells, 0.03, 0.7, Math.min(0.75, (l - 1.2) / cells - 0.3), 'dim'); // (a lamp on in a room: no light of its own)
+      }
+      att(m, fx - s * 0.12, top + 0.1, z, 0.25, 0.2, l, 'metal'); // (the roof's edge)
+      if (rnd(li, 9) > 0.55) { const a = s * (f + 3), b = z + (rnd(li, 3) - 0.5) * (l - 4); TA.cyl(X ? b : a, top + 0.6, X ? a : b, 0.5, 1.2, 'metal', true, { supports: [m], hp: 4 }); } // (a vent on the roof)
+      if (what === 'escape' && !X) this.escape(m, fx - s * 0.75, z, l, storeys, H, s, TA);
+      if (what === 'awning') { const a = deck(fx - s * 1.6, 3.6, z, 3.2, Math.min(8, l - 2), 'copper', [m]); att(a[0], fx - s * 3.15, 3.5, z, 0.1, 0.25, Math.min(8, l - 2), 'dark'); } // (a noodle bar's awning out over the pavement: the hook bites it)
+      if (what === 'balconies') for (let k = 2; k < storeys; k++) { const zz = z + (k % 2 ? -1 : 1) * l / 4, b = deck(fx - s * 0.6, k * H, zz, 1.2, 2.6, 'metal', [m]); if (X) TA.rail(zz, k * H, fx - s * 1.2, 2.6, 'x', b[0]); else TA.rail(fx - s * 1.2, k * H, zz, 2.6, 'z', b[0]); }
+      if (li % 4 === 3) yield;
+    }
+  },
+  // a fire escape up a front at x round z (the lot's length l): stairs a storey at a time, back and forth, a landing at each turn, the last
+  // flight up onto the roof
+  escape(m, x, z, l, storeys, H, s, TA) {
+    const run = Math.min(5.4, l / 2 - 1.4), a = z - run / 2 - 1, b = z + run / 2 + 1;
+    for (let k = 0; k < storeys; k++) {
+      TA.stairs(x, z, 1.3, run, H, k * H, k % 2 ? -1 : 1, 'metal');
+      if (k + 1 < storeys) { const at = k % 2 ? a : b, land = TA.deck(x, (k + 1) * H, at, 1.4, 2, 'metal', [m]); TA.rail(x - s * 0.7, (k + 1) * H, at, 2, 'z', land[0]); }
+    }
+  },
+
+  // lamps { list: [[z, side, |x|]], x: the posts' |x|, y, colour, r, reach }: street lamps on posts at the kerb, arms out over the street,
+  // each lighting a pool on the paving, dark between
+  lamps(p, TA) {
+    for (const [z, s, x0] of p.list) {
+      const x = s * (x0 ?? p.x), y = p.y || 5.5, c = p.colour || '#ffc47a', post = TA.box(x, y / 2, z, 0.18, y, 0.18, 'metal', true, { hp: 2 });
+      TA.attached(post, x - s * 0.7, y, z, 1.5, 0.14, 0.3, 'metal'); const head = TA.attached(post, x - s * 1.1, y - 0.1, z, 0.6, 0.06, 0.28, 'amber');
+      TA.pool(x - s * 1.1, 0.045, z, p.r || 4.5, c, head, p.reach || 7); TownHaze.cone(x - s * 1.1, y - 0.15, z, y - 0.15, p.spread || 3, c, head, TA.lights[TA.lights.length - 1]);
+    }
+  },
+  // blades { list: [[z, side, text, colour, y]], face }: signs out from the fronts on brackets, edge-on to the street, lit (the few left on)
+  blades(p, TA) {
+    for (const [z, s, text, c, y = 5.4] of p.list) { const br = TA.box(s * (p.face - 0.9), y + 0.5, z, 1.8, 0.07, 0.07, 'metal', false, { hp: 2 }); TA.sign(text, s * (p.face - 1.5), y, z, 2.6, 0.8, c, 0, false, br); }
+  },
+  // words { list: [[text, x, y, z, w, h, colour, yaw]], lit, on }: letters (a shop's name painted on its shutter, a gauge's reading); unless
+  // lit, they give no light of their own (TA.sign's glow taken back)
+  words(p, TA) {
+    for (const [text, x, y, z, w, h, c, yaw = 0] of p.list) { const n = TA.sign(text, x, y, z, w, h, c, yaw, false, p.on || null); if (!p.lit) { const i = TownHaze.list.findIndex((g) => g.parent === n); if (i >= 0) TownHaze.list.splice(i, 1); } }
+  },
+  // ground { x0, x1, z0, z1, mat, tile }: paving beyond the place's own floor (through a gate, the street seen going on)
+  ground(p, TA) { const t = p.tile || 4; for (let x = p.x0 + t / 2; x < p.x1; x += t) for (let z = p.z0 + t / 2; z < p.z1; z += t) TA.box(x, -0.3, z, t - 0.02, 0.6, t - 0.02, p.mat || 'pave', true, { hp: 5, ground: true }); },
+  // block { x, z, w, d, h, y: its foot, mat, name }: a plain building mass
+  block(p, TA) { return this.keep(p, TA.box(p.x, (p.y || 0) + p.h / 2, p.z, p.w, p.h, p.d, p.mat || 'dark', true, { hp: 99 })); },
+  // beatdoor { x, z, w, h, colour }: a club's door whose lit edges and the spill before it pulse with the kick you hear through the wall
+  // (ClubMusic.street, the song's own clock), steady when its music isn't playing. Picture only: nothing waits on the beat
+  beatdoor(p, TA) {
+    const beat = () => { const M = typeof ClubMusic !== 'undefined' && ClubMusic.clock && ClubMusic.clock(), c = typeof Sound !== 'undefined' && Sound.ctx; if (!M || !M.playing || !c) return 0.55; const b = (c.currentTime - (c.outputLatency || c.baseLatency || 0) - M.t0) / M.BEAT; return 0.4 + 1.2 * Math.exp(-7 * (b - Math.floor(b))); };
+    const { x, z, w, h } = p, col = new THREE.Color(p.colour || '#ff6fa0'), em = new THREE.MeshBasicMaterial({ color: col.clone() }), edges = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), em, 3), m4 = new THREE.Matrix4();
+    [[x, h + 0.05, z + 0.4, w + 0.4, 0.06, 0.06], [x - w / 2 - 0.1, h / 2, z + 0.37, 0.06, h, 0.06], [x + w / 2 + 0.1, h / 2, z + 0.37, 0.06, h, 0.06]].forEach(([a, b, c, sx, sy, sz], i) => edges.setMatrixAt(i, m4.makeScale(sx, sy, sz).setPosition(a, b, c)));
+    const sm = new THREE.MeshBasicMaterial({ map: TA.palette.pool.map, color: col.clone(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), spill = new THREE.Mesh(new THREE.PlaneGeometry(w + 3, 7), sm);
+    spill.rotation.x = -Math.PI / 2; spill.position.set(x, 0.05, z + 3.6);
+    edges.onBeforeRender = () => { const k = beat() * Lit.k; em.color.copy(col).multiplyScalar(k); sm.color.copy(col).multiplyScalar(k * 0.9 * Settings.get('townGlow')); };
+    edges.name = 'clubPulse'; spill.name = 'clubSpill'; TA.G.add(edges, spill);
+  },
+  // folk { list: [[x, z, yaw, kind, walk]] }: the place's people (TownFolk: they stand, turn to you, say their lines; walk: where they go)
+  folk(p) { for (const [x, z, yaw, kind, walk, o] of p.list) TownFolk.add(x, z, yaw, { kind, ...(walk ? { walk } : {}), ...(o || {}) }); },
+  // moves { list: [[z, piece, side]] }: where the place's movement pieces stand, for the story's teaching (js/story.js NightWalk.near)
+  moves(p, TA) { TA.planMoves = p.list; },
+  // heart { x, z }: the Heart's tower on the bearing of (x, z), at its distance on the town's map (js/heart.js)
+  heart(p, TA) { TA.heart(p.x, p.z); },
+
+  // dome { x, z, r, crown, meridians, rings, anchors, plinth, cut: [half, crown, z] }: a dome on the ground (sheet 2: every dome in town): its
+  // glass, each pane its own, in a net of cables, meridians and rings; every few meridians a heavy one down to an anchor block in the
+  // bedrock at the rim; a plinth round its foot (the ring beam the net pulls on). cut: where a vaulted street comes in (its section, half
+  // and crown, from z on toward +z): no glass, net or plinth inside it
+  *dome(p, TA) {
+    const { r, crown } = p, cx = p.x || 0, cz = p.z || 0, M = p.meridians || 32, N = p.rings || 9, A = p.anchors || 8, ph = (j) => (Math.PI / 2) * j / N, P = (a, j) => [cx + Math.cos(a) * r * Math.cos(ph(j)), crown * Math.sin(ph(j)), cz + Math.sin(a) * r * Math.cos(ph(j))];
+    const C = p.cut, inCut = (x, y, z) => !!C && z > C[2] && (x / C[0]) ** 2 + (y / C[1]) ** 2 < 1, open = (a, j = 0) => { const q = P(a, j); return inCut(q[0], q[1] + 1, q[2]); };
+    const q = new THREE.Quaternion(), e = new THREE.Euler(), m4 = new THREE.Matrix4(), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), V = (a) => new THREE.Vector3(...a);
+    for (let i = 0; i < M; i++) {
+      const a = (i / M) * TAU, heavy = i % (M / A) === 0;
+      for (let j = 0; j < N; j++) { const u = P(a, j), v = P(a, j + 1); if (inCut((u[0] + v[0]) / 2, (u[1] + v[1]) / 2, (u[2] + v[2]) / 2)) continue; const b = TA.beam(u, v, heavy ? 0.3 : 0.1, 'metal'); b.hp = b.maxHp = 99; }
+      if (heavy && !open(a)) TA.box(cx + Math.cos(a) * (r + 2.4), 1.4, cz + Math.sin(a) * (r + 2.4), 3.2, 2.8, 3.2, 'stone', true, { hp: 99, ry: -a });
+      if (i % 8 === 7) yield;
+    }
+    for (let j = 1; j < N; j++) for (let i = 0; i < M; i++) { const u = P((i / M) * TAU, j), v = P(((i + 1) / M) * TAU, j); if (inCut((u[0] + v[0]) / 2, (u[1] + v[1]) / 2, (u[2] + v[2]) / 2)) continue; const b = TA.beam(u, v, 0.1, 'metal'); b.hp = b.maxHp = 99; }
+    yield;
+    // the panes: one in each quad of the net, a thin box laid on the curve
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < M; i++) {
+        const a0 = (i / M) * TAU, a1 = ((i + 1) / M) * TAU, am = (a0 + a1) / 2;
+        const c = [0, 1, 2].map((k) => (P(a0, j)[k] + P(a1, j)[k] + P(a0, j + 1)[k] + P(a1, j + 1)[k]) / 4); if (inCut(...c)) continue;
+        vx.copy(V(P(a1, j))).sub(V(P(a0, j))); const w = (vx.length() + V(P(a1, j + 1)).sub(V(P(a0, j + 1))).length()) / 2; vx.normalize();
+        vz.copy(V(P(am, j + 1))).sub(V(P(am, j))); const d = vz.length(); vz.normalize();
+        vy.crossVectors(vz, vx).normalize(); vz.crossVectors(vx, vy); m4.makeBasis(vx, vy, vz); q.setFromRotationMatrix(m4); e.setFromQuaternion(q, 'XYZ');
+        TA.box(c[0], c[1], c[2], w * 0.97, 0.06, d * 0.97, 'vglass', false, { rx: e.x, ry: e.y, rz: e.z, hp: 2 });
+      }
+      yield;
+    }
+    // the plinth: the ring beam at its foot, solid and above head height (the edge of the town's room)
+    const ph0 = p.plinth || 3.5; for (let i = 0; i < M * 2; i++) { const a = ((i + 0.5) / (M * 2)) * TAU; if (open(a)) continue; TA.box(cx + Math.cos(a) * (r + 0.6), ph0 / 2, cz + Math.sin(a) * (r + 0.6), 1.4, ph0, (TAU * r) / (M * 2) + 0.3, 'stone', true, { hp: 99, ry: -a }); }
+  },
+
+  // barrel { x, z0: its closed end, z1: its door end, w, wall: the side walls' height, rise, t, mat, bay, door: [w, h], slits, hold: (TA,
+  // L) => the house held shut (nothing breaks it till the story says), holds: [[group, z0, z1]] the panels the story breaks in, antennas }:
+  // a metal-shelled barrel hall standing on its own (the founders' first pressure hall, sheet 3: now the chapel): side walls in panels, a
+  // barrel roof of panels, the door end with its leaves standing open, slit windows lit from within, copper ribs, and on its back the
+  // radio station's antennas, the oldest things in town. Hands back the panels the chapel's story breaks (TA.chapelHold)
+  barrel(p, TA) {
+    const { x, w, t = 0.5 } = p, za = Math.min(p.z0, p.z1), zb = Math.max(p.z0, p.z1), dir = Math.sign(p.z1 - p.z0), wall = p.wall || 4, rise = p.rise || w / 2, bay = p.bay || 4.5, mat = p.mat || 'metal';
+    const late = !!(p.hold && p.hold(TA, this.L)), keep = late ? { hold: true } : {}, hold = TA.chapelHold = { west: [], east: [], roof: [] }, inHold = (g, z) => late && (p.holds || []).some(([k, a, b]) => k === g && z >= a && z <= b);
+    const nb = Math.round((zb - za - 2 * t) / bay), bl = (zb - za - 2 * t) / nb, pts = this.arc(w / 2, rise, 10);
+    for (let b = 0; b < nb; b++) {
+      const z = za + t + (b + 0.5) * bl;
+      for (const s of [-1, 1]) {
+        const n = TA.box(x + s * (w / 2 - t / 2), wall / 2, z, t, wall, bl - 0.02, mat, true, { hp: 20, ...keep }); if (inHold(s < 0 ? 'west' : 'east', z)) hold[s < 0 ? 'west' : 'east'].push(n);
+        if (p.slits) TA.attached(n, x + s * (w / 2 - t / 2), wall * 0.55, z, t + 0.06, wall * 0.6, late ? 0.18 : 0.3, 'amber'); // (lit from within: its own light, js/webgpu/light.js strips)
+      }
+      for (let i = 0; i < 10; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = TA.box(x + (x0 + x1) / 2, wall + (y0 + y1) / 2, z, Math.hypot(x1 - x0, y1 - y0) + 0.04, t * 0.6, bl - 0.02, mat, i === 4 || i === 5, { rz: Math.atan2(y1 - y0, x1 - x0), hp: 12, ...keep }); if (inHold('roof', z) && i > 2 && i < 7) hold.roof.push(n); }
+    }
+    // the ribs (copper, the founders' frames), between every two bays, outside and in
+    for (let b = 0; b <= nb; b++) { const z = za + t + b * bl; for (const k of [1.03, 0.9]) { for (let i = 0; i < 10; i++) TA.beam([x + pts[i][0] * k, wall + pts[i][1] * k, z], [x + pts[i + 1][0] * k, wall + pts[i + 1][1] * k, z], 0.22, 'copper'); for (const s of [-1, 1]) TA.box(x + s * (w / 2) * (k > 1 ? 1.01 : 0.9), wall / 2, z, 0.3, wall, 0.3, 'copper', false); } }
+    // the ends: the closed end whole; the door end with its opening, the leaves standing open; the end walls up into the barrel
+    for (const [z, isDoor] of [[za + t / 2, dir < 0], [zb - t / 2, dir > 0]]) {
+      const [dw, dh] = isDoor ? p.door : [0, 0], cuts = isDoor ? [[-w / 2, -dw / 2], [dw / 2, w / 2]] : [[-w / 2, w / 2]];
+      for (const [a, b] of cuts) TA.box(x + (a + b) / 2, wall / 2, z, b - a, wall, t, mat, true, { hp: 20, ...keep });
+      if (isDoor) { if (dh < wall) TA.box(x, (wall + dh) / 2, z, dw, wall - dh, t, mat, true, { hp: 20, ...keep }); for (const s of [-1, 1]) TA.box(x + s * (dw / 2 + 0.55), Math.min(dh, wall) / 2, z + dir * 1.05, 0.12, Math.min(dh, wall), dw / 2 - 0.1, 'dark', false, { ry: s * dir * 0.35 }); }
+      for (let i = 0; i < 6; i++) { const yy = wall + rise * (i + 0.5) / 6, hw = (w / 2) * Math.sqrt(Math.max(0, 1 - ((yy - wall) / rise) ** 2)); if (hw > 0.2 && !(isDoor && yy - wall < dh - wall)) TA.box(x, yy, z, 2 * hw, rise / 6 + 0.02, t, mat, true, { hp: 20, ...keep }); }
+    }
+    // the antennas on its back: junk of every age bolted on, a bent mast with its guys, two dead dishes, whips along the crown, cable down
+    // its side, one red pilot; nothing that reads as working
+    if (p.antennas) {
+      const cy = wall + rise, zc = (za + zb) / 2;
+      const mast = TA.box(x + 0.6, cy + 6, zc - 4, 0.14, 12, 0.14, 'metal', false); TA.beam([x + 0.6, cy + 10, zc - 4], [x + 2.4, cy + 12.2, zc - 3.6], 0.08, 'metal', mast); TA.attached(mast, x + 0.6, cy + 12.05, zc - 4, 0.1, 0.1, 0.1, 'red');
+      for (let i = 0; i < 4; i++) TA.beam([x + 0.6, cy + 2 + i * 2.5, zc - 4], [x + (i % 2 ? 3 : -3), cy - 0.6, zc - 4 + (i - 1.5) * 2], 0.025, 'dark', mast);
+      for (const [dx, dz, a] of [[-2.4, 5, 0.5], [2.6, 9, -0.7]]) { const d = TA.cyl(x + dx, cy + 1, zc + dz, 1.1, 0.12, 'metal', false, { rx: 0.9, rz: a }); TA.box(x + dx, cy + 0.2, zc + dz, 0.1, 1.1, 0.1, 'metal', false, { supports: [d] }); }
+      for (let i = 0; i < 7; i++) TA.box(x + (i % 2 ? -0.5 : 0.5), cy + 1.2 + (i % 3) * 0.7, za + 3 + i * (zb - za - 6) / 6, 0.05, 2.4 + (i % 4) * 0.9, 0.05, 'metal', false);
+      for (let i = 0; i < 3; i++) TA.beam([x + w / 2 * 0.9, wall + rise * 0.4, zc - 6 + i * 4], [x + w / 2 + 0.1, 0.3, zc - 5 + i * 4.5], 0.05, 'dark');
+    }
+    return TA.chapelHold;
+  },
+  // pews { x, z0, z1, step, side: their x either side of the aisle, len, dir: the way their backs face, mat, cap, candles }: benches either
+  // side of an aisle; candles: one at every other pew's aisle end, a small pool of its own
+  pews(p, TA) {
+    for (let z = p.z0, i = 0; z <= p.z1 + 1e-6; z += p.step, i++) for (const s of [-1, 1]) {
+      const n = TA.box(p.x + s * p.side, 0.225, z, p.len, 0.45, 0.55, p.mat || 'copper'); TA.attached(n, p.x + s * p.side, 0.85, z + p.dir * 0.3, p.len, 0.8, 0.08, p.mat || 'copper');
+      if (p.cap) TA.attached(n, p.x + s * p.side, 1.27, z + p.dir * 0.3, p.len, 0.05, 0.12, p.cap);
+      if (p.candles && i % 2 === 0) { const ex = p.x + s * (p.side - p.len / 2 + 0.15), c = TA.attached(n, ex, 0.5, z - 0.1, 0.06, 0.12, 0.06, 'amber'); TA.pool(ex + s * 0.15, 0.045, z - 0.4, 1.1, '#ffc47a', c, 2.2); }
+    }
+  },
+  // fountain { x, z, r }: a round basin (water is the one thing Pluto has plenty of), its water lit cool from below, a jet in the middle
+  fountain(p, TA) {
+    const { x, z, r } = p;
+    for (let i = 0; i < 24; i++) { const a = ((i + 0.5) / 24) * TAU; TA.box(x + Math.cos(a) * r, 0.35, z + Math.sin(a) * r, 0.5, 0.7, (TAU * r) / 24 + 0.05, 'stone', true, { hp: 8, ry: -a }); }
+    TA.cyl(x, 0.12, z, r - 0.2, 0.24, 'ice', false, { hp: 99 });
+    const jet = TA.cyl(x, 0.9, z, 0.35, 1.8, 'stone', true, { hp: 8 }); TA.cyl(x, 1.95, z, 0.1, 0.5, 'ice', false, { supports: [jet] });
+    const glow = TA.cyl(x, 0.26, z, r * 0.45, 0.03, 'blue', false, { supports: [jet] }); TA.glowAt(x, 0.9, z, r * 2.2, '#8fd8ff', glow);
+  },
+  // trees { list: [[x, z]], h, light }: trees in planters, each under its own grow light on a mast
+  trees(p, TA) {
+    for (const [x, z] of p.list) {
+      const h = p.h || 6, pl = TA.cyl(x, 0.35, z, 1.4, 0.7, 'stone', true, { hp: 8 }), tr = TA.cyl(x, 0.7 + h * 0.3, z, 0.18, h * 0.6, 'copper', true, { hp: 6, supports: [pl] });
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, rr = i ? 0.9 + (i % 3) * 0.35 : 0, y = h * 0.55 + (i ? 0.5 + (i % 4) * 0.55 : 1.2), r = i ? 0.95 - (i % 3) * 0.15 : 1.5; TA.cyl(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, r, r * 1.3, 'leaf', false, { supports: [tr], hp: 2 }); } // (a crown of rounded masses)
+      if (p.light) { const m = TA.box(x + 1.9, (h + 2.4) / 2, z, 0.12, h + 2.4, 0.12, 'metal', true, { hp: 3 }), l = TA.attached(m, x + 1.3, h + 2.3, z, 0.7, 0.08, 0.5, 'white'); TA.glowAt(x + 0.6, h + 1.2, z, h + 2, p.light, l); }
+    }
+  },
+  // benches { list: [[x, z, yaw]] }
+  benches(p, TA) { for (const [x, z, yaw] of p.list) { const c = Math.cos(yaw), s = Math.sin(yaw), seat = TA.box(x, 0.45, z, 2.2, 0.12, 0.6, 'metal', false, { ry: yaw }); TA.box(x - s * 0.3, 0.8, z - c * 0.3, 2.2, 0.6, 0.08, 'metal', false, { ry: yaw, supports: [seat] }); } },
+  // stalls { list: [[x, z, side, colour, kind]], shut }: street stalls (TownArt.stall), shut under their covers or open with their keepers
+  stalls(p, TA) { for (const [x, z, side, c, kind] of p.list) TA.stall(x, z, side, c || '#ffb65c', kind || 'gunner', !!p.shut); },
+  // town { at: [x, z] where the place's middle is on the town's map, turn: the place's frame turned from the map's (radians), keep: [[x0,
+  // x1, z0, z1]] the place's own ground, in its frame }: Tombaugh round the place, far off, as one shared backdrop (the user, 2026-11-22:
+  // the town is under one great dome, not many small ones; "a lot of games resolve such colossal buildings into skybox"). Built once from
+  // the town's map for every place, so it stands where it is as you walk (a painted sky would slide in a 500 m street), in three draws:
+  // the great dome's cable net (Ø 2.8 km, its crown 600 m up, clear of the Heart's tower), the districts as dark blocks lit by the Sun,
+  // and their windows. The map (design sheet 2, one dome now): the Heart's pit at the middle, Ø 300; the Lower Ring's districts round it,
+  // the Upper Ring's further out to r 1250; eight radial streets 34 m wide between. No collision, no light of its own: it's far
+  town(p, TA) {
+    const G = TA.G, W = window.WGPU, [ax, az] = p.at, t = p.turn || 0, c = Math.cos(t), s = Math.sin(t), keep = p.keep || [];
+    const local = (mx, mz) => { const dx = mx - ax, dz = mz - az; return [dx * c + dz * s, -dx * s + dz * c]; }; // (map to the place's frame)
+    const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const lit = (col, k) => { if (!W) return new THREE.LineBasicMaterial({ color: col, fog: false }); const m = new THREE.LineBasicNodeMaterial({ fog: false }); m.colorNode = W.TSL.color(new THREE.Color(col)).mul(W.Light.whiteNode()).mul(k); return m; };
+    // the great dome: meridians and rings, anchored in a ring at its foot
+    const R = p.r || 1400, C = p.crown || 600, M = 72, N = 16, v = [], P = (a, j) => { const ph = (Math.PI / 2) * j / N, [x, z] = local(Math.cos(a) * R * Math.cos(ph), Math.sin(a) * R * Math.cos(ph)); return [x, C * Math.sin(ph), z]; };
+    for (let i = 0; i < M; i++) { const a = (i / M) * TAU, b = ((i + 1) / M) * TAU; for (let j = 0; j < N; j++) v.push(...P(a, j), ...P(a, j + 1)); for (let j = 0; j < N; j++) v.push(...P(a, j), ...P(b, j)); }
+    const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    const net = new THREE.LineSegments(ng, lit('#9fb3c4', 0.07)); net.frustumCulled = false; net.name = 'greatDome'; G.add(net);
+    // the districts: blocks on a polar grid, kept off the streets, the Heart's pit, and the place itself
+    const blocks = [], wins = [], inKeep = (x, z, r) => keep.some(([x0, x1, z0, z1]) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r);
+    for (let r = 190, ri = 0; r < 1250; r += 38, ri++) {
+      const n = Math.floor((TAU * r) / 38);
+      for (let i = 0; i < n; i++) {
+        const a = (i + (ri % 2) * 0.5) / n * TAU, sp = (a / (TAU / 8)) % 1, ring = Math.abs(r - 600) < 22;
+        if (Math.min(sp, 1 - sp) * (TAU / 8) * r < 22 || ring || rnd(ri, i) < 0.12) continue; // (the radial streets, the ring road, a few open lots)
+        const [x, z] = local(Math.cos(a) * r, Math.sin(a) * r), w = 20 + rnd(i, ri) * 12, d = 20 + rnd(ri, i + 3) * 12, h = 10 + rnd(i + 7, ri) * (r < 600 ? 14 : 26);
+        if (inKeep(x, z, Math.max(w, d) / 2 + 4)) continue;
+        blocks.push([x, z, w, d, h, -a + t]);
+        for (let k = 0; k < 6; k++) if (rnd(i * 13 + k, ri) < 0.55) { const side = rnd(k, i) * TAU, rr = Math.max(w, d) * 0.5; wins.push(x + Math.cos(side) * rr, 3 + rnd(k + 2, i) * (h - 4), z + Math.sin(side) * rr); }
+      }
+    }
+    if (blocks.length) {
+      const g = new THREE.BoxGeometry(1, 1, 1); g.setAttribute('townHide', new THREE.InstancedBufferAttribute(new Float32Array(blocks.length), 1));
+      const mesh = new THREE.InstancedMesh(g, TA.palette.dark, blocks.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+      blocks.forEach(([x, z, w, d, h, ry], i) => mesh.setMatrixAt(i, m4.compose(new THREE.Vector3(x, h / 2, z), q.setFromEuler(e.set(0, ry, 0)), new THREE.Vector3(w, h, d))));
+      mesh.name = 'townBlocks'; mesh.frustumCulled = false; G.add(mesh);
+      const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wins, 3));
+      const wm = W ? new THREE.PointsNodeMaterial({ fog: false }) : new THREE.PointsMaterial({ color: '#ffc27a', size: 1.5, sizeAttenuation: false, fog: false }); if (W) wm.colorNode = W.TSL.color(new THREE.Color('#ffc27a')).mul(W.Light.whiteNode()).mul(0.9);
+      const pts = new THREE.Points(wg, wm); pts.frustumCulled = false; pts.name = 'townWindows'; G.add(pts);
+    }
+  },
+  // spill { x, z, r, colour, reach }: light thrown out through a doorway onto the ground before it
+  spill(p, TA) { TA.pool(p.x, 0.045, p.z, p.r, p.colour, null, p.reach || p.r * 1.8); },
+});
