@@ -107,10 +107,30 @@ bloom, as the game does (`renderer.haze` on the bridge; `--air=0` clears it). At
 GPU about 3.4 ms a frame (the haze 0.3 of it). The beams are stronger and more of them show than in the game, whose 12 steps
 run over the whole box of air and so miss most of a thin beam; ours stop at the first surface.
 
+**The game, played, on our core** (2026-11-22; `engine/live`): `node engine/live/serve.mjs`, then
+`http://localhost:8790/?gpu=1&core=1`. The game's own page, with one script added only for `?core=1` (no game file changes): the
+core's browser build draws the game's live scene in place of three.js, through the same bridge; the game's menus, HUD, sound and
+input are the browser's. What the bridge cannot read from three.js (the game's shader graphs: figures, signs, the dance floor, the
+LED wall) the adapter (`engine/live/adapter.js`) turns into numbers each frame; the club's show moves, with its beams in the haze.
+The browser has no ray tracing, so there the beams cast no shadows. `engine/live/shoot.mjs` takes pictures beside three.js's,
+`profile.mjs` says where a frame goes (our part about 7% of it; the game's own logic is most of the rest).
+
+**The stylized look's tools** (the Sifu look is the game's to paint; these are what it paints with): pictures and normal maps on lit
+surfaces (normal maps need no tangents), banded light (steps and softness per material), a rim at the outline in the room's colour
+(the game's figures), the room's light (bounce light worked out from the place's own lights, where no ray-traced bounce runs), and a
+colour grade per scene (split tints, saturation, contrast, vignette). A material sets them in `userData.core`; the renderer takes
+`room` and `grade`. `--style` on the club, `&style=1` on the live game show them (a demonstration, not a look).
+
+**Skinning** (`engine/skin`): skinned meshes (three.js's SkinnedMesh and Skeleton) posed on the GPU by a compute pass, into the
+mesh's own buffer; the ray tracing rebuilds from the pose, so shadows and reflections follow the bend. Five swaying columns: 120
+frames/s, GPU 1.9 ms with Ray Reconstruction.
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
-1. The owner's verdict on the club beside the game, then what it lacks: texture maps, skinned characters, the moving show. Or
-2. the game's menus and sound in the core's world, which decides how the real game moves over and how much of the browser the core
+1. Physics in the core (rigid bodies, joints, ragdolls and bodies that react to hits), once the owner agrees to fetch a physics
+   engine (Rapier, Rust). Then
+2. the live game in the native core (ray tracing, DLSS), which needs the game's menus and sound in the core's world: the game's
+   menus and sound in the core's world, which decides how the real game moves over and how much of the browser the core
    has to replace.
 
 ## What I need
