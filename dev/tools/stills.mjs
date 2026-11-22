@@ -14,7 +14,8 @@ const VIEWS = {
     floor: [[-3, 1.6, 11], [2, 2.6, -22]],    // standing on the floor's edge, down its length
     overview: [[15, 10, 23], [0, 1, -14]],
     hero: [[0.4, 1.55, -0.6], [-2, 1.1, -3.6], [-2, -3.6]],
-    face: [[-1.1, 1.5, -2.3], [-2, 1.35, -3.6], [-2, -3.6, 0]],   // close, facing the camera   // the player on the dance floor, from close by (a view's third part: where they stand)
+    face: [[-1.1, 1.5, -2.3], [-2, 1.35, -3.6], [-2, -3.6, 0]],   // close, facing the camera
+    bar: [[-5, 1.7, -8], [1.5, 3.2, -40]],   // the bar from the dance floor: its glass, the wash bay, the vehicle door and its painted name   // the player on the dance floor, from close by (a view's third part: where they stand)
   },
 };
 const views = VIEWS[place] || { overview: [[18, 17, 30], [0, 2, -10]] };

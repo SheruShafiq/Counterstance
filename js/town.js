@@ -573,44 +573,8 @@ const TownArt = {
     if(quarantine)for(let z=36;z>-80;z-=26){if(z<-12&&z>-52)continue;this.box(-6,1.1,z,10,2.2,.5,'dark');this.box(8,1.1,z-9,7,2.2,.5,'dark');this.vessel(11,0,z-5);}
     if(heart)this.heart(-42,-151);
   },
-  club(G,L) {
-    for(const side of [-1,1])for(let z=-31;z<24;z+=4){const wall=this.box(side*26,6,z,.45,12,3.95,'dark');this.attached(wall,side*25.7,5,z,.08,8,.12,side<0?'rose':'blue');}
-    // Columns carry the mezzanine. Cut the supports and the balcony comes down into the dance floor.
-    for(const side of [-1,1])for(let z=-21;z<20;z+=12){const posts=[this.box(side*12,2.4,z,.5,4.8,.5,'copper',true,{hp:4}),this.box(side*24,2.4,z,.5,4.8,.5,'copper',true,{hp:4})];const deck=this.deck(side*18,4.8,z,12,11,'metal',posts);this.rail(side*12,4.8,z,10,'z',deck[0]);this.box(side*12,4.55,z,.09,.1,11,'rose',false,{supports:deck});}
-    this.stairs(-18,26,7,14,4.8);this.stairs(18,26,7,14,4.8);this.bridge(0,4.8,-24,36,4);
-    for(let x=-9;x<=9;x+=3)for(let z=-18;z<=12;z+=3){const floor=this.box(x,-.003,z,2.98,.03,2.98,'glass',true,{hp:1});this.attached(floor,x,.015,z,2.8,.015,.035,(Math.round((x+z)/3)&1)?'rose':'blue');}
-    for(const x of [-9,9]) {const sp=this.box(x,2,-16,1.6,4,1.3,'metal');for(let y=1;y<4;y+=1)this.cyl(x,y,-15.3,.5,.12,'dark',false,{rx:Math.PI/2,supports:[sp]});}
-    this.deck(0,.6,-20,10,5,'copper');
-    for(let x=-9;x<=9;x+=3){const b=this.box(x,.8,-28,2.95,1.6,1.5,'dark'); // (dark glass under its bottles' light, not a tan wall across the door's frame: HQ 2026-10-30)
-      this.attached(b,x,1.65,-28,3,.12,2,'cream');for(let j=0;j<4;j++)this.cyl(x-1+j*.6,2,-28,.12,.6,j%2?'glass':'amber',true,{hp:1,supports:[b]});}
-    this.sign('MOTOR / OFF',0,10,-32,9,1.3,'#ffaebd');this.sign('00:16',0,5,-31,2.4,.6,'#ffdda5',0,true); // (the club's name at a club's size, and a bar clock, not a 21 m banner and a 6 m clock, 2026-11-21)
-    this.pool(-5,.08,-6,13,'#e36d8b');this.pool(8,.08,3,12,'#60bccb');
-    for(const side of [-1,1])for(const z of [-13,1,13]){const table=this.cyl(side*20,.9,z,1.2,.18,'cream');this.cyl(side*20,.4,z,.16,.8,'copper');for(const dz of [-2,2])this.box(side*22,.5,z+dz,3,1,1,'rose');}
-    // The breakout wall is genuinely cuttable; the exit stays reachable by either balcony too.
-    // (no pane where the service door stands: its way out open at every stage, the panes either side the climax's to break; HQ 2026-10-30;
-    // club.js wallOpen reads the four that are left)
-    for(const x of [-6,-3,3,6]){const p=this.box(x,2.5,-34,2.95,5,.28,'glass',true,{hp:2});for(const y of [.06,4.96])this.attached(p,x,y,-33.84,2.9,.035,.035,'blue');for(const s of [-1,1])this.attached(p,x+s*1.44,2.5,-33.84,.035,4.9,.035,'blue');}
-    // (the glass wall seen in the dark after 00:17, HQ 2026-10-31: the playthrough's breakout frames were black, the wall you break unseen; its panes' frames
-    // a cold line each, gone with the pane, and the town's lamps beyond the glass, their own light so the club's dark keeps them)
-    for(const x of [-6.5,-.5,5.5]){const l=this.box(x,4.2,-39,.6,.08,.3,'white',false);this.box(x,2.1,-39,.1,4.2,.1,'dark',false,{supports:[l]});}this.box(0,.03,-38.2,18,.03,.05,'blue',false);this.sign('STAFF ONLY',0,3.6,-34,2.6,.5,'#8ee2ea'); // (a small staff plate over the back; the door's own green EXIT box says the rest)
-    // its layers (HQ, 2026-10-30, the bar for every place: a landmark, a human-scale middle, an overhead layer): the rig over the dance floor, its
-    // spots throwing pink and cyan down onto it and a mirror ball turning light at its middle; stools along the bar, standing tables round the
-    // floor, the DJ's desk on the stage
-    for(const x of [-10.5,10.5])this.box(x,8.2,-3,.25,.25,32,'metal',false);for(let z=-18;z<=13;z+=6.2)this.box(0,8.2,z,21,.22,.22,'metal',false);
-    [[-6,-15,'rose'],[6,-15,'blue'],[-6,-3,'blue'],[6,-3,'rose'],[-6,9,'rose'],[6,9,'blue']].forEach(([x,z,c])=>{const f=this.box(x,7.9,z,.5,.45,.5,'metal',false);this.attached(f,x,7.65,z,.36,.04,.36,c);
-      this.pool(x,.06,z,3.2,this.colors[c],f,5);TownHaze.cone(x,7.6,z,7.55,2.4,this.colors[c],f,this.lights[this.lights.length-1]);});
-    const ball=this.cyl(0,6.6,-3,.45,.8,'cream',false); // (lit, not a lamp: as glow it blew out over MOTOR / OFF from the door)
-    this.beam([0,8.2,-3],[0,7,-3],.02,'metal',ball);this.glowAt(0,5.8,-3,7,'#ffe8f0',ball);
-    for(let x=-9;x<=9;x+=1.5)this.cyl(x,.4,-26.7,.22,.8,'metal',true,{hp:2});
-    for(const side of [-1,1])for(const z of [-12,0,9]){const t=this.cyl(side*11,.55,z,.4,1.1,'metal',true,{hp:2});this.cyl(side*11,1.12,z,.55,.06,'cream',false,{supports:[t]});}
-    // the way in, behind you on the floor (it was black: HQ 2026-10-30, "Start with the club's interior"): the doors you came through under the
-    // club's neon, a lit coat check, a rope line, booths along the walls each with its table lamp
-    const door=L.seamIn?this.box(0,3.95,41.5,6,.9,.3,'dark',true,{hp:20}):this.box(0,2.2,41.5,6,4.4,.3,'dark',true,{hp:20});if(L.seamIn)for(const s of [-1,1]){this.box(s*2.3,1.75,41.5,1.4,3.5,.3,'dark',true,{hp:20,supports:[door]});this.box(s*1.55,1.75,40.1,2.8,3.5,.08,'dark',false,{supports:[door],ry:Math.PI/2});}else for(const s of [-1,1])this.box(s*1.5,2.2,41.3,2.8,4,.08,'dark',false,{supports:[door]});this.sign('MOTOR / OFF',0,6,41.2,6,1.1,'#ff9ab8',Math.PI,false,door);this.hangLamp(0,38.5,11.5,7.5,'#ff9ab8',3.2);this.glowAt(0,6,39.5,8,'#ff9ab8',door);
-    const cc=this.box(-17,1.1,36,6,2.2,1.2,'dark',true,{hp:6});this.attached(cc,-17,2.25,35.38,5.6,.06,.04,'amber');this.sign('COATS',-17,3.2,35.3,1.8,.4,'#ffd9a0',Math.PI,false,cc);this.glowAt(-17,2.6,34.4,5,'#ffcf90',cc);
-    for(const x of [-10,-7,-4,4,7,10]){const p=this.cyl(x,.5,31,.08,1,'dark',true,{hp:3});this.cyl(x,1.02,31,.12,.05,'dark',false,{supports:[p]});if(x!==-4&&x!==10)this.beam([x,.95,31],[x+3,.95,31],.04,'rose',p);} // (open in the middle: the way in)
-    for(const s of [-1,1])for(const z of [16,24,32]){const b=this.box(s*22.8,.5,z,1.6,1,5,'dark',true,{hp:4});this.box(s*23.5,1.25,z,.3,1.5,5,'dark',false,{supports:[b]});const t=this.cyl(s*21,.6,z,.6,1.2,'dark',true,{hp:3});const l=this.cyl(s*21,1.35,z,.12,.3,'amber',false,{supports:[t]});this.glowAt(s*21,1.9,z,3.5,'#ffc890',l);}
-    const desk=this.box(0,1.15,-19.2,3.6,1.1,1,'dark',true,{hp:4});this.attached(desk,0,1.68,-18.69,3.4,.03,.03,'blue');this.attached(desk,0,1.68,-19.7,3.4,.03,.03,'rose');this.glowAt(0,2.4,-18,3,'#7adae6',desk);
-  },
+  // the club is built from its plan (js/plans/club.js, by js/plan.js): designed before it was built, 2026-11-22
+  club(G,L) { Plan.build(PLANS.club,this,G,L); },
   home(G,L) {
     const day=this.hour(L)==='day'; // (the hour: by day the lamps hang dark and the light is the windows', by night the windows are black and the lamps lit; HQ 2026-11-09)
     for(const side of [-1,1])for(let z=-8;z<26;z+=4)this.box(side*15,4,z,.35,8,3.95,'stone');

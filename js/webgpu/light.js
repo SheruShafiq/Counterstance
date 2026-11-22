@@ -43,7 +43,7 @@ export const Light = {
     // air: how thick the place's haze is (0: clear air; a club's haze machine, about 0.08), airH: how high it fills; airGlow: how much
     // of the room's average light the haze shows everywhere (the rest of its light is where beams pass)
     default: { indoor: false, ev: 1.5, ambient: 0.3, spotLux: 60, washLux: 4, glowLux: 6, signLux: 1.5, stripCd: 4, haze: 0.08, air: 0, airGlow: 0.12, shadows: 4, probe: [0, 2.5, 0], probeK: 1, surface: {} },
-    club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 140, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.08, airGlow: 0.06, airH: 9.5, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
+    club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 140, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.08, airGlow: 0.06, airH: 14, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
   },
   ev: 2, env: null, lights: [], HAZE_LAYER: 10,
   // what reads as white to the camera (1.2 x 2^EV nits), for materials that give off light in the camera's terms (figure.js)
@@ -108,7 +108,8 @@ export const Light = {
       const p = n.supports && n.supports[0], off = [0, 0, 0];
       // (a strip set into a floor or a deck's top lights nothing here: a row of point lights over a glossy floor reads as a row of lamps.
       // Its glow on the floor is the reflection of the strip itself, and real bounce light, when it comes)
-      if (p) { const dims = [p.w, p.h, p.d], k = dims.indexOf(Math.min(...dims)), d = [n.x - p.x, n.y - p.y, n.z - p.z][k]; if (k === 1) continue; off[k] = (d >= 0 ? 1 : -1) * 0.5; }
+      if (n.face) { if (n.face[1] > 0.5) continue; off[0] = n.face[0] * 0.5; off[1] = n.face[1] * 0.5; off[2] = n.face[2] * 0.5; } // (a strip that says which way it faces: js/plan.js)
+      else if (p) { const dims = [p.w, p.h, p.d], k = dims.indexOf(Math.min(...dims)), d = [n.x - p.x, n.y - p.y, n.z - p.z][k]; if (k === 1) continue; off[k] = (d >= 0 ? 1 : -1) * 0.5; }
       const seg = Math.max(1, Math.round(len / 2.5)), step = len / seg, color = tube(TA, n.mat);
       for (let i = 0; i < seg; i++) {
         const t = -len / 2 + step * (i + 0.5), l = new THREE.PointLight(color, env.stripCd * step * GLOW[n.mat], 5, 2);
