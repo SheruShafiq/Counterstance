@@ -25,7 +25,7 @@ const Plan = {
   // under it is lifted (the paving's own tiles kept latent, so a reset leaves them gone).
   hall(p, TA) {
     const { w, d, h } = p, t = p.t || 0.6, tile = p.tile || 4, holes = p.holes || [];
-    for (const n of TownStructure.nodes) if (n.ground && Math.abs(n.x) < w / 2 && Math.abs(n.z) < d / 2) { n.alive = false; n.latent = true; n.b.off = true; const i = World.boxes.indexOf(n.b); if (i >= 0) World.boxes.splice(i, 1); }
+    for (const n of TownStructure.nodes) if ((n.ground || (n.y < 0.12 && n.h <= 0.1)) && Math.abs(n.x) < w / 2 && Math.abs(n.z) < d / 2) { n.alive = false; n.latent = true; if (n.b) { n.b.off = true; const i = World.boxes.indexOf(n.b); if (i >= 0) World.boxes.splice(i, 1); } } // (and what was painted or laid on it: the generic place's floor lines)
     const inHole = (x, z) => holes.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
     for (let x = -w / 2 + tile / 2; x < w / 2; x += tile) for (let z = -d / 2 + tile / 2; z < d / 2; z += tile) if (!inHole(x, z)) TA.box(x, -0.3, z, tile - 0.02, 0.6, tile - 0.02, p.floor || 'pave', true, { hp: 5, ground: true });
     const ops = p.openings || [];
@@ -48,7 +48,7 @@ const Plan = {
   },
 
   // pit { x, z, w, d, depth, mat, tile, edge: [colours] }: a floor sunk below the rest (the hall leaves a hole for it), its tiles with
-  // a lit strip each, colours taken in turn
+  // a lit strip each if edge names colours, taken in turn ('lumen': glass lit from below, its light the show's, js/webgpu/show.js)
   pit(p, TA) {
     const tile = p.tile || 2, y = -p.depth, edge = p.edge || [];
     for (let x = p.x - p.w / 2 + tile / 2, i = 0; x < p.x + p.w / 2; x += tile, i++) for (let z = p.z - p.d / 2 + tile / 2, j = 0; z < p.z + p.d / 2; z += tile, j++) {
@@ -73,11 +73,13 @@ const Plan = {
     }
   },
 
-  // counter { x, z, w, d, h, y: base, mat, top: the top's colour, name }: a bar, a desk; solid
+  // counter { x, z, w, d, h, y: base, mat, top: the top's colour, name, glow: [[dz, colour]] lines along it, front: [colour, n|s] its
+  // front lit (a bar's front panel, the light on the stools and the people at it) }: a bar, a desk; solid
   counter(p, TA) {
     const y0 = p.y || 0, c = this.keep(p, TA.box(p.x, y0 + p.h / 2, p.z, p.w, p.h, p.d, p.mat || 'dark', true, { hp: p.hp || 4 }));
     if (p.top) TA.attached(c, p.x, y0 + p.h + 0.02, p.z, p.w + 0.1, 0.04, p.d + 0.1, p.top);
     if (p.glow) for (const [dz, col] of p.glow) TA.attached(c, p.x, y0 + p.h * 0.55, p.z + dz, p.w * 0.96, 0.03, 0.03, col);
+    if (p.front) { const s = p.front[1] === 'n' ? -1 : 1; TA.box(p.x, y0 + p.h * 0.5, p.z + s * (p.d / 2 + 0.015), p.w - 0.2, p.h * 0.7, 0.02, p.front[0], false, { hp: 1, supports: [c], face: [0, 0, s] }); }
   },
 
   // glazing { z, panes: [x], pw, h, t, hp, frame }: a wall of glass panes across x at z, each its own panel (break one and it is gone);
@@ -112,10 +114,11 @@ const Plan = {
         const f = TA.box(x, y - 0.95, g.z, 0.5, 0.45, 0.5, 'metal', false, { supports: [gb] }); TA.attached(f, x, y - 1.2, g.z, 0.36, 0.04, 0.36, c);
         const fy = floor(x, g.z), h = y - 1.22 - fy;
         TA.pool(x, fy + 0.06, g.z, 3.2, TA.colors[c], f, 5); TownHaze.cone(x, y - 1.22, g.z, h, p.spread || 2.6, TA.colors[c], f, TA.lights[TA.lights.length - 1]);
+        TownHaze.list[TownHaze.list.length - 1].head = true; // (a moving head: on ?gpu=1 the show moves it, js/webgpu/show.js)
       }
     }
-    for (const [x, z, r, c] of p.washes || []) TA.pool(x, floor(x, z) + 0.08, z, r, c);
-    if (p.ball) { const [bx, by, bz] = p.ball, b = TA.cyl(bx, by, bz, 0.45, 0.8, 'cream', false); TA.beam([bx, y - 0.45, bz], [bx, by + 0.4, bz], 0.02, 'metal', b); TA.glowAt(bx, by - 0.8, bz, 7, '#ffe8f0', b); }
+    for (const [x, z, r, c] of p.washes || []) { TA.pool(x, floor(x, z) + 0.08, z, r, TA.colors[c] || c); if (TA.colors[c]) TA.lights[TA.lights.length - 1].named = c; } // (a named colour is the look's)
+    if (p.ball) { const [bx, by, bz] = p.ball, b = TA.cyl(bx, by, bz, 0.45, 0.8, 'metal', false); TA.beam([bx, y - 0.45, bz], [bx, by + 0.4, bz], 0.02, 'metal', b); } // (a mirror ball gives no light of its own: it throws the rig's)
   },
 
   // neon { list: [[x0, y0, z0, x1, y1, z1, colour, face]] }: lit tubes and strips, straight; face: the way the light goes (a unit
@@ -127,12 +130,14 @@ const Plan = {
     }
   },
 
-  // booths { list: [[x, z, facing: e|w|n|s]], len, lamp }: a padded seat with its back, a low table, a table lamp
+  // booths { list: [[x, z, facing: e|w|n|s]], len, lamp, base: a colour lit along the seat's foot, onto the floor before it }: a padded
+  // seat with its back, a low table, a table lamp
   booths(p, TA) {
     const len = p.len || 3.6;
     for (const [x, z, f] of p.list) {
       const along = f === 'e' || f === 'w', dir = f === 'e' ? 1 : f === 'w' ? -1 : f === 's' ? 1 : -1;
       const seat = along ? TA.box(x, 0.24, z, 0.9, 0.48, len, 'dark', true, { hp: 4 }) : TA.box(x, 0.24, z, len, 0.48, 0.9, 'dark', true, { hp: 4 });
+      if (p.base) { const face = along ? [dir, 0, 0] : [0, 0, dir]; if (along) TA.box(x + dir * 0.46, 0.05, z, 0.03, 0.04, len - 0.1, p.base, false, { hp: 1, supports: [seat], face }); else TA.box(x, 0.05, z + dir * 0.46, len - 0.1, 0.04, 0.03, p.base, false, { hp: 1, supports: [seat], face }); }
       if (along) TA.box(x - dir * 0.4, 0.75, z, 0.16, 0.6, len, 'dark', false, { supports: [seat] }); else TA.box(x, 0.75, z - dir * 0.4, len, 0.6, 0.16, 'dark', false, { supports: [seat] });
       const tx = along ? x + dir * 1.2 : x, tz = along ? z : z + dir * 1.2, tb = TA.cyl(tx, 0.36, tz, 0.5, 0.72, 'dark', true, { hp: 3 });
       if (p.lamp) { const l = TA.cyl(tx, 0.84, tz, 0.08, 0.22, 'amber', false, { supports: [tb] }); TA.glowAt(tx, 1.2, tz, 3.2, '#ffc890', l); }
@@ -167,4 +172,8 @@ const Plan = {
   // glows { list: [[x, y, z, r, colour]] }: small sources (a lamp in a room, a floodlight on a door), as far as r, each with its fixture
   // (break the fixture and the light goes)
   glows(p, TA) { for (const [x, y, z, r, c] of p.list) { const f = TA.box(x, y + 0.12, z, 0.28, 0.16, 0.28, 'metal', false, { hp: 2 }); TA.glowAt(x, y, z, r, c, f); } },
+
+  // crowd { groups: [{ area: [x0, x1, z0, z1], n, kind: dance|stand, y, face: [x, z] | 'in', gap, holes }] }: the place's people
+  // (js/crowd.js: hundreds of them as a few instanced draws, moving on the song's clock)
+  crowd(p, TA) { if (typeof Crowd !== 'undefined') Crowd.make(p.groups, TA.G); },
 };

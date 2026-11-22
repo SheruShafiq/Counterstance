@@ -1820,11 +1820,23 @@ function suitShape(who, b, look, body = Variant.get('sheetBody')) {
   const shape = { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU, legU1 };
   return body === 'B' ? sheetBodyShape(who, b, look, shape) : shape;
 }
+// a head, the same way: the page keeps a copy of each it makes, and the partner's game takes a copy of the page's (its own object: a
+// figure disposes its head when it remakes it, and the page's renderer must never see the partner's disposal)
+const HEAD_CACHE = new Map();
+function keptHead(R0, sheet, chin, S) {
+  const key = JSON.stringify([R0, sheet, chin, S]); let g = HEAD_CACHE.get(key);
+  if (!g) try { const H = window.parent !== window && /[?&]bot=1/.test(location.search) && window.parent.eval('HEAD_CACHE'); g = H && H.get(key); } catch (e) { g = null; }
+  if (g) return g.clone();
+  g = sheetHead(R0, sheet, chin, S); HEAD_CACHE.set(key, g.clone()); while (HEAD_CACHE.size > 6) HEAD_CACHE.delete(HEAD_CACHE.keys().next().value); return g;
+}
+// the solo partner's hidden game (?bot=1, js/bot.js) takes a skin the player's page has made already: a skin is only read once made (Skin
+// copies its positions), and the partner's boot is one task the player's frames wait on (its two heroes' skins were most of it, 2026-11-22)
+const hostSkin = (key) => { try { const H = window.parent !== window && /[?&]bot=1/.test(location.search) && window.parent.eval('SKIN_CACHE'), b = H && H.get(key); if (b) SKIN_CACHE.set(key, b); return b || null; } catch (e) { return null; } };
 // a body's skin: made once and kept (the last eight bodies: a live edit to a row or a build number makes a new one each time); a
 // suitShape may be handed in when the caller has it
 // The cast uses the original template when no shape is supplied; a hero's visual choice must not redesign every townsperson.
 function suitBind(who, b, look, S = suitShape(who, b, look, 'A')) {
-  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, S.torsoRows.sheetBase ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck()]); let bind = SKIN_CACHE.get(key); // (the forms too: the rows' array alone hid them from the key)
+  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, S.torsoRows.sheetBase ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck()]); let bind = SKIN_CACHE.get(key) || hostSkin(key); // (the forms too: the rows' array alone hid them from the key)
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
   const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : vNeck()), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
   if (DressAhead.on) { const stand = [...SKIN_CACHE.entries()].reverse().find(([k]) => k.startsWith(who)); if (stand) { DressAhead.push((function* () { const b2 = yield* buildSkinSteps(who, sp); SKIN_CACHE.set(key, b2); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value); })()); return stand[1]; } } // (made ahead: the hero's last skin as a stand-in, this one as steps)
@@ -1908,7 +1920,7 @@ class HeroFigure extends Figure {
     const bb = new THREE.Box3().setFromBufferAttribute(this.headM.geometry.attributes.position), L0 = (bb.max.y - bb.min.y) / 2 * this.headS[1], cy = (bb.max.y + bb.min.y) / 2 * this.headS[1]; // (the old head's crown and chin: the sheet's head keeps them)
     // (size: the sheet head scaled about its chin, which stays where the old head's is, so the neck still meets it; HEAD_SHEET's size)
     { const R0 = b.headR, ext = headExtent(sheet), k = sheet.size || 1, L1 = L0 * k, cy1 = cy + (k - 1) * L0;
-      this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = sheetHead(R0, sheet, [cy1, L1], this.headS); }
+      this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = keptHead(R0, sheet, [cy1, L1], this.headS); }
     const hairWho = isC ? 'clyde' : 'vee', capLine = isC ? CLYDE_CAP[0] : (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3);
     const capVol = isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th);
     this.hairM = mesh(hairGeometry(b.headR, refit ? (ph) => hairFitLine(hairWho, ph, capLine(ph)) : capLine, capVol, skullAt(this.headM.geometry), refit), this.mHair);

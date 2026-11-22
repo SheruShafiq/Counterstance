@@ -159,7 +159,7 @@ const TownStructure = {
   tick(dt) {
     if(!this.active){if(World.arenaNight){TownArt.light.value=Settings.get('townLight');TownLook.tick();this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}}return;} // (the arcade's night rooftop: the look's uniforms and its lanterns' light, no town to break)
     TownArt.light.value=Settings.get('townLight');
-    TownArt.palette.pool.opacity=Settings.get('townGlow');TownLook.tick();if(typeof Heart!=='undefined')Heart.frame(dt);TownFolk.tick(dt);for(const b of TownArt.blinkers)b.visible=Time.real%1.6<.22; // (a beacon's blink)
+    TownArt.palette.pool.opacity=Settings.get('townGlow');TownLook.tick();if(typeof Heart!=='undefined')Heart.frame(dt);TownFolk.tick(dt);if(typeof Crowd!=='undefined')Crowd.tick(dt);for(const b of TownArt.blinkers)b.visible=Time.real%1.6<.22; // (a beacon's blink)
    
     this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}
     if(Net.guest_) return;
@@ -181,14 +181,14 @@ const TownStructure = {
 
 const TownArt = {
   mats:[], textures:[], clocks:[], blinkers:[], batches:null, light:{value:1.2}, night:{value:0}, wet:{value:0}, edge:{value:0}, lights:[],
-  colors:{stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',red:'#ff4434',pane:'#6f9aa6',pool:'#b48a6b'},
+  colors:{stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',red:'#ff4434',pane:'#6f9aa6',pool:'#b48a6b',lumen:'#1d2630'},
   clear() {
     const owned=new Set(this.mats);
     if(World.G)World.G.traverse(o=>{if(o.isInstancedMesh && owned.has(o.material))o.dispose();});
     Lit.items=Lit.items.filter(it=>!owned.has(it.o));
     for(const t of this.textures)t.dispose(); // (the materials aren't disposed, CS-139, 2026-10-13: that deleted their compiled shaders, so every district
     // recompiled them on each visit, and the launch's shader burn couldn't keep them; three.js shares a program by key, so this keeps ~13, not one a visit)
-    this.mats=[];this.textures=[];this.clocks=[];this.lights=[];this.blinkers=[];this.minute=-1;TownHaze.clear();TownFolk.clear();TownStructure.clear();
+    this.mats=[];this.textures=[];this.clocks=[];this.lights=[];this.blinkers=[];this.minute=-1;TownHaze.clear();TownFolk.clear();TownStructure.clear();if(typeof Crowd!=='undefined')Crowd.clear(); // (a place's crowd, js/crowd.js)
   },
   material(key) {
     const glow=['amber','dim','blue','rose','white','red'].includes(key), m=glow?Lit.track(new THREE.MeshBasicMaterial({color:new THREE.Color(this.colors[key]).multiplyScalar(key==='dim'?1:2.4)}),'color'):new THREE.MeshLambertMaterial({color:this.colors[key]});

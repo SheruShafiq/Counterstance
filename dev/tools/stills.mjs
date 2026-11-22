@@ -48,6 +48,7 @@ try {
     console.log(`${SHOTS}/${name}-${view}.png`); if (r.cost) console.log('cost', JSON.stringify(r.cost));
     first = false;
   }
+  if (gpu) console.log('missing', JSON.stringify(await H.page.evaluate(() => [...WGPU.missing.entries()].map(([k, v]) => k + ': ' + v))));
   const errs = [...H.errs, ...(await H.page.evaluate(() => __errs))];
   if (errs.length) console.log('errors', JSON.stringify(errs.slice(0, 6), null, 1));
 } finally { await H.close(); }

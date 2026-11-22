@@ -9,26 +9,17 @@ import { bloom } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/Bloom
 import { ssr } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/SSRNode.js';
 import { gaussianBlur } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { Light } from './light.js';
+import { InertRenderer } from '../inert.js';
 import { translate } from './figure.js';
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
 
 // where an object was made, for the list of what is missing: the first of the game's own files on the stack
-const madeAt = () => { const m = (new Error().stack || '').match(/js\/(?!webgpu\/)[\w-]+\.js:\d+/); return m ? m[0] : 'unknown'; };
+const madeAt = () => { const m = (new Error().stack || '').match(/js\/(?!webgpu\/|inert\.js)[\w-]+\.js:\d+/); return m ? m[0] : 'unknown'; };
 
-// A renderer that draws nothing, for code that makes a WebGL renderer of its own (the title's intro, js/title.js): it loads and runs, and
-// its canvas stays blank until that code is carried across.
-const inert = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : inert()), apply: () => inert(), construct: () => inert(), set: () => true });
-class InertRenderer {
-  constructor(o = {}) {
-    WGPU.miss(madeAt(), 'its own WebGL renderer: draws nothing yet');
-    this.domElement = o.canvas || document.createElement('canvas'); this.capabilities = { isWebGL2: true, maxTextureSize: 8192 };
-    this.info = { autoReset: true, reset() {}, render: { calls: 0, triangles: 0 }, memory: { geometries: 0, textures: 0 }, programs: [] };
-    this.shadowMap = {}; this.toneMappingExposure = 1; this.outputColorSpace = T.SRGBColorSpace; this.toneMapping = T.NoToneMapping;
-    return new Proxy(this, { get: (t, k) => (k in t ? t[k] : typeof k === 'string' && /^(get|set|render|compile|clear|init|dispose|read|copy|reset)/.test(k) ? () => inert() : undefined) });
-  }
-  getPixelRatio() { return 1; } getSize(v) { return v ? v.set(this.domElement.width, this.domElement.height) : { x: 0, y: 0 }; }
-}
+// Code that makes a WebGL renderer of its own (the title's intro, js/title.js) gets one that draws nothing (js/inert.js): it loads and
+// runs, and its canvas stays blank until that code is carried across.
+InertRenderer.made = () => WGPU.miss(madeAt(), 'its own WebGL renderer: draws nothing yet');
 
 export const WGPU = {
   on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light,

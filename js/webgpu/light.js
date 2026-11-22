@@ -20,6 +20,7 @@ const TUBE_NITS = 14, SIGN_NITS = 20;
 // is pastel, a surface's tint. (The user, 2026-11-21, of the first WebGPU club: "the colors of lights are weirdly light, they aren't
 // proper neon, like the Cyberpunk2077 radiance/color isn't there".) So each emitter in the palette has its tube's colour, and any other
 // light is taken to its pure hue (pinks to neon pink, cyans to neon cyan), unless it is a white or warm lamp, pale by nature.
+// The club's two colours and its white are the look's (show.js LOOKS: 'rose' and 'blue' are the plan's names for them); amber is a lamp's.
 const NEON = { rose: '#ff1a8c', blue: '#00d5ff', amber: '#ff7a14', dim: '#ff7a14', red: '#ff2414', white: '#ffd8b0' };
 const _hsl = {}, _rgb = {};
 function emitter(color) {
@@ -27,13 +28,14 @@ function emitter(color) {
   c.getHSL(_hsl, S); c.getRGB(_rgb, S);
   const h = _hsl.h * 360, chroma = Math.max(_rgb.r, _rgb.g, _rgb.b) - Math.min(_rgb.r, _rgb.g, _rgb.b);
   if (chroma < 0.2 || (h >= 18 && h <= 65)) return c; // a white or a warm lamp
-  return c.setHSL((h >= 300 || h < 18 ? 330 : h >= 165 && h < 205 ? 188 : h) / 360, 1, 0.5, S);
+  return c.setHSL(_hsl.h, 1, Math.min(0.5, _hsl.l), S); // (its own hue, as pure as a tube gives it)
 }
 // a colour with a brightness of one (photometric: the eye's weighting of red, green and blue), so a light of so many candela or a tube
 // of so many nits is that bright whatever its colour; a pure pink otherwise came out at a quarter of a white of the same number
 const unit = (c) => c.multiplyScalar(1 / Math.max(0.05, 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b));
 const tube = (TA, key) => unit(emitter(NEON[key] || TA.colors[key]));
 const lightColor = (c) => unit(emitter(c));
+import { Show, look } from './show.js';
 
 export const Light = {
   ENV: {
@@ -43,7 +45,7 @@ export const Light = {
     // air: how thick the place's haze is (0: clear air; a club's haze machine, about 0.08), airH: how high it fills; airGlow: how much
     // of the room's average light the haze shows everywhere (the rest of its light is where beams pass)
     default: { indoor: false, ev: 1.5, ambient: 0.3, spotLux: 60, washLux: 4, glowLux: 6, signLux: 1.5, stripCd: 4, haze: 0.08, air: 0, airGlow: 0.12, shadows: 4, probe: [0, 2.5, 0], probeK: 1, surface: {} },
-    club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 140, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.06, airGlow: 0.06, airH: 14, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
+    club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 170, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.1, airGlow: 0.045, airH: 14, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
   },
   ev: 2, env: null, lights: [], HAZE_LAYER: 10,
   // what reads as white to the camera (1.2 x 2^EV nits), for materials that give off light in the camera's terms (figure.js)
@@ -58,6 +60,7 @@ export const Light = {
   place(TA, L, W) {
     const THREE = window.THREE, G = TA.G, env = this.env = { ...this.ENV.default, ...(this.ENV[L.id] || {}) };
     this.ev = env.ev; this.lights = []; this.shadowed = []; this.turn = 0; this.probeDue = true; if (R.scene) R.scene.environment = null;
+    const lk = this.look = look(); NEON.rose = lk.A; NEON.blue = lk.B; NEON.white = lk.W; this.k = -1; this.heads = [];
     // surfaces
     const swap = new Map();
     for (const [key, old] of Object.entries(TA.palette)) { const m = this.material(key, old, TA, env); swap.set(old, m); if (m) TA.mats.push(m); }
@@ -70,30 +73,37 @@ export const Light = {
     for (const m of TownHaze.meshes || []) m.visible = false;
     // a fixture with a beam: a spot from the fixture straight down, as wide as its cone
     const used = new Set(); let shadows = 0;
+    // (a moving head, the rig's: show.js moves it; two of them, the middle two of the first row, keep shadows, redrawn every frame)
+    const heads = TownHaze.list.filter((h) => h.head), shadowHeads = new Set(heads.filter((h) => h.z === Math.min(...heads.map((q) => q.z))).sort((a, b) => Math.abs(a.x) - Math.abs(b.x)).slice(0, 2));
     for (const h of TownHaze.list) {
       if (h.k === 1) { this.sign(h, env, G); continue; }
-      const s = new THREE.SpotLight(lightColor(h.color), env.spotLux * h.h * h.h, h.h * 2.2, Math.min(1.2, Math.atan2(h.r, h.h) * 1.15), 0.5, 2);
+      const s = new THREE.SpotLight(lightColor(h.color), env.spotLux * h.h * h.h, h.h * 2.6, Math.min(1.2, Math.atan2(h.r, h.h) * (h.head ? 0.8 : 1.15)), 0.5, 2);
       s.position.set(h.x, h.y, h.z); s.target.position.set(h.x, h.y - h.h, h.z);
-      if (shadows++ < env.shadows) { s.castShadow = true; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; this.shadowed.push(s); s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.02; s.shadow.camera.near = 0.3; s.shadow.camera.far = h.h * 2.2; }
-      G.add(s, s.target); this.lights.push({ light: s, parent: h.parent });
+      if (h.head ? shadowHeads.has(h) : shadows++ < env.shadows) { s.castShadow = true; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; this.shadowed.push(s); s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.02; s.shadow.camera.near = 0.3; s.shadow.camera.far = h.h * 2.6; }
+      G.add(s, s.target); this.lights.push({ light: s, parent: h.parent, head: !!h.head });
+      if (h.head) this.heads.push({ light: s, x: h.x, y: h.y, z: h.z, fy: h.y - h.h, base: s.intensity });
       if (h.light) used.add(h.light);
     }
+    Show.place(this.heads, L);
     // a pool without a beam is a coloured wash from up in the rig; a glow is a small source (a table lamp, the mirror ball, a desk)
     for (const rec of TA.lights) {
       if (used.has(rec)) continue;
       const wash = !!(rec.parent && rec.parent.mat === 'pool'), up = wash ? 5 : rec.r * 0.6;
-      const p = new THREE.PointLight(lightColor(rec.color), (wash ? env.washLux : env.glowLux) * up * up, wash ? rec.r * 1.6 : rec.r * 1.4, 2);
+      const p = new THREE.PointLight(lightColor(rec.named ? NEON[rec.named] || rec.color : rec.color), (wash ? env.washLux : env.glowLux) * up * up, wash ? rec.r * 1.6 : rec.r * 1.4, 2);
       p.position.set(rec.x, wash ? rec.y + 3 : rec.y, rec.z);
       G.add(p); this.lights.push({ light: p, parent: rec.parent });
     }
     this.strips(TA, env, G);
     this.haze(L, env, G);
-    // the room's own light: an indoor place has no sky, no moon; what bounces about it is a little even light, until real bounce light
+    // the room's own light: an indoor place has no sky, no moon; what bounces about it is a little even light in the look's colour (a
+    // club's darks are coloured, never a neutral black), until real bounce light
     for (const it of Lit.items) {
       if (!(it.o.isHemisphereLight || it.o.isDirectionalLight) || !R.scene) continue;
-      if (it.wgpuBase === undefined) it.wgpuBase = it.base;
+      if (it.wgpuBase === undefined) { it.wgpuBase = it.base; if (it.o.isHemisphereLight) it.wgpuCols = [it.o.color.clone(), it.o.groundColor.clone()]; }
       it.base = it.o.isHemisphereLight ? env.ambient : env.indoor ? 0 : it.wgpuBase;
+      if (it.o.isHemisphereLight) { if (env.indoor) { it.o.color.copy(unit(new THREE.Color(lk.fill[0]))); it.o.groundColor.copy(unit(new THREE.Color(lk.fill[1]))).multiplyScalar(0.35); } else { it.o.color.copy(it.wgpuCols[0]); it.o.groundColor.copy(it.wgpuCols[1]); } }
     }
+    for (const e of this.lights) e.base = e.light.intensity;
     Lit.k = -1; Lit.apply(typeof FX !== 'undefined' ? FX.lit : 1);
   },
 
@@ -155,6 +165,7 @@ export const Light = {
   material(key, old, TA, env) {
     const THREE = window.THREE, { texture, attribute, uv, frontFacing, vec2, select, saturation } = window.TSL;
     if (key === 'pool') return null; // the painted pools of light: real light lands there now
+    if (key === 'lumen') return Show.floorMaterial(this.look); // a dance floor's glass, lit from below by the show
     if (key.startsWith('sign')) { // a sign: its canvas, lit from behind; a sheet of signs reads its own cell (signRect), either face
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
       const u = uv(), face = select(frontFacing, u, vec2(u.x.oneMinus(), u.y));
@@ -194,6 +205,11 @@ export const Light = {
       near.shadow.needsUpdate = true; S[this.turn++ % S.length].shadow.needsUpdate = true;
     }
     for (const e of this.lights) e.light.visible = !e.parent || e.parent.alive !== false;
+    // the room's light now: a parry's blackout (Lit.k) and the club's night after 00:17 (Club.dark), on every light of the place; the
+    // rig's heads are the show's (show.js), which takes the same k
+    const k = Math.max(0, typeof Lit !== 'undefined' ? Lit.k : 1) * (typeof Club !== 'undefined' && Club.dark ? 0.05 : 1);
+    if (k !== this.k) { this.k = k; for (const e of this.lights) if (!e.head && e.base !== undefined) e.light.intensity = e.base * k; }
+    { const now = typeof Time !== 'undefined' ? Time.real : performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (this.t0 ?? now))); this.t0 = now; Show.frame(dt, k); }
     const white = 1.2 * 2 ** this.ev; this.whiteNode().value = white;
     R.renderer.toneMappingExposure = 1 / white; if (W.exposure) W.exposure.value = 1 / white;
     W.glow.threshold.value = white;

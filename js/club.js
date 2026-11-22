@@ -31,8 +31,11 @@ const Club = {
     for (let i = 0; i < N; i++) { const a = r() * TAU, d = 3 + r() * 6, sd = Cast.local(80 + i), T = castOn ? castTownsfolk(sd, { trade: 'club' }) : null, w = new Walker(T ? T.build : builds[i % 5], { x: Math.cos(a) * d * 0.9, y: 0, z: -3 + Math.sin(a) * d, yaw: r() * TAU, rim: rims[(i * 3) % 5], scale: T ? T.scale : 1, fig: T ? this.poolTake(sd) || new CastFigure(BUILD[T.build], { cast: 'townsfolk', castOpts: { seed: sd, trade: 'club' }, rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }) : null }); w.ph = r(); w.style = i % 3; w.rim0 = T ? '#e8e0d8' : rims[(i * 3) % 5]; // (a cast dancer wears its own body: Extra's o.fig)
       w.rimI0 = T ? 1 : w.fig.mat.uniforms.uRimI.value; w.act = (e, out) => this.dance(e, out); S.near.push(w); }
     this.unpool();
-    // the far crowd: silhouettes round the floor's edge and on the mezzanines, one instanced draw, bobbing on the beat (48; 30 on a phone)
-    { const F = phone ? 30 : 48, body = new THREE.CapsuleGeometry(0.2, 0.9, 3, 8); body.translate(0, 0.65, 0); const head = new THREE.SphereGeometry(0.13, 8, 6); head.translate(0, 1.42, 0);
+    // the far crowd: the place's own people where its plan has them (js/crowd.js: the floor full, the galleries, the bar; hundreds, on the
+    // song's beat, making room round you and the dancers here); else silhouettes round the floor's edge and on the mezzanines, one
+    // instanced draw, bobbing on the beat (48; 30 on a phone)
+    if (typeof Crowd !== 'undefined' && Crowd.n) { S.far = { crowd: true, F: Crowd.n }; Crowd.avoid = S.near; Crowd.clearR = 1.4; Crowd.set(Campaign.stage >= 1 ? 'gone' : 'dance'); }
+    else { const F = phone ? 30 : 48, body = new THREE.CapsuleGeometry(0.2, 0.9, 3, 8); body.translate(0, 0.65, 0); const head = new THREE.SphereGeometry(0.13, 8, 6); head.translate(0, 1.42, 0);
       const mat = Lit.track(new THREE.MeshBasicMaterial({ color: '#07060a' }), 'color'), inst = new THREE.InstancedMesh(body, mat, F), heads = new THREE.InstancedMesh(head, mat, F); for (const m of [inst, heads]) { m.frustumCulled = false; R.scene.add(m); S.mesh.push(m); } // (two draws: the bodies, the heads)
       S.far = { inst, heads, F, at: Array.from({ length: F }, (_, i) => { const up = i < F * 0.3, side = i % 2 ? 1 : -1, x = up ? side * (14 + r() * 8) : (r() - 0.5) * 22, z = up ? -20 + r() * 38 : (r() < 0.5 ? -16 - r() * 4 : 12 + r() * 6); return [x, up ? 4.8 : 0, z, r(), 0.9 + r() * 0.25]; }), m: new THREE.Matrix4() }; }
   },
@@ -46,7 +49,7 @@ const Club = {
   poolStep() { const P = this.pool || (this.pool = new Map()); for (const [, o] of this.looks()) if (!P.has(o.seed)) { const T = castTownsfolk(o.seed, { trade: 'club' }), f = new CastFigure(BUILD[T.build], { cast: 'townsfolk', castOpts: { seed: o.seed, trade: 'club' }, rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }); R.actors.remove(f.group); P.set(o.seed, f); return true; } return false; },
   poolTake(sd) { const f = this.pool && this.pool.get(sd); if (!f) return null; this.pool.delete(sd); R.actors.add(f.group); return f; },
   unpool() { if (this.pool) for (const f of this.pool.values()) { R.actors.add(f.group); f.dispose(); } this.pool = null; },
-  leave() { this.night(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); const S = this.scene; if (!S) return; if (this.motorOff && Net.connected) Net.send('ev', { t: 'pro', k: 'club', off: 0 }); this.partnerOff = false; this.scene = null; for (const w of S.near) w.dispose(); Lit.forget(...S.mesh); for (const m of S.mesh) { R.scene.remove(m); if (m.geometry) m.geometry.dispose(); } this.motorOff = false; Dialogue.drop('motor'); },
+  leave() { this.night(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); const S = this.scene; if (!S) return; if (S.far && S.far.crowd && typeof Crowd !== 'undefined') { Crowd.avoid = null; Crowd.clearR = 0.75; } if (this.motorOff && Net.connected) Net.send('ev', { t: 'pro', k: 'club', off: 0 }); this.partnerOff = false; this.scene = null; for (const w of S.near) w.dispose(); Lit.forget(...S.mesh); for (const m of S.mesh) { R.scene.remove(m); if (m.geometry) m.geometry.dispose(); } this.motorOff = false; Dialogue.drop('motor'); },
   // a dancer's body, motor off: the bounce on the beat, the hips' sway on the bar, arms up or out by their style
   dance(e, out) {
     if (e.blue && e.stillT !== undefined && !(this.scene && this.scene.sw && this.scene.sw.w === e)) { const s0 = this.songAt(e.stillT), q = Math.sin(s0.beat * TAU) * 0.6; out.hy = -0.03; out.roll = 0.05 * q; out.lean = 0.03; out.hdP = -0.06; out.hdY = 0; out.fRz = 0.04 * q; out.fLz = -0.04 * q; out.fRx = 0.13; out.fLx = -0.13; out.rR = out.rL = e.build.sw + 0.06; out.aR = 1.35 + 0.2 * q; out.aL = -1.35 + 0.2 * q; out.yR = out.yL = -0.42 + 0.25 * Math.abs(q); return; } // (taken: stopped dead mid-move, then standing, arms down, staring at you: one still body in a moving crowd)
@@ -131,7 +134,9 @@ const Club = {
     const S = this.scene; S.t += dt; this.night((S.mid && S.mt > this.LIGHTS) || Campaign.stage >= 1);
     for (const w of S.near) { w.step(dt, 0, 0, 4); w.update(dt); if (w.blue && !(S.sw && S.sw.w === w)) w.face(Player.x, Player.z, dt, 1.2); if (w.glow) { w.glow.position.copy(w.fig.eye.position); w.glow.material.opacity = Math.min(1, 0.7 + 0.2 * Math.sin(S.t * 9 + w.ph * 6) + (S.flick || 0) * 1.5); } } // (the blue glow on the eye, flickering, flaring on each scream)
     // (hk: the far crowd's bob bigger as your dance lifts the room, FB-1224)
-    { const F = S.far, s = this.songAt(S.t), hk = typeof ClubDance !== 'undefined' && !S.mid ? 1 + 2.4 * ClubDance.heat : 1; for (let i = 0; i < F.F; i++) { const [x, y, z, ph, sc] = F.at[i], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07 * hk; F.m.makeScale(sc, sc, sc).setPosition(x, y + b, z); F.inst.setMatrixAt(i, F.m); F.heads.setMatrixAt(i, F.m); } F.inst.instanceMatrix.needsUpdate = F.heads.instanceMatrix.needsUpdate = true;
+    if (S.far.crowd) { const F = S.far; Crowd.heat = typeof ClubDance !== 'undefined' && !S.mid ? ClubDance.heat : 0; // (the room's people: js/crowd.js moves them; their eyes once taken)
+      if (F.eyes) { const pa = F.eyes.geometry.attributes.position, v = this._eye || (this._eye = new THREE.Vector3()); for (let i = 0; i < F.nEyes; i++) { Crowd.eye(i * 7, v); pa.setXYZ(i, v.x, v.y, v.z); } pa.needsUpdate = true; F.eyes.geometry.setDrawRange(0, F.nEyes); } }
+    else { const F = S.far, s = this.songAt(S.t), hk = typeof ClubDance !== 'undefined' && !S.mid ? 1 + 2.4 * ClubDance.heat : 1; for (let i = 0; i < F.F; i++) { const [x, y, z, ph, sc] = F.at[i], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07 * hk; F.m.makeScale(sc, sc, sc).setPosition(x, y + b, z); F.inst.setMatrixAt(i, F.m); F.heads.setMatrixAt(i, F.m); } F.inst.instanceMatrix.needsUpdate = F.heads.instanceMatrix.needsUpdate = true;
       if (F.eyes) { const pa = F.eyes.geometry.attributes.position; for (let i = 0; i < F.nEyes; i++) { const [x, y, z, ph, sc] = F.at[(i * 7) % F.F], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; pa.setXYZ(i, x, y + 1.44 * sc + b, z + 0.12); } pa.needsUpdate = true; F.eyes.geometry.setDrawRange(0, F.nEyes); } }
     if (Game.state === 'play') { if (Campaign.stage === 0) { this.floor(S, dt); this.wrong(S, dt); } else if (Campaign.stage === 1 || (Campaign.stage === 2 && (S.sp || this.ours2() || Net.guest_))) { this.duo(S); this.apart(S, dt); } else if (Campaign.stage === 3 || Campaign.stage === 4) this.beat6(S, dt); }
   },
@@ -223,7 +228,7 @@ const Club = {
     // the floor's middle and on: turning at the first flicker, running at the second, the floor bare at the third. Seeded from the dancer's
     // own number, so both machines see the same
     for (const w of S.near) { if (t > L) { const B = S.body || P, dx = w.x - B.x || 0.1, dz = w.z - B.z, d = Math.hypot(dx, dz) || 1, sw = ((w.ph || 0) > 0.5 ? 1 : -1) * Math.min(1, 3 / d), u = Math.min(1, Math.max(0, (t - L - 0.6) / 1.0)); w.act = null; w.step(dt, (dx / d - dz / d * sw) * 4 * u, (dz / d + dx / d * sw) * 4 * u, 6); if (t > L + 2.9) w.fig.setVisible(false); } }
-    if (t > L) for (const m of S.mesh) m.visible = false;
+    if (t > L) { for (const m of S.mesh) m.visible = false; if (S.far && S.far.crowd) Crowd.set('gone'); }
     if (t > 6.1 + D && !S.waved && !Net.guest_) { S.waved = true; Campaign.clock = Math.max(Campaign.clock, 87420); Campaign.stage = 1; Campaign.sync(true); } // (the lights back: beat 4, the separation)
   },
   // ── beat 4, the separation (Storyboard: "The player holds Vee's arm and tries to find a way out, and they're separated. Each is thrown into
@@ -293,7 +298,7 @@ const Club = {
     if (arm) { const gx = Cam.look.x - Cam.pos.x, gz = Cam.look.z - Cam.pos.z, gl = Math.hypot(gx, gz) || 1; fx = gx / gl; fz = gz / gl; ox = Cam.pos.x; oz = Cam.pos.z; L = Math.hypot((P.x + o.x) / 2 - ox, (P.z + o.z) / 2 - oz) + 10; wide = 4.5; }
     const at = (q) => { if (q.mode !== A.ph || q.u > L) { const first = q.mode !== A.ph; q.mode = A.ph; q.u = first ? crand(-3, L) : -3 - crand(0, 2); q.sd = arm ? (q.mid ? crand(-0.45, 0.45) : (cchance(0.5) ? 1 : -1) * crand(0.9, 2.4)) : crand(-wide, wide); q.v = crand(4.5, 6.5); } q.u += q.v * dt; q.x = ox + fx * q.u - fz * q.sd; q.z = oz + fz * q.u + fx * q.sd; return q; };
     for (let k = 0; k < S.near.length; k++) { const w = S.near[k], q = at(w.rq || (w.rq = { mid: k % 2 === 0 })); w.x = q.x; w.z = q.z; w.y = World.groundAt(w.x, w.z, 1.2); w.vx = fx * q.v; w.vz = fz * q.v; w.yaw = Math.atan2(fx, fz); w.fig.setVisible(true); }
-    for (const m of S.mesh) m.visible = false; // (the capsules are the dance's far crowd only: gone after 00:17, HQ's gate)
+    for (const m of S.mesh) m.visible = false; if (S.far && S.far.crowd) Crowd.set('gone'); // (the capsules are the dance's far crowd only: gone after 00:17, HQ's gate)
   },
   // a taken dancer back to a dancer's face (the river's people are the ones still themselves)
   calm(w) { if (!w.blue) return; w.blue = false; w.stillT = undefined; w.fig.eye.material.color.set(w.rim0); w.fig.eye.scale.set(1, 1, 1); w.fig.setRim(w.rim0, w.rimI0); if (w.glow) { w.fig.group.remove(w.glow); w.glow.material.dispose(); w.glow = null; } },

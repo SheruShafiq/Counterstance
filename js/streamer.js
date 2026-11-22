@@ -26,6 +26,7 @@ const Streamer = {
       [S, 'nodes', () => []], [S, 'grid', () => new Map()], [S, 'pending', () => []], [S, 'dirty', () => new Set()], [S, 'stamp', 0], [S, 'fxAt', -1], [S, 'fxLeft', 0],
       [S, 'soundAt', () => ({})], [S, 'fallBudget', 0],
       [TownHaze, 'list', () => []], [TownHaze, 'meshes', () => []], [TownFolk, 'spots', () => []], [TownFolk, 'list', () => []],
+      ...(typeof Crowd !== 'undefined' ? [[Crowd, 'c', null]] : []), // (a place's crowd, js/crowd.js)
       [Destruct, 'list', () => []], [Destruct, 'craters', () => []], [Roof, 'panel', null], [Roof, 'rim', () => []],
       ...(typeof Heart !== 'undefined' ? [[Heart, 'root', null], [Heart, 'back', null], [Heart, 'cut', null], [Heart, 'emblemMesh', null], [Heart, 'here', 1]] : [])];
   },
