@@ -8,6 +8,11 @@
 //   [61] shadow bias  [62] shadows on  [63] point light count  [64..67) sky  [67] hemisphere present  [68..71) ground
 //   [72..75) hemisphere direction  [76..79) towards the sun  [79] sun present  [80..83) sun colour  [83] sun casts shadow
 //   [84..148) 8 point lights x (position, distance, colour x intensity, decay)
+//   [148] the sun's angular radius in radians  [152..160) each point light's radius in metres. Light sizes soften ray-traced
+//   shadows; a scene sets them as Unreal and Unity name them: userData.sourceAngle on a directional light (its angular diameter
+//   in degrees; the real sun's, 0.5, if not given) and userData.sourceRadius on a point light (0.05 if not given). With
+//   ray-traced light every light casts shadows (castShadow only asks for the shadow map, which the core keeps for whatever it
+//   does not trace).
 //   from 160: one 24-float record per object: world matrix, mesh id, material id, render order, flags (1 casts, 2 receives),
 //   the object's id (stable across frames, for motion vectors), 3 spare
 // Material params (16 floats): colour rgb, opacity, roughness, metalness, kind (0 lit, 1 overlay), flags (1 transparent,
@@ -138,6 +143,7 @@ export class CoreRenderer {
         f[76] = d.x; f[77] = d.y; f[78] = d.z; f[79] = 1;
         f[80] = o.color.r * o.intensity; f[81] = o.color.g * o.intensity; f[82] = o.color.b * o.intensity;
         f[83] = o.castShadow ? 1 : 0;
+        f[148] = ((o.userData.sourceAngle ?? 0.5) * Math.PI) / 360; // angular diameter in degrees to radius in radians
         if (o.castShadow) {
           const sc = o.shadow.camera;
           if (sc.coordinateSystem !== THREE.WebGPUCoordinateSystem) sc.coordinateSystem = THREE.WebGPUCoordinateSystem;
@@ -154,6 +160,7 @@ export class CoreRenderer {
         this.v.setFromMatrixPosition(o.matrixWorld);
         f[b] = this.v.x; f[b + 1] = this.v.y; f[b + 2] = this.v.z; f[b + 3] = o.distance;
         f[b + 4] = o.color.r * o.intensity; f[b + 5] = o.color.g * o.intensity; f[b + 6] = o.color.b * o.intensity; f[b + 7] = o.decay;
+        f[152 + points] = o.userData.sourceRadius ?? 0.05;
         points++;
       }
     });

@@ -70,7 +70,7 @@ off); `--upscaler=rr-quality` and the like start with it. It takes over from Sup
 upscales. With it the reflections turn glossy: every surface sends one ray a pixel in a direction drawn from its own roughness
 (GGX's visible normals, fresh white noise per pixel and frame), so rough metal blurs what it reflects the way real metal does, and
 the lit pass also writes the guide buffers it reads (diffuse and specular albedo, world normal with roughness, each reflection
-ray's hit distance; NVIDIA's own formulas and sky values). With no denoiser the core keeps the sharp reflections; `--rt=glossy`
+ray's hit distance; NVIDIA's own formulas and sky values). With no denoiser the core keeps the sharp reflections; `--rt=raw`
 shows the raw, grainy rays. Pictures of one held moment: before, the floor was a perfect mirror and rough metal stayed black; one
 glossy ray a pixel is grainy; with Ray Reconstruction it is clean, reflections soften with distance from the floor, and rough
 metal shows its blurred surroundings. Moving, no smearing. Measured over 15 s, every mode held 120 frames/s with nothing late: the
@@ -80,11 +80,25 @@ Reconstruction has no dynamic resolution, so NGX picks its sizes: 1280x720, 1114
 Performance. Every switch (G, U, R in any order, all six modes) was run by script without an error. The proof's floor is now
 smoother (roughness 0.07), so its reflections read clearly; the readout's lines were shortened to fit.
 
+**Ray-traced shadows and light** (the owner's pick, 2026-11-22): on by default where the GPU ray traces, **L** switches it. Every
+light now casts its shadow by ray, the four lamps too (before, only the sun had a shadow map and the lamps cast none). With no
+denoiser the shadows are exact and hard: a ray to the sun and to each lamp's centre. With Ray Reconstruction they are soft, since
+each pixel's ray aims at a random point on the sun's disk or the lamp's sphere, so shadows are sharp where things touch and blur
+with distance; and one more ray a pixel gathers the light bouncing off whatever it hits (shaded like everything else), or the sky
+where it escapes, in place of the hemisphere light's flat glow. Corners and undersides darken, lit colours spill onto their
+neighbours, and an open surface keeps exactly the glow it had. Light sizes come from the scene, named as Unreal and Unity name
+them: `userData.sourceAngle` on the sun (degrees across) and `userData.sourceRadius` on a point light (metres); the layout is in
+`engine/core/js/three-bridge.js`. The proof's sun is 2 degrees wide (a hazy sun), its lamps 0.2 m, and its floor is lighter now,
+because bounced light barely shows off a near-black floor. This sitting, over 15 s at Ray Reconstruction Quality, the GPU spent
+1.39 ms a frame with it and 1.30 without; every run held 120 frames/s (single late frames, up to 4 in 1,800, came with it and
+without: the streamed display). Every switch (L, G, R, U) ran by script without an error. `--rt=raw` shows all the rays before
+denoising; `--light=off` and `--reflections=off` start without them, and the measuring script passes these on.
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
-1. Ray-traced shadows and light: soft shadows from lamps of real size, and one bounce of light off coloured surfaces, denoised by
-   the same Ray Reconstruction. Lighting is what the owner hates most in the game today, and it is most of what makes Sifu's club
-   look lit. Or
+1. The game's club corner drawn by our core, beside three.js's: the decisive test of the engine ("until ours draws the club
+   better"). What the bridge still lacks gets built as the club needs it: glowing surfaces that light the room (neon), texture
+   maps, skinned characters. Or
 2. the game's menus and sound in the core's world, which decides how the real game moves over and how much of the browser the core
    has to replace.
 

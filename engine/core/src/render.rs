@@ -30,8 +30,9 @@ pub fn now_ms() -> f64 {
 /// The frame block's layout, shared with js/three-bridge.js.
 pub const HEADER_FLOATS: usize = 160;
 pub const OBJECT_FLOATS: usize = 24;
-/// What the shaders see: the header's first 148 floats, then the jittered projection, last frame's view-projection, and sizes.
-const HEADER_UNIFORM: usize = 148;
+/// What the shaders see: the whole header (lights and their sizes included), then the jittered projection, last frame's
+/// view-projection, and sizes.
+const HEADER_UNIFORM: usize = 160;
 const UNIFORM_FLOATS: usize = HEADER_UNIFORM + 16 + 16 + 4 + 4 + 4; // + the output mode (SDR or HDR, paper white, peak, reflections), the frame number
 const SHADOW_SIZE: u32 = 2048;
 const HDR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
@@ -51,6 +52,19 @@ pub enum Reflections {
     Sharp,
     /// One ray a pixel on every surface, drawn from its roughness: noisy, for a denoiser.
     Glossy,
+}
+
+/// What ray-traced light (shadows and bounce light) is doing.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Light {
+    Unavailable,
+    /// The sun's shadow map and the hemisphere light's flat glow, as without ray tracing.
+    Off,
+    /// A shadow ray to the sun and each lamp's centre: exact, hard shadows, clean without a denoiser. The sky's glow stays flat.
+    Hard,
+    /// Shadow rays to random points on each light (soft shadows) and one bounce ray a pixel (light from around): noisy, for a
+    /// denoiser.
+    Soft,
 }
 
 /// One object as JavaScript sends it.
@@ -288,8 +302,10 @@ pub struct Renderer {
     rt: Option<RayTracing>,
     /// Ray-traced reflections, when the GPU has ray queries.
     pub rt_enabled: bool,
-    /// Glossy reflections even with no denoiser, to see the raw one-ray-a-pixel signal a denoiser gets.
-    pub rt_glossy_always: bool,
+    /// Ray-traced light (shadows, and with a denoiser soft shadows and bounce light), when the GPU has ray queries.
+    pub rt_light: bool,
+    /// Every ray-traced effect in its sampled form even with no denoiser, to see the raw signal a denoiser gets.
+    pub rt_raw: bool,
     shadow_bgl: wgpu::BindGroupLayout,
     sampler_compare: wgpu::Sampler,
 }
@@ -435,7 +451,7 @@ impl Renderer {
 
         let timer = device.features().contains(wgpu::Features::TIMESTAMP_QUERY).then(|| GpuTimer::new(&device, &queue));
         let mut r = Renderer {
-            timer, last_gpu: None, rt, rt_enabled: rt_available, rt_glossy_always: false, shadow_bgl, sampler_compare,
+            timer, last_gpu: None, rt, rt_enabled: rt_available, rt_light: rt_available, rt_raw: false, shadow_bgl, sampler_compare,
             device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, guides: false, reset: true, frame_index: 0, jitter: [0.0, 0.0],
             frame_buf, objects_buf, objects_cap, materials_buf, materials_cap,
             scene_bgl, overlay_bgl, tonemap_bgl, scene_bg, shadow_bg, targets, shadow_view, sampler_linear,
@@ -504,8 +520,15 @@ impl Renderer {
     pub fn reflections(&self) -> Reflections {
         if self.rt.is_none() { Reflections::Unavailable }
         else if !self.rt_enabled { Reflections::Off }
-        else if self.targets.guides.is_some() || self.rt_glossy_always { Reflections::Glossy }
+        else if self.denoising() || self.rt_raw { Reflections::Glossy }
         else { Reflections::Sharp }
+    }
+
+    pub fn light(&self) -> Light {
+        if self.rt.is_none() { Light::Unavailable }
+        else if !self.rt_light { Light::Off }
+        else if self.denoising() || self.rt_raw { Light::Soft }
+        else { Light::Hard }
     }
 
     fn storage_buffer(device: &wgpu::Device, label: &str, size: usize) -> wgpu::Buffer {
@@ -676,8 +699,9 @@ impl Renderer {
     }
 
     /// The scene's acceleration structure for this frame: any new meshes' structures first, then one instance per lit object
-    /// (`lit` holds each one's mesh and transform, in the order of the objects buffer, whose index is the instance's custom data).
-    fn build_ray_tracing(&mut self, enc: &mut wgpu::CommandEncoder, lit: &[(u32, [f32; 16])], n_lit: usize) {
+    /// (`lit` holds each one's mesh, transform and flags, in the order of the objects buffer, whose index is the instance's custom
+    /// data). Every instance is seen by reflection and bounce rays (mask 1); those that cast shadows also stop shadow rays (mask 2).
+    fn build_ray_tracing(&mut self, enc: &mut wgpu::CommandEncoder, lit: &[(u32, [f32; 16], u32)], n_lit: usize) {
         let Some(rt) = self.rt.as_mut() else { return };
         let mut rebind = false;
         if rt.dirty {
@@ -698,8 +722,9 @@ impl Renderer {
             rt.used = 0;
             rebind = true;
         }
-        for (i, (mesh, model)) in lit.iter().enumerate() {
-            rt.tlas[i] = self.meshes.get(*mesh as usize).and_then(|m| m.blas.as_ref()).map(|(blas, _)| wgpu::TlasInstance::new(blas, instance_transform(model), i as u32, 0xff));
+        for (i, (mesh, model, flags)) in lit.iter().enumerate() {
+            let mask = 0x1 | if flags & 1 != 0 { 0x2 } else { 0 };
+            rt.tlas[i] = self.meshes.get(*mesh as usize).and_then(|m| m.blas.as_ref()).map(|(blas, _)| wgpu::TlasInstance::new(blas, instance_transform(model), i as u32, mask));
         }
         for i in n_lit..rt.used as usize { rt.tlas[i] = None; }
         rt.used = n_lit as u32;
@@ -740,7 +765,7 @@ impl Renderer {
         std::mem::swap(&mut self.prev_models, &mut self.next_models);
         self.next_models.clear();
         let sorted: Vec<(u32, u32)> = gpu.iter().map(|g| (g.mesh, g.material)).collect();
-        let gpu_meshes: Vec<(u32, [f32; 16])> = gpu.iter().take(lit.len()).map(|g| (g.mesh, g.model)).collect();
+        let gpu_meshes: Vec<(u32, [f32; 16], u32)> = gpu.iter().take(lit.len()).map(|g| (g.mesh, g.model, g.flags)).collect();
         let (n_lit, n_cast) = (lit.len(), casters.len());
 
         if gpu.len() > self.objects_cap {
@@ -777,9 +802,10 @@ impl Renderer {
         let mut output = self.output;
         output[3] = match self.reflections() { Reflections::Glossy => 2.0, Reflections::Sharp => 1.0, _ => 0.0 };
         self.uniform[HEADER_UNIFORM + 36..HEADER_UNIFORM + 40].copy_from_slice(&output);
-        // the frame number, kept within what a float holds exactly
+        // the frame number, kept within what a float holds exactly, and what ray-traced light does
         self.frame_index = (self.frame_index + 1) & 0xFF_FFFF;
-        self.uniform[HEADER_UNIFORM + 40..].copy_from_slice(&[self.frame_index as f32, 0.0, 0.0, 0.0]);
+        let light = match self.light() { Light::Soft => 2.0, Light::Hard => 1.0, _ => 0.0 };
+        self.uniform[HEADER_UNIFORM + 40..].copy_from_slice(&[self.frame_index as f32, light, 0.0, 0.0]);
         self.prev_view_proj = Some(view_proj);
         self.queue.write_buffer(&self.frame_buf, 0, bytemuck::cast_slice(&self.uniform));
 

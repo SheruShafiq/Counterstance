@@ -5,6 +5,7 @@
 //   --pm       also record the presents with PresentMon (what reached the display, and in which present mode)
 //   --upscaler=off|dlaa|quality|balanced|performance|ultra   DLSS mode for the native core (U cycles it while playing);
 //                                                         rr-<mode> for Ray Reconstruction (G while playing)
+//   --rt=off|raw  --reflections=off  --light=off            the native core's ray tracing (R and L while playing)
 // Results land in results/; node report.mjs puts them side by side.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -51,7 +52,8 @@ function runHost(name) {
   const argv = [...h.argv];
   if (h.viaEnv) env.PROOF_ARGS = [...common, `--hz=${hz}`].join(' '); else argv.push(...common);
   if (h.capped && !uncapped) argv.push(...h.capped);
-  if (name.startsWith('core') && name !== 'core-web' && flag('upscaler')) argv.push(`--upscaler=${flag('upscaler')}`); // e.g. --upscaler=quality
+  // the native core's own switches, passed through: e.g. --upscaler=rr-quality --light=off
+  if (name.startsWith('core') && name !== 'core-web') for (const k of ['upscaler', 'rt', 'reflections', 'light']) if (flag(k)) argv.push(`--${k}=${flag(k)}`);
   if (!fs.existsSync(h.cmd)) { console.log(`  ${name}: ${h.cmd} is missing` + (name.startsWith('core') ? ' (build it: cd engine/core && cargo build --release)' : '')); return Promise.resolve(); }
   console.log(`\n== ${name}${play ? ' (play: close the window to end)' : ` (${seconds} s measured after a 3 s warm-up)`}`);
   // PresentMon without admin rights can only follow a process that was already running when it started, so it starts 6 s in

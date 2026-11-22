@@ -46,9 +46,9 @@ export async function run(host) {
   scene.add(camera);
 
   // ---- the room: a long hall of pillars, so a turning camera sweeps hard vertical edges across the screen -------------------
-  const floorMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.07, metalness: 0.0 }); // polished stone: ray-traced reflections show, softening with distance
-  floorMat.colorNode = mix(color(0x1a1d24), color(0x3a3f4a), checker(uv().mul(vec2(30, 60))));
-  floorMat.userData.checker = { a: 0x1a1d24, b: 0x3a3f4a, scale: [30, 60] }; // the same checker in plain numbers, for renderers without TSL
+  const floorMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.07, metalness: 0.0 }); // polished stone, light enough for bounced light to show; reflections soften with distance
+  floorMat.colorNode = mix(color(0x30353f), color(0x7a808c), checker(uv().mul(vec2(30, 60))));
+  floorMat.userData.checker = { a: 0x30353f, b: 0x7a808c, scale: [30, 60] }; // the same checker in plain numbers, for renderers without TSL
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 120), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
@@ -79,9 +79,10 @@ export async function run(host) {
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 70, bottom: -70, near: 1, far: 90 });
   sun.shadow.bias = -0.0005;
+  sun.userData.sourceAngle = 2; // a hazy sun, four times the real one's width: ray-traced shadows soften with distance
   scene.add(sun, sun.target);
   const lamps = [0xff5040, 0x40a0ff, 0x60ff80, 0xffc040].map((c, i) => {
-    const l = new THREE.PointLight(c, 30, 18, 2); l.position.set(0, 3, -40 + i * 26); scene.add(l); return l;
+    const l = new THREE.PointLight(c, 30, 18, 2); l.position.set(0, 3, -40 + i * 26); l.userData.sourceRadius = 0.2; scene.add(l); return l;
   });
 
   const hud = createHud(THREE, camera);

@@ -16,6 +16,8 @@ struct Frame {
   dir_dir: vec4f,       // xyz = towards the light, w = present
   dir_color: vec4f,     // rgb = colour x intensity, w = casts a shadow
   points: array<PointLight, 8>,
+  sun_size: vec4f,                // x = the sun's angular radius in radians (its disk, for soft ray-traced shadows)
+  point_radius: array<vec4f, 2>,  // point light i's radius in metres is point_radius[i / 4][i % 4]
   // filled by the core, not the game: the projection with this frame's sub-pixel jitter (the scene only), last frame's
   // view-projection (for motion vectors), and the render and output sizes
   proj_jittered: mat4x4f,
@@ -23,7 +25,8 @@ struct Frame {
   sizes: vec4f,
   output: vec4f, // x = HDR on, y = paper white in scRGB units (80 nits each), z = peak over paper white,
                  // w = ray-traced reflections: 0 off, 1 sharp, 2 glossy (see shaders_rt.wgsl)
-  rt: vec4f,     // x = this frame's number (for random numbers that change every frame)
+  rt: vec4f,     // x = this frame's number (for random numbers that change every frame),
+                 // y = ray-traced light: 0 off, 1 hard shadows, 2 soft shadows and bounce light (see shaders_rt.wgsl)
 };
 struct Object { model: mat4x4f, prev_model: mat4x4f, mesh: u32, material: u32, order: f32, flags: u32, id: u32, p0: u32, p1: u32, p2: u32 };
 struct Material { color: vec4f, params: vec4f, checker_b: vec4f, extra: vec4f };
@@ -149,41 +152,62 @@ fn material_base(m: Material, uv: vec2f) -> vec3f {
   return m.color.rgb;
 }
 
+// What the lighting needs to know about a point on a surface, seen from `v`.
+struct Surface { pos: vec3f, n: vec3f, v: vec3f, diffuse: vec3f, f0: vec3f, roughness: f32 };
+
+fn surface_at(pos: vec3f, n: vec3f, v: vec3f, base: vec3f, roughness: f32, metalness: f32) -> Surface {
+  return Surface(pos, n, v, base * (1.0 - metalness), mix(vec3f(0.04), base, metalness), roughness);
+}
+
+// What a surface sends towards its viewer from one light: the irradiance arriving from direction l (any shadowing already in
+// it), through the diffuse and GGX specular lobes.
+fn lit_by(s: Surface, l: vec3f, irradiance: vec3f) -> vec3f {
+  return irradiance * (s.diffuse / PI + brdf_ggx(l, s.v, s.n, s.f0, s.roughness));
+}
+
+// The sun's irradiance on a surface, before shadowing.
+fn sun_irradiance(s: Surface) -> vec3f {
+  return clamp(dot(s.n, normalize(frame.dir_dir.xyz)), 0.0, 1.0) * frame.dir_color.rgb;
+}
+
+// Point light i seen from a point: the direction to it, how far it is, and its colour after three.js's falloff.
+struct Lamp { l: vec3f, dist: f32, color: vec3f };
+
+fn lamp(i: u32, pos: vec3f) -> Lamp {
+  let p = frame.points[i];
+  let d = p.pos_range.xyz - pos;
+  let dist = max(length(d), 1e-4);
+  var falloff = 1.0 / max(pow(dist, p.color_decay.w), 0.01);
+  if (p.pos_range.w > 0.0) {
+    let w = clamp(1.0 - pow(dist / p.pos_range.w, 4.0), 0.0, 1.0);
+    falloff *= w * w;
+  }
+  return Lamp(d / dist, dist, p.color_decay.rgb * falloff);
+}
+
+// The sky's light on a surface's diffuse colour (three.js's hemisphere light), as if nothing were in the way.
+fn sky_light(s: Surface) -> vec3f {
+  if (frame.hemi_sky.w < 0.5) { return vec3f(0.0); }
+  let w = dot(s.n, normalize(frame.hemi_dir.xyz)) * 0.5 + 0.5;
+  return mix(frame.hemi_ground.rgb, frame.hemi_sky.rgb, w) * s.diffuse / PI;
+}
+
 // The light leaving a surface point towards `v`: the sun (with its shadow map), the lamps and the sky. The lit pass uses it, and
-// so does whatever a reflection ray hits (shaders_rt.wgsl), so a reflected thing is lit exactly as it is when seen directly.
+// so does whatever a reflection or bounce ray hits (shaders_rt.wgsl), so a reflected thing is lit as it is when seen directly.
 fn shade(world: vec3f, n: vec3f, v: vec3f, base: vec3f, roughness: f32, metalness: f32, receives_shadow: bool) -> vec3f {
-  let diffuse_color = base * (1.0 - metalness);
-  let f0 = mix(vec3f(0.04), base, metalness);
-  var diffuse = vec3f(0.0);
-  var specular = vec3f(0.0);
+  let s = surface_at(world, n, v, base, roughness, metalness);
+  var c = vec3f(0.0);
   if (frame.dir_dir.w > 0.5) {
-    let l = normalize(frame.dir_dir.xyz);
     var shadow = 1.0;
     if (frame.dir_color.w > 0.5 && frame.misc.z > 0.5 && receives_shadow) { shadow = shadow_factor(world); }
-    let irradiance = clamp(dot(n, l), 0.0, 1.0) * frame.dir_color.rgb * shadow;
-    diffuse += irradiance * diffuse_color / PI;
-    specular += irradiance * brdf_ggx(l, v, n, f0, roughness);
+    c += lit_by(s, normalize(frame.dir_dir.xyz), sun_irradiance(s) * shadow);
   }
   let count = u32(frame.misc.w);
   for (var i = 0u; i < count; i++) {
-    let p = frame.points[i];
-    let d = p.pos_range.xyz - world;
-    let dist = max(length(d), 1e-4);
-    let l = d / dist;
-    var falloff = 1.0 / max(pow(dist, p.color_decay.w), 0.01);
-    if (p.pos_range.w > 0.0) {
-      let w = clamp(1.0 - pow(dist / p.pos_range.w, 4.0), 0.0, 1.0);
-      falloff *= w * w;
-    }
-    let irradiance = clamp(dot(n, l), 0.0, 1.0) * p.color_decay.rgb * falloff;
-    diffuse += irradiance * diffuse_color / PI;
-    specular += irradiance * brdf_ggx(l, v, n, f0, roughness);
+    let p = lamp(i, world);
+    c += lit_by(s, p.l, clamp(dot(n, p.l), 0.0, 1.0) * p.color);
   }
-  if (frame.hemi_sky.w > 0.5) {
-    let w = dot(n, normalize(frame.hemi_dir.xyz)) * 0.5 + 0.5;
-    diffuse += mix(frame.hemi_ground.rgb, frame.hemi_sky.rgb, w) * diffuse_color / PI;
-  }
-  return diffuse + specular;
+  return c + sky_light(s);
 }
 
 fn fog(color: vec3f, distance: f32) -> vec3f {

@@ -1,8 +1,9 @@
 //! cs-core: Counterstance's own engine core. A native window and GPU (wgpu), the game's JavaScript in V8, and a renderer the
 //! JavaScript feeds with scene data. Usage:
 //!   cs-core <entry.js> [--backend=vulkan|dx12] [--present=fifo|mailbox|immediate] [--fps=N] [--width=1920] [--height=1080]
-//!           [--upscaler=off|dlaa|quality|balanced|performance|ultra, or rr-<mode> for Ray Reconstruction] [--rt=off|glossy]
-//!           [--hdr=auto|on|off] [--paper=NITS] [game args...]
+//!           [--upscaler=off|dlaa|quality|balanced|performance|ultra, or rr-<mode> for Ray Reconstruction]
+//!           [--rt=off|raw] [--reflections=off] [--light=off] [--hdr=auto|on|off] [--paper=NITS] [game args...]
+//! --rt=off goes without ray tracing; --rt=raw shows every ray-traced effect in its sampled, noisy form even with no denoiser.
 //! Every argument also reaches the game as core.args.
 
 mod js;
@@ -171,10 +172,15 @@ impl App {
             hm.upscaler = format!("DLSS OFF {}X{}", config.width, config.height);
             hm.upscaler_request = arg(&self.args, "upscaler").map(str::to_string);
             hm.hdr = hdr_status(&hdr_caps, false);
-            if arg(&self.args, "rt") == Some("off") { renderer.borrow_mut().rt_enabled = false; }
-            // --rt=glossy: glossy reflections even without a denoiser, to see the raw signal Ray Reconstruction is given
-            if arg(&self.args, "rt") == Some("glossy") { renderer.borrow_mut().rt_glossy_always = true; }
+            {
+                let mut r = renderer.borrow_mut();
+                if arg(&self.args, "rt") == Some("off") || arg(&self.args, "reflections") == Some("off") { r.rt_enabled = false; }
+                if arg(&self.args, "rt") == Some("off") || arg(&self.args, "light") == Some("off") { r.rt_light = false; }
+                // --rt=raw: the sampled forms even without a denoiser, to see the signal Ray Reconstruction is given
+                if arg(&self.args, "rt") == Some("raw") { r.rt_raw = true; }
+            }
             hm.rt = rt_status(&renderer.borrow());
+            hm.light = light_status(&renderer.borrow());
             hm.hdr_request = want_hdr.then_some(true);
         }
         let _ = &queue;
@@ -245,14 +251,18 @@ impl App {
         let lock = host.borrow_mut().mouse_lock.take();
         let request = host.borrow_mut().upscaler_request.take();
         let rt_request = host.borrow_mut().rt_request.take();
+        let light_request = host.borrow_mut().light_request.take();
         let Some(gpu) = self.gpu.as_mut() else { return };
         if let Some(on) = rt_request { gpu.renderer.borrow_mut().rt_enabled = on; }
+        if let Some(on) = light_request { gpu.renderer.borrow_mut().rt_light = on; }
         if let Some(req) = request.as_deref() { let st = apply_upscaler(gpu, req); println!("core: {st}"); host.borrow_mut().upscaler = st; }
-        if request.is_some() || rt_request.is_some() {
-            // which reflections run depends on both: glossy when a denoiser takes the frame, sharp without one
-            let st = rt_status(&gpu.renderer.borrow());
-            println!("core: {st}");
-            host.borrow_mut().rt = st;
+        if request.is_some() || rt_request.is_some() || light_request.is_some() {
+            // what ray tracing does depends on the denoiser too: sampled (glossy, soft) with one, clean (sharp, hard) without
+            let (rt, light) = { let r = gpu.renderer.borrow(); (rt_status(&r), light_status(&r)) };
+            println!("core: {rt}; {light}");
+            let mut hm = host.borrow_mut();
+            hm.rt = rt;
+            hm.light = light;
         }
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor { format: Some(gpu.view_format), ..Default::default() });
         let native_ms = {
@@ -308,6 +318,16 @@ fn rt_status(r: &render::Renderer) -> String {
         render::Reflections::Glossy => "REFLECTIONS: RAY-TRACED, GLOSSY, ONE RAY A PIXEL, NOT DENOISED".into(),
         render::Reflections::Sharp => "REFLECTIONS: RAY-TRACED, SHARP ONLY (G FOR GLOSSY)".into(),
         render::Reflections::Off => "REFLECTIONS: OFF".into(),
+    }
+}
+
+fn light_status(r: &render::Renderer) -> String {
+    match r.light() {
+        render::Light::Unavailable => "LIGHT: NO RAY TRACING ON THIS GPU OR BACKEND".into(),
+        render::Light::Soft if r.denoising() => "LIGHT: RAY-TRACED, SOFT SHADOWS + BOUNCE, DENOISED BY DLSS RR".into(),
+        render::Light::Soft => "LIGHT: RAY-TRACED, SOFT + BOUNCE, ONE RAY EACH, NOT DENOISED".into(),
+        render::Light::Hard => "LIGHT: RAY-TRACED SHADOWS, HARD (G FOR SOFT + BOUNCE)".into(),
+        render::Light::Off => "LIGHT: SHADOW MAP AND FLAT SKY GLOW, RAY TRACING OFF".into(),
     }
 }
 
