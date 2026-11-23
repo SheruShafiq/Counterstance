@@ -57,17 +57,21 @@ const IntroSound = {
   // ── the dive (descent.js tick, every frame): alt in metres, rel the speed against the height (0 to 1), hk the heat in the haze ──
   dive(t, alt, rel, hk, swoop) { const G = this.G; if (!G || G.phase !== 'dive') return; const c = G.c, now = c.currentTime, r2 = rel * rel;
     if (swoop && !G.swooped) { G.swooped = true; this.swoop(c, G, now); }
-    this.to(G.air.gain, 0.04 + 0.32 * r2 + 0.1 * hk, now); this.to(G.airF.frequency, 260 + 2400 * rel + 900 * hk, now); this.to(G.hiss.gain, 0.12 * r2 * rel, now); this.to(G.rum.gain, 0.35 * Math.max(rel * 0.6, hk), now);
-    if (hk > 0.05 && Math.random() < hk * 0.7) this.grain(c, G.dv, now, 0.25 * hk); // (the haze burning on the lens: crackle as thick as the heat)
-    const T = this.title(); if (T && T.flight) T.flight(Math.min(1.1, 0.25 + rel)); },
+    // (silent above the dome: Pluto's air is about 1 Pa, a hundred-thousandth of Earth's, nothing to roar; the wind, the hiss, the crackle of
+    // the haze 'burning' and the title's whoosh that were here were the flying-in sound the user hated, 2026-11-23. Inside the dome there is
+    // air, 70 kPa: the wind of the drop through it, low and soft, as fast as the fall)
+    const inAir = G.glassed ? 1 : 0;
+    this.to(G.air.gain, inAir * (0.05 + 0.2 * r2), now); this.to(G.airF.frequency, 180 + 700 * rel, now); this.to(G.hiss.gain, 0, now); this.to(G.rum.gain, inAir * 0.12 * rel, now); },
   // a haze layer crossed (descent.js): the air igniting round the lens: a whump under it, the fire's roar, a crackle, a flash's sizzle
+  // (a breath in the score, no more: the haze is too thin to touch, and nothing burns, 2026-11-23)
   burst() { const G = this.G; if (!G || G.phase !== 'dive') return; const c = G.c, t = c.currentTime + 0.005; G.bursts++;
-    this.tone(c, G.dv, t, 72, 26, 0.9, 0.6); this.swish(c, G.dv, t, 0.9, 0.3, 900, 180, 'bandpass', 0.8); this.swish(c, G.dw, t, 0.3, 0.1, 6500, 3000, 'highpass', 0.7);
-    for (let i = 0; i < 26; i++) this.grain(c, G.dv, t + Math.pow(Math.random(), 1.6) * 0.5, 0.35); },
+    this.tone(c, G.dw, t, 82.4, 82, 2.6, 0.05); this.swish(c, G.dw, t, 2.2, 0.018, 1400, 700, 'bandpass', 2.5); },
   // through Pod Row's dome (descent.js, the glass): the pane's crack, its shards ringing out across the frame, a boom under it, the hall
+  // (through the glass into air: a hush as the sound comes back, the town's hum beginning; no crack, no shards: it isn't broken, 2026-11-23)
   glass() { const G = this.G; if (!G || G.phase !== 'dive') return; const c = G.c, t = c.currentTime + 0.005; G.glassed = true;
+    this.swish(c, G.dv, t, 1.8, 0.16, 160, 900, 'lowpass', 0.7); this.tone(c, G.dw, t, 55, 50, 2.4, 0.18); this.to(G.st.gain, 0.12, t + 0.4, 1.2); if (G.glassOld) {
     this.swish(c, G.dv, t, 0.05, 0.6, 5200, 2600, 'bandpass', 0.9); this.swish(c, G.dw, t, 0.5, 0.25, 3600, 1200, 'bandpass', 1.2); this.tone(c, G.dv, t, 48, 24, 1.8, 0.9); this.tone(c, G.dw, t, 96, 40, 0.9, 0.25);
-    for (let i = 0; i < 34; i++) { const p = c.createStereoPanner(); p.pan.value = Math.random() * 2 - 1; p.connect(G.dv); const at = t + 0.02 + Math.pow(Math.random(), 2) * 0.9, f = 2200 + Math.random() * 5200; this.tone(c, p, at, f, f * 0.985, 0.08 + Math.random() * 0.5, 0.05 + Math.random() * 0.06); if (i % 3 === 0) this.tone(c, G.dw, at, f * 1.5, f * 1.48, 0.3, 0.02); } },
+    for (let i = 0; i < 34; i++) { const p = c.createStereoPanner(); p.pan.value = Math.random() * 2 - 1; p.connect(G.dv); const at = t + 0.02 + Math.pow(Math.random(), 2) * 0.9, f = 2200 + Math.random() * 5200; this.tone(c, p, at, f, f * 0.985, 0.08 + Math.random() * 0.5, 0.05 + Math.random() * 0.06); if (i % 3 === 0) this.tone(c, G.dw, at, f * 1.5, f * 1.48, 0.3, 0.02); } } }, // (the old crack and shards: kept, off)
   // the catch: out of the plunge the camera pulls up into the street's corridor: a long whoosh rising and falling past, the air braking
   swoop(c, G, t) { this.swish(c, G.dv, t, 1.4, 0.35, 260, 1900, 'bandpass', 0.9); this.swish(c, G.dv, t + 1.2, 2.2, 0.22, 1900, 240, 'bandpass', 0.9); this.swish(c, G.dw, t + 0.6, 1.8, 0.08, 900, 300, 'bandpass', 0.7); },
   // the dive cuts to the street (descent.js endDive): the air sucked out, the title's voice cut with it, a deep arrival, a held breath, the street

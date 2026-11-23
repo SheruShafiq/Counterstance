@@ -84,7 +84,7 @@ export const Fall = {
   tickStreet(M, t) { this.keepHidden(M); PodRow.tick(M, t); },
 
   build(M) {
-    { const P = this.pre; if (P && P.S && !M.rehearsal) { this.pre = null; this.S = P.S; P.S.M = M; M.root.add(P.S.root); return this.hold(M); } } // (the rehearsal's fall: above)
+    { const P = this.pre; if (P && P.S && !M.rehearsal) { this.pre = null; this.S = P.S; P.S.M = M; M.root.add(P.S.root); this.adopting = true; const D = this.hold(M); this.adopting = false; D.adopted = true; return D; } } // (the rehearsal's fall: above)
     const THREE = window.THREE, TSL = window.TSL, { uniform } = TSL, O = M.O;
     const root = new THREE.Group(); root.name = 'fall'; root.position.copy(O); M.root.add(root);
     const [hx, hz] = this.toSet(0, 0), map = new THREE.Group(); map.position.set(hx, 0, hz); map.rotation.y = -Math.PI / 4; root.add(map);
@@ -158,13 +158,20 @@ export const Fall = {
     const holds = (o) => { let q = M.root; while (q) { if (q === o) return true; q = q.parent; } return false; }; // (the world's group is shown again by every R.render: what is in it is hidden one by one)
     for (const g of [R.scene, R.world]) for (const o of g ? g.children : []) if (o !== R.world && o !== R.actors && !holds(o) && o.visible) { o.visible = false; D.hide.push(o); } // (the actors stay: the mothers in their windows, js/webgpu/podrow.js)
     D.env = R.scene.environment; R.scene.environment = null;
+    // (the fight's effects out of the scene for the fall: their group shows itself again every frame, just before the draw, so hiding it
+    // couldn't keep it out, and it was drawn through the fall, its shaders compiled for the fall's lights: a 2 to 3 s stall in the title's
+    // dive, 2026-11-23. Back with the world, restore())
+    if (R.fxGroup && R.fxGroup.parent) { D.fxParent = R.fxGroup.parent; D.fxParent.remove(R.fxGroup); }
     // (the street too, drawn whole under the hold, so none of it compiles mid-fall when it first comes into view; culled again after)
-    D.unculled = []; M.root.traverse((o) => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; D.unculled.push(o); } });
+    // (adopted from the rehearsal: its programs made, its buffers on the GPU, its probe taken; nothing to draw whole or in batches, so the
+    // hold's frames under the title's dive cost a fall frame's, not a whole town's drawn twice)
+    const adopted = !!this.adopting;
+    D.unculled = []; if (!adopted) M.root.traverse((o) => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; D.unculled.push(o); } });
     // the hold's batches: everything the fall and the street draw, hidden, then shown a few at a time, a batch a frame, so each frame compiles
     // only a few shaders. The page answers between them (all at once, its first frame held the page 5 to 10 s, the title frozen over it), and
     // what is shown of the whole is the hold's honest progress, its percentage on the screen (the user, 2026-11-23: one loading screen, with
     // a percentage). The mothers are left out: their figures show and hide their own parts (js/cast.js)
-    D.batch = []; M.root.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.visible) D.batch.push(o); }); for (const o of D.batch) o.visible = false; D.shown = 0; D.step = 4;
+    D.batch = []; if (!adopted) M.root.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.visible) D.batch.push(o); }); for (const o of D.batch) o.visible = false; D.shown = 0; D.step = 4; if (adopted) D.capN = 2;
     R.camera.far = 5.2e5; World.fogDensity = World.fogDensityTarget = 0; if (R.bg) { D.bg = R.bg.clone(); R.bg.setRGB(0, 0, 0); } Light.ev = REGION.ev;
     // (New Game: the title's Pluto is held over the game while the shaders compile, then dissolves into the fall; without it, black)
     D.titled = typeof Title !== 'undefined' && Title.covers && Title.covers();
@@ -174,6 +181,11 @@ export const Fall = {
     D.ro = document.createElement('div'); D.ro.style.cssText = 'position:fixed;left:34px;top:28px;z-index:41;font:13px/1.6 "Chivo Mono",ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.06em;white-space:pre;opacity:0;pointer-events:none;text-shadow:0 0 6px rgba(0,0,0,.8)'; document.body.appendChild(D.ro);
     return D;
   },
+
+  // the fall's first frame, for the title's dive to end on (js/title.js): where (the map's metres, x east, z south, the altitude), which way
+  // it looks (the map's frame), its field of view
+  startPose() { const S = this.S || (this.pre && this.pre.S); if (!S || !S.path) return null; const s = S.path.sample(0, {}), [mx, mz] = this.toMap(s.pos.x, s.pos.z), [ax, az] = this.toMap(s.pos.x + s.dir.x * 100, s.pos.z + s.dir.z * 100);
+    return { x: mx, z: mz, alt: s.pos.y, dir: [(ax - mx) / 100, s.dir.y, (az - mz) / 100], fov: s.fov }; },
 
   // whether the fall is still held while its shaders compile (the title keeps covering it until it is not: js/title.js)
   warming() { const M = typeof Prologue !== 'undefined' && Prologue.M, D = M && M.f && M.f.dv; return !!(D && D.fall && D.warm); }, // (Prologue is the page's own const, not a property of window)
@@ -191,7 +203,9 @@ export const Fall = {
       else if ((D.capN || 0) < 2) { D.capN = (D.capN || 0) + 1; PodRow.capture(M); D.gpuFast = 0; D.gpuBest = null; } // (its quickest frame measured again with all of it shown: measured while most of it was hidden, a full frame was never near it, and the hold sat at 90% till its cap, the user's Mac, 2026-11-23) // (the street's light probe, with all of it there; twice, so it sees its own light)
       // the dive's score made ready a step a frame (its hall's echo, a second of it a step; its noises): made at the fall's first frame, it held it
       if (typeof IntroSound !== 'undefined' && typeof Sound !== 'undefined' && Sound.ctx) { try { if (!D.hallIt) { D.hallIt = IntroSound.hallSteps(Sound.ctx); IntroSound.noise(Sound.ctx, 'white'); IntroSound.noise(Sound.ctx, 'brown'); } else if (!D.hallDone) D.hallDone = D.hallIt.next().done; } catch (e) { D.hallDone = true; } }
-      const ready = D.shown >= D.batch.length && (D.capN || 0) >= 2;
+      const ready = D.shown >= D.batch.length && (D.capN || 0) >= 2, diving = typeof Title !== 'undefined' && Title.diving && Title.diving();
+      // (its percentage shown only if the hold outlasts the title's dive by a second and a half: under the dive it is the dive)
+      if (D.titled) { if (diving) D.loadAt = 0; else if (!D.loadAt) D.loadAt = now + 1500; D.load.style.opacity = !diving && now > D.loadAt ? '1' : '0'; }
       D.progress = Math.min(0.99, 0.85 * (D.shown / Math.max(1, D.batch.length)) + 0.05 * Math.min(2, D.capN || 0) / 2 + 0.1 * Math.min(1, (ready ? D.gpuFast || 0 : 0) / 5));
       if (now - D.warm0 > 1500 && D.load.style.opacity === '0' && !D.loadShown) { D.loadShown = true; D.load.style.opacity = '1'; } // (only a hold that runs long says so: the page's one loading screen did the fall already, rehearse, so New Game's hold is a few frames and shows no second loader)
       D.load.textContent = '$ preparing the fall ' + String(Math.floor(D.progress * 100)).padStart(3) + '%';
@@ -199,7 +213,10 @@ export const Fall = {
       // (quick by this machine's own measure: near the quickest frame it has drawn. A Mac's GPU at its screen's resolution may never draw the
       // street in 45 ms, so the hold only ever ended by its cap, the compiling still going: the 5 s freeze over the Sun, the user, 2026-11-23.
       // The cap waits for quick frames too; only past a minute does it let go regardless)
-      if ((ready && ((dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)))) || now - D.warm0 > 60000) { for (const o of D.batch) o.visible = true; D.load.textContent = '$ preparing the fall 100%'; D.load.style.opacity = '0'; D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined' && !D.rehearsal) { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
+      // (the rehearsal's, its programs all made: two quick frames will do, or a second and a half; under the title's dive the GPU drew both
+      // and on a busy machine five quick frames in a row never came, the fall held 14 s after the dive, 2026-11-23)
+      if (ready && !diving && !D.readyAt) D.readyAt = now; const adoptedOk = D.adopted && D.readyAt && ((D.gpuFast || 0) >= 2 || now - D.readyAt > 1500);
+      if ((ready && !diving && (adoptedOk || (dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)))) || now - D.warm0 > 60000) { for (const o of D.batch) o.visible = true; D.load.textContent = '$ preparing the fall 100%'; D.load.style.opacity = '0'; D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined' && !D.rehearsal) { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
       D.flash.style.opacity = D.titled ? '0' : '1';
     } else {
       if (!D.released) { D.released = true; if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the title's Pluto dissolves into the dive)
@@ -221,7 +238,7 @@ export const Fall = {
     S.region.tick(t);
     R.scene.environment = null; Light.probeDue = false; Light.probeAgain = 0; Light.ev = REGION.ev; // (no place's light probe or exposure on the fall)
     // (a place the game streams in ahead while the fall plays, the next one, is hidden too, with its lights, until the fall is over)
-    for (const g of [R.scene, R.world]) if (g) for (const o of g.children) if (o.visible && o !== R.world && o !== R.actors && !D.hidden.has(o) && !D.holds(o)) { o.visible = false; D.hide.push(o); D.hidden.add(o); }
+    for (const g of [R.scene, R.world]) if (g) for (const o of g.children) if (o.visible && o !== R.world && o !== R.actors && !D.holds(o)) { o.visible = false; if (!D.hidden.has(o)) { D.hide.push(o); D.hidden.add(o); } } // (every frame: a thing that shows itself again, the fight's effects' group, was drawn through the fall, its shaders compiled for the fall's lights, the dive's 3 s stall, 2026-11-23)
     // the camera, in the set's frame and the world's
     const [sx, sz] = this.toSet(p.x, p.z), d = s.dir, w = new THREE.Vector3(O.x + sx, O.y + alt, O.z + sz), dirW = new THREE.Vector3((d.x - d.z) * R2, d.y, (d.x + d.z) * R2);
     Cam.cine = { menu: true, k: 1e4, pos: w, look: w.clone().addScaledVector(dirW, 100), fovAdd: s.fov - ((typeof Settings !== 'undefined' && Settings.get('fov')) || 58), roll: s.roll };
@@ -249,11 +266,11 @@ export const Fall = {
   keepHidden(M) {
     const D = M.f && M.f.dv; if (!D || !D.fall || D.restored) return; Light.ev = REGION.ev;
     if (D.ended && !D.air) { D.air = true; D.fogColor = World.fogColor.clone(); World.fogColor.setRGB(3.4, 2.3, 1.5); World.fogDensity = World.fogDensityTarget = 0.0045; } // (the street's air: 70 kPa under the glass, steam and dust in it, a warm haze down the street) R.scene.environment = null; Light.probeDue = false; Light.probeAgain = 0;
-    for (const g of [R.scene, R.world]) if (g) for (const o of g.children) if (o.visible && o !== R.world && o !== R.actors && !D.hidden.has(o) && !D.holds(o)) { o.visible = false; D.hide.push(o); D.hidden.add(o); }
+    for (const g of [R.scene, R.world]) if (g) for (const o of g.children) if (o.visible && o !== R.world && o !== R.actors && !D.holds(o)) { o.visible = false; if (!D.hidden.has(o)) { D.hide.push(o); D.hidden.add(o); } } // (every frame: a thing that shows itself again, the fight's effects' group, was drawn through the fall, its shaders compiled for the fall's lights, the dive's 3 s stall, 2026-11-23)
   },
   // the windows' memory over (under its fade): the world back as it was
   restore(M) {
-    const D = M.f && M.f.dv; if (!D || D.restored) return; D.restored = true; R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix();
+    const D = M.f && M.f.dv; if (!D || D.restored) return; D.restored = true; if (D.fxParent && R.fxGroup && !R.fxGroup.parent) D.fxParent.add(R.fxGroup); R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix();
     [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.fogColor) World.fogColor.copy(D.fogColor); if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; Light.ev = Light.env ? Light.env.ev : D.ev; if (D.env) R.scene.environment = D.env; else if (Light.env) Light.probeDue = true;
   },
   leave(M) { this.end(M); const S = this.S; if (S && S.root.parent) S.root.parent.remove(S.root); this.S = null; this.restore(M); },
