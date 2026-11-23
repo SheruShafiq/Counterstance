@@ -146,7 +146,7 @@ export const WGPU = {
   // the burn's way (2026-11-23): a stage's materials a few at a time, a frame each, the rest of the scene hidden, so no frame waits on more
   // than a few shaders compiling (drawn whole in one frame, a Mac's browser froze for some 15 s at launch: the user). alive(): the burn still
   // wanted (a press of Play ends it); next(): a yield to the page between batches
-  async warmChunks(R, alive = () => true, next = () => new Promise((r) => setTimeout(r, 0)), per = 6) {
+  async warmChunks(R, alive = () => true, next = () => new Promise((r) => setTimeout(r, 0)), per = 2) {
     if (!this.ready) return 0;
     this.warmDue = 0; // (this is the place's warming: not again all at once)
     const n0 = this.pipelines(R), byMat = new Map(), all = [];
@@ -163,6 +163,7 @@ export const WGPU = {
         const r = R.renderer, rt = this.scenePass && this.scenePass.renderTarget;
         try { if (rt) { const was = r.getRenderTarget(); r.setRenderTarget(rt); r.render(R.scene, R.camera); r.setRenderTarget(was); } else R.render(); } finally { if (fx) Effects.warmOff(fx); }
         const dev = r.backend && r.backend.device; if (dev) await dev.queue.onSubmittedWorkDone();
+        await new Promise((res) => setTimeout(res, 60)); // (a breath between batches, so the title draws a few frames: with six a batch and none, its solar system stalled up to 2.8 s, 2026-11-23)
         for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } for (const g of shown) g.visible = false;
         await next();
       }
