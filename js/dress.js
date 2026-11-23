@@ -412,9 +412,11 @@ HEAD_SHEET.clyde.sections = [
 // the brow and crown as A's, the face longer than wide; the eyes narrow slits tilted up at the outer corner. square: the jaw's sections drawn
 // boxier (headField's power) below the cheekbones (at 1.6 it was a bucket)
 HEAD_SHEET.clydeB = { girth: 0.86, eye: [0.55, 1.75, 1.22, 0, 0.28, 0.11], // (the eyes at the head's middle, in its sockets: at 0.1 they sat 13.5 cm under the crown and 9.5 over the chin, a dome over a small face)
-  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.7, sections: [
-  [-1, 0.14, 0.4, 0.26], [-0.94, 0.22, 0.46, 0.14], [-0.8, 0.32, 0.51, -0.04], [-0.6, 0.42, 0.54, -0.3],
-  [-0.4, 0.5, 0.56, -0.55], [-0.18, 0.58, 0.58, -0.75], [0.06, 0.63, 0.6, -0.86], [0.3, 0.67, 0.57, -0.9],
+  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 1.1, sections: [
+  // (the sides straight from the cheekbones down to the jaw's corner, then in to a firm chin: tapering all the way from the temples it was a
+  // mask's teardrop. The skull ends at the nape, about the ears: below, only the jaw, its underside running back to the neck)
+  [-1, 0.17, 0.4, 0.26], [-0.94, 0.27, 0.46, 0.16], [-0.82, 0.4, 0.51, 0.06], [-0.66, 0.52, 0.54, -0.04],
+  [-0.5, 0.56, 0.555, -0.2], [-0.3, 0.58, 0.57, -0.45], [-0.1, 0.6, 0.585, -0.7], [0.1, 0.64, 0.6, -0.86], [0.3, 0.67, 0.57, -0.9],
   [0.55, 0.65, 0.5, -0.85], [0.77, 0.51, 0.39, -0.72], [0.93, 0.29, 0.19, -0.44], [1, 0.02, -0.10, -0.12]
 ] };
 HEAD_SHEET.vee.sections = [
@@ -646,13 +648,13 @@ HAIR.clydeKnot = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r
   for (let [f, dg, k, w] of [[-78, 14, 0.9, 0.3], [-58, 8, 1, 0.34], [-38, 4, 1.05, 0.36], [-16, 0, 1.08, 0.36], [0, 10, 1.1, 0.38], [16, -2, 1.06, 0.36], [38, 6, 1.04, 0.36], [58, 10, 1, 0.34], [78, 16, 0.9, 0.3],
     [-30, -26, 0.85, 0.3], [-8, -32, 0.9, 0.32], [12, -28, 0.88, 0.32], [32, -22, 0.82, 0.3], [-22, 34, 0.9, 0.32], [22, 36, 0.9, 0.32]]) {
     const sf = Math.sin(f * D), j = 1 + 0.12 * Math.sin(f * 0.37 + dg * 0.21); k *= j; dg += 6 * Math.sin(f * 0.11); // (a little uneven, as hair is)
-    out.push({ flow: true, w: w * 1.35, flat: 0.55, taper: 1.25, seg: 16, path: [C(117, 0.1 * sf, 1.16), C(113 + dg * 0.3, 0.32 * sf * k, 1.22 + 0.3 * k), C(113 + dg * 0.6, 0.62 * sf * k, 1.24 + 0.58 * k), C(115 + dg * 0.85, 0.9 * sf * k, 1.26 + 0.8 * k), C(118 + dg, 1.08 * sf * k, 1.28 + 0.95 * k)] }); // (thick at the root, pointed, still rising at the tip: drooping, they hung like tentacles)
+    out.push({ flow: true, w: w * 1.35, flat: 0.55, taper: 1.25, seg: 16, path: [C(114, 0.1 * sf, 1.06), C(110 + dg * 0.3, 0.26 * sf * k - 0.14, 1.14 + 0.28 * k), C(110 + dg * 0.6, 0.5 * sf * k - 0.34, 1.17 + 0.52 * k), C(112 + dg * 0.85, 0.7 * sf * k - 0.56, 1.2 + 0.7 * k), C(115 + dg, 0.84 * sf * k - 0.8, 1.22 + 0.82 * k)] }); // (thick at the root, pointed, still rising at the tip: drooping, they hung like tentacles; out of the crown itself, swept to one side, as the sheet's: rooted higher, it stood on a stalk)
   }
   return out; })();
 const CLYDE_STRANDS = [1, -1].map((sd, i) => ({ at: [-0.18, 0.5, 0.9 * sd], n: 12 - i * 2, seg: 0.022, r0: 0.0055, bulge: 0.0025, taper: 1.2, flat: 0.55, tip: 0.0006, wrap: true, lift: [0.05, 0.25, 0.95 * sd], stiff: 0.55, stiffN: 4, flick: [0, -0.4, 0.8 * sd], flickN: 5, flickW: 0.07, flickFade: 6 })); // (thin, from the side of the head above the ear, out, then down beside the cheek: from the front of the temple they fell over his eye; 2.4 cm wide they were slabs) // (a loose lock from each temple, falling past the cheeks, the right longer: the sheet's)
 // look B's hairline: high at the temples and over the ears (slicked back off the sides, the head's shape showing, as the sheet), down to
 // the nape behind (CLYDE_CAP's came down over the temples and the ears: a helmet)
-const CLYDE_B_CAP = (ph) => 0.58 - 0.24 * (1 - Math.cos(ph)) * 0.5 - 0.62 * lobe(ph, Math.PI, 0.9); // (0.58 in front: a forehead under it; at 0.42 the hair began at the brow)
+const CLYDE_B_CAP = (ph) => 0.58 - 0.24 * (1 - Math.cos(ph)) * 0.5 - 0.44 * lobe(ph, Math.PI, 0.9); // (0.58 in front: a forehead under it; at 0.42 the hair began at the brow)
 // the cap under Clyde's clumps: [how far its line comes down, how far it stands off the skull]
 const CLYDE_CAP = [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)];
 
@@ -757,8 +759,9 @@ const CLYDE_BODIES = {
 // his look B's proportions (2026-11-23, beside the concepts: "dev/look-2026-11-23/clydeB_vs_concept.jpg"): a short thick neck (S's is
 // 16.5 cm), a fuller head, the shoulders 3 cm further out each side; the build's numbers over S's (the rig's), and CLYDE_B_BULK on the suit's
 // measured girths (bulkShape): the chest and shoulders broader, the arms heavier. The legs and the hips as S's
-const CLYDE_B_BUILD = { neck: 0.13, headR: 0.1, torso: 0.5, sw: 0.27, r: { neck: 0.098 } }; // (neck 0.1 sank the head into his shoulders; the sheet's is thick but shows)
-const CLYDE_B_BULK = { chest: 1.14, arms: 1.22 };
+const CLYDE_B_BUILD = { neck: 0.165, headR: 0.1, torso: 0.5, sw: 0.27, r: { neck: 0.055 } };
+const CLYDE_B_SEAT = 0.045; // (the head seated 8 cm higher on its joint than A's (-0.034): his neck shows between the chin and the traps, as the sheet's; the build's neck length never moved the drawn head, and the torso's top reached above his chin) // (r.neck 0.09 made it 18 cm across, wider than his head: one column) // (the sheet's neck is thick and long: at 0.1, with the chest's bulk carried up into it, his head sat in a mound of shoulder)
+const CLYDE_B_BULK = { chest: 1.14, arms: 1.22, neck: 0.76 }; // (neck: the torso's top rows, which are his neck in this body; build.r.neck doesn't reach it)
 function applyClydeBody() { // his suit body (S, the only one since the cleanup of 2026-10-07) into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
   const v = CLYDE_BODIES.S; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BASE_R, ...v.build.r } });
   if (Variant.is('cLook', 'B')) Object.assign(BUILD.clyde, CLYDE_B_BUILD, { r: { ...BUILD.clyde.r, ...CLYDE_B_BUILD.r } });
@@ -1876,7 +1879,7 @@ const hostSkin = (key) => { try { const H = window.parent !== window && /[?&]bot
 // the hips as they were), the arms by K.arms down to the forearm, easing back toward the wrist (the hands are their own size). A copy:
 // the shape it was made from is untouched
 function bulkShape(S, K) {
-  const rows = (R) => { const out = R.map((r) => { const v = r[0], k = 1 + (K.chest - 1) * sstep(0.38, 0.68, v); const a = r.slice(); a[1] *= k; a[2] *= k; a[3] *= k; return a; }); for (const key of Object.keys(R)) if (isNaN(+key)) out[key] = R[key]; return out; };
+  const rows = (R) => { const out = R.map((r) => { const v = r[0], k = 1 + (K.chest - 1) * sstep(0.38, 0.68, v) * (1 - sstep(0.84, 0.98, v)), n = lerp(1, K.neck || 1, sstep(0.98, 1.06, v)); /* (back to its own at the base of the neck: carried up, the traps rose in a mound to his jaw and the neck was gone; the neck itself, the torso's top rows, slimmer by K.neck) */ const a = r.slice(); a[1] *= k * n; a[2] *= k * n; a[3] *= k * n; return a; }); for (const key of Object.keys(R)) if (isNaN(+key)) out[key] = R[key]; return out; };
   const torsoRows = rows(S.torsoRows); if (S.torsoRows.sheetBase) torsoRows.sheetBase = rows(S.torsoRows.sheetBase);
   const armRad = S.armRad.map((f) => (u, th) => f(u, th) * lerp(K.arms, 1.06, sstep(0.7, 0.98, u)));
   return { ...S, torsoRows, armRad };
@@ -1984,7 +1987,7 @@ class HeroFigure extends Figure {
     }
     this.hairM.material.side = THREE.DoubleSide;
     if (this.cB) { // (look B) the knot: a band round its root and the bun it's wound into, where hairStyle.tie puts it ([back, up] in head radii); the loose strand
-      this.hairStyle = { tie: [0.5, 0.84] }; const knot = this.tieM = new THREE.Group(), add = (geo, m) => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; knot.add(o); return o; };
+      this.hairStyle = { tie: [0.42, 0.9] }; const knot = this.tieM = new THREE.Group(), add = (geo, m) => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; knot.add(o); return o; };
       add(new THREE.SphereGeometry(1, 14, 10), this.mHair).scale.set(0.036, 0.032, 0.038); add(new THREE.CylinderGeometry(0.019, 0.023, 0.014, 14), this.mHead).position.y = 0.024; D.add(knot);
       for (const sp of CLYDE_STRANDS) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
     }
@@ -2506,7 +2509,7 @@ class HeroFigure extends Figure {
     // suited limb's, and stood off it as translucent blocks, 2026-10-06)
     { const S = this.segs, big = look === DRESS.clyde, R0 = b.r, rad = [R0.torsoW * (big ? 0.66 : 0.58), R0.ua * 0.9, R0.fa * (big ? 1 : 0.85), R0.ua * 0.9, R0.fa * (big ? 1 : 0.85), R0.th * 0.85, R0.sh * 0.72, R0.th * 0.85, R0.sh * 0.72, b.headR * 0.9]; for (let i = 0; i < rad.length; i++) S[i][2] = rad[i] * s; } // the afterimages and blur take the dressed shape
     // the neck, the head, the hair
-    const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (look === DRESS.clyde ? -0.034 : VEE_HEAD.seat) * s); // seated a little lower than the rig's head point: a shorter neck (hers in the suit: VEE_HEAD.seat)
+    const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (this.cB ? CLYDE_B_SEAT : look === DRESS.clyde ? -0.034 : VEE_HEAD.seat) * s); // seated a little lower than the rig's head point: a shorter neck (hers in the suit: VEE_HEAD.seat)
     this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, -0.03 * s)], 0.01);
     if (this.band && this.skin) { // her ribbon's band, round the neck's own surface (neckRadii; θ 0 the face's way), a hair proud of it
       const B = this.band, nc = this.chains.neck, rad = B.rad || (B.rad = B.f.map((f) => neckRadii(this.ribbonBind, VEE_HEAD.seat, f))), rAt = (i, th) => { const t = ((((th / TAU) % 1) + 1) % 1) * 36, k = Math.floor(t) % 36, r = rad[i]; return lerp(r[k], r[(k + 1) % 36], t - Math.floor(t)); };
