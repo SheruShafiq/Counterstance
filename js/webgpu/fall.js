@@ -38,7 +38,7 @@ export const Fall = {
   toSet(mx, mz) { const P = Plan.TOWN.pod, dx = mx - P[0], dz = mz - P[1]; return [(dx - dz) * R2, (dx + dz) * R2]; },
   toMap(sx, sz) { const P = Plan.TOWN.pod; return [(sx + sz) * R2 + P[0], (sz - sx) * R2 + P[1]]; },
   street(M) { PodRow.build(M); },
-  tickStreet(M, t) { PodRow.tick(M, t); },
+  tickStreet(M, t) { this.keepHidden(M); PodRow.tick(M, t); },
 
   build(M) {
     const THREE = window.THREE, TSL = window.TSL, { uniform } = TSL, O = M.O;
@@ -84,7 +84,7 @@ export const Fall = {
         { at: [Plan.TOWN.chapel[0], 40, Plan.TOWN.chapel[1] - 50], w: (x) => 0.22 * bump(t[9], t[9] + 0.4, t[10] + 0.1, t[10] + 0.5)(x) }, // the chapel's antennas
         { at: [look[0], lookY, look[1]], w: (x) => sstep(t[10] + 0.2, t[12], x) }, // the street's head between the windows, from the dive on
       ],
-      pitchBias: (t) => 22 * deg * (1 - sstep(0, 3.2, t)), // (the opening: the limb in the frame, the title's framing let go)
+      pitchBias: (t) => 12 * deg * (1 - sstep(0, 3.2, t)), // (the opening: the limb in the frame, the title's framing let go)
       yawBias: (t, tt) => -10 * deg * bump(tt[3], tt[4], tt[6], tt[7])(t), // (the Sun brought into the frame's left over the shore)
       // the lens: long at the top of the fall, wider through the gate and over the town, widest in the dive, the windows' own at the end
       fov: (t, tt) => (lens || (lens = mono([0, tt[2], tt[4], tt[7], tt[9], tt[11], T - 0.6, T], [40, 50, 50, 54, 58, 62, base - 6, base - 6])))(t),
@@ -94,10 +94,10 @@ export const Fall = {
     // ── Pluto, and what was built on it ──
     const GR = terrain(TSL), gr = ground(map, U, GR); S.ground = gr.mesh;
     const sk = sky(map, U); S.hor = sk.hor; S.follow = sk.follow;
-    S.veils = veils(map, U, GR, gr.geo);
+    S.veils = veils(map, U, GR, gr.geo); for (const v of S.veils) v.visible = false; // (the haze is far too thin to see from inside a layer: its crossings are heard, js/introsound.js, not seen)
     S.light = light(map, [Plan.TOWN.pod[0], 0, Plan.TOWN.pod[1]]);
     const put = (o, x, y, z) => { o.position.set(x, y, z); o.userData.y0 = y; o.frustumCulled = false; map.add(o); S.statics.push(o); return o; };
-    const keep = (x, z) => { const [sx, sz] = this.toSet(x, z); return Math.abs(sx) < 100 && sz > -270 && sz < 345; }; // (Pod Row and its street: built by podrow.js)
+    const keep = (x, z) => { const [sx, sz] = this.toSet(x, z); return Math.abs(sx) < 72 && sz > -270 && sz < 345; }; // (Pod Row and its street: built by podrow.js)
     const lights = Sprites({ lit: (p) => GR.sunVis(p.xz, p.y) }), dyn = Sprites();
     S.region = Tombaugh.build({ group: map, U, GR, lights, dyn, put, keep, times: { port: S.beats[4] } });
     const lm = lights.build(U); lm.renderOrder = 30; map.add(lm); const dm = dyn.build(U); dm.renderOrder = 31; map.add(dm);
@@ -108,6 +108,8 @@ export const Fall = {
     const holds = (o) => { let q = M.root; while (q) { if (q === o) return true; q = q.parent; } return false; }; // (the world's group is shown again by every R.render: what is in it is hidden one by one)
     for (const g of [R.scene, R.world]) for (const o of g ? g.children : []) if (o !== R.world && o !== R.actors && !holds(o) && o.visible) { o.visible = false; D.hide.push(o); } // (the actors stay: the mothers in their windows, js/webgpu/podrow.js)
     D.env = R.scene.environment; R.scene.environment = null;
+    // (the street too, drawn whole under the hold, so none of it compiles mid-fall when it first comes into view; culled again after)
+    D.unculled = []; M.root.traverse((o) => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; D.unculled.push(o); } });
     R.camera.far = 5.2e5; World.fogDensity = World.fogDensityTarget = 0; if (R.bg) { D.bg = R.bg.clone(); R.bg.setRGB(0, 0, 0); } Light.ev = REGION.ev;
     // (New Game: the title's Pluto is held over the game while the shaders compile, then dissolves into the fall; without it, black)
     D.titled = typeof Title !== 'undefined' && Title.covers && Title.covers();
@@ -122,7 +124,7 @@ export const Fall = {
     const S = this.S, D = M.f.dv; if (!S || !D) return;
     if (D.warm) { // (a frame that compiles is long: when four in a row are short, the shaders are in, and the clock starts)
       M.t = 0; t = 0; const now = performance.now(), gap = D.wLast ? now - D.wLast : 999; D.wLast = now; D.wN = (D.wN || 0) + 1; D.wFast = gap < 70 && D.wN > 2 ? (D.wFast || 0) + 1 : 0;
-      if (D.wFast >= 4 || now - D.warm0 > 12000) { D.warm = false; D.warmMs = Math.round(now - D.warm0); if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
+      if (D.wFast >= 4 || now - D.warm0 > 12000) { D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
       D.flash.style.opacity = D.titled ? '0' : '1';
     } else {
       if (!D.released) { D.released = true; if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the title's Pluto dissolves into the dive)
@@ -160,10 +162,22 @@ export const Fall = {
       D.ro.style.opacity = String(Math.min(1, Math.max(0, (t - 2.8) / 0.7)) * (t < this.T - 2 ? 0.85 : Math.max(0, 0.85 - (t - (this.T - 2))))); }
   },
 
+  // the fall's end: its readouts gone, the score lands. Everything else stays as the fall set it (the world hidden with its lights, the
+  // far camera, the exposure) until the windows' memory is over: bringing the world's lights back changes the light every material is
+  // built for, and every one of them compiled again at once, a 12.7 s freeze the moment the street appeared (2026-11-23)
   end(M) {
     const D = M.f && M.f.dv; if (!D || D.ended) return; D.ended = true; if (typeof IntroSound !== 'undefined') IntroSound.land();
-    for (const e of [D.flash, D.ro]) e.remove(); R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix();
+    for (const e of [D.flash, D.ro]) e.remove(); R.camera.near = D.near; R.camera.updateProjectionMatrix();
+  },
+  // each frame of the street after the fall: the world kept hidden (a place streamed in meanwhile too), the exposure the fall's
+  keepHidden(M) {
+    const D = M.f && M.f.dv; if (!D || !D.fall || D.restored) return; Light.ev = REGION.ev; R.scene.environment = null; Light.probeDue = false; Light.probeAgain = 0;
+    for (const g of [R.scene, R.world]) if (g) for (const o of g.children) if (o.visible && o !== R.world && o !== R.actors && !D.hidden.has(o) && !D.holds(o)) { o.visible = false; D.hide.push(o); D.hidden.add(o); }
+  },
+  // the windows' memory over (under its fade): the world back as it was
+  restore(M) {
+    const D = M.f && M.f.dv; if (!D || D.restored) return; D.restored = true; R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix();
     [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; Light.ev = Light.env ? Light.env.ev : D.ev; if (D.env) R.scene.environment = D.env; else if (Light.env) Light.probeDue = true;
   },
-  leave(M) { this.end(M); const S = this.S; if (S && S.root.parent) S.root.parent.remove(S.root); this.S = null; },
+  leave(M) { this.end(M); const S = this.S; if (S && S.root.parent) S.root.parent.remove(S.root); this.S = null; this.restore(M); },
 };

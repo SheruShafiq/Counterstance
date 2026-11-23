@@ -32,9 +32,9 @@ export const Tombaugh = {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     m.colorNode = Fn(() => {
-      const V = normalize(cameraPosition.sub(positionWorld)), pane = GR.h22(TSL.floor(positionWorld.xz.div(4.5))).sub(0.5).mul(0.012); // (each pane laid a hair off true)
+      const V = normalize(cameraPosition.sub(positionWorld)), pane = GR.h22(TSL.floor(positionWorld.xz.div(4.5))).sub(0.5).mul(0.006); // (each pane laid a hair off true)
       const N = normalize(normalWorld.add(vec3(pane.x, 0, pane.y))), Nf = select(dot(N, V).lessThan(0), N.negate(), N);
-      const glint = pow(max(dot(reflect(V.negate(), Nf), U.sunW), 0), 2500).mul(WHITE * 90), fres = pow(float(1).sub(abs(dot(Nf, V))), 5).mul(0.08);
+      const glint = pow(max(dot(reflect(V.negate(), Nf), U.sunW), 0), 6000).mul(WHITE * 22), fres = pow(float(1).sub(abs(dot(Nf, V))), 5).mul(0.08);
       const rd = length(positionWorld.xz.sub(U.ring.xy)), flash = exp(rd.sub(U.ring.z).div(10).pow(2).negate()).mul(U.ring.w);
       return vec3(1, 0.98, 0.95).mul(glint).add(vec3(0.5, 0.62, 0.9).mul(fres)).add(vec3(0.85, 0.92, 1).mul(flash.mul(WHITE * 3)));
     })();
@@ -76,8 +76,8 @@ export const Tombaugh = {
 
   // ── the Heart: its pit stepping down to the reactor hall's lit floor, steam rising out of it; its tower up through the crown, ribbed,
   // ringed with lights, its coolant pipes running up the outside; the collar the net is tied to; the live band's white light through its
-  // braces; and the radiator crown out in the cold at +700 to +850. 36 GW has nowhere to go but out as light: 48 fins, each 115 m by
-  // 150 m, 1.7 km² of radiating face at ~950 K, glowing dull red, hottest at the root; no shimmer over them, there is no air to carry the
+  // braces; and the radiator crown out in the cold at +700 to +850. 36 GW has nowhere to go but out as light: 24 fins, each 115 m long,
+  // 160 m tall at the root, 0.6 km² of radiating face at ~1000 K, glowing dull red, hottest at the root; no shimmer over them, there is no air to carry the
   // heat; the beacon on top ──
   heart({ std, put, L, lights, U }) {
     const THREE = window.THREE, TSL = window.TSL, { vec3, mix, smoothstep, exp, length, Fn, positionLocal, positionGeometry } = TSL, V2 = THREE.Vector2, g = new THREE.Group(); put(g, 0, 0, 0);
@@ -100,8 +100,9 @@ export const Tombaugh = {
     for (let i = 0; i < 24; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.6, 64, 2.6), dark), a = (i / 24) * Math.PI * 2; b.position.set(Math.cos(a) * 44, 657, Math.sin(a) * 44); b.rotation.set(0, -a, (i % 2 ? 1 : -1) * 0.75); g.add(b); }
     // the radiator crown: the fin's root by the tower hottest (~1050 K, orange), its tip coolest (~900 K, a deep dull red)
     const rad = std('#2b2522', 0.7, 0.5); rad.emissiveNode = mix(vec3(1, 0.28, 0.04).mul(4), vec3(1, 0.08, 0).mul(1.1), smoothstep(-55, 57, positionGeometry.x)); // (the fin's own frame, before it is placed)
-    const finG = new THREE.BoxGeometry(115, 150, 1.6), fins = new THREE.InstancedMesh(finG, rad, 48), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; fins.setMatrixAt(i, m4.compose(new THREE.Vector3(Math.cos(a) * 97.5, 775, Math.sin(a) * 97.5), q.setFromEuler(e.set(0, -a, 0)), new THREE.Vector3(1, 1, 1))); }
+    const fs = new THREE.Shape([new V2(-57.5, -80), new V2(57.5, -34), new V2(57.5, 30), new V2(-57.5, 80)]), finG = new THREE.ExtrudeGeometry(fs, { depth: 2.6, bevelEnabled: false }); finG.translate(0, 0, -1.3); // (tall at the root, short at the tip: each reads as a fin)
+    const fins = new THREE.InstancedMesh(finG, rad, 24), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; fins.setMatrixAt(i, m4.compose(new THREE.Vector3(Math.cos(a) * 97.5, 775, Math.sin(a) * 97.5), q.setFromEuler(e.set(0, -a, 0)), new THREE.Vector3(1, 1, 1))); }
     fins.frustumCulled = false; g.add(fins);
     for (const y of [700, 850]) { const t = new THREE.Mesh(new THREE.TorusGeometry(155, 3, 8, 96), dark); t.rotation.x = Math.PI / 2; t.position.y = y; g.add(t); }
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(34, 40, 30, 32), metal); cap.position.y = 868; g.add(cap);

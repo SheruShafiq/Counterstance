@@ -44,11 +44,13 @@ export const PodRow = {
   build(M) {
     const THREE = window.THREE, TSL = window.TSL, { positionGeometry, fract, smoothstep, abs, min, mix, vec2, vec3, float, floor, sin, dot } = TSL, f = M.f, G = new THREE.Group();
     G.position.copy(M.O); M.root.add(G); f.podRow = G; f.winK = 0.55;
+    // (one material for each kind and colour, shared: each distinct one is a shader to compile)
+    const memo = new Map(), surf = (k, c, r, m) => { const key = [k, c, r, m].join(); if (!memo.has(key)) memo.set(key, Surface.make(k, c, r, m)); return memo.get(key); };
     const add = (o, x, y, z, rx = 0, ry = 0, rz = 0, shadow = true) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); if (shadow) { o.castShadow = true; o.receiveShadow = true; } G.add(o); return o; };
     const put = (o) => { if (o) G.add(o); return o; };
-    const carbon = Surface.make('metal', '#1d1c1f', 0.55, 0.3), steel = Surface.make('metal', '#3a3c40', 0.45, 0.7);
+    const carbon = surf('metal', '#1d1c1f', 0.55, 0.3), steel = surf('metal', '#3a3c40', 0.45, 0.7);
     const lag = (() => { const m = Surface.make('metal', '#b9bfc2', 0.5, 0.35), r = fract(positionGeometry.y.div(1.2)); m.colorNode = m.colorNode.mul(smoothstep(0, 0.04, r).mul(smoothstep(1, 0.96, r)).mul(0.35).add(0.65)); return m; })(); // (the main's silver lagging, its wraps' seams)
-    const lit = (hex, nits) => { const m = new THREE.MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide }); m.colorNode = vec3(...new THREE.Color(hex).toArray()).mul(nits); return m; }; // (a surface giving off light, nits)
+    const lit = (hex, nits) => { const key = 'lit' + hex + nits; if (memo.has(key)) return memo.get(key); const m = new THREE.MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide }); m.colorNode = vec3(...new THREE.Color(hex).toArray()).mul(nits); memo.set(key, m); return m; }; // (a surface giving off light, nits)
     const TONES = ['#8a4229', '#7a3b26', '#6e3220', '#93502f', '#d9cbb0'], walls = TONES.map(() => merger()), rnd = lcg(9);
     const L = { amber: [], grow: [], dark: [], round: [], gallery: [], rail: [], leg: [], stall: [], sign: [[], [], []], tank: [], stack: [], branch: [], drop: [] }, lamps = [];
 
@@ -92,16 +94,16 @@ export const PodRow = {
         if (zc > -30 && zc < 150 && rnd() < 0.55) lamps.push([side * 14.5, 4.2, zc, 0xffb070, 70]); // (the houses' own light on the lane)
         void n;
       }
-      for (let z = 330; z > -175;) { const w = 7 + rnd() * 5, zc = z - w / 2; z -= w + 0.6; house(side, zc, w, 34 + rnd() * 4, false); } // (the row behind)
+      for (const f0 of [34, 53]) for (let z = 330; z > -175;) { const w = 7 + rnd() * 5, zc = z - w / 2; z -= w + 0.6; house(side, zc, w, f0 + rnd() * 3, false); } // (the rows behind, out to where the districts begin)
     }
-    TONES.forEach((t, i) => { if (walls[i].count) G.add(walls[i].mesh(THREE, Surface.make('concrete', t, 0.8, 0))); }); // (cast composite: mottled, grimier near the ground)
+    TONES.forEach((t, i) => { if (walls[i].count) G.add(walls[i].mesh(THREE, surf('concrete', t, 0.8, 0))); }); // (cast composite: mottled, grimier near the ground)
     const plane = new THREE.PlaneGeometry(1, 1), disc = new THREE.CircleGeometry(1, 24);
-    put(instances(THREE, plane, lit('#ffb35c', 6), L.amber)); put(instances(THREE, plane, lit('#e2479e', 5), L.grow)); put(instances(THREE, plane, Surface.make('metal', '#0b0d12', 0.15, 0.2), L.dark)); put(instances(THREE, disc, lit('#ffd9a8', 12), L.round));
+    put(instances(THREE, plane, lit('#ffb35c', 6), L.amber)); put(instances(THREE, plane, lit('#e2479e', 5), L.grow)); put(instances(THREE, plane, surf('metal', '#0b0d12', 0.15, 0.2), L.dark)); put(instances(THREE, disc, lit('#ffd9a8', 12), L.round));
     put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, L.gallery, true)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), steel, L.rail));
     put(instances(THREE, new THREE.CylinderGeometry(0.24, 0.3, 3.2, 10), carbon, L.leg, true));
-    put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), Surface.make('paint', '#3a2a24', 0.6, 0.1), L.stall, true));
+    put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), surf('paint', '#3a2a24', 0.6, 0.1), L.stall, true));
     ['#ff3c96', '#3ad7ee', '#ffb35c'].forEach((c, k) => put(instances(THREE, plane, lit(c, 14), L.sign[k])));
-    put(instances(THREE, new THREE.CylinderGeometry(1.3, 1.3, 2.2, 16), Surface.make('paint', '#6d7174', 0.5, 0.4), L.tank, true)); put(instances(THREE, new THREE.CylinderGeometry(0.22, 0.22, 3, 8), steel, L.stack, true));
+    put(instances(THREE, new THREE.CylinderGeometry(1.3, 1.3, 2.2, 16), surf('paint', '#6d7174', 0.5, 0.4), L.tank, true)); put(instances(THREE, new THREE.CylinderGeometry(0.22, 0.22, 3, 8), steel, L.stack, true));
     put(instances(THREE, new THREE.CylinderGeometry(0.22, 0.22, 1, 10), lag, L.branch, true)); put(instances(THREE, new THREE.CylinderGeometry(0.22, 0.22, 1, 10), lag, L.drop, true));
     for (const [x, y, z, c, cd] of lamps) { const l = new THREE.PointLight(c, cd, 18, 2); l.position.set(x, y, z); G.add(l); }
 
@@ -122,7 +124,7 @@ export const PodRow = {
         const l = new THREE.PointLight(0xffc890, 320, 34, 2); l.position.set(0, P(0) - 0.8, z); G.add(l);
         if (z > 60) for (let i = 0; i < 9; i++) { const x = -8 + i * 2 + rnd() * 0.6, sag = 0.6 * Math.sin(((x + 9) / 18) * Math.PI); wash[i % 3].push([x, P(8.6) - 0.3 - sag - 0.4, z + 0.05, 0, 0, (rnd() - 0.5) * 0.1, 0.7 + rnd() * 0.5, 0.8 + rnd() * 0.4, 1]); }
       }
-      put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, seg, true)); put(instances(THREE, new THREE.SphereGeometry(0.28, 12, 8), lit('#ffd2a0', 700), bulbs));
+      put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, seg, true)); put(instances(THREE, new THREE.SphereGeometry(0.28, 12, 8), lit('#ffd2a0', 240), bulbs));
       ['#5aa8b8', '#d9cbb0', '#c0446e'].forEach((c, k) => put(instances(THREE, plane, new THREE.MeshLambertNodeMaterial({ color: c, side: THREE.DoubleSide }), wash[k]))); }
 
     // ── the two homes: neighbours across the street from each other, his mother's on the left on its first floor, hers on the right on its
@@ -131,15 +133,16 @@ export const PodRow = {
     // between them (the crossing where the main goes under), and the choice turns it toward one window and pushes in (js/prologue.js) ──
     this.moms = [];
     const HOMES = [{ s: -1, zc: 2, w: 8, fi: 0, fam: 'clyde' }, { s: 1, zc: -7, w: 8, fi: 1, fam: 'vee' }];
-    f.stage = { pos: [0.6, 2.0, 24], look: [-2.0, 6.2, -6], win: [] };
+    f.stage = { pos: [0.6, 5.0, 24], look: [-2.0, 6.2, -6], win: [] }; // (eye level with the windows, over the crossing: both inside the frame)
+    for (const [x, z] of [[-6, 4], [7, 16], [0, 30]]) { const l = new THREE.PointLight(0xffc890, 260, 30, 2); l.position.set(x, 6.5, z); G.add(l); add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#ffd2a0', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z); } // (the crossing's own lamps)
     for (const { s, zc, w, fi, fam } of HOMES) {
-      const tone = s < 0 ? '#7a3b26' : '#8a4229', wall = Surface.make('concrete', tone, 0.8, 0), m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
+      const tone = s < 0 ? '#7a3b26' : '#8a4229', wall = surf('concrete', tone, 0.8, 0), m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
       const at = (a, y, b) => [s * (17 + a), y, zc + b], ry = s < 0 ? Math.PI / 2 : -Math.PI / 2; // (a: in from the street face, b: along the street)
       for (let i = 0; i < n; i++) if (i !== fi) { const yy = 3.2 + i * 3.25, st = i >= 2 ? (i - 1) * 0.9 : 0; m.add(rbox(THREE, depth - st, 3.15, w, 0.45), s * (17 + st + (depth - st) / 2), yy + 1.6, zc); }
       G.add(m.mesh(THREE, wall));
       for (const a of [0.3, depth / 2, depth - 0.3]) for (const b of [-w / 2 + 0.4, w / 2 - 0.4]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 3.2, 10), carbon), ...at(a, 1.6, b));
       // the room: floor, ceiling, back and side walls, and its street face a cast panel with the round window through it
-      const inner = Surface.make('paint', s < 0 ? '#b89a7a' : '#c9a98a', 0.8, 0), xs = (a) => s * (17 + a);
+      const inner = surf('paint', s < 0 ? '#b89a7a' : '#c9a98a', 0.8, 0), xs = (a) => s * (17 + a);
       add(new THREE.Mesh(new THREE.BoxGeometry(depth, 0.3, w), wall), xs(depth / 2), y0 + 0.05, zc); add(new THREE.Mesh(new THREE.BoxGeometry(depth, 0.3, w), wall), xs(depth / 2), y0 + 3.2, zc);
       for (const b of [-w / 2 + 0.15, w / 2 - 0.15]) add(new THREE.Mesh(new THREE.BoxGeometry(depth, 3.2, 0.3), wall), xs(depth / 2), yw, zc + b);
       add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, w), inner), xs(depth - 0.15), yw, zc);
@@ -148,11 +151,11 @@ export const PodRow = {
         add(new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false, curveSegments: 32 }), wall), s * 17.3, yw, zc, 0, ry, 0); }
       const wx = s * 17, wz = zc; f.stage.win.push({ at: [wx, yw, wz], push: [wx - s * 1.6, yw - 0.1, wz + 0.4], look: [wx + s * 3, yw - 0.2, wz - 0.4] });
       // inside: the crib, a shelf of things, a grow box, the lamp over her
-      add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 1.6), Surface.make('paint', '#d9cbb0', 0.7, 0)), ...at(5.6, y0 + 0.5, 2.0));
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 1.6), surf('paint', '#d9cbb0', 0.7, 0)), ...at(5.6, y0 + 0.5, 2.0));
       add(new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 2.2), carbon), ...at(depth - 0.5, y0 + 2.2, -1.0));
-      for (let i = 0; i < 5; i++) add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3 + (i % 3) * 0.08, 0.18 + (i % 2) * 0.1), Surface.make('paint', ['#6a8c8a', '#c06a4a', '#d9cbb0', '#3a4a6a', '#a89060'][i], 0.7, 0)), ...at(depth - 0.5, y0 + 2.42, -1.8 + i * 0.36));
-      add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.8), Surface.make('paint', '#2a2c33', 0.6, 0.2)), ...at(4.2, y0 + 0.4, -3.0)); add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.7), lit('#e2479e', 10)), ...at(4.2, y0 + 1.2, -3.0));
-      for (let i = 0; i < 5; i++) add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshLambertNodeMaterial({ color: '#4a7a3a' })), ...at(4.1 + (i % 2) * 0.12, y0 + 0.75, -3.25 + i * 0.13));
+      for (let i = 0; i < 5; i++) add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3 + (i % 3) * 0.08, 0.18 + (i % 2) * 0.1), surf('paint', ['#6a8c8a', '#c06a4a', '#d9cbb0', '#3a4a6a', '#a89060'][i], 0.7, 0)), ...at(depth - 0.5, y0 + 2.42, -1.8 + i * 0.36));
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.8), surf('paint', '#2a2c33', 0.6, 0.2)), ...at(4.2, y0 + 0.4, -3.0)); add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.7), lit('#e2479e', 10)), ...at(4.2, y0 + 1.2, -3.0));
+      for (let i = 0; i < 5; i++) add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), (memo.get('leaf') || (memo.set('leaf', new THREE.MeshLambertNodeMaterial({ color: '#4a7a3a' })), memo.get('leaf')))), ...at(4.1 + (i % 2) * 0.12, y0 + 0.75, -3.25 + i * 0.13));
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 0.3, 16, 1, true), lit('#ffd2a0', 26)), ...at(2.6, y0 + 2.75, 0.6)); add(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.45, 4), carbon), ...at(2.6, y0 + 3.05, 0.6));
       const lamp = new THREE.PointLight(0xffb878, 26, 9, 2); lamp.position.set(...at(2.6, y0 + 2.5, 0.6)); G.add(lamp);
       const fill = new THREE.PointLight(0xffc898, 22, 6, 2); fill.position.set(...at(0.5, y0 + 1.6, 0.3)); G.add(fill); // (the window side, so her front reads)
@@ -171,7 +174,7 @@ export const PodRow = {
       const P = PD({ lean: -6, hdP: 10, rR: 0.2, aR: 12, yR: -0.3, rL: 0.22, aL: -8, yL: -0.12 }), ph = s < 0 ? 0 : 1.7;
       mom.anim.setProc((e, out) => { copyPose(P, out); out.lean += Math.sin(e.time * 0.7 + ph) * 0.03; out.hdP += Math.sin(e.time * 0.45 + ph) * 0.06; return out; }, 0.001);
       // her pod: a smooth shell on her belly, a seam of light round its hatch beating with the baby's heart
-      const pod = new THREE.Group(), shell = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), Surface.make('paint', '#2a2630', 0.35, 0.3)); shell.scale.set(0.2, 0.19, 0.15); pod.add(shell);
+      const pod = new THREE.Group(), shell = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), surf('paint', '#2a2630', 0.35, 0.3)); shell.scale.set(0.2, 0.19, 0.15); pod.add(shell);
       const seam = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.01, 6, 32), lit('#ffb060', 40)); seam.position.z = 0.13; pod.add(seam); G.add(pod);
       const beat = glowSprite('#ffa040', 0.5, 0.8); G.add(beat); f[s < 0 ? 'beatL' : 'beatR'] = beat;
       mom.farAt = 1e4; // (never the far tier's stand-in: the shot is about her, js/cast.js CastFar)
@@ -179,7 +182,7 @@ export const PodRow = {
       // under it: the porch lamp; under hers a shrine, a niche with a candle's light
       add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), lit('#ffd9a0', 900)), ...at(0.6, 3.0, 1.5), 0, 0, 0, false);
       const porch = new THREE.PointLight(0xffc488, 30, 9, 2); porch.position.set(...at(0.4, 2.8, 1.5)); G.add(porch);
-      if (s > 0) { add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 1.0), Surface.make('paint', '#2a1c16', 0.7, 0)), ...at(1.4, 0.9, -2.0)); add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), lit('#ffb35c', 1200)), ...at(1.08, 0.95, -2.0), 0, 0, 0, false); const c = new THREE.PointLight(0xffa050, 6, 4, 2); c.position.set(...at(0.8, 1.0, -2.0)); G.add(c); }
+      if (s > 0) { add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 1.0), surf('paint', '#2a1c16', 0.7, 0)), ...at(1.4, 0.9, -2.0)); add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), lit('#ffb35c', 1200)), ...at(1.08, 0.95, -2.0), 0, 0, 0, false); const c = new THREE.PointLight(0xffa050, 6, 4, 2); c.position.set(...at(0.8, 1.0, -2.0)); G.add(c); }
     }
 
     // ── the air under the glass: motes adrift in the light, steam off the main's joints ──

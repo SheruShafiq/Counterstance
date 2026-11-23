@@ -43,7 +43,7 @@ export function terrain(TSL) {
   const ridge = (p) => float(1).sub(abs(vn(p).mul(2).sub(1)));
   const shore = (z) => sin(z.div(2900).add(0.4)).mul(250).add(sin(z.div(1100).add(2)).mul(120)).add(2000);
   // where the ground is made flat: the town's plateau, the port's apron, the gate's foot, the crawler's road
-  const flatAreas = Fn(([p]) => max(max(smoothstep(1900, 1650, length(p)), smoothstep(2600, 1900, length(p.sub(vec2(...PORT))))), smoothstep(2300, 1400, length(p.sub(vec2(G.x, G.z)))))).setLayout(L('plFlatAreas', 'float', [['p', 'vec2']]));
+  const flatAreas = Fn(([p]) => max(max(smoothstep(1900, 1650, length(p)), smoothstep(3600, 1400, length(p.sub(vec2(...PORT))))), smoothstep(3800, 1300, length(p.sub(vec2(G.x, G.z)))))).setLayout(L('plFlatAreas', 'float', [['p', 'vec2']]));
   const flat = Fn(([p]) => {
     let road = float(1e9);
     for (let i = 0; i < ROAD.length - 1; i++) { const a = vec2(...ROAD[i]), ba = vec2(ROAD[i + 1][0] - ROAD[i][0], ROAD[i + 1][1] - ROAD[i][1]), pa = p.sub(a), h = clamp(dot(pa, ba).div(dot(ba, ba)), 0, 1); road = min(road, length(pa.sub(ba.mul(h)))).toVar(); }
@@ -153,7 +153,7 @@ export function ground(group, U, GR) {
     // what it is: the uplands' reddish tholin dust over water ice; the shore's blocks of water ice, in layers; the plain's pale nitrogen
     // ice, each cell its own tone, the troughs darker (the tholins gather there), streaks and pit fields; the ring round the dome's foot
     // the town's leaking heat has stripped of frost
-    const upl = mix(vec3(0.27, 0.18, 0.13), vec3(0.44, 0.39, 0.35), smoothstep(0.58, 0.85, GR.vn(p.div(520))).mul(0.7)).mul(GR.vn(p.div(140)).mul(0.25).add(0.85));
+    const near = smoothstep(16000, 3000, dist), upl = mix(vec3(0.27, 0.18, 0.13), vec3(0.44, 0.39, 0.35), smoothstep(0.58, 0.85, GR.vn(p.div(520))).mul(0.7).mul(near.mul(0.6).add(0.4))).mul(GR.vn(p.div(140)).sub(0.5).mul(0.25).mul(near).add(1)).mul(GR.vn(p.div(26000)).mul(0.5).add(0.7)); // (the fine grain only near: far off it was a gravel carpet)
     const streak = smoothstep(0.62, 0.9, GR.vn(p.div(vec2(5200, 1900)))).mul(0.4), pits = smoothstep(0.62, 0.8, GR.vn(p.div(130))).mul(smoothstep(0.6, 0.8, GR.vn(p.div(4000)))).mul(0.6);
     const ice = mix(mix(vec3(0.96, 0.92, 0.85), vec3(0.78, 0.73, 0.66), tone.mul(0.8).add(GR.vn(p.div(2500)).mul(0.2))), vec3(0.6, 0.5, 0.42), max(trough.mul(0.6), streak)).mul(float(1).sub(pits.mul(0.25))).mul(GR.vn(p.div(90)).mul(0.1).add(0.95));
     const steep = smoothstep(0.25, 0.65, float(1).sub(N.y)), strata = sin(h.div(55).add(GR.vn(p.div(900)).mul(3))).mul(0.07).mul(steep).add(0.93), block = vec3(0.6, 0.55, 0.5).mul(strata).mul(GR.vn(p.div(300)).mul(0.25).add(0.85));
@@ -215,9 +215,9 @@ export function veils(group, U, GR, geo) {
     const mapXZ = positionGeometry.xz.add(U.center), d = mapXZ.sub(U.cam.xz);
     m.positionNode = vec3(positionGeometry.x, H.sub(dot(d, d).div(2 * REGION.R)), positionGeometry.z);
     m.colorNode = Fn(() => {
-      const V = normalize(positionWorld.sub(cameraPosition)), near = exp(abs(U.cam.y.sub(H)).div(-260)), phase = pow(max(dot(V, U.sunW), 0), 6).mul(1.5).add(0.02); // (only right at the layer, and toward the Sun: a flash, not a cloud)
+      const V = normalize(positionWorld.sub(cameraPosition)), near = exp(abs(U.cam.y.sub(H)).div(-120)), phase = pow(max(dot(V, U.sunW), 0), 6).mul(1.5).add(0.02); // (only right at the layer, and toward the Sun: a flash, not a cloud)
       const streak = GR.vn(mapXZ.div(vec2(9000, 2500))).mul(0.6).add(0.4), path = min(float(1).div(abs(V.y).max(0.03)), 20);
-      return vec3(0.35, 0.55, 1).mul(phase.mul(path).mul(streak).mul(near)).mul(WHITE * 0.05);
+      return vec3(0.35, 0.55, 1).mul(phase.mul(path).mul(streak).mul(near)).mul(WHITE * 0.014);
     })();
     const v = new THREE.Mesh(geo, m); v.frustumCulled = false; v.renderOrder = 5; group.add(v); out.push(v);
   }
