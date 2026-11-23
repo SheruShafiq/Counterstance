@@ -13,6 +13,12 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
+    // (2026-11-23, the user: "I love the Overwatch 2 hanzo look alot, the mechanical leg paired with the typical japnese pants ish straps
+    // looking thing and his hair + beard combo": the concepts made from it are dev/look-2026-11-23/concepts. B is that look, built in steps;
+    // A is today's Clyde, untouched, until the user picks. dress.js reads it as HeroFigure.cB; hard.js makes his steel)
+    cLook: { name: 'His look', short: 'Look', group: 'clyde',
+      opts: [['A', 'Today', 'the suit, the baggy cargo trousers, the leg wraps'], ['B', 'Cloth and steel', 'wide trousers gathered under the knee over mechanical shins and feet, a rope sash']],
+      onSet() { Variant.rebuild('clyde'); } },
     // (2026-11-01, HQ's call: The arcade rooftop → At night built in; the dusk rooftop gone with its code, js/world.js.)
     // (2026-10-25, HQ's pick: Title: Earth's rings → The crown built in, production too; today's metal rings and The capital gone with
     // their code, js/title.js.)
