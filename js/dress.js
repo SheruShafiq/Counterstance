@@ -411,13 +411,15 @@ HEAD_SHEET.clyde.sections = [
 // clyde_closeups.webp): a square chin, a strong jaw with its corner under the ear and a flat underside running back to the neck, cheekbones,
 // the brow and crown as A's, the face longer than wide; the eyes narrow slits tilted up at the outer corner. square: the jaw's sections drawn
 // boxier (headField's power) below the cheekbones (at 1.6 it was a bucket)
-HEAD_SHEET.clydeB = { girth: 0.86, eye: [0.55, 1.75, 1.22, 0, 0.28, 0.11], // (the eyes at the head's middle, in its sockets: at 0.1 they sat 13.5 cm under the crown and 9.5 over the chin, a dome over a small face)
-  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 1.1, sections: [
-  // (the sides straight from the cheekbones down to the jaw's corner, then in to a firm chin: tapering all the way from the temples it was a
-  // mask's teardrop. The skull ends at the nape, about the ears: below, only the jaw, its underside running back to the neck)
-  [-1, 0.17, 0.4, 0.26], [-0.94, 0.27, 0.46, 0.16], [-0.82, 0.4, 0.51, 0.06], [-0.66, 0.52, 0.54, -0.04],
-  [-0.5, 0.56, 0.555, -0.2], [-0.3, 0.58, 0.57, -0.45], [-0.1, 0.6, 0.585, -0.7], [0.1, 0.64, 0.6, -0.86], [0.3, 0.67, 0.57, -0.9],
-  [0.55, 0.65, 0.5, -0.85], [0.77, 0.51, 0.39, -0.72], [0.93, 0.29, 0.19, -0.44], [1, 0.02, -0.10, -0.12]
+HEAD_SHEET.clydeB = { girth: 0.86, eye: [0.55, 1.75, 1.22, 0, 0.01, 0.11], // (the eyes at the head's middle, at the sockets, as a face's are: 0.28 put two thirds of the face under them)
+  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.8, wide: 1.1, sections: [
+  // (the user, 2026-11-23: "His face looks like a fat pear": the lower face was a box from the front and a bulb from the side. Now as a face is:
+  // a shield, the cranium about as wide as the cheekbones (wider, a light bulb), the sides straight to the jaw's corners, then in to the chin;
+  // from the side the face nearly upright, the chin a little behind the brow (further, an alien's), the jaw's underside thin, running back
+  // to a nape deep enough to take the neck)
+  [-1, 0.18, 0.48, 0.36], [-0.94, 0.3, 0.52, 0.26], [-0.82, 0.42, 0.54, 0.08], [-0.66, 0.5, 0.55, -0.16],
+  [-0.5, 0.54, 0.56, -0.38], [-0.3, 0.57, 0.575, -0.58], [-0.1, 0.6, 0.59, -0.7], [0.1, 0.62, 0.6, -0.86], [0.3, 0.63, 0.57, -0.9],
+  [0.55, 0.6, 0.5, -0.85], [0.77, 0.49, 0.39, -0.72], [0.93, 0.29, 0.19, -0.44], [1, 0.02, -0.10, -0.12]
 ] };
 HEAD_SHEET.vee.sections = [
   [-1, 0.02, 0.35, 0.33], [-0.96, 0.15, 0.43, 0.25], [-0.83, 0.28, 0.48, 0.02], [-0.62, 0.39, 0.52, -0.28],
@@ -441,7 +443,7 @@ const sdCap = (x, y, z, a, b, r) => { const px = x - a[0], py = y - a[1], pz = z
 const sdBox = (x, y, z, c, h, rr) => { const qx = Math.abs(x - c[0]) - h[0] + rr, qy = Math.abs(y - c[1]) - h[1] + rr, qz = Math.abs(z - c[2]) - h[2] + rr; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr; };
 // the head's field at a point (head units)
 function headField(H, x, y, z) {
-  const S = H.sections, yy = clamp(y, -1, 1), w = headSection(S, yy, 1), bridge = 0.045 * Math.exp(-((x / 0.14) ** 2) - (((y + 0.17) / 0.25) ** 2)), socket = 0.025 * Math.exp(-(((Math.abs(x) - 0.31) / 0.18) ** 2) - (((y - 0.03) / 0.15) ** 2));
+  const S = H.sections, yy = clamp(y, -1, 1), w = headSection(S, yy, 1) * (H.wide || 1), bridge = 0.045 * Math.exp(-((x / 0.14) ** 2) - (((y + 0.17) / 0.25) ** 2)), socket = 0.025 * Math.exp(-(((Math.abs(x) - 0.31) / 0.18) ** 2) - (((y - 0.03) / 0.15) ** 2));
   const front = headSection(S, yy, 2) + bridge - socket, back = headSection(S, yy, 3), mid = (front + back) * 0.5, deep = (front - back) * 0.5, power = 2 + 0.35 * (1 - sstep(0.2, 0.8, yy)) + (H.square || 0) * (1 - sstep(-0.45, -0.05, yy));
   return Math.max(Math.abs(y) - 1, (Math.pow(Math.pow(Math.abs(x) / w, power) + Math.pow(Math.abs(z - mid) / deep, power), 1 / power) - 1) * Math.min(w, deep));
 }
@@ -760,8 +762,8 @@ const CLYDE_BODIES = {
 // 16.5 cm), a fuller head, the shoulders 3 cm further out each side; the build's numbers over S's (the rig's), and CLYDE_B_BULK on the suit's
 // measured girths (bulkShape): the chest and shoulders broader, the arms heavier. The legs and the hips as S's
 const CLYDE_B_BUILD = { neck: 0.165, headR: 0.1, torso: 0.5, sw: 0.27, r: { neck: 0.055 } };
-const CLYDE_B_SEAT = 0.045; // (the head seated 8 cm higher on its joint than A's (-0.034): his neck shows between the chin and the traps, as the sheet's; the build's neck length never moved the drawn head, and the torso's top reached above his chin) // (r.neck 0.09 made it 18 cm across, wider than his head: one column) // (the sheet's neck is thick and long: at 0.1, with the chest's bulk carried up into it, his head sat in a mound of shoulder)
-const CLYDE_B_BULK = { chest: 1.14, arms: 1.22, neck: 0.76 }; // (neck: the torso's top rows, which are his neck in this body; build.r.neck doesn't reach it)
+const CLYDE_B_SEAT = 0.035; // (the head seated 8 cm higher on its joint than A's (-0.034): his neck shows between the chin and the traps, as the sheet's; the build's neck length never moved the drawn head, and the torso's top reached above his chin) // (r.neck 0.09 made it 18 cm across, wider than his head: one column) // (the sheet's neck is thick and long: at 0.1, with the chest's bulk carried up into it, his head sat in a mound of shoulder)
+const CLYDE_B_BULK = { chest: 1.14, arms: 1.22, neck: 0.9, neckTop: 0.55 }; // (neckTop: the neck narrowed over its top part, the part inside the head, so it can't show through his jaw) // (neck: the torso's top rows, which are his neck in this body; build.r.neck doesn't reach it)
 function applyClydeBody() { // his suit body (S, the only one since the cleanup of 2026-10-07) into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
   const v = CLYDE_BODIES.S; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BASE_R, ...v.build.r } });
   if (Variant.is('cLook', 'B')) Object.assign(BUILD.clyde, CLYDE_B_BUILD, { r: { ...BUILD.clyde.r, ...CLYDE_B_BUILD.r } });
@@ -1054,7 +1056,7 @@ function* buildSkinSteps(who, sp) {
     { name: 'torso', p0: to.v0, p1: to.v1, n: to.rows.sheetDensity?.[0] || D.rows[0], dn: 96, at: tf, xz: (v, th, o) => torsoXZ(to.rows, to.vTop, to.round, v, th, to.off, to.sm, 1, 1, o), cols: NC, ph: 0 },
     // (the neck's frame faces the face: its 0 is the front, so its columns turn a quarter to meet the torso's, whose 0 is the right; its
     // foot is rounded off inside the torso: cut flat, as wide as the chest there, it stood out round the chest as a collar's ledge)
-    { name: 'neck', p0: 0, p1: 1, n: D.rows[1], dn: 16, at: (f) => { const at = ch.neck.at(f * ch.neck.L); C.copy(at.p); T.copy(at.t); limbFrame(T, J.faceF, X, Z); }, xz: (f, th, o) => { const dm = Math.sqrt(Math.max(0.02, 1 - Math.max(0, (0.4 - f) / 0.4) ** 2)); if (sp.neckXZ) { sp.neckXZ(f, th, o); o[0] *= dm; o[1] *= dm; return o; } const r = sp.neck * (f < 1 / 3 ? lerp(1.18, 1, f * 3) : 1) * dm; o[0] = Math.cos(th) * r; o[1] = Math.sin(th) * r * 1.05; return o; }, cols: NC, ph: -Math.PI / 2 },
+    { name: 'neck', p0: 0, p1: 1, n: D.rows[1], dn: 16, at: (f) => { const at = ch.neck.at(f * ch.neck.L); C.copy(at.p); T.copy(at.t); limbFrame(T, J.faceF, X, Z); }, xz: (f, th, o) => { const dm = Math.sqrt(Math.max(0.02, 1 - Math.max(0, (0.4 - f) / 0.4) ** 2)) * (sp.neckTaper ? lerp(1, sp.neckTaper, sstep(0.5, 0.85, f)) : 1); if (sp.neckXZ) { sp.neckXZ(f, th, o); o[0] *= dm; o[1] *= dm; return o; } const r = sp.neck * (f < 1 / 3 ? lerp(1.18, 1, f * 3) : 1) * dm; o[0] = Math.cos(th) * r; o[1] = Math.sin(th) * r * 1.05; return o; }, cols: NC, ph: -Math.PI / 2 },
     { name: 'armR', polar: true, p0: A.u0, p1: A.u1, n: A.n, dn: 64, at: limbAt('armR'), xz: ring(domed(A.r[0], D.dome[0], A.u0)), cols: NA_, ph: 0, start: D.armU },
     { name: 'armL', polar: true, p0: A.u0, p1: A.u1, n: A.n, dn: 64, at: limbAt('armL'), xz: ring(domed(A.r[1], D.dome[0], A.u0)), cols: NA_, ph: 0, start: D.armU },
     { name: 'legR', polar: true, p0: L.u0, p1: L.u1, n: L.n, dn: 64, at: limbAt('legR'), xz: ring(domed(L.r[0], D.dome[1], L.u0)), cols: NG, ph: 0, start: D.legU },
@@ -1882,12 +1884,12 @@ function bulkShape(S, K) {
   const rows = (R) => { const out = R.map((r) => { const v = r[0], k = 1 + (K.chest - 1) * sstep(0.38, 0.68, v) * (1 - sstep(0.84, 0.98, v)), n = lerp(1, K.neck || 1, sstep(0.98, 1.06, v)); /* (back to its own at the base of the neck: carried up, the traps rose in a mound to his jaw and the neck was gone; the neck itself, the torso's top rows, slimmer by K.neck) */ const a = r.slice(); a[1] *= k * n; a[2] *= k * n; a[3] *= k * n; return a; }); for (const key of Object.keys(R)) if (isNaN(+key)) out[key] = R[key]; return out; };
   const torsoRows = rows(S.torsoRows); if (S.torsoRows.sheetBase) torsoRows.sheetBase = rows(S.torsoRows.sheetBase);
   const armRad = S.armRad.map((f) => (u, th) => f(u, th) * lerp(K.arms, 1.06, sstep(0.7, 0.98, u)));
-  return { ...S, torsoRows, armRad };
+  return { ...S, torsoRows, armRad, neckTaper: K.neckTop || 0 }; // (neckTaper: the neck narrowing over its top, inside the head)
 }
 function suitBind(who, b, look, S = suitShape(who, b, look, 'A')) {
-  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, S.torsoRows.sheetBase ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck()]); let bind = SKIN_CACHE.get(key) || hostSkin(key); // (the forms too: the rows' array alone hid them from the key)
+  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, S.torsoRows.sheetBase ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck(), S.neckTaper || 0]); let bind = SKIN_CACHE.get(key) || hostSkin(key); // (the forms too: the rows' array alone hid them from the key)
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
-  const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : vNeck()), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
+  const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : vNeck()), neckXZ: S.neckXZ, neckTaper: S.neckTaper || 0, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
   if (DressAhead.on) { const stand = [...SKIN_CACHE.entries()].reverse().find(([k]) => k.startsWith(who)); if (stand) { DressAhead.push((function* () { const b2 = yield* buildSkinSteps(who, sp); SKIN_CACHE.set(key, b2); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value); })()); return stand[1]; } } // (made ahead: the hero's last skin as a stand-in, this one as steps)
   SKIN_CACHE.set(key, bind = buildSkin(who, sp)); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);
   return bind;
@@ -1972,7 +1974,7 @@ class HeroFigure extends Figure {
     { const R0 = b.headR, ext = headExtent(sheet), k = sheet.size || 1, L1 = L0 * k, cy1 = cy + (k - 1) * L0;
       this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = keptHead(R0, sheet, [cy1, L1], this.headS); }
     const hairWho = isC ? 'clyde' : 'vee', capLine = this.cB ? CLYDE_B_CAP : isC ? CLYDE_CAP[0] : (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3);
-    const capVol = isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th);
+    const capVol = this.cB ? (th) => 0.034 + 0.016 * Math.cos(th) : isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th);
     this.hairM = mesh(hairGeometry(b.headR, refit ? (ph) => hairFitLine(hairWho, ph, capLine(ph)) : capLine, capVol, skullAt(this.headM.geometry), refit), this.mHair);
     this.hairStyle = veeSuit ? { ...VEE_HAIR.blade, strands: VEE_HAIR.blade.strands.map((sp) => sp.wrap ? { ...sp, at: refit ? [HAIR_FIT.vee.lock[0], HAIR_FIT.vee.lock[1], Math.sign(sp.at[2]) * HAIR_FIT.vee.lock[2]] : [-0.04, 0.23, Math.sign(sp.at[2]) * 0.88] } : sp) } : null;
     // Fit the approved cuts to the sheet skull: feathered roots, a lower crown, the same flowing points at the back.
@@ -2026,7 +2028,7 @@ class HeroFigure extends Figure {
     const { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU, legU1, approvedShape } = shp; this.torsoRows = torsoRows; if (vTop) this.vTop = vTop; this.neckXZ = neckXZ;
     this.limbR = { armR: armRad[0], armL: armRad[1], legR: legRad(-1), legL: legRad(1) }; // (the suit's girths, for what's wound round it: his wraps)
     // the one skin (SKIN above; the tubes went with the cleanup of 2026-10-07): the same shapes made one surface, once per body and shared
-    this.skin = new Skin(suitBind(who, b, this.look, { torsoRows, vTop, vSkin, armRad, legRad, u0A, u1A, v0T, neckXZ, legU1 }), suit); this.dress.add(this.skin.mesh); P.push({ k: 'skin' }); this.neck.mesh.visible = false;
+    this.skin = new Skin(suitBind(who, b, this.look, { torsoRows, vTop, vSkin, armRad, legRad, u0A, u1A, v0T, neckXZ, legU1, neckTaper: shp.neckTaper }), suit); this.dress.add(this.skin.mesh); P.push({ k: 'skin' }); this.neck.mesh.visible = false;
     // The approved ribbon's fit is an anchor, independent of a body's Try row (FB-1048).
     this.ribbonBind = !he && approvedShape ? suitBind(who,b,this.look,approvedShape) : this.skin.b;
     for (const side of ['R', 'L']) {
@@ -2510,7 +2512,7 @@ class HeroFigure extends Figure {
     { const S = this.segs, big = look === DRESS.clyde, R0 = b.r, rad = [R0.torsoW * (big ? 0.66 : 0.58), R0.ua * 0.9, R0.fa * (big ? 1 : 0.85), R0.ua * 0.9, R0.fa * (big ? 1 : 0.85), R0.th * 0.85, R0.sh * 0.72, R0.th * 0.85, R0.sh * 0.72, b.headR * 0.9]; for (let i = 0; i < rad.length; i++) S[i][2] = rad[i] * s; } // the afterimages and blur take the dressed shape
     // the neck, the head, the hair
     const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (this.cB ? CLYDE_B_SEAT : look === DRESS.clyde ? -0.034 : VEE_HEAD.seat) * s); // seated a little lower than the rig's head point: a shorter neck (hers in the suit: VEE_HEAD.seat)
-    this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, -0.03 * s)], 0.01);
+    this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, (this.cB ? -0.03 : -0.03) * s).addScaledVector(J.faceF, (this.cB ? -0.012 : 0) * s)], 0.01); // (look B: the neck's top lower and back, inside the skull behind the jaw: up at the head's middle it stood out through his jaw and cheeks, the face a pear)
     if (this.band && this.skin) { // her ribbon's band, round the neck's own surface (neckRadii; θ 0 the face's way), a hair proud of it
       const B = this.band, nc = this.chains.neck, rad = B.rad || (B.rad = B.f.map((f) => neckRadii(this.ribbonBind, VEE_HEAD.seat, f))), rAt = (i, th) => { const t = ((((th / TAU) % 1) + 1) % 1) * 36, k = Math.floor(t) % 36, r = rad[i]; return lerp(r[k], r[(k + 1) % 36], t - Math.floor(t)); };
       for (let i = 0; i < B.f.length; i++) { const at = nc.at(nc.L * B.f[i]); limbFrame(at.t, J.faceF, X, Z); const o = B.off[i]; B.l.ring(i, at.p, X, at.t, Z, (th) => { const r = (rAt(i, th) + o) * s; _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; }); }
