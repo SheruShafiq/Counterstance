@@ -411,7 +411,8 @@ HEAD_SHEET.clyde.sections = [
 // clyde_closeups.webp): a square chin, a strong jaw with its corner under the ear and a flat underside running back to the neck, cheekbones,
 // the brow and crown as A's, the face longer than wide; the eyes narrow slits tilted up at the outer corner. square: the jaw's sections drawn
 // boxier (headField's power) below the cheekbones (at 1.6 it was a bucket)
-HEAD_SHEET.clydeB = { girth: 0.86, eye: [0.36, 2.2, 1.38, 0, -0.09, 0.0], // (the eyes at the head's middle, at the sockets, as a face's are: 0.28 put two thirds of the face under them)
+HEAD_SHEET.clydeB = { girth: 0.86, eye: [0.42, 1.6, 0.9, 0, -0.38, 0.021], // (look B's: measured off Meshy's painted eyes (dev/tools/blender/eyes.py): 3.5 cm under the head's middle, 3.3 cm either side, about 32° up at the outer corner; the tilt here 26° at rest, the fight's expressions add to it)
+  // (the eyes at the head's middle, at the sockets, as a face's are: 0.28 put two thirds of the face under them)
   c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.8, wide: 1.2, sections: [
   // (the user, 2026-11-23: "His face looks like a fat pear": the lower face was a box from the front and a bulb from the side. Now as a face is:
   // a shield, the cranium about as wide as the cheekbones (wider, a light bulb), the sides straight to the jaw's corners, then in to the chin;
