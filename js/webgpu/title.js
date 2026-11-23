@@ -94,10 +94,12 @@ export const TitleGPU = {
   // the post chain the WebGL title had: the scene in half floats, UnrealBloom's bloom at the same strength, radius and threshold added
   // on, then ACES and sRGB (the renderer's output transform). rp is the scene's pass: rp.scene and rp.camera switch Earth's scene for Pluto's
   post(renderer, scene, cam) {
-    const pipe = new T.RenderPipeline(renderer), rp = pass(scene, cam), col = rp.getTextureNode('output'), glow = bloom(col, 0.8, 0.5, 0.55);
+    const pipe = new T.RenderPipeline(renderer), rp = pass(scene, cam), col = rp.getTextureNode('output'), glow = bloom(col, 1.7, 0.5, 0.55); // (strength: WebGL's 0.8 gives these nodes a dimmer haze round a thin bright source, the beam, the belt, the
+    // stations: 1.7 measured to match WebGL's glow frame by frame through Earth's turn into a point of light, 2026-11-23, and the wide shot and Pluto still match)
     pipe.outputNode = vec4(col.rgb.add(glow.rgb), 1);
     // (each draw a new frame for three's nodes: a pass draws once a frame, and the title draws Pluto's scene and the system in one at its start)
     const render = () => { const nf = renderer._nodes && renderer._nodes.nodeFrame; if (nf) nf.update(); pipe.render(); };
+    TitleGPU.glow = glow; // (for a look from the console)
     return { pipe, rp, glow, render };
   },
 
