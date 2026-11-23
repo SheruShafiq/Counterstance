@@ -324,12 +324,16 @@ function smearMaterial() {
   const inner = float(1).sub(pow(u.max(0), 0.6).mul(0.8)); // the crescent's inner edge: at the tip at its tail, most of the blade at its head
   const body = cov(inner.sub(v), fv.mul(6)).mul(cov(float(0.03).sub(u), fu.mul(3))); // (soft-edged: a blur, not a cut-out)
   const across = clamp(v.sub(inner).div(float(1).sub(inner).max(0.02)), 0, 1); // 0 at the crescent's inner edge, 1 at the tip's
-  const bodyCol = mix(tint.mul(vec3(1, 0.5, 0.22)), tint, smoothstep(0, 0.6, across)).mul(mix(0.12, 0.5, across.mul(across))); // (a warmer, deeper fringe inside: a hot cut, not a sheet of paper)
+  // (solid, as the films' smear is, not light added: added light all but vanished on a lit floor, the user, 2026-11-23, "none of our
+  // existing FX work really works anymore"): the body covers what is behind it, a warm deeper fringe inside, the blade's end past white
+  // so it blooms, the tip's line white-hot
+  const bodyCol = mix(tint.mul(vec3(1, 0.55, 0.3)), tint, smoothstep(0, 0.6, across)).mul(mix(0.7, 1.6, across.mul(across)));
   const rim = cov(float(1).sub(u.mul(0.05).add(0.025)).sub(v), fv.mul(3)).mul(smoothstep(0, 0.45, u));
+  const cover = body.mul(k).mul(max(float(0.45), u)).clamp(0, 1), a = cover.mul(0.92).max(rim.mul(k)).clamp(0, 1);
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
-  m.blending = T.AdditiveBlending;
-  m.colorNode = Light.whiteNode().mul(k).mul(bodyCol.mul(body).mul(max(float(0.55), u).mul(1.15)).add(mix(tint, vec3(1), 0.6).mul(rim).mul(1.3)));
-  m.opacityNode = float(1);
+  m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.premultipliedAlpha = true; // (premultiplied: its colour over, what's behind it kept by 1 - a)
+  m.colorNode = Light.whiteNode().mul(bodyCol.mul(cover).add(mix(tint, vec3(1), 0.7).mul(rim).mul(k).mul(3)));
+  m.opacityNode = a;
   return (smearMat = m);
 }
 function tintAttr(g, n) { let t = g.getAttribute('tint'); if (!t) { t = new window.THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(window.THREE.DynamicDrawUsage); g.setAttribute('tint', t); } return t; }
