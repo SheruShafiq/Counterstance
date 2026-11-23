@@ -14,5 +14,11 @@
   const fontsReady = document.fonts && document.fonts.load
     ? Promise.all(['40px "Anton"', '12px "Chivo Mono"', '400 12px "JetBrains Mono"', '600 12px "JetBrains Mono"', '600 20px "Saira Condensed"', '700 20px "Rajdhani"', '600 12px "Rajdhani"'].map((f) => document.fonts.load(f))).catch(() => {})
     : Promise.resolve();
-  if (bot) Menu.setReady(); else Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
+  // the fall onto Tombaugh compiled behind this loading screen, its percentage on it, so New Game starts at once (js/webgpu/fall.js rehearse;
+  // the user, 2026-11-23: one loading screen, at the start, with a percentage)
+  const rehearse = () => new Promise((res) => { const t0 = performance.now(), wait = () => {
+    if (window.WGPU && WGPU.ready && WGPU.Fall && WGPU.Fall.rehearse && typeof Descent !== 'undefined' && Descent.on && Descent.on()) {
+      const t = document.getElementById('lv-t'); WGPU.Fall.rehearse((k) => { if (t) t.textContent = 'preparing the fall ' + Math.floor(k * 100) + '%'; }).catch(() => {}).finally(res); }
+    else if (performance.now() - t0 > 30000 || (window.WGPU && WGPU.ready && !(typeof Descent !== 'undefined' && Descent.on && Descent.on()))) res(); else setTimeout(wait, 100); }; wait(); });
+  if (bot) Menu.setReady(); else Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => (/[?&]gpu=1/.test(location.search) ? rehearse() : null)).then(() => Menu.setReady());
 })();

@@ -37,11 +37,54 @@ export const Fall = {
   // the set's frame (Pod Row's street) from the map's and back: a quarter turn west of north, Pod Row at its origin
   toSet(mx, mz) { const P = Plan.TOWN.pod, dx = mx - P[0], dz = mz - P[1]; return [(dx - dz) * R2, (dx + dz) * R2]; },
   toMap(sx, sz) { const P = Plan.TOWN.pod; return [(sx + sz) * R2 + P[0], (sz - sx) * R2 + P[1]]; },
-  street(M) { PodRow.build(M); },
+  // Pod Row: the rehearsal's own, when the page made one (its lights the same objects, so every program made for them is the frame's: three
+  // keys a shader to its lights' identities, and an identical street built again compiled every one of them again), else built
+  street(M) {
+    const P = this.pre; if (!P || M.rehearsal || !P.G) { PodRow.build(M); return; }
+    M.root.add(P.G); for (const [k, v] of Object.entries(P.f)) if (k !== 'dv' && k !== 'sel' && k !== 'picked' && k !== 'T') M.f[k] = v;
+    for (const x of P.extras) { M.extras.push(x); if (x.fig && x.fig.group && R.actors) R.actors.add(x.fig.group); } P.G = null;
+  },
   capturePod(M) { PodRow.capture(M); }, // (for a check that skips the hold: dev/fall-stills.mjs)
+
+  // The fall and the street compiled behind the page's own loading screen, when the page opens, not after New Game (the user, 2026-11-23:
+  // "why are we loading a game mid fall to begin with ... preload this stuff at landing loading"). The windows' memory is built as the story
+  // builds it (Pod Row with the mothers, then the fall), held through the same batches as New Game's hold, then put away without being freed:
+  // three keeps every shader and pipeline it made, so New Game's own build finds them all made and its hold is a few frames.
+  // progress(k): 0 to 1. Resolves when done (or at its cap: the page never waits on it longer than that)
+  rehearse(progress = () => {}, cap = 90000) {
+    const THREE = window.THREE, t0 = performance.now();
+    const M = { def: { id: 'windows' }, t: 0, root: new THREE.Group(), O: new THREE.Vector3(0, 400, 0), kids: [], extras: [], done: false, doneT: 0, f: { sel: 0, picked: null, T: 0 }, rehearsal: true };
+    R.scene.add(M.root);
+    try { this.street(M); this.build(M).fall = true; } catch (e) { console.error('rehearsal', e); return this.unrehearse(M), Promise.resolve(); }
+    const D = M.f.dv; D.rehearsal = true; if (D.load) D.load.style.display = 'none'; D.flash.style.display = 'none';
+    return new Promise((done) => {
+      const step = () => {
+        try {
+          for (const x of M.extras) x.update(1 / 60);
+          this.tick(M, 0, 1 / 60); PodRow.tick(M, 0);
+          const c = Cam.cine, cam = R.camera; if (c) { cam.position.copy(c.pos); cam.up.set(0, 1, 0); cam.lookAt(c.look); cam.fov = ((typeof Settings !== 'undefined' && Settings.get('fov')) || 58) + c.fovAdd; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+          WGPU.frame(R); progress(D.progress || 0);
+        } catch (e) { console.error('rehearsal', e); D.warm = false; }
+        if (D.warm && performance.now() - t0 < cap) requestAnimationFrame(step); else { window.__rehLights = Fall.litNow(); this.shelve(M); progress(1); done(); }
+      };
+      requestAnimationFrame(step);
+    });
+  },
+  // (dev: the lights a frame would draw with, by kind and where: what the shaders are compiled for)
+  litNow() { const out = []; R.scene.traverseVisible((o) => { if (o.isLight) { let q = o.parent, path = []; while (q && path.length < 3) { path.push(q.name || q.type); q = q.parent; } out.push(o.type + (o.castShadow ? '*' : '') + ' < ' + path.join(' < ')); } }); return out.sort(); },
+  // the rehearsal kept for New Game, off the scene: the world as it was, the street, the fall and the mothers waiting for street() and build()
+  shelve(M) {
+    try { this.end(M); this.restore(M); } catch (e) { /* as far as it got */ }
+    const S = this.S; this.pre = { S, G: M.f.podRow, f: M.f, extras: M.extras }; this.S = null;
+    for (const o of [M.root, S && S.root, M.f.podRow]) if (o && o.parent) o.parent.remove(o);
+    for (const x of M.extras) { const g = x.fig && x.fig.group; if (g && g.parent) g.parent.remove(g); } Cam.cine = null;
+  },
+  // the rehearsal put away: off the scene, the world as it was; nothing freed, so its programs stay made
+  unrehearse(M) { try { this.leave(M); } catch (e) { /* as far as it got */ } if (M.root.parent) M.root.parent.remove(M.root); for (const x of M.extras) { const g = x.fig && x.fig.group; if (g && g.parent) g.parent.remove(g); } Cam.cine = null; },
   tickStreet(M, t) { this.keepHidden(M); PodRow.tick(M, t); },
 
   build(M) {
+    { const P = this.pre; if (P && P.S && !M.rehearsal) { this.pre = null; this.S = P.S; P.S.M = M; M.root.add(P.S.root); return this.hold(M); } } // (the rehearsal's fall: above)
     const THREE = window.THREE, TSL = window.TSL, { uniform } = TSL, O = M.O;
     const root = new THREE.Group(); root.name = 'fall'; root.position.copy(O); M.root.add(root);
     const [hx, hz] = this.toSet(0, 0), map = new THREE.Group(); map.position.set(hx, 0, hz); map.rotation.y = -Math.PI / 4; root.add(map);
@@ -105,7 +148,11 @@ export const Fall = {
     S.region = Tombaugh.build({ group: map, U, GR, lights, dyn, put, keep, times: { port: S.beats[4] } });
     const lm = lights.build(U); lm.renderOrder = 30; map.add(lm); const dm = dyn.build(U); dm.renderOrder = 31; map.add(dm);
     map.traverse((o) => { o.frustumCulled = false; }); // (all of it drawn from the first frame: every shader compiled under the black, none mid-fall)
+    return this.hold(M);
+  },
 
+  // the hold over the fall's first pose while its programs are made (New Game's, or the rehearsal's)
+  hold(M) {
     // what the frame needs while the fall is on: the world's own things hidden, no fog, a far camera, the plain's exposure, no room's light
     const D = M.f.dv = { ready: true, fall: true, warm: true, warm0: performance.now(), released: false, hide: [], far: R.camera.far, near: R.camera.near, fog: [World.fogDensity, World.fogDensityTarget], ev: Light.ev, crossed: new Set(), glass: false };
     const holds = (o) => { let q = M.root; while (q) { if (q === o) return true; q = q.parent; } return false; }; // (the world's group is shown again by every R.render: what is in it is hidden one by one)
@@ -141,16 +188,17 @@ export const Fall = {
       const dev = R.renderer.backend && R.renderer.backend.device;
       // the next batch shown: more after a quick frame (nothing compiled), fewer after a slow one
       if (D.shown < D.batch.length) { D.step = gap < 40 ? Math.min(64, D.step * 2) : gap > 250 ? Math.max(2, D.step >> 1) : D.step; for (let k = 0; k < D.step && D.shown < D.batch.length; k++) D.batch[D.shown++].visible = true; }
-      else if ((D.capN || 0) < 2) { D.capN = (D.capN || 0) + 1; PodRow.capture(M); D.gpuFast = 0; } // (the street's light probe, with all of it there; twice, so it sees its own light)
+      else if ((D.capN || 0) < 2) { D.capN = (D.capN || 0) + 1; PodRow.capture(M); D.gpuFast = 0; D.gpuBest = null; } // (its quickest frame measured again with all of it shown: measured while most of it was hidden, a full frame was never near it, and the hold sat at 90% till its cap, the user's Mac, 2026-11-23) // (the street's light probe, with all of it there; twice, so it sees its own light)
       // the dive's score made ready a step a frame (its hall's echo, a second of it a step; its noises): made at the fall's first frame, it held it
       if (typeof IntroSound !== 'undefined' && typeof Sound !== 'undefined' && Sound.ctx) { try { if (!D.hallIt) { D.hallIt = IntroSound.hallSteps(Sound.ctx); IntroSound.noise(Sound.ctx, 'white'); IntroSound.noise(Sound.ctx, 'brown'); } else if (!D.hallDone) D.hallDone = D.hallIt.next().done; } catch (e) { D.hallDone = true; } }
       const ready = D.shown >= D.batch.length && (D.capN || 0) >= 2;
-      D.load.textContent = '$ preparing the fall ' + String(Math.min(99, Math.floor(85 * (D.shown / Math.max(1, D.batch.length)) + 5 * Math.min(2, D.capN || 0) / 2 + 10 * Math.min(1, (ready ? D.gpuFast || 0 : 0) / 5)))).padStart(3) + '%';
+      D.progress = Math.min(0.99, 0.85 * (D.shown / Math.max(1, D.batch.length)) + 0.05 * Math.min(2, D.capN || 0) / 2 + 0.1 * Math.min(1, (ready ? D.gpuFast || 0 : 0) / 5));
+      D.load.textContent = '$ preparing the fall ' + String(Math.floor(D.progress * 100)).padStart(3) + '%';
       if (dev && !D.gpuAsk) { const t1 = performance.now(); D.gpuAsk = dev.queue.onSubmittedWorkDone().then(() => { const lat = performance.now() - t1; D.gpuBest = Math.min(D.gpuBest || 1e9, lat); D.gpuFast = lat < Math.max(45, D.gpuBest * 1.6) && D.wN > 2 ? (D.gpuFast || 0) + 1 : 0; D.gpuAsk = null; }); }
       // (quick by this machine's own measure: near the quickest frame it has drawn. A Mac's GPU at its screen's resolution may never draw the
       // street in 45 ms, so the hold only ever ended by its cap, the compiling still going: the 5 s freeze over the Sun, the user, 2026-11-23.
       // The cap waits for quick frames too; only past a minute does it let go regardless)
-      if ((ready && ((dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)))) || now - D.warm0 > 60000) { for (const o of D.batch) o.visible = true; D.load.textContent = '$ preparing the fall 100%'; D.load.style.opacity = '0'; D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
+      if ((ready && ((dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)))) || now - D.warm0 > 60000) { for (const o of D.batch) o.visible = true; D.load.textContent = '$ preparing the fall 100%'; D.load.style.opacity = '0'; D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined' && !D.rehearsal) { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
       D.flash.style.opacity = D.titled ? '0' : '1';
     } else {
       if (!D.released) { D.released = true; if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the title's Pluto dissolves into the dive)
@@ -193,7 +241,7 @@ export const Fall = {
   // far camera, the exposure) until the windows' memory is over: bringing the world's lights back changes the light every material is
   // built for, and every one of them compiled again at once, a 12.7 s freeze the moment the street appeared (2026-11-23)
   end(M) {
-    const D = M.f && M.f.dv; if (!D || D.ended) return; D.ended = true; if (typeof IntroSound !== 'undefined') IntroSound.land();
+    const D = M.f && M.f.dv; if (!D || D.ended) return; D.ended = true; if (typeof IntroSound !== 'undefined' && !D.rehearsal) IntroSound.land();
     for (const e of [D.flash, D.ro, D.load]) if (e) e.remove(); R.camera.near = D.near; R.camera.updateProjectionMatrix();
   },
   // each frame of the street after the fall: the world kept hidden (a place streamed in meanwhile too), the exposure the fall's
