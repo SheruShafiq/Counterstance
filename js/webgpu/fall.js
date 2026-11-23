@@ -69,8 +69,10 @@ export const Fall = {
       [end[0], endY, end[1]], // in the street between the two windows (the windows' own first shot, js/prologue.js)
     ];
     const T = this.T, groundAt = (x, z) => (Math.hypot(x, z) < 1700 ? 0 : BASE(x, z)); let lens = null;
+    // (its look smoothed over half a second: at 0.22 s the aims' blending in and out still swayed the turn by 1 to 4 deg/s a few times a
+    // second, the camera's 'wibble wobble', the user, 2026-11-23)
     S.path = CamPath({
-      points: WAY, T, hMin: 35, ahead: 1.4, look: [look[0], lookY, look[1]], endFov: () => base - 6,
+      points: WAY, T, hMin: 35, ahead: 1.4, smooth: 0.5, look: [look[0], lookY, look[1]], endFov: () => base - 6,
       height: (p) => p.y - groundAt(p.x, p.z),
       // the pace against the height: easing out of the title's still, a little quicker into the dome, braking to a stop at the windows
       rate: (t) => (0.35 + 0.65 * sstep(0, 2.6, t)) * (1 + 0.35 * sstep(T - 6.5, T - 4.2, t)) * (1 - sstep(T - 2.2, T, t)) ** 1.2,
@@ -119,6 +121,9 @@ export const Fall = {
     D.ro = document.createElement('div'); D.ro.style.cssText = 'position:fixed;left:34px;top:28px;z-index:41;font:13px/1.6 "Chivo Mono",ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.06em;white-space:pre;opacity:0;pointer-events:none;text-shadow:0 0 6px rgba(0,0,0,.8)'; document.body.appendChild(D.ro);
     return D;
   },
+
+  // whether the fall is still held while its shaders compile (the title keeps covering it until it is not: js/title.js)
+  warming() { const M = window.Prologue && Prologue.M, D = M && M.f && M.f.dv; return !!(D && D.fall && D.warm); },
 
   // each frame of the fall (descent.js tick): held on its first pose under black until the shaders are compiled, then the move
   tick(M, t, dt) {

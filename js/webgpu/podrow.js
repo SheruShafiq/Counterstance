@@ -151,7 +151,7 @@ export const PodRow = {
           L.shop[k].push([side * 17.48, 1.3, zc, 0, ry, 0, w * 0.6 - 0.2, 2.3, 1]); L.counter.push([side * 16.9, 0.5, zc, 0, 0, 0, 0.6, 1.0, w * 0.45]); } // (its shopfront: the shop lit behind it in its sign's colour, a counter before it)
         else { const b = Math.atan2(2.6, w - 0.8), len = Math.hypot(2.6, w - 0.8); L.brace.push([side * 17.3, 1.6, zc, b, 0, 0, 0.08, 0.1, len], [side * 17.3, 1.6, zc, -b, 0, 0, 0.08, 0.1, len]); } // (no shop: its street-side legs braced across, as it stands on ice that creeps)
         // the house's pipe off the main, overhead across the lane, and down into it (none over the head of the street, where the camera lands)
-        if ((zc > 46 || zc < -46) && rnd() < 0.6) { const y = 7.2 + rnd() * 1.6; L.branch.push([side * 9.2, y, zc, 0, 0, Math.PI / 2, 1, 15.6, 1]); L.drop.push([side * 1.4, (y + 3.3) / 2, zc, 0, 0, 0, 1, y - 3.3, 1]); }
+        if ((zc > 46 || zc < -46) && rnd() < 0.6) { const y = 7.2 + rnd() * 1.6; if (zc > 46 && zc < 95) { /* (none over the camera's way down into the street either: one filled the frame at 15.3 s) */ } else { L.branch.push([side * 9.2, y, zc, 0, 0, Math.PI / 2, 1, 15.6, 1]); L.drop.push([side * 1.4, (y + 3.3) / 2, zc, 0, 0, 0, 1, y - 3.3, 1]); } }
         if (zc > -30 && zc < 150 && rnd() < 0.55) lamps.push([side * 14.5, 4.2, zc, 0xffb070, 70]); // (the houses' own light on the lane)
         void n;
       }

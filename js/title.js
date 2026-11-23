@@ -809,7 +809,7 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   // (no speed lines: 2026-10-13, "The speed lines are ugly")
   Snd.flight(0.2 + 0.9 * s);
   if (u >= 1 && !D.fired) { D.fired = true; D.hold = true; D.relAt = D.t + 4; diveEnd = performance.now(); D.done(); } // (the game starts under the title; Descent.tick releases it on its first frame)
-  if (D.fired && D.rel == null && D.t > D.relAt) D.rel = D.t; // (never held longer: the game's dive didn't call)
+  if (D.fired && D.rel == null && D.t > D.relAt && !(window.WGPU && WGPU.Fall && WGPU.Fall.warming && WGPU.Fall.warming())) D.rel = D.t; // (never held longer: the game's dive didn't call. But never while the game's dive is still compiling under it: on the user's Mac that took longer than the 4 s, and the title let go onto the dive's held first frame, which looked frozen, 2026-11-23)
   if (D.rel != null) { const k = Math.min(1, (D.t - D.rel) / 0.9); root.host.style.opacity = String(1 - k * k * (3 - 2 * k)); // the dissolve, Pluto into Tombaugh's air
     if (k >= 1) { dive = null; root.host.style.opacity = ''; for (const k2 in D.ui) ui[k2].style.opacity = D.ui[k2]; if (D.hidden) { root.host.hidden = true; shown = false; } } } }
 // the descent's previs only (?devdescent; CS-030, 2026-10-13, the user: "the beginning has to transition from Pluto's position during the
