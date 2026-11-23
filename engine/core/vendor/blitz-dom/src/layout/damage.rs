@@ -376,6 +376,14 @@ pub(crate) fn compute_layout_damage(old: &ComputedValues, new: &ComputedValues) 
             return true;
         }
 
+        // (cs-core patch) an inline element laid out as an inline box while it has edges of its own (node.rs inline_has_own_edges)
+        if new_box.display.outside() == DisplayOutside::Inline
+            && new_box.display.inside() == DisplayInside::Flow
+            && crate::node::inline_has_own_edges(old) != crate::node::inline_has_own_edges(new)
+        {
+            return true;
+        }
+
         if new_box.display.outside() == DisplayOutside::Block
             && new_box.display.inside() == DisplayInside::Flow
         {

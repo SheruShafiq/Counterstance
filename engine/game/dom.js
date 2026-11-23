@@ -225,7 +225,6 @@ class Node extends EventTarget {
       const t = String(tag || 'div').toLowerCase();
       this.nodeType = 1; this.localName = t; this.tagName = this.nodeName = t.toUpperCase();
       this.attributes = {}; this.style = styleOf(this); this.classList = new ClassList(this); this.dataset = datasetOf(this);
-      this.value = ''; this.checked = false;
       adopt(this, core.pageNew(0, t));
     } else if (kind === 1 || kind === 2) {
       this.nodeType = kind === 1 ? 3 : 8; this.nodeName = kind === 1 ? '#text' : '#comment'; this.__data = String(value);
@@ -446,6 +445,97 @@ Object.assign(G, { HTMLCanvasElement, OffscreenCanvas, HTMLImageElement, Image: 
 G.HTMLElement = G.Element = G.HTMLDivElement = G.HTMLInputElement = G.HTMLButtonElement = G.HTMLVideoElement = G.HTMLAudioElement = G.HTMLMediaElement = Node;
 G.Node = Node; G.Text = Node; G.DocumentFragment = Node; G.ShadowRoot = Node;
 Object.assign(Node, { ELEMENT_NODE: 1, TEXT_NODE: 3, COMMENT_NODE: 8, DOCUMENT_NODE: 9, DOCUMENT_FRAGMENT_NODE: 11 });
+// ---- form controls, as HTML has them: attributes reflected as properties (type, min, max, step, name ...); an input's value is its value
+// attribute until the page sets it (then its own: the attribute stays), a range's kept within min and max on its step, a checkbox's
+// checked the same with its checked attribute; a select's options, selectedIndex and value from its options. The core's page is told
+// what a control now shows (its value and checked attributes there), so what it draws follows. (The settings tool reads inp.type, min,
+// max and value to draw each row: without them every row was a slider at its left end.)
+const prop = (name, get, set) => Object.defineProperty(Node.prototype, name, { configurable: true, get, set });
+const attrOf = (el, a) => (el.attributes ? el.attributes[a] : undefined);
+for (const [n, a] of [['name'], ['min'], ['max'], ['step'], ['placeholder'], ['htmlFor', 'for'], ['href'], ['alt'], ['rel'], ['target'], ['lang'], ['dir'], ['accessKey', 'accesskey'], ['autocomplete'], ['inputMode', 'inputmode'], ['pattern'], ['download'], ['action'], ['method'], ['defaultValue', 'value']]) {
+  const at = a || n.toLowerCase();
+  prop(n, function () { return attrOf(this, at) ?? ''; }, function (v) { this.setAttribute(at, v); });
+}
+for (const [n, a] of [['required'], ['readOnly', 'readonly'], ['multiple'], ['autofocus'], ['noValidate', 'novalidate'], ['defaultChecked', 'checked'], ['defaultSelected', 'selected'], ['open'], ['inert']]) {
+  const at = a || n.toLowerCase();
+  prop(n, function () { return !!this.attributes && at in this.attributes; }, function (v) { if (v) this.setAttribute(at, ''); else this.removeAttribute(at); });
+}
+const INPUT_TYPES = new Set(['text', 'search', 'tel', 'url', 'email', 'password', 'date', 'month', 'week', 'time', 'datetime-local', 'number', 'range', 'color', 'checkbox', 'radio', 'file', 'submit', 'image', 'reset', 'button', 'hidden']);
+prop('type', function () {
+  const a = attrOf(this, 'type');
+  switch (this.localName) {
+    case 'input': { const t = a ? String(a).toLowerCase() : 'text'; return INPUT_TYPES.has(t) ? t : 'text'; }
+    case 'button': { const t = a ? String(a).toLowerCase() : 'submit'; return t === 'reset' || t === 'button' ? t : 'submit'; }
+    case 'select': return this.multiple ? 'select-multiple' : 'select-one';
+    case 'textarea': return 'textarea';
+    default: return a ?? '';
+  }
+}, function (v) { this.setAttribute('type', v); });
+// a range's value: a number within [min, max] (0 and 100 by default), on its step from min (1 by default, 'any' none); its middle when unset
+const num = (v, d) => { const x = parseFloat(v); return Number.isFinite(x) ? x : d; };
+const rangeValue = (el, v) => {
+  const mn = num(attrOf(el, 'min'), 0), mx = Math.max(mn, num(attrOf(el, 'max'), 100)), sa = attrOf(el, 'step');
+  const st = sa === 'any' ? 0 : num(sa, 1) > 0 ? num(sa, 1) : 1;
+  let x = num(v, NaN); if (!Number.isFinite(x)) x = mn + (mx - mn) / 2;
+  if (st) { x = mn + Math.round((x - mn) / st) * st; while (x > mx + 1e-9) x -= st; }
+  return String(+Math.min(mx, Math.max(mn, x)).toFixed(10));
+};
+const told = (el, k, v) => { if (el.__p != null) core.pageAttr(el.__p, k, v); }; // (the core's page only: the attributes the page reads stay its own)
+prop('value', function () {
+  switch (this.localName) {
+    case 'select': { const o = this.options[this.selectedIndex]; return o ? o.value : ''; }
+    case 'option': return attrOf(this, 'value') ?? this.text;
+    case 'textarea': return this.__dirty ? this.__value : this.textContent;
+    case 'input': {
+      const t = this.type;
+      if (t === 'checkbox' || t === 'radio') return attrOf(this, 'value') ?? 'on';
+      const v = this.__dirty ? this.__value : attrOf(this, 'value') ?? '';
+      return t === 'range' ? rangeValue(this, v) : v;
+    }
+    default: return this.attributes ? attrOf(this, 'value') ?? '' : undefined;
+  }
+}, function (v) {
+  v = v == null ? '' : String(v);
+  const t = this.localName;
+  if (t === 'select') { this.selectedIndex = this.options.findIndex((o) => o.value === v); return; }
+  if (t === 'textarea' || (t === 'input' && this.type !== 'checkbox' && this.type !== 'radio')) {
+    this.__dirty = true; this.__value = t === 'input' && this.type === 'range' ? rangeValue(this, v) : v;
+    told(this, 'value', this.__value); return;
+  }
+  if (this.attributes) this.setAttribute('value', v);
+});
+prop('valueAsNumber', function () { const x = parseFloat(this.value); return Number.isFinite(x) ? x : NaN; }, function (v) { this.value = String(v); });
+prop('checked', function () { return this.__checkedSet ? !!this.__checked : !!this.attributes && 'checked' in this.attributes; }, function (v) {
+  v = !!v; this.__checkedSet = true; this.__checked = v;
+  // (one radio of a name checked at a time, in its form or its tree)
+  if (v && this.localName === 'input' && this.type === 'radio' && this.name) {
+    let root = this; while (root.parentNode && root.localName !== 'form') root = root.parentNode;
+    const walk = (n) => { for (const c of n.childNodes || []) { if (c !== this && c.localName === 'input' && c.type === 'radio' && c.name === this.name) { c.__checkedSet = true; c.__checked = false; told(c, 'checked', null); } walk(c); } };
+    walk(root);
+  }
+  told(this, 'checked', v ? '' : null);
+});
+prop('indeterminate', function () { return !!this.__indet; }, function (v) { this.__indet = !!v; });
+// a select's options (its option children and those in its optgroups), which is selected, and an option's own
+prop('options', function () {
+  if (this.localName !== 'select' && this.localName !== 'datalist') return undefined;
+  const out = []; const walk = (n) => { for (const c of n.childNodes) { if (c.localName === 'option') out.push(c); else if (c.localName === 'optgroup') walk(c); } };
+  walk(this); out.item = (i) => out[i] ?? null; out.namedItem = (k) => out.find((o) => o.id === k || o.name === k) ?? null;
+  return out;
+});
+prop('selectedIndex', function () {
+  const o = this.options; if (!o) return undefined;
+  const i = o.findIndex((x) => x.selected); if (i >= 0 || this.multiple) return i;
+  return o.findIndex((x) => !x.disabled); // (a single select shows its first option when none is chosen)
+}, function (i) { const o = this.options; if (!o) return; i = +i; o.forEach((x, k) => { x.__selSet = true; x.__sel = k === i; told(x, 'selected', k === i ? '' : null); }); });
+prop('selectedOptions', function () { const o = this.options; return o ? (this.multiple ? o.filter((x) => x.selected) : [o[this.selectedIndex]].filter(Boolean)) : undefined; });
+prop('selected', function () { return this.__selSet ? !!this.__sel : !!this.attributes && 'selected' in this.attributes; }, function (v) {
+  v = !!v; this.__selSet = true; this.__sel = v; told(this, 'selected', v ? '' : null);
+  if (v) { const sel = this.closest && this.closest('select'); if (sel && !sel.multiple) for (const o of sel.options) if (o !== this) { o.__selSet = true; o.__sel = false; told(o, 'selected', null); } }
+});
+prop('index', function () { const sel = this.localName === 'option' && this.closest && this.closest('select'); return sel ? sel.options.indexOf(this) : 0; });
+prop('text', function () { return this.localName === 'option' ? this.textContent.replace(/\s+/g, ' ').trim() : this.textContent; }, function (v) { this.textContent = v; });
+prop('form', function () { return this.closest ? this.closest('form') : null; });
 
 // ---- the document, made from the game's page ----
 class Document extends Node {

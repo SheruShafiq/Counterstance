@@ -159,6 +159,8 @@ export class CoreRenderer {
 
   setRenderTarget(t) { this.target = t || null; }
   getRenderTarget() { return this.target; }
+  // the cameras' convention, WebGPU's (render() sets it on every camera it draws through): a cube camera asks the renderer for it
+  get coordinateSystem() { return this.THREE.WebGPUCoordinateSystem; }
 
   // a material's id, or -1 to leave it out
   material(mat) {

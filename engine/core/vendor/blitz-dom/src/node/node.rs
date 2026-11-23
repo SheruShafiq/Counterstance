@@ -33,6 +33,32 @@ use style::values::computed::Display as StyloDisplay;
 use style::values::computed::Rotate;
 use style::values::generics::transform::{Scale, Translate};
 use style::values::specified::box_::{DisplayInside, DisplayOutside};
+
+/// (cs-core patch) An inline element with edges of its own (a side margin, side padding or a border): Parley's inline layout has no
+/// room for an inline element's edges (its runs carry a style, not a box), so such an element is laid out as an inline box, as
+/// `inline-block` is, and painted as a box (its padding, border, background and opacity). For the short labels a page decorates
+/// this way (a key's cap, `kbd { padding: 3px 6px }`; a date before its line, `span { margin-right: 8px }`) that is what Chrome
+/// draws; a decorated span long enough to break across lines keeps to one box. Side edges only: vertical padding alone moves
+/// nothing in an inline's layout. compute_layout_damage rebuilds the box when this changes.
+pub(crate) fn inline_has_own_edges(style: &ComputedValues) -> bool {
+    use style::Zero;
+    use style::values::generics::length::GenericMargin;
+    let m = style.get_margin();
+    let margin = |v: &GenericMargin<style::values::computed::LengthPercentage>| matches!(v, GenericMargin::LengthPercentage(lp) if !lp.is_zero());
+    let p = style.get_padding();
+    let b = style.get_border();
+    let side = |w: &style::values::computed::BorderSideWidth, s: style::values::specified::border::BorderStyle| {
+        !s.none_or_hidden() && w.0.to_f32_px() != 0.0
+    };
+    margin(&m.margin_left)
+        || margin(&m.margin_right)
+        || !p.padding_left.0.is_zero()
+        || !p.padding_right.0.is_zero()
+        || side(&b.border_left_width, b.border_left_style)
+        || side(&b.border_right_width, b.border_right_style)
+        || side(&b.border_top_width, b.border_top_style)
+        || side(&b.border_bottom_width, b.border_bottom_style)
+}
 use style_dom::ElementState;
 use style_traits::values::ToCss;
 use taffy::{Cache, prelude::Layout};
@@ -470,10 +496,22 @@ impl Node {
     }
 
     pub(crate) fn display_style(&self) -> Option<StyloDisplay> {
-        let display = self.primary_styles().as_ref()?.clone_display();
+        let styles = self.primary_styles();
+        let styles = styles.as_ref()?;
+        let display = styles.clone_display();
         Some(
             if self.element_data().is_some_and(|el| el.is_button_input()) {
                 stylo_taffy::convert::button_input_display(display)
+            } else if display.outside() == DisplayOutside::Inline
+                && display.inside() == DisplayInside::Flow
+                && self.element_data().is_some_and(|el| {
+                    !crate::layout::replaced::is_inline_box_element(&el.name.local)
+                        && el.name.local != local_name!("br")
+                })
+                && inline_has_own_edges(styles)
+            {
+                // (cs-core patch) laid out as an inline box: see inline_has_own_edges
+                StyloDisplay::InlineBlock
             } else {
                 display
             },
