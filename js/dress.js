@@ -2110,15 +2110,26 @@ class HeroFigure extends Figure {
   // fullest over the knee and gathered hard into a cuff just under it, over mechanical shins and feet (hard.js); a rope sash wound twice
   // round the waist, knotted in front, its two ends hanging with tassels; the forearm wraps and the console as in A ──
   clothAndSteel(T, loft, mesh, cloth) {
-    const P = this.parts, LR = this.limbR, wrap = this.mWrap = T('#1d1b20', { rimK: 1.3 }), push = 0.017;
+    // (its shades, after the concepts: still dark, but each material its own value, so the shapes read on a dark figure: the cloth charcoal,
+    // the wraps and straps a little darker, the rope a light grey, the steel a grey metal; uKeep is how much of its colour the dark keeps)
+    cloth.uniforms.uAlbedo.value.set('#4b4852'); cloth.uniforms.uKeep.value = 0.16;
+    const P = this.parts, LR = this.limbR, wrap = this.mWrap = T('#3a3840', { rimK: 1.3, keep: 0.14 }), push = 0.017;
     const dip = (th) => 0.03 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.22 - dip(th);
     if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= (this.torsoRows.sheetBase ? .32 : .26)), () => push, 1, 8));
     else P.push({ k: 'torso', l: loft(10, 32, cloth), v0: -0.16, v1: 0.2, off: push, dip, dipW: (v) => sstep(-0.02, 0.17, v) });
     P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.165, 0.175, 0.21, 0.22], offAt: (v) => v < 0.17 || v > 0.215 ? push : push + 0.006, dip, dipW: () => 1 });
+    // the wrap top (the concepts' kimono-like top, sleeveless): the suit's torso a cloth's thickness out, from under the sash to the base of the
+    // neck, its front crossed in a V, left over right, down to the sternum (the skin's angle: π/2 his front)
+    if (this.skin) { const vOpen = (th) => 0.62 + 1.25 * Math.abs(wrapAngle(th - Math.PI / 2)); // (narrow and deep, as the concepts': wider, his chest's lines showed through)
+      this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 0 && v >= 0.12 && v <= 1.06 && v <= vOpen(th), () => 0.011, 1, 4)); }
     for (const sh of this.shells) this.dress.add(sh.mesh);
+    // the strap across his chest and back: over the left shoulder to the right hip (a band: update, p.k 'band'), a buckle on the chest
+    const mClip = this.mClip = T('#3b3e46', { gloss: 2.4, rimK: 1.4 });
+    for (const sd of [1, -1]) P.push({ k: 'band', l: loft(25, 8, cloth), n: 24, open: true, w: 0.018, off: 0.009, path: (u) => { const a = u * Math.PI; return [Math.min(1.0, 0.63 + 1.25 * a), -Math.PI / 2 + sd * a]; } }); // the lapels: along the V's edges and round the back of the neck (the cloth's own grid made the edge a staircase)
+    P.push({ k: 'band', l: loft(49, 8, wrap), n: 48, w: 0.026, off: 0.03, v: (th) => Math.min(1.0, 0.6 + 0.42 * Math.cos(th)), buckle: mesh(new THREE.BoxGeometry(0.05, 0.04, 0.008), mClip), buckleTh: -Math.PI / 2 + 0.75 });
     // the cut down the leg (u 0 the hip, 0.5 the knee): full from the seat, widest over the knee, then gathered into the cuff
     const cut = (u) => u < 0.1 ? lerp(0.106, 0.14, sstep(-0.04, 0.1, u)) : u < 0.5 ? lerp(0.14, 0.168, sstep(0.1, 0.48, u)) : lerp(0.168, 0.07, sstep(0.52, 0.6, u));
-    const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde), plate = this.plateMat(T), joint = T('#18191e', { gloss: 0.9, rimK: 1.2 });
+    const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde), plate = this.plateMat(T), joint = T('#3a3d45', { gloss: 0.9, rimK: 1.2, keep: 0.16 });
     for (const side of ['R', 'L']) {
       const lr = LR['leg' + side], outA = side === 'R' ? Math.PI / 2 : -Math.PI / 2;
       P.push({ k: 'limb', ch: 'leg' + side, l: loft(26, 34, cloth), u0: -0.04, u1: 0.6, wide: true, caps: 'clyde', outA,
@@ -2135,12 +2146,12 @@ class HeroFigure extends Figure {
     }
     this.makeConsole(T, wrap, LR);
     // the sash: two turns of rope over the waistband, a knot in front, two ends with tassels (the ropes: update, r.sash)
-    const rope = this.mRope = T('#5a534e', { rimK: 1.25 });
-    for (const [v0, v1] of [[0.146, 0.181], [0.183, 0.218]]) P.push({ k: 'torso', l: loft(5, 36, rope), vs: [v0, lerp(v0, v1, 0.2), (v0 + v1) / 2, lerp(v0, v1, 0.8), v1], offAt: (v) => push + 0.008 + 0.013 * Math.sin(Math.PI * clamp01((v - v0) / (v1 - v0))), dip, dipW: () => 1 });
-    this.sashKnot = mesh(new THREE.SphereGeometry(1, 12, 10), rope); const tg = new THREE.CylinderGeometry(0.006, 0.02, 0.075, 10, 1);
-    for (const [len, n, k] of [[0.3, 8, 0], [0.24, 7, 1]]) { const tube = loft(n, 8, rope); this.ropes.push({ sash: k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, tassel: mesh(tg, rope) }); }
+    const rope = this.mRope = T('#a39b90', { rimK: 1.25, keep: 0.34 });
+    for (const [v0, v1] of [[0.128, 0.164], [0.166, 0.2], [0.202, 0.238]]) P.push({ k: 'torso', l: loft(5, 36, rope), vs: [v0, lerp(v0, v1, 0.2), (v0 + v1) / 2, lerp(v0, v1, 0.8), v1], offAt: (v) => push + 0.01 + 0.019 * Math.sin(Math.PI * clamp01((v - v0) / (v1 - v0))), dip, dipW: () => 1 });
+    this.sashKnot = mesh(new THREE.SphereGeometry(1, 12, 10), rope); const tg = new THREE.CylinderGeometry(0.009, 0.027, 0.11, 10, 1);
+    for (const [len, n, k] of [[0.4, 10, 0], [0.33, 9, 1]]) { const tube = loft(n, 8, rope); this.ropes.push({ sash: k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, tassel: mesh(tg, rope) }); }
   }
-  plateMat(T) { return this.mPlate || (this.mPlate = T('#2b2d34', { gloss: 0.6, rimK: 1.35 })); } // (machined steel, dark as the rest of him: its facets and edge tell it)
+  plateMat(T) { return this.mPlate || (this.mPlate = T('#5c606b', { gloss: 0.7, rimK: 1.35, keep: 0.2 })); } // (machined steel, dark as the rest of him: its facets and edge tell it)
   // a mechanical shin, knee to ankle (hard.js), after the concepts' leg: the kneecap; two greaves down the front, each with a keel and a lit
   // seam along it; a plate over the calf behind; the ankle's cuff; drums at the knee and the ankle, the outer ones ringed with light, and a
   // piston down the outside between them
@@ -2167,7 +2178,7 @@ class HeroFigure extends Figure {
   steelFoot(side, mesh, T) {
     const boot = Hard.block([[-0.075, 0.04, 0.07, 0.016], [-0.05, 0.048, 0.105, 0.016], [0, 0.052, 0.11, 0.016], [0.05, 0.054, 0.086, 0.016], [0.11, 0.056, 0.062, 0.016], [0.17, 0.052, 0.05, 0.016], [0.215, 0.04, 0.036, 0.016], [0.23, 0.03, 0.028, 0.016]], 0.014);
     const sole = Hard.block([[-0.08, 0.044, 0.02, 0], [0, 0.05, 0.02, 0], [0.12, 0.058, 0.02, 0], [0.2, 0.052, 0.02, 0], [0.236, 0.034, 0.02, 0]], 0.004);
-    return { k: 'boot', side, m: mesh(boot, this.plateMat(T)), sole: mesh(sole, T('#111216', { rimK: 1.1 })) };
+    return { k: 'boot', side, m: mesh(boot, this.plateMat(T)), sole: mesh(sole, T('#26272c', { rimK: 1.1, keep: 0.12 })) };
   }
   // his console (makeClothes says what it is): on the left forearm, held by two turns of the wraps
   makeConsole(T, wrap, LR) {
@@ -2439,6 +2450,16 @@ class HeroFigure extends Figure {
           p.l.ring(i, C, X, Tn, Z, (th) => { const q = xsec(v, th, off * Math.max(0.05, 1 - Math.pow(Math.abs(th - Math.PI * 1.5) / hw, 2))); _LV[0] = q[0]; _LV[1] = (i === R - 1 ? -0.03 * Math.cos((th - Math.PI * 1.5) / hw * Math.PI / 2) : 0); _LV[2] = q[1]; return _LV; }, Math.PI * 1.5 - hw, Math.PI * 1.5 + hw);
         }
         p.l.commit();
+      } else if (p.k === 'band') { // (look B) a band round the torso on a slant, v(θ), or along an open path(u) → [v, θ] (xsec's angle: −π/2 his front, 0 his left, π/2 his back): the points on
+        // the torso's surface, a flat strap through them, and a buckle where buckleTh puts it
+        const N = p.n, pts = p.pts || (p.pts = Array.from({ length: N + 1 }, () => new V3())), nr = p.nr || (p.nr = Array.from({ length: N + 1 }, () => new V3()));
+        for (let i = 0; i <= N; i++) { let th, v; if (p.path) [v, th] = p.path(i / N); else { th = (i % N) / N * TAU; v = p.v(th); } torsoFrame(v); const q = xsec(v, th, p.off); pts[i].copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); nr[i].subVectors(pts[i], C).normalize(); }
+        const tg = this._btg || (this._btg = new V3()), wd = this._bwd || (this._bwd = new V3()), w = p.w * s;
+        for (let i = 0; i <= N; i++) { tg.subVectors(pts[i === N ? (p.open ? N : 1) : i + 1], pts[i === 0 ? (p.open ? 0 : N - 1) : i - 1]).normalize(); wd.crossVectors(nr[i], tg); limbFrame(tg, wd, X, Z);
+          p.l.ring(i, pts[i], X, tg, Z, (t) => { _LV[0] = Math.cos(t) * w; _LV[1] = 0; _LV[2] = Math.sin(t) * w * 0.14; return _LV; }); }
+        p.l.commit();
+        if (p.buckle) { const i = Math.round(((((p.buckleTh / TAU) % 1) + 1) % 1) * N) % N; tg.subVectors(pts[i + 1], pts[i === 0 ? N - 1 : i - 1]).normalize(); wd.crossVectors(nr[i], tg).normalize();
+          _m4.makeBasis(tg, wd, nr[i]); p.buckle.quaternion.setFromRotationMatrix(_m4); p.buckle.position.copy(pts[i]).addScaledVector(nr[i], 0.005 * s); p.buckle.scale.setScalar(s); }
       } else if (p.k === 'studs') {
         p.at.forEach(([v, th0], i) => { torsoFrame(v); const q = xsec(v, Math.PI / 2 + th0, p.off); p.list[i].position.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); p.list[i].scale.setScalar(s); });
       } else if (p.k === 'boot' || p.k === 'shoe') {
@@ -2703,17 +2724,17 @@ class HeroFigure extends Figure {
       }
       if (r.strap) { r.fresh = fresh; (this._straps || (this._straps = [])).push(r); continue; } // (on the trousers as they lie once the body is done: strapAt, from bodyFinish)
       if (r.sash !== undefined) { // (look B) the sash's ends: from its knot on the front of the waist, a hand to his left, hanging over the trousers, a tassel on each
-        const v = 0.182; torsoFrame(v); const q = xsec(v, -Math.PI / 2 + 0.42, 0.045); // (xsec's −π/2 is his front, π/2 his back)
+        const v = 0.183; torsoFrame(v); const q = xsec(v, -Math.PI / 2 + 0.3, 0.06); // (xsec's −π/2 is his front, π/2 his back)
         _da.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]);
-        if (!r.sash) { const kz = this._kz || (this._kz = new V3()); _db.subVectors(_da, C).normalize(); this.sashKnot.position.copy(_da); this.sashKnot.quaternion.setFromUnitVectors(kz.set(0, 0, 1), _db); this.sashKnot.scale.set(0.03 * s, 0.024 * s, 0.02 * s); }
+        if (!r.sash) { const kz = this._kz || (this._kz = new V3()); _db.subVectors(_da, C).normalize(); this.sashKnot.position.copy(_da); this.sashKnot.quaternion.setFromUnitVectors(kz.set(0, 0, 1), _db); this.sashKnot.scale.set(0.046 * s, 0.038 * s, 0.03 * s); }
         _da.addScaledVector(_du, -0.014 * s).addScaledVector(J.Rt, (r.sash ? 0.012 : -0.008) * s);
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
-        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 10, drag: 0.1, flutter: 2 + spd * 0.8, time: tt + r.sash * 1.7, wind: [wind[0] * 0.6 - J.F.x * 0.3, 0.2, wind[2] * 0.6 - J.F.z * 0.3] });
+        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, floor: -1e9, gravity: 10, drag: 0.1, flutter: 2 + spd * 0.8, time: tt + r.sash * 1.7, wind: [wind[0] * 0.6 - J.F.x * 0.3, 0.2, wind[2] * 0.6 - J.F.z * 0.3] });
         const pts = r.a.pts, n = pts.length, X3 = this._sx || (this._sx = new Float32Array(3)), cp = this._sashCap || (this._sashCap = [new Float32Array(8), new Float32Array(8)]);
-        cp[0].set([J.hpR.x, J.hpR.y, J.hpR.z, J.knR.x, J.knR.y, J.knR.z, 0.17 * s, 0.17 * s]); cp[1].set([J.hpL.x, J.hpL.y, J.hpL.z, J.knL.x, J.knL.y, J.knL.z, 0.17 * s, 0.17 * s]); // (over the trousers, not through them)
+        cp[0].set([J.hpR.x, J.hpR.y, J.hpR.z, J.knR.x, J.knR.y, J.knR.z, 0.11 * s, 0.16 * s]); cp[1].set([J.hpL.x, J.hpL.y, J.hpL.z, J.knL.x, J.knL.y, J.knL.z, 0.11 * s, 0.16 * s]); // (over the trousers, not through them)
         for (let k = 1; k < n; k++) { const pt = pts[k]; X3[0] = pt.x; X3[1] = pt.y; X3[2] = pt.z; for (const c of cp) this.pushOut(X3, 0, c); const dx = X3[0] - pt.x, dy = X3[1] - pt.y, dz = X3[2] - pt.z; pt.x += dx; pt.y += dy; pt.z += dz; pt.px += dx; pt.py += dy; pt.pz += dz; }
         r.a.cap(1);
-        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3()), w = 0.0105 * s;
+        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3()), w = 0.0135 * s;
         for (let k = 0; k < n; k++) { const a2 = pts[Math.max(0, k - 1)], e = pts[Math.min(n - 1, k + 1)]; tg.set(e.x - a2.x, e.y - a2.y, e.z - a2.z).normalize(); rf.copy(J.F); limbFrame(tg, rf, X, Z);
           r.tube.ring(k, pts[k], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w; return _LV; }); }
         r.tube.commit();

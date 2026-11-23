@@ -17,7 +17,7 @@ try {
   await page.waitForFunction(() => Viewer.on, null, { timeout: 60000 }).catch(() => page.evaluate(() => Viewer.open('title')));
   await page.evaluate(async ({ hero, sets, motion }) => {
     for (const [id, k] of sets) Variant.set(id, k);
-    Viewer.hero(hero); if (motion) Viewer.setMotion(motion); Viewer.setBack('sheet');
+    Viewer.rate = 1; Viewer.hero(hero); if (motion) Viewer.setMotion(motion); Viewer.setBack('sheet'); // (rate: the Space that passed the title may have paused it)
     document.getElementById('vw-bar').hidden = true; document.querySelector('.vw-top').style.visibility = 'hidden'; Viewer.lines.style.visibility = 'hidden'; if (Viewer.cap) Viewer.cap.style.visibility = 'hidden';
     await new Promise((r) => setTimeout(r, 1500));
   }, { hero, sets, motion: A.motion || null });
