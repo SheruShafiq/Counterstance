@@ -6,7 +6,7 @@
 // --keys=KeyW@5+3,Space@9 holds keys, by the page's codes, at a time after the start (seconds) for a time (default a tenth): play
 // without a person. --start=<place> starts the story at a place once the game is ready (the menus are there for the game but not drawn yet: Enter and
 // the keys it listens for still work). --q= adds to the page's address.
-import { buildPage, runFrame, ready, missing, setRoot, injected, timing, pointer } from './dom.js';
+import { buildPage, runFrame, ready, missing, setRoot, injected, timing, pointer, workerInfo } from './dom.js';
 // --mutations: which of the page's nodes change, and how, each few seconds (what makes the page paint again)
 const mutations = new Map();
 if (core.args.includes('--mutations')) for (const k of ['pageAttr', 'pageStyle', 'pageText', 'pageInsert', 'pageRemove', 'pageNew']) {
@@ -95,6 +95,8 @@ core.setFrameCallback((t) => {
     const n = Math.max(1, timing.frames), per = (v) => (v / n).toFixed(2);
     console.log(`[game] ${fps.toFixed(0)} fps, js ${s.jsMs.toFixed(1)} ms (input ${per(timing.input)}, the game ${per(timing.game)}, the page ${per(timing.page)}), gpu ${s.gpuKnown ? s.gpuMs.toFixed(2) + ' ms' : '?'}; core ready ${WGPU.ready}`);
     timing.input = timing.game = timing.page = timing.frames = 0;
+    { const W = workerInfo(); if (W.length) console.log(`[game]   workers: ${W.map(([id, kb, o, i]) => `#${id} (${kb} kB) ${o} in, ${i} out`).join('; ')}`); }
+    { const J = game('Jobs'); if (J) { console.log(`[game]   jobs: ${J.workers.length} workers${J.shared ? ', shared memory' : ''}${J.on ? '' : ' (off)'}; ${J.stats.run} run, ${J.stats.inline} of them on the main thread, ${J.stats.waitMs.toFixed(1)} ms waited`); J.stats.run = J.stats.inline = J.stats.waitMs = 0; } }
     console.log(`[game]   sound: loudest ${loudest.toFixed(4)} rms${silentSink ? ' (rendered to no device: a scripted run)' : ''}`); loudest = 0;
     if (core.args.includes('--mutations')) { const w = core.pageInfo(); const n = Math.max(1, frames - lastFrames), ms = (v) => (v / n).toFixed(2); console.log(`[game]   page painted ${w[3]} times (changed ${w[0]}, animating ${w[1]}, an inline canvas ${w[2]}); ${w[4]} pieces, ${w[6]} surfaces drawn, ${w[5]} inline canvases; a frame: resolve ${ms(w[7])}, paint ${ms(w[8])}, upload ${ms(w[9])}, canvas drawing ${ms(w[10])} ms`); }
     if (core.args.includes('--mutations')) {

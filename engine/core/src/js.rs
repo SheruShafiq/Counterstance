@@ -73,6 +73,8 @@ pub struct Host {
     pub gpu_layers: std::collections::HashMap<u32, u32>,
     /// The page's sound (audio.rs), once it made an AudioContext
     pub audio: Option<crate::audio::Audio>,
+    /// The page's Web Workers (worker.rs)
+    pub workers: crate::worker::Workers,
     /// milliseconds since core.pageInfo last asked: resolving the page, painting it, sending it to the GPU, drawing on canvases
     pub prof: [f64; 4],
     pub canvas_prof: std::collections::HashMap<u32, (u32, f64)>,
@@ -106,7 +108,7 @@ pub type HostRc = Rc<RefCell<Host>>;
 impl Host {
     pub fn new(renderer: Rc<RefCell<Renderer>>, args: Vec<String>, info: Info) -> HostRc {
         Rc::new(RefCell::new(Host {
-            renderer, physics: cscore::physics::Physics::new(), canvases: crate::canvas2d::Canvases::new(), page: None, gpu: None, gpu_layers: Default::default(), audio: None, prof: [0.0; 4], canvas_prof: Default::default(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
+            renderer, physics: cscore::physics::Physics::new(), canvases: crate::canvas2d::Canvases::new(), page: None, gpu: None, gpu_layers: Default::default(), audio: None, workers: Default::default(), prof: [0.0; 4], canvas_prof: Default::default(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
             quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None, hdr: String::new(), hdr_request: None, rt: String::new(), rt_request: None,
             light: String::new(), light_request: None,
         }))
@@ -1138,6 +1140,39 @@ fn audio_level(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, m
     ret_f32s(scope, &mut rv, &[l, s as u32 as f32]);
 }
 
+// ---- the page's Web Workers (worker.rs; engine/game/dom.js is the Worker over these) ----
+// core.workerStart(source, name) -> id
+fn worker_start(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (src, name) = (str_arg(scope, args.get(0)), str_arg(scope, args.get(1)));
+    let id = host(scope).borrow_mut().workers.start(src, name);
+    ret_u32(scope, &mut rv, id);
+}
+// core.workerPost(id, value): its structured clone, shared memory shared
+fn worker_post(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let Some(msg) = crate::worker::serialize(scope, args.get(1)) else { return };
+    host(scope).borrow().workers.post(id, msg);
+}
+fn worker_terminate(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    host(scope).borrow_mut().workers.terminate(id);
+}
+// core.workerPoll() -> [[worker, data, error]...] what the workers sent since the last call
+fn worker_poll(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let out: Vec<crate::worker::Out> = { let h = host(scope); let h = h.borrow(); std::mem::take(&mut *h.workers.out.lock().unwrap()) };
+    let mut rows = Vec::new();
+    for o in out {
+        let (id, data, err): (u32, v8::Local<v8::Value>, v8::Local<v8::Value>) = match o {
+            crate::worker::Out::Message(id, msg) => { let v = crate::worker::deserialize(scope, &msg).unwrap_or_else(|| v8::undefined(scope).into()); (id, v, v8::undefined(scope).into()) }
+            crate::worker::Out::Error(id, e) => (id, v8::undefined(scope).into(), v8::String::new(scope, &e).unwrap().into()),
+        };
+        let idv = v8::Number::new(scope, id as f64).into();
+        rows.push(v8::Array::new_with_elements(scope, &[idv, data, err]).into());
+    }
+    let arr = v8::Array::new_with_elements(scope, &rows);
+    rv.set(arr.into());
+}
+
 // ---- physics (src/physics.rs; js/physics.js wraps these) ----
 fn ret_u32(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, v: u32) { rv.set(v8::Integer::new_from_unsigned(scope, v).into()); }
 fn physics_create_body(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
@@ -1500,6 +1535,10 @@ impl Js {
             set_fn(scope, core, "audioPoll", audio_poll);
             set_fn(scope, core, "audioDrop", audio_drop);
             set_fn(scope, core, "audioLevel", audio_level);
+            set_fn(scope, core, "workerStart", worker_start);
+            set_fn(scope, core, "workerPost", worker_post);
+            set_fn(scope, core, "workerTerminate", worker_terminate);
+            set_fn(scope, core, "workerPoll", worker_poll);
             set_fn(scope, core, "pageInfo", page_info);
             set_fn(scope, core, "canvasProfile", canvas_profile);
             set_fn(scope, core, "setEmissiveBounce", set_emissive_bounce);

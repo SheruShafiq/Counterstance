@@ -533,7 +533,7 @@ Object.assign(G, {
   screen: { width: info.width, height: info.height, availWidth: info.width, availHeight: info.height, orientation: { type: 'landscape-primary', angle: 0, addEventListener() {} } },
   visualViewport: { width: info.width, height: info.height, scale: 1, offsetTop: 0, offsetLeft: 0, addEventListener() {} },
   scrollX: 0, scrollY: 0, scrollTo() {}, scroll() {}, focus() {}, blur() {}, print() {}, alert: (t) => console.log('[alert] ' + t), confirm: () => false, prompt: () => null,
-  open: () => null, close() {}, postMessage() {}, isSecureContext: true, crossOriginIsolated: false, origin: 'file://',
+  open: () => null, close() {}, postMessage() {}, isSecureContext: true, crossOriginIsolated: true, origin: 'file://', // (isolated: SharedArrayBuffer is shared with the workers, as on the live site)
   // computed styles, from the core's document
   getComputedStyle: (el) => {
     const get = (k) => (el && el.__p !== null && el.__p !== undefined && el.isConnected ? core.pageComputed(el.__p, kebab(String(k))) : '');
@@ -610,7 +610,9 @@ G.URL = class {
     this.origin = this.protocol + '//' + this.host; this.href = u; this.searchParams = new G.URLSearchParams(this.search);
   }
   toString() { return this.href; }
-  static createObjectURL() { return 'blob:native'; } static revokeObjectURL() {}
+  // a blob's URL: kept, so a Worker (or an image) made from it finds its bytes
+  static createObjectURL(b) { const u = 'blob:native/' + (++blobCount); blobs.set(u, b); return u; }
+  static revokeObjectURL(u) { blobs.delete(String(u)); }
 };
 G.atob = (s) => { const k = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'; let o = '', b = 0, n = 0; for (const ch of String(s).replace(/[^A-Za-z0-9+/]/g, '')) { b = (b << 6) | k.indexOf(ch); n += 6; if (n >= 8) { n -= 8; o += String.fromCharCode((b >> n) & 255); } } return o; };
 G.btoa = (s) => { const k = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'; let o = ''; for (let i = 0; i < s.length; i += 3) { const a = s.charCodeAt(i), b = s.charCodeAt(i + 1), c = s.charCodeAt(i + 2); o += k[a >> 2] + k[((a & 3) << 4) | (b >> 4 || 0)] + (i + 1 < s.length ? k[((b & 15) << 2) | (c >> 6 || 0)] : '=') + (i + 2 < s.length ? k[c & 63] : '='); } return o; };
@@ -631,6 +633,7 @@ G.Blob = class {
 G.File = G.Blob; G.FormData = class { append() {} };
 
 // ---- timers: the core's setTimeout; intervals, animation frames and idle callbacks on top of it ----
+const blobs = new Map(); let blobCount = 0; // (blob URLs and their blobs)
 const intervals = new Map(); let nextInterval = 1;
 G.setInterval = (fn, ms = 0, ...a) => { const id = nextInterval++; const tick = () => { if (!intervals.has(id)) return; intervals.set(id, G.setTimeout(tick, Math.max(4, ms))); try { fn(...a); } catch (e) { console.error('[dom] interval threw: ' + (e && e.stack || e)); } }; intervals.set(id, G.setTimeout(tick, Math.max(4, ms))); return -id; };
 G.clearInterval = (id) => { id = -id; if (intervals.has(id)) { G.clearTimeout(intervals.get(id)); intervals.delete(id); } };
@@ -680,7 +683,34 @@ class MessagePort extends EventTarget {
 }
 G.MessageChannel = class { constructor() { this.port1 = new MessagePort(); this.port2 = new MessagePort(); this.port1.__other = this.port2; this.port2.__other = this.port1; } };
 G.MessagePort = MessagePort;
-G.Worker = class extends EventTarget { constructor(u) { super(); note('Worker ' + u); } postMessage() {} terminate() {} };
+// Web Workers: each a V8 of its own on a thread of its own in the core (engine/core/src/worker.rs), its messages V8's structured clone,
+// a SharedArrayBuffer shared; what workers send comes in each frame (workerTick)
+G.Worker = class extends EventTarget {
+  constructor(url) {
+    super();
+    url = String(url);
+    const b = blobs.get(url);
+    const src = b ? new TextDecoder().decode(b.__bytes) : (() => { const f = core.readFile(fileOf(url)); return f ? new TextDecoder().decode(f) : null; })();
+    if (src === null) throw new Error(`Failed to construct 'Worker': ${url} was not found.`);
+    this.__id = core.workerStart(src, b ? `worker (${url})` : url);
+    this.__kb = Math.round(src.length / 1024); this.__in = 0; this.__out = 0; // (for the run's report: workerInfo)
+    workers.set(this.__id, this);
+    this.onmessage = null; this.onerror = null;
+  }
+  postMessage(v) { this.__out++; core.workerPost(this.__id, v); }
+  terminate() { core.workerTerminate(this.__id); workers.delete(this.__id); }
+};
+const workers = new Map();
+export function workerTick() {
+  for (const [id, data, err] of core.workerPoll()) {
+    const w = workers.get(id);
+    if (!w) continue;
+    if (err !== undefined) { const e = new Event('error'); e.message = String(err).split('\n')[0]; e.error = err; console.error(`[worker] ${String(err).split('\n').slice(0, 3).join(' | ')}`); w.dispatchEvent(e); continue; }
+    w.__in++; const e = new Event('message'); e.data = data; w.dispatchEvent(e);
+  }
+}
+// each worker: [id, its script's size in kB, messages sent to it, messages from it]
+export const workerInfo = () => [...workers.values()].map((w) => [w.__id, w.__kb, w.__out, w.__in]);
 G.SharedArrayBuffer = G.SharedArrayBuffer || ArrayBuffer;
 G.caches = { keys: () => Promise.resolve([]), open: () => Promise.reject(new Error('no caches')), delete: () => Promise.resolve(false), match: () => Promise.resolve(undefined) };
 G.indexedDB = anything('indexedDB');
@@ -776,6 +806,7 @@ export function runFrame(t, canvas) {
   pumpInput(canvas);
   gpuTick();
   audioTick();
+  workerTick();
   const t1 = performance.now();
   const cbs = frameCbs; frameCbs = new Map();
   for (const fn of cbs.values()) { try { fn(t); } catch (e) { console.error('[dom] frame callback threw: ' + (e && e.stack || e)); } }

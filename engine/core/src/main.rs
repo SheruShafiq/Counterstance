@@ -11,6 +11,7 @@ mod canvas2d;
 mod page;
 mod gpu;
 mod audio;
+mod worker;
 
 use cscore::render;
 #[cfg(feature = "dlss")]
