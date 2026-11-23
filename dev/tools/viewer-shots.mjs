@@ -2,7 +2,7 @@
 // controls hidden. For judging a look beside its reference, the same frames every round (2026-11-23, Clyde's look B).
 //   node dev/tools/viewer-shots.mjs hero=clyde set=cLook:B views=0,1,2,4 frame=body out=dev/look-2026-11-23/rB
 //     set: Variant rows to switch first (id:key, comma-separated) · views: the viewer's VIEWS (0 front, 1 ¾, 2 side, 3 back ¾, 4 back,
-//     5 above, 6 below) · frame: body, head, chest, hips, feet · dist: the camera's distance, if not the frame's · motion: a viewer pose
+//     5 above, 6 below) · frame: body, head, chest, hips, feet · dist: the camera's distance, if not the frame's · aimd: the height it looks at, moved (m) · motion: a viewer pose
 // Writes <out>_v<view>.png and prints the page's errors.
 import { open, ROOT } from '../headless.mjs';
 import path from 'path';
@@ -22,7 +22,7 @@ try {
     await new Promise((r) => setTimeout(r, 1500));
   }, { hero, sets, motion: A.motion || null });
   for (const v of views) {
-    await page.evaluate(({ v, frame, dist }) => { Viewer.view(v); Viewer.frameTo(frame, true); if (dist) Viewer.dist = Viewer.want.dist = dist; }, { v, frame, dist: A.dist ? +A.dist : 0 });
+    await page.evaluate(({ v, frame, dist, aimd }) => { Viewer.view(v); Viewer.frameTo(frame, true); if (dist) Viewer.dist = Viewer.want.dist = dist; if (aimd) Viewer.aim = Viewer.want.aim = Viewer.want.aim + aimd; }, { v, frame, dist: A.dist ? +A.dist : 0, aimd: A.aimd ? +A.aimd : 0 });
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${out}_v${v}.png` }); console.log('wrote', `${out}_v${v}.png`);
   }
