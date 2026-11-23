@@ -6,7 +6,7 @@
 // painted in. Any place can use it; any palette key it doesn't know is a plain material, as before.
 const KIND = {
   stone: 'concrete', pave: 'plate', cream: 'concrete', dark: 'concrete', concrete: 'concrete', plate: 'plate',
-  metal: 'steel', copper: 'paint', paint: 'paint', yellow: 'paint', teal: 'paint', hazard: 'hazard', bands: 'bands',
+  metal: 'steel', copper: 'paint', cont_blue: 'container', cont_orange: 'container', cont_green: 'container', cont_white: 'container', reel: 'paint', paint: 'paint', yellow: 'paint', teal: 'paint', hazard: 'hazard', bands: 'bands',
 };
 
 export const Surface = {
@@ -19,7 +19,7 @@ export const Surface = {
     const big = fbm(P, 0.35), fine = noise(P.mul(9)).mul(far), grime = smoothstep(0, 1.6, P.y).mul(0.4).add(0.6); // (darker where the ground's dirt splashes)
     const up = smoothstep(0.6, 0.95, N.y); // (a top face: worn by feet)
     let col = vec3(base.r, base.g, base.b), r = float(rough);
-    let m = new THREE.MeshStandardNodeMaterial({ color: base, roughness: rough, metalness: metal });
+    let corrugate = float(0); let m = new THREE.MeshStandardNodeMaterial({ color: base, roughness: rough, metalness: metal });
     if (kind === 'concrete') { // mottled, a little darker in its pores, dirtier near the ground
       col = col.mul(big.mul(0.22).add(1)).mul(fine.mul(0.06).add(1)).mul(grime); r = r.add(big.mul(0.1));
     } else if (kind === 'plate') { // composite floor plates: tone shifts plate to plate, scuffed lighter where walked, dark seams of grime
@@ -28,6 +28,10 @@ export const Surface = {
     } else if (kind === 'steel') { // bare steel: rolled, streaked, its roughness patchy
       const streak = noise(P.mul(vec3(1.5, 22, 1.5)));
       col = col.mul(streak.mul(0.08).add(big.mul(0.1)).add(1)).mul(grime); r = clamp(r.add(streak.mul(0.12)).add(big.mul(0.1)), 0.15, 1);
+    } else if (kind === 'container') { // a shipping container: corrugated sides, sun-faded paint, rust weeping from the seams and the bottom rail
+      const u = mix(P.x, P.z, abs(N.x)), ridge = T.sin(u.mul(21)), rust = smoothstep(0.45, 0.8, fbm(P, 1.3).add(smoothstep(0.7, 0, T.fract(P.y.div(2.6))).mul(0.4)));
+      col = mix(col.mul(big.mul(0.12).add(1)).mul(ridge.mul(0.07).add(0.97)), vec3(0.2, 0.08, 0.035), rust.mul(0.7)).mul(grime); r = mix(r, float(0.8), rust);
+      m.metalness = 0.3; corrugate = ridge.mul(0.012).mul(float(1).sub(up));
     } else if (kind === 'paint') { // painted steel: its colour, scuffed through to dark steel at the knocks and near the ground
       const wear = smoothstep(0.55, 0.75, fbm(P, 1.6).add(smoothstep(0.8, 0, P.y).mul(0.35)));
       col = mix(col.mul(big.mul(0.08).add(1)), vec3(0.09, 0.09, 0.1), wear).mul(grime); r = mix(r, float(0.35), wear);
@@ -42,7 +46,7 @@ export const Surface = {
     m.colorNode = col; m.roughnessNode = r;
     // relief: the surface's own grain, a breath of it, so a grazing light finds it
     { // (the height's screen-space slope tilts the view-space normal: Mikkelsen's bump mapping without a texture)
-      const { positionView: pv, normalView: nv, dFdx, dFdy, cross, normalize, sign } = T, h = fine.mul(0.012).add(big.mul(0.02)).mul(kind === 'plate' || kind === 'concrete' ? 1 : 0.5);
+      const { positionView: pv, normalView: nv, dFdx, dFdy, cross, normalize, sign } = T, h = fine.mul(0.012).add(big.mul(0.02)).mul(kind === 'concrete' ? 1 : kind === 'plate' ? 0.4 : 0.5).add(corrugate);
       const dpx = dFdx(pv), dpy = dFdy(pv), r1 = cross(dpy, nv), r2 = cross(nv, dpx), det = dot(dpx, r1), g = sign(det).mul(dFdx(h).mul(r1).add(dFdy(h).mul(r2)));
       m.normalNode = normalize(abs(det).mul(nv).sub(g));
     }

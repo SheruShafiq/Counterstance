@@ -14,7 +14,8 @@ if (PLANNED_PLACES) Object.assign(PLAYGROUND, { id: 'yard', size: [256, 256], pl
 // the yard's paints and materials (the user, 2026-11-23, of the first build: "everything is gray with next to no texture or material work"):
 // cast concrete, composite floor plates, structures painted safety yellow, the crews' hall in their teal, hazard stripes on every edge you can
 // fall off, the tall masts in obstruction red and white (on WebGPU each with its wear: js/webgpu/surface.js)
-Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '#d39d12', teal: '#2a7479', hazard: '#d39d12', bands: '#c23a1c', paint: '#b8452a' });
+Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '#d39d12', teal: '#2a7479', hazard: '#d39d12', bands: '#c23a1c', paint: '#b8452a',
+  cont_blue: '#24518a', cont_orange: '#c2531c', cont_green: '#2f6b40', cont_white: '#c9c6bd', reel: '#8a6a44' }); // (the laydown's containers and crates)
 
 {
   const MAP_Z = -1230, R = 1400;
@@ -30,7 +31,8 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
       const X = 150, col = 8, rows = [0, 6, 14, 26, 42, 62, 86, 116, 150];
       for (let x = -X; x < X; x += col) {
         const xm = x + col / 2, z0 = rimZ(xm);
-        TA.box(xm, 1.5, z0 + 1.5, col - 0.1, 3, 3, 'concrete', false, { hp: 99 }); // the ring beam
+        const beam = TA.box(xm, 1.5, z0 + 1.5, col - 0.1, 3, 3, 'concrete', false, { hp: 99 }); // the ring beam
+        TA.attached(beam, xm, 3.04, z0 + 2.6, col - 0.4, 0.07, 0.25, 'blue', ); // (its uplight: a cool strip up the glass's foot)
         // the glass: a pane a row, following the dome's section up from the foot
         const seg = (y) => { // z at height y on this meridian, from the dome's section (its glass is over the foot line by r)
           let lo = 0, hi = 140; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (glassY(xm, z0 + m) < y) lo = m; else hi = m; } return z0 + lo; };
@@ -90,6 +92,19 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
         Lift.add(TA.G, x, z, h, hole - 0.15);
       });
     },
+    // containers { list: [[x, z, colour, along: 'x'|'z', stack]] }: 40 ft shipping containers (12.2 x 2.6 x 2.4 m), solid, stacked; the
+    // laydown's parts came in them and the crews keep them as stores
+    containers(p, TA) {
+      for (const [x, z, c, along = 'z', n = 1] of p.list) for (let k = 0; k < n; k++) {
+        const ax = along === 'x', y = k * 2.6 + 1.3, cols = ['cont_blue', 'cont_orange', 'cont_green', 'cont_white'], mat = typeof c === 'number' ? cols[(c + k) % 4] : c;
+        TA.box(x + (k % 2) * (ax ? 0.4 : 0.15), y, z + (k % 2) * (ax ? 0.15 : 0.4), ax ? 12.2 : 2.44, 2.59, ax ? 2.44 : 12.2, mat, true, { hp: 60 });
+      }
+    },
+    // marks { list: [[x0, z0, x1, z1]], colour, w }: lines painted on the floor (a zone's outline, a walkway's edges)
+    marks(p, TA) {
+      const w = p.w || 0.15, c = p.colour || 'yellow';
+      for (const [x0, z0, x1, z1] of p.list) { if (z0 === z1 || x0 === x1) TA.box((x0 + x1) / 2, 0.012, (z0 + z1) / 2, Math.abs(x1 - x0) || w, 0.02, Math.abs(z1 - z0) || w, c, false, { hp: 99 }); else for (const [a, b, cc, d] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) this.marks({ list: [[a, b, cc, d]], w, colour: c }, TA); }
+    },
     // ring { x, z, r }: the sparring ring painted on the paving
     ring(p) {
       const m = new THREE.Mesh(new THREE.RingGeometry(p.r - 0.35, p.r, 96), new THREE.MeshStandardMaterial({ color: '#8a2433', roughness: 0.8, metalness: 0 }));
@@ -142,7 +157,14 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
       { k: 'ring', x: -95, z: 0, r: 14 },
       { k: 'posts', list: Array.from({ length: 8 }, (_, i) => [-95 + Math.sin(i / 8 * TAU) * 15.5, Math.cos(i / 8 * TAU) * 15.5, 2.6]), r: 5 },
       // the floodlight masts, and the marks painted on everything
-      { k: 'flood', list: [[-120, -118], [120, -118], [-120, 118], [120, 118], [0, -60], [80, 10], [-58, 8], [-118, -60], [120, -40], [40, 100]] },
+      { k: 'flood', list: [[-120, -118], [120, -118], [-120, 118], [120, 118], [0, -60], [80, 10], [-58, 8], [-118, -60], [120, -40], [40, 100], [-30, -100], [60, 55], [-110, 60], [10, -130], [-85, 95]] },
+      // the laydown: containers along the east and west edges, some stacked two high (solid: they climb), crates of panes by the hall
+      { k: 'containers', list: [[121, -100, 0, 'z', 2], [121, -86, 1], [121, -72, 2, 'z', 2], [121, -20, 3], [121, -6, 0, 'z', 2], [121, 8, 1], [121, 84, 2, 'z', 2], [121, 98, 3],
+        [-121, -110, 1, 'z', 2], [-121, -96, 2], [-121, -40, 3, 'z', 2], [-121, 40, 0], [-121, 54, 1, 'z', 2], [-121, 110, 2], [-50, 120, 3, 'x'], [55, 121, 0, 'x', 2], [80, 121, 2, 'x']] },
+      { k: 'blocks', list: [[-30, 96, 2.4, 1.2, 1.6], [-27, 96, 2.4, 1.2, 1.6], [-28.5, 96, 2.4, 1.2, 1.6, 1.6], [28, 96, 2.4, 1.2, 1.6], [31, 96, 2.4, 1.2, 1.6], [29.5, 96, 2.4, 1.2, 1.6, 1.6]], mat: 'reel', hp: 6 },
+      // the floor's paint: each station's zone outlined in yellow, the walkway from the hall in teal
+      { k: 'marks', list: [[-14, -2, 14, 26], [-63, -102, -37, -20], [28, -158, 41, -22], [-24, -43, 13, -37], [-24, 17, -16, 53], [50, -126, 112, -44], [-76, 46, -64, 106], [24, 59, 128, 71], [12, 28.6, 122, 28.6], [12, 39.4, 122, 39.4]] },
+      { k: 'marks', list: [[-3, 26, -3, 103], [3, 26, 3, 103]], colour: 'teal', w: 0.3 },
       { k: 'blocks', list: nums.map(([, x, z]) => [x, z - 0.12, 0.12, 0.12, 2.9]), mat: 'metal', hp: 3 },
       { k: 'blocks', list: nums.map(([, x, z]) => [x, z - 0.06, 1.1, 0.04, 1.1, 1.75]), mat: 'dark', hp: 3 },
       { k: 'stencils', list: marks },
