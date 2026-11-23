@@ -9,6 +9,7 @@
 mod js;
 mod canvas2d;
 mod page;
+mod gpu;
 
 use cscore::render;
 #[cfg(feature = "dlss")]
@@ -51,6 +52,11 @@ struct App {
     /// is what keeps frames even.
     pace: Option<std::time::Duration>,
     next_deadline: Option<Instant>,
+    /// A scripted run (--seconds, --keys or --clicks given, or CORE_NO_LOCK set): the person at this PC is working while it runs
+    /// (over Moonlight, remotely), so it never takes their mouse or their focus. Its window opens without activating, under every
+    /// other window (pictures of it still come through PrintWindow), and the game's pointer lock is only reported to the game, never
+    /// done to the real cursor. A run without these, played by a person, locks as ever.
+    hands_off: bool,
 }
 
 /// What the screen offers for HDR, read at start.
@@ -70,9 +76,10 @@ impl App {
     fn init(&mut self, event_loop: &ActiveEventLoop) {
         let width: u32 = arg(&self.args, "width").and_then(|v| v.parse().ok()).unwrap_or(1920);
         let height: u32 = arg(&self.args, "height").and_then(|v| v.parse().ok()).unwrap_or(1080);
-        let attrs = Window::default_attributes()
+        let mut attrs = Window::default_attributes()
             .with_title("Proof 1 · our core (wgpu)")
             .with_inner_size(winit::dpi::PhysicalSize::new(width, height));
+        if self.hands_off { attrs = attrs.with_active(false).with_window_level(winit::window::WindowLevel::AlwaysOnBottom); }
         let window = Arc::new(event_loop.create_window(attrs).expect("window"));
 
         let backends = match arg(&self.args, "backend") {
@@ -104,7 +111,9 @@ impl App {
         let mut limits = if rt { wgpu::Limits::default().using_minimum_supported_acceleration_structure_values() } else { wgpu::Limits::default() };
         // the lit pass with a denoiser's guide buffers writes 38 bytes a pixel, more than WebGPU's portable 32: take what the GPU allows
         limits.max_color_attachment_bytes_per_sample = limits.max_color_attachment_bytes_per_sample.max(adapter.limits().max_color_attachment_bytes_per_sample);
-        let wanted = wgpu::Features::TIMESTAMP_QUERY | if rt { wgpu::Features::EXPERIMENTAL_RAY_QUERY } else { wgpu::Features::empty() };
+        // (and what a page's own WebGPU asks for when the GPU has it: src/gpu.rs, three.js's renderer on a canvas of the page's)
+        let page_gpu = wgpu::Features::FLOAT32_FILTERABLE | wgpu::Features::DEPTH32FLOAT_STENCIL8 | wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::RG11B10UFLOAT_RENDERABLE | wgpu::Features::INDIRECT_FIRST_INSTANCE;
+        let wanted = wgpu::Features::TIMESTAMP_QUERY | page_gpu | if rt { wgpu::Features::EXPERIMENTAL_RAY_QUERY } else { wgpu::Features::empty() };
         let device_desc = wgpu::DeviceDescriptor {
             label: Some("core"), required_features: adapter.features() & wanted, required_limits: limits.clone(),
             // SAFETY: wgpu's experimental ray queries; the renderer uses them only through the documented ray-query API
@@ -223,6 +232,8 @@ impl App {
 
     fn set_lock(&self, on: bool) {
         let (Some(window), Some(host)) = (self.window.as_ref(), self.host.as_ref()) else { return };
+        // (a scripted run: the game hears it has the pointer, the person's cursor is left alone)
+        if self.hands_off { host.borrow_mut().input.locked = on; return; }
         let locked = on && (window.set_cursor_grab(CursorGrabMode::Locked).is_ok() || window.set_cursor_grab(CursorGrabMode::Confined).is_ok());
         if !locked { let _ = window.set_cursor_grab(CursorGrabMode::None); }
         window.set_cursor_visible(!locked);
@@ -482,7 +493,8 @@ fn main() {
     let event_loop = EventLoop::new().expect("event loop");
     event_loop.set_control_flow(ControlFlow::Poll);
     let pace = arg(&args, "fps").and_then(|v| v.parse::<f64>().ok()).filter(|f| *f > 0.0).map(|f| std::time::Duration::from_secs_f64(1.0 / f));
-    let mut app = App { entry: PathBuf::from(entry), args, window: None, gpu: None, js: None, host: None, gilrs: None, failed: false, pace, next_deadline: None };
+    let hands_off = std::env::var_os("CORE_NO_LOCK").is_some() || args.iter().any(|a| a.starts_with("--seconds=") || a.starts_with("--keys=") || a.starts_with("--clicks=") || a == "--hands-off");
+    let mut app = App { entry: PathBuf::from(entry), args, window: None, gpu: None, js: None, host: None, gilrs: None, failed: false, pace, next_deadline: None, hands_off };
     event_loop.run_app(&mut app).expect("run");
     std::process::exit(if app.failed { 1 } else { 0 });
 }
