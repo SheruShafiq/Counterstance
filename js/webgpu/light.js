@@ -42,7 +42,10 @@ import { Surface } from './surface.js';
 export const Light = {
   ENV: {
     // spotLux: lux where a fixture's beam lands; washLux: lux under a coloured wash; glowLux: lux at a glow's reach; signLux: a sign's
-    // light per square metre of sign, in candela; ambient: the light that bounces about a room, in lux (until real bounce light)
+    // light per square metre of sign, in candela; ambient: the light that bounces about a room, in lux (until real bounce light); fill: an
+    // outdoor place's own colours for it, from above and from below (the yard's: the sun scattered back off the dome's glass and its cable
+    // net, cool, and the concrete's bounce, warm; at 1.4 lux in the old town's purple its shadows were holes, the user, 2026-11-23: "the
+    // lighting is mostly shadows, it's just a sad look")
     // stripCd: a lit strip's light per metre of strip, in candela; haze: how much of the camera's white the distance fog glows at;
     // air: how thick the place's haze is (0: clear air; a club's haze machine, about 0.08), airH: how high it fills; airGlow: how much
     // of the room's average light the haze shows everywhere (the rest of its light is where beams pass)
@@ -54,7 +57,7 @@ export const Light = {
     // chapel faces south down +z, the Long Streets run south down -z), so the bearing is each place's own. No air glow outside: too thin
     chapel: { indoor: false, ev: 3.4, ambient: 0.35, spotLux: 40, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, -4], probeK: 0.6, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [-0.7, 0.7], 14], stars: true },
     // the Riggers' Yard at the dome's north foot (js/plans/yard.js): the same Pluto daylight through the glass, the Sun low in the south-west
-    yard: { indoor: false, ev: 3.2, ambient: 1.4, spotLux: 150, washLux: 6, glowLux: 9, signLux: 2, stripCd: 5, haze: 0.03, air: 0.02, airGlow: 0.08, airH: 40, shadows: 6, probe: [0, 4, 0], probeK: 0.9, detail: true, surface: { pave: [0.8, 0], stone: [0.85, 0], cream: [0.8, 0], concrete: [0.85, 0], plate: [0.7, 0.05], yellow: [0.5, 0.1], teal: [0.5, 0.1], hazard: [0.6, 0.05], bands: [0.55, 0.1] }, sun: [55, [-0.7, 0.7], 12], stars: true }, // (more floodlight, a breath of haze to carry it, surfaces with material: the user, 2026-11-23, "the lighting is mostly shadows, it's just a sad look")
+    yard: { indoor: false, ev: 3.2, ambient: 9, fill: ['#9aa6b4', '#8a847a'], spotLux: 150, washLux: 6, glowLux: 9, signLux: 2, stripCd: 5, haze: 0.03, air: 0.02, airGlow: 0.08, airH: 40, shadows: 6, probe: [0, 4, 0], probeK: 0.9, detail: true, surface: { pave: [0.8, 0], stone: [0.85, 0], cream: [0.8, 0], concrete: [0.85, 0], plate: [0.7, 0.05], yellow: [0.5, 0.1], teal: [0.5, 0.1], hazard: [0.6, 0.05], bands: [0.55, 0.1] }, sun: [55, [-0.7, 0.7], 12], stars: true }, // (more floodlight, a breath of haze to carry it, surfaces with material: the user, 2026-11-23, "the lighting is mostly shadows, it's just a sad look")
     approach: { indoor: false, ev: 3.2, ambient: 0.3, spotLux: 45, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, 200], probeK: 0.5, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [0.7, -0.7], 14], stars: true },
   },
   ev: 2, env: null, lights: [], HAZE_LAYER: Air.LAYER,
@@ -115,7 +118,7 @@ export const Light = {
       if (!(it.o.isHemisphereLight || it.o.isDirectionalLight) || !R.scene) continue;
       if (it.wgpuBase === undefined) { it.wgpuBase = it.base; if (it.o.isHemisphereLight) it.wgpuCols = [it.o.color.clone(), it.o.groundColor.clone()]; }
       it.base = it.o.isHemisphereLight ? env.ambient : env.indoor || env.sun ? 0 : it.wgpuBase; // (a place with a real sun has no other)
-      if (it.o.isHemisphereLight) { if (env.indoor) { it.o.color.copy(unit(new THREE.Color(lk.fill[0]))); it.o.groundColor.copy(unit(new THREE.Color(lk.fill[1]))).multiplyScalar(0.35); } else { it.o.color.copy(it.wgpuCols[0]); it.o.groundColor.copy(it.wgpuCols[1]); } }
+      if (it.o.isHemisphereLight) { if (env.indoor) { it.o.color.copy(unit(new THREE.Color(lk.fill[0]))); it.o.groundColor.copy(unit(new THREE.Color(lk.fill[1]))).multiplyScalar(0.35); } else if (env.fill) { it.o.color.set(env.fill[0]); it.o.groundColor.set(env.fill[1]); } else { it.o.color.copy(it.wgpuCols[0]); it.o.groundColor.copy(it.wgpuCols[1]); } }
     }
     for (const e of this.lights) e.base = e.light.intensity;
     Lit.k = -1; Lit.apply(typeof FX !== 'undefined' ? FX.lit : 1);
