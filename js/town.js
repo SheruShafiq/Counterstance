@@ -7,7 +7,7 @@
 const PLANNED_PLACES = typeof location !== 'undefined' && /[?&](gpu|places)=1/.test(location.search);
 const TownStructure = {
   nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0, fxAt: -1, fxLeft: 0, soundAt: {}, fallBudget: 0,
-  get active() { return World.layout && World.layout.kind === 'campaign'; },
+  get active() { return World.layout && (World.layout.kind === 'campaign' || !!World.layout.planned); }, // (a planned place too, the Riggers' Yard: its pieces break, 2026-11-23, the user: "none of our envoirnment destruction work works with it anymore")
   clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; this.fxAt=-1; this.soundAt={}; },
   add(row, mat, shape, solid, opts = {}) {
     // Visual panel joints are not cracks a body's centre can fall through.

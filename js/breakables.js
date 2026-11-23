@@ -273,7 +273,7 @@ const Destruct = {
     if (!gone) return false;
     this.settle(b, x, y, z);
     const col = D.mat.uniforms && D.mat.uniforms.uColor ? '#' + D.mat.uniforms.uColor.value.getHexString() : D.mat.color ? '#' + D.mat.color.getHexString() : '#2a2030';
-    FX.dust(x, y, z, Math.min(30, 6 + gone * 2), { speed: 5, size: [0.5, 1.2], up: 1.5, color: '#6a5c6a' });
+    FX.dust(x, y, z, Math.min(30, 6 + gone * 2), { speed: 5, size: [0.5, 1.2], up: 1.5, color: FX.matterOfColour(col).dust }); // (the wall's own stuff, ground fine)
     FX.chips(x, y, z, { dir: [0, 1, 0], n: 8 + gone, speed: [4, 12], spread: 1.4, size: [0.06, 0.16] });
     Sound.say('wallBreak', { pan: panOf(x, z), n: gone }); Cam.addTrauma(Math.min(0.5, 0.1 + gone * 0.03));
     return true;
@@ -282,7 +282,7 @@ const Destruct = {
     const D = b.dest; c.alive = false; c.box.off = true; // (off: a wall's scar on it goes too, Impact.update)
     const bi = World.boxes.indexOf(c.box); if (bi >= 0) World.boxes.splice(bi, 1);
     _bkM.makeScale(0, 0, 0); D.inst.setMatrixAt(c.idx, _bkM); D.inst.instanceMatrix.needsUpdate = true;
-    const col = D.kind === 'plank' ? '#3a2a36' : '#2c2232';
+    const col = FX.matterOfColour(D.mat.uniforms && D.mat.uniforms.uColor ? '#' + D.mat.uniforms.uColor.value.getHexString() : D.mat.color ? '#' + D.mat.color.getHexString() : D.kind === 'plank' ? '#3a2a36' : '#2c2232').chips[Math.floor(Math.random() * 4)]; // (the wall's own colour)
     const dx = c.x - x, dy = c.y - y, dz = c.z - z, L = Math.hypot(dx, dy, dz) || 1, sp = blown ? rand(4, 11) : rand(0, 1.5);
     const n = blown ? 2 : 1; // a blown block breaks in two; a falling one comes down whole
     for (let q = 0; q < n; q++) Breakables.spawnChunk(c.x + rand(-0.2, 0.2), c.y + rand(-0.2, 0.2), c.z + rand(-0.2, 0.2), dx / L * sp + rand(-1.5, 1.5), (blown ? dy / L * sp + rand(2, 5) : 0), dz / L * sp + rand(-1.5, 1.5), D.cw / n * rand(0.7, 1), D.ch * rand(0.6, 0.95), D.cd * rand(0.7, 1), col);
@@ -301,14 +301,14 @@ const Destruct = {
   crater(x, y, z, R, send = true) {
     if (TownStructure.active) return TownStructure.hit(x, y - 0.25, z, R, 7, send);
     if (!Settings.get('breakables') || R < 0.8) return;
-    const gy = World.groundAt(x, z, y + 1), Y = Number.isFinite(gy) ? gy : y, meshes = [];
+    const gy = World.groundAt(x, z, y + 1), Y = Number.isFinite(gy) ? gy : y, meshes = [], M = FX.matter(x, Y, z), cols = M ? M.chips.slice(0, 3) : ['#2c2232', '#3a2a36', '#241a26']; // (the ground's own stuff)
     // the bowl, the scorch and the cracks are the impact system's scar now (CS-239: the caller's Impact.hit); the crater is its rubble
     // the rim: slabs of roof torn up and leaning outward, all the way round (rubble that's already at rest)
     const n = Math.round(10 + R * 7);
     for (let i = 0; i < n; i++) { const a = i / n * TAU + rand(-0.12, 0.12), rr = R * rand(0.75, 1.05), s = rand(0.3, 0.6) * Math.min(3.2, 0.6 + R * 0.32);
-      Breakables.spawnChunk(x + Math.cos(a) * rr, Y + s * 0.3, z + Math.sin(a) * rr, 0, 0, 0, s * rand(0.8, 1.6), s * rand(0.3, 0.6), s * rand(0.6, 1.2), pick(['#2c2232', '#3a2a36', '#241a26']), true, a); }
+      Breakables.spawnChunk(x + Math.cos(a) * rr, Y + s * 0.3, z + Math.sin(a) * rr, 0, 0, 0, s * rand(0.8, 1.6), s * rand(0.3, 0.6), s * rand(0.6, 1.2), pick(cols), true, a); }
     // and some thrown far, still coming down
-    for (let i = 0; i < Math.round(R * 4); i++) { const a = rand(0, TAU), sp = rand(5, 9 + R); Breakables.spawnChunk(x + Math.cos(a) * R * 0.5, Y + 0.3, z + Math.sin(a) * R * 0.5, Math.cos(a) * sp, rand(5, 11), Math.sin(a) * sp, rand(0.15, 0.4), rand(0.08, 0.2), rand(0.15, 0.35), pick(['#2c2232', '#3a2a36'])); }
+    for (let i = 0; i < Math.round(R * 4); i++) { const a = rand(0, TAU), sp = rand(5, 9 + R); Breakables.spawnChunk(x + Math.cos(a) * R * 0.5, Y + 0.3, z + Math.sin(a) * R * 0.5, Math.cos(a) * sp, rand(5, 11), Math.sin(a) * sp, rand(0.15, 0.4), rand(0.08, 0.2), rand(0.15, 0.35), pick(cols)); }
     for (let i = 0; i < Math.round(R * 6); i++) FX.ember(x + rand(-R, R) * 0.6, Y + 0.1, z + rand(-R, R) * 0.6, { vy: rand(0.4, 1.5), life: rand(2, 5), color: pick(['#ff8a2a', '#ff5a2a', '#ffb070']) });
     this.craters.push({ x, y: Y, z, R, meshes });
     if (send) Net.send('ev', { t: 'crt', x: r3(x), y: r3(Y), z: r3(z), R: r3(R) });

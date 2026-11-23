@@ -289,11 +289,11 @@ const FX = {
   // Wherever a move meets the world: landings, wall kicks off the face, a dash pushing off, a slide, a skid, a body slammed down.
   // The matter a blow throws up is the surface's own (2026-11-23, World.surfaceAt): its chips that colour and a shade either side, its dust
   // the same paled and greyed, as ground stone is; where the place doesn't say, the club's stone as before
-  matter(x, y, z) {
-    const c = World.surfaceAt ? World.surfaceAt(x, y, z) : null; if (!c) return null;
-    if (this.matterOf && this.matterOf.c === c) return this.matterOf;
+  matter(x, y, z) { const c = World.surfaceAt ? World.surfaceAt(x, y, z) : null; return c ? this.matterOfColour(c) : null; },
+  matterOfColour(c) { // (a colour's matter: its chips, a shade either side, and its dust)
+    const seen = this.matters || (this.matters = new Map()); if (seen.has(c)) return seen.get(c);
     const b = new THREE.Color(c), hex = (k, g = 0) => { const o = b.clone().multiplyScalar(k); const l = (o.r + o.g + o.b) / 3; o.lerp(new THREE.Color(l, l, l), g); return '#' + o.getHexString(); };
-    return (this.matterOf = { c, chips: [hex(1), hex(1.2, 0.1), hex(0.8), hex(0.92)], dust: hex(1.15, 0.45), dark: hex(0.62, 0.3) });
+    const m = { c, chips: [hex(1), hex(1.2, 0.1), hex(0.8), hex(0.92)], dust: hex(1.15, 0.45), dark: hex(0.62, 0.3) }; seen.set(c, m); return m;
   },
   chips(x, y, z, { dir = [0, 1, 0], n = 6, speed = [3, 8], spread = 0.7, size = [0.03, 0.09], hot = 0.1, streak = 0.5 } = {}) {
     n = Math.round(n * Math.min(1.5, Settings.get('decals') + 0.25)); if (n <= 0) return;
