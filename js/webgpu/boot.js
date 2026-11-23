@@ -15,6 +15,7 @@ import { Effects } from './fx.js';
 import { Screen } from './screen.js';
 import { Fall } from './fall.js';
 import { Scars } from './scars.js';
+import { CrowdGPU } from './crowd.js';
 import { TitleGPU } from './title.js';
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
@@ -129,7 +130,7 @@ export const WGPU = {
     const nf = R.renderer._nodes && R.renderer._nodes.nodeFrame; if (nf && nf.frameId === this.lastFrameId) { nf.update(); R.renderer.info.frame = nf.frameId; } if (nf) this.lastFrameId = nf.frameId;
     Light.frame(R, this);
     this.glow.strength.value = R.bloom.enabled ? R.bloom.strength : 0;
-    Effects.frame(R); Screen.frame(R, this);
+    Effects.frame(R); Screen.frame(R, this); CrowdGPU.frame(R); // (a place's crowd, danced on the GPU: js/webgpu/crowd.js)
     if (this.warmDue && --this.warmDue === 0) this.warm(R, true);
     this.pipe.render();
     if (R.cutCrop) { R.cutCrop = false; R.camera.clearViewOffset(); } // (the Cut-in's punch-in is this frame's only: render.js cutFrame)
