@@ -177,7 +177,7 @@ export function ground(group, U, GR) {
 // ── the sky: black; the haze along the horizon, blue, brightest toward the Sun; the stars; the Sun; Nix and Hydra. All round the camera ──
 export function sky(group, U) {
   const THREE = window.THREE, TSL = window.TSL, { uniform, vec3, Fn, normalize, dot, max, pow, exp, sin, clamp, smoothstep, asin, positionWorld, cameraPosition } = TSL;
-  const hor = uniform(-0.2), m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, transparent: true, blending: THREE.AdditiveBlending });
+  const hor = uniform(-0.2), m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false }); // (opaque, drawn first: as a transparent it was drawn over the walls)
   m.colorNode = Fn(() => {
     const V = normalize(positionWorld.sub(cameraPosition)), e = asin(clamp(V.y, -1, 1)).sub(hor), Sd = U.sunW;
     const az = max(dot(normalize(V.xz.add(1e-6)), normalize(Sd.xz)), 0), fwd = pow(az, 6).mul(0.5).add(pow(az, 60).mul(2.5)).add(0.09);

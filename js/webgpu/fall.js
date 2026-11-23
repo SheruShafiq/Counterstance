@@ -49,7 +49,7 @@ export const Fall = {
     const S = this.S = { M, root, map, U, statics: [] };
 
     // ── the way down, in the map's frame (x east, y the height, z south) ──
-    const end = this.toMap(0.5, 9), look = this.toMap(0, -8), base = (typeof Settings !== 'undefined' && Settings.get('fov')) || 58, G = REGION.gate;
+    const st = M.f.stage, sp = st ? st.pos : [0.5, 2.2, 9], sl = st ? st.look : [0, 4.2, -8], end = this.toMap(sp[0], sp[2]), look = this.toMap(sl[0], sl[2]), lookY = sl[1], endY = sp[1], p12 = this.toMap(0, sp[2] + 85), p13 = this.toMap(0, sp[2] + 32), base = (typeof Settings !== 'undefined' && Settings.get('fov')) || 58, G = REGION.gate;
     const WAY = [
       [52000, 42000, 6000], // 30 km east of the gate, 42 km up: the limb high in the frame, the gate on the ice below it, the shore beyond
       [37000, 19000, -2400],
@@ -63,13 +63,13 @@ export const Fall = {
       [-150, 660, -330],
       [-420, 560, -480], // turning north-west down the dome's face: through the glass
       [-625, 300, -625], // diving down Pod Row's street
-      [-695, 40, -695], // pulling out over the street
-      [-737, 9, -737],
-      [end[0], 2.2, end[1]], // the two windows (the windows' own first shot, js/prologue.js)
+      [p12[0], 40, p12[1]], // pulling out over the street
+      [p13[0], 10, p13[1]],
+      [end[0], endY, end[1]], // in the street between the two windows (the windows' own first shot, js/prologue.js)
     ];
     const T = this.T, groundAt = (x, z) => (Math.hypot(x, z) < 1700 ? 0 : BASE(x, z)); let lens = null;
     S.path = CamPath({
-      points: WAY, T, hMin: 35, ahead: 1.4, look: [look[0], 4.2, look[1]], endFov: () => base - 6,
+      points: WAY, T, hMin: 35, ahead: 1.4, look: [look[0], lookY, look[1]], endFov: () => base - 6,
       height: (p) => p.y - groundAt(p.x, p.z),
       // the pace against the height: easing out of the title's still, a little quicker into the dome, braking to a stop at the windows
       rate: (t) => (0.35 + 0.65 * sstep(0, 2.6, t)) * (1 + 0.35 * sstep(T - 6.5, T - 4.2, t)) * (1 - sstep(T - 2.2, T, t)) ** 1.2,
@@ -82,7 +82,7 @@ export const Fall = {
         { at: [Plan.TOWN.dead[0] + 60, 30, Plan.TOWN.dead[1] + 10], w: (x) => 0.3 * bump(t[7] - 1.0, t[7] - 0.4, t[7] - 0.1, t[7] + 0.5)(x) }, // the sign
         { at: [0, 770, 0], w: (x) => 0.5 * bump(t[7] - 0.3, t[7] + 0.4, t[8] + 0.1, t[9])(x) }, // the Heart's crown, as we pass it
         { at: [Plan.TOWN.chapel[0], 40, Plan.TOWN.chapel[1] - 50], w: (x) => 0.22 * bump(t[9], t[9] + 0.4, t[10] + 0.1, t[10] + 0.5)(x) }, // the chapel's antennas
-        { at: [look[0], 4.2, look[1]], w: (x) => sstep(t[10] + 0.2, t[12], x) }, // the windows, from the dive on
+        { at: [look[0], lookY, look[1]], w: (x) => sstep(t[10] + 0.2, t[12], x) }, // the street's head between the windows, from the dive on
       ],
       pitchBias: (t) => 22 * deg * (1 - sstep(0, 3.2, t)), // (the opening: the limb in the frame, the title's framing let go)
       yawBias: (t, tt) => -10 * deg * bump(tt[3], tt[4], tt[6], tt[7])(t), // (the Sun brought into the frame's left over the shore)
@@ -106,7 +106,7 @@ export const Fall = {
     // what the frame needs while the fall is on: the world's own things hidden, no fog, a far camera, the plain's exposure, no room's light
     const D = M.f.dv = { ready: true, fall: true, warm: true, warm0: performance.now(), released: false, hide: [], far: R.camera.far, near: R.camera.near, fog: [World.fogDensity, World.fogDensityTarget], ev: Light.ev, crossed: new Set(), glass: false };
     const holds = (o) => { let q = M.root; while (q) { if (q === o) return true; q = q.parent; } return false; }; // (the world's group is shown again by every R.render: what is in it is hidden one by one)
-    for (const g of [R.scene, R.world]) for (const o of g ? g.children : []) if (o !== R.world && !holds(o) && o.visible) { o.visible = false; D.hide.push(o); }
+    for (const g of [R.scene, R.world]) for (const o of g ? g.children : []) if (o !== R.world && o !== R.actors && !holds(o) && o.visible) { o.visible = false; D.hide.push(o); } // (the actors stay: the mothers in their windows, js/webgpu/podrow.js)
     D.env = R.scene.environment; R.scene.environment = null;
     R.camera.far = 5.2e5; World.fogDensity = World.fogDensityTarget = 0; if (R.bg) { D.bg = R.bg.clone(); R.bg.setRGB(0, 0, 0); } Light.ev = REGION.ev;
     // (New Game: the title's Pluto is held over the game while the shaders compile, then dissolves into the fall; without it, black)
@@ -143,7 +143,7 @@ export const Fall = {
     S.region.tick(t);
     R.scene.environment = null; Light.probeDue = false; Light.probeAgain = 0; Light.ev = REGION.ev; // (no place's light probe or exposure on the fall)
     // (a place the game streams in ahead while the fall plays, the next one, is hidden too, with its lights, until the fall is over)
-    for (const g of [R.scene, R.world]) if (g) for (const o of g.children) if (o.visible && o !== R.world && !D.hidden.has(o) && !D.holds(o)) { o.visible = false; D.hide.push(o); D.hidden.add(o); }
+    for (const g of [R.scene, R.world]) if (g) for (const o of g.children) if (o.visible && o !== R.world && o !== R.actors && !D.hidden.has(o) && !D.holds(o)) { o.visible = false; D.hide.push(o); D.hidden.add(o); }
     // the camera, in the set's frame and the world's
     const [sx, sz] = this.toSet(p.x, p.z), d = s.dir, w = new THREE.Vector3(O.x + sx, O.y + alt, O.z + sz), dirW = new THREE.Vector3((d.x - d.z) * R2, d.y, (d.x + d.z) * R2);
     Cam.cine = { menu: true, k: 1e4, pos: w, look: w.clone().addScaledVector(dirW, 100), fovAdd: s.fov - ((typeof Settings !== 'undefined' && Settings.get('fov')) || 58), roll: s.roll };

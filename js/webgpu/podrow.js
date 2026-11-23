@@ -84,11 +84,11 @@ export const PodRow = {
     };
     for (const side of [-1, 1]) {
       for (let z = 330; z > -175;) {
-        const w = 6 + rnd() * 4, zc = z - w / 2; z -= w + 0.35; const n = house(side, zc, w, 17, true);
+        const w = 6 + rnd() * 4, zc = z - w / 2; z -= w + 0.35; if (Math.abs(zc - (side < 0 ? 2 : -7)) < 8.4) continue; const n = house(side, zc, w, 17, true); // (the two homes' lots: built below)
         // under it: a stall now and then (a betting stall's pink, a limb shop's cyan, a pod fitter's amber), a shrine's candle
         const u = rnd(); if (u < 0.45) { const k = Math.floor(rnd() * 3); L.stall.push([side * 19.2, 1.25, zc, 0, 0, 0, 3.4, 2.5, w * 0.62]); L.sign[k].push([side * 17.45, 2.85, zc, 0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0, w * 0.5, 0.55, 1]); }
         // the house's pipe off the main, overhead across the lane, and down into it (none over the head of the street, where the camera lands)
-        if ((zc > 46 || zc < -16) && rnd() < 0.6) { const y = 7.2 + rnd() * 1.6; L.branch.push([side * 9.2, y, zc, 0, 0, Math.PI / 2, 1, 15.6, 1]); L.drop.push([side * 1.4, (y + 3.3) / 2, zc, 0, 0, 0, 1, y - 3.3, 1]); }
+        if ((zc > 46 || zc < -46) && rnd() < 0.6) { const y = 7.2 + rnd() * 1.6; L.branch.push([side * 9.2, y, zc, 0, 0, Math.PI / 2, 1, 15.6, 1]); L.drop.push([side * 1.4, (y + 3.3) / 2, zc, 0, 0, 0, 1, y - 3.3, 1]); }
         if (zc > -30 && zc < 150 && rnd() < 0.55) lamps.push([side * 14.5, 4.2, zc, 0xffb070, 70]); // (the houses' own light on the lane)
         void n;
       }
@@ -105,14 +105,13 @@ export const PodRow = {
     put(instances(THREE, new THREE.CylinderGeometry(0.22, 0.22, 1, 10), lag, L.branch, true)); put(instances(THREE, new THREE.CylinderGeometry(0.22, 0.22, 1, 10), lag, L.drop, true));
     for (const [x, y, z, c, cd] of lamps) { const l = new THREE.PointLight(c, cd, 18, 2); l.position.set(x, y, z); G.add(l); }
 
-    // ── the heat main down the middle, on its trestles; it dives into the deck before the head of the street and rises between the two homes ──
-    { for (const sx of [-1, 1]) { add(new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 308, 24), lag), sx * 1.4, 2.6, 176, Math.PI / 2, 0, 0); add(new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.7, 12, 20, Math.PI / 2), lag), sx * 1.4, 1.7, 22.9, 0, Math.PI / 2, Math.PI); }
-      const tr = []; for (let z = 26; z < 330; z += 8) tr.push([0, 1.6, z, 0, 0, 0, 5.2, 0.35, 0.5], [-2.4, 0.9, z, 0, 0, 0, 0.3, 1.8, 0.3], [2.4, 0.9, z, 0, 0, 0, 0.3, 1.8, 0.3]);
-      put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, tr, true));
-      add(new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.3, 2.4), steel), 0, 0.15, 22); // (where it goes under: a hatch in the deck)
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 9.6, 16), lag), 0, 4.8, -9.2); // (rising between the two homes)
-      for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.6, 12), lag), sx * 0.9, 8.6, -9.2, 0, 0, Math.PI / 2);
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.25, 20), Surface.make('paint', '#8a4229', 0.5, 0.6)), 0, 5.8, -8.6, Math.PI / 2, 0, 0); } // (a valve wheel)
+    // ── the heat main down the middle, on its trestles; it goes under the deck for the crossing where the two homes face each other ──
+    { for (const [z0, z1, zd] of [[40, 330, 40], [-175, -40, -40]]) { const len = z1 - z0, zm = (z0 + z1) / 2, dir = zd > 0 ? 1 : -1;
+        for (const sx of [-1, 1]) { add(new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, len, 24), lag), sx * 1.4, 2.6, zm, Math.PI / 2, 0, 0); add(new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.7, 12, 20, Math.PI / 2), lag), sx * 1.4, 1.7, zd + dir * 0.9, 0, dir > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI); }
+        add(new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.3, 2.4), steel), 0, 0.15, zd); } // (where it goes under: a hatch in the deck)
+      const tr = []; for (let z = 44; z < 330; z += 8) tr.push([0, 1.6, z, 0, 0, 0, 5.2, 0.35, 0.5], [-2.4, 0.9, z, 0, 0, 0, 0.3, 1.8, 0.3], [2.4, 0.9, z, 0, 0, 0, 0.3, 1.8, 0.3]);
+      for (let z = -44; z > -175; z -= 8) tr.push([0, 1.6, z, 0, 0, 0, 5.2, 0.35, 0.5], [-2.4, 0.9, z, 0, 0, 0, 0.3, 1.8, 0.3], [2.4, 0.9, z, 0, 0, 0, 0.3, 1.8, 0.3]);
+      put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, tr, true)); }
 
     // ── the trellis arches across the street every 24 m: lamps on them (one a light), washing on lines between ──
     { const seg = [], bulbs = [], wash = [[], [], []];
@@ -126,31 +125,61 @@ export const PodRow = {
       put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, seg, true)); put(instances(THREE, new THREE.SphereGeometry(0.28, 12, 8), lit('#ffd2a0', 700), bulbs));
       ['#5aa8b8', '#d9cbb0', '#c0446e'].forEach((c, k) => put(instances(THREE, plane, new THREE.MeshLambertNodeMaterial({ color: c, side: THREE.DoubleSide }), wash[k]))); }
 
-    // ── the two homes at the head of the street: two narrow houses on legs, the main rising between them; on each one's first floor the
-    // mother's round window, the curtain lit from inside, her shadow on it (its colour the memory's to set) ──
-    for (const sx of [-1, 1]) {
-      const x0 = sx * 4.1, tone = sx < 0 ? '#7a3b26' : '#8a4229', m = merger(), zf = -6.6; // (zf: the front face)
-      m.add(rbox(THREE, 7.0, 3.2, 7, 0.55), x0, 4.8, zf - 3.5); m.add(rbox(THREE, 7.0, 3.2, 7, 0.55), x0, 8.05, zf - 3.6); m.add(rbox(THREE, 5.6, 2.8, 6, 0.5), x0 - sx * 0.5, 11.1, zf - 3.9);
-      G.add(m.mesh(THREE, Surface.make('concrete', tone, 0.8, 0)));
-      add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 6.4, 7.0), Surface.make('concrete', '#d9cbb0', 0.85, 0)), sx * 7.45, 6.45, zf - 3.5); // (the outer wall's foam cladding)
-      for (const lx of [x0 - 3.1, x0 + 3.1]) for (const lz of [zf - 0.5, zf - 6.5]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 3.2, 10), carbon), lx, 1.6, lz);
-      // the window: the curtain lit from inside, its frame, a warm hair of light round it
-      const cm = new THREE.MeshBasicMaterial({ map: Descent.curtain(sx), color: new THREE.Color(0.42, 0.42, 0.42) }), win = add(new THREE.Mesh(new THREE.CircleGeometry(1.0, 48), cm), x0 + sx * 0.1, 4.6, -6.2, 0, 0, 0, false);
-      add(new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.12, 10, 48), steel), x0 + sx * 0.1, 4.6, -6.15); add(new THREE.Mesh(new THREE.TorusGeometry(0.97, 0.018, 6, 48), lit('#ffc890', 30)), x0 + sx * 0.1, 4.6, -6.12, 0, 0, 0, false);
-      f[sx < 0 ? 'winL' : 'winR'] = win;
-      const glow = glowSprite('#ffb65c', 5, 0.35); glow.position.set(x0 + sx * 0.1, 4.6, -5.9); G.add(glow); f[sx < 0 ? 'glowL' : 'glowR'] = glow;
-      const beat = glowSprite('#ffa040', 0.7, 0.8); beat.position.set(x0 + sx * 0.1 + (sx < 0 ? 0.18 : -0.18), 4.25, -6.0); G.add(beat); f[sx < 0 ? 'beatL' : 'beatR'] = beat;
-      const wl = new THREE.PointLight(0xffb070, 40, 16, 2); wl.position.set(x0, 4.6, -4.8); G.add(wl); f[sx < 0 ? 'winLightL' : 'winLightR'] = wl;
-      // the floor above: a lantern band and a grow window; the attic's porthole; the gallery and the outside stair on the outer side
-      add(new THREE.Mesh(plane, lit('#ffb35c', 8)), x0 - sx * 0.4, 8.2, zf + 0.03, 0, 0, 0, false); G.children[G.children.length - 1].scale.set(4.6, 1.0, 1);
-      add(new THREE.Mesh(plane, lit('#e2479e', 6)), x0 + sx * 2.2, 7.3, zf + 0.03, 0, 0, 0, false); G.children[G.children.length - 1].scale.set(1.5, 0.7, 1);
-      add(new THREE.Mesh(disc, sx < 0 ? lit('#ffd9a8', 14) : Surface.make('metal', '#0b0d12', 0.15, 0.2)), x0 - sx * 0.6, 11.0, zf - 0.85, 0, 0, 0, false); G.children[G.children.length - 1].scale.setScalar(0.45);
-      add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 7.2), carbon), sx * 8.3, 6.4, zf - 3.5); add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 7.2), steel), sx * 8.95, 7.4, zf - 3.5);
-      for (let i = 0; i < 11; i++) add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.34), carbon), sx * 8.3, 0.3 + i * 0.58, zf + 4.6 - i * 0.42); // (its steps, up the outside to the gallery)
-      // under it: the porch lamp, and under hers a shrine: a niche with a candle's light
-      add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), lit('#ffd9a0', 900)), x0, 3.0, zf - 0.6, 0, 0, 0, false);
-      const porch = new THREE.PointLight(0xffc488, 30, 9, 2); porch.position.set(x0, 2.8, zf - 0.4); G.add(porch);
-      if (sx > 0) { add(new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.3, 0.6), Surface.make('paint', '#2a1c16', 0.7, 0)), x0 + 1.6, 0.9, zf - 2.2); add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), lit('#ffb35c', 1200)), x0 + 1.6, 0.95, zf - 1.88, 0, 0, 0, false); const c = new THREE.PointLight(0xffa050, 6, 4, 2); c.position.set(x0 + 1.6, 1.0, zf - 1.7); G.add(c); }
+    // ── the two homes: neighbours across the street from each other, his mother's on the left on its first floor, hers on the right on its
+    // second, a few lots up. Each mother stands at her round window in her lamp's light, her pod on her belly beating, looking across the
+    // street at the other's lit window; a sheer curtain half drawn, a crib waiting, a shelf, a grow lamp. The camera stands in the street
+    // between them (the crossing where the main goes under), and the choice turns it toward one window and pushes in (js/prologue.js) ──
+    this.moms = [];
+    const HOMES = [{ s: -1, zc: 2, w: 8, fi: 0, fam: 'clyde' }, { s: 1, zc: -7, w: 8, fi: 1, fam: 'vee' }];
+    f.stage = { pos: [0.6, 2.0, 24], look: [-2.0, 6.2, -6], win: [] };
+    for (const { s, zc, w, fi, fam } of HOMES) {
+      const tone = s < 0 ? '#7a3b26' : '#8a4229', wall = Surface.make('concrete', tone, 0.8, 0), m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
+      const at = (a, y, b) => [s * (17 + a), y, zc + b], ry = s < 0 ? Math.PI / 2 : -Math.PI / 2; // (a: in from the street face, b: along the street)
+      for (let i = 0; i < n; i++) if (i !== fi) { const yy = 3.2 + i * 3.25, st = i >= 2 ? (i - 1) * 0.9 : 0; m.add(rbox(THREE, depth - st, 3.15, w, 0.45), s * (17 + st + (depth - st) / 2), yy + 1.6, zc); }
+      G.add(m.mesh(THREE, wall));
+      for (const a of [0.3, depth / 2, depth - 0.3]) for (const b of [-w / 2 + 0.4, w / 2 - 0.4]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 3.2, 10), carbon), ...at(a, 1.6, b));
+      // the room: floor, ceiling, back and side walls, and its street face a cast panel with the round window through it
+      const inner = Surface.make('paint', s < 0 ? '#b89a7a' : '#c9a98a', 0.8, 0), xs = (a) => s * (17 + a);
+      add(new THREE.Mesh(new THREE.BoxGeometry(depth, 0.3, w), wall), xs(depth / 2), y0 + 0.05, zc); add(new THREE.Mesh(new THREE.BoxGeometry(depth, 0.3, w), wall), xs(depth / 2), y0 + 3.2, zc);
+      for (const b of [-w / 2 + 0.15, w / 2 - 0.15]) add(new THREE.Mesh(new THREE.BoxGeometry(depth, 3.2, 0.3), wall), xs(depth / 2), yw, zc + b);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, w), inner), xs(depth - 0.15), yw, zc);
+      { const sh = new THREE.Shape(), w2 = w / 2, h2 = 1.6, r = 0.5; sh.moveTo(-w2 + r, -h2); sh.lineTo(w2 - r, -h2); sh.quadraticCurveTo(w2, -h2, w2, -h2 + r); sh.lineTo(w2, h2 - r); sh.quadraticCurveTo(w2, h2, w2 - r, h2); sh.lineTo(-w2 + r, h2); sh.quadraticCurveTo(-w2, h2, -w2, h2 - r); sh.lineTo(-w2, -h2 + r); sh.quadraticCurveTo(-w2, -h2, -w2 + r, -h2);
+        const hole = new THREE.Path(); hole.absarc(0, 0, wr, 0, Math.PI * 2, true); sh.holes.push(hole);
+        add(new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false, curveSegments: 32 }), wall), s * 17.3, yw, zc, 0, ry, 0); }
+      const wx = s * 17, wz = zc; f.stage.win.push({ at: [wx, yw, wz], push: [wx - s * 1.6, yw - 0.1, wz + 0.4], look: [wx + s * 3, yw - 0.2, wz - 0.4] });
+      // inside: the crib, a shelf of things, a grow box, the lamp over her
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 1.6), Surface.make('paint', '#d9cbb0', 0.7, 0)), ...at(5.6, y0 + 0.5, 2.0));
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 2.2), carbon), ...at(depth - 0.5, y0 + 2.2, -1.0));
+      for (let i = 0; i < 5; i++) add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3 + (i % 3) * 0.08, 0.18 + (i % 2) * 0.1), Surface.make('paint', ['#6a8c8a', '#c06a4a', '#d9cbb0', '#3a4a6a', '#a89060'][i], 0.7, 0)), ...at(depth - 0.5, y0 + 2.42, -1.8 + i * 0.36));
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.8), Surface.make('paint', '#2a2c33', 0.6, 0.2)), ...at(4.2, y0 + 0.4, -3.0)); add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.7), lit('#e2479e', 10)), ...at(4.2, y0 + 1.2, -3.0));
+      for (let i = 0; i < 5; i++) add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshLambertNodeMaterial({ color: '#4a7a3a' })), ...at(4.1 + (i % 2) * 0.12, y0 + 0.75, -3.25 + i * 0.13));
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 0.3, 16, 1, true), lit('#ffd2a0', 26)), ...at(2.6, y0 + 2.75, 0.6)); add(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.45, 4), carbon), ...at(2.6, y0 + 3.05, 0.6));
+      const lamp = new THREE.PointLight(0xffb878, 26, 9, 2); lamp.position.set(...at(2.6, y0 + 2.5, 0.6)); G.add(lamp);
+      const fill = new THREE.PointLight(0xffc898, 22, 6, 2); fill.position.set(...at(0.5, y0 + 1.6, 0.3)); G.add(fill); // (the window side, so her front reads)
+      // the curtain: sheer cloth drawn over the window's up-street half, lit from the room; its brightness the windows' memory sets
+      const cc = document.createElement('canvas'); cc.width = 256; cc.height = 256; const cg = cc.getContext('2d'); cg.fillStyle = '#fff4e2'; cg.fillRect(0, 0, 256, 256);
+      for (let x = 0; x < 256; x += 4) { const k = 0.5 + 0.5 * Math.sin(x * 0.11) * Math.sin(x * 0.027 + 1.3); cg.fillStyle = 'rgba(150,90,40,' + (0.06 + 0.16 * k).toFixed(3) + ')'; cg.fillRect(x, 0, 2, 256); }
+      const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace;
+      const cm = new THREE.MeshBasicMaterial({ map: ct, color: new THREE.Color(0.42, 0.42, 0.42), transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
+      const win = add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.5), cm), ...at(0.45, yw, -0.8), 0, ry, 0, false); f[s < 0 ? 'winL' : 'winR'] = win;
+      add(new THREE.Mesh(new THREE.TorusGeometry(wr + 0.04, 0.11, 10, 56), steel), ...at(-0.02, yw, 0), 0, ry, 0); add(new THREE.Mesh(new THREE.TorusGeometry(wr - 0.06, 0.016, 6, 56), lit('#ffc890', 26)), ...at(-0.04, yw, 0), 0, ry, 0, false);
+      const glow = glowSprite('#ffb65c', 4, 0.25); glow.position.set(...at(-0.5, yw, 0)); G.add(glow); f[s < 0 ? 'glowL' : 'glowR'] = glow;
+      const wl = new THREE.PointLight(0xffb070, 40, 16, 2); wl.position.set(...at(-1.4, yw, 0)); G.add(wl); f[s < 0 ? 'winLightL' : 'winLightR'] = wl;
+      // the mother: a step in from the window, looking out across the street to the other's window
+      const O = M.O, other = HOMES.find((h) => h.s !== s), ox = other.s * 17, oz = other.zc, mx = s * 18.3, mz = zc + 0.45, yaw = Math.atan2(ox - mx, oz - mz) * 0.75 + (s < 0 ? Math.PI / 2 : -Math.PI / 2) * 0.25;
+      const mom = Prologue.extra(M, fam + '.mom', { x: O.x + mx, y: O.y + y0 + 0.2, z: O.z + mz, yaw, rim: s < 0 ? '#ffd9c0' : '#ffc8d0' });
+      const P = PD({ lean: -6, hdP: 10, rR: 0.2, aR: 12, yR: -0.3, rL: 0.22, aL: -8, yL: -0.12 }), ph = s < 0 ? 0 : 1.7;
+      mom.anim.setProc((e, out) => { copyPose(P, out); out.lean += Math.sin(e.time * 0.7 + ph) * 0.03; out.hdP += Math.sin(e.time * 0.45 + ph) * 0.06; return out; }, 0.001);
+      // her pod: a smooth shell on her belly, a seam of light round its hatch beating with the baby's heart
+      const pod = new THREE.Group(), shell = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), Surface.make('paint', '#2a2630', 0.35, 0.3)); shell.scale.set(0.2, 0.19, 0.15); pod.add(shell);
+      const seam = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.01, 6, 32), lit('#ffb060', 40)); seam.position.z = 0.13; pod.add(seam); G.add(pod);
+      const beat = glowSprite('#ffa040', 0.5, 0.8); G.add(beat); f[s < 0 ? 'beatL' : 'beatR'] = beat;
+      mom.farAt = 1e4; // (never the far tier's stand-in: the shot is about her, js/cast.js CastFar)
+      mom.update(0); this.moms.push({ mom, pod, beat, seam, floats: PodRow.floats(mom) }); // (her body built now, and made drawable before its first frame)
+      // under it: the porch lamp; under hers a shrine, a niche with a candle's light
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), lit('#ffd9a0', 900)), ...at(0.6, 3.0, 1.5), 0, 0, 0, false);
+      const porch = new THREE.PointLight(0xffc488, 30, 9, 2); porch.position.set(...at(0.4, 2.8, 1.5)); G.add(porch);
+      if (s > 0) { add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 1.0), Surface.make('paint', '#2a1c16', 0.7, 0)), ...at(1.4, 0.9, -2.0)); add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), lit('#ffb35c', 1200)), ...at(1.08, 0.95, -2.0), 0, 0, 0, false); const c = new THREE.PointLight(0xffa050, 6, 4, 2); c.position.set(...at(0.8, 1.0, -2.0)); G.add(c); }
     }
 
     // ── the air under the glass: motes adrift in the light, steam off the main's joints ──
@@ -160,12 +189,23 @@ export const PodRow = {
       this.U = { time: TSL.uniform(0), cam: TSL.uniform(new THREE.Vector3()), pxK: TSL.uniform(0.001), g: TSL.uniform(0) }; const mesh = S.build(this.U); mesh.renderOrder = 30; G.add(mesh); }
   },
 
+  // a cast body's finish is one 8-bit number a vertex, a vertex format WebGPU doesn't take: given to it as floats, on a geometry of its own
+  // (a new one, so nothing drawn before keeps the old layout). The figures' carrying-across, js/webgpu/figure.js, is the place for this for
+  // every body; until then, the mothers'
+  floats(who) { let done = false; who.fig.group.traverse((o) => { const a = o.geometry && o.geometry.attributes.aFinish; if (a && a.array instanceof Uint8Array) { const g = o.geometry.clone(); g.setAttribute('aFinish', new window.THREE.Float32BufferAttribute(Float32Array.from(a.array, (v) => v / 255), 1)); o.geometry = g; done = true; } }); return done; },
+
   // each frame of the windows' memory (and the fall's end): the pods' beat behind the curtains, the windows' light on the street as bright
   // as the window the memory has lit, the air's clock
   tick(M, t) {
     const f = M.f;
     for (const k of ['beatL', 'beatR']) { const b = f[k]; if (!b) continue; const ph = (t * (k === 'beatL' ? 1.08 : 1.15)) % 1, p = Math.exp(-ph * 9) + 0.6 * Math.exp(-Math.max(0, ph - 0.18) * 11) * (ph > 0.18 ? 1 : 0); b.material.opacity = 0.35 + 0.6 * p; }
     for (const [w, l] of [['winL', 'winLightL'], ['winR', 'winLightR']]) if (f[w] && f[l]) f[l].intensity = 95 * f[w].material.color.r;
+    // each mother's pod rides her belly (its frame from her torso: up her spine, out of her front), its seam and glow on the heart's beat
+    for (const it of this.moms || []) { const { mom, pod, beat, seam } = it;
+      if (!it.floats) it.floats = PodRow.floats(mom); // (once her body is built)
+      const J = mom.J; if (!J || !J.hip) continue; const THREE = window.THREE, Y = J.torsoUp.clone(), Z = J.cF.clone().addScaledVector(Y, -J.cF.dot(Y)).normalize(), X = new THREE.Vector3().crossVectors(Y, Z);
+      pod.position.copy(J.hip).lerp(J.neck, 0.3).addScaledVector(Z, 0.12).sub(M.O); pod.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+      beat.position.copy(pod.position).addScaledVector(Z, 0.16); seam.scale.setScalar(1 + 0.04 * beat.material.opacity); }
     const U = this.U; if (U && typeof R !== 'undefined' && R.camera) { U.time.value = t; U.cam.value.copy(R.camera.position).sub(M.O); U.pxK.value = (2 * Math.tan((R.camera.fov * Math.PI) / 360)) / Math.max(1, R.h || innerHeight); }
   },
 };

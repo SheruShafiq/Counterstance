@@ -20,11 +20,12 @@ try {
   ok(r.stats && r.stats.turn < 60, 'the view never turns faster than 60°/s (' + (r.stats && r.stats.turn) + ')');
   let times;
   if (MODE === 'beats') { const b = r.beats; times = [0.3, b[1], b[2] - 0.6, b[2] + 0.1, b[4], b[5], b[6], b[7], b[8], b[9] + 0.3, b[10], b[11], b[12], b[13], r.T - 0.05].map((x) => +x.toFixed(2)); }
+  else if (MODE === 'end') times = [16.95];
   else if (MODE.startsWith('strip')) { const n = +MODE.split(':')[1] || 16; times = Array.from({ length: n }, (_, i) => +((i / (n - 1)) * (r.T - 0.05)).toFixed(2)); }
   else times = MODE.split(',').map(Number);
   for (const t of times) {
     const shot = await H.page.evaluate(async (t) => {
-      const M = Prologue.M; M.t = t; const t0 = performance.now(); Descent.tick(M, t, 1 / 60); if (Descent.tickStreet) Descent.tickStreet(M, t);
+      const M = Prologue.M; M.t = t; const t0 = performance.now(); for (const x of M.extras) x.update(1 / 60); Descent.tick(M, t, 1 / 60); if (Descent.tickStreet) Descent.tickStreet(M, t);
       const put = () => { const c = Cam.cine, cam = R.camera; cam.position.copy(c.pos); cam.up.set(0, 1, 0); cam.lookAt(c.look); cam.rotateZ(c.roll || 0); cam.fov = Settings.get('fov') + c.fovAdd; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
       put(); R.render(); put();
       const png = await WGPU.still(R); return { png, ms: Math.round(performance.now() - t0), alt: Math.round(Cam.cine.pos.y - M.O.y) };
@@ -32,6 +33,9 @@ try {
     fs.writeFileSync(path.join(OUT, `fall-${String(t).replace('.', '_')}.png`), Buffer.from(shot.png.split(',')[1], 'base64'));
     console.log(`t ${t}: alt ${shot.alt} m, ${shot.ms} ms`);
   }
+  if (MODE === 'end') for (const sx of [-1, 1]) { // (the windows' push: close on each window, as the windows' memory frames it when one is chosen)
+    const png = await H.page.evaluate(async (sx) => { const M = Prologue.M, O = M.O, cam = R.camera; for (let i = 0; i < 30; i++) for (const x of M.extras) x.update(1 / 60); Descent.tickStreet(M, 17); const W = M.f.stage.win[sx < 0 ? 0 : 1], P = W.push, put = () => { cam.position.set(O.x + P[0], O.y + P[1], O.z + P[2]); cam.up.set(0, 1, 0); cam.lookAt(O.x + W.look[0], O.y + W.look[1], O.z + W.look[2]); cam.fov = 50; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }; put(); R.render(); put(); return WGPU.still(R); }, sx);
+    fs.writeFileSync(path.join(OUT, `fall-win${sx < 0 ? 'L' : 'R'}.png`), Buffer.from(png.split(',')[1], 'base64')); }
   const errs = [...H.errs, ...(await H.page.evaluate(() => __errs.slice(0, 6)))].filter((e) => !/plans\/yard\.js/.test(String(e)));
   ok(!errs.length, 'no errors' + (errs.length ? ': ' + JSON.stringify(errs.slice(0, 4)) : ''));
 } finally { await H.close(); }
