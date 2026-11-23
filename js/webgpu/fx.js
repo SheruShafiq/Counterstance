@@ -21,6 +21,7 @@ import { Light } from './light.js';
 
 const HOT = 3.4; // a core, in the camera's whites: well past white, so it blooms
 const HALO = 1.05; // the colour round a core
+const T_FLAME = 10; // (this renderer's own kind: a flame, hotMaterial)
 const SPARK_PX = 1.4; // a spark or a line is never drawn thinner than this many pixels (thinner breaks into dots), its light kept the same
 
 const step = (age) => Math.max(0, age); // (an age as it is: they were held on the films' 24 frames a second, which read as drawn)
@@ -85,10 +86,10 @@ export const Effects = {
     const best = [];
     for (const p of FX.list) {
       if (!p.add || p.weld || p.vx !== undefined) continue;
-      const ground = p.t === T_GROUND_RING, big = ground || p.t === T_STAR || p.t === T_RING || (p.t === T_GLOW && p.r > 0.08); if (!big) continue;
+      const ground = p.t === T_GROUND_RING, big = p.burn || ground || p.t === T_STAR || p.t === T_RING || (p.t === T_GLOW && p.r > 0.08); if (!big) continue;
       const col = typeof p.color === 'string' ? linRGB(p.color) : p.color, peak = Math.max(col[0], col[1], col[2]), a = clamp01(p.life / p.max);
       const rad = p.r0 !== undefined ? lerp(p.r0, p.r1, Ease[p.ease || 'outCubic'](1 - a)) : p.r || 0.3;
-      const w = a * Math.min(3, peak) * Math.min(ground ? 2.2 : 1.4, rad) * (ground ? 0.9 : 1);
+      const w = a * Math.min(3, peak) * Math.min(ground ? 2.2 : 1.4, rad) * (ground ? 0.9 : p.burn ? 0.6 : 1);
       if (best.length < 4 || w > best[3].w) { best.push({ p, w, ground }); best.sort((u, v) => v.w - u.w); if (best.length > 4) best.pop(); }
     }
     const L = this.lights;
@@ -149,7 +150,7 @@ function quadCorner(E) {
 // 1000 K), its light falling as it cools; the caller's colour only tints it. Everything else keeps the caller's colour.
 function hotMaterial(E) {
   const T = window.THREE, TSL = window.TSL;
-  const { attribute, uv, cameraProjectionMatrix, cameraViewMatrix, vec2, vec3, vec4, float, dot, select, Fn, If, abs, max, length, exp, pow, mix, clamp, smoothstep } = TSL;
+  const { attribute, uv, cameraProjectionMatrix, cameraViewMatrix, vec2, vec3, vec4, float, dot, select, Fn, If, abs, max, length, exp, pow, mix, clamp, smoothstep, mx_noise_float, time } = TSL;
   const iSize = attribute('iSize', 'vec2'), iCol = attribute('iCol', 'vec4'), iMisc = attribute('iMisc', 'vec3');
   const white = Light.whiteNode(), K = quadCorner(E);
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
@@ -157,8 +158,14 @@ function hotMaterial(E) {
   m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(K.wp, 1)));
   const shape = Fn(() => {
     const st = uv(), c = st.sub(0.5), r = length(c).mul(2), r2 = r.mul(r), type = iMisc.x, ay = abs(c.y).mul(2);
-    const a = float(0).toVar(), core = float(0).toVar();
-    If(type.lessThan(0.5), () => { // a glow: light in the air round a point (its core stays a point however wide the glow)
+    const a = float(0).toVar(), core = float(0).toVar(), temp = float(-1).toVar();
+    If(type.greaterThan(9.5), () => { // a flame: a tongue of burning gas licking up, torn by turbulence that rises through it; its light is its heat
+      const q = c.mul(2), sd = iSize.y, up = q.y.max(0);
+      const n = mx_noise_float(vec3(q.x.mul(2.6), q.y.mul(0.9).sub(time.mul(2.4)), sd)).mul(0.65).add(mx_noise_float(vec3(q.x.mul(6.1), q.y.mul(2.2).sub(time.mul(4.6)), sd.add(9))).mul(0.35)); // (turbulence stretched up: a flame's tears run upward)
+      const d = length(vec2(q.x.mul(float(1.6).add(up.mul(1.8))), q.y.mul(0.62).add(0.32))); // (a tongue: narrow, taller than wide, its base low in the quad)
+      const dens = clamp(float(1).sub(d).add(n.mul(0.55)).sub(up.mul(0.15)), 0, 1);
+      temp.assign(pow(dens, 1.3).mul(iMisc.z)); a.assign(smoothstep(0.02, 0.45, dens));
+    }).ElseIf(type.lessThan(0.5), () => { // a glow: light in the air round a point (its core stays a point however wide the glow)
       const k = clamp(float(0.03).div(iSize.x.max(1e-3)), 0.06, 0.6);
       a.assign(exp(r2.mul(-7)).mul(0.7)); core.assign(exp(r.div(k).pow(2).mul(-2.5)));
     }).ElseIf(type.lessThan(1.5), () => { // a clash: the flash of the contact, a point white-hot inside a short falloff
@@ -173,14 +180,16 @@ function hotMaterial(E) {
     }).Else(() => { // an ember: a small hot point
       a.assign(exp(r2.mul(-10)).mul(0.7)); core.assign(exp(r2.mul(-55)));
     });
-    return vec2(a, core);
+    return vec3(a, core, temp);
   })();
   const col = iCol.rgb, al = iCol.a, peak = max(col.r, max(col.g, col.b)).max(1e-4), hue = col.div(peak);
   const pure = mix(vec3(dot(hue, vec3(0.2126, 0.7152, 0.0722))), hue, 1.2).max(0); // (a light's colour at its own hue, never pastel)
   const type = iMisc.x, needle = type.greaterThan(5.5).and(type.lessThan(6.5)), spark = needle.and(iMisc.y.greaterThan(0.5)), heat = clamp(iMisc.z, 0, 1);
   const bb = vec3(1, mix(0.035, 0.5, pow(heat, 1.3)), mix(0, 0.16, heat.mul(heat))); // (linear: 1000 K to 3000 K)
   const h = select(spark, mix(bb, pure, 0.15), pure), I = select(spark, mix(0.1, 1, heat.mul(heat)), float(1)), keep = select(needle, K.thin, float(1));
-  m.colorNode = white.mul(select(spark, float(1.6), peak)).mul(al).mul(keep).mul(I).mul(h.mul(shape.x).mul(HALO).add(mix(h, vec3(1), 0.7).mul(shape.y).mul(HOT)));
+  const lit = white.mul(select(spark, float(1.6), peak)).mul(al).mul(keep).mul(I).mul(h.mul(shape.x).mul(HALO).add(mix(h, vec3(1), 0.7).mul(shape.y).mul(HOT)));
+  const t = shape.z.max(0), fire = vec3(1, mix(0.04, 0.72, pow(t, 1.4)), mix(0, 0.38, pow(t, 3))).mul(mix(0.3, 3.2, t.mul(t))); // (a flame's colour and light from its temperature: dull red at its edges, orange, yellow-white in its heart)
+  m.colorNode = select(type.greaterThan(9.5), white.mul(al).mul(shape.x).mul(fire), lit);
   m.opacityNode = float(1);
   return m;
 }
@@ -194,7 +203,7 @@ function matterMaterial(E) {
   const { attribute, uv, cameraViewMatrix, vec2, vec3, vec4, float, normalize, dot, cos, sin, select, Fn, If, abs, max, length, fwidth, exp, pow, mix, clamp, mx_noise_float, sqrt, smoothstep } = TSL;
   const iSize = attribute('iSize', 'vec2'), iCol = attribute('iCol', 'vec4'), iMisc = attribute('iMisc', 'vec3');
   const K = quadCorner(E);
-  const m = new T.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
+  const m = new (T.MeshSSSNodeMaterial || T.MeshStandardNodeMaterial)({ transparent: true, depthWrite: false, side: T.DoubleSide }); // (light through thin matter: SSS below)
   m.positionNode = K.wp; // (the effects' group is the world's frame)
   const st = uv(), c = st.sub(0.5), r = length(c).mul(2), type = iMisc.x, q = c.mul(2);
   const fw = fwidth(st).mul(2), px = max(fw.x, fw.y).max(1e-5), ax = abs(c.x).mul(2), ay = abs(c.y).mul(2);
@@ -226,12 +235,17 @@ function matterMaterial(E) {
   const ro = iMisc.y, cr = vec2(cos(ro).mul(q.x).sub(sin(ro).mul(q.y)), sin(ro).mul(q.x).add(cos(ro).mul(q.y)));
   const sph = normalize(vec3(cr.mul(0.6), sqrt(float(1).sub(dot(cr, cr)).max(0)).add(0.6))); // (softened toward the camera: a puff is not a hard ball)
   const up = normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz);
-  m.normalNode = select(K.flat, up, select(type.greaterThan(5.5).and(type.lessThan(6.5)), vec3(0, 0, 1), sph));
-  m.colorNode = iCol.rgb.mul(shape.y);
-  m.roughnessNode = shape.z; m.metalnessNode = float(0);
-  // dust and smoke scatter the light round them, so a puff in shade still shows a little: a share of the camera's white, its colour
+  m.normalNode = select(K.flat, up, select(type.greaterThan(5.5).and(type.lessThan(6.5)), vec3(0, 0, 1), normalize(sph.add(up.mul(0.9))))); // (a puff's turned toward the sky as well: dust in shade takes the sky's light as the floor under it does, never darker than it)
+  // dust is powder: paler than the solid it came from (a powder scatters what a face absorbs: ground concrete is near white), and dust and
+  // smoke scatter a little light of their own, so a puff in shade still shows. Soot (a dark smoke) stays dark
   const scatter = type.greaterThan(1.5).and(type.lessThan(2.5)).or(type.greaterThan(4.5).and(type.lessThan(5.5))).or(type.greaterThan(7.5).and(type.lessThan(8.5)));
-  m.emissiveNode = select(scatter, iCol.rgb.mul(Light.whiteNode()).mul(0.045).mul(E.lit), vec3(0));
+  const powder = smoothstep(0.02, 0.15, dot(iCol.rgb, vec3(0.2126, 0.7152, 0.0722))).mul(0.45);
+  m.colorNode = select(scatter, mix(iCol.rgb, vec3(0.75), powder), iCol.rgb).mul(shape.y);
+  m.roughnessNode = shape.z; m.metalnessNode = float(0);
+  // and each light through it: dust and smoke scatter forward, so a puff between the camera and a lamp glows with that lamp's light (the
+  // floodlights behind a fight light its dust from behind, as they would); a drop of blood is too dense for it
+  if (m.isMeshSSSNodeMaterial) { m.thicknessColorNode = select(scatter, mix(iCol.rgb, vec3(0.75), powder), vec3(0)); m.thicknessPowerNode = float(3); m.thicknessScaleNode = float(5); m.thicknessDistortionNode = float(0.15); m.thicknessAmbientNode = float(0.15); m.thicknessAttenuationNode = float(0.6); }
+  m.emissiveNode = select(scatter, iCol.rgb.mul(Light.whiteNode()).mul(0.05).mul(E.lit), vec3(0));
   m.opacityNode = iCol.a.mul(shape.x).clamp(0, 1);
   return m;
 }
@@ -279,6 +293,7 @@ function syncFx() {
       }
       continue;
     }
+    if (p.burn) { flames(p.a, p.b, p.w, clamp01(p.life / p.max), p.seed ??= Math.random() * 50, A, N, push); continue; } // (a path left burning: translate, Game.fireLine)
     if (p.flare) continue; // (the clash's level flare, anime steel's: no lens of ours draws one)
     switch (p.t) {
       case T_STREAK: {
@@ -357,12 +372,33 @@ function translate() {
       FX.spark(x + dx * r, y + dy * r, z + dz * r, dx * sp, dy * sp, dz * sp, { color, life: life * crand(1.4, 2.4), width: width * crand(0.7, 1.2), drag: 4, grav: 6, len: 0.03 });
     }
   };
+  // the Flame Dance's ribbon: fire along its spine, its width the ribbon's (widest behind the head), the head hottest; embers as before
+  FX.flameRibbon = function (pts, t, a = 1, w = 1.6) {
+    const n = pts.length; if (n < 3 || a <= 0) return;
+    const W = (u) => w * (u < 0.1 ? 0.55 + 4.5 * u : Math.pow(1 - u, 0.6) * 0.92 + 0.08);
+    for (let i = 0; i < n - 1; i++) {
+      const A = pts[i], B = pts[i + 1], u = i / (n - 1), wd = W(u), dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], L = Math.hypot(dx, dy, dz), m = Math.max(1, Math.ceil(L / (wd * 0.3)));
+      for (let j = 0; j < m; j++) {
+        const v = (j + 0.5) / m, h = hash1(i * 13.7 + j), x = A[0] + dx * v, y = A[1] + dy * v, z = A[2] + dz * v, sz = wd * (0.42 + 0.2 * h);
+        FX.now.push({ type: T_FLAME, x, y, z, color: '#ff5a20', alpha: Math.min(1, a * 1.3), sx: sz, sy: i * 5.1 + j * 1.3, dir: null, rot: 0, thick: (0.6 + 0.4 * (1 - u)) * (0.8 + 0.2 * h), add: true });
+        if ((i + j) % 3 === 0) FX.now.push({ type: T_SOFT, x, y: y + sz * 1.2, z, color: '#140e10', alpha: 0.2 * a, sx: sz * 1.2, sy: i * 2.3 + j, dir: null, rot: h * 6, thick: 0.35, add: false });
+      }
+    }
+    const h = pts[0]; FX.now.push({ type: T_FLAME, x: h[0], y: h[1], z: h[2], color: '#ffb040', alpha: a, sx: 0.75 * w, sy: 77, dir: null, rot: 0, thick: 1, add: true }); // the head: the hottest of it
+    FX.quad(T_GLOW, h[0], h[1], h[2], '#ffb040', 0.35 * a, 1.2 * w);
+    if (Math.random() < 0.6 * a) { const q = pts[Math.floor(Math.random() * n)]; FX.ember(q[0], q[1], q[2], { vy: crand(1, 3), life: crand(0.5, 1.1), color: cpick(['#ff8a2a', '#ffe28a', '#ff6a2a']) }); }
+  };
+  // a line of fire left on the Flame Dance's path (counters.js fireLine: three lines of colour): the path burning, dying down over its life
+  FX.burnLine = function (a, b, w = 1, life = 2) { FX.p({ burn: true, a: a.slice(), b: b.slice(), w, r: w, color: '#ff7a30', x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: (a[2] + b[2]) / 2, life, max: life, add: true }); };
+  if (typeof Game !== 'undefined' && Game.fireLine) Game.fireLine = (a, b, w = 1, life = 2) => FX.burnLine(a, b, w, life);
   const ring = FX.ring; let gritT = -9;
   FX.ring = function (x, y, z, r0, r1, o = {}) {
     const p = ring.call(FX, x, y, z, r0, r1, o);
     if (o.ground && r1 > r0 && r1 >= 1 && Time.real - gritT > 0.08) { gritT = Time.real; FX.chips(x, y, z, { dir: [0, 1, 0], n: Math.min(14, Math.round(3 + r1 * 1.5)), speed: [2, 3 + r1 * 1.2], spread: 1.4, size: [0.02, 0.06], streak: 0.2 }); }
     return p;
   };
+  // (co-op sends every FX call to the partner by wrapping it at boot, net.js capture: these replaced the wrapped ones, so they are wrapped again)
+  if (typeof Net !== 'undefined' && Net.capture && Net.repOK) for (const k of ['impactLines', 'ring', 'flameRibbon', 'burnLine']) Net.capture(FX, k);
 }
 
 // A ring the game holds on the floor each frame (a Counter's reach while it gathers, the dome's rings over it; the Flame Dance's mark under
@@ -388,6 +424,18 @@ function reach(qd, k, push, A, N) {
     const cl = Math.hypot(qd.x + Math.cos(th) * rr - _camP.x, gy - _camP.y, qd.z + Math.sin(th) * rr - _camP.z), sz = Math.max(0.035 + 0.03 * h0, cl * 0.0035); // (never smaller than a few pixels: it has to read across the field)
     push(A, qd.x + Math.cos(th + u * 0.4) * rr, gy + 0.05 + u * (1.2 + 1.4 * h0), qd.z + Math.sin(th + u * 0.4) * rr, 0, 0, 0, sz, 0, qd.color, a * 1.4, T_EMBER, 0, 0);
     if (h0 > 0.6) { const v = (u + 0.5) % 1; push(A, qd.x + Math.cos(th) * rr, gy + 0.05 + v * 0.6, qd.z + Math.sin(th) * rr, 0, 1, 0, 0.2 + 0.25 * h0, 0.012, qd.color, Math.sin(Math.PI * v) * al * 0.9, T_STREAK, 1, 0.5); } // (a few rising as streaks)
+  }
+}
+
+// Fire along a path (a burning trail the Flame Dance leaves, its ribbon): flames standing every third of their own size, each its own noise
+// (seeded by its place on the path, so the fire holds its shape and only the turbulence moves), hotter where it is fresh, and smoke off
+// the top of every third. k: 0 dying to 1 fresh
+function flames(a, b, w, k, seed, A, N, push) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz), sz = 0.32 * w * (0.45 + 0.55 * k), m = Math.max(1, Math.ceil(L / (sz * 0.7)));
+  for (let j = 0; j < m; j++) {
+    const u = (j + 0.5) / m, h = hash1(seed + j * 3.1), x = a[0] + dx * u, y = a[1] + dy * u, z = a[2] + dz * u;
+    push(A, x, y + sz * 0.55, z, 0, 0, 0, sz * (0.8 + 0.4 * h), seed + j * 7.3, '#ff5a20', Math.min(1, 1.6 * k), T_FLAME, 0, 0.45 + 0.55 * k * (0.7 + 0.3 * h));
+    if (j % 3 === 0 && k > 0.15) push(N, x, y + sz * (1.6 + 0.4 * h), z, 0, 0, 0, sz * 1.1, seed + j * 1.9, '#1a1214', 0.22 * k, T_SOFT, h * 6, 0.35);
   }
 }
 
