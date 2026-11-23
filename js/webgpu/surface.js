@@ -44,14 +44,19 @@ export const Surface = {
     const grit = noise(P.mul(47)).mul(0.6).add(noise(P.mul(113)).mul(0.4)).mul(smoothstep(0.003, 0.012, px).oneMinus());
     const big = fbm(P, 0.35), fine = noise(P.mul(9)).mul(far), grime = smoothstep(0, 1.6, P.y).mul(0.4).add(0.6); // (darker where the ground's dirt splashes)
     const up = smoothstep(0.6, 0.95, N.y); // (a top face: worn by feet)
+    // a floor's use (2026-11-23: the yard's floor read unused): oil and grease where machines stood and leaked, darker and a little glossy,
+    // a few metres across and ragged; and slabs recast in a patch, a shade off their neighbours, square-edged, a few in every dozen
+    const stain = smoothstep(0.42, 0.72, noise(P.mul(0.16).add(vec3(7.3, 0, 2.1))).mul(0.7).add(noise(P.mul(0.75)).mul(0.3))).mul(up);
+    const cell = T.floor(vec3(P.x, 0, P.z).div(3.1)), ch = fract(T.sin(dot(cell, vec3(12.9898, 0, 78.233))).mul(43758.5453));
+    const patch = step(0.88, ch).mul(up).mul(select(ch.greaterThan(0.94), float(1.07), float(0.91)).sub(1));
     const ridge = T.sin(mix(P.x, P.z, abs(N.x)).mul(21)), isCont = select(uKind.equal(3), float(1), float(0));
     const out = Fn(() => {
       const col = vec3(uCol).toVar(), r = float(uRough).toVar();
       If(uKind.lessThan(0.5), () => { // concrete: mottled, a little darker in its pores, dirtier near the ground
-        col.assign(col.mul(big.mul(0.22).add(1)).mul(mid.mul(0.12).add(1)).mul(fine.mul(0.06).add(1)).mul(grit.mul(0.09).add(1)).mul(grime)); r.assign(r.add(big.mul(0.1)));
+        col.assign(col.mul(big.mul(0.22).add(1)).mul(mid.mul(0.12).add(1)).mul(fine.mul(0.06).add(1)).mul(grit.mul(0.09).add(1)).mul(grime).mul(patch.add(1)).mul(stain.mul(-0.38).add(1))); r.assign(r.add(big.mul(0.1)).sub(stain.mul(0.3)));
       }).ElseIf(uKind.lessThan(1.5), () => { // composite floor plates: tone shifts, scuffed lighter where walked
         const scuff = smoothstep(0.1, 0.7, big.mul(0.6).add(fine.mul(0.4))).mul(up);
-        col.assign(col.mul(big.mul(0.16).add(1)).mul(mid.mul(0.1).add(1)).mul(mix(float(1), float(1.25), scuff)).mul(fine.mul(0.05).add(1)).mul(grit.mul(0.06).add(1))); r.assign(r.add(scuff.mul(-0.15)));
+        col.assign(col.mul(big.mul(0.16).add(1)).mul(mid.mul(0.1).add(1)).mul(mix(float(1), float(1.25), scuff)).mul(fine.mul(0.05).add(1)).mul(grit.mul(0.06).add(1)).mul(stain.mul(-0.32).add(1))); r.assign(r.add(scuff.mul(-0.15)).sub(stain.mul(0.25)));
       }).ElseIf(uKind.lessThan(2.5), () => { // bare steel: rolled, streaked, its roughness patchy
         const streak = noise(P.mul(vec3(1.5, 22, 1.5)));
         col.assign(col.mul(streak.mul(0.08).add(big.mul(0.1)).add(1)).mul(grime)); r.assign(clamp(r.add(streak.mul(0.12)).add(big.mul(0.1)), 0.15, 1));
