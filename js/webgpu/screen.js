@@ -17,7 +17,7 @@ export const Screen = {
   U: null, tones: new Map(),
 
   setup(W) {
-    const T = window.THREE, { uniform } = window.TSL, V2 = (x, y) => new T.Vector2(x, y);
+    const T = window.THREE, { uniform, uniformArray } = window.TSL, V2 = (x, y) => new T.Vector2(x, y);
     this.U = {
       flash: uniform(0), flashCol: uniform(lin('#ffffff')), dim: uniform(0),
       impact: uniform(0), impC: uniform(V2(0.5, 0.5)), impCol: uniform(lin('#8ff4ff')), seed: uniform(0), ang: uniform(0), style: uniform(0), speckle: uniform(1),
@@ -25,6 +25,7 @@ export const Screen = {
       shock: uniform(0), shockR: uniform(0), shockC: uniform(V2(0.5, 0.5)), chroma: uniform(0), split: uniform(0), splitAng: uniform(0), splitC: uniform(V2(0.5, 0.5)), splitN: uniform(1),
       blur: uniform(0), blurC: uniform(V2(0.5, 0.5)), streak: uniform(0), streakC: uniform(V2(0.5, 0.5)), hole: uniform(V2(0.5, 0.5)), holeR: uniform(0.12), whip: uniform(V2(1, 0)), whipA: uniform(0),
       speed: uniform(0), speedC: uniform(V2(0.5, 0.5)), gather: uniform(0), flood: uniform(0), floodCol: uniform(lin('#b0101e')), grey: uniform(0), red: uniform(0), vig: uniform(0.55),
+      rip: uniformArray(Array.from({ length: 6 }, () => new T.Vector4(0, 0, 0, 0)), 'vec4'), // (the air bent by the effects' shocks: js/webgpu/fx.js Effects.ripples)
       line: uniform(0), lineY: uniform(0.5), lineCol: uniform(lin('#ffe6b0')),
       cut: uniform(0), cutBlack: uniform(0), pol: uniform(0), cutZ: uniform(5), near: uniform(0.1), far: uniform(1200), tanV: uniform(V2(0.6, 0.35)), upV: uniform(new T.Vector3(0, 1, 0)), ink: uniform(lin('#000000')), paper: uniform(lin('#ffffff')), hue: uniform(lin('#ff8000')),
     };
@@ -37,6 +38,7 @@ export const Screen = {
     U.flash.value = P.uFlash.value; U.flashCol.value.copy(P.uFlashCol.value); U.dim.value = P.uDim.value;
     U.impact.value = P.uImpact.value; U.impC.value.copy(P.uImpactC.value); U.impCol.value.copy(P.uImpactCol.value); U.seed.value = P.uSeed.value; U.ang.value = P.uAccentAng.value; U.style.value = P.uImpStyle.value; U.speckle.value = P.uSpeckle.value;
     U.aspect.value = P.uAspect.value; U.res.value.copy(P.uRes.value); U.time.value = P.uTime.value; U.grain.value = P.uGrain.value;
+    { const src = typeof FX !== 'undefined' && FX.ripples || [], A = U.rip.array; for (let i = 0; i < A.length; i++) { const q = src[i]; if (q) A[i].set(q[0], q[1], q[2], q[3]); else A[i].w = 0; } }
     U.shock.value = P.uShock.value; U.shockR.value = P.uShockR.value; U.shockC.value.copy(P.uShockC.value); U.chroma.value = P.uChroma.value;
     U.split.value = P.uSplit.value; U.splitAng.value = P.uSplitAng.value; U.splitC.value.copy(P.uSplitC.value); U.splitN.value = P.uSplitN.value;
     U.blur.value = P.uBlur.value; U.blurC.value.copy(P.uBlurC.value); U.streak.value = P.uStreak.value; U.streakC.value.copy(P.uStreakC.value); U.hole.value.copy(P.uHole.value); U.holeR.value = P.uHoleR.value;
@@ -90,6 +92,11 @@ export const Screen = {
         const d = p.sub(U.shockC).mul(asp), z = length(d).sub(U.shockR).div(0.035);
         p.subAssign(normalize(d.add(1e-5)).div(asp).mul(exp(z.mul(z).negate())).mul(U.shock).mul(0.03));
       });
+      // the air a shock goes through, bent: each ripple a band round its centre that pushes the picture outward, wider as it grows
+      for (let i = 0; i < 6; i++) { const q = U.rip.element(i); If(q.w.greaterThan(0), () => {
+        const d = p.sub(q.xy).mul(asp), w = q.z.mul(0.18).add(0.012), z = length(d).sub(q.z).div(w);
+        p.subAssign(normalize(d.add(1e-5)).div(asp).mul(exp(z.mul(z).negate())).mul(q.w).mul(w).mul(0.9));
+      }); }
       const col = vec3(0).toVar();
       If(U.chroma.greaterThan(0), () => { const o = p.sub(0.5).mul(U.chroma.mul(0.012)); col.assign(vec3(at(p.add(o)).r, at(p).g, at(p.sub(o)).b)); }).Else(() => { col.assign(at(p)); });
       If(U.blur.greaterThan(0), () => { const acc = col.toVar(); for (let i = 1; i < 10; i++) acc.addAssign(at(p.add(U.blurC.sub(p).mul(U.blur.mul(0.016 * i))))); col.assign(acc.div(10)); });

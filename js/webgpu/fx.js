@@ -28,11 +28,11 @@ const step = (age) => Math.max(0, age); // (an age as it is: they were held on t
 export const Effects = {
   installed: false, lights: [], lit: null, pxK: null,
 
-  // once, when the renderer starts (before any place is built, so the lights a place compiles with are already there): two lights the
+  // once, when the renderer starts (before any place is built, so the lights a place compiles with are already there): four lights the
   // effects carry. They stay in the scene for good, dark until an effect needs them (adding a light later recompiles every material)
   setup(R) {
     const T = window.THREE;
-    for (let i = 0; i < 2; i++) { const l = new T.PointLight('#ffffff', 0, 9, 2); l.castShadow = false; R.scene.add(l); this.lights.push(l); }
+    for (let i = 0; i < 4; i++) { const l = new T.PointLight('#ffffff', 0, 12, 2); l.castShadow = false; R.scene.add(l); this.lights.push(l); }
   },
 
   // each frame, before the frame is drawn
@@ -69,6 +69,7 @@ export const Effects = {
     const gm = FX.ghostMesh.material; FX.ghostMesh.material = ghostMaterial(); gm.dispose();
     FX.sync = syncFx;
     Fans.init(R);
+    translate();
     if (typeof Smear !== 'undefined') { Smear.prototype.update = smearUpdate; Smear.prototype.crescent = function () { return smearUpdate.call(this, null, 0); }; }
   },
 
@@ -79,22 +80,46 @@ export const Effects = {
     // effect toward the camera, where it lights the faces the camera sees round it)
     const cam = R.camera.position, toward = (x, y, z, out) => { const dx = cam.x - x, dy = cam.y - y, dz = cam.z - z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(0.6, d * 0.5) / d; out.set(x + dx * k, y + dy * k, z + dz * k); };
     if (R.flashLight) { R.flashLight.intensity = fi * 90; toward(LightRig.flashPos.x, LightRig.flashPos.y, LightRig.flashPos.z, R.flashLight.position); } // (a clash's flash: some 250 lux on what is next to it)
-    let b0 = 0, b1 = 0, p0 = null, p1 = null;
+    // the strongest four: a flash, a big glow, a ring's energy (a charge or a shock lights the floor round it in its colour, low, where
+    // its hoop was drawn), weighed by how bright, how big and how fresh
+    const best = [];
     for (const p of FX.list) {
       if (!p.add || p.weld || p.vx !== undefined) continue;
-      const big = p.t === T_STAR || p.t === T_RING || (p.t === T_GLOW && p.r > 0.08); if (!big) continue;
+      const ground = p.t === T_GROUND_RING, big = ground || p.t === T_STAR || p.t === T_RING || (p.t === T_GLOW && p.r > 0.08); if (!big) continue;
       const col = typeof p.color === 'string' ? linRGB(p.color) : p.color, peak = Math.max(col[0], col[1], col[2]), a = clamp01(p.life / p.max);
-      const w = a * Math.min(3, peak) * Math.min(1.2, p.r || p.r1 || 0.3);
-      if (w > b0) { b1 = b0; p1 = p0; b0 = w; p0 = p; } else if (w > b1) { b1 = w; p1 = p; }
+      const rad = p.r0 !== undefined ? lerp(p.r0, p.r1, Ease[p.ease || 'outCubic'](1 - a)) : p.r || 0.3;
+      const w = a * Math.min(3, peak) * Math.min(ground ? 2.2 : 1.4, rad) * (ground ? 0.9 : 1);
+      if (best.length < 4 || w > best[3].w) { best.push({ p, w, ground }); best.sort((u, v) => v.w - u.w); if (best.length > 4) best.pop(); }
     }
-    const L = this.lights, put = (l, p, w) => {
-      if (!p) { l.intensity = 0; return; }
-      const col = typeof p.color === 'string' ? linRGB(p.color) : p.color, m = Math.max(col[0], col[1], col[2], 1e-3);
-      toward(p.x, p.y, p.z, l.position); l.color.setRGB(col[0] / m, col[1] / m, col[2] / m); l.intensity = 60 * w;
-    };
-    put(L[0], p0, b0); put(L[1], p1, b1);
+    const L = this.lights;
+    for (let i = 0; i < L.length; i++) {
+      const l = L[i], b = best[i]; if (!b) { l.intensity = 0; continue; }
+      const p = b.p, col = typeof p.color === 'string' ? linRGB(p.color) : p.color, m = Math.max(col[0], col[1], col[2], 1e-3);
+      if (b.ground) l.position.set(p.x, p.y + 0.35, p.z); else toward(p.x, p.y, p.z, l.position);
+      l.color.setRGB(col[0] / m, col[1] / m, col[2] / m); l.intensity = 90 * b.w;
+    }
+    this.ripples(R);
+  },
+
+  // the air a shock passes through, bent (js/webgpu/screen.js draws it): a ring in the air and a clash's flash each push the picture
+  // outward in a band that grows with them; the six strongest, in the screen's terms (centre, radius, how hard)
+  ripples(R) {
+    const out = FX.ripples || (FX.ripples = []), cam = R.camera, asp = cam.aspect || 1.7, v = (_rv ||= new window.THREE.Vector3()), e = (_re ||= new window.THREE.Vector3()), list = [];
+    out.length = 0; cam.updateMatrixWorld(); const right = e.setFromMatrixColumn(cam.matrixWorld, 0);
+    for (const p of FX.list) {
+      if (p.t !== T_RING && p.t !== T_STAR) continue;
+      const a = clamp01(p.life / p.max), u = 1 - a;
+      const r = p.t === T_RING ? lerp(p.r0, p.r1, Ease[p.ease || 'outCubic'](u)) : p.r * (0.4 + 3.5 * Ease.outCubic(u));
+      v.set(p.x, p.y, p.z).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.6 || Math.abs(v.y) > 1.6) continue;
+      const cx = v.x * 0.5 + 0.5, cy = v.y * 0.5 + 0.5;
+      v.set(p.x + right.x * r, p.y + right.y * r, p.z + right.z * r).project(cam);
+      const rr = Math.abs(v.x * 0.5 + 0.5 - cx) * asp; if (rr < 0.004 || rr > 1.5) continue;
+      list.push([cx, cy, rr, a * (p.t === T_RING ? 0.55 : 0.4) * Math.min(1, 0.4 + (p.thick || 0.06) * 8)]);
+    }
+    list.sort((x, y) => y[3] - x[3]); for (let i = 0; i < Math.min(6, list.length); i++) out.push(list[i]);
   },
 };
+let _rv = null, _re = null;
 
 // ── the quads: every spark, flash, puff, drop and ring the game makes ───────────────────────────────────────────────────────────────
 // Each is one instance of a quad: where (iPos), a direction for one that is drawn along it (iDir), its size (iSize), colour and
@@ -143,7 +168,7 @@ function hotMaterial(E) {
       a.assign(exp(d.div(th).pow(2).negate()).mul(0.2).mul(float(1).sub(smoothstep(0.94, 1, r))));
     }).ElseIf(type.lessThan(6.5), () => { // a needle: a spark's streak, or a line in the air; soft across, soft at both ends
       const u = st.x, ends = smoothstep(0, 0.14, u).mul(float(1).sub(smoothstep(0.88, 1, u)));
-      const lead = select(iMisc.y.greaterThan(0.5), u.mul(0.65).add(0.35), float(1)); // (a spark brightest where it is now)
+      const lead = select(iMisc.y.greaterThan(0.5).and(iMisc.y.lessThan(1.5)), u.mul(0.65).add(0.35), float(1)); // (a spark brightest where it is now)
       a.assign(exp(ay.mul(ay).mul(-4.5)).mul(ends).mul(lead)); core.assign(exp(ay.mul(ay).mul(-24)).mul(ends).mul(lead).mul(iMisc.z));
     }).Else(() => { // an ember: a small hot point
       a.assign(exp(r2.mul(-10)).mul(0.7)); core.assign(exp(r2.mul(-55)));
@@ -199,11 +224,14 @@ function matterMaterial(E) {
   })();
   // its normal, in the camera's frame: a sphere's for a billboard (turned with it), up for what lies on the floor, the camera's for a drop
   const ro = iMisc.y, cr = vec2(cos(ro).mul(q.x).sub(sin(ro).mul(q.y)), sin(ro).mul(q.x).add(cos(ro).mul(q.y)));
-  const sph = normalize(vec3(cr.mul(0.85), sqrt(float(1).sub(dot(cr, cr)).max(0)).add(0.3)));
+  const sph = normalize(vec3(cr.mul(0.6), sqrt(float(1).sub(dot(cr, cr)).max(0)).add(0.6))); // (softened toward the camera: a puff is not a hard ball)
   const up = normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz);
   m.normalNode = select(K.flat, up, select(type.greaterThan(5.5).and(type.lessThan(6.5)), vec3(0, 0, 1), sph));
   m.colorNode = iCol.rgb.mul(shape.y);
   m.roughnessNode = shape.z; m.metalnessNode = float(0);
+  // dust and smoke scatter the light round them, so a puff in shade still shows a little: a share of the camera's white, its colour
+  const scatter = type.greaterThan(1.5).and(type.lessThan(2.5)).or(type.greaterThan(4.5).and(type.lessThan(5.5))).or(type.greaterThan(7.5).and(type.lessThan(8.5)));
+  m.emissiveNode = select(scatter, iCol.rgb.mul(Light.whiteNode()).mul(0.045).mul(E.lit), vec3(0));
   m.opacityNode = iCol.a.mul(shape.x).clamp(0, 1);
   return m;
 }
@@ -216,7 +244,7 @@ function ghostMaterial() {
   return m;
 }
 
-// ── the upload: FX.list into the quads, as js/fx.js FX.sync did, with the drawn shapes held on the films' frames ───────────────────
+// ── the upload: FX.list into the quads, as js/fx.js FX.sync did, each said as the thing it is ───────────────────
 function syncFx() {
   const F = FX, A = F.add_, N = F.norm_;
   Fans.draw(F.arcs);
@@ -241,7 +269,7 @@ function syncFx() {
       m4.compose(ps, q, sc); SM.setMatrixAt(sh, m4); { const v = linRGB(p.color); _c.setRGB(v[0], v[1], v[2], THREE.LinearSRGBColorSpace); } SM.setColorAt(sh, _c); sh++;
       continue;
     }
-    const S = p.add ? A : N, aS = clamp01(1 - step(p.max - p.life) / p.max); // aS: the life left, held on the films' frames
+    const S = p.add ? A : N, aS = clamp01(1 - step(p.max - p.life) / p.max); // aS: the life left
     if (p.weld) { // welding spatter: a bead's colour is its heat (js/fx.js weldColor); a hot one is a needle with a white core
       const c = weldColor(p.T), al = Math.min(1, p.T * 4);
       if (p.t === T_GLOW) push(S, p.x, p.y, p.z, 0, 0, 0, p.glob ? p.r * (0.5 + 0.5 * p.T) : p.r, 0, c, al * (p.glob ? 0.7 + 0.3 * Math.sin((Time.game + p.seed) * 40) : 1), T_GLOW, 0, 0);
@@ -254,7 +282,15 @@ function syncFx() {
     if (p.flare) continue; // (the clash's level flare, anime steel's: no lens of ours draws one)
     switch (p.t) {
       case T_STREAK: {
-        if (p.slash) break; // (a line left in the air, and the manga's lines round a blow, FX.impactLines: nothing real draws one, so on this renderer none is drawn)
+        if (p.slash) { // a blade's light left in the air (the Release's web of cuts), a hot scrape on the floor: soft, drawn in fast, thinning
+          if (p.life > p.max) break; // (not yet: delayed)
+          const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 5));
+          const x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow);
+          let dx = x2 - p.x1, dy = y2 - p.y1, dz = z2 - p.z1; const L = Math.hypot(dx, dy, dz) || 0.001; dx /= L; dy /= L; dz /= L;
+          const floor = Math.abs(p.y1 - p.y2) < 0.06 && p.y1 - World.groundAt(p.x1, p.z1, p.y1 + 0.3) < 0.12; // (on the floor: a crack or a scrape, hot where it was struck and cooling)
+          push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L, p.width * (floor ? 0.7 : 0.35 + 0.65 * aS), p.color, floor ? Math.min(1, aS * 1.5) : Math.sqrt(aS), T_STREAK, floor ? 2 : 0, floor ? aS * aS : 0.7 * aS);
+          break;
+        }
         { // a spark: a needle along its flight, hot metal cooling (hotMaterial)
           const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, L = Math.max(0.05, sp * p.len * 1.2);
           push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.width * 0.7 * (0.5 + 0.5 * a), p.color, Math.min(1, a * 1.6), T_STREAK, 1, a * a);
@@ -264,8 +300,8 @@ function syncFx() {
       case T_GROUND_RING: { // a shock across the floor: the floor's own dust thrown out in a ring (lit: matterMaterial), where a hoop of light was
         const u = Ease[p.ease](1 - aS), rad = Math.max(0.05, lerp(p.r0, p.r1, u)), M = F.matter(p.x, p.y, p.z);
         // (puffs standing round the ring, not a flat band: dust is in the air, lit from above, where a band the floor's own colour lay unseen on it)
-        const n = Math.max(10, Math.min(64, Math.round(rad * 11))), sz = Math.min(2.8, 0.22 + 0.1 * rad) * (0.7 + 0.5 * u), col = M ? M.dust : '#9a9490', s0 = (p.seed ??= Math.random() * 40), ag = Math.min(0.95, (1 - aS) * 0.9);
-        for (let j = 0; j < n; j++) { const th = (j + 0.5) / n * Math.PI * 2 + s0, rr = rad * (0.94 + 0.08 * Math.sin(s0 * 3 + j * 2.3)); push(N, p.x + Math.cos(th) * rr, p.y + sz * 0.55, p.z + Math.sin(th) * rr, 0, 0, 0, sz * (0.8 + 0.35 * Math.sin(j * 1.7 + s0)), s0 + j * 1.31, col, Math.sqrt(aS) * 0.55, T_SOFT, j * 0.9, ag); }
+        const n = Math.max(12, Math.min(80, Math.round(rad * 14))), sz = Math.min(2.8, 0.24 + 0.11 * rad) * (0.7 + 0.5 * u), col = M ? M.dust : '#9a9490', s0 = (p.seed ??= Math.random() * 40), ag = Math.min(0.95, (1 - aS) * 0.9);
+        for (let j = 0; j < n; j++) { const th = (j + 0.5) / n * Math.PI * 2 + s0, rr = rad * (0.94 + 0.08 * Math.sin(s0 * 3 + j * 2.3)); push(N, p.x + Math.cos(th) * rr, p.y + sz * (0.45 + 0.9 * u * (0.6 + 0.4 * Math.sin(j * 3.1 + s0))), p.z + Math.sin(th) * rr, 0, 0, 0, sz * (0.8 + 0.35 * Math.sin(j * 1.7 + s0)), s0 + j * 1.31, col, Math.sqrt(aS) * 0.75, T_SOFT, j * 0.9, ag); } // (rising as it goes out: a wall of dust, not a ring on the floor)
         break;
       }
       case T_RING: break; // (a ring in the air: struck air shows nothing, and a hoop of light, however faint, read as drawn; its flash still lights the world: light())
@@ -280,7 +316,7 @@ function syncFx() {
         else push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, al, T_BLOB, 0, 0);
         break;
       }
-      default: { // a glow: drawn (held on the films' frames) unless it flies (the films' dots, a charge's motes)
+      default: { // a glow: light round a point; one that flies (a clash's dots, a charge's motes) a spark
         if (p.vx !== undefined && p.add && p.t === T_GLOW) { // one that flies (a clash's dots): a spark, hot metal cooling as it goes
           const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, L = Math.max(0.03, sp * 0.035);
           push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.r * 0.5, p.color, Math.min(1, a * 1.6), T_STREAK, 1, a);
@@ -303,6 +339,29 @@ function syncFx() {
     }
   }
   G.count = gi; upInst(G, gi);
+}
+
+// What the game draws as signs, said as things on this renderer (WebGPU only: js/fx.js and the WebGL game keep theirs). The manga's lines
+// round a blow are the sparks that would fly along them, twice as many, as far and as fast; a shock across the floor throws the floor's
+// grit as well as its dust (its ring is drawn as a dust wall and lights the floor in its colour: syncFx, Effects.light)
+function translate() {
+  FX.impactLines = function (x, y, z, { n = 10, len = [0.8, 2], color = '#ffffff', life = 0.12, width = 0.025, dir = null, spread = Math.PI, r0 = 0.3, flat = false } = {}) {
+    for (let i = 0; i < n * 2; i++) {
+      let dx, dy, dz;
+      if (flat) { const a = Math.random() * TAU; dx = Math.sin(a); dy = 0; dz = Math.cos(a); }
+      else { dx = crand(-1, 1); dy = crand(-1, 1); dz = crand(-1, 1); }
+      if (dir) { const k = Math.cos(spread); dx = dir[0] + dx * (1 - k); dy = dir[1] + dy * (1 - k); dz = dir[2] + dz * (1 - k); }
+      const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+      const sp = crand(len[0], len[1]) / life * crand(0.45, 0.85), r = r0 * crand(0.3, 0.8);
+      FX.spark(x + dx * r, y + dy * r, z + dz * r, dx * sp, dy * sp, dz * sp, { color, life: life * crand(1.4, 2.4), width: width * crand(0.7, 1.2), drag: 4, grav: 6, len: 0.03 });
+    }
+  };
+  const ring = FX.ring; let gritT = -9;
+  FX.ring = function (x, y, z, r0, r1, o = {}) {
+    const p = ring.call(FX, x, y, z, r0, r1, o);
+    if (o.ground && r1 > r0 && r1 >= 1 && Time.real - gritT > 0.08) { gritT = Time.real; FX.chips(x, y, z, { dir: [0, 1, 0], n: Math.min(14, Math.round(3 + r1 * 1.5)), speed: [2, 3 + r1 * 1.2], spread: 1.4, size: [0.02, 0.06], streak: 0.2 }); }
+    return p;
+  };
 }
 
 // a colour at its pure hue, its brightest channel at one (a ghost's pale tint made a light's colour)
