@@ -37,16 +37,21 @@ export const Surface = {
     // minute of GPU time, 2026-11-23), -1..1; fbm two octaves of it
     const noise = cheapNoise(T), fbm = (p, f) => noise(p.mul(f)).mul(0.65).add(noise(p.mul(f * 3.1)).mul(0.35));
     const far = smoothstep(0.015, 0.06, T.length(T.fwidth(P))).oneMinus(); // (fine grain fades out where a pixel covers more than it: speckle otherwise)
+    // (three scales: the patches a metre or more across, the mottle a hand across, the grain; the mottle was missing and the floor read low-res,
+    // the user, 2026-11-23: "The floor texture is also weirdly low res")
+    const px = T.length(T.fwidth(P)), farM = smoothstep(0.04, 0.2, px).oneMinus(), mid = noise(P.mul(2.6)).mul(0.6).add(noise(P.mul(5.3)).mul(0.4)).mul(farM);
+    // and the grit: aggregate and pits a few millimetres to two centimetres across, seen only up close (gone before it can shimmer)
+    const grit = noise(P.mul(47)).mul(0.6).add(noise(P.mul(113)).mul(0.4)).mul(smoothstep(0.003, 0.012, px).oneMinus());
     const big = fbm(P, 0.35), fine = noise(P.mul(9)).mul(far), grime = smoothstep(0, 1.6, P.y).mul(0.4).add(0.6); // (darker where the ground's dirt splashes)
     const up = smoothstep(0.6, 0.95, N.y); // (a top face: worn by feet)
     const ridge = T.sin(mix(P.x, P.z, abs(N.x)).mul(21)), isCont = select(uKind.equal(3), float(1), float(0));
     const out = Fn(() => {
       const col = vec3(uCol).toVar(), r = float(uRough).toVar();
       If(uKind.lessThan(0.5), () => { // concrete: mottled, a little darker in its pores, dirtier near the ground
-        col.assign(col.mul(big.mul(0.22).add(1)).mul(fine.mul(0.06).add(1)).mul(grime)); r.assign(r.add(big.mul(0.1)));
+        col.assign(col.mul(big.mul(0.22).add(1)).mul(mid.mul(0.12).add(1)).mul(fine.mul(0.06).add(1)).mul(grit.mul(0.09).add(1)).mul(grime)); r.assign(r.add(big.mul(0.1)));
       }).ElseIf(uKind.lessThan(1.5), () => { // composite floor plates: tone shifts, scuffed lighter where walked
         const scuff = smoothstep(0.1, 0.7, big.mul(0.6).add(fine.mul(0.4))).mul(up);
-        col.assign(col.mul(big.mul(0.16).add(1)).mul(mix(float(1), float(1.25), scuff)).mul(fine.mul(0.05).add(1))); r.assign(r.add(scuff.mul(-0.15)));
+        col.assign(col.mul(big.mul(0.16).add(1)).mul(mid.mul(0.1).add(1)).mul(mix(float(1), float(1.25), scuff)).mul(fine.mul(0.05).add(1)).mul(grit.mul(0.06).add(1))); r.assign(r.add(scuff.mul(-0.15)));
       }).ElseIf(uKind.lessThan(2.5), () => { // bare steel: rolled, streaked, its roughness patchy
         const streak = noise(P.mul(vec3(1.5, 22, 1.5)));
         col.assign(col.mul(streak.mul(0.08).add(big.mul(0.1)).add(1)).mul(grime)); r.assign(clamp(r.add(streak.mul(0.12)).add(big.mul(0.1)), 0.15, 1));
@@ -68,7 +73,7 @@ export const Surface = {
     m.colorNode = out.rgb; m.roughnessNode = out.a; m.metalnessNode = uMetal;
     { // relief: the surface's own grain, so a grazing light finds it (its height's screen-space slope tilts the view-space normal: Mikkelsen's
       // bump mapping without a texture), the container's ridges in it
-      const { positionView: pv, normalView: nv, dFdx, dFdy, cross, normalize, sign } = T, h = fine.mul(0.012).add(big.mul(0.02)).mul(uRelief).add(ridge.mul(0.012).mul(float(1).sub(up)).mul(isCont));
+      const { positionView: pv, normalView: nv, dFdx, dFdy, cross, normalize, sign } = T, h = fine.mul(0.006).add(big.mul(0.006)).add(mid.mul(0.004)).add(grit.mul(0.0012)).mul(uRelief).add(ridge.mul(0.012).mul(float(1).sub(up)).mul(isCont));
       const dpx = dFdx(pv), dpy = dFdy(pv), r1 = cross(dpy, nv), r2 = cross(nv, dpx), det = dot(dpx, r1), g = sign(det).mul(dFdx(h).mul(r1).add(dFdy(h).mul(r2)));
       m.normalNode = normalize(abs(det).mul(nv).sub(g));
     }
