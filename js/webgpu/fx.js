@@ -324,7 +324,8 @@ function syncFx() {
       }
     }
   }
-  for (const qd of F.now) push(qd.add ? A : N, qd.x, qd.y, qd.z, qd.dir ? qd.dir[0] : 0, qd.dir ? qd.dir[1] : 0, qd.dir ? qd.dir[2] : 0, qd.sx, qd.sy, qd.color, qd.alpha, qd.type, qd.type === T_STREAK ? 0 : qd.rot, qd.type === T_STREAK ? 0.8 : qd.thick);
+  let nk = 0; if (R.camera) { _camP.x = R.camera.position.x; _camP.y = R.camera.position.y; _camP.z = R.camera.position.z; }
+  for (const qd of F.now) if (qd.type === T_GROUND_RING) reach(qd, nk++, push, A, N); else push(qd.add ? A : N, qd.x, qd.y, qd.z, qd.dir ? qd.dir[0] : 0, qd.dir ? qd.dir[1] : 0, qd.dir ? qd.dir[2] : 0, qd.sx, qd.sy, qd.color, qd.alpha, qd.type, qd.type === T_STREAK ? 0 : qd.rot, qd.type === T_STREAK ? 0.8 : qd.thick);
   F.now.length = 0;
   for (const S of [A, N]) { S.g.instanceCount = S.n; for (const k in S.at) { const at = S.at[k]; at.needsUpdate = true; at.clearUpdateRanges(); at.addUpdateRange(0, Math.max(1, S.n) * at.itemSize); } }
   SM.count = sh; upInst(SM, sh);
@@ -362,6 +363,32 @@ function translate() {
     if (o.ground && r1 > r0 && r1 >= 1 && Time.real - gritT > 0.08) { gritT = Time.real; FX.chips(x, y, z, { dir: [0, 1, 0], n: Math.min(14, Math.round(3 + r1 * 1.5)), speed: [2, 3 + r1 * 1.2], spread: 1.4, size: [0.02, 0.06], streak: 0.2 }); }
     return p;
   };
+}
+
+// A ring the game holds on the floor each frame (a Counter's reach while it gathers, the dome's rings over it; the Flame Dance's mark under
+// every enemy it will reach): the edge of the charge said as the air there, stirred. On the floor, a slow swirl of the floor's own dust
+// at the radius, the charge's light on the floor there, and motes of it rising off it all round, steady from frame to frame (each mote's place is its own hash
+// of the clock); the dome's rings above the floor say nothing more. A wide pool (thick 0.5+: an aura's light on the ground) is the
+// light the game already casts there (FX.keyLight), so it draws nothing.
+const _camP = { x: 0, y: 0, z: 0 };
+const hash1 = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+function reach(qd, k, push, A, N) {
+  if ((qd.thick || 0) >= 0.5 || qd.sx < 0.2) return;
+  const gy = World.groundAt(qd.x, qd.z, qd.y + 0.3); if (qd.y - gy > 0.2) return;
+  const rad = qd.sx, al = Math.min(1, qd.alpha * 1.4), t = Time.real, M = FX.matter(qd.x, gy, qd.z), dust = M ? M.dust : '#9a9490';
+  // the charge's light on the floor at its edge: a soft band some 0.7 m across, falling off both ways (a light's, never a line)
+  push(A, qd.x, gy + 0.02, qd.z, 0, 0, 0, rad + 0.35, 0, qd.color, al * 2.2, T_GROUND_RING, 0, Math.min(0.3, 0.14 / (rad + 0.35)));
+  const n = Math.max(16, Math.min(140, Math.round(rad * 12))), sw = 0.25 / Math.max(1, rad * 0.25); // (a wide one turns slower)
+  for (let j = 0; j < n; j++) {
+    const h0 = hash1(j * 7.1 + k * 31.7), th = (j + h0) / n * TAU + t * sw, rr = rad * (0.96 + 0.06 * hash1(j * 3.3 + k));
+    // the dust: low, soft, lit by what is there (and by the charge's light when the game casts one)
+    if (j % 2 === 0) push(N, qd.x + Math.cos(th) * rr, gy + 0.12 + 0.1 * h0, qd.z + Math.sin(th) * rr, 0, 0, 0, 0.3 + 0.2 * h0 + rad * 0.03, 5 + j * 1.7 + k * 13, dust, 0.5 * al, T_SOFT, j * 0.7 + t * 0.4, 0.3);
+    // a mote: carried up off the edge, bright in the middle of its climb
+    const u = (t * (0.35 + 0.25 * h0) + hash1(j * 5.9 + k * 2.1)) % 1, a = Math.sin(Math.PI * u) * al;
+    const cl = Math.hypot(qd.x + Math.cos(th) * rr - _camP.x, gy - _camP.y, qd.z + Math.sin(th) * rr - _camP.z), sz = Math.max(0.035 + 0.03 * h0, cl * 0.0035); // (never smaller than a few pixels: it has to read across the field)
+    push(A, qd.x + Math.cos(th + u * 0.4) * rr, gy + 0.05 + u * (1.2 + 1.4 * h0), qd.z + Math.sin(th + u * 0.4) * rr, 0, 0, 0, sz, 0, qd.color, a * 1.4, T_EMBER, 0, 0);
+    if (h0 > 0.6) { const v = (u + 0.5) % 1; push(A, qd.x + Math.cos(th) * rr, gy + 0.05 + v * 0.6, qd.z + Math.sin(th) * rr, 0, 1, 0, 0.2 + 0.25 * h0, 0.012, qd.color, Math.sin(Math.PI * v) * al * 0.9, T_STREAK, 1, 0.5); } // (a few rising as streaks)
+  }
 }
 
 // a colour at its pure hue, its brightest channel at one (a ghost's pale tint made a light's colour)
