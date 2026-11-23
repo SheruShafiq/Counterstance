@@ -169,6 +169,16 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
     if (window.HTMLMediaElement) { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.muted = true; return play.apply(this, arguments); }; }
     window.__doorMuted = true;
   });
+  // Pointer lock is faked (2026-11-23): Playwright's full Chromium, which gpu runs on Windows use, honours requestPointerLock by clipping the
+  // user's real Windows cursor to its hidden window, and the clip outlives the browser (the user's mouse trapped in the top-left corner
+  // until Alt+Tab; found by another session). The page sees a lock as before (pointerLockElement, pointerlockchange, movementX/Y still
+  // reach it), and the OS cursor is never touched.
+  await page.addInitScript(() => {
+    let el = null; const tell = () => document.dispatchEvent(new Event('pointerlockchange'));
+    Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get() { return el; } });
+    Element.prototype.requestPointerLock = function () { el = this; setTimeout(tell, 0); return Promise.resolve(); };
+    Document.prototype.exitPointerLock = function () { if (el) { el = null; setTimeout(tell, 0); } };
+  });
   await page.addInitScript((seed) => {
     try { localStorage.clear(); } catch (e) { /* fine */ }
     let s = seed * 7919; Math.random = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
