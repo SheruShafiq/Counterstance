@@ -140,8 +140,11 @@ export const WGPU = {
     // (everything drawn: culling off, and every hidden mesh shown for this one frame, unless its material is a stand-in that can't draw
     // here; hidden groups stay hidden: showing every one, 2026-11-23, made a minute of compiling and stopped the frame)
     R.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.frustumCulled) { o.frustumCulled = false; undo.push(() => (o.frustumCulled = true)); } if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && !o.visible && !(o.material && o.material.visible === false)) { o.visible = true; undo.push(() => (o.visible = false)); } });
+    // (but a figure's do show: the hero not in play is kept built and hidden for a switch, and its draws, drawn first at the switch, were a
+    // 65 ms hitch on switching to Clyde in the yard, 2026-11-23; a figure's parts are the ones with the figure material, js/webgpu/figure.js)
+    R.scene.traverse((o) => { if (!o.isMesh || !o.material || !o.material.kind) return; for (let p = o.parent; p && p !== R.scene; p = p.parent) if (!p.visible) { p.visible = true; undo.push(() => (p.visible = false)); } });
     const fx = Effects.warmOn();
-    try { if (inFrame) this.pipe.render(); else R.render(); } finally { for (const u of undo) u(); Effects.warmOff(fx); }
+    try { if (inFrame) this.pipe.render(); else R.render(); } finally { for (const u of undo.reverse()) u(); Effects.warmOff(fx); }
     return this.pipelines(R) - n0;
   },
   // the burn's way (2026-11-23): a stage's materials a few at a time, a frame each, the rest of the scene hidden, so no frame waits on more
