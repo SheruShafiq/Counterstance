@@ -1,7 +1,8 @@
 // The club's light show on WebGPU (2026-11-23): js/clublights.js's five shaders carried across, so the rig is drawn as it is on the
 // old renderer, from the same uniforms the game drives each frame: the moving heads' beams, bright at the lamp and gone by the floor;
 // the room falling off into the dark outside the dance floor (a multiplied plane); the floor's own light, its chase of amber and magenta
-// cells on the beat, the ring under you and the cells a blow or a parry lights; the surviving lamps' warm pools after 00:17. On WebGPU
+// cells on the beat, the ring under you and the cells a blow or a parry lights; the surviving lamps' warm pools after 00:17; and the
+// door's scan (js/clubdoor.js), a ring of light down your body as you pass the rope. On WebGPU
 // they were hidden (a WebGL shader can't draw here), and the club played without its show (the user, 2026-11-23: the club "could use
 // alot of work"). Recognised by their shaders' text; anything else is not ours (null).
 // Units: the old shaders' colours are the camera's (1 = white), so each is scaled by the camera's white (js/webgpu/light.js).
@@ -13,6 +14,7 @@ const KIND = [
   ['fall', 'mix(1.0, uF, k)'],
   ['pool', 'uPool[i]'],
   ['floor', 'float lane = mod(c.x + c.y + uN, 4.0)'],
+  ['scan', 'gl_FragColor = vec4(vec3(0.85, 0.95, 1.0) * uA * uLit, 1.0)'], // (js/clubdoor.js: the door's scan, a ring of light down your body)
 ];
 
 export function clubShow(p) {
@@ -44,6 +46,8 @@ function make(m, kind) {
     const P = U.uPool ? U.uPool.value : []; let a = float(0);
     for (let i = 0; i < P.length; i++) { const q = reference(String(i), 'vec3', P); a = a.add(select(q.z.greaterThan(0), q.z.mul(exp(length(W.sub(q.xy)).div(RIG.POOLR).pow(2).negate())), float(0))); }
     m.colorNode = vec3(1, 0.93, 0.82).mul(a).mul(RIG.POOL).mul(r('uK', 'float', float(0))).mul(lit).mul(white); m.opacityNode = float(1);
+  } else if (kind === 'scan') {
+    m.colorNode = vec3(0.85, 0.95, 1).mul(r('uA', 'float', float(0))).mul(lit).mul(white); m.opacityNode = float(1);
   } else { // the floor: the chase, the ring, the struck cells
     const uN = r('uN', 'float', float(0)), uB = r('uB', 'float', float(0)), c = floor(W.div(2)), f = fract(W.div(2));
     const lane = mod(c.x.add(c.y).add(uN), 4), on = select(lane.lessThan(0.5), float(1), float(0)).mul(float(1).sub(uB));
