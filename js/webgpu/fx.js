@@ -357,7 +357,8 @@ function syncFx() {
   G.count = gi; upInst(G, gi);
 }
 
-// What the game draws as signs, said as things on this renderer (WebGPU only: js/fx.js and the WebGL game keep theirs). The manga's lines
+// What the game draws as signs, said as things on this renderer (WebGPU only: js/fx.js and the WebGL game keep theirs): the ink frames as a
+// camera's reaction to a hit (below). The manga's lines
 // round a blow are the sparks that would fly along them, twice as many, as far and as fast; a shock across the floor throws the floor's
 // grit as well as its dust (its ring is drawn as a dust wall and lights the floor in its colour: syncFx, Effects.light)
 function translate() {
@@ -397,8 +398,24 @@ function translate() {
     if (o.ground && r1 > r0 && r1 >= 1 && Time.real - gritT > 0.08) { gritT = Time.real; FX.chips(x, y, z, { dir: [0, 1, 0], n: Math.min(14, Math.round(3 + r1 * 1.5)), speed: [2, 3 + r1 * 1.2], spread: 1.4, size: [0.02, 0.06], streak: 0.2 }); }
     return p;
   };
+  // The ink frames and the Cut-in's cards (paper and ink, hatching, the manga's lines and spatter, the world hidden behind them): what a
+  // camera does at a violent hit instead. The contact's light blows the exposure out for a moment in its colour, the lens is pulled toward
+  // it, the colours split at the edges, the air round it bends (FX.star: the flash, its ripple and its light). The hit-stop is the game's,
+  // as it was. Under the same flash budget and settings (Ink frames off: nothing; Flashes down: no exposure flash)
+  const hit = (x, y, z, color, big, mine) => {
+    if (!Settings.get('inkFrames')) return;
+    const k = (big ? 1 : 0.6) * (mine ? 1 : 0.5);
+    if (FX.flashOK()) FX.screenFlash(0.42 * k, color);
+    FX.zoomBlur(x, y, z, 0.55 * k); FX.chroma = Math.max(FX.chroma, 1.4 * k);
+    FX.star(x, y, z, 0.5 + 0.6 * k, { color, life: 0.14 + 0.08 * k });
+  };
+  FX.impactFrame = function (x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, cut = null, mine = true } = {}) {
+    if (mode === 'black') return; // (a black card: the world already dark, the hot thing lit, which the blackout does)
+    hit(x, y, z, color, !!cut && cut !== 'parry' && cut !== 'kill' || dur > 0.08 || mode === 'color', mine);
+  };
+  FX.cutIn = function (x, y, z, kind, color, mine = true) { hit(x, y, z, color, kind === 'counter' || kind === 'finisher' || kind === 'giga', mine); };
   // (co-op sends every FX call to the partner by wrapping it at boot, net.js capture: these replaced the wrapped ones, so they are wrapped again)
-  if (typeof Net !== 'undefined' && Net.capture && Net.repOK) for (const k of ['impactLines', 'ring', 'flameRibbon', 'burnLine']) Net.capture(FX, k);
+  if (typeof Net !== 'undefined' && Net.capture && Net.repOK) { for (const k of ['impactLines', 'ring', 'flameRibbon', 'burnLine', 'cutIn']) Net.capture(FX, k); Net.capture(FX, 'impactFrame', true); }
 }
 
 // A ring the game holds on the floor each frame (a Counter's reach while it gathers, the dome's rings over it; the Flame Dance's mark under

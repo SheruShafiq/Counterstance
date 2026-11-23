@@ -104,6 +104,8 @@ export const Screen = {
         const acc = vec3(0).toVar(); for (let i = 1; i < 9; i++) acc.addAssign(max(at(p.add(U.streakC.sub(p).mul(U.streak.mul(0.14 * i / 8)))).sub(0.5), 0));
         col.addAssign(acc.mul(smoothstep(U.holeR, U.holeR.mul(1.7), length(p.sub(U.hole).mul(asp))).mul(0.24)));
       });
+      // speed: the picture streaked away from where you go, as a camera moving fast blurs it (strongest at the edges, none at its centre)
+      If(U.blur.lessThanEqual(0).and(U.speed.greaterThan(0)), () => { const acc = col.toVar(), k = U.speed.mul(0.012).mul(smoothstep(0.08, 0.6, length(p.sub(U.speedC).mul(asp)))); for (let i = 1; i < 8; i++) acc.addAssign(at(p.add(U.speedC.sub(p).mul(k.mul(i))))); col.assign(acc.div(8)); });
       If(U.blur.lessThanEqual(0).and(U.whipA.greaterThan(0)), () => { const acc = col.toVar(), off = U.whip.mul(U.whipA.mul(0.05)); for (let i = 1; i < 10; i++) acc.addAssign(at(p.add(off.mul(i / 10 - 0.5)))); col.assign(acc.div(10)); });
       col.addAssign(vec3(1, 0.94, 0.82).mul(seam.mul(1.5)));
       return vec4(col, 1);
@@ -145,8 +147,7 @@ export const Screen = {
       const r0 = length(toward(vec2(0.5, 0.5)));
       c.assign(mix(c, vec3(0.42, 0.006, 0.02), U.red.mul(smoothstep(0.3, 1.0, r0)).mul(0.85)));
       c.assign(c.mul(clamp(U.vig.sub(0.55), 0, 1).mul(smoothstep(0.25, 0.95, r0)).oneMinus()));
-      // speed lines: thin white strokes rushing in from the edges toward where the move goes
-      c.assign(mix(c, vec3(1), speedLines(U.speedC, 0.35, 90).mul(U.speed).mul(0.75)));
+      // (speed: a radial motion blur toward where the move goes, ldr0; the white strokes it was drawn with read as a manga's)
       // a line of light across the whole frame (the Kagura strike): a core a couple of pixels thick and its glow
       const dy = abs(p.y.sub(U.lineY)).mul(U.res.y);
       c.assign(c.add(U.lineCol.mul(exp(dy.mul(dy).div(-2)).mul(1.6).add(exp(dy.div(-14)).mul(0.35))).mul(U.line)));
