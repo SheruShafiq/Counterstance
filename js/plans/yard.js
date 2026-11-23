@@ -205,7 +205,12 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
   };
 
   // The yard is a training ground: the whole of it the Playground's (TownArt builds it as a place, js/town.js steps)
-  TownArt.yard = function* (G, L) { yield* Plan.steps(PLANS.yard, this, G, L); };
+  TownArt.yard = function* (G, L) {
+    yield* Plan.steps(PLANS.yard, this, G, L);
+    // the yard is flat ground everywhere: its floor is solid at its own level, not the place kit's 6 m down under the paving (a dive from
+    // the tower at its speed went through the paving's tiles to that, 2026-11-23: the user "did clip through the floor when I dived")
+    World.floorY = 0; World.floorSolid = true;
+  };
 }
 
 // Lifts: a cage you stand in and ride up its tower to the deck at the top, and that goes back down once you have stepped off (the
