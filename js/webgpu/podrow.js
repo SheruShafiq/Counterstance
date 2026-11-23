@@ -13,6 +13,7 @@
 import { Sprites } from './sprites.js';
 import { Surface } from './surface.js';
 import { Air } from './air.js';
+import { Windows } from './windows.js';
 
 const lcg = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 
@@ -43,7 +44,7 @@ function instances(THREE, geo, mat, list, shadow = false) {
 
 export const PodRow = {
   build(M) {
-    const THREE = window.THREE, TSL = window.TSL, { positionGeometry, fract, smoothstep, abs, min, max, mix, vec2, vec3, float, floor, sin, dot } = TSL, f = M.f, G = new THREE.Group();
+    const THREE = window.THREE, TSL = window.TSL, { positionGeometry, fract, smoothstep, step, length, abs, min, max, mix, vec2, vec3, float, floor, sin, dot } = TSL, f = M.f, G = new THREE.Group();
     G.position.copy(M.O); M.root.add(G); f.podRow = G; f.winK = 0.55;
     // (one material for each kind and colour, shared: each distinct one is a shader to compile)
     const memo = new Map(), surf = (k, c, r, m) => { const key = [k, c, r, m].join(); if (!memo.has(key)) memo.set(key, Surface.make(k, c, r, m)); return memo.get(key); };
@@ -58,9 +59,10 @@ export const PodRow = {
     const castWall = (hex) => { const key = 'wall' + hex; if (memo.has(key)) return memo.get(key); const T = TSL, m = Surface.make('concrete', hex, 0.85, 0), pg = T.positionGeometry, N = T.normalWorld;
       // (the pattern built twice, once for the colour and once for the relief: one node shared by both was declared twice in the shader)
       const pattern = () => { const u = T.select(T.abs(N.x).greaterThan(T.abs(N.z)), pg.z, pg.x), ly = T.fract(pg.y.sub(3.2).div(3.25)), lu = T.fract(u.div(2.2)), side = T.smoothstep(0.35, 0.15, T.abs(N.y)); // (upright faces only: on the rounded edges the joints read as dashes the low sun caught)
-        return { joint: T.max(T.float(1).sub(T.smoothstep(0, 0.014, ly).mul(T.smoothstep(1, 0.986, ly))), T.float(1).sub(T.smoothstep(0, 0.012, lu).mul(T.smoothstep(1, 0.988, lu)))).mul(side),
+        const pid = T.vec2(T.floor(u.div(2.2)), T.floor(pg.y.sub(3.2).div(3.25))), ph = T.fract(T.sin(T.dot(pid, T.vec2(12.9898, 78.233))).mul(43758.5453)), ph2 = T.fract(ph.mul(97.31)); // (each panel its own casting)
+        return { tone: ph.mul(0.24).add(0.88), fresh: T.step(0.93, ph2).mul(side), joint: T.max(T.float(1).sub(T.smoothstep(0, 0.014, ly).mul(T.smoothstep(1, 0.986, ly))), T.float(1).sub(T.smoothstep(0, 0.012, lu).mul(T.smoothstep(1, 0.988, lu)))).mul(side),
           streak: T.smoothstep(0.5, 0.85, T.mx_noise_float(T.vec3(u.mul(1.9), pg.y.mul(0.09), 7.3)).mul(0.5).add(0.5)).mul(T.smoothstep(0.75, 0.2, ly)).mul(side) }; };
-      const C = pattern(); m.colorNode = m.colorNode.mul(T.float(1).sub(C.joint.mul(0.5))).mul(T.float(1).sub(C.streak.mul(0.32)));
+      const C = pattern(); m.colorNode = m.colorNode.mul(T.float(1).sub(C.joint.mul(0.5))).mul(T.float(1).sub(C.streak.mul(0.32).mul(T.float(1).sub(C.fresh.mul(0.7))))).mul(C.tone.mul(T.float(1).sub(C.fresh)).add(C.fresh.mul(1.22)));
       const B = pattern(), h = B.joint.mul(-0.018).add(B.streak.mul(-0.002)), pv = T.positionView, nv = T.normalView, dpx = T.dFdx(pv), dpy = T.dFdy(pv), r1 = T.cross(dpy, nv), r2 = T.cross(nv, dpx), det = T.dot(dpx, r1), g = T.sign(det).mul(T.dFdx(h).mul(r1).add(T.dFdy(h).mul(r2)));
       m.normalNode = T.normalize(T.abs(det).mul(nv).sub(g)); memo.set(key, probed(m)); return m; };
     const add = (o, x, y, z, rx = 0, ry = 0, rz = 0, shadow = true) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); if (shadow) { o.castShadow = true; o.receiveShadow = true; } G.add(o); return o; };
@@ -70,7 +72,7 @@ export const PodRow = {
     const lit = (hex, nits) => { const key = 'lit' + hex + nits; if (memo.has(key)) return memo.get(key); const m = new THREE.MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide }); m.colorNode = vec3(...new THREE.Color(hex).toArray()).mul(nits); memo.set(key, m); return m; }; // (a surface giving off light, nits)
     const TONES = ['#8a4229', '#7a3b26', '#6e3220', '#93502f', '#d9cbb0'], walls = TONES.map(() => merger()), rnd = lcg(9);
     const airLights = []; // (the lamps the street's air shows, each in its halo: js/webgpu/air.js; only lights with a bulb to see)
-    const L = { frame: [], sill: [], ring: [], amber: [], grow: [], dark: [], round: [], gallery: [], rail: [], leg: [], stall: [], sign: [[], [], []], tank: [], stack: [], branch: [], drop: [] }, lamps = [];
+    const L = { shop: [[], [], []], counter: [], stair: [], frame: [], sill: [], ring: [], amber: [], grow: [], dark: [], round: [], gallery: [], rail: [], leg: [], stall: [], sign: [[], [], []], tank: [], stack: [], branch: [], drop: [] }, lamps = [];
 
     // ── the deck: cast slabs over the ice, darker down the middle under the main, a gutter along each house line. It sweats: the deck is the
     // coldest surface in the street (the ice at 40 K is under it) and the air over it is warm and wet with the main's steam, so dew stands
@@ -80,16 +82,29 @@ export const PodRow = {
       const hash = (c) => fract(sin(dot(c, vec2(12.9898, 78.233))).mul(43758.5453));
       const vnoise = (q) => { const i = floor(q), u = fract(q), w = u.mul(u).mul(u.mul(-2).add(3)); return mix(mix(hash(i), hash(i.add(vec2(1, 0))), w.x), mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), w.x), w.y); };
       // (built anew for each use: one node shared by the colour and the roughness is declared twice in the shader)
-      const deckAt = () => { const sl = vec2(wx.div(4), wz.div(3)), fs = fract(sl), slab = min(smoothstep(0, 0.012, fs.x).mul(smoothstep(1, 0.988, fs.x)), smoothstep(0, 0.016, fs.y).mul(smoothstep(1, 0.984, fs.y)));
+      const deckAt = () => { const sl = vec2(wx.div(4), wz.div(3)), fs = fract(sl), sid = floor(sl), slab = min(smoothstep(0, 0.012, fs.x).mul(smoothstep(1, 0.988, fs.x)), smoothstep(0, 0.016, fs.y).mul(smoothstep(1, 0.984, fs.y)));
         const near = min(min(fs.x, float(1).sub(fs.x)).mul(4), min(fs.y, float(1).sub(fs.y)).mul(3)); // (metres to the nearest joint)
-        const gutter = smoothstep(16.3, 16.5, ax).mul(smoothstep(17.1, 16.9, ax)), q = vec2(wx, wz);
-        const pool = smoothstep(0.6, 0.72, vnoise(q.div(6.5)).mul(0.65).add(vnoise(q.div(1.9)).mul(0.35))).mul(smoothstep(0.45, 0.6, vnoise(floor(sl).mul(0.37)))); // (pools on the slabs that settled)
-        const dry = float(1).sub(smoothstep(2.6, 1.6, ax).mul(0.7)), joint = smoothstep(0.1, 0.02, near).mul(dry), pooled = min(float(1), smoothstep(15.2, 16.4, ax).mul(0.9).add(pool)).mul(dry); // (dry under the main: it is warm there)
-        return { slab, tone: hash(floor(sl)).mul(0.25).add(0.85), gutter, spine: smoothstep(3.4, 3, ax).mul(0.25), wet: max(joint.mul(0.7), pooled), pooled, joint }; };
-      const C = deckAt(); m.colorNode = m.colorNode.mul(C.tone.mul(C.slab.mul(0.45).add(0.55))).mul(float(1).sub(C.gutter.mul(0.55)).sub(C.spine)).mul(mix(float(1), float(0.5), C.wet));
-      const Rn = deckAt(); m.roughnessNode = mix(mix(m.roughnessNode, float(0.5), Rn.joint), float(0.2), Rn.pooled); // (a film of water: near a mirror, its pores filled; the joints only damp)
+        const q = vec2(wx, wz), gutter = smoothstep(13.1, 13.25, ax).mul(smoothstep(13.85, 13.7, ax)); // (the gutter along the kerb, where the water runs)
+        const pool = smoothstep(0.6, 0.72, vnoise(q.div(6.5)).mul(0.65).add(vnoise(q.div(1.9)).mul(0.35))).mul(smoothstep(0.45, 0.6, vnoise(sid.mul(0.37)))); // (pools on the slabs that settled)
+        const dry = float(1).sub(smoothstep(2.6, 1.6, ax).mul(0.7)), joint = smoothstep(0.1, 0.02, near).mul(dry), pooled = min(float(1), gutter.mul(0.9).add(pool)).mul(dry); // (dry under the main: it is warm there)
+        // what a street gathers: oil and grime stains, paths worn pale down the walking lines, a crack across a slab here and there, a drain
+        // grate in the gutter every 7 m, and round the hatches where the main goes under the deck, keep-clear hatching worn off in patches
+        const stain = smoothstep(0.66, 0.84, vnoise(q.div(2.7)).mul(0.6).add(vnoise(q.div(0.7)).mul(0.4))), worn = smoothstep(0.5, 0.85, vnoise(q.div(9).add(3.1))).mul(smoothstep(12, 8, ax));
+        const ca = hash(sid.add(5.5)).mul(6.283), cd = dot(fs.sub(0.5), vec2(TSL.cos(ca), TSL.sin(ca))).add(vnoise(q.mul(7)).sub(0.5).mul(0.05)).add(vnoise(q.mul(23)).sub(0.5).mul(0.015)); // (a broken line across the slab, its own way)
+        const crack = smoothstep(0.008, 0.002, abs(cd)).mul(step(0.8, hash(sid.add(2.2)))).mul(slab).mul(smoothstep(0.5, 0.3, length(fs.sub(0.5))));
+        const drain = gutter.mul(step(fract(wz.div(7)), 0.12)), bars = step(0.5, fract(wz.mul(14)));
+        const zh = min(abs(wz.sub(40)), abs(wz.add(40))), ring = step(ax, 4.4).mul(step(zh, 3)).mul(float(1).sub(step(ax, 2.9).mul(step(zh, 1.3))));
+        const hatch = ring.mul(step(0.5, fract(wx.add(wz).div(0.6)))).mul(step(0.38, vnoise(q.mul(1.7))));
+        return { slab, tone: hash(sid).mul(0.25).add(0.85), gutter, spine: smoothstep(3.4, 3, ax).mul(0.25), wet: max(joint.mul(0.7), pooled), pooled, joint, stain, worn, crack, drain, bars, hatch }; };
+      const C = deckAt(); m.colorNode = mix(m.colorNode.mul(C.tone.mul(C.slab.mul(0.45).add(0.55))).mul(float(1).sub(C.gutter.mul(0.45)).sub(C.spine)).mul(float(1).sub(C.stain.mul(0.45))).mul(C.worn.mul(0.18).add(1)).mul(float(1).sub(C.crack.mul(0.6))), vec3(0.55, 0.4, 0.06), C.hatch.mul(0.75))
+        .mul(mix(float(1), C.bars.mul(0.2).add(0.06), C.drain)).mul(mix(float(1), float(0.5), C.wet));
+      const Rn = deckAt(); m.roughnessNode = mix(mix(mix(m.roughnessNode, float(0.45), Rn.stain.mul(0.6)), float(0.65), Rn.joint), float(0.2), Rn.pooled); // (a film of water: near a mirror, its pores filled; the joints only damp; oil a little glossy)
       const Nn = deckAt(); m.normalNode = TSL.normalize(mix(m.normalNode, TSL.normalView, Nn.pooled)); this.deck = m;
       const g = new THREE.Mesh(new THREE.PlaneGeometry(260, 640), m); g.rotation.x = -Math.PI / 2; g.position.set(0, 0.02, 80); g.receiveShadow = true; G.add(g); }
+    // ── the footways along the house lines, a kerb's height above the deck: 0.6 m pavers, the market's floor out from under the houses ──
+    { const m = Surface.make('concrete', '#6e665d', 0.8, 0), pg = positionGeometry, pv = fract(vec2(pg.x, pg.z).div(0.6)), top = smoothstep(0.5, 0.9, TSL.normalWorld.y);
+      m.colorNode = m.colorNode.mul(mix(float(1), min(smoothstep(0, 0.03, pv.x).mul(smoothstep(1, 0.97, pv.x)), smoothstep(0, 0.03, pv.y).mul(smoothstep(1, 0.97, pv.y))).mul(0.4).add(0.6), top)).mul(floor(pg.x.div(0.6)).add(floor(pg.z.div(0.6)).mul(7.1)).sin().mul(0.06).add(1));
+      for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 505), m), sx * 15.4, 0.09, 77.5); }
 
     // ── the houses along both sides: on legs, storeys stepping back from the street, galleries, panels lit from the rooms ──
     const house = (side, zc, w, front0, detail) => {
@@ -108,7 +123,7 @@ export const PodRow = {
           else { const wy = y0 + 1.7 + (rnd() - 0.5) * 0.2, ww = 1.1 + rnd() * 0.9, wh = 1.15 + rnd() * 0.35; (u < 0.5 ? L.amber : u < 0.64 ? L.grow : L.dark).push([fx, wy, zz, 0, ry, 0, ww, wh, 1]);
             L.frame.push([side * (front - 0.02), wy, zz, 0, ry, 0, ww + 0.26, wh + 0.26, 1]); L.sill.push([side * (front - 0.09), wy - wh / 2 - 0.12, zz, 0, 0, 0, 0.2, 0.08, ww + 0.4]); } }
         if (rnd() < 0.75) { L.gallery.push([side * (front - 0.65), y0 - 0.05, zc, 0, 0, 0, 1.3, 0.14, w - 0.2]); L.rail.push([side * (front - 1.25), y0 + 0.95, zc, 0, 0, 0, 0.06, 0.06, w - 0.2]);
-          if (i < n - 1 && rnd() < 0.4) { const a = Math.atan2(3.25, 4.2), e = (rnd() < 0.5 ? -1 : 1); L.gallery.push([side * (front - 0.75), y0 + 1.62, zc + e * (w / 2 - 2.4), a * e, 0, 0, 0.95, 0.12, 5.3]); } } // (an outside stair up to the next gallery)
+          if (i < n - 1 && rnd() < 0.4) { const a = Math.atan2(3.25, 4.2), e = i % 2 ? 1 : -1; rnd(); L.stair.push([side * (front - 0.75), y0 + 1.62, zc, a * e, 0, 0, 0.95, 0.12, 5.3]); } } // (an outside stair up to the next gallery: switchbacks, each storey's the other way, so they zigzag up the front)
       }
       if (rnd() < 0.5) L.tank.push([side * (front + 3 + rnd() * 3), 3.2 + n * 3.25 + 1.1, zc, 0, 0, 0, 1, 1, 1]);
       if (rnd() < 0.6) L.stack.push([side * (front + 6 + rnd() * 3), 3.2 + n * 3.25 + 1.5, zc + (rnd() - 0.5) * w * 0.5, 0, 0, 0, 1, 1, 1]);
@@ -118,7 +133,8 @@ export const PodRow = {
       for (let z = 330; z > -175;) {
         const w = 6 + rnd() * 4, zc = z - w / 2; z -= w + 0.35; if (Math.abs(zc - (side < 0 ? 2 : -7)) < 8.4) continue; const n = house(side, zc, w, 17, true); // (the two homes' lots: built below)
         // under it: a stall now and then (a betting stall's pink, a limb shop's cyan, a pod fitter's amber), a shrine's candle
-        const u = rnd(); if (u < 0.45) { const k = Math.floor(rnd() * 3); L.stall.push([side * 19.2, 1.25, zc, 0, 0, 0, 3.4, 2.5, w * 0.62]); L.sign[k].push([side * 17.45, 2.85, zc, 0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0, w * 0.5, 0.55, 1]); }
+        const u = rnd(); if (u < 0.45) { const k = Math.floor(rnd() * 3), ry = side > 0 ? -Math.PI / 2 : Math.PI / 2; L.stall.push([side * 19.2, 1.25, zc, 0, 0, 0, 3.4, 2.5, w * 0.62]); L.sign[k].push([side * 17.45, 2.85, zc, 0, ry, 0, w * 0.5, 0.55, 1]);
+          L.shop[k].push([side * 17.48, 1.3, zc, 0, ry, 0, w * 0.6 - 0.2, 2.3, 1]); L.counter.push([side * 16.9, 0.5, zc, 0, 0, 0, 0.6, 1.0, w * 0.45]); } // (its shopfront: the shop lit behind it in its sign's colour, a counter before it)
         // the house's pipe off the main, overhead across the lane, and down into it (none over the head of the street, where the camera lands)
         if ((zc > 46 || zc < -46) && rnd() < 0.6) { const y = 7.2 + rnd() * 1.6; L.branch.push([side * 9.2, y, zc, 0, 0, Math.PI / 2, 1, 15.6, 1]); L.drop.push([side * 1.4, (y + 3.3) / 2, zc, 0, 0, 0, 1, y - 3.3, 1]); }
         if (zc > -30 && zc < 150 && rnd() < 0.55) lamps.push([side * 14.5, 4.2, zc, 0xffb070, 70]); // (the houses' own light on the lane)
@@ -129,11 +145,15 @@ export const PodRow = {
     TONES.forEach((t, i) => { if (walls[i].count) G.add(walls[i].mesh(THREE, castWall(t))); }); // (cast composite: mottled, jointed, grimy under its windows)
     put(instances(THREE, new THREE.PlaneGeometry(1, 1), probed(surf('metal', '#1a1a1d', 0.5, 0.6)), L.frame)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), probed(surf('metal', '#2a2a2e', 0.55, 0.5)), L.sill, true)); put(instances(THREE, new THREE.RingGeometry(0.8, 1, 24), probed(surf('metal', '#1a1a1d', 0.5, 0.6)), L.ring));
     const plane = new THREE.PlaneGeometry(1, 1), disc = new THREE.CircleGeometry(1, 24);
-    put(instances(THREE, plane, lit('#ffb35c', 6), L.amber)); put(instances(THREE, plane, lit('#e2479e', 5), L.grow)); put(instances(THREE, plane, surf('metal', '#0b0d12', 0.15, 0.2), L.dark)); put(instances(THREE, disc, lit('#ffd9a8', 12), L.round));
-    put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, L.gallery, true)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), steel, L.rail));
+    // (the lit windows: a room behind each, js/webgpu/windows.js; the dark ones glass, the street in them)
+    const rooms = Windows.make({ kind: 'warm', yBase: M.O.y + 3.2, nits: 24 }), growRooms = Windows.make({ kind: 'grow', yBase: M.O.y + 3.2, nits: 20 });
+    put(instances(THREE, plane, rooms, L.amber)); put(instances(THREE, plane, growRooms, L.grow)); put(instances(THREE, plane, surf('metal', '#0b0d12', 0.15, 0.2), L.dark)); put(instances(THREE, disc, rooms, L.round));
+    put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, L.gallery, true)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), surf('metal', '#6b6e70', 0.5, 0.6), L.stair, true)); // (the stairs galvanised steel) put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), steel, L.rail));
     put(instances(THREE, new THREE.CylinderGeometry(0.24, 0.3, 3.2, 10), carbon, L.leg, true));
     put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), surf('paint', '#3a2a24', 0.6, 0.1), L.stall, true));
     ['#ff3c96', '#3ad7ee', '#ffb35c'].forEach((c, k) => put(instances(THREE, plane, lit(c, 14), L.sign[k])));
+    [[1, 0.35, 0.6], [0.35, 0.85, 0.95], [1, 0.7, 0.4]].forEach((c, k) => put(instances(THREE, plane, Windows.make({ kind: 'warm', yBase: M.O.y, storey: 3.2, roomW: 4.2, nits: 30, tint: c }), L.shop[k]))); // (the market's shops: js/webgpu/windows.js)
+    put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), surf('paint', '#2c2420', 0.6, 0.1), L.counter, true));
     put(instances(THREE, new THREE.CylinderGeometry(1.3, 1.3, 2.2, 16), surf('paint', '#6d7174', 0.5, 0.4), L.tank, true)); put(instances(THREE, new THREE.CylinderGeometry(0.22, 0.22, 3, 8), steel, L.stack, true));
     put(instances(THREE, new THREE.CylinderGeometry(0.22, 0.22, 1, 10), lag, L.branch, true)); put(instances(THREE, new THREE.CylinderGeometry(0.22, 0.22, 1, 10), lag, L.drop, true));
     for (const [x, y, z, c, cd] of lamps) { const l = new THREE.PointLight(c, cd, 18, 2); l.position.set(x, y, z); G.add(l); }
@@ -253,6 +273,7 @@ export const PodRow = {
       pod.position.copy(J.hip).lerp(J.neck, 0.3).addScaledVector(Z, 0.12).sub(M.O); pod.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
       beat.position.copy(pod.position).addScaledVector(Z, 0.16); seam.scale.setScalar(1 + 0.04 * beat.material.opacity); }
     if (this.air) this.air.update(); // (the window lights brighten with the memory)
+    Windows.time(t); // (a television's flicker, someone's sway)
     // a window's glow (the light it puts in the air, seen from the street) fades as the camera comes close: pushed in to the window it
     // hung between the lens and the room, an orange veil over her. Its brightness is what the memory last asked for (js/prologue.js)
     if (typeof R !== 'undefined' && R.camera) for (const k of ['glowL', 'glowR']) { const g = f[k]; if (!g) continue; const u = g.userData, mt = g.material;
