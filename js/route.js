@@ -3,6 +3,7 @@
 // faster??". In the hash, not the path: the Mac and iPhone shells (CS-204) load the game from a file, where /playground doesn't exist.
 //   #playground/3   a station (1-10)          #arcade/20      a run from that wave        #town/yard   a district (none: the list)
 //   #story          a new campaign, from the prologue           #continue       the last checkpoint      #settings
+//   #story/club     the story at a place (a district's id), from its first beat; #story/club/3 from its third (the club's police wave)
 //   #cycle/3        the cycle's flight from its third leg (localhost)
 // Any of them takes /vee or /clyde (#arcade/20/clyde). A route goes past the intro and the title, silent, and doesn't mark the intro
 // seen (a first visit still gets it later). The address follows you (once a second): a reload puts you back, it can always be copied.
@@ -26,13 +27,20 @@ const Route = {
       if (r.mode === 'playground') { const k = clamp((r.n || 1) - 1, 0, PLAYGROUND.stations.length - 1); Loading.run(() => Game.startPlayground(k)); }
       else if (r.mode === 'arcade') { const w = clamp(r.n || Settings.get('arcadeStart'), 1, 999); Loading.run(() => Game.start(w)); }
       else if (r.mode === 'town') { const d = r.id && TOMBAUGH.find((x) => x.id === r.id); if (d) Loading.run(() => Campaign.start(null, d.id)); else Campaign.openLocations(); }
-      else if (r.mode === 'story') Loading.run(() => Campaign.start());
+      else if (r.mode === 'story') { const d = r.id && TOMBAUGH.find((x) => x.id === r.id); Loading.run(() => Campaign.start(d ? this.storyAt(d, r.n || 0) : null)); }
       else if (r.mode === 'continue') Loading.run(() => Campaign.start(store.get(Campaign.SAVE, null))); // (no save: a new campaign)
       else if (r.mode === 'settings') Menu.options('settings');
       else if (r.mode === 'cycle') Loading.run(() => Cycle.route('flight', { leg: clamp((r.n || 1) - 1, 0, 2) })); // the cycle's flight (cycle.js): #cycle from home, #cycle/3 the quarantine line
     };
     if ($('title').classList.contains('splash')) { Menu.unsplash('route'); setTimeout(run, 260); } else run(); // (the title's cut to its menu takes 200 ms)
     return true;
+  },
+  // the story at a place and a beat, as its checkpoint would have it (2026-11-23: the club could only be reached through the chapel and the
+  // Long Streets, and with the route between them broken the user couldn't test it). The club's beats keep its own clock; at the police
+  // wave the Flame Dance is already given, as the story gives it by then
+  storyAt(d, stage) {
+    const club = d.id === 'club', clock = club ? [87360, 87420, 87420, 87600, 87660][stage] ?? 87660 : d.clock;
+    return { v: 1, place: d.id, stage, clock, explore: false, serial: 0, got: club && stage >= 3 ? ['flameDance'] : [] };
   },
   // where you are, as an address ('': the title; null: leave the address as it is)
   now() {
