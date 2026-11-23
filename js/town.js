@@ -8,7 +8,7 @@ const PLANNED_PLACES = typeof location !== 'undefined' && /[?&](gpu|places)=1/.t
 const TownStructure = {
   nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0, fxAt: -1, fxLeft: 0, soundAt: {}, fallBudget: 0,
   get active() { return World.layout && (World.layout.kind === 'campaign' || !!World.layout.planned); }, // (a planned place too, the Riggers' Yard: its pieces break, 2026-11-23, the user: "none of our envoirnment destruction work works with it anymore")
-  clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; this.fxAt=-1; this.soundAt={}; },
+  clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; this.fxAt=-1; this.soundAt={}; this.fractured = []; },
   add(row, mat, shape, solid, opts = {}) {
     // Visual panel joints are not cracks a body's centre can fall through.
     const [x,y,z,w,h,d] = row, pad=solid?.025:0, b = { x0:x-w/2-pad,x1:x+w/2+pad,y0:y-h/2,y1:y+h/2,z0:z-d/2-pad,z1:z+d/2+pad };
@@ -22,7 +22,9 @@ const TownStructure = {
   reset() {
     if (!this.active) return;
     this.pending=[]; Destruct.marks.clear(); this.fxAt=-1; this.soundAt={}; Player.townImpactAt=0;
-    for (const n of this.nodes) { n.alive=!n.latent; n.hp=n.maxHp; n.b.off=!!n.latent; if(n.solid && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
+    for (const n of this.fractured || []) { const D=n.b.dest; if(D&&D.cells){for(const c of D.cells){const i=World.boxes.indexOf(c.box);if(i>=0)World.boxes.splice(i,1);} if(D.inst){D.inst.parent&&D.inst.parent.remove(D.inst);D.inst.dispose();D.inst.geometry.dispose();}} delete n.b.dest; }
+    this.fractured=[];
+    for (const n of this.nodes) { n.strain=0; n.alive=!n.latent; n.hp=n.maxHp; n.b.off=!!n.latent; if(n.solid && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
     this.flush(); World.index();
   },
   draw(n) {
@@ -39,17 +41,49 @@ const TownStructure = {
     }
   },
   // Both players submit damage; only the host changes health and support. The reply is the exact resulting node set.
-  apply(ids, power, x,y,z, send=true, mark=0) {
+  // r: the blow's reach (its strength falls off across it); at(n): where the blow met that piece, when not at x,y,z (a line's nearest point)
+  apply(ids, power, x,y,z, send=true, mark=0, r=1, at=null) {
     if (!this.active || !Settings.get('breakables') || !ids.length) return false;
-    if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z,mark}); return true; }
-    const gone=[], hurt=[]; this.fallBudget=10;
-    for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.ground) n.hp=Math.max(.5,n.hp); if(n.hold) n.hp=Math.max(.5,n.hp); if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); } // (the ground holds: hurt, marked, never gone; so does a node a scene breaks itself, n.hold: the roof's weak panel)
-    if(gone.length) {
+    if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z,mark,r}); return true; }
+    const gone=[], hurt=[], carve=[]; this.fallBudget=10;
+    for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue;
+      if(this.fracturable(n)) { const p=at?at(n):[x,y,z]; if(!this.fractureHit(n,power,p[0],p[1],p[2],r,gone,carve)) hurt.push([id,n.hp]); continue; } // (a wall: cracked, or broken open where it was hit)
+      n.hp-=power; if(n.ground) n.hp=Math.max(.5,n.hp); if(n.hold) n.hp=Math.max(.5,n.hp); if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); } // (the ground holds: hurt, marked, never gone; so does a node a scene breaks itself, n.hold: the roof's weak panel)
+    if(gone.length||carve.length) {
       this.flush(); World.index();
     }
     this.present(gone,hurt,x,y,z,mark,power);
-    if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,x,y,z,mark,power});
-    return !!(gone.length||hurt.length);
+    if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,carve,x,y,z,mark,power});
+    return !!(gone.length||hurt.length||carve.length);
+  },
+  // ── walls that break as walls do (2026-11-23; the user: destruction "physics based and fun chaotic") ──
+  // A wall, a block, a mast, a building's side: concrete or anything stone-like and big enough. A blow under its toughness cracks it (the
+  // crack spreads with each one: its strain adds up); a blow over it, or a crack that has taken enough, breaks it open where it was hit: the
+  // piece splits into blocks (Destruct.split: each its own collision), the blocks round the blow are blown out as rubble and gravel, whatever
+  // nothing holds up comes down, and the blocks round the hole are left loosened. What it carried (a cap, a sign) falls with the blocks under
+  // it. The ground never (a floor craters: Destruct.crater). Every blow reaches it the same way: hit, line, lance, cut, the shaped damage.
+  fracturable(n) { return n.solid && n.shape==='box' && !n.rx && !n.ry && !n.rz && !n.ground && !n.hold && !n.latent && !n.seam && !!n.mesh && n.mat!=='pool' && this.material(n)==='stone' && Math.max(n.w,n.h,n.d)>=1.8 && n.w*n.h*n.d>=1.2; },
+  toughness(n) { return 2.6+2.2*Math.min(2,n.w,n.d,n.h); }, // (a heavy slam, 3, cracks a metre of concrete; a level-3 blow, 5, or a big Counter, 8, breaks it)
+  fractureHit(n,power,x,y,z,r,gone,carve) {
+    const b=n.b, px=clamp(x,b.x0,b.x1), py=clamp(y,b.y0,b.y1), pz=clamp(z,b.z0,b.z1), d=Math.hypot(px-x,py-y,pz-z);
+    const pl=power*(1-0.55*clamp01(d/Math.max(r,0.5))), T=this.toughness(n); n.strain=(n.strain||0)+pl;
+    if(pl<T && !(n.strain>=T*1.6 && pl>=T*0.35)) return false;
+    const rc=clamp(0.45+0.2*pl,0.7,3.2); carve.push([n.id,r3(px),r3(py),r3(pz),r3(rc),r3(pl)]); this.carve(n,px,py,pz,rc,pl,x,y,z,gone); return true;
+  },
+  carve(n,px,py,pz,rc,pl,x,y,z,gone) {
+    if(!n.alive) return; const b=n.b;
+    if(!b.dest) { const tint=n.mesh.instanceColor?new THREE.Color().fromBufferAttribute(n.mesh.instanceColor,n.slot):null;
+      b.dest={meshes:[],mat:n.mesh.material,kind:'wall',matter:'stone',cell:0.75,span:1.2,tint,shadows:!!n.mesh.castShadow,town:n,hide:()=>{_bkM.makeScale(0,0,0);n.mesh.setMatrixAt(n.slot,_bkM);this.dirty.add(n.mesh);this.flush();}};
+      (this.fractured||(this.fractured=[])).push(n); }
+    netMute(1); try { Destruct.carve(b,px,py,pz,rc); } finally { netMute(-1); }
+    const D=b.dest; if(!D.cells) return;
+    // what it carried comes down with the blocks under it
+    for(const ch of n.children) { if(!ch.alive||ch.hold) continue; const cb=ch.b, under=D.cells.filter(c=>c.box.y1>=b.y1-0.01&&c.box.x1>cb.x0&&c.box.x0<cb.x1&&c.box.z1>cb.z0&&c.box.z0<cb.z1); if(under.some(c=>!c.alive)) this.remove(ch,px,py,pz,gone,false,true); }
+    if(!D.cells.some(c=>c.alive)) { this.remove(n,x,y,z,gone); return; }
+    // the crack round the hole: on the face it was hit from, at the nearest block still standing there, spreading out from the broken edge
+    const F=Destruct.marks.faceOf(b,x,y,z); if(F.n[1]) return; const plane=F.n[0]?F.p[0]:F.p[2];
+    let best=null,bd=1e9; for(const c of D.cells){ if(!c.alive) continue; const k=c.box, face=F.n[0]?(F.n[0]>0?k.x1:k.x0):(F.n[2]>0?k.z1:k.z0); if(Math.abs(face-plane)>0.02) continue; const dd=Math.hypot(c.x-px,c.y-py,c.z-pz); if(dd<bd){bd=dd;best=c;} }
+    if(best) Impact.wall(10*pl,'disc',[F.n[0]?plane:clamp(px,best.box.x0,best.box.x1),clamp(py,best.box.y0,best.box.y1),F.n[2]?plane:clamp(pz,best.box.z0,best.box.z1)],F.n,null,{remote:true,dust:false});
   },
   landSlab(p) {
     const scale=Settings.get('townDestructionFx')*Settings.get('motionFx');
@@ -65,7 +99,7 @@ const TownStructure = {
   present(gone,hurt,x,y,z,mark=0,power=1) {
     // Reliable structural events carry the presentation too. Keep these local: no duplicate FX/SFX packets.
     netMute(1);try {
-      for(const [id] of hurt.slice(0,16)){const n=this.nodes[id];if(n)Destruct.marks.surface(n,x,y,z,mark,power);}
+      for(const [id] of hurt.slice(0,16)){const n=this.nodes[id];if(n)Destruct.marks.surface(n,x,y,z,mark!==1&&power>=1.5&&this.fracturable(n)?2:mark,power);}
       const scale=Settings.get('townDestructionFx')*Settings.get('motionFx');
       if(this.fxAt!==Time.real){this.fxAt=Time.real;this.fxLeft=48;}
       const ids=gone.length?gone:hurt.map(v=>v[0]), step=Math.max(1,Math.ceil(ids.length/12)), heard=new Set();
@@ -103,10 +137,11 @@ const TownStructure = {
     if(!n.alive) return; n.alive=false; n.hp=0; n.b.off=true; this.draw(n); gone.push(n.id);
     if(n.ramp){const i=World.ramps.indexOf(n.ramp);if(i>=0)World.ramps.splice(i,1);}
     // Cosmetic debris has a strict budget. Collision holes and missing structures never expire with the rubble.
-    if(n.mat!=='pool' && gone.length<85) {
+    if(n.mat!=='pool' && gone.length<85 && !(n.b.dest&&n.b.dest.cells)) {
       const col=TownArt.colors[n.mat] || '#71808c', dx=n.x-x,dz=n.z-z,L=Math.hypot(dx,dz)||1;
       const count=n.solid?(this.material(n)==='glass'?5:4):1;
-      for(let i=0;i<count;i++) Breakables.spawnChunk(n.x+rand(-.3,.3)*n.w,n.y+rand(-.3,.3)*n.h,n.z+rand(-.3,.3)*n.d,dx/L*rand(2,7),falling?rand(-2,0):rand(2,6),dz/L*rand(2,7),Math.min(1.4,n.w*.4),Math.min(.65,n.h*.45),Math.min(1.4,n.d*.4),col);
+      const mm=this.material(n);
+      for(let i=0;i<count;i++) Breakables.spawnChunk(n.x+rand(-.3,.3)*n.w,n.y+rand(-.3,.3)*n.h,n.z+rand(-.3,.3)*n.d,dx/L*rand(2,7),falling?rand(-2,0):rand(2,6),dz/L*rand(2,7),Math.min(1.4,n.w*rand(.25,.45)),Math.min(.65,n.h*rand(.3,.5)),Math.min(1.4,n.d*rand(.25,.45)),col,false,0,mm);
     }
     if(n.reveal) for(const k of n.reveal) this.show(k); // (what a break uncovers, on every peer: the roof's rim round the panel's hole)
     if(n.reseam) this.near(n.x,n.z,Math.max(n.w,n.d)/2+1,m=>{const a=m.mesh&&m.mesh.geometry.getAttribute('townHide');if(!a||!m.alive)return;a.setX(m.slot,TownLook.hide(m));a.needsUpdate=true;}); // (its neighbours' sides onto the hole turn from seams to edges, lit: the edge Clyde grips)
@@ -125,7 +160,7 @@ const TownStructure = {
   hit(x,y,z,r,power,send=true) {
     const ids=[];
     this.near(x,z,r,n=>{ const b=n.b; if(Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1),Math.max(b.z0-z,0,z-b.z1))<=r) ids.push(n.id); });
-    return this.apply(ids,Math.max(.3,power),x,y,z,send);
+    return this.apply(ids,Math.max(.3,power),x,y,z,send,0,r);
   },
   line(x1,z1,x2,z2,y,r,power,send=true) {
     const ids=[], dx=x2-x1,dz=z2-z1,L=dx*dx+dz*dz;
@@ -133,13 +168,13 @@ const TownStructure = {
       const u=L?clamp01(((n.x-x1)*dx+(n.z-z1)*dz)/L):0, x=x1+dx*u,z=z1+dz*u,b=n.b;
       if(Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1),Math.max(b.z0-z,0,z-b.z1))<=r) ids.push(n.id);
     });
-    return this.apply(ids,power,(x1+x2)/2,y,(z1+z2)/2,send);
+    return this.apply(ids,power,(x1+x2)/2,y,(z1+z2)/2,send,0,r,n=>{const u=L?clamp01(((n.x-x1)*dx+(n.z-z1)*dz)/L):0;return [x1+dx*u,y,z1+dz*u];});
   },
   lance(x,y,z,ex,ey,ez,r,power) {
     const dx=ex-x,dy=ey-y,dz=ez-z,L=dx*dx+dy*dy+dz*dz,ids=[];
     this.near((x+ex)/2,(z+ez)/2,Math.hypot(dx,dz)/2+r+4,n=>{const u=L?clamp01(((n.x-x)*dx+(n.y-y)*dy+(n.z-z)*dz)/L):0,b=n.b,px=x+dx*u,py=y+dy*u,pz=z+dz*u;
       if(Math.hypot(Math.max(b.x0-px,0,px-b.x1),Math.max(b.y0-py,0,py-b.y1),Math.max(b.z0-pz,0,pz-b.z1))<=r)ids.push(n.id);
-    });return this.apply(ids,power,x,y,z);
+    });return this.apply(ids,power,x,y,z,true,0,r,n=>{const u=L?clamp01(((n.x-x)*dx+(n.y-y)*dy+(n.z-z)*dz)/L):0;return [x+dx*u,y+dy*u,z+dz*u];});
   },
   cut(P,range,half,power,at) {
     if(!this.active) return; const ids=[];
@@ -150,7 +185,7 @@ const TownStructure = {
       if(n.b.y1<P.y+.15 || n.b.y0>P.y+2.2 || !P.inSector({x,y:clamp(P.y,n.b.y0,n.b.y1),z,r:.1,h:1.5},range+.15,half)) return;
       if(at) (at.town ||=new Set()).add(n.id); ids.push(n.id);
     });
-    this.apply(ids,Math.max(.7,power),P.x,P.y+1,P.z,true,1);
+    this.apply(ids,Math.max(.7,power),P.x,P.y+1,P.z,true,1,range);
   },
   body(P,dt) {
     if(!this.active || Time.game<(P.townImpactAt||0))return;
@@ -175,8 +210,8 @@ const TownStructure = {
   },
   onNet(m) {
     if(!this.active || m.place!==Campaign.place) return;
-    if(m.t==='townHit' && Net.host_ && Array.isArray(m.ids) && Number.isFinite(m.power)) this.apply(m.ids.slice(0,8000),clamp(m.power,.1,30),m.x,m.y,m.z,true,m.mark===1?1:0);
-    if(m.t==='townBreak' && Net.guest_) { const gone=[];for(const id of m.gone||[]) {const n=this.nodes[id];if(n)this.remove(n,m.x,m.y,m.z,gone,true);} for(const [id,hp] of m.hurt||[]) if(this.nodes[id])this.nodes[id].hp=hp;this.flush();World.index();this.present(gone,m.hurt||[],m.x,m.y,m.z,m.mark||0,m.power||1); }
+    if(m.t==='townHit' && Net.host_ && Array.isArray(m.ids) && Number.isFinite(m.power)) this.apply(m.ids.slice(0,8000),clamp(m.power,.1,30),m.x,m.y,m.z,true,m.mark===1?1:0,clamp(+m.r||1,.1,40));
+    if(m.t==='townBreak' && Net.guest_) { const gone=[]; for(const c of Array.isArray(m.carve)?m.carve.slice(0,64):[]) { const n=this.nodes[c[0]]; if(n&&c.length===6&&c.every(Number.isFinite)) this.carve(n,c[1],c[2],c[3],c[4],c[5],m.x,m.y,m.z,gone); }for(const id of m.gone||[]) {const n=this.nodes[id];if(n)this.remove(n,m.x,m.y,m.z,gone,true);} for(const [id,hp] of m.hurt||[]) if(this.nodes[id])this.nodes[id].hp=hp;this.flush();World.index();this.present(gone,m.hurt||[],m.x,m.y,m.z,m.mark||0,m.power||1); }
     if(m.t==='townSnapshot' && Net.guest_) { for(const [id,hp] of m.state||[]) {const n=this.nodes[id];if(!n)continue;if(hp<=0){n.alive=false;n.b.off=true;this.draw(n);if(n.ramp){const i=World.ramps.indexOf(n.ramp);if(i>=0)World.ramps.splice(i,1);}}n.hp=hp;}this.flush();World.index(); }
   },
   snapshot() { return this.nodes.filter(n=>n.hp!==n.maxHp).map(n=>[n.id,n.hp]); },

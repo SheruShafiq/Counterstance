@@ -20,13 +20,19 @@ const BREAK_KINDS = {
 };
 
 const Breakables = {
-  list: [], chunks: [], nextId: 1, rubbleMesh: null, CAP: 1200,
+  list: [], chunks: [], nextId: 1, rubbleMesh: null, forms: null, CAP: 1200,
 
+  // the rubble, one draw per form (2026-11-23): rock (stone, clay, tile, wood), plate (metal), shard (glass). Boxes on WebGL; on WebGPU each
+  // its own shapes (js/webgpu/rubble.js). rubbleMesh: the rock draw, as before
+  FORM: { metal: 'plate', glass: 'shard' },
   init() {
-    const g = new THREE.BoxGeometry(1, 1, 1);
-    this.rubbleMesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: '#ffffff' }), this.CAP);
-    this.rubbleMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.CAP * 3), 3);
-    this.rubbleMesh.count = 0; this.rubbleMesh.frustumCulled = false; R.world.add(this.rubbleMesh);
+    this.forms = {};
+    for (const form of ['rock', 'plate', 'shard']) {
+      const M = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff' }), this.CAP);
+      M.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.CAP * 3), 3);
+      M.count = 1; M.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); M.frustumCulled = false; R.world.add(M); this.forms[form] = M;
+    }
+    this.rubbleMesh = this.forms.rock;
     this.mats = {};
   },
   mat(col) { return this.mats[col] || (this.mats[col] = Lit.track ? Lit.track(new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }), 'color') : new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 })); },
@@ -38,7 +44,7 @@ const Breakables = {
     TownStructure.reset();
     for (const b of this.list) this.removeProp(b);
     World.index(); this.parts = [];
-    this.list.length = 0; this.chunks.length = 0; this.rubbleMesh.count = 0; this.nextId = 1;
+    this.list.length = 0; this.chunks.length = 0; this.sync(); this.nextId = 1;
     if (!Settings.get('breakables')) return;
     const rnd = seededRand(1234); // the same props in the same places every time (and for both players in co-op)
     const spots = [];
@@ -147,23 +153,26 @@ const Breakables = {
   spawnPieces(b, n, ux, uz, k = 1) {
     const [w, h, d] = b.K.s, s = (w + h + d) / 3;
     for (let i = 0; i < n; i++) {
-      while (this.chunks.length >= Math.min(this.CAP, Settings.get('rubble'))) { if (!this.chunks.length) return; this.chunks.shift(); this.dirty = true; } // the oldest rubble goes first (Settings → Rubble that stays)
-      const flat = b.K.mat === 'wood' || b.K.mat === 'tile', sz = flat ? [s * rand(0.35, 0.7), s * rand(0.05, 0.1), s * rand(0.12, 0.25)] : [s * rand(0.15, 0.35), s * rand(0.12, 0.3), s * rand(0.15, 0.32)];
-      const sp = rand(2, 7) * k;
+      while (this.chunks.length >= Math.min(this.CAP, Settings.get('rubble'))) { if (!this.chunks.length) return; this.chunks.shift().gone = true; this.dirty = true; } // the oldest rubble goes first (Settings → Rubble that stays)
+      const M = b.K.mat, flat = M === 'wood' || M === 'tile', small = i % 3 === 2, u = small ? 0.35 : 1; // (every third a small bit: the breaks are of all sizes)
+      const sz = flat ? [s * rand(0.35, 0.7) * u, s * rand(0.05, 0.1), s * rand(0.12, 0.25) * u] : M === 'metal' ? [s * rand(0.25, 0.5) * u, s * rand(0.08, 0.16) * u, s * rand(0.2, 0.45) * u] : [s * rand(0.15, 0.35) * u, s * rand(0.12, 0.3) * u, s * rand(0.15, 0.32) * u];
+      const sp = rand(2, 7) * k * (small ? 1.3 : 1);
       this.chunks.push({ x: b.x + rand(-w, w) * 0.4, y: b.y + rand(0.1, h), z: b.z + rand(-d, d) * 0.4, vx: ux * sp + rand(-2.5, 2.5), vy: rand(2, 6) * k, vz: uz * sp + rand(-2.5, 2.5),
-        q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, TAU), rand(0, TAU), rand(0, TAU))), w: [rand(-12, 12), rand(-12, 12), rand(-12, 12)], s: sz, col: pick(b.K.col), material: b.K.mat, rest: false });
+        q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, TAU), rand(0, TAU), rand(0, TAU))), w: [rand(-12, 12), rand(-12, 12), rand(-12, 12)], s: sz, col: pick(b.K.col), material: M, v: Math.floor(Math.random() * 4), rest: false }); this.dirty = true;
     }
   },
   update(dt) {
     TownStructure.tick(dt);
-    if (!this.rubbleMesh || !this.chunks.length) return;
+    if (!this.forms || (!this.chunks.length && !this.dirty)) return;
     // (by material since 2026-10-17, Q167, FB-939: metal skips, wood slides, stone grips; embodied.js MaterialMotion)
     if (MaterialMotion.update(this.chunks, dt) || this.dirty) this.sync();
   },
   sync() {
-    const M = this.rubbleMesh; let i = 0; this.dirty = false;
-    for (const c of this.chunks) { _bkP.set(c.x, c.y, c.z); _bkS.set(c.s[0], c.s[1], c.s[2]); _bkM.compose(_bkP, c.q, _bkS); M.setMatrixAt(i, _bkM); _c.set(c.col); M.setColorAt(i, _c); i++; }
-    M.count = i; M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true;
+    const F = this.forms; this.dirty = false; for (const M of Object.values(F)) M.count = 0;
+    for (const c of this.chunks) { const M = F[this.FORM[c.material] || 'rock'], i = M.count++, v = M.userData.iVar;
+      _bkP.set(c.x, c.y, c.z); _bkS.set(c.s[0], c.s[1], c.s[2]); _bkM.compose(_bkP, c.q, _bkS); M.setMatrixAt(i, _bkM); _c.set(c.col); M.setColorAt(i, _c); if (v) v.setX(i, c.v || 0); }
+    // (a form with no pieces draws one of no size: its shaders made with the place's, never on the first break: a hitch otherwise)
+    for (const M of Object.values(F)) { if (!M.count) { _bkM.makeScale(0, 0, 0); M.setMatrixAt(0, _bkM); M.count = 1; } M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true; if (M.userData.iVar) M.userData.iVar.needsUpdate = true; }
   },
   // bodies flung into them (called from the enemies' update): fast enough, and it breaks
   bodyCheck(e) {
@@ -214,7 +223,7 @@ const Destruct = {
       const vx=Math.max(box.x0-x,0,x-box.x1),vy=Math.max(box.y0-y,0,y-box.y1),vz=Math.max(box.z0-z,0,z-box.z1);
       return Math.hypot(vx,vy,vz)<=r || (s.ground&&box.y1<=y+.2&&box.y1>=y-2&&Math.hypot(vx,vz)<=r);
     };
-    if(TownStructure.active){const ids=[];const query=s.kind==='cone'?reach:dist/2+r+4;TownStructure.near(s.kind==='cone'?a[0]:(a[0]+b[0])/2,s.kind==='cone'?a[2]:(a[2]+b[2])/2,query,n=>{if(matches(n.b))ids.push(n.id);});TownStructure.apply(ids,force,...a,true,s.kind==='point'?0:1);}
+    if(TownStructure.active){const ids=[];const query=s.kind==='cone'?reach:dist/2+r+4;TownStructure.near(s.kind==='cone'?a[0]:(a[0]+b[0])/2,s.kind==='cone'?a[2]:(a[2]+b[2])/2,query,n=>{if(matches(n.b))ids.push(n.id);});TownStructure.apply(ids,force,...a,true,s.kind==='point'?0:1,r);}
     else if(s.kind==='point')this.hit(...a,r,force);
     else if(s.kind==='cone'){const yaw=Math.atan2(dx,dz),N=12;for(let i=0;i<=N;i++){const an=yaw-angle+2*angle*i/N;this.line(a[0],a[2],a[0]+Math.sin(an)*reach,a[2]+Math.cos(an)*reach,a[1],r,force);}}
     else this.line(a[0],a[2],b[0],b[2],a[1],r,force);
@@ -250,11 +259,13 @@ const Destruct = {
   },
   onNet(m) { if (m.t === 'dst') this.hit(m.x, m.y, m.z, m.r, m.f, false); else if (m.t === 'dsl') this.line(m.a[0], m.a[1], m.a[2], m.a[3], m.y, m.w, m.f, false); else if (m.t === 'crt') this.crater(m.x, m.y, m.z, m.R, false); },
   // ── the grid ──
-  split(b) {
+  split(b, s0 = 1.25) {
     const D = b.dest, w = b.x1 - b.x0, h = b.y1 - b.y0, d = b.z1 - b.z0;
-    let s = 1.25; while (Math.max(1, Math.round(w / s)) * Math.max(1, Math.round(h / s)) * Math.max(1, Math.round(d / s)) > 420) s *= 1.15;
+    let s = s0; while (Math.max(1, Math.round(w / s)) * Math.max(1, Math.round(h / s)) * Math.max(1, Math.round(d / s)) > 420) s *= 1.15;
     const nx = Math.max(1, Math.round(w / s)), ny = Math.max(1, Math.round(h / s)), nz = Math.max(1, Math.round(d / s)), cw = w / nx, ch = h / ny, cd = d / nz;
-    const cells = [], inst = new THREE.InstancedMesh(this.cellGeo || (this.cellGeo = new THREE.BoxGeometry(1, 1, 1)), D.mat, nx * ny * nz);
+    let geo = this.cellGeo || (this.cellGeo = new THREE.BoxGeometry(1, 1, 1));
+    if (D.town) { geo = geo.clone(); geo.setAttribute('townHide', new THREE.InstancedBufferAttribute(new Float32Array(nx * ny * nz).fill(15), 1)); } // (a town wall's blocks: seams between them, never the lit edges of each: WebGL's town look, TownLook.hide)
+    const cells = [], inst = new THREE.InstancedMesh(geo, D.mat, nx * ny * nz);
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) {
       const x0 = b.x0 + i * cw, y0 = b.y0 + j * ch, z0 = b.z0 + k * cd, idx = cells.length;
       const box = { x0, x1: x0 + cw, y0, y1: y0 + ch, z0, z1: z0 + cd, cellOf: b };
@@ -262,16 +273,18 @@ const Destruct = {
       _bkP.set(x0 + cw / 2, y0 + ch / 2, z0 + cd / 2); _bkS.set(cw * 1.002, ch * 1.002, cd * 1.002); _bkM.compose(_bkP, _bkQ.identity(), _bkS); inst.setMatrixAt(idx, _bkM);
     }
     inst.instanceMatrix.needsUpdate = true; World.G.add(inst);
-    for (const m of D.meshes) if (m) m.visible = false;
+    if (D.tint) { inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cells.length * 3), 3); for (const c of cells) inst.setColorAt(c.idx, D.tint); } // (a town piece's own shade, kept by its blocks)
+    if (D.shadows) inst.castShadow = inst.receiveShadow = true;
+    for (const m of D.meshes) if (m) m.visible = false; if (D.hide) D.hide();
     b.off = true; const bi = World.boxes.indexOf(b); if (bi >= 0) World.boxes.splice(bi, 1); World.index(); // (a blow that splits a wall but takes no block left the index on the whole wall, which is off: its blocks weren't there to stand on, run on or be stopped by, 2026-10-14)
     Object.assign(D, { cells, inst, nx, ny, nz, cw, ch, cd, grid: (i, j, k) => (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) ? null : cells[(i * ny + j) * nz + k] });
   },
   carve(b, x, y, z, r) {
-    const D = b.dest; if (!D.cells) this.split(b);
+    const D = b.dest; if (!D.cells) this.split(b, D.cell);
     let gone = 0;
     for (const c of D.cells) if (c.alive && Math.hypot(c.x - x, c.y - y, c.z - z) < r) { this.drop(b, c, x, y, z, true); gone++; }
     if (!gone) return false;
-    this.settle(b, x, y, z);
+    this.settle(b, x, y, z); this.loosen(b);
     const col = D.mat.uniforms && D.mat.uniforms.uColor ? '#' + D.mat.uniforms.uColor.value.getHexString() : D.mat.color ? '#' + D.mat.color.getHexString() : '#2a2030';
     FX.dust(x, y, z, Math.min(30, 6 + gone * 2), { speed: 5, size: [0.5, 1.2], up: 1.5, color: FX.matterOfColour(col).dust }); // (the wall's own stuff, ground fine)
     FX.chips(x, y, z, { dir: [0, 1, 0], n: 8 + gone, speed: [4, 12], spread: 1.4, size: [0.06, 0.16] });
@@ -284,16 +297,44 @@ const Destruct = {
     _bkM.makeScale(0, 0, 0); D.inst.setMatrixAt(c.idx, _bkM); D.inst.instanceMatrix.needsUpdate = true;
     const col = FX.matterOfColour(D.mat.uniforms && D.mat.uniforms.uColor ? '#' + D.mat.uniforms.uColor.value.getHexString() : D.mat.color ? '#' + D.mat.color.getHexString() : D.kind === 'plank' ? '#3a2a36' : '#2c2232').chips[Math.floor(Math.random() * 4)]; // (the wall's own colour)
     const dx = c.x - x, dy = c.y - y, dz = c.z - z, L = Math.hypot(dx, dy, dz) || 1, sp = blown ? rand(4, 11) : rand(0, 1.5);
-    const n = blown ? 2 : 1; // a blown block breaks in two; a falling one comes down whole
-    for (let q = 0; q < n; q++) Breakables.spawnChunk(c.x + rand(-0.2, 0.2), c.y + rand(-0.2, 0.2), c.z + rand(-0.2, 0.2), dx / L * sp + rand(-1.5, 1.5), (blown ? dy / L * sp + rand(2, 5) : 0), dz / L * sp + rand(-1.5, 1.5), D.cw / n * rand(0.7, 1), D.ch * rand(0.6, 0.95), D.cd * rand(0.7, 1), col);
+    const n = blown ? 2 : 1, M = D.matter || 'stone'; // a blown block breaks in two; a falling one comes down whole
+    // (a falling block: a little smaller than its place; it topples out of the wall toward the blow, the side the hole is open on, the faster
+    // the higher it was, as a wall's top falls over, a little each way: a column of blocks falling together otherwise landed as a tower)
+    if (!blown) { const hx = dx / (Math.hypot(dx, dz) || 1), hz = dz / (Math.hypot(dx, dz) || 1), v = (c.y - b.y0) * rand(0.6, 1.3) + rand(0.4, 1.2);
+      Breakables.spawnChunk(c.x, c.y, c.z, -hx * v + rand(-0.9, 0.9), rand(-0.5, 0.5), -hz * v + rand(-0.9, 0.9), D.cw * rand(0.6, 0.85), D.ch * rand(0.55, 0.8), D.cd * rand(0.6, 0.85), col, false, 0, M); return; }
+    for (let q = 0; q < n; q++) Breakables.spawnChunk(c.x + rand(-0.2, 0.2), c.y + rand(-0.2, 0.2), c.z + rand(-0.2, 0.2), dx / L * sp + rand(-1.5, 1.5), dy / L * sp + rand(2, 5), dz / L * sp + rand(-1.5, 1.5), D.cw / n * rand(0.55, 1), D.ch * rand(0.5, 0.95), D.cd * rand(0.55, 1), col, false, 0, M);
+    // and what a blown block crumbles to: gravel and grit, thrown wider and faster than the block (a falling one stays whole)
+    if (blown && M === 'stone') for (let q = 0; q < 3; q++) { const g = rand(0.05, 0.14); Breakables.spawnChunk(c.x + rand(-0.3, 0.3), c.y + rand(-0.3, 0.3), c.z + rand(-0.3, 0.3), dx / L * sp * 1.3 + rand(-3, 3), dy / L * sp + rand(3, 7), dz / L * sp * 1.3 + rand(-3, 3), g * rand(0.8, 1.3), g * rand(0.6, 1), g, col, false, 0, M); }
+  },
+  // the blocks left round a hole: loosened, each a little out of true (turned a degree or three, sunk a centimetre), so the hole's edge reads
+  // broken rather than cut; their collision stays the grid's
+  loosen(b) {
+    const D = b.dest; if (!D || !D.cells) return; let any = false;
+    for (const c of D.cells) { if (!c.alive || c.loose) continue;
+      let open = 0; for (const [di, dj, dk] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]]) { const q = D.grid(c.i + di, c.j + dj, c.k + dk); if (q && !q.alive) open++; }
+      if (!open || Math.random() < 0.4) continue; c.loose = true; any = true; const k = Math.min(1, open * 0.5);
+      _bkE.set(rand(-0.035, 0.035) * k, rand(-0.03, 0.03) * k, rand(-0.04, 0.04) * k); _bkQ.setFromEuler(_bkE);
+      _bkP.set(c.x + rand(-0.02, 0.02) * k, c.y - rand(0, 0.03) * k, c.z + rand(-0.02, 0.02) * k); _bkS.set(D.cw * rand(0.975, 1), D.ch * rand(0.975, 1), D.cd * rand(0.975, 1));
+      _bkM.compose(_bkP, _bkQ, _bkS); D.inst.setMatrixAt(c.idx, _bkM); }
+    if (any) D.inst.instanceMatrix.needsUpdate = true;
   },
   // what nothing holds up comes down: a block stands if it's on the ground (or on something solid), or joined to one that does;
   // a plank or a span is held at its ends
   settle(b, x, y, z) {
     const D = b.dest, held = new Set(), q = [];
     const grounded = (c) => (c.j === 0 && (b.y0 <= World.floorY + 0.2 || World.solidAt(c.x, b.y0 - 0.15, c.z))) || (D.kind === 'plank' && (c.i === 0 || c.i === D.nx - 1 || c.k === 0 || c.k === D.nz - 1) && World.solidAt(c.x + (c.i === 0 ? -D.cw : D.cw), c.y, c.z));
-    for (const c of D.cells) if (c.alive && grounded(c)) { held.add(c); q.push(c); }
-    while (q.length) { const c = q.pop(); for (const [di, dj, dk] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const n = D.grid(c.i + di, c.j + dj, c.k + dk); if (n && n.alive && !held.has(n)) { held.add(n); q.push(n); } } }
+    if (D.span) { // masonry (a town wall's blocks): a block stands on what is under it; sideways it carries only so far (D.span metres) out from
+      // a block that stands, and hangs from one above it as far: past that the overhang breaks off and comes down (a hole's lintel, a wall's top
+      // cut from its base). Dijkstra on the grid: up costs nothing, across or down costs the block's size
+      const far = new Map(), open = []; for (const c of D.cells) if (c.alive && grounded(c)) { far.set(c, 0); open.push(c); }
+      while (open.length) { let bi = 0; for (let i = 1; i < open.length; i++) if (far.get(open[i]) < far.get(open[bi])) bi = i; const c = open[bi]; open[bi] = open[open.length - 1]; open.pop(); const f0 = far.get(c);
+        for (const [di, dj, dk] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const n = D.grid(c.i + di, c.j + dj, c.k + dk); if (!n || !n.alive) continue;
+          const f = f0 + (dj > 0 ? 0 : dj < 0 ? D.ch : di ? D.cw : D.cd); if (f > D.span || f >= (far.get(n) ?? Infinity)) continue; far.set(n, f); open.push(n); } }
+      for (const c of far.keys()) held.add(c);
+    } else {
+      for (const c of D.cells) if (c.alive && grounded(c)) { held.add(c); q.push(c); }
+      while (q.length) { const c = q.pop(); for (const [di, dj, dk] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const n = D.grid(c.i + di, c.j + dj, c.k + dk); if (n && n.alive && !held.has(n)) { held.add(n); q.push(n); } } }
+    }
     let fell = 0; for (const c of D.cells) if (c.alive && !held.has(c)) { this.drop(b, c, x, y, z, false); fell++; }
     if (fell) { Sound.say('collapse', { pan: panOf(x, z), n: fell }); Cam.addTrauma(Math.min(0.6, 0.15 + fell * 0.02)); }
   },
@@ -315,10 +356,14 @@ const Destruct = {
   },
 };
 // rubble with a given size and colour (walls coming down, crater rims); rest: placed already lying there, tilted by ang
-Breakables.spawnChunk = function (x, y, z, vx, vy, vz, sx, sy, sz, col, rest = false, ang = 0) {
-  while (this.chunks.length >= Math.min(this.CAP, Settings.get('rubble'))) { if (!this.chunks.length) return; this.chunks.shift(); }
+// material: what it is (stone, metal, glass, wood, clay, tile): how it moves (MaterialMotion) and, on WebGPU, its shape (js/webgpu/rubble.js:
+// stone a broken rock, metal a torn and bent plate, glass a sharp shard)
+Breakables.spawnChunk = function (x, y, z, vx, vy, vz, sx, sy, sz, col, rest = false, ang = 0, material = 'stone') {
+  while (this.chunks.length >= Math.min(this.CAP, Settings.get('rubble'))) { if (!this.chunks.length) return; this.chunks.shift().gone = true; }
   const q = rest ? new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(-0.5, 0.5), -ang, rand(0.2, 0.7) * (chance(0.5) ? 1 : -1))) : new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, TAU), rand(0, TAU), rand(0, TAU)));
-  this.chunks.push({ x, y, z, vx, vy, vz, q, w: rest ? [0, 0, 0] : [rand(-6, 6), rand(-6, 6), rand(-6, 6)], s: [sx, sy, sz], col, rest });
+  if (material === 'glass') sy = Math.min(sy, rand(0.012, 0.025)); // (a pane breaks to pieces as thin as it was)
+  else if (material === 'metal') sy = clamp(Math.max(sx, sz) * rand(0.15, 0.32), 0.03, 0.45); // (a torn plate: its box is its bend's)
+  this.chunks.push({ x, y, z, vx, vy, vz, q, w: rest ? [0, 0, 0] : [rand(-6, 6), rand(-6, 6), rand(-6, 6)], s: [sx, sy, sz], col, rest, material, v: Math.floor(Math.random() * 4) });
   this.dirty = true;
 };
 
@@ -352,6 +397,6 @@ Destruct.marks = {
   // kind: 0 a round's pock, 1 a cut's gash, 2 a crater (the town's damage, felt on both screens: their own, never sent)
   surface(n, x, y, z, kind = 0, power = 1) {
     if (!n.alive || !n.solid) return; const F = this.faceOf(n.b, x, y, z); if (F.n[1]) return; // (a top is the ground: its marks are Impact.hit's)
-    Impact.wall(kind === 1 ? 1.6 * power * power : kind === 2 ? 6 * power : 0.8 + 5.2 * Math.min(1, power), ['point', 'line', 'disc'][clamp(Math.round(kind), 0, 2)], F.p, F.n, null, { remote: TownStructure.active });
+    Impact.wall(kind === 1 ? 1.6 * power * power : kind === 2 ? 8 * power : 0.8 + 5.2 * Math.min(1, power), ['point', 'line', 'disc'][clamp(Math.round(kind), 0, 2)], F.p, F.n, null, { remote: TownStructure.active });
   },
 };

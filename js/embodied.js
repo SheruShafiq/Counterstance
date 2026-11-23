@@ -402,7 +402,7 @@ const ImpactScore = {
 
 // Cosmetic rubble only. Collision, support destruction and propelled props keep their gameplay rules on both peers.
 const MaterialMotion = {
-  materials: { wood: [0.18, 0.5, 12, 0.6], clay: [0.12, 0.7, 16, 1.6], metal: [0.46, 0.24, 6, 2.4], tile: [0.25, 0.38, 10, 1.8], stone: [0.16, 0.72, 18, 2] },
+  materials: { wood: [0.18, 0.5, 12, 0.6], clay: [0.12, 0.7, 16, 1.6], metal: [0.46, 0.24, 6, 2.4], tile: [0.25, 0.38, 10, 1.8], stone: [0.16, 0.72, 18, 2], glass: [0.22, 0.3, 9, 2.5] }, // (glass: a shard skates, then lies flat)
   euler: new THREE.Euler(), q: new THREE.Quaternion(), axis: new V3(), target: new THREE.Quaternion(), up: new V3(),
   origin: new Float64Array(3), delta: new Float64Array(3), extent: new Float64Array(3),
   buckets: new Int16Array(1024), links: new Int16Array(1200),
@@ -447,8 +447,13 @@ const MaterialMotion = {
     // A piece lying on another is held up by it, as by the ground: the lower one's top is its floor for a moment (tick), so it slides, stops,
     // drops onto a face and sleeps there. Without it a stack fell into itself every frame, each touch added spin nothing took away and woke the
     // piece below: whole piles spinning on each other forever (the user, 2026-10-15: "all the individual pieces start endlessly spinning").
-    const lying = axis === 1 && -speed < 2.5, top = normal > 0 ? a : b, under = top === a ? b : a;
-    if (lying) { top.sup = under.y + under.ey; top.supAt = top.age || 0; for (let i = 0; i < 3; i++) { top.w[i] *= 0.9; under.w[i] *= 0.9; } }
+    let lying = axis === 1 && -speed < 2.5; const top = normal > 0 ? a : b, under = top === a ? b : a;
+    // ...but only where its weight is over the one under it: a piece whose middle is past the other's edge tips and slides off, outward, the
+    // farther out the faster (2026-11-23: without it a wall's falling blocks landed balanced on each other's corners, standing as towers);
+    // so a heap slumps to a slope, as rubble does
+    if (lying) { const ox = top.x - under.x, oz = top.z - under.z, off = Math.max(Math.abs(ox) / Math.max(under.ex, 0.02), Math.abs(oz) / Math.max(under.ez, 0.02));
+      if (off > 0.5) { const l = Math.hypot(ox, oz) || 1, k = Math.min(2.5, 0.8 + 2 * (off - 0.5)); top.vx += ox / l * k; top.vz += oz / l * k; top.w[0] += oz / l * 3; top.w[2] -= ox / l * 3; lying = false; this.wake(top); } }
+    if (lying) { top.sup = under.y + under.ey; top.supAt = top.age || 0; top.supBy = under; for (let i = 0; i < 3; i++) { top.w[i] *= 0.9; under.w[i] *= 0.9; } }
     this.wake(a); this.wake(b); if (a.rest) a.vx = a.vy = a.vz = 0; if (b.rest) b.vx = b.vy = b.vz = 0;
     // A glancing blow tips the chip; angular speed is bounded. (A piece set down on another is not a blow.)
     const spin = lying ? 0 : Math.min(6, -speed * 0.25); a.w[(axis + 1) % 3] = clamp(a.w[(axis + 1) % 3] + normal * spin, -12, 12); b.w[(axis + 1) % 3] = clamp(b.w[(axis + 1) % 3] - normal * spin, -12, 12);
@@ -461,6 +466,9 @@ const MaterialMotion = {
     const stat = this.stats; stat.tests = stat.contacts = stat.wakes = 0; stat.limited = false;
     if (!(dt > 0)) return false;
     let speed = 0, moving = false;
+    // a piece asleep on another wakes when that one moves or goes (2026-11-23: a wall's falling blocks slept on each other in mid-air, the one
+    // under falling away)
+    for (const c of chunks) if (c.rest && c.supBy && (!c.supBy.rest || c.supBy.gone)) { c.rest = false; c.supBy = null; c.age = Math.min(c.age || 0, 8); }
     for (const c of chunks) if (!c.rest) { moving = true; speed = Math.max(speed, Math.hypot(c.vx, c.vy, c.vz)); }
     if (!moving) return false;
     const steps = Math.min(8, Math.max(1, Math.ceil(speed * dt / 0.18))), h = dt / steps, n = Math.min(chunks.length, this.links.length);
@@ -544,7 +552,7 @@ const MaterialMotion = {
           // Find the nearest face and settle onto it, instead of freezing a corner in mid-air.
           let best = 0; for (let n = 0; n < 3; n++) { this.axis.set(n === 0 ? 1 : 0, n === 1 ? 1 : 0, n === 2 ? 1 : 0).applyQuaternion(c.q); if (Math.abs(this.axis.y) > best) { best = Math.abs(this.axis.y); this.up.copy(this.axis).multiplyScalar(this.axis.y < 0 ? -1 : 1); } }
           this.target.setFromUnitVectors(this.up, _U).multiply(c.q); c.q.slerp(this.target, 1 - Math.exp(-16 * h));
-          if (best > 0.9995) { c.q.copy(this.target); const q = c.q; c.y = (Number.isFinite(gy) ? gy : -60) + (Math.abs(2 * (q.x * q.y + q.w * q.z)) * c.s[0] + Math.abs(1 - 2 * (q.x * q.x + q.z * q.z)) * c.s[1] + Math.abs(2 * (q.y * q.z - q.w * q.x)) * c.s[2]) * 0.5; c.rest = true; c.vx = c.vy = c.vz = 0; c.w[0] = c.w[1] = c.w[2] = 0; }
+          if (best > 0.9995 && (!held || !c.supBy || (c.supBy.rest && !c.supBy.gone))) { c.q.copy(this.target); const q = c.q; c.y = (Number.isFinite(gy) ? gy : -60) + (Math.abs(2 * (q.x * q.y + q.w * q.z)) * c.s[0] + Math.abs(1 - 2 * (q.x * q.x + q.z * q.z)) * c.s[1] + Math.abs(2 * (q.y * q.z - q.w * q.x)) * c.s[2]) * 0.5; c.rest = true; c.vx = c.vy = c.vz = 0; c.w[0] = c.w[1] = c.w[2] = 0; }
         }
       }
     }
