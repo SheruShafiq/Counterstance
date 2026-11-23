@@ -736,8 +736,14 @@ const CLYDE_BODIES = {
   // to each of his bicep". Now his half-width climbs steadily from the waist to the armpit: a V)
   S.torso = S.torso.map((r) => { const q = r.slice(); q[1] *= 1 - (1 - K) * sstep(0.3, 0.45, r[0]); return q; });
   S.yoke = S.yoke.map((r) => { const q = r.slice(); q[1] *= lerp(K, 1, sstep(0, 0.06, r[0])); return q; }); }
+// his look B's proportions (2026-11-23, beside the concepts: "dev/look-2026-11-23/clydeB_vs_concept.jpg"): a short thick neck (S's is
+// 16.5 cm), a fuller head, the shoulders 3 cm further out each side; the build's numbers over S's (the rig's), and CLYDE_B_BULK on the suit's
+// measured girths (bulkShape): the chest and shoulders broader, the arms heavier. The legs and the hips as S's
+const CLYDE_B_BUILD = { neck: 0.1, headR: 0.1, torso: 0.5, sw: 0.27, r: { neck: 0.095 } };
+const CLYDE_B_BULK = { chest: 1.14, arms: 1.22 };
 function applyClydeBody() { // his suit body (S, the only one since the cleanup of 2026-10-07) into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
   const v = CLYDE_BODIES.S; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BASE_R, ...v.build.r } });
+  if (Variant.is('cLook', 'B')) Object.assign(BUILD.clyde, CLYDE_B_BUILD, { r: { ...BUILD.clyde.r, ...CLYDE_B_BUILD.r } });
   DRESS.clyde.torso = v.torso; DRESS.clyde.own = !!v.own; DRESS.clyde.jaw = v.jaw; DRESS.clyde.long = v.long; DRESS.clyde.chin = v.chin || 0; DRESS.clyde.face = v.face || null; DRESS.clyde.yoke = v.yoke || null; DRESS.clyde.armK = v.armK || 1; DRESS.clyde.legK = v.legK || 1;
 }
 // The heroes' outfits (2026-10-06, CS-208; GDD 16.1, agreed with the user over several rounds; both designs final 2026-10-06/07): full black
@@ -1848,6 +1854,15 @@ const hostSkin = (key) => { try { const H = window.parent !== window && /[?&]bot
 // a body's skin: made once and kept (the last eight bodies: a live edit to a row or a build number makes a new one each time); a
 // suitShape may be handed in when the caller has it
 // The cast uses the original template when no shape is supplied; a hero's visual choice must not redesign every townsperson.
+// a body's girths scaled (look B's proportions, CLYDE_B_BULK): the torso's width, front and back by K.chest from the ribs up (the waist and
+// the hips as they were), the arms by K.arms down to the forearm, easing back toward the wrist (the hands are their own size). A copy:
+// the shape it was made from is untouched
+function bulkShape(S, K) {
+  const rows = (R) => { const out = R.map((r) => { const v = r[0], k = 1 + (K.chest - 1) * sstep(0.38, 0.68, v); const a = r.slice(); a[1] *= k; a[2] *= k; a[3] *= k; return a; }); for (const key of Object.keys(R)) if (isNaN(+key)) out[key] = R[key]; return out; };
+  const torsoRows = rows(S.torsoRows); if (S.torsoRows.sheetBase) torsoRows.sheetBase = rows(S.torsoRows.sheetBase);
+  const armRad = S.armRad.map((f) => (u, th) => f(u, th) * lerp(K.arms, 1.06, sstep(0.7, 0.98, u)));
+  return { ...S, torsoRows, armRad };
+}
 function suitBind(who, b, look, S = suitShape(who, b, look, 'A')) {
   const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, S.torsoRows.sheetBase ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck()]); let bind = SKIN_CACHE.get(key) || hostSkin(key); // (the forms too: the rows' array alone hid them from the key)
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
@@ -1986,7 +2001,8 @@ class HeroFigure extends Figure {
       // (on the one skin, the surface's own point: the vertex nearest the core's place on the back's middle line, read every frame; on the
       // torso's shape alone it sank half into his back, where the hips' blend fills it out, 2026-10-06, night)
       this.core.find = (B) => { const par = skinParams(B); let best = -1, bd = 1e9; for (let k = 0; k < B.n; k++) { if (par[k * 4] !== 0) continue; const th = Math.atan2(par[k * 4 + 3], par[k * 4 + 2]), dth = wrapAngle(th - Math.PI * 1.5), r = Math.hypot(par[k * 4 + 2], par[k * 4 + 3]), d = ((par[k * 4 + 1] - this.core.v) * b.torso) ** 2 + (dth * r) ** 2; if (d < bd) { bd = d; best = k; } } return best; }; } // the wide hard rim on the lit side // matte: the shine made him "a robot" (2026-10-06); the references are told by the edge alone
-    const { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU, legU1, approvedShape } = suitShape(who, b, this.look); this.torsoRows = torsoRows; if (vTop) this.vTop = vTop; this.neckXZ = neckXZ;
+    let shp = suitShape(who, b, this.look); if (this.cB) shp = bulkShape(shp, CLYDE_B_BULK); // (look B: his heavier frame)
+    const { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU, legU1, approvedShape } = shp; this.torsoRows = torsoRows; if (vTop) this.vTop = vTop; this.neckXZ = neckXZ;
     this.limbR = { armR: armRad[0], armL: armRad[1], legR: legRad(-1), legL: legRad(1) }; // (the suit's girths, for what's wound round it: his wraps)
     // the one skin (SKIN above; the tubes went with the cleanup of 2026-10-07): the same shapes made one surface, once per body and shared
     this.skin = new Skin(suitBind(who, b, this.look, { torsoRows, vTop, vSkin, armRad, legRad, u0A, u1A, v0T, neckXZ, legU1 }), suit); this.dress.add(this.skin.mesh); P.push({ k: 'skin' }); this.neck.mesh.visible = false;

@@ -18,7 +18,7 @@ const Variant = {
     // A is today's Clyde, untouched, until the user picks. dress.js reads it as HeroFigure.cB; hard.js makes his steel)
     cLook: { name: 'His look', short: 'Look', group: 'clyde',
       opts: [['A', 'Today', 'the suit, the baggy cargo trousers, the leg wraps'], ['B', 'Cloth and steel', 'wide trousers gathered under the knee over mechanical shins and feet, a rope sash']],
-      onSet() { Variant.rebuild('clyde'); } },
+      onSet() { applyClydeBody(); Variant.rebuild('clyde'); } }, // (his build changes with it: dress.js CLYDE_B_BUILD)
     // (2026-11-01, HQ's call: The arcade rooftop → At night built in; the dusk rooftop gone with its code, js/world.js.)
     // (2026-10-25, HQ's pick: Title: Earth's rings → The crown built in, production too; today's metal rings and The capital gone with
     // their code, js/title.js.)
