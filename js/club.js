@@ -270,8 +270,8 @@ const Club = {
   other(S) { return Net.connected && Partner.here ? Partner : S.sp && S.sp.mate; },
   // the tutorials: each step's enemies (simple: no combos, no guard), then its words in the box; a step's enemies all down, the next
   TUT: {
-    vee: [{ e: ['ronin'], say: ['BLADE · ONLINE', 'CUT · {attack}'] }, { e: ['ronin'], say: ['A GLINT · A BLOW COMING', 'PARRY · {parry} · AS IT LANDS'] }, { e: ['ronin', 'ronin'], say: ['TWO · DON\'T STAND STILL', 'DASH · {dash}'] }],
-    clyde: [{ e: ['gunner'], far: true, say: ['ARM RIG · ONLINE', 'SHOOT · {attack} · WHERE YOU LOOK'] }, { e: ['ronin'], say: ['A GLINT · A BLOW COMING', 'PARRY · {parry} · ON THE FOREARM'] }, { e: ['ronin', 'ronin'], say: ['CLOSE IN · {attack} · GUN-FU', 'RELOAD · {reload}'] }],
+    vee: [{ e: ['ronin'], say: ['CUT · {attack}'] }, { e: ['ronin'], say: ['PARRY · {parry}'] }, { e: ['ronin', 'ronin'], say: ['DASH · {dash}'] }],
+    clyde: [{ e: ['gunner'], far: true, say: ['SHOOT · {attack}'] }, { e: ['ronin'], say: ['PARRY · {parry}'] }, { e: ['ronin', 'ronin'], say: ['GUN-FU · {attack}', 'RELOAD · {reload}'] }],
   },
   key(a) { if (!Touch.on) return Input.label(a); const c = Player.hero === 'clyde'; return ({ attack: c ? 'FIRE' : 'ATTACK', dash: c ? 'BLAST' : 'DASH', release: 'COUNTER', ability: 'ABILITY', parry: 'PARRY', reload: 'RELOAD' })[a] || a.toUpperCase(); }, // (a phone's: the button's own name, touch.js)
   apart(S, dt) {
@@ -370,7 +370,7 @@ const Club = {
     if (m) { if (A.ph !== 'down' && A.ph !== 'up') m.step(dt, 0, 0, 6); m.face(P.x, P.z, dt, A.ph === 'down' ? 1.5 : 3); m.update(dt); } // (down, she turns to you on her knees)
     if (A.ph === 'find') { if (host && other && Math.hypot(other.x - P.x, other.z - P.z) < (m ? 3 : 4.5) && Math.abs((other.y || 0) - P.y) < 2) { if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', rp: 'met' }); this.met(S); } return; }
     if (A.ph === 'met') {
-      if (!A.healSaid && A.rt > 4.2) { A.healSaid = true; Combat.debt = Math.max(Combat.debt || 0, 4); this.prompt(`TAP ${this.key('ability')} · HEAL`, 'heal'); } // (a little Weight for it if the halves left you none)
+      if (!A.healSaid && A.rt > 4.2) { A.healSaid = true; Combat.debt = Math.max(Combat.debt || 0, 4); this.prompt(`TAP ${this.key('ability')} · HEAL`, 'ability'); } // (a little Weight for it if the halves left you none)
       if (host && A.rt > 4.2 && (A.healed ? (A.ht2 = (A.ht2 || 0) + dt) > 2.5 : A.rt > 20)) { if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', rp: 'down' }); this.down(S); }
       return;
     }
@@ -397,7 +397,7 @@ const Club = {
     // the Counters, in the box as your Weight allows (each machine its own hero's)
     const d = Combat.debt || 0, rel = COUNTER_FORMS.release.debt, fl = COUNTER_FORMS.kagura.debt, vee = Player.hero !== 'clyde';
     if (Campaign.stage === 3 && !B.c1 && d >= rel) { B.c1 = true; this.prompt(`HOLD ${this.key('release')} · COUNTER`, 'release'); }
-    if (Campaign.stage === 3 && !B.c2 && d >= fl && (typeof Unlocks === 'undefined' || Unlocks.has('flameDance'))) { B.c2 = true; if (vee) { this.prompt(`HOLD ${this.key('release')} · ${this.key('attack')} · FLAME DANCE`, 'kagura'); if (Net.guest_) Net.send('ev', { t: 'pro', k: 'club', fl: 1 }); else this.slowCrowd(Player); } } // (Clyde's tier 2 is his Spree again, clyde.js GUN_COUNTERS: nothing new to teach him yet, HQ's to place)
+    if (Campaign.stage === 3 && !B.c2 && d >= fl && (typeof Unlocks === 'undefined' || Unlocks.has('flameDance'))) { B.c2 = true; if (vee) { this.prompt(`HOLD ${this.key('release')} · ${this.key('attack')} · FLAME DANCE`, 'release'); if (Net.guest_) Net.send('ev', { t: 'pro', k: 'club', fl: 1 }); else this.slowCrowd(Player); } } // (Clyde's tier 2 is his Spree again, clyde.js GUN_COUNTERS: nothing new to teach him yet, HQ's to place)
     if (!S.fd && Campaign.stage === 3 && Game.release && Game.release.form === 'kagura') this.flameFirst(); // (the first Flame Dance, whoever's machine it is on: Unlocks' onFirst is the host's alone)
     if (S.fd) { S.fd.t += dt; if (S.fd.t < 3.6) FX.dark = Math.max(FX.dark, S.fd.t < 0.25 ? 6 : 1.1 - 0.25 * Math.max(0, S.fd.t - 2.6)); } // (the second blackout: the room out, the dance's own fire the light)
     if (S.slow && !S.fd) for (const e of S.slow) if (e.alive) e.cooldown = Math.max(e.cooldown, 2.5); // (slow to strike until the dance)
@@ -421,9 +421,9 @@ const Club = {
   box(lines) { Dialogue.aside(lines.map((t) => ({ who: 'IMPLANT', text: t })), {}, true); },
   // a control's prompt: the key and its verb, the implant's small line (hud.js Prompt), once, and gone the moment you do it (the
   // user, 2026-11-23: the club's boxes of instructions were "tacky text ... very on the nose")
-  prompt(text, move) { Prompt.show(text, { dur: 7 }); this.prompting = { move, cur: Prompt.cur }; }, // (no key: the story's prompts have none, js/story.js; each is said once by its own flag)
+  prompt(text, action) { Prompt.show(text, { dur: 7 }); this.prompting = { action, cur: Prompt.cur }; }, // (no key: the story's prompts have none, js/story.js; each is said once by its own flag)
   promptDone() { const q = this.prompting; if (!q || Prompt.cur !== q.cur) { this.prompting = null; return; }
-    const did = Input.held(q.move === 'heal' ? 'ability' : q.move === 'charge' ? 'attack' : 'release'); // (its key pressed: you're doing it)
+    const did = Input.held(q.action); // (its key pressed: you're doing it)
     if (did) { Prompt.cur = null; this.prompting = null; } },
   // the Flame Dance's first use (Unlocks.grant's onFirst, the host's, on the hand's frame): the second blackout, and a slow crowd to carve
   // through, the dance's targets (nearest first: they stand nearer than the police); the bowstring is fightmusic.js's own, on that frame
@@ -447,7 +447,7 @@ const Club = {
   },
   breakout(S, B) {
     B.out = true; this.exitLight(S); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT');
-    this.prompt(`HOLD ${this.key('attack')} · CHARGE`, 'charge'); /* (the glass shows where: its light and the cracks, glassCue) */
+    this.prompt(`HOLD ${this.key('attack')} · CHARGE`, 'attack'); /* (the glass shows where: its light and the cracks, glassCue) */
     Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Together. Through the wall.' }], {}, true); // (written)
   },
   // the glass to break, shown (HQ, 2026-10-30: dead air if the player doesn't know to strike it): the pane nearest you cracks, a white line
@@ -498,7 +498,7 @@ const Club = {
     Campaign.moreWaves = true; // (the music's chain, js/fightmusic.js, on both machines: the tutorial's steps and the floor after them are one fight; find() ends it)
     if (sd !== this.side()) return; Dialogue.asides = Dialogue.asides.filter((a, k) => k === 0 || a.who !== 'IMPLANT'); const T = this.TUT[Player.hero === 'clyde' ? 'clyde' : 'vee'], step = T[i];
     if (!step) return; // (no CLEAR: the last one down says it)
-    Dialogue.aside(step.say.map((t) => ({ who: 'IMPLANT', text: t.replace(/\{(\w+)\}/g, (_, a) => this.key(a)) })), {}, true);
+    this.prompt(step.say.map((t) => t.replace(/\{(\w+)\}/g, (_, a) => this.key(a))).join('    '), (/\{(\w+)\}/.exec(step.say[0]) || [])[1] || 'attack');
   },
   onFloor() { return Math.abs(Player.x) < 9.5 && Player.z > -19 && Player.z < 13 && Player.y < 1; },
   // the dance floor: HOLD F · MOTOR OFF (the implant lets go of your body), then the cups now and then, for the one parry
