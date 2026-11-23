@@ -7,7 +7,7 @@
 # no crease or hole of the model's shows in it; and a second, 1 from just over the cut up (there the head covers the skin, which
 # is drawn a little inside it). Written as CSM2 in the head file's own frame (`origin`, glTF's axes).
 #   blender --background --python dev/tools/blender/cut-tube.py -- in=<model.glb> out=<file.mesh> cut= rise= pivot= [above=0.015 abovefront= aboveback=
-#     below=0.06 belowback= zloback=<z: behind, a level lower limit> rmax=0.095 rmaxback= fade=0.03] necky= origin=x,y,z [tris=] [glb=<file.glb>: what was kept, red its weight]
+#     below=0.06 belowback= zloback=<z: behind, a level lower limit> rmax=0.095 rmaxback= fade=0.03] necky= origin=x,y,z [tris=] [smooth=<iterations> smoothk=0.5: its normals smoothed] [glb=<file.glb>: what was kept, red its weight]
 import bpy, bmesh, sys, struct, math
 from mathutils import Vector
 
@@ -57,9 +57,16 @@ bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); 
 me = ob.data
 W = []; I = []  # (and a second: 1 from a little over the cut up, where the head covers the skin drawn here: the skin sits just inside it)
 for v in me.vertices: d, r, ab, low, rl = limits(v.co); W.append(sstep(0.0, F, low) * sstep(rl, rl - F, r)); I.append(sstep(0.0, 0.012, d))
+# its normals from a smoothed copy, its shape exact (the skin drawn onto it takes them: the model's sculpted neck and T-posed trapezius lit
+# on our coarser skin as bumps; smoothing the shape itself shrank it from its pinned edge into a crease)
+NS = [v.normal.copy() for v in me.vertices]
+if int(A.get('smooth', 0)) > 0:
+    bm = bmesh.new(); bm.from_mesh(me); inner = [v for v in bm.verts if not v.is_boundary]
+    for _ in range(int(A['smooth'])): bmesh.ops.smooth_vert(bm, verts=inner, factor=float(A.get('smoothk', 0.5)), use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.normal_update(); bm.verts.ensure_lookup_table(); NS = [bm.verts[i].normal.copy() for i in range(len(me.vertices))]; bm.free()
 o = Vector([float(t) for t in A['origin'].split(',')]); nv = len(me.vertices)
 pos = []; nor = []
-for v in me.vertices: p = v.co - o; n = v.normal; pos += [p.x, p.z, -p.y]; nor += [n.x, n.z, -n.y]
+for v, n in zip(me.vertices, NS): p = v.co - o; pos += [p.x, p.z, -p.y]; nor += [n.x, n.z, -n.y]
 idx = [i for p in me.polygons for i in p.vertices]
 with open(A['out'], 'wb') as f:
     f.write(b'CSM2'); f.write(struct.pack('<IIII', nv, len(idx), 0, 1))

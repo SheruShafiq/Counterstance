@@ -102,7 +102,8 @@ class Wrap {
       ids.push(k); tri.push(GI[bt], GI[bt + 1], GI[bt + 2]); bc.push(bcv.x, bcv.y, bcv.z); w.push(wk * gf); ins.push(GW ? GW.getY(GI[bt]) * bcv.x + GW.getY(GI[bt + 1]) * bcv.y + GW.getY(GI[bt + 2]) * bcv.z : 0);
     }
     this.ids = Uint32Array.from(ids); this.tri = Uint32Array.from(tri); this.bc = Float32Array.from(bc); this.w = Float32Array.from(w); this.ins = Float32Array.from(ins);
-    // (the guide's normals at its vertices, for the drawn skin's: their own triangles' faces, area-weighted)
+    // (the guide's normals at its vertices, for the drawn skin's: the file's own, smoothed (cut-tube.py smooth=), else its triangles' faces, area-weighted)
+    const GN = this.g.attributes.normal; if (GN) { this.gn = Float32Array.from(GN.array); return; }
     const gn = new Float32Array(GP.length); for (let t = 0; t < GI.length; t += 3) { const a = GI[t] * 3, b = GI[t + 1] * 3, c = GI[t + 2] * 3, ux = GP[b] - GP[a], uy = GP[b + 1] - GP[a + 1], uz = GP[b + 2] - GP[a + 2], qx = GP[c] - GP[a], qy = GP[c + 1] - GP[a + 1], qz = GP[c + 2] - GP[a + 2], cx = uy * qz - uz * qy, cy = uz * qx - ux * qz, cz = ux * qy - uy * qx; for (const i of [a, b, c]) { gn[i] += cx; gn[i + 1] += cy; gn[i + 2] += cz; } }
     this.gn = gn;
   }

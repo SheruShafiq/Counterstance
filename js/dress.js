@@ -1893,7 +1893,11 @@ const hostSkin = (key) => { try { const H = window.parent !== window && /[?&]bot
 // a body's girths scaled (look B's proportions, CLYDE_B_BULK): the torso's width, front and back by K.chest from the ribs up (the waist and
 // the hips as they were), the arms by K.arms down to the forearm, easing back toward the wrist (the hands are their own size). A copy:
 // the shape it was made from is untouched
-function knotsAt(K, v) { if (v <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (v <= K[i][0]) return lerp(K[i - 1][1], K[i][1], (v - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; } // (a curve through [x, y] knots, straight between them, held past its ends)
+function knotsAt(K, v) { // (a smooth curve through [x, y] knots, held past its ends: straight between them, a body's back bent at each knot and lit in bands)
+  const n = K.length; if (v <= K[0][0]) return K[0][1]; if (v >= K[n - 1][0]) return K[n - 1][1];
+  let i = 1; while (K[i][0] < v) i++; const [x0, y0] = K[i - 1], [x1, y1] = K[i], h = x1 - x0, t = (v - x0) / h;
+  const sl = (a, b) => (K[b][1] - K[a][1]) / (K[b][0] - K[a][0]), m0 = (i - 2 >= 0 ? sl(i - 2, i) : sl(i - 1, i)) * h, m1 = (i + 1 < n ? sl(i - 1, i + 1) : sl(i - 1, i)) * h;
+  return (2 * t * t * t - 3 * t * t + 1) * y0 + (t * t * t - 2 * t * t + t) * m0 + (-2 * t * t * t + 3 * t * t) * y1 + (t * t * t - t * t) * m1; }
 function bulkShape(S, K, b = null, look = null) {
   const rows = (R) => { const out = R.map((r) => { const v = r[0], k = 1 + (K.chest - 1) * sstep(0.38, 0.68, v) * (1 - sstep(0.84, 0.98, v)), n = lerp(1, K.neck || 1, sstep(0.98, 1.06, v)); /* (back to its own at the base of the neck: carried up, the traps rose in a mound to his jaw and the neck was gone; the neck itself, the torso's top rows, slimmer by K.neck) */ const nk = sstep(0.96, 1.04, v), df = lerp(1, K.neckFront || 1, nk), db = K.back ? knotsAt(K.back, v) : lerp(1, K.neckBack || 1, sstep(0.88, 1.0, v)); /* (the neck's front and back on their own: the Meshy head's neck sits further forward than the suit's, its throat ahead, its nape in) */ const a = r.slice(); a[1] *= k * n; a[2] *= k * n * df; a[3] *= k * n * db; return a; }); for (const key of Object.keys(R)) if (isNaN(+key)) out[key] = R[key]; return out; };
   const torsoRows = rows(S.torsoRows); if (S.torsoRows.sheetBase) torsoRows.sheetBase = rows(S.torsoRows.sheetBase);
