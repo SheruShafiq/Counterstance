@@ -916,10 +916,14 @@ const Enemies = {
     Sound.mercyRelease(); // the thread drawn out of them: a breath, and something leaving
     FX.slashLine(c[0], c[1] + 0.4, c[2], c[0], c[1] + 2.4, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
     for (let i = 0; i < 10; i++) FX.ember(c[0] + rand(-0.2, 0.2), c[1] + rand(0, 0.7), c[2] + rand(-0.2, 0.2), { vy: rand(1.2, 2.6), life: rand(0.7, 1.4), color: '#cfefff' });
-    const self = { t: 0, life: Infinity, landed: false, x: e.x, z: e.z, gy: e.y, groups: [g] }; // it stays (the user, 2026-10-02: "the actual fading away from the world, don't bother... just let the body be there")
+    // (killed in the air, the body first falls to the ground and is put down there: it knelt and lay where it died, in the air, 2026-11-23,
+    // the user: "I killed a guy mid air and the body just stayed there")
+    const gy = World.groundAt(e.x, e.z, e.y + 0.5), air = { y: e.y, vy: Math.min(0, e.vy || 0), down: e.y - gy < 0.05 };
+    const self = { t: 0, life: Infinity, landed: false, x: e.x, z: e.z, gy, groups: [g] }; // it stays (the user, 2026-10-02: "the actual fading away from the world, don't bother... just let the body be there")
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), fwd = new V3(-dir[1], 0, dir[0]).normalize();
     const T1 = new THREE.Matrix4(), T2 = new THREE.Matrix4().makeTranslation(-feet.x, -feet.y, -feet.z), Rm = new THREE.Matrix4(), S = new THREE.Matrix4();
     self.update = (dt) => {
+      if (!air.down) { air.vy -= 22 * dt; air.y += air.vy * dt; if (air.y <= gy) { air.y = gy; air.down = true; FX.dust(e.x, gy + 0.05, e.z, 6, { speed: 1.5, up: 0.4 }); } m.makeTranslation(0, air.y - feet.y, 0).multiply(base); g.matrix.copy(m); g.matrixWorldNeedsUpdate = true; return; }
       if (self.t > 2) return; // lying still: nothing left to move
       self.t += dt; const t = self.t;
       const kneel = 0.34 * Ease.outCubic(clamp01(t / 0.3)); // the knees go
@@ -931,7 +935,7 @@ const Enemies = {
       q.setFromAxisAngle(fwd, -bow); q2.setFromAxisAngle(axis, fall * side); q2.multiply(q);
       Rm.makeRotationFromQuaternion(q2); const k = 1 - Ease.inCubic(go);
       S.makeScale(1, Math.max(0.001, k), 1);
-      T1.makeTranslation(feet.x, feet.y - kneel * (1 - fp) + 0.16 * fp, feet.z); // kneeling, it sinks onto its knees; lying, it rests on the roof, not in it
+      T1.makeTranslation(feet.x, gy - kneel * (1 - fp) + 0.16 * fp, feet.z); // kneeling, it sinks onto its knees; lying, it rests on the roof, not in it
       m.copy(T1).multiply(Rm).multiply(S).multiply(T2).multiply(base);
       g.matrix.copy(m); g.matrixWorldNeedsUpdate = true;
       e.fig.setRim(e.cfg.rim, Math.max(0.05, 1 - t / 0.5)); e.fig.dimAccessories(Math.max(0.03, 1 - t / 0.5)); // the glow goes out, the hat's too (CS-049)
