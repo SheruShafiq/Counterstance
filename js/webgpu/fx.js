@@ -3,25 +3,27 @@
 // with the Combat Gods films as the teacher of good effects work (their timing and shapes: docs/COMBAT_GODS_VOCABULARY.md), and
 // "our colors, and particles and what not should be according to our game" (the films are all white; ours are the game's own).
 //
+// Redrawn as real things (2026-11-23), at the user's word: the drawn look below "looks a bit cartoonish since transition to WebGPU, none
+// of it feels like it belongs in our game". The action stays as big, hot and fast as it was; what it is made of is real, as the places
+// and the light are ("our story is realistic, our action is bullshit insane fun").
+//
 // The game goes on making effects as it always has (js/fx.js: FX.spark, FX.ring, FX.star ... into FX.list, a blade's trail in rig.js
-// Smear); this draws them, so every hero and enemy gets them without a change of its own.
-//  - Drawn, not blurred: crisp shapes with antialiased edges. A spark is a needle with a rounded head, a clash a four-point star, a
-//    ring a thin line, dust a torn puff that shrinks into itself, a cut a solid crescent.
-//  - Hot: whatever gives off light is a light in the camera's terms (Light.whiteNode, js/webgpu/light.js): a core past white, so the
-//    bloom takes it, inside a halo of the effect's own colour at its pure hue. The hottest few light the world round them.
-//  - Timed as drawn: a shape that is drawn (a ring, a star, a slash's line) changes on the films' frames, 24 a second, and holds
-//    between (standard 6: a clash is a bloom for 1 to 2 frames, a ring for 2 to 3, dots that drift 6 to 10); what flies (sparks,
-//    dots, dust) moves every frame.
-//  - Colour: the caller's. Vee's warm whites and gold, Clyde's steel, the parry's cyan, a tell's red or gold, the tier colours of a
-//    streak; sparks cool from white through their colour, as hot metal does.
+// Smear); this draws them, so every hero, enemy and place gets them without a change of its own.
+//  - Light is light (hotMaterial): whatever gives it off is a light in the camera's terms (Light.whiteNode, js/webgpu/light.js), a core
+//    past white so the bloom takes it, its shape a lens's: soft, never outlined. A clash is the flash of the contact, not a drawn star; a
+//    spark is hot metal, coloured by its heat and dimming as it cools; a clash's dots fly as sparks. The hottest few light the world.
+//  - Matter is matter (matterMaterial): dust, smoke, a gun's cloud, blood and ink are lit by the place's own lights, the sun's shadows
+//    included, soft-edged and shaded round. A ring on the floor is the floor's dust thrown out by the shock; a ring in the air is faint.
+//  - Timed as it happens: every frame (no holds on a film's frames), no anime flare, a blade's trail a soft blur.
+//  - Colour: the caller's for light (Vee's warm whites and gold, Clyde's steel, the parry's cyan, a tell's red or gold), the surface's for
+//    dust, the blackbody's for sparks.
 import { Light } from './light.js';
 
-const FILM = 24; // the films' frames a second
 const HOT = 3.4; // a core, in the camera's whites: well past white, so it blooms
 const HALO = 1.05; // the colour round a core
 const SPARK_PX = 1.4; // a spark or a line is never drawn thinner than this many pixels (thinner breaks into dots), its light kept the same
 
-const step = (age) => Math.floor(Math.max(0, age) * FILM + 1e-4) / FILM; // an age held on the films' frames
+const step = (age) => Math.max(0, age); // (an age as it is: they were held on the films' 24 frames a second, which read as drawn)
 
 export const Effects = {
   installed: false, lights: [], lit: null, pxK: null,
@@ -62,8 +64,8 @@ export const Effects = {
     this.installed = true;
     const TSL = window.TSL;
     this.lit = TSL.uniform(1); this.pxK = TSL.uniform(0.0015);
-    FX.add_.mesh.material = quadMaterial(true, this);
-    FX.norm_.mesh.material = quadMaterial(false, this);
+    FX.add_.mesh.material = hotMaterial(this);
+    FX.norm_.mesh.material = matterMaterial(this); FX.norm_.mesh.receiveShadow = true;
     const gm = FX.ghostMesh.material; FX.ghostMesh.material = ghostMaterial(); gm.dispose();
     FX.sync = syncFx;
     Fans.init(R);
@@ -80,7 +82,7 @@ export const Effects = {
     let b0 = 0, b1 = 0, p0 = null, p1 = null;
     for (const p of FX.list) {
       if (!p.add || p.weld || p.vx !== undefined) continue;
-      const big = p.t === T_STAR || p.t === T_RING || p.t === T_GROUND_RING || (p.t === T_GLOW && p.r > 0.08); if (!big) continue;
+      const big = p.t === T_STAR || p.t === T_RING || (p.t === T_GLOW && p.r > 0.08); if (!big) continue;
       const col = typeof p.color === 'string' ? linRGB(p.color) : p.color, peak = Math.max(col[0], col[1], col[2]), a = clamp01(p.life / p.max);
       const w = a * Math.min(3, peak) * Math.min(1.2, p.r || p.r1 || 0.3);
       if (w > b0) { b1 = b0; p1 = p0; b0 = w; p0 = p; } else if (w > b1) { b1 = w; p1 = p; }
@@ -94,89 +96,115 @@ export const Effects = {
   },
 };
 
-// ── the quads: every spark, star, ring, glow, puff and line the game makes ──────────────────────────────────────────────────────────
+// ── the quads: every spark, flash, puff, drop and ring the game makes ───────────────────────────────────────────────────────────────
 // Each is one instance of a quad: where (iPos), a direction for one that is drawn along it (iDir), its size (iSize), colour and
-// alpha (iCol: linear, past 1 for a hot one), and iMisc: its kind, its turn (a needle's: 0 pointed at both ends, 1 a spark's rounded
-// head) and one more (a ring's thickness, a needle's heat, a puff's age).
-function quadMaterial(additive, E) {
-  const T = window.THREE, TSL = window.TSL;
-  const { attribute, positionGeometry, uv, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraWorldMatrix, vec2, vec3, vec4, float, normalize, cross, dot, cos, sin, select,
-    Fn, If, abs, max, length, fwidth, exp, pow, mix, clamp, mx_noise_float, varying, sqrt, cubeTexture } = TSL;
-  const iPos = attribute('iPos', 'vec3'), iDir = attribute('iDir', 'vec3'), iSize = attribute('iSize', 'vec2'), iCol = attribute('iCol', 'vec4'), iMisc = attribute('iMisc', 'vec3');
-  const white = Light.whiteNode();
+// alpha (iCol: linear, past 1 for a hot one), and iMisc: its kind, its turn (a needle's: 0 a line, 1 a spark) and one more (a ring's
+// thickness, a spark's heat, a puff's age).
+// where a quad's corner is: along its direction (a needle), flat on the ground (a ring or a splat), or facing the camera
+function quadCorner(E) {
+  const TSL = window.TSL, { attribute, positionGeometry, cameraPosition, cameraWorldMatrix, vec2, vec3, normalize, cross, dot, cos, sin, select, length, max, varying } = TSL;
+  const iPos = attribute('iPos', 'vec3'), iDir = attribute('iDir', 'vec3'), iSize = attribute('iSize', 'vec2'), iMisc = attribute('iMisc', 'vec3');
   // a needle's width: never under SPARK_PX pixels at its distance; its light spread over the wider shape (thin: the share it keeps)
   const wMin = E.pxK.mul(length(iPos.sub(cameraPosition))).mul(SPARK_PX * 0.5), wDraw = max(iSize.y, wMin), thin = varying(iSize.y.div(wDraw));
+  const p = positionGeometry.xy, type = iMisc.x;
+  const camR = cameraWorldMatrix.element(0).xyz, camU = cameraWorldMatrix.element(1).xyz;
+  const side = normalize(cross(iDir, normalize(cameraPosition.sub(iPos))));
+  const along = iPos.add(iDir.mul(p.x.mul(iSize.x))).add(side.mul(p.y.mul(wDraw)));
+  const c = cos(iMisc.y), s = sin(iMisc.y);
+  const q = vec2(c.mul(p.x).sub(s.mul(p.y)), s.mul(p.x).add(c.mul(p.y))).mul(iSize.x.mul(2));
+  const bill = iPos.add(camR.mul(q.x)).add(camU.mul(q.y));
+  const ground = iPos.add(vec3(p.x, 0, p.y).mul(iSize.x.mul(2)));
+  const flat = type.greaterThan(4.5).and(type.lessThan(5.5)).or(type.greaterThan(8.5));
+  return { wp: select(flat, ground, select(dot(iDir, iDir).greaterThan(1e-4), along, bill)), thin, flat };
+}
+
+// What gives off light: added to the frame, in the camera's units (a core past white, so the bloom takes it). Every shape is a light's
+// shape as a lens sees it: a point a gaussian round a hot core, a moving point a streak soft across and at both ends (a camera's blur of
+// it). A spark is hot metal: its colour is its heat (a blackbody, near 3000 K white-yellow as it leaves, through orange to a dull red at
+// 1000 K), its light falling as it cools; the caller's colour only tints it. Everything else keeps the caller's colour.
+function hotMaterial(E) {
+  const T = window.THREE, TSL = window.TSL;
+  const { attribute, uv, cameraProjectionMatrix, cameraViewMatrix, vec2, vec3, vec4, float, dot, select, Fn, If, abs, max, length, exp, pow, mix, clamp, smoothstep } = TSL;
+  const iSize = attribute('iSize', 'vec2'), iCol = attribute('iCol', 'vec4'), iMisc = attribute('iMisc', 'vec3');
+  const white = Light.whiteNode(), K = quadCorner(E);
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
-  m.blending = additive ? T.AdditiveBlending : T.NormalBlending;
-  m.vertexNode = Fn(() => {
-    const p = positionGeometry.xy, type = iMisc.x;
-    const camR = cameraWorldMatrix.element(0).xyz, camU = cameraWorldMatrix.element(1).xyz;
-    const side = normalize(cross(iDir, normalize(cameraPosition.sub(iPos))));
-    const along = iPos.add(iDir.mul(p.x.mul(iSize.x))).add(side.mul(p.y.mul(wDraw)));
-    const c = cos(iMisc.y), s = sin(iMisc.y);
-    const q = vec2(c.mul(p.x).sub(s.mul(p.y)), s.mul(p.x).add(c.mul(p.y))).mul(iSize.x.mul(2));
-    const bill = iPos.add(camR.mul(q.x)).add(camU.mul(q.y));
-    const ground = iPos.add(vec3(p.x, 0, p.y).mul(iSize.x.mul(2)));
-    const wp = select(type.greaterThan(4.5).and(type.lessThan(5.5)).or(type.greaterThan(8.5)), ground, select(dot(iDir, iDir).greaterThan(1e-4), along, bill));
-    return cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(wp, 1)));
-  })();
-  // the shapes. Everything that needs a pixel's size is worked out before any branch (WGSL allows derivatives only in uniform flow)
+  m.blending = T.AdditiveBlending;
+  m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(K.wp, 1)));
   const shape = Fn(() => {
-    const st = uv(), c = st.sub(0.5), r = length(c).mul(2), type = iMisc.x;
-    const fw = fwidth(st).mul(2), px = max(fw.x, fw.y).max(1e-5); // a pixel, in the shape's units (the quad is 2 across)
-    const ax = abs(c.x).mul(2), ay = abs(c.y).mul(2), star = pow(ax, 0.42).add(pow(ay, 0.42)), fwStar = fwidth(star).max(1e-5);
-    const cov = (sd, w) => clamp(sd.negate().div(w).add(0.5), 0, 1); // coverage of a pixel by the inside of a signed distance
-    const a = float(0).toVar(), core = float(0).toVar(), shade = float(1).toVar();
-    If(type.lessThan(0.5), () => { // a glow: a white-hot point inside its colour (a clash's centre, the films' dots, a charge's light)
-      const cr = clamp(float(0.03).div(iSize.x.max(1e-3)), 0.12, 0.72);
-      a.assign(exp(r.mul(r).mul(-6.5)).mul(0.85)); core.assign(cov(r.sub(cr), px));
-    }).ElseIf(type.lessThan(1.5), () => { // a star: four sharp points (the films' clash), the middle white-hot
-      a.assign(cov(star.sub(1), fwStar).max(exp(r.mul(r).mul(-9)).mul(0.35))); core.assign(cov(r.sub(0.16), px).max(cov(star.sub(0.55), fwStar).mul(0.8)));
-    }).ElseIf(type.lessThan(2.5), () => { // a puff (dust, smoke): a torn shape that shrinks into itself as it ages (the films' Puff)
-      const ag = iMisc.z, sd = iSize.y.mul(0.37).add(3.1), q = c.mul(2);
-      const n = mx_noise_float(vec3(q.mul(2.2), sd)).mul(0.6).add(mx_noise_float(vec3(q.mul(5.3), sd.mul(1.7))).mul(0.25));
-      const f = float(1).sub(r).add(n.mul(0.55)).sub(ag.mul(0.9)).sub(ag.mul(ag).mul(0.5)).sub(0.12);
-      a.assign(cov(f.negate(), px.mul(2.2))); shade.assign(mix(0.72, 1, clamp(f.mul(2.5), 0, 1)));
-    }).ElseIf(type.lessThan(3.5), () => { // a disc
-      a.assign(cov(r.sub(0.86), px));
-    }).ElseIf(type.lessThan(5.5), () => { // a ring, standing or on the ground: a thin line, its own colour round it
-      const th = iMisc.z.max(0.012), d = abs(r.sub(float(1).sub(th))).sub(th);
-      a.assign(cov(d, px).max(exp(d.max(0).div(th.mul(2.5)).pow(2).negate()).mul(0.35)).mul(select(r.lessThan(1), float(1), float(0))));
-      core.assign(cov(d.add(th.mul(0.45)), px).mul(0.7));
-    }).ElseIf(type.lessThan(6.5), () => { // a needle: a spark (rounded head, a tail), or a line drawn in the air (pointed both ends)
-      const u = st.x, head = iMisc.y.greaterThan(0.5);
-      const lens = pow(float(1).sub(ax).max(0), 0.62);
-      const cap = sqrt(clamp(float(1).sub(u.sub(0.8).max(0).div(0.2).pow(2)), 0, 1));
-      const hw = select(head, pow(u, 0.85).mul(cap), lens);
-      a.assign(cov(ay.sub(hw), fw.y)); core.assign(cov(ay.sub(hw.mul(0.4)), fw.y).mul(iMisc.z).mul(select(head, u.mul(0.8).add(0.2), float(1))));
-    }).ElseIf(type.lessThan(7.5), () => { // an ember: a small hot point
-      a.assign(cov(r.sub(0.5), px).max(exp(r.mul(r).mul(-5)).mul(0.45))); core.assign(cov(r.sub(0.28), px));
-    }).ElseIf(type.lessThan(8.5), () => { // a palm's cloud (the films' R 4:46): a hard torn shape; it collapses and shreds as it ages
-      const ag = iMisc.z, sd = iSize.y, q = c.mul(2);
-      const n = mx_noise_float(vec3(q.mul(2.3), sd)).mul(0.62).add(mx_noise_float(vec3(q.mul(5.1), sd.mul(1.7))).mul(0.38));
-      const f = float(1).sub(r).add(n.mul(0.85)).sub(ag.mul(ag).mul(0.75)).sub(ag.mul(0.55).mul(mx_noise_float(vec3(q.mul(7.3), sd.mul(0.9).negate())).add(0.5)));
-      const th = ag.mul(0.2).add(0.1);
-      a.assign(cov(th.sub(f), px.mul(1.6))); shade.assign(mix(0.74, 1, clamp(f.sub(th).div(0.4), 0, 1)));
-    }).Else(() => { // a drop landed: a flat splat with a ragged edge, darker where it is thick
-      const q = c.mul(2), n = mx_noise_float(vec3(q.mul(3.1), iSize.y)).mul(0.35), f = float(0.82).sub(r).add(n);
-      a.assign(cov(f.negate(), px.mul(1.5))); shade.assign(mix(1, 0.6, clamp(f.mul(4), 0, 1)));
+    const st = uv(), c = st.sub(0.5), r = length(c).mul(2), r2 = r.mul(r), type = iMisc.x, ay = abs(c.y).mul(2);
+    const a = float(0).toVar(), core = float(0).toVar();
+    If(type.lessThan(0.5), () => { // a glow: light in the air round a point (its core stays a point however wide the glow)
+      const k = clamp(float(0.03).div(iSize.x.max(1e-3)), 0.06, 0.6);
+      a.assign(exp(r2.mul(-7)).mul(0.7)); core.assign(exp(r.div(k).pow(2).mul(-2.5)));
+    }).ElseIf(type.lessThan(1.5), () => { // a clash: the flash of the contact, a point white-hot inside a short falloff
+      a.assign(exp(r2.mul(-14)).mul(0.55).add(exp(r.mul(-7)).mul(0.08))); core.assign(exp(r2.mul(-160)));
+    }).ElseIf(type.lessThan(5.5), () => { // a ring in the air: the air struck, a faint soft band going out (no line of light)
+      const th = iMisc.z.max(0.012).mul(2.5), d = r.sub(float(1).sub(th));
+      a.assign(exp(d.div(th).pow(2).negate()).mul(0.2).mul(float(1).sub(smoothstep(0.94, 1, r))));
+    }).ElseIf(type.lessThan(6.5), () => { // a needle: a spark's streak, or a line in the air; soft across, soft at both ends
+      const u = st.x, ends = smoothstep(0, 0.14, u).mul(float(1).sub(smoothstep(0.88, 1, u)));
+      const lead = select(iMisc.y.greaterThan(0.5), u.mul(0.65).add(0.35), float(1)); // (a spark brightest where it is now)
+      a.assign(exp(ay.mul(ay).mul(-4.5)).mul(ends).mul(lead)); core.assign(exp(ay.mul(ay).mul(-24)).mul(ends).mul(lead).mul(iMisc.z));
+    }).Else(() => { // an ember: a small hot point
+      a.assign(exp(r2.mul(-10)).mul(0.7)); core.assign(exp(r2.mul(-55)));
     });
-    return vec3(a, core, shade);
+    return vec2(a, core);
   })();
   const col = iCol.rgb, al = iCol.a, peak = max(col.r, max(col.g, col.b)).max(1e-4), hue = col.div(peak);
-  const pure = mix(vec3(dot(hue, vec3(0.2126, 0.7152, 0.0722))), hue, 1.35).max(0); // its colour at its pure hue: a light's halo, never pastel
-  const needle = iMisc.x.greaterThan(5.5).and(iMisc.x.lessThan(6.5)), keep = select(needle, thin, float(1));
-  if (additive) {
-    m.colorNode = white.mul(peak).mul(al).mul(keep).mul(pure.mul(shape.x).mul(HALO).add(mix(pure, vec3(1), 0.82).mul(shape.y).mul(HOT)));
-    m.opacityNode = float(1);
-  } else {
-    // what isn't a light: dust and smoke take the room's light (the place's light probe, blurred, as it reaches the side the camera sees:
-    // pink and cyan in the club, the Sun's white outside); a drop of blood or ink is drawn flat in its colour, as the films draw it
-    const room = cubeTexture(Light.envTexture(), normalize(cameraPosition.sub(iPos)), float(5)).rgb, type = iMisc.x;
-    const lit = col.mul(room.mul(1.3).add(white.mul(0.015))), drawn = col.mul(white).mul(0.55);
-    m.colorNode = select(type.greaterThan(1.5).and(type.lessThan(2.5)).or(type.greaterThan(7.5).and(type.lessThan(8.5))), lit, drawn).mul(shape.z).mul(E.lit.mul(0.8).add(0.2));
-    m.opacityNode = al.mul(shape.x).mul(keep).clamp(0, 1);
-  }
+  const pure = mix(vec3(dot(hue, vec3(0.2126, 0.7152, 0.0722))), hue, 1.2).max(0); // (a light's colour at its own hue, never pastel)
+  const type = iMisc.x, needle = type.greaterThan(5.5).and(type.lessThan(6.5)), spark = needle.and(iMisc.y.greaterThan(0.5)), heat = clamp(iMisc.z, 0, 1);
+  const bb = vec3(1, mix(0.035, 0.5, pow(heat, 1.3)), mix(0, 0.16, heat.mul(heat))); // (linear: 1000 K to 3000 K)
+  const h = select(spark, mix(bb, pure, 0.15), pure), I = select(spark, mix(0.1, 1, heat.mul(heat)), float(1)), keep = select(needle, K.thin, float(1));
+  m.colorNode = white.mul(select(spark, float(1.6), peak)).mul(al).mul(keep).mul(I).mul(h.mul(shape.x).mul(HALO).add(mix(h, vec3(1), 0.7).mul(shape.y).mul(HOT)));
+  m.opacityNode = float(1);
+  return m;
+}
+
+// What is matter (dust, smoke, a gun's cloud, the dust a shock throws off the floor, drops of blood or ink, a splat): lit by the place's
+// own lights as any surface is (the sun with its shadows, the lamps, the room's light) by a lit material. A puff is a soft ball (its
+// normal a sphere's, softened, so it is lit on the side the light is on and shaded away from it) with a soft torn edge that thins and
+// opens as it ages; a drop is glossy and round; a splat lies flat. Nothing in it is drawn: no hard outline, no flat colour.
+function matterMaterial(E) {
+  const T = window.THREE, TSL = window.TSL;
+  const { attribute, uv, cameraViewMatrix, vec2, vec3, vec4, float, normalize, dot, cos, sin, select, Fn, If, abs, max, length, fwidth, exp, pow, mix, clamp, mx_noise_float, sqrt, smoothstep } = TSL;
+  const iSize = attribute('iSize', 'vec2'), iCol = attribute('iCol', 'vec4'), iMisc = attribute('iMisc', 'vec3');
+  const K = quadCorner(E);
+  const m = new T.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
+  m.positionNode = K.wp; // (the effects' group is the world's frame)
+  const st = uv(), c = st.sub(0.5), r = length(c).mul(2), type = iMisc.x, q = c.mul(2);
+  const fw = fwidth(st).mul(2), px = max(fw.x, fw.y).max(1e-5), ax = abs(c.x).mul(2), ay = abs(c.y).mul(2);
+  const cov = (sd, w) => clamp(sd.negate().div(w).add(0.5), 0, 1);
+  const shape = Fn(() => {
+    const a = float(0).toVar(), shade = float(1).toVar(), rough = float(1).toVar();
+    If(type.greaterThan(1.5).and(type.lessThan(2.5)).or(type.greaterThan(7.5).and(type.lessThan(8.5))), () => { // a puff, or a gun's cloud
+      const ag = iMisc.z, cl = type.greaterThan(7.5), sd = select(cl, iSize.y, iSize.y.mul(0.37).add(3.1));
+      const n = mx_noise_float(vec3(q.mul(2.2), sd)).mul(0.6).add(mx_noise_float(vec3(q.mul(5.3), sd.mul(1.7))).mul(0.25));
+      const f = float(1).sub(r).add(n.mul(select(cl, 0.6, 0.45))).sub(ag.mul(select(cl, 0.45, 0.3)));
+      const dens = smoothstep(0, select(cl, 0.42, 0.55), f);
+      a.assign(dens.mul(select(cl, float(1).sub(ag.mul(ag)), pow(float(1).sub(ag).max(0), 1.4)))); shade.assign(mix(0.78, 1, dens));
+    }).ElseIf(type.greaterThan(4.5).and(type.lessThan(5.5)), () => { // a shock across the floor: a band of its dust thrown out, torn
+      const th = iMisc.z.max(0.03), d = r.sub(float(1).sub(th));
+      const n = mx_noise_float(vec3(q.mul(6), iSize.y)).add(mx_noise_float(vec3(q.mul(15), iSize.y.add(7))).mul(0.5));
+      const band = exp(d.div(th).pow(2).mul(-2.2)), wake = exp(r.sub(float(1).sub(th.mul(3))).div(th.mul(2.5)).pow(2).negate()).mul(0.25);
+      a.assign(clamp(band.add(wake).mul(n.mul(0.6).add(0.6)), 0, 1).mul(float(1).sub(smoothstep(0.97, 1, r))));
+    }).ElseIf(type.greaterThan(5.5).and(type.lessThan(6.5)), () => { // a drop in flight: drawn out along its flight, round at both ends
+      a.assign(cov(ay.sub(sqrt(float(1).sub(ax.mul(ax)).max(0))), fw.y)); rough.assign(0.3);
+    }).ElseIf(type.greaterThan(8.5), () => { // a drop landed: a flat splat with a ragged edge, darker where it is thick
+      const n = mx_noise_float(vec3(q.mul(3.1), iSize.y)).mul(0.35), f = float(0.82).sub(r).add(n);
+      a.assign(cov(f.negate(), px.mul(1.5))); shade.assign(mix(1, 0.6, clamp(f.mul(4), 0, 1))); rough.assign(0.25);
+    }).Else(() => { // a drop, still: a bead
+      a.assign(cov(r.sub(0.86), px)); rough.assign(0.3);
+    });
+    return vec3(a, shade, rough);
+  })();
+  // its normal, in the camera's frame: a sphere's for a billboard (turned with it), up for what lies on the floor, the camera's for a drop
+  const ro = iMisc.y, cr = vec2(cos(ro).mul(q.x).sub(sin(ro).mul(q.y)), sin(ro).mul(q.x).add(cos(ro).mul(q.y)));
+  const sph = normalize(vec3(cr.mul(0.85), sqrt(float(1).sub(dot(cr, cr)).max(0)).add(0.3)));
+  const up = normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz);
+  m.normalNode = select(K.flat, up, select(type.greaterThan(5.5).and(type.lessThan(6.5)), vec3(0, 0, 1), sph));
+  m.colorNode = iCol.rgb.mul(shape.y);
+  m.roughnessNode = shape.z; m.metalnessNode = float(0);
+  m.opacityNode = iCol.a.mul(shape.x).clamp(0, 1);
   return m;
 }
 
@@ -223,26 +251,24 @@ function syncFx() {
       }
       continue;
     }
-    if (p.flare) { push(S, p.x, p.y, p.z, p.dx, p.dy, p.dz, p.len * (0.6 + 0.4 * aS), p.width * aS, p.color, aS, T_STREAK, 0, 1); continue; } // (the clash's level flare: a line, drawn)
+    if (p.flare) continue; // (the clash's level flare, anime steel's: no lens of ours draws one)
     switch (p.t) {
       case T_STREAK: {
-        if (p.slash) { // a cut left in the air: drawn in fast, then it thins on the films' frames
-          if (p.life > p.max) break; // (not yet: delayed)
-          const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 5));
-          const x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow);
-          let dx = x2 - p.x1, dy = y2 - p.y1, dz = z2 - p.z1; const L = Math.hypot(dx, dy, dz) || 0.001; dx /= L; dy /= L; dz /= L;
-          push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L, p.width * 0.8 * (0.25 + 0.75 * aS), p.color, Math.sqrt(aS), T_STREAK, 0, 0.6 + 0.4 * aS);
-        } else { // a spark: a needle along its flight, its head white while it is hot, cooling into its colour
+        if (p.slash) break; // (a line left in the air, and the manga's lines round a blow, FX.impactLines: nothing real draws one, so on this renderer none is drawn)
+        { // a spark: a needle along its flight, hot metal cooling (hotMaterial)
           const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, L = Math.max(0.05, sp * p.len * 1.2);
           push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.width * 0.7 * (0.5 + 0.5 * a), p.color, Math.min(1, a * 1.6), T_STREAK, 1, a * a);
         }
         break;
       }
-      case T_RING: case T_GROUND_RING: { // out fast, thinning as it goes, never a fade (the films' ring: 2 to 3 frames)
-        const u = Ease[p.ease](1 - aS);
-        push(S, p.x, p.y, p.z, 0, 0, 0, lerp(p.r0, p.r1, u), 0, p.color, Math.sqrt(aS), p.t, 0, p.thick * 0.7 * (0.3 + 0.7 * aS));
+      case T_GROUND_RING: { // a shock across the floor: the floor's own dust thrown out in a ring (lit: matterMaterial), where a hoop of light was
+        const u = Ease[p.ease](1 - aS), rad = Math.max(0.05, lerp(p.r0, p.r1, u)), M = F.matter(p.x, p.y, p.z);
+        // (puffs standing round the ring, not a flat band: dust is in the air, lit from above, where a band the floor's own colour lay unseen on it)
+        const n = Math.max(10, Math.min(64, Math.round(rad * 11))), sz = Math.min(2.8, 0.22 + 0.1 * rad) * (0.7 + 0.5 * u), col = M ? M.dust : '#9a9490', s0 = (p.seed ??= Math.random() * 40), ag = Math.min(0.95, (1 - aS) * 0.9);
+        for (let j = 0; j < n; j++) { const th = (j + 0.5) / n * Math.PI * 2 + s0, rr = rad * (0.94 + 0.08 * Math.sin(s0 * 3 + j * 2.3)); push(N, p.x + Math.cos(th) * rr, p.y + sz * 0.55, p.z + Math.sin(th) * rr, 0, 0, 0, sz * (0.8 + 0.35 * Math.sin(j * 1.7 + s0)), s0 + j * 1.31, col, Math.sqrt(aS) * 0.55, T_SOFT, j * 0.9, ag); }
         break;
       }
+      case T_RING: break; // (a ring in the air: struck air shows nothing, and a hoop of light, however faint, read as drawn; its flash still lights the world: light())
       case T_STAR: { const s = p.r * (0.5 + 0.5 * Ease.outCubic(aS)); push(S, p.x, p.y, p.z, 0, 0, 0, s, 0, p.color, Math.sqrt(aS), T_STAR, p.rot, 0); break; }
       case T_CLOUD: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, p.seed, p.color, p.alpha * Math.min(1, a / 0.08) * (p.self ? 1 : 0.25 + 0.75 * F.lit), T_CLOUD, p.rot, 1 - aS); break;
       case T_EMBER: { const fl = 0.6 + 0.4 * Math.sin((Time.game + p.seed) * 20); push(S, p.x, p.y, p.z, 0, 0, 0, p.r * 0.8, 0, p.color, a * fl, T_EMBER, 0, 0); break; }
@@ -255,7 +281,10 @@ function syncFx() {
         break;
       }
       default: { // a glow: drawn (held on the films' frames) unless it flies (the films' dots, a charge's motes)
-        const k = p.vx === undefined ? aS : a; push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, k, p.t, p.rot || 0, 0);
+        if (p.vx !== undefined && p.add && p.t === T_GLOW) { // one that flies (a clash's dots): a spark, hot metal cooling as it goes
+          const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, L = Math.max(0.03, sp * 0.035);
+          push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.r * 0.5, p.color, Math.min(1, a * 1.6), T_STREAK, 1, a);
+        } else push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, p.vx === undefined ? aS : a, p.t, p.rot || 0, 0);
       }
     }
   }
@@ -293,13 +322,13 @@ function smearMaterial() {
   const fv = fwidth(v).max(1e-5), fu = fwidth(u).max(1e-5);
   const cov = (sd, w) => clamp(sd.negate().div(w).add(0.5), 0, 1);
   const inner = float(1).sub(pow(u.max(0), 0.6).mul(0.8)); // the crescent's inner edge: at the tip at its tail, most of the blade at its head
-  const body = cov(inner.sub(v), fv).mul(cov(float(0.03).sub(u), fu));
+  const body = cov(inner.sub(v), fv.mul(6)).mul(cov(float(0.03).sub(u), fu.mul(3))); // (soft-edged: a blur, not a cut-out)
   const across = clamp(v.sub(inner).div(float(1).sub(inner).max(0.02)), 0, 1); // 0 at the crescent's inner edge, 1 at the tip's
-  const bodyCol = mix(tint.mul(vec3(1, 0.5, 0.22)), tint, smoothstep(0, 0.6, across)).mul(mix(0.3, 0.95, across.mul(across))); // (a warmer, deeper fringe inside: a hot cut, not a sheet of paper)
-  const rim = cov(float(1).sub(u.mul(0.05).add(0.025)).sub(v), fv).mul(smoothstep(0, 0.45, u));
+  const bodyCol = mix(tint.mul(vec3(1, 0.5, 0.22)), tint, smoothstep(0, 0.6, across)).mul(mix(0.12, 0.5, across.mul(across))); // (a warmer, deeper fringe inside: a hot cut, not a sheet of paper)
+  const rim = cov(float(1).sub(u.mul(0.05).add(0.025)).sub(v), fv.mul(3)).mul(smoothstep(0, 0.45, u));
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
   m.blending = T.AdditiveBlending;
-  m.colorNode = Light.whiteNode().mul(k).mul(bodyCol.mul(body).mul(max(float(0.55), u).mul(1.15)).add(mix(tint, vec3(1), 0.78).mul(rim).mul(HOT)));
+  m.colorNode = Light.whiteNode().mul(k).mul(bodyCol.mul(body).mul(max(float(0.55), u).mul(1.15)).add(mix(tint, vec3(1), 0.6).mul(rim).mul(1.3)));
   m.opacityNode = float(1);
   return (smearMat = m);
 }
