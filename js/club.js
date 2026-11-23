@@ -55,11 +55,30 @@ const Club = {
     if (e.blue && e.stillT !== undefined && !(this.scene && this.scene.sw && this.scene.sw.w === e)) { const s0 = this.songAt(e.stillT), q = Math.sin(s0.beat * TAU) * 0.6; out.hy = -0.03; out.roll = 0.05 * q; out.lean = 0.03; out.hdP = -0.06; out.hdY = 0; out.fRz = 0.04 * q; out.fLz = -0.04 * q; out.fRx = 0.13; out.fLx = -0.13; out.rR = out.rL = e.build.sw + 0.06; out.aR = 1.35 + 0.2 * q; out.aL = -1.35 + 0.2 * q; out.yR = out.yL = -0.42 + 0.25 * Math.abs(q); return; } // (taken: stopped dead mid-move, then standing, arms down, staring at you: one still body in a moving crowd)
     if (e.jerkT > 0) { e.jerkT -= 1 / 60; const j = Math.sin(e.jerkT * 47) * e.jerkT; out.lean = 0.3 * j; out.roll = 0.4 * j; out.hdP = 0.6 * j; out.hy = -0.1; out.rR = out.rL = 0.25; out.aR = 1.2; out.aL = -1.2; out.yR = out.yL = 0.2 + 0.4 * j; return; } // (a scream: the body jerks, somewhere between pain and fun)
     const t = (this.scene ? this.scene.t : 0) + e.ph * 0.5, s = this.songAt(t), q = Math.sin(s.beat * TAU), bar = Math.sin(Math.PI * (s.n + s.beat) / 2), b = e.build;
-    out.hy = -0.04 - 0.05 * Math.abs(q); out.roll = 0.14 * bar; out.lean = 0.05 + 0.04 * Math.abs(q); out.hdP = 0.12 * Math.abs(q) - 0.05; out.hdY = 0.2 * bar;
-    out.fRz = 0.08 * bar; out.fLz = -0.08 * bar; out.fRx = 0.13; out.fLx = -0.13;
-    if (e.style === 0) { out.rR = out.rL = 0.16; out.aR = 0.3; out.aL = -0.3; out.yR = 0.48 + 0.08 * q; out.yL = 0.48 - 0.08 * q; } // (arms up)
-    else if (e.style === 1) { out.rR = out.rL = b.sw + 0.24; out.aR = 1.2; out.aL = -1.2; out.yR = 0.05 + 0.15 * q; out.yL = 0.05 - 0.15 * q; } // (arms out, rolling)
-    else { out.rR = out.rL = 0.3; out.aR = 0.5 + 0.3 * bar; out.aL = -0.5 + 0.3 * bar; out.yR = -0.05 + 0.2 * Math.abs(q); out.yL = -0.05 + 0.2 * Math.abs(q); } // (fists pumping)
+    // (2026-11-23, the user: "improve their models and dancing animations": the whole body now, the feet too, and a move of their own that
+    // changes every two bars: their style, or a side step, a groove, a hop or a head-bang; the rig's legs follow the feet, js/rig.js)
+    const bt = s.n + s.beat, up = Math.abs(q), phrase = Math.floor(bt / 8 + e.ph * 3), hh = ((Math.sin(phrase * 12.9898 + e.ph * 78.233) * 43758.5453) % 1 + 1) % 1;
+    const mv = hh < 0.45 ? e.style : 3 + Math.floor(((hh * 7.13 + e.ph) % 1) * 4), heat = typeof Crowd !== 'undefined' ? Math.min(1, Crowd.heat || 0.5) : 0.5;
+    out.hy = -0.04 - 0.05 * up; out.roll = 0.14 * bar; out.lean = 0.05 + 0.04 * up; out.hdP = 0.12 * up - 0.05; out.hdY = 0.2 * bar;
+    out.fRz = 0.08 * bar; out.fLz = -0.08 * bar; out.fRx = 0.13; out.fLx = -0.13; out.fRy = out.fLy = 0; out.hx = 0; out.hz = 0; out.pR = 0; out.cYaw = 0.12 * bar; out.sR = out.sL = 0;
+    if (mv === 0) { out.rR = out.rL = 0.16; out.aR = 0.3; out.aL = -0.3; out.yR = 0.48 + 0.08 * q; out.yL = 0.48 - 0.08 * q; } // (arms up)
+    else if (mv === 1) { out.rR = out.rL = b.sw + 0.24; out.aR = 1.2; out.aL = -1.2; out.yR = 0.05 + 0.15 * q; out.yL = 0.05 - 0.15 * q; } // (arms out, rolling)
+    else if (mv === 2) { out.rR = out.rL = 0.3; out.aR = 0.5 + 0.3 * bar; out.aL = -0.5 + 0.3 * bar; out.yR = -0.05 + 0.2 * up; out.yL = -0.05 + 0.2 * up; } // (fists pumping)
+    else if (mv === 3) { // a side step: the hips over one foot, the other lifted and set down on the beat, the arms swinging against it
+      const u = Math.sin(Math.PI * (bt / 2 + e.ph)), lift = Math.max(0, Math.sin(Math.PI * bt));
+      out.hx = 0.11 * u; out.pR = -0.12 * u; out.roll = -0.08 * u; out.cYaw = 0.25 * u;
+      if (u > 0) out.fLy = 0.1 * lift; else out.fRy = 0.1 * lift; out.fRx = 0.16 + 0.06 * Math.max(0, u); out.fLx = -0.16 + 0.06 * Math.min(0, u);
+      out.rR = out.rL = 0.28; out.aR = 0.6 - 0.5 * u; out.aL = -0.6 - 0.5 * u; out.yR = 0.1 + 0.08 * up; out.yL = 0.1 + 0.08 * up;
+    } else if (mv === 4) { // a groove: the hips round over two beats, the shoulders up in turn, the hands in front of the chest
+      const c2 = (bt / 2 + e.ph) * TAU; out.hx = 0.06 * Math.sin(c2); out.hz = 0.05 * Math.cos(c2); out.roll = 0.1 * Math.sin(c2); out.cYaw = 0.2 * Math.cos(c2);
+      out.sR = 0.05 * Math.max(0, q); out.sL = 0.05 * Math.max(0, -q); out.rR = out.rL = 0.24; out.aR = 0.35; out.aL = -0.35; out.yR = out.yL = 0.12 + 0.05 * Math.sin(c2);
+    } else if (mv === 5) { // a hop on the beat, both feet off the floor, higher as the room heats, the arms up
+      const j = Math.max(0, Math.sin((s.beat + 0.1) * TAU)), h = 0.1 * j * (0.5 + heat); out.hy = -0.1 * (1 - j) + h; out.fRy = out.fLy = h;
+      out.rR = out.rL = 0.18; out.aR = 0.45; out.aL = -0.45; out.yR = 0.52 + 0.05 * q; out.yL = 0.52 - 0.05 * q; out.lean = 0.02;
+    } else { // the head down on the beat, the body bending after it, the arms low and loose
+      out.lean = 0.12 + 0.22 * up; out.hdP = 0.4 * up - 0.08; out.hy = -0.07 - 0.06 * up;
+      out.rR = out.rL = 0.3; out.aR = 0.25; out.aL = -0.25; out.yR = out.yL = -0.12 + 0.12 * up;
+    }
   },
   // you, motor off: the same dance laid over your own body while you stand or step (your legs still yours; a parry or a cut takes the body back)
   heroDance(e, p, dt) {
