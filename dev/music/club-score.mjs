@@ -126,7 +126,7 @@ function drop() {
 
 if (game) fs.mkdirSync(GAME, { recursive: true });
 // the stems the game plays: dance and horror as one mix each (nothing in them moves), wrong as its four stems (thinned as it goes)
-const SHIP = { dance: ['', '-drums', '-bass', '-stabs', '-hook'], wrong: ['-floor', '-hook', '-stabs', '-drone'], horror: [''] };
+const SHIP = { dance: [], wrong: ['-floor', '-hook', '-stabs', '-drone'], horror: [''] }; // (the game's dance is the club mix's since 2026-11-23: dev/music/club-mix.mjs --game; this one's is kept as a take)
 for (const k of Object.keys(PARTS)) if (on(k)) { PARTS[k]();
   if (game) for (const s of SHIP[k]) { const w = path.join(OUT, `club-${k}${s}.wav`); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', w, '-c:a', 'flac', path.join(GAME, `${k}${s}.flac`)]); } }
 // the rise: one bar into the dance's drop (the club lane's heat at its top, 2026-11-04): a snare roll tightening, a riser, and on the next

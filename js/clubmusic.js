@@ -31,7 +31,9 @@ const ClubMusic = (() => {
   // doors on; the street's own curve (street()) is untouched. The music lane's trim, on loan from coop-a's file (HQ)
   // (the wrong song, from the turn to 00:17, a little under the dance: HQ's -17 for the cut against the room's -16)
   const ROOM = 0.35, WRONG = 0.7;
-  const FILES = { dance: ['dance'], stems: STEMS, rise: ['dance-rise'], wrong: ['wrong-floor', 'wrong-hook', 'wrong-stabs', 'wrong-drone'], horror: ['horror'], shot: ['drop'] };
+  // (the dance since 2026-11-23 the club mix, dev/music/club-mix.mjs: a 72-bar arrangement that builds and drops on its own, one file; its
+  // layers held in memory would be some 210 MB, so the stems are no longer shipped and the heat's layering waits on them, the rise kept)
+  const FILES = { dance: ['dance'], rise: ['dance-rise'], wrong: ['wrong-floor', 'wrong-hook', 'wrong-stabs', 'wrong-drone'], horror: ['horror'], shot: ['drop'] };
   const buf = {}; let loading = null, bus = null, lp = null, shelf = null, rose = false, dropAt = 0, playing = false, part = null, t0 = 0, scene = null, src = {}, gain = {}, cut = false, dark = false, lastPos = 0, mode = null, stLp = null, stG = null, stK = 0, stO = null, stEnd = 0;
   const on = () => typeof Settings === 'undefined' || Settings.get('clubMusic') !== false;
   const want = () => !navigator.webdriver && on() && typeof Club !== 'undefined' && Club.scene && Club.active() && (Game.state === 'play' || Game.state === 'paused');
@@ -47,7 +49,7 @@ const ClubMusic = (() => {
   function start(p, at, off = 0, g = 1) {
     const c = ctx(); for (const k of keys(p)) { if (!buf[k]) continue;
       const s = c.createBufferSource(), v = c.createGain(); s.buffer = buf[k]; s.loop = true; v.gain.value = 0; v.gain.setTargetAtTime(STEMS.includes(k) ? g * STEM : p === 'wrong' ? g * WRONG : g, at, 0.01); s.connect(v); v.connect(bus);
-      s.start(at, LAT + (off % LOOP)); src[k] = s; gain[k] = v; }
+      s.start(at, LAT + (off % (s.buffer.duration || LOOP))); src[k] = s; gain[k] = v; } // (each part loops at its own length: the dance's 72 bars, the others' 16)
   }
   function stop(p, at, tc = 0.01) { for (const k of keys(p)) { if (!src[k]) continue; gain[k].gain.cancelScheduledValues(at); gain[k].gain.setTargetAtTime(0, at, tc); try { src[k].stop(at + tc * 8); } catch (e) { /* stopped */ } delete src[k]; } }
   // the chain, once: the stems into bus, then the street's low-pass and gain (open in the club), the room's low-pass and shelf

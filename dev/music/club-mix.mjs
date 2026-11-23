@@ -10,14 +10,19 @@
 // Sketch 2 (the user, 2026-11-23: "I love the drums section and the drop is pretty awesome ... Could do with a bit more drums and that heavy
 // club base"): the club kit's kick and clap over the synth ones, a rimshot groove and tom fills, and a pure sub pumping under it all.
 //
-//   node dev/music/club-mix.mjs        dev/music/out/club-mix.mp3 and its stems (a sketch, to be heard alone first)
+//   node dev/music/club-mix.mjs          dev/music/out/club-mix.mp3 and its stems (a sketch, to be heard alone first)
+//   node dev/music/club-mix.mjs --game   the game's dance: music/club/dance.flac and dance-{drums,bass,stabs,hook}.flac, a seamless loop
+//                                        (the user, 2026-11-23, of sketch 2: "Yes, put it in")
 'use strict';
+import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { Score } from './score.mjs';
 import { HOOK, E1, T, fxLine, HALL } from './devil.mjs';
+import { loop } from './title-variants.mjs';
 
-const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, '')), OUT = path.join(HERE, 'out');
-const bar = (n) => n * 4;
+const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, '')), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music/club');
+const game = process.argv.includes('--game');
 
 // the harmony a bar at a time: its root for the bass, its chord for the stabs (voiced round E4, bright saws)
 const PROG = [
@@ -32,7 +37,7 @@ const SECTIONS = [ // [name, first bar, bars]
 const END = 72;
 const sec = (b) => SECTIONS.find(([, a, n]) => b >= a && b < a + n);
 
-const S = Score({ bpm: 124, tracks: {
+const TRACKS = {
   dr: { ...T.dr(), gain: -1, stem: 'drums' },                                                   // the synth kick and claps (the pump keys off it)
   kit: { ch: 4, sfz: 'dirt-samples/kits/club.sfz', vol: 127, gain: 6, pan: 64, rev: 12, stem: 'drums' }, // the club kit: hats, open hats, snare rolls, crash
   bass: { ...T.bass(), gain: -2, stem: 'bass', duck: { by: 'dr', db: 9 } },                      // the reese, pumping round the kick
@@ -43,10 +48,12 @@ const S = Score({ bpm: 124, tracks: {
   stab: { fx: true, vol: 106, gain: 4, pan: 64, rev: 45, stem: 'stabs', eq: [['hp', 220]], width: 0.9, duck: { by: 'dr', db: 6 } }, // the saw stabs
   pad: { ...T.sfz('CelloEnsSusVib.sfz', { gain: 1, rev: 90, ch: 7, eq: [['lp', 1400]] }), stem: 'stabs' },               // the break's swell
   hook: { ...T.hook({ gain: 2 }), stem: 'hook' }, lead: { ...T.hook({ gain: -3 }), stem: 'hook' },
-  fx: { ...T.fx(), stem: 'fx' },
-} });
-S.setup();
+  fx: { ...T.fx(), stem: 'stabs' }, // (with the stabs: the game plays four layers, js/clubmusic.js)
+};
 
+// the arrangement from beat o (a loop's render plays it twice)
+function body(S, o) {
+const bar = (n) => o + n * 4;
 for (let b = 0; b < END; b++) {
   const A = bar(b), [name, first, n] = sec(b), k = b - first, ch = PROG[b % 4];
   const drop = name === 'drop' || name === 'drop2', build = name.startsWith('build'), big = name === 'drop2';
@@ -98,6 +105,15 @@ for (const b of [16, 48]) { S.fx('fx', 'braam', bar(b), { m: E1 + 12, dur: 3, v:
 S.fx('fx', 'boom', bar(32), { v: 0.7 });
 // the beat of silence before each drop: everything off for the last beat of the build
 for (const b of [15, 47]) S.hush(bar(b) + 3, bar(b) + 4);
+}
 
-S.render(OUT, 'club-mix', HALL, { lufs: -10 });
-console.log(`club-mix: ${END} bars, ${(END * 4 * 60 / 124).toFixed(1)} s`);
+if (!game) { const S = Score({ bpm: 124, tracks: TRACKS }); S.setup(); body(S, 0); S.render(OUT, 'club-mix', HALL, { lufs: -10 }); console.log(`club-mix: ${END} bars, ${(END * 4 * 60 / 124).toFixed(1)} s`); }
+else {
+  // the game's dance (js/clubmusic.js): the whole arrangement as a seamless loop (its outro into its intro), at the old dance's -12 LUFS
+  // (the room's level is the game's), the mix and its four layers the heat brings in
+  loop('club-mix', END, TRACKS, (S, a) => body(S, a), { lufs: -12, wav: 'stems' });
+  fs.mkdirSync(GAME, { recursive: true });
+  for (const [s, f] of [['', 'dance'], ['-drums', 'dance-drums'], ['-bass', 'dance-bass'], ['-stabs', 'dance-stabs'], ['-hook', 'dance-hook']])
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(OUT, `club-mix${s}.wav`), '-c:a', 'flac', path.join(GAME, `${f}.flac`)]);
+  console.log('music/club/dance*.flac: the club mix');
+}
