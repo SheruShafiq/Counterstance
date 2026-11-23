@@ -243,7 +243,7 @@ const Impact = {
   face(b, xf, sg) {
     const P = (q) => xf ? (sg > 0 ? q.x1 : q.x0) : (sg > 0 ? q.z1 : q.z0), A0 = (q) => xf ? q.z0 : q.x0, A1 = (q) => xf ? q.z1 : q.x1, plane = P(b), own = [b], e = 0.03;
     const k = [A0(b), A1(b), b.y0, b.y1], near = [];
-    for (const z of [b.z0 - 1, (b.z0 + b.z1) / 2, b.z1 + 1]) for (const q of World.near(z)) if (q !== b && !q.off && !near.includes(q) && Math.abs(P(q) - plane) < 0.02) near.push(q);
+    for (const z of [b.z0 - 1, (b.z0 + b.z1) / 2, b.z1 + 1]) for (const q of World.near(z)) if (q !== b && !q.off && Math.abs(P(q) - plane) < 0.02 && !near.includes(q)) near.push(q); // (the plane first: a band holds hundreds of boxes, few on it)
     for (let it = 0; it < 6; it++) { let grew = false;
       for (const [lo, hi, side] of [[0, 1, 1], [0, 1, -1], [2, 3, 1], [2, 3, -1]]) { // along, then up: a strip of flush boxes against an edge that covers the whole edge
         const edge = side > 0 ? k[hi] : k[lo], strip = near.filter((q) => { const a = lo === 0 ? [A0(q), A1(q)] : [q.y0, q.y1], o = lo === 0 ? [q.y0, q.y1] : [A0(q), A1(q)]; return Math.abs((side > 0 ? a[0] : a[1]) - edge) < e && o[1] > (lo === 0 ? k[2] : k[0]) + e && o[0] < (lo === 0 ? k[3] : k[1]) - e; });

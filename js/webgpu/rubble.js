@@ -40,7 +40,7 @@ function rock(T, k) {
 }
 // a torn plate in its bend's box (the box the bent plate fills: its collision): curled, folded, buckled or flat with a lip; its edges ragged
 function plate(T, k) {
-  const g = new T.BoxGeometry(1, 0.1, 1, 6, 1, 6), P = g.attributes.position;
+  const g = new T.BoxGeometry(1, 0.1, 1, 4, 1, 4), P = g.attributes.position;
   for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
     const e = Math.max(Math.abs(x), Math.abs(z)); if (e > 0.49) { const h = hash1(Math.round(x * 60) * 1.7 + Math.round(z * 60) * 4.1 + k * 9.1); x *= 0.8 + 0.2 * h; z *= 0.78 + 0.22 * hash1(h * 31 + k); } // (torn, never cut)
     const bend = [0.9 * x * x, 0.75 * Math.abs(x + 0.1 * z), 0.35 * Math.sin(x * 5 + k) * Math.cos(z * 3), 0.6 * Math.max(0, x - 0.15) ** 1.5 * 3][k % 4];

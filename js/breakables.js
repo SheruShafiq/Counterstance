@@ -299,14 +299,15 @@ const Destruct = {
     _bkM.makeScale(0, 0, 0); D.inst.setMatrixAt(c.idx, _bkM); D.inst.instanceMatrix.needsUpdate = true;
     const col = FX.matterOfColour(D.mat.uniforms && D.mat.uniforms.uColor ? '#' + D.mat.uniforms.uColor.value.getHexString() : D.mat.color ? '#' + D.mat.color.getHexString() : D.kind === 'plank' ? '#3a2a36' : '#2c2232').chips[Math.floor(Math.random() * 4)]; // (the wall's own colour)
     const dx = c.x - x, dy = c.y - y, dz = c.z - z, L = Math.hypot(dx, dy, dz) || 1, sp = blown ? rand(4, 11) : rand(0, 1.5);
-    const n = blown ? 2 : 1, M = D.matter || 'stone'; // a blown block breaks in two; a falling one comes down whole
+    const n = 1, M = D.matter || 'stone'; // a block comes out as one piece (a blown one smaller: the rest of it is the gravel, below)
     // (a falling block: a little smaller than its place; it topples out of the wall toward the blow, the side the hole is open on, the faster
     // the higher it was, as a wall's top falls over, a little each way: a column of blocks falling together otherwise landed as a tower)
     if (!blown) { const hx = dx / (Math.hypot(dx, dz) || 1), hz = dz / (Math.hypot(dx, dz) || 1), v = (c.y - b.y0) * rand(0.6, 1.3) + rand(0.4, 1.2);
       Breakables.spawnChunk(c.x, c.y, c.z, -hx * v + rand(-0.9, 0.9), rand(-0.5, 0.5), -hz * v + rand(-0.9, 0.9), D.cw * rand(0.6, 0.85), D.ch * rand(0.55, 0.8), D.cd * rand(0.6, 0.85), col, false, 0, M); return; }
-    for (let q = 0; q < n; q++) Breakables.spawnChunk(c.x + rand(-0.2, 0.2), c.y + rand(-0.2, 0.2), c.z + rand(-0.2, 0.2), dx / L * sp + rand(-1.5, 1.5), dy / L * sp + rand(2, 5), dz / L * sp + rand(-1.5, 1.5), D.cw / n * rand(0.55, 1), D.ch * rand(0.5, 0.95), D.cd * rand(0.55, 1), col, false, 0, M);
-    // and what a blown block crumbles to: gravel and grit, thrown wider and faster than the block (a falling one stays whole)
-    if (blown && M === 'stone') for (let q = 0; q < 3; q++) { const g = rand(0.05, 0.14); Breakables.spawnChunk(c.x + rand(-0.3, 0.3), c.y + rand(-0.3, 0.3), c.z + rand(-0.3, 0.3), dx / L * sp * 1.3 + rand(-3, 3), dy / L * sp + rand(3, 7), dz / L * sp * 1.3 + rand(-3, 3), g * rand(0.8, 1.3), g * rand(0.6, 1), g, col, false, 0, M); }
+    for (let q = 0; q < n; q++) Breakables.spawnChunk(c.x + rand(-0.2, 0.2), c.y + rand(-0.2, 0.2), c.z + rand(-0.2, 0.2), dx / L * sp + rand(-1.5, 1.5), dy / L * sp + rand(2, 5), dz / L * sp + rand(-1.5, 1.5), D.cw * rand(0.45, 0.85), D.ch * rand(0.4, 0.8), D.cd * rand(0.45, 0.85), col, false, 0, M);
+    // and what a blown block crumbles to: gravel and grit, thrown wider and faster than the block (FX's chips: physical, lit, short-lived;
+    // the rubble's own budget is kept for the pieces that stay)
+    if (M === 'stone') FX.chips(c.x, c.y, c.z, { dir: [dx / L, Math.max(0.3, dy / L + 0.5), dz / L], n: 4, speed: [sp * 0.8, sp * 1.4], spread: 0.9, size: [0.04, 0.12] });
   },
   // the blocks left round a hole: loosened, each a little out of true (turned a degree or three, sunk a centimetre), so the hole's edge reads
   // broken rather than cut; their collision stays the grid's

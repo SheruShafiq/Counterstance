@@ -99,7 +99,8 @@ const TownStructure = {
   present(gone,hurt,x,y,z,mark=0,power=1) {
     // Reliable structural events carry the presentation too. Keep these local: no duplicate FX/SFX packets.
     netMute(1);try {
-      for(const [id] of hurt.slice(0,16)){const n=this.nodes[id];if(n)Destruct.marks.surface(n,x,y,z,mark!==1&&power>=1.5&&this.fracturable(n)?2:mark,power);}
+      const near6=hurt.length>6?hurt.map(([id])=>this.nodes[id]).filter(Boolean).map(n=>[n.id,Math.hypot(clamp(x,n.b.x0,n.b.x1)-x,clamp(y,n.b.y0,n.b.y1)-y,clamp(z,n.b.z0,n.b.z1)-z)]).sort((a,b)=>a[1]-b[1]).slice(0,6):hurt; // (the six nearest the blow: each mark looks for its face, and a slam hurts dozens)
+      for(const [id] of near6){const n=this.nodes[id];if(n)Destruct.marks.surface(n,x,y,z,mark!==1&&power>=1.5&&this.fracturable(n)?2:mark,power);}
       const scale=Settings.get('townDestructionFx')*Settings.get('motionFx');
       if(this.fxAt!==Time.real){this.fxAt=Time.real;this.fxLeft=48;}
       const ids=gone.length?gone:hurt.map(v=>v[0]), step=Math.max(1,Math.ceil(ids.length/12)), heard=new Set();

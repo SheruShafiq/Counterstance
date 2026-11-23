@@ -452,7 +452,8 @@ const MaterialMotion = {
     // farther out the faster (2026-11-23: without it a wall's falling blocks landed balanced on each other's corners, standing as towers);
     // so a heap slumps to a slope, as rubble does
     if (lying) { const ox = top.x - under.x, oz = top.z - under.z, off = Math.max(Math.abs(ox) / Math.max(under.ex, 0.02), Math.abs(oz) / Math.max(under.ez, 0.02));
-      if (off > 0.5) { const l = Math.hypot(ox, oz) || 1, k = Math.min(2.5, 0.8 + 2 * (off - 0.5)); top.vx += ox / l * k; top.vz += oz / l * k; top.w[0] += oz / l * 3; top.w[2] -= ox / l * 3; lying = false; this.wake(top); } }
+      if (off > 0.6 && (top.slid || 0) < 3) { top.slid = (top.slid || 0) + 1; const l = Math.hypot(ox, oz) || 1, ux = ox / l, uz = oz / l, k = Math.min(1.4, 0.5 + 1.5 * (off - 0.6)), out = top.vx * ux + top.vz * uz;
+        if (out < k) { top.vx += ux * (k - out); top.vz += uz * (k - out); } top.w[0] += uz * 2; top.w[2] -= ux * 2; lying = false; this.wake(top); } } // (set to that speed outward, not added to: a heap's pieces kicked each other on forever; three tips at most, then it lies where it is)
     if (lying) { top.sup = under.y + under.ey; top.supAt = top.age || 0; top.supBy = under; for (let i = 0; i < 3; i++) { top.w[i] *= 0.9; under.w[i] *= 0.9; } }
     this.wake(a); this.wake(b); if (a.rest) a.vx = a.vy = a.vz = 0; if (b.rest) b.vx = b.vy = b.vz = 0;
     // A glancing blow tips the chip; angular speed is bounded. (A piece set down on another is not a blow.)
@@ -468,7 +469,7 @@ const MaterialMotion = {
     let speed = 0, moving = false;
     // a piece asleep on another wakes when that one moves or goes (2026-11-23: a wall's falling blocks slept on each other in mid-air, the one
     // under falling away)
-    for (const c of chunks) if (c.rest && c.supBy && (!c.supBy.rest || c.supBy.gone)) { c.rest = false; c.supBy = null; c.age = Math.min(c.age || 0, 8); }
+    for (const c of chunks) if (c.rest && c.supBy && (c.supBy.gone || (!c.supBy.rest && Math.hypot(c.supBy.vx, c.supBy.vy, c.supBy.vz) > 1))) { c.rest = false; c.supBy = null; c.age = Math.min(c.age || 0, 8); }
     for (const c of chunks) if (!c.rest) { moving = true; speed = Math.max(speed, Math.hypot(c.vx, c.vy, c.vz)); }
     if (!moving) return false;
     const steps = Math.min(8, Math.max(1, Math.ceil(speed * dt / 0.18))), h = dt / steps, n = Math.min(chunks.length, this.links.length);
@@ -554,10 +555,14 @@ const MaterialMotion = {
           const s = c.s, thin = s[0] < s[1] ? (s[0] < s[2] ? 0 : 2) : (s[1] < s[2] ? 1 : 2), mid = s[0] + s[1] + s[2] - s[thin] - Math.max(s[0], s[1], s[2]), bias = 1 + Math.min(1, Math.max(0, 1 - s[thin] / Math.max(mid, 1e-4)) * 1.5);
           let best = 0, pick = 0; for (let n = 0; n < 3; n++) { this.axis.set(n === 0 ? 1 : 0, n === 1 ? 1 : 0, n === 2 ? 1 : 0).applyQuaternion(c.q); const sc = Math.abs(this.axis.y) * (n === thin ? bias : 1); if (sc > pick) { pick = sc; best = Math.abs(this.axis.y); this.up.copy(this.axis).multiplyScalar(this.axis.y < 0 ? -1 : 1); } }
           this.target.setFromUnitVectors(this.up, _U).multiply(c.q); c.q.slerp(this.target, 1 - Math.exp(-16 * h));
-          if (best > 0.9995 && (!held || !c.supBy || (c.supBy.rest && !c.supBy.gone))) { c.q.copy(this.target); const q = c.q; c.y = (Number.isFinite(gy) ? gy : -60) + (Math.abs(2 * (q.x * q.y + q.w * q.z)) * c.s[0] + Math.abs(1 - 2 * (q.x * q.x + q.z * q.z)) * c.s[1] + Math.abs(2 * (q.y * q.z - q.w * q.x)) * c.s[2]) * 0.5; c.rest = true; c.vx = c.vy = c.vz = 0; c.w[0] = c.w[1] = c.w[2] = 0; }
+          // (asleep on one that sleeps, or all but: two lying on each other each waited for the other)
+          if (best > 0.9995 && (!held || !c.supBy || (!c.supBy.gone && (c.supBy.rest || Math.hypot(c.supBy.vx, c.supBy.vy, c.supBy.vz) < 0.5)))) { c.q.copy(this.target); const q = c.q; c.y = (Number.isFinite(gy) ? gy : -60) + (Math.abs(2 * (q.x * q.y + q.w * q.z)) * c.s[0] + Math.abs(1 - 2 * (q.x * q.x + q.z * q.z)) * c.s[1] + Math.abs(2 * (q.y * q.z - q.w * q.x)) * c.s[2]) * 0.5; c.rest = true; c.vx = c.vy = c.vz = 0; c.w[0] = c.w[1] = c.w[2] = 0; }
         }
       }
     }
+    // still for a while (resting on others in a heap, never quite touching the ground's own test): asleep where it is (2026-11-23: a wall's
+    // rubble in heaps took eight seconds to sleep, every piece of it tested against its neighbours all that time)
+    if (!c.rest && Math.hypot(c.vx, c.vz) < 0.25 && Math.abs(c.vy) < 0.8 && Math.abs(c.w[0]) + Math.abs(c.w[1]) + Math.abs(c.w[2]) < 3) { c.still = (c.still || 0) + dt; if (c.still > 0.6) { c.rest = true; c.vx = c.vy = c.vz = 0; c.w[0] = c.w[1] = c.w[2] = 0; } } else c.still = 0; // (free fall can't stay that slow that long)
     if (c.age > 12 || c.y < -80) c.rest = true;
   },
 };
