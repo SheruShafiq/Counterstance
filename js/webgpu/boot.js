@@ -38,7 +38,11 @@ export const WGPU = {
     const fallback = r._getFallback; if (fallback) r._getFallback = (e) => { this.startError = String((e && (e.stack || e.message)) || e); console.warn('[gpu] WebGPU did not start:', this.startError); return fallback(e); }; // (why WebGPU didn't start, kept: WGPU.startError)
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
     r.lighting = new ClusteredLighting(); // forward+ clustered: a place's dozens of practical lights, each fragment shading only those near it
-    // (the game's shader warm-ups call r.compile(scene, camera) inside a try: r187's compile is its compileAsync, which is fine)
+    // The game's own shader warm-ups (r.compile(scene, camera) here and there: the menu, the Playground, the streamer, the descent) are
+    // three's compileAsync on r187: it threw inside its bindings on our depth texture, and run ahead of a frame it drew every later frame
+    // black on the user's Mac (2026-11-22). Here they do nothing; warming is real draws (warm, below: the shader burn, and every place once
+    // as it is built)
+    Object.defineProperty(r, 'compile', { value: () => [], configurable: true }); Object.defineProperty(r, 'compileAsync', { value: () => Promise.resolve(), configurable: true }); // (r187's compile is a getter)
     // (Every new pipeline was asked for asynchronously here from 2026-11-22, so no frame waited on one. Taken out the same evening with
     // the ahead-of-time compile below, when the club drew black on the user's Mac: a new pipeline now costs the frame that first draws
     // it its compile.)
@@ -120,6 +124,7 @@ export const WGPU = {
     Light.frame(R, this);
     this.glow.strength.value = R.bloom.enabled ? R.bloom.strength : 0;
     Effects.frame(R); Screen.frame(R, this);
+    if (this.warmDue && --this.warmDue === 0) this.warm(R, true);
     this.pipe.render();
     if (R.cutCrop) { R.cutCrop = false; R.camera.clearViewOffset(); } // (the Cut-in's punch-in is this frame's only: render.js cutFrame)
   },
@@ -128,18 +133,20 @@ export const WGPU = {
   // passes, with everything in the scene drawn whether the camera sees it or not and every effect given one invisible instance, so each
   // pipeline the game will need is made now rather than on its first use in play (the user, 2026-11-23: "every single thing freeze's for the
   // first time I use it"). Real draws, not three's compileAsync, which drew every later frame black on the user's Mac (2026-11-22).
-  warm(R) {
+  warm(R, inFrame = false) {
     if (!this.ready) return 0;
     const n0 = this.pipelines(R), undo = [];
-    R.scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { if (o.frustumCulled) { o.frustumCulled = false; undo.push(() => (o.frustumCulled = true)); } if (!o.visible && !(o.material && o.material.visible === false)) { o.visible = true; undo.push(() => (o.visible = false)); } } });
+    // (everything drawn: culling off, and every hidden mesh shown for this one frame, unless its material is a stand-in that can't draw
+    // here; hidden groups stay hidden: showing every one, 2026-11-23, made a minute of compiling and stopped the frame)
+    R.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.frustumCulled) { o.frustumCulled = false; undo.push(() => (o.frustumCulled = true)); } if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && !o.visible && !(o.material && o.material.visible === false)) { o.visible = true; undo.push(() => (o.visible = false)); } });
     const fx = Effects.warmOn();
-    try { R.render(); } finally { for (const u of undo) u(); Effects.warmOff(fx); }
+    try { if (inFrame) this.pipe.render(); else R.render(); } finally { for (const u of undo) u(); Effects.warmOff(fx); }
     return this.pipelines(R) - n0;
   },
   pipelines(R) { const p = R.renderer._pipelines; return p && p.caches ? p.caches.size : 0; },
 
   // a place built by TownArt (js/town.js finish): its surfaces and its light made physical
-  place(TA, L) { Light.place(TA, L, this); },
+  place(TA, L) { Light.place(TA, L, this); this.warmDue = 2; }, // (and drawn whole once, two frames on, so nothing of it compiles later when you turn to it)
 
   // the frame as a picture (a PNG data URL): drawn into a target of its own and read back, without the page's text over it. (The
   // canvas itself can't be read reliably: headless Chromium kept handing back an older frame, 2026-11-21.) Call after R.render().
