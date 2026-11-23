@@ -113,17 +113,23 @@ export const Fall = {
     D.env = R.scene.environment; R.scene.environment = null;
     // (the street too, drawn whole under the hold, so none of it compiles mid-fall when it first comes into view; culled again after)
     D.unculled = []; M.root.traverse((o) => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; D.unculled.push(o); } });
+    // the hold's batches: everything the fall and the street draw, hidden, then shown a few at a time, a batch a frame, so each frame compiles
+    // only a few shaders. The page answers between them (all at once, its first frame held the page 5 to 10 s, the title frozen over it), and
+    // what is shown of the whole is the hold's honest progress, its percentage on the screen (the user, 2026-11-23: one loading screen, with
+    // a percentage). The mothers are left out: their figures show and hide their own parts (js/cast.js)
+    D.batch = []; M.root.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.visible) D.batch.push(o); }); for (const o of D.batch) o.visible = false; D.shown = 0; D.step = 4;
     R.camera.far = 5.2e5; World.fogDensity = World.fogDensityTarget = 0; if (R.bg) { D.bg = R.bg.clone(); R.bg.setRGB(0, 0, 0); } Light.ev = REGION.ev;
     // (New Game: the title's Pluto is held over the game while the shaders compile, then dissolves into the fall; without it, black)
     D.titled = typeof Title !== 'undefined' && Title.covers && Title.covers();
     D.flash = document.createElement('div'); D.flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:#000;opacity:' + (D.titled ? 0 : 1); document.body.appendChild(D.flash);
     D.holds = holds; D.hidden = new Set(D.hide);
+    D.load = document.createElement('div'); D.load.style.cssText = 'position:fixed;left:0;right:0;bottom:7vh;z-index:2147483000;text-align:center;font:400 12px/1 "JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.04em;color:rgba(242,241,236,.62);pointer-events:none;transition:opacity .5s;text-shadow:0 0 8px rgba(0,0,0,.9)'; D.load.textContent = '$ preparing the fall   0%'; document.body.appendChild(D.load);
     D.ro = document.createElement('div'); D.ro.style.cssText = 'position:fixed;left:34px;top:28px;z-index:41;font:13px/1.6 "Chivo Mono",ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.06em;white-space:pre;opacity:0;pointer-events:none;text-shadow:0 0 6px rgba(0,0,0,.8)'; document.body.appendChild(D.ro);
     return D;
   },
 
   // whether the fall is still held while its shaders compile (the title keeps covering it until it is not: js/title.js)
-  warming() { const M = window.Prologue && Prologue.M, D = M && M.f && M.f.dv; return !!(D && D.fall && D.warm); },
+  warming() { const M = typeof Prologue !== 'undefined' && Prologue.M, D = M && M.f && M.f.dv; return !!(D && D.fall && D.warm); }, // (Prologue is the page's own const, not a property of window)
 
   // each frame of the fall (descent.js tick): held on its first pose under black until the shaders are compiled, then the move
   tick(M, t, dt) {
@@ -133,15 +139,22 @@ export const Fall = {
       // (the GPU's own word: in Chrome the frame's CPU side is quick while the GPU still compiles behind it, and the hold ended early,
       // the stall landing in the fall, the user, 2026-11-23. Each frame asks the GPU when its work is done; five quick answers in a row)
       const dev = R.renderer.backend && R.renderer.backend.device;
-      if (D.wN === 3 || D.wN === 9) PodRow.capture(M); // (the street's light probe, while the hold covers its cost)
+      // the next batch shown: more after a quick frame (nothing compiled), fewer after a slow one
+      if (D.shown < D.batch.length) { D.step = gap < 40 ? Math.min(64, D.step * 2) : gap > 250 ? Math.max(2, D.step >> 1) : D.step; for (let k = 0; k < D.step && D.shown < D.batch.length; k++) D.batch[D.shown++].visible = true; }
+      else if ((D.capN || 0) < 2) { D.capN = (D.capN || 0) + 1; PodRow.capture(M); D.gpuFast = 0; } // (the street's light probe, with all of it there; twice, so it sees its own light)
+      // the dive's score made ready a step a frame (its hall's echo, a second of it a step; its noises): made at the fall's first frame, it held it
+      if (typeof IntroSound !== 'undefined' && typeof Sound !== 'undefined' && Sound.ctx) { try { if (!D.hallIt) { D.hallIt = IntroSound.hallSteps(Sound.ctx); IntroSound.noise(Sound.ctx, 'white'); IntroSound.noise(Sound.ctx, 'brown'); } else if (!D.hallDone) D.hallDone = D.hallIt.next().done; } catch (e) { D.hallDone = true; } }
+      const ready = D.shown >= D.batch.length && (D.capN || 0) >= 2;
+      D.load.textContent = '$ preparing the fall ' + String(Math.min(99, Math.floor(85 * (D.shown / Math.max(1, D.batch.length)) + 5 * Math.min(2, D.capN || 0) / 2 + 10 * Math.min(1, (ready ? D.gpuFast || 0 : 0) / 5)))).padStart(3) + '%';
       if (dev && !D.gpuAsk) { const t1 = performance.now(); D.gpuAsk = dev.queue.onSubmittedWorkDone().then(() => { const lat = performance.now() - t1; D.gpuBest = Math.min(D.gpuBest || 1e9, lat); D.gpuFast = lat < Math.max(45, D.gpuBest * 1.6) && D.wN > 2 ? (D.gpuFast || 0) + 1 : 0; D.gpuAsk = null; }); }
       // (quick by this machine's own measure: near the quickest frame it has drawn. A Mac's GPU at its screen's resolution may never draw the
       // street in 45 ms, so the hold only ever ended by its cap, the compiling still going: the 5 s freeze over the Sun, the user, 2026-11-23.
       // The cap waits for quick frames too; only past a minute does it let go regardless)
-      if ((dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)) || now - D.warm0 > 60000) { D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
+      if ((ready && ((dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)))) || now - D.warm0 > 60000) { for (const o of D.batch) o.visible = true; D.load.textContent = '$ preparing the fall 100%'; D.load.style.opacity = '0'; D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
       D.flash.style.opacity = D.titled ? '0' : '1';
     } else {
       if (!D.released) { D.released = true; if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the title's Pluto dissolves into the dive)
+      if (D.batch && D.shown < D.batch.length) { for (const o of D.batch) o.visible = true; D.shown = D.batch.length; D.load.style.opacity = '0'; } // (the hold ended some other way, a test's or a skip's: all of it shown)
       D.flash.style.opacity = D.glassT != null ? String(Math.max(0, 0.3 - (t - D.glassT) * 1.2)) : D.titled ? '0' : String(Math.max(0, 1 - t / 0.8));
     }
     this.frame(M, t, D);
@@ -181,7 +194,7 @@ export const Fall = {
   // built for, and every one of them compiled again at once, a 12.7 s freeze the moment the street appeared (2026-11-23)
   end(M) {
     const D = M.f && M.f.dv; if (!D || D.ended) return; D.ended = true; if (typeof IntroSound !== 'undefined') IntroSound.land();
-    for (const e of [D.flash, D.ro]) e.remove(); R.camera.near = D.near; R.camera.updateProjectionMatrix();
+    for (const e of [D.flash, D.ro, D.load]) if (e) e.remove(); R.camera.near = D.near; R.camera.updateProjectionMatrix();
   },
   // each frame of the street after the fall: the world kept hidden (a place streamed in meanwhile too), the exposure the fall's
   keepHidden(M) {

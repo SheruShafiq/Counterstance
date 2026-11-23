@@ -152,7 +152,7 @@ export const PodRow = {
         else { const b = Math.atan2(2.6, w - 0.8), len = Math.hypot(2.6, w - 0.8); L.brace.push([side * 17.3, 1.6, zc, b, 0, 0, 0.08, 0.1, len], [side * 17.3, 1.6, zc, -b, 0, 0, 0.08, 0.1, len]); } // (no shop: its street-side legs braced across, as it stands on ice that creeps)
         // the house's pipe off the main, overhead across the lane, and down into it (none over the head of the street, where the camera lands)
         if ((zc > 46 || zc < -46) && rnd() < 0.6) { const y = 7.2 + rnd() * 1.6; if (zc > 46 && zc < 95) { /* (none over the camera's way down into the street either: one filled the frame at 15.3 s) */ } else { L.branch.push([side * 9.2, y, zc, 0, 0, Math.PI / 2, 1, 15.6, 1]); L.drop.push([side * 1.4, (y + 3.3) / 2, zc, 0, 0, 0, 1, y - 3.3, 1]); } }
-        if (zc > -30 && zc < 150 && rnd() < 0.55) lamps.push([side * 14.5, 4.2, zc, 0xffb070, 70]); // (the houses' own light on the lane)
+        if (zc > -30 && zc < 150) { if (rnd() < 0.55) lamps.push([side * 14.5, 4.2, zc, 0xffb070, 70]); } else if (r3() < 0.55) lamps.push([side * 14.5, 4.2, zc, 0xffb070, 70]); // (the houses' own light on the lane, the whole street's length)
         void n;
       }
       for (const f0 of [34, 53]) for (let z = 330; z > -175;) { const w = 7 + rnd() * 5, zc = z - w / 2; z -= w + 0.6; house(side, zc, w, f0 + rnd() * 3, false); } // (the rows behind, out to where the districts begin)
@@ -196,12 +196,15 @@ export const PodRow = {
 
     // ── the trellis arches across the street every 24 m: lamps on them (one a light), washing on lines between ──
     { const seg = [], bulbs = [], wash = [[], [], []];
-      for (let z = 26; z < 330; z += 24) {
+      // (down the street and up it too, the crossing between them open: up the street, toward the homes and in view as the windows are
+      // chosen, there were none, and the street's light stopped at the crossing's three lamps, the user, 2026-11-23)
+      const Z = []; for (let z = 26; z < 330; z += 24) Z.push(z); for (let z = -50; z > -175; z -= 24) Z.push(z);
+      for (const z of Z) { const rr = z > 0 ? rnd : r3; // (the new ones up the street draw from their own sequence: the rest stays as it was)
         const P = (x) => 15.5 - (x / 17) ** 2 * 9, N = 14;
         for (let i = 0; i < N; i++) { const x0 = -17 + (34 * i) / N, x1 = -17 + (34 * (i + 1)) / N, y0 = P(x0), y1 = P(x1), len = Math.hypot(x1 - x0, y1 - y0); seg.push([(x0 + x1) / 2, (y0 + y1) / 2, z, 0, 0, Math.atan2(y1 - y0, x1 - x0), len + 0.05, 0.35, 0.35]); }
         for (const x of [-9, 0, 9]) bulbs.push([x, P(x) - 0.45, z, 0, 0, 0, 1, 1, 1]);
-        const l = new THREE.PointLight(0xffc890, 320, 34, 2); l.position.set(0, P(0) - 0.8, z); G.add(l); if (z < 60) airLights.push(l);
-        if (z > 60) for (let i = 0; i < 9; i++) { const x = -8 + i * 2 + rnd() * 0.6, sag = 0.6 * Math.sin(((x + 9) / 18) * Math.PI); wash[i % 3].push([x, P(8.6) - 0.3 - sag - 0.4, z + 0.05, 0, 0, (rnd() - 0.5) * 0.1, 0.7 + rnd() * 0.5, 0.8 + rnd() * 0.4, 1]); }
+        const l = new THREE.PointLight(0xffc890, 320, 34, 2); l.position.set(0, P(0) - 0.8, z); G.add(l); if (z < 60 && z > -80) airLights.push(l);
+        if (z > 60 || z < -70) for (let i = 0; i < 9; i++) { const x = -8 + i * 2 + rr() * 0.6, sag = 0.6 * Math.sin(((x + 9) / 18) * Math.PI); wash[i % 3].push([x, P(8.6) - 0.3 - sag - 0.4, z + 0.05, 0, 0, (rr() - 0.5) * 0.1, 0.7 + rr() * 0.5, 0.8 + rr() * 0.4, 1]); }
       }
       put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, seg, true)); put(instances(THREE, new THREE.SphereGeometry(0.28, 12, 8), lit('#ffd2a0', 240), bulbs));
       ['#5aa8b8', '#d9cbb0', '#c0446e'].forEach((c, k) => put(instances(THREE, plane, new THREE.MeshLambertNodeMaterial({ color: c, side: THREE.DoubleSide }), wash[k]))); }
