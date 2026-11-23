@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Dev-only: one .glb on a grey sheet, for dev/tools/glb-shots.mjs (a reference model photographed the way viewer-shots photographs a hero) -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#2b3038;overflow:hidden}</style>
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }</script></head>
+<body><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(q.get('bg') || '#2b3038');
+scene.add(new THREE.HemisphereLight('#ffffff', '#555560', 1.4)); const key = new THREE.DirectionalLight('#ffffff', 2.2); key.position.set(2, 3, 4); scene.add(key); const rim = new THREE.DirectionalLight('#ffffff', 1.4); rim.position.set(-3, 2, -3); scene.add(rim);
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 18), W / H, 0.01, 100);
+window.info = null;
+new GLTFLoader().load(q.get('src'), (g) => {
+  const m = g.scene; scene.add(m); m.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(m), size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  let tris = 0, meshes = 0, mats = new Set(), tex = 0; m.traverse((o) => { if (o.isMesh) { meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; [].concat(o.material).forEach((mt) => { mats.add(mt.name || mt.uuid); if (mt.map) tex++; }); if (q.get('sil')) o.material = new THREE.MeshBasicMaterial({ color: '#000' }); } });
+  if (q.get('sil')) scene.background = new THREE.Color('#e8e8e8');
+  window.info = { size: size.toArray().map((v) => +v.toFixed(3)), center: c.toArray().map((v) => +v.toFixed(3)), meshes, tris: Math.round(tris), materials: mats.size, textured: tex, skinned: (() => { let s = false; m.traverse((o) => { if (o.isSkinnedMesh) s = true; }); return s; })(), anims: g.animations.length };
+  window.frame = (yawDeg, focus, dist) => { // focus: 'body' or 'head' (the top 18% of its height)
+    const head = focus === 'head', ty = head ? b.max.y - size.y * 0.1 : c.y, d = dist || (head ? size.y * 0.75 : size.y * 3.4), a = yawDeg * Math.PI / 180;
+    cam.position.set(c.x + Math.sin(a) * d, ty + (head ? 0 : size.y * 0.02), c.z + Math.cos(a) * d); cam.lookAt(c.x, ty, c.z); r.render(scene, cam);
+  };
+  window.frame(0, 'body');
+}, undefined, (e) => { window.info = { error: String(e) }; });
+</script></body></html>
