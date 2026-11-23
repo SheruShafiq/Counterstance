@@ -130,14 +130,14 @@ const Gfx = {
     const r = R.renderer, t0 = performance.now(), n0 = (r.info.programs || []).length, hero = Settings.get('hero') || 'vee', home = World.layout;
     const mats = new Set(), still = () => Game.state === 'title';
     // one stage: build it, compile what's in the scene, undo it, all in one task (a Play press can't land in between)
-    const stage = (build) => { if (R.gpu) { try { build(); this.gpuMade = (this.gpuMade || 0) + WGPU.warm(R); } finally { Enemies.reset(); Player.setHero(hero, true); } return; } // (WebGPU: each stage drawn once for real, js/webgpu/boot.js warm)
+    const stage = (build) => { if (R.gpu) return (async () => { try { build(); this.gpuMade = (this.gpuMade || 0) + await WGPU.warmChunks(R, still, frame); } finally { Enemies.reset(); Player.setHero(hero, true); } })(); // (WebGPU: each stage drawn once for real, js/webgpu/boot.js warm)
       const rt = r.getRenderTarget(); r.setRenderTarget(R.composer.renderTarget1);
       try { build(); for (const m of r.compile(R.scene, R.camera)) mats.add(m); this.depth(); } finally { r.setRenderTarget(rt); Enemies.reset(); Player.setHero(hero, true); } };
     const frame = () => this.tick(); // (a yield between stages: the title draws in between; not requestAnimationFrame, which a hidden tab never fires)
     // the dojo with every kind of enemy, each hero; then every district of the town (each lights itself, so its shaders differ)
-    for (const h of ['vee', 'clyde']) { if (!still()) return null; stage(() => { World.load(PLAYGROUND); let x = -6; for (const type of Object.keys(ETYPES)) { Enemies.spawn(type, x, -10, { spawn: 'none' }); x += 2; } Player.setHero(h, true); }); await frame(); }
-    for (const d of TOMBAUGH) { if (!still()) return null; stage(() => World.load(d)); await frame(); }
-    if (R.gpu && still()) { stage(() => World.load('arena')); await frame(); } // (WebGPU: the arcade's rooftop too, 24 pipelines at its first load)
+    for (const h of ['vee', 'clyde']) { if (!still()) return null; await stage(() => { World.load(PLAYGROUND); let x = -6; for (const type of Object.keys(ETYPES)) { Enemies.spawn(type, x, -10, { spawn: 'none' }); x += 2; } Player.setHero(h, true); }); await frame(); }
+    for (const d of TOMBAUGH) { if (!still()) return null; await stage(() => World.load(d)); await frame(); }
+    if (R.gpu && still()) { await stage(() => World.load('arena')); await frame(); } // (WebGPU: the arcade's rooftop too, 24 pipelines at its first load)
     if (!still()) return null;
     World.load(home); R.render(); // the title's own world back, and the post passes (bloom's 7, the grade, the output) compiled by one composer frame
     // wait until every program is linked (three.js's compileAsync threw on a material disposed while it waited: the stand-in enemies' ropes are)

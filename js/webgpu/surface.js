@@ -9,6 +9,16 @@ const KIND = {
   metal: 'steel', copper: 'paint', cont_blue: 'container', cont_orange: 'container', cont_green: 'container', cont_white: 'container', reel: 'paint', paint: 'paint', yellow: 'paint', teal: 'paint', hazard: 'hazard', bands: 'bands',
 };
 
+// value noise: hashes at a cell's eight corners, blended smooth; -1..1
+function cheapNoise(T) {
+  const { vec3, floor, fract, dot, sin, mix } = T;
+  const h = (c) => fract(sin(dot(c, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
+  return (p) => { const i = floor(p), f = fract(p), u = f.mul(f).mul(f.mul(-2).add(3));
+    const x0 = mix(mix(h(i), h(i.add(vec3(1, 0, 0))), u.x), mix(h(i.add(vec3(0, 1, 0))), h(i.add(vec3(1, 1, 0))), u.x), u.y);
+    const x1 = mix(mix(h(i.add(vec3(0, 0, 1))), h(i.add(vec3(1, 0, 1))), u.x), mix(h(i.add(vec3(0, 1, 1))), h(i.add(vec3(1, 1, 1))), u.x), u.y);
+    return mix(x0, x1, u.z).mul(2).sub(1); };
+}
+
 const KIND_ID = { concrete: 0, plate: 1, steel: 2, container: 3, paint: 4, hazard: 5, bands: 6 };
 
 // One shader for every surface (2026-11-23): each material differs only in its uniforms (its colour, roughness, metalness, which kind it is),
@@ -18,12 +28,14 @@ const KIND_ID = { concrete: 0, plate: 1, steel: 2, container: 3, paint: 4, hazar
 export const Surface = {
   has(key) { return !!KIND[key]; },
   make(key, color, rough, metal) {
-    const THREE = window.THREE, T = window.TSL, { positionWorld: P, normalWorld: N, mx_noise_float: noise, vec3, float, mix, smoothstep, fract, abs, step, clamp, dot, uniform, Fn, If, select } = T;
+    const THREE = window.THREE, T = window.TSL, { positionWorld: P, normalWorld: N, vec3, float, mix, smoothstep, fract, abs, step, clamp, dot, uniform, Fn, If, select } = T;
     const kind = KIND[key], base = new THREE.Color(color);
     const m = new THREE.MeshStandardNodeMaterial({ color: base, roughness: rough, metalness: metal });
     const uCol = uniform(base), uRough = uniform(rough), uMetal = uniform(kind === 'container' ? 0.3 : kind === 'paint' ? 0.15 : metal), uKind = uniform(KIND_ID[kind]);
     const uRelief = uniform(kind === 'concrete' ? 1 : kind === 'plate' ? 0.4 : 0.5);
-    const fbm = (p, f) => noise(p.mul(f)).mul(0.5).add(noise(p.mul(f * 2.7)).mul(0.3)).add(noise(p.mul(f * 7.3)).mul(0.2)); // (-1..1-ish)
+    // a cheap value noise (eight hashes, smoothed: about a tenth of MaterialX's Perlin, which made the yard's first frames take half a
+    // minute of GPU time, 2026-11-23), -1..1; fbm two octaves of it
+    const noise = cheapNoise(T), fbm = (p, f) => noise(p.mul(f)).mul(0.65).add(noise(p.mul(f * 3.1)).mul(0.35));
     const far = smoothstep(0.015, 0.06, T.length(T.fwidth(P))).oneMinus(); // (fine grain fades out where a pixel covers more than it: speckle otherwise)
     const big = fbm(P, 0.35), fine = noise(P.mul(9)).mul(far), grime = smoothstep(0, 1.6, P.y).mul(0.4).add(0.6); // (darker where the ground's dirt splashes)
     const up = smoothstep(0.6, 0.95, N.y); // (a top face: worn by feet)
@@ -33,20 +45,20 @@ export const Surface = {
       If(uKind.lessThan(0.5), () => { // concrete: mottled, a little darker in its pores, dirtier near the ground
         col.assign(col.mul(big.mul(0.22).add(1)).mul(fine.mul(0.06).add(1)).mul(grime)); r.assign(r.add(big.mul(0.1)));
       }).ElseIf(uKind.lessThan(1.5), () => { // composite floor plates: tone shifts, scuffed lighter where walked
-        const scuff = smoothstep(0.1, 0.7, fbm(P, 0.9)).mul(up);
+        const scuff = smoothstep(0.1, 0.7, big.mul(0.6).add(fine.mul(0.4))).mul(up);
         col.assign(col.mul(big.mul(0.16).add(1)).mul(mix(float(1), float(1.25), scuff)).mul(fine.mul(0.05).add(1))); r.assign(r.add(scuff.mul(-0.15)));
       }).ElseIf(uKind.lessThan(2.5), () => { // bare steel: rolled, streaked, its roughness patchy
         const streak = noise(P.mul(vec3(1.5, 22, 1.5)));
         col.assign(col.mul(streak.mul(0.08).add(big.mul(0.1)).add(1)).mul(grime)); r.assign(clamp(r.add(streak.mul(0.12)).add(big.mul(0.1)), 0.15, 1));
       }).ElseIf(uKind.lessThan(3.5), () => { // a shipping container: corrugated, sun-faded, rust weeping from the seams and the bottom rail
-        const rust = smoothstep(0.45, 0.8, fbm(P, 1.3).add(smoothstep(0.7, 0, fract(P.y.div(2.6))).mul(0.4)));
+        const rust = smoothstep(0.45, 0.8, big.mul(0.7).add(fine.mul(0.3)).add(smoothstep(0.7, 0, fract(P.y.div(2.6))).mul(0.4)));
         const ridgeC = T.cos(mix(P.x, P.z, abs(N.x)).mul(21).sub(1.5708)); // (the same ridges as the relief's, its own node: one shared across the branch and the relief was declared twice in the shader)
         col.assign(mix(col.mul(big.mul(0.12).add(1)).mul(ridgeC.mul(0.07).add(0.97)), vec3(0.2, 0.08, 0.035), rust.mul(0.7)).mul(grime)); r.assign(mix(r, float(0.8), rust));
       }).ElseIf(uKind.lessThan(4.5), () => { // painted steel: scuffed through to dark steel at the knocks and near the ground
-        const wear = smoothstep(0.55, 0.75, fbm(P, 1.6).add(smoothstep(0.8, 0, P.y).mul(0.35)));
+        const wear = smoothstep(0.55, 0.75, big.mul(0.5).add(fine.mul(0.5)).add(smoothstep(0.8, 0, P.y).mul(0.35)));
         col.assign(mix(col.mul(big.mul(0.08).add(1)), vec3(0.09, 0.09, 0.1), wear).mul(grime)); r.assign(mix(r, float(0.35), wear));
       }).ElseIf(uKind.lessThan(5.5), () => { // hazard: yellow and black at 45 degrees, 20 cm a stripe, worn
-        const st = step(0.5, fract(P.x.add(P.y).add(P.z).mul(2.5))), wear = smoothstep(0.5, 0.8, fbm(P, 2.2));
+        const st = step(0.5, fract(P.x.add(P.y).add(P.z).mul(2.5))), wear = smoothstep(0.5, 0.8, big.mul(0.4).add(fine.mul(0.6)));
         col.assign(mix(mix(vec3(0.62, 0.42, 0.02), vec3(0.025, 0.025, 0.028), st), vec3(0.08, 0.08, 0.09), wear.mul(0.6)).mul(grime));
       }).Else(() => { // a tall mast's red and white bands, 1/7 of its height each (as obstruction marking asks), weathered
         col.assign(mix(vec3(0.6, 0.06, 0.025), vec3(0.72, 0.72, 0.7), step(0.5, fract(P.y.div(7)))).mul(big.mul(0.1).add(1)));

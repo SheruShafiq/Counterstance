@@ -143,6 +143,32 @@ export const WGPU = {
     try { if (inFrame) this.pipe.render(); else R.render(); } finally { for (const u of undo) u(); Effects.warmOff(fx); }
     return this.pipelines(R) - n0;
   },
+  // the burn's way (2026-11-23): a stage's materials a few at a time, a frame each, the rest of the scene hidden, so no frame waits on more
+  // than a few shaders compiling (drawn whole in one frame, a Mac's browser froze for some 15 s at launch: the user). alive(): the burn still
+  // wanted (a press of Play ends it); next(): a yield to the page between batches
+  async warmChunks(R, alive = () => true, next = () => new Promise((r) => setTimeout(r, 0)), per = 6) {
+    if (!this.ready) return 0;
+    this.warmDue = 0; // (this is the place's warming: not again all at once)
+    const n0 = this.pipelines(R), byMat = new Map(), all = [];
+    R.scene.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return; all.push(o); for (const m of [].concat(o.material)) { if (m.visible === false) continue; if (!byMat.has(m)) byMat.set(m, []); byMat.get(m).push(o); } });
+    const mats = [...byMat.keys()], keep = all.map((o) => [o, o.visible, o.frustumCulled]);
+    try {
+      for (let i = 0; i < mats.length; i += per) {
+        if (!alive()) break;
+        for (const o of all) o.visible = false; const shown = [];
+        for (const m of mats.slice(i, i + per)) for (const o of byMat.get(m)) { o.visible = true; o.frustumCulled = false; for (let p = o.parent; p && !p.visible; p = p.parent) { p.visible = true; shown.push(p); } }
+        const fx = i === 0 ? Effects.warmOn() : null;
+        // (the scene pass alone, into its own target so the pipelines are the frame's; then wait for the GPU to finish compiling before the
+        // next batch: queued back to back, its compiling still held the browser)
+        const r = R.renderer, rt = this.scenePass && this.scenePass.renderTarget;
+        try { if (rt) { const was = r.getRenderTarget(); r.setRenderTarget(rt); r.render(R.scene, R.camera); r.setRenderTarget(was); } else R.render(); } finally { if (fx) Effects.warmOff(fx); }
+        const dev = r.backend && r.backend.device; if (dev) await dev.queue.onSubmittedWorkDone();
+        for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } for (const g of shown) g.visible = false;
+        await next();
+      }
+    } finally { for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } }
+    return this.pipelines(R) - n0;
+  },
   pipelines(R) { const p = R.renderer._pipelines; return p && p.caches ? p.caches.size : 0; },
 
   // a place built by TownArt (js/town.js finish): its surfaces and its light made physical
