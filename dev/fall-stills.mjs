@@ -12,7 +12,7 @@ let bad = 0; const ok = (c, what) => { console.log((c ? 'PASS ' : 'FAIL ') + wha
 try {
   await H.page.evaluate(async () => { await import('/dev/drive.js'); await new Promise((r) => { const t0 = performance.now(), t = () => (window.WGPU && WGPU.ready && typeof CastFigure !== 'undefined' && typeof Prologue !== 'undefined' && Input.binds || performance.now() - t0 > 30000 ? r() : __realTimeout(t, 50)); t(); }); });
   const r = await H.page.evaluate(() => { window.__descent = true; Settings.set('storyPrologue', true); const t0 = performance.now(); Prologue.start(); __run(0.05); const M = Prologue.M, F = WGPU.Fall;
-    if (M && M.f.dv) M.f.dv.warm = false; // (the stills time themselves: no hold)
+    if (M && M.f.dv) { M.f.dv.warm = false; WGPU.Fall.restoreCull && WGPU.Fall.restoreCull(M); } if (M && M.f.podRow) { Descent.tick(M, 0, 1 / 60); R.render(); WGPU.Fall.capturePod && WGPU.Fall.capturePod(M); } // (the stills time themselves: no hold; the street's probe taken as the hold would)
     return { on: Descent.on(), fall: !!(M && M.f.dv && M.f.dv.fall), id: M && M.def.id, T: F.T, beats: F.S && F.S.beats.map((x) => +x.toFixed(2)), stats: F.S && F.S.path.stats(), buildMs: Math.round(performance.now() - t0), errs: __errs.slice(0, 4) }; });
   ok(r.on && r.fall, 'the fall is built on the WebGPU renderer (' + r.id + ', ' + r.buildMs + ' ms to build)');
   console.log('beats (s):', JSON.stringify(r.beats), ' T', r.T);

@@ -77,8 +77,8 @@ export function terrain(TSL) {
     const a = float(8).toVar(), b = float(8).toVar(), id = vec2(0).toVar();
     around((g) => { const c = i.add(g), d = length(g.add(h22(c.add(9.3))).sub(f)).toVar(); id.assign(select(d.lessThan(a), c, id)); b.assign(min(b, max(a, d))); a.assign(min(a, d)); });
     const edge = b.sub(a).mul(17000), wid = mix(200, 700, vn(pw.div(4500).add(3.1))), trough = exp(edge.div(wid).pow(2).negate()), depth = mix(35, 110, vn(pw.div(6000).add(1.7)));
-    return vec3(smoothstep(0, 6000, edge).mul(40).sub(trough.mul(depth)), trough, h22(id.add(4.4)).x);
-  }).setLayout(L('plCells', 'vec3', [['p', 'vec2']]));
+    return vec4(smoothstep(0, 6000, edge).mul(40), trough, h22(id.add(4.4)).x, depth);
+  }).setLayout(L('plCells', 'vec4', [['p', 'vec2']]));
   // the uplands' craters: bowls with raised rims, at two sizes (the low Sun lights one wall of each and fills the other with shadow)
   const craters = Fn(([p, sz]) => {
     const q = p.div(sz), i = floor(q), f = fract(q), out = float(0).toVar();
@@ -88,17 +88,21 @@ export function terrain(TSL) {
     });
     return out;
   }).setLayout(L('plCraters', 'float', [['p', 'vec2'], ['sz', 'float']]));
-  // the height at a point of the map: (height, how much trough, how much block, the cell's tone)
-  const H = Fn(([p]) => {
+  // the height at a point of the map: (height, how much trough, how much block, the cell's tone). lod: the smallest feature wanted, in
+  // metres. The mesh asks for what its vertex spacing can carry (finer detail sampled by vertices that move with the camera swam and
+  // pulsed across the whole ground, the user, 2026-11-23); the pixels ask for everything (lod 0), so the fine detail is still there in
+  // the light and shadow
+  const H = Fn(([p, lod]) => {
     const e = p.x.sub(shore(p.y)), base = smoothstep(0, 4000, e).mul(PLAIN), k = float(1).sub(flat(p)), pm = smoothstep(3500, 5000, e);
-    const bl = float(0).toVar(), cl = vec3(0).toVar(), hl = float(0).toVar(), cr = float(0).toVar();
-    If(e.greaterThan(-400).and(e.lessThan(6800)), () => { const b0 = blocks(p).mul(smoothstep(-400, 700, e).mul(smoothstep(6800, 3800, e))); bl.assign(b0.add(ridge(p.div(340)).sub(0.5).mul(b0.min(60))).add(vn(p.div(90)).sub(0.5).mul(b0.min(16)))); }); // (broken, not cut: crags at two scales)
-    If(pm.greaterThan(0.001), () => { cl.assign(cells(p)); hl.assign(hills(p)); });
-    If(e.lessThan(1500), () => { cr.assign(craters(p, float(900)).add(craters(p, float(260)))); });
-    const up = vn(p.div(900)).sub(0.5).mul(28).add(vn(p.div(260)).sub(0.5).mul(9)).add(cr).mul(float(1).sub(pm));
-    const pits = smoothstep(0.62, 0.8, vn(p.div(130))).mul(smoothstep(0.6, 0.8, vn(p.div(4000)))).mul(float(1).sub(cl.y)).mul(-7);
-    return vec4(base.add(k.mul(up.add(bl).add(pm.mul(cl.x.add(hl).add(pits))))), cl.y.mul(pm), bl.mul(k), cl.z);
-  }).setLayout(L('plH', 'vec4', [['p', 'vec2']]));
+    const bl = float(0).toVar(), cl = vec4(0).toVar(), hl = float(0).toVar(), cr = float(0).toVar(), f = (big, small) => smoothstep(big, small, lod);
+    If(e.greaterThan(-400).and(e.lessThan(6800)), () => { const b0 = blocks(p).mul(smoothstep(-400, 700, e).mul(smoothstep(6800, 3800, e))).mul(f(3200, 1300)); bl.assign(b0.add(ridge(p.div(340)).sub(0.5).mul(b0.min(60)).mul(f(800, 250))).add(vn(p.div(90)).sub(0.5).mul(b0.min(16)).mul(f(220, 70)))); }); // (broken, not cut: crags at two scales)
+    If(pm.greaterThan(0.001), () => { cl.assign(cells(p)); hl.assign(hills(p).mul(f(1800, 600))); });
+    If(e.lessThan(1500), () => { cr.assign(craters(p, float(900)).mul(f(1300, 450)).add(craters(p, float(260)).mul(f(420, 130)))); });
+    const up = vn(p.div(900)).sub(0.5).mul(28).mul(f(1500, 500)).add(vn(p.div(260)).sub(0.5).mul(9).mul(f(450, 150))).add(cr).mul(float(1).sub(pm));
+    const pits = smoothstep(0.62, 0.8, vn(p.div(130))).mul(smoothstep(0.6, 0.8, vn(p.div(4000)))).mul(float(1).sub(cl.y)).mul(-7).mul(f(260, 80));
+    const cellH = cl.x.sub(cl.y.mul(cl.w).mul(f(1100, 350)));
+    return vec4(base.add(k.mul(up.add(bl).add(pm.mul(cellH.add(hl).add(pits))))), cl.y.mul(pm), bl.mul(k), cl.z);
+  }).setLayout(L('plH', 'vec4', [['p', 'vec2'], ['lod', 'float']]));
   // what casts the long shadows: the slope, the blocks, the hills
   const Hc = Fn(([p]) => {
     const e = p.x.sub(shore(p.y)), base = smoothstep(0, 4000, e).mul(PLAIN), k = float(1).sub(flatAreas(p)), pm = smoothstep(3500, 5000, e), x = float(0).toVar();
@@ -140,13 +144,13 @@ export function ground(group, U, GR) {
   for (let j = 0; j < segs; j++) idx.push(0, 1 + ((j + 1) % segs), 1 + j);
   for (let i = 0; i < rings - 1; i++) for (let j = 0; j < segs; j++) { const a = 1 + i * segs + j, b = 1 + i * segs + ((j + 1) % segs), c = a + segs, d = b + segs; idx.push(a, b, c, b, d, c); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
-  const R = REGION.R, mapXZ = positionGeometry.xz.add(U.center), hv = GR.H(mapXZ).x, d = mapXZ.sub(U.cam.xz), vMap = varying(mapXZ);
+  const R = REGION.R, mapXZ = positionGeometry.xz.add(U.center), d = mapXZ.sub(U.cam.xz), hv = GR.H(mapXZ, length(d).mul(0.12).add(8)).x, vMap = varying(mapXZ); // (the mesh's spacing is ~4% of its distance from the camera)
   const m = new THREE.MeshBasicNodeMaterial({ fog: false });
   m.positionNode = vec3(positionGeometry.x, hv.sub(dot(d, d).div(2 * R)), positionGeometry.z);
   const warm = vec3(1, 0.72, 0.42), lux = REGION.sun.lux;
   m.colorNode = Fn(() => {
-    const p = vMap, c0 = GR.H(p), h = c0.x, toCam = vec3(U.cam.x.sub(p.x), U.cam.y.sub(h), U.cam.z.sub(p.y)), dist = length(toCam), V = toCam.div(dist);
-    const eps = clamp(dist.mul(0.0015), 1.5, 80), hx = GR.H(p.add(vec2(eps, 0))).x, hz = GR.H(p.add(vec2(0, eps))).x;
+    const p = vMap, c0 = GR.H(p, float(0)), h = c0.x, toCam = vec3(U.cam.x.sub(p.x), U.cam.y.sub(h), U.cam.z.sub(p.y)), dist = length(toCam), V = toCam.div(dist);
+    const eps = clamp(dist.mul(0.0015), 1.5, 80), hx = GR.H(p.add(vec2(eps, 0)), float(0)).x, hz = GR.H(p.add(vec2(0, eps)), float(0)).x;
     const N = normalize(vec3(h.sub(hx), eps, h.sub(hz))), Sd = U.sun, ndl = max(dot(N, Sd), 0);
     const r = length(p), trough = c0.y, blk = c0.z, tone = c0.w, pm = smoothstep(3500, 5000, p.x.sub(GR.shore(p.y)));
     const sh = min(GR.sunVis(p, h.add(0.5)), GR.gateShadow(p, h.add(1)));

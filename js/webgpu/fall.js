@@ -38,6 +38,7 @@ export const Fall = {
   toSet(mx, mz) { const P = Plan.TOWN.pod, dx = mx - P[0], dz = mz - P[1]; return [(dx - dz) * R2, (dx + dz) * R2]; },
   toMap(sx, sz) { const P = Plan.TOWN.pod; return [(sx + sz) * R2 + P[0], (sz - sx) * R2 + P[1]]; },
   street(M) { PodRow.build(M); },
+  capturePod(M) { PodRow.capture(M); }, // (for a check that skips the hold: dev/fall-stills.mjs)
   tickStreet(M, t) { this.keepHidden(M); PodRow.tick(M, t); },
 
   build(M) {
@@ -124,7 +125,12 @@ export const Fall = {
     const S = this.S, D = M.f.dv; if (!S || !D) return;
     if (D.warm) { // (a frame that compiles is long: when four in a row are short, the shaders are in, and the clock starts)
       M.t = 0; t = 0; const now = performance.now(), gap = D.wLast ? now - D.wLast : 999; D.wLast = now; D.wN = (D.wN || 0) + 1; D.wFast = gap < 70 && D.wN > 2 ? (D.wFast || 0) + 1 : 0;
-      if (D.wFast >= 4 || now - D.warm0 > 12000) { D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
+      // (the GPU's own word: in Chrome the frame's CPU side is quick while the GPU still compiles behind it, and the hold ended early,
+      // the stall landing in the fall, the user, 2026-11-23. Each frame asks the GPU when its work is done; five quick answers in a row)
+      const dev = R.renderer.backend && R.renderer.backend.device;
+      if (D.wN === 3 || D.wN === 9) PodRow.capture(M); // (the street's light probe, while the hold covers its cost)
+      if (dev && !D.gpuAsk) { const t1 = performance.now(); D.gpuAsk = dev.queue.onSubmittedWorkDone().then(() => { const lat = performance.now() - t1; D.gpuFast = lat < 45 && D.wN > 2 ? (D.gpuFast || 0) + 1 : 0; D.gpuAsk = null; }); }
+      if ((dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || now - D.warm0 > 15000) { D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
       D.flash.style.opacity = D.titled ? '0' : '1';
     } else {
       if (!D.released) { D.released = true; if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the title's Pluto dissolves into the dive)
@@ -171,13 +177,14 @@ export const Fall = {
   },
   // each frame of the street after the fall: the world kept hidden (a place streamed in meanwhile too), the exposure the fall's
   keepHidden(M) {
-    const D = M.f && M.f.dv; if (!D || !D.fall || D.restored) return; Light.ev = REGION.ev; R.scene.environment = null; Light.probeDue = false; Light.probeAgain = 0;
+    const D = M.f && M.f.dv; if (!D || !D.fall || D.restored) return; Light.ev = REGION.ev;
+    if (D.ended && !D.air) { D.air = true; D.fogColor = World.fogColor.clone(); World.fogColor.setRGB(3.4, 2.3, 1.5); World.fogDensity = World.fogDensityTarget = 0.0045; } // (the street's air: 70 kPa under the glass, steam and dust in it, a warm haze down the street) R.scene.environment = null; Light.probeDue = false; Light.probeAgain = 0;
     for (const g of [R.scene, R.world]) if (g) for (const o of g.children) if (o.visible && o !== R.world && o !== R.actors && !D.hidden.has(o) && !D.holds(o)) { o.visible = false; D.hide.push(o); D.hidden.add(o); }
   },
   // the windows' memory over (under its fade): the world back as it was
   restore(M) {
     const D = M.f && M.f.dv; if (!D || D.restored) return; D.restored = true; R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix();
-    [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; Light.ev = Light.env ? Light.env.ev : D.ev; if (D.env) R.scene.environment = D.env; else if (Light.env) Light.probeDue = true;
+    [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.fogColor) World.fogColor.copy(D.fogColor); if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; Light.ev = Light.env ? Light.env.ev : D.ev; if (D.env) R.scene.environment = D.env; else if (Light.env) Light.probeDue = true;
   },
   leave(M) { this.end(M); const S = this.S; if (S && S.root.parent) S.root.parent.remove(S.root); this.S = null; this.restore(M); },
 };

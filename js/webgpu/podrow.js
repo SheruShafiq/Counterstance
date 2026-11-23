@@ -46,13 +46,29 @@ export const PodRow = {
     G.position.copy(M.O); M.root.add(G); f.podRow = G; f.winK = 0.55;
     // (one material for each kind and colour, shared: each distinct one is a shader to compile)
     const memo = new Map(), surf = (k, c, r, m) => { const key = [k, c, r, m].join(); if (!memo.has(key)) memo.set(key, Surface.make(k, c, r, m)); return memo.get(key); };
+    // the street's light probe: the street seen from the crossing, taken under the hold (js/webgpu/fall.js), its light on every surface
+    // here: the lanterns' and the windows' colour in the shadows, their glints on the cast walls. Two targets, so a capture never draws
+    // into the one the surfaces are reading
+    const cube = (n) => new THREE.CubeRenderTarget(n, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    this.probe = { a: cube(128), b: cube(128), mats: new Set(), at: [0.6, 5.0, 14] };
+    const probed = (m) => { if (m && m.isMeshStandardMaterial !== false && 'envMap' in m) { m.envMap = this.probe.a.texture; m.envMapIntensity = 1.0; this.probe.mats.add(m); } return m; };
+    // a cast composite wall: mottled (the shared concrete), its panels' joints grooved (every storey, every 2.2 m along the face), grime run
+    // down from each storey's windows; the joints and the grime in the surface's relief too, so a raking light finds them
+    const castWall = (hex) => { const key = 'wall' + hex; if (memo.has(key)) return memo.get(key); const T = TSL, m = Surface.make('concrete', hex, 0.85, 0), pg = T.positionGeometry, N = T.normalWorld;
+      // (the pattern built twice, once for the colour and once for the relief: one node shared by both was declared twice in the shader)
+      const pattern = () => { const u = T.select(T.abs(N.x).greaterThan(T.abs(N.z)), pg.z, pg.x), ly = T.fract(pg.y.sub(3.2).div(3.25)), lu = T.fract(u.div(2.2)), side = T.smoothstep(0.9, 0.6, T.abs(N.y));
+        return { joint: T.max(T.float(1).sub(T.smoothstep(0, 0.014, ly).mul(T.smoothstep(1, 0.986, ly))), T.float(1).sub(T.smoothstep(0, 0.012, lu).mul(T.smoothstep(1, 0.988, lu)))).mul(side),
+          streak: T.smoothstep(0.5, 0.85, T.mx_noise_float(T.vec3(u.mul(1.9), pg.y.mul(0.09), 7.3)).mul(0.5).add(0.5)).mul(T.smoothstep(0.75, 0.2, ly)).mul(side) }; };
+      const C = pattern(); m.colorNode = m.colorNode.mul(T.float(1).sub(C.joint.mul(0.5))).mul(T.float(1).sub(C.streak.mul(0.32)));
+      const B = pattern(), h = B.joint.mul(-0.018).add(B.streak.mul(-0.002)), pv = T.positionView, nv = T.normalView, dpx = T.dFdx(pv), dpy = T.dFdy(pv), r1 = T.cross(dpy, nv), r2 = T.cross(nv, dpx), det = T.dot(dpx, r1), g = T.sign(det).mul(T.dFdx(h).mul(r1).add(T.dFdy(h).mul(r2)));
+      m.normalNode = T.normalize(T.abs(det).mul(nv).sub(g)); memo.set(key, probed(m)); return m; };
     const add = (o, x, y, z, rx = 0, ry = 0, rz = 0, shadow = true) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); if (shadow) { o.castShadow = true; o.receiveShadow = true; } G.add(o); return o; };
     const put = (o) => { if (o) G.add(o); return o; };
     const carbon = surf('metal', '#1d1c1f', 0.55, 0.3), steel = surf('metal', '#3a3c40', 0.45, 0.7);
     const lag = (() => { const m = Surface.make('metal', '#b9bfc2', 0.5, 0.35), r = fract(positionGeometry.y.div(1.2)); m.colorNode = m.colorNode.mul(smoothstep(0, 0.04, r).mul(smoothstep(1, 0.96, r)).mul(0.35).add(0.65)); return m; })(); // (the main's silver lagging, its wraps' seams)
     const lit = (hex, nits) => { const key = 'lit' + hex + nits; if (memo.has(key)) return memo.get(key); const m = new THREE.MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide }); m.colorNode = vec3(...new THREE.Color(hex).toArray()).mul(nits); memo.set(key, m); return m; }; // (a surface giving off light, nits)
     const TONES = ['#8a4229', '#7a3b26', '#6e3220', '#93502f', '#d9cbb0'], walls = TONES.map(() => merger()), rnd = lcg(9);
-    const L = { amber: [], grow: [], dark: [], round: [], gallery: [], rail: [], leg: [], stall: [], sign: [[], [], []], tank: [], stack: [], branch: [], drop: [] }, lamps = [];
+    const L = { frame: [], sill: [], ring: [], amber: [], grow: [], dark: [], round: [], gallery: [], rail: [], leg: [], stall: [], sign: [[], [], []], tank: [], stack: [], branch: [], drop: [] }, lamps = [];
 
     // ── the deck: cast slabs over the ice, darker down the middle under the main, a gutter along each house line ──
     { const m = Surface.make('concrete', '#5a5550', 0.85, 0), wx = positionGeometry.x, wz = positionGeometry.y.negate().add(80), ax = abs(wx);
@@ -75,8 +91,9 @@ export const PodRow = {
         // (a window to each room: lit amber, a grow lamp's magenta, or dark; now and then a round one)
         const fx = side * (front - 0.03), ry = side > 0 ? -Math.PI / 2 : Math.PI / 2, nw = 1 + Math.floor(w / 3.4);
         for (let k = 0; k < nw; k++) { const zz = zc - w / 2 + (w * (k + 0.5)) / nw + (rnd() - 0.5) * 0.4, u = rnd();
-          if (u < 0.12) L.round.push([fx, y0 + 1.65, zz, 0, ry, 0, 0.5, 0.5, 1]);
-          else (u < 0.5 ? L.amber : u < 0.64 ? L.grow : L.dark).push([fx, y0 + 1.7 + (rnd() - 0.5) * 0.2, zz, 0, ry, 0, 1.1 + rnd() * 0.9, 1.15 + rnd() * 0.35, 1]); }
+          if (u < 0.12) { L.round.push([fx, y0 + 1.65, zz, 0, ry, 0, 0.5, 0.5, 1]); L.ring.push([side * (front - 0.02), y0 + 1.65, zz, 0, ry, 0, 0.62, 0.62, 1]); }
+          else { const wy = y0 + 1.7 + (rnd() - 0.5) * 0.2, ww = 1.1 + rnd() * 0.9, wh = 1.15 + rnd() * 0.35; (u < 0.5 ? L.amber : u < 0.64 ? L.grow : L.dark).push([fx, wy, zz, 0, ry, 0, ww, wh, 1]);
+            L.frame.push([side * (front - 0.02), wy, zz, 0, ry, 0, ww + 0.26, wh + 0.26, 1]); L.sill.push([side * (front - 0.09), wy - wh / 2 - 0.12, zz, 0, 0, 0, 0.2, 0.08, ww + 0.4]); } }
         if (rnd() < 0.75) { L.gallery.push([side * (front - 0.65), y0 - 0.05, zc, 0, 0, 0, 1.3, 0.14, w - 0.2]); L.rail.push([side * (front - 1.25), y0 + 0.95, zc, 0, 0, 0, 0.06, 0.06, w - 0.2]);
           if (i < n - 1 && rnd() < 0.4) { const a = Math.atan2(3.25, 4.2), e = (rnd() < 0.5 ? -1 : 1); L.gallery.push([side * (front - 0.75), y0 + 1.62, zc + e * (w / 2 - 2.4), a * e, 0, 0, 0.95, 0.12, 5.3]); } } // (an outside stair up to the next gallery)
       }
@@ -96,7 +113,8 @@ export const PodRow = {
       }
       for (const f0 of [34, 53]) for (let z = 330; z > -175;) { const w = 7 + rnd() * 5, zc = z - w / 2; z -= w + 0.6; house(side, zc, w, f0 + rnd() * 3, false); } // (the rows behind, out to where the districts begin)
     }
-    TONES.forEach((t, i) => { if (walls[i].count) G.add(walls[i].mesh(THREE, surf('concrete', t, 0.8, 0))); }); // (cast composite: mottled, grimier near the ground)
+    TONES.forEach((t, i) => { if (walls[i].count) G.add(walls[i].mesh(THREE, castWall(t))); }); // (cast composite: mottled, jointed, grimy under its windows)
+    put(instances(THREE, new THREE.PlaneGeometry(1, 1), probed(surf('metal', '#1a1a1d', 0.5, 0.6)), L.frame)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), probed(surf('metal', '#2a2a2e', 0.55, 0.5)), L.sill, true)); put(instances(THREE, new THREE.RingGeometry(0.8, 1, 24), probed(surf('metal', '#1a1a1d', 0.5, 0.6)), L.ring));
     const plane = new THREE.PlaneGeometry(1, 1), disc = new THREE.CircleGeometry(1, 24);
     put(instances(THREE, plane, lit('#ffb35c', 6), L.amber)); put(instances(THREE, plane, lit('#e2479e', 5), L.grow)); put(instances(THREE, plane, surf('metal', '#0b0d12', 0.15, 0.2), L.dark)); put(instances(THREE, disc, lit('#ffd9a8', 12), L.round));
     put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, L.gallery, true)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), steel, L.rail));
@@ -134,9 +152,9 @@ export const PodRow = {
     this.moms = [];
     const HOMES = [{ s: -1, zc: 2, w: 8, fi: 0, fam: 'clyde' }, { s: 1, zc: -7, w: 8, fi: 1, fam: 'vee' }];
     f.stage = { pos: [0.6, 5.0, 24], look: [-2.0, 6.2, -6], win: [] }; // (eye level with the windows, over the crossing: both inside the frame)
-    for (const [x, z] of [[-6, 4], [7, 16], [-9, 32]]) { const l = new THREE.PointLight(0xffc890, 260, 30, 2); l.position.set(x, 6.5, z); G.add(l); add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#ffd2a0', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z); } // (the crossing's own lamps)
+    for (const [x, z] of [[-6, 4], [7, 16], [-9, 32]]) { const l = new THREE.PointLight(0xffc890, 650, 40, 2); l.position.set(x, 6.5, z); G.add(l); if (z < 20) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.002; l.shadow.camera.near = 0.3; l.shadow.camera.far = 30; } add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#ffd2a0', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z, 0, 0, 0, false); } // (the crossing's own lamps, ~15 lux under each, a real street's; the two by the windows throw the houses' shadows across the crossing. The pole casts none: its lamp is inside it, and it shadowed its own pool)
     for (const { s, zc, w, fi, fam } of HOMES) {
-      const tone = s < 0 ? '#7a3b26' : '#8a4229', wall = surf('concrete', tone, 0.8, 0), m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
+      const tone = s < 0 ? '#7a3b26' : '#8a4229', wall = castWall(tone), m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
       const at = (a, y, b) => [s * (17 + a), y, zc + b], ry = s < 0 ? Math.PI / 2 : -Math.PI / 2; // (a: in from the street face, b: along the street)
       for (let i = 0; i < n; i++) if (i !== fi) { const yy = 3.2 + i * 3.25, st = i >= 2 ? (i - 1) * 0.9 : 0; m.add(rbox(THREE, depth - st, 3.15, w, 0.45), s * (17 + st + (depth - st) / 2), yy + 1.6, zc); }
       G.add(m.mesh(THREE, wall));
@@ -189,6 +207,7 @@ export const PodRow = {
     { const S = Sprites({ R: 1e30 }), r2 = lcg(53);
       for (let i = 0; i < 900; i++) { const life = 8 + 8 * r2(); S.add((r2() - 0.5) * 30, 0.5 + 12 * r2(), -40 + 160 * r2(), 0.03, [9, 7, 5], 2, [(r2() - 0.5) * 0.3, (r2() - 0.3) * 0.2, (r2() - 0.5) * 0.3], r2() * life, life, 1); }
       for (const [vx, vz] of [[-1.4, 98], [1.4, 130], [-1.4, 170], [1.4, 210]]) for (let i = 0; i < 60; i++) { const life = 4 + 2 * r2(); S.add(vx, 3.4, vz, 0.4 + 0.6 * r2(), [0.5, 0.48, 0.46], 2, [(r2() - 0.5) * 0.3, 0.6 + 0.4 * r2(), (r2() - 0.5) * 0.3], r2() * life, life, 0); } // (off the main's joints, away from where the camera comes down)
+      for (const m of memo.values()) probed(m); G.traverse((o) => { if (o.material && o.material.isMeshStandardMaterial !== undefined) probed(o.material); });
       this.U = { time: TSL.uniform(0), cam: TSL.uniform(new THREE.Vector3()), pxK: TSL.uniform(0.001), g: TSL.uniform(0) }; const mesh = S.build(this.U); mesh.renderOrder = 30; G.add(mesh); }
   },
 
@@ -196,6 +215,13 @@ export const PodRow = {
   // (a new one, so nothing drawn before keeps the old layout). The figures' carrying-across, js/webgpu/figure.js, is the place for this for
   // every body; until then, the mothers'
   floats(who) { let done = false; who.fig.group.traverse((o) => { const a = o.geometry && o.geometry.attributes.aFinish; if (a && a.array instanceof Uint8Array) { const g = o.geometry.clone(); g.setAttribute('aFinish', new window.THREE.Float32BufferAttribute(Float32Array.from(a.array, (v) => v / 255), 1)); o.geometry = g; done = true; } }); return done; },
+
+  // the street's probe taken (under the fall's hold, the camera elsewhere): drawn into the target the surfaces are not reading, then theirs
+  capture(M) {
+    const P = this.probe; if (!P || typeof R === 'undefined') return; const c = new window.THREE.CubeCamera(0.3, 4000, P.b); c.position.set(M.O.x + P.at[0], M.O.y + P.at[1], M.O.z + P.at[2]); c.updateMatrixWorld(true);
+    const f = R.fxGroup && R.fxGroup.visible; if (R.fxGroup) R.fxGroup.visible = false; try { c.update(R.renderer, R.scene); } finally { if (R.fxGroup) R.fxGroup.visible = f; }
+    for (const m of P.mats) m.envMap = P.b.texture; [P.a, P.b] = [P.b, P.a];
+  },
 
   // each frame of the windows' memory (and the fall's end): the pods' beat behind the curtains, the windows' light on the street as bright
   // as the window the memory has lit, the air's clock
