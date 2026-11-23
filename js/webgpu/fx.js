@@ -51,6 +51,8 @@ export const Effects = {
     // the blades' trails: their own material from the start (it is put on at a trail's first update, which a burn's stage never runs)
     for (const s of [typeof Player !== 'undefined' && Player.smear, ...(typeof Enemies !== 'undefined' ? Enemies.list.map((e) => e.smear) : [])]) if (s && !s.gpu) { s.gpu = true; tintAttr(s.g, s.max * 2); s.mesh.material = smearMaterial(); if (s.ghost) { tintAttr(s.ghost.g, s.max * 2); s.ghost.mesh.material = smearMaterial(); } }
     if (Fans.mesh) Fans.mesh.visible = true;
+    // the scars (js/webgpu/scars.js): one mark, faded to nothing, so both their draws are built before the first blow
+    if (typeof Impact !== 'undefined') { if (!Impact.sys) Impact.init(); const g = Impact.sys.g; keep.push([g, g.instanceCount]); if (!g.instanceCount) { Impact.sys.at.iC.array[1] = 0; Impact.sys.at.iC.needsUpdate = true; g.instanceCount = 1; } }
     return keep;
   },
   warmOff(keep) { if (keep) for (const [o, n] of keep) { if (o.isInstancedBufferGeometry) o.instanceCount = n; else o.count = n; } },

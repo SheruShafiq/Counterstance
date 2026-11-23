@@ -244,7 +244,8 @@ const FX = {
   ring(x, y, z, r0, r1, { color = '#fff', life = 0.35, thick = 0.06, ground = false, ease = 'outCubic', add = true } = {}) {
     return this.p({ t: ground ? T_GROUND_RING : T_RING, x, y, z, r0, r1, r: r0, color, life, max: life, thick, ease, add });
   },
-  dust(x, y, z, n, { dir = [0, 0], speed = 2, color = '#a08c96', size = [0.25, 0.6], life = [0.4, 0.9], up = 0.8 } = {}) {
+  dust(x, y, z, n, { dir = [0, 0], speed = 2, color = null, size = [0.25, 0.6], life = [0.4, 0.9], up = 0.8 } = {}) {
+    if (!color) { const M = this.matter(x, y, z); color = M ? M.dust : '#a08c96'; } // (the ground's own, as a chip's)
     for (let i = 0; i < n; i++) {
       const a = crand(0, TAU);
       this.p({ t: T_SOFT, x: x + crand(-0.15, 0.15), y: y + crand(0, 0.1), z: z + crand(-0.15, 0.15), vx: dir[0] * speed * crand(0.3, 1) + Math.cos(a) * crand(0, 0.8), vy: crand(0, up), vz: dir[1] * speed * crand(0.3, 1) + Math.sin(a) * crand(0, 0.8), r: crand(size[0], size[1]), grow: 0.8, life: 0, max: 0, color, alpha: 0.35, drag: 3, add: false });
@@ -286,12 +287,20 @@ const FX = {
   // Chips of the roof (CS-168, the user, 2026-10-02: "I really like the stones flying away on the failed wheel, we need more
   // environment FX like that"): pale lit wedges of stone thrown along dir, a streak off some so the eye follows them, a few hot.
   // Wherever a move meets the world: landings, wall kicks off the face, a dash pushing off, a slide, a skid, a body slammed down.
+  // The matter a blow throws up is the surface's own (2026-11-23, World.surfaceAt): its chips that colour and a shade either side, its dust
+  // the same paled and greyed, as ground stone is; where the place doesn't say, the club's stone as before
+  matter(x, y, z) {
+    const c = World.surfaceAt ? World.surfaceAt(x, y, z) : null; if (!c) return null;
+    if (this.matterOf && this.matterOf.c === c) return this.matterOf;
+    const b = new THREE.Color(c), hex = (k, g = 0) => { const o = b.clone().multiplyScalar(k); const l = (o.r + o.g + o.b) / 3; o.lerp(new THREE.Color(l, l, l), g); return '#' + o.getHexString(); };
+    return (this.matterOf = { c, chips: [hex(1), hex(1.2, 0.1), hex(0.8), hex(0.92)], dust: hex(1.15, 0.45), dark: hex(0.62, 0.3) });
+  },
   chips(x, y, z, { dir = [0, 1, 0], n = 6, speed = [3, 8], spread = 0.7, size = [0.03, 0.09], hot = 0.1, streak = 0.5 } = {}) {
     n = Math.round(n * Math.min(1.5, Settings.get('decals') + 0.25)); if (n <= 0) return;
-    const L = Math.hypot(dir[0], dir[1], dir[2]) || 1, d = [dir[0] / L, dir[1] / L, dir[2] / L];
+    const L = Math.hypot(dir[0], dir[1], dir[2]) || 1, d = [dir[0] / L, dir[1] / L, dir[2] / L], M = this.matter(x, y, z), cols = M ? M.chips : ['#9a90a4', '#b8aec0', '#7e7488', '#8a8094'];
     for (let i = 0; i < n; i++) {
       const sp = crand(speed[0], speed[1]), vx = (d[0] + crand(-spread, spread)) * sp, vy = (d[1] + crand(0, spread)) * sp + 1, vz = (d[2] + crand(-spread, spread)) * sp;
-      this.shard(x + crand(-0.15, 0.15), y + 0.05, z + crand(-0.15, 0.15), vx, vy, vz, { size: crand(size[0], size[1]), color: cpick(['#9a90a4', '#b8aec0', '#7e7488', '#8a8094']), life: crand(0.9, 1.6), grav: 22 });
+      this.shard(x + crand(-0.15, 0.15), y + 0.05, z + crand(-0.15, 0.15), vx, vy, vz, { size: crand(size[0], size[1]), color: cpick(cols), life: crand(0.9, 1.6), grav: 22 });
       if (cchance(streak)) this.spark(x, y + 0.05, z, vx, vy, vz, { color: cchance(hot) ? '#ffb070' : '#d8d0e0', life: crand(0.2, 0.45), grav: 22, drag: 0, len: 0.06, width: 0.02 });
     }
   },

@@ -149,6 +149,8 @@ const Impact = {
     const hard = this.CAP + 8, A = (n) => new THREE.InstancedBufferAttribute(new Float32Array(hard * n), n).setUsage(THREE.DynamicDrawUsage);
     const at = { iPos: A(3), iA: A(4), iB: A(4), iC: A(4), iN: A(4), iK: A(4) }; for (const k in at) g.setAttribute(k, at[k]);
     g.instanceCount = 0;
+    // (on WebGPU, js/webgpu/scars.js: the same quads as a change to the surface under them, whatever it is, and the heat as its own light)
+    if (R.gpu && window.WGPU && WGPU.Scars) { this.sys = { mesh: WGPU.Scars.build(g, R.fxGroup), g, at, hard, gpu: true }; return; }
     const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uSeam: { value: 1 } }]);
     const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: ImpactShader.vertexShader, fragmentShader: ImpactShader.fragmentShader, fog: true, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -254,7 +256,7 @@ const Impact = {
   // a wall's dust: thrown off the face, out along its normal; a gash's along its length, a crater's from round its rim with grit falling
   wallDust(E, S, x, y, z, nx, nz, tx, ty, tz, W, L) {
     const k = Settings.get('impactDust'); if (!(k > 0)) return;
-    const s = Math.sqrt(E), life = Math.min(3, 0.35 + 0.3 * s), col = '#6e5f68', n = (v) => Math.max(1, Math.round(v * k)), ox = x + nx * 0.08, oz = z + nz * 0.08;
+    const M = FX.matter(x - nx * 0.05, y, z - nz * 0.05), s = Math.sqrt(E), life = Math.min(3, 0.35 + 0.3 * s), col = M ? M.dust : '#6e5f68', n = (v) => Math.max(1, Math.round(v * k)), ox = x + nx * 0.08, oz = z + nz * 0.08;
     if (S === 0) { FX.dust(ox, y - 0.05, oz, n(2 + 1.2 * s), { dir: [nx, nz], speed: 0.8 + 0.4 * s, size: [0.1, 0.18 + 0.04 * s], life: [life * 0.35, life * 0.7], up: 0.2, color: col }); return; }
     if (S === 1) { const N = n(3 + 2 * s); for (let i = 0; i < N; i++) { const u = ((i + 0.5) / N * 2 - 1) * L; FX.dust(ox + tx * u, y + ty * u - 0.05, oz + tz * u, 1, { dir: [nx, nz], speed: 0.9 + 0.4 * s, size: [0.1, 0.2 + 0.04 * s], life: [life * 0.4, life * 0.8], up: 0.15, color: col }); } return; }
     const N = n(6 + 1.5 * Math.min(12, s)), bx = -nz, bz = nx; // (along the wall, level)
@@ -276,7 +278,7 @@ const Impact = {
   // cone, a base ring and a Dust Ring off a disc with an orange Ground Ring and, past a slam, a Slam Column that hangs); gone in about 3 s
   dust(E, S, x, gy, z, dx, dz, W, L, ang, at) {
     const k = Settings.get('impactDust'); if (!(k > 0)) return;
-    const s = Math.sqrt(E), life = Math.min(3, 0.35 + 0.3 * s), col = '#6e5f68', n = (v) => Math.max(1, Math.round(v * k)), px = -dz, pz = dx;
+    const M = FX.matter(x, gy, z), s = Math.sqrt(E), life = Math.min(3, 0.35 + 0.3 * s), col = M ? M.dust : '#6e5f68', dk = M ? M.dark : '#4a3e46', n = (v) => Math.max(1, Math.round(v * k)), px = -dz, pz = dx;
     if (S === 0) { // the Puff: a low dome at the contact, a thin ring
       FX.dust(x, gy, z, n(3 + 1.5 * s), { speed: 0.8 + 0.4 * s, size: [0.12, 0.2 + 0.05 * s], life: [life * 0.35, life * 0.7], up: 0.35, color: col });
       FX.ring(x, gy + 0.03, z, 0.04, W * 3 + 0.15, { color: col, life: 0.14, thick: 0.025, ground: true, add: false });
@@ -291,11 +293,11 @@ const Impact = {
       for (let i = 0; i < N; i++) { const t = (i + 0.5) / N, a = crand(-ang, ang), ox = dx * Math.cos(a) + px * Math.sin(a), oz = dz * Math.cos(a) + pz * Math.sin(a);
         FX.dust(x + ox * L * t, gy, z + oz * L * t, 1, { dir: [ox, oz], speed: 1.5 + 0.6 * s, size: [0.2, 0.35 + 0.08 * s], life: [life * 0.5, life], up: 0.25, color: col }); }
     } else { // the disc: the base ring rolling out flat, the Dust Ring hanging at the rim, the Ground Ring (8 frames of orange light), the Slam Column
-      FX.ring(x, gy + 0.04, z, L * 0.3, L * 2.3, { color: '#4a3e46', life: Math.min(1.2, 0.4 + 0.08 * s), thick: 0.06 + 0.02 * Math.min(4, s), ground: true, add: false });
+      FX.ring(x, gy + 0.04, z, L * 0.3, L * 2.3, { color: dk, life: Math.min(1.2, 0.4 + 0.08 * s), thick: 0.06 + 0.02 * Math.min(4, s), ground: true, add: false });
       const N = n(8 + 2 * Math.min(12, s));
       for (let i = 0; i < N; i++) { const a = i / N * TAU, ox = Math.cos(a), oz = Math.sin(a); FX.dust(x + ox * L * 0.9, gy, z + oz * L * 0.9, 1, { dir: [ox, oz], speed: 0.8 + 0.25 * Math.min(10, s), size: [0.25, 0.45 + 0.04 * Math.min(10, s)], life: [life * 0.6, life], up: 0.4, color: col }); }
       if (E >= 8) FX.ring(x, gy + 0.05, z, L * 0.5, L * 1.6, { color: '#ff8a3a', life: 0.13, thick: 0.05, ground: true });
-      if (E >= 30) for (let i = 0; i < 5; i++) FX.dust(x + crand(-0.3, 0.3) * L * 0.4, gy + 0.2 + i * 0.4, z + crand(-0.3, 0.3) * L * 0.4, n(2), { speed: 0.3, size: [0.5, 0.9 + 0.1 * Math.min(6, Math.cbrt(E))], up: 1.4 + i * 0.5, life: [Math.min(3, 1.6 + 0.1 * s), 3], color: '#4e424a' });
+      if (E >= 30) for (let i = 0; i < 5; i++) FX.dust(x + crand(-0.3, 0.3) * L * 0.4, gy + 0.2 + i * 0.4, z + crand(-0.3, 0.3) * L * 0.4, n(2), { speed: 0.3, size: [0.5, 0.9 + 0.1 * Math.min(6, Math.cbrt(E))], up: 1.4 + i * 0.5, life: [Math.min(3, 1.6 + 0.1 * s), 3], color: dk });
     }
   },
   update(dt) {

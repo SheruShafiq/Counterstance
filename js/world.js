@@ -318,6 +318,19 @@ const World = {
     for (const R of this.ramps) if (x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1) { const h = this.rampY(R, x, z); if (h <= fromY + 0.6 && h > best) best = h; } // walking uphill steps up onto the slope
     return best;
   },
+  // What a point on the world is made of, as its palette colour ('#rrggbb'), or null where the place doesn't say (2026-11-23: the stuff a
+  // blow throws up and the scar it leaves are the surface's own, whatever it is, the user: "it should have been a destruction system and
+  // not just a patch on top of existing envoirnemnt so that it works independant of what surface the destuction is happening on"). The
+  // nearest built piece to the point (its face, or the ground under it) answers, its material's colour in the place's palette.
+  surfaceAt(x, y, z) {
+    if (typeof TownStructure === 'undefined' || !TownStructure.nodes.length || typeof TownArt === 'undefined') return this.groundColor || null;
+    const cell = TownStructure.grid.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)); if (!cell) return this.groundColor || null;
+    let best = null, bd = 0.6;
+    for (const n of cell) { if (!n.alive) continue; const b = n.b;
+      const d = Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1) * (y > b.y1 ? 0.5 : 1), Math.max(b.z0 - z, 0, z - b.z1)); // (the ground under a blow a little above it counts: half the height)
+      if (d < bd || (d === bd && best && b.y1 > best.b.y1)) { bd = d; best = n; } }
+    return (best && TownArt.colors[best.mat]) || this.groundColor || null;
+  },
   solidAt(x, y, z) {
     for (const b of this.near(z)) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true;
     for (const R of this.ramps) if (x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1 && y < this.rampY(R, x, z) && y > R.base) return true;
