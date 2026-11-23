@@ -413,7 +413,9 @@ const Club = {
     if (B.out && !B.through && this.wallOpen()) { B.through = true; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Now! Run!' }], {}, true); } // (written)
   },
   police(S) {
-    const B = S.po = { t: 0 }; for (const e of Enemies.list) if (e.alive) e.cop = { t: 2 }; Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); // (no SECURITY · ARRIVING · ARMED, EYES · BLUE: the police walk in, their eyes turn; the user cut it, 2026-11-23)
+    const B = S.po = { t: 0 }; for (const e of Enemies.list) if (e.alive) e.cop = { t: 2 };
+    // (a continue at the breakout starts by the bar, your side, facing the glass: it started at the door, the whole club to cross again)
+    if (Campaign.stage === 4 && !Net.guest_) { const P = Player; P.x = this.side() * 4; P.y = World.groundAt(P.x, -24, 2); P.z = -24; P.vx = P.vz = 0; P.yaw = Math.PI; if (typeof Cam !== 'undefined') Cam.yaw = 0; } Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); // (no SECURITY · ARRIVING · ARMED, EYES · BLUE: the police walk in, their eyes turn; the user cut it, 2026-11-23)
     if (!Net.guest_) this.flameDance();
     const m = S.sp && S.sp.mate; if (m) { m.act = null; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'I can\'t... Go!' }], {}, true); } // (written: the other, solo alone, shaking at the bar's end)
     return B;
