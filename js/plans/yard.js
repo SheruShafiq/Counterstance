@@ -25,7 +25,7 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
   const MAP_Z = -1230, R = 1400;
   const rimZ = (x) => -MAP_Z - Math.sqrt(R * R - x * x) ; // (where the glass meets the ground, x along the yard)
   const glassY = (x, z) => Plan.domeY(Math.hypot(x, z + MAP_Z)); // (the glass's height over a point of the yard)
-  const FLOOD = '#e6ecf2', LAMP = '#ffc47a';
+  const FLOOD = '#e6ecf2', LAMP = '#ffc47a', TOWER = '#ffe4bf'; // (a tower's lamps a warm white, the masts' a cool one, the posts' sodium)
 
   Object.assign(Plan, {
     // footline: the dome's foot along the yard's north edge: the ring beam and its service gallery, the lowest glass in panes between
@@ -63,13 +63,26 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
       for (const [x, z] of p.list) {
         const mast = TA.box(x, h / 2, z, 0.5, h, 0.5, 'bands', true, { hp: 20 });
         TA.attached(mast, x, h + 0.2, z, 0.25, 0.25, 0.25, 'red');
-        for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-          const head = TA.attached(mast, x + dx * 0.6, h - 0.6, z + dz * 0.6, 0.7, 0.35, 0.7, 'white');
-          TA.pool(x + dx * 8, 0.05, z + dz * 8, 15, FLOOD, head, 24);
-        }
+        let head = null; for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) head = TA.attached(mast, x + dx * 0.6, h - 0.6, z + dz * 0.6, 0.7, 0.35, 0.7, 'white');
+        // (its four heads' light as one lamp: the yard's general light, some 16 lux at its foot, as a yard's masts give between the work
+        // areas, which their own light towers light; at 70 lux the masts lit the whole yard evenly, a car park, 2026-11-23)
+        TA.lights.push({ x, y: h - 0.8, z, r: 70, color: FLOOD, parent: head, cd: 9000 });
       }
     },
     // posts { list: [[x, z, h]], colour, r }: a lamp on a post, its pool (the square's and the ring's)
+    // towers { list: [[x, z, yaw]] }: mobile light towers, a yard's own: a trailer on its outriggers, a mast run up nine metres, a bar of
+    // four lamps facing yaw; some 160 lux under it, 50 at ten metres (2026-11-23: each station lit where it is played)
+    towers(p, TA) {
+      for (const [x, z, yaw = 0] of p.list) {
+        const fx = Math.sin(yaw), fz = Math.cos(yaw), sx = fz, sz = -fx;
+        const base = TA.box(x, 0.75, z, Math.abs(fx) > 0.5 ? 1.4 : 2.4, 0.9, Math.abs(fx) > 0.5 ? 2.4 : 1.4, 'yellow', true, { hp: 6 });
+        for (const [a, b] of [[1.5, 1], [1.5, -1], [-1.5, 1], [-1.5, -1]]) TA.attached(base, x + sx * a, 0.15, z + sz * a + 0, 0.25, 0.3, 0.25, 'metal'); // (the outriggers' feet)
+        const mast = TA.attached(base, x, 5.4, z, 0.18, 8.4, 0.18, 'metal');
+        const bar = TA.attached(mast, x + fx * 0.15, 9.5, z + fz * 0.15, Math.abs(fx) > 0.5 ? 0.12 : 1.7, 0.12, Math.abs(fx) > 0.5 ? 1.7 : 0.12, 'metal');
+        let head = null; for (const k of [-0.6, -0.2, 0.2, 0.6]) head = TA.attached(bar, x + fx * 0.3 + sx * k, 9.35, z + fz * 0.3 + sz * k, Math.abs(fx) > 0.5 ? 0.14 : 0.34, 0.3, Math.abs(fx) > 0.5 ? 0.34 : 0.14, 'white');
+        TA.lights.push({ x: x + fx * 1.2, y: 9.3, z: z + fz * 1.2, r: 45, color: TOWER, parent: head, cd: 14000 });
+      }
+    },
     posts(p, TA) {
       for (const [x, z, h = 3.2] of p.list) { const post = TA.box(x, h / 2, z, 0.16, h, 0.16, 'metal', true, { hp: 2 }); const head = TA.attached(post, x, h + 0.1, z, 0.4, 0.2, 0.4, 'amber'); TA.pool(x, 0.05, z, p.r || 4, p.colour || LAMP, head, (p.r || 4) * 1.7); }
     },
@@ -195,6 +208,9 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
       { k: 'posts', list: Array.from({ length: 8 }, (_, i) => [-95 + Math.sin(i / 8 * TAU) * 15.5, Math.cos(i / 8 * TAU) * 15.5, 2.6]), r: 5 },
       // the floodlight masts, and the marks painted on everything
       { k: 'flood', list: [[-120, -118], [120, -118], [-120, 118], [120, 118], [0, -60], [80, 10], [-58, 8], [-118, -60], [120, -40], [40, 100], [-30, -100], [60, 55], [-110, 60], [10, -130], [-85, 95]] },
+      // the light towers: each station lit where it is played, facing into it
+      { k: 'towers', list: [[17, 12, -Math.PI / 2], [40, 45, Math.PI], [95, 45, Math.PI], [-33, -62, -Math.PI / 2], [26, -95, Math.PI / 2], [45, -140, -Math.PI / 2], [-4, -31, Math.PI],
+        [-29, 35, Math.PI / 2], [47, -84, Math.PI / 2], [116, -84, -Math.PI / 2], [-59, 76, -Math.PI / 2], [62, 76, Math.PI], [112, 76, Math.PI], [-77, -15, -Math.PI / 4]] },
       // the laydown: containers along the east and west edges, some stacked two high (solid: they climb), crates of panes by the hall
       { k: 'containers', list: [[121, -100, 0, 'z', 2], [121, -86, 1], [121, -72, 2, 'z', 2], [121, -20, 3], [121, -6, 0, 'z', 2], [121, 8, 1], [121, 84, 2, 'z', 2], [121, 98, 3],
         [-121, -110, 1, 'z', 2], [-121, -96, 2], [-121, -40, 3, 'z', 2], [-121, 40, 0], [-121, 54, 1, 'z', 2], [-121, 110, 2], [-50, 120, 3, 'x'], [55, 121, 0, 'x', 2], [80, 121, 2, 'x']] },
