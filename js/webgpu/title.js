@@ -9,7 +9,29 @@ import {
   materialColor, smoothstep, max, abs, pow, exp, step, dot, normalize, length, mix, sin, cos, fract, floor, asin, atan, clamp, varying,
   modelWorldMatrix, screenDPR, pass,
 } from 'three/tsl';
-import { bloom } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/BloomNode.js';
+import BloomNode from '../../vendor/three@0.187.0/examples/jsm/tsl/display/BloomNode.js';
+import { Loop, int, array, add, nodeObject } from 'three/tsl';
+
+// The WebGL title's bloom, exactly: three r170's UnrealBloomPass blurred each of its five levels over 3, 5, 7, 9 and 11 texels with a
+// Gaussian as wide as the kernel (cut at one sigma, then normalised): a broad, nearly flat haze. r187's BloomNode blurs over 6 to 22 texels
+// with sigma a third of that, a tighter glow, and the shrinking Earth lost the soft light it turns into (the user on their Mac, 2026-11-23:
+// "the transition from earth into a shiny ball ... a bit dull"). Same levels, threshold and composite; only the kernel is r170's.
+class GLBloom extends BloomNode {
+  _getSeparableBlurMaterial(sharedContext, k) {
+    const K = k / 2, c = []; for (let i = 0; i < K; i++) c.push(Math.exp(-0.5 * i * i / (K * K))); // (r170: radius k, sigma k)
+    const sum = c[0] + 2 * c.slice(1).reduce((a, b) => a + b, 0), w = c.map((x) => x / sum);
+    const offsets = [], weights = []; for (let i = 1; i < K; i += 2) { const wa = w[i], wb = i + 1 < K ? w[i + 1] : 0; offsets.push((i * wa + (i + 1) * wb) / (wa + wb)); weights.push(wa + wb); } // (pairs of taps as one bilinear fetch)
+    const colorTexture = texture(null), gOff = array(offsets), gW = array(weights), invSize = uniform(new T.Vector2()), direction = uniform(new T.Vector2(0.5, 0.5)), uvNode = uv();
+    const pass1 = Fn(() => {
+      const sumC = colorTexture.sample(uvNode).rgb.mul(w[0]).toVar();
+      Loop({ start: int(0), end: int(offsets.length), type: 'int', condition: '<' }, ({ i }) => { const o = direction.mul(invSize).mul(gOff.element(i)); sumC.addAssign(add(colorTexture.sample(uvNode.add(o)).rgb, colorTexture.sample(uvNode.sub(o)).rgb).mul(gW.element(i))); });
+      return vec4(sumC, 1.0);
+    });
+    const m = new T.NodeMaterial(); m.contextNode = sharedContext; m.fragmentNode = pass1(); m.name = 'Bloom_separable_r170'; m.needsUpdate = true;
+    m.colorTexture = colorTexture; m.direction = direction; m.invSize = invSize; return m;
+  }
+}
+const bloom = (node, strength, radius, threshold) => new GLBloom(nodeObject(node), strength, radius, threshold);
 
 // ── points bigger than a pixel. WebGPU draws a point primitive one pixel wide whatever its size, so a cloud of points is drawn here as
 // one instanced sprite, a quad per point, the points' positions (and colours) read per instance from the geometry they were given.
@@ -19,10 +41,11 @@ const inst = (g, name) => {
   if (!a.isInstancedBufferAttribute) { const b = new T.InstancedBufferAttribute(a.array, a.itemSize); b.usage = a.usage; g.setAttribute(name, b); a = b; }
   return a;
 };
+const clouds = []; // (every cloud made, for a look from the console: WGPU.Title.clouds)
 class Points extends T.Sprite {
   constructor(geo, material) {
     super(material);
-    this.geo = geo; this.built = false; this.frustumCulled = false; // (a cloud's bounds are its geometry's, not a sprite's point)
+    this.geo = geo; this.built = false; this.frustumCulled = false; clouds.push(this); // (a cloud's bounds are its geometry's, not a sprite's point)
     // (a material shared by two clouds, the marker and Pluto's marker: each its own, as each reads its own geometry)
     if (material && material.userData.cloud) this.material = material.clone();
     if (material) this.material.userData.cloud = true;
@@ -31,7 +54,7 @@ class Points extends T.Sprite {
   build() {
     const g = this.geo, m = this.material, pos = inst(g, 'position');
     if (m.cloud) m.cloud(g, (n) => bufferAttribute(inst(g, n)));
-    else { m.positionNode = bufferAttribute(pos); const c = m.userData.vc && inst(g, 'color'); if (c) m.colorNode = materialColor.mul(vec4(bufferAttribute(c), 1)); }
+    else { m.positionNode = bufferAttribute(pos); if (!m.userData.sky) m.sizeNode = float(m.userData.px); /* (WebGL's size in device pixels: the belt, the markers, the climbers; see SIZE below) */ const c = m.userData.vc && inst(g, 'color'); if (c) m.colorNode = materialColor.mul(vec4(bufferAttribute(c), 1)); }
     this.count = pos.count; m.needsUpdate = true; this.built = true;
   }
   // (a geometry given its points after the cloud was made, the town's and the climbers': built at its first draw)
@@ -39,11 +62,17 @@ class Points extends T.Sprite {
   copy(s, rec) { super.copy(s, rec); this.geo = s.geo; this.built = s.built; this.count = s.count; this.frustumCulled = s.frustumCulled; return this; }
 }
 
-// a cloud's own material: what three's PointsMaterial was given, its size in the device pixels the title asks for
+// a cloud's own material: what three's PointsMaterial was given, its size in the device pixels the title asks for. The sky's stars (userData.sky,
+// js/title.js) keep the finer size they first drew at here: on a Retina screen half WebGL's (the user on their Mac, 2026-11-23: "The stars in
+// the bg look arguably a 100 times better, I love it")
 const pointsMaterial = (DPR) => class extends T.PointsNodeMaterial {
-  constructor(p = {}) { const { vertexColors, size = 1, ...rest } = p; super({ ...rest, size: size / DPR }); this.alphaToCoverage = false; this.userData.vc = !!vertexColors; }
+  constructor(p = {}) { const { vertexColors, size = 1, ...rest } = p; super({ ...rest, size: size / DPR }); this.alphaToCoverage = false; this.userData.vc = !!vertexColors; this.userData.px = size; }
 };
 
+// SIZE: a plain cloud (three's PointsMaterial: the belt, the markers, the climbers) is given sizeNode = the device pixels WebGL drew it at,
+// matched frame by frame at 1x and 2x (2026-11-23; with size / DPR they drew half WebGL's on the Mac: the belt's stations lost their bloom
+// and Earth's turn into a point of light went dull). The sky's stars keep the finer size they first drew at. The station lights and the town
+// (their own size nodes below) match WebGL as they are.
 const U = (o) => { const u = {}; for (const [k, v] of Object.entries(o)) u[k] = uniform(v); return u; };
 const additive = (m) => { m.transparent = true; m.blending = T.AdditiveBlending; m.depthWrite = false; return m; };
 const pointDisc = () => smoothstep(0.5, 0.05, length(uv().sub(0.5))); // (gl_PointCoord's soft disc)
@@ -61,7 +90,7 @@ export const TitleGPU = {
     r.init().then(() => { ready = true; }, (e) => console.error('[gpu] the title renderer did not start', e));
     return r;
   },
-  ready: () => ready,
+  ready: () => ready, clouds,
   // the post chain the WebGL title had: the scene in half floats, UnrealBloom's bloom at the same strength, radius and threshold added
   // on, then ACES and sRGB (the renderer's output transform). rp is the scene's pass: rp.scene and rp.camera switch Earth's scene for Pluto's
   post(renderer, scene, cam) {
@@ -124,7 +153,7 @@ export const TitleGPU = {
       const s = dot(q, u.sunL), lit = s.greaterThan(0).or(length(q.sub(u.sunL.mul(s))).greaterThan(u.re)).select(float(1), float(0));
       const vL = varying(lit), vW = varying(fract(sin(dot(vec2(orb.x, orb.z), vec2(91.7, 37.3))).mul(43758.5)));
       m.positionNode = q;
-      m.sizeNode = u.px.mul(sp.y).mul(lit.mul(0.5).add(0.75)).div(screenDPR);
+      m.sizeNode = u.px.mul(sp.y).mul(lit.mul(0.5).add(0.75)).div(screenDPR); // (matched to WebGL's by eye at 1x and 2x)
       const tw = sin(u.t.mul(vW.mul(3).add(1.5)).add(vW.mul(40))).mul(0.3).add(0.7);
       const litC = mix(vec3(1, 0.86, 0.6), vec3(1, 0.95, 0.84), vW).mul(tw.mul(0.45).add(0.55)), dark = vec3(1, 0.6, 0.3).mul(0.3).mul(step(0.35, vW));
       m.colorNode = mix(dark, litC, vL).mul(pointDisc()).mul(u.k).mul(0.8);
@@ -138,7 +167,7 @@ export const TitleGPU = {
     m.cloud = (g, at) => {
       const p = at('position'), c = at('color');
       const w = modelWorldMatrix.mul(vec4(p, 1)).xyz, vA = varying(u.fade.mul(smoothstep(-0.14, 0.02, dot(normalize(w), u.sun)).oneMinus()));
-      m.positionNode = p; m.sizeNode = u.px.div(screenDPR);
+      m.positionNode = p; m.sizeNode = u.px.div(screenDPR); // (matched to WebGL's by eye at 1x and 2x)
       const a = pointDisc().mul(vA);
       m.colorNode = varying(c).mul(a); m.opacityNode = a;
     };

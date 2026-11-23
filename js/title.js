@@ -164,7 +164,7 @@ const plutoTexture = () => plutoTex;
 
 // ═══ scene 1: the system ═══
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 16 / 9, 1e-7, 1e7);
-const sky = buildSky(scene);
+const sky = buildSky(scene); if (GPU) sky.traverse((o) => { if (o.isSprite && o.geo) { o.material.userData.sky = true; o.material.sizeNode = null; o.material.needsUpdate = true; } }); // (WebGPU's finer stars: js/webgpu/title.js)
 const RSUN = 696000 / AU_KM;
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(RSUN, 48, 32), new THREE.MeshBasicMaterial({ color: 0xfff3dc })));
 const sunGlow = sprite(0xffc890, 0.05, 0.9), sunHalo = sprite(0xff9a50, 0.22, 0.12); scene.add(sunGlow, sunHalo);
@@ -650,10 +650,31 @@ updatePlanets(YEAR, 0); frameWide();
 setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;
 
 let last = performance.now();
+// The warm-up on WebGPU: every pipeline the title will draw with made by drawing, a few a frame, before its first real frame (the canvas
+// hidden meanwhile, behind the waiting logo). All at once, as the WebGL title's one warm frame does, it held a launch's GPU for seconds:
+// on the user's Mac the whole browser froze (2026-11-23). First the post chain alone (nothing in the scene shown), then each scene's objects,
+// one material a frame, culling off, the rest hidden; Pluto's scene first, as before. Real draws, never three's compileAsync (it drew the
+// club black on the Mac, 2026-11-22).
+let warmQ = GPU ? null : false; const WARM_PER = 1;
+function warmStep() {
+  if (warmQ === null) {
+    warmQ = []; canvas.style.visibility = 'hidden';
+    for (const [sc, c] of [[scene2, cam2], [scene, cam]]) {
+      const all = [], mats = new Map(); sc.traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.material) { all.push(o); if (!mats.has(o.material)) mats.set(o.material, []); mats.get(o.material).push(o); } });
+      const groups = [...mats.values()]; if (sc === scene2) warmQ.push({ sc, c, all, on: new Set() });
+      for (let i = 0; i < groups.length; i += WARM_PER) warmQ.push({ sc, c, all, on: new Set(groups.slice(i, i + WARM_PER).flat()) });
+    }
+  }
+  const w = warmQ.shift(); if (!w) { warmQ = false; canvas.style.visibility = ''; return false; }
+  const keep = w.all.map((o) => [o, o.visible, o.frustumCulled]); for (const o of w.all) { o.visible = w.on.has(o); o.frustumCulled = false; }
+  try { rp.scene = w.sc; rp.camera = w.c; composer.render(); } finally { for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } rp.scene = scene; rp.camera = cam; }
+  return true;
+}
 const rateTxt = (r) => r < 1 / 31557600 * 1.5 ? 'real time' : r < 1 / 525960 ? `${(r * 525960).toFixed(1)} min/s` : r < 1 / 365.25 ? `${(r * 8766).toFixed(r * 8766 < 10 ? 1 : 0)} h/s` : r < 0.1 ? `${(r * 365.25).toFixed(0)} d/s` : `1 yr / ${(1 / r).toFixed(0)} s`;
 function frame(now) {
   if (!shown || devHold) { running = false; return; }
   if (GPU && !TG.ready()) { last = now; requestAnimationFrame(frame); return; } // (WebGPU starts asynchronously: the title waits on it, its clock still)
+  if (GPU && warmQ !== false && warmStep()) { last = now; requestAnimationFrame(frame); return; } // (its pipelines made a few a frame first: warmStep)
   const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
   if (dive) { diveFrame(dt); composer.render(); Snd.update(dt); requestAnimationFrame(frame); return; }
   let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : flight ? flight.visT : 0) - vis) * Math.min(1, dt * 4); // orbits, trails and labels fade with the distance to Pluto
@@ -716,7 +737,7 @@ function frame(now) {
   ui.rate.textContent = rate ? rateTxt(rate) : 'paused';
   { const d = state === 'fly' ? (flight.dist || 0) : state === 'pull' ? cam.position.distanceTo(P.earth.g.position) : cam.position.length(), name = state === 'fly' ? 'pluto' : state === 'pull' && T < PULL * 0.6 ? 'earth' : 'sol';
     ui.tgt.textContent = `${name} · ${d < 0.01 ? Math.round(d * AU_KM).toLocaleString('en') + ' km' : d.toFixed(d < 10 ? 3 : 1) + ' au'}`; } ui.epoch.textContent = YEAR.toFixed(3);
-  if (warm) { warm = false; rp.scene = scene2; rp.camera = cam2; composer.render(); // and the whole system once from the wide shot, for the same reason
+  if (warm && !GPU) { warm = false; rp.scene = scene2; rp.camera = cam2; composer.render(); // and the whole system once from the wide shot, for the same reason
     const wc = cam.clone(); wc.position.copy(wideLook).addScaledVector(wideDir, WIDE[2]); wc.lookAt(wideLook); wc.updateMatrixWorld(); tailK = 1; updatePlanets(YEAR, 1); rp.scene = scene; rp.camera = wc; composer.render(); rp.camera = cam; tailK = 0; updatePlanets(YEAR, 0); } // (and the trails back to hidden: the warm-up left them at full for the first frame shown)
   if (active === 1) { const cp = cam.position.clone(); world.position.copy(cp).negate(); sky.position.set(0, 0, 0); cam.position.set(0, 0, 0); cam.updateMatrixWorld(); const r0 = performance.now(); composer.render(); if (PROF && performance.now() - r0 > 50) console.log('slow render', Math.round(performance.now() - r0), 'ms at T', T.toFixed(2), 'progs', renderer.info.programs.length); cam.position.copy(cp); world.position.set(0, 0, 0); }
   else composer.render();
