@@ -1,3 +1,5 @@
+import { canvasClasses, ImageData, CanvasGradient, CanvasPattern, CanvasRenderingContext2D } from './canvas.js';
+
 // The browser the game expects, stood in for on the native core: window, document and its elements, events, timers, storage, fetch
 // (files from the game's folder), the keyboard and mouse (from core.pollInput), and stand-ins for what is not here yet (sound, the
 // page's 2D canvases, its text). Nothing here draws a page: the menus and HUD exist for the game to write to, unseen. What the game
@@ -184,40 +186,15 @@ function query(root, sel, first) {
   return out;
 }
 
-// ---- canvases: the game's 2D ones (HUD, labels, textures it paints) are stand-ins; the one WebGL/WebGPU canvas is the core's ----
-class Canvas extends Node {
-  constructor() { super('canvas'); this.width = 300; this.height = 150; }
-  getContext(kind) {
-    if (kind === '2d') { note('canvas 2D'); return this.__2d || (this.__2d = context2d(this)); }
-    note('canvas ' + kind); return null;
-  }
-  toDataURL() { return 'data:,'; }
-  toBlob(cb) { cb && cb(null); }
-  transferControlToOffscreen() { return this; }
-  captureStream() { return anything('MediaStream'); }
-}
-function context2d(canvas) {
-  const c = anything('CanvasRenderingContext2D');
-  c.canvas = canvas;
-  c.measureText = (t) => ({ width: String(t).length * 7, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 });
-  c.getImageData = (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(Math.max(0, w * h * 4)) });
-  c.createImageData = (w, h) => (typeof w === 'object' ? { width: w.width, height: w.height, data: new Uint8ClampedArray(w.width * w.height * 4) } : { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
-  c.getTransform = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
-  c.isPointInPath = () => false;
-  return c;
-}
-G.HTMLCanvasElement = Canvas; G.OffscreenCanvas = class extends Canvas { constructor(w, h) { super(); this.width = w; this.height = h; } };
-G.HTMLElement = G.Element = G.HTMLDivElement = G.HTMLInputElement = G.HTMLButtonElement = G.HTMLImageElement = G.HTMLVideoElement = G.HTMLAudioElement = G.HTMLMediaElement = Node;
+// ---- canvases and images: drawn and decoded by the core (canvas.js over engine/core/src/canvas2d.rs) ----
+const { HTMLCanvasElement, OffscreenCanvas, HTMLImageElement, ImageBitmap, createImageBitmap } = canvasClasses({
+  Node, Event, note,
+  readUrl: (url) => core.readFile(fileOf(url)),
+  later: (fn) => G.setTimeout(fn, 0),
+});
+Object.assign(G, { HTMLCanvasElement, OffscreenCanvas, HTMLImageElement, Image: HTMLImageElement, ImageBitmap, createImageBitmap, ImageData, CanvasGradient, CanvasPattern, CanvasRenderingContext2D });
+G.HTMLElement = G.Element = G.HTMLDivElement = G.HTMLInputElement = G.HTMLButtonElement = G.HTMLVideoElement = G.HTMLAudioElement = G.HTMLMediaElement = Node;
 G.Node = Node; G.Text = Node; G.DocumentFragment = Node;
-
-// ---- images: loaded as nothing (no decoder here yet); onload still comes, with a 1x1 size ----
-G.Image = class extends Node {
-  constructor(w, h) { super('img'); this.width = w || 0; this.height = h || 0; this.complete = false; this.naturalWidth = 0; this.naturalHeight = 0; }
-  set src(v) { this._src = v; note('image (not decoded)'); G.setTimeout(() => { this.complete = true; this.width = this.width || 1; this.height = this.height || 1; this.naturalWidth = this.naturalHeight = 1; this.dispatchEvent(new Event('load')); }, 0); }
-  get src() { return this._src || ''; }
-  decode() { return Promise.resolve(); }
-};
-G.createImageBitmap = (src) => Promise.resolve({ width: src && src.width || 1, height: src && src.height || 1, close() {} });
 
 // ---- the document, made from the game's page: every element with an id is there, empty, for the game to find and fill ----
 class Document extends Node {
@@ -229,7 +206,7 @@ class Document extends Node {
     this.readyState = 'loading'; this.visibilityState = 'visible'; this.hidden = false; this.cookie = ''; this.title = 'Counterstance';
     this.fonts = { load: () => Promise.resolve([]), ready: Promise.resolve(), check: () => true, add() {}, addEventListener() {} };
   }
-  createElement(tag) { tag = String(tag).toLowerCase(); return tag === 'canvas' ? new Canvas() : tag === 'img' ? new G.Image() : new Node(tag); }
+  createElement(tag) { tag = String(tag).toLowerCase(); return tag === 'canvas' ? new HTMLCanvasElement() : tag === 'img' ? new HTMLImageElement() : new Node(tag); }
   createElementNS(ns, tag) { return this.createElement(tag); }
   createTextNode(t) { const n = new Node('#text'); n.nodeType = 3; n._text = String(t); return n; }
   createDocumentFragment() { const f = new Node('#fragment'); f.__fragment = true; return f; }
@@ -363,7 +340,18 @@ G.atob = (s) => { const k = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy
 G.btoa = (s) => { const k = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'; let o = ''; for (let i = 0; i < s.length; i += 3) { const a = s.charCodeAt(i), b = s.charCodeAt(i + 1), c = s.charCodeAt(i + 2); o += k[a >> 2] + k[((a & 3) << 4) | (b >> 4 || 0)] + (i + 1 < s.length ? k[((b & 15) << 2) | (c >> 6 || 0)] : '=') + (i + 2 < s.length ? k[c & 63] : '='); } return o; };
 G.structuredClone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 G.crypto = { getRandomValues: (a) => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 2 ** (a.BYTES_PER_ELEMENT * 8)); return a; }, randomUUID: () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => ((Math.random() * 16) | (c === 'y' ? 8 : 0)).toString(16)), subtle: anything('crypto.subtle') };
-G.Blob = class { constructor(parts = [], o = {}) { this.parts = parts; this.type = o.type || ''; this.size = parts.reduce((n, p) => n + (p.length || p.byteLength || 0), 0); } text() { return Promise.resolve(this.parts.join('')); } arrayBuffer() { return Promise.resolve(new ArrayBuffer(0)); } };
+G.Blob = class {
+  constructor(parts = [], o = {}) {
+    const chunks = parts.map((p) => (p instanceof G.Blob ? p.__bytes : typeof p === 'string' ? new TextEncoder().encode(p) : p instanceof ArrayBuffer ? new Uint8Array(p) : ArrayBuffer.isView(p) ? new Uint8Array(p.buffer, p.byteOffset, p.byteLength) : new TextEncoder().encode(String(p))));
+    const n = chunks.reduce((k, c) => k + c.length, 0), b = new Uint8Array(n); let at = 0;
+    for (const c of chunks) { b.set(c, at); at += c.length; }
+    this.__bytes = b; this.size = n; this.type = o.type || '';
+  }
+  text() { return Promise.resolve(new TextDecoder().decode(this.__bytes)); }
+  arrayBuffer() { return Promise.resolve(this.__bytes.slice().buffer); }
+  bytes() { return Promise.resolve(this.__bytes.slice()); }
+  slice(a = 0, b = this.size, type = '') { const x = new G.Blob([], { type }); x.__bytes = this.__bytes.slice(a, b); x.size = x.__bytes.length; return x; }
+};
 G.File = G.Blob; G.FormData = class { append() {} };
 
 // ---- timers: the core's setTimeout; intervals, animation frames and idle callbacks on top of it ----

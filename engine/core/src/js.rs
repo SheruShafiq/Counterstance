@@ -63,6 +63,8 @@ pub struct Info {
 pub struct Host {
     pub renderer: Rc<RefCell<Renderer>>,
     pub physics: cscore::physics::Physics,
+    /// The page's 2D canvases, its decoded images and its fonts (canvas2d.rs)
+    pub canvases: crate::canvas2d::Canvases,
     pub frame_cb: Option<v8::Global<v8::Function>>,
     timers: Vec<(u32, f64, v8::Global<v8::Function>)>,
     next_timer: u32,
@@ -93,7 +95,7 @@ pub type HostRc = Rc<RefCell<Host>>;
 impl Host {
     pub fn new(renderer: Rc<RefCell<Renderer>>, args: Vec<String>, info: Info) -> HostRc {
         Rc::new(RefCell::new(Host {
-            renderer, physics: cscore::physics::Physics::new(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
+            renderer, physics: cscore::physics::Physics::new(), canvases: crate::canvas2d::Canvases::new(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
             quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None, hdr: String::new(), hdr_request: None, rt: String::new(), rt_request: None,
             light: String::new(), light_request: None,
         }))
@@ -130,13 +132,6 @@ fn f32s(v: v8::Local<v8::Value>) -> Vec<f32> {
     let Ok(view) = v8::Local::<v8::ArrayBufferView>::try_from(v) else { return Vec::new() };
     let mut out = vec![0f32; view.byte_length() / 4];
     view.copy_contents(bytemuck::cast_slice_mut(&mut out));
-    out
-}
-
-fn u8s(v: v8::Local<v8::Value>) -> Vec<u8> {
-    let Ok(view) = v8::Local::<v8::ArrayBufferView>::try_from(v) else { return Vec::new() };
-    let mut out = vec![0u8; view.byte_length()];
-    view.copy_contents(&mut out);
     out
 }
 
@@ -356,6 +351,231 @@ fn submit_lights(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, 
 }
 
 /// A file's bytes as an ArrayBuffer (undefined when it cannot be read), its path relative to where the core was started.
+// ---- the page's 2D canvases, images and fonts (canvas2d.rs; engine/game/dom.js is the 2D context over these) ----
+fn u8s(v: v8::Local<v8::Value>) -> Vec<u8> {
+    if let Ok(view) = v8::Local::<v8::ArrayBufferView>::try_from(v) {
+        let mut out = vec![0u8; view.byte_length()];
+        view.copy_contents(&mut out);
+        return out;
+    }
+    if let Ok(buf) = v8::Local::<v8::ArrayBuffer>::try_from(v) {
+        let n = buf.byte_length();
+        let Some(data) = buf.data() else { return Vec::new() };
+        return unsafe { std::slice::from_raw_parts(data.as_ptr() as *const u8, n) }.to_vec();
+    }
+    Vec::new()
+}
+fn ret_bool(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, b: bool) { rv.set(v8::Boolean::new(scope, b).into()); }
+fn ret_bytes(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, bytes: Vec<u8>) {
+    let store = v8::ArrayBuffer::new_backing_store_from_vec(bytes).make_shared();
+    let buf = v8::ArrayBuffer::with_backing_store(scope, &store);
+    rv.set(buf.into());
+}
+fn ret_f32s(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, v: &[f32]) {
+    let bytes: Vec<u8> = bytemuck::cast_slice(v).to_vec();
+    let n = v.len();
+    let store = v8::ArrayBuffer::new_backing_store_from_vec(bytes).make_shared();
+    let buf = v8::ArrayBuffer::with_backing_store(scope, &store);
+    if let Some(arr) = v8::Float32Array::new(scope, buf, 0, n) { rv.set(arr.into()); }
+}
+fn canvas2d_create(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (w, h) = (num(scope, args.get(0)) as i32, num(scope, args.get(1)) as i32);
+    let id = host(scope).borrow_mut().canvases.create(w, h);
+    ret_u32(scope, &mut rv, id);
+}
+fn canvas2d_resize(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let (w, h) = (num(scope, args.get(1)) as i32, num(scope, args.get(2)) as i32);
+    if let Some(c) = host(scope).borrow_mut().canvases.get(id) { c.resize(w, h); }
+}
+fn canvas2d_drop(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as usize;
+    let h = host(scope);
+    let mut h = h.borrow_mut();
+    if let Some(slot) = h.canvases.list.get_mut(id) { *slot = None; }
+}
+fn canvas2d_set(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let k = num(scope, args.get(1)) as u32;
+    let v = args.get(2);
+    let s = if v.is_string() { Some(str_arg(scope, v)) } else { None };
+    let n = num(scope, v);
+    let value = match &s { Some(s) => crate::canvas2d::Value::Str(s), None => crate::canvas2d::Value::Num(n) };
+    let ok = host(scope).borrow_mut().canvases.get(id).map(|c| c.set(k, value)).unwrap_or(false);
+    ret_bool(scope, &mut rv, ok);
+}
+fn canvas2d_dash(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let d = f32s(args.get(1));
+    let ok = host(scope).borrow_mut().canvases.get(id).map(|c| c.set_dash(&d)).unwrap_or(false);
+    ret_bool(scope, &mut rv, ok);
+}
+// core.canvas2dGradient(id, which (0 fill, 1 stroke), kind (0 linear, 1 radial, 2 conic), coords, offsets, [colours])
+fn canvas2d_gradient(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let (which, kind) = (num(scope, args.get(1)) as u32, num(scope, args.get(2)) as u32);
+    let (coords, offsets) = (f32s(args.get(3)), f32s(args.get(4)));
+    let mut colors = Vec::new();
+    if let Ok(arr) = v8::Local::<v8::Array>::try_from(args.get(5)) {
+        for i in 0..arr.length() {
+            let Some(v) = arr.get_index(scope, i) else { continue };
+            let s = str_arg(scope, v);
+            colors.push(crate::canvas2d::parse_color(&s).unwrap_or(skia_safe::Color4f::new(0.0, 0.0, 0.0, 0.0)));
+        }
+    }
+    let ok = host(scope).borrow_mut().canvases.get(id).map(|c| c.set_gradient(which, kind, &coords, &offsets, &colors)).unwrap_or(false);
+    ret_bool(scope, &mut rv, ok);
+}
+// core.canvas2dPattern(id, which, source kind (0 canvas, 1 image), source id, repeat (0 both, 1 x, 2 y, 3 none))
+fn canvas2d_pattern(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let (which, kind, src, rep) = (num(scope, args.get(1)) as u32, num(scope, args.get(2)) as u32, num(scope, args.get(3)) as u32, num(scope, args.get(4)) as u32);
+    let h = host(scope);
+    let mut h = h.borrow_mut();
+    let img = h.canvases.source(kind, src);
+    let ok = match (img, h.canvases.get(id)) { (Some(img), Some(c)) => c.set_pattern(which, &img, rep), _ => false };
+    drop(h);
+    ret_bool(scope, &mut rv, ok);
+}
+// core.canvas2dOp(id, op, ...numbers): canvas2d.rs op
+fn canvas2d_op(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let o = num(scope, args.get(1)) as u32;
+    let mut a = [0f32; 12];
+    let n = (args.length() - 2).clamp(0, 12) as usize;
+    for i in 0..n { a[i] = num(scope, args.get(i as i32 + 2)) as f32; }
+    if let Some(c) = host(scope).borrow_mut().canvases.get(id) { c.op(o, &a[..n]); }
+}
+// core.canvas2dText(id, fill, text, x, y, maxWidth?)
+fn canvas2d_text(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let fill = args.get(1).boolean_value(scope);
+    let text = str_arg(scope, args.get(2));
+    let (x, y) = (num(scope, args.get(3)) as f32, num(scope, args.get(4)) as f32);
+    let mw = if args.length() > 5 && !args.get(5).is_undefined() { Some(num(scope, args.get(5)) as f32) } else { None };
+    let h = host(scope);
+    let mut h = h.borrow_mut();
+    let crate::canvas2d::Canvases { list, fonts, text: cache, .. } = &mut h.canvases;
+    if let Some(Some(c)) = list.get_mut(id as usize) { c.text(cache, fonts, fill, &text, x, y, mw); }
+}
+fn canvas2d_measure(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let text = str_arg(scope, args.get(1));
+    let m = {
+        let h = host(scope);
+        let mut h = h.borrow_mut();
+        let crate::canvas2d::Canvases { list, fonts, text: cache, .. } = &mut h.canvases;
+        match list.get_mut(id as usize) { Some(Some(c)) => c.measure(cache, fonts, &text), _ => [0.0; 12] }
+    };
+    ret_f32s(scope, &mut rv, &m);
+}
+// core.canvas2dDrawImage(id, source kind, source id, sx, sy, sw, sh, dx, dy, dw, dh)
+fn canvas2d_draw_image(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let (kind, src) = (num(scope, args.get(1)) as u32, num(scope, args.get(2)) as u32);
+    let mut r = [0f32; 8];
+    for (i, v) in r.iter_mut().enumerate() { *v = num(scope, args.get(i as i32 + 3)) as f32; }
+    let h = host(scope);
+    let mut h = h.borrow_mut();
+    let Some(img) = h.canvases.source(kind, src) else { return };
+    if let Some(c) = h.canvases.get(id) { c.draw_image(&img, r); }
+}
+fn canvas2d_get_image_data(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let (x, y, w, hh) = (num(scope, args.get(1)) as i32, num(scope, args.get(2)) as i32, num(scope, args.get(3)) as i32, num(scope, args.get(4)) as i32);
+    let out = host(scope).borrow_mut().canvases.get(id).map(|c| c.get_image_data(x, y, w, hh)).unwrap_or_default();
+    ret_bytes(scope, &mut rv, out);
+}
+// core.canvas2dPutImageData(id, bytes, w, h, dx, dy, dirtyX, dirtyY, dirtyW, dirtyH)
+fn canvas2d_put_image_data(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let data = u8s(args.get(1));
+    let mut n = [0i32; 8];
+    for (i, v) in n.iter_mut().enumerate() { *v = num(scope, args.get(i as i32 + 2)) as i32; }
+    if let Some(c) = host(scope).borrow_mut().canvases.get(id) { c.put_image_data(&data, n[0], n[1], n[2], n[3], [n[4], n[5], n[6], n[7]]); }
+}
+fn canvas2d_transform(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let m = host(scope).borrow_mut().canvases.get(id).map(|c| c.transform()).unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+    ret_f32s(scope, &mut rv, &m);
+}
+// core.canvas2dRead(id) -> its pixels, RGBA unpremultiplied (a texture of it)
+fn canvas2d_read(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let out = host(scope).borrow_mut().canvases.get(id).map(|c| { let (w, h) = (c.w, c.h); c.get_image_data(0, 0, w, h) }).unwrap_or_default();
+    ret_bytes(scope, &mut rv, out);
+}
+fn canvas2d_png(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let out = host(scope).borrow_mut().canvases.get(id).and_then(|c| c.png()).unwrap_or_default();
+    ret_bytes(scope, &mut rv, out);
+}
+// core.colorParse(css) -> the colour as the canvas gives it back, or null
+fn color_parse(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let s = str_arg(scope, args.get(0));
+    match crate::canvas2d::parse_color(&s) {
+        Some(c) => { let t = v8::String::new(scope, &crate::canvas2d::color_string(c)).unwrap(); rv.set(t.into()); }
+        None => rv.set_null(),
+    }
+}
+// core.imageDecode(bytes) -> [id, width, height] or null
+fn image_decode(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let bytes = u8s(args.get(0));
+    let r = host(scope).borrow_mut().canvases.decode(&bytes);
+    match r {
+        Some((id, w, h)) => {
+            let vals: Vec<v8::Local<v8::Value>> = [id as f64, w as f64, h as f64].iter().map(|v| v8::Number::new(scope, *v).into()).collect();
+            let arr = v8::Array::new_with_elements(scope, &vals);
+            rv.set(arr.into());
+        }
+        None => rv.set_null(),
+    }
+}
+fn image_read(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let out = host(scope).borrow().canvases.image_pixels(id).unwrap_or_default();
+    ret_bytes(scope, &mut rv, out);
+}
+fn image_drop(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as usize;
+    let h = host(scope);
+    let mut h = h.borrow_mut();
+    if let Some(slot) = h.canvases.images.get_mut(id) { *slot = None; }
+}
+// core.fontAdd(family, bytes, weights) -> ok: a font file under a family name (a variable font: a face at each weight)
+fn font_add(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let family = str_arg(scope, args.get(0));
+    let bytes = u8s(args.get(1));
+    let weights = f32s(args.get(2));
+    let ok = host(scope).borrow_mut().canvases.fonts.add(&family, &bytes, &weights);
+    ret_bool(scope, &mut rv, ok);
+}
+// core.pageLayers(records): the page's layers over the frame, bottom first, 7 numbers each: kind (0 a canvas), id, x, y, width,
+// height (the output's pixels), opacity. A canvas drawn on since it was last shown is sent to the GPU again.
+fn page_layers(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let rec = f32s(args.get(0));
+    let h = host(scope);
+    let mut hm = h.borrow_mut();
+    let renderer = hm.renderer.clone();
+    let mut r = renderer.borrow_mut();
+    let mut layers = Vec::new();
+    for l in rec.chunks_exact(7) {
+        let (kind, id) = (l[0] as u32, l[1] as u32);
+        if kind != 0 { continue; }
+        let Some(c) = hm.canvases.get(id) else { continue };
+        if c.w <= 0 || c.h <= 0 { continue; }
+        let (w, hh) = (c.w as u32, c.h as u32);
+        let tex = match c.texture {
+            Some(t) if r.texture_size(t) == Some([w, hh]) => { if c.dirty { c.with_pixels(|px| r.update_texture(t, px)); } t }
+            Some(t) => { c.with_pixels(|px| r.resize_texture(t, w, hh, px, true)); t }
+            None => { let Some(t) = c.with_pixels(|px| r.create_texture(w, hh, px, true)) else { continue }; c.texture = Some(t); t }
+        };
+        c.dirty = false;
+        layers.push(cscore::render::Layer { texture: tex, rect: [l[2], l[3], l[4], l[5]], opacity: l[6] });
+    }
+    r.set_layers(layers);
+}
+
 // ---- physics (src/physics.rs; js/physics.js wraps these) ----
 fn ret_u32(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, v: u32) { rv.set(v8::Integer::new_from_unsigned(scope, v).into()); }
 fn physics_create_body(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
@@ -637,6 +857,28 @@ impl Js {
             set_fn(scope, core, "submitLights", submit_lights);
             set_fn(scope, core, "readFile", read_file);
             set_fn(scope, core, "runScript", run_script);
+            set_fn(scope, core, "canvas2dCreate", canvas2d_create);
+            set_fn(scope, core, "canvas2dResize", canvas2d_resize);
+            set_fn(scope, core, "canvas2dDrop", canvas2d_drop);
+            set_fn(scope, core, "canvas2dSet", canvas2d_set);
+            set_fn(scope, core, "canvas2dDash", canvas2d_dash);
+            set_fn(scope, core, "canvas2dGradient", canvas2d_gradient);
+            set_fn(scope, core, "canvas2dPattern", canvas2d_pattern);
+            set_fn(scope, core, "canvas2dOp", canvas2d_op);
+            set_fn(scope, core, "canvas2dText", canvas2d_text);
+            set_fn(scope, core, "canvas2dMeasure", canvas2d_measure);
+            set_fn(scope, core, "canvas2dDrawImage", canvas2d_draw_image);
+            set_fn(scope, core, "canvas2dGetImageData", canvas2d_get_image_data);
+            set_fn(scope, core, "canvas2dPutImageData", canvas2d_put_image_data);
+            set_fn(scope, core, "canvas2dTransform", canvas2d_transform);
+            set_fn(scope, core, "canvas2dRead", canvas2d_read);
+            set_fn(scope, core, "canvas2dPng", canvas2d_png);
+            set_fn(scope, core, "colorParse", color_parse);
+            set_fn(scope, core, "imageDecode", image_decode);
+            set_fn(scope, core, "imageRead", image_read);
+            set_fn(scope, core, "imageDrop", image_drop);
+            set_fn(scope, core, "fontAdd", font_add);
+            set_fn(scope, core, "pageLayers", page_layers);
             set_fn(scope, core, "setEmissiveBounce", set_emissive_bounce);
             set_fn(scope, core, "setFrameCallback", set_frame_callback);
             set_fn(scope, core, "now", now);

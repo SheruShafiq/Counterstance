@@ -26,6 +26,8 @@ winit = "0.30.13"
 gilrs = "0.11.2"
 v8 = "152.2.0"
 pollster = "1.0.3"
+# The page's 2D drawing (its canvases now; its HTML next): Skia, as the browsers draw a 2D canvas, with text shaping and layout
+skia-safe = { version = "0.157.0", features = ["textlayout"] }
 # DLSS through NVIDIA's NGX on Vulkan (cargo build --features dlss; needs DLSS_SDK, VULKAN_SDK and LIBCLANG_PATH, see build.cmd)
 dlss_wgpu = { version = "6.0.0", optional = true }
 uuid = { version = "1", optional = true }

@@ -29,6 +29,19 @@ setRoot(String(arg('root', '.')));
 const html = new TextDecoder().decode(core.readFile('index.html'));
 buildPage(html);
 
+// the page's fonts: the families and weights index.html asks Google Fonts for, from the same files (engine/game/fonts, each under
+// its licence there)
+const FONTS = [
+  ['Anton', 'Anton-Regular.ttf'], ['Michroma', 'Michroma-Regular.ttf'],
+  ['Chivo Mono', 'ChivoMono-wght.ttf', [400, 600]], ['JetBrains Mono', 'JetBrainsMono-wght.ttf', [300, 400, 500, 600, 700]],
+  ['Saira Condensed', 'SairaCondensed-Regular.ttf'], ['Saira Condensed', 'SairaCondensed-Medium.ttf'], ['Saira Condensed', 'SairaCondensed-SemiBold.ttf'], ['Saira Condensed', 'SairaCondensed-Bold.ttf'],
+  ['Rajdhani', 'Rajdhani-Medium.ttf'], ['Rajdhani', 'Rajdhani-SemiBold.ttf'], ['Rajdhani', 'Rajdhani-Bold.ttf'],
+];
+for (const [family, file, weights] of FONTS) {
+  const b = core.readFile('engine/game/fonts/' + file);
+  if (!b || !core.fontAdd(family, b, Float32Array.from(weights || []))) console.error(`[game] the font ${family} (${file}) did not load`);
+}
+
 // index.html's module boot, done here: r170 where the game looks first, then the WebGPU path (js/webgpu/boot.js), then the core in place of
 // its renderer
 Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
@@ -61,6 +74,7 @@ core.setFrameCallback((t) => {
   frames++;
   if (keys.length) { const since = startedAt ? core.now() - startedAt : -1; const on = new Set(keys.filter((k) => since >= k.at && since < k.at + k.len).map((k) => k.code)); for (const k of keys) if (!on.has(k.code)) injected.delete(k.code); for (const c of on) injected.add(c); }
   runFrame(t, canvas);
+  showPage();
   if (started) { hero = hero || game('Player'); if (hero) { if (hero.attack && !wasAttacking) swings++; wasAttacking = !!hero.attack; states.add(hero.state); } }
   if ((place || keys.length) && !started && WGPU.ready && core.now() - t0 > 3000) {
     started = true; startedAt = core.now();
@@ -81,6 +95,15 @@ core.setFrameCallback((t) => {
     lastReport = now; lastFrames = frames;
   }
 });
+
+// The page over the frame: its canvases, as the core's layers. (Until the core lays the page out: the HUD's canvas over the whole
+// window, where the page's style puts it.)
+const hud = document.getElementById('hud');
+function showPage() {
+  const out = [], { width, height } = core.getInfo();
+  if (hud.__ctx && !hud.hidden && hud.isConnected) out.push(0, hud.__ctx.__id, 0, 0, width, height, 1);
+  core.pageLayers(Float32Array.from(out));
+}
 
 // one of the game's top-level names (its scripts' own, not the window's)
 function game(name) { core.runScript(`globalThis.__game = typeof ${name} === 'undefined' ? null : ${name};`, 'game name'); const v = globalThis.__game; delete globalThis.__game; return v; }

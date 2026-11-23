@@ -116,6 +116,14 @@ struct GpuObject {
     uv_rect: [f32; 4],
 }
 
+/// One of the page's layers (render.rs set_layers): a texture, its place in the output in pixels (x, y, width, height), its opacity.
+#[derive(Clone, Copy, Debug)]
+pub struct Layer {
+    pub texture: u32,
+    pub rect: [f32; 4],
+    pub opacity: f32,
+}
+
 /// A skinned mesh: its rest pose and skin weights, its bones' matrices (written each frame it moves), and the compute pass's
 /// bindings that pose it into its mesh's vertex buffer.
 struct Skin {
@@ -346,9 +354,16 @@ pub struct Renderer {
     p_haze_blur: [wgpu::RenderPipeline; 2], // across, then down
     p_tonemap: wgpu::RenderPipeline,
     p_overlay: wgpu::RenderPipeline,
+    /// The page's layers over the finished frame (its canvases, its HTML): a picture each, premultiplied, in their order.
+    p_layer: wgpu::RenderPipeline,
     module: wgpu::ShaderModule,
     l_tonemap: wgpu::PipelineLayout,
     l_overlay: wgpu::PipelineLayout,
+    l_layer: wgpu::PipelineLayout,
+    layer_bgl: wgpu::BindGroupLayout,
+    layer_buf: wgpu::Buffer,
+    layer_bg: wgpu::BindGroup,
+    layers: Vec<Layer>,
     /// [HDR on, paper white in scRGB units (80 nits each), peak over paper white, 0]
     output: [f32; 4],
     meshes: Vec<Mesh>,
@@ -506,6 +521,12 @@ impl Renderer {
         let sampler_repeat = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("repeat"), address_mode_u: wgpu::AddressMode::Repeat, address_mode_v: wgpu::AddressMode::Repeat, mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
         let l_standard = layout(&[Some(&scene_bgl), Some(&shadow_bgl), Some(&mat_bgl)]);
         let l_overlay = layout(&[Some(&scene_bgl), None, Some(&tex_bgl)]);
+        // the page's layers: where each goes and how opaque it is (group 1), its picture (group 2)
+        let layer_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("layers"), entries: &[wgpu::BindGroupLayoutEntry {
+            binding: 0, visibility: wgpu::ShaderStages::VERTEX_FRAGMENT, ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None }, count: None }] });
+        let l_layer = layout(&[Some(&scene_bgl), Some(&layer_bgl), Some(&tex_bgl)]);
+        let layer_buf = Self::storage_buffer(&device, "layers", 32 * 16);
+        let layer_bg = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("layers"), layout: &layer_bgl, entries: &[wgpu::BindGroupEntry { binding: 0, resource: layer_buf.as_entire_binding() }] });
         let l_bloom = layout(&[Some(&scene_bgl), None, None, Some(&tex_bgl)]);
         let l_bloom_first = layout(&[Some(&scene_bgl), None, None, Some(&bloom_first_bgl)]);
         let l_tonemap = layout(&[Some(&scene_bgl), None, None, Some(&tonemap_bgl)]);
@@ -559,7 +580,7 @@ impl Renderer {
             pipeline("haze blur across", &l_bloom, "vs_fullscreen", Some("fs_blur_across"), &[], &[target(HDR_FORMAT)], None, None),
             pipeline("haze blur down", &l_bloom, "vs_fullscreen", Some("fs_blur_down"), &[], &[target(HDR_FORMAT)], None, None),
         ];
-        let (p_tonemap, p_overlay) = Self::output_pipelines(&device, &module, &l_tonemap, &l_overlay, target_format);
+        let (p_tonemap, p_overlay, p_layer) = Self::output_pipelines(&device, &module, &l_tonemap, &l_overlay, &l_layer, target_format);
 
         // skinning: a compute pass of its own
         let skin_module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("skinning"), source: wgpu::ShaderSource::Wgsl(include_str!("skin.wgsl").into()) });
@@ -576,7 +597,7 @@ impl Renderer {
             device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, guides: false, reset: true, frame_index: 0, jitter: [0.0, 0.0],
             frame_buf, objects_buf, objects_cap, materials_buf, materials_cap, lights_buf, lights_cap,
             scene_bgl, tex_bgl, tonemap_bgl, depth_bgl, bloom_first_bgl, scene_bg, shadow_bg, targets, shadow_view, sampler_linear, sampler_bilinear,
-            p_shadow, p_depth, p_standard, p_standard_guides, p_see_through, p_bloom, p_haze, p_haze_blur, p_tonemap, p_overlay, module, l_tonemap, l_overlay, output: [0.0, 1.0, 1.0, 0.0],
+            p_shadow, p_depth, p_standard, p_standard_guides, p_see_through, p_bloom, p_haze, p_haze_blur, p_tonemap, p_overlay, p_layer, module, l_tonemap, l_overlay, l_layer, layer_bgl, layer_buf, layer_bg, layers: Vec::new(), output: [0.0, 1.0, 1.0, 0.0],
             meshes: Vec::new(), materials: Vec::new(), materials_dirty: false, textures: Vec::new(), white: 0,
             header: vec![0.0; HEADER_FLOATS], lights: Vec::new(), uniform: vec![0.0; UNIFORM_FLOATS], objects: Vec::new(), gpu: Vec::new(),
             prev_models: HashMap::new(), next_models: HashMap::new(), prev_view_proj: None, last_cpu_ms: 0.0,
@@ -586,8 +607,8 @@ impl Renderer {
         r
     }
 
-    /// The two pipelines that draw on the surface (tone mapping and overlays), for its format.
-    fn output_pipelines(device: &wgpu::Device, module: &wgpu::ShaderModule, l_tonemap: &wgpu::PipelineLayout, l_overlay: &wgpu::PipelineLayout, format: wgpu::TextureFormat) -> (wgpu::RenderPipeline, wgpu::RenderPipeline) {
+    /// The pipelines that draw on the surface (tone mapping, overlays and the page's layers), for its format.
+    fn output_pipelines(device: &wgpu::Device, module: &wgpu::ShaderModule, l_tonemap: &wgpu::PipelineLayout, l_overlay: &wgpu::PipelineLayout, l_layer: &wgpu::PipelineLayout, format: wgpu::TextureFormat) -> (wgpu::RenderPipeline, wgpu::RenderPipeline, wgpu::RenderPipeline) {
         let vertex_layout = wgpu::VertexBufferLayout { array_stride: 32, step_mode: wgpu::VertexStepMode::Vertex, attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2] };
         let make = |label: &str, layout: &wgpu::PipelineLayout, vs: &str, fs: &str, buffers: &[Option<wgpu::VertexBufferLayout>], blend: Option<wgpu::BlendState>| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -602,15 +623,17 @@ impl Renderer {
                 cache: None,
             })
         };
-        (make("tonemap", l_tonemap, "vs_fullscreen", "fs_tonemap", &[], None), make("overlay", l_overlay, "vs_overlay", "fs_overlay", &[Some(vertex_layout)], Some(wgpu::BlendState::ALPHA_BLENDING)))
+        (make("tonemap", l_tonemap, "vs_fullscreen", "fs_tonemap", &[], None), make("overlay", l_overlay, "vs_overlay", "fs_overlay", &[Some(vertex_layout)], Some(wgpu::BlendState::ALPHA_BLENDING)),
+         make("layer", l_layer, "vs_layer", "fs_layer", &[], Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING)))
     }
 
     /// Draws for a surface of `format`: SDR (tone mapped, sRGB) or, with `hdr = Some((paper_nits, peak_nits))`, HDR in scRGB (linear,
     /// 1.0 = 80 nits): paper white at `paper_nits`, highlights rolling off up to `peak_nits`.
     pub fn set_output(&mut self, format: wgpu::TextureFormat, hdr: Option<(f32, f32)>) {
-        let (t, o) = Self::output_pipelines(&self.device, &self.module, &self.l_tonemap, &self.l_overlay, format);
+        let (t, o, l) = Self::output_pipelines(&self.device, &self.module, &self.l_tonemap, &self.l_overlay, &self.l_layer, format);
         self.p_tonemap = t;
         self.p_overlay = o;
+        self.p_layer = l;
         self.output = match hdr {
             Some((paper, peak)) => [1.0, paper / 80.0, (peak / paper).max(1.0), 0.0],
             None => [0.0, 1.0, 1.0, 0.0],
@@ -932,6 +955,30 @@ impl Renderer {
         self.update_texture(id, data);
         id
     }
+
+    /// A texture given a new size and picture, keeping its id (a canvas the page resized).
+    pub fn resize_texture(&mut self, id: u32, width: u32, height: u32, data: &[u8], srgb: bool) {
+        if id as usize >= self.textures.len() || width == 0 || height == 0 { return; }
+        let format = if srgb { wgpu::TextureFormat::Rgba8UnormSrgb } else { wgpu::TextureFormat::Rgba8Unorm };
+        let tex = tex2d(&self.device, "texture", width, height, format, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
+        let view = tex.create_view(&Default::default());
+        let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("texture"),
+            layout: &self.tex_bgl,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.sampler_linear) },
+            ],
+        });
+        self.textures[id as usize] = Texture { tex, view, bind, width, height };
+        self.update_texture(id, data);
+    }
+
+    pub fn texture_size(&self, id: u32) -> Option<[u32; 2]> { self.textures.get(id as usize).map(|t| [t.width, t.height]) }
+
+    /// The page's layers for the next frames, bottom first: a texture each (premultiplied alpha), where it goes in the output's
+    /// pixels and how opaque it is.
+    pub fn set_layers(&mut self, layers: Vec<Layer>) { self.layers = layers; }
 
     pub fn update_texture(&mut self, id: u32, data: &[u8]) {
         let Some(t) = self.textures.get(id as usize) else { return };
@@ -1405,6 +1452,33 @@ impl Renderer {
                 pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
                 let i = (base + k) as u32;
                 pass.draw_indexed(0..m.index_count, 0, i..i + 1);
+            }
+        }
+        if !self.layers.is_empty() {
+            // the page over everything: its layers' places in the output, as clip space, and their opacity
+            let [w, h] = [self.out_size[0].max(1) as f32, self.out_size[1].max(1) as f32];
+            let data: Vec<f32> = self.layers.iter().flat_map(|l| {
+                let [x, y, lw, lh] = l.rect;
+                [x / w * 2.0 - 1.0, 1.0 - y / h * 2.0, (x + lw) / w * 2.0 - 1.0, 1.0 - (y + lh) / h * 2.0, l.opacity, 0.0, 0.0, 0.0]
+            }).collect();
+            let bytes: &[u8] = bytemuck::cast_slice(&data);
+            if (self.layer_buf.size() as usize) < bytes.len() {
+                self.layer_buf = Self::storage_buffer(&self.device, "layers", bytes.len().next_power_of_two());
+                self.layer_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("layers"), layout: &self.layer_bgl, entries: &[wgpu::BindGroupEntry { binding: 0, resource: self.layer_buf.as_entire_binding() }] });
+            }
+            self.queue.write_buffer(&self.layer_buf, 0, bytes);
+            let mut pass = post.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("page"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.p_layer);
+            pass.set_bind_group(0, &self.scene_bg, &[]);
+            pass.set_bind_group(1, &self.layer_bg, &[]);
+            for (k, l) in self.layers.iter().enumerate() {
+                let Some(t) = self.textures.get(l.texture as usize) else { continue };
+                pass.set_bind_group(2, &t.bind, &[]);
+                pass.draw(0..6, k as u32..k as u32 + 1);
             }
         }
         let slot = self.timer.as_ref().and_then(|t| t.record(&mut post));

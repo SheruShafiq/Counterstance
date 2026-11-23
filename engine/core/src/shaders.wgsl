@@ -554,6 +554,27 @@ fn grade(c_in: vec3f, uv: vec2f) -> vec3f {
 // ---- overlays: unlit quads drawn after tone mapping (the readout) ------------------------------------------------------------
 struct OOut { @builtin(position) clip: vec4f, @location(0) uv: vec2f, @location(1) @interpolate(flat) inst: u32 };
 
+// ---- the page's layers (render.rs set_layers): a picture each, premultiplied, placed in clip space ----
+struct PageLayer { rect: vec4f, opacity: vec4f }; // rect: left, top, right, bottom in clip space
+@group(1) @binding(0) var<storage, read> page_layers: array<PageLayer>;
+
+@vertex fn vs_layer(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> OOut {
+  var corners = array<vec2f, 6>(vec2f(0.0, 0.0), vec2f(1.0, 0.0), vec2f(0.0, 1.0), vec2f(0.0, 1.0), vec2f(1.0, 0.0), vec2f(1.0, 1.0));
+  let c = corners[v];
+  let r = page_layers[i].rect;
+  var o: OOut;
+  o.clip = vec4f(mix(r.x, r.z, c.x), mix(r.y, r.w, c.y), 0.0, 1.0);
+  o.uv = c;
+  o.inst = i;
+  return o;
+}
+
+@fragment fn fs_layer(in: OOut) -> @location(0) vec4f {
+  let c = textureSample(overlay_tex, overlay_sampler, in.uv) * page_layers[in.inst].opacity.x;
+  // on an HDR surface the page sits at paper white, like the desktop's own white
+  return vec4f(c.rgb * select(1.0, frame.output.y, frame.output.x > 0.5), c.a);
+}
+
 @vertex fn vs_overlay(v: VIn, @builtin(instance_index) i: u32) -> OOut {
   var o: OOut;
   o.clip = frame.proj * frame.view * objects[i].model * vec4f(v.pos, 1.0);

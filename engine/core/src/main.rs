@@ -7,6 +7,7 @@
 //! Every argument also reaches the game as core.args.
 
 mod js;
+mod canvas2d;
 
 use cscore::render;
 #[cfg(feature = "dlss")]

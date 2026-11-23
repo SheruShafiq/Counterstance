@@ -120,6 +120,13 @@ export class CoreRenderer {
     const img = tex.image;
     if (!img || !img.width || !img.height) return null;
     if (img.data) return img.data;
+    if (typeof img.__rgba === 'function') { // (the native core's own canvases and images: engine/game/canvas.js)
+      const px = img.__rgba();
+      if (!px || !tex.flipY) return px;
+      const rows = new Uint8Array(px.length), w4 = img.width * 4, h = img.height;
+      for (let y = 0; y < h; y++) rows.set(px.subarray(y * w4, y * w4 + w4), (h - 1 - y) * w4);
+      return rows;
+    }
     if (typeof document === 'undefined') return null;
     const c = this.readCanvas || (this.readCanvas = document.createElement('canvas'));
     c.width = img.width; c.height = img.height;
