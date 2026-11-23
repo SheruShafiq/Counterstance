@@ -27,7 +27,7 @@ const SPARK_PX = 1.4; // a spark or a line is never drawn thinner than this many
 const step = (age) => Math.max(0, age); // (an age as it is: they were held on the films' 24 frames a second, which read as drawn)
 
 export const Effects = {
-  installed: false, lights: [], lit: null, pxK: null,
+  installed: false, lights: [], lit: null, pxK: null, fires: [],
 
   // once, when the renderer starts (before any place is built, so the lights a place compiles with are already there): four lights the
   // effects carry. They stay in the scene for good, dark until an effect needs them (adding a light later recompiles every material)
@@ -89,12 +89,16 @@ export const Effects = {
     const best = [];
     for (const p of FX.list) {
       if (!p.add || p.weld || p.vx !== undefined) continue;
+      if (p.t === T_GROUND_RING && p.r1 < p.r0) continue; // (a ring closing in is a charge gathering: the air drawn in, no light of its own: it was a gold spotlight under the hero)
       const ground = p.t === T_GROUND_RING, big = p.burn || ground || p.t === T_STAR || p.t === T_RING || (p.t === T_GLOW && p.r > 0.08); if (!big) continue;
       const col = typeof p.color === 'string' ? linRGB(p.color) : p.color, peak = Math.max(col[0], col[1], col[2]), a = clamp01(p.life / p.max);
       const rad = p.r0 !== undefined ? lerp(p.r0, p.r1, Ease[p.ease || 'outCubic'](1 - a)) : p.r || 0.3;
-      const w = a * Math.min(3, peak) * Math.min(ground ? 2.2 : 1.4, rad) * (ground ? 0.9 : p.burn ? 0.6 : 1);
+      const w = a * Math.min(3, peak) * Math.min(ground ? 2.2 : 1.4, rad) * (ground ? 0.9 * Math.max(0, 1 - (1 - a) * 3) : p.burn ? 0.6 : 1); // (a shock lights the floor only as it leaves: a flash, not a pool)
       if (best.length < 4 || w > best[3].w) { best.push({ p, w, ground }); best.sort((u, v) => v.w - u.w); if (best.length > 4) best.pop(); }
     }
+    // a fire in the air (the dragon): its head and middle are lights, the strongest there are
+    for (const [hd, md, fa] of this.fires) for (const q of [hd, md]) best.unshift({ p: { x: q[0], y: q[1], z: q[2], color: '#ff7a30' }, w: 2.6 * fa, ground: false });
+    this.fires.length = 0; best.sort((u, v) => v.w - u.w); best.length = Math.min(best.length, 4);
     const L = this.lights;
     for (let i = 0; i < L.length; i++) {
       const l = L[i], b = best[i]; if (!b) { l.intensity = 0; continue; }
@@ -165,12 +169,13 @@ function hotMaterial(E) {
     If(type.greaterThan(9.5), () => { // a flame: a tongue of burning gas licking up, torn by turbulence that rises through it; its light is its heat
       const q = c.mul(2), sd = iSize.y, up = q.y.max(0);
       const n = mx_noise_float(vec3(q.x.mul(2.6), q.y.mul(0.9).sub(time.mul(2.4)), sd)).mul(0.65).add(mx_noise_float(vec3(q.x.mul(6.1), q.y.mul(2.2).sub(time.mul(4.6)), sd.add(9))).mul(0.35)); // (turbulence stretched up: a flame's tears run upward)
-      const d = length(vec2(q.x.mul(float(1.6).add(up.mul(1.8))), q.y.mul(0.62).add(0.32))); // (a tongue: narrow, taller than wide, its base low in the quad)
+      const body = iMisc.y.greaterThan(0.5); // (1: a body of fire, a billow that merges with its neighbours, not a lone tongue)
+      const d = select(body, length(vec2(q.x.mul(float(1.05).add(up.mul(0.5))), q.y.mul(0.85).add(0.1))), length(vec2(q.x.mul(float(1.6).add(up.mul(1.8))), q.y.mul(0.62).add(0.32)))); // (a tongue: narrow, taller than wide, its base low in the quad)
       const dens = clamp(float(1).sub(d).add(n.mul(0.55)).sub(up.mul(0.15)), 0, 1);
       temp.assign(pow(dens, 1.3).mul(iMisc.z)); a.assign(smoothstep(0.02, 0.45, dens));
     }).ElseIf(type.lessThan(0.5), () => { // a glow: light in the air round a point (its core stays a point however wide the glow)
       const k = clamp(float(0.03).div(iSize.x.max(1e-3)), 0.06, 0.6);
-      a.assign(exp(r2.mul(-7)).mul(0.7)); core.assign(exp(r.div(k).pow(2).mul(-2.5)));
+      a.assign(exp(r2.mul(-7)).mul(0.7)); core.assign(exp(r.div(k).pow(2).mul(-2.5)).mul(float(1).sub(iMisc.z))); // (iMisc.z 1: a haze of light, no point in it)
     }).ElseIf(type.lessThan(1.5), () => { // a clash: the flash of the contact, a point white-hot inside a short falloff
       a.assign(exp(r2.mul(-14)).mul(0.55).add(exp(r.mul(-7)).mul(0.08))); core.assign(exp(r2.mul(-160)));
     }).ElseIf(type.lessThan(5.5), () => { // a ring in the air: the air struck, a faint soft band going out (no line of light)
@@ -178,7 +183,7 @@ function hotMaterial(E) {
       a.assign(exp(d.div(th).pow(2).negate()).mul(0.2).mul(float(1).sub(smoothstep(0.94, 1, r))));
     }).ElseIf(type.lessThan(6.5), () => { // a needle: a spark's streak, or a line in the air; soft across, soft at both ends
       const u = st.x, ends = smoothstep(0, 0.14, u).mul(float(1).sub(smoothstep(0.88, 1, u)));
-      const lead = select(iMisc.y.greaterThan(0.5).and(iMisc.y.lessThan(1.5)), u.mul(0.65).add(0.35), float(1)); // (a spark brightest where it is now)
+      const lead = select(iMisc.y.greaterThan(0.5).and(iMisc.y.lessThan(1.5)), u.mul(0.65).add(0.35), select(iMisc.y.greaterThan(2.5), pow(float(1).sub(u), 2.2).mul(1.6), float(1))); // (a spark brightest where it is now; a curtain (3) lit at its foot, fading up)
       a.assign(exp(ay.mul(ay).mul(-4.5)).mul(ends).mul(lead)); core.assign(exp(ay.mul(ay).mul(-24)).mul(ends).mul(lead).mul(iMisc.z));
     }).Else(() => { // an ember: a small hot point
       a.assign(exp(r2.mul(-10)).mul(0.7)); core.assign(exp(r2.mul(-55)));
@@ -187,11 +192,11 @@ function hotMaterial(E) {
   })();
   const col = iCol.rgb, al = iCol.a, peak = max(col.r, max(col.g, col.b)).max(1e-4), hue = col.div(peak);
   const pure = mix(vec3(dot(hue, vec3(0.2126, 0.7152, 0.0722))), hue, 1.2).max(0); // (a light's colour at its own hue, never pastel)
-  const type = iMisc.x, needle = type.greaterThan(5.5).and(type.lessThan(6.5)), spark = needle.and(iMisc.y.greaterThan(0.5)), heat = clamp(iMisc.z, 0, 1);
+  const type = iMisc.x, needle = type.greaterThan(5.5).and(type.lessThan(6.5)), spark = needle.and(iMisc.y.greaterThan(0.5)).and(iMisc.y.lessThan(2.5)), heat = clamp(iMisc.z, 0, 1);
   const bb = vec3(1, mix(0.035, 0.5, pow(heat, 1.3)), mix(0, 0.16, heat.mul(heat))); // (linear: 1000 K to 3000 K)
   const h = select(spark, mix(bb, pure, 0.15), pure), I = select(spark, mix(0.1, 1, heat.mul(heat)), float(1)), keep = select(needle, K.thin, float(1));
   const lit = white.mul(select(spark, float(1.6), peak)).mul(al).mul(keep).mul(I).mul(h.mul(shape.x).mul(HALO).add(mix(h, vec3(1), 0.7).mul(shape.y).mul(HOT)));
-  const t = shape.z.max(0), fire = vec3(1, mix(0.04, 0.72, pow(t, 1.4)), mix(0, 0.38, pow(t, 3))).mul(mix(0.3, 3.2, t.mul(t))); // (a flame's colour and light from its temperature: dull red at its edges, orange, yellow-white in its heart)
+  const t = shape.z.max(0), fire = vec3(1, mix(0.04, 0.72, pow(t, 1.4)), mix(0, 0.38, pow(t, 3))).mul(mix(0.35, 4.5, t.mul(t))); // (a flame's colour and light from its temperature: dull red at its edges, orange, yellow-white in its heart)
   m.colorNode = select(type.greaterThan(9.5), white.mul(al).mul(shape.x).mul(fire), lit);
   m.opacityNode = float(1);
   return m;
@@ -378,13 +383,15 @@ function translate() {
     const n = pts.length; if (n < 3 || a <= 0) return;
     const W = (u) => w * (u < 0.1 ? 0.55 + 4.5 * u : Math.pow(1 - u, 0.6) * 0.92 + 0.08);
     for (let i = 0; i < n - 1; i++) {
-      const A = pts[i], B = pts[i + 1], u = i / (n - 1), wd = W(u), dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], L = Math.hypot(dx, dy, dz), m = Math.max(1, Math.ceil(L / (wd * 0.3)));
+      const A = pts[i], B = pts[i + 1], u = i / (n - 1), wd = W(u), dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], L = Math.hypot(dx, dy, dz), m = Math.max(1, Math.ceil(L / (wd * 0.16)));
       for (let j = 0; j < m; j++) {
         const v = (j + 0.5) / m, h = hash1(i * 13.7 + j), x = A[0] + dx * v, y = A[1] + dy * v, z = A[2] + dz * v, sz = wd * (0.42 + 0.2 * h);
-        FX.now.push({ type: T_FLAME, x, y, z, color: '#ff5a20', alpha: Math.min(1, a * 1.3), sx: sz, sy: i * 5.1 + j * 1.3, dir: null, rot: 0, thick: (0.6 + 0.4 * (1 - u)) * (0.8 + 0.2 * h), add: true });
+        FX.now.push({ type: T_FLAME, x, y, z, color: '#ff5a20', alpha: Math.min(1, a * 0.9), sx: sz * 1.25, sy: i * 5.1 + j * 1.3, dir: null, rot: 1, thick: (0.72 + 0.28 * (1 - u)) * (0.85 + 0.15 * h), add: true });
+        if (j === 0 && i % 2 === 0) FX.now.push({ type: T_GLOW, x, y, z, color: '#ff6a24', alpha: 0.22 * a, sx: wd * 1.6, sy: 0, dir: null, rot: 0, thick: 1, add: true }); // (the light it throws into the air round it)
         if ((i + j) % 3 === 0) FX.now.push({ type: T_SOFT, x, y: y + sz * 1.2, z, color: '#140e10', alpha: 0.2 * a, sx: sz * 1.2, sy: i * 2.3 + j, dir: null, rot: h * 6, thick: 0.35, add: false });
       }
     }
+    Effects.fires.push([pts[0], pts[Math.floor(n / 2)], a]); // (its light on the world: Effects.light)
     const h = pts[0]; FX.now.push({ type: T_FLAME, x: h[0], y: h[1], z: h[2], color: '#ffb040', alpha: a, sx: 0.75 * w, sy: 77, dir: null, rot: 0, thick: 1, add: true }); // the head: the hottest of it
     FX.quad(T_GLOW, h[0], h[1], h[2], '#ffb040', 0.35 * a, 1.2 * w);
     if (Math.random() < 0.6 * a) { const q = pts[Math.floor(Math.random() * n)]; FX.ember(q[0], q[1], q[2], { vy: crand(1, 3), life: crand(0.5, 1.1), color: cpick(['#ff8a2a', '#ffe28a', '#ff6a2a']) }); }
@@ -430,7 +437,12 @@ function reach(qd, k, push, A, N) {
   const gy = World.groundAt(qd.x, qd.z, qd.y + 0.3); if (qd.y - gy > 0.2) return;
   const rad = qd.sx, al = Math.min(1, qd.alpha * 1.4), t = Time.real, M = FX.matter(qd.x, gy, qd.z), dust = M ? M.dust : '#9a9490';
   // the charge's light on the floor at its edge: a soft band some 0.7 m across, falling off both ways (a light's, never a line)
-  push(A, qd.x, gy + 0.02, qd.z, 0, 0, 0, rad + 0.35, 0, qd.color, al * 2.2, T_GROUND_RING, 0, Math.min(0.3, 0.14 / (rad + 0.35)));
+  if (rad >= 2) push(A, qd.x, gy + 0.02, qd.z, 0, 0, 0, rad + 0.35, 0, qd.color, al * 2.2, T_GROUND_RING, 0, Math.min(0.3, 0.14 / (rad + 0.35))); // (a small one, a charge's gauge round the feet or a mark, has no band: on a metre's ring it filled into a glowing disc under the hero)
+  // the light caught in the air over that edge, a curtain rising off the band and fading up it (the dome it was, said as lit dust and air):
+  // soft upright streaks side by side round the edge, each lit most at its foot, breathing a little
+  if (rad >= 2) { const m = Math.max(12, Math.min(72, Math.round(rad * 4))), Hc = Math.min(4.5, 1.4 + rad * 0.22);
+    for (let j = 0; j < m; j++) { const th = (j + 0.5) / m * TAU + t * 0.05, h = hash1(j * 2.7 + k * 5.3), br = 0.75 + 0.25 * Math.sin(t * (1.3 + h) + j);
+      push(A, qd.x + Math.cos(th) * rad, gy + Hc * 0.5, qd.z + Math.sin(th) * rad, 0, 1, 0, Hc, rad * TAU / m * 1.6, qd.color, al * 0.16 * br, T_STREAK, 3, 0); } }
   const n = Math.max(16, Math.min(140, Math.round(rad * 12))), sw = 0.25 / Math.max(1, rad * 0.25); // (a wide one turns slower)
   for (let j = 0; j < n; j++) {
     const h0 = hash1(j * 7.1 + k * 31.7), th = (j + h0) / n * TAU + t * sw, rr = rad * (0.96 + 0.06 * hash1(j * 3.3 + k));
