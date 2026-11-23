@@ -67,6 +67,10 @@ pub struct Host {
     pub canvases: crate::canvas2d::Canvases,
     /// The page's HTML and CSS (page.rs), once core.pageStart made it
     pub page: Option<crate::page::Page>,
+    /// The page's WebGPU (gpu.rs), once it asked for it
+    pub gpu: Option<crate::gpu::Gpu>,
+    /// each WebGPU canvas texture's texture in the renderer (its layer in the page)
+    pub gpu_layers: std::collections::HashMap<u32, u32>,
     /// milliseconds since core.pageInfo last asked: resolving the page, painting it, sending it to the GPU, drawing on canvases
     pub prof: [f64; 4],
     pub canvas_prof: std::collections::HashMap<u32, (u32, f64)>,
@@ -100,7 +104,7 @@ pub type HostRc = Rc<RefCell<Host>>;
 impl Host {
     pub fn new(renderer: Rc<RefCell<Renderer>>, args: Vec<String>, info: Info) -> HostRc {
         Rc::new(RefCell::new(Host {
-            renderer, physics: cscore::physics::Physics::new(), canvases: crate::canvas2d::Canvases::new(), page: None, prof: [0.0; 4], canvas_prof: Default::default(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
+            renderer, physics: cscore::physics::Physics::new(), canvases: crate::canvas2d::Canvases::new(), page: None, gpu: None, gpu_layers: Default::default(), prof: [0.0; 4], canvas_prof: Default::default(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
             quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None, hdr: String::new(), hdr_request: None, rt: String::new(), rt_request: None,
             light: String::new(), light_request: None,
         }))
@@ -666,12 +670,14 @@ fn page_style(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv
     let value = opt_str(scope, args.get(2));
     with_page(scope, |p| p.set_style(id, &name, value.as_deref()));
 }
-// core.pageCanvas(id, canvas id (or -1: the canvas the 3D world shows through), width, height)
+// core.pageCanvas(id, canvas id (or -1: the canvas the 3D world shows through), width, height, kind (2: a WebGPU canvas, its
+// texture id in place of a canvas id))
 fn page_canvas(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
     let Some(id) = node_arg(scope, args.get(0)) else { return };
     let c = num(scope, args.get(1));
     let (w, h) = (num(scope, args.get(2)) as u32, num(scope, args.get(3)) as u32);
-    with_page(scope, |p| p.set_canvas(id, if c < 0.0 { None } else { Some(c as u32) }, w, h));
+    let kind = if args.length() > 4 && num(scope, args.get(4)) == 2.0 { 2 } else if c < 0.0 { 1 } else { 0 };
+    with_page(scope, |p| p.set_canvas(id, kind, c.max(0.0) as u32, w, h));
 }
 fn page_viewport(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
     let (w, h) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u32);
@@ -778,6 +784,9 @@ fn page_draw(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv
                 let (w, h) = page.size;
                 layers.push(cscore::render::Layer { texture: *t, rect: [0.0, 0.0, w as f32, h as f32], uv: [0.0, 0.0, 1.0, 1.0], opacity: 1.0 });
             }
+            crate::page::Seg::Texture { texture, rect, uv, opacity } => {
+                layers.push(cscore::render::Layer { texture: *texture, rect: *rect, uv: *uv, opacity: *opacity });
+            }
             crate::page::Seg::Canvas { id, rect, uv, opacity } => {
                 let Some(c) = canvases.get(*id) else { continue };
                 if c.w <= 0 || c.h <= 0 { continue; }
@@ -798,6 +807,158 @@ fn page_draw(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv
     hm.prof[0] += (t1 - t0).as_secs_f64() * 1000.0;
     hm.prof[1] += (t2 - t1).as_secs_f64() * 1000.0;
     hm.prof[2] += (t3 - t2).as_secs_f64() * 1000.0;
+}
+
+// ---- the page's WebGPU (gpu.rs; engine/game/webgpu.js is navigator.gpu over these) ----
+fn with_gpu<R>(scope: &mut v8::PinScope, f: impl FnOnce(&mut crate::gpu::Gpu) -> R) -> Option<R> {
+    let h = host(scope);
+    let mut h = h.borrow_mut();
+    if h.gpu.is_none() {
+        let r = h.renderer.borrow();
+        let g = crate::gpu::Gpu::new(r.device(), r.queue());
+        drop(r);
+        h.gpu = Some(g);
+    }
+    h.gpu.as_mut().map(f)
+}
+fn ret_id(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, r: Result<u32, String>) {
+    match r { Ok(id) => ret_u32(scope, rv, id), Err(e) => { eprintln!("[gpu] {e}"); rv.set_null(); } }
+}
+fn nums(scope: &mut v8::PinScope, args: &v8::FunctionCallbackArguments, from: i32) -> Vec<f64> { (from..args.length()).map(|i| num(scope, args.get(i))).collect() }
+// core.gpuCreate(kind, descriptor as JSON) -> id
+fn gpu_create(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (kind, json) = (str_arg(scope, args.get(0)), str_arg(scope, args.get(1)));
+    let r = with_gpu(scope, |g| g.create(&kind, &json)).unwrap_or(Err("no GPU".into()));
+    ret_id(scope, &mut rv, r);
+}
+fn gpu_drop(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    with_gpu(scope, |g| g.drop_obj(id));
+}
+fn gpu_pipeline_bgl(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (p, i) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u32);
+    let r = with_gpu(scope, |g| g.pipeline_bgl(p, i)).flatten().ok_or_else(|| "getBindGroupLayout: no such pipeline".to_string());
+    ret_id(scope, &mut rv, r);
+}
+// core.gpuWriteBuffer(buffer, offset, bytes)
+fn gpu_write_buffer(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let (id, off) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u64);
+    let data = u8s(args.get(2));
+    with_gpu(scope, |g| g.write_buffer(id, off, &data));
+}
+// core.gpuWriteTexture(JSON {destination, layout, size}, bytes)
+fn gpu_write_texture(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let json = str_arg(scope, args.get(0));
+    let data = u8s(args.get(1));
+    if let Some(Err(e)) = with_gpu(scope, |g| g.write_texture(&json, &data)) { eprintln!("[gpu] writeTexture: {e}"); }
+}
+// core.gpuEncode(encoder, command, JSON, ...numbers) -> a pass's or command buffer's id, or nothing
+fn gpu_encode(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let enc = num(scope, args.get(0)) as u32;
+    let (cmd, json) = (str_arg(scope, args.get(1)), str_arg(scope, args.get(2)));
+    let n = nums(scope, &args, 3);
+    match with_gpu(scope, |g| g.encode(enc, &cmd, &json, &n)).unwrap_or(Err("no GPU".into())) {
+        Ok(Some(id)) => ret_u32(scope, &mut rv, id),
+        Ok(None) => rv.set_undefined(),
+        Err(e) => { eprintln!("[gpu] {e}"); rv.set_null(); }
+    }
+}
+// core.gpuPass(pass, op, ...numbers): gpu.rs pass
+fn gpu_pass(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let (pass, op) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u32);
+    let n = nums(scope, &args, 2);
+    with_gpu(scope, |g| g.pass(pass, op, &n));
+}
+fn gpu_submit(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let ids = indices(args.get(0));
+    with_gpu(scope, |g| g.submit(&ids));
+}
+// core.gpuMap(buffer, mode, offset, size, request)
+fn gpu_map(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let n = nums(scope, &args, 0);
+    with_gpu(scope, |g| g.map(n[0] as u32, n[1] as u32, n[2] as u64, n[3] as u64, n[4] as u32));
+}
+fn gpu_mapped(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let n = nums(scope, &args, 0);
+    match with_gpu(scope, |g| g.mapped(n[0] as u32, n[1] as u64, n[2] as u64)).flatten() { Some(b) => ret_bytes(scope, &mut rv, b), None => rv.set_null() }
+}
+// core.gpuUnmap(buffer, offset, bytes written while mapped, or null)
+fn gpu_unmap(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let (id, off) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u64);
+    let data = if args.get(2).is_null_or_undefined() { None } else { Some(u8s(args.get(2))) };
+    with_gpu(scope, |g| g.unmap(id, off, data.as_deref()));
+}
+fn gpu_work_done(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let req = num(scope, args.get(0)) as u32;
+    with_gpu(scope, |g| g.work_done(req));
+}
+// core.gpuPoll() -> [request, ok]... finished since the last call
+fn gpu_poll(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let done = { let h = host(scope); let mut h = h.borrow_mut(); match h.gpu.as_mut() { Some(g) => g.poll(), None => Vec::new() } };
+    let f: Vec<f32> = done.iter().flat_map(|(r, ok)| [*r as f32, *ok as u32 as f32]).collect();
+    ret_f32s(scope, &mut rv, &f);
+}
+fn gpu_push_scope(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let f = str_arg(scope, args.get(0));
+    with_gpu(scope, |g| g.push_scope(&f));
+}
+fn gpu_pop_scope(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    match with_gpu(scope, |g| g.pop_scope()).flatten() { Some(e) => { let s = v8::String::new(scope, &e).unwrap(); rv.set(s.into()); } None => rv.set_null() }
+}
+// core.gpuErrors() -> errors nothing was listening for, since the last call
+fn gpu_errors(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let list: Vec<String> = { let h = host(scope); let h = h.borrow(); h.gpu.as_ref().map(|g| std::mem::take(&mut *g.uncaptured.lock().unwrap())).unwrap_or_default() };
+    let vals: Vec<v8::Local<v8::Value>> = list.iter().map(|e| v8::String::new(scope, e).unwrap().into()).collect();
+    let arr = v8::Array::new_with_elements(scope, &vals);
+    rv.set(arr.into());
+}
+// core.gpuInfo() -> JSON: the device's limits and features as WebGPU names them
+fn gpu_info(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let json = with_gpu(scope, |g| {
+        let l = g.device.limits();
+        let f = g.device.features();
+        let mut feats = vec![];
+        for (flag, name) in [(wgpu::Features::FLOAT32_FILTERABLE, "float32-filterable"), (wgpu::Features::DEPTH32FLOAT_STENCIL8, "depth32float-stencil8"), (wgpu::Features::TEXTURE_COMPRESSION_BC, "texture-compression-bc"), (wgpu::Features::RG11B10UFLOAT_RENDERABLE, "rg11b10ufloat-renderable"), (wgpu::Features::INDIRECT_FIRST_INSTANCE, "indirect-first-instance"), (wgpu::Features::DEPTH_CLIP_CONTROL, "depth-clip-control"), (wgpu::Features::BGRA8UNORM_STORAGE, "bgra8unorm-storage")] {
+            if f.contains(flag) { feats.push(format!("\"{name}\"")); }
+        }
+        format!("{{\"features\":[{}],\"limits\":{{\"maxTextureDimension1D\":{},\"maxTextureDimension2D\":{},\"maxTextureDimension3D\":{},\"maxTextureArrayLayers\":{},\"maxBindGroups\":{},\"maxBindingsPerBindGroup\":{},\"maxDynamicUniformBuffersPerPipelineLayout\":{},\"maxDynamicStorageBuffersPerPipelineLayout\":{},\"maxSampledTexturesPerShaderStage\":{},\"maxSamplersPerShaderStage\":{},\"maxStorageBuffersPerShaderStage\":{},\"maxStorageTexturesPerShaderStage\":{},\"maxUniformBuffersPerShaderStage\":{},\"maxUniformBufferBindingSize\":{},\"maxStorageBufferBindingSize\":{},\"minUniformBufferOffsetAlignment\":{},\"minStorageBufferOffsetAlignment\":{},\"maxVertexBuffers\":{},\"maxBufferSize\":{},\"maxVertexAttributes\":{},\"maxVertexBufferArrayStride\":{},\"maxInterStageShaderVariables\":16,\"maxColorAttachments\":{},\"maxColorAttachmentBytesPerSample\":{},\"maxComputeWorkgroupStorageSize\":{},\"maxComputeInvocationsPerWorkgroup\":{},\"maxComputeWorkgroupSizeX\":{},\"maxComputeWorkgroupSizeY\":{},\"maxComputeWorkgroupSizeZ\":{},\"maxComputeWorkgroupsPerDimension\":{}}}}}",
+            feats.join(","), l.max_texture_dimension_1d, l.max_texture_dimension_2d, l.max_texture_dimension_3d, l.max_texture_array_layers, l.max_bind_groups, l.max_bindings_per_bind_group,
+            l.max_dynamic_uniform_buffers_per_pipeline_layout, l.max_dynamic_storage_buffers_per_pipeline_layout, l.max_sampled_textures_per_shader_stage, l.max_samplers_per_shader_stage,
+            l.max_storage_buffers_per_shader_stage, l.max_storage_textures_per_shader_stage, l.max_uniform_buffers_per_shader_stage, l.max_uniform_buffer_binding_size, l.max_storage_buffer_binding_size,
+            l.min_uniform_buffer_offset_alignment, l.min_storage_buffer_offset_alignment, l.max_vertex_buffers, l.max_buffer_size, l.max_vertex_attributes, l.max_vertex_buffer_array_stride,
+            l.max_color_attachments, l.max_color_attachment_bytes_per_sample, l.max_compute_workgroup_storage_size, l.max_compute_invocations_per_workgroup, l.max_compute_workgroup_size_x,
+            l.max_compute_workgroup_size_y, l.max_compute_workgroup_size_z, l.max_compute_workgroups_per_dimension)
+    }).unwrap_or_default();
+    let s = v8::String::new(scope, &json).unwrap();
+    rv.set(s.into());
+}
+// core.gpuCanvasTexture(texture id or 0, width, height, format) -> [texture id, the renderer's texture id]: a canvas's texture
+// (made again at a new size), which the page shows
+fn gpu_canvas_texture(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (old, w, hgt) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u32, num(scope, args.get(2)) as u32);
+    let fmt = str_arg(scope, args.get(3));
+    let format: wgpu::TextureFormat = serde_json::from_str(&format!("\"{fmt}\"")).unwrap_or(wgpu::TextureFormat::Bgra8Unorm);
+    let view_format = format.add_srgb_suffix();
+    let h = host(scope);
+    let mut hm = h.borrow_mut();
+    let renderer = hm.renderer.clone();
+    if hm.gpu.is_none() { let r = renderer.borrow(); let g = crate::gpu::Gpu::new(r.device(), r.queue()); drop(r); hm.gpu = Some(g); }
+    let g = hm.gpu.as_mut().unwrap();
+    let srgb_view = [view_format];
+    let tex = g.device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("page canvas"), size: wgpu::Extent3d { width: w.max(1), height: hgt.max(1), depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1,
+        dimension: wgpu::TextureDimension::D2, format,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+        view_formats: if view_format != format { &srgb_view } else { &[] },
+    });
+    let id = if old > 0 { g.replace_texture(old, tex.clone()); old } else { g.adopt_texture(tex.clone()) };
+    let layer = hm.gpu_layers.get(&id).copied();
+    let layer = renderer.borrow_mut().external_texture(layer, &tex, view_format);
+    hm.gpu_layers.insert(id, layer);
+    drop(hm);
+    let vals: Vec<v8::Local<v8::Value>> = [id as f64, layer as f64].iter().map(|v| v8::Number::new(scope, *v).into()).collect();
+    let arr = v8::Array::new_with_elements(scope, &vals);
+    rv.set(arr.into());
 }
 
 // ---- physics (src/physics.rs; js/physics.js wraps these) ----
@@ -1120,6 +1281,24 @@ impl Js {
             set_fn(scope, core, "pageScrollBy", page_scroll_by);
             set_fn(scope, core, "pageComputed", page_computed);
             set_fn(scope, core, "pageDraw", page_draw);
+            set_fn(scope, core, "gpuCreate", gpu_create);
+            set_fn(scope, core, "gpuDrop", gpu_drop);
+            set_fn(scope, core, "gpuPipelineBgl", gpu_pipeline_bgl);
+            set_fn(scope, core, "gpuWriteBuffer", gpu_write_buffer);
+            set_fn(scope, core, "gpuWriteTexture", gpu_write_texture);
+            set_fn(scope, core, "gpuEncode", gpu_encode);
+            set_fn(scope, core, "gpuPass", gpu_pass);
+            set_fn(scope, core, "gpuSubmit", gpu_submit);
+            set_fn(scope, core, "gpuMap", gpu_map);
+            set_fn(scope, core, "gpuMapped", gpu_mapped);
+            set_fn(scope, core, "gpuUnmap", gpu_unmap);
+            set_fn(scope, core, "gpuWorkDone", gpu_work_done);
+            set_fn(scope, core, "gpuPoll", gpu_poll);
+            set_fn(scope, core, "gpuPushScope", gpu_push_scope);
+            set_fn(scope, core, "gpuPopScope", gpu_pop_scope);
+            set_fn(scope, core, "gpuErrors", gpu_errors);
+            set_fn(scope, core, "gpuInfo", gpu_info);
+            set_fn(scope, core, "gpuCanvasTexture", gpu_canvas_texture);
             set_fn(scope, core, "pageInfo", page_info);
             set_fn(scope, core, "canvasProfile", canvas_profile);
             set_fn(scope, core, "setEmissiveBounce", set_emissive_bounce);

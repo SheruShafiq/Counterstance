@@ -6,7 +6,7 @@
 // --keys=KeyW@5+3,Space@9 holds keys, by the page's codes, at a time after the start (seconds) for a time (default a tenth): play
 // without a person. --start=<place> starts the story at a place once the game is ready (the menus are there for the game but not drawn yet: Enter and
 // the keys it listens for still work). --q= adds to the page's address.
-import { buildPage, runFrame, ready, missing, setRoot, injected, timing } from './dom.js';
+import { buildPage, runFrame, ready, missing, setRoot, injected, timing, pointer } from './dom.js';
 // --mutations: which of the page's nodes change, and how, each few seconds (what makes the page paint again)
 const mutations = new Map();
 if (core.args.includes('--mutations')) for (const k of ['pageAttr', 'pageStyle', 'pageText', 'pageInsert', 'pageRemove', 'pageNew']) {
@@ -63,9 +63,16 @@ canvas.__showFrame(); // (the 3D world, through the page)
 let frames = 0, lastReport = core.now(), lastFrames = 0, started = false;
 const place = arg('start');
 const keys = String(arg('keys', '')).split(',').filter(Boolean).map((k) => { const m = k.match(/^(\w+)@([\d.]+)(?:\+([\d.]+))?$/); return m && { code: m[1], at: +m[2] * 1000, len: (m[3] ? +m[3] : 0.1) * 1000 }; }).filter(Boolean);
+// --clicks=1290x850@6,500x400@8.5: the mouse moved to a point (the window's pixels) and clicked there, at a time after the start
+const clicks = String(arg('clicks', '')).split(',').filter(Boolean).map((c) => { const m = c.match(/^(\d+)x(\d+)@([\d.]+)$/); return m && { x: +m[1], y: +m[2], at: +m[3] * 1000 }; }).filter(Boolean);
 let startedAt = 0, dumped = false, hero = null, states = new Set(), swings = 0, wasAttacking = false;
 core.setFrameCallback((t) => {
   frames++;
+  if (clicks.length) {
+    const since = core.now() - (startedAt || t0);
+    const c = clicks.filter((k) => since >= k.at - 150 && since < k.at + 150).pop();
+    if (c) { pointer.x = c.x; pointer.y = c.y; if (since >= c.at && since < c.at + 80) injected.add('Mouse0'); else injected.delete('Mouse0'); }
+  }
   if (keys.length) { const since = startedAt ? core.now() - startedAt : -1; const on = new Set(keys.filter((k) => since >= k.at && since < k.at + k.len).map((k) => k.code)); for (const k of keys) if (!on.has(k.code)) injected.delete(k.code); for (const c of on) injected.add(c); }
   runFrame(t, canvas);
   if (started) { hero = hero || game('Player'); if (hero) { if (hero.attack && !wasAttacking) swings++; wasAttacking = !!hero.attack; states.add(hero.state); } }
@@ -76,6 +83,8 @@ core.setFrameCallback((t) => {
   }
   const now = core.now();
   if (arg('dump') && startedAt && !dumped && now - startedAt > +arg('dump') * 1000) { dumped = true; dump(); }
+  // --inspect=#logo@12: an element (looked for in shadow trees too) as the core's page has it: its computed style, its box
+  for (const ins of inspects) if (!ins.done && now - t0 > ins.at) { ins.done = true; inspect(ins.sel); }
   if (arg('seconds') && now - t0 > +arg('seconds') * 1000) core.quit();
   if (now - lastReport > +arg('every', 5) * 1000) {
     const s = core.stats(), fps = ((frames - lastFrames) * 1000) / (now - lastReport);
@@ -98,6 +107,20 @@ core.setFrameCallback((t) => {
     lastReport = now; lastFrames = frames;
   }
 });
+
+const inspects = String(arg('inspect', '')).split(',').filter(Boolean).map((x) => { const [sel, at] = x.split('@'); return { sel, at: +at * 1000, done: false }; });
+function inspect(sel) {
+  const found = [];
+  const walk = (n) => { for (const c of n.childNodes) { if (c.nodeType !== 1) continue; if (c.matches(sel)) found.push(c); walk(c); if (c.shadowRoot) walk(c.shadowRoot); } };
+  walk(document);
+  if (!found.length) { console.log(`[inspect] ${sel}: not on the page`); return; }
+  for (const el of found.slice(0, 3)) {
+    const props = ['display', 'visibility', 'opacity', 'color', 'font-family', 'font-size', 'position', 'z-index', 'transform', 'animation-name'];
+    const cs = props.map((p) => `${p}: ${core.pageComputed(el.__p, p)}`).join('; ');
+    const up = []; for (let p = el.parentNode; p && p.nodeType === 1 && up.length < 6; p = p.parentNode) up.push(`${p.localName}${p.id ? '#' + p.id : ''}(${core.pageComputed(p.__p, 'display')}/${core.pageComputed(p.__p, 'visibility')}/${core.pageComputed(p.__p, 'opacity')})`);
+    console.log(`[inspect] ${sel}: <${el.localName}${el.id ? ' id=' + el.id : ''}${el.className ? ' class=' + el.className : ''}> sh ${el.__sh || 0}, box ${Array.from(core.pageRect(el.__p) || []).map(Math.round).join(',')}, text "${el.textContent.slice(0, 40)}"; ${cs}; up: ${up.join(' < ')}`);
+  }
+}
 
 // one of the game's top-level names (its scripts' own, not the window's)
 function game(name) { core.runScript(`globalThis.__game = typeof ${name} === 'undefined' ? null : ${name};`, 'game name'); const v = globalThis.__game; delete globalThis.__game; return v; }

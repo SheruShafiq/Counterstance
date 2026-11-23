@@ -17,7 +17,7 @@ name = "cs-core"
 path = "src/main.rs"
 
 [dependencies]
-wgpu = "30.0.2"
+wgpu = { version = "30.0.2", features = ["serde"] }
 bytemuck = { version = "1.25.2", features = ["derive"] }
 rapier3d = "0.36.1"
 
@@ -34,6 +34,9 @@ blitz-paint = { version = "=0.3.0-beta.4", features = ["custom-widget"] }
 anyrender = "0.14.0"
 peniko = "0.6.1"
 kurbo = "0.13.1"
+# the page's WebGPU (src/gpu.rs): descriptors as JSON in WebGPU's spelling
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 blitz-traits = "=0.3.0-beta.4"
 # DLSS through NVIDIA's NGX on Vulkan (cargo build --features dlss; needs DLSS_SDK, VULKAN_SDK and LIBCLANG_PATH, see build.cmd)
 dlss_wgpu = { version = "6.0.0", optional = true }
@@ -49,3 +52,8 @@ dlss = ["dep:dlss_wgpu", "dep:uuid"]
 
 [profile.release]
 debug = 1
+
+# Blitz's DOM with our fixes (engine/core/vendor/blitz-dom, each marked "cs-core patch"): a fixed box inside a z-indexed
+# panel stacks with the panel, as CSS has it (the title's text was painted under its own canvas)
+[patch.crates-io]
+blitz-dom = { path = "vendor/blitz-dom" }

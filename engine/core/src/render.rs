@@ -976,6 +976,28 @@ impl Renderer {
         self.update_texture(id, data);
     }
 
+    /// A texture the page draws into itself (a canvas's 'webgpu' context), shown in the page's layers: sampled through a view in
+    /// `view_format` (its sRGB twin, so what the page wrote as sRGB is read as light). Replaces `id`'s if given.
+    pub fn external_texture(&mut self, id: Option<u32>, tex: &wgpu::Texture, view_format: wgpu::TextureFormat) -> u32 {
+        let view = tex.create_view(&wgpu::TextureViewDescriptor { format: Some(view_format), ..Default::default() });
+        let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("page canvas"),
+            layout: &self.tex_bgl,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.sampler_linear) },
+            ],
+        });
+        let t = Texture { tex: tex.clone(), view, bind, width: tex.width(), height: tex.height() };
+        match id {
+            Some(i) if (i as usize) < self.textures.len() => { self.textures[i as usize] = t; i }
+            _ => { self.textures.push(t); (self.textures.len() - 1) as u32 }
+        }
+    }
+
+    pub fn device(&self) -> wgpu::Device { self.device.clone() }
+    pub fn queue(&self) -> wgpu::Queue { self.queue.clone() }
+
     pub fn texture_size(&self, id: u32) -> Option<[u32; 2]> { self.textures.get(id as usize).map(|t| [t.width, t.height]) }
 
     /// The page's layers for the next frames, bottom first: a texture each (premultiplied alpha), where it goes in the output's

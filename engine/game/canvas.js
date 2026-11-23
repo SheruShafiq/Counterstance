@@ -227,7 +227,7 @@ function sourceOf(x) {
 const toSize = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.min(n >>> 0, 32767) : d; };
 
 // The element classes, on dom.js's Node. readUrl(url) gives a file's bytes (or undefined); later(fn) runs fn after this task.
-export function canvasClasses({ Node, Event, readUrl, later, note }) {
+export function canvasClasses({ Node, Event, readUrl, later, note, GPUCanvasContext }) {
   class HTMLCanvasElement extends Node {
     constructor() { super('canvas'); this.__w = 300; this.__h = 150; this.__ctx = null; }
     get width() { return this.__w; }
@@ -246,6 +246,7 @@ export function canvasClasses({ Node, Event, readUrl, later, note }) {
         if (!this.__ctx) { const id = core.canvas2dCreate(this.__w, this.__h); this.__ctx = new CanvasRenderingContext2D(this, id); dropCanvas.register(this, id); core.pageCanvas(this.__p, id, this.__w, this.__h); }
         return this.__ctx;
       }
+      if (kind === 'webgpu' && GPUCanvasContext) return this.__gpu || (this.__gpu = new GPUCanvasContext(this));
       note('canvas ' + kind + ' (no context yet)');
       return null;
     }

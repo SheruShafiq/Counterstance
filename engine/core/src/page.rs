@@ -18,8 +18,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-/// The resource id a canvas widget paints with: the canvas's id + 1, or FRAME for the canvas the 3D world shows through.
+/// The resource id a canvas widget paints with: the canvas's id + 1, or FRAME for the canvas the 3D world shows through, or a
+/// texture of the renderer's with GPU set (a canvas the page draws with WebGPU).
 const FRAME: u64 = u64::MAX;
+const GPU: u64 = 1 << 62;
+thread_local! { static DRAWS: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) }; }
 
 // ---- the local web: the game's folder, and Google Fonts from a mirror ------------------------------------------------------------
 
@@ -172,6 +175,8 @@ pub enum Seg {
     Html(usize),
     /// a canvas: its id, where it goes (the window's pixels: x, y, width, height), which part of it (0 to 1), its opacity
     Canvas { id: u32, rect: [f32; 4], uv: [f32; 4], opacity: f32 },
+    /// a canvas drawn with WebGPU: the renderer's texture of it, where it goes, which part, its opacity
+    Texture { texture: u32, rect: [f32; 4], uv: [f32; 4], opacity: f32 },
 }
 
 /// What is pushed while painting: a clip (replayed on a new surface when the page is cut at a canvas) or a layer (no cut inside).
@@ -322,7 +327,7 @@ impl SkiaScene<'_> {
     /// The current surface's canvas
     fn c(&mut self) -> &sk::Canvas { self.surfaces[self.cur].canvas() }
 
-    fn mark(&mut self) { self.drawn[self.cur] = true; }
+    fn mark(&mut self) { self.drawn[self.cur] = true; if std::env::var_os("CORE_PAGE_DEBUG").is_some() { DRAWS.with(|d| d.borrow_mut().push(self.cur)); } }
 
     /// A new surface for what is painted after a canvas cut out of the page, with the clips pushed so far
     fn next_surface(&mut self) {
@@ -361,7 +366,8 @@ impl SkiaScene<'_> {
             c.draw_rect(dst, &p);
             return;
         }
-        let canvas_id = (id - 1) as u32;
+        let gpu = id & GPU != 0 && id != FRAME;
+        let canvas_id = if gpu { (id & !GPU) as u32 } else { (id - 1) as u32 };
         let k = transform.as_coeffs();
         let plain = self.stack.iter().all(|p| matches!(p, Pushed::Clip(..))) && k[1] == 0.0 && k[2] == 0.0 && k[0] > 0.0 && k[3] > 0.0;
         if plain {
@@ -372,10 +378,12 @@ impl SkiaScene<'_> {
             let vis = sk::Rect::new(dev.left.max(clip.left as f32), dev.top.max(clip.top as f32), dev.right.min(clip.right as f32), dev.bottom.min(clip.bottom as f32));
             if vis.width() <= 0.0 || vis.height() <= 0.0 || dev.width() <= 0.0 || dev.height() <= 0.0 { return; }
             let uv = [(vis.left - dev.left) / dev.width(), (vis.top - dev.top) / dev.height(), (vis.right - dev.left) / dev.width(), (vis.bottom - dev.top) / dev.height()];
-            self.segs.push(Seg::Canvas { id: canvas_id, rect: [vis.left, vis.top, vis.width(), vis.height()], uv, opacity: alpha });
+            let rect = [vis.left, vis.top, vis.width(), vis.height()];
+            self.segs.push(if gpu { Seg::Texture { texture: canvas_id, rect, uv, opacity: alpha } } else { Seg::Canvas { id: canvas_id, rect, uv, opacity: alpha } });
             self.next_surface();
             return;
         }
+        if gpu { return; } // (a WebGPU canvas turned or faded with the HTML: not drawn yet)
         self.inline_canvases.push(canvas_id);
         self.mark();
         let canvas = self.surfaces[self.cur].canvas();
@@ -685,11 +693,12 @@ impl Page {
         match value { Some(v) => m.set_style_property(id, name, v), None => m.remove_style_property(id, name) }
     }
 
-    /// A <canvas> element showing a 2D canvas (Some(id)) or the 3D world (None), at the canvas's size.
-    pub fn set_canvas(&mut self, id: NodeId, canvas: Option<u32>, w: u32, h: u32) {
+    /// A <canvas> element showing a 2D canvas (kind 0: canvas id), the 3D world (kind 1), or a WebGPU canvas's texture (kind 2:
+    /// the renderer's texture id), at the canvas's size.
+    pub fn set_canvas(&mut self, id: NodeId, kind: u32, canvas: u32, w: u32, h: u32) {
         if self.doc.get_node(id).is_none() { return; }
         self.touch();
-        let resource = canvas.map(|c| c as u64 + 1).unwrap_or(FRAME);
+        let resource = match kind { 0 => canvas as u64 + 1, 2 => GPU | canvas as u64, _ => FRAME };
         self.doc.mutate().set_custom_widget(id, Box::new(CanvasWidget { resource, size: (w, h) }));
     }
 
@@ -762,6 +771,7 @@ impl Page {
         blitz_paint::paint_scene(&mut scene, &mut self.doc, 1.0, w, h, 0, 0);
         while !scene.stack.is_empty() { scene.pop_layer(); }
         let (segs, drawn, inline) = (scene.segs, scene.drawn, scene.inline_canvases);
+        if std::env::var_os("CORE_PAGE_DEBUG").is_some() { let d = DRAWS.with(|d| std::mem::take(&mut *d.borrow_mut())); let mut c = vec![0; drawn.len()]; for i in d { if i < c.len() { c[i] += 1; } } eprintln!("[page] painted: {:?} draws a surface {:?}", segs, c); }
         for s in self.surfaces.iter_mut() { let c = s.canvas(); c.restore_to_count(1); c.reset_matrix(); }
         self.segs = segs;
         self.drawn = drawn;

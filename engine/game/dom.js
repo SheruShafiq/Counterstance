@@ -1,4 +1,5 @@
 import { canvasClasses, ImageData, CanvasGradient, CanvasPattern, CanvasRenderingContext2D } from './canvas.js';
+import { GPUCanvasContext, installWebGPU, gpuTick } from './webgpu.js';
 
 // The browser the game expects, on the native core: window, document and its elements (each one mirrored into the core's own
 // document, engine/core/src/page.rs, which styles, lays out and draws the page over the frame), events (the keyboard, the mouse on
@@ -117,6 +118,100 @@ function datasetOf(el) {
   });
 }
 
+// ---- shadow trees: the core's document has none, so their styles are kept apart the way polyfills do it. In the core's copy of
+// the page (only there), an element in a shadow tree carries data-sh="N" and its host data-shhost="N"; a shadow tree's stylesheets
+// are rewritten to match only inside it (:host meaning its host), and the document's stylesheets not to match inside any. ----
+let shadows = 0;
+// the top-level pieces of `s` split at `sep` (not inside brackets, parentheses or quotes)
+function splitTop(s, sep) {
+  const out = []; let depth = 0, q = null, last = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '\\') i++; else if (c === q) q = null; continue; }
+    if (c === '"' || c === "'") q = c;
+    else if (c === '(' || c === '[') depth++;
+    else if (c === ')' || c === ']') depth--;
+    else if (depth === 0 && c === sep) { out.push(s.slice(last, i)); last = i + 1; }
+  }
+  out.push(s.slice(last));
+  return out;
+}
+// a selector's compounds and the combinators between them: ['a', ' ', 'b.c', '>', 'd']
+function compounds(sel) {
+  const out = []; let cur = '', depth = 0, q = null;
+  const flush = () => { if (cur.trim()) out.push(cur.trim()); cur = ''; };
+  for (let i = 0; i < sel.length; i++) {
+    const c = sel[i];
+    if (q) { cur += c; if (c === '\\') { cur += sel[++i] || ''; } else if (c === q) q = null; continue; }
+    if (c === '"' || c === "'") { q = c; cur += c; continue; }
+    if (c === '(' || c === '[') depth++;
+    if (c === ')' || c === ']') depth--;
+    if (depth === 0 && (c === '>' || c === '+' || c === '~')) { flush(); out.push(c); continue; }
+    if (depth === 0 && /\s/.test(c)) { if (cur.trim()) { flush(); if (!/^[>+~ ]$/.test(out[out.length - 1] || '')) out.push(' '); } continue; }
+    cur += c;
+  }
+  flush();
+  while (out.length && /^[>+~ ]$/.test(out[out.length - 1])) out.pop();
+  return out;
+}
+// an attribute test added to a compound, before its pseudo-element
+function withAttr(compound, attr) {
+  const m = /(::?(?:before|after|first-line|first-letter|placeholder|selection|marker|backdrop|-webkit-[\w-]+))$/i.exec(compound);
+  return m ? compound.slice(0, m.index) + attr + m[1] : compound + attr;
+}
+function scopeSelector(sel, n) {
+  const parts = compounds(sel), mark = `[data-sh="${n}"]`, host = `[data-shhost="${n}"]`;
+  return parts.map((c) => {
+    if (/^[>+~ ]$/.test(c)) return c === ' ' ? ' ' : ` ${c} `;
+    let m;
+    if ((m = /^:host-context\((.*)\)(.*)$/.exec(c))) return `${m[1]} ${host}${m[2]}`;
+    if ((m = /^:host\((.*)\)(.*)$/.exec(c))) return `${host}${m[1]}${m[2]}`;
+    if (c.startsWith(':host')) return host + c.slice(5);
+    if ((m = /^::slotted\((.*)\)$/.exec(c))) return `${host} > ${m[1]}`;
+    return withAttr(c, mark);
+  }).join('');
+}
+function documentSelector(sel) {
+  const parts = compounds(sel);
+  if (!parts.length) return sel;
+  parts[parts.length - 1] = withAttr(parts[parts.length - 1], ':not([data-sh])');
+  return parts.map((c) => (c === ' ' ? ' ' : /^[>+~]$/.test(c) ? ` ${c} ` : c)).join('');
+}
+// a stylesheet with each rule's selectors passed through f; @media and the like looked into, @keyframes and @font-face kept
+export function rewriteCss(css, f) {
+  css = String(css).replace(/\/\*[\s\S]*?\*\//g, '');
+  let out = '', i = 0;
+  const next = (from, ch) => { let q = null; for (let k = from; k < css.length; k++) { const c = css[k]; if (q) { if (c === '\\') k++; else if (c === q) q = null; continue; } if (c === '"' || c === "'") q = c; else if (c === ch) return k; } return -1; };
+  const close = (open) => { let depth = 0, q = null; for (let k = open; k < css.length; k++) { const c = css[k]; if (q) { if (c === '\\') k++; else if (c === q) q = null; continue; } if (c === '"' || c === "'") q = c; else if (c === '{') depth++; else if (c === '}' && --depth === 0) return k; } return css.length - 1; };
+  while (i < css.length) {
+    const b = next(i, '{'), semi = next(i, ';');
+    if (b < 0) { out += css.slice(i); break; }
+    if (semi >= 0 && semi < b && css.slice(i, semi).trim().startsWith('@')) { out += css.slice(i, semi + 1); i = semi + 1; continue; }
+    const prelude = css.slice(i, b).trim(), end = close(b), body = css.slice(b + 1, end);
+    if (prelude.startsWith('@')) out += /^@(media|supports|layer|container|document)/i.test(prelude) ? `${prelude}{${rewriteCss(body, f)}}` : `${prelude}{${body}}`;
+    else out += splitTop(prelude, ',').map((x) => (x.trim() ? f(x.trim()) : x)).join(', ') + `{${body}}`;
+    i = end + 1;
+  }
+  return out;
+}
+const cssCache = new Map(); // (a stylesheet's text and scope -> as the core's document gets it)
+function styleText(text, n) {
+  const key = n + '\u0001' + text;
+  let v = cssCache.get(key);
+  if (v === undefined) { v = rewriteCss(text, n ? (x) => scopeSelector(x, n) : documentSelector); if (cssCache.size > 512) cssCache.clear(); cssCache.set(key, v); }
+  return v;
+}
+// a node (and what is in it) put into shadow tree n (0: the document): its mark in the core's copy, its stylesheets rewritten
+function enterShadow(node, n) {
+  if ((node.__sh || 0) === n) return;
+  node.__sh = n;
+  if (node.nodeType === 1) {
+    core.pageAttr(node.__p, 'data-sh', n ? String(n) : null);
+    if (node.localName === 'style') for (const t of node.childNodes) if (t.nodeType === 3) core.pageText(t.__p, styleText(t.__data, n));
+  }
+  for (const c of node.childNodes) enterShadow(c, n);
+}
+
 const rectOf = (r) => (r ? { x: r[0], y: r[1], left: r[0], top: r[1], width: r[2], height: r[3], right: r[0] + r[2], bottom: r[1] + r[3] } : { x: 0, y: 0, left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 });
 
 let nodes = 0;
@@ -173,6 +268,10 @@ class Node extends EventTarget {
         core.pageInsert(pp, c.__p, next ? next.__p : null);
       } else core.pageRemove(c.__p);
     }
+    // (its shadow tree: the parent's, or the shadow root's own; a stylesheet's text as that tree's)
+    const n = this.__shadowId || this.__sh || 0;
+    if (c.nodeType === 1 || c.nodeType === 11) enterShadow(c, n);
+    if (this.localName === 'style' && c.nodeType === 3) core.pageText(c.__p, styleText(c.__data, n));
     if (c.tagName === 'SCRIPT' && c.textContent && this.isConnected) core.runScript(c.textContent, c.__name || 'inline script');
     return c;
   }
@@ -204,7 +303,10 @@ class Node extends EventTarget {
   }
   // ---- text ----
   get data() { return this.__data ?? ''; }
-  set data(v) { this.__data = String(v ?? ''); if (this.nodeType === 3) core.pageText(this.__p, this.__data); }
+  set data(v) {
+    this.__data = String(v ?? '');
+    if (this.nodeType === 3) core.pageText(this.__p, this.parentNode && this.parentNode.localName === 'style' ? styleText(this.__data, this.parentNode.__sh || 0) : this.__data);
+  }
   get nodeValue() { return this.nodeType === 3 || this.nodeType === 8 ? this.__data : null; }
   set nodeValue(v) { if (this.nodeType === 3 || this.nodeType === 8) this.data = v; }
   get length() { return (this.__data || '').length; }
@@ -280,7 +382,7 @@ class Node extends EventTarget {
   requestFullscreen() { return Promise.resolve(); }
   setPointerCapture() {} releasePointerCapture() {} hasPointerCapture() { return false; }
   // a shadow root: its children are drawn as the host's (the core's document has no shadow trees yet)
-  attachShadow() { const r = new Node('', 11); r.host = this; r.mode = 'open'; this.shadowRoot = r; return r; }
+  attachShadow() { const r = new Node('', 11); r.host = this; r.mode = 'open'; r.__shadowId = ++shadows; this.shadowRoot = r; core.pageAttr(this.__p, 'data-shhost', String(r.__shadowId)); return r; }
   showModal() { this.open = true; } show() { this.open = true; } close() { this.open = false; }
   play() { return Promise.resolve(); } pause() {} load() {} canPlayType() { return ''; }
   select() {} setSelectionRange() {} checkValidity() { return true; } reportValidity() { return true; }
@@ -335,7 +437,7 @@ function query(root, sel, first) {
 
 // ---- canvases and images: drawn and decoded by the core (canvas.js over engine/core/src/canvas2d.rs) ----
 const { HTMLCanvasElement, OffscreenCanvas, HTMLImageElement, ImageBitmap, createImageBitmap } = canvasClasses({
-  Node, Event, note,
+  Node, Event, note, GPUCanvasContext,
   readUrl: (url) => core.readFile(fileOf(url)),
   later: (fn) => G.setTimeout(fn, 0),
 });
@@ -460,6 +562,7 @@ G.navigator = {
   mediaSession: { setActionHandler() {}, metadata: null }, wakeLock: { request: () => Promise.reject(new Error('no wake lock')) },
   userActivation: { isActive: true, hasBeenActive: true },
 };
+installWebGPU(G.navigator); // (navigator.gpu: WebGPU on the core's device, for a canvas the page draws with three.js itself)
 
 // ---- storage: kept in a file beside the boot, between runs ----
 const STORE = 'storage.json';
@@ -571,6 +674,13 @@ for (const k of ['ResizeObserver', 'MutationObserver', 'IntersectionObserver', '
 G.WebSocket = class extends EventTarget { constructor(u) { super(); note('WebSocket'); this.url = u; this.readyState = 3; G.setTimeout(() => { this.dispatchEvent(new Event('error')); this.dispatchEvent(new Event('close')); }, 0); } send() {} close() {} };
 G.RTCPeerConnection = function () { note('RTCPeerConnection'); return anything('RTCPeerConnection'); };
 G.BroadcastChannel = class { postMessage() {} close() {} addEventListener() {} };
+// MessageChannel: two ports, a message posted on one arriving at the other after this task
+class MessagePort extends EventTarget {
+  postMessage(data) { const other = this.__other; G.setTimeout(() => { const e = new Event('message'); e.data = data; other.dispatchEvent(e); }, 0); }
+  start() {} close() {}
+}
+G.MessageChannel = class { constructor() { this.port1 = new MessagePort(); this.port2 = new MessagePort(); this.port1.__other = this.port2; this.port2.__other = this.port1; } };
+G.MessagePort = MessagePort;
 G.Worker = class extends EventTarget { constructor(u) { super(); note('Worker ' + u); } postMessage() {} terminate() {} };
 G.SharedArrayBuffer = G.SharedArrayBuffer || ArrayBuffer;
 G.caches = { keys: () => Promise.resolve([]), open: () => Promise.reject(new Error('no caches')), delete: () => Promise.resolve(false), match: () => Promise.resolve(undefined) };
@@ -587,6 +697,7 @@ let held = new Set(), buttons = 0, mx = info.width / 2, my = info.height / 2;
 const keyOf = (code) => (/^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : /^Digit\d$/.test(code) ? code.slice(5) : { Space: ' ', Escape: 'Escape', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Control', ControlRight: 'Control', AltLeft: 'Alt', AltRight: 'Alt' }[code] || code);
 function send(target, type, o) { const e = new Event(type, { bubbles: true, cancelable: true, ...o }); e.target = target; target.dispatchEvent(e); if (target !== document && !target.isConnected) document.dispatchEvent(e); if (!e.__stopUp) G.dispatchEvent(e); return e; }
 export const injected = new Set(); // keys held by a script (main.js --keys)
+export const pointer = { x: null, y: null }; // where a script puts the mouse (main.js --clicks)
 let hovered = null;
 const downAt = [null, null, null];
 const chainOf = (n) => { const out = []; while (n) { out.push(n); n = n.parentNode || n.host; } return out; };
@@ -606,6 +717,7 @@ function hoverTo(t, o) {
 export function pumpInput(canvas) {
   const s = core.pollInput();
   for (const k of injected) if (k === 'Mouse0') s.buttons |= 1; else if (k === 'Mouse2') s.buttons |= 2; // (pollInput's bits: left 1, right 2)
+  if (pointer.x !== null) { s.x = pointer.x; s.y = pointer.y; }
   const now = new Set([...s.keys, ...[...injected].filter((k) => !k.startsWith('Mouse'))]), mods = { shiftKey: now.has('ShiftLeft') || now.has('ShiftRight'), ctrlKey: now.has('ControlLeft') || now.has('ControlRight'), altKey: now.has('AltLeft') || now.has('AltRight'), metaKey: false };
   const at = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
   for (const k of now) if (!held.has(k)) send(at, 'keydown', { code: k, key: keyOf(k), repeat: false, ...mods });
@@ -663,6 +775,7 @@ export function runFrame(t, canvas) {
   }
   const t0 = performance.now();
   pumpInput(canvas);
+  gpuTick();
   const t1 = performance.now();
   const cbs = frameCbs; frameCbs = new Map();
   for (const fn of cbs.values()) { try { fn(t); } catch (e) { console.error('[dom] frame callback threw: ' + (e && e.stack || e)); } }
