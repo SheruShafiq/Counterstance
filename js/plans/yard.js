@@ -226,10 +226,12 @@ const Lift = {
   step(P, dt) {
     for (const L of World.lifts) {
       const inCage = Math.hypot(P.x - L.x, P.z - L.z) < L.r && Math.abs(P.y - L.y) < 0.35 && P.state !== 'dead';
-      const hold = (y) => { P.y = y; P.vy = Math.max(0, P.vy * 0); P.onGround = true; const dx = P.x - L.x, dz = P.z - L.z, d = Math.hypot(dx, dz), k = L.r - 0.25; if (d > k) { P.x = L.x + dx / d * k; P.z = L.z + dz / d * k; } };
+      // riding: stood on the cage's floor; kept inside its walls only while it moves (at the top you step out onto the deck: the user,
+      // 2026-11-23, "couldn't exit once I reached the top"); a jump is never held down
+      const hold = (y, walls) => { if (P.vy > 0.5) return; P.y = y; P.vy = 0; P.onGround = true; if (!walls) return; const dx = P.x - L.x, dz = P.z - L.z, d = Math.hypot(dx, dz), k = L.r - 0.25; if (d > k) { P.x = L.x + dx / d * k; P.z = L.z + dz / d * k; } };
       if (L.state === 'down') { if (inCage && P.onGround) { L.wait += dt; if (L.wait > 0.6) { L.state = 'up'; L.v = 0; } } else L.wait = 0; }
-      else if (L.state === 'up') { L.v = Math.min(L.vmax, L.v + 5 * dt, Math.sqrt(Math.max(0.5, 2 * 5 * (L.top - L.y)))); L.y = Math.min(L.top, L.y + L.v * dt); if (inCage) hold(L.y); if (L.y >= L.top) { L.state = 'top'; L.t = 0; } }
-      else if (L.state === 'top') { if (inCage) { hold(L.top); L.t = 0; } else if ((L.t += dt) > 2.5) L.state = 'back'; }
+      else if (L.state === 'up') { L.v = Math.min(L.vmax, L.v + 5 * dt, Math.sqrt(Math.max(0.5, 2 * 5 * (L.top - L.y)))); L.y = Math.min(L.top, L.y + L.v * dt); if (inCage) hold(L.y, true); if (L.y >= L.top) { L.state = 'top'; L.t = 0; } }
+      else if (L.state === 'top') { if (inCage) { hold(L.top, false); L.t = 0; } else if ((L.t += dt) > 2.5) L.state = 'back'; }
       else if (L.state === 'back') { L.y = Math.max(0, L.y - Math.min(L.vmax, 12) * dt); if (L.y <= 0) { L.y = 0; L.state = 'down'; L.wait = 0; } }
       L.mesh.position.y = L.y; L.floor.y1 = L.y; L.floor.y0 = L.y - 0.12;
     }
