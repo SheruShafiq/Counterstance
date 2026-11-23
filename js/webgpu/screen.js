@@ -28,7 +28,7 @@ export const Screen = {
       line: uniform(0), lineY: uniform(0.5), lineCol: uniform(lin('#ffe6b0')),
       cut: uniform(0), cutBlack: uniform(0), pol: uniform(0), cutZ: uniform(5), near: uniform(0.1), far: uniform(1200), tanV: uniform(V2(0.6, 0.35)), upV: uniform(new T.Vector3(0, 1, 0)), ink: uniform(lin('#000000')), paper: uniform(lin('#ffffff')), hue: uniform(lin('#ff8000')),
     };
-    W.miss('js/webgpu/screen.js murk', "the grade's cold shadows (Settings → Grade, 0.2 by default): left out until the user judges it on this light");
+    // (the grade's cold teal shadows, the WebGL post's murk, are not drawn here: the user, 2026-11-23, "Leave it off")
   },
 
   // each frame, after R.render has written its numbers and before the frame is drawn
