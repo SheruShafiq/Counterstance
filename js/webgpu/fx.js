@@ -88,7 +88,7 @@ export const Effects = {
     // its hoop was drawn), weighed by how bright, how big and how fresh
     const best = [];
     for (const p of FX.list) {
-      if (!p.add || p.weld || p.vx !== undefined) continue;
+      if (!p.add || p.weld || (p.vx !== undefined && Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(p.vz) > 0.3)) continue;
       if (p.t === T_GROUND_RING && p.r1 < p.r0) continue; // (a ring closing in is a charge gathering: the air drawn in, no light of its own: it was a gold spotlight under the hero)
       const ground = p.t === T_GROUND_RING, big = p.burn || ground || p.t === T_STAR || p.t === T_RING || (p.t === T_GLOW && p.r > 0.08); if (!big) continue;
       const col = typeof p.color === 'string' ? linRGB(p.color) : p.color, peak = Math.max(col[0], col[1], col[2]), a = clamp01(p.life / p.max);
@@ -307,8 +307,8 @@ function syncFx() {
           const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 5));
           const x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow);
           let dx = x2 - p.x1, dy = y2 - p.y1, dz = z2 - p.z1; const L = Math.hypot(dx, dy, dz) || 0.001; dx /= L; dy /= L; dz /= L;
-          const floor = Math.abs(p.y1 - p.y2) < 0.06 && p.y1 - World.groundAt(p.x1, p.z1, p.y1 + 0.3) < 0.12; // (on the floor: a crack or a scrape, hot where it was struck and cooling)
-          push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L, p.width * (floor ? 0.7 : 0.35 + 0.65 * aS), p.color, floor ? Math.min(1, aS * 1.5) : Math.sqrt(aS), T_STREAK, floor ? 2 : 0, floor ? aS * aS : 0.7 * aS);
+          const floor = Math.abs(p.y1 - p.y2) < 0.06 && p.y1 - World.groundAt(p.x1, p.z1, p.y1 + 0.3) < 0.12, rise = !floor && p.width >= 0.25 && Math.abs(dy) > 0.9 && p.y1 - World.groundAt(p.x1, p.z1, p.y1 + 0.3) < 0.3; // (rise: a wide column of light standing off the ground, the Star's wall: lit at its foot, fading up) // (on the floor: a crack or a scrape, hot where it was struck and cooling)
+          push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L, p.width * (floor ? 0.7 : 0.35 + 0.65 * aS), p.color, floor ? Math.min(1, aS * 1.5) : Math.sqrt(aS) * (p.width >= 0.06 ? 1.6 : 1), T_STREAK, floor ? 2 : rise ? 3 : 0, floor ? aS * aS : rise ? 0 : (p.width >= 0.06 ? 1.2 : 0.7) * aS); // (a Counter's cut, a wide one, burns hotter: the Release's web)
           break;
         }
         { // a spark: a needle along its flight, hot metal cooling (hotMaterial)
@@ -337,7 +337,7 @@ function syncFx() {
         break;
       }
       default: { // a glow: light round a point; one that flies (a clash's dots, a charge's motes) a spark
-        if (p.vx !== undefined && p.add && p.t === T_GLOW) { // one that flies (a clash's dots): a spark, hot metal cooling as it goes
+        if (p.vx !== undefined && p.add && p.t === T_GLOW && Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(p.vz) > 0.3) { // (a glow held still with a zero velocity, the Star's sun, stays a glow) // one that flies (a clash's dots): a spark, hot metal cooling as it goes
           const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, L = Math.max(0.03, sp * 0.035);
           push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.r * 0.5, p.color, Math.min(1, a * 1.6), T_STREAK, 1, a);
         } else push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, p.vx === undefined ? aS : a, p.t, p.rot || 0, 0);
@@ -415,6 +415,11 @@ function translate() {
     if (FX.flashOK()) FX.screenFlash(0.42 * k, color);
     FX.zoomBlur(x, y, z, 0.55 * k); FX.chroma = Math.max(FX.chroma, 1.4 * k);
     FX.star(x, y, z, 0.5 + 0.6 * k, { color, life: 0.14 + 0.08 * k });
+    if (big && mine) { // a Counter, a finisher, the Gigaflare: the world answers too. A shock across the floor from it (its dust wall, grit, the floor's flash), the moment's light over everything round it
+      const gy = World.groundAt(x, z, y + 0.5);
+      if (Number.isFinite(gy) && y - gy < 3) { FX.ring(x, gy + 0.04, z, 0.4, 7, { color, life: 0.7, thick: 0.18, ground: true }); FX.dust(x, gy + 0.05, z, 18, { speed: 7, size: [0.5, 1.1], life: [0.7, 1.4], up: 1.2 }); }
+      FX.glow(x, y, z, 3.2, color, 0.35);
+    }
   };
   FX.impactFrame = function (x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, cut = null, mine = true } = {}) {
     if (mode === 'black') return; // (a black card: the world already dark, the hot thing lit, which the blackout does)
