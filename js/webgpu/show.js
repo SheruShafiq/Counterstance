@@ -51,9 +51,13 @@ export const Show = {
     const THREE = window.THREE, { uniform, vec2, float, positionWorld, sin, mix, smoothstep, length } = window.TSL;
     const U = this.floor = { beat: uniform(0), t: uniform(0), k: uniform(1), A: uniform(new THREE.Color(lk.floor[0])), B: uniform(new THREE.Color(lk.floor[1])), P: uniform(new THREE.Vector2(0, 0)), ring: uniform(new THREE.Color(lk.W)) };
     const w = positionWorld.xz, f = sin(w.x.mul(0.31).add(w.y.mul(0.17)).add(U.t.mul(0.6))).mul(0.5).add(0.5), g = sin(w.y.mul(0.23).sub(w.x.mul(0.11)).sub(U.t.mul(0.45))).mul(0.5).add(0.5);
-    const pulse = float(1).sub(U.beat).pow(3).mul(0.5).add(0.5), d = length(w.sub(U.P)), ring = smoothstep(1.55, 1.2, d).mul(smoothstep(0.95, 1.2, d));
+    const pulse = float(1).sub(U.beat).pow(3).mul(0.5).add(0.5), d = length(w.sub(U.P)), ring = smoothstep(1.7, 1.25, d).mul(smoothstep(0.85, 1.25, d));
     const m = new THREE.MeshStandardNodeMaterial({ color: '#07080b', roughness: 0.16, metalness: 0 });
-    m.emissiveNode = mix(U.A, U.B, f).mul(g.mul(0.8).add(0.2)).mul(pulse).mul(0.9).add(U.ring.mul(ring).mul(2.5)).mul(U.k);
+    // the glass glows pale (the lightest thing in the room, as the club's design has it, js/clublights.js: its dancers dark shapes on it),
+    // the show's two colours moving through it on the beat; the ring under you soft (2026-11-23: at 2.5 x white it was a hard white disc,
+    // and the floor a dark purple the people were lost against)
+    const pale = new THREE.Color('#aeb6cf');
+    m.emissiveNode = mix(window.TSL.vec3(pale.r, pale.g, pale.b).mul(0.55), mix(U.A, U.B, f).mul(0.45), g.mul(0.5).add(0.15)).mul(pulse.mul(0.4).add(0.6)).add(U.ring.mul(ring).mul(0.45)).mul(U.k);
     return m;
   },
   // an LED wall: its pixels in rows and columns, round, between them dark; an equaliser rising on each beat, or rings going out from the

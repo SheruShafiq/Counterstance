@@ -148,10 +148,10 @@ export const CrowdGPU = {
     m.positionNode = N.posNode;
     m.colorNode = mix(mix(D.xyz, E.xyz, skin), vec3(0.02), bead);
     m.emissiveNode = vec3(1, 0.42, 0.1).mul(E.w).mul(bead).mul(Light.whiteNode()).mul(4); // (the implant's small amber light: it glows, past white)
-    // (the ink's law, as the cast's own: near-black shapes, colour only in small lights. A body's lit colour rolls off toward a tenth of the
-    // camera's white, so under a spot it stays a shape; the implant's light alone goes past it. Lit as it was, the crowd under the club's
+    // (the ink's law, as the cast's own: near-black shapes, colour only in small lights. A body's lit colour rolls off toward a thirtieth of
+    // the camera's white, so under a spot it stays a shape; the implant's light alone goes past it. Lit as it was, the crowd under the club's
     // spots read as shop dummies, the user, 2026-11-23)
-    { const { output, vec4, Fn } = TSL, L = Light.whiteNode().mul(0.1);
+    { const { output, vec4, Fn } = TSL, L = Light.whiteNode().mul(0.03);
       m.outputNode = Fn(() => { const c = output.rgb, ink = c.div(c.div(L).add(1)); return vec4(mix(ink, c, bead), output.a); })(); }
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.crowd = true;
     for (const old of C.meshes) { if (old.parent) old.parent.remove(old); old.dispose(); }

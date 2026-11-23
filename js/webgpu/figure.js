@@ -57,8 +57,11 @@ export class FigureMaterial extends T.MeshStandardNodeMaterial {
     glow = glow.add(bodyMarks(this, U, r, band, lit, white, fs));
     this.emissiveNode = glow;
     this.opacityNode = r('uAlpha', 'float', float(1));
+    // the ink's law where the place asks for it (Light.inkNode: the club): the light on the body rolled off toward a thirtieth of the camera's
+    // white, its own glow (rim, flash, hit, marks) kept whole
+    if (this.kind === 'ink' || this.kind === 'shade') { const L = white.mul(0.03), on = output.rgb.sub(glow).max(0); this.inkOut = vec4(mix(output.rgb, on.div(on.div(L).add(1)).add(glow), Light.inkNode()), output.a); }
     // the impact frames: the figure as one flat colour, nothing else (render.js)
-    let out = output;
+    let out = this.inkOut || output;
     if (U.uFlat) out = select(r('uFlat', 'float', float(0)).greaterThan(0.5), vec4(r('uFlatColor', 'color', vec3(0)), 1), out);
     if (out !== output) this.outputNode = out;
   }

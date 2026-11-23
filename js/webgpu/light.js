@@ -50,7 +50,7 @@ export const Light = {
     // air: how thick the place's haze is (0: clear air; a club's haze machine, about 0.08), airH: how high it fills; airGlow: how much
     // of the room's average light the haze shows everywhere (the rest of its light is where beams pass)
     default: { indoor: false, ev: 1.5, ambient: 0.3, spotLux: 60, washLux: 4, glowLux: 6, signLux: 1.5, stripCd: 4, haze: 0.08, air: 0, airGlow: 0.12, shadows: 4, probe: [0, 2.5, 0], probeK: 1, surface: {} },
-    club: { indoor: true, ev: 2.3, ambient: 0.5, spotLux: 170, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.075, airGlow: 0.045, airH: 14, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
+    club: { indoor: true, ev: 2.3, figInk: 1, ambient: 0.5, spotLux: 170, washLux: 2, glowLux: 8, signLux: 2, stripCd: 2, haze: 0.02, air: 0.075, airGlow: 0.045, airH: 14, shadows: 6, probe: [0, 2.2, -3], probeK: 0.45, surface: { pave: [0.22, 0], stone: [0.3, 0] } },
     // Pluto's daylight under the town's glass (the design, call 2: the wedding night falls in Pluto's day): a black sky, the Sun a
     // dazzling point low in the south-west, about 80 lux at Pluto's distance, ~55 through the domes' vacuum-gap glazing; faint, sharp
     // shadows. sun: [lux, its bearing in the place's frame (x, z toward it), its elevation in degrees]. The places' frames differ (the
@@ -63,6 +63,10 @@ export const Light = {
   ev: 2, env: null, lights: [], HAZE_LAYER: Air.LAYER,
   // what reads as white to the camera (1.2 x 2^EV nits), for materials that give off light in the camera's terms (figure.js)
   whiteNode() { return this.white || (this.white = window.TSL.uniform(1.2 * 2 ** this.ev)); },
+  // how much a place holds its figures to the ink's law (js/cast.js: near-black shapes, colour only in small lights): 0 lit as they are,
+  // 1 the light on their bodies rolled off to a thirtieth of white, their rims and glows whole (figure.js). The club's 1: under its spots its
+  // people came out as pale shop dummies, where the old renderer's are black shapes with a rim (the user, 2026-11-23)
+  inkNode() { return this.ink || (this.ink = window.TSL.uniform(0)); },
   // the place's light probe, one target for the life of the game, so a material can point at it before the first place is lit
   envTexture() {
     const THREE = window.THREE;
@@ -72,7 +76,7 @@ export const Light = {
 
   place(TA, L, W) {
     const THREE = window.THREE, G = TA.G, env = this.env = { ...this.ENV.default, ...(this.ENV[L.id] || {}) };
-    this.ev = env.ev; this.lights = []; this.shadowed = []; this.turn = 0; this.probeDue = true; if (R.scene) R.scene.environment = null;
+    this.ev = env.ev; this.inkNode().value = env.figInk || 0; this.lights = []; this.shadowed = []; this.turn = 0; this.probeDue = true; if (R.scene) R.scene.environment = null;
     const lk = this.look = look(); NEON.rose = lk.A; NEON.blue = lk.B; NEON.white = lk.W; this.k = -1; this.heads = [];
     // surfaces
     const swap = new Map();
