@@ -45,7 +45,7 @@ const Breakables = {
     if (World.layout === 'arena') for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + rnd() * 0.3, r = 8 + rnd() * 12; spots.push([Math.cos(a) * r, Math.sin(a) * r]); }
     else if (World.layout && World.layout.kind === 'playground') for (const st of World.layout.stations) for (let i = 0; i < 7; i++) { const a = rnd() * TAU, r = 5 + rnd() * 8; spots.push([st.x + Math.cos(a) * r, st.z + Math.sin(a) * r, st.y]); }
     else for (const l of World.lanterns || []) for (let i = 0; i < 2; i++) { const a = rnd() * TAU, p = l.position; spots.push([p.x + Math.cos(a) * 2.5, p.z + Math.sin(a) * 2.5, p.y]); }
-    const kinds = ['crate', 'crate', 'pot', 'pot', 'vent', 'tiles', 'pillar'];
+    const kinds = (World.layout && World.layout.props && World.layout.props.kinds) || ['crate', 'crate', 'pot', 'pot', 'vent', 'tiles', 'pillar']; // (a place may name its own: the Riggers' Yard's, js/plans/yard.js)
     for (const [x, z, y0] of spots) {
       const kind = kinds[Math.floor(rnd() * kinds.length)], K = BREAK_KINDS[kind];
       const gy = World.groundAt(x, z, (y0 ?? 0) + 3); if (!Number.isFinite(gy)) continue;
@@ -55,7 +55,7 @@ const Breakables = {
     }
   },
   add(kind, x, y, z, yaw = 0) {
-    const K = BREAK_KINDS[kind], [w, h, d] = K.s, g = new THREE.Group(), c = (i) => this.mat(K.col[i]);
+    const K = BREAK_KINDS[kind], [w, h, d] = K.s, g = new THREE.Group(), own = World.layout && World.layout.props && World.layout.props.col && World.layout.props.col[kind], c = (i) => this.mat((own || K.col)[i]); // (and their colours)
     if (kind === 'crate') { g.add(this.box(w, h, d, c(0), 0, h / 2, 0)); for (const sx of [-1, 1]) g.add(this.box(0.08, h * 1.02, d * 1.02, c(2), sx * w * 0.42, h / 2, 0)); g.add(this.box(w * 1.02, 0.08, d * 1.02, c(1), 0, h * 0.5, 0)); }
     if (kind === 'pot') { const m = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.32, h, 10), c(0)); m.position.y = h / 2; g.add(m); const s = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.4, w * 0.4, 0.05, 10), c(2)); s.position.y = h - 0.03; g.add(s); }
     if (kind === 'vent') { const m = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.35, w * 0.35, h, 10), c(1)); m.position.y = h / 2; g.add(m); const cap = new THREE.Mesh(new THREE.ConeGeometry(w * 0.55, 0.3, 10), c(0)); cap.position.y = h + 0.12; g.add(cap); }

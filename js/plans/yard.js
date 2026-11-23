@@ -10,7 +10,11 @@
 // the town map's (0, -1230): the foot line of the glass runs along z ≈ -170, 1400 m from the Heart.
 'use strict';
 
-if (PLANNED_PLACES) Object.assign(PLAYGROUND, { id: 'yard', size: [256, 256], planned: true });
+if (PLANNED_PLACES) Object.assign(PLAYGROUND, { id: 'yard', size: [256, 256], planned: true,
+  // the things lying about each station to knock over and break (Breakables): a crew's gear, not the old rooftop's pots and roof tiles.
+  // Equipment cases in the crews' teal and safety yellow, gas bottles (white, a grey collar), concrete ballast blocks, stacked panes
+  props: { kinds: ['crate', 'crate', 'vent', 'vent', 'tiles', 'pillar'],
+    col: { crate: ['#2f6a70', '#c99412', '#1e3c40'], vent: ['#5d6166', '#d9d6cc', '#3a3d42'], tiles: ['#7b98a2', '#90acb4', '#4f6870'], pillar: ['#8f8a80', '#a39d92', '#6a665e'] } } });
 // the yard's paints and materials (the user, 2026-11-23, of the first build: "everything is gray with next to no texture or material work"):
 // cast concrete, composite floor plates, structures painted safety yellow, the crews' hall in their teal, hazard stripes on every edge you can
 // fall off, the tall masts in obstruction red and white (on WebGPU each with its wear: js/webgpu/surface.js)
