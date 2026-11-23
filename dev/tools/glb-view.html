@@ -18,7 +18,7 @@ new GLTFLoader().load(q.get('src'), (g) => {
   if (q.get('sil')) scene.background = new THREE.Color('#e8e8e8');
   window.info = { size: size.toArray().map((v) => +v.toFixed(3)), center: c.toArray().map((v) => +v.toFixed(3)), meshes, tris: Math.round(tris), materials: mats.size, textured: tex, skinned: (() => { let s = false; m.traverse((o) => { if (o.isSkinnedMesh) s = true; }); return s; })(), anims: g.animations.length };
   window.frame = (yawDeg, focus, dist) => { // focus: 'body' or 'head' (the top 18% of its height)
-    const head = focus === 'head', ty = head ? b.max.y - size.y * 0.1 : c.y, d = dist || (head ? size.y * 0.75 : size.y * 3.4), a = yawDeg * Math.PI / 180;
+    const head = focus === 'head', ty = head ? b.max.y - size.y * (+(q.get('headAt') || 0.1)) : c.y, d = dist || (head ? size.y * 0.75 : size.y * 3.4), a = yawDeg * Math.PI / 180;
     cam.position.set(c.x + Math.sin(a) * d, ty + (head ? 0 : size.y * 0.02), c.z + Math.cos(a) * d); cam.lookAt(c.x, ty, c.z); r.render(scene, cam);
   };
   window.frame(0, 'body');
