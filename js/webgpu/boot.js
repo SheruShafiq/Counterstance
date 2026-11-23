@@ -26,6 +26,11 @@ const madeAt = () => { const m = (new Error().stack || '').match(/js\/(?!webgpu\
 // runs, and its canvas stays blank until that code is carried across.
 InertRenderer.made = () => WGPU.miss(madeAt(), 'its own WebGL renderer: draws nothing yet');
 
+// a mesh mirrored (or mirrored back) across its own x: by its scale where three works its matrix out from it, else on the matrix itself (a
+// figure's posed parts keep their own), its world matrix made again
+const FLIP = new T.Vector3(-1, 1, 1);
+const mirror = (o) => { if (o.matrixAutoUpdate) o.scale.x *= -1; else o.matrix.scale(FLIP); o.updateMatrixWorld(true); }; // (now: the game's scene doesn't work its matrices out at each draw)
+
 export const WGPU = {
   on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light, Effects, Screen, Fall, Scars, Title: TitleGPU, // (the title's solar system: js/webgpu/title.js)
   miss(where, what) { if (!this.missing.has(where)) this.missing.set(where, what); },
@@ -148,7 +153,9 @@ export const WGPU = {
     const figs = []; R.scene.traverse((o) => { if (o.isMesh && o.material && o.material.kind) figs.push(o); });
     const fx = Effects.warmOn();
     try { if (inFrame) this.pipe.render(); else R.render();
-      for (const o of figs) o.scale.x *= -1; try { if (inFrame) this.pipe.render(); else R.render(); } finally { for (const o of figs) o.scale.x *= -1; }
+      // (straight into the scene pass's own target: the frame's passes draw the scene once a frame, so a second pipe.render drew nothing)
+      const r = R.renderer, rt = this.scenePass && this.scenePass.renderTarget;
+      for (const o of figs) mirror(o); try { if (rt) { const was = r.getRenderTarget(); r.setRenderTarget(rt); r.render(R.scene, R.camera); r.setRenderTarget(was); } else R.render(); } finally { for (const o of figs) mirror(o); }
     } finally { for (const u of undo.reverse()) u(); Effects.warmOff(fx); }
     return this.pipelines(R) - n0;
   },
@@ -172,7 +179,7 @@ export const WGPU = {
         const r = R.renderer, rt = this.scenePass && this.scenePass.renderTarget;
         const draw = () => { if (rt) { const was = r.getRenderTarget(); r.setRenderTarget(rt); r.render(R.scene, R.camera); r.setRenderTarget(was); } else R.render(); };
         const figs = mats.slice(i, i + per).filter((m) => m.kind).flatMap((m) => byMat.get(m)).filter((o) => o.isMesh); // (a figure's parts mirrored too, as warm())
-        try { draw(); if (figs.length) { for (const o of figs) o.scale.x *= -1; try { draw(); } finally { for (const o of figs) o.scale.x *= -1; } } } finally { if (fx) Effects.warmOff(fx); }
+        try { draw(); if (figs.length) { for (const o of figs) mirror(o); try { draw(); } finally { for (const o of figs) mirror(o); } } } finally { if (fx) Effects.warmOff(fx); }
         const dev = r.backend && r.backend.device; if (dev) await dev.queue.onSubmittedWorkDone();
         if (breath) await new Promise((res) => setTimeout(res, breath)); if (onStep) onStep(Math.min(1, (i + per) / mats.length)); // (a breath between batches, so the title draws a few frames: with six a batch and none, its solar system stalled up to 2.8 s, 2026-11-23)
         for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } for (const g of shown) g.visible = false;
