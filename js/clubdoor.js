@@ -29,11 +29,11 @@ const ClubDoor = {
     // the scanner: once past the rope line (or a few seconds in, if you stand at the door), after the chapter's card
     if (!D.scan && !Game.banner && (P.z < this.ROPE || S.t > 6)) {
       D.scan = 1; D.scanT = 0; if (typeof Sound !== 'undefined' && Sound.say) Sound.say('club_scan');
-      Dialogue.aside([{ who: 'IMPLANT', text: 'DOOR · IMPLANT READ' }, { who: 'IMPLANT', text: 'MOTOR RELEASE · AT YOUR OWN RISK' }]);
+      Dialogue.aside([{ who: 'IMPLANT', text: 'MOTOR RELEASE · AT YOUR OWN RISK' }]);
     }
     if (D.scanT >= 0) this.scanTick(D, dt);
     // the counter: the suits off, the clock read
-    if (!D.suit && Club.atBar()) { D.suit = true; Campaign.clock = Math.max(Campaign.clock, this.CLOCK); Dialogue.aside([{ who: 'IMPLANT', text: 'SUIT · STOWED' }, ...this.LINES]); if (Net.connected) Net.send('ev', { t: 'pro', k: 'cdoor', suit: 1 }); }
+    if (!D.suit && Club.atBar()) { D.suit = true; Campaign.clock = Math.max(Campaign.clock, this.CLOCK); Dialogue.aside([...this.LINES]); /* (no SUIT · STOWED: the suit's lights go dark on the body; the user cut the line, 2026-11-23) */ if (Net.connected) Net.send('ev', { t: 'pro', k: 'cdoor', suit: 1 }); }
     if (!S.ready) Campaign.clock = Math.min(Campaign.clock, this.HOLD);
   },
   // the scan's line of light: a thin ring falling from the head to the feet over 0.8 s, twice, white (Club lights 0: none)
