@@ -167,5 +167,8 @@ export async function start() {
     // (a figure's shader becomes the lit figure material, js/webgpu/figure.js: a constructor may hand back another object)
     THREE[k] = class extends Base { constructor(p) { const f = translate(p); if (f) return f; super(p); this.visible = false; WGPU.miss(madeAt(), k + ': hidden until carried across'); } };
   }
+  // (the title's solar system keeps r170's WebGL build on its own canvas, its own renderer and bloom: it has no WebGPU version yet, and the
+  // stand-in drew it black, 2026-11-23, the user: "why's me entire gorgeous solar system sequence... black...?")
+  window.THREE_GL = window.THREE;
   window.THREE = THREE; window.TSL = TSL; window.WGPU = WGPU;
 }

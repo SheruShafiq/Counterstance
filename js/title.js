@@ -15,7 +15,7 @@ const Title = (() => {
   const MENU = [['m-continue', 'continue', '--from checkpoint'], ['m-story', 'new', '--campaign'], ['m-town', 'explore', 'cd ~/tombaugh'], ['m-arcade', 'arcade', '--waves'],
     ['m-playground', 'playground', '--every-move'], ['m-hero', 'hero', () => '--' + (Settings.get('hero') || 'vee')], ['m-coop', 'coop', '--room <name>'], ['m-settings', 'settings', '~/.config/counterstance']];
   function setup() {
-    const { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = window;
+    const { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = window, THREE = window.THREE_GL || window.THREE; // (?gpu=1: the WebGL build, js/webgpu/boot.js)
     let shown = false, running = false, sel = 0, rows = [];
 
 
