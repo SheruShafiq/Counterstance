@@ -7,7 +7,7 @@ import * as T from 'three/webgpu';
 import {
   Fn, uniform, float, vec2, vec3, vec4, uv, texture, normalWorld, normalView, positionViewDirection, positionLocal, bufferAttribute,
   materialColor, smoothstep, max, abs, pow, exp, step, dot, normalize, length, mix, sin, cos, fract, floor, asin, atan, clamp, varying,
-  modelWorldMatrix, screenDPR, pass,
+  modelWorldMatrix, screenDPR, pass, cameraViewMatrix,
 } from 'three/tsl';
 import BloomNode from '../../vendor/three@0.187.0/examples/jsm/tsl/display/BloomNode.js';
 import { Loop, int, array, add, nodeObject } from 'three/tsl';
@@ -134,10 +134,33 @@ export const TitleGPU = {
     })();
     m.uniforms = { ...u, day: { value: day }, night: { value: night } }; return m;
   },
+  // Far Earth's light, once its disc is too small to show its own day and night (the user, 2026-11-23: "the only thing it's lacking is a bit
+  // of light I'd say, the circle is too flat"). It was a round warm glow laid flat over the disc. Here it is the sphere as the deep-space
+  // photographs show a crescent Earth (Galileo's and Cassini's, NASA): a sunlit sliver, blue-white, where the Sun really lights the disc;
+  // the night disc dark but for the cities' warm glow; the thin air brightest along the sunlit limb; the glow round it leaning sunward.
+  // A sprite 12 Earth radii across (title.js E.halo), lit by the direction to the Sun in the camera's frame; its opacity the title's.
+  earthHalo(glowTex) {
+    const u = U({ sun: new T.Vector3(1, 0, 0) }), m = additive(new T.SpriteNodeMaterial({ map: glowTex, sizeAttenuation: true, depthTest: false }));
+    m.colorNode = Fn(() => {
+      const p = uv().sub(0.5).mul(12).toVar(), r = length(p).toVar(), sv = normalize(cameraViewMatrix.mul(vec4(u.sun, 0)).xyz).toVar();
+      const s2 = sv.xy.div(max(length(sv.xy), 1e-4)), toward = smoothstep(-0.5, 1, dot(p.div(max(r, 1e-4)), s2)).toVar(); // (how sunward this side is)
+      const g = texture(glowTex, uv()).a; // (the old glow's falloff)
+      const z = clamp(r.mul(r).oneMinus(), 0, 1).sqrt(), n = vec3(p.x, p.y, z), lit = smoothstep(-0.04, 0.22, dot(n, sv)); // (the disc's sunlit part)
+      const inDisc = smoothstep(1.04, 0.96, r);
+      // (from here the night side faces the camera: the disc is the cities' light, as bright as the old glow, a little brighter toward the
+      // limb where a sphere's surface crowds; the air round it lit from behind, a ring brightest sunward; the sunlit sliver white-blue)
+      const day = vec3(0.8, 0.9, 1.0).mul(2.2).mul(lit), night = vec3(1.0, 0.78, 0.56).mul(0.7).mul(z.oneMinus().mul(0.45).add(0.7)).mul(lit.oneMinus());
+      const rim = exp(r.sub(1.03).div(0.08).pow(2).negate()).mul(toward.mul(toward).mul(0.9).add(0.1)).mul(vec3(0.42, 0.64, 1.0)).mul(1.1);
+      const glow = g.mul(toward.mul(0.7).add(0.3)).mul(vec3(1.0, 0.84, 0.66)).mul(inDisc.oneMinus());
+      return day.add(night).mul(inDisc).add(rim).add(glow);
+    })();
+    m.uniforms = u; return m;
+  },
   // a limb's glow, brighter on the lit side: Earth's blue rim, Pluto's haze (the GL shaders' vec4(c * a, a), added)
   rim(color, power, lit0, lit1, base, gain) {
-    const u = U({ sun: new T.Vector3(1, 0, 0) }), m = additive(new T.MeshBasicNodeMaterial());
-    const a = Fn(() => { const f = abs(dot(normalView, positionViewDirection)).oneMinus(); return pow(f, power).mul(smoothstep(lit0, lit1, dot(normalWorld, u.sun)).mul(gain).add(base)); })();
+    const u = U({ sun: new T.Vector3(1, 0, 0), far: 0 }), m = additive(new T.MeshBasicNodeMaterial());
+    // (far: 0 near, 1 once the disc is small; the limb's light widens and brightens on the lit side, so a shrinking sphere keeps its edge)
+    const a = Fn(() => { const f = abs(dot(normalView, positionViewDirection)).oneMinus(); return pow(f, mix(float(power), float(power * 0.7), u.far)).mul(smoothstep(lit0, lit1, dot(normalWorld, u.sun)).mul(gain).add(base)); })();
     m.colorNode = vec3(...color).mul(a); m.opacityNode = a;
     m.uniforms = u; return m;
   },

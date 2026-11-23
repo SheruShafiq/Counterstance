@@ -231,6 +231,7 @@ const jewel = swarm(E.g, RE, (shell, orb) => {
 // a far Earth's glow, painted round (2026-10-14, fix 3 of the aliasing pass): the ring city's lights piled into a few hot pixels as Earth
 // shrank and the bloom drew them as a square; now they fade out earlier and this soft halo, too dim for the bloom to catch, takes their place
 E.halo = sprite(0xffd2a0, RE * 12, 0, true); E.halo.material.depthTest = false; E.g.add(E.halo); // (over Earth's own disc: behind it, a black dot in a ring)
+if (GPU) { E.halo.material = TG.earthHalo(glowTex); E.halo.material.opacity = 0; } // (WebGPU: far Earth lit as a sphere, js/webgpu/title.js earthHalo)
 const eqRing = new THREE.Group(); E.g.add(eqRing); E.eqRing = eqRing; // (turns with the ground: E.m's rotation, every frame)
 const GEO = 6.61, CW = 16.7, LIFTS = [0.55, 2.62, 4.71]; // (the elevators' longitudes in the ground's frame: the Pacific, the Indian Ocean, the Atlantic)
 const orbit = (() => {
@@ -282,6 +283,7 @@ function updatePlanets(year, tailA) {
   beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
   beam.line.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z); beam.line.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z); beam.line.geometry.attributes.position.needsUpdate = true;
   E.rim.material.uniforms.sun.value.copy(dir).negate();
+  if (GPU) { E.halo.material.uniforms.sun.value.copy(dir).negate(); E.rim.material.uniforms.far.value = 1 - E.m.material.uniforms.lights.value; } // (far Earth's light: the Sun's side, and how far)
 }
 
 // ═══ scene 2: Pluto, in Pluto radii ═══
