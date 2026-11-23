@@ -639,6 +639,7 @@ const DecalShader = {
       #include <fog_fragment>
     }`,
 };
+const _decC = new THREE.Color();
 const Decals = {
   cap: 160, i: 0, list: [], sys: null,
   init() {
@@ -657,6 +658,12 @@ const Decals = {
     const k = Settings.get('decals'); if (!(k > 0)) return;
     if (kind === 'scorch') return;
     if(kind==='splat'&&y!==undefined&&size<=.4&&World.groundAt(x,z,y+.05)<y-.08&&Destruct.marks.wallShot(x,y,z,size))return;
+    // on WebGPU a splat is the surface changed, not paint over it (2026-11-23): blood, red, is the impact system's stain (it spreads and dries);
+    // anything else (what a broken prop leaves, a round in the ground) a scuff of that ground, its own matter broken (js/webgpu/scars.js)
+    if (R.gpu && typeof Impact !== 'undefined') { const gy = y ?? World.groundAt(x, z, 50); if (!Number.isFinite(gy)) return; const c = _decC.set(color);
+      if (c.r > 0.1 && c.r > c.g * 2.5) Impact.hit(Math.max(1, size * size * 8), 'disc', [x, gy, z], [0, 1], { blood: true, L: size * 0.5, dust: false, remote: true });
+      else Impact.hit(Math.max(1.5, size * size * 5), 'point', [x, gy, z], [0, 1], { W: size * 0.3, dust: false, remote: true, cold: true });
+      return; }
     if (!this.sys) this.init();
     const gy = y ?? World.groundAt(x, z, 50); if (!Number.isFinite(gy)) return;
     const d = { x, y: gy + 0.015, z, size, rot: crand(0, TAU), kind: 0, seed: Math.random() * 10, col: new THREE.Color(color), alpha, life: life * k, t: 0, heat, cool, grow: 0.12 };

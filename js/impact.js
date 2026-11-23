@@ -59,11 +59,11 @@ const ImpactShader = {
       return vec3(length(q) - L, nrm(q));
     }
     // fissures: only out of a heavy pock or bowl, three to five short ones, each kinked twice (HQ's gate: "never the eight even legs")
-    float cracks(vec2 q, float S, float W, float L, float nf, float sd){
+    float cracks(vec2 q, float S, float W, float L, float nf, float sd, float cr){
       if ((S > 0.5 && S < 3.5) || nf < 0.5) return 9.0;
       float m = 9.0, R = S < 0.5 ? W : L;
       for (int i = 0; i < 5; i++) { float fi = float(i); if (fi >= nf) break;
-        float a = fi * 6.2832 / nf + (h1(vec2(sd, fi)) - 0.5) * 1.6, len = R * (S < 0.5 ? 1.3 : 0.55) * (0.5 + 0.8 * h1(vec2(fi, sd)));
+        float a = fi * 6.2832 / nf + (h1(vec2(sd, fi)) - 0.5) * 1.6, len = R * (S < 0.5 ? 1.3 : 0.55) * (0.5 + 0.8 * h1(vec2(fi, sd))) * cr;
         vec2 n = vec2(cos(a), sin(a)), p = vec2(-n.y, n.x), o = n * R * 0.85;
         if (length(q - o - n * len * 0.5) > len * 1.3 + 0.05) continue; // (a fissure on the far side of the bowl: not this pixel's)
         vec2 b = o + n * len * 0.4 + p * len * (h1(vec2(fi * 3.1, sd)) - 0.5) * 0.5, c = b + n * len * 0.35 + p * len * (h1(vec2(fi * 5.7, sd)) - 0.5) * 0.6, e = c + n * len * 0.25 + p * len * (h1(vec2(fi * 7.3, sd)) - 0.5) * 0.4;
@@ -97,11 +97,11 @@ const ImpactShader = {
       float S = vA.z, sd = vA.w, W = vB.x, L = vB.y, ang = vB.z, depth = vB.w, heat = vC.x;
       float Wn = S < 3.5 ? W : L * 0.45; // how wide the gouge is: what "deep in it" is measured by
       vec2 q = vQ;
-      float tw = min(Wn, 0.25), rw = clamp(Wn * 0.22, 0.012, 0.07), nf = S < 0.5 || S > 3.5 ? ang : 0.0, Rb = S < 0.5 ? W : L;
+      float tw = min(Wn, 0.25), rw = clamp(Wn * 0.22, 0.012, 0.07), nf0 = S < 0.5 || S > 3.5 ? ang + 0.001 : 0.0, nf = floor(nf0), cr = fract(nf0) > 0.02 ? fract(nf0) * 10.0 : 1.0, Rb = S < 0.5 ? W : L;
       // past the farthest thing a pock or a bowl draws (its torn rim, or its fissures' ends) nothing is drawn: those pixels stop here
-      if ((S < 0.5 || S > 3.5) && length(q) > (nf > 0.5 ? Rb * (S < 0.5 ? 2.55 : 1.66) + 0.03 : Rb + 0.3 * tw + 2.6 * rw + 0.01)) discard;
+      if ((S < 0.5 || S > 3.5) && length(q) > (nf > 0.5 ? Rb * (0.85 + (S < 0.5 ? 1.3 : 0.55) * 1.3 * cr) + 0.03 : Rb + 0.3 * tw + 2.6 * rw + 0.01)) discard;
       vec3 dg = sdf(q, S, W, L, ang, sd); vec2 g = dg.yz; // (g: outward, in the mark's own frame)
-      float fw = max(0.004, Wn * (S < 0.5 ? 0.09 : 0.03)) * (0.6 + 0.4 * depth), crk = dg.x < -0.3 * Rb ? 9.0 : cracks(q, S, W, L, nf, sd);
+      float fw = max(0.004, Wn * (S < 0.5 ? 0.09 : 0.03)) * (0.6 + 0.4 * depth), crk = dg.x < -0.3 * Rb ? 9.0 : cracks(q, S, W, L, nf, sd, cr);
       if (dg.x > 0.3 * tw + 3.0 * rw + 0.005 && crk > fw * 1.1) discard; // (past the torn rim's reach only a fissure draws: the rest stop before any noise)
       float tear = tw * 0.45 * (vn(q * (2.2 / tw) + sd) - 0.5) + tw * 0.15 * (vn(q * (7.0 / tw) + sd * 3.0) - 0.5); // a torn edge, never a clean outline
       float d = dg.x + tear;
@@ -176,7 +176,8 @@ const Impact = {
     if (o.dust !== false && near) this.dust(E, S, x, gy, z, dx, dz, W, L, ang, at);
     if (o.scar === false || !(Settings.get(o.blood ? 'blood' : 'scars') > 0)) return;
     const depth = clamp(0.12 * s, 0.15, 1), nf = !o.blood && E >= 20 ? 3 + Math.floor((seed * 0.377) % 1 * 3) : 0; // (fissures: a heavy pock's or bowl's, three to five)
-    if (S !== 1 || L <= 1.6) { this.scar(S, x, gy, z, dx, dz, W, L, S === 1 ? 0 : S === 0 || S === 4 ? nf : ang, depth, seed, E, null, o.blood); return; }
+    if (S !== 1 || L <= 1.6) { const n0 = this.list.length; this.scar(S, x, gy, z, dx, dz, W, L, S === 1 ? 0 : S === 0 || S === 4 ? (nf ? nf + clamp(o.crack ?? (S === 4 ? 2.2 : 1), 1, 9) / 10 : 0) : ang, depth, seed, E, null, o.blood);
+      if (o.cold && this.list.length > n0) this.list[this.list.length - 1].hot0 = 0; return; } // (o.cold: broken, never burnt: a prop's scuff)
     // a long line (a trench, a beam's path) goes down in pieces of about 3 m, each on its own ground: none hangs over a gap or a drop
     const N = Math.min(40, Math.ceil(L / 1.5)), h = L / N, top = at[1];
     for (let i = 0; i < N; i++) { const u = -L + h * (2 * i + 1), px = x + dx * u, pz = z + dz * u, g = World.groundAt(px, pz, top + 0.5);
@@ -200,7 +201,7 @@ const Impact = {
   blood(at, dir, E = 2, o = {}) {
     if (!this.on || !(E > 0) || !at || !at.every(Number.isFinite) || !(Settings.get('blood') > 0)) return;
     const d = dir && dir.length === 3 ? dir : dir ? [dir[0], 0, dir[1]] : [0, -1, 0], dl = Math.hypot(...d) || 1, c = Math.cbrt(E), down = d[1] / dl < -0.7;
-    if (!DEV_HOST) { if (o.remote || o.n) return; const gy = World.groundAt(at[0], at[2], at[1] + 0.5); if (Number.isFinite(gy) && at[1] - gy < 2.6) Decals.add(at[0], at[2], gy, { size: 2 * (0.12 + 0.3 * c), color: '#3a050a', alpha: 0.95, heat: 0.6, cool: 0.05, life: 45 }); return; } // (production keeps the pools it has until the user approves: localhost first)
+    if (!DEV_HOST && !R.gpu) { if (o.remote || o.n) return; const gy = World.groundAt(at[0], at[2], at[1] + 0.5); if (Number.isFinite(gy) && at[1] - gy < 2.6) Decals.add(at[0], at[2], gy, { size: 2 * (0.12 + 0.3 * c), color: '#3a050a', alpha: 0.95, heat: 0.6, cool: 0.05, life: 45 }); return; } // (production keeps the pools it has until the user approves: localhost first)
     const shape = o.shape || (down ? 'disc' : E < 1 ? 'point' : E >= 6 ? 'cone' : 'line');
     const size = { point: { W: 0.06 * c }, line: { W: 0.05 * c, L: 0.25 + 0.3 * c }, arc: { W: 0.04 * c, L: 0.6 + 0.3 * c, ang: 0.6 }, cone: { W: 0.035 * c, L: 0.5 + 0.35 * c, ang: 0.45 }, disc: { L: 0.12 + 0.3 * c } }[shape];
     const opts = { ...size, ...o, blood: true, dust: false, reach: o.reach ?? 2.6 };
@@ -234,8 +235,8 @@ const Impact = {
     if (!o.remote && Net.connected) this.send([r3(E), S + (o.blood ? 5 : 0), r3(x), r3(y), r3(z), r3(tx), r3(tz), r3(W), r3(L), 0, r3(seed), 0, 0, 0, 1, nx, nz, r3(ty)]);
     if (o.dust !== false) this.wallDust(E, S, x, y, z, nx, nz, tx, ty, tz, W, L);
     if (o.scar === false || !(Settings.get(o.blood ? 'blood' : 'scars') > 0)) return;
-    const depth = clamp(0.12 * s, 0.15, 1), nf = !o.blood && E >= 20 && S !== 1 ? 3 + Math.floor((seed * 0.377) % 1 * 3) : 0;
-    this.scar(S, x, y, z, tx, tz, W, L, S === 1 ? ang : nf, depth, seed, E, { ty, nx, nz, k: F.k, own: F.own }, o.blood);
+    const depth = clamp(0.12 * s, 0.15, 1), nf = !o.blood && (E >= 20 || o.crack) && S !== 1 ? 3 + Math.floor((seed * 0.377) % 1 * 3) : 0;
+    this.scar(S, x, y, z, tx, tz, W, L, S === 1 ? ang : nf ? nf + clamp(o.crack || 1, 1, 9) / 10 : 0, depth, seed, E, { ty, nx, nz, k: F.k, own: F.own }, o.blood);
   },
   // the face a mark may draw in: the box's face, grown over the boxes flush with it that carry on its whole span (a wall's blocks, a facade's
   // panels), as [along from, along to, up from, up to] and the boxes it lies on
@@ -266,8 +267,9 @@ const Impact = {
   scar(S0, x, gy, z, dx, dz, W, L, ang, depth, seed, E, F = null, blood = false) {
     if (!this.sys) this.init(); const S = S0 + (blood ? 5 : 0); // (blood: the stain kind, shapes 5 to 9 in the shader)
     // one blow, one mark: a disc or a pock landing in a fresh one of its kind (a slam and its own crater, a burst of rounds) deepens it
-    for (const q of this.list) if (q.S === S && (S0 === 0 || S0 === 4) && q.t < 0.3 && !q.F === !F && (!F || (q.F.nx === F.nx && q.F.nz === F.nz)) && Math.hypot(q.x - x, F ? q.y - gy : 0, q.z - z) < Math.max(q.L, q.W)) { if (L > q.L || (S0 === 0 && W > q.W)) { q.x = x; q.z = z; q.y = F ? gy : gy + 0.02; } q.W = Math.max(q.W, W); q.L = Math.max(q.L, L); q.ext = Math.max(q.ext, (blood ? [W * 3.4, 0, 0, 0, L * 1.9 + W] : [W * 2.6, 0, 0, 0, L * 1.7 + W])[S0] + 0.05); q.depth = Math.max(q.depth, depth); q.hot0 = blood ? 0 : Math.max(q.hot0, clamp01(0.35 + 0.12 * Math.sqrt(E))); q.t = Math.min(q.t, 0.05); this.dirty = true; return; }
-    const ext = (blood ? [W * 3.4, L + W * 4, L + W * 4, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W) + W * 2, L * 1.9 + W] : [W * 2.6, L + W * 1.6, L + W * 1.6, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W), L * 1.7 + W])[S0] + 0.05; // (blood: room for the drops thrown past it)
+    for (const q of this.list) if (q.S === S && (S0 === 0 || S0 === 4) && q.t < 0.3 && !q.F === !F && (!F || (q.F.nx === F.nx && q.F.nz === F.nz)) && Math.hypot(q.x - x, F ? q.y - gy : 0, q.z - z) < Math.max(q.L, q.W)) { if (L > q.L || (S0 === 0 && W > q.W)) { q.x = x; q.z = z; q.y = F ? gy : gy + 0.02; } q.W = Math.max(q.W, W); q.L = Math.max(q.L, L); q.ext = Math.max(q.ext, (blood ? [W * 3.4, 0, 0, 0, L * 1.9 + W] : [W * 2.6, 0, 0, 0, L * 2.4 + W])[S0] + 0.05); q.depth = Math.max(q.depth, depth); q.hot0 = blood ? 0 : Math.max(q.hot0, clamp01(0.35 + 0.12 * Math.sqrt(E))); q.t = Math.min(q.t, 0.05); this.dirty = true; return; }
+    const cr = (S0 === 0 || S0 === 4) && ang % 1 > 0.02 ? (ang % 1) * 10 : 1; // (a fissure's reach, in ang's fraction: Impact.wall's o.crack)
+    const ext = Math.max((blood ? [W * 3.4, L + W * 4, L + W * 4, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W) + W * 2, L * 1.9 + W] : [W * 2.6, L + W * 1.6, L + W * 1.6, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W), L * 2.4 + W])[S0], blood || !(S0 === 0 || S0 === 4) ? 0 : (S0 ? L : W) * (0.85 + (S0 ? 0.55 : 1.3) * 1.3 * cr)) + 0.05; // (blood: room for the drops thrown past it; a bowl: its ejecta)
     const q = { S, blood, x, y: F ? gy : gy + 0.02, z, dx, dz, W, L, ang, depth, seed, ext, F, t: 0, hot0: blood ? 0 : clamp01(0.35 + 0.12 * Math.sqrt(E)), cool: Math.min(3.5, 1.6 + 0.2 * Math.sqrt(E)), fade: -1 };
     // the fight keeps its scars; past the cap the oldest fade out over a second and a half (a hard cap behind it drops one at once)
     if (this.list.length >= this.CAP) { const old = this.list.find((m) => m.fade < 0); if (old) old.fade = 0; }
@@ -303,17 +305,19 @@ const Impact = {
   update(dt) {
     if (!this.sys || (!this.dirty && !this.list.length)) return;
     this.sys.mesh.material.uniforms.uSeam.value = Settings.get('scarSeam');
-    const { at, g } = this.sys, k = Settings.get('scars'), life = k >= 1 ? Infinity : k * 120; let n = 0, live = false; // (Scars at 100%: the fight; less, that share of two minutes)
+    const { at, g } = this.sys, k = Settings.get('scars'), life = k >= 1 ? Infinity : k * 120; let n = 0, live = false, drying = false; // (Scars at 100%: the fight; less, that share of two minutes)
     for (let j = 0; j < this.list.length; j++) {
       const q = this.list[j]; q.t += dt; if (q.fade < 0 && q.t > life) q.fade = 0; if (q.fade < 0 && q.F && this.gone(q)) q.fade = 1.2; if (q.fade >= 0) q.fade += dt; // (a block under a wall's mark gone: the mark goes with it, in a moment)
       if (q.fade > 1.5) { this.list.splice(j--, 1); continue; }
-      const grow = q.t < 0.08 ? Ease.outCubic(q.t / 0.08) : 1, h = q.blood ? 0 : Math.max(0, 1 - q.t / q.cool), heat = h * Math.sqrt(h); // (blood never cools: it was never hot)
-      if (heat > 0 || grow < 1 || q.fade >= 0) live = true;
+      const gT = q.blood && q.S === 9 ? 1.4 : 0.08, grow = q.t < gT ? Ease.outCubic(q.t / gT) : 1, h = q.blood ? 0 : Math.max(0, 1 - q.t / q.cool), heat = h * Math.sqrt(h); // (blood never cools: it was never hot; a pool spreads over a second and more)
+      const dry = q.blood ? Math.min(1, q.t / 30) : 0; // (and dries into the surface over half a minute: in heat's place, the shader's)
+      if (heat > 0 || grow < 1 || q.fade >= 0) live = true; if (q.blood && dry < 1) drying = true;
       at.iPos.setXYZ(n, q.x, q.y, q.z); at.iA.setXYZW(n, q.dx, q.dz, q.S, q.seed); at.iB.setXYZW(n, q.W * grow, q.L * (q.S === 4 || q.S === 0 ? grow : Math.min(1, grow * 1.5)), q.ang, q.depth);
-      at.iC.setXYZW(n, heat, q.fade >= 0 ? 1 - q.fade / 1.5 : 1, q.ext, q.hot0);
+      at.iC.setXYZW(n, q.blood ? dry : heat, q.fade >= 0 ? 1 - q.fade / 1.5 : 1, q.ext, q.hot0);
       if (q.F) { at.iN.setXYZW(n, q.F.ty, q.F.nx, 0, q.F.nz); at.iK.setXYZW(n, q.F.k[0], q.F.k[1], q.F.k[2], q.F.k[3]); } else { at.iN.setXYZW(n, 0, 0, 1, 0); at.iK.setXYZW(n, -1e5, 1e5, -1e5, 1e5); }
       n++;
     }
+    if (drying && (this.dryT = (this.dryT || 0) + dt) > 0.5) { this.dryT = 0; live = true; } // (blood drying: written twice a second, not every frame)
     if (!live && !this.dirty) return; // (the cold marks wrote nothing new: no upload)
     this.dirty = live; g.instanceCount = n; for (const k in at) upAttr(at[k], n);
   },

@@ -69,7 +69,7 @@ export const Rubble = {
     const key = form + (variants ? '' : '1'); if (this.mats[key]) return this.mats[key];
     const T = window.THREE, { attribute, mix, float, vec3, select, positionLocal } = window.TSL, frac = attribute('frac', 'float');
     const m = new T.MeshStandardNodeMaterial({ flatShading: true });
-    if (form === 'rock') { m.colorNode = mix(vec3(1), vec3(1.22), frac); m.roughnessNode = mix(float(0.84), float(0.97), frac); m.metalnessNode = float(0); } // (times the piece's own colour, the instance's)
+    if (form === 'rock') { m.colorNode = mix(vec3(0.86), vec3(1.05), frac); m.roughnessNode = mix(float(0.84), float(0.97), frac); m.metalnessNode = float(0); } // (times the piece's own colour, the instance's)
     if (form === 'plate') { m.colorNode = mix(vec3(1), vec3(2.2), frac); m.roughnessNode = mix(float(0.55), float(0.28), frac); m.metalnessNode = mix(float(0.35), float(0.95), frac); m.side = T.DoubleSide; }
     if (form === 'shard') { m.colorNode = mix(vec3(0.55), vec3(0.8), frac); m.roughnessNode = float(0.04); m.metalnessNode = float(0); m.transparent = true; m.opacity = 0.42; m.depthWrite = false; m.side = T.DoubleSide; }
     if (variants) { const keep = select(attribute('variant', 'float').equal(attribute('iVar', 'float')), float(1), float(0)); m.positionNode = positionLocal.mul(keep); }

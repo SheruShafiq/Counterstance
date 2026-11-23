@@ -83,7 +83,7 @@ const TownStructure = {
     // the crack round the hole: on the face it was hit from, at the nearest block still standing there, spreading out from the broken edge
     const F=Destruct.marks.faceOf(b,x,y,z); if(F.n[1]) return; const plane=F.n[0]?F.p[0]:F.p[2];
     let best=null,bd=1e9; for(const c of D.cells){ if(!c.alive) continue; const k=c.box, face=F.n[0]?(F.n[0]>0?k.x1:k.x0):(F.n[2]>0?k.z1:k.z0); if(Math.abs(face-plane)>0.02) continue; const dd=Math.hypot(c.x-px,c.y-py,c.z-pz); if(dd<bd){bd=dd;best=c;} }
-    if(best) Impact.wall(10*pl,'disc',[F.n[0]?plane:clamp(px,best.box.x0,best.box.x1),clamp(py,best.box.y0,best.box.y1),F.n[2]?plane:clamp(pz,best.box.z0,best.box.z1)],F.n,null,{remote:true,dust:false});
+    if(best) Impact.wall(10*pl,'point',[F.n[0]?plane:clamp(px,best.box.x0,best.box.x1),clamp(py,best.box.y0,best.box.y1),F.n[2]?plane:clamp(pz,best.box.z0,best.box.z1)],F.n,null,{remote:true,dust:false,W:0.2,crack:clamp(1.5+pl*0.7,2,9)});
   },
   landSlab(p) {
     const scale=Settings.get('townDestructionFx')*Settings.get('motionFx');

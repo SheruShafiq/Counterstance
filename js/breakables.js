@@ -61,7 +61,7 @@ const Breakables = {
     }
   },
   add(kind, x, y, z, yaw = 0) {
-    const K = BREAK_KINDS[kind], [w, h, d] = K.s, g = new THREE.Group(), own = World.layout && World.layout.props && World.layout.props.col && World.layout.props.col[kind], c = (i) => this.mat((own || K.col)[i]); // (and their colours)
+    const P = World.layout && World.layout.props, own = P && P.col && P.col[kind], made = P && P.mat && P.mat[kind], K = own || made ? { ...BREAK_KINDS[kind], col: own || BREAK_KINDS[kind].col, mat: made || BREAK_KINDS[kind].mat } : BREAK_KINDS[kind], [w, h, d] = K.s, g = new THREE.Group(), c = (i) => this.mat(K.col[i]); // (and their colours, and what they're made of: props.col, props.mat)
     if (kind === 'crate') { g.add(this.box(w, h, d, c(0), 0, h / 2, 0)); for (const sx of [-1, 1]) g.add(this.box(0.08, h * 1.02, d * 1.02, c(2), sx * w * 0.42, h / 2, 0)); g.add(this.box(w * 1.02, 0.08, d * 1.02, c(1), 0, h * 0.5, 0)); }
     if (kind === 'pot') { const m = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.32, h, 10), c(0)); m.position.y = h / 2; g.add(m); const s = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.4, w * 0.4, 0.05, 10), c(2)); s.position.y = h - 0.03; g.add(s); }
     if (kind === 'vent') { const m = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.35, w * 0.35, h, 10), c(1)); m.position.y = h / 2; g.add(m); const cap = new THREE.Mesh(new THREE.ConeGeometry(w * 0.55, 0.3, 10), c(0)); cap.position.y = h + 0.12; g.add(cap); }
@@ -137,8 +137,10 @@ const Breakables = {
     if (!b.alive) return; b.alive = false; b.hp = 0;
     this.removeProp(b); World.index();
     this.spawnPieces(b, b.kind === 'pillar' ? 14 : b.kind === 'tiles' ? 10 : 12, ux, uz, big ? 1.6 : 1);
-    const cx = b.x, cy = b.y + b.h * 0.5, cz = b.z, M = b.K.mat;
-    FX.dust(cx, b.y, cz, 10, { speed: 3, size: [0.3, 0.7], up: 1, color: M === 'clay' ? '#5a3a2a' : '#8a7c86' });
+    const cx = b.x, cy = b.y + b.h * 0.5, cz = b.z, M = b.K.mat, mt = FX.matterOfColour(b.K.col[0]);
+    FX.dust(cx, b.y, cz, M === 'metal' || M === 'glass' ? 4 : 10, { speed: 3, size: [0.3, 0.7], up: 1, color: M === 'clay' ? '#5a3a2a' : mt ? mt.dust : '#8a7c86' }); // (its own stuff, ground fine; metal and glass hardly any)
+    FX.chips(cx, cy, cz, { dir: [ux, 0.6, uz], n: 10, speed: [3, 9], spread: 1.2, size: M === 'glass' ? [0.02, 0.06] : [0.04, 0.1] });
+    if (M === 'glass') for (let i = 0; i < 18; i++) FX.shard(cx, cy, cz, ux * rand(1, 6) + rand(-3, 3), rand(1, 5), uz * rand(1, 6) + rand(-3, 3), { size: rand(0.03, 0.1), color: pick(['#d7f9ff', '#82c5d1', '#edfaff']), life: rand(0.4, 1), grav: 22 });
     if (M === 'metal') for (let i = 0; i < 16; i++) FX.spark(cx, cy, cz, ux * rand(2, 8) + rand(-3, 3), rand(1, 6), uz * rand(2, 8) + rand(-3, 3), { color: '#ffd0a0', life: rand(0.2, 0.5) });
     if (M === 'clay') for (let i = 0; i < 14; i++) FX.ink(cx, b.y + 0.4, cz, 1, { dir: [ux, 0.5, uz], spread: 1.2, speed: [1, 4], size: [0.03, 0.07], color: '#2a1c16', accent: '#3a2a1e' }); // the soil
     if (M === 'wood') for (let i = 0; i < 12; i++) FX.spark(cx, cy, cz, ux * rand(2, 7) + rand(-2, 2), rand(1, 5), uz * rand(2, 7) + rand(-2, 2), { color: '#c8a070', life: rand(0.2, 0.45), len: 0.06, grav: 18 }); // splinters
@@ -397,6 +399,9 @@ Destruct.marks = {
   // kind: 0 a round's pock, 1 a cut's gash, 2 a crater (the town's damage, felt on both screens: their own, never sent)
   surface(n, x, y, z, kind = 0, power = 1) {
     if (!n.alive || !n.solid) return; const F = this.faceOf(n.b, x, y, z); if (F.n[1]) return; // (a top is the ground: its marks are Impact.hit's)
+    // a crater on a wall is a crack (2026-11-23): a small spall where it was struck and fissures running out from it a metre and more, the
+    // harder the blow the farther; the wall breaks open only when it has taken enough (TownStructure.fractureHit)
+    if (kind === 2) { Impact.wall(Math.max(20, 8 * power), 'point', F.p, F.n, null, { remote: TownStructure.active, W: 0.08 + 0.035 * Math.min(4, power), crack: clamp(2 + power * 1.1, 2, 9) }); return; }
     Impact.wall(kind === 1 ? 1.6 * power * power : kind === 2 ? 8 * power : 0.8 + 5.2 * Math.min(1, power), ['point', 'line', 'disc'][clamp(Math.round(kind), 0, 2)], F.p, F.n, null, { remote: TownStructure.active });
   },
 };

@@ -550,7 +550,9 @@ const MaterialMotion = {
         const damp = Math.exp(-m[2] * h); for (let n = 0; n < 3; n++) c.w[n] *= damp;
         if (c.vy < 0.55 && ns < 0.45) {
           // Find the nearest face and settle onto it, instead of freezing a corner in mid-air.
-          let best = 0; for (let n = 0; n < 3; n++) { this.axis.set(n === 0 ? 1 : 0, n === 1 ? 1 : 0, n === 2 ? 1 : 0).applyQuaternion(c.q); if (Math.abs(this.axis.y) > best) { best = Math.abs(this.axis.y); this.up.copy(this.axis).multiplyScalar(this.axis.y < 0 ? -1 : 1); } }
+          // (a flat piece, a plate, a pane, a slab, goes down on its broad face: its thin axis is favoured, the more the flatter it is)
+          const s = c.s, thin = s[0] < s[1] ? (s[0] < s[2] ? 0 : 2) : (s[1] < s[2] ? 1 : 2), mid = s[0] + s[1] + s[2] - s[thin] - Math.max(s[0], s[1], s[2]), bias = 1 + Math.min(1, Math.max(0, 1 - s[thin] / Math.max(mid, 1e-4)) * 1.5);
+          let best = 0, pick = 0; for (let n = 0; n < 3; n++) { this.axis.set(n === 0 ? 1 : 0, n === 1 ? 1 : 0, n === 2 ? 1 : 0).applyQuaternion(c.q); const sc = Math.abs(this.axis.y) * (n === thin ? bias : 1); if (sc > pick) { pick = sc; best = Math.abs(this.axis.y); this.up.copy(this.axis).multiplyScalar(this.axis.y < 0 ? -1 : 1); } }
           this.target.setFromUnitVectors(this.up, _U).multiply(c.q); c.q.slerp(this.target, 1 - Math.exp(-16 * h));
           if (best > 0.9995 && (!held || !c.supBy || (c.supBy.rest && !c.supBy.gone))) { c.q.copy(this.target); const q = c.q; c.y = (Number.isFinite(gy) ? gy : -60) + (Math.abs(2 * (q.x * q.y + q.w * q.z)) * c.s[0] + Math.abs(1 - 2 * (q.x * q.x + q.z * q.z)) * c.s[1] + Math.abs(2 * (q.y * q.z - q.w * q.x)) * c.s[2]) * 0.5; c.rest = true; c.vx = c.vy = c.vz = 0; c.w[0] = c.w[1] = c.w[2] = 0; }
         }

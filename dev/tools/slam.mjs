@@ -1,5 +1,6 @@
 // A slam filmed: the environment's destruction (debris, scars, walls breaking) at fight speed, the same on either renderer.
-//   node dev/tools/slam.mjs <name> [--gpu] [--at=x,z] [--cam=x,y,z] [--look=x,y,z] [--power=1]
+//   node dev/tools/slam.mjs <name> [--gpu] [--at=x,z] [--cam=x,y,z] [--look=x,y,z] [--power=1] [--props] [--times=a,b]
+//     (--props: six breakable props set round the blow first)
 //     -> dev/shots/<name>-t<ms>.png at +0.06, +0.3, +1 and +3 s, and the frame cost before and after (WebGPU: the GPU's wait)
 // The blow is the one every place, hero and enemy gets through the entry points: Impact.hit, Destruct.crater, Breakables.blast,
 // TownStructure.hit. Default: in the Riggers' Yard, beside its wall rack (a 5 m and a 6 m wall).
@@ -28,8 +29,10 @@ try {
     __cam(cam, look); __run(0.25); if (window.WGPU) await WGPU.still(R);
   }, [at, cam, look]);
   const before = await cost();
+  if (args.includes('--props')) await H.page.evaluate(() => { window.__props = true; });
   const shots = await H.page.evaluate(async ([at, cam, look, times, k]) => {
     const x = at[0], z = at[1], y = World.groundAt(x, z, 2);
+    if (window.__props) { ['crate', 'vent', 'tiles', 'pillar', 'vent', 'crate'].forEach((k, i) => { const a = i / 6 * Math.PI * 2; Breakables.add(k, x + Math.cos(a) * 2.2, World.groundAt(x + Math.cos(a) * 2.2, z + Math.sin(a) * 2.2, 2), z + Math.sin(a) * 2.2, a); }); World.index(); __run(0.1); }
     const snap = async () => { __cam(cam, look); return window.WGPU ? WGPU.still(R) : (R.render(), R.renderer.domElement.toDataURL('image/png')); };
     Impact.hit(800 * k, 'disc', [x, y, z], [0, 1]); Destruct.crater(x, y, z, 2.6 * Math.cbrt(k)); Breakables.blast(x, y, z, 5, 8 * k); TownStructure.hit(x, y + 1, z, 4, 10 * k);
     const out = []; let t = 0;
