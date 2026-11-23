@@ -208,6 +208,8 @@ const CAST_WEAR = {
   // trousers (HQ, 2026-10-28: "Trousers as a loose shell over the legs ... The heroes read as "shadows in the shapes of their clothes""): the
   // hips from the waist and the legs to the ankle, loose
   trousers: (col, off = 0.024) => ({ off: (part, v) => part === 4 || part === 5 ? off + 0.045 * sstep(0.45, 0.9, v) : off, col, keep: (part, v) => ((part === 4 || part === 5) && v < 0.9) || part === 6 || (part === 0 && v < 0.08) }),
+  // wide trousers: wide from the hip and straight down to the floor (a flare from the knee read as a 70s bell-bottom, 2026-11-23)
+  wide: (col) => ({ ...CAST_WEAR.trousers(col, 0.03), off: (part, v) => part === 4 || part === 5 ? 0.03 + 0.055 * sstep(0.04, 0.42, v) + 0.02 * sstep(0.6, 0.95, v) : 0.03 }),
   trousersHide: (part, v) => ((part === 4 || part === 5) && v > 0.03 && v < 0.84) || part === 6 || (part === 0 && v < 0.03),
 };
 const anyOf = (...fs) => (...a) => fs.some((f) => f && f(...a));
@@ -274,26 +276,29 @@ const castLine = (d, front, side, back) => d.z >= 0 ? lerp(side, front, d.z) : l
 const castFace = (d) => d.z > 0.45 && d.y < 0.38 && Math.abs(d.x) < 0.75; // (the face, never covered)
 const CAST_HAIR = {
   buzz: { keep: (d) => d.y > castLine(d, 0.42, 0.1, -0.35), off: () => 0.06 },
-  crop: { keep: (d) => d.y > castLine(d, 0.38, 0.05, -0.4), off: (d) => 0.14 + 0.2 * Math.max(d.y, 0) + 0.08 * Math.max(d.z, 0) * Math.max(d.y, 0) },
-  swept: { keep: (d) => d.y > castLine(d, 0.34, 0.05, -0.4), off: (d) => 0.14 + 0.26 * Math.max(d.y, 0) * (0.55 + 0.45 * d.x) + 0.12 * Math.max(d.z, 0) * Math.max(d.y, 0) },
+  crop: { keep: (d) => d.y > castLine(d, 0.38, 0.0, -0.42), off: (d) => 0.15 + 0.3 * Math.max(d.y, 0) + 0.12 * Math.max(d.z, 0) * Math.max(d.y, 0) },
+  swept: { keep: (d) => d.y > castLine(d, 0.34, 0.0, -0.42), off: (d) => 0.15 + 0.38 * Math.max(d.y, 0) * (0.55 + 0.45 * d.x) + 0.16 * Math.max(d.z, 0) * Math.max(d.y, 0) },
   thin: { keep: (d) => d.y > castLine(d, 0.9, 0.0, -0.4) && d.y < 0.55, off: () => 0.08 }, // (an old man's: the sides and the back, the crown bare)
-  bob: { keep: (d) => d.y > castLine(d, 0.3, -0.6, -0.65) && !castFace(d), off: (d) => 0.22 + 0.1 * Math.max(d.y, 0) + 0.14 * Math.max(-d.y, 0) },
-  long: { keep: (d) => d.y > castLine(d, 0.34, -0.4, -0.5) && !castFace(d), off: (d) => 0.18 + 0.08 * Math.max(d.y, 0), drop: (d) => d.z < 0.35 && d.y < 0.25 ? (0.25 - d.y) * (1.3 + 0.9 * Math.max(-d.z, 0)) : 0 },
+  bob: { keep: (d) => d.y > castLine(d, 0.3, -0.62, -0.68) && !castFace(d), off: (d) => 0.26 + 0.16 * Math.max(d.y, 0) + 0.2 * Math.max(-d.y, 0) * (1 - 0.5 * Math.max(d.z, 0)) }, // (full at the jaw, the cut's line)
+  long: { keep: (d) => d.y > castLine(d, 0.34, -0.4, -0.5) && !castFace(d), off: (d) => 0.22 + 0.14 * Math.max(d.y, 0) + 0.08 * Math.max(-d.y, 0), drop: (d) => d.z < 0.35 && d.y < 0.25 ? (0.25 - d.y) * (1.6 + 1.2 * Math.max(-d.z, 0)) : 0 }, // (past the shoulders at the back)
   volume: { keep: (d) => d.y > castLine(d, 0.3, -0.25, -0.55) && !castFace(d), off: (d) => 0.46 + 0.22 * Math.max(d.y, 0) },
   undercut: { keep: (d) => d.y > castLine(d, 0.4, 0.15, -0.3), off: (d) => Math.abs(d.x) < 0.36 && d.y > 0.1 ? 0.12 + 0.42 * d.y : 0.04 },
-  quiff: { keep: (d) => d.y > castLine(d, 0.36, 0.1, -0.38), off: (d) => 0.1 + 0.5 * Math.max(d.z, 0) * Math.max(d.y - 0.2, 0) + 0.12 * Math.max(d.y, 0) }, // (swept up off the brow)
-  tied: { keep: (d) => d.y > castLine(d, 0.38, 0.0, -0.45), off: () => 0.09 }, // (scraped back: a bun or a tail rides on it, castHairTie)
+  quiff: { keep: (d) => d.y > castLine(d, 0.36, 0.05, -0.4), off: (d) => 0.11 + 0.75 * Math.max(d.z, 0) * Math.max(d.y - 0.2, 0) + 0.18 * Math.max(d.y, 0) }, // (swept up off the brow)
+  tied: { keep: (d) => d.y > castLine(d, 0.38, -0.05, -0.45), off: (d) => 0.1 + 0.06 * Math.max(d.y, 0) }, // (scraped back: a bun or a tail rides on it, castHairTie)
   afro: { keep: (d) => d.y > castLine(d, 0.26, -0.3, -0.6) && !castFace(d), off: (d) => 0.72 + 0.3 * Math.max(d.y, 0) + 0.1 * Math.max(-d.z, 0) }, // (the biggest head outline there is)
   mohawk: { keep: (d) => d.y > castLine(d, 0.5, 0.2, -0.3) && Math.abs(d.x) < 0.2, off: (d) => 0.08 + 0.55 * Math.max(d.y, 0) }, // (a crest, the sides shaved)
 };
 // a bun or a tail at the back of the head (on 'tied')
 function castHairTie(S, X, col, tail) { const L = X.headL, HL = X.L.head, w = () => [[X.i.head, 1]];
-  if (!tail) { S.loft(X.B.head, [[HL + 0.24 * L, 0.24 * L, 0.24 * L, { dz: -1.04 * L }], [HL + 0.5 * L, 0.46 * L, 0.44 * L, { dz: -1.22 * L }], [HL + 0.8 * L, 0.42 * L, 0.4 * L, { dz: -1.2 * L }], [HL + 1.02 * L, 0.12 * L, 0.12 * L, { dz: -1.08 * L }]], { col, n: 12, pow: 2, weight: w }); return; }
-  S.loft(X.B.head, [[HL + 0.34 * L, 0.16 * L, 0.16 * L, { dz: -1.06 * L }], [HL + 0.1 * L, 0.2 * L, 0.18 * L, { dz: -1.2 * L }], [HL - 0.5 * L, 0.18 * L, 0.15 * L, { dz: -1.26 * L }], [HL - 1.2 * L, 0.12 * L, 0.1 * L, { dz: -1.22 * L }], [HL - 1.6 * L, 0.03 * L, 0.03 * L, { dz: -1.16 * L }]], { col, n: 10, pow: 2, weight: w }); }
+  if (!tail) { S.loft(X.B.head, [[HL + 0.2 * L, 0.28 * L, 0.28 * L, { dz: -1.04 * L }], [HL + 0.46 * L, 0.6 * L, 0.56 * L, { dz: -1.3 * L }], [HL + 0.84 * L, 0.56 * L, 0.52 * L, { dz: -1.3 * L }], [HL + 1.1 * L, 0.16 * L, 0.16 * L, { dz: -1.12 * L }]], { col, n: 14, pow: 2, weight: w }); return; }
+  S.loft(X.B.head, [[HL + 0.36 * L, 0.2 * L, 0.2 * L, { dz: -1.06 * L }], [HL + 0.14 * L, 0.32 * L, 0.28 * L, { dz: -1.26 * L }], [HL - 0.5 * L, 0.3 * L, 0.24 * L, { dz: -1.4 * L }], [HL - 1.3 * L, 0.22 * L, 0.17 * L, { dz: -1.42 * L }], [HL - 1.95 * L, 0.05 * L, 0.05 * L, { dz: -1.34 * L }]], { col, n: 12, pow: 2, weight: w }); }
 // hair reads as hair, not a bigger skull, by its broken edge: each style's thickness tousled by a seeded lumpiness (tz: how much)
 function castHair(S, X, style, col, tz) { castRun(castHairSteps(S, X, style, col, tz)); }
-function* castHairSteps(S, X, style, col, tz = 0.3) { const H = CAST_HAIR[style]; if (!H) return; const a = (X.hv ? X.hv() : 0.5) * 9, n = (d) => Math.sin(d.x * 11 + a) * Math.sin(d.y * 9 - a * 0.7) * Math.sin(d.z * 10 + a * 1.3);
-  yield* castHeadShellSteps(S, X, H.keep, (d) => H.off(d) * (1 + tz * n(d)) + 0.03 * Math.max(0, n(d)), col, { drop: H.drop }); }
+function* castHairSteps(S, X, style, col, tz = 0.4) { const H = CAST_HAIR[style]; if (!H) return; const a = (X.hv ? X.hv() : 0.5) * 9, n = (d) => Math.sin(d.x * 11 + a) * Math.sin(d.y * 9 - a * 0.7) * Math.sin(d.z * 10 + a * 1.3);
+  // (the edge thinned: a shell as thick at its hairline as on the crown read as a helmet, 2026-11-23; how far in from the edge, by the
+  // keep a step and two steps down the head)
+  const _d = new THREE.Vector3(), below = (d, k) => H.keep(_d.set(d.x, d.y - k, d.z).normalize()), edge = (d) => below(d, 0.16) ? 1 : below(d, 0.07) ? 0.62 : 0.3;
+  yield* castHeadShellSteps(S, X, H.keep, (d) => (H.off(d) * (1 + tz * n(d)) + 0.03 * Math.max(0, n(d))) * edge(d), col, { drop: H.drop }); }
 // a beard: stubble close on the jaw, or full, falling a little
 function castBeard(S, X, full, col) { castHeadShell(S, X, (d) => d.y < -0.12 && d.z > -0.15 && d.y > -0.99 && !(d.z > 0.6 && d.y > -0.32 && Math.abs(d.x) < 0.35), (d) => full ? 0.08 + 0.18 * Math.max(-d.y - 0.45, 0) : 0.025, col, { drop: full ? (d) => 0.12 * Math.max(-d.y - 0.6, 0) * Math.max(d.z, 0) : null }); }
 // headwear: a beanie, headphones, a hard hat, a visor pushed up, a headband
@@ -514,7 +519,7 @@ const CAST = {
   clubgoer(S, X) {
     const T = castTemplate('vee'), girth = { torso: [0.9, 0.9, 0.82, 0.8], ua: [0.9, 0.9], fa: [0.92, 0.95], th: [0.9, 0.92], sh: [0.94, 0.96] };
     castFromTemplate(S, X, T, { girth, col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? '#131217' : CAST_INK.shirt,
-      hide: anyOf(CAST_WEAR.jacketHides(false, 0.35), CAST_WEAR.trousersHide), shells: [CAST_WEAR.jacket('#1b1c22', { top: 0.35 }), { ...CAST_WEAR.trousers('#131217', 0.02), off: (part, v) => part === 4 || part === 5 ? 0.02 + 0.11 * sstep(0.4, 0.92, v) : 0.02 }] });
+      hide: anyOf(CAST_WEAR.jacketHides(false, 0.35), CAST_WEAR.trousersHide), shells: [CAST_WEAR.jacket('#1b1c22', { top: 0.35 }), CAST_WEAR.wide('#131217')] });
     const TL = X.L.torso, s = X.s; S.loft(X.B.torso, [[TL * 0.35, X.tw * 1.04 + 0.04 * s, X.td * 1.06 + 0.04 * s], [TL * 0.37, X.tw * 1.04 + 0.04 * s, X.td * 1.06 + 0.04 * s]], { col: '#ff5aa8', em: 0.5, n: 28, pow: 2.2, cap: [false, false], weight: () => [[X.i.torso, 1]] }); // (the pink line at the jacket's hem)
     const L = castSheetHead(S, X, CAST_HEADS.noor, CAST_INK.skin), HL = X.L.head; castHands(S, X, CAST_INK.skin, 0.5); castFeet(S, X, CAST_INK.boots);
     S.loft(X.B.head, [[HL - 0.02 * L, 1.0 * L, 1.06 * L, { dz: 0.06 * L }], [HL + 0.2 * L, 1.0 * L, 1.06 * L, { dz: 0.06 * L }]], { col: '#1c1b21', n: 24, pow: 2, cap: [false, false], weight: () => [[X.i.head, 1]] }); // (the half-mask, ink-dark: pale, it took the club's teal round the taken's glint just as the first blue eyes show; the thinking room, 2026-11-05)
@@ -567,7 +572,7 @@ const CAST_STEPS = {
     else if (top === 'coveralls') { shells.push({ off: (part, v) => part === 4 || part === 5 ? 0.03 + 0.03 * sstep(0.5, 0.9, v) : 0.03, col: cTop, keep: (part, v) => part !== 1 && !((part === 2 || part === 3) && v > 0.92) && !((part === 4 || part === 5) && v > 0.92) }); hides.push((part, v) => (part === 0 && v > 0.02 && v < 0.9) || part === 6 || part === 7 || ((part === 2 || part === 3) && v > 0.04 && v < 0.88) || ((part === 4 || part === 5) && v > 0.03 && v < 0.86)); }
     else if (top !== 'tee') { shells.push(CAST_WEAR.jacket(cTop, { top: hem, open: W.open && top !== 'hoodie' })); hides.push(CAST_WEAR.jacketHides(W.open && top !== 'hoodie', hem)); }
     if (top !== 'coveralls') { if (W.legs === 'trousers' || W.legs === 'cargo') { shells.push(CAST_WEAR.trousers(cLeg, W.legs === 'cargo' ? 0.034 : W.loose)); hides.push(CAST_WEAR.trousersHide); }
-      if (W.legs === 'wide') { shells.push({ ...CAST_WEAR.trousers(cLeg, 0.02), off: (part, v) => part === 4 || part === 5 ? 0.02 + 0.11 * sstep(0.4, 0.92, v) : 0.02 }); hides.push(CAST_WEAR.trousersHide); } }
+      if (W.legs === 'wide') { shells.push(CAST_WEAR.wide(cLeg)); hides.push(CAST_WEAR.trousersHide); } }
     yield* castFromTemplateSteps(S, X, T, { girth: g, col: (part, v) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? (top === 'coveralls' ? cTop : cLeg) : (part === 2 || part === 3) && v > sleeve ? CAST_INK.skin : cTop, hide: anyOf(...hides), shells }); yield;
     if (top === 'coat') castSkirt(S, X, cTop, { to: X.L.thR * W.coatLen, flare: 1.12, open: W.open ? [-0.3, 0.3] : null, k: 1 });
     if (top === 'longcoat') castSkirt(S, X, cTop, { to: (X.L.thR + X.L.shR) * (0.48 + W.coatLen * 0.16), flare: 1.16, open: [-0.4, 0.4], k: 0.7 }); // (a long coat, open, to the knee or the calf and never the ankle: an ankle-long duster is the duelist's; the thinking room, 2026-11-05)

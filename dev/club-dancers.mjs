@@ -28,7 +28,11 @@ try {
   save('line', await shot([0, 1.0, 6.4], [0, 0.9, 0]));
   save('closeL', await shot([-2.7, 1.1, 3.4], [-2.7, 0.95, 0]));
   save('closeR', await shot([2.7, 1.1, 3.4], [2.7, 0.95, 0]));
+  for (const [k, x] of [['headsL', -3.6], ['headsM', 0], ['headsR', 3.6]]) save(k, await shot([x, 1.55, 2.2], [x, 1.35, 0])); // (the heads and shoulders, three or four at a time)
   save('side', await shot([7.5, 1.1, 1.5], [0, 0.95, 0]));
+  // in profile, the heads at 1.7 m: the ponytails, buns, crowns and fringes
+  await H.page.evaluate(() => { for (const w of Club.scene.near) w.yaw = Math.PI / 2; __run(0.1); for (const w of Club.scene.near) w.yaw = Math.PI / 2; });
+  for (const [k, x] of [['profileL', -3.15], ['profileM', 0], ['profileR', 3.15]]) save(k, await shot([x, 1.2, 1.6], [x, 1.2, 0]));
   const errs = [...H.errs, ...(await H.page.evaluate(() => __errs.slice(0, 6)))];
   if (errs.length) console.log('errors:', JSON.stringify(errs.slice(0, 4)));
 } finally { await H.close(); }
