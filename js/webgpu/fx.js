@@ -206,7 +206,7 @@ function matterMaterial(E) {
   const { attribute, uv, cameraViewMatrix, vec2, vec3, vec4, float, normalize, dot, cos, sin, select, Fn, If, abs, max, length, fwidth, exp, pow, mix, clamp, mx_noise_float, sqrt, smoothstep } = TSL;
   const iSize = attribute('iSize', 'vec2'), iCol = attribute('iCol', 'vec4'), iMisc = attribute('iMisc', 'vec3');
   const K = quadCorner(E);
-  const m = new (T.MeshSSSNodeMaterial || T.MeshStandardNodeMaterial)({ transparent: true, depthWrite: false, side: T.DoubleSide }); // (light through thin matter: SSS below)
+  const m = new T.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
   m.positionNode = K.wp; // (the effects' group is the world's frame)
   const st = uv(), c = st.sub(0.5), r = length(c).mul(2), type = iMisc.x, q = c.mul(2);
   const fw = fwidth(st).mul(2), px = max(fw.x, fw.y).max(1e-5), ax = abs(c.x).mul(2), ay = abs(c.y).mul(2);
@@ -245,9 +245,6 @@ function matterMaterial(E) {
   const powder = smoothstep(0.02, 0.15, dot(iCol.rgb, vec3(0.2126, 0.7152, 0.0722))).mul(0.45);
   m.colorNode = select(scatter, mix(iCol.rgb, vec3(0.75), powder), iCol.rgb).mul(shape.y);
   m.roughnessNode = shape.z; m.metalnessNode = float(0);
-  // and each light through it: dust and smoke scatter forward, so a puff between the camera and a lamp glows with that lamp's light (the
-  // floodlights behind a fight light its dust from behind, as they would); a drop of blood is too dense for it
-  if (m.isMeshSSSNodeMaterial) { m.thicknessColorNode = select(scatter, mix(iCol.rgb, vec3(0.75), powder), vec3(0)); m.thicknessPowerNode = float(3); m.thicknessScaleNode = float(5); m.thicknessDistortionNode = float(0.15); m.thicknessAmbientNode = float(0.15); m.thicknessAttenuationNode = float(0.6); }
   m.emissiveNode = select(scatter, iCol.rgb.mul(Light.whiteNode()).mul(0.05).mul(E.lit), vec3(0));
   m.opacityNode = iCol.a.mul(shape.x).clamp(0, 1);
   return m;
