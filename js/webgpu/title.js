@@ -1,0 +1,147 @@
+// The title's solar system (js/title.js) on three r187's WebGPU renderer (2026-11-23, the user: the solar system on WebGPU, "as good as
+// before if not better"). js/title.js stays one file for both renderers: under ?gpu=1 it asks this module for its three.js, its renderer,
+// its post chain and a node-material twin of each of its WebGL shaders; each twin is the same maths, line for line, and carries a
+// `.uniforms` object of TSL uniforms, so the title's code goes on writing `mat.uniforms.sun.value` as it did. ?titlegl=1 keeps the
+// WebGL title under ?gpu=1, to compare the two side by side.
+import * as T from 'three/webgpu';
+import {
+  Fn, uniform, float, vec2, vec3, vec4, uv, texture, normalWorld, normalView, positionViewDirection, positionLocal, bufferAttribute,
+  materialColor, smoothstep, max, abs, pow, exp, step, dot, normalize, length, mix, sin, cos, fract, floor, asin, atan, clamp, varying,
+  modelWorldMatrix, screenDPR, pass,
+} from 'three/tsl';
+import { bloom } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/BloomNode.js';
+
+// ── points bigger than a pixel. WebGPU draws a point primitive one pixel wide whatever its size, so a cloud of points is drawn here as
+// one instanced sprite, a quad per point, the points' positions (and colours) read per instance from the geometry they were given.
+// The title keeps that geometry (G(points) in js/title.js) and writes it as before; the sprite's own geometry is its quad.
+const inst = (g, name) => {
+  let a = g.attributes[name]; if (!a) return null;
+  if (!a.isInstancedBufferAttribute) { const b = new T.InstancedBufferAttribute(a.array, a.itemSize); b.usage = a.usage; g.setAttribute(name, b); a = b; }
+  return a;
+};
+class Points extends T.Sprite {
+  constructor(geo, material) {
+    super(material);
+    this.geo = geo; this.built = false; this.frustumCulled = false; // (a cloud's bounds are its geometry's, not a sprite's point)
+    // (a material shared by two clouds, the marker and Pluto's marker: each its own, as each reads its own geometry)
+    if (material && material.userData.cloud) this.material = material.clone();
+    if (material) this.material.userData.cloud = true;
+    if (geo && geo.attributes.position) this.build();
+  }
+  build() {
+    const g = this.geo, m = this.material, pos = inst(g, 'position');
+    if (m.cloud) m.cloud(g, (n) => bufferAttribute(inst(g, n)));
+    else { m.positionNode = bufferAttribute(pos); const c = m.userData.vc && inst(g, 'color'); if (c) m.colorNode = materialColor.mul(vec4(bufferAttribute(c), 1)); }
+    this.count = pos.count; m.needsUpdate = true; this.built = true;
+  }
+  // (a geometry given its points after the cloud was made, the town's and the climbers': built at its first draw)
+  onBeforeRender() { if (!this.built && this.geo && this.geo.attributes.position) this.build(); if (this.built) this.count = this.geo.attributes.position.count; }
+  copy(s, rec) { super.copy(s, rec); this.geo = s.geo; this.built = s.built; this.count = s.count; this.frustumCulled = s.frustumCulled; return this; }
+}
+
+// a cloud's own material: what three's PointsMaterial was given, its size in the device pixels the title asks for
+const pointsMaterial = (DPR) => class extends T.PointsNodeMaterial {
+  constructor(p = {}) { const { vertexColors, size = 1, ...rest } = p; super({ ...rest, size: size / DPR }); this.alphaToCoverage = false; this.userData.vc = !!vertexColors; }
+};
+
+const U = (o) => { const u = {}; for (const [k, v] of Object.entries(o)) u[k] = uniform(v); return u; };
+const additive = (m) => { m.transparent = true; m.blending = T.AdditiveBlending; m.depthWrite = false; return m; };
+const pointDisc = () => smoothstep(0.5, 0.05, length(uv().sub(0.5))); // (gl_PointCoord's soft disc)
+
+let ready = false;
+export const TitleGPU = {
+  // three.js as the title's code uses it: the classic materials it names are their node twins (set each frame, read each frame)
+  three(DPR) {
+    return { ...T, SpriteMaterial: T.SpriteNodeMaterial, MeshBasicMaterial: T.MeshBasicNodeMaterial, LineBasicMaterial: T.LineBasicNodeMaterial, MeshStandardMaterial: T.MeshStandardNodeMaterial, PointsMaterial: pointsMaterial(DPR), Points };
+  },
+  renderer(canvas) {
+    // (its own renderer on its own canvas, as the WebGL title had: the game's renderer draws its own frame under it. The depth buffer
+    // logarithmic: one scene holds a satellite metres from the camera and the stars 500,000 au out)
+    const r = new T.WebGPURenderer({ canvas, antialias: false, alpha: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance', forceWebGL: !!(window.WGPU && !window.WGPU.adapter) });
+    r.init().then(() => { ready = true; }, (e) => console.error('[gpu] the title renderer did not start', e));
+    return r;
+  },
+  ready: () => ready,
+  // the post chain the WebGL title had: the scene in half floats, UnrealBloom's bloom at the same strength, radius and threshold added
+  // on, then ACES and sRGB (the renderer's output transform). rp is the scene's pass: rp.scene and rp.camera switch Earth's scene for Pluto's
+  post(renderer, scene, cam) {
+    const pipe = new T.RenderPipeline(renderer), rp = pass(scene, cam), col = rp.getTextureNode('output'), glow = bloom(col, 0.8, 0.5, 0.55);
+    pipe.outputNode = vec4(col.rgb.add(glow.rgb), 1);
+    // (each draw a new frame for three's nodes: a pass draws once a frame, and the title draws Pluto's scene and the system in one at its start)
+    const render = () => { const nf = renderer._nodes && renderer._nodes.nodeFrame; if (nf) nf.update(); pipe.render(); };
+    return { pipe, rp, glow, render };
+  },
+
+  // ── the twins of js/title.js's shaders, in its order ──
+  // the Milky Way's light (buildRealSky)
+  milkyWay(GC, GNP, GY) {
+    const u = U({ GC, GNP, GY });
+    const h3 = Fn(([p0]) => { const p = fract(p0.mul(0.3183099).add(0.1)).mul(17.0).toVar(); return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z))); }).setLayout({ name: 'tH3', type: 'float', inputs: [{ name: 'p0', type: 'vec3' }] });
+    const n3 = Fn(([x]) => {
+      const i = floor(x).toVar(), f0 = fract(x), f = f0.mul(f0).mul(vec3(3).sub(f0.mul(2))).toVar();
+      const H = (a, b, c) => h3(i.add(vec3(a, b, c)));
+      return mix(mix(mix(H(0, 0, 0), H(1, 0, 0), f.x), mix(H(0, 1, 0), H(1, 1, 0), f.x), f.y), mix(mix(H(0, 0, 1), H(1, 0, 1), f.x), mix(H(0, 1, 1), H(1, 1, 1), f.x), f.y), f.z);
+    }).setLayout({ name: 'tN3', type: 'float', inputs: [{ name: 'x', type: 'vec3' }] });
+    const fbm = Fn(([p0]) => { let p = p0, a = 0.5, s = float(0); for (let k = 0; k < 5; k++) { s = s.add(n3(p).mul(a)); p = p.mul(2.1); a *= 0.5; } return s; }).setLayout({ name: 'tFbm', type: 'float', inputs: [{ name: 'p0', type: 'vec3' }] });
+    const m = additive(new T.MeshBasicNodeMaterial({ side: T.BackSide }));
+    m.colorNode = Fn(() => {
+      const d = normalize(varying(normalize(positionLocal))).toVar(), lat = asin(clamp(dot(d, u.GNP), -1, 1)).toVar(), lon = atan(dot(d, u.GY), dot(d, u.GC)).toVar(), toC = max(0, cos(lon)).toVar();
+      const wdt = toC.mul(toC).mul(0.11).add(0.07), band = exp(lat.mul(lat).negate().div(wdt.mul(wdt))), cloud = fbm(d.mul(7)).mul(0.75).add(fbm(d.mul(23)).mul(0.35));
+      const lr = lat.add(0.012), rift = smoothstep(0.5, 0.9, fbm(d.mul(11).add(3))).mul(exp(lr.mul(lr).negate().div(0.0009))).mul(smoothstep(-0.2, 0.6, cos(lon.sub(0.5))));
+      const dc = d.sub(u.GC), I = band.mul(cloud).mul(toC.mul(toC).mul(0.9).add(0.35)).mul(rift.mul(-0.85).add(1)).add(exp(dot(dc, dc).negate().div(0.02)).mul(0.5));
+      return mix(vec3(0.55, 0.62, 0.85), vec3(1, 0.82, 0.62), toC.mul(toC)).mul(I).mul(0.07);
+    })();
+    m.uniforms = u; return m;
+  },
+  // Earth: the day lit by the Sun, a warm terminator, the cities only at night
+  earth(day, night) {
+    const u = U({ sun: new T.Vector3(1, 0, 0), lights: 1 }), m = new T.MeshBasicNodeMaterial();
+    m.colorNode = Fn(() => {
+      const l = dot(normalWorld, u.sun).toVar(), d = texture(day, uv()).rgb, n = texture(night, uv()).rgb;
+      const c = d.mul(max(l, 0).mul(1.05).add(0.015)).add(vec3(1, 0.42, 0.18).mul(0.1).mul(exp(l.mul(l).negate().div(0.006))).mul(step(-0.12, l)));
+      return c.add(n.mul(smoothstep(-0.1, 0.12, l).oneMinus()).mul(1.25).mul(u.lights));
+    })();
+    m.uniforms = { ...u, day: { value: day }, night: { value: night } }; return m;
+  },
+  // a limb's glow, brighter on the lit side: Earth's blue rim, Pluto's haze (the GL shaders' vec4(c * a, a), added)
+  rim(color, power, lit0, lit1, base, gain) {
+    const u = U({ sun: new T.Vector3(1, 0, 0) }), m = additive(new T.MeshBasicNodeMaterial());
+    const a = Fn(() => { const f = abs(dot(normalView, positionViewDirection)).oneMinus(); return pow(f, power).mul(smoothstep(lit0, lit1, dot(normalWorld, u.sun)).mul(gain).add(base)); })();
+    m.colorNode = vec3(...color).mul(a); m.opacityNode = a;
+    m.uniforms = u; return m;
+  },
+  // Earth's stations: each on its own orbit, turned in the vertex stage, a warm glint by day and its windows in Earth's shadow
+  swarm(R, DPR) {
+    const u = U({ t: 0, sunL: new T.Vector3(1, 0, 0), re: R, px: 1.7 * DPR, k: 1 }), m = additive(new T.PointsNodeMaterial({ sizeAttenuation: false }));
+    m.alphaToCoverage = false;
+    m.cloud = (g, at) => {
+      const orb = at('orb'), sp = at('sp');
+      const q = Fn(() => {
+        const a = orb.w.add(sp.x.mul(u.t)), q0 = vec3(cos(a), 0, sin(a)).mul(orb.x), ci = cos(orb.y), si = sin(orb.y);
+        const q1 = vec3(q0.x, q0.z.negate().mul(si), q0.z.mul(ci)), cn = cos(orb.z), sn = sin(orb.z);
+        return vec3(q1.x.mul(cn).add(q1.z.mul(sn)), q1.y, q1.x.negate().mul(sn).add(q1.z.mul(cn))).mul(u.re);
+      })();
+      const s = dot(q, u.sunL), lit = s.greaterThan(0).or(length(q.sub(u.sunL.mul(s))).greaterThan(u.re)).select(float(1), float(0));
+      const vL = varying(lit), vW = varying(fract(sin(dot(vec2(orb.x, orb.z), vec2(91.7, 37.3))).mul(43758.5)));
+      m.positionNode = q;
+      m.sizeNode = u.px.mul(sp.y).mul(lit.mul(0.5).add(0.75)).div(screenDPR);
+      const tw = sin(u.t.mul(vW.mul(3).add(1.5)).add(vW.mul(40))).mul(0.3).add(0.7);
+      const litC = mix(vec3(1, 0.86, 0.6), vec3(1, 0.95, 0.84), vW).mul(tw.mul(0.45).add(0.55)), dark = vec3(1, 0.6, 0.3).mul(0.3).mul(step(0.35, vW));
+      m.colorNode = mix(dark, litC, vL).mul(pointDisc()).mul(u.k).mul(0.8);
+    };
+    m.uniforms = u; return m;
+  },
+  // Pluto's settlements: lit only on the night side, fading toward the terminator
+  town(DPR) {
+    const u = U({ sun: new T.Vector3(1, 0, 0), px: 1.6 * DPR, fade: 1 }), m = additive(new T.PointsNodeMaterial({ sizeAttenuation: false }));
+    m.alphaToCoverage = false;
+    m.cloud = (g, at) => {
+      const p = at('position'), c = at('color');
+      const w = modelWorldMatrix.mul(vec4(p, 1)).xyz, vA = varying(u.fade.mul(smoothstep(-0.14, 0.02, dot(normalize(w), u.sun)).oneMinus()));
+      m.positionNode = p; m.sizeNode = u.px.div(screenDPR);
+      const a = pointDisc().mul(vA);
+      m.colorNode = varying(c).mul(a); m.opacityNode = a;
+    };
+    m.uniforms = u; return m;
+  },
+};

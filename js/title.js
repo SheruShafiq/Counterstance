@@ -15,14 +15,18 @@ const Title = (() => {
   const MENU = [['m-continue', 'continue', '--from checkpoint'], ['m-story', 'new', '--campaign'], ['m-town', 'explore', 'cd ~/tombaugh'], ['m-arcade', 'arcade', '--waves'],
     ['m-playground', 'playground', '--every-move'], ['m-hero', 'hero', () => '--' + (Settings.get('hero') || 'vee')], ['m-coop', 'coop', '--room <name>'], ['m-settings', 'settings', '~/.config/counterstance']];
   function setup() {
-    const { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = window, THREE = window.THREE_GL || window.THREE; // (?gpu=1: the WebGL build, js/webgpu/boot.js)
+    // (?gpu=1: three r187's WebGPU renderer, its node materials and bloom, js/webgpu/title.js; ?gpu=1&titlegl=1 the WebGL title as before, to compare)
+    const GPU = !!(window.WGPU && window.WGPU.Title) && !/[?&]titlegl=1/.test(location.search), TG = GPU ? window.WGPU.Title : null;
+    const { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = window, THREE = GPU ? TG.three(Math.min(devicePixelRatio, 2)) : window.THREE_GL || window.THREE;
+    const G = (o) => o.geo || o.geometry; // (a cloud's points: on WebGPU an instanced sprite reads them from the geometry it was given)
     let shown = false, running = false, sel = 0, rows = [];
 
 
 const Q = new URLSearchParams(''), STILL = null, PROF = false;
 const V3 = THREE.Vector3, d2r = Math.PI / 180, AU_KM = 149597870.7, DPR = Math.min(devicePixelRatio, 2);
 const E2T = (x, y, z) => new V3(x, z, -y); // ecliptic (x to the equinox, z north) to three.js (y up)
-const canvas = root.getElementById('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
+const canvas = root.getElementById('c'), renderer = GPU ? TG.renderer(canvas) : new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
+const initTex = (t) => { if (!GPU || TG.ready()) renderer.initTexture(t); };
 renderer.setPixelRatio(DPR); renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.1, 'rgba(255,255,255,0.6)'); r.addColorStop(0.3, 'rgba(255,255,255,0.16)'); r.addColorStop(0.6, 'rgba(255,255,255,0.03)'); r.addColorStop(0.95, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
@@ -61,7 +65,7 @@ function buildRealSky(sky, glow) {
     sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size: SIZES[k] * DPR, map: starTex, sizeAttenuation: false, vertexColors: true, ...add }))); });
   if (!glow) return;
   // the Milky Way's light: a band in galactic latitude, brighter and wider toward the centre, clouded, cut by the Rift's dust
-  const mw = new THREE.Mesh(new THREE.SphereGeometry(R * 0.97, 128, 64), new THREE.ShaderMaterial({ ...add, side: THREE.BackSide, uniforms: { GC: { value: GC }, GNP: { value: GNP }, GY: { value: GY } },
+  const mw = new THREE.Mesh(new THREE.SphereGeometry(R * 0.97, 128, 64), GPU ? TG.milkyWay(GC, GNP, GY) : new THREE.ShaderMaterial({ ...add, side: THREE.BackSide, uniforms: { GC: { value: GC }, GNP: { value: GNP }, GY: { value: GY } },
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
     fragmentShader: `#include <logdepthbuf_pars_fragment>
       uniform vec3 GC; uniform vec3 GNP; uniform vec3 GY; varying vec3 vD;
@@ -155,7 +159,7 @@ const plutoCanvas = Object.assign(document.createElement('canvas'), { width: 204
 plutoTex.colorSpace = THREE.SRGBColorSpace; plutoTex.anisotropy = 8;
 let plutoDone = false;
 { const w = new Worker(URL.createObjectURL(new Blob([`(${plutoWorker})()`], { type: 'text/javascript' })));
-  const t0 = performance.now(); w.onmessage = (e) => { if (PROF) console.log('pluto map', Math.round(performance.now() - t0), 'ms'); plutoCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(e.data), 2048, 1024), 0, 0); plutoTex.needsUpdate = true; plutoDone = true; w.terminate(); renderer.initTexture(plutoTex); /* uploaded now, not at the hand-over */ }; w.postMessage(0); }
+  const t0 = performance.now(); w.onmessage = (e) => { if (PROF) console.log('pluto map', Math.round(performance.now() - t0), 'ms'); plutoCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(e.data), 2048, 1024), 0, 0); plutoTex.needsUpdate = true; plutoDone = true; w.terminate(); initTex(plutoTex); /* uploaded now, not at the hand-over */ }; w.postMessage(0); }
 const plutoTexture = () => plutoTex;
 
 // ═══ scene 1: the system ═══
@@ -186,13 +190,13 @@ const EPOLE = new V3(0, Math.cos(23.4393 * d2r), Math.sin(23.4393 * d2r)); // ec
 const earthMaps = { day: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })), night: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })) };
 for (const t of Object.values(earthMaps)) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
 { const g = earthMaps.day.image.getContext('2d'); g.fillStyle = 'rgb(9,30,60)'; g.fillRect(0, 0, 2048, 1024); earthMaps.day.needsUpdate = true; } // the ocean until the first map lands: a blue world, never a black hole
-for (const [k, f] of [['day', 'img/earth-day.jpg'], ['night', 'img/earth-night.jpg']]) { const im = new Image(); im.onload = () => { const t = earthMaps[k], c = t.image; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); t.dispose(); t.needsUpdate = true; renderer.initTexture(t); }; im.src = (window.CS_ASSETS && window.CS_ASSETS[f]) || f; } // (until it lands, the blue world above; the standalone page carries both inside, tools/build.mjs)
+for (const [k, f] of [['day', 'img/earth-day.jpg'], ['night', 'img/earth-night.jpg']]) { const im = new Image(); im.onload = () => { const t = earthMaps[k], c = t.image; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); t.dispose(); t.needsUpdate = true; initTex(t); }; im.src = (window.CS_ASSETS && window.CS_ASSETS[f]) || f; } // (until it lands, the blue world above; the standalone page carries both inside, tools/build.mjs)
 try { indexedDB.deleteDatabase('cs-title'); } catch (e) { /* storage blocked: nothing kept to clear */ } // (the painted maps' cache, unused since)
-E.m.material = new THREE.ShaderMaterial({ uniforms: { day: { value: earthMaps.day }, night: { value: earthMaps.night }, sun: { value: new V3(1, 0, 0) }, lights: { value: 1 } },
+E.m.material = GPU ? TG.earth(earthMaps.day, earthMaps.night) : new THREE.ShaderMaterial({ uniforms: { day: { value: earthMaps.day }, night: { value: earthMaps.night }, sun: { value: new V3(1, 0, 0) }, lights: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vW = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
   fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform sampler2D day; uniform sampler2D night; uniform vec3 sun; uniform float lights; varying vec2 vUv; varying vec3 vW; void main(){\n#include <logdepthbuf_fragment>\nfloat l = dot(normalize(vW), sun); vec3 d = texture2D(day, vUv).rgb, n = texture2D(night, vUv).rgb;\n vec3 c = d * (0.015 + 1.05 * max(l, 0.0)) + vec3(1.0, 0.42, 0.18) * 0.1 * exp(-l * l / 0.006) * step(-0.12, l);\n c += n * (1.0 - smoothstep(-0.1, 0.12, l)) * 1.25 * lights;\n gl_FragColor = vec4(c, 1.0); }' });
 E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE); // its axis
-{ const rim = new THREE.Mesh(new THREE.SphereGeometry(RE * 1.02, 64, 48), new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3() } },
+{ const rim = new THREE.Mesh(new THREE.SphereGeometry(RE * 1.02, 64, 48), GPU ? TG.rim([0.32, 0.58, 1.0], 5.0, -0.25, 0.35, 0.18, 0.82) : new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3() } },
     vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vW = normalize((modelMatrix * vec4(normal,0.0)).xyz); gl_Position = projectionMatrix * mv; }',
     fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 5.0); float lit = 0.18 + 0.82 * smoothstep(-0.25, 0.35, dot(vW, sun)); float a = f * lit; gl_FragColor = vec4(vec3(0.32,0.58,1.0) * a, a); }' }));
   E.g.add(rim); E.rim = rim; }
@@ -206,7 +210,7 @@ const swarm = (parent, R, build) => { // a planet's stations (the jewel; the cap
   const shell = (n, planes, r0, r1, inc, size) => { for (let pl = 0; pl < planes; pl++) { const node = pl / planes * Math.PI * 2 + Math.random() * 0.1; for (let i = 0; i < n / planes; i++) { const r = r0 + Math.random() * (r1 - r0); orb.push(r, inc + (Math.random() - 0.5) * 0.03, node, i / (n / planes) * Math.PI * 2 + Math.random() * 0.2); sp.push(0.09 / Math.pow(r, 1.5) * (Math.random() < 0.5 ? 1 : 1), size * (0.6 + Math.random() * 0.8)); } } };
   build(shell, orb);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(sp.length / 2 * 3), 3)); geo.setAttribute('orb', new THREE.Float32BufferAttribute(orb, 4)); geo.setAttribute('sp', new THREE.Float32BufferAttribute(sp, 2));
-  const mat = new THREE.ShaderMaterial({ ...add, uniforms: { t: { value: 0 }, sunL: { value: new V3(1, 0, 0) }, re: { value: R }, px: { value: 1.7 * DPR }, k: { value: 1 } },
+  const mat = GPU ? TG.swarm(R, DPR) : new THREE.ShaderMaterial({ ...add, uniforms: { t: { value: 0 }, sunL: { value: new V3(1, 0, 0) }, re: { value: R }, px: { value: 1.7 * DPR }, k: { value: 1 } },
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4 orb; attribute vec2 sp; uniform float t; uniform vec3 sunL; uniform float re; uniform float px; uniform float k; varying float vL; varying float vW; void main(){ float a = orb.w + sp.x * t; vec3 q = vec3(cos(a), 0.0, sin(a)) * orb.x; float ci = cos(orb.y), si = sin(orb.y); q = vec3(q.x, -q.z * si, q.z * ci); float cn = cos(orb.z), sn = sin(orb.z); q = vec3(q.x * cn + q.z * sn, q.y, -q.x * sn + q.z * cn); q *= re;\n float s = dot(q, sunL); vL = (s > 0.0 || length(q - s * sunL) > re) ? 1.0 : 0.0; vW = fract(sin(dot(orb.xz, vec2(91.7, 37.3))) * 43758.5); vec4 mv = modelViewMatrix * vec4(q, 1.0); gl_PointSize = px * sp.y * (0.75 + 0.5 * vL); gl_Position = projectionMatrix * mv;\n#include <logdepthbuf_vertex>\n}',
     fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform float k; uniform float t; varying float vL; varying float vW; void main(){\n#include <logdepthbuf_fragment>\nvec2 p = gl_PointCoord - 0.5; float d = smoothstep(0.5, 0.05, length(p)); float tw = 0.7 + 0.3 * sin(t * (1.5 + vW * 3.0) + vW * 40.0); vec3 lit = mix(vec3(1.0, 0.86, 0.6), vec3(1.0, 0.95, 0.84), vW) * (0.55 + 0.45 * tw); vec3 dark = vec3(1.0, 0.6, 0.3) * 0.3 * step(0.35, vW); vec3 c = mix(dark, lit, vL) * d * k * 0.8; if (max(c.r, c.g) < 0.004) discard; gl_FragColor = vec4(c, 1.0); }' });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; g.add(pts); return { g, mat };
@@ -237,19 +241,19 @@ const orbit = (() => {
   const lv = [], lc = []; for (const a of LIFTS) { const c = Math.cos(a), sn = Math.sin(a); for (const [r0, r1, k0, k1] of [[1.0, 1.35, 0.5, 0.16], [1.35, 1.8, 0.16, 0.0]]) { lv.push(c * RE * r0, 0, sn * RE * r0, c * RE * r1, 0, sn * RE * r1); lc.push(k0, k0 * 0.95, k0 * 0.85, k1, k1 * 0.95, k1 * 0.85); } } // (a ribbon a metre wide: seen only near the ground where the lights along it crowd, gone long before the station; drawn edge to edge it read as a diagram)
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lv, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
   const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ vertexColors: true, ...add })); lines.frustumCulled = false; eqRing.add(lines);
-  const climbers = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xfff0d8, size: 2.2 * DPR, sizeAttenuation: false, map: glowTex, ...add })); climbers.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LIFTS.length * 4 * 3), 3)); climbers.frustumCulled = false; eqRing.add(climbers);
+  const climbers = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xfff0d8, size: 2.2 * DPR, sizeAttenuation: false, map: glowTex, ...add })); G(climbers).setAttribute('position', new THREE.BufferAttribute(new Float32Array(LIFTS.length * 4 * 3), 3)); climbers.frustumCulled = false; eqRing.add(climbers);
   return { belt, lines, climbers }; })();
 E.orbit = (lk, t) => { orbit.belt.material.opacity = orbit.lines.material.opacity = orbit.climbers.material.opacity = lk;
-  const cp = orbit.climbers.geometry.attributes.position.array; // four climbers a ribbon, between the ground and the station, each at its own pace
+  const cp = G(orbit.climbers).attributes.position.array; // four climbers a ribbon, between the ground and the station, each at its own pace
   LIFTS.forEach((a, i) => { for (let j = 0; j < 4; j++) { const f = (t * 0.012 * (1 + j * 0.25) + i * 0.37 + j * 0.29) % 2, u = f > 1 ? 2 - f : f, r = RE * (1.02 + (GEO - 1.02) * u); cp.set([Math.cos(a) * r, 0, Math.sin(a) * r], (i * 4 + j) * 3); } });
-  orbit.climbers.geometry.attributes.position.needsUpdate = true; };
+  G(orbit.climbers).attributes.position.needsUpdate = true; };
 const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
 // the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
 const beam = { core: new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe6c0, opacity: 0.9, ...add })), line: new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0xffd8a0, opacity: 0.55, ...add })) };
 scene.add(beam.core, beam.line); beam.core.frustumCulled = false; beam.line.frustumCulled = false;
 // markers: where a planet is smaller than a pixel, a point of fixed size stands in (dimmed as its true disc grows)
 const MK = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 5 * DPR, sizeAttenuation: false, vertexColors: true, map: glowTex, ...add }));
-MK.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.frustumCulled = false; scene.add(MK);
+G(MK).setAttribute('position', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); G(MK).setAttribute('color', new THREE.BufferAttribute(new Float32Array(PL.length * 3), 3)); MK.frustumCulled = false; scene.add(MK);
 // the motion: each planet's recent path through the galaxy (its orbit, plus how far the Sun has carried it since), and the Sun's own
 const TAIL_Y = 0.35, TN = 160;
 for (const o of PL) { const g = new THREE.BufferGeometry(), col = new Float32Array(TN * 3), c = new THREE.Color(o.col); for (let i = 0; i < TN; i++) { const f = Math.pow(1 - i / (TN - 1), 2) * 0.7; col.set([c.r * f, c.g * f, c.b * f], i * 3); }
@@ -261,13 +265,13 @@ const headLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3
 headLine.geometry.setAttribute('color', new THREE.Float32BufferAttribute([0.5, 0.5, 0.5, 0.9, 0.9, 0.9], 3)); headLine.frustumCulled = false; scene.add(headLine);
 const tv = new V3();
 function updatePlanets(year, tailA) {
-  const mp = MK.geometry.attributes.position.array, mc = MK.geometry.attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
+  const mp = G(MK).attributes.position.array, mc = G(MK).attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
   PL.forEach((o, i) => { const p = P[o.k]; helio(o.el, year, p.g.position); mp.set([p.g.position.x, p.g.position.y, p.g.position.z], i * 3);
     const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2));
     if (o.k === 'earth') { const rb = roundBloom.enabled, lk = Math.max(0, Math.min(1, rb ? (px - 3) / 14 : (px - 30) / 60)); E.halo.material.opacity = rb ? 0 : 0.55 * (1 - lk) * Math.max(0, Math.min(1, (px - 1) / 2)); /* (the round bloom: Earth's own lights back as they were, the painted halo off: "doesnt look as pretty", 2026-10-14) */ { const cw = 0.07 * px; beam.core.material.opacity = 0.9 * Math.max(0, Math.min(1, (cw - 1) / 1.5)); } /* (the beam's core thinner than a pixel drew as beads the bloom caught: the line alone carries it there) */ E.m.material.uniforms.lights.value = lk; jewel.mat.uniforms.k.value = lk; E.orbit(lk, performance.now() / 1000); } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
     const pos = p.tail.geometry.attributes.position.array; for (let j = 0; j < TN; j++) { const back = TAIL_Y * j / (TN - 1); helio(o.el, year - back, tv).addScaledVector(HEAD, -V_SUN * back); pos.set([tv.x, tv.y, tv.z], j * 3); }
     p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
-  MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
+  G(MK).attributes.position.needsUpdate = true; G(MK).attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
   // the beam: from the Sun's face to the ring city
   const e = P.earth.g.position, dir = tv.copy(e).normalize(), a = dir.clone().multiplyScalar(RSUN * 1.05), toS = dir.clone().negate(), b = e.clone().addScaledVector(toS, RE * 0.98), len = a.distanceTo(b); // it ends on Earth's day side, behind the planet from here (2026-10-07: "I'd rather have the beam shoot into the other side of the planet that I can't see")
   E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ((year - 7755) * 366.256 % 1) * Math.PI * 2)); // a sidereal day per turn, on its real axis
@@ -285,7 +289,7 @@ function updatePlanets(year, tailA) {
 const scene2 = new THREE.Scene(), cam2 = new THREE.PerspectiveCamera(36, 16 / 9, 0.001, 1e7), sky2 = sky.clone(); scene2.add(sky2);
 const plutoMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.MeshStandardMaterial({ map: plutoTexture(), color: 0x8c8c8c, roughness: 1, metalness: 0 })); scene2.add(plutoMesh);
 // the haze: thin, blue, and brightest where the Sun shines through it from behind, as New Horizons saw it leaving (July 2015)
-const haze = new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3(1, 0, 0) } },
+const haze = new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), GPU ? TG.rim([0.42, 0.62, 1.0], 4.5, -0.35, 0.5, 0.08, 0.75) : new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3(1, 0, 0) } },
   vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vW = normalize((modelMatrix * vec4(normal, 0.0)).xyz); gl_Position = projectionMatrix * mv; }',
   fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = 1.0 - abs(dot(vN, vV)); float lit = smoothstep(-0.35, 0.5, dot(vW, sun)); float a = pow(f, 4.5) * (0.08 + 0.75 * lit); gl_FragColor = vec4(vec3(0.42,0.62,1.0) * a, a); }' }));
 scene2.add(haze); haze.scale.setScalar(1);
@@ -296,7 +300,7 @@ const mk2 = new THREE.Points(new THREE.BufferGeometry().setAttribute('position',
 // the colony's lights (2026-10-07: "maybe have it night lit? Like building lights ... How earth looks like at night ... To make the heart
 // visible"): settlements strung along the rim of Sputnik Planitia's ice the way Earth's cities trace its coasts, fewer on the eastern
 // lobe, a few roads across the plain, Tombaugh the brightest. Drawn only on the night side (a shader fades them toward the terminator).
-const townMat = new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3(1, 0, 0) }, px: { value: 1.6 * DPR }, fade: { value: 1 } },
+const townMat = GPU ? TG.town(DPR) : new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3(1, 0, 0) }, px: { value: 1.6 * DPR }, fade: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nuniform vec3 sun; uniform float px; uniform float fade; attribute vec3 color; varying vec3 vC; varying float vA; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vA = fade * (1.0 - smoothstep(-0.14, 0.02, dot(normalize(w.xyz), sun))); vC = color; gl_PointSize = px; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
   fragmentShader: '#include <logdepthbuf_pars_fragment>\nvarying vec3 vC; varying float vA; void main(){\n#include <logdepthbuf_fragment>\nvec2 p = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.05, length(p)) * vA; if (a < 0.01) discard; gl_FragColor = vec4(vC * a, a); }' });
 const townPts = new THREE.Points(new THREE.BufferGeometry(), townMat); townPts.frustumCulled = false; plutoMesh.add(townPts);
@@ -317,7 +321,7 @@ const townPts = new THREE.Points(new THREE.BufferGeometry(), townMat); townPts.f
   for (let i = 0; i < 3; i++) road(west[i * 2], west[(i * 2 + 9) % west.length]);
   for (let i = 0; i < 260; i++) { const L = -28 + Math.random() * 46, B = -14 + Math.random() * 42; if (((L + 8) / 20) ** 2 + ((B - 14) / 30) ** 2 < 0.8 && Math.random() < 0.5) put(L, B, 0xffd0a0, 0.1 + Math.random() * 0.15); } // outposts on the ice
   town(-26, 11, 160, 0.7, 0.75); put(-26, 11, 0xe8f0ff, 0.9); // Tombaugh on the heart's western rim (11°N: in 7755's summer the Sun still sets there), the reactor at its heart
-  townPts.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); townPts.geometry.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); }
+  G(townPts).setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); G(townPts).setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); }
 // the pole: IAU, RA 132.993 Dec -6.163 (Pluto spins backward, axis 119.6 degrees to its orbit); Tombaugh at the heart's west edge (~18N)
 const POLE = (() => { const ra = 132.993 * d2r, de = -6.163 * d2r, eps = 23.4392911 * d2r, q = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]; return E2T(q[0], Math.cos(eps) * q[1] + Math.sin(eps) * q[2], -Math.sin(eps) * q[1] + Math.cos(eps) * q[2]).normalize(); })();
 const TOWN_L = new V3(Math.cos(11 * d2r) * Math.cos(-26 * d2r), Math.sin(11 * d2r), -Math.cos(11 * d2r) * Math.sin(-26 * d2r)).normalize(); // the map's L=-26, B=+11
@@ -575,22 +579,25 @@ function stampBuild() { const b = root.getElementById('bid'); if (b && typeof bu
 function reset() { stampBuild(); state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot', 'skip']) ui[k].style.opacity = 1; }
 function boot() { if (state !== 'boot') return; stampBuild(); Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = seen.get() ? 1 : 0; Snd.key(1); }
 // (localhost: the check's handle on the opening's clock, dev/checks.js titleSkip; the harness stubs requestAnimationFrame, so T is aged by hand)
-if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleIntro = { get: () => ({ state, T, cutting, hint: +hint.style.opacity }), snd: Snd, age(s) { T += s; }, draw(n = 1) { for (let i = 0; i < n; i++) frame(last + 1000 / 60); }, finish() { renderer.getContext().finish(); },
+if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleIntro = { get: () => ({ state, T, cutting, hint: +hint.style.opacity }), snd: Snd, age(s) { T += s; }, draw(n = 1) { for (let i = 0; i < n; i++) frame(last + 1000 / 60); }, finish() { if (!GPU) renderer.getContext().finish(); },
   restart(toBoot) { cutting = false; clearTimeout(hintT); hint.style.opacity = 0; ui.cut.classList.remove('on'); reset(); if (toBoot) { state = 'boot'; ui.boot.classList.remove('gone'); } } };
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
 
 // everything but the sky in one group, moved each frame so the camera sits at the origin: Earth is 1 AU out and the camera a few Earth
 // radii from it, and the GPU's 32-bit floats can't hold that difference steadily (2026-10-07: "Earth is shaking alot")
 const world = new THREE.Group(); for (const o of [...scene.children]) if (o !== sky) world.add(o); scene.add(world);
-const composer = new EffectComposer(renderer), rp = new RenderPass(scene, cam); composer.addPass(rp);
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); composer.addPass(bloom);
+let composer, rp, bloom, roundBloom;
+if (GPU) { const post = TG.post(renderer, scene, cam); rp = post.rp; composer = { render: post.render, setPixelRatio() {}, setSize() {} }; bloom = { enabled: true, setSize() {} }; roundBloom = { enabled: false }; } // (WebGPU: UnrealBloom's bloom as nodes, at the live site's settings; the round bloom below is localhost's and WebGL's)
+else {
+composer = new EffectComposer(renderer); rp = new RenderPass(scene, cam); composer.addPass(rp);
+bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); composer.addPass(bloom);
 // ── the round bloom (2026-10-14, localhost until approved; the user: "some square halo is still formed at lower resolutions around lights from
 // pluto"; Earth's city and the bright planets went square too). three's UnrealBloomPass halves the frame with a plain blur, so a small hot
 // light comes back from its coarse levels as a square, bigger the lower the resolution. This is the bloom games use now (Jimenez, "Next
 // generation post processing in Call of Duty: Advanced Warfare", 2014; Unity's and Unreal's since): each level down a 13-tap filter (the
 // first with Karis's average, so one hot pixel can't flicker or block), back up a 3x3 tent added into the level above. Round at any size.
 // B on localhost flips it with the old one to compare.
-const roundBloom = (() => { const Pass = Object.getPrototypeOf(UnrealBloomPass), N = 6, mips = [];
+roundBloom = (() => { const Pass = Object.getPrototypeOf(UnrealBloomPass), N = 6, mips = [];
   for (let i = 0; i < N; i++) mips.push(new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const down = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, texel: { value: new THREE.Vector2() }, first: { value: 0 }, threshold: { value: 0.55 }, knee: { value: 0.2 } }, vertexShader: vs, depthTest: false, depthWrite: false, toneMapped: false,
@@ -627,8 +634,9 @@ const roundBloom = (() => { const Pass = Object.getPrototypeOf(UnrealBloomPass),
     r.autoClear = ac; };
   return pass; })();
 composer.addPass(roundBloom); composer.addPass(new OutputPass());
-const ROUND_OK = typeof DEV_HOST !== 'undefined' && DEV_HOST; // (localhost until approved: the live site keeps the old bloom)
-const setBloom = (round) => { roundBloom.enabled = round; bloom.enabled = !round; };
+}
+const ROUND_OK = !GPU && typeof DEV_HOST !== 'undefined' && DEV_HOST; // (localhost until approved: the live site keeps the old bloom)
+const setBloom = (round) => { if (GPU) return; roundBloom.enabled = round; bloom.enabled = !round; };
 setBloom(ROUND_OK && !/[?&]bloom=old\b/.test(location.search));
 const bloomLab = document.createElement('div'); bloomLab.style.cssText = 'position:absolute;left:56px;bottom:46px;font:400 11px "JetBrains Mono",monospace;color:var(--t4);letter-spacing:0.04em';
 if (ROUND_OK) { bloomLab.textContent = 'bloom: ' + (roundBloom.enabled ? 'round' : 'old') + ' · B'; root.getElementById('ui').appendChild(bloomLab); }
@@ -645,6 +653,7 @@ let last = performance.now();
 const rateTxt = (r) => r < 1 / 31557600 * 1.5 ? 'real time' : r < 1 / 525960 ? `${(r * 525960).toFixed(1)} min/s` : r < 1 / 365.25 ? `${(r * 8766).toFixed(r * 8766 < 10 ? 1 : 0)} h/s` : r < 0.1 ? `${(r * 365.25).toFixed(0)} d/s` : `1 yr / ${(1 / r).toFixed(0)} s`;
 function frame(now) {
   if (!shown || devHold) { running = false; return; }
+  if (GPU && !TG.ready()) { last = now; requestAnimationFrame(frame); return; } // (WebGPU starts asynchronously: the title waits on it, its clock still)
   const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
   if (dive) { diveFrame(dt); composer.render(); Snd.update(dt); requestAnimationFrame(frame); return; }
   let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : flight ? flight.visT : 0) - vis) * Math.min(1, dt * 4); // orbits, trails and labels fade with the distance to Pluto
@@ -686,7 +695,7 @@ function frame(now) {
     active = dist > 20000 * R ? 1 : 2;
     if (active === 1) { camPos.copy(pp).addScaledVector(dir, dist); camLook.copy(camPos).add(F); cam.up.copy(up); }
     else { cam2.position.copy(dir).multiplyScalar(dist / R); cam2.up.copy(up); cam2.lookAt(cam2.position.clone().add(F)); sky2.position.copy(cam2.position);
-      const px = 1 / (dist / R) / Math.tan(cam2.fov * d2r / 2) * innerHeight * DPR / 2, mkK = Math.max(0, Math.min(1, (3 - px) / 2)), _f = (townMat.uniforms.fade.value = Math.max(0, Math.min(1, (px - 8) / 40))), c = new THREE.Color(P.pluto.col).multiplyScalar(mkK); mk2.geometry.attributes.color.setXYZ(0, c.r, c.g, c.b); mk2.geometry.attributes.color.needsUpdate = true; }
+      const px = 1 / (dist / R) / Math.tan(cam2.fov * d2r / 2) * innerHeight * DPR / 2, mkK = Math.max(0, Math.min(1, (3 - px) / 2)), _f = (townMat.uniforms.fade.value = Math.max(0, Math.min(1, (px - 8) / 40))), c = new THREE.Color(P.pluto.col).multiplyScalar(mkK); G(mk2).attributes.color.setXYZ(0, c.r, c.g, c.b); G(mk2).attributes.color.needsUpdate = true; }
     if (state === 'fly' && u >= 0.88) arrive();
     plutoMesh.rotateOnWorldAxis(POLE, -dt * 0.0004);
   }
