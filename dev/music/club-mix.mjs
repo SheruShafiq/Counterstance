@@ -1,0 +1,93 @@
+// ─── Counterstance · the club's song as a club track: devil 1, the club mix (2026-11-23) ─────────────────────────────────────────
+// The user, 2026-11-23, of the club's music: "it just doesnt feel big hype and clubby". The dance part (club-score.mjs) was built on the
+// sabbath's engine: 88% of its energy under 250 Hz, nothing over 2 kHz, one 16-bar loop the whole first beat. This is the same song made
+// for the floor: devil 1's hook over a four-on-the-floor house groove, the top end open (closed and open hats, claps, white noise), the
+// bass pumping round the kick (sidechained), bright detuned-saw chord stabs (E minor, C, D, B), and an arrangement that goes somewhere:
+// a lead-in, a build that stops dead a beat before the drop, the drop, a break with the kick gone, a second build, a bigger second drop
+// with the roaring lead, and a way out. 124 BPM and E, devil 1's grid, so the room's dancers keep their beat. No choir: it first sings
+// at 00:17 (FB-794).
+//
+//   node dev/music/club-mix.mjs        dev/music/out/club-mix.mp3 and its stems (a sketch, to be heard alone first)
+'use strict';
+import path from 'node:path';
+import { Score } from './score.mjs';
+import { HOOK, E1, T, fxLine, HALL } from './devil.mjs';
+
+const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, '')), OUT = path.join(HERE, 'out');
+const bar = (n) => n * 4;
+
+// the harmony a bar at a time: its root for the bass, its chord for the stabs (voiced round E4, bright saws)
+const PROG = [
+  { root: E1 + 12, stab: [59, 64, 67, 71] },   // E minor
+  { root: E1 + 8, stab: [60, 64, 67, 72] },    // C
+  { root: E1 + 10, stab: [62, 66, 69, 74] },   // D
+  { root: E1 + 7, stab: [59, 63, 66, 71] },    // B (the leading tone back to E)
+];
+const SECTIONS = [ // [name, first bar, bars]
+  ['intro', 0, 8], ['build', 8, 8], ['drop', 16, 16], ['break', 32, 8], ['build2', 40, 8], ['drop2', 48, 16], ['outro', 64, 8],
+];
+const END = 72;
+const sec = (b) => SECTIONS.find(([, a, n]) => b >= a && b < a + n);
+
+const S = Score({ bpm: 124, tracks: {
+  dr: { ...T.dr(), gain: -3, stem: 'drums' },                                                   // the synth kick and claps (the pump keys off it)
+  kit: { ch: 4, sfz: 'dirt-samples/kits/club.sfz', vol: 127, gain: 6, pan: 64, rev: 12, stem: 'drums' }, // the club kit: hats, open hats, snare rolls, crash
+  bass: { ...T.bass(), gain: -4, stem: 'bass', duck: { by: 'dr', db: 9 } },                      // the reese, pumping round the kick
+  off: { fx: true, vol: 110, gain: -4, pan: 64, rev: 4, stem: 'bass', eq: [['lp', 2200]], duck: { by: 'dr', db: 6 } }, // the offbeat bass
+  stab: { fx: true, vol: 106, gain: 4, pan: 64, rev: 45, stem: 'stabs', eq: [['hp', 220]], width: 0.9, duck: { by: 'dr', db: 6 } }, // the saw stabs
+  pad: { ...T.sfz('CelloEnsSusVib.sfz', { gain: 1, rev: 90, ch: 7, eq: [['lp', 1400]] }), stem: 'stabs' },               // the break's swell
+  hook: { ...T.hook({ gain: 2 }), stem: 'hook' }, lead: { ...T.hook({ gain: -3 }), stem: 'hook' },
+  fx: { ...T.fx(), stem: 'fx' },
+} });
+S.setup();
+
+for (let b = 0; b < END; b++) {
+  const A = bar(b), [name, first, n] = sec(b), k = b - first, ch = PROG[b % 4];
+  const drop = name === 'drop' || name === 'drop2', build = name.startsWith('build'), big = name === 'drop2';
+  // ── the kick: four on the floor, everywhere but the break (and the beat of silence before each drop)
+  const kick = name !== 'break' && !(build && k === n - 1);
+  if (kick) for (let x = 0; x < 4; x++) S.fx('dr', 'kick', A + x, { v: drop ? 1 : 0.8 });
+  if (build && k === n - 1) { S.fx('dr', 'kick', A, { v: 1 }); S.fx('dr', 'kick', A + 1, { v: 1 }); }
+  // ── the top: closed hats on the sixteenths, open hats on the offbeat, claps on two and four
+  const hats = name !== 'break' && !(name === 'intro' && k < 2);
+  if (hats) for (let s = 0; s < 16; s++) if (s % 2 || drop) S.note('kit', A + s * 0.25, 0.2, 42, drop ? (s % 4 === 2 ? 96 : 70) : 62, false);
+  if ((drop || name === 'outro' || (name === 'intro' && k >= 4) || build) && !(build && k === n - 1)) for (let x = 0; x < 4; x++) S.note('kit', A + x + 0.5, 0.45, 46, drop ? 104 : 84, false);
+  if (drop || build || name === 'outro') for (const x of [1, 3]) S.fx('dr', 'clap', A + x, { v: drop ? 0.85 : 0.6 });
+  // the crash on each drop's first beat and every eight bars inside it
+  if (drop && k % 8 === 0) { S.note('kit', A, 3.5, 49, 120, false); }
+  // ── the builds: a snare roll from quarters to sixteenths, louder as it goes, a riser into the drop, the hook opening
+  if (build) {
+    const step = k < 4 ? 1 : k < 6 ? 0.5 : k < 7 ? 0.25 : 0.125, roll = k === n - 1 ? 2 : 4;
+    for (let x = 0; x < roll; x += step) S.note('kit', A + x, 0.1, 38, Math.round(60 + 60 * ((k * 4 + x) / (n * 4))), false);
+    if (k === 0) S.fx('fx', 'riser', A, { dur: bar(n) - 2, v: 0.8 });
+  }
+  // ── the bass: the reese on the bar's root, under the kick's pump, and the offbeat bass a house track rides on
+  if (name !== 'break' && !(build && k === n - 1)) {
+    if (drop || name === 'outro') S.fx('bass', 'reese', A, { m: ch.root - 12, dur: 3.9, v: drop ? 0.95 : 0.6 }); // (the reese is the drops': before them only the offbeat bass)
+    if (name !== 'intro' || k >= 4) for (let x = 0; x < 4; x++) S.fx('off', 'pulse', A + x + 0.5, { m: ch.root, dur: 0.28, v: drop ? 0.85 : 0.5 });
+  }
+  // ── the stabs: the chord in a pushing rhythm, in the drops (quieter, filtered, in the second build)
+  if (drop || (name === 'build2' && k >= 4) || (name === 'outro' && k < 4)) {
+    for (const x of [0, 0.75, 1.5, 2.5, 3.25]) for (const m of ch.stab) S.fx('stab', 'lead', A + x, { m: m + (big ? 12 : 0) * 0, dur: 0.32, v: drop ? (big ? 0.5 : 0.42) : 0.28, vib: 0 });
+  }
+  // ── the break: the kick and bass gone, the cellos swelling through the progression, the hook slowed
+  if (name === 'break') { for (const m of [ch.root, ch.root + 7, ch.stab[1] - 12]) S.note('pad', A, 3.9, m, 96, false); S.ramp('pad', A, A + 3.9, 50, 115); }
+}
+// ── devil 1's hook: dark and low in the intro (brightening), up an octave and bright in the drops, slowed in the break, the roaring lead
+// taking it in the second drop's second half
+for (const r of [0, 1]) fxLine(S, 'hook', 'arp', bar(r * 4), HOOK, { v: 0.6, bright: 1400 + r * 900 });
+fxLine(S, 'hook', 'arp', bar(12), HOOK, { v: 0.62, bright: 3000 });
+for (const r of [0, 1, 2, 3]) fxLine(S, 'hook', 'arp', bar(16 + r * 4), HOOK, { t: 12, v: 0.72, bright: 5200 });
+fxLine(S, 'hook', 'arp', bar(32), HOOK, { scale: 2, v: 0.55, bright: 2200 });
+fxLine(S, 'hook', 'arp', bar(44), HOOK, { t: 12, v: 0.6, bright: 4200 });
+for (const r of [0, 1, 2, 3]) fxLine(S, 'hook', 'arp', bar(48 + r * 4), HOOK, { t: 12, v: 0.74, bright: 5600, glitch: r === 3 ? 0.2 : 0 });
+for (const r of [0, 1]) fxLine(S, 'lead', 'lead', bar(56 + r * 4), HOOK, { v: 0.8, glide: true });
+fxLine(S, 'hook', 'arp', bar(64), HOOK, { v: 0.5, bright: 2400 });
+// ── the hits: each drop lands on a braam and a sub boom; the break opens on a boom
+for (const b of [16, 48]) { S.fx('fx', 'braam', bar(b), { m: E1 + 12, dur: 3, v: 0.9 }); S.fx('fx', 'boom', bar(b), { v: 1 }); }
+S.fx('fx', 'boom', bar(32), { v: 0.7 });
+// the beat of silence before each drop: everything off for the last beat of the build
+for (const b of [15, 47]) S.hush(bar(b) + 3, bar(b) + 4);
+
+S.render(OUT, 'club-mix', HALL, { lufs: -10 });
+console.log(`club-mix: ${END} bars, ${(END * 4 * 60 / 124).toFixed(1)} s`);
