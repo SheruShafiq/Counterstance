@@ -20,7 +20,7 @@ export const Screen = {
     const T = window.THREE, { uniform } = window.TSL, V2 = (x, y) => new T.Vector2(x, y);
     this.U = {
       flash: uniform(0), flashCol: uniform(lin('#ffffff')), dim: uniform(0),
-      impact: uniform(0), impC: uniform(V2(0.5, 0.5)), impCol: uniform(lin('#8ff4ff')), seed: uniform(0), ang: uniform(0), style: uniform(0),
+      impact: uniform(0), impC: uniform(V2(0.5, 0.5)), impCol: uniform(lin('#8ff4ff')), seed: uniform(0), ang: uniform(0), style: uniform(0), speckle: uniform(1),
       aspect: uniform(1.7), res: uniform(V2(1280, 720)),
       speed: uniform(0), speedC: uniform(V2(0.5, 0.5)), gather: uniform(0), flood: uniform(0), floodCol: uniform(lin('#b0101e')), grey: uniform(0), red: uniform(0), vig: uniform(0.55),
       line: uniform(0), lineY: uniform(0.5), lineCol: uniform(lin('#ffe6b0')),
@@ -33,7 +33,7 @@ export const Screen = {
   frame(R, W) {
     const P = R.post.uniforms, U = this.U, T = window.THREE;
     U.flash.value = P.uFlash.value; U.flashCol.value.copy(P.uFlashCol.value); U.dim.value = P.uDim.value;
-    U.impact.value = P.uImpact.value; U.impC.value.copy(P.uImpactC.value); U.impCol.value.copy(P.uImpactCol.value); U.seed.value = P.uSeed.value; U.ang.value = P.uAccentAng.value; U.style.value = P.uImpStyle.value;
+    U.impact.value = P.uImpact.value; U.impC.value.copy(P.uImpactC.value); U.impCol.value.copy(P.uImpactCol.value); U.seed.value = P.uSeed.value; U.ang.value = P.uAccentAng.value; U.style.value = P.uImpStyle.value; U.speckle.value = P.uSpeckle.value;
     U.aspect.value = P.uAspect.value; U.res.value.copy(P.uRes.value);
     U.speed.value = P.uSpeed.value; U.speedC.value.copy(P.uSpeedC.value); U.gather.value = P.uGather.value; U.flood.value = P.uFlood.value; U.floodCol.value.copy(P.uFloodCol.value);
     U.grey.value = P.uGrey.value; U.red.value = P.uRed.value; U.vig.value = P.uVig.value; U.line.value = P.uLine.value; U.lineY.value = P.uLineY.value; U.lineCol.value.copy(P.uLineCol.value);
@@ -77,6 +77,16 @@ export const Screen = {
       const c = vec3(col.rgb).toVar();
       const toward = (C) => p.sub(C).mul(asp);
       const speedLines = (C, inner, dens) => { const d = toward(C), r = length(d), n = vnoise(atan(d.y, d.x).mul(dens)), reach = n.oneMinus().mul(0.35).add(inner); return smoothstep(0.62, 0.9, n).mul(smoothstep(reach, reach.add(0.25), r)); };
+      const speckle = (C, scale, thr, nearOnly) => { // (the WebGL post's speckle: each cell of a grid may hold one drop, its edge uneven)
+        const q = p.mul(asp).mul(scale), cell = floor(q), cc = C.mul(asp).mul(scale); let s = float(0);
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+          const id = cell.add(vec2(i, j)), h = h2(id), near = smoothstep(0, scale * 0.4, length(id.sub(cc))).oneMinus();
+          const on = step(near.mul(-0.08).add(thr), h).mul(nearOnly ? step(0.25, near) : 1);
+          const pos = id.add(vec2(h2(id.add(3.1)), h2(id.add(7.7)))), dir = pos.sub(cc).add(1e-4).normalize(), off = q.sub(pos), along = dot(off, dir);
+          const tail = select(along.lessThan(0), near.mul(2).add(2.2), float(1)), lo = vec2(along.div(tail), dot(off, vec2(dir.y.negate(), dir.x))), an = atan(lo.y, lo.x);
+          const rr = h2(id.add(11.3)).mul(0.28).add(0.1).mul(sin(an.mul(3).add(h.mul(40))).mul(0.12).add(sin(an.mul(7).add(h.mul(90))).mul(0.07)).add(1));
+          s = max(s, smoothstep(rr.mul(0.8), rr, length(lo)).oneMinus().mul(on)); }
+        return s; };
       const star = (C, size) => { const q = abs(toward(C)).div(size); return max(smoothstep(0, q.x.oneMinus().mul(0.13).add(0.006), q.y).oneMinus().mul(step(q.x, 1)), smoothstep(0, q.y.oneMinus().mul(0.13).add(0.006), q.x).oneMinus().mul(step(q.y, 1))); };
       // the gather (the Counter's): everything but the brightest goes dark and warm
       c.assign(mix(c, c.mul(vec3(1.05, 0.85, 0.7)).mul(0.55), U.gather.mul(smoothstep(0.6, 1.4, lum(c)).oneMinus())));
@@ -108,10 +118,13 @@ export const Screen = {
           const at = (o, zz) => vec3(p.x.add(o[0]).mul(2).sub(1).mul(U.tanV.x), p.y.sub(o[1]).mul(2).sub(1).mul(U.tanV.y), -1).mul(zz);
           const n = cross(at([px.x, 0], zs[0]).sub(at([px.x.negate(), 0], zs[1])), at([0, px.y], zs[2]).sub(at([0, px.y.negate()], zs[3]))).normalize();
           const flat = smoothstep(0.7, 0.88, abs(dot(n, U.upV)));
-          const far = smoothstep(22, 60, zc).oneMinus(), l = lum(c), ang = atan(d.y, d.x);
-          const l1 = smoothstep(0.16, 0.3, abs(fract(ang.mul(56)).sub(0.5))).oneMinus(), l2 = smoothstep(0.16, 0.3, abs(fract(p.x.mul(U.res.x).sub(p.y.mul(U.res.y)).div(9)).sub(0.5))).oneMinus();
+          // hatching where a surface turns from a light up and to the left (its normal from the depth, turned to face the eye): the shadow
+          // side of a figure in lines, its lit side paper. (By how dark the picture was, a dark suit was hatched all over into a dot screen,
+          // the user, 2026-11-23: the impact frames "don't look great")
+          const far = smoothstep(22, 60, zc).oneMinus(), ang = atan(d.y, d.x), nf = select(n.z.lessThan(0), n.negate(), n), sl = dot(nf, vec3(-0.45, 0.6, 0.65).normalize());
+          const l1 = smoothstep(0.12, 0.26, abs(fract(ang.mul(110)).sub(0.5))).oneMinus(), l2 = smoothstep(0.12, 0.26, abs(fract(p.x.mul(U.res.x).sub(p.y.mul(U.res.y)).div(6)).sub(0.5))).oneMinus();
           const near = smoothstep(1, 2.5, abs(zc.sub(U.cutZ)).div(U.cutZ.max(1)).mul(4)).oneMinus(); // (only round the blow: the whole dark club hatched was a moire)
-          const hatch = smoothstep(0.02, 0.12, l).oneMinus().mul(l1).add(smoothstep(0.004, 0.03, l).oneMinus().mul(l2)).mul(near).mul(flat.oneMinus());
+          const hatch = smoothstep(-0.05, 0.18, sl).oneMinus().mul(l1).add(smoothstep(-0.55, -0.35, sl).oneMinus().mul(l2)).mul(far).mul(near).mul(flat.oneMinus());
           const k = ang.div(PI2).add(0.5).mul(34), hh = h2(vec2(floor(k), 0)), len = hh.mul(0.45).add(0.22);
           const spike = step(0.4, hh).mul(step(abs(fract(k).sub(0.5)), smoothstep(0.06, len, r).oneMinus().mul(0.2))).mul(step(0.06, r));
           const back = max(step(U.cutZ.add(3), zc).mul(spike), smoothstep(U.cutZ.add(1.5), U.cutZ.add(8), zc).mul(speedLines(U.impC, 0.22, 70)).mul(0.9));
@@ -125,8 +138,7 @@ export const Screen = {
         // the lines, by the blow: a burst of spikes (the parry's), a cut along the blade, a drop raining onto it, rings
         const lines = float(0).toVar();
         If(st.lessThan(0.5), () => {
-          const k = a.div(PI2).add(0.5).mul(40), hh = h1(floor(k).mul(3.7)), len = hh.mul(0.5).add(0.25);
-          lines.assign(step(0.35, hh).mul(smoothstep(0, 0.02, abs(fract(k).sub(0.5)).sub(smoothstep(0.05, len, r).oneMinus().mul(0.22))).oneMinus()).mul(step(0.05, r)));
+          lines.assign(speedLines(U.impC, 0.16, 110)); // (many fine lines of uneven reach, as the WebGL frame: forty fat spokes read as a diagram)
         }).ElseIf(st.lessThan(1.5), () => {
           const ad = vec2(cos(U.ang), sin(U.ang)), nd = vec2(ad.y.negate(), ad.x), across = dot(d, nd), along = dot(d, ad);
           lines.assign(smoothstep(0.55, 0.85, vnoise(across.mul(140))).mul(smoothstep(0.02, 0.1, abs(along))).mul(smoothstep(0.25, 0.7, abs(across)).oneMinus()));
@@ -137,17 +149,22 @@ export const Screen = {
         }).Else(() => {
           lines.assign(smoothstep(0.8, 0.92, fract(r.mul(9).sub(U.seed))).mul(smoothstep(0.45, 0.7, vnoise(a.mul(18).add(r.mul(5))))).mul(smoothstep(0.08, 0.14, r)));
         });
-        const paper = vec3(0.905, 0.862, 0.776), ink = vec3(0.0037, 0.0034, 0.006), hue = U.impCol, md = U.impact;
-        If(md.lessThan(1.5), () => { // ink on paper: the figures black on a paper touched by the moment's hue, the lines dark in its hue
-          c.assign(mix(mix(mix(paper, hue, 0.1), ink, fig), mix(ink, hue.mul(0.35), 0.5), lines));
+        // the spatter: a few big throws, fine droplets near the blow, teardrops whose tails point back at it (Settings → Speckle)
+        const spat = max(speckle(U.impC, 16, 0.975, false), speckle(U.impC, 50, 0.95, true)).mul(U.speckle);
+        lines.assign(max(lines.mul(0.95), spat));
+        const paper = vec3(0.93, 0.91, 0.87), ink = vec3(0.0037, 0.0034, 0.006), hue = U.impCol, md = U.impact;
+        const ad = vec2(cos(U.ang), sin(U.ang)), acc = smoothstep(0.003, 0.007, abs(dot(d, vec2(ad.y.negate(), ad.x)))).oneMinus(); // (the blow's own line through the contact, in its colour)
+        If(md.lessThan(1.5), () => { // ink on paper: the figures black on paper barely touched by the moment's hue, the lines ink
+          c.assign(mix(mix(mix(mix(paper, hue, 0.04), ink, fig), ink, lines), hue, acc.mul(0.35)));
         }).ElseIf(md.lessThan(2.5), () => { // the strobe's other frame: paper figures on ink, the lines lit in the moment's colour
           c.assign(mix(mix(hue.mul(0.03), paper, fig), hue, lines));
         }).ElseIf(md.lessThan(3.5), () => { // a colour card: the films' red frame, white figures on the deep colour
-          c.assign(mix(mix(hue.mul(0.5), paper, fig), paper.mul(0.7), lines.mul(0.6)));
+          c.assign(mix(mix(mix(hue, ink, fig), paper, lines), paper, acc)); // (the WebGL card's: the world one flat colour, the figures ink, the lines white)
         }).ElseIf(md.lessThan(4.5), () => { // the black card: dark, and the hot thing at the contact
           c.assign(hue.mul(clamp(exp(r.mul(-16)).mul(1.3).add(star(U.impC, 0.18)), 0, 1)));
         }).Else(() => { // the negative: the world kept, its light turned inside out
-          c.assign(vec3(1).sub(clamp(c, 0, 1)));
+          // (inverted as the picture is seen, sRGB, and back, at a third of white: a whole bright frame was a flash, not a negative)
+          c.assign(clamp(c, 0, 1).pow(1 / 2.2).oneMinus().pow(2.2).mul(0.3));
         });
       });
       return vec4(c, 1);
