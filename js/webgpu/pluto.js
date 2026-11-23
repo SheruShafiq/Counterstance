@@ -21,6 +21,14 @@ export const REGION = {
   gate: { x: 22000, z: 0, r: 8000, half: [260, 450], arc: 1.55 * Math.PI },
   road: [[1380, 560], [2200, 620], [2600, 1400], [3300, 600], [3700, 1500], [4600, 700], [5000, 1500], [6200, 600], [8000, -800], [9600, -2000]],
   layers: [38000, 30000, 23000, 16500, 10500, 5500], // the haze's lowest layers (above the town's datum)
+  // the town's outskirts (js/webgpu/tombaugh.js outskirts): each site's centre and the half sizes of its graded pad, in metres. The tank farm
+  // by the lock (the dome's air and water, made from the plain's ices); the power station out on the uplands, its radiators in rows; the
+  // antenna farm; the crawler sheds by the lock
+  // (under the fall's way in from the north-east, where the town's working routes run: the north lock, its tanks, the power station, the
+  // antennas; the sheds by the east lock and the port road)
+  sites: { tanks: [1250, -1950, 170, 120], power: [-250, -2550, 230, 170], antennas: [-1700, -1950, 140, 110], sheds: [1650, 260, 120, 90] }, lockN: [880, -1130],
+  // the tracks worn between them (x0, z0, x1, z1): the crawlers' routes from the lock and round the dome's foot
+  tracks: [[880, -1130, 1150, -1830], [880, -1130, -150, -2380], [-600, -1320, -1600, -1850], [1380, 560, 1600, 300], [1700, 340, 2200, 620], [1350, -1900, 2200, 620], [-150, -2380, -1600, -1950]],
 };
 REGION.gate.cy = REGION.plain + REGION.gate.r + REGION.gate.half[0];
 REGION.gate.gap = (2 * Math.PI - REGION.gate.arc) / 2; // (half the unbuilt arc, centred on the top)
@@ -43,7 +51,10 @@ export function terrain(TSL) {
   const ridge = (p) => float(1).sub(abs(vn(p).mul(2).sub(1)));
   const shore = (z) => sin(z.div(2900).add(0.4)).mul(250).add(sin(z.div(1100).add(2)).mul(120)).add(2000);
   // where the ground is made flat: the town's plateau, the port's apron, the gate's foot, the crawler's road
-  const flatAreas = Fn(([p]) => max(max(smoothstep(1900, 1650, length(p)), smoothstep(3600, 1400, length(p.sub(vec2(...PORT))))), smoothstep(3800, 1300, length(p.sub(vec2(G.x, G.z)))))).setLayout(L('plFlatAreas', 'float', [['p', 'vec2']]));
+  // (a site's pad: its rectangle, softened 60 m round)
+  const padOf = (p, [x, z, hx, hz]) => { const d = abs(p.sub(vec2(x, z))).sub(vec2(hx - 40, hz - 40)), dist = length(max(d, vec2(0))).add(min(max(d.x, d.y), 0)).sub(40); return smoothstep(220, 0, dist); }; // (rounded, its embankment graded out over 220 m)
+  const sitesFlat = (p) => Object.values(REGION.sites).reduce((a, s) => max(a, padOf(p, s)), float(0));
+  const flatAreas = Fn(([p]) => max(max(max(smoothstep(1900, 1650, length(p)), smoothstep(3600, 1400, length(p.sub(vec2(...PORT))))), smoothstep(3800, 1300, length(p.sub(vec2(G.x, G.z))))), sitesFlat(p))).setLayout(L('plFlatAreas', 'float', [['p', 'vec2']]));
   const flat = Fn(([p]) => {
     let road = float(1e9);
     for (let i = 0; i < ROAD.length - 1; i++) { const a = vec2(...ROAD[i]), ba = vec2(ROAD[i + 1][0] - ROAD[i][0], ROAD[i + 1][1] - ROAD[i][1]), pa = p.sub(a), h = clamp(dot(pa, ba).div(dot(ba, ba)), 0, 1); road = min(road, length(pa.sub(ba.mul(h)))).toVar(); }
@@ -132,7 +143,16 @@ export function terrain(TSL) {
     });
     return v;
   }).setLayout(L('plGateShadow', 'float', [['p', 'vec2'], ['y', 'float']]));
-  return { H, Hc, sunVis, gateShadow, vn, h22, shore };
+  // the ground worked round the town: the apron graded round the dome's foot, the service road round it, each site's pad, the tracks the
+  // crawlers have worn between them (two ruts of darker, churned ice in a band of compacted frost). (worn, graded, road)
+  const worked = Fn(([p]) => {
+    const r = length(p), apron = smoothstep(1385, 1400, r).mul(smoothstep(1580, 1540, r)), road = smoothstep(14, 8, abs(r.sub(1515)));
+    const pad = sitesFlat(p).toVar(), worn = float(0).toVar();
+    for (const [x0, z0, x1, z1] of REGION.tracks) { const a = vec2(x0, z0), ba = vec2(x1 - x0, z1 - z0), pa = p.sub(a), h = clamp(dot(pa, ba).div(dot(ba, ba)), 0, 1), d = length(pa.sub(ba.mul(h)));
+      worn.assign(max(worn, smoothstep(9, 6, d).mul(float(0.45).add(smoothstep(1.8, 0.6, abs(d.sub(3.2))).mul(0.55))))); } // (a band, and its two ruts)
+    return vec3(worn, max(apron, pad), road);
+  }).setLayout(L('plWorked', 'vec3', [['p', 'vec2']]));
+  return { H, Hc, sunVis, gateShadow, vn, h22, shore, worked };
 }
 
 // ── the ground: one mesh round the camera out to 400 km, rings ever wider apart; the curve and the heights in its vertices, the light in
@@ -166,6 +186,8 @@ export function ground(group, U, GR) {
     const steep = smoothstep(0.25, 0.65, float(1).sub(N.y)), strata = sin(h.div(55).add(GR.vn(p.div(900)).mul(3))).mul(0.07).mul(steep).add(0.93), block = vec3(0.6, 0.55, 0.5).mul(strata).mul(GR.vn(p.div(300)).sub(0.5).mul(0.25).mul(fade(300)).add(1));
     let alb = mix(mix(upl, block, smoothstep(5, 60, blk).max(steep.mul(0.8))), ice, pm.mul(float(1).sub(smoothstep(20, 120, blk))));
     alb = alb.mul(mix(float(1), 0.45, smoothstep(1350, 1450, r).mul(smoothstep(2000, 1700, r))));
+    // (the ground the town has worked: graded frost, compacted paler; its tracks churned darker; the service road round the dome darker still)
+    { const wk = GR.worked(p), fine = GR.vn(p.div(7)).sub(0.5).mul(0.12).mul(fade(7)).add(1); alb = mix(alb, vec3(0.5, 0.47, 0.43).mul(fine), wk.y.mul(0.75)); alb = mix(alb, alb.mul(0.55), wk.x); alb = mix(alb, vec3(0.2, 0.19, 0.18), wk.z.mul(0.85)); }
     const town = smoothstep(1420, 1380, r); alb = mix(alb, vec3(0.08, 0.08, 0.09), town);
     // the opposition surge: round the point opposite the Sun every grain hides its own shadow, and the frost brightens sharply there
     const opp = exp(clamp(dot(V, Sd).negate(), -1, 1).acos().negate().div(0.05)).mul(0.6).add(1);

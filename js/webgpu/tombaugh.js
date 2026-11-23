@@ -17,8 +17,8 @@ export const Tombaugh = {
     const THREE = window.THREE; ctx.std = (color, rough = 0.8, metal = 0, extra = {}) => new THREE.MeshStandardNodeMaterial({ color, roughness: rough, metalness: metal, fog: false, ...extra });
     ctx.L = (x, y, z, size, col, nits, kind = 0, life = 1, t0 = 0) => ctx.lights.add(x, y, z, size, col.map((c) => c * nits), kind, [0, 0, 0], t0, life);
     const ticks = [];
-    this.dome(ctx); this.districts(ctx); this.heart(ctx); this.chapel(ctx); this.rim(ctx);
-    ticks.push(this.crawler(ctx), this.port(ctx)); this.gate(ctx);
+    this.dome(ctx); this.districts(ctx); this.heart(ctx); this.chapel(ctx); this.rim(ctx); this.outskirts(ctx);
+    ticks.push(this.crawler(ctx), this.crawler(ctx, REGION.lockN, [REGION.sites.power[0] + 100, REGION.sites.power[1] + 150], 4, 0.25, 23, 0.25, 450), this.port(ctx)); this.gate(ctx); // (the second: out of the north lock to the power station, under the fall's way in; its floodlights dimmer and its dust lighter: in full Sun, 4200 lit grains a few pixels across at 2 km summed into a star)
     return { tick: (t) => { for (const f of ticks) f && f(t); } };
   },
 
@@ -54,6 +54,70 @@ export const Tombaugh = {
     const anchor = new THREE.InstancedMesh(new THREE.BoxGeometry(46, 22, 46), std('#5d5a55', 0.9), 16), m4 = new THREE.Matrix4();
     for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; anchor.setMatrixAt(i, m4.makeRotationY(-a).setPosition(Math.cos(a) * 1450, 6, Math.sin(a) * 1450)); }
     anchor.frustumCulled = false; put(anchor, 0, 0, 0);
+  },
+
+  // ── the town's outskirts (the user, 2026-11-23: "the planet surroundings around the dome could use some love"). What a town of
+  // generations out here makes of the ground round it, each thing for its reason: the dome's foot a foundation ring, an anchor at every
+  // meridian of its net; beacons on masts for the landers; the tank farm by the lock (the air and water are made from the plain's ices,
+  // kept as liquids in spheres); the power station out on the uplands, away from the houses (the Sun gives 1/900 of Earth's light here:
+  // fission), its radiators in rows, dull red with the heat they shed; the antenna farm; the crawler sheds and their containers by the
+  // lock; pipelines on trestles and a power line on pylons into the town. The pads graded and the tracks worn between: js/webgpu/pluto.js ──
+  outskirts({ std, put, L, U }) {
+    const THREE = window.THREE, TSL = window.TSL, T = Plan.TOWN, S = REGION.sites, V3 = THREE.Vector3, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    const red = [1, 0.06, 0.03], sod = [1, 0.6, 0.24], rnd = lcg(41);
+    // a site: a group on its pad at the site's centre (placed and kept on the curved ground as one thing), its parts instanced in it
+    const site = (x, z) => { const g = new THREE.Group(); put(g, x, BASE(x, z), z); return g; };
+    const inst = (g, geo, mat, list, shadow = true) => { if (!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach(([x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0], i) => im.setMatrixAt(i, m4.compose(new V3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), new V3(sx, sy, sz))));
+      im.frustumCulled = false; im.castShadow = im.receiveShadow = shadow; g.add(im); return im; };
+    const box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 20), concrete = std('#6b665e', 0.92), steel = std('#7a7c7e', 0.45, 0.7), dark = std('#2c2b2b', 0.85, 0.2), white = std('#c9c6c0', 0.55, 0.3);
+    // the foundation ring round the dome's foot, and an anchor block at each of the net's 96 meridians (the 16 great ones are the dome's)
+    { const prof = [[1388, -3], [1388, 7], [1394, 9.5], [1420, 9.5], [1432, 2], [1436, -3]].map(([r, y]) => new THREE.Vector2(r, y)), ring = new THREE.Mesh(new THREE.LatheGeometry(prof, 256), concrete);
+      ring.frustumCulled = false; ring.receiveShadow = true; put(ring, 0, 0, 0);
+      const g = site(0, 0), an = [], masts = [];
+      for (let i = 0; i < 96; i++) { const a = (i / 96) * Math.PI * 2, x = Math.cos(a) * 1446, z = Math.sin(a) * 1446; an.push([x, 4, z, -a, 16, 8, 10]);
+        if (i % 12 === 3) { masts.push([Math.cos(a) * 1452, 18, Math.sin(a) * 1452, 0, 0.9, 36, 0.9]); L(Math.cos(a) * 1452, 37, Math.sin(a) * 1452, 1.3, red, 1500, 1, 1.6, i * 0.37); } } // (the landers' beacons)
+      inst(g, box, concrete, an); inst(g, box, steel, masts); }
+    // the tank farm: spheres of the ices made liquid, on legs, two rows; long tanks behind; the pipe rack; the line to the lock on trestles
+    { const [cx, cz] = S.tanks, g = site(cx, cz), sph = [], legs = [], tanks = [], rack = [];
+      for (let i = 0; i < 5; i++) for (const row of [-38, 38]) { const x = -110 + i * 52, z = row - 20; sph.push([x, 22, z, 0, 15, 15, 15]); for (const [lx, lz] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) legs.push([x + lx, 6, z + lz, 0, 0.8, 12, 0.8]); }
+      for (let i = 0; i < 3; i++) tanks.push([-60 + i * 60, 8, 75, 0, 6.5, 50, 6.5, 0, Math.PI / 2]);
+      for (let x = -130; x <= 130; x += 13) rack.push([x, 5, 0, 0, 1, 10, 1]); rack.push([0, 10, 0, 0, 270, 1.2, 3]);
+      inst(g, new THREE.SphereGeometry(1, 28, 18), white, sph); inst(g, cyl, steel, legs); inst(g, cyl, white, tanks); inst(g, box, steel, rack);
+      for (const [x, z] of [[-150, -100], [150, -100], [-150, 100], [150, 100]]) { inst(g, box, steel, [[x, 12, z, 0, 0.7, 24, 0.7]]); L(cx + x, BASE(cx, cz) + 25, cz + z, 2, sod, 450); }
+      // the line to the north lock: a pipe on trestles every 25 m, straight in
+      const [lx, lz] = REGION.lockN, dx = lx - cx, dz = lz - cz, len = Math.hypot(dx, dz), a = Math.atan2(dz, dx), tr = [];
+      for (let s2 = 140; s2 < len - 40; s2 += 25) tr.push([dx * s2 / len, 3, dz * s2 / len, -a, 1.2, 6, 4]);
+      inst(g, box, steel, tr); inst(g, cyl, white, [[dx * ((len + 100) / 2) / len, 6.6, dz * ((len + 100) / 2) / len, -a, 1.3, len - 180, 1.3, 0, Math.PI / 2]]); }
+    // the power station: the reactor's containment and its halls; three rows of radiators, glowing the dull red of what they shed; the
+    // line into the town on pylons
+    { const [cx, cz] = S.power, g = site(cx, cz), U2 = TSL, rad = std('#3a2c28', 0.6, 0.5);
+      rad.emissiveNode = U2.vec3(1, 0.2, 0.06).mul(U2.smoothstep(0, 1, U2.positionGeometry.y.add(0.5)).mul(0.6).add(0.4)).mul(WHITE * 0.22); // (hotter at the top, where the coolant comes in)
+      inst(g, new THREE.CylinderGeometry(24, 24, 40, 40), white, [[-120, 20, -40]]); inst(g, new THREE.SphereGeometry(24, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2), white, [[-120, 40, -40]]);
+      inst(g, box, concrete, [[-120, 14, 30, 0, 80, 28, 50], [-30, 10, -40, 0, 60, 20, 36]]); const pan = [];
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 10; i++) pan.push([30 + i * 18, 11, -110 + row * 75, 0, 1.4, 20, 46]);
+      inst(g, box, rad, pan); inst(g, box, steel, [[110, 2, -35, 0, 190, 1.2, 200]]);
+      for (const [x, z] of [[-200, -150], [200, -150], [-200, 150], [200, 150]]) L(cx + x, BASE(cx, cz) + 22, cz + z, 2, sod, 400);
+      L(cx - 120, BASE(cx, cz) + 66, cz - 40, 1.3, red, 1500, 1, 1.8, 0.4); inst(g, box, steel, [[-120, 54, -40, 0, 0.8, 26, 0.8]]);
+      // the line in: pylons every 120 m to the dome's foot, three wires each span, sagging
+      const fa = Math.atan2(cz, cx), [tx, tz] = [Math.cos(fa) * 1460, Math.sin(fa) * 1460], dx = tx - cx, dz = tz - cz, len = Math.hypot(dx, dz), n = Math.floor(len / 120), py = [], wires = [];
+      for (let i = 0; i <= n; i++) { const x = (dx * i) / n, z = (dz * i) / n; py.push([x, 15, z, -Math.atan2(dz, dx), 1.2, 30, 1.2], [x, 29, z, -Math.atan2(dz, dx) + Math.PI / 2, 1, 1, 12]); }
+      for (let i = 0; i < n; i++) for (const o of [-5, 0, 5]) { const px = -dz / len * o, pz = dx / len * o; for (let k = 0; k < 12; k++) { const u0 = k / 12, u1 = (k + 1) / 12, sag = (u) => 3.5 * Math.sin(u * Math.PI);
+        wires.push(dx * (i + u0) / n + px, 29.5 - sag(u0), dz * (i + u0) / n + pz, dx * (i + u1) / n + px, 29.5 - sag(u1), dz * (i + u1) / n + pz); } }
+      inst(g, box, steel, py); const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); const wl = new THREE.LineSegments(wg, new THREE.LineBasicNodeMaterial({ color: '#3a3b3d' })); wl.frustumCulled = false; g.add(wl); }
+    // the north lock: the town's working door, for the tanks and the power station; its doors lit
+    { const [x, z] = REGION.lockN, a = Math.atan2(z, x), g = site(x, z); inst(g, box, std('#4a4844', 0.85, 0.3), [[0, 14, 0, -a, 60, 28, 40]]); for (const o of [-14, 14]) L(x + Math.cos(a) * 32 - Math.sin(a) * o, 20, z + Math.sin(a) * 32 + Math.cos(a) * o, 2, sod, 400); }
+    // the antenna farm: dishes on pedestals turned up to the sky; a lattice mast, its beacons
+    { const [cx, cz] = S.antennas, g = site(cx, cz), dish = new THREE.SphereGeometry(16, 28, 8, 0, Math.PI * 2, 0, 0.75), dm = std('#d4d2cc', 0.5, 0.2, { side: THREE.DoubleSide }), ds = [];
+      for (const [x, z, ry] of [[-70, -40, 0.4], [-10, -55, 1.3], [50, -30, 2.4], [-40, 40, 3.6], [40, 45, 5.0]]) { ds.push([x, 14, z, ry, 1, 1, 1, -0.7]); inst(g, cyl, steel, [[x, 6, z, 0, 2.2, 12, 2.2]]); }
+      inst(g, dish, dm, ds); inst(g, box, steel, [[100, 45, 0, 0, 2, 90, 2]]); L(cx + 100, BASE(cx, cz) + 91, cz, 1.3, red, 1500, 1, 1.4, 0.9); L(cx + 100, BASE(cx, cz) + 50, cz, 1, red, 900, 1, 1.4, 1.2); }
+    // the crawler sheds by the lock: three halls, half drums lying along the pad, doors to the road; the containers in rows; a hauler parked
+    { const [cx, cz] = S.sheds, g = site(cx, cz), hall = new THREE.CylinderGeometry(16, 16, 90, 28, 1, false, 0, Math.PI), cont = [];
+      inst(g, hall, std('#8d8579', 0.85, 0.2), [[-40, 0, -50, 0, 1, 1, 1, 0, Math.PI / 2], [-40, 0, -15, 0, 1, 1, 1, 0, Math.PI / 2], [-40, 0, 20, 0, 1, 1, 1, 0, Math.PI / 2]]);
+      const C = ['#8a3b2a', '#2e4a5e', '#7a6a3a', '#5b5f63'], byCol = C.map(() => []);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) for (let k = 0; k < 1 + ((i + j) % 3); k++) byCol[(i * 7 + j * 3 + k) % 4].push([40 + i * 16, 1.35 + k * 2.7, -60 + j * 4.2, 0, 12, 2.6, 2.4]);
+      C.forEach((c, i) => inst(g, box, std(c, 0.7, 0.4), byCol[i])); inst(g, box, std('#8a7a55', 0.7, 0.3), [[20, 6, 60, 0.3, 40, 10, 15]]);
+      for (const [x, z] of [[-90, -80], [90, -80], [-90, 80], [90, 80]]) L(cx + x, BASE(cx, cz) + 18, cz + z, 1.8, sod, 400); }
   },
 
   // ── the town under it: the districts (Plan.districts, the backdrop every place in town shows), their windows, the streets' lamps ──
@@ -147,18 +211,19 @@ export const Tombaugh = {
 
   // ── a crawler climbing the shore road: a hauler 46 m long on four tracks, floodlit; its tracks throw ice dust in arcs that hang
   // (kicked at 2 to 6 m/s it climbs 3 to 30 m and is in the air 6 to 20 s), lit where it climbs out of the shore's shadow into the Sun ──
-  crawler({ std, put, lights, dyn }) {
-    const THREE = window.THREE, R = REGION.road, [ax, az] = R[2], [bx, bz] = R[3], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, sp = 5;
-    const x0 = ax + ux * len * 0.5, z0 = az + uz * len * 0.5, y0 = BASE(x0, z0), body = new THREE.Group(), paint = std('#8a7a55', 0.7, 0.3), dark = std('#232324', 0.9), steel = std('#6d6e70', 0.45, 0.8);
+  // (any route: from a to b at sp m/s, starting `at` of the way along; the shore road's, and the north track's out to the power station)
+  crawler({ std, put, lights, dyn }, a = REGION.road[2], b = REGION.road[3], sp = 5, at = 0.5, seed = 17, lamp = 1, dust = 4200) {
+    const THREE = window.THREE, [ax, az] = a, [bx, bz] = b, len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+    const x0 = ax + ux * len * at, z0 = az + uz * len * at, y0 = BASE(x0, z0), body = new THREE.Group(), paint = std('#8a7a55', 0.7, 0.3), dark = std('#232324', 0.9), steel = std('#6d6e70', 0.45, 0.8);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const t = new THREE.Mesh(new THREE.BoxGeometry(18, 6, 5), dark); t.position.set(sx * 12, 3, sz * 9); body.add(t); }
     const hull = new THREE.Mesh(new THREE.BoxGeometry(46, 8, 16), paint); hull.position.y = 10; body.add(hull);
     const bed = new THREE.Mesh(new THREE.BoxGeometry(28, 7, 15), steel); bed.position.set(-7, 17.5, 0); body.add(bed);
     const cab = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 12), paint); cab.position.set(17, 18, 0); body.add(cab);
     const mast = new THREE.Mesh(new THREE.BoxGeometry(1, 14, 1), steel); mast.position.set(20, 29, 0); body.add(mast);
     body.rotation.y = -Math.atan2(uz, ux); put(body, x0, y0, z0);
-    const lamps = [dyn.add(0, 0, 0, 1.4, [4000, 4000, 3800]), dyn.add(0, 0, 0, 1.4, [4000, 4000, 3800]), dyn.add(0, 0, 0, 1.2, [2400, 1100, 200], 1, [0, 0, 0], 0, 1.1)];
-    const rnd = lcg(17);
-    for (let i = 0; i < 4200; i++) {
+    const fl = [4000, 4000, 3800].map((c) => c * lamp), lamps = [dyn.add(0, 0, 0, 1.4, fl), dyn.add(0, 0, 0, 1.4, fl), dyn.add(0, 0, 0, 1.2, [2400, 1100, 200], 1, [0, 0, 0], 0, 1.1)];
+    const rnd = lcg(seed);
+    for (let i = 0; i < dust; i++) {
       const tr = i % 4, sx = tr < 2 ? -1 : 1, sz = tr % 2 ? 1 : -1, vy = 2 + 4 * rnd() ** 1.5, life = (2 * vy) / REGION.g + 0.3, back = 1 + 3 * rnd(), lat = (rnd() - 0.5) * 3, n = (0.65 * REGION.sun.lux / Math.PI) * (0.6 + 0.6 * rnd());
       const ox = x0 + ux * (sx * 12 - 9) - uz * sz * 9, oz = z0 + uz * (sx * 12 - 9) + ux * sz * 9; // (off the back of each track)
       lights.add(ox, y0 + 1, oz, 1.2 + 1.6 * rnd(), [n, n * 0.97, n * 0.92], 2, [-ux * back - uz * lat, vy, -uz * back + ux * lat], rnd() * life, life, 7, [ux * sp, uz * sp]);
