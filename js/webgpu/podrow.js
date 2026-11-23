@@ -12,6 +12,7 @@
 // from the deck. Handles the windows' memory drives: f.winL / f.winR (the windows' colour), f.glowL / f.glowR, f.beatL / f.beatR.
 import { Sprites } from './sprites.js';
 import { Surface } from './surface.js';
+import { Air } from './air.js';
 
 const lcg = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 
@@ -42,7 +43,7 @@ function instances(THREE, geo, mat, list, shadow = false) {
 
 export const PodRow = {
   build(M) {
-    const THREE = window.THREE, TSL = window.TSL, { positionGeometry, fract, smoothstep, abs, min, mix, vec2, vec3, float, floor, sin, dot } = TSL, f = M.f, G = new THREE.Group();
+    const THREE = window.THREE, TSL = window.TSL, { positionGeometry, fract, smoothstep, abs, min, max, mix, vec2, vec3, float, floor, sin, dot } = TSL, f = M.f, G = new THREE.Group();
     G.position.copy(M.O); M.root.add(G); f.podRow = G; f.winK = 0.55;
     // (one material for each kind and colour, shared: each distinct one is a shader to compile)
     const memo = new Map(), surf = (k, c, r, m) => { const key = [k, c, r, m].join(); if (!memo.has(key)) memo.set(key, Surface.make(k, c, r, m)); return memo.get(key); };
@@ -56,7 +57,7 @@ export const PodRow = {
     // down from each storey's windows; the joints and the grime in the surface's relief too, so a raking light finds them
     const castWall = (hex) => { const key = 'wall' + hex; if (memo.has(key)) return memo.get(key); const T = TSL, m = Surface.make('concrete', hex, 0.85, 0), pg = T.positionGeometry, N = T.normalWorld;
       // (the pattern built twice, once for the colour and once for the relief: one node shared by both was declared twice in the shader)
-      const pattern = () => { const u = T.select(T.abs(N.x).greaterThan(T.abs(N.z)), pg.z, pg.x), ly = T.fract(pg.y.sub(3.2).div(3.25)), lu = T.fract(u.div(2.2)), side = T.smoothstep(0.9, 0.6, T.abs(N.y));
+      const pattern = () => { const u = T.select(T.abs(N.x).greaterThan(T.abs(N.z)), pg.z, pg.x), ly = T.fract(pg.y.sub(3.2).div(3.25)), lu = T.fract(u.div(2.2)), side = T.smoothstep(0.35, 0.15, T.abs(N.y)); // (upright faces only: on the rounded edges the joints read as dashes the low sun caught)
         return { joint: T.max(T.float(1).sub(T.smoothstep(0, 0.014, ly).mul(T.smoothstep(1, 0.986, ly))), T.float(1).sub(T.smoothstep(0, 0.012, lu).mul(T.smoothstep(1, 0.988, lu)))).mul(side),
           streak: T.smoothstep(0.5, 0.85, T.mx_noise_float(T.vec3(u.mul(1.9), pg.y.mul(0.09), 7.3)).mul(0.5).add(0.5)).mul(T.smoothstep(0.75, 0.2, ly)).mul(side) }; };
       const C = pattern(); m.colorNode = m.colorNode.mul(T.float(1).sub(C.joint.mul(0.5))).mul(T.float(1).sub(C.streak.mul(0.32)));
@@ -68,14 +69,26 @@ export const PodRow = {
     const lag = (() => { const m = Surface.make('metal', '#b9bfc2', 0.5, 0.35), r = fract(positionGeometry.y.div(1.2)); m.colorNode = m.colorNode.mul(smoothstep(0, 0.04, r).mul(smoothstep(1, 0.96, r)).mul(0.35).add(0.65)); return m; })(); // (the main's silver lagging, its wraps' seams)
     const lit = (hex, nits) => { const key = 'lit' + hex + nits; if (memo.has(key)) return memo.get(key); const m = new THREE.MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide }); m.colorNode = vec3(...new THREE.Color(hex).toArray()).mul(nits); memo.set(key, m); return m; }; // (a surface giving off light, nits)
     const TONES = ['#8a4229', '#7a3b26', '#6e3220', '#93502f', '#d9cbb0'], walls = TONES.map(() => merger()), rnd = lcg(9);
+    const airLights = []; // (the lamps the street's air shows, each in its halo: js/webgpu/air.js; only lights with a bulb to see)
     const L = { frame: [], sill: [], ring: [], amber: [], grow: [], dark: [], round: [], gallery: [], rail: [], leg: [], stall: [], sign: [[], [], []], tank: [], stack: [], branch: [], drop: [] }, lamps = [];
 
-    // ── the deck: cast slabs over the ice, darker down the middle under the main, a gutter along each house line ──
+    // ── the deck: cast slabs over the ice, darker down the middle under the main, a gutter along each house line. It sweats: the deck is the
+    // coldest surface in the street (the ice at 40 K is under it) and the air over it is warm and wet with the main's steam, so dew stands
+    // in its joints, along the gutters and in shallow pools where the slabs have settled; wet, the cast goes dark and glossy and the
+    // street's lights lie in it ──
     { const m = Surface.make('concrete', '#5a5550', 0.85, 0), wx = positionGeometry.x, wz = positionGeometry.y.negate().add(80), ax = abs(wx);
       const hash = (c) => fract(sin(dot(c, vec2(12.9898, 78.233))).mul(43758.5453));
-      const s = vec2(wx.div(4), wz.div(3)), fs = fract(s), slab = min(smoothstep(0, 0.012, fs.x).mul(smoothstep(1, 0.988, fs.x)), smoothstep(0, 0.016, fs.y).mul(smoothstep(1, 0.984, fs.y))), tone = hash(floor(s)).mul(0.25).add(0.85);
-      const gutter = smoothstep(16.3, 16.5, ax).mul(smoothstep(17.1, 16.9, ax)), spine = smoothstep(3.4, 3, ax).mul(0.25);
-      m.colorNode = m.colorNode.mul(tone.mul(slab.mul(0.45).add(0.55))).mul(float(1).sub(gutter.mul(0.55)).sub(spine));
+      const vnoise = (q) => { const i = floor(q), u = fract(q), w = u.mul(u).mul(u.mul(-2).add(3)); return mix(mix(hash(i), hash(i.add(vec2(1, 0))), w.x), mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), w.x), w.y); };
+      // (built anew for each use: one node shared by the colour and the roughness is declared twice in the shader)
+      const deckAt = () => { const sl = vec2(wx.div(4), wz.div(3)), fs = fract(sl), slab = min(smoothstep(0, 0.012, fs.x).mul(smoothstep(1, 0.988, fs.x)), smoothstep(0, 0.016, fs.y).mul(smoothstep(1, 0.984, fs.y)));
+        const near = min(min(fs.x, float(1).sub(fs.x)).mul(4), min(fs.y, float(1).sub(fs.y)).mul(3)); // (metres to the nearest joint)
+        const gutter = smoothstep(16.3, 16.5, ax).mul(smoothstep(17.1, 16.9, ax)), q = vec2(wx, wz);
+        const pool = smoothstep(0.6, 0.72, vnoise(q.div(6.5)).mul(0.65).add(vnoise(q.div(1.9)).mul(0.35))).mul(smoothstep(0.45, 0.6, vnoise(floor(sl).mul(0.37)))); // (pools on the slabs that settled)
+        const dry = float(1).sub(smoothstep(2.6, 1.6, ax).mul(0.7)), joint = smoothstep(0.1, 0.02, near).mul(dry), pooled = min(float(1), smoothstep(15.2, 16.4, ax).mul(0.9).add(pool)).mul(dry); // (dry under the main: it is warm there)
+        return { slab, tone: hash(floor(sl)).mul(0.25).add(0.85), gutter, spine: smoothstep(3.4, 3, ax).mul(0.25), wet: max(joint.mul(0.7), pooled), pooled, joint }; };
+      const C = deckAt(); m.colorNode = m.colorNode.mul(C.tone.mul(C.slab.mul(0.45).add(0.55))).mul(float(1).sub(C.gutter.mul(0.55)).sub(C.spine)).mul(mix(float(1), float(0.5), C.wet));
+      const Rn = deckAt(); m.roughnessNode = mix(mix(m.roughnessNode, float(0.5), Rn.joint), float(0.2), Rn.pooled); // (a film of water: near a mirror, its pores filled; the joints only damp)
+      const Nn = deckAt(); m.normalNode = TSL.normalize(mix(m.normalNode, TSL.normalView, Nn.pooled)); this.deck = m;
       const g = new THREE.Mesh(new THREE.PlaneGeometry(260, 640), m); g.rotation.x = -Math.PI / 2; g.position.set(0, 0.02, 80); g.receiveShadow = true; G.add(g); }
 
     // ── the houses along both sides: on legs, storeys stepping back from the street, galleries, panels lit from the rooms ──
@@ -139,7 +152,7 @@ export const PodRow = {
         const P = (x) => 15.5 - (x / 17) ** 2 * 9, N = 14;
         for (let i = 0; i < N; i++) { const x0 = -17 + (34 * i) / N, x1 = -17 + (34 * (i + 1)) / N, y0 = P(x0), y1 = P(x1), len = Math.hypot(x1 - x0, y1 - y0); seg.push([(x0 + x1) / 2, (y0 + y1) / 2, z, 0, 0, Math.atan2(y1 - y0, x1 - x0), len + 0.05, 0.35, 0.35]); }
         for (const x of [-9, 0, 9]) bulbs.push([x, P(x) - 0.45, z, 0, 0, 0, 1, 1, 1]);
-        const l = new THREE.PointLight(0xffc890, 320, 34, 2); l.position.set(0, P(0) - 0.8, z); G.add(l);
+        const l = new THREE.PointLight(0xffc890, 320, 34, 2); l.position.set(0, P(0) - 0.8, z); G.add(l); if (z < 60) airLights.push(l);
         if (z > 60) for (let i = 0; i < 9; i++) { const x = -8 + i * 2 + rnd() * 0.6, sag = 0.6 * Math.sin(((x + 9) / 18) * Math.PI); wash[i % 3].push([x, P(8.6) - 0.3 - sag - 0.4, z + 0.05, 0, 0, (rnd() - 0.5) * 0.1, 0.7 + rnd() * 0.5, 0.8 + rnd() * 0.4, 1]); }
       }
       put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, seg, true)); put(instances(THREE, new THREE.SphereGeometry(0.28, 12, 8), lit('#ffd2a0', 240), bulbs));
@@ -152,7 +165,7 @@ export const PodRow = {
     this.moms = [];
     const HOMES = [{ s: -1, zc: 2, w: 8, fi: 0, fam: 'clyde' }, { s: 1, zc: -7, w: 8, fi: 1, fam: 'vee' }];
     f.stage = { pos: [0.6, 5.0, 24], look: [-2.0, 6.2, -6], win: [] }; // (eye level with the windows, over the crossing: both inside the frame)
-    for (const [x, z] of [[-6, 4], [7, 16], [-9, 32]]) { const l = new THREE.PointLight(0xffc890, 650, 40, 2); l.position.set(x, 6.5, z); G.add(l); if (z < 20) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.002; l.shadow.camera.near = 0.3; l.shadow.camera.far = 30; } add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#ffd2a0', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z, 0, 0, 0, false); } // (the crossing's own lamps, ~15 lux under each, a real street's; the two by the windows throw the houses' shadows across the crossing. The pole casts none: its lamp is inside it, and it shadowed its own pool)
+    for (const [x, z] of [[-6, 4], [7, 16], [-9, 32]]) { const l = new THREE.PointLight(0xffc890, 650, 40, 2); l.position.set(x, 6.5, z); G.add(l); airLights.push(l); if (z < 20) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.002; l.shadow.camera.near = 0.3; l.shadow.camera.far = 30; } add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#ffd2a0', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z, 0, 0, 0, false); } // (the crossing's own lamps, ~15 lux under each, a real street's; the two by the windows throw the houses' shadows across the crossing. The pole casts none: its lamp is inside it, and it shadowed its own pool)
     for (const { s, zc, w, fi, fam } of HOMES) {
       const tone = s < 0 ? '#7a3b26' : '#8a4229', wall = castWall(tone), m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
       const at = (a, y, b) => [s * (17 + a), y, zc + b], ry = s < 0 ? Math.PI / 2 : -Math.PI / 2; // (a: in from the street face, b: along the street)
@@ -176,7 +189,7 @@ export const PodRow = {
       for (let i = 0; i < 5; i++) add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), (memo.get('leaf') || (memo.set('leaf', new THREE.MeshLambertNodeMaterial({ color: '#4a7a3a' })), memo.get('leaf')))), ...at(4.1 + (i % 2) * 0.12, y0 + 0.75, -3.25 + i * 0.13));
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 0.3, 16, 1, true), lit('#ffd2a0', 26)), ...at(2.6, y0 + 2.75, 0.6)); add(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.45, 4), carbon), ...at(2.6, y0 + 3.05, 0.6));
       const lamp = new THREE.PointLight(0xffb878, 26, 9, 2); lamp.position.set(...at(2.6, y0 + 2.5, 0.6)); G.add(lamp);
-      const fill = new THREE.PointLight(0xffc898, 22, 6, 2); fill.position.set(...at(0.5, y0 + 1.6, 0.3)); G.add(fill); // (the window side, so her front reads)
+      const fill = new THREE.PointLight(0xffc898, 55, 6, 2); fill.position.set(...at(0.5, y0 + 1.6, 0.3)); G.add(fill); // (the window side, so her front reads: the street's lamps and the window across, ~30 lux on her)
       // the curtain: sheer cloth drawn over the window's up-street half, lit from the room; its brightness the windows' memory sets
       const cc = document.createElement('canvas'); cc.width = 256; cc.height = 256; const cg = cc.getContext('2d'); cg.fillStyle = '#fff4e2'; cg.fillRect(0, 0, 256, 256);
       for (let x = 0; x < 256; x += 4) { const k = 0.5 + 0.5 * Math.sin(x * 0.11) * Math.sin(x * 0.027 + 1.3); cg.fillStyle = 'rgba(150,90,40,' + (0.06 + 0.16 * k).toFixed(3) + ')'; cg.fillRect(x, 0, 2, 256); }
@@ -185,7 +198,7 @@ export const PodRow = {
       const win = add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.5), cm), ...at(0.45, yw, -0.8), 0, ry, 0, false); f[s < 0 ? 'winL' : 'winR'] = win;
       add(new THREE.Mesh(new THREE.TorusGeometry(wr + 0.04, 0.11, 10, 56), steel), ...at(-0.02, yw, 0), 0, ry, 0); add(new THREE.Mesh(new THREE.TorusGeometry(wr - 0.06, 0.016, 6, 56), lit('#ffc890', 26)), ...at(-0.04, yw, 0), 0, ry, 0, false);
       const glow = glowSprite('#ffb65c', 4, 0.25); glow.position.set(...at(-0.5, yw, 0)); G.add(glow); f[s < 0 ? 'glowL' : 'glowR'] = glow;
-      const wl = new THREE.PointLight(0xffb070, 40, 16, 2); wl.position.set(...at(-1.4, yw, 0)); G.add(wl); f[s < 0 ? 'winLightL' : 'winLightR'] = wl;
+      const wl = new THREE.PointLight(0xffb070, 40, 16, 2); wl.position.set(...at(-1.4, yw, 0)); G.add(wl); f[s < 0 ? 'winLightL' : 'winLightR'] = wl; // (no halo: it stands for the window's light, with no bulb of its own to stand in one)
       // the mother: a step in from the window, looking out across the street to the other's window
       const O = M.O, other = HOMES.find((h) => h.s !== s), ox = other.s * 17, oz = other.zc, mx = s * 18.3, mz = zc + 0.45, yaw = Math.atan2(ox - mx, oz - mz) * 0.75 + (s < 0 ? Math.PI / 2 : -Math.PI / 2) * 0.25;
       const mom = Prologue.extra(M, fam + '.mom', { x: O.x + mx, y: O.y + y0 + 0.2, z: O.z + mz, yaw, rim: s < 0 ? '#ffd9c0' : '#ffc8d0' });
@@ -199,15 +212,19 @@ export const PodRow = {
       mom.update(0); this.moms.push({ mom, pod, beat, seam, floats: PodRow.floats(mom) }); // (her body built now, and made drawable before its first frame)
       // under it: the porch lamp; under hers a shrine, a niche with a candle's light
       add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), lit('#ffd9a0', 900)), ...at(0.6, 3.0, 1.5), 0, 0, 0, false);
-      const porch = new THREE.PointLight(0xffc488, 30, 9, 2); porch.position.set(...at(0.4, 2.8, 1.5)); G.add(porch);
+      const porch = new THREE.PointLight(0xffc488, 30, 9, 2); porch.position.set(...at(0.4, 2.8, 1.5)); G.add(porch); airLights.push(porch);
       if (s > 0) { add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 1.0), surf('paint', '#2a1c16', 0.7, 0)), ...at(1.4, 0.9, -2.0)); add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), lit('#ffb35c', 1200)), ...at(1.08, 0.95, -2.0), 0, 0, 0, false); const c = new THREE.PointLight(0xffa050, 6, 4, 2); c.position.set(...at(0.8, 1.0, -2.0)); G.add(c); }
     }
 
-    // ── the air under the glass: motes adrift in the light, steam off the main's joints ──
+    // ── the air under the glass: warm (70 kPa, the main's steam in it), so the lamps stand in halos and the houses' shadows cut through
+    // them; the crossing's stretch of it, where the camera is (js/webgpu/air.js) ──
+    this.air = Air.halos(G, { lights: airLights, density: 0.012 }); // (misty: the main's steam in it)
+    // ── motes adrift in the light, steam off the main's joints ──
     { const S = Sprites({ R: 1e30 }), r2 = lcg(53);
       for (let i = 0; i < 900; i++) { const life = 8 + 8 * r2(); S.add((r2() - 0.5) * 30, 0.5 + 12 * r2(), -40 + 160 * r2(), 0.03, [9, 7, 5], 2, [(r2() - 0.5) * 0.3, (r2() - 0.3) * 0.2, (r2() - 0.5) * 0.3], r2() * life, life, 1); }
       for (const [vx, vz] of [[-1.4, 98], [1.4, 130], [-1.4, 170], [1.4, 210]]) for (let i = 0; i < 60; i++) { const life = 4 + 2 * r2(); S.add(vx, 3.4, vz, 0.4 + 0.6 * r2(), [0.5, 0.48, 0.46], 2, [(r2() - 0.5) * 0.3, 0.6 + 0.4 * r2(), (r2() - 0.5) * 0.3], r2() * life, life, 0); } // (off the main's joints, away from where the camera comes down)
       for (const m of memo.values()) probed(m); G.traverse((o) => { if (o.material && o.material.isMeshStandardMaterial !== undefined) probed(o.material); });
+      if (this.deck) this.deck.envMapIntensity = 0.45; // (the probe sees the street from 5 m up: in a pool at the deck's grazing angle its blurred house fronts read as a pale sheet)
       this.U = { time: TSL.uniform(0), cam: TSL.uniform(new THREE.Vector3()), pxK: TSL.uniform(0.001), g: TSL.uniform(0) }; const mesh = S.build(this.U); mesh.renderOrder = 30; G.add(mesh); }
   },
 
@@ -235,6 +252,13 @@ export const PodRow = {
       const J = mom.J; if (!J || !J.hip) continue; const THREE = window.THREE, Y = J.torsoUp.clone(), Z = J.cF.clone().addScaledVector(Y, -J.cF.dot(Y)).normalize(), X = new THREE.Vector3().crossVectors(Y, Z);
       pod.position.copy(J.hip).lerp(J.neck, 0.3).addScaledVector(Z, 0.12).sub(M.O); pod.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
       beat.position.copy(pod.position).addScaledVector(Z, 0.16); seam.scale.setScalar(1 + 0.04 * beat.material.opacity); }
+    if (this.air) this.air.update(); // (the window lights brighten with the memory)
+    // a window's glow (the light it puts in the air, seen from the street) fades as the camera comes close: pushed in to the window it
+    // hung between the lens and the room, an orange veil over her. Its brightness is what the memory last asked for (js/prologue.js)
+    if (typeof R !== 'undefined' && R.camera) for (const k of ['glowL', 'glowR']) { const g = f[k]; if (!g) continue; const u = g.userData, mt = g.material;
+      if (u.wrote === undefined || Math.abs(mt.opacity - u.wrote) > 1e-6) u.want = mt.opacity; // (set from outside since this last wrote it)
+      const d = R.camera.position.distanceTo(g.getWorldPosition(u.at || (u.at = new window.THREE.Vector3()))), x = Math.min(1, Math.max(0, (d - 3) / 6));
+      mt.opacity = u.wrote = u.want * x * x * (3 - 2 * x); }
     const U = this.U; if (U && typeof R !== 'undefined' && R.camera) { U.time.value = t; U.cam.value.copy(R.camera.position).sub(M.O); U.pxK.value = (2 * Math.tan((R.camera.fov * Math.PI) / 360)) / Math.max(1, R.h || innerHeight); }
   },
 };

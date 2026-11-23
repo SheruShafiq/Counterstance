@@ -35,6 +35,7 @@ function emitter(color) {
 const unit = (c) => c.multiplyScalar(1 / Math.max(0.05, 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b));
 const tube = (TA, key) => unit(emitter(NEON[key] || TA.colors[key]));
 const lightColor = (c) => unit(emitter(c));
+import { Air } from './air.js';
 import { Show, look } from './show.js';
 import { Surface } from './surface.js';
 
@@ -56,7 +57,7 @@ export const Light = {
     yard: { indoor: false, ev: 3.2, ambient: 1.4, spotLux: 150, washLux: 6, glowLux: 9, signLux: 2, stripCd: 5, haze: 0.03, air: 0.02, airGlow: 0.08, airH: 40, shadows: 6, probe: [0, 4, 0], probeK: 0.9, detail: true, surface: { pave: [0.8, 0], stone: [0.85, 0], cream: [0.8, 0], concrete: [0.85, 0], plate: [0.7, 0.05], yellow: [0.5, 0.1], teal: [0.5, 0.1], hazard: [0.6, 0.05], bands: [0.55, 0.1] }, sun: [55, [-0.7, 0.7], 12], stars: true }, // (more floodlight, a breath of haze to carry it, surfaces with material: the user, 2026-11-23, "the lighting is mostly shadows, it's just a sad look")
     approach: { indoor: false, ev: 3.2, ambient: 0.3, spotLux: 45, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, 200], probeK: 0.5, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [0.7, -0.7], 14], stars: true },
   },
-  ev: 2, env: null, lights: [], HAZE_LAYER: 10,
+  ev: 2, env: null, lights: [], HAZE_LAYER: Air.LAYER,
   // what reads as white to the camera (1.2 x 2^EV nits), for materials that give off light in the camera's terms (figure.js)
   whiteNode() { return this.white || (this.white = window.TSL.uniform(1.2 * 2 ** this.ev)); },
   // the place's light probe, one target for the life of the game, so a material can point at it before the first place is lit
@@ -146,26 +147,17 @@ export const Light = {
   // put there (their beams, with the shadows of what stands in them) and the room's glow, the average of every other light at the room's
   // middle, so the air carries the room's colour as a club's haze does. Thickness from ENV.air; drawn by its own pass (boot.js).
   haze(L, env, G) {
-    const THREE = window.THREE, { Fn, uniform, vec3, screenCoordinate, interleavedGradientNoise, lights, screenUV } = window.TSL, W = window.WGPU;
-    if (!env.air || !W || !W.sceneDepth || /[?&]air=0/.test(location.search)) return; // (?air=0: clear air, to compare)
+    const THREE = window.THREE;
+    if (!env.air) return;
     const at = new THREE.Vector3(...env.probe), glow = new THREE.Vector3(), c = new THREE.Vector3();
     for (const e of this.lights) {
       const l = e.light; if (!l.isPointLight) continue;
       const d2 = Math.max(1, l.position.distanceToSquared(at)); if (l.distance && d2 > l.distance * l.distance) continue;
       glow.add(c.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity / d2));
     }
-    const density = uniform(env.air), air = uniform(glow.multiplyScalar(env.air * env.airGlow));
-    const m = new THREE.VolumeNodeMaterial({ steps: 12 });
-    m.offsetNode = interleavedGradientNoise(screenCoordinate); // (each pixel starts its steps at its own offset: no bands)
-    m.scatteringNode = Fn(() => density);
-    m.scatteringEmissiveNode = Fn(() => air);
-    const beams = this.lights.filter((e) => e.light.isSpotLight).map((e) => e.light);
-    for (const b of beams) b.layers.enable(this.HAZE_LAYER); // (a light counts in a pass only if the pass's camera sees its layer)
-    m.lightsNode = lights(beams); // (the beams: the spots)
-    m.depthNode = W.sceneDepth.sample(screenUV); // (the air stops at the first surface)
-    const [w, d] = L.size, box = new THREE.Mesh(new THREE.BoxGeometry(w, env.airH, d), m);
-    box.position.set(0, env.airH / 2, 0); box.layers.set(this.HAZE_LAYER); box.receiveShadow = true; box.frustumCulled = false;
-    G.add(box); this.air = { density, air, box };
+    const beams = this.lights.filter((e) => e.light.isSpotLight).map((e) => e.light); // (the beams: the spots)
+    const [w, d] = L.size, a = Air.box(G, { size: [w, env.airH, d], density: env.air, glow: glow.multiplyScalar(env.airGlow).toArray(), lights: beams }); // (js/webgpu/air.js)
+    this.air = a && { density: a.density, air: a.glow, box: a.mesh };
   },
 
   // A place under Pluto's sky: the Sun as a directional light in lux, its shadow a box that follows the player (Light.frame), and the

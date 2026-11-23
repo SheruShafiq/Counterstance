@@ -34,7 +34,7 @@ try {
     console.log(`t ${t}: alt ${shot.alt} m, ${shot.ms} ms`);
   }
   if (MODE === 'end') for (const sx of [-1, 1]) { // (the windows' push: close on each window, as the windows' memory frames it when one is chosen)
-    const png = await H.page.evaluate(async (sx) => { const M = Prologue.M, O = M.O, cam = R.camera; for (let i = 0; i < 30; i++) for (const x of M.extras) x.update(1 / 60); Descent.tickStreet(M, 17); const W = M.f.stage.win[sx < 0 ? 0 : 1], P = W.push, put = () => { cam.position.set(O.x + P[0], O.y + P[1], O.z + P[2]); cam.up.set(0, 1, 0); cam.lookAt(O.x + W.look[0], O.y + W.look[1], O.z + W.look[2]); cam.fov = 50; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }; put(); R.render(); put(); return WGPU.still(R); }, sx);
+    const png = await H.page.evaluate(async (sx) => { const M = Prologue.M, O = M.O, cam = R.camera; for (let i = 0; i < 30; i++) for (const x of M.extras) x.update(1 / 60); Descent.tickStreet(M, 17); const W = M.f.stage.win[sx < 0 ? 0 : 1], P = W.push, put = () => { cam.position.set(O.x + P[0], O.y + P[1], O.z + P[2]); cam.up.set(0, 1, 0); cam.lookAt(O.x + W.look[0], O.y + W.look[1], O.z + W.look[2]); cam.fov = 50; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }; put(); Descent.tickStreet(M, 17); R.render(); put(); return WGPU.still(R); }, sx); // (the street ticked again with the camera in place: what it does by the camera's distance)
     fs.writeFileSync(path.join(OUT, `fall-win${sx < 0 ? 'L' : 'R'}.png`), Buffer.from(png.split(',')[1], 'base64')); }
   const errs = [...H.errs, ...(await H.page.evaluate(() => __errs.slice(0, 6)))].filter((e) => !/plans\/yard\.js/.test(String(e)));
   ok(!errs.length, 'no errors' + (errs.length ? ': ' + JSON.stringify(errs.slice(0, 4)) : ''));
