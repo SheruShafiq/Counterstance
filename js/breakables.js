@@ -302,6 +302,9 @@ const Destruct = {
     const n = 1, M = D.matter || 'stone'; // a block comes out as one piece (a blown one smaller: the rest of it is the gravel, below)
     // (a falling block: a little smaller than its place; it topples out of the wall toward the blow, the side the hole is open on, the faster
     // the higher it was, as a wall's top falls over, a little each way: a column of blocks falling together otherwise landed as a tower)
+    // (and above the bottom row every other one breaks up as it comes down: chips and dust, not a whole block; a wall's top landed as a stack of
+    // whole blocks standing on each other)
+    if (!blown && c.j > 0 && (c.i + c.j + c.k) % 2) { FX.chips(c.x, c.y, c.z, { dir: [-dx / L, -0.5, -dz / L], n: 5, speed: [1, 4], spread: 1.4, size: [0.05, 0.14] }); FX.dust(c.x, c.y, c.z, 2, { speed: 1.5, size: [0.3, 0.6], up: 0.2, color: FX.matterOfColour(col)?.dust || '#8a8478' }); return; }
     if (!blown) { const hx = dx / (Math.hypot(dx, dz) || 1), hz = dz / (Math.hypot(dx, dz) || 1), v = (c.y - b.y0) * rand(0.6, 1.3) + rand(0.4, 1.2);
       Breakables.spawnChunk(c.x, c.y, c.z, -hx * v + rand(-0.9, 0.9), rand(-0.5, 0.5), -hz * v + rand(-0.9, 0.9), D.cw * rand(0.6, 0.85), D.ch * rand(0.55, 0.8), D.cd * rand(0.6, 0.85), col, false, 0, M); return; }
     for (let q = 0; q < n; q++) Breakables.spawnChunk(c.x + rand(-0.2, 0.2), c.y + rand(-0.2, 0.2), c.z + rand(-0.2, 0.2), dx / L * sp + rand(-1.5, 1.5), dy / L * sp + rand(2, 5), dz / L * sp + rand(-1.5, 1.5), D.cw * rand(0.45, 0.85), D.ch * rand(0.4, 0.8), D.cd * rand(0.45, 0.85), col, false, 0, M);

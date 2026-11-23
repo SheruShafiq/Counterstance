@@ -452,8 +452,8 @@ const MaterialMotion = {
     // farther out the faster (2026-11-23: without it a wall's falling blocks landed balanced on each other's corners, standing as towers);
     // so a heap slumps to a slope, as rubble does
     if (lying) { const ox = top.x - under.x, oz = top.z - under.z, off = Math.max(Math.abs(ox) / Math.max(under.ex, 0.02), Math.abs(oz) / Math.max(under.ez, 0.02));
-      if (off > 0.6 && (top.slid || 0) < 3) { top.slid = (top.slid || 0) + 1; const l = Math.hypot(ox, oz) || 1, ux = ox / l, uz = oz / l, k = Math.min(1.4, 0.5 + 1.5 * (off - 0.6)), out = top.vx * ux + top.vz * uz;
-        if (out < k) { top.vx += ux * (k - out); top.vz += uz * (k - out); } top.w[0] += uz * 2; top.w[2] -= ux * 2; lying = false; this.wake(top); } } // (set to that speed outward, not added to: a heap's pieces kicked each other on forever; three tips at most, then it lies where it is)
+      if (off > 0.6 && (top.slid || 0) < 4) { top.slid = (top.slid || 0) + 1; const l = Math.hypot(ox, oz) || 1, ux = ox / l, uz = oz / l, k = Math.min(1.4, 0.5 + 1.5 * (off - 0.6)), out = top.vx * ux + top.vz * uz;
+        if (out < k) { top.vx += ux * (k - out); top.vz += uz * (k - out); } top.w[0] += uz * 2; top.w[2] -= ux * 2; lying = false; this.wake(top); } } // (set to that speed outward, not added to: a heap's pieces kicked each other on forever; four tips at most)
     if (lying) { top.sup = under.y + under.ey; top.supAt = top.age || 0; top.supBy = under; for (let i = 0; i < 3; i++) { top.w[i] *= 0.9; under.w[i] *= 0.9; } }
     this.wake(a); this.wake(b); if (a.rest) a.vx = a.vy = a.vz = 0; if (b.rest) b.vx = b.vy = b.vz = 0;
     // A glancing blow tips the chip; angular speed is bounded. (A piece set down on another is not a blow.)
@@ -540,7 +540,8 @@ const MaterialMotion = {
       const g0 = World.groundAt(c.x, c.z, oldY - extent + 0.06), held = c.age - (c.supAt ?? -9) < 0.1 && c.sup <= oldY - extent + 0.1 && !(c.sup <= g0);
       const gy = held ? c.sup : g0, floor = (Number.isFinite(gy) ? gy : -60) + extent;
       if (c.y <= floor) {
-        c.y = floor; const speed = Math.hypot(c.vx, c.vz), impact = Math.max(0, -vin);
+      // (floorAt: on the ground itself this step: a piece may sleep there, never on one that falls)
+        c.y = floor; if (!held) c.floorAt = c.age; const speed = Math.hypot(c.vx, c.vz), impact = Math.max(0, -vin);
         if (impact > 1.8 && c.age - (c.contactAt || -9) > 0.07) { c.contactAt = c.age; ImpactScore.emit('debris', c.x, floor - extent, c.z, c.vx, 0.15, c.vz, Math.min(2, impact / 6), c.material || 'stone'); }
         if (speed > 0.65 && impact < 1.8 && c.age - (c.grainAt ?? -9) > 0.18) {
           c.grainAt = c.age; const rolling = Math.hypot(c.w[0], c.w[2]) * Math.max(c.s[0], c.s[2]) * 0.5 > speed * 0.35;
@@ -562,7 +563,7 @@ const MaterialMotion = {
     }
     // still for a while (resting on others in a heap, never quite touching the ground's own test): asleep where it is (2026-11-23: a wall's
     // rubble in heaps took eight seconds to sleep, every piece of it tested against its neighbours all that time)
-    if (!c.rest && Math.hypot(c.vx, c.vz) < 0.25 && Math.abs(c.vy) < 0.8 && Math.abs(c.w[0]) + Math.abs(c.w[1]) + Math.abs(c.w[2]) < 3) { c.still = (c.still || 0) + dt; if (c.still > 0.6) { c.rest = true; c.vx = c.vy = c.vz = 0; c.w[0] = c.w[1] = c.w[2] = 0; } } else c.still = 0; // (free fall can't stay that slow that long)
+    if (!c.rest && (c.floorAt === c.age || (c.supBy && c.supBy.rest && !c.supBy.gone)) && Math.hypot(c.vx, c.vz) < 0.25 && Math.abs(c.vy) < 0.8 && Math.abs(c.w[0]) + Math.abs(c.w[1]) + Math.abs(c.w[2]) < 3) { c.still = (c.still || 0) + dt; if (c.still > 0.6) { c.rest = true; c.vx = c.vy = c.vz = 0; c.w[0] = c.w[1] = c.w[2] = 0; } } else c.still = 0; // (free fall can't stay that slow that long)
     if (c.age > 12 || c.y < -80) c.rest = true;
   },
 };
