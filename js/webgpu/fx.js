@@ -44,6 +44,35 @@ export const Effects = {
     this.lit.value = typeof FX !== 'undefined' ? FX.lit : 1;
     const cam = R.camera; this.pxK.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, R.renderer.domElement.height || 720);
     this.light(R);
+    this.physics();
+  },
+
+  // What flies meets the world (WebGPU only; FX.update moves everything, this is what it lacked): a spark that reaches the floor bounces
+  // off it, losing most of its fall and some of its run, skids, and the hottest break in two as they strike (a grinder's sparks off
+  // concrete); a drop of blood or ink that lands throws a few small droplets round its splat. Each spark's floor is found once, where it
+  // was thrown (a fight's floor is flat for a spark's flight)
+  physics() {
+    const L = FX.list, n = L.length, cap = 2600;
+    for (let i = 0; i < n; i++) {
+      const p = L[i];
+      if (p.spark && p.vx !== undefined && !p.slash) {
+        if (p.gy === undefined) { const g = World.groundAt(p.x, p.z, p.y + 0.3); p.gy = Number.isFinite(g) && p.y - g < 6 ? g : null; }
+        if (p.gy === null || p.y >= p.gy || p.vy >= 0) continue;
+        p.y = p.gy + 0.004; p.vy = -p.vy * 0.32; p.vx *= 0.7; p.vz *= 0.7; p.hits = (p.hits || 0) + 1;
+        const heat = p.life / p.max, sp = Math.hypot(p.vx, p.vz);
+        if (p.hits <= 2 && heat > 0.35 && sp > 2 && L.length < cap && Math.random() < 0.55) { const a = Math.atan2(p.vz, p.vx) + crand(-0.9, 0.9), k = crand(0.5, 0.9);
+          FX.spark(p.x, p.y, p.z, Math.cos(a) * sp * k, Math.abs(p.vy) * crand(0.6, 1.4) + crand(0.3, 1.2), Math.sin(a) * sp * k, { color: p.color, life: p.life * crand(0.5, 0.8), width: p.width * 0.7, drag: p.drag, grav: p.grav, len: p.len }); L[L.length - 1].hits = p.hits; }
+      } else if (p.slash && p.width >= 0.06 && !p.sprayed && p.life <= p.max) { // a Counter's cut, as it opens: hot shavings thrown off along it
+        p.sprayed = true; if (L.length >= cap) continue;
+        const dx = p.x2 - p.x1, dy = p.y2 - p.y1, dz = p.z2 - p.z1;
+        for (let j = 0, m = 5 + Math.round(p.width * 30); j < m; j++) { const u = Math.random(), v = crand(3, 9), a = Math.random() * TAU, b = crand(-0.6, 0.9);
+          FX.spark(p.x1 + dx * u, p.y1 + dy * u, p.z1 + dz * u, Math.cos(a) * Math.cos(b) * v, Math.sin(b) * v + 1, Math.sin(a) * Math.cos(b) * v, { color: p.color, life: crand(0.3, 0.7), width: 0.02, drag: 2.5, grav: 12, len: 0.035 }); }
+      } else if (p.t === T_BLOB && p.floor && !p.splashed && p.grav === 0 && p.vx === 0) {
+        p.splashed = true; if (p.r < 0.03 || L.length >= cap) continue;
+        for (let j = 0, m = 2 + Math.floor(Math.random() * 3); j < m; j++) { const a = Math.random() * TAU, v = crand(0.8, 2.4), l = crand(0.3, 0.6);
+          FX.p({ t: T_BLOB, x: p.x, y: p.y + 0.02, z: p.z, vx: Math.cos(a) * v, vy: crand(0.8, 1.8), vz: Math.sin(a) * v, r: p.r * crand(0.25, 0.45), life: l, max: l, color: p.color, alpha: 1, grav: 14, drag: 1, add: false, floor: true, splashed: true }); }
+      }
+    }
   },
 
   // the burn (WGPU.warm): every effect mesh drawn once, an invisible instance where it has none
@@ -98,7 +127,7 @@ export const Effects = {
       if (best.length < 4 || w > best[3].w) { best.push({ p, w, ground }); best.sort((u, v) => v.w - u.w); if (best.length > 4) best.pop(); }
     }
     // a fire in the air (the dragon): its head and middle are lights, the strongest there are
-    for (const [hd, md, fa] of this.fires) for (const q of [hd, md]) best.unshift({ p: { x: q[0], y: q[1], z: q[2], color: '#ff7a30' }, w: 2.6 * fa, ground: false });
+    for (const [hd, md, fa] of this.fires) for (const q of [hd, md]) best.unshift({ p: { x: q[0], y: q[1], z: q[2], color: '#ff7a30' }, w: 1.2 * fa, ground: false });
     this.fires.length = 0; best.sort((u, v) => v.w - u.w); best.length = Math.min(best.length, 4);
     const L = this.lights;
     for (let i = 0; i < L.length; i++) {
@@ -148,7 +177,7 @@ function quadCorner(E) {
   const q = vec2(c.mul(p.x).sub(s.mul(p.y)), s.mul(p.x).add(c.mul(p.y))).mul(iSize.x.mul(2));
   const bill = iPos.add(camR.mul(q.x)).add(camU.mul(q.y));
   const ground = iPos.add(vec3(p.x, 0, p.y).mul(iSize.x.mul(2)));
-  const flat = type.greaterThan(4.5).and(type.lessThan(5.5)).or(type.greaterThan(8.5));
+  const flat = type.greaterThan(4.5).and(type.lessThan(5.5)).or(type.greaterThan(8.5).and(type.lessThan(9.5))); // (a floor ring, a splat; never a flame, which stands)
   return { wp: select(flat, ground, select(dot(iDir, iDir).greaterThan(1e-4), along, bill)), thin, flat };
 }
 
@@ -198,7 +227,7 @@ function hotMaterial(E) {
   const h = select(spark, mix(bb, pure, 0.15), pure), I = select(spark, mix(0.1, 1, heat.mul(heat)), float(1)), keep = select(needle, K.thin, float(1));
   const lit = white.mul(select(spark, float(1.6), peak)).mul(al).mul(keep).mul(I).mul(h.mul(shape.x).mul(HALO).add(mix(h, vec3(1), 0.7).mul(shape.y).mul(HOT)));
   const t = shape.z.max(0), fire = vec3(1, mix(0.04, 0.72, pow(t, 1.4)), mix(0, 0.38, pow(t, 3))).mul(mix(0.35, 4.5, t.mul(t))); // (a flame's colour and light from its temperature: dull red at its edges, orange, yellow-white in its heart)
-  m.colorNode = select(type.greaterThan(9.5), white.mul(al).mul(shape.x).mul(fire), lit);
+  m.colorNode = select(type.greaterThan(9.5), white.mul(al).mul(shape.x).mul(fire).mul(mix(vec3(1), pure, 0.35)), lit); // (a fire takes a little of its caller's colour: the Release's gold, the Flame Dance's crimson)
   m.opacityNode = float(1);
   return m;
 }
@@ -384,11 +413,11 @@ function translate() {
     const n = pts.length; if (n < 3 || a <= 0) return;
     const W = (u) => w * (u < 0.1 ? 0.55 + 4.5 * u : Math.pow(1 - u, 0.6) * 0.92 + 0.08);
     for (let i = 0; i < n - 1; i++) {
-      const A = pts[i], B = pts[i + 1], u = i / (n - 1), wd = W(u), dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], L = Math.hypot(dx, dy, dz), m = Math.max(1, Math.ceil(L / (wd * 0.16)));
+      const A = pts[i], B = pts[i + 1], u = i / (n - 1), wd = W(u), dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], L = Math.hypot(dx, dy, dz), m = Math.max(1, Math.ceil(L / (wd * 0.34)));
       for (let j = 0; j < m; j++) {
         const v = (j + 0.5) / m, h = hash1(i * 13.7 + j), x = A[0] + dx * v, y = A[1] + dy * v, z = A[2] + dz * v, sz = wd * (0.42 + 0.2 * h);
-        FX.now.push({ type: T_FLAME, x, y, z, color: '#ff5a20', alpha: Math.min(1, a * 0.9), sx: sz * 1.25, sy: i * 5.1 + j * 1.3, dir: null, rot: 1, thick: (0.72 + 0.28 * (1 - u)) * (0.85 + 0.15 * h), add: true });
-        if (j === 0 && i % 2 === 0) FX.now.push({ type: T_GLOW, x, y, z, color: '#ff6a24', alpha: 0.22 * a, sx: wd * 1.6, sy: 0, dir: null, rot: 0, thick: 1, add: true }); // (the light it throws into the air round it)
+        FX.now.push({ type: T_FLAME, x, y, z, color: '#ff5a20', alpha: Math.min(1, a * 0.42), sx: sz * 1.2, sy: i * 5.1 + j * 1.3, dir: null, rot: 1, thick: (0.55 + 0.35 * (1 - u)) * (0.85 + 0.15 * h), add: true });
+        if (j === 0 && i % 2 === 0) FX.now.push({ type: T_GLOW, x, y, z, color: '#ff6a24', alpha: 0.1 * a, sx: wd * 1.6, sy: 0, dir: null, rot: 0, thick: 1, add: true }); // (the light it throws into the air round it)
         if ((i + j) % 3 === 0) FX.now.push({ type: T_SOFT, x, y: y + sz * 1.2, z, color: '#140e10', alpha: 0.2 * a, sx: sz * 1.2, sy: i * 2.3 + j, dir: null, rot: h * 6, thick: 0.35, add: false });
       }
     }
@@ -400,6 +429,38 @@ function translate() {
   // a line of fire left on the Flame Dance's path (counters.js fireLine: three lines of colour): the path burning, dying down over its life
   FX.burnLine = function (a, b, w = 1, life = 2) { FX.p({ burn: true, a: a.slice(), b: b.slice(), w, r: w, color: '#ff7a30', x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: (a[2] + b[2]) / 2, life, max: life, add: true }); };
   if (typeof Game !== 'undefined' && Game.fireLine) Game.fireLine = (a, b, w = 1, life = 2) => FX.burnLine(a, b, w, life);
+  // Lightning (Player.bolt: the Thunderclap's, the charge's bolts out of the ground): a real discharge, not five straight lines. Its path
+  // split and split again (each half pushed aside by a quarter of its length), forks thrown off it, a white-hot core in a sheath of its
+  // colour, and a flash at its middle that lights everything round it
+  if (typeof Player !== 'undefined' && Player.bolt) Player.bolt = function (x0, y0, z0, x1, y1, z1, { color = '#cfefff', width = 0.035, life = 0.14, jag = 0.35 } = {}) {
+    const segs = [], fork = (a, b, w, depth, forks) => {
+      if (depth <= 0) { segs.push([a, b, w]); return; }
+      const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz), o = L * 0.22 * (jag / 0.35);
+      const m = [(a[0] + b[0]) / 2 + crand(-o, o), (a[1] + b[1]) / 2 + crand(-o, o) * 0.6, (a[2] + b[2]) / 2 + crand(-o, o)];
+      fork(a, m, w, depth - 1, forks); fork(m, b, w, depth - 1, forks);
+      if (forks && Math.random() < 0.35) { const e = [m[0] + dx * 0.4 + crand(-L, L) * 0.35, m[1] + dy * 0.4 + crand(-L, L) * 0.2, m[2] + dz * 0.4 + crand(-L, L) * 0.35]; fork(m, e, w * 0.5, depth - 2, false); }
+    };
+    fork([x0, y0, z0], [x1, y1, z1], width, 4, true);
+    for (const [a, b, w] of segs) { FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ffffff', width: w * 0.7, life }); FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color, width: w * 2.6, life: life * 0.8 }); }
+    FX.glow((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0.9, color, life);
+  };
+  // The Flare-up's aura (beatfx.js FX.beatAura: licks up both edges of the silhouette, drawn as thin streaks of colour): fire, tongues up
+  // both edges of the outline from wherever it is seen, a little behind the body so it hides their roots, as tall as the game asks, hotter
+  // as the aura is stronger; embers off the top now and then
+  const _ar = new window.THREE.Vector3();
+  FX.beatAura = function (pts, a, col, t, len = 1) {
+    if (a <= 0.01) return;
+    const cam = Cam.pos, r = Cam.right(_ar), n = pts.length / 5;
+    for (let i = 0; i < n; i++) {
+      const x = pts[i * 5], y = pts[i * 5 + 1], z = pts[i * 5 + 2], h = pts[i * 5 + 3], hw = pts[i * 5 + 4], head = i === n - 1 && n > 1;
+      let bx = x - cam.x, bz = z - cam.z; const bl = Math.hypot(bx, bz) || 1; bx = bx / bl * 0.12; bz = bz / bl * 0.12;
+      for (const sd of head ? [-1, 0, 1] : [-1, 1]) {
+        const k = hash1(i * 7.3 + sd * 3.1), sz = Math.max(0.1, h * len * (0.3 + 0.25 * k)) * Math.min(1, 0.4 + a);
+        FX.now.push({ type: T_FLAME, x: x + r.x * sd * hw * 0.9 + bx, y: y + sz * 0.42, z: z + r.z * sd * hw * 0.9 + bz, color: col, alpha: Math.min(0.85, a * 0.9), sx: sz, sy: i * 11.7 + sd * 4.3, dir: null, rot: 0, thick: 0.5 + 0.45 * Math.min(1, a), add: true });
+      }
+    }
+    if (Math.random() < 0.25 * a) { const i = Math.floor(Math.random() * n); FX.ember(pts[i * 5], pts[i * 5 + 1] + pts[i * 5 + 3] * 0.6, pts[i * 5 + 2], { vy: crand(1, 2.5), life: crand(0.5, 1), color: '#ffb060' }); }
+  };
   const ring = FX.ring; let gritT = -9;
   FX.ring = function (x, y, z, r0, r1, o = {}) {
     const p = ring.call(FX, x, y, z, r0, r1, o);
@@ -428,7 +489,7 @@ function translate() {
   };
   FX.cutIn = function (x, y, z, kind, color, mine = true) { hit(x, y, z, color, kind === 'counter' || kind === 'finisher' || kind === 'giga', mine); };
   // (co-op sends every FX call to the partner by wrapping it at boot, net.js capture: these replaced the wrapped ones, so they are wrapped again)
-  if (typeof Net !== 'undefined' && Net.capture && Net.repOK) { for (const k of ['impactLines', 'ring', 'flameRibbon', 'burnLine', 'cutIn']) Net.capture(FX, k); Net.capture(FX, 'impactFrame', true); }
+  if (typeof Net !== 'undefined' && Net.capture && Net.repOK) { for (const k of ['impactLines', 'ring', 'flameRibbon', 'burnLine', 'cutIn', 'beatAura']) Net.capture(FX, k); Net.capture(FX, 'impactFrame', true); }
 }
 
 // A ring the game holds on the floor each frame (a Counter's reach while it gathers, the dome's rings over it; the Flame Dance's mark under
