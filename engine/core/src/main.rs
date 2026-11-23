@@ -8,6 +8,7 @@
 
 mod js;
 mod canvas2d;
+mod page;
 
 use cscore::render;
 #[cfg(feature = "dlss")]

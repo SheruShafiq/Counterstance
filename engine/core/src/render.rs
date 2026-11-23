@@ -121,6 +121,8 @@ struct GpuObject {
 pub struct Layer {
     pub texture: u32,
     pub rect: [f32; 4],
+    /// the part of the texture shown (u0, v0, u1, v1)
+    pub uv: [f32; 4],
     pub opacity: f32,
 }
 
@@ -525,7 +527,7 @@ impl Renderer {
         let layer_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("layers"), entries: &[wgpu::BindGroupLayoutEntry {
             binding: 0, visibility: wgpu::ShaderStages::VERTEX_FRAGMENT, ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None }, count: None }] });
         let l_layer = layout(&[Some(&scene_bgl), Some(&layer_bgl), Some(&tex_bgl)]);
-        let layer_buf = Self::storage_buffer(&device, "layers", 32 * 16);
+        let layer_buf = Self::storage_buffer(&device, "layers", 48 * 16);
         let layer_bg = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("layers"), layout: &layer_bgl, entries: &[wgpu::BindGroupEntry { binding: 0, resource: layer_buf.as_entire_binding() }] });
         let l_bloom = layout(&[Some(&scene_bgl), None, None, Some(&tex_bgl)]);
         let l_bloom_first = layout(&[Some(&scene_bgl), None, None, Some(&bloom_first_bgl)]);
@@ -1459,7 +1461,7 @@ impl Renderer {
             let [w, h] = [self.out_size[0].max(1) as f32, self.out_size[1].max(1) as f32];
             let data: Vec<f32> = self.layers.iter().flat_map(|l| {
                 let [x, y, lw, lh] = l.rect;
-                [x / w * 2.0 - 1.0, 1.0 - y / h * 2.0, (x + lw) / w * 2.0 - 1.0, 1.0 - (y + lh) / h * 2.0, l.opacity, 0.0, 0.0, 0.0]
+                [x / w * 2.0 - 1.0, 1.0 - y / h * 2.0, (x + lw) / w * 2.0 - 1.0, 1.0 - (y + lh) / h * 2.0, l.uv[0], l.uv[1], l.uv[2], l.uv[3], l.opacity, 0.0, 0.0, 0.0]
             }).collect();
             let bytes: &[u8] = bytemuck::cast_slice(&data);
             if (self.layer_buf.size() as usize) < bytes.len() {

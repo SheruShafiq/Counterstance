@@ -65,6 +65,11 @@ pub struct Host {
     pub physics: cscore::physics::Physics,
     /// The page's 2D canvases, its decoded images and its fonts (canvas2d.rs)
     pub canvases: crate::canvas2d::Canvases,
+    /// The page's HTML and CSS (page.rs), once core.pageStart made it
+    pub page: Option<crate::page::Page>,
+    /// milliseconds since core.pageInfo last asked: resolving the page, painting it, sending it to the GPU, drawing on canvases
+    pub prof: [f64; 4],
+    pub canvas_prof: std::collections::HashMap<u32, (u32, f64)>,
     pub frame_cb: Option<v8::Global<v8::Function>>,
     timers: Vec<(u32, f64, v8::Global<v8::Function>)>,
     next_timer: u32,
@@ -95,7 +100,7 @@ pub type HostRc = Rc<RefCell<Host>>;
 impl Host {
     pub fn new(renderer: Rc<RefCell<Renderer>>, args: Vec<String>, info: Info) -> HostRc {
         Rc::new(RefCell::new(Host {
-            renderer, physics: cscore::physics::Physics::new(), canvases: crate::canvas2d::Canvases::new(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
+            renderer, physics: cscore::physics::Physics::new(), canvases: crate::canvas2d::Canvases::new(), page: None, prof: [0.0; 4], canvas_prof: Default::default(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
             quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None, hdr: String::new(), hdr_request: None, rt: String::new(), rt_request: None,
             light: String::new(), light_request: None,
         }))
@@ -365,6 +370,24 @@ fn u8s(v: v8::Local<v8::Value>) -> Vec<u8> {
     }
     Vec::new()
 }
+// the time a canvas call takes, added to Host::prof[3] when it ends
+struct CanvasTimer(HostRc, std::time::Instant, u32);
+impl CanvasTimer { fn start(scope: &v8::PinScope, kind: u32) -> CanvasTimer { CanvasTimer(host(scope), std::time::Instant::now(), kind) } }
+impl Drop for CanvasTimer {
+    fn drop(&mut self) {
+        if let Ok(mut h) = self.0.try_borrow_mut() {
+            let ms = self.1.elapsed().as_secs_f64() * 1000.0;
+            h.prof[3] += ms;
+            let e = h.canvas_prof.entry(self.2).or_insert((0, 0.0));
+            e.0 += 1; e.1 += ms;
+        }
+    }
+}
+// core.canvasProfile() -> [kind, calls, ms]... since it was last asked (kind: the op, 100 text, 101 an image)
+fn canvas_profile(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let v: Vec<f32> = { let h = host(scope); let mut h = h.borrow_mut(); let m = std::mem::take(&mut h.canvas_prof); m.into_iter().flat_map(|(k, (n, ms))| [k as f32, n as f32, ms as f32]).collect() };
+    ret_f32s(scope, &mut rv, &v);
+}
 fn ret_bool(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, b: bool) { rv.set(v8::Boolean::new(scope, b).into()); }
 fn ret_bytes(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, bytes: Vec<u8>) {
     let store = v8::ArrayBuffer::new_backing_store_from_vec(bytes).make_shared();
@@ -441,6 +464,7 @@ fn canvas2d_pattern(scope: &mut v8::PinScope, args: v8::FunctionCallbackArgument
 fn canvas2d_op(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
     let id = num(scope, args.get(0)) as u32;
     let o = num(scope, args.get(1)) as u32;
+    let _t = CanvasTimer::start(scope, o);
     let mut a = [0f32; 12];
     let n = (args.length() - 2).clamp(0, 12) as usize;
     for i in 0..n { a[i] = num(scope, args.get(i as i32 + 2)) as f32; }
@@ -448,6 +472,8 @@ fn canvas2d_op(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _r
 }
 // core.canvas2dText(id, fill, text, x, y, maxWidth?)
 fn canvas2d_text(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let kind = if args.get(1).boolean_value(scope) { 100 } else { 102 };
+    let _t = CanvasTimer::start(scope, kind);
     let id = num(scope, args.get(0)) as u32;
     let fill = args.get(1).boolean_value(scope);
     let text = str_arg(scope, args.get(2));
@@ -471,6 +497,7 @@ fn canvas2d_measure(scope: &mut v8::PinScope, args: v8::FunctionCallbackArgument
 }
 // core.canvas2dDrawImage(id, source kind, source id, sx, sy, sw, sh, dx, dy, dw, dh)
 fn canvas2d_draw_image(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let _t = CanvasTimer::start(scope, 101);
     let id = num(scope, args.get(0)) as u32;
     let (kind, src) = (num(scope, args.get(1)) as u32, num(scope, args.get(2)) as u32);
     let mut r = [0f32; 8];
@@ -571,9 +598,206 @@ fn page_layers(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _r
             None => { let Some(t) = c.with_pixels(|px| r.create_texture(w, hh, px, true)) else { continue }; c.texture = Some(t); t }
         };
         c.dirty = false;
-        layers.push(cscore::render::Layer { texture: tex, rect: [l[2], l[3], l[4], l[5]], opacity: l[6] });
+        layers.push(cscore::render::Layer { texture: tex, rect: [l[2], l[3], l[4], l[5]], uv: [0.0, 0.0, 1.0, 1.0], opacity: l[6] });
     }
     r.set_layers(layers);
+}
+
+// ---- the page's HTML and CSS (page.rs; engine/game/dom.js keeps it in step with the game's document) ----
+fn node_arg(scope: &mut v8::PinScope, v: v8::Local<v8::Value>) -> Option<blitz_dom::NodeId> {
+    if v.is_null_or_undefined() { return None; }
+    Some(blitz_dom::NodeId::from_u64(num(scope, v) as u64))
+}
+fn ret_node(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, id: Option<blitz_dom::NodeId>) {
+    match id { Some(id) => rv.set(v8::Number::new(scope, id.as_u64() as f64).into()), None => rv.set_null() }
+}
+fn opt_str(scope: &mut v8::PinScope, v: v8::Local<v8::Value>) -> Option<String> { if v.is_null_or_undefined() { None } else { Some(str_arg(scope, v)) } }
+// core.pageStart(width, height, root, fontsDir) -> the document's id
+fn page_start(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (w, h) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u32);
+    let (root, fonts) = (str_arg(scope, args.get(2)), str_arg(scope, args.get(3)));
+    let page = crate::page::Page::new(w, h, std::path::Path::new(&root), std::path::Path::new(&fonts));
+    let id = page.root();
+    host(scope).borrow_mut().page = Some(page);
+    ret_node(scope, &mut rv, Some(id));
+}
+fn with_page<R>(scope: &mut v8::PinScope, f: impl FnOnce(&mut crate::page::Page) -> R) -> Option<R> {
+    let h = host(scope);
+    let mut h = h.borrow_mut();
+    h.page.as_mut().map(f)
+}
+// core.pageNew(kind (0 element, 1 text, 2 comment), tag or text) -> id
+fn page_new(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let kind = num(scope, args.get(0)) as u32;
+    let value = str_arg(scope, args.get(1));
+    let id = with_page(scope, |p| p.create(kind, &value));
+    ret_node(scope, &mut rv, id);
+}
+// core.pageInsert(parent, child, before or null)
+fn page_insert(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let (Some(parent), Some(child)) = (node_arg(scope, args.get(0)), node_arg(scope, args.get(1))) else { return };
+    let before = node_arg(scope, args.get(2));
+    with_page(scope, |p| p.insert(parent, child, before));
+}
+fn page_remove(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let Some(id) = node_arg(scope, args.get(0)) else { return };
+    with_page(scope, |p| p.remove(id));
+}
+fn page_drop(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let Some(id) = node_arg(scope, args.get(0)) else { return };
+    with_page(scope, |p| p.drop_node(id));
+}
+// core.pageAttr(id, name, value or null)
+fn page_attr(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let Some(id) = node_arg(scope, args.get(0)) else { return };
+    let name = str_arg(scope, args.get(1));
+    let value = opt_str(scope, args.get(2));
+    with_page(scope, |p| p.set_attr(id, &name, value.as_deref()));
+}
+fn page_text(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let Some(id) = node_arg(scope, args.get(0)) else { return };
+    let text = str_arg(scope, args.get(1));
+    with_page(scope, |p| p.set_text(id, &text));
+}
+// core.pageStyle(id, property, value or null): one inline style property
+fn page_style(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let Some(id) = node_arg(scope, args.get(0)) else { return };
+    let name = str_arg(scope, args.get(1));
+    let value = opt_str(scope, args.get(2));
+    with_page(scope, |p| p.set_style(id, &name, value.as_deref()));
+}
+// core.pageCanvas(id, canvas id (or -1: the canvas the 3D world shows through), width, height)
+fn page_canvas(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let Some(id) = node_arg(scope, args.get(0)) else { return };
+    let c = num(scope, args.get(1));
+    let (w, h) = (num(scope, args.get(2)) as u32, num(scope, args.get(3)) as u32);
+    with_page(scope, |p| p.set_canvas(id, if c < 0.0 { None } else { Some(c as u32) }, w, h));
+}
+fn page_viewport(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let (w, h) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u32);
+    with_page(scope, |p| p.set_viewport(w, h));
+}
+// core.pageRect(id) -> [x, y, width, height] in the window's pixels, or null
+fn page_rect(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let Some(id) = node_arg(scope, args.get(0)) else { rv.set_null(); return };
+    let now = host(scope).borrow().now_ms();
+    match with_page(scope, |p| { p.ensure_resolved(now); p.rect(id) }).flatten() {
+        Some(r) => { let f: Vec<f32> = r.iter().map(|v| *v as f32).collect(); ret_f32s(scope, &mut rv, &f); }
+        None => rv.set_null(),
+    }
+}
+// core.pageHit(x, y) -> the element there, or null
+fn page_hit(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (x, y) = (num(scope, args.get(0)) as f32, num(scope, args.get(1)) as f32);
+    let now = host(scope).borrow().now_ms();
+    let id = with_page(scope, |p| { p.ensure_resolved(now); p.hit(x, y) }).flatten();
+    ret_node(scope, &mut rv, id);
+}
+fn page_hover(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let (x, y) = (num(scope, args.get(0)) as f32, num(scope, args.get(1)) as f32);
+    with_page(scope, |p| p.hover(x, y));
+}
+fn page_focus(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let Some(id) = node_arg(scope, args.get(0)) else { return };
+    with_page(scope, |p| p.focus(id));
+}
+fn page_scroll_by(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let Some(id) = node_arg(scope, args.get(0)) else { return };
+    let (dx, dy) = (num(scope, args.get(1)), num(scope, args.get(2)));
+    with_page(scope, |p| p.scroll_by(id, dx, dy));
+}
+// core.pageComputed(id, property) -> its computed value, as getComputedStyle gives it
+fn page_computed(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let Some(id) = node_arg(scope, args.get(0)) else { rv.set_null(); return };
+    let prop = str_arg(scope, args.get(1));
+    let now = host(scope).borrow().now_ms();
+    let s = with_page(scope, |p| { p.ensure_resolved(now); p.computed(id, &prop) }).unwrap_or_default();
+    let t = v8::String::new(scope, &s).unwrap();
+    rv.set(t.into());
+}
+// core.pageInfo() -> why the page was painted since the last call (changed, animating, an inline canvas drawn on, paints), its
+// pieces and its inline canvases
+fn page_info(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let mut v = with_page(scope, |p| { let w = p.why; p.why = [0; 4]; [w[0] as f32, w[1] as f32, w[2] as f32, w[3] as f32, p.segs.len() as f32, p.inline_canvases.len() as f32, p.drawn.iter().filter(|d| **d).count() as f32, 0.0, 0.0, 0.0, 0.0] }).unwrap_or([0.0; 11]);
+    { let h = host(scope); let mut h = h.borrow_mut(); for i in 0..4 { v[7 + i] = h.prof[i] as f32; } h.prof = [0.0; 4]; }
+    ret_f32s(scope, &mut rv, &v);
+}
+
+// core.pageDraw(): the page over the frame, in pieces (page.rs Seg): its HTML painted again only when it changed or animates (or a
+// canvas painted into it was drawn on), each canvas of its own sent again only when drawn on. The fonts the page loaded are given
+// to the canvases too.
+fn page_draw(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let h = host(scope);
+    let mut hm = h.borrow_mut();
+    let now = hm.now_ms();
+    let renderer = hm.renderer.clone();
+    let Host { page, canvases, .. } = &mut *hm;
+    let Some(page) = page.as_mut() else { return };
+    let fonts: Vec<(String, Vec<u8>, Vec<f32>)> = std::mem::take(&mut *page.net.loaded_fonts.lock().unwrap());
+    if !fonts.is_empty() {
+        for (family, bytes, weights) in fonts { canvases.fonts.add(&family, &bytes, &weights); }
+        canvases.text = Default::default();
+    }
+    let animating = page.animating();
+    let t0 = std::time::Instant::now();
+    if page.unresolved || animating { page.resolve(now); }
+    let t1 = std::time::Instant::now();
+    let mut t2 = t1;
+    let inline_drawn = page.inline_canvases.iter().any(|id| canvases.get(*id).map(|c| c.dirty).unwrap_or(false));
+    let mut r = renderer.borrow_mut();
+    // painted for real only when what it would paint changed (or a canvas painted into it was drawn on)
+    let mut repaint = inline_drawn || page.segs.is_empty();
+    let mut hash = page.last_hash;
+    if repaint || page.changed || animating { hash = page.paint_hash(); repaint |= hash != page.last_hash; }
+    if !repaint { page.changed = false; }
+    if repaint {
+        page.why[0] += page.changed as u32; page.why[1] += animating as u32; page.why[2] += inline_drawn as u32; page.why[3] += 1;
+        page.paint(canvases);
+        page.last_hash = hash;
+        t2 = std::time::Instant::now();
+        // the HTML's surfaces that have anything on them, sent to their textures
+        for i in 0..page.drawn.len() {
+            if !page.drawn[i] { continue; }
+            if page.surface_textures.len() <= i { page.surface_textures.resize(i + 1, None); }
+            let tex = page.surface_textures[i];
+            let t = page.surface_pixels(i, |w, h, px| match tex {
+                Some(t) if r.texture_size(t) == Some([w, h]) => { r.update_texture(t, px); t }
+                Some(t) => { r.resize_texture(t, w, h, px, true); t }
+                None => r.create_texture(w, h, px, true),
+            });
+            if t.is_some() { page.surface_textures[i] = t; }
+        }
+        for id in page.inline_canvases.clone() { if let Some(c) = canvases.get(id) { c.dirty = false; } }
+    }
+    let mut layers = Vec::new();
+    for seg in page.segs.iter() {
+        match seg {
+            crate::page::Seg::Html(i) => {
+                if !page.drawn.get(*i).copied().unwrap_or(false) { continue; }
+                let Some(Some(t)) = page.surface_textures.get(*i) else { continue };
+                let (w, h) = page.size;
+                layers.push(cscore::render::Layer { texture: *t, rect: [0.0, 0.0, w as f32, h as f32], uv: [0.0, 0.0, 1.0, 1.0], opacity: 1.0 });
+            }
+            crate::page::Seg::Canvas { id, rect, uv, opacity } => {
+                let Some(c) = canvases.get(*id) else { continue };
+                if c.w <= 0 || c.h <= 0 { continue; }
+                let (w, hh) = (c.w as u32, c.h as u32);
+                let tex = match c.texture {
+                    Some(t) if r.texture_size(t) == Some([w, hh]) => { if c.dirty { c.with_pixels(|px| r.update_texture(t, px)); } t }
+                    Some(t) => { c.with_pixels(|px| r.resize_texture(t, w, hh, px, true)); t }
+                    None => { let Some(t) = c.with_pixels(|px| r.create_texture(w, hh, px, true)) else { continue }; c.texture = Some(t); t }
+                };
+                c.dirty = false;
+                layers.push(cscore::render::Layer { texture: tex, rect: *rect, uv: *uv, opacity: *opacity });
+            }
+        }
+    }
+    r.set_layers(layers);
+    let t3 = std::time::Instant::now();
+    drop(r);
+    hm.prof[0] += (t1 - t0).as_secs_f64() * 1000.0;
+    hm.prof[1] += (t2 - t1).as_secs_f64() * 1000.0;
+    hm.prof[2] += (t3 - t2).as_secs_f64() * 1000.0;
 }
 
 // ---- physics (src/physics.rs; js/physics.js wraps these) ----
@@ -879,6 +1103,25 @@ impl Js {
             set_fn(scope, core, "imageDrop", image_drop);
             set_fn(scope, core, "fontAdd", font_add);
             set_fn(scope, core, "pageLayers", page_layers);
+            set_fn(scope, core, "pageStart", page_start);
+            set_fn(scope, core, "pageNew", page_new);
+            set_fn(scope, core, "pageInsert", page_insert);
+            set_fn(scope, core, "pageRemove", page_remove);
+            set_fn(scope, core, "pageDrop", page_drop);
+            set_fn(scope, core, "pageAttr", page_attr);
+            set_fn(scope, core, "pageText", page_text);
+            set_fn(scope, core, "pageStyle", page_style);
+            set_fn(scope, core, "pageCanvas", page_canvas);
+            set_fn(scope, core, "pageViewport", page_viewport);
+            set_fn(scope, core, "pageRect", page_rect);
+            set_fn(scope, core, "pageHit", page_hit);
+            set_fn(scope, core, "pageHover", page_hover);
+            set_fn(scope, core, "pageFocus", page_focus);
+            set_fn(scope, core, "pageScrollBy", page_scroll_by);
+            set_fn(scope, core, "pageComputed", page_computed);
+            set_fn(scope, core, "pageDraw", page_draw);
+            set_fn(scope, core, "pageInfo", page_info);
+            set_fn(scope, core, "canvasProfile", canvas_profile);
             set_fn(scope, core, "setEmissiveBounce", set_emissive_bounce);
             set_fn(scope, core, "setFrameCallback", set_frame_callback);
             set_fn(scope, core, "now", now);

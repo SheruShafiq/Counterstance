@@ -13,6 +13,7 @@ const DEFAULTS = {
 // (kept as given, not drawn differently yet)
 const PLAIN = { direction: 'ltr', imageSmoothingQuality: 'low', fontKerning: 'auto', wordSpacing: '0px', textRendering: 'auto', fontStretch: 'normal', fontVariantCaps: 'normal' };
 
+const colors = new Map(); // a CSS colour -> as the canvas gives it back (or null), parsed once
 const domError = (name, msg) => { const e = new Error(msg || name); e.name = name; return e; };
 
 // the core's copy of a canvas or an image is let go when the page lets go of it
@@ -63,11 +64,11 @@ export class CanvasRenderingContext2D {
     this.__id = id;
     this.__reset();
   }
-  __reset() { this.__s = { ...DEFAULTS, ...PLAIN }; this.__dash = []; this.__grad = [null, null]; this.__stack = []; }
+  __reset() { this.__s = { ...DEFAULTS, ...PLAIN }; this.__raw = {}; this.__dash = []; this.__grad = [null, null]; this.__stack = []; }
 
   // ---- state ----
-  save() { this.__stack.push([{ ...this.__s }, this.__dash.slice(), this.__grad.slice()]); core.canvas2dOp(this.__id, OP.save); }
-  restore() { const top = this.__stack.pop(); if (!top) return; [this.__s, this.__dash, this.__grad] = top; core.canvas2dOp(this.__id, OP.restore); }
+  save() { this.__stack.push([{ ...this.__s }, this.__dash.slice(), this.__grad.slice(), { ...this.__raw }]); core.canvas2dOp(this.__id, OP.save); }
+  restore() { const top = this.__stack.pop(); if (!top) return; [this.__s, this.__dash, this.__grad, this.__raw] = top; core.canvas2dOp(this.__id, OP.restore); }
   reset() { core.canvas2dOp(this.__id, OP.reset); this.__reset(); }
   getContextAttributes() { return { alpha: true, colorSpace: 'srgb', desynchronized: false, willReadFrequently: false }; }
   isContextLost() { return false; }
@@ -191,15 +192,20 @@ for (const [name, k] of Object.entries(KEY)) {
     configurable: true,
     get() { return this.__s[name]; },
     set(v) {
+      // (the same value again, as a HUD sets it every frame: nothing to tell the core)
+      if (v === this.__raw[name] && (typeof v !== 'object' || v === null)) return;
       if (name === 'fillStyle' || name === 'strokeStyle') {
         const which = name === 'fillStyle' ? 0 : 1;
-        if (v instanceof CanvasGradient) { this.__sendGradient(which, v); this.__s[name] = v; return; }
-        if (v instanceof CanvasPattern) { if (core.canvas2dPattern(this.__id, which, v.__kind, v.__src, v.__repeat)) { this.__s[name] = v; this.__grad[which] = null; } return; }
-        const norm = core.colorParse(String(v));
+        if (v instanceof CanvasGradient) { this.__sendGradient(which, v); this.__s[name] = v; this.__raw[name] = v; return; }
+        if (v instanceof CanvasPattern) { if (core.canvas2dPattern(this.__id, which, v.__kind, v.__src, v.__repeat)) { this.__s[name] = v; this.__grad[which] = null; this.__raw[name] = v; } return; }
+        const str = String(v);
+        let norm = colors.get(str);
+        if (norm === undefined) { norm = core.colorParse(str); if (colors.size > 4096) colors.clear(); colors.set(str, norm); }
         if (norm === null) return;
-        core.canvas2dSet(this.__id, k, String(v)); this.__s[name] = norm; this.__grad[which] = null;
+        core.canvas2dSet(this.__id, k, str); this.__s[name] = norm; this.__grad[which] = null; this.__raw[name] = v;
         return;
       }
+      this.__raw[name] = v;
       if (name === 'imageSmoothingEnabled') { core.canvas2dSet(this.__id, k, v ? 1 : 0); this.__s[name] = !!v; return; }
       if (typeof DEFAULTS[name] === 'number') { const n = +v; if (core.canvas2dSet(this.__id, k, n)) this.__s[name] = n; return; }
       const s = String(v);
@@ -228,11 +234,16 @@ export function canvasClasses({ Node, Event, readUrl, later, note }) {
     set width(v) { this.__w = toSize(v, 300); this.__resized(); }
     get height() { return this.__h; }
     set height(v) { this.__h = toSize(v, 150); this.__resized(); }
-    __resized() { if (this.__ctx) { core.canvas2dResize(this.__ctx.__id, this.__w, this.__h); this.__ctx.__reset(); } }
+    __resized() {
+      if (this.__ctx) { core.canvas2dResize(this.__ctx.__id, this.__w, this.__h); this.__ctx.__reset(); }
+      if (this.__ctx || this.__frame) core.pageCanvas(this.__p, this.__ctx ? this.__ctx.__id : -1, this.__w, this.__h);
+    }
+    // the canvas the core draws the 3D world into: the page shows the frame through it
+    __showFrame() { this.__frame = true; core.pageCanvas(this.__p, -1, this.__w, this.__h); }
     setAttribute(k, v) { super.setAttribute(k, v); if (k === 'width') this.width = v; else if (k === 'height') this.height = v; }
     getContext(kind) {
       if (kind === '2d') {
-        if (!this.__ctx) { const id = core.canvas2dCreate(this.__w, this.__h); this.__ctx = new CanvasRenderingContext2D(this, id); dropCanvas.register(this, id); }
+        if (!this.__ctx) { const id = core.canvas2dCreate(this.__w, this.__h); this.__ctx = new CanvasRenderingContext2D(this, id); dropCanvas.register(this, id); core.pageCanvas(this.__p, id, this.__w, this.__h); }
         return this.__ctx;
       }
       note('canvas ' + kind + ' (no context yet)');
@@ -282,6 +293,7 @@ export function canvasClasses({ Node, Event, readUrl, later, note }) {
     get src() { return this._src || ''; }
     set src(v) {
       this._src = String(v); this.complete = false;
+      this.attributes.src = this._src; core.pageAttr(this.__p, 'src', this._src); // (the page draws it too, as an <img>)
       const url = this._src;
       later(() => {
         if (url !== this._src) return;
@@ -296,7 +308,7 @@ export function canvasClasses({ Node, Event, readUrl, later, note }) {
         this.__settle(true);
       });
     }
-    setAttribute(k, v) { super.setAttribute(k, v); if (k === 'src') this.src = v; else if (k === 'width') this.width = v; else if (k === 'height') this.height = v; }
+    setAttribute(k, v) { super.setAttribute(k, v); if (k === 'src') this.src = v; else if (k === 'width') this.__w = +v; else if (k === 'height') this.__h = +v; }
     __settle(ok) { const w = this.__waiting; this.__waiting = []; w.forEach(([res, rej]) => (ok ? res() : rej(new Error('The image did not decode.')))); }
     decode() { return this.complete ? (this.__img >= 0 ? Promise.resolve() : Promise.reject(new Error('The image did not decode.'))) : new Promise((res, rej) => this.__waiting.push([res, rej])); }
     __rgba() { return this.__img >= 0 ? new Uint8Array(core.imageRead(this.__img)) : null; }

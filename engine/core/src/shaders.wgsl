@@ -555,7 +555,7 @@ fn grade(c_in: vec3f, uv: vec2f) -> vec3f {
 struct OOut { @builtin(position) clip: vec4f, @location(0) uv: vec2f, @location(1) @interpolate(flat) inst: u32 };
 
 // ---- the page's layers (render.rs set_layers): a picture each, premultiplied, placed in clip space ----
-struct PageLayer { rect: vec4f, opacity: vec4f }; // rect: left, top, right, bottom in clip space
+struct PageLayer { rect: vec4f, uv: vec4f, opacity: vec4f }; // rect: left, top, right, bottom in clip space; uv: the part of the picture
 @group(1) @binding(0) var<storage, read> page_layers: array<PageLayer>;
 
 @vertex fn vs_layer(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> OOut {
@@ -564,7 +564,7 @@ struct PageLayer { rect: vec4f, opacity: vec4f }; // rect: left, top, right, bot
   let r = page_layers[i].rect;
   var o: OOut;
   o.clip = vec4f(mix(r.x, r.z, c.x), mix(r.y, r.w, c.y), 0.0, 1.0);
-  o.uv = c;
+  o.uv = mix(page_layers[i].uv.xy, page_layers[i].uv.zw, c);
   o.inst = i;
   return o;
 }

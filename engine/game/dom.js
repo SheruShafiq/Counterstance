@@ -1,9 +1,10 @@
 import { canvasClasses, ImageData, CanvasGradient, CanvasPattern, CanvasRenderingContext2D } from './canvas.js';
 
-// The browser the game expects, stood in for on the native core: window, document and its elements, events, timers, storage, fetch
-// (files from the game's folder), the keyboard and mouse (from core.pollInput), and stand-ins for what is not here yet (sound, the
-// page's 2D canvases, its text). Nothing here draws a page: the menus and HUD exist for the game to write to, unseen. What the game
-// reaches for that isn't here is counted (missing()), so a run says where the native game falls apart.
+// The browser the game expects, on the native core: window, document and its elements (each one mirrored into the core's own
+// document, engine/core/src/page.rs, which styles, lays out and draws the page over the frame), events (the keyboard, the mouse on
+// what the page has under it, the pad), timers, storage, fetch (files from the game's folder), the page's canvases and images
+// (canvas.js), and stand-ins for what is not here yet (sound). What the game reaches for that isn't here is counted (missing()), so
+// a run says where the native game still falls apart.
 //   import './dom.js' first, before anything that reads the browser.
 
 const G = globalThis;
@@ -39,8 +40,8 @@ class EventTarget {
     const l = this.__ls && this.__ls[e.type];
     if (l) for (const x of [...l]) { if (x.once) this.removeEventListener(e.type, x.fn); try { typeof x.fn === 'function' ? x.fn.call(this, e) : x.fn.handleEvent(e); } catch (err) { console.error(`[dom] a ${e.type} listener threw: ${err && err.stack || err}`); } if (e.__stop) break; }
     const on = this['on' + e.type]; if (typeof on === 'function') { try { on.call(this, e); } catch (err) { console.error(`[dom] on${e.type} threw: ${err && err.stack || err}`); } }
-    if (e.bubbles && !e.__stopUp && this.parentNode) this.parentNode.dispatchEvent(e);
-    else if (e.bubbles && !e.__stopUp && this !== G && this !== document && this.isConnected === undefined) { /* detached */ }
+    const up = this.parentNode || this.host;
+    if (e.bubbles && !e.__stopUp && up) up.dispatchEvent(e);
     return !e.defaultPrevented;
   }
 }
@@ -53,104 +54,251 @@ class Event {
 G.EventTarget = EventTarget; G.Event = Event;
 for (const k of ['CustomEvent', 'KeyboardEvent', 'MouseEvent', 'PointerEvent', 'WheelEvent', 'TouchEvent', 'FocusEvent', 'UIEvent', 'GamepadEvent']) G[k] = class extends Event {};
 
-// ---- elements ----
+// ---- the page: every node is a node of the core's document too (engine/core/src/page.rs: Blitz), kept in step, so the page is
+// styled, laid out and drawn by the core, and read back from it (sizes, computed styles, what is under the pointer) ----
+const rootDir = String((core.args.find((x) => x.startsWith('--root=')) || '--root=.').slice(7));
+const PAGE = core.pageStart(core.getInfo().width, core.getInfo().height, rootDir, rootDir.replace(/\/?$/, '/') + 'engine/game/fonts');
+const byPage = new Map(); // the page's id -> the node (weakly): where an event at a point goes
+const dropNode = new FinalizationRegistry((id) => { byPage.delete(id); core.pageDrop(id); });
+function adopt(node, id) { node.__p = id; if (id !== null && id !== undefined) { byPage.set(id, new WeakRef(node)); if (id !== PAGE) dropNode.register(node, id); } }
+export function nodeOf(id) { const r = id === null || id === undefined ? null : byPage.get(id); const n = r ? r.deref() : null; return n && n.nodeType === 3 ? n.parentNode : n || null; }
+
 const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+const kebab = (k) => (k.startsWith('--') ? k : k === 'cssFloat' ? 'float' : k.replace(/^(webkit|moz|ms)(?=[A-Z])/, '-$1').replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()));
+const decls = (t) => String(t || '').split(';').map((d) => { const i = d.indexOf(':'); return i < 0 ? null : [d.slice(0, i).trim().toLowerCase(), d.slice(i + 1).trim()]; }).filter((d) => d && d[0] && d[1] !== '');
+
 class ClassList {
   constructor(el) { this.el = el; this.s = new Set(); }
-  add(...c) { c.forEach((x) => this.s.add(x)); }
-  remove(...c) { c.forEach((x) => this.s.delete(x)); }
-  toggle(c, on) { const v = on === undefined ? !this.s.has(c) : !!on; v ? this.s.add(c) : this.s.delete(c); return v; }
+  __set(v) { this.s = new Set(String(v).split(/\s+/).filter(Boolean)); }
+  __sync() { const v = [...this.s].join(' '); this.el.attributes.class = v; core.pageAttr(this.el.__p, 'class', v); }
+  add(...c) { const n = this.s.size; c.forEach((x) => this.s.add(String(x))); if (this.s.size !== n) this.__sync(); }
+  remove(...c) { let ch = false; c.forEach((x) => { ch = this.s.delete(String(x)) || ch; }); if (ch) this.__sync(); }
+  toggle(c, on) { const v = on === undefined ? !this.s.has(c) : !!on; if (v !== this.s.has(c)) { v ? this.s.add(c) : this.s.delete(c); this.__sync(); } return v; }
   contains(c) { return this.s.has(c); }
-  replace(a, b) { if (this.s.delete(a)) this.s.add(b); }
+  replace(a, b) { if (this.s.delete(a)) { this.s.add(b); this.__sync(); return true; } return false; }
+  item(i) { return [...this.s][i] ?? null; }
+  forEach(f) { [...this.s].forEach(f); }
   get length() { return this.s.size; }
   get value() { return [...this.s].join(' '); }
   toString() { return this.value; }
   [Symbol.iterator]() { return this.s.values(); }
 }
-class Style { setProperty(k, v) { this[camel(k)] = v; } getPropertyValue(k) { return this[camel(k)] || ''; } removeProperty(k) { delete this[camel(k)]; } }
+
+// an element's inline style: what the page's code sets goes to the core's document as it is set
+function styleOf(el) {
+  const vals = new Map();
+  const api = {
+    setProperty(k, v) { k = kebab(String(k)); v = v === null || v === undefined ? '' : String(v); if (v === '') { if (vals.delete(k)) core.pageStyle(el.__p, k, null); } else if (vals.get(k) !== v) { vals.set(k, v); core.pageStyle(el.__p, k, v); } },
+    getPropertyValue(k) { return vals.get(kebab(String(k))) || ''; },
+    getPropertyPriority() { return ''; },
+    removeProperty(k) { k = kebab(String(k)); const old = vals.get(k) || ''; if (vals.delete(k)) core.pageStyle(el.__p, k, null); return old; },
+    item(i) { return [...vals.keys()][i] || ''; },
+    get length() { return vals.size; },
+    get cssText() { return [...vals].map(([k, v]) => `${k}: ${v};`).join(' '); },
+    set cssText(t) { t = String(t ?? ''); vals.clear(); for (const [k, v] of decls(t)) vals.set(k, v); el.attributes.style = t; core.pageAttr(el.__p, 'style', t); },
+    __parse(t) { vals.clear(); for (const [k, v] of decls(t)) vals.set(k, v); },
+  };
+  return new Proxy(api, {
+    get(t, k) { if (k in t) return t[k]; if (typeof k !== 'string') return undefined; return vals.get(kebab(k)) ?? ''; },
+    set(t, k, v) { if (k === 'cssText') t.cssText = v; else t.setProperty(k, v); return true; },
+  });
+}
+
+// data-* attributes as el.dataset
+const dataKey = (k) => 'data-' + String(k).replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+function datasetOf(el) {
+  return new Proxy({}, {
+    get(_, k) { return typeof k === 'string' ? el.attributes[dataKey(k)] : undefined; },
+    set(_, k, v) { el.setAttribute(dataKey(k), v); return true; },
+    deleteProperty(_, k) { el.removeAttribute(dataKey(k)); return true; },
+    has(_, k) { return dataKey(k) in el.attributes; },
+    ownKeys() { return Object.keys(el.attributes).filter((a) => a.startsWith('data-')).map((a) => camel(a.slice(5))); },
+    getOwnPropertyDescriptor(_, k) { const v = el.attributes[dataKey(k)]; return v === undefined ? undefined : { value: v, enumerable: true, configurable: true, writable: true }; },
+  });
+}
+
+const rectOf = (r) => (r ? { x: r[0], y: r[1], left: r[0], top: r[1], width: r[2], height: r[3], right: r[0] + r[2], bottom: r[1] + r[3] } : { x: 0, y: 0, left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 });
 
 let nodes = 0;
+// kind: 0 an element (tag), 1 text, 2 a comment, 11 a fragment, 9 the document
 class Node extends EventTarget {
-  constructor(tag) {
+  constructor(tag, kind = 0, value = '') {
     super();
-    this.tagName = this.nodeName = (tag || 'div').toUpperCase(); this.localName = (tag || 'div').toLowerCase();
-    this.nodeType = 1; this.children = []; this.childNodes = this.children; this.parentNode = this.parentElement = null;
-    this.style = new Style(); this.classList = new ClassList(this); this.dataset = {}; this.attributes = {};
-    this.hidden = false; this.disabled = false; this.value = ''; this.checked = false; this._text = ''; this.id = ''; this.__n = nodes++;
+    this.childNodes = []; this.parentNode = null; this.__n = nodes++;
+    if (kind === 0) {
+      const t = String(tag || 'div').toLowerCase();
+      this.nodeType = 1; this.localName = t; this.tagName = this.nodeName = t.toUpperCase();
+      this.attributes = {}; this.style = styleOf(this); this.classList = new ClassList(this); this.dataset = datasetOf(this);
+      this.value = ''; this.checked = false;
+      adopt(this, core.pageNew(0, t));
+    } else if (kind === 1 || kind === 2) {
+      this.nodeType = kind === 1 ? 3 : 8; this.nodeName = kind === 1 ? '#text' : '#comment'; this.__data = String(value);
+      adopt(this, core.pageNew(kind, this.__data));
+    } else {
+      this.nodeType = kind; this.nodeName = kind === 9 ? '#document' : '#document-fragment';
+      this.attributes = {}; this.__p = kind === 9 ? PAGE : null;
+      if (kind === 9) byPage.set(PAGE, new WeakRef(this));
+    }
   }
-  get className() { return this.classList.value; }
-  set className(v) { this.classList.s = new Set(String(v).split(/\s+/).filter(Boolean)); }
-  get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
-  set textContent(v) { this._text = String(v ?? ''); this.children.forEach((c) => (c.parentNode = c.parentElement = null)); this.children.length = 0; }
-  get innerText() { return this.textContent; } set innerText(v) { this.textContent = v; }
-  get innerHTML() { return this._html || this._text; }
-  set innerHTML(v) { this._html = String(v ?? ''); this.textContent = ''; if (this._html.includes('<')) parseInto(this, this._html); else this._text = this._html; }
-  get outerHTML() { return this.innerHTML; }
-  get firstChild() { return this.children[0] || null; } get lastChild() { return this.children[this.children.length - 1] || null; }
-  get firstElementChild() { return this.firstChild; } get lastElementChild() { return this.lastChild; }
+  // ---- the tree ----
+  get parentElement() { return this.parentNode && this.parentNode.nodeType === 1 ? this.parentNode : null; }
+  get children() { return this.childNodes.filter((n) => n.nodeType === 1); }
+  get firstChild() { return this.childNodes[0] || null; }
+  get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
+  get firstElementChild() { return this.children[0] || null; }
+  get lastElementChild() { const c = this.children; return c[c.length - 1] || null; }
   get childElementCount() { return this.children.length; }
-  get nextSibling() { const p = this.parentNode; return p ? p.children[p.children.indexOf(this) + 1] || null : null; }
-  get previousSibling() { const p = this.parentNode; return p ? p.children[p.children.indexOf(this) - 1] || null : null; }
-  get nextElementSibling() { return this.nextSibling; } get previousElementSibling() { return this.previousSibling; }
-  get isConnected() { let n = this; while (n.parentNode) n = n.parentNode; return n === document; }
+  get nextSibling() { const p = this.parentNode; return p ? p.childNodes[p.childNodes.indexOf(this) + 1] || null : null; }
+  get previousSibling() { const p = this.parentNode; return p ? p.childNodes[p.childNodes.indexOf(this) - 1] || null : null; }
+  get nextElementSibling() { let n = this.nextSibling; while (n && n.nodeType !== 1) n = n.nextSibling; return n; }
+  get previousElementSibling() { let n = this.previousSibling; while (n && n.nodeType !== 1) n = n.previousSibling; return n; }
+  get isConnected() { let n = this; while (n.parentNode || n.host) n = n.parentNode || n.host; return n === document; }
   get ownerDocument() { return document; }
-  appendChild(c) {
-    if (c && c.__fragment) { [...c.children].forEach((k) => this.appendChild(k)); return c; }
-    if (c.parentNode) c.parentNode.removeChild(c);
-    this.children.push(c); c.parentNode = c.parentElement = this;
+  getRootNode() { let n = this; while (n.parentNode) n = n.parentNode; return n; }
+  // the node the page's children of this one go under (a shadow root's are its host's)
+  get __pageParent() { return this.host ? this.host.__p : this.__p; }
+  __insert(c, ref) {
+    if (!c || c === this) return c;
+    if (c.nodeType === 11 && !c.host) { for (const k of [...c.childNodes]) this.__insert(k, ref); return c; }
+    if (c.parentNode) c.parentNode.__detach(c);
+    const i = ref ? this.childNodes.indexOf(ref) : -1;
+    if (i >= 0) this.childNodes.splice(i, 0, c); else this.childNodes.push(c);
+    c.parentNode = this;
+    const pp = this.__pageParent;
+    if (c.__p !== null && c.__p !== undefined) {
+      if (pp !== null && pp !== undefined) {
+        // before the next of its new siblings that the page has
+        let next = i >= 0 ? this.childNodes[i + 1] : null;
+        while (next && (next.__p === null || next.__p === undefined)) next = next.nextSibling;
+        core.pageInsert(pp, c.__p, next ? next.__p : null);
+      } else core.pageRemove(c.__p);
+    }
     if (c.tagName === 'SCRIPT' && c.textContent && this.isConnected) core.runScript(c.textContent, c.__name || 'inline script');
     return c;
   }
-  append(...cs) { cs.forEach((c) => (typeof c === 'string' ? (this._text += c) : this.appendChild(c))); }
-  prepend(...cs) { cs.reverse().forEach((c) => (typeof c === 'string' ? (this._text = c + this._text) : this.insertBefore(c, this.firstChild))); }
-  insertBefore(c, ref) { if (!ref) return this.appendChild(c); if (c.parentNode) c.parentNode.removeChild(c); this.children.splice(Math.max(0, this.children.indexOf(ref)), 0, c); c.parentNode = c.parentElement = this; return c; }
-  insertAdjacentElement(where, c) { return /begin/i.test(where) ? this.prepend(c) : this.appendChild(c); }
-  insertAdjacentHTML(where, html) { const f = document.createDocumentFragment(); parseInto(f, String(html)); const kids = [...f.children]; if (/^afterbegin$/i.test(where)) kids.reverse().forEach((k) => this.insertBefore(k, this.firstChild)); else if (/^beforebegin$/i.test(where)) kids.forEach((k) => this.before(k)); else if (/^afterend$/i.test(where)) kids.reverse().forEach((k) => this.after(k)); else kids.forEach((k) => this.appendChild(k)); }
-  insertAdjacentText() {}
-  after(...cs) { const p = this.parentNode; if (p) cs.forEach((c) => p.insertBefore(c, this.nextSibling)); }
-  before(...cs) { const p = this.parentNode; if (p) cs.forEach((c) => p.insertBefore(c, this)); }
-  replaceWith(c) { const p = this.parentNode; if (p) { p.insertBefore(c, this); p.removeChild(this); } }
-  replaceChildren(...cs) { this.textContent = ''; this.append(...cs); }
-  removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parentNode = c.parentElement = null; return c; }
-  remove() { if (this.parentNode) this.parentNode.removeChild(this); }
-  replaceChild(n, o) { this.insertBefore(n, o); this.removeChild(o); return o; }
-  contains(n) { while (n) { if (n === this) return true; n = n.parentNode; } return false; }
-  hasChildNodes() { return this.children.length > 0; }
-  cloneNode(deep) { const n = document.createElement(this.localName); n.className = this.className; Object.assign(n.style, this.style); Object.assign(n.dataset, this.dataset); n._text = this._text; if (deep) this.children.forEach((c) => n.appendChild(c.cloneNode(true))); return n; }
-  setAttribute(k, v) { v = String(v); this.attributes[k] = v; if (k === 'id') { this.id = v; } else if (k === 'class') this.className = v; else if (k.startsWith('data-')) this.dataset[camel(k.slice(5))] = v; else if (k === 'hidden') this.hidden = true; else if (k === 'style') { for (const d of v.split(';')) { const [a, b] = d.split(':'); if (b) this.style.setProperty(a.trim(), b.trim()); } } }
-  getAttribute(k) { if (k === 'id') return this.id || null; if (k === 'class') return this.className; if (k.startsWith('data-')) return this.dataset[camel(k.slice(5))] ?? null; return k in this.attributes ? this.attributes[k] : null; }
-  hasAttribute(k) { return this.getAttribute(k) !== null || (k === 'hidden' && this.hidden); }
-  removeAttribute(k) { delete this.attributes[k]; if (k === 'hidden') this.hidden = false; if (k.startsWith('data-')) delete this.dataset[camel(k.slice(5))]; }
-  toggleAttribute(k, on) { const v = on === undefined ? !this.hasAttribute(k) : on; v ? this.setAttribute(k, '') : this.removeAttribute(k); return v; }
+  __detach(c) { const i = this.childNodes.indexOf(c); if (i >= 0) this.childNodes.splice(i, 1); c.parentNode = null; if (c.__p !== null && c.__p !== undefined) core.pageRemove(c.__p); }
+  appendChild(c) { return this.__insert(c, null); }
+  insertBefore(c, ref) { return this.__insert(c, ref || null); }
+  removeChild(c) { if (c && c.parentNode === this) this.__detach(c); return c; }
+  remove() { if (this.parentNode) this.parentNode.__detach(this); }
+  replaceChild(n, o) { this.__insert(n, o); this.removeChild(o); return o; }
+  append(...cs) { for (const c of cs) this.__insert(typeof c === 'object' && c ? c : document.createTextNode(c), null); }
+  prepend(...cs) { const first = this.firstChild; for (const c of cs) this.__insert(typeof c === 'object' && c ? c : document.createTextNode(c), first); }
+  after(...cs) { const p = this.parentNode; if (!p) return; const next = this.nextSibling; for (const c of cs) p.__insert(typeof c === 'object' && c ? c : document.createTextNode(c), next); }
+  before(...cs) { const p = this.parentNode; if (!p) return; for (const c of cs) p.__insert(typeof c === 'object' && c ? c : document.createTextNode(c), this); }
+  replaceWith(...cs) { const p = this.parentNode; if (!p) return; this.before(...cs); p.__detach(this); }
+  replaceChildren(...cs) { for (const c of [...this.childNodes]) this.__detach(c); this.append(...cs); }
+  insertAdjacentElement(where, c) { const w = String(where).toLowerCase(); if (w === 'beforebegin') this.before(c); else if (w === 'afterbegin') this.prepend(c); else if (w === 'afterend') this.after(c); else this.appendChild(c); return c; }
+  insertAdjacentHTML(where, html) { const f = document.createDocumentFragment(); parseInto(f, String(html)); this.insertAdjacentElement(where, f); }
+  insertAdjacentText(where, text) { this.insertAdjacentElement(where, document.createTextNode(text)); }
+  contains(n) { while (n) { if (n === this) return true; n = n.parentNode || n.host; } return false; }
+  hasChildNodes() { return this.childNodes.length > 0; }
+  cloneNode(deep) {
+    let n;
+    if (this.nodeType === 3) return document.createTextNode(this.__data);
+    if (this.nodeType === 8) return document.createComment(this.__data);
+    if (this.nodeType === 11) n = document.createDocumentFragment();
+    else { n = document.createElement(this.localName); for (const [k, v] of Object.entries(this.attributes)) n.setAttribute(k, v); }
+    if (deep) for (const c of this.childNodes) n.appendChild(c.cloneNode(true));
+    return n;
+  }
+  // ---- text ----
+  get data() { return this.__data ?? ''; }
+  set data(v) { this.__data = String(v ?? ''); if (this.nodeType === 3) core.pageText(this.__p, this.__data); }
+  get nodeValue() { return this.nodeType === 3 || this.nodeType === 8 ? this.__data : null; }
+  set nodeValue(v) { if (this.nodeType === 3 || this.nodeType === 8) this.data = v; }
+  get length() { return (this.__data || '').length; }
+  get textContent() { if (this.nodeType === 3 || this.nodeType === 8) return this.__data; let t = ''; for (const c of this.childNodes) if (c.nodeType !== 8) t += c.textContent; return t; }
+  set textContent(v) {
+    if (this.nodeType === 3 || this.nodeType === 8) { this.data = v; return; }
+    v = v === null || v === undefined ? '' : String(v);
+    // (text replacing text: the one node changes, as a HUD's counter does every frame)
+    if (this.childNodes.length === 1 && this.childNodes[0].nodeType === 3) { if (this.childNodes[0].__data !== v) this.childNodes[0].data = v; return; }
+    for (const c of [...this.childNodes]) this.__detach(c);
+    if (v !== '') this.__insert(document.createTextNode(v), null);
+  }
+  get innerText() { return this.textContent; } set innerText(v) { this.textContent = v; }
+  get innerHTML() { return this.childNodes.map(serialize).join(''); }
+  set innerHTML(v) { v = String(v ?? ''); for (const c of [...this.childNodes]) this.__detach(c); if (v) parseInto(this, v); }
+  get outerHTML() { return serialize(this); }
+  // ---- attributes ----
+  get id() { return this.attributes ? this.attributes.id ?? '' : ''; } set id(v) { this.setAttribute('id', v); }
+  get className() { return this.attributes ? this.attributes.class ?? '' : ''; } set className(v) { this.setAttribute('class', v); }
+  get hidden() { return !!this.attributes && 'hidden' in this.attributes; } set hidden(v) { if (v) this.setAttribute('hidden', ''); else this.removeAttribute('hidden'); }
+  get disabled() { return !!this.attributes && 'disabled' in this.attributes; } set disabled(v) { if (v) this.setAttribute('disabled', ''); else this.removeAttribute('disabled'); }
+  get title() { return this.attributes ? this.attributes.title ?? '' : ''; } set title(v) { this.setAttribute('title', v); }
+  get tabIndex() { return +(this.attributes && this.attributes.tabindex) || 0; } set tabIndex(v) { this.setAttribute('tabindex', v); }
+  setAttribute(k, v) {
+    if (!this.attributes) return;
+    k = String(k).toLowerCase(); v = String(v);
+    this.attributes[k] = v;
+    if (k === 'class') this.classList.__set(v);
+    else if (k === 'style') this.style.__parse(v);
+    core.pageAttr(this.__p, k, v);
+  }
+  getAttribute(k) { return this.attributes ? this.attributes[String(k).toLowerCase()] ?? null : null; }
+  hasAttribute(k) { return !!this.attributes && String(k).toLowerCase() in this.attributes; }
+  removeAttribute(k) {
+    k = String(k).toLowerCase();
+    if (!this.attributes || !(k in this.attributes)) return;
+    delete this.attributes[k];
+    if (k === 'class') this.classList.__set('');
+    else if (k === 'style') this.style.__parse('');
+    core.pageAttr(this.__p, k, null);
+  }
+  toggleAttribute(k, on) { const v = on === undefined ? !this.hasAttribute(k) : !!on; v ? this.setAttribute(k, '') : this.removeAttribute(k); return v; }
+  getAttributeNames() { return Object.keys(this.attributes || {}); }
+  // ---- selectors ----
   matches(sel) { return match(this, sel); }
-  closest(sel) { let n = this; while (n && n !== document) { if (match(n, sel)) return n; n = n.parentNode; } return null; }
+  closest(sel) { let n = this; while (n && n.nodeType === 1) { if (match(n, sel)) return n; n = n.parentNode; } return null; }
   querySelector(sel) { return query(this, sel, true); }
   querySelectorAll(sel) { return query(this, sel, false); }
   getElementsByTagName(t) { return query(this, t, false); }
-  getElementsByClassName(c) { return query(this, '.' + c, false); }
+  getElementsByClassName(c) { return query(this, String(c).trim().split(/\s+/).map((x) => '.' + x).join(''), false); }
   getElementById(id) { return query(this, '#' + id, true); }
-  getBoundingClientRect() { const w = this === document.body || this.tagName === 'CANVAS' ? G.innerWidth : 0, h = this === document.body || this.tagName === 'CANVAS' ? G.innerHeight : 0; return { x: 0, y: 0, left: 0, top: 0, right: w, bottom: h, width: w, height: h }; }
-  getClientRects() { return [this.getBoundingClientRect()]; }
-  get offsetWidth() { return this.getBoundingClientRect().width; } get offsetHeight() { return this.getBoundingClientRect().height; }
-  get clientWidth() { return this.offsetWidth; } get clientHeight() { return this.offsetHeight; }
+  // ---- layout, from the core's document ----
+  getBoundingClientRect() { return rectOf(this.__p !== null && this.__p !== undefined && this.isConnected ? core.pageRect(this.__p) : null); }
+  getClientRects() { const r = this.getBoundingClientRect(); return r.width || r.height ? [r] : []; }
+  get offsetWidth() { return Math.round(this.getBoundingClientRect().width); } get offsetHeight() { return Math.round(this.getBoundingClientRect().height); }
+  get offsetLeft() { return Math.round(this.getBoundingClientRect().left); } get offsetTop() { return Math.round(this.getBoundingClientRect().top); }
+  get offsetParent() { return this.parentElement; }
+  get clientWidth() { return this === document.documentElement ? G.innerWidth : this.offsetWidth; } get clientHeight() { return this === document.documentElement ? G.innerHeight : this.offsetHeight; }
   get scrollWidth() { return this.offsetWidth; } get scrollHeight() { return this.offsetHeight; }
-  get offsetLeft() { return 0; } get offsetTop() { return 0; } get offsetParent() { return this.parentNode; }
-  focus() { document.activeElement = this; } blur() { if (document.activeElement === this) document.activeElement = document.body; }
-  click() { this.dispatchEvent(new Event('click', { bubbles: true })); }
-  scrollIntoView() {} scrollTo() {} scroll() {}
+  get scrollTop() { return this.__st || 0; } set scrollTop(v) { const d = +v - (this.__st || 0); this.__st = +v; if (d) core.pageScrollBy(this.__p, 0, d); }
+  get scrollLeft() { return this.__sl || 0; } set scrollLeft(v) { const d = +v - (this.__sl || 0); this.__sl = +v; if (d) core.pageScrollBy(this.__p, d, 0); }
+  scrollTo(x, y) { if (typeof x === 'object' && x) { y = x.top; x = x.left; } if (y !== undefined) this.scrollTop = y; if (x !== undefined) this.scrollLeft = x; }
+  scroll(x, y) { this.scrollTo(x, y); }
+  scrollBy(x, y) { if (typeof x === 'object' && x) { y = x.top; x = x.left; } core.pageScrollBy(this.__p, +x || 0, +y || 0); }
+  scrollIntoView() {}
+  // ---- focus and the rest ----
+  focus() { if (document.activeElement !== this) { const was = document.activeElement; document.activeElement = this; core.pageFocus(this.__p); if (was && was !== this) was.dispatchEvent(new Event('blur')); this.dispatchEvent(new Event('focus')); } }
+  blur() { if (document.activeElement === this) { document.activeElement = document.body; this.dispatchEvent(new Event('blur')); } }
+  click() { this.dispatchEvent(new Event('click', { bubbles: true, cancelable: true })); }
   animate() { note('element.animate'); const a = { finished: Promise.resolve(), cancel() {}, finish() {}, play() {}, pause() {}, onfinish: null }; G.setTimeout(() => a.onfinish && a.onfinish(), 0); return a; }
   getAnimations() { return []; }
   requestPointerLock() { core.setMouseLock(true); document.pointerLockElement = this; G.setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); return Promise.resolve(); }
   requestFullscreen() { return Promise.resolve(); }
   setPointerCapture() {} releasePointerCapture() {} hasPointerCapture() { return false; }
-  attachShadow() { const r = document.createDocumentFragment(); r.host = this; r.mode = 'open'; this.shadowRoot = r; r.parentNode = null; this.__shadow = r; return r; }
+  // a shadow root: its children are drawn as the host's (the core's document has no shadow trees yet)
+  attachShadow() { const r = new Node('', 11); r.host = this; r.mode = 'open'; this.shadowRoot = r; return r; }
   showModal() { this.open = true; } show() { this.open = true; } close() { this.open = false; }
   play() { return Promise.resolve(); } pause() {} load() {} canPlayType() { return ''; }
-  select() {} setSelectionRange() {} checkValidity() { return true; }
+  select() {} setSelectionRange() {} checkValidity() { return true; } reportValidity() { return true; }
 }
 
-// selectors: tag, #id, .class, [attr], [attr=value], comma lists, descendants (each part tested on the element and up its parents)
+const VOIDS = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function serialize(n) {
+  if (n.nodeType === 3) return esc(n.__data);
+  if (n.nodeType === 8) return `<!--${n.__data}-->`;
+  if (n.nodeType !== 1) return n.childNodes.map(serialize).join('');
+  const attrs = Object.entries(n.attributes).map(([k, v]) => ` ${k}="${String(v).replace(/"/g, '&quot;')}"`).join('');
+  return VOIDS.test(n.localName) ? `<${n.localName}${attrs}>` : `<${n.localName}${attrs}>${n.childNodes.map(serialize).join('')}</${n.localName}>`;
+}
+
+// selectors: tag, #id, .class, [attr], [attr=value], :not(), comma lists, descendants and children
 function simple(el, s) {
+  if (el.nodeType !== 1) return false;
   const m = s.match(/^([a-zA-Z0-9*-]*)((?:[#.][\w-]+|\[[^\]]+\]|:[\w-]+(?:\([^)]*\))?)*)$/);
   if (!m) return false;
   if (m[1] && m[1] !== '*' && el.localName !== m[1].toLowerCase()) return false;
@@ -167,21 +315,20 @@ function match(el, sel) {
     const parts = one.trim().replace(/\s*>\s*/g, ' ').split(/\s+/);
     if (!simple(el, parts[parts.length - 1])) return false;
     let n = el.parentNode;
-    for (let i = parts.length - 2; i >= 0; i--) { while (n && n !== document && !simple(n, parts[i])) n = n.parentNode; if (!n || n === document) return false; n = n.parentNode; }
+    for (let i = parts.length - 2; i >= 0; i--) { while (n && n.nodeType === 1 && !simple(n, parts[i])) n = n.parentNode; if (!n || n.nodeType !== 1) return false; n = n.parentNode; }
     return true;
   });
 }
 const made = new Map();
 function query(root, sel, first) {
   const out = [];
-  const walk = (n) => { for (const c of n.children) { if (match(c, sel)) { out.push(c); if (first) return true; } if (walk(c)) return true; } return false; };
+  const walk = (n) => { for (const c of n.childNodes) { if (c.nodeType !== 1) continue; if (match(c, sel)) { out.push(c); if (first) return true; } if (walk(c)) return true; if (c.shadowRoot && c.shadowRoot !== root && walk(c.shadowRoot)) return true; } return false; };
   walk(root);
   if (first) {
     if (out[0]) return out[0];
-    const id = sel.match(/#([\w-]+)\s*$/); if (id) return document.getElementById(id[1]);
-    // an element the page's HTML has but this reading of it missed, or one the game made with innerHTML: one is made up, unattached,
-    // for the game to write to (the page isn't drawn, so nothing is lost but the count)
-    note(sel + ' (made up)'); const key = sel + '@' + root.__n; return made.get(key) || (made.set(key, Object.assign(document.createElement('div'), { __madeUp: true })), made.get(key));
+    const id = sel.match(/^#([\w-]+)$/); if (id && root === document) return document.getElementById(id[1]);
+    note(sel + ' (not on the page)');
+    return null;
   }
   return out;
 }
@@ -194,12 +341,13 @@ const { HTMLCanvasElement, OffscreenCanvas, HTMLImageElement, ImageBitmap, creat
 });
 Object.assign(G, { HTMLCanvasElement, OffscreenCanvas, HTMLImageElement, Image: HTMLImageElement, ImageBitmap, createImageBitmap, ImageData, CanvasGradient, CanvasPattern, CanvasRenderingContext2D });
 G.HTMLElement = G.Element = G.HTMLDivElement = G.HTMLInputElement = G.HTMLButtonElement = G.HTMLVideoElement = G.HTMLAudioElement = G.HTMLMediaElement = Node;
-G.Node = Node; G.Text = Node; G.DocumentFragment = Node;
+G.Node = Node; G.Text = Node; G.DocumentFragment = Node; G.ShadowRoot = Node;
+Object.assign(Node, { ELEMENT_NODE: 1, TEXT_NODE: 3, COMMENT_NODE: 8, DOCUMENT_NODE: 9, DOCUMENT_FRAGMENT_NODE: 11 });
 
-// ---- the document, made from the game's page: every element with an id is there, empty, for the game to find and fill ----
+// ---- the document, made from the game's page ----
 class Document extends Node {
   constructor() {
-    super('#document'); this.nodeType = 9;
+    super('', 9);
     this.documentElement = new Node('html'); this.head = new Node('head'); this.body = new Node('body');
     this.documentElement.appendChild(this.head); this.documentElement.appendChild(this.body); this.appendChild(this.documentElement);
     this.byId = new Map(); this.activeElement = this.body; this.pointerLockElement = null; this.fullscreenElement = null;
@@ -208,50 +356,70 @@ class Document extends Node {
   }
   createElement(tag) { tag = String(tag).toLowerCase(); return tag === 'canvas' ? new HTMLCanvasElement() : tag === 'img' ? new HTMLImageElement() : new Node(tag); }
   createElementNS(ns, tag) { return this.createElement(tag); }
-  createTextNode(t) { const n = new Node('#text'); n.nodeType = 3; n._text = String(t); return n; }
-  createDocumentFragment() { const f = new Node('#fragment'); f.__fragment = true; return f; }
-  createComment() { const n = new Node('#comment'); n.nodeType = 8; return n; }
+  createTextNode(t) { return new Node('', 1, String(t)); }
+  createDocumentFragment() { return new Node('', 11); }
+  createComment(t = '') { return new Node('', 2, String(t)); }
   getElementById(id) {
     let el = this.byId.get(id);
-    if (!el || !el.isConnected) { const found = query(this, '#' + id.replace(/([^\w-])/g, '\\$1'), false)[0]; if (found) el = found; }
-    if (!el) { note('#' + id + ' (made up)'); el = this.createElement('div'); el.id = id; this.body.appendChild(el); }
-    this.byId.set(id, el); return el;
+    if (el && el.isConnected && el.id === id) return el;
+    el = query(this, '#' + String(id).replace(/([^\w-])/g, '\\$1'), false)[0] || null;
+    if (el) this.byId.set(id, el); else note('#' + id + ' (not on the page)');
+    return el;
   }
+  elementFromPoint(x, y) { return nodeOf(core.pageHit(x, y)); }
   exitPointerLock() { core.setMouseLock(false); this.pointerLockElement = null; G.setTimeout(() => this.dispatchEvent(new Event('pointerlockchange')), 0); }
   exitFullscreen() { return Promise.resolve(); }
   hasFocus() { return true; }
-  elementFromPoint() { return null; }
   execCommand() { return false; }
 }
 const document = new Document();
 G.document = document;
 
-// the page's elements, from its HTML: tag, id, class, hidden, data-*, nested as written (its text and inline handlers left out)
+// the page's elements, from its HTML: its head (styles, the fonts it links) and its body, as written; scripts are run by main.js
 export function buildPage(html) {
-  parseInto(document.body, html.slice(html.indexOf('<body'), html.lastIndexOf('</body>')), true);
+  const head = /<head[^>]*>([\s\S]*?)<\/head>/i.exec(html);
+  if (head) parseInto(document.head, head[1], true);
+  const b = html.indexOf('<body');
+  parseInto(document.body, html.slice(html.indexOf('>', b) + 1, html.lastIndexOf('</body>')), true);
+  const attrs = /<body([^>]*)>/i.exec(html);
+  if (attrs) for (const a of attrs[1].matchAll(/([\w-]+)(?:="([^"]*)")?/g)) document.body.setAttribute(a[1], a[2] ?? '');
   return document;
 }
 
-// HTML into elements under el (the page, or what the game sets as innerHTML)
-function parseInto(into, body, page = false) {
-  const re = /<(\/?)([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^'">])*?)(\/?)>/g, VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', middot: '\u00b7', mdash: '\u2014', ndash: '\u2013', hellip: '\u2026', times: '\u00d7', copy: '\u00a9', rarr: '\u2192', larr: '\u2190', uarr: '\u2191', darr: '\u2193', bull: '\u2022', deg: '\u00b0', rsquo: '\u2019', lsquo: '\u2018', ldquo: '\u201c', rdquo: '\u201d' };
+const unescape = (t) => t.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e] ?? m));
+
+// HTML into nodes under `into` (the page, or what the game sets as innerHTML): elements, their text, <style> with its CSS;
+// scripts and templates are left out
+function parseInto(into, html, page = false) {
+  const re = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^'">])*?)(\/?)>/g;
   const stack = [into];
-  let m, last = 0, skip = null;
-  while ((m = re.exec(body))) {
-    const [all, close, tag, attrs, self] = m, t = tag.toLowerCase();
-    if (skip) { if (close && t === skip) skip = null; continue; }
-    const top = stack[stack.length - 1];
-    const text = body.slice(last, m.index).replace(/\s+/g, ' ').trim(); last = m.index + all.length;
-    if (text && !(page && top === document.body)) { if (top === into && !page) { const n = document.createTextNode(text); n.nodeType = 3; top.children.push(n); n.parentNode = top; } else top._text += text; }
-    if (t === 'body') { for (const a of attrs.matchAll(/([\w-]+)(?:="([^"]*)")?/g)) document.body.setAttribute(a[1], a[2] ?? ''); continue; }
+  let m, last = 0;
+  const text = (t) => { if (!t) return; const top = stack[stack.length - 1]; if (!/\S/.test(t) && (page || top === into)) return; top.__insert(document.createTextNode(unescape(t)), null); };
+  while ((m = re.exec(html))) {
+    text(html.slice(last, m.index)); last = m.index + m[0].length;
+    if (m[0].startsWith('<!--')) continue;
+    const [, close, tag, attrs, self] = m, t = tag.toLowerCase();
     if (close) { for (let i = stack.length - 1; i > 0; i--) if (stack[i].localName === t) { stack.length = i; break; } continue; }
-    if (t === 'script' || t === 'style' || t === 'template') { if (!self) skip = t; continue; }
+    if (t === 'script' || t === 'template' || t === 'style' || t === 'textarea' || t === 'title') {
+      // raw text up to the closing tag
+      const end = html.toLowerCase().indexOf(`</${t}`, last);
+      const body = html.slice(last, end < 0 ? html.length : end);
+      last = end < 0 ? html.length : html.indexOf('>', end) + 1; re.lastIndex = last;
+      if (t === 'script' || t === 'template') continue;
+      if (t === 'title') { document.title = unescape(body.trim()); continue; }
+      const el = document.createElement(t);
+      for (const a of attrs.matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) el.setAttribute(a[1], unescape(a[2] ?? a[3] ?? a[4] ?? ''));
+      if (body) el.__insert(document.createTextNode(t === 'style' ? body : unescape(body)), null);
+      stack[stack.length - 1].__insert(el, null);
+      continue;
+    }
     const el = document.createElement(t);
-    for (const a of attrs.matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) el.setAttribute(a[1], a[2] ?? a[3] ?? a[4] ?? '');
-    top.appendChild(el);
-    if (!self && !VOID.test(t)) stack.push(el);
+    for (const a of attrs.matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) el.setAttribute(a[1], unescape(a[2] ?? a[3] ?? a[4] ?? ''));
+    stack[stack.length - 1].__insert(el, null);
+    if (!self && !VOIDS.test(t)) stack.push(el);
   }
-  const tail = body.slice(last).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); if (tail && stack.length > 1) stack[stack.length - 1]._text += tail;
+  text(html.slice(last));
 }
 
 // ---- the window ----
@@ -263,7 +431,11 @@ Object.assign(G, {
   visualViewport: { width: info.width, height: info.height, scale: 1, offsetTop: 0, offsetLeft: 0, addEventListener() {} },
   scrollX: 0, scrollY: 0, scrollTo() {}, scroll() {}, focus() {}, blur() {}, print() {}, alert: (t) => console.log('[alert] ' + t), confirm: () => false, prompt: () => null,
   open: () => null, close() {}, postMessage() {}, isSecureContext: true, crossOriginIsolated: false, origin: 'file://',
-  getComputedStyle: (el) => Object.assign(new Style(), el && el.style, { getPropertyValue: (k) => (el && el.style[camel(k)]) || '' }),
+  // computed styles, from the core's document
+  getComputedStyle: (el) => {
+    const get = (k) => (el && el.__p !== null && el.__p !== undefined && el.isConnected ? core.pageComputed(el.__p, kebab(String(k))) : '');
+    return new Proxy({ getPropertyValue: get, getPropertyPriority: () => '' }, { get: (t, k) => (k in t ? t[k] : typeof k === 'string' ? get(k) : undefined) });
+  },
   matchMedia: (q) => ({ matches: /dark|fine|hover|landscape/.test(q) && !/coarse|reduce|portrait|none/.test(q), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }),
 });
 for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent']) G[k] = (...a) => EventTarget.prototype[k].apply(G, a); // (called bare too: addEventListener('keydown', ...))
@@ -415,6 +587,22 @@ let held = new Set(), buttons = 0, mx = info.width / 2, my = info.height / 2;
 const keyOf = (code) => (/^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : /^Digit\d$/.test(code) ? code.slice(5) : { Space: ' ', Escape: 'Escape', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Control', ControlRight: 'Control', AltLeft: 'Alt', AltRight: 'Alt' }[code] || code);
 function send(target, type, o) { const e = new Event(type, { bubbles: true, cancelable: true, ...o }); e.target = target; target.dispatchEvent(e); if (target !== document && !target.isConnected) document.dispatchEvent(e); if (!e.__stopUp) G.dispatchEvent(e); return e; }
 export const injected = new Set(); // keys held by a script (main.js --keys)
+let hovered = null;
+const downAt = [null, null, null];
+const chainOf = (n) => { const out = []; while (n) { out.push(n); n = n.parentNode || n.host; } return out; };
+function common(a, b) { const up = chainOf(a); for (let n = b; n; n = n.parentNode || n.host) if (up.includes(n)) return n; return b; }
+// what a mouse press focuses: the nearest button, input, link or element given a tab index
+function focusable(n) { for (; n && n.nodeType === 1; n = n.parentNode || n.host) if (/^(button|input|select|textarea|a)$/.test(n.localName) || n.hasAttribute('tabindex')) return n; return null; }
+// the pointer moved onto t: out and over where it was and is, leave and enter for each element it left or entered
+function hoverTo(t, o) {
+  if (t === hovered) return;
+  const old = hovered; hovered = t;
+  if (old) { send(old, 'pointerout', o); send(old, 'mouseout', o); }
+  if (t) { send(t, 'pointerover', o); send(t, 'mouseover', o); }
+  const was = old ? chainOf(old) : [], is = t ? chainOf(t) : [];
+  for (const n of was) if (!is.includes(n)) { n.dispatchEvent(new Event('pointerleave', o)); n.dispatchEvent(new Event('mouseleave', o)); }
+  for (const n of is.reverse()) if (!was.includes(n)) { n.dispatchEvent(new Event('pointerenter', o)); n.dispatchEvent(new Event('mouseenter', o)); }
+}
 export function pumpInput(canvas) {
   const s = core.pollInput();
   for (const k of injected) if (k === 'Mouse0') s.buttons |= 1; else if (k === 'Mouse2') s.buttons |= 2; // (pollInput's bits: left 1, right 2)
@@ -423,21 +611,36 @@ export function pumpInput(canvas) {
   for (const k of now) if (!held.has(k)) send(at, 'keydown', { code: k, key: keyOf(k), repeat: false, ...mods });
   for (const k of held) if (!now.has(k)) send(at, 'keyup', { code: k, key: keyOf(k), ...mods });
   held = now;
-  const target = canvas || document.body;
-  if (s.dx || s.dy || s.x !== mx || s.y !== my) {
-    mx = s.x; my = s.y;
-    const o = { clientX: mx, clientY: my, pageX: mx, pageY: my, offsetX: mx, offsetY: my, screenX: mx, screenY: my, movementX: s.dx, movementY: s.dy, buttons: s.buttons, pointerType: 'mouse', pointerId: 1, isPrimary: true, ...mods };
+  // the mouse: its events go to what the page has under it (or to the element holding the pointer lock); its moves hover
+  const moved = s.dx || s.dy || s.x !== mx || s.y !== my;
+  if (moved) { mx = s.x; my = s.y; if (!document.pointerLockElement) core.pageHover(mx, my); }
+  const target = document.pointerLockElement || nodeOf(core.pageHit(mx, my)) || document.body;
+  const o = { clientX: mx, clientY: my, pageX: mx, pageY: my, offsetX: mx, offsetY: my, screenX: mx, screenY: my, movementX: s.dx, movementY: s.dy, buttons: s.buttons, pointerType: 'mouse', pointerId: 1, isPrimary: true, ...mods };
+  if (moved) {
+    if (!document.pointerLockElement) hoverTo(target, o);
     send(target, 'pointermove', o); send(target, 'mousemove', o);
   }
   for (let b = 0; b < 3; b++) {
     const bit = 1 << b, was = buttons & bit, is = s.buttons & bit;
     if (was === is) continue;
     const button = b === 1 ? 2 : b === 2 ? 1 : 0; // (pollInput's bits: left, right, middle; the page's button numbers: left 0, middle 1, right 2)
-    const o = { clientX: mx, clientY: my, offsetX: mx, offsetY: my, button, buttons: s.buttons, pointerType: 'mouse', pointerId: 1, isPrimary: true, ...mods };
-    if (is) { send(target, 'pointerdown', o); send(target, 'mousedown', o); } else { send(target, 'pointerup', o); send(target, 'mouseup', o); send(target, 'click', o); }
+    const e = { ...o, button, buttons: s.buttons };
+    if (is) {
+      downAt[button] = target;
+      send(target, 'pointerdown', e); send(target, 'mousedown', e);
+      const f = focusable(target); if (f && f !== document.activeElement) f.focus();
+    } else {
+      send(target, 'pointerup', e); send(target, 'mouseup', e);
+      const from = downAt[button]; downAt[button] = null;
+      const at = from ? common(from, target) : target;
+      if (button === 0) send(at, 'click', e); else if (button === 2) send(at, 'contextmenu', e); else send(at, 'auxclick', e);
+    }
   }
   buttons = s.buttons;
-  if (s.wheel) send(target, 'wheel', { deltaY: s.wheel * 100, deltaMode: 0, clientX: mx, clientY: my });
+  if (s.wheel) {
+    const e = send(target, 'wheel', { ...o, deltaX: 0, deltaY: s.wheel * 100, deltaZ: 0, deltaMode: 0 });
+    if (!e.defaultPrevented) { for (let n = target; n && n.nodeType === 1; n = n.parentNode) { const ov = getComputedStyle(n).overflowY; if (ov === 'auto' || ov === 'scroll') { core.pageScrollBy(n.__p, 0, s.wheel * 100); break; } } }
+  }
   // a gamepad as navigator.getGamepads() gives it (the standard layout)
   if (s.pad) {
     const p = s.pad, b = [];
@@ -450,10 +653,27 @@ export function pumpInput(canvas) {
 
 // ---- one frame: input, then the page's animation-frame callbacks ----
 export function runFrame(t, canvas) {
+  // the window resized: the page takes the new size, and the game hears of it
+  const { width, height } = core.getInfo();
+  if (width !== G.innerWidth || height !== G.innerHeight) {
+    Object.assign(G, { innerWidth: width, innerHeight: height, outerWidth: width, outerHeight: height });
+    Object.assign(G.visualViewport, { width, height });
+    core.pageViewport(width, height);
+    G.dispatchEvent(new Event('resize'));
+  }
+  const t0 = performance.now();
   pumpInput(canvas);
+  const t1 = performance.now();
   const cbs = frameCbs; frameCbs = new Map();
   for (const fn of cbs.values()) { try { fn(t); } catch (e) { console.error('[dom] frame callback threw: ' + (e && e.stack || e)); } }
+  const t2 = performance.now();
+  // the page over the frame (painted again when it changed or a canvas in it was drawn on)
+  core.pageDraw();
+  const t3 = performance.now();
+  timing.input += t1 - t0; timing.game += t2 - t1; timing.page += t3 - t2; timing.frames++;
 }
+// where each frame's time went (main.js reports it)
+export const timing = { input: 0, game: 0, page: 0, frames: 0 };
 
 export function ready() {
   document.readyState = 'interactive'; document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
