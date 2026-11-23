@@ -656,7 +656,11 @@ HAIR.clydeKnot = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r
   return out; })();
 // look B's head from the Meshy model: the file, its size against the model's (1: the model's metres) and where its middle sits from the
 // head's (metres, the head's axes: x across, y up, z the face's way)
-const CLYDE_B_HEAD = { url: 'models/clyde_b_head.mesh', scale: 1, off: [0, 0, 0] };
+const CLYDE_B_HEAD = { url: 'models/clyde_b_head.mesh', neck: 'models/clyde_b_neck.mesh', scale: 1, off: [0, 0, 0],
+  // (the neck drawn onto the model's, js/stitch.js Wrap: by the guide's own weights, models/clyde_b_neck.mesh, fading out below the head's cut)
+  // its hair's springs (swayStep): where it's followed (the head's own space, metres: a point out on the topknot's spray, the lock's end),
+  // stiffness, damping, how much its acceleration throws it, how far it streams back per m/s, its farthest
+  sway: { spray: { at: [-0.015, 0.19, -0.115], K: 70, D: 6, inertia: 0.35, stream: 0.004, max: 0.06 }, lock: { at: [-0.085, -0.08, 0.095], K: 95, D: 7, inertia: 0.3, stream: 0.0025, max: 0.035 } } };
 const CLYDE_STRANDS = [1, -1].map((sd, i) => ({ at: [-0.22, 0.52, 0.92 * sd], n: 12 - i * 2, seg: 0.022, r0: 0.0095, bulge: 0.005, taper: 1.3, flat: 0.5, tip: 0.0006, wrap: true, lift: [0.05, 0.25, 0.95 * sd], stiff: 0.55, stiffN: 4, flick: [0, -0.4, 0.8 * sd], flickN: 5, flickW: 0.07, flickFade: 6 })); // (thin, from the side of the head above the ear, out, then down beside the cheek: from the front of the temple they fell over his eye; 2.4 cm wide they were slabs) // (a loose lock from each temple, falling past the cheeks, the right longer: the sheet's)
 // look B's hairline: high at the temples and over the ears (slicked back off the sides, the head's shape showing, as the sheet), down to
 // the nape behind (CLYDE_CAP's came down over the temples and the ears: a helmet)
@@ -767,7 +771,12 @@ const CLYDE_BODIES = {
 // measured girths (bulkShape): the chest and shoulders broader, the arms heavier. The legs and the hips as S's
 const CLYDE_B_BUILD = { neck: 0.165, headR: 0.1, torso: 0.5, sw: 0.27, r: { neck: 0.055 } };
 const CLYDE_B_SEAT = 0.035; // (the head seated 8 cm higher on its joint than A's (-0.034): his neck shows between the chin and the traps, as the sheet's; the build's neck length never moved the drawn head, and the torso's top reached above his chin) // (r.neck 0.09 made it 18 cm across, wider than his head: one column) // (the sheet's neck is thick and long: at 0.1, with the chest's bulk carried up into it, his head sat in a mound of shoulder)
-const CLYDE_B_BULK = { chest: 1.14, arms: 1.22, neck: 0.9, neckTop: 0.72 }; // (neckTop: the neck narrowed over its top part to meet the Meshy head's own neck (its stub, models/clyde_b_head.mesh) without a ledge) // (neck: the torso's top rows, which are his neck in this body; build.r.neck doesn't reach it)
+const CLYDE_B_BULK = { chest: 1.14, arms: 1.22, neck: 1.0, neckTop: 0.7, // (the neck's own shape below; above, by the head, it's drawn onto the Meshy model's: CLYDE_B_HEAD.wrap)
+  // (back: the depth behind the spine's line, a factor at each height v, from the shoulder blades up the nape: the Meshy model's own midline
+  // (2026-11-23, its back and ours cut at x = 0 in the head's frame). His upper back stood 4-6 cm out behind the model's, all of it behind
+  // (the fronts matched), so the model's slim neck rose out of a hump: a collar from behind)
+  back: [[0.55, 1], [0.62, 0.9], [0.7, 0.73], [0.77, 0.615], [0.81, 0.52], [0.85, 0.49], [0.9, 0.49], [0.96, 0.45], [1, 0.43], [1.04, 0.41], [1.1, 0.45], [1.16, 0.5], [1.24, 0.55]] }; // (up the neck, by the model's, so little is left to draw where the drawing fades)
+const CLYDE_B_NECK_FWD = 0.026; // (the neck's top this far ahead of the head's middle: the Meshy head's neck is centred 2.7 cm forward of it; set behind, the stitch dragged its nape 5 cm) // (neckTop: the neck narrowed over its top part to meet the Meshy head's own neck (its stub, models/clyde_b_head.mesh) without a ledge) // (neck: the torso's top rows, which are his neck in this body; build.r.neck doesn't reach it)
 function applyClydeBody() { // his suit body (S, the only one since the cleanup of 2026-10-07) into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
   const v = CLYDE_BODIES.S; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BASE_R, ...v.build.r } });
   if (Variant.is('cLook', 'B')) Object.assign(BUILD.clyde, CLYDE_B_BUILD, { r: { ...BUILD.clyde.r, ...CLYDE_B_BUILD.r } });
@@ -1060,7 +1069,7 @@ function* buildSkinSteps(who, sp) {
     { name: 'torso', p0: to.v0, p1: to.v1, n: to.rows.sheetDensity?.[0] || D.rows[0], dn: 96, at: tf, xz: (v, th, o) => torsoXZ(to.rows, to.vTop, to.round, v, th, to.off, to.sm, 1, 1, o), cols: NC, ph: 0 },
     // (the neck's frame faces the face: its 0 is the front, so its columns turn a quarter to meet the torso's, whose 0 is the right; its
     // foot is rounded off inside the torso: cut flat, as wide as the chest there, it stood out round the chest as a collar's ledge)
-    { name: 'neck', p0: 0, p1: 1, n: D.rows[1], dn: 16, at: (f) => { const at = ch.neck.at(f * ch.neck.L); C.copy(at.p); T.copy(at.t); limbFrame(T, J.faceF, X, Z); }, xz: (f, th, o) => { const dm = Math.sqrt(Math.max(0.02, 1 - Math.max(0, (0.4 - f) / 0.4) ** 2)) * (sp.neckTaper ? lerp(1, sp.neckTaper, sstep(0.25, 0.6, f)) : 1); if (sp.neckXZ) { sp.neckXZ(f, th, o); o[0] *= dm; o[1] *= dm; return o; } const r = sp.neck * (f < 1 / 3 ? lerp(1.18, 1, f * 3) : 1) * dm; o[0] = Math.cos(th) * r; o[1] = Math.sin(th) * r * 1.05; return o; }, cols: NC, ph: -Math.PI / 2 },
+    { name: 'neck', p0: 0, p1: 1, n: D.rows[1], dn: 16, at: (f) => { const at = ch.neck.at(f * ch.neck.L); C.copy(at.p); T.copy(at.t); limbFrame(T, J.faceF, X, Z); }, xz: (f, th, o) => { const dm = Math.sqrt(Math.max(0.02, 1 - Math.max(0, (0.4 - f) / 0.4) ** 2)) * (sp.neckTaper ? lerp(1, sp.neckTaper, sstep(0.72, 0.95, f)) : 1); if (sp.neckXZ) { sp.neckXZ(f, th, o); o[0] *= dm; o[1] *= dm; return o; } const r = sp.neck * (f < 1 / 3 ? lerp(1.18, 1, f * 3) : 1) * dm; o[0] = Math.cos(th) * r; o[1] = Math.sin(th) * r * 1.05; return o; }, cols: NC, ph: -Math.PI / 2 },
     { name: 'armR', polar: true, p0: A.u0, p1: A.u1, n: A.n, dn: 64, at: limbAt('armR'), xz: ring(domed(A.r[0], D.dome[0], A.u0)), cols: NA_, ph: 0, start: D.armU },
     { name: 'armL', polar: true, p0: A.u0, p1: A.u1, n: A.n, dn: 64, at: limbAt('armL'), xz: ring(domed(A.r[1], D.dome[0], A.u0)), cols: NA_, ph: 0, start: D.armU },
     { name: 'legR', polar: true, p0: L.u0, p1: L.u1, n: L.n, dn: 64, at: limbAt('legR'), xz: ring(domed(L.r[0], D.dome[1], L.u0)), cols: NG, ph: 0, start: D.legU },
@@ -1884,11 +1893,15 @@ const hostSkin = (key) => { try { const H = window.parent !== window && /[?&]bot
 // a body's girths scaled (look B's proportions, CLYDE_B_BULK): the torso's width, front and back by K.chest from the ribs up (the waist and
 // the hips as they were), the arms by K.arms down to the forearm, easing back toward the wrist (the hands are their own size). A copy:
 // the shape it was made from is untouched
-function bulkShape(S, K) {
-  const rows = (R) => { const out = R.map((r) => { const v = r[0], k = 1 + (K.chest - 1) * sstep(0.38, 0.68, v) * (1 - sstep(0.84, 0.98, v)), n = lerp(1, K.neck || 1, sstep(0.98, 1.06, v)); /* (back to its own at the base of the neck: carried up, the traps rose in a mound to his jaw and the neck was gone; the neck itself, the torso's top rows, slimmer by K.neck) */ const a = r.slice(); a[1] *= k * n; a[2] *= k * n; a[3] *= k * n; return a; }); for (const key of Object.keys(R)) if (isNaN(+key)) out[key] = R[key]; return out; };
+function knotsAt(K, v) { if (v <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (v <= K[i][0]) return lerp(K[i - 1][1], K[i][1], (v - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; } // (a curve through [x, y] knots, straight between them, held past its ends)
+function bulkShape(S, K, b = null, look = null) {
+  const rows = (R) => { const out = R.map((r) => { const v = r[0], k = 1 + (K.chest - 1) * sstep(0.38, 0.68, v) * (1 - sstep(0.84, 0.98, v)), n = lerp(1, K.neck || 1, sstep(0.98, 1.06, v)); /* (back to its own at the base of the neck: carried up, the traps rose in a mound to his jaw and the neck was gone; the neck itself, the torso's top rows, slimmer by K.neck) */ const nk = sstep(0.96, 1.04, v), df = lerp(1, K.neckFront || 1, nk), db = K.back ? knotsAt(K.back, v) : lerp(1, K.neckBack || 1, sstep(0.88, 1.0, v)); /* (the neck's front and back on their own: the Meshy head's neck sits further forward than the suit's, its throat ahead, its nape in) */ const a = r.slice(); a[1] *= k * n; a[2] *= k * n * df; a[3] *= k * n * db; return a; }); for (const key of Object.keys(R)) if (isNaN(+key)) out[key] = R[key]; return out; };
   const torsoRows = rows(S.torsoRows); if (S.torsoRows.sheetBase) torsoRows.sheetBase = rows(S.torsoRows.sheetBase);
   const armRad = S.armRad.map((f) => (u, th) => f(u, th) * lerp(K.arms, 1.06, sstep(0.7, 0.98, u)));
-  return { ...S, torsoRows, armRad, neckTaper: K.neckTop || 0 }; // (neckTaper: the neck narrowing over its top, inside the head)
+  // (the neck's own rings read the torso's rows through neckXZ, which suitShape made round the rows it had: made again round these, or no
+  // change to the neck's rows ever reached the neck)
+  const neckXZ = S.neckXZ && b ? (() => { const L = b.neck + b.headR - 0.064, o2 = [0, 0], vTop = S.vTop; return (f, th, o) => { const dz = Math.max(0.074, -0.04 + f * (L + 0.04)); torsoXZ(torsoRows, vTop, look.round, 1 + dz / b.torso, th + Math.PI / 2, 0, 0, 1, 1, o2); o[0] = o2[1]; o[1] = -o2[0]; return o; }; })() : S.neckXZ;
+  return { ...S, torsoRows, armRad, neckXZ, neckTaper: K.neckTop || 0, vSkin: K.vSkin || S.vSkin }; // (neckTaper: the neck narrowing over its top, inside the head; vSkin: where the torso's tube ends and the neck's takes over)
 }
 function suitBind(who, b, look, S = suitShape(who, b, look, 'A')) {
   const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, S.torsoRows.sheetBase ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck(), S.neckTaper || 0]); let bind = SKIN_CACHE.get(key) || hostSkin(key); // (the forms too: the rows' array alone hid them from the key)
@@ -1994,9 +2007,9 @@ class HeroFigure extends Figure {
     this.hairM.material.side = THREE.DoubleSide;
     if (this.cB) { // (look B: the head and hair cut from the user's Meshy model (models/clyde_b_head.mesh, js/meshfile.js), in the head's own frame;
       // its procedural hair hidden. Made before the file arrived: made again when it does)
-      const mg = MeshFile.get(CLYDE_B_HEAD.url);
-      if (!mg) MeshFile.whenReady(CLYDE_B_HEAD.url, () => { if (Variant.is('cLook', 'B')) Variant.rebuild('clyde'); });
-      else { const k = CLYDE_B_HEAD.scale, o = CLYDE_B_HEAD.off, hS = this.headS; mg.scale(k / hS[0], k / hS[1], k / hS[2]); mg.translate(o[0] / hS[0], o[1] / hS[1], o[2] / hS[2]);
+      const mg = MeshFile.get(CLYDE_B_HEAD.url), gg = MeshFile.get(CLYDE_B_HEAD.neck);
+      if (!mg || !gg) for (const u of [CLYDE_B_HEAD.url, CLYDE_B_HEAD.neck]) MeshFile.whenReady(u, () => { if (Variant.is('cLook', 'B') && MeshFile.get(CLYDE_B_HEAD.url) && MeshFile.get(CLYDE_B_HEAD.neck) && !(Player.figs && Player.figs.clyde && Player.figs.clyde.meshHead)) Variant.rebuild('clyde'); });
+      else { const k = CLYDE_B_HEAD.scale, o = CLYDE_B_HEAD.off, hS = this.headS; for (const g of [mg, gg]) { g.scale(k / hS[0], k / hS[1], k / hS[2]); g.translate(o[0] / hS[0], o[1] / hS[1], o[2] / hS[2]); } this.neckGuide = gg;
         this.headM.geometry.dispose(); this.headM.geometry = mg; this.meshHead = true; const none = new THREE.MeshBasicMaterial({ visible: false }); this.hairM.material = none; this.clumpM.material = none; }
     }
     if (this.cB && !this.meshHead) for (const m of [this.mHair, this.hairM.material]) { m.uniforms.uAlbedo.value.set('#46424c'); m.uniforms.uKeep.value = 0.12; m.uniforms.uSheen.value = HEAD_SHEEN * 1.4; } // (look B: the hair dark grey with a sheen along it, as the sheet's: black on black it read as a helmet)
@@ -2011,8 +2024,49 @@ class HeroFigure extends Figure {
     this.parts = [];
     const who = L === DRESS.vee ? 'vee' : 'clyde';
     this.makeSuit(T, loft, mesh, who); this.makeClothes(T, loft, mesh, who);
+    if (this.meshHead) { this.headBMaterial(T); if (this.skin && typeof Stitch !== 'undefined') { if (this.neckGuide) this.wrap = new Wrap(this.skin, this.neckGuide, this.headM, () => this._nax); this.stitch = new Stitch(this.headM, this.skin, () => this._nax); } } // (look B: the Meshy head lit as the suit is, swaying, sewn onto the neck)
     if (Variant.is('sheetShade', 'B')) { sheetWhiteMaterial(this.mHead); sheetWhiteMaterial(this.mSkin); sheetWhiteMaterial(this.mSuit, true); }
     for (const p of this.parts) if (p.sim && p.l) { p.sp = new Float32Array(p.l.R * 3); p.sv = new Float32Array(p.l.R * 3); p.warm = false; }
+  }
+
+  // look B's head (the Meshy model's, CLYDE_B_HEAD): lit as the head is, and where it's sewn onto the neck (js/stitch.js), by the file's
+  // third weight, as the suit is (its band and sheen; the suit's settings over the whole head threw a wide white band over the hair), so the
+  // light runs on across the join; drawn a hair in front where the two lie on each other; and its hair sways: the file's
+  // first two weights (the topknot's spray, the temple lock) move it by two springs (swayStep), in the vertex shader
+  headBMaterial(T) {
+    const su = this.mSuit, hd = this.mHead, m = T('#15161b');
+    for (const k of ['uBandLo', 'uBandHi', 'uBandSide', 'uSheen', 'uGloss', 'uKeep']) m.uniforms[k] = { value: hd.uniforms[k].value }; // (the head's own look)
+    for (const k of ['uBandLo', 'uBandHi', 'uBandSide', 'uSheen', 'uRimI']) m.uniforms[k + '2'] = su.uniforms[k]; // (the suit's own, live, at the join: copied when made, its sheen was still 0 and the neck's band under the hair lit as a collar)
+    m.uniforms.uSw0 = { value: new THREE.Vector3() }; m.uniforms.uSw1 = { value: new THREE.Vector3() };
+    const at = 'vec4 wp = modelMatrix * vec4(position, 1.0);', fa = 'float lo = uBandLo + uBandSide * (1.0 - moon) * 0.45;', fb = '(uBandHi - uBandLo)', fs = 'if (uSheen > 0.0) {';
+    if (m.vertexShader.includes(at) && m.fragmentShader.includes(fa) && m.fragmentShader.includes(fb) && m.fragmentShader.includes(fs)) {
+      m.vertexShader = 'attribute vec3 aW; uniform vec3 uSw0; uniform vec3 uSw1; varying float vSt;\n' + m.vertexShader.replace(at, 'vec3 swp = position + uSw0 * pow(aW.x, 1.4) + uSw1 * pow(aW.y, 1.4); vec4 wp = modelMatrix * vec4(swp, 1.0); vSt = smoothstep(0.45, 1.0, aW.z);'); // (the suit's look only near the seam: over the whole sewn band, the hollow under his hair took the suit's wide rim and lit as a strip)
+      // (by the sewn weight: the head's band and sheen at 0, the suit's at 1, where it has become the neck)
+      m.fragmentShader = 'varying float vSt; uniform float uBandLo2, uBandHi2, uBandSide2, uSheen2, uRimI2;\n' + m.fragmentShader
+        .replace(fa, 'float bLo = mix(uBandLo, uBandLo2, vSt), bHi = mix(uBandHi, uBandHi2, vSt), bSide = mix(uBandSide, uBandSide2, vSt), shK = mix(uSheen, uSheen2, vSt); float lo = bLo + bSide * (1.0 - moon) * 0.45;')
+        .replace(fb, '(bHi - bLo)').replace(fs, 'if (shK > 0.0) {').replace('* uSheen * (sp', '* shK * (sp').replace('uRimI * uRimB', 'mix(uRimI, uRimI2, vSt) * uRimB');
+    } else console.warn('headBMaterial: the ink shader changed: the head neither sways nor blends into the suit');
+    m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1;
+    this.headM.material = m; this.mHeadB = m;
+  }
+  // the hair's springs: a point out on the spray, and the lock's end, followed as the head carries them; each a spring the point's
+  // acceleration drives the other way (it lags, overshoots, settles), and at speed it streams back (the body's speed, the model viewer's
+  // running on the spot too: this.vel). Their offsets, into the head's own space, move the weighted hair (headBMaterial)
+  swayStep(dt, s) {
+    const m = this.headM, U = this.mHeadB && this.mHeadB.uniforms; if (!U) return; m.updateMatrix();
+    const S = this.swayS || (this.swayS = [CLYDE_B_HEAD.sway.spray, CLYDE_B_HEAD.sway.lock].map((c) => ({ c, o: new V3(), v: new V3(), last: null, lv: new V3(), p: new V3() })));
+    const iq = this._swq || (this._swq = new THREE.Quaternion()); iq.copy(m.quaternion).invert(); const hS = this.headS, sub = Math.max(1, Math.ceil(dt / 0.008)), h = dt / sub;
+    for (let k = 0; k < 2; k++) {
+      const st = S[k], c = st.c, p = st.p.set(c.at[0] / hS[0], c.at[1] / hS[1], c.at[2] / hS[2]).applyMatrix4(m.matrix);
+      if (!st.last) { st.last = p.clone(); st.lv.set(0, 0, 0); }
+      const vx = (p.x - st.last.x) / dt, vy = (p.y - st.last.y) / dt, vz = (p.z - st.last.z) / dt; let ax = (vx - st.lv.x) / dt, ay = (vy - st.lv.y) / dt, az = (vz - st.lv.z) / dt;
+      st.last.copy(p); st.lv.set(vx, vy, vz); if (ax * ax + ay * ay + az * az > 160000) ax = ay = az = 0; // (a teleport isn't a shake)
+      const tx = -this.vel.x * c.stream, ty = -this.vel.y * c.stream * 0.5, tz = -this.vel.z * c.stream;
+      for (let i = 0; i < sub; i++) { const o = st.o, v = st.v;
+        v.x += (-c.K * (o.x - tx) - c.D * v.x - ax * c.inertia) * h; v.y += (-c.K * (o.y - ty) - c.D * v.y - ay * c.inertia) * h; v.z += (-c.K * (o.z - tz) - c.D * v.z - az * c.inertia) * h;
+        o.addScaledVector(v, h); const l = o.length(); if (l > c.max) { o.multiplyScalar(c.max / l); v.multiplyScalar(0.5); } }
+      _dv.copy(st.o).applyQuaternion(iq); (k ? U.uSw1 : U.uSw0).value.set(_dv.x / (hS[0] * s), _dv.y / (hS[1] * s), _dv.z / (hS[2] * s));
+    }
   }
 
   // ── The suit (GDD 16.1, 2026-10-06): a full black latex-like bodysuit, the body under it shaped as a body is. Step 1 of 3: the bodies
@@ -2036,7 +2090,7 @@ class HeroFigure extends Figure {
       // (on the one skin, the surface's own point: the vertex nearest the core's place on the back's middle line, read every frame; on the
       // torso's shape alone it sank half into his back, where the hips' blend fills it out, 2026-10-06, night)
       this.core.find = (B) => { const par = skinParams(B); let best = -1, bd = 1e9; for (let k = 0; k < B.n; k++) { if (par[k * 4] !== 0) continue; const th = Math.atan2(par[k * 4 + 3], par[k * 4 + 2]), dth = wrapAngle(th - Math.PI * 1.5), r = Math.hypot(par[k * 4 + 2], par[k * 4 + 3]), d = ((par[k * 4 + 1] - this.core.v) * b.torso) ** 2 + (dth * r) ** 2; if (d < bd) { bd = d; best = k; } } return best; }; } // the wide hard rim on the lit side // matte: the shine made him "a robot" (2026-10-06); the references are told by the edge alone
-    let shp = suitShape(who, b, this.look); if (this.cB) shp = bulkShape(shp, CLYDE_B_BULK); // (look B: his heavier frame)
+    let shp = suitShape(who, b, this.look); if (this.cB) shp = bulkShape(shp, CLYDE_B_BULK, b, this.look); // (look B: his heavier frame)
     const { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU, legU1, approvedShape } = shp; this.torsoRows = torsoRows; if (vTop) this.vTop = vTop; this.neckXZ = neckXZ;
     this.limbR = { armR: armRad[0], armL: armRad[1], legR: legRad(-1), legL: legRad(1) }; // (the suit's girths, for what's wound round it: his wraps)
     // the one skin (SKIN above; the tubes went with the cleanup of 2026-10-07): the same shapes made one surface, once per body and shared
@@ -2339,7 +2393,7 @@ class HeroFigure extends Figure {
   bodyFinish() {
     if (!this._bpend) return; this._bpend = false; Jobs.join(this._bj); this._bj = -1; HeroFigure.pending.delete(this);
     const cl = this._cloth; for (const p of cl) this.clothFinish(p); cl.length = 0; // (a cloth part is drawn when its job is joined)
-    this.skin.done(); if (this.shells) for (const sh of this.shells) sh.done(); if (this.trousers) this.trousers.done();
+    this.skin.done(); if (this.wrap) this.wrap.apply(); if (this.stitch) this.stitch.apply(); /* (look B: our neck drawn onto the model's, then its head sewn onto that) */ if (this.shells) for (const sh of this.shells) sh.done(); if (this.trousers) this.trousers.done();
     this.coreAt(); if (this._straps && this._straps.length) { const x = this._sx0; for (const r of this._straps) this.strapAt(r, x.J, this._X, this._Z, x.o, x.wind, x.dt, x.s, x.spd, x.tt); this._straps.length = 0; }
   }
   coreAt() {
@@ -2524,7 +2578,8 @@ class HeroFigure extends Figure {
     { const S = this.segs, big = look === DRESS.clyde, R0 = b.r, rad = [R0.torsoW * (big ? 0.66 : 0.58), R0.ua * 0.9, R0.fa * (big ? 1 : 0.85), R0.ua * 0.9, R0.fa * (big ? 1 : 0.85), R0.th * 0.85, R0.sh * 0.72, R0.th * 0.85, R0.sh * 0.72, b.headR * 0.9]; for (let i = 0; i < rad.length; i++) S[i][2] = rad[i] * s; } // the afterimages and blur take the dressed shape
     // the neck, the head, the hair
     const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (this.cB ? CLYDE_B_SEAT : look === DRESS.clyde ? -0.034 : VEE_HEAD.seat) * s); // seated a little lower than the rig's head point: a shorter neck (hers in the suit: VEE_HEAD.seat)
-    this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, (this.cB ? -0.03 : -0.03) * s).addScaledVector(J.faceF, (this.cB ? -0.012 : 0) * s)], 0.01); // (look B: the neck's top lower and back, inside the skull behind the jaw: up at the head's middle it stood out through his jaw and cheeks, the face a pear)
+    this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, -0.03 * s).addScaledVector(J.faceF, (this.cB ? CLYDE_B_NECK_FWD : 0) * s)], 0.01); // (look B: the neck's top lower and back, inside the skull behind the jaw: up at the head's middle it stood out through his jaw and cheeks, the face a pear)
+    if (this.stitch || this.wrap) { const nx = this._nax || (this._nax = [new V3(), new V3()]); nx[0].copy(J.neck).addScaledVector(hu, -0.04 * s); nx[1].copy(hc).addScaledVector(hu, -0.03 * s).addScaledVector(J.faceF, CLYDE_B_NECK_FWD * s); } // (the neck's axis this frame, for the stitch: the chain keeps the shared scratch vectors it was given, which the rest of the frame reuses)
     if (this.band && this.skin) { // her ribbon's band, round the neck's own surface (neckRadii; θ 0 the face's way), a hair proud of it
       const B = this.band, nc = this.chains.neck, rad = B.rad || (B.rad = B.f.map((f) => neckRadii(this.ribbonBind, VEE_HEAD.seat, f))), rAt = (i, th) => { const t = ((((th / TAU) % 1) + 1) % 1) * 36, k = Math.floor(t) % 36, r = rad[i]; return lerp(r[k], r[(k + 1) % 36], t - Math.floor(t)); };
       for (let i = 0; i < B.f.length; i++) { const at = nc.at(nc.L * B.f[i]); limbFrame(at.t, J.faceF, X, Z); const o = B.off[i]; B.l.ring(i, at.p, X, at.t, Z, (th) => { const r = (rAt(i, th) + o) * s; _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; }); }
@@ -2564,6 +2619,7 @@ class HeroFigure extends Figure {
     const hq = this._hq2 || (this._hq2 = new THREE.Quaternion()); hq.setFromRotationMatrix(_m4);
     for (const m of [this.headM, this.hairM, this.clumpM]) if (m) { m.position.copy(hc); m.quaternion.copy(hq); }
     this.headM.scale.set(this.headS[0] * s, this.headS[1] * s, this.headS[2] * s); this.hairM.scale.copy(this.headM.scale); this.clumpM.scale.copy(this.headM.scale); // (the cuts, fitted to the skull, wear the head's own scale)
+    if (this.meshHead) this.swayStep(dt, s); // (look B: its hair's springs)
     // the eyes (CS-190, 2026-10-17, the user: "Eyes alone can convey so much!"; RESEARCH "Jhanzou's Combat Gods", standard 12: "the eyes
     // are the only light a body carries", two glints that locate the head in a wide shot). The films' eyes picked, 2026-10-24; their Try row gone.
     // Two lit shapes on the shadow head and nothing else on the face, in the hero's white. The expression from what the body already knows (manner, anims.js: the exert, the
