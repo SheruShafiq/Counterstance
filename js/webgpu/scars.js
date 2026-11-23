@@ -80,10 +80,13 @@ fn sc_scar(q: vec2f, A: vec4f, B: vec4f, C: vec4f, K: vec4f, hy: vec2f, vq: vec2
   var rim = 0.0; if (d >= -3.0 * rw) { let z = (d - rw * 0.5) / rw; rim = exp(-z * z) * (0.3 + 0.7 * far) * (0.55 + 0.45 * sc_vn(q * (9.0 / tw) + sd * 2.0)) * (0.6 + 0.4 * depth); }
   let fis = (1.0 - sc_ss(fw * 0.5, fw, crk)) * sc_ss(-Wn * 0.2, Wn * 0.1, d) * (0.5 + 0.5 * depth);
   if (mode < 0.5) {
-    // the hollow dark, its lit wall and torn lip a step brighter than the surface, the fissures dark
-    // (the hollow's floor is broken stuff, not a flat black: rubble a few centimetres across, some of it catching what light gets in)
-    let rubble = mix(1.0, 0.65 + 0.7 * sc_vn(q * (16.0 / tw) + sd * 4.0), sc_ss(0.0, -soft, d));
-    let m = ((1.0 - ag * 0.86) * rubble + (0.5 * wall + 0.55 * rim) * lip) * (1.0 - fis * 0.9);
+    // the hollow: broken stuff, not a black hole (2026-11-23: the bowl taken to 14% of the surface read as a black smudge). Fresh fracture is
+    // paler than a weathered face, so its floor goes either way of the surface, rubble a few centimetres across; the bowl darkens only a
+    // little for its depth; the near wall, in the lip's shadow, is the dark of it; the far wall and the torn lip catch the light; fissures dark
+    let inB = sc_ss(0.0, -soft, d);
+    let rubble = mix(1.0, (0.6 + 0.75 * sc_vn(q * (16.0 / tw) + sd * 4.0)) * (0.85 + 0.3 * sc_vn(q * (5.0 / tw) + sd * 1.3)), inB);
+    let nearWall = inB * (1.0 - sc_ss(0.0, 0.45, inside)) * (1.0 - far) * (0.6 + 0.4 * depth);
+    let m = ((1.0 - ag * 0.42) * rubble * (1.0 - nearWall * 0.55) + (0.5 * wall + 0.55 * rim) * lip) * (1.0 - fis * 0.9);
     return vec3f(mix(1.0, m, C.y));
   }
   let ew = clamp(Wn * 0.12, 0.005, 0.03); var edge = 0.0; let ze = (d + ew * 0.7) / ew;
