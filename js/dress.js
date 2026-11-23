@@ -411,14 +411,14 @@ HEAD_SHEET.clyde.sections = [
 // clyde_closeups.webp): a square chin, a strong jaw with its corner under the ear and a flat underside running back to the neck, cheekbones,
 // the brow and crown as A's, the face longer than wide; the eyes narrow slits tilted up at the outer corner. square: the jaw's sections drawn
 // boxier (headField's power) below the cheekbones (at 1.6 it was a bucket)
-HEAD_SHEET.clydeB = { girth: 0.86, eye: [0.55, 1.75, 1.22, 0, 0.01, 0.11], // (the eyes at the head's middle, at the sockets, as a face's are: 0.28 put two thirds of the face under them)
-  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.8, wide: 1.1, sections: [
+HEAD_SHEET.clydeB = { girth: 0.86, eye: [0.36, 2.2, 1.38, 0, 0.0, 0.12], // (the eyes at the head's middle, at the sockets, as a face's are: 0.28 put two thirds of the face under them)
+  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.8, wide: 1.2, sections: [
   // (the user, 2026-11-23: "His face looks like a fat pear": the lower face was a box from the front and a bulb from the side. Now as a face is:
   // a shield, the cranium about as wide as the cheekbones (wider, a light bulb), the sides straight to the jaw's corners, then in to the chin;
   // from the side the face nearly upright, the chin a little behind the brow (further, an alien's), the jaw's underside thin, running back
   // to a nape deep enough to take the neck)
   [-1, 0.18, 0.48, 0.36], [-0.94, 0.3, 0.52, 0.26], [-0.82, 0.42, 0.54, 0.08], [-0.66, 0.5, 0.55, -0.16],
-  [-0.5, 0.54, 0.56, -0.38], [-0.3, 0.57, 0.575, -0.58], [-0.1, 0.6, 0.59, -0.7], [0.1, 0.62, 0.6, -0.86], [0.3, 0.63, 0.57, -0.9],
+  [-0.5, 0.54, 0.56, -0.38], [-0.3, 0.57, 0.575, -0.58], [-0.1, 0.62, 0.59, -0.7], [0.1, 0.63, 0.6, -0.86], [0.3, 0.62, 0.57, -0.9],
   [0.55, 0.6, 0.5, -0.85], [0.77, 0.49, 0.39, -0.72], [0.93, 0.29, 0.19, -0.44], [1, 0.02, -0.10, -0.12]
 ] };
 HEAD_SHEET.vee.sections = [
@@ -642,9 +642,9 @@ HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], 
 // [angle up from the face (deg), across, radius on the skull]
 HAIR.clydeKnot = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
   // the slicked top and sides: grooved locks drawn back from the hairline to the knot, flat on the cap (the sheet's lines of combed hair)
-  for (const x0 of [-0.56, -0.4, -0.24, -0.08, 0.08, 0.24, 0.4, 0.56]) out.push({ w: 0.12, flat: 0.18, leaf: 1.3, sway: false, seg: 16, path: [C(50, x0, 1.015), C(62, x0 * 0.85, 1.06), C(96, x0 * 0.45, 1.06), C(115, x0 * 0.08, 1.05)] });
-  for (const sd of [1, -1]) for (const [g0, x0] of [[48, 1.1], [80, 1.25]]) out.push({ w: 0.12, flat: 0.18, leaf: 1.3, sway: false, seg: 16, path: [C(g0, sd * x0, 1.015), C(98, sd * x0 * 0.95, 1.03), C(112, sd * 0.5, 1.05), C(118, sd * 0.07, 1.04)] });
-  for (const x0 of [-0.4, -0.13, 0.13, 0.4]) out.push({ w: 0.12, flat: 0.18, leaf: 1.3, sway: false, seg: 16, path: [C(212, x0, 1.015), C(176, x0 * 0.85, 1.03), C(142, x0 * 0.4, 1.03), C(122, x0 * 0.06, 1.03)] });
+  for (const x0 of [-0.56, -0.4, -0.24, -0.08, 0.08, 0.24, 0.4, 0.56]) out.push({ w: 0.14, flat: 0.3, leaf: 1.1, sway: false, seg: 16, path: [C(60, x0, 1.04), C(66, x0 * 0.85, 1.1), C(96, x0 * 0.45, 1.1), C(115, x0 * 0.08, 1.08)] });
+  for (const sd of [1, -1]) for (const [g0, x0] of [[48, 1.1], [80, 1.25]]) out.push({ w: 0.12, flat: 0.18, leaf: 1.3, sway: false, seg: 16, path: [C(g0, sd * x0, 1.015), C(98, sd * x0 * 0.95, 1.09), C(112, sd * 0.5, 1.09), C(118, sd * 0.07, 1.07)] });
+  for (const x0 of [-0.4, -0.13, 0.13, 0.4]) out.push({ w: 0.12, flat: 0.18, leaf: 1.3, sway: false, seg: 16, path: [C(212, x0, 1.04), C(176, x0 * 0.85, 1.09), C(142, x0 * 0.4, 1.09), C(122, x0 * 0.06, 1.07)] });
   // the spray out of the knot (the sheet's: thick spiky locks fanning up and out wider than the head):
   // [fan angle (deg, + to his side), lean (deg, − toward the face), reach, width]
   for (let [f, dg, k, w] of [[-78, 14, 0.9, 0.3], [-58, 8, 1, 0.34], [-38, 4, 1.05, 0.36], [-16, 0, 1.08, 0.36], [0, 10, 1.1, 0.38], [16, -2, 1.06, 0.36], [38, 6, 1.04, 0.36], [58, 10, 1, 0.34], [78, 16, 0.9, 0.3],
@@ -653,10 +653,10 @@ HAIR.clydeKnot = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r
     out.push({ flow: true, w: w * 1.35, flat: 0.55, taper: 1.25, seg: 16, path: [C(114, 0.1 * sf, 1.06), C(110 + dg * 0.3, 0.26 * sf * k - 0.14, 1.14 + 0.28 * k), C(110 + dg * 0.6, 0.5 * sf * k - 0.34, 1.17 + 0.52 * k), C(112 + dg * 0.85, 0.7 * sf * k - 0.56, 1.2 + 0.7 * k), C(115 + dg, 0.84 * sf * k - 0.8, 1.22 + 0.82 * k)] }); // (thick at the root, pointed, still rising at the tip: drooping, they hung like tentacles; out of the crown itself, swept to one side, as the sheet's: rooted higher, it stood on a stalk)
   }
   return out; })();
-const CLYDE_STRANDS = [1, -1].map((sd, i) => ({ at: [-0.18, 0.5, 0.9 * sd], n: 12 - i * 2, seg: 0.022, r0: 0.0055, bulge: 0.0025, taper: 1.2, flat: 0.55, tip: 0.0006, wrap: true, lift: [0.05, 0.25, 0.95 * sd], stiff: 0.55, stiffN: 4, flick: [0, -0.4, 0.8 * sd], flickN: 5, flickW: 0.07, flickFade: 6 })); // (thin, from the side of the head above the ear, out, then down beside the cheek: from the front of the temple they fell over his eye; 2.4 cm wide they were slabs) // (a loose lock from each temple, falling past the cheeks, the right longer: the sheet's)
+const CLYDE_STRANDS = [1, -1].map((sd, i) => ({ at: [-0.22, 0.52, 0.92 * sd], n: 12 - i * 2, seg: 0.022, r0: 0.0095, bulge: 0.005, taper: 1.3, flat: 0.5, tip: 0.0006, wrap: true, lift: [0.05, 0.25, 0.95 * sd], stiff: 0.55, stiffN: 4, flick: [0, -0.4, 0.8 * sd], flickN: 5, flickW: 0.07, flickFade: 6 })); // (thin, from the side of the head above the ear, out, then down beside the cheek: from the front of the temple they fell over his eye; 2.4 cm wide they were slabs) // (a loose lock from each temple, falling past the cheeks, the right longer: the sheet's)
 // look B's hairline: high at the temples and over the ears (slicked back off the sides, the head's shape showing, as the sheet), down to
 // the nape behind (CLYDE_CAP's came down over the temples and the ears: a helmet)
-const CLYDE_B_CAP = (ph) => 0.58 - 0.24 * (1 - Math.cos(ph)) * 0.5 - 0.44 * lobe(ph, Math.PI, 0.9); // (0.58 in front: a forehead under it; at 0.42 the hair began at the brow)
+const CLYDE_B_CAP = (ph) => 0.66 - 0.24 * (1 - Math.cos(ph)) * 0.5 - 0.44 * lobe(ph, Math.PI, 0.9); // (0.58 in front: a forehead under it; at 0.42 the hair began at the brow)
 // the cap under Clyde's clumps: [how far its line comes down, how far it stands off the skull]
 const CLYDE_CAP = [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)];
 
@@ -1974,7 +1974,7 @@ class HeroFigure extends Figure {
     { const R0 = b.headR, ext = headExtent(sheet), k = sheet.size || 1, L1 = L0 * k, cy1 = cy + (k - 1) * L0;
       this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = keptHead(R0, sheet, [cy1, L1], this.headS); }
     const hairWho = isC ? 'clyde' : 'vee', capLine = this.cB ? CLYDE_B_CAP : isC ? CLYDE_CAP[0] : (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3);
-    const capVol = this.cB ? (th) => 0.034 + 0.016 * Math.cos(th) : isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th);
+    const capVol = this.cB ? (th) => 0.06 + 0.03 * Math.cos(th) : isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th);
     this.hairM = mesh(hairGeometry(b.headR, refit ? (ph) => hairFitLine(hairWho, ph, capLine(ph)) : capLine, capVol, skullAt(this.headM.geometry), refit), this.mHair);
     this.hairStyle = veeSuit ? { ...VEE_HAIR.blade, strands: VEE_HAIR.blade.strands.map((sp) => sp.wrap ? { ...sp, at: refit ? [HAIR_FIT.vee.lock[0], HAIR_FIT.vee.lock[1], Math.sign(sp.at[2]) * HAIR_FIT.vee.lock[2]] : [-0.04, 0.23, Math.sign(sp.at[2]) * 0.88] } : sp) } : null;
     // Fit the approved cuts to the sheet skull: feathered roots, a lower crown, the same flowing points at the back.
@@ -1988,6 +1988,7 @@ class HeroFigure extends Figure {
       capMat.uniforms.uScalp = { value: refit ? this.mHead.uniforms.uAlbedo.value.clone() : new THREE.Color(L.skin) }; this.hairM.material = capMat;
     }
     this.hairM.material.side = THREE.DoubleSide;
+    if (this.cB) for (const m of [this.mHair, this.hairM.material]) { m.uniforms.uAlbedo.value.set('#46424c'); m.uniforms.uKeep.value = 0.12; m.uniforms.uSheen.value = HEAD_SHEEN * 1.4; } // (look B: the hair dark grey with a sheen along it, as the sheet's: black on black it read as a helmet)
     if (this.cB) { // (look B) the knot: a band round its root and the bun it's wound into, where hairStyle.tie puts it ([back, up] in head radii); the loose strand
       this.hairStyle = { tie: [0.42, 0.9] }; const knot = this.tieM = new THREE.Group(), add = (geo, m) => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; knot.add(o); return o; };
       add(new THREE.SphereGeometry(1, 14, 10), this.mHair).scale.set(0.036, 0.032, 0.038); add(new THREE.CylinderGeometry(0.019, 0.023, 0.014, 14), this.mHead).position.y = 0.024; D.add(knot);
