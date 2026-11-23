@@ -101,6 +101,8 @@ pub struct Host {
     /// And for ray-traced light (shadows and bounce light).
     pub light: String,
     pub light_request: Option<bool>,
+    /// A picture of the next frame asked for (core.shot): where, and how many times smaller.
+    pub shot_request: Option<(String, u32)>,
 }
 
 pub type HostRc = Rc<RefCell<Host>>;
@@ -110,7 +112,7 @@ impl Host {
         Rc::new(RefCell::new(Host {
             renderer, physics: cscore::physics::Physics::new(), canvases: crate::canvas2d::Canvases::new(), page: None, gpu: None, gpu_layers: Default::default(), audio: None, workers: Default::default(), prof: [0.0; 4], canvas_prof: Default::default(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
             quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None, hdr: String::new(), hdr_request: None, rt: String::new(), rt_request: None,
-            light: String::new(), light_request: None,
+            light: String::new(), light_request: None, shot_request: None,
         }))
     }
     pub fn now_ms(&self) -> f64 {
@@ -1335,6 +1337,13 @@ fn quit(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv: v8:
     host(scope).borrow_mut().quit = true;
 }
 
+/// core.shot(path, scale = 1): the next frame saved as a PNG at path (from the working folder), scale times smaller (src/shot.rs)
+fn shot(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let path = args.get(0).to_rust_string_lossy(scope);
+    let scale = args.get(1).number_value(scope).filter(|v| v.is_finite() && *v >= 1.0).unwrap_or(1.0) as u32;
+    host(scope).borrow_mut().shot_request = Some((path, scale));
+}
+
 fn log(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) { print(scope, &args, false); }
 fn log_err(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) { print(scope, &args, true); }
 
@@ -1550,6 +1559,7 @@ impl Js {
             set_fn(scope, core, "getInfo", info);
             set_fn(scope, core, "writeFile", write_file);
             set_fn(scope, core, "quit", quit);
+            set_fn(scope, core, "shot", shot);
             set_fn(scope, core, "setUpscaler", set_upscaler);
             set_fn(scope, core, "upscaler", upscaler);
             set_fn(scope, core, "setHdr", set_hdr);

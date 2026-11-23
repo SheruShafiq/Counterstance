@@ -65,6 +65,10 @@ const place = arg('start');
 const keys = String(arg('keys', '')).split(',').filter(Boolean).map((k) => { const m = k.match(/^(\w+)@([\d.]+)(?:\+([\d.]+))?$/); return m && { code: m[1], at: +m[2] * 1000, len: (m[3] ? +m[3] : 0.1) * 1000 }; }).filter(Boolean);
 // --clicks=1290x850@6,500x400@8.5: the mouse moved to a point (the window's pixels) and clicked there, at a time after the start
 const clicks = String(arg('clicks', '')).split(',').filter(Boolean).map((c) => { const m = c.match(/^(\d+)x(\d+)@([\d.]+)$/); return m && { x: +m[1], y: +m[2], at: +m[3] * 1000 }; }).filter(Boolean);
+// --eval=Menu.open()@6: the game's own script run at a time after the start (each --eval one; the last @ is the time)
+const evals = core.args.filter((a) => a.startsWith('--eval=')).map((a) => { const v = a.slice(7), i = v.lastIndexOf('@'); return i > 0 ? { code: v.slice(0, i), at: +v.slice(i + 1) * 1000 } : { code: v, at: 0 }; });
+// --shot=out/pause.png@8: the frame saved as a picture (half size) at a time after the start, by the core from its own image (src/shot.rs)
+const shots = core.args.filter((a) => a.startsWith('--shot=')).map((a) => { const v = a.slice(7), i = v.lastIndexOf('@'); return { path: i > 0 ? v.slice(0, i) : v, at: i > 0 ? +v.slice(i + 1) * 1000 : 0 }; });
 let loudest = 0, silentSink = true;
 let startedAt = 0, dumped = false, hero = null, states = new Set(), swings = 0, wasAttacking = false;
 core.setFrameCallback((t) => {
@@ -78,7 +82,9 @@ core.setFrameCallback((t) => {
   runFrame(t, canvas);
   { const l = core.audioLevel(); if (l[0] > loudest) loudest = l[0]; silentSink = l[1] === 1; }
   if (started) { hero = hero || game('Player'); if (hero) { if (hero.attack && !wasAttacking) swings++; wasAttacking = !!hero.attack; states.add(hero.state); } }
-  if ((place || keys.length) && !started && WGPU.ready && core.now() - t0 > 3000) {
+  // (once the opening's loading is done, as a player can only start then: a story or fight started under the loader hid the title before
+  // its warm-up was through, and the loader sat at its percentage till its cap. --early starts it as soon as the core is ready)
+  if ((place || keys.length || evals.length || shots.length) && !started && WGPU.ready && core.now() - t0 > 3000 && (arg('early') || core.now() - t0 > 90000 || (game('Menu') || {}).ready)) {
     started = true; startedAt = core.now();
     if (arg('hero')) { const h = JSON.stringify(String(arg('hero'))); console.log(`[game] playing ${h}`); core.runScript(`Settings.set('hero', ${h}); Player.setHero(${h}, true)`, 'hero'); }
     if (place === 'fight') { console.log('[game] starting a fight (the arcade, wave 1)'); core.runScript('Game.start(1)', 'start'); }
@@ -86,6 +92,8 @@ core.setFrameCallback((t) => {
     else if (place) { console.log(`[game] starting the story at ${place}`); core.runScript(`Campaign.start(null, ${JSON.stringify(String(place))})`, 'start'); }
   }
   const now = core.now();
+  for (const sh of shots) if (!sh.done && startedAt && now - startedAt >= sh.at) { sh.done = true; core.shot(sh.path, 2); }
+  for (const e of evals) if (!e.done && startedAt && now - startedAt >= e.at) { e.done = true; console.log(`[game] eval ${e.code}`); try { core.runScript(e.code, 'eval'); } catch (err) { console.error(`[game] eval failed: ${err}`); } }
   if (arg('dump') && startedAt && !dumped && now - startedAt > +arg('dump') * 1000) { dumped = true; dump(); }
   // --inspect=#logo@12: an element (looked for in shadow trees too) as the core's page has it: its computed style, its box
   for (const ins of inspects) if (!ins.done && now - t0 > ins.at) { ins.done = true; inspect(ins.sel); }

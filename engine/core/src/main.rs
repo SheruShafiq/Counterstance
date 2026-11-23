@@ -12,6 +12,7 @@ mod page;
 mod gpu;
 mod audio;
 mod worker;
+mod shot;
 
 use cscore::render;
 #[cfg(feature = "dlss")]
@@ -150,6 +151,8 @@ impl App {
             _ => wgpu::PresentMode::Fifo,
         };
         config.desired_maximum_frame_latency = 2;
+        // (copyable, where the driver allows it: a picture of the frame, src/shot.rs)
+        if surface.get_capabilities(&adapter).usages.contains(wgpu::TextureUsages::COPY_SRC) { config.usage |= wgpu::TextureUsages::COPY_SRC; }
         let view_format = config.format.add_srgb_suffix();
         if view_format != config.format { config.view_formats = vec![view_format]; }
         surface.configure(&device, &config);
@@ -267,6 +270,7 @@ impl App {
         let request = host.borrow_mut().upscaler_request.take();
         let rt_request = host.borrow_mut().rt_request.take();
         let light_request = host.borrow_mut().light_request.take();
+        let shot_request = host.borrow_mut().shot_request.take();
         let Some(gpu) = self.gpu.as_mut() else { return };
         if let Some(on) = rt_request { gpu.renderer.borrow_mut().rt_enabled = on; }
         if let Some(on) = light_request { gpu.renderer.borrow_mut().rt_light = on; }
@@ -295,6 +299,12 @@ impl App {
             }
             #[cfg(not(feature = "dlss"))]
             r.render(&view, None);
+            if let Some((path, scale)) = &shot_request {
+                match shot::save(&r.device(), &r.queue(), &frame.texture, path, *scale, gpu.hdr_caps.paper_nits) {
+                    Ok((w, h)) => println!("core: the frame saved to {path} ({w}x{h})"),
+                    Err(e) => eprintln!("core: no picture of the frame: {e}"),
+                }
+            }
             r.present(frame);
             (r.last_cpu_ms, r.last_gpu)
         };
