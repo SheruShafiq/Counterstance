@@ -16,6 +16,7 @@ import { Screen } from './screen.js';
 import { Fall } from './fall.js';
 import { Scars } from './scars.js';
 import { CrowdGPU } from './crowd.js';
+import { clubShow } from './clubshow.js';
 import { TitleGPU } from './title.js';
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
@@ -244,8 +245,9 @@ export async function start() {
   // a WebGL shader material can't draw here: hidden, and named in WGPU.missing, until it is carried across to nodes
   for (const k of ['ShaderMaterial', 'RawShaderMaterial']) {
     const Base = T[k];
-    // (a figure's shader becomes the lit figure material, js/webgpu/figure.js: a constructor may hand back another object)
-    THREE[k] = class extends Base { constructor(p) { const f = translate(p); if (f) return f; super(p); this.visible = false; WGPU.miss(madeAt(), k + ': hidden until carried across'); } };
+    // (a figure's shader becomes the lit figure material, js/webgpu/figure.js; the club's light show its own, js/webgpu/clubshow.js: a
+    // constructor may hand back another object)
+    THREE[k] = class extends Base { constructor(p) { const f = translate(p) || clubShow(p); if (f) return f; super(p); this.visible = false; WGPU.miss(madeAt(), k + ': hidden until carried across'); } };
   }
   // (the title's solar system keeps r170's WebGL build on its own canvas, its own renderer and bloom: it has no WebGPU version yet, and the
   // stand-in drew it black, 2026-11-23, the user: "why's me entire gorgeous solar system sequence... black...?")
