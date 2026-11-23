@@ -79,6 +79,8 @@ export function takeOver(W, { Light, Show, makeRenderer, style = null }) {
     this.sceneDepth = { sample: () => window.TSL.float(1) };
   };
   W.prepare = function () {}; // (the core compiles its few pipelines once, at start)
+  // the shader burn's stages (js/gfx.js): nothing to warm, for the same reason; it still yields to a frame between stages
+  W.warmChunks = async function (R, alive = () => true, next = () => new Promise((r) => setTimeout(r, 0))) { if (alive()) await next(); return 0; };
   // the place's light probe is a picture three.js takes of the room; the core lights from the room itself
   Light.probe = function () {};
   W.frame = function (R) {

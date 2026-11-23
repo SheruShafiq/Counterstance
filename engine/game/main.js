@@ -111,8 +111,10 @@ core.setFrameCallback((t) => {
 const inspects = String(arg('inspect', '')).split(',').filter(Boolean).map((x) => { const [sel, at] = x.split('@'); return { sel, at: +at * 1000, done: false }; });
 function inspect(sel) {
   const found = [];
+  const at = /^(\d+)x(\d+)$/.exec(sel); // (a point, 30x20: what the page has there)
+  if (at) { const el = document.elementFromPoint(+at[1], +at[2]); if (el) found.push(el); }
   const walk = (n) => { for (const c of n.childNodes) { if (c.nodeType !== 1) continue; if (c.matches(sel)) found.push(c); walk(c); if (c.shadowRoot) walk(c.shadowRoot); } };
-  walk(document);
+  if (!at) walk(document);
   if (!found.length) { console.log(`[inspect] ${sel}: not on the page`); return; }
   for (const el of found.slice(0, 3)) {
     const props = ['display', 'visibility', 'opacity', 'color', 'font-family', 'font-size', 'position', 'z-index', 'transform', 'animation-name'];
