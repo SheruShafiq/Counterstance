@@ -105,6 +105,42 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
       const w = p.w || 0.15, c = p.colour || 'yellow';
       for (const [x0, z0, x1, z1] of p.list) { if (z0 === z1 || x0 === x1) TA.box((x0 + x1) / 2, 0.012, (z0 + z1) / 2, Math.abs(x1 - x0) || w, 0.02, Math.abs(z1 - z0) || w, c, false, { hp: 99 }); else for (const [a, b, cc, d] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) this.marks({ list: [[a, b, cc, d]], w, colour: c }, TA); }
     },
+    // mockpane { deck: [x, z, w, d, h], slopes: [[x, z, w, d, hi]] (each rising toward -z, from 0 at its south end) }: a full-size piece
+    // of the dome's foot glazing for practising slides on it (2026-11-23, the user: the test pieces "still don't feel lore friendly"): its
+    // panes of glass in a steel frame, laid at the two slopes the glass has near the ground, on a truss of yellow steel, from a scaffold
+    // deck twelve metres up. Sliding is on the glass (World.ramp: the slope is the floor; its own wedge is hidden, the panes are its face)
+    mockpane(p, TA) {
+      const [dx, dz, dw, dd, dh] = p.deck, cols = [];
+      for (let x = dx - dw / 2 + 0.3; x <= dx + dw / 2 - 0.29; x += (dw - 0.6) / 4) for (const z of [dz - dd / 2 + 0.3, dz + dd / 2 - 0.3]) cols.push(TA.box(x, dh / 2, z, 0.35, dh, 0.35, 'yellow', true, { hp: 30 }));
+      for (let y = 3; y < dh - 1; y += 3) for (const z of [dz - dd / 2 + 0.3, dz + dd / 2 - 0.3]) TA.box(dx, y, z, dw - 0.6, 0.18, 0.18, 'yellow', false, { hp: 30, supports: cols });
+      TA.box(dx, dh - 0.2, dz, dw, 0.4, dd, 'plate', true, { hp: 40, supports: cols });
+      for (const [x, z, w, d] of [[dx, dz - dd / 2 + 0.05, dw, 0.1], [dx - dw / 2 + 0.05, dz, 0.1, dd], [dx + dw / 2 - 0.05, dz, 0.1, dd]]) TA.box(x, dh + 0.5, z, w, 1, d, 'hazard', false, { hp: 10, supports: cols });
+      for (const [x, z, w, d, hi] of p.slopes) {
+        World.ramp(TA.G, { x, z, w, d, lo: 0, hi, up: '-z' }); TA.G.children[TA.G.children.length - 1].visible = false;
+        const th = Math.atan2(hi, d), L = Math.hypot(hi, d), n = Math.max(2, Math.round(L / 2.5)), z0 = z - d / 2;
+        for (let i = 0; i < n; i++) { // the panes, each its own, mullions between them, down the slope
+          const u = (i + 0.5) / n, zc = z0 + u * d, yc = hi * (1 - u) - 0.05;
+          TA.box(x, yc, zc, w - 0.3, L / n - 0.06, 0.06, 'pane', false, { hp: 20, rx: th - Math.PI / 2 }); // (its long side up the slope)
+          const um = i / n; TA.box(x, hi * (1 - um) + 0.02, z0 + um * d, w, 0.08, 0.14, 'metal', false, { hp: 20, rx: th });
+        }
+        for (const sx of [-1, 1]) { // the frame's edges, and the truss under them every few metres
+          TA.box(x + sx * (w / 2 - 0.1), hi / 2, z, 0.22, 0.3, L, 'yellow', false, { hp: 30, rx: th });
+          for (let zz = z0 + 4; zz < z0 + d - 1; zz += 5) { const yy = hi * (1 - (zz - z0) / d); if (yy > 0.8) TA.box(x + sx * (w / 2 - 0.3), yy / 2, zz, 0.25, yy - 0.1, 0.25, 'yellow', false, { hp: 30 }); }
+        }
+      }
+    },
+    // netbays { list: [[x, z, w, d, h]], ramp: [x, z, w, d] }: a raised mock-up of the net's squares: each a pane in a steel frame on four
+    // trestle legs, hazard tape on the edges you jump from, the gaps between them widening; a steel ramp up to the first
+    netbays(p, TA) {
+      if (p.ramp) { const [x, z, w, d, h] = p.ramp; World.ramp(TA.G, { x, z, w, d, lo: 0, hi: h, up: '+x', color: '#4a525a' }); }
+      for (const [x, z, w, d, h] of p.list) {
+        const legs = []; for (const sx of [-1, 1]) for (const sz of [-1, 1]) legs.push(TA.box(x + sx * (w / 2 - 0.3), (h - 0.2) / 2, z + sz * (d / 2 - 0.3), 0.25, h - 0.2, 0.25, 'yellow', true, { hp: 20 }));
+        for (const sz of [-1, 1]) TA.box(x, h * 0.45, z + sz * (d / 2 - 0.3), w - 0.6, 0.12, 0.12, 'yellow', false, { hp: 20, supports: legs }); // (the trestles' braces)
+        TA.box(x, h - 0.06, z, w, 0.12, d, 'pane', true, { hp: 30, supports: legs }); // the pane you land on
+        for (const sz of [-1, 1]) TA.box(x, h - 0.12, z + sz * (d / 2 - 0.08), w, 0.24, 0.16, 'yellow', false, { hp: 20, supports: legs });
+        for (const sx of [-1, 1]) TA.box(x + sx * (w / 2 - 0.08), h - 0.1, z, 0.16, 0.22, d, 'hazard', false, { hp: 20, supports: legs });
+      }
+    },
     // ring { x, z, r }: the sparring ring painted on the paving
     ring(p) {
       const m = new THREE.Mesh(new THREE.RingGeometry(p.r - 0.35, p.r, 96), new THREE.MeshStandardMaterial({ color: '#8a2433', roughness: 0.8, metalness: 0 }));
@@ -135,9 +171,7 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
       // 2 · the run lane: marker posts every 10 m both sides
       { k: 'blocks', list: Array.from({ length: 20 }, (_, i) => [22 + Math.floor(i / 2) * 10, i % 2 ? 38.6 : 29.4, 0.2, 0.2, 1.2]), mat: 'hazard', hp: 2 },
       // 3 · the mock pane: the deck twelve metres up, the two slopes of the dome's foot glazing, and the cable saddle to slide under
-      { k: 'blocks', list: [[-50, -95, 24, 10, 12]], mat: 'concrete', top: 'hazard' },
-      { k: 'slope', x: -56, z: -60, w: 10, d: 60, lo: 0, hi: 12, up: '-z' },
-      { k: 'slope', x: -44, z: -75, w: 10, d: 30, lo: 0, hi: 12, up: '-z' },
+      { k: 'mockpane', deck: [-50, -95, 24, 10, 12], slopes: [[-56, -60, 10, 60, 12], [-44, -75, 10, 30, 12]] },
       { k: 'blocks', list: [[-56, -24, 10, 0.6, 0.65, 1.15], [-61.2, -24, 0.3, 0.3, 1.15], [-50.8, -24, 0.3, 0.3, 1.15]], mat: 'copper', hp: 6 },
       // 4 · the chimney: two shear walls to bridge between, then staggered panels, and the landing block
       { k: 'blocks', list: [[31, -50, 1, 50, 9], [37.5, -50, 1, 50, 9], [31, -90, 1, 10, 9], [37.5, -105, 1, 10, 9], [31, -120, 1, 10, 9], [37.5, -135, 1, 10, 9], [34.25, -152, 8, 8, 3]], mat: 'concrete', top: 'hazard' },
@@ -151,8 +185,7 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
       // 8 · the drop stands, 10 to 250 m, each with its lift
       { k: 'drops', x: -70, z0: 52, dz: 12, heights: [10, 30, 60, 120, 250] },
       // 9 · the pane bays: the ramp up, then platforms the size of the net's squares, each gap 2 m wider
-      { k: 'slope', x: 31.25, z: 65, w: 12.5, d: 8, lo: 0, hi: 4, up: '+x', colour: '#566473' },
-      { k: 'blocks', list: (() => { const out = []; let x0 = 37.5; for (const g of [0, 4, 6, 8, 10, 12, 14]) { x0 += g; out.push([x0 + 2.5, 65, 5, 8, 4]); x0 += 5; } return out; })(), mat: 'concrete', top: 'hazard' },
+      { k: 'netbays', ramp: [31.25, 65, 12.5, 8, 4], list: (() => { const out = []; let x0 = 37.5; for (const g of [0, 4, 6, 8, 10, 12, 14]) { x0 += g; out.push([x0 + 2.5, 65, 5, 8, 4]); x0 += 5; } return out; })() },
       // 10 · the ring, its eight lamps
       { k: 'ring', x: -95, z: 0, r: 14 },
       { k: 'posts', list: Array.from({ length: 8 }, (_, i) => [-95 + Math.sin(i / 8 * TAU) * 15.5, Math.cos(i / 8 * TAU) * 15.5, 2.6]), r: 5 },
