@@ -192,9 +192,23 @@ struct SkiaScene<'a> {
     drawn: Vec<bool>,
     segs: Vec<Seg>,
     stack: Vec<Pushed>,
+    /// the clips pushed so far, as one rectangle on the window (a canvas's visible part); the damage clip is not among them
+    clip_bounds: Vec<sk::Rect>,
+    /// only these parts of the window are painted again (Damage::Rects); None: all of it
+    damage: Option<sk::Region>,
     inline_canvases: Vec<u32>,
     cache: &'a mut PaintCache,
     canvases: &'a mut Canvases,
+}
+
+/// A shape's bounds on the window, under a transform
+fn dev_bounds(t: Affine, r: kurbo::Rect) -> sk::Rect {
+    let b = t.transform_rect_bbox(r);
+    sk::Rect::new(b.x0 as f32, b.y0 as f32, b.x1 as f32, b.y1 as f32)
+}
+
+fn meet(a: sk::Rect, b: sk::Rect) -> sk::Rect {
+    sk::Rect::new(a.left.max(b.left), a.top.max(b.top), a.right.min(b.right), a.bottom.min(b.bottom))
 }
 
 fn matrix(a: Affine) -> sk::Matrix {
@@ -327,6 +341,19 @@ impl SkiaScene<'_> {
     /// The current surface's canvas
     fn c(&mut self) -> &sk::Canvas { self.surfaces[self.cur].canvas() }
 
+    /// The current surface made ready: restored, clipped to the damage (if only part is painted again), cleared within it
+    fn begin_surface(&mut self) {
+        let damage = self.damage.clone();
+        let c = self.c();
+        c.restore_to_count(1);
+        c.reset_matrix();
+        if let Some(d) = damage.as_ref() { c.save(); c.clip_region(d, sk::ClipOp::Intersect); }
+        c.clear(sk::Color::TRANSPARENT);
+    }
+
+    /// The clips pushed so far as a rectangle on the window
+    fn clip_now(&self) -> sk::Rect { self.clip_bounds.last().copied().unwrap_or(sk::Rect::new(0.0, 0.0, self.size.0 as f32, self.size.1 as f32)) }
+
     fn mark(&mut self) { self.drawn[self.cur] = true; if std::env::var_os("CORE_PAGE_DEBUG").is_some() { DRAWS.with(|d| d.borrow_mut().push(self.cur)); } }
 
     /// A new surface for what is painted after a canvas cut out of the page, with the clips pushed so far
@@ -342,10 +369,8 @@ impl SkiaScene<'_> {
         self.drawn[k] = false;
         self.segs.push(Seg::Html(k));
         let clips: Vec<(sk::Path, sk::Matrix)> = self.stack.iter().filter_map(|p| match p { Pushed::Clip(path, m) => Some((path.clone(), *m)), Pushed::Layer => None }).collect();
+        self.begin_surface();
         let c = self.c();
-        c.restore_to_count(1);
-        c.reset_matrix();
-        c.clear(sk::Color::TRANSPARENT);
         for (path, m) in clips {
             c.save();
             c.set_matrix(&sk::M44::from(&m));
@@ -373,9 +398,9 @@ impl SkiaScene<'_> {
         if plain {
             // where it is on the window, inside the clips pushed so far
             let dev = matrix(transform).map_rect(dst).0;
-            let clip = { let c = self.c(); c.reset_matrix(); c.device_clip_bounds() };
-            let Some(clip) = clip else { return };
-            let vis = sk::Rect::new(dev.left.max(clip.left as f32), dev.top.max(clip.top as f32), dev.right.min(clip.right as f32), dev.bottom.min(clip.bottom as f32));
+            let clip = self.clip_now();
+            let clip = sk::Rect::new(clip.left.floor().max(0.0), clip.top.floor().max(0.0), clip.right.ceil().min(self.size.0 as f32), clip.bottom.ceil().min(self.size.1 as f32));
+            let vis = sk::Rect::new(dev.left.max(clip.left), dev.top.max(clip.top), dev.right.min(clip.right), dev.bottom.min(clip.bottom));
             if vis.width() <= 0.0 || vis.height() <= 0.0 || dev.width() <= 0.0 || dev.height() <= 0.0 { return; }
             let uv = [(vis.left - dev.left) / dev.width(), (vis.top - dev.top) / dev.height(), (vis.right - dev.left) / dev.width(), (vis.bottom - dev.top) / dev.height()];
             let rect = [vis.left, vis.top, vis.width(), vis.height()];
@@ -416,6 +441,8 @@ impl PaintScene for SkiaScene<'_> {
         if let Some(f) = filter.as_ref().and_then(|f| self.filter_of(f, scale)) { p.set_image_filter(f); }
         let backdrop = backdrop_filter.as_ref().and_then(|f| self.filter_of(f, scale));
         let path = path_of(clip, fill);
+        let cb = meet(self.clip_now(), dev_bounds(transform, clip.bounding_box()));
+        self.clip_bounds.push(cb);
         let c = self.c();
         c.save();
         c.set_matrix(&sk::M44::from(&matrix(transform)));
@@ -430,6 +457,8 @@ impl PaintScene for SkiaScene<'_> {
     fn push_clip_layer(&mut self, fill: Fill, transform: Affine, clip: &impl Shape) {
         let path = path_of(clip, fill);
         let m = matrix(transform);
+        let cb = meet(self.clip_now(), dev_bounds(transform, clip.bounding_box()));
+        self.clip_bounds.push(cb);
         let c = self.c();
         c.save();
         c.set_matrix(&sk::M44::from(&m));
@@ -439,6 +468,7 @@ impl PaintScene for SkiaScene<'_> {
 
     fn pop_layer(&mut self) {
         let Some(p) = self.stack.pop() else { return };
+        self.clip_bounds.pop();
         let n = match p { Pushed::Clip(..) => 1, Pushed::Layer => 2 };
         let c = self.c();
         for _ in 0..n { c.restore(); }
@@ -596,6 +626,156 @@ impl PaintScene for HashScene {
     }
 }
 
+// ---- what changed on the page, and where -------------------------------------------------------------------------------------------
+
+/// One thing the page draws: who it is (what it draws, under which clips and layers) and where (its bounds on the window, clipped)
+#[derive(Clone)]
+pub struct Op { key: u64, bounds: sk::Rect }
+
+/// Where the page's picture changed since it was last painted: nowhere, everywhere, or in these parts of the window
+pub enum Damage { None, Full, Rects(Vec<sk::IRect>) }
+
+struct Frame { hash: u64, clip: sk::Rect, spread: f32, outer: sk::Rect }
+
+/// A painter that draws nothing and lists what it was asked to draw, each thing with its bounds: two such lists (the last painting's
+/// and now) give what changed and where, so only those parts are painted and sent again (Page::damage). A browser's paint
+/// invalidation, by comparing the two pictures rather than tracking each change.
+struct DamageScene {
+    ops: Vec<Op>,
+    stack: Vec<Frame>,
+    full: sk::Rect,
+    /// the canvases' order and places (cut out of the page): when it changes, the surfaces hold other parts and all is painted
+    cuts: std::collections::hash_map::DefaultHasher,
+    /// a backdrop filter reads what is under it: anything changing may change it, so all is painted
+    backdrop: bool,
+}
+
+/// How far a filter can carry what it draws (its blurs and shadows), in the window's pixels
+fn filter_spread(f: &anyrender::Filter, scale: f32) -> f32 {
+    use anyrender::filters::FilterEffect;
+    let mut s = 0.0f32;
+    for node in f.nodes() {
+        s += match &node.effect {
+            FilterEffect::GaussianBlur(b) => 3.0 * b.std_deviation * scale,
+            FilterEffect::DropShadow(d) => 3.0 * d.std_deviation * scale + d.dx.abs().max(d.dy.abs()) * scale,
+            FilterEffect::Offset(v) => (v.x.abs().max(v.y.abs()) as f32) * scale,
+            _ => 0.0,
+        };
+    }
+    s + 1.0
+}
+
+impl DamageScene {
+    fn new(w: u32, h: u32) -> DamageScene {
+        DamageScene { ops: Vec::new(), stack: Vec::new(), full: sk::Rect::new(0.0, 0.0, w as f32, h as f32), cuts: Default::default(), backdrop: false }
+    }
+    fn top(&self) -> (u64, sk::Rect, f32, sk::Rect) { self.stack.last().map(|f| (f.hash, f.clip, f.spread, f.outer)).unwrap_or((0, self.full, 0.0, self.full)) }
+    /// one thing drawn: its key from `what`, its bounds from a local rectangle under `t`, grown by `grow`
+    fn op(&mut self, what: impl FnOnce(&mut HashScene), local: kurbo::Rect, t: Affine, grow: f64) -> u64 {
+        let (h, clip, spread, outer) = self.top();
+        let mut hs = HashScene(Default::default());
+        hs.u(h);
+        what(&mut hs);
+        let key = std::hash::Hasher::finish(&hs.0);
+        let mut b = meet(dev_bounds(t, local.inflate(grow, grow)), clip);
+        if spread > 0.0 { b = meet(sk::Rect::new(b.left - spread, b.top - spread, b.right + spread, b.bottom + spread), outer); }
+        if b.width() > 0.0 && b.height() > 0.0 { self.ops.push(Op { key, bounds: b }); }
+        key
+    }
+}
+
+impl RenderContext for DamageScene {}
+
+impl PaintScene for DamageScene {
+    fn reset(&mut self) {}
+    fn push_layer(&mut self, fill: Fill, blend: impl Into<PBlend>, alpha: f32, transform: Affine, clip: &impl Shape, filter: Option<Arc<anyrender::Filter>>, backdrop_filter: Option<Arc<anyrender::Filter>>) {
+        let (h, c, s, outer) = self.top();
+        let b = blend.into();
+        let mut hs = HashScene(Default::default());
+        hs.u(h); hs.u(20); hs.u(fill as u64); hs.u(b.mix as u64); hs.u(b.compose as u64); hs.f(alpha as f64); hs.affine(transform); hs.shape(clip);
+        if let Some(f) = filter.as_ref() { hs.u(1); hs.u(format!("{:?}", f.nodes()).len() as u64); }
+        if backdrop_filter.is_some() { self.backdrop = true; }
+        let scale = { let k = transform.as_coeffs(); ((k[0] * k[0] + k[1] * k[1]).sqrt()) as f32 };
+        let clip_b = meet(c, dev_bounds(transform, clip.bounding_box()));
+        let (spread, outer) = match filter.as_ref() {
+            Some(f) => (s + filter_spread(f, scale), if s > 0.0 { outer } else { clip_b }),
+            None => (s, outer),
+        };
+        self.stack.push(Frame { hash: std::hash::Hasher::finish(&hs.0), clip: clip_b, spread, outer });
+    }
+    fn push_clip_layer(&mut self, fill: Fill, transform: Affine, clip: &impl Shape) {
+        let (h, c, s, outer) = self.top();
+        let mut hs = HashScene(Default::default());
+        hs.u(h); hs.u(21); hs.u(fill as u64); hs.affine(transform); hs.shape(clip);
+        self.stack.push(Frame { hash: std::hash::Hasher::finish(&hs.0), clip: meet(c, dev_bounds(transform, clip.bounding_box())), spread: s, outer });
+    }
+    fn pop_layer(&mut self) { self.stack.pop(); }
+    fn stroke<'a>(&mut self, style: &Stroke, transform: Affine, brush: impl Into<PaintRef<'a>>, brush_transform: Option<Affine>, shape: &impl Shape) {
+        let brush = brush.into();
+        let grow = style.width * style.miter_limit.max(1.0) / 2.0 + 1.0;
+        self.op(|hs| { hs.u(23); hs.f(style.width); for d in style.dash_pattern.iter() { hs.f(*d); } hs.affine(transform); hs.brush(brush, brush_transform); hs.shape(shape); }, shape.bounding_box(), transform, grow);
+    }
+    fn fill<'a>(&mut self, style: Fill, transform: Affine, brush: impl Into<PaintRef<'a>>, brush_transform: Option<Affine>, shape: &impl Shape) {
+        let brush = brush.into();
+        let resource = matches!(brush, ArPaint::Resource(_));
+        let key = self.op(|hs| { hs.u(24); hs.u(style as u64); hs.affine(transform); hs.brush(brush, brush_transform); hs.shape(shape); }, shape.bounding_box(), transform, 1.0);
+        if resource { std::hash::Hasher::write_u64(&mut self.cuts, key); }
+    }
+    fn draw_glyphs<'a, 's: 'a>(&'s mut self, font: &'a FontData, font_size: f32, _hint: bool, normalized_coords: &'a [NormalizedCoord], embolden: kurbo::Vec2, style: impl Into<StyleRef<'a>>, brush: impl Into<PaintRef<'a>>, brush_alpha: f32, transform: Affine, glyph_transform: Option<Affine>, glyphs: impl Iterator<Item = Glyph> + Clone) {
+        let style = style.into();
+        let brush = brush.into();
+        let list: Vec<Glyph> = glyphs.collect();
+        if list.is_empty() { return; }
+        // the glyphs' places, and room round them for the glyphs themselves (an em each way, more above for accents)
+        let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+        for g in list.iter() { x0 = x0.min(g.x as f64); y0 = y0.min(g.y as f64); x1 = x1.max(g.x as f64); y1 = y1.max(g.y as f64); }
+        let fs = font_size as f64;
+        let skew = glyph_transform.map(|g| g.as_coeffs()[2].abs()).unwrap_or(0.0);
+        let stroke = if let StyleRef::Stroke(s) = &style { s.width } else { 0.0 };
+        let local = kurbo::Rect::new(x0 - fs * (1.0 + skew * 1.5), y0 - fs * 1.5, x1 + fs * (2.0 + skew * 1.5), y1 + fs * 0.75);
+        let grow = 1.0 + stroke + embolden.x.abs().max(embolden.y.abs());
+        self.op(|hs| {
+            hs.u(25); hs.u(font.data.id()); hs.u(font.index as u64); hs.f(font_size as f64);
+            for c in normalized_coords { hs.u(*c as u64); }
+            hs.f(embolden.x); hs.f(embolden.y); hs.f(stroke);
+            hs.brush(brush, None); hs.f(brush_alpha as f64); hs.affine(transform);
+            if let Some(g) = glyph_transform { hs.affine(g); }
+            for g in list.iter() { hs.u(g.id as u64); hs.f(g.x as f64); hs.f(g.y as f64); }
+        }, local, transform, grow);
+    }
+    fn draw_box_shadow(&mut self, transform: Affine, rect: kurbo::Rect, brush: peniko::Color, radius: f64, std_dev: f64) {
+        self.op(|hs| { hs.u(26); hs.affine(transform); for v in [rect.x0, rect.y0, rect.x1, rect.y1, radius, std_dev] { hs.f(v); } for v in brush.components { hs.f(v as f64); } }, rect, transform, std_dev * 3.0 + 1.0);
+    }
+}
+
+/// The parts that changed, as a few rectangles on the window: each grown a little (antialiasing), near ones joined, all of them one
+/// rectangle past a dozen; everything when they cover most of it
+fn damage_rects(list: Vec<sk::Rect>, w: u32, h: u32) -> Damage {
+    let (w, h) = (w as i32, h as i32);
+    let mut rs: Vec<sk::IRect> = list.into_iter().filter_map(|r| {
+        let r = sk::IRect::new((r.left.floor() as i32 - 2).max(0), (r.top.floor() as i32 - 2).max(0), (r.right.ceil() as i32 + 2).min(w), (r.bottom.ceil() as i32 + 2).min(h));
+        (r.width() > 0 && r.height() > 0).then_some(r)
+    }).collect();
+    if rs.is_empty() { return Damage::None; }
+    let join0 = |a: &sk::IRect, b: &sk::IRect| sk::IRect::new(a.left.min(b.left), a.top.min(b.top), a.right.max(b.right), a.bottom.max(b.bottom));
+    if rs.len() > 64 { let u = rs.iter().skip(1).fold(rs[0], |a, b| join0(&a, b)); rs = vec![u]; } // (many changes: one rectangle round them)
+    let near = |a: &sk::IRect, b: &sk::IRect| a.left - 24 <= b.right && b.left - 24 <= a.right && a.top - 24 <= b.bottom && b.top - 24 <= a.bottom;
+    let join = |a: &sk::IRect, b: &sk::IRect| sk::IRect::new(a.left.min(b.left), a.top.min(b.top), a.right.max(b.right), a.bottom.max(b.bottom));
+    let mut merged = true;
+    while merged {
+        merged = false;
+        'outer: for i in 0..rs.len() {
+            for j in i + 1..rs.len() {
+                if near(&rs[i], &rs[j]) { let u = join(&rs[i], &rs[j]); rs[i] = u; rs.swap_remove(j); merged = true; break 'outer; }
+            }
+        }
+    }
+    if rs.len() > 12 { let u = rs.iter().skip(1).fold(rs[0], |a, b| join(&a, b)); rs = vec![u]; }
+    let area: i64 = rs.iter().map(|r| r.width() as i64 * r.height() as i64).sum();
+    if area * 10 > (w as i64) * (h as i64) * 6 { return Damage::Full; }
+    Damage::Rects(rs)
+}
+
 // ---- the page ---------------------------------------------------------------------------------------------------------------------
 
 pub struct Page {
@@ -619,6 +799,13 @@ pub struct Page {
     pub why: [u32; 4],
     /// the hash of what it last painted (HashScene)
     pub last_hash: u64,
+    /// what it last painted, thing by thing (DamageScene), and its canvases' order and places
+    last_ops: Vec<Op>,
+    last_cuts: u64,
+    /// whether each surface's texture holds what the surface holds (else it is sent whole)
+    pub uploaded: Vec<bool>,
+    /// paints of a part, since core.pageInfo last asked, and the share of the window they painted (summed)
+    pub partial: [f64; 2],
 }
 
 impl Page {
@@ -632,7 +819,7 @@ impl Page {
             ..Default::default()
         };
         let doc = BaseDocument::new(config);
-        Page { doc, unresolved: true, net, surfaces: Vec::new(), surface_textures: Vec::new(), segs: Vec::new(), drawn: Vec::new(), inline_canvases: Vec::new(), size: (width, height), cache: PaintCache::default(), changed: true, why: [0; 4], last_hash: 0 }
+        Page { doc, unresolved: true, net, surfaces: Vec::new(), surface_textures: Vec::new(), segs: Vec::new(), drawn: Vec::new(), inline_canvases: Vec::new(), size: (width, height), cache: PaintCache::default(), changed: true, why: [0; 4], last_hash: 0, last_ops: Vec::new(), last_cuts: 0, uploaded: Vec::new(), partial: [0.0; 2] }
     }
 
     pub fn root(&self) -> NodeId { self.doc.root_node().id }
@@ -706,6 +893,8 @@ impl Page {
         if (width, height) == self.size { return; }
         self.size = (width, height);
         self.surfaces.clear();
+        self.last_ops.clear();
+        self.uploaded.clear();
         self.touch();
         self.doc.set_viewport(Viewport::new(width, height, 1.0, ColorScheme::Dark));
     }
@@ -752,7 +941,43 @@ impl Page {
         std::hash::Hasher::finish(&scene.0)
     }
 
-    pub fn paint(&mut self, canvases: &mut Canvases) {
+    /// Where the page changed since it was last painted (and what it paints now kept, for the next time): a DamageScene's list
+    /// against the last one. Nothing; everything (the first time, the canvases' order or places changed, a backdrop filter, or the
+    /// things drawn the same but in another order); or the parts where things were drawn that are not drawn now, or the other way
+    pub fn damage(&mut self) -> Damage {
+        let (w, h) = self.size;
+        let mut scene = DamageScene::new(w, h);
+        blitz_paint::paint_scene(&mut scene, &mut self.doc, 1.0, w, h, 0, 0);
+        let cuts = std::hash::Hasher::finish(&scene.cuts);
+        let backdrop = scene.backdrop;
+        let old = std::mem::replace(&mut self.last_ops, scene.ops);
+        let old_cuts = std::mem::replace(&mut self.last_cuts, cuts);
+        let new = &self.last_ops;
+        if old.len() == new.len() && old.iter().zip(new.iter()).all(|(a, b)| a.key == b.key) && cuts == old_cuts { return Damage::None; }
+        if old.is_empty() || cuts != old_cuts || backdrop { return Damage::Full; }
+        // the things in both (as many of each as both have), in each one's order: the same order, or all is painted
+        let mut count_old: HashMap<u64, u32> = HashMap::new();
+        for o in old.iter() { *count_old.entry(o.key).or_default() += 1; }
+        let mut count_new: HashMap<u64, u32> = HashMap::new();
+        for o in new.iter() { *count_new.entry(o.key).or_default() += 1; }
+        let mut rects = Vec::new();
+        let kept = |list: &Vec<Op>, rects: &mut Vec<sk::Rect>| -> Vec<u64> {
+            let mut used: HashMap<u64, u32> = HashMap::new();
+            let mut out = Vec::new();
+            for o in list.iter() {
+                let both = count_old.get(&o.key).copied().unwrap_or(0).min(count_new.get(&o.key).copied().unwrap_or(0));
+                let u = used.entry(o.key).or_default();
+                if *u < both { *u += 1; out.push(o.key); } else { rects.push(o.bounds); }
+            }
+            out
+        };
+        let kept_old = kept(&old, &mut rects);
+        let kept_new = kept(new, &mut rects);
+        if kept_old != kept_new { return Damage::Full; }
+        damage_rects(rects, w, h)
+    }
+
+    pub fn paint(&mut self, canvases: &mut Canvases, damage: &Damage) {
         let (w, h) = self.size;
         if w == 0 || h == 0 { return; }
         let size = (w as i32, h as i32);
@@ -761,13 +986,19 @@ impl Page {
             let Some(surf) = sk::surfaces::raster(&info, None, None) else { return };
             self.surfaces.push(surf);
         }
-        {
-            let c = self.surfaces[0].canvas();
-            c.restore_to_count(1);
-            c.reset_matrix();
-            c.clear(sk::Color::TRANSPARENT);
-        }
-        let mut scene = SkiaScene { surfaces: &mut self.surfaces, size, cur: 0, drawn: vec![false], segs: vec![Seg::Html(0)], stack: Vec::new(), inline_canvases: Vec::new(), cache: &mut self.cache, canvases };
+        let region = match damage {
+            Damage::Rects(rs) => {
+                let mut reg = sk::Region::new();
+                for r in rs { reg.op_rect(*r, sk::region::RegionOp::Union); }
+                let area: i64 = rs.iter().map(|r| r.width() as i64 * r.height() as i64).sum();
+                self.partial[0] += 1.0;
+                self.partial[1] += area as f64 / (w as f64 * h as f64);
+                Some(reg)
+            }
+            _ => None,
+        };
+        let mut scene = SkiaScene { surfaces: &mut self.surfaces, size, cur: 0, drawn: vec![false], segs: vec![Seg::Html(0)], stack: Vec::new(), clip_bounds: Vec::new(), damage: region, inline_canvases: Vec::new(), cache: &mut self.cache, canvases };
+        scene.begin_surface();
         blitz_paint::paint_scene(&mut scene, &mut self.doc, 1.0, w, h, 0, 0);
         while !scene.stack.is_empty() { scene.pop_layer(); }
         let (segs, drawn, inline) = (scene.segs, scene.drawn, scene.inline_canvases);
@@ -779,7 +1010,7 @@ impl Page {
         self.changed = false;
     }
 
-    /// A surface's pixels (RGBA, premultiplied), to send to its texture
+    /// A surface's pixels (RGBA, premultiplied, w * 4 bytes a row), to send to its texture
     pub fn surface_pixels<R>(&mut self, i: usize, f: impl FnOnce(u32, u32, &[u8]) -> R) -> Option<R> {
         let (w, h) = self.size;
         let s = self.surfaces.get_mut(i)?;

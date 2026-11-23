@@ -1004,6 +1004,21 @@ impl Renderer {
     /// pixels and how opaque it is.
     pub fn set_layers(&mut self, layers: Vec<Layer>) { self.layers = layers; }
 
+    /// A part of a texture sent again: `data` is the whole image (`stride` bytes a row), the part w by h at x, y
+    pub fn update_texture_rect(&mut self, id: u32, data: &[u8], stride: u32, x: u32, y: u32, w: u32, h: u32) {
+        let Some(t) = self.textures.get(id as usize) else { return };
+        if w == 0 || h == 0 || x + w > t.width || y + h > t.height { return; }
+        let off = (y * stride + x * 4) as usize;
+        let end = ((y + h - 1) * stride + (x + w) * 4) as usize;
+        if end > data.len() { return; }
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo { texture: &t.tex, mip_level: 0, origin: wgpu::Origin3d { x, y, z: 0 }, aspect: wgpu::TextureAspect::All },
+            &data[off..end],
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(stride), rows_per_image: Some(h) },
+            wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+        );
+    }
+
     pub fn update_texture(&mut self, id: u32, data: &[u8]) {
         let Some(t) = self.textures.get(id as usize) else { return };
         if data.len() < (t.width * t.height * 4) as usize { return; }

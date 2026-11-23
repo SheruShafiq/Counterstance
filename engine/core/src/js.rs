@@ -730,7 +730,7 @@ fn page_computed(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, 
 // core.pageInfo() -> why the page was painted since the last call (changed, animating, an inline canvas drawn on, paints), its
 // pieces and its inline canvases
 fn page_info(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
-    let mut v = with_page(scope, |p| { let w = p.why; p.why = [0; 4]; [w[0] as f32, w[1] as f32, w[2] as f32, w[3] as f32, p.segs.len() as f32, p.inline_canvases.len() as f32, p.drawn.iter().filter(|d| **d).count() as f32, 0.0, 0.0, 0.0, 0.0] }).unwrap_or([0.0; 11]);
+    let mut v = with_page(scope, |p| { let w = p.why; p.why = [0; 4]; let q = p.partial; p.partial = [0.0; 2]; [w[0] as f32, w[1] as f32, w[2] as f32, w[3] as f32, p.segs.len() as f32, p.inline_canvases.len() as f32, p.drawn.iter().filter(|d| **d).count() as f32, 0.0, 0.0, 0.0, 0.0, q[0] as f32, q[1] as f32] }).unwrap_or([0.0; 13]);
     { let h = host(scope); let mut h = h.borrow_mut(); for i in 0..4 { v[7 + i] = h.prof[i] as f32; } h.prof = [0.0; 4]; }
     ret_f32s(scope, &mut rv, &v);
 }
@@ -757,27 +757,35 @@ fn page_draw(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv
     let mut t2 = t1;
     let inline_drawn = page.inline_canvases.iter().any(|id| canvases.get(*id).map(|c| c.dirty).unwrap_or(false));
     let mut r = renderer.borrow_mut();
-    // painted for real only when what it would paint changed (or a canvas painted into it was drawn on)
-    let mut repaint = inline_drawn || page.segs.is_empty();
-    let mut hash = page.last_hash;
-    if repaint || page.changed || animating { hash = page.paint_hash(); repaint |= hash != page.last_hash; }
-    if !repaint { page.changed = false; }
-    if repaint {
+    // painted for real only where what it paints changed (page.rs Damage), or all of it when a canvas painted into it was drawn on
+    let forced = inline_drawn || page.segs.is_empty();
+    let mut damage = if forced || page.changed || animating { page.damage() } else { crate::page::Damage::None };
+    if forced && !matches!(damage, crate::page::Damage::Full) { damage = crate::page::Damage::Full; }
+    if matches!(damage, crate::page::Damage::None) { page.changed = false; }
+    else {
         page.why[0] += page.changed as u32; page.why[1] += animating as u32; page.why[2] += inline_drawn as u32; page.why[3] += 1;
-        page.paint(canvases);
-        page.last_hash = hash;
+        page.paint(canvases, &damage);
         t2 = std::time::Instant::now();
-        // the HTML's surfaces that have anything on them, sent to their textures
+        // the HTML's surfaces that have anything on them, sent to their textures: the parts painted, or all of a texture that is not
+        // up to date with its surface (one that had nothing on it was not sent)
+        if page.uploaded.len() < page.drawn.len() { page.uploaded.resize(page.drawn.len(), false); }
         for i in 0..page.drawn.len() {
-            if !page.drawn[i] { continue; }
+            if !page.drawn[i] { page.uploaded[i] = false; continue; }
             if page.surface_textures.len() <= i { page.surface_textures.resize(i + 1, None); }
             let tex = page.surface_textures[i];
+            let part = match (&damage, page.uploaded[i]) { (crate::page::Damage::Rects(rs), true) => Some(rs.clone()), _ => None };
             let t = page.surface_pixels(i, |w, h, px| match tex {
-                Some(t) if r.texture_size(t) == Some([w, h]) => { r.update_texture(t, px); t }
+                Some(t) if r.texture_size(t) == Some([w, h]) => {
+                    match part.as_ref() {
+                        Some(rs) => for q in rs { r.update_texture_rect(t, px, w * 4, q.left as u32, q.top as u32, q.width() as u32, q.height() as u32); },
+                        None => r.update_texture(t, px),
+                    }
+                    t
+                }
                 Some(t) => { r.resize_texture(t, w, h, px, true); t }
                 None => r.create_texture(w, h, px, true),
             });
-            if t.is_some() { page.surface_textures[i] = t; }
+            if t.is_some() { page.surface_textures[i] = t; page.uploaded[i] = true; }
         }
         for id in page.inline_canvases.clone() { if let Some(c) = canvases.get(id) { c.dirty = false; } }
     }
