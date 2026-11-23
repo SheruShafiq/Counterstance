@@ -42,6 +42,19 @@ export const Effects = {
     this.light(R);
   },
 
+  // the burn (WGPU.warm): every effect mesh drawn once, an invisible instance where it has none
+  warmOn() {
+    if (!this.installed) return null;
+    const keep = [];
+    for (const S of [FX.add_, FX.norm_]) { keep.push([S.g, S.g.instanceCount]); if (!S.g.instanceCount) { S.at.iCol.array[3] = 0; S.at.iCol.needsUpdate = true; S.g.instanceCount = 1; } }
+    const G = FX.ghostMesh; keep.push([G, G.count]); if (!G.count) G.count = 1;
+    // the blades' trails: their own material from the start (it is put on at a trail's first update, which a burn's stage never runs)
+    for (const s of [typeof Player !== 'undefined' && Player.smear, ...(typeof Enemies !== 'undefined' ? Enemies.list.map((e) => e.smear) : [])]) if (s && !s.gpu) { s.gpu = true; tintAttr(s.g, s.max * 2); s.mesh.material = smearMaterial(); if (s.ghost) { tintAttr(s.ghost.g, s.max * 2); s.ghost.mesh.material = smearMaterial(); } }
+    if (Fans.mesh) Fans.mesh.visible = true;
+    return keep;
+  },
+  warmOff(keep) { if (keep) for (const [o, n] of keep) { if (o.isInstancedBufferGeometry) o.instanceCount = n; else o.count = n; } },
+
   // the game's effects drawn by this: its two quad systems get the new materials, its upload is this one, a blade's trail is drawn here
   install(R) {
     this.installed = true;

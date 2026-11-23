@@ -123,6 +123,20 @@ export const WGPU = {
     if (R.cutCrop) { R.cutCrop = false; R.camera.clearViewOffset(); } // (the Cut-in's punch-in is this frame's only: render.js cutFrame)
   },
 
+  // The shader burn on WebGPU (js/gfx.js Gfx.burn, behind the title): each of its stages drawn once for real, through the frame's own
+  // passes, with everything in the scene drawn whether the camera sees it or not and every effect given one invisible instance, so each
+  // pipeline the game will need is made now rather than on its first use in play (the user, 2026-11-23: "every single thing freeze's for the
+  // first time I use it"). Real draws, not three's compileAsync, which drew every later frame black on the user's Mac (2026-11-22).
+  warm(R) {
+    if (!this.ready) return 0;
+    const n0 = this.pipelines(R), undo = [];
+    R.scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { if (o.frustumCulled) { o.frustumCulled = false; undo.push(() => (o.frustumCulled = true)); } if (!o.visible && !(o.material && o.material.visible === false)) { o.visible = true; undo.push(() => (o.visible = false)); } } });
+    const fx = Effects.warmOn();
+    try { R.render(); } finally { for (const u of undo) u(); Effects.warmOff(fx); }
+    return this.pipelines(R) - n0;
+  },
+  pipelines(R) { const p = R.renderer._pipelines; return p && p.caches ? p.caches.size : 0; },
+
   // a place built by TownArt (js/town.js finish): its surfaces and its light made physical
   place(TA, L) { Light.place(TA, L, this); },
 
