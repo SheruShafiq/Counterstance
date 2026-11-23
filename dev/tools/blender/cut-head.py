@@ -3,6 +3,7 @@
 #   blender --background --python dev/tools/blender/cut-head.py -- in=<model.glb> out=<file.mesh> [measure=1] [cut=<z>] [back=<dz>]
 #     [tris=<n>] [origin=x,y,z] [glb=<file.glb>: also what was kept, as a model, to look at]
 #     [front=<y>: the face's front, where the cut's rise starts (default: the kept part's most forward point)] [top=<z>: the cut's highest]
+#     [neckz=<z> neckx=<x>: below neckz keep only |x| < neckx (a neck's stub without the T-pose's arms)]
 # measure=1: print the model's widths and depths by height (its top fifth), to choose where to cut. Otherwise: keep what lies above
 # z = cut (+ back * (depth behind the front): the cut rising toward the nape), decimate to about `tris` triangles, and write it in glTF's
 # axes (y up, +z the face), in metres, about `origin` (the head's middle, in Blender's axes).
@@ -39,7 +40,8 @@ cut, back = float(A['cut']), float(A.get('back', 0))
 bm = bmesh.new(); bm.from_mesh(me)
 yfront = float(A['front']) if 'front' in A else min(v.co.y for v in bm.verts if v.co.z > cut)
 top = float(A.get('top', 9))  # (the cut rises behind the jaw toward the nape, never above `top`: the hair's own ends there stay)
-gone = [v for v in bm.verts if v.co.z < min(top, cut + back * max(0.0, v.co.y - yfront))]
+nx, nz = float(A.get('neckx', 9)), float(A.get('neckz', -9))  # (below z = neckz keep only |x| < neckx: a neck's stub, not the T-pose's arms out at that height)
+gone = [v for v in bm.verts if v.co.z < min(top, cut + back * max(0.0, v.co.y - yfront)) or (v.co.z < nz and abs(v.co.x) > nx)]
 bmesh.ops.delete(bm, geom=gone, context='VERTS')
 bm.to_mesh(me); bm.free()
 n0 = sum(len(p.vertices) - 2 for p in me.polygons)
