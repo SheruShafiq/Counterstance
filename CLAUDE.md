@@ -40,7 +40,9 @@ off: "I should simply continue refining that rather than beginning yet another r
   `commit -a`) in small, working steps, and never revert or stash files another session is editing. `webgpu`, `engine`,
   `places-approach` and `subtle-text` are retired once merged.
 - **The game:** `index.html`, `js/`, `audio/`, `music/`, `img/`, `vendor/`. What is pushed to `main` is served to players, so work
-  they haven't played stays behind a switch (like `?gpu=1`) rather than on a branch.
+  they haven't played stays behind a switch (like `?gpu=1`) rather than on a branch. Ship straight to production and test there (the
+  user, 2026-11-23: "stop with the random vercel links, deploy stuff straight to prod and test there, if something is a bit iffy put it
+  under feature flag"): push `main` when a step works, no preview deploys.
 - **Now:** the club, lit for real, on three.js's WebGPU renderer (their first test: "the club scene from Sifu ... ours looks
   sad"), behind `?gpu=1` (`js/webgpu/`). Then the parts they love carried across; then physics and animation; then a format for story scenes.
 - **The places are designed before they are built** (they, 2026-11-22: the old ones "aren't thought through or planned at all").
