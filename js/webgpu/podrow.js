@@ -134,7 +134,7 @@ export const PodRow = {
     this.moms = [];
     const HOMES = [{ s: -1, zc: 2, w: 8, fi: 0, fam: 'clyde' }, { s: 1, zc: -7, w: 8, fi: 1, fam: 'vee' }];
     f.stage = { pos: [0.6, 5.0, 24], look: [-2.0, 6.2, -6], win: [] }; // (eye level with the windows, over the crossing: both inside the frame)
-    for (const [x, z] of [[-6, 4], [7, 16], [0, 30]]) { const l = new THREE.PointLight(0xffc890, 260, 30, 2); l.position.set(x, 6.5, z); G.add(l); add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#ffd2a0', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z); } // (the crossing's own lamps)
+    for (const [x, z] of [[-6, 4], [7, 16], [-9, 32]]) { const l = new THREE.PointLight(0xffc890, 260, 30, 2); l.position.set(x, 6.5, z); G.add(l); add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#ffd2a0', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z); } // (the crossing's own lamps)
     for (const { s, zc, w, fi, fam } of HOMES) {
       const tone = s < 0 ? '#7a3b26' : '#8a4229', wall = surf('concrete', tone, 0.8, 0), m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
       const at = (a, y, b) => [s * (17 + a), y, zc + b], ry = s < 0 ? Math.PI / 2 : -Math.PI / 2; // (a: in from the street face, b: along the street)
