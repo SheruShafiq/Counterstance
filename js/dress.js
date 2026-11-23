@@ -411,10 +411,11 @@ HEAD_SHEET.clyde.sections = [
 // clyde_closeups.webp): a square chin, a strong jaw with its corner under the ear and a flat underside running back to the neck, cheekbones,
 // the brow and crown as A's, the face longer than wide; the eyes narrow slits tilted up at the outer corner. square: the jaw's sections drawn
 // boxier (headField's power) below the cheekbones (at 1.6 it was a bucket)
-HEAD_SHEET.clydeB = { girth: 0.86, eye: [0.55, 1.75, 1.22, 0, 0.03, 0.1], c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.7, sections: [
+HEAD_SHEET.clydeB = { girth: 0.86, eye: [0.55, 1.75, 1.22, 0, 0.28, 0.11], // (the eyes at the head's middle, in its sockets: at 0.1 they sat 13.5 cm under the crown and 9.5 over the chin, a dome over a small face)
+  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.7, sections: [
   [-1, 0.14, 0.4, 0.26], [-0.94, 0.22, 0.46, 0.14], [-0.8, 0.32, 0.51, -0.04], [-0.6, 0.42, 0.54, -0.3],
-  [-0.4, 0.5, 0.56, -0.55], [-0.18, 0.57, 0.58, -0.75], [0.06, 0.6, 0.6, -0.87], [0.3, 0.61, 0.57, -0.92],
-  [0.55, 0.58, 0.5, -0.87], [0.77, 0.51, 0.39, -0.72], [0.93, 0.29, 0.19, -0.44], [1, 0.02, -0.10, -0.12]
+  [-0.4, 0.5, 0.56, -0.55], [-0.18, 0.58, 0.58, -0.75], [0.06, 0.63, 0.6, -0.86], [0.3, 0.67, 0.57, -0.9],
+  [0.55, 0.65, 0.5, -0.85], [0.77, 0.51, 0.39, -0.72], [0.93, 0.29, 0.19, -0.44], [1, 0.02, -0.10, -0.12]
 ] };
 HEAD_SHEET.vee.sections = [
   [-1, 0.02, 0.35, 0.33], [-0.96, 0.15, 0.43, 0.25], [-0.83, 0.28, 0.48, 0.02], [-0.62, 0.39, 0.52, -0.28],
@@ -637,9 +638,9 @@ HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], 
 // [angle up from the face (deg), across, radius on the skull]
 HAIR.clydeKnot = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
   // the slicked top and sides: grooved locks drawn back from the hairline to the knot, flat on the cap (the sheet's lines of combed hair)
-  for (const x0 of [-0.56, -0.4, -0.24, -0.08, 0.08, 0.24, 0.4, 0.56]) out.push({ w: 0.13, flat: 0.28, leaf: 1.1, sway: false, seg: 16, path: [C(36, x0, 1.02), C(62, x0 * 0.85, 1.06), C(96, x0 * 0.45, 1.06), C(115, x0 * 0.08, 1.05)] });
-  for (const sd of [1, -1]) for (const [g0, x0] of [[48, 1.1], [80, 1.25]]) out.push({ w: 0.13, flat: 0.28, leaf: 1.1, sway: false, seg: 16, path: [C(g0, sd * x0, 1.02), C(98, sd * x0 * 0.95, 1.035), C(112, sd * 0.5, 1.05), C(118, sd * 0.07, 1.04)] });
-  for (const x0 of [-0.4, -0.13, 0.13, 0.4]) out.push({ w: 0.16, flat: 0.38, leaf: 0.8, sway: false, seg: 16, path: [C(215, x0, 1.03), C(176, x0 * 0.85, 1.05), C(142, x0 * 0.4, 1.05), C(122, x0 * 0.06, 1.04)] });
+  for (const x0 of [-0.56, -0.4, -0.24, -0.08, 0.08, 0.24, 0.4, 0.56]) out.push({ w: 0.12, flat: 0.18, leaf: 1.3, sway: false, seg: 16, path: [C(50, x0, 1.015), C(62, x0 * 0.85, 1.06), C(96, x0 * 0.45, 1.06), C(115, x0 * 0.08, 1.05)] });
+  for (const sd of [1, -1]) for (const [g0, x0] of [[48, 1.1], [80, 1.25]]) out.push({ w: 0.12, flat: 0.18, leaf: 1.3, sway: false, seg: 16, path: [C(g0, sd * x0, 1.015), C(98, sd * x0 * 0.95, 1.03), C(112, sd * 0.5, 1.05), C(118, sd * 0.07, 1.04)] });
+  for (const x0 of [-0.4, -0.13, 0.13, 0.4]) out.push({ w: 0.12, flat: 0.18, leaf: 1.3, sway: false, seg: 16, path: [C(212, x0, 1.015), C(176, x0 * 0.85, 1.03), C(142, x0 * 0.4, 1.03), C(122, x0 * 0.06, 1.03)] });
   // the spray out of the knot (the sheet's: thick spiky locks fanning up and out wider than the head):
   // [fan angle (deg, + to his side), lean (deg, − toward the face), reach, width]
   for (let [f, dg, k, w] of [[-78, 14, 0.9, 0.3], [-58, 8, 1, 0.34], [-38, 4, 1.05, 0.36], [-16, 0, 1.08, 0.36], [0, 10, 1.1, 0.38], [16, -2, 1.06, 0.36], [38, 6, 1.04, 0.36], [58, 10, 1, 0.34], [78, 16, 0.9, 0.3],
@@ -648,10 +649,10 @@ HAIR.clydeKnot = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r
     out.push({ flow: true, w: w * 1.35, flat: 0.55, taper: 1.25, seg: 16, path: [C(117, 0.1 * sf, 1.16), C(113 + dg * 0.3, 0.32 * sf * k, 1.22 + 0.3 * k), C(113 + dg * 0.6, 0.62 * sf * k, 1.24 + 0.58 * k), C(115 + dg * 0.85, 0.9 * sf * k, 1.26 + 0.8 * k), C(118 + dg, 1.08 * sf * k, 1.28 + 0.95 * k)] }); // (thick at the root, pointed, still rising at the tip: drooping, they hung like tentacles)
   }
   return out; })();
-const CLYDE_STRANDS = [1, -1].map((sd, i) => ({ at: [-0.52, 0.62, 0.6 * sd], n: 12 - i * 2, seg: 0.022, r0: 0.012, bulge: 0.004, taper: 1.3, flat: 0.4, tip: 0.0006, wrap: true, lift: [-0.15, 0.3, 0.6 * sd], stiff: 0.5, stiffN: 4, flick: [-0.3, -0.5, 0.5 * sd], flickN: 5, flickW: 0.06, flickFade: 6 })); // (a loose lock from each temple, falling past the cheeks, the right longer: the sheet's)
+const CLYDE_STRANDS = [1, -1].map((sd, i) => ({ at: [-0.18, 0.5, 0.9 * sd], n: 12 - i * 2, seg: 0.022, r0: 0.0055, bulge: 0.0025, taper: 1.2, flat: 0.55, tip: 0.0006, wrap: true, lift: [0.05, 0.25, 0.95 * sd], stiff: 0.55, stiffN: 4, flick: [0, -0.4, 0.8 * sd], flickN: 5, flickW: 0.07, flickFade: 6 })); // (thin, from the side of the head above the ear, out, then down beside the cheek: from the front of the temple they fell over his eye; 2.4 cm wide they were slabs) // (a loose lock from each temple, falling past the cheeks, the right longer: the sheet's)
 // look B's hairline: high at the temples and over the ears (slicked back off the sides, the head's shape showing, as the sheet), down to
 // the nape behind (CLYDE_CAP's came down over the temples and the ears: a helmet)
-const CLYDE_B_CAP = (ph) => 0.42 - 0.12 * (1 - Math.cos(ph)) * 0.5 - 0.55 * lobe(ph, Math.PI, 0.9);
+const CLYDE_B_CAP = (ph) => 0.58 - 0.24 * (1 - Math.cos(ph)) * 0.5 - 0.62 * lobe(ph, Math.PI, 0.9); // (0.58 in front: a forehead under it; at 0.42 the hair began at the brow)
 // the cap under Clyde's clumps: [how far its line comes down, how far it stands off the skull]
 const CLYDE_CAP = [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)];
 
