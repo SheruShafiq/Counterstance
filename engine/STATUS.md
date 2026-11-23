@@ -1,6 +1,6 @@
 # Engine status
 
-2026-11-22. Owner of this file: the engine account (checkout `Counterstance-engine`, branch `engine`).
+2026-11-23. Owner of this file: the engine session (on `main` in this folder, as every session works).
 
 **For the game's account:** one ask from the owner (2026-11-22): the club's "MOTOR / OFF" sign (js/town.js, the club's labels,
 about line 563) reads tacky to them. Remove it, or do something better with it. Nothing else in the game has to change. The engine is heading for its own core (the owner's call,
@@ -135,25 +135,33 @@ bring it back, no clip played. 51 bodies step in about 0.1 ms; 120 frames/s with
 that driven joints reach their targets. (Adding Rapier moved DLSS's bindgen onto syn 3, which it cannot build with; its entry in
 Cargo.lock is held at syn 2.)
 
-**The whole game in the native core** (2026-11-22; `engine/game`): `cs-core.exe engine/game/main.js --start=club` from the
-repository's root runs the game's own page and 121 scripts unchanged in V8, with a stand-in browser (`engine/game/dom.js`: the
-page's elements read from index.html, events, timers, storage, fetch from the folder, keyboard, mouse and pad from the core) and
-the renderer taken over as the browser build does (`engine/live/patch.js`, shared by both). It plays: the club draws with ray
-tracing and DLSS at 120 frames/s (GPU 2.4 ms, the game's JavaScript about 3 ms), Vee walks, jumps and fights (`--start=fight`,
-scripted with `--keys=KeyW@3+2,Mouse0@6`), enemies hit back. The core gained classic scripts (`core.runScript`), import maps,
-and meshes the game reshapes every frame (`core.updateMesh`: Vee's dressed body had been frozen at its first, empty shape, in the
-browser build too). Where it falls apart, by how much is missing:
-- **Nothing 2D is drawn**: the menus and story text (HTML), the HUD and every canvas the game paints (its 2D canvases: the HUD,
-  the club's signs, labels). The game runs them; nobody sees them.
-- **No sound**: the game's Web Audio graph is stood in for (hundreds of nodes a second, all silent).
-- **Pictures from image files** aren't decoded yet (a texture from a .png stays blank).
-- The arcade's arena is near black: its floor and sky are WebGL shaders the game hasn't carried to WebGPU (its own list).
+**The whole game in the native core** (2026-11-22, whole 2026-11-23; `engine/game`): `cs-core.exe engine/game/main.js` from the
+repository's root runs the game's own page and scripts unchanged in V8, with a stand-in browser (`engine/game/dom.js`: the page
+read from index.html, events, timers, storage, fetch from the folder, form controls as HTML has them, input from the core) and the
+renderer taken over as the browser build does (`engine/live/patch.js`, shared by both). The club draws with ray tracing and DLSS;
+Vee and Clyde play (`--hero=clyde`), fight and are each other's partner in the story. Everything the game reaches for is in the core:
+- **The page** (`page.rs`): Blitz (Stylo, Taffy, Parley) lays out the game's own HTML and CSS: the title and its terminal menu,
+  the loading screen, What's new, pause, settings, controls, dialogue, prompts, chapter cards. Skia paints it onto surfaces cut at
+  each canvas, over the 3D; shadow roots are emulated (the title is one). It is painted and sent again only where it changed (each
+  draw's bounds against the last painting's): about 1 ms a frame through the title's flight (it was 7-8), under 1 ms in play. Two
+  fixes to Blitz, vendored at `engine/core/vendor/blitz-dom` and marked "cs-core patch": a fixed box inside a z-indexed panel
+  stacks with the panel, and an inline element with edges of its own (margin, padding, border) is laid out as an inline box.
+- **Canvas 2D** (`canvas2d.rs`, Skia): the HUD and every canvas the game paints, text with the page's fonts; images decoded.
+- **WebGPU** for the page (`gpu.rs`, `engine/game/webgpu.js`): the title's solar system runs on its own three.js WebGPU renderer on
+  the core's device, its canvas shown in place.
+- **Web Audio** (`audio.rs`, the web-audio-api crate): the music and effects as in Chrome; scripted runs render to no device.
+- **Web Workers** (`worker.rs`): a V8 per worker on its own thread, V8's structured clone, SharedArrayBuffer shared: the job
+  system's four workers (none of its jobs fall back to the main thread), the audio's rendered takes, the title's Pluto map.
+- **Scripted runs** never take the mouse or focus (the owner plays over Moonlight), start once the opening's loading is done as a
+  player does, and save the core's own frames: `--keys=Enter@2`, `--clicks=`, `--eval=Game.pause()@6`, `--shot=out.png@8`,
+  `--start=fight|club|club:4`, `--hero=clyde`, `--mutations` (the page's cost by phase), `--inspect=#id@s`.
+What the game hasn't carried to WebGPU looks here as in the browser's WebGPU build: the arcade's floor and sky and the other
+ShaderMaterials the run lists, and the prologue's pencil look (two WebGL passes that never switch on under WebGPU).
 
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
-1. The native game's missing halves, each a piece of the core: 2D drawing (a canvas in the core, for the HUD, the signs and
-   whatever the game paints; the menus' HTML is the larger question of how much of a page the core should draw), sound (Web
-   Audio in the core: the web-audio-api crate implements the API in Rust), and image decoding.
+1. The native game as a build to hand the owner: a launcher (no console, the window's own title), then the page's 2D on the GPU
+   (Skia on the core's Vulkan device) if canvases grow heavy (about 1 ms a frame now).
 2. The game's fighters on the core's physics: its figures are jointed rigid parts already (js/rig.js), so an active ragdoll fits
    them as they are: hits that knock a body physically, falls, stumbles. The game's account's to wire, or ours if the owner wants.
 
@@ -176,3 +184,7 @@ For DLSS, in `engine/.hosts/`: NVIDIA's DLSS SDK v310.9.1 (1.6 GB; its licence l
 Reconstruction's `nvngx_dlssd.dll`, both copied beside cs-core.exe by build.sh, with the game and its licence text, never the SDK), Khronos's Vulkan headers, and libclang 18.1.1 (pip). Like every DLSS game, the core asks NVIDIA
 for newer DLSS models when it starts. `bindgen` 0.73 does not build against `syn` 3, so `bytemuck_derive` is held at 1.10.2 in
 `Cargo.lock` to keep `syn` 3 out. For the browser build: the `wasm32-unknown-unknown` target and wasm-bindgen-cli 0.2.130.
+For the native page (by Cargo): skia-safe 0.157 (prebuilt Skia, with its text layout), Blitz 0.3.0-beta.4 (blitz-dom vendored with
+our patches), AnyRender 0.14, web-audio-api 1.8 (cpal); the Google fonts the page asks for are OFL fonts kept in `engine/game/fonts`
+with their licences. Each change to Cargo.toml re-resolves bindgen 0.73.2 onto syn 3, which fails: hold it at syn 2.0.119 in
+Cargo.lock again.
