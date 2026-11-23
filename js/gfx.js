@@ -126,11 +126,12 @@ const Gfx = {
       const m = this.depthSkin = new THREE.SkinnedMesh(g, dm), bone = new THREE.Bone(); m.add(bone); m.bind(new THREE.Skeleton([bone])); m.frustumCulled = false; }
     sc.overrideMaterial = dm; R.world.add(this.depthSkin); try { r.setRenderTarget(t); r.render(sc, R.camera); } finally { R.world.remove(this.depthSkin); sc.overrideMaterial = om; r.setRenderTarget(rt); }
   },
-  async burn() {
+  async burn({ fast = false, progress = null } = {}) { // fast: behind a loading screen (nothing to keep drawing), bigger batches and no breath; progress(k), 0 to 1
     const r = R.renderer, t0 = performance.now(), n0 = (r.info.programs || []).length, hero = Settings.get('hero') || 'vee', home = World.layout;
     const mats = new Set(), still = () => Game.state === 'title';
     // one stage: build it, compile what's in the scene, undo it, all in one task (a Play press can't land in between)
-    const stage = (build) => { if (R.gpu) return (async () => { try { build(); this.gpuMade = (this.gpuMade || 0) + await WGPU.warmChunks(R, still, frame); } finally { Enemies.reset(); Player.setHero(hero, true); } })(); // (WebGPU: each stage drawn once for real, js/webgpu/boot.js warm)
+    const stages = 2 + TOMBAUGH.length + (R.gpu ? 1 : 0); let done = 0; const tell = (k) => { if (progress) progress(Math.min(1, (done + k) / stages)); };
+    const stage = (build) => { if (R.gpu) return (async () => { try { build(); this.gpuMade = (this.gpuMade || 0) + await WGPU.warmChunks(R, still, frame, fast ? 8 : 2, fast ? 0 : 60, tell); done++; tell(0); } finally { Enemies.reset(); Player.setHero(hero, true); } })(); // (WebGPU: each stage drawn once for real, js/webgpu/boot.js warm)
       const rt = r.getRenderTarget(); r.setRenderTarget(R.composer.renderTarget1);
       try { build(); for (const m of r.compile(R.scene, R.camera)) mats.add(m); this.depth(); } finally { r.setRenderTarget(rt); Enemies.reset(); Player.setHero(hero, true); } };
     const frame = () => this.tick(); // (a yield between stages: the title draws in between; not requestAnimationFrame, which a hidden tab never fires)
