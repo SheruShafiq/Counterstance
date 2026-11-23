@@ -156,7 +156,7 @@ const Descent = {
     { const skip = new Set([G.sky, G.sun, G.stars, ...G.haze, G.threads.m, G.embers.m]); for (const c of G.root.children) if (!skip.has(c) && !(c.material && c.material.vertexShader && c.material.vertexShader.includes('uCurve'))) c.userData.y0 = c.position.y; }
     G.ms = Math.round(performance.now() - T0); this.warm();
   },
-  T: 15.6, // (the dive's whole length; the windows' own move takes over after)
+  get T() { return window.WGPU && WGPU.Fall ? WGPU.Fall.T : 15.6; }, // (the dive's whole length; the windows' own move takes over after. On WebGPU the fall's: js/webgpu/fall.js)
   // ln(altitude) against time: fast out of the flash and braking (the air), the hang over Pod Row, the plunge through the glass
   altAt(t) { const L = Math.log, A = [[0, L(42000)], [8.6, L(1600)], [10.8, L(430)], [11.9, L(26)]]; if (t >= 11.9) return 26;
     for (let i = 0; i < A.length - 1; i++) if (t <= A[i + 1][0]) { const u = (t - A[i][0]) / (A[i + 1][0] - A[i][0]), e = i === 0 ? 1 - Math.pow(1 - u, 1.7) : i === 1 ? u * u * (3 - 2 * u) : u * u * u; return Math.exp(A[i][1] + (A[i + 1][1] - A[i][1]) * e); } return 26; },
@@ -318,6 +318,7 @@ const Descent = {
     try { r.setRenderTarget(t); r.render(R.scene, R.camera); } catch (e) { /* uploaded on its first frame instead */ }
     finally { for (const q of off) q.visible = true; for (const g of add) R.scene.remove(g); for (const p of show) p.visible = false; for (const q of cull) q.frustumCulled = true; r.setRenderTarget(rt); } },
   street(M) {
+    if (window.WGPU && WGPU.Fall) return WGPU.Fall.street(M); // (on WebGPU, Pod Row lit for real: js/webgpu/podrow.js)
     { const P = this.pre; if (P && P.O.equals(M.O)) { M.f.warm = this.warmed; this.pre = null; this.warmed = false; while (P.root.children.length) M.root.add(P.root.children[0]); Object.assign(M.f, P.f); return; } }
     const O = M.O, f = M.f; f.winK = 0.55; const mat = (c) => new THREE.MeshLambertMaterial({ color: c }), dark = mat('#0a0b0e'), darker = mat('#07080a'), trim = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf86').multiplyScalar(0.7) });
     const add = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(O.x + x, O.y + y, O.z + z); m.rotation.set(rx, ry, rz); M.root.add(m); return m; };
@@ -351,7 +352,7 @@ const Descent = {
       M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#2a2c33' }))); for (const u of [0.25, 0.5, 0.75]) { const l = glowSprite('#ffcf86', 0.32, 0.95); l.position.copy(pts[Math.round(u * 24)]).add(new THREE.Vector3(0, -0.25, 0)); M.root.add(l); } }
     // (no light of its own: a light added mid-scene recompiles every lit material in the game, the stall at New Game, 2026-10-14)
   },
-  tickStreet(M, t) { for (const k of ['beatL', 'beatR']) { const b = M.f[k]; if (!b) continue; const ph = (t * (k === 'beatL' ? 1.08 : 1.15)) % 1, p = Math.exp(-ph * 9) + 0.6 * Math.exp(-Math.max(0, ph - 0.18) * 11) * (ph > 0.18 ? 1 : 0); b.material.opacity = 0.35 + 0.6 * p; } },
+  tickStreet(M, t) { if (window.WGPU && WGPU.Fall) return WGPU.Fall.tickStreet(M, t); for (const k of ['beatL', 'beatR']) { const b = M.f[k]; if (!b) continue; const ph = (t * (k === 'beatL' ? 1.08 : 1.15)) % 1, p = Math.exp(-ph * 9) + 0.6 * Math.exp(-Math.max(0, ph - 0.18) * 11) * (ph > 0.18 ? 1 : 0); b.material.opacity = 0.35 + 0.6 * p; } },
   // ── the opening's song (the user's pick, 2026-10-12: "Juvenile affection plays during the opening cutscene"; 2026-10-13: "give player like
   // 1 second to settle in and realise they are looking at a child birth and the track slowly builds in"): a second into the birth, six
   // seconds of build, then on under the montage in place of its lullaby. music/ is never served (.vercelignore): localhost only for now

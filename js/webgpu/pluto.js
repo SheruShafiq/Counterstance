@@ -1,0 +1,236 @@
+// Pluto round Tombaugh, as it is (design sheet 6: https://claude.ai/artifact/3Wjpcfc8QBxXm26V5HYjXc): the ground (the water-ice uplands
+// the town stands on, the shore's blocks falling 2.5 km to Sputnik Planitia's nitrogen ice), the black sky, the Sun, the haze, the light.
+// All in the town's map frame (Plan.TOWN): metres, x east, z south, y up from the town's datum, the Heart at the origin. What people
+// built on it is js/webgpu/tombaugh.js; the fall onto it, js/webgpu/fall.js. Light in lux and nits, through the camera's exposure.
+//  · the sky black to the ground (1 Pa of air scatters nothing), steady stars, the Sun a white point (42″ at 46 AU), 57 lux face-on, 8° up
+//    in the south-west; the haze (twenty thin tholin layers) seen only along the horizon, blue, brightest toward the Sun; Nix and Hydra
+//    as two bright stars; no Charon (it hangs over the other side), Earth lost in the Sun's glare
+//  · the true curve (R 1188 km: the horizon 316 km off and 15° down from 42 km); no aerial perspective: 40 km off is as sharp as 40 m
+//  · the plain's convection cells (their edges wandering, their troughs of every width and depth), floating hills of water ice, fields
+//    of sublimation pits; the shore's blocks, broken, layered, their scree round their feet; shadows razor-sharp (the Sun is a point)
+//    and kilometres long (8° up), the gate's a loop a hundred kilometres long across the ice; the shadows filled only by light off the
+//    ice (no blue sky to fill them); the opposition surge round the point opposite the Sun; the Sun's glint on smooth nitrogen ice
+import { Sprites } from './sprites.js';
+
+const deg = Math.PI / 180;
+export const REGION = {
+  R: 1188000, g: 0.62, plain: -2500, bounce: 1.6, ev: 3.3,
+  sun: { bearing: 225, el: 8, lux: 57 },
+  port: [10300, -2300],
+  // the gate: a ring 16 km across standing on the ice, its axis east and west, a quarter of it still a truss (the gap on top)
+  gate: { x: 22000, z: 0, r: 8000, half: [260, 450], arc: 1.55 * Math.PI },
+  road: [[1380, 560], [2200, 620], [2600, 1400], [3300, 600], [3700, 1500], [4600, 700], [5000, 1500], [6200, 600], [8000, -800], [9600, -2000]],
+  layers: [38000, 30000, 23000, 16500, 10500, 5500], // the haze's lowest layers (above the town's datum)
+};
+REGION.gate.cy = REGION.plain + REGION.gate.r + REGION.gate.half[0];
+REGION.gate.gap = (2 * Math.PI - REGION.gate.arc) / 2; // (half the unbuilt arc, centred on the top)
+export const WHITE = 1.2 * 2 ** REGION.ev; // what reads as white at the plain's exposure (nits)
+export const SUN = (() => { const b = REGION.sun.bearing * deg, e = REGION.sun.el * deg; return [Math.sin(b) * Math.cos(e), Math.sin(e), -Math.cos(b) * Math.cos(e)]; })(); // toward the Sun
+export const shoreX = (z) => 2000 + 250 * Math.sin(z / 2900 + 0.4) + 120 * Math.sin(z / 1100 + 2); // the shore's top edge, x at map z
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const BASE = (x, z) => REGION.plain * sstep(0, 4000, x - shoreX(z)); // the ground without its blocks, cells and dust (roads, pads)
+
+// ── the ground's height, light and shadows, in TSL: one height function the vertices, the light and the shadows all read ──
+export function terrain(TSL) {
+  const { Fn, vec2, vec3, vec4, float, floor, fract, dot, mix, smoothstep, max, min, abs, length, clamp, sin, cos, select, If, exp, Loop, int, atan } = TSL;
+  const PLAIN = REGION.plain, PORT = REGION.port, G = REGION.gate, ROAD = REGION.road;
+  // (each 3 x 3 neighbourhood of cells is a real loop, not nine copies: the shader stays small, so it compiles in a moment)
+  const around = (body) => Loop({ start: int(-1), end: int(2), type: 'int', name: 'cy' }, ({ cy }) => { Loop({ start: int(-1), end: int(2), type: 'int', name: 'cx' }, ({ cx }) => body(vec2(float(cx), float(cy)))); });
+  const L = (name, type, inputs) => ({ name, type, inputs: inputs.map(([n, t]) => ({ name: n, type: t })) });
+  const h22 = Fn(([p]) => { const p3 = fract(vec3(p.x, p.y, p.x).mul(vec3(0.1031, 0.103, 0.0973))).toVar(); p3.addAssign(dot(p3, p3.yzx.add(33.33))); return fract(p3.xx.add(p3.yz).mul(p3.zy)); }).setLayout(L('plH22', 'vec2', [['p', 'vec2']]));
+  const vn = Fn(([p]) => { const i = floor(p), f = fract(p), u = f.mul(f).mul(f.mul(-2).add(3));
+    return mix(mix(h22(i).x, h22(i.add(vec2(1, 0))).x, u.x), mix(h22(i.add(vec2(0, 1))).x, h22(i.add(vec2(1, 1))).x, u.x), u.y); }).setLayout(L('plVn', 'float', [['p', 'vec2']]));
+  const ridge = (p) => float(1).sub(abs(vn(p).mul(2).sub(1)));
+  const shore = (z) => sin(z.div(2900).add(0.4)).mul(250).add(sin(z.div(1100).add(2)).mul(120)).add(2000);
+  // where the ground is made flat: the town's plateau, the port's apron, the gate's foot, the crawler's road
+  const flatAreas = Fn(([p]) => max(max(smoothstep(1900, 1650, length(p)), smoothstep(2600, 1900, length(p.sub(vec2(...PORT))))), smoothstep(2300, 1400, length(p.sub(vec2(G.x, G.z)))))).setLayout(L('plFlatAreas', 'float', [['p', 'vec2']]));
+  const flat = Fn(([p]) => {
+    let road = float(1e9);
+    for (let i = 0; i < ROAD.length - 1; i++) { const a = vec2(...ROAD[i]), ba = vec2(ROAD[i + 1][0] - ROAD[i][0], ROAD[i + 1][1] - ROAD[i][1]), pa = p.sub(a), h = clamp(dot(pa, ba).div(dot(ba, ba)), 0, 1); road = min(road, length(pa.sub(ba.mul(h)))).toVar(); }
+    return max(flatAreas(p), smoothstep(200, 110, road));
+  }).setLayout(L('plFlat', 'float', [['p', 'vec2']]));
+  // the shore's blocks: water ice broken off the uplands, flat-topped, steep, turned every way, up to 1 km high, their scree round them
+  const blocks = Fn(([p]) => {
+    const q = p.div(1300), i = floor(q), f = fract(q), out = float(0).toVar();
+    around((g) => {
+      const c = i.add(g), o = h22(c), hh = h22(c.add(17.3)), r = f.sub(g).sub(o.mul(0.7).add(0.15)), th = o.x.mul(6.283), cs = cos(th), sn = sin(th);
+      const rx = r.x.mul(cs).sub(r.y.mul(sn)), ry = r.x.mul(sn).add(r.y.mul(cs)), d = max(abs(rx).mul(o.y.mul(0.6).add(0.8)), abs(ry));
+      const H = select(hh.x.greaterThan(0.3), hh.y.mul(hh.y).mul(850).add(180), float(0));
+      const top = H.mul(clamp(float(0.44).sub(d).div(0.22), 0, 1).pow(1.2)).mul(rx.mul(0.8).add(ry.mul(0.4)).add(1)), apron = H.mul(0.18).mul(smoothstep(0.7, 0.42, length(r)));
+      out.assign(max(out, max(top, apron)));
+    });
+    return out;
+  }).setLayout(L('plBlocks', 'float', [['p', 'vec2']]));
+  // hills of water ice floating in the nitrogen, a few hundred metres high
+  const hills = Fn(([p]) => {
+    const q = p.div(5000), i = floor(q), f = fract(q), out = float(0).toVar();
+    around((g) => {
+      const c = i.add(g), o = h22(c.add(5.1)), hh = h22(c.add(41.7)), r = length(f.sub(g).sub(o.mul(0.6).add(0.2))).div(0.13);
+      out.assign(max(out, select(hh.x.greaterThan(0.8), hh.y.mul(350).add(180), float(0)).mul(clamp(float(1).sub(r.mul(r)), 0, 1).pow(2))));
+    });
+    return out;
+  }).setLayout(L('plHills', 'float', [['p', 'vec2']]));
+  // the convection cells, 10 to 40 km across: each a low swell, the troughs between them of every width and depth, their edges wandering;
+  // (height, how much trough, the cell's own tone)
+  const cells = Fn(([p]) => {
+    const pw = p.add(vec2(vn(p.div(9000)), vn(p.div(9000).add(7.7))).sub(0.5).mul(6000)), q = pw.div(17000), i = floor(q), f = fract(q);
+    const a = float(8).toVar(), b = float(8).toVar(), id = vec2(0).toVar();
+    around((g) => { const c = i.add(g), d = length(g.add(h22(c.add(9.3))).sub(f)).toVar(); id.assign(select(d.lessThan(a), c, id)); b.assign(min(b, max(a, d))); a.assign(min(a, d)); });
+    const edge = b.sub(a).mul(17000), wid = mix(200, 700, vn(pw.div(4500).add(3.1))), trough = exp(edge.div(wid).pow(2).negate()), depth = mix(35, 110, vn(pw.div(6000).add(1.7)));
+    return vec3(smoothstep(0, 6000, edge).mul(40).sub(trough.mul(depth)), trough, h22(id.add(4.4)).x);
+  }).setLayout(L('plCells', 'vec3', [['p', 'vec2']]));
+  // the uplands' craters: bowls with raised rims, at two sizes (the low Sun lights one wall of each and fills the other with shadow)
+  const craters = Fn(([p, sz]) => {
+    const q = p.div(sz), i = floor(q), f = fract(q), out = float(0).toVar();
+    around((g) => {
+      const c = i.add(g), o = h22(c.add(3.7)), hh = h22(c.add(23.1)), rr = hh.y.mul(0.22).add(0.1), d = length(f.sub(g).sub(o.mul(0.6).add(0.2))).div(rr), dep = rr.mul(sz).mul(0.2);
+      out.addAssign(select(hh.x.greaterThan(0.45), float(1).sub(d.mul(d)).max(0).mul(dep).negate().add(exp(d.sub(1).div(0.2).pow(2).negate()).mul(dep).mul(0.35)), float(0)));
+    });
+    return out;
+  }).setLayout(L('plCraters', 'float', [['p', 'vec2'], ['sz', 'float']]));
+  // the height at a point of the map: (height, how much trough, how much block, the cell's tone)
+  const H = Fn(([p]) => {
+    const e = p.x.sub(shore(p.y)), base = smoothstep(0, 4000, e).mul(PLAIN), k = float(1).sub(flat(p)), pm = smoothstep(3500, 5000, e);
+    const bl = float(0).toVar(), cl = vec3(0).toVar(), hl = float(0).toVar(), cr = float(0).toVar();
+    If(e.greaterThan(-400).and(e.lessThan(6800)), () => { const b0 = blocks(p).mul(smoothstep(-400, 700, e).mul(smoothstep(6800, 3800, e))); bl.assign(b0.add(ridge(p.div(340)).sub(0.5).mul(b0.min(60))).add(vn(p.div(90)).sub(0.5).mul(b0.min(16)))); }); // (broken, not cut: crags at two scales)
+    If(pm.greaterThan(0.001), () => { cl.assign(cells(p)); hl.assign(hills(p)); });
+    If(e.lessThan(1500), () => { cr.assign(craters(p, float(900)).add(craters(p, float(260)))); });
+    const up = vn(p.div(900)).sub(0.5).mul(28).add(vn(p.div(260)).sub(0.5).mul(9)).add(cr).mul(float(1).sub(pm));
+    const pits = smoothstep(0.62, 0.8, vn(p.div(130))).mul(smoothstep(0.6, 0.8, vn(p.div(4000)))).mul(float(1).sub(cl.y)).mul(-7);
+    return vec4(base.add(k.mul(up.add(bl).add(pm.mul(cl.x.add(hl).add(pits))))), cl.y.mul(pm), bl.mul(k), cl.z);
+  }).setLayout(L('plH', 'vec4', [['p', 'vec2']]));
+  // what casts the long shadows: the slope, the blocks, the hills
+  const Hc = Fn(([p]) => {
+    const e = p.x.sub(shore(p.y)), base = smoothstep(0, 4000, e).mul(PLAIN), k = float(1).sub(flatAreas(p)), pm = smoothstep(3500, 5000, e), x = float(0).toVar();
+    If(e.greaterThan(-400).and(e.lessThan(6800)), () => { x.addAssign(blocks(p).mul(smoothstep(-400, 700, e).mul(smoothstep(6800, 3800, e)))); });
+    If(pm.greaterThan(0.001), () => { x.addAssign(hills(p).mul(pm)); });
+    return base.add(k.mul(x));
+  }).setLayout(L('plHc', 'float', [['p', 'vec2']]));
+  // the Sun seen from a point (map x, z and its height): 1 in sunlight, 0 in the shadow of the shore's blocks or a hill. The Sun is a
+  // point (42″), so the edge is sharp; a march toward it, its steps growing, 13 km out (a 1 km block's shadow at 8° is 7 km long)
+  const sxz = Math.hypot(SUN[0], SUN[2]), dir = vec2(SUN[0] / sxz, SUN[2] / sxz), rise = SUN[1] / sxz;
+  const sunVis = Fn(([p, y]) => {
+    const v = float(1).toVar();
+    If(p.x.sub(shore(p.y)).greaterThan(-700), () => {
+      const t = float(0).toVar(), st = float(45).toVar();
+      Loop(11, () => { t.addAssign(st); st.mulAssign(1.5); const occ = Hc(p.add(dir.mul(t))); v.assign(min(v, clamp(y.add(t.mul(rise)).sub(occ).div(t.mul(0.004).add(3)).add(0.5), 0, 1))); });
+    });
+    return v;
+  }).setLayout(L('plSunVis', 'float', [['p', 'vec2'], ['y', 'float']]));
+  // the gate's shadow: the ray toward the Sun crosses the ring's plane; in shadow if it passes through the built ring there (the loop of
+  // it lies a hundred kilometres across the ice to the north-east, the Sun being 8° up)
+  const gateShadow = Fn(([p, y]) => {
+    const v = float(1).toVar();
+    If(p.x.greaterThan(G.x - G.half[1]), () => {
+      const lam = float(G.x).sub(p.x).div(SUN[0]), zc = p.y.add(lam.mul(SUN[2])).sub(G.z), yc = y.add(lam.mul(SUN[1])).sub(G.cy);
+      const off = abs(length(vec2(zc, yc)).sub(G.r)), soft = lam.mul(0.0004).add(4), gap = abs(atan(yc, zc).sub(Math.PI / 2)).lessThan(G.gap);
+      v.assign(select(gap, float(1), smoothstep(float(G.half[0]).sub(soft), float(G.half[0]).add(soft), off)));
+    });
+    return v;
+  }).setLayout(L('plGateShadow', 'float', [['p', 'vec2'], ['y', 'float']]));
+  return { H, Hc, sunVis, gateShadow, vn, h22, shore };
+}
+
+// ── the ground: one mesh round the camera out to 400 km, rings ever wider apart; the curve and the heights in its vertices, the light in
+// its pixels. U: the frame's uniforms (cam: the camera in the map's frame; center: the mesh's middle; sun: toward the Sun) ──
+export function ground(group, U, GR) {
+  const THREE = window.THREE, TSL = window.TSL, { vec2, vec3, float, Fn, positionGeometry, varying, normalize, dot, max, min, mix, smoothstep, clamp, length, pow, exp, reflect, abs, atan, fract, sin, screenCoordinate, interleavedGradientNoise } = TSL;
+  const rings = 290, segs = 340, pos = [0, 0, 0], idx = [];
+  for (let i = 0; i < rings; i++) { const r = 3 * Math.pow(400000 / 3, i / (rings - 1)); for (let j = 0; j < segs; j++) { const a = (j / segs) * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
+  for (let j = 0; j < segs; j++) idx.push(0, 1 + ((j + 1) % segs), 1 + j);
+  for (let i = 0; i < rings - 1; i++) for (let j = 0; j < segs; j++) { const a = 1 + i * segs + j, b = 1 + i * segs + ((j + 1) % segs), c = a + segs, d = b + segs; idx.push(a, b, c, b, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
+  const R = REGION.R, mapXZ = positionGeometry.xz.add(U.center), hv = GR.H(mapXZ).x, d = mapXZ.sub(U.cam.xz), vMap = varying(mapXZ);
+  const m = new THREE.MeshBasicNodeMaterial({ fog: false });
+  m.positionNode = vec3(positionGeometry.x, hv.sub(dot(d, d).div(2 * R)), positionGeometry.z);
+  const warm = vec3(1, 0.72, 0.42), lux = REGION.sun.lux;
+  m.colorNode = Fn(() => {
+    const p = vMap, c0 = GR.H(p), h = c0.x, toCam = vec3(U.cam.x.sub(p.x), U.cam.y.sub(h), U.cam.z.sub(p.y)), dist = length(toCam), V = toCam.div(dist);
+    const eps = clamp(dist.mul(0.0015), 1.5, 80), hx = GR.H(p.add(vec2(eps, 0))).x, hz = GR.H(p.add(vec2(0, eps))).x;
+    const N = normalize(vec3(h.sub(hx), eps, h.sub(hz))), Sd = U.sun, ndl = max(dot(N, Sd), 0);
+    const r = length(p), trough = c0.y, blk = c0.z, tone = c0.w, pm = smoothstep(3500, 5000, p.x.sub(GR.shore(p.y)));
+    const sh = min(GR.sunVis(p, h.add(0.5)), GR.gateShadow(p, h.add(1)));
+    // what it is: the uplands' reddish tholin dust over water ice; the shore's blocks of water ice, in layers; the plain's pale nitrogen
+    // ice, each cell its own tone, the troughs darker (the tholins gather there), streaks and pit fields; the ring round the dome's foot
+    // the town's leaking heat has stripped of frost
+    const upl = mix(vec3(0.27, 0.18, 0.13), vec3(0.44, 0.39, 0.35), smoothstep(0.58, 0.85, GR.vn(p.div(520))).mul(0.7)).mul(GR.vn(p.div(140)).mul(0.25).add(0.85));
+    const streak = smoothstep(0.62, 0.9, GR.vn(p.div(vec2(5200, 1900)))).mul(0.4), pits = smoothstep(0.62, 0.8, GR.vn(p.div(130))).mul(smoothstep(0.6, 0.8, GR.vn(p.div(4000)))).mul(0.6);
+    const ice = mix(mix(vec3(0.96, 0.92, 0.85), vec3(0.78, 0.73, 0.66), tone.mul(0.8).add(GR.vn(p.div(2500)).mul(0.2))), vec3(0.6, 0.5, 0.42), max(trough.mul(0.6), streak)).mul(float(1).sub(pits.mul(0.25))).mul(GR.vn(p.div(90)).mul(0.1).add(0.95));
+    const steep = smoothstep(0.25, 0.65, float(1).sub(N.y)), strata = sin(h.div(55).add(GR.vn(p.div(900)).mul(3))).mul(0.07).mul(steep).add(0.93), block = vec3(0.6, 0.55, 0.5).mul(strata).mul(GR.vn(p.div(300)).mul(0.25).add(0.85));
+    let alb = mix(mix(upl, block, smoothstep(5, 60, blk).max(steep.mul(0.8))), ice, pm.mul(float(1).sub(smoothstep(20, 120, blk))));
+    alb = alb.mul(mix(float(1), 0.45, smoothstep(1350, 1450, r).mul(smoothstep(2000, 1700, r))));
+    const town = smoothstep(1420, 1380, r); alb = mix(alb, vec3(0.08, 0.08, 0.09), town);
+    // the opposition surge: round the point opposite the Sun every grain hides its own shadow, and the frost brightens sharply there
+    const opp = exp(clamp(dot(V, Sd).negate(), -1, 1).acos().negate().div(0.05)).mul(0.6).add(1);
+    let col = alb.mul(ndl.mul(sh).mul(opp).mul(lux).add(REGION.bounce)).div(Math.PI);
+    // the Sun's glint on smooth nitrogen ice
+    col = col.add(vec3(1, 0.98, 0.95).mul(pow(max(dot(reflect(Sd.negate(), N), V), 0), 90)).mul(pm.mul(float(1).sub(trough)).mul(sh).mul(lux * 0.05)));
+    // the town's own light on its streets: the eight radial streets, the ring road, the Heart's pit
+    const a = atan(p.y, p.x), sp = fract(a.div(Math.PI / 4)), street = max(smoothstep(20, 12, min(sp, sp.oneMinus()).mul(r).mul(Math.PI / 4)).mul(smoothstep(150, 190, r)), max(smoothstep(22, 14, abs(r.sub(600))), smoothstep(16, 10, abs(r.sub(1250)))));
+    col = col.add(warm.mul(street.mul(0.5).add(0.1)).mul(town)).add(vec3(1, 0.62, 0.3).mul(exp(r.div(-110)).mul(5)));
+    return col.mul(interleavedGradientNoise(screenCoordinate).sub(0.5).mul(0.03).add(1));
+  })();
+  const g = new THREE.Mesh(geo, m); g.frustumCulled = false; g.renderOrder = -10; group.add(g);
+  return { mesh: g, geo };
+}
+
+// ── the sky: black; the haze along the horizon, blue, brightest toward the Sun; the stars; the Sun; Nix and Hydra. All round the camera ──
+export function sky(group, U) {
+  const THREE = window.THREE, TSL = window.TSL, { uniform, vec3, Fn, normalize, dot, max, pow, exp, sin, clamp, smoothstep, asin, positionWorld, cameraPosition } = TSL;
+  const hor = uniform(-0.2), m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, transparent: true, blending: THREE.AdditiveBlending });
+  m.colorNode = Fn(() => {
+    const V = normalize(positionWorld.sub(cameraPosition)), e = asin(clamp(V.y, -1, 1)).sub(hor), Sd = U.sunW;
+    const az = max(dot(normalize(V.xz.add(1e-6)), normalize(Sd.xz)), 0), fwd = pow(az, 6).mul(0.5).add(pow(az, 60).mul(2.5)).add(0.09);
+    const band = exp(max(e, 0).div(-0.045)).mul(smoothstep(-0.002, 0.004, e)), layers = sin(e.mul(170).add(sin(e.mul(41)).mul(2))).mul(0.2).add(0.8);
+    const sunGlow = exp(clamp(dot(V, Sd), -1, 1).acos().div(-0.035)).mul(0.12);
+    return vec3(0.33, 0.52, 1).mul(band.mul(layers).mul(fwd).add(sunGlow.mul(band.mul(0.5).add(0.15)))).mul(U.haze).mul(WHITE * 0.35);
+  })();
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(2.3e5, 64, 48), m); shell.frustumCulled = false; shell.renderOrder = -100; group.add(shell);
+  // the stars: as many as a camera set for the plain still catches (no air to dim them), and the Milky Way's band
+  const n = 6000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3); let s = 11; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const mw = new THREE.Vector3(0.3, 0.55, -0.78).normalize(), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    v.set(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1); if (v.lengthSq() > 1 || v.lengthSq() < 1e-4) { i--; continue; } v.normalize();
+    if (i % 3 === 0) v.addScaledVector(mw, -v.dot(mw) * (1 - 0.12 * rnd())).normalize(); // (a third of them in the band)
+    const b = WHITE * (0.03 + 0.5 * rnd() ** 7), w = rnd(); pos.set([v.x * 2.2e5, v.y * 2.2e5, v.z * 2.2e5], i * 3); col.set([b * (0.85 + 0.2 * w), b * 0.93, b * (1.12 - 0.25 * w)], i * 3);
+  }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const sm = new THREE.PointsNodeMaterial({ depthWrite: false, fog: false, transparent: true, blending: THREE.AdditiveBlending }); sm.colorNode = TSL.attribute('color', 'vec3');
+  const stars = new THREE.Points(sg, sm); stars.frustumCulled = false; stars.renderOrder = -90; group.add(stars);
+  // the Sun, the brightest stars, Nix and Hydra: points a few pixels across
+  const pts = Sprites({ R: 1e30, conserve: false, pxMin: 1.6 }), at = (b, el, d = 2.1e5) => [Math.sin(b * deg) * Math.cos(el * deg) * d, Math.sin(el * deg) * d, -Math.cos(b * deg) * Math.cos(el * deg) * d];
+  pts.add(...at(REGION.sun.bearing, REGION.sun.el), 260, [WHITE * 60, WHITE * 59, WHITE * 57]); // (a point far past white: the brightest thing there is, its bloom its only size)
+  pts.add(...at(96, 31), 1, [WHITE * 0.9, WHITE * 0.88, WHITE * 0.84]); pts.add(...at(118, 17), 1, [WHITE * 0.7, WHITE * 0.7, WHITE * 0.68]); // Nix, Hydra
+  for (let i = 0; i < 40; i++) { const b = rnd() * 360, el = Math.asin(rnd() * 2 - 1) / deg, k = WHITE * (0.4 + 0.9 * rnd() ** 3), w = rnd(); pts.add(...at(b, el), 1, [k * (0.8 + 0.3 * w), k * 0.92, k * (1.15 - 0.35 * w)]); }
+  const skyU = { time: U.time, cam: uniform(new THREE.Vector3()), pxK: U.pxK, g: uniform(0) }, sp = pts.build(skyU); sp.renderOrder = -80; group.add(sp);
+  return { hor, follow: [shell, stars, sp] };
+}
+
+// ── the haze's layers, as veils the fall passes through: each a sheet at its height, curved with the ground, lit only looking toward the
+// Sun (it scatters forward), a flash of blue as the lens goes through ──
+export function veils(group, U, GR, geo) {
+  const THREE = window.THREE, TSL = window.TSL, { uniform, vec2, vec3, float, Fn, positionGeometry, normalize, dot, max, min, abs, pow, exp, positionWorld, cameraPosition } = TSL, out = [];
+  for (const hgt of REGION.layers) {
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), H = uniform(hgt);
+    const mapXZ = positionGeometry.xz.add(U.center), d = mapXZ.sub(U.cam.xz);
+    m.positionNode = vec3(positionGeometry.x, H.sub(dot(d, d).div(2 * REGION.R)), positionGeometry.z);
+    m.colorNode = Fn(() => {
+      const V = normalize(positionWorld.sub(cameraPosition)), near = exp(abs(U.cam.y.sub(H)).div(-260)), phase = pow(max(dot(V, U.sunW), 0), 6).mul(1.5).add(0.02); // (only right at the layer, and toward the Sun: a flash, not a cloud)
+      const streak = GR.vn(mapXZ.div(vec2(9000, 2500))).mul(0.6).add(0.4), path = min(float(1).div(abs(V.y).max(0.03)), 20);
+      return vec3(0.35, 0.55, 1).mul(phase.mul(path).mul(streak).mul(near)).mul(WHITE * 0.05);
+    })();
+    const v = new THREE.Mesh(geo, m); v.frustumCulled = false; v.renderOrder = 5; group.add(v); out.push(v);
+  }
+  return out;
+}
+
+// ── the light: the Sun, a point 8° up in the south-west, 57 lux face-on, its shadows kept for where the camera ends (a box round `at`);
+// the ice's bounce into the shadows ──
+export function light(group, at) {
+  const THREE = window.THREE, sun = new THREE.DirectionalLight(0xffffff, REGION.sun.lux);
+  sun.target.position.set(at[0], at[1], at[2]); sun.position.set(at[0] + SUN[0] * 1500, at[1] + SUN[1] * 1500, at[2] + SUN[2] * 1500);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+  const c = sun.shadow.camera; c.left = c.bottom = -95; c.right = c.top = 95; c.near = 10; c.far = 3200;
+  const hemi = new THREE.HemisphereLight(0x000000, 0xfff1e0, REGION.bounce); group.add(sun, sun.target, hemi);
+  return { sun, hemi };
+}

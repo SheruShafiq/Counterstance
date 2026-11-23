@@ -652,8 +652,9 @@ const MEMORIES = [
         K.box(M, 1.9, 0.08, 0.2, K.solid('#0e1016'), sx * 3.6, 3.68, -5.9); K.box(M, 0.9, 2.1, 0.05, K.solid('#0c0d12'), sx * 3.6 + sx * -1.6, 1.05, -5.97);
       }
       for (let i = 0; i < 18; i++) { const sx = i % 2 ? 1 : -1, h = 10 + (i * 37 % 22); K.box(M, 7, h, 7, K.solid('#0d0f15'), sx * (11 + (i % 3) * 8), h / 2, -14 - Math.floor(i / 2) * 9); if (i % 3 === 0) K.box(M, 0.8, 0.5, 0.05, K.lit(i % 2 ? '#7adae6' : '#ffb65c'), sx * (11 + (i % 3) * 8) - sx * 2, h * 0.6, -10.4 - Math.floor(i / 2) * 9); } }
-      const heart = glowSprite('#ffb65c', 46, 0.5); heart.position.set(O.x, O.y + 13, O.z - 140); M.root.add(heart);
-      const core = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), K.lit('#ffe8c4')); core.position.copy(heart.position); M.root.add(core);
+      if (!window.WGPU) { // (the old map's Heart, down the street; on WebGPU the street is the real one, js/webgpu/podrow.js, the Heart behind you)
+        const heart = glowSprite('#ffb65c', 46, 0.5); heart.position.set(O.x, O.y + 13, O.z - 140); M.root.add(heart);
+        const core = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), K.lit('#ffe8c4')); core.position.copy(heart.position); M.root.add(core); }
       for (const x of [-7, 7]) { K.box(M, 0.12, 5, 0.12, K.solid('#20232c'), x, 2.5, -3); const l = glowSprite('#ffcf86', 0.5, 0.95); l.position.set(O.x + x, O.y + 5.1, O.z - 3); M.root.add(l); } // (a hard point, not a glow: the mothers' windows the only big warm shapes, C 2026-11-08)
       cutTo(new V3(O.x, O.y + 42, O.z + 30), new V3(O.x, O.y + 4, O.z - 8)); ProUI.letterbox(true);
       try { Input.lock(document.getElementById('gl')); } catch (e) { /* the mouse waits for a click */ }

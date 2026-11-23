@@ -480,7 +480,7 @@ Object.assign(Plan, {
   // Tombaugh's map (design sheet 2, one dome), shared by every place that shows the town (town, below) and by the fall onto it
   // (js/webgpu/fall.js): metres, x east, z south, the Heart's tower at the middle. The dome's section is flatter than a half ellipse (its
   // net pulls it down, its feet stand steep), so the glass is 450 m over Pod Row; its meridians run to the collar on the Heart's tower.
-  TOWN: { R: 1400, crown: 600, collar: 45, pod: [-760, -760], chapel: [0, -935], depot: [0, -285], lock: [1330, 540], dead: [1130, -470] },
+  TOWN: { R: 1400, crown: 600, collar: 45, pod: [-760, -760], chapel: [0, -935], depot: [0, -285], lock: [1330, 540], dead: [1000, -850] },
   domeY(r) { const T = this.TOWN, u = Math.min(1, r / T.R); return T.crown * Math.sqrt(Math.max(0, 1 - u * u * u)); },
   // the districts: blocks on a polar grid, off the radial streets, the ring road, the Heart's pit and a few open lots ([x, z, w, d, h,
   // turn] each), and their windows ([x, y, z]); made once
