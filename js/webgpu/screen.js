@@ -21,12 +21,14 @@ export const Screen = {
     this.U = {
       flash: uniform(0), flashCol: uniform(lin('#ffffff')), dim: uniform(0),
       impact: uniform(0), impC: uniform(V2(0.5, 0.5)), impCol: uniform(lin('#8ff4ff')), seed: uniform(0), ang: uniform(0), style: uniform(0), speckle: uniform(1),
-      aspect: uniform(1.7), res: uniform(V2(1280, 720)),
+      aspect: uniform(1.7), res: uniform(V2(1280, 720)), time: uniform(0), grain: uniform(0),
+      shock: uniform(0), shockR: uniform(0), shockC: uniform(V2(0.5, 0.5)), chroma: uniform(0), split: uniform(0), splitAng: uniform(0), splitC: uniform(V2(0.5, 0.5)), splitN: uniform(1),
+      blur: uniform(0), blurC: uniform(V2(0.5, 0.5)), streak: uniform(0), streakC: uniform(V2(0.5, 0.5)), hole: uniform(V2(0.5, 0.5)), holeR: uniform(0.12), whip: uniform(V2(1, 0)), whipA: uniform(0),
       speed: uniform(0), speedC: uniform(V2(0.5, 0.5)), gather: uniform(0), flood: uniform(0), floodCol: uniform(lin('#b0101e')), grey: uniform(0), red: uniform(0), vig: uniform(0.55),
       line: uniform(0), lineY: uniform(0.5), lineCol: uniform(lin('#ffe6b0')),
       cut: uniform(0), cutBlack: uniform(0), pol: uniform(0), cutZ: uniform(5), near: uniform(0.1), far: uniform(1200), tanV: uniform(V2(0.6, 0.35)), upV: uniform(new T.Vector3(0, 1, 0)), ink: uniform(lin('#000000')), paper: uniform(lin('#ffffff')), hue: uniform(lin('#ff8000')),
     };
-    for (const k of ['shockwave', 'zoom and whip blurs', "lights' trails at speed", 'world split', 'chromatic fringe', 'murk and grain']) W.miss('js/webgpu/screen.js ' + k, 'the screen effect not drawn yet');
+    W.miss('js/webgpu/screen.js murk', "the grade's cold shadows (Settings → Grade, 0.2 by default): left out until the user judges it on this light");
   },
 
   // each frame, after R.render has written its numbers and before the frame is drawn
@@ -34,7 +36,11 @@ export const Screen = {
     const P = R.post.uniforms, U = this.U, T = window.THREE;
     U.flash.value = P.uFlash.value; U.flashCol.value.copy(P.uFlashCol.value); U.dim.value = P.uDim.value;
     U.impact.value = P.uImpact.value; U.impC.value.copy(P.uImpactC.value); U.impCol.value.copy(P.uImpactCol.value); U.seed.value = P.uSeed.value; U.ang.value = P.uAccentAng.value; U.style.value = P.uImpStyle.value; U.speckle.value = P.uSpeckle.value;
-    U.aspect.value = P.uAspect.value; U.res.value.copy(P.uRes.value);
+    U.aspect.value = P.uAspect.value; U.res.value.copy(P.uRes.value); U.time.value = P.uTime.value; U.grain.value = P.uGrain.value;
+    U.shock.value = P.uShock.value; U.shockR.value = P.uShockR.value; U.shockC.value.copy(P.uShockC.value); U.chroma.value = P.uChroma.value;
+    U.split.value = P.uSplit.value; U.splitAng.value = P.uSplitAng.value; U.splitC.value.copy(P.uSplitC.value); U.splitN.value = P.uSplitN.value;
+    U.blur.value = P.uBlur.value; U.blurC.value.copy(P.uBlurC.value); U.streak.value = P.uStreak.value; U.streakC.value.copy(P.uStreakC.value); U.hole.value.copy(P.uHole.value); U.holeR.value = P.uHoleR.value;
+    U.whip.value.copy(P.uWhip.value); U.whipA.value = P.uWhipA.value;
     U.speed.value = P.uSpeed.value; U.speedC.value.copy(P.uSpeedC.value); U.gather.value = P.uGather.value; U.flood.value = P.uFlood.value; U.floodCol.value.copy(P.uFloodCol.value);
     U.grey.value = P.uGrey.value; U.red.value = P.uRed.value; U.vig.value = P.uVig.value; U.line.value = P.uLine.value; U.lineY.value = P.uLineY.value; U.lineCol.value.copy(P.uLineCol.value);
     U.cut.value = P.uCut.value; U.cutBlack.value = P.uCutBlack.value; U.pol.value = P.uPol.value;
@@ -61,6 +67,40 @@ export const Screen = {
     const { vec3, dot, mix, smoothstep, float } = window.TSL, U = this.U, white = Light.whiteNode();
     const l = dot(lit.rgb, vec3(0.2126, 0.7152, 0.0722)).div(white);
     return lit.rgb.mul(mix(float(1).sub(U.dim), 1, smoothstep(1.5, 4, l))).add(U.flashCol.mul(white).mul(U.flash).mul(0.7));
+  },
+
+  // The picture moved (2026-11-23, carried across from the WebGL post): read from the finished picture as a texture, at a place moved by the
+  // world split (everything one side of a cut slides along it, a seam of light on the cut) and a shockwave's ring (the picture bent outward
+  // in a band), with the chromatic fringe (red and blue apart toward the edges), the zoom blur toward a blow, the lights' trails at speed
+  // (only what is bright, smeared toward where you go, outside the hole round the hero) and a whip pan's smear. pic: a texture node
+  ldr0(pic) {
+    const TSL = window.TSL, U = this.U, { Fn, If, vec2, vec3, vec4, float, screenUV, length, normalize, exp, cos, sin, dot, smoothstep, max, abs } = TSL;
+    return Fn(() => {
+      const asp = vec2(U.aspect, 1), p = vec2(screenUV.x, screenUV.y.oneMinus()).toVar(), seam = float(0).toVar(); // (p: up the screen, as the game's points are)
+      const at = (q) => pic.sample(vec2(q.x, q.y.oneMinus())).rgb;
+      If(U.split.greaterThan(0), () => {
+        for (let i = 0; i < 3; i++) If(float(i).lessThan(U.splitN), () => {
+          const ang = U.splitAng.add(i * 0.5).sub(U.splitN.sub(1).mul(0.25)), dir = vec2(cos(ang), sin(ang)), nrm = vec2(dir.y.negate(), dir.x);
+          const c = U.splitC.add(vec2(0, float(i).sub(U.splitN.sub(1).mul(0.5)).mul(0.12))), side = dot(p.sub(c).mul(asp), nrm).toVar();
+          If(side.greaterThan(0), () => { p.subAssign(dir.mul(U.split.mul(0.06)).div(asp)); });
+          seam.addAssign(smoothstep(0, U.split.mul(0.01).add(0.004), abs(side)).oneMinus().mul(U.split));
+        });
+      });
+      If(U.shock.greaterThan(0), () => {
+        const d = p.sub(U.shockC).mul(asp), z = length(d).sub(U.shockR).div(0.035);
+        p.subAssign(normalize(d.add(1e-5)).div(asp).mul(exp(z.mul(z).negate())).mul(U.shock).mul(0.03));
+      });
+      const col = vec3(0).toVar();
+      If(U.chroma.greaterThan(0), () => { const o = p.sub(0.5).mul(U.chroma.mul(0.012)); col.assign(vec3(at(p.add(o)).r, at(p).g, at(p.sub(o)).b)); }).Else(() => { col.assign(at(p)); });
+      If(U.blur.greaterThan(0), () => { const acc = col.toVar(); for (let i = 1; i < 10; i++) acc.addAssign(at(p.add(U.blurC.sub(p).mul(U.blur.mul(0.016 * i))))); col.assign(acc.div(10)); });
+      If(U.streak.greaterThan(0), () => {
+        const acc = vec3(0).toVar(); for (let i = 1; i < 9; i++) acc.addAssign(max(at(p.add(U.streakC.sub(p).mul(U.streak.mul(0.14 * i / 8)))).sub(0.5), 0));
+        col.addAssign(acc.mul(smoothstep(U.holeR, U.holeR.mul(1.7), length(p.sub(U.hole).mul(asp))).mul(0.24)));
+      });
+      If(U.blur.lessThanEqual(0).and(U.whipA.greaterThan(0)), () => { const acc = col.toVar(), off = U.whip.mul(U.whipA.mul(0.05)); for (let i = 1; i < 10; i++) acc.addAssign(at(p.add(off.mul(i / 10 - 0.5)))); col.assign(acc.div(10)); });
+      col.addAssign(vec3(1, 0.94, 0.82).mul(seam.mul(1.5)));
+      return vec4(col, 1);
+    })();
   },
 
   // on the finished picture (linear, 0 to 1, before sRGB)
@@ -103,6 +143,8 @@ export const Screen = {
       // a line of light across the whole frame (the Kagura strike): a core a couple of pixels thick and its glow
       const dy = abs(p.y.sub(U.lineY)).mul(U.res.y);
       c.assign(c.add(U.lineCol.mul(exp(dy.mul(dy).div(-2)).mul(1.6).add(exp(dy.div(-14)).mul(0.35))).mul(U.line)));
+      // film grain, in the dark only (Settings → Grain, off by default)
+      c.addAssign(h2(p.mul(U.res).add(fract(U.time.mul(13)).mul(97))).sub(0.5).mul(U.grain).mul(smoothstep(0, 0.5, lum(c)).oneMinus()));
       If(U.cut.greaterThan(0.5), () => {
         // ── the Cut-in's cards ──
         const d = toward(U.impC), r = length(d);

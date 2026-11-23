@@ -108,7 +108,7 @@ export const WGPU = {
       return vec4(mix(x.mul(top.div(peak)), vec3(top), smoothstep(2, 14, peak).mul(0.65)), 1);
     });
     pipe.outputColorTransform = false;
-    pipe.outputNode = renderOutput(Screen.ldr(tone(lit.add(glow)), this.sceneDepth), T.NoToneMapping, T.SRGBColorSpace); // (the ink frames, the Cut-in, speed lines, the hurt's red...)
+    pipe.outputNode = renderOutput(Screen.ldr(Screen.ldr0(TSL.convertToTexture(tone(lit.add(glow)))), this.sceneDepth), T.NoToneMapping, T.SRGBColorSpace); // (the ink frames, the Cut-in, speed lines, the hurt's red...)
     this.pipe = pipe; this.glow = glow; this.scenePass = scene;
     Effects.setup(R); // (the fight's effects, drawn new: js/webgpu/fx.js; its lights go in now, before any place is built)
     // R.bloom as the game uses it (strength, radius, threshold, enabled): the node's uniforms underneath. The threshold the game sets is
