@@ -2211,15 +2211,16 @@ class HeroFigure extends Figure {
     if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= (this.torsoRows.sheetBase ? .32 : .26)), () => push, 1, 8));
     else P.push({ k: 'torso', l: loft(10, 32, cloth), v0: -0.16, v1: 0.2, off: push, dip, dipW: (v) => sstep(-0.02, 0.17, v) });
     P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.165, 0.175, 0.21, 0.22], offAt: (v) => v < 0.17 || v > 0.215 ? push : push + 0.006, dip, dipW: () => 1 });
-    // the wrap top (the concepts' kimono-like top, sleeveless): the suit's torso a cloth's thickness out, from under the sash to the base of the
-    // neck, its front crossed in a V, left over right, down to the sternum (the skin's angle: π/2 his front)
-    if (this.skin) { const vOpen = (th) => 0.62 + 1.25 * Math.abs(wrapAngle(th - Math.PI / 2)); // (narrow and deep, as the concepts': wider, his chest's lines showed through)
-      this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 0 && v >= 0.12 && v <= 0.9 && v <= vOpen(th), () => 0.011, 1, 4)); } // (to 0.9: the neck and the tops of the shoulders bare, as the sheets; higher, its edge stood off the shoulders as a plate)
+    // the wrap (the user's close-up sheet and the Meshy model, 2026-11-23: a kesa, his right chest bare, the suit's lines on it): the suit's
+    // torso a cloth's thickness out, from under the rope up to a slant that rises across his chest and back to his left armpit (the skin's
+    // angle: 0 his right, π his left, −π/2 his front; till now a top over both pecs, a narrow V down the middle, the strap over the wrong shoulder)
+    if (this.skin) { const edge = (th) => Math.min(0.9, 0.65 - 0.35 * Math.cos(th));
+      this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 0 && v >= 0.12 && v <= edge(th), () => 0.011, 1, 4)); }
     for (const sh of this.shells) this.dress.add(sh.mesh);
-    // the strap across his chest and back: over the left shoulder to the right hip (a band: update, p.k 'band'), a buckle on the chest
+    // the sash over its edge, a hand wide: from his right hip up across his chest, over his left shoulder between the neck and the deltoid,
+    // and down his back (a band: update, p.k 'band'; xsec's angle: 0 his right, π/2 his front, π his left), the buckle on the shoulder's front
     const mClip = this.mClip = T('#3b3e46', { gloss: 2.4, rimK: 1.4 });
-    for (const sd of [1, -1]) P.push({ k: 'band', l: loft(25, 8, cloth), n: 24, open: true, w: 0.018, off: 0.009, path: (u) => { const a = u * Math.PI; return [Math.min(0.9, 0.63 + 1.25 * a), -Math.PI / 2 + sd * a]; } }); // the lapels: along the V's edges and round the back of the neck (the cloth's own grid made the edge a staircase)
-    P.push({ k: 'band', l: loft(49, 8, wrap), n: 48, w: 0.026, off: 0.03, v: (th) => Math.min(1.0, 0.6 + 0.42 * Math.cos(th)), buckle: mesh(new THREE.BoxGeometry(0.05, 0.04, 0.008), mClip), buckleTh: -Math.PI / 2 + 0.75 });
+    P.push({ k: 'band', l: loft(49, 8, wrap), n: 48, w: 0.05, off: 0.016, v: (th) => 0.655 - 0.415 * Math.cos(th), buckle: mesh(new THREE.BoxGeometry(0.055, 0.04, 0.008), mClip), buckleTh: Math.PI - 0.55 });
     // the cut down the leg (u 0 the hip, 0.5 the knee): full from the seat, widest over the knee, then gathered into the cuff
     const cut = (u) => u < 0.1 ? lerp(0.106, 0.14, sstep(-0.04, 0.1, u)) : u < 0.5 ? lerp(0.14, 0.168, sstep(0.1, 0.48, u)) : lerp(0.168, 0.07, sstep(0.52, 0.6, u));
     const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde), plate = this.plateMat(T), joint = T('#3a3d45', { gloss: 0.9, rimK: 1.2, keep: 0.16 });
@@ -2543,7 +2544,7 @@ class HeroFigure extends Figure {
           p.l.ring(i, C, X, Tn, Z, (th) => { const q = xsec(v, th, off * Math.max(0.05, 1 - Math.pow(Math.abs(th - Math.PI * 1.5) / hw, 2))); _LV[0] = q[0]; _LV[1] = (i === R - 1 ? -0.03 * Math.cos((th - Math.PI * 1.5) / hw * Math.PI / 2) : 0); _LV[2] = q[1]; return _LV; }, Math.PI * 1.5 - hw, Math.PI * 1.5 + hw);
         }
         p.l.commit();
-      } else if (p.k === 'band') { // (look B) a band round the torso on a slant, v(θ), or along an open path(u) → [v, θ] (xsec's angle: −π/2 his front, 0 his left, π/2 his back): the points on
+      } else if (p.k === 'band') { // (look B) a band round the torso on a slant, v(θ), or along an open path(u) → [v, θ] (xsec's angle: 0 his right, π/2 his front, π his left, −π/2 his back: measured 2026-11-23): the points on
         // the torso's surface, a flat strap through them, and a buckle where buckleTh puts it
         const N = p.n, pts = p.pts || (p.pts = Array.from({ length: N + 1 }, () => new V3())), nr = p.nr || (p.nr = Array.from({ length: N + 1 }, () => new V3()));
         for (let i = 0; i <= N; i++) { let th, v; if (p.path) [v, th] = p.path(i / N); else { th = (i % N) / N * TAU; v = p.v(th); } torsoFrame(v); const q = xsec(v, th, p.off); pts[i].copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); nr[i].subVectors(pts[i], C).normalize(); }
