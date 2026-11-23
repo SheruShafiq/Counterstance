@@ -190,7 +190,8 @@ const EPOLE = new V3(0, Math.cos(23.4393 * d2r), Math.sin(23.4393 * d2r)); // ec
 const earthMaps = { day: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })), night: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })) };
 for (const t of Object.values(earthMaps)) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
 { const g = earthMaps.day.image.getContext('2d'); g.fillStyle = 'rgb(9,30,60)'; g.fillRect(0, 0, 2048, 1024); earthMaps.day.needsUpdate = true; } // the ocean until the first map lands: a blue world, never a black hole
-for (const [k, f] of [['day', 'img/earth-day.jpg'], ['night', 'img/earth-night.jpg']]) { const im = new Image(); im.onload = () => { const t = earthMaps[k], c = t.image; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); t.dispose(); t.needsUpdate = true; initTex(t); }; im.src = (window.CS_ASSETS && window.CS_ASSETS[f]) || f; } // (until it lands, the blue world above; the standalone page carries both inside, tools/build.mjs)
+let earthIn = 0; // (the maps landed: the loading screen waits for them, so their upload isn't a hitch in the opening)
+for (const [k, f] of [['day', 'img/earth-day.jpg'], ['night', 'img/earth-night.jpg']]) { const im = new Image(); im.onerror = () => { earthIn++; }; im.onload = () => { earthIn++; const t = earthMaps[k], c = t.image; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); t.dispose(); t.needsUpdate = true; initTex(t); }; im.src = (window.CS_ASSETS && window.CS_ASSETS[f]) || f; } // (until it lands, the blue world above; the standalone page carries both inside, tools/build.mjs)
 try { indexedDB.deleteDatabase('cs-title'); } catch (e) { /* storage blocked: nothing kept to clear */ } // (the painted maps' cache, unused since)
 E.m.material = GPU ? TG.earth(earthMaps.day, earthMaps.night) : new THREE.ShaderMaterial({ uniforms: { day: { value: earthMaps.day }, night: { value: earthMaps.night }, sun: { value: new V3(1, 0, 0) }, lights: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vW = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
@@ -506,6 +507,40 @@ const Snd = (() => {
 
 // ═══ the camera ═══
 const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot', 'tgt', 'wr', 'cut', 'skip'].map((k) => [k, root.getElementById(k)]));
+
+// ── the loading screen (WebGPU; the user on their Mac, 2026-11-23: "alot of freeze frames for a good 10 seconds before the animations stabilised
+// ... could have been worked away behind a loading screen"). Before the opening's first frame, on black under the logo, a quiet line fills:
+// the maps (Pluto's painted, Earth's two photographs) land and are uploaded; every pipeline the title draws with is made (warmStep, a few a
+// frame); then the game's shader burn runs to its end (js/gfx.js Gfx.burn, fast: nothing to keep moving meanwhile), unless Settings → Prepare
+// shaders at launch is off. Then the opening fades in and waits on its key, as before. The burn's own start, 1.5 s after the title (Gfx.launch),
+// is this screen's job here. Under WebGL the title is as it was.
+let loading = GPU, burnK = 0, burnState = 0; const loadT0 = performance.now();
+const loadEl = GPU ? (() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:50%;bottom:12%;transform:translateX(-50%);width:200px;transition:opacity 0.6s';
+  d.innerHTML = '<div style="font:400 10px/1 JetBrains Mono,monospace;letter-spacing:0.12em;color:var(--t4);text-align:center;margin-bottom:12px">preparing</div><div style="height:1px;background:rgba(242,241,236,0.12)"><div style="height:1px;width:0;background:var(--t3);transition:width 0.3s linear"></div></div>';
+  root.getElementById('ui').appendChild(d); return d; })() : null;
+if (GPU) { canvas.style.opacity = 0; canvas.style.transition = 'opacity 1.4s ease-out'; ui.press.style.visibility = 'hidden'; if (typeof Gfx !== 'undefined') Gfx.launch = () => {}; }
+function startBurn() {
+  const want = typeof Gfx !== 'undefined' && Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
+  // (done when the GPUs are: the burn's last frame submits ~50 new pipelines and resolves at once; they compiled in the GPU process after it, a
+  // 3-4 s freeze on the opening's first frame, measured 2026-11-23. Both renderers' queues drained first, behind this screen)
+  const settle = async () => { for (const r of [window.WGPU && WGPU.r, renderer]) { const d = r && r.backend && r.backend.device; if (d && d.queue) await d.queue.onSubmittedWorkDone(); } };
+  const done = () => { burnK = 1; settle().catch(() => {}).finally(() => { burnState = 2; }); };
+  if (!want) { done(); return; }
+  const go = () => { if (!loading) return; if (typeof Game === 'undefined' || Game.state !== 'title') { if (performance.now() - loadT0 > 20000) done(); else setTimeout(go, 100); return; }
+    Gfx.burn({ fast: true, progress: (k) => { burnK = k; } }).catch((e) => console.error('shader burn', e)).finally(done); };
+  go();
+}
+function loadStep() {
+  for (const l of labels) l.d.style.opacity = 0; headLab.style.opacity = 0; // (the planets' labels wait for the first frame to place them)
+  const assets = (plutoDone && earthIn >= 2) || performance.now() - loadT0 > 12000;
+  if (assets && warmQ !== false) { if (warmQ === null) { initTex(plutoTex); initTex(earthMaps.day); initTex(earthMaps.night); } warmStep(); }
+  if (warmQ === false && burnState === 0) { burnState = 1; startBurn(); }
+  const wk = warmQ === false ? 1 : warmN ? 1 - warmQ.length / warmN : 0, k = 0.05 * (assets ? 1 : 0) + 0.15 * wk + 0.8 * burnK;
+  loadEl.lastChild.firstChild.style.width = Math.round(200 * k) + 'px';
+  if (warmQ === false && burnState === 2) endLoad();
+}
+function endLoad() { if (!loading) return; loading = false; burnState = 2; canvas.style.opacity = 1; loadEl.style.opacity = 0; ui.press.style.visibility = '';
+  if (window.WGPU) WGPU.titleLoad = { ms: Math.round(performance.now() - loadT0) }; } // (how long it held: WGPU.titleLoad)
 ui.logo.dataset.v = Q.get('logo') || '1';
 // one prompt (2026-10-07: "Why are there two press any keys now...?"): a browser starts sound only on a key, so the title waits on black
 // with the logo and PRESS ANY KEY; that key starts the sound and the opening, which then runs on by itself to Pluto (any key skips ahead)
@@ -655,17 +690,18 @@ let last = performance.now();
 // on the user's Mac the whole browser froze (2026-11-23). First the post chain alone (nothing in the scene shown), then each scene's objects,
 // one material a frame, culling off, the rest hidden; Pluto's scene first, as before. Real draws, never three's compileAsync (it drew the
 // club black on the Mac, 2026-11-22).
-let warmQ = GPU ? null : false; const WARM_PER = 1;
+let warmQ = GPU ? null : false, warmN = 0; const WARM_PER = 1;
 function warmStep() {
   if (warmQ === null) {
-    warmQ = []; canvas.style.visibility = 'hidden';
+    warmQ = [];
     for (const [sc, c] of [[scene2, cam2], [scene, cam]]) {
       const all = [], mats = new Map(); sc.traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.material) { all.push(o); if (!mats.has(o.material)) mats.set(o.material, []); mats.get(o.material).push(o); } });
       const groups = [...mats.values()]; if (sc === scene2) warmQ.push({ sc, c, all, on: new Set() });
       for (let i = 0; i < groups.length; i += WARM_PER) warmQ.push({ sc, c, all, on: new Set(groups.slice(i, i + WARM_PER).flat()) });
     }
+    warmN = warmQ.length;
   }
-  const w = warmQ.shift(); if (!w) { warmQ = false; canvas.style.visibility = ''; return false; }
+  const w = warmQ.shift(); if (!w) { warmQ = false; return false; }
   const keep = w.all.map((o) => [o, o.visible, o.frustumCulled]); for (const o of w.all) { o.visible = w.on.has(o); o.frustumCulled = false; }
   try { rp.scene = w.sc; rp.camera = w.c; composer.render(); } finally { for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } rp.scene = scene; rp.camera = cam; }
   return true;
@@ -674,7 +710,7 @@ const rateTxt = (r) => r < 1 / 31557600 * 1.5 ? 'real time' : r < 1 / 525960 ? `
 function frame(now) {
   if (!shown || devHold) { running = false; return; }
   if (GPU && !TG.ready()) { last = now; requestAnimationFrame(frame); return; } // (WebGPU starts asynchronously: the title waits on it, its clock still)
-  if (GPU && warmQ !== false && warmStep()) { last = now; requestAnimationFrame(frame); return; } // (its pipelines made a few a frame first: warmStep)
+  if (GPU && loading) { loadStep(); last = now; requestAnimationFrame(frame); return; } // (its pipelines made a few a frame first: warmStep)
   const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
   if (dive) { diveFrame(dt); composer.render(); Snd.update(dt); requestAnimationFrame(frame); return; }
   let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : flight ? flight.visT : 0) - vis) * Math.min(1, dt * 4); // orbits, trails and labels fade with the distance to Pluto
@@ -809,7 +845,8 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     function select(i) { if (!rows.length) return; sel = (i + rows.length) % rows.length; root.querySelectorAll('#rows .row').forEach((el, j) => { el.classList.toggle('on', j === sel); el.firstChild.textContent = j === sel ? '›' : ' '; }); }
     function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select();
       if (r.id === 'm-story' && state === 'menu' && !dive && typeof Descent !== 'undefined' && Descent.on() && !(typeof Net !== 'undefined' && Net.connected)) { startDive(() => r.b.click()); return; } r.b.click(); }
-    function fromGame(how) { if (state !== 'boot') return; boot(); Menu.unsplash(how); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (how || Settings.get('skipIntro') || (AGENT && !agentWants('intro'))) skip(true, how); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
+    function fromGame(how) { if (state !== 'boot') return; if (loading) endLoad(); // (a route or an agent straight to the menu doesn't wait for it)
+      boot(); Menu.unsplash(how); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (how || Settings.get('skipIntro') || (AGENT && !agentWants('intro'))) skip(true, how); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
     // a shortcut (Cmd+Shift+4 for a screenshot, Cmd+Tab) isn't "any key": it skipped the intro (2026-10-14, the user: "the game registers the
     // shortcut inputs as two inputs hence skips the intro before I can capture")
     let mods = false; const modsOf = (e) => { mods = e.metaKey || e.ctrlKey || e.altKey; };
@@ -819,7 +856,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       if (code === 'KeyB' && ROUND_OK) { setBloom(!roundBloom.enabled); console.log('title bloom:', roundBloom.enabled ? 'round' : 'old (UnrealBloomPass)'); bloomLab.textContent = 'bloom: ' + (roundBloom.enabled ? 'round' : 'old') + ' · B'; return true; } // (localhost: compare the blooms)
       if (mods || /^(Meta|Shift|Control|Alt|OS|CapsLock)/.test(code)) return false; // (false: not ours, so the browser keeps Cmd+R and the rest)
       const arrow = code.startsWith('Arrow') || /^pad:1[2-5]$/.test(code);
-      if (state === 'boot') { if (!arrow) fromGame(); return true; }
+      if (state === 'boot') { if (!arrow && !loading) fromGame(); return true; } // (not while it loads: the opening starts once it's ready)
       if (state === 'pull' || state === 'wide' || state === 'fly') { if (!arrow) skip(); return true; }
       if (code === 'KeyM') { Snd.mute(); return true; }
       if (code === 'ArrowUp' || code === 'pad:12') { select(sel - 1); Snd.tick(1400, 0.4); return true; }
