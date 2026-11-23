@@ -143,8 +143,13 @@ export const WGPU = {
     // (but a figure's do show: the hero not in play is kept built and hidden for a switch, and its draws, drawn first at the switch, were a
     // 65 ms hitch on switching to Clyde in the yard, 2026-11-23; a figure's parts are the ones with the figure material, js/webgpu/figure.js)
     R.scene.traverse((o) => { if (!o.isMesh || !o.material || !o.material.kind) return; for (let p = o.parent; p && p !== R.scene; p = p.parent) if (!p.visible) { p.visible = true; undo.push(() => (p.visible = false)); } });
+    // (and a figure's parts drawn a second time mirrored: a pipeline is its winding's, and a part drawn mirrored in play, as Clyde's cloth was
+    // at a switch, needed its own)
+    const figs = []; R.scene.traverse((o) => { if (o.isMesh && o.material && o.material.kind) figs.push(o); });
     const fx = Effects.warmOn();
-    try { if (inFrame) this.pipe.render(); else R.render(); } finally { for (const u of undo.reverse()) u(); Effects.warmOff(fx); }
+    try { if (inFrame) this.pipe.render(); else R.render();
+      for (const o of figs) o.scale.x *= -1; try { if (inFrame) this.pipe.render(); else R.render(); } finally { for (const o of figs) o.scale.x *= -1; }
+    } finally { for (const u of undo.reverse()) u(); Effects.warmOff(fx); }
     return this.pipelines(R) - n0;
   },
   // the burn's way (2026-11-23): a stage's materials a few at a time, a frame each, the rest of the scene hidden, so no frame waits on more
@@ -165,7 +170,9 @@ export const WGPU = {
         // (the scene pass alone, into its own target so the pipelines are the frame's; then wait for the GPU to finish compiling before the
         // next batch: queued back to back, its compiling still held the browser)
         const r = R.renderer, rt = this.scenePass && this.scenePass.renderTarget;
-        try { if (rt) { const was = r.getRenderTarget(); r.setRenderTarget(rt); r.render(R.scene, R.camera); r.setRenderTarget(was); } else R.render(); } finally { if (fx) Effects.warmOff(fx); }
+        const draw = () => { if (rt) { const was = r.getRenderTarget(); r.setRenderTarget(rt); r.render(R.scene, R.camera); r.setRenderTarget(was); } else R.render(); };
+        const figs = mats.slice(i, i + per).filter((m) => m.kind).flatMap((m) => byMat.get(m)).filter((o) => o.isMesh); // (a figure's parts mirrored too, as warm())
+        try { draw(); if (figs.length) { for (const o of figs) o.scale.x *= -1; try { draw(); } finally { for (const o of figs) o.scale.x *= -1; } } } finally { if (fx) Effects.warmOff(fx); }
         const dev = r.backend && r.backend.device; if (dev) await dev.queue.onSubmittedWorkDone();
         if (breath) await new Promise((res) => setTimeout(res, breath)); if (onStep) onStep(Math.min(1, (i + per) / mats.length)); // (a breath between batches, so the title draws a few frames: with six a batch and none, its solar system stalled up to 2.8 s, 2026-11-23)
         for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } for (const g of shown) g.visible = false;
