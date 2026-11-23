@@ -7,6 +7,9 @@
 // with the roaring lead, and a way out. 124 BPM and E, devil 1's grid, so the room's dancers keep their beat. No choir: it first sings
 // at 00:17 (FB-794).
 //
+// Sketch 2 (the user, 2026-11-23: "I love the drums section and the drop is pretty awesome ... Could do with a bit more drums and that heavy
+// club base"): the club kit's kick and clap over the synth ones, a rimshot groove and tom fills, and a pure sub pumping under it all.
+//
 //   node dev/music/club-mix.mjs        dev/music/out/club-mix.mp3 and its stems (a sketch, to be heard alone first)
 'use strict';
 import path from 'node:path';
@@ -30,9 +33,12 @@ const END = 72;
 const sec = (b) => SECTIONS.find(([, a, n]) => b >= a && b < a + n);
 
 const S = Score({ bpm: 124, tracks: {
-  dr: { ...T.dr(), gain: -3, stem: 'drums' },                                                   // the synth kick and claps (the pump keys off it)
+  dr: { ...T.dr(), gain: -1, stem: 'drums' },                                                   // the synth kick and claps (the pump keys off it)
   kit: { ch: 4, sfz: 'dirt-samples/kits/club.sfz', vol: 127, gain: 6, pan: 64, rev: 12, stem: 'drums' }, // the club kit: hats, open hats, snare rolls, crash
-  bass: { ...T.bass(), gain: -4, stem: 'bass', duck: { by: 'dr', db: 9 } },                      // the reese, pumping round the kick
+  bass: { ...T.bass(), gain: -2, stem: 'bass', duck: { by: 'dr', db: 9 } },                      // the reese, pumping round the kick
+  // the club's own bass (sketch 2, the user: "that heavy club base, you know that certain base that's produced inside a club"): a pure
+  // sub on the root, 40-60 Hz, swelling between the kicks (ducked hard by them): the low end a club's system moves the room with
+  sub: { fx: true, vol: 118, gain: 6, pan: 64, rev: 0, stem: 'bass', eq: [['lp', 110]], duck: { by: 'dr', db: 16 } },
   off: { fx: true, vol: 110, gain: -4, pan: 64, rev: 4, stem: 'bass', eq: [['lp', 2200]], duck: { by: 'dr', db: 6 } }, // the offbeat bass
   stab: { fx: true, vol: 106, gain: 4, pan: 64, rev: 45, stem: 'stabs', eq: [['hp', 220]], width: 0.9, duck: { by: 'dr', db: 6 } }, // the saw stabs
   pad: { ...T.sfz('CelloEnsSusVib.sfz', { gain: 1, rev: 90, ch: 7, eq: [['lp', 1400]] }), stem: 'stabs' },               // the break's swell
@@ -46,13 +52,16 @@ for (let b = 0; b < END; b++) {
   const drop = name === 'drop' || name === 'drop2', build = name.startsWith('build'), big = name === 'drop2';
   // ── the kick: four on the floor, everywhere but the break (and the beat of silence before each drop)
   const kick = name !== 'break' && !(build && k === n - 1);
-  if (kick) for (let x = 0; x < 4; x++) S.fx('dr', 'kick', A + x, { v: drop ? 1 : 0.8 });
+  if (kick) for (let x = 0; x < 4; x++) { S.fx('dr', 'kick', A + x, { v: drop ? 1 : 0.85 }); if (name !== 'intro' || k >= 4) S.note('kit', A + x, 0.3, 36, drop ? 118 : 96, false); } // (the club kit's kick over the sub kick: its punch)
   if (build && k === n - 1) { S.fx('dr', 'kick', A, { v: 1 }); S.fx('dr', 'kick', A + 1, { v: 1 }); }
   // ── the top: closed hats on the sixteenths, open hats on the offbeat, claps on two and four
   const hats = name !== 'break' && !(name === 'intro' && k < 2);
   if (hats) for (let s = 0; s < 16; s++) if (s % 2 || drop) S.note('kit', A + s * 0.25, 0.2, 42, drop ? (s % 4 === 2 ? 96 : 70) : 62, false);
   if ((drop || name === 'outro' || (name === 'intro' && k >= 4) || build) && !(build && k === n - 1)) for (let x = 0; x < 4; x++) S.note('kit', A + x + 0.5, 0.45, 46, drop ? 104 : 84, false);
-  if (drop || build || name === 'outro') for (const x of [1, 3]) S.fx('dr', 'clap', A + x, { v: drop ? 0.85 : 0.6 });
+  if (drop || build || name === 'outro') for (const x of [1, 3]) { S.fx('dr', 'clap', A + x, { v: drop ? 0.85 : 0.6 }); if (!(build && k === n - 1)) S.note('kit', A + x, 0.3, 39, drop ? 112 : 88, false); }
+  // the groove's percussion: a rimshot pattern pushing against the kick, and in the drops a tom fill into each eight bars
+  if ((drop || name === 'outro' || (build && k < n - 1) || (name === 'intro' && k >= 4))) for (const x of [0.75, 1.5, 2.25, 3.5]) S.note('kit', A + x, 0.15, 37, drop ? 100 : 76, false);
+  if (drop && k % 8 === 7) [[3, 48], [3.25, 48], [3.5, 45], [3.75, 41]].forEach(([x, m]) => S.note('kit', A + x, 0.25, m, 112, false));
   // the crash on each drop's first beat and every eight bars inside it
   if (drop && k % 8 === 0) { S.note('kit', A, 3.5, 49, 120, false); }
   // ── the builds: a snare roll from quarters to sixteenths, louder as it goes, a riser into the drop, the hook opening
@@ -65,6 +74,7 @@ for (let b = 0; b < END; b++) {
   if (name !== 'break' && !(build && k === n - 1)) {
     if (drop || name === 'outro') S.fx('bass', 'reese', A, { m: ch.root - 12, dur: 3.9, v: drop ? 0.95 : 0.6 }); // (the reese is the drops': before them only the offbeat bass)
     if (name !== 'intro' || k >= 4) for (let x = 0; x < 4; x++) S.fx('off', 'pulse', A + x + 0.5, { m: ch.root, dur: 0.28, v: drop ? 0.85 : 0.5 });
+    if (drop || name === 'outro' || (build && k >= 4)) for (const x of [0, 2]) S.fx('sub', 'sub808', A + x, { m: ch.root - 12 + (ch.root - 12 < 30 ? 12 : 0), dur: 1.95, v: drop ? 1 : 0.7 }); // (the sub: on the root, 36-46 Hz)
   }
   // ── the stabs: the chord in a pushing rhythm, in the drops (quieter, filtered, in the second build)
   if (drop || (name === 'build2' && k >= 4) || (name === 'outro' && k < 4)) {
