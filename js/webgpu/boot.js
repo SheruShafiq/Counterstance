@@ -219,6 +219,18 @@ export async function start() {
   const own = (arr) => { const C = arr && ArrayBuffer.isView(arr) && globalThis[arr.constructor.name]; return C && !(arr instanceof C) ? new C(arr) : arr; };
   THREE.BufferAttribute = class extends T.BufferAttribute { constructor(array, ...rest) { super(own(array), ...rest); } };
   THREE.InstancedBufferAttribute = class extends T.InstancedBufferAttribute { constructor(array, ...rest) { super(own(array), ...rest); } };
+  // WebGPU reads 8- and 16-bit vertex data only in twos and fours (no single byte, no three): such an attribute given to a geometry is
+  // carried as floats, its normalisation worked in (2026-11-23: the cast's one-byte finish, aFinish, broke every body that has it). An
+  // index is never one (setIndex, not setAttribute)
+  const SMALL = [Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array], setAttr = T.BufferGeometry.prototype.setAttribute;
+  T.BufferGeometry.prototype.setAttribute = function (name, a) {
+    if (a && a.isBufferAttribute && !a.isInterleavedBufferAttribute && (a.itemSize === 1 || a.itemSize === 3) && SMALL.some((C) => a.array instanceof C)) {
+      const max = a.array instanceof Int8Array ? 127 : a.array instanceof Int16Array ? 32767 : a.array instanceof Uint16Array ? 65535 : 255, k = a.normalized ? 1 / max : 1;
+      const f = new (a.isInstancedBufferAttribute ? T.InstancedBufferAttribute : T.BufferAttribute)(Float32Array.from(a.array, (v) => Math.max(v * k, -1)), a.itemSize, false, ...(a.isInstancedBufferAttribute ? [a.meshPerAttribute] : []));
+      f.name = a.name; f.usage = a.usage; a = f;
+    }
+    return setAttr.call(this, name, a);
+  };
   // An unlit material of the old game (a blade and its glowing edge, a scarf, a lit door's edges, a glint, a sprite) was given its colour as
   // the camera shows it, 1 being white, past 1 for a glow. In the light system's units (js/webgpu/light.js) that is a surface giving off
   // that many of the camera's whites, so its colour is scaled by the camera's white. (2026-11-22: a blade's streak glow and its parry
