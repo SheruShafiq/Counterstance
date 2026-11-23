@@ -35,6 +35,13 @@ function merger() {
   return { add(b, x, y, z) { const o = p.length / 3; for (let i = 0; i < b.p.length; i += 3) { p.push(b.p[i] + x, b.p[i + 1] + y, b.p[i + 2] + z); n.push(b.n[i], b.n[i + 1], b.n[i + 2]); } for (const i of b.idx) idx.push(i + o); },
     mesh(THREE, mat) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m; }, get count() { return p.length; } };
 }
+// boxes merged into one geometry: a module (a railing's run, a stair's flight) to place many times. Each [cx, cy, cz, sx, sy, sz, rx]
+function boxes(THREE, list) {
+  const p = [], n = [], idx = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (const [cx, cy, cz, sx, sy, sz, rx = 0] of list) { const g = new THREE.BoxGeometry(sx, sy, sz); g.applyMatrix4(m.compose(new THREE.Vector3(cx, cy, cz), q.setFromEuler(e.set(rx, 0, 0)), new THREE.Vector3(1, 1, 1)));
+    const o = p.length / 3; p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); for (const i of g.index.array) idx.push(i + o); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx); return g;
+}
 // many copies of one small thing, each placed, turned and sized
 function instances(THREE, geo, mat, list, shadow = false) {
   if (!list.length) return null; const im = new THREE.InstancedMesh(geo, mat, list.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), V = THREE.Vector3;
@@ -70,9 +77,9 @@ export const PodRow = {
     const carbon = surf('metal', '#1d1c1f', 0.55, 0.3), steel = surf('metal', '#3a3c40', 0.45, 0.7);
     const lag = (() => { const m = Surface.make('metal', '#b9bfc2', 0.5, 0.35), r = fract(positionGeometry.y.div(1.2)); m.colorNode = m.colorNode.mul(smoothstep(0, 0.04, r).mul(smoothstep(1, 0.96, r)).mul(0.35).add(0.65)); return m; })(); // (the main's silver lagging, its wraps' seams)
     const lit = (hex, nits) => { const key = 'lit' + hex + nits; if (memo.has(key)) return memo.get(key); const m = new THREE.MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide }); m.colorNode = vec3(...new THREE.Color(hex).toArray()).mul(nits); memo.set(key, m); return m; }; // (a surface giving off light, nits)
-    const TONES = ['#8a4229', '#7a3b26', '#6e3220', '#93502f', '#d9cbb0'], walls = TONES.map(() => merger()), rnd = lcg(9);
+    const TONES = ['#8a4229', '#7a3b26', '#6e3220', '#93502f', '#d9cbb0'], walls = TONES.map(() => merger()), rnd = lcg(9), r3 = lcg(77); // (r3: the facade kit's own choices, so the houses' layout from rnd stays as it was)
     const airLights = []; // (the lamps the street's air shows, each in its halo: js/webgpu/air.js; only lights with a bulb to see)
-    const L = { shop: [[], [], []], counter: [], stair: [], frame: [], sill: [], ring: [], amber: [], grow: [], dark: [], round: [], gallery: [], rail: [], leg: [], stall: [], sign: [[], [], []], tank: [], stack: [], branch: [], drop: [] }, lamps = [];
+    const L = { railing: [], pipe: [], hopper: [], unit: [], fan: [], beam: [], brace: [], shop: [[], [], []], counter: [], stair: [], frame: [], sill: [], ring: [], amber: [], grow: [], dark: [], round: [], gallery: [], rail: [], leg: [], stall: [], sign: [[], [], []], tank: [], stack: [], branch: [], drop: [] }, lamps = [];
 
     // ── the deck: cast slabs over the ice, darker down the middle under the main, a gutter along each house line. It sweats: the deck is the
     // coldest surface in the street (the ice at 40 K is under it) and the air over it is warm and wet with the main's steam, so dew stands
@@ -110,6 +117,9 @@ export const PodRow = {
     const house = (side, zc, w, front0, detail) => {
       const n = 3 + Math.floor(rnd() * (detail ? 3 : 2.5)), depth0 = 11 + rnd() * 4, tone = Math.floor(rnd() * 4), legX = [front0 + 0.3, front0 + depth0 * 0.5, front0 + depth0 - 0.3];
       for (const lx of legX) for (const dz of [-w / 2 + 0.4, w / 2 - 0.4]) L.leg.push([side * lx, 1.6, zc + dz, 0, 0, 0, 1, 1, 1]);
+      // what carries it: a ring beam along its underside's edges (and, where no shop opens under it, its street-side legs braced: below)
+      L.beam.push([side * (front0 + 0.2), 3.02, zc, 0, 0, 0, 0.4, 0.36, w], [side * (front0 + depth0 - 0.2), 3.02, zc, 0, 0, 0, 0.4, 0.36, w]);
+
       let front = front0;
       for (let i = 0; i < n; i++) {
         const y0 = 3.2 + i * 3.25, step = i >= 2 ? 0.8 + rnd() * 1.6 : 0; front += step; const depth = depth0 - (front - front0) * 0.6, top = i === n - 1;
@@ -119,12 +129,16 @@ export const PodRow = {
         // (a window to each room: lit amber, a grow lamp's magenta, or dark; now and then a round one)
         const fx = side * (front - 0.03), ry = side > 0 ? -Math.PI / 2 : Math.PI / 2, nw = 1 + Math.floor(w / 3.4);
         for (let k = 0; k < nw; k++) { const zz = zc - w / 2 + (w * (k + 0.5)) / nw + (rnd() - 0.5) * 0.4, u = rnd();
-          if (u < 0.12) { L.round.push([fx, y0 + 1.65, zz, 0, ry, 0, 0.5, 0.5, 1]); L.ring.push([side * (front - 0.02), y0 + 1.65, zz, 0, ry, 0, 0.62, 0.62, 1]); }
+          if (u < 0.12) { L.round.push([fx, y0 + 1.65, zz, 0, ry, 0, 0.5, 0.5, 1]); L.ring.push([side * (front - 0.04), y0 + 1.65, zz, 0, ry, 0, 0.6, 0.6, 0.6]); }
           else { const wy = y0 + 1.7 + (rnd() - 0.5) * 0.2, ww = 1.1 + rnd() * 0.9, wh = 1.15 + rnd() * 0.35; (u < 0.5 ? L.amber : u < 0.64 ? L.grow : L.dark).push([fx, wy, zz, 0, ry, 0, ww, wh, 1]);
-            L.frame.push([side * (front - 0.02), wy, zz, 0, ry, 0, ww + 0.26, wh + 0.26, 1]); L.sill.push([side * (front - 0.09), wy - wh / 2 - 0.12, zz, 0, 0, 0, 0.2, 0.08, ww + 0.4]); } }
+            L.frame.push([side * front, wy, zz, 0, ry, 0, ww + 0.3, wh + 0.3, 1]); L.sill.push([side * (front - 0.09), wy - wh / 2 - 0.12, zz, 0, 0, 0, 0.2, 0.08, ww + 0.4]); } }
         if (rnd() < 0.75) { L.gallery.push([side * (front - 0.65), y0 - 0.05, zc, 0, 0, 0, 1.3, 0.14, w - 0.2]); L.rail.push([side * (front - 1.25), y0 + 0.95, zc, 0, 0, 0, 0.06, 0.06, w - 0.2]);
-          if (i < n - 1 && rnd() < 0.4) { const a = Math.atan2(3.25, 4.2), e = i % 2 ? 1 : -1; rnd(); L.stair.push([side * (front - 0.75), y0 + 1.62, zc, a * e, 0, 0, 0.95, 0.12, 5.3]); } } // (an outside stair up to the next gallery: switchbacks, each storey's the other way, so they zigzag up the front)
+          for (let k = 0, nk = Math.floor((w - 0.2) / 1.2); k < nk; k++) L.railing.push([side * (front - 1.25), y0 + 0.02, zc - (nk * 1.2) / 2 + 0.6 + k * 1.2, 0, 0, 0, 1, 1, 1]); // (its railing, in 1.2 m runs)
+          if (i < n - 1 && rnd() < 0.4) { const e = i % 2 ? 1 : -1; rnd(); L.stair.push([side * (front - 0.75), y0 + 1.645, zc, 0, e > 0 ? Math.PI : 0, 0, 1, 1, 1]); } } // (an outside stair up to the next gallery: switchbacks, each storey's the other way, so they zigzag up the front)
+        // a heat exchanger now and then under a window, its fan's grille to the street
+        if (r3() < 0.3) { const uz = zc + (r3() - 0.5) * (w - 1.6); L.unit.push([side * (front - 0.17), y0 + 0.55, uz, 0, 0, 0, 0.34, 0.55, 0.8]); L.fan.push([side * (front - 0.345), y0 + 0.55, uz, 0, ry, 0, 0.21, 0.21, 1]); }
       }
+      if (detail) { const pz = zc + (r3() < 0.5 ? -1 : 1) * (w / 2 - 0.3), ph = 3.2 + Math.min(n, 2) * 3.25; L.pipe.push([side * (front0 - 0.12), ph / 2, pz, 0, 0, 0, 1, ph, 1]); L.hopper.push([side * (front0 - 0.14), ph - 0.15, pz, 0, 0, 0, 0.24, 0.3, 0.3]); } // (its downpipe, the roof's water to the gutter)
       if (rnd() < 0.5) L.tank.push([side * (front + 3 + rnd() * 3), 3.2 + n * 3.25 + 1.1, zc, 0, 0, 0, 1, 1, 1]);
       if (rnd() < 0.6) L.stack.push([side * (front + 6 + rnd() * 3), 3.2 + n * 3.25 + 1.5, zc + (rnd() - 0.5) * w * 0.5, 0, 0, 0, 1, 1, 1]);
       return n;
@@ -135,6 +149,7 @@ export const PodRow = {
         // under it: a stall now and then (a betting stall's pink, a limb shop's cyan, a pod fitter's amber), a shrine's candle
         const u = rnd(); if (u < 0.45) { const k = Math.floor(rnd() * 3), ry = side > 0 ? -Math.PI / 2 : Math.PI / 2; L.stall.push([side * 19.2, 1.25, zc, 0, 0, 0, 3.4, 2.5, w * 0.62]); L.sign[k].push([side * 17.45, 2.85, zc, 0, ry, 0, w * 0.5, 0.55, 1]);
           L.shop[k].push([side * 17.48, 1.3, zc, 0, ry, 0, w * 0.6 - 0.2, 2.3, 1]); L.counter.push([side * 16.9, 0.5, zc, 0, 0, 0, 0.6, 1.0, w * 0.45]); } // (its shopfront: the shop lit behind it in its sign's colour, a counter before it)
+        else { const b = Math.atan2(2.6, w - 0.8), len = Math.hypot(2.6, w - 0.8); L.brace.push([side * 17.3, 1.6, zc, b, 0, 0, 0.08, 0.1, len], [side * 17.3, 1.6, zc, -b, 0, 0, 0.08, 0.1, len]); } // (no shop: its street-side legs braced across, as it stands on ice that creeps)
         // the house's pipe off the main, overhead across the lane, and down into it (none over the head of the street, where the camera lands)
         if ((zc > 46 || zc < -46) && rnd() < 0.6) { const y = 7.2 + rnd() * 1.6; L.branch.push([side * 9.2, y, zc, 0, 0, Math.PI / 2, 1, 15.6, 1]); L.drop.push([side * 1.4, (y + 3.3) / 2, zc, 0, 0, 0, 1, y - 3.3, 1]); }
         if (zc > -30 && zc < 150 && rnd() < 0.55) lamps.push([side * 14.5, 4.2, zc, 0xffb070, 70]); // (the houses' own light on the lane)
@@ -143,12 +158,25 @@ export const PodRow = {
       for (const f0 of [34, 53]) for (let z = 330; z > -175;) { const w = 7 + rnd() * 5, zc = z - w / 2; z -= w + 0.6; house(side, zc, w, f0 + rnd() * 3, false); } // (the rows behind, out to where the districts begin)
     }
     TONES.forEach((t, i) => { if (walls[i].count) G.add(walls[i].mesh(THREE, castWall(t))); }); // (cast composite: mottled, jointed, grimy under its windows)
-    put(instances(THREE, new THREE.PlaneGeometry(1, 1), probed(surf('metal', '#1a1a1d', 0.5, 0.6)), L.frame)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), probed(surf('metal', '#2a2a2e', 0.55, 0.5)), L.sill, true)); put(instances(THREE, new THREE.RingGeometry(0.8, 1, 24), probed(surf('metal', '#1a1a1d', 0.5, 0.6)), L.ring));
+    // the window surrounds: cast frames with rounded corners standing 14 cm proud of the wall, so each window sits in its reveal
+    const frameG = (() => { const sh = new THREE.Shape(), r = 0.12, hw = 0.5; sh.moveTo(-hw + r, -hw); sh.lineTo(hw - r, -hw); sh.quadraticCurveTo(hw, -hw, hw, -hw + r); sh.lineTo(hw, hw - r); sh.quadraticCurveTo(hw, hw, hw - r, hw); sh.lineTo(-hw + r, hw); sh.quadraticCurveTo(-hw, hw, -hw, hw - r); sh.lineTo(-hw, -hw + r); sh.quadraticCurveTo(-hw, -hw, -hw + r, -hw);
+      const h = new THREE.Path(), k = 0.4; h.moveTo(-k, -k); h.lineTo(-k, k); h.lineTo(k, k); h.lineTo(k, -k); h.lineTo(-k, -k); sh.holes.push(h); return new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: false, curveSegments: 4 }); })();
+    put(instances(THREE, frameG, probed(surf('metal', '#1a1a1d', 0.5, 0.6)), L.frame, true)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), probed(surf('metal', '#2a2a2e', 0.55, 0.5)), L.sill, true)); put(instances(THREE, new THREE.TorusGeometry(1, 0.16, 8, 32), probed(surf('metal', '#1a1a1d', 0.5, 0.6)), L.ring, true));
     const plane = new THREE.PlaneGeometry(1, 1), disc = new THREE.CircleGeometry(1, 24);
     // (the lit windows: a room behind each, js/webgpu/windows.js; the dark ones glass, the street in them)
     const rooms = Windows.make({ kind: 'warm', yBase: M.O.y + 3.2, nits: 24 }), growRooms = Windows.make({ kind: 'grow', yBase: M.O.y + 3.2, nits: 20 });
     put(instances(THREE, plane, rooms, L.amber)); put(instances(THREE, plane, growRooms, L.grow)); put(instances(THREE, plane, surf('metal', '#0b0d12', 0.15, 0.2), L.dark)); put(instances(THREE, disc, rooms, L.round));
-    put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, L.gallery, true)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), surf('metal', '#6b6e70', 0.5, 0.6), L.stair, true)); // (the stairs galvanised steel) put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), steel, L.rail));
+    put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, L.gallery, true));
+    // a railing's run, 1.2 m: a post, top and bottom rails, nine balusters
+    const railG = boxes(THREE, [[0, 0.5, -0.6, 0.06, 1.0, 0.06], [0, 1.0, 0, 0.06, 0.05, 1.2], [0, 0.12, 0, 0.04, 0.04, 1.2], ...Array.from({ length: 9 }, (_, i) => [0, 0.56, -0.48 + i * 0.12, 0.02, 0.88, 0.02])]);
+    put(instances(THREE, railG, steel, L.railing));
+    // a stair's flight, galvanised: two stringers and twelve treads, rising 3.25 m over 4.2 m toward +z (turned round for the other way)
+    const sa = Math.atan2(3.25, 4.2), sl = Math.hypot(3.25, 4.2), stairG = boxes(THREE, [[-0.45, 0, 0, 0.05, 0.22, sl, -sa], [0.45, 0, 0, 0.05, 0.22, sl, -sa], ...Array.from({ length: 12 }, (_, i) => [0, -1.625 + ((i + 1) * 3.25) / 12 - 0.03, -2.1 + ((i + 0.5) * 4.2) / 12, 0.9, 0.04, 0.32])]);
+    put(instances(THREE, stairG, surf('metal', '#6b6e70', 0.5, 0.6), L.stair, true));
+    // the downpipes and their hoppers; the heat exchangers and their fans' grilles; the ring beams and braces under the houses
+    put(instances(THREE, new THREE.CylinderGeometry(0.07, 0.07, 1, 8), surf('metal', '#45484c', 0.55, 0.5), L.pipe)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), surf('metal', '#45484c', 0.55, 0.5), L.hopper));
+    put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), surf('paint', '#8f9496', 0.55, 0.2), L.unit, true)); put(instances(THREE, new THREE.CircleGeometry(1, 20), surf('metal', '#141518', 0.6, 0.4), L.fan));
+    put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, L.beam, true)); put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, L.brace, true));
     put(instances(THREE, new THREE.CylinderGeometry(0.24, 0.3, 3.2, 10), carbon, L.leg, true));
     put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), surf('paint', '#3a2a24', 0.6, 0.1), L.stall, true));
     ['#ff3c96', '#3ad7ee', '#ffb35c'].forEach((c, k) => put(instances(THREE, plane, lit(c, 14), L.sign[k])));

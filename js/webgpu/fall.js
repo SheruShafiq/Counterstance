@@ -129,8 +129,11 @@ export const Fall = {
       // the stall landing in the fall, the user, 2026-11-23. Each frame asks the GPU when its work is done; five quick answers in a row)
       const dev = R.renderer.backend && R.renderer.backend.device;
       if (D.wN === 3 || D.wN === 9) PodRow.capture(M); // (the street's light probe, while the hold covers its cost)
-      if (dev && !D.gpuAsk) { const t1 = performance.now(); D.gpuAsk = dev.queue.onSubmittedWorkDone().then(() => { const lat = performance.now() - t1; D.gpuFast = lat < 45 && D.wN > 2 ? (D.gpuFast || 0) + 1 : 0; D.gpuAsk = null; }); }
-      if ((dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || now - D.warm0 > 15000) { D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
+      if (dev && !D.gpuAsk) { const t1 = performance.now(); D.gpuAsk = dev.queue.onSubmittedWorkDone().then(() => { const lat = performance.now() - t1; D.gpuBest = Math.min(D.gpuBest || 1e9, lat); D.gpuFast = lat < Math.max(45, D.gpuBest * 1.6) && D.wN > 2 ? (D.gpuFast || 0) + 1 : 0; D.gpuAsk = null; }); }
+      // (quick by this machine's own measure: near the quickest frame it has drawn. A Mac's GPU at its screen's resolution may never draw the
+      // street in 45 ms, so the hold only ever ended by its cap, the compiling still going: the 5 s freeze over the Sun, the user, 2026-11-23.
+      // The cap waits for quick frames too; only past a minute does it let go regardless)
+      if ((dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)) || now - D.warm0 > 60000) { D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
       D.flash.style.opacity = D.titled ? '0' : '1';
     } else {
       if (!D.released) { D.released = true; if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the title's Pluto dissolves into the dive)

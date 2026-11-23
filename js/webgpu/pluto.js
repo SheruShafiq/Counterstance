@@ -138,29 +138,32 @@ export function terrain(TSL) {
 // ── the ground: one mesh round the camera out to 400 km, rings ever wider apart; the curve and the heights in its vertices, the light in
 // its pixels. U: the frame's uniforms (cam: the camera in the map's frame; center: the mesh's middle; sun: toward the Sun) ──
 export function ground(group, U, GR) {
-  const THREE = window.THREE, TSL = window.TSL, { vec2, vec3, float, Fn, positionGeometry, varying, normalize, dot, max, min, mix, smoothstep, clamp, length, pow, exp, reflect, abs, atan, fract, sin, screenCoordinate, interleavedGradientNoise } = TSL;
+  const THREE = window.THREE, TSL = window.TSL, { vec2, vec3, float, Fn, fwidth, positionGeometry, varying, normalize, dot, max, min, mix, smoothstep, clamp, length, pow, exp, reflect, abs, atan, fract, sin, screenCoordinate, interleavedGradientNoise } = TSL;
   const rings = 290, segs = 340, pos = [0, 0, 0], idx = [];
   for (let i = 0; i < rings; i++) { const r = 3 * Math.pow(400000 / 3, i / (rings - 1)); for (let j = 0; j < segs; j++) { const a = (j / segs) * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
   for (let j = 0; j < segs; j++) idx.push(0, 1 + ((j + 1) % segs), 1 + j);
   for (let i = 0; i < rings - 1; i++) for (let j = 0; j < segs; j++) { const a = 1 + i * segs + j, b = 1 + i * segs + ((j + 1) % segs), c = a + segs, d = b + segs; idx.push(a, b, c, b, d, c); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
-  const R = REGION.R, mapXZ = positionGeometry.xz.add(U.center), d = mapXZ.sub(U.cam.xz), hv = GR.H(mapXZ, length(d).mul(0.12).add(8)).x, vMap = varying(mapXZ); // (the mesh's spacing is ~4% of its distance from the camera)
+  const R = REGION.R, mapXZ = positionGeometry.xz.add(U.center), d = mapXZ.sub(U.cam.xz), hv = GR.H(mapXZ, length(d).mul(0.25).add(10)).x, vMap = varying(mapXZ); // (the mesh's spacing is ~4% of its distance from the camera: it asks only for what at least six vertices hold a wave of, or it slid under them)
   const m = new THREE.MeshBasicNodeMaterial({ fog: false });
   m.positionNode = vec3(positionGeometry.x, hv.sub(dot(d, d).div(2 * R)), positionGeometry.z);
   const warm = vec3(1, 0.72, 0.42), lux = REGION.sun.lux;
   m.colorNode = Fn(() => {
-    const p = vMap, c0 = GR.H(p, float(0)), h = c0.x, toCam = vec3(U.cam.x.sub(p.x), U.cam.y.sub(h), U.cam.z.sub(p.y)), dist = length(toCam), V = toCam.div(dist);
-    const eps = clamp(dist.mul(0.0015), 1.5, 80), hx = GR.H(p.add(vec2(eps, 0)), float(0)).x, hz = GR.H(p.add(vec2(0, eps)), float(0)).x;
+    // (each pixel asks only for the detail its own footprint can hold: from kilometres up a pixel covers tens of metres, and the metre-scale
+    // relief it sampled crawled over the whole surface as the camera dived, the user, 2026-11-23)
+    const fp = length(fwidth(vMap)).toVar(), lodPx = fp.mul(2.5), fade = (period) => smoothstep(period * 0.5, period * 0.2, fp);
+    const p = vMap, c0 = GR.H(p, lodPx), h = c0.x, toCam = vec3(U.cam.x.sub(p.x), U.cam.y.sub(h), U.cam.z.sub(p.y)), dist = length(toCam), V = toCam.div(dist);
+    const eps = clamp(max(dist.mul(0.0015), fp.mul(1.5)), 1.5, 600), hx = GR.H(p.add(vec2(eps, 0)), lodPx).x, hz = GR.H(p.add(vec2(0, eps)), lodPx).x;
     const N = normalize(vec3(h.sub(hx), eps, h.sub(hz))), Sd = U.sun, ndl = max(dot(N, Sd), 0);
     const r = length(p), trough = c0.y, blk = c0.z, tone = c0.w, pm = smoothstep(3500, 5000, p.x.sub(GR.shore(p.y)));
     const sh = min(GR.sunVis(p, h.add(0.5)), GR.gateShadow(p, h.add(1)));
     // what it is: the uplands' reddish tholin dust over water ice; the shore's blocks of water ice, in layers; the plain's pale nitrogen
     // ice, each cell its own tone, the troughs darker (the tholins gather there), streaks and pit fields; the ring round the dome's foot
     // the town's leaking heat has stripped of frost
-    const near = smoothstep(16000, 3000, dist), upl = mix(vec3(0.27, 0.18, 0.13), vec3(0.44, 0.39, 0.35), smoothstep(0.58, 0.85, GR.vn(p.div(520))).mul(0.7).mul(near.mul(0.6).add(0.4))).mul(GR.vn(p.div(140)).sub(0.5).mul(0.25).mul(near).add(1)).mul(GR.vn(p.div(26000)).mul(0.5).add(0.7)); // (the fine grain only near: far off it was a gravel carpet)
-    const streak = smoothstep(0.62, 0.9, GR.vn(p.div(vec2(5200, 1900)))).mul(0.4), pits = smoothstep(0.62, 0.8, GR.vn(p.div(130))).mul(smoothstep(0.6, 0.8, GR.vn(p.div(4000)))).mul(0.6);
-    const ice = mix(mix(vec3(0.96, 0.92, 0.85), vec3(0.78, 0.73, 0.66), tone.mul(0.8).add(GR.vn(p.div(2500)).mul(0.2))), vec3(0.6, 0.5, 0.42), max(trough.mul(0.6), streak)).mul(float(1).sub(pits.mul(0.25))).mul(GR.vn(p.div(90)).mul(0.1).add(0.95));
-    const steep = smoothstep(0.25, 0.65, float(1).sub(N.y)), strata = sin(h.div(55).add(GR.vn(p.div(900)).mul(3))).mul(0.07).mul(steep).add(0.93), block = vec3(0.6, 0.55, 0.5).mul(strata).mul(GR.vn(p.div(300)).mul(0.25).add(0.85));
+    const near = smoothstep(16000, 3000, dist), upl = mix(vec3(0.27, 0.18, 0.13), vec3(0.44, 0.39, 0.35), smoothstep(0.58, 0.85, GR.vn(p.div(520))).mul(0.7).mul(near.mul(0.6).add(0.4))).mul(GR.vn(p.div(140)).sub(0.5).mul(0.25).mul(near).mul(fade(140)).add(1)).mul(GR.vn(p.div(26000)).mul(0.5).add(0.7)); // (the fine grain only near: far off it was a gravel carpet)
+    const streak = smoothstep(0.62, 0.9, GR.vn(p.div(vec2(5200, 1900)))).mul(0.4), pits = smoothstep(0.62, 0.8, GR.vn(p.div(130))).mul(smoothstep(0.6, 0.8, GR.vn(p.div(4000)))).mul(0.6).mul(fade(130));
+    const ice = mix(mix(vec3(0.96, 0.92, 0.85), vec3(0.78, 0.73, 0.66), tone.mul(0.8).add(GR.vn(p.div(2500)).mul(0.2))), vec3(0.6, 0.5, 0.42), max(trough.mul(0.6), streak)).mul(float(1).sub(pits.mul(0.25))).mul(GR.vn(p.div(90)).sub(0.5).mul(0.1).mul(fade(90)).add(1));
+    const steep = smoothstep(0.25, 0.65, float(1).sub(N.y)), strata = sin(h.div(55).add(GR.vn(p.div(900)).mul(3))).mul(0.07).mul(steep).add(0.93), block = vec3(0.6, 0.55, 0.5).mul(strata).mul(GR.vn(p.div(300)).sub(0.5).mul(0.25).mul(fade(300)).add(1));
     let alb = mix(mix(upl, block, smoothstep(5, 60, blk).max(steep.mul(0.8))), ice, pm.mul(float(1).sub(smoothstep(20, 120, blk))));
     alb = alb.mul(mix(float(1), 0.45, smoothstep(1350, 1450, r).mul(smoothstep(2000, 1700, r))));
     const town = smoothstep(1420, 1380, r); alb = mix(alb, vec3(0.08, 0.08, 0.09), town);
