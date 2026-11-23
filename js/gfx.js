@@ -131,9 +131,12 @@ const Gfx = {
     const mats = new Set(), still = () => Game.state === 'title';
     // one stage: build it, compile what's in the scene, undo it, all in one task (a Play press can't land in between)
     const stages = 2 + TOMBAUGH.length + (R.gpu ? 1 : 0); let done = 0; const tell = (k) => { if (progress) progress(Math.min(1, (done + k) / stages)); };
-    const stage = (build) => { if (R.gpu) return (async () => { try { build(); this.gpuMade = (this.gpuMade || 0) + await WGPU.warmChunks(R, still, frame, fast ? 8 : 2, fast ? 0 : 60, tell); done++; tell(0); } finally { Enemies.reset(); Player.setHero(hero, true); } })(); // (WebGPU: each stage drawn once for real, js/webgpu/boot.js warm)
+    const stage = (build) => { if (R.gpu) return (async () => { try { build(); pose(); this.gpuMade = (this.gpuMade || 0) + await WGPU.warmChunks(R, still, frame, fast ? 8 : 2, fast ? 0 : 60, tell); done++; tell(0); } finally { Enemies.reset(); Player.setHero(hero, true); } })(); // (WebGPU: each stage drawn once for real, js/webgpu/boot.js warm)
       const rt = r.getRenderTarget(); r.setRenderTarget(R.composer.renderTarget1);
-      try { build(); for (const m of r.compile(R.scene, R.camera)) mats.add(m); this.depth(); } finally { r.setRenderTarget(rt); Enemies.reset(); Player.setHero(hero, true); } };
+      try { build(); pose(); for (const m of r.compile(R.scene, R.camera)) mats.add(m); this.depth(); } finally { r.setRenderTarget(rt); Enemies.reset(); Player.setHero(hero, true); } };
+    // (the stage's hero posed once: a figure's first update does its one-time setup, the cloth's arrays and the ropes', 22 ms of Clyde's
+    // first frame at a switch in play, 2026-11-23; done here, behind the title, and drawn with its real shape)
+    const pose = () => { try { if (Player.fig && Player.J) Player.render(); } catch (e) { /* (a stage without a posed hero) */ } };
     const frame = () => this.tick(); // (a yield between stages: the title draws in between; not requestAnimationFrame, which a hidden tab never fires)
     // the dojo with every kind of enemy, each hero; then every district of the town (each lights itself, so its shaders differ)
     for (const h of ['vee', 'clyde']) { if (!still()) return null; await stage(() => { World.load(PLAYGROUND); let x = -6; for (const type of Object.keys(ETYPES)) { Enemies.spawn(type, x, -10, { spawn: 'none' }); x += 2; } Player.setHero(h, true); }); await frame(); }
