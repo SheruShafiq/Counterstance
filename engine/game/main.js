@@ -4,8 +4,8 @@
 //   cs-core.exe engine/game/main.js [--start=club|fight] [--keys=...] [--style] [--q=air=0] [--every=5] [--seconds=N] [--dump=S]
 // (from the repository's root). Every few seconds (--every) it says the game's state, the frame rate and what was stood in for.
 // --keys=KeyW@5+3,Space@9 holds keys, by the page's codes, at a time after the start (seconds) for a time (default a tenth): play
-// without a person. --start=<place> starts the story at a place once the game is ready (the menus are there for the game but not drawn yet: Enter and
-// the keys it listens for still work). --q= adds to the page's address.
+// without a person. --start=<place> (or <place>:<stage>, the story's own stage there) starts the story at a place once the game is ready (the menus are there for the game but not drawn yet: Enter and
+// the keys it listens for still work). --q= adds to the page's address. --hero=clyde plays him (the title's choice, made for you).
 import { buildPage, runFrame, ready, missing, setRoot, injected, timing, pointer, workerInfo } from './dom.js';
 // --mutations: which of the page's nodes change, and how, each few seconds (what makes the page paint again)
 const mutations = new Map();
@@ -80,7 +80,9 @@ core.setFrameCallback((t) => {
   if (started) { hero = hero || game('Player'); if (hero) { if (hero.attack && !wasAttacking) swings++; wasAttacking = !!hero.attack; states.add(hero.state); } }
   if ((place || keys.length) && !started && WGPU.ready && core.now() - t0 > 3000) {
     started = true; startedAt = core.now();
+    if (arg('hero')) { const h = JSON.stringify(String(arg('hero'))); console.log(`[game] playing ${h}`); core.runScript(`Settings.set('hero', ${h}); Player.setHero(${h}, true)`, 'hero'); }
     if (place === 'fight') { console.log('[game] starting a fight (the arcade, wave 1)'); core.runScript('Game.start(1)', 'start'); }
+    else if (/:\d+$/.test(place)) { const [at, stage] = String(place).split(':'); console.log(`[game] starting the story at ${at}, stage ${stage}`); core.runScript(`Campaign.start({ v: 1, place: ${JSON.stringify(at)}, stage: ${+stage}, clock: 87360, explore: false, serial: 1 })`, 'start'); }
     else if (place) { console.log(`[game] starting the story at ${place}`); core.runScript(`Campaign.start(null, ${JSON.stringify(String(place))})`, 'start'); }
   }
   const now = core.now();
@@ -93,7 +95,7 @@ core.setFrameCallback((t) => {
     const Gm = game('Game'), Pl = game('Player');
     console.log(`[game] state ${Gm && Gm.state}, hero ${Pl && Pl.state} at ${Pl ? [Pl.x, Pl.y, Pl.z].map((x) => x.toFixed(1)).join(' ') : '?'}${swings ? `, ${swings} swings` : ''} (states seen: ${[...states].join(' ')}), hp ${Pl && Pl.hp}${injected.size ? '; holding ' + [...injected].join(' ') : ''}`);
     const n = Math.max(1, timing.frames), per = (v) => (v / n).toFixed(2);
-    console.log(`[game] ${fps.toFixed(0)} fps, js ${s.jsMs.toFixed(1)} ms (input ${per(timing.input)}, the game ${per(timing.game)}, the page ${per(timing.page)}), gpu ${s.gpuKnown ? s.gpuMs.toFixed(2) + ' ms' : '?'}; core ready ${WGPU.ready}`);
+    console.log(`[game] ${fps.toFixed(0)} fps, js ${s.jsMs.toFixed(1)} ms (input ${per(timing.input)}, the game ${per(timing.game)}, the page ${per(timing.page)}), native ${s.nativeMs.toFixed(1)} ms, waiting ${s.waitMs.toFixed(1)} ms, gpu ${s.gpuKnown ? s.gpuMs.toFixed(2) + ' ms' : '?'}; core ready ${WGPU.ready}`);
     timing.input = timing.game = timing.page = timing.frames = 0;
     { const W = workerInfo(); if (W.length) console.log(`[game]   workers: ${W.map(([id, kb, o, i]) => `#${id} (${kb} kB) ${o} in, ${i} out`).join('; ')}`); }
     { const J = game('Jobs'); if (J) { console.log(`[game]   jobs: ${J.workers.length} workers${J.shared ? ', shared memory' : ''}${J.on ? '' : ' (off)'}; ${J.stats.run} run, ${J.stats.inline} of them on the main thread, ${J.stats.waitMs.toFixed(1)} ms waited`); J.stats.run = J.stats.inline = J.stats.waitMs = 0; } }
