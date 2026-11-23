@@ -391,6 +391,14 @@ const R = {
     comp.addPass(this.post);
     comp.addPass(new OutputPass());
     this.composer = comp;
+    // The world is only ever drawn into the composer's target (linear, no tone mapping: the passes after it do those), never straight to
+    // the screen, and a WebGL program is keyed by what it draws into. So a warm-up of the world (renderer.compile with the screen bound:
+    // New Game's, the loading veil's, the Playground's) made programs nothing draws with, and the real ones compiled on the first frame
+    // anyway: 56 at New Game's click, 2026-11-23. Compiling the game's scene binds that target, for every caller; a quad compiled for a
+    // pass (its own scene) is left alone. (WebGPU has its own: js/webgpu/boot.js)
+    if (!this.gpu && !window.WGPU && !r.compile.scene) { const compile = r.compile.bind(r); r.compile = Object.assign((obj, cam, target) => {
+      const rt = r.getRenderTarget(); if (rt !== null || (target || obj) !== s) return compile(obj, cam, target);
+      r.setRenderTarget(comp.renderTarget1); try { return compile(obj, cam, target); } finally { r.setRenderTarget(rt); } }, { scene: true }); }
     this.resize();
   },
   resize() {
