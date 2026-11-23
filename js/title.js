@@ -510,38 +510,26 @@ const Snd = (() => {
 // ═══ the camera ═══
 const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where', 'again', 'rate', 'epoch', 'typed', 'boot', 'tgt', 'wr', 'cut', 'skip'].map((k) => [k, root.getElementById(k)]));
 
-// ── the loading screen (WebGPU; the user on their Mac, 2026-11-23: "alot of freeze frames for a good 10 seconds before the animations stabilised
-// ... could have been worked away behind a loading screen"). Before the opening's first frame, on black under the logo, a quiet line fills:
-// the maps (Pluto's painted, Earth's two photographs) land and are uploaded; every pipeline the title draws with is made (warmStep, a few a
-// frame); then the game's shader burn runs to its end (js/gfx.js Gfx.burn, fast: nothing to keep moving meanwhile), unless Settings → Prepare
-// shaders at launch is off. Then the opening fades in and waits on its key, as before. The burn's own start, 1.5 s after the title (Gfx.launch),
-// is this screen's job here. Under WebGL the title is as it was.
-let loading = GPU, burnK = 0, burnState = 0; const loadT0 = performance.now();
-const loadEl = GPU ? (() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:50%;bottom:12%;transform:translateX(-50%);width:200px;transition:opacity 0.6s';
-  d.innerHTML = '<div style="font:400 10px/1 JetBrains Mono,monospace;letter-spacing:0.12em;color:var(--t4);text-align:center;margin-bottom:12px">preparing</div><div style="height:1px;background:rgba(242,241,236,0.12)"><div style="height:1px;width:0;background:var(--t3);transition:width 0.3s linear"></div></div>';
-  root.getElementById('ui').appendChild(d); return d; })() : null;
-if (GPU) { canvas.style.opacity = 0; canvas.style.transition = 'opacity 1.4s ease-out'; ui.press.style.visibility = 'hidden'; if (typeof Gfx !== 'undefined') Gfx.launch = () => {}; }
-function startBurn() {
-  const want = typeof Gfx !== 'undefined' && Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
-  // (done when the GPUs are: the burn's last frame submits ~50 new pipelines and resolves at once; they compiled in the GPU process after it, a
-  // 3-4 s freeze on the opening's first frame, measured 2026-11-23. Both renderers' queues drained first, behind this screen)
-  const settle = async () => { for (const r of [window.WGPU && WGPU.r, renderer]) { const d = r && r.backend && r.backend.device; if (d && d.queue) await d.queue.onSubmittedWorkDone(); } };
-  const done = () => { burnK = 1; settle().catch(() => {}).finally(() => { burnState = 2; }); };
-  if (!want) { done(); return; }
-  const go = () => { if (!loading) return; if (typeof Game === 'undefined' || Game.state !== 'title') { if (performance.now() - loadT0 > 20000) done(); else setTimeout(go, 100); return; }
-    Gfx.burn({ fast: true, progress: (k) => { burnK = k; } }).catch((e) => console.error('shader burn', e)).finally(done); };
-  go();
-}
+// ── its part of the page's one loading screen (the user, 2026-11-23: "There's two loaders when u open to game, there should be one, and it
+// should account for all shaders and loading segments"). Before the opening's first frame, behind the page's veil (index.html, menu.js
+// Loading), the maps (Pluto's painted, Earth's two photographs) land and are uploaded and every pipeline the title draws with is made
+// (warmStep, a few a frame), reported to the veil as one part of its percentage. The rest of the opening's preparing (the fall, the shader
+// burn) is ordered by main.js after this. When the veil lifts (Menu.ready), the opening fades in and waits on its key. Under WebGL the title
+// is as it was.
+let loading = GPU; const loadT0 = performance.now();
+const loadPart = GPU && typeof Loading !== 'undefined' && Loading.part ? Loading.part('title', 1) : null;
+if (GPU) { canvas.style.opacity = 0; canvas.style.transition = 'opacity 1.4s ease-out'; ui.press.style.visibility = 'hidden'; }
+// (done when the GPUs are: the burn's last frame submits ~50 new pipelines and resolves at once; they compiled in the GPU process after it, a
+// 3-4 s freeze on the opening's first frame, measured 2026-11-23. Both renderers' queues drained first, behind the veil: main.js)
+const settle = async () => { for (const r of [window.WGPU && WGPU.r, renderer]) { const d = r && r.backend && r.backend.device; if (d && d.queue) await d.queue.onSubmittedWorkDone(); } };
 function loadStep() {
   for (const l of labels) l.d.style.opacity = 0; headLab.style.opacity = 0; // (the planets' labels wait for the first frame to place them)
   const assets = (plutoDone && earthIn >= 2) || performance.now() - loadT0 > 12000;
   if (assets && warmQ !== false) { if (warmQ === null) { initTex(plutoTex); initTex(earthMaps.day); initTex(earthMaps.night); } warmStep(); }
-  if (warmQ === false && burnState === 0) { burnState = 1; startBurn(); }
-  const wk = warmQ === false ? 1 : warmN ? 1 - warmQ.length / warmN : 0, k = 0.05 * (assets ? 1 : 0) + 0.15 * wk + 0.8 * burnK;
-  loadEl.lastChild.firstChild.style.width = Math.round(200 * k) + 'px';
-  if (warmQ === false && burnState === 2) endLoad();
+  const wk = warmQ === false ? 1 : warmN ? 1 - warmQ.length / warmN : 0; if (loadPart) loadPart(0.25 * (assets ? 1 : 0) + 0.75 * wk);
+  if (warmQ === false && Menu.ready) endLoad();
 }
-function endLoad() { if (!loading) return; loading = false; burnState = 2; canvas.style.opacity = 1; loadEl.style.opacity = 0; ui.press.style.visibility = '';
+function endLoad() { if (!loading) return; loading = false; canvas.style.opacity = 1; ui.press.style.visibility = ''; if (loadPart) loadPart(1);
   if (window.WGPU) WGPU.titleLoad = { ms: Math.round(performance.now() - loadT0) }; } // (how long it held: WGPU.titleLoad)
 ui.logo.dataset.v = Q.get('logo') || '1';
 // one prompt (2026-10-07: "Why are there two press any keys now...?"): a browser starts sound only on a key, so the title waits on black
@@ -874,6 +862,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       hide() { Snd.duck(true); if (dive && dive.hold) { dive.hidden = true; return; } root.host.hidden = true; shown = false; }, // (New Game's dive: the title's Pluto stays over the game until the game's dive releases it)
       release() { if (dive && dive.hold && dive.rel == null) dive.rel = dive.t; },
       key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
+      warmed: () => warmQ === false, settle, // (main.js: the title's own pipelines made; the GPUs' queues drained)
       sound: Snd, // (New Game's dive carries the title's own voice down to the street: js/introsound.js, CS-030 2026-11-04)
     };
   }
@@ -896,5 +885,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     boot(how) { if (api) api.boot(how); }, // how: 'route' or 'agent' (route.js), straight to the menu
     refresh() { if (api) api.refresh(); },
     covers() { return !!api && api.covers(); },
+    warmed() { return !api || api.warmed(); },
+    settle() { return api ? api.settle() : Promise.resolve(); },
   };
 })();

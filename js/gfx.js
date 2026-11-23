@@ -5,7 +5,7 @@
 // a fight... do it once when the game is fist started and even then don't force it, let user know what the up and downsides are of doing it vs
 // not and if they don't always have it as an option in the menu with a performance warning next to it." So the first launch asked (Gfx.ask),
 // until a stranger's first screen turned out to be that wall of text (2026-10-14, after two strangers from the trailer couldn't play on a
-// phone); the user then: "Move it". Now they're prepared at every launch, behind the title's intro, never before a fight, unless switched off
+// phone); the user then: "Move it". Now they are prepared at every launch, behind the page's one loading screen (main.js), never before a fight, unless switched off
 // in Settings → Graphics, whose row carries the warning. Measured 2026-10-12 (dev/scenarios/shaders.js): 66 shader programs compiled in the middle of play, 33 on
 // a fight's first frame (~4 s on a cold browser, ~0.2 s on a warm one), 13 entering the town, 2-5 at each first enemy type and first Counter.
 // "Once" is once a launch: a browser keeps compiled shaders only while the page is open (Chrome and the desktop shell also keep a disk cache,
@@ -118,7 +118,8 @@ const Gfx = {
   // the club's first frame still compiled its 4 depth programs, 128 ms (docs/SEAMLESS.md stage 1b, 2026-11-07). So each stage draws that pass
   // once for real, into a 16 px target (a program is shared by its settings: TownShade's own material finds them)
   depth() {
-    if (typeof TownShade === 'undefined' || R.gpu) return; // (?gpu=1 has no TownShade pass to warm) const r = R.renderer, sc = R.scene, rt = r.getRenderTarget(), om = sc.overrideMaterial;
+    if (typeof TownShade === 'undefined' || R.gpu) return; // (?gpu=1 has no TownShade pass to warm)
+    const r = R.renderer, sc = R.scene, rt = r.getRenderTarget(), om = sc.overrideMaterial;
     const dm = this.depthMat || (this.depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })), t = this.depthRT || (this.depthRT = new THREE.WebGLRenderTarget(16, 16));
     // (a skinned stand-in: the people's bodies are the only skinned meshes, and none stands in the burn's places; a program
     // doesn't care how many bones)
@@ -148,10 +149,6 @@ const Gfx = {
     await new Promise((res) => { const t1 = performance.now(), tick = () => { for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); } if (!mats.size || performance.now() - t1 > 30000) res(); else setTimeout(tick, 10); }; tick(); });
     this.last = { ms: Math.round(performance.now() - t0), programs: R.gpu ? this.gpuMade || 0 : (r.info.programs || []).length - n0 }; this.gpuMade = 0;
     return this.last;
-  },
-  launch() { // main.js, once the title is up: burn unless switched off (never under automation: the harness drives frames itself)
-    if (navigator.webdriver || (AGENT && !agentWants('burn'))) return; // (the agents' profile: util.js)
-    if (this.burnOn()) setTimeout(() => { if (Game.state === 'title') this.burn().catch((e) => console.error('shader burn', e)); }, 1500);
   },
   burnOn() { return Settings.get('shaderBurn') !== false; }, // (on by default; 'ask', from before 2026-10-14, is on)
   // the row's warning while it's off (the user: "a performance warning next to it")

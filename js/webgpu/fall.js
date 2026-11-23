@@ -170,7 +170,7 @@ export const Fall = {
     D.titled = typeof Title !== 'undefined' && Title.covers && Title.covers();
     D.flash = document.createElement('div'); D.flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:#000;opacity:' + (D.titled ? 0 : 1); document.body.appendChild(D.flash);
     D.holds = holds; D.hidden = new Set(D.hide);
-    D.load = document.createElement('div'); D.load.style.cssText = 'position:fixed;left:0;right:0;bottom:7vh;z-index:2147483000;text-align:center;font:400 12px/1 "JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.04em;color:rgba(242,241,236,.62);pointer-events:none;transition:opacity .5s;text-shadow:0 0 8px rgba(0,0,0,.9)'; D.load.textContent = '$ preparing the fall   0%'; document.body.appendChild(D.load);
+    D.load = document.createElement('div'); D.load.style.cssText = 'position:fixed;left:0;right:0;bottom:7vh;z-index:2147483000;text-align:center;font:400 12px/1 "JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.04em;color:rgba(242,241,236,.62);pointer-events:none;transition:opacity .5s;text-shadow:0 0 8px rgba(0,0,0,.9);opacity:0'; D.load.textContent = '$ preparing the fall   0%'; document.body.appendChild(D.load);
     D.ro = document.createElement('div'); D.ro.style.cssText = 'position:fixed;left:34px;top:28px;z-index:41;font:13px/1.6 "Chivo Mono",ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.06em;white-space:pre;opacity:0;pointer-events:none;text-shadow:0 0 6px rgba(0,0,0,.8)'; document.body.appendChild(D.ro);
     return D;
   },
@@ -193,6 +193,7 @@ export const Fall = {
       if (typeof IntroSound !== 'undefined' && typeof Sound !== 'undefined' && Sound.ctx) { try { if (!D.hallIt) { D.hallIt = IntroSound.hallSteps(Sound.ctx); IntroSound.noise(Sound.ctx, 'white'); IntroSound.noise(Sound.ctx, 'brown'); } else if (!D.hallDone) D.hallDone = D.hallIt.next().done; } catch (e) { D.hallDone = true; } }
       const ready = D.shown >= D.batch.length && (D.capN || 0) >= 2;
       D.progress = Math.min(0.99, 0.85 * (D.shown / Math.max(1, D.batch.length)) + 0.05 * Math.min(2, D.capN || 0) / 2 + 0.1 * Math.min(1, (ready ? D.gpuFast || 0 : 0) / 5));
+      if (now - D.warm0 > 1500 && D.load.style.opacity === '0' && !D.loadShown) { D.loadShown = true; D.load.style.opacity = '1'; } // (only a hold that runs long says so: the page's one loading screen did the fall already, rehearse, so New Game's hold is a few frames and shows no second loader)
       D.load.textContent = '$ preparing the fall ' + String(Math.floor(D.progress * 100)).padStart(3) + '%';
       if (dev && !D.gpuAsk) { const t1 = performance.now(); D.gpuAsk = dev.queue.onSubmittedWorkDone().then(() => { const lat = performance.now() - t1; D.gpuBest = Math.min(D.gpuBest || 1e9, lat); D.gpuFast = lat < Math.max(45, D.gpuBest * 1.6) && D.wN > 2 ? (D.gpuFast || 0) + 1 : 0; D.gpuAsk = null; }); }
       // (quick by this machine's own measure: near the quickest frame it has drawn. A Mac's GPU at its screen's resolution may never draw the

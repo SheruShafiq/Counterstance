@@ -321,8 +321,21 @@ const Menu = {
 // is a compositor animation, so it keeps moving while the page is busy.
 const Loading = {
   el() { return document.getElementById('loadveil'); },
-  show(text = 'Loading') { const v = this.el(); if (!v) return; clearTimeout(this.hT); document.getElementById('lv-t').textContent = text; v.hidden = false; v.classList.remove('gone'); },
-  hide() { const v = this.el(); document.body.classList.remove('loading'); if (!v || v.hidden) return; v.classList.add('gone'); clearTimeout(this.hT); this.hT = setTimeout(() => { v.hidden = true; }, 380); },
+  show(text = 'Loading') { const v = this.el(); if (!v) return; clearTimeout(this.hT); this.parts = []; this.shown = 0; if (this.fill) this.fill.style.width = '0'; document.getElementById('lv-t').textContent = text; v.hidden = false; v.classList.remove('gone'); },
+  hide() { const v = this.el(); document.body.classList.remove('loading'); if (this.parts.length) { for (const p of this.parts) p.k = 1; this.tell(); } this.parts = []; this.shown = 0; if (!v || v.hidden) return; v.classList.add('gone'); clearTimeout(this.hT); this.hT = setTimeout(() => { v.hidden = true; if (this.fill) this.fill.style.width = '0'; }, 380); },
+  // The page's opening is one loading screen (the user, 2026-11-23: "There's two loaders when u open to game, there should be one, and it
+  // should account for all shaders and loading segments, ... once the initial loading is done the user shouldn't have to worry about massive
+  // freezes"). Each part of the opening's preparing (the fonts, the title's maps and pipelines, the fall, the shader burn: main.js orders
+  // them) takes a share by its weight and reports its own 0 to 1; the veil shows their sum as one percentage and a bar that fills, never
+  // going back. main.js lifts it (Menu.setReady) when every part is done.
+  parts: [], shown: 0,
+  part(name, w = 1) { const p = { name, w, k: 0 }; this.parts.push(p); this.tell(); return (k) => { p.k = Math.max(p.k, Math.min(1, +k || 0)); this.tell(); }; },
+  tell() {
+    if (!this.parts.length) return; let W = 0, K = 0; for (const p of this.parts) { W += p.w; K += p.w * p.k; }
+    const k = Math.max(this.shown, K / W); this.shown = k; const t = document.getElementById('lv-t'); if (t) t.textContent = 'loading ' + Math.floor(k * 100) + '%';
+    if (!this.fill) { const b = document.querySelector('#loadveil .lv-bar'); if (!b) return; this.fill = document.createElement('div'); this.fill.style.cssText = 'position:absolute;left:0;top:0;height:1px;width:0;background:rgba(242,241,236,0.55);transition:width 0.25s linear'; b.appendChild(this.fill); }
+    this.fill.style.width = (k * 100).toFixed(1) + '%';
+  },
   run(fn, text) { // the veil, a beat for it to paint, the work, the shaders compiled, then away
     this.show(text);
     setTimeout(() => {

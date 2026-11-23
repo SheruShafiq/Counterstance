@@ -5,7 +5,7 @@
   const bot = /[?&]bot=1/.test(location.search); // (the solo partner's hidden game, bot.js: no screen, so no shader burn and no wait for fonts)
   window.addEventListener('pointerdown', () => Sound.init());
   window.addEventListener('keydown', () => Sound.init());
-  try { Jobs.init(); Game.init(); Menu.init(); Net.init(); Abilities.init(); if (!bot) Gfx.firstRun(); Gfx.apply(); if (!bot) setTimeout(() => { Gfx.burnLabel(); Gfx.launch(); }, 0); Touch.init(); Replay.init(); Theatre.init(); Stutter.init(); Report.init(); Desync.init(); }
+  try { Jobs.init(); Game.init(); Menu.init(); Net.init(); Abilities.init(); if (!bot) Gfx.firstRun(); Gfx.apply(); if (!bot) setTimeout(() => Gfx.burnLabel(), 0); Touch.init(); Replay.init(); Theatre.init(); Stutter.init(); Report.init(); Desync.init(); }
   catch (e) { Loading.hide(); const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = 'WebGL failed to start: ' + e.message; console.error(e); return; }
   // the installable app (manifest.webmanifest): on an iPhone, the only way to a truly full screen. Its worker is network first and keeps the
   // last copy for a start with no connection (sw.js, CS-055), versioned by the build; ?nosw takes it away (unregistered, its cache emptied)
@@ -14,11 +14,33 @@
   const fontsReady = document.fonts && document.fonts.load
     ? Promise.all(['40px "Anton"', '12px "Chivo Mono"', '400 12px "JetBrains Mono"', '600 12px "JetBrains Mono"', '600 20px "Saira Condensed"', '700 20px "Rajdhani"', '600 12px "Rajdhani"'].map((f) => document.fonts.load(f))).catch(() => {})
     : Promise.resolve();
-  // the fall onto Tombaugh compiled behind this loading screen, its percentage on it, so New Game starts at once (js/webgpu/fall.js rehearse;
-  // the user, 2026-11-23: one loading screen, at the start, with a percentage)
-  const rehearse = () => new Promise((res) => { const t0 = performance.now(), wait = () => {
-    if (window.WGPU && WGPU.ready && WGPU.Fall && WGPU.Fall.rehearse && typeof Descent !== 'undefined' && Descent.on && Descent.on()) {
-      const t = document.getElementById('lv-t'); WGPU.Fall.rehearse((k) => { if (t) t.textContent = 'preparing the fall ' + Math.floor(k * 100) + '%'; }).catch(() => {}).finally(res); }
-    else if (performance.now() - t0 > 30000 || (window.WGPU && WGPU.ready && !(typeof Descent !== 'undefined' && Descent.on && Descent.on()))) res(); else setTimeout(wait, 100); }; wait(); });
-  if (bot) Menu.setReady(); else Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => (/[?&]gpu=1/.test(location.search) ? rehearse() : null)).then(() => Menu.setReady());
+  // The opening's one loading screen (the user, 2026-11-23: "There's two loaders when u open to game, there should be one, and it should
+  // account for all shaders and loading segments"): the page's veil (index.html, menu.js Loading) stays up, one percentage on it, until every
+  // part is done, one after another so no two compile on the same GPU at once: the fonts; the fall onto Tombaugh rehearsed (WebGPU, js/webgpu/
+  // fall.js, so New Game starts at once); the title's maps and pipelines (js/title.js, its own part, made meanwhile on its own renderer); the
+  // shader burn, every place, hero and enemy drawn once (js/gfx.js, unless Settings → Prepare shaders at launch is off); the GPUs' queues
+  // drained. Then the title's opening, with nothing left to compile under it.
+  if (bot) { Menu.setReady(); return; }
+  const gpu = /[?&]gpu=1/.test(location.search), burn = Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
+  const fontP = Loading.part('fonts', 0.3), fallP = gpu ? Loading.part('fall', 4) : null, burnP = burn ? Loading.part('burn', 4) : null;
+  const until = (ok, cap) => new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 50)); w(); });
+  const rehearse = async () => {
+    await until(() => window.WGPU && WGPU.ready, 30000);
+    if (window.WGPU && WGPU.ready && WGPU.Fall && WGPU.Fall.rehearse && typeof Descent !== 'undefined' && Descent.on && Descent.on()) await WGPU.Fall.rehearse(fallP).catch((e) => console.error('rehearsal', e));
+    fallP(1);
+  };
+  // (WebGL: New Game's dive built and compiled here too, js/descent.js prepare, rather than while the menu sits)
+  const dive = typeof Descent !== 'undefined' && Descent.on && Descent.on() && burn && !gpu ? Loading.part('fall', 1) : null;
+  const prepareDive = async () => { try { Descent.prepare(); } catch (e) { console.error('dive prepare', e); } await until(() => !Descent.warming, 20000); dive(1); };
+  (async () => {
+    try {
+      await Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]); fontP(1);
+      if (fallP) await rehearse();
+      await until(() => Title.warmed(), 20000); // (the title's maps and pipelines: they report their own part)
+      if (burnP) { await Gfx.burn({ fast: true, progress: burnP }).catch((e) => console.error('shader burn', e)); burnP(1); }
+      if (dive) await prepareDive();
+      await Promise.race([Title.settle().catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
+    } catch (e) { console.error('loading', e); }
+    Menu.setReady();
+  })();
 })();

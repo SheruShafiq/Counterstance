@@ -28,7 +28,8 @@ const Descent = {
     float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++) { s += a * vn(p); p = p * 2.03 + 17.; a *= .5; } return s; }
     vec2 vor(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 8., b = 8.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = h22(i + g); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return vec2(a, b); }`,
   prepare() {
-    if (!this.on() || typeof R === 'undefined' || !R.renderer || window.WGPU) return; if (this.G) return void this.warm(); // (on the WebGPU renderer the fall is js/webgpu/fall.js) const T0 = performance.now(), phone = typeof Touch !== 'undefined' && Touch.on;
+    if (!this.on() || typeof R === 'undefined' || !R.renderer || window.WGPU) return; if (this.G) return void this.warm(); // (on the WebGPU renderer the fall is js/webgpu/fall.js)
+    const T0 = performance.now(), phone = typeof Touch !== 'undefined' && Touch.on;
     const G = this.G = { root: new THREE.Group(), u: { uCurve: { value: 1 / 150000 }, uCam: { value: new THREE.Vector3() }, uO: { value: new THREE.Vector3() }, uDpr: { value: Math.min(2, devicePixelRatio || 1) }, uTime: { value: 0 }, uExp: { value: 1 } } };
     G.root.name = 'descent'; G.root.matrixAutoUpdate = false; const U = G.u, H = this.PLACES.home;
     const sh = this.SHORE.map(([x, y]) => new THREE.Vector2(x - H[0], y - H[1])), hx = this.PLACES.heart[0] - H[0], hy = this.PLACES.heart[1] - H[1];
