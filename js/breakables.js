@@ -299,7 +299,7 @@ const Destruct = {
   },
   // ── craters ──
   crater(x, y, z, R, send = true) {
-    if (TownStructure.active) return TownStructure.hit(x, y - 0.25, z, R, 7, send);
+    if (TownStructure.active) TownStructure.hit(x, y - 0.25, z, R, 7, send); // (the town's pieces take it too; the crater still throws its rubble: 2026-11-23, in the yard, whose floor is town pieces that only mark a blow as hurt, craters threw none at all)
     if (!Settings.get('breakables') || R < 0.8) return;
     const gy = World.groundAt(x, z, y + 1), Y = Number.isFinite(gy) ? gy : y, meshes = [], M = FX.matter(x, Y, z), cols = M ? M.chips.slice(0, 3) : ['#2c2232', '#3a2a36', '#241a26']; // (the ground's own stuff)
     // the bowl, the scorch and the cracks are the impact system's scar now (CS-239: the caller's Impact.hit); the crater is its rubble

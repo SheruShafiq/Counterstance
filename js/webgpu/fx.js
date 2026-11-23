@@ -54,6 +54,8 @@ export const Effects = {
     // the blades' trails: their own material from the start (it is put on at a trail's first update, which a burn's stage never runs)
     for (const s of [typeof Player !== 'undefined' && Player.smear, ...(typeof Enemies !== 'undefined' ? Enemies.list.map((e) => e.smear) : [])]) if (s && !s.gpu) { s.gpu = true; tintAttr(s.g, s.max * 2); s.mesh.material = smearMaterial(); if (s.ghost) { tintAttr(s.ghost.g, s.max * 2); s.ghost.mesh.material = smearMaterial(); } }
     if (Fans.mesh) Fans.mesh.visible = true;
+    // the rubble and the chips: one piece each, at no size, so their rock material is built before the first blow
+    for (const M of [typeof Breakables !== 'undefined' && Breakables.rubbleMesh, FX.shardMesh]) if (M && !M.count) { keep.push([M, 0]); M.setMatrixAt(0, _zeroM || (_zeroM = new window.THREE.Matrix4().makeScale(0, 0, 0))); M.instanceMatrix.needsUpdate = true; M.count = 1; }
     // the scars (js/webgpu/scars.js): one mark, faded to nothing, so both their draws are built before the first blow
     if (typeof Impact !== 'undefined') { if (!Impact.sys) Impact.init(); const g = Impact.sys.g; keep.push([g, g.instanceCount]); if (!g.instanceCount) { Impact.sys.at.iC.array[1] = 0; Impact.sys.at.iC.needsUpdate = true; g.instanceCount = 1; } }
     return keep;
@@ -71,6 +73,7 @@ export const Effects = {
     FX.sync = syncFx;
     Fans.init(R);
     translate();
+    Rubble.install();
     if (typeof Smear !== 'undefined') { Smear.prototype.update = smearUpdate; Smear.prototype.crescent = function () { return smearUpdate.call(this, null, 0); }; }
   },
 
@@ -120,7 +123,7 @@ export const Effects = {
     list.sort((x, y) => y[3] - x[3]); for (let i = 0; i < Math.min(6, list.length); i++) out.push(list[i]);
   },
 };
-let _rv = null, _re = null;
+let _rv = null, _re = null, _zeroM = null;
 
 // ── the quads: every spark, flash, puff, drop and ring the game makes ───────────────────────────────────────────────────────────────
 // Each is one instance of a quad: where (iPos), a direction for one that is drawn along it (iDir), its size (iSize), colour and
@@ -455,6 +458,36 @@ function flames(a, b, w, k, seed, A, N, push) {
     if (j % 3 === 0 && k > 0.15) push(N, x, y + sz * (1.6 + 0.4 * h), z, 0, 0, 0, sz * 1.1, seed + j * 1.9, '#1a1214', 0.22 * k, T_SOFT, h * 6, 0.35);
   }
 }
+
+// Debris (Breakables' rubble: a wall's blocks, a crater's slabs, a prop's pieces; FX's chips): broken stone, not boxes. The same instances
+// the game moves (MaterialMotion, FX.update) drawn as an irregular rock with flat faces, scaled to each piece, so a slab is a broken slab;
+// a share of its faces are fracture (the inside of the stone: paler and rougher than the struck surface's own face, which keeps its
+// colour); it casts shadows and takes them. The pieces' colours are the struck surface's as before (FX.matter, World.surfaceAt)
+const Rubble = {
+  geo: null, mat: null,
+  rock() {
+    if (this.geo) return this.geo;
+    const T = window.THREE, g = new T.IcosahedronGeometry(0.55, 1), P = g.attributes.position, v = new T.Vector3();
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const h = hash1(Math.round(v.x * 97) * 3.1 + Math.round(v.y * 97) * 7.7 + Math.round(v.z * 97) * 13.3); v.multiplyScalar(0.72 + 0.42 * h); v.y *= 0.8; P.setXYZ(i, v.x, v.y, v.z); } // (the same point the same on every face that shares it: unbroken)
+    const n = g.toNonIndexed(); n.computeVertexNormals();
+    const F = new Float32Array(n.attributes.position.count); for (let f = 0; f < F.length / 3; f++) { const k = hash1(f * 5.3 + 1.7) < 0.55 ? 1 : 0; F[f * 3] = F[f * 3 + 1] = F[f * 3 + 2] = k; }
+    n.setAttribute('frac', new T.BufferAttribute(F, 1)); n.computeBoundingSphere();
+    return (this.geo = n);
+  },
+  material() {
+    if (this.mat) return this.mat;
+    const T = window.THREE, { attribute, mix, float, vec3 } = window.TSL, frac = attribute('frac', 'float');
+    const m = new T.MeshStandardNodeMaterial({ flatShading: true });
+    m.colorNode = mix(vec3(1), vec3(1.5), frac); // (times the piece's own colour, the instance's: its fracture faces paler)
+    m.roughnessNode = mix(float(0.82), float(0.97), frac); m.metalnessNode = float(0);
+    return (this.mat = m);
+  },
+  dress(M) { if (!M || M.userData.rock) return; M.userData.rock = true; M.geometry = this.rock(); const old = M.material; M.material = this.material(); if (old && old.dispose) old.dispose(); M.castShadow = true; M.receiveShadow = true; },
+  install() {
+    if (typeof Breakables !== 'undefined') { if (Breakables.rubbleMesh) this.dress(Breakables.rubbleMesh); const init = Breakables.init; Breakables.init = function () { init.call(this); Rubble.dress(this.rubbleMesh); }; }
+    if (FX.shardMesh) this.dress(FX.shardMesh);
+  },
+};
 
 // a colour at its pure hue, its brightest channel at one (a ghost's pale tint made a light's colour)
 function pureOf(c) { const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, o = c.clone(); o.r = Math.max(0, l + (c.r - l) * 1.8); o.g = Math.max(0, l + (c.g - l) * 1.8); o.b = Math.max(0, l + (c.b - l) * 1.8); return o.multiplyScalar(1 / Math.max(1e-3, o.r, o.g, o.b)); }
