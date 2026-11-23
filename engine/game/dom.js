@@ -1,5 +1,6 @@
 import { canvasClasses, ImageData, CanvasGradient, CanvasPattern, CanvasRenderingContext2D } from './canvas.js';
 import { GPUCanvasContext, installWebGPU, gpuTick } from './webgpu.js';
+import { installAudio, audioTick } from './audio.js';
 
 // The browser the game expects, on the native core: window, document and its elements (each one mirrored into the core's own
 // document, engine/core/src/page.rs, which styles, lays out and draws the page over the frame), events (the keyboard, the mouse on
@@ -665,11 +666,9 @@ G.fetch = (u) => {
 G.XMLHttpRequest = class { open(m, u) { this.u = u; } send() { const b = core.readFile(fileOf(this.u)); this.status = b ? 200 : 404; this.response = b; this.responseText = b ? new TextDecoder().decode(b) : ''; this.readyState = 4; G.setTimeout(() => { this.onload && this.onload(); this.onreadystatechange && this.onreadystatechange(); }, 0); } setRequestHeader() {} addEventListener(t, f) { this['on' + t] = f; } };
 
 // ---- what isn't here yet: sound, the network, workers, observers ----
-const audio = () => { note('sound'); const a = anything('AudioContext'); a.state = 'running'; a.currentTime = 0; a.sampleRate = 48000; a.resume = () => Promise.resolve(); a.suspend = () => Promise.resolve(); a.close = () => Promise.resolve(); a.decodeAudioData = (b, ok) => { const buf = anything('AudioBuffer'); buf.duration = 1; buf.length = 48000; buf.numberOfChannels = 2; buf.sampleRate = 48000; buf.getChannelData = () => new Float32Array(48000); if (ok) ok(buf); return Promise.resolve(buf); }; a.createBuffer = (ch, len, rate) => ({ duration: len / rate, length: len, numberOfChannels: ch, sampleRate: rate, getChannelData: () => new Float32Array(len), copyToChannel() {} }); return a; };
-G.AudioContext = G.webkitAudioContext = function () { return audio(); };
-G.OfflineAudioContext = function () { const a = audio(); a.startRendering = () => Promise.resolve(a.createBuffer(2, 1, 48000)); return a; };
+// sound: Web Audio on the core (audio.js over engine/core/src/audio.rs)
+installAudio({ EventTarget, Event });
 G.Audio = class extends Node { constructor(src) { super('audio'); this.src = src; this.volume = 1; this.paused = true; } };
-G.AudioWorkletNode = function () { return anything('AudioWorkletNode'); };
 for (const k of ['ResizeObserver', 'MutationObserver', 'IntersectionObserver', 'PerformanceObserver']) G[k] = class { constructor(cb) { this.cb = cb; } observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } };
 G.WebSocket = class extends EventTarget { constructor(u) { super(); note('WebSocket'); this.url = u; this.readyState = 3; G.setTimeout(() => { this.dispatchEvent(new Event('error')); this.dispatchEvent(new Event('close')); }, 0); } send() {} close() {} };
 G.RTCPeerConnection = function () { note('RTCPeerConnection'); return anything('RTCPeerConnection'); };
@@ -776,6 +775,7 @@ export function runFrame(t, canvas) {
   const t0 = performance.now();
   pumpInput(canvas);
   gpuTick();
+  audioTick();
   const t1 = performance.now();
   const cbs = frameCbs; frameCbs = new Map();
   for (const fn of cbs.values()) { try { fn(t); } catch (e) { console.error('[dom] frame callback threw: ' + (e && e.stack || e)); } }

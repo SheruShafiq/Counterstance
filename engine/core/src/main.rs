@@ -10,6 +10,7 @@ mod js;
 mod canvas2d;
 mod page;
 mod gpu;
+mod audio;
 
 use cscore::render;
 #[cfg(feature = "dlss")]

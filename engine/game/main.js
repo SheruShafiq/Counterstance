@@ -65,6 +65,7 @@ const place = arg('start');
 const keys = String(arg('keys', '')).split(',').filter(Boolean).map((k) => { const m = k.match(/^(\w+)@([\d.]+)(?:\+([\d.]+))?$/); return m && { code: m[1], at: +m[2] * 1000, len: (m[3] ? +m[3] : 0.1) * 1000 }; }).filter(Boolean);
 // --clicks=1290x850@6,500x400@8.5: the mouse moved to a point (the window's pixels) and clicked there, at a time after the start
 const clicks = String(arg('clicks', '')).split(',').filter(Boolean).map((c) => { const m = c.match(/^(\d+)x(\d+)@([\d.]+)$/); return m && { x: +m[1], y: +m[2], at: +m[3] * 1000 }; }).filter(Boolean);
+let loudest = 0, silentSink = true;
 let startedAt = 0, dumped = false, hero = null, states = new Set(), swings = 0, wasAttacking = false;
 core.setFrameCallback((t) => {
   frames++;
@@ -75,6 +76,7 @@ core.setFrameCallback((t) => {
   }
   if (keys.length) { const since = startedAt ? core.now() - startedAt : -1; const on = new Set(keys.filter((k) => since >= k.at && since < k.at + k.len).map((k) => k.code)); for (const k of keys) if (!on.has(k.code)) injected.delete(k.code); for (const c of on) injected.add(c); }
   runFrame(t, canvas);
+  { const l = core.audioLevel(); if (l[0] > loudest) loudest = l[0]; silentSink = l[1] === 1; }
   if (started) { hero = hero || game('Player'); if (hero) { if (hero.attack && !wasAttacking) swings++; wasAttacking = !!hero.attack; states.add(hero.state); } }
   if ((place || keys.length) && !started && WGPU.ready && core.now() - t0 > 3000) {
     started = true; startedAt = core.now();
@@ -93,6 +95,7 @@ core.setFrameCallback((t) => {
     const n = Math.max(1, timing.frames), per = (v) => (v / n).toFixed(2);
     console.log(`[game] ${fps.toFixed(0)} fps, js ${s.jsMs.toFixed(1)} ms (input ${per(timing.input)}, the game ${per(timing.game)}, the page ${per(timing.page)}), gpu ${s.gpuKnown ? s.gpuMs.toFixed(2) + ' ms' : '?'}; core ready ${WGPU.ready}`);
     timing.input = timing.game = timing.page = timing.frames = 0;
+    console.log(`[game]   sound: loudest ${loudest.toFixed(4)} rms${silentSink ? ' (rendered to no device: a scripted run)' : ''}`); loudest = 0;
     if (core.args.includes('--mutations')) { const w = core.pageInfo(); const n = Math.max(1, frames - lastFrames), ms = (v) => (v / n).toFixed(2); console.log(`[game]   page painted ${w[3]} times (changed ${w[0]}, animating ${w[1]}, an inline canvas ${w[2]}); ${w[4]} pieces, ${w[6]} surfaces drawn, ${w[5]} inline canvases; a frame: resolve ${ms(w[7])}, paint ${ms(w[8])}, upload ${ms(w[9])}, canvas drawing ${ms(w[10])} ms`); }
     if (core.args.includes('--mutations')) {
       const NAMES = ['save', 'restore', 'translate', 'rotate', 'scale', 'transform', 'setTransform', 'resetTransform', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'quadTo', 'bezierTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'fill', 'stroke', 'clip', 'fillRect', 'strokeRect', 'clearRect', 'reset'];

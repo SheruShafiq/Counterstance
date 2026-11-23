@@ -71,6 +71,8 @@ pub struct Host {
     pub gpu: Option<crate::gpu::Gpu>,
     /// each WebGPU canvas texture's texture in the renderer (its layer in the page)
     pub gpu_layers: std::collections::HashMap<u32, u32>,
+    /// The page's sound (audio.rs), once it made an AudioContext
+    pub audio: Option<crate::audio::Audio>,
     /// milliseconds since core.pageInfo last asked: resolving the page, painting it, sending it to the GPU, drawing on canvases
     pub prof: [f64; 4],
     pub canvas_prof: std::collections::HashMap<u32, (u32, f64)>,
@@ -104,7 +106,7 @@ pub type HostRc = Rc<RefCell<Host>>;
 impl Host {
     pub fn new(renderer: Rc<RefCell<Renderer>>, args: Vec<String>, info: Info) -> HostRc {
         Rc::new(RefCell::new(Host {
-            renderer, physics: cscore::physics::Physics::new(), canvases: crate::canvas2d::Canvases::new(), page: None, gpu: None, gpu_layers: Default::default(), prof: [0.0; 4], canvas_prof: Default::default(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
+            renderer, physics: cscore::physics::Physics::new(), canvases: crate::canvas2d::Canvases::new(), page: None, gpu: None, gpu_layers: Default::default(), audio: None, prof: [0.0; 4], canvas_prof: Default::default(), frame_cb: None, timers: Vec::new(), next_timer: 1, input: Input::default(), stats: Stats::default(),
             quit: false, mouse_lock: None, args, info, start: Instant::now(), scratch: Vec::new(), upscaler: String::new(), upscaler_request: None, hdr: String::new(), hdr_request: None, rt: String::new(), rt_request: None,
             light: String::new(), light_request: None,
         }))
@@ -961,6 +963,181 @@ fn gpu_canvas_texture(scope: &mut v8::PinScope, args: v8::FunctionCallbackArgume
     rv.set(arr.into());
 }
 
+// ---- the page's sound (audio.rs; engine/game/audio.js is Web Audio over these) ----
+fn with_audio<R>(scope: &mut v8::PinScope, f: impl FnOnce(&mut crate::audio::Audio) -> R) -> R {
+    let h = host(scope);
+    let mut h = h.borrow_mut();
+    if h.audio.is_none() {
+        // a scripted run renders its sound to no device (the person at this PC is working meanwhile); --sound plays it anyway
+        let scripted = std::env::var_os("CORE_NO_LOCK").is_some() || h.args.iter().any(|a| a.starts_with("--seconds=") || a.starts_with("--keys=") || a.starts_with("--clicks=") || a == "--hands-off");
+        let silent = scripted && !h.args.iter().any(|a| a == "--sound");
+        h.audio = Some(crate::audio::Audio::new(silent));
+    }
+    f(h.audio.as_mut().unwrap())
+}
+fn throw_err(scope: &mut v8::PinScope, e: String) {
+    let msg = v8::String::new(scope, &e).unwrap();
+    let ex = v8::Exception::error(scope, msg);
+    scope.throw_exception(ex);
+}
+fn f64s(v: v8::Local<v8::Value>) -> Vec<f64> {
+    let Ok(view) = v8::Local::<v8::ArrayBufferView>::try_from(v) else { return Vec::new() };
+    let mut out = vec![0f64; view.byte_length() / 8];
+    view.copy_contents(bytemuck::cast_slice_mut(&mut out));
+    out
+}
+// core.audioContext(kind (0 realtime, 1 offline), channels, length, sampleRate) -> [context, destination]
+fn audio_context(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let n = nums(scope, &args, 0);
+    let g = |i: usize| n.get(i).copied().unwrap_or(0.0);
+    match with_audio(scope, |a| a.context(g(0) as u32, g(1) as usize, g(2) as usize, g(3) as f32)) {
+        Ok([c, d]) => { let vals: Vec<v8::Local<v8::Value>> = [c, d].iter().map(|v| v8::Number::new(scope, *v as f64).into()).collect(); let arr = v8::Array::new_with_elements(scope, &vals); rv.set(arr.into()); }
+        Err(e) => throw_err(scope, e),
+    }
+}
+// core.audioInfo(context) -> [currentTime, sampleRate, state, baseLatency, outputLatency]
+fn audio_info(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let c = num(scope, args.get(0)) as u32;
+    let v = with_audio(scope, |a| a.info(c));
+    let f: Vec<f32> = v.iter().map(|x| *x as f32).collect();
+    // (currentTime in a double: a session's clock outgrows a float's precision)
+    let t = v8::Number::new(scope, v[0]);
+    let arr = { let store = v8::ArrayBuffer::new_backing_store_from_vec(bytemuck::cast_slice(&f).to_vec()).make_shared(); let buf = v8::ArrayBuffer::with_backing_store(scope, &store); v8::Float32Array::new(scope, buf, 0, f.len()).unwrap() };
+    let k = v8::String::new(scope, "time").unwrap();
+    arr.set(scope, k.into(), t.into());
+    rv.set(arr.into());
+}
+fn audio_ctx_op(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let (c, op) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u32);
+    if let Err(e) = with_audio(scope, |a| a.ctx_op(c, op)) { throw_err(scope, e); }
+}
+// core.audioCreate(context, kind, a, b, feedforward, feedback) -> node
+fn audio_create(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let c = num(scope, args.get(0)) as u32;
+    let kind = str_arg(scope, args.get(1));
+    let (a, b) = (num(scope, args.get(2)), num(scope, args.get(3)));
+    let (ff, fb) = (f64s(args.get(4)), f64s(args.get(5)));
+    match with_audio(scope, |au| au.create(c, &kind, a, b, &ff, &fb)) { Ok(id) => ret_u32(scope, &mut rv, id), Err(e) => throw_err(scope, e) }
+}
+fn audio_param_of(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let n = num(scope, args.get(0)) as u32;
+    let name = str_arg(scope, args.get(1));
+    match with_audio(scope, |a| a.param_of(n, &name)) { Some(id) => ret_u32(scope, &mut rv, id), None => rv.set_null() }
+}
+// core.audioParamOp(param, op, value, time, timeConstant)
+fn audio_param_op(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let n = nums(scope, &args, 0);
+    let g = |i: usize| n.get(i).copied().unwrap_or(0.0);
+    if let Err(e) = with_audio(scope, |a| a.param_op(g(0) as u32, g(1) as u32, g(2), g(3), g(4))) { throw_err(scope, e); }
+}
+fn audio_param_curve(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let values = f32s(args.get(1));
+    let (t, d) = (num(scope, args.get(2)), num(scope, args.get(3)));
+    if let Err(e) = with_audio(scope, |a| a.param_curve(id, &values, t, d)) { throw_err(scope, e); }
+}
+fn audio_param_value(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let v = with_audio(scope, |a| a.param_value(id));
+    ret_f32s(scope, &mut rv, &v);
+}
+// core.audioConnect(src, dst, output, input, toParam)
+fn audio_connect(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let n = nums(scope, &args, 0);
+    let g = |i: usize| n.get(i).copied().unwrap_or(0.0);
+    if let Err(e) = with_audio(scope, |a| a.connect(g(0) as u32, g(1) as u32, g(2) as usize, g(3) as usize, g(4) != 0.0)) { throw_err(scope, e); }
+}
+// core.audioDisconnect(src, dst or 0, toParam, output or -1)
+fn audio_disconnect(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let n = nums(scope, &args, 0);
+    let g = |i: usize| n.get(i).copied().unwrap_or(0.0);
+    let output = if g(3) >= 0.0 { Some(g(3) as usize) } else { None };
+    if let Err(e) = with_audio(scope, |a| a.disconnect(g(0) as u32, g(1) as u32, g(2) != 0.0, output)) { throw_err(scope, e); }
+}
+// core.audioSet(node, property, number, text, curve)
+fn audio_set(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let node = num(scope, args.get(0)) as u32;
+    let prop = str_arg(scope, args.get(1));
+    let n = num(scope, args.get(2));
+    let text = str_arg(scope, args.get(3));
+    let curve = if args.get(4).is_null_or_undefined() { None } else { Some(f32s(args.get(4))) };
+    if let Err(e) = with_audio(scope, |a| a.set(node, &prop, n, &text, curve.as_deref())) { throw_err(scope, e); }
+}
+fn audio_read(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let node = num(scope, args.get(0)) as u32;
+    let prop = str_arg(scope, args.get(1));
+    let v = with_audio(scope, |a| a.read(node, &prop));
+    rv.set(v8::Number::new(scope, v).into());
+}
+// core.audioStart(node, when, offset, duration) (NaN: not given) and core.audioStop(node, when)
+fn audio_start(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let n = nums(scope, &args, 0);
+    let g = |i: usize| n.get(i).copied().unwrap_or(f64::NAN);
+    if let Err(e) = with_audio(scope, |a| a.start(g(0) as u32, if g(1).is_finite() { g(1) } else { 0.0 }, g(2), g(3))) { throw_err(scope, e); }
+}
+fn audio_stop(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let n = nums(scope, &args, 0);
+    let when = n.get(1).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+    if let Err(e) = with_audio(scope, |a| a.stop(n[0] as u32, when)) { throw_err(scope, e); }
+}
+// core.audioAnalyse(node, kind, length) -> Float32Array or Uint8Array
+fn audio_analyse(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let n = nums(scope, &args, 0);
+    let kind = n[1] as u32;
+    let (f, b) = with_audio(scope, |a| a.analyse(n[0] as u32, kind, n[2] as usize));
+    if kind == 1 || kind == 3 { ret_bytes(scope, &mut rv, b); } else { ret_f32s(scope, &mut rv, &f); }
+}
+fn audio_buffer(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let n = nums(scope, &args, 0);
+    match with_audio(scope, |a| a.create_buffer(n[0] as usize, n[1] as usize, n[2] as f32)) { Ok(id) => ret_u32(scope, &mut rv, id), Err(e) => throw_err(scope, e) }
+}
+// core.audioBufferSet(buffer, channel, Float32Array, offset) and core.audioBufferGet(buffer, channel) -> Float32Array
+fn audio_buffer_set(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let (id, ch) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as usize);
+    let data = f32s(args.get(2));
+    let off = num(scope, args.get(3)) as usize;
+    if let Err(e) = with_audio(scope, |a| a.buffer_set(id, ch, &data, off)) { throw_err(scope, e); }
+}
+fn audio_buffer_get(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (id, ch) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as usize);
+    let v = with_audio(scope, |a| a.buffer_get(id, ch));
+    ret_f32s(scope, &mut rv, &v);
+}
+fn audio_wave(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let c = num(scope, args.get(0)) as u32;
+    let (re, im) = (f32s(args.get(1)), f32s(args.get(2)));
+    let dn = args.get(3).boolean_value(scope);
+    match with_audio(scope, |a| a.periodic_wave(c, &re, &im, dn)) { Ok(id) => ret_u32(scope, &mut rv, id), Err(e) => throw_err(scope, e) }
+}
+// core.audioDecode(context, bytes, request) and core.audioRender(offline context, request): finished in core.audioPoll()
+fn audio_decode(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let c = num(scope, args.get(0)) as u32;
+    let bytes = u8s(args.get(1));
+    let req = num(scope, args.get(2)) as u32;
+    if let Err(e) = with_audio(scope, |a| a.decode(c, bytes, req)) { throw_err(scope, e); }
+}
+fn audio_render(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let (c, req) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u32);
+    if let Err(e) = with_audio(scope, |a| a.render(c, req)) { throw_err(scope, e); }
+}
+// core.audioPoll() -> [kind, id, buffer, channels, length, sampleRate]... finished since the last call
+fn audio_poll(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let ev = { let h = host(scope); let mut h = h.borrow_mut(); match h.audio.as_mut() { Some(a) => a.poll(), None => Vec::new() } };
+    let f: Vec<f32> = ev.iter().flat_map(|e| [e.0 as f32, e.1 as f32, e.2 as f32, e.3 as f32, e.4 as f32, e.5]).collect();
+    ret_f32s(scope, &mut rv, &f);
+}
+fn audio_drop(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let h = host(scope);
+    let mut h = h.borrow_mut();
+    if let Some(a) = h.audio.as_mut() { a.drop_obj(id); }
+}
+// core.audioLevel() -> how loud the sound going out is now (rms), and whether it goes to no device
+fn audio_level(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let (l, s) = { let h = host(scope); let mut h = h.borrow_mut(); h.audio.as_mut().map(|a| (a.level(), a.silent)).unwrap_or((0.0, true)) };
+    ret_f32s(scope, &mut rv, &[l, s as u32 as f32]);
+}
+
 // ---- physics (src/physics.rs; js/physics.js wraps these) ----
 fn ret_u32(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, v: u32) { rv.set(v8::Integer::new_from_unsigned(scope, v).into()); }
 fn physics_create_body(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
@@ -1299,6 +1476,30 @@ impl Js {
             set_fn(scope, core, "gpuErrors", gpu_errors);
             set_fn(scope, core, "gpuInfo", gpu_info);
             set_fn(scope, core, "gpuCanvasTexture", gpu_canvas_texture);
+            set_fn(scope, core, "audioContext", audio_context);
+            set_fn(scope, core, "audioInfo", audio_info);
+            set_fn(scope, core, "audioCtxOp", audio_ctx_op);
+            set_fn(scope, core, "audioCreate", audio_create);
+            set_fn(scope, core, "audioParamOf", audio_param_of);
+            set_fn(scope, core, "audioParamOp", audio_param_op);
+            set_fn(scope, core, "audioParamCurve", audio_param_curve);
+            set_fn(scope, core, "audioParamValue", audio_param_value);
+            set_fn(scope, core, "audioConnect", audio_connect);
+            set_fn(scope, core, "audioDisconnect", audio_disconnect);
+            set_fn(scope, core, "audioSet", audio_set);
+            set_fn(scope, core, "audioRead", audio_read);
+            set_fn(scope, core, "audioStart", audio_start);
+            set_fn(scope, core, "audioStop", audio_stop);
+            set_fn(scope, core, "audioAnalyse", audio_analyse);
+            set_fn(scope, core, "audioBuffer", audio_buffer);
+            set_fn(scope, core, "audioBufferSet", audio_buffer_set);
+            set_fn(scope, core, "audioBufferGet", audio_buffer_get);
+            set_fn(scope, core, "audioWave", audio_wave);
+            set_fn(scope, core, "audioDecode", audio_decode);
+            set_fn(scope, core, "audioRender", audio_render);
+            set_fn(scope, core, "audioPoll", audio_poll);
+            set_fn(scope, core, "audioDrop", audio_drop);
+            set_fn(scope, core, "audioLevel", audio_level);
             set_fn(scope, core, "pageInfo", page_info);
             set_fn(scope, core, "canvasProfile", canvas_profile);
             set_fn(scope, core, "setEmissiveBounce", set_emissive_bounce);
