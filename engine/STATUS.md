@@ -165,6 +165,11 @@ as committed, `git archive HEAD`, so other sessions' unfinished edits stay out; 
 build to the next), `log.txt` (what the core said; its end is shown if it stops with an error), and a shortcut on the Desktop. The
 stand-in browser's events go the DOM's way now (capture, target, bubble), and Enter or Space press a focused button: a fresh
 player's flash notice closes.
+The first play (2026-11-24) found four more: the pointer locked on any click (now only when the page asks, and the page told when it
+ends, as a browser does); every element one class, so three.js took every canvas and image for a video and made each image texture one
+pixel (Earth's photograph flat); `window.CS_GPU` unset, so the game built its old WebGL places with their old light, which the core
+can't show (a black world); and GPU errors three.js swallowed (now said once each; `--gpu-trace` lists each image put on the GPU).
+`--hash=arcade/20/clyde` gives a run a route, as the address does.
 
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 

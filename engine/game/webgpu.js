@@ -22,7 +22,10 @@ let nextReq = 1;
 const request = () => { const id = nextReq++; return [id, new Promise((ok, no) => waiting.set(id, [ok, no]))]; };
 let device = null;
 
-// what finished since the last frame: the promises waiting on it are settled; errors nothing caught are said
+// what finished since the last frame: the promises waiting on it are settled; errors are said, each once even when the page handles
+// them (three.js takes every error for its own handler, which says nothing: a broken upload or pipeline went unseen)
+const saidErrors = new Set();
+const TRACE = core.args.includes('--gpu-trace'); // (--gpu-trace: each image the page puts on the GPU, said)
 export function gpuTick() {
   if (!device) return;
   const done = core.gpuPoll();
@@ -32,7 +35,8 @@ export function gpuTick() {
     let handled = false;
     if (typeof device.onuncapturederror === 'function') { device.onuncapturederror({ error: e }); handled = true; }
     for (const f of device.__ls) { f({ error: e }); handled = true; }
-    if (!handled) console.warn('[gpu] ' + m.split('\n').slice(0, 6).join(' | '));
+    const key = m.split('\n')[0];
+    if (!handled || !saidErrors.has(key)) { if (saidErrors.size < 200) saidErrors.add(key); console.warn('[gpu] ' + m.split('\n').slice(0, 6).join(' | ')); }
   }
 }
 
@@ -178,6 +182,7 @@ class GPUQueue {
   }
   copyExternalImageToTexture(source, dest, size) {
     const p = pixelsOf(source.source);
+    if (TRACE) console.log(`[gpu] image to texture ${idOf(dest.texture)} (${dest.texture.width}x${dest.texture.height} ${dest.texture.format}, level ${dest.mipLevel || 0}): ${p ? p.w + 'x' + p.h : 'no pixels'} of ${size && (size.width ?? size[0])}x${size && (size.height ?? size[1])}${source.flipY ? ', flipped' : ''}`);
     if (!p) return;
     const s = extent(size), w = Math.min(s.width, p.w), h = Math.min(s.height, p.h);
     let px = p.px;

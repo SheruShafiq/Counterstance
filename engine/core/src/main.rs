@@ -61,6 +61,9 @@ struct App {
     /// other window (pictures of it still come through PrintWindow), and the game's pointer lock is only reported to the game, never
     /// done to the real cursor. A run without these, played by a person, locks as ever.
     hands_off: bool,
+    /// The page has asked for the pointer lock or let it go (core.setMouseLock): from then on the pointer is locked only when it asks,
+    /// as a browser has it. Until then a click locks it (the proofs, which never ask).
+    page_locks: bool,
 }
 
 /// What the screen offers for HDR, read at start.
@@ -317,7 +320,7 @@ impl App {
             hm.stats = js::Stats { wait_ms, js_ms, native_ms, gpu };
             hm.quit
         };
-        if let Some(on) = lock { self.set_lock(on); }
+        if let Some(on) = lock { self.page_locks = true; self.set_lock(on); }
         if !ok && std::env::var("CORE_KEEP_GOING").is_err() { self.failed = true; event_loop.exit(); }
         if quit { event_loop.exit(); }
         self.pace_frame();
@@ -456,8 +459,10 @@ impl ApplicationHandler for App {
                     // winit names physical keys the way KeyboardEvent.code does: KeyW, ShiftLeft, ArrowUp, Space
                     let name = format!("{code:?}");
                     let pressed = event.state == ElementState::Pressed;
+                    // Escape while the pointer is locked lets it go and goes no further, as in a browser (the page hears the lock end)
+                    let locked = host.borrow().input.locked;
+                    if pressed && code == KeyCode::Escape && locked { self.set_lock(false); return; }
                     if pressed { host.borrow_mut().input.keys.insert(name); } else { host.borrow_mut().input.keys.remove(&name); }
-                    if pressed && code == KeyCode::Escape { self.set_lock(false); }
                     // F11, or Alt+Enter: the whole screen, or a window again
                     let alt = { let k = &host.borrow().input.keys; k.contains("AltLeft") || k.contains("AltRight") };
                     if pressed && !event.repeat && !self.hands_off && (code == KeyCode::F11 || (code == KeyCode::Enter && alt)) {
@@ -472,7 +477,7 @@ impl ApplicationHandler for App {
                     if state == ElementState::Pressed { hm.input.buttons |= bit; } else { hm.input.buttons &= !bit; }
                     hm.input.locked
                 } else { true };
-                if state == ElementState::Pressed && !locked { self.set_lock(true); }
+                if state == ElementState::Pressed && !locked && !self.page_locks { self.set_lock(true); }
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 if let Some(host) = self.host.as_ref() {
@@ -526,7 +531,7 @@ fn main() {
     event_loop.set_control_flow(ControlFlow::Poll);
     let pace = arg(&args, "fps").and_then(|v| v.parse::<f64>().ok()).filter(|f| *f > 0.0).map(|f| std::time::Duration::from_secs_f64(1.0 / f));
     let hands_off = std::env::var_os("CORE_NO_LOCK").is_some() || args.iter().any(|a| a.starts_with("--seconds=") || a.starts_with("--keys=") || a.starts_with("--clicks=") || a == "--hands-off");
-    let mut app = App { entry: PathBuf::from(entry), args, window: None, gpu: None, js: None, host: None, gilrs: None, failed: false, pace, next_deadline: None, hands_off };
+    let mut app = App { entry: PathBuf::from(entry), args, window: None, gpu: None, js: None, host: None, gilrs: None, failed: false, pace, next_deadline: None, hands_off, page_locks: false };
     event_loop.run_app(&mut app).expect("run");
     std::process::exit(if app.failed { 1 } else { 0 });
 }

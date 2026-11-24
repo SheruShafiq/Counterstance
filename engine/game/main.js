@@ -38,6 +38,9 @@ buildPage(html);
 // index.html's module boot, done here: r170 where the game looks first, then the WebGPU path (js/webgpu/boot.js), then the core in place of
 // its renderer
 Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
+// the page's one switch between its WebGPU game and its old WebGL one (index.html: window.CS_GPU, read by everything that differs, the
+// places among them). Unset here, the game built its old places, with the old light, which this core can't show: a black world.
+window.CS_GPU = true;
 await start();
 takeOver(WGPU, {
   Light, Show, style: arg('style') ? DEMO_STYLE : null,

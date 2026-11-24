@@ -395,7 +395,7 @@ class Node extends EventTarget {
   click() { this.dispatchEvent(new Event('click', { bubbles: true, cancelable: true })); }
   animate() { note('element.animate'); const a = { finished: Promise.resolve(), cancel() {}, finish() {}, play() {}, pause() {}, onfinish: null }; G.setTimeout(() => a.onfinish && a.onfinish(), 0); return a; }
   getAnimations() { return []; }
-  requestPointerLock() { core.setMouseLock(true); document.pointerLockElement = this; G.setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); return Promise.resolve(); }
+  requestPointerLock() { return askLock(this); }
   requestFullscreen() { return Promise.resolve(); }
   setPointerCapture() {} releasePointerCapture() {} hasPointerCapture() { return false; }
   // a shadow root: its children are drawn as the host's (the core's document has no shadow trees yet)
@@ -459,7 +459,17 @@ const { HTMLCanvasElement, OffscreenCanvas, HTMLImageElement, ImageBitmap, creat
   later: (fn) => G.setTimeout(fn, 0),
 });
 Object.assign(G, { HTMLCanvasElement, OffscreenCanvas, HTMLImageElement, Image: HTMLImageElement, ImageBitmap, createImageBitmap, ImageData, CanvasGradient, CanvasPattern, CanvasRenderingContext2D });
-G.HTMLElement = G.Element = G.HTMLDivElement = G.HTMLInputElement = G.HTMLButtonElement = G.HTMLVideoElement = G.HTMLAudioElement = G.HTMLMediaElement = Node;
+G.HTMLElement = G.Element = Node;
+// each kind of element its own class, as the DOM has them: instanceof by the element's tag. (With one class for every element, every
+// canvas and image was a video to three.js, which took a video's size, none, and made every image texture one pixel: Earth's photograph,
+// every canvas the game draws a texture on, flat.)
+const tagClass = (...tags) => class extends Node {
+  constructor() { super(tags[0]); }
+  static [Symbol.hasInstance](o) { return !!o && o.nodeType === 1 && tags.includes(o.localName); }
+};
+Object.assign(G, { HTMLDivElement: tagClass('div'), HTMLSpanElement: tagClass('span'), HTMLInputElement: tagClass('input'), HTMLButtonElement: tagClass('button'),
+  HTMLSelectElement: tagClass('select'), HTMLTextAreaElement: tagClass('textarea'), HTMLAnchorElement: tagClass('a'), HTMLVideoElement: tagClass('video'),
+  HTMLAudioElement: tagClass('audio'), HTMLMediaElement: tagClass('video', 'audio') });
 G.Node = Node; G.Text = Node; G.DocumentFragment = Node; G.ShadowRoot = Node;
 Object.assign(Node, { ELEMENT_NODE: 1, TEXT_NODE: 3, COMMENT_NODE: 8, DOCUMENT_NODE: 9, DOCUMENT_FRAGMENT_NODE: 11 });
 // ---- form controls, as HTML has them: attributes reflected as properties (type, min, max, step, name ...); an input's value is its value
@@ -577,7 +587,7 @@ class Document extends Node {
     return el;
   }
   elementFromPoint(x, y) { return nodeOf(core.pageHit(x, y)); }
-  exitPointerLock() { core.setMouseLock(false); this.pointerLockElement = null; G.setTimeout(() => this.dispatchEvent(new Event('pointerlockchange')), 0); }
+  exitPointerLock() { endLock(); }
   exitFullscreen() { return Promise.resolve(); }
   hasFocus() { return true; }
   execCommand() { return false; }
@@ -650,13 +660,15 @@ Object.assign(G, {
 });
 for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent']) G[k] = (...a) => EventTarget.prototype[k].apply(G, a); // (called bare too: addEventListener('keydown', ...))
 
-export function setLocation(search) {
-  const href = 'http://native.local/index.html' + search;
-  G.location = { href, search, hash: '', pathname: '/index.html', origin: 'http://native.local', protocol: 'http:', host: 'native.local', hostname: 'native.local', port: '', reload: () => console.log('[dom] the game asked to reload the page: not here'), assign() {}, replace() {}, toString: () => href };
+export function setLocation(search, hash = '') {
+  const href = 'http://native.local/index.html' + search + hash;
+  G.location = { href, search, hash, pathname: '/index.html', origin: 'http://native.local', protocol: 'http:', host: 'native.local', hostname: 'native.local', port: '', reload: () => console.log('[dom] the game asked to reload the page: not here'), assign() {}, replace() {}, toString: () => href };
 }
 // the page's address: ?gpu=1 (the game's WebGPU path, which the core takes over) and whatever --q= adds (--q=air=0&x=1)
 const q = (core.args.find((a) => a.startsWith('--q=')) || '').slice(4);
-setLocation('?gpu=1&core=1' + (q ? '&' + q.replace(/^[?&]/, '') : ''));
+// --hash=arcade/20/clyde: a route into the game (js/route.js), as the address's #arcade/20/clyde
+const route = (core.args.find((x) => x.startsWith('--hash=')) || '').slice(7);
+setLocation('?gpu=1&core=1' + (q ? '&' + q.replace(/^[?&]/, '') : ''), route ? '#' + route.replace(/^#/, '') : '');
 G.history = { state: null, length: 1, pushState() {}, replaceState() {}, back() {}, forward() {}, go() {} };
 
 const pads = [];
@@ -858,8 +870,31 @@ function hoverTo(t, o) {
   for (const n of was) if (!is.includes(n)) { n.dispatchEvent(new Event('pointerleave', o)); n.dispatchEvent(new Event('mouseleave', o)); }
   for (const n of is.reverse()) if (!was.includes(n)) { n.dispatchEvent(new Event('pointerenter', o)); n.dispatchEvent(new Event('mouseenter', o)); }
 }
+// ---- the pointer lock, as a browser has it: asked for by the page (the core locks the cursor only then), the page's once the core has
+// it (pointerlockchange), an error if it never comes; ended by the page, by Escape or by the window losing focus (pointerlockchange
+// again: the game pauses on it). Until this, the core locked the cursor on any click, and the menus couldn't be used.
+let lockAsk = null; // { el, frames, ok, no }: asked, not yet had
+function askLock(el) {
+  if (document.pointerLockElement === el) return Promise.resolve();
+  if (lockAsk) lockAsk.no(new Error('superseded'));
+  core.setMouseLock(true);
+  return new Promise((ok, no) => { lockAsk = { el, frames: 0, ok, no }; });
+}
+function endLock() {
+  if (lockAsk) { lockAsk.no(new Error('ended')); lockAsk = null; }
+  core.setMouseLock(false);
+  if (document.pointerLockElement) { document.pointerLockElement = null; G.setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); }
+}
+function followLock(locked) {
+  if (lockAsk) {
+    if (locked) { const a = lockAsk; lockAsk = null; document.pointerLockElement = a.el; document.dispatchEvent(new Event('pointerlockchange')); a.ok(); }
+    else if (++lockAsk.frames > 30) { const a = lockAsk; lockAsk = null; core.setMouseLock(false); document.dispatchEvent(new Event('pointerlockerror')); a.no(new Error('no pointer lock')); }
+  } else if (document.pointerLockElement && !locked) { document.pointerLockElement = null; document.dispatchEvent(new Event('pointerlockchange')); }
+}
+core.setMouseLock(false); // (the page holds the lock from the start: the core no longer locks on a click)
 export function pumpInput(canvas) {
   const s = core.pollInput();
+  followLock(!!s.locked);
   for (const k of injected) if (k === 'Mouse0') s.buttons |= 1; else if (k === 'Mouse2') s.buttons |= 2; // (pollInput's bits: left 1, right 2)
   if (pointer.x !== null) { s.x = pointer.x; s.y = pointer.y; }
   const now = new Set([...s.keys, ...[...injected].filter((k) => !k.startsWith('Mouse'))]), mods = { shiftKey: now.has('ShiftLeft') || now.has('ShiftRight'), ctrlKey: now.has('ControlLeft') || now.has('ControlRight'), altKey: now.has('AltLeft') || now.has('AltRight'), metaKey: false };
