@@ -16,6 +16,11 @@ crate-type = ["cdylib", "rlib"]
 name = "cs-core"
 path = "src/main.rs"
 
+# The player's launcher (Counterstance.exe in a build: engine/tools/make-build.sh): no console, the core started on the game beside it.
+[[bin]]
+name = "counterstance"
+path = "src/bin/counterstance.rs"
+
 [dependencies]
 wgpu = { version = "30.0.2", features = ["serde"] }
 bytemuck = { version = "1.25.2", features = ["derive"] }

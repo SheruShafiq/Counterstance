@@ -4,7 +4,8 @@
 //!           [--upscaler=off|dlaa|quality|balanced|performance|ultra, or rr-<mode> for Ray Reconstruction]
 //!           [--rt=off|raw] [--reflections=off] [--light=off] [--hdr=auto|on|off] [--paper=NITS] [game args...]
 //! --rt=off goes without ray tracing; --rt=raw shows every ray-traced effect in its sampled, noisy form even with no denoiser.
-//! Every argument also reaches the game as core.args.
+//! --title= names the window, --icon=<png> gives it its icon, --fullscreen opens it borderless over the whole screen (F11 or
+//! Alt+Enter switch it either way). Every argument also reaches the game as core.args.
 
 mod js;
 mod canvas2d;
@@ -27,7 +28,7 @@ use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
-use winit::window::{CursorGrabMode, Window, WindowId};
+use winit::window::{CursorGrabMode, Fullscreen, Icon, Window, WindowId};
 
 struct Gpu {
     adapter: wgpu::Adapter,
@@ -80,8 +81,10 @@ impl App {
         let width: u32 = arg(&self.args, "width").and_then(|v| v.parse().ok()).unwrap_or(1920);
         let height: u32 = arg(&self.args, "height").and_then(|v| v.parse().ok()).unwrap_or(1080);
         let mut attrs = Window::default_attributes()
-            .with_title("Proof 1 · our core (wgpu)")
-            .with_inner_size(winit::dpi::PhysicalSize::new(width, height));
+            .with_title(arg(&self.args, "title").unwrap_or("Proof 1 · our core (wgpu)"))
+            .with_inner_size(winit::dpi::PhysicalSize::new(width, height))
+            .with_window_icon(arg(&self.args, "icon").and_then(window_icon));
+        if self.args.iter().any(|a| a == "--fullscreen") && !self.hands_off { attrs = attrs.with_fullscreen(Some(Fullscreen::Borderless(None))); }
         if self.hands_off { attrs = attrs.with_active(false).with_window_level(winit::window::WindowLevel::AlwaysOnBottom); }
         let window = Arc::new(event_loop.create_window(attrs).expect("window"));
 
@@ -455,6 +458,11 @@ impl ApplicationHandler for App {
                     let pressed = event.state == ElementState::Pressed;
                     if pressed { host.borrow_mut().input.keys.insert(name); } else { host.borrow_mut().input.keys.remove(&name); }
                     if pressed && code == KeyCode::Escape { self.set_lock(false); }
+                    // F11, or Alt+Enter: the whole screen, or a window again
+                    let alt = { let k = &host.borrow().input.keys; k.contains("AltLeft") || k.contains("AltRight") };
+                    if pressed && !event.repeat && !self.hands_off && (code == KeyCode::F11 || (code == KeyCode::Enter && alt)) {
+                        if let Some(w) = self.window.as_ref() { w.set_fullscreen(if w.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }); }
+                    }
                 }
             }
             WindowEvent::MouseInput { state, button, .. } => {
@@ -494,6 +502,18 @@ impl ApplicationHandler for App {
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
         if let Some(w) = self.window.as_ref() { w.request_redraw(); }
     }
+}
+
+/// A window icon from a PNG (or any picture Skia reads)
+fn window_icon(path: &str) -> Option<Icon> {
+    use skia_safe as sk;
+    let bytes = std::fs::read(path).map_err(|e| eprintln!("core: the icon {path}: {e}")).ok()?;
+    let img = sk::Image::from_encoded(sk::Data::new_copy(&bytes))?;
+    let (w, h) = (img.width(), img.height());
+    let info = sk::ImageInfo::new((w, h), sk::ColorType::RGBA8888, sk::AlphaType::Unpremul, None);
+    let mut px = vec![0u8; (w * h * 4) as usize];
+    if !img.read_pixels(&info, &mut px, (w * 4) as usize, (0, 0), sk::image::CachingHint::Disallow) { return None; }
+    Icon::from_rgba(px, w as u32, h as u32).ok()
 }
 
 fn main() {

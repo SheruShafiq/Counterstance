@@ -34,18 +34,35 @@ export function anything(name) {
 }
 
 // ---- events ----
-class EventTarget {
-  addEventListener(type, fn, opts) { if (!fn) return; const l = (this.__ls || (this.__ls = {}))[type] || (this.__ls[type] = []); if (!l.some((e) => e.fn === fn)) l.push({ fn, once: !!(opts && opts.once) }); }
-  removeEventListener(type, fn) { const l = this.__ls && this.__ls[type]; if (l) this.__ls[type] = l.filter((e) => e.fn !== fn); }
-  dispatchEvent(e) {
-    if (!e.target) e.target = this; e.currentTarget = this;
-    const l = this.__ls && this.__ls[e.type];
-    if (l) for (const x of [...l]) { if (x.once) this.removeEventListener(e.type, x.fn); try { typeof x.fn === 'function' ? x.fn.call(this, e) : x.fn.handleEvent(e); } catch (err) { console.error(`[dom] a ${e.type} listener threw: ${err && err.stack || err}`); } if (e.__stop) break; }
-    const on = this['on' + e.type]; if (typeof on === 'function') { try { on.call(this, e); } catch (err) { console.error(`[dom] on${e.type} threw: ${err && err.stack || err}`); } }
-    const up = this.parentNode || this.host;
-    if (e.bubbles && !e.__stopUp && up) up.dispatchEvent(e);
-    return !e.defaultPrevented;
+// Events go the DOM's way: down the target's path through the capturing listeners (the window first), the target's own, then back up
+// through the bubbling ones (the window last, when the target is on the page). stopPropagation ends it after the node it is at.
+// (Without the capture phase, a window listener added with capture, which hears a key before anything on the page, heard it last or
+// not at all: the first launch's flash notice never closed.)
+const pathOf = (t) => { const p = []; for (let n = t; n; n = n.parentNode || n.host) p.push(n); if (t !== G && p[p.length - 1] === G.document) p.push(G); return p; };
+const captures = (o) => o === true || !!(o && o.capture);
+function fire(node, e, phase) { // phase: 1 capturing, 2 at the target, 3 bubbling
+  e.currentTarget = node; e.eventPhase = phase;
+  const l = node.__ls && node.__ls[e.type];
+  if (l) for (const x of [...l]) {
+    if ((phase === 1 && !x.capture) || (phase === 3 && x.capture)) continue;
+    if (x.once) node.removeEventListener(e.type, x.fn, x.capture);
+    try { typeof x.fn === 'function' ? x.fn.call(node, e) : x.fn.handleEvent(e); } catch (err) { console.error(`[dom] a ${e.type} listener threw: ${err && err.stack || err}`); }
+    if (e.__stop) return;
   }
+  if (phase !== 1) { const on = node['on' + e.type]; if (typeof on === 'function') { try { on.call(node, e); } catch (err) { console.error(`[dom] on${e.type} threw: ${err && err.stack || err}`); } } }
+}
+function dispatchAlong(path, e) {
+  if (!e.target) e.target = path[0];
+  for (let i = path.length - 1; i > 0 && !e.__stopUp; i--) fire(path[i], e, 1);
+  if (!e.__stopUp) fire(path[0], e, 2);
+  if (e.bubbles) for (let i = 1; i < path.length && !e.__stopUp; i++) fire(path[i], e, 3);
+  e.currentTarget = null; e.eventPhase = 0;
+  return !e.defaultPrevented;
+}
+class EventTarget {
+  addEventListener(type, fn, opts) { if (!fn) return; const capture = captures(opts); const l = (this.__ls || (this.__ls = {}))[type] || (this.__ls[type] = []); if (!l.some((e) => e.fn === fn && e.capture === capture)) l.push({ fn, once: !!(opts && opts.once), capture }); }
+  removeEventListener(type, fn, opts) { const capture = captures(opts); const l = this.__ls && this.__ls[type]; if (l) this.__ls[type] = l.filter((e) => !(e.fn === fn && e.capture === capture)); }
+  dispatchEvent(e) { return dispatchAlong(pathOf(this), e); }
 }
 class Event {
   constructor(type, o = {}) { Object.assign(this, o); this.type = type; this.bubbles = !!o.bubbles; this.defaultPrevented = false; this.timeStamp = performance.now(); }
@@ -814,7 +831,15 @@ G.queueMicrotask = G.queueMicrotask || ((f) => Promise.resolve().then(f));
 const MOUSE = ['left', 'middle', 'right'];
 let held = new Set(), buttons = 0, mx = info.width / 2, my = info.height / 2;
 const keyOf = (code) => (/^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : /^Digit\d$/.test(code) ? code.slice(5) : { Space: ' ', Escape: 'Escape', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Control', ControlRight: 'Control', AltLeft: 'Alt', AltRight: 'Alt' }[code] || code);
-function send(target, type, o) { const e = new Event(type, { bubbles: true, cancelable: true, ...o }); e.target = target; target.dispatchEvent(e); if (target !== document && !target.isConnected) document.dispatchEvent(e); if (!e.__stopUp) G.dispatchEvent(e); return e; }
+// an input event, at its target and along its path to the window (by way of the document even when the target has left the page)
+function send(target, type, o) {
+  const e = new Event(type, { bubbles: true, cancelable: true, ...o }); e.target = target;
+  let path = pathOf(target); if (target !== G && !path.includes(document)) path = [...path, document, G];
+  dispatchAlong(path, e); return e;
+}
+// a key's default, as a browser has it: Enter on a focused button or link clicks it as it goes down, Space on a button, checkbox or
+// radio as it comes up (unless the page prevented it)
+const pressable = (n, k) => n && n.nodeType === 1 && !n.disabled && (n.localName === 'button' || (n.localName === 'input' && (k === 'Enter' ? /^(button|submit|reset|image)$/ : /^(button|submit|reset|image|checkbox|radio)$/).test(n.type)) || (k === 'Enter' && n.localName === 'a' && n.hasAttribute('href')));
 export const injected = new Set(); // keys held by a script (main.js --keys)
 export const pointer = { x: null, y: null }; // where a script puts the mouse (main.js --clicks)
 let hovered = null;
@@ -839,8 +864,8 @@ export function pumpInput(canvas) {
   if (pointer.x !== null) { s.x = pointer.x; s.y = pointer.y; }
   const now = new Set([...s.keys, ...[...injected].filter((k) => !k.startsWith('Mouse'))]), mods = { shiftKey: now.has('ShiftLeft') || now.has('ShiftRight'), ctrlKey: now.has('ControlLeft') || now.has('ControlRight'), altKey: now.has('AltLeft') || now.has('AltRight'), metaKey: false };
   const at = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
-  for (const k of now) if (!held.has(k)) send(at, 'keydown', { code: k, key: keyOf(k), repeat: false, ...mods });
-  for (const k of held) if (!now.has(k)) send(at, 'keyup', { code: k, key: keyOf(k), ...mods });
+  for (const k of now) if (!held.has(k)) { const e = send(at, 'keydown', { code: k, key: keyOf(k), repeat: false, ...mods }); if (k === 'Enter' && !e.defaultPrevented && pressable(at, 'Enter')) at.click(); }
+  for (const k of held) if (!now.has(k)) { const e = send(at, 'keyup', { code: k, key: keyOf(k), ...mods }); if (k === 'Space' && !e.defaultPrevented && pressable(at, 'Space')) at.click(); }
   held = now;
   // the mouse: its events go to what the page has under it (or to the element holding the pointer lock); its moves hover
   const moved = s.dx || s.dy || s.x !== mx || s.y !== my;

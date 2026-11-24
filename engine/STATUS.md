@@ -158,10 +158,17 @@ Vee and Clyde play (`--hero=clyde`), fight and are each other's partner in the s
 What the game hasn't carried to WebGPU looks here as in the browser's WebGPU build: the arcade's floor and sky and the other
 ShaderMaterials the run lists, and the prologue's pencil look (two WebGL passes that never switch on under WebGPU).
 
+**The build to play** (2026-11-24): `bash engine/tools/make-build.sh` makes `D:\code\MeProjects\Counterstance-play`:
+`Counterstance.exe` (a launcher with no console: the core on the game, borderless over the whole screen, titled Counterstance with
+its icon; F11 or Alt+Enter for a window; `--windowed` to start in one), `core\` (cs-core.exe and DLSS's DLLs), `game\` (the game
+as committed, `git archive HEAD`, so other sessions' unfinished edits stay out; the saves in `game\storage.json` are kept from one
+build to the next), `log.txt` (what the core said; its end is shown if it stops with an error), and a shortcut on the Desktop. The
+stand-in browser's events go the DOM's way now (capture, target, bubble), and Enter or Space press a focused button: a fresh
+player's flash notice closes.
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
-1. The native game as a build to hand the owner: a launcher (no console, the window's own title), then the page's 2D on the GPU
-   (Skia on the core's Vulkan device) if canvases grow heavy (about 1 ms a frame now).
+1. The page's 2D on the GPU (Skia on the core's Vulkan device) if canvases grow heavy (about 1 ms a frame now).
 2. The game's fighters on the core's physics: its figures are jointed rigid parts already (js/rig.js), so an active ragdoll fits
    them as they are: hits that knock a body physically, falls, stumbles. The game's account's to wire, or ours if the owner wants.
 
