@@ -1,4 +1,4 @@
-import { canvasClasses, ImageData, CanvasGradient, CanvasPattern, CanvasRenderingContext2D } from './canvas.js';
+import { canvasClasses, ImageData, CanvasGradient, CanvasPattern, CanvasRenderingContext2D, flushCanvases } from './canvas.js';
 import { GPUCanvasContext, installWebGPU, gpuTick } from './webgpu.js';
 import { installAudio, audioTick } from './audio.js';
 
@@ -1017,7 +1017,8 @@ export function runFrame(t, canvas) {
   for (const fn of cbs.values()) { try { fn(t); } catch (e) { console.error('[dom] frame callback threw: ' + (e && e.stack || e)); } }
   for (const w of frames) { try { if (w.__tick) w.__tick(t); } catch (e) { console.error('[dom] a frame threw: ' + (e && e.stack || e)); } }
   const t2 = performance.now();
-  // the page over the frame (painted again when it changed or a canvas in it was drawn on)
+  // the page over the frame (painted again when it changed or a canvas in it was drawn on), the canvases' queued drawing sent first
+  flushCanvases();
   core.pageDraw();
   const t3 = performance.now();
   timing.input += t1 - t0; timing.game += t2 - t1; timing.page += t3 - t2; timing.frames++;

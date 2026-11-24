@@ -215,7 +215,18 @@ the game's logic ~8.5 (collision queries world.js groundAt/solidAt ~2, the figur
 ~8.5, ours ~5 (wgpu's encoder finish, where the Vulkan commands are recorded, 2.1 of it). The partner adds ~8 ms, ~1.8 of it ours
 (its HUD's canvas calls); the rest is the game's second figure. Next: canvas calls batched as the passes are (~950 a frame in the
 yard, 2.3 ms); then the big one, the frame's draws replayed natively from three.js's compiled pipelines (most of three.js's 8.5 ms and
-ours), and the WGSL cache. Still a stand-in: co-op over the
+ours), and the WGSL cache.
+Measured after (2026-11-24, the chapel): three.js's frame is ~10.5 ms: its scene pass 4.3 (~28 us per mesh: refreshing each object's
+uniforms and matrices, binding, drawing), shadow maps 2 (1.4 a frame, each the whole place), post ~1.5. Most per-object cost is the
+figures, many parts each, in every pass. Render bundles are native now (core.gpuBundle, a pass's op 17; three.js's BundleGroup), but
+bundling the chapel's still meshes saved ~1 ms (moving nested ones made it worse: re-recorded), so a native draw replay is worth ~1 ms
+here, not 10. The HUD's canvas calls are queued per canvas and sent in one (core.canvas2dOps; any other call on a canvas sends its
+queue first, the frame's end sends all): 880 calls -> 90, but the cost is Skia drawing on the CPU (~1.5 ms + 0.6 text in the yard):
+canvases drawn on the GPU would remove it. Loading (the arcade 22.6 s, Chrome 12.3): 21 of 23 s is the game's own JavaScript (its
+steps, up to a second each); our calls ~6 s (shader modules 2.4). Our V8 runs compute-bound JavaScript as fast as Node's (three.js's
+matrix math 40.5 ms vs 40.0) but allocation-heavy code ~25% slower (V8 heap flags don't change it; likely how the crate builds V8).
+The partner's own frame is 0.6 ms; what it costs is the player's game drawing and posing a second figure.
+ Still a stand-in: co-op over the
 network (WebRTC: RTCPeerConnection and its data channels; PeerJS's WebSocket).
 
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)

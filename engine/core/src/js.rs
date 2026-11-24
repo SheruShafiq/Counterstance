@@ -481,6 +481,27 @@ fn canvas2d_op(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _r
     for i in 0..n { a[i] = num(scope, args.get(i as i32 + 2)) as f32; }
     if let Some(c) = host(scope).borrow_mut().canvases.get(id) { c.op(o, &a[..n]); }
 }
+// core.canvas2dOps(id, Float64Array [op, count, ...numbers]...): many canvas2dOp calls in one (canvas.js queues them)
+fn canvas2d_ops(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let Ok(view) = v8::Local::<v8::ArrayBufferView>::try_from(args.get(1)) else { return };
+    let mut d = vec![0f64; view.byte_length() / 8];
+    view.copy_contents(bytemuck::cast_slice_mut(&mut d));
+    let _t = CanvasTimer::start(scope, 99);
+    let h = host(scope);
+    let mut hm = h.borrow_mut();
+    let Some(c) = hm.canvases.get(id) else { return };
+    let mut i = 0;
+    let mut a = [0f32; 12];
+    while i + 1 < d.len() {
+        let (o, n) = (d[i] as u32, d[i + 1] as usize);
+        let end = (i + 2 + n).min(d.len());
+        let k = (end - i - 2).min(12);
+        for j in 0..k { a[j] = d[i + 2 + j] as f32; }
+        c.op(o, &a[..k]);
+        i = end;
+    }
+}
 // core.canvas2dText(id, fill, text, x, y, maxWidth?)
 fn canvas2d_text(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
     let kind = if args.get(1).boolean_value(scope) { 100 } else { 102 };
@@ -923,6 +944,15 @@ fn gpu_pass_batch(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments,
             i = end;
         }
     });
+}
+// core.gpuBundle(descriptor JSON, Float64Array of commands) -> a render bundle's id (gpu.rs bundle)
+fn gpu_bundle(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let json = str_arg(scope, args.get(0));
+    let Ok(view) = v8::Local::<v8::ArrayBufferView>::try_from(args.get(1)) else { rv.set_null(); return };
+    let mut d = vec![0f64; view.byte_length() / 8];
+    view.copy_contents(bytemuck::cast_slice_mut(&mut d));
+    let r = with_gpu(scope, |g| g.bundle(&json, &d)).unwrap_or(Err("no GPU".into()));
+    ret_id(scope, &mut rv, r);
 }
 // core.gpuPass(pass, op, ...numbers): gpu.rs pass
 fn gpu_pass(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
@@ -1662,6 +1692,8 @@ impl Js {
             set_fn(scope, core, "gpuWriteBuffers", gpu_write_buffers);
             set_fn(scope, core, "gpuFlush", gpu_flush);
             set_fn(scope, core, "gpuPassBatch", gpu_pass_batch);
+            set_fn(scope, core, "gpuBundle", gpu_bundle);
+            set_fn(scope, core, "canvas2dOps", canvas2d_ops);
             set_fn(scope, core, "realmOpen", realm_open);
             set_fn(scope, core, "audioContext", audio_context);
             set_fn(scope, core, "audioInfo", audio_info);

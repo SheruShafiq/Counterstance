@@ -141,7 +141,11 @@ class GPURenderPassEncoder extends PassRecord {
   setStencilReference(v) { this.__op(11, v); }
   beginOcclusionQuery(i) { this.__op(12, i); }
   endOcclusionQuery() { this.__op(13); }
-  executeBundles(list) { for (const b of list) for (const [m, a] of b.__cmds) this[m](...a); }
+  executeBundles(list) {
+    const ids = list.map(idOf);
+    if (ids.every(Boolean)) { if (ids.length) this.__op(17, ...ids); return; } // (native bundles: one command)
+    for (const b of list) for (const [m, a] of b.__cmds) this[m](...a);
+  }
   end() { this.__end(); }
   pushDebugGroup() {} popDebugGroup() {} insertDebugMarker() {}
 }
@@ -154,12 +158,20 @@ class GPUComputePassEncoder extends PassRecord {
   pushDebugGroup() {} popDebugGroup() {} insertDebugMarker() {}
 }
 // a render bundle: its commands kept here, played into the pass that executes it
-class GPURenderBundleEncoder {
-  constructor() { this.__cmds = []; }
-  finish() { return { __cmds: this.__cmds }; }
+// a render bundle: its commands recorded as a pass's are, then made a real one in the core (core.gpuBundle); executed with one command
+class GPURenderBundleEncoder extends PassRecord {
+  constructor(d = {}) { super(0); this.__desc = JSON.stringify({ colorFormats: d.colorFormats || [], depthStencilFormat: d.depthStencilFormat, sampleCount: d.sampleCount || 1, depthReadOnly: !!d.depthReadOnly, stencilReadOnly: !!d.stencilReadOnly }); }
+  setPipeline(p) { this.__op(0, idOf(p)); }
+  setBindGroup(i, g, offs, start, len) { this.__op(1, i, idOf(g), ...offsetsOf(offs, start, len)); }
+  setVertexBuffer(slot, b, off = 0, size = 0) { this.__op(2, slot, idOf(b), off, size ?? 0); }
+  setIndexBuffer(b, fmt, off = 0, size = 0) { this.__op(3, idOf(b), fmt === 'uint32' ? 1 : 0, off, size ?? 0); }
+  draw(v, i = 1, fv = 0, fi = 0) { this.__op(4, v, i, fv, fi); }
+  drawIndexed(n, i = 1, fi = 0, bv = 0, finst = 0) { this.__op(5, n, i, fi, bv, finst); }
+  drawIndirect(b, off) { this.__op(6, idOf(b), off); }
+  drawIndexedIndirect(b, off) { this.__op(7, idOf(b), off); }
+  finish() { return new GPUObject(core.gpuBundle(this.__desc, this.__d.subarray(0, this.__n))); }
   pushDebugGroup() {} popDebugGroup() {} insertDebugMarker() {}
 }
-for (const m of ['setPipeline', 'setBindGroup', 'setVertexBuffer', 'setIndexBuffer', 'draw', 'drawIndexed', 'drawIndirect', 'drawIndexedIndirect']) GPURenderBundleEncoder.prototype[m] = function (...a) { this.__cmds.push([m, a]); };
 
 const texel = (t) => ({ texture: idOf(t.texture), mipLevel: t.mipLevel || 0, origin: origin(t.origin), aspect: t.aspect });
 const texelBuffer = (b) => ({ buffer: idOf(b.buffer), offset: b.offset || 0, bytesPerRow: b.bytesPerRow, rowsPerImage: b.rowsPerImage });
@@ -277,7 +289,7 @@ class GPUDevice {
   createComputePipeline(d) { return new GPUPipeline(make('computePipeline', { layout: d.layout === 'auto' || !d.layout ? null : idOf(d.layout), compute: { module: idOf(d.compute.module), entryPoint: d.compute.entryPoint, constants: d.compute.constants || {} } }), d.label); }
   createComputePipelineAsync(d) { try { return Promise.resolve(this.createComputePipeline(d)); } catch (e) { return Promise.reject(e); } }
   createCommandEncoder() { return new GPUCommandEncoder(); }
-  createRenderBundleEncoder() { return new GPURenderBundleEncoder(); }
+  createRenderBundleEncoder(d) { return new GPURenderBundleEncoder(d); }
   createQuerySet(d) { return new GPUQuerySet(make('querySet', { type: d.type, count: d.count }), d); }
   importExternalTexture() { throw new Error('External textures (video) are not here yet.'); }
   pushErrorScope(f) { core.gpuPushScope(f); }

@@ -25,6 +25,7 @@ pub enum Obj {
     ComputePass(wgpu::ComputePass<'static>),
     CommandBuffer(wgpu::CommandBuffer),
     QuerySet(wgpu::QuerySet),
+    RenderBundle(wgpu::RenderBundle),
 }
 
 pub struct Gpu {
@@ -48,6 +49,16 @@ pub struct Gpu {
 }
 
 // ---- descriptors, as webgpu.js sends them ----
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BundleDesc {
+    #[serde(default)] color_formats: Vec<Option<wgpu::TextureFormat>>,
+    #[serde(default)] depth_stencil_format: Option<wgpu::TextureFormat>,
+    #[serde(default = "one")] sample_count: u32,
+    #[serde(default)] depth_read_only: bool,
+    #[serde(default)] stencil_read_only: bool,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BufferDesc { size: u64, usage: u32, #[serde(default)] mapped_at_creation: bool }
@@ -549,6 +560,43 @@ impl Gpu {
     /// setVertexBuffer, 3 setIndexBuffer, 4 draw, 5 drawIndexed, 6 drawIndirect, 7 drawIndexedIndirect, 8 setViewport, 9
     /// setScissorRect, 10 setBlendConstant, 11 setStencilReference, 12 beginOcclusionQuery, 13 endOcclusionQuery, 14
     /// dispatchWorkgroups, 15 dispatchWorkgroupsIndirect, 16 end
+    /// A render bundle, made from its commands as webgpu.js recorded them ([op, count, ...numbers], the pass's own ops 0-7): a place's
+    /// still things drawn with one command a frame, not a hundred.
+    pub fn bundle(&mut self, json: &str, d: &[f64]) -> Result<u32, String> {
+        let desc: BundleDesc = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        let mut enc = self.device.create_render_bundle_encoder(&wgpu::RenderBundleEncoderDescriptor {
+            label: Some("bundle"),
+            color_formats: &desc.color_formats,
+            depth_stencil: desc.depth_stencil_format.map(|format| wgpu::RenderBundleDepthStencil { format, depth_read_only: desc.depth_read_only, stencil_read_only: desc.stencil_read_only }),
+            sample_count: desc.sample_count.max(1),
+            multiview: None,
+        });
+        let mut i = 0;
+        while i + 1 < d.len() {
+            let (op, k) = (d[i] as u32, d[i + 1] as usize);
+            let end = (i + 2 + k).min(d.len());
+            let n = &d[i + 2..end];
+            let g = |j: usize| n.get(j).copied().unwrap_or(0.0);
+            match op {
+                0 => if let Some(Obj::RenderPipeline(pl)) = self.get(g(0) as u32) { enc.set_pipeline(pl); },
+                1 => {
+                    let offs: Vec<u32> = n.iter().skip(2).map(|v| *v as u32).collect();
+                    if let Some(Obj::BindGroup(bg)) = self.get(g(1) as u32) { enc.set_bind_group(g(0) as u32, bg, &offs); }
+                }
+                2 => if let Some(b) = self.buffer(g(1) as u32) { let off = g(2) as u64; let end = if g(3) > 0.0 { off + g(3) as u64 } else { b.size() }; enc.set_vertex_buffer(g(0) as u32, b.slice(off..end.min(b.size()))); },
+                3 => if let Some(b) = self.buffer(g(0) as u32) { let off = g(2) as u64; let end = if g(3) > 0.0 { off + g(3) as u64 } else { b.size() }; enc.set_index_buffer(b.slice(off..end.min(b.size())), if g(1) == 0.0 { wgpu::IndexFormat::Uint16 } else { wgpu::IndexFormat::Uint32 }); },
+                4 => enc.draw(g(2) as u32..(g(2) + g(0)) as u32, g(3) as u32..(g(3) + g(1)) as u32),
+                5 => enc.draw_indexed(g(2) as u32..(g(2) + g(0)) as u32, g(3) as i32, g(4) as u32..(g(4) + g(1)) as u32),
+                6 => if let Some(b) = self.buffer(g(0) as u32) { enc.draw_indirect(b, g(1) as u64); },
+                7 => if let Some(b) = self.buffer(g(0) as u32) { enc.draw_indexed_indirect(b, g(1) as u64); },
+                _ => {}
+            }
+            i = end;
+        }
+        let b = enc.finish(&wgpu::RenderBundleDescriptor { label: Some("bundle") });
+        Ok(self.put(Obj::RenderBundle(b)))
+    }
+
     pub fn pass(&mut self, pass: u32, op: u32, n: &[f64]) {
         let g = |i: usize| n.get(i).copied().unwrap_or(0.0);
         let Some(mut p) = self.take(pass) else { return };
@@ -572,6 +620,10 @@ impl Gpu {
                 11 => rp.set_stencil_reference(g(0) as u32),
                 12 => rp.begin_occlusion_query(g(0) as u32),
                 13 => rp.end_occlusion_query(),
+                17 => {
+                    let list: Vec<&wgpu::RenderBundle> = n.iter().filter_map(|v| match self.get(*v as u32) { Some(Obj::RenderBundle(b)) => Some(b), _ => None }).collect();
+                    rp.execute_bundles(list);
+                }
                 _ => {}
             },
             Obj::ComputePass(cp) => match op {
