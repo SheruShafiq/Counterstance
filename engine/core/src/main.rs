@@ -88,7 +88,9 @@ impl App {
             .with_inner_size(winit::dpi::PhysicalSize::new(width, height))
             .with_window_icon(arg(&self.args, "icon").and_then(window_icon));
         if self.args.iter().any(|a| a == "--fullscreen") && !self.hands_off { attrs = attrs.with_fullscreen(Some(Fullscreen::Borderless(None))); }
-        if self.hands_off { attrs = attrs.with_active(false).with_window_level(winit::window::WindowLevel::AlwaysOnBottom); }
+        // (a scripted run: no window on the screen at all, nor in the taskbar; it draws all the same, and --shot saves its frames. The
+        // person at this PC is working: a window under the others still flashed up at every run, the user, 2026-11-24)
+        if self.hands_off { attrs = attrs.with_active(false).with_visible(false); }
         let window = Arc::new(event_loop.create_window(attrs).expect("window"));
 
         let backends = match arg(&self.args, "backend") {
@@ -504,7 +506,9 @@ impl ApplicationHandler for App {
         }
     }
 
-    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        // (an unseen window is never asked to paint: a scripted run draws its frames itself)
+        if self.hands_off { self.frame(event_loop); return; }
         if let Some(w) = self.window.as_ref() { w.request_redraw(); }
     }
 }
