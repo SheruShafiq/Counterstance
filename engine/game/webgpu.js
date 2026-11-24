@@ -25,9 +25,25 @@ let device = null;
 // what finished since the last frame: the promises waiting on it are settled; errors are said, each once even when the page handles
 // them (three.js takes every error for its own handler, which says nothing: a broken upload or pipeline went unseen)
 const saidErrors = new Set();
+// the page's queue writes, kept in order and sent in one call (core.gpuWriteBuffers) before anything that may read them: a submit, a
+// map, a texture write, a buffer's end, the frame's end
+const Q = { head: new Uint32Array(3 * 1024), data: new Uint8Array(1 << 18), n: 0, used: 0 };
+function queueWrite(id, off, src) {
+  if (Q.used + src.length > Q.data.length) { if (Q.n) flushWrites(); if (src.length > Q.data.length) { const d = new Uint8Array(src.length * 2); Q.data = d; } }
+  if ((Q.n + 1) * 3 > Q.head.length) { const h = new Uint32Array(Q.head.length * 2); h.set(Q.head); Q.head = h; }
+  Q.data.set(src, Q.used);
+  Q.head[Q.n * 3] = id; Q.head[Q.n * 3 + 1] = off; Q.head[Q.n * 3 + 2] = src.length;
+  Q.n++; Q.used += src.length;
+}
+export function flushWrites() {
+  if (!Q.n) return;
+  core.gpuWriteBuffers(Q.head.subarray(0, Q.n * 3), Q.data.subarray(0, Q.used));
+  Q.n = 0; Q.used = 0;
+}
 const TRACE = core.args.includes('--gpu-trace'); // (--gpu-trace: each image the page puts on the GPU, said)
 export function gpuTick() {
   if (!device) return;
+  flushWrites();
   const done = core.gpuPoll();
   for (let i = 0; i < done.length; i += 2) { const w = waiting.get(done[i]); if (w) { waiting.delete(done[i]); done[i + 1] ? w[0]() : w[1](new Error('The GPU operation did not complete.')); } }
   for (const m of core.gpuErrors()) {
@@ -60,6 +76,7 @@ class GPUBuffer extends GPUObject {
     this.__map = desc.mappedAtCreation ? { mode: 2, offset: 0, ranges: [] } : null;
   }
   mapAsync(mode, offset = 0, size) {
+    flushWrites();
     this.mapState = 'pending';
     const [req, p] = request();
     core.gpuMap(this.__id, mode, offset, size ?? Math.max(0, this.size - offset), req);
@@ -81,7 +98,7 @@ class GPUBuffer extends GPUObject {
     else core.gpuUnmap(this.__id, 0, null);
     this.__map = null; this.mapState = 'unmapped';
   }
-  destroy() { core.gpuDrop(this.__id); }
+  destroy() { flushWrites(); core.gpuDrop(this.__id); }
 }
 class GPUTexture extends GPUObject {
   constructor(id, desc) {
@@ -174,13 +191,19 @@ function pixelsOf(src) {
 }
 
 class GPUQueue {
-  submit(list) { core.gpuSubmit(Uint32Array.from(list.map(idOf))); }
-  writeBuffer(b, off, data, dataOff = 0, size) { core.gpuWriteBuffer(idOf(b), off, bytes(data, dataOff, size)); }
+  submit(list) { flushWrites(); core.gpuSubmit(Uint32Array.from(list.map(idOf))); }
+  writeBuffer(b, off, data, dataOff = 0, size) {
+    const src = bytes(data, dataOff, size);
+    if (src.length > 262144 || !core.gpuWriteBuffers) { flushWrites(); core.gpuWriteBuffer(idOf(b), off, src); return; } // (a big one goes at once, uncopied)
+    queueWrite(idOf(b), off, src);
+  }
   writeTexture(dest, data, layout, size) {
+    flushWrites();
     const d = { destination: texel(dest), layout: { offset: layout.offset || 0, bytesPerRow: layout.bytesPerRow, rowsPerImage: layout.rowsPerImage }, size: extent(size) };
     core.gpuWriteTexture(JSON.stringify(d), data instanceof ArrayBuffer ? new Uint8Array(data) : bytes(data));
   }
   copyExternalImageToTexture(source, dest, size) {
+    flushWrites();
     const p = pixelsOf(source.source);
     if (TRACE) console.log(`[gpu] image to texture ${idOf(dest.texture)} (${dest.texture.width}x${dest.texture.height} ${dest.texture.format}, level ${dest.mipLevel || 0}): ${p ? p.w + 'x' + p.h : 'no pixels'} of ${size && (size.width ?? size[0])}x${size && (size.height ?? size[1])}${source.flipY ? ', flipped' : ''}`);
     if (!p) return;
@@ -203,7 +226,7 @@ class GPUQueue {
     }
     core.gpuWriteTexture(JSON.stringify({ destination: texel(dest), layout: { offset: 0, bytesPerRow: w * 4, rowsPerImage: h }, size: { width: w, height: h, depthOrArrayLayers: 1 } }), px);
   }
-  onSubmittedWorkDone() { const [req, p] = request(); core.gpuWorkDone(req); return p; }
+  onSubmittedWorkDone() { flushWrites(); const [req, p] = request(); core.gpuWorkDone(req); return p; }
 }
 
 class GPUDevice {

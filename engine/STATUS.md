@@ -192,6 +192,24 @@ them) and the bridge resending them (~1.7 ms). Next: the probe's cube as the cor
 ray-tracing scene sent again only where something moved; then DLSS and bounce light on this path. With ray-traced light the core no
 longer draws the sun's shadow map (its own renderer too: 77 fps in the yard with `--core`).
 
+**Every part working, and working well** (2026-11-24): a sweep of every place and mode natively (the prologue, all twelve districts'
+story, the arcade as each hero, the playground) found no engine errors left in play, and three things the engine did badly:
+- Loading three to five times a browser's: the core ran due timers once a frame, so the game's loading, which yields between steps
+  with setTimeout(0), went a step a frame. Timers now run in due order, chains included, for up to 10 ms of a frame: the arcade from
+  ~60 s to 24 s (Chrome 12 s), the yard 27 s (Chrome 19 s). Of what remains, ~3 s is WGSL translation (naga), to cache on disk.
+- The page: a full-screen HUD canvas, cleared and drawn on each frame, was sent whole to its texture each frame (2-3 ms). A canvas now
+  keeps where it was drawn on (each draw's bounds through the transform, strokes, text, shadows), where it has content, and sends
+  only what changed: 0.1-1 ms. (`CORE_CANVAS_WHY=1` says why a canvas went out whole.)
+- The solo partner (js/bot.js: the game again in a hidden iframe, linked to yours, on by default at a desk; the roof and the cycle
+  bring Clyde so) never ran: an iframe was an empty element. A frame is now a realm of its own on the core's thread (`core.realmOpen`,
+  engine/game/frame.js): its page draws nothing, takes no input, keeps nothing; its scripts run in its realm (`core.runScript`'s
+  third argument); the page ticks it each frame. It costs ~5 ms a frame. Also: a `<script src>` added at run time loads and fires its
+  load (the co-op's matchmaker comes so), and `--pre=file.js` runs a probe before the game's scripts.
+Steady frames are JavaScript-bound (the chapel ~25 ms: the game's logic ~10, three.js's frame ~12, of which our WebGPU calls ~5.5:
+wgpu's encoder finish ~1.9, queue writes ~1.5 (batched into one call per submit now; the cost is wgpu's staging), submits ~1.2).
+Next for speed: a staging belt for the queue writes, the WGSL cache, the partner's frame cheaper. Still a stand-in: co-op over the
+network (WebRTC: RTCPeerConnection and its data channels; PeerJS's WebSocket).
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
 1. The page's 2D on the GPU (Skia on the core's Vulkan device) if canvases grow heavy (about 1 ms a frame now).

@@ -10,6 +10,10 @@ import { installAudio, audioTick } from './audio.js';
 //   import './dom.js' first, before anything that reads the browser.
 
 const G = globalThis;
+// A page's hidden frame (an iframe, core.realmOpen: the solo partner's game) runs this file again in a realm of its own, told so by its
+// globals: { search, parent, top }. It has no page of its own on screen, no input and no storage (its core answers so: frameCore below).
+const FRAME = G.__frame || null;
+if (FRAME && core.__global === null) core.__global = G; // (the frame's core runs its scripts here)
 const asked = new Map(); // what the game used that is only stood in for: name -> times
 const note = (what) => asked.set(what, (asked.get(what) || 0) + 1);
 export const missing = () => [...asked.entries()].sort((a, b) => b[1] - a[1]);
@@ -290,9 +294,11 @@ class Node extends EventTarget {
     if (c.nodeType === 1 || c.nodeType === 11) enterShadow(c, n);
     if (this.localName === 'style' && c.nodeType === 3) core.pageText(c.__p, styleText(c.__data, n));
     if (c.tagName === 'SCRIPT' && c.textContent && this.isConnected) core.runScript(c.textContent, c.__name || 'inline script');
+    else if (c.tagName === 'SCRIPT' && this.isConnected && c.getAttribute('src') && !c.__ran) loadScript(c);
+    if (c.localName === 'iframe' && this.isConnected) openFrame(c);
     return c;
   }
-  __detach(c) { const i = this.childNodes.indexOf(c); if (i >= 0) this.childNodes.splice(i, 1); c.parentNode = null; if (c.__p !== null && c.__p !== undefined) core.pageRemove(c.__p); }
+  __detach(c) { const i = this.childNodes.indexOf(c); if (i >= 0) this.childNodes.splice(i, 1); c.parentNode = null; if (c.__p !== null && c.__p !== undefined) core.pageRemove(c.__p); if (c.localName === 'iframe') closeFrame(c); }
   appendChild(c) { return this.__insert(c, null); }
   insertBefore(c, ref) { return this.__insert(c, ref || null); }
   removeChild(c) { if (c && c.parentNode === this) this.__detach(c); return c; }
@@ -563,6 +569,9 @@ prop('selected', function () { return this.__selSet ? !!this.__sel : !!this.attr
 prop('index', function () { const sel = this.localName === 'option' && this.closest && this.closest('select'); return sel ? sel.options.indexOf(this) : 0; });
 prop('text', function () { return this.localName === 'option' ? this.textContent.replace(/\s+/g, ' ').trim() : this.textContent; }, function (v) { this.textContent = v; });
 prop('form', function () { return this.closest ? this.closest('form') : null; });
+prop('src', function () { return attrOf(this, 'src') ?? ''; }, function (v) { this.setAttribute('src', v); });
+prop('contentWindow', function () { return this.localName === 'iframe' ? this.__win || null : undefined; });
+prop('contentDocument', function () { return this.localName === 'iframe' && this.__win ? this.__win.document : undefined; });
 
 // ---- the document, made from the game's page ----
 class Document extends Node {
@@ -645,7 +654,7 @@ function parseInto(into, html, page = false) {
 // ---- the window ----
 const info = core.getInfo();
 Object.assign(G, {
-  window: G, top: G, parent: G, frames: G, devicePixelRatio: 1,
+  window: G, top: FRAME ? FRAME.top : G, parent: FRAME ? FRAME.parent : G, frames: G, devicePixelRatio: 1,
   innerWidth: info.width, innerHeight: info.height, outerWidth: info.width, outerHeight: info.height,
   screen: { width: info.width, height: info.height, availWidth: info.width, availHeight: info.height, orientation: { type: 'landscape-primary', angle: 0, addEventListener() {} } },
   visualViewport: { width: info.width, height: info.height, scale: 1, offsetTop: 0, offsetLeft: 0, addEventListener() {} },
@@ -668,7 +677,8 @@ export function setLocation(search, hash = '') {
 const q = (core.args.find((a) => a.startsWith('--q=')) || '').slice(4);
 // --hash=arcade/20/clyde: a route into the game (js/route.js), as the address's #arcade/20/clyde
 const route = (core.args.find((x) => x.startsWith('--hash=')) || '').slice(7);
-setLocation('?gpu=1&core=1' + (q ? '&' + q.replace(/^[?&]/, '') : ''), route ? '#' + route.replace(/^#/, '') : '');
+if (FRAME) setLocation(FRAME.search || '');
+else setLocation('?gpu=1&core=1' + (q ? '&' + q.replace(/^[?&]/, '') : ''), route ? '#' + route.replace(/^#/, '') : '');
 G.history = { state: null, length: 1, pushState() {}, replaceState() {}, back() {}, forward() {}, go() {} };
 
 const pads = [];
@@ -712,7 +722,7 @@ G.TextDecoder = class {
     parts.push(s); return parts.join('');
   }
 };
-G.localStorage = storage(STORE); G.sessionStorage = storage(null);
+G.localStorage = storage(FRAME ? null : STORE); G.sessionStorage = storage(null); // (a hidden frame keeps nothing: the partner's game writes nothing to the player's)
 G.URLSearchParams = class {
   constructor(q = '') { this.p = []; if (typeof q === 'string') { for (const kv of q.replace(/^\?/, '').split('&')) if (kv) { const [k, v = ''] = kv.split('='); this.p.push([decodeURIComponent(k.replace(/\+/g, ' ')), decodeURIComponent(v.replace(/\+/g, ' '))]); } } else if (q) for (const [k, v] of Object.entries(q)) this.p.push([k, String(v)]); }
   get(k) { const e = this.p.find((x) => x[0] === k); return e ? e[1] : null; } getAll(k) { return this.p.filter((x) => x[0] === k).map((x) => x[1]); }
@@ -942,6 +952,51 @@ export function pumpInput(canvas) {
   } else if (pads[0]) { const gp = pads[0]; pads.length = 0; send(G, 'gamepaddisconnected', { gamepad: gp }); }
 }
 
+// ---- a script element with a src, added to the page: its file run, then its load (or error) event, as a browser does (the co-op's
+// matchmaker, PeerJS, comes so; its load never came and the connect waited forever) ----
+function loadScript(el) {
+  el.__ran = true;
+  const src = el.getAttribute('src');
+  G.setTimeout(() => {
+    const b = core.readFile(fileOf(src));
+    const ok = !!b && core.runScript(new G.TextDecoder().decode(b), src);
+    el.dispatchEvent(new Event(ok ? 'load' : 'error'));
+  }, 0);
+}
+
+// ---- iframes: a frame's page, a realm of its own on this thread (core.realmOpen), the same game files run again with its address
+// (the solo partner's: ?bot=1). It draws nothing, takes no input and keeps nothing; its timers stop when it leaves the page; this
+// page ticks it each frame (its animation frames, its timers' microtasks) ----
+const frames = new Set();
+function frameCore() {
+  const c = Object.create(core), none = () => undefined;
+  c.__global = null;
+  Object.assign(c, {
+    args: [], pageStart: () => 0, pageNew: () => null, pageAttr: none, pageStyle: none, pageText: none, pageInsert: none, pageRemove: none, pageDrop: none,
+    pageRect: () => null, pageComputed: () => '', pageHit: () => null, pageHover: none, pageFocus: none, pageScrollBy: none, pageViewport: none, pageDraw: none,
+    pageCanvas: none, pageInfo: () => new Array(13).fill(0), setFrameCallback: none, setMouseLock: none, quit: none, writeFile: none, shot: none,
+    runScript: (code, name) => core.runScript(code, name, c.__global), // (in the frame's realm: its global, set by its dom.js)
+    pollInput: () => ({ keys: [], buttons: 0, x: 0, y: 0, dx: 0, dy: 0, wheel: 0, locked: false, pad: null }),
+  });
+  return c;
+}
+function openFrame(f) {
+  if (f.__win || !core.realmOpen) return;
+  const src = f.getAttribute('src') || '', search = (src.match(/\?[^#]*/) || [''])[0];
+  const life = { closed: false };
+  const timeout = (fn, ms) => coreTimeout(() => { if (!life.closed) fn(); }, ms);
+  const win = core.realmOpen('engine/game/frame.js', {
+    core: frameCore(), console, performance: { now: () => performance.now() }, setTimeout: timeout, clearTimeout: coreClear, queueMicrotask: G.queueMicrotask,
+    __frame: { search, parent: G, top: G.top }, __life: life,
+  });
+  f.__win = win; f.__life = life; frames.add(win);
+  G.setTimeout(() => f.dispatchEvent(new Event('load')), 0);
+}
+function closeFrame(f) {
+  if (!f.__win) return;
+  f.__life.closed = true; frames.delete(f.__win); f.__win = null;
+}
+
 // ---- one frame: input, then the page's animation-frame callbacks ----
 export function runFrame(t, canvas) {
   // the window resized: the page takes the new size, and the game hears of it
@@ -960,6 +1015,7 @@ export function runFrame(t, canvas) {
   const t1 = performance.now();
   const cbs = frameCbs; frameCbs = new Map();
   for (const fn of cbs.values()) { try { fn(t); } catch (e) { console.error('[dom] frame callback threw: ' + (e && e.stack || e)); } }
+  for (const w of frames) { try { if (w.__tick) w.__tick(t); } catch (e) { console.error('[dom] a frame threw: ' + (e && e.stack || e)); } }
   const t2 = performance.now();
   // the page over the frame (painted again when it changed or a canvas in it was drawn on)
   core.pageDraw();

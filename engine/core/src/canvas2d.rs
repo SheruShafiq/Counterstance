@@ -405,6 +405,14 @@ pub struct Canvas2D {
     path: PathBuilder,
     /// Drawn on since the last time its picture was taken for the screen.
     pub dirty: bool,
+    /// Where it was drawn on since then (device pixels; `whole`: anywhere), so only those parts go to its texture (a full-screen HUD
+    /// canvas drawn on each frame sent all of its 8 MB each frame: 2-3 ms of every frame in a story place).
+    whole: bool,
+    why: &'static str,
+    rects: Vec<sk::IRect>,
+    /// Where anything has been drawn since the canvas was last cleared whole (None: anywhere): a HUD clears all of it each frame and
+    /// draws again, and what changes is only what was there and what is there now.
+    content: Option<Vec<sk::IRect>>,
     /// The core's texture showing it, when the page shows it.
     pub texture: Option<u32>,
 }
@@ -415,6 +423,23 @@ fn new_surface(w: i32, h: i32) -> Option<Surface> {
     let mut s = sk::surfaces::raster(&info, None, None)?;
     s.canvas().clear(sk::Color::TRANSPARENT);
     Some(s)
+}
+
+/// At most `max` rectangles: while there are more, the two whose joining adds the least area are joined (so a HUD's corners stay
+/// apart, and a canvas drawn on in many small places sends those places, not the whole of it).
+fn merge_rects(v: &mut Vec<sk::IRect>, max: usize) {
+    let area = |r: &sk::IRect| r.width() as i64 * r.height() as i64;
+    while v.len() > max {
+        let (mut bi, mut bj, mut best) = (0, 1, i64::MAX);
+        for i in 0..v.len() { for j in i + 1..v.len() {
+            let u = sk::IRect::join(&v[i], &v[j]);
+            let cost = area(&u) - area(&v[i]) - area(&v[j]);
+            if cost < best { best = cost; bi = i; bj = j; }
+        } }
+        let u = sk::IRect::join(&v[bi], &v[bj]);
+        v.swap_remove(bj);
+        v[bi] = u;
+    }
 }
 
 /// The end angle the canvas specification gives an arc from `start` to `end` (radians), so that its sweep is the arc's.
@@ -444,11 +469,22 @@ fn add_arc(pb: &mut PathBuilder, oval: Rect, start: f32, end: f32, ccw: bool) {
 
 impl Canvas2D {
     pub fn new(w: i32, h: i32) -> Canvas2D {
-        Canvas2D { w, h, surface: new_surface(w, h), state: State::new(), stack: Vec::new(), path: PathBuilder::new(), dirty: true, texture: None }
+        Canvas2D { w, h, surface: new_surface(w, h), state: State::new(), stack: Vec::new(), path: PathBuilder::new(), dirty: true, whole: true, why: "new", rects: Vec::new(), content: Some(Vec::new()), texture: None }
     }
 
     /// Setting a canvas's width or height clears it and its context's state.
     pub fn resize(&mut self, w: i32, h: i32) {
+        if w == self.w && h == self.h && self.surface.is_some() {
+            // the same size again (a HUD that sets its size each frame to clear it): cleared, its state reset; what changed is only
+            // what was on it
+            if let Some(s) = self.surface.as_mut() { let c = s.canvas(); c.restore_to_count(1); c.reset_matrix(); c.clear(sk::Color::TRANSPARENT); }
+            self.state = State::new();
+            self.stack.clear();
+            self.path = PathBuilder::new();
+            self.dirty = true;
+            match self.content.replace(Vec::new()) { Some(was) => for r in was { self.mark(r); }, None => { self.whole = true; self.why = "reset, content unknown"; } }
+            return;
+        }
         self.w = w;
         self.h = h;
         self.surface = new_surface(w, h);
@@ -456,6 +492,61 @@ impl Canvas2D {
         self.stack.clear();
         self.path = PathBuilder::new();
         self.dirty = true;
+        self.whole = true; self.why = "resized";
+        self.content = Some(Vec::new());
+    }
+
+    /// A draw touched `user` (its bounds in the current user space, `pad` round them for strokes and antialiasing); None: it may have
+    /// touched anything. Shadows, filters and the blend modes that change what lies outside the shape count as anything.
+    fn touch(&mut self, user: Option<Rect>, pad: f32) {
+        self.dirty = true;
+        if self.whole { return; }
+        let st = &self.state;
+        let shadow = st.shadow_color.a > 0.0 && (st.shadow_blur > 0.0 || st.shadow_offset.0 != 0.0 || st.shadow_offset.1 != 0.0);
+        let outside = matches!(st.blend, BlendMode::Src | BlendMode::SrcIn | BlendMode::SrcOut | BlendMode::DstIn | BlendMode::DstATop);
+        let Some(r) = user.filter(|_| !outside && st.filter.is_none()) else {
+            static SAID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            if std::env::var_os("CORE_CANVAS_WHY").is_some() && SAID.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 30 { eprintln!("canvas {}x{} whole: user {} outside {} filter {} blend {:?}", self.w, self.h, user.is_some(), outside, st.filter.is_some(), st.blend); }
+            self.whole = true; self.why = "effect"; self.content = None; return
+        };
+        let (mut d, _) = st.ctm.map_rect(r.with_outset((pad, pad)));
+        if shadow {
+            // (a shadow is the shape moved by its offset and blurred, both in device pixels, untransformed: its reach, both sides)
+            let (ox, oy) = st.shadow_offset;
+            let b = st.shadow_blur * 2.0;
+            d = Rect::new(d.left.min(d.left + ox) - b, d.top.min(d.top + oy) - b, d.right.max(d.right + ox) + b, d.bottom.max(d.bottom + oy) + b);
+        }
+        if !d.left.is_finite() || !d.top.is_finite() || !d.right.is_finite() || !d.bottom.is_finite() { self.whole = true; self.content = None; return; }
+        let q: sk::IRect = sk::RoundOut::round_out(&d);
+        if let Some(q) = sk::IRect::intersect(&q.with_outset((2, 2)), &sk::IRect::from_wh(self.w, self.h)) { self.mark(q); self.hold(q); }
+    }
+
+    /// A part of the canvas that now has something on it.
+    fn hold(&mut self, q: sk::IRect) {
+        let Some(c) = self.content.as_mut() else { return };
+        if c.iter().any(|r| r.contains_no_empty_check(&q)) { return; }
+        c.push(q);
+        merge_rects(c, 24);
+    }
+
+    /// A part of the canvas in device pixels drawn on.
+    fn mark(&mut self, q: sk::IRect) {
+        if self.whole || q.is_empty() { return; }
+        if self.rects.iter().any(|r| r.contains_no_empty_check(&q)) { return; }
+        self.rects.push(q);
+        merge_rects(&mut self.rects, 24);
+    }
+
+    /// The parts drawn on since the last call (None: all of it), and the canvas clean again.
+    pub fn take_areas(&mut self) -> Option<Vec<sk::IRect>> {
+        if std::env::var_os("CORE_CANVAS_WHY").is_some() && self.whole {
+            static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            if N.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 120 == 0 { eprintln!("canvas {}x{} sent whole: {} (content {:?})", self.w, self.h, self.why, self.content.as_ref().map(|c| c.len())); }
+        }
+        self.dirty = false;
+        let whole = std::mem::replace(&mut self.whole, false);
+        let rects = std::mem::take(&mut self.rects);
+        if whole { None } else { Some(rects) }
     }
 
     fn sync_matrix(&mut self) {
@@ -663,7 +754,7 @@ impl Canvas2D {
                 if o == op::FILL {
                     let paint = self.paint(false);
                     if let Some(s) = self.surface.as_mut() { s.canvas().draw_path(&path, &paint); }
-                    self.dirty = true;
+                    self.touch(Some(*path.bounds()), 1.0);
                 } else if let Some(s) = self.surface.as_mut() {
                     s.canvas().clip_path(&path, sk::ClipOp::Intersect, true);
                 }
@@ -672,12 +763,14 @@ impl Canvas2D {
                 let path = self.path.snapshot();
                 let paint = self.paint(true);
                 if let Some(s) = self.surface.as_mut() { s.canvas().draw_path(&path, &paint); }
-                self.dirty = true;
+                let pad = self.stroke_pad();
+                self.touch(Some(*path.bounds()), pad);
             }
             op::FILL_RECT => {
                 let paint = self.paint(false);
-                if let Some(s) = self.surface.as_mut() { s.canvas().draw_rect(Rect::from_xywh(g(0), g(1), g(2), g(3)).sorted(), &paint); }
-                self.dirty = true;
+                let r = Rect::from_xywh(g(0), g(1), g(2), g(3)).sorted();
+                if let Some(s) = self.surface.as_mut() { s.canvas().draw_rect(r, &paint); }
+                self.touch(Some(r), 1.0);
             }
             op::STROKE_RECT => {
                 let paint = self.paint(true);
@@ -692,13 +785,31 @@ impl Canvas2D {
                         s.canvas().draw_rect(Rect::from_xywh(x, y, w, h).sorted(), &paint);
                     }
                 }
-                self.dirty = true;
+                let pad = self.stroke_pad();
+                self.touch(Some(Rect::from_xywh(x, y, w, h).sorted()), pad);
             }
             op::CLEAR_RECT => {
                 let mut p = Paint::default();
                 p.set_blend_mode(BlendMode::Clear);
-                if let Some(s) = self.surface.as_mut() { s.canvas().draw_rect(Rect::from_xywh(g(0), g(1), g(2), g(3)).sorted(), &p); }
+                let r = Rect::from_xywh(g(0), g(1), g(2), g(3)).sorted();
+                if let Some(s) = self.surface.as_mut() { s.canvas().draw_rect(r, &p); }
+                // (clearing is plain: no shadow, filter or blend of the state's applies to it)
+                let (d, _) = self.state.ctm.map_rect(r.with_outset((1.0, 1.0)));
                 self.dirty = true;
+                if d.left.is_finite() && d.right.is_finite() && d.top.is_finite() && d.bottom.is_finite() {
+                    let q: sk::IRect = sk::RoundOut::round_out(&d);
+                    let all = sk::IRect::from_wh(self.w, self.h);
+                    if q.left <= 0 && q.top <= 0 && q.right >= self.w && q.bottom >= self.h {
+                        // the whole canvas cleared: what changed is what was on it (nothing, if nothing was)
+                        match self.content.replace(Vec::new()) { Some(was) => for r in was { self.mark(r); }, None => self.whole = true }
+                    } else if let Some(q) = sk::IRect::intersect(&q.with_outset((1, 1)), &all) {
+                        // (a clear changes only what had something on it)
+                        match self.content.clone() {
+                            Some(c) => for r in c { if let Some(x) = sk::IRect::intersect(&q, &r) { self.mark(x); } },
+                            None => self.mark(q),
+                        }
+                    }
+                } else { self.whole = true; }
             }
             op::RESET => {
                 let (w, h) = (self.w, self.h);
@@ -739,7 +850,17 @@ impl Canvas2D {
         } else {
             c.draw_text_blob(&blob, (x0, y0), &paint);
         }
-        self.dirty = true;
+        // (the line's box, an em of room round it for the glyphs' overhangs and a stroke)
+        let em = self.state.font.size.max(1.0);
+        let pad = if fill { 0.0 } else { self.stroke_pad() };
+        self.touch(Some(Rect::new(x0 - em, y0 - em * 2.0, x0 + s.width * scale + em, y0 + em)), pad + 2.0);
+    }
+
+    /// How far a stroke reaches past its path (half its width, as far as a miter goes), and a pixel more.
+    fn stroke_pad(&self) -> f32 {
+        let st = &self.state;
+        let k = if matches!(st.join, sk::paint::Join::Miter) { st.miter.max(1.0) } else { 1.0 };
+        st.line_width.abs() * 0.5 * k.max(if matches!(st.cap, sk::paint::Cap::Square) { std::f32::consts::SQRT_2 } else { 1.0 }) + 1.0
     }
 
     /// measureText: width, actualBoundingBox left, right, ascent, descent, fontBoundingBox ascent, descent, emHeight ascent,
@@ -784,7 +905,7 @@ impl Canvas2D {
         if let Some(f) = self.effects() { paint.set_image_filter(f); }
         let sampling = if self.state.smoothing { sk::SamplingOptions::new(sk::FilterMode::Linear, sk::MipmapMode::None) } else { sk::SamplingOptions::new(sk::FilterMode::Nearest, sk::MipmapMode::None) };
         if let Some(s) = self.surface.as_mut() { s.canvas().draw_image_rect_with_sampling_options(img, Some((&src, sk::canvas::SrcRectConstraint::Strict)), dst, sampling, &paint); }
-        self.dirty = true;
+        self.touch(Some(dst), 1.0);
     }
 
     /// The canvas as an image (a drawImage source, a pattern).
@@ -817,6 +938,7 @@ impl Canvas2D {
         let info = sk::ImageInfo::new((cw, ch), sk::ColorType::RGBA8888, sk::AlphaType::Unpremul, None);
         if let Some(s) = self.surface.as_mut() { let _ = s.canvas().write_pixels(&info, &part, (cw * 4) as usize, (dx + x0, dy + y0)); }
         self.dirty = true;
+        if let Some(q) = sk::IRect::intersect(&sk::IRect::from_xywh(dx + x0, dy + y0, cw, ch), &sk::IRect::from_wh(self.w, self.h)) { self.mark(q); self.hold(q); }
     }
 
     /// The pixels as they are, RGBA premultiplied (the screen's copy), without a copy when they can be lent.

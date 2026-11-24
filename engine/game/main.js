@@ -58,6 +58,8 @@ if (!THREE_DRAWS) takeOver(WGPU, {
 const list = html.match(/const files = (\[[^\]]*\])/);
 if (!list) throw new Error('index.html: the list of scripts was not found (const files = [...])');
 const files = JSON.parse(list[1].replace(/'/g, '"'));
+// --pre=file.js: a script of one's own run before the game's (a probe: what loading costs, from the first call)
+for (const a of core.args.filter((x) => x.startsWith('--pre='))) { const b = core.readFile(a.slice(6)); if (b) core.runScript(new TextDecoder().decode(b), a.slice(6)); }
 let failed = 0;
 for (const f of files) {
   const buf = core.readFile(`js/${f}.js`);

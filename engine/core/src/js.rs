@@ -122,7 +122,8 @@ impl Host {
 
 struct Modules {
     by_hash: HashMap<i32, PathBuf>,
-    by_path: HashMap<PathBuf, v8::Global<v8::Module>>,
+    // (by realm and path: a module is its realm's, and a page's hidden frame, core.realmOpen, loads the same files as its own)
+    by_path: HashMap<(i32, PathBuf), v8::Global<v8::Module>>,
     // an importmap.json beside the entry module: { "root": dir for "/..." imports, "imports": { bare specifier or prefix/: path } },
     // its paths relative to the file (as a page's import map, so a web page's modules load here unchanged)
     imports: Vec<(String, PathBuf)>,
@@ -787,7 +788,7 @@ fn page_draw(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv
             });
             if t.is_some() { page.surface_textures[i] = t; page.uploaded[i] = true; }
         }
-        for id in page.inline_canvases.clone() { if let Some(c) = canvases.get(id) { c.dirty = false; } }
+        for id in page.inline_canvases.clone() { if let Some(c) = canvases.get(id) { c.take_areas(); } }
     }
     let mut layers = Vec::new();
     for seg in page.segs.iter() {
@@ -806,11 +807,21 @@ fn page_draw(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv
                 if c.w <= 0 || c.h <= 0 { continue; }
                 let (w, hh) = (c.w as u32, c.h as u32);
                 let tex = match c.texture {
-                    Some(t) if r.texture_size(t) == Some([w, hh]) => { if c.dirty { c.with_pixels(|px| r.update_texture(t, px)); } t }
+                    Some(t) if r.texture_size(t) == Some([w, hh]) => {
+                        // (only the parts drawn on since it was last sent)
+                        if c.dirty {
+                            let areas = c.take_areas();
+                            c.with_pixels(|px| match areas {
+                                Some(rs) => for q in rs { r.update_texture_rect(t, px, w * 4, q.left as u32, q.top as u32, q.width() as u32, q.height() as u32); },
+                                None => r.update_texture(t, px),
+                            });
+                        }
+                        t
+                    }
                     Some(t) => { c.with_pixels(|px| r.resize_texture(t, w, hh, px, true)); t }
                     None => { let Some(t) = c.with_pixels(|px| r.create_texture(w, hh, px, true)) else { continue }; c.texture = Some(t); t }
                 };
-                c.dirty = false;
+                c.take_areas();
                 layers.push(cscore::render::Layer { texture: tex, rect: *rect, uv: *uv, opacity: *opacity });
             }
         }
@@ -859,6 +870,21 @@ fn gpu_write_buffer(scope: &mut v8::PinScope, args: v8::FunctionCallbackArgument
     let (id, off) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u64);
     let data = u8s(args.get(2));
     with_gpu(scope, |g| g.write_buffer(id, off, &data));
+}
+// core.gpuWriteBuffers(Uint32Array [buffer, offset, length]..., bytes): many queue writes in one call, in order (webgpu.js batches the
+// page's writeBuffer calls until something may read them: 400 calls a frame in a story place, each a crossing into the core)
+fn gpu_write_buffers(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let head = indices(args.get(0));
+    let data = u8s(args.get(1));
+    with_gpu(scope, |g| {
+        let mut pos = 0usize;
+        for c in head.chunks_exact(3) {
+            let len = c[2] as usize;
+            if pos + len > data.len() { break; }
+            g.write_buffer(c[0], c[1] as u64, &data[pos..pos + len]);
+            pos += len;
+        }
+    });
 }
 // core.gpuWriteTexture(JSON {destination, layout, size}, bytes)
 fn gpu_write_texture(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
@@ -998,6 +1024,43 @@ fn light_scene(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mu
         None => false,
     };
     rv.set(v8::Boolean::new(scope, ok).into());
+}
+
+// core.realmOpen(entry module, globals) -> the new realm's global: a page's hidden frame (an iframe: the solo partner's game, js/bot.js),
+// a JavaScript realm of its own on this thread, its global given `globals` (its core, console, timers, parent...) before its entry
+// module runs; it and the page reach each other's objects (one security token), as a same-origin frame and its page do
+fn realm_open(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let entry = str_arg(scope, args.get(0));
+    let props = v8::Local::<v8::Object>::try_from(args.get(1)).ok();
+    let here = scope.get_current_context();
+    let token = here.get_security_token(scope);
+    let context = v8::Context::new(scope, Default::default());
+    context.set_security_token(token);
+    let global = context.global(scope);
+    {
+        let cs = &mut v8::ContextScope::new(scope, context);
+        if let Some(props) = props {
+            if let Some(keys) = props.get_own_property_names(cs, Default::default()) {
+                for i in 0..keys.length() {
+                    let Some(k) = keys.get_index(cs, i) else { continue };
+                    let Some(v) = props.get(cs, k) else { continue };
+                    global.set(cs, k, v);
+                }
+            }
+        }
+        let k = v8::String::new(cs, "self").unwrap();
+        global.set(cs, k.into(), global.into());
+        v8::tc_scope!(let tc, cs);
+        let root = tc.get_slot::<Modules>().and_then(|m| m.root.clone()).unwrap_or_default();
+        let path = root.join(entry.trim_start_matches('/'));
+        let ok = (|| {
+            let module = compile_file(tc, &path)?;
+            module.instantiate_module(tc, resolve)?;
+            module.evaluate(tc)
+        })();
+        if ok.is_none() { report(tc); }
+    }
+    rv.set(global.into());
 }
 
 // ---- the page's sound (audio.rs; engine/game/audio.js is Web Audio over these) ----
@@ -1295,9 +1358,22 @@ fn load_import_map(scope: &mut v8::PinScope, entry: &Path) {
 
 // core.runScript(text, name) -> true if it ran: a classic script, as a page's <script> runs (its top-level names are the page's, shared
 // with every other script), its errors reported under name
+// core.runScript(code, name[, global]): a classic script, run in the realm of `global` when given (a page's hidden frame runs its
+// game's scripts in its own realm: this function belongs to the page's, where it would otherwise run them)
 fn run_script(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
     let name = str_arg(scope, args.get(1));
     let Ok(code) = v8::Local::<v8::String>::try_from(args.get(0)) else { rv.set(v8::Boolean::new(scope, false).into()); return };
+    let realm = v8::Local::<v8::Object>::try_from(args.get(2)).ok().and_then(|o| o.get_creation_context(scope));
+    if let Some(context) = realm {
+        let cs = &mut v8::ContextScope::new(scope, context);
+        v8::tc_scope!(let tc, cs);
+        let n = v8::String::new(tc, &name).unwrap();
+        let origin = v8::ScriptOrigin::new(tc, n.into(), 0, 0, false, 0, None, false, false, false, None);
+        let ok = match v8::Script::compile(tc, code, Some(&origin)) { Some(s) => s.run(tc).is_some(), None => false };
+        if !ok { report(tc); }
+        rv.set(v8::Boolean::new(tc, ok).into());
+        return;
+    }
     v8::tc_scope!(let tc, scope);
     let n = v8::String::new(tc, &name).unwrap();
     let origin = v8::ScriptOrigin::new(tc, n.into(), 0, 0, false, 0, None, false, false, false, None);
@@ -1407,7 +1483,9 @@ fn queue_microtask(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments
 
 fn compile_file<'s>(scope: &mut v8::PinScope<'s, '_>, path: &Path) -> Option<v8::Local<'s, v8::Module>> {
     let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    if let Some(g) = scope.get_slot::<Modules>().and_then(|m| m.by_path.get(&path)).cloned() {
+    let realm = { let c = scope.get_current_context(); c.global(scope).get_identity_hash().get() };
+    let key = (realm, path.clone());
+    if let Some(g) = scope.get_slot::<Modules>().and_then(|m| m.by_path.get(&key)).cloned() {
         return Some(v8::Local::new(scope, &g));
     }
     let text = match std::fs::read_to_string(&path) {
@@ -1427,7 +1505,7 @@ fn compile_file<'s>(scope: &mut v8::PinScope<'s, '_>, path: &Path) -> Option<v8:
     let g = v8::Global::new(scope, module);
     if let Some(m) = scope.get_slot_mut::<Modules>() {
         m.by_hash.insert(module.get_identity_hash().get(), path.clone());
-        m.by_path.insert(path, g);
+        m.by_path.insert(key, g);
     }
     Some(module)
 }
@@ -1454,6 +1532,9 @@ fn resolve<'s>(context: v8::Local<'s, v8::Context>, specifier: v8::Local<'s, v8:
 }
 
 // ---- the engine's side ------------------------------------------------------------------------------------------------------
+
+/// How long in a frame timers may run, chains of them included (Js::frame).
+const TIMER_BUDGET_MS: f64 = 10.0;
 
 impl Js {
     pub fn new(host_rc: HostRc) -> Js {
@@ -1554,6 +1635,8 @@ impl Js {
             set_fn(scope, core, "gpuInfo", gpu_info);
             set_fn(scope, core, "gpuCanvasTexture", gpu_canvas_texture);
             set_fn(scope, core, "lightScene", light_scene);
+            set_fn(scope, core, "gpuWriteBuffers", gpu_write_buffers);
+            set_fn(scope, core, "realmOpen", realm_open);
             set_fn(scope, core, "audioContext", audio_context);
             set_fn(scope, core, "audioInfo", audio_info);
             set_fn(scope, core, "audioCtxOp", audio_ctx_op);
@@ -1665,18 +1748,27 @@ impl Js {
             if f.call(tc, recv, &[t]).is_none() { report(tc); ok = false; }
         }
         tc.perform_microtask_checkpoint();
-        let due: Vec<v8::Global<v8::Function>> = {
-            let mut hm = self.host.borrow_mut();
-            let now = hm.now_ms();
-            let (ready, wait): (Vec<_>, Vec<_>) = std::mem::take(&mut hm.timers).into_iter().partition(|t| t.1 <= now);
-            hm.timers = wait;
-            ready.into_iter().map(|t| t.2).collect()
-        };
-        for g in due {
-            let f = v8::Local::new(tc, &g);
-            let recv = v8::undefined(tc).into();
-            if f.call(tc, recv, &[]).is_none() { report(tc); }
-            tc.perform_microtask_checkpoint();
+        // the timers now due, in the order they fall due, and again for the ones those set that are due at once (a chain of
+        // setTimeout(0)), for up to TIMER_BUDGET_MS of the frame, as a browser runs its tasks between frames. Once a frame, a chain
+        // went a step a frame: the game's loading, which yields between its steps, took three to five times a browser's
+        let start = std::time::Instant::now();
+        loop {
+            let due: Vec<v8::Global<v8::Function>> = {
+                let mut hm = self.host.borrow_mut();
+                let now = hm.now_ms();
+                let (mut ready, wait): (Vec<_>, Vec<_>) = std::mem::take(&mut hm.timers).into_iter().partition(|t| t.1 <= now);
+                hm.timers = wait;
+                ready.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(&b.0)));
+                ready.into_iter().map(|t| t.2).collect()
+            };
+            if due.is_empty() { break; }
+            for g in due {
+                let f = v8::Local::new(tc, &g);
+                let recv = v8::undefined(tc).into();
+                if f.call(tc, recv, &[]).is_none() { report(tc); }
+                tc.perform_microtask_checkpoint();
+            }
+            if start.elapsed().as_secs_f64() * 1000.0 > TIMER_BUDGET_MS { break; }
         }
         ok
     }
