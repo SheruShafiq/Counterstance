@@ -406,6 +406,13 @@ pub struct Renderer {
     pub emissive_bounce: bool,
     shadow_bgl: wgpu::BindGroupLayout,
     sampler_compare: wgpu::Sampler,
+    /// three.js's surfaces lit by the core (light_external): their G-buffer's layout (group 2) and the pass that lights it, with ray
+    /// queries only. Once used, the core draws no scene of its own: the frame is three.js's, the core's end of frame the page alone.
+    gbuf_bgl: wgpu::BindGroupLayout,
+    /// (its layout with ray queries; the pass itself made for the format of three.js's frame when first asked)
+    l_deferred: Option<wgpu::PipelineLayout>,
+    p_deferred: HashMap<wgpu::TextureFormat, wgpu::RenderPipeline>,
+    pub external: bool,
 }
 
 fn tex2d(device: &wgpu::Device, label: &str, w: u32, h: u32, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
@@ -426,6 +433,42 @@ fn bgl_entry(binding: u32, visibility: wgpu::ShaderStages, ty: wgpu::BindingType
 }
 
 /// Column-major 4x4 product, a * b.
+/// The inverse of a 4x4 matrix (column-major), or the identity where it has none.
+fn mat4_inverse(m: &[f32]) -> [f32; 16] {
+    let mut inv = [0f32; 16];
+    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10];
+    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10];
+    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9];
+    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9];
+    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10];
+    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10];
+    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9];
+    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9];
+    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] - m[13] * m[3] * m[6];
+    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] + m[12] * m[3] * m[6];
+    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] - m[12] * m[3] * m[5];
+    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] + m[12] * m[2] * m[5];
+    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6];
+    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6];
+    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5];
+    inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5];
+    let det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12];
+    if det.abs() < 1e-30 { let mut id = [0f32; 16]; id[0] = 1.0; id[5] = 1.0; id[10] = 1.0; id[15] = 1.0; return id; }
+    inv.map(|v| v / det)
+}
+
+/// What a frame's objects come to once sorted and sent (Renderer::prepare): the draw order and the counts of each kind.
+struct Prepared {
+    sorted: Vec<(u32, u32)>,
+    lit_maps: Vec<(u32, u32)>,
+    gpu_meshes: Vec<(u32, [f32; 16], u32)>,
+    n_lit: usize,
+    n_cast: usize,
+    n_see: usize,
+    see: Vec<Object>,
+    overlay: Vec<Object>,
+}
+
 fn mat4_mul(a: &[f32], b: &[f32]) -> [f32; 16] {
     let mut out = [0f32; 16];
     for c in 0..4 {
@@ -583,6 +626,13 @@ impl Renderer {
             pipeline("haze blur down", &l_bloom, "vs_fullscreen", Some("fs_blur_down"), &[], &[target(HDR_FORMAT)], None, None),
         ];
         let (p_tonemap, p_overlay, p_layer) = Self::output_pipelines(&device, &module, &l_tonemap, &l_overlay, &l_layer, target_format);
+        // three.js's G-buffer (group 2): colour, normal and roughness, metalness, depth; read texel by texel
+        let plain_tex = |b| bgl_entry(b, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: false }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false });
+        let gbuf_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("g-buffer"), entries: &[
+            plain_tex(0), plain_tex(1), plain_tex(2),
+            bgl_entry(3, wgpu::ShaderStages::FRAGMENT, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Depth, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }),
+        ] });
+        let l_deferred = rt_available.then(|| layout(&[Some(&scene_bgl), Some(&shadow_bgl), Some(&gbuf_bgl)]));
 
         // skinning: a compute pass of its own
         let skin_module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("skinning"), source: wgpu::ShaderSource::Wgsl(include_str!("skin.wgsl").into()) });
@@ -594,6 +644,7 @@ impl Renderer {
         });
         let timer = device.features().contains(wgpu::Features::TIMESTAMP_QUERY).then(|| GpuTimer::new(&device, &queue));
         let mut r = Renderer {
+            gbuf_bgl, l_deferred, p_deferred: HashMap::new(), external: false,
             timer, last_gpu: None, rt, rt_enabled: rt_available, rt_light: rt_available, rt_raw: false, emissive_bounce: true, shadow_bgl, sampler_compare,
             flat_normal: 0, mat_bgl, mat_bgs: HashMap::new(), sampler_repeat, skins: Vec::new(), skin_bgl, p_skin,
             device, queue, out_size: [width, height], render_size: [width, height], upscaling: false, guides: false, reset: true, frame_index: 0, jitter: [0.0, 0.0],
@@ -1240,19 +1291,17 @@ impl Renderer {
 
     /// Draws the last submitted frame into `target`, with `upscale` (if any) between the scene and tone mapping. `last_cpu_ms`
     /// says how long the CPU side took.
-    pub fn render(&mut self, target: &wgpu::TextureView, upscale: Option<Upscale>) {
-        let t0 = now_ms();
-        if let Some(timer) = &self.timer {
-            let _ = self.device.poll(wgpu::PollType::Poll); // lets finished readbacks report (a no-op in the browser)
-            if let Some(t) = timer.collect() { self.last_gpu = Some(t); }
-        }
+    /// The frame's objects sorted and sent, its lights and materials, and the frame's uniform: what every frame's drawing starts from.
+    fn prepare(&mut self) -> Prepared {
         // order: lit objects grouped by mesh, then shadow casters grouped by mesh, then see-through ones from far to near, then the
         // readout by render order
         let mut lit: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == LIT).collect();
         lit.sort_by_key(|o| (o.mesh, self.maps_of(o)));
         let lit_maps: Vec<(u32, u32)> = lit.iter().map(|o| self.maps_of(o)).collect();
         for &key in &lit_maps { self.mat_bg(key); }
-        let casters: Vec<Object> = lit.iter().copied().filter(|o| o.flags & 1 != 0).collect();
+        // (the sun's shadow map: only where rays don't light the scene; with ray-traced light the sun's shadows are rays too, and drawing
+        // every caster again into a map nothing reads cost a busy place a millisecond and more)
+        let casters: Vec<Object> = if matches!(self.light(), Light::Hard | Light::Soft) { Vec::new() } else { lit.iter().copied().filter(|o| o.flags & 1 != 0).collect() };
         let eye = [self.header[48], self.header[49], self.header[50]];
         let far = |o: &Object| (o.model[12] - eye[0]).powi(2) + (o.model[13] - eye[1]).powi(2) + (o.model[14] - eye[2]).powi(2);
         let mut see: Vec<Object> = self.objects.iter().copied().filter(|o| self.kind(o) == SEE_THROUGH).collect();
@@ -1327,6 +1376,153 @@ impl Renderer {
         self.uniform[HEADER_UNIFORM + 44..].copy_from_slice(&[room[0], room[1], room[2], self.header[107].max(0.0)]);
         self.prev_view_proj = Some(view_proj);
         self.queue.write_buffer(&self.frame_buf, 0, bytemuck::cast_slice(&self.uniform));
+        Prepared { sorted, lit_maps, gpu_meshes, n_lit, n_cast, n_see, see, overlay }
+    }
+
+    /// three.js's surfaces lit by the core: the frame prepared from what the bridge sent (the same objects, lights and camera), the
+    /// ray-traced scene and the sun's shadow map brought up to date, then the light of every pixel of three.js's G-buffer (`albedo`,
+    /// `normal`, `matl`, `depth`, `size` pixels) added onto `out`, three.js's own frame. Submitted at once: three.js goes on with its
+    /// post (haze, bloom, tone, the screen effects) on the lit frame. False without ray queries (three.js then lights it itself).
+    pub fn light_external(&mut self, out: &wgpu::TextureView, out_format: wgpu::TextureFormat, albedo: &wgpu::TextureView, normal: &wgpu::TextureView, matl: &wgpu::TextureView, depth: &wgpu::TextureView, size: [u32; 2]) -> bool {
+        let Some(layout) = self.l_deferred.as_ref() else { return false };
+        if !self.p_deferred.contains_key(&out_format) {
+            // (added onto three.js's frame, its alpha kept)
+            let add_keep_alpha = wgpu::BlendState { color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add },
+                alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Zero, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add } };
+            let p = self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("three.js's surfaces lit"),
+                layout: Some(layout),
+                vertex: wgpu::VertexState { module: &self.module, entry_point: Some("vs_fullscreen"), compilation_options: Default::default(), buffers: &[] },
+                primitive: Default::default(),
+                depth_stencil: None,
+                multisample: Default::default(),
+                fragment: Some(wgpu::FragmentState { module: &self.module, entry_point: Some("fs_deferred"), compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState { format: out_format, blend: Some(add_keep_alpha), write_mask: wgpu::ColorWrites::ALL })] }),
+                multiview_mask: None,
+                cache: None,
+            });
+            self.p_deferred.insert(out_format, p);
+        }
+        self.external = true;
+        let tt0 = now_ms();
+        let Prepared { sorted, gpu_meshes, n_lit, n_cast, .. } = self.prepare();
+        let tt1 = now_ms();
+        // the camera's inverse view-projection (three.js's, unjittered) and the G-buffer's size, in the frame's spare rows
+        let vp = mat4_mul(&self.header[16..32], &self.header[0..16]);
+        let mut rows = [0f32; 20];
+        rows[..16].copy_from_slice(&mat4_inverse(&vp));
+        rows[16] = size[0] as f32;
+        rows[17] = size[1] as f32;
+        self.queue.write_buffer(&self.frame_buf, 120 * 4, bytemuck::cast_slice(&rows));
+        let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("g-buffer"), layout: &self.gbuf_bgl, entries: &[
+            wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(albedo) },
+            wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(normal) },
+            wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(matl) },
+            wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(depth) },
+        ] });
+        let h = &self.header;
+        let shadows = h[62] > 0.5 && h[83] > 0.5 && n_cast > 0;
+        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("three.js's surfaces lit") });
+        self.pose_skins(&mut enc);
+        let tt2 = now_ms();
+        self.build_ray_tracing(&mut enc, &gpu_meshes, n_lit);
+        let tt3 = now_ms();
+        if shadows {
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("shadow"),
+                color_attachments: &[],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.p_shadow);
+            pass.set_bind_group(0, &self.scene_bg, &[]);
+            let mut i = n_lit;
+            while i < n_lit + n_cast {
+                let mesh = sorted[i].0;
+                let mut j = i + 1;
+                while j < n_lit + n_cast && sorted[j].0 == mesh { j += 1; }
+                if let Some(m) = self.meshes.get(mesh as usize) {
+                    pass.set_vertex_buffer(0, m.vbuf.slice(..));
+                    pass.set_index_buffer(m.ibuf.slice(..), wgpu::IndexFormat::Uint32);
+                    pass.draw_indexed(0..m.index_count, 0, i as u32..j as u32);
+                }
+                i = j;
+            }
+        }
+        {
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("three.js's surfaces lit"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: out, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.p_deferred[&out_format]);
+            pass.set_bind_group(0, &self.scene_bg, &[]);
+            pass.set_bind_group(1, &self.shadow_bg, &[]);
+            pass.set_bind_group(2, &bg, &[]);
+            pass.draw(0..3, 0..1);
+        }
+        let tt4 = now_ms();
+        self.queue.submit([enc.finish()]);
+        let tt5 = now_ms();
+        if std::env::var_os("CORE_LIT_TIMES").is_some() && self.frame_index % 120 == 0 {
+            eprintln!("lit: prepare {:.2} skins {:.2} rays {:.2} passes {:.2} submit {:.2} ms; {} lit, {} casters", tt1 - tt0, tt2 - tt1, tt3 - tt2, tt4 - tt3, tt5 - tt4, n_lit, n_cast);
+        }
+        true
+    }
+
+    /// The page's layers over the finished frame.
+    fn draw_layers(&mut self, post: &mut wgpu::CommandEncoder, target: &wgpu::TextureView) {
+        if !self.layers.is_empty() {
+            // the page over everything: its layers' places in the output, as clip space, and their opacity
+            let [w, h] = [self.out_size[0].max(1) as f32, self.out_size[1].max(1) as f32];
+            let data: Vec<f32> = self.layers.iter().flat_map(|l| {
+                let [x, y, lw, lh] = l.rect;
+                [x / w * 2.0 - 1.0, 1.0 - y / h * 2.0, (x + lw) / w * 2.0 - 1.0, 1.0 - (y + lh) / h * 2.0, l.uv[0], l.uv[1], l.uv[2], l.uv[3], l.opacity, 0.0, 0.0, 0.0]
+            }).collect();
+            let bytes: &[u8] = bytemuck::cast_slice(&data);
+            if (self.layer_buf.size() as usize) < bytes.len() {
+                self.layer_buf = Self::storage_buffer(&self.device, "layers", bytes.len().next_power_of_two());
+                self.layer_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("layers"), layout: &self.layer_bgl, entries: &[wgpu::BindGroupEntry { binding: 0, resource: self.layer_buf.as_entire_binding() }] });
+            }
+            self.queue.write_buffer(&self.layer_buf, 0, bytes);
+            let mut pass = post.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("page"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.p_layer);
+            pass.set_bind_group(0, &self.scene_bg, &[]);
+            pass.set_bind_group(1, &self.layer_bg, &[]);
+            for (k, l) in self.layers.iter().enumerate() {
+                let Some(t) = self.textures.get(l.texture as usize) else { continue };
+                pass.set_bind_group(2, &t.bind, &[]);
+                pass.draw(0..6, k as u32..k as u32 + 1);
+            }
+        }
+    }
+
+    /// The end of a frame whose scene three.js drew: the surface cleared, the page over it (three.js's canvas among its layers).
+    fn page_only(&mut self, target: &wgpu::TextureView) {
+        let mut post = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("page") });
+        {
+            let _clear = post.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("clear"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
+                ..Default::default()
+            });
+        }
+        self.draw_layers(&mut post, target);
+        self.queue.submit([post.finish()]);
+    }
+
+    pub fn render(&mut self, target: &wgpu::TextureView, upscale: Option<Upscale>) {
+        let t0 = now_ms();
+        if let Some(timer) = &self.timer {
+            let _ = self.device.poll(wgpu::PollType::Poll); // lets finished readbacks report (a no-op in the browser)
+            if let Some(t) = timer.collect() { self.last_gpu = Some(t); }
+        }
+        if self.external { self.page_only(target); return; }
+        let Prepared { sorted, lit_maps, gpu_meshes, n_lit, n_cast, n_see, see, overlay } = self.prepare();
 
         let h = &self.header;
         let background = wgpu::Color { r: h[52] as f64, g: h[53] as f64, b: h[54] as f64, a: 1.0 };
@@ -1493,33 +1689,7 @@ impl Renderer {
                 pass.draw_indexed(0..m.index_count, 0, i..i + 1);
             }
         }
-        if !self.layers.is_empty() {
-            // the page over everything: its layers' places in the output, as clip space, and their opacity
-            let [w, h] = [self.out_size[0].max(1) as f32, self.out_size[1].max(1) as f32];
-            let data: Vec<f32> = self.layers.iter().flat_map(|l| {
-                let [x, y, lw, lh] = l.rect;
-                [x / w * 2.0 - 1.0, 1.0 - y / h * 2.0, (x + lw) / w * 2.0 - 1.0, 1.0 - (y + lh) / h * 2.0, l.uv[0], l.uv[1], l.uv[2], l.uv[3], l.opacity, 0.0, 0.0, 0.0]
-            }).collect();
-            let bytes: &[u8] = bytemuck::cast_slice(&data);
-            if (self.layer_buf.size() as usize) < bytes.len() {
-                self.layer_buf = Self::storage_buffer(&self.device, "layers", bytes.len().next_power_of_two());
-                self.layer_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("layers"), layout: &self.layer_bgl, entries: &[wgpu::BindGroupEntry { binding: 0, resource: self.layer_buf.as_entire_binding() }] });
-            }
-            self.queue.write_buffer(&self.layer_buf, 0, bytes);
-            let mut pass = post.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("page"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
-                ..Default::default()
-            });
-            pass.set_pipeline(&self.p_layer);
-            pass.set_bind_group(0, &self.scene_bg, &[]);
-            pass.set_bind_group(1, &self.layer_bg, &[]);
-            for (k, l) in self.layers.iter().enumerate() {
-                let Some(t) = self.textures.get(l.texture as usize) else { continue };
-                pass.set_bind_group(2, &t.bind, &[]);
-                pass.draw(0..6, k as u32..k as u32 + 1);
-            }
-        }
+        self.draw_layers(&mut post, target);
         let slot = self.timer.as_ref().and_then(|t| t.record(&mut post));
         let mut buffers = vec![enc.finish()];
         buffers.extend(upscaler_cb);

@@ -24,6 +24,7 @@ import { WGPU, start } from '/js/webgpu/boot.js';
 import { Light } from '/js/webgpu/light.js';
 import { Show } from '/js/webgpu/show.js';
 import { LiveRenderer, takeOver } from '/engine/live/patch.js';
+import { lightByCore } from '/engine/live/lit.js';
 import { DEMO_STYLE } from '/engine/live/adapter.js';
 
 const arg = (k, d) => { const a = core.args.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : (core.args.includes(`--${k}`) ? true : d); };
@@ -46,6 +47,8 @@ await start();
 // as the browser has them (the core's renderer, through the bridge, knew only plain colours, and the game's surfaces, suits and effects
 // came out flat, 2026-11-24). --core: the core's renderer instead, ray tracing and DLSS, until it lights what three draws.
 const THREE_DRAWS = !arg('core');
+// --lit: three.js's opaque surfaces lit by the core's light (ray tracing) instead of three.js's (engine/live/lit.js)
+if (THREE_DRAWS && arg('lit')) lightByCore(WGPU, { T, TSL: window.TSL, Light, Show, core });
 if (!THREE_DRAWS) takeOver(WGPU, {
   Light, Show, style: arg('style') ? DEMO_STYLE : null,
   makeRenderer: (canvas) => new LiveRenderer(canvas, T, core, { start: async () => 'native, ' + core.getInfo().adapter }),

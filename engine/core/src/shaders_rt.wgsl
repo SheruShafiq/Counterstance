@@ -263,17 +263,18 @@ fn shade_rt(in: VOut) -> Shaded {
   let o = objects[in.inst];
   let m = materials[o.material];
   let si = surface_in(in, m, o);
-  let n = si.n;
   let v = normalize(frame.cam_pos_exposure.xyz - in.world);
-  let tint = tint_of(o);
-  let base = si.base;
-  let roughness = m.params.x;
-  let metalness = m.params.y;
-  let receives_shadow = (o.flags & 2u) != 0u;
-  let pixel = vec2u(in.clip.xy);
-  var s = surface_at(in.world, n, v, base, roughness, metalness);
-  s.steps = m.style.z;
-  s.soft = m.style.w;
+  var out = shade_point(in.world, si.n, v, si.base, m.params.x, m.params.y, (o.flags & 2u) != 0u, vec2u(in.clip.xy), m.style.zw);
+  out.color = vec4f(fog(out.color.rgb + m.emissive.rgb * tint_of(o) + rim_light(m, si.n, v), in.view_depth), m.color.a);
+  return out;
+}
+
+// A point's light (reflections included, no fog, nothing it gives off itself): the core's own surfaces (shade_rt) and the ones
+// three.js describes in its G-buffer (fs_deferred) are lit by this one function.
+fn shade_point(world: vec3f, n: vec3f, v: vec3f, base: vec3f, roughness: f32, metalness: f32, receives_shadow: bool, pixel: vec2u, style: vec2f) -> Shaded {
+  var s = surface_at(world, n, v, base, roughness, metalness);
+  s.steps = style.x;
+  s.soft = style.y;
   let nv = dot(n, v);
 
   var color: vec3f;
@@ -282,12 +283,11 @@ fn shade_rt(in: VOut) -> Shaded {
   } else if (frame.rt.y > 0.5) {
     color = direct_traced(s, receives_shadow, false, pixel) + sky_light(s) + room_light(s);
   } else {
-    color = shade_styled(in.world, n, v, base, roughness, metalness, receives_shadow, m.style.zw);
+    color = shade_styled(world, n, v, base, roughness, metalness, receives_shadow, style);
   }
-  color += m.emissive.rgb * tint + rim_light(m, n, v);
 
   var hit_distance = 0.0; // no reflection ray: the reflection moves with the surface
-  let origin = in.world + n * LIFT;
+  let origin = world + n * LIFT;
   if (frame.output.w > 1.5 && nv > 0.0) {
     // glossy: one ray from the surface's own lobe, weighted so that on average it is exactly the surface's reflection
     let r = max(roughness, 0.045);
@@ -313,7 +313,7 @@ fn shade_rt(in: VOut) -> Shaded {
   }
 
   var out: Shaded;
-  out.color = vec4f(fog(color, in.view_depth), m.color.a);
+  out.color = vec4f(color, 1.0);
   out.diffuse_albedo = s.diffuse;
   out.specular_albedo = env_brdf_approx2(s.f0, roughness * roughness, nv);
   out.normal = n;
@@ -340,4 +340,34 @@ struct GuidedOut {
 @fragment fn fs_standard_guides(in: VOut) -> GuidedOut {
   let s = shade_rt(in);
   return GuidedOut(s.color, motion_of(in.curr, in.prev), vec4f(s.diffuse_albedo, 1.0), vec4f(s.specular_albedo, 1.0), vec4f(s.normal, s.roughness), s.hit_distance);
+}
+
+// ---- three.js's surfaces, lit by the core ---------------------------------------------------------------------------------------
+// The game's renderer (three.js, on the core's device) writes each opaque lit surface into a G-buffer: its colour (alpha 1 where
+// the core lights it), its world normal and roughness, its metalness, and its depth; what it gives off, and everything unlit or see-
+// through, it draws itself into the frame. This pass adds the core's light to that frame: each pixel's position from the depth through
+// the camera's inverse view-projection (frame.reserved[0..4], the G-buffer's size in reserved[4]), then the same light as the core's
+// own surfaces (shade_point: ray-traced shadows, bounce light, reflections), through the fog.
+@group(2) @binding(0) var gb_albedo: texture_2d<f32>;
+@group(2) @binding(1) var gb_normal: texture_2d<f32>;
+@group(2) @binding(2) var gb_matl: texture_2d<f32>;
+@group(2) @binding(3) var gb_depth: texture_depth_2d;
+
+@fragment fn fs_deferred(in: FsOut) -> @location(0) vec4f {
+  let px = vec2i(in.clip.xy);
+  let a = textureLoad(gb_albedo, px, 0);
+  if (a.a < 0.5) { return vec4f(0.0); }
+  let d = textureLoad(gb_depth, px, 0);
+  let uv = (vec2f(px) + 0.5) / frame.reserved[4].xy;
+  let inv = mat4x4f(frame.reserved[0], frame.reserved[1], frame.reserved[2], frame.reserved[3]);
+  let w = inv * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, d, 1.0);
+  let world = w.xyz / w.w;
+  let nr = textureLoad(gb_normal, px, 0);
+  let n = normalize(nr.xyz);
+  let m = textureLoad(gb_matl, px, 0);
+  let v = normalize(frame.cam_pos_exposure.xyz - world);
+  let s = shade_point(world, n, v, a.rgb, clamp(nr.w, 0.02, 1.0), clamp(m.r, 0.0, 1.0), true, vec2u(px), vec2f(0.0));
+  // (the fog: the light fades into it; three.js fogs its own part)
+  let view_depth = -(frame.view * vec4f(world, 1.0)).z;
+  return vec4f(fog(s.color.rgb, view_depth), 0.0);
 }

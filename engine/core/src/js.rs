@@ -975,6 +975,31 @@ fn gpu_canvas_texture(scope: &mut v8::PinScope, args: v8::FunctionCallbackArgume
     rv.set(arr.into());
 }
 
+// core.lightScene(output, albedo, normal, matl, depth) -> bool: the page's three.js G-buffer (texture ids of the page's WebGPU) lit by the
+// core, added onto `output` (render.rs light_external); false where the core can't (no ray queries, or a texture unknown)
+fn light_scene(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let ids: Vec<u32> = (0..5).map(|i| num(scope, args.get(i)) as u32).collect();
+    let h = host(scope);
+    let hm = h.borrow();
+    let renderer = hm.renderer.clone();
+    let views = hm.gpu.as_ref().and_then(|g| {
+        let t: Option<Vec<&wgpu::Texture>> = ids.iter().map(|&id| g.texture(id)).collect();
+        t.map(|t| {
+            let size = [t[1].width(), t[1].height()];
+            let format = t[0].format();
+            let mut v: Vec<wgpu::TextureView> = t[..4].iter().map(|x| x.create_view(&Default::default())).collect();
+            v.push(t[4].create_view(&wgpu::TextureViewDescriptor { aspect: wgpu::TextureAspect::DepthOnly, ..Default::default() }));
+            (v, size, format)
+        })
+    });
+    drop(hm);
+    let ok = match views {
+        Some((v, size, format)) => renderer.borrow_mut().light_external(&v[0], format, &v[1], &v[2], &v[3], &v[4], size),
+        None => false,
+    };
+    rv.set(v8::Boolean::new(scope, ok).into());
+}
+
 // ---- the page's sound (audio.rs; engine/game/audio.js is Web Audio over these) ----
 fn with_audio<R>(scope: &mut v8::PinScope, f: impl FnOnce(&mut crate::audio::Audio) -> R) -> R {
     let h = host(scope);
@@ -1528,6 +1553,7 @@ impl Js {
             set_fn(scope, core, "gpuErrors", gpu_errors);
             set_fn(scope, core, "gpuInfo", gpu_info);
             set_fn(scope, core, "gpuCanvasTexture", gpu_canvas_texture);
+            set_fn(scope, core, "lightScene", light_scene);
             set_fn(scope, core, "audioContext", audio_context);
             set_fn(scope, core, "audioInfo", audio_info);
             set_fn(scope, core, "audioCtxOp", audio_ctx_op);

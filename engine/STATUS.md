@@ -179,6 +179,19 @@ three's frame ~7 ms of it, of which our WebGPU calls ~3.5 ms, the submits and en
 a G-buffer (its MRT: albedo, normal and roughness, emission and metalness, motion) and the core lights it, ray tracing and DLSS, so
 the game keeps every look and gets the core's light; and the WebGPU calls cheaper.
 
+**three.js's surfaces lit by the core** (2026-11-24, `--lit`; the build's second shortcut, "Counterstance (core light)";
+`engine/live/lit.js`): the game's scene pass writes a G-buffer through its MRT (colour, world normal and roughness, metalness; what a
+surface gives off goes to its frame), chosen per material as three.js builds it: opaque surfaces lit by three.js's physical models go
+to the core; see-through, blended, unlit, or drawing their own output (the club's ink law) stay three.js's. The bridge sends the scene's
+geometry and lights each frame; `core.lightScene` (render.rs `light_external`, shaders_rt.wgsl `fs_deferred`, the same `shade_point`
+as the core's own surfaces) adds ray-traced light onto three.js's frame, and the game's post goes on. Works (the yard, the club). Not
+yet as the game's look: the club comes out darker, its glossy floors without the room in them, since the game lights with three.js's
+image-based light (the place's probe, a cube of the room) and the core doesn't read it yet. 49 fps in the yard against three.js's 72:
+the core's bookkeeping for 9,116 instances (prepare ~1.1 ms, the ray-tracing scene ~0.7 ms, submit ~1.4 ms; `CORE_LIT_TIMES=1` prints
+them) and the bridge resending them (~1.7 ms). Next: the probe's cube as the core's ambient and reflection light; the bridge and the
+ray-tracing scene sent again only where something moved; then DLSS and bounce light on this path. With ray-traced light the core no
+longer draws the sun's shadow map (its own renderer too: 77 fps in the yard with `--core`).
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
 1. The page's 2D on the GPU (Skia on the core's Vulkan device) if canvases grow heavy (about 1 ms a frame now).

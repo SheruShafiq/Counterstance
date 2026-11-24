@@ -35,4 +35,7 @@ Image.open(sys.argv[1]).save(sys.argv[2], sizes=[(16, 16), (24, 24), (32, 32), (
 win() { cygpath -w "$1" 2>/dev/null || echo "$1"; }
 powershell.exe -NoProfile -Command "\$s = (New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'Counterstance.lnk')); \$s.TargetPath = '$(win "$out/Counterstance.exe")'; \$s.WorkingDirectory = '$(win "$out")'; \$s.IconLocation = '$(win "$out/Counterstance.ico")'; \$s.Description = 'Counterstance'; \$s.Save()"
 
+# and one that has the core light three.js's surfaces (engine/live/lit.js), to compare
+powershell.exe -NoProfile -Command "\$s = (New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'Counterstance (core light).lnk')); \$s.TargetPath = '$(win "$out/Counterstance.exe")'; \$s.Arguments = '--lit'; \$s.WorkingDirectory = '$(win "$out")'; \$s.IconLocation = '$(win "$out/Counterstance.ico")'; \$s.Description = 'Counterstance, lit by the core'; \$s.Save()"
+
 echo "built: $(win "$out/Counterstance.exe") ($(cat "$out/version.txt")), $(du -sh "$out" | cut -f1); a shortcut is on the Desktop"

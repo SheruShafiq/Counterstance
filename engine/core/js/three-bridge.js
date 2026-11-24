@@ -103,6 +103,7 @@ export class CoreRenderer {
   // a geometry's mesh in the core; a geometry whose vertices the game moves (needsUpdate on its positions or normals) is sent again
   mesh(geometry) {
     const a = geometry.attributes, pos = a.position, nor = a.normal, uv = a.uv;
+    if (!pos || !pos.array) return -1; // (a shape made in the vertex stage alone: nothing here to send)
     let rec = this.meshes.get(geometry);
     const pv = pos.version, nv = nor ? nor.version : 0;
     if (rec && rec.count === pos.count) {
@@ -323,6 +324,7 @@ export class CoreRenderer {
         const material = this.material(mat);
         if (material < 0) return;
         const mesh = this.mesh(o.geometry), rect = this.uvRect(o.geometry);
+        if (mesh < 0) return;
         const tint = this.tint ? this.tint(o) : null;
         if (o.isInstancedMesh) {
           const count = o.count, cols = o.instanceColor, im = o.instanceMatrix.array, at = o.matrixWorld.equals(this.identity);
