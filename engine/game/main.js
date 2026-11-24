@@ -42,7 +42,11 @@ Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, Shad
 // places among them). Unset here, the game built its old places, with the old light, which this core can't show: a black world.
 window.CS_GPU = true;
 await start();
-takeOver(WGPU, {
+// The world is drawn by the game's own renderer, three r187, on the core's device: every node material, figure, effect and screen effect
+// as the browser has them (the core's renderer, through the bridge, knew only plain colours, and the game's surfaces, suits and effects
+// came out flat, 2026-11-24). --core: the core's renderer instead, ray tracing and DLSS, until it lights what three draws.
+const THREE_DRAWS = !arg('core');
+if (!THREE_DRAWS) takeOver(WGPU, {
   Light, Show, style: arg('style') ? DEMO_STYLE : null,
   makeRenderer: (canvas) => new LiveRenderer(canvas, T, core, { start: async () => 'native, ' + core.getInfo().adapter }),
 });

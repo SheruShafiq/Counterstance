@@ -171,6 +171,14 @@ pixel (Earth's photograph flat); `window.CS_GPU` unset, so the game built its ol
 can't show (a black world); and GPU errors three.js swallowed (now said once each; `--gpu-trace` lists each image put on the GPU).
 `--hash=arcade/20/clyde` gives a run a route, as the address does.
 
+**The world drawn by three.js on the core** (2026-11-24): the native game's 3D world is drawn by the game's own renderer (three r187)
+on the core's device, as the browser draws it: every node material (the yard's concrete, the suits' lines, the club's show, the
+crowd danced in its vertex stage, the effects, the screen effects). The core's renderer through the bridge knew only plain colours and
+the game came out flat. `--core` draws with the core's renderer instead. About 72-75 fps on the 4090, bound by JavaScript (12-14 ms:
+three's frame ~7 ms of it, of which our WebGPU calls ~3.5 ms, the submits and encodes the most). Next: three writes the surfaces into
+a G-buffer (its MRT: albedo, normal and roughness, emission and metalness, motion) and the core lights it, ray tracing and DLSS, so
+the game keeps every look and gets the core's light; and the WebGPU calls cheaper.
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
 1. The page's 2D on the GPU (Skia on the core's Vulkan device) if canvases grow heavy (about 1 ms a frame now).

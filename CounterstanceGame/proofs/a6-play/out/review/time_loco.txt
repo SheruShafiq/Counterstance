@@ -1,9 +1,0 @@
-left foot, planted while she runs: slides at 2.13 m/s on average, 13.13 at worst
-right foot, planted while she runs: slides at 1.04 m/s on average, 9.42 at worst
-arm in chest: worst 5.3 cm; 65 frames over 1.8 cm
-biggest pops (frame: m/s2, doing): 37: 168 run, 258: 161 run, 259: 168 run, 348: 162 run, 350: 317 run, 351: 241 run
-keys KeyW at frame 30: half speed after 0.05 s, nine tenths after 0.13 s (top 4.51 m/s)
-keys released at frame 174 from 4.40 m/s: still after 0.48 s and 0.90 m
-keys KeyW at frame 252: half speed after 0.05 s, nine tenths after 0.13 s (top 4.51 m/s)
-keys KeyS at frame 342: half speed after 0.00 s, nine tenths after 0.38 s (top 4.56 m/s)
-keys released at frame 432 from 4.40 m/s: still after 0.48 s and 0.90 m
