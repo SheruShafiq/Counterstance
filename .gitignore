@@ -2,9 +2,20 @@
 node_modules
 dev/shots/
 .env
-# the trailer's fonts and machine-local paths (dev/trailer/README.md); its renders (dev/trailer/out/) and the references (dev/refs/) are kept, in Git LFS, since 2026-10-15
+# the trailer's fonts and machine-local paths (dev/trailer/README.md)
 dev/trailer/fonts/
 dev/trailer/env.sh
+
+# Render outs stay out of git, LFS included (the user, 2026-11-24: "render outs should absolutely not be inside git repo, not even lfs"); they live on Google Drive
+dev/trailer/out/
+dev/look-*/
+CounterstanceGame/proofs/a6-play/mocap/
+CounterstanceGame/proofs/a6-play/out/
+
+# runtime and merge leftovers
+storage.json
+*.orig
+.merge_file_*
 
 # dev tools: the Python environment and downloaded models (dev/tools/setup.sh recreates them)
 dev/.venv/
