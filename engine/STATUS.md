@@ -207,7 +207,15 @@ story, the arcade as each hero, the playground) found no engine errors left in p
   load (the co-op's matchmaker comes so), and `--pre=file.js` runs a probe before the game's scripts.
 Steady frames are JavaScript-bound (the chapel ~25 ms: the game's logic ~10, three.js's frame ~12, of which our WebGPU calls ~5.5:
 wgpu's encoder finish ~1.9, queue writes ~1.5 (batched into one call per submit now; the cost is wgpu's staging), submits ~1.2).
-Next for speed: a staging belt for the queue writes, the WGSL cache, the partner's frame cheaper. Still a stand-in: co-op over the
+Speed, the same day: the page's WebGPU now holds three.js's submits and sends one queue submit at the frame's end (or at whatever
+must see them: a map, a wait, a texture write, the core lighting the G-buffer), its queue writes through one staging belt as copies
+in order between them, and each pass's ~100 commands in one call (core.gpuPassBatch): our calls 7.2 -> 5.1 ms a frame in the chapel.
+`CORE_V8_FLAGS` passes V8 flags (`--prof --logfile=...` for a tick profile `node --prof-process` reads). A frame in the chapel, 23 ms:
+the game's logic ~8.5 (collision queries world.js groundAt/solidAt ~2, the figures' dressing and rigs), three.js's per-frame work
+~8.5, ours ~5 (wgpu's encoder finish, where the Vulkan commands are recorded, 2.1 of it). The partner adds ~8 ms, ~1.8 of it ours
+(its HUD's canvas calls); the rest is the game's second figure. Next: canvas calls batched as the passes are (~950 a frame in the
+yard, 2.3 ms); then the big one, the frame's draws replayed natively from three.js's compiled pipelines (most of three.js's 8.5 ms and
+ours), and the WGSL cache. Still a stand-in: co-op over the
 network (WebRTC: RTCPeerConnection and its data channels; PeerJS's WebSocket).
 
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)

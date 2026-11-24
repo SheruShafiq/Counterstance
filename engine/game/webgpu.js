@@ -35,15 +35,15 @@ function queueWrite(id, off, src) {
   Q.head[Q.n * 3] = id; Q.head[Q.n * 3 + 1] = off; Q.head[Q.n * 3 + 2] = src.length;
   Q.n++; Q.used += src.length;
 }
-export function flushWrites() {
-  if (!Q.n) return;
-  core.gpuWriteBuffers(Q.head.subarray(0, Q.n * 3), Q.data.subarray(0, Q.used));
-  Q.n = 0; Q.used = 0;
+// (submitted too: before a map, a wait, a buffer's end and at the frame's end; otherwise they go ahead of the next submit)
+export function flushWrites(submit = false) {
+  if (Q.n) { core.gpuWriteBuffers(Q.head.subarray(0, Q.n * 3), Q.data.subarray(0, Q.used)); Q.n = 0; Q.used = 0; }
+  if (submit && core.gpuFlush) core.gpuFlush();
 }
 const TRACE = core.args.includes('--gpu-trace'); // (--gpu-trace: each image the page puts on the GPU, said)
 export function gpuTick() {
   if (!device) return;
-  flushWrites();
+  flushWrites(true);
   const done = core.gpuPoll();
   for (let i = 0; i < done.length; i += 2) { const w = waiting.get(done[i]); if (w) { waiting.delete(done[i]); done[i + 1] ? w[0]() : w[1](new Error('The GPU operation did not complete.')); } }
   for (const m of core.gpuErrors()) {
@@ -76,7 +76,7 @@ class GPUBuffer extends GPUObject {
     this.__map = desc.mappedAtCreation ? { mode: 2, offset: 0, ranges: [] } : null;
   }
   mapAsync(mode, offset = 0, size) {
-    flushWrites();
+    flushWrites(true);
     this.mapState = 'pending';
     const [req, p] = request();
     core.gpuMap(this.__id, mode, offset, size ?? Math.max(0, this.size - offset), req);
@@ -98,7 +98,7 @@ class GPUBuffer extends GPUObject {
     else core.gpuUnmap(this.__id, 0, null);
     this.__map = null; this.mapState = 'unmapped';
   }
-  destroy() { flushWrites(); core.gpuDrop(this.__id); }
+  destroy() { flushWrites(true); core.gpuDrop(this.__id); }
 }
 class GPUTexture extends GPUObject {
   constructor(id, desc) {
@@ -116,33 +116,41 @@ class GPUQuerySet extends GPUObject { constructor(id, d) { super(id, d.label); t
 const PASS = { setPipeline: 0, setBindGroup: 1, setVertexBuffer: 2, setIndexBuffer: 3, draw: 4, drawIndexed: 5, drawIndirect: 6, drawIndexedIndirect: 7, setViewport: 8, setScissorRect: 9, setBlendConstant: 10, setStencilReference: 11, beginOcclusionQuery: 12, endOcclusionQuery: 13, dispatchWorkgroups: 14, dispatchWorkgroupsIndirect: 15, end: 16 };
 const offsetsOf = (o, start, len) => (!o ? [] : start !== undefined ? Array.from(o).slice(start, start + len) : Array.from(o));
 
-class GPURenderPassEncoder {
-  constructor(id) { this.__id = id; }
-  setPipeline(p) { core.gpuPass(this.__id, 0, idOf(p)); }
-  setBindGroup(i, g, offs, start, len) { core.gpuPass(this.__id, 1, i, idOf(g), ...offsetsOf(offs, start, len)); }
-  setVertexBuffer(slot, b, off = 0, size = 0) { core.gpuPass(this.__id, 2, slot, idOf(b), off, size ?? 0); }
-  setIndexBuffer(b, fmt, off = 0, size = 0) { core.gpuPass(this.__id, 3, idOf(b), fmt === 'uint32' ? 1 : 0, off, size ?? 0); }
-  draw(v, i = 1, fv = 0, fi = 0) { core.gpuPass(this.__id, 4, v, i, fv, fi); }
-  drawIndexed(n, i = 1, fi = 0, bv = 0, finst = 0) { core.gpuPass(this.__id, 5, n, i, fi, bv, finst); }
-  drawIndirect(b, off) { core.gpuPass(this.__id, 6, idOf(b), off); }
-  drawIndexedIndirect(b, off) { core.gpuPass(this.__id, 7, idOf(b), off); }
-  setViewport(x, y, w, h, mn, mx) { core.gpuPass(this.__id, 8, x, y, w, h, mn, mx); }
-  setScissorRect(x, y, w, h) { core.gpuPass(this.__id, 9, x, y, w, h); }
-  setBlendConstant(c) { core.gpuPass(this.__id, 10, ...color(c)); }
-  setStencilReference(v) { core.gpuPass(this.__id, 11, v); }
-  beginOcclusionQuery(i) { core.gpuPass(this.__id, 12, i); }
-  endOcclusionQuery() { core.gpuPass(this.__id, 13); }
+// A pass's commands are recorded here and sent to the core in one call when the pass ends (core.gpuPassBatch): [op, count, ...numbers]
+class PassRecord {
+  constructor(id) { this.__id = id; this.__d = new Float64Array(256); this.__n = 0; }
+  __op(op, ...a) {
+    const need = this.__n + 2 + a.length;
+    if (need > this.__d.length) { const d = new Float64Array(Math.max(need, this.__d.length * 2)); d.set(this.__d); this.__d = d; }
+    const d = this.__d; let n = this.__n; d[n++] = op; d[n++] = a.length; for (let i = 0; i < a.length; i++) d[n++] = a[i]; this.__n = n;
+  }
+  __end() { if (core.gpuPassBatch) { core.gpuPassBatch(this.__id, this.__d.subarray(0, this.__n)); this.__n = 0; } core.gpuPass(this.__id, 16); }
+}
+class GPURenderPassEncoder extends PassRecord {
+  setPipeline(p) { this.__op(0, idOf(p)); }
+  setBindGroup(i, g, offs, start, len) { this.__op(1, i, idOf(g), ...offsetsOf(offs, start, len)); }
+  setVertexBuffer(slot, b, off = 0, size = 0) { this.__op(2, slot, idOf(b), off, size ?? 0); }
+  setIndexBuffer(b, fmt, off = 0, size = 0) { this.__op(3, idOf(b), fmt === 'uint32' ? 1 : 0, off, size ?? 0); }
+  draw(v, i = 1, fv = 0, fi = 0) { this.__op(4, v, i, fv, fi); }
+  drawIndexed(n, i = 1, fi = 0, bv = 0, finst = 0) { this.__op(5, n, i, fi, bv, finst); }
+  drawIndirect(b, off) { this.__op(6, idOf(b), off); }
+  drawIndexedIndirect(b, off) { this.__op(7, idOf(b), off); }
+  setViewport(x, y, w, h, mn, mx) { this.__op(8, x, y, w, h, mn, mx); }
+  setScissorRect(x, y, w, h) { this.__op(9, x, y, w, h); }
+  setBlendConstant(c) { this.__op(10, ...color(c)); }
+  setStencilReference(v) { this.__op(11, v); }
+  beginOcclusionQuery(i) { this.__op(12, i); }
+  endOcclusionQuery() { this.__op(13); }
   executeBundles(list) { for (const b of list) for (const [m, a] of b.__cmds) this[m](...a); }
-  end() { core.gpuPass(this.__id, 16); }
+  end() { this.__end(); }
   pushDebugGroup() {} popDebugGroup() {} insertDebugMarker() {}
 }
-class GPUComputePassEncoder {
-  constructor(id) { this.__id = id; }
-  setPipeline(p) { core.gpuPass(this.__id, 0, idOf(p)); }
-  setBindGroup(i, g, offs, start, len) { core.gpuPass(this.__id, 1, i, idOf(g), ...offsetsOf(offs, start, len)); }
-  dispatchWorkgroups(x, y = 1, z = 1) { core.gpuPass(this.__id, 14, x, y, z); }
-  dispatchWorkgroupsIndirect(b, off) { core.gpuPass(this.__id, 15, idOf(b), off); }
-  end() { core.gpuPass(this.__id, 16); }
+class GPUComputePassEncoder extends PassRecord {
+  setPipeline(p) { this.__op(0, idOf(p)); }
+  setBindGroup(i, g, offs, start, len) { this.__op(1, i, idOf(g), ...offsetsOf(offs, start, len)); }
+  dispatchWorkgroups(x, y = 1, z = 1) { this.__op(14, x, y, z); }
+  dispatchWorkgroupsIndirect(b, off) { this.__op(15, idOf(b), off); }
+  end() { this.__end(); }
   pushDebugGroup() {} popDebugGroup() {} insertDebugMarker() {}
 }
 // a render bundle: its commands kept here, played into the pass that executes it
@@ -194,7 +202,8 @@ class GPUQueue {
   submit(list) { flushWrites(); core.gpuSubmit(Uint32Array.from(list.map(idOf))); }
   writeBuffer(b, off, data, dataOff = 0, size) {
     const src = bytes(data, dataOff, size);
-    if (src.length > 262144 || !core.gpuWriteBuffers) { flushWrites(); core.gpuWriteBuffer(idOf(b), off, src); return; } // (a big one goes at once, uncopied)
+    if (!core.gpuWriteBuffers) { core.gpuWriteBuffer(idOf(b), off, src); return; }
+    if (src.length > 262144) { flushWrites(); core.gpuWriteBuffers(Uint32Array.of(idOf(b), off, src.length), src); return; } // (a big one goes at once, uncopied, in its turn)
     queueWrite(idOf(b), off, src);
   }
   writeTexture(dest, data, layout, size) {
@@ -226,7 +235,7 @@ class GPUQueue {
     }
     core.gpuWriteTexture(JSON.stringify({ destination: texel(dest), layout: { offset: 0, bytesPerRow: w * 4, rowsPerImage: h }, size: { width: w, height: h, depthOrArrayLayers: 1 } }), px);
   }
-  onSubmittedWorkDone() { flushWrites(); const [req, p] = request(); core.gpuWorkDone(req); return p; }
+  onSubmittedWorkDone() { flushWrites(true); const [req, p] = request(); core.gpuWorkDone(req); return p; }
 }
 
 class GPUDevice {

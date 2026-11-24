@@ -37,6 +37,14 @@ pub struct Gpu {
     scopes: Vec<wgpu::ErrorScopeGuard>,
     /// the last error nothing was listening for
     pub uncaptured: Arc<Mutex<Vec<String>>>,
+    /// The page's queue writes, through one staging belt: each a copy in `pending`, a command buffer that goes ahead of the next submit
+    /// (or alone, before anything that must see them: a map, a wait). One queue.write_buffer a write, 400 a frame, cost ~1.5 ms.
+    belt: wgpu::util::StagingBelt,
+    pending: Option<wgpu::CommandEncoder>,
+    /// The page's submits held until the frame's end or something that must see them (a map, a wait, a texture write, the core
+    /// reading what they drew): one queue submit then, in their order with the writes between them. Each submit costs wgpu ~90 us
+    /// whatever it holds, and three.js submits about twenty times a frame.
+    deferred: Vec<wgpu::CommandBuffer>,
 }
 
 // ---- descriptors, as webgpu.js sends them ----
@@ -252,7 +260,8 @@ impl Gpu {
         let u = uncaptured.clone();
         // (an error no scope catches is said, not a crash: the page's GPU code is a web page's, and Chrome says them too)
         device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| { let mut l = u.lock().unwrap(); if l.len() < 64 { l.push(e.to_string()); } }));
-        Gpu { device, queue, objs: vec![None], free: Vec::new(), done: Arc::new(Mutex::new(Vec::new())), scopes: Vec::new(), uncaptured }
+        let belt = wgpu::util::StagingBelt::new(device.clone(), 1 << 17);
+        Gpu { device, queue, objs: vec![None], free: Vec::new(), done: Arc::new(Mutex::new(Vec::new())), scopes: Vec::new(), uncaptured, belt, pending: None, deferred: Vec::new() }
     }
 
     fn put(&mut self, o: Obj) -> u32 {
@@ -416,13 +425,36 @@ impl Gpu {
         Some(self.put(Obj::Bgl(bgl)))
     }
 
+    /// A queue write through the staging belt (see `belt`), in order with the others and ahead of the next submit.
+    pub fn write_buffer_staged(&mut self, id: u32, offset: u64, data: &[u8]) {
+        let size = ((data.len() + 3) & !3) as u64;
+        if size == 0 || offset % 4 != 0 { return self.write_buffer(id, offset, data); }
+        let Some(Obj::Buffer(b)) = self.get(id) else { return };
+        let b = b.clone();
+        let enc = self.pending.get_or_insert_with(|| self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("queue writes") }));
+        let mut view = self.belt.write_buffer(enc, &b, offset, wgpu::BufferSize::new(size).unwrap());
+        if data.len() == size as usize { view.copy_from_slice(data); } else { let mut d = data.to_vec(); d.resize(size as usize, 0); view.copy_from_slice(&d); }
+    }
+
+    /// Everything held so far submitted, in order: the writes and submits since the last time (before a map, a wait, a texture
+    /// write, a buffer's end, the core reading what was drawn, and at the frame's end).
+    pub fn flush(&mut self) {
+        if let Some(enc) = self.pending.take() { self.deferred.push(enc.finish()); }
+        if self.deferred.is_empty() { return; }
+        self.belt.finish();
+        self.queue.submit(self.deferred.drain(..));
+        self.belt.recall();
+    }
+
     pub fn write_buffer(&mut self, id: u32, offset: u64, data: &[u8]) {
+        self.flush(); // (a direct queue write goes before the next submit: what was held goes first)
         let Some(b) = self.buffer(id) else { return };
         // (writes are whole words: the tail padded)
         if data.len() % 4 == 0 { self.queue.write_buffer(b, offset, data); } else { let mut d = data.to_vec(); d.resize((data.len() + 3) & !3, 0); self.queue.write_buffer(b, offset, &d); }
     }
 
     pub fn write_texture(&mut self, json: &str, data: &[u8]) -> Result<(), String> {
+        self.flush();
         let w: WriteTextureDesc = serde_json::from_str(json).map_err(|e| e.to_string())?;
         let tex = self.texture(w.destination.texture).ok_or("writeTexture: no such texture")?;
         let o = w.destination.origin;
@@ -558,13 +590,13 @@ impl Gpu {
     }
 
     pub fn submit(&mut self, ids: &[u32]) {
-        let mut cbs = Vec::new();
-        for id in ids { if let Some(Obj::CommandBuffer(cb)) = self.take(*id) { cbs.push(cb); self.drop_obj(*id); } }
-        self.queue.submit(cbs);
+        if let Some(enc) = self.pending.take() { self.deferred.push(enc.finish()); }
+        for id in ids { if let Some(Obj::CommandBuffer(cb)) = self.take(*id) { self.deferred.push(cb); self.drop_obj(*id); } }
     }
 
     /// A buffer mapped for reading (mode 1) or writing (mode 2); request `req` finishes in done()
     pub fn map(&mut self, id: u32, mode: u32, offset: u64, size: u64, req: u32) {
+        self.flush();
         let Some(b) = self.buffer(id) else { self.done.lock().unwrap().push((req, false)); return };
         let done = self.done.clone();
         let end = if size > 0 { offset + size } else { b.size() };
@@ -591,6 +623,7 @@ impl Gpu {
     }
 
     pub fn work_done(&mut self, req: u32) {
+        self.flush();
         let done = self.done.clone();
         self.queue.on_submitted_work_done(move || { done.lock().unwrap().push((req, true)); });
     }

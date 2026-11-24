@@ -273,6 +273,7 @@ impl App {
         let now = host.borrow().now_ms();
         let tj = Instant::now();
         let ok = js.frame(now);
+        if let Some(g) = host.borrow_mut().gpu.as_mut() { g.flush(); } // (the page's GPU work this frame, held until now, submitted before the core draws)
         let js_ms = tj.elapsed().as_secs_f64() * 1000.0;
         let lock = host.borrow_mut().mouse_lock.take();
         let request = host.borrow_mut().upscaler_request.take();

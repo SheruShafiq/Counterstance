@@ -881,10 +881,14 @@ fn gpu_write_buffers(scope: &mut v8::PinScope, args: v8::FunctionCallbackArgumen
         for c in head.chunks_exact(3) {
             let len = c[2] as usize;
             if pos + len > data.len() { break; }
-            g.write_buffer(c[0], c[1] as u64, &data[pos..pos + len]);
+            g.write_buffer_staged(c[0], c[1] as u64, &data[pos..pos + len]);
             pos += len;
         }
     });
+}
+// core.gpuFlush(): the queue writes so far submitted (before a map or a wait that must see them)
+fn gpu_flush(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    with_gpu(scope, |g| g.flush());
 }
 // core.gpuWriteTexture(JSON {destination, layout, size}, bytes)
 fn gpu_write_texture(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
@@ -902,6 +906,23 @@ fn gpu_encode(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut
         Ok(None) => rv.set_undefined(),
         Err(e) => { eprintln!("[gpu] {e}"); rv.set_null(); }
     }
+}
+// core.gpuPassBatch(pass, Float64Array [op, count, ...numbers]...): a whole pass's commands in one call, the pass ended after them
+// (webgpu.js records them as they come: two thousand calls a frame into the core became twenty)
+fn gpu_pass_batch(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let pass = num(scope, args.get(0)) as u32;
+    let Ok(view) = v8::Local::<v8::ArrayBufferView>::try_from(args.get(1)) else { return };
+    let mut d = vec![0f64; view.byte_length() / 8];
+    view.copy_contents(bytemuck::cast_slice_mut(&mut d));
+    with_gpu(scope, |g| {
+        let mut i = 0;
+        while i + 1 < d.len() {
+            let (op, n) = (d[i] as u32, d[i + 1] as usize);
+            let end = (i + 2 + n).min(d.len());
+            g.pass(pass, op, &d[i + 2..end]);
+            i = end;
+        }
+    });
 }
 // core.gpuPass(pass, op, ...numbers): gpu.rs pass
 fn gpu_pass(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
@@ -1006,6 +1027,7 @@ fn gpu_canvas_texture(scope: &mut v8::PinScope, args: v8::FunctionCallbackArgume
 fn light_scene(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
     let ids: Vec<u32> = (0..5).map(|i| num(scope, args.get(i)) as u32).collect();
     let h = host(scope);
+    if let Some(g) = h.borrow_mut().gpu.as_mut() { g.flush(); } // (what three.js drew, submitted before the core reads it)
     let hm = h.borrow();
     let renderer = hm.renderer.clone();
     let views = hm.gpu.as_ref().and_then(|g| {
@@ -1541,6 +1563,8 @@ impl Js {
         static INIT: std::sync::Once = std::sync::Once::new();
         INIT.call_once(|| {
             let platform = v8::new_default_platform(0, false).make_shared();
+            // CORE_V8_FLAGS: V8's own flags (--prof --logfile=v8.log: a tick profile node --prof-process reads)
+            if let Ok(f) = std::env::var("CORE_V8_FLAGS") { v8::V8::set_flags_from_string(&f); }
             v8::V8::initialize_platform(platform);
             v8::V8::initialize();
         });
@@ -1636,6 +1660,8 @@ impl Js {
             set_fn(scope, core, "gpuCanvasTexture", gpu_canvas_texture);
             set_fn(scope, core, "lightScene", light_scene);
             set_fn(scope, core, "gpuWriteBuffers", gpu_write_buffers);
+            set_fn(scope, core, "gpuFlush", gpu_flush);
+            set_fn(scope, core, "gpuPassBatch", gpu_pass_batch);
             set_fn(scope, core, "realmOpen", realm_open);
             set_fn(scope, core, "audioContext", audio_context);
             set_fn(scope, core, "audioInfo", audio_info);
