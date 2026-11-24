@@ -6,12 +6,6 @@ dev/shots/
 dev/trailer/fonts/
 dev/trailer/env.sh
 
-# Render outs stay out of git, LFS included (the user, 2026-11-24: "render outs should absolutely not be inside git repo, not even lfs"); they live on Google Drive
-dev/trailer/out/
-dev/look-*/
-CounterstanceGame/proofs/a6-play/mocap/
-CounterstanceGame/proofs/a6-play/out/
-
 # runtime and merge leftovers
 storage.json
 *.orig

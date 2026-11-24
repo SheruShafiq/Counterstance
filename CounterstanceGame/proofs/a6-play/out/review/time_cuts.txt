@@ -1,0 +1,5 @@
+left foot, planted while she runs: slides at 2.31 m/s on average, 2.52 at worst
+right foot, planted while she runs: slides at 2.31 m/s on average, 2.52 at worst
+arm in chest: worst 6.6 cm; 42 frames over 1.8 cm
+biggest pops (frame: m/s2, doing): 34: 362 slash1, 35: 377 slash1, 37: 325 slash1, 49: 327 slash2, 50: 414 slash2, 51: 452 slash2
+keys released at frame 24 from 1.25 m/s: still after 0.25 s and 0.47 m
