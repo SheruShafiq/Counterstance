@@ -21,7 +21,7 @@
   // shader burn, every place, hero and enemy drawn once (js/gfx.js, unless Settings → Prepare shaders at launch is off); the GPUs' queues
   // drained. Then the title's opening, with nothing left to compile under it.
   if (bot) { Menu.setReady(); return; }
-  const gpu = /[?&]gpu=1/.test(location.search), burn = Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
+  const gpu = !!window.CS_GPU, burn = Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
   const fontP = Loading.part('fonts', 0.3), fallP = gpu ? Loading.part('fall', 4) : null, burnP = burn ? Loading.part('burn', 4) : null;
   const until = (ok, cap) => new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 50)); w(); });
   const rehearse = async () => {

@@ -1,5 +1,5 @@
-// The game on three.js r187's WebGPU renderer (2026-11-21), behind ?gpu=1 while it is carried across. Players get r170's WebGL renderer
-// until the user has played this one. index.html runs start() before the game's scripts load: r187 goes where they look for three.js
+// The game on three.js r187's WebGPU renderer (2026-11-21), the default since 2026-11-23 (window.CS_GPU, index.html); r170's WebGL renderer
+// on ?gl=1 or where the browser has no WebGPU. index.html runs start() before the game's scripts load: r187 goes where they look for three.js
 // (window.THREE), and what the WebGL-era code reads that r187's WebGPU build does not have is stood in for here, in one place.
 // WGPU.missing names each piece not carried across yet (a WebGL shader hidden, a WebGL-only step skipped), the file and line that made it.
 import * as T from 'three/webgpu';

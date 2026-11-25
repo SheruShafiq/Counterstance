@@ -3,8 +3,8 @@
 'use strict';
 
 // The places built from their plans (js/plans/: Chapel Square and the Long Streets, 2026-11-22) stand behind a switch until the user has
-// played them: ?gpu=1 or ?places=1. Without it, the old ones (what main serves)
-const PLANNED_PLACES = typeof location !== 'undefined' && /[?&](gpu|places)=1/.test(location.search);
+// played them: the WebGPU build (the default) or ?places=1. On ?gl=1, the old ones
+const PLANNED_PLACES = typeof location !== 'undefined' && !/[?&]places=0/.test(location.search) && (!!(typeof window !== 'undefined' && window.CS_GPU) || /[?&]places=1/.test(location.search)); // (they follow the renderer: WebGPU, the default since 2026-11-23, has them; ?gl=1 the old ones; ?places=1 / ?places=0 force either)
 const TownStructure = {
   nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0, fxAt: -1, fxLeft: 0, soundAt: {}, fallBudget: 0,
   get active() { return World.layout && (World.layout.kind === 'campaign' || !!World.layout.planned); }, // (a planned place too, the Riggers' Yard: its pieces break, 2026-11-23, the user: "none of our envoirnment destruction work works with it anymore")
