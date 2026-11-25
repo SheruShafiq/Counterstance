@@ -842,6 +842,7 @@ dependencies = [
  "dlss_wgpu",
  "gilrs",
  "kurbo",
+ "naga",
  "peniko",
  "pollster",
  "rapier3d",
@@ -1552,6 +1553,7 @@ dependencies = [
  "cfg-if",
  "crunchy",
  "num-traits",
+ "serde",
  "zerocopy",
 ]
 
@@ -2317,6 +2319,7 @@ dependencies = [
  "num-traits",
  "once_cell",
  "rustc-hash 1.1.0",
+ "serde",
  "spirv",
  "thiserror 2.0.21",
  "unicode-ident",

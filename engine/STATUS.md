@@ -237,6 +237,11 @@ flush; nothing rasterised on the CPU or sent up. The yard's canvas time ~2.1 -> 
 ms in the same fight. Canvases read back (three.js textures: Earth's maps, signs) stay on the CPU; a GPU canvas used as a source is
 read back. `CORE_CPU_CANVAS=1` keeps every canvas on the CPU. (skia-safe features: textlayout, vulkan, ganesh; ash 0.38 for the
 handles, the version wgpu-hal uses: the lockfile gained one edge.)
+The shader cache (src/gpu.rs shader_module): making a module was ~90% naga parsing WGSL (1.5-1.7 s of a load for 700 shaders, 8 MB;
+validating 0.16 s). Each parsed module is kept as naga's own module in JSON under %LOCALAPPDATA%/Counterstance/shaders, keyed by a
+hash of the source and naga's version, and given to wgpu parsed on later runs (wgpu still validates it): 691 of the arcade's 700
+from the cache, modules 0.45 s instead of ~1.6. `CORE_NO_SHADER_CACHE=1` skips it; `CORE_SHADER_TIMES=1` says hits and times.
+(wgpu feature naga-ir; naga 30.0.2 with serialize/deserialize, the version wgpu uses: the lockfile gained edges only.)
  Still a stand-in: co-op over the
 network (WebRTC: RTCPeerConnection and its data channels; PeerJS's WebSocket).
 

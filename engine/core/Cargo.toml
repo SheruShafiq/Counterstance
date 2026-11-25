@@ -22,7 +22,7 @@ name = "counterstance"
 path = "src/bin/counterstance.rs"
 
 [dependencies]
-wgpu = { version = "30.0.2", features = ["serde"] }
+wgpu = { version = "30.0.2", features = ["serde", "naga-ir"] }
 bytemuck = { version = "1.25.2", features = ["derive"] }
 rapier3d = "0.36.1"
 
@@ -35,6 +35,8 @@ pollster = "1.0.3"
 skia-safe = { version = "0.157.0", features = ["textlayout", "vulkan", "ganesh"] }
 # the raw Vulkan handles wgpu-hal gives, for Skia's GPU canvases on the same device (src/gpu2d.rs); the version wgpu-hal uses
 ash = "0.38"
+# WGSL parsed and validated as wgpu does, to time it and to cache what it gives (src/gpu.rs); the version wgpu uses
+naga = { version = "30.0.2", features = ["wgsl-in", "serialize", "deserialize"] }
 # The page's HTML and CSS: Blitz (Stylo, Firefox's style engine; Taffy layout; Parley text), painted through our Skia
 blitz-dom = "=0.3.0-beta.4"
 blitz-paint = { version = "=0.3.0-beta.4", features = ["custom-widget"] }

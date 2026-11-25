@@ -370,7 +370,10 @@ impl Gpu {
                 let bgls: Vec<Option<&wgpu::BindGroupLayout>> = l.bind_group_layouts.iter().map(|id| id.and_then(|id| self.bgl(id))).collect();
                 Obj::PipelineLayout(d.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &bgls, ..Default::default() }))
             }
-            "shader" => Obj::Shader(d.create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source: wgpu::ShaderSource::Wgsl(json.into()) })),
+            "shader" => {
+                if std::env::var_os("CORE_SHADER_TIMES").is_some() { shader_times(json); }
+                Obj::Shader(shader_module(d, json))
+            }
             "renderPipeline" => {
                 let p: RenderPipelineDesc = serde_json::from_str(json).map_err(e)?;
                 let layout = match p.layout { Some(id) => match self.get(id) { Some(Obj::PipelineLayout(l)) => Some(l), _ => return Err("renderPipeline: no such layout".into()) }, None => None };
@@ -700,4 +703,62 @@ impl Gpu {
     pub fn adopt_texture(&mut self, t: wgpu::Texture) -> u32 { self.put(Obj::Texture(t)) }
 
     pub fn replace_texture(&mut self, id: u32, t: wgpu::Texture) { if let Some(slot) = self.objs.get_mut(id as usize) { *slot = Some(Obj::Texture(t)); } }
+}
+
+/// CORE_SHADER_TIMES: how long naga takes to parse each shader and to validate it (what a cache could skip), summed and said every 100
+fn shader_times(src: &str) {
+    use std::sync::Mutex;
+    static T: Mutex<(u32, f64, f64, f64, usize)> = Mutex::new((0, 0.0, 0.0, 0.0, 0));
+    let t0 = std::time::Instant::now();
+    let Ok(module) = naga::front::wgsl::parse_str(src) else { return };
+    let t1 = std::time::Instant::now();
+    let _ = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all()).validate(&module);
+    let t2 = std::time::Instant::now();
+    let mut t = T.lock().unwrap();
+    t.0 += 1; t.1 += (t1 - t0).as_secs_f64() * 1000.0; t.2 += (t2 - t1).as_secs_f64() * 1000.0; t.4 += src.len();
+    if t.0 % 100 == 0 { eprintln!("shaders: {} parsed in {:.0} ms, validated in {:.0} ms ({} kB of WGSL)", t.0, t.1, t.2, t.4 / 1024); }
+}
+
+/// A shader module from WGSL, through the disk cache: WGSL parsed by naga (what wgpu would do) is kept, as naga's own module in JSON,
+/// under %LOCALAPPDATA%/Counterstance/shaders by a hash of the source and naga's version, and handed to wgpu as parsed on later runs.
+/// Parsing was ~90% of making a module (1.7 s of a load for 700 shaders, 8 MB of WGSL; validating them 0.16 s, which wgpu still does).
+/// Anything that fails here goes the plain way. CORE_NO_SHADER_CACHE=1: always the plain way.
+fn shader_module(d: &wgpu::Device, src: &str) -> wgpu::ShaderModule {
+    use std::hash::{Hash, Hasher};
+    let plain = || d.create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source: wgpu::ShaderSource::Wgsl(src.into()) });
+    if std::env::var_os("CORE_NO_SHADER_CACHE").is_some() { return plain(); }
+    let Some(dir) = std::env::var_os("LOCALAPPDATA").map(|p| std::path::PathBuf::from(p).join("Counterstance").join("shaders")) else { return plain() };
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    "naga 30.0.2".hash(&mut h);
+    src.hash(&mut h);
+    let file = dir.join(format!("{:016x}-{}.json", h.finish(), src.len()));
+    let t0 = std::time::Instant::now();
+    let cached = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice::<naga::Module>(&b).ok());
+    let hit = cached.is_some();
+    let module = match cached {
+        Some(m) => m,
+        None => {
+            let Ok(m) = naga::front::wgsl::parse_str(src) else { return plain() }; // (wgpu reports the error itself)
+            let keep = m.clone();
+            std::thread::spawn(move || {
+                if let Ok(json) = serde_json::to_vec(&keep) {
+                    let _ = std::fs::create_dir_all(file.parent().unwrap());
+                    let tmp = file.with_extension("tmp");
+                    if std::fs::write(&tmp, json).is_ok() { let _ = std::fs::rename(&tmp, &file); }
+                }
+            });
+            m
+        }
+    };
+    let t1 = std::time::Instant::now();
+    let m = d.create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(module)) });
+    if std::env::var_os("CORE_SHADER_TIMES").is_some() {
+        use std::sync::Mutex;
+        static T: Mutex<(u32, u32, f64, f64)> = Mutex::new((0, 0, 0.0, 0.0));
+        let mut t = T.lock().unwrap();
+        if hit { t.0 += 1; } else { t.1 += 1; }
+        t.2 += (t1 - t0).as_secs_f64() * 1000.0; t.3 += t1.elapsed().as_secs_f64() * 1000.0;
+        if (t.0 + t.1) % 100 == 0 { eprintln!("shader cache: {} hits, {} misses; read or parse {:.0} ms, wgpu {:.0} ms", t.0, t.1, t.2, t.3); }
+    }
+    m
 }
