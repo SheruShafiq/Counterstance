@@ -32,7 +32,9 @@ gilrs = "0.11.2"
 v8 = "152.2.0"
 pollster = "1.0.3"
 # The page's 2D drawing (its canvases now; its HTML next): Skia, as the browsers draw a 2D canvas, with text shaping and layout
-skia-safe = { version = "0.157.0", features = ["textlayout"] }
+skia-safe = { version = "0.157.0", features = ["textlayout", "vulkan", "ganesh"] }
+# the raw Vulkan handles wgpu-hal gives, for Skia's GPU canvases on the same device (src/gpu2d.rs); the version wgpu-hal uses
+ash = "0.38"
 # The page's HTML and CSS: Blitz (Stylo, Firefox's style engine; Taffy layout; Parley text), painted through our Skia
 blitz-dom = "=0.3.0-beta.4"
 blitz-paint = { version = "=0.3.0-beta.4", features = ["custom-widget"] }

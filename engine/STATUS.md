@@ -231,6 +231,12 @@ The HUD's canvas time by operation (the yard, per frame, core.canvasProfile, tim
 canvas has something (it knows): the canvas time 3.7 -> 2.1 ms a frame. The rest is Skia rasterising on the CPU; Skia's Vulkan
 backend (ganesh) is published prebuilt for our version (skia-binaries ...-ganesh-jpegd-jpege-pdf-textlayout-vulkan), so GPU canvases
 need no Skia build, only sharing our wgpu device's Vulkan queue and the images' layouts with it.
+Done, the same day (src/gpu2d.rs): a canvas of 256x256 or more that the page shows is drawn by Skia on the GPU (Ganesh on our
+Vulkan device and queue, through wgpu-hal's raw handles) straight into a renderer texture, given back in shader-read layout at each
+flush; nothing rasterised on the CPU or sent up. The yard's canvas time ~2.1 -> ~0.8 ms of recording a frame, the frame 14.4 -> 12.7
+ms in the same fight. Canvases read back (three.js textures: Earth's maps, signs) stay on the CPU; a GPU canvas used as a source is
+read back. `CORE_CPU_CANVAS=1` keeps every canvas on the CPU. (skia-safe features: textlayout, vulkan, ganesh; ash 0.38 for the
+handles, the version wgpu-hal uses: the lockfile gained one edge.)
  Still a stand-in: co-op over the
 network (WebRTC: RTCPeerConnection and its data channels; PeerJS's WebSocket).
 

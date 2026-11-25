@@ -415,6 +415,8 @@ pub struct Canvas2D {
     content: Option<Vec<sk::IRect>>,
     /// The core's texture showing it, when the page shows it.
     pub texture: Option<u32>,
+    /// Drawn on the GPU (src/gpu2d.rs): a canvas the page shows, drawn straight into the renderer's image (its layer).
+    pub gpu: Option<crate::gpu2d::GpuTarget>,
 }
 
 fn new_surface(w: i32, h: i32) -> Option<Surface> {
@@ -469,7 +471,7 @@ fn add_arc(pb: &mut PathBuilder, oval: Rect, start: f32, end: f32, ccw: bool) {
 
 impl Canvas2D {
     pub fn new(w: i32, h: i32) -> Canvas2D {
-        Canvas2D { w, h, surface: new_surface(w, h), state: State::new(), stack: Vec::new(), path: PathBuilder::new(), dirty: true, whole: true, why: "new", rects: Vec::new(), content: Some(Vec::new()), texture: None }
+        Canvas2D { w, h, surface: new_surface(w, h), state: State::new(), stack: Vec::new(), path: PathBuilder::new(), dirty: true, whole: true, why: "new", rects: Vec::new(), content: Some(Vec::new()), texture: None, gpu: None }
     }
 
     /// Setting a canvas's width or height clears it and its context's state.
@@ -487,6 +489,7 @@ impl Canvas2D {
         }
         self.w = w;
         self.h = h;
+        self.gpu = None;
         self.surface = new_surface(w, h);
         self.state = State::new();
         self.stack.clear();
@@ -922,8 +925,36 @@ impl Canvas2D {
         self.touch(Some(dst), 1.0);
     }
 
-    /// The canvas as an image (a drawImage source, a pattern).
-    pub fn snapshot(&mut self) -> Option<Image> { self.surface.as_mut().map(|s| s.image_snapshot()) }
+    /// The canvas as an image (a drawImage source, a pattern); a GPU canvas's read back to the CPU, where the other canvases draw.
+    pub fn snapshot(&mut self) -> Option<Image> {
+        if self.gpu.is_some() {
+            let (w, h) = (self.w, self.h);
+            let px = self.get_image_data(0, 0, w, h);
+            let info = sk::ImageInfo::new((w, h), sk::ColorType::RGBA8888, sk::AlphaType::Unpremul, None);
+            return sk::images::raster_from_data(&info, sk::Data::new_copy(&px), w as usize * 4);
+        }
+        self.surface.as_mut().map(|s| s.image_snapshot())
+    }
+
+    /// The canvas moved to the GPU: `surface` draws into the renderer's image `target`; what it shows now is drawn there first.
+    pub fn to_gpu(&mut self, mut surface: Surface, target: crate::gpu2d::GpuTarget) {
+        if let Some(old) = self.surface.as_mut() {
+            let img = old.image_snapshot();
+            let c = surface.canvas();
+            c.clear(sk::Color::TRANSPARENT);
+            let mut p = Paint::default();
+            p.set_blend_mode(BlendMode::Src);
+            c.draw_image(&img, (0, 0), Some(&p));
+        }
+        self.surface = Some(surface);
+        self.gpu = Some(target);
+        self.stack.clear();
+        self.sync_matrix();
+        self.dirty = true;
+    }
+
+    /// The canvas's Skia surface (a GPU canvas's, to flush).
+    pub fn surface_mut(&mut self) -> Option<&mut Surface> { self.surface.as_mut() }
 
     /// getImageData: RGBA, unpremultiplied, zero outside the canvas.
     pub fn get_image_data(&mut self, x: i32, y: i32, w: i32, h: i32) -> Vec<u8> {
@@ -1062,10 +1093,13 @@ pub struct Canvases {
     pub images: Vec<Option<Image>>,
     pub fonts: Fonts,
     pub text: TextCache,
+    /// Skia on the GPU, made when a canvas is first shown (after the canvases, which hold its surfaces: dropped before it)
+    pub gpu2d: Option<crate::gpu2d::Gpu2d>,
+    pub gpu2d_tried: bool,
 }
 
 impl Canvases {
-    pub fn new() -> Canvases { Canvases { list: Vec::new(), images: Vec::new(), fonts: Fonts::new(), text: TextCache::default() } }
+    pub fn new() -> Canvases { Canvases { list: Vec::new(), images: Vec::new(), fonts: Fonts::new(), text: TextCache::default(), gpu2d: None, gpu2d_tried: false } }
 
     pub fn create(&mut self, w: i32, h: i32) -> u32 {
         let c = Canvas2D::new(w, h);

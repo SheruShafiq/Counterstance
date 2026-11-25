@@ -834,6 +834,7 @@ name = "cs-core"
 version = "0.1.0"
 dependencies = [
  "anyrender",
+ "ash",
  "blitz-dom",
  "blitz-paint",
  "blitz-traits",

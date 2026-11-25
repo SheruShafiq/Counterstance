@@ -827,8 +827,26 @@ fn page_draw(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv
                 layers.push(cscore::render::Layer { texture: *texture, rect: *rect, uv: *uv, opacity: *opacity });
             }
             crate::page::Seg::Canvas { id, rect, uv, opacity } => {
-                let Some(c) = canvases.get(*id) else { continue };
+                // a big canvas the page shows goes to the GPU the first time it is shown (src/gpu2d.rs), then is drawn there each frame
+                if !canvases.gpu2d_tried { canvases.gpu2d_tried = true; canvases.gpu2d = crate::gpu2d::Gpu2d::new(&r.device(), &r.queue()); }
+                let big = canvases.get(*id).map(|c| c.gpu.is_none() && c.w as i64 * c.h as i64 >= 256 * 256).unwrap_or(false);
+                if big {
+                    let (w, hh) = { let c = canvases.get(*id).unwrap(); (c.w as u32, c.h as u32) };
+                    let device = r.device();
+                    if let Some((texture, surface)) = canvases.gpu2d.as_mut().and_then(|g| g.target(&device, w, hh)) {
+                        let layer = r.external_texture(None, &texture, wgpu::TextureFormat::Rgba8UnormSrgb);
+                        canvases.get(*id).unwrap().to_gpu(surface, crate::gpu2d::GpuTarget { layer, texture });
+                    }
+                }
+                let crate::canvas2d::Canvases { list, gpu2d, .. } = &mut *canvases;
+                let Some(c) = list.get_mut(*id as usize).and_then(|c| c.as_mut()) else { continue };
                 if c.w <= 0 || c.h <= 0 { continue; }
+                if let Some(layer) = c.gpu.as_ref().map(|g| g.layer) {
+                    if c.dirty { if let (Some(g), Some(s)) = (gpu2d.as_mut(), c.surface_mut()) { g.flush(s); } }
+                    c.take_areas();
+                    layers.push(cscore::render::Layer { texture: layer, rect: *rect, uv: *uv, opacity: *opacity });
+                    continue;
+                }
                 let (w, hh) = (c.w as u32, c.h as u32);
                 let tex = match c.texture {
                     Some(t) if r.texture_size(t) == Some([w, hh]) => {

@@ -14,6 +14,7 @@ mod gpu;
 mod audio;
 mod worker;
 mod shot;
+mod gpu2d;
 
 use cscore::render;
 #[cfg(feature = "dlss")]
