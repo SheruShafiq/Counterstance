@@ -226,6 +226,11 @@ canvases drawn on the GPU would remove it. Loading (the arcade 22.6 s, Chrome 12
 steps, up to a second each); our calls ~6 s (shader modules 2.4). Our V8 runs compute-bound JavaScript as fast as Node's (three.js's
 matrix math 40.5 ms vs 40.0) but allocation-heavy code ~25% slower (V8 heap flags don't change it; likely how the crate builds V8).
 The partner's own frame is 0.6 ms; what it costs is the player's game drawing and posing a second figure.
+The HUD's canvas time by operation (the yard, per frame, core.canvasProfile, timed per op inside batches): fills 95 (1.35 ms), text
+59 (0.84), one full-canvas clear (0.80), strokes 6 (0.46), outlined text 17 (0.31). A whole-canvas clear now clears only where the
+canvas has something (it knows): the canvas time 3.7 -> 2.1 ms a frame. The rest is Skia rasterising on the CPU; Skia's Vulkan
+backend (ganesh) is published prebuilt for our version (skia-binaries ...-ganesh-jpegd-jpege-pdf-textlayout-vulkan), so GPU canvases
+need no Skia build, only sharing our wgpu device's Vulkan queue and the images' layouts with it.
  Still a stand-in: co-op over the
 network (WebRTC: RTCPeerConnection and its data channels; PeerJS's WebSocket).
 

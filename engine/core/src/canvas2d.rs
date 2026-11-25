@@ -792,7 +792,21 @@ impl Canvas2D {
                 let mut p = Paint::default();
                 p.set_blend_mode(BlendMode::Clear);
                 let r = Rect::from_xywh(g(0), g(1), g(2), g(3)).sorted();
-                if let Some(s) = self.surface.as_mut() { s.canvas().draw_rect(r, &p); }
+                // the whole canvas cleared, with what is on it known: only those parts cleared (a HUD clears all of a full-screen
+                // canvas each frame, 8 MB written for a few small things: 0.8 ms of a frame)
+                let (exact, _) = self.state.ctm.map_rect(r);
+                let whole_clear = self.state.ctm.rect_stays_rect() && exact.left <= 0.0 && exact.top <= 0.0 && exact.right >= self.w as f32 && exact.bottom >= self.h as f32;
+                match (whole_clear, self.content.as_ref(), self.surface.as_mut()) {
+                    (true, Some(content), Some(s)) => {
+                        let c = s.canvas();
+                        c.save();
+                        c.reset_matrix();
+                        for q in content { c.draw_irect(*q, &p); }
+                        c.restore();
+                    }
+                    (_, _, Some(s)) => { s.canvas().draw_rect(r, &p); }
+                    _ => {}
+                }
                 // (clearing is plain: no shadow, filter or blend of the state's applies to it)
                 let (d, _) = self.state.ctm.map_rect(r.with_outset((1.0, 1.0)));
                 self.dirty = true;

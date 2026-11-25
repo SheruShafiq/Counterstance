@@ -487,20 +487,23 @@ fn canvas2d_ops(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _
     let Ok(view) = v8::Local::<v8::ArrayBufferView>::try_from(args.get(1)) else { return };
     let mut d = vec![0f64; view.byte_length() / 8];
     view.copy_contents(bytemuck::cast_slice_mut(&mut d));
-    let _t = CanvasTimer::start(scope, 99);
     let h = host(scope);
     let mut hm = h.borrow_mut();
     let Some(c) = hm.canvases.get(id) else { return };
     let mut i = 0;
     let mut a = [0f32; 12];
+    let mut took: Vec<(u32, f64)> = Vec::new(); // (each op's time, for core.canvasProfile)
     while i + 1 < d.len() {
         let (o, n) = (d[i] as u32, d[i + 1] as usize);
         let end = (i + 2 + n).min(d.len());
         let k = (end - i - 2).min(12);
         for j in 0..k { a[j] = d[i + 2 + j] as f32; }
+        let t = std::time::Instant::now();
         c.op(o, &a[..k]);
+        took.push((o, t.elapsed().as_secs_f64() * 1000.0));
         i = end;
     }
+    for (o, ms) in took { hm.prof[3] += ms; let e = hm.canvas_prof.entry(o).or_insert((0, 0.0)); e.0 += 1; e.1 += ms; }
 }
 // core.canvas2dText(id, fill, text, x, y, maxWidth?)
 fn canvas2d_text(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
