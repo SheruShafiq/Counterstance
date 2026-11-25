@@ -28,7 +28,7 @@ const SPARK_PX = 1.4; // a spark or a line is never drawn thinner than this many
 const step = (age) => Math.max(0, age); // (an age as it is: they were held on the films' 24 frames a second, which read as drawn)
 
 export const Effects = {
-  installed: false, lights: [], lit: null, pxK: null, fires: [],
+  installed: false, lights: [], lit: null, pxK: null, fires: [], beams: [],
 
   // once, when the renderer starts (before any place is built, so the lights a place compiles with are already there): four lights the
   // effects carry. They stay in the scene for good, dark until an effect needs them (adding a light later recompiles every material)
@@ -119,6 +119,7 @@ export const Effects = {
     const best = [];
     for (const p of FX.list) {
       if (!p.add || p.weld || (p.vx !== undefined && Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(p.vz) > 0.3)) continue;
+      if (p.slash && p.width >= 0.06 && p.life <= p.max) { const a = clamp01(p.life / p.max), w = a * Math.min(2, Math.hypot(p.x2 - p.x1, p.y2 - p.y1, p.z2 - p.z1) * 0.25); if (best.length < 4 || w > best[3].w) { best.push({ p: { x: (p.x1 + p.x2) / 2, y: (p.y1 + p.y2) / 2, z: (p.z1 + p.z2) / 2, color: p.color }, w, ground: false }); best.sort((u, v) => v.w - u.w); if (best.length > 4) best.pop(); } continue; } // (a Counter's cut: light along it)
       if (p.t === T_GROUND_RING && p.r1 < p.r0) continue; // (a ring closing in is a charge gathering: the air drawn in, no light of its own: it was a gold spotlight under the hero)
       const ground = p.t === T_GROUND_RING, big = p.burn || ground || p.t === T_STAR || p.t === T_RING || (p.t === T_GLOW && p.r > 0.08); if (!big) continue;
       const col = typeof p.color === 'string' ? linRGB(p.color) : p.color, peak = Math.max(col[0], col[1], col[2]), a = clamp01(p.life / p.max);
@@ -128,15 +129,16 @@ export const Effects = {
     }
     // a fire in the air (the dragon): its head and middle are lights, the strongest there are
     for (const [hd, md, fa] of this.fires) for (const q of [hd, md]) best.unshift({ p: { x: q[0], y: q[1], z: q[2], color: '#ff7a30' }, w: 1.2 * fa, ground: false });
-    this.fires.length = 0; best.sort((u, v) => v.w - u.w); best.length = Math.min(best.length, 4);
+    for (const [x, y, z, color, w] of this.beams) best.push({ p: { x, y, z, color }, w, ground: false });
+    this.beams.length = 0; best.sort((u, v) => v.w - u.w); best.length = Math.min(best.length, 4);
     const L = this.lights;
     for (let i = 0; i < L.length; i++) {
       const l = L[i], b = best[i]; if (!b) { l.intensity = 0; continue; }
       const p = b.p, col = typeof p.color === 'string' ? linRGB(p.color) : p.color, m = Math.max(col[0], col[1], col[2], 1e-3);
       if (b.ground) l.position.set(p.x, p.y + 0.35, p.z); else toward(p.x, p.y, p.z, l.position);
-      l.color.setRGB(col[0] / m, col[1] / m, col[2] / m); l.intensity = 90 * b.w;
+      l.color.setRGB(col[0] / m, col[1] / m, col[2] / m); l.intensity = 130 * b.w; // (the Counters play with light: the user, 2026-11-23, "We arne't playing with light enough")
     }
-    this.ripples(R);
+    this.ripples(R); this.fires.length = 0;
   },
 
   // the air a shock passes through, bent (js/webgpu/screen.js draws it): a ring in the air and a clash's flash each push the picture
@@ -154,6 +156,7 @@ export const Effects = {
       const rr = Math.abs(v.x * 0.5 + 0.5 - cx) * asp; if (rr < 0.004 || rr > 1.5) continue;
       list.push([cx, cy, rr, a * (p.t === T_RING ? 0.55 : 0.4) * Math.min(1, 0.4 + (p.thick || 0.06) * 8)]);
     }
+    for (const [hd, md, fa] of this.fires) for (const q of [hd, md]) { v.set(q[0], q[1] + 0.8, q[2]).project(cam); if (v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2) list.push([v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, 0.04 + 0.02 * Math.sin(performance.now() * 0.01), 0.18 * fa]); } // (heat shimmer over the fire)
     list.sort((x, y) => y[3] - x[3]); for (let i = 0; i < Math.min(6, list.length); i++) out.push(list[i]);
   },
 };
@@ -339,6 +342,7 @@ function syncFx() {
           let dx = x2 - p.x1, dy = y2 - p.y1, dz = z2 - p.z1; const L = Math.hypot(dx, dy, dz) || 0.001; dx /= L; dy /= L; dz /= L;
           const floor = Math.abs(p.y1 - p.y2) < 0.06 && p.y1 - World.groundAt(p.x1, p.z1, p.y1 + 0.3) < 0.12, rise = !floor && p.width >= 0.25 && Math.abs(dy) > 0.9 && p.y1 - World.groundAt(p.x1, p.z1, p.y1 + 0.3) < 0.3; // (rise: a wide column of light standing off the ground, the Star's wall: lit at its foot, fading up) // (on the floor: a crack or a scrape, hot where it was struck and cooling)
           push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L, p.width * (floor ? 0.7 : 0.35 + 0.65 * aS), p.color, floor ? Math.min(1, aS * 1.5) : Math.sqrt(aS) * (p.width >= 0.06 ? 1.6 : 1), T_STREAK, floor ? 2 : rise ? 3 : 0, floor ? aS * aS : rise ? 0 : (p.width >= 0.06 ? 1.2 : 0.7) * aS); // (a Counter's cut, a wide one, burns hotter: the Release's web)
+          if (!floor && !rise && p.width >= 0.08) push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L, p.width * 4.5, p.color, Math.sqrt(aS) * 0.25, T_STREAK, 0, 0); // (a wide one, a pillar of light, the Star's: its light in the air round it, a soft sheath)
           break;
         }
         { // a spark: a needle along its flight, hot metal cooling (hotMaterial)
@@ -351,6 +355,11 @@ function syncFx() {
         const u = Ease[p.ease](1 - aS), rad = Math.max(0.05, lerp(p.r0, p.r1, u)), M = F.matter(p.x, p.y, p.z);
         // (puffs standing round the ring, not a flat band: dust is in the air, lit from above, where a band the floor's own colour lay unseen on it)
         const n = Math.max(12, Math.min(80, Math.round(rad * 14))), sz = Math.min(2.8, 0.24 + 0.11 * rad) * (0.7 + 0.5 * u), col = M ? M.dust : '#9a9490', s0 = (p.seed ??= Math.random() * 40), ag = Math.min(0.95, (1 - aS) * 0.9);
+        if (p.r1 < p.r0) { // a charge gathering: the air round it drawn in, dust over a broad patch streaming toward the middle (never a ring of it)
+          for (let j = 0, m = Math.max(8, Math.min(40, Math.round(p.r0 * 6))); j < m; j++) { const h = hash1(s0 + j * 3.7), th = h * TAU * 3 + j, rr = rad * (0.6 + 1.1 * hash1(s0 * 1.3 + j)), z0 = 0.12 + 0.18 * hash1(j + s0 * 2);
+            push(N, p.x + Math.cos(th) * rr, p.y + z0, p.z + Math.sin(th) * rr, 0, 0, 0, 0.12 + 0.12 * h, s0 + j * 1.31, col, Math.sqrt(aS) * 0.4 * (1 - u * 0.5), T_SOFT, j * 0.9, 0.35 + 0.4 * u); }
+          break;
+        }
         for (let j = 0; j < n; j++) { const th = (j + 0.5) / n * Math.PI * 2 + s0, rr = rad * (0.94 + 0.08 * Math.sin(s0 * 3 + j * 2.3)); push(N, p.x + Math.cos(th) * rr, p.y + sz * (0.45 + 0.9 * u * (0.6 + 0.4 * Math.sin(j * 3.1 + s0))), p.z + Math.sin(th) * rr, 0, 0, 0, sz * (0.8 + 0.35 * Math.sin(j * 1.7 + s0)), s0 + j * 1.31, col, Math.sqrt(aS) * 0.75, T_SOFT, j * 0.9, ag); } // (rising as it goes out: a wall of dust, not a ring on the floor)
         break;
       }
@@ -375,6 +384,10 @@ function syncFx() {
     }
   }
   let nk = 0; if (R.camera) { _camP.x = R.camera.position.x; _camP.y = R.camera.position.y; _camP.z = R.camera.position.z; }
+  for (const qd of F.now) if (qd.type === T_STREAK && qd.add && qd.dir && qd.sy >= 0.06) { // a beam (the Star's blade, the dragon's kindling): its light in the air round it, a soft sheath, and its light on the world
+    push(A, qd.x, qd.y, qd.z, qd.dir[0], qd.dir[1], qd.dir[2], qd.sx, qd.sy * 4, qd.color, qd.alpha * 0.22, T_STREAK, 0, 0);
+    if (qd.alpha > 0.3 && Effects.beams.length < 6) Effects.beams.push([qd.x, qd.y, qd.z, qd.color, Math.min(2, qd.sx * qd.sy * 2) * qd.alpha]);
+  }
   for (const qd of F.now) if (qd.type === T_GROUND_RING) reach(qd, nk++, push, A, N); else push(qd.add ? A : N, qd.x, qd.y, qd.z, qd.dir ? qd.dir[0] : 0, qd.dir ? qd.dir[1] : 0, qd.dir ? qd.dir[2] : 0, qd.sx, qd.sy, qd.color, qd.alpha, qd.type, qd.type === T_STREAK ? 0 : qd.rot, qd.type === T_STREAK ? 0.8 : qd.thick);
   F.now.length = 0;
   for (const S of [A, N]) { S.g.instanceCount = S.n; for (const k in S.at) { const at = S.at[k]; at.needsUpdate = true; at.clearUpdateRanges(); at.addUpdateRange(0, Math.max(1, S.n) * at.itemSize); } }
@@ -421,7 +434,8 @@ function translate() {
         if ((i + j) % 3 === 0) FX.now.push({ type: T_SOFT, x, y: y + sz * 1.2, z, color: '#140e10', alpha: 0.2 * a, sx: sz * 1.2, sy: i * 2.3 + j, dir: null, rot: h * 6, thick: 0.35, add: false });
       }
     }
-    Effects.fires.push([pts[0], pts[Math.floor(n / 2)], a]); // (its light on the world: Effects.light)
+    Effects.fires.push([pts[0], pts[Math.floor(n / 2)], a]); // (its light on the world: Effects.light; the air over it bent by its heat: Effects.ripples)
+    for (let e = 0, ne = Math.round(3 * a); e < ne; e++) { const q = pts[Math.floor(Math.random() * n)]; FX.ember(q[0] + crand(-0.3, 0.3), q[1], q[2] + crand(-0.3, 0.3), { vx: crand(-1, 1), vy: crand(1.5, 4), vz: crand(-1, 1), life: crand(0.6, 1.4), size: crand(0.02, 0.05), color: cpick(['#ffb050', '#ff7a2a', '#ffe28a']) }); }
     const h = pts[0]; FX.now.push({ type: T_FLAME, x: h[0], y: h[1], z: h[2], color: '#ffb040', alpha: a, sx: 0.75 * w, sy: 77, dir: null, rot: 0, thick: 1, add: true }); // the head: the hottest of it
     FX.quad(T_GLOW, h[0], h[1], h[2], '#ffb040', 0.35 * a, 1.2 * w);
     if (Math.random() < 0.6 * a) { const q = pts[Math.floor(Math.random() * n)]; FX.ember(q[0], q[1], q[2], { vy: crand(1, 3), life: crand(0.5, 1.1), color: cpick(['#ff8a2a', '#ffe28a', '#ff6a2a']) }); }
@@ -440,9 +454,10 @@ function translate() {
       fork(a, m, w, depth - 1, forks); fork(m, b, w, depth - 1, forks);
       if (forks && Math.random() < 0.35) { const e = [m[0] + dx * 0.4 + crand(-L, L) * 0.35, m[1] + dy * 0.4 + crand(-L, L) * 0.2, m[2] + dz * 0.4 + crand(-L, L) * 0.35]; fork(m, e, w * 0.5, depth - 2, false); }
     };
-    fork([x0, y0, z0], [x1, y1, z1], width, 4, true);
-    for (const [a, b, w] of segs) { FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ffffff', width: w * 0.7, life }); FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color, width: w * 2.6, life: life * 0.8 }); }
-    FX.glow((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0.9, color, life);
+    const big = width >= 0.025 && Math.hypot(x1 - x0, y1 - y0, z1 - z0) > 1.2; // (a strain's arc between two joints is a crackle: a jag, no forks, no light; the Thunderclap's bolts are lightning)
+    fork([x0, y0, z0], [x1, y1, z1], width, big ? 4 : 2, big);
+    for (const [a, b, w] of segs) { FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ffffff', width: w * 0.7, life }); if (big) FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color, width: w * 2.6, life: life * 0.8 }); }
+    if (big) FX.glow((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0.9, color, life);
   };
   // The Flare-up's aura (beatfx.js FX.beatAura: licks up both edges of the silhouette, drawn as thin streaks of colour): fire, tongues up
   // both edges of the outline from wherever it is seen, a little behind the body so it hides their roots, as tall as the game asks, hotter
@@ -510,6 +525,16 @@ function reach(qd, k, push, A, N) {
   if (rad >= 2) { const m = Math.max(12, Math.min(72, Math.round(rad * 4))), Hc = Math.min(4.5, 1.4 + rad * 0.22);
     for (let j = 0; j < m; j++) { const th = (j + 0.5) / m * TAU + t * 0.05, h = hash1(j * 2.7 + k * 5.3), br = 0.75 + 0.25 * Math.sin(t * (1.3 + h) + j);
       push(A, qd.x + Math.cos(th) * rad, gy + Hc * 0.5, qd.z + Math.sin(th) * rad, 0, 1, 0, Hc, rad * TAU / m * 1.6, qd.color, al * 0.16 * br, T_STREAK, 3, 0); } }
+  if (rad < 2) { // a charge's gauge round the feet: the floor under strain. Dust pushed out from under them along the floor, motes rising off it
+    // all over the patch (each its own place and clock): grounded, and never a ring
+    for (let j = 0, m = Math.max(6, Math.round(rad * 10)); j < m; j++) {
+      const h0 = hash1(j * 7.1 + k * 31.7), th = h0 * TAU * 5, u = (t * (0.5 + 0.4 * h0) + hash1(j * 2.3)) % 1, rr = rad * (0.25 + 1.1 * u), c = Math.cos(th), sn = Math.sin(th);
+      if (j % 2 === 0) push(N, qd.x + c * rr, gy + 0.06 + 0.05 * u, qd.z + sn * rr, 0, 0, 0, 0.1 + 0.16 * u, 5 + j * 1.7 + k * 13, dust, 0.4 * al * (1 - u), T_SOFT, j + t, 0.2 + 0.6 * u);
+      const v = (u + 0.37) % 1, r2 = rad * (0.2 + 0.9 * hash1(j * 5.1 + k)), sz = 0.02 + 0.02 * h0;
+      push(A, qd.x + Math.cos(th + 1) * r2, gy + 0.03 + v * (0.6 + 0.8 * h0), qd.z + Math.sin(th + 1) * r2, 0, 0, 0, sz, 0, qd.color, Math.sin(Math.PI * v) * al * 1.2, T_EMBER, 0, 0);
+    }
+    return;
+  }
   const n = Math.max(16, Math.min(140, Math.round(rad * 12))), sw = 0.25 / Math.max(1, rad * 0.25); // (a wide one turns slower)
   for (let j = 0; j < n; j++) {
     const h0 = hash1(j * 7.1 + k * 31.7), th = (j + h0) / n * TAU + t * sw, rr = rad * (0.96 + 0.06 * hash1(j * 3.3 + k));
