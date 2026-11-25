@@ -202,11 +202,12 @@ export const Fall = {
       const dev = R.renderer.backend && R.renderer.backend.device;
       // the next batch shown: more after a quick frame (nothing compiled), fewer after a slow one
       if (D.shown < D.batch.length) { D.step = gap < 40 ? Math.min(64, D.step * 2) : gap > 250 ? Math.max(2, D.step >> 1) : D.step; for (let k = 0; k < D.step && D.shown < D.batch.length; k++) D.batch[D.shown++].visible = true; }
-      else if ((D.capN || 0) < 2) { D.capN = (D.capN || 0) + 1; PodRow.capture(M); D.gpuFast = 0; D.gpuBest = null; } // (its quickest frame measured again with all of it shown: measured while most of it was hidden, a full frame was never near it, and the hold sat at 90% till its cap, the user's Mac, 2026-11-23) // (the street's light probe, with all of it there; twice, so it sees its own light)
+      else if ((D.capN || 0) < 2) { D.capN = (D.capN || 0) + 1; PodRow.capture(M); M.root.traverse((o) => { if (o.isLight && o.castShadow) o.shadow.needsUpdate = true; }); /* (the static shadows drawn, all of it there) */ D.gpuFast = 0; D.gpuBest = null; } // (its quickest frame measured again with all of it shown: measured while most of it was hidden, a full frame was never near it, and the hold sat at 90% till its cap, the user's Mac, 2026-11-23) // (the street's light probe, with all of it there; twice, so it sees its own light)
       // the dive's score made ready a step a frame (its hall's echo, a second of it a step; its noises): made at the fall's first frame, it held it
       if (typeof IntroSound !== 'undefined' && typeof Sound !== 'undefined' && Sound.ctx) { try { if (!D.hallIt) { D.hallIt = IntroSound.hallSteps(Sound.ctx); IntroSound.noise(Sound.ctx, 'white'); IntroSound.noise(Sound.ctx, 'brown'); } else if (!D.hallDone) D.hallDone = D.hallIt.next().done; } catch (e) { D.hallDone = true; } }
       const ready = D.shown >= D.batch.length && (D.capN || 0) >= 2, diving = typeof Title !== 'undefined' && Title.diving && Title.diving();
       // (its percentage shown only if the hold outlasts the title's dive by a second and a half: under the dive it is the dive)
+      D.covered = !!(D.adopted && diving); // (the rehearsal's, nothing left to make: not drawn at all while the title's dive covers it, js/descent.js R.render; drawn under it, every frame cost the dive)
       if (D.titled) { if (diving) D.loadAt = 0; else if (!D.loadAt) D.loadAt = now + 1500; D.load.style.opacity = !diving && now > D.loadAt ? '1' : '0'; }
       D.progress = Math.min(0.99, 0.85 * (D.shown / Math.max(1, D.batch.length)) + 0.05 * Math.min(2, D.capN || 0) / 2 + 0.1 * Math.min(1, (ready ? D.gpuFast || 0 : 0) / 5));
       if (now - D.warm0 > 1500 && D.load.style.opacity === '0' && !D.loadShown) { D.loadShown = true; D.load.style.opacity = '1'; } // (only a hold that runs long says so: the page's one loading screen did the fall already, rehearse, so New Game's hold is a few frames and shows no second loader)
@@ -218,11 +219,11 @@ export const Fall = {
       // (the rehearsal's, its programs all made: two quick frames will do, or a second and a half; under the title's dive the GPU drew both
       // and on a busy machine five quick frames in a row never came, the fall held 14 s after the dive, 2026-11-23)
       if (ready && !diving && !D.readyAt) D.readyAt = now; const adoptedOk = D.adopted && D.readyAt && ((D.gpuFast || 0) >= 2 || now - D.readyAt > 1500);
-      if ((ready && !diving && (adoptedOk || (dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)))) || now - D.warm0 > 60000) { for (const o of D.batch) o.visible = true; D.load.textContent = '$ preparing the fall 100%'; D.load.style.opacity = '0'; D.warm = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined' && !D.rehearsal) { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
+      if ((ready && !diving && (adoptedOk || (dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)))) || now - D.warm0 > 60000) { for (const o of D.batch) o.visible = true; D.load.textContent = '$ preparing the fall 100%'; D.load.style.opacity = '0'; D.warm = false; D.covered = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined' && !D.rehearsal) { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
       D.flash.style.opacity = D.titled ? '0' : '1';
     } else {
       if (!D.released) { D.released = true; if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the title's Pluto dissolves into the dive)
-      if (D.batch && D.shown < D.batch.length) { for (const o of D.batch) o.visible = true; D.shown = D.batch.length; D.load.style.opacity = '0'; } // (the hold ended some other way, a test's or a skip's: all of it shown)
+      if (D.batch && D.shown < D.batch.length) { for (const o of D.batch) o.visible = true; D.shown = D.batch.length; D.load.style.opacity = '0'; M.root.traverse((o) => { if (o.isLight && o.castShadow) o.shadow.needsUpdate = true; }); } // (the hold ended some other way, a test's or a skip's: all of it shown)
       D.flash.style.opacity = D.glassT != null ? String(Math.max(0, 0.3 - (t - D.glassT) * 1.2)) : D.titled ? '0' : String(Math.max(0, 1 - t / 0.8));
     }
     this.frame(M, t, D);

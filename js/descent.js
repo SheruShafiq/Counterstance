@@ -407,4 +407,4 @@ const Descent = {
 };
 // nothing of the game drawn while the dive is held for its programs: the title's picture (its own canvas) or the dive's black is over it, and a
 // held frame drawn linked whatever wasn't ready at once (the post's 10 on a press before the launch's burn ended, 925 ms, 2026-11-07)
-{ const r0 = R.render; R.render = function () { const M = typeof Prologue !== 'undefined' && Prologue.M; if (M && M.f.dv && !M.f.dv.ready) return; return r0.apply(this, arguments); }; }
+{ const r0 = R.render; R.render = function () { const M = typeof Prologue !== 'undefined' && Prologue.M; if (M && M.f.dv && (!M.f.dv.ready || M.f.dv.covered)) return; return r0.apply(this, arguments); }; }

@@ -258,7 +258,7 @@ export function veils(group, U, GR, geo) {
 export function light(group, at) {
   const THREE = window.THREE, sun = new THREE.DirectionalLight(0xffffff, REGION.sun.lux);
   sun.target.position.set(at[0], at[1], at[2]); sun.position.set(at[0] + SUN[0] * 1500, at[1] + SUN[1] * 1500, at[2] + SUN[2] * 1500);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+  sun.castShadow = true; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; /* (drawn when asked: the street under it doesn't move, js/webgpu/fall.js hold) */ sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   const c = sun.shadow.camera; c.left = c.bottom = -95; c.right = c.top = 95; c.near = 10; c.far = 3200;
   const hemi = new THREE.HemisphereLight(0x000000, 0xfff1e0, REGION.bounce); group.add(sun, sun.target, hemi);
   return { sun, hemi };

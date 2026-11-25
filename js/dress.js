@@ -1471,6 +1471,32 @@ function neckRadii(B, seat, f) {
 // fits in any pose (a garment of its own rings parted from the hips' bridges in a stride, and from the front read as shorts with tubes
 // under them). keep(part, along, θ): a vertex is in it (a triangle is, if all three are); push(...): how far out it stands; fill: how
 // much of each hollow it bridges ──
+// ── a hanging panel of cloth (2026-11-25, Clyde's look B: the Meshy model's torn panels over his trousers): columns of rope (rig.js
+// Rope3), each pinned along a line on the body (the belt) and hanging under its own weight, held to their neighbours across so the panel
+// keeps its width, pushed out of the legs, drawn as one sheet with a torn hem (each column its own length). Any garment that hangs from a
+// line can be one: a skirt's panel, a coat's tail, a tabard ──
+class Drape {
+  constructor(mat, cols, rows, len, jag = 0) {
+    this.cols = cols; this.rows = rows; this.ropes = []; this.L = [];
+    for (let c = 0; c < cols; c++) { const l = len * (1 - jag * (0.5 + 0.5 * Math.sin(c * 2.7 + 1.3)) * (0.35 + 0.65 * ((c * 7919) % 11) / 10)); this.L.push(l); this.ropes.push(new Rope3(rows, l / (rows - 1), 0, 0, 0)); }
+    const g = this.geo = new THREE.BufferGeometry(), n = cols * rows; this.pos = new Float32Array(n * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    const ix = []; for (let c = 0; c < cols - 1; c++) for (let r = 0; r < rows - 1; r++) { const a = c * rows + r, b = a + rows; ix.push(a, a + 1, b, a + 1, b + 1, b); } g.setIndex(ix);
+    this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.fresh = true;
+  }
+  // pins: the top of each column now (V3s); o: the ropes' options; caps: capsules to keep out of ([ax,ay,az,bx,by,bz,ra,rb]); push(X3, c)
+  update(pins, dt, o, caps, push) {
+    const R = this.ropes, C = this.cols, X3 = this._x || (this._x = new Float32Array(3));
+    for (let c = 0; c < C; c++) { const p = pins[c]; if (this.fresh) R[c].reset(p.x, p.y, p.z); R[c].update(p.x, p.y, p.z, dt, o); }
+    this.fresh = false;
+    for (let it = 0; it < 2; it++) for (let c = 0; c < C - 1; c++) { const w = pins[c].distanceTo(pins[c + 1]), A = R[c].pts, B = R[c + 1].pts, n = Math.min(A.length, B.length);
+      for (let r = 1; r < n; r++) { const a = A[r], b = B[r], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-4, k = (d - w * (1 + 0.15 * r / n)) / d * 0.5; a.x += dx * k; a.y += dy * k; a.z += dz * k; b.x -= dx * k; b.y -= dy * k; b.z -= dz * k; } }
+    for (const rp of R) { for (let r = 1; r < rp.pts.length; r++) { const pt = rp.pts[r]; X3[0] = pt.x; X3[1] = pt.y; X3[2] = pt.z; for (const cp of caps) push(X3, cp); const dx = X3[0] - pt.x, dy = X3[1] - pt.y, dz = X3[2] - pt.z; pt.x += dx; pt.y += dy; pt.z += dz; pt.px += dx; pt.py += dy; pt.pz += dz; } rp.cap(1.02); }
+    const P = this.pos; for (let c = 0; c < C; c++) { const pts = R[c].pts; for (let r = 0; r < this.rows; r++) { const k = (c * this.rows + r) * 3, pt = pts[r]; P[k] = pt.x; P[k + 1] = pt.y; P[k + 2] = pt.z; } }
+    this.geo.attributes.position.needsUpdate = true; this.geo.computeVertexNormals();
+  }
+  dispose() { this.geo.dispose(); }
+}
 class Shell {
   constructor(skin, mat, keep, push, fill = 0, rounds = 3) {
     const B = skin.b, par = skinParams(B), n = B.n, at = (k) => [par[k * 4], par[k * 4 + 1], Math.atan2(par[k * 4 + 3], par[k * 4 + 2])];
@@ -2247,11 +2273,16 @@ class HeroFigure extends Figure {
       for (const [len, n, k] of [[0.15, 6, 0], [0.11, 5, 1]]) { const tube = loft(n, 6, wrap); this.ropes.push({ tail: 'arm' + side, k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, knot: k ? null : mesh(new THREE.SphereGeometry(1, 10, 8), wrap) }); }
     }
     this.makeConsole(T, wrap, LR);
-    // the sash: two turns of rope over the waistband, a knot in front, two ends with tassels (the ropes: update, r.sash)
+    // the sash: two turns of thick rope over the waistband, a knot in front, two long ends to the knee with heavy tassels, as the Meshy model's (the ropes: update, r.sash; three thin turns and short ends read as a belt, 2026-11-25)
     const rope = this.mRope = T('#a39b90', { rimK: 1.25, keep: 0.34 });
-    for (const [v0, v1] of [[0.128, 0.164], [0.166, 0.2], [0.202, 0.238]]) P.push({ k: 'torso', l: loft(5, 36, rope), vs: [v0, lerp(v0, v1, 0.2), (v0 + v1) / 2, lerp(v0, v1, 0.8), v1], offAt: (v) => push + 0.01 + 0.019 * Math.sin(Math.PI * clamp01((v - v0) / (v1 - v0))), dip, dipW: () => 1 });
-    this.sashKnot = mesh(new THREE.SphereGeometry(1, 12, 10), rope); const tg = new THREE.CylinderGeometry(0.009, 0.027, 0.11, 10, 1);
-    for (const [len, n, k] of [[0.4, 10, 0], [0.33, 9, 1]]) { const tube = loft(n, 8, rope); this.ropes.push({ sash: k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, tassel: mesh(tg, rope) }); }
+    for (const [v0, v1] of [[0.128, 0.184], [0.186, 0.242]]) P.push({ k: 'torso', l: loft(5, 36, rope), vs: [v0, lerp(v0, v1, 0.2), (v0 + v1) / 2, lerp(v0, v1, 0.8), v1], offAt: (v) => push + 0.008 + 0.03 * Math.sin(Math.PI * clamp01((v - v0) / (v1 - v0))), dip, dipW: () => 1 });
+    this.sashKnot = mesh(new THREE.SphereGeometry(1, 12, 10), rope); const tg = new THREE.CylinderGeometry(0.013, 0.036, 0.15, 12, 1);
+    for (const [len, n, k] of [[0.5, 12, 0], [0.44, 11, 1]]) { const tube = loft(n, 8, rope); this.ropes.push({ sash: k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, tassel: mesh(tg, rope) }); }
+    // the torn panels over his trousers (the Meshy model's, the user's sheets'): layered flaps from under the rope to the knee, the back and
+    // sides first, the front over them (xsec's angle: −π/2 his front, π/2 his back; Drape: columns of rope with a torn hem)
+    const flap = this.mFlap = T('#34323a', { rimK: 1.35, keep: 0.14, side: THREE.DoubleSide }); // (a shade darker than the trousers, so the layers read on a dark figure; both faces, the panels' undersides show as they lift)
+    this.drapes = [[Math.PI / 2, 1.05, 0.5, 0.03], [0.05, 0.55, 0.4, 0.034], [Math.PI - 0.05, 0.55, 0.4, 0.034], [-Math.PI / 2, 1.05, 0.46, 0.04]].map(([th, half, len, off]) => {
+      const d = new Drape(flap, 9, 9, len, 0.22); d.th = th; d.half = half; d.off = off; d.pins = Array.from({ length: d.cols }, () => new V3()); this.dress.add(d.mesh); return d; });
   }
   plateMat(T) { return this.mPlate || (this.mPlate = T('#5c606b', { gloss: 0.7, rimK: 1.35, keep: 0.2 })); } // (machined steel, dark as the rest of him: its facets and edge tell it)
   // a mechanical shin, knee to ankle (hard.js), after the concepts' leg: the kneecap; two greaves down the front, each with a keel and a lit
@@ -2339,7 +2370,7 @@ class HeroFigure extends Figure {
     for (const r of this.ropes) if (r.hair || r.band) r.ra.mesh.visible = v;
     if (this.band) { this.band.l.mesh.visible = v; this.knotM.visible = v; }
   }
-  dispose() { for (const r of this.ropes) { r.ra.dispose(); if (r.rb) r.rb.dispose(); } super.dispose(); }
+  dispose() { for (const r of this.ropes) { r.ra.dispose(); if (r.rb) r.rb.dispose(); } if (this.drapes) for (const d of this.drapes) d.dispose(); super.dispose(); }
 
   // a ring of loose cloth riding on a spring: it lags the body, swings, and trails behind at speed (w: how loose it is here)
   follow(p, i, C, w, dt) {
@@ -2830,7 +2861,7 @@ class HeroFigure extends Figure {
       if (r.sash !== undefined) { // (look B) the sash's ends: from its knot on the front of the waist, a hand to his left, hanging over the trousers, a tassel on each
         const v = 0.183; torsoFrame(v); const q = xsec(v, -Math.PI / 2 + 0.3, 0.06); // (xsec's −π/2 is his front, π/2 his back)
         _da.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]);
-        if (!r.sash) { const kz = this._kz || (this._kz = new V3()); _db.subVectors(_da, C).normalize(); this.sashKnot.position.copy(_da); this.sashKnot.quaternion.setFromUnitVectors(kz.set(0, 0, 1), _db); this.sashKnot.scale.set(0.046 * s, 0.038 * s, 0.03 * s); }
+        if (!r.sash) { const kz = this._kz || (this._kz = new V3()); _db.subVectors(_da, C).normalize(); this.sashKnot.position.copy(_da); this.sashKnot.quaternion.setFromUnitVectors(kz.set(0, 0, 1), _db); this.sashKnot.scale.set(0.062 * s, 0.05 * s, 0.04 * s); }
         _da.addScaledVector(_du, -0.014 * s).addScaledVector(J.Rt, (r.sash ? 0.012 : -0.008) * s);
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, floor: -1e9, gravity: 10, drag: 0.1, flutter: 2 + spd * 0.8, time: tt + r.sash * 1.7, wind: [wind[0] * 0.6 - J.F.x * 0.3, 0.2, wind[2] * 0.6 - J.F.z * 0.3] });
@@ -2838,7 +2869,7 @@ class HeroFigure extends Figure {
         cp[0].set([J.hpR.x, J.hpR.y, J.hpR.z, J.knR.x, J.knR.y, J.knR.z, 0.11 * s, 0.16 * s]); cp[1].set([J.hpL.x, J.hpL.y, J.hpL.z, J.knL.x, J.knL.y, J.knL.z, 0.11 * s, 0.16 * s]); // (over the trousers, not through them)
         for (let k = 1; k < n; k++) { const pt = pts[k]; X3[0] = pt.x; X3[1] = pt.y; X3[2] = pt.z; for (const c of cp) this.pushOut(X3, 0, c); const dx = X3[0] - pt.x, dy = X3[1] - pt.y, dz = X3[2] - pt.z; pt.x += dx; pt.y += dy; pt.z += dz; pt.px += dx; pt.py += dy; pt.pz += dz; }
         r.a.cap(1);
-        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3()), w = 0.0135 * s;
+        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3()), w = 0.019 * s;
         for (let k = 0; k < n; k++) { const a2 = pts[Math.max(0, k - 1)], e = pts[Math.min(n - 1, k + 1)]; tg.set(e.x - a2.x, e.y - a2.y, e.z - a2.z).normalize(); rf.copy(J.F); limbFrame(tg, rf, X, Z);
           r.tube.ring(k, pts[k], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w; return _LV; }); }
         r.tube.commit();
@@ -2869,6 +2900,12 @@ class HeroFigure extends Figure {
       r.a.update(_db.x, _db.y, _db.z, dt, ow); r.b.update(_db.x, _db.y - 0.01, _db.z, dt, { ...ow, flutter: o.flutter * 1.3, time: tt + 0.7 }); r.a.cap(1); r.b.cap(1);
       r.ra.update(r.a.pts); r.rb.update(r.b.pts);
       for (const rb of [r.ra, r.rb]) rb.mat.color.set(look.cloth.wraps).multiplyScalar(FX.lit * 0.55); // dark cloth, like the rest of him (the user, 2026-10-04: "why are Clyde's shoe straps blue still")
+    }
+    if (this.drapes) { // (look B) the torn panels: pinned round the waist under the rope, out of the legs
+      const cp = this._drCap || (this._drCap = [new Float32Array(8), new Float32Array(8)]), v0 = 0.12;
+      cp[0].set([J.hpR.x, J.hpR.y, J.hpR.z, J.knR.x, J.knR.y, J.knR.z, 0.13 * s, 0.16 * s]); cp[1].set([J.hpL.x, J.hpL.y, J.hpL.z, J.knL.x, J.knL.y, J.knL.z, 0.13 * s, 0.16 * s]);
+      const po = this._drO || (this._drO = {}), push = this._drPush || (this._drPush = (X3, c) => this.pushOut(X3, 0, c)); const pw = po.wind || (po.wind = [0, 0, 0]); Object.assign(po, o, { gravity: 16, drag: 0.16, flutter: 0.6 + spd * 0.25, floor: -1e9, wind: pw }); pw[0] = o.wind[0] * 0.22; pw[1] = 0; pw[2] = o.wind[2] * 0.22; // (heavy cloth: the ropes' run-wind streamed the panels out level behind him like wings)
+      for (const d of this.drapes) { torsoFrame(v0); for (let c = 0; c < d.cols; c++) { const q = xsec(v0, d.th + d.half * (c / (d.cols - 1) * 2 - 1), d.off); d.pins[c].copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); } d.update(d.pins, dt, po, cp, push); }
     }
     if (this.screen) { // the rig's screen, on the back of his left wrist: a few pixels of amber light, brightening to gold-white with his parry streak
       const ch = this.chains.armL, at = ch.at(0.8 * ch.L); // it faces out from his side with the arm down, up when the forearm comes across his chest
