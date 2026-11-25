@@ -175,7 +175,7 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
   for (const [n, x, z] of nums) marks.push([`${n}`, x, 2.3, z, 0.9, 0.9, 0]); // (each on a board on its post: the posts are a part below)
 
   PLANS.yard = {
-    id: 'yard', own: true, gate: false,
+    id: 'yard', own: true, gate: false, when: (L) => L.kind === 'playground' && L.planned,
     parts: [
       { k: 'town', at: [0, MAP_Z], keep: [[-140, 140, -190, 140]] },
       { k: 'footline' },
@@ -225,7 +225,9 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
   };
 
   // The yard is a training ground: the whole of it the Playground's (TownArt builds it as a place, js/town.js steps)
+  const scrapyard = TownArt.yard;
   TownArt.yard = function* (G, L) {
+    if (!Plan.applies(L)) { scrapyard.call(this, G, L); return; }
     yield* Plan.steps(PLANS.yard, this, G, L);
     // the yard is flat ground everywhere: its floor is solid at its own level, not the place kit's 6 m down under the paving (a dive from
     // the tower at its speed went through the paving's tiles to that, 2026-11-23: the user "did clip through the floor when I dived")
