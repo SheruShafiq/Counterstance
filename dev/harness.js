@@ -65,6 +65,8 @@ window.__run = (sec, each) => {
 };
 window.__shots = [];
 window.__shot = (name) => {
+  // (WebGPU: the frame read back through a target of its own, as the stills are; its canvas can't be read reliably, js/webgpu/boot.js still)
+  if (window.WGPU && WGPU.ready) { const p = WGPU.still(R).then(() => WGPU.still(R)).then((url) => { /* (twice: the first read after a run of frames can come back blank) */ const img = new Image(); img.src = url; return img.decode().then(() => { const hud = document.getElementById('hud'), c = document.createElement('canvas'); c.width = hud.width; c.height = hud.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height); g.drawImage(hud, 0, 0); return fetch('/shot?name=' + name, { method: 'POST', body: c.toDataURL('image/png') }); }); }); window.__shots.push(p); return p; }
   const gl = document.getElementById('gl'), hud = document.getElementById('hud');
   const c = document.createElement('canvas'); c.width = hud.width; c.height = hud.height;
   const g = c.getContext('2d'); g.drawImage(gl, 0, 0, c.width, c.height); g.drawImage(hud, 0, 0);

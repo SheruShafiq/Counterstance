@@ -18,6 +18,7 @@ import { Scars } from './scars.js';
 import { CrowdGPU } from './crowd.js';
 import { TownMaterial } from './townlook.js';
 import { Looks } from './looks.js';
+import { PencilGPU } from './pencil.js';
 import { clubShow } from './clubshow.js';
 import { TitleGPU } from './title.js';
 
@@ -36,7 +37,7 @@ const FLIP = new T.Vector3(-1, 1, 1);
 const mirror = (o) => { if (o.matrixAutoUpdate) o.scale.x *= -1; else o.matrix.scale(FLIP); o.updateMatrixWorld(true); }; // (now: the game's scene doesn't work its matrices out at each draw)
 
 export const WGPU = {
-  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light, Effects, Screen, Fall, Scars, TownMaterial, Looks, Title: TitleGPU, // (the title's solar system: js/webgpu/title.js)
+  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light, Effects, Screen, Fall, Scars, TownMaterial, Looks, Pencil: PencilGPU, Title: TitleGPU, // (the title's solar system: js/webgpu/title.js)
   miss(where, what) { if (!this.missing.has(where)) this.missing.set(where, what); },
 
   // the renderer for js/render.js R.init. WebGPU where the browser has it, WebGL 2 under the same node materials where it doesn't.
@@ -112,7 +113,11 @@ export const WGPU = {
       return vec4(mix(x.mul(top.div(peak)), vec3(top), smoothstep(2, 14, peak).mul(0.65)), 1);
     });
     pipe.outputColorTransform = false;
-    pipe.outputNode = renderOutput(Screen.ldr(Screen.ldr0(TSL.convertToTexture(tone(lit.add(glow)))), this.sceneDepth), T.NoToneMapping, T.SRGBColorSpace); // (the ink frames, the Cut-in, speed lines, the hurt's red...)
+    const ldr = Screen.ldr(Screen.ldr0(TSL.convertToTexture(tone(lit.add(glow)))), this.sceneDepth); // (the ink frames, the Cut-in, speed lines, the hurt's red...)
+    this.plainOut = pipe.outputNode = renderOutput(ldr, T.NoToneMapping, T.SRGBColorSpace);
+    // the prologue's pencil over all of it, only while the montage is on the sheet (js/webgpu/pencil.js; its chain made the first time)
+    this.pencil = (on) => { if (on && !this.pencilOut) this.pencilOut = renderOutput(PencilGPU.build(ldr, color, this.sceneDepth), T.NoToneMapping, T.SRGBColorSpace);
+      const want = on ? this.pencilOut : this.plainOut; if (pipe.outputNode !== want) { pipe.outputNode = want; pipe.needsUpdate = true; } PencilGPU.live = on; };
     this.pipe = pipe; this.glow = glow; this.scenePass = scene;
     Effects.setup(R); // (the fight's effects, drawn new: js/webgpu/fx.js; its lights go in now, before any place is built)
     // R.bloom as the game uses it (strength, radius, threshold, enabled): the node's uniforms underneath. The threshold the game sets is

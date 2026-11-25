@@ -2,6 +2,7 @@
 // Run a harness scenario headless, from the terminal (dev only).
 //
 //   node dev/tools/run.mjs dev/scenarios/<name>.js [--size 1280x720] [--seed 1] [--swiftshader] [--headed] [--webkit] [--arg key=value ...]
+//                                                   [--gl]                the old WebGL renderer (?gl=1), for a picture to port against
 //                                                   [--screenshot NAME]   the whole page as the player sees it, HTML included
 //                                                   (the phone's touch buttons are HTML: __shot draws only the 3D and the HUD canvases)
 // (each --arg lands in the scenario as ARGS.key; numbers are numbers)   npm run scenario -- dev/scenarios/smoke.js
@@ -28,14 +29,15 @@ const ARGS = {}; args.forEach((a, i) => { if (a === '--arg') { const [k, ...v] =
 
 let H, failed = false;
 try {
-  H = await open({ w, h, seed: +opt('--seed', 1), gpu: !args.includes('--swiftshader'), headed: args.includes('--headed') });
+  H = await open({ path: args.includes('--gl') ? '/?gl=1' : '/', w, h, seed: +opt('--seed', 1), gpu: !args.includes('--swiftshader'), headed: args.includes('--headed') });
   await H.page.evaluate(async () => { await import('/dev/drive.js?h=' + Date.now()); });
   const src = fs.readFileSync(path.resolve(file), 'utf8');
+  await H.page.evaluate(() => new Promise((ok) => { const t0 = performance.now(), t = () => (!window.WGPU || WGPU.ready || performance.now() - t0 > 15000 ? ok() : (window.__realTimeout || setTimeout)(t, 50)); t(); })); // (WebGPU: its renderer started first, or nothing draws; the harness's own timers stand still)
   const out = await H.page.evaluate(`(async () => { const ARGS = ${JSON.stringify(ARGS)};\n${src}\n })()`);
   const errs = await H.page.evaluate(() => window.__errs || []);
   if (errs.length) failed = true;
   if (opt('--screenshot')) await H.page.screenshot({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'shots', path.basename(opt('--screenshot')) + '.png') });
-  const gl = await H.page.evaluate(() => { const g = R.renderer.getContext(), d = g.getExtension('WEBGL_debug_renderer_info'); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
+  const gl = await H.page.evaluate(() => { if (window.WGPU) return 'webgpu (' + WGPU.backend + ')'; const g = R.renderer.getContext(), d = g.getExtension('WEBGL_debug_renderer_info'); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
   console.log(JSON.stringify({ result: out, errs, consoleErrors: H.errs.slice(0, 10), gl }, null, 1));
 } catch (e) { failed = true; console.log(JSON.stringify({ threw: String((e && e.stack) || e), consoleErrors: H ? H.errs.slice(0, 10) : [] }, null, 1)); }
 if (H) await H.close();

@@ -175,24 +175,25 @@ const Pencil = {
   strength() { const v = Settings.get('pencil'); return clamp01((v == null ? 100 : +v) / 100); }, // (no row of its own in input.js until approved: 100 is the code's default)
   // on while the montage runs on localhost: from the push into the chosen window to the chapel doors
   wanted() { if (!DEV_HOST || typeof Prologue === 'undefined' || !Prologue.live || !Prologue.montage || !Prologue.M || this.strength() <= 0) return false; const M = Prologue.M; return !!Descent.SLOTS[M.def.id] || (M.def.id === 'windows' && !!M.f.picked); },
-  ensure() { if (this.edge || !R.composer) return; this.edge = new PencilEdgePass(); this.paper = new ShaderPass(PencilPaperShader); this.paper.uniforms.tEdge.value = this.edge.rt.texture; this.paper.uniforms.tShape.value = this.edge.rtS.texture; this.edge.enabled = this.paper.enabled = false; R.composer.insertPass(this.edge, 1); R.composer.addPass(this.paper); },
-  hang() { const rt = R.composer.renderTarget1; if (rt.depthTexture) return; const d = this.depth || (this.depth = new THREE.DepthTexture(rt.width, rt.height)); d.type = THREE.UnsignedIntType; d.format = THREE.DepthFormat; rt.depthTexture = d; rt.dispose(); }, // (the scene's depth, resolved with its colour)
-  unhang() { const rt = R.composer.renderTarget1; if (!rt.depthTexture) return; rt.depthTexture = null; rt.dispose(); if (this.depth) { this.depth.dispose(); this.depth = null; } },
+  ensure() { if (this.edge) return; if (R.gpu) { this.gpu = true; this.paper = { uniforms: WGPU.Pencil.U || WGPU.Pencil.setup(PencilPaperShader.uniforms, THREE.UniformsUtils.clone) }; this.edge = { rt: { width: 1, height: 1 }, form: false }; return; } // (on WebGPU the two passes are nodes in its post chain: js/webgpu/pencil.js)
+    if (!R.composer) return; this.edge = new PencilEdgePass(); this.paper = new ShaderPass(PencilPaperShader); this.paper.uniforms.tEdge.value = this.edge.rt.texture; this.paper.uniforms.tShape.value = this.edge.rtS.texture; this.edge.enabled = this.paper.enabled = false; R.composer.insertPass(this.edge, 1); R.composer.addPass(this.paper); },
+  hang() { if (this.gpu) return; const rt = R.composer.renderTarget1; if (rt.depthTexture) return; const d = this.depth || (this.depth = new THREE.DepthTexture(rt.width, rt.height)); d.type = THREE.UnsignedIntType; d.format = THREE.DepthFormat; rt.depthTexture = d; rt.dispose(); }, // (the scene's depth, resolved with its colour)
+  unhang() { if (this.gpu || !R.composer) return; const rt = R.composer.renderTarget1; if (!rt.depthTexture) return; rt.depthTexture = null; rt.dispose(); if (this.depth) { this.depth.dispose(); this.depth = null; } },
   // both programs compiled under the descent's white (Descent.build), not on the first frame they're needed (cinematics.md §5)
-  warm() { if (this.warmed || !R.composer) return; this.ensure(); this.warmed = true; this.hang(); const r = R.renderer, rt = R.composer.renderTarget1, was = r.getRenderTarget();
+  warm() { if (this.warmed || !R.composer || R.gpu) return; this.ensure(); this.warmed = true; this.hang(); const r = R.renderer, rt = R.composer.renderTarget1, was = r.getRenderTarget();
     try { this.edge.render(r, null, rt); this.paper.uniforms.tDiffuse.value = rt.texture; this.paper.uniforms.uP.value = 0; r.setRenderTarget(this.edge.rt); this.paper.fsQuad.render(r); } catch (e) { /* compiled on its first frame instead */ } r.setRenderTarget(was); },
   // the same two compiled while the title holds (Descent.warm, 2026-11-07), on a stand-in quad into the targets they draw into, nothing hung
   // on the title's buffers; returns the materials to wait on (KHR_parallel_shader_compile links them off the thread)
-  prewarm() { if (this.warmed || !R.composer) return []; this.ensure(); if (!this.edge) return []; const r = R.renderer, was = r.getRenderTarget(), out = [], q = this.pq || (this.pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)));
+  prewarm() { if (this.warmed || !R.composer || R.gpu) return []; this.ensure(); if (!this.edge) return []; const r = R.renderer, was = r.getRenderTarget(), out = [], q = this.pq || (this.pq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)));
     try { for (const [m, t] of [[this.edge.material, this.edge.rt], [this.paper.material, R.composer.renderTarget1]]) { q.material = m; r.setRenderTarget(t); for (const x of r.compile(q, R.camera, q)) out.push(x); } } catch (e) { /* compiled at the press instead */ } finally { r.setRenderTarget(was); } return out; },
-  on() { this.ensure(); if (!this.edge) return; this.hang(); this.edge.enabled = this.paper.enabled = true; this.live = true; },
+  on() { this.ensure(); if (!this.edge) return; this.hang(); this.edge.enabled = this.paper.enabled = true; this.live = true; if (this.gpu) WGPU.post && WGPU.pencil(true); },
   // the value plan (D, 2026-11-07; the brief: "no frame is composed: no focal light, no value plan"): one pool of light on the memory's
   // subject (its def.focus(M), else the player's own child), the frame falling off round it into hatching, crossed further out (the
   // hand's vig: the birth's darkest, the wedding's light). Klaus's lighting keys, one per shot, on a pencil sheet
   focusAt(M, out) { const d = M.def, p = d.focus ? d.focus(M) : M.me ? this._v.set(M.me.x, M.me.y + 0.5, M.me.z) : null;
     if (!p) { out.set(0.5, 0.5, 2); return; } const q = this._q.copy(p).project(R.camera); if (q.z > 1) { out.set(0.5, 0.5, 2); return; } out.set(q.x * 0.5 + 0.5, q.y * 0.5 + 0.5, d.focusR || 0.3); },
   _v: new THREE.Vector3(), _q: new THREE.Vector3(),
-  off() { if (this.edge) this.edge.enabled = this.paper.enabled = false; this.live = false; this.flood = null; this.P = 0; this.age = null; this.unhang(); const ui = document.getElementById('pro-ui'); if (ui) ui.classList.remove('paper'); },
+  off() { if (this.edge) this.edge.enabled = this.paper.enabled = false; if (this.gpu && WGPU.pencil) WGPU.pencil(false); this.live = false; this.flood = null; this.P = 0; this.age = null; this.unhang(); const ui = document.getElementById('pro-ui'); if (ui) ui.classList.remove('paper'); },
   // every frame, before the composer runs (R.render, wrapped below): where the montage is, what the hand is, and the uniforms from it
   frame() {
     if (!this.wanted()) { if (this.live) this.off(); return; } if (!this.live) { this.on(); if (!this.live) return; }
@@ -200,6 +201,7 @@ const Pencil = {
     if (!S) { P = clamp01((M.f.T - 0.25) / 1.1); age = 0; reveal = 0; } // (the push into the window: the picture whites to a blank sheet)
     else { P = 1; age = Descent.ageAt(M) ?? 0; reveal = clamp01((Descent.montageT(M) - Descent.SLOTS.birth[0]) / 4); } // (the birth draws itself in over its first four seconds)
     const h = this.handAt(age), U = this.paper.uniforms, k = this.strength(); this.age = age; this.P = P * k;
+    if (this.gpu) { const s = WGPU.Pencil.frame(R, h.form > 0.01 || h.crease > 0.01); this.edge.rt.width = s.x; this.edge.rt.height = s.y; }
     U.uP.value = k; U.uWipe.value = P; U.uReveal.value = reveal; this.focusAt(M, U.uFocus.value); { const fl = this.flood; U.uFloodA.value = fl ? fl.a : 0; if (fl) U.uFlood.value.set(fl.x, fl.y, fl.r); } U.uLit.value = FX.lit; U.uTime.value = Time.real; U.uRes.value.set(this.edge.rt.width, this.edge.rt.height);
     U.uDebug.value = navigator.webdriver && window.__pencilDebug ? 1 : 0; // (the edge texture itself, for the harness's eyes only: dev/scenarios/pencil-ages.js --arg debug=1; no setting reaches it, HQ 2026-10-25)
     this.edge.form = h.form > 0.01 || h.crease > 0.01; for (const key of ['warm', 'vig', 'width', 'warp', 'warpF', 'brk', 'wax', 'jit', 'lineK', 'crayon', 'tone', 'hatch', 'pools', 'sat', 'show', 'dissolve', 'lum', 'form', 'crease']) U['u' + key[0].toUpperCase() + key.slice(1)].value = h[key];
