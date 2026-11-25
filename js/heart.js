@@ -17,7 +17,8 @@ const Heart = {
   setup() {
     if (this.mats) return this.mats;
     const u = this.u = { uTime: { value: 0 }, uFade: { value: 1 }, uQ: { value: 1 }, uLit: Lit.u, uBlink: { value: 0 }, uCut: { value: 1 } };
-    const sphere = new THREE.ShaderMaterial({ uniforms: u, fog: false,
+    const gpu = window.WGPU && WGPU.Looks.heart(u, this); // (on WebGPU the four written natively, on the same uniforms: js/webgpu/looks.js)
+    const sphere = gpu ? gpu.sphere : new THREE.ShaderMaterial({ uniforms: u, fog: false,
       vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       // the band: white-hot through the gaps, the braces dark against it (2 m apart at any distance: averaged out once a gap is under a pixel);
       // the shell lit by the band near it and seamed in radiator panels; a trace of dull red at its rim, the infrared it lives on
@@ -31,7 +32,7 @@ const Heart = {
           vec3 c = b * gap * vec3(1.7, 1.3, .92) * hum + b * (1. - gap) * vec3(.32, .16, .07) + (spill * (.012 + .05 * min(seam, 1.)) * hum) * vec3(1., .5, .2) + rim * vec3(.035, .006, .002);
           gl_FragColor = vec4(c * max(uLit, .3 * b), 1.); }` }); // (a parry's dark leaves the band at 30%: the bare plant, what stands when the town's picture drops)
     // the housing: black, its top warmed by the band above it (what draws its silhouette against the stars)
-    const dark = new THREE.ShaderMaterial({ uniforms: u, fog: false,
+    const dark = gpu ? gpu.dark : new THREE.ShaderMaterial({ uniforms: u, fog: false,
       vertexShader: 'varying float vY; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vY = (modelMatrix * vec4(position, 1.)).y / length(modelMatrix[1].xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: `uniform float uLit; varying float vY; void main(){ gl_FragColor = vec4(vec3(.006, .006, .007) + vec3(.045, .019, .007) * exp(-(${this.Y.toFixed(1)} - vY) / 45.) * uLit, 1.); }` });
     const blink = new THREE.MeshBasicMaterial({ color: '#ff3a2a', fog: false }); blink.userData.c = new THREE.Color('#ff3a2a').multiplyScalar(2.2); // (the aviation lights: blinked in frame(), by Lit.k too)
@@ -39,7 +40,7 @@ const Heart = {
     // the projector's beam: a thin cone from the lens on the mast's top all the way up into the picture's base, so the eye joins the two
     // (HQ 2026-10-29: "so the emblem can never be read as a real black hole in the sky"); hot at the lens, a faint haze up its length,
     // soft at its edges (seen through more of it face on), brightening again where it lands
-    const beam = new THREE.ShaderMaterial({ uniforms: u, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    const beam = gpu ? gpu.beam : new THREE.ShaderMaterial({ uniforms: u, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vW; void main(){ vY = uv.y; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: `uniform float uFade; uniform float uCut; varying float vY; varying vec3 vN; varying vec3 vW;
         void main(){ float f = pow(abs(dot(normalize(vN), normalize(cameraPosition - vW))), 1.5);
@@ -49,7 +50,7 @@ const Heart = {
     // nearly edge-on, its near half across the shadow, its far half hidden behind it and lensed into the arc over the top (and a thinner
     // one under); the stars behind lensed toward an Einstein ring (quality 1); the approaching side brighter and whiter, the receding
     // side dim and red (beaming ~D³). A scan line drifts up through it every few seconds: a display, not a thing in the sky.
-    const emblem = new THREE.ShaderMaterial({ uniforms: u, fog: false, transparent: true, depthWrite: false,
+    const emblem = gpu ? gpu.emblem : new THREE.ShaderMaterial({ uniforms: u, fog: false, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: `uniform float uFade; varying vec2 vQ; void main(){ vQ = position.xy; vec4 c = modelViewMatrix * vec4(0., 0., 0., 1.);
         float s = length(modelMatrix[0].xyz); gl_Position = projectionMatrix * (c + vec4(position.xy * s, 0., 0.)); }`,

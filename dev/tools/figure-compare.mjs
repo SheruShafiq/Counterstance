@@ -13,6 +13,8 @@ const VIEWS = {
   wide: [[1.5, 2.2, 16], [0, 1, 9], [0, 10, 0.4]],
   high: [[6, 9, 24], [0, 0, 0], [0, 6, 0.4]],
   low: [[-12, 1.7, 14], [10, 2.5, -14], [-4, 8, 0.4]],
+  heart: [[0, 1.7, 10], 'heart', [0, 13, 0]],
+  heartup: [[0, 30, 10], 'heart', [0, 13, 0]],                // the same from above the roofs                 // toward the Heart on the skyline: its plant and the town's emblem over it
 };
 const only = (args.find((a) => a.startsWith('--views=')) || '').slice(8);
 const foe = args.includes('--foe'); // (--foe: a ronin beside the player, for the enemies' ink)
@@ -32,7 +34,7 @@ for (const [tag, query] of [['gl', '?gl=1'], ['gpu', '']].filter(([t]) => !which
     for (const [view, [pos, look, stand]] of views) {
       const png = await H.page.evaluate(async ([pos, look, stand]) => {
         Player.x = stand[0]; Player.z = stand[1]; Player.vx = Player.vz = 0; Player.yaw = Math.atan2(pos[0] - stand[0], pos[2] - stand[1]) + stand[2];
-        __run(0.5); __cam(pos, look); __run(0.25);
+        __run(0.5); if (look === 'heart') { const r = Heart.root, k = r.scale.x; look = [r.position.x, (Heart.Y + 60) * k, r.position.z]; } __cam(pos, look); __run(0.25);
         return window.WGPU ? await WGPU.still(R) : R.renderer.domElement.toDataURL('image/png');
       }, [pos, look, stand]);
       const f = `${SHOTS}/${name}-${view}-${tag}.png`; fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); console.log(f);

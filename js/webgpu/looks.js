@@ -90,4 +90,59 @@ export function rainMaterial() {
   });
 }
 
-export const Looks = { city: cityMaterial, flame: flameMaterial, sky: skyMaterial, rain: rainMaterial };
+export const Looks = { city: cityMaterial, flame: flameMaterial, sky: skyMaterial, rain: rainMaterial, heart: (u, H) => heartMaterials(u, H) };
+
+// the Heart (js/heart.js): the radiator sphere with its live band and its braces, the dark housing warmed from above, the projector's beam,
+// and the town's emblem over it (the black hole as a picture: the shadow, the photon ring, the lensed disc, the lensed stars, a scan line).
+// One set for the game, on the uniforms it drives (Heart.u)
+export function heartMaterials(u, H) {
+  const { Fn, If, Discard, modelViewMatrix, cameraProjectionMatrix: P, cameraPosition, positionWorld: W, normalWorld: N, positionLocal: L, modelScale, uv, asin, atan, exp, pow, fwidth, mix, max, min, clamp, smoothstep, step, sin, abs, fract, floor, dot, length, sqrt, select } = window.TSL;
+  const r = (k) => reference('value', 'float', u[k]), white = Light.whiteNode(), lit = r('uLit');
+  const sphere = new T.MeshBasicNodeMaterial({ fog: false });
+  sphere.colorNode = Fn(() => {
+    const R = H.R, lat = asin(clamp(L.y.div(R), -1, 1)).mul(R), lon = atan(L.z, L.x).mul(R);
+    const b = float(1).sub(smoothstep(1.6, 2.8, abs(lat))), s = lon.div(2), w = fwidth(s), f = abs(fract(s).sub(0.5));
+    const gap = mix(clamp(f.sub(0.225).div(max(w, 1e-4)).add(0.5), 0, 1), 0.55, clamp(w.mul(1.5).sub(0.5), 0, 1));
+    const spill = exp(abs(lat).div(-7)), pl = fwidth(lat).add(fwidth(lon)), e = pl.mul(1.5).add(0.05);
+    const seam = select(pl.greaterThan(2), float(0), float(1).sub(smoothstep(0, e, abs(fract(lat.div(7)).sub(0.5)).mul(7).sub(3.35))).add(float(1).sub(smoothstep(0, e, abs(fract(lon.div(9)).sub(0.5)).mul(9).sub(4.35)))));
+    const V = cameraPosition.sub(W).normalize(), rim = pow(float(1).sub(abs(dot(N, V))), 3), hum = sin(r('uTime').mul(2.1).add(lon.mul(0.05))).mul(0.08).add(0.92);
+    const c = vec3(1.7, 1.3, 0.92).mul(b).mul(gap).mul(hum).add(vec3(0.32, 0.16, 0.07).mul(b).mul(float(1).sub(gap))).add(vec3(1, 0.5, 0.2).mul(spill.mul(min(seam, 1).mul(0.05).add(0.012)).mul(hum))).add(vec3(0.035, 0.006, 0.002).mul(rim));
+    return c.mul(max(lit, b.mul(0.3))).mul(white); // (a parry's dark leaves the band at 30%)
+  })();
+  const dark = new T.MeshBasicNodeMaterial({ fog: false });
+  dark.colorNode = vec3(0.006, 0.006, 0.007).add(vec3(0.045, 0.019, 0.007).mul(exp(float(H.Y).sub(W.y.div(modelScale.y)).div(-45))).mul(lit)).mul(white);
+  const beam = new T.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+  { const y = uv().y, f = pow(abs(dot(N, cameraPosition.sub(W).normalize())), 1.5), b = exp(y.div(-0.025)).mul(0.5).add(0.11).add(smoothstep(0.8, 1, y).mul(0.14));
+    beam.colorNode = vec3(1, 0.66, 0.34).mul(b).mul(f).mul(r('uFade')).mul(r('uCut')).mul(white); }
+  const emblem = new T.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
+  { const Q = attribute('position', 'vec3').xy;
+    emblem.vertexNode = P.mul(modelViewMatrix.mul(vec4(0, 0, 0, 1)).add(vec4(Q.mul(modelScale.x), 0, 0)));
+    const h21 = (p0) => { const p = fract(p0.mul(vec2(123.34, 456.21))), q = p.add(dot(p, p.add(45.32))); return fract(q.x.mul(q.y)); };
+    const vn = (p) => { const i = floor(p), f0 = fract(p), f = f0.mul(f0).mul(f0.mul(-2).add(3)); return mix(mix(h21(i), h21(i.add(vec2(1, 0))), f.x), mix(h21(i.add(vec2(0, 1))), h21(i.add(vec2(1, 1))), f.x), f.y); };
+    const heat = (t) => vec3(1, smoothstep(0, 1.2, t).mul(0.55).add(0.3), smoothstep(0.6, 2, t).mul(0.8).add(0.08)).mul(t);
+    const uQ = r('uQ'), t = r('uTime');
+    const disc = (rr, a) => { const m = smoothstep(1.25, 1.42, rr).mul(float(1).sub(smoothstep(2.6, 3.9, rr))), sw = a.sub(t.mul(0.5).div(pow(rr, 1.5))), n0 = vn(vec2(rr.mul(7), sw.mul(5)));
+      const n = select(uQ.greaterThan(0.5), n0.mul(0.6).add(vn(vec2(rr.mul(19), sw.mul(13))).mul(0.4)), n0); return m.mul(pow(float(1.42).div(rr), 1.8)).mul(n.mul(0.7).add(0.55)); };
+    const q = attribute('position', 'vec3').xy.toVarying('emblemQ'), rho = length(q), edge = float(1).sub(smoothstep(3.3, 4.2, rho)), sinI = 0.085;
+    const col = Fn(() => {
+      If(edge.lessThanEqual(0), () => { Discard(); });
+      const c = vec3(0).toVar();
+      If(uQ.greaterThan(0.5).and(rho.greaterThan(1)), () => { // the lensed sky, brightened toward the Einstein ring
+        const bq = q.mul(float(1).sub(float(2.3).div(rho.mul(rho)))), g = bq.mul(9), gi = floor(g), h = h21(gi), d = length(fract(g).sub(0.5).sub(vec2(h21(gi.add(7)), h21(gi.add(3))).sub(0.5).mul(0.6)));
+        c.addAssign(vec3(0.75, 0.8, 1).mul(step(0.9, h)).mul(smoothstep(0.09, 0, d)).mul(0.55).mul(min(1.6, float(1.4).div(abs(rho.mul(rho).sub(2.3))).add(0.3)))); });
+      const a = atan(q.y, q.x), dop = float(1).sub(q.x.div(max(rho, 1)).mul(0.3)), up = smoothstep(-0.35, 0.55, q.y.div(rho)).mul(0.5).add(0.5);
+      const arc = smoothstep(1.01, 1.06, rho).mul(exp(rho.sub(1.06).mul(-2.3))).mul(up), ar = rho.sub(1.06).mul(2.2).add(1.42);
+      c.addAssign(heat(arc.mul(2.3).mul(disc(clamp(ar, 1.43, 3.8), a.negate())).div(0.9).mul(pow(dop, 3))));
+      const v = q.y.div(sinI), rd = length(vec2(q.x, v)), dd = float(1).sub(q.x.div(max(rd, 0.01)).mul(0.3).mul(sqrt(float(1.42).div(max(rd, 1.42)))));
+      const m = disc(rd, atan(v, q.x)).mul(select(v.lessThan(0).or(rho.greaterThan(1)), float(1), float(0)));
+      c.addAssign(heat(m.mul(1.5).mul(pow(dd, 3))));
+      c.addAssign(vec3(1, 0.8, 0.55).mul(exp(pow(rho.sub(1.02).div(0.012), 2).negate())).mul(0.5).mul(dop.mul(0.3).add(0.7)));
+      const scan = exp(pow(fract(t.mul(0.16)).mul(9).sub(4.5).sub(q.y).div(0.05), 2).negate()).mul(0.12).mul(step(0.002, max(c.r, 0)));
+      const fl = vn(vec2(t.mul(7), 0)).mul(0.03).add(0.97), k = edge.mul(r('uFade')).mul(r('uCut'));
+      return c.mul(fl).add(c.mul(scan)).mul(0.52).mul(k).mul(white);
+    })();
+    emblem.colorNode = col;
+    emblem.opacityNode = float(1).sub(smoothstep(0.985, 1.005, rho)).mul(clamp(float(1).sub(disc(length(vec2(q.x, q.y.div(sinI))), atan(q.y.div(sinI), q.x)).mul(select(q.y.lessThan(0).or(rho.greaterThan(1)), float(1), float(0))).mul(2)), 0, 1)).mul(edge).mul(r('uFade')).mul(r('uCut'));
+  }
+  return { sphere, dark, beam, emblem };
+}
