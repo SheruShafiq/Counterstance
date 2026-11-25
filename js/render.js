@@ -113,6 +113,7 @@ function makeInk(rim = '#efe8d8', base = '#0a0910', rimI = 1) {
 
 // ─── City: dark masses with procedural lit windows (world-space, never stretched)
 function makeCityMat(color, windows = 1, glow = '#ff8a40') {
+  if (window.WGPU) return Lit.shader(WGPU.Looks.city(color, windows, glow)); // (on WebGPU written natively: js/webgpu/looks.js)
   return Lit.shader(new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color(color) }, uWin: { value: windows }, uGlow: { value: new THREE.Color(glow) }, uTime: { value: 0 }, uMoonDir: { value: LightRig.moonDir } }]),
     fog: true,

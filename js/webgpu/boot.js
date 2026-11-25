@@ -16,6 +16,8 @@ import { Screen } from './screen.js';
 import { Fall } from './fall.js';
 import { Scars } from './scars.js';
 import { CrowdGPU } from './crowd.js';
+import { TownMaterial } from './townlook.js';
+import { Looks } from './looks.js';
 import { clubShow } from './clubshow.js';
 import { TitleGPU } from './title.js';
 
@@ -34,7 +36,7 @@ const FLIP = new T.Vector3(-1, 1, 1);
 const mirror = (o) => { if (o.matrixAutoUpdate) o.scale.x *= -1; else o.matrix.scale(FLIP); o.updateMatrixWorld(true); }; // (now: the game's scene doesn't work its matrices out at each draw)
 
 export const WGPU = {
-  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light, Effects, Screen, Fall, Scars, Title: TitleGPU, // (the title's solar system: js/webgpu/title.js)
+  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light, Effects, Screen, Fall, Scars, TownMaterial, Looks, Title: TitleGPU, // (the title's solar system: js/webgpu/title.js)
   miss(where, what) { if (!this.missing.has(where)) this.missing.set(where, what); },
 
   // the renderer for js/render.js R.init. WebGPU where the browser has it, WebGL 2 under the same node materials where it doesn't.

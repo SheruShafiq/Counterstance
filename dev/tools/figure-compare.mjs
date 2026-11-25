@@ -11,6 +11,8 @@ const VIEWS = {
   close: [[0, 1.45, 12.6], [0, 1.05, 10], [0, 10, 0.4]],
   side: [[2.6, 1.3, 10.4], [0, 1.0, 10], [0, 10, 1.6]],
   wide: [[1.5, 2.2, 16], [0, 1, 9], [0, 10, 0.4]],
+  high: [[6, 9, 24], [0, 0, 0], [0, 6, 0.4]],
+  low: [[-12, 1.7, 14], [10, 2.5, -14], [-4, 8, 0.4]],
 };
 const only = (args.find((a) => a.startsWith('--views=')) || '').slice(8);
 const foe = args.includes('--foe'); // (--foe: a ronin beside the player, for the enemies' ink)
@@ -23,7 +25,7 @@ for (const [tag, query] of [['gl', '?gl=1'], ['gpu', '']].filter(([t]) => !which
     await H.page.evaluate(async () => { await import('/dev/drive.js'); });
     await H.page.evaluate(async ([place, foe]) => {
       if (window.WGPU) await new Promise((ok) => { const t0 = performance.now(), t = () => (WGPU.ready || performance.now() - t0 > 15000 ? ok() : __realTimeout(t, 50)); t(); });
-      Campaign.start(null, place); const render = R.render; R.render = () => {}; __run(3); R.render = render;
+      if (place === 'arcade') Game.start(1); else Campaign.start(null, place); const render = R.render; R.render = () => {}; __run(3); R.render = render;
       if (foe) { const e = Enemies.spawn('ronin', 1.3, 9.4, { spawn: 'none' }); e.cooldown = 99; e.yaw = Math.PI; }
     }, [place, foe]);
     await H.page.evaluate(async () => { __run(0.25); if (window.WGPU) await WGPU.still(R); });

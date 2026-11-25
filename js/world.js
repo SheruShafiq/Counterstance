@@ -26,7 +26,7 @@ const World = {
     this.eaveMat = new THREE.MeshLambertMaterial({ color: '#281c26', side: THREE.DoubleSide });
     this.trimMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#e0703a' }), 'color');
     this.lanternMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), 'color');
-    this.flameMat = Lit.shader(new THREE.ShaderMaterial({
+    this.flameMat = window.WGPU ? Lit.shader(WGPU.Looks.flame()) : Lit.shader(new THREE.ShaderMaterial({ // (on WebGPU the looks here are written natively: js/webgpu/looks.js)
       uniforms: { uTime: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec4 c = modelMatrix * vec4(0.0,0.0,0.0,1.0); vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), 1.0); vec3 wp = c.xyz + camR * position.x * sc.x + vec3(0.0,1.0,0.0) * position.y * sc.y; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }`,
       fragmentShader: `uniform float uTime, uLit; varying vec2 vUv;
@@ -252,7 +252,7 @@ const World = {
   skyAndWeather() {
     const S = R.world; // hidden during impact frames along with everything else
     // sky dome
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), Lit.shader(new THREE.ShaderMaterial({
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), window.WGPU ? Lit.shader(WGPU.Looks.sky()) : Lit.shader(new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { uTime: { value: 0 }, uFlash: { value: 0 }, uHot: { value: 0 } },
       vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -290,7 +290,7 @@ const World = {
     for (let i = 0; i < N; i++) { const x = crand(-30, 30), y = crand(0, 30), z = crand(-30, 30); pos.set([x, y, z, x, y, z], i * 6); seed[i * 2] = 0; seed[i * 2 + 1] = 1; }
     const end = new Float32Array(N * 2); for (let i = 0; i < N; i++) { end[i * 2] = 0; end[i * 2 + 1] = 1; }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
-    this.rainMat = Lit.shader(new THREE.ShaderMaterial({
+    this.rainMat = window.WGPU ? Lit.shader(WGPU.Looks.rain()) : Lit.shader(new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 }, uCam: { value: new V3() }, uWind: { value: 0 }, uAmt: { value: 0.5 }, uFlashPos: { value: new V3() }, uFlashI: { value: 0 }, uFlashCol: { value: new THREE.Color('#fff2dc') } },
       vertexShader: `attribute float aEnd; uniform float uTime; uniform vec3 uCam; uniform float uWind, uAmt; uniform vec3 uFlashPos; uniform float uFlashI; varying float vA; varying float vL;
         void main(){ vec3 p = position; float sp = 22.0 + fract(p.x * 13.1) * 8.0;
