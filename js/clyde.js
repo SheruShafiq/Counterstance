@@ -123,6 +123,7 @@ const Gun = {
   pose(P, p, dt) {
     const G = P.gun; if (!G) return;
     if (P === Player && (P.state === 'spreeDash' || P.state === 'spreeSpin' || P.state === 'dome')) return this.specialPose(P, p, dt); // his Counters' own bodies
+    if (P === Player && P.state === 'pull') return Pull.pose(P, p, dt); // (PULL's: pull.js)
     if (P === Player && G.form === 'giga') return this.gigaPose(P, p);
     const mine = Moves.on(P); // (his own moves, moves.js: the legs turn themselves and the arms carry the gun; the old hold otherwise)
     G.kick = Math.max(0, (G.kick || 0) - dt * 7); G.kickL = Math.max(0, (G.kickL || 0) - dt * 7);
@@ -198,8 +199,8 @@ const Gun = {
 
   // what's in his hands: a Counter's gun while it lasts (the twin guns for the Spree and the Dome; and for a charge, the coming
   // Counter's), else the ladder's
-  held(G) { if (!G) return 'pistol'; const f = G.form || G.preview; return f === 'sun' ? 'cannon' : f === 'giga' ? 'giga' : f ? 'akimbo' : G.ladder || 'pistol'; }, // (the Gigaflare: no gun, his arms are it)
-  counterKey(form, L) { const k = GUN_COUNTERS[form] || 'spree'; return k === 'sun' && L >= GIGA.LEVEL ? 'giga' : k; }, // which of his Counters, the charge's level too
+  held(G) { if (!G) return 'pistol'; const f = G.form || G.preview; return f === 'sun' ? 'cannon' : f === 'giga' ? 'giga' : f === 'pull' ? G.ladder || 'pump' : f ? 'akimbo' : G.ladder || 'pistol'; }, // (PULL: his own shotgun) // (the Gigaflare: no gun, his arms are it)
+  counterKey(form, L) { const k = (typeof Pull !== 'undefined' && Pull.on() && form === 'kagura') ? 'pull' : GUN_COUNTERS[form] || 'spree'; return k === 'sun' && L >= GIGA.LEVEL ? 'giga' : k; }, // which of his Counters, the charge's level too (PULL on the Flame Dance's rung: Try options, pull.js)
   sendForm(P) { const f = this.held(P.gun); if (f !== P.gun.sent) { P.gun.sent = f; Net.send('ev', { t: 'gform', f }); } }, // a partner sees what's in his hands
 
   // ── state ──
@@ -372,6 +373,7 @@ const Gun = {
   // ── his Counters (E): the Weight picks which (Vee's four rungs onto his three), the charge makes it bigger; the gun becomes it ──
   startForm(form, level) {
     const P = Player, key = this.counterKey(form, level), C = GUN_SPECIALS[key], debt = Game.counterCost(form), L = Math.max(1, level), G = P.gun || (this.init(P), P.gun);
+    if (key === 'pull') { if (G.form) this.endForm(P, true); return Pull.start(P, form, level); } // PULL is a move, not a gun he holds for a while (pull.js)
     if (G.form) this.endForm(P, true); // (a second Counter inside the first replaces it)
     Combat.debt -= debt; Combat.stats.releases++; Game.settleGather(); P.state = 'free'; P.anim.setProc(procIdle, 0.1); // its price only (2026-10-05)
     G.form = key; G.formT = G.formMax = C.dur * (1 + 0.15 * (L - 1)); G.shots = C.shots ? C.shots + (L - 1) : Infinity; G.next = 0.25; G.chargeT = 0; G.rel = 0; G.spool = 0; G.preview = null;
@@ -622,10 +624,10 @@ const Gun = {
   // the hip), facing his crosshair, and light from the air pours into the barrels in that Counter's colours. No sword stance. ──
   gather(P, dt, form, CL) {
     const G = P.gun || (this.init(P), P.gun), key = this.counterKey(form, CL), C = GUN_SPECIALS[key];
-    if (key !== P.gatherForm) { P.gatherForm = key; G.preview = key; this.sendForm(P); FX.text(P.x, P.y + 2.6, P.z, C.name, { size: 24, color: C.color, life: 1.8, pop: 1.6 }); FX.ring(P.x, P.y + 1.1, P.z, 0.2, 5, { color: C.color, life: 0.5, thick: 0.08 }); Sound.say('gatherTier', { tier: key === 'sun' ? 6 : key === 'dome' ? 4 : 2 }); Cam.addTrauma(0.15); }
+    if (key !== P.gatherForm) { P.gatherForm = key; G.preview = key; this.sendForm(P); FX.text(P.x, P.y + 2.6, P.z, C.name, { size: 24, color: C.color, life: 1.8, pop: 1.6 }); FX.ring(P.x, P.y + 1.1, P.z, 0.2, 5, { color: C.color, life: 0.5, thick: 0.08 }); Sound.say('gatherTier', { tier: key === 'sun' ? 6 : key === 'dome' ? 4 : key === 'pull' ? 3 : 2 }); Cam.addTrauma(0.15); }
     P.yaw += wrapAngle(Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)) - P.yaw) * (1 - Math.exp(-8 * dt)); // on his crosshair
     if (key === 'giga') G.gigaK = Math.min(1, (G.gigaK || 0) + dt / 0.55); // (the barrels assembling: Heavy.render draws them)
-    const ms = key === 'sun' ? [this.muzzle(P)] : key === 'giga' ? this.gigaMuzzles(P).map((q) => q[1]) : [this.muzzle(P), this.muzzle(P, true)], g = clamp01(P.gatherT / 1.2);
+    const ms = key === 'sun' || key === 'pull' ? [this.muzzle(P)] : key === 'giga' ? this.gigaMuzzles(P).map((q) => q[1]) : [this.muzzle(P), this.muzzle(P, true)], g = clamp01(P.gatherT / 1.2);
     for (let i = 0; i < dt * (50 + CL * 25); i++) { const m = pick(ms), a = rand(0, TAU), b = rand(-0.5, 0.9), rr = rand(2, 5 + CL * 0.6), px = m[0] + Math.cos(a) * rr * Math.cos(b), py = m[1] + Math.sin(b) * rr, pz = m[2] + Math.sin(a) * rr * Math.cos(b); FX.spark(px, py, pz, (m[0] - px) * 3, (m[1] - py) * 3, (m[2] - pz) * 3, { color: pick(C.tint.list), life: 0.32, width: rand(0.015, 0.03), grav: 0, drag: 0.4, len: 0.03 }); }
     for (const m of ms) FX.glow(m[0], m[1], m[2], key === 'giga' ? 0.1 + 0.06 * g : 0.22 + 0.2 * g + CL * 0.04, C.color, 0.05); // (the Gigaflare's small: stacked a frame on a frame at level 5 they hid him and the barrels in one white ball)
     FX.keyLight(ms[0][0], ms[0][1], ms[0][2], 0.5 + CL * 0.12, C.color);
@@ -633,7 +635,8 @@ const Gun = {
   },
   gatherPose(e, out) {
     const G = e.gun, key = (G && G.preview) || (e.gunForm === 'cannon' ? 'sun' : e.gunForm === 'giga' ? 'giga' : 'spree'), k = Ease.outCubic(clamp01((e.gatherT || 0) / 0.3)), t = e.time, L = e.gatherLevel || 0;
-    lerpPose(A.STANCE, key === 'giga' ? A.C_GATHER_GIGA : key === 'sun' ? A.C_GATHER_SUN : A.C_GATHER_TWIN, k, out);
+    lerpPose(A.STANCE, key === 'giga' ? A.C_GATHER_GIGA : key === 'sun' ? A.C_GATHER_SUN : key === 'pull' ? A.PULL_GATHER : A.C_GATHER_TWIN, k, out);
+    if (key === 'pull') { const o = { rR: out.rR, aR: out.aR, yR: out.yR, bY: out.bY, bP: out.bP }; Moves.onGun(o, 0.26, 0.03); out.rL = lerp(out.rL, o.rL, k); out.aL = lerp(out.aL, o.aL, k); out.yL = lerp(out.yL, o.yL, k); } // (PULL's: both hands on the gun)
     out.hy -= Math.min(0.1, L * 0.025) * k; out.hy += Math.sin(t * 2.2) * 0.01 * k; out.lean += Math.sin(t * 2.2) * d2r(1) * k; // it breathes, and sinks as it grows
     const tr = (0.003 + L * 0.003) * k; out.bP += Math.sin(t * 61) * tr; out.lP += Math.sin(t * 53) * tr; // the guns tremble with what's pouring in
     return out;
@@ -1225,7 +1228,7 @@ defineHero('clyde', {
     if (ent.ribbons && ent.ribbons.hair) ent.ribbons.hair.mesh.visible = !eyes && ent.visible !== false && (!f || f.ribbonOn('hair'));
   },
   onKill: (P, e) => Flourish.start(P, 'spin'), // a kill: the gun spun round his hand (the heavy's own onKill does it too)
-  counter: (form, level) => Gun.startForm(form, level), // his Counters: the Spree, the Dome, the Sun Gun; you play them
+  counter: (form, level) => Gun.startForm(form, level), // his Counters: the Spree, PULL (pull.js), the Dome, the Sun Gun; you play them
   hud: (ctx, W, H, s, proj) => Gun.hud(ctx, W, H, s, proj),
   aim: (ctx, W, H, s) => Gun.crosshair(ctx, W, H, s), // (drawn when the rest of the HUD is hidden: hud.js)
   // the ladder follows the streak: a rung a parry; a hit takes off the Weight it cost you (combat.js)
@@ -1237,5 +1240,5 @@ defineHero('clyde', {
   states: { spreeDash: (P, dt) => Gun.spreeDash(P, dt), spreeSpin: (P, dt) => Gun.spreeSpin(P, dt), dome: (P, dt) => Gun.domeMove(P, dt) }, // his Counters' own
   gather: (P, dt, form, CL) => Gun.gather(P, dt, form, CL), // his charge: no sword stance
   gatherPose: (e, out) => Gun.gatherPose(e, out),
-  gatherTint: (form) => GUN_SPECIALS[GUN_COUNTERS[form] || 'spree'].tint,
+  gatherTint: (form) => GUN_SPECIALS[Gun.counterKey(form, 0)].tint,
 });

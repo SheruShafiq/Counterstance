@@ -1,0 +1,230 @@
+{
+ "pull_hook": [
+  {
+   "f": "pull_hook_0.mp3",
+   "rms": 0.1304,
+   "on": 0.004,
+   "dur": 0.704
+  },
+  {
+   "f": "pull_hook_1.mp3",
+   "rms": 0.1272,
+   "on": 0.004,
+   "dur": 0.704
+  },
+  {
+   "f": "pull_hook_2.mp3",
+   "rms": 0.1041,
+   "on": 0.004,
+   "dur": 0.704
+  }
+ ],
+ "pull_bite": [
+  {
+   "f": "pull_bite_0.mp3",
+   "rms": 0.1388,
+   "on": 0.004,
+   "dur": 0.451
+  },
+  {
+   "f": "pull_bite_1.mp3",
+   "rms": 0.1097,
+   "on": 0.004,
+   "dur": 0.597
+  },
+  {
+   "f": "pull_bite_2.mp3",
+   "rms": 0.1012,
+   "on": 0.004,
+   "dur": 0.604
+  }
+ ],
+ "pull_reel": [
+  {
+   "f": "pull_reel_0.mp3",
+   "rms": 0.0542,
+   "on": 0.02,
+   "dur": 0.72
+  },
+  {
+   "f": "pull_reel_1.mp3",
+   "rms": 0.1459,
+   "on": 0.0,
+   "dur": 0.7
+  },
+  {
+   "f": "pull_reel_2.mp3",
+   "rms": 0.1128,
+   "on": 0.0,
+   "dur": 0.7
+  }
+ ],
+ "pull_swing": [
+  {
+   "f": "pull_swing_0.mp3",
+   "rms": 0.1274,
+   "on": 0.03,
+   "dur": 0.428
+  },
+  {
+   "f": "pull_swing_1.mp3",
+   "rms": 0.1185,
+   "on": 0.03,
+   "dur": 0.413
+  },
+  {
+   "f": "pull_swing_2.mp3",
+   "rms": 0.1519,
+   "on": 0.0107,
+   "dur": 0.411
+  }
+ ],
+ "pull_crack": [
+  {
+   "f": "pull_crack_0.mp3",
+   "rms": 0.0659,
+   "on": 0.003,
+   "dur": 0.323
+  },
+  {
+   "f": "pull_crack_1.mp3",
+   "rms": 0.0489,
+   "on": 0.003,
+   "dur": 0.276
+  },
+  {
+   "f": "pull_crack_2.mp3",
+   "rms": 0.0537,
+   "on": 0.003,
+   "dur": 0.309
+  }
+ ],
+ "pull_flip": [
+  {
+   "f": "pull_flip_0.mp3",
+   "rms": 0.1498,
+   "on": 0.0003,
+   "dur": 0.6
+  },
+  {
+   "f": "pull_flip_1.mp3",
+   "rms": 0.1758,
+   "on": 0.0,
+   "dur": 0.6
+  },
+  {
+   "f": "pull_flip_2.mp3",
+   "rms": 0.1859,
+   "on": 0.0115,
+   "dur": 0.611
+  }
+ ],
+ "pull_rack": [
+  {
+   "f": "pull_rack_0.mp3",
+   "rms": 0.0651,
+   "on": 0.003,
+   "dur": 0.403
+  },
+  {
+   "f": "pull_rack_1.mp3",
+   "rms": 0.0696,
+   "on": 0.003,
+   "dur": 0.403
+  },
+  {
+   "f": "pull_rack_2.mp3",
+   "rms": 0.0658,
+   "on": 0.003,
+   "dur": 0.385
+  }
+ ],
+ "pull_slow": [
+  {
+   "f": "pull_slow_0.mp3",
+   "rms": 0.2002,
+   "on": 0.0,
+   "dur": 1.3
+  },
+  {
+   "f": "pull_slow_2.mp3",
+   "rms": 0.0994,
+   "on": 0.03,
+   "dur": 1.271
+  }
+ ],
+ "pull_shot": [
+  {
+   "f": "pull_shot_0.mp3",
+   "rms": 0.0961,
+   "on": 0.0,
+   "dur": 1.8
+  },
+  {
+   "f": "pull_shot_1.mp3",
+   "rms": 0.0758,
+   "on": 0.0,
+   "dur": 1.8
+  },
+  {
+   "f": "pull_shot_2.mp3",
+   "rms": 0.1014,
+   "on": 0.0,
+   "dur": 1.8
+  }
+ ],
+ "pull_shell": [
+  {
+   "f": "pull_shell_0.mp3",
+   "rms": 0.0619,
+   "on": 0.003,
+   "dur": 0.703
+  },
+  {
+   "f": "pull_shell_1.mp3",
+   "rms": 0.0573,
+   "on": 0.003,
+   "dur": 0.703
+  },
+  {
+   "f": "pull_shell_2.mp3",
+   "rms": 0.0507,
+   "on": 0.0009,
+   "dur": 0.701
+  }
+ ],
+ "pull_back": [
+  {
+   "f": "pull_back_0.mp3",
+   "rms": 0.1164,
+   "on": 0.02,
+   "dur": 0.664
+  },
+  {
+   "f": "pull_back_1.mp3",
+   "rms": 0.1626,
+   "on": 0.02,
+   "dur": 0.323
+  }
+ ],
+ "pull_airhit": [
+  {
+   "f": "pull_airhit_0.mp3",
+   "rms": 0.0797,
+   "on": 0.003,
+   "dur": 0.603
+  },
+  {
+   "f": "pull_airhit_1.mp3",
+   "rms": 0.0757,
+   "on": 0.003,
+   "dur": 0.542
+  },
+  {
+   "f": "pull_airhit_2.mp3",
+   "rms": 0.0865,
+   "on": 0.0,
+   "dur": 0.549
+  }
+ ]
+}

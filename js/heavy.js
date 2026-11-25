@@ -743,7 +743,7 @@ const Heavy = {
 
   // ── his body: the gun's hold, the gun swung the way a blast went, a prop held over his head, the gun's kick leaning him back ──
   pose(P, p, dt) {
-    Gun.pose(P, p, dt); const H = P.heavy; if (!H) return;
+    Gun.pose(P, p, dt); const H = P.heavy; if (!H || P.state === 'pull') return; // (PULL's body is its own, kick and all: pull.js)
     if (P.anim.clip === A.hPointBlank) p.bP = wrapAngle(p.bP); // (the spin is a full turn: what's handed back is the same angle, never unwound)
     // a blast (or the hook): the gun arm out the way it fires, the barrel along it; swung round while it loads (the press), held after,
     // kicked by the recoil; the free hand off the gun and out for balance; the chest turned for one behind him

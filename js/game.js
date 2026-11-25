@@ -362,6 +362,9 @@ const Game = {
     let steps = 0;
     while (this.acc >= STEP - 1e-9 && steps < 8 && !Time.held) { this.acc -= STEP; steps++; this.simulate(STEP); }
     if (this.acc < 1e-9) this.acc = 0;
+    // bullet time: the world slowed, the hero on real time (Time.heroOwn, a lease a move renews while it wants it: Clyde's PULL, pull.js).
+    // His steps are the same steps, only counted on the real clock, so he moves and aims at his own pace while everything else hangs
+    if (Time.ownClock && !this.release && this.state !== 'paused' && Time.hitstop <= 1e-6 && !Time.held) { this.hacc = (this.hacc || 0) + dtReal; let n = 0; while (this.hacc >= STEP - 1e-9 && n++ < 8) { this.hacc -= STEP; Player.update(STEP); } if (this.hacc < 1e-9) this.hacc = 0; } else this.hacc = 0;
     Perf.steps = steps;
     if (frozen) { FX.update(dtReal * (this.release.fxRate ?? 0.25)); World.update(dtReal * 0.2, World.storm); Enemies.updateCorpses(dtReal); }
     FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
@@ -383,7 +386,7 @@ const Game = {
     Time.game += dt;
     this.waveT += dt;
     World.update(dt, World.storm);
-    if (!this.release && this.state !== 'paused' && !(Time.coop && Time.hitstop > 1e-6)) Player.update(dt); // paused in co-op: the hero waits, the world goes on; a co-op hit-stop holds only you
+    if (!this.release && this.state !== 'paused' && !(Time.coop && Time.hitstop > 1e-6) && !Time.ownClock) Player.update(dt); // paused in co-op: the hero waits, the world goes on; a co-op hit-stop holds only you
     Enemies.update(dt); Cycle.frame(dt); // (the cycle: the partner's bike followed, a rider kept on the seat, a leg's end; cycle.js)
     Threats.update(dt); Breakables.update(dt);
     FX.update(dt);

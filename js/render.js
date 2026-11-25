@@ -610,7 +610,7 @@ const Cam = {
     const duelD = HL && this.duelK > 0.01 ? clamp((Math.hypot(HL.x - P.x, HL.z - P.z) / 2 + 1.5) / (Math.tan(R.camera.fov * Math.PI / 360) * R.camera.aspect), 3.2, 9) : 0; // (a duel: the two of you and 1.5 m each side, across the frame)
     { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : duelD ? lerp(this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1), duelD, this.duelK) : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) * (P.state === 'ride' ? 0.8 : 1) * (typeof Touch !== 'undefined' && Touch.isUp ? 1.15 : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : this.swapT > 0 ? 8 : 3, dt); } // a fast body gets the space round it
     // the Star's blade of light: the view widens and rises with it (the whole camera moves up; it never tilts)
-    const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura' || Game.release.form === 'thunder'))) ? P.starCam : null;
+    const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura' || Game.release.form === 'thunder')) || P.state === 'pull') ? P.starCam : null; // (Clyde's PULL: the view up with the one he put up, pull.js)
     this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);
     const cam = R.camera;
     this.fovBase = Settings.get('fov');

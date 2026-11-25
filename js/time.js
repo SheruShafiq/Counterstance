@@ -17,6 +17,10 @@ const Time = {
   // pause, slowed with their slow motion
   host: null,
   held: false, // the parry's teach (parryteach.js): solo, the world stopped before the press, until the press
+  // bullet time's other half: seconds left (real) of the hero running on the real clock while the world is slowed (game.js tick). A lease:
+  // a move renews it while it wants it (Clyde's PULL), so one cut short (he's hit, the hero changed) can't leave him on his own clock
+  heroOwn: 0,
+  get ownClock() { return this.heroOwn > 0 && !this.coop && !this.host; },
   get scale() { if (this.held) return 0; const h = this.host; if (h) return h.G.state === 'paused' || (h.G.release && !h.T.coop) ? 0 : h.T.scale; if (this.coop) return 1; return this.hitstop > 1e-6 ? 0 : this.slow * this.ambient; },
   // cap: the most this stop may be after Settings → Hit-stop scales it (rule 2: a parry's never passes 55 ms, whatever the slider says; at
   // 1.5 a heavy parry had stood 82 ms, found 2026-10-13). Only a parry is capped: a kill or a landing holds longer (Q139, settled 2026-10-19, FB-1014)
@@ -41,6 +45,7 @@ const Time = {
       this.slow = lerp(this.slowFrom, 1, Ease.inOutSine(clamp01(this.slowT / this.slowRecover)));
     }
     this.ambient = damp(this.ambient, this.ambientTarget, 8, dtReal);
+    if (this.heroOwn > 0) this.heroOwn = Math.max(0, this.heroOwn - dtReal);
   },
-  reset() { this.held = false; this.hitstop = 0; this.slow = 1; this.slowHold = 0; this.ambient = 1; this.ambientTarget = 1; },
+  reset() { this.heroOwn = 0; this.held = false; this.hitstop = 0; this.slow = 1; this.slowHold = 0; this.ambient = 1; this.ambientTarget = 1; },
 };
