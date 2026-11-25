@@ -147,7 +147,7 @@ const Impact = {
     const base = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry();
     base.rotateX(0); g.index = base.index; g.setAttribute('position', base.getAttribute('position'));
     const hard = this.CAP + 8, A = (n) => new THREE.InstancedBufferAttribute(new Float32Array(hard * n), n).setUsage(THREE.DynamicDrawUsage);
-    const at = { iPos: A(3), iA: A(4), iB: A(4), iC: A(4), iN: A(4), iK: A(4) }; for (const k in at) g.setAttribute(k, at[k]);
+    const at = { iPos: A(3), iA: A(4), iB: A(4), iC: A(4), iN: A(4), iK: A(4), iM: A(4) }; for (const k in at) g.setAttribute(k, at[k]); // (iM: what it broke, WebGPU's)
     g.instanceCount = 0;
     // (on WebGPU, js/webgpu/scars.js: the same quads as a change to the surface under them, whatever it is, and the heat as its own light)
     if (R.gpu && window.WGPU && WGPU.Scars) { this.sys = { mesh: WGPU.Scars.build(g, R.fxGroup), g, at, hard, gpu: true }; return; }
@@ -270,7 +270,8 @@ const Impact = {
     for (const q of this.list) if (q.S === S && (S0 === 0 || S0 === 4) && q.t < 0.3 && !q.F === !F && (!F || (q.F.nx === F.nx && q.F.nz === F.nz)) && Math.hypot(q.x - x, F ? q.y - gy : 0, q.z - z) < Math.max(q.L, q.W)) { if (L > q.L || (S0 === 0 && W > q.W)) { q.x = x; q.z = z; q.y = F ? gy : gy + 0.02; } q.W = Math.max(q.W, W); q.L = Math.max(q.L, L); q.ext = Math.max(q.ext, (blood ? [W * 3.4, 0, 0, 0, L * 1.9 + W] : [W * 2.6, 0, 0, 0, L * 2.4 + W])[S0] + 0.05); q.depth = Math.max(q.depth, depth); q.hot0 = blood ? 0 : Math.max(q.hot0, clamp01(0.35 + 0.12 * Math.sqrt(E))); q.t = Math.min(q.t, 0.05); this.dirty = true; return; }
     const cr = (S0 === 0 || S0 === 4) && ang % 1 > 0.02 ? (ang % 1) * 10 : 1; // (a fissure's reach, in ang's fraction: Impact.wall's o.crack)
     const ext = Math.max((blood ? [W * 3.4, L + W * 4, L + W * 4, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W) + W * 2, L * 1.9 + W] : [W * 2.6, L + W * 1.6, L + W * 1.6, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W), L * 2.4 + W])[S0], blood || !(S0 === 0 || S0 === 4) ? 0 : (S0 ? L : W) * (0.85 + (S0 ? 0.55 : 1.3) * 1.3 * cr)) + 0.05; // (blood: room for the drops thrown past it; a bowl: its ejecta)
-    const q = { S, blood, x, y: F ? gy : gy + 0.02, z, dx, dz, W, L, ang, depth, seed, ext, F, t: 0, hot0: blood ? 0 : clamp01(0.35 + 0.12 * Math.sqrt(E)), cool: Math.min(3.5, 1.6 + 0.2 * Math.sqrt(E)), fade: -1 };
+    const k = blood ? [0, 0] : this.kindAt(x, gy, z, F);
+    const q = { S, blood, x, y: F ? gy : gy + 0.02, z, dx, dz, W, L, ang, depth, seed, ext, F, kind: k[0], painted: k[1], vr: (seed * 0.6180339) % 1, t: 0, hot0: blood ? 0 : clamp01(0.35 + 0.12 * Math.sqrt(E)), cool: Math.min(3.5, 1.6 + 0.2 * Math.sqrt(E)), fade: -1 };
     // the fight keeps its scars; past the cap the oldest fade out over a second and a half (a hard cap behind it drops one at once)
     if (this.list.length >= this.CAP) { const old = this.list.find((m) => m.fade < 0); if (old) old.fade = 0; }
     if (this.list.length >= this.sys.hard) this.list.shift();
@@ -314,12 +315,23 @@ const Impact = {
       if (heat > 0 || grow < 1 || q.fade >= 0) live = true; if (q.blood && dry < 1) drying = true;
       at.iPos.setXYZ(n, q.x, q.y, q.z); at.iA.setXYZW(n, q.dx, q.dz, q.S, q.seed); at.iB.setXYZW(n, q.W * grow, q.L * (q.S === 4 || q.S === 0 ? grow : Math.min(1, grow * 1.5)), q.ang, q.depth);
       at.iC.setXYZW(n, q.blood ? dry : heat, q.fade >= 0 ? 1 - q.fade / 1.5 : 1, q.ext, q.hot0);
+      at.iM.setXYZW(n, q.kind || 0, q.vr || 0, q.painted || 0, 0);
       if (q.F) { at.iN.setXYZW(n, q.F.ty, q.F.nx, 0, q.F.nz); at.iK.setXYZW(n, q.F.k[0], q.F.k[1], q.F.k[2], q.F.k[3]); } else { at.iN.setXYZW(n, 0, 0, 1, 0); at.iK.setXYZW(n, -1e5, 1e5, -1e5, 1e5); }
       n++;
     }
     if (drying && (this.dryT = (this.dryT || 0) + dt) > 0.5) { this.dryT = 0; live = true; } // (blood drying: written twice a second, not every frame)
     if (!live && !this.dirty) return; // (the cold marks wrote nothing new: no upload)
     this.dirty = live; g.instanceCount = n; for (const k in at) upAttr(at[k], n);
+  },
+  // what a mark lies on, for how it breaks (WebGPU's scars): [kind, painted]: 0 concrete, 1 a composite floor plate, 2 a painted structure,
+  // 3 steel (painted 1: a container, a reel, a copper panel). The town piece under it (a wall's: its face's box), by its palette key
+  KIND: { plate: [1, 0], pave: [1, 0], yellow: [2, 1], teal: [2, 1], hazard: [2, 1], bands: [2, 1], paint: [2, 1], metal: [3, 0], copper: [3, 1], reel: [3, 1], cont_blue: [3, 1], cont_orange: [3, 1], cont_green: [3, 1], cont_white: [3, 1] },
+  kindAt(x, y, z, F) {
+    if (typeof TownStructure === 'undefined' || !TownStructure.nodes.length) return [0, 0];
+    let n = null;
+    if (F && F.own && F.own[0]) { const b = F.own[0]; n = b.town || (b.cellOf && b.cellOf.dest && b.cellOf.dest.town) || null; }
+    else { const cell = TownStructure.grid.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)); if (cell) for (const m of cell) { const b = m.b; if (m.solid && !b.off && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && Math.abs(b.y1 - y) < 0.15) { n = m; break; } } }
+    return (n && this.KIND[n.mat]) || [0, 0];
   },
   clear() { this.list.length = 0; this.dirty = false; if (this.sys) this.sys.g.instanceCount = 0; },
   clearWalls() { const n = this.list.length; this.list = this.list.filter((q) => !q.F); if (this.list.length !== n) this.dirty = true; },
