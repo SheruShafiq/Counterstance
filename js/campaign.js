@@ -72,7 +72,7 @@ const Campaign = {
   },
   // in the exit's doorway, not a radius round it (the world-look lane, FB-1172: every exit a lit doorway 4.6 m wide at def.exit, facing
   // back to the start): with the way on walked through (FB-1170), you're in it only once you step into the frame, never as a fight runs past
-  nearExit(p = Player) { const e = this.def.exit, dz = p.z - e[1]; return p.state !== 'dead' && Math.abs(p.x - e[0]) < 2.3 && dz > -2 && dz < 0.8 && p.y >= World.floorY - 0.1 && p.y < 8; },
+  nearExit(p = Player) { const e = this.def.exit, s = Math.sign(e[1] - this.def.start[1]) || -1, dz = (p.z - e[1]) * s; return p.state !== 'dead' && Math.abs(p.x - e[0]) < 2.3 && dz > -0.8 && dz < 6 && p.y >= World.floorY - 0.1 && p.y < 8; }, // (s: the way the exit faces, from the place's start: Chapel Square's gate is south, the rest north; 6 m deep, so a run through an open gate is a quarter second in it)
   action() {
     if (this.awaitingHost && !Net.connected) return '';
     if (!this.explore && this.place === 'club') { if (this.stage === 0 && Math.hypot(Player.x, Player.z + 21) < 7 && Player.y < 2) return 'Wait'; if (this.stage < 4) return ''; }
@@ -80,8 +80,8 @@ const Campaign = {
     if (this.seamOn()) return ''; // (through a connector the way on is walked, never offered)
     return this.nearExit() ? `Go to ${TOMBAUGH.find((d) => d.id === this.def.next).name}` : '';
   },
-  use() {
-    if (Game.mode !== 'campaign' || Game.state !== 'play' || Player.state === 'dead' || !this.action()) return;
+  use(walked) { // (walked: the passage began in the doorway; you have walked on through it while it faded, and still go)
+    if (Game.mode !== 'campaign' || Game.state !== 'play' || Player.state === 'dead' || !(this.action() || walked && Math.hypot(Player.x - this.def.exit[0], Player.z - this.def.exit[1]) < 10)) return;
     if (Net.guest_) { Net.send('ev', { t: 'campaignUse' }); return; }
     if (!this.explore && this.place === 'club' && this.stage === 0) { this.clock = Math.max(this.clock, 87420); this.stage = 2; this.wave(2); this.checkpoint = { ...this.data() }; this.save(); this.sync(true); return; }
     this.travel();
@@ -100,7 +100,7 @@ const Campaign = {
   // pull, not a wall). The host moves you both (use/travel, as a press did); the guest fades with it and comes up on the host's arrival.
   passage(dt) {
     const P = Player, coop = Net.connected && Partner.here, live = Game.state === 'play' && P.state !== 'dead' && !this.awaitingHost;
-    if (this.passT > 0) { this.passT -= dt; this.fade(1 - this.passT / 0.35); if (this.passT <= 0) { this.passT = 0; this.exitT = 0; this.fadeT = Net.guest_ ? 3 : 0.6; if (!Net.guest_ && this.serial === this.passFrom) this.use(); } return; }
+    if (this.passT > 0) { this.passT -= dt; this.fade(1 - this.passT / 0.35); if (this.passT <= 0) { this.passT = 0; this.exitT = 0; this.fadeT = Net.guest_ ? 3 : 0.6; if (!Net.guest_ && this.serial === this.passFrom) this.use(true); } return; }
     if (this.fadeT > 0) { if (this.serial !== this.passFrom) this.fadeT = Math.min(this.fadeT, 0.6); this.fadeT = Math.max(0, this.fadeT - Math.min(dt, 0.05)); this.fade(Math.min(1, this.fadeT / 0.6)); } // (clamped: a fade that ran below zero read as still fading, and the next place's exit never opened)
     // (a place left through a connector: its way on is walked, after the fade that brought you here has lifted)
     if (this.seamOn()) { this.waitText = ''; this.seamPass(); return; }
