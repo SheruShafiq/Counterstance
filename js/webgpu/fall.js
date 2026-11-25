@@ -118,7 +118,9 @@ export const Fall = {
       points: WAY, T, hMin: 35, ahead: 1.4, smooth: 0.5, look: [look[0], lookY, look[1]], endFov: () => base - 6,
       height: (p) => p.y - groundAt(p.x, p.z),
       // the pace against the height: easing out of the title's still, a little quicker into the dome, braking to a stop at the windows
-      rate: (t) => (0.35 + 0.65 * sstep(0, 2.6, t)) * (1 + 0.35 * sstep(T - 6.5, T - 4.2, t)) * (1 - sstep(T - 2.2, T, t)) ** 1.2,
+      // (the drop spread over the first seven seconds, a long glide down through the haze: ramped in 2.6 s, 28 km to 9 km went by in a
+      // second and a half, "one second I'm in Pluto's stratosphere and next I'm above Tombaugh", the user, 2026-11-23)
+      rate: (t) => (0.22 + 0.78 * sstep(0.5, 7.5, t)) * (1 + 0.35 * sstep(T - 6.5, T - 4.2, t)) * (1 - sstep(T - 2.2, T, t)) ** 1.2,
       // what the shot is about, beat by beat (each eased in and out over a second or so)
       aims: ({ times: t }) => [
         { at: [G.x, G.cy, G.z], w: (x) => 0.6 * (1 - sstep(t[2] - 1.6, t[2] - 0.7, x)) }, // the gate, until we're in its ring
@@ -265,7 +267,7 @@ export const Fall = {
   // each frame of the street after the fall: the world kept hidden (a place streamed in meanwhile too), the exposure the fall's
   keepHidden(M) {
     const D = M.f && M.f.dv; if (!D || !D.fall || D.restored) return; Light.ev = REGION.ev;
-    if (D.ended && !D.air) { D.air = true; D.fogColor = World.fogColor.clone(); World.fogColor.setRGB(3.4, 2.3, 1.5); World.fogDensity = World.fogDensityTarget = 0.0045; } // (the street's air: 70 kPa under the glass, steam and dust in it, a warm haze down the street) R.scene.environment = null; Light.probeDue = false; Light.probeAgain = 0;
+    if (D.ended && !D.air) { D.air = true; D.fogColor = World.fogColor.clone(); World.fogColor.setRGB(2.5, 2.55, 2.8); /* (neutral, faintly cool: warm, it tinted the whole street gold) */ World.fogDensity = World.fogDensityTarget = 0.0045; } // (the street's air: 70 kPa under the glass, steam and dust in it, a warm haze down the street) R.scene.environment = null; Light.probeDue = false; Light.probeAgain = 0;
     for (const g of [R.scene, R.world]) if (g) for (const o of g.children) if (o.visible && o !== R.world && o !== R.actors && !D.holds(o)) { o.visible = false; if (!D.hidden.has(o)) { D.hide.push(o); D.hidden.add(o); } } // (every frame: a thing that shows itself again, the fight's effects' group, was drawn through the fall, its shaders compiled for the fall's lights, the dive's 3 s stall, 2026-11-23)
   },
   // the windows' memory over (under its fade): the world back as it was

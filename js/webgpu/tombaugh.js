@@ -59,8 +59,7 @@ export const Tombaugh = {
   // ── the town's outskirts (the user, 2026-11-23: "the planet surroundings around the dome could use some love"). What a town of
   // generations out here makes of the ground round it, each thing for its reason: the dome's foot a foundation ring, an anchor at every
   // meridian of its net; beacons on masts for the landers; the tank farm by the lock (the air and water are made from the plain's ices,
-  // kept as liquids in spheres); the power station out on the uplands, away from the houses (the Sun gives 1/900 of Earth's light here:
-  // fission), its radiators in rows, dull red with the heat they shed; the antenna farm; the crawler sheds and their containers by the
+  // kept as liquids in spheres); the air plant out on the uplands (the dome's air distilled from the plain's ices; the town's power is the Heart's reactor), its radiators in rows, dull red with the work's heat; the antenna farm; the crawler sheds and their containers by the
   // lock; pipelines on trestles and a power line on pylons into the town. The pads graded and the tracks worn between: js/webgpu/pluto.js ──
   outskirts({ std, put, L, U }) {
     const THREE = window.THREE, TSL = window.TSL, T = Plan.TOWN, S = REGION.sites, V3 = THREE.Vector3, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -89,8 +88,8 @@ export const Tombaugh = {
       const [lx, lz] = REGION.lockN, dx = lx - cx, dz = lz - cz, len = Math.hypot(dx, dz), a = Math.atan2(dz, dx), tr = [];
       for (let s2 = 140; s2 < len - 40; s2 += 25) tr.push([dx * s2 / len, 3, dz * s2 / len, -a, 1.2, 6, 4]);
       inst(g, box, steel, tr); inst(g, cyl, white, [[dx * ((len + 100) / 2) / len, 6.6, dz * ((len + 100) / 2) / len, -a, 1.3, len - 180, 1.3, 0, Math.PI / 2]]); }
-    // the power station: the reactor's containment and its halls; three rows of radiators, glowing the dull red of what they shed; the
-    // line into the town on pylons
+    // the air plant: the dome's air distilled from the plain's ices (nitrogen, with oxygen split from water ice); its halls and the tall
+    // column; three rows of radiators shedding the work's heat, dull red; its power from the Heart's reactor, on pylons out from the town
     { const [cx, cz] = S.power, g = site(cx, cz), U2 = TSL, rad = std('#3a2c28', 0.6, 0.5);
       rad.emissiveNode = U2.vec3(1, 0.2, 0.06).mul(U2.smoothstep(0, 1, U2.positionGeometry.y.add(0.5)).mul(0.6).add(0.4)).mul(WHITE * 0.22); // (hotter at the top, where the coolant comes in)
       inst(g, new THREE.CylinderGeometry(24, 24, 40, 40), white, [[-120, 20, -40]]); inst(g, new THREE.SphereGeometry(24, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2), white, [[-120, 40, -40]]);
@@ -124,16 +123,18 @@ export const Tombaugh = {
   districts({ std, put, L, keep }) {
     const THREE = window.THREE, { blocks, wins } = Plan.districts(), list = blocks.filter(([x, z]) => !keep(x, z));
     // (in a few tones, each its own draw: composites and foams, dark, a few rust-red)
-    const tones = ['#26272b', '#36322d', '#2d3035', '#3d2a22'], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    const tones = ['#2c3644', '#3d3a2c', '#2b4440', '#5c2c2a'] /* (slate blue, olive, teal, a red: painted, not one brown) */, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     tones.forEach((tone, ti) => {
       // (matte: a far backdrop of composites and foams; a standard material's sheen in the low Sun turned them into white boxes)
-      const mat = new THREE.MeshLambertNodeMaterial({ color: tone, fog: false, emissive: new THREE.Color('#ffb070'), emissiveIntensity: 0.1 });
+      const mat = new THREE.MeshLambertNodeMaterial({ color: tone, fog: false, emissive: new THREE.Color('#d8dcef'), emissiveIntensity: 0.08 });
       const mine = list.filter((b, i) => (ti === 3 ? (i * 7) % 10 === 0 : (i * 7) % 10 !== 0 && i % 3 === ti)), mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, mine.length);
       mine.forEach(([x, z, w, d, h, ry], i) => mesh.setMatrixAt(i, m4.compose(new THREE.Vector3(x, h / 2, z), q.setFromEuler(e.set(0, ry, 0)), new THREE.Vector3(w, h, d))));
       mesh.frustumCulled = false; put(mesh, 0, 0, 0);
     });
     const rnd = lcg(3), warm = [1, 0.72, 0.42];
-    for (const [x, y, z] of wins) if (!keep(x, z)) L(x, y, z, 1.3, rnd() < 0.85 ? warm : [0.82, 0.9, 1], 40 + 50 * rnd());
+    // (the windows: warm and cool rooms, and now and then a grow lamp's magenta or a screen's blue-green: a town's own mix, not all gold)
+    const HUES = [warm, warm, warm, [0.82, 0.9, 1], [0.82, 0.9, 1], [1, 0.35, 0.8], [0.35, 0.9, 0.85], [0.5, 0.7, 1]];
+    for (const [x, y, z] of wins) if (!keep(x, z)) L(x, y, z, 1.3, HUES[Math.floor(rnd() * HUES.length)], 40 + 50 * rnd());
     for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); for (let r = 200; r < 1250; r += 28) for (const o of [-13, 13]) { const x = c * r - sn * o, z = sn * r + c * o; if (!keep(x, z)) L(x, 7, z, 1.4, [1, 0.82, 0.6], 160); } }
     for (const R0 of [600, 1250]) for (let i = 0, n = Math.round((Math.PI * 2 * R0) / 26); i < n; i++) { const a = (i / n) * Math.PI * 2; for (const o of [-14, 14]) L(Math.cos(a) * (R0 + o), 7, Math.sin(a) * (R0 + o), 1.4, [1, 0.82, 0.6], 160); }
   },

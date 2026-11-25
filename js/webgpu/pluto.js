@@ -106,12 +106,12 @@ export function terrain(TSL) {
   const H = Fn(([p, lod]) => {
     const e = p.x.sub(shore(p.y)), base = smoothstep(0, 4000, e).mul(PLAIN), k = float(1).sub(flat(p)), pm = smoothstep(3500, 5000, e);
     const bl = float(0).toVar(), cl = vec4(0).toVar(), hl = float(0).toVar(), cr = float(0).toVar(), f = (big, small) => smoothstep(big, small, lod);
-    If(e.greaterThan(-400).and(e.lessThan(6800)), () => { const b0 = blocks(p).mul(smoothstep(-400, 700, e).mul(smoothstep(6800, 3800, e))).mul(f(3200, 1300)); bl.assign(b0.add(ridge(p.div(340)).sub(0.5).mul(b0.min(60)).mul(f(800, 250))).add(vn(p.div(90)).sub(0.5).mul(b0.min(16)).mul(f(220, 70)))); }); // (broken, not cut: crags at two scales)
-    If(pm.greaterThan(0.001), () => { cl.assign(cells(p)); hl.assign(hills(p).mul(f(1800, 600))); });
-    If(e.lessThan(1500), () => { cr.assign(craters(p, float(900)).mul(f(1300, 450)).add(craters(p, float(260)).mul(f(420, 130)))); });
-    const up = vn(p.div(900)).sub(0.5).mul(28).mul(f(1500, 500)).add(vn(p.div(260)).sub(0.5).mul(9).mul(f(450, 150))).add(cr).mul(float(1).sub(pm));
+    If(e.greaterThan(-400).and(e.lessThan(6800)), () => { const b0 = blocks(p).mul(smoothstep(-400, 700, e).mul(smoothstep(6800, 3800, e))).mul(f(14000, 7000)); bl.assign(b0.add(ridge(p.div(340)).sub(0.5).mul(b0.min(60)).mul(f(800, 250))).add(vn(p.div(90)).sub(0.5).mul(b0.min(16)).mul(f(220, 70)))); }); // (broken, not cut: crags at two scales)
+    If(pm.greaterThan(0.001), () => { cl.assign(cells(p)); hl.assign(hills(p).mul(f(9000, 4500))); });
+    If(e.lessThan(1500), () => { cr.assign(craters(p, float(900)).mul(f(6000, 3000)).add(craters(p, float(260)).mul(f(420, 130)))); });
+    const up = vn(p.div(900)).sub(0.5).mul(28).mul(f(6000, 3000)).add(vn(p.div(260)).sub(0.5).mul(9).mul(f(450, 150))).add(cr).mul(float(1).sub(pm));
     const pits = smoothstep(0.62, 0.8, vn(p.div(130))).mul(smoothstep(0.6, 0.8, vn(p.div(4000)))).mul(float(1).sub(cl.y)).mul(-7).mul(f(260, 80));
-    const cellH = cl.x.sub(cl.y.mul(cl.w).mul(f(1100, 350)));
+    const cellH = cl.x.sub(cl.y.mul(cl.w).mul(f(5000, 2500))); // (the landforms you can see faded only where they are a few pixels across: faded nearer, the shore's white blocks rose out of the ground as the camera came, the user, 2026-11-23)
     return vec4(base.add(k.mul(up.add(bl).add(pm.mul(cellH.add(hl).add(pits))))), cl.y.mul(pm), bl.mul(k), cl.z);
   }).setLayout(L('plH', 'vec4', [['p', 'vec2'], ['lod', 'float']]));
   // what casts the long shadows: the slope, the blocks, the hills

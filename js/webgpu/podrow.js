@@ -69,7 +69,8 @@ export const PodRow = {
         const pid = T.vec2(T.floor(u.div(2.2)), T.floor(pg.y.sub(3.2).div(3.25))), ph = T.fract(T.sin(T.dot(pid, T.vec2(12.9898, 78.233))).mul(43758.5453)), ph2 = T.fract(ph.mul(97.31)); // (each panel its own casting)
         return { tone: ph.mul(0.24).add(0.88), fresh: T.step(0.93, ph2).mul(side), joint: T.max(T.float(1).sub(T.smoothstep(0, 0.014, ly).mul(T.smoothstep(1, 0.986, ly))), T.float(1).sub(T.smoothstep(0, 0.012, lu).mul(T.smoothstep(1, 0.988, lu)))).mul(side),
           streak: T.smoothstep(0.5, 0.85, T.mx_noise_float(T.vec3(u.mul(1.9), pg.y.mul(0.09), 7.3)).mul(0.5).add(0.5)).mul(T.smoothstep(0.75, 0.2, ly)).mul(side) }; };
-      const C = pattern(); m.colorNode = m.colorNode.mul(T.float(1).sub(C.joint.mul(0.5))).mul(T.float(1).sub(C.streak.mul(0.32).mul(T.float(1).sub(C.fresh.mul(0.7))))).mul(C.tone.mul(T.float(1).sub(C.fresh)).add(C.fresh.mul(1.22)));
+      const chipAt = () => T.smoothstep(0.8, 0.83, T.mx_noise_float(T.vec3(pg.x.mul(9), pg.y.mul(9), pg.z.mul(9))).mul(0.5).add(0.5)).mul(T.smoothstep(0.9, 0.6, T.abs(N.y))); // (the paint knocked off: the cast under it)
+      const C = pattern(); m.colorNode = T.mix(m.colorNode, T.vec3(0.3, 0.13, 0.08), chipAt()).mul(T.float(1).sub(C.joint.mul(0.5))).mul(T.float(1).sub(C.streak.mul(0.32).mul(T.float(1).sub(C.fresh.mul(0.7))))).mul(C.tone.mul(T.float(1).sub(C.fresh)).add(C.fresh.mul(1.22)));
       const B = pattern(), h = B.joint.mul(-0.018).add(B.streak.mul(-0.002)), pv = T.positionView, nv = T.normalView, dpx = T.dFdx(pv), dpy = T.dFdy(pv), r1 = T.cross(dpy, nv), r2 = T.cross(nv, dpx), det = T.dot(dpx, r1), g = T.sign(det).mul(T.dFdx(h).mul(r1).add(T.dFdy(h).mul(r2)));
       m.normalNode = T.normalize(T.abs(det).mul(nv).sub(g)); memo.set(key, probed(m)); return m; };
     const add = (o, x, y, z, rx = 0, ry = 0, rz = 0, shadow = true) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); if (shadow) { o.castShadow = true; o.receiveShadow = true; } G.add(o); return o; };
@@ -77,7 +78,10 @@ export const PodRow = {
     const carbon = surf('metal', '#1d1c1f', 0.55, 0.3), steel = surf('metal', '#3a3c40', 0.45, 0.7);
     const lag = (() => { const m = Surface.make('metal', '#b9bfc2', 0.5, 0.35), r = fract(positionGeometry.y.div(1.2)); m.colorNode = m.colorNode.mul(smoothstep(0, 0.04, r).mul(smoothstep(1, 0.96, r)).mul(0.35).add(0.65)); return m; })(); // (the main's silver lagging, its wraps' seams)
     const lit = (hex, nits) => { const key = 'lit' + hex + nits; if (memo.has(key)) return memo.get(key); const m = new THREE.MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide }); m.colorNode = vec3(...new THREE.Color(hex).toArray()).mul(nits); memo.set(key, m); return m; }; // (a surface giving off light, nits)
-    const TONES = ['#8a4229', '#7a3b26', '#6e3220', '#93502f', '#d9cbb0'], walls = TONES.map(() => merger()), rnd = lcg(9), r3 = lcg(77); // (r3: the facade kit's own choices, so the houses' layout from rnd stays as it was)
+    // (the houses painted, each its family's colour: cast walls are cheap and the town makes its own pigments, so people paint them, the way
+    // poor towns everywhere do; the cast's own red-brown shows where the paint is knocked off. Unpainted, the whole street was one brown,
+    // "why is everything brown yellow ish ... the city devoid of colors and fun", the user, 2026-11-23)
+    const TONES = ['#2f7f86', '#c9733c', '#d6b04a', '#7fae8e', '#d0665c', '#5f86c4', '#a585bf', '#3f9a7a', '#e6dcc6'], CREAM = 8, walls = TONES.map(() => merger()), rnd = lcg(9), r3 = lcg(77); // (r3: the facade kit's own choices, so the houses' layout from rnd stays as it was)
     const airLights = []; // (the lamps the street's air shows, each in its halo: js/webgpu/air.js; only lights with a bulb to see)
     const L = { railing: [], pipe: [], hopper: [], unit: [], fan: [], beam: [], brace: [], shop: [[], [], []], counter: [], stair: [], frame: [], sill: [], ring: [], amber: [], grow: [], dark: [], round: [], gallery: [], rail: [], leg: [], stall: [], sign: [[], [], []], tank: [], stack: [], branch: [], drop: [] }, lamps = [];
 
@@ -115,7 +119,7 @@ export const PodRow = {
 
     // ── the houses along both sides: on legs, storeys stepping back from the street, galleries, panels lit from the rooms ──
     const house = (side, zc, w, front0, detail) => {
-      const n = 3 + Math.floor(rnd() * (detail ? 3 : 2.5)), depth0 = 11 + rnd() * 4, tone = Math.floor(rnd() * 4), legX = [front0 + 0.3, front0 + depth0 * 0.5, front0 + depth0 - 0.3];
+      const n = 3 + Math.floor(rnd() * (detail ? 3 : 2.5)), depth0 = 11 + rnd() * 4, tone = Math.floor(rnd() * 8), legX = [front0 + 0.3, front0 + depth0 * 0.5, front0 + depth0 - 0.3];
       for (const lx of legX) for (const dz of [-w / 2 + 0.4, w / 2 - 0.4]) L.leg.push([side * lx, 1.6, zc + dz, 0, 0, 0, 1, 1, 1]);
       // what carries it: a ring beam along its underside's edges (and, where no shop opens under it, its street-side legs braced: below)
       L.beam.push([side * (front0 + 0.2), 3.02, zc, 0, 0, 0, 0.4, 0.36, w], [side * (front0 + depth0 - 0.2), 3.02, zc, 0, 0, 0, 0.4, 0.36, w]);
@@ -123,7 +127,7 @@ export const PodRow = {
       let front = front0;
       for (let i = 0; i < n; i++) {
         const y0 = 3.2 + i * 3.25, step = i >= 2 ? 0.8 + rnd() * 1.6 : 0; front += step; const depth = depth0 - (front - front0) * 0.6, top = i === n - 1;
-        walls[top && rnd() < 0.55 ? 4 : (tone + (i % 2)) % 4].add(rbox(THREE, depth, 3.15, w, 0.45), side * (front + depth / 2), y0 + 1.6, zc);
+        walls[top && rnd() < 0.55 ? CREAM : tone].add(rbox(THREE, depth, 3.15, w, 0.45), side * (front + depth / 2), y0 + 1.6, zc);
         if (!detail) { if (rnd() < 0.6) L.amber.push([side * (front - 0.03), y0 + 1.7, zc, 0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0, w * (0.4 + rnd() * 0.3), 1.0, 1]); continue; }
         // the street face: a lantern band, a grow window or dark glass; now and then a round window
         // (a window to each room: lit amber, a grow lamp's magenta, or dark; now and then a round one)
@@ -152,7 +156,8 @@ export const PodRow = {
         else { const b = Math.atan2(2.6, w - 0.8), len = Math.hypot(2.6, w - 0.8); L.brace.push([side * 17.3, 1.6, zc, b, 0, 0, 0.08, 0.1, len], [side * 17.3, 1.6, zc, -b, 0, 0, 0.08, 0.1, len]); } // (no shop: its street-side legs braced across, as it stands on ice that creeps)
         // the house's pipe off the main, overhead across the lane, and down into it (none over the head of the street, where the camera lands)
         if ((zc > 46 || zc < -46) && rnd() < 0.6) { const y = 7.2 + rnd() * 1.6; if (zc > 46 && zc < 95) { /* (none over the camera's way down into the street either: one filled the frame at 15.3 s) */ } else { L.branch.push([side * 9.2, y, zc, 0, 0, Math.PI / 2, 1, 15.6, 1]); L.drop.push([side * 1.4, (y + 3.3) / 2, zc, 0, 0, 0, 1, y - 3.3, 1]); } }
-        if (zc > -30 && zc < 150) { if (rnd() < 0.55) lamps.push([side * 14.5, 4.2, zc, 0xffb070, 70]); } else if (r3() < 0.55) lamps.push([side * 14.5, 4.2, zc, 0xffb070, 70]); // (the houses' own light on the lane, the whole street's length)
+        const lc = Math.round(zc) % 3 ? 0xffb070 : 0xd6e2ff; // (each house's own lamp: some warm, some a cool LED)
+        if (zc > -30 && zc < 150) { if (rnd() < 0.55) lamps.push([side * 14.5, 4.2, zc, lc, 70]); } else if (r3() < 0.55) lamps.push([side * 14.5, 4.2, zc, lc, 70]); // (the houses' own light on the lane, the whole street's length)
         void n;
       }
       for (const f0 of [34, 53]) for (let z = 330; z > -175;) { const w = 7 + rnd() * 5, zc = z - w / 2; z -= w + 0.6; house(side, zc, w, f0 + rnd() * 3, false); } // (the rows behind, out to where the districts begin)
@@ -202,11 +207,11 @@ export const PodRow = {
       for (const z of Z) { const rr = z > 0 ? rnd : r3; // (the new ones up the street draw from their own sequence: the rest stays as it was)
         const P = (x) => 15.5 - (x / 17) ** 2 * 9, N = 14;
         for (let i = 0; i < N; i++) { const x0 = -17 + (34 * i) / N, x1 = -17 + (34 * (i + 1)) / N, y0 = P(x0), y1 = P(x1), len = Math.hypot(x1 - x0, y1 - y0); seg.push([(x0 + x1) / 2, (y0 + y1) / 2, z, 0, 0, Math.atan2(y1 - y0, x1 - x0), len + 0.05, 0.35, 0.35]); }
-        for (const x of [-9, 0, 9]) bulbs.push([x, P(x) - 0.45, z, 0, 0, 0, 1, 1, 1]);
-        const l = new THREE.PointLight(0xffc890, 320, 34, 2); l.position.set(0, P(0) - 0.8, z); G.add(l); if (z < 60 && z > -80) airLights.push(l);
+        for (let x = -14; x <= 14; x += 2) bulbs.push([x, P(x) - 0.45, z, 0, 0, 0, 0.7, 0.7, 0.7]); // (a string of coloured bulbs along each arch)
+        const l = new THREE.PointLight(0xfff0e2, 320, 34, 2); l.position.set(0, P(0) - 0.8, z); G.add(l); if (z < 60 && z > -80) airLights.push(l);
         if (z > 60 || z < -70) for (let i = 0; i < 9; i++) { const x = -8 + i * 2 + rr() * 0.6, sag = 0.6 * Math.sin(((x + 9) / 18) * Math.PI); wash[i % 3].push([x, P(8.6) - 0.3 - sag - 0.4, z + 0.05, 0, 0, (rr() - 0.5) * 0.1, 0.7 + rr() * 0.5, 0.8 + rr() * 0.4, 1]); }
       }
-      put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, seg, true)); put(instances(THREE, new THREE.SphereGeometry(0.28, 12, 8), lit('#ffd2a0', 240), bulbs));
+      put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, seg, true)); { const COL = ['#ff5a4a', '#ffcf4a', '#52d68e', '#4aa8ff', '#ff62d2', '#fff2e0'], by = COL.map(() => []); bulbs.forEach((b, i) => by[i % COL.length].push(b)); COL.forEach((c, k) => put(instances(THREE, new THREE.SphereGeometry(0.28, 12, 8), lit(c, 160), by[k]))); }
       ['#5aa8b8', '#d9cbb0', '#c0446e'].forEach((c, k) => put(instances(THREE, plane, new THREE.MeshLambertNodeMaterial({ color: c, side: THREE.DoubleSide }), wash[k]))); }
 
     // ── the two homes: neighbours across the street from each other, his mother's on the left on its first floor, hers on the right on its
@@ -216,9 +221,9 @@ export const PodRow = {
     this.moms = [];
     const HOMES = [{ s: -1, zc: 2, w: 8, fi: 0, fam: 'clyde' }, { s: 1, zc: -7, w: 8, fi: 1, fam: 'vee' }];
     f.stage = { pos: [0.6, 5.0, 24], look: [-2.0, 6.2, -6], win: [] }; // (eye level with the windows, over the crossing: both inside the frame)
-    for (const [x, z] of [[-6, 4], [7, 16], [-9, 32]]) { const l = new THREE.PointLight(0xffc890, 650, 40, 2); l.position.set(x, 6.5, z); G.add(l); airLights.push(l); if (z < 20) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.002; l.shadow.camera.near = 0.3; l.shadow.camera.far = 30; } add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#ffd2a0', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z, 0, 0, 0, false); } // (the crossing's own lamps, ~15 lux under each, a real street's; the two by the windows throw the houses' shadows across the crossing. The pole casts none: its lamp is inside it, and it shadowed its own pool)
+    for (const [x, z] of [[-6, 4], [7, 16], [-9, 32]]) { const l = new THREE.PointLight(0xe8eeff, 650, 40, 2); l.position.set(x, 6.5, z); /* (LED, cool white: the town makes its own lamps) */ G.add(l); airLights.push(l); if (z < 20) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.002; l.shadow.camera.near = 0.3; l.shadow.camera.far = 30; } add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#eef2ff', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z, 0, 0, 0, false); } // (the crossing's own lamps, ~15 lux under each, a real street's; the two by the windows throw the houses' shadows across the crossing. The pole casts none: its lamp is inside it, and it shadowed its own pool)
     for (const { s, zc, w, fi, fam } of HOMES) {
-      const tone = s < 0 ? '#7a3b26' : '#8a4229', wall = castWall(tone), m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
+      const tone = s < 0 ? '#2b6f7a' : '#c95f48', wall = castWall(tone) /* (his family's teal, hers a coral) */, m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
       const at = (a, y, b) => [s * (17 + a), y, zc + b], ry = s < 0 ? Math.PI / 2 : -Math.PI / 2; // (a: in from the street face, b: along the street)
       for (let i = 0; i < n; i++) if (i !== fi) { const yy = 3.2 + i * 3.25, st = i >= 2 ? (i - 1) * 0.9 : 0; m.add(rbox(THREE, depth - st, 3.15, w, 0.45), s * (17 + st + (depth - st) / 2), yy + 1.6, zc); }
       G.add(m.mesh(THREE, wall));
