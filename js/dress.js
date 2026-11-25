@@ -2255,16 +2255,17 @@ class HeroFigure extends Figure {
     // and down his back (a band: update, p.k 'band'; xsec's angle: 0 his right, π/2 his front, π his left), the buckle on the shoulder's front
     const mClip = this.mClip = T('#3b3e46', { gloss: 2.4, rimK: 1.4 });
     P.push({ k: 'band', l: loft(49, 8, wrap), n: 48, w: 0.05, off: 0.016, v: (th) => 0.655 - 0.415 * Math.cos(th), buckle: mesh(new THREE.BoxGeometry(0.055, 0.04, 0.008), mClip), buckleTh: Math.PI - 0.55 });
-    // the cut down the leg (u 0 the hip, 0.5 the knee): full from the seat, widest over the knee, then gathered into the cuff
-    const cut = (u) => u < 0.1 ? lerp(0.106, 0.14, sstep(-0.04, 0.1, u)) : u < 0.5 ? lerp(0.14, 0.168, sstep(0.1, 0.48, u)) : lerp(0.168, 0.07, sstep(0.52, 0.6, u));
+    // the cut down the leg (u 0 the hip, 0.5 the knee): full from the seat, widest above the knee, then gathered into the cuff just under it,
+    // as the Meshy model's: the shin's steel shows from the knee down (to mid-shin, it hid half the greave)
+    const cut = (u) => u < 0.1 ? lerp(0.106, 0.14, sstep(-0.04, 0.1, u)) : u < 0.44 ? lerp(0.14, 0.168, sstep(0.1, 0.4, u)) : lerp(0.168, 0.075, sstep(0.44, 0.52, u));
     const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde), plate = this.plateMat(T), joint = T('#3a3d45', { gloss: 0.9, rimK: 1.2, keep: 0.16 });
     for (const side of ['R', 'L']) {
       const lr = LR['leg' + side], outA = side === 'R' ? Math.PI / 2 : -Math.PI / 2;
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(26, 34, cloth), u0: -0.04, u1: 0.6, wide: true, caps: 'clyde', outA,
-        cloth: { w: (u) => sstep(0.1, 0.3, u) * (1 - sstep(0.46, 0.57, u)), grav: 1, shape: 0.06, hold: 0.45, air: 6, flap: 1.6, max: 0.07, bend: 0.4, bendU: 0.3, damp: 0.04 },
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(26, 34, cloth), u0: -0.04, u1: 0.53, wide: true, caps: 'clyde', outA,
+        cloth: { w: (u) => sstep(0.1, 0.3, u) * (1 - sstep(0.4, 0.5, u)), grav: 1, shape: 0.06, hold: 0.45, air: 6, flap: 1.6, max: 0.07, bend: 0.4, bendU: 0.3, damp: 0.04 },
         // (pleats from the waist down, the seat full behind)
-        r: (u, th) => cut(u) * (0.62 + 0.38 * sstep(-0.04, 0.07, u)) * (1 + 0.035 * Math.abs(Math.sin(th * 4 + 0.3)) * sstep(0.04, 0.3, u) * (1 - sstep(0.5, 0.58, u)) + 0.3 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.32, u))) });
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(8, 24, wrap), u0: 0.562, u1: 0.622, r: (u, th) => lr(u, th) + 0.02 + 0.004 * Math.abs(Math.sin(th * 6)) }); // the cuff, bunched
+        r: (u, th) => cut(u) * (0.62 + 0.38 * sstep(-0.04, 0.07, u)) * (1 + 0.035 * Math.abs(Math.sin(th * 4 + 0.3)) * sstep(0.04, 0.3, u) * (1 - sstep(0.44, 0.52, u)) + 0.3 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.32, u))) });
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(8, 24, wrap), u0: 0.5, u1: 0.55, r: (u, th) => lr(u, th) + 0.02 + 0.004 * Math.abs(Math.sin(th * 6)) }); // the cuff, bunched
       this.steelLeg(steel, side, lr, plate, joint);
     }
     for (const side of ['R', 'L']) { // the forearm wraps and their knotted ends, as in A
