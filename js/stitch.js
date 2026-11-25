@@ -67,7 +67,7 @@ class Stitch {
     for (let i = 0; i < n; i++) { const w = this.w[i], k = i * 3; if (w <= 0) continue; const gl = Math.hypot(acc[k], acc[k + 1], acc[k + 2]) || 1, t = w * w;
       const x = acc[k] / gl + (na[k] - acc[k] / gl) * t, y = acc[k + 1] / gl + (na[k + 1] - acc[k + 1] / gl) * t, z = acc[k + 2] / gl + (na[k + 2] - acc[k + 2] / gl) * t, l = Math.hypot(x, y, z) || 1;
       na[k] = x / l; na[k + 1] = y / l; na[k + 2] = z / l; }
-    P.clearUpdateRanges(); P.addUpdateRange(0, this.n * 3); P.needsUpdate = true; N.clearUpdateRanges(); N.addUpdateRange(0, this.n * 3); N.needsUpdate = true;
+    P.addUpdateRange(0, this.n * 3); P.needsUpdate = true; // (added to, not cleared: the hair's sway sends its own stretch too; the renderer clears them once sent) N.clearUpdateRanges(); N.addUpdateRange(0, this.n * 3); N.needsUpdate = true;
   }
 }
 

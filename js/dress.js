@@ -2044,7 +2044,7 @@ class HeroFigure extends Figure {
     m.uniforms.uSw0 = { value: new THREE.Vector3() }; m.uniforms.uSw1 = { value: new THREE.Vector3() };
     const at = 'vec4 wp = modelMatrix * vec4(position, 1.0);', fa = 'float lo = uBandLo + uBandSide * (1.0 - moon) * 0.45;', fb = '(uBandHi - uBandLo)', fs = 'if (uSheen > 0.0) {';
     if (m.vertexShader.includes(at) && m.fragmentShader.includes(fa) && m.fragmentShader.includes(fb) && m.fragmentShader.includes(fs)) {
-      m.vertexShader = 'attribute vec3 aW; uniform vec3 uSw0; uniform vec3 uSw1; varying float vSt;\n' + m.vertexShader.replace(at, 'vec3 swp = position + uSw0 * pow(aW.x, 1.4) + uSw1 * pow(aW.y, 1.4); vec4 wp = modelMatrix * vec4(swp, 1.0); vSt = smoothstep(0.45, 1.0, aW.z);'); // (the suit's look only near the seam: over the whole sewn band, the hollow under his hair took the suit's wide rim and lit as a strip)
+      m.vertexShader = 'attribute vec3 aW; uniform vec3 uSw0; uniform vec3 uSw1; varying float vSt;\n' + m.vertexShader.replace(at, 'vec4 wp = modelMatrix * vec4(position, 1.0); vSt = smoothstep(0.45, 1.0, aW.z);'); // (the suit's look only near the seam: over the whole sewn band, the hollow under his hair took the suit's wide rim and lit as a strip)
       // (by the sewn weight: the head's band and sheen at 0, the suit's at 1, where it has become the neck)
       m.fragmentShader = 'varying float vSt; uniform float uBandLo2, uBandHi2, uBandSide2, uSheen2, uRimI2;\n' + m.fragmentShader
         .replace(fa, 'float bLo = mix(uBandLo, uBandLo2, vSt), bHi = mix(uBandHi, uBandHi2, vSt), bSide = mix(uBandSide, uBandSide2, vSt), shK = mix(uSheen, uSheen2, vSt); float lo = bLo + bSide * (1.0 - moon) * 0.45;')
@@ -2071,6 +2071,14 @@ class HeroFigure extends Figure {
         o.addScaledVector(v, h); const l = o.length(); if (l > c.max) { o.multiplyScalar(c.max / l); v.multiplyScalar(0.5); } }
       _dv.copy(st.o).applyQuaternion(iq); (k ? U.uSw1 : U.uSw0).value.set(_dv.x / (hS[0] * s), _dv.y / (hS[1] * s), _dv.z / (hS[2] * s));
     }
+    // (the hair moved in the positions themselves, not the WebGL shader: under WebGPU, the game's renderer by default, the shader's sway
+    // never ran and his topknot stood still. Only the hair's vertices, past the sewn block, and only their stretch of the buffer is sent)
+    const g = m.geometry, P = g.attributes.position, W = g.attributes.aW; if (!W) return;
+    if (!this.swayIx) { const n0 = g.userData.nStitch || 0, ix = [], w0 = [], w1 = []; for (let i = n0; i < P.count; i++) { const a = W.getX(i), b = W.getY(i); if (a > 0.004 || b > 0.004) { ix.push(i); w0.push(Math.pow(a, 1.4)); w1.push(Math.pow(b, 1.4)); } }
+      this.swayIx = Uint32Array.from(ix); this.swayW0 = Float32Array.from(w0); this.swayW1 = Float32Array.from(w1); this.swayP0 = Float32Array.from(ix.flatMap((i) => [P.getX(i), P.getY(i), P.getZ(i)])); this.swayLo = ix.length ? ix[0] : 0; this.swayHi = ix.length ? ix[ix.length - 1] + 1 : 0; }
+    const a = U.uSw0.value, b = U.uSw1.value, pa = P.array, I = this.swayIx, w0 = this.swayW0, w1 = this.swayW1, p0 = this.swayP0;
+    for (let j = 0; j < I.length; j++) { const k = I[j] * 3, q = j * 3, x = w0[j], y = w1[j]; pa[k] = p0[q] + a.x * x + b.x * y; pa[k + 1] = p0[q + 1] + a.y * x + b.y * y; pa[k + 2] = p0[q + 2] + a.z * x + b.z * y; }
+    if (I.length) { P.addUpdateRange(this.swayLo * 3, (this.swayHi - this.swayLo) * 3); P.needsUpdate = true; }
   }
 
   // ── The suit (GDD 16.1, 2026-10-06): a full black latex-like bodysuit, the body under it shaped as a body is. Step 1 of 3: the bodies
