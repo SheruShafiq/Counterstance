@@ -913,7 +913,8 @@ const CastFar = {
   },
   // the silhouette's ink: near-black, and the person's rim where its surface turns away from the eye (a cheap fresnel, a third as bright)
   material(fig) {
-    const u = fig.castMat.uniforms, m = Lit.shader(new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide,
+    const u = fig.castMat.uniforms; if (window.WGPU) return Lit.shader(WGPU.Looks.farInk('#08070c', u.uRim.value, (u.uRimI ? u.uRimI.value : 1) * 0.35)); // (on WebGPU written natively: js/webgpu/looks.js)
+    const m = Lit.shader(new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide,
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uBase: { value: new THREE.Color('#08070c') }, uRim: { value: u.uRim.value.clone() }, uRimI: { value: (u.uRimI ? u.uRimI.value : 1) * 0.35 }, uLit: { value: 1 } }]),
       vertexShader: '#include <common>\n#include <fog_pars_vertex>\nattribute vec3 p1;\nattribute float aW;\nvarying vec3 vN;\nvarying vec3 vV;\nvoid main() { vec4 w = modelMatrix * instanceMatrix * vec4(mix(position, p1, aW), 1.0); vN = mat3(modelMatrix * instanceMatrix) * normal; vV = cameraPosition - w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
       fragmentShader: '#include <common>\n#include <fog_pars_fragment>\nuniform vec3 uBase;\nuniform vec3 uRim;\nuniform float uRimI;\nuniform float uLit;\nvarying vec3 vN;\nvarying vec3 vV;\nvoid main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); gl_FragColor = vec4((uBase + uRim * f * uRimI) * uLit, 1.0);\n#include <fog_fragment>\n}' }));

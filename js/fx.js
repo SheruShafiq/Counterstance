@@ -70,7 +70,8 @@ function makeQuadSystem(cap, blending) {
   const at = { iPos: A(3), iDir: A(3), iSize: A(2), iCol: A(4), iMisc: A(3) };
   for (const k in at) g.setAttribute(k, at[k]);
   g.instanceCount = 0;
-  const m = new THREE.ShaderMaterial({
+  // (on WebGPU these quads are drawn by js/webgpu/fx.js, redrawn new at the user's word: here they keep their buffers and draw nothing)
+  const m = window.WGPU ? new THREE.MeshBasicMaterial({ visible: false }) : new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog), vertexShader: QuadShader.vertexShader, fragmentShader: QuadShader.fragmentShader,
     transparent: true, depthWrite: false, blending, fog: true, side: THREE.DoubleSide,
   });

@@ -1451,7 +1451,7 @@ void main(){ vec3 ro = cameraPosition, rd = vW - ro; float tF = length(rd); rd /
   build(G) {
     if (!this.list.length) return;
     const make = (k, geo) => { const L = this.list.filter((v) => v.k === k); if (!L.length) return;
-      const mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: this.VERT, fragmentShader: this.FRAG(!k), side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+      const mat = window.WGPU ? WGPU.Looks.haze(this.u, !k) : new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: this.VERT, fragmentShader: this.FRAG(!k), side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); // (on WebGPU written natively: js/webgpu/looks.js)
       const m = new THREE.InstancedMesh(geo, mat, L.length), hc = new Float32Array(L.length * 3), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), c = new THREE.Color();
       L.forEach((v, i) => { c.set(v.color); // (strength per kind: a cone's light is its lamp's; a sign's haze is its letters', fainter)
         const s = k ? .26 : 2.6; hc[i * 3] = c.r * s; hc[i * 3 + 1] = c.g * s; hc[i * 3 + 2] = c.b * s;

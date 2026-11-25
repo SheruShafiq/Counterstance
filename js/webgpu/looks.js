@@ -90,7 +90,7 @@ export function rainMaterial() {
   });
 }
 
-export const Looks = { city: cityMaterial, flame: flameMaterial, sky: skyMaterial, rain: rainMaterial, heart: (u, H) => heartMaterials(u, H) };
+export const Looks = { city: cityMaterial, flame: flameMaterial, sky: skyMaterial, rain: rainMaterial, heart: (u, H) => heartMaterials(u, H), farInk: (b, r, i) => farInkMaterial(b, r, i), haze: (u, cone) => hazeMaterial(u, cone), eyes: (...a) => manpuMaterial(...a) };
 
 // the Heart (js/heart.js): the radiator sphere with its live band and its braces, the dark housing warmed from above, the projector's beam,
 // and the town's emblem over it (the black hole as a picture: the shadow, the photon ring, the lensed disc, the lensed stars, a scan line).
@@ -145,4 +145,91 @@ export function heartMaterials(u, H) {
     emblem.opacityNode = float(1).sub(smoothstep(0.985, 1.005, rho)).mul(clamp(float(1).sub(disc(length(vec2(q.x, q.y.div(sinI))), atan(q.y.div(sinI), q.x)).mul(select(q.y.lessThan(0).or(rho.greaterThan(1)), float(1), float(0))).mul(2)), 0, 1)).mul(edge).mul(r('uFade')).mul(r('uCut'));
   }
   return { sphere, dark, beam, emblem };
+}
+
+// the far crowd's ink (js/cast.js CastFar): each far body a pose between two (p1, by its own weight aW) before its instance's place,
+// near-black with the person's rim where its surface turns from the eye, a third as bright
+export function farInkMaterial(base, rim, rimI) {
+  const { mix, pow, abs, dot, positionLocal, normalWorld, cameraPosition, positionWorld } = window.TSL;
+  const U = { uBase: { value: new T.Color(base) }, uRim: { value: new T.Color().copy(rim) }, uRimI: { value: rimI }, uLit: { value: 1 } };
+  const m = new (class extends T.MeshBasicNodeMaterial { setupPosition(builder) { positionLocal.assign(mix(positionLocal, attribute('p1', 'vec3'), attribute('aW', 'float'))); return super.setupPosition(builder); } })({ fog: true, side: T.DoubleSide });
+  m.uniforms = U; m.isOldLook = true;
+  const setup = m.setup.bind(m); m.setup = (b) => { if (!m.colorNode) { const f = pow(float(1).sub(abs(dot(normalWorld, cameraPosition.sub(positionWorld).normalize()))), 3);
+    m.colorNode = u(U, 'uBase', 'color').add(u(U, 'uRim', 'color').mul(f).mul(u(U, 'uRimI', 'float'))).mul(u(U, 'uLit', 'float')).mul(Light.whiteNode()); } return setup(b); };
+  return m;
+}
+
+// the town's light in the air (js/town.js TownHaze): a lamp's cone from its head to the ground, a sign's haze round it, each an instance
+// drawn on its back faces and marched inside, jittered per pixel; its colour per instance (hc), its strength the setting's (uK)
+export function hazeMaterial(u0, cone) {
+  const { Fn, If, Discard, Loop, varying, instanceIndex, buffer, inverse, cameraPosition, positionWorld, screenCoordinate, max, min, sqrt, dot, length, fract, sin, pow, exp, int } = window.TSL;
+  return make(T.MeshBasicNodeMaterial, u0, { side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }, (m, obj) => {
+    if (!obj || !obj.isInstancedMesh) return;
+    const Mi = buffer(obj.instanceMatrix.array, 'mat4', Math.max(obj.count, 1)), id = varying(instanceIndex).setInterpolation('flat');
+    const hc = attribute('hc', 'vec3').toVarying('hazeC');
+    m.colorNode = Fn(() => {
+      const M = window.TSL.modelWorldMatrix.mul(Mi.element(id)), I = inverse(M), ro = cameraPosition, rd0 = positionWorld.sub(ro), tF = length(rd0).toVar(), rd = rd0.div(tF);
+      const c0 = M[3].xyz, ax = M[0].xyz.length(), ay = M[1].xyz.length(), az = M[2].xyz.length();
+      const c = cone ? c0.sub(vec3(0, ay.mul(0.5), 0)) : c0, R = cone ? length(vec2(ax, ay.mul(0.5))) : max(ax, max(ay, az));
+      const oc = ro.sub(c), b = dot(oc, rd), q = dot(oc, oc).sub(R.mul(R)), D = b.mul(b).sub(q);
+      If(D.lessThanEqual(0), () => { Discard(); });
+      const tN = max(0, b.negate().sub(sqrt(D))); tF.assign(min(tF, b.negate().add(sqrt(D))));
+      If(tF.lessThanEqual(tN), () => { Discard(); });
+      const j = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5453)), dt = tF.sub(tN).div(10), acc = float(0).toVar();
+      Loop(10, ({ i }) => {
+        const p = I.mul(vec4(ro.add(rd.mul(tN.add(float(i).add(j).mul(dt)))), 1)).xyz;
+        if (cone) { const hh = p.y.negate(), on = hh.greaterThan(0).and(hh.lessThan(1)), rr = length(p.xz).div(max(hh, 0.001));
+          acc.addAssign(on.select(pow(max(0, float(1).sub(rr)), 1.6).mul(pow(float(1).sub(hh), 1.8)).mul(exp(hh.mul(-4)).mul(0.5).add(0.5)), float(0))); }
+        else { const d2 = dot(p, p), f = float(1).sub(d2); acc.addAssign(d2.lessThan(1).select(f.mul(f), float(0))); }
+      });
+      return hc.mul(acc).mul(dt).mul(u(u0, 'uK', 'float')).mul(Light.whiteNode());
+    })();
+  });
+}
+
+// the eyes' comic shapes (js/manpu.js): each a distance field in the eye's own frame, drawn as light on the eye's patch for one beat
+export function manpuMaterial(U, params) {
+  const { Fn, If, abs, max, min, clamp, dot, length, sqrt, sign, sin, cos, atan, fract, step, smoothstep, fwidth, mat2, select } = window.TSL;
+  return make(T.MeshBasicNodeMaterial, U, params, (m) => {
+    if (m.colorNode) return;
+    const g = (k) => u(U, k, 'float');
+    const vP = uv().mul(2).sub(1).mul(1.7).div(g('uSize'));
+    const seg = (p, a, b) => { const pa = p.sub(a), ba = b.sub(a), h = clamp(dot(pa, ba).div(dot(ba, ba)), 0, 1); return length(pa.sub(ba.mul(h))); };
+    const arc = (p0, ap, ra) => { const p = vec2(abs(p0.x), p0.y), sc = vec2(Math.sin(ap), Math.cos(ap)); return select(sc.y.mul(p.x).greaterThan(sc.x.mul(p.y)), length(p.sub(sc.mul(ra))), abs(length(p).sub(ra))); };
+    const dot2 = (v) => dot(v, v);
+    const heart = (p0) => { const p = vec2(abs(p0.x), p0.y); return select(p.y.add(p.x).greaterThan(1), sqrt(dot2(p.sub(vec2(0.25, 0.75)))).sub(Math.SQRT2 / 4), sqrt(min(dot2(p.sub(vec2(0, 1))), dot2(p.sub(max(p.x.add(p.y), 0).mul(0.5))))).mul(sign(p.x.sub(p.y)))); };
+    const star = (p0, r, rf) => { const k1 = vec2(0.809016994375, -0.587785252292), k2 = vec2(-0.809016994375, -0.587785252292);
+      let p = vec2(abs(p0.x), p0.y); p = p.sub(k1.mul(max(dot(k1, p), 0).mul(2))); p = p.sub(k2.mul(max(dot(k2, p), 0).mul(2))); p = vec2(abs(p.x), p.y.sub(r));
+      const ba = vec2(0.587785252292, 0.809016994375).mul(rf).sub(vec2(0, 1)), h = clamp(dot(p, ba).div(dot(ba, ba)), 0, r); return length(p.sub(ba.mul(h))).mul(sign(p.y.mul(ba.x).sub(p.x.mul(ba.y)))); };
+    const ell = (p, r) => length(p.div(r)).sub(1).mul(min(r.x, r.y));
+    m.colorNode = Fn(() => {
+      const t = g('uT'), pop = max(g('uPop'), 0.01), far = g('uFar').greaterThan(0.5), th = g('uTh'), s = g('uShape');
+      const p = vec2(vP.x.mul(g('uSide')).add(sin(t.mul(71)).mul(g('uJit'))), vP.y).div(pop).toVar(), d = float(1e3).toVar(), hole = float(1e3).toVar();
+      If(s.lessThan(0.5), () => { d.assign(select(far, min(seg(p, vec2(-0.85, -0.3), vec2(0, 0.5)), seg(p, vec2(0, 0.5), vec2(0.85, -0.3))).sub(th.mul(1.8)), arc(p.sub(vec2(0, -0.5)), 1.05, 0.88).sub(th))); })
+      .ElseIf(s.lessThan(1.5), () => { d.assign(min(seg(p, vec2(0.7, 0.42), vec2(-0.5, 0)), seg(p, vec2(-0.5, 0), vec2(0.7, -0.42))).sub(th)); })
+      .ElseIf(s.lessThan(2.5), () => { const r = length(p), a = atan(p.y, p.x.mul(g('uSide'))).add(t.mul(9)), sp = select(far, float(0.4), float(0.2)), w = select(far, th.mul(1.1), th.mul(0.62)), n = r.div(sp).sub(a.div(6.2831853));
+        d.assign(min(max(abs(fract(n).sub(0.5)).mul(sp).sub(w), r.sub(0.8)), abs(r.sub(0.8)).sub(w))); If(far, () => { d.assign(min(d, r.sub(0.16))); }); })
+      .ElseIf(s.lessThan(3.5), () => { d.assign(ell(p.sub(vec2(0, 0.02)), vec2(0.21, 0.25))); })
+      .ElseIf(s.lessThan(4.5), () => { d.assign(abs(ell(p, vec2(0.66, 0.72))).sub(th.mul(0.9))); })
+      .ElseIf(s.lessThan(5.5), () => { const tw = sin(t.mul(26)).mul(0.1).add(1), a = sin(t.mul(6)).mul(0.18), c = cos(a), sn = sin(a), q0 = p.div(tw), q = mat2(c, sn.negate(), sn, c).mul(q0);
+        d.assign(min(star(q, 0.8, 0.45).mul(tw), length(p.sub(vec2(-0.95, 0.62))).sub(sin(t.mul(19)).mul(0.4).add(0.6).mul(0.13)))); })
+      .ElseIf(s.lessThan(6.5), () => { const b = max(0, sin(t.mul(15))).mul(0.12).add(1), q = p.div(b).add(vec2(0, 0.66)).div(1.32); d.assign(heart(q).mul(1.32).mul(b)); })
+      .ElseIf(s.lessThan(7.5).and(far), () => { const d0 = seg(p, vec2(-0.8, 0.1), vec2(0.8, 0.1)).sub(th.mul(1.6)), flow = step(0.5, fract(p.y.mul(1.6).add(t.mul(5)))).mul(0.3).add(0.7);
+        d.assign(min(d0, max(abs(p.x.sub(0.15)).sub(0.2).sub(p.y.negate().mul(0.06)), max(p.y.add(0.3), float(-1.65).sub(p.y))).div(flow))); })
+      .ElseIf(s.lessThan(7.5), () => { const d0 = min(seg(p, vec2(-0.75, 0.12), vec2(0.75, 0.12)), seg(p, vec2(-0.75, 0.12), vec2(-0.55, 0.3))).sub(th);
+        const x0 = sin(p.y.mul(7).add(t.mul(20))).mul(0.05).add(0.05), w = p.y.negate().mul(0.08).add(0.2), flow = step(0.5, fract(p.y.mul(2.6).add(t.mul(6)))).mul(0.45).add(0.55);
+        d.assign(min(d0, max(abs(p.x.sub(x0)).sub(w), max(p.y.add(0.12), float(-1.65).sub(p.y))).div(flow))); })
+      .ElseIf(s.lessThan(8.5).and(far), () => { d.assign(max(abs(p.x).sub(0.9), abs(p.y.add(0.02).add(p.x.mul(0.06))).sub(0.15))); })
+      .ElseIf(s.lessThan(8.5), () => { d.assign(min(max(ell(p.sub(vec2(0, 0.06)), vec2(0.92, 0.42)), p.y), seg(p, vec2(-0.95, 0), vec2(0.95, 0.04)).sub(th.mul(0.8)))); })
+      .ElseIf(s.lessThan(9.5), () => { d.assign(min(seg(p, vec2(-0.5, -0.5), vec2(0.5, 0.5)), seg(p, vec2(-0.5, 0.5), vec2(0.5, -0.5))).sub(th)); })
+      .ElseIf(s.lessThan(10.5).and(far), () => { d.assign(max(ell(p, vec2(0.62, 0.8)), length(p.sub(vec2(0.2, 0.3))).sub(0.24).negate())); })
+      .ElseIf(s.lessThan(10.5), () => { hole.assign(min(length(p.sub(vec2(0.2, 0.32))).sub(0.17), length(p.sub(vec2(-0.18, -0.3))).sub(0.08))); d.assign(max(ell(p, vec2(0.6, 0.78)), hole.negate())); })
+      .Else(() => { d.assign(arc(vec2(p.x, p.y.negate()).sub(vec2(0, -0.45)), 0.95, 0.85).sub(th.mul(0.8))); });
+      d.mulAssign(pop);
+      const aa = fwidth(d).mul(1.2).add(0.004), core = float(1).sub(smoothstep(aa.negate(), aa, d));
+      const filled = abs(s.sub(3)).lessThan(0.5).or(abs(s.sub(5)).lessThan(0.5)).or(abs(s.sub(6)).lessThan(0.5)).or(abs(s.sub(10)).lessThan(0.5));
+      const hot = core.mul(smoothstep(0, -0.18, d)).mul(select(filled, float(0.15), float(1)));
+      return u(U, 'uCol', 'color').mul(core.mul(0.84).add(hot.mul(0.3))).mul(Light.whiteNode());
+    })();
+  });
 }

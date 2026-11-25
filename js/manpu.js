@@ -54,7 +54,8 @@ const Manpu = {
     const E = fig.eyes; if (!E) return;
     for (const m of E.mm) {
       let L = this.mats.get(m);
-      if (!L) { L = { orig: m.material, far: false, px: 0, mat: new THREE.ShaderMaterial({ vertexShader: this.VS, fragmentShader: this.FS, uniforms: { uSize: { value: 1 }, uSide: { value: 1 }, uShape: { value: 0 }, uT: { value: 0 }, uPop: { value: 1 }, uJit: { value: 0 }, uTh: { value: 0.1 }, uFar: { value: 0 }, uCol: { value: new THREE.Color() } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }) }; L.mat.extensions = { derivatives: true }; this.mats.set(m, L); }
+      if (!L) { const U = { uSize: { value: 1 }, uSide: { value: 1 }, uShape: { value: 0 }, uT: { value: 0 }, uPop: { value: 1 }, uJit: { value: 0 }, uTh: { value: 0.1 }, uFar: { value: 0 }, uCol: { value: new THREE.Color() } }, P = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 };
+        L = { orig: m.material, far: false, px: 0, mat: window.WGPU ? WGPU.Looks.eyes(U, P) : new THREE.ShaderMaterial({ vertexShader: this.VS, fragmentShader: this.FS, uniforms: U, ...P }) }; L.mat.extensions = { derivatives: true }; this.mats.set(m, L); } // (on WebGPU written natively: js/webgpu/looks.js)
       m.material = name ? L.mat : L.orig; if (name) L.mat.uniforms.uShape.value = this.NAMES.indexOf(name);
     }
   },

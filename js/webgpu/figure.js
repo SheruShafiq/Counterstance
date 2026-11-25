@@ -119,7 +119,7 @@ export function translate(p) {
   const fs = p.fragmentShader, ink = typeof InkShader !== 'undefined' ? InkShader : null, shade = typeof ShadowShader !== 'undefined' ? ShadowShader : null, suit = typeof SUIT_FS !== 'undefined' ? SUIT_FS : null;
   if (ink && fs === ink.fragmentShader) return new FigureMaterial(p, 'ink');
   if (shade && fs === shade.fragmentShader) return new FigureMaterial(p, 'shade');
-  if (suit && fs === suit) { window.WGPU && WGPU.miss('js/dress.js SUIT_FS', "the suits' drawn lines (the cloth is carried across)"); return new FigureMaterial(p, 'suit'); }
+  if (suit && fs === suit) return new FigureMaterial(p, 'suit');
   return null;
 }
 
