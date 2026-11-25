@@ -20,6 +20,8 @@ music/**/*.*
 !music/combat/*.flac
 !music/club/*.flac
 !music/juvenile affection.mp3
+# the game's recorded sound effects (2026-11-25, js/samples.js): served
+!audio/sfx/*.mp3
 # the native shells (CS-204): their own projects, never served
 native/
 # the machine move's held copies of unfinished work (2026-10-15): never served
