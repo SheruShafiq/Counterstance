@@ -257,5 +257,6 @@ export const Light = {
     R.renderer.toneMappingExposure = 1 / white; if (W.exposure) W.exposure.value = 1 / white;
     W.glow.threshold.value = white;
     if (R.scene.fog) R.scene.fog.color.multiplyScalar(white * this.env.haze); // the haze lit by the room (until real haze): R.render sets its colour each frame
+    if (R.scene.background && R.scene.background.isColor) R.scene.background.multiplyScalar(white); // the backdrop's colour is the old renderer's, as seen (1 white): in the camera's whites (R.render sets it each frame; the model viewer's grey sheet drew black)
   },
 };

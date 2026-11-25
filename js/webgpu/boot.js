@@ -89,6 +89,7 @@ export const WGPU = {
     // gathers on the way to each surface (beams from the spots, the room's glow), blurred and added to the scene before bloom and tone.
     const hazeLayer = new T.Layers(); hazeLayer.disableAll(); hazeLayer.enable(Light.HAZE_LAYER);
     const haze = pass(R.scene, R.camera, { depthBuffer: false, samples: 0 }); haze.setLayers(hazeLayer); haze.setResolutionScale(0.25); this.hazePass = haze; this.hazeLayers = hazeLayer;
+    { const ub = haze.updateBefore.bind(haze); haze.updateBefore = (frame) => { const bg = R.scene.background; R.scene.background = null; try { return ub(frame); } finally { R.scene.background = bg; } }; } // (the air alone: the backdrop drawn into it came back blurred over the whole frame, a grey veil on the model viewer's sheet)
     this.sceneDepth = scene.getTextureNode('depth');
     // Only finite light goes on: a NaN or an infinity in one pixel (a surface's maths gone wrong somewhere) is spread by the blur and the
     // bloom over the whole frame, as black. Windows' GPUs drop a NaN at the min() below; a Mac's keep it: the club was all black on the
