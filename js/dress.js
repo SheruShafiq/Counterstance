@@ -2050,7 +2050,7 @@ class HeroFigure extends Figure {
         .replace(fa, 'float bLo = mix(uBandLo, uBandLo2, vSt), bHi = mix(uBandHi, uBandHi2, vSt), bSide = mix(uBandSide, uBandSide2, vSt), shK = mix(uSheen, uSheen2, vSt); float lo = bLo + bSide * (1.0 - moon) * 0.45;')
         .replace(fb, '(bHi - bLo)').replace(fs, 'if (shK > 0.0) {').replace('* uSheen * (sp', '* shK * (sp').replace('uRimI * uRimB', 'mix(uRimI, uRimI2, vSt) * uRimB');
     } else console.warn('headBMaterial: the ink shader changed: the head neither sways nor blends into the suit');
-    m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1;
+    // (no depth bias: the neck's skin sits inside the head wherever it covers it (Wrap's inset); biased, the head drew over its own eyes under WebGPU, which carries the head's bias but not the eyes')
     this.headM.material = m; this.mHeadB = m;
   }
   // the hair's springs: a point out on the spray, and the lock's end, followed as the head carries them; each a spring the point's
