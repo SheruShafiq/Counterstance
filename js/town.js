@@ -1412,7 +1412,7 @@ if(townEdge>0.){vec3 eA=abs(townLN); float al=step(.99,max(eA.x,max(eA.y,eA.z)))
   frame() {
     TownHaze.frame();
     if (!this.room) this.room = Lit.items.filter((it) => it.o && it.o.isLight && typeof it.base === 'number' && (it.o.parent === R.scene || it.o.parent === R.world));
-    const k = TownStructure.active || World.arenaNight ? this.night : 0, m = 1 - (1 - this.ROOM) * k; // (the arcade's night rooftop too: world.js buildArenaNight) // (every frame while on: Lit.apply rewrites them on a blackout)
+    const k = !R.gpu && (TownStructure.active || World.arenaNight) ? this.night : 0, m = 1 - (1 - this.ROOM) * k; // (the arcade's night rooftop too: world.js buildArenaNight) // (every frame while on: Lit.apply rewrites them on a blackout)
     if (m === 1 && this.m === 1) return; this.m = m; for (const it of this.room) it.o.intensity = it.base * Lit.k * m;
     // the parry's own light (render.js's flash point light, fi × 10 over 12 m): the night layer keeps the room's light to a trace, so the
     // town shader adds the flash back at its old weight itself, and mirrors it in the wet floor (the welding light on the street)
