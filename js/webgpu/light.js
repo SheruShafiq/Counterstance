@@ -21,7 +21,7 @@ const TUBE_NITS = 14, SIGN_NITS = 20;
 // proper neon, like the Cyberpunk2077 radiance/color isn't there".) So each emitter in the palette has its tube's colour, and any other
 // light is taken to its pure hue (pinks to neon pink, cyans to neon cyan), unless it is a white or warm lamp, pale by nature.
 // The club's two colours and its white are the look's (show.js LOOKS: 'rose' and 'blue' are the plan's names for them); amber is a lamp's.
-const NEON = { rose: '#ff1a8c', blue: '#00d5ff', amber: '#ff7a14', dim: '#ff7a14', red: '#ff2414', white: '#ffd8b0' };
+const NEON = { rose: '#ff1a8c', blue: '#00d5ff', amber: '#ff7a14', dim: '#ffc890', red: '#ff2414', white: '#ffd8b0' };
 const _hsl = {}, _rgb = {};
 function emitter(color) {
   const THREE = window.THREE, c = new THREE.Color(color), S = THREE.SRGBColorSpace;

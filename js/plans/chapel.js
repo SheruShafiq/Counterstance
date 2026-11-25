@@ -22,14 +22,14 @@
       // the square's buildings: five storeys round it, shut for the night, a street out to the west and the east; the Long Streets' gate
       // in its south side (a bulkhead: the town's districts can be shut off from each other), the square's clock over it, and the street
       // going on beyond with its first lamps and fronts
-      { k: 'row', side: -1, face: 55, z0: -55, dir: 1, steps: [[66, 17]], lots: [[0, 20], [22, 45], [63, 80], [82, 99.5]], lit: 0.14, words: [[1, 'TAILOR'], [2, 'BAKERY']] },
-      { k: 'row', side: 1, face: 55, z0: -55, dir: 1, steps: [[66, 17]], lots: [[0, 20], [22, 45], [63, 80], [82, 99.5]], lit: 0.14, words: [[0, 'FLOWERS'], [3, 'PHARMACY']] },
-      { k: 'row', axis: 'x', side: -1, face: 55, z0: -55, dir: 1, steps: [[66, 20.4]], lots: [[0, 26], [28, 52], [58, 82], [84, 110]], lit: 0.12 },
-      { k: 'row', axis: 'x', side: 1, face: 44.5, z0: -55, dir: 1, steps: [[56, 17]], lots: [[0, 18], [20, 37.5], [72.5, 90], [92, 110]], lit: 0.14 },
+      { k: 'row', side: -1, face: 55, z0: -55, dir: 1, steps: [[66, 17]], lots: [[0, 20], [22, 45], [63, 80], [82, 99.5]], lit: 0.22, words: [[1, 'TAILOR'], [2, 'BAKERY']] },
+      { k: 'row', side: 1, face: 55, z0: -55, dir: 1, steps: [[66, 17]], lots: [[0, 20], [22, 45], [63, 80], [82, 99.5]], lit: 0.22, words: [[0, 'FLOWERS'], [3, 'PHARMACY']] },
+      { k: 'row', axis: 'x', side: -1, face: 55, z0: -55, dir: 1, steps: [[66, 20.4]], lots: [[0, 26], [28, 52], [58, 82], [84, 110]], lit: 0.2 },
+      { k: 'row', axis: 'x', side: 1, face: 44.5, z0: -55, dir: 1, steps: [[56, 17]], lots: [[0, 18], [20, 37.5], [72.5, 90], [92, 110]], lit: 0.22 },
       { k: 'frame', z: 46, half: 17, crown: 24, face: 7, roof: 17, t: 3, gauge: '70.1 kPa', clock: '23:57', facing: -1, rib: false },
       { k: 'ground', x0: -17, x1: 17, z0: 60, z1: 76 },
-      { k: 'row', side: -1, face: 7, z0: 47.5, dir: 1, steps: [[12, 17], [15, 12.4], [16.4, 7]], lots: [[2, 18], [20, 28]], lit: 0.12 },
-      { k: 'row', side: 1, face: 7, z0: 47.5, dir: 1, steps: [[12, 17], [15, 12.4], [16.4, 7]], lots: [[2, 14], [16, 28]], lit: 0.12 },
+      { k: 'row', side: -1, face: 7, z0: 47.5, dir: 1, steps: [[12, 17], [15, 12.4], [16.4, 7]], lots: [[2, 18], [20, 28]], lit: 0.2 },
+      { k: 'row', side: 1, face: 7, z0: 47.5, dir: 1, steps: [[12, 17], [15, 12.4], [16.4, 7]], lots: [[2, 14], [16, 28]], lit: 0.2 },
       { k: 'lamps', list: [[56, -1], [68, 1]], x: 6.2, y: 5.5, colour: '#ffc47a', r: 4.5, reach: 7 },
       // the founders' hall: its doors at z -17 standing open onto the square; on Day 4 shut fast round the sheltered, the panels the town
       // breaks in held (TownArt.chapelBreak)

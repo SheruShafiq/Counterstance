@@ -21,7 +21,7 @@
   const lotsAE = [[2, 18], [20, 42, 'balconies'], [44, 62], [64, 90], [92, 110], [112, 123], [129, 153], [157, 173], [176, 196], [199, 219, 'blank'], [221, 248]];
   const lotsBW = [[2, 26], [28, 46, 'awning'], [48, 70, 'escape'], [73, 92], [96, 122], [129, 147], [149, 173], [175, 195], [197, 217]];
   const lotsBE = [[2, 22], [24, 50], [52, 70, 'balconies'], [72, 96], [98, 122], [129, 151], [153, 171], [173, 197], [199, 217]];
-  const row = (side, z0, lots, words) => ({ k: 'row', side, face: F, z0, dir: -1, steps: STEPS, storey: 3.4, lots, lit: 0.09, words });
+  const row = (side, z0, lots, words) => ({ k: 'row', side, face: F, z0, dir: -1, steps: STEPS, storey: 3.4, lots, lit: 0.2, words });
   // street lamps every 25 m, from one side then the other, none at a frame
   const lamps = []; for (let s = 12.5, i = 0; s < 470; s += 25, i++) { const z = A - s, side = i % 2 ? 1 : -1, escape = side < 0 && [[184, 208], [-70, -48]].some(([a, b]) => z > a - 3 && z < b + 3); lamps.push([z, escape ? 1 : side]); } // (never on a fire escape's foot)
   const frame = (z, o = {}) => ({ k: 'frame', z, half: HALF, crown: CROWN, face: F, roof: ROOF, t: 3, gauge: '70.1 kPa', rib: false, ...o });

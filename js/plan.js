@@ -300,8 +300,16 @@ Object.assign(Plan, {
       for (const [x1, h] of p.steps) { masses.push(box(s * (x0 + x1) / 2, h / 2, z, x1 - x0, h, l, mat, true, { hp: 99 })); x0 = x1; }
       const m = masses[0], top = p.steps[0][1], storeys = Math.round(top / H);
       // the street floor: a shutter down, its slats, the fascia over it
-      box(fx - s * 0.07, 1.55, z, 0.1, 3.1, l - 1.4, 'metal', false, { supports: [m] });
-      for (const y of [0.9, 1.8, 2.6]) att(m, fx - s * 0.13, y, z, 0.03, 0.05, l - 1.5, 'dark');
+      // (a share of them open late, p.open: the shutter half up on a lit shop, a strip over its door, and every other one its light out on the
+      // pavement, the street's light from its own fronts and not only its lamps; the rest shut, their slats)
+      const open = rnd(li, 5) < (p.open ?? 0.3);
+      if (open) {
+        box(fx - s * 0.07, 2.7, z, 0.1, 0.8, l - 1.4, 'metal', false, { supports: [m] }); att(m, fx - s * 0.02, 1.55, z, 0.04, 1.5, l - 1.6, 'dim'); att(m, fx - s * 0.02, 0.4, z, 0.04, 0.8, l - 1.6, 'dark'); for (let c = -1; c <= 1; c += 2) att(m, fx - s * 0.08, 1.4, z + c * (l - 1.6) * 0.18, 0.06, 1.9, 0.12, 'dark'); att(m, fx - s * 0.1, 0.5, z + (rnd(li, 6) - 0.5) * (l - 4), 0.1, 1, Math.min(3, l * 0.3), 'dark'); for (const q of [-0.3, 0.3]) for (let k = 0; k < 3; k++) att(m, fx - s * 0.06, 1.1 + k * 0.45, z + (l - 1.6) * q, 0.05, 0.05, (l - 1.6) * 0.22, 'dark'); // (its mullions, a counter, shelves against the light)
+        att(m, fx - s * 0.16, 2.25, z, 0.05, 0.06, l - 2, 'amber'); if ((this.openN = (this.openN || 0) + 1) % 2) TA.glowAt(X ? z : fx - s * 1.2, 2.2, X ? fx - s * 1.2 : z, 4.5, '#ffc98a', m);
+      } else {
+        box(fx - s * 0.07, 1.55, z, 0.1, 3.1, l - 1.4, 'metal', false, { supports: [m] });
+        for (const y of [0.9, 1.8, 2.6]) att(m, fx - s * 0.13, y, z, 0.03, 0.05, l - 1.5, 'dark');
+      }
       att(m, fx - s * 0.15, H - 0.05, z, 0.3, 0.45, l, 'dark');
       if (words.has(li)) this.words({ list: [[words.get(li), fx - s * 0.14, 2.35, z, Math.min(l - 2, 3.2), 0.42, p.paint || '#8c7a62', X ? (s > 0 ? Math.PI : 0) : -s * Math.PI / 2]].map((w) => (X ? [w[0], w[3], w[2], w[1], ...w.slice(4)] : w)) }, TA);
       // above: a band of windows a storey (a wall to run has none: panels, each its own edges)
