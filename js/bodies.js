@@ -245,30 +245,40 @@ Object.assign(Enemy.prototype, {
   },
 });
 
-// ── killed by force: the whole body goes on (the flight it was in, or the one the blow gives it), lands, skids and stays ──
-// Hacked townsfolk: no gore; once it lies still the hack leaves them, as a mercy's does (GDD 3.5). Aliens: their ichor where it lands.
+// ── killed by force: the body goes limp and falls (ragdoll.js, 2026-11-25: the user, "The dead bodies still kinda just freeze in the last
+// position they were"). It keeps the flight it was in, or the one the killing blow gives it, and the spin it had; a light kill crumples
+// where it stood, the chest pushed the way the blow went. Whoever a flying body meets goes down too; into a wall fast, it splats there
+// (or goes through where the wall gives); it lands, skids, settles and sleeps. Hacked townsfolk: no gore; once it lies still the hack
+// leaves them, as a mercy's does (GDD 3.5). Aliens: their ichor where it lands.
 Enemies.bodyCorpse = function (e, h, dir) {
   e.dead = true; e.alive = false; const mercy = e.faction !== 'alien';
   if (e.cfg.fly) e.cfg = Object.assign({}, e.cfg, { fly: false }); // (a flyer's body falls like any other: its hover goes with it)
-  const was = e.diedIn; e.state = BODY_STATES.has(was) ? (was === 'rising' ? 'downed' : was) : 'free';
   if (e.ribbon) { e.ribbon.dispose(); e.ribbon = null; }
   if (h.throw) e.addThrow(h.throw); // (the killing blow's own throw)
   const a = e.thr, m = e.massK(); e.thr = null;
-  if (a && (Math.hypot(a[0], a[2]) > 1 || a[1] > 2)) e.fling(a[0] / m, a[1] / m, a[2] / m);
-  else if (e.state === 'free') e.fling(dir[0] * 3, 3, dir[1] * 3); // killed standing: down the way the blow went
-  if (e.state === 'downed') e.downFor = Infinity;
+  const was = e.diedIn, inFlight = was === 'flung' || was === 'splat' || !e.onGround;
+  const v = [e.vx || 0, inFlight ? e.vy || 0 : 0, e.vz || 0]; let spin = null, push = null;
+  if (a && (Math.hypot(a[0], a[2]) > 1 || a[1] > 2)) { // thrown: head over heels the way it goes, faster the harder it went
+    const vx = a[0] / m, vy = a[1] / m, vz = a[2] / m, sp = Math.hypot(vx, vz), L = sp || 1;
+    v[0] += vx; v[1] = Math.max(v[1], vy, 1.5 + sp * 0.1); v[2] += vz;
+    spin = [vz / L, 0, -vx / L, 2 + sp * 0.28]; push = [vx * 0.25, 0, vz * 0.25];
+  } else if (was === 'flung' && e.tumble) spin = [e.tumble.ax, 0, e.tumble.az, e.tumble.w]; // (killed in the air: the turn it was in)
+  else if (!BODY_STATES.has(was)) { const k = 1.6 + Math.min(2.5, (h.power || 1) * 0.8); push = [dir[0] * k, -0.4, dir[1] * k]; } // killed standing: it crumples, the chest going the way the blow went
+  e.state = 'ragdoll'; e.noPhys = true; e.vx = e.vy = e.vz = 0; e.met = new Set([e]);
+  e.rag = new Ragdoll(e, v, spin, push);
   const self = { t: 0, life: Infinity, x: e.x, z: e.z, gy: e.y, groups: [e.fig.group], e };
   self.update = (dt) => {
     if (self.still) return;
-    self.t += dt; e.time += dt; e.stateT += dt;
-    if (e.state === 'flung') e.stateFlung(dt); else if (e.state === 'downed') e.stateDowned(dt); else if (e.state === 'splat') e.stateSplat(dt);
-    if (!e.noPhys) e.physics(dt);
-    Breakables.bodyCheck(e); // (a body in flight breaks the clutter it meets, dead or alive)
-    e.anim.update(dt, e); if (!e.bodyJoints(dt)) solveRig(e, e.J); e.fig.update(e.J, e); e.bodyRender(); e.fig.setRim(e.cfg.rim, Math.max(0.15, 1 - self.t));
+    self.t += dt; e.time += dt;
+    if (!e.rag.update(dt)) return; // (between fixed steps, nothing moved)
+    const J = e.J, hv = e.rag.vel(); e.x = J.hip.x; e.z = J.hip.z; e.y = J.root.y; e.vx = hv[0]; e.vz = hv[2];
+    if (Math.hypot(hv[0], hv[2]) > 4.5) e.bowl(); // (a body in flight is a projectile, dead or alive)
+    Breakables.bodyCheck(e); // (and breaks the clutter it meets)
+    e.fig.update(J, e); e.fig.shadow.visible = false; e.fig.setRim(e.cfg.rim, Math.max(0.15, 1 - self.t));
     self.x = e.x; self.z = e.z; self.gy = e.y;
-    if (e.y < -60) self.still = true; // off the world
-    else if (e.state === 'downed' && e.stateT > 0.5 && e.onGround && Math.hypot(e.vx, e.vz) < 0.2) {
-      self.still = true; const c = [e.x, e.y + 0.3, e.z];
+    if (e.rag.asleep) {
+      self.still = true; if (J.hip.y < -50) return; // (off the world)
+      const c = [J.hip.x, J.root.y + 0.3, J.hip.z];
       if (mercy) { // the hack leaves them: a thread drawn up out of the body, pale motes (a mercy's, GDD 3.5)
         FX.slashLine(c[0], c[1], c[2], c[0], c[1] + 2.2, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
         for (let i = 0; i < 8; i++) FX.ember(c[0] + crand(-0.3, 0.3), c[1] + crand(0, 0.3), c[2] + crand(-0.3, 0.3), { vy: crand(1.2, 2.6), life: crand(0.7, 1.4), color: '#cfefff' });
@@ -279,6 +289,26 @@ Enemies.bodyCorpse = function (e, h, dir) {
   self.dispose = () => e.dispose();
   this.corpses.push(self);
 };
+
+Object.assign(Enemy.prototype, {
+  // the ragdoll's hips meet the ground hard: dust, the thud (as land() for a live body)
+  ragLand(vIn) {
+    const J = this.J, k = Math.min(1, vIn / 14);
+    FX.dust(J.hip.x, J.root.y, J.hip.z, 5 + Math.round(vIn * 0.6), { speed: 1.5 + vIn * 0.2 }); Sound.say('bodyLand', { pan: this.pan, k });
+    Player.splash(J.hip.x, J.root.y, J.hip.z, 3 + Math.round(vIn * 0.3), 0.6 + vIn * 0.04);
+  },
+  // the ragdoll's chest into a wall at speed: through it where the wall gives (true), else its crack and crater there (splat's effects)
+  ragSplat(x, y, z, vx, vz, sp) {
+    const L = sp || 1, nx = -vx / L, nz = -vz / L;
+    if (sp > BODY.THROUGH && Destruct.hit(x, y, z, 1.1, sp / 3.2)) { Cam.addTrauma(0.2); return true; }
+    const k = Math.min(1, (sp - BODY.SPLAT) / 12), c = [x, y, z];
+    FX.dust(c[0], c[1], c[2], 10 + Math.round(k * 12), { dir: [nx, nz], speed: 3 + k * 5, size: [0.25, 0.6] }); FX.chips(c[0], c[1], c[2], { dir: [nx, 0.4, nz], n: 4 + Math.round(k * 8), speed: [2, 6], size: [0.02, 0.07] });
+    Player.wallCracks(c[0], c[1], c[2], nx, nz, 5 + Math.round(k * 5), 0.9 + k * 0.8, { color: '#ffb070', width: 0.03, life: 1.2 });
+    if (!this.remote) Impact.wall(0.04 * sp * sp * this.scale, 'disc', c, [nx, 0, nz], null);
+    Sound.say('bodySplat', { pan: this.pan, k }); const d = Math.hypot(x - Player.x, z - Player.z); if (d < 16) Cam.addTrauma((0.12 + 0.2 * k) * (1 - d / 16));
+    return false;
+  },
+});
 
 // ── the clutter, reactive (Reactive everything: "reactive environment, EVERYWHERE!"): a crate, a pot, a vent, a stack of tiles or a
 // pillar that's hit and survives isn't only chipped: it's shoved, tumbles and slides, and settles where it stops (its collider with it).
