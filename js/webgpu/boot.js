@@ -132,6 +132,9 @@ export const WGPU = {
     Light.frame(R, this);
     this.glow.strength.value = R.bloom.enabled ? R.bloom.strength : 0;
     Effects.frame(R); Screen.frame(R, this); CrowdGPU.frame(R); // (a place's crowd, danced on the GPU: js/webgpu/crowd.js)
+    // the bodies cast their own shadows, in the Sun's and the lamps' (2026-11-23, the user: "Shadow under Vee doesnt seem realtime, I always
+    // have a generic circle under me": nothing cast one but the old round blob). Looked for about once a second, so a body made since is in
+    if (this.frames % 60 === 1) R.scene.traverse((o) => { if (o.isMesh && !o.castShadow && o.material && o.material.isFigure) o.castShadow = true; });
     if (this.warmDue && --this.warmDue === 0) this.warm(R, true);
     this.pipe.render();
     if (R.cutCrop) { R.cutCrop = false; R.camera.clearViewOffset(); } // (the Cut-in's punch-in is this frame's only: render.js cutFrame)

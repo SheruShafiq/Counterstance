@@ -587,7 +587,7 @@ class Figure {
     this.shadow.position.set(ent.x, gy + 0.02, ent.z); this.shadow.scale.setScalar(s * (1 - Math.min(0.7, hgt * 0.15)));
     // (off by default since 2026-10-16, the user: "get rid of that weird rounded shadow underneath her? Messes with your analyzation and it
     // doesnt even look that good in game"; Settings → Graphics → Ground shadow keeps it for reading where a jump lands)
-    this.shadow.material.opacity = typeof Settings !== 'undefined' && Settings.get('groundShadow') ? 0.45 * (1 - Math.min(0.9, hgt * 0.2)) : 0;
+    this.shadow.material.opacity = typeof Settings !== 'undefined' && Settings.get('groundShadow') && !(typeof R !== 'undefined' && R.gpu) ? 0.45 * (1 - Math.min(0.9, hgt * 0.2)) : 0; // (on WebGPU the body casts its own, js/webgpu/boot.js: the round blob under it gone, the user 2026-11-23: "I always have a generic circle under me")
     // afterimage segments
     if (!this.segs) this.segs = [[new V3(), new V3(), r.torsoW * 0.8], [new V3(), new V3(), r.ua], [new V3(), new V3(), r.fa], [new V3(), new V3(), r.ua], [new V3(), new V3(), r.fa], [new V3(), new V3(), r.th], [new V3(), new V3(), r.sh], [new V3(), new V3(), r.th], [new V3(), new V3(), r.sh], [new V3(), new V3(), b.headR * 0.9], [new V3(), new V3(), 0.012]];
     const S = this.segs;
