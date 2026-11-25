@@ -60,7 +60,7 @@ export const Effects = {
         if (p.gy === null || p.y >= p.gy || p.vy >= 0) continue;
         p.y = p.gy + 0.004; p.vy = -p.vy * 0.32; p.vx *= 0.7; p.vz *= 0.7; p.hits = (p.hits || 0) + 1;
         const heat = p.life / p.max, sp = Math.hypot(p.vx, p.vz);
-        if (p.hits <= 2 && heat > 0.35 && sp > 2 && L.length < cap && Math.random() < 0.55) { const a = Math.atan2(p.vz, p.vx) + crand(-0.9, 0.9), k = crand(0.5, 0.9);
+        if (p.hits <= 1 && heat > 0.5 && sp > 3 && L.length < cap && Math.random() < 0.3) { const a = Math.atan2(p.vz, p.vx) + crand(-0.9, 0.9), k = crand(0.5, 0.9);
           FX.spark(p.x, p.y, p.z, Math.cos(a) * sp * k, Math.abs(p.vy) * crand(0.6, 1.4) + crand(0.3, 1.2), Math.sin(a) * sp * k, { color: p.color, life: p.life * crand(0.5, 0.8), width: p.width * 0.7, drag: p.drag, grav: p.grav, len: p.len }); L[L.length - 1].hits = p.hits; }
       } else if (p.slash && p.width >= 0.06 && !p.sprayed && p.life <= p.max) { // a Counter's cut, as it opens: hot shavings thrown off along it
         p.sprayed = true; if (L.length >= cap) continue;
@@ -292,7 +292,7 @@ function matterMaterial(E) {
 function ghostMaterial() {
   const T = window.THREE, TSL = window.TSL;
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  m.blending = T.AdditiveBlending; m.colorNode = TSL.vec3(0.55).mul(Light.whiteNode()); // (times each instance's colour, which carries its fade)
+  m.blending = T.AdditiveBlending; m.colorNode = TSL.vec3(0.16).mul(Light.whiteNode()); // (faint: a trace of where the limbs were, as a long exposure leaves; at 0.55 they read as blue mannequins) // (times each instance's colour, which carries its fade)
   return m;
 }
 
@@ -407,18 +407,18 @@ function syncFx() {
 
 // What the game draws as signs, said as things on this renderer (WebGPU only: js/fx.js and the WebGL game keep theirs): the ink frames as a
 // camera's reaction to a hit (below). The manga's lines
-// round a blow are the sparks that would fly along them, twice as many, as far and as fast; a shock across the floor throws the floor's
+// round a blow are the sparks that would fly along them, as far and as fast (twice as many filled the frame with confetti: the user); a shock across the floor throws the floor's
 // grit as well as its dust (its ring is drawn as a dust wall and lights the floor in its colour: syncFx, Effects.light)
 function translate() {
   FX.impactLines = function (x, y, z, { n = 10, len = [0.8, 2], color = '#ffffff', life = 0.12, width = 0.025, dir = null, spread = Math.PI, r0 = 0.3, flat = false } = {}) {
-    for (let i = 0; i < n * 2; i++) {
+    for (let i = 0; i < n; i++) {
       let dx, dy, dz;
       if (flat) { const a = Math.random() * TAU; dx = Math.sin(a); dy = 0; dz = Math.cos(a); }
       else { dx = crand(-1, 1); dy = crand(-1, 1); dz = crand(-1, 1); }
       if (dir) { const k = Math.cos(spread); dx = dir[0] + dx * (1 - k); dy = dir[1] + dy * (1 - k); dz = dir[2] + dz * (1 - k); }
       const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
       const sp = crand(len[0], len[1]) / life * crand(0.45, 0.85), r = r0 * crand(0.3, 0.8);
-      FX.spark(x + dx * r, y + dy * r, z + dz * r, dx * sp, dy * sp, dz * sp, { color, life: life * crand(1.4, 2.4), width: width * crand(0.7, 1.2), drag: 4, grav: 6, len: 0.03 });
+      FX.spark(x + dx * r, y + dy * r, z + dz * r, dx * sp, dy * sp, dz * sp, { color, life: life * crand(1, 1.6), width: width * crand(0.7, 1.2), drag: 4, grav: 6, len: 0.03 });
     }
   };
   // the Flame Dance's ribbon: fire along its spine, its width the ribbon's (widest behind the head), the head hottest; embers as before
@@ -457,7 +457,7 @@ function translate() {
     const big = width >= 0.025 && Math.hypot(x1 - x0, y1 - y0, z1 - z0) > 1.2; // (a strain's arc between two joints is a crackle: a jag, no forks, no light; the Thunderclap's bolts are lightning)
     fork([x0, y0, z0], [x1, y1, z1], width, big ? 4 : 2, big);
     for (const [a, b, w] of segs) { FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ffffff', width: w * 0.7, life }); if (big) FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color, width: w * 2.6, life: life * 0.8 }); }
-    if (big) FX.glow((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0.9, color, life);
+    if (big) FX.glow((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0.4, color, life * 0.7); // (a flash at its middle that lights round it; wider, several near the camera blew the frame out)
   };
   // The Flare-up's aura (beatfx.js FX.beatAura: licks up both edges of the silhouette, drawn as thin streaks of colour): fire, tongues up
   // both edges of the outline from wherever it is seen, a little behind the body so it hides their roots, as tall as the game asks, hotter
@@ -489,7 +489,7 @@ function translate() {
   const hit = (x, y, z, color, big, mine) => {
     if (!Settings.get('inkFrames')) return;
     const k = (big ? 1 : 0.6) * (mine ? 1 : 0.5);
-    if (FX.flashOK()) FX.screenFlash(0.42 * k, color);
+    if (FX.flashOK()) FX.screenFlash((big ? 0.42 : 0.18) * k, color); // (a dash or a parry: a lift of light, not the frame blown out)
     FX.zoomBlur(x, y, z, 0.55 * k); FX.chroma = Math.max(FX.chroma, 1.4 * k);
     FX.star(x, y, z, 0.5 + 0.6 * k, { color, life: 0.14 + 0.08 * k });
     if (big && mine) { // a Counter, a finisher, the Gigaflare: the world answers too. A shock across the floor from it (its dust wall, grit, the floor's flash), the moment's light over everything round it
