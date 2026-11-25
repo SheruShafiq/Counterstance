@@ -37,6 +37,7 @@ export function playwright() {
 // not the Chrome app, which takes the focus at every launch. CS_USER_ASKED (the user asked, in chat, to watch or to hear a run)
 // lets a tool have its window, its sound or its Chrome. What a run draws, measures or captures is the same either way.
 function door(o, chromium) {
+  if (chromium) o = realGpu(o);
   if (process.env.CS_USER_ASKED) return chromium ? { ...o, args: noDock(o.args) } : o;
   o = { ...o, headless: true };
   if (!chromium) return o;
@@ -44,6 +45,18 @@ function door(o, chromium) {
   delete o.__fallback;
   const args = (o.args || []).filter((x) => !/^--(no-)?mute-audio$/.test(x));
   return { ...o, args: noDock([...args, ...(process.env.HEAR ? [] : ['--mute-audio']), ...(process.env.CI ? ['--disable-audio-output'] : [])]) }; // (CI: a runner has no sound device, and Chromium's audio stream overflowed ("ASR: No room in socket buffer") until the browser closed, ~13 min into every run: CS-152)
+}
+
+// The real GPU, always (the user, 2026-11-25: the PC at 97% with every core taken while three runs drew the game on SwiftShader,
+// the CPU's software GPU; "make sure ... this problem doesn't re-occur"). Whatever a tool asked for, gpu: false included, a run draws
+// on the graphics card: on Windows through Playwright's full Chromium (the slim headless shell falls back to SwiftShader). SwiftShader
+// only where there is no GPU: CI, or CS_SWIFTSHADER=1 / --swiftshader on the command line, said on purpose.
+export const SOFTWARE = !!(process.env.CI || process.env.CS_SWIFTSHADER || process.argv.includes('--swiftshader'));
+function realGpu(o) {
+  if (SOFTWARE) return o;
+  const args = (o.args || []).filter((x) => !/^--enable-unsafe-swiftshader$|^--use-angle=swiftshader|^--use-gl=swiftshader/.test(x));
+  for (const a of ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])]) if (!args.includes(a)) args.push(a);
+  return { ...o, ...(process.platform === 'win32' && !o.channel ? { channel: 'chromium' } : {}), args };
 }
 
 // No Dock icon per run: on a Mac the headless shell's audio service, a process of its own, registers as a foreground app, and
@@ -123,8 +136,8 @@ export async function renderHTML(html, out, { w = 1200, h = 800 } = {}) {
 export const ENGINE = process.env.ENGINE || (process.argv.includes('--webkit') ? 'webkit' : 'chromium');
 process.env.ENGINE = ENGINE;
 
-// gpu: draw with the machine's real GPU (macOS: Metal through ANGLE) instead of SwiftShader, for captures that must look
-// like the game (dev/tools/run.mjs scenarios, reference comparisons). The checks don't draw, so they keep the default.
+// gpu: kept for the callers that pass it, but every run draws on the real GPU now (realGpu above, 2026-11-25); SwiftShader
+// only on CI or with CS_SWIFTSHADER=1 / --swiftshader.
 // (dpr: a phone's screen, 2 or 3; 2026-10-13, for the title's stars on a phone)
 export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = false, dpr = 1 } = {}) {
   const pw = playwright(); if (!pw) throw new Error('Playwright not found: npm i -g playwright, or set PLAYWRIGHT_DIR to the node_modules holding it');

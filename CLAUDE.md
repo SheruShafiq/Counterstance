@@ -30,7 +30,9 @@ off: "I should simply continue refining that rather than beginning yet another r
 3. **Judged by play.** One finished minute at a time, beside a reference. Show pictures early.
 4. **No piles.** "the countless documentation and my likings and dislikings constantly crippling the AI's creativity and
    intelligence". No board, no ledger, no plans. A verdict changes the game, and that is its record. A like is taste, not a rule.
-5. Never slow the PC while they play. Reports are plain and short.
+5. Never slow the PC while they play. Reports are plain and short. Headless runs draw on the real GPU (the RTX 4090), never on
+   SwiftShader, the CPU's software GPU: three SwiftShader runs took every core on 2026-11-25. `dev/headless.mjs` enforces it for every
+   launch, `gpu: false` included; launch browsers only through it, and use SwiftShader only on CI.
 
 ## Where things are
 
