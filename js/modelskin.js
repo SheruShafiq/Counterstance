@@ -53,6 +53,7 @@ const ModelSkin = {
   // h: the particles' spacing; max: a fully loose particle's reach from where the skin has it; k, damp: the pull back there and its
   // damping; air: the air's drag; grav: gravity's share; shape: how firmly neighbours keep the skin's shape between them (0-1); caps: kept out of the body (capR: as
   // if every limb were that thick, for what lies over the clothes).
+  // edge: its seams' fade (m: ModelSkin.seams).
   // hang: the zone's skin is its seam's (what it hangs from), not each point's own: a rope's end tied at the belt is carried by the
   // belt alone, and falls and swings from there (skinned point by point it was squashed between the hip and a lifted thigh).
   // mark → each welded point's zone (-1: none) and how loose it is; cloth → the particles, from that.
@@ -68,6 +69,19 @@ const ModelSkin = {
     for (let q = 0; q < nw; q++) { const i = rep[q]; if (i < 0) continue; const x = lp[i * 3], y = lp[i * 3 + 1], z = lp[i * 3 + 2], L = lum(i);
       for (let zi = 0; zi < nZ; zi++) { const Z = zones[zi]; if (!Z.in.some((sh) => inside(sh, x, y, z, L)) || (Z.out || []).some((sh) => inside(sh, x, y, z, L))) continue; let l = 1; for (const r of Z.ramp || []) l *= ramp(r, x, y, z); zone[q] = zi; loose[q] = l; break; } }
     return { zone, loose };
+  },
+  // A zone's seams (its `edge`, m): where it is one surface with what is not loose (a generated model is one fused mesh: a sash on the
+  // chest is sewn to the skin round its edges), how loose it is fades to nothing over that distance along the surface, so it never tears
+  // from what holds it (loose to its very edge, the sash's edge pulled off the still skin into a saw's teeth). An edge free in space is no seam.
+  seams(mk, zones, nb, rep, lp) {
+    const nw = nb.length, D = new Float32Array(nw).fill(Infinity), hd = [], hq = [], zone = mk.zone;
+    const push = (d, q) => { let i = hd.length; hd.push(d); hq.push(q); while (i > 0) { const p = (i - 1) >> 1; if (hd[p] <= d) break; hd[i] = hd[p]; hq[i] = hq[p]; i = p; } hd[i] = d; hq[i] = q; };
+    const pop = () => { const top = hq[0], d = hd.pop(), q = hq.pop(), k = hd.length; if (k) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= k) break; if (c + 1 < k && hd[c + 1] < hd[c]) c++; if (hd[c] >= d) break; hd[i] = hd[c]; hq[i] = hq[c]; i = c; } hd[i] = d; hq[i] = q; } return top; };
+    const dist = (a, b) => { const i = rep[a] * 3, j = rep[b] * 3; return Math.hypot(lp[i] - lp[j], lp[i + 1] - lp[j + 1], lp[i + 2] - lp[j + 2]); };
+    for (let q = 0; q < nw; q++) { const z = zone[q]; if (z < 0 || !zones[z].edge) continue; for (const o of nb[q]) if (zone[o] !== z) { D[q] = 0; push(0, q); break; } }
+    while (hd.length) { const d = hd[0], q = pop(); if (d > D[q]) continue; const E = zones[zone[q]].edge; for (const o of nb[q]) { if (zone[o] !== zone[q]) continue; const nd = d + dist(q, o); if (nd < D[o] && nd < E) { D[o] = nd; push(nd, o); } } }
+    const sm = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+    for (let q = 0; q < nw; q++) { const z = zone[q]; if (z >= 0 && zones[z].edge) mk.loose[q] *= sm(D[q] / zones[z].edge); }
   },
   cloth(m, lp, zones, mk, nb, wid, rep, caps) {
     const n = m.nv, nw = nb.length, nZ = zones.length, nC = caps.length, zone = mk.zone, loose = mk.loose, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -199,6 +213,7 @@ const ModelSkin = {
         WW = nx; } }
     // ── the loose parts marked; a zone that hangs takes its seam's skin (the mean of its points held fast), each point by how loose ──
     const mk = fit.cloth ? ModelSkin.mark(m, lp, fit.cloth, opts.pix, nw, rep) : null;
+    if (mk) ModelSkin.seams(mk, fit.cloth, nb, rep, lp);
     if (mk) fit.cloth.forEach((Z, zi) => { if (!Z.hang) return; const an = new Map(); let c = 0; for (let q = 0; q < nw; q++) if (mk.zone[q] === zi && mk.loose[q] < 0.05) { c++; for (const [f, v] of WW[q]) an.set(f, (an.get(f) || 0) + v); } if (!c) return; norm(an);
       for (let q = 0; q < nw; q++) { if (mk.zone[q] !== zi) continue; const a = sm(0, 0.3, mk.loose[q]), w = new Map(); for (const [f, v] of WW[q]) w.set(f, v * (1 - a)); for (const [f, v] of an) w.set(f, (w.get(f) || 0) + v * a); WW[q] = norm(w); } });
     // ── the rigid parts take their own: the head above the chin, each hand past its wrist, each boot under its ankle ──
@@ -529,7 +544,7 @@ ModelWear.now = () => (typeof Time !== 'undefined' && Time.real !== undefined ? 
 
 // ── ?cmodel=1: Clyde wears the model ──
 const CModel = {
-  on: false, loose: true, data: null, tex: null, file: 'models/clyde_m2.skin', v: 4, pic: 'models/clyde_m2.jpg', told: false, // (v: the file's version, in its address, so no browser wears an old bind on new frames)
+  on: false, loose: true, data: null, tex: null, file: 'models/clyde_m2.skin', v: 5, pic: 'models/clyde_m2.jpg', told: false, // (v: the file's version, in its address, so no browser wears an old bind on new frames)
   // his trunk, neck and shoulders the model's own lengths while he wears it (its fit, dev/look-2026-11-25/clyde_m2.fit.json, at its scale
   // of 1.04: the shoulders' line 1.52 m up, the head's middle 1.73 m, the shoulder joints 0.225 m out; his own body is a shorter trunk
   // under a longer neck, and the model's head would turn about a point at its crown). His hips, legs and arms are his own.
