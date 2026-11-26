@@ -281,7 +281,7 @@ export const PodRow = {
       for (const [vx, vz] of [[-1.4, 98], [1.4, 130], [-1.4, 170], [1.4, 210]]) for (let i = 0; i < 60; i++) { const life = 4 + 2 * r2(); S.add(vx, 3.4, vz, 0.4 + 0.6 * r2(), [0.5, 0.48, 0.46], 2, [(r2() - 0.5) * 0.3, 0.6 + 0.4 * r2(), (r2() - 0.5) * 0.3], r2() * life, life, 0); } // (off the main's joints, away from where the camera comes down)
       for (const m of memo.values()) probed(m); G.traverse((o) => { if (o.material && o.material.isMeshStandardMaterial !== undefined) probed(o.material); });
       if (this.deck) this.deck.envMapIntensity = 0.45; // (the probe sees the street from 5 m up: in a pool at the deck's grazing angle its blurred house fronts read as a pale sheet)
-      this.U = { time: TSL.uniform(0), cam: TSL.uniform(new THREE.Vector3()), pxK: TSL.uniform(0.001), g: TSL.uniform(0) }; const mesh = S.build(this.U); mesh.renderOrder = 30; G.add(mesh); }
+      this.U = { time: TSL.uniform(0), cam: TSL.uniform(new THREE.Vector3()), pxK: TSL.uniform(0.001), g: TSL.uniform(0) }; const mesh = S.build(this.U); mesh.renderOrder = 30; G.add(mesh); this.motes = mesh; }
   },
 
   // a cast body's finish is one 8-bit number a vertex, a vertex format WebGPU doesn't take: given to it as floats, on a geometry of its own
@@ -295,6 +295,29 @@ export const PodRow = {
     const f = R.fxGroup && R.fxGroup.visible; if (R.fxGroup) R.fxGroup.visible = false; try { c.update(R.renderer, R.scene); } finally { if (R.fxGroup) R.fxGroup.visible = f; }
     for (const m of P.mats) m.envMap = P.b.texture; [P.a, P.b] = [P.b, P.a];
   },
+
+  // the same, a face a frame, so no frame draws the street six times (a whole capture is ~65 ms of one frame): true when the six are in
+  // and the surfaces read them. What it sees is the street alone, as from its own point: everything else the caller names hidden (the
+  // fall's town and planet, js/webgpu/fall.js), the street's motes sized for the probe, not for the fall's camera 50 km off (sized for that,
+  // each was 75 m across, and the probe came back blown out to white, the street a white glare from 10 s on, 2026-11-26), and the first of
+  // the two passes lit without the old probe (one blown out lit the next). Each pass after sees the one before's light on the walls (the fall takes six)
+  captureStep(M, hide = []) {
+    hide = [...hide, this.motes, M.f.glowL, M.f.glowR].filter(Boolean); // (the street's motes, steam and window glows: additive, faded against the frame's own depth, which the probe's faces aren't; unfaded they piled into a white glow that lit every wall, 2026-11-26)
+    const P = this.probe; if (!P || typeof R === 'undefined') return true; const r = R.renderer, THREE = window.THREE;
+    if (!P.cam || P.cam.renderTarget !== P.b) { P.cam = new THREE.CubeCamera(0.3, 4000, P.b); P.face = 0; }
+    const c = P.cam; if (P.face === 0) { c.position.set(M.O.x + P.at[0], M.O.y + P.at[1], M.O.z + P.at[2]); c.updateMatrixWorld(true); if (c.coordinateSystem !== r.coordinateSystem) { c.coordinateSystem = r.coordinateSystem; c.updateCoordinateSystem(); } }
+    const rt = P.b, i = P.face, cur = [r.getRenderTarget(), r.getActiveCubeFace(), r.getActiveMipmapLevel()], auto = rt.texture.mipmapsAutoUpdate, fx = R.fxGroup && R.fxGroup.visible, U = this.U;
+    const was = hide.map((o) => o.visible), uc = U && U.cam.value.clone(), up = U && U.pxK.value, dark = !P.lit, ei = dark ? [...P.mats].map((m) => m.envMapIntensity) : null;
+    for (const o of hide) o.visible = false; if (R.fxGroup) R.fxGroup.visible = false; if (U) { U.cam.value.set(...P.at); U.pxK.value = 2 / 128; } if (dark) for (const m of P.mats) m.envMapIntensity = 0;
+    rt.texture.mipmapsAutoUpdate = i === 5 ? auto : false; // (the mips made with the last face, all six there)
+    const nf = r._nodes && r._nodes.nodeFrame; if (nf) nf.update(); // (a frame of its own: what three works out once a frame from the camera, worked out for this face's, not kept from the fall's camera 50 km off)
+    try { r.setRenderTarget(rt, i, c.activeMipmapLevel); r.render(R.scene, c.children[i]); }
+    finally { r.setRenderTarget(cur[0], cur[1], cur[2]); rt.texture.mipmapsAutoUpdate = auto; hide.forEach((o, k) => { o.visible = was[k]; }); if (R.fxGroup) R.fxGroup.visible = fx; if (U) { U.cam.value.copy(uc); U.pxK.value = up; } if (dark) [...P.mats].forEach((m, k) => { m.envMapIntensity = ei[k]; }); }
+    if (++P.face < 6) return false;
+    rt.texture.needsPMREMUpdate = true; P.face = 0; P.lit = true; for (const m of P.mats) m.envMap = P.b.texture; [P.a, P.b] = [P.b, P.a]; return true;
+  },
+  // a new capture from nothing (the first pass lit without the old probe)
+  recapture() { if (this.probe) { this.probe.lit = false; this.probe.face = 0; } },
 
   // each frame of the windows' memory (and the fall's end): the pods' beat behind the curtains, the windows' light on the street as bright
   // as the window the memory has lit, the air's clock

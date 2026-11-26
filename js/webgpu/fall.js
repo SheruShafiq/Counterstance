@@ -44,7 +44,7 @@ export const Fall = {
     M.root.add(P.G); for (const [k, v] of Object.entries(P.f)) if (k !== 'dv' && k !== 'sel' && k !== 'picked' && k !== 'T') M.f[k] = v;
     for (const x of P.extras) { M.extras.push(x); if (x.fig && x.fig.group && R.actors) R.actors.add(x.fig.group); } P.G = null;
   },
-  capturePod(M) { PodRow.capture(M); }, // (for a check that skips the hold: dev/fall-stills.mjs)
+  capturePod(M) { PodRow.capture(M); }, get pod() { return PodRow; }, // (and the street itself, for a check) // (for a check that skips the hold: dev/fall-stills.mjs)
 
   // The fall and the street compiled behind the page's own loading screen, when the page opens, not after New Game (the user, 2026-11-23:
   // "why are we loading a game mid fall to begin with ... preload this stuff at landing loading"). The windows' memory is built as the story
@@ -81,6 +81,9 @@ export const Fall = {
   },
   // the rehearsal put away: off the scene, the world as it was; nothing freed, so its programs stay made
   unrehearse(M) { try { this.leave(M); } catch (e) { /* as far as it got */ } if (M.root.parent) M.root.parent.remove(M.root); for (const x of M.extras) { const g = x.fig && x.fig.group; if (g && g.parent) g.parent.remove(g); } Cam.cine = null; },
+  // what the street's probe must not see: the fall's planet and town, drawn for the fall's camera (their lights stay: a light hidden is a
+  // new set of lights, and every material in the street would compile again for it)
+  capHide() { const S = this.S; if (!S) return []; if (S.capHide) return S.capHide; const out = [], walk = (g) => { for (const c of g.children) { if (c.isLight) continue; let lit = false; c.traverse((o) => { if (o.isLight) lit = true; }); if (lit) walk(c); else out.push(c); } }; walk(S.root); return (S.capHide = out); },
   tickStreet(M, t) { this.keepHidden(M); PodRow.tick(M, t); },
 
   build(M) {
@@ -132,7 +135,7 @@ export const Fall = {
         { at: [Plan.TOWN.chapel[0], 40, Plan.TOWN.chapel[1] - 50], w: (x) => 0.22 * bump(t[9], t[9] + 0.4, t[10] + 0.1, t[10] + 0.5)(x) }, // the chapel's antennas
         { at: [look[0], lookY, look[1]], w: (x) => sstep(t[10] + 0.2, t[12], x) }, // the street's head between the windows, from the dive on
       ],
-      pitchBias: (t) => 12 * deg * (1 - sstep(0, 3.2, t)), // (the opening: the limb in the frame, the title's framing let go)
+      pitchBias: (t) => 24 * deg * (1 - sstep(0.6, 4.4, t)), // (the opening: the limb, its haze and the black sky in the frame's top third, as the title's dive comes down into it, then down onto the gate)
       yawBias: (t, tt) => -10 * deg * bump(tt[3], tt[4], tt[6], tt[7])(t), // (the Sun brought into the frame's left over the shore)
       // the lens: long at the top of the fall, wider through the gate and over the town, widest in the dive, the windows' own at the end
       fov: (t, tt) => (lens || (lens = mono([0, tt[2], tt[4], tt[7], tt[9], tt[11], T - 0.6, T], [40, 50, 50, 54, 58, 62, base - 6, base - 6])))(t),
@@ -186,8 +189,19 @@ export const Fall = {
 
   // the fall's first frame, for the title's dive to end on (js/title.js): where (the map's metres, x east, z south, the altitude), which way
   // it looks (the map's frame), its field of view
-  startPose() { const S = this.S || (this.pre && this.pre.S); if (!S || !S.path) return null; const s = S.path.sample(0, {}), [mx, mz] = this.toMap(s.pos.x, s.pos.z), [ax, az] = this.toMap(s.pos.x + s.dir.x * 100, s.pos.z + s.dir.z * 100);
-    return { x: mx, z: mz, alt: s.pos.y, dir: [(ax - mx) / 100, s.dir.y, (az - mz) / 100], fov: s.fov }; },
+  // (the path is in the map's frame already: it was put through toMap as if it were the set's, and the title's dive ended 45° off the
+  // fall's heading and 40 km from its place, so the dissolve turned the whole view, 2026-11-26)
+  startPose() { return this.pose(0); },
+  // the fall's camera at any time t of it, for the title's dive to fly the same move (js/title.js): before 0, the first second's motion
+  // carried back in a straight line, so the dive arrives on the path at the path's own speed and keeps on it through the dissolve
+  pose(t) {
+    const S = this.S || (this.pre && this.pre.S); if (!S || !S.path) return null; const P = S.path;
+    if (t >= 0) { const s = P.sample(Math.min(t, P.T), {}); return { x: s.pos.x, z: s.pos.z, alt: s.pos.y, dir: [s.dir.x, s.dir.y, s.dir.z], fov: s.fov, speed: s.speed }; }
+    const a = P.sample(0, {}), b = P.sample(0.1, {}), k = t / 0.1, alt = a.pos.y * Math.exp(Math.log(b.pos.y / a.pos.y) * k);
+    return { x: a.pos.x + (b.pos.x - a.pos.x) * k, z: a.pos.z + (b.pos.z - a.pos.z) * k, alt, dir: [a.dir.x, a.dir.y, a.dir.z], fov: a.fov, speed: a.speed, lnRate: Math.log(b.pos.y / a.pos.y) / 0.1 };
+  },
+  // the fall's own clock while it plays (null while it is held or not there): the title's dive reads it to stay on the same camera
+  clock() { const M = typeof Prologue !== 'undefined' && Prologue.M, D = M && M.f && M.f.dv; return D && D.fall && !D.warm && !D.ended ? M.t : null; },
 
   // whether the fall is still held while its shaders compile (the title keeps covering it until it is not: js/title.js)
   warming() { const M = typeof Prologue !== 'undefined' && Prologue.M, D = M && M.f && M.f.dv; return !!(D && D.fall && D.warm); }, // (Prologue is the page's own const, not a property of window)
@@ -219,7 +233,7 @@ export const Fall = {
       // (the rehearsal's, its programs all made: two quick frames will do, or a second and a half; under the title's dive the GPU drew both
       // and on a busy machine five quick frames in a row never came, the fall held 14 s after the dive, 2026-11-23)
       if (ready && !diving && !D.readyAt) D.readyAt = now; const adoptedOk = D.adopted && D.readyAt && ((D.gpuFast || 0) >= 2 || now - D.readyAt > 1500);
-      if ((ready && !diving && (adoptedOk || (dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)))) || now - D.warm0 > 60000) { for (const o of D.batch) o.visible = true; D.load.textContent = '$ preparing the fall 100%'; D.load.style.opacity = '0'; D.warm = false; D.covered = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; if (typeof IntroSound !== 'undefined' && !D.rehearsal) { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
+      if ((ready && !diving && (adoptedOk || (dev ? (D.gpuFast || 0) >= 5 : D.wFast >= 4) || (now - D.warm0 > 15000 && D.wFast >= 4 && (!dev || (D.gpuFast || 0) >= 2)))) || now - D.warm0 > 60000) { for (const o of D.batch) o.visible = true; D.load.textContent = '$ preparing the fall 100%'; D.load.style.opacity = '0'; D.warm = false; D.covered = false; D.warmMs = Math.round(now - D.warm0); for (const o of D.unculled) o.frustumCulled = true; { const tf = typeof Title !== 'undefined' && Title.fallT ? Title.fallT() : null; if (tf > 0 && tf < this.T - 3) { M.t = t = tf; } } /* (the title's dive flew on along the fall's path while this was held: the fall starts where the dive is, js/title.js) */ if (typeof IntroSound !== 'undefined' && !D.rehearsal) { IntroSound.start(); const T = IntroSound.title && IntroSound.title(); if (T) T.duck(false); } }
       D.flash.style.opacity = D.titled ? '0' : '1';
     } else {
       if (!D.released) { D.released = true; if (typeof Title !== 'undefined' && Title.release) Title.release(); } // (the title's Pluto dissolves into the dive)
@@ -247,6 +261,10 @@ export const Fall = {
     Cam.cine = { menu: true, k: 1e4, pos: w, look: w.clone().addScaledVector(dirW, 100), fovAdd: s.fov - ((typeof Settings !== 'undefined' && Settings.get('fov')) || 58), roll: s.roll };
     R.camera.near = Math.max(0.1, Math.min(60, above * 0.004)); R.camera.far = 5.2e5; R.camera.updateProjectionMatrix();
     if (D.warm) return;
+    // (the street's light probe taken again once the fall is under way, a face a frame, six times over (each sees the last one's light on the walls; two left the old probe's glare in it): PodRow.captureStep.
+    // Taken under the hold, at the page's load, or in the fall's first frames it held NaN and infinities, read back (the street a white glare
+    // or a black gap all the way down, 2026-11-26); its surfaces read the frame camera's planes (PodRow.captureStep). After the frame is drawn, never inside it)
+    if (t > 1 && (D.podCaps || 0) < 6 && !D.capQ) { if (!D.capStarted) { D.capStarted = true; PodRow.recapture(); } D.capQ = true; queueMicrotask(() => { D.capQ = false; if (!D.ended && PodRow.captureStep(M, this.capHide())) D.podCaps = (D.podCaps || 0) + 1; }); }
     // the haze's layers crossed (a breath in the score); through the glass (a ring of light across the panes, the glass's ring in the score)
     for (const h of REGION.layers) if (alt < h && !D.crossed.has(h)) { D.crossed.add(h); if (typeof IntroSound !== 'undefined') IntroSound.burst(); }
     { const r = Math.hypot(p.x, p.z);

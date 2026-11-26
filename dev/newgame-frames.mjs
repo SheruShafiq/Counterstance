@@ -30,11 +30,13 @@ try {
     done = true;
     const by = {}; for (const [t, d, p, wk, dc] of log) { if (t < t0) continue; const b = by[p] || (by[p] = { n: 0, ms: 0, work: 0, worst: 0, over33: 0, calls: 0 }); b.n++; b.ms += d; b.work += wk; b.calls += Math.max(0, dc); b.worst = Math.max(b.worst, d); if (d > 33.4) b.over33++; }
     for (const b of Object.values(by)) { b.avg = +(b.ms / b.n).toFixed(1); b.work = +(b.work / b.n).toFixed(1); b.worst = Math.round(b.worst); b.calls = Math.round(b.calls / b.n); delete b.ms; }
+    by.slow = log.filter(([t, d]) => t >= t0 && d > 33.4).map(([t, d, p, wk]) => `${((t - t0) / 1000).toFixed(2)}s ${p} ${Math.round(d)}ms (work ${Math.round(wk)})`).join(' | ') || 'none';
     return by;
   });
   if (cdp) { const { profile } = await cdp.send('Profiler.stop'), self = new Map(), dt = profile.timeDeltas, byId = new Map(profile.nodes.map((n) => [n.id, n])), tot = new Map();
     profile.samples.forEach((id, i) => { const n = byId.get(id), k = (n.callFrame.functionName || '(anon)') + ' ' + n.callFrame.url.split('/').slice(-2).join('/') + ':' + n.callFrame.lineNumber; self.set(k, (self.get(k) || 0) + (dt[i] || 0)); });
     const all = [...self.values()].reduce((a, b) => a + b, 0); console.log('CPU self time, top 25 of', Math.round(all / 1000), 'ms:'); for (const [k, v] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log('  ', String(Math.round(v / 1000)).padStart(6), 'ms', k); }
   console.log(`New Game at ${W}x${Hh}, per phase: frames, average interval ms, average game work ms, worst ms, frames over 33 ms`);
-  for (const [p, b] of Object.entries(r)) console.log('  ' + p.padEnd(14), JSON.stringify(b));
+  const slow = r.slow; delete r.slow; for (const [p, b] of Object.entries(r)) console.log('  ' + p.padEnd(14), JSON.stringify(b));
+  console.log('  frames over 33 ms (seconds after the press):', slow);
 } finally { await H.close(); }
