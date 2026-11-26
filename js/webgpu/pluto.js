@@ -241,7 +241,7 @@ export function sky(group, U) {
   m.colorNode = Fn(() => {
     const V = normalize(positionWorld.sub(cameraPosition)), e = asin(clamp(V.y, -1, 1)).sub(hor), Sd = U.sunW;
     const az = max(dot(normalize(V.xz.add(1e-6)), normalize(Sd.xz)), 0), fwd = pow(az, 6).mul(0.5).add(pow(az, 60).mul(2.5)).add(0.09);
-    const band = exp(max(e, 0).div(F2 ? -0.03 : -0.045)).mul(smoothstep(-0.002, 0.004, e)), layers = F2 ? pow(abs(sin(e.mul(230).add(sin(e.mul(37)).mul(2.6)))), 10).mul(pow(abs(sin(e.mul(47).add(0.7))), 2).mul(0.9).add(0.15)).mul(1.4).add(pow(abs(sin(e.mul(590).add(sin(e.mul(91)).mul(1.7)))), 14).mul(0.35)).add(0.3) : sin(e.mul(170).add(sin(e.mul(41)).mul(2))).mul(0.2).add(0.8); // (?fall=2: the twenty thin layers PIA19948 shows, bright lines over a faint band)
+    const band = exp(max(e, 0).div(F2 ? -0.03 : -0.045)).mul(smoothstep(-0.002, 0.004, e)), layers = F2 ? pow(abs(sin(e.mul(230).add(sin(e.mul(37)).mul(2.6)))), 4).mul(pow(abs(sin(e.mul(47).add(0.7))), 2).mul(0.9).add(0.15)).mul(0.8).add(0.55) : sin(e.mul(170).add(sin(e.mul(41)).mul(2))).mul(0.2).add(0.8); // (?fall=2: the twenty thin layers PIA19948 shows, bright lines over a faint band)
     const sunGlow = exp(clamp(dot(V, Sd), -1, 1).acos().div(-0.035)).mul(0.12);
     return vec3(0.33, 0.52, 1).mul(band.mul(layers).mul(fwd).add(sunGlow.mul(band.mul(0.5).add(0.15)))).mul(U.haze).mul(WHITE * 0.35);
   })();

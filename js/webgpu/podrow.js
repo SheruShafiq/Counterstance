@@ -258,10 +258,11 @@ export const PodRow = {
       const cc = document.createElement('canvas'); cc.width = 256; cc.height = 256; const cg = cc.getContext('2d'); cg.fillStyle = '#fff4e2'; cg.fillRect(0, 0, 256, 256);
       for (let x = 0; x < 256; x += 4) { const k = 0.5 + 0.5 * Math.sin(x * 0.11) * Math.sin(x * 0.027 + 1.3); cg.fillStyle = 'rgba(150,90,40,' + (0.06 + 0.16 * k).toFixed(3) + ')'; cg.fillRect(x, 0, 2, 256); }
       const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace;
-      const cm = new THREE.MeshBasicMaterial({ map: ct, color: new THREE.Color(0.42, 0.42, 0.42), transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
+      const F2W = /[?&]fall=2/.test(location.search); // (?fall=2, landing 7: these two the warmest, softest light of the minute)
+      const cm = new THREE.MeshBasicMaterial({ map: ct, color: F2W ? new THREE.Color(1.35, 0.95, 0.62) : new THREE.Color(0.42, 0.42, 0.42), transparent: true, opacity: F2W ? 0.8 : 0.62, depthWrite: false, side: THREE.DoubleSide });
       const win = add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.5), cm), ...at(0.45, yw, -0.8), 0, ry, 0, false); f[fam === 'clyde' ? 'winL' : 'winR'] = win;
       add(new THREE.Mesh(new THREE.TorusGeometry(wr + 0.04, 0.11, 10, 56), steel), ...at(-0.02, yw, 0), 0, ry, 0); add(new THREE.Mesh(new THREE.TorusGeometry(wr - 0.06, 0.016, 6, 56), lit('#ffc890', 26)), ...at(-0.04, yw, 0), 0, ry, 0, false);
-      const glow = glowSprite('#ffb65c', 4, 0.25); glow.position.set(...at(-0.5, yw, 0)); G.add(glow); f[fam === 'clyde' ? 'glowL' : 'glowR'] = glow;
+      const glow = F2W ? glowSprite('#ffa850', 6.5, 0.5) : glowSprite('#ffb65c', 4, 0.25); glow.position.set(...at(-0.5, yw, 0)); G.add(glow); f[fam === 'clyde' ? 'glowL' : 'glowR'] = glow;
       const wl = new THREE.PointLight(0xffb070, 40, 16, 2); wl.position.set(...at(-1.4, yw, 0)); G.add(wl); f[fam === 'clyde' ? 'winLightL' : 'winLightR'] = wl; // (no halo: it stands for the window's light, with no bulb of its own to stand in one)
       // the mother: a step in from the window, looking out across the street to the other's window
       const O = M.O, other = HOMES.find((h) => h.s !== s || h.zc !== zc), ox = other.s * 17, oz = other.zc, mx = s * 18.3, mz = zc + 0.45, yaw = ST2 ? (s < 0 ? Math.PI / 2 : -Math.PI / 2) + (zc > 0 ? -0.35 : 0.35) : Math.atan2(ox - mx, oz - mz) * 0.75 + (s < 0 ? Math.PI / 2 : -Math.PI / 2) * 0.25; // (?win=2: out at the street, a little toward the other's window)

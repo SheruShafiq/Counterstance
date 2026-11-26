@@ -38,7 +38,7 @@ export const Tombaugh = {
       const glint = pow(max(dot(reflect(V.negate(), Nf), U.sunW), 0), 6000).mul(WHITE * 22), fres = pow(float(1).sub(abs(dot(Nf, V))), 5).mul(0.08);
       const rd = length(positionWorld.xz.sub(U.ring.xy)), flash = exp(rd.sub(U.ring.z).div(10).pow(2).negate()).mul(U.ring.w);
       // (?fall=2: the town's light through the glass, a warm bubble on the cold ice: brightest toward the foot, where the panes are seen at a slant)
-      const inner = F2 ? vec3(1, 0.62, 0.3).mul(pow(float(1).sub(abs(dot(Nf, V))), 1.5).mul(0.8).add(0.35)).mul(smoothstep(T.crown, 0, positionLocal.y).mul(0.6).add(0.4)).mul(WHITE * 0.16) : vec3(0);
+      const inner = F2 ? vec3(1, 0.62, 0.3).mul(pow(float(1).sub(abs(dot(Nf, V))), 1.5).mul(0.8).add(0.35)).mul(smoothstep(T.crown, 0, positionLocal.y).mul(0.6).add(0.4)).mul(smoothstep(400, 2500, length(cameraPosition.sub(positionWorld)))).mul(WHITE * 0.16) : vec3(0); // (from afar a warm bubble; close, clear glass: the cold outside seen through it)
       return vec3(1, 0.98, 0.95).mul(glint).add(vec3(0.5, 0.62, 0.9).mul(fres)).add(vec3(0.85, 0.92, 1).mul(flash.mul(WHITE * 3))).add(inner);
     })();
     const glass = new THREE.Mesh(geo, m); glass.renderOrder = 20; glass.frustumCulled = false; put(glass, 0, 0, 0);
@@ -298,7 +298,7 @@ export const Tombaugh = {
     const scaff = new THREE.LineSegments(sg, sm); scaff.frustumCulled = false; put(scaff, 0, 0, 0); scaff.userData.cx = G.x; scaff.userData.cz = G.z;
     // its lights: rows along the east and west faces' edges, the inner face's, floods at the fronts, beacons round the outside, the camp
     const sod = [1, 0.6, 0.24], white = F2 ? [1, 0.74, 0.42] : [0.9, 0.95, 1], rnd = lcg(41), at = (a, r, x) => { const p = P(a, r, x); return [G.x + p[0], G.cy + p[1], G.z + p[2]]; };
-    for (let i = 0, m = Math.round((G.arc * G.r) / 50); i < m; i++) { const a = aS + G.arc * (i / m); for (const x of [ax + 4, -ax - 4]) for (const r of [r0 + 8, r1 - 8]) lights.add(...at(a, r, x), 4, sod.map((c) => c * 280)); if (i % 3 === 0) for (const x of [-ax * 0.6, 0, ax * 0.6]) lights.add(...at(a, r0 - 4, x), 4, white.map((c) => c * 220)); }
+    for (let i = 0, m = Math.round((G.arc * G.r) / 50); i < m; i++) { const a = aS + G.arc * (i / m); if (!F2 || i % 4 === 0) for (const x of [ax + 4, -ax - 4]) for (const r of [r0 + 8, r1 - 8]) lights.add(...at(a, r, x), 4, sod.map((c) => c * (F2 ? 160 : 280))); /* (?fall=2: pinpricks along its edges, not a lit outline: a dark shape against the haze) */ if (i % 3 === 0) for (const x of [-ax * 0.6, 0, ax * 0.6]) lights.add(...at(a, r0 - 4, x), 4, white.map((c) => c * 220)); }
     for (const aEnd of [aS, aE]) for (let i = 0; i < 160; i++) { const a = aEnd + (aEnd === aS ? -1 : 1) * rnd() * 700 / G.r, r = r0 - 60 + (r1 - r0 + 120) * rnd(), x = (rnd() - 0.5) * (2 * ax + 120); lights.add(...at(a, r, x), 4 + 3 * rnd(), (rnd() < 0.5 ? white : sod).map((c) => c * (280 + 420 * rnd()))); }
     for (let i = 0; i < 400; i++) { const a = aE + 2 * G.gap * rnd(), r = rnd() < 0.5 ? r0 : r1, x = rnd() < 0.5 ? -ax : ax; lights.add(...at(a, r, x), 5, sod.map((c) => c * 420)); }
     for (let i = 0; i < 72; i++) { const a = (i / 72) * Math.PI * 2; if (Math.abs(((a - Math.PI / 2 + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < G.gap) continue; lights.add(...at(a, r1 + 12, 0), 8, [900, 54, 27], 1, [0, 0, 0], i * 0.13, 2.2); }
