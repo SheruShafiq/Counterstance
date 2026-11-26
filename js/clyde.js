@@ -158,8 +158,8 @@ const Gun = {
       else if (h >= 0 && h <= 1) { const s = Math.sin(Math.PI * h); Moves.onGun(t, lerp(0.21, 0.02, s), lerp(0.03, 0.1, s)); }
     }
     Flourish.apply(P, p, t, dt, aiming); // his flourishes (below), over the hold
-    const w = Ease.inOutSine(G.hw), sm = 1 - Math.exp(-dt * 30); // blended in (a whip hands back to the hold over a few frames), and eased so a pose change isn't a snap
-    G.cur = G.cur || {}; for (const k of this.ARMS) { const want = lerp(p[k] ?? 0, t[k] ?? 0, w); G.cur[k] = G.cur[k] === undefined ? want : lerp(G.cur[k], want, aiming && (G.kick > 0.6 || G.kickL > 0.6) ? 1 : sm); p[k] = G.cur[k]; }
+    const w = Ease.inOutSine(G.hw), sm = 1 - Math.exp(-dt * 30); // (a shot's kick: two frames to its peak, not one, 2026-11-26) blended in (a whip hands back to the hold over a few frames), and eased so a pose change isn't a snap
+    G.cur = G.cur || {}; for (const k of this.ARMS) { const want = lerp(p[k] ?? 0, t[k] ?? 0, w); G.cur[k] = G.cur[k] === undefined ? want : lerp(G.cur[k], want, aiming && (G.kick > 0.6 || G.kickL > 0.6) ? 1 - Math.exp(-dt * 70) : sm); p[k] = G.cur[k]; }
   },
   // the Counters' bodies: the Spree's dash (low, the guns trailing), its spin (both guns straight out to his sides, Shion's) and the
   // stance held after it; the Dome's run round the rim (the chest on the middle, a gun at each target)
@@ -1225,7 +1225,7 @@ defineHero('clyde', {
   flowEnd: (P) => Limbs.flowEnd(P), // the Wall's end: the pump racked, no chiburi
   pose: (P, p, dt) => Gun.pose(P, p, dt),
   moves: (P, proc) => proc === procBeamHold ? procPalmHold : Moves.swap(P, proc), // his own stand, walk, run, jump, landing and slide (moves.js)
-  gaitRate: (P, v) => Moves.rate(v), // and his own cadence with them
+  gaitRate: (P, v) => Moves.rate(v, P.mvT || MOVES_CLYDE), // and his own cadence with them (the big Clyde's slower, moves.js MOVES_TANK)
   render: (ent) => {
     Gun.place(ent, ent === Player ? Gun.held(ent.gun) : ent.gunForm); hideBlade(ent); if (ent === Player && ent.gun && ent.gun.dome) Gun.domeDraw(ent);
     const f = ent.fig, eyes = ent === Player && !!ent.fpp; // first person: his head and what's on it step out of the way
