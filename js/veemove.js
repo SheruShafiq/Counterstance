@@ -379,7 +379,10 @@ const VeeMove = {
     m.hiltFwd = 0; P.faceSpine = 0; if (W.loco > 0.002) { copyPose(p, T); this.loco(P, T, m, v, t); this.mixPose(p, T, W.loco); m.hiltFwd *= W.loco; P.faceSpine *= W.loco; }
     if (W.air > 0.002) { copyPose(p, T); this.air(P, T, m, v, t, dt); this.mixPose(p, T, W.air); }
     if (!own && (P.state === 'wallrun' || P.state === 'grapple' || P.state === 'climb')) this.traverse(P, p, m, v, t);
-    if (P.state === 'slide') this.slide(P, p, m, v, t, dt);
+    // (her slide comes in over ~0.1 s, not on its first frame: at full weight at once her arms and legs jumped into it, the hand at
+    // 1,300 m/s² and the feet at 1,900, dev/tools/pop-audit.mjs, 2026-11-26)
+    m.slW = P.state === 'slide' ? damp(m.slW || 0, 1, 16, dt) : 0;
+    if (P.state === 'slide') { const S = m.slT || (m.slT = {}); copyPose(p, S); this.slide(P, S, m, v, t, dt); this.mixPose(p, S, m.slW > 0.995 ? 1 : m.slW); }
     else if (P.state === 'dash' && !own) this.dash(P, p, m);
     else if (P.state === 'dive' && !own) this.dive(P, p, m, v);
     else if (P.state === 'vThrowC') this.throwPose(P, p);
