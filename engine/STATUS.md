@@ -248,6 +248,13 @@ pipelines 1.9 s -> 0.33 s on a later run, the worst one 68 -> 6 ms, so a thing d
 once it has been seen. `CORE_NO_PIPELINE_CACHE=1` skips it. Next: V8 with pointer compression (Chrome's V8 runs three.js's scene
 graph 27% and object-heavy code 28% faster than our prebuilt one; no prebuilt has it on Windows: the `v8-ptrcomp` feature, built from
 source once).
+Done (2026-11-26): V8 152.2 built from source with pointer compression, kept in engine/.hosts/rusty_v8-152.2.0-ptrcomp (not in git:
+235 MB) and used by build.sh when it is there (RUSTY_V8_ARCHIVE, RUSTY_V8_SRC_BINDING_PATH, the v8-ptrcomp feature); without it, the
+stock V8. How it was built is in build.sh's comment (the crates.io source lacks ICU's icudtl.dat, tools/win and Temporal's vendored
+crates; Chromium's allocator shim clashes with the CRT: GN_ARGS turn Temporal and the shim off). Measured, alternating, both with DLSS,
+on a noisy night: object-heavy JavaScript 8-28% faster, the chapel's frame ~9% faster on average (22.6 vs 25.0 ms, one round of three
+the other way). The heap is capped at 4 GB with it (the game uses far less). A first finding that DLSS's runtime slows JavaScript did
+not hold up in the game (frames were faster with it loaded): left as it was.
  Still a stand-in: co-op over the
 network (WebRTC: RTCPeerConnection and its data channels; PeerJS's WebSocket).
 
