@@ -196,7 +196,13 @@ def clap(e):  # a clap: three quick noise bursts and a tail
     g += np.where(t >= 0.03, np.exp(-(t - 0.03) / 0.08), 0) * 0.6
     return x * g * v * 0.5
 
-KIND = {'acid': acid, 'sub808': sub808, 'lead': lead, 'clap': clap, 'kick': kick, 'snare': snare, 'hat': hat, 'tom': tom, 'gtr': gtr, 'crash': crash, 'reese': reese, 'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
+def heart(e):  # a heartbeat heard through a wall: a soft, low thump whose pitch sags (lub; dub is a second call, quieter), no click
+    n = int(SR * 0.45); t = np.arange(n) / SR; v = e.get('v', 1.0)
+    f = 34 + 30 * np.exp(-t / 0.05); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.006, 0.09)
+    x += 0.25 * sweep_lp(rng.standard_normal(n), np.full(n, 160.0)) * env(n, 0.004, 0.03)
+    return np.tanh(1.4 * x) * v * 0.8
+
+KIND = {'heart': heart, 'acid': acid, 'sub808': sub808, 'lead': lead, 'clap': clap, 'kick': kick, 'snare': snare, 'hat': hat, 'tom': tom, 'gtr': gtr, 'crash': crash, 'reese': reese, 'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
 end = max(e['t'] + e.get('dur', 2) + 3 for e in ev) if ev else 1
 out = np.zeros(int(SR * end))
 for e in ev:
