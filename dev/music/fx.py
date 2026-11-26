@@ -196,13 +196,56 @@ def clap(e):  # a clap: three quick noise bursts and a tail
     g += np.where(t >= 0.03, np.exp(-(t - 0.03) / 0.08), 0) * 0.6
     return x * g * v * 0.5
 
+# ── the title's own voices (js/title.js Snd), the same recipes offline, so a cue that follows the title carries on in its sound ──
+def xenv(n, a, peak, d):  # Web Audio's exponential ramps: 0.0001 up to peak over a, then down to 0.0001 over d
+    t = np.arange(n) / SR; lo = 1e-4 / max(peak, 1e-4)
+    up = peak * lo ** (1 - np.clip(t / max(a, 1e-4), 0, 1)); dn = peak * lo ** np.clip((t - a) / max(d, 1e-4), 0, 1)
+    return np.where(t < a, up, np.where(t < a + d, dn, 0.0))
+def xramp(n, a, b, d):  # an exponential sweep from a to b over d seconds, then held
+    t = np.arange(n) / SR; return a * (b / a) ** np.clip(t / d, 0, 1)
+def tbraam(e):  # title.js braam(): detuned saws on the root, octave, twelfth and two octaves through a tanh shaper; a low-pass that opens
+    # to 1500 Hz in 0.42 s and shuts to 240 by 70% of its length; a sub falling to 0.62 of the root; a blast of dark noise. bend glides it
+    m = e.get('m', 31); root = hz(m); L = e.get('dur', 7.0); v = e.get('v', 0.3); bend = e.get('bend', 1.0); drive = e.get('drive', 2.5)
+    n = int(SR * (L + 2)); t = np.arange(n) / SR; x = np.zeros(n)
+    for mul, dt in ((1, -9), (1, 8), (2, -6), (2, 7), (3, 0), (4, 5)):
+        f = root * mul * 2 ** (dt / 1200) * (xramp(n, 1, bend, L * 0.6) if bend != 1 else 1)
+        ph = 2 * np.pi * np.cumsum(np.broadcast_to(f, (n,))) / SR; k = 1; y = np.zeros(n)
+        fk = np.max(f)
+        while k * fk < SR / 2.2 and k < 40: y += np.sin(k * ph) / k; k += 1
+        x += y * 2 / np.pi
+    x = np.tanh(drive * x) / np.tanh(drive)
+    cut = np.where(t < 0.42, xramp(n, 110, 1500, 0.42), 1500 * (240 / 1500) ** np.clip((t - 0.42) / (L * 0.7 - 0.42), 0, 1))
+    x = sweep_lp(x, cut) * xenv(n, 0.18, v, L)
+    s = np.sin(2 * np.pi * np.cumsum(xramp(n, root, root * 0.62, L * 0.6)) / SR) * xenv(n, 0.08, min(1, v * 2.8), L * 0.7)
+    br = lfilter([0.02], [1, -0.98], rng.standard_normal(n)) * 3.5
+    nz = sweep_lp(br, np.full(n, 220.0)) * xenv(n, 0.2, min(0.8, v * 1.8), L * 0.45)
+    return (x + s + nz) * 0.6
+ORGAN = {1: 1, 2: 0.62, 3: 0.32, 4: 0.46, 5: 0.1, 6: 0.26, 7: 0.04, 8: 0.09, 10: 0.03, 12: 0.04, 16: 0.05}
+def tbed(e):  # one note of the title's chord bed (its "organ" set): two organ waves 8 cents apart, through a soft low-pass that can open
+    # (cut to cut2 over the note) and fades in and out; the title plays a chord as one of these per note
+    m = e.get('m', 43); L = e['dur']; v = e.get('v', 0.1); n = int(SR * L); t = np.arange(n) / SR; f = hz(m); x = np.zeros(n)
+    norm = sum(ORGAN.values())
+    for dt in (-4, 4):
+        ff = f * 2 ** (dt / 1200); ph = rng.uniform(0, 6)
+        for k, a in ORGAN.items():
+            if k * ff < SR / 2.2: x += a * np.sin(2 * np.pi * k * ff * t + ph * k)
+    x /= norm
+    x = sweep_lp(x, xramp(n, e.get('cut', 500), e.get('cut2', e.get('cut', 500)), L))
+    fade = np.minimum(1, t / e.get('fade_in', 2.0)) * np.clip((L - t) / e.get('fade_out', 2.0), 0, 1)
+    return x * fade * v * 2
+def glass(e):  # Earth's beam in the title: a glassy cluster on a note (the note, a sine 6 cents off it beating slowly, its fifth, octave
+    # and twelfth, ever quieter); a slow attack, a long fade: a far light, or a ring
+    m = e.get('m', 81); L = e.get('dur', 4.0); v = e.get('v', 0.3); n = int(SR * (L + 0.1)); t = np.arange(n) / SR; f = hz(m); x = np.zeros(n)
+    for r, a in ((1, 0.03), (1.0035, 0.03), (2 ** (7 / 12), 0.02), (2, 0.012), (2 ** (19 / 12), 0.006)): x += a * np.sin(2 * np.pi * f * r * t)
+    return x * np.minimum(1, t / e.get('a', 0.4)) * np.exp(-t / (L * 0.35)) * v * 12
+
 def heart(e):  # a heartbeat heard through a wall: a soft, low thump whose pitch sags (lub; dub is a second call, quieter), no click
     n = int(SR * 0.45); t = np.arange(n) / SR; v = e.get('v', 1.0)
     f = 34 + 30 * np.exp(-t / 0.05); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.006, 0.09)
     x += 0.25 * sweep_lp(rng.standard_normal(n), np.full(n, 160.0)) * env(n, 0.004, 0.03)
     return np.tanh(1.4 * x) * v * 0.8
 
-KIND = {'heart': heart, 'acid': acid, 'sub808': sub808, 'lead': lead, 'clap': clap, 'kick': kick, 'snare': snare, 'hat': hat, 'tom': tom, 'gtr': gtr, 'crash': crash, 'reese': reese, 'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
+KIND = {'tbraam': tbraam, 'tbed': tbed, 'glass': glass, 'heart': heart, 'acid': acid, 'sub808': sub808, 'lead': lead, 'clap': clap, 'kick': kick, 'snare': snare, 'hat': hat, 'tom': tom, 'gtr': gtr, 'crash': crash, 'reese': reese, 'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
 end = max(e['t'] + e.get('dur', 2) + 3 for e in ev) if ev else 1
 out = np.zeros(int(SR * end))
 for e in ev:
