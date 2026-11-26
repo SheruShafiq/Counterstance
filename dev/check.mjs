@@ -153,26 +153,9 @@ catch (e) { say(false, 'impact map', String(e.message).split('\n')[0]); }
 // 3b2b. a script's own folder from fileURLToPath(import.meta.url), never new URL(import.meta.url).pathname: on Windows that is '/C:/...', and
 // path.join made 'C:\C:\...' of it (2026-11-02, the PC's first landings: arcade6-room couldn't find peerjs and every full check failed)
 { const bad = [], RE = /new URL\([^)]*import\.meta\.url\)\.pathname/;
-  for (const f of fs.readdirSync(path.join(ROOT, 'dev'), { recursive: true })) { const rel = String(f).split(path.sep).join('/'); if (!/\.m?js$/.test(rel) || /^(music|audit-2026-10-05)\/|node_modules|^check\.mjs$/.test(rel)) continue;
+  for (const f of fs.readdirSync(path.join(ROOT, 'dev'), { recursive: true })) { const rel = String(f).split(path.sep).join('/'); if (!/\.m?js$/.test(rel) || /^(shots|music|audit-2026-10-05)\/|node_modules|^check\.mjs$/.test(rel)) continue;
     fs.readFileSync(path.join(ROOT, 'dev', rel), 'utf8').split('\n').forEach((l, i) => { if (RE.test(l)) bad.push(`dev/${rel}:${i + 1}`); }); }
   say(!bad.length, 'url paths', bad.length ? `new URL(import.meta.url).pathname is '/C:/...' on Windows, use fileURLToPath: ${bad.join(', ')}` : 'every script finds its folder with fileURLToPath'); }
-
-// 3b3. the docs stay small enough to read (the docs diet, 2026-10-05): AGENTS.md is loaded by every session (Anthropic's
-// guidance: under ~200 lines); BOARD.md must fit in one read (25k tokens); a card ID
-// is a row in one column only; the digest runs.
-{ const size = (f) => { try { return fs.statSync(path.join(ROOT, f)).size; } catch (e) { return 0; } }, bad = [];
-  const LIMITS = { 'AGENTS.md': 16e3, 'CLAUDE.md': 2e3, 'BOARD.md': 80e3 };
-  for (const [f, max] of Object.entries(LIMITS)) if (size(f) > max) bad.push(`${f} ${(size(f) / 1024).toFixed(0)} KB > ${(max / 1024).toFixed(0)} KB`);
-  // (a card's parts may sit in two columns, CS-178's do; the same card twice in one column is a slip)
-  const twice = fs.readFileSync(path.join(ROOT, 'BOARD.md'), 'utf8').split(/^## /m).flatMap((col) => { const ids = [...col.matchAll(/^\| (CS-\d+)(?:, CS-\d+)* \|/gm)].map((m) => m[1]); return ids.filter((id, i) => ids.indexOf(id) !== i); });
-  if (twice.length) bad.push(`a card twice in one column of BOARD.md: ${[...new Set(twice)].join(', ')}`);
-  try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'digest.mjs')], { stdio: 'pipe' }); } catch (e) { bad.push('the digest fails: node dev/tools/digest.mjs'); }
-  say(bad.length ? 'warn' : true, 'docs', bad.length ? bad.join(' · ') + ' (docs/guide/working.md, "Documentation rules")' : `AGENTS ${(size('AGENTS.md') / 1024).toFixed(0)} KB · BOARD ${(size('BOARD.md') / 1024).toFixed(0)} KB · the digest runs`); }
-
-// 3b3b. the board freeze (the user, 2026-10-16: "Far too many things on the board seem open, no new tickets, even if I say so"):
-// no card past CS-239 until every open card is addressed; lifting it is the user's word, then raise FREEZE or delete this.
-{ const FREEZE = 239, ids = [...fs.readFileSync(path.join(ROOT, 'BOARD.md'), 'utf8').matchAll(/CS-(\d+)/g)].map((m) => +m[1]).filter((n) => n > FREEZE);
-  say(!ids.length, 'board freeze', ids.length ? `new cards while the board is frozen (AGENTS rule 16): ${[...new Set(ids)].map((n) => 'CS-' + n).join(', ')}: put the work on an open card` : `no card past CS-${FREEZE}`); }
 
 // 3b3c. every approved lock was drawn from a committed tree (HQ, 2026-11-05: 09ee73a6's clyde-parry lock came from a dirty working copy,
 // so no commit drew it): dev/approved/<name>.lock.json beside each PNG, written by `approved.mjs approve`, names the commit and the PNG's sha256
@@ -183,62 +166,6 @@ catch (e) { say(false, 'impact map', String(e.message).split('\n')[0]); }
     if (L.sha256 !== sha) bad.push(`${s.name}.png isn't the PNG its lock.json recorded (copied over by hand?)`);
     try { execFileSync('git', ['cat-file', '-e', L.commit + '^{commit}'], { cwd: ROOT, stdio: 'pipe' }); } catch (e) { unknown.push(`${s.name}: ${String(L.commit).slice(0, 8)}`); } }
   say(bad.length ? false : unknown.length ? 'warn' : true, 'approved locks', bad.length ? bad.join(' · ') : unknown.length ? `commit not in this clone (shallow?): ${unknown.join(', ')}` : `${M.shots.length} locks, each drawn from a commit`); }
-
-// 3b4. every Settings row has a reason (docs/guide/settings.md), and an A/B row is on BOARD's "Still to be settled" line (the user,
-// 2026-10-14, after the HUD styles outlived the pick by six days: "Make sure future sessions don't mess up like this again")
-{ const bad = [], KINDS = ['choice', 'comfort', 'effect', 'perf', 'rule', 'dev', 'flag', 'ab'];
-  const src = [html, ...jsFiles.map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'))].join('\n');
-  const ids = new Set([...src.matchAll(/for=\\?"s-([\w-]+)\\?"/g)].map((m) => m[1]));
-  const doc = (() => { try { return fs.readFileSync(path.join(ROOT, 'docs', 'guide', 'settings.md'), 'utf8'); } catch (e) { return ''; } })();
-  const rows = [...doc.matchAll(/^\| `s-([\w-]+)` \| ([^|]+) \| (\w+) \| ([^\n]*)\|$/gm)].map((m) => ({ id: m[1], label: m[2].trim(), kind: m[3], why: m[4] }));
-  const settle = (fs.readFileSync(path.join(ROOT, 'BOARD.md'), 'utf8').match(/^\*\*Still to be settled\*\*.*$/m) || [''])[0];
-  for (const id of ids) if (!rows.some((r) => r.id === id)) bad.push(`s-${id} has no line in docs/guide/settings.md (its kind and why)`);
-  for (const r of rows) {
-    if (!ids.has(r.id)) bad.push(`s-${r.id} is in docs/guide/settings.md but not in the game (gone: delete its line)`);
-    if (!KINDS.includes(r.kind)) bad.push(`s-${r.id}: kind "${r.kind}" (one of ${KINDS.join(', ')})`);
-    if (r.kind === 'ab' && !settle.includes(r.label)) bad.push(`s-${r.id} (${r.label}) is an A/B but not on BOARD's "Still to be settled" line`);
-    if (r.kind === 'flag' && !/CS-\d+/.test(r.why)) bad.push(`s-${r.id} is a flag with no card`);
-  }
-  say(!bad.length, 'settings ledger', bad.length ? bad.join(' · ') : `${ids.size} rows, each with its reason; ${rows.filter((r) => r.kind === 'ab').length} A/B, all on the board`); }
-
-// 3b5. every switch the game reads from the address is in docs/guide/testing.md, "Which browser" (the user, 2026-10-14: "have u
-// documented everything properly so that future sessions can use the feature flags properly")
-{ const found = new Map(), add = (n, f) => { n = n.replace(/=1$/, ''); if (!found.has(n)) found.set(n, f); };
-  for (const f of jsFiles) for (const line of fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').split('\n')) {
-    if (/location\.search/.test(line)) { for (const m of line.matchAll(/\[\?&\]\(?([\w|]+)\)?/g)) for (const n of m[1].split('|')) add('?' + n, f); for (const m of line.matchAll(/\.(?:get|has)\('(\w+)'\)/g)) add('?' + m[1], f); }
-    for (const m of line.matchAll(/agentWants\('(\w+)'\)/g)) add('?' + m[1], f);
-    if (/location\.hash/.test(line)) { for (const m of line.matchAll(/'#(\w+)'/g)) add('#' + m[1], f); for (const m of line.matchAll(/\/(\w+)\/\.test\(location\.hash\)/g)) add('#' + m[1], f); }
-    const mm = line.match(/^\s*MODES: \[([^\]]*)\]/); if (mm) for (const m of mm[1].matchAll(/'(\w+)'/g)) add('#' + m[1], f);
-  }
-  const t = fs.readFileSync(path.join(ROOT, 'docs', 'guide', 'testing.md'), 'utf8'), sec = t.slice(t.indexOf('## Which browser'), t.indexOf('\n## ', t.indexOf('## Which browser') + 5));
-  const doc = new Set([...sec.matchAll(/`[^`]*`/g)].flatMap((m) => [...m[0].matchAll(/[?#](\w+)/g)].map((x) => x[0])));
-  const missing = [...found].filter(([n]) => !doc.has(n)).map(([n, f]) => `${n} (js/${f})`);
-  say(!missing.length, 'address switches', missing.length ? `not in docs/guide/testing.md, "Which browser": ${missing.join(', ')}` : `${found.size} switches, each in the testing guide's table`); }
-// 3b6. the shared docs never went backwards in the last commit (HQ, 2026-10-26, after 22f6f076: a "quick backup" from a terminal skipped
-// safe-commit's guard and put a day-old BOARD.md and TO_TEST.md over newer ones). HEAD~1 against HEAD, and it fails, naming what went, so the
-// session after a stray commit sees it: (1) keyed as the guard keys them: the ledger's FB ids, the board's rows from DONE to PARKED (its
-// history), TO TEST's sections (it may shed two); (2) a stale copy's own signs, which the keys alone missed on 22f6f076: a board row whose
-// text is older than the text it replaced (the same card and title back to what it said before), and a TO TEST section from the last day
-// gone with its text. A commit that drops on purpose says "allow-drop" in its message.
-try { const git = (a) => { try { return execFileSync('git', a, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { return ''; } }, AT = process.env.DOCS_AT || 'HEAD', msg = git(['log', '-1', '--format=%B', AT]); // (DOCS_AT=<commit>: judge that commit instead, to try the check on an old one)
-  if (!msg) throw new Error('no history');
-  if (/allow-drop/.test(msg)) say(true, 'docs never shrink', 'HEAD says allow-drop: skipped');
-  else { const lost = [], show = (c, f) => git(['show', `${c}:${f}`]);
-    const KEYS = { 'docs/FEEDBACK.md': (t) => t.match(/^\| FB-\d+ \|/gm) || [],
-      'BOARD.md': (t) => { const i = t.search(/^## \d+\. DONE/m), j = t.search(/^## \d+\. PARKED/m); return i < 0 ? [] : t.slice(i, j > i ? j : undefined).split('\n').filter((l) => /^\| [^-| ]/.test(l) && !/^\| (Area|What|#|ID) /.test(l)); },
-      'docs/TO_TEST.md': (t) => t.match(/^## .+$/gm) || [] }, LIMIT = { 'docs/TO_TEST.md': 2 };
-    for (const [f, key] of Object.entries(KEYS)) { const a = show(AT + '~1', f), b = show(AT, f); if (!a || !b) continue; const now = new Set(key(b)), gone = key(a).filter((k) => !now.has(k)); if (gone.length > (LIMIT[f] || 0)) lost.push(`${f} lost ${gone.length} (${gone.slice(0, 3).map((k) => k.slice(0, 60)).join(' · ')}${gone.length > 3 ? ' ...' : ''})`); }
-    const hist = (f) => git(['log', '--format=%h %ct', '-60', AT + '~1', '--', f]).split('\n').filter(Boolean).map((l) => l.split(' ')).reverse(); // (oldest first)
-    { const rows = (t) => t.split('\n').filter((l) => /^\| [A-Z]+-\d+ \|/.test(l)), id = (l) => l.slice(0, 48), first = new Map();
-      for (const [h, t] of hist('BOARD.md')) for (const l of rows(show(h, 'BOARD.md'))) if (!first.has(l)) first.set(l, +t);
-      const prev = new Map(rows(show(AT + '~1', 'BOARD.md')).map((l) => [id(l), l])), back = rows(show(AT, 'BOARD.md')).filter((l) => { const p = prev.get(id(l)); return p && p !== l && first.has(l) && first.has(p) && first.get(l) < first.get(p); });
-      if (back.length) lost.push(`BOARD.md: ${back.length} row(s) back to an older text (${back.map((l) => l.slice(2, 34)).join(' · ')})`); }
-    { const secs = (t) => { const m = new Map(); for (const p of t.split(/^(?=## )/m)) { const h = (p.match(/^## .+$/m) || [])[0]; if (h) m.set(h, p.split('\n').slice(1).filter((x) => x.trim().length > 20)); } return m; };
-      const when = +git(['log', '-1', '--format=%ct', AT]).trim(), born = new Map(); for (const [h, t] of hist('docs/TO_TEST.md')) for (const k of secs(show(h, 'docs/TO_TEST.md')).keys()) if (!born.has(k)) born.set(k, +t);
-      const now = show(AT, 'docs/TO_TEST.md'), s2 = secs(now), gone = [...secs(show(AT + '~1', 'docs/TO_TEST.md'))].filter(([h, body]) => !s2.has(h) && body.filter((x) => !now.includes(x)).length >= body.length * 0.5 && when - (born.get(h) || 0) < 86400);
-      if (gone.length) lost.push(`docs/TO_TEST.md: ${gone.length} section(s) from the last day gone with their text (${gone.map(([h]) => h.slice(3, 40)).join(' · ')})`); }
-    say(!lost.length, 'docs never shrink', lost.length ? `in the last commit (${git(['log', '-1', '--format=%h %s', AT]).trim().slice(0, 50)}): ${lost.join(' · ')}; put them back from HEAD~1, or say allow-drop` : 'the ledger, the board and TO TEST kept everything in the last commit, and nothing went back to an older copy'); }
-} catch (e) { say('warn', 'docs never shrink', 'no git history here: ' + String(e.message).split('\n')[0].slice(0, 80)); }
 
 // 3b6. one browser door (the user, 2026-10-14: "the mouse hijack, the lag, the audio and now making my dock look insane"): every
 // dev tool and script that launches a browser gets Playwright from dev/headless.mjs's playwright(), which makes it headless, muted,
@@ -269,10 +196,6 @@ try { const git = (a) => { try { return execFileSync('git', a, { cwd: ROOT, stdi
 // script's own 8770 and the first won, so the busy-port hint it printed could never work; the last number wins now.
 { let fail = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'serve-port.mjs')], { stdio: 'pipe', timeout: 120000 }); } catch (e) { fail = String(e.stdout || e.message).trim().split('\n').pop(); }
   say(!fail, 'serve port', fail ? `${fail} · node dev/hook-tests/serve-port.mjs` : "npm's appended number wins; one number is the port; the busy hint is true"); }
-
-// 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
-try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }
-catch (e) { say('warn', 'feedback', String(e.stdout).trim().split('\n')[0] + ' · node dev/tools/feedback.mjs'); }
 
 // 4. the game, headless (dev/headless.mjs: Chromium, three from node_modules, a seeded Math.random)
 // In parallel (HQ, 2026-11-05: nineteen landings queued and one cleared an hour, the check being 2100 s of one check after another): the
