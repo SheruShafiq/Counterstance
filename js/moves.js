@@ -399,8 +399,13 @@ function mvIdle(e, out) {
 // push's are [the lead leg, the trail leg], the rest [right, left]
 const AIR = {
   tuck: [[0.13, 0.06, 0.42, 0.35], [-0.13, -0.05, 0.36, 0.3]], leap: [[0.13, 0.26, 0.36, 0.25], [0.13, -0.28, 0.3, 0.9]],
-  drop: [[0.15, 0.2, 0.26, 0.2], [-0.15, -0.14, 0.32, 0.55]], land: [[0.16, 0.1, 0.04, 0.22], [-0.15, -0.06, 0.07, 0.18]],
+  drop: [[0.15, 0.1, 0.2, 0.2], [-0.15, -0.07, 0.25, 0.45]], land: [[0.16, 0.1, 0.04, 0.22], [-0.15, -0.06, 0.07, 0.18]],
   push: [[0.13, 0.2, 0.28, -0.1], [0.13, -0.26, 0.06, 0.95]],
+  // (2026-11-26, the animation pass; the user: "some of the poses like jumping for Clyde ... make no physical sense": a standing jump left
+  // the ground on the running leap's push, the lead knee already driven up and forward, so nothing was seen to push; and he came down
+  // sitting, the feet out in front of an upright chest. A standing jump's push now: both legs long under him, the toes pointed, as the roof
+  // is left; the drop's feet under his hips, reaching for it)
+  pushUp: [[0.13, 0.04, 0.03, 0.9], [-0.13, -0.05, 0.04, 0.85]],
   _m: [[0, 0, 0, 0], [0, 0, 0, 0]],
   mix(a, b, k, f) { const o = this._m[f]; for (let i = 0; i < 4; i++) o[i] = lerp(i ? a[i] : Math.abs(a[i]), i ? b[i] : Math.abs(b[i]), k); return o; }, // (the leap gathering into a tuck at the top)
 };
@@ -418,13 +423,13 @@ function mvAir(e, out) {
   // knee up, the trail leg back), the drop (open, falling), the reach for the roof, and the push off it
   const lead = Ai.lead > 0 ? 0 : 1;
   for (let f = 0; f < 2; f++) {
-    const a = Ai.run ? AIR.mix(AIR.leap[f === lead ? 0 : 1], AIR.tuck[f], 0.55 * (1 - up) * (1 - fall), f) : AIR.tuck[f], b = AIR.drop[f], c = AIR.land[f], d = AIR.push[f === lead ? 0 : 1], k = f ? 'L' : 'R', sx = f ? -1 : 1;
+    const a = Ai.run ? AIR.mix(AIR.leap[f === lead ? 0 : 1], AIR.tuck[f], 0.55 * (1 - up) * (1 - fall), f) : AIR.tuck[f], b = AIR.drop[f], c = AIR.land[f], d = Ai.run ? AIR.push[f === lead ? 0 : 1] : AIR.pushUp[f], k = f ? 'L' : 'R', sx = f ? -1 : 1;
     out['f' + k + 'x'] = Math.abs(air4(a, b, c, d, 0, fall, reach, take)) * sx; out['f' + k + 'z'] = air4(a, b, c, d, 1, fall, reach, take);
     out['f' + k + 'y'] = air4(a, b, c, d, 2, fall, reach, take); out['t' + k] = air4(a, b, c, d, 3, fall, reach, take); out['k' + k] = 0; out['f' + k + 'a'] = 0;
   }
   // the body: stretched up off the push, curled at the top, upright and open falling, a little forward to meet the roof
   out.hy = lerp(-0.02, 0, take) - 0.03 * (1 - fall) * (1 - take); out.hx = 0; out.pR = 0;
-  out.lean = lerp(lerp(0.12, 0.04, fall), 0.1, reach) + 0.06 * take + (Ai.run ? 0.08 * (1 - fall) : 0);
+  out.lean = lerp(lerp(0.12, 0.04, fall), 0.1, reach) + (Ai.run ? 0.06 * take + 0.08 * (1 - fall) : -0.05 * take + 0.24 * (1 - fall) * (1 - take) * (1 - reach)); // (standing: the chest lifted on the push, curled over the knees at the top, a ball, not sat upright)
   out.yaw = 0; out.cYaw = 0; out.roll = 0; out.cLean = 0.04 * (1 - fall);
   out.hdP = -out.lean * 0.7 + 0.1 * reach; out.hdY = 0;
   const T = e.mvT || MOVES; (T.carry ? T : M).carry(e, out, { mode: 'air', rn: 1, sw: 0, v, fall, up });
@@ -444,12 +449,15 @@ function mvWallRun(e, out) {
 function mvSlide(e, out) {
   const M = Moves, m = M.tick(e, 'slide'), v = Math.hypot(e.vx, e.vz), sk = clamp01((v - 4) / 10);
   copyPose(A.STANCE, out);
-  out.hy = -0.5 - 0.04 * sk + Math.sin(e.time * 37) * 0.004 * sk; out.hz = -0.04; out.hx = 0.03; out.pR = 0.12;
+  out.hy = -0.53 - 0.04 * sk + Math.sin(e.time * 37) * 0.004 * sk; out.hz = -0.04; out.hx = 0.03; out.pR = 0.12;
   out.fLx = -0.08; out.fLz = 0.78 + 0.04 * sk; out.fLy = 0.03; out.tL = -0.35; out.fLa = -0.1; out.kL = 0;
   out.fRx = 0.24; out.fRz = -0.02; out.fRy = 0; out.tR = 0.55; out.fRa = 1.0; out.kR = 1.1;
   m.bank = damp(m.bank, clamp(-(e.turn || 0) * v * 0.012, -0.28, 0.28), 8, m.dt);
-  out.lean = -0.46 - 0.16 * sk; out.cLean = 0.14; out.roll = 0.06 + m.bank; out.yaw = -0.1; out.cYaw = 0.1;
-  out.hdP = -(out.lean + out.cLean) * 0.65; out.hdY = 0;
+  // (2026-11-26, the animation pass; the user: "sliding for both of them ... make no physical sense": the hips leaned back 26-36° but the
+  // chest curled 8° forward over them and the head pitched down with it, so he sat upright on his folded leg at ten metres a second. A
+  // slide leans back off the friction at its feet: reclined ~40°, the chest open, the head up looking where he's going)
+  out.lean = -0.62 - 0.12 * sk; out.cLean = 0.02; out.roll = 0.06 + m.bank; out.yaw = -0.1; out.cYaw = 0.1;
+  out.hdP = -(out.lean + out.cLean) * 0.8; out.hdY = 0;
   M.carry(e, out, { mode: 'slide', rn: 0, sw: 0, v });
   M.arms(e, out, m, 0.06);
   m.lastV = v;
