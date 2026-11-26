@@ -233,47 +233,41 @@ const ModelSkin = {
   // does this figure carry the body a bind was made on?
   fits(d, fig) { const S = fig.skin; return !!S && S.b.nS === d.nS && Math.abs(ModelSkin.sum(S.b.F0) - d.f0) < 1e-6 * Math.max(1, d.f0); },
 
-  // ── the model's material: its own picture, lit, with every sign the game gives a figure (the rim's colour and strength, a hit's
-  // white, a flash, the fade, lights out, the impact frames' flat colour). The uniforms are a figure material's own (makeShadow), so
-  // whatever the game writes to a figure's materials reaches it; on WebGPU the same uniforms read by nodes, lit by the place's lights ──
-  material(tex) {
-    const U = makeShadow('#15161b').uniforms; U.uMap = { value: tex }; let m;
-    if (window.CS_GPU && window.TSL) {
-      const T = window.TSL, r = (k, t) => T.reference('value', t, U[k]), white = window.WGPU.Light.whiteNode(), lit = r('uLit', 'float');
-      m = new THREE.MeshStandardNodeMaterial(); m.roughness = 0.5; m.metalness = 0; m.side = THREE.DoubleSide;
-      const a = T.texture(tex, T.uv()).rgb, n = T.normalWorld, V = T.cameraPosition.sub(T.positionWorld).normalize(), edge = T.float(1).sub(T.dot(n, V).abs().clamp(0, 1));
-      const band = T.smoothstep(0.64, 0.9, edge).mul(T.float(1).sub(T.smoothstep(0.55, 0.95, n.y).mul(0.6))), hit = r('uHit', 'float');
-      m.colorNode = a.mul(lit);
-      // (the rim and the hit's white are light the figure gives off: the camera's white, as the figures' own)
-      // (and its own picture under the moon, the WebGL law's numbers: the figures are drawn by that law where a place has no light of its own)
-      const moon = T.dot(n, r('uMoonDir', 'vec3')).mul(0.75).add(0.35).clamp(0, 1);
-      m.emissiveNode = a.mul(moon.mul(1.3).add(0.3)).add(r('uRim', 'color').mul(r('uRimI', 'float')).mul(band).mul(moon.mul(moon).add(0.3)).mul(0.5)).mul(lit).add(T.vec3(1).mul(hit.mul(band.mul(0.85).add(0.15)))).mul(white);
-      m.opacityNode = r('uAlpha', 'float');
-      m.outputNode = T.select(r('uFlat', 'float').greaterThan(0.5), T.vec4(r('uFlatColor', 'color'), 1), T.output);
-    } else {
-      m = new THREE.ShaderMaterial({ uniforms: U, fog: true, side: THREE.DoubleSide,
-        vertexShader: '#include <common>\n#include <fog_pars_vertex>\nvarying vec3 vN; varying vec3 vW; varying vec3 vV; varying vec2 vUv;\nvoid main() { vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vW = wp.xyz; vV = normalize(cameraPosition - wp.xyz); vUv = uv; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-        fragmentShader: `#include <common>
-#include <fog_pars_fragment>
-uniform sampler2D uMap; uniform vec3 uRim, uFlatColor, uMoonDir, uFireDir, uFlashPos, uFlashColor; uniform float uRimI, uFlat, uHit, uAlpha, uLit, uFlashI;
-varying vec3 vN; varying vec3 vW; varying vec3 vV; varying vec2 vUv;
-void main() {
-  if (uFlat > 0.5) { gl_FragColor = vec4(uFlatColor, 1.0); return; }
-  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
-  vec3 a = texture2D(uMap, vUv).rgb; float edge = 1.0 - clamp(dot(n, vV), 0.0, 1.0);
-  float moon = clamp(dot(n, uMoonDir) * 0.75 + 0.35, 0.0, 1.0), fire = clamp(dot(n, -uFireDir) * 1.2 - 0.1, 0.0, 1.0);
-  float band = smoothstep(0.64, 0.9, edge) * (1.0 - 0.6 * smoothstep(0.55, 0.95, n.y));
-  vec3 h = normalize(uMoonDir + vV); float sp = pow(clamp(dot(n, h), 0.0, 1.0), 24.0);
-  vec3 col = a * (0.3 + 1.3 * moon) + vec3(0.82, 0.86, 1.0) * sp * 0.1; // its own picture under the moon, a soft sheen
-  col += uRim * uRimI * band * (0.3 + moon * moon) * 0.5 + vec3(1.0, 0.36, 0.14) * band * fire * 0.7; // the figures' rim, and the fires' warm edge
-  col *= uLit;
-  vec3 toF = uFlashPos - vW; float fd = length(toF), fdot = dot(n, toF / fd), flash = uFlashI / (1.0 + fd * fd * 0.6);
-  col += uFlashColor * flash * (a * 2.0 * smoothstep(0.1, 0.32, fdot) + (0.04 + 1.4 * band) * clamp(fdot * 0.8 + 0.2, 0.0, 1.0));
-  col = mix(col, vec3(1.0), uHit * (0.15 + 0.85 * band));
-  gl_FragColor = vec4(col, uAlpha);
-  #include <fog_fragment>
-}` });
-    }
+  // ── the model's material: its own picture, lit by the place's lights, with every sign the game gives a figure (the rim's colour and
+  // strength, a hit's white, the fade, lights out, the impact frames' flat colour): the uniforms are a figure material's own (makeShadow),
+  // so whatever the game writes to a figure's materials reaches it. Its vertex stage moves the model (w: the ModelWear): each vertex's four
+  // frames read from a texture (two texels a frame: a dual quaternion's real and dual parts), blended and applied to its place at the
+  // bind; then, where it is loose, its four particles' shift and turn from a second texture (three texels a particle: a row of the
+  // shift and of the turn less one in each). The shadow pass draws it by positionNode, the same move without the normal ──
+  material(tex, w) {
+    const T = window.TSL; if (!T || !THREE.MeshStandardNodeMaterial) throw new Error('no node materials');
+    const U = makeShadow('#15161b').uniforms, r = (k, t) => T.reference('value', t, U[k]), white = window.WGPU.Light.whiteNode(), lit = r('uLit', 'float');
+    const m = new THREE.MeshStandardNodeMaterial(); m.roughness = 0.5; m.metalness = 0; m.side = THREE.DoubleSide;
+    const I = T.attribute('wearI', 'vec4'), W = T.attribute('wearW', 'vec4'), uS = T.reference('value', 'float', w.uS), uLoose = T.reference('value', 'float', w.uLoose), ft = w.ftex, pt = w.ptex, AX = ['x', 'y', 'z', 'w'];
+    const moved = (withNormal) => {
+      const q0 = T.textureLoad(ft, T.ivec2(0, T.int(I.x))), R = T.vec4(0).toVar(), D = T.vec4(0).toVar();
+      for (const ax of AX) { const i = T.int(I[ax]), qr = T.textureLoad(ft, T.ivec2(0, i)), qd = T.textureLoad(ft, T.ivec2(1, i)), sw = T.select(T.dot(qr, q0).lessThan(0), W[ax].negate(), W[ax]); R.addAssign(qr.mul(sw)); D.addAssign(qd.mul(sw)); }
+      const il = T.float(1).div(T.length(R)); R.mulAssign(il); D.mulAssign(il);
+      const p0 = T.positionGeometry.mul(uS), P = p0.add(T.cross(R.xyz, T.cross(R.xyz, p0).add(p0.mul(R.w))).mul(2)).add(D.xyz.mul(R.w).sub(R.xyz.mul(D.w)).add(T.cross(R.xyz, D.xyz)).mul(2)).toVar();
+      const n0 = T.normalGeometry, Nn = withNormal ? n0.add(T.cross(R.xyz, T.cross(R.xyz, n0).add(n0.mul(R.w))).mul(2)).toVar() : null;
+      if (pt) { const CI = T.attribute('clothI', 'vec4'), CW = T.attribute('clothW', 'vec4'), dP = T.vec3(0).toVar(), dN = T.vec3(0).toVar();
+        for (const ax of AX) { const j = T.int(CI[ax]), cw = CW[ax].mul(uLoose), a = T.textureLoad(pt, T.ivec2(0, j)), b = T.textureLoad(pt, T.ivec2(1, j)), c = T.textureLoad(pt, T.ivec2(2, j));
+          dP.addAssign(T.vec3(a.x.add(T.dot(a.yzw, P)), b.x.add(T.dot(b.yzw, P)), c.x.add(T.dot(c.yzw, P))).mul(cw)); if (withNormal) dN.addAssign(T.vec3(T.dot(a.yzw, Nn), T.dot(b.yzw, Nn), T.dot(c.yzw, Nn)).mul(cw)); }
+        P.addAssign(dP); if (withNormal) Nn.addAssign(dN); }
+      return { P, N: Nn };
+    };
+    m.positionNode = T.Fn(() => moved(false).P)(); // (the shadow pass, and anything else that asks a material where its vertices are)
+    const both = T.Fn(() => { const o = moved(true); T.positionLocal.assign(o.P); T.normalLocal.assign(o.N); }, 'void');
+    m.setupPosition = function () { both(); return T.positionLocal; }; // (the colour pass: the place and the normal together, as three's own skinning sets them)
+    const a = T.texture(tex, T.uv()).rgb, n = T.normalWorld, V = T.cameraPosition.sub(T.positionWorld).normalize(), edge = T.float(1).sub(T.dot(n, V).abs().clamp(0, 1));
+    const band = T.smoothstep(0.64, 0.9, edge).mul(T.float(1).sub(T.smoothstep(0.55, 0.95, n.y).mul(0.6))), hit = r('uHit', 'float');
+    m.colorNode = a.mul(lit);
+    // (the rim and the hit's white are light the figure gives off: the camera's white, as the figures' own; and its own picture under the
+    // moon, the old law's numbers: the figures are drawn by that law where a place has no light of its own)
+    const moon = T.dot(n, r('uMoonDir', 'vec3')).mul(0.75).add(0.35).clamp(0, 1);
+    m.emissiveNode = a.mul(moon.mul(1.3).add(0.3)).add(r('uRim', 'color').mul(r('uRimI', 'float')).mul(band).mul(moon.mul(moon).add(0.3)).mul(0.5)).mul(lit).add(T.vec3(1).mul(hit.mul(band.mul(0.85).add(0.15)))).mul(white);
+    m.opacityNode = r('uAlpha', 'float');
+    m.outputNode = T.select(r('uFlat', 'float').greaterThan(0.5), T.vec4(r('uFlatColor', 'color'), 1), T.output);
     m.uniforms = U; m._rimK = 1; m.isFigure = true; m.isModelWear = true; return m; // (_rimK: the rim's share setRim multiplies by, as makeShadow's own)
   },
 };
@@ -281,7 +275,8 @@ void main() {
 // A worn model's loose parts, moving by themselves (a bind's `cloth`, ModelSkin.cloth). Particles on the model's surface, each with the
 // place the skinned model has it now (its target): pulled there, falling, dragged by the air, held within its reach of the target (none
 // at a seam, the most at a hem or a tip), keeping with its neighbours the shape the skin gives them, no further from them than at the bind,
-// and out of the body's capsules. The loose vertices then follow their particles: moved as they moved, turned as they turned.
+// and out of the body's capsules. The loose vertices then follow their particles, moved as they moved, turned as they turned: in the
+// vertex stage (ModelSkin.material), from what `fill` writes of each particle.
 class ModelCloth {
   constructor(c) {
     const nP = c.nP; this.c = c; this.ok = false;
@@ -291,10 +286,10 @@ class ModelCloth {
     const cnt = new Uint32Array(nP + 1); for (let e = 0; e < c.nE * 2; e++) cnt[c.ea[e] + 1]++; for (let j = 0; j < nP; j++) cnt[j + 1] += cnt[j];
     this.n0 = cnt; this.nn = new Uint16Array(c.nE * 2); const at = cnt.slice(0, nP); for (let e = 0; e < c.nE; e++) { const a = c.ea[e * 2], b = c.ea[e * 2 + 1]; this.nn[at[a]++] = b; this.nn[at[b]++] = a; }
   }
-  // P, N: the model's skinned positions and normals this frame (changed in place); dt: seconds since the last (0: nothing moves, the
-  // loose parts drawn as they were left); s: the body's scale; caps: the capsules' ends now (6 a capsule, the world's); root: the
-  // figure's left and front now (6)
-  step(P, N, dt, s, caps, root) {
+  // T: where the skin has each particle's vertex this frame (3 a particle); dt: seconds since the last (0: nothing moves, the loose
+  // parts drawn as they were left); s: the body's scale; caps: the capsules' ends now (6 a capsule, the world's); root: the figure's
+  // left and front now (6)
+  step(T, dt, s, caps, root) {
     // each capsule's frame now: the figure's own, turned the short way from the capsule's direction at the bind to its direction now
     // (a thigh lifted to the front: what was in front of it is now above it)
     const CM = this.CM || (this.CM = new Float32Array(this.c.nC * 9));
@@ -306,7 +301,7 @@ class ModelCloth {
       const r00 = 1 - (vy * vy + vz * vz) * f, r01 = -vz + vx * vy * f, r02 = vy + vx * vz * f, r10 = vz + vx * vy * f, r11 = 1 - (vx * vx + vz * vz) * f, r12 = -vx + vy * vz * f, r20 = -vy + vx * vz * f, r21 = vx + vy * vz * f, r22 = 1 - (vx * vx + vy * vy) * f, m = q * 9;
       CM[m] = r00 * Lx + r01 * Ly + r02 * Lz; CM[m + 1] = r01; CM[m + 2] = r00 * Fx + r01 * Fy + r02 * Fz; CM[m + 3] = r10 * Lx + r11 * Ly + r12 * Lz; CM[m + 4] = r11; CM[m + 5] = r10 * Fx + r11 * Fy + r12 * Fz; CM[m + 6] = r20 * Lx + r21 * Ly + r22 * Lz; CM[m + 7] = r21; CM[m + 8] = r20 * Fx + r21 * Fy + r22 * Fz; }
     const c = this.c, nP = c.nP, nC = c.nC, p = this.p, v = this.v, t = this.t, tp = this.tp, tt = this.tt, pp = this.pp, pr = c.pr, pz = c.pz, zp = c.zp, lim = c.lim;
-    let jump = !this.ok; for (let j = 0; j < nP; j++) { const i = c.pv[j] * 3, k = j * 3; t[k] = P[i]; t[k + 1] = P[i + 1]; t[k + 2] = P[i + 2]; if (!jump && Math.abs(t[k] - tp[k]) + Math.abs(t[k + 1] - tp[k + 1]) + Math.abs(t[k + 2] - tp[k + 2]) > 1.2 * s) jump = true; }
+    let jump = !this.ok; for (let k = 0; k < nP * 3; k += 3) { t[k] = T[k]; t[k + 1] = T[k + 1]; t[k + 2] = T[k + 2]; if (!jump && Math.abs(t[k] - tp[k]) + Math.abs(t[k + 1] - tp[k + 1]) + Math.abs(t[k + 2] - tp[k + 2]) > 1.2 * s) jump = true; }
     if (jump || !(p[0] === p[0])) { p.set(t); tp.set(t); v.fill(0); for (let j = 0; j < nP; j++) { this.q[j * 4] = this.q[j * 4 + 1] = this.q[j * 4 + 2] = 0; this.q[j * 4 + 3] = 1; } this.ok = true; } // (the first frame, a cut, a fault: at rest where the skin has it)
     const n = dt > 0.04 ? 3 : dt > 0.024 ? 2 : 1, h = dt / n, idt = 1 / dt, ET = this.et || (this.et = new Float32Array(c.nE * 4));
     for (let a = 1; a <= n && dt > 0; a++) { const f = a / n;
@@ -364,26 +359,29 @@ class ModelCloth {
       M[m] = -2 * (qy * qy + qz * qz); M[m + 1] = 2 * (qx * qy - qz * qw); M[m + 2] = 2 * (qx * qz + qy * qw); M[m + 3] = 2 * (qx * qy + qz * qw); M[m + 4] = -2 * (qx * qx + qz * qz); M[m + 5] = 2 * (qy * qz - qx * qw); M[m + 6] = 2 * (qx * qz - qy * qw); M[m + 7] = 2 * (qy * qz + qx * qw); M[m + 8] = -2 * (qx * qx + qy * qy); // (R - 1)
       // (and its shift for a vertex anywhere: the particle's own, less the turn of its own place)
       dl[k] -= M[m] * t[k] + M[m + 1] * t[k + 1] + M[m + 2] * t[k + 2]; dl[k + 1] -= M[m + 3] * t[k] + M[m + 4] * t[k + 1] + M[m + 5] * t[k + 2]; dl[k + 2] -= M[m + 6] * t[k] + M[m + 7] * t[k + 1] + M[m + 8] * t[k + 2]; }
-    // the loose vertices: each particle's shift, and its turn of the vertex's place about it, by its weight
-    const lv = c.lv, l4 = c.l4, lw = c.lw;
-    for (let e = 0, nl = c.nLV; e < nl; e++) { const i = lv[e] * 3, x = P[i], y = P[i + 1], z = P[i + 2], ax = N[i], ay = N[i + 1], az = N[i + 2]; let dx = 0, dy = 0, dz = 0, bx = 0, by = 0, bz = 0;
-      for (let q = 0; q < 4; q++) { const w = lw[e * 4 + q]; if (w === 0) continue; const j = l4[e * 4 + q], k = j * 3, m = j * 9, ww = w * 0.00392156862745098;
-        dx += ww * (dl[k] + M[m] * x + M[m + 1] * y + M[m + 2] * z); dy += ww * (dl[k + 1] + M[m + 3] * x + M[m + 4] * y + M[m + 5] * z); dz += ww * (dl[k + 2] + M[m + 6] * x + M[m + 7] * y + M[m + 8] * z);
-        bx += ww * (M[m] * ax + M[m + 1] * ay + M[m + 2] * az); by += ww * (M[m + 3] * ax + M[m + 4] * ay + M[m + 5] * az); bz += ww * (M[m + 6] * ax + M[m + 7] * ay + M[m + 8] * az); }
-      P[i] = x + dx; P[i + 1] = y + dy; P[i + 2] = z + dz; N[i] = ax + bx; N[i + 1] = ay + by; N[i + 2] = az + bz; }
   }
+  // each particle's shift and turn, for the vertex stage: three texels a particle, (the shift's x, the first row of the turn less one),
+  // then y and the second row, z and the third
+  fill(out) { const dl = this.dl, M = this.M; for (let j = 0, nP = this.c.nP; j < nP; j++) { const o = j * 12, k = j * 3, m = j * 9; out[o] = dl[k]; out[o + 1] = M[m]; out[o + 2] = M[m + 1]; out[o + 3] = M[m + 2]; out[o + 4] = dl[k + 1]; out[o + 5] = M[m + 3]; out[o + 6] = M[m + 4]; out[o + 7] = M[m + 5]; out[o + 8] = dl[k + 2]; out[o + 9] = M[m + 6]; out[o + 10] = M[m + 7]; out[o + 11] = M[m + 8]; } }
 }
 
 // one figure wearing a bound model: its own vertices, moved each frame by the figure's frames
 class ModelWear {
   constructor(fig, d, tex) {
-    this.fig = fig; this.d = d; this.rigid = null; this.ms = 0; this.frames = 0; this.Q = new Float64Array((d.nS + d.nR) * 8); this._m4 = new THREE.Matrix4();
-    const g = this.geo = new THREE.BufferGeometry(), n = d.nv; this.pos = Float32Array.from(d.lp); this.nor = new Float32Array(n * 3); this.n0 = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) this.n0[i] = d.nor[i] / 127;
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
-    this.mat = ModelSkin.material(tex); fig.mats.push(this.mat);
+    const NF = d.nS + d.nR, n = d.nv, c = d.cloth && d.cloth.nC === ModelSkin.CAPS.length && CModel.loose ? d.cloth : null;
+    this.fig = fig; this.d = d; this.rigid = null; this.ms = 0; this.frames = 0; this.Q = new Float64Array(NF * 8); this._m4 = new THREE.Matrix4();
+    // the frames and the particles as textures the vertex stage reads; the body's scale; whether the loose parts are let move
+    const dataTex = (w, h) => { const t = new THREE.DataTexture(new Float32Array(w * h * 4), w, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
+    this.ftex = dataTex(2, NF); this.ptex = c ? dataTex(3, c.nP) : null; this.uS = { value: 1 }; this.uLoose = { value: 1 };
+    for (let k = 0; k < NF; k++) this.ftex.image.data[k * 8 + 3] = 1; // (no move, until the first frame's)
+    const g = this.geo = new THREE.BufferGeometry(), n0 = new Float32Array(n * 3), wI = Float32Array.from(d.ii), wW = new Float32Array(n * 4); for (let i = 0; i < n * 3; i++) n0[i] = d.nor[i] / 127; for (let i = 0; i < n * 4; i++) wW[i] = d.ww[i] / 255;
+    g.setAttribute('position', new THREE.BufferAttribute(d.lp, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n0, 3)); g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
+    g.setAttribute('wearI', new THREE.BufferAttribute(wI, 4)); g.setAttribute('wearW', new THREE.BufferAttribute(wW, 4));
+    if (c) { const cI = new Float32Array(n * 4), cW = new Float32Array(n * 4); for (let e = 0; e < c.nLV; e++) { const v = c.lv[e] * 4; for (let q = 0; q < 4; q++) { cI[v + q] = c.l4[e * 4 + q]; cW[v + q] = c.lw[e * 4 + q] / 255; } } g.setAttribute('clothI', new THREE.BufferAttribute(cI, 4)); g.setAttribute('clothW', new THREE.BufferAttribute(cW, 4)); }
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3); // (its vertices are moved in the vertex stage: never culled, below)
+    this.mat = ModelSkin.material(tex, this); fig.mats.push(this.mat);
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.isModelWear = true; this.mesh.visible = false; fig.dress.add(this.mesh);
-    this.cloth = d.cloth && d.cloth.nC === ModelSkin.CAPS.length && CModel.loose ? new ModelCloth(d.cloth) : null; this.caps = new Float32Array(ModelSkin.CAPS.length * 6); this.root = new Float32Array(6); this.last = 0;
+    this.cloth = c ? new ModelCloth(c) : null; this.T = c ? new Float32Array(c.nP * 3) : null; this.caps = new Float32Array(ModelSkin.CAPS.length * 6); this.root = new Float32Array(6); this.last = 0;
   }
   // the joints the loose parts are kept out of, as the figure has them this frame (HeroFigure.update)
   joints(J) { const c = this.caps; ModelSkin.CAPS.forEach(([a, b], q) => { const A = J[a], B = J[b], o = q * 6; c[o] = A.x; c[o + 1] = A.y; c[o + 2] = A.z; c[o + 3] = B.x; c[o + 4] = B.y; c[o + 5] = B.z; }); const r = this.root; r[0] = -J.Rt.x; r[1] = -J.Rt.y; r[2] = -J.Rt.z; r[3] = J.F.x; r[4] = J.F.y; r[5] = J.F.z; }
@@ -411,18 +409,17 @@ class ModelWear {
     for (let j = 0; j < d.nR; j++) { const o = this.rigid[j]; o.updateWorldMatrix(true, false); m4.fromArray(d.E, j * 16).premultiply(o.matrixWorld); const e = m4.elements;
       const ia = 1 / (Math.hypot(e[0], e[1], e[2]) || 1), ib = 1 / (Math.hypot(e[4], e[5], e[6]) || 1), ic = 1 / (Math.hypot(e[8], e[9], e[10]) || 1);
       put(nS + j, e[0] * ia, e[4] * ib, e[8] * ic, e[1] * ia, e[5] * ib, e[9] * ic, e[2] * ia, e[6] * ib, e[10] * ic, e[12], e[13], e[14]); }
-    const R = d.lp, N0 = this.n0, P = this.pos, N = this.nor, II = d.ii, WW = d.ww;
-    for (let v = 0, n = d.nv; v < n; v++) {
-      const v4 = v * 4, v3 = v * 3, q0 = II[v4] * 8; let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0;
-      for (let e = 0; e < 4; e++) { let w = WW[v4 + e]; if (w === 0) continue; const q = II[v4 + e] * 8; if (Q[q] * Q[q0] + Q[q + 1] * Q[q0 + 1] + Q[q + 2] * Q[q0 + 2] + Q[q + 3] * Q[q0 + 3] < 0) w = -w; rx += Q[q] * w; ry += Q[q + 1] * w; rz += Q[q + 2] * w; rw += Q[q + 3] * w; dx += Q[q + 4] * w; dy += Q[q + 5] * w; dz += Q[q + 6] * w; dw += Q[q + 7] * w; }
-      const il = 1 / Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw); rx *= il; ry *= il; rz *= il; rw *= il; dx *= il; dy *= il; dz *= il; dw *= il;
-      const px = R[v3] * s, py = R[v3 + 1] * s, pz = R[v3 + 2] * s, ax = ry * pz - rz * py + rw * px, ay = rz * px - rx * pz + rw * py, az = rx * py - ry * px + rw * pz;
-      P[v3] = px + 2 * (ry * az - rz * ay) + 2 * (rw * dx - dw * rx + ry * dz - rz * dy); P[v3 + 1] = py + 2 * (rz * ax - rx * az) + 2 * (rw * dy - dw * ry + rz * dx - rx * dz); P[v3 + 2] = pz + 2 * (rx * ay - ry * ax) + 2 * (rw * dz - dw * rz + rx * dy - ry * dx);
-      const nx = N0[v3], ny = N0[v3 + 1], nz = N0[v3 + 2], bx = ry * nz - rz * ny + rw * nx, by = rz * nx - rx * nz + rw * ny, bz = rx * ny - ry * nx + rw * nz;
-      N[v3] = nx + 2 * (ry * bz - rz * by); N[v3 + 1] = ny + 2 * (rz * bx - rx * bz); N[v3 + 2] = nz + 2 * (rx * by - ry * bx);
-    }
-    if (this.cloth && !this.rigidOnly) { const now = ModelWear.now(), dt = (now - this.last) / 1000; this.last = now; this.cloth.step(P, N, dt > 0 ? Math.min(0.05, Math.max(0.002, dt)) : 0, s, this.caps, this.root); }
-    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true; this.mesh.visible = true;
+    { const fd = this.ftex.image.data; for (let i = 0, e = (nS + d.nR) * 8; i < e; i++) fd[i] = Q[i]; this.ftex.needsUpdate = true; this.uS.value = s; }
+    // the loose parts: where the skin has each particle's vertex now (the vertex stage's own blend, here for those few), then their step
+    const cl = this.cloth; this.uLoose.value = cl && !this.rigidOnly ? 1 : 0;
+    if (cl && !this.rigidOnly) { const R = d.lp, T = this.T, II = d.ii, WW = d.ww, pv = cl.c.pv;
+      for (let j = 0, nP = cl.c.nP; j < nP; j++) { const v = pv[j], v4 = v * 4, v3 = v * 3, q0 = II[v4] * 8; let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0;
+        for (let e = 0; e < 4; e++) { let w = WW[v4 + e]; if (w === 0) continue; const q = II[v4 + e] * 8; if (Q[q] * Q[q0] + Q[q + 1] * Q[q0 + 1] + Q[q + 2] * Q[q0 + 2] + Q[q + 3] * Q[q0 + 3] < 0) w = -w; rx += Q[q] * w; ry += Q[q + 1] * w; rz += Q[q + 2] * w; rw += Q[q + 3] * w; dx += Q[q + 4] * w; dy += Q[q + 5] * w; dz += Q[q + 6] * w; dw += Q[q + 7] * w; }
+        const il = 1 / Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw); rx *= il; ry *= il; rz *= il; rw *= il; dx *= il; dy *= il; dz *= il; dw *= il;
+        const px = R[v3] * s, py = R[v3 + 1] * s, pz = R[v3 + 2] * s, ax = ry * pz - rz * py + rw * px, ay = rz * px - rx * pz + rw * py, az = rx * py - ry * px + rw * pz, k = j * 3;
+        T[k] = px + 2 * (ry * az - rz * ay) + 2 * (rw * dx - dw * rx + ry * dz - rz * dy); T[k + 1] = py + 2 * (rz * ax - rx * az) + 2 * (rw * dy - dw * ry + rz * dx - rx * dz); T[k + 2] = pz + 2 * (rx * ay - ry * ax) + 2 * (rw * dz - dw * rz + rx * dy - ry * dx); }
+      const now = ModelWear.now(), dt = (now - this.last) / 1000; this.last = now; cl.step(T, dt > 0 ? Math.min(0.05, Math.max(0.002, dt)) : 0, s, this.caps, this.root); cl.fill(this.ptex.image.data); this.ptex.needsUpdate = true; }
+    this.mesh.visible = true;
     if (this.frames % 30 === 0) this.show(this.mode || 'model'); // (a part the figure makes later is not drawn either)
     this.ms += performance.now() - t0; this.frames++;
   }
@@ -433,7 +430,7 @@ class ModelWear {
     const keep = new Set(); for (const w of f.weaponParts || []) for (const o of [w.g, w.saya, w.kojiri]) if (o) o.traverse((c) => keep.add(c)); if (f.guns) for (const k in f.guns) f.guns[k].traverse((c) => keep.add(c));
     const hide = mode === 'model'; f.group.traverse((o) => { if (!o.isMesh || o === this.mesh || o === f.shadow || keep.has(o)) return; if (o.userData.msLayer === undefined) o.userData.msLayer = o.layers.mask; o.layers.mask = hide ? 0 : o.userData.msLayer; });
   }
-  dispose() { this.geo.dispose(); this.mat.dispose(); }
+  dispose() { this.geo.dispose(); this.mat.dispose(); this.ftex.dispose(); if (this.ptex) this.ptex.dispose(); }
   stats() { return { msPerFrame: +(this.ms / Math.max(1, this.frames)).toFixed(2), frames: this.frames, particles: this.cloth ? this.cloth.c.nP : 0 }; }
 }
 
