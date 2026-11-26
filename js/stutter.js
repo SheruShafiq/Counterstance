@@ -19,7 +19,7 @@ const Stutter = {
   },
   // the long frame: past 25 ms and past twice the recent median (a 120 Hz screen's 17 ms frame counts; a 60 Hz one's doesn't)
   after(iv, work) {
-    const inf = R.renderer && R.renderer.info, progs = inf && inf.programs ? inf.programs.length : 0, geos = inf ? inf.memory.geometries : 0, texs = inf ? inf.memory.textures : 0;
+    const inf = R.renderer && R.renderer.info, pl = R.renderer && R.renderer._pipelines, progs = pl && pl.caches ? pl.caches.size : 0, /* (r187's pipelines, each a shader pair compiled once) */ geos = inf ? inf.memory.geometries : 0, texs = inf ? inf.memory.textures : 0;
     const heap = performance.memory ? performance.memory.usedJSHeapSize : 0;
     if (iv > 0 && Game.state === 'play' && !document.hidden) {
       const med = this.median();

@@ -7,60 +7,6 @@
 
 const T_GLOW = 0, T_STAR = 1, T_SOFT = 2, T_BLOB = 3, T_RING = 4, T_GROUND_RING = 5, T_STREAK = 6, T_EMBER = 7, T_CLOUD = 8;
 
-const QuadShader = {
-  vertexShader: /* glsl */`
-    attribute vec3 iPos; attribute vec3 iDir; attribute vec2 iSize; attribute vec4 iCol; attribute vec3 iMisc;
-    varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vThick; varying float vSy;
-    #include <fog_pars_vertex>
-    void main(){
-      vUv = uv; vCol = iCol; vType = iMisc.x; vThick = iMisc.z; vSy = iSize.y;
-      vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
-      vec3 camU = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-      vec3 wp;
-      vec2 p = position.xy; // -0.5..0.5
-      if (iMisc.x > 4.5 && iMisc.x < 5.5) { // ground ring: flat on XZ
-        wp = iPos + vec3(p.x, 0.0, p.y) * iSize.x * 2.0;
-      } else if (dot(iDir, iDir) > 0.0001) { // streak along a direction
-        vec3 toCam = normalize(cameraPosition - iPos);
-        vec3 side = normalize(cross(iDir, toCam));
-        wp = iPos + iDir * (p.x * iSize.x) + side * (p.y * iSize.y);
-      } else { // billboard, rotated
-        float c = cos(iMisc.y), s = sin(iMisc.y);
-        vec2 q = vec2(c * p.x - s * p.y, s * p.x + c * p.y) * iSize.x * 2.0;
-        wp = iPos + camR * q.x + camU * q.y;
-      }
-      vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
-      gl_Position = projectionMatrix * mvPosition;
-      #include <fog_vertex>
-    }`,
-  fragmentShader: /* glsl */`
-    varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vThick; varying float vSy;
-    #include <fog_pars_fragment>
-    float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
-    void main(){
-      vec2 c = vUv - 0.5; float r = length(c) * 2.0; float a = 0.0, shade = 1.0;
-      int t = int(vType + 0.5);
-      if (t == 0) a = exp(-r * r * 5.0) + 0.6 * exp(-r * r * 40.0);
-      else if (t == 1) { float x = abs(c.x) * 2.0, y = abs(c.y) * 2.0; a = max(exp(-y * 90.0) * (1.0 - x), exp(-x * 90.0) * (1.0 - y)) + exp(-r * r * 60.0); }
-      else if (t == 2) a = smoothstep(1.0, 0.0, r) * 0.8;
-      else if (t == 3) a = smoothstep(1.0, 0.7, r);
-      else if (t == 4 || t == 5) { float th = max(vThick, 0.02); a = smoothstep(th, 0.0, abs(r - (1.0 - th))) * step(r, 1.0); }
-      else if (t == 6) { float along = 1.0 - abs(c.x) * 2.0; float across = abs(c.y) * 2.0; a = smoothstep(1.0, 0.0, across) * pow(max(along, 0.0), 0.6) ; a += smoothstep(0.35, 0.0, across) * along; }
-      else if (t == 8) { // the Palm Cloud (Combat Gods R 4:46): a hard torn shape, never fog. vThick is its age (0 to 1), vSy its seed: as it
-        // ages the field sinks under the threshold from the outside in and a finer noise tears holes through it, so it collapses and shreds
-        vec2 q = c * 2.0; float ag = vThick;
-        float n = vn(q * 2.3 + vSy) * 0.62 + vn(q * 5.1 + vSy * 1.7) * 0.38;
-        float f = 1.0 - r + (n - 0.5) * 0.85 - ag * ag * 0.75 - ag * 0.55 * vn(q * 7.3 - vSy * 0.9);
-        float th = 0.1 + 0.2 * ag, w = fwidth(f) * 0.8 + 0.002;
-        a = smoothstep(th - w, th + w, f); shade = 0.74 + 0.26 * smoothstep(th, th + 0.4, f); // (the paper-cut edge, antialiased; a little grey in its folds)
-      }
-      else a = exp(-r * r * 8.0);
-      if (a < 0.003) discard;
-      gl_FragColor = vec4(vCol.rgb * (t == 6 ? 1.6 : shade), vCol.a * a);
-      #include <fog_fragment>
-    }`,
-};
 
 function makeQuadSystem(cap, blending) {
   const base = new THREE.PlaneGeometry(1, 1);
@@ -70,11 +16,8 @@ function makeQuadSystem(cap, blending) {
   const at = { iPos: A(3), iDir: A(3), iSize: A(2), iCol: A(4), iMisc: A(3) };
   for (const k in at) g.setAttribute(k, at[k]);
   g.instanceCount = 0;
-  // (on WebGPU these quads are drawn by js/webgpu/fx.js, redrawn new at the user's word: here they keep their buffers and draw nothing)
-  const m = window.WGPU ? new THREE.MeshBasicMaterial({ visible: false }) : new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog), vertexShader: QuadShader.vertexShader, fragmentShader: QuadShader.fragmentShader,
-    transparent: true, depthWrite: false, blending, fog: true, side: THREE.DoubleSide,
-  });
+  // (these quads are drawn by js/webgpu/fx.js, redrawn new at the user's word, 2026-11-22: here they keep their buffers and draw nothing)
+  const m = new THREE.MeshBasicMaterial({ visible: false });
   const mesh = new THREE.Mesh(g, m);
   mesh.frustumCulled = false;
   return { mesh, g, at, cap, n: 0 };
@@ -608,38 +551,6 @@ function randomCone(dir, spread) {
 // envoirnment"): flat marks that lie on the roof and stay a while: a splat (an alien's ichor, glowing, with droplets).
 // One instanced draw, a ring buffer of 160. (The scorch went 2026-10-26: a blow's mark is the impact system's scar, js/impact.js.)
 // Settings → Effects → Marks on the world scales how long they stay (0 is off).
-const DecalShader = {
-  vertexShader: /* glsl */`
-    attribute vec3 iPos; attribute vec4 iCol; attribute vec4 iMisc; // misc: size, rotation, (unused), seed
-    attribute float iHeat;
-    varying vec2 vUv; varying vec4 vCol; varying float vSeed; varying float vHeat;
-    #include <fog_pars_vertex>
-    void main(){
-      vUv = uv; vCol = iCol; vSeed = iMisc.w; vHeat = iHeat;
-      vec2 p = position.xy * iMisc.x * 2.0; float c = cos(iMisc.y), s = sin(iMisc.y);
-      vec3 wp = iPos + vec3(c * p.x - s * p.y, 0.0, s * p.x + c * p.y);
-      vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
-      gl_Position = projectionMatrix * mvPosition;
-      #include <fog_vertex>
-    }`,
-  fragmentShader: /* glsl */`
-    varying vec2 vUv; varying vec4 vCol; varying float vSeed; varying float vHeat;
-    #include <fog_pars_fragment>
-    float h1(float n){ return fract(sin(n) * 43758.5453); }
-    void main(){
-      vec2 c = (vUv - 0.5) * 2.0; float r = length(c), ang = atan(c.y, c.x), a = 0.0; vec3 col = vCol.rgb;
-      { // a lobed pool and droplets flung round it
-        float edge = 0.5 + 0.09 * sin(ang * 5.0 + vSeed * 6.0) + 0.06 * sin(ang * 11.0 + vSeed * 17.0);
-        a = smoothstep(edge + 0.04, edge - 0.04, r);
-        for (int i = 0; i < 7; i++) { float fi = float(i); float da = h1(vSeed * 13.1 + fi) * 6.2832, dr = 0.6 + 0.35 * h1(vSeed * 7.7 + fi * 3.1), rs = 0.03 + 0.06 * h1(vSeed + fi * 5.3);
-          a = max(a, smoothstep(rs, rs * 0.6, length(c - vec2(cos(da), sin(da)) * dr))); }
-        col *= 0.55 + 0.45 * smoothstep(0.0, edge, r) * (1.0 + vHeat); // a brighter lip where it thins
-      }
-      a *= vCol.a; if (a < 0.004) discard;
-      gl_FragColor = vec4(col, a);
-      #include <fog_fragment>
-    }`,
-};
 const _decC = new THREE.Color();
 const Decals = {
   cap: 160, i: 0, list: [], sys: null,
@@ -649,8 +560,7 @@ const Decals = {
     const A = (n) => new THREE.InstancedBufferAttribute(new Float32Array(this.cap * n), n).setUsage(THREE.DynamicDrawUsage);
     const at = { iPos: A(3), iCol: A(4), iMisc: A(4), iHeat: A(1) }; for (const k in at) g.setAttribute(k, at[k]);
     g.instanceCount = 0;
-    const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog), vertexShader: DecalShader.vertexShader, fragmentShader: DecalShader.fragmentShader,
-      transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const m = new THREE.MeshBasicMaterial({ visible: false }); // (a splat is the impact system's mark now, js/webgpu/scars.js: this ring keeps its buffers only)
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 0;
     R.fxGroup.add(mesh); this.sys = { mesh, g, at };
   },

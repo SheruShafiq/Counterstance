@@ -90,7 +90,7 @@ export function rainMaterial() {
   });
 }
 
-export const Looks = { city: cityMaterial, flame: flameMaterial, sky: skyMaterial, rain: rainMaterial, heart: (u, H) => heartMaterials(u, H), farInk: (b, r, i) => farInkMaterial(b, r, i), haze: (u, cone) => hazeMaterial(u, cone), eyes: (...a) => manpuMaterial(...a) };
+export const Looks = { city: cityMaterial, flame: flameMaterial, sky: skyMaterial, rain: rainMaterial, heart: (u, H) => heartMaterials(u, H), farInk: (b, r, i) => farInkMaterial(b, r, i), haze: (u, cone) => hazeMaterial(u, cone), eyes: (...a) => manpuMaterial(...a), shaft: (U) => shaftMaterial(U) };
 
 // the Heart (js/heart.js): the radiator sphere with its live band and its braces, the dark housing warmed from above, the projector's beam,
 // and the town's emblem over it (the black hole as a picture: the shadow, the photon ring, the lensed disc, the lensed stars, a scan line).
@@ -231,5 +231,19 @@ export function manpuMaterial(U, params) {
       const hot = core.mul(smoothstep(0, -0.18, d)).mul(select(filled, float(0.15), float(1)));
       return u(U, 'uCol', 'color').mul(core.mul(0.84).add(hot.mul(0.3))).mul(Light.whiteNode());
     })();
+  });
+}
+
+// a light shaft (js/shafts.js): a soft cone of light from a contact, bright down its middle as you see it, fading out along it, dust
+// drifting out along it. U: uCol, uA, uT, uSeed (the game's)
+export function shaftMaterial(U) {
+  const { abs, dot, pow, clamp, cameraPosition, positionWorld, normalWorld } = window.TSL;
+  return make(T.MeshBasicNodeMaterial, U, { transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }, (m) => {
+    if (m.colorNode) return;
+    const p = uv(), t = clamp(p.y, 0, 1), face = abs(dot(normalWorld, cameraPosition.sub(positionWorld).normalize()));
+    const along = pow(float(1).sub(t), 1.6).mul(smoothstep(0, 0.06, t));
+    const n = (q) => { const i = floor(q), f0 = fract(q), f = f0.mul(f0).mul(f0.mul(-2).add(3)), hh = (v) => fract(sin(dot(v, vec2(127.1, 311.7))).mul(43758.5453)); return mix(mix(hh(i), hh(i.add(vec2(1, 0))), f.x), mix(hh(i.add(vec2(0, 1))), hh(i.add(vec2(1, 1))), f.x), f.y); };
+    const dust = n(vec2(p.x.mul(9).add(u(U, 'uSeed', 'float')), t.mul(7).sub(u(U, 'uT', 'float').mul(2.2)))).mul(0.7).add(0.65);
+    m.colorNode = u(U, 'uCol', 'color').mul(pow(face, 2.2)).mul(along).mul(dust).mul(u(U, 'uA', 'float')).mul(Light.whiteNode());
   });
 }

@@ -67,7 +67,12 @@ say(!bad.length, 'syntax', bad.length ? bad.join(' | ') : `${jsFiles.length} fil
 // 2. the boot list: every js/ file is loaded by index.html (a new file left out of the list never runs)
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const listed = JSON.parse(html.match(/const files = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
-const missing = jsFiles.map((f) => f.slice(0, -3)).filter((f) => !listed.includes(f)), gone = listed.filter((f) => !jsFiles.includes(f + '.js'));
+const imported = [...html.matchAll(/import\(['"]\.\/js\/([^'"]+)\.js['"]\)/g)].map((m) => m[1]);
+const viaModules = fs.readdirSync(path.join(ROOT, 'js', 'webgpu')).filter((f) => f.endsWith('.js')).flatMap((f) => [...fs.readFileSync(path.join(ROOT, 'js', 'webgpu', f), 'utf8').matchAll(/from ['"]\.\.\/([\w-]+)\.js['"]/g)].map((m) => m[1])); // (a module the renderer's own imports: js/inert.js)
+const bootFiles = [...listed, ...imported, ...viaModules];
+const classicFiles = [...jsFiles, ...fs.readdirSync(path.join(ROOT, 'js', 'plans')).filter((f) => f.endsWith('.js')).map((f) => 'plans/' + f)];
+const missing = classicFiles.map((f) => f.slice(0, -3)).filter((f) => !bootFiles.includes(f));
+const gone = bootFiles.filter((f) => !fs.existsSync(path.join(ROOT, 'js', f + '.js')));
 say(!missing.length && !gone.length, 'boot list', missing.length || gone.length ? `not loaded: ${missing.join(', ') || '-'} · listed but missing: ${gone.join(', ') || '-'}` : `${listed.length} scripts in order`);
 
 // 2b. one name, one definition: a pose, clip or attack assigned in two files (A.X = ..., ATTACKS.X = ...) means the later file
@@ -81,7 +86,7 @@ try {
   const out = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build.mjs')], { stdio: 'pipe', env: { ...process.env, CS_BUILD_OUT: path.join(SHOTS, 'check_build.html') } }).toString().trim();
   // every name the build hands the page (its expose list) must still exist: a name removed from js/ broke the single file at start
   // (GUN_FORMS, 2026-10-03)
-  const exp = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8').match(/Object\.assign\(window, \{([^}]*)\}/)[1].split(',').map((x) => x.trim()).filter(Boolean);
+  const expM = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8').match(/Object\.assign\(window, \{([^}]*)\}/), exp = expM ? expM[1].split(',').map((x) => x.trim()).filter(Boolean) : []; // (none since 2026-11-26: the bundle runs the scripts as the page does, their names global)
   const src = jsFiles.map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')).join('\n'), gone = exp.filter((n) => !new RegExp(`(^|\\n)\\s*((const|let|var)\\s[^;\\n]*\\b${n}\\s*=[^=]|(class|function)\\s+${n}\\b)`).test(src)); // (a declaration, alone or in a list)
   say(!gone.length, 'build', gone.length ? `the build exposes names that no longer exist: ${gone.join(', ')} (tools/build.mjs)` : out);
 } catch (e) { say(false, 'build', String(e.stderr || e.message).split('\n')[0]); }
@@ -311,7 +316,7 @@ if (H) {
   const tb = Date.now(); let parted = false;
   try {
     await loadChecks(page);
-    say(!pageErrs.length, 'boot', pageErrs.length ? pageErrs.slice(0, 3).join(' | ') : `WebGL ${await page.evaluate(() => R.renderer.capabilities.isWebGL2 ? '2' : '1')}, three r${await page.evaluate(() => THREE.REVISION)}`, Date.now() - tb);
+    say(!pageErrs.length, 'boot', pageErrs.length ? pageErrs.slice(0, 3).join(' | ') : `${await page.evaluate(() => WGPU.backend)}, three r${await page.evaluate(() => THREE.REVISION)}`, Date.now() - tb);
     const names = await page.evaluate(() => window.__checks.map((c) => c.name));
     const done = new Set(results.map((r) => r.name)); // the steps above (syntax, clips, comments...) already ran: --only clips isn't a page check
     let want = CHANGED ? CHANGED.checks.slice() : ONLY ? ONLY.split(',').filter((n) => !done.has(n) && n !== 'bootRetry') : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));

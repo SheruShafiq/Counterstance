@@ -6,7 +6,7 @@ read when the work touches the code). To find where a name is defined: `node dev
 ## The repo
 
 ```
-index.html          the page: menus and settings markup, the import map (three r170 from jsDelivr), the boot loader
+index.html          the page: menus and settings markup, the import map (three r187 from vendor/), the boot loader (js/webgpu/boot.js first: the renderer, WebGPU or its WebGL 2 backend)
 js/*.js             the game, as classic scripts sharing globals (see load order below)
 dev/                test harness, scripted driver, dev server, check.mjs + checks.js (the headless check), baseline.json, headless.mjs, lab/ (the Lab),
                     tools/ (setup.sh, run.mjs, clip-lint.mjs, feedback.mjs, the reference pipeline), scenarios/ (headless experiments) (not shipped)

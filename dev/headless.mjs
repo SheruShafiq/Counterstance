@@ -139,7 +139,7 @@ process.env.ENGINE = ENGINE;
 // gpu: kept for the callers that pass it, but every run draws on the real GPU now (realGpu above, 2026-11-25); SwiftShader
 // only on CI or with CS_SWIFTSHADER=1 / --swiftshader.
 // (dpr: a phone's screen, 2 or 3; 2026-10-13, for the title's stars on a phone)
-export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = false, dpr = 1 } = {}) {
+export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = false, dpr = 1, wait = true } = {}) {
   const pw = playwright(); if (!pw) throw new Error('Playwright not found: npm i -g playwright, or set PLAYWRIGHT_DIR to the node_modules holding it');
   fs.mkdirSync(SHOTS, { recursive: true });
   const server = http.createServer((req, res) => {
@@ -166,7 +166,7 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
   const THREE_DIR = path.join(ROOT, 'node_modules', 'three');
   if (fs.existsSync(THREE_DIR)) await page.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\//, (route) => {
-    const rel = route.request().url().replace(/^.*?three@[^/]+\//, ''), f = path.join(THREE_DIR, rel);
+    const url = route.request().url(), rel = url.replace(/^.*?three@[^/]+\//, ''), r187 = /three@0\.187\.0\//.test(url), f = path.join(r187 ? path.join(ROOT, 'vendor', 'three@0.187.0') : THREE_DIR, rel); // (r187, the game's since 2026-11-26: its own vendor/ copy)
     return fs.existsSync(f) ? route.fulfill({ path: f, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }) : route.continue();
   });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: '', contentType: 'text/css' }));
@@ -198,6 +198,6 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
     window.__checkSeed = seed;
   }, seed);
   await page.goto(`http://127.0.0.1:${port}${at}`, { timeout: 120000 * SLACK }); // (30 s, Playwright's default, failed whenever other sessions loaded the Mac: 2026-10-12)
-  await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 * SLACK });
+  if (wait) await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 * SLACK }); // (wait false: a page that may not boot, read for its errors)
   return { page, browser, server, port, errs, async close() { await browser.close(); server.close(); } };
 }

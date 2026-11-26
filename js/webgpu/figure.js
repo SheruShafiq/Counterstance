@@ -25,23 +25,24 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
     super();
     this.uniforms = params.uniforms || {}; this.kind = kind; this.isFigure = true;
     for (const k of COPY) if (params[k] !== undefined) this[k] = params[k];
-    // (the game edits some figures' shader text after making them, js/dress.js: the looks below are read from those edits)
-    this.vertexShader = params.vertexShader || ''; this.fragmentShader = params.fragmentShader || ''; this.defines = { ...(params.defines || {}) };
+    // its look (js/dress.js sets these before the first draw): sheet, the narrow white contour; stars, the sheet's sparse stars on a suit;
+    // rootK, the hair cap's roots fading to the scalp (uScalp) with that much more sheen. The ribbon and look B's sewn head are known by
+    // their uniforms (uRibbonT; uBandLo2 and the rest)
+    this.look = { ...(params.look || {}) };
   }
-  copy(source) { super.copy(source); this.uniforms = cloneUniforms(source.uniforms); this.kind = source.kind; return this; }
+  copy(source) { super.copy(source); this.uniforms = cloneUniforms(source.uniforms); this.kind = source.kind; this.look = { ...source.look }; return this; }
   // the nodes are made at the first draw, from the uniforms as the game left them (Lit.shader and dress.js's SHADE replace some after
   // the material is made: a node made at once would read the old ones)
-  setup(builder) { if (!this.made) this.make(); native(builder.geometry); return super.setup(builder); }
-  make() {
+  setup(builder) { if (!this.made) this.make(builder.geometry); native(builder.geometry); return super.setup(builder); }
+  make(geo) {
     this.made = true;
-    const U = this.uniforms, cast = this.userData.castBody, fs = this.fragmentShader || '', ink = this.kind === 'ink';
+    const U = this.uniforms, cast = this.userData.castBody, look = this.look, ink = this.kind === 'ink';
     // Cast bodies share a shader graph. Read the uniforms of the person being drawn so a hit lights only that person.
-    const r = (name, type, fallback) => !U[name] ? fallback : cast ? materialReference('uniforms.' + name + '.value', type) : reference('value', type, U[name]);
+    // (a pass that draws them with a material of its own, a shadow's or an override's, has no such uniforms: this material's own read then)
+    const own = this, castRef = (name, type) => { const n = materialReference('uniforms.' + name + '.value', type); n.updateReference = function (state) { const m = state.material; this.reference = m && m.uniforms && m.uniforms[name] ? m : own; return this.reference; }; return n; };
+    const r = (name, type, fallback) => !U[name] ? fallback : cast ? castRef(name, type) : reference('value', type, U[name]);
     const f = (name, v) => r(name, 'float', float(v));
-    // what the game's edits to the old shader text ask for (dress.js): the sheet's narrow white contour, its stars, the hair's root fading
-    // to the scalp, look B's head taking the suit's look where it is sewn onto the neck, the ribbon
-    const sheet = fs.includes('band = 1.0 - smoothstep(0.75, 2.0, px)'), stars = fs.includes('sheetStars'), ribbon = fs.includes('vRibbonUV') && U.uRibbonT;
-    const rootK = U.uScalp && fs.includes('vHairRoot') ? +((/\(uSheen \+ root \* ([\d.]+)\)/.exec(fs) || [])[1] || 0) : null, sewn = !!U.uBandLo2;
+    const sheet = !!look.sheet, stars = !!look.stars, ribbon = !!U.uRibbonT, rootK = U.uScalp && look.rootK != null ? look.rootK : null, sewn = !!U.uBandLo2;
     const white = Light.whiteNode(), lit = f('uLit', 1), W = positionWorld;
     const n = ink ? normalWorldGeometry : normalWorldGeometry.mul(faceDirection); // (an open garment's inside is in its own shadow, not all edge)
     const V = cameraPosition.sub(W).normalize(), nv = dot(n, V), edge = float(1).sub(nv.clamp(0, 1));
@@ -59,7 +60,7 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
       const st = sewn ? smoothstep(0.45, 1, attribute('aW', 'vec3').z) : null, both = (k, v) => (sewn ? mix(f(k, v), f(k + '2', v), st) : f(k, v)); // (look B's head: its own look at 0, the suit's at 1, by the sewn weight)
       const bLo = both('uBandLo', 0.64), bHi = both('uBandHi', 0.9), bSide = both('uBandSide', 0), rimI = both('uRimI', 1);
       let alb = r('uAlbedo', 'color', vec3(0.53)), sheen = both('uSheen', 0);
-      const fabric = cast ? attribute('aCol', 'vec3') : null; if (fabric) { alb = alb.mul(fabric); sheen = sheen.add(attribute('aFinish', 'float')); }
+      const fabric = cast ? attribute('aCol', 'vec3') : null; if (fabric) { alb = alb.mul(fabric); if (geo && geo.getAttribute('aFinish')) sheen = sheen.add(attribute('aFinish', 'float')); } // (a finish only where the cast's geometry carries one)
       let albCol = alb; if (rootK !== null) { const root = smoothstep(0.78, 1, uv().y); albCol = mix(alb, r('uScalp', 'color', alb), root); sheen = sheen.add(root.mul(rootK)); }
       if (sheet) { const q = max(nv, 0).mul(max(nv, 0)); band = float(1).sub(smoothstep(0.75, 2, q.div(max(fwidth(q), 1e-5)))); } // (the sheet's narrow contour: about a pixel and a half wide at any distance)
       else { const lo = bLo.add(bSide.mul(float(1).sub(moon)).mul(0.45)); band = smoothstep(lo, lo.add(bHi.sub(bLo)), edge).mul(top); } // (bandSide: the suits' rim wide on the lit side, tapering to points on the far one)
@@ -91,11 +92,10 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
 // The heroes' eyes (js/dress.js HeroFigure, the face's eye patches): an almond between two lids (open, tilt, the lower lid's lift, how
 // wide), a bright core, a hot middle, a faint glow round it; the same shapes from the same uniforms (HeroFigure.EYES' expressions write
 // them), lit as the camera sees a glowing thing. The patch outside the almond is the head's dark.
-const EYE = 'uniform float uOpen, uTilt, uLow, uSide, uW, uSheet;';
-function eyeMaterial(p) {
-  const U = p.uniforms || {}, r = (n, t, f) => (U[n] ? reference('value', t, U[n]) : f);
-  const M = +((/\* ([\d.]+) \/ uSize/.exec(p.vertexShader || '') || [])[1] || 1); // (the patch's half-size, baked into the old shader's text)
-  const m = new T.MeshBasicNodeMaterial(); m.uniforms = U; m.vertexShader = p.vertexShader; m.fragmentShader = p.fragmentShader; m.isFigure = true;
+// M: the patch's half-size, in the almond's units
+function eyeMaterial(U, M = 1, params = {}) {
+  const r = (n, t, f) => (U[n] ? reference('value', t, U[n]) : f);
+  const m = new T.MeshBasicNodeMaterial(params); m.uniforms = U; m.isFigure = true;
   const vP = uv().mul(2).sub(1).mul(M).div(r('uSize', 'float', float(1))), shift = r('uShift', 'vec2', vec2(0)), side = r('uSide', 'float', float(1)), W = r('uW', 'float', float(1));
   const open = r('uOpen', 'float', float(0.42)), tilt = r('uTilt', 'float', float(0)), low = r('uLow', 'float', float(0)), sheet = r('uSheet', 'float', float(0));
   const x0 = vP.x.sub(shift.x).mul(side).div(W), y0 = vP.y.sub(shift.y), a = tilt.mul(0.28), turn = sheet.greaterThan(0.5);
@@ -110,18 +110,13 @@ function eyeMaterial(p) {
   return m;
 }
 
-// a WebGL shader material the figures make (makeInk, makeShadow, the eyes) becomes its lit equal; anything else is left to the stand-in (boot.js)
-export function translate(p) {
-  if (!p || !p.fragmentShader) return null;
-  if (p.fragmentShader.startsWith(EYE)) return eyeMaterial(p);
-  if (typeof CONSOLE_UI !== 'undefined' && p.fragmentShader === CONSOLE_UI.fragmentShader) return consoleMaterial(p);
-  // (the game's shaders are constants of its own scripts, js/render.js and js/dress.js, loaded before any figure is made)
-  const fs = p.fragmentShader, ink = typeof InkShader !== 'undefined' ? InkShader : null, shade = typeof ShadowShader !== 'undefined' ? ShadowShader : null, suit = typeof SUIT_FS !== 'undefined' ? SUIT_FS : null;
-  if (ink && fs === ink.fragmentShader) return new FigureMaterial(p, 'ink');
-  if (shade && fs === shade.fragmentShader) return new FigureMaterial(p, 'shade');
-  if (suit && fs === suit) return new FigureMaterial(p, 'suit');
-  return null;
-}
+// The figures' materials as the game makes them (js/render.js makeInk, js/dress.js makeShadow and the eyes and the console): kind 'ink'
+// (the enemies), 'shade' (the heroes, their clothes, the cast), 'suit' (the suits, their lines); U the uniforms the game writes
+export const Figures = {
+  ink: (U, params = {}) => new FigureMaterial({ ...params, uniforms: U }, 'ink'),
+  shade: (U, params = {}, lines = false) => new FigureMaterial({ ...params, uniforms: U }, lines ? 'suit' : 'shade'),
+  eye: eyeMaterial, console: consoleMaterial,
+};
 
 // What the suits carry (js/dress.js SUIT_FS and the sheet's stars), from the same uniforms the game writes: the data lines, razor streaks
 // round the limbs with a packet of light running along each; Clyde's traces, straight runs and sharp bends on his body seen flat, round
@@ -185,9 +180,9 @@ function ribbonMarks(r, f, lit) {
 
 // Clyde's console (js/dress.js CONSOLE_UI, the user's pick): a frame, a ring at the wrist end filling with the Weight, his log scrolling, a
 // cursor blinking, the glass between lit a little; in his white, out with every parry; a screen, so it gives off light
-function consoleMaterial(p) {
-  const U = p.uniforms || {}, r = (n, t, f) => (U[n] ? reference('value', t, U[n]) : f);
-  const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: true }); m.uniforms = U; m.vertexShader = p.vertexShader; m.fragmentShader = p.fragmentShader; m.isFigure = true;
+function consoleMaterial(U) {
+  const r = (n, t, f) => (U[n] ? reference('value', t, U[n]) : f);
+  const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: true }); m.uniforms = U; m.isFigure = true;
   m.polygonOffset = true; m.polygonOffsetFactor = -2;
   const S = r('uSize', 'vec2', vec2(0.038, 0.086)), fill = r('uFill', 'float', float(0)), t = r('uT', 'float', float(0)), pos = uv().mul(S), px = max(length(fwidth(pos)), 1e-5);
   const hash = (n) => fract(sin(n.mul(12.9898)).mul(43758.5453));

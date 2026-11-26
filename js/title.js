@@ -15,9 +15,10 @@ const Title = (() => {
   const MENU = [['m-continue', 'continue', '--from checkpoint'], ['m-story', 'new', '--campaign'], ['m-town', 'explore', 'cd ~/tombaugh'], ['m-arcade', 'arcade', '--waves'],
     ['m-playground', 'playground', '--every-move'], ['m-hero', 'hero', () => '--' + (Settings.get('hero') || 'vee')], ['m-coop', 'coop', '--room <name>'], ['m-settings', 'settings', '~/.config/counterstance']];
   function setup() {
-    // (?gpu=1: three r187's WebGPU renderer, its node materials and bloom, js/webgpu/title.js; ?gpu=1&titlegl=1 the WebGL title as before, to compare)
-    const GPU = !!(window.WGPU && window.WGPU.Title) && !/[?&]titlegl=1/.test(location.search), TG = GPU ? window.WGPU.Title : null;
-    const { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = window, THREE = GPU ? TG.three(Math.min(devicePixelRatio, 2)) : window.THREE_GL || window.THREE;
+    // (three r187's renderer, its node materials and bloom: js/webgpu/title.js; the WebGL title went with r170's renderer, 2026-11-26.
+    // None in the solo partner's hidden game, ?bot=1: nobody sees it)
+    if (window.WGPU && WGPU.inert) throw new Error('no title in the hidden game');
+    const GPU = true, TG = window.WGPU.Title, THREE = TG.three(Math.min(devicePixelRatio, 2));
     const G = (o) => o.geo || o.geometry; // (a cloud's points: on WebGPU an instanced sprite reads them from the geometry it was given)
     let shown = false, running = false, sel = 0, rows = [];
 
@@ -25,8 +26,8 @@ const Title = (() => {
 const Q = new URLSearchParams(''), STILL = null, PROF = false;
 const V3 = THREE.Vector3, d2r = Math.PI / 180, AU_KM = 149597870.7, DPR = Math.min(devicePixelRatio, 2);
 const E2T = (x, y, z) => new V3(x, z, -y); // ecliptic (x to the equinox, z north) to three.js (y up)
-const canvas = root.getElementById('c'), renderer = GPU ? TG.renderer(canvas) : new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
-const initTex = (t) => { if (!GPU || TG.ready()) renderer.initTexture(t); };
+const canvas = root.getElementById('c'), renderer = TG.renderer(canvas);
+const initTex = (t) => { if (TG.ready()) renderer.initTexture(t); };
 renderer.setPixelRatio(DPR); renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.1, 'rgba(255,255,255,0.6)'); r.addColorStop(0.3, 'rgba(255,255,255,0.16)'); r.addColorStop(0.6, 'rgba(255,255,255,0.03)'); r.addColorStop(0.95, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
@@ -65,21 +66,7 @@ function buildRealSky(sky, glow) {
     sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size: SIZES[k] * DPR, map: starTex, sizeAttenuation: false, vertexColors: true, ...add }))); });
   if (!glow) return;
   // the Milky Way's light: a band in galactic latitude, brighter and wider toward the centre, clouded, cut by the Rift's dust
-  const mw = new THREE.Mesh(new THREE.SphereGeometry(R * 0.97, 128, 64), GPU ? TG.milkyWay(GC, GNP, GY) : new THREE.ShaderMaterial({ ...add, side: THREE.BackSide, uniforms: { GC: { value: GC }, GNP: { value: GNP }, GY: { value: GY } },
-    vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
-    fragmentShader: `#include <logdepthbuf_pars_fragment>
-      uniform vec3 GC; uniform vec3 GNP; uniform vec3 GY; varying vec3 vD;
-      float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-      float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
-      float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n3(p); p *= 2.1; a *= .5; } return s; }
-      void main(){
-      #include <logdepthbuf_fragment>
-      vec3 d = normalize(vD); float lat = asin(clamp(dot(d, GNP), -1., 1.)), lon = atan(dot(d, GY), dot(d, GC)), toC = max(0., cos(lon));
-      float wdt = .07 + .11 * toC * toC, band = exp(-lat * lat / (wdt * wdt)), cloud = fbm(d * 7.) * .75 + fbm(d * 23.) * .35;
-      float rift = smoothstep(.5, .9, fbm(d * 11. + 3.)) * exp(-(lat + .012) * (lat + .012) / .0009) * smoothstep(-.2, .6, cos(lon - .5));
-      float I = band * cloud * (.35 + .9 * toC * toC) * (1. - .85 * rift) + exp(-dot(d - GC, d - GC) / .02) * .5;
-      vec3 col = mix(vec3(.55, .62, .85), vec3(1., .82, .62), toC * toC);
-      gl_FragColor = vec4(col * I * .07, 1.); }` }));
+  const mw = new THREE.Mesh(new THREE.SphereGeometry(R * 0.97, 128, 64), TG.milkyWay(GC, GNP, GY));
   mw.renderOrder = -2; sky.add(mw);
 }
 function buildSky(scene) { // the Milky Way: a band of stars along the galactic plane, thicker and warmer toward the centre in Sagittarius
@@ -193,13 +180,9 @@ for (const t of Object.values(earthMaps)) { t.colorSpace = THREE.SRGBColorSpace;
 let earthIn = 0; // (the maps landed: the loading screen waits for them, so their upload isn't a hitch in the opening)
 for (const [k, f] of [['day', 'img/earth-day.jpg'], ['night', 'img/earth-night.jpg']]) { const im = new Image(); im.onerror = () => { earthIn++; }; im.onload = () => { earthIn++; const t = earthMaps[k], c = t.image; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); t.dispose(); t.needsUpdate = true; initTex(t); }; im.src = (window.CS_ASSETS && window.CS_ASSETS[f]) || f; } // (until it lands, the blue world above; the standalone page carries both inside, tools/build.mjs)
 try { indexedDB.deleteDatabase('cs-title'); } catch (e) { /* storage blocked: nothing kept to clear */ } // (the painted maps' cache, unused since)
-E.m.material = GPU ? TG.earth(earthMaps.day, earthMaps.night) : new THREE.ShaderMaterial({ uniforms: { day: { value: earthMaps.day }, night: { value: earthMaps.night }, sun: { value: new V3(1, 0, 0) }, lights: { value: 1 } },
-  vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vW = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
-  fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform sampler2D day; uniform sampler2D night; uniform vec3 sun; uniform float lights; varying vec2 vUv; varying vec3 vW; void main(){\n#include <logdepthbuf_fragment>\nfloat l = dot(normalize(vW), sun); vec3 d = texture2D(day, vUv).rgb, n = texture2D(night, vUv).rgb;\n vec3 c = d * (0.015 + 1.05 * max(l, 0.0)) + vec3(1.0, 0.42, 0.18) * 0.1 * exp(-l * l / 0.006) * step(-0.12, l);\n c += n * (1.0 - smoothstep(-0.1, 0.12, l)) * 1.25 * lights;\n gl_FragColor = vec4(c, 1.0); }' });
+E.m.material = TG.earth(earthMaps.day, earthMaps.night);
 E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE); // its axis
-{ const rim = new THREE.Mesh(new THREE.SphereGeometry(RE * 1.02, 64, 48), GPU ? TG.rim([0.32, 0.58, 1.0], 5.0, -0.25, 0.35, 0.18, 0.82) : new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3() } },
-    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vW = normalize((modelMatrix * vec4(normal,0.0)).xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 5.0); float lit = 0.18 + 0.82 * smoothstep(-0.25, 0.35, dot(vW, sun)); float a = f * lit; gl_FragColor = vec4(vec3(0.32,0.58,1.0) * a, a); }' }));
+{ const rim = new THREE.Mesh(new THREE.SphereGeometry(RE * 1.02, 64, 48), TG.rim([0.32, 0.58, 1.0], 5.0, -0.25, 0.35, 0.18, 0.82));
   E.g.add(rim); E.rim = rim; }
 // Earth as humanity's jewel (2026-10-07, the user: "make it super obvious that Earth is humanity's prized possesion, their absolute kingdom
 // center, and the most decorated"; of the ideas, "Earth being wrapped in thousands of tiny station lights like a jewl"): ~2,400 stations in
@@ -211,9 +194,7 @@ const swarm = (parent, R, build) => { // a planet's stations (the jewel; the cap
   const shell = (n, planes, r0, r1, inc, size) => { for (let pl = 0; pl < planes; pl++) { const node = pl / planes * Math.PI * 2 + Math.random() * 0.1; for (let i = 0; i < n / planes; i++) { const r = r0 + Math.random() * (r1 - r0); orb.push(r, inc + (Math.random() - 0.5) * 0.03, node, i / (n / planes) * Math.PI * 2 + Math.random() * 0.2); sp.push(0.09 / Math.pow(r, 1.5) * (Math.random() < 0.5 ? 1 : 1), size * (0.6 + Math.random() * 0.8)); } } };
   build(shell, orb);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(sp.length / 2 * 3), 3)); geo.setAttribute('orb', new THREE.Float32BufferAttribute(orb, 4)); geo.setAttribute('sp', new THREE.Float32BufferAttribute(sp, 2));
-  const mat = GPU ? TG.swarm(R, DPR) : new THREE.ShaderMaterial({ ...add, uniforms: { t: { value: 0 }, sunL: { value: new V3(1, 0, 0) }, re: { value: R }, px: { value: 1.7 * DPR }, k: { value: 1 } },
-    vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4 orb; attribute vec2 sp; uniform float t; uniform vec3 sunL; uniform float re; uniform float px; uniform float k; varying float vL; varying float vW; void main(){ float a = orb.w + sp.x * t; vec3 q = vec3(cos(a), 0.0, sin(a)) * orb.x; float ci = cos(orb.y), si = sin(orb.y); q = vec3(q.x, -q.z * si, q.z * ci); float cn = cos(orb.z), sn = sin(orb.z); q = vec3(q.x * cn + q.z * sn, q.y, -q.x * sn + q.z * cn); q *= re;\n float s = dot(q, sunL); vL = (s > 0.0 || length(q - s * sunL) > re) ? 1.0 : 0.0; vW = fract(sin(dot(orb.xz, vec2(91.7, 37.3))) * 43758.5); vec4 mv = modelViewMatrix * vec4(q, 1.0); gl_PointSize = px * sp.y * (0.75 + 0.5 * vL); gl_Position = projectionMatrix * mv;\n#include <logdepthbuf_vertex>\n}',
-    fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform float k; uniform float t; varying float vL; varying float vW; void main(){\n#include <logdepthbuf_fragment>\nvec2 p = gl_PointCoord - 0.5; float d = smoothstep(0.5, 0.05, length(p)); float tw = 0.7 + 0.3 * sin(t * (1.5 + vW * 3.0) + vW * 40.0); vec3 lit = mix(vec3(1.0, 0.86, 0.6), vec3(1.0, 0.95, 0.84), vW) * (0.55 + 0.45 * tw); vec3 dark = vec3(1.0, 0.6, 0.3) * 0.3 * step(0.35, vW); vec3 c = mix(dark, lit, vL) * d * k * 0.8; if (max(c.r, c.g) < 0.004) discard; gl_FragColor = vec4(c, 1.0); }' });
+  const mat = TG.swarm(R, DPR);
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; g.add(pts); return { g, mat };
 };
 const jewel = swarm(E.g, RE, (shell, orb) => {
@@ -292,9 +273,7 @@ function updatePlanets(year, tailA) {
 const scene2 = new THREE.Scene(), cam2 = new THREE.PerspectiveCamera(36, 16 / 9, 0.001, 1e7), sky2 = sky.clone(); scene2.add(sky2);
 const plutoMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.MeshStandardMaterial({ map: plutoTexture(), color: 0x8c8c8c, roughness: 1, metalness: 0 })); scene2.add(plutoMesh);
 // the haze: thin, blue, and brightest where the Sun shines through it from behind, as New Horizons saw it leaving (July 2015)
-const haze = new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), GPU ? TG.rim([0.42, 0.62, 1.0], 4.5, -0.35, 0.5, 0.08, 0.75) : new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3(1, 0, 0) } },
-  vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vW = normalize((modelMatrix * vec4(normal, 0.0)).xyz); gl_Position = projectionMatrix * mv; }',
-  fragmentShader: 'uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = 1.0 - abs(dot(vN, vV)); float lit = smoothstep(-0.35, 0.5, dot(vW, sun)); float a = pow(f, 4.5) * (0.08 + 0.75 * lit); gl_FragColor = vec4(vec3(0.42,0.62,1.0) * a, a); }' }));
+const haze = new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), TG.rim([0.42, 0.62, 1.0], 4.5, -0.35, 0.5, 0.08, 0.75));
 scene2.add(haze); haze.scale.setScalar(1);
 const charon = new THREE.Mesh(new THREE.SphereGeometry(606 / 1188, 48, 32), new THREE.MeshStandardMaterial({ color: 0x6c6a6a, roughness: 1 })); charon.position.set(-19591 / 1188, 0, 0); plutoMesh.add(charon); // over the sub-Charon point, opposite Sputnik
 const sun2 = new THREE.DirectionalLight(0xfff0e0, 2.4); scene2.add(sun2); scene2.add(new THREE.AmbientLight(0xffffff, 0.01));
@@ -303,9 +282,7 @@ const mk2 = new THREE.Points(new THREE.BufferGeometry().setAttribute('position',
 // the colony's lights (2026-10-07: "maybe have it night lit? Like building lights ... How earth looks like at night ... To make the heart
 // visible"): settlements strung along the rim of Sputnik Planitia's ice the way Earth's cities trace its coasts, fewer on the eastern
 // lobe, a few roads across the plain, Tombaugh the brightest. Drawn only on the night side (a shader fades them toward the terminator).
-const townMat = GPU ? TG.town(DPR) : new THREE.ShaderMaterial({ ...add, uniforms: { sun: { value: new V3(1, 0, 0) }, px: { value: 1.6 * DPR }, fade: { value: 1 } },
-  vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nuniform vec3 sun; uniform float px; uniform float fade; attribute vec3 color; varying vec3 vC; varying float vA; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vA = fade * (1.0 - smoothstep(-0.14, 0.02, dot(normalize(w.xyz), sun))); vC = color; gl_PointSize = px; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
-  fragmentShader: '#include <logdepthbuf_pars_fragment>\nvarying vec3 vC; varying float vA; void main(){\n#include <logdepthbuf_fragment>\nvec2 p = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.05, length(p)) * vA; if (a < 0.01) discard; gl_FragColor = vec4(vC * a, a); }' });
+const townMat = TG.town(DPR);
 const townPts = new THREE.Points(new THREE.BufferGeometry(), townMat); townPts.frustumCulled = false; plutoMesh.add(townPts);
 { const pts = [], cols = [], c = new THREE.Color(), dir = (L, B) => new V3(Math.cos(B * d2r) * Math.cos(L * d2r), Math.sin(B * d2r), -Math.cos(B * d2r) * Math.sin(L * d2r));
   const put = (L, B, hex, k) => { const q = dir(L, B).multiplyScalar(1.0015); pts.push(q.x, q.y, q.z); c.set(hex).multiplyScalar(k); cols.push(c.r, c.g, c.b); };
@@ -605,66 +582,15 @@ function reset() { stampBuild(); state = 'pull'; T = 0; active = 1; Snd.reset();
 function boot() { if (state !== 'boot') return; stampBuild(); Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = seen.get() ? 1 : 0; Snd.key(1); }
 // (localhost: the check's handle on the opening's clock, dev/checks.js titleSkip; the harness stubs requestAnimationFrame, so T is aged by hand)
 if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleIntro = { get: () => ({ state, T, cutting, hint: +hint.style.opacity }), snd: Snd, age(s) { T += s; }, draw(n = 1) { for (let i = 0; i < n; i++) frame(last + 1000 / 60); }, finish() { if (!GPU) renderer.getContext().finish(); },
-  restart(toBoot) { cutting = false; clearTimeout(hintT); hint.style.opacity = 0; ui.cut.classList.remove('on'); reset(); if (toBoot) { state = 'boot'; ui.boot.classList.remove('gone'); } } };
+  restart(toBoot) { endLoad(); cutting = false; /* (a check's restart: the opening's loading behind the veil, done by frames the harness doesn't run) */ clearTimeout(hintT); hint.style.opacity = 0; ui.cut.classList.remove('on'); reset(); if (toBoot) { state = 'boot'; ui.boot.classList.remove('gone'); } } };
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
 
 // everything but the sky in one group, moved each frame so the camera sits at the origin: Earth is 1 AU out and the camera a few Earth
 // radii from it, and the GPU's 32-bit floats can't hold that difference steadily (2026-10-07: "Earth is shaking alot")
 const world = new THREE.Group(); for (const o of [...scene.children]) if (o !== sky) world.add(o); scene.add(world);
 let composer, rp, bloom, roundBloom;
-if (GPU) { const post = TG.post(renderer, scene, cam); rp = post.rp; composer = { render: post.render, setPixelRatio() {}, setSize() {} }; bloom = { enabled: true, setSize() {} }; roundBloom = { enabled: false }; } // (WebGPU: UnrealBloom's bloom as nodes, at the live site's settings; the round bloom below is localhost's and WebGL's)
-else {
-composer = new EffectComposer(renderer); rp = new RenderPass(scene, cam); composer.addPass(rp);
-bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); composer.addPass(bloom);
-// ── the round bloom (2026-10-14, localhost until approved; the user: "some square halo is still formed at lower resolutions around lights from
-// pluto"; Earth's city and the bright planets went square too). three's UnrealBloomPass halves the frame with a plain blur, so a small hot
-// light comes back from its coarse levels as a square, bigger the lower the resolution. This is the bloom games use now (Jimenez, "Next
-// generation post processing in Call of Duty: Advanced Warfare", 2014; Unity's and Unreal's since): each level down a 13-tap filter (the
-// first with Karis's average, so one hot pixel can't flicker or block), back up a 3x3 tent added into the level above. Round at any size.
-// B on localhost flips it with the old one to compare.
-roundBloom = (() => { const Pass = Object.getPrototypeOf(UnrealBloomPass), N = 6, mips = [];
-  for (let i = 0; i < N; i++) mips.push(new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
-  const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-  const down = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, texel: { value: new THREE.Vector2() }, first: { value: 0 }, threshold: { value: 0.55 }, knee: { value: 0.2 } }, vertexShader: vs, depthTest: false, depthWrite: false, toneMapped: false,
-    fragmentShader: `uniform sampler2D tSrc; uniform vec2 texel; uniform float first, threshold, knee; varying vec2 vUv;
-      vec3 S(float x, float y){ return texture2D(tSrc, vUv + vec2(x, y) * texel).rgb; }
-      float L(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-      vec3 K(vec3 c){ return c / (1.0 + L(c)); }
-      void main(){
-        vec3 a = S(-2.,2.), b = S(0.,2.), c = S(2.,2.), d = S(-2.,0.), e = S(0.,0.), f = S(2.,0.), g = S(-2.,-2.), h = S(0.,-2.), i = S(2.,-2.), j = S(-1.,1.), k = S(1.,1.), l = S(-1.,-1.), m = S(1.,-1.);
-        vec3 col;
-        if (first > 0.5) { vec3 g0 = (a+b+d+e)*.25, g1 = (b+c+e+f)*.25, g2 = (d+e+g+h)*.25, g3 = (e+f+h+i)*.25, g4 = (j+k+l+m)*.25;
-          float w0 = .125/(1.+L(g0)), w1 = .125/(1.+L(g1)), w2 = .125/(1.+L(g2)), w3 = .125/(1.+L(g3)), w4 = .5/(1.+L(g4));
-          col = (g0*w0 + g1*w1 + g2*w2 + g3*w3 + g4*w4) / (w0+w1+w2+w3+w4);
-          float br = L(col), soft = clamp(br - threshold + knee, 0., 2.*knee); soft = soft*soft / (4.*knee + 1e-5);
-          col *= max(soft, br - threshold) / max(br, 1e-5); }
-        else col = e*.125 + (a+c+g+i)*.03125 + (b+d+f+h)*.0625 + (j+k+l+m)*.125;
-        gl_FragColor = vec4(max(col, 0.), 1.); }` });
-  const up = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, texel: { value: new THREE.Vector2() }, gain: { value: 1 } }, vertexShader: vs, depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, // (texel × 1.6: the old bloom's wide haze)
-    fragmentShader: `uniform sampler2D tSrc; uniform vec2 texel; uniform float gain; varying vec2 vUv;
-      vec3 S(float x, float y){ return texture2D(tSrc, vUv + vec2(x, y) * texel).rgb; }
-      void main(){ vec3 c = (S(-1.,1.) + 2.*S(0.,1.) + S(1.,1.) + 2.*S(-1.,0.) + 4.*S(0.,0.) + 2.*S(1.,0.) + S(-1.,-1.) + 2.*S(0.,-1.) + S(1.,-1.)) / 16.;
-        gl_FragColor = vec4(c * gain, 1.); }` });
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
-  const quad = new THREE.Mesh(geo, down), qcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false;
-  const pass = new Pass(); pass.needsSwap = false; pass.strength = 0.95; // (matched by eye to the old bloom's 0.8 at radius 0.5 over five levels, 2026-10-14)
-  pass.setSize = (w, h) => { let mw = Math.max(1, w >> 1), mh = Math.max(1, h >> 1); for (const m of mips) { m.setSize(mw, mh); mw = Math.max(1, mw >> 1); mh = Math.max(1, mh >> 1); } };
-  const draw = (r, target, mat) => { quad.material = mat; r.setRenderTarget(target); r.render(quad, qcam); };
-  pass.render = (r, writeBuffer, readBuffer) => { const ac = r.autoClear; r.autoClear = false;
-    let src = readBuffer.texture, sw = readBuffer.width, sh = readBuffer.height;
-    for (let i = 0; i < N; i++) { down.uniforms.tSrc.value = src; down.uniforms.texel.value.set(1 / sw, 1 / sh); down.uniforms.first.value = i === 0 ? 1 : 0; draw(r, mips[i], down); src = mips[i].texture; sw = mips[i].width; sh = mips[i].height; }
-    up.uniforms.gain.value = 1;
-    for (let i = N - 1; i > 0; i--) { up.uniforms.tSrc.value = mips[i].texture; up.uniforms.texel.value.set(1.6 / mips[i].width, 1.6 / mips[i].height); up.uniforms.gain.value = 1.15; draw(r, mips[i - 1], up); }
-    up.uniforms.tSrc.value = mips[0].texture; up.uniforms.texel.value.set(1 / mips[0].width, 1 / mips[0].height); up.uniforms.gain.value = pass.strength; draw(r, pass.renderToScreen ? null : readBuffer, up);
-    r.autoClear = ac; };
-  return pass; })();
-composer.addPass(roundBloom); composer.addPass(new OutputPass());
-}
-const ROUND_OK = !GPU && typeof DEV_HOST !== 'undefined' && DEV_HOST; // (localhost until approved: the live site keeps the old bloom)
-const setBloom = (round) => { if (GPU) return; roundBloom.enabled = round; bloom.enabled = !round; };
-setBloom(ROUND_OK && !/[?&]bloom=old\b/.test(location.search));
-const bloomLab = document.createElement('div'); bloomLab.style.cssText = 'position:absolute;left:56px;bottom:46px;font:400 11px "JetBrains Mono",monospace;color:var(--t4);letter-spacing:0.04em';
-if (ROUND_OK) { bloomLab.textContent = 'bloom: ' + (roundBloom.enabled ? 'round' : 'old') + ' · B'; root.getElementById('ui').appendChild(bloomLab); }
+const post = TG.post(renderer, scene, cam); rp = post.rp; composer = { render: post.render, setPixelRatio() {}, setSize() {} }; bloom = { enabled: true, setSize() {} }; roundBloom = { enabled: false }; // (the post chain: js/webgpu/title.js)
+const ROUND_OK = false, setBloom = () => {}, bloomLab = null; // (the round bloom was the WebGL title's: the node chain's own bloom is round)
 // the screen's own pixels at any page zoom (util.js PixelBox; up to 2.5, past it the old cap of 2 as before)
 const exactPR = typeof PixelBox !== 'undefined' ? PixelBox.watch(canvas, () => resize()) : () => null;
 function resize() { const w = innerWidth, h = innerHeight, ex = exactPR(), pr = ex && ex <= 2.5 ? ex : DPR; if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); } renderer.setSize(w, h, false); composer.setSize(w, h); if (Q.has('bloom')) bloom.setSize(w * DPR * +Q.get('bloom'), h * DPR * +Q.get('bloom')); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
@@ -680,7 +606,7 @@ let last = performance.now();
 // on the user's Mac the whole browser froze (2026-11-23). First the post chain alone (nothing in the scene shown), then each scene's objects,
 // one material a frame, culling off, the rest hidden; Pluto's scene first, as before. Real draws, never three's compileAsync (it drew the
 // club black on the Mac, 2026-11-22).
-let warmQ = GPU ? null : false, warmN = 0; const WARM_PER = 1;
+let warmQ = null, warmN = 0; const WARM_PER = 1;
 function warmStep() {
   if (warmQ === null) {
     warmQ = [];
@@ -896,7 +822,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       { const st = document.createElement('style'); st.textContent = '#title { background: #000 !important; } #title > * { visibility: hidden !important; }'; document.head.appendChild(st); }
       host = document.createElement('div'); host.id = 'title3'; host.hidden = true; document.body.appendChild(host);
       root = host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${"\n:host { --t: #f2f1ec; --t2: rgba(242,241,236,0.74); --t3: rgba(242,241,236,0.45); --t4: rgba(242,241,236,0.28); --sig: #ffffff; }\n/* the accent (2026-10-07: orange out; \"Mint isn't great either\"): white by default, a terminal's own; selection is inverse video */\n:host { position: fixed; inset: 0; z-index: 25; background: #000; overflow: hidden; color: var(--t); font-family: \"JetBrains Mono\", monospace; -webkit-user-select: none; user-select: none; }\n:host([hidden]) { display: none; }\ncanvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }\n.ui { position: fixed; inset: 0; pointer-events: none; z-index: 6; }\n.fade { transition: opacity 0.6s; }\n.corner { position: absolute; width: 22px; height: 22px; border: 0 solid var(--t4); }\n.corner.tl { left: 24px; top: 24px; border-width: 1px 0 0 1px; } .corner.tr { right: 24px; top: 24px; border-width: 1px 1px 0 0; }\n.corner.bl { left: 24px; bottom: 24px; border-width: 0 0 1px 1px; } .corner.br { right: 24px; bottom: 24px; border-width: 0 1px 1px 0; }\n.stamp { position: absolute; left: 56px; top: 46px; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t3); white-space: pre; }\n.stamp .c { color: var(--t4); } .stamp .k { color: var(--t2); } .stamp .n { color: var(--t); }\n.press { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font: 600 16px \"Saira Condensed\"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t); white-space: nowrap; }\n.press::before, .press::after { content: \"\"; width: 46px; border-top: 1px solid rgba(242,241,236,0.35); }\n.press i { width: 7px; height: 7px; background: var(--sig); animation: br 1.4s ease-in-out infinite; }\n@keyframes br { 50% { opacity: 0.2; } }\n.cut { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.6s ease-out; z-index: 4; } .cut.on { opacity: 1; transition: opacity 0.16s ease-in; }\n.skip { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); font: 400 11px/1 \"JetBrains Mono\"; letter-spacing: 0.08em; color: var(--t4); white-space: nowrap; }\n.foot { position: absolute; right: 56px; bottom: 46px; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t4); text-align: right; }\n.foot b { font-weight: 400; color: var(--t3); }\n.lab { position: absolute; font: 400 11px/1.3 \"JetBrains Mono\"; color: var(--t3); white-space: nowrap; transform: translate(8px, -50%); transition: opacity 0.4s; }\n.lab small { display: block; font-size: 10px; color: var(--t4); }\n.lab.hi { color: var(--t); } .lab.hi small { color: var(--t3); }\n.head { position: absolute; font: 400 11px \"JetBrains Mono\"; color: var(--t2); white-space: nowrap; transform: translate(6px, -50%); transition: opacity 0.4s; }\n\n.logo { position: absolute; left: 50%; top: 18%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; transition: opacity 0.6s; }\n.logo .l { display: none; }\n.logo[data-v=\"1\"] .l1, .logo[data-v=\"3\"] .l3 { display: block; } .logo[data-v=\"2\"] .l2 { display: flex; }\n.l1 { font: 300 clamp(34px, 5vw, 68px)/1 \"JetBrains Mono\"; letter-spacing: -0.02em; }\n.l1 .p { color: var(--t3); margin-right: 0.35em; }\n.l1 .cur { display: inline-block; width: 0.5em; height: 0.82em; margin-left: 0.08em; vertical-align: -0.06em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.l2 { align-items: center; justify-content: center; gap: 0.5em; font: 500 clamp(26px, 3.8vw, 50px)/1 \"Saira Condensed\"; letter-spacing: 0.42em; text-transform: uppercase; padding-left: 0.42em; }\n.l2::before, .l2::after { content: \"\"; width: 1.4em; border-top: 1px solid rgba(242,241,236,0.4); }\n.l3 { font: 400 clamp(26px, 3.8vw, 50px)/1 \"Michroma\"; letter-spacing: 0.12em; }\n.l3 sup { font: 400 0.26em \"JetBrains Mono\"; letter-spacing: 0; color: var(--t3); vertical-align: 2.4em; margin-left: 0.4em; }\n.logo.small { left: 56px; top: 50px; transform: none; text-align: left; }\n.logo.small .l1 { font-size: 30px; } .logo.small .l2 { font-size: 22px; justify-content: flex-start; padding-left: 0; } .logo.small .l2::before, .logo.small .l2::after { display: none; } .logo.small .l3 { font-size: 22px; }\n\n/* the menu as a terminal (the user, 2026-10-07: \"Maybe we should make the UI look like operating the terminal???\"): plain words to\n   read, the flags for the developers; the selected line in inverse video, as a shell's own selection */\n.term { position: absolute; left: 56px; bottom: 96px; font: 400 15px/1.75 \"JetBrains Mono\"; color: var(--t2); opacity: 0; transition: opacity 0.5s 0.2s; pointer-events: auto; white-space: pre; }\n.term.on { opacity: 1; }\n.term .ps { color: var(--t3); } .term .hid { opacity: 0; } .term .dim, .term .row, .term .ps2 { transition: opacity 0.12s; } .term .cmd { color: var(--t); } .term .dim { color: var(--t4); }\n.term .row { display: grid; grid-template-columns: 22px 136px minmax(0, 430px) auto; column-gap: 18px; align-items: baseline; padding: 1px 10px 1px 0; cursor: pointer; }\n.term .row .d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.term .row b { font-weight: 700; color: var(--t); font-size: 18px; } .term .row .d { color: var(--t3); } .term .row .f { color: var(--t4); }\n.term .row.off b, .term .row.off .d { opacity: 0.4; } .term .row.on { background: var(--sig); } .term .row.on * { color: #000 !important; }\n.term .cur { display: inline-block; width: 0.6em; height: 1.05em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.where { position: absolute; right: 56px; bottom: 46px; text-align: right; font: 400 12px/1.8 \"JetBrains Mono\"; color: var(--t3); opacity: 0; transition: opacity 0.6s 0.4s; white-space: pre; }\n.where b { font-weight: 400; color: var(--t); }\n.where.on { opacity: 1; }\n.again { position: absolute; right: 56px; top: 46px; font: 400 12px \"JetBrains Mono\"; color: var(--t3); opacity: 0; transition: opacity 0.6s 1s; pointer-events: auto; cursor: pointer; }\n.again.on { opacity: 1; }\n.boot { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 14px; background: transparent; font: 400 18px \"JetBrains Mono\"; color: var(--t); transition: opacity 1.2s; cursor: pointer; }\n.boot .bp { color: var(--t3); margin-right: 0.6em; } .boot .bc { display: inline-block; width: 0.6em; height: 1.05em; margin-left: 0.15em; vertical-align: -0.2em; background: var(--sig); animation: br 1.1s steps(1) infinite; }\n.boot small { font: 600 12px \"Saira Condensed\"; letter-spacing: 0.32em; text-transform: uppercase; color: var(--t3); }\n.boot.gone { opacity: 0; pointer-events: none; }\n@media (max-width: 700px), (max-height: 450px) {\n  .stamp, .lab small { display: none; } .foot { right: 28px; bottom: 18px; font-size: 10px; }\n  .logo { top: 16%; } .press { bottom: 9%; }\n  .term { left: 28px; bottom: 16px; font-size: 12px; line-height: 1.6; } .term .row { grid-template-columns: 18px 96px minmax(0, 260px); column-gap: 10px; } .term .row .f { display: none; } .term .row b { font-size: 14px; }\n  .where { right: 28px; bottom: 18px; font-size: 10px; } .again { right: 28px; top: 18px; }\n  .logo.small { left: 28px; top: 20px; } .logo.small .l1 { font-size: 20px; } .logo.small .l2, .logo.small .l3 { font-size: 15px; }\n}\n"}</style>${"\n<canvas id=\"c\"></canvas>\n<div class=\"boot\" id=\"boot\"></div>\n<div class=\"cut\" id=\"cut\"></div>\n<div class=\"ui\" id=\"ui\">\n  <div class=\"corner tl\"></div><div class=\"corner tr\"></div><div class=\"corner bl\"></div><div class=\"corner br\"></div>\n  <div class=\"stamp fade\" id=\"stamp\"><span class=\"c\">// sol \u00b7 to scale \u00b7 epoch </span><span class=\"n\" id=\"epoch\">7755.000</span>\n<span class=\"k\">sun.v</span>      = <span class=\"n\">246</span> km/s <span class=\"c\">\u2192 cygnus, 60.6\u00b0 off the ecliptic</span>\n<span class=\"k\">time.scale</span> = <span class=\"n\" id=\"rate\">1 h/s</span>\n<span class=\"k\">target</span>     = <span class=\"n\" id=\"tgt\">earth</span></div>\n  <div class=\"logo fade\" id=\"logo\" data-v=\"1\">\n    <div class=\"l l1\"><span class=\"p\">&gt;</span>counterstance<span class=\"cur\"></span></div>\n    <div class=\"l l2\">Counterstance</div>\n    <div class=\"l l3\">COUNTERSTANCE<sup>v7755</sup></div>\n  </div>\n  <div class=\"press fade\" id=\"press\"><i></i>Press any key</div>\n  <div class=\"skip fade\" id=\"skip\" style=\"opacity:0\">press any key to skip</div>\n  <div class=\"foot fade\" id=\"foot\"><b>build 0.9.7755</b> \u00b7 <span id=\"bid\"></span></div>\n  <div class=\"term\" id=\"term\"><span class=\"ps\">tombaugh@pluto:~$</span> <span class=\"cmd\" id=\"typed\"></span>\n<span class=\"dim\">usage: counterstance &lt;command&gt; [flags]</span>\n\n<div id=\"rows\"></div>\n<span class=\"ps ps2\">tombaugh@pluto:~$</span></div>\n  <div class=\"where\" id=\"where\"><b>pluto</b> \u00b7 tombaugh, 11\u00b0N \u00b7 night\n<span id=\"wr\">r = 39.0 au \u00b7 light from earth 5.4 h</span></div>\n  <div class=\"again\" id=\"again\">\u25b8 replay()</div>\n</div>\n"}`;
-      try { api = setup(); this.on = true; } catch (e) { console.error('title', e); host.remove(); api = null; this.on = false; }
+      try { api = setup(); this.on = true; } catch (e) { if (!(window.WGPU && WGPU.inert)) console.error('title', e); host.remove(); api = null; this.on = false; } // (none in the hidden game: setup refuses)
     },
     visible(v) { if (api) (v ? api.show() : api.hide()); },
     release() { if (api) api.release(); },

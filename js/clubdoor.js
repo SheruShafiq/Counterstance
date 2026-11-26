@@ -39,8 +39,7 @@ const ClubDoor = {
   // the scan's line of light: a thin ring falling from the head to the feet over 0.8 s, twice, white (Club lights 0: none)
   scanTick(D, dt) {
     const P = Player; D.scanT += dt; const k = typeof Settings !== 'undefined' ? Settings.get('clubLights') : 1;
-    if (!D.mesh && k !== 0) { const g = new THREE.TorusGeometry(0.42, 0.012, 6, 40); g.rotateX(Math.PI / 2); D.mesh = new THREE.Mesh(g, Lit.shader(new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uLit, uA; void main() { gl_FragColor = vec4(vec3(0.85, 0.95, 1.0) * uA * uLit, 1.0); }' }))); R.scene.add(D.mesh); }
+    if (!D.mesh && k !== 0) { const g = new THREE.TorusGeometry(0.42, 0.012, 6, 40); g.rotateX(Math.PI / 2); D.mesh = new THREE.Mesh(g, Lit.shader(WGPU.clubLook('scan', { uniforms: { uA: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, }))); R.scene.add(D.mesh); }
     if (!D.mesh) return; const u = (D.scanT % 0.8) / 0.8, pass = Math.floor(D.scanT / 0.8);
     if (pass >= 2) { this.unscan(D); D.scanT = -1; return; }
     D.mesh.position.set(P.x, (P.y || 0) + 1.85 * (1 - u), P.z); D.mesh.material.uniforms.uA.value = 1.3 * Math.sin(Math.PI * u) * (k ?? 1);

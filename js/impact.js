@@ -19,126 +19,7 @@
 'use strict';
 
 const IMPACT_SHAPES = ['point', 'line', 'arc', 'cone', 'disc'];
-const ImpactShader = {
-  vertexShader: /* glsl */`
-    attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB; attribute vec4 iC; attribute vec4 iN; attribute vec4 iK; // A: dir x, dir z, shape, seed · B: W, L, ang (a pock's or a bowl's fissure count), depth · C: heat, alpha, ext, hot0 · N: dir y, the face's normal (the ground: 0, 0 1 0) · K: a wall's face, the span it may draw in (along it, then up)
-    varying vec2 vQ; varying vec3 vW; varying vec3 vT; varying vec3 vBt; varying float vH; varying vec4 vK; varying vec4 vA; varying vec4 vB; varying vec4 vC;
-    #include <fog_pars_vertex>
-    void main(){
-      vA = iA; vB = iB; vC = iC; vK = iK;
-      vec3 T = normalize(vec3(iA.x, iN.x, iA.y)), N = iN.yzw, Bt = cross(T, N); // the mark's own frame on its face: along the blow, across it
-      float shift = iA.z > 2.5 && iA.z < 3.5 ? iB.y * 0.5 : 0.0; // a cone's quad sits over its length, not round its apex
-      vQ = position.xy * iC.z + vec2(shift, 0.0);
-      vec3 wp = iPos + T * vQ.x + Bt * vQ.y; vW = wp; vT = T; vBt = Bt; vH = abs(N.x) > 0.5 ? wp.z : wp.x;
-      vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
-      gl_Position = projectionMatrix * mvPosition;
-      #include <fog_vertex>
-    }`,
-  fragmentShader: /* glsl */`
-    uniform float uSeam;
-    varying vec2 vQ; varying vec3 vW; varying vec3 vT; varying vec3 vBt; varying float vH; varying vec4 vK; varying vec4 vA; varying vec4 vB; varying vec4 vC;
-    #include <fog_pars_fragment>
-    float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
-    float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0); return length(pa - ba * t); }
-    // the shape, in metres (negative inside), and which way is out (its gradient, worked out with it: one evaluation a pixel, not five; the
-    // phone's number, 2026-10-26): a cut's gash and a crescent taper to nothing at their ends; a cone is a fan of five gashes thrown out from
-    // its apex (never one flat fill: HQ's gate, 2026-10-25, "a flat black fan under her reads as a shadow bug")
-    vec2 nrm(vec2 p){ float l = length(p); return l > 1e-6 ? p / l : vec2(0.0); }
-    vec3 sdf(vec2 q, float S, float W, float L, float ang, float sd){
-      if (S < 0.5) return vec3(length(q) - W, nrm(q));
-      if (S < 1.5) { float u = clamp(q.x / L, -1.0, 1.0), tl = u < 0.0 ? 1.0 - mod(ang, 2.0) : 1.0 - step(2.0, ang); vec2 p = q - vec2(u * L, 0.0); return vec3(length(p) - W * (1.0 - 0.85 * u * u * tl), nrm(p)); } // (a line's ang: which ends run on into the next piece of a long trench, untapered)
-      if (S < 2.5) { float r = length(q), a = atan(q.y, q.x), u = clamp(a / max(ang, 1e-3), -1.0, 1.0), ea = max(abs(a) - ang, 0.0) * r;
-        vec2 g = ea > abs(r - L) ? nrm(q - L * vec2(cos(ang), sign(a) * sin(ang))) : nrm(q) * sign(r - L);
-        return vec3(max(abs(r - L), ea) - W * (1.0 - 0.85 * u * u), g); }
-      if (S < 3.5) { float m = 9.0; vec2 gm = vec2(0.0);
-        for (int i = 0; i < 5; i++) { float fi = float(i), a = ang * (-1.0 + 2.0 * (fi + 0.5) / 5.0 + (h1(vec2(sd, fi * 1.7)) - 0.5) * 0.3), len = L * (0.55 + 0.45 * h1(vec2(fi, sd * 1.3)));
-          vec2 n = vec2(cos(a), sin(a)), o = n * L * 0.1 * h1(vec2(sd * 2.1, fi)); float t = clamp(dot(q - o, n) / len, 0.0, 1.0); vec2 p = q - o - n * t * len;
-          float dd = length(p) - W * (0.3 + 0.7 * t) * (1.0 - 0.85 * smoothstep(0.7, 1.0, t)); if (dd < m) { m = dd; gm = nrm(p); } }
-        return vec3(m, gm); }
-      return vec3(length(q) - L, nrm(q));
-    }
-    // fissures: only out of a heavy pock or bowl, three to five short ones, each kinked twice (HQ's gate: "never the eight even legs")
-    float cracks(vec2 q, float S, float W, float L, float nf, float sd, float cr){
-      if ((S > 0.5 && S < 3.5) || nf < 0.5) return 9.0;
-      float m = 9.0, R = S < 0.5 ? W : L;
-      for (int i = 0; i < 5; i++) { float fi = float(i); if (fi >= nf) break;
-        float a = fi * 6.2832 / nf + (h1(vec2(sd, fi)) - 0.5) * 1.6, len = R * (S < 0.5 ? 1.3 : 0.55) * (0.5 + 0.8 * h1(vec2(fi, sd))) * cr;
-        vec2 n = vec2(cos(a), sin(a)), p = vec2(-n.y, n.x), o = n * R * 0.85;
-        if (length(q - o - n * len * 0.5) > len * 1.3 + 0.05) continue; // (a fissure on the far side of the bowl: not this pixel's)
-        vec2 b = o + n * len * 0.4 + p * len * (h1(vec2(fi * 3.1, sd)) - 0.5) * 0.5, c = b + n * len * 0.35 + p * len * (h1(vec2(fi * 5.7, sd)) - 0.5) * 0.6, e = c + n * len * 0.25 + p * len * (h1(vec2(fi * 7.3, sd)) - 0.5) * 0.4;
-        m = min(m, min(sdSeg(q, o, b), min(sdSeg(q, b, c), sdSeg(q, c, e)))); }
-      return m;
-    }
-    void main(){
-      if (vH < vK.x || vH > vK.y || vW.y < vK.z || vW.y > vK.w) discard; // (a wall's mark stays on its face: never round a corner, never over the edge)
-      if (vA.z > 4.5) { // blood, the stain kind (Impact.blood): flat, dark red, a wetter edge, drops thrown past it along its way or round a pool; never hot
-        float S = vA.z - 5.0, sd = vA.w, W = vB.x, L = vB.y, ang = vB.z; vec2 q = vQ;
-        float R = S < 0.5 ? W : S > 3.5 ? L : W * 1.6, tw = max(0.004, min(S < 3.5 ? W : L * 0.45, 0.25));
-        float d = sdf(q, S, W, L, ang, sd).x + tw * 0.3 * (vn(q * (3.0 / tw) + sd) - 0.5), dm = 9.0; // (a liquid's edge: rounder than a gouge's tear)
-        for (int i = 0; i < 7; i++) { float fi = float(i), h = h1(vec2(sd, fi * 2.3)), h2 = h1(vec2(fi, sd * 1.9)), rr = R * (0.05 + 0.09 * h2), a0 = fi * 0.9 + sd + h2;
-          vec2 c = S > 3.5 ? R * (1.12 + 0.55 * h) * vec2(cos(a0), sin(a0)) : vec2((S < 0.5 ? W : L) + R * (0.4 + 2.2 * h), (h2 - 0.5) * R * 2.4);
-          dm = min(dm, length(q - c) - rr); }
-        float a = smoothstep(0.0, -max(0.003, tw * 0.07), min(d, dm));
-        if (a < 0.003) discard;
-        float inner = clamp(-d / max(R * 0.6, 1e-3), 0.0, 1.0);
-        vec3 col = mix(vec3(0.13, 0.006, 0.01), vec3(0.045, 0.001, 0.004), smoothstep(0.0, 0.7, inner)); // a wetter red at its edge, near black where it's deep
-        col += vec3(0.2, 0.02, 0.025) * exp(-pow((d + tw * 0.09) / (tw * 0.05 + 0.002), 2.0)) * 0.25; // its meniscus
-        float fb = 0.0;
-        #ifdef USE_FOG
-          #ifdef FOG_EXP2
-            fb = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
-          #else
-            fb = smoothstep(fogNear, fogFar, vFogDepth);
-          #endif
-        #endif
-        float kb = vC.y * (1.0 - fb) * 0.95; gl_FragColor = vec4(col * a * kb, a * kb); return;
-      }
-      float S = vA.z, sd = vA.w, W = vB.x, L = vB.y, ang = vB.z, depth = vB.w, heat = vC.x;
-      float Wn = S < 3.5 ? W : L * 0.45; // how wide the gouge is: what "deep in it" is measured by
-      vec2 q = vQ;
-      float tw = min(Wn, 0.25), rw = clamp(Wn * 0.22, 0.012, 0.07), nf0 = S < 0.5 || S > 3.5 ? ang + 0.001 : 0.0, nf = floor(nf0), cr = fract(nf0) > 0.02 ? fract(nf0) * 10.0 : 1.0, Rb = S < 0.5 ? W : L;
-      // past the farthest thing a pock or a bowl draws (its torn rim, or its fissures' ends) nothing is drawn: those pixels stop here
-      if ((S < 0.5 || S > 3.5) && length(q) > (nf > 0.5 ? Rb * (0.85 + (S < 0.5 ? 1.3 : 0.55) * 1.3 * cr) + 0.03 : Rb + 0.3 * tw + 2.6 * rw + 0.01)) discard;
-      vec3 dg = sdf(q, S, W, L, ang, sd); vec2 g = dg.yz; // (g: outward, in the mark's own frame)
-      float fw = max(0.004, Wn * (S < 0.5 ? 0.09 : 0.03)) * (0.6 + 0.4 * depth), crk = dg.x < -0.3 * Rb ? 9.0 : cracks(q, S, W, L, nf, sd, cr);
-      if (dg.x > 0.3 * tw + 3.0 * rw + 0.005 && crk > fw * 1.1) discard; // (past the torn rim's reach only a fissure draws: the rest stop before any noise)
-      float tear = tw * 0.45 * (vn(q * (2.2 / tw) + sd) - 0.5) + tw * 0.15 * (vn(q * (7.0 / tw) + sd * 3.0) - 0.5); // a torn edge, never a clean outline
-      float d = dg.x + tear;
-      vec3 ve = normalize(cameraPosition - vW); vec2 vq = normalize(vec2(dot(ve, vT), dot(ve, vBt)) + vec2(vT.y, vBt.y) + 1e-5); // toward the eye, in that frame (on a wall, up too: the moon lights a gouge's lower lip)
-      float far = max(-dot(g, vq), 0.0); // the far edge: its torn lip and the inner wall below it face the eye and catch the moon
-      float lip = 1.0 + 1.6 * max(-dot(g, vec2(vT.y, vBt.y)), 0.0); // (on a wall the lower lip faces up, into the moon: lit more; the ground's is 1)
-      float soft = max(0.003, Wn * 0.12), inside = clamp(-d / Wn, 0.0, 1.0);
-      // the gouge: a bowl, black at its centre and less so up its walls; the wall under the far rim lit a step, so the hollow reads as one
-      float ag = smoothstep(0.0, -soft, d) * (0.62 + 0.38 * depth) * (S > 3.5 ? 0.45 + 0.53 * smoothstep(0.0, 0.85, inside) : 0.78 + 0.22 * sqrt(inside));
-      float wall = smoothstep(0.0, -soft, d) * (1.0 - smoothstep(0.0, S > 3.5 ? 0.7 : 0.5, inside)) * far * (0.5 + 0.5 * depth);
-      // the rim: a thin torn edge a step lighter than the floor, on the far side (HQ's gate: "so a cooled mark reads as relief at 3 s and 20 s")
-      float rim = d < -3.0 * rw ? 0.0 : exp(-pow((d - rw * 0.5) / rw, 2.0)) * (0.3 + 0.7 * far) * (0.55 + 0.45 * vn(q * (9.0 / tw) + sd * 2.0)) * (0.6 + 0.4 * depth); // (deep in the gouge it is nothing: no noise)
-      float fis = (1.0 - smoothstep(fw * 0.5, fw, crk)) * smoothstep(-Wn * 0.2, Wn * 0.1, d) * (0.5 + 0.5 * depth);
-      // composed premultiplied: the rim's light, the gouge over the floor, its lit wall, the fissures, then the heat added on top
-      vec3 P = vec3(0.0); float A = 0.0;
-      P = P * (1.0 - ag); A = ag + A * (1.0 - ag);
-      P += (vec3(0.03, 0.03, 0.038) * wall + vec3(0.034, 0.035, 0.044) * rim) * lip;
-      P *= 1.0 - fis * 0.9; A = fis * 0.9 + A * (1.0 - fis * 0.9);
-      // the heat: a thin line just inside the torn edge and along the fissures, broken like embers, amber cooling to a dark red; and a faint
-      // dark-red seam that stays the fight, so a mark still says heat was here (Settings → Scar seam: the user judges the amount)
-      float ew = clamp(Wn * 0.12, 0.005, 0.03), edge = abs(d + ew * 0.7) > 3.2 * ew ? 0.0 : exp(-pow((d + ew * 0.7) / ew, 2.0)) * (0.45 + 0.55 * vn(q * (14.0 / tw) + sd * 5.0));
-      float lines = edge + (1.0 - smoothstep(fw * 0.3, fw * 1.1, crk)) * 0.7;
-      P += mix(vec3(0.4, 0.035, 0.0), vec3(1.45, 0.52, 0.1), heat) * lines * heat * heat * vC.w;
-      P += vec3(0.09, 0.008, 0.0) * edge * uSeam * (0.4 + 0.6 * depth) * (1.0 - heat);
-      float f = 0.0;
-      #ifdef USE_FOG
-        #ifdef FOG_EXP2
-          f = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
-        #else
-          f = smoothstep(fogNear, fogFar, vFogDepth);
-        #endif
-      #endif
-      float k = vC.y * (1.0 - f); P *= k; A *= k;
-      if (A < 0.003 && max(P.r, max(P.g, P.b)) < 0.0015) discard;
-      gl_FragColor = vec4(P, A);
-    }`,
-};
+// (the scar's look, its gouge, lip, ember edge and seam, is drawn by js/webgpu/scars.js from the same 16 numbers a mark)
 
 const Impact = {
   CAP: 96, list: [], sys: null, n: 0, got: 0, dirty: false, // (got: the partner's marks received, for the co-op checks)
@@ -150,12 +31,7 @@ const Impact = {
     const at = { iPos: A(3), iA: A(4), iB: A(4), iC: A(4), iN: A(4), iK: A(4), iM: A(4) }; for (const k in at) g.setAttribute(k, at[k]); // (iM: what it broke, WebGPU's)
     g.instanceCount = 0;
     // (on WebGPU, js/webgpu/scars.js: the same quads as a change to the surface under them, whatever it is, and the heat as its own light)
-    if (R.gpu && window.WGPU && WGPU.Scars) { this.sys = { mesh: WGPU.Scars.build(g, R.fxGroup), g, at, hard, gpu: true }; return; }
-    const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uSeam: { value: 1 } }]);
-    const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: ImpactShader.vertexShader, fragmentShader: ImpactShader.fragmentShader, fog: true, transparent: true, depthWrite: false,
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 0;
-    R.fxGroup.add(mesh); this.sys = { mesh, g, at, hard };
+    this.sys = { mesh: WGPU.Scars.build(g, R.fxGroup), g, at, hard, gpu: true };
   },
   // E: the blow's energy (kJ); shape: point|line|arc|cone|disc; at: [x, y, z] where it met (the mark goes on the ground under it, if the ground
   // is within reach); dir: [dx, dz] (or [dx, dy, dz]) the blow's way. o: W (half-width, or a point's radius), L (a line's half-length, an

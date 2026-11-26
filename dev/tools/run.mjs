@@ -2,7 +2,7 @@
 // Run a harness scenario headless, from the terminal (dev only).
 //
 //   node dev/tools/run.mjs dev/scenarios/<name>.js [--size 1280x720] [--seed 1] [--swiftshader] [--headed] [--webkit] [--arg key=value ...]
-//                                                   [--gl]                the old WebGL renderer (?gl=1), for a picture to port against
+//                                                   [--gl]                the renderer's WebGL 2 backend (?gl=1), as browsers without WebGPU get it
 //                                                   [--screenshot NAME]   the whole page as the player sees it, HTML included
 //                                                   (the phone's touch buttons are HTML: __shot draws only the 3D and the HUD canvases)
 // (each --arg lands in the scenario as ARGS.key; numbers are numbers)   npm run scenario -- dev/scenarios/smoke.js

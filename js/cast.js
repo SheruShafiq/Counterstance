@@ -13,15 +13,9 @@
 // seventeen primitives hidden and this one mesh in their place. Localhost first: pause → Try options → The cast (today's mannequins, A).
 'use strict';
 
-// the ink shader, skinned, its albedo and its accents per vertex (aCol; aEm: a small light of the vertex's own colour)
-const CAST_VS = InkShader.vertexShader
-  .replace('#include <clipping_planes_pars_vertex>', '#include <clipping_planes_pars_vertex>\n    #include <skinning_pars_vertex>\n    attribute vec3 aCol; attribute float aEm; varying vec3 vCol; varying float vEm;')
-  .replace('vec4 wp = modelMatrix * vec4(position, 1.0);', 'vec3 transformed = vec3(position); vec3 objectNormal = vec3(normal);\n      #include <skinbase_vertex>\n      #include <skinnormal_vertex>\n      #include <skinning_vertex>\n      vCol = aCol; vEm = aEm;\n      vec4 wp = modelMatrix * vec4(transformed, 1.0);')
-  .replace('vN = normalize(transpose(inverse(nm)) * normal);', 'vN = normalize(transpose(inverse(nm)) * objectNormal);');
-const CAST_FS = (() => { const f = ShadowShader.fragmentShader, i = f.indexOf('void main() {') + 'void main() {'.length;
-  return f.slice(0, i).replace('varying vec3 vN; varying vec3 vW; varying vec3 vV;', 'varying vec3 vN; varying vec3 vW; varying vec3 vV; varying vec3 vCol; varying float vEm;')
-    + '\n      vec3 alb = uAlbedo * vCol;' + f.slice(i).replace(/uAlbedo/g, 'alb').replace('gl_FragColor = vec4(col, uAlpha);', 'col += vCol * vEm * 2.4 * (0.4 + 0.6 * uLit);\n      gl_FragColor = vec4(col, uAlpha);'); })();
-function castMaterial() { const m = makeShadow('#ffffff', { side: THREE.DoubleSide }); m.vertexShader = CAST_VS; m.fragmentShader = CAST_FS; m.needsUpdate = true; return m; }
+// the shadow, skinned (three's skinning, by the node material), its albedo, finish and accents per vertex (aCol; aFinish, a sheen; aEm: a
+// small light of the vertex's own colour): js/webgpu/figure.js, userData.castBody
+function castMaterial() { const m = makeShadow('#ffffff', { side: THREE.DoubleSide, keep: 0.46 }); m.userData.castBody = true; m.needsUpdate = true; return m; }
 
 // ── the bones: eleven, from the rig's joints (in the figure's own space, so its group's squash and a body's lie carry them as they carry
 // the rest of the figure); X the body's right, Y along the bone, Z its front ──
@@ -913,12 +907,7 @@ const CastFar = {
   },
   // the silhouette's ink: near-black, and the person's rim where its surface turns away from the eye (a cheap fresnel, a third as bright)
   material(fig) {
-    const u = fig.castMat.uniforms; if (window.WGPU) return Lit.shader(WGPU.Looks.farInk('#08070c', u.uRim.value, (u.uRimI ? u.uRimI.value : 1) * 0.35)); // (on WebGPU written natively: js/webgpu/looks.js)
-    const m = Lit.shader(new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uBase: { value: new THREE.Color('#08070c') }, uRim: { value: u.uRim.value.clone() }, uRimI: { value: (u.uRimI ? u.uRimI.value : 1) * 0.35 }, uLit: { value: 1 } }]),
-      vertexShader: '#include <common>\n#include <fog_pars_vertex>\nattribute vec3 p1;\nattribute float aW;\nvarying vec3 vN;\nvarying vec3 vV;\nvoid main() { vec4 w = modelMatrix * instanceMatrix * vec4(mix(position, p1, aW), 1.0); vN = mat3(modelMatrix * instanceMatrix) * normal; vV = cameraPosition - w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-      fragmentShader: '#include <common>\n#include <fog_pars_fragment>\nuniform vec3 uBase;\nuniform vec3 uRim;\nuniform float uRimI;\nuniform float uLit;\nvarying vec3 vN;\nvarying vec3 vV;\nvoid main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); gl_FragColor = vec4((uBase + uRim * f * uRimI) * uLit, 1.0);\n#include <fog_fragment>\n}' }));
-    return m;
+    const u = fig.castMat.uniforms; return Lit.shader(WGPU.Looks.farInk('#08070c', u.uRim.value, (u.uRimI ? u.uRimI.value : 1) * 0.35)); // (js/webgpu/looks.js)
   },
   make(geo, fig, cap = 32) {
     const K = { geo, cap, n: 0, mat: this.material(fig), w: new THREE.InstancedBufferAttribute(new Float32Array(cap), 1) }; geo.setAttribute('aW', K.w);

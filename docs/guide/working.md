@@ -14,7 +14,7 @@ Moved from BOARD.md §0 on 2026-10-05.
 | GitHub                                | `SheruShafiq/Counterstance` (branch `main`)                                                                                                              |
 | Live build                            | **https://counterstance.vercel.app**. Vercel project "counterstance" auto-deploys `main`: **a push is a deploy.**                                        |
 | The older 2D build (retired)          | `D:\code\MeProjects\Counterstance_Opus5.5_Test` on the PC: reference only, never worked in                                                                                                          |
-| Tech                                  | Three.js r170 from jsDelivr, classic `<script>` JS files in `js/`, all sound synthesized in code (`js/audio.js`, `js/music.js`), no build step to run it |
+| Tech                                  | Three.js r187 (vendor/), its WebGPU renderer with node materials (WebGL 2 backend where there's no WebGPU; r170's WebGL renderer retired 2026-11-26), classic `<script>` JS files in `js/` and the renderer's modules in `js/webgpu/`, all sound synthesized in code (`js/audio.js`, `js/music.js`), no build step to run it |
 | Single-file build                     | `node tools/build.mjs` writes `dist/counterstance.html` (commit it with each pass)                                                                     |
 
 **One project (2026-10-01).** The user: "I have had many iterations of Counterstance across all devices with multiple names, however the current repository is the main one and all other versions are stale ... have this all under one unified project that I can access from everywhere without confusing names or threads."

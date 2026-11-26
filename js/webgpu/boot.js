@@ -10,7 +10,7 @@ import { ssr } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/SSRNode
 import { gaussianBlur } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { Light } from './light.js';
 import { InertRenderer } from '../inert.js';
-import { translate } from './figure.js';
+import { Figures, FigureMaterial } from './figure.js';
 import { Effects } from './fx.js';
 import { Screen } from './screen.js';
 import { Fall } from './fall.js';
@@ -19,7 +19,7 @@ import { CrowdGPU } from './crowd.js';
 import { TownMaterial } from './townlook.js';
 import { Looks } from './looks.js';
 import { PencilGPU } from './pencil.js';
-import { clubShow } from './clubshow.js';
+import { clubLook } from './clubshow.js';
 import { TitleGPU } from './title.js';
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
@@ -37,14 +37,15 @@ const FLIP = new T.Vector3(-1, 1, 1);
 const mirror = (o) => { if (o.matrixAutoUpdate) o.scale.x *= -1; else o.matrix.scale(FLIP); o.updateMatrixWorld(true); }; // (now: the game's scene doesn't work its matrices out at each draw)
 
 export const WGPU = {
-  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light, Effects, Screen, Fall, Scars, TownMaterial, Looks, Pencil: PencilGPU, Title: TitleGPU, // (the title's solar system: js/webgpu/title.js)
+  on: true, ready: false, backend: '', T, TSL, missing: new Map(), Light, Effects, Screen, Fall, Scars, TownMaterial, Looks, Figures, FigureMaterial, clubLook, Pencil: PencilGPU, Title: TitleGPU, // (the title's solar system: js/webgpu/title.js)
   miss(where, what) { if (!this.missing.has(where)) this.missing.set(where, what); },
 
   // the renderer for js/render.js R.init. WebGPU where the browser has it, WebGL 2 under the same node materials where it doesn't.
   renderer(canvas) {
+    if (this.inert) { const made = InertRenderer.made; InertRenderer.made = null; const r = this.r = new InertRenderer({ canvas }); InertRenderer.made = made; this.ready = true; this.backend = 'none'; return r; } // (the solo partner's hidden game, ?bot=1: never seen, no GPU context at all)
     // (WebGL 2 is chosen here when the browser has no WebGPU adapter: three's own fallback after a failed WebGPU start finds the canvas
     // already claimed and gets no WebGL context)
-    const r = new T.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: !this.adapter });
+    const r = new T.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: !this.adapter || !!this.forceGL });
     const clear = r.clear.bind(r); r.clear = (...a) => (this.ready ? clear(...a) : undefined); // (the title's first clear can come before the start)
     const fallback = r._getFallback; if (fallback) r._getFallback = (e) => { this.startError = String((e && (e.stack || e.message)) || e); console.warn('[gpu] WebGPU did not start:', this.startError); return fallback(e); }; // (why WebGPU didn't start, kept: WGPU.startError)
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
@@ -66,6 +67,7 @@ export const WGPU = {
   // The old post shader's effects (vignette, impact cards, flashes, speed lines) are not carried across yet: R.post keeps their uniforms
   // so the game can go on writing them.
   post(R, PostShader) {
+    if (this.inert) { R.post = { uniforms: cloneUniforms(PostShader.uniforms), enabled: true }; R.composer = null; R.bloom = { enabled: true, threshold: 0.86, strength: 0, radius: 0, setSize() {} }; this.pencil = () => {}; return; }
     const { pass, mrt, output, normalView, metalness, roughness, vec2, blendColor } = TSL;
     R.post = { uniforms: cloneUniforms(PostShader.uniforms), enabled: true }; R.composer = null;
     Screen.setup(this); // (the screen's effects, made new: js/webgpu/screen.js names what it doesn't draw yet)
@@ -133,7 +135,7 @@ export const WGPU = {
 
   frames: 0,
   frame(R) {
-    if (!this.ready) return; this.frames++;
+    if (!this.ready || this.inert) return; this.frames++;
     // a new frame for three's nodes (its post passes redraw once per frame): three advances it from its own requestAnimationFrame loop,
     // which the game's dev harness stops (dev/harness.js); the game draws each frame itself, so a frame it draws is always a new one
     const nf = R.renderer._nodes && R.renderer._nodes.nodeFrame; if (nf && nf.frameId === this.lastFrameId) { nf.update(); R.renderer.info.frame = nf.frameId; } if (nf) this.lastFrameId = nf.frameId;
@@ -209,6 +211,7 @@ export const WGPU = {
   // the frame as a picture (a PNG data URL): drawn into a target of its own and read back, without the page's text over it. (The
   // canvas itself can't be read reliably: headless Chromium kept handing back an older frame, 2026-11-21.) Call after R.render().
   async still(R) {
+    if (this.backend === 'webgl2') { this.pipe.render(); return R.renderer.domElement.toDataURL('image/png'); } // (WebGL 2: read in the same task as the draw; a target read back asynchronously crashed its GPU process)
     const r = R.renderer, s = r.getDrawingBufferSize(new T.Vector2()), w = s.x, h = s.y;
     let rt = this.stillRT; if (!rt || rt.width !== w || rt.height !== h) { if (rt) rt.dispose(); rt = this.stillRT = new T.RenderTarget(w, h); }
     r.setRenderTarget(rt); this.pipe.render(); r.setRenderTarget(null);
@@ -219,7 +222,7 @@ export const WGPU = {
 };
 
 export async function start() {
-  WGPU.adapter = navigator.gpu ? await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null) : null;
+  WGPU.adapter = !WGPU.inert && !WGPU.forceGL && navigator.gpu ? await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null) : null;
   const THREE = { ...T };
   // WebGL program text the old code splices into its shaders: never compiled here (WebGPU ignores onBeforeCompile), so it is empty
   THREE.ShaderChunk = new Proxy({}, { get: () => '' });
@@ -253,15 +256,11 @@ export async function start() {
     if (!Node) continue;
     THREE[k] = class extends Node { setupDiffuseColor(builder) { super.setupDiffuseColor(builder); TSL.diffuseColor.assign(TSL.vec4(TSL.diffuseColor.rgb.mul(Light.whiteNode()), TSL.diffuseColor.a)); } };
   }
-  // a WebGL shader material can't draw here: hidden, and named in WGPU.missing, until it is carried across to nodes
+  // a WebGL shader material: the game makes none now (its looks are node materials, 2026-11-26); one that turns up (new code, a library)
+  // is hidden and named in WGPU.missing
   for (const k of ['ShaderMaterial', 'RawShaderMaterial']) {
     const Base = T[k];
-    // (a figure's shader becomes the lit figure material, js/webgpu/figure.js; the club's light show its own, js/webgpu/clubshow.js: a
-    // constructor may hand back another object)
-    THREE[k] = class extends Base { constructor(p) { const f = translate(p) || clubShow(p); if (f) return f; super(p); this.visible = false; WGPU.miss(madeAt(), k + ': hidden until carried across'); } };
+    THREE[k] = class extends Base { constructor(p) { super(p); this.visible = false; WGPU.miss(madeAt(), k + ': a WebGL shader, which nothing here draws'); } };
   }
-  // (the title's solar system keeps r170's WebGL build on its own canvas, its own renderer and bloom: it has no WebGPU version yet, and the
-  // stand-in drew it black, 2026-11-23, the user: "why's me entire gorgeous solar system sequence... black...?")
-  window.THREE_GL = window.THREE;
   window.THREE = THREE; window.TSL = TSL; window.WGPU = WGPU;
 }

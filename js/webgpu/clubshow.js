@@ -4,26 +4,18 @@
 // cells on the beat, the ring under you and the cells a blow or a parry lights; the surviving lamps' warm pools after 00:17; and the
 // door's scan (js/clubdoor.js), a ring of light down your body as you pass the rope. On WebGPU
 // they were hidden (a WebGL shader can't draw here), and the club played without its show (the user, 2026-11-23: the club "could use
-// alot of work"). Recognised by their shaders' text; anything else is not ours (null).
+// alot of work"). js/clublights.js and js/clubdoor.js ask for each by its kind (clubLook).
 // Units: the old shaders' colours are the camera's (1 = white), so each is scaled by the camera's white (js/webgpu/light.js).
 import { Light } from './light.js';
 
 const T = () => window.THREE, N = () => window.TSL;
-const KIND = [
-  ['beams', 'pow(abs(dot(normalize(vN), normalize(vV))), 2.4)'],
-  ['fall', 'mix(1.0, uF, k)'],
-  ['pool', 'uPool[i]'],
-  ['floor', 'float lane = mod(c.x + c.y + uN, 4.0)'],
-  ['scan', 'gl_FragColor = vec4(vec3(0.85, 0.95, 1.0) * uA * uLit, 1.0)'], // (js/clubdoor.js: the door's scan, a ring of light down your body)
-];
 
-export function clubShow(p) {
-  if (!p || !p.fragmentShader || typeof RIG === 'undefined') return null;
-  const hit = KIND.find(([, mark]) => p.fragmentShader.includes(mark)); if (!hit) return null;
-  const THREE = T(), kind = hit[0];
+// kind: 'beams', 'fall', 'pool', 'floor' or 'scan'; p: the material's uniforms and blending, as the game makes it
+export function clubLook(kind, p = {}) {
+  const THREE = T();
   const m = new THREE.MeshBasicNodeMaterial();
   for (const k of ['transparent', 'depthWrite', 'side', 'blending', 'blendEquation', 'blendSrc', 'blendDst']) if (p[k] !== undefined) m[k] = p[k];
-  m.fog = false; m.uniforms = p.uniforms || {}; m.vertexShader = p.vertexShader; m.fragmentShader = p.fragmentShader; m.userData.clubShow = kind; // (the game reads the text back: the halves share the pools')
+  m.fog = false; m.uniforms = p.uniforms || {}; m.userData.clubShow = kind;
   if (kind === 'fall') { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.ZeroFactor; m.blendDst = THREE.SrcColorFactor; m.premultipliedAlpha = false; }
   // the nodes at the first draw (Lit.shader puts uLit in after the material is made)
   const setup = m.setup.bind(m); let made = false;

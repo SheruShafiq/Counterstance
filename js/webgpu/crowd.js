@@ -12,84 +12,111 @@
 // One draw for the room; js/crowd.js still decides who stands where and moves them aside, and only that is sent each frame.
 import { Light } from './light.js';
 
-const WGSL = /* wgsl */`
-fn cw_rx(a: f32) -> mat3x3f { let c = cos(a); let s = sin(a); return mat3x3f(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
-fn cw_ry(a: f32) -> mat3x3f { let c = cos(a); let s = sin(a); return mat3x3f(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
-fn cw_rz(a: f32) -> mat3x3f { let c = cos(a); let s = sin(a); return mat3x3f(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
-// p: a point of the body at rest (or a normal, nrm 1), bone: its part; A: x, y, z, yaw; B: phase, style, energy, side; C: size, width,
+// The pose, written in TSL (2026-11-26) so three writes it in each backend's own language: as hand-written WGSL it compiled on WebGPU
+// alone, and on the WebGL 2 backend (?gl=1, or a browser without WebGPU) the crowd broke. One function in the shader (a layout), called
+// for a point and for its normal. Every value worked out once and read again is a variable made where WGSL had its `let`: a node read
+// first inside a branch would be worked out there only, and read unset after it.
+// p0: a point of the body at rest (or a normal, nrm 1), bone: its part; A: x, y, z, yaw; B: phase, style, energy, side; C: size, width,
 // hair, clothes; S: the song's beats so far, the heat, seconds, standing still (1)
-fn cw_pose(p0: vec3f, bone: f32, A: vec4f, B: vec4f, C: vec4f, S: vec4f, nrm: f32) -> vec3f {
-  let TAU = 6.2831853; let PI = 3.1415927;
-  let bt = S.x; let beat = fract(bt); let bars = bt / 4.0; let heat = S.y; let t = S.z;
-  let ph = B.x; let style = B.y; let side = B.w; let dance = style < 3.5;
-  let e = B.z * (0.55 + 0.9 * heat);
-  let q = sin((beat + ph) * TAU); let up = abs(sin((beat + ph * 0.3) * PI));
-  let idle = sin((t * 0.35 + ph) * TAU);
-  // the move: their own (style) or, every two bars, maybe another of four (a side step, a hop, a head-bang, a groove), so the room never
-  // loops in step; hands up for more of them the hotter it gets
-  let phrase = floor(bars / 2.0 + ph * 3.0);
-  let hh = fract(sin(phrase * 12.9898 + ph * 78.233) * 43758.5453); let h2 = fract(hh * 7.13 + ph * 3.1);
-  var mv = style; if (dance && hh > 0.5) { mv = 6.0 + floor(h2 * 4.0); }
-  let hot = dance && heat > 0.55 && ph < (heat - 0.45) * 1.4;
-  if (hot && mv < 5.5) { mv = 0.0; }
-  // the legs: a bend on each beat, deeper the hotter it is, the weight going from one leg to the other
-  var kb = select(0.03 + 0.03 * abs(idle), (0.1 + 0.34 * up) * min(e, 1.4), dance);
-  let shift = select(0.25 * idle, 0.35 * q, dance);
-  var kL = kb * (1.0 + shift); var kR = kb * (1.0 - shift);
-  // the hips, the chest, the head
-  var sway = select(0.025 * idle, sin((bars * 2.0 + ph) * PI) * 0.08 * e, dance);
-  var twist = select(sin((t * 0.15 + ph * 3.0) * TAU) * 0.12, sin((bars + ph) * PI) * 0.28 * e, dance);
-  var lean = select(0.02, 0.05 + 0.1 * up * e, dance);
-  var nod = select(0.03 * idle, 0.18 * up * e - 0.06, dance);
-  var hop = 0.0; var shx = 0.0; var liftL = 0.0; var liftR = 0.0;
-  // the arms: [flex at the shoulder (negative: up in front), out to the side, the elbow's bend] left, then right
-  var fl = -0.08; var al = 0.1; var el = 0.15; var fr = -0.08; var ar = 0.1; var er = 0.15;
-  let u = (bt + ph * 4.0) * 0.5; let sx = sin(u * PI);
-  if (mv < 0.5) { fl = -2.7 + 0.2 * q; fr = -2.7 - 0.2 * q; al = 0.25; ar = 0.25; el = 0.2 + 0.35 * up; er = 0.2 + 0.35 * (1.0 - up); }
-  else if (mv < 1.5) { let pump = max(0.0, q) * e; fr = -1.4 - 1.2 * pump; er = 1.3 - 1.0 * pump; ar = 0.15; fl = -0.3 + 0.15 * q; el = 1.0; al = 0.15;
-    if (side < 0.0) { let a = fl; fl = fr; fr = a; let b0 = el; el = er; er = b0; } }
-  else if (mv < 2.5) { fl = 0.45 * q * e - 0.2; fr = -0.45 * q * e - 0.2; al = 0.18; ar = 0.18; el = 1.0 + 0.4 * up; er = 1.0 + 0.4 * up; }
-  else if (mv < 3.5) { fl = -2.2 + 0.3 * q; fr = -2.2 - 0.3 * q; al = 0.65 + 0.15 * q; ar = 0.65 - 0.15 * q; el = 0.25; er = 0.25; }
-  else if (mv < 4.5) { fl = -0.06 + 0.04 * idle; fr = -0.06 - 0.04 * idle; }
-  else if (mv < 5.5) { fl = -0.15; el = 0.3; fr = -0.55; er = 1.75; ar = 0.2; if (side < 0.0) { let a = fl; fl = fr; fr = a; let b0 = el; el = er; er = b0; } }
-  else if (mv < 6.5) { // a side step: the hips over one foot, the other leg's knee up, the arms bent and swinging against it
-    shx = 0.12 * sx; liftL = max(0.0, -sx) * 0.55; liftR = max(0.0, sx) * 0.55; sway = -0.1 * sx; twist = 0.15 * sx;
-    fl = -0.55 + 0.35 * sx; fr = -0.55 - 0.35 * sx; el = 1.5; er = 1.5; al = 0.2; ar = 0.2; }
-  else if (mv < 7.5) { // a hop on each beat, higher the hotter the room, both arms up and out
-    let jh = max(0.0, sin((beat + 0.1) * TAU)); hop = 0.13 * jh * (0.5 + heat); kb = 0.12 + 0.3 * (1.0 - jh); kL = kb; kR = kb;
-    fl = -2.5 + 0.2 * q; fr = -2.5 - 0.2 * q; al = 0.45; ar = 0.45; el = 0.2; er = 0.2; }
-  else if (mv < 8.5) { // the head down on the beat, the body after it
-    lean = 0.15 + 0.3 * up; nod = 0.5 * up - 0.1; fl = -0.5 - 0.3 * up; fr = -0.5 - 0.3 * up; el = 1.3; er = 1.3; al = 0.25; ar = 0.25; }
-  else { // a groove: the hips round in a circle over two beats, the shoulders up and down, the arms bent in front
-    let c2 = (bt * 0.5 + ph) * TAU; sway = 0.12 * sin(c2); twist = 0.22 * cos(c2); shx = 0.05 * sin(c2);
-    fl = -0.9; fr = -0.9; el = 1.6 + 0.2 * q; er = 1.6 - 0.2 * q; al = 0.15 + 0.25 * max(0.0, q); ar = 0.15 + 0.25 * max(0.0, -q); }
-  kL = kL + liftL; kR = kR + liftR;
-  let drop = 0.84 * (1.0 - cos(min(kL, kR))); // (the leg that stands decides how low the hips are)
-  // child before parent, each about its joint at rest
-  var p = p0; let pt = 1.0 - nrm; // (a normal turns, it doesn't move)
-  let b = bone;
-  if (b > 3.5 && b < 4.5) { p = vec3f(0.205, 1.15, 0.0) * pt + cw_rx(-el) * (p - vec3f(0.205, 1.15, 0.0) * pt); }
-  if (b > 5.5 && b < 6.5) { p = vec3f(-0.205, 1.15, 0.0) * pt + cw_rx(-er) * (p - vec3f(-0.205, 1.15, 0.0) * pt); }
-  if (b > 2.5 && b < 4.5) { p = vec3f(0.205, 1.43, 0.0) * pt + cw_rz(al) * cw_rx(fl) * (p - vec3f(0.205, 1.43, 0.0) * pt); }
-  if (b > 4.5 && b < 6.5) { p = vec3f(-0.205, 1.43, 0.0) * pt + cw_rz(-ar) * cw_rx(fr) * (p - vec3f(-0.205, 1.43, 0.0) * pt); }
-  if (b > 1.5 && b < 2.5) { p = vec3f(0.0, 1.5, 0.0) * pt + cw_ry(twist * -0.3) * cw_rx(nod) * (p - vec3f(0.0, 1.5, 0.0) * pt); }
-  if (b > 0.5 && b < 6.5) { p = vec3f(0.0, 1.05, 0.0) * pt + cw_ry(-twist * 0.6) * cw_rx(lean) * (p - vec3f(0.0, 1.05, 0.0) * pt); }
-  // the legs: the shin back about the knee, the thigh forward about the hip
-  if (b > 7.5 && b < 8.5) { p = vec3f(0.1, 0.51, 0.0) * pt + cw_rx(2.0 * kL) * (p - vec3f(0.1, 0.51, 0.0) * pt); }
-  if (b > 9.5 && b < 10.5) { p = vec3f(-0.1, 0.51, 0.0) * pt + cw_rx(2.0 * kR) * (p - vec3f(-0.1, 0.51, 0.0) * pt); }
-  if (b > 6.5 && b < 8.5) { p = vec3f(0.1, 0.92, 0.0) * pt + cw_ry(twist * 0.5) * cw_rx(-kL) * (p - vec3f(0.1, 0.92, 0.0) * pt); }
-  if (b > 8.5 && b < 10.5) { p = vec3f(-0.1, 0.92, 0.0) * pt + cw_ry(twist * 0.5) * cw_rx(-kR) * (p - vec3f(-0.1, 0.92, 0.0) * pt); }
-  // the hips carry the upper body and what hangs from them (a skirt, a coat); the legs only their sway: the feet stay where they are
-  if (b < 6.5 || b > 10.5) { p = vec3f(0.0, 0.95, 0.0) * pt + cw_ry(twist) * cw_rz(sway) * (p - vec3f(0.0, 0.95, 0.0) * pt); }
-  else { p = vec3f(0.0, 0.95, 0.0) * pt + cw_rz(sway * 0.5) * (p - vec3f(0.0, 0.95, 0.0) * pt); }
-  // down by the knees' bend (up by a hop), over by a step, the person's size and build, turned to face their way, where they stand
-  if (nrm < 0.5) { let over = select(shx, shx * 0.3, b > 6.5 && b < 10.5); p = (p + vec3f(over, hop - drop, 0.0)) * vec3f(C.x * C.y, C.x, C.x * C.y); }
-  else { p = normalize(p / vec3f(C.y, 1.0, C.y)); }
-  p = cw_ry(A.w) * p;
-  if (nrm < 0.5) { p = p + A.xyz; }
-  return p;
+function poseFn() {
+  const { Fn, If, select, mat3, vec3, float, sin, cos, abs, fract, floor, min, max, normalize } = window.TSL;
+  // the turns about x, y and z, their numbers column by column (as WGSL and GLSL both read a matrix's)
+  const rx = (a) => { const c = cos(a), s = sin(a); return mat3(1, 0, 0, 0, c, s, 0, s.negate(), c); };
+  const ry = (a) => { const c = cos(a), s = sin(a); return mat3(c, 0, s.negate(), 0, 1, 0, s, 0, c); };
+  const rz = (a) => { const c = cos(a), s = sin(a); return mat3(c, s, 0, s.negate(), c, 0, 0, 0, 1); };
+  const inputs = Object.entries({ p0: 'vec3', bone: 'float', A: 'vec4', B: 'vec4', C: 'vec4', S: 'vec4', nrm: 'float' }).map(([name, type]) => ({ name, type }));
+  return Fn(({ p0, bone, A, B, C, S, nrm }) => {
+    const TAU = 6.2831853, PI = 3.1415927;
+    const bt = S.x, beat = fract(bt).toVar(), bars = bt.div(4).toVar(), heat = S.y, t = S.z;
+    const ph = B.x, style = B.y, side = B.w, dance = style.lessThan(3.5).toVar();
+    const e = B.z.mul(float(0.55).add(heat.mul(0.9))).toVar();
+    const q = sin(beat.add(ph).mul(TAU)).toVar(), up = abs(sin(beat.add(ph.mul(0.3)).mul(PI))).toVar();
+    const idle = sin(t.mul(0.35).add(ph).mul(TAU)).toVar();
+    // the move: their own (style) or, every two bars, maybe another of four (a side step, a hop, a head-bang, a groove), so the room never
+    // loops in step; hands up for more of them the hotter it gets
+    const phrase = floor(bars.div(2).add(ph.mul(3))).toVar();
+    const hh = fract(sin(phrase.mul(12.9898).add(ph.mul(78.233))).mul(43758.5453)).toVar(), h2 = fract(hh.mul(7.13).add(ph.mul(3.1))).toVar();
+    const mv = style.toVar(); If(dance.and(hh.greaterThan(0.5)), () => { mv.assign(float(6).add(floor(h2.mul(4)))); });
+    const hot = dance.and(heat.greaterThan(0.55)).and(ph.lessThan(heat.sub(0.45).mul(1.4))).toVar();
+    If(hot.and(mv.lessThan(5.5)), () => { mv.assign(0); });
+    // the legs: a bend on each beat, deeper the hotter it is, the weight going from one leg to the other
+    const kb = select(dance, float(0.1).add(up.mul(0.34)).mul(min(e, 1.4)), float(0.03).add(abs(idle).mul(0.03))).toVar();
+    const shift = select(dance, q.mul(0.35), idle.mul(0.25)).toVar();
+    const kL = kb.mul(float(1).add(shift)).toVar(), kR = kb.mul(float(1).sub(shift)).toVar();
+    // the hips, the chest, the head
+    const sway = select(dance, sin(bars.mul(2).add(ph).mul(PI)).mul(0.08).mul(e), idle.mul(0.025)).toVar();
+    const twist = select(dance, sin(bars.add(ph).mul(PI)).mul(0.28).mul(e), sin(t.mul(0.15).add(ph.mul(3)).mul(TAU)).mul(0.12)).toVar();
+    const lean = select(dance, float(0.05).add(up.mul(0.1).mul(e)), float(0.02)).toVar();
+    const nod = select(dance, up.mul(0.18).mul(e).sub(0.06), idle.mul(0.03)).toVar();
+    const hop = float(0).toVar(), shx = float(0).toVar(), liftL = float(0).toVar(), liftR = float(0).toVar();
+    // the arms: [flex at the shoulder (negative: up in front), out to the side, the elbow's bend] left, then right
+    const fl = float(-0.08).toVar(), al = float(0.1).toVar(), el = float(0.15).toVar(), fr = float(-0.08).toVar(), ar = float(0.1).toVar(), er = float(0.15).toVar();
+    const u = bt.add(ph.mul(4)).mul(0.5).toVar(), sx = sin(u.mul(PI)).toVar();
+    // (half of them pump the other fist or hold the drink in the other hand: the arms trade places, each kept before it's written over)
+    const sides = () => If(side.lessThan(0), () => { const a = fl.toVar(); fl.assign(fr); fr.assign(a); const b0 = el.toVar(); el.assign(er); er.assign(b0); });
+    If(mv.lessThan(0.5), () => {
+      fl.assign(float(-2.7).add(q.mul(0.2))); fr.assign(float(-2.7).sub(q.mul(0.2))); al.assign(0.25); ar.assign(0.25);
+      el.assign(float(0.2).add(up.mul(0.35))); er.assign(float(0.2).add(float(1).sub(up).mul(0.35)));
+    }).ElseIf(mv.lessThan(1.5), () => {
+      const pump = max(0, q).mul(e).toVar();
+      fr.assign(float(-1.4).sub(pump.mul(1.2))); er.assign(float(1.3).sub(pump.mul(1.0))); ar.assign(0.15); fl.assign(float(-0.3).add(q.mul(0.15))); el.assign(1); al.assign(0.15);
+      sides();
+    }).ElseIf(mv.lessThan(2.5), () => {
+      fl.assign(q.mul(0.45).mul(e).sub(0.2)); fr.assign(q.mul(-0.45).mul(e).sub(0.2)); al.assign(0.18); ar.assign(0.18);
+      el.assign(float(1).add(up.mul(0.4))); er.assign(float(1).add(up.mul(0.4)));
+    }).ElseIf(mv.lessThan(3.5), () => {
+      fl.assign(float(-2.2).add(q.mul(0.3))); fr.assign(float(-2.2).sub(q.mul(0.3))); al.assign(float(0.65).add(q.mul(0.15))); ar.assign(float(0.65).sub(q.mul(0.15)));
+      el.assign(0.25); er.assign(0.25);
+    }).ElseIf(mv.lessThan(4.5), () => {
+      fl.assign(float(-0.06).add(idle.mul(0.04))); fr.assign(float(-0.06).sub(idle.mul(0.04)));
+    }).ElseIf(mv.lessThan(5.5), () => {
+      fl.assign(-0.15); el.assign(0.3); fr.assign(-0.55); er.assign(1.75); ar.assign(0.2);
+      sides();
+    }).ElseIf(mv.lessThan(6.5), () => { // a side step: the hips over one foot, the other leg's knee up, the arms bent and swinging against it
+      shx.assign(sx.mul(0.12)); liftL.assign(max(0, sx.negate()).mul(0.55)); liftR.assign(max(0, sx).mul(0.55)); sway.assign(sx.mul(-0.1)); twist.assign(sx.mul(0.15));
+      fl.assign(float(-0.55).add(sx.mul(0.35))); fr.assign(float(-0.55).sub(sx.mul(0.35))); el.assign(1.5); er.assign(1.5); al.assign(0.2); ar.assign(0.2);
+    }).ElseIf(mv.lessThan(7.5), () => { // a hop on each beat, higher the hotter the room, both arms up and out
+      const jh = max(0, sin(beat.add(0.1).mul(TAU))).toVar();
+      hop.assign(jh.mul(0.13).mul(float(0.5).add(heat))); kb.assign(float(0.12).add(float(1).sub(jh).mul(0.3))); kL.assign(kb); kR.assign(kb);
+      fl.assign(float(-2.5).add(q.mul(0.2))); fr.assign(float(-2.5).sub(q.mul(0.2))); al.assign(0.45); ar.assign(0.45); el.assign(0.2); er.assign(0.2);
+    }).ElseIf(mv.lessThan(8.5), () => { // the head down on the beat, the body after it
+      lean.assign(float(0.15).add(up.mul(0.3))); nod.assign(up.mul(0.5).sub(0.1)); fl.assign(float(-0.5).sub(up.mul(0.3))); fr.assign(float(-0.5).sub(up.mul(0.3)));
+      el.assign(1.3); er.assign(1.3); al.assign(0.25); ar.assign(0.25);
+    }).Else(() => { // a groove: the hips round in a circle over two beats, the shoulders up and down, the arms bent in front
+      const c2 = bt.mul(0.5).add(ph).mul(TAU).toVar(); sway.assign(sin(c2).mul(0.12)); twist.assign(cos(c2).mul(0.22)); shx.assign(sin(c2).mul(0.05));
+      fl.assign(-0.9); fr.assign(-0.9); el.assign(float(1.6).add(q.mul(0.2))); er.assign(float(1.6).sub(q.mul(0.2)));
+      al.assign(float(0.15).add(max(0, q).mul(0.25))); ar.assign(float(0.15).add(max(0, q.negate()).mul(0.25)));
+    });
+    kL.assign(kL.add(liftL)); kR.assign(kR.add(liftR));
+    const drop = float(0.84).mul(float(1).sub(cos(min(kL, kR)))).toVar(); // (the leg that stands decides how low the hips are)
+    // child before parent, each about its joint at rest
+    const p = p0.toVar(), pt = float(1).sub(nrm).toVar(); // (a normal turns, it doesn't move)
+    const turn = (at, M) => { const o = vec3(...at).mul(pt); p.assign(o.add(M.mul(p.sub(o)))); };
+    const part = (lo, hi) => bone.greaterThan(lo).and(bone.lessThan(hi));
+    If(part(3.5, 4.5), () => turn([0.205, 1.15, 0], rx(el.negate())));
+    If(part(5.5, 6.5), () => turn([-0.205, 1.15, 0], rx(er.negate())));
+    If(part(2.5, 4.5), () => turn([0.205, 1.43, 0], rz(al).mul(rx(fl))));
+    If(part(4.5, 6.5), () => turn([-0.205, 1.43, 0], rz(ar.negate()).mul(rx(fr))));
+    If(part(1.5, 2.5), () => turn([0, 1.5, 0], ry(twist.mul(-0.3)).mul(rx(nod))));
+    If(part(0.5, 6.5), () => turn([0, 1.05, 0], ry(twist.negate().mul(0.6)).mul(rx(lean))));
+    // the legs: the shin back about the knee, the thigh forward about the hip
+    If(part(7.5, 8.5), () => turn([0.1, 0.51, 0], rx(kL.mul(2))));
+    If(part(9.5, 10.5), () => turn([-0.1, 0.51, 0], rx(kR.mul(2))));
+    If(part(6.5, 8.5), () => turn([0.1, 0.92, 0], ry(twist.mul(0.5)).mul(rx(kL.negate()))));
+    If(part(8.5, 10.5), () => turn([-0.1, 0.92, 0], ry(twist.mul(0.5)).mul(rx(kR.negate()))));
+    // the hips carry the upper body and what hangs from them (a skirt, a coat); the legs only their sway: the feet stay where they are
+    If(bone.lessThan(6.5).or(bone.greaterThan(10.5)), () => turn([0, 0.95, 0], ry(twist).mul(rz(sway))))
+      .Else(() => turn([0, 0.95, 0], rz(sway.mul(0.5))));
+    // down by the knees' bend (up by a hop), over by a step, the person's size and build, turned to face their way, where they stand
+    If(nrm.lessThan(0.5), () => {
+      const over = select(part(6.5, 10.5), shx.mul(0.3), shx);
+      p.assign(p.add(vec3(over, hop.sub(drop), 0)).mul(vec3(C.x.mul(C.y), C.x, C.x.mul(C.y))));
+    }).Else(() => { p.assign(normalize(p.div(vec3(C.y, 1, C.y)))); });
+    p.assign(ry(A.w).mul(p));
+    If(nrm.lessThan(0.5), () => { p.assign(p.add(A.xyz)); });
+    return p;
+  }, { name: 'cw_pose', type: 'vec3', inputs });
 }
-`;
 
 // the body at rest, in metres from the feet, facing +z: its parts as [geometry, bone, x, y, z, sx, sy, sz, skin, bead, variant]. A
 // variant part is worn by those whose hair or clothes it is (11..15 hair: a ponytail, a bun, long hair, a head of curls, a cap; 21..23
@@ -145,8 +172,8 @@ function bodyGeometry() {
 let shared = null;
 function nodes() {
   if (shared) return shared;
-  const TSL = window.TSL, { attribute, wgslFn, uniform, vec4, float, normalLocal, mix, select, abs } = TSL;
-  const fn = wgslFn(WGSL.slice(WGSL.indexOf('fn cw_pose')), ['cw_rx', 'cw_ry', 'cw_rz'].map((k) => wgslFn(WGSL.split('\n').find((l) => l.startsWith('fn ' + k)))));
+  const TSL = window.TSL, { attribute, uniform, float, normalLocal, select } = TSL;
+  const fn = poseFn();
   const song = uniform(new window.THREE.Vector4(0, 0.6, 0, 0));
   const A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), C = attribute('iC', 'vec4'), part = attribute('aPart', 'vec4'), bone = part.x, bead = part.z;
   // (a bead shows on the wrist its person wears it on; a variant on those who wear it: the rest are folded to nothing)

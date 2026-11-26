@@ -17,35 +17,7 @@ const Manpu = {
   HOLD: { joy: 0.9, squeeze: 0.55, swirl: 1.1, dot: 0.6, blank: 0.6, star: 0.8, heart: 1.0, tears: 1.4, jito: 0.9, ko: 1.2, plead: 1.2, sleep: Infinity },
   GAP: 4, // (at most one cut-in per 4 s per hero, HQ: one shape at a time, so it stays a beat and never clutter)
   log: [], mats: new WeakMap(),
-  VS: 'uniform float uSize; varying vec2 vP; void main() { vP = (uv * 2.0 - 1.0) * 1.70 / uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  FS: `uniform float uSide, uShape, uT, uPop, uJit, uTh, uFar; uniform vec3 uCol; varying vec2 vP;
-    float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
-    float arc(vec2 p, float ap, float ra) { p.x = abs(p.x); vec2 sc = vec2(sin(ap), cos(ap)); return (sc.y * p.x > sc.x * p.y) ? length(p - sc * ra) : abs(length(p) - ra); }
-    float dot2(vec2 v) { return dot(v, v); }
-    float heart(vec2 p) { p.x = abs(p.x); if (p.y + p.x > 1.0) return sqrt(dot2(p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0; return sqrt(min(dot2(p - vec2(0.0, 1.0)), dot2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y); }
-    float star(vec2 p, float r, float rf) { const vec2 k1 = vec2(0.809016994375, -0.587785252292); const vec2 k2 = vec2(-k1.x, k1.y); p.x = abs(p.x); p -= 2.0 * max(dot(k1, p), 0.0) * k1; p -= 2.0 * max(dot(k2, p), 0.0) * k2; p.x = abs(p.x); p.y -= r; vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0, 1); float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r); return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y); }
-    float ell(vec2 p, vec2 r) { float k = length(p / r); return (k - 1.0) * min(r.x, r.y); }
-    void main() {
-      vec2 p = vec2(vP.x * uSide, vP.y); p.x += sin(uT * 71.0) * uJit; p /= max(uPop, 0.01);
-      float th = uTh, d = 1e3, hole = 1e3, s = uShape, t = uT;
-      if (s < 0.5) d = uFar > 0.5 ? min(seg(p, vec2(-0.85, -0.3), vec2(0.0, 0.5)), seg(p, vec2(0.0, 0.5), vec2(0.85, -0.3))) - th * 1.8 : arc(p - vec2(0.0, -0.5), 1.05, 0.88) - th;
-      else if (s < 1.5) d = min(seg(p, vec2(0.7, 0.42), vec2(-0.5, 0.0)), seg(p, vec2(-0.5, 0.0), vec2(0.7, -0.42))) - th;
-      else if (s < 2.5) { float r = length(p), a = atan(p.y, p.x * uSide) + t * 9.0, sp = uFar > 0.5 ? 0.4 : 0.2, w = uFar > 0.5 ? th * 1.1 : th * 0.62, n = r / sp - a / 6.2831853; d = max(abs(fract(n) - 0.5) * sp - w, r - 0.8); d = min(d, abs(r - 0.8) - w); if (uFar > 0.5) d = min(d, r - 0.16); }
-      else if (s < 3.5) d = ell(p - vec2(0.0, 0.02), vec2(0.21, 0.25));
-      else if (s < 4.5) d = abs(ell(p, vec2(0.66, 0.72))) - th * 0.9;
-      else if (s < 5.5) { float tw = 1.0 + 0.1 * sin(t * 26.0); vec2 q = p / tw; float a = 0.18 * sin(t * 6.0), c = cos(a), sn = sin(a); q = mat2(c, -sn, sn, c) * q; d = star(q, 0.8, 0.45) * tw; hole = length(p - vec2(-0.95, 0.62)) - 0.13 * (0.6 + 0.4 * sin(t * 19.0)); d = min(d, hole); hole = 1e3; }
-      else if (s < 6.5) { float b = 1.0 + 0.12 * max(0.0, sin(t * 15.0)); vec2 q = (p / b + vec2(0.0, 0.66)) / 1.32; d = heart(q) * 1.32 * b; }
-      else if (s < 7.5 && uFar > 0.5) { d = seg(p, vec2(-0.8, 0.1), vec2(0.8, 0.1)) - th * 1.6; float flow = 0.7 + 0.3 * step(0.5, fract(p.y * 1.6 + t * 5.0)); d = min(d, max(abs(p.x - 0.15) - 0.2 - 0.06 * (-p.y), max(p.y + 0.3, -1.65 - p.y)) / flow); }
-      else if (s < 7.5) { d = min(seg(p, vec2(-0.75, 0.12), vec2(0.75, 0.12)), seg(p, vec2(-0.75, 0.12), vec2(-0.55, 0.3))) - th; float x0 = 0.05 + 0.05 * sin(p.y * 7.0 + t * 20.0), w = 0.2 + 0.08 * (-p.y), flow = 0.55 + 0.45 * step(0.5, fract(p.y * 2.6 + t * 6.0)); float st = max(abs(p.x - x0) - w, max(p.y + 0.12, -1.65 - p.y)); d = min(d, st / flow); }
-      else if (s < 8.5 && uFar > 0.5) d = max(abs(p.x) - 0.9, abs(p.y + 0.02 + 0.06 * p.x) - 0.15);
-      else if (s < 8.5) { d = max(ell(p - vec2(0.0, 0.06), vec2(0.92, 0.42)), p.y - 0.0); d = min(d, seg(p, vec2(-0.95, 0.0), vec2(0.95, 0.04)) - th * 0.8); }
-      else if (s < 9.5) d = min(seg(p, vec2(-0.5, -0.5), vec2(0.5, 0.5)), seg(p, vec2(-0.5, 0.5), vec2(0.5, -0.5))) - th;
-      else if (s < 10.5 && uFar > 0.5) d = max(ell(p, vec2(0.62, 0.8)), -(length(p - vec2(0.2, 0.3)) - 0.24));
-      else if (s < 10.5) { d = ell(p, vec2(0.6, 0.78)); hole = min(length(p - vec2(0.2, 0.32)) - 0.17, length(p - vec2(-0.18, -0.3)) - 0.08); d = max(d, -hole); }
-      else d = arc(vec2(p.x, -p.y) - vec2(0.0, -0.45), 0.95, 0.85) - th * 0.8;
-      d *= max(uPop, 0.01);
-      float aa = fwidth(d) * 1.2 + 0.004, core = 1.0 - smoothstep(-aa, aa, d), hot = core * smoothstep(0.0, -0.18, d) * (abs(s - 3.0) < 0.5 || abs(s - 5.0) < 0.5 || abs(s - 6.0) < 0.5 || abs(s - 10.0) < 0.5 ? 0.15 : 1.0);
-      gl_FragColor = vec4(uCol * (core * 0.84 + hot * 0.3), 1.0); }`,
+  // (each shape a distance field, drawn as light on the eye's patch: js/webgpu/looks.js manpuMaterial)
   // (a filled shape (dot, star, heart, plead) keeps only a trace of the white-hot core, so its glow stays inside it, under the bloom threshold: HQ, 2026-10-18)
   on() { return DEV_HOST && Settings.get('comicEyes') !== false; },
 
@@ -55,7 +27,7 @@ const Manpu = {
     for (const m of E.mm) {
       let L = this.mats.get(m);
       if (!L) { const U = { uSize: { value: 1 }, uSide: { value: 1 }, uShape: { value: 0 }, uT: { value: 0 }, uPop: { value: 1 }, uJit: { value: 0 }, uTh: { value: 0.1 }, uFar: { value: 0 }, uCol: { value: new THREE.Color() } }, P = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 };
-        L = { orig: m.material, far: false, px: 0, mat: window.WGPU ? WGPU.Looks.eyes(U, P) : new THREE.ShaderMaterial({ vertexShader: this.VS, fragmentShader: this.FS, uniforms: U, ...P }) }; L.mat.extensions = { derivatives: true }; this.mats.set(m, L); } // (on WebGPU written natively: js/webgpu/looks.js)
+        L = { orig: m.material, far: false, px: 0, mat: WGPU.Looks.eyes(U, P) }; this.mats.set(m, L); }
       m.material = name ? L.mat : L.orig; if (name) L.mat.uniforms.uShape.value = this.NAMES.indexOf(name);
     }
   },

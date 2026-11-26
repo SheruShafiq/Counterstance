@@ -1,4 +1,4 @@
-// The figures on both renderers at the same moment, side by side: WebGL (?gl=1) and WebGPU, the same seed, place, stand and camera.
+// The figures on both backends at the same moment, side by side: WebGL 2 (?gl=1) and WebGPU, the same seed, place, stand and camera.
 //   node dev/tools/figure-compare.mjs [name] [--place chapel] [--views=close,wide]  -> dev/shots/<name>-<view>-gl.png, -gpu.png
 // For porting a WebGL look to a native WebGPU material and judging it against the picture it replaces.
 import fs from 'fs';
@@ -22,7 +22,7 @@ const views = Object.entries(VIEWS).filter(([v]) => !only || only.split(',').inc
 
 const which = (args.find((a) => a.startsWith('--only=')) || '').slice(7);
 for (const [tag, query] of [['gl', '?gl=1'], ['gpu', '']].filter(([t]) => !which || t === which)) {
-  const H = await open({ path: '/' + query, w: 1280, h: 720, gpu: tag === 'gpu' });
+  const H = await open({ path: '/' + query, w: 1280, h: 720, gpu: true }); // (the real GPU for both: on ?gl=1 the same renderer's WebGL 2 backend)
   try {
     await H.page.evaluate(async () => { await import('/dev/drive.js'); });
     await H.page.evaluate(async ([place, foe]) => {

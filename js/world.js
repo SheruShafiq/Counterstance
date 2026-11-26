@@ -26,20 +26,7 @@ const World = {
     this.eaveMat = new THREE.MeshLambertMaterial({ color: '#281c26', side: THREE.DoubleSide });
     this.trimMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#e0703a' }), 'color');
     this.lanternMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), 'color');
-    this.flameMat = window.WGPU ? Lit.shader(WGPU.Looks.flame()) : Lit.shader(new THREE.ShaderMaterial({ // (on WebGPU the looks here are written natively: js/webgpu/looks.js)
-      uniforms: { uTime: { value: 0 } },
-      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec4 c = modelMatrix * vec4(0.0,0.0,0.0,1.0); vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), 1.0); vec3 wp = c.xyz + camR * position.x * sc.x + vec3(0.0,1.0,0.0) * position.y * sc.y; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }`,
-      fragmentShader: `uniform float uTime, uLit; varying vec2 vUv;
-        float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
-        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
-        void main(){ vec2 uv = vUv; float t = uTime;
-          float f = n(vec2(uv.x * 4.0, uv.y * 3.0 - t * 2.2)) * 0.6 + n(vec2(uv.x * 9.0, uv.y * 7.0 - t * 4.0)) * 0.4;
-          float shape = smoothstep(0.5, 0.0, abs(uv.x - 0.5) * (1.0 + uv.y * 1.6)) * (1.0 - uv.y);
-          float a = smoothstep(0.25, 0.75, f * shape * 1.8);
-          vec3 col = mix(vec3(1.0, 0.25, 0.05), vec3(1.0, 0.85, 0.4), smoothstep(0.4, 1.0, a));
-          gl_FragColor = vec4(col * 1.5 * uLit, a); }`,
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    }));
+    this.flameMat = Lit.shader(WGPU.Looks.flame()); // (the fires: js/webgpu/looks.js)
     this.fireLights = []; // fire glow comes from the flames, windows and street sheet — point lights hot-spotted the parapet
     this.skyAndWeather();
   },
@@ -252,26 +239,7 @@ const World = {
   skyAndWeather() {
     const S = R.world; // hidden during impact frames along with everything else
     // sky dome
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), window.WGPU ? Lit.shader(WGPU.Looks.sky()) : Lit.shader(new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { uTime: { value: 0 }, uFlash: { value: 0 }, uHot: { value: 0 } },
-      vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform float uTime, uFlash, uHot, uLit; varying vec3 vD;
-        float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
-        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
-        float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * n(p); p *= 2.03; a *= 0.5; } return s; }
-        void main(){ float y = vD.y;
-          vec3 top = mix(vec3(0.03,0.025,0.07), vec3(0.06,0.01,0.03), uHot);
-          vec3 mid = mix(vec3(0.12,0.04,0.12), vec3(0.2,0.02,0.05), uHot);
-          vec3 hor = mix(vec3(0.55,0.14,0.08), vec3(0.7,0.1,0.05), uHot);
-          vec3 col = y > 0.12 ? mix(mid, top, smoothstep(0.12, 0.7, y)) : mix(hor, mid, smoothstep(-0.05, 0.12, y));
-          vec2 cp = vD.xz / max(0.15, y + 0.2) * 1.4 + vec2(uTime * 0.02, uTime * 0.008);
-          float c = fbm(cp);
-          float cl = smoothstep(0.45, 0.85, c) * smoothstep(0.02, 0.35, y);
-          col = mix(col, vec3(0.05,0.03,0.07) + hor * 0.08 * (1.0 - y), cl * 0.85);
-          col += vec3(0.6,0.7,1.0) * uFlash * (0.4 + cl) * smoothstep(-0.1, 0.5, y);
-          gl_FragColor = vec4(col * uLit, 1.0); }`,
-    })));
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), Lit.shader(WGPU.Looks.sky())); // (js/webgpu/looks.js)
     S.add(this.sky);
     // moon: two halves so a big enough release can cut it
     const moonTex = this.moonTexture();
@@ -290,19 +258,7 @@ const World = {
     for (let i = 0; i < N; i++) { const x = crand(-30, 30), y = crand(0, 30), z = crand(-30, 30); pos.set([x, y, z, x, y, z], i * 6); seed[i * 2] = 0; seed[i * 2 + 1] = 1; }
     const end = new Float32Array(N * 2); for (let i = 0; i < N; i++) { end[i * 2] = 0; end[i * 2 + 1] = 1; }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
-    this.rainMat = window.WGPU ? Lit.shader(WGPU.Looks.rain()) : Lit.shader(new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uCam: { value: new V3() }, uWind: { value: 0 }, uAmt: { value: 0.5 }, uFlashPos: { value: new V3() }, uFlashI: { value: 0 }, uFlashCol: { value: new THREE.Color('#fff2dc') } },
-      vertexShader: `attribute float aEnd; uniform float uTime; uniform vec3 uCam; uniform float uWind, uAmt; uniform vec3 uFlashPos; uniform float uFlashI; varying float vA; varying float vL;
-        void main(){ vec3 p = position; float sp = 22.0 + fract(p.x * 13.1) * 8.0;
-          p.y = mod(p.y - uTime * sp, 30.0) - 12.0; p.x += uWind * (p.y + 12.0) * 0.05;
-          p.x = mod(p.x - uCam.x + 30.0, 60.0) - 30.0 + uCam.x; p.z = mod(p.z - uCam.z + 30.0, 60.0) - 30.0 + uCam.z; p.y += uCam.y;
-          p += aEnd * vec3(uWind * 0.03, 0.55, 0.0);
-          vA = step(fract(position.z * 7.31), uAmt) * (0.25 + aEnd * 0.35);
-          float fd = distance(p, uFlashPos); vL = uFlashI / (1.0 + fd * fd * 0.06); // the parry's light catches the rain round it
-          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-      fragmentShader: `uniform float uLit; uniform vec3 uFlashCol; varying float vA; varying float vL; void main(){ if (vA <= 0.0) discard; float l = clamp(vL, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.72, 0.74, 0.9) * max(uLit, 0.2), uFlashCol * 1.6, l), vA * min(1.0, uLit + 1.8 * l)); }`,
-      transparent: true, depthWrite: false,
-    }));
+    this.rainMat = Lit.shader(WGPU.Looks.rain()); // (js/webgpu/looks.js)
     this.rain = new THREE.LineSegments(rg, this.rainMat); this.rain.frustumCulled = false; R.fxGroup.add(this.rain);
     // sky tear (big releases)
     const tg = new THREE.BufferGeometry(); const tp = []; for (let i = 0; i <= 40; i++) { const u = i / 40; tp.push(-700 + u * 1400, 180 + u * 60 + (Math.random() - 0.5) * 20, -600); }

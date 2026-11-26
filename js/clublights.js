@@ -21,50 +21,30 @@ const ClubLights = {
   build() {
     const g = new THREE.ConeGeometry(1, 1, 18, 1, true); g.translate(0, -0.5, 0); // (the lamp at the origin, the cone's mouth a unit below)
     const col = new THREE.InstancedBufferAttribute(new Float32Array(RIG.N * 4), 4); col.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aCol', col);
-    const m = Lit.shader(new THREE.ShaderMaterial({
+    const m = Lit.shader(WGPU.clubLook('beams', {
       uniforms: { uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      vertexShader: `attribute vec4 aCol; varying float vA; varying vec4 vC; varying vec3 vN; varying vec3 vV;
-        void main() { vA = -position.y; vC = aCol; mat4 M = modelMatrix * instanceMatrix; vec4 wp = M * vec4(position, 1.0);
-          vN = normalize(mat3(M) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
-      fragmentShader: `uniform float uLit, uK; varying float vA; varying vec4 vC; varying vec3 vN; varying vec3 vV;
-        void main() { float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.4), a = pow(1.0 - clamp(vA, 0.0, 1.0), 1.4) * e * vC.a * uLit * uK;
-          gl_FragColor = vec4(vC.rgb * a * 1.3, 1.0); }`,
-    }));
+       }));
     const beams = this.beams = new THREE.InstancedMesh(g, m, RIG.N); beams.frustumCulled = false; beams.instanceMatrix.setUsage(THREE.DynamicDrawUsage); R.scene.add(beams);
     // the room's ground falling off (row 1; HQ, 2026-11-07: "The fight's ground stays light ... The rest of the room falls off", Fan Ho's
     // way): a multiplied plane a hair over the ground, 1 on the dance floor where the crowd and the fight are, down to FALL over FALLW metres
     // outside it (toward the walls, the bar, under the balconies; their tops stand above it and keep their light), so the figures stay
     // silhouettes on the light floor and the room's dark is where the beams' fine lines read. Under Club lights (0: none)
-    { const fm = new THREE.ShaderMaterial({ uniforms: { uF: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
-        vertexShader: `varying vec2 vW; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
-        fragmentShader: `uniform float uF; varying vec2 vW; void main() { vec2 d = max(vec2(abs(vW.x) - 10.5, max(vW.y - 13.5, -19.5 - vW.y)), 0.0); float k = smoothstep(0.0, ${RIG.FALLW.toFixed(1)}, length(d)); gl_FragColor = vec4(vec3(mix(1.0, uF, k)), 1.0); }` });
+    { const fm = WGPU.clubLook('fall', { uniforms: { uF: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, });
       const fg2 = new THREE.PlaneGeometry(80, 110); fg2.rotateX(-Math.PI / 2); const fall = this.fall = new THREE.Mesh(fg2, fm); fall.position.set(0, 0.035, 0); fall.renderOrder = -1; fall.frustumCulled = false; R.scene.add(fall); }
     // the surviving lamps' pools after 00:17 (HQ, 2026-11-07: the police "dark on dark"; "Give it a source in the room ... The room stays at
     // its 5% everywhere else"): a warm white filling the floor under each, an additive plane a hair over everything on the ground
-    { const pm = Lit.shader(new THREE.ShaderMaterial({ uniforms: { uPool: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uK: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        vertexShader: `varying vec2 vW; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
-        fragmentShader: `uniform float uLit, uK; uniform vec3 uPool[3]; varying vec2 vW; void main() { float a = 0.0; for (int i = 0; i < 3; i++) { vec3 q = uPool[i]; if (q.z > 0.0) a += q.z * exp(-pow(length(vW - q.xy) / ${RIG.POOLR.toFixed(1)}, 2.0)); }
-          gl_FragColor = vec4(vec3(1.0, 0.93, 0.82) * a * ${RIG.POOL} * uK * uLit, 1.0); }` }));
+    { const pm = Lit.shader(WGPU.clubLook('pool', { uniforms: { uPool: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uK: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, }));
       const pg = new THREE.PlaneGeometry(80, 110); pg.rotateX(-Math.PI / 2); const pool = this.pool = new THREE.Mesh(pg, pm); pool.position.set(0, 0.06, 0); pool.renderOrder = 3; pool.frustumCulled = false; pool.visible = false; R.scene.add(pool);
       // (the halves: a plane on each balcony's deck only, sharing a material whose pools are the two halves' lamps)
-      const hm = Lit.shader(new THREE.ShaderMaterial({ uniforms: { uPool: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uK: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: pm.vertexShader, fragmentShader: pm.fragmentShader })); this.halves = [-1, 1].map((sd) => { const yb = World.groundAt(sd * RIG.HALF[0], RIG.HALF[1], 6); const hg = new THREE.PlaneGeometry(11.6, 40); hg.rotateX(-Math.PI / 2);
+      const hm = Lit.shader(WGPU.clubLook('pool', { uniforms: { uPool: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uK: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, })); this.halves = [-1, 1].map((sd) => { const yb = World.groundAt(sd * RIG.HALF[0], RIG.HALF[1], 6); const hg = new THREE.PlaneGeometry(11.6, 40); hg.rotateX(-Math.PI / 2);
         const h = new THREE.Mesh(hg, hm); h.position.set(sd * 18, yb + 0.06, -0.5); h.renderOrder = 3; h.frustumCulled = false; h.visible = false; h.yb = yb; R.scene.add(h); return h; });
       const wg = g.clone(); wg.setAttribute('aCol', new THREE.InstancedBufferAttribute(new Float32Array(8), 4)); this.work = new THREE.InstancedMesh(wg, m, 2); this.work.frustumCulled = false; this.work.visible = false; R.scene.add(this.work); }
     // the floor's own light: a chase of cells on the beat, a ring under you (an additive plane just over the dance floor)
     const fg = new THREE.PlaneGeometry(19, 32); fg.rotateX(-Math.PI / 2);
-    const fm = Lit.shader(new THREE.ShaderMaterial({
+    const fm = Lit.shader(WGPU.clubLook('floor', {
       uniforms: { uK: { value: 0 }, uB: { value: 0 }, uN: { value: 0 }, uP: { value: new THREE.Vector2() }, uRing: { value: 0 }, uS: { value: 0 }, uCa: { value: new THREE.Color().fromArray(RIG.AMBER) }, uCb: { value: new THREE.Color().fromArray(RIG.PINK) },
         uDie: { value: -1 }, uO: { value: new THREE.Vector2() }, uHit: { value: Array.from({ length: RIG.HITS }, () => new THREE.Vector3()) }, uKh: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `varying vec2 vW; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
-      fragmentShader: `uniform float uLit, uK, uB, uN, uRing, uS, uDie, uKh; uniform vec2 uP, uO; uniform vec3 uCa, uCb; uniform vec3 uHit[${RIG.HITS}]; varying vec2 vW;
-        void main() { vec2 c = floor(vW / 2.0), f = fract(vW / 2.0); float lane = mod(c.x + c.y + uN, 4.0), on = (lane < 0.5 ? 1.0 : 0.0) * (1.0 - uB);
-          float edge = smoothstep(0.0, 0.12, f.x) * smoothstep(1.0, 0.88, f.x) * smoothstep(0.0, 0.12, f.y) * smoothstep(1.0, 0.88, f.y), cell = on * edge;
-          if (uDie >= 0.0 && length((c + 0.5) * 2.0 - uO) < uDie) cell = 0.0;
-          vec3 col = mix(uCa, uCb, mod(c.x + c.y, 2.0));
-          float d = length(vW - uP), ring = uRing * exp(-pow((d - 1.25 - 0.15 * (1.0 - uB)) / 0.12, 2.0)), hit = 0.0;
-          for (int i = 0; i < ${RIG.HITS}; i++) { vec3 h = uHit[i]; if (h.z > 0.0) hit += h.z * exp(-pow(length((c + 0.5) * 2.0 - h.xy) / 1.6, 2.0)); }
-          gl_FragColor = vec4(((col * cell * 0.38 + vec3(1.0, 0.85, 0.7) * ring * 0.5 + vec3(uS) * 0.35) * uK + vec3(0.92, 0.94, 1.0) * edge * min(hit, 1.0) * 0.3 * uKh) * uLit, 1.0); }`,
-    }));
+       }));
     const floor = this.floor = new THREE.Mesh(fg, fm); floor.position.set(0, 0.03, -3); floor.frustumCulled = false; floor.renderOrder = 2; R.scene.add(floor);
     this.at = []; for (let i = 0; i < RIG.N; i++) this.at.push([(i % 4 - 1.5) * 4.4, RIG.Y, i < 4 ? -11 : 3]);
   },

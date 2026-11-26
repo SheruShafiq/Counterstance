@@ -22,51 +22,20 @@
 // 0.02 of a cream shirt is about 13% warm grey on screen, of black trousers nothing); uRimMix: how much the edge takes the colour it lands
 // on; uShow: how much of it a parry's flash shows ──
 const SHADE = { uBase: { value: new THREE.Color('#0a0910') }, uHint: { value: 0.02 }, uRimMix: { value: 0.65 }, uRimB: { value: 1.0 }, uShow: { value: 0.28 } };
+// The shadow's uniforms, which the game writes; drawn by js/webgpu/figure.js (Figures.shade): the dark with a breath of the cloth's
+// colour (uHint, uKeep), the ink figure's rim, crisp, not a glow (uBandLo/Hi; uBandSide > 0, the suits after the user's Alien X references:
+// wide and hard on the lit side, thinning to nothing on the far one, so it ends in tapered points), the colour it lands on (uRimMix, less
+// while the rim is a signal: uTint), the fires' warm edge, patent leather's one hard highlight (uGloss), the heads' soft sheen that shows
+// every plane (uSheen; 2026-10-18, HQ: "The sheets are glossy black with a soft sheen that shows every plane"), lights out (uLit), a flash
+// that shows who they are for a moment (uShow: their colours on the side it lights, a hard edge), the tier's veins, the hit's white
 const ShadowShader = {
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+  uniforms: ({
     uAlbedo: { value: new THREE.Color('#888888') }, uRim: { value: new THREE.Color('#efe8d8') }, uRimI: { value: 1.0 }, uTint: { value: 1 }, uKeep: { value: 0 }, uGloss: { value: 0 }, uSheen: { value: 0 },
     uFlat: { value: 0 }, uFlatColor: { value: new THREE.Color('#000') }, uHit: { value: 0 }, uVein: { value: 0 }, uVeinT: { value: 0 },
     uBandLo: { value: 0.64 }, uBandHi: { value: 0.9 }, uBandSide: { value: 0 },
     uAlpha: { value: 1 }, uLit: { value: 1 }, uMoonDir: { value: LightRig.moonDir }, uFireDir: { value: LightRig.fireDir },
     uFlashPos: { value: LightRig.flashPos }, uFlashColor: { value: LightRig.flashColor }, uFlashI: { value: 0 },
-  }]),
-  vertexShader: InkShader.vertexShader,
-  fragmentShader: /* glsl */`
-    #include <common>
-    #include <fog_pars_fragment>
-    #include <clipping_planes_pars_fragment>
-    uniform vec3 uAlbedo, uBase, uRim, uFlatColor, uMoonDir, uFireDir, uFlashPos, uFlashColor;
-    uniform float uRimI, uTint, uKeep, uGloss, uSheen, uFlat, uHit, uFlashI, uAlpha, uLit, uVein, uVeinT, uHint, uRimMix, uRimB, uShow, uBandLo, uBandHi, uBandSide;
-    varying vec3 vN; varying vec3 vW; varying vec3 vV;
-    void main() {
-      #include <clipping_planes_fragment>
-      if (uFlat > 0.5) { gl_FragColor = vec4(uFlatColor, 1.0); return; }
-      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; // (an open garment's inside is in its own shadow, not all edge)
-      float edge = 1.0 - clamp(dot(n, vV), 0.0, 1.0);
-      float moon = clamp(dot(n, uMoonDir) * 0.75 + 0.35, 0.0, 1.0), fire = clamp(dot(n, -uFireDir) * 1.2 - 0.1, 0.0, 1.0);
-      // the ink figure's rim: crisp, not a glow. uBandSide > 0 (the suits, after the user's Alien X references): wide and hard on the lit
-      // side, thinning to nothing on the far one, so it ends in tapered points
-      float lo = uBandLo + uBandSide * (1.0 - moon) * 0.45;
-      float band = smoothstep(lo, lo + (uBandHi - uBandLo), edge) * (1.0 - 0.6 * smoothstep(0.55, 0.95, n.y));
-      vec3 col = mix(uBase, uAlbedo, uHint + uKeep) * (0.8 + 0.4 * moon); // the dark, with a breath of the colour (a signature keeps more)
-      float l = dot(uAlbedo, vec3(0.3, 0.59, 0.11));
-      vec3 rimA = uAlbedo * (max(l, 0.25) / max(l, 0.001)) * 1.7 + 0.04; // the colour it lands on, lifted so a dark cloth's edge still shows its hue
-      col += mix(uRim, rimA, uRimMix * uTint) * uRimI * uRimB * band * (0.3 + moon * moon); // (0.3: a faint edge on the moon's far side too, so a shape always closes; uTint: less colour while the rim is a signal, the gather's gold, a tier)
-      col += vec3(1.0, 0.36, 0.14) * band * fire * 0.7; // the fires' warm edge
-      if (uGloss > 0.0) { vec3 h = normalize(uMoonDir + vV); col += vec3(0.9, 0.92, 1.0) * uGloss * smoothstep(0.93, 0.975, dot(n, h)) * 0.6; } // patent leather: one tiny hard highlight
-      // the heads' sheen (2026-10-18, HQ: "The sheets are glossy black with a soft sheen that shows every plane"; with the rim alone a head was a
-      // black shape inside its outline): a broad soft highlight from the moon and a faint edge, so the brow, the cheek planes and the chin read
-      // up close; small on screen far off. Only where a material asks for it (the heads' skin)
-      if (uSheen > 0.0) { vec3 h = normalize(uMoonDir + vV); float sp = pow(clamp(dot(n, h), 0.0, 1.0), 14.0); col += vec3(0.82, 0.86, 1.0) * uSheen * (sp + 0.15 * edge * edge * moon); }
-      col *= uLit; // lights out takes them, as it takes the world
-      vec3 toF = uFlashPos - vW; float fd = length(toF);
-      float fdot = dot(n, toF / fd), flash = uFlashI / (1.0 + fd * fd * 0.6);
-      col += uFlashColor * flash * (uAlbedo * uShow * smoothstep(0.1, 0.32, fdot) + (0.04 + 1.4 * band) * clamp(fdot * 0.8 + 0.2, 0.0, 1.0)); // a flash shows who they are, for a moment: their colours on the side it lights, a hard edge (a flat fill made a grey mannequin)
-      if (uVein > 0.0) { float vn = abs(sin(vW.x * 7.0 + sin(vW.y * 11.0 + uVeinT * 1.5) * 1.6) * sin(vW.z * 9.0 + vW.y * 5.0)); col += vec3(1.0, 0.16, 0.22) * uVein * smoothstep(0.06, 0.0, vn) * (0.4 + band); }
-      col = mix(col, vec3(1.0), uHit * (0.15 + 0.85 * band));
-      gl_FragColor = vec4(col, uAlpha);
-      #include <fog_fragment>
-    }`,
+  }),
 };
 // ── the suits' lights (GDD 16.1; the user, 2026-10-06, night: "their core at the lower back like we discussed as well and small little data
 // lines, razer thin streaks here and there across the body for a stylish look"): lines drawn into the suit's own surface, so they stay a
@@ -74,76 +43,14 @@ const ShadowShader = {
 // fading to their share of a pixel far away rather than flickering; tapered at both ends, some broken into dashes; a packet of light runs
 // along each, faster with the Weight. Two whites, one a hero, never red or blue (combat mode and the hack). They go out with every
 // parry, with the world (uLit) ──
-const SUIT_VS = InkShader.vertexShader.replace('varying vec3 vN; varying vec3 vW; varying vec3 vV;', 'varying vec3 vN; varying vec3 vW; varying vec3 vV; attribute vec4 aPar; varying vec4 vPar; attribute vec4 aRest; varying vec4 vRest;').replace('gl_Position = projectionMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition; vPar = aPar; vRest = aRest;');
-const SUIT_FS = ShadowShader.fragmentShader.replace('void main() {', `uniform vec4 uL0[16]; uniform vec4 uL1[16]; uniform int uLN; uniform vec4 uLen; uniform vec3 uLineCol; uniform float uLineI, uLineT; varying vec4 vPar;
-    uniform vec4 uT0[64]; uniform vec4 uT1[64]; uniform int uTN; uniform vec4 uTP[40]; uniform int uTPN; uniform float uTK, uTI; varying vec4 vRest;
-    // (Clyde's lines, 2026-10-06, night: "not like shaky rounded lines, like tech patterns": segments on his bind pose seen flat from the
-    // front or behind, so they run straight and bend sharp however the body curves under them; round pads at their ends; the light runs
-    // along them from the core, s metres along each path)
-    float traces() {
-      if (uTN == 0 || vRest.w < 0.5) return 0.0;
-      vec2 p = vRest.xy; float sd = vRest.z, acc = 0.0, pc = max(length(fwidth(p)) * 0.75, 1e-5);
-      for (int i = 0; i < 64; i++) {
-        if (i >= uTN) break;
-        vec4 a = uT0[i], b = uT1[i]; if (b.x * sd <= 0.0) continue;
-        vec2 q = a.zw - a.xy; float L = length(q), h = clamp(dot(p - a.xy, q) / max(L * L, 1e-10), 0.0, 1.0), d = length(p - a.xy - q * h), w = b.y * 0.0005;
-        float k = (1.0 - smoothstep(w, w + pc, d)) * min(1.0, 2.0 * w / pc), run = 1.0 + 1.8 * exp(-pow((fract((b.z + h * L) * uTK - uLineT) - 0.5) * 9.0, 2.0));
-        acc = max(acc, k * run * b.w);
-      }
-      for (int i = 0; i < 40; i++) {
-        if (i >= uTPN) break;
-        vec4 c = uTP[i]; if (c.w * sd <= 0.0) continue;
-        float r = abs(c.z), d = length(p - c.xy), w = 0.00055;
-        acc = max(acc, 1.25 * (c.z > 0.0 ? (1.0 - smoothstep(w, w + pc, abs(d - r))) * min(1.0, 2.0 * w / pc) : 1.0 - smoothstep(r, r + pc, d)));
-      }
-      return acc * uTI;
-    }
-    float dataLines(float px) {
-      float part = vPar.x, s = vPar.y, r = max(length(vPar.zw), 0.01), th = atan(vPar.w, vPar.z), acc = 0.0;
-      for (int i = 0; i < 16; i++) {
-        if (i >= uLN) break;
-        vec4 a = uL0[i], b = uL1[i]; float pt = floor(b.x + 0.5);
-        if (abs(part - pt) > 0.02) continue;
-        float L = pt < 0.5 ? uLen.x : pt < 1.5 ? uLen.w : pt < 3.5 ? uLen.y : uLen.z, d0 = th - a.y; d0 = mod(d0 + PI, 2.0 * PI) - PI;
-        vec2 p = vec2((s - a.x) * L, d0 * r), q = vec2((a.z - a.x) * L, (a.w - a.y) * r); float h = clamp(dot(p, q) / max(dot(q, q), 1e-8), 0.0, 1.0), d = length(p - q * h);
-        float w = b.y * 0.5, k = (1.0 - smoothstep(w, w + px, d)) * min(1.0, b.y / px), tip = smoothstep(0.0, 0.12, h) * smoothstep(1.0, 0.88, h);
-        float dash = b.w > 0.5 ? step(0.22, fract(h * b.w + b.z)) : 1.0, run = 1.0 + 1.6 * exp(-pow((fract(h - uLineT - b.z) - 0.5) * 8.0, 2.0));
-        acc = max(acc, k * tip * dash * run);
-      }
-      return acc;
-    }
-    void main() {`).replace('col *= uLit;', 'col *= uLit; if (uLN > 0 || uTN > 0) col += uLineCol * max(uLN > 0 ? dataLines(max(length(fwidth(vW)) * 0.8, 1e-5)) : 0.0, traces()) * uLineI * uLit;');
+// (drawn by js/webgpu/figure.js suitMarks: the data lines along the limbs, Clyde's traces on his bind pose seen flat, round pads at
+// their ends, a packet of light running along each from the core)
 // his console's screen (2026-10-06, night; bigger and plainer to see, 2026-10-07): drawn here, so it lives: a frame, a ring near the wrist end
 // filling with the Weight, rows of his log scrolling toward the elbow, a cursor blinking; the glass between them lit a little, so far off
 // the whole screen reads as a panel of light. In his white, out with every parry (uLit)
-const CONSOLE_UI = {
-  vertexShader: `varying vec2 vUv;
-    #include <fog_pars_vertex>
-    void main() { vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
-      #include <fog_vertex>
-    }`,
-  fragmentShader: `uniform vec3 uCol; uniform float uFill, uT, uLit; uniform vec2 uSize; varying vec2 vUv;
-    #include <fog_pars_fragment>
-    float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
-    void main() {
-      vec2 p = vUv * uSize; float px = max(length(fwidth(p)), 1e-5), a = 0.0;
-      vec2 q = abs(p - uSize * 0.5) - (uSize * 0.5 - 0.0022); a = max(a, 0.7 * (1.0 - smoothstep(0.0006, 0.0006 + px, abs(max(q.x, q.y)))));
-      vec2 d = p - vec2(uSize.x * 0.5, uSize.y * 0.22); float R = uSize.x * 0.3, r = length(d), ang = fract(atan(d.x, d.y) / 6.2831853 + 1.0);
-      a = max(a, (1.0 - smoothstep(0.0016, 0.0016 + px, abs(r - R))) * (ang < uFill ? 1.0 : 0.2));
-      a = max(a, (1.0 - smoothstep(R * 0.32, R * 0.32 + px, r)) * (0.4 + 0.6 * uFill));
-      float row = 0.0036, y0 = uSize.y * 0.45, y1 = uSize.y - 0.0045, sc = uT * 0.0024, yy = p.y - y0 + mod(sc, row);
-      if (p.y > y0 && p.y < y1 && p.x > 0.0045 && p.x < uSize.x - 0.0045) {
-        float k = floor(yy / row) - floor(sc / row), fy = fract(yy / row), x = (p.x - 0.0045) / (uSize.x - 0.009), len = 0.3 + 0.65 * hash(k * 1.7);
-        float on = step(x, len) * step(0.2, fract(x * (2.0 + floor(hash(k * 3.1) * 3.0)) + hash(k))) * (1.0 - smoothstep(0.25, 0.4, abs(fy - 0.5)));
-        a = max(a, on * (0.45 + 0.45 * hash(k * 7.3)) * smoothstep(y1, y1 - 0.005, p.y));
-      }
-      vec2 c0 = vec2(0.0045, y0 - 0.0034), c1 = vec2(0.0075, y0 - 0.001), e = max(c0 - p, p - c1); a = max(a, (1.0 - smoothstep(0.0, px, max(e.x, e.y))) * step(0.5, fract(uT * 1.6)));
-      gl_FragColor = vec4(uCol * (a + 0.11) * uLit, 1.0);
-      #include <fog_fragment>
-    }`,
-};
+// (drawn by js/webgpu/figure.js Figures.console)
 function makeShadow(albedo, { gloss = 0, side = THREE.FrontSide, rimK = 1, keep = 0, lines = false } = {}) {
-  const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(ShadowShader.uniforms), vertexShader: lines ? SUIT_VS : ShadowShader.vertexShader, fragmentShader: lines ? SUIT_FS : ShadowShader.fragmentShader, fog: true, clipping: true, side });
+  const m = WGPU.Figures.shade(THREE.UniformsUtils.clone(ShadowShader.uniforms), { fog: true, side }, lines);
   if (lines) Object.assign(m.uniforms, { uL0: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uL1: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uLN: { value: 0 }, uLen: { value: new THREE.Vector4(0.5, 0.55, 0.95, 0.2) }, uLineCol: { value: new THREE.Color('#fff') }, uLineI: { value: 0.6 }, uLineT: { value: 0 },
     uT0: { value: Array.from({ length: 64 }, () => new THREE.Vector4()) }, uT1: { value: Array.from({ length: 64 }, () => new THREE.Vector4()) }, uTN: { value: 0 }, uTP: { value: Array.from({ length: 40 }, () => new THREE.Vector4()) }, uTPN: { value: 0 }, uTK: { value: 2.5 }, uTI: { value: 1 } });
   m.uniforms.uAlbedo.value.set(albedo); m.uniforms.uGloss.value = gloss; m.uniforms.uKeep.value = keep; m._rimK = rimK; Object.assign(m.uniforms, SHADE); // (the shared numbers, by reference)
@@ -158,25 +65,8 @@ Variant.defs.sheetShade = { def: 'B', name: 'Alien X white shading', short: 'Whi
 // The sheet's narrow white contour; q/fwidth(q) estimates pixel distance to a curved silhouette (GLSL §8.13).
 // Applied only to skin, head and suit. The approved hair, cloth, eyes and combat cues keep their own materials.
 function sheetWhiteMaterial(m, stars = false) {
-  m.fragmentShader = m.fragmentShader.replace('float band = smoothstep(lo, lo + (uBandHi - uBandLo), edge) * (1.0 - 0.6 * smoothstep(0.55, 0.95, n.y));', `float nv = max(dot(n, normalize(vV)), 0.0), q = nv * nv;
-      float px = q / max(fwidth(q), 1e-5), band = 1.0 - smoothstep(0.75, 2.0, px);`)
-    .replace('mix(uRim, rimA, uRimMix * uTint) * uRimI * uRimB * band * (0.3 + moon * moon)', 'mix(vec3(0.80, 0.84, 0.88), uRim, 1.0 - uTint) * uRimI * uRimB * band * (0.65 + 0.35 * moon)')
-    .replace('col += vec3(1.0, 0.36, 0.14) * band * fire * 0.7;', 'col += vec3(0.12) * band * fire;');
-  if (stars) {
-    m.uniforms.uSheen.value = 0.08;
-    m.fragmentShader = m.fragmentShader.replace('void main() {', `
-    float sheetStars() {
-      float part = floor(vPar.x + 0.5), L = part < 0.5 ? uLen.x : part < 1.5 ? uLen.w : part < 3.5 ? uLen.y : uLen.z;
-      vec2 uv = vec2(vPar.y * L, atan(vPar.w, vPar.z) * max(length(vPar.zw), 0.01)) * 65.0;
-      vec2 cell = floor(uv), f = fract(uv); float h = fract(sin(dot(cell, vec2(127.1,311.7)) + part * 71.7) * 43758.5453);
-      vec2 c = vec2(fract(h * 17.13), fract(h * 47.37)) * 0.6 + 0.2;
-      vec2 dx = dFdx(uv), dy = dFdy(uv), d = f - c; float det = dx.x * dy.y - dx.y * dy.x, area = max(abs(det), 1e-6), r = 0.07 + 0.09 * fract(h * 31.7);
-      vec2 screen = vec2(d.x * dy.y - d.y * dy.x, d.y * dx.x - d.x * dx.y) / (abs(det) > 1e-6 ? det : 1e-6);
-      float radius = min(0.85, r / sqrt(area)), dotLight = 1.0 - smoothstep(max(0.0,radius-0.5),radius+0.5,length(screen));
-      return step(0.958,h) * dotLight * min(1.0, r * r * 3.14159 / area) * (1.0 - smoothstep(0.03,0.12,abs(vPar.x-part))) * uTI;
-    }
-    void main() {`).replace(' * uLineI * uLit;', ' * uLineI * uLit * 0.6; col += vec3(0.65,0.72,0.85) * sheetStars() * uLit;');
-  }
+  m.look.sheet = true; // (the narrow white contour, about a pixel and a half at any distance; its rim lighter on the moon's side)
+  if (stars) { m.uniforms.uSheen.value = 0.08; m.look.stars = true; } // (the suit's sparse stars, about a pixel at any distance, the lines at 0.6)
   m.needsUpdate = true;
 }
 
@@ -184,21 +74,7 @@ function sheetWhiteMaterial(m, stars = false) {
 // Lines on the heroes scales the pattern; Motion effects at 0 stills it. FB-1032: constant rose emission, out with the world on a parry.
 function ribbonPattern(m, ring = false) {
   Object.assign(m.uniforms, { uRibbonT: { value: 0 }, uRibbonI: { value: 1 }, uRibbonGlow: { value: 1 }, uRibbonRing: { value: ring ? 1 : 0 } });
-  m.vertexShader = 'varying vec2 vRibbonUV;\n' + m.vertexShader.replace('void main() {', 'void main() { vRibbonUV = uv;');
-  m.fragmentShader = 'varying vec2 vRibbonUV; uniform float uRibbonT, uRibbonI, uRibbonGlow, uRibbonRing;\n' + m.fragmentShader.replace('gl_FragColor = vec4(col, uAlpha);', `
-      vec2 rp = vec2(vRibbonUV.x * 4.0, vRibbonUV.y * 92.0), cell = floor(rp);
-      float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453), px = max(length(fwidth(rp)), 0.001);
-      float star = step(0.92, h) * (1.0 - smoothstep(0.10, 0.10 + px, length(fract(rp) - 0.5))) * min(1.0, 0.2 / px);
-      float ribbonEdge = abs(sin(vRibbonUV.x * 6.2831853)), ribbonAA = max(fwidth(ribbonEdge), 0.001);
-      float thread = 1.0 - smoothstep(0.035, 0.035 + ribbonAA, ribbonEdge);
-      float along = mix(vRibbonUV.y, vRibbonUV.x, uRibbonRing), wave = pow(max(0.0, 1.0 - abs(fract(along - uRibbonT) - 0.5) * 2.0), 10.0);
-      vec3 rose = mix(vec3(0.85, 0.035, 0.22), vec3(1.0, 0.86, 0.95), smoothstep(0.6, 1.0, wave));
-      col += rose * (thread * (0.16 + 0.8 * wave) + star * (0.24 + 0.45 * wave)) * uRibbonI * uLit;
-      // A steady lit core in the cloth; the existing bloom supplies its soft halo. No speed or time in its emission.
-      float across = mix(abs(cos(vRibbonUV.x * 6.2831853)), abs(vRibbonUV.y * 2.0 - 1.0), uRibbonRing);
-      col += vec3(2.4, 0.55, 1.0) * (0.72 + 0.28 * (1.0 - across * across)) * uRibbonGlow * uLit;
-      gl_FragColor = vec4(col, uAlpha);`);
-  return m;
+  m.needsUpdate = true; // (the thread, the stars, the wave and the lit core: js/webgpu/figure.js ribbonMarks)
 }
 
 const _LV = [0, 0, 0], _XZ = [0, 0];
@@ -2030,8 +1906,7 @@ class HeroFigure extends Figure {
     this.hairC = clumpHair(b.headR, clumps, skullAt(this.headM.geometry)); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     { // (the cap's roots fade to the scalp's colour, so the hairline is hair growing from skin, not a cap's edge)
       const capMat = T(L.hair, { rimK: 0.45 }); capMat.uniforms.uSheen.value = HEAD_SHEEN * 0.4;
-      capMat.vertexShader = 'varying float vHairRoot;\n' + capMat.vertexShader.replace('void main() {', 'void main() { vHairRoot = uv.y;');
-      capMat.fragmentShader = 'varying float vHairRoot; uniform vec3 uScalp;\n' + capMat.fragmentShader.replace('vec3 col = mix(uBase, uAlbedo, uHint + uKeep)', 'float root = smoothstep(0.78, 1.0, vHairRoot); vec3 albedo = mix(uAlbedo, uScalp, root); vec3 col = mix(uBase, albedo, uHint + uKeep)').replace('uSheen * (sp +', '(uSheen + root * ' + (HEAD_SHEEN * 0.6).toFixed(4) + ') * (sp +');
+      capMat.look.rootK = HEAD_SHEEN * 0.6; // (its roots, the top 22% of the cap, fade to the scalp's colour with that much more sheen: js/webgpu/figure.js)
       capMat.uniforms.uScalp = { value: refit ? this.mHead.uniforms.uAlbedo.value.clone() : new THREE.Color(L.skin) }; this.hairM.material = capMat;
     }
     this.hairM.material.side = THREE.DoubleSide;
@@ -2068,14 +1943,8 @@ class HeroFigure extends Figure {
     for (const k of ['uBandLo', 'uBandHi', 'uBandSide', 'uSheen', 'uGloss', 'uKeep']) m.uniforms[k] = { value: hd.uniforms[k].value }; // (the head's own look)
     for (const k of ['uBandLo', 'uBandHi', 'uBandSide', 'uSheen', 'uRimI']) m.uniforms[k + '2'] = su.uniforms[k]; // (the suit's own, live, at the join: copied when made, its sheen was still 0 and the neck's band under the hair lit as a collar)
     m.uniforms.uSw0 = { value: new THREE.Vector3() }; m.uniforms.uSw1 = { value: new THREE.Vector3() };
-    const at = 'vec4 wp = modelMatrix * vec4(position, 1.0);', fa = 'float lo = uBandLo + uBandSide * (1.0 - moon) * 0.45;', fb = '(uBandHi - uBandLo)', fs = 'if (uSheen > 0.0) {';
-    if (m.vertexShader.includes(at) && m.fragmentShader.includes(fa) && m.fragmentShader.includes(fb) && m.fragmentShader.includes(fs)) {
-      m.vertexShader = 'attribute vec3 aW; uniform vec3 uSw0; uniform vec3 uSw1; varying float vSt;\n' + m.vertexShader.replace(at, 'vec4 wp = modelMatrix * vec4(position, 1.0); vSt = smoothstep(0.45, 1.0, aW.z);'); // (the suit's look only near the seam: over the whole sewn band, the hollow under his hair took the suit's wide rim and lit as a strip)
-      // (by the sewn weight: the head's band and sheen at 0, the suit's at 1, where it has become the neck)
-      m.fragmentShader = 'varying float vSt; uniform float uBandLo2, uBandHi2, uBandSide2, uSheen2, uRimI2;\n' + m.fragmentShader
-        .replace(fa, 'float bLo = mix(uBandLo, uBandLo2, vSt), bHi = mix(uBandHi, uBandHi2, vSt), bSide = mix(uBandSide, uBandSide2, vSt), shK = mix(uSheen, uSheen2, vSt); float lo = bLo + bSide * (1.0 - moon) * 0.45;')
-        .replace(fb, '(bHi - bLo)').replace(fs, 'if (shK > 0.0) {').replace('* uSheen * (sp', '* shK * (sp').replace('uRimI * uRimB', 'mix(uRimI, uRimI2, vSt) * uRimB');
-    } else console.warn('headBMaterial: the ink shader changed: the head neither sways nor blends into the suit');
+    // (by the sewn weight, the file's third, smoothstep(0.45, 1, aW.z): the head's band and sheen at 0, the suit's at 1, where it has become
+    // the neck: js/webgpu/figure.js reads the *2 uniforms)
     // (no depth bias: the neck's skin sits inside the head wherever it covers it (Wrap's inset); biased, the head drew over its own eyes under WebGPU, which carries the head's bias but not the eyes')
     this.headM.material = m; this.mHeadB = m;
   }
@@ -2227,7 +2096,7 @@ class HeroFigure extends Figure {
       // off the arm, a grey screen; of three, the deck: "I like the display on Clyde's arm alot, the console, just wish it was a little bigger
       // and more obvious to see", 2026-10-07): a wrist computer curved underneath to the forearm (its middle on the surface, its sides round
       // a cylinder of the forearm's mean girth there), a flat top with chamfered sides, held on by two turns of the wraps round its ends; its
-      // screen drawn live (CONSOLE_UI) in his white: a ring that fills with the Weight, his log scrolling, a cursor; out with every parry.
+      // screen drawn live (Figures.console) in his white: a ring that fills with the Weight, his log scrolling, a cursor; out with every parry.
       // 11 cm long and 5 across its top (it was 8 and 3.7), the glass lit between the marks, so far off it still reads as a panel of light
       this.makeConsole(T, wrap, LR);
     }
@@ -2324,7 +2193,7 @@ class HeroFigure extends Figure {
     const P0 = 1.0, ex = R0 * Math.sin(P0), ey = -R0 * (1 - Math.cos(P0)), top = 0.012, half = 0.022, len = 0.112, sh = new THREE.Shape();
     sh.moveTo(ex, ey); sh.lineTo(ex + 0.0015, ey + 0.004); sh.lineTo(half, top); sh.lineTo(-half, top); sh.lineTo(-ex - 0.0015, ey + 0.004); arc(sh, -P0, P0, R0, 16);
     m(ext(sh, len, 0.003, 0.002), body);
-    const ui = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCol: { value: col.clone() }, uFill: { value: 0 }, uT: { value: 0 }, uLit: { value: 1 }, uSize: { value: new THREE.Vector2(0.038, 0.086) } }]), vertexShader: CONSOLE_UI.vertexShader, fragmentShader: CONSOLE_UI.fragmentShader, fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+    const ui = WGPU.Figures.console({ uCol: { value: col.clone() }, uFill: { value: 0 }, uT: { value: 0 }, uLit: { value: 1 }, uSize: { value: new THREE.Vector2(0.038, 0.086) } });
     C.ui.push(ui); const scr = m(new THREE.PlaneGeometry(0.038, 0.086), ui); scr.rotation.x = -Math.PI / 2; scr.position.y = top + 0.0023;
     const P2 = P0 + 0.09, bx = R0 * Math.sin(P2), by = -R0 * (1 - Math.cos(P2)), bs = new THREE.Shape(); // (the turns: over its top and sides, down to the forearm)
     bs.moveTo(bx, by); bs.lineTo(ex + 0.0032, ey + 0.0046); bs.lineTo(half + 0.0016, top + 0.0034); bs.lineTo(-half - 0.0016, top + 0.0034); bs.lineTo(-ex - 0.0032, ey + 0.0046); arc(bs, -P2, P2, R0, 18);
@@ -2683,17 +2552,13 @@ class HeroFigure extends Figure {
     { let E = this.eyes;
       if (!E) {
         const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, EH = HEAD_SHEET[this.headKey].eye, ey = (0.05 + (EH[4] || 0)) * R, ex = (0.39 + (EH[5] || 0)) * R, hw = 0.27 * R, M = 1.7; // (bigger and taller, 2026-10-18, the user: "they are too small"; their size stays fixed at every camera distance: FB-1025)
-        const vs = 'uniform float uSize; varying vec2 vP; void main() { vP = (uv * 2.0 - 1.0) * ' + M.toFixed(2) + ' / uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
         // (a hard edge, the glow inside it, 2026-10-18, HQ at 0.7 m: "hard-edged tilted almonds ... the glow inside the shape, not a blob around it":
         // no halo outside the almond, its body just under the frame's bloom threshold (0.86) so only the white-hot centre blooms, inside the shape;
         // at 0.84 + 0.9 hot the whole almond bloomed into a soft disc)
         // (the lens: x across, 1 the outer corner; the top lid open × (1 − x²), pointed at both ends as the films' blades (Remake 1:07, 1:12), slanting down to the inner corner by tilt (focus, rage)
         // or up (hurt); the lower lid follows it up by low (a squint); a soft glow round it; a white-hot core that travels further than the
         // lens with the look, as a pupil does (the lens alone moving read as nothing, 2026-10-18))
-        const fs = 'uniform float uOpen, uTilt, uLow, uSide, uW, uSheet; uniform vec2 uShift; uniform vec3 uCol; varying vec2 vP; void main() { float x = (vP.x - uShift.x) * uSide / uW, y = vP.y - uShift.y; if (uSheet > 0.5) { float a = uTilt * 0.28, xx = x; x = xx * cos(a) + y * sin(a); y = -xx * sin(a) + y * cos(a); } float w = max(0.0, 1.0 - x * x);'
-          + ' float sw = pow(max(0.0, 1.0 - x * x), 0.5), top = uOpen * w + uTilt * (1.0 - uSheet) * 0.3 * x * sw, bot = -uOpen * 0.78 * w + uLow * uOpen * 1.4 * w + uTilt * (1.0 - uSheet) * 0.08 * x * w; float d = max(max(y - top, bot - y), abs(x) - 1.0);'
-          + ' float aa = fwidth(d) * 1.2 + 0.004, core = (1.0 - smoothstep(-aa, aa, d)) * step(0.004, top - bot), glow = exp(-max(d, 0.0) * 70.0) * 0.04 * step(0.004, top - bot) * (1.0 - smoothstep(0.6, 1.0, max(abs(vP.x), abs(vP.y)) / ' + M.toFixed(2) + '));'
-          + ' float hx = x - uShift.x * uSide * 2.2 / uW, hot = core * (1.0 - smoothstep(0.0, 0.5, length(vec2(hx * 0.8, (y - (top + bot) * 0.5) / max(0.05, top - bot) * 2.0)))); gl_FragColor = vec4(uCol * (core * 0.84 + glow * core + hot * 0.35), 1.0); }';
+        // (drawn by js/webgpu/figure.js Figures.eye, from these uniforms; M the patch's half-size in the almond's units)
         if (!HeroFigure.streakTex) { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 16; const g = cv.getContext('2d'); for (let y = 0; y < 16; y++) { const gr = g.createLinearGradient(0, 0, 128, 0), a = Math.exp(-(((y - 7.5) / 3.2) ** 2)); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, y, 128, 1); } HeroFigure.streakTex = new THREE.CanvasTexture(cv); }
         const geo = new THREE.PlaneGeometry(2 * hw * M, 2 * hw * M), near = (sx) => { let bi = 0, bd = 1e9; for (let i = 0; i < P.count; i++) { if (P.getZ(i) <= 0) continue; const d = (P.getX(i) - sx) ** 2 + (P.getY(i) - ey) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
         // (each expression: [open, the top lid's slant to the inner corner, the lower lid's lift, brightness, width]; a narrower lens burns
@@ -2703,7 +2568,7 @@ class HeroFigure extends Figure {
         if (!HeroFigure.starTex) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.12, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; for (const [a, L] of [[0, 62], [Math.PI / 2, 62], [Math.PI / 4, 30], [-Math.PI / 4, 30]]) { g.save(); g.translate(64, 64); g.rotate(a); g.beginPath(); g.moveTo(-L, 0); g.lineTo(0, -L * 0.06); g.lineTo(L, 0); g.lineTo(0, L * 0.06); g.closePath(); g.fill(); g.restore(); } HeroFigure.starTex = new THREE.CanvasTexture(cv); } // (the glint: a four-point star, the diagonals short)
         E = this.eyes = { g: new THREE.Group(), m: [], st: [], fightK: 0, cur: [0.42, 0, 0, 1.4, 1], expr: 'calm', mm: [], va: new V3(), vb: new V3(), vc: new V3(), gz: [0, 0], gzT: [0, 0], glance: 2, ps: '', shockT: 0, beatAt: -9, glT: 0, glEye: 0, tk: 0, tr: [], hurtT: 0, hp: undefined, bl: 2 + crand() * 2, bk: 0, col: new THREE.Color(), white: new THREE.Color(SUIT_WHITE[look === DRESS.clyde ? 'clyde' : 'vee']), t: 0 };
         for (const sd of [1, -1]) {
-          const i = near(sd * ex), mt = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { uSheet: { value: 1 }, uSize: { value: 1 }, uOpen: { value: 0.42 }, uTilt: { value: 0 }, uLow: { value: 0 }, uSide: { value: sd }, uW: { value: 1 }, uShift: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color() } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+          const i = near(sd * ex), mt = WGPU.Figures.eye({ uSheet: { value: 1 }, uSize: { value: 1 }, uOpen: { value: 0.42 }, uTilt: { value: 0 }, uLow: { value: 0 }, uSide: { value: sd }, uW: { value: 1 }, uShift: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color() } }, M, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
           // (the eye is a patch of the skin itself, so the whole almond follows the cheek in profile; the old head's flat lens went with it)
           const m = new THREE.Mesh(geo, mt), n = new V3(N.getX(i), N.getY(i), N.getZ(i)).normalize(); m.position.set(P.getX(i), P.getY(i), P.getZ(i)); m.geometry = headEyePatch(this.headM.geometry, sd * ex, ey, hw, M, m.position); m.frustumCulled = false; m.renderOrder = 3;
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: HeroFigure.streakTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.position.copy(m.position).addScaledVector(n, 0.004); sp.renderOrder = 3;

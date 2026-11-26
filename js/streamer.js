@@ -121,30 +121,14 @@ const Streamer = {
   progs(J, ms) {
     if (!J.progs) { const f = this.RIGS[J.def.id], x = this.EXTRA[J.def.id]; try { J.rig = f ? f() : null; } catch (e) { console.warn('streamer rig', e); J.rig = null; } try { J.extra = x ? x() : null; } catch (e) { console.warn('streamer extra', e); J.extra = null; }
       J.progs = [...J.state[0].children, ...(J.rig ? J.rig.children : []), ...(this.FIGS[J.def.id] ? this.FIGS[J.def.id].groups() : []), ...(J.extra ? J.extra[0] : [])]; J.pi = 0; J.mats = new Set(); }
-    if (R.gpu) { J.pi = J.progs.length; return; } // (?gpu=1: WebGPU builds a pipeline on first use; the WebGL warm-up below has no equivalent yet)
-    const r = R.renderer, rt = r.getRenderTarget(), end = performance.now() + ms; if (R.composer) r.setRenderTarget(R.composer.renderTarget1);
-    try { while (J.pi < J.progs.length && performance.now() < end) for (const m of r.compile(J.progs[J.pi++], R.camera, R.scene)) J.mats.add(m); } catch (e) { console.warn('streamer progs', e); J.pi = J.progs.length; } finally { r.setRenderTarget(rt); }
+    J.pi = J.progs.length; // (a pipeline is built on its first use: the warm-up that compiled WebGL programs here went with r170's renderer)
   },
   // then its buffers and pictures on the GPU (the club's: 46 geometries and 3 textures sent on its first frame, 36 ms): once its programs
   // have linked (polled), each geometry drawn once on a plain material into a 16 px target from a scene of its own (its program compiled
   // there once, off the thread), the people's looks with them; the textures through initTexture. A few ms a frame
   linked(mats) { const r = R.renderer; for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); } return !mats.size; },
   uploads(J, ms) {
-    if (R.gpu) { J.up = []; J.ui = 0; return; } // (?gpu=1: as progs)
-    const r = R.renderer, U = this.U || (this.U = { scene: new THREE.Scene(), mat: new THREE.MeshBasicMaterial(), rt: new THREE.WebGLRenderTarget(16, 16), cam: new THREE.PerspectiveCamera(), m: null });
-    if (!U.m) { U.m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1, 0.1, 0, -1, 0, 0.1, -1], 3)), U.mat); U.m.frustumCulled = false; U.scene.add(U.m); U.mats = new Set(); const rt = r.getRenderTarget(); r.setRenderTarget(U.rt); try { for (const m of r.compile(U.scene, U.cam)) U.mats.add(m); } finally { r.setRenderTarget(rt); } }
-    if (!this.linked(U.mats) || !this.linked(J.mats)) return;
-    if (!J.up) { const G = new Set(), T = new Set(), seen = (m) => { for (const v of Object.values(m)) if (v && v.isTexture) T.add(v); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) T.add(u.value); };
-      for (const o of J.progs) o.traverse((q) => { if (q.geometry && !q.isInstancedMesh) G.add(q.geometry); for (const m of [].concat(q.material || [])) seen(m); });
-      for (const k of J.lookKeys || []) { const L = CAST_LOOKC.get(k); if (L) G.add(L.geo); }
-      // (then each object drawn once on its own materials (Descent.upload: a 16 px target, the scene round it, the rest hidden), so the first
-      // use of a linked program, its uniforms read back, is paid here too: the club's frame after the swap drew in 12 ms, steady 2). Only for
-      // a place entered without a fade (seamIn): the first such draw waits on the GPU's queued work for the place, 290-370 ms for the Long
-      // Streets prepared in Chapel Square, a freeze in play there, where the street's own first draw is under its fade (2026-11-08)
-      J.up = [...[...G].map((g) => [1, g]), ...[...T].map((t) => [0, t]), ...(J.def.seamIn && typeof Descent !== 'undefined' && Descent.upload ? J.progs.map((o) => [2, o]) : [])]; J.ui = 0; }
-    const rt = r.getRenderTarget(), end = performance.now() + ms; r.setRenderTarget(U.rt);
-    try { while (J.ui < J.up.length && performance.now() < end) { const [k, x] = J.up[J.ui++]; if (k === 0) { r.initTexture(x); break; } else if (k === 2) { r.setRenderTarget(rt); Descent.upload([x]); r.setRenderTarget(U.rt); } else { U.m.geometry = x; r.render(U.scene, U.cam); } } }
-    catch (e) { console.warn('streamer uploads', e); J.ui = J.up.length; } finally { r.setRenderTarget(rt); }
+    J.up = []; J.ui = 0; // (as progs)
   },
   unhold(H) { if (H.G) this.unrig(H.G); for (const d of H.drops || []) d(); },
   unrig(G) { const m = new Set(); G.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const x of [].concat(o.material || [])) m.add(x); }); for (const x of m) x.dispose(); },

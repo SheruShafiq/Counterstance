@@ -5,36 +5,16 @@
 // depth-tested, so a body in front cuts them (the light read by what eats it: RESEARCH, "geodraws' beam breakdown"), each its own
 // length and width, dust drifting out along them, turned side-on to the camera so you see down their length: soft volumetric cones
 // that open and fade. Beams, the one look since 2026-10-19 (FB-1014, HQ's pick; the screen filter and Blades, a few hard thin rays,
-// removed). Settings → Light shafts.
+// removed). Settings → Light shafts. Each one bright down its middle, fading out along it (0 at the apex, the contact, by three's cylinder v),
+// dust drifting out along it; drawn by js/webgpu/looks.js shaftMaterial.
 'use strict';
 
 const SHAFT = { POOL: 24, LIFE: 0.7 };
-const ShaftShader = {
-  vert: /* glsl */`
-    varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-    void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
-  frag: /* glsl */`
-    varying vec2 vUv; varying vec3 vN; varying vec3 vV; uniform vec3 uCol; uniform float uA, uT, uSeed;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-    void main(){
-      // 0 at the source (the apex: three's cylinder gives its bottom v 0), 1 at the far rim (until 2026-10-19 it read 1 - v: dark at the
-      // contact, brightest at the open far end, a grey tube with a lit cap); clamped: a hair past the end made pow() below NaN, and the
-      // bloom spread it over the whole frame, black for as long as the beams lived (found 2026-10-19)
-      float t = clamp(vUv.y, 0.0, 1.0);
-      float face = abs(dot(vN, vV)); // 1 down its middle as you see it, 0 at its silhouette
-      float across = pow(face, 2.2);
-      float along = pow(1.0 - t, 1.6) * smoothstep(0.0, 0.06, t);
-      float dust = 0.65 + 0.7 * vn(vec2(vUv.x * 9.0 + uSeed, t * 7.0 - uT * 2.2)); // motes drifting out along it
-      gl_FragColor = vec4(uCol * across * along * dust * uA, 1.0);
-    }`,
-};
 const Shafts = {
   pool: [], live: [], geo: null,
   make() {
     if (!this.geo) { this.geo = new THREE.CylinderGeometry(1, 0, 1, 16, 1, true); this.geo.translate(0, 0.5, 0); } // apex at the origin, opening along +y
-    const m = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color() }, uA: { value: 0 }, uT: { value: 0 }, uSeed: { value: 0 } },
-      vertexShader: ShaftShader.vert, fragmentShader: ShaftShader.frag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    const m = new THREE.Mesh(this.geo, WGPU.Looks.shaft({ uCol: { value: new THREE.Color() }, uA: { value: 0 }, uT: { value: 0 }, uSeed: { value: 0 } })); // (its look: js/webgpu/looks.js)
     m.frustumCulled = false; m.renderOrder = 2; m.visible = false; R.fxGroup.add(m); return { m, on: false };
   },
   take() { let o = this.pool.find((q) => !q.on); if (!o) { if (this.pool.length < SHAFT.POOL) this.pool.push(o = this.make()); else { o = this.live.shift(); } } this.live = this.live.filter((q) => q !== o); this.live.push(o); return o; },

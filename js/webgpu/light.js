@@ -80,7 +80,7 @@ export const Light = {
     const lk = this.look = look(); NEON.rose = lk.A; NEON.blue = lk.B; NEON.white = lk.W; this.k = -1; this.heads = [];
     // surfaces
     const swap = new Map();
-    for (const [key, old] of Object.entries(TA.palette)) { const m = this.material(key, old, TA, env); swap.set(old, m); if (m) TA.mats.push(m); }
+    for (const [key, old] of Object.entries(TA.palette)) { const m = this.material(key, old, TA, env); swap.set(old, m); if (m) { m.userData.from = old; TA.mats.push(m); } } // (from: the palette's material it stands for)
     G.traverse((o) => {
       if (!o.isInstancedMesh || !swap.has(o.material)) return;
       const m = swap.get(o.material); if (!m) { o.visible = false; return; }
@@ -255,7 +255,7 @@ export const Light = {
     { const now = typeof Time !== 'undefined' ? Time.real : performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (this.t0 ?? now))); this.t0 = now; Show.frame(dt, k); }
     const white = 1.2 * 2 ** this.ev; this.whiteNode().value = white;
     R.renderer.toneMappingExposure = 1 / white; if (W.exposure) W.exposure.value = 1 / white;
-    W.glow.threshold.value = white;
+    W.glow.threshold.value = white * (R.bloom && R.bloom.threshold != null ? R.bloom.threshold : 1); // (the game's threshold, the old renderer's units: 0.86 of white, so a white rim blooms as it did; a parry's dark lowers it)
     if (R.scene.fog) R.scene.fog.color.multiplyScalar(white * this.env.haze); // the haze lit by the room (until real haze): R.render sets its colour each frame
     if (R.scene.background && R.scene.background.isColor) R.scene.background.multiplyScalar(white); // the backdrop's colour is the old renderer's, as seen (1 white): in the camera's whites (R.render sets it each frame; the model viewer's grey sheet drew black)
   },

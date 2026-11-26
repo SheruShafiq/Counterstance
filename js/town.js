@@ -230,10 +230,7 @@ const TownArt = {
     this.mats=[];this.textures=[];this.clocks=[];this.lights=[];this.blinkers=[];this.minute=-1;TownHaze.clear();TownFolk.clear();TownStructure.clear();if(typeof Crowd!=='undefined')Crowd.clear(); // (a place's crowd, js/crowd.js)
   },
   material(key) {
-    const glow=['amber','dim','blue','rose','white','red'].includes(key), m=glow?Lit.track(new THREE.MeshBasicMaterial({color:new THREE.Color(this.colors[key]).multiplyScalar(key==='dim'?1:2.4)}),'color'):window.WGPU&&WGPU.TownMaterial?new WGPU.TownMaterial(this.colors[key],this):new THREE.MeshLambertMaterial({color:this.colors[key]}); // (on WebGPU the look below written natively: js/webgpu/townlook.js)
-    // Directional face shading and fine material joints survive at gameplay distance. No screen grain.
-    if(!glow&&!m.isTownLook) {m.onBeforeCompile=s=>{s.uniforms.townLit=Lit.u;s.uniforms.townLight=this.light;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 townP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec4 tp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntp=instanceMatrix*tp;\n#endif\ntownP=(modelMatrix*tp).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 townP; uniform float townLit; uniform float townLight;').replace('#include <color_fragment>',`#include <color_fragment>\nfloat joint=smoothstep(.97,.996,fract(townP.y*.5)); diffuseColor.rgb*=1.-joint*.12;`).replace('#include <opaque_fragment>','outgoingLight *= townLit * townLight;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=> 'tombaugh-readable';}
-    if(!glow&&!m.isTownLook){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.uniforms.townNight=this.night;s.uniforms.townWet=this.wet;s.uniforms.townFlashP={value:LightRig.flashPos};s.uniforms.townFlashC={value:TownLook.flash};s.uniforms.townEdge=this.edge;s.uniforms.townFloorC={value:TownLook.floorC};s.uniforms.townWallC={value:TownLook.wallC};s.uniforms.townGP={value:TownLook.gP};s.uniforms.townGQ={value:TownLook.gQ};s.uniforms.townGA={value:TownLook.gA};s.uniforms.townGB={value:TownLook.gB};s.uniforms.townFloorK=TownLook.floorK;s.uniforms.townArt=TownLook.art;s.uniforms.townFeet={value:TownLook.feet};s.uniforms.townShadeTex=TownShade.u.tex;s.uniforms.townShadeM=TownShade.u.M;s.uniforms.townShadeI=TownShade.u.i;s.vertexShader=s.vertexShader.replace('varying vec3 townP;','varying vec3 townP; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; varying float townFl; attribute float townHide;').replace('townP=(modelMatrix*tp).xyz;','townP=(modelMatrix*tp).xyz; townL=transformed; townLN=objectNormal; townS=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz)); townH=vec4(mod(townHide,2.),mod(floor(townHide*.5),2.),mod(floor(townHide*.25),2.),mod(floor(townHide*.125),2.)); townFl=step(15.5,townHide);\n#ifdef USE_INSTANCING\ntownS*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif');s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[32]; uniform vec3 townColors[32]; uniform sampler2D townShadeTex; uniform mat4 townShadeM; uniform int townShadeI; uniform float townNight; uniform float townWet; uniform vec3 townFlashP; uniform vec3 townFlashC; uniform float townEdge; uniform vec3 townFloorC; uniform vec3 townWallC; uniform vec4 townGP; uniform vec4 townGQ; uniform vec3 townGA; uniform vec3 townGB; uniform float townFloorK; uniform float townArt; uniform vec4 townFeet[8]; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; varying float townFl;\n'+TownLook.EDGE).replace('outgoingLight *= townLit * townLight;',TownLook.glsl);};}
+    const glow=['amber','dim','blue','rose','white','red'].includes(key), m=glow?Lit.track(new THREE.MeshBasicMaterial({color:new THREE.Color(this.colors[key]).multiplyScalar(key==='dim'?1:2.4)}),'color'):new WGPU.TownMaterial(this.colors[key],this); // (the town's night look: js/webgpu/townlook.js)
     if(key==='vglass'){m.transparent=true;m.opacity=.16;m.depthWrite=false;} // (the domes' and vaults' glazing: you see the sky through it)
     this.mats.push(m); return m;
   },
@@ -246,8 +243,6 @@ const TownArt = {
     // (forceSinglePass, CS-139, 2026-10-12: a flat sign's two sides never overlap, and three.js's two-pass transparent DoubleSide rebuilt
     // these materials' program lookup twice a frame, 16 signs ~0.6 ms of the town's CPU)
     const mat=Lit.track(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}),'color');this.mats.push(mat);
-    // a hung sign reads right from both sides (HQ, 2026-10-29: VEE + CLYDE / REPAIRS read mirrored from the loft): the back face samples its texture flipped
-    mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, gl_FrontFacing ? vMapUv : vec2( 1.0 - vMapUv.x, vMapUv.y ) )'));};
     const key='sign'+this.textures.length;this.palette[key]=mat;this.colors[key]=color;
     const supports=parent?[parent]:[this.box(x-w*.45,y/2,z+.15,.12,y,.12,'metal'),this.box(x+w*.45,y/2,z+.15,.12,y,.12,'metal')];
     const n=TownStructure.add([x,y,z,w,h,.08],key,'plane',true,{ry:yaw,supports,hp:1});TownHaze.glow(x,y,z,w,h,yaw,color,n);
@@ -263,9 +258,7 @@ const TownArt = {
     for(const [f,list] of Object.entries(sets))for(let a=0;a*100<list.length;a++){
       const part=list.slice(a*100,a*100+100),c=document.createElement('canvas');c.width=4096;c.height=Math.ceil(part.length/4)*160;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);
       const mat=Lit.track(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,fog:f==='f'}),'color');this.mats.push(mat);
-      mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 signRect;\nvarying vec4 vSignRect;').replace('#include <uv_vertex>','#include <uv_vertex>\nvSignRect=signRect;');
-        sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vSignRect;').replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, vSignRect.xy + ( gl_FrontFacing ? vMapUv : vec2( 1.0 - vMapUv.x, vMapUv.y ) ) * vSignRect.zw )'));};
-      mat.customProgramCacheKey=()=>'townSignSheet';const key='signSheet'+f+a;this.palette[key]=mat;
+      const key='signSheet'+f+a;this.palette[key]=mat;
       for(let i=0;i<part.length;i++){if(i&&i%25===0)yield;const n=part[i],x=(i%4)*1024,y=Math.floor(i/4)*160;g.drawImage(n.sign.c,x,y);n.signRect=[x/4096,1-(y+160)/c.height,.25,160/c.height];n.batch=key;n.sign.t.dispose();}
       yield;
     }
@@ -1354,53 +1347,8 @@ const TownLook = {
     });
     return h | this.floor(n);
   },
-  EDGE: `float townEdgeLine(float d){float fw=fwidth(d); return 1.-smoothstep(.012+fw*.6,.012+fw*1.6,d);}`,
+  // (the look itself, the lamps' pools, the wet floor, the lifted ground, the lines: js/webgpu/townlook.js)
   get night() { return clamp(Settings.get('townNight') ?? 1, 0, 1); },
-  glsl: `float nk=townNight; vec3 localLight=vec3(0.),wetLight=vec3(0.);
-vec3 tN=normalize(cross(dFdx(townP),dFdy(townP))); vec3 tV=normalize(cameraPosition-townP); if(dot(tN,tV)<0.)tN=-tN;
-float tUp=smoothstep(.8,.97,tN.y)*townWet*nk; vec3 tR=reflect(-tV,vec3(0.,1.,0.));
-vec2 pq=townP.xz*.21; vec2 pi=floor(pq),pf=fract(pq); pf=pf*pf*(3.-2.*pf);
-float h00=fract(sin(dot(pi,vec2(127.1,311.7)))*43758.5),h10=fract(sin(dot(pi+vec2(1.,0.),vec2(127.1,311.7)))*43758.5),h01=fract(sin(dot(pi+vec2(0.,1.),vec2(127.1,311.7)))*43758.5),h11=fract(sin(dot(pi+vec2(1.,1.),vec2(127.1,311.7)))*43758.5);
-float puddle=smoothstep(.35,.7,mix(mix(h00,h10,pf.x),mix(h01,h11,pf.x),pf.y));
-float fall=mix(2.,3.2,nk);
-for(int i=0;i<32;i++){vec3 D=townSources[i].xyz-townP; float dl=length(D), r=max(1.,townSources[i].w); float a=max(0.,1.-dl/r), sh=1.;
-  if(i==townShadeI){vec4 sc=townShadeM*vec4(townP,1.); vec3 c=sc.xyz/sc.w*.5+.5; if(sc.w>0.&&c.x>0.&&c.x<1.&&c.y>0.&&c.y<1.&&c.z<1.){sh=0.; for(int k=0;k<4;k++){vec2 o=vec2(k==0||k==2?-.6:.6,k<2?-.6:.6)/1024.; sh+=step(c.z-.0008,dot(texture2D(townShadeTex,c.xy+o),vec4(255./256.,255./65536.,255./16777216.,1./16777216.)));} sh*=.25;}}
-  localLight+=townColors[i]*pow(a,fall)*sh;
-  if(tUp>0.){float m=max(0.,dot(tR,D/max(dl,.01))); wetLight+=townColors[i]*(pow(m,mix(60.,220.,puddle))*mix(.25,1.,puddle))*clamp(r/dl-.6,0.,1.);}}
-float amb=mix(.72,.09,nk), gain=mix(2.2,1.7,nk);
-vec3 FD=townFlashP-townP; float fd=max(length(FD),.05), fatt=pow(clamp(1.-pow(fd/12.,4.),0.,1.),2.)/max(fd*fd,.01); vec3 fL=FD/fd;
-vec3 flashLight=townFlashC*fatt*max(dot(tN,fL),0.)*RECIPROCAL_PI*(.72-amb);
-wetLight+=townFlashC*fatt*pow(max(dot(tR,fL),0.),mix(30.,120.,puddle))*.35;
-diffuseColor.rgb*=1.-tUp*puddle*.35;
-outgoingLight=(outgoingLight*amb+diffuseColor.rgb*(localLight*gain+flashLight)+wetLight*tUp*.8)*townLit*townLight;
-if(townFloorK>0.){float wu=townFl>.5?1.-smoothstep(.8,.97,tN.y):1.; if(wu>0.){vec3 wc=townWallC*mix(vec3(1.),diffuseColor.rgb*2.2,.3)*(.85+.3*mix(mix(h00,h10,pf.x),mix(h01,h11,pf.x),pf.y))*(.75+.25*smoothstep(-.3,.6,tN.y));
-  outgoingLight+=(wc+wc*localLight*gain*.5)*wu*townFloorK*townLit*townLight;}} // (the value floor: what isn't the ground, a notch above black)
-if(townFl>.5&&townFloorK>0.){float fu=smoothstep(.8,.97,tN.y); if(fu>0.){
-  vec2 sq=floor((townP.xz-townL.xz*townS.xz)*4.+.5); float slab=.86+.26*fract(sin(dot(sq,vec2(12.9898,78.233)))*43758.5), grain=mix(mix(h00,h10,pf.x),mix(h01,h11,pf.x),pf.y);
-  vec2 wq=townP.xz*.07; vec2 wi=floor(wq),wf=fract(wq); wf=wf*wf*(3.-2.*wf); float wa=fract(sin(dot(wi,vec2(41.3,289.1)))*43758.5),wb=fract(sin(dot(wi+vec2(1.,0.),vec2(41.3,289.1)))*43758.5),wc=fract(sin(dot(wi+vec2(0.,1.),vec2(41.3,289.1)))*43758.5),wd=fract(sin(dot(wi+vec2(1.,1.),vec2(41.3,289.1)))*43758.5); float wear=.85+.3*mix(mix(wa,wb,wf.x),mix(wc,wd,wf.x),wf.y), joint=0.;
-  vec3 fD=(.5-abs(townL))*townS; float wx=(townL.x<0.?townH.x:townH.y)>.5?9.:fD.x, wz=(townL.z<0.?townH.z:townH.w)>.5?9.:fD.z; float wall=.55+.45*smoothstep(0.,2.4,min(wx,wz));
-  float far=mix(1.,.4,smoothstep(14.,75.,length(cameraPosition-townP))), sh=1.;
-  for(int i=0;i<8;i++){vec4 f=townFeet[i]; if(f.z<=0.)continue; vec2 d=townP.xz-f.xy; sh*=1.-.75*exp(-dot(d,d)/(f.z*f.z)*2.)*smoothstep(1.2,0.,abs(townP.y-f.w));}
-  float gk=townGQ.x; vec3 gTint=vec3(0.); if(gk>.5){ // (the place's own ground: its tiles or none, its grain, its cracks, its seams)
-    vec2 gq=townP.xz/townGP.x; if(gk>1.5&&gk<2.5)gq.x+=.5*mod(floor(gq.y),2.); vec2 gi=floor(gq),gf=fract(gq); float tv=fract(sin(dot(gi,vec2(12.9898,78.233)))*43758.5);
-    float sd=min(min(gf.x,1.-gf.x),min(gf.y,1.-gf.y))*townGP.x, fw=fwidth(sd), seam=gk>3.5?1.:1.-townGQ.z*(1.-smoothstep(.012,.03+fw,sd));
-    vec2 sp=floor(townP.xz*38.); float spk=fract(sin(dot(sp,vec2(27.1,61.7)))*43758.5), spec=mix(1.,.6+.8*spk,townGP.z);
-    vec2 cq=townP.xz*.9; vec2 ci=floor(cq),cf=fract(cq); cf=cf*cf*(3.-2.*cf); float c00=fract(sin(dot(ci,vec2(91.7,23.3)))*43758.5),c10=fract(sin(dot(ci+vec2(1.,0.),vec2(91.7,23.3)))*43758.5),c01=fract(sin(dot(ci+vec2(0.,1.),vec2(91.7,23.3)))*43758.5),c11=fract(sin(dot(ci+vec2(1.,1.),vec2(91.7,23.3)))*43758.5);
-    float cn=mix(mix(c00,c10,cf.x),mix(c01,c11,cf.x),cf.y), cfw=fwidth(cn), crack=1.-townGQ.y*(1.-smoothstep(.0015+cfw*.4,.005+cfw,abs(cn-.5)))*.9, patchK=gk>4.5?mix(.88,1.1,step(.62,cn)):1.;
-    slab=(1.-townGP.y*.5+townGP.y*tv)*seam*spec*crack*patchK; if(townGA.r+townGA.g+townGA.b>0.)gTint=mix(townGA,townGB,step(.5,tv))*(.25+.75*smoothstep(.55,1.,fract(tv*7.31)))*seam;}
-  float lit=dot(localLight,vec3(.2126,.7152,.0722)), pool=mix(1.,mix(.88,1.5,smoothstep(.0,.3,lit)),townArt);
-  float shade=max(wear*(.92+.16*grain)*(1.-.32*puddle*townGQ.w)*wall*far*pool,.6*townArt); // (HQ, 2026-11-07: the lift from the lights never takes a patch you walk under about 15%, the dark the user called "terrible" for accessibility)
-  vec3 base=townFloorC*townFloorK*fu*slab*shade*sh+gTint*townFloorK*fu*.05*wall*far*sh;
-  outgoingLight+=(base+base*localLight*gain*.7+wetLight*tUp*1.1*townFloorK*townGP.w*mix(1.,1./max(.4,mix(.25,1.,puddle)),step(1.5,townGP.w)))*townLit*townLight;}}
-if(townEdge>0.){vec3 eA=abs(townLN); float al=step(.99,max(eA.x,max(eA.y,eA.z))), side=1.-step(.5,eA.y); vec3 eD=(.5-abs(townL))*townS;
-  float ex=1.-(townL.x<0.?townH.x:townH.y), ez=1.-(townL.z<0.?townH.z:townH.w); // (a side with a neighbour at the same height: a seam, not an edge)
-  float lx=al*step(eA.x,.5)*townEdgeLine(eD.x)*ex, lz=al*step(eA.z,.5)*townEdgeLine(eD.z)*ez, ly=side*townEdgeLine(eD.y)*(eA.x>.5?ex:eA.z>.5?ez:1.);
-  float rim=townL.y>0.?1.:.25, top=eA.y>.5?(townL.y>0.?1.:.25):.45;
-  float nv=abs(dot(normalize(normal),normalize(vViewPosition))), fn=fwidth(nv); float curve=(1.-al)*(1.-smoothstep(fn*1.2,fn*2.6+.004,nv))*.8; // (a pod's round side has no edge: its silhouette instead)
-  float ed=smoothstep(.03,.12,townP.y)*smoothstep(70.,25.,length(cameraPosition-townP)), e=max(max(max(lx,lz)*top,ly*rim),curve)*ed;
-  float eT=max(max(max(lx,lz)*step(.5,eA.y),ly)*step(0.,townL.y),curve)*ed; // (the art pass, HQ's reset 2026-11-07, "drafty": the faint line only on a top edge or a round silhouette, where you can stand or a shape meets the sky; every other edge only where light falls on it)
-  vec3 eF=vec3(.035,.05,.075)*(1.+townLight), eC=min(localLight*gain*1.4+eF*(1.-townArt),vec3(1.4))*e+eF*eT*townArt;
-  outgoingLight+=eC*townEdge*mix(.2,1.,clamp(townLight*.5,0.,1.))*townLit;}`,
   tick() {
     const k = this.night; TownArt.night.value = k; TownArt.wet.value = clamp(Settings.get('townWet') ?? 1, 0, 1.5); TownArt.edge.value = k * clamp(Settings.get('townEdges') ?? 1, 0, 1.5);
     if (k === this.k) return; this.k = k;
@@ -1436,22 +1384,10 @@ const TownHaze = {
   cone(x, y, z, h, r, color, parent, light) { this.list.push({ k: 0, x, y, z, h, r, color, parent, light }); },
   glow(x, y, z, w, h, yaw, color, parent) { this.list.push({ k: 1, x, y, z, w, h, yaw, color, parent }); },
   clear() { for (const m of this.meshes) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.dispose(); } this.meshes = []; this.list = []; },
-  VERT: `attribute vec3 hc; varying vec3 vW; varying vec3 vC; flat varying mat4 vM; flat varying mat4 vI;
-void main(){ vM = modelMatrix * instanceMatrix; vI = inverse(vM); vec4 w = vM * vec4(position, 1.); vW = w.xyz; vC = hc; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  // the march: from where the ray enters the volume's bounding sphere to the back face (or what stands in front of it), jittered per pixel
-  FRAG: (cone) => `uniform float uK; varying vec3 vW; varying vec3 vC; flat varying mat4 vM; flat varying mat4 vI;
-void main(){ vec3 ro = cameraPosition, rd = vW - ro; float tF = length(rd); rd /= tF;
-  vec3 c = vM[3].xyz${cone ? ' - vec3(0., length(vM[1].xyz) * .5, 0.)' : ''}; float R = ${cone ? 'length(vec2(length(vM[0].xyz), length(vM[1].xyz) * .5))' : 'max(length(vM[0].xyz), max(length(vM[1].xyz), length(vM[2].xyz)))'};
-  vec3 oc = ro - c; float b = dot(oc, rd), q = dot(oc, oc) - R * R, D = b * b - q; if (D <= 0.) discard; float tN = max(0., -b - sqrt(D)); tF = min(tF, -b + sqrt(D)); if (tF <= tN) discard;
-  float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453), dt = (tF - tN) / 10., acc = 0.;
-  for (int i = 0; i < 10; i++) { vec3 p = (vI * vec4(ro + rd * (tN + (float(i) + j) * dt), 1.)).xyz;
-    ${cone ? `float h = -p.y; if (h <= 0. || h >= 1.) continue; float rr = length(p.xz) / max(h, .001); acc += pow(max(0., 1. - rr), 1.6) * pow(1. - h, 1.8) * (.5 + .5 * exp(-h * 4.));`
-    : `float d2 = dot(p, p); if (d2 >= 1.) continue; float f = 1. - d2; acc += f * f;`} }
-  gl_FragColor = vec4(vC * acc * dt * uK, 1.); }`,
   build(G) {
     if (!this.list.length) return;
     const make = (k, geo) => { const L = this.list.filter((v) => v.k === k); if (!L.length) return;
-      const mat = window.WGPU ? WGPU.Looks.haze(this.u, !k) : new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: this.VERT, fragmentShader: this.FRAG(!k), side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); // (on WebGPU written natively: js/webgpu/looks.js)
+      const mat = WGPU.Looks.haze(this.u, !k); // (marched inside, from where the ray enters it to its back face: js/webgpu/looks.js)
       const m = new THREE.InstancedMesh(geo, mat, L.length), hc = new Float32Array(L.length * 3), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), c = new THREE.Color();
       L.forEach((v, i) => { c.set(v.color); // (strength per kind: a cone's light is its lamp's; a sign's haze is its letters', fainter)
         const s = k ? .26 : 2.6; hc[i * 3] = c.r * s; hc[i * 3 + 1] = c.g * s; hc[i * 3 + 2] = c.b * s;
@@ -1466,28 +1402,6 @@ void main(){ vec3 ro = cameraPosition, rd = vW - ro; float tF = length(rd); rd /
     this.u.uK.value = k * Lit.k; for (const m of this.meshes) m.visible = k > 0;
     if (k > 0 && (this.t = (this.t || 0) + 1) % 12 === 0) { const Z = new THREE.Matrix4().makeScale(0, 0, 0); // (a broken lamp or sign loses its light in the air too)
       for (const v of this.list) if (v.m && v.dead !== !v.parent.alive) { v.dead = !v.parent.alive; v.m.setMatrixAt(v.i, v.dead ? Z : v.M); v.m.instanceMatrix.needsUpdate = true; } }
-  },
-};
-// The heroes in their pool (HQ, 2026-10-30, FB-1168, step 2): the practical nearest them casts: a depth map from the lamp's head looking down
-// (the town and the figures, nothing else), sampled by the town shader for that lamp's own light, so a body's shadow falls in its pool and a
-// wall between the lamp and a floor stops the light. One map, following the heroes; three's shadow lights stay out of it (they'd light and
-// recompile every material). Settings → Bodies in the light (townShade); 0 is the look before.
-const TownShade = {
-  S: 1024, rt: null, cam: null, mat: null, off: [], cc: new THREE.Color(), // (reused every frame: AGENTS §4.2)
-  hideCb(o) { if (o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending || o.isPoints)) TownShade.off.push(o); },
-  u: { tex: { value: null }, M: { value: new THREE.Matrix4() }, i: { value: -1 } },
-  frame() {
-    if (R.gpu) return; // (?gpu=1: real shadow maps from the place's spots, js/webgpu/light.js)
-    const k = TownStructure.active || World.arenaNight ? clamp(Settings.get('townShade') ?? 0, 0, 1) * TownLook.night : 0; this.u.i.value = -1; if (!k) return;
-    const hx = [Player.x], hz = [Player.z]; if (typeof Partner !== 'undefined' && Partner.here) { hx.push(Partner.x); hz.push(Partner.z); }
-    let best = null, bd = 1e9; for (const v of TownHaze.list) { if (v.k || !v.light || v.dead || !v.parent.alive) continue; for (let j = 0; j < hx.length; j++) { const d = Math.hypot(v.x - hx[j], v.z - hz[j]) / v.r; if (d < bd) { bd = d; best = v; } } }
-    if (!best || bd > 1.6) return; const idx = TownArt.lights.indexOf(best.light); if (idx < 0 || idx >= 32) return;
-    if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(this.S, this.S); this.cam = new THREE.PerspectiveCamera(90, 1, .5, 12); this.mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); this.u.tex.value = this.rt.texture; } // (depth packed in colour: read back by checks)
-    const c = this.cam; c.position.set(best.x, best.y, best.z); c.up.set(0, 0, -1); c.lookAt(best.x, 0, best.z); c.fov = Math.min(140, 2 * Math.atan(best.r * 1.7 / Math.max(1, best.h)) * 180 / Math.PI); c.far = best.h + 2; c.updateProjectionMatrix(); c.updateMatrixWorld();
-    const sc = R.scene, rr = R.renderer, prev = rr.getRenderTarget(), bg = sc.background, fx = R.fxGroup.visible; sc.overrideMaterial = this.mat; sc.background = null; R.fxGroup.visible = false; for (const m of TownHaze.meshes) m.visible = false;
-    const off = this.off; off.length = 0; R.world.traverseVisible(this.hideCb); for (const o of off) o.visible = false; // (the pools' washes, the signs, the glass: no shadow; the pools lie 4.5 cm over the floor and shadowed it all)
-    const cc = rr.getClearColor(this.cc), ca = rr.getClearAlpha(); rr.setRenderTarget(this.rt); rr.setClearColor(0xffffff, 1); rr.clear(); rr.render(sc, c); rr.setClearColor(cc, ca); rr.setRenderTarget(prev); for (const o of off) o.visible = true; sc.overrideMaterial = null; sc.background = bg; R.fxGroup.visible = fx; for (const m of TownHaze.meshes) m.visible = TownHaze.u.uK.value > 0;
-    this.u.M.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); this.u.i.value = idx;
   },
 };
 // The places' own people (the user, 2026-10-30, FB-1171: "it's all looking very drafty": a place is finished when it's lived in): townsfolk
@@ -1509,4 +1423,4 @@ const TownFolk = {
       w.update(dt); }
   },
 };
-{ const r0 = R.render; R.render = function () { TownLook.frame(); TownShade.frame(); return r0.apply(this, arguments); }; }
+{ const r0 = R.render; R.render = function () { TownLook.frame(); return r0.apply(this, arguments); }; }

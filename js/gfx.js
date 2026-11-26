@@ -114,19 +114,7 @@ const Gfx = {
   // own world, put back), each compiled as the scene pass draws it (into the composer's target), all started in one go so a Play press can't land
   // between a swap and its undoing; then the post passes (one composer frame). With KHR_parallel_shader_compile the compiling runs off the main
   // thread and the title keeps moving; without it (some Safaris) the title may stall while it compiles: the downside the question names.
-  // TownShade's depth pass draws the place with one MeshDepthMaterial over everything (scene.overrideMaterial), which compile() ignores:
-  // the club's first frame still compiled its 4 depth programs, 128 ms (docs/SEAMLESS.md stage 1b, 2026-11-07). So each stage draws that pass
-  // once for real, into a 16 px target (a program is shared by its settings: TownShade's own material finds them)
-  depth() {
-    if (typeof TownShade === 'undefined' || R.gpu) return; // (?gpu=1 has no TownShade pass to warm)
-    const r = R.renderer, sc = R.scene, rt = r.getRenderTarget(), om = sc.overrideMaterial;
-    const dm = this.depthMat || (this.depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })), t = this.depthRT || (this.depthRT = new THREE.WebGLRenderTarget(16, 16));
-    // (a skinned stand-in: the people's bodies are the only skinned meshes, and none stands in the burn's places; a program
-    // doesn't care how many bones)
-    if (!this.depthSkin) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -4, 0.1, 0, -4, 0, 0.1, -4], 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
-      const m = this.depthSkin = new THREE.SkinnedMesh(g, dm), bone = new THREE.Bone(); m.add(bone); m.bind(new THREE.Skeleton([bone])); m.frustumCulled = false; }
-    sc.overrideMaterial = dm; R.world.add(this.depthSkin); try { r.setRenderTarget(t); r.render(sc, R.camera); } finally { R.world.remove(this.depthSkin); sc.overrideMaterial = om; r.setRenderTarget(rt); }
-  },
+  depth() {}, // (TownShade's depth pass went with r170's renderer, 2026-11-26: nothing to warm)
   async burn({ fast = false, progress = null } = {}) { // fast: behind a loading screen (nothing to keep drawing), bigger batches and no breath; progress(k), 0 to 1
     const r = R.renderer, t0 = performance.now(), n0 = (r.info.programs || []).length, hero = Settings.get('hero') || 'vee', home = World.layout;
     const mats = new Set(), still = () => Game.state === 'title';

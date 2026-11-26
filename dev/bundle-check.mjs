@@ -6,7 +6,7 @@ export async function checkBundle(at = '/dist/counterstance.html') {
     const result = await H.page.evaluate(() => {
       if (document.compatMode !== 'CSS1Compat') throw new Error('Bundle is not in standards mode');
       if (!document.querySelector('meta[name="viewport"]')) throw new Error('Missing phone viewport');
-      if (!window.THREE || !window.OutputPass) throw new Error('Missing title renderer adapters');
+      if (!window.THREE || !window.WGPU) throw new Error('Missing the renderer (three r187, js/webgpu/boot.js)');
       Game.startPlayground(9); Player.setHero('clyde', true);
       Embodied.receive(Player, 1, 0, 2, .8, true); Player.animate(1 / 60); Player.render();
       if (!Embodied.on(Player) || !Player.embodied?.active || !Number.isFinite(Embodied.pose(Player).roll)) throw new Error('the embodied body failed');
