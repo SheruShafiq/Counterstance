@@ -623,7 +623,8 @@ const TownArt = {
     for(let x=-13.5;x<15;x+=3)if(Math.abs(x)!==1.5)this.box(x,4,-10,2.95,8,.35,'stone');else{const l=this.box(x,5.5,-10,2.95,5,.35,'stone');this.attached(l,x*1.93,2.9,-9.78,.1,.1,.1,'amber');}
     this.deck(0,8,8,30,36);this.stairs(12,16,4,12,4.2);const loft=this.deck(5,4.2,-3,19,12,'copper');this.rail(5,4.2,3,18,'x',loft[0]);
     for(const x of [-9,6]) {const bench=this.box(x,.85,0,7,1.7,2,'metal');this.attached(bench,x,1.75,0,7.3,.14,2.2,'cream');for(let i=0;i<4;i++){this.box(x-2.5+i*1.7,2.15,-.2,.7,.6,.7,'copper');const l=this.box(x-2.5+i*1.7,2.55,-.5,.6,.07,.6,'blue',false);this.lights.push({x:x-2.5+i*1.7,y:2.4,z:-.3,r:2.6,color:this.colors.blue,parent:l});}} // (the bench lamps light the bench: CS-029, a room lit by what is in it)
-    this.sign('OFF THIS ROCK',8,2.8,0,1.3,.28); // (a label the size of the jar's; the garage's 8 m STUXNET sign gone, 2026-11-21: it named where the story goes)this.cyl(8,2.1,0,.25,.65,'glass');
+    this.sign('OFF THIS ROCK',8,2.8,0,1.3,.28); // (a label the size of the jar's; the garage's 8 m STUXNET sign gone, 2026-11-21: it named where the story goes)
+    this.cyl(8,2.1,0,.25,.65,'glass');
     for(let y=1;y<6;y+=1.5){this.deck(-12,y,-5,4,6);for(let i=0;i<3;i++)this.box(-12,y+.4,-7+i*2,1,.8,1,'copper');}
     this.box(6,4.6,-5,5,.8,3,'cream');this.box(6,5,-6,4,.15,1,'rose');this.sign('VEE + CLYDE / REPAIRS',0,6.7,26,11,1);
     for(const x of [-8,8]){this.box(x,7,6,5,.12,.4,day?'metal':'white',false);if(!day)this.pool(x,.04,6,9,'#e3b982');}

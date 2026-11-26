@@ -7,7 +7,7 @@
 // The sums are in the old picture's units, where 1 is white on screen, and are scaled at the end by the camera's white
 // (Light.whiteNode), as every unlit thing of the old game is (boot.js).
 import * as T from 'three/webgpu';
-import { Fn, reference, materialReference, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize } from 'three/tsl';
+import { Fn, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize } from 'three/tsl';
 import { Light } from './light.js';
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
@@ -37,10 +37,12 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
   make(geo) {
     this.made = true;
     const U = this.uniforms, cast = this.userData.castBody, look = this.look, ink = this.kind === 'ink';
-    // Cast bodies share a shader graph. Read the uniforms of the person being drawn so a hit lights only that person.
-    // (a pass that draws them with a material of its own, a shadow's or an override's, has no such uniforms: this material's own read then)
-    const own = this, castRef = (name, type) => { const n = materialReference('uniforms.' + name + '.value', type); n.updateReference = function (state) { const m = state.material; this.reference = m && m.uniforms && m.uniforms[name] ? m : own; return this.reference; }; return n; };
-    const r = (name, type, fallback) => !U[name] ? fallback : cast ? castRef(name, type) : reference('value', type, U[name]);
+    // A shared cast graph takes its values from the body being drawn. Override passes can supply a plain material.
+    const r = (name, type, fallback) => {
+      const slot = U[name]; if (!slot) return fallback;
+      if (!cast) return reference('value', type, slot);
+      return uniform(slot.value, type).onObjectUpdate(({ object }) => (object.material.uniforms?.[name] || slot).value);
+    };
     const f = (name, v) => r(name, 'float', float(v));
     const sheet = !!look.sheet, stars = !!look.stars, ribbon = !!U.uRibbonT, rootK = U.uScalp && look.rootK != null ? look.rootK : null, sewn = !!U.uBandLo2;
     const white = Light.whiteNode(), lit = f('uLit', 1), W = positionWorld;
