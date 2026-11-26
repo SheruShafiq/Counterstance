@@ -215,7 +215,7 @@ class Animator {
     // the speed the body has, per channel, for the next clip to start with (the curves); a frozen frame (dt 0) keeps the last
     if (dt > 1e-5) { if (this.hasPrev) for (let j = 0; j < NC; j++) { const c = CHANNELS[j]; this.vel[c] = (this.pose[c] - this.prev[c]) / dt; } copyPose(this.pose, this.prev); this.hasPrev = true; }
     if (dt > 1e-5 && this.clip && ctx && stepOn()) footPlant(this, dt, ctx); // (after the speeds: the plant is the world's answer, never part of the clip's curve)
-    else if (dt > 1e-5 && this.plant) this.plant.on = false;
+    else if (dt > 1e-5 && this.plant) { this.plant.on = false; this.plant.R.down = this.plant.L.down = false; } // (no clip: the plant lets go, so the next clip plants from where the feet are then, never from where an old one left them: a landing flung a foot 1.2 m for a frame)
     // (animating on twos was removed 2026-09-29, the user: "Animation on twos sucks")
     return this.pose;
   }
