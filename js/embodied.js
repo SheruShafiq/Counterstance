@@ -101,7 +101,8 @@ const Embodied = {
       }
     }
     s.support = 0;
-    if (s.foot && c && e.onGround && !special) {
+    const planted = !!(a.plant && a.plant.on); // (the Animator's planted feet own them: rig.js footPlant; this support and D's lift are Try options → Feet A's)
+    if (s.foot && c && e.onGround && !special && !planted) {
       const t = phase, F = s.foot, sc = e.scale || 1, dx = s.anchor.x - e.x, dz = s.anchor.z - e.z, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw);
       const x = (-dx * cs + dz * sn) / sc, z = (dx * sn + dz * cs) / sc, y = (s.anchor.y - e.y) / sc;
       const d = Math.hypot(x - raw['f' + F + 'x'], z - raw['f' + F + 'z']);
@@ -112,7 +113,7 @@ const Embodied = {
         p.hx += clamp(x - p.hx, -0.18, 0.18) * 0.18 * w; s.support = w;
       }
     }
-    if (c && c.clip && !special) this.lift(p, c, phase, s.foot);
+    if (c && c.clip && !special && !planted) this.lift(p, c, phase, s.foot);
     // Only support/load offsets carry between actions. A force already has its own spring: carrying it too doubles the hit.
     if (!special) for (let i = 0; i < this.channels.length; i++) s.load[i] = p[this.channels[i]] - s.loadBase[i];
     Reactive.victimStance(e, s, p, dt, special);

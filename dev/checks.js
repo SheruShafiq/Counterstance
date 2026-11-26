@@ -2122,6 +2122,7 @@ check('embodied', () => {
   const saved = { ...Variant.v }, bad = [], out = {}; const need = (v, why) => { if (!v) bad.push(why); };
   try {
     const P = fresh(); P.setHero('vee', true);
+    Variant.v.feetStep = 'A'; // (Embodied's own support foot, measured alone: with the planted feet, B, the Animator holds them, rig.js footPlant, and this stands aside)
     const e = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, onGround: true, scale: 1, hero: 'vee', build: BUILD.vee, state: 'attack', anim: new Animator(), J: newJoints() };
     copyPose(A.STANCE, e.anim.pose); solveRig(e, e.J); Embodied.step(e, 1 / 120); e.anim.play(A.slash1);
     let rawSlip = 0, visualSlip = 0, n = 0, rawStart, visualStart, maxBone = 0, maxContact = 0;

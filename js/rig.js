@@ -214,9 +214,55 @@ class Animator {
     }
     // the speed the body has, per channel, for the next clip to start with (the curves); a frozen frame (dt 0) keeps the last
     if (dt > 1e-5) { if (this.hasPrev) for (let j = 0; j < NC; j++) { const c = CHANNELS[j]; this.vel[c] = (this.pose[c] - this.prev[c]) / dt; } copyPose(this.pose, this.prev); this.hasPrev = true; }
+    if (dt > 1e-5 && this.clip && ctx && stepOn()) footPlant(this, dt, ctx); // (after the speeds: the plant is the world's answer, never part of the clip's curve)
+    else if (dt > 1e-5 && this.plant) this.plant.on = false;
     // (animating on twos was removed 2026-09-29, the user: "Animation on twos sucks")
     return this.pose;
   }
+}
+// Planted feet (2026-11-26, the animation pass over both heroes): a clip places the feet in the body's own frame, so a foot "on the
+// ground" went wherever the body went. Vee's string lunges her 1.5 m over three cuts with her feet fixed under her: they skated up to
+// 1.9 m. A clip that moved a planted foot (a guard changing its lead, a counter's half step, a landing's settle) slid it: 41 cm in Clyde's
+// forearm block, 64 in his stamp. Now, while a clip plays on the ground, a foot the clip has down is held where it is in the world; when
+// where the clip wants it is more than PLANT.reach away, it steps there (an arc, quicker the further it has to go), one foot at a time
+// unless both are far behind. Driven backwards (a shove, a heavy parry's push) the held feet skid with the body, as a clip marked `skid`
+// does. Solved where the joints are (solveRig reads anim.plant with the body's place that frame). Try options → Feet (A: as keyed).
+if (typeof Variant !== 'undefined') Variant.defs.feetStep = { name: 'Planted feet', short: 'Feet', group: 'both', def: 'B',
+  opts: [['A', 'As keyed', 'a foot on the ground goes wherever the move carries the body: lunges and stance changes skate'], ['B', 'Planted', 'a foot on the ground stays put and steps when the move leaves it behind']] };
+const stepOn = () => typeof Variant === 'undefined' || Variant.is('feetStep', 'B');
+const PLANT = { reach: 0.1, ground: 0.03, back: -0.6, lift: 0.07, durMin: 0.07, durMax: 0.18, ahead: 0.08 };
+function footPlant(an, dt, ent) {
+  const pl = an.plant || (an.plant = { on: false, R: { x: 0, z: 0, down: false, step: null }, L: { x: 0, z: 0, down: false, step: null } }), p = an.pose;
+  const yaw = ent.yaw || 0, sy = Math.sin(yaw), cy = Math.cos(yaw), vf = (ent.vx || 0) * sy + (ent.vz || 0) * cy;
+  if (ent.onGround === false || typeof ent.x !== 'number') { pl.on = false; pl.R.down = pl.L.down = false; return; }
+  pl.on = true;
+  const skid = an.clip.skid || vf < PLANT.back; // (driven back: the held feet skid with the body, no new step unless one is left far behind)
+  const want = {};
+  for (const s of ['R', 'L']) { // where the clip has each foot, in the world
+    const fx = p['f' + s + 'x'] * (ent.scale || 1), fz = p['f' + s + 'z'] * (ent.scale || 1);
+    want[s] = [ent.x - cy * fx + sy * fz, ent.z + sy * fx + cy * fz];
+  }
+  for (const s of ['R', 'L']) {
+    const q = pl[s], w = want[s], o = pl[s === 'R' ? 'L' : 'R'];
+    if (p['f' + s + 'y'] > PLANT.ground) { q.down = false; q.step = null; q.x = w[0]; q.z = w[1]; q.lift = 0; continue; } // (the clip lifts it: its own)
+    if (!q.down) { q.down = true; q.step = null; q.x = q.wx = w[0]; q.z = q.wz = w[1]; q.lift = 0; continue; } // (just put down: held from here)
+    if (q.step) {
+      const st = q.step; st.t += dt; const u = Math.min(1, st.t / st.dur), e = u * u * (3 - 2 * u);
+      q.x = st.x0 + (w[0] - st.x0) * e; q.z = st.z0 + (w[1] - st.z0) * e; q.lift = st.h * Math.sin(Math.PI * u);
+      if (u >= 1) { q.step = null; q.lift = 0; }
+      continue;
+    }
+    if (skid) { q.x += (ent.vx || 0) * dt; q.z += (ent.vz || 0) * dt; }
+    // where the clip is taking it (its speed over the last frame, PLANT.ahead s on): a lunge's front foot leaves as the lunge starts and
+    // lands with the cut, not a step behind it
+    const ax = w[0] + (w[0] - q.wx) / dt * PLANT.ahead, az = w[1] + (w[1] - q.wz) / dt * PLANT.ahead, err = Math.hypot(ax - q.x, az - q.z);
+    if (err > PLANT.reach * (skid ? 2.5 : 1) && (!o.step || err > PLANT.reach * 2.5)) q.step = { t: 0, x0: q.x, z0: q.z, dur: Math.min(PLANT.durMax, PLANT.durMin + err * 0.15), h: Math.min(0.12, PLANT.lift + err * 0.08) };
+  }
+  for (const s of ['R', 'L']) { pl[s].wx = want[s][0]; pl[s].wz = want[s][1]; }
+  // the pose itself carries the planted feet (in the body's frame as it stands now), so whatever takes over from this clip (the next
+  // clip's start, the idle's blend) starts from where the feet are, not where the clip had them: no pop at the hand-over
+  const sc = ent.scale || 1;
+  for (const s of ['R', 'L']) { const q = pl[s]; if (!q.down) continue; const dx = q.x - ent.x, dz = q.z - ent.z; p['f' + s + 'x'] = (-cy * dx + sy * dz) / sc; p['f' + s + 'z'] = (sy * dx + cy * dz) / sc; p['f' + s + 'y'] += q.lift || 0; }
 }
 function clip(dur, keys, loop = false) { return { dur, loop, keys }; }
 // The moment a clip's blade lands: its first 'snap' key (cached). A hit-stop holds THIS frame, the blade
@@ -345,6 +391,8 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 - pl) * s);
   const fR = (work ? work.fR : new V3()).copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
   const fL = (work ? work.fL : new V3()).copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
+  const fp = ent.anim && ent.anim.plant; // (planted feet: held in the world, or on their step's arc; Animator footPlant)
+  if (fp && fp.on) for (const [q, f] of [[fp.R, fR], [fp.L, fL]]) if (q.down) { f.x = q.x; f.z = q.z; } // (the lift is in the pose)
   const pkR = (work ? work.pkR : new V3()).copy(F).addScaledVector(Rt, 0.25), pkL = (work ? work.pkL : new V3()).copy(F).addScaledVector(Rt, -0.25);
   if (p.kR) pkR.applyAxisAngle(_t1.subVectors(fR, J.hpR).normalize(), p.kR);
   if (p.kL) pkL.applyAxisAngle(_t1.subVectors(fL, J.hpL).normalize(), p.kL);

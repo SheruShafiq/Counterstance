@@ -731,7 +731,10 @@ A.gRecoilCannon = clip(0.7, [K(0.04, P({ lean: d2r(-16), rR: 0.22, bP: d2r(24) }
 // Every clip meets the blow on its first key (the freeze holds that frame), then the limb goes on through it fast: batted away, not
 // held. The gun drawn back to his hip in his right hand throughout.
 const C_HIP = { rR: 0.25, aR: 70, yR: -0.3, bY: 0, bP: 0, bR: 90, grip: 0 };
-const C_FEET = { fRx: 0.15, fRz: 0.16, fLx: -0.16, fLz: -0.18 };
+// his feet between blows are his idle's (moves.js MOVES.stance: bladed, the gun side back, the left foot ahead). Until 2026-11-26 they were
+// the other way round (the right ahead), so every planted counter ended by skating both feet through a switch of stance (41 cm in the
+// forearm block) and his idle then stepped them back: twice the feet moved for nothing (the animation pass, dev/film/move.js)
+const C_FEET = { fRx: 0.16, fRz: -0.09, fLx: -0.15, fLz: 0.1, fRa: 7, fLa: -3 };
 A.C_GUARD = PD({ hy: -0.08, lean: 6, yaw: -8, cYaw: 2, hdP: 4, ...C_HIP, rL: 0.3, aL: -12, yL: -0.24, eL: 30, ...C_FEET }); // between blows: the left hand up, open
 // a chop: met, then through and past it (40 ms of follow-through at ~8 m/s: what the afterimages draw), then the guard again
 // (FB-418: from the play camera, behind his shoulder, an arm reaching ahead is end-on, a dot; so every follow-through crosses the screen:
