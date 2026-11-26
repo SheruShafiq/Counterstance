@@ -715,3 +715,8 @@ function procEnemyIdle(e, out) {
 // front, to the other); marked so that a new, accidental wrap stands out. (spin is read by dev/tools/clip-lint.mjs only.)
 for (const k of ['slash1', 'slash2', 'airSlash', 'airRise', 'airTurn', 'airSlash2', 'releaseOut']) if (A[k]) A[k].spin = true;
 
+// slash1's wind-up went through her (2026-11-26, the animation pass; the user: "the way Vee holds her blade sometimes makes no sense"): from
+// the carry to the coil (the chest turned 64° to her right, the blade laid back behind her) the blade's line was blended straight, and on the
+// way it passed through her hips and then her chest for four frames (dev/tools/grip-audit.mjs: 5 cm from her spine's line). A passing key
+// halfway there takes the hand out to her right and stands the blade up beside her shoulder, so it goes round her; the timing, the coil and the contact are as approved.
+{ const c = A.slash1, k1 = c.keys[0], mid = PD({ rR: 0.44, aR: 78, yR: -0.12, bY: 90, bP: 72 }, lerpPose(A.STANCE, k1.p, 0.5)); mid.bR = k1.p.bR; c.keys.unshift(K(0.035, mid, 'inQuad')); delete c._cv; delete c._strikeT; delete c._peakT; }

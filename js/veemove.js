@@ -761,6 +761,11 @@ const VeeMove = {
     this.handTo(P, p, 'R', _vmA.x - _vmB.x * 0.14, _vmA.y - _vmB.y * 0.14 + 0.02, _vmA.z - _vmB.z * 0.14, w);
     this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.04, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.04, w);
     p.bY += wrapAngle(dirY - p.bY) * w; p.bP = lerp(p.bP, dirP, w); p.bR = lerp(p.bR, 0, w); p.grip = lerp(p.grip, 0, w);
+    // (2026-11-26, the animation pass; the user: "the way Vee holds her blade sometimes makes no sense": as the hand let go of the hilt and
+    // crossed her belly to the cut, the blade was blended straight from the scabbard's line (pointing back) to the cut's coil, so for four
+    // frames it lay back through her hips and her chest (dev/tools/grip-audit.mjs). Mid let-go the point rises: the blade stands up as the
+    // hand crosses, clear of her, and comes down into the cut)
+    if (P.state === 'attack') p.bP += d2r(80) * 4 * w * (1 - w);
   },
   // the impale's draw reads through its trail (HQ, 2026-11-04): a tiny, very bright spark at the scabbard's mouth on the draw's first frame
   koiguchi(P) { if (!(Settings.get('motionFx') > 0) || !P.J) return; this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.16, { color: '#ffffff', life: 0.07 }); for (let i = 0; i < 3; i++) FX.spark(_vmA.x, _vmA.y, _vmA.z, crand(-1.5, 1.5), crand(0.5, 2), crand(-1.5, 1.5), { color: COL.gold, life: 0.1, width: 0.012 }); },

@@ -749,21 +749,27 @@ const Heavy = {
     // kicked by the recoil; the free hand off the gun and out for balance; the chest turned for one behind him
     const B = H.bl, L = H.ld; let d = null, w = 0, rec = 0;
     const burn = P.time - (H.heldAt ?? -9) < HV.AUTO_T * 2; // (the drum's burn: braced, a shudder, not a kick a shot)
-    if (B) { d = B; w = Ease.outCubic(clamp01(B.t / (B.v ? B.v.ramp : 0.12))); rec = Math.exp(-Math.max(0, B.T - B.t) / (B.k ? 0.08 + 0.03 * Math.min(2, B.k - 1) : 0.05)) * (burn ? 0.2 : B.v ? B.v.rec : 1); } // (a loaded one's kick lasts longer)
+    if (B) { d = B; w = Ease.outCubic(clamp01(B.t / (B.v ? B.v.ramp : 0.12))); rec = Math.exp(-Math.max(0, B.T - B.t) / (B.k ? 0.08 + 0.03 * Math.min(2, B.k - 1) : 0.05)) * (burn ? 0.2 : B.v ? B.v.rec : 1) * sstep(0, 0.03, B.T - B.t); } // (the kick rises over its first 30 ms: in one frame it jolted his whole body, 2026-11-26) // (a loaded one's kick lasts longer)
     else if (L && !L.auto && L.key !== 'attack' && L.n > 0) { const q = this.planDir(P, L); H.planV = H.planV || this.blastV(P); d = { dx: q[0], dy: q[1], dz: q[2], v: H.planV }; w = Ease.outCubic(clamp01(L.t / 0.07)); } // (a loaded one keeps the look it swung round to)
     if (d) {
       const a = this.armT(d.dx, d.dy, d.dz, P.yaw + p.yaw + p.cYaw, d.v); p.cYaw -= a.tw * w; p.yaw -= a.tw * 0.35 * w;
       for (const k of ['rR', 'aR', 'yR', 'bY', 'bP']) p[k] = lerp(p[k], a[k], w); p.bR = lerp(p.bR || 0, Math.PI / 2, w);
       if (rec > 0.01) { p.rR -= 0.09 * rec * w; p.bP += 0.32 * rec * w; p.cLean -= 0.06 * rec * w; } // the kick: the gun driven back and up, the chest rocked
-      if (B && B.k && rec > 0.01) { // and through him (CS-222, the blasts' look): the body thrown off the blast's line, the head snapped, the hips knocked down; a loaded one more
+      if (B && B.k && rec > 0.01) { // and through him (CS-222, the blasts' look): the body thrown off the blast's line, the hips knocked down; a loaded one more
+        // (2026-11-26, the user: "when Clyde shoots a big shot his whole body like, folds back in a very unnatural way". The cannon's frame
+        // stacked H_RECOIL's 14°, 30° more at the hips here, 14° in the chest, the gun kick's 10° and Embodied's 14°: over 70° of fold at the
+        // waist, the head thrown 35° back. One recoil now, the way a body takes a big gun: the arms and the gun take the kick (above), the
+        // chest rocks back off the hips (≤ ~12° here), the hips sink into the knees and are driven back, the head lags the chest and comes
+        // after it (overlap: a little forward on the kick, never snapped back), and the rest is the shove of the whole body (loadedShot's thrust)
         const K = Math.min(2.2, B.k) * rec, fw = d.dx * Math.sin(P.yaw) + d.dz * Math.cos(P.yaw), dn = Math.max(0, -d.dy);
-        p.lean -= 0.24 * fw * K; p.hz = (p.hz || 0) - 0.08 * fw * K; p.hdP -= 0.28 * K; p.hy = (p.hy || 0) - 0.07 * (0.4 + dn) * K; p.cYaw += 0.16 * K * (d.v ? Math.sign(d.v.j) || 1 : 1); p.cLean -= 0.08 * K;
+        p.lean -= 0.07 * fw * K; p.cLean -= 0.05 * K; p.hz = (p.hz || 0) - 0.06 * fw * K; p.hy = (p.hy || 0) - 0.05 * (0.5 + dn) * K;
+        p.hdP += 0.06 * K * (1 - rec); p.cYaw += 0.12 * K * (d.v ? Math.sign(d.v.j) || 1 : 1);
       }
       const out = d.dy < -0.6 ? 1 : -1, F = d.v ? BLAST_FREE[d.v.f] : null; p.rL = lerp(p.rL, F ? F.rL : 0.42, w); p.aL = lerp(p.aL, (out > 0 ? -1.2 : -0.7) + (F ? F.aL : 0), w); p.yL = lerp(p.yL, (out > 0 ? -0.1 : -0.25) + (F ? F.yL : 0), w); p.grip = 0; // (the free arm flung out: up and wide over a blast down; varied)
       if (d.v) { p.hdY -= 0.25 * d.v.j * w; p.cLean += 0.05 * d.v.j * w; } // (and the head and chest a little different each time)
     }
     const k = Ease.inOutSine(H.liftK); if (k > 0) { const C = A.H_CARRY; for (const c of ['rR', 'aR', 'yR', 'rL', 'aL', 'yL', 'bY', 'bP', 'lY', 'lP', 'grip', 'hdP']) p[c] = lerp(p[c], C[c], k); p.lean = lerp(p.lean, C.lean, k * 0.6); }
-    const g = (P.gun && P.gun.kick) * (burn ? 0.2 : 1); if (g > 0) { p.lean -= 0.06 * g; p.hz = (p.hz || 0) - 0.02 * g; } // the shot's weight goes into him
+    const g = (P.gun && P.gun.kick) * (burn ? 0.2 : 1) * (B && B.k ? 0.3 : 1); if (g > 0) { p.lean -= 0.04 * g; p.hz = (p.hz || 0) - 0.02 * g; } // the shot's weight goes into him (a loaded one's is the recoil above: not twice)
   },
   render(ent) {
     Gun.place(ent, ent === Player ? Gun.held(ent.gun) : ent.gunForm); hideBlade(ent);
@@ -837,7 +843,9 @@ const BLAST_V = [
 ];
 const BLAST_FREE = [{ rL: 0.42, aL: 0, yL: 0 }, { rL: 0.4, aL: -0.7, yL: 0.32 }, { rL: 0.5, aL: 0.4, yL: 0.15 }, { rL: 0.34, aL: -0.35, yL: -0.18 }]; // the free arm: out; up and back; forward for balance; low
 const PROC_THRUST = procStatic(A.H_THRUST);
-A.H_RECOIL = PD({ hy: -0.12, hz: -0.06, lean: -14, hdP: 8, rR: 0.36, aR: 14, yR: -0.2, bY: 0, bP: 6, bR: 90, rL: 0.4, aL: -12, yL: -0.18, grip: 0, fRx: 0.15, fRz: 0.26, fLx: -0.15, fLz: -0.32, fLy: 0.04 });
+// (2026-11-26: the feet his stance's way round, the left ahead and the gun side braced behind (moves.js MOVES.stance); they were the other
+// way, so every big shot swapped his feet in 40 ms. The lean 14° → 6°: Heavy.pose's recoil does the rest, once)
+A.H_RECOIL = PD({ hy: -0.12, hz: -0.06, lean: -6, hdP: 8, rR: 0.36, aR: 14, yR: -0.2, bY: 0, bP: 6, bR: 90, rL: 0.4, aL: -12, yL: -0.18, grip: 0, fRx: 0.16, fRz: -0.3, fLx: -0.15, fLz: 0.24, fLy: 0.04 });
 const PROC_RECOIL = procStatic(A.H_RECOIL);
 // the meteor (2026-10-07, the user: "his pose is also so straight up for falling from such a height and such a speed"): pitched over head
 // first into the dive, the legs trailing up behind, the free arm swept back, his eyes on the roof; the faster, the further over; in its

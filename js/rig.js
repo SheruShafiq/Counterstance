@@ -160,7 +160,7 @@ class Animator {
   play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.warpK = 1; this.proc = null; this.done = false; cvBegin(this.cv, clip, this.clipStart, this.vel); }
   setProc(fn, blend = 0.12) {
     if (this.proc === fn && !this.clip) return;
-    copyPose(this.pose, this.procFrom); this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true;
+    copyPose(this.pose, this.procFrom); this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true; this.inN = 0;
   }
   playOverlay(clip) { copyPose(this.pose, this.ovStart); this.overlay = clip; this.ovT = 0; this.ovW = 1; cvBegin(this.cvOv, clip, this.ovStart, this.vel); }
   // the pose of a clip at t, from the pose it started in. st: what this play adds (an Animator's); without one, a start from rest
@@ -201,8 +201,8 @@ class Animator {
       if (this.clipT >= this.clip.dur) { if (this.clip.loop) this.clipT %= this.clip.dur; else this.done = true; }
     } else if (this.proc) {
       const target = this.proc(ctx, this._tmp);
-      this.procBlend = Math.min(1, this.procBlend + dt / Math.max(0.001, this.procBlendDur));
-      lerpPose(this.procFrom, target, Ease.outCubic(this.procBlend), this.basePose);
+      if (this.procBlend < 1 && dt > 1e-5 && inertOn()) inertial(this, target, dt);
+      else if (dt > 1e-5 || this.procBlend >= 1) { this.procBlend = Math.min(1, this.procBlend + dt / Math.max(0.001, this.procBlendDur)); lerpPose(this.procFrom, target, Ease.outCubic(this.procBlend), this.basePose); }
     }
     copyPose(this.basePose, this.pose);
     if (this.overlay) {
@@ -219,6 +219,27 @@ class Animator {
     // (animating on twos was removed 2026-09-29, the user: "Animation on twos sucks")
     return this.pose;
   }
+}
+// The blend into a procedural pose (idle, run, air, slide, a held stance): inertial (2026-11-26, the animation pass; the user: "random very
+// jarring movements"). The cross-fade it replaces eased out of the old pose at full speed (outCubic) and threw away the speed the body
+// had: every switch (a stop, a start, into a slide, a blast's shove) jumped the whole body at 500 to 1,500 m/s² for a frame
+// (dev/tools/pop-audit.mjs). Now the difference between where the body is and the new pose, and the speed it is going, are carried and
+// sprung out (critically damped, settled in about the blend's time): the new pose takes over from the body's own motion, no frame skips.
+// Try options → Blends (A: the cross-fade).
+if (typeof Variant !== 'undefined') Variant.defs.blendIn = { name: 'Blends between poses', short: 'Blends', group: 'both', def: 'B',
+  opts: [['A', 'Cross-fade', 'a new pose fades in from the old one, starting at full speed'], ['B', 'Inertial', 'a new pose takes over from where the body is and how fast it is moving']] };
+const inertOn = () => typeof Variant === 'undefined' || Variant.is('blendIn', 'B');
+function inertial(an, target, dt) {
+  const off = an.inOff || (an.inOff = {}), ov = an.inV || (an.inV = {}), tp = an.inTP || (an.inTP = {}), dur = Math.max(0.03, an.procBlendDur), w = 4.5 / dur;
+  if (!an.inN) { // the first frame: how far off the new pose the body is, and how fast it is going (the target's own speed taken off next frame)
+    for (const c of CHANNELS) { let d = an.procFrom[c] - target[c]; if (ANGLE_CH.has(c) && Math.abs(d) > Math.PI) d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); off[c] = d; ov[c] = an.vel[c] || 0; tp[c] = target[c]; }
+    an.inT = 0;
+  } else if (an.inN === 1) for (const c of CHANNELS) ov[c] -= (target[c] - tp[c]) / dt;
+  an.inN++; an.inT += dt;
+  let big = 0;
+  const ex = Math.exp(-w * dt); // (the exact step of a critically damped spring: stable at any blend's length, a 40 ms one blew up stepped by Euler)
+  for (const c of CHANNELS) { const j = ov[c] + w * off[c]; off[c] = (off[c] + j * dt) * ex; ov[c] = (ov[c] - w * j * dt) * ex; an.basePose[c] = target[c] + off[c]; big = Math.max(big, Math.abs(off[c])); }
+  an.procBlend = an.inT > 2.5 * dur || (an.inT > dur && big < 1e-3) ? 1 : Math.min(0.99, an.inT / dur);
 }
 // Planted feet (2026-11-26, the animation pass over both heroes): a clip places the feet in the body's own frame, so a foot "on the
 // ground" went wherever the body went. Vee's string lunges her 1.5 m over three cuts with her feet fixed under her: they skated up to

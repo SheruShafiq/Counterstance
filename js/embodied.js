@@ -36,6 +36,26 @@ const Embodied = {
     copyPose(e.anim.pose, s.pose); return s;
   },
   // Exact critically damped decay, including velocity. No Euler instability when frames are uneven (Holden, Spring-It-On).
+  // The pop guard (2026-11-26, the animation pass; the user: "random very jarring movements"): between keyed clips the body is made by
+  // layers (the gait and its stops and starts, the manner, the gun's hold and its hand-backs, the recoils), and where one of them jumps,
+  // the whole body jumped with it in a frame (a run's brake: the chest 12° in a frame, the head at 500 m/s²; dev/tools/pop-audit.mjs). A
+  // channel whose speed changes more in one frame than a body's can has the jump taken out and sprung back in (critically damped, ~0.2 s):
+  // the pose still gets where it was going, smoothly. Keyed clips keep their snaps (a strike's contact is meant), the feet are the plant's
+  // and the gait's, the weapon's spins are its own. Try options → Blends (A: off).
+  PG: [['hx', 1.2], ['hy', 1.2], ['hz', 1.2], ['yaw', 5], ['lean', 5], ['roll', 5], ['cYaw', 5], ['cLean', 5], ['hdP', 6], ['hdY', 6], ['rR', 2.5], ['yR', 2.5], ['rL', 2.5], ['yL', 2.5], ['aR', 10], ['aL', 10], ['eR', 12], ['eL', 12]],
+  popGuard(s, p, dt, keyed) {
+    if (typeof Variant !== 'undefined' && !Variant.is('blendIn', 'B')) { s.pg = null; return; }
+    const g = s.pg || (s.pg = { raw: {}, v: {}, off: {}, ov: {} }), w = 22, ex = Math.exp(-w * dt);
+    for (const [c, lim] of this.PG) {
+      const r = p[c]; if (!(c in g.raw)) { g.raw[c] = r; g.v[c] = 0; g.off[c] = 0; g.ov[c] = 0; continue; }
+      let d = r - g.raw[c]; if (Math.abs(d) > Math.PI && ['yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'aR', 'aL'].includes(c)) d -= TAU * Math.round(d / TAU);
+      const v = d / dt;
+      if (!keyed && Math.abs(v - g.v[c]) > lim) { const jump = d - g.v[c] * dt; g.off[c] -= jump; g.v[c] = g.v[c]; } // (the unexpected part of this frame's step, taken out: the speed it had goes on)
+      else g.v[c] = v;
+      g.raw[c] = r;
+      if (g.off[c] || g.ov[c]) { const j = g.ov[c] + w * g.off[c]; g.off[c] = (g.off[c] + j * dt) * ex; g.ov[c] = (g.ov[c] - w * j * dt) * ex; if (Math.abs(g.off[c]) < 1e-4 && Math.abs(g.ov[c]) < 1e-3) g.off[c] = g.ov[c] = 0; p[c] = r + g.off[c]; }
+    }
+  },
   spring(a, i, dt, rate = 22) {
     const x = a[i], v = a[i + 1], j = v + rate * x, d = Math.exp(-rate * dt);
     a[i] = (x + j * dt) * d; a[i + 1] = (v - rate * j * dt) * d;
@@ -48,13 +68,16 @@ const Embodied = {
     if (Reactive.victimScale() && incoming && (!parry || power >= 2)) {
       if (!parry) { if (!Reactive.victimFlinch(e) || s.hitAge >= 2) copyPose(e.anim.pose, s.hitPose); s.hitAge = 0; }
       if (power >= 2 && e.onGround && !e.inBody?.()) { s.stanceFrom = s.stanceDrop; s.stanceLevel = Math.min(3, s.stanceLevel + 1); s.stanceAge = 0; }
-      s.force.fill(0); if (parry) s.braceAge = 0; return;
+      s.force.fill(0); if (s.pend) s.pend.fill(0); if (parry) s.braceAge = 0; return;
     }
     const forward = (dx * sn + dz * cs) / l, side = (-dx * cs + dz * sn) / l;
     // (sized by the peak each should reach: a critically damped spring at rate r peaks at v / (r·e))
     const high = clamp01(height), w = clamp(power, 0.6, 2.5) / 1.2, P = parry ? { lean: 0.2, side: 0.12, head: 0.12, dip: 0.09 } : { lean: 0.28, side: 0.18, head: high > 0.8 ? 0.32 : 0.2, dip: 0.06 };
-    s.force[1] = clamp(s.force[1] + forward * w * P.lean * 54, -14, 14); s.force[3] = clamp(s.force[3] + side * w * P.side * 54, -12, 12);
-    s.force[5] = clamp(s.force[5] + forward * w * P.head * 76, -20, 20); s.force[7] = clamp(s.force[7] - w * P.dip * 54, -4, 0);
+    // (the impulse is given over the next 33 ms, not in one frame: all at once it jolted the body a whole frame's travel, the head at 750 m/s²
+    // on every shot, dev/tools/pop-audit.mjs, 2026-11-26; the same peak a frame or two later)
+    const pend = s.pend || (s.pend = new Float64Array(8)); s.pendT = 0.033;
+    pend[1] = clamp(s.force[1] + pend[1] + forward * w * P.lean * 54, -14, 14) - s.force[1]; pend[3] = clamp(s.force[3] + pend[3] + side * w * P.side * 54, -12, 12) - s.force[3];
+    pend[5] = clamp(s.force[5] + pend[5] + forward * w * P.head * 76, -20, 20) - s.force[5]; pend[7] = clamp(s.force[7] + pend[7] - w * P.dip * 54, -4, 0) - s.force[7];
     if (parry) s.braceAge = 0;
     if (!parry) { copyPose(s.active ? s.pose : e.anim.pose, s.hitPose); s.hitAge = 0; }
   },
@@ -80,6 +103,7 @@ const Embodied = {
       }
     }
     s.clip = a.clip; s.proc = a.proc; s.clipT = a.clipT; s.age += dt; s.hitAge += dt; s.braceAge += dt; s.contract = c; s.phase = phase;
+    if (s.pend && s.pendT > 0 && dt > 0) { const k = Math.min(1, dt / s.pendT); for (let i = 1; i < 8; i += 2) { const g = s.pend[i] * k; s.force[i] += g; s.pend[i] -= g; } s.pendT -= dt; }
     for (let i = 0; i < 8; i += 2) this.spring(s.force, i, dt, i === 4 ? 28 : 20);
     for (let i = 0; i < this.channels.length; i++) { this.spring(s.carry, i * 2, dt, 28); if (!special) p[this.channels[i]] += s.carry[i * 2]; }
     s.load.fill(0);
@@ -117,6 +141,17 @@ const Embodied = {
     // Only support/load offsets carry between actions. A force already has its own spring: carrying it too doubles the hit.
     if (!special) for (let i = 0; i < this.channels.length; i++) s.load[i] = p[this.channels[i]] - s.loadBase[i];
     Reactive.victimStance(e, s, p, dt, special);
+    // A snap of the facing (a hit turning him to its source, a parry, an attack squaring up to its target, the aim taken back after a
+    // stagger: 900 to 9,500°/s for a frame, dev/tools/pop-audit.mjs, 2026-11-26) is drawn as a turn: the body keeps the facing it had and
+    // springs round to the new one in about 80 ms, the hips first and the rest above them (the gameplay facing is turned already). A turn
+    // the stick makes is never a snap (under 10° a frame) and is drawn as it is.
+    if (dt > 0) {
+      const jump = wrapAngle(e.yaw - (s.lastYaw ?? e.yaw)); s.lastYaw = e.yaw;
+      if (Math.abs(jump) > 0.17 && !special) { s.yawLag = clamp((s.yawLag || 0) - jump, -Math.PI, Math.PI); s.yawLagV = s.yawLagV || 0; }
+      if (s.yawLag) { const w = 40, ex = Math.exp(-w * dt), j = (s.yawLagV || 0) + w * s.yawLag; s.yawLag = (s.yawLag + j * dt) * ex; s.yawLagV = ((s.yawLagV || 0) - w * j * dt) * ex; if (Math.abs(s.yawLag) < 1e-3 && Math.abs(s.yawLagV) < 0.05) s.yawLag = s.yawLagV = 0; }
+    }
+    if (!special && dt > 0) this.popGuard(s, p, dt, !!(a.clip && !a.done)); // (before the facing's lag: the guard would take that out as a jump)
+    if (s.yawLag && !special) p.yaw += s.yawLag;
     solveRig(e, s.joints, p, s.work);
     // Near authored contact, compensate the arm for the body's new support. The steel keeps its authored destination.
     s.contactError = 0;
@@ -608,7 +643,8 @@ const MaterialMotion = {
   };
   Gun.blast = function (P, form, breaker, damage, shells = 0) {
     const r = blast.call(this, P, form, breaker, damage, shells);
-    Embodied.receive(P, -Math.sin(P.yaw), -Math.cos(P.yaw), 0.8 + Math.min(1.5, Math.sqrt(shells || 1) * 0.4), 0.65, true, false); return r;
+    // (a loaded blast, two shells and more, has its recoil in Heavy.pose already: here only the brace, not a second throw of the chest; 2026-11-26)
+    Embodied.receive(P, -Math.sin(P.yaw), -Math.cos(P.yaw), P.heavy && shells >= 2 ? 0.7 : 0.8 + Math.min(1.5, Math.sqrt(shells || 1) * 0.4), 0.65, true, false); return r;
   };
   const takeHit = Enemy.prototype.takeHit;
   Enemy.prototype.takeHit = function (h) {

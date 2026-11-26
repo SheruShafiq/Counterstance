@@ -763,7 +763,7 @@ Object.assign(Player, {
     if (this.slideCD <= 0) { sp = Math.max(sp, Math.min(sp + MV.SLIDE_BOOST, MV.SLIDE_CAP)); this.slideCD = MV.SLIDE_BOOST_CD; }
     this.state = 'slide'; this.stateT = 0; this.attack = null; this.combo = 0;
     this.vx = dx * sp; this.vz = dz * sp; this.yaw = Math.atan2(dx, dz);
-    this.anim.setProc(PROC_SLIDE, 0.06);
+    this.anim.setProc(PROC_SLIDE, 0.14); // (60 ms dropped the hips 50 cm and threw the legs out in four frames; the body goes down into it now, 2026-11-26)
     FX.dust(this.x, this.y, this.z, 6, { dir: [-dx, -dz], speed: 3 }); Sound.slideStart();
     this.squash(0.84); { const r = Cam.right(_v1), lat = this.vx * r.x + this.vz * r.z; if (Math.abs(lat) > 1) Cam.tilt(-0.02 * Math.sign(lat)); }
     FX.burst(this.x, this.y + 0.05, this.z, 10, { dir: [-dx, 0.3, -dz], spread: 0.6, speed: [3, 7], colors: [COL.gold, '#fff3c8'], life: [0.15, 0.35] });
