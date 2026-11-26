@@ -11,8 +11,12 @@
 // taking over across a short band, smoothed over the model's surface; ModelSkin.pack writes it in the figure's own space, so one file
 // serves every figure with that body, anywhere. Each frame (ModelWear.update, after the figure's body is finished): every frame's move
 // since the bind as a dual quaternion, blended per vertex (the skin kernel's own math), normals turned with it.
-// First version: the cloth and the hair are rigid on the body (no simulation yet), the eyes are the model's painted ones, the skinning
-// is on the CPU.
+// What hangs loose moves by itself (the user, 2026-11-26: "What about hair and clothing physics?"): ModelCloth. A bind marks the model's
+// loose parts (its fit's zones: the hair, the rope's ends, the skirts), spreads particles over each by the model's own surface, and ties
+// every loose vertex to the few nearest. Each frame a particle is drawn to where the skinned model has it, falls, lags and swings, held
+// within a reach of that place that grows toward a hem or a tip, at its bind's distance from its neighbours, and out of the legs and
+// the trunk; the vertices follow their particles, turned as they turn. ?ccloth=0: the model rigid, as it was.
+// Still to come: the eyes are the model's painted ones, the fingers its open hands, the skinning is on the CPU.
 'use strict';
 
 const ModelSkin = {
@@ -39,6 +43,74 @@ const ModelSkin = {
       b.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1); b.y -= 0.3; b.addScaledVector(a, -b.dot(a)); if (b.lengthSq() < 1e-6) b.copy(J.cF).addScaledVector(a, -J.cF.dot(a)); b.normalize();
       c.crossVectors(a, b); o.quaternion.setFromRotationMatrix(m.makeBasis(c, a, b)); o.position.copy(ha); o.scale.setScalar(s); o.updateMatrix(); o.matrixWorld.copy(o.matrix); }
     return H;
+  },
+  // the body a loose part is kept out of: a capsule from joint to joint, its radius (m)
+  CAPS: [['hpR', 'knR', 0.1], ['hpL', 'knL', 0.1], ['knR', 'ftR', 0.07], ['knL', 'ftL', 0.07], ['hip', 'neck', 0.12]],
+  // The loose parts (dev, within a bind). zones (a fit's `cloth`), in the rig's space at the bind (m: x its left, y up from the sole, z its
+  // front), the first that holds a point taking it: { in: [shapes], out: [shapes], ramp: [ramps], h, max, k, damp, air, grav, shape, caps }.
+  // A shape: { box: [min, max] } or { ell: centre, r: radii }, with white / dark: the picture's brightness there at least / under that.
+  // A ramp: how loose, 0 to 1, from `from` to `to` along { axis } or out from { point } or { ell, r } (in radii); several multiply
+  // ({ all: [ramps] } the same, { any: [ramps] } the loosest of them).
+  // h: the particles' spacing; max: a fully loose particle's reach from where the skin has it; k, damp: the pull back there and its
+  // damping; air: the air's drag; grav: gravity's share; shape: how firmly neighbours keep the skin's shape between them (0-1); caps: kept out of the body (capR: as
+  // if every limb were that thick, for what lies over the clothes).
+  // hang: the zone's skin is its seam's (what it hangs from), not each point's own: a rope's end tied at the belt is carried by the
+  // belt alone, and falls and swings from there (skinned point by point it was squashed between the hip and a lifted thigh).
+  // mark → each welded point's zone (-1: none) and how loose it is; cloth → the particles, from that.
+  mark(m, lp, zones, pix, nw, rep) {
+    const nZ = zones.length, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const lum = (i) => { if (!pix) return 0.5; const x = Math.min(pix.w - 1, Math.max(0, Math.floor(m.uv[i * 2] * pix.w))), y = Math.min(pix.h - 1, Math.max(0, Math.floor(m.uv[i * 2 + 1] * pix.h))), o = (y * pix.w + x) * 4; return (pix.data[o] * 0.3 + pix.data[o + 1] * 0.6 + pix.data[o + 2] * 0.1) / 255; };
+    const ell = (c, r, x, y, z) => Math.hypot((x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2]);
+    const inside = (sh, x, y, z, L) => { if (sh.white !== undefined && L < sh.white) return false; if (sh.dark !== undefined && L >= sh.dark) return false;
+      if (sh.box) return x >= sh.box[0][0] && x <= sh.box[1][0] && y >= sh.box[0][1] && y <= sh.box[1][1] && z >= sh.box[0][2] && z <= sh.box[1][2];
+      if (sh.ell) return ell(sh.ell, sh.r, x, y, z) <= 1; return true; };
+    const ramp = (r, x, y, z) => r.any ? Math.max(...r.any.map((q) => ramp(q, x, y, z))) : r.all ? r.all.reduce((t, q) => t * ramp(q, x, y, z), 1) : sm(r.from, r.to, r.ell ? ell(r.ell, r.r, x, y, z) : r.point ? Math.hypot(x - r.point[0], y - r.point[1], z - r.point[2]) : [x, y, z]['xyz'.indexOf(r.axis)]);
+    const zone = new Int8Array(nw).fill(-1), loose = new Float32Array(nw);
+    for (let q = 0; q < nw; q++) { const i = rep[q]; if (i < 0) continue; const x = lp[i * 3], y = lp[i * 3 + 1], z = lp[i * 3 + 2], L = lum(i);
+      for (let zi = 0; zi < nZ; zi++) { const Z = zones[zi]; if (!Z.in.some((sh) => inside(sh, x, y, z, L)) || (Z.out || []).some((sh) => inside(sh, x, y, z, L))) continue; let l = 1; for (const r of Z.ramp || []) l *= ramp(r, x, y, z); zone[q] = zi; loose[q] = l; break; } }
+    return { zone, loose };
+  },
+  cloth(m, lp, zones, mk, nb, wid, rep, caps) {
+    const n = m.nv, nw = nb.length, nZ = zones.length, nC = caps.length, zone = mk.zone, loose = mk.loose, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    // ── the particles: spread over each zone's surface no nearer than h along it (the loosest points first, so a hem and a tip carry
+    // theirs), every point of the zone owned by the particle nearest along the surface ──
+    const D = new Float32Array(nw).fill(Infinity), own = new Int32Array(nw).fill(-1), seed = [], hd = [], hq = [];
+    const push = (d, q) => { let i = hd.length; hd.push(d); hq.push(q); while (i > 0) { const p = (i - 1) >> 1; if (hd[p] <= d) break; hd[i] = hd[p]; hq[i] = hq[p]; i = p; } hd[i] = d; hq[i] = q; };
+    const pop = () => { const top = hq[0], d = hd.pop(), q = hq.pop(), k = hd.length; if (k) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= k) break; if (c + 1 < k && hd[c + 1] < hd[c]) c++; if (hd[c] >= d) break; hd[i] = hd[c]; hq[i] = hq[c]; i = c; } hd[i] = d; hq[i] = q; } return top; };
+    const dist = (a, b) => { const i = rep[a] * 3, j = rep[b] * 3; return Math.hypot(lp[i] - lp[j], lp[i + 1] - lp[j + 1], lp[i + 2] - lp[j + 2]); };
+    for (let zi = 0; zi < nZ; zi++) { const h = zones[zi].h, mem = []; for (let q = 0; q < nw; q++) if (zone[q] === zi) mem.push(q); mem.sort((a, b) => loose[b] - loose[a]);
+      for (const q0 of mem) { if (D[q0] <= h) continue; const sid = seed.length; seed.push(q0); D[q0] = 0; own[q0] = sid; push(0, q0);
+        while (hd.length) { const d = hd[0], q = pop(); if (d > D[q]) continue; for (const o of nb[q]) { if (zone[o] !== zi) continue; const nd = d + dist(q, o); if (nd < D[o] && nd <= 2 * h) { D[o] = nd; own[o] = sid; push(nd, o); } } } } }
+    const nP = seed.length, pv = new Uint32Array(nP), pr = new Float32Array(nP), pz = new Uint8Array(nP), lim = new Float32Array(nP * nC * 4), cd = new Float32Array(nC * 3), adj = Array.from({ length: nP }, () => new Set());
+    for (let j = 0; j < nP; j++) { const q = seed[j], i = rep[q], Z = zones[zone[q]], x = lp[i * 3], y = lp[i * 3 + 1], z = lp[i * 3 + 2]; pv[j] = i; pz[j] = zone[q]; pr[j] = loose[q] < 0.02 ? 0 : loose[q] * Z.max;
+      // (no nearer a limb's axis than it was at the bind, nor than the limb is thick; and the way out of the limb: from the axis to it as it
+      // is at the bind)
+      if (Z.caps) for (let c = 0; c < nC; c++) { const [ax, ay, az, bx, by, bz, R] = caps[c], ux = bx - ax, uy = by - ay, uz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * ux + (y - ay) * uy + (z - az) * uz) / (ux * ux + uy * uy + uz * uz))), ox = x - ax - ux * t, oy = y - ay - uy * t, oz = z - az - uz * t, rho = Math.hypot(ox, oy, oz), l = Math.min(rho - 0.004, Z.capR ?? R), o = (j * nC + c) * 4; if (l < 0.012) continue; lim[o] = l; lim[o + 1] = ox / rho; lim[o + 2] = oy / rho; lim[o + 3] = oz / rho; } }
+    caps.forEach(([ax, ay, az, bx, by, bz], c) => { const l = Math.hypot(bx - ax, by - ay, bz - az); cd.set([(bx - ax) / l, (by - ay) / l, (bz - az) / l], c * 3); });
+    for (let t = 0; t < m.ni; t += 3) for (let e = 0; e < 3; e++) { const a = wid[m.idx[t + e]], b = wid[m.idx[t + (e + 1) % 3]]; if (zone[a] < 0 || zone[a] !== zone[b] || own[a] < 0 || own[b] < 0 || own[a] === own[b]) continue; adj[own[a]].add(own[b]); adj[own[b]].add(own[a]); }
+    // (a generated model is many loose pieces, a tassel's head and fringe, a hem's flakes: a small piece's particles, and those of a piece
+    // that is held nowhere (none of it at a seam), tied to the nearest particles of other pieces, so it moves with what it lies on and
+    // hangs from what it hangs from; left to itself each flew or fell its own way, a part in shards)
+    const par = Array.from({ length: nP }, (_, j) => j), find = (j) => { while (par[j] !== j) j = par[j] = par[par[j]]; return j; }; for (let a = 0; a < nP; a++) for (const b of adj[a]) par[find(a)] = find(b);
+    const size = new Uint32Array(nP), held = new Uint8Array(nP), piece = new Int32Array(nP); for (let j = 0; j < nP; j++) { piece[j] = find(j); size[piece[j]]++; if (pr[j] === 0) held[piece[j]] = 1; } let tied = 0;
+    for (let a = 0; a < nP; a++) { const small = size[piece[a]] < 8; if (!small && held[piece[a]]) continue; const h = zones[pz[a]].h, near = [];
+      for (let b = 0; b < nP; b++) { if (pz[b] !== pz[a] || piece[b] === piece[a]) continue; const d = dist(seed[a], seed[b]); if (d < (small ? 2.5 : 1.6) * h) near.push([d, b]); }
+      near.sort((x, y) => x[0] - y[0]); for (const [, b] of near.slice(0, small ? 3 : 2)) { adj[a].add(b); adj[b].add(a); tied++; } }
+    // (and a thin part is a shell with two faces, a long way apart along the surface and no way apart in space: particles nearer in
+    // space than the spacing along the surface allows are sewn, so the faces move as one sheet; apart, a hem opened into a saw's edge)
+    let sewn = 0; for (let a = 0; a < nP; a++) { const h = zones[pz[a]].h, near = []; for (let b = 0; b < nP; b++) { if (b === a || pz[b] !== pz[a] || adj[a].has(b)) continue; const d = dist(seed[a], seed[b]); if (d < 0.75 * h) near.push([d, b]); }
+      near.sort((x, y) => x[0] - y[0]); for (const [, b] of near.slice(0, 2)) { adj[a].add(b); adj[b].add(a); sewn++; } } // (its two nearest: enough to hold the faces together)
+    // (what is still held nowhere, through every tie: told, a zone's ramp or spacing to be looked at)
+    for (let a = 0; a < nP; a++) for (const b of adj[a]) par[find(a)] = find(b); const held2 = new Uint8Array(nP); for (let j = 0; j < nP; j++) if (pr[j] === 0) held2[find(j)] = 1; let adrift = 0; for (let j = 0; j < nP; j++) if (!held2[find(j)]) adrift++;
+    const ea = [], el = []; for (let a = 0; a < nP; a++) for (const b of adj[a]) if (b > a && (pr[a] > 0 || pr[b] > 0)) { ea.push(a, b); el.push(dist(seed[a], seed[b])); }
+    // ── every loose vertex: its owner and the owner's neighbours, the four nearest, by how near; the weights sum to how loose it is ──
+    const lv = [], l4 = [], lw = [];
+    for (let i = 0; i < n; i++) { const q = wid[i], s = own[q]; if (zone[q] < 0 || s < 0) continue; const sv = Math.round(sm(0, 0.12, loose[q]) * 255); if (sv < 2) continue; const h = zones[zone[q]].h;
+      const c = [s, ...adj[s]].map((j) => { const k = pv[j] * 3, d = Math.hypot(lp[i * 3] - lp[k], lp[i * 3 + 1] - lp[k + 1], lp[i * 3 + 2] - lp[k + 2]); return [j, Math.max(0, 1 - d / (2.5 * h)) ** 2]; }).sort((a, b) => b[1] - a[1]).slice(0, 4).filter((e) => e[1] > 0); if (!c.length) c.push([s, 1]);
+      let t = 0; for (const e of c) t += e[1]; let left = sv; lv.push(i); for (let e = 0; e < 4; e++) { if (e >= c.length) { l4.push(0); lw.push(0); continue; } const w = e === c.length - 1 ? left : Math.min(left, Math.round(c[e][1] / t * sv)); l4.push(c[e][0]); lw.push(w); left -= w; } }
+    const zp = new Float32Array(nZ * 8); zones.forEach((Z, zi) => zp.set([Z.k ?? 20, Z.damp ?? 4, Z.air ?? 0.5, Z.grav ?? 1, Z.shape ?? 0.3, 0, 0, 0], zi * 8));
+    if (nP > 65535) throw new Error('too many particles');
+    return { nZ, nP, nE: el.length, nLV: lv.length, nC, zp, pv, pr, pz, lim, cd, ea: Uint32Array.from(ea), el: Float32Array.from(el), lv: Uint32Array.from(lv), l4: Uint16Array.from(l4), lw: Uint8Array.from(lw), info: zones.map((Z, zi) => { let p = 0, f = 0; for (let j = 0; j < nP; j++) if (pz[j] === zi) { p++; if (pr[j] > 0) f++; } return Z.name + ': ' + p + ' particles, ' + f + ' free'; }).concat([el.length + ' edges', tied + ' ties between pieces', sewn + ' sewn across a shell', adrift + ' particles adrift', lv.length + ' loose vertices']) };
   },
   sum(F0) { let t = 0; for (let i = 0; i < F0.length; i++) t += Math.abs(F0[i]) * (1 + (i % 7)); return t; },
 
@@ -106,6 +178,10 @@ const ModelSkin = {
       for (let it = 0; it < (opts.smoothWide ?? 40); it++) { const nx = WW.slice();
         for (let q = 0; q < nw; q++) { if (!wide[q]) continue; const w = new Map(); for (const [f, v] of WW[q]) w.set(f, v); for (const o of nb[q]) for (const [f, v] of WW[o]) w.set(f, (w.get(f) || 0) + v / nb[q].size); if (w.size > 8) { const t = [...w].sort((p, r) => r[1] - p[1]).slice(0, 8); w.clear(); for (const [f, v] of t) w.set(f, v); } nx[q] = norm(w); }
         WW = nx; } }
+    // ── the loose parts marked; a zone that hangs takes its seam's skin (the mean of its points held fast), each point by how loose ──
+    const mk = fit.cloth ? ModelSkin.mark(m, lp, fit.cloth, opts.pix, nw, rep) : null;
+    if (mk) fit.cloth.forEach((Z, zi) => { if (!Z.hang) return; const an = new Map(); let c = 0; for (let q = 0; q < nw; q++) if (mk.zone[q] === zi && mk.loose[q] < 0.05) { c++; for (const [f, v] of WW[q]) an.set(f, (an.get(f) || 0) + v); } if (!c) return; norm(an);
+      for (let q = 0; q < nw; q++) { if (mk.zone[q] !== zi) continue; const a = sm(0, 0.3, mk.loose[q]), w = new Map(); for (const [f, v] of WW[q]) w.set(f, v * (1 - a)); for (const [f, v] of an) w.set(f, (w.get(f) || 0) + v * a); WW[q] = norm(w); } });
     // ── the rigid parts take their own: the head above the chin, each hand past its wrist, each boot under its ankle ──
     const chin = (fit.chinY - fit.sole) * k, ankle = opts.ankle ?? 0.1, ii = new Uint8Array(n * 4), ww = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) {
@@ -128,22 +204,31 @@ const ModelSkin = {
         D[o + 9 + r] = a * dx + b * dy + c * dz; } }
     const E = new Float32Array(rig.length * 16); rig.forEach((o, j) => { o.updateWorldMatrix(true, false); E.set(new THREE.Matrix4().copy(o.matrixWorld).invert().multiply(Cm).elements, j * 16); });
     const nor = new Int8Array(n * 3); for (let i = 0; i < n * 3; i++) nor[i] = Math.round(Math.max(-1, Math.min(1, m.nor[i])) * 127);
-    return { nv: n, ni: m.ni, nS, nR: rig.length, f0: ModelSkin.sum(B.F0), lp, nor, uv: m.uv, ii, ww, D, E, idx: m.idx, info: { vertices: n, frames: NF, noSkinNear: far, rig: { SW, EL, WR, YS, hipY, headY: loc(J.head)[1], neckY: loc(J.neck)[1], headR: ent.build.headR } } };
+    const cloth = mk ? ModelSkin.cloth(m, lp, fit.cloth, mk, nb, wid, rep, ModelSkin.CAPS.map(([a, b, R]) => [...loc(J[a]), ...loc(J[b]), R])) : null;
+    return { cloth, nv: n, ni: m.ni, nS, nR: rig.length, f0: ModelSkin.sum(B.F0), lp, nor, uv: m.uv, ii, ww, D, E, idx: m.idx, info: { vertices: n, frames: NF, noSkinNear: far, rig: { SW, EL, WR, YS, hipY, headY: loc(J.head)[1], neckY: loc(J.neck)[1], headR: ent.build.headR }, cloth: cloth && cloth.info } };
   },
   // 'CSW1', uint32 vertices, indices, rings, rigid parts; float64 the skin's bind checked (sum); float32 positions (xyz, the figure's own
   // space), int8 normals (padded to 4), float32 uvs, uint8 frames (4 a vertex), uint8 weights (4, of 255), float64 D (12 a ring), float32
   // E (16 a part), uint32 indices
+  // 'CSW2': the same, then the loose parts: uint32 zones, particles, edges, loose vertices, capsules; float32 the zones' numbers (8 a
+  // zone: k, damp, air, grav, shape); uint32 each particle's vertex, float32 its reach, uint8 its zone (padded), float32 its limits (a capsule: how near its
+  // axis, the way out, 4), float32 the capsules' directions at the bind (3 each); uint32 the edges' ends, float32 their lengths; uint32 the loose vertices, uint16 their particles (4), uint8 weights (4)
   pack(d) {
-    const pad = (n) => (4 - (n % 4)) % 4, size = 20 + 8 + d.nv * 12 + d.nv * 3 + pad(d.nv * 3) + d.nv * 8 + d.nv * 8 + d.nS * 96 + d.nR * 64 + d.ni * 4, out = new Uint8Array(size), dv = new DataView(out.buffer); let o = 0;
-    for (const c of 'CSW1') out[o++] = c.charCodeAt(0); for (const v of [d.nv, d.ni, d.nS, d.nR]) { dv.setUint32(o, v, true); o += 4; } dv.setFloat64(o, d.f0, true); o += 8;
+    const pad = (n) => (4 - (n % 4)) % 4, c = d.cloth, size = 20 + 8 + d.nv * 12 + d.nv * 3 + pad(d.nv * 3) + d.nv * 8 + d.nv * 8 + d.nS * 96 + d.nR * 64 + d.ni * 4 + (c ? 20 + c.nZ * 32 + c.nP * 8 + c.nP + pad(c.nP) + c.nP * c.nC * 16 + c.nC * 12 + c.nE * 12 + c.nLV * 16 : 0), out = new Uint8Array(size), dv = new DataView(out.buffer); let o = 0;
+    for (const ch of c ? 'CSW2' : 'CSW1') out[o++] = ch.charCodeAt(0); for (const v of [d.nv, d.ni, d.nS, d.nR]) { dv.setUint32(o, v, true); o += 4; } dv.setFloat64(o, d.f0, true); o += 8;
     const put = (a, p = 0) => { out.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), o); o += a.byteLength + p; };
-    put(d.lp); put(d.nor, pad(d.nv * 3)); put(d.uv); put(d.ii); put(d.ww); put(d.D); put(d.E); put(d.idx); return out;
+    put(d.lp); put(d.nor, pad(d.nv * 3)); put(d.uv); put(d.ii); put(d.ww); put(d.D); put(d.E); put(d.idx);
+    if (c) { for (const v of [c.nZ, c.nP, c.nE, c.nLV, c.nC]) { dv.setUint32(o, v, true); o += 4; } put(c.zp); put(c.pv); put(c.pr); put(c.pz, pad(c.nP)); put(c.lim); put(c.cd); put(c.ea); put(c.el); put(c.lv); put(c.l4); put(c.lw); }
+    return out;
   },
   unpack(buf) {
-    const dv = new DataView(buf); if (String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)) !== 'CSW1') throw new Error('not a CSW1 skin');
+    const dv = new DataView(buf), mg = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)); if (mg !== 'CSW1' && mg !== 'CSW2') throw new Error('not a CSW skin');
     const nv = dv.getUint32(4, true), ni = dv.getUint32(8, true), nS = dv.getUint32(12, true), nR = dv.getUint32(16, true), f0 = dv.getFloat64(20, true); let o = 28;
     const take = (C, n, p = 0) => { const a = new C(buf.slice(o, o + n * C.BYTES_PER_ELEMENT)); o += n * C.BYTES_PER_ELEMENT + p; return a; };
-    return { nv, ni, nS, nR, f0, lp: take(Float32Array, nv * 3), nor: take(Int8Array, nv * 3, (4 - ((nv * 3) % 4)) % 4), uv: take(Float32Array, nv * 2), ii: take(Uint8Array, nv * 4), ww: take(Uint8Array, nv * 4), D: take(Float64Array, nS * 12), E: take(Float32Array, nR * 16), idx: take(Uint32Array, ni) };
+    const d = { nv, ni, nS, nR, f0, lp: take(Float32Array, nv * 3), nor: take(Int8Array, nv * 3, (4 - ((nv * 3) % 4)) % 4), uv: take(Float32Array, nv * 2), ii: take(Uint8Array, nv * 4), ww: take(Uint8Array, nv * 4), D: take(Float64Array, nS * 12), E: take(Float32Array, nR * 16), idx: take(Uint32Array, ni), cloth: null };
+    if (mg === 'CSW2') { const nZ = dv.getUint32(o, true), nP = dv.getUint32(o + 4, true), nE = dv.getUint32(o + 8, true), nLV = dv.getUint32(o + 12, true), nC = dv.getUint32(o + 16, true); o += 20;
+      d.cloth = { nZ, nP, nE, nLV, nC, zp: take(Float32Array, nZ * 8), pv: take(Uint32Array, nP), pr: take(Float32Array, nP), pz: take(Uint8Array, nP, (4 - (nP % 4)) % 4), lim: take(Float32Array, nP * nC * 4), cd: take(Float32Array, nC * 3), ea: take(Uint32Array, nE * 2), el: take(Float32Array, nE), lv: take(Uint32Array, nLV), l4: take(Uint16Array, nLV * 4), lw: take(Uint8Array, nLV * 4) }; }
+    return d;
   },
   // does this figure carry the body a bind was made on?
   fits(d, fig) { const S = fig.skin; return !!S && S.b.nS === d.nS && Math.abs(ModelSkin.sum(S.b.F0) - d.f0) < 1e-6 * Math.max(1, d.f0); },
@@ -193,6 +278,102 @@ void main() {
   },
 };
 
+// A worn model's loose parts, moving by themselves (a bind's `cloth`, ModelSkin.cloth). Particles on the model's surface, each with the
+// place the skinned model has it now (its target): pulled there, falling, dragged by the air, held within its reach of the target (none
+// at a seam, the most at a hem or a tip), keeping with its neighbours the shape the skin gives them, no further from them than at the bind,
+// and out of the body's capsules. The loose vertices then follow their particles: moved as they moved, turned as they turned.
+class ModelCloth {
+  constructor(c) {
+    const nP = c.nP; this.c = c; this.ok = false;
+    this.p = new Float32Array(nP * 3); this.v = new Float32Array(nP * 3); this.t = new Float32Array(nP * 3); this.tp = new Float32Array(nP * 3); this.tt = new Float32Array(nP * 3); this.pp = new Float32Array(nP * 3);
+    this.q = new Float32Array(nP * 4); for (let j = 0; j < nP; j++) this.q[j * 4 + 3] = 1; this.M = new Float32Array(nP * 9); this.dl = new Float32Array(nP * 3);
+    // each particle's neighbours (its edges' other ends), for its turn
+    const cnt = new Uint32Array(nP + 1); for (let e = 0; e < c.nE * 2; e++) cnt[c.ea[e] + 1]++; for (let j = 0; j < nP; j++) cnt[j + 1] += cnt[j];
+    this.n0 = cnt; this.nn = new Uint16Array(c.nE * 2); const at = cnt.slice(0, nP); for (let e = 0; e < c.nE; e++) { const a = c.ea[e * 2], b = c.ea[e * 2 + 1]; this.nn[at[a]++] = b; this.nn[at[b]++] = a; }
+  }
+  // P, N: the model's skinned positions and normals this frame (changed in place); dt: seconds since the last (0: nothing moves, the
+  // loose parts drawn as they were left); s: the body's scale; caps: the capsules' ends now (6 a capsule, the world's); root: the
+  // figure's left and front now (6)
+  step(P, N, dt, s, caps, root) {
+    // each capsule's frame now: the figure's own, turned the short way from the capsule's direction at the bind to its direction now
+    // (a thigh lifted to the front: what was in front of it is now above it)
+    const CM = this.CM || (this.CM = new Float32Array(this.c.nC * 9));
+    for (let q = 0; q < this.c.nC; q++) { const o = q * 6, cd = this.c.cd, Lx = root[0], Ly = root[1], Lz = root[2], Fx = root[3], Fy = root[4], Fz = root[5];
+      const ax = cd[q * 3] * Lx + cd[q * 3 + 2] * Fx, ay = cd[q * 3] * Ly + cd[q * 3 + 1] + cd[q * 3 + 2] * Fy, az = cd[q * 3] * Lz + cd[q * 3 + 2] * Fz;
+      let bx = caps[o + 3] - caps[o], by = caps[o + 4] - caps[o + 1], bz = caps[o + 5] - caps[o + 2]; const bl = Math.sqrt(bx * bx + by * by + bz * bz) || 1; bx /= bl; by /= bl; bz /= bl;
+      const vx = ay * bz - az * by, vy = az * bx - ax * bz, vz = ax * by - ay * bx, f = 1 / (1 + Math.max(-0.999, ax * bx + ay * by + az * bz));
+      // R = 1 + [v]x + [v]x² f, then R · (L, up, F)
+      const r00 = 1 - (vy * vy + vz * vz) * f, r01 = -vz + vx * vy * f, r02 = vy + vx * vz * f, r10 = vz + vx * vy * f, r11 = 1 - (vx * vx + vz * vz) * f, r12 = -vx + vy * vz * f, r20 = -vy + vx * vz * f, r21 = vx + vy * vz * f, r22 = 1 - (vx * vx + vy * vy) * f, m = q * 9;
+      CM[m] = r00 * Lx + r01 * Ly + r02 * Lz; CM[m + 1] = r01; CM[m + 2] = r00 * Fx + r01 * Fy + r02 * Fz; CM[m + 3] = r10 * Lx + r11 * Ly + r12 * Lz; CM[m + 4] = r11; CM[m + 5] = r10 * Fx + r11 * Fy + r12 * Fz; CM[m + 6] = r20 * Lx + r21 * Ly + r22 * Lz; CM[m + 7] = r21; CM[m + 8] = r20 * Fx + r21 * Fy + r22 * Fz; }
+    const c = this.c, nP = c.nP, nC = c.nC, p = this.p, v = this.v, t = this.t, tp = this.tp, tt = this.tt, pp = this.pp, pr = c.pr, pz = c.pz, zp = c.zp, lim = c.lim;
+    let jump = !this.ok; for (let j = 0; j < nP; j++) { const i = c.pv[j] * 3, k = j * 3; t[k] = P[i]; t[k + 1] = P[i + 1]; t[k + 2] = P[i + 2]; if (!jump && Math.abs(t[k] - tp[k]) + Math.abs(t[k + 1] - tp[k + 1]) + Math.abs(t[k + 2] - tp[k + 2]) > 1.2 * s) jump = true; }
+    if (jump || !(p[0] === p[0])) { p.set(t); tp.set(t); v.fill(0); for (let j = 0; j < nP; j++) { this.q[j * 4] = this.q[j * 4 + 1] = this.q[j * 4 + 2] = 0; this.q[j * 4 + 3] = 1; } this.ok = true; } // (the first frame, a cut, a fault: at rest where the skin has it)
+    const n = dt > 0.04 ? 3 : dt > 0.024 ? 2 : 1, h = dt / n, idt = 1 / dt, ET = this.et || (this.et = new Float32Array(c.nE * 4));
+    for (let a = 1; a <= n && dt > 0; a++) { const f = a / n;
+      for (let j = 0, k = 0; j < nP; j++, k += 3) {
+        tt[k] = tp[k] + (t[k] - tp[k]) * f; tt[k + 1] = tp[k + 1] + (t[k + 1] - tp[k + 1]) * f; tt[k + 2] = tp[k + 2] + (t[k + 2] - tp[k + 2]) * f;
+        if (pr[j] === 0) { p[k] = tt[k]; p[k + 1] = tt[k + 1]; p[k + 2] = tt[k + 2]; continue; }
+        const z = pz[j] * 8, K = zp[z], dm = zp[z + 1], air = zp[z + 2], g = zp[z + 3] * 9.81 * s;
+        for (let x = 0; x < 3; x++) { const vt = (t[k + x] - tp[k + x]) * idt; let vv = v[k + x]; vv += (K * (tt[k + x] - p[k + x]) - dm * (vv - vt) - air * vv - (x === 1 ? g : 0)) * h; v[k + x] = vv; pp[k + x] = p[k + x]; p[k + x] += vv * h; }
+      }
+      // (each edge as the skin has it this step, and how long it may be: once, for every pass)
+      for (let e = 0, o = 0; e < c.nE; e++, o += 4) { const ka = c.ea[e * 2] * 3, kb = c.ea[e * 2 + 1] * 3, tx = tt[ka] - tt[kb], ty = tt[ka + 1] - tt[kb + 1], tz = tt[ka + 2] - tt[kb + 2], L = c.el[e] * s, ds = Math.sqrt(tx * tx + ty * ty + tz * tz); ET[o] = tx; ET[o + 1] = ty; ET[o + 2] = tz; ET[o + 3] = L > ds ? L : ds; }
+      for (let it = 0; it < 3; it++) {
+        // out of the body: no nearer a limb's axis than its limit, on the side of the limb it was at the bind (the way out is that side's,
+        // carried in the limb's frame, the same for neighbours: pushed straight out from the axis, or from where the skin has it now, which
+        // may be inside the limb, each went its own way round, a tassel split over a lifted thigh); then within its reach of the target
+        for (let j = 0, k = 0; j < nP; j++, k += 3) { const r = pr[j] * s; if (r === 0) continue;
+          for (let q = 0; q < nC && ModelCloth.caps; q++) { const lo = (j * nC + q) * 4, l = lim[lo] * s; if (l === 0) continue; const o = q * 6, ax = caps[o], ay = caps[o + 1], az = caps[o + 2], ux = caps[o + 3] - ax, uy = caps[o + 4] - ay, uz = caps[o + 5] - az, uu = ux * ux + uy * uy + uz * uz; if (uu < 1e-8) continue;
+            let u = ((p[k] - ax) * ux + (p[k + 1] - ay) * uy + (p[k + 2] - az) * uz) / uu; u = u < 0 ? 0 : u > 1 ? 1 : u; const ox = ax + ux * u, oy = ay + uy * u, oz = az + uz * u, m9 = q * 9, n0x = lim[lo + 1], n0y = lim[lo + 2], n0z = lim[lo + 3];
+            const nx = CM[m9] * n0x + CM[m9 + 1] * n0y + CM[m9 + 2] * n0z, ny = CM[m9 + 3] * n0x + CM[m9 + 4] * n0y + CM[m9 + 5] * n0z, nz = CM[m9 + 6] * n0x + CM[m9 + 7] * n0y + CM[m9 + 8] * n0z;
+            // (only while it is inside the limb: moved along its way out as far as the limb's surface)
+            const cx = p[k] - ox, cy = p[k + 1] - oy, cz = p[k + 2] - oz, d2 = cx * cx + cy * cy + cz * cz; if (d2 < l * l) { const b = cx * nx + cy * ny + cz * nz, m = -b + Math.sqrt(b * b - d2 + l * l); p[k] += nx * m; p[k + 1] += ny * m; p[k + 2] += nz * m; } }
+          const ex = p[k] - tt[k], ey = p[k + 1] - tt[k + 1], ez = p[k + 2] - tt[k + 2], d2 = ex * ex + ey * ey + ez * ez; if (d2 > r * r) { const m = r / Math.sqrt(d2); p[k] = tt[k] + ex * m; p[k + 1] = tt[k + 1] + ey * m; p[k + 2] = tt[k + 2] + ez * m; } }
+        for (let e = 0; e < c.nE; e++) { const A = c.ea[e * 2], B = c.ea[e * 2 + 1], ka = A * 3, kb = B * 3, wa = pr[A] > 0 ? 1 : 0, wb = pr[B] > 0 ? 1 : 0;
+          // (its shape: the edge drawn part of the way to the edge as the skin has it, length and direction, so neighbours move together
+          // and a part swings as a whole, not each particle by itself: with lengths alone a skirt crumpled into shards)
+          const e4 = e * 4, tx = ET[e4], ty = ET[e4 + 1], tz = ET[e4 + 2], hi = ET[e4 + 3], sh = zp[pz[A] * 8 + 4] / (wa + wb);
+          let dx = p[ka] - p[kb], dy = p[ka + 1] - p[kb + 1], dz = p[ka + 2] - p[kb + 2]; const gx = (dx - tx) * sh, gy = (dy - ty) * sh, gz = (dz - tz) * sh;
+          if (wa) { p[ka] -= gx; p[ka + 1] -= gy; p[ka + 2] -= gz; } if (wb) { p[kb] += gx; p[kb + 1] += gy; p[kb + 2] += gz; }
+          // (and no longer than at the bind, or than the skin has stretched it)
+          dx = p[ka] - p[kb]; dy = p[ka + 1] - p[kb + 1]; dz = p[ka + 2] - p[kb + 2]; const d2 = dx * dx + dy * dy + dz * dz; if (d2 <= hi * hi) continue;
+          const d = Math.sqrt(d2), cr = (d - hi) / d / (wa + wb); if (wa) { p[ka] -= dx * cr; p[ka + 1] -= dy * cr; p[ka + 2] -= dz * cr; } if (wb) { p[kb] += dx * cr; p[kb + 1] += dy * cr; p[kb + 2] += dz * cr; } }
+      }
+      for (let j = 0, k = 0; j < nP; j++, k += 3) { const r = pr[j] * s; if (r === 0) continue; const ex = p[k] - tt[k], ey = p[k + 1] - tt[k + 1], ez = p[k + 2] - tt[k + 2], d2 = ex * ex + ey * ey + ez * ez; if (d2 > r * r) { const m = r / Math.sqrt(d2); p[k] = tt[k] + ex * m; p[k + 1] = tt[k + 1] + ey * m; p[k + 2] = tt[k + 2] + ez * m; } }
+      const ih = 1 / h; for (let j = 0, k = 0; j < nP; j++, k += 3) { if (pr[j] === 0) continue; v[k] = (p[k] - pp[k]) * ih; v[k + 1] = (p[k + 1] - pp[k + 1]) * ih; v[k + 2] = (p[k + 2] - pp[k + 2]) * ih; }
+    }
+    if (dt > 0) tp.set(t);
+    // each particle's turn: the one that best carries its neighbours' places about it on the skin to their places now (found a little
+    // further each frame from the last frame's: Müller et al. 2016, "A robust method to extract the rotational part of deformations")
+    const Q = this.q, M = this.M, dl = this.dl, n0 = this.n0, nn = this.nn;
+    for (let j = 0, k = 0; j < nP; j++, k += 3) { const m = j * 9, q4 = j * 4; dl[k] = p[k] - t[k]; dl[k + 1] = p[k + 1] - t[k + 1]; dl[k + 2] = p[k + 2] - t[k + 2];
+      if (pr[j] === 0 || n0[j + 1] === n0[j] || !ModelCloth.turn) { for (let x = 0; x < 9; x++) M[m + x] = 0; continue; }
+      let a00 = 0, a01 = 0, a02 = 0, a10 = 0, a11 = 0, a12 = 0, a20 = 0, a21 = 0, a22 = 0;
+      for (let e = n0[j]; e < n0[j + 1]; e++) { const o = nn[e] * 3, cx = p[o] - p[k], cy = p[o + 1] - p[k + 1], cz = p[o + 2] - p[k + 2], rx = t[o] - t[k], ry = t[o + 1] - t[k + 1], rz = t[o + 2] - t[k + 2];
+        a00 += cx * rx; a01 += cx * ry; a02 += cx * rz; a10 += cy * rx; a11 += cy * ry; a12 += cy * rz; a20 += cz * rx; a21 += cz * ry; a22 += cz * rz; }
+      let qx = Q[q4], qy = Q[q4 + 1], qz = Q[q4 + 2], qw = Q[q4 + 3], r00, r01, r02, r10, r11, r12, r20, r21, r22;
+      for (let it = 0; it < 1; it++) { // (one step a frame, from the last frame's: it follows within a few)
+        r00 = 1 - 2 * (qy * qy + qz * qz); r01 = 2 * (qx * qy - qz * qw); r02 = 2 * (qx * qz + qy * qw); r10 = 2 * (qx * qy + qz * qw); r11 = 1 - 2 * (qx * qx + qz * qz); r12 = 2 * (qy * qz - qx * qw); r20 = 2 * (qx * qz - qy * qw); r21 = 2 * (qy * qz + qx * qw); r22 = 1 - 2 * (qx * qx + qy * qy);
+        // (the columns of R against the columns of A: their cross products summed, over their dot products summed)
+        const den = 1 / (Math.abs(r00 * a00 + r10 * a10 + r20 * a20 + r01 * a01 + r11 * a11 + r21 * a21 + r02 * a02 + r12 * a12 + r22 * a22) + 1e-9);
+        const ox = (r10 * a20 - r20 * a10 + r11 * a21 - r21 * a11 + r12 * a22 - r22 * a12) * den, oy = (r20 * a00 - r00 * a20 + r21 * a01 - r01 * a21 + r22 * a02 - r02 * a22) * den, oz = (r00 * a10 - r10 * a00 + r01 * a11 - r11 * a01 + r02 * a12 - r12 * a02) * den;
+        const w = Math.sqrt(ox * ox + oy * oy + oz * oz); if (w < 1e-6) break; const sn = Math.sin(w / 2) / w, bx = ox * sn, by = oy * sn, bz = oz * sn, bw = Math.cos(w / 2);
+        const nx = bw * qx + bx * qw + by * qz - bz * qy, ny = bw * qy - bx * qz + by * qw + bz * qx, nz = bw * qz + bx * qy - by * qx + bz * qw, nw = bw * qw - bx * qx - by * qy - bz * qz, il = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz + nw * nw); qx = nx * il; qy = ny * il; qz = nz * il; qw = nw * il;
+      }
+      if (!(qw === qw)) { qx = qy = qz = 0; qw = 1; } Q[q4] = qx; Q[q4 + 1] = qy; Q[q4 + 2] = qz; Q[q4 + 3] = qw;
+      M[m] = -2 * (qy * qy + qz * qz); M[m + 1] = 2 * (qx * qy - qz * qw); M[m + 2] = 2 * (qx * qz + qy * qw); M[m + 3] = 2 * (qx * qy + qz * qw); M[m + 4] = -2 * (qx * qx + qz * qz); M[m + 5] = 2 * (qy * qz - qx * qw); M[m + 6] = 2 * (qx * qz - qy * qw); M[m + 7] = 2 * (qy * qz + qx * qw); M[m + 8] = -2 * (qx * qx + qy * qy); // (R - 1)
+      // (and its shift for a vertex anywhere: the particle's own, less the turn of its own place)
+      dl[k] -= M[m] * t[k] + M[m + 1] * t[k + 1] + M[m + 2] * t[k + 2]; dl[k + 1] -= M[m + 3] * t[k] + M[m + 4] * t[k + 1] + M[m + 5] * t[k + 2]; dl[k + 2] -= M[m + 6] * t[k] + M[m + 7] * t[k + 1] + M[m + 8] * t[k + 2]; }
+    // the loose vertices: each particle's shift, and its turn of the vertex's place about it, by its weight
+    const lv = c.lv, l4 = c.l4, lw = c.lw;
+    for (let e = 0, nl = c.nLV; e < nl; e++) { const i = lv[e] * 3, x = P[i], y = P[i + 1], z = P[i + 2], ax = N[i], ay = N[i + 1], az = N[i + 2]; let dx = 0, dy = 0, dz = 0, bx = 0, by = 0, bz = 0;
+      for (let q = 0; q < 4; q++) { const w = lw[e * 4 + q]; if (w === 0) continue; const j = l4[e * 4 + q], k = j * 3, m = j * 9, ww = w * 0.00392156862745098;
+        dx += ww * (dl[k] + M[m] * x + M[m + 1] * y + M[m + 2] * z); dy += ww * (dl[k + 1] + M[m + 3] * x + M[m + 4] * y + M[m + 5] * z); dz += ww * (dl[k + 2] + M[m + 6] * x + M[m + 7] * y + M[m + 8] * z);
+        bx += ww * (M[m] * ax + M[m + 1] * ay + M[m + 2] * az); by += ww * (M[m + 3] * ax + M[m + 4] * ay + M[m + 5] * az); bz += ww * (M[m + 6] * ax + M[m + 7] * ay + M[m + 8] * az); }
+      P[i] = x + dx; P[i + 1] = y + dy; P[i + 2] = z + dz; N[i] = ax + bx; N[i + 1] = ay + by; N[i + 2] = az + bz; }
+  }
+}
+
 // one figure wearing a bound model: its own vertices, moved each frame by the figure's frames
 class ModelWear {
   constructor(fig, d, tex) {
@@ -202,7 +383,10 @@ class ModelWear {
     g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
     this.mat = ModelSkin.material(tex); fig.mats.push(this.mat);
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.isModelWear = true; this.mesh.visible = false; fig.dress.add(this.mesh);
+    this.cloth = d.cloth && d.cloth.nC === ModelSkin.CAPS.length && CModel.loose ? new ModelCloth(d.cloth) : null; this.caps = new Float32Array(ModelSkin.CAPS.length * 6); this.root = new Float32Array(6); this.last = 0;
   }
+  // the joints the loose parts are kept out of, as the figure has them this frame (HeroFigure.update)
+  joints(J) { const c = this.caps; ModelSkin.CAPS.forEach(([a, b], q) => { const A = J[a], B = J[b], o = q * 6; c[o] = A.x; c[o + 1] = A.y; c[o + 2] = A.z; c[o + 3] = B.x; c[o + 4] = B.y; c[o + 5] = B.z; }); const r = this.root; r[0] = -J.Rt.x; r[1] = -J.Rt.y; r[2] = -J.Rt.z; r[3] = J.F.x; r[4] = J.F.y; r[5] = J.F.z; }
   // after the figure's body is finished (HeroFigure.bodyFinish): s the body's scale
   update(s = 1) {
     const t0 = performance.now(), f = this.fig, d = this.d, S = f.skin, M = S.M, D = d.D, nS = d.nS, Q = this.Q, m4 = this._m4;
@@ -237,6 +421,7 @@ class ModelWear {
       const nx = N0[v3], ny = N0[v3 + 1], nz = N0[v3 + 2], bx = ry * nz - rz * ny + rw * nx, by = rz * nx - rx * nz + rw * ny, bz = rx * ny - ry * nx + rw * nz;
       N[v3] = nx + 2 * (ry * bz - rz * by); N[v3 + 1] = ny + 2 * (rz * bx - rx * bz); N[v3 + 2] = nz + 2 * (rx * by - ry * bx);
     }
+    if (this.cloth && !this.rigidOnly) { const now = ModelWear.now(), dt = (now - this.last) / 1000; this.last = now; this.cloth.step(P, N, dt > 0 ? Math.min(0.05, Math.max(0.002, dt)) : 0, s, this.caps, this.root); }
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true; this.mesh.visible = true;
     if (this.frames % 30 === 0) this.show(this.mode || 'model'); // (a part the figure makes later is not drawn either)
     this.ms += performance.now() - t0; this.frames++;
@@ -249,12 +434,15 @@ class ModelWear {
     const hide = mode === 'model'; f.group.traverse((o) => { if (!o.isMesh || o === this.mesh || o === f.shadow || keep.has(o)) return; if (o.userData.msLayer === undefined) o.userData.msLayer = o.layers.mask; o.layers.mask = hide ? 0 : o.userData.msLayer; });
   }
   dispose() { this.geo.dispose(); this.mat.dispose(); }
-  stats() { return { msPerFrame: +(this.ms / Math.max(1, this.frames)).toFixed(2), frames: this.frames }; }
+  stats() { return { msPerFrame: +(this.ms / Math.max(1, this.frames)).toFixed(2), frames: this.frames, particles: this.cloth ? this.cloth.c.nP : 0 }; }
 }
+
+ModelCloth.caps = true; ModelCloth.turn = true; // (dev: the capsules, the particles' turns)
+ModelWear.now = () => performance.now(); // (the loose parts' clock: a film steps its own, dev/tools/model-proof.mjs)
 
 // ── ?cmodel=1: Clyde wears the model ──
 const CModel = {
-  on: false, data: null, tex: null, file: 'models/clyde_m2.skin', v: 2, pic: 'models/clyde_m2.jpg', told: false, // (v: the file's version, in its address, so no browser wears an old bind on new frames)
+  on: false, loose: true, data: null, tex: null, file: 'models/clyde_m2.skin', v: 3, pic: 'models/clyde_m2.jpg', told: false, // (v: the file's version, in its address, so no browser wears an old bind on new frames)
   // his trunk, neck and shoulders the model's own lengths while he wears it (its fit, dev/look-2026-11-25/clyde_m2.fit.json, at its scale
   // of 1.04: the shoulders' line 1.52 m up, the head's middle 1.73 m, the shoulder joints 0.225 m out; his own body is a shorter trunk
   // under a longer neck, and the model's head would turn about a point at its crown). His hips, legs and arms are his own.
@@ -263,6 +451,7 @@ const CModel = {
     const q = /[?&]cmodel=([01])/.exec(location.search); let v = q && q[1];
     try { if (q) localStorage.setItem('cs3_cmodel', q[1]); else v = localStorage.getItem('cs3_cmodel'); } catch (e) { /* storage blocked: the link's own word */ }
     this.on = v === '1'; if (!this.on || typeof HeroFigure === 'undefined') return;
+    this.loose = !/[?&]ccloth=0/.test(location.search); // (?ccloth=0: the model rigid on the body, to set beside it)
     // (his look held at A: the file is bound to that body's frames; the user's saved pick is not touched)
     const get = Variant.get.bind(Variant), body = applyClydeBody, self = this; Variant.get = (id) => (id === 'cLook' ? 'A' : get(id));
     window.applyClydeBody = function () { body(); BUILD.clyde.neck = self.build.neck + (0.092 - BUILD.clyde.headR); BUILD.clyde.torso = self.build.torso + (1 - BUILD.clyde.hipH); BUILD.clyde.sw = self.build.sw; }; window.applyClydeBody();
@@ -276,7 +465,7 @@ const CModel = {
     H.update = function (J, ent) {
       const r = up.apply(this, arguments);
       if (this.wear === undefined && self.data && this.look === DRESS.clyde && this.skin) { if (ModelSkin.fits(self.data, this)) { try { self.wear(this); } catch (e) { this.wear = false; console.warn('CModel: not worn', e); } } else { this.wear = false; if (!self.told) { self.told = true; console.warn('CModel: this body is not the one the model was bound to; not worn'); } } }
-      if (this.wear) { this._wearJ = J; ModelSkin.hands(this, J, ent.scale || 1); }
+      if (this.wear) { this._wearJ = J; ModelSkin.hands(this, J, ent.scale || 1); this.wear.joints(J); }
       return r;
     };
     H.bodyFinish = function () { const p = this._bpend; fin.apply(this, arguments); if (p && this.wear) { try { this.wear.update(this.skin._ka ? this.skin._ka.s : 1); } catch (e) { console.warn('CModel: taken off', e); this.wear.show('ours'); this.wear.mesh.visible = false; this.wear = false; } } }; // (a fault takes the model off and leaves him as he was: the flag never stops the game)

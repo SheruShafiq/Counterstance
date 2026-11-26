@@ -4,7 +4,9 @@
 //   node dev/tools/model-proof.mjs worn=1 [gpu=1]                        no bind: the game's own ?cmodel=1, the baked file as a player gets it
 //     [body=dev/look-2026-11-25/clyde_m2.body tex=models/clyde_m2.jpg fit=dev/look-2026-11-25/clyde_m2.fit.json]
 //     [motions=tpose,turn,run,idle] [yaws=0,40,90,180] [times=0,0.17] [show=model|ours|ours+model] [out=dev/look-2026-11-25/proof]
-//     [film=run frames=45 fps=30 yaw=40]: that motion a frame at a time, ours beside the model, as an MP4 (needs ffmpeg)
+//     [film=run frames=45 fps=30 yaw=40 cols=ours,model]: that motion a frame at a time as an MP4 (needs ffmpeg), its columns ours (his
+//     own look), model, rigid (the model with its loose parts held still); the loose parts move by the film's clock
+//     [cloth=0]: ?ccloth=0, nothing loose
 import { open, ROOT } from '../headless.mjs';
 import path from 'path';
 import fs from 'fs';
@@ -12,7 +14,7 @@ import fs from 'fs';
 const A = Object.fromEntries(process.argv.slice(2).map((a) => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; }));
 const out = path.resolve(ROOT, A.out || 'dev/look-2026-11-25/proof'), worn = !!A.worn;
 const FIT = JSON.parse(fs.readFileSync(path.resolve(ROOT, A.fit || 'dev/look-2026-11-25/clyde_m2.fit.json'), 'utf8'));
-const H = await open({ path: `/?${A.gpu ? 'gpu=1' : 'gl=1'}&cmodel=1#viewer`, w: +(A.w || 800), h: +(A.h || 1200) }), page = H.page;
+const H = await open({ path: `/?${A.gpu ? 'gpu=1' : 'gl=1'}&cmodel=1${A.cloth === '0' ? '&ccloth=0' : ''}#viewer`, w: +(A.w || 800), h: +(A.h || 1200) }), page = H.page;
 // the rig stood as the model stands: the hands asked for far past their reach and the feet far under the floor, so the soft reach leaves
 // the arms and legs straight. (The viewer's standing pose never steps the Embodied layer, js/embodied.js: what is drawn is its joints
 // from before the viewer opened; stood aside, so the figure takes the pose asked for)
@@ -30,7 +32,9 @@ try {
     await page.evaluate(TPOSE); await page.waitForTimeout(1200);
     const res = await page.evaluate(async ({ body, tex, fit, bake }) => {
       const m = ModelSkin.parse(await (await fetch(body)).arrayBuffer()), f = Player.fig; HeroFigure.finishAll();
-      if (f.wear) { f.dress.remove(f.wear.mesh); f.wear.show('ours'); f.wear.dispose(); } const d = ModelSkin.bind(m, f, Player, fit); CModel.data = d; CModel.pic = tex; delete f.wear; // (what the page had loaded, if anything, put away: the new bind is worn the game's own way)
+      // (the picture's pixels: a zone may be told by its brightness, the white rope from the dark skirts)
+      const im = new Image(); im.src = tex; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); const pix = { w: cv.width, h: cv.height, data: cx.getImageData(0, 0, cv.width, cv.height).data };
+      if (f.wear) { f.dress.remove(f.wear.mesh); f.wear.show('ours'); f.wear.dispose(); } const d = ModelSkin.bind(m, f, Player, fit, { pix }); CModel.data = d; CModel.pic = tex; delete f.wear; // (what the page had loaded, if anything, put away: the new bind is worn the game's own way)
       let b64 = null; if (bake) { const u = ModelSkin.pack(d); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); b64 = btoa(s); }
       return { info: d.info, b64 };
     }, { body: '/' + (A.body || 'dev/look-2026-11-25/clyde_m2.body'), tex: '/' + (A.tex || 'models/clyde_m2.jpg'), fit: FIT, bake: !!A.bake });
@@ -46,14 +50,16 @@ try {
   if (A.film) {
     const fps = +(A.fps || 30), N = +(A.frames || 45), dir = out + '_film'; fs.mkdirSync(dir, { recursive: true });
     await motion(A.film); await page.evaluate((yaw) => { Viewer.view(0); Viewer.yaw = yaw * Math.PI / 180; Viewer.sync(); Viewer.frameTo('body', true); }, +(A.yaw || 40));
-    await page.waitForTimeout(1500); await page.evaluate(() => { Viewer.rate = 0; });
+    await page.waitForTimeout(1500); await page.evaluate(() => { Viewer.rate = 0; window.__clk = performance.now(); ModelWear.now = () => window.__clk; });
+    const cols = (A.cols || 'ours,model').split(','); if (A.eval) await page.evaluate(A.eval); // (eval=: a line run in the page before the film, to try a setting)
     const drawn = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     for (let i = 0; i < N; i++) {
-      await page.evaluate((dt) => { Viewer.rate = 1; Viewer.tick(dt); Viewer.rate = 0; }, 1 / fps);
-      for (const md of ['ours', 'model']) { await page.evaluate((md) => Player.fig.wear.show(md), md); await drawn(); await page.screenshot({ path: path.join(dir, `${md}_${String(i).padStart(3, '0')}.png`) }); }
+      await page.evaluate((dt) => { Viewer.rate = 1; Viewer.tick(dt); Viewer.rate = 0; window.__clk += dt * 1000; }, 1 / fps);
+      for (const md of cols.filter((c) => c !== 'rigid').concat(cols.filter((c) => c === 'rigid'))) { await page.evaluate((md) => { const w = Player.fig.wear; w.rigidOnly = md === 'rigid'; w.show(md === 'ours' ? 'ours' : 'model'); }, md); await drawn(); await page.screenshot({ path: path.join(dir, `${md}_${String(i).padStart(3, '0')}.png`) }); }
+      await page.evaluate(() => { Player.fig.wear.rigidOnly = false; });
     }
     const { execFileSync } = await import('child_process');
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, 'ours_%03d.png'), '-framerate', String(fps), '-i', path.join(dir, 'model_%03d.png'), '-filter_complex', '[0:v]crop=640:1080:80:60[a];[1:v]crop=640:1080:80:60[b];[a][b]hstack=inputs=2,loop=loop=2:size=' + N + ':start=0', '-pix_fmt', 'yuv420p', '-crf', '18', out + '_' + A.film + '.mp4']);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...cols.flatMap((c) => ['-framerate', String(fps), '-i', path.join(dir, c + '_%03d.png')]), '-filter_complex', cols.map((c, i) => `[${i}:v]crop=640:1080:80:60[c${i}]`).join(';') + ';' + cols.map((c, i) => `[c${i}]`).join('') + (cols.length > 1 ? `hstack=inputs=${cols.length},` : '') + 'loop=loop=2:size=' + N + ':start=0', '-pix_fmt', 'yuv420p', '-crf', '18', out + '_' + A.film + '.mp4']);
     console.log('wrote', out + '_' + A.film + '.mp4', N, 'frames');
   } else for (const mo of (A.motions || 'turn,run').split(',')) {
     if (mo === 'tpose') { await page.evaluate(TPOSE); await page.waitForTimeout(600); await shots('tpose'); continue; }
