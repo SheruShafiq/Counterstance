@@ -66,6 +66,7 @@ class RigWear {
     const J = {}, P = S.joints, v = (a) => new THREE.Vector3(...a);
     for (const k in P) J[k] = v(P[k]);
     J.neckA = J.neck; J.neck = new THREE.Vector3(0, J.hip.y + S.build.torso, J.hip.z); // (the game's neck point, 5 cm over the shoulders; neckA the skeleton's)
+    J.head = J.neck.clone().add(new THREE.Vector3(0, S.build.neck + S.build.headR, 0)); // (where the game puts the head, straight over the neck: from the skull's own place, a little forward, every frame tipped the head back 15°)
     for (const s of 'RL') J['ft' + s] = J['an' + s].clone().setY(0);
     J.F = new THREE.Vector3(0, 0, 1); J.Rt = new THREE.Vector3(-1, 0, 0); J.cF = J.F.clone(); J.cRt = J.Rt.clone(); J.torsoUp = _rU.clone(); J.faceF = J.F.clone();
     J.yaw = 0; return J;
@@ -258,13 +259,13 @@ class RigChain {
 }
 // how each kind hangs: gravity's share, the damping of its swing, how hard it is drawn back toward where the body carries it (a 60th of a
 // second's share), its reach from there at its tip (m)
-RigChain.KIND = { hair: { grav: 0.7, damp: 0.06, pull: 0.05, reach: 0.4 }, skirt: { grav: 0.3, damp: 0.1, pull: 0.16, reach: 0.25 } }; // (gravity a share only: the model's rest shape already hangs, the skirt flared; at 1 the panels fell straight and sank into the trousers)
+RigChain.KIND = { hair: { grav: 0.7, damp: 0.06, pull: 0.05, reach: 0.4 }, skirt: { grav: 0.3, damp: 0.2, pull: 0.25, reach: 0.14 } }; // (the skirt's reach short: its torn hems flung out behind in spikes) // (gravity a share only: the model's rest shape already hangs, the skirt flared; at 1 the panels fell straight and sank into the trousers)
 // a fist's bends (radians): the fingers' three joints, the thumb across the palm and then over the fingers
 RigWear.FIST = { finger: [1.35, 1.6, 1.0], thumb: [0.7, 0.6] };
 
 // ── ?crig=1: Clyde wears the rigged model ──
 const CRig = {
-  on: false, data: null, tex: null, base: 'models/clyde_b', v: 4, told: false,
+  on: false, data: null, tex: null, base: 'models/clyde_b', v: 7, told: false,
   init() {
     const q = /[?&]crig=([01])/.exec(location.search); let v = q && q[1];
     try { if (q) localStorage.setItem('cs3_crig', q[1]); else v = localStorage.getItem('cs3_crig'); } catch (e) { /* storage blocked: the link's own word */ }

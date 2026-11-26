@@ -11,7 +11,7 @@
 #   sole, top (z), shoulder: [x, y, z], elbow, wrist, neck: [y, z] (the base of the neck, front to back and height), head: [y, z] (the skull's
 #   middle), hip: [x, y, z] (a hip joint), knee, ankle, toe: [y, z] (the ball of the foot), chains: { name: { from: bone, pts: [[x, y, z], ...] } } }
 # fit.chains[name].zone (optional): [[min, max], ...] boxes (model units) of its parent's surface given to the chain; hold: [m, m] held to free from its root
-# fit.skirt (optional): { top, bottom (z: the belt, the lowest hem), n (chains round it, 8), thin (m: a shell thinner is cloth) }
+# fit.skirt (optional): { top, bottom (z: the belt, the lowest hem), n (chains round it, 8), seg (bones down each, 3), thin (m: a shell thinner is cloth) }
 # writes <out>.rig (the mesh, its skin, how much each vertex may glow) and <out>.rig.json (the skeleton, the joints at rest, the build the game's rig takes from them),
 # <out>.jpg (the base colour). The game's space: metres, y up, +z the front, x the figure's left, the sole at y = 0.
 import bpy, bmesh, sys, json, struct, math
@@ -129,6 +129,36 @@ if empty:
 bpy.context.view_layer.objects.active = ob
 bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
 
+# ── the cloth cut free: what is a thin shell between the belt and the hem (a ray in from it meets its own back within a few cm, or nothing:
+# open cloth) is told from the trousers (a tube with a leg in it), and wherever the two are one surface below the belt the surface is cut, so
+# a panel can follow its chains and the trousers their legs with nothing stretched between them (a generated model's panels are fused to
+# the trousers at their hems: weighted across, they tore into spikes; faded across, the legs carried half the drape and it shredded) ──
+import numpy as np
+from mathutils import kdtree
+from mathutils.bvhtree import BVHTree
+SK = FIT.get('skirt'); NCUT = 0
+if SK:
+    top = (SK['top'] - FIT['sole']) * k; bot = (SK['bottom'] - FIT['sole']) * k
+    nV0 = len(me.vertices); bvh = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get()); c0 = np.zeros(nV0)
+    KD0 = kdtree.KDTree(nV0)
+    for v in me.vertices: KD0.insert(v.co, v.index)
+    KD0.balance()
+    for v in me.vertices:
+        if not (bot - 0.05 < v.co.z < top): continue
+        hit = bvh.ray_cast(v.co - v.normal * 0.002, -v.normal, 0.5)
+        c0[v.index] = 1.0 if hit[0] is None or hit[3] < SK.get('thin', 0.035) else 0.0
+    cv0 = np.array([float(np.mean(c0[[i for _, i, _ in KD0.find_range(v.co, 0.025)]])) > 0.5 for v in me.vertices])  # (a vote within 2.5 cm: no speckle)
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    geo = [sum(cv0[v.index] for v in f.verts) >= 2 for f in bm.faces]; low = [f.calc_center_median().z < top - 0.1 for f in bm.faces]
+    cut_ = [e for e in bm.edges if len(e.link_faces) == 2 and geo[e.link_faces[0].index] != geo[e.link_faces[1].index] and low[e.link_faces[0].index] and low[e.link_faces[1].index]]
+    NCUT = len(cut_); bmesh.ops.split_edges(bm, edges=cut_)
+    lay = bm.verts.layers.float.new('cloth')
+    for f in bm.faces:
+        if geo[f.index]:
+            for v in f.verts: v[lay] = 1.0
+    bm.to_mesh(me); bm.free(); me.update()
+    print('cloth cut free along', NCUT, 'edges; vertices now', len(me.vertices))
+
 # ── the picture, read: the base colour's brightness where each corner of the surface takes it ──
 import numpy as np
 from mathutils import kdtree
@@ -182,20 +212,13 @@ for sd in (1, -1):
     EYES.append({'c': [round(x, 4) for x in (m.x, m.z, -m.y)], 'r': [round(xs[int(len(q) * 0.9)], 4), round(zs[int(len(q) * 0.9)], 4)]})
 print('eyes', EYES)
 
-# ── the cloth that hangs (a skirt's panels, its drapes): what is a thin shell between the belt and the hem (a ray in from it meets its own
-# back within a few cm, or nothing: open cloth), told from the trousers (a tube with a leg in it). On a ring of chains from the belt, the
-# way a game's skirt is rigged, weighted onto that cloth alone, so the trousers keep to the legs ──
-CL = np.zeros(nV); SK = FIT.get('skirt'); RINGS = []
+# ── the cloth that hangs (cut free above): on a ring of chains from the belt, the way a game's skirt is rigged, weighted onto that cloth
+# alone, so the trousers keep to the legs ──
+CL = np.zeros(nV); RINGS = []
 if SK:
-    top = (SK['top'] - FIT['sole']) * k; bot = (SK['bottom'] - FIT['sole']) * k; NC = SK.get('n', 8)
-    bvh = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
-    for v in me.vertices:
-        if not (bot - 0.05 < v.co.z < top): continue
-        hit = bvh.ray_cast(v.co - v.normal * 0.002, -v.normal, 0.5)
-        CL[v.index] = 1.0 if hit[0] is None or hit[3] < SK.get('thin', 0.035) else 0.0
-    # (smoothed through space: a vote of the neighbours within 2.5 cm, so no speckle)
-    sm = np.array([float(np.mean(CL[[i for _, i, _ in KD.find_range(v.co, 0.025)]])) for v in me.vertices]); CL = (sm > 0.5).astype(float) * np.clip((sm - 0.5) * 4, 0, 1)  # (cloth is the chains' wholly: a share left on the legs carried the panels up into a lifted thigh)
-    # and faded in from the belt: what is just under it is held by the hips
+    NC = SK.get('n', 8); NS = SK.get('seg', 3)
+    CL = np.array([me.attributes['cloth'].data[i].value for i in range(nV)]) if 'cloth' in me.attributes else np.zeros(nV)
+    # faded in from the belt: what is just under it is held by the hips
     for v in me.vertices: CL[v.index] *= min(1, max(0, (top - v.co.z) / 0.1))
     print('cloth: vertices', int((CL > 0.5).sum()))
     # the ring: a chain every 360/NC degrees (0 the front), from the belt to the hem where the cloth hangs, a little inside it
@@ -205,14 +228,14 @@ if SK:
         q = [v.co for v in cv if math.cos(math.atan2(v.co.x, -v.co.y) - th_) > math.cos(math.pi / NC)]
         if len(q) < 10: continue
         zlo = min(c.z for c in q); seg = []
-        for f in (0, 1 / 3, 2 / 3, 1):
+        for f in [j / NS for j in range(NS + 1)]:
             z = top + (zlo - top) * f; band = [c for c in q if abs(c.z - z) < 0.04] or q; r = sum(math.hypot(c.x, c.y) for c in band) / len(band) - 0.012
             seg.append(Vector((dx * r, dy * r, z)))
         RINGS.append((i, seg))
     bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); E = arm.edit_bones
     for i, seg in RINGS:
         par = E['Hips']
-        for j in range(3): b = E.new('Skirt%d_%d' % (i, j + 1)); b.head = seg[j]; b.tail = seg[j + 1]; b.parent = par; b.use_connect = j > 0; b.align_roll(Vector((0, -1, 0))); par = b
+        for j in range(NS): b = E.new('Skirt%d_%d' % (i, j + 1)); b.head = seg[j]; b.tail = seg[j + 1]; b.parent = par; b.use_connect = j > 0; b.align_roll(Vector((0, -1, 0))); par = b
     bpy.ops.object.mode_set(mode='OBJECT'); bpy.context.view_layer.objects.active = ob
     # weights: by angle the two nearest chains, by height the two nearest bones of each; the heat's weights under them by what is left
     ring = dict(RINGS)
@@ -220,8 +243,8 @@ if SK:
         w = CL[v.index]; a = math.atan2(v.co.x, -v.co.y) % (2 * math.pi); u = a / (2 * math.pi) * NC; i0 = int(u) % NC; i1 = (i0 + 1) % NC; fa = u - int(u); ws = {}
         for ci, cw in ((i0, 1 - fa), (i1, fa)):
             if ci not in ring: continue
-            seg = ring[ci]; t = min(2.999, max(0, (seg[0].z - v.co.z) / max(1e-4, seg[0].z - seg[3].z) * 3)); j0 = int(t); tf = t - j0
-            for j, bw in ((j0, 1 - tf), (min(2, j0 + 1), tf)): nm = 'Skirt%d_%d' % (ci, j + 1); ws[nm] = ws.get(nm, 0) + cw * bw
+            seg = ring[ci]; t = min(NS - 0.001, max(0, (seg[0].z - v.co.z) / max(1e-4, seg[0].z - seg[NS].z) * NS)); j0 = int(t); tf = t - j0
+            for j, bw in ((j0, 1 - tf), (min(NS - 1, j0 + 1), tf)): nm = 'Skirt%d_%d' % (ci, j + 1); ws[nm] = ws.get(nm, 0) + cw * bw
         tot = sum(ws.values())
         if tot <= 0: continue
         for g in v.groups: g.weight *= (1 - w)
@@ -290,7 +313,7 @@ for sd, S in ((1, 'L'), (-1, 'R')):
     J['sh' + S] = G3(mir(sh, sd)); J['el' + S] = G3(mir(el, sd)); J['ha' + S] = G3(mir(wr, sd)); J['hp' + S] = G3(mir(hp, sd)); J['kn' + S] = G3(mir(kn, sd)); J['an' + S] = G3(mir(an, sd))
 skel['joints'] = J
 skel['eyes'] = EYES
-skel['chains'] = [{'name': 'Tail', 'bones': [b.name for b in bones if b.name.startswith('Tail')], 'kind': 'hair'}] + [{'name': 'Skirt%d' % i, 'bones': ['Skirt%d_%d' % (i, j) for j in (1, 2, 3)], 'kind': 'skirt', 'ring': i} for i, _ in RINGS]
+skel['chains'] = [{'name': 'Tail', 'bones': [b.name for b in bones if b.name.startswith('Tail')], 'kind': 'hair'}] + [{'name': 'Skirt%d' % i, 'bones': ['Skirt%d_%d' % (i, j) for j in range(1, NS + 1)], 'kind': 'skirt', 'ring': i} for i, _ in RINGS]
 # the build the game's rig takes (js/rig.js BUILD): its lengths, so its joints land where the skeleton's are
 ua = (el - sh).length; fa = (wr - el).length; th = (kn - hp).length; shn = (an - kn).length; anH = an.z
 gN = Vector((0, HIP.y, sh.z + 0.05))  # (the game's neck point: its shoulders hang 5 cm under it, js/rig.js)

@@ -47,11 +47,11 @@ const MOVES_CLYDE = MOVES;
 // no leaps; upright, the lean small; every footfall lands harder in the gun, the chest and the head (HEAVY)
 const MOVES_TANK = { ...MOVES,
   walk: { A: 0.56, hy: -0.06, vault: 0.02, lift: 0.08, lean: 0.02, push: 0.32, off: -0.05 },
-  run: { A: 0.64, rate: 7.1, hy: -0.1, dip: 0.12, fly: 0.008, lift: 0.28, lean: 0.08, push: 0.55, off: -0.1 },
+  run: { A: 0.64, rate: 7.1, hy: -0.045, dip: 0.075, fly: 0.008, lift: 0.28, lean: 0.1, push: 0.55, off: -0.1 }, // (tall over his legs: sunk 10 cm with a 12 cm dip he ran in a crouch, sneaking)
   RATE_MAX: 8.4, LEAP_V: 1e9, LEAP_FULL: 2e9, HEAVY: 2.2,
   // (the user, 2026-11-26, on the rigged model: "his movements do not convey the tank monster feeling at all": his weight goes from foot to
   // foot, the hips over the planted one (SWAY m), the shoulders rolled over it (ROLL rad) and swung against the hips (COUNTER))
-  SWAY: 0.055, ROLL: 0.09, COUNTER: 0.6 };
+  SWAY: 0.055, ROLL: 0.09, COUNTER: 0.6, FOOT_X: 0.19 }; // (FOOT_X: a wide track, each foot under its own hip and out: on 11 cm his feet fell on one line, the knees together)
 const VEE_MOVES = {
   WALK_V: 1.8, RUN_V: 7.2,
   walk: { A: 0.33, hy: -0.025, vault: 0.025, lift: 0.09, lean: 0.04, push: 0.4, off: -0.06 },
@@ -261,9 +261,12 @@ const Moves = {
     // (by his own arm and shoulders, so they hang the same on any body: the rigged Clyde's 2.18 m reaches further than the hands the
     // numbers once put at his belt, his elbows bent out)
     if (this.tank(e) && !air) { const b = e.build || {}, La = (b.ua + b.fa) || 0.57, sw0 = b.sw || 0.22, kk = La / 0.57;
-      this.grip(o, sw0 + 0.07 + 0.02 * rn, -(0.05 + 0.86 * La) + (0.1 * rn + 0.02 * rn * sw) * kk, (0.08 + 0.06 * rn - 0.05 * rn * sw) * kk, 4, -24 - 6 * rn);
-      // (the free arm low and long, swinging wide against the legs: raised to the hip at a run, its elbow bent out, it read as a hand on the hip)
-      this.free(o, -(sw0 + 0.1) - 0.02 * rn, -(0.05 + 0.92 * La) + (0.04 * rn + 0.07 * rn * Math.abs(sw)) * kk, (0.04 + 0.26 * rn * sw) * kk); return; }
+      // (both arms all but straight, swinging against the legs and each other, each hand where a near-straight arm reaches: a hand put at a
+      // height of its own bent the arm, its elbow out to the side the game aims elbows for a gun, a chicken's wing)
+      const reach = (dx, dz, k) => -(0.05 + Math.sqrt(Math.max(0.01, (k * La) ** 2 - dx * dx - dz * dz)));
+      const gz = (0.06 - 0.14 * rn * sw) * kk, fz = (0.03 + 0.3 * rn * sw) * kk;
+      this.grip(o, sw0 + 0.07, reach(0.07, gz, 0.92), gz, 4, -24 - 6 * rn);
+      this.free(o, -(sw0 + 0.1), reach(0.1, fz, 0.96), fz); return; }
     this.grip(o, 0.09 + 0.02 * rn, -0.2 - 0.03 * rn + lift + 0.012 * rn * sw, 0.2 + 0.015 * rn * sw, -14 + 3 * rn * sw, -38 - 10 * rn + (air ? 20 * c.fall + 8 : 0)); this.onGun(o);
   },
   // the arms' weight: the hands chase where the carry puts them through springs, and every footfall or landing dips them
