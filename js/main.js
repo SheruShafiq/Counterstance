@@ -21,12 +21,14 @@
   // shader burn, every place, hero and enemy drawn once (js/gfx.js, unless Settings → Prepare shaders at launch is off); the GPUs' queues
   // drained. Then the title's opening, with nothing left to compile under it.
   if (bot) { Menu.setReady(); return; }
-  const gpu = !!window.CS_GPU, burn = Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
+  const gpu = !!window.CS_GPU, burn = !FallDiag.off('burn') && Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
   const fontP = Loading.part('fonts', 0.3), fallP = gpu ? Loading.part('fall', 4) : null, burnP = burn ? Loading.part('burn', 4) : null;
   const until = (ok, cap) => new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 50)); w(); });
   const rehearse = async () => {
     await until(() => window.WGPU && WGPU.ready, 30000);
-    if (window.WGPU && WGPU.ready && WGPU.Fall && WGPU.Fall.rehearse && typeof Descent !== 'undefined' && Descent.on && Descent.on()) await WGPU.Fall.rehearse(fallP).catch((e) => console.error('rehearsal', e));
+    const r0 = performance.now(), off = FallDiag.off('rehearse'); // (?off=rehearse: the fall not rehearsed at load, js/falldiag.js)
+    if (!off && window.WGPU && WGPU.ready && WGPU.Fall && WGPU.Fall.rehearse && typeof Descent !== 'undefined' && Descent.on && Descent.on()) await WGPU.Fall.rehearse(fallP).catch((e) => console.error('rehearsal', e));
+    FallDiag.reh(performance.now() - r0, off ? 'off' : performance.now() - r0 > 89000 ? 'cap' : 'done');
     fallP(1);
   };
   // (WebGL: New Game's dive built and compiled here too, js/descent.js prepare, rather than while the menu sits)
@@ -34,13 +36,13 @@
   const prepareDive = async () => { try { Descent.prepare(); } catch (e) { console.error('dive prepare', e); } await until(() => !Descent.warming, 20000); dive(1); };
   (async () => {
     try {
-      await Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]); fontP(1);
+      await Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]); fontP(1); FallDiag.mark('fonts');
       if (fallP) await rehearse();
-      await until(() => Title.warmed(), 20000); // (the title's maps and pipelines: they report their own part)
-      if (burnP) { await Gfx.burn({ fast: true, progress: burnP }).catch((e) => console.error('shader burn', e)); burnP(1); }
+      FallDiag.mark('fall'); await until(() => Title.warmed(), 20000); FallDiag.mark('title'); // (the title's maps and pipelines: they report their own part)
+      if (burnP) { await Gfx.burn({ fast: true, progress: burnP }).catch((e) => console.error('shader burn', e)); burnP(1); } FallDiag.mark('burn');
       if (dive) await prepareDive();
       await Promise.race([Title.settle().catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
     } catch (e) { console.error('loading', e); }
-    Menu.setReady();
+    FallDiag.mark('ready'); Menu.setReady();
   })();
 })();

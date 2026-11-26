@@ -164,7 +164,7 @@ export function terrain(TSL) {
 export const STRIP = { u0: -400, u1: 6800, du: 100, Z: 150000, fade: [100000, 150000] }; // (across the shore from its top edge, metres; along it, either way)
 export function ground(group, U, GR) {
   const THREE = window.THREE, TSL = window.TSL, { vec2, vec3, float, Fn, fwidth, positionGeometry, varying, normalize, dot, max, min, mix, smoothstep, clamp, length, pow, exp, reflect, abs, atan, fract, sin, screenCoordinate, interleavedGradientNoise, If, Discard } = TSL;
-  const FAR = /[?&]fall=2/.test(location.search) ? 1.0e6 : 400000; // (?fall=2 starts at 100 km: the ground out to its horizon, 1,000 km)
+  const FAR = /[?&]fall=2/.test(location.search) && !/[?&]off=[\w,]*far/.test(location.search) ? 1.0e6 : 400000; // (?fall=2 starts at 100 km: the ground out to its horizon, 1,000 km)
   const rings = 290, segs = 340, pos = [0, 0, 0], idx = [];
   for (let i = 0; i < rings; i++) { const r = 3 * Math.pow(FAR / 3, i / (rings - 1)); for (let j = 0; j < segs; j++) { const a = (j / segs) * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
   for (let j = 0; j < segs; j++) idx.push(0, 1 + ((j + 1) % segs), 1 + j);

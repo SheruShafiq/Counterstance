@@ -140,7 +140,7 @@ export const WGPU = {
     // which the game's dev harness stops (dev/harness.js); the game draws each frame itself, so a frame it draws is always a new one
     const nf = R.renderer._nodes && R.renderer._nodes.nodeFrame; if (nf && nf.frameId === this.lastFrameId) { nf.update(); R.renderer.info.frame = nf.frameId; } if (nf) this.lastFrameId = nf.frameId;
     Light.frame(R, this);
-    this.glow.strength.value = R.bloom.enabled ? R.bloom.strength : 0;
+    this.glow.strength.value = R.bloom.enabled && !(typeof FallDiag !== 'undefined' && FallDiag.off('bloom')) ? R.bloom.strength : 0; // (?off=bloom: js/falldiag.js)
     Effects.frame(R); Screen.frame(R, this); CrowdGPU.frame(R); // (a place's crowd, danced on the GPU: js/webgpu/crowd.js)
     // the bodies cast their own shadows, in the Sun's and the lamps' (2026-11-23, the user: "Shadow under Vee doesnt seem realtime, I always
     // have a generic circle under me": nothing cast one but the old round blob). Looked for about once a second, so a body made since is in

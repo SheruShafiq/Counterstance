@@ -1,14 +1,14 @@
 // Dev-only: New Game as a player starts it, from the title's menu, in real time: every frame's interval through the title's dive, the
 // hand-over and the fall's first seconds, with how much of each frame was the game's CPU work, so a lag can be told from a stall.
-//   node dev/newgame-frames.mjs [width] [height] [--mine=path,path]   (other sessions' uncommitted files served as main has them)
+//   node dev/newgame-frames.mjs [width] [height] [--mine=path,path] [--q=fall=2]   (other sessions' uncommitted files served as main has them)
 import { execFileSync } from 'child_process';
 import { open, ROOT } from './headless.mjs';
 
 const args = process.argv.slice(2), mine = new Set(((args.find((a) => a.startsWith('--mine=')) || '').slice(7)).split(',').filter(Boolean)), pos = args.filter((a) => !a.startsWith('--'));
-const W = +(pos[0] || 1280), Hh = +(pos[1] || 720), PROFILE = args.includes('--profile');
+const W = +(pos[0] || 1280), Hh = +(pos[1] || 720), PROFILE = args.includes('--profile'), Q = ((args.find((a) => a.startsWith('--q=')) || '').slice(4)); // (--q=fall=2: the page's switches)
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 1 << 28 }).toString();
 const HEAD = {}; for (const f of git('diff', '--name-only', '--', 'js', 'index.html').split('\n').filter(Boolean)) if (!mine.has(f)) HEAD[f] = git('show', 'HEAD:' + f);
-const H = await open({ path: '/', w: W, h: Hh, gpu: true });
+const H = await open({ path: '/' + (Q ? '?' + Q : ''), w: W, h: Hh, gpu: true });
 try {
   await H.page.route('**/*', (r) => { const k = new URL(r.request().url()).pathname.replace(/^\//, ''); if (HEAD[k] != null) return r.fulfill({ status: 200, contentType: k.endsWith('.html') ? 'text/html' : 'text/javascript', body: HEAD[k] }); return r.continue(); });
   await H.page.addInitScript(() => { window.__descent = true; });
@@ -39,4 +39,5 @@ try {
   console.log(`New Game at ${W}x${Hh}, per phase: frames, average interval ms, average game work ms, worst ms, frames over 33 ms`);
   const slow = r.slow; delete r.slow; for (const [p, b] of Object.entries(r)) console.log('  ' + p.padEnd(14), JSON.stringify(b));
   console.log('  frames over 33 ms (seconds after the press):', slow);
+  console.log('  its one line (js/falldiag.js, F8):', await H.page.evaluate(() => typeof FallDiag !== 'undefined' ? FallDiag.line() : 'none'));
 } finally { await H.close(); }

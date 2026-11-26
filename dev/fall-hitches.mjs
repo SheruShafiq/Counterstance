@@ -5,7 +5,8 @@
 // a Mac (the user's, 2026-11-23: a 5 s freeze at the fall's start that never showed here), so none should be made once the fall runs.
 import { open } from './headless.mjs';
 
-const H = await open({ path: '/?gpu=1', w: 960, h: 540, gpu: true });
+const Q = ((process.argv.find((a) => a.startsWith('--q=')) || '').slice(4)); // (--q=fall=2: the page's switches)
+const H = await open({ path: '/?gpu=1' + (Q ? '&' + Q : ''), w: 960, h: 540, gpu: true });
 let bad = 0; const ok = (c, what) => { console.log((c ? 'PASS ' : 'FAIL ') + what); if (!c) bad++; };
 try {
   await H.page.evaluate(async () => { await import('/dev/drive.js'); await new Promise((r) => { const t0 = performance.now(), t = () => (window.WGPU && WGPU.ready && typeof CastFigure !== 'undefined' && typeof Prologue !== 'undefined' && Input.binds || performance.now() - t0 > 30000 ? r() : __realTimeout(t, 50)); t(); }); });
@@ -18,7 +19,7 @@ try {
         made.push({ phase, t: M ? +M.t.toFixed(2) : 0, ms: +(performance.now() - t0).toFixed(1), what: ro ? [ro.object.name || ro.object.type, ro.material.name || ro.material.type, ro.renderTarget ? (ro.renderTarget.name || 'target ' + ro.renderTarget.width + 'x' + ro.renderTarget.height) : 'screen', ro.object.layers.mask, ro.object.parent && (ro.object.parent.name || ro.object.parent.type)].join(' | ') : k + ' ' + (d.label || '') }); return res; }; } }
     const step = async () => { const t0 = performance.now(); window.__t += 1000 / 60; Game.frame(window.__t); window.__fireTimers(); if (dev) await dev.queue.onSubmittedWorkDone(); return performance.now() - t0; };
     const t0 = performance.now(); Prologue.start(); out.push(['start()', Math.round(performance.now() - t0), 'build']);
-    const wall0 = performance.now(); for (let i = 0; i < 60 * 40 && performance.now() - wall0 < 240000; i++) { // (four minutes of wall clock at most)
+    const wall0 = performance.now(); for (let i = 0; i < 60 * 80 && performance.now() - wall0 < 300000; i++) { // (four minutes of wall clock at most)
       const ms = await step(), M = Prologue.M, id = M && M.def.id, D = M && M.f.dv, ph = !M ? 'none' : id !== 'windows' ? id : D && D.warm ? 'hold' : D && !D.ended ? 'fall' : 'street';
       if (ph !== phase) { out.push(['→ ' + ph, M ? Math.round(M.t * 100) / 100 : 0, '']); phase = ph; } // (the phase is the one the next frame's pipelines are counted in)
       frames.push([ph, ms]); if (ms > 50) out.push([ph, M ? +M.t.toFixed(2) : 0, Math.round(ms)]);
