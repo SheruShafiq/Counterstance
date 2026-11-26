@@ -165,7 +165,7 @@ export const Fall = {
   // frame (x east, z south, y above the town's datum; the plain 2.5 km below it). The Sun is low in the south-west: the route heads west
   // to west-south-west from the plain to the dome, so it stays low on the frame's left until the glass
   route2(M, groundAt, look, lookY, sp, base, sFov) {
-    const D = this.DIVE, G = REGION.gate, m = (sx, sz) => this.toMap(sx, sz), st = (sx, y, sz) => { const [x, z] = m(sx, sz); return [x, y, z]; }, L = st(-0.5, 6.0, -3);
+    const D = this.DIVE, G = REGION.gate, m = (sx, sz) => this.toMap(sx, sz), st = (sx, y, sz) => { const [x, z] = m(sx, sz); return [x, y, z]; }, L = st(-3.6, 6.2, -12.8);
     // (the law, 2026-11-26: the height falls by one steady ratio, ~0.27/s from orbit to the glass and ~0.15/s under it, and the distance
     // still to fly is kept a steady multiple of the height (4.6x outside, 10.6x inside), so the ground streams past at one rate. The
     // heights are above the ground under the camera; h(t) = 2.7e6 e^(-0.273 t) outside)
@@ -176,18 +176,18 @@ export const Fall = {
     const keys = [
       P(14, 234000, -135000, [-142000, -41000, 1000], 40), // (2 begins: in the haze at the limb, toward the Sun's side; the title's globe gives way here)
       P(17, 104000, -60000, [-60000, -20000, 0], 42),
-      P(19.5, 54000, -25000, [5000, -2000, -30000], 50), // (2: across the ice at dawn, the shore's mountains and their shadows ahead, the haze edge-on toward the Sun low on the left)
-      P(21.2, 41000, -14000, [G.x, G.cy, G.z], 54),
-      P(22.6, 34000, -7000, [G.x, G.cy, G.z], 56), // (3: the gate, between us and the Sun; held, then through its ring)
+      P(19.5, 54000, -25000, [5000, -2000, -48000], 50), // (2: across the ice at dawn, the shore's mountains and their shadows ahead, the haze edge-on toward the Sun low on the left)
+      P(21.2, 41000, -14000, [G.x, G.cy + 4000, G.z], 56),
+      P(22.6, 36000, -6000, [G.x, G.cy + G.r, G.z], 56), // (3: the gate, between us and the Sun; held, then through its ring)
       P(24.2, 17000, -3500, [6000, 0, -1800], 52),
-      P(27, 8000, -2900, [0, 300, -60], 46),
-      P(29.4, 3800, -1400, [0, 250, -100], 44), // (4: the spark become a dome; the port's pads, the lock, the chapel's antennas)
+      P(27, 8500, -2700, [-12000, -1500, 3500], 48),
+      P(29.4, 4700, -1300, [-14600, -1200, 4000], 46), // (4: the spark become a dome; the port's pads, the lock, the chapel's antennas)
       P(32, 1900, -760, [300, 120, -500], 50),
       P(34, 1150, -640, [-200, 60, -620], 56), // (5: through the glass, the Heart off to the left)
-      P(39, 450, -420, [-400, 40, -470], 60), // (6: a living town, down one avenue past the Heart, then one bank onto Pod Row's line)
-      P(44.5, ...m(0, 610), [-760, 12, -760], 58),
+      P(39, 450, -420, [-150, -20, -430], 60), // (6: a living town, down one avenue past the Heart, then one bank onto Pod Row's line)
+      P(44.5, ...m(0, 610), [-620, -15, -620], 58),
       { ...P(50, ...m(0, 200)), look: L, fov: 54 }, // (7: Pod Row, slowing onto the two homes)
-      { ...P(55, ...m(0, 72)), look: L, fov: base + sFov },
+      { ...P(55, ...m(-6, 60)), look: L, fov: base + sFov },
       { t: 60, p: st(sp[0], sp[1], sp[2]), look: [look[0], lookY, look[1]], fov: base + sFov },
     ].map((k) => ({ ...k, t: k.t - D }));
     return KeyPath({ keys, ground: gr, smooth: 0.6 });

@@ -740,17 +740,17 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   if (D.f2 && FP) { // (?fall=2, js/webgpu/fall.js: landing 1, Pluto backlit: the camera swings round onto the night side near the town, the
     // sunward limb and its haze ahead of it, the Sun a point behind it; holds there falling slowly; then plunges into the limb's haze on the
     // fall's own path and rate, where the fall takes over)
-    const t = D.t, sl = (x, y, k) => x.clone().lerp(y, k).normalize(), P1 = town.clone().addScaledVector(SUNDIR, -0.9).normalize();
-    const dir = sl(sl(D.dir, P1, sm(0, 5.5, t)), FP.dir, sm(7.5, 13.2, t)), la0 = Math.log(D.a0), laE = Math.log(FP.a), r = D.lnRate || 0;
+    const t = D.t, sl = (x, y, k) => x.clone().lerp(y, k).normalize(), P1 = D.dir.clone().lerp(SUNDIR.clone().negate(), 0.42).normalize(); // (toward the Sun's line until the lit limb is a thin crescent, its haze over it, the Sun just behind: on the line itself the globe has no ring to show and the frame went black)
+    const dir = sl(sl(D.dir, P1, sm(0, 6, t)), FP.dir, sm(8, 13.2, t)), la0 = Math.log(D.a0), laE = Math.log(FP.a), r = D.lnRate || 0;
     const H = (x0, x1, y0, y1, m0, m1, x) => { const h = x1 - x0, s = Math.min(1, Math.max(0, (x - x0) / h)), s2 = s * s, s3 = s2 * s; return (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h * m1; };
     const la = D.fired ? laE : H(0, D.T, la0, laE, 0, Math.max(-3, r), t); // (one steady ratio from the menu to the haze, eased from rest: the fall goes on at the same rate)
     cam2.position.copy(dir).multiplyScalar(1 + Math.exp(la)); cam2.up.copy(D.up).lerp(FP.dir, sm(0.1, 0.9, u)).normalize();
-    const back = SUNDIR.clone().sub(cam2.position).normalize(); cam2.lookAt(cam2.position.clone().add(sl(sl(D.F, back, sm(0.3, 4.5, t)), FP.look, sm(8.5, 13.5, t)))); sky2.position.copy(cam2.position);
+    const back = cam2.position.clone().negate().normalize(); cam2.lookAt(cam2.position.clone().add(sl(sl(D.F, back, sm(0.3, 4.5, t)), FP.look, sm(6.5, 11.5, t)))); sky2.position.copy(cam2.position);
     const f1 = D.fov + (44 - D.fov) * sm(0.5, 4, t); cam2.fov = f1 + (FP.fov - f1) * sm(9, D.T, t); cam2.updateProjectionMatrix();
   } else {
   cam2.position.copy(D.dir).applyQuaternion(q).multiplyScalar(1 + a); cam2.up.copy(D.up).lerp(FP ? FP.dir : town, sm(0.1, 0.9, u)).normalize();
   cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(FP ? FP.look : L1, sm(0.05, 0.9, u)).normalize())); sky2.position.copy(cam2.position);
-  cam2.fov = D.fov + ((FP ? FP.fov : 30) - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); } townMat.uniforms.fade.value = 1; rp.scene = scene2; rp.camera = cam2;
+  cam2.fov = D.fov + ((FP ? FP.fov : 30) - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); } townMat.uniforms.fade.value = D.f2 ? 0 : 1; rp.scene = scene2; /* (?fall=2: no town's lights from space: the town is the spark at landing 4) */ rp.camera = cam2;
   // (the eye adapting as the camera comes down into the town's morning: the title's globe at dawn, lit at 8°, is a quarter as bright as
   // the fall's ground at the same place, exposed for that light; the dissolve read as a cut from dark to bright, 2026-11-26)
   if (D.fp) { const ev = 1 + (EXPO_DIVE - 1) * sm(0.45, 1, u); root.host.style.filter = ev > 1.01 ? `brightness(${ev.toFixed(3)})` : ''; }
