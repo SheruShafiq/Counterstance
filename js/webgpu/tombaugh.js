@@ -38,7 +38,7 @@ export const Tombaugh = {
       const glint = pow(max(dot(reflect(V.negate(), Nf), U.sunW), 0), 6000).mul(WHITE * 22), fres = pow(float(1).sub(abs(dot(Nf, V))), 5).mul(0.08);
       const rd = length(positionWorld.xz.sub(U.ring.xy)), flash = exp(rd.sub(U.ring.z).div(10).pow(2).negate()).mul(U.ring.w);
       // (?fall=2: the town's light through the glass, a warm bubble on the cold ice: brightest toward the foot, where the panes are seen at a slant)
-      const inner = F2 ? vec3(1, 0.66, 0.36).mul(pow(float(1).sub(abs(dot(Nf, V))), 1.5).mul(0.85).add(0.15)).mul(smoothstep(T.crown, 0, positionLocal.y).mul(0.7).add(0.3)).mul(WHITE * 0.05) : vec3(0);
+      const inner = F2 ? vec3(1, 0.62, 0.3).mul(pow(float(1).sub(abs(dot(Nf, V))), 1.5).mul(0.8).add(0.35)).mul(smoothstep(T.crown, 0, positionLocal.y).mul(0.6).add(0.4)).mul(WHITE * 0.16) : vec3(0);
       return vec3(1, 0.98, 0.95).mul(glint).add(vec3(0.5, 0.62, 0.9).mul(fres)).add(vec3(0.85, 0.92, 1).mul(flash.mul(WHITE * 3))).add(inner);
     })();
     const glass = new THREE.Mesh(geo, m); glass.renderOrder = 20; glass.frustumCulled = false; put(glass, 0, 0, 0);

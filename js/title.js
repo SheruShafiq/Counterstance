@@ -275,6 +275,12 @@ const plutoMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE
 // the haze: thin, blue, and brightest where the Sun shines through it from behind, as New Horizons saw it leaving (July 2015)
 const haze = new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), TG.rim([0.42, 0.62, 1.0], 4.5, -0.35, 0.5, 0.08, 0.75));
 scene2.add(haze); haze.scale.setScalar(1);
+// ?fall=2 (minute one, round two): from the press the globe wears NASA's map (New Horizons' global colour mosaic, PIA11707, public
+// domain; img/pluto-map.jpg, its unmapped south filled, turned to this map's longitudes) and its haze is the limb's glow, not a shell
+// over the disc (js/webgpu/title.js limb): blue, layered, brightest on the Sun's side, the whole ring when Pluto covers the Sun
+const F2Q = /[?&]fall=2/.test(location.search), plutoReal = F2Q ? new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2, height: 1 })) : null;
+if (plutoReal) { plutoReal.colorSpace = THREE.SRGBColorSpace; plutoReal.anisotropy = 8; const im = new Image(); im.onload = () => { const c = plutoReal.image; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); plutoReal.needsUpdate = true; initTex(plutoReal); }; im.src = 'img/pluto-map.jpg'; }
+const limbM = F2Q ? TG.limb() : null, limb = F2Q ? new THREE.Mesh(new THREE.SphereGeometry(1.08, 96, 64), limbM) : null; if (limb) { limb.frustumCulled = false; limbM.uniforms.k.value = 0; scene2.add(limb); }
 const charon = new THREE.Mesh(new THREE.SphereGeometry(606 / 1188, 48, 32), new THREE.MeshStandardMaterial({ color: 0x6c6a6a, roughness: 1 })); charon.position.set(-19591 / 1188, 0, 0); plutoMesh.add(charon); // over the sub-Charon point, opposite Sputnik
 const sun2 = new THREE.DirectionalLight(0xfff0e0, 2.4); scene2.add(sun2); scene2.add(new THREE.AmbientLight(0xffffff, 0.01));
 const sunStar = new THREE.Group(); sunStar.add(sprite(0xffc890, 0.05, 0.9), sprite(0xff9a50, 0.22, 0.12)); scene2.add(sunStar);
@@ -703,7 +709,13 @@ function frame(now) {
 // 2.1 s from the menu to a few hundred km, the zoom doing most of the work
 // (no score of its own: 2026-10-13, "don't bother with your own track transitioning into mine, remove your track period"; since 2026-11-04 the title's own voice carries it, its jump and its flight, no new track: js/introsound.js, FB-1211)
 let dive = null, diveEnd = -1e9; const EXPO_DIVE = 2.5; // (the dive's exposure at its end, against the title's: below)
-function startDive(done) { const F = new V3(); cam2.getWorldDirection(F);
+// (?fall=2: the dive's look on, from the press: the real map, the limb's haze, the Sun a hard white point; off when the title is back)
+const SUNC = sunStar.children.map((s) => [s.material.color.getHex(), s.material.opacity, s.scale.x]);
+function diveLook(on) {
+  if (!F2Q) return; plutoMesh.material.map = on && plutoReal.image.width > 2 ? plutoReal : plutoTex; plutoMesh.material.color.setHex(on ? 0xa8a8a8 : 0x8c8c8c); haze.visible = !on; limbM.uniforms.k.value = on ? 1 : 0;
+  sunStar.children.forEach((s, i) => { const [c, o, sc] = SUNC[i]; s.material.color.setHex(on ? 0xffffff : c); s.material.opacity = on ? (i ? 0 : 1) : o; s.scale.setScalar(on && !i ? sc * 0.45 : sc); });
+}
+function startDive(done) { const F = new V3(); cam2.getWorldDirection(F); diveLook(true);
   dive = { t: 0, T: (window.WGPU && WGPU.Fall && WGPU.Fall.DIVE) || 3, f2: !!(window.WGPU && WGPU.Fall && WGPU.Fall.F2), done, dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov, ui: {} };
   // (the fall's first frame, when the page has it ready, js/webgpu/fall.js startPose: the dive ends exactly there, so the dissolve into the
   // fall changes only the look, never the view; and the game starts at the press, its last compiling done under these 3 s, not after them
@@ -755,7 +767,7 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   } else {
   cam2.position.copy(D.dir).applyQuaternion(q).multiplyScalar(1 + a); cam2.up.copy(D.up).lerp(FP ? FP.dir : town, sm(0.1, 0.9, u)).normalize();
   cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(FP ? FP.look : L1, sm(0.05, 0.9, u)).normalize())); sky2.position.copy(cam2.position);
-  cam2.fov = D.fov + ((FP ? FP.fov : 30) - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); } townMat.uniforms.fade.value = D.f2 ? 0 : 1; rp.scene = scene2; /* (?fall=2: no town's lights from space: the town is the spark at landing 4) */ rp.camera = cam2;
+  cam2.fov = D.fov + ((FP ? FP.fov : 30) - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); } townMat.uniforms.fade.value = D.f2 ? Math.max(0, 1 - sm(0, 1.6, D.t)) : 1; if (limb) { limbM.uniforms.cam.value.copy(cam2.position); limbM.uniforms.sun.value.copy(SUNDIR); limbM.uniforms.k.value = 1 - 0.8 * sm(8.5, 12.5, D.t); } /* (the glow fills the frame as the camera comes down into it: dimmed against the eye's adapting, or it was white for two seconds) */ rp.scene = scene2; /* (?fall=2: no town's lights from space: the town is the spark at landing 4) */ rp.camera = cam2;
   // (the eye adapting as the camera comes down into the town's morning: the title's globe at dawn, lit at 8°, is a quarter as bright as
   // the fall's ground at the same place, exposed for that light; the dissolve read as a cut from dark to bright, 2026-11-26)
   if (D.fp) { const ev = 1 + (EXPO_DIVE - 1) * sm(0.45, 1, u); root.host.style.filter = ev > 1.01 ? `brightness(${ev.toFixed(3)})` : ''; }
@@ -766,7 +778,7 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   if (D.fired && D.relWant && D.rel == null) D.rel = D.t; // (the game was ready before the dive ended: the dissolve from here) // (the game starts under the title; Descent.tick releases it on its first frame)
   if (D.fired && D.rel == null && D.t > D.relAt && !(window.WGPU && WGPU.Fall && WGPU.Fall.warming && WGPU.Fall.warming())) D.rel = D.t; // (never held longer: the game's dive didn't call. But never while the game's dive is still compiling under it: on the user's Mac that took longer than the 4 s, and the title let go onto the dive's held first frame, which looked frozen, 2026-11-23)
   if (D.rel != null) { const k = Math.min(1, (D.t - D.rel) / 0.9); root.host.style.opacity = String(1 - k * k * (3 - 2 * k)); // the dissolve, Pluto into Tombaugh's air
-    if (k >= 1) { if (D.q0) plutoMesh.quaternion.copy(D.q0); dive = null; root.host.style.opacity = ''; root.host.style.filter = ''; for (const k2 in D.ui) ui[k2].style.opacity = D.ui[k2]; if (D.hidden) { root.host.hidden = true; shown = false; } } } }
+    if (k >= 1) { if (D.q0) plutoMesh.quaternion.copy(D.q0); dive = null; diveLook(false); root.host.style.opacity = ''; root.host.style.filter = ''; for (const k2 in D.ui) ui[k2].style.opacity = D.ui[k2]; if (D.hidden) { root.host.hidden = true; shown = false; } } } }
 // the descent's previs only (?devdescent; CS-030, 2026-10-13, the user: "the beginning has to transition from Pluto's position during the
 // title screen, so you click new game and the transition begins right into the background"): the title's own camera, frame by frame, off
 // the menu's view and down onto Tombaugh's light, to 200 km straight down (screen-top toward the heart's middle), where the descent's
@@ -825,7 +837,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     { const f = root.getElementById('foot'); if (f) { f.style.pointerEvents = 'auto'; f.addEventListener('pointerdown', (e) => { e.stopPropagation(); DevGate.tap(); }); } } // developer mode on the public site: the build id tapped 7 times asks the password (util.js DevGate, 2026-10-13)
     if (typeof Touch !== 'undefined' && Touch.detect()) { const pr = root.getElementById('press'), sk = root.getElementById('skip'); if (pr) pr.lastChild.textContent = 'Tap to start'; if (sk) sk.textContent = 'tap to skip'; } // a phone has no keys (2026-10-13, CS-119)
     return {
-      show() { if (dive && dive.hold) { dive = null; root.host.style.opacity = ''; root.host.style.filter = ''; } root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') { buildRows(); Snd.back(); } if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
+      show() { if (dive && dive.hold) { dive = null; diveLook(false); root.host.style.opacity = ''; root.host.style.filter = ''; } root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') { buildRows(); Snd.back(); } if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
       hide() { Snd.duck(true); if (dive && dive.hold) { dive.hidden = true; return; } root.host.hidden = true; shown = false; }, // (New Game's dive: the title's Pluto stays over the game until the game's dive releases it)
       release() { if (dive && dive.hold && dive.rel == null) { if (dive.fired) dive.rel = dive.t; else dive.relWant = true; } }, // (never mid-dive: it ends on the fall's first frame)
       diving() { return !!(dive && !dive.fired); },
