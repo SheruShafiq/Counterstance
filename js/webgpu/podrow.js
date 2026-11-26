@@ -53,6 +53,12 @@ export const PodRow = {
   build(M) {
     const THREE = window.THREE, TSL = window.TSL, { positionGeometry, fract, smoothstep, step, length, abs, min, max, mix, vec2, vec3, float, floor, sin, dot } = TSL, f = M.f, G = new THREE.Group();
     G.position.copy(M.O); M.root.add(G); f.podRow = G; f.winK = 0.55;
+    // the two homes (below): his mother's and hers. (?win=2, a staging for the user to judge, 2026-11-26: next door to each other on the
+    // street's west side, his on the first floor and hers on the second, so the two lit windows sit side by side in one dark front, the
+    // camera across the street facing it: the shot's two subjects, both whole, both round. As built they face each other across the street,
+    // and from the street the two are 90 degrees apart, seen edge on behind their neighbours' galleries)
+    const ST2 = /[?&]win=2/.test(location.search);
+    const HOMES = ST2 ? [{ s: -1, zc: 4.6, w: 8, fi: 0, fam: 'clyde' }, { s: -1, zc: -4.6, w: 8, fi: 1, fam: 'vee' }] : [{ s: -1, zc: 2, w: 8, fi: 0, fam: 'clyde' }, { s: 1, zc: -7, w: 8, fi: 1, fam: 'vee' }];
     // (one material for each kind and colour, shared: each distinct one is a shader to compile)
     const memo = new Map(), surf = (k, c, r, m) => { const key = [k, c, r, m].join(); if (!memo.has(key)) memo.set(key, Surface.make(k, c, r, m)); return memo.get(key); };
     // the street's light probe: the street seen from the crossing, taken under the hold (js/webgpu/fall.js), its light on every surface
@@ -149,7 +155,7 @@ export const PodRow = {
     };
     for (const side of [-1, 1]) {
       for (let z = 330; z > -175;) {
-        const w = 6 + rnd() * 4, zc = z - w / 2; z -= w + 0.35; if (Math.abs(zc - (side < 0 ? 2 : -7)) < 8.4) continue; const n = house(side, zc, w, 17, true); // (the two homes' lots: built below)
+        const w = 6 + rnd() * 4, zc = z - w / 2; z -= w + 0.35; if (HOMES.some((h) => h.s === side && Math.abs(zc - h.zc) < 8.4)) continue; const n = house(side, zc, w, 17, true); // (the two homes' lots: built below)
         // under it: a stall now and then (a betting stall's pink, a limb shop's cyan, a pod fitter's amber), a shrine's candle
         const u = rnd(); if (u < 0.45) { const k = Math.floor(rnd() * 3), ry = side > 0 ? -Math.PI / 2 : Math.PI / 2; L.stall.push([side * 19.2, 1.25, zc, 0, 0, 0, 3.4, 2.5, w * 0.62]); L.sign[k].push([side * 17.45, 2.85, zc, 0, ry, 0, w * 0.5, 0.55, 1]);
           L.shop[k].push([side * 17.48, 1.3, zc, 0, ry, 0, w * 0.6 - 0.2, 2.3, 1]); L.counter.push([side * 16.9, 0.5, zc, 0, 0, 0, 0.6, 1.0, w * 0.45]); } // (its shopfront: the shop lit behind it in its sign's colour, a counter before it)
@@ -219,17 +225,19 @@ export const PodRow = {
     // street at the other's lit window; a sheer curtain half drawn, a crib waiting, a shelf, a grow lamp. The camera stands in the street
     // between them (the crossing where the main goes under), and the choice turns it toward one window and pushes in (js/prologue.js) ──
     this.moms = [];
-    const HOMES = [{ s: -1, zc: 2, w: 8, fi: 0, fam: 'clyde' }, { s: 1, zc: -7, w: 8, fi: 1, fam: 'vee' }];
-    f.stage = { pos: [0.6, 5.0, 24], look: [-2.0, 6.2, -6], win: [] }; // (eye level with the windows, over the crossing: both inside the frame)
-    for (const [x, z] of [[-6, 4], [7, 16], [-9, 32]]) { const l = new THREE.PointLight(0xe8eeff, 650, 40, 2); l.position.set(x, 6.5, z); /* (LED, cool white: the town makes its own lamps) */ G.add(l); airLights.push(l); if (z < 20) { l.castShadow = true; l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; /* (drawn when asked: a point light's shadow redraws everything six times, and every frame these two redrew the street twelve times over for shadows that never change: most of the fall's lag, 2026-11-25) */ l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.002; l.shadow.camera.near = 0.3; l.shadow.camera.far = 30; } add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#eef2ff', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z, 0, 0, 0, false); } // (the crossing's own lamps, ~15 lux under each, a real street's; the two by the windows throw the houses' shadows across the crossing. The pole casts none: its lamp is inside it, and it shadowed its own pool)
+    // (?win=2, a staging for the user to judge, 2026-11-26: the two homes straight across from each other, the camera further back down the
+    // street on a longer lens, so both windows sit inside the frame's middle, as the shot's two subjects; the crossing's lamps behind the
+    // camera, lighting the street toward the windows instead of standing in the frame as its brightest things)
+    f.stage = ST2 ? { pos: [9, 5.4, 1.5], look: [-17, 6.4, 0], fov: -12, win: [] } : { pos: [0.6, 5.0, 24], look: [-2.0, 6.2, -6], win: [] }; // (eye level with the windows, over the crossing: both inside the frame)
+    for (const [x, z] of ST2 ? [[13, 14], [13, -13], [-9, 40]] : [[-6, 4], [7, 16], [-9, 32]]) { const l = new THREE.PointLight(0xe8eeff, 650, 40, 2); l.position.set(x, 6.5, z); /* (LED, cool white: the town makes its own lamps) */ G.add(l); airLights.push(l); if (z < 20) { l.castShadow = true; l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; /* (drawn when asked: a point light's shadow redraws everything six times, and every frame these two redrew the street twelve times over for shadows that never change: most of the fall's lag, 2026-11-25) */ l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.002; l.shadow.camera.near = 0.3; l.shadow.camera.far = 30; } add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lit('#eef2ff', 240)), x, 6.8, z, 0, 0, 0, false); add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.8, 8), carbon), x, 3.4, z, 0, 0, 0, false); } // (the crossing's own lamps, ~15 lux under each, a real street's; the two by the windows throw the houses' shadows across the crossing. The pole casts none: its lamp is inside it, and it shadowed its own pool)
     for (const { s, zc, w, fi, fam } of HOMES) {
-      const tone = s < 0 ? '#2b6f7a' : '#c95f48', wall = castWall(tone) /* (his family's teal, hers a coral) */, m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
+      const tone = fam === 'clyde' ? '#2b6f7a' : '#c95f48', wall = castWall(tone) /* (his family's teal, hers a coral) */, m = merger(), depth = 9, n = 4, y0 = 3.2 + fi * 3.25, yw = y0 + 1.6, wr = 1.2;
       const at = (a, y, b) => [s * (17 + a), y, zc + b], ry = s < 0 ? Math.PI / 2 : -Math.PI / 2; // (a: in from the street face, b: along the street)
       for (let i = 0; i < n; i++) if (i !== fi) { const yy = 3.2 + i * 3.25, st = i >= 2 ? (i - 1) * 0.9 : 0; m.add(rbox(THREE, depth - st, 3.15, w, 0.45), s * (17 + st + (depth - st) / 2), yy + 1.6, zc); }
       G.add(m.mesh(THREE, wall));
       for (const a of [0.3, depth / 2, depth - 0.3]) for (const b of [-w / 2 + 0.4, w / 2 - 0.4]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 3.2, 10), carbon), ...at(a, 1.6, b));
       // the room: floor, ceiling, back and side walls, and its street face a cast panel with the round window through it
-      const inner = surf('paint', s < 0 ? '#b89a7a' : '#c9a98a', 0.8, 0), xs = (a) => s * (17 + a);
+      const inner = surf('paint', fam === 'clyde' ? '#b89a7a' : '#c9a98a', 0.8, 0), xs = (a) => s * (17 + a);
       add(new THREE.Mesh(new THREE.BoxGeometry(depth, 0.3, w), wall), xs(depth / 2), y0 + 0.05, zc); add(new THREE.Mesh(new THREE.BoxGeometry(depth, 0.3, w), wall), xs(depth / 2), y0 + 3.2, zc);
       for (const b of [-w / 2 + 0.15, w / 2 - 0.15]) add(new THREE.Mesh(new THREE.BoxGeometry(depth, 3.2, 0.3), wall), xs(depth / 2), yw, zc + b);
       add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, w), inner), xs(depth - 0.15), yw, zc);
@@ -251,25 +259,25 @@ export const PodRow = {
       for (let x = 0; x < 256; x += 4) { const k = 0.5 + 0.5 * Math.sin(x * 0.11) * Math.sin(x * 0.027 + 1.3); cg.fillStyle = 'rgba(150,90,40,' + (0.06 + 0.16 * k).toFixed(3) + ')'; cg.fillRect(x, 0, 2, 256); }
       const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace;
       const cm = new THREE.MeshBasicMaterial({ map: ct, color: new THREE.Color(0.42, 0.42, 0.42), transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
-      const win = add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.5), cm), ...at(0.45, yw, -0.8), 0, ry, 0, false); f[s < 0 ? 'winL' : 'winR'] = win;
+      const win = add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.5), cm), ...at(0.45, yw, -0.8), 0, ry, 0, false); f[fam === 'clyde' ? 'winL' : 'winR'] = win;
       add(new THREE.Mesh(new THREE.TorusGeometry(wr + 0.04, 0.11, 10, 56), steel), ...at(-0.02, yw, 0), 0, ry, 0); add(new THREE.Mesh(new THREE.TorusGeometry(wr - 0.06, 0.016, 6, 56), lit('#ffc890', 26)), ...at(-0.04, yw, 0), 0, ry, 0, false);
-      const glow = glowSprite('#ffb65c', 4, 0.25); glow.position.set(...at(-0.5, yw, 0)); G.add(glow); f[s < 0 ? 'glowL' : 'glowR'] = glow;
-      const wl = new THREE.PointLight(0xffb070, 40, 16, 2); wl.position.set(...at(-1.4, yw, 0)); G.add(wl); f[s < 0 ? 'winLightL' : 'winLightR'] = wl; // (no halo: it stands for the window's light, with no bulb of its own to stand in one)
+      const glow = glowSprite('#ffb65c', 4, 0.25); glow.position.set(...at(-0.5, yw, 0)); G.add(glow); f[fam === 'clyde' ? 'glowL' : 'glowR'] = glow;
+      const wl = new THREE.PointLight(0xffb070, 40, 16, 2); wl.position.set(...at(-1.4, yw, 0)); G.add(wl); f[fam === 'clyde' ? 'winLightL' : 'winLightR'] = wl; // (no halo: it stands for the window's light, with no bulb of its own to stand in one)
       // the mother: a step in from the window, looking out across the street to the other's window
-      const O = M.O, other = HOMES.find((h) => h.s !== s), ox = other.s * 17, oz = other.zc, mx = s * 18.3, mz = zc + 0.45, yaw = Math.atan2(ox - mx, oz - mz) * 0.75 + (s < 0 ? Math.PI / 2 : -Math.PI / 2) * 0.25;
-      const mom = Prologue.extra(M, fam + '.mom', { x: O.x + mx, y: O.y + y0 + 0.2, z: O.z + mz, yaw, rim: s < 0 ? '#ffd9c0' : '#ffc8d0' });
-      const P = PD({ lean: -6, hdP: 10, rR: 0.2, aR: 12, yR: -0.3, rL: 0.22, aL: -8, yL: -0.12 }), ph = s < 0 ? 0 : 1.7;
+      const O = M.O, other = HOMES.find((h) => h.s !== s || h.zc !== zc), ox = other.s * 17, oz = other.zc, mx = s * 18.3, mz = zc + 0.45, yaw = ST2 ? (s < 0 ? Math.PI / 2 : -Math.PI / 2) + (zc > 0 ? -0.35 : 0.35) : Math.atan2(ox - mx, oz - mz) * 0.75 + (s < 0 ? Math.PI / 2 : -Math.PI / 2) * 0.25; // (?win=2: out at the street, a little toward the other's window)
+      const mom = Prologue.extra(M, fam + '.mom', { x: O.x + mx, y: O.y + y0 + 0.2, z: O.z + mz, yaw, rim: fam === 'clyde' ? '#ffd9c0' : '#ffc8d0' });
+      const P = PD({ lean: -6, hdP: 10, rR: 0.2, aR: 12, yR: -0.3, rL: 0.22, aL: -8, yL: -0.12 }), ph = fam === 'clyde' ? 0 : 1.7;
       mom.anim.setProc((e, out) => { copyPose(P, out); out.lean += Math.sin(e.time * 0.7 + ph) * 0.03; out.hdP += Math.sin(e.time * 0.45 + ph) * 0.06; return out; }, 0.001);
       // her pod: a smooth shell on her belly, a seam of light round its hatch beating with the baby's heart
       const pod = new THREE.Group(), shell = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), surf('paint', '#2a2630', 0.35, 0.3)); shell.scale.set(0.2, 0.19, 0.15); pod.add(shell);
       const seam = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.01, 6, 32), lit('#ffb060', 40)); seam.position.z = 0.13; pod.add(seam); G.add(pod);
-      const beat = glowSprite('#ffa040', 0.5, 0.8); G.add(beat); f[s < 0 ? 'beatL' : 'beatR'] = beat;
+      const beat = glowSprite('#ffa040', 0.5, 0.8); G.add(beat); f[fam === 'clyde' ? 'beatL' : 'beatR'] = beat;
       mom.farAt = 1e4; // (never the far tier's stand-in: the shot is about her, js/cast.js CastFar)
       mom.update(0); this.moms.push({ mom, pod, beat, seam, floats: PodRow.floats(mom) }); // (her body built now, and made drawable before its first frame)
       // under it: the porch lamp; under hers a shrine, a niche with a candle's light
-      add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), lit('#ffd9a0', 900)), ...at(0.6, 3.0, 1.5), 0, 0, 0, false);
-      const porch = new THREE.PointLight(0xffc488, 30, 9, 2); porch.position.set(...at(0.4, 2.8, 1.5)); G.add(porch); airLights.push(porch);
-      if (s > 0) { add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 1.0), surf('paint', '#2a1c16', 0.7, 0)), ...at(1.4, 0.9, -2.0)); add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), lit('#ffb35c', 1200)), ...at(1.08, 0.95, -2.0), 0, 0, 0, false); const c = new THREE.PointLight(0xffa050, 6, 4, 2); c.position.set(...at(0.8, 1.0, -2.0)); G.add(c); }
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), lit('#ffd9a0', ST2 ? 30 : 900)), ...at(0.6, 3.0, 1.5), 0, 0, 0, false); // (?win=2: low, under the windows: not the frame's brightest point)
+      const porch = new THREE.PointLight(0xffc488, ST2 ? 10 : 30, 9, 2); porch.position.set(...at(0.4, 2.8, 1.5)); G.add(porch); airLights.push(porch);
+      if (fam === 'vee') { add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 1.0), surf('paint', '#2a1c16', 0.7, 0)), ...at(1.4, 0.9, -2.0)); add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), lit('#ffb35c', 1200)), ...at(1.08, 0.95, -2.0), 0, 0, 0, false); const c = new THREE.PointLight(0xffa050, 6, 4, 2); c.position.set(...at(0.8, 1.0, -2.0)); G.add(c); }
     }
 
     // ── the air under the glass: warm (70 kPa, the main's steam in it), so the lamps stand in halos and the houses' shadows cut through

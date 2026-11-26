@@ -2,7 +2,7 @@
 // any size, headless on the WebGPU renderer. For a target picture's base and for showing the game beside its target (CLAUDE.md, "Judged
 // by play, after a second eye"). Each still is from a fresh start of the scene, all in one page call (dev/fall-shots.mjs found why:
 // a second still of one build came out black, and between calls the page's own loop runs the story on).
-//   node dev/opening-shots.mjs <out dir> <t1,t2,...> [width] [height] [--mine=path,path]
+//   node dev/opening-shots.mjs <out dir> <t1,t2,...> [width] [height] [--mine=path,path] [--q=a=1&b=2]
 // t is the scene's own clock in seconds: the fall is 0 to Fall.T (17), and from there the camera stands in the street between the two
 // windows (the choice shows from then on; a still has the 3D only, not the page's text). Other sessions' uncommitted files in the shared
 // folder are served as main has them (the game as it ships), except --mine (your own unfinished work).
@@ -14,7 +14,7 @@ const OUT = pos[0] || 'dev/shots', TIMES = (pos[1] || '').split(',').filter(Bool
 fs.mkdirSync(OUT, { recursive: true });
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 1 << 28 }).toString();
 const HEAD = {}; for (const f of git('diff', '--name-only', '--', 'js', 'index.html').split('\n').filter(Boolean)) if (!mine.has(f)) HEAD[f] = git('show', 'HEAD:' + f);
-const H = await open({ path: '/', w: W, h: Hh, gpu: true });
+const Q = (args.find((a) => a.startsWith('--q=')) || '').slice(4), H = await open({ path: '/' + (Q ? '?' + Q : ''), w: W, h: Hh, gpu: true }); // (--q=win=2: the page's own switches)
 try {
   await H.page.route('**/*', (r) => { const k = new URL(r.request().url()).pathname.replace(/^\//, ''); if (HEAD[k] != null) return r.fulfill({ status: 200, contentType: k.endsWith('.html') ? 'text/html' : 'text/javascript', body: HEAD[k] }); return r.continue(); });
   await H.page.reload(); await H.page.waitForFunction(() => typeof Game !== 'undefined' && window.WGPU && WGPU.ready, null, { timeout: 180000 });

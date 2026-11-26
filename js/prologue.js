@@ -674,7 +674,7 @@ const MEMORIES = [
         look = at(S.look).lerp(at(S.win[0].at).lerp(at(S.win[1].at), f.turn), 0.45 * Math.abs(f.turn - 0.5) * 2);
         if (pick) { f.T += dt; const W = S.win[pick === 'clyde' ? 0 : 1], k = Ease.inCubic(clamp01(f.T / 1.6)); pos.lerp(at(W.push), k); look.lerp(at(W.look), Math.min(1, k * 1.5)); if (f.T > 1.1) ProUI.fade(1); if (f.T > 1.2 && !M.done) Pro.done(); }
       } else if (pick) { f.T += dt; const sx = pick === 'clyde' ? -1 : 1, k = Ease.inCubic(clamp01(f.T / 1.6)); pos = new V3(O.x + sx * 3.6 * k, O.y + lerp(2.2, 4.4, k), O.z + lerp(9, -5.2, k)); look = new V3(O.x + sx * 3.6, O.y + 4.4, O.z - 8); if (f.T > 1.1) ProUI.fade(1); if (f.T > 1.2 && !M.done) Pro.done(); }
-      shot(pos, look, pick ? 6 : 3, -6); IntroSound.street(M.t, mt > 4.6 || pick ? (pick ? (pick === 'vee' ? 1 : 0) : f.sel) : null, pick, pick ? clamp01(f.T / 1.15) : 0);
+      shot(pos, look, pick ? 6 : 3, f.stage && f.stage.fov != null ? f.stage.fov : -6); IntroSound.street(M.t, mt > 4.6 || pick ? (pick ? (pick === 'vee' ? 1 : 0) : f.sel) : null, pick, pick ? clamp01(f.T / 1.15) : 0);
       if (mt > 4.6 && !pick) {
         const st = Input.stick(); if (Math.abs(st[0]) > 0.5 && !f.stickHeld) { f.sel = st[0] < 0 ? 0 : 1; f.stickHeld = true; if (!IntroSound.G) ProSound.play('boot', 2); } if (Math.abs(st[0]) < 0.3) f.stickHeld = false;
         if (Input.take('camL', 0.3)) f.sel = 0; if (Input.take('camR', 0.3)) f.sel = 1;

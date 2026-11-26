@@ -157,18 +157,30 @@ export function terrain(TSL) {
 
 // ── the ground: one mesh round the camera out to 400 km, rings ever wider apart; the curve and the heights in its vertices, the light in
 // its pixels. U: the frame's uniforms (cam: the camera in the map's frame; center: the mesh's middle; sun: toward the Sun) ──
+// The shore's blocks have a mesh of their own, fixed on the map (js/webgpu/pluto.js shoreStrip): the round mesh's vertices move with the
+// camera and are spaced by its distance, so the blocks, a kilometre high and a kilometre and a half apart, could only be put in its heights
+// close to, and rose out of the ground as the camera came (the user, 2026-11-23: the white uplands rising), and its heights slid under
+// them as it moved, the ground swimming. The round mesh steps aside over the strip (discarded there)
+export const STRIP = { u0: -400, u1: 6800, du: 100, Z: 150000, fade: [100000, 150000] }; // (across the shore from its top edge, metres; along it, either way)
 export function ground(group, U, GR) {
-  const THREE = window.THREE, TSL = window.TSL, { vec2, vec3, float, Fn, fwidth, positionGeometry, varying, normalize, dot, max, min, mix, smoothstep, clamp, length, pow, exp, reflect, abs, atan, fract, sin, screenCoordinate, interleavedGradientNoise } = TSL;
+  const THREE = window.THREE, TSL = window.TSL, { vec2, vec3, float, Fn, fwidth, positionGeometry, varying, normalize, dot, max, min, mix, smoothstep, clamp, length, pow, exp, reflect, abs, atan, fract, sin, screenCoordinate, interleavedGradientNoise, If, Discard } = TSL;
   const rings = 290, segs = 340, pos = [0, 0, 0], idx = [];
   for (let i = 0; i < rings; i++) { const r = 3 * Math.pow(400000 / 3, i / (rings - 1)); for (let j = 0; j < segs; j++) { const a = (j / segs) * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
   for (let j = 0; j < segs; j++) idx.push(0, 1 + ((j + 1) % segs), 1 + j);
   for (let i = 0; i < rings - 1; i++) for (let j = 0; j < segs; j++) { const a = 1 + i * segs + j, b = 1 + i * segs + ((j + 1) % segs), c = a + segs, d = b + segs; idx.push(a, b, c, b, d, c); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
-  const R = REGION.R, mapXZ = positionGeometry.xz.add(U.center), d = mapXZ.sub(U.cam.xz), hv = GR.H(mapXZ, length(d).mul(0.25).add(10)).x, vMap = varying(mapXZ); // (the mesh's spacing is ~4% of its distance from the camera: it asks only for what at least six vertices hold a wave of, or it slid under them)
+  const R = REGION.R, warm = vec3(1, 0.72, 0.42), lux = REGION.sun.lux;
+  // the material, made anew for each mesh (a node shared by two materials is declared twice in a shader): where its map point comes from,
+  // its height, and whether it steps aside over the shore's strip
+  const make = (strip) => {
+  const mapXZ = strip ? positionGeometry.xz : positionGeometry.xz.add(U.center), d = mapXZ.sub(U.cam.xz), vMap = varying(mapXZ);
+  // (the round mesh's spacing is ~4% of its distance from the camera: it asks only for what at least six vertices hold a wave of, or it slid
+  // under them. The strip's vertices stand still on the map, 100 m apart: the blocks whole from any distance, the crags as far as they hold)
+  const hv = strip ? GR.H(mapXZ, max(length(d).mul(0.01), 250)).x.mul(smoothstep(STRIP.fade[1], STRIP.fade[0], abs(mapXZ.y))).add(GR.H(mapXZ, length(d).mul(0.25).add(10)).x.mul(smoothstep(STRIP.fade[0], STRIP.fade[1], abs(mapXZ.y)))).sub(positionGeometry.y) : GR.H(mapXZ, length(d).mul(0.25).add(10)).x;
   const m = new THREE.MeshBasicNodeMaterial({ fog: false });
-  m.positionNode = vec3(positionGeometry.x, hv.sub(dot(d, d).div(2 * R)), positionGeometry.z);
-  const warm = vec3(1, 0.72, 0.42), lux = REGION.sun.lux;
+  m.positionNode = vec3(positionGeometry.x, hv.sub(dot(d, d).div(2 * R)), positionGeometry.z); // (the strip's skirt: its edge's vertices carry how far below to hang, in y)
   m.colorNode = Fn(() => {
+    if (!strip) { const e = vMap.x.sub(GR.shore(vMap.y)); If(e.greaterThan(STRIP.u0 + 1).and(e.lessThan(STRIP.u1 - 1)).and(abs(vMap.y).lessThan(STRIP.Z - 1)), () => { Discard(); }); }
     // (each pixel asks only for the detail its own footprint can hold: from kilometres up a pixel covers tens of metres, and the metre-scale
     // relief it sampled crawled over the whole surface as the camera dived, the user, 2026-11-23)
     const fp = length(fwidth(vMap)).toVar(), lodPx = fp.mul(2.5), fade = (period) => smoothstep(period * 0.5, period * 0.2, fp);
@@ -199,8 +211,19 @@ export function ground(group, U, GR) {
     col = col.add(warm.mul(street.mul(0.5).add(0.1)).mul(town)).add(vec3(1, 0.62, 0.3).mul(exp(r.div(-110)).mul(5)));
     return col.mul(interleavedGradientNoise(screenCoordinate).sub(0.5).mul(0.03).add(1));
   })();
-  const g = new THREE.Mesh(geo, m); g.frustumCulled = false; g.renderOrder = -10; group.add(g);
-  return { mesh: g, geo };
+  return m; };
+  const g = new THREE.Mesh(geo, make(false)); g.frustumCulled = false; g.renderOrder = -10; group.add(g);
+  // the strip along the shore: across it every 100 m from just off its top edge to where the plain begins, along it every 100 m near the
+  // town's crossing, the rows wider apart further out (to 150 km either way, where it is past the horizon); a skirt hung 400 m down round
+  // its edge, so no crack shows between it and the round mesh
+  const zs = [0]; for (let z = 0, dz = STRIP.du; z < STRIP.Z; ) { z = Math.min(STRIP.Z, z + dz); zs.push(z); dz = Math.min(2500, STRIP.du * Math.max(1, z / 8000)); }
+  const Zr = [...zs.slice(1).reverse().map((z) => -z), ...zs], us = []; for (let u = STRIP.u0; u <= STRIP.u1 + 1e-6; u += STRIP.du) us.push(u);
+  const sp = [], si = [], nu = us.length + 2, nz = Zr.length + 2, row = (k) => Zr[Math.min(Zr.length - 1, Math.max(0, k - 1))];
+  for (let k = 0; k < nz; k++) for (let j = 0; j < nu; j++) { const z = row(k), u = us[Math.min(us.length - 1, Math.max(0, j - 1))], skirt = k === 0 || k === nz - 1 || j === 0 || j === nu - 1; sp.push(shoreX(z) + u, skirt ? 400 : 0, z); }
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < nu - 1; j++) { const a = k * nu + j, b = a + 1, c = a + nu, d2 = c + 1; si.push(a, c, b, b, c, d2); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si);
+  const strip = new THREE.Mesh(sg, make(true)); strip.frustumCulled = false; strip.renderOrder = -10; strip.material.side = THREE.DoubleSide; group.add(strip);
+  return { mesh: g, geo, strip };
 }
 
 // ── the sky: black; the haze along the horizon, blue, brightest toward the Sun; the stars; the Sun; Nix and Hydra. All round the camera ──

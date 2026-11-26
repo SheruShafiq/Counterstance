@@ -96,7 +96,7 @@ export const Fall = {
     const S = this.S = { M, root, map, U, statics: [] };
 
     // ── the way down, in the map's frame (x east, y the height, z south) ──
-    const st = M.f.stage, sp = st ? st.pos : [0.5, 2.2, 9], sl = st ? st.look : [0, 4.2, -8], end = this.toMap(sp[0], sp[2]), look = this.toMap(sl[0], sl[2]), lookY = sl[1], endY = sp[1], p12 = this.toMap(0, sp[2] + 85), p13 = this.toMap(0, sp[2] + 32), base = (typeof Settings !== 'undefined' && Settings.get('fov')) || 58, G = REGION.gate;
+    const st = M.f.stage, sFov = st && st.fov != null ? st.fov : -6, sp = st ? st.pos : [0.5, 2.2, 9], sl = st ? st.look : [0, 4.2, -8], end = this.toMap(sp[0], sp[2]), look = this.toMap(sl[0], sl[2]), lookY = sl[1], endY = sp[1], p12 = this.toMap(0, sp[2] + 85), p13 = this.toMap(0, sp[2] + 32), base = (typeof Settings !== 'undefined' && Settings.get('fov')) || 58, G = REGION.gate;
     const WAY = [
       [52000, 42000, 6000], // 30 km east of the gate, 42 km up: the limb high in the frame, the gate on the ice below it, the shore beyond
       [37000, 19000, -2400],
@@ -118,12 +118,12 @@ export const Fall = {
     // (its look smoothed over half a second: at 0.22 s the aims' blending in and out still swayed the turn by 1 to 4 deg/s a few times a
     // second, the camera's 'wibble wobble', the user, 2026-11-23)
     S.path = CamPath({
-      points: WAY, T, hMin: 35, ahead: 1.4, smooth: 0.5, look: [look[0], lookY, look[1]], endFov: () => base - 6,
+      points: WAY, T, hMin: 35, ahead: 1.4, smooth: 0.9, look: [look[0], lookY, look[1]], endFov: () => base + sFov,
       height: (p) => p.y - groundAt(p.x, p.z),
       // the pace against the height: easing out of the title's still, a little quicker into the dome, braking to a stop at the windows
       // (the drop spread over the first seven seconds, a long glide down through the haze: ramped in 2.6 s, 28 km to 9 km went by in a
       // second and a half, "one second I'm in Pluto's stratosphere and next I'm above Tombaugh", the user, 2026-11-23)
-      rate: (t) => (0.22 + 0.78 * sstep(0.5, 7.5, t)) * (1 + 0.35 * sstep(T - 6.5, T - 4.2, t)) * (1 - sstep(T - 2.2, T, t)) ** 1.2,
+      rate: (t) => (0.22 + 0.78 * sstep(0.5, 7.5, t)) * (1 - 0.25 * bump(T - 7, T - 5.5, T - 4, T - 2.6)(t)) * (1 - sstep(T - 2.2, T, t)) ** 1.2, // (slower, not quicker, through the turn down the dome's face into the street: quicker, the view swung 46°/s for two seconds, 2026-11-26)
       // what the shot is about, beat by beat (each eased in and out over a second or so)
       aims: ({ times: t }) => [
         { at: [G.x, G.cy, G.z], w: (x) => 0.6 * (1 - sstep(t[2] - 1.6, t[2] - 0.7, x)) }, // the gate, until we're in its ring
@@ -131,14 +131,14 @@ export const Fall = {
         { at: [REGION.port[0], REGION.plain + 40, REGION.port[1]], w: (x) => 0.35 * bump(t[4] - 1.8, t[4] - 0.7, t[4] + 0.3, t[4] + 1.2)(x) },
         { at: [2985, -240, 960], w: (x) => 0.22 * bump(t[6] - 1.2, t[6] - 0.4, t[6] + 0.2, t[6] + 0.9)(x) }, // the crawler
         { at: [Plan.TOWN.dead[0] + 60, 30, Plan.TOWN.dead[1] + 10], w: (x) => 0.3 * bump(t[7] - 1.0, t[7] - 0.4, t[7] - 0.1, t[7] + 0.5)(x) }, // the sign
-        { at: [0, 770, 0], w: (x) => 0.5 * bump(t[7] - 0.3, t[7] + 0.4, t[8] + 0.1, t[9])(x) }, // the Heart's crown, as we pass it
-        { at: [Plan.TOWN.chapel[0], 40, Plan.TOWN.chapel[1] - 50], w: (x) => 0.22 * bump(t[9], t[9] + 0.4, t[10] + 0.1, t[10] + 0.5)(x) }, // the chapel's antennas
-        { at: [look[0], lookY, look[1]], w: (x) => sstep(t[10] + 0.2, t[12], x) }, // the street's head between the windows, from the dive on
+        { at: [0, 770, 0], w: (x) => 0.5 * bump(t[7] - 0.3, t[7] + 0.4, t[8] - 0.2, t[9] + 0.6)(x) }, // the Heart's crown, as we pass it (let go over a second, into the street's aim)
+        { at: [Plan.TOWN.chapel[0], 40, Plan.TOWN.chapel[1] - 50], w: (x) => 0.2 * bump(t[8] + 0.3, t[9] + 0.2, t[10], t[10] + 0.9)(x) }, // the chapel's antennas (Storyboard beat 2), a glance eased in and out over a second each
+        { at: [look[0], lookY, look[1]], w: (x) => sstep(t[9], t[12], x) }, // the street's head between the windows, from the dive on (taken up as the crown is let go)
       ],
       pitchBias: (t) => 24 * deg * (1 - sstep(0.6, 4.4, t)), // (the opening: the limb, its haze and the black sky in the frame's top third, as the title's dive comes down into it, then down onto the gate)
       yawBias: (t, tt) => -10 * deg * bump(tt[3], tt[4], tt[6], tt[7])(t), // (the Sun brought into the frame's left over the shore)
       // the lens: long at the top of the fall, wider through the gate and over the town, widest in the dive, the windows' own at the end
-      fov: (t, tt) => (lens || (lens = mono([0, tt[2], tt[4], tt[7], tt[9], tt[11], T - 0.6, T], [40, 50, 50, 54, 58, 62, base - 6, base - 6])))(t),
+      fov: (t, tt) => (lens || (lens = mono([0, tt[2], tt[4], tt[7], tt[9], tt[11], T - 0.6, T], [40, 50, 50, 54, 58, 62, base + sFov, base + sFov])))(t),
     });
     S.beats = S.path.times;
 
