@@ -10,6 +10,7 @@
 # fit.json (the model's own units and axes, as Blender imports it: z up, -y its front, +x its left): { height: metres from the sole to `top`,
 #   sole, top (z), shoulder: [x, y, z], elbow, wrist, neck: [y, z] (the base of the neck, front to back and height), head: [y, z] (the skull's
 #   middle), hip: [x, y, z] (a hip joint), knee, ankle, toe: [y, z] (the ball of the foot), chains: { name: { from: bone, pts: [[x, y, z], ...] } } }
+# fit.chains[name].zone (optional): [[min, max], ...] boxes (model units) of its parent's surface given to the chain; hold: [m, m] held to free from its root
 # fit.skirt (optional): { top, bottom (z: the belt, the lowest hem), n (chains round it, 8), thin (m: a shell thinner is cloth) }
 # writes <out>.rig (the mesh, its skin, how much each vertex may glow) and <out>.rig.json (the skeleton, the joints at rest, the build the game's rig takes from them),
 # <out>.jpg (the base colour). The game's space: metres, y up, +z the front, x the figure's left, the sole at y = 0.
@@ -228,6 +229,33 @@ if SK:
             vg = ob.vertex_groups.get(nm) or ob.vertex_groups.new(name=nm); vg.add([v.index], w * x / tot, 'ADD')
     print('skirt: chains', len(RINGS))
     bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+
+# ── a chain's zone (fit.chains[name].zone: boxes in the model's units, [min, max]): what of its parent's surface lies there is the chain's,
+# held at its root and free toward its end (a ponytail's whole mass, not the few strands bone heat gave it: heat left the hair stiff on the head) ──
+for cn, C_ in (FIT.get('chains') or {}).items():
+    Z = C_.get('zone')
+    if not Z: continue
+    pts_ = [L(p) for p in C_['pts']]; nb_ = len(pts_) - 1; r0, r1 = C_.get('hold', [0.03, 0.12])
+    box = [(L(b[0]), L(b[1])) for b in Z]; n_ = 0
+    for v in me.vertices:
+        co = v.co
+        if not any(all(lo[i] <= co[i] <= hi[i] for i in range(3)) for lo, hi in box) or not (top_bone(v) in (C_['from'], 'Neck') or top_bone(v).startswith(cn)): continue  # (its parent's, the neck's, or heat's few for the chain already)
+        w = min(1, max(0, ((co - pts_[0]).length - r0) / (r1 - r0)))
+        if w <= 0: continue
+        # (along the chain: the nearest point of its polyline, the bone it lies on and the next)
+        best = None
+        for j in range(nb_):
+            a_, b_ = pts_[j], pts_[j + 1]; u_ = b_ - a_; t_ = max(0, min(1, (co - a_).dot(u_) / max(1e-9, u_.dot(u_)))); d_ = (co - (a_ + u_ * t_)).length
+            if best is None or d_ < best[0]: best = (d_, j, t_)
+        _, j, t_ = best; ws = {cn + str(j + 1): 1 - 0.5 * t_}
+        if j + 1 < nb_: ws[cn + str(j + 2)] = 0.5 * t_
+        else: ws[cn + str(j + 1)] = 1
+        tot = sum(ws.values())
+        for g in v.groups: g.weight = 0.0 if ob.vertex_groups[g.group].name.startswith(cn) else g.weight * (1 - w)
+        for nm, x in ws.items(): (ob.vertex_groups.get(nm) or ob.vertex_groups.new(name=nm)).add([v.index], w * x / tot, 'ADD')
+        n_ += 1
+    print('chain', cn, 'zone vertices', n_)
+bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
 
 # ── written: the game's space (x, z, -y) ──
 C = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); Ci = C.inverted()

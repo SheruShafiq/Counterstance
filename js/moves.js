@@ -47,8 +47,11 @@ const MOVES_CLYDE = MOVES;
 // no leaps; upright, the lean small; every footfall lands harder in the gun, the chest and the head (HEAVY)
 const MOVES_TANK = { ...MOVES,
   walk: { A: 0.56, hy: -0.06, vault: 0.02, lift: 0.08, lean: 0.02, push: 0.32, off: -0.05 },
-  run: { A: 0.56, rate: 8.1, hy: -0.09, dip: 0.11, fly: 0.012, lift: 0.3, lean: 0.11, push: 0.6, off: -0.1 },
-  RATE_MAX: 9.4, LEAP_V: 1e9, LEAP_FULL: 2e9, HEAVY: 1.9 };
+  run: { A: 0.64, rate: 7.1, hy: -0.1, dip: 0.12, fly: 0.008, lift: 0.28, lean: 0.08, push: 0.55, off: -0.1 },
+  RATE_MAX: 8.4, LEAP_V: 1e9, LEAP_FULL: 2e9, HEAVY: 2.2,
+  // (the user, 2026-11-26, on the rigged model: "his movements do not convey the tank monster feeling at all": his weight goes from foot to
+  // foot, the hips over the planted one (SWAY m), the shoulders rolled over it (ROLL rad) and swung against the hips (COUNTER))
+  SWAY: 0.055, ROLL: 0.09, COUNTER: 0.6 };
 const VEE_MOVES = {
   WALK_V: 1.8, RUN_V: 7.2,
   walk: { A: 0.33, hy: -0.025, vault: 0.025, lift: 0.09, lean: 0.04, push: 0.4, off: -0.06 },
@@ -219,7 +222,7 @@ const Moves = {
     if (flight && duty < 0.5) { const q = ((ph % Math.PI) + Math.PI) % Math.PI, fu = clamp01((q - 2 * pd) / (Math.PI - 2 * pd)); hy += rn * (R.fly + fast * (MOVES.FLY_FAST ?? 0.04) + lp * 0.1) * Math.sin(Math.PI * fu) * (1 - chargeStill(e)); }
     out.hy = hy; out.hz = 0.02 * rn;
     const side = Math.cos(ph - pd); // +1 over the right foot, −1 over the left
-    out.hx = side * lerp(0.024, 0.008, rn); out.pR = side * lerp(0.09, 0.06, rn); // over the planted foot; the free side's hip drops
+    out.hx = side * (MOVES.SWAY ? lerp(MOVES.SWAY * 0.8, MOVES.SWAY, rn) : lerp(0.024, 0.008, rn)); out.pR = side * (MOVES.SWAY ? 0.11 : lerp(0.09, 0.06, rn)); // over the planted foot; the free side's hip drops (a tank's whole weight goes over it)
     out.yaw = clamp((out.fRz - out.fLz) / (2 * A), -1.2, 1.2) * lerp(0.13, 0.19, rn); // the hip of the leg ahead goes ahead (+ yaw: the right hip forward)
     out.lean = lerp(W.lean, R.lean, rn) + fast * (MOVES.FAST_LEAN || 0.12) + lp * 0.08;
     return { rn, duty, A, side, fast };
@@ -259,7 +262,8 @@ const Moves = {
     // numbers once put at his belt, his elbows bent out)
     if (this.tank(e) && !air) { const b = e.build || {}, La = (b.ua + b.fa) || 0.57, sw0 = b.sw || 0.22, kk = La / 0.57;
       this.grip(o, sw0 + 0.07 + 0.02 * rn, -(0.05 + 0.86 * La) + (0.1 * rn + 0.02 * rn * sw) * kk, (0.08 + 0.06 * rn - 0.05 * rn * sw) * kk, 4, -24 - 6 * rn);
-      this.free(o, -(sw0 + 0.09) - 0.02 * rn, -(0.05 + 0.9 * La) + (0.14 * rn + 0.06 * rn * Math.abs(sw)) * kk, (0.03 + 0.2 * rn * sw) * kk); return; }
+      // (the free arm low and long, swinging wide against the legs: raised to the hip at a run, its elbow bent out, it read as a hand on the hip)
+      this.free(o, -(sw0 + 0.1) - 0.02 * rn, -(0.05 + 0.92 * La) + (0.04 * rn + 0.07 * rn * Math.abs(sw)) * kk, (0.04 + 0.26 * rn * sw) * kk); return; }
     this.grip(o, 0.09 + 0.02 * rn, -0.2 - 0.03 * rn + lift + 0.012 * rn * sw, 0.2 + 0.015 * rn * sw, -14 + 3 * rn * sw, -38 - 10 * rn + (air ? 20 * c.fall + 8 : 0)); this.onGun(o);
   },
   // the arms' weight: the hands chase where the carry puts them through springs, and every footfall or landing dips them
@@ -340,7 +344,7 @@ function mvRun(e, out) {
   out.lean = out.lean * Math.max(ahead, 0) - (back ? 0.06 * g.rn + 0.02 : 0) + (e.accelLean || 0) - 0.22 * m.brake;
   out.hy -= 0.04 * m.brake; out.fRz += 0.14 * m.brake * ahead; out.fLz += 0.14 * m.brake * ahead;
   out.roll = -out.pR * 0.45 + lat * 0.08 * g.rn; // (into a turn: manner's bank, anims.js, as every run has it)
-  out.cLean = 0.06 * g.rn; out.roll += g.side * 0.045 * (0.4 + 0.6 * g.rn); // (curled over the gun; the shoulders tip over the planted foot)
+  out.cLean = 0.06 * g.rn; out.roll += g.side * (T.ROLL || 0.045) * (0.4 + 0.6 * g.rn); // (curled over the gun; the shoulders tip over the planted foot)
   // the head: level, whatever the chest does (a runner's eyes stay still)
   out.hdP = -out.lean * 0.7 - out.cLean * 0.5; out.hdY = 0;
   // landing, still moving: a smaller give, carried through

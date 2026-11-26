@@ -87,9 +87,11 @@ class RigWear {
     const nk = chest('Neck'), hd = J.head.clone(), nd = hd.clone().sub(nk).normalize();
     set('Neck', nk, nd, J.cF.clone().add(J.faceF)); set('Head', nk.clone().addScaledVector(nd, this.len[ix.Neck] * s), nd, J.faceF);
     // the arms and legs: each turned about its length to follow the bend the rig's IK gave it (its pole, as solveRig makes it)
-    const limb = (S0, E0, W0, pole, upN, twN, loN, lotN) => {
+    // (at rest, the bend a body's own: in the T-pose an elbow folds forward, a knee back. The game's poles are aimed for limbs that hang,
+    // and taken at rest they made the elbow fold upward: every hanging arm was turned a quarter about its length, the wrist wrung)
+    const limb = (S0, E0, W0, pole, upN, twN, loN, restFlex) => {
       const du = new THREE.Vector3().subVectors(E0, S0).normalize(), df = new THREE.Vector3().subVectors(W0, E0).normalize();
-      let flex = df.clone().addScaledVector(du, -df.dot(du)); if (flex.lengthSq() < 0.02) flex = pole.clone().negate().addScaledVector(du, pole.dot(du));
+      let flex = df.clone().addScaledVector(du, -df.dot(du)); if (rest) flex = restFlex.clone().addScaledVector(du, -restFlex.dot(du)); else if (flex.lengthSq() < 0.02) flex = pole.clone().negate().addScaledVector(du, pole.dot(du));
       flex.normalize(); const h = new THREE.Vector3().crossVectors(du, flex).normalize(), fh = new THREE.Vector3().crossVectors(h, df);
       set(upN, S0, du, flex); set(twN, S0.clone().lerp(E0, 0.5), du, flex);
       set(loN, E0, df, fh); return { df, fh };
@@ -97,13 +99,12 @@ class RigWear {
     for (const [sd, X, i] of [[1, 'R', 0], [-1, 'L', 1]]) {
       const sh = J['sh' + X], el = J['el' + X], ha = J['ha' + X];
       set('Clavicle' + X, chest('Clavicle' + X), sh.clone().sub(chest('Clavicle' + X)), J.cF);
-      const pole = _rU.clone().negate().addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55 * sd), { df, fh } = limb(sh, el, ha, pole, 'UpperArm' + X, 'UpperArmTwist' + X, 'ForeArm' + X);
-      // the hand: the open hand's law (dress.js), its palm toward the body and a little back
-      const b = J.cRt.clone().multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_rU, -0.3); b.addScaledVector(df, -b.dot(df));
-      set('Hand' + X, ha, df, b); set('ForeArmTwist' + X, el.clone().lerp(ha, 0.5), df, fh.clone().normalize().add(b.clone().normalize()));
+      const pole = _rU.clone().negate().addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55 * sd), { df, fh } = limb(sh, el, ha, pole, 'UpperArm' + X, 'UpperArmTwist' + X, 'ForeArm' + X, J.cF);
+      // the hand: as the forearm turns (a T-pose's palm down, brought down to the side, faces the thigh: no twist of its own needed)
+      set('Hand' + X, ha, df, fh); set('ForeArmTwist' + X, el.clone().lerp(ha, 0.5), df, fh);
       // the legs: the knee's pole toward the front and out (solveRig)
       const pk = (J.F).clone().addScaledVector(J.Rt, 0.25 * sd), ft = J['ft' + X], an = ft.clone().addScaledVector(_rU, B.ankleH * s);
-      limb(J['hp' + X], J['kn' + X], an, pk, 'UpLeg' + X, null, 'Leg' + X); // (the knee goes toward its pole, the shin folds away from it)
+      limb(J['hp' + X], J['kn' + X], an, pk, 'UpLeg' + X, null, 'Leg' + X, J.F.clone().negate()); // (the knee goes toward its pole, the shin folds away from it)
       // the foot: the pose's turn and pitch, the toes kept flat (at rest: as the skeleton stands)
       const yw = (J.yaw || 0) - (p ? (sd > 0 ? p.fRa : p.fLa) || 0 : 0), pt = p ? (sd > 0 ? p.tR : p.tL) || 0 : 0, fF = new THREE.Vector3(Math.sin(yw), 0, Math.cos(yw)), fR = new THREE.Vector3(-Math.cos(yw), 0, Math.sin(yw));
       const kn = J['kn' + X], shin = an.clone().sub(kn).normalize(), fpos = kn.clone().addScaledVector(shin, this.len[ix['Leg' + X]] * s);
@@ -257,13 +258,13 @@ class RigChain {
 }
 // how each kind hangs: gravity's share, the damping of its swing, how hard it is drawn back toward where the body carries it (a 60th of a
 // second's share), its reach from there at its tip (m)
-RigChain.KIND = { hair: { grav: 0.2, damp: 0.08, pull: 0.14, reach: 0.2 }, skirt: { grav: 0.3, damp: 0.1, pull: 0.16, reach: 0.25 } }; // (gravity a share only: the model's rest shape already hangs, the skirt flared; at 1 the panels fell straight and sank into the trousers)
+RigChain.KIND = { hair: { grav: 0.7, damp: 0.06, pull: 0.05, reach: 0.4 }, skirt: { grav: 0.3, damp: 0.1, pull: 0.16, reach: 0.25 } }; // (gravity a share only: the model's rest shape already hangs, the skirt flared; at 1 the panels fell straight and sank into the trousers)
 // a fist's bends (radians): the fingers' three joints, the thumb across the palm and then over the fingers
 RigWear.FIST = { finger: [1.35, 1.6, 1.0], thumb: [0.7, 0.6] };
 
 // ── ?crig=1: Clyde wears the rigged model ──
 const CRig = {
-  on: false, data: null, tex: null, base: 'models/clyde_b', v: 3, told: false,
+  on: false, data: null, tex: null, base: 'models/clyde_b', v: 4, told: false,
   init() {
     const q = /[?&]crig=([01])/.exec(location.search); let v = q && q[1];
     try { if (q) localStorage.setItem('cs3_crig', q[1]); else v = localStorage.getItem('cs3_crig'); } catch (e) { /* storage blocked: the link's own word */ }
