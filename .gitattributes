@@ -31,3 +31,7 @@ CounterstanceGame/**/*.ply filter=lfs diff=lfs merge=lfs -text
 CounterstanceGame/**/*.pt filter=lfs diff=lfs merge=lfs -text
 CounterstanceGame/**/*.npz filter=lfs diff=lfs merge=lfs -text
 CounterstanceGame/** export-ignore
+# The target pictures (CLAUDE.md, "Judged by play, after a second eye": the look each minute is built to, and the screenshots they were
+# repainted from, dev/targets/base): pictures, so LFS, and left out of snapshots and builds like the references.
+dev/targets/** filter=lfs diff=lfs merge=lfs -text
+dev/targets/** export-ignore

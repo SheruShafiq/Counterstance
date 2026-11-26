@@ -36,7 +36,8 @@ https://counterstance.vercel.app.
    system); the tools are in `dev/tools/` and `dev/motion/`. In one week sessions that hadn't looked wrote a second ragdoll beside
    the engine's and tuned a run pose by pose beside a motion generator (2026-11-25).
 3. **Judged by play, after a second eye.** One finished minute at a time, beside its target picture: a real screenshot of that
-   moment repainted in the look they chose, approved by them before the minute is built. Before a hand-over, a fresh agent that
+   moment repainted in the look they chose, approved by them before the minute is built (`dev/targets/`; the screenshots they were
+   made from are in `dev/targets/base/`, and `dev/opening-shots.mjs` takes the game's still of the same second). Before a hand-over, a fresh agent that
    sees only the target and the render lists what is wrong, worst first; fix that, then show them the two side by side with a
    short clip. The builder is not the judge (they, six times in one week: "look at it yourself frame by frame"). A minute is done
    when it holds up beside its target, they play it through without a note, and it meets its frame time on their PC and their Mac.
