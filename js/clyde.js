@@ -129,7 +129,9 @@ const Gun = {
     G.kick = Math.max(0, (G.kick || 0) - dt * 7); G.kickL = Math.max(0, (G.kickL || 0) - dt * 7);
     const own = ['attack', 'strain', 'hurt', 'dead', 'gather', 'release', 'mantle', 'climb', 'heroLand', 'finisher', 'catch'].includes(P.state) || P.time - (P.lastParryAt ?? -9) < 0.4 || !!(P.anim.clip && !P.anim.done && P.anim.clip.arms); // (a clip with its own arms: the meteor's landing, the point blank)
     if (P.time - (P.lastParryAt ?? -9) < 0.05) G.hw = 0; // (a parry owns his arms from its first frame: blended off over 70 ms, the hold was 88% of the pose the freeze holds, FB-418)
-    G.hw = approach(G.hw ?? 1, own ? 0 : 1, dt * (own ? 14 : 8)); if (G.hw <= 0.001) return;
+    // while something else owns his arms, the hold keeps up with where they are: handed back, it blends from there (it had kept the
+    // arms as they were before, and the first frame after a boot or a whip jumped toward them: the gun 30° in pitch and 53° round, 2026-11-26)
+    G.hw = approach(G.hw ?? 1, own ? 0 : 1, dt * (own ? 14 : 8)); if (G.hw <= 0.001) { G.cur = G.cur || {}; for (const k of this.ARMS) G.cur[k] = p[k] ?? 0; return; }
     const form = this.held(G), aiming = G.aimT > 0 || G.chargeT > 0.2 || G.spool > 0 || !!P.fpp; // in his eyes the gun is always up, in view
     const R = this.READY[form], AP = A[this.AIMP[form]], t = this._t || (this._t = {});
     if (aiming) {
