@@ -3,7 +3,7 @@
 //   node dev/tools/model-proof.mjs bake=models/clyde_m2.skin            the bind written as the file ?cmodel=1 loads
 //   node dev/tools/model-proof.mjs worn=1 [gpu=1]                        no bind: the game's own ?cmodel=1, the baked file as a player gets it
 //     [body=dev/look-2026-11-25/clyde_m2.body tex=models/clyde_m2.jpg fit=dev/look-2026-11-25/clyde_m2.fit.json]
-//     [motions=tpose,turn,run,idle] [yaws=0,40,90,180] [times=0,0.17] [show=model|ours|ours+model] [out=dev/look-2026-11-25/proof]
+//     [motions=tpose,turn,run,idle] [yaws=0,40,90,180] [frame=body|head|chest|hips|feet dist=<m> up=<m>: the framing, nearer, higher] [look=haR: the camera on a joint, dist from it] [times=0,0.17] [show=model|ours|ours+model] [out=dev/look-2026-11-25/proof]
 //     [film=run frames=45 fps=30 yaw=40 cols=ours,model]: that motion a frame at a time as an MP4 (needs ffmpeg), its columns ours (his
 //     own look), model, rigid (the model with its loose parts held still); the loose parts step with the film's frames (they run on the figures' clock)
 //     [cloth=0]: ?ccloth=0, nothing loose
@@ -45,7 +45,10 @@ try {
   await page.waitForFunction(() => Player.fig.wear && Player.fig.wear.frames > 2, null, { timeout: 30000 });
   const modes = (A.show || 'model').split('+');
   const shots = async (tag) => { for (const y of (A.yaws || '0,40,90,180').split(',').map(Number)) {
-    await page.evaluate(({ y, frame, dist }) => { Viewer.view(0); Viewer.yaw = y * Math.PI / 180; Viewer.sync(); Viewer.frameTo(frame, true); if (dist) Viewer.dist = Viewer.want.dist = dist; }, { y, frame: A.frame || 'body', dist: A.dist ? +A.dist : 0 });
+    await page.evaluate(({ y, frame, dist, up, look }) => { Viewer.view(0); Viewer.yaw = y * Math.PI / 180; Viewer.sync(); Viewer.frameTo(frame, true); if (dist) Viewer.dist = Viewer.want.dist = dist; if (up) Viewer.aim = Viewer.want.aim = Viewer.aim + up;
+      // (look=<joint>: the camera on that joint instead, dist from it (default 0.6), turned with the view)
+      if (look && !R.camera.__lk) { const lk = R.camera.lookAt.bind(R.camera); R.camera.__lk = 1; R.camera.lookAt = function (x, y, z) { const J = Player.J[window.__look]; if (!J || typeof x !== 'number') return lk(x, y, z); const d = window.__lookD, a = Viewer.heroYaw + Viewer.yaw; this.position.set(J.x + Math.sin(a) * d, J.y + d * 0.25, J.z + Math.cos(a) * d); return lk(J.x, J.y, J.z); }; }
+      window.__look = look; window.__lookD = dist || 0.6; }, { y, frame: A.frame || 'body', dist: A.dist ? +A.dist : 0, up: A.up ? +A.up : 0, look: A.look || null });
     for (const md of modes) { await page.evaluate((md) => Player.fig.wear.show(md), md); await page.waitForTimeout(450); const nm = `${out}_${tag}_${md}_y${y}.png`; await page.screenshot({ path: nm }); console.log('wrote', nm); } } };
   const motion = (mo) => page.evaluate((mo) => { Object.assign(VIEW_POSE, window.__viewPose); Viewer.rate = 1; Viewer.setMotion(mo); if (mo === 'turn' && Player.embodied) Player.embodied.active = false; }, mo);
   if (A.film) {

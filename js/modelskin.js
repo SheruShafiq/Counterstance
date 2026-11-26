@@ -16,7 +16,6 @@
 // every loose vertex to the few nearest. Each frame a particle is drawn to where the skinned model has it, falls, lags and swings, held
 // within a reach of that place that grows toward a hem or a tip, at its bind's distance from its neighbours, and out of the legs and
 // the trunk; the vertices follow their particles, turned as they turn. ?ccloth=0: the model rigid, as it was.
-// Still to come: the fingers are its open hands.
 'use strict';
 
 const ModelSkin = {
@@ -268,8 +267,19 @@ const ModelSkin = {
       const q0 = T.textureLoad(ft, T.ivec2(0, T.int(I.x))), R = T.vec4(0).toVar(), D = T.vec4(0).toVar();
       for (const ax of AX) { const i = T.int(I[ax]), qr = T.textureLoad(ft, T.ivec2(0, i)), qd = T.textureLoad(ft, T.ivec2(1, i)), sw = T.select(T.dot(qr, q0).lessThan(0), W[ax].negate(), W[ax]); R.addAssign(qr.mul(sw)); D.addAssign(qd.mul(sw)); }
       const il = T.float(1).div(T.length(R)); R.mulAssign(il); D.mulAssign(il);
-      const p0 = T.positionGeometry.mul(uS), P = p0.add(T.cross(R.xyz, T.cross(R.xyz, p0).add(p0.mul(R.w))).mul(2)).add(D.xyz.mul(R.w).sub(R.xyz.mul(D.w)).add(T.cross(R.xyz, D.xyz)).mul(2)).toVar();
-      const n0 = T.normalGeometry, Nn = withNormal ? n0.add(T.cross(R.xyz, T.cross(R.xyz, n0).add(n0.mul(R.w))).mul(2)).toVar() : null;
+      // (the fingers curled first, in the bind's own space: ModelWear.hands)
+      let g0 = T.positionGeometry, n0 = T.normalGeometry;
+      if (w.curl) { const cA = T.attribute('curlS', 'vec2'), cS = cA.x, tA = cA.y, k = cS.abs(), GP = g0.toVar(), GN = n0.toVar();
+        w.curl.forEach((h, i) => { const q = h.E.mul(T.vec4(g0, 1)).xyz.toVar(), m = h.E.mul(T.vec4(n0, 0)).xyz.toVar(), y0 = q.y;
+          for (let j = 2; j >= 0; j--) { const px = h.px[j], py = h.py[j], a = h.a[AX[j]].mul(T.smoothstep(py - 0.013, py + 0.013, y0)).mul(k), c = T.cos(a), s = T.sin(a), dx = q.x.sub(px), dy = q.y.sub(py);
+            q.assign(T.vec3(dx.mul(c).sub(dy.mul(s)).add(px), dx.mul(s).add(dy.mul(c)).add(py), q.z)); m.assign(T.vec3(m.x.mul(c).sub(m.y.mul(s)), m.x.mul(s).add(m.y.mul(c)), m.z)); }
+          // (the thumb: swung about the hand's length from its root, across the bent fingers)
+          { const tw = tA.mul(i ? -1 : 1).max(0).mul(T.smoothstep(h.tx0, h.tx1, q.x.mul(h.sd))), a = h.a.w.mul(tw), c = T.cos(a), s = T.sin(a), dx = q.x.sub(h.tp[0]), dz = q.z.sub(h.tp[1]);
+            q.assign(T.vec3(dx.mul(c).add(dz.mul(s)).add(h.tp[0]), q.y, dx.mul(s).negate().add(dz.mul(c)).add(h.tp[1]))); m.assign(T.vec3(m.x.mul(c).add(m.z.mul(s)), m.y, m.x.mul(s).negate().add(m.z.mul(c)))); }
+          const on = i ? cS.lessThan(-0.001).or(tA.lessThan(-0.001)) : cS.greaterThan(0.001).or(tA.greaterThan(0.001)); GP.assign(T.select(on, h.Ei.mul(T.vec4(q, 1)).xyz, GP)); GN.assign(T.select(on, h.Ei.mul(T.vec4(m, 0)).xyz, GN)); });
+        g0 = GP; n0 = GN; }
+      const p0 = g0.mul(uS), P = p0.add(T.cross(R.xyz, T.cross(R.xyz, p0).add(p0.mul(R.w))).mul(2)).add(D.xyz.mul(R.w).sub(R.xyz.mul(D.w)).add(T.cross(R.xyz, D.xyz)).mul(2)).toVar();
+      const Nn = withNormal ? n0.add(T.cross(R.xyz, T.cross(R.xyz, n0).add(n0.mul(R.w))).mul(2)).toVar() : null;
       if (pt) { const CI = T.attribute('clothI', 'vec4'), CW = T.attribute('clothW', 'vec4'), dP = T.vec3(0).toVar(), dN = T.vec3(0).toVar();
         for (const ax of AX) { const j = T.int(CI[ax]), cw = CW[ax].mul(uLoose), a = T.textureLoad(pt, T.ivec2(0, j)), b = T.textureLoad(pt, T.ivec2(1, j)), c = T.textureLoad(pt, T.ivec2(2, j));
           dP.addAssign(T.vec3(a.x.add(T.dot(a.yzw, P)), b.x.add(T.dot(b.yzw, P)), c.x.add(T.dot(c.yzw, P))).mul(cw)); if (withNormal) dN.addAssign(T.vec3(T.dot(a.yzw, Nn), T.dot(b.yzw, Nn), T.dot(c.yzw, Nn)).mul(cw)); }
@@ -390,6 +400,8 @@ class ModelCloth {
   fill(out) { const dl = this.dl, M = this.M; for (let j = 0, nP = this.c.nP; j < nP; j++) { const o = j * 12, k = j * 3, m = j * 9; out[o] = dl[k]; out[o + 1] = M[m]; out[o + 2] = M[m + 1]; out[o + 3] = M[m + 2]; out[o + 4] = dl[k + 1]; out[o + 5] = M[m + 3]; out[o + 6] = M[m + 4]; out[o + 7] = M[m + 5]; out[o + 8] = dl[k + 2]; out[o + 9] = M[m + 6]; out[o + 10] = M[m + 7]; out[o + 11] = M[m + 8]; } }
 }
 
+const _gv = new THREE.Vector3(), T_uniform = (v) => window.TSL.uniform(v); // (a node uniform whose value is that object: written in place each frame)
+
 // one figure wearing a bound model: its own vertices, moved each frame by the figure's frames
 class ModelWear {
   constructor(fig, d, tex) {
@@ -404,7 +416,7 @@ class ModelWear {
     g.setAttribute('wearI', new THREE.BufferAttribute(wI, 4)); g.setAttribute('wearW', new THREE.BufferAttribute(wW, 4));
     if (c) { const cI = new Float32Array(n * 4), cW = new Float32Array(n * 4); for (let e = 0; e < c.nLV; e++) { const v = c.lv[e] * 4; for (let q = 0; q < 4; q++) { cI[v + q] = c.l4[e * 4 + q]; cW[v + q] = c.lw[e * 4 + q] / 255; } } g.setAttribute('clothI', new THREE.BufferAttribute(cI, 4)); g.setAttribute('clothW', new THREE.BufferAttribute(cW, 4)); }
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3); // (its vertices are moved in the vertex stage: never culled, below)
-    this.mat = ModelSkin.material(tex, this); fig.mats.push(this.mat);
+    this.hands(g); this.mat = ModelSkin.material(tex, this); fig.mats.push(this.mat);
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.isModelWear = true; this.mesh.visible = false; fig.dress.add(this.mesh);
     this.cloth = c ? new ModelCloth(c) : null; this.T = c ? new Float32Array(c.nP * 3) : null; this.caps = new Float32Array(ModelSkin.CAPS.length * 6); this.root = new Float32Array(6); this.last = 0;
   }
@@ -437,6 +449,7 @@ class ModelWear {
       put(nS + j, e[0] * ia, e[4] * ib, e[8] * ic, e[1] * ia, e[5] * ib, e[9] * ic, e[2] * ia, e[6] * ib, e[10] * ic, e[12], e[13], e[14]); }
     { const fd = this.ftex.image.data; for (let i = 0, e = (nS + d.nR) * 8; i < e; i++) fd[i] = Q[i]; this.ftex.needsUpdate = true; this.uS.value = s; }
     // the loose parts: where the skin has each particle's vertex now (the vertex stage's own blend, here for those few), then their step
+    { const now = ModelWear.now(), dt = this.lastC ? Math.min(0.1, (now - this.lastC) / 1000) : 1; this.lastC = now; this.curlStep(dt); }
     const cl = this.cloth; this.uLoose.value = cl && !this.rigidOnly ? 1 : 0;
     if (cl && !this.rigidOnly) { const R = d.lp, T = this.T, II = d.ii, WW = d.ww, pv = cl.c.pv;
       for (let j = 0, nP = cl.c.nP; j < nP; j++) { const v = pv[j], v4 = v * 4, v3 = v * 3, q0 = II[v4] * 8; let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0;
@@ -448,6 +461,34 @@ class ModelWear {
     this.mesh.visible = true;
     if (this.frames % 30 === 0) this.show(this.mode || 'model'); // (a part the figure makes later is not drawn either)
     this.ms += performance.now() - t0; this.frames++;
+  }
+  // The model's hands close as his do (its own are open; the user's list, 2026-11-26: "his fingers closing around the gun"): in each
+  // hand's frame at the bind (its fingers out along y from the wrist, spread across z, the palm toward the thumb's side, x), each finger
+  // bent at three joints (CModel.knuckles: how far out along the hand) about the axis across them, the joints' angles at a fist
+  // (CModel.fist) times how closed the hand is: a gun in it, a fist; empty, his own hand's curl (dress.js handC). The thumb as it is.
+  // In the vertex stage, before the skinning (ModelSkin.material): curlS each vertex's hand (+ right, − left) and how far it is the hand's, as a finger, as the thumb.
+  hands(g) {
+    const d = this.d, n = d.nv, K = CModel.knuckles, TH = CModel.thumb, cS = new Float32Array(n * 2), v = new THREE.Vector3(), curl = [];
+    for (let h = 0; h < 2; h++) { const sd = h ? -1 : 1, F = d.nS + 1 + h, E = new THREE.Matrix4().fromArray(d.E, (1 + h) * 16), px = [0, 0, 0], pn = [0, 0, 0];
+      for (let i = 0; i < n; i++) { let w = 0; for (let e = 0; e < 4; e++) if (d.ii[i * 4 + e] === F) w += d.ww[i * 4 + e]; if (w < 8) continue;
+        v.set(d.lp[i * 3], d.lp[i * 3 + 1], d.lp[i * 3 + 2]).applyMatrix4(E); if (v.x * sd > TH[0] && v.y < K[0]) { cS[i * 2 + 1] = sd * w / 255; continue; } // (the thumb: out across, short of the knuckles)
+        if (v.y < K[0] - 0.02 || v.x * sd > 0.075) continue; // (the fingers: past the thumb's reach, not the thumb)
+        cS[i * 2] = sd * w / 255; for (let j = 0; j < 3; j++) if (Math.abs(v.y - K[j]) < 0.01) { px[j] += v.x; pn[j]++; } }
+      curl.push({ E: T_uniform(E), Ei: T_uniform(E.clone().invert()), px: px.map((x, j) => x / Math.max(1, pn[j])), py: K, a: T_uniform(new THREE.Vector4()), sd, tx0: TH[0], tx1: TH[1], tp: [sd * TH[0], TH[2]], c: 0 }); }
+    g.setAttribute('curlS', new THREE.BufferAttribute(cS, 2)); // (one attribute, the fingers' and the thumb's: WebGPU draws from 8 buffers at most)
+    this.curl = curl;
+  }
+  // how closed each hand is now, eased (about 55 ms, as his own fingers)
+  curlStep(dt) {
+    const f = this.fig, G = f.guns, A = CModel.fist;
+    for (let h = 0; h < 2; h++) { const H = this.curl[h], grip = !!G && (h ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible);
+      const want = grip ? 1 : Math.max(0, Math.min(1, (f.handC && f.handC[h]) || 0)) * 0.75; H.c += (want - H.c) * Math.min(1, dt * 18); H.a.value.set(-H.sd * A[0] * H.c, -H.sd * A[1] * H.c, -H.sd * A[2] * H.c, -H.sd * A[3] * H.c); }
+  }
+  // a gun's grip is where his own small fist is, at the wrist: carried into the model's, which closes further out (after Gun.place, CModel.hook)
+  gunsIn() {
+    const f = this.fig, G = f.guns; if (!G || !this.curl) return;
+    for (let h = 0; h < 2; h++) { const H = this.curl[h], W = f._wearHands && f._wearHands[h]; if (!W || H.c < 0.01) continue;
+      for (const k of h ? ['smgL'] : ['pistol', 'shotgun', 'sniper', 'smgR', 'cannon']) { const o = G[k]; if (o && o.visible) o.position.copy(_gv.set(H.sd * CModel.grip[0], CModel.grip[1], CModel.grip[2]).multiplyScalar(W.scale.x * H.c).applyQuaternion(W.quaternion).add(W.position)); } }
   }
   // The game's own eyes on the model's face (the user, 2026-11-26: "doesnt have white eyes"; its painted ones are put out in its
   // material): each almond moved from our head's face to the model's eye on that side (CModel.eyes), its patch cut from the model's own
@@ -495,6 +536,10 @@ const CModel = {
   build: { torso: 0.5705, neck: 0.0717, sw: 0.2246 },
   // the model's painted eyes, at the bind (the rig's space, m: x its left): found by its picture's white on the head's front
   eyes: [[0.0354, 1.7332, 0.0938], [-0.0344, 1.7335, 0.0958]],
+  // its fingers' joints, out along the hand from the wrist (m: the model's hand is 0.224 long, its fingers from 0.125), and their bends at a fist (radians)
+  knuckles: [0.125, 0.163, 0.195], fist: [1.45, 1.7, 1.15, 1.3],
+  // the thumb (out across the hand past [0], wholly past [1], its root at [0] across and [2] deep), its swing at a fist (fist[3]); a gun's grip in the fist (the hand's frame, m)
+  thumb: [0.055, 0.075, -0.034], grip: [0.035, 0.1, 0.02],
   init() {
     const q = /[?&]cmodel=([01])/.exec(location.search); let v = q && q[1];
     try { if (q) localStorage.setItem('cs3_cmodel', q[1]); else v = localStorage.getItem('cs3_cmodel'); } catch (e) { /* storage blocked: the link's own word */ }
@@ -514,6 +559,7 @@ const CModel = {
       const r = up.apply(this, arguments);
       if (this.wear === undefined && self.data && this.look === DRESS.clyde && this.skin) { if (ModelSkin.fits(self.data, this)) { try { self.wear(this); } catch (e) { this.wear = false; console.warn('CModel: not worn', e); } } else { this.wear = false; if (!self.told) { self.told = true; console.warn('CModel: this body is not the one the model was bound to; not worn'); } } }
       if (this.wear) { this._wearJ = J; ModelSkin.hands(this, J, ent.scale || 1); this.wear.joints(J); }
+      if (!self.gunHook && typeof Gun !== 'undefined' && Gun.place) { self.gunHook = true; const pl = Gun.place; Gun.place = function (e) { const r = pl.apply(this, arguments); if (e && e.fig && e.fig.wear) e.fig.wear.gunsIn(); return r; }; }
       return r;
     };
     H.bodyFinish = function () { const p = this._bpend; fin.apply(this, arguments); if (p && this.wear) { try { this.wear.update(this.skin._ka ? this.skin._ka.s : 1); } catch (e) { console.warn('CModel: taken off', e); this.wear.show('ours'); this.wear.mesh.visible = false; this.wear = false; } } }; // (a fault takes the model off and leaves him as he was: the flag never stops the game)
