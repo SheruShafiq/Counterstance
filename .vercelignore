@@ -30,5 +30,8 @@ handoff/
 CounterstanceGame/
 
 # The shell and engine (another account's work) and the archive are never served (2026-11-21).
-engine/
+engine/**/*.*
+# (but the game's physics, js/physworld.js, loads these two in a browser, 2026-11-26: the physics alone as WebAssembly and its wrapper)
+!engine/core/pkg-physics/*.*
+!engine/core/js/physics.js
 archive/
