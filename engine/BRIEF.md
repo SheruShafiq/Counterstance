@@ -1,5 +1,30 @@
 # The engine: a brief for the account that builds it (2026-11-21)
 
+## 2026-11-26: the aim now, from the owner's review of the week
+
+The owner asked for a review of the whole project, agreed to it ("Okay fair, all of it") and had the sessions reorganised. Where
+this section and the older ones below differ, this one and `../CLAUDE.md` hold (you work on `main` in the game's folder now; the
+game draws with three.js r187 on WebGPU; tools from official sources need no asking).
+
+1. **The game's aim** is the opening in story order, one minute at a time: New Game to the window first (the fall and Pod Row),
+   then the life flash, Chapel Square, the Long Streets, the club, the fight. A minute is done when it holds up beside its target
+   picture, the owner plays it through without a note, and it meets its frame time.
+2. **Your one test is the minute the game is on.** Natively it looks at least as good as in Chrome beside the same target picture,
+   and runs faster, on the 4090 and on the RTX 4060 laptop. Check it yourself with pictures of the same moment, browser beside
+   native, before the owner is asked to play a native build. (Your words, 2026-11-26: "right now, in the default mode, the game
+   runs about the way it does in Chrome".)
+3. **Most valuable first, not easiest first.** That is physics and animation, built so the browser build runs the same code (Rapier
+   is in the core, native and WebAssembly). The game wrote its own ragdoll for the dead on 2026-11-25 (`js/ragdoll.js`) without
+   looking at yours; `CLAUDE.md` now says physics is the engine's in both builds. Wanted: one physics world the game loads in the
+   browser too, the dead falling on it, then hits that knock a living body and let it recover. Nothing needs it before the club's
+   fight, so there is time to do it properly. Say in `STATUS.md` how a game session calls it.
+4. **These wait until the test in 2 passes:** Steamworks, haptics, Reflex, FSR, Steam Audio, frame generation, RTXDI. Frame
+   generation would hide the frame's JavaScript cost. Your own profile of the chapel (23 ms: the game's logic 8.5, three.js 8.5,
+   the core's calls 5) says the cost is in the game's code and in three.js's per-object work, and that is where it gets fixed.
+5. **One question is open, and it is the owner's:** which renderer draws the final game. Every look is now written as three.js node
+   materials. Until they decide (after the target pictures: a simpler look changes what it costs), three.js draws and the core
+   hosts and lights. Don't move scenes onto the core's own renderer.
+
 You are building the shell that Counterstance will run in outside a browser. Its owner calls the shell and the engine "the same
 project to me, both are means to a far superior build". The game itself is another account's work. Read `../CLAUDE.md` first: it
 is one page.
