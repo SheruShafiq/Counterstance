@@ -47,7 +47,7 @@ const ModelSkin = {
   // the body a loose part is kept out of: a capsule from joint to joint, its radius (m)
   CAPS: [['hpR', 'knR', 0.1], ['hpL', 'knL', 0.1], ['knR', 'ftR', 0.07], ['knL', 'ftL', 0.07], ['hip', 'neck', 0.12]],
   // The loose parts (dev, within a bind). zones (a fit's `cloth`), in the rig's space at the bind (m: x its left, y up from the sole, z its
-  // front), the first that holds a point taking it: { in: [shapes], out: [shapes], ramp: [ramps], h, max, k, damp, air, grav, shape, caps }.
+  // front), the first that holds a point taking it: { in: [shapes], out: [shapes], ramp: [ramps], h, max, k, damp, air, grav, shape, caps, chain }.
   // A shape: { box: [min, max] } or { ell: centre, r: radii }, with white / dark: the picture's brightness there at least / under that.
   // A ramp: how loose, 0 to 1, from `from` to `to` along { axis } or out from { point } or { ell, r } (in radii); several multiply
   // ({ all: [ramps] } the same, { any: [ramps] } the loosest of them).
@@ -78,11 +78,30 @@ const ModelSkin = {
     const push = (d, q) => { let i = hd.length; hd.push(d); hq.push(q); while (i > 0) { const p = (i - 1) >> 1; if (hd[p] <= d) break; hd[i] = hd[p]; hq[i] = hq[p]; i = p; } hd[i] = d; hq[i] = q; };
     const pop = () => { const top = hq[0], d = hd.pop(), q = hq.pop(), k = hd.length; if (k) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= k) break; if (c + 1 < k && hd[c + 1] < hd[c]) c++; if (hd[c] >= d) break; hd[i] = hd[c]; hq[i] = hq[c]; i = c; } hd[i] = d; hq[i] = q; } return top; };
     const dist = (a, b) => { const i = rep[a] * 3, j = rep[b] * 3; return Math.hypot(lp[i] - lp[j], lp[i + 1] - lp[j + 1], lp[i + 2] - lp[j + 2]); };
+    const pl = []; // (a particle's own looseness, where it is not its point's: a chain's)
     for (let zi = 0; zi < nZ; zi++) { const h = zones[zi].h, mem = []; for (let q = 0; q < nw; q++) if (zone[q] === zi) mem.push(q); mem.sort((a, b) => loose[b] - loose[a]);
+      // (a chain: a rope, a tail, anything thick that hangs. Cut across its length (down, at the bind) every h, each cut's points gathered
+      // into the strands they are (points nearer than 0.6 h), a particle for each strand of each cut, at the point nearest its middle,
+      // owning the whole cut: its cross-section moves as one, so it keeps its thickness. Spread over its surface like cloth, a tassel
+      // pressed on a lifted thigh was pressed flat and crumpled)
+      if (zones[zi].chain) { if (!mem.length) continue; let top = -Infinity; for (const q of mem) top = Math.max(top, lp[rep[q] * 3 + 1]); const cuts = new Map(); for (const q of mem) { const k = Math.floor((top - lp[rep[q] * 3 + 1]) / h); (cuts.get(k) || cuts.set(k, []).get(k)).push(q); }
+        for (const [, pts] of [...cuts].sort((a, b) => a[0] - b[0])) { const par = pts.map((_, i) => i), find = (i) => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
+          const cell = new Map(), g = 0.6 * h, key = (q) => { const i = rep[q] * 3; return Math.floor(lp[i] / g) + ',' + Math.floor(lp[i + 2] / g); }; pts.forEach((q, i) => { const k = key(q); (cell.get(k) || cell.set(k, []).get(k)).push(i); });
+          pts.forEach((q, i) => { const x = Math.floor(lp[rep[q] * 3] / g), z = Math.floor(lp[rep[q] * 3 + 2] / g); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of cell.get((x + a) + ',' + (z + b)) || []) if (o > i && Math.hypot(lp[rep[q] * 3] - lp[rep[pts[o]] * 3], lp[rep[q] * 3 + 2] - lp[rep[pts[o]] * 3 + 2]) < g) par[find(i)] = find(o); });
+          const groups = new Map(); pts.forEach((q, i) => { const r = find(i); (groups.get(r) || groups.set(r, []).get(r)).push(q); });
+          for (const grp of groups.values()) { let cx = 0, cy = 0, cz = 0, l = 0; for (const q of grp) { const i = rep[q] * 3; cx += lp[i]; cy += lp[i + 1]; cz += lp[i + 2]; l += loose[q]; } cx /= grp.length; cy /= grp.length; cz /= grp.length;
+            let best = grp[0], bd = Infinity; for (const q of grp) { const i = rep[q] * 3, d = Math.hypot(lp[i] - cx, lp[i + 1] - cy, lp[i + 2] - cz); if (d < bd) { bd = d; best = q; } }
+            const sid = seed.length; seed.push(best); pl[sid] = l / grp.length; for (const q of grp) { own[q] = sid; D[q] = 0; } } }
+        continue; }
+      // (a thin part is a shell with two faces, a long way apart along the surface and no way apart in space: a particle starts with every
+      // point of its zone within 0.6 h of it in space, so both faces are its own and move as one sheet; a face each, a hem opened into a
+      // saw's edge)
+      const g = 0.6 * h, cell = new Map(), ck = (x, y, z) => x + ',' + y + ',' + z; for (const q of mem) { const i = rep[q] * 3, k = ck(Math.floor(lp[i] / g), Math.floor(lp[i + 1] / g), Math.floor(lp[i + 2] / g)); (cell.get(k) || cell.set(k, []).get(k)).push(q); }
       for (const q0 of mem) { if (D[q0] <= h) continue; const sid = seed.length; seed.push(q0); D[q0] = 0; own[q0] = sid; push(0, q0);
+        { const i = rep[q0] * 3, x = Math.floor(lp[i] / g), y = Math.floor(lp[i + 1] / g), z = Math.floor(lp[i + 2] / g); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const o of cell.get(ck(x + a, y + b, z + c)) || []) { const e = dist(q0, o); if (o !== q0 && e < g && e < D[o]) { D[o] = e; own[o] = sid; push(e, o); } } }
         while (hd.length) { const d = hd[0], q = pop(); if (d > D[q]) continue; for (const o of nb[q]) { if (zone[o] !== zi) continue; const nd = d + dist(q, o); if (nd < D[o] && nd <= 2 * h) { D[o] = nd; own[o] = sid; push(nd, o); } } } } }
     const nP = seed.length, pv = new Uint32Array(nP), pr = new Float32Array(nP), pz = new Uint8Array(nP), lim = new Float32Array(nP * nC * 4), cd = new Float32Array(nC * 3), adj = Array.from({ length: nP }, () => new Set());
-    for (let j = 0; j < nP; j++) { const q = seed[j], i = rep[q], Z = zones[zone[q]], x = lp[i * 3], y = lp[i * 3 + 1], z = lp[i * 3 + 2]; pv[j] = i; pz[j] = zone[q]; pr[j] = loose[q] < 0.02 ? 0 : loose[q] * Z.max;
+    for (let j = 0; j < nP; j++) { const q = seed[j], i = rep[q], Z = zones[zone[q]], x = lp[i * 3], y = lp[i * 3 + 1], z = lp[i * 3 + 2]; const lj = pl[j] ?? loose[q]; pv[j] = i; pz[j] = zone[q]; pr[j] = lj < 0.02 ? 0 : lj * Z.max;
       // (no nearer a limb's axis than it was at the bind, nor than the limb is thick; and the way out of the limb: from the axis to it as it
       // is at the bind)
       if (Z.caps) for (let c = 0; c < nC; c++) { const [ax, ay, az, bx, by, bz, R] = caps[c], ux = bx - ax, uy = by - ay, uz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * ux + (y - ay) * uy + (z - az) * uz) / (ux * ux + uy * uy + uz * uz))), ox = x - ax - ux * t, oy = y - ay - uy * t, oz = z - az - uz * t, rho = Math.hypot(ox, oy, oz), l = Math.min(rho - 0.004, Z.capR ?? R), o = (j * nC + c) * 4; if (l < 0.012) continue; lim[o] = l; lim[o + 1] = ox / rho; lim[o + 2] = oy / rho; lim[o + 3] = oz / rho; } }
@@ -122,6 +141,7 @@ const ModelSkin = {
     const P0 = new THREE.Vector3(ent.x, ent.y, ent.z), F = J.F.clone(), L = J.Rt.clone().multiplyScalar(-1), v3 = new THREE.Vector3();
     const loc = (v) => { const d = v.clone().sub(P0); return [d.dot(L), d.y, d.dot(F)]; };
     const shR = loc(J.shR), SW = Math.abs(shR[0]), EL = Math.abs(loc(J.elR)[0]), WR = Math.abs(loc(J.haR)[0]), YS = shR[1], ZS = shR[2], hipY = loc(J.hpR)[1];
+    if (!(EL > SW + 0.15 && WR > EL + 0.15 && Math.abs(loc(J.haR)[1] - YS) < 0.03 && Math.abs(loc(J.haL)[1] - YS) < 0.03)) throw new Error('bind: the figure is not stood as the model stands (arms straight out)');
     // ── conform: model units → the rig's own space (metres from its root: x its left, y up, z its front) ──
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const armX = (ax) => ax < fit.elX ? SW + (ax - fit.shX) * (EL - SW) / (fit.elX - fit.shX) : ax < fit.wrX ? EL + (ax - fit.elX) * (WR - EL) / (fit.wrX - fit.elX) : WR + (ax - fit.wrX) * k;
@@ -435,11 +455,11 @@ class ModelWear {
 }
 
 ModelCloth.caps = true; ModelCloth.turn = true; // (dev: the capsules, the particles' turns)
-ModelWear.now = () => performance.now(); // (the loose parts' clock: a film steps its own, dev/tools/model-proof.mjs)
+ModelWear.now = () => (typeof Time !== 'undefined' && Time.real !== undefined ? Time.real * 1000 : performance.now()); // (the loose parts' clock: the figures' own, so they hold when the viewer holds and step with a film's frames)
 
 // ── ?cmodel=1: Clyde wears the model ──
 const CModel = {
-  on: false, loose: true, data: null, tex: null, file: 'models/clyde_m2.skin', v: 3, pic: 'models/clyde_m2.jpg', told: false, // (v: the file's version, in its address, so no browser wears an old bind on new frames)
+  on: false, loose: true, data: null, tex: null, file: 'models/clyde_m2.skin', v: 4, pic: 'models/clyde_m2.jpg', told: false, // (v: the file's version, in its address, so no browser wears an old bind on new frames)
   // his trunk, neck and shoulders the model's own lengths while he wears it (its fit, dev/look-2026-11-25/clyde_m2.fit.json, at its scale
   // of 1.04: the shoulders' line 1.52 m up, the head's middle 1.73 m, the shoulder joints 0.225 m out; his own body is a shorter trunk
   // under a longer neck, and the model's head would turn about a point at its crown). His hips, legs and arms are his own.

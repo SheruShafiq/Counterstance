@@ -5,7 +5,7 @@
 //     [body=dev/look-2026-11-25/clyde_m2.body tex=models/clyde_m2.jpg fit=dev/look-2026-11-25/clyde_m2.fit.json]
 //     [motions=tpose,turn,run,idle] [yaws=0,40,90,180] [times=0,0.17] [show=model|ours|ours+model] [out=dev/look-2026-11-25/proof]
 //     [film=run frames=45 fps=30 yaw=40 cols=ours,model]: that motion a frame at a time as an MP4 (needs ffmpeg), its columns ours (his
-//     own look), model, rigid (the model with its loose parts held still); the loose parts move by the film's clock
+//     own look), model, rigid (the model with its loose parts held still); the loose parts step with the film's frames (they run on the figures' clock)
 //     [cloth=0]: ?ccloth=0, nothing loose
 import { open, ROOT } from '../headless.mjs';
 import path from 'path';
@@ -29,7 +29,8 @@ try {
     window.__viewPose = { ...VIEW_POSE }; });
   await page.waitForTimeout(1500);
   if (!worn) {
-    await page.evaluate(TPOSE); await page.waitForTimeout(1200);
+    await page.evaluate(TPOSE); // (and waited for: the rig eases into a pose over its frames, few of them a second here)
+    await page.waitForFunction(() => { const J = Player.J; return Math.abs(J.haR.y - J.shR.y) < 0.01 && Math.abs(J.haL.y - J.shL.y) < 0.01 && J.haR.distanceTo(J.shR) > 0.5 && J.haL.distanceTo(J.shL) > 0.5; }, null, { timeout: 60000 }); await page.waitForTimeout(1500);
     const res = await page.evaluate(async ({ body, tex, fit, bake }) => {
       const m = ModelSkin.parse(await (await fetch(body)).arrayBuffer()), f = Player.fig; HeroFigure.finishAll();
       // (the picture's pixels: a zone may be told by its brightness, the white rope from the dark skirts)
@@ -50,11 +51,14 @@ try {
   if (A.film) {
     const fps = +(A.fps || 30), N = +(A.frames || 45), dir = out + '_film'; fs.mkdirSync(dir, { recursive: true });
     await motion(A.film); await page.evaluate((yaw) => { Viewer.view(0); Viewer.yaw = yaw * Math.PI / 180; Viewer.sync(); Viewer.frameTo('body', true); }, +(A.yaw || 40));
-    await page.waitForTimeout(1500); await page.evaluate(() => { Viewer.rate = 0; window.__clk = performance.now(); ModelWear.now = () => window.__clk; });
+    await page.waitForTimeout(1500); await page.evaluate((mo) => { Viewer.setMotion(mo); Viewer.rate = 0; }, A.film); // (the rig a moment to leave the stance it was bound in; then the motion from its start, held)
     const cols = (A.cols || 'ours,model').split(','); if (A.eval) await page.evaluate(A.eval); // (eval=: a line run in the page before the film, to try a setting)
+    const drawn0 = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // (the same film every run: the motion from its start, a second of it stepped by the film's clock before the first frame is kept)
+    for (let i = 0; i < 30; i++) { await page.evaluate((dt) => { Viewer.rate = 1; Viewer.tick(dt); Viewer.rate = 0; }, 1 / fps); await drawn0(); }
     const drawn = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     for (let i = 0; i < N; i++) {
-      await page.evaluate((dt) => { Viewer.rate = 1; Viewer.tick(dt); Viewer.rate = 0; window.__clk += dt * 1000; }, 1 / fps);
+      await page.evaluate((dt) => { Viewer.rate = 1; Viewer.tick(dt); Viewer.rate = 0; }, 1 / fps);
       for (const md of cols.filter((c) => c !== 'rigid').concat(cols.filter((c) => c === 'rigid'))) { await page.evaluate((md) => { const w = Player.fig.wear; w.rigidOnly = md === 'rigid'; w.show(md === 'ours' ? 'ours' : 'model'); }, md); await drawn(); await page.screenshot({ path: path.join(dir, `${md}_${String(i).padStart(3, '0')}.png`) }); }
       await page.evaluate(() => { Player.fig.wear.rigidOnly = false; });
     }
