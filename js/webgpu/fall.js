@@ -176,7 +176,7 @@ export const Fall = {
     // (the ground under the camera, with the shore's blocks on it, smooth across the shore: a hard edge here moved the camera 2.5 km in
     // one frame at 26.7 s)
     const sst = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-    const gr = (x, z) => { const e = x - shoreX(z); return groundAt(x, z) + 3300 * sst(-2200, -400, e) * sst(9000, 6800, e); }; // (the shore's peaks, up to 3 km since round two: js/webgpu/pluto.js blocks)
+    const gr = (x, z) => { const e = x - shoreX(z); return groundAt(x, z) + 3300 * sst(-500, 700, e) * sst(9000, 6800, e); }; // (the shore's peaks, up to 3 km since round two: js/webgpu/pluto.js blocks)
     const H = (t) => this.height2(t);
     // the waypoints [t, [x, z], landing?]: the way between two timed ones may bend through untimed ones
     // (timed only where it must be: the swap, the glass at 34.0, rest at 56; between, one even pace over the height, so the landings
