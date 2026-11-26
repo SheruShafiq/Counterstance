@@ -16,7 +16,7 @@
 // every loose vertex to the few nearest. Each frame a particle is drawn to where the skinned model has it, falls, lags and swings, held
 // within a reach of that place that grows toward a hem or a tip, at its bind's distance from its neighbours, and out of the legs and
 // the trunk; the vertices follow their particles, turned as they turn. ?ccloth=0: the model rigid, as it was.
-// Still to come: the eyes are the model's painted ones, the fingers its open hands, the skinning is on the CPU.
+// Still to come: the fingers are its open hands.
 'use strict';
 
 const ModelSkin = {
@@ -279,7 +279,12 @@ const ModelSkin = {
     m.positionNode = T.Fn(() => moved(false).P)(); // (the shadow pass, and anything else that asks a material where its vertices are)
     const both = T.Fn(() => { const o = moved(true); T.positionLocal.assign(o.P); T.normalLocal.assign(o.N); }, 'void');
     m.setupPosition = function () { both(); return T.positionLocal; }; // (the colour pass: the place and the normal together, as three's own skinning sets them)
-    const a = T.texture(tex, T.uv()).rgb, n = T.normalWorld, V = T.cameraPosition.sub(T.positionWorld).normalize(), edge = T.float(1).sub(T.dot(n, V).abs().clamp(0, 1));
+    let a = T.texture(tex, T.uv()).rgb;
+    // (its painted eyes put out: the game's own are drawn there instead, ModelWear.fitEyes; what is bright within a small ellipsoid round
+    // each, at the bind, taken to the face's own dark)
+    if (CModel.eyes) { const p = T.positionGeometry; let k = T.float(0); for (const c of CModel.eyes) k = T.max(k, T.float(1).sub(T.smoothstep(0.75, 1, T.length(p.sub(T.vec3(...c)).div(T.vec3(0.032, 0.022, 0.03))))));
+      a = T.mix(a, T.vec3(0.03, 0.031, 0.036), k.mul(T.smoothstep(0.055, 0.2, T.dot(a, T.vec3(0.3, 0.6, 0.1))))); }
+    const n = T.normalWorld, V = T.cameraPosition.sub(T.positionWorld).normalize(), edge = T.float(1).sub(T.dot(n, V).abs().clamp(0, 1));
     const band = T.smoothstep(0.64, 0.9, edge).mul(T.float(1).sub(T.smoothstep(0.55, 0.95, n.y).mul(0.6))), hit = r('uHit', 'float');
     m.colorNode = a.mul(lit);
     // (the rim and the hit's white are light the figure gives off: the camera's white, as the figures' own; and its own picture under the
@@ -409,6 +414,7 @@ class ModelWear {
   update(s = 1) {
     const t0 = performance.now(), f = this.fig, d = this.d, S = f.skin, M = S.M, D = d.D, nS = d.nS, Q = this.Q, m4 = this._m4;
     if (!this.rigid) { const J = f._wearJ; if (!J) return; this.rigid = ModelSkin.rigid(f, J, s); }
+    if (!this.eyes && f.eyes && CModel.eyes) this.fitEyes();
     const put = (k, r00, r01, r02, r10, r11, r12, r20, r21, r22, tx, ty, tz) => {
       let qx, qy, qz, qw; const tr = r00 + r11 + r22;
       if (tr > 0) { const A = 0.5 / Math.sqrt(tr + 1); qw = 0.25 / A; qx = (r21 - r12) * A; qy = (r02 - r20) * A; qz = (r10 - r01) * A; }
@@ -443,14 +449,37 @@ class ModelWear {
     if (this.frames % 30 === 0) this.show(this.mode || 'model'); // (a part the figure makes later is not drawn either)
     this.ms += performance.now() - t0; this.frames++;
   }
+  // The game's own eyes on the model's face (the user, 2026-11-26: "doesnt have white eyes"; its painted ones are put out in its
+  // material): each almond moved from our head's face to the model's eye on that side (CModel.eyes), its patch cut from the model's own
+  // surface there. In the head's frame: the model's head rides it (weighted to it whole), so the almond stays on the face as it moves.
+  fitEyes() {
+    const f = this.fig, E = f.eyes, d = this.d, HEAD = d.nS, m4 = new THREE.Matrix4().fromArray(d.E, 0), nm = new THREE.Matrix3().getNormalMatrix(m4), v = new THREE.Vector3();
+    const at = CModel.eyes.map((c) => new THREE.Vector3(...c).applyMatrix4(m4)), head = (i) => d.ii[i * 4] === HEAD && d.ww[i * 4] >= 250;
+    // (the almond's size as our head has it: its patch's width over its uvs' span)
+    const g0 = E.mm[0].geometry, gp = g0.attributes.position, gu = g0.attributes.uv; let a = 0, b = 0; for (let i = 1; i < gp.count; i++) { if (gu.getX(i) - gu.getX(0) > gu.getX(a) - gu.getX(0)) a = i; if (gu.getX(i) - gu.getX(0) < gu.getX(b) - gu.getX(0)) b = i; }
+    const span = Math.abs(gp.getX(a) - gp.getX(b)) / Math.max(1e-6, Math.abs(gu.getX(a) - gu.getX(b))) / 2, near = span * 2;
+    // (the model's face round its eyes, in the head's frame: each triangle of the head within reach of an eye)
+    const map = new Map(), P = [], N = [], ix = [], put = (i) => { let k = map.get(i); if (k !== undefined) return k; k = P.length / 3; map.set(i, k);
+      v.set(d.lp[i * 3], d.lp[i * 3 + 1], d.lp[i * 3 + 2]).applyMatrix4(m4); P.push(v.x, v.y, v.z); v.set(d.nor[i * 3], d.nor[i * 3 + 1], d.nor[i * 3 + 2]).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); return k; };
+    for (let t = 0; t < d.ni; t += 3) { const A = d.idx[t], B = d.idx[t + 1], C = d.idx[t + 2]; if (!head(A) || !head(B) || !head(C)) continue;
+      v.set(d.lp[A * 3], d.lp[A * 3 + 1], d.lp[A * 3 + 2]).applyMatrix4(m4); if (!at.some((c) => c.distanceTo(v) < near)) continue; ix.push(put(A), put(B), put(C)); }
+    const face = new THREE.BufferGeometry(); face.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); face.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); face.setIndex(ix);
+    this.eyes = E.mm.map((m, q) => { const c = at.find((e) => Math.sign(e.x) === Math.sign(m.position.x)) || at[q], sp = E.st[q];
+      let bi = 0, bd = Infinity; for (let i = 0; i < P.length / 3; i++) { const e = (P[i * 3] - c.x) ** 2 + (P[i * 3 + 1] - c.y) ** 2 + (P[i * 3 + 2] - c.z) ** 2; if (e < bd) { bd = e; bi = i; } }
+      const n = new THREE.Vector3(N[bi * 3], N[bi * 3 + 1], N[bi * 3 + 2]);
+      return { m, sp, ours: { g: m.geometry, p: m.position.clone(), s: sp.position.clone() }, model: { g: headEyePatch(face, c.x, c.y, span, 1, c), p: c.clone(), s: c.clone().addScaledVector(n, 0.004) } }; });
+    face.dispose(); this.eyesOn(this.mode !== 'ours');
+  }
+  eyesOn(on) { for (const e of this.eyes || []) { const w = on ? e.model : e.ours; e.m.geometry = w.g; e.m.position.copy(w.p); e.sp.position.copy(w.s); } }
   // 'model': the model alone (the figure's own body and clothes not drawn: off the camera's layers, so nothing the figure sets each frame
   // brings them back; its weapons and its shadow kept); 'ours': the figure alone; 'both'
   show(mode) {
     const f = this.fig; this.mode = mode; this.mesh.layers.mask = mode === 'ours' ? 0 : 1;
     const keep = new Set(); for (const w of f.weaponParts || []) for (const o of [w.g, w.saya, w.kojiri]) if (o) o.traverse((c) => keep.add(c)); if (f.guns) for (const k in f.guns) f.guns[k].traverse((c) => keep.add(c));
-    const hide = mode === 'model'; f.group.traverse((o) => { if (!o.isMesh || o === this.mesh || o === f.shadow || keep.has(o)) return; if (o.userData.msLayer === undefined) o.userData.msLayer = o.layers.mask; o.layers.mask = hide ? 0 : o.userData.msLayer; });
+    if (f.eyes) { f.eyes.g.traverse((c) => keep.add(c)); for (const t of f.eyes.tr) keep.add(t.m); } this.eyesOn(mode !== 'ours'); // (the eyes the game's own, on the model's face)
+    const hide = mode === 'model'; f.group.traverse((o) => { if (!o.isMesh || o === this.mesh || o === f.shadow) return; if (keep.has(o)) { if (o.userData.msLayer !== undefined) o.layers.mask = o.userData.msLayer; return; } if (o.userData.msLayer === undefined) o.userData.msLayer = o.layers.mask; o.layers.mask = hide ? 0 : o.userData.msLayer; });
   }
-  dispose() { this.geo.dispose(); this.mat.dispose(); this.ftex.dispose(); if (this.ptex) this.ptex.dispose(); }
+  dispose() { for (const e of this.eyes || []) { this.eyesOn(false); e.model.g.dispose(); } this.geo.dispose(); this.mat.dispose(); this.ftex.dispose(); if (this.ptex) this.ptex.dispose(); }
   stats() { return { msPerFrame: +(this.ms / Math.max(1, this.frames)).toFixed(2), frames: this.frames, particles: this.cloth ? this.cloth.c.nP : 0 }; }
 }
 
@@ -464,6 +493,8 @@ const CModel = {
   // of 1.04: the shoulders' line 1.52 m up, the head's middle 1.73 m, the shoulder joints 0.225 m out; his own body is a shorter trunk
   // under a longer neck, and the model's head would turn about a point at its crown). His hips, legs and arms are his own.
   build: { torso: 0.5705, neck: 0.0717, sw: 0.2246 },
+  // the model's painted eyes, at the bind (the rig's space, m: x its left): found by its picture's white on the head's front
+  eyes: [[0.0354, 1.7332, 0.0938], [-0.0344, 1.7335, 0.0958]],
   init() {
     const q = /[?&]cmodel=([01])/.exec(location.search); let v = q && q[1];
     try { if (q) localStorage.setItem('cs3_cmodel', q[1]); else v = localStorage.getItem('cs3_cmodel'); } catch (e) { /* storage blocked: the link's own word */ }
