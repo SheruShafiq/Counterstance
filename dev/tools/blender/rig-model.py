@@ -10,6 +10,9 @@
 # fit.json (the model's own units and axes, as Blender imports it: z up, -y its front, +x its left): { height: metres from the sole to `top`,
 #   sole, top (z), shoulder: [x, y, z], elbow, wrist, neck: [y, z] (the base of the neck, front to back and height), head: [y, z] (the skull's
 #   middle), hip: [x, y, z] (a hip joint), knee, ankle, toe: [y, z] (the ball of the foot), chains: { name: { from: bone, pts: [[x, y, z], ...] } } }
+# fit.edit (optional): { skirt: { top, bottom } (the generated hanging cloth taken away), flatten: [{ name, zmin, zmax, xmin, xmax }] (a
+#   part not wanted smoothed into what it lies on), panels: { top, length (m), n, cols, rows, flare, jag, drapes: [{ angle, width, length }] }
+#   (clean panels hung from the belt, pieces of their own) }
 # fit.chains[name].zone (optional): [[min, max], ...] boxes (model units) of its parent's surface given to the chain; hold: [m, m] held to free from its root
 # fit.skirt (optional): { top, bottom (z: the belt, the lowest hem), n (chains round it, 8), seg (bones down each, 3), thin (m: a shell thinner is cloth) }
 # writes <out>.rig (the mesh, its skin, how much each vertex may glow) and <out>.rig.json (the skeleton, the joints at rest, the build the game's rig takes from them),
@@ -71,6 +74,125 @@ for p in me.polygons: p.use_smooth = True
 print('reduced', n0, '->', len(me.polygons), 'verts', len(me.vertices))
 
 
+
+# ── the model edited (fit.edit; the user, 2026-11-26: "Meshy generate our models, which you can use as base and then edit and tweak them in
+# blender ... removing the sash, the arm band, redoing the hair and cloth in a way that works proper"): what is not wanted taken away, and
+# what hangs rebuilt as clean pieces of its own ──
+ED = FIT.get('edit') or {}
+if ED:
+    import numpy as np
+    from mathutils import kdtree
+    from mathutils.bvhtree import BVHTree
+    img0 = None
+    for m in ob.data.materials:
+        for n in (m.node_tree.nodes if m and m.node_tree else []):
+            if n.type == 'BSDF_PRINCIPLED' and n.inputs['Base Color'].links: img0 = n.inputs['Base Color'].links[0].from_node.image
+    TW0, TH0 = img0.size; PX0 = np.empty(TW0 * TH0 * 4, dtype=np.float32); img0.pixels.foreach_get(PX0); PX0 = PX0.reshape(TH0, TW0, 4)
+    LUM0 = PX0[:, :, 0] * 0.3 + PX0[:, :, 1] * 0.6 + PX0[:, :, 2] * 0.1
+    def lum0(u, v): return float(LUM0[min(TH0 - 1, max(0, int(v * TH0))), min(TW0 - 1, max(0, int(u * TW0)))])
+    bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); uvL = bm.loops.layers.uv.active
+    VL = np.zeros(len(bm.verts)); VC = np.zeros(len(bm.verts))
+    for f in bm.faces:
+        for l in f.loops: VL[l.vert.index] += lum0(*l[uvL].uv); VC[l.vert.index] += 1
+    VL /= np.maximum(VC, 1)
+    LL = bm.verts.layers.float.new('lum')
+    for v in bm.verts: v[LL] = VL[v.index]
+    M = lambda z: (z - FIT['sole']) * k  # (a height in the model's units, in metres)
+    # (1) the hanging cloth taken away: what is a thin shell between the belt and the hem (a ray in from it meets its own back within a few
+    # cm, or nothing: open cloth), not the trousers (a tube with a leg in it); then what is left of it in small pieces
+    SKE = ED.get('skirt')
+    if SKE:
+        top = M(SKE['top']); bot = M(SKE['bottom']); bvh = BVHTree.FromBMesh(bm)
+        thin = np.zeros(len(bm.verts), dtype=bool)
+        for v in bm.verts:
+            if bot - 0.05 < v.co.z < top - 0.02:
+                hit = bvh.ray_cast(v.co - v.normal * 0.002, -v.normal, 0.5); thin[v.index] = hit[0] is None or hit[3] < SKE.get('thin', 0.035)
+        gone = [f for f in bm.faces if sum(thin[v.index] for v in f.verts) >= 2 and f.calc_center_median().z < top - 0.03]
+        bmesh.ops.delete(bm, geom=gone, context='FACES')
+        # (what was left hanging of it: pieces cut off from the body by the deletion, small)
+        bm.faces.ensure_lookup_table(); seen = set(); small = []
+        for f0 in bm.faces:
+            if f0.index in seen: continue
+            st = [f0]; seen.add(f0.index); isl = []
+            while st:
+                f = st.pop(); isl.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g.index not in seen: seen.add(g.index); st.append(g)
+            if len(isl) < 400: small += isl
+        bmesh.ops.delete(bm, geom=small, context='FACES')
+        print('edit: hanging cloth taken away', len(gone), 'faces,', len(small), 'in loose pieces')
+    # (2) a part not wanted, smoothed into what it lies on (its broad white in a region: the sash, the arm bands): its vertices drawn many
+    # times to their neighbours' middle, its edge held, so it settles as a membrane on the body's line under it
+    bm.verts.ensure_lookup_table(); VL = np.array([v[LL] for v in bm.verts])  # (its brightness, kept through the deletion)
+    for R in ED.get('flatten', []):
+        z0 = M(R['zmin']); z1 = M(R['zmax']); x0 = R.get('xmin', 0) * k; x1 = R.get('xmax', 9) * k
+        reg = set(v.index for v in bm.verts if z0 <= v.co.z <= z1 and x0 <= abs(v.co.x) <= x1 and VL[v.index] > 0.55)
+        # (broad white only: a vertex most of whose 4 cm round is white; a glowing line stays)
+        kd = kdtree.KDTree(len(bm.verts))
+        for v in bm.verts: kd.insert(v.co, v.index)
+        kd.balance()
+        reg = set(i for i in reg if np.mean([VL[j] > 0.55 for _, j, _ in kd.find_range(bm.verts[i].co, 0.04)]) > 0.35)
+        grow = set(reg)
+        for i in reg:
+            for e in bm.verts[i].link_edges: grow.add(e.other_vert(bm.verts[i]).index)
+        inner = [bm.verts[i] for i in reg if all(e.other_vert(bm.verts[i]).index in grow for e in bm.verts[i].link_edges)]
+        for it in range(R.get('iterations', 60)):
+            new = {v.index: sum((e.other_vert(v).co for e in v.link_edges), Vector()) / max(1, len(v.link_edges)) for v in inner}
+            for v in inner: v.co = v.co.lerp(new[v.index], 0.6)
+        print('edit: flattened', R.get('name', ''), len(inner), 'vertices')
+    bm.to_mesh(me); bm.free(); me.update()
+    # (3) clean panels hung from the belt, each its own piece (never one surface with the body: a lifted thigh pushes a whole panel), clear
+    # of the body under it at every height, flared toward the hem; coloured from the model's own cloth (a texel of it: dark, or the drapes' white)
+    PN = ED.get('panels')
+    if PN:
+        from mathutils import kdtree as _kd
+        top = M(PN['top']); L_ = PN['length'] * 1.0; N_ = PN.get('n', 8); cols = PN.get('cols', 6); rows = PN.get('rows', 10)
+        body = [v.co.copy() for v in me.vertices if top - L_ - 0.05 < v.co.z < top + 0.02]
+        def rad(th, z, dz=0.04, dth=0.22):  # (how far out the body reaches at this angle and height: the panel must hang outside it)
+            r = 0.0
+            for c in body:
+                if abs(c.z - z) > dz: continue
+                a = math.atan2(c.x, -c.y); d = math.atan2(math.sin(a - th), math.cos(a - th))
+                if abs(d) < dth: r = max(r, math.hypot(c.x, c.y))
+            return r
+        uvl0 = me.uv_layers.active.data
+        def texel(pred):  # (the uv of a corner of the model whose own colour pred accepts: the panels wear it)
+            for p in me.polygons:
+                for li in p.loop_indices:
+                    u = uvl0[li].uv
+                    if pred(lum0(u[0], u[1]), me.vertices[me.loops[li].vertex_index].co): return (u[0], u[1])
+            return (0.5, 0.5)
+        dark = texel(lambda L, c: L < 0.06 and top - 0.3 < c.z < top and abs(c.x) < 0.25)
+        light = texel(lambda L, c: L > 0.85 and top - 0.3 < c.z < top and abs(c.x) < 0.3)
+        # (the radius, at each panel's middle and over its width, from the top down: never in toward the body as it goes down)
+        pieces = []
+        specs = [(i * 2 * math.pi / N_, 2 * math.pi / N_ * 0.62, L_, dark, 0.025) for i in range(N_)] + [(d['angle'] * math.pi / 180, d['width'], d['length'], light, 0.04) for d in PN.get('drapes', [])]
+        for th, half, Ln, uv_, gap in specs:
+            prof = []; rr = 0
+            for rI in range(rows + 1):
+                z = top - Ln * rI / rows; rr = max(rr, max(rad(th + d, z) for d in (-half, 0, half)) + gap); prof.append((z, rr + PN.get('flare', 0.06) * (rI / rows) ** 1.5))
+            vs = []; fs = []
+            for rI, (z, r) in enumerate(prof):
+                for cI in range(cols + 1):
+                    a = th - half + 2 * half * cI / cols; jag = 0.0 if rI < rows else PN.get('jag', 0.02) * math.sin(cI * 2.3 + th * 5)
+                    vs.append(Vector((math.sin(a) * r, -math.cos(a) * r, z + jag)))
+            for rI in range(rows):
+                for cI in range(cols):
+                    a = rI * (cols + 1) + cI; fs.append((a, a + 1, a + cols + 2, a + cols + 1))
+            pm = bpy.data.meshes.new('panel'); pm.from_pydata(vs, [], fs); pm.update(); uvp = pm.uv_layers.new()
+            for l in uvp.data: l.uv = uv_
+            for p in pm.polygons: p.use_smooth = True
+            if ob.data.materials: pm.materials.append(ob.data.materials[0])
+            po = bpy.data.objects.new('panel', pm); bpy.context.scene.collection.objects.link(po); pieces.append(po)
+        # (one mesh again, the panels pieces of their own in it; a mark on their vertices: the cloth the skirt's chains carry)
+        a0 = me.attributes.get('cloth') or me.attributes.new('cloth', 'FLOAT', 'POINT')
+        for po in pieces: (po.data.attributes.get('cloth') or po.data.attributes.new('cloth', 'FLOAT', 'POINT')).data.foreach_set('value', [1.0] * len(po.data.vertices))
+        bpy.ops.object.select_all(action='DESELECT')
+        for po in pieces: po.select_set(True)
+        ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.join(); me = ob.data
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT'); me = ob.data  # (triangles: the file is written three corners a face; the panels' quads misaligned every index after them)
+        print('edit: panels', len(pieces), 'vertices now', len(me.vertices))
 
 # ── the skeleton at rest ──
 sh = L(FIT['shoulder']); el = L(FIT['elbow']); wr = L(FIT['wrist']); hp = L(FIT['hip']); kn = L(FIT['knee']); an = L(FIT['ankle'])
@@ -137,7 +259,7 @@ import numpy as np
 from mathutils import kdtree
 from mathutils.bvhtree import BVHTree
 SK = FIT.get('skirt'); NCUT = 0
-if SK:
+if SK and not (FIT.get('edit') or {}).get('panels'):  # (rebuilt panels are pieces of their own already)
     top = (SK['top'] - FIT['sole']) * k; bot = (SK['bottom'] - FIT['sole']) * k
     nV0 = len(me.vertices); bvh = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get()); c0 = np.zeros(nV0)
     KD0 = kdtree.KDTree(nV0)
@@ -296,7 +418,11 @@ if SK:
             for j, bw in ((j0, 1 - tf), (min(NS - 1, j0 + 1), tf)): nm = 'Skirt%d_%d' % (ci, j + 1); ws[nm] = ws.get(nm, 0) + cw * bw
         tot = sum(ws.values())
         if tot <= 0: continue
-        for g in v.groups: g.weight *= (1 - w)
+        if (FIT.get('edit') or {}).get('panels'):  # (a rebuilt panel hangs from the hips and its chains alone: heat had given it to the legs it lies near)
+            for g in v.groups: g.weight = 0.0
+            ob.vertex_groups['Hips'].add([v.index], 1 - w, 'REPLACE')
+        else:
+            for g in v.groups: g.weight *= (1 - w)
         for nm, x in ws.items():
             vg = ob.vertex_groups.get(nm) or ob.vertex_groups.new(name=nm); vg.add([v.index], w * x / tot, 'ADD')
     print('skirt: chains', len(RINGS))
