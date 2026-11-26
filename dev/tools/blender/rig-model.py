@@ -153,8 +153,18 @@ if SK:
     cut_ = [e for e in bm.edges if len(e.link_faces) == 2 and geo[e.link_faces[0].index] != geo[e.link_faces[1].index] and low[e.link_faces[0].index] and low[e.link_faces[1].index]]
     NCUT = len(cut_); bmesh.ops.split_edges(bm, edges=cut_)
     lay = bm.verts.layers.float.new('cloth')
-    for f in bm.faces:
-        if geo[f.index]:
+    # (a cloth piece too small to be a panel, cut from a trouser's hem, stays with the legs: on the chains it floated by the shins)
+    bm.faces.ensure_lookup_table(); seenf = set()
+    for f0 in bm.faces:
+        if not geo[f0.index] or f0.index in seenf: continue
+        st = [f0]; seenf.add(f0.index); isl = []
+        while st:
+            f = st.pop(); isl.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if geo[g.index] and g.index not in seenf: seenf.add(g.index); st.append(g)
+        if len(isl) < SK.get('minFaces', 40): continue
+        for f in isl:
             for v in f.verts: v[lay] = 1.0
     bm.to_mesh(me); bm.free(); me.update()
     print('cloth cut free along', NCUT, 'edges; vertices now', len(me.vertices))
@@ -179,10 +189,10 @@ for v in me.vertices: KD.insert(v.co, v.index)
 KD.balance()
 # the glowing lines: bright where the surface round it is dark (a line drawn on black cloth); the sash and the wraps, white over their whole
 # breadth, stay as they are painted
-GLOW = np.zeros(nV)
+GLOW = np.zeros(nV); FRV = np.zeros(nV)
 for v in me.vertices:
-    near = [i for _, i, _ in KD.find_range(v.co, 0.04)]; fr = float(np.mean(vl[near] > 0.6)) if near else 0
-    GLOW[v.index] = 1 - min(1, max(0, (fr - 0.2) / 0.25))
+    near = [i for _, i, _ in KD.find_range(v.co, 0.06)]; fr = float(np.mean(vl[near] > 0.6)) if near else 0; FRV[v.index] = fr
+    GLOW[v.index] = 1 - min(1, max(0, (fr - 0.12) / 0.1))  # (a thin stroke within 6 cm: at 4 cm the edges of the sash glowed, a white collar behind his head)
 print('glow: vertices that may glow', int((GLOW > 0.5).sum()), 'of', nV)
 
 # ── the eyes: what is bright on the front of the head, near the middle of the face, each side its own ──
@@ -211,6 +221,43 @@ for sd in (1, -1):
     m = sum(q, Vector()) / len(q); xs = sorted(abs(c.x - m.x) for c in q); zs = sorted(abs(c.z - m.z) for c in q)
     EYES.append({'c': [round(x, 4) for x in (m.x, m.z, -m.y)], 'r': [round(xs[int(len(q) * 0.9)], 4), round(zs[int(len(q) * 0.9)], 4)]})
 print('eyes', EYES)
+# (the lines are the body's: the head and its hair glow nowhere, their white strokes a lock of hair, not a line; and a white lock left
+# in the picture by the generator (a rim light painted into it) put dark, the eyes kept)
+EB = [Vector((e['c'][0], -e['c'][2], e['c'][1])) for e in EYES]; dk = 0
+for v in me.vertices:
+    tb = top_bone(v)
+    if tb in ('Head', 'Neck') or tb.startswith('Tail'): GLOW[v.index] = 0
+def paint_dark(p, thr, k_=0.15):  # (the texels inside a face's own triangle brighter than thr, darkened: a box round it darkened blocks)
+    us = [uvl[li].uv for li in p.loop_indices]
+    if len(us) != 3: return 0
+    P2 = np.array([[u[0] * TW, u[1] * TH] for u in us]); x0 = max(0, int(P2[:, 0].min()) - 1); x1 = min(TW, int(P2[:, 0].max()) + 2); y0 = max(0, int(P2[:, 1].min()) - 1); y1 = min(TH, int(P2[:, 1].max()) + 2)
+    if x1 <= x0 or y1 <= y0: return 0
+    gy, gx = np.mgrid[y0:y1, x0:x1] + 0.5; (ax, ay), (bx, by), (cx_, cy_) = P2; den = (by - cy_) * (ax - cx_) + (cx_ - bx) * (ay - cy_)
+    if abs(den) < 1e-9: return 0
+    l1 = ((by - cy_) * (gx - cx_) + (cx_ - bx) * (gy - cy_)) / den; l2 = ((cy_ - ay) * (gx - cx_) + (ax - cx_) * (gy - cy_)) / den; ins = (l1 >= -0.03) & (l2 >= -0.03) & (1 - l1 - l2 >= -0.03)
+    blk = PX[y0:y1, x0:x1]; lm = blk[:, :, 0] * 0.3 + blk[:, :, 1] * 0.6 + blk[:, :, 2] * 0.1; msk = ins & (lm > thr)
+    if msk.any(): blk[msk, 0:3] = blk[msk, 0:3] * k_
+    return int(msk.sum())
+if FIT.get('darkenHair', True):
+    for p in me.polygons:
+        if not all(top_bone(me.vertices[i]) == 'Head' or top_bone(me.vertices[i]).startswith('Tail') for i in p.vertices): continue
+        if any((p.center - e).length < 0.02 for e in EB): continue  # (the eyes themselves kept: the locks lie 2.5 cm from them)
+        dk += paint_dark(p, 0.62)
+    print('hair: texels darkened', dk)
+# (fit.paintOut: what the user wants gone from the design (a sash), painted to the black of what it lies on: [{ zmin, zmax, xmin, xmax (model units: a region
+# across the body, the eyes spared), bones (optional prefixes) }]; only broad white (most of its 6 cm round white), so a glowing line through it stays; the shape stays, a fused model
+# has nothing under it)
+for zn in FIT.get('paintOut', []):
+    z0 = (zn.get('zmin', -9) - FIT['sole']) * k; z1 = (zn.get('zmax', 9) - FIT['sole']) * k; n_ = 0
+    for p in me.polygons:
+        if not (z0 <= p.center.z <= z1) or not (zn.get('xmin', 0) * k <= abs(p.center.x) <= zn.get('xmax', 9) * k) or any((p.center - e).length < 0.02 for e in EB): continue  # (a region, the eyes spared: a face shared by several bones had been missed)
+        if zn.get('bones') and not any(any(top_bone(me.vertices[i]).startswith(b_) for b_ in zn['bones']) for i in p.vertices): continue
+        if max(FRV[i] for i in p.vertices) < 0.3: continue
+        n_ += paint_dark(p, 0.35, 0.06)
+    for v in me.vertices:
+        if z0 <= v.co.z <= z1 and zn.get('xmin', 0) * k <= abs(v.co.x) <= zn.get('xmax', 9) * k and FRV[v.index] >= 0.3: GLOW[v.index] = 0
+    print('paint out', zn.get('name', ''), 'texels', n_)
+img.pixels.foreach_set(PX.ravel()); img.update()
 
 # ── the cloth that hangs (cut free above): on a ring of chains from the belt, the way a game's skirt is rigged, weighted onto that cloth
 # alone, so the trousers keep to the legs ──
@@ -262,7 +309,7 @@ for cn, C_ in (FIT.get('chains') or {}).items():
     box = [(L(b[0]), L(b[1])) for b in Z]; n_ = 0
     for v in me.vertices:
         co = v.co
-        if not any(all(lo[i] <= co[i] <= hi[i] for i in range(3)) for lo, hi in box) or not (top_bone(v) in (C_['from'], 'Neck') or top_bone(v).startswith(cn)): continue  # (its parent's, the neck's, or heat's few for the chain already)
+        if not any(all(lo[i] <= co[i] <= hi[i] for i in range(3)) for lo, hi in box) or not (top_bone(v) == C_['from'] or top_bone(v).startswith(cn)): continue  # (its parent's, or heat's few for the chain already; not the neck's: that took the high collar behind it, which swung out like a hood)
         w = min(1, max(0, ((co - pts_[0]).length - r0) / (r1 - r0)))
         if w <= 0: continue
         # (along the chain: the nearest point of its polyline, the bone it lies on and the next)
@@ -322,7 +369,7 @@ json.dump(skel, open(out + '.rig.json', 'w'), indent=1)
 print('wrote', out + '.rig', len(P), 'vertices', len(I) // 3, 'triangles', len(bones), 'bones', skel['build'])
 # the base colour
 if img:
-    ts = int(A.get('texsize', 2048)); im = img.copy(); im.scale(ts, ts); im.filepath_raw = out + '.jpg'; im.file_format = 'JPEG'; bpy.context.scene.render.image_settings.quality = 88; im.save()
+    ts = int(A.get('texsize', 2048)); im = bpy.data.images.new('out', TW, TH); im.pixels.foreach_set(PX.ravel()); im.scale(ts, ts); im.filepath_raw = out + '.jpg'; im.file_format = 'JPEG'; bpy.context.scene.render.image_settings.quality = 88; im.save()  # (the painted pixels: img.copy() reloaded the packed original, the paint lost)
     print('texture', out + '.jpg')
 if 'glb' in A: bpy.ops.export_scene.gltf(filepath=A['glb'], export_format='GLB')
 

@@ -266,7 +266,9 @@ const Moves = {
       const reach = (dx, dz, k) => -(0.05 + Math.sqrt(Math.max(0.01, (k * La) ** 2 - dx * dx - dz * dz)));
       const gz = (0.06 - 0.14 * rn * sw) * kk, fz = (0.03 + 0.3 * rn * sw) * kk;
       this.grip(o, sw0 + 0.07, reach(0.07, gz, 0.92), gz, 4, -24 - 6 * rn);
-      this.free(o, -(sw0 + 0.1), reach(0.1, fz, 0.96), fz); return; }
+      this.free(o, -(sw0 + 0.1), reach(0.1, fz, 0.96), fz);
+      o.eR = 0.85; o.eL = -0.85; // (the elbows' aim turned toward his back: the game aims them out to the side, for holding a gun; a hanging arm folds back)
+      return; }
     this.grip(o, 0.09 + 0.02 * rn, -0.2 - 0.03 * rn + lift + 0.012 * rn * sw, 0.2 + 0.015 * rn * sw, -14 + 3 * rn * sw, -38 - 10 * rn + (air ? 20 * c.fall + 8 : 0)); this.onGun(o);
   },
   // the arms' weight: the hands chase where the carry puts them through springs, and every footfall or landing dips them

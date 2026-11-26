@@ -229,7 +229,7 @@ class RigChain {
   // and the way out of each: from the axis to the point at rest, in the limb's own frame (its length, its side of reference), so a thigh
   // lifted to the front lifts what hung in front of it over it (pushed straight out from the axis, the panel went under the thigh)
   capsLim(s) { const w = this.w, caps = w.capsules(RigWear.restJoints(w.d.skel), 1).map((c) => [c[0].clone(), c[1].clone(), c[2], c[3].clone()]); w._caps = null; const n = this.p.length, R = [w.head0[this.b[0]], ...this.b.map((i) => w.tail0[i])], nc = caps.length; this.lim = new Float32Array(n * nc); this.way = new Float32Array(n * nc * 3);
-    for (let j = 0; j < n; j++) for (let c = 0; c < nc; c++) { const [A, B, Rc, ref] = caps[c], d = RigChain.dist(R[j], A, B), k = j * nc + c; this.lim[k] = Math.min(Rc, d - 0.005) * s;
+    for (let j = 0; j < n; j++) for (let c = 0; c < nc; c++) { const [A, B, Rc, ref] = caps[c], d = RigChain.dist(R[j], A, B), k = j * nc + c; this.lim[k] = Math.min(Rc, d + (c < 4 ? 0.02 : -0.005)) * s; // (the legs' 2 cm further than it hung: baggy trousers swell as the leg bends, and cloth 17 cm off the thigh's axis showed it through)
       const o = RigChain.off(R[j], A, B).normalize(), F = RigChain.frame(A, B, ref); this.way[k * 3] = o.dot(F[0]); this.way[k * 3 + 1] = o.dot(F[1]); this.way[k * 3 + 2] = o.dot(F[2]); } }
   static off(a, A, B) { const u = new THREE.Vector3().subVectors(B, A), f = Math.max(0, Math.min(1, new THREE.Vector3().subVectors(a, A).dot(u) / (u.lengthSq() || 1e-9))); return new THREE.Vector3().subVectors(a, A).addScaledVector(u, -f); }
   static frame(A, B, ref) { const u = new THREE.Vector3().subVectors(B, A).normalize(), r = ref.clone().addScaledVector(u, -ref.dot(u)); if (r.lengthSq() < 1e-8) r.set(0, 1, 0).addScaledVector(u, -u.y); r.normalize(); return [u, r, new THREE.Vector3().crossVectors(u, r)]; }
@@ -259,13 +259,13 @@ class RigChain {
 }
 // how each kind hangs: gravity's share, the damping of its swing, how hard it is drawn back toward where the body carries it (a 60th of a
 // second's share), its reach from there at its tip (m)
-RigChain.KIND = { hair: { grav: 0.7, damp: 0.06, pull: 0.05, reach: 0.4 }, skirt: { grav: 0.3, damp: 0.2, pull: 0.25, reach: 0.14 } }; // (the skirt's reach short: its torn hems flung out behind in spikes) // (gravity a share only: the model's rest shape already hangs, the skirt flared; at 1 the panels fell straight and sank into the trousers)
+RigChain.KIND = { hair: { grav: 0.45, damp: 0.07, pull: 0.08, reach: 0.25 }, skirt: { grav: 0.3, damp: 0.2, pull: 0.25, reach: 0.14 } }; // (the skirt's reach short: its torn hems flung out behind in spikes) // (gravity a share only: the model's rest shape already hangs, the skirt flared; at 1 the panels fell straight and sank into the trousers)
 // a fist's bends (radians): the fingers' three joints, the thumb across the palm and then over the fingers
 RigWear.FIST = { finger: [1.35, 1.6, 1.0], thumb: [0.7, 0.6] };
 
 // ── ?crig=1: Clyde wears the rigged model ──
 const CRig = {
-  on: false, data: null, tex: null, base: 'models/clyde_b', v: 7, told: false,
+  on: false, data: null, tex: null, base: 'models/clyde_b', v: 13, told: false,
   init() {
     const q = /[?&]crig=([01])/.exec(location.search); let v = q && q[1];
     try { if (q) localStorage.setItem('cs3_crig', q[1]); else v = localStorage.getItem('cs3_crig'); } catch (e) { /* storage blocked: the link's own word */ }
