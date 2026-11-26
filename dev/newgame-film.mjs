@@ -1,7 +1,7 @@
 // Dev-only: a film of New Game as a player sees it, from the press on the title's menu through the title's dive, the hand-over and
 // the fall to the window, in real time, headless on the real GPU (the page as composited: the title's canvas over the game's).
 // For showing the minute beside its targets, and for finding a cut or a stall by eye.
-//   node dev/newgame-film.mjs <out.mp4> [seconds=24] [width=1280] [height=720] [--mine=path,path] [--frames=dir]
+//   node dev/newgame-film.mjs <out.mp4> [seconds=24] [width=1280] [height=720] [--mine=path,path] [--frames=dir] [--q=a=1&b=2]
 // Other sessions' uncommitted files are served as main has them, except --mine (your own unfinished work).
 import fs from 'fs'; import path from 'path'; import os from 'os'; import { execFileSync } from 'child_process';
 import { open, ROOT } from './headless.mjs';
@@ -13,7 +13,7 @@ const FR = opt('frames') ? path.resolve(opt('frames')) : fs.mkdtempSync(path.joi
 fs.mkdirSync(FR, { recursive: true }); fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 1 << 28 }).toString();
 const HEAD = {}; for (const f of git('diff', '--name-only', '--', 'js', 'index.html').split('\n').filter(Boolean)) if (!mine.has(f)) HEAD[f] = git('show', 'HEAD:' + f);
-const H = await open({ path: '/', w: W, h: Hh, gpu: true });
+const Q = opt('q'), H = await open({ path: '/' + (Q ? '?' + Q : ''), w: W, h: Hh, gpu: true }); // (--q=win=2: the page's own switches)
 try {
   await H.page.route('**/*', (r) => { const k = new URL(r.request().url()).pathname.replace(/^\//, ''); if (HEAD[k] != null) return r.fulfill({ status: 200, contentType: k.endsWith('.html') ? 'text/html' : 'text/javascript', body: HEAD[k] }); return r.continue(); });
   await H.page.addInitScript(() => { window.__descent = true; });
