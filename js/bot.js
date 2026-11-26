@@ -15,8 +15,9 @@
 const Bot = {
   frame: null, busy: false, local: false,
   get on() { return !!this.frame; },
+  get realLinkPending() { return !Net.local && (Net.peer || (Net.pc && !['closed', 'failed', 'disconnected'].includes(Net.pc.connectionState))); },
   async start(o = {}) {
-    if (this.frame || this.busy) return; if (Net.connected) { if (!o.quiet) HUD.notes.push({ text: 'ALREADY IN CO-OP', t: 0, color: '#e8e0d8' }); return; }
+    if (this.frame || this.busy || this.realLinkPending) return; if (Net.connected) { if (!o.quiet) HUD.notes.push({ text: 'ALREADY IN CO-OP', t: 0, color: '#e8e0d8' }); return; }
     this.busy = true; this.local = !!o.local; const say = (t) => { if (!o.quiet) HUD.notes.push({ text: t, t: 0, color: '#9ad8ff' }); }; say('THE STAND-IN IS COMING…');
     const f = this.frame = document.createElement('iframe'); f.src = location.pathname + '?bot=1'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
     f.style.cssText = 'position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:0.01;border:0;pointer-events:none;z-index:-1'; // (on screen and same-origin, so its frames keep running)
@@ -24,12 +25,14 @@ const Bot = {
     try {
       // (its game's names are the frame's own globals, not its window's properties: reached through its eval)
       const g = (name) => f.contentWindow.eval(name), W = await this.until(() => g("typeof Net !== 'undefined' && typeof BotBrain !== 'undefined' && BotBrain.ready") && g('Net'), this.local ? 120000 : 30000); // (the solo partner boots beside a fight already running: on a phone, slowly)
+      if (this.frame !== f) return;
+      if (Net.connected || this.realLinkPending) { this.stop(); return; } // a real partner arrived while the frame was booting
       if (this.local) { const mc = new MessageChannel(); Net.linkLocal(mc.port1, 'host'); W.linkLocal(mc.port2, 'guest'); await this.until(() => Net.connected && W.connected, 20000); } // (inside the page)
       else { const ice = Net.ICE; Net.ICE = []; W.ICE = []; // (one machine: its own addresses are enough, no STUN to wait on)
         try { const offer = await Net.host(), answer = await W.join(offer); await Net.accept(answer); await this.until(() => Net.connected && W.connected, 20000); }
         finally { Net.ICE = ice; } }
       say('THE STAND-IN JOINED'); this.busy = false;
-    } catch (e) { say("THE STAND-IN COULDN'T JOIN: " + e.message); this.stop(); }
+    } catch (e) { if (this.frame === f) { say("THE STAND-IN COULDN'T JOIN: " + e.message); this.stop(); } }
   },
   // only its own link goes with it: a real partner who just connected (Net.local gone) stays (2026-10-30: a guest joining a solo campaign
   // lost the link the frame after it opened, watch() stopping the stand-in, and each machine went on with a stand-in of its own)
