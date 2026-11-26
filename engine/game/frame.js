@@ -1,24 +1,18 @@
 // A page's hidden frame, natively (an iframe: the solo partner's game, js/bot.js): the game's page and scripts run again in a realm of their
-// own (core.realmOpen, from engine/game/dom.js openFrame), as index.html's boot runs them for its address. For ?bot=1 that is r170's three.js
-// with a renderer that draws nothing (js/inert.js), no WebGPU. Its globals came with it: its core (no page, input or storage), console,
-// timers, and __frame { search, parent, top }. The page ticks it each frame (globalThis.__tick).
+// own (core.realmOpen, from engine/game/dom.js openFrame), as index.html's boot runs them for its address: three r187 through the game's
+// own js/webgpu/boot.js, and for ?bot=1 its inert renderer (WGPU.inert), which draws nothing. Its globals came with it: its core (no page,
+// input or storage), console, timers, and __frame { search, parent, top }. The page ticks it each frame (globalThis.__tick).
 import { buildPage, runFrame, ready, setRoot } from './dom.js';
-import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { InertRenderer } from '/js/inert.js';
+import { WGPU, start } from '/js/webgpu/boot.js';
 
 const t0 = performance.now();
 setRoot('.');
 const html = new TextDecoder().decode(core.readFile('index.html'));
 buildPage(html);
-Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-const bot = /[?&]bot=1/.test(location.search);
-window.CS_GPU = false; // (index.html: a frame's game is the WebGL one; the bot's draws nothing)
-if (bot) window.THREE = { ...THREE, WebGLRenderer: InertRenderer };
+window.CS_GPU = true; // (index.html, 2026-11-26: one renderer, three r187's)
+WGPU.forceGL = /[?&](gl=1|gpu=0)/.test(location.search);
+WGPU.inert = /[?&]bot=1/.test(location.search);
+await start();
 const list = html.match(/const files = (\[[^\]]*\])/);
 const files = list ? JSON.parse(list[1].replace(/'/g, '"')) : [];
 let failed = 0;

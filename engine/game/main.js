@@ -13,12 +13,6 @@ if (core.args.includes('--mutations')) for (const k of ['pageAttr', 'pageStyle',
   const f = core[k];
   core[k] = (...a) => { const key = k + ' ' + (k === 'pageText' || k === 'pageNew' ? String(a[1]).slice(0, 24) : k === 'pageInsert' || k === 'pageRemove' ? '' : a[1]); mutations.set(key, (mutations.get(key) || 0) + 1); return f(...a); };
 }
-import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as T from 'three/webgpu';
 import { WGPU, start } from '/js/webgpu/boot.js';
 import { Light } from '/js/webgpu/light.js';
@@ -36,9 +30,7 @@ setRoot(String(arg('root', '.')));
 const html = new TextDecoder().decode(core.readFile('index.html'));
 buildPage(html);
 
-// index.html's module boot, done here: r170 where the game looks first, then the WebGPU path (js/webgpu/boot.js), then the core in place of
-// its renderer
-Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
+// index.html's module boot, done here: three r187 through the game's own js/webgpu/boot.js, then (--core) the core in place of its renderer
 // the page's one switch between its WebGPU game and its old WebGL one (index.html: window.CS_GPU, read by everything that differs, the
 // places among them). Unset here, the game built its old places, with the old light, which this core can't show: a black world.
 window.CS_GPU = true;

@@ -3,6 +3,7 @@
 # F11 or Alt+Enter for a window), the core beside it, and the game as committed (git HEAD: what other sessions are still editing stays
 # out). Saves (game/storage.json) are kept from the last build. A shortcut goes on the Desktop.
 #   bash engine/tools/make-build.sh [folder]        (default: D:/code/MeProjects/Counterstance-play, beside the repository)
+#   NO_SHORTCUT=1 ...                                no Desktop shortcuts (a release's build, engine/tools/release.sh)
 #   Counterstance.exe --windowed                     a window instead of the whole screen; other arguments reach the core and the game
 set -eu
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -31,8 +32,9 @@ from PIL import Image; import sys
 Image.open(sys.argv[1]).save(sys.argv[2], sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 " "$repo/icons/icon-512.png" "$out/Counterstance.ico"
 
-# a shortcut on the Desktop
 win() { cygpath -w "$1" 2>/dev/null || echo "$1"; }
+if [ -n "${NO_SHORTCUT:-}" ]; then echo "built: $(win "$out/Counterstance.exe") ($(cat "$out/version.txt"))"; exit 0; fi # (a release's: engine/tools/release.sh)
+# a shortcut on the Desktop
 powershell.exe -NoProfile -Command "\$s = (New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'Counterstance.lnk')); \$s.TargetPath = '$(win "$out/Counterstance.exe")'; \$s.WorkingDirectory = '$(win "$out")'; \$s.IconLocation = '$(win "$out/Counterstance.ico")'; \$s.Description = 'Counterstance'; \$s.Save()"
 
 # and one that has the core light three.js's surfaces (engine/live/lit.js), to compare
