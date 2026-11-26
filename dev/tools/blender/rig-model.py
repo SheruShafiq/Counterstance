@@ -1,0 +1,211 @@
+# Dev-only (2026-11-26): a generated character model rigged for the game (the user: "extensively rig them first ... hopefully doing it once
+# right will improve our future rigging work too"; the priest, young and baby Clyde and Vee will come through the same door). One skeleton
+# for every human body: a pelvis, three spine bones, the neck and head, clavicles, upper arms and forearms with a twist bone each, hands with
+# five three-bone fingers, thighs, shins, feet and toes, and the chains a model asks for (a ponytail). Its joints come from the model's own
+# landmarks (a fit file, measured once per model on a grid render: dev/tools/blender/rig-look.py), the fingers found in the mesh itself;
+# the skin weights from Blender's bone heat, every vertex it could not reach given its nearest weighted neighbour's. js/rigwear.js drives
+# the bones from the game's rig (js/rig.js solveRig's joints), so the model moves with every pose, clip and IK the game already has.
+#   blender --background --python dev/tools/blender/rig-model.py -- in=<model.glb> fit=<fit.json> out=<models/name> [tris=80000] [texsize=2048]
+#     [glb=<preview.glb>: the rigged model as Blender has it] [test=<prefix>: renders of the weights and of test poses]
+# fit.json (the model's own units and axes, as Blender imports it: z up, -y its front, +x its left): { height: metres from the sole to `top`,
+#   sole, top (z), shoulder: [x, y, z], elbow, wrist, neck: [y, z] (the base of the neck, front to back and height), head: [y, z] (the skull's
+#   middle), hip: [x, y, z] (a hip joint), knee, ankle, toe: [y, z] (the ball of the foot), chains: { name: { from: bone, pts: [[x, y, z], ...] } } }
+# writes <out>.rig (the mesh, its skin) and <out>.rig.json (the skeleton, the joints at rest, the build the game's rig takes from them),
+# <out>.jpg (the base colour). The game's space: metres, y up, +z the front, x the figure's left, the sole at y = 0.
+import bpy, bmesh, sys, json, struct, math
+from mathutils import Vector, Matrix
+
+A = dict(a.split('=', 1) for a in sys.argv[sys.argv.index('--') + 1:])
+FIT = json.load(open(A['fit']))
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=A['in'])
+objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+bpy.ops.object.select_all(action='DESELECT')
+for o in objs: o.select_set(True)
+bpy.context.view_layer.objects.active = objs[0]
+if len(objs) > 1: bpy.ops.object.join()
+ob = bpy.context.view_layer.objects.active
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+# ── to metres, the sole at z = 0, the body's middle at x = y = 0 ──
+k = FIT['height'] / (FIT['top'] - FIT['sole'])
+ob.location = (0, 0, -FIT['sole'] * k); ob.scale = (k, k, k)
+bpy.ops.object.transform_apply(location=True, rotation=False, scale=True)
+L = lambda p: Vector((p[0] * k, p[1] * k, (p[2] - FIT['sole']) * k))
+print('scale', round(k, 4))
+
+# ── the fingers, found (on the full surface, before it is reduced): palm down, the thumb to the front, the four fingers side by side ──
+V = [v.co.copy() for v in ob.data.vertices]
+def fingers(sd):
+    W = L(FIT['wrist']); W.x *= sd; wx = abs(W.x)
+    H = [c for c in V if c.x * sd > wx + 0.005 and abs(c.z - W.z) < 0.12 and abs(c.y - W.y) < 0.15]
+    tipx = max(abs(c.x) for c in H)
+    # (the four fingers touch, a few mm apart at most: cut across them past the thumb's tip and the cut's width is shared out, a quarter each,
+    # the index at the front; the gaps between them were too small to find them by)
+    sc = wx + 0.8 * (tipx - wx); cut = [c for c in H if abs(abs(c.x) - sc) < 0.004]; y0 = min(c.y for c in cut); y1 = max(c.y for c in cut); bw = (y1 - y0) / 4
+    base = wx + 0.47 * (tipx - wx)  # (the knuckles where a hand's proportions put them: 47% of the way from the wrist to the middle fingertip)
+    out = {}
+    for f, name in enumerate(['Index', 'Middle', 'Ring', 'Pinky']):
+        a0 = y0 + f * bw; a1 = a0 + bw; m = 0.2 * bw
+        P = [c for c in H if a0 + m <= c.y <= a1 - m and abs(c.x) > base - 0.02]
+        tip = max(abs(c.x) for c in P); Lf = tip - base
+        def at(s): sl = [c for c in P if abs(abs(c.x) - s) < 0.005] or P; return Vector((sd * s, sum(c.y for c in sl) / len(sl), sum(c.z for c in sl) / len(sl)))
+        out[name] = [at(base), at(base + 0.45 * Lf), at(base + 0.74 * Lf), at(tip - 0.004)]
+    # the thumb: what is in front of the index finger; its tip the furthest of it out, its root near the wrist
+    T = [c for c in H if c.y < y0 - 0.004 and abs(c.x) < sc]
+    if len(T) < 20: raise SystemExit('thumb: nothing in front of the index finger')
+    tt = max(T, key=lambda c: abs(c.x)); root = Vector((sd * (wx + 0.02), W.y - 0.01, W.z - 0.01))
+    def tat(f): g = root.lerp(tt, f); near = sorted(T, key=lambda c: (c - g).length)[:40]; return sum(near, Vector()) / len(near)
+    out['Thumb'] = [root, tat(0.35), tat(0.68), tt.copy()]
+    print('hand', 'left' if sd > 0 else 'right', 'tips', round(tipx, 3), 'width', round(y1 - y0, 3), {n: [tuple(round(x, 3) for x in p) for p in c] for n, c in out.items()})
+    return out
+FING = {1: fingers(1), -1: fingers(-1)}
+
+# ── welded (a glTF splits its vertices along its UVs' seams), reduced, its UVs kept ──
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-6); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT')
+n0 = len(ob.data.polygons); mod = ob.modifiers.new('dec', 'DECIMATE'); mod.decimate_type = 'COLLAPSE'; mod.ratio = min(1.0, int(A.get('tris', 80000)) / n0); mod.use_collapse_triangulate = True
+bpy.ops.object.modifier_apply(modifier='dec'); me = ob.data
+for p in me.polygons: p.use_smooth = True
+print('reduced', n0, '->', len(me.polygons), 'verts', len(me.vertices))
+
+
+
+# ── the skeleton at rest ──
+sh = L(FIT['shoulder']); el = L(FIT['elbow']); wr = L(FIT['wrist']); hp = L(FIT['hip']); kn = L(FIT['knee']); an = L(FIT['ankle'])
+neckY, neckZ = FIT['neck']; headY, headZ = FIT['head']
+NECK = L([0, neckY, neckZ]); HEAD = L([0, headY, headZ]); TOE = FIT['toe']
+HIP = Vector((0, hp.y, hp.z + 0.04))  # (the game's hip: 4 cm over the hip joints)
+def mir(v, sd): return Vector((abs(v.x) * sd, v.y, v.z))  # (a landmark on the figure's side sd: +1 its left, -1 its right)
+arm = bpy.data.armatures.new('rig'); rig = bpy.data.objects.new('rig', arm); bpy.context.scene.collection.objects.link(rig)
+bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); E = arm.edit_bones; B = {}
+def bone(name, h, t, parent=None, conn=False, roll_up=None):
+    b = E.new(name); b.head = h; b.tail = t
+    if roll_up is not None: b.align_roll(roll_up)
+    if parent: b.parent = B[parent]; b.use_connect = conn
+    B[name] = b; return b
+UP = Vector((0, 0, 1)); FWD = Vector((0, -1, 0))
+s1 = HIP.lerp(NECK, 0.3); s2 = HIP.lerp(NECK, 0.58); s3 = HIP.lerp(NECK, 0.82)
+bone('Hips', HIP, HIP + Vector((0, 0, 0.08)), roll_up=FWD)
+bone('Spine', HIP, s1, 'Hips', roll_up=FWD)
+bone('Spine1', s1, s2, 'Spine', True, FWD); bone('Spine2', s2, s3, 'Spine1', True, FWD); bone('Chest', s3, NECK, 'Spine2', True, FWD)
+bone('Neck', NECK, NECK.lerp(HEAD, 0.55), 'Chest', True, FWD); bone('Head', NECK.lerp(HEAD, 0.55), HEAD + (HEAD - NECK).normalized() * 0.12, 'Neck', True, FWD)
+for sd, S in ((1, 'L'), (-1, 'R')):
+    S0 = mir(sh, sd); E0 = mir(el, sd); W0 = mir(wr, sd); cl0 = Vector((sd * 0.035, NECK.y + 0.01, S0.z + 0.01))
+    bone('Clavicle' + S, cl0, S0, 'Chest', False, UP)
+    bone('UpperArm' + S, S0, S0.lerp(E0, 0.5), 'Clavicle' + S, True, UP); bone('UpperArmTwist' + S, S0.lerp(E0, 0.5), E0, 'UpperArm' + S, True, UP)
+    bone('ForeArm' + S, E0, E0.lerp(W0, 0.5), 'UpperArmTwist' + S, True, UP); bone('ForeArmTwist' + S, E0.lerp(W0, 0.5), W0, 'ForeArm' + S, True, UP)
+    F = FING[sd]; kn0 = sum((F[n][0] for n in ('Index', 'Middle', 'Ring', 'Pinky')), Vector()) / 4
+    bone('Hand' + S, W0, kn0, 'ForeArmTwist' + S, True, UP)
+    for n, c in F.items():
+        for j in range(3): bone(n + str(j + 1) + S, c[j], c[j + 1], ('Hand' + S) if j == 0 else (n + str(j) + S), j > 0, UP if n != 'Thumb' else FWD)
+    H0 = mir(hp, sd); K0 = mir(kn, sd); A0 = mir(an, sd); T0 = Vector((A0.x, TOE[0] * k, (TOE[1] - FIT['sole']) * k)); T1 = Vector((A0.x, T0.y - 0.06, T0.z))
+    bone('UpLeg' + S, H0, K0, 'Hips', False, FWD); bone('Leg' + S, K0, A0, 'UpLeg' + S, True, FWD)
+    bone('Foot' + S, A0, T0, 'Leg' + S, True, UP); bone('Toe' + S, T0, T1, 'Foot' + S, True, UP)
+for cn, C in (FIT.get('chains') or {}).items():
+    pts = [L(p) for p in C['pts']]; par = C['from']
+    for j in range(len(pts) - 1): par = bone(cn + str(j + 1), pts[j], pts[j + 1], par, j > 0, FWD).name
+bpy.ops.object.mode_set(mode='OBJECT')
+print('bones', len(arm.bones))
+
+# ── the skin: bone heat; the vertices it could not reach (a generated model is one fused surface of many shells) given their nearest
+# weighted neighbour's, across the surface first, then through space ──
+ob.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
+bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+me = ob.data; G = {g.index: g.name for g in ob.vertex_groups}
+def wts(v): return [(g.group, g.weight) for g in v.groups if g.weight > 1e-4]
+empty = [v.index for v in me.vertices if not wts(v)]
+print('heat: vertices with no weight', len(empty), 'of', len(me.vertices))
+if empty:
+    from mathutils import kdtree
+    full = [v.index for v in me.vertices if wts(v)]; kd = kdtree.KDTree(len(full))
+    for i in full: kd.insert(me.vertices[i].co, i)
+    kd.balance()
+    for i in empty:
+        _, j, _ = kd.find(me.vertices[i].co)
+        for g, w in wts(me.vertices[j]): ob.vertex_groups[g].add([i], w, 'REPLACE')
+# (four at most, summing to one)
+bpy.context.view_layer.objects.active = ob
+bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+
+# ── written: the game's space (x, z, -y) ──
+C = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); Ci = C.inverted()
+g3 = lambda v: [v.x, v.z, -v.y]
+bones = list(arm.bones); bi = {b.name: i for i, b in enumerate(bones)}; gi = {g.index: bi.get(g.name, -1) for g in ob.vertex_groups}
+uvl = me.uv_layers.active.data; key = {}; P = []; Nn = []; U = []; J4 = []; W4 = []; I = []
+for p in me.polygons:
+    for li in p.loop_indices:
+        l = me.loops[li]; uv = uvl[li].uv; kk = (l.vertex_index, round(uv[0], 5), round(uv[1], 5)); j = key.get(kk)
+        if j is None:
+            v = me.vertices[l.vertex_index]; j = key[kk] = len(P); P.append(g3(v.co)); Nn.append(g3(v.normal)); U.append((uv[0], 1 - uv[1]))
+            ws = sorted(((gi[g], w) for g, w in wts(v) if gi.get(g, -1) >= 0), key=lambda e: -e[1])[:4]; t = sum(w for _, w in ws) or 1
+            q = [round(w / t * 255) for _, w in ws]
+            if q: q[0] += 255 - sum(q)
+            J4.append([b for b, _ in ws] + [0] * (4 - len(ws))); W4.append(q + [0] * (4 - len(q)))
+        I.append(j)
+out = A['out']
+with open(out + '.rig', 'wb') as f:
+    nv = len(P); f.write(b'CSR1'); f.write(struct.pack('<III', nv, len(I), len(bones)))
+    for a in P: f.write(struct.pack('<3f', *a))
+    nb = b''.join(struct.pack('<3b', *[max(-127, min(127, round(c * 127))) for c in n]) for n in Nn); f.write(nb + b'\0' * ((4 - len(nb) % 4) % 4))
+    for a in U: f.write(struct.pack('<2f', *a))
+    for a in J4: f.write(struct.pack('<4B', *a))
+    for a in W4: f.write(struct.pack('<4B', *a))
+    f.write(struct.pack('<%dI' % len(I), *I))
+def gm(M): N = C @ M @ Ci; return [N[r][c] for c in range(4) for r in range(4)]  # (column-major, as three's Matrix4.fromArray)
+skel = {'scale': k, 'bones': [{'name': b.name, 'parent': bi[b.parent.name] if b.parent else -1, 'head': g3(b.head_local), 'tail': g3(b.tail_local), 'rest': gm(b.matrix_local)} for b in bones]}
+def G3(v): return [round(x, 5) for x in g3(v)]
+J = {'hip': G3(HIP), 'neck': G3(NECK), 'head': G3(HEAD)}
+for sd, S in ((1, 'L'), (-1, 'R')):
+    J['sh' + S] = G3(mir(sh, sd)); J['el' + S] = G3(mir(el, sd)); J['ha' + S] = G3(mir(wr, sd)); J['hp' + S] = G3(mir(hp, sd)); J['kn' + S] = G3(mir(kn, sd)); J['an' + S] = G3(mir(an, sd))
+skel['joints'] = J
+# the build the game's rig takes (js/rig.js BUILD): its lengths, so its joints land where the skeleton's are
+ua = (el - sh).length; fa = (wr - el).length; th = (kn - hp).length; shn = (an - kn).length; anH = an.z
+gN = Vector((0, HIP.y, sh.z + 0.05))  # (the game's neck point: its shoulders hang 5 cm under it, js/rig.js)
+skel['build'] = {'hipH': round(HIP.z, 4), 'torso': round((gN - HIP).length, 4), 'neck': round((HEAD - gN).length - 0.1, 4), 'headR': 0.1, 'ua': round(ua, 4), 'fa': round(fa, 4), 'th': round(th, 4), 'sh': round(shn + anH, 4), 'sw': round(abs(sh.x), 4), 'hipW': round(abs(hp.x), 4), 'ankleH': round(anH, 4), 'shDrop': round(NECK.z - sh.z, 4)}
+json.dump(skel, open(out + '.rig.json', 'w'), indent=1)
+print('wrote', out + '.rig', len(P), 'vertices', len(I) // 3, 'triangles', len(bones), 'bones', skel['build'])
+# the base colour
+img = None
+for m in ob.data.materials:
+    for n in (m.node_tree.nodes if m and m.node_tree else []):
+        if n.type == 'BSDF_PRINCIPLED' and n.inputs['Base Color'].links: img = n.inputs['Base Color'].links[0].from_node.image
+if img:
+    ts = int(A.get('texsize', 2048)); im = img.copy(); im.scale(ts, ts); im.filepath_raw = out + '.jpg'; im.file_format = 'JPEG'; bpy.context.scene.render.image_settings.quality = 88; im.save()
+    print('texture', out + '.jpg')
+if 'glb' in A: bpy.ops.export_scene.gltf(filepath=A['glb'], export_format='GLB')
+
+# ── tests: the weights (each vertex the colour of its strongest bone) and a few poses, rendered ──
+if 'test' in A:
+    import random
+    sc = bpy.context.scene; sc.render.engine = 'BLENDER_WORKBENCH'; sd_ = sc.display.shading; sd_.light = 'STUDIO'
+    sc.render.resolution_x = 700; sc.render.resolution_y = 900; w = bpy.data.worlds.new('w'); sc.world = w; w.color = (0.3, 0.32, 0.36)
+    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = FIT['height'] * 1.15; c = bpy.data.objects.new('c', cam); sc.collection.objects.link(c); sc.camera = c
+    def shot(name, ang=0, z=None, scale=None):
+        th_ = math.radians(ang); c.location = (10 * math.sin(th_), -10 * math.cos(th_), z if z is not None else FIT['height'] * 0.5); c.rotation_euler = (math.radians(90), 0, th_)
+        cam.ortho_scale = scale or FIT['height'] * 1.15; sc.render.filepath = A['test'] + '_' + name + '.png'; bpy.ops.render.render(write_still=True)
+    random.seed(3); col = me.color_attributes.new('W', 'FLOAT_COLOR', 'POINT'); pal = {}
+    for b in bones: pal[b.name] = (random.random(), random.random(), random.random())
+    for v in me.vertices:
+        ws = wts(v); best = max(ws, key=lambda e: e[1]) if ws else None; cc = pal.get(G.get(best[0]) if best else '', (1, 0, 1)) if best else (1, 0, 1)
+        cc = pal.get(ob.vertex_groups[best[0]].name, (1, 0, 1)) if best else (1, 0, 1); col.data[v.index].color = (*cc, 1)
+    me.color_attributes.active_color = col; sd_.color_type = 'VERTEX'
+    shot('w_front', 0); shot('w_back', 180); shot('w_side', 90)
+    sd_.color_type = 'SINGLE'; sd_.single_color = (0.75, 0.75, 0.75)
+    pb = rig.pose.bones
+    # (test poses as turns about the world's axes at each bone's head, parents first: how the game drives them, by where they point)
+    def pose(rots):
+        for b in pb: b.matrix_basis = Matrix.Identity(4)
+        bpy.context.view_layer.update()
+        for n, (ax, deg) in rots:
+            b = pb[n]; h = b.head.copy(); R = Matrix.Translation(h) @ Matrix.Rotation(math.radians(deg), 4, ax) @ Matrix.Translation(-h); b.matrix = R @ b.matrix; bpy.context.view_layer.update()
+    X, Y, Z = 'X', 'Y', 'Z'
+    down = [('UpperArmL', (Y, 80)), ('UpperArmR', (Y, -80))]
+    pose([(n, r) for n, r in down]); shot('p_down', 0); shot('p_down_q', 35)
+    # (elbows bent forward, fists closed: each finger's joints about the knuckles' line (y, front to back), the thumb across)
+    fist = down + [('ForeArmL', (X, 100)), ('ForeArmR', (X, 100))]
+    for S, sd in (('L', 1), ('R', -1)):
+        for n in ('Index', 'Middle', 'Ring', 'Pinky'):
+            for j in (1, 2, 3): fist.append((n + str(j) + S, (Y, 70 * sd if j == 1 else 85 * sd)))
+    pose(fist); shot('p_fist', 0); shot('p_fist_q', 50)
+    pose([('UpLegL', (X, 85)), ('UpLegR', (X, 85)), ('LegL', (X, -120)), ('LegR', (X, -120))]); shot('p_squat', 90); shot('p_squat_q', 35)
+    pose([('UpperArmL', (Y, -75)), ('UpperArmR', (Y, 75)), ('Spine1', (Z, 20)), ('Chest', (Z, 15)), ('Head', (Z, 30))]); shot('p_up', 0); shot('p_up_q', 35)

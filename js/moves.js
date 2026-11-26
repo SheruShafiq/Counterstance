@@ -128,7 +128,7 @@ const Moves = {
   on(e) { return true; }, // (his, since the user settled it, 2026-10-07: "the leg work is great too, extremely happy with the animations"; the Moves row went)
   LONG: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer', 'pyre', 'sniper']),
   // the tank: the big Clyde (the whole model worn, js/modelskin.js) stands tall and carries his gun in one hand at his side
-  tank(e) { return !!(e && e.fig && e.fig.wear); },
+  tank(e) { return !!(e && e.fig && e.fig.wear); }, // (the Meshy model or the rigged one, js/rigwear.js: both wear fig.wear)
   carries(e, form) { return this.on(e) && this.LONG.has(form) && !!(e.anim.proc && e.anim.proc.mv); }, // (in his own moves only; the pistol, the twin guns and every other pose keep their holds: Gun.READY)
   // the body's proc, swapped for his own (player.js animate, through his definition's moves)
   swap(e, proc) {
@@ -255,8 +255,11 @@ const Moves = {
     const lift = air ? 0.05 + 0.04 * c.fall : 0;
     // the tank's: the gun in his right hand down at his side, the muzzle low ahead, its weight hanging from a straight-ish arm; the left
     // arm free, hanging a little out from the body, swinging against the legs as he runs (nothing hugged to the chest: the chest stays open)
-    if (this.tank(e) && !air) { this.grip(o, 0.31 + 0.02 * rn, -0.58 + 0.1 * rn + 0.02 * rn * sw, 0.08 + 0.06 * rn - 0.05 * rn * sw, 4, -24 - 6 * rn);
-      this.free(o, -0.33 - 0.02 * rn, -0.56 + 0.14 * rn + 0.06 * rn * Math.abs(sw), 0.03 + 0.2 * rn * sw); return; }
+    // (by his own arm and shoulders, so they hang the same on any body: the rigged Clyde's 2.18 m reaches further than the hands the
+    // numbers once put at his belt, his elbows bent out)
+    if (this.tank(e) && !air) { const b = e.build || {}, La = (b.ua + b.fa) || 0.57, sw0 = b.sw || 0.22, kk = La / 0.57;
+      this.grip(o, sw0 + 0.07 + 0.02 * rn, -(0.05 + 0.86 * La) + (0.1 * rn + 0.02 * rn * sw) * kk, (0.08 + 0.06 * rn - 0.05 * rn * sw) * kk, 4, -24 - 6 * rn);
+      this.free(o, -(sw0 + 0.09) - 0.02 * rn, -(0.05 + 0.9 * La) + (0.14 * rn + 0.06 * rn * Math.abs(sw)) * kk, (0.03 + 0.2 * rn * sw) * kk); return; }
     this.grip(o, 0.09 + 0.02 * rn, -0.2 - 0.03 * rn + lift + 0.012 * rn * sw, 0.2 + 0.015 * rn * sw, -14 + 3 * rn * sw, -38 - 10 * rn + (air ? 20 * c.fall + 8 : 0)); this.onGun(o);
   },
   // the arms' weight: the hands chase where the carry puts them through springs, and every footfall or landing dips them

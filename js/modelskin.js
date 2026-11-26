@@ -276,10 +276,12 @@ const ModelSkin = {
   // frames read from a texture (two texels a frame: a dual quaternion's real and dual parts), blended and applied to its place at the
   // bind; then, where it is loose, its four particles' shift and turn from a second texture (three texels a particle: a row of the
   // shift and of the turn less one in each). The shadow pass draws it by positionNode, the same move without the normal ──
-  material(tex, w) {
+  // (o.skinned: a rigged model (js/rigwear.js), moved by three's own skinning, none of the vertex stage below; o.eyes its painted eyes)
+  material(tex, w, o = {}) {
     const T = window.TSL; if (!T || !THREE.MeshStandardNodeMaterial) throw new Error('no node materials');
     const U = makeShadow('#15161b').uniforms, r = (k, t) => T.reference('value', t, U[k]), white = window.WGPU.Light.whiteNode(), lit = r('uLit', 'float');
     const m = new THREE.MeshStandardNodeMaterial(); m.roughness = 0.5; m.metalness = 0; m.side = THREE.DoubleSide;
+    if (!o.skinned) {
     const I = T.attribute('wearI', 'vec4'), W = T.attribute('wearW', 'vec4'), uS = T.reference('value', 'float', w.uS), uLoose = T.reference('value', 'float', w.uLoose), ft = w.ftex, pt = w.ptex, AX = ['x', 'y', 'z', 'w'];
     const moved = (withNormal) => {
       const q0 = T.textureLoad(ft, T.ivec2(0, T.int(I.x))), R = T.vec4(0).toVar(), D = T.vec4(0).toVar();
@@ -307,10 +309,12 @@ const ModelSkin = {
     m.positionNode = T.Fn(() => moved(false).P)(); // (the shadow pass, and anything else that asks a material where its vertices are)
     const both = T.Fn(() => { const o = moved(true); T.positionLocal.assign(o.P); T.normalLocal.assign(o.N); }, 'void');
     m.setupPosition = function () { both(); return T.positionLocal; }; // (the colour pass: the place and the normal together, as three's own skinning sets them)
+    }
+    const EYES = o.skinned ? o.eyes : CModel.eyes;
     let a = T.texture(tex, T.uv()).rgb;
     // (its painted eyes put out: the game's own are drawn there instead, ModelWear.fitEyes; what is bright within a small ellipsoid round
     // each, at the bind, taken to the face's own dark)
-    if (CModel.eyes) { const p = T.positionGeometry; let k = T.float(0); for (const c of CModel.eyes) k = T.max(k, T.float(1).sub(T.smoothstep(0.75, 1, T.length(p.sub(T.vec3(...c)).div(T.vec3(0.032, 0.022, 0.03))))));
+    if (EYES) { const p = T.positionGeometry; let k = T.float(0); for (const c of EYES) k = T.max(k, T.float(1).sub(T.smoothstep(0.75, 1, T.length(p.sub(T.vec3(...c)).div(T.vec3(0.032, 0.022, 0.03))))));
       a = T.mix(a, T.vec3(0.03, 0.031, 0.036), k.mul(T.smoothstep(0.055, 0.2, T.dot(a, T.vec3(0.3, 0.6, 0.1))))); }
     const n = T.normalWorld, V = T.cameraPosition.sub(T.positionWorld).normalize(), edge = T.float(1).sub(T.dot(n, V).abs().clamp(0, 1));
     const band = T.smoothstep(0.64, 0.9, edge).mul(T.float(1).sub(T.smoothstep(0.55, 0.95, n.y).mul(0.6))), hit = r('uHit', 'float');
@@ -318,7 +322,8 @@ const ModelSkin = {
     // (the rim and the hit's white are light the figure gives off: the camera's white, as the figures' own; and its own picture under the
     // moon, the old law's numbers: the figures are drawn by that law where a place has no light of its own)
     const moon = T.dot(n, r('uMoonDir', 'vec3')).mul(0.75).add(0.35).clamp(0, 1);
-    m.emissiveNode = a.mul(moon.mul(1.3).add(0.3)).add(r('uRim', 'color').mul(r('uRimI', 'float')).mul(band).mul(moon.mul(moon).add(0.3)).mul(0.5)).mul(lit).add(T.vec3(1).mul(hit.mul(band.mul(0.85).add(0.15)))).mul(white);
+    const aE = o.skinned ? a.mul(0.55) : a; // (a rigged model's whites under the bloom's threshold: its sash and wraps are paper white; its lines to glow by a mask of their own)
+    m.emissiveNode = aE.mul(moon.mul(1.3).add(0.3)).add(r('uRim', 'color').mul(r('uRimI', 'float')).mul(band).mul(moon.mul(moon).add(0.3)).mul(0.5)).mul(lit).add(T.vec3(1).mul(hit.mul(band.mul(0.85).add(0.15)))).mul(white);
     m.opacityNode = r('uAlpha', 'float');
     m.outputNode = T.select(r('uFlat', 'float').greaterThan(0.5), T.vec4(r('uFlatColor', 'color'), 1), T.output);
     m.uniforms = U; m._rimK = 1; m.isFigure = true; m.isModelWear = true; return m; // (_rimK: the rim's share setRim multiplies by, as makeShadow's own)
@@ -562,6 +567,7 @@ const CModel = {
     const q = /[?&]cmodel=([01])/.exec(location.search); let v = q && q[1];
     try { if (q) localStorage.setItem('cs3_cmodel', q[1]); else v = localStorage.getItem('cs3_cmodel'); } catch (e) { /* storage blocked: the link's own word */ }
     this.on = v === '1'; if (!this.on || typeof HeroFigure === 'undefined') return;
+    if (/[?&]crig=1/.test(location.search) || (() => { try { return localStorage.getItem('cs3_crig') === '1' && !/[?&]crig=0/.test(location.search); } catch (e) { return false; } })()) { this.on = false; return; } // (the rigged Clyde, js/rigwear.js, wins)
     this.loose = !/[?&]ccloth=0/.test(location.search); // (?ccloth=0: the model rigid on the body, to set beside it)
     // (his look held at A: the file is bound to that body's frames; the user's saved pick is not touched)
     const get = Variant.get.bind(Variant), body = applyClydeBody, self = this; Variant.get = (id) => (id === 'cLook' ? 'A' : get(id));

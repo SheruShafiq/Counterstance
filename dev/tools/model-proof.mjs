@@ -7,6 +7,7 @@
 //     [film=run frames=45 fps=30 yaw=40 cols=ours,model]: that motion a frame at a time as an MP4 (needs ffmpeg), its columns ours (his
 //     own look), model, rigid (the model with its loose parts held still); the loose parts step with the film's frames (they run on the figures' clock)
 //     [cloth=0]: ?ccloth=0, nothing loose
+//   node dev/tools/model-proof.mjs worn=1 rig=1 ...                       the rigged model instead (?crig=1, js/rigwear.js: models/clyde_b)
 import { open, ROOT } from '../headless.mjs';
 import path from 'path';
 import fs from 'fs';
@@ -14,7 +15,7 @@ import fs from 'fs';
 const A = Object.fromEntries(process.argv.slice(2).map((a) => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; }));
 const out = path.resolve(ROOT, A.out || 'dev/look-2026-11-25/proof'), worn = !!A.worn;
 const FIT = JSON.parse(fs.readFileSync(path.resolve(ROOT, A.fit || 'dev/look-2026-11-25/clyde_m2.fit.json'), 'utf8'));
-const H = await open({ path: `/?${A.gpu ? 'gpu=1' : 'gl=1'}&cmodel=1${A.cloth === '0' ? '&ccloth=0' : ''}#viewer`, w: +(A.w || 800), h: +(A.h || 1200) }), page = H.page;
+const H = await open({ path: `/?${A.gpu ? 'gpu=1' : 'gl=1'}&${A.rig ? 'crig=1&cmodel=0' : 'crig=0&cmodel=1'}${A.cloth === '0' ? '&ccloth=0' : ''}#viewer`, w: +(A.w || 800), h: +(A.h || 1200) }), page = H.page;
 // the rig stood as the model stands: the hands asked for far past their reach and the feet far under the floor, so the soft reach leaves
 // the arms and legs straight. (The viewer's standing pose never steps the Embodied layer, js/embodied.js: what is drawn is its joints
 // from before the viewer opened; stood aside, so the figure takes the pose asked for)
