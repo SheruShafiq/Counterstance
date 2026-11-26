@@ -67,10 +67,10 @@ const TRACKS = () => ({
   hc: FX({ pan: 34, rev: 30, stem: 'hearts', gain: -13, eq: [['lp', 260]] }),   // Clyde's, left
   hv: FX({ pan: 94, rev: 30, stem: 'hearts', gain: -13, eq: [['lp', 260]] }),   // Vee's, right
   // the takes' devil 1 elements
-  dvc: V('CelloEnsSusVib.sfz', { ch: 7, stem: 'devil', pan: 60, rev: 100, gain: 10 }),
-  dcb: V('ContrabassSusVB.sfz', { ch: 1, stem: 'devil', pan: 66, rev: 80, gain: 9 }),
+  dvc: V('CelloEnsSusVib.sfz', { ch: 7, stem: 'devil', pan: 60, rev: 100, gain: 6 }),
+  dcb: V('ContrabassSusVB.sfz', { ch: 1, stem: 'devil', pan: 66, rev: 80, gain: 5 }),
   hook: { ...DT.hook({ gain: 2, rev: 120 }), stem: 'devil', inserts: [{ type: 'filter', mode: 'low', freq: 700, q: 0.7, auto: { freq: [[0, 700], [14, 2600]] } }] },
-  choir: { ...DT.choir({ gain: 0, rev: 127, eq: [['hp', 180], ['lp', 3500]] }), stem: 'devil' },
+  choir: { ...DT.choir({ gain: -4, rev: 127, eq: [['hp', 180], ['lp', 3500]] }), stem: 'devil' },
   reese: { ...DT.bass(), stem: 'devil', gain: -6, rev: 20, eq: [['lp', 500]] },
 });
 const NOTE = (s) => { const P = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, m = /^([A-G])(b|#)?(-?\d)$/.exec(s); return 12 * (+m[3] + 1) + P[m[1]] + (m[2] === 'b' ? -1 : m[2] === '#' ? 1 : 0); };
@@ -91,7 +91,7 @@ function opening(S) {
   // 10-20, across the ice: a second braam, on E, longer and darker; the bed in E minor opening with the dawn; the theme on the glass
   S.fx('braam', 'tbraam', 10, { m: 28, v: 0.3, dur: 9, drive: 3 });
   bed(S, 10, 10.6, ['E1', 'B1', 'E2', 'G2', 'B2'], { cut: 300, cut2: 1400, fin: 3, fout: 1.5 });
-  for (const [t, n, d] of [[10.4, 'B5', 4], [13, 'A5', 3], [15, 'G5', 3], [17, 'D6', 9]]) S.fx('glass', 'glass', t, { m: NOTE(n), dur: d, v: 0.55, a: 0.6 });
+  // (round 2's cold theme on the glass, B A G D, is gone: the user, 2026-11-26, "am not a fan of the instrument or the melody")
   S.N('cb', 10, 10.2, 'E1', 70); S.ramp('cb', 10, 20, 50, 85);
   for (const [t, n] of [[11.8, 'F#7'], [14.4, 'B7'], [18.6, 'E7']]) S.fx('glass', 'glass', t, { m: NOTE(n), dur: 1.6, v: 0.18, a: 0.02 });  // far lights
   // 20-25, the gate: E flat major 7 under the held D, and the glass ringing once up through it
@@ -155,7 +155,16 @@ const TAKES = {
 };
 
 const HALLR = { rt60: 3.6, predelay: 0.03, wet: 0.3, send_hp: 200 };
-if (on('full')) { const S = mk(); opening(S); rest(S); S.render(OUT, 'fall-cue-2', HALLR, { lufs: -20 }); }
+// round 3's opening: takes A and C together (the user, 2026-11-26: "I liked fall-take-c and and a the most"), carried to the dome. The
+// cell moves home on the ice: G Ab G Db under the backlit planet, then devil 1's own E F E Bb on the E braam, its Bb landing in the
+// gate's E flat chord; the choir's cluster follows the bed (G with Ab, E with F, then the gate's Eb Bb D) and leaves as the cello enters
+function devil(S) {
+  TAKES.a(S); TAKES.c(S);
+  S.play('dvc', 12.5, 'E3:2.5 F3:2 E3:2 Bb2:5', { vel: 90 }); S.play('dcb', 12.5, 'E2:2.5 F2:2 E2:2 Bb1:5', { vel: 82 });
+  S.ramp('dvc', 15.2, 24, 70, 100); S.ramp('dcb', 12.5, 24, 80, 95); S.ramp('dvc', 24, 25.5, 100, 20); S.ramp('dcb', 24, 25.5, 95, 20);
+  S.N('choir', 15.4, 4.8, ['E3', 'B3', 'F4'], 90); S.N('choir', 20, 5.5, ['Eb3', 'Bb3', 'D4'], 92); S.ramp('choir', 15.4, 20, 70, 95); S.ramp('choir', 20, 25.5, 95, 0);
+}
+if (on('full')) { const S = mk(); opening(S); devil(S); rest(S); S.render(OUT, 'fall-cue-3', HALLR, { lufs: -20 }); }
 for (const k of ['a', 'b', 'c']) if (on(k)) {
   const S = mk(); opening(S); TAKES[k](S); S.hush(16, 40); S.render(OUT, `fall-take-${k}`, HALLR, { lufs: -20 });
   const f = path.join(OUT, `fall-take-${k}.mp3`), tmp = f + '.tmp.mp3';                     // 15 s of it, the last second fading
