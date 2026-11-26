@@ -63,7 +63,7 @@ const Menu = {
     for (const b of document.querySelectorAll('#title .mi')) b.disabled = false;
     this.refreshTitle();
     if (this.cur === 'title') this.focusFirst();
-    setTimeout(() => WhatsNew.atLaunch(), 1200); // what changed since this browser last played (whatsnew.js, CS-232)
+    // (no list of what's new at launch: the user, 2026-11-26, "remove the feature of having a list of things whenever I play the game"; Pause → What's new still opens it, whatsnew.js)
     if (/viewer/.test(location.hash) && !Net.invited) setTimeout(() => { this.unsplash(); Viewer.open('title'); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer
     else Route.boot(); // #playground/3, #arcade/20 ...: straight into a mode; the agents' profile: straight to the menu (route.js)
   },

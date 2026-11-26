@@ -10,9 +10,13 @@
 import { Light } from './light.js';
 import { Sprites } from './sprites.js';
 import { CamPath, KeyPath } from './campath.js';
-import { REGION, SUN, BASE, shoreX, terrain, ground, sky, veils, light } from './pluto.js';
+import { REGION, SUN, WHITE, BASE, shoreX, terrain, ground, sky, veils, light } from './pluto.js';
 import { Tombaugh } from './tombaugh.js';
 import { PodRow } from './podrow.js';
+import * as Globe from './globe.js';
+import { route4, HIT as HIT4 } from './route4.js';
+import { PASS } from './terrainjs.js';
+import { TitleGPU } from './title.js';
 
 const R2 = Math.SQRT1_2, deg = Math.PI / 180;
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -37,7 +41,8 @@ function mono(ts, ys) {
 // steady ratio; no choice at the window (you choose who to walk as at the chapel's doors, after the life flash). A rough cut: no new art
 const FALL2 = typeof location !== 'undefined' && /[?&]fall=2/.test(location.search);
 export const Fall = {
-  T: FALL2 ? 46 : 17, F2: FALL2, DIVE: FALL2 ? 14 : 3, // (the fall's length; the title's dive before it, from the press)
+  T: FALL2 ? 53 : 17, F2: FALL2, DIVE: FALL2 ? 7 : 3, // (?fall=2, round four: the cut to the fall in totality at 7.0 s, at rest by 56: js/webgpu/route4.js)
+  // (the fall's length; the title's dive before it, from the press)
   // the set's frame (Pod Row's street) from the map's and back: a quarter turn west of north, Pod Row at its origin
   toSet(mx, mz) { const P = Plan.TOWN.pod, dx = mx - P[0], dz = mz - P[1]; return [(dx - dz) * R2, (dx + dz) * R2]; },
   toMap(sx, sz) { const P = Plan.TOWN.pod; return [(sx + sz) * R2 + P[0], (sz - sx) * R2 + P[1]]; },
@@ -96,7 +101,7 @@ export const Fall = {
     const root = new THREE.Group(); root.name = 'fall'; root.position.copy(O); M.root.add(root);
     const [hx, hz] = this.toSet(0, 0), map = new THREE.Group(); map.position.set(hx, 0, hz); map.rotation.y = -Math.PI / 4; root.add(map);
     const sunW = new THREE.Vector3((SUN[0] - SUN[2]) * R2, SUN[1], (SUN[0] + SUN[2]) * R2);
-    const U = { time: uniform(0), cam: uniform(new THREE.Vector3()), pxK: uniform(0.001), g: uniform(REGION.g), sun: uniform(new THREE.Vector3(...SUN)), sunW: uniform(sunW), center: uniform(new THREE.Vector2()), ring: uniform(new THREE.Vector4()), haze: uniform(1) };
+    const U = { starK: uniform(1), time: uniform(0), cam: uniform(new THREE.Vector3()), pxK: uniform(0.001), g: uniform(REGION.g), sun: uniform(new THREE.Vector3(...SUN)), sunW: uniform(sunW), center: uniform(new THREE.Vector2()), ring: uniform(new THREE.Vector4()), haze: uniform(1) };
     const S = this.S = { M, root, map, U, statics: [] };
 
     // ── the way down, in the map's frame (x east, y the height, z south) ──
@@ -144,23 +149,40 @@ export const Fall = {
       // the lens: long at the top of the fall, wider through the gate and over the town, widest in the dive, the windows' own at the end
       fov: (t, tt) => (lens || (lens = mono([0, tt[2], tt[4], tt[7], tt[9], tt[11], T - 0.6, T], [40, 50, 50, 54, 58, 62, base + sFov, base + sFov])))(t),
     });
-    if (FALL2) S.path = this.route2(M, groundAt, look, lookY, sp, base, sFov);
+    if (FALL2) { S.path = this.path4(sp, sl, base + sFov); PASS.z0 = this.R4.zc; } // (the pass through the shore's peaks on the route's own line)
     S.beats = S.path.times; if (FALL2) while (S.beats.length < 16) S.beats.push(T);
 
     // ── Pluto, and what was built on it ──
-    const GR = terrain(TSL), gr = ground(map, U, GR); S.ground = gr.mesh;
-    const sk = sky(map, U); S.hor = sk.hor; S.follow = sk.follow;
+    const GR = terrain(TSL), gr = ground(map, U, GR); S.ground = gr.mesh; S.strip = gr.strip;
+    const sk = sky(map, U); S.hor = sk.hor; S.follow = sk.follow; S.sunSp = sk.follow[2];
+    // (?fall=2: the haze round the whole of Pluto, seen from space: the title's own (js/webgpu/title.js limb), round this Pluto's centre, so
+    // at the cut in totality the two scenes draw the same ring; it gives way to the sky's band as the camera comes down into the haze)
+    if (FALL2) { const hm = TitleGPU.limb(); hm.fog = false; const h = new THREE.Mesh(new THREE.SphereGeometry(1.08 * REGION.R, 96, 64), hm); h.frustumCulled = false; h.renderOrder = -95; map.add(h); S.halo = h; }
     S.veils = veils(map, U, GR, gr.geo); for (const v of S.veils) v.visible = false; // (the haze is far too thin to see from inside a layer: its crossings are heard, js/introsound.js, not seen)
     S.light = light(map, [Plan.TOWN.pod[0], 0, Plan.TOWN.pod[1]]);
     const put = (o, x, y, z) => { o.position.set(x, y, z); o.userData.y0 = y; o.frustumCulled = false; map.add(o); S.statics.push(o); return o; };
     const keep = (x, z) => { const [sx, sz] = this.toSet(x, z); return Math.abs(sx) < 72 && sz > -270 && sz < 345; }; // (Pod Row and its street: built by podrow.js)
     const lights = Sprites({ lit: (p) => GR.sunVis(p.xz, p.y) }), dyn = Sprites();
     S.region = Tombaugh.build({ group: map, U, GR, lights, dyn, put, keep, times: { port: S.beats[4] } });
-    const lm = lights.build(U); lm.renderOrder = 30; map.add(lm); const dm = dyn.build(U); dm.renderOrder = 31; map.add(dm);
+    const lm = lights.build(U); lm.renderOrder = 30; map.add(lm); const dm = dyn.build(U); dm.renderOrder = 31; map.add(dm); S.lm = lm; S.dm = dm;
     map.traverse((o) => { o.frustumCulled = false; }); // (all of it drawn from the first frame: every shader compiled under the black, none mid-fall)
     return this.hold(M);
   },
 
+  // ?fall=2, round four: the minute's one move (js/webgpu/route4.js), made once for the stage it ends on, in the planet frame; the title
+  // draws it to the cut (cam4), the fall from there (path4: the camera in the map frame round its own foot, its Sun and its sky)
+  r4(sp, sl, endFov) {
+    const key = [sp, sl, endFov].join('|'); if (this.R4 && this.R4key === key) return this.R4;
+    const e = this.toMap(sp[0], sp[2]), l = this.toMap(sl[0], sl[2]);
+    this.R4 = route4({ end: [e[0], sp[1], e[1]], look: [l[0], sl[1], l[1]], endFov, domeY: (r) => Plan.domeY(r), gate: REGION.gate, sun: SUN }); this.R4key = key; return this.R4;
+  },
+  cam4(t) { return this.R4 ? this.R4.planet(t) : null; },
+  path4(sp, sl, endFov) {
+    const R4 = this.r4(sp, sl, endFov), D = this.DIVE, V = window.THREE.Vector3, c = {};
+    return { T: this.T, R4, times: Object.values(HIT4).map((h) => Math.max(0, h - D)),
+      sample(t, out = {}) { R4.local(t + D, c); out.pos = (out.pos || new V()).set(c.x, c.y, c.z); out.dir = (out.dir || new V()).set(...c.dir); out.up = (out.up || new V()).set(...c.up); out.fov = c.fov; out.roll = 0; out.speed = c.speed; out.sun = c.sun; out.sky = c.sky; out.sunUp = c.sunUp; return out; },
+      stats() { return {}; } };
+  },
   // ?fall=2's height law, in press-time seconds (the title's dive reads it too, js/title.js): above the ground under the camera, falling by
   // one ratio, eased in from the title's rest over its first seconds (tau 1.3 s), 2,700 km at the press to 250 m at the glass (34.0 s), then
   // a gentler ratio under the glass to eye height, at rest by 56 s
@@ -266,11 +288,32 @@ export const Fall = {
     return { x: a.pos.x + (b.pos.x - a.pos.x) * k, z: a.pos.z + (b.pos.z - a.pos.z) * k, alt, dir: [a.dir.x, a.dir.y, a.dir.z], fov: a.fov, speed: a.speed, lnRate: Math.log(b.pos.y / a.pos.y) / 0.1 };
   },
   // the fall's own clock while it plays (null while it is held or not there): the title's dive reads it to stay on the same camera
+  // the camera as drawn this frame (R.camera, after the game's own camera has had it), in globe.js's planet frame: a check's eyes
+  // (dev/newgame-film.mjs --log, dev/tools/camcheck.mjs). null while the fall is held or over
+  camLog() {
+    const S = this.S, M = typeof Prologue !== 'undefined' && Prologue.M, D = M && M.f && M.f.dv; if (!S || !D || !D.fall || D.warm || D.ended) return null;
+    const c = R.camera, O = M.O, w = c.position, [x, z] = this.toMap(w.x - O.x, w.z - O.z), alt = w.y - O.y, toM = (v) => [(v.x + v.z) * R2, v.y, (v.z - v.x) * R2];
+    const f = toM(new window.THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion)), u = toM(new window.THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion));
+    return { k: 'fall', t: M.t, p: Globe.toPlanet(x, alt, z), f: Globe.dirToPlanet(f, x, z), u: Globe.dirToPlanet(u, x, z), fov: c.fov, map: [x, alt, z] };
+  },
   clock() { const M = typeof Prologue !== 'undefined' && Prologue.M, D = M && M.f && M.f.dv; return D && D.fall && !D.warm && !D.ended ? M.t : null; },
 
   // whether the fall is still held while its shaders compile (the title keeps covering it until it is not: js/title.js)
   warming() { const M = typeof Prologue !== 'undefined' && Prologue.M, D = M && M.f && M.f.dv; return !!(D && D.fall && D.warm); }, // (Prologue is the page's own const, not a property of window)
 
+  // ?fall=2: the world round the camera's own foot (js/webgpu/globe.js): the Sun where it stands from there (the disc black till it breaks
+  // the limb at 10.0 s), the sky turned with it, the haze round the whole of Pluto from space giving way to the sky's band below 150 km, no
+  // stars in the eclipse's exposure; the town and the gate shown once they are over the horizon (bent round a far camera they stood in the sky)
+  space(S, U, s, p, D) {
+    const THREE = window.THREE, alt = p.y, [sx, sy, sz] = s.sun; U.sun.value.set(sx, sy, sz); U.sunW.value.set((sx - sz) * R2, sy, (sx + sz) * R2);
+    const m = (S.skyM || (S.skyM = new THREE.Matrix4())).makeBasis(new THREE.Vector3(...s.sky[0]), new THREE.Vector3(...s.sky[1]), new THREE.Vector3(...s.sky[2])), q = (S.skyQ || (S.skyQ = new THREE.Quaternion())).setFromRotationMatrix(m);
+    for (const o of S.follow) o.quaternion.copy(q);
+    if (S.sunSp && !D.warm) S.sunSp.visible = s.sunUp > -0.0004; // (never while held: what is hidden then is never compiled, and compiles when it shows)
+    const space = Math.min(1, Math.max(0, (alt - 60000) / 90000)), sp = space * space * (3 - 2 * space); U.haze.value = 1 - sp; U.starK.value = 1 - sp;
+    if (S.halo) { S.halo.position.set(p.x, -REGION.R, p.z); const hu = S.halo.material.uniforms; hu.sun.value.copy(U.sunW.value); hu.k.value = WHITE * this.haloGain * sp; if (!D.warm) S.halo.visible = sp > 0.001; }
+    const far = !D.warm && Math.hypot(p.x, p.z) > Math.sqrt(2 * REGION.R * Math.max(1, alt)) + 60000; if (far !== S.farOff) { S.farOff = far; for (const o of S.statics) o.visible = !far; if (S.strip) S.strip.visible = !far; /* (the shore's strip, bent round a camera a thousand km off, lay across the eclipse as a black band) */ if (S.lm) S.lm.visible = !far; if (S.dm) S.dm.visible = !far; }
+  },
+  haloGain: 1, // (the fall's ring against the title's at the cut, matched by frames: dev/shots/f2/r4)
   // each frame of the fall (descent.js tick): held on its first pose under black until the shaders are compiled, then the move
   tick(M, t, dt) {
     const S = this.S, D = M.f.dv; if (!S || !D) return;
@@ -312,6 +355,7 @@ export const Fall = {
   frame(M, t, D) {
     const S = this.S, U = S.U, O = M.O, THREE = window.THREE, s = S.path.sample(t, S.cs || (S.cs = {})), p = s.pos, alt = p.y;
     U.time.value = t; U.cam.value.copy(p); U.center.value.set(p.x, p.z);
+    if (FALL2 && s.sun) this.space(S, U, s, p, D);
     S.ground.position.set(p.x, 0, p.z); for (const v of S.veils) v.position.set(p.x, 0, p.z); for (const o of S.follow) o.position.copy(p);
     U.pxK.value = (2 * Math.tan((s.fov * deg) / 2)) / Math.max(1, R.h || innerHeight);
     for (const o of S.statics) { const cx = o.userData.cx ?? o.position.x, cz = o.userData.cz ?? o.position.z; o.position.y = o.userData.y0 - ((cx - p.x) ** 2 + (cz - p.z) ** 2) / (2 * REGION.R); }
@@ -324,18 +368,21 @@ export const Fall = {
     // the camera, in the set's frame and the world's
     const [sx, sz] = this.toSet(p.x, p.z), d = s.dir, w = new THREE.Vector3(O.x + sx, O.y + alt, O.z + sz), dirW = new THREE.Vector3((d.x - d.z) * R2, d.y, (d.x + d.z) * R2);
     Cam.cine = { menu: true, k: 1e4, pos: w, look: w.clone().addScaledVector(dirW, 100), fovAdd: s.fov - ((typeof Settings !== 'undefined' && Settings.get('fov')) || 58), roll: s.roll };
-    R.camera.near = Math.max(0.1, Math.min(60, above * 0.004)); R.camera.far = FALL2 ? 1.3e6 : 5.2e5; R.camera.updateProjectionMatrix();
+    if (s.up) Cam.cine.up = new THREE.Vector3((s.up.x - s.up.z) * R2, s.up.y, (s.up.x + s.up.z) * R2); // (?fall=2: its own up, so the eclipse can look straight down)
+    if (S.halo) { const hu = S.halo.material.uniforms; S.halo.updateMatrixWorld(); hu.cam.value.copy(w); S.halo.getWorldPosition(hu.centre.value); hu.rad.value = REGION.R; }
+    R.camera.near = Math.max(0.1, Math.min(60, above * 0.004)); R.camera.far = FALL2 ? Math.max(1.3e6, REGION.R * 2.2 + alt) : 5.2e5; R.camera.updateProjectionMatrix();
     if (D.warm) return;
     // (the street's light probe taken again once the fall is under way, a face a frame, six times over (each sees the last one's light on the walls; two left the old probe's glare in it): PodRow.captureStep.
     // Taken under the hold, at the page's load, or in the fall's first frames it held NaN and infinities, read back (the street a white glare
     // or a black gap all the way down, 2026-11-26); its surfaces read the frame camera's planes (PodRow.captureStep). After the frame is drawn, never inside it)
     if (t > 1 && (D.podCaps || 0) < 6 && !D.capQ) { if (!D.capStarted) { D.capStarted = true; PodRow.recapture(); } D.capQ = true; queueMicrotask(() => { D.capQ = false; if (!D.ended && PodRow.captureStep(M, this.capHide())) D.podCaps = (D.podCaps || 0) + 1; }); }
     // the haze's layers crossed (a breath in the score); through the glass (a ring of light across the panes, the glass's ring in the score)
-    for (const h of REGION.layers) if (alt < h && !D.crossed.has(h)) { D.crossed.add(h); if (typeof IntroSound !== 'undefined') IntroSound.burst(); }
+    // (?fall=2: none of the dive's noises, the bursts, the glass's swish, the wind: "whatever hiss plays while heading to and inside the dome" is "a mess", the user, 2026-11-26. The title's own voice carries it)
+    for (const h of REGION.layers) if (alt < h && !D.crossed.has(h)) { D.crossed.add(h); if (typeof IntroSound !== 'undefined' && !FALL2) IntroSound.burst(); }
     { const r = Math.hypot(p.x, p.z);
-      if (!D.glass && r < Plan.TOWN.R && alt < Plan.domeY(r)) { D.glass = true; D.glassT = t; S.ring = [w.x, w.z]; if (typeof IntroSound !== 'undefined') IntroSound.glass(); }
+      if (!D.glass && r < Plan.TOWN.R && alt < Plan.domeY(r)) { D.glass = true; D.glassT = t; S.ring = [w.x, w.z]; if (typeof IntroSound !== 'undefined' && !FALL2) IntroSound.glass(); }
       if (D.glass) { const k = t - D.glassT; U.ring.value.set(S.ring[0], S.ring[1], 4 + 260 * k, Math.max(0, 1 - k * 0.8)); } }
-    const rel = Math.min(1, s.speed / Math.max(30, above * 0.9)); if (typeof IntroSound !== 'undefined') IntroSound.dive(t, alt, rel, 0, t > S.beats[12] - 1.2);
+    const rel = Math.min(1, s.speed / Math.max(30, above * 0.9)); if (typeof IntroSound !== 'undefined' && !FALL2) IntroSound.dive(t, alt, rel, 0, t > S.beats[12] - 1.2);
     // the readouts (the title's code): the year rolling back as we fall, the height, the speed; then the date and the place
     { const yr = 7755.42 - 19.72 * Math.min(1, t / (this.T - 4)), km = alt / 1000; D.ro.textContent = t < this.T - 3.2 ? `t   = ${yr.toFixed(4)} y` : '7735-09-14 02:40:12\nTOMBAUGH · POD ROW';
       D.ro.style.opacity = String(Math.min(1, Math.max(0, (t - 2.8) / 0.7)) * (t < this.T - 2 ? 0.85 : Math.max(0, 0.85 - (t - (this.T - 2))))); }

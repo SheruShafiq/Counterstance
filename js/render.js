@@ -381,6 +381,7 @@ const Cam = {
     else { _v3.copy(this.look).addScaledVector(this.kick, shakeK); if (!cine) _v3.addScaledVector(rr, this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1)); }
     _v3.addScaledVector(rr, (Noise.n1(t + 300) * 0.028 * s + this.aimKick.x) * this.dist); _v3.y += (Noise.n1(t + 400) * 0.022 * s + this.aimKick.y) * this.dist;
     if (jk) { _v3.addScaledVector(rr, J.x * jk); _v3.y += J.y * jk; } // (both ends moved together: the frame shifts, it doesn't turn: rule 5)
+    if (cine && cine.up) cam.up.copy(cine.up); else if (cam.up.y !== 1) cam.up.set(0, 1, 0); // (a composed shot may say which way is up: one looking straight down, ?fall=2's eclipse)
     cam.lookAt(_v3);
     cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.055 * s);
     this.airFov = damp(this.airFov || 0, (P.airK || 0) * 16, 4, dt); // big air: wide

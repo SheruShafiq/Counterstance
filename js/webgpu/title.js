@@ -169,10 +169,12 @@ export const TitleGPU = {
   // a ray that meets the ground draws none. Its light the column of haze along it (thick low, thinning by its scale height, in layers ~10 km
   // apart), scattered forward: faint seen from the Sun's side, bright looking toward the Sun, the whole ring when Pluto covers it, and
   // brightest on the ring's Sun side. Drawn on a shell 1.08 radii round Pluto (centre at the scene's origin). (?fall=2's dive: js/title.js)
+  // (the same haze round the fall's own Pluto, js/webgpu/fall.js, ?fall=2 round four: centre and rad, where Pluto's centre is in the scene and
+  // its radius in the scene's units; the title's own is at the origin, its radius 1. cam: the eye, in the scene's units)
   limb() {
-    const u = U({ sun: new T.Vector3(1, 0, 0), k: 1, cam: new T.Vector3() }), m = additive(new T.MeshBasicNodeMaterial({ side: T.BackSide, depthTest: false }));
+    const u = U({ sun: new T.Vector3(1, 0, 0), k: 1, cam: new T.Vector3(), centre: new T.Vector3(), rad: 1 }), m = additive(new T.MeshBasicNodeMaterial({ side: T.BackSide, depthTest: false }));
     m.colorNode = Fn(() => {
-      const d = normalize(varying(modelWorldMatrix.mul(vec4(positionLocal, 1)).xyz).sub(u.cam)).toVar(), c = u.cam, tc = dot(c, d).negate(), q = c.add(d.mul(tc)).toVar(), b = length(q).toVar();
+      const d = normalize(varying(modelWorldMatrix.mul(vec4(positionLocal, 1)).xyz).sub(u.cam)).toVar(), c = u.cam.sub(u.centre).div(u.rad).toVar(), tc = dot(c, d).negate(), q = c.add(d.mul(tc)).toVar(), b = length(q).toVar();
       const ahead = smoothstep(-0.02, 0.02, tc); // (the closest approach in front of the eye)
       const h = b.sub(1).toVar(), clear = smoothstep(0, 0.0015, h); // (a ray that meets the ground: none)
       const col = exp(h.max(0).div(-0.03)).mul(1.0).add(exp(h.max(0).div(-0.09)).mul(0.2)); // (the haze's column along the ray: 13 km and 40 km scale heights)

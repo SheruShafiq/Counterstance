@@ -71,4 +71,9 @@ for (const x of files) {
   if (own) parts.push(`+${own} internal`);
   out.push(parts.join(' · '));
 }
+// the dev tools: every name, and in full the ones marked '// @system' (a tool built for every case, not one: read before building another)
+{ const dir = path.join(repo, 'dev', 'tools'), names = fs.readdirSync(dir).filter((f) => /\.(mjs|py)$/.test(f)).sort(), sys = [];
+  for (const f of names) { const src = fs.readFileSync(path.join(dir, f), 'utf8'); if (/^\/\/ @system\b/m.test(src)) sys.push(`dev/tools/${f}: ${src.split('\n').slice(0, 2).join(' ').replace(/\/\/\s*(Dev-only:\s*)?/g, '').slice(0, 330)}`); }
+  out.push(''); out.push('## Dev tools (dev/tools; the systems among them in full, marked // @system)'); for (const l of sys) out.push(l);
+  out.push(names.map((f) => f.replace(/\.(mjs|py)$/, '')).join(' ')); }
 console.log(out.join('\n'));

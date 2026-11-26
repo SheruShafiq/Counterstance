@@ -11,6 +11,7 @@
 //    and kilometres long (8° up), the gate's a loop a hundred kilometres long across the ice; the shadows filled only by light off the
 //    ice (no blue sky to fill them); the opposition surge round the point opposite the Sun; the Sun's glint on smooth nitrogen ice
 import { Sprites } from './sprites.js';
+import { PASS } from './terrainjs.js';
 
 const deg = Math.PI / 180;
 const F2 = typeof location !== 'undefined' && /[?&]fall=2/.test(location.search); // (minute one's round two: the shore's peaks, the layered haze, fewer stars)
@@ -72,7 +73,14 @@ export function terrain(TSL) {
       const top = F2 ? H.mul(clamp(float(0.56).sub(d).div(0.5), 0, 1).pow(0.9)).mul(rx.mul(0.5).add(ry.mul(0.3)).add(1)) : H.mul(clamp(float(0.44).sub(d).div(0.22), 0, 1).pow(1.2)).mul(rx.mul(0.8).add(ry.mul(0.4)).add(1)), apron = H.mul(0.18).mul(smoothstep(0.7, 0.42, length(r)));
       out.assign(max(out, max(top, apron)));
     });
-    return out;
+    if (!F2) return out;
+    // (?fall=2, round four: the pass the way up to the town takes through the peaks, its floor clear, its walls peaks over the camera's line:
+    // js/webgpu/terrainjs.js PASS, the route's own line, js/webgpu/route4.js)
+    const P = PASS, k = min(float(1), smoothstep(P.half, P.wall, abs(p.y.sub(P.z0))).add(float(1).sub(smoothstep(P.x0 - 600, P.x0, p.x).mul(smoothstep(P.x1, P.x1 - 600, p.x)))));
+    let walls = float(0);
+    for (const [px, dz, top, rad] of P.peaks) { const zc = P.z0 + dz, b = REGION.plain * Math.min(1, Math.max(0, (px - (2000 + 250 * Math.sin(zc / 2900 + 0.4) + 120 * Math.sin(zc / 1100 + 2))) / 4000)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, (px - (2000 + 250 * Math.sin(zc / 2900 + 0.4) + 120 * Math.sin(zc / 1100 + 2))) / 4000)));
+      const dx = p.x.sub(px), dzz = p.y.sub(zc), r = length(vec2(dx, dzz)).div(rad); walls = max(walls, max(float(1).sub(r), 0).pow(1.25).mul(dx.div(rad).mul(0.125).sub(dzz.div(rad).mul(0.1)).add(1)).mul(top - b)); }
+    return max(out.mul(k), walls);
   }).setLayout(L('plBlocks', 'float', [['p', 'vec2']]));
   // hills of water ice floating in the nitrogen, a few hundred metres high
   const hills = Fn(([p]) => {
@@ -181,6 +189,11 @@ export function ground(group, U, GR) {
   // under them. The strip's vertices stand still on the map, 100 m apart: the blocks whole from any distance, the crags as far as they hold)
   const hv = strip ? GR.H(mapXZ, max(length(d).mul(0.01), 250)).x.mul(smoothstep(STRIP.fade[1], STRIP.fade[0], abs(mapXZ.y))).add(GR.H(mapXZ, length(d).mul(0.25).add(10)).x.mul(smoothstep(STRIP.fade[0], STRIP.fade[1], abs(mapXZ.y)))).sub(positionGeometry.y) : GR.H(mapXZ, length(d).mul(0.25).add(10)).x;
   const m = new THREE.MeshBasicNodeMaterial({ fog: false });
+  // (?fall=2, round four: the Sun as it stands over each point, not over the camera's foot: the ground round a camera high over Pluto's
+  // night side is the night, and the dawn's terminator sweeps toward the limb until the Sun breaks it, js/webgpu/globe.js. The point's own
+  // up is the camera's turned by the arc between them; the Sun turned back by as much)
+  const sunHere = (p) => { const dd = p.sub(U.cam.xz), l = max(length(dd), 1e-3), th = l.div(R), dh = dd.div(l), k = vec3(dh.y, 0, dh.x.negate()), S0 = U.sun, c = TSL.cos(th), sn = TSL.sin(th);
+    return S0.mul(c).sub(TSL.cross(k, S0).mul(sn)).add(k.mul(dot(k, S0)).mul(c.oneMinus())); };
   // (the curve exact, not the parabola: from 100 km up the horizon is 500 km off, where the parabola puts the ground kilometres wrong. Each
   // point the arc's distance d along the ground from the camera's foot, drawn at R sin(d/R) out and R (1 - cos(d/R)) down)
   const th = length(d).div(R).max(1e-9), k = strip ? float(1) : TSL.sin(th).div(th);
@@ -192,7 +205,7 @@ export function ground(group, U, GR) {
     const fp = length(fwidth(vMap)).toVar(), lodPx = fp.mul(2.5), fade = (period) => smoothstep(period * 0.5, period * 0.2, fp);
     const p = vMap, c0 = GR.H(p, lodPx), h = c0.x, toCam = vec3(U.cam.x.sub(p.x), U.cam.y.sub(h), U.cam.z.sub(p.y)), dist = length(toCam), V = toCam.div(dist);
     const eps = clamp(max(dist.mul(0.0015), fp.mul(1.5)), 1.5, 600), hx = GR.H(p.add(vec2(eps, 0)), lodPx).x, hz = GR.H(p.add(vec2(0, eps)), lodPx).x;
-    const N = normalize(vec3(h.sub(hx), eps, h.sub(hz))), Sd = U.sun, ndl = max(dot(N, Sd), 0);
+    const N = normalize(vec3(h.sub(hx), eps, h.sub(hz))), Sd = F2 ? sunHere(p) : U.sun, ndl = max(dot(N, Sd), 0), day = F2 ? smoothstep(-0.03, 0.05, Sd.y) : float(1);
     const r = length(p), trough = c0.y, blk = c0.z, tone = c0.w, pm = smoothstep(3500, 5000, p.x.sub(GR.shore(p.y)));
     const sh = min(GR.sunVis(p, h.add(0.5)), GR.gateShadow(p, h.add(1)));
     // what it is: the uplands' reddish tholin dust over water ice; the shore's blocks of water ice, in layers; the plain's pale nitrogen
@@ -211,7 +224,7 @@ export function ground(group, U, GR) {
     const spill = F2 ? vec3(1, 0.52, 0.2).mul(exp(r.sub(1400).max(0).div(-650)).mul(smoothstep(1360, 1420, r)).mul(1.4)) : vec3(0);
     // the opposition surge: round the point opposite the Sun every grain hides its own shadow, and the frost brightens sharply there
     const opp = exp(clamp(dot(V, Sd).negate(), -1, 1).acos().negate().div(0.05)).mul(0.6).add(1);
-    let col = F2 ? alb.mul(vec3(ndl.mul(sh).mul(opp).mul(lux * 1.5)).add(vec3(0.7, 0.8, 1.08).mul(smoothstep(5, 80, blk).mul(1.3).add(0.85)))).div(Math.PI) : alb.mul(ndl.mul(sh).mul(opp).mul(lux).add(REGION.bounce)).div(Math.PI); // (?fall=2: the shadows filled blue-grey by the bright ice round them, the peaks' shadow sides most) // (?fall=2: the ice's bounce a fill, not the light: the 8° Sun rakes the cells, the shadows go deep)
+    let col = F2 ? alb.mul(vec3(ndl.mul(sh).mul(opp).mul(lux * 1.5)).add(vec3(0.7, 0.8, 1.08).mul(smoothstep(5, 80, blk).mul(1.3).add(0.85)).mul(day))).div(Math.PI) : alb.mul(ndl.mul(sh).mul(opp).mul(lux).add(REGION.bounce)).div(Math.PI); // (?fall=2: the shadows filled blue-grey by the bright ice round them, the peaks' shadow sides most) // (?fall=2: the ice's bounce a fill, not the light: the 8° Sun rakes the cells, the shadows go deep)
     // the Sun's glint on smooth nitrogen ice
     col = col.add(vec3(1, 0.98, 0.95).mul(pow(max(dot(reflect(Sd.negate(), N), V), 0), 90)).mul(pm.mul(float(1).sub(trough)).mul(sh).mul(lux * 0.05)));
     // the town's own light on its streets: the eight radial streets, the ring road, the Heart's pit
@@ -257,7 +270,7 @@ export function sky(group, U) {
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const sm = new THREE.PointsNodeMaterial({ depthWrite: false, fog: false, transparent: true, blending: THREE.AdditiveBlending }); sm.colorNode = TSL.attribute('color', 'vec3');
   // (?fall=2: over sunlit ice a camera set for the ice catches only the brightest stars, and none in the Sun's glow or the haze's band)
-  if (F2) { const sd = normalize(positionLocal), away = smoothstep(0.82, 0.55, dot(sd, U.sunW)), up = smoothstep(0.02, 0.12, sd.y); sm.colorNode = TSL.attribute('color', 'vec3').mul(away).mul(up).mul(0.45); }
+  if (F2) { const sd = normalize(positionLocal), away = smoothstep(0.82, 0.55, dot(sd, U.sunW)), up = smoothstep(0.02, 0.12, sd.y); sm.colorNode = TSL.attribute('color', 'vec3').mul(away).mul(up).mul(0.45).mul(U.starK || 1); } // (U.starK: none in the eclipse's exposure, js/webgpu/fall.js space)
   const stars = new THREE.Points(sg, sm); stars.frustumCulled = false; stars.renderOrder = -90; group.add(stars);
   // the Sun, the brightest stars, Nix and Hydra: points a few pixels across
   const pts = Sprites({ R: 1e30, conserve: false, pxMin: 1.6 }), at = (b, el, d = 2.1e5) => [Math.sin(b * deg) * Math.cos(el * deg) * d, Math.sin(el * deg) * d, -Math.cos(b * deg) * Math.cos(el * deg) * d];

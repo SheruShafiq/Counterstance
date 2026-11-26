@@ -730,6 +730,21 @@ function startDive(done) { const F = new V3(); cam2.getWorldDirection(F); diveLo
   Snd.go(); // (the title's jump: the reversed swell into the flight chord, the menu's loop out under it; the flight rises below and on in the descent, FB-1211)
   for (const k in ui) if (ui[k] && ui[k].style) dive.ui[k] = ui[k].style.opacity;
   }
+// the town's frame on this globe once it has turned to its dawn (js/webgpu/globe.js's planet frame: x east, y up, z south at the town), and
+// the camera drawn, for a check (dev/tools/camcheck.mjs): in the dive, metres in the planet frame; in the flight, the system's own units
+function planetBasis(q) { const town = TOWN_L.clone().applyQuaternion(q).normalize(), sh = SUNDIR.clone().addScaledVector(town, -SUNDIR.dot(town)).normalize(), B = 225 * d2r, k = new V3().crossVectors(town, sh).normalize();
+  const EN = (kk) => [sh.clone().multiplyScalar(Math.sin(B)).addScaledVector(kk, -Math.cos(B)), sh.clone().multiplyScalar(Math.cos(B)).addScaledVector(kk, Math.sin(B))];
+  let [E, N] = EN(k); if (new V3().crossVectors(E, N).dot(town) < 0) [E, N] = EN(k.negate()); return { E, U: town, N }; }
+const toPl = (B, v, k = 1) => [v.dot(B.E) * k, v.dot(B.U) * k, -v.dot(B.N) * k];
+function camLog() {
+  const op = !shown || root.host.hidden ? 0 : root.host.style.opacity === '' ? 1 : +root.host.style.opacity;
+  if (dive) { const D = dive; if (!D.basis) D.basis = planetBasis(D.q0 ? new THREE.Quaternion().setFromAxisAngle(POLE, D.spin).multiply(D.q0) : plutoMesh.quaternion);
+    const f = new V3(0, 0, -1).applyQuaternion(cam2.quaternion), u = new V3(0, 1, 0).applyQuaternion(cam2.quaternion);
+    return { k: 'dive', t: D.t, p: toPl(D.basis, cam2.position, 1188000), f: toPl(D.basis, f), u: toPl(D.basis, u), fov: cam2.fov, op }; }
+  const c = active === 1 ? cam : cam2, f = new V3(0, 0, -1).applyQuaternion(c.quaternion), u = new V3(0, 1, 0).applyQuaternion(c.quaternion);
+  const p = active === 1 ? camPos.clone() : P.pluto.g.position.clone().addScaledVector(cam2.position, P.pluto.r);
+  return { k: active === 1 ? 'sys' : 'plu', st: state, p: [p.x, p.y, p.z], f: [f.x, f.y, f.z], u: [u.x, u.y, u.z], fov: c.fov, op };
+}
 function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / D.T), s = u * u, A1 = 150 / 1188, A2 = 60 / 1188;
   const sm = (e0, e1, x) => { const v = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return v * v * (3 - 2 * v); };
   if (D.q0) plutoMesh.quaternion.setFromAxisAngle(POLE, D.spin * (D.f2 ? sm(0, 3.5, D.t) : sm(0, 0.85, u))).multiply(D.q0); /* (?fall=2: turned by 3.5 s, so the eclipse's timing is solved on the town where it stays) */ // (the dawn coming over the town: above)
@@ -749,7 +764,20 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   // the end's look: toward the Sun's side of the sky, pitched down so the limb sits just above the frame's middle (its dip at this height + 7°)
   const hz = SUNDIR.clone().addScaledVector(town, -SUNDIR.dot(town)); if (hz.lengthSq() < 1e-8) hz.set(0, 1, 0).addScaledVector(town, -town.y); hz.normalize();
   const pd = Math.acos(1 / (1 + a)) + 0.12, L1 = hz.multiplyScalar(Math.cos(pd)).addScaledVector(town, -Math.sin(pd)).normalize();
-  if (D.f2 && FP) { // (?fall=2, js/webgpu/fall.js, round two's route: landing 1 is the eclipse. The camera drifts onto the Sun's line behind
+  const c4 = D.f2 && window.WGPU && WGPU.Fall && WGPU.Fall.cam4 ? WGPU.Fall.cam4(Math.min(D.t, 59.9)) : null;
+  if (c4) { // (?fall=2, round four: the minute's one move, js/webgpu/route4.js, in the planet frame, the fall's own (js/webgpu/globe.js); the
+    // title draws it until the cut to the fall in totality (7.0 s), blending into it from the menu's view by 6.3 s: the direction from
+    // Pluto's centre, the height (in ln, the menu's own falling at the move's rate), the view (onto the disc's centre while it comes)
+    const t = D.t; if (!D.basis) D.basis = planetBasis(D.q0 ? new THREE.Quaternion().setFromAxisAngle(POLE, D.spin).multiply(D.q0) : plutoMesh.quaternion);
+    const B = D.basis, fromPl = (v) => B.E.clone().multiplyScalar(v[0]).addScaledVector(B.U, v[1]).addScaledVector(B.N, -v[2]), sl = (x, y, k) => x.clone().lerp(y, k).normalize();
+    if (!D.q00) D.q00 = cam2.quaternion.clone(); // (the menu's own view, as it was at the press)
+    const Pt = fromPl(c4.P).multiplyScalar(1 / 1188000), w = sm(0, 6.3, t), wo = sm(0.2, 5.5, t); if (D.a4 == null) D.a4 = WGPU.Fall.cam4(0).P.reduce((a, v) => a + v * v, 0) ** 0.5 / 1188000 - 1;
+    const aP = Pt.length() - 1, a = Math.exp((1 - w) * Math.log(D.a0 * aP / D.a4) + w * Math.log(aP)), dir = sl(D.dir, Pt.clone().normalize(), w);
+    cam2.position.copy(dir).multiplyScalar(1 + a); sky2.position.copy(cam2.position);
+    const fT = t < 6.3 ? dir.clone().negate() : fromPl(c4.f), uT = fromPl(c4.u), qT = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new V3(), fT, uT));
+    cam2.quaternion.copy(D.q00).slerp(qT, wo); cam2.up.copy(new V3(0, 1, 0).applyQuaternion(cam2.quaternion));
+    cam2.fov = D.fov + (c4.fov - D.fov) * sm(0.3, 5.5, t); cam2.updateProjectionMatrix();
+  } else if (D.f2 && FP) { // (?fall=2, js/webgpu/fall.js, round two's route: landing 1 is the eclipse. The camera drifts onto the Sun's line behind
     // Pluto (the disc over the Sun; its haze ring is another session's to build), holds there falling, and moves off it toward the town so
     // the Sun breaks the limb at 10.0 s, on the cue's second braam, solved for, not guessed; then it falls into the sunrise toward the lit
     // limb, the swap to the fall's terrain inside that glow. Its height is the fall's own law, Fall.hOut, from the press)
@@ -770,17 +798,17 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   } else {
   cam2.position.copy(D.dir).applyQuaternion(q).multiplyScalar(1 + a); cam2.up.copy(D.up).lerp(FP ? FP.dir : town, sm(0.1, 0.9, u)).normalize();
   cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(FP ? FP.look : L1, sm(0.05, 0.9, u)).normalize())); sky2.position.copy(cam2.position);
-  cam2.fov = D.fov + ((FP ? FP.fov : 30) - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); } townMat.uniforms.fade.value = D.f2 ? Math.max(0, 1 - sm(0, 1.6, D.t)) : 1; if (limb) { limbM.uniforms.cam.value.copy(cam2.position); limbM.uniforms.sun.value.copy(SUNDIR); limbM.uniforms.k.value = 1 - 0.8 * sm(8.5, 12.5, D.t); } /* (the glow fills the frame as the camera comes down into it: dimmed against the eye's adapting, or it was white for two seconds) */ rp.scene = scene2; /* (?fall=2: no town's lights from space: the town is the spark at landing 4) */ rp.camera = cam2;
+  cam2.fov = D.fov + ((FP ? FP.fov : 30) - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); } townMat.uniforms.fade.value = D.f2 && !c4 ? Math.max(0, 1 - sm(0, 1.6, D.t)) : 1; /* (round four: the town's lights go round the limb as the camera does, not out by a fade) */ if (limb) { limbM.uniforms.cam.value.copy(cam2.position); limbM.uniforms.sun.value.copy(SUNDIR); limbM.uniforms.k.value = c4 ? 1 : 1 - 0.8 * sm(8.5, 12.5, D.t); } /* (the glow fills the frame as the camera comes down into it: dimmed against the eye's adapting, or it was white for two seconds) */ rp.scene = scene2; /* (?fall=2: no town's lights from space: the town is the spark at landing 4) */ rp.camera = cam2;
   // (the eye adapting as the camera comes down into the town's morning: the title's globe at dawn, lit at 8°, is a quarter as bright as
   // the fall's ground at the same place, exposed for that light; the dissolve read as a cut from dark to bright, 2026-11-26)
-  if (D.fp) { const ev = 1 + (EXPO_DIVE - 1) * sm(0.45, 1, u); root.host.style.filter = ev > 1.01 ? `brightness(${ev.toFixed(3)})` : ''; }
+  if (D.fp && !c4) { const ev = 1 + (EXPO_DIVE - 1) * sm(0.45, 1, u); root.host.style.filter = ev > 1.01 ? `brightness(${ev.toFixed(3)})` : ''; } // (round four: the cut is in totality, one exposure either side)
   if (!D.fired || D.rel == null) for (const k in D.ui) ui[k].style.opacity = String(Math.min(+(D.ui[k] || 1), Math.max(0, 1 - D.t / 0.5)));
   // (no speed lines: 2026-10-13, "The speed lines are ugly")
   Snd.flight(0); // (silent: the dive is through space, and its synth whoosh was the flying-in sound the user hated, 2026-11-23)
   if (u >= 1 && !D.fired) { D.fired = true; D.hold = true; D.relAt = D.t + 4; diveEnd = performance.now(); if (!D.early) D.done(); }
   if (D.fired && D.relWant && D.rel == null) D.rel = D.t; // (the game was ready before the dive ended: the dissolve from here) // (the game starts under the title; Descent.tick releases it on its first frame)
   if (D.fired && D.rel == null && D.t > D.relAt && !(window.WGPU && WGPU.Fall && WGPU.Fall.warming && WGPU.Fall.warming())) D.rel = D.t; // (never held longer: the game's dive didn't call. But never while the game's dive is still compiling under it: on the user's Mac that took longer than the 4 s, and the title let go onto the dive's held first frame, which looked frozen, 2026-11-23)
-  if (D.rel != null) { const k = Math.min(1, (D.t - D.rel) / 0.9); root.host.style.opacity = String(1 - k * k * (3 - 2 * k)); // the dissolve, Pluto into Tombaugh's air
+  if (D.rel != null) { const k = c4 ? 1 : Math.min(1, (D.t - D.rel) / 0.9); // (round four: a cut, in totality, the same disc and ring either side: no dissolve) root.host.style.opacity = String(1 - k * k * (3 - 2 * k)); // the dissolve, Pluto into Tombaugh's air
     if (k >= 1) { if (D.q0) plutoMesh.quaternion.copy(D.q0); dive = null; diveLook(false); root.host.style.opacity = ''; root.host.style.filter = ''; for (const k2 in D.ui) ui[k2].style.opacity = D.ui[k2]; if (D.hidden) { root.host.hidden = true; shown = false; } } } }
 // the descent's previs only (?devdescent; CS-030, 2026-10-13, the user: "the beginning has to transition from Pluto's position during the
 // title screen, so you click new game and the transition begins right into the background"): the title's own camera, frame by frame, off
@@ -846,7 +874,8 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       diving() { return !!(dive && !dive.fired); },
       fallT() { return dive && dive.fired && dive.fp ? dive.t - dive.T : null; },
       diveLeft() { return dive && !dive.fired ? dive.T - dive.t : 0; }, // (seconds of the dive still to fly)
-      diveCam() { return dive ? { t: dive.t, alt: (cam2.position.length() - 1) * 1188000, p: cam2.position.clone().multiplyScalar(1188000) } : null; }, // (a check's eyes: the dive's camera, metres) // (how far along the fall's path the dive has flown on past its end, js/webgpu/fall.js)
+      diveCam() { return dive ? { t: dive.t, alt: (cam2.position.length() - 1) * 1188000, p: cam2.position.clone().multiplyScalar(1188000) } : null; },
+      camLog, // (a check's eyes on the camera drawn: dev/newgame-film.mjs --log, dev/tools/camcheck.mjs) // (a check's eyes: the dive's camera, metres) // (how far along the fall's path the dive has flown on past its end, js/webgpu/fall.js)
       key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
       warmed: () => warmQ === false, settle, // (main.js: the title's own pipelines made; the GPUs' queues drained)
       sound: Snd, // (New Game's dive carries the title's own voice down to the street: js/introsound.js, CS-030 2026-11-04)
@@ -870,6 +899,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     fallT() { return api && api.fallT ? api.fallT() : null; },
     diveLeft() { return api && api.diveLeft ? api.diveLeft() : 0; },
     diveCam() { return api && api.diveCam ? api.diveCam() : null; },
+    camLog() { return api && api.camLog ? api.camLog() : null; },
     diving() { return !!(api && api.diving && api.diving()); }, // (the title's dive still under way: the fall holds its first frame till it ends) // (js/descent.js, on its first frame: the title's Pluto dissolves into the dive)
     ui(code) { return api ? api.key(code) : false; },
     boot(how) { if (api) api.boot(how); }, // how: 'route' or 'agent' (route.js), straight to the menu
