@@ -164,8 +164,9 @@ export function terrain(TSL) {
 export const STRIP = { u0: -400, u1: 6800, du: 100, Z: 150000, fade: [100000, 150000] }; // (across the shore from its top edge, metres; along it, either way)
 export function ground(group, U, GR) {
   const THREE = window.THREE, TSL = window.TSL, { vec2, vec3, float, Fn, fwidth, positionGeometry, varying, normalize, dot, max, min, mix, smoothstep, clamp, length, pow, exp, reflect, abs, atan, fract, sin, screenCoordinate, interleavedGradientNoise, If, Discard } = TSL;
+  const FAR = /[?&]fall=2/.test(location.search) ? 1.0e6 : 400000; // (?fall=2 starts at 100 km: the ground out to its horizon, 1,000 km)
   const rings = 290, segs = 340, pos = [0, 0, 0], idx = [];
-  for (let i = 0; i < rings; i++) { const r = 3 * Math.pow(400000 / 3, i / (rings - 1)); for (let j = 0; j < segs; j++) { const a = (j / segs) * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
+  for (let i = 0; i < rings; i++) { const r = 3 * Math.pow(FAR / 3, i / (rings - 1)); for (let j = 0; j < segs; j++) { const a = (j / segs) * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
   for (let j = 0; j < segs; j++) idx.push(0, 1 + ((j + 1) % segs), 1 + j);
   for (let i = 0; i < rings - 1; i++) for (let j = 0; j < segs; j++) { const a = 1 + i * segs + j, b = 1 + i * segs + ((j + 1) % segs), c = a + segs, d = b + segs; idx.push(a, b, c, b, d, c); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
@@ -178,7 +179,10 @@ export function ground(group, U, GR) {
   // under them. The strip's vertices stand still on the map, 100 m apart: the blocks whole from any distance, the crags as far as they hold)
   const hv = strip ? GR.H(mapXZ, max(length(d).mul(0.01), 250)).x.mul(smoothstep(STRIP.fade[1], STRIP.fade[0], abs(mapXZ.y))).add(GR.H(mapXZ, length(d).mul(0.25).add(10)).x.mul(smoothstep(STRIP.fade[0], STRIP.fade[1], abs(mapXZ.y)))).sub(positionGeometry.y) : GR.H(mapXZ, length(d).mul(0.25).add(10)).x;
   const m = new THREE.MeshBasicNodeMaterial({ fog: false });
-  m.positionNode = vec3(positionGeometry.x, hv.sub(dot(d, d).div(2 * R)), positionGeometry.z); // (the strip's skirt: its edge's vertices carry how far below to hang, in y)
+  // (the curve exact, not the parabola: from 100 km up the horizon is 500 km off, where the parabola puts the ground kilometres wrong. Each
+  // point the arc's distance d along the ground from the camera's foot, drawn at R sin(d/R) out and R (1 - cos(d/R)) down)
+  const th = length(d).div(R).max(1e-9), k = strip ? float(1) : TSL.sin(th).div(th);
+  m.positionNode = strip ? vec3(positionGeometry.x, hv.sub(dot(d, d).div(2 * R)), positionGeometry.z) : vec3(positionGeometry.x.mul(k), hv.mul(TSL.cos(th)).sub(float(1).sub(TSL.cos(th)).mul(R)), positionGeometry.z.mul(k)); // (the strip's skirt: its edge's vertices carry how far below to hang, in y)
   m.colorNode = Fn(() => {
     if (!strip) { const e = vMap.x.sub(GR.shore(vMap.y)); If(e.greaterThan(STRIP.u0 + 1).and(e.lessThan(STRIP.u1 - 1)).and(abs(vMap.y).lessThan(STRIP.Z - 1)), () => { Discard(); }); }
     // (each pixel asks only for the detail its own footprint can hold: from kilometres up a pixel covers tens of metres, and the metre-scale

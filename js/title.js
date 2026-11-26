@@ -704,7 +704,7 @@ function frame(now) {
 // (no score of its own: 2026-10-13, "don't bother with your own track transitioning into mine, remove your track period"; since 2026-11-04 the title's own voice carries it, its jump and its flight, no new track: js/introsound.js, FB-1211)
 let dive = null, diveEnd = -1e9; const EXPO_DIVE = 2.5; // (the dive's exposure at its end, against the title's: below)
 function startDive(done) { const F = new V3(); cam2.getWorldDirection(F);
-  dive = { t: 0, T: 3, done, dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov, ui: {} };
+  dive = { t: 0, T: (window.WGPU && WGPU.Fall && WGPU.Fall.DIVE) || 3, f2: !!(window.WGPU && WGPU.Fall && WGPU.Fall.F2), done, dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov, ui: {} };
   // (the fall's first frame, when the page has it ready, js/webgpu/fall.js startPose: the dive ends exactly there, so the dissolve into the
   // fall changes only the look, never the view; and the game starts at the press, its last compiling done under these 3 s, not after them
   // in a wait of its own, the user, 2026-11-23: "a godforsaken little loading in between and even then it's a sudden jump")
@@ -737,9 +737,20 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   // the end's look: toward the Sun's side of the sky, pitched down so the limb sits just above the frame's middle (its dip at this height + 7°)
   const hz = SUNDIR.clone().addScaledVector(town, -SUNDIR.dot(town)); if (hz.lengthSq() < 1e-8) hz.set(0, 1, 0).addScaledVector(town, -town.y); hz.normalize();
   const pd = Math.acos(1 / (1 + a)) + 0.12, L1 = hz.multiplyScalar(Math.cos(pd)).addScaledVector(town, -Math.sin(pd)).normalize();
+  if (D.f2 && FP) { // (?fall=2, js/webgpu/fall.js: landing 1, Pluto backlit: the camera swings round onto the night side near the town, the
+    // sunward limb and its haze ahead of it, the Sun a point behind it; holds there falling slowly; then plunges into the limb's haze on the
+    // fall's own path and rate, where the fall takes over)
+    const t = D.t, sl = (x, y, k) => x.clone().lerp(y, k).normalize(), P1 = town.clone().addScaledVector(SUNDIR, -0.9).normalize();
+    const dir = sl(sl(D.dir, P1, sm(0, 5.5, t)), FP.dir, sm(7.5, 13.2, t)), la0 = Math.log(D.a0), laE = Math.log(FP.a), r = D.lnRate || 0;
+    const H = (x0, x1, y0, y1, m0, m1, x) => { const h = x1 - x0, s = Math.min(1, Math.max(0, (x - x0) / h)), s2 = s * s, s3 = s2 * s; return (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h * m1; };
+    const la = D.fired ? laE : H(0, D.T, la0, laE, 0, Math.max(-3, r), t); // (one steady ratio from the menu to the haze, eased from rest: the fall goes on at the same rate)
+    cam2.position.copy(dir).multiplyScalar(1 + Math.exp(la)); cam2.up.copy(D.up).lerp(FP.dir, sm(0.1, 0.9, u)).normalize();
+    const back = SUNDIR.clone().sub(cam2.position).normalize(); cam2.lookAt(cam2.position.clone().add(sl(sl(D.F, back, sm(0.3, 4.5, t)), FP.look, sm(8.5, 13.5, t)))); sky2.position.copy(cam2.position);
+    const f1 = D.fov + (44 - D.fov) * sm(0.5, 4, t); cam2.fov = f1 + (FP.fov - f1) * sm(9, D.T, t); cam2.updateProjectionMatrix();
+  } else {
   cam2.position.copy(D.dir).applyQuaternion(q).multiplyScalar(1 + a); cam2.up.copy(D.up).lerp(FP ? FP.dir : town, sm(0.1, 0.9, u)).normalize();
   cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(FP ? FP.look : L1, sm(0.05, 0.9, u)).normalize())); sky2.position.copy(cam2.position);
-  cam2.fov = D.fov + ((FP ? FP.fov : 30) - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); townMat.uniforms.fade.value = 1; rp.scene = scene2; rp.camera = cam2;
+  cam2.fov = D.fov + ((FP ? FP.fov : 30) - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); } townMat.uniforms.fade.value = 1; rp.scene = scene2; rp.camera = cam2;
   // (the eye adapting as the camera comes down into the town's morning: the title's globe at dawn, lit at 8°, is a quarter as bright as
   // the fall's ground at the same place, exposed for that light; the dissolve read as a cut from dark to bright, 2026-11-26)
   if (D.fp) { const ev = 1 + (EXPO_DIVE - 1) * sm(0.45, 1, u); root.host.style.filter = ev > 1.01 ? `brightness(${ev.toFixed(3)})` : ''; }
@@ -814,7 +825,8 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       release() { if (dive && dive.hold && dive.rel == null) { if (dive.fired) dive.rel = dive.t; else dive.relWant = true; } }, // (never mid-dive: it ends on the fall's first frame)
       diving() { return !!(dive && !dive.fired); },
       fallT() { return dive && dive.fired && dive.fp ? dive.t - dive.T : null; },
-      diveLeft() { return dive && !dive.fired ? dive.T - dive.t : 0; }, // (seconds of the dive still to fly) // (how far along the fall's path the dive has flown on past its end, js/webgpu/fall.js)
+      diveLeft() { return dive && !dive.fired ? dive.T - dive.t : 0; }, // (seconds of the dive still to fly)
+      diveCam() { return dive ? { t: dive.t, alt: (cam2.position.length() - 1) * 1188000, p: cam2.position.clone().multiplyScalar(1188000) } : null; }, // (a check's eyes: the dive's camera, metres) // (how far along the fall's path the dive has flown on past its end, js/webgpu/fall.js)
       key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
       warmed: () => warmQ === false, settle, // (main.js: the title's own pipelines made; the GPUs' queues drained)
       sound: Snd, // (New Game's dive carries the title's own voice down to the street: js/introsound.js, CS-030 2026-11-04)
@@ -837,6 +849,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     release() { if (api) api.release(); },
     fallT() { return api && api.fallT ? api.fallT() : null; },
     diveLeft() { return api && api.diveLeft ? api.diveLeft() : 0; },
+    diveCam() { return api && api.diveCam ? api.diveCam() : null; },
     diving() { return !!(api && api.diving && api.diving()); }, // (the title's dive still under way: the fall holds its first frame till it ends) // (js/descent.js, on its first frame: the title's Pluto dissolves into the dive)
     ui(code) { return api ? api.key(code) : false; },
     boot(how) { if (api) api.boot(how); }, // how: 'route' or 'agent' (route.js), straight to the menu

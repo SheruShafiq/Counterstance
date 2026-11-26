@@ -1,7 +1,7 @@
 // Dev-only: a film of New Game as a player sees it, from the press on the title's menu through the title's dive, the hand-over and
 // the fall to the window, in real time, headless on the real GPU (the page as composited: the title's canvas over the game's).
 // For showing the minute beside its targets, and for finding a cut or a stall by eye.
-//   node dev/newgame-film.mjs <out.mp4> [seconds=24] [width=1280] [height=720] [--mine=path,path] [--frames=dir] [--q=a=1&b=2]
+//   node dev/newgame-film.mjs <out.mp4> [seconds=24] [width=1280] [height=720] [--mine=path,path] [--frames=dir] [--q=a=1&b=2] [--audio=score.mp3] [--log=cam.json]
 // Other sessions' uncommitted files are served as main has them, except --mine (your own unfinished work).
 import fs from 'fs'; import path from 'path'; import os from 'os'; import { execFileSync } from 'child_process';
 import { open, ROOT } from './headless.mjs';
@@ -29,14 +29,21 @@ try {
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 85, maxWidth: W, maxHeight: Hh, everyNthFrame: 1 });
   await H.page.waitForTimeout(400);
   const t0 = Date.now() / 1000;
+  if (opt('log')) await H.page.evaluate(() => { const L = window.__camLog = [], T0 = performance.now(); window.__camT0 = T0; const f = () => { const d = Title.diveCam && Title.diveCam(), M = typeof Prologue !== 'undefined' && Prologue.M, D = M && M.f && M.f.dv; let row = null;
+    if (D && D.fall && !D.warm && !D.ended && WGPU.Fall.S) { const s = WGPU.Fall.S.path.sample(M.t, {}); row = ['fall', s.pos.y, s.speed, s.pos.x, s.pos.z]; } else if (d) row = ['dive', d.alt, null, d.p.x, d.p.y, d.p.z];
+    if (row) L.push([(performance.now() - T0) / 1000, ...row]); if (L.length < 20000) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await H.page.evaluate(() => { const h = document.getElementById('title3'), row = [...h.shadowRoot.querySelectorAll('.row')].find((e) => /campaign|new/i.test(e.textContent)); row.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
   await H.page.waitForTimeout(SECS * 1000);
   await cdp.send('Page.stopScreencast');
+  if (opt('log')) fs.writeFileSync(path.resolve(opt('log')), JSON.stringify(await H.page.evaluate(() => window.__camLog)));
   // the frames written at their own times (a constant 30 fps film, each frame held until the next arrived)
   frames.sort((a, b) => a.t - b.t); const list = [];
   frames.forEach((f, i) => { const n = path.join(FR, String(i).padStart(5, '0') + '.jpg'); fs.writeFileSync(n, Buffer.from(f.d, 'base64')); const d = i + 1 < frames.length ? frames[i + 1].t - f.t : 1 / 30; list.push(`file '${n.replace(/\\/g, '/')}'\nduration ${Math.max(0.001, d).toFixed(4)}`); });
   fs.writeFileSync(path.join(FR, 'list.txt'), list.join('\n') + '\n');
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(FR, 'list.txt'), '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-crf', '20', path.resolve(OUT)]);
+  // (--audio=file: a score laid under, its 0 at the press)
+  const AUD = opt('audio'), off = Math.max(0, t0 - frames[0].t).toFixed(3);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(FR, 'list.txt'), ...(AUD ? ['-i', path.resolve(AUD)] : []), '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-crf', '20', ...(AUD ? ['-af', `adelay=${Math.round(off * 1000)}:all=1`, '-c:a', 'aac', '-b:a', '160k', '-shortest'] : []), path.resolve(OUT)]);
+  fs.writeFileSync(path.join(FR, 'press.txt'), String(off)); // (seconds into the film the press is)
   const gaps = frames.slice(1).map((f, i) => f.t - frames[i].t), press = frames.findIndex((f) => f.t >= t0);
   console.log('film', OUT, '|', frames.length, 'frames over', (frames.at(-1).t - frames[0].t).toFixed(1), 's | press at frame', press, '| longest gap between frames', Math.round(Math.max(...gaps) * 1000), 'ms | frames in', FR);
 } finally { await H.close(); }

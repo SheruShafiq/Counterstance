@@ -82,3 +82,33 @@ export function CamPath({ points, T, rate, height, hMin = 30, ahead = 1.4, aims 
   };
   return P;
 }
+
+// A camera move set by its landings (2026-11-26, the fall's new law: one continuous move that lands on composed pictures on the music's
+// beats, holds or nearly holds, and falls on; the height falling by a steady ratio, so the speed reads the same from 100 km to 5 m). Each
+// key: t (s), p (where the camera is), look (what it looks at), fov. Between keys every channel is a monotone cubic (it never overshoots;
+// two keys close together with little between them are a near-hold). The height is interpolated as ln(height above the ground under it),
+// so it falls by a ratio, not by metres. The view is smoothed over time (a Gaussian, no lag). ground(x, z): the ground's height there.
+// Same interface as CamPath: sample(t) -> { pos, dir, fov, roll, speed }, T, times.
+export function KeyPath({ keys, ground = () => 0, smooth = 0.6, hz = 120 }) {
+  const THREE = window.THREE, V = THREE.Vector3, ts = keys.map((k) => k.t), T = ts[ts.length - 1] - ts[0], t0 = ts[0];
+  const mono = (ys) => { const n = ts.length, d = [], m = new Array(n).fill(0);
+    for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / Math.max(1e-6, ts[i + 1] - ts[i]));
+    m[0] = d[0]; m[n - 1] = 0; /* (it comes to rest) */ for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (3 * (ts[i + 1] - ts[i - 1])) / ((2 * ts[i + 1] - ts[i] - ts[i - 1]) / d[i - 1] + (ts[i + 1] + ts[i] - 2 * ts[i - 1]) / d[i]);
+    return (t) => { if (t <= ts[0]) return ys[0] + m[0] * (t - ts[0]); if (t >= ts[n - 1]) return ys[n - 1]; let i = 0; while (t > ts[i + 1]) i++;
+      const h = ts[i + 1] - ts[i], s = (t - ts[i]) / h, s2 = s * s, s3 = s2 * s; return (2 * s3 - 3 * s2 + 1) * ys[i] + (s3 - 2 * s2 + s) * h * m[i] + (-2 * s3 + 3 * s2) * ys[i + 1] + (s3 - s2) * h * m[i + 1]; }; };
+  const X = mono(keys.map((k) => k.p[0])), Z = mono(keys.map((k) => k.p[2])), LH = mono(keys.map((k) => Math.log(Math.max(0.5, k.p[1] - ground(k.p[0], k.p[2])))));
+  const LX = mono(keys.map((k) => k.look[0])), LY = mono(keys.map((k) => k.look[1])), LZ = mono(keys.map((k) => k.look[2])), F = mono(keys.map((k) => k.fov));
+  const at = (t, out = new V()) => { const x = X(t), z = Z(t); return out.set(x, ground(x, z) + Math.exp(LH(t)), z); };
+  const n = Math.ceil(T * hz) + 1, pos = [], dir = [], fv = [], spd = [];
+  for (let i = 0; i < n; i++) { const t = t0 + Math.min(T, i / hz), p = at(t); pos.push(p); dir.push(new V(LX(t), LY(t), LZ(t)).sub(p).normalize()); fv.push(F(t)); }
+  for (let i = 0; i < n; i++) spd.push(pos[Math.min(n - 1, i + 1)].distanceTo(pos[Math.max(0, i - 1)]) / ((Math.min(n - 1, i + 1) - Math.max(0, i - 1)) / hz || 1));
+  const r = Math.ceil(smooth * hz * 3), w = []; for (let k = -r; k <= r; k++) w.push(Math.exp(-(k * k) / (2 * (smooth * hz) ** 2)));
+  const src = dir.map((d) => d.clone()); for (let i = 0; i < n; i++) { const a = new V(); for (let k = -r; k <= r; k++) a.addScaledVector(src[Math.min(n - 1, Math.max(0, i + k))], w[k + r]); dir[i] = a.normalize(); }
+  return {
+    T, times: ts.map((t) => t - t0), keys,
+    sample(t, out = {}) { const u = Math.min(n - 1, Math.max(0, t * hz)), i = Math.min(n - 2, Math.floor(u)), f = u - i;
+      out.pos = (out.pos || new V()).copy(pos[i]).lerp(pos[i + 1], f); out.dir = (out.dir || new V()).copy(dir[i]).lerp(dir[i + 1], f).normalize();
+      out.fov = fv[i] + (fv[i + 1] - fv[i]) * f; out.roll = 0; out.speed = spd[i] + (spd[i + 1] - spd[i]) * f; return out; },
+    stats() { return { length: Math.round(pos.reduce((a, p, i) => a + (i ? p.distanceTo(pos[i - 1]) : 0), 0)) }; },
+  };
+}

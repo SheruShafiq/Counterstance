@@ -9,8 +9,8 @@
 // street is the set's frame (its origin before the two homes, -z up the street, north-west).
 import { Light } from './light.js';
 import { Sprites } from './sprites.js';
-import { CamPath } from './campath.js';
-import { REGION, SUN, BASE, terrain, ground, sky, veils, light } from './pluto.js';
+import { CamPath, KeyPath } from './campath.js';
+import { REGION, SUN, BASE, shoreX, terrain, ground, sky, veils, light } from './pluto.js';
 import { Tombaugh } from './tombaugh.js';
 import { PodRow } from './podrow.js';
 
@@ -32,8 +32,12 @@ function mono(ts, ys) {
   };
 }
 
+// ?fall=2: the minute as directed 2026-11-26 (the review session, approved by the user): one move of about 60 s from the press, the title's
+// dive 14 s of it (js/title.js), the fall the other 46, landing on seven composed pictures on the music's beats, the height falling by a
+// steady ratio; no choice at the window (you choose who to walk as at the chapel's doors, after the life flash). A rough cut: no new art
+const FALL2 = typeof location !== 'undefined' && /[?&]fall=2/.test(location.search);
 export const Fall = {
-  T: 17,
+  T: FALL2 ? 46 : 17, F2: FALL2, DIVE: FALL2 ? 14 : 3, // (the fall's length; the title's dive before it, from the press)
   // the set's frame (Pod Row's street) from the map's and back: a quarter turn west of north, Pod Row at its origin
   toSet(mx, mz) { const P = Plan.TOWN.pod, dx = mx - P[0], dz = mz - P[1]; return [(dx - dz) * R2, (dx + dz) * R2]; },
   toMap(sx, sz) { const P = Plan.TOWN.pod; return [(sx + sz) * R2 + P[0], (sz - sx) * R2 + P[1]]; },
@@ -140,7 +144,8 @@ export const Fall = {
       // the lens: long at the top of the fall, wider through the gate and over the town, widest in the dive, the windows' own at the end
       fov: (t, tt) => (lens || (lens = mono([0, tt[2], tt[4], tt[7], tt[9], tt[11], T - 0.6, T], [40, 50, 50, 54, 58, 62, base + sFov, base + sFov])))(t),
     });
-    S.beats = S.path.times;
+    if (FALL2) S.path = this.route2(M, groundAt, look, lookY, sp, base, sFov);
+    S.beats = S.path.times; if (FALL2) while (S.beats.length < 16) S.beats.push(T);
 
     // ── Pluto, and what was built on it ──
     const GR = terrain(TSL), gr = ground(map, U, GR); S.ground = gr.mesh;
@@ -154,6 +159,38 @@ export const Fall = {
     const lm = lights.build(U); lm.renderOrder = 30; map.add(lm); const dm = dyn.build(U); dm.renderOrder = 31; map.add(dm);
     map.traverse((o) => { o.frustumCulled = false; }); // (all of it drawn from the first frame: every shader compiled under the black, none mid-fall)
     return this.hold(M);
+  },
+
+  // ?fall=2's route, in press-time seconds (the fall starts DIVE s after the press): the seven landings (see the note at FALL2), in the map's
+  // frame (x east, z south, y above the town's datum; the plain 2.5 km below it). The Sun is low in the south-west: the route heads west
+  // to west-south-west from the plain to the dome, so it stays low on the frame's left until the glass
+  route2(M, groundAt, look, lookY, sp, base, sFov) {
+    const D = this.DIVE, G = REGION.gate, m = (sx, sz) => this.toMap(sx, sz), st = (sx, y, sz) => { const [x, z] = m(sx, sz); return [x, y, z]; }, L = st(-0.5, 6.0, -3);
+    // (the law, 2026-11-26: the height falls by one steady ratio, ~0.27/s from orbit to the glass and ~0.15/s under it, and the distance
+    // still to fly is kept a steady multiple of the height (4.6x outside, 10.6x inside), so the ground streams past at one rate. The
+    // heights are above the ground under the camera; h(t) = 2.7e6 e^(-0.273 t) outside)
+    // (the ground under the camera, with the shore's blocks: up to a kilometre over the slope they stand on)
+    const gr = (x, z) => { const e = x - shoreX(z); return Math.max(groundAt(x, z), e > -700 && e < 7200 ? Math.max(0, BASE(x, z)) + 1150 * Math.min(1, (e + 700) / 900, (7200 - e) / 900) : -1e9); };
+    const h = (t) => (t <= 34 ? 2.7e6 * Math.exp(-0.273 * t) * (250 / (2.7e6 * Math.exp(-0.273 * 34))) ** (t / 34) : 250 * Math.exp(-0.146 * (t - 34)));
+    const P = (t, x, z, look, fov) => ({ t, p: [x, gr(x, z) + h(t), z], look, fov });
+    const keys = [
+      P(14, 234000, -135000, [-142000, -41000, 1000], 40), // (2 begins: in the haze at the limb, toward the Sun's side; the title's globe gives way here)
+      P(17, 104000, -60000, [-60000, -20000, 0], 42),
+      P(19.5, 54000, -25000, [5000, -2000, -30000], 50), // (2: across the ice at dawn, the shore's mountains and their shadows ahead, the haze edge-on toward the Sun low on the left)
+      P(21.2, 41000, -14000, [G.x, G.cy, G.z], 54),
+      P(22.6, 34000, -7000, [G.x, G.cy, G.z], 56), // (3: the gate, between us and the Sun; held, then through its ring)
+      P(24.2, 17000, -3500, [6000, 0, -1800], 52),
+      P(27, 8000, -2900, [0, 300, -60], 46),
+      P(29.4, 3800, -1400, [0, 250, -100], 44), // (4: the spark become a dome; the port's pads, the lock, the chapel's antennas)
+      P(32, 1900, -760, [300, 120, -500], 50),
+      P(34, 1150, -640, [-200, 60, -620], 56), // (5: through the glass, the Heart off to the left)
+      P(39, 450, -420, [-400, 40, -470], 60), // (6: a living town, down one avenue past the Heart, then one bank onto Pod Row's line)
+      P(44.5, ...m(0, 610), [-760, 12, -760], 58),
+      { ...P(50, ...m(0, 200)), look: L, fov: 54 }, // (7: Pod Row, slowing onto the two homes)
+      { ...P(55, ...m(0, 72)), look: L, fov: base + sFov },
+      { t: 60, p: st(sp[0], sp[1], sp[2]), look: [look[0], lookY, look[1]], fov: base + sFov },
+    ].map((k) => ({ ...k, t: k.t - D }));
+    return KeyPath({ keys, ground: gr, smooth: 0.6 });
   },
 
   // the hold over the fall's first pose while its programs are made (New Game's, or the rehearsal's)
@@ -177,7 +214,7 @@ export const Fall = {
     // what is shown of the whole is the hold's honest progress, its percentage on the screen (the user, 2026-11-23: one loading screen, with
     // a percentage). The mothers are left out: their figures show and hide their own parts (js/cast.js)
     D.batch = []; if (!adopted) M.root.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.visible) D.batch.push(o); }); for (const o of D.batch) o.visible = false; D.shown = 0; D.step = 4; if (adopted) D.capN = 2;
-    R.camera.far = 5.2e5; World.fogDensity = World.fogDensityTarget = 0; if (R.bg) { D.bg = R.bg.clone(); R.bg.setRGB(0, 0, 0); } Light.ev = REGION.ev;
+    R.camera.far = FALL2 ? 1.3e6 : 5.2e5; World.fogDensity = World.fogDensityTarget = 0; if (R.bg) { D.bg = R.bg.clone(); R.bg.setRGB(0, 0, 0); } Light.ev = REGION.ev;
     // (New Game: the title's Pluto is held over the game while the shaders compile, then dissolves into the fall; without it, black)
     D.titled = typeof Title !== 'undefined' && Title.covers && Title.covers();
     D.flash = document.createElement('div'); D.flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:#000;opacity:' + (D.titled ? 0 : 1); document.body.appendChild(D.flash);
@@ -259,7 +296,7 @@ export const Fall = {
     // the camera, in the set's frame and the world's
     const [sx, sz] = this.toSet(p.x, p.z), d = s.dir, w = new THREE.Vector3(O.x + sx, O.y + alt, O.z + sz), dirW = new THREE.Vector3((d.x - d.z) * R2, d.y, (d.x + d.z) * R2);
     Cam.cine = { menu: true, k: 1e4, pos: w, look: w.clone().addScaledVector(dirW, 100), fovAdd: s.fov - ((typeof Settings !== 'undefined' && Settings.get('fov')) || 58), roll: s.roll };
-    R.camera.near = Math.max(0.1, Math.min(60, above * 0.004)); R.camera.far = 5.2e5; R.camera.updateProjectionMatrix();
+    R.camera.near = Math.max(0.1, Math.min(60, above * 0.004)); R.camera.far = FALL2 ? 1.3e6 : 5.2e5; R.camera.updateProjectionMatrix();
     if (D.warm) return;
     // (the street's light probe taken again once the fall is under way, a face a frame, six times over (each sees the last one's light on the walls; two left the old probe's glare in it): PodRow.captureStep.
     // Taken under the hold, at the page's load, or in the fall's first frames it held NaN and infinities, read back (the street a white glare
