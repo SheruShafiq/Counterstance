@@ -87,7 +87,7 @@ export const PodRow = {
     // (the houses painted, each its family's colour: cast walls are cheap and the town makes its own pigments, so people paint them, the way
     // poor towns everywhere do; the cast's own red-brown shows where the paint is knocked off. Unpainted, the whole street was one brown,
     // "why is everything brown yellow ish ... the city devoid of colors and fun", the user, 2026-11-23)
-    const TONES = ['#2f7f86', '#c9733c', '#d6b04a', '#7fae8e', '#d0665c', '#5f86c4', '#a585bf', '#3f9a7a', '#e6dcc6'], CREAM = 8, walls = TONES.map(() => merger()), rnd = lcg(9), r3 = lcg(77); // (r3: the facade kit's own choices, so the houses' layout from rnd stays as it was)
+    const F2S = /[?&]fall=2/.test(location.search), TONES = ['#2f7f86', '#c9733c', '#d6b04a', '#7fae8e', '#d0665c', '#5f86c4', '#a585bf', '#3f9a7a', '#e6dcc6'], CREAM = 8, walls = TONES.map(() => merger()), rnd = lcg(9), r3 = lcg(77); // (r3: the facade kit's own choices, so the houses' layout from rnd stays as it was)
     const airLights = []; // (the lamps the street's air shows, each in its halo: js/webgpu/air.js; only lights with a bulb to see)
     const L = { railing: [], pipe: [], hopper: [], unit: [], fan: [], beam: [], brace: [], shop: [[], [], []], counter: [], stair: [], frame: [], sill: [], ring: [], amber: [], grow: [], dark: [], round: [], gallery: [], rail: [], leg: [], stall: [], sign: [[], [], []], tank: [], stack: [], branch: [], drop: [] }, lamps = [];
 
@@ -140,7 +140,7 @@ export const PodRow = {
         const fx = side * (front - 0.03), ry = side > 0 ? -Math.PI / 2 : Math.PI / 2, nw = 1 + Math.floor(w / 3.4);
         for (let k = 0; k < nw; k++) { const zz = zc - w / 2 + (w * (k + 0.5)) / nw + (rnd() - 0.5) * 0.4, u = rnd();
           if (u < 0.12) { L.round.push([fx, y0 + 1.65, zz, 0, ry, 0, 0.5, 0.5, 1]); L.ring.push([side * (front - 0.04), y0 + 1.65, zz, 0, ry, 0, 0.6, 0.6, 0.6]); }
-          else { const wy = y0 + 1.7 + (rnd() - 0.5) * 0.2, ww = 1.1 + rnd() * 0.9, wh = 1.15 + rnd() * 0.35; (u < 0.5 ? L.amber : u < 0.64 ? L.grow : L.dark).push([fx, wy, zz, 0, ry, 0, ww, wh, 1]);
+          else { const wy = y0 + 1.7 + (rnd() - 0.5) * 0.2, ww = 1.1 + rnd() * 0.9, wh = 1.15 + rnd() * 0.35; (u < (F2S ? 0.3 : 0.5) ? L.amber : u < (F2S ? 0.36 : 0.64) ? L.grow : L.dark).push([fx, wy, zz, 0, ry, 0, ww, wh, 1]);
             L.frame.push([side * front, wy, zz, 0, ry, 0, ww + 0.3, wh + 0.3, 1]); L.sill.push([side * (front - 0.09), wy - wh / 2 - 0.12, zz, 0, 0, 0, 0.2, 0.08, ww + 0.4]); } }
         if (rnd() < 0.75) { L.gallery.push([side * (front - 0.65), y0 - 0.05, zc, 0, 0, 0, 1.3, 0.14, w - 0.2]); L.rail.push([side * (front - 1.25), y0 + 0.95, zc, 0, 0, 0, 0.06, 0.06, w - 0.2]);
           for (let k = 0, nk = Math.floor((w - 0.2) / 1.2); k < nk; k++) L.railing.push([side * (front - 1.25), y0 + 0.02, zc - (nk * 1.2) / 2 + 0.6 + k * 1.2, 0, 0, 0, 1, 1, 1]); // (its railing, in 1.2 m runs)
@@ -168,7 +168,7 @@ export const PodRow = {
       }
       for (const f0 of [34, 53]) for (let z = 330; z > -175;) { const w = 7 + rnd() * 5, zc = z - w / 2; z -= w + 0.6; house(side, zc, w, f0 + rnd() * 3, false); } // (the rows behind, out to where the districts begin)
     }
-    TONES.forEach((t, i) => { if (walls[i].count) G.add(walls[i].mesh(THREE, castWall(t))); }); // (cast composite: mottled, jointed, grimy under its windows)
+    TONES.forEach((t, i) => { if (walls[i].count) G.add(walls[i].mesh(THREE, castWall(F2S ? '#' + new THREE.Color(t).lerp(new THREE.Color('#26262a'), 0.75).getHexString() : t))); }); /* (?fall=2, round three: night; the facades dark and nearly colourless, the colour from light) */ // (cast composite: mottled, jointed, grimy under its windows)
     // the window surrounds: cast frames with rounded corners standing 14 cm proud of the wall, so each window sits in its reveal
     const frameG = (() => { const sh = new THREE.Shape(), r = 0.12, hw = 0.5; sh.moveTo(-hw + r, -hw); sh.lineTo(hw - r, -hw); sh.quadraticCurveTo(hw, -hw, hw, -hw + r); sh.lineTo(hw, hw - r); sh.quadraticCurveTo(hw, hw, hw - r, hw); sh.lineTo(-hw + r, hw); sh.quadraticCurveTo(-hw, hw, -hw, hw - r); sh.lineTo(-hw, -hw + r); sh.quadraticCurveTo(-hw, -hw, -hw + r, -hw);
       const h = new THREE.Path(), k = 0.4; h.moveTo(-k, -k); h.lineTo(-k, k); h.lineTo(k, k); h.lineTo(k, -k); h.lineTo(-k, -k); sh.holes.push(h); return new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: false, curveSegments: 4 }); })();
@@ -217,7 +217,7 @@ export const PodRow = {
         const l = new THREE.PointLight(0xfff0e2, 320, 34, 2); l.position.set(0, P(0) - 0.8, z); G.add(l); if (z < 60 && z > -80) airLights.push(l);
         if (z > 60 || z < -70) for (let i = 0; i < 9; i++) { const x = -8 + i * 2 + rr() * 0.6, sag = 0.6 * Math.sin(((x + 9) / 18) * Math.PI); wash[i % 3].push([x, P(8.6) - 0.3 - sag - 0.4, z + 0.05, 0, 0, (rr() - 0.5) * 0.1, 0.7 + rr() * 0.5, 0.8 + rr() * 0.4, 1]); }
       }
-      put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, seg, true)); { const COL = ['#ff5a4a', '#ffcf4a', '#52d68e', '#4aa8ff', '#ff62d2', '#fff2e0'], by = COL.map(() => []); bulbs.forEach((b, i) => by[i % COL.length].push(b)); COL.forEach((c, k) => put(instances(THREE, new THREE.SphereGeometry(0.28, 12, 8), lit(c, 160), by[k]))); }
+      put(instances(THREE, new THREE.BoxGeometry(1, 1, 1), carbon, seg, true)); { const COL = F2S ? ['#ffb050', '#ffcf6a', '#ff9a40', '#ffe0a0', '#ffb050', '#ff8a3a'] : ['#ff5a4a', '#ffcf4a', '#52d68e', '#4aa8ff', '#ff62d2', '#fff2e0'], by = COL.map(() => []); bulbs.forEach((b, i) => by[i % COL.length].push(b)); COL.forEach((c, k) => put(instances(THREE, new THREE.SphereGeometry(0.28, 12, 8), lit(c, 160), by[k]))); }
       ['#5aa8b8', '#d9cbb0', '#c0446e'].forEach((c, k) => put(instances(THREE, plane, new THREE.MeshLambertNodeMaterial({ color: c, side: THREE.DoubleSide }), wash[k]))); }
 
     // ── the two homes: neighbours across the street from each other, his mother's on the left on its first floor, hers on the right on its

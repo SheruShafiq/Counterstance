@@ -38,7 +38,7 @@ export const Tombaugh = {
       const glint = pow(max(dot(reflect(V.negate(), Nf), U.sunW), 0), 6000).mul(WHITE * 22), fres = pow(float(1).sub(abs(dot(Nf, V))), 5).mul(0.08);
       const rd = length(positionWorld.xz.sub(U.ring.xy)), flash = exp(rd.sub(U.ring.z).div(10).pow(2).negate()).mul(U.ring.w);
       // (?fall=2: the town's light through the glass, a warm bubble on the cold ice: brightest toward the foot, where the panes are seen at a slant)
-      const inner = F2 ? vec3(1, 0.62, 0.3).mul(pow(float(1).sub(abs(dot(Nf, V))), 1.5).mul(0.8).add(0.35)).mul(smoothstep(T.crown, 0, positionLocal.y).mul(0.6).add(0.4)).mul(smoothstep(400, 2500, length(cameraPosition.sub(positionWorld)))).mul(WHITE * 0.16) : vec3(0); // (from afar a warm bubble; close, clear glass: the cold outside seen through it)
+      const inner = F2 ? vec3(1, 0.5, 0.18).mul(pow(float(1).sub(abs(dot(Nf, V))), 1.5).mul(0.8).add(0.35)).mul(smoothstep(T.crown, 0, positionLocal.y).mul(0.6).add(0.4)).mul(smoothstep(400, 2500, length(cameraPosition.sub(positionWorld)))).mul(WHITE * 0.24) : vec3(0); // (from afar a warm bubble; close, clear glass: the cold outside seen through it)
       return vec3(1, 0.98, 0.95).mul(glint).add(vec3(0.5, 0.62, 0.9).mul(fres)).add(vec3(0.85, 0.92, 1).mul(flash.mul(WHITE * 3))).add(inner);
     })();
     const glass = new THREE.Mesh(geo, m); glass.renderOrder = 20; glass.frustumCulled = false; put(glass, 0, 0, 0);
@@ -133,17 +133,17 @@ export const Tombaugh = {
     // streets, so from the air Pod Row is one good street of the same town. One instanced draw; the windows a pattern in its shader)
     if (F2) {
       const TSL = window.TSL, { positionWorld, normalWorld, floor, fract, abs, vec2, vec3, float, step, mix, smoothstep, dot, sin } = TSL;
-      const PAL = ['#2f7f86', '#c9733c', '#d6b04a', '#7fae8e', '#d0665c', '#5f86c4', '#a585bf', '#3f9a7a', '#e6dcc6'], c = new THREE.Color();
+      const GREY = new THREE.Color(0.16, 0.155, 0.15), PAL = ['#2f7f86', '#c9733c', '#d6b04a', '#7fae8e', '#d0665c', '#5f86c4', '#a585bf', '#3f9a7a', '#e6dcc6'], c = new THREE.Color();
       const mat = new THREE.MeshLambertNodeMaterial({ color: '#ffffff', fog: false });
       const h = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
       mat.emissiveNode = TSL.Fn(() => {
         const side = smoothstep(0.6, 0.3, abs(normalWorld.y)), u = positionWorld.x.add(positionWorld.z).div(3.4), v = positionWorld.y.div(3.1), cell = vec2(floor(u), floor(v)), f = vec2(fract(u), fract(v));
         const pane = step(0.28, f.x).mul(step(f.x, 0.78)).mul(step(0.3, f.y)).mul(step(f.y, 0.78)), r = h(cell), lit = step(0.52, r), hue = h(cell.add(7.3));
-        const col = mix(mix(vec3(1, 0.68, 0.36), vec3(1, 0.78, 0.5), hue.mul(2).min(1)), mix(vec3(1, 0.35, 0.8), vec3(0.35, 0.9, 0.85), hue.sub(0.9).mul(10).clamp(0, 1)), step(0.9, hue));
+        const col = mix(mix(vec3(1, 0.68, 0.36), vec3(1, 0.78, 0.5), hue.mul(2).min(1)), mix(vec3(1, 0.35, 0.8), vec3(0.35, 0.9, 0.85), hue.sub(0.97).mul(30).clamp(0, 1)), step(0.97, hue));
         return col.mul(pane.mul(lit).mul(side).mul(r.mul(1.4).add(0.6)).mul(2.2));
       })();
       const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, list.length);
-      list.forEach(([x, z, w, d, h2, ry], i) => { mesh.setMatrixAt(i, m4.compose(new THREE.Vector3(x, h2 / 2, z), q.setFromEuler(e.set(0, ry, 0)), new THREE.Vector3(w, h2, d))); mesh.setColorAt(i, c.set(PAL[(i * 7 + (i >> 3)) % PAL.length]).multiplyScalar(0.55)); });
+      list.forEach(([x, z, w, d, h2, ry], i) => { mesh.setMatrixAt(i, m4.compose(new THREE.Vector3(x, h2 / 2, z), q.setFromEuler(e.set(0, ry, 0)), new THREE.Vector3(w, h2, d))); mesh.setColorAt(i, c.set(PAL[(i * 7 + (i >> 3)) % PAL.length]).lerp(GREY, 0.82).multiplyScalar(0.5)); /* (round three: night under the glass; the facades dark and nearly colourless, the colour from light) */ });
       mesh.frustumCulled = false; put(mesh, 0, 0, 0);
     } else tones.forEach((tone, ti) => {
       // (matte: a far backdrop of composites and foams; a standard material's sheen in the low Sun turned them into white boxes)
@@ -154,11 +154,11 @@ export const Tombaugh = {
     });
     const rnd = lcg(3), warm = [1, 0.72, 0.42];
     // (the windows: warm and cool rooms, and now and then a grow lamp's magenta or a screen's blue-green: a town's own mix, not all gold)
-    const HUES = [warm, warm, warm, [0.82, 0.9, 1], [0.82, 0.9, 1], [1, 0.35, 0.8], [0.35, 0.9, 0.85], [0.5, 0.7, 1]];
+    const HUES = F2 ? [warm, warm, warm, warm, [1, 0.8, 0.5], [1, 0.62, 0.3], [1, 0.8, 0.5], [1, 0.35, 0.8]] : [warm, warm, warm, [0.82, 0.9, 1], [0.82, 0.9, 1], [1, 0.35, 0.8], [0.35, 0.9, 0.85], [0.5, 0.7, 1]]; // (?fall=2: gold, a neon now and then)
     for (const [x, y, z] of wins) if (!keep(x, z)) L(x, y, z, 1.3, HUES[Math.floor(rnd() * HUES.length)], 40 + 50 * rnd());
-    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); for (let r = 200; r < 1250; r += 28) for (const o of [-13, 13]) { const x = c * r - sn * o, z = sn * r + c * o; if (!keep(x, z)) L(x, 7, z, 1.4, [1, 0.82, 0.6], 160); } }
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); for (let r = 200; r < 1250; r += 28) for (const o of [-13, 13]) { const x = c * r - sn * o, z = sn * r + c * o; if (!keep(x, z)) L(x, 7, z, 1.4, F2 ? [1, 0.66, 0.32] : [1, 0.82, 0.6], 160); } }
     // (?fall=2: strings of small lights across the streets, as Pod Row hangs them, in its colours: warm mostly, a neon now and then)
-    if (F2) { const SC = [[1, 0.7, 0.4], [1, 0.7, 0.4], [1, 0.82, 0.55], [1, 0.3, 0.6], [0.3, 0.9, 0.8], [0.5, 0.6, 1]]; let n = 0;
+    if (F2) { const SC = [[1, 0.7, 0.4], [1, 0.7, 0.4], [1, 0.82, 0.55], [1, 0.62, 0.3], [1, 0.7, 0.4], [1, 0.3, 0.6], [1, 0.82, 0.55], [1, 0.62, 0.3]]; let n = 0;
       for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + Math.PI / 8 * 0, cc = Math.cos(a), sn = Math.sin(a); for (let r = 214; r < 1240; r += 56) for (let j = 0; j <= 8; j++) { const o = -12 + 3 * j, sag = 1.6 * (1 - ((j - 4) / 4) ** 2), x = cc * r - sn * o, z = sn * r + cc * o; if (!keep(x, z)) L(x, 9 - sag, z, 0.8, SC[n++ % SC.length], 70); } }
       for (const R0 of [600, 1250]) for (let i = 0, m = Math.round(2 * Math.PI * R0 / 5); i < m; i++) { const a = (i / m) * Math.PI * 2, x = Math.cos(a) * R0, z = Math.sin(a) * R0; if (!keep(x, z)) L(x, 8 + Math.sin(i * 0.9) * 0.8, z, 0.7, SC[i % SC.length], 60); } }
     for (const R0 of [600, 1250]) for (let i = 0, n = Math.round((Math.PI * 2 * R0) / 26); i < n; i++) { const a = (i / n) * Math.PI * 2; for (const o of [-14, 14]) L(Math.cos(a) * (R0 + o), 7, Math.sin(a) * (R0 + o), 1.4, [1, 0.82, 0.6], 160); }

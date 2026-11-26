@@ -89,8 +89,8 @@ export function terrain(TSL) {
     const pw = p.add(vec2(vn(p.div(9000)), vn(p.div(9000).add(7.7))).sub(0.5).mul(6000)), q = pw.div(17000), i = floor(q), f = fract(q);
     const a = float(8).toVar(), b = float(8).toVar(), id = vec2(0).toVar();
     around((g) => { const c = i.add(g), d = length(g.add(h22(c.add(9.3))).sub(f)).toVar(); id.assign(select(d.lessThan(a), c, id)); b.assign(min(b, max(a, d))); a.assign(min(a, d)); });
-    const edge = b.sub(a).mul(17000), wid = mix(200, 700, vn(pw.div(4500).add(3.1))), trough = exp(edge.div(wid).pow(2).negate()), depth = mix(35, 110, vn(pw.div(6000).add(1.7)));
-    return vec4(smoothstep(0, 6000, edge).mul(40), trough, h22(id.add(4.4)).x, depth);
+    const edge = b.sub(a).mul(17000), wid = mix(F2 ? 380 : 200, F2 ? 1100 : 700, vn(pw.div(4500).add(3.1))), trough = exp(edge.div(wid).pow(2).negate()), depth = mix(F2 ? 18 : 35, F2 ? 55 : 110, vn(pw.div(6000).add(1.7)));
+    return vec4(smoothstep(0, 6000, edge).pow(F2 ? 0.7 : 1).mul(F2 ? 120 : 40), trough, h22(id.add(4.4)).x, depth); // (?fall=2: each cell a gentle dome the low Sun shades, its troughs wide and shallow, not black lines)
   }).setLayout(L('plCells', 'vec4', [['p', 'vec2']]));
   // the uplands' craters: bowls with raised rims, at two sizes (the low Sun lights one wall of each and fills the other with shadow)
   const craters = Fn(([p, sz]) => {
@@ -200,7 +200,7 @@ export function ground(group, U, GR) {
     // the town's leaking heat has stripped of frost
     const near = smoothstep(16000, 3000, dist), upl = mix(vec3(0.27, 0.18, 0.13), vec3(0.44, 0.39, 0.35), smoothstep(0.58, 0.85, GR.vn(p.div(520))).mul(0.7).mul(near.mul(0.6).add(0.4))).mul(GR.vn(p.div(140)).sub(0.5).mul(0.25).mul(near).mul(fade(140)).add(1)).mul(GR.vn(p.div(26000)).mul(0.5).add(0.7)); // (the fine grain only near: far off it was a gravel carpet)
     const streak = smoothstep(0.62, 0.9, GR.vn(p.div(vec2(5200, 1900)))).mul(0.4), pits = smoothstep(0.62, 0.8, GR.vn(p.div(130))).mul(smoothstep(0.6, 0.8, GR.vn(p.div(4000)))).mul(0.6).mul(fade(130));
-    const ice = mix(mix(vec3(0.96, 0.92, 0.85), vec3(0.78, 0.73, 0.66), tone.mul(0.8).add(GR.vn(p.div(2500)).mul(0.2))), vec3(0.6, 0.5, 0.42), max(trough.mul(0.6), streak)).mul(float(1).sub(pits.mul(0.25))).mul(GR.vn(p.div(90)).sub(0.5).mul(0.1).mul(fade(90)).add(1));
+    const ice = mix(mix(vec3(0.96, 0.92, 0.85), vec3(0.78, 0.73, 0.66), tone.mul(0.8).add(GR.vn(p.div(2500)).mul(0.2))), vec3(0.6, 0.5, 0.42), max(trough.mul(F2 ? 0.3 : 0.6), streak)).mul(float(1).sub(pits.mul(0.25))).mul(GR.vn(p.div(90)).sub(0.5).mul(0.1).mul(fade(90)).add(1));
     const steep = smoothstep(0.25, 0.65, float(1).sub(N.y)), strata = sin(h.div(55).add(GR.vn(p.div(900)).mul(3))).mul(0.07).mul(steep).add(0.93), block = vec3(0.6, 0.55, 0.5).mul(strata).mul(GR.vn(p.div(300)).sub(0.5).mul(0.25).mul(fade(300)).add(1));
     let alb = mix(mix(upl, block, smoothstep(5, 60, blk).max(steep.mul(0.8))), ice, pm.mul(float(1).sub(smoothstep(20, 120, blk))));
     alb = alb.mul(mix(float(1), 0.45, smoothstep(1350, 1450, r).mul(smoothstep(2000, 1700, r))));
@@ -208,10 +208,10 @@ export function ground(group, U, GR) {
     { const wk = GR.worked(p), fine = GR.vn(p.div(7)).sub(0.5).mul(0.12).mul(fade(7)).add(1); alb = mix(alb, vec3(0.5, 0.47, 0.43).mul(fine), wk.y.mul(0.75)); alb = mix(alb, alb.mul(0.55), wk.x); alb = mix(alb, vec3(0.2, 0.19, 0.18), wk.z.mul(0.85)); }
     const town = smoothstep(1420, 1380, r); alb = mix(alb, vec3(0.08, 0.08, 0.09), town);
     // (?fall=2: the dome's warm light spilling a little onto the ice round its foot, the first warm thing on the plain)
-    const spill = F2 ? vec3(1, 0.62, 0.32).mul(exp(r.sub(1400).max(0).div(-260)).mul(smoothstep(1360, 1420, r)).mul(0.9)) : vec3(0);
+    const spill = F2 ? vec3(1, 0.52, 0.2).mul(exp(r.sub(1400).max(0).div(-650)).mul(smoothstep(1360, 1420, r)).mul(1.4)) : vec3(0);
     // the opposition surge: round the point opposite the Sun every grain hides its own shadow, and the frost brightens sharply there
     const opp = exp(clamp(dot(V, Sd).negate(), -1, 1).acos().negate().div(0.05)).mul(0.6).add(1);
-    let col = alb.mul(ndl.mul(sh).mul(opp).mul(F2 ? lux * 1.5 : lux).add(F2 ? 0.42 : REGION.bounce)).div(Math.PI); // (?fall=2: the ice's bounce a fill, not the light: the 8° Sun rakes the cells, the shadows go deep)
+    let col = F2 ? alb.mul(vec3(ndl.mul(sh).mul(opp).mul(lux * 1.5)).add(vec3(0.7, 0.8, 1.08).mul(smoothstep(5, 80, blk).mul(1.3).add(0.85)))).div(Math.PI) : alb.mul(ndl.mul(sh).mul(opp).mul(lux).add(REGION.bounce)).div(Math.PI); // (?fall=2: the shadows filled blue-grey by the bright ice round them, the peaks' shadow sides most) // (?fall=2: the ice's bounce a fill, not the light: the 8° Sun rakes the cells, the shadows go deep)
     // the Sun's glint on smooth nitrogen ice
     col = col.add(vec3(1, 0.98, 0.95).mul(pow(max(dot(reflect(Sd.negate(), N), V), 0), 90)).mul(pm.mul(float(1).sub(trough)).mul(sh).mul(lux * 0.05)));
     // the town's own light on its streets: the eight radial streets, the ring road, the Heart's pit

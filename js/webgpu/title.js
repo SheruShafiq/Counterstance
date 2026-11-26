@@ -175,8 +175,8 @@ export const TitleGPU = {
       const d = normalize(varying(modelWorldMatrix.mul(vec4(positionLocal, 1)).xyz).sub(u.cam)).toVar(), c = u.cam, tc = dot(c, d).negate(), q = c.add(d.mul(tc)).toVar(), b = length(q).toVar();
       const ahead = smoothstep(-0.02, 0.02, tc); // (the closest approach in front of the eye)
       const h = b.sub(1).toVar(), clear = smoothstep(0, 0.0015, h); // (a ray that meets the ground: none)
-      const col = exp(h.max(0).div(-0.011)).mul(1.0).add(exp(h.max(0).div(-0.035)).mul(0.18)); // (the haze's column along the ray: 13 km and 40 km scale heights)
-      const layers = pow(abs(sin(h.mul(6.2832 / 0.0085))), 6).mul(0.5).add(0.62).mul(pow(abs(sin(h.mul(6.2832 / 0.031).add(0.6))), 2).mul(0.3).add(0.8));
+      const col = exp(h.max(0).div(-0.03)).mul(1.0).add(exp(h.max(0).div(-0.09)).mul(0.2)); // (the haze's column along the ray: 13 km and 40 km scale heights)
+      const layers = pow(abs(sin(h.mul(6.2832 / 0.016))), 3).mul(0.28).add(0.8).mul(pow(abs(sin(h.mul(6.2832 / 0.055).add(0.6))), 2).mul(0.3).add(0.8));
       const fwd = pow(max(dot(d, u.sun), 0), 3).mul(2.4).add(0.07); // (forward scattering)
       const sp = u.sun.sub(d.mul(dot(u.sun, d))), side = dot(normalize(q), normalize(sp.add(vec3(1e-5)))).mul(0.45).add(0.55); // (the ring's Sun side)
       return vec3(0.36, 0.58, 1.0).mul(col.mul(layers).mul(fwd).mul(side).mul(clear).mul(ahead).mul(u.k).mul(1.6));

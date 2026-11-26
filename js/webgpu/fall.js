@@ -182,7 +182,7 @@ export const Fall = {
     // (timed only where it must be: the swap, the glass at 34.0, rest at 56; between, one even pace over the height, so the landings
     // fall where the pace puts them along the way, and the looks, keyed by time, land on their subjects)
     const W = [
-      [14, [334000, -193000], 0], [null, [150000, -95000]], [null, [78000, -40000]], // (2: from the swap in the limb's glow, the plain, north of the gate)
+      [14, [334000, -193000], 0], [null, [170000, -140000]], [null, [70000, -95000]], /* (round three: north of the line from the gate to the Sun, so the low Sun is ahead and the gate out of frame) */ // (2: from the swap in the limb's glow, the plain, north of the gate)
       [null, [45000, -12000]], // (3: the ring far off to the south-west, standing against the low Sun's haze; passed beside, never through)
       [null, [28000, -15000]], [null, [14000, -6000]], // (4: the spark: the town one warm light across the ice)
       [null, [5200, -1500]], // (4: the dome, a grazing view)
@@ -205,9 +205,9 @@ export const Fall = {
     // what it looks at, and the lens
     const LK = [
       [14, [-136000, -78000, -22000], 40], // (into the limb's glow, toward the Sun's side)
-      [17, [5000, -2000, -75000], 46], [18.9, [5000, -2000, -48000], 46], // (2: the plain and the shore's mountains, the ring out of frame to the left)
-      [20.0, [G.x, G.cy - 1500, G.z], 46], [20.9, [G.x, G.cy - 1500, G.z], 48], // (3: the ring, landed on the cue's chord)
-      [22.4, [0, -1000, -6000], 48], [25.0, [0, 400, 0], 42], [26.2, [0, 400, 0], 42], // (4: the spark, then the dome)
+      [17, [-25000, -7000, -80000], 46], [18.9, [-70000, -6000, -45000], 46], /* (2: PIA19948's own picture: the shore's peaks on the right, the plain on the left, the Sun ahead behind the haze) */ // (2: the plain and the shore's mountains, the ring out of frame to the left)
+      [20.0, [G.x, G.cy - 1500, G.z], 36], [20.9, [G.x, G.cy - 1500, G.z], 38], /* (3: the ring a third of the frame high, so 16 km reads) */ // (3: the ring, landed on the cue's chord)
+      [22.4, [0, -1000, -6000], 48], [25.0, [0, 400, 0], 34], [26.2, [0, 400, 0], 34], /* (4: the dome a little larger at the hold) */ // (4: the spark, then the dome)
       [28.6, [-14600, -1200, 4000], 46], [29.9, [-14600, -1200, 4000], 46],
       [32.0, [300, 260, -420], 54], [34.0, [-200, 60, -620], 58], // (5: the dome filling the frame, the net through the lens at 34.0)
       [39, [-150, -20, -430], 60], [42, [-900, 5, -900], 58], [44.5, [-760, 4, -760], 56], // (6)
@@ -337,7 +337,7 @@ export const Fall = {
       if (D.glass) { const k = t - D.glassT; U.ring.value.set(S.ring[0], S.ring[1], 4 + 260 * k, Math.max(0, 1 - k * 0.8)); } }
     const rel = Math.min(1, s.speed / Math.max(30, above * 0.9)); if (typeof IntroSound !== 'undefined') IntroSound.dive(t, alt, rel, 0, t > S.beats[12] - 1.2);
     // the readouts (the title's code): the year rolling back as we fall, the height, the speed; then the date and the place
-    { const yr = 7755.42 - 19.72 * Math.min(1, t / (this.T - 4)), km = alt / 1000; D.ro.textContent = t < this.T - 3.2 ? `t   = ${yr.toFixed(4)} y\nalt = ${km >= 10 ? km.toFixed(1) : km.toFixed(2)} km\nv   = ${(s.speed / 1000).toFixed(2)} km/s` : '7735-09-14 02:40:12\nTOMBAUGH · POD ROW';
+    { const yr = 7755.42 - 19.72 * Math.min(1, t / (this.T - 4)), km = alt / 1000; D.ro.textContent = t < this.T - 3.2 ? `t   = ${yr.toFixed(4)} y` : '7735-09-14 02:40:12\nTOMBAUGH · POD ROW';
       D.ro.style.opacity = String(Math.min(1, Math.max(0, (t - 2.8) / 0.7)) * (t < this.T - 2 ? 0.85 : Math.max(0, 0.85 - (t - (this.T - 2))))); }
   },
 

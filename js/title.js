@@ -280,7 +280,7 @@ scene2.add(haze); haze.scale.setScalar(1);
 // over the disc (js/webgpu/title.js limb): blue, layered, brightest on the Sun's side, the whole ring when Pluto covers the Sun
 const F2Q = /[?&]fall=2/.test(location.search), plutoReal = F2Q ? new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2, height: 1 })) : null;
 if (plutoReal) { plutoReal.colorSpace = THREE.SRGBColorSpace; plutoReal.anisotropy = 8; const im = new Image(); im.onload = () => { const c = plutoReal.image; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); plutoReal.needsUpdate = true; initTex(plutoReal); }; im.src = 'img/pluto-map.jpg'; }
-const limbM = F2Q ? TG.limb() : null, limb = F2Q ? new THREE.Mesh(new THREE.SphereGeometry(1.08, 96, 64), limbM) : null; if (limb) { limb.frustumCulled = false; limbM.uniforms.k.value = 0; scene2.add(limb); }
+const limbM = F2Q ? TG.limb() : null, limb = F2Q ? new THREE.Mesh(new THREE.SphereGeometry(1.3, 96, 64), limbM) : null; if (limb) { limb.frustumCulled = false; limbM.uniforms.k.value = 0; scene2.add(limb); }
 const charon = new THREE.Mesh(new THREE.SphereGeometry(606 / 1188, 48, 32), new THREE.MeshStandardMaterial({ color: 0x6c6a6a, roughness: 1 })); charon.position.set(-19591 / 1188, 0, 0); plutoMesh.add(charon); // over the sub-Charon point, opposite Sputnik
 const sun2 = new THREE.DirectionalLight(0xfff0e0, 2.4); scene2.add(sun2); scene2.add(new THREE.AmbientLight(0xffffff, 0.01));
 const sunStar = new THREE.Group(); sunStar.add(sprite(0xffc890, 0.05, 0.9), sprite(0xff9a50, 0.22, 0.12)); scene2.add(sunStar);
@@ -712,7 +712,7 @@ let dive = null, diveEnd = -1e9; const EXPO_DIVE = 2.5; // (the dive's exposure 
 // (?fall=2: the dive's look on, from the press: the real map, the limb's haze, the Sun a hard white point; off when the title is back)
 const SUNC = sunStar.children.map((s) => [s.material.color.getHex(), s.material.opacity, s.scale.x]);
 function diveLook(on) {
-  if (!F2Q) return; plutoMesh.material.map = on && plutoReal.image.width > 2 ? plutoReal : plutoTex; plutoMesh.material.color.setHex(on ? 0xa8a8a8 : 0x8c8c8c); haze.visible = !on; limbM.uniforms.k.value = on ? 1 : 0;
+  if (!F2Q) return; plutoMesh.material.map = on && plutoReal.image.width > 2 ? plutoReal : plutoTex; plutoMesh.material.color.setHex(on ? 0xa8a8a8 : 0x8c8c8c); haze.visible = !on; limbM.uniforms.k.value = on ? 1 : 0; root.querySelectorAll('.corner').forEach((c) => { c.style.transition = on ? 'opacity .8s' : ''; c.style.opacity = on ? '0' : ''; }); /* (the corner brackets gone within the first second) */
   sunStar.children.forEach((s, i) => { const [c, o, sc] = SUNC[i]; s.material.color.setHex(on ? 0xffffff : c); s.material.opacity = on ? (i ? 0 : 1) : o; s.scale.setScalar(on && !i ? sc * 0.45 : sc); });
 }
 function startDive(done) { const F = new V3(); cam2.getWorldDirection(F); diveLook(true);
@@ -763,7 +763,10 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
     const back = SUNDIR.clone(); // (along the Sun's line: the whole disc over the Sun)
     // (then the limb in the Sun's direction, level, just over the horizon's dip: the Sun rises there at 10.0 s)
     const hzS = SUNDIR.clone().addScaledVector(dir, -SUNDIR.dot(dir)); if (hzS.lengthSq() < 1e-8) hzS.copy(D.up); hzS.normalize(); const dip = Math.acos(1 / (1 + alt)) - 0.03, limb = hzS.multiplyScalar(Math.cos(dip)).addScaledVector(dir, -Math.sin(dip)).normalize(); cam2.lookAt(cam2.position.clone().add(sl(sl(sl(D.F, back, sm(0.2, 3.5, t)), limb, sm(5.5, 9, t)), FP.look, sm(10.5, 13.5, t)))); sky2.position.copy(cam2.position);
-    const f1 = D.fov + (52 - D.fov) * sm(0.3, 3.5, t); cam2.fov = f1 + (FP.fov - f1) * sm(9.6, D.T, t); cam2.updateProjectionMatrix();
+    const f1 = D.fov + (52 - D.fov) * sm(0.3, 3.5, t); cam2.fov = f1 + (FP.fov - f1) * sm(9.6, D.T, t);
+    // (round three: the whole ring held in frame, the disc about 60% of its height, left of centre, room on the right where the Sun breaks)
+    { const w = sm(0.3, 2.5, t) * (1 - sm(8.2, 10, t)), ar = Math.asin(Math.min(1, 1 / (1 + alt))) / d2r, want = Math.min(78, Math.max(20, (2 * ar) / 0.6)); cam2.fov += (want - cam2.fov) * w; cam2.rotateY(-0.09 * cam2.fov * d2r * 1.6 * w); /* (capped: wider, the disc stretched to an oval at the frame's side) */ }
+    cam2.updateProjectionMatrix();
   } else {
   cam2.position.copy(D.dir).applyQuaternion(q).multiplyScalar(1 + a); cam2.up.copy(D.up).lerp(FP ? FP.dir : town, sm(0.1, 0.9, u)).normalize();
   cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(FP ? FP.look : L1, sm(0.05, 0.9, u)).normalize())); sky2.position.copy(cam2.position);
