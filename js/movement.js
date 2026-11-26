@@ -405,6 +405,7 @@ Object.assign(Player, {
       Cam.addTrauma(LF.camera.trauma(v));
     }
     if (this.state === 'free') this.anim.play(v > MV.FALL_SAFE ? A.landHeavy : firm ? A.landFirm : A.land, 1); // soft clips: moving off cuts them short
+    // (the arms come into a landing's guard over its first part, not its first three frames: rig.js armsIn)
     if (firm) { // the air it pushes out: a flat ring of spray and dust along the roof, not a puff
       FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.4 + v * 0.05, { color: '#cfd8e8', life: 0.25, thick: 0.05, ground: true });
       for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + rand(-0.2, 0.2); FX.dust(this.x + Math.sin(a) * 0.3, this.y, this.z + Math.cos(a) * 0.3, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 3 + v * 0.1, size: [0.2, 0.45], up: 0.4 }); }

@@ -198,6 +198,7 @@ class Animator {
     if (this.clip) {
       this.clipT += dt * this.speed;
       Animator.evalClip(this.clip, this.clipT, this.clipStart, this.basePose, this.cv);
+      if (this.clip.armsIn && this.clipT < this.clip.armsIn) armsIn(this.clipStart, this.basePose, this.clipT / this.clip.armsIn);
       if (this.clipT >= this.clip.dur) { if (this.clip.loop) this.clipT %= this.clip.dur; else this.done = true; }
     } else if (this.proc) {
       const target = this.proc(ctx, this._tmp);
@@ -284,6 +285,15 @@ function footPlant(an, dt, ent) {
   // clip's start, the idle's blend) starts from where the feet are, not where the clip had them: no pop at the hand-over
   const sc = ent.scale || 1;
   for (const s of ['R', 'L']) { const q = pl[s]; if (!q.down) continue; const dx = q.x - ent.x, dz = q.z - ent.z; p['f' + s + 'x'] = (-cy * dx + sy * dz) / sc; p['f' + s + 'z'] = (sy * dx + cy * dz) / sc; p['f' + s + 'y'] += q.lift || 0; }
+}
+// A clip whose arms come in slowly (clip.armsIn, seconds; 2026-11-26, the animation pass): a landing is the legs' and the trunk's, but its
+// keys carry a whole guard, so whatever the arms and the blade were doing in the air (a reversed grip, a hurt's flail) was yanked to it in
+// three frames (Vee's blade at 7,000 m/s² on every landing, dev/tools/pop-audit.mjs). The arms ease from where they were to the clip's
+// over armsIn; the legs and the trunk keep the clip's timing
+const ARM_CH = ['rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP', 'eR', 'eL'];
+function armsIn(start, out, u) {
+  const k = u * u * (3 - 2 * u);
+  for (const c of ARM_CH) { let d = out[c] - start[c]; if (ANGLE_CH.has(c) && Math.abs(d) > Math.PI) d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); out[c] = start[c] + d * k; }
 }
 function clip(dur, keys, loop = false) { return { dur, loop, keys }; }
 // The moment a clip's blade lands: its first 'snap' key (cached). A hit-stop holds THIS frame, the blade

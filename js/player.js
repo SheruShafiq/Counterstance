@@ -15,6 +15,10 @@ const PL = {
   GATHER_LEVELS: (() => { const a = [0.45]; let inc = 0.65; for (let i = 0; i < 30; i++) { a.push(a[a.length - 1] + inc); inc += 0.18; } return a; })(),
 };
 [A.land, A.landFirm, A.landHeavy, A.chiburi, A.parryMid, A.parryHigh, A.parryLow].forEach((c) => (c.soft = true));
+// a press of parry with her blade reversed (2026-11-26): the reversed blade raised along her forearm, as a real parry from it is taken
+// (veemove.js parryFrom), not flipped 150° to the forward guard in two frames
+A.whiffRev = clip(0.22, [K(0.04, PD({ rR: 0.3, aR: 40, yR: -0.16, bY: 164, bP: 40, bR: 90, grip: 0 }), 'outQuad'), K(0.22, PD({ rR: 0.24, aR: 70, yR: -0.36, bY: 164, bP: 50, bR: 90, grip: 0 }))]);
+A.land.armsIn = 0.22; A.landFirm.armsIn = 0.14; A.landHeavy.armsIn = 0.16; A.stumbleLand.armsIn = 0.2; // (a landing's arms come into its guard over its first part: rig.js armsIn, 2026-11-26)
 
 // hit sectors: range (m), half-angle (deg), damage
 const DIVE_WAVE_COST = 10; // the dive's second wave needs this much Weight to charge, and spends all you hold
@@ -644,7 +648,9 @@ const Player = {
     this.parryWin = PARRY_WINDOW * Tune.get('parryWindow'); this.caught = false; this.parryPressAt = Time.real;
     if (this.state === 'attack' || this.state === 'iaiCharge' || this.state === 'slide') { this.state = 'free'; this.attack = null; this.anim.setProc(procIdle, 0.05); }
     if (!(this.hero === 'vee' && this.rush && !RUSH.endsOn.parry)) this.stopSprint(); // (a parry keeps Vee's rush: GDD 1.3, HQ 2026-10-26, hits.js RUSH; anyone else's plants the feet)
-    if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(A.whiff);
+    const rev = this.hero === 'vee' && typeof VG !== 'undefined' && this.vGrip === VG.REV && this.vm; if (rev) { this.vm.parryFrom = VG.REV; this.vm.parryAt = this.time; } // (the reversed grip held through the window, veemove.js revParry)
+    if (this.hero === 'vee' && typeof VG !== 'undefined' && this.vGrip === VG.SHEATH && this.vm && (this.state === 'free' || this.state === 'hurt')) this.vm.iai = { at: this.time, parry: true }; // (from the scabbard: the press draws into the guard, veemove.js iaiDraw)
+    if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(rev ? A.whiffRev : A.whiff);
     Combat.onParryOpened();
   },
   // Every answer — pressed, or carried inside the Wall — is the same parry.

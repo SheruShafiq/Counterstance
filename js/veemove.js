@@ -757,6 +757,7 @@ const VeeMove = {
   iaiDraw(P, p, m) {
     let w = 0;
     if (P.state === 'vImpaleCharge') w = 1;
+    else if (m.iai.parry) { const u = (P.time - m.iai.at) / 0.07; w = 1 - Ease.inQuad(clamp01(u)); if (u >= 1 || P.state === 'attack') m.iai = null; } // (a press of parry from the scabbard: drawn into the guard over ~4 frames, not there on the first; player.js parry)
     else if (P.state === 'attack' && P.attack) { const c = (P.attack.def.active && P.attack.def.active[0]) || 0.1; w = 1 - Ease.inQuad(clamp01(P.attack.t / (c * 0.7))); if (P.attack.t > c + 0.05) m.iai = null; } // (all the clip's by 70% of the way to contact: Vee's hit window opens where her blade reaches, CS-207)
     else m.iai = null;
     if (w <= 0.001 || !P.J) return;
@@ -768,7 +769,7 @@ const VeeMove = {
     // crossed her belly to the cut, the blade was blended straight from the scabbard's line (pointing back) to the cut's coil, so for four
     // frames it lay back through her hips and her chest (dev/tools/grip-audit.mjs). Mid let-go the point rises: the blade stands up as the
     // hand crosses, clear of her, and comes down into the cut)
-    if (P.state === 'attack') p.bP += d2r(80) * 4 * w * (1 - w);
+    if (P.state === 'attack' || (m.iai && m.iai.parry)) p.bP += d2r(80) * 4 * w * (1 - w);
   },
   // the impale's draw reads through its trail (HQ, 2026-11-04): a tiny, very bright spark at the scabbard's mouth on the draw's first frame
   koiguchi(P) { if (!(Settings.get('motionFx') > 0) || !P.J) return; this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.16, { color: '#ffffff', life: 0.07 }); for (let i = 0; i < 3; i++) FX.spark(_vmA.x, _vmA.y, _vmA.z, crand(-1.5, 1.5), crand(0.5, 2), crand(-1.5, 1.5), { color: COL.gold, life: 0.1, width: 0.012 }); },
