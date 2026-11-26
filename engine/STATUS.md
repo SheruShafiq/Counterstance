@@ -288,8 +288,9 @@ wire with brotli), fetched only when a switch asks for it, so the live site's ow
   in the core; clips in `dev/look-2026-11-26/rag-*.mp4`): the dead cost a frame, mean over 2.6 s of four kills: in Chrome the verlet
   0.08-0.12 ms, the core's 0.36-0.42 ms (its step 0.23-0.28 ms of it, nearly all Rapier's fixed cost a step in WebAssembly: ten
   times fewer boxes, the club against the yard, took off only 0.05 ms; optimising for speed instead of size 8%; SIMD and dropping
-  continuous collision nothing); natively the verlet 0.09-0.12 ms, the core's 0.15-0.31 ms (its step 0.06-0.14). Loading it in
-  Chrome (local): ~0.9 s from the request to a ready world, the fetch a few ms of it, the rest compiling. Both start from the same
+  continuous collision nothing); natively the verlet 0.09-0.12 ms, the core's 0.15-0.31 ms (its step 0.06-0.14). Loading it from
+  the live site: nothing without a switch; with one, 607 KB over the wire (brotli; the glue 8 KB more), fetched in ~50 ms, the world
+  ready 1.3-1.5 s after the game's scripts start, alongside the game's own loading and never holding it (local: ~0.9 s). Both start from the same
   blow and land in the same place (hips within ~0.5 m at 30 m/s²); at 9.8 they fly further and float.
 - **Not yet:** it does not replace `ragdoll.js`. It costs three to four times the verlet one in Chrome, and at 30 m/s² two of the four kills
   (the light kill, the one killed in the air) end folded into a tight ball, knees to chest, where the verlet one lies stretched out:
