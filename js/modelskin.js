@@ -24,10 +24,21 @@ const ModelSkin = {
     return { nv, ni, pos: take(Float32Array, nv * 3), nor: take(Float32Array, nv * 3), uv: take(Float32Array, nv * 2), weld: take(Uint32Array, nv), idx: take(Uint32Array, ni) };
   },
   // the figure's rigid parts a model's head, hands and boots ride on, in the order a bind keeps them
-  rigid(fig, J) {
+  rigid(fig, J, s = 1) {
     const v = new THREE.Vector3(), near = (J0) => { let best = null, bd = 0.2; fig.dress.traverse((o) => { if (!o.isMesh || o.isModelWear || o.geometry.attributes.position.count < 200) return; o.updateWorldMatrix(true, false); const d = v.setFromMatrixPosition(o.matrixWorld).distanceTo(J0); if (d < bd) { bd = d; best = o; } }); return best; };
-    const hand = (i) => (fig.openHands && fig.openHands[i]) || (i ? fig.handL : fig.handR);
-    return [fig.headM, hand(0), hand(1), near(J.ftR) || fig.footR, near(J.ftL) || fig.footL];
+    return [fig.headM, ...ModelSkin.hands(fig, J, s), near(J.ftR) || fig.footR, near(J.ftL) || fig.footL];
+  },
+  // A hand's frame, from the joints alone: at the wrist, along the forearm, its palm turned by the chest's frame (the open hand's own law,
+  // dress.js), whichever hand the figure draws there. (The model's hands rode the figure's open-hand meshes at first, and a hand that
+  // closes round a gun is drawn as a fist: its open mesh is not placed, so the model's hand stayed where that mesh last was, or at the
+  // world's origin if it had never been placed, the wrist's skin drawn out to it: the user's "enormous scythe coming out of him")
+  hands(fig, J, s) {
+    const H = fig._wearHands || (fig._wearHands = [new THREE.Object3D(), new THREE.Object3D()]), a = ModelSkin._a || (ModelSkin._a = new THREE.Vector3()), b = ModelSkin._b || (ModelSkin._b = new THREE.Vector3()), c = ModelSkin._c || (ModelSkin._c = new THREE.Vector3()), m = ModelSkin._m || (ModelSkin._m = new THREE.Matrix4());
+    for (let i = 0; i < 2; i++) { const el = i ? J.elL : J.elR, ha = i ? J.haL : J.haR, sd = i ? -1 : 1, o = H[i];
+      a.subVectors(ha, el); if (!(a.lengthSq() > 1e-10)) continue; a.normalize(); // (a forearm of no length: the frame kept as it was)
+      b.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1); b.y -= 0.3; b.addScaledVector(a, -b.dot(a)); if (b.lengthSq() < 1e-6) b.copy(J.cF).addScaledVector(a, -J.cF.dot(a)); b.normalize();
+      c.crossVectors(a, b); o.quaternion.setFromRotationMatrix(m.makeBasis(c, a, b)); o.position.copy(ha); o.scale.setScalar(s); o.updateMatrix(); o.matrixWorld.copy(o.matrix); }
+    return H;
   },
   sum(F0) { let t = 0; for (let i = 0; i < F0.length; i++) t += Math.abs(F0[i]) * (1 + (i % 7)); return t; },
 
@@ -195,7 +206,7 @@ class ModelWear {
   // after the figure's body is finished (HeroFigure.bodyFinish): s the body's scale
   update(s = 1) {
     const t0 = performance.now(), f = this.fig, d = this.d, S = f.skin, M = S.M, D = d.D, nS = d.nS, Q = this.Q, m4 = this._m4;
-    if (!this.rigid) { const J = f._wearJ; if (!J) return; this.rigid = ModelSkin.rigid(f, J); }
+    if (!this.rigid) { const J = f._wearJ; if (!J) return; this.rigid = ModelSkin.rigid(f, J, s); }
     const put = (k, r00, r01, r02, r10, r11, r12, r20, r21, r22, tx, ty, tz) => {
       let qx, qy, qz, qw; const tr = r00 + r11 + r22;
       if (tr > 0) { const A = 0.5 / Math.sqrt(tr + 1); qw = 0.25 / A; qx = (r21 - r12) * A; qy = (r02 - r20) * A; qz = (r10 - r01) * A; }
@@ -243,7 +254,7 @@ class ModelWear {
 
 // ── ?cmodel=1: Clyde wears the model ──
 const CModel = {
-  on: false, data: null, tex: null, file: 'models/clyde_m2.skin', pic: 'models/clyde_m2.jpg', told: false,
+  on: false, data: null, tex: null, file: 'models/clyde_m2.skin', v: 2, pic: 'models/clyde_m2.jpg', told: false, // (v: the file's version, in its address, so no browser wears an old bind on new frames)
   // his trunk, neck and shoulders the model's own lengths while he wears it (its fit, dev/look-2026-11-25/clyde_m2.fit.json, at its scale
   // of 1.04: the shoulders' line 1.52 m up, the head's middle 1.73 m, the shoulder joints 0.225 m out; his own body is a shorter trunk
   // under a longer neck, and the model's head would turn about a point at its crown). His hips, legs and arms are his own.
@@ -255,7 +266,7 @@ const CModel = {
     // (his look held at A: the file is bound to that body's frames; the user's saved pick is not touched)
     const get = Variant.get.bind(Variant), body = applyClydeBody, self = this; Variant.get = (id) => (id === 'cLook' ? 'A' : get(id));
     window.applyClydeBody = function () { body(); BUILD.clyde.neck = self.build.neck + (0.092 - BUILD.clyde.headR); BUILD.clyde.torso = self.build.torso + (1 - BUILD.clyde.hipH); BUILD.clyde.sw = self.build.sw; }; window.applyClydeBody();
-    fetch(this.file).then((r) => { if (!r.ok) throw new Error(this.file + ': ' + r.status); return r.arrayBuffer(); }).then((b) => { this.data = ModelSkin.unpack(b); }).catch((e) => console.warn('CModel', e));
+    fetch(this.file + '?v=' + this.v).then((r) => { if (!r.ok) throw new Error(this.file + ': ' + r.status); return r.arrayBuffer(); }).then((b) => { this.data = ModelSkin.unpack(b); }).catch((e) => console.warn('CModel', e));
     this.hook();
   },
   texture() { if (!this.tex) { const t = this.tex = new THREE.TextureLoader().load(this.pic); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; } return this.tex; },
@@ -265,7 +276,7 @@ const CModel = {
     H.update = function (J, ent) {
       const r = up.apply(this, arguments);
       if (this.wear === undefined && self.data && this.look === DRESS.clyde && this.skin) { if (ModelSkin.fits(self.data, this)) { try { self.wear(this); } catch (e) { this.wear = false; console.warn('CModel: not worn', e); } } else { this.wear = false; if (!self.told) { self.told = true; console.warn('CModel: this body is not the one the model was bound to; not worn'); } } }
-      if (this.wear) this._wearJ = J;
+      if (this.wear) { this._wearJ = J; ModelSkin.hands(this, J, ent.scale || 1); }
       return r;
     };
     H.bodyFinish = function () { const p = this._bpend; fin.apply(this, arguments); if (p && this.wear) { try { this.wear.update(this.skin._ka ? this.skin._ka.s : 1); } catch (e) { console.warn('CModel: taken off', e); this.wear.show('ours'); this.wear.mesh.visible = false; this.wear = false; } } }; // (a fault takes the model off and leaves him as he was: the flag never stops the game)
