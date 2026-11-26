@@ -19,15 +19,15 @@
 const RigModel = {
   // a .rig file (the mesh, its skin) and its .rig.json (the skeleton, the joints at rest, the build)
   parse(buf, skel) {
-    const dv = new DataView(buf); if (String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)) !== 'CSR1') throw new Error('not a CSR1 rig');
+    const dv = new DataView(buf), mg = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)); if (mg !== 'CSR1' && mg !== 'CSR2') throw new Error('not a CSR rig');
     const nv = dv.getUint32(4, true), ni = dv.getUint32(8, true), nb = dv.getUint32(12, true); let o = 16;
     const take = (C, n, pad = 0) => { const a = new C(buf.slice(o, o + n * C.BYTES_PER_ELEMENT)); o += n * C.BYTES_PER_ELEMENT + pad; return a; };
-    const pos = take(Float32Array, nv * 3), nor8 = take(Int8Array, nv * 3, (4 - ((nv * 3) % 4)) % 4), uv = take(Float32Array, nv * 2), ji = take(Uint8Array, nv * 4), jw = take(Uint8Array, nv * 4), idx = take(Uint32Array, ni);
+    const pos = take(Float32Array, nv * 3), nor8 = take(Int8Array, nv * 3, (4 - ((nv * 3) % 4)) % 4), uv = take(Float32Array, nv * 2), ji = take(Uint8Array, nv * 4), jw = take(Uint8Array, nv * 4), glow = mg === 'CSR2' ? take(Uint8Array, nv, (4 - (nv % 4)) % 4) : null, idx = take(Uint32Array, ni);
     if (nb !== skel.bones.length) throw new Error('rig: ' + nb + ' bones in the mesh, ' + skel.bones.length + ' in the skeleton');
-    return { nv, ni, nb, pos, nor8, uv, ji, jw, idx, skel };
+    return { nv, ni, nb, pos, nor8, uv, ji, jw, glow, idx, skel };
   },
   load(base) {
-    return Promise.all([fetch(base + '.rig').then((r) => { if (!r.ok) throw new Error(base + '.rig: ' + r.status); return r.arrayBuffer(); }), fetch(base + '.rig.json').then((r) => r.json())]).then(([b, s]) => RigModel.parse(b, s));
+    return Promise.all([fetch(base + '.rig?v=' + (CRig.v || 1)).then((r) => { if (!r.ok) throw new Error(base + '.rig: ' + r.status); return r.arrayBuffer(); }), fetch(base + '.rig.json?v=' + (CRig.v || 1)).then((r) => r.json())]).then(([b, s]) => RigModel.parse(b, s));
   },
 };
 
@@ -52,11 +52,13 @@ class RigWear {
     const sw = new Float32Array(d.nv * 4); for (let i = 0; i < d.nv * 4; i++) sw[i] = d.jw[i] / 255;
     g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(d.ji), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
-    this.mat = ModelSkin.material(tex, this, { skinned: true, eyes: null }); fig.mats.push(this.mat);
+    if (d.glow) { const gl = new Float32Array(d.nv); for (let i = 0; i < d.nv; i++) gl[i] = d.glow[i] / 255; g.setAttribute('glow', new THREE.BufferAttribute(gl, 1)); }
+    this.mat = ModelSkin.material(tex, this, { skinned: true, eyes: S.eyes && S.eyes.length ? S.eyes : null, glow: !!d.glow }); fig.mats.push(this.mat);
     const m = this.mesh = new THREE.SkinnedMesh(g, this.mat); m.frustumCulled = false; m.isModelWear = true; m.visible = false;
     m.bind(new THREE.Skeleton(this.bones, this.rest.map((r) => r.clone().invert())), new THREE.Matrix4());
     fig.dress.add(m);
     this.curl = [{ c: 0 }, { c: 0 }];
+    this.chains = (S.chains || []).filter((c) => c.bones.length && c.bones.every((n) => this.ix[n] !== undefined)).map((c) => new RigChain(this, c));
     this.restSpec = this.spec(RigWear.restJoints(S), null, 1).map((o) => ({ pos: o.pos.clone(), dir: o.dir.clone(), hint: o.hint.clone(), on: o.on })); this.specOut = null; // (every bone's frame at rest, made as it is made each frame)
   }
   // the game's joints as the skeleton stands at rest (yaw 0: the front +z, the figure's right −x), the build's own
@@ -125,10 +127,42 @@ class RigWear {
     const S = this.d.skel.bones;
     for (let i = 0; i < S.length; i++) { if (done[i]) continue; const pi = S[i].parent; if (pi < 0) { W[i].copy(rest[i]); continue; }
       _rm.copy(rest[pi]).invert().premultiply(W[pi]); W[i].multiplyMatrices(_rm, rest[i]); const f = this.fingerTurn(i); if (f) W[i].multiply(f); }
+    // what hangs (the tail, the skirt): swung by its own momentum, fallen, drawn back toward where the body carries it, out of the legs
+    if (this.chains.length && !this.rigidOnly) { const now = (typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000), dt = this.lastP ? now - this.lastP : 0; this.lastP = now;
+      const caps = this.capsules(J, s); for (const c of this.chains) c.step(W, dt, s, caps); RigChain.ring(this.chains.filter((c) => c.kind === 'skirt'), s); for (const c of this.chains) c.apply(W, s); }
+    this.fitEyes();
     for (let i = 0; i < this.bones.length; i++) this.bones[i].matrixWorld.copy(W[i]);
     this.mesh.visible = true;
     if (this.frames % 30 === 0) this.show(this.mode);
     this.ms += performance.now() - t0; this.frames++;
+  }
+  // the body the hanging parts keep out of (the joints now): each thigh and shin, the hips, the back
+  capsules(J, s) {
+    const C = this._caps || (this._caps = []); C.length = 0; const B = this.d.skel.build, up = _rU;
+    const hipRt = new THREE.Vector3().subVectors(J.hpR, J.hpL).normalize(), hipF = new THREE.Vector3().crossVectors(up, hipRt).normalize();
+    // (each with a side of reference square to it, the same on the body at rest and now: the legs and the back their right, the hips their front)
+    for (const X of 'RL') { const an = J['ft' + X].clone().addScaledVector(up, B.ankleH * s); C.push([J['hp' + X], J['kn' + X], 0.4 * s, hipRt], [J['kn' + X], an, 0.3 * s, hipRt]); }
+    C.push([J.hpR, J.hpL, 0.35 * s, hipF], [J.hip, J.neck, 0.35 * s, J.cRt]); return C; // (radii past the clothes: each point keeps to no nearer than it hung at rest, capsLim, so a lifted knee pushes the skirt out and nothing sinks into the trousers)
+  }
+  // The game's own eyes on the model's face (its painted ones put out in its material): each almond's patch cut from the model's face round
+  // the eye the rig file found, in the head's frame at rest; the eyes' group carried each frame by the head bone's move from rest
+  fitEyes() {
+    const f = this.fig, E = f.eyes, S = this.d.skel; if (!E || !S.eyes || S.eyes.length < 2) return;
+    const H = this.ix.Head, g = E.g;
+    if (!this.eyes) {
+      const d = this.d, at = S.eyes.map((e) => ({ c: new THREE.Vector3(...e.c), r: e.r })), P = [], N = [], ix = [], map = new Map();
+      const head = (i) => d.ji[i * 4] === H && d.jw[i * 4] >= 200, near = (i) => at.some((e) => Math.hypot(d.pos[i * 3] - e.c.x, d.pos[i * 3 + 1] - e.c.y, d.pos[i * 3 + 2] - e.c.z) < 0.06);
+      const put = (i) => { let k = map.get(i); if (k !== undefined) return k; k = P.length / 3; map.set(i, k); P.push(d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2]); N.push(d.nor8[i * 3] / 127, d.nor8[i * 3 + 1] / 127, d.nor8[i * 3 + 2] / 127); return k; };
+      for (let t = 0; t < d.ni; t += 3) { const a = d.idx[t], b = d.idx[t + 1], c = d.idx[t + 2]; if (head(a) && head(b) && head(c) && near(a)) ix.push(put(a), put(b), put(c)); }
+      const face = new THREE.BufferGeometry(); face.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); face.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); face.setIndex(ix);
+      // (the almond's half-width a little over the painted eye's: the patch is 1 / (0.86 / 1.7) of it, the almond's law, js/webgpu/figure.js)
+      this.eyes = E.mm.map((m, q) => { const e = at.find((o) => Math.sign(o.c.x) === Math.sign(m.position.x)) || at[q]; return { m, g0: m.geometry, p0: m.position.clone(), geo: headEyePatch(face, e.c.x, e.c.y, e.r[0] * 1.15 / (0.86 / 1.7), 1, e.c), p: e.c.clone() }; });
+      face.dispose(); g.matrixAutoUpdate = false; g.matrixWorldAutoUpdate = false;
+      this.eyes.forEach((e, q) => { e.m.geometry = e.geo; e.m.position.copy(e.p); e.m.updateMatrix(); if (E.st[q]) E.st[q].position.copy(e.p).add(_ra.set(0, 0, 0.004)); });
+    }
+    // (rest space → the world, as the head bone has moved it)
+    g.matrixWorld.copy(this.rest[H]).invert().premultiply(this.world[H]); g.matrixWorldNeedsUpdate = false;
+    for (const c of g.children) { c.updateMatrix(); c.matrixWorld.multiplyMatrices(g.matrixWorld, c.matrix); }
   }
   // how closed each hand is now, eased (~55 ms, as his own fingers): a gun in it, a fist; empty, his own hand's curl
   curlStep(ent) {
@@ -150,18 +184,86 @@ class RigWear {
   show(mode) {
     const f = this.fig; this.mode = mode; this.mesh.layers.mask = mode === 'ours' ? 0 : 1;
     const keep = new Set(); for (const w of f.weaponParts || []) for (const o of [w.g, w.saya, w.kojiri]) if (o) o.traverse((c) => keep.add(c)); if (f.guns) for (const k in f.guns) f.guns[k].traverse((c) => keep.add(c));
+    if (f.eyes && this.eyes) { f.eyes.g.traverse((c) => keep.add(c)); for (const t of f.eyes.tr) keep.add(t.m); }
     const hide = mode === 'model'; f.group.traverse((o) => { if (!o.isMesh || o === this.mesh || o === f.shadow) return; if (keep.has(o)) { if (o.userData.msLayer !== undefined) o.layers.mask = o.userData.msLayer; return; } if (o.userData.msLayer === undefined) o.userData.msLayer = o.layers.mask; o.layers.mask = hide ? 0 : o.userData.msLayer; });
   }
   gunsIn() {}
   dispose() { this.geo.dispose(); this.mat.dispose(); this.mesh.skeleton.dispose(); }
-  stats() { return { msPerFrame: +(this.ms / Math.max(1, this.frames)).toFixed(2), frames: this.frames, bones: this.bones.length, rig: true }; }
+  stats() { return { msPerFrame: +(this.ms / Math.max(1, this.frames)).toFixed(2), frames: this.frames, bones: this.bones.length, rig: true, chains: this.chains.length, eyes: !!this.eyes, swing: this.chains.map((c) => +c.dev().toFixed(3)) }; }
 }
+
+// A chain that hangs (a tail of hair, a skirt's panel): its joints as points that keep their momentum, fall, are drawn back toward where the
+// body carries them (the chain as its parent holds it at rest), keep their lengths, stay within a reach of that place, and stay out of the
+// body's capsules no nearer than they were at rest; each bone then turned from where the body carries it to where its points went.
+class RigChain {
+  constructor(w, c) {
+    this.w = w; this.kind = c.kind; this.ring = c.ring; this.b = c.bones.map((n) => w.ix[n]); const n = this.b.length + 1;
+    this.p = Array.from({ length: n }, () => new THREE.Vector3()); this.q = Array.from({ length: n }, () => new THREE.Vector3()); this.t = Array.from({ length: n }, () => new THREE.Vector3());
+    const K = RigChain.KIND[c.kind] || RigChain.KIND.hair; Object.assign(this, K); this.ok = false; this.lim = null;
+  }
+  // where the body carries the chain's points now (its bones as their parent holds them, the followers' pass: W)
+  targets(W) { const t = this.t; for (let j = 0; j < this.b.length; j++) { const i = this.b[j], M = W[i]; t[j].setFromMatrixPosition(M); if (j === this.b.length - 1) t[j + 1].set(0, this.w.len[i], 0).applyMatrix4(M); } }
+  step(W, dt, s, caps) {
+    this.targets(W); const p = this.p, q = this.q, t = this.t, n = p.length;
+    if (!this.lim) this.capsLim(s);
+    if (dt <= 0) return; // (the clock held: as they were left, the viewer's hold, a film's frame drawn twice)
+    if (!this.ok || dt > 0.25 || p[0].distanceTo(t[0]) > 1) { for (let j = 0; j < n; j++) { p[j].copy(t[j]); q[j].copy(t[j]); } this.ok = true; return; } // (the first frame, a cut, a long gap: at rest where the body has them)
+    const Fr = caps.map((c) => RigChain.frame(c[0], c[1], c[3]));
+    const steps = Math.max(1, Math.min(4, Math.round(dt / (1 / 120)))), h = dt / steps, g = 9.81 * this.grav * h * h;
+    for (let k = 0; k < steps; k++) {
+      p[0].copy(t[0]); q[0].copy(t[0]);
+      for (let j = 1; j < n; j++) { const a = p[j], v = _ra.subVectors(a, q[j]).multiplyScalar(1 - this.damp); q[j].copy(a); a.add(v); a.y -= g; a.lerp(t[j], 1 - Math.pow(1 - this.pull, h * 60)); }
+      for (let it = 0; it < 2; it++) for (let j = 1; j < n; j++) {
+        const a = p[j], L = this.w.len[this.b[j - 1]] * s, d = _rb.subVectors(a, p[j - 1]), l = d.length() || 1e-6; a.copy(p[j - 1]).addScaledVector(d, L / l);
+        // (within its reach of where the body carries it, and out of the body)
+        const e = _rc.subVectors(a, t[j]), el = e.length(), R = this.reach * s * j / (n - 1); if (el > R) a.copy(t[j]).addScaledVector(e, R / el);
+        for (let c = 0; c < caps.length; c++) { const kk = j * caps.length + c, lim = this.lim[kk]; if (lim > 0.01) RigChain.push(a, caps[c], lim, Fr[c], this.way, kk * 3); }
+      }
+    }
+  }
+  // each point's least distance from each capsule's axis: the capsule's radius, or nearer if it lay nearer at rest (it must not be thrown out)
+  // (measured on the skeleton at rest, standing straight: measured on the first frame drawn, mid-stride, a point the thigh had already
+  // reached kept no distance from it)
+  // and the way out of each: from the axis to the point at rest, in the limb's own frame (its length, its side of reference), so a thigh
+  // lifted to the front lifts what hung in front of it over it (pushed straight out from the axis, the panel went under the thigh)
+  capsLim(s) { const w = this.w, caps = w.capsules(RigWear.restJoints(w.d.skel), 1).map((c) => [c[0].clone(), c[1].clone(), c[2], c[3].clone()]); w._caps = null; const n = this.p.length, R = [w.head0[this.b[0]], ...this.b.map((i) => w.tail0[i])], nc = caps.length; this.lim = new Float32Array(n * nc); this.way = new Float32Array(n * nc * 3);
+    for (let j = 0; j < n; j++) for (let c = 0; c < nc; c++) { const [A, B, Rc, ref] = caps[c], d = RigChain.dist(R[j], A, B), k = j * nc + c; this.lim[k] = Math.min(Rc, d - 0.005) * s;
+      const o = RigChain.off(R[j], A, B).normalize(), F = RigChain.frame(A, B, ref); this.way[k * 3] = o.dot(F[0]); this.way[k * 3 + 1] = o.dot(F[1]); this.way[k * 3 + 2] = o.dot(F[2]); } }
+  static off(a, A, B) { const u = new THREE.Vector3().subVectors(B, A), f = Math.max(0, Math.min(1, new THREE.Vector3().subVectors(a, A).dot(u) / (u.lengthSq() || 1e-9))); return new THREE.Vector3().subVectors(a, A).addScaledVector(u, -f); }
+  static frame(A, B, ref) { const u = new THREE.Vector3().subVectors(B, A).normalize(), r = ref.clone().addScaledVector(u, -ref.dot(u)); if (r.lengthSq() < 1e-8) r.set(0, 1, 0).addScaledVector(u, -u.y); r.normalize(); return [u, r, new THREE.Vector3().crossVectors(u, r)]; }
+  static dist(a, A, B) { const u = _rd.subVectors(B, A), l2 = u.lengthSq() || 1e-9, f = Math.max(0, Math.min(1, ((a.x - A.x) * u.x + (a.y - A.y) * u.y + (a.z - A.z) * u.z) / l2)); return Math.hypot(a.x - A.x - u.x * f, a.y - A.y - u.y * f, a.z - A.z - u.z * f); }
+  // (only while it is inside: moved along its way out until it is R from the axis)
+  static push(a, cap, R, F, way, k) {
+    const A = cap[0], B = cap[1], u = _rd.subVectors(B, A), l2 = u.lengthSq() || 1e-9, f = Math.max(0, Math.min(1, ((a.x - A.x) * u.x + (a.y - A.y) * u.y + (a.z - A.z) * u.z) / l2));
+    const cx = a.x - A.x - u.x * f, cy = a.y - A.y - u.y * f, cz = a.z - A.z - u.z * f, d2 = cx * cx + cy * cy + cz * cz; if (d2 >= R * R) return;
+    const nx = F[0].x * way[k] + F[1].x * way[k + 1] + F[2].x * way[k + 2], ny = F[0].y * way[k] + F[1].y * way[k + 1] + F[2].y * way[k + 2], nz = F[0].z * way[k] + F[1].z * way[k + 1] + F[2].z * way[k + 2];
+    const b = cx * nx + cy * ny + cz * nz, m = -b + Math.sqrt(Math.max(0, b * b - d2 + R * R)); a.x += nx * m; a.y += ny * m; a.z += nz * m;
+  }
+  // a skirt's panels kept together: each point no further from its neighbours round the ring than at rest (a little more), nor much nearer
+  static ring(cs, s) {
+    if (cs.length < 3) return; cs.sort((a, b) => a.ring - b.ring);
+    for (let i = 0; i < cs.length; i++) { const A = cs[i], B = cs[(i + 1) % cs.length]; if (!A.r0) A.r0 = A.t.map((v, j) => v.distanceTo(B.t[j]) / s);
+      for (let j = 1; j < A.p.length; j++) { const a = A.p[j], b = B.p[j], d = a.distanceTo(b), lo = A.r0[j] * s * 0.7, hi = A.r0[j] * s * 1.12; if (d > 1e-6 && (d > hi || d < lo)) { const m = ((d > hi ? hi : lo) - d) / d * 0.5; _ra.subVectors(b, a).multiplyScalar(m); b.add(_ra); a.sub(_ra); } } }
+  }
+  // how far its points are from where the body carries them (m)
+  dev() { let m = 0; for (let j = 0; j < this.p.length; j++) m = Math.max(m, this.p[j].distanceTo(this.t[j])); return m; }
+  // the bones turned to their points: each from where the body carries it, the shortest way to where its points are
+  apply(W, s) {
+    for (let j = 0; j < this.b.length; j++) { const i = this.b[j], M = W[i];
+      if (j > 0) { const pi = this.b[j - 1]; _rm.copy(this.w.rest[pi]).invert().premultiply(W[pi]); M.multiplyMatrices(_rm, this.w.rest[i]); } // (from its parent as it is now)
+      const from = _ra.set(0, 1, 0).transformDirection(M), to = _rb.subVectors(this.p[j + 1], this.p[j]).normalize();
+      _rq.setFromUnitVectors(from, to); _rn.makeRotationFromQuaternion(_rq); _rc.setFromMatrixPosition(M); M.setPosition(0, 0, 0).premultiply(_rn).setPosition(this.p[j]); }
+  }
+}
+// how each kind hangs: gravity's share, the damping of its swing, how hard it is drawn back toward where the body carries it (a 60th of a
+// second's share), its reach from there at its tip (m)
+RigChain.KIND = { hair: { grav: 0.2, damp: 0.08, pull: 0.14, reach: 0.2 }, skirt: { grav: 0.3, damp: 0.1, pull: 0.16, reach: 0.25 } }; // (gravity a share only: the model's rest shape already hangs, the skirt flared; at 1 the panels fell straight and sank into the trousers)
 // a fist's bends (radians): the fingers' three joints, the thumb across the palm and then over the fingers
 RigWear.FIST = { finger: [1.35, 1.6, 1.0], thumb: [0.7, 0.6] };
 
 // ── ?crig=1: Clyde wears the rigged model ──
 const CRig = {
-  on: false, data: null, tex: null, base: 'models/clyde_b', v: 1, told: false,
+  on: false, data: null, tex: null, base: 'models/clyde_b', v: 3, told: false,
   init() {
     const q = /[?&]crig=([01])/.exec(location.search); let v = q && q[1];
     try { if (q) localStorage.setItem('cs3_crig', q[1]); else v = localStorage.getItem('cs3_crig'); } catch (e) { /* storage blocked: the link's own word */ }

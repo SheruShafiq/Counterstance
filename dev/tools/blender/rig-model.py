@@ -10,7 +10,8 @@
 # fit.json (the model's own units and axes, as Blender imports it: z up, -y its front, +x its left): { height: metres from the sole to `top`,
 #   sole, top (z), shoulder: [x, y, z], elbow, wrist, neck: [y, z] (the base of the neck, front to back and height), head: [y, z] (the skull's
 #   middle), hip: [x, y, z] (a hip joint), knee, ankle, toe: [y, z] (the ball of the foot), chains: { name: { from: bone, pts: [[x, y, z], ...] } } }
-# writes <out>.rig (the mesh, its skin) and <out>.rig.json (the skeleton, the joints at rest, the build the game's rig takes from them),
+# fit.skirt (optional): { top, bottom (z: the belt, the lowest hem), n (chains round it, 8), thin (m: a shell thinner is cloth) }
+# writes <out>.rig (the mesh, its skin, how much each vertex may glow) and <out>.rig.json (the skeleton, the joints at rest, the build the game's rig takes from them),
 # <out>.jpg (the base colour). The game's space: metres, y up, +z the front, x the figure's left, the sole at y = 0.
 import bpy, bmesh, sys, json, struct, math
 from mathutils import Vector, Matrix
@@ -127,11 +128,112 @@ if empty:
 bpy.context.view_layer.objects.active = ob
 bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
 
+# ── the picture, read: the base colour's brightness where each corner of the surface takes it ──
+import numpy as np
+from mathutils import kdtree
+from mathutils.bvhtree import BVHTree
+img = None
+for m in ob.data.materials:
+    for n in (m.node_tree.nodes if m and m.node_tree else []):
+        if n.type == 'BSDF_PRINCIPLED' and n.inputs['Base Color'].links: img = n.inputs['Base Color'].links[0].from_node.image
+TW, TH = img.size; PX = np.empty(TW * TH * 4, dtype=np.float32); img.pixels.foreach_get(PX); PX = PX.reshape(TH, TW, 4)
+LUM = PX[:, :, 0] * 0.3 + PX[:, :, 1] * 0.6 + PX[:, :, 2] * 0.1  # (rows from the bottom, as Blender keeps them: v up)
+def lum_uv(u, v): return float(LUM[min(TH - 1, max(0, int(v * TH))), min(TW - 1, max(0, int(u * TW)))])
+uvl = me.uv_layers.active.data; nV = len(me.vertices); vl = np.zeros(nV); vc = np.zeros(nV)
+for p in me.polygons:
+    for li in p.loop_indices: vi = me.loops[li].vertex_index; vl[vi] += lum_uv(*uvl[li].uv); vc[vi] += 1
+vl /= np.maximum(vc, 1)
+KD = kdtree.KDTree(nV)
+for v in me.vertices: KD.insert(v.co, v.index)
+KD.balance()
+# the glowing lines: bright where the surface round it is dark (a line drawn on black cloth); the sash and the wraps, white over their whole
+# breadth, stay as they are painted
+GLOW = np.zeros(nV)
+for v in me.vertices:
+    near = [i for _, i, _ in KD.find_range(v.co, 0.04)]; fr = float(np.mean(vl[near] > 0.6)) if near else 0
+    GLOW[v.index] = 1 - min(1, max(0, (fr - 0.2) / 0.25))
+print('glow: vertices that may glow', int((GLOW > 0.5).sum()), 'of', nV)
+
+# ── the eyes: what is bright on the front of the head, near the middle of the face, each side its own ──
+EYES = []
+hc = HEAD
+def top_bone(v):
+    ws = [(g.group, g.weight) for g in v.groups if g.weight > 1e-4]
+    return ob.vertex_groups[max(ws, key=lambda e: e[1])[0]].name if ws else ''
+headV = set(v.index for v in me.vertices if top_bone(v) == 'Head')
+pts = []
+for p in me.polygons:
+    vs = list(p.vertices)
+    if not all(i in headV for i in vs) or p.normal.y > -0.35: continue
+    lo = list(p.loop_indices); A_, B_, C_ = [me.vertices[i].co for i in vs[:3]]; ua, ub, uc = [uvl[li].uv for li in lo[:3]]
+    for a in range(7):
+        for b in range(7 - a):
+            wa, wb = a / 6, b / 6; wc = 1 - wa - wb; c = A_ * wa + B_ * wb + C_ * wc
+            if abs(c.x) > 0.075 or abs(c.z - hc.z) > 0.07 or c.y > hc.y - 0.02: continue
+            if lum_uv(ua[0] * wa + ub[0] * wb + uc[0] * wc, ua[1] * wa + ub[1] * wb + uc[1] * wc) > 0.6: pts.append(c)
+# (on each side what is bright in a window at the eyes' height (the fit's `eyes`: [half-width out, height under the skull's middle, half
+# its height]), inside the white locks that frame his face; grouped into blobs these touched the eyes)
+EW = FIT.get('eyes', [0.05, 0.015, 0.022])
+for sd in (1, -1):
+    q = [c for c in pts if 0.006 < c.x * sd < EW[0] and abs(c.z - (hc.z - EW[1])) < EW[2]]
+    if len(q) < 8: print('eyes: none found on side', sd); continue
+    m = sum(q, Vector()) / len(q); xs = sorted(abs(c.x - m.x) for c in q); zs = sorted(abs(c.z - m.z) for c in q)
+    EYES.append({'c': [round(x, 4) for x in (m.x, m.z, -m.y)], 'r': [round(xs[int(len(q) * 0.9)], 4), round(zs[int(len(q) * 0.9)], 4)]})
+print('eyes', EYES)
+
+# ── the cloth that hangs (a skirt's panels, its drapes): what is a thin shell between the belt and the hem (a ray in from it meets its own
+# back within a few cm, or nothing: open cloth), told from the trousers (a tube with a leg in it). On a ring of chains from the belt, the
+# way a game's skirt is rigged, weighted onto that cloth alone, so the trousers keep to the legs ──
+CL = np.zeros(nV); SK = FIT.get('skirt'); RINGS = []
+if SK:
+    top = (SK['top'] - FIT['sole']) * k; bot = (SK['bottom'] - FIT['sole']) * k; NC = SK.get('n', 8)
+    bvh = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
+    for v in me.vertices:
+        if not (bot - 0.05 < v.co.z < top): continue
+        hit = bvh.ray_cast(v.co - v.normal * 0.002, -v.normal, 0.5)
+        CL[v.index] = 1.0 if hit[0] is None or hit[3] < SK.get('thin', 0.035) else 0.0
+    # (smoothed through space: a vote of the neighbours within 2.5 cm, so no speckle)
+    sm = np.array([float(np.mean(CL[[i for _, i, _ in KD.find_range(v.co, 0.025)]])) for v in me.vertices]); CL = (sm > 0.5).astype(float) * np.clip((sm - 0.5) * 4, 0, 1)  # (cloth is the chains' wholly: a share left on the legs carried the panels up into a lifted thigh)
+    # and faded in from the belt: what is just under it is held by the hips
+    for v in me.vertices: CL[v.index] *= min(1, max(0, (top - v.co.z) / 0.1))
+    print('cloth: vertices', int((CL > 0.5).sum()))
+    # the ring: a chain every 360/NC degrees (0 the front), from the belt to the hem where the cloth hangs, a little inside it
+    cv = [v for v in me.vertices if CL[v.index] > 0.3]
+    for i in range(NC):
+        th_ = 2 * math.pi * i / NC; dx, dy = math.sin(th_), -math.cos(th_)  # (0: the front, Blender's -y; then the figure's left, +x)
+        q = [v.co for v in cv if math.cos(math.atan2(v.co.x, -v.co.y) - th_) > math.cos(math.pi / NC)]
+        if len(q) < 10: continue
+        zlo = min(c.z for c in q); seg = []
+        for f in (0, 1 / 3, 2 / 3, 1):
+            z = top + (zlo - top) * f; band = [c for c in q if abs(c.z - z) < 0.04] or q; r = sum(math.hypot(c.x, c.y) for c in band) / len(band) - 0.012
+            seg.append(Vector((dx * r, dy * r, z)))
+        RINGS.append((i, seg))
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); E = arm.edit_bones
+    for i, seg in RINGS:
+        par = E['Hips']
+        for j in range(3): b = E.new('Skirt%d_%d' % (i, j + 1)); b.head = seg[j]; b.tail = seg[j + 1]; b.parent = par; b.use_connect = j > 0; b.align_roll(Vector((0, -1, 0))); par = b
+    bpy.ops.object.mode_set(mode='OBJECT'); bpy.context.view_layer.objects.active = ob
+    # weights: by angle the two nearest chains, by height the two nearest bones of each; the heat's weights under them by what is left
+    ring = dict(RINGS)
+    for v in cv:
+        w = CL[v.index]; a = math.atan2(v.co.x, -v.co.y) % (2 * math.pi); u = a / (2 * math.pi) * NC; i0 = int(u) % NC; i1 = (i0 + 1) % NC; fa = u - int(u); ws = {}
+        for ci, cw in ((i0, 1 - fa), (i1, fa)):
+            if ci not in ring: continue
+            seg = ring[ci]; t = min(2.999, max(0, (seg[0].z - v.co.z) / max(1e-4, seg[0].z - seg[3].z) * 3)); j0 = int(t); tf = t - j0
+            for j, bw in ((j0, 1 - tf), (min(2, j0 + 1), tf)): nm = 'Skirt%d_%d' % (ci, j + 1); ws[nm] = ws.get(nm, 0) + cw * bw
+        tot = sum(ws.values())
+        if tot <= 0: continue
+        for g in v.groups: g.weight *= (1 - w)
+        for nm, x in ws.items():
+            vg = ob.vertex_groups.get(nm) or ob.vertex_groups.new(name=nm); vg.add([v.index], w * x / tot, 'ADD')
+    print('skirt: chains', len(RINGS))
+    bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+
 # ── written: the game's space (x, z, -y) ──
 C = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); Ci = C.inverted()
 g3 = lambda v: [v.x, v.z, -v.y]
 bones = list(arm.bones); bi = {b.name: i for i, b in enumerate(bones)}; gi = {g.index: bi.get(g.name, -1) for g in ob.vertex_groups}
-uvl = me.uv_layers.active.data; key = {}; P = []; Nn = []; U = []; J4 = []; W4 = []; I = []
+uvl = me.uv_layers.active.data; key = {}; P = []; Nn = []; U = []; J4 = []; W4 = []; I = []; GL = []
 for p in me.polygons:
     for li in p.loop_indices:
         l = me.loops[li]; uv = uvl[li].uv; kk = (l.vertex_index, round(uv[0], 5), round(uv[1], 5)); j = key.get(kk)
@@ -140,16 +242,17 @@ for p in me.polygons:
             ws = sorted(((gi[g], w) for g, w in wts(v) if gi.get(g, -1) >= 0), key=lambda e: -e[1])[:4]; t = sum(w for _, w in ws) or 1
             q = [round(w / t * 255) for _, w in ws]
             if q: q[0] += 255 - sum(q)
-            J4.append([b for b, _ in ws] + [0] * (4 - len(ws))); W4.append(q + [0] * (4 - len(q)))
+            J4.append([b for b, _ in ws] + [0] * (4 - len(ws))); W4.append(q + [0] * (4 - len(q))); GL.append(round(GLOW[l.vertex_index] * 255))
         I.append(j)
 out = A['out']
 with open(out + '.rig', 'wb') as f:
-    nv = len(P); f.write(b'CSR1'); f.write(struct.pack('<III', nv, len(I), len(bones)))
+    nv = len(P); f.write(b'CSR2'); f.write(struct.pack('<III', nv, len(I), len(bones)))
     for a in P: f.write(struct.pack('<3f', *a))
     nb = b''.join(struct.pack('<3b', *[max(-127, min(127, round(c * 127))) for c in n]) for n in Nn); f.write(nb + b'\0' * ((4 - len(nb) % 4) % 4))
     for a in U: f.write(struct.pack('<2f', *a))
     for a in J4: f.write(struct.pack('<4B', *a))
     for a in W4: f.write(struct.pack('<4B', *a))
+    f.write(bytes(GL) + b'\0' * ((4 - nv % 4) % 4))  # (CSR2: how much each vertex may glow)
     f.write(struct.pack('<%dI' % len(I), *I))
 def gm(M): N = C @ M @ Ci; return [N[r][c] for c in range(4) for r in range(4)]  # (column-major, as three's Matrix4.fromArray)
 skel = {'scale': k, 'bones': [{'name': b.name, 'parent': bi[b.parent.name] if b.parent else -1, 'head': g3(b.head_local), 'tail': g3(b.tail_local), 'rest': gm(b.matrix_local)} for b in bones]}
@@ -158,6 +261,8 @@ J = {'hip': G3(HIP), 'neck': G3(NECK), 'head': G3(HEAD)}
 for sd, S in ((1, 'L'), (-1, 'R')):
     J['sh' + S] = G3(mir(sh, sd)); J['el' + S] = G3(mir(el, sd)); J['ha' + S] = G3(mir(wr, sd)); J['hp' + S] = G3(mir(hp, sd)); J['kn' + S] = G3(mir(kn, sd)); J['an' + S] = G3(mir(an, sd))
 skel['joints'] = J
+skel['eyes'] = EYES
+skel['chains'] = [{'name': 'Tail', 'bones': [b.name for b in bones if b.name.startswith('Tail')], 'kind': 'hair'}] + [{'name': 'Skirt%d' % i, 'bones': ['Skirt%d_%d' % (i, j) for j in (1, 2, 3)], 'kind': 'skirt', 'ring': i} for i, _ in RINGS]
 # the build the game's rig takes (js/rig.js BUILD): its lengths, so its joints land where the skeleton's are
 ua = (el - sh).length; fa = (wr - el).length; th = (kn - hp).length; shn = (an - kn).length; anH = an.z
 gN = Vector((0, HIP.y, sh.z + 0.05))  # (the game's neck point: its shoulders hang 5 cm under it, js/rig.js)
@@ -165,10 +270,6 @@ skel['build'] = {'hipH': round(HIP.z, 4), 'torso': round((gN - HIP).length, 4), 
 json.dump(skel, open(out + '.rig.json', 'w'), indent=1)
 print('wrote', out + '.rig', len(P), 'vertices', len(I) // 3, 'triangles', len(bones), 'bones', skel['build'])
 # the base colour
-img = None
-for m in ob.data.materials:
-    for n in (m.node_tree.nodes if m and m.node_tree else []):
-        if n.type == 'BSDF_PRINCIPLED' and n.inputs['Base Color'].links: img = n.inputs['Base Color'].links[0].from_node.image
 if img:
     ts = int(A.get('texsize', 2048)); im = img.copy(); im.scale(ts, ts); im.filepath_raw = out + '.jpg'; im.file_format = 'JPEG'; bpy.context.scene.render.image_settings.quality = 88; im.save()
     print('texture', out + '.jpg')
@@ -190,6 +291,8 @@ if 'test' in A:
         cc = pal.get(ob.vertex_groups[best[0]].name, (1, 0, 1)) if best else (1, 0, 1); col.data[v.index].color = (*cc, 1)
     me.color_attributes.active_color = col; sd_.color_type = 'VERTEX'
     shot('w_front', 0); shot('w_back', 180); shot('w_side', 90)
+    for v in me.vertices: col.data[v.index].color = (CL[v.index], GLOW[v.index] * 0.6 * (vl[v.index] > 0.6), 0.25, 1)
+    shot('c_front', 0); shot('c_back', 180); shot('c_side', 90)
     sd_.color_type = 'SINGLE'; sd_.single_color = (0.75, 0.75, 0.75)
     pb = rig.pose.bones
     # (test poses as turns about the world's axes at each bone's head, parents first: how the game drives them, by where they point)

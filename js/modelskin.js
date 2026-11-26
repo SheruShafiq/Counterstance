@@ -314,7 +314,7 @@ const ModelSkin = {
     let a = T.texture(tex, T.uv()).rgb;
     // (its painted eyes put out: the game's own are drawn there instead, ModelWear.fitEyes; what is bright within a small ellipsoid round
     // each, at the bind, taken to the face's own dark)
-    if (EYES) { const p = T.positionGeometry; let k = T.float(0); for (const c of EYES) k = T.max(k, T.float(1).sub(T.smoothstep(0.75, 1, T.length(p.sub(T.vec3(...c)).div(T.vec3(0.032, 0.022, 0.03))))));
+    if (EYES) { const p = T.positionGeometry; let k = T.float(0); for (const e of EYES) { const c = e.c || e, R = e.r ? [e.r[0] * 1.6 + 0.004, e.r[1] * 1.8 + 0.004, 0.03] : [0.032, 0.022, 0.03]; k = T.max(k, T.float(1).sub(T.smoothstep(0.75, 1, T.length(p.sub(T.vec3(...c)).div(T.vec3(...R)))))); }
       a = T.mix(a, T.vec3(0.03, 0.031, 0.036), k.mul(T.smoothstep(0.055, 0.2, T.dot(a, T.vec3(0.3, 0.6, 0.1))))); }
     const n = T.normalWorld, V = T.cameraPosition.sub(T.positionWorld).normalize(), edge = T.float(1).sub(T.dot(n, V).abs().clamp(0, 1));
     const band = T.smoothstep(0.64, 0.9, edge).mul(T.float(1).sub(T.smoothstep(0.55, 0.95, n.y).mul(0.6))), hit = r('uHit', 'float');
@@ -323,7 +323,10 @@ const ModelSkin = {
     // moon, the old law's numbers: the figures are drawn by that law where a place has no light of its own)
     const moon = T.dot(n, r('uMoonDir', 'vec3')).mul(0.75).add(0.35).clamp(0, 1);
     const aE = o.skinned ? a.mul(0.55) : a; // (a rigged model's whites under the bloom's threshold: its sash and wraps are paper white; its lines to glow by a mask of their own)
+    // (its lines: bright where the rig file found the surface round them dark, the white of the figures' own lines, under the world's light)
+    const line = o.glow ? T.smoothstep(0.55, 0.85, T.dot(T.texture(tex, T.uv()).rgb, T.vec3(0.3, 0.6, 0.1))).mul(T.attribute('glow', 'float')) : null;
     m.emissiveNode = aE.mul(moon.mul(1.3).add(0.3)).add(r('uRim', 'color').mul(r('uRimI', 'float')).mul(band).mul(moon.mul(moon).add(0.3)).mul(0.5)).mul(lit).add(T.vec3(1).mul(hit.mul(band.mul(0.85).add(0.15)))).mul(white);
+    if (line) m.emissiveNode = m.emissiveNode.add(T.vec3(1).mul(line).mul(1.6).mul(lit).mul(white));
     m.opacityNode = r('uAlpha', 'float');
     m.outputNode = T.select(r('uFlat', 'float').greaterThan(0.5), T.vec4(r('uFlatColor', 'color'), 1), T.output);
     m.uniforms = U; m._rimK = 1; m.isFigure = true; m.isModelWear = true; return m; // (_rimK: the rim's share setRim multiplies by, as makeShadow's own)
