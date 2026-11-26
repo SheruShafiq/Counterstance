@@ -24,6 +24,8 @@
   const row = (side, z0, lots, words) => ({ k: 'row', side, face: F, z0, dir: -1, steps: STEPS, storey: 3.4, lots, lit: 0.2, words });
   // street lamps every 25 m, from one side then the other, none at a frame
   const lamps = []; for (let s = 12.5, i = 0; s < 470; s += 25, i++) { const z = A - s, side = i % 2 ? 1 : -1, escape = side < 0 && [[184, 208], [-70, -48]].some(([a, b]) => z > a - 3 && z < b + 3); lamps.push([z, escape ? 1 : side]); } // (never on a fire escape's foot)
+  // strings of bulbs across the street every 25 m, between the lamps, never at a gate or over a fire escape
+  const strings = []; for (let s = 25; s < 460; s += 25) { const z = A - s; if (![252.5, 125, 0, -125, -219.5].some((g) => Math.abs(z - g) < 5) && ![[184, 208], [-70, -48]].some(([a, b]) => z > a - 3 && z < b + 3)) strings.push([z, 7 + (s / 25 % 2) * 1.2]); }
   const frame = (z, o = {}) => ({ k: 'frame', z, half: HALF, crown: CROWN, face: F, roof: ROOF, t: 3, gauge: '70.1 kPa', rib: false, ...o });
   PLANS.approach = {
     id: 'approach', own: true,
@@ -39,6 +41,7 @@
       row(-1, B, lotsBW, [[1, 'RAMEN'], [4, 'CLINIC'], [7, 'KARAOKE']]), row(1, B, lotsBE, [[0, 'HOTEL'], [3, 'ARCADE'], [6, 'CASH'], [8, 'BAR']]),
       // the light: lamps every 25 m, warm, pooled, dark between; a few signs left on, pink and cyan (sheet 4: 44, 94, 156, 205 m; two in
       // the second half)
+      { k: 'festoons', face: F, list: strings },
       { k: 'lamps', list: lamps, x: 6.2, y: 5.5, colour: '#ffc47a', r: 4.5, reach: 7 },
       { k: 'blades', face: F, list: [[A - 47, -1, 'KARAOKE', '#ff4fa3', 5.6], [A - 96, 1, 'TEA', '#3fe0ff', 5.2], [A - 159, 1, 'IMPLANTS', '#ff4fa3', 6], [A - 208, -1, 'NOODLES', '#3fe0ff', 5.4], [B - 86, 1, 'HOTEL', '#ff4fa3', 6.4], [B - 162, -1, 'BAR', '#3fe0ff', 5.4]] },
       // the Lower Ring's plaza: the club's front across its far end, its door the depot's personnel lock,

@@ -9,6 +9,15 @@
 
 const PLANS = {};
 
+// what a row's buildings were painted (a tint on the palette's surface: punched and panel fronts on cream, ribbons on stone): a town put
+// up over decades, each owner's own colour, the sun-faded colours of a frontier town and not a city's grey; trim for the cornices and piers
+const FACADES = {
+  punched: ['#ffffff', '#f2dcc2', '#e7a989', '#cfd4d2', '#dcc396', '#bf9d8c', '#a9a69c', '#e9c9a7'],
+  ribbon: ['#ffffff', '#ece4da', '#cdbcab', '#a7afb6'],
+  panel: ['#dfe6e8', '#f0cf96', '#e39a78', '#b9cbbd', '#c8d3e0', '#efe6d4'],
+  trim: ['#f4efe4', '#8d8778', '#6b5a4e', '#c9b896', '#55606a'],
+};
+
 const Plan = {
   build(plan, TA, G, L) {
     this.TA = TA; this.L = L; this.sides = { n: [], s: [], e: [], w: [] }; this.named = {};
@@ -284,27 +293,32 @@ Object.assign(Plan, {
 
   // row { side: -1 west | 1 east, face: the street front's |x|, z0: where s = 0 is, dir: which way s runs, steps: [[|x|, h]] the
   // buildings' section back from the street (sheet 4b), storey, lots: [[s0, s1, what]], lit: the share of windows with a lamp on, words:
-  // [[lot, name]] painted on shutters }: a row of ordinary buildings along a street, each lot its own building: its masses solid (their
+  // [[lot, name]] painted on shutters, civic: a square's older fronts, mostly masonry }: a row of ordinary buildings along a street, each lot its own building: its masses solid (their
   // tops the roofs you run), at the street a shop's shutter (down at night) and its fascia, above a band of windows a storey. A lot's
   // `what` (axis: 'x', a row along x instead): 'blank' a front without windows (a wall to run), 'escape' a fire escape up it to the roof, 'balconies', 'awning'
   *row(p, TA) {
-    const s = p.side, f = p.face, H = p.storey || 3.4, mats = p.mats || ['stone', 'cream', 'dark', 'metal'], words = new Map(p.words || []), X = p.axis === 'x';
+    const s = p.side, f = p.face, H = p.storey || 3.4, words = new Map(p.words || []), X = p.axis === 'x';
     // (a row along x: the same row with x and z swapped; `a` across the street, `b` along it)
     const box = (a, y, b, wa, h, wb, mat, solid, o) => (X ? TA.box(b, y, a, wb, h, wa, mat, solid, o) : TA.box(a, y, b, wa, h, wb, mat, solid, o));
-    const att = (n, a, y, b, wa, h, wb, mat) => (X ? TA.attached(n, b, y, a, wb, h, wa, mat) : TA.attached(n, a, y, b, wa, h, wb, mat));
+    const att = (n, a, y, b, wa, h, wb, mat, tint) => box(a, y, b, wa, h, wb, mat, false, tint ? { supports: [n], hp: 1, tint } : { supports: [n], hp: 1 });
+    const cyl = (a, y, b, r, h, mat, o) => TA.cyl(X ? b : a, y, X ? a : b, r, h, mat, true, o);
     const deck = (a, y, b, wa, wb, mat, sup) => (X ? TA.deck(b, y, a, wb, wa, mat, sup) : TA.deck(a, y, b, wa, wb, mat, sup));
-    const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const seed = f * 13.37 + p.z0 * 0.071 + (X ? 51.3 : 0), rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7 + seed) * 43758.5453; return v - Math.floor(v); };
     for (let li = 0; li < p.lots.length; li++) {
-      const [s0, s1, what = ''] = p.lots[li], z = p.z0 + p.dir * (s0 + s1) / 2, l = s1 - s0, mat = mats[li % mats.length], fx = s * f;
+      const [s0, s1, what = ''] = p.lots[li], z = p.z0 + p.dir * (s0 + s1) / 2, l = s1 - s0, fx = s * f;
+      // each lot its own building: how it was built (a masonry front with windows punched in it, a ribbon of glass a storey, or the colony's
+      // prefab panels) and what colour it was painted (FACADES), so a row reads as buildings put up one at a time and not as one wall
+      const r0 = rnd(li, 11), kind = what === 'blank' ? 'blank' : r0 < (p.civic ? 0.7 : 0.42) ? 'punched' : r0 < (p.civic ? 0.95 : 0.72) ? 'ribbon' : 'panel';
+      const mat = kind === 'ribbon' ? 'stone' : 'cream', pal = FACADES[kind] || FACADES.punched, tint = pal[Math.floor(rnd(li, 12) * pal.length)], trim = FACADES.trim[Math.floor(rnd(li, 13) * FACADES.trim.length)];
       let x0 = f; const masses = [];
-      for (const [x1, h] of p.steps) { masses.push(box(s * (x0 + x1) / 2, h / 2, z, x1 - x0, h, l, mat, true, { hp: 99 })); x0 = x1; }
+      for (const [x1, h] of p.steps) { masses.push(box(s * (x0 + x1) / 2, h / 2, z, x1 - x0, h, l, mat, true, { hp: 99, tint })); x0 = x1; }
       const m = masses[0], top = p.steps[0][1], storeys = Math.round(top / H);
       // the street floor: a shutter down, its slats, the fascia over it
       // (a share of them open late, p.open: the shutter half up on a lit shop, a strip over its door, and every other one its light out on the
       // pavement, the street's light from its own fronts and not only its lamps; the rest shut, their slats)
       const open = rnd(li, 5) < (p.open ?? 0.3);
       if (open) {
-        box(fx - s * 0.07, 2.7, z, 0.1, 0.8, l - 1.4, 'metal', false, { supports: [m] }); att(m, fx - s * 0.02, 1.55, z, 0.04, 1.5, l - 1.6, 'dim'); att(m, fx - s * 0.02, 0.4, z, 0.04, 0.8, l - 1.6, 'dark'); for (let c = -1; c <= 1; c += 2) att(m, fx - s * 0.08, 1.4, z + c * (l - 1.6) * 0.18, 0.06, 1.9, 0.12, 'dark'); att(m, fx - s * 0.1, 0.5, z + (rnd(li, 6) - 0.5) * (l - 4), 0.1, 1, Math.min(3, l * 0.3), 'dark'); for (const q of [-0.3, 0.3]) for (let k = 0; k < 3; k++) att(m, fx - s * 0.06, 1.1 + k * 0.45, z + (l - 1.6) * q, 0.05, 0.05, (l - 1.6) * 0.22, 'dark'); // (its mullions, a counter, shelves against the light)
+        box(fx - s * 0.07, 2.7, z, 0.1, 0.8, l - 1.4, 'metal', false, { supports: [m] }); att(m, fx - s * 0.02, 1.55, z, 0.04, 1.5, l - 1.6, 'dim', '#a08068'); att(m, fx - s * 0.02, 0.4, z, 0.04, 0.8, l - 1.6, 'dark'); for (let c = -1; c <= 1; c += 2) att(m, fx - s * 0.08, 1.4, z + c * (l - 1.6) * 0.18, 0.06, 1.9, 0.12, 'dark'); att(m, fx - s * 0.1, 0.5, z + (rnd(li, 6) - 0.5) * (l - 4), 0.1, 1, Math.min(3, l * 0.3), 'dark'); for (const q of [-0.3, 0.3]) for (let k = 0; k < 3; k++) att(m, fx - s * 0.06, 1.1 + k * 0.45, z + (l - 1.6) * q, 0.05, 0.05, (l - 1.6) * 0.22, 'dark'); // (its mullions, a counter, shelves against the light)
         att(m, fx - s * 0.16, 2.25, z, 0.05, 0.06, l - 2, 'amber'); if ((this.openN = (this.openN || 0) + 1) % 2) TA.glowAt(X ? z : fx - s * 1.2, 2.2, X ? fx - s * 1.2 : z, 4.5, '#ffc98a', m);
       } else {
         box(fx - s * 0.07, 1.55, z, 0.1, 3.1, l - 1.4, 'metal', false, { supports: [m] });
@@ -312,17 +326,20 @@ Object.assign(Plan, {
       }
       att(m, fx - s * 0.15, H - 0.05, z, 0.3, 0.45, l, 'dark');
       if (words.has(li)) this.words({ list: [[words.get(li), fx - s * 0.14, 2.35, z, Math.min(l - 2, 3.2), 0.42, p.paint || '#8c7a62', X ? (s > 0 ? Math.PI : 0) : -s * Math.PI / 2]].map((w) => (X ? [w[0], w[3], w[2], w[1], ...w.slice(4)] : w)) }, TA);
-      // above: a band of windows a storey (a wall to run has none: panels, each its own edges)
-      if (what === 'blank') for (let zz = -l / 2 + 1.25; zz < l / 2; zz += 2.5) att(m, fx - s * 0.06, (top + H) / 2, z + zz, 0.1, top - H - 0.3, 2.44, 'dark');
-      else for (let k = 1; k < storeys; k++) {
-        const y = k * H + H * 0.52, cells = Math.max(1, Math.round((l - 1.2) / 2.2));
-        att(m, fx - s * 0.03, y, z, 0.05, H * 0.5, l - 1.2, 'glass');
-        for (let c = 0; c <= cells; c++) att(m, fx - s * 0.08, y, z - (l - 1.2) / 2 + c * (l - 1.2) / cells, 0.08, H * 0.52, 0.12, 'dark');
-        att(m, fx - s * 0.1, k * H + 0.35, z, 0.16, 0.14, l - 0.8, 'cream');
-        for (let c = 0; c < cells; c++) if (rnd(li * 7 + k, c) < (p.lit || 0.1)) att(m, fx - s * 0.06, y - 0.1, z - (l - 1.2) / 2 + (c + 0.5) * (l - 1.2) / cells, 0.03, 0.7, Math.min(0.75, (l - 1.2) / cells - 0.3), 'dim'); // (a lamp on in a room: no light of its own)
-      }
+      // above: the front, a storey at a time (a wall to run has no windows: panels, each its own edges)
+      if (what === 'blank') for (let zz = -l / 2 + 1.25; zz < l / 2; zz += 2.5) att(m, fx - s * 0.06, (top + H) / 2, z + zz, 0.1, top - H - 0.3, 2.44, 'dark', tint);
+      else this.front(m, kind, { fx, z, l, top, storeys, H, s, lit: p.lit || 0.1, tint, trim, rnd: (a, b) => rnd(li * 7 + a, b) }, att);
+      // its corners stand proud a little (piers to the cornice), the cornice over all, the roof's edge on it
+      for (const c of [-1, 1]) att(m, fx - s * 0.12, (top + H) / 2, z + c * (l / 2 - 0.3), 0.26, top - H, 0.6, mat, kind === 'panel' ? trim : tint);
+      att(m, fx - s * 0.28, top - 0.3, z, 0.56, 0.6, l + 0.2, kind === 'panel' ? 'metal' : 'cream', trim);
       att(m, fx - s * 0.12, top + 0.1, z, 0.25, 0.2, l, 'metal'); // (the roof's edge)
-      if (rnd(li, 9) > 0.55) { const a = s * (f + 3), b = z + (rnd(li, 3) - 0.5) * (l - 4); TA.cyl(X ? b : a, top + 0.6, X ? a : b, 0.5, 1.2, 'metal', true, { supports: [m], hp: 4 }); } // (a vent on the roof)
+      // on the roof, back from its front (the run along it kept clear): the building's plant against the sky, a water tank on its stand, a
+      // heat exchanger's box, a mast with a red light on it, a vent
+      const back = s * (p.steps[0][0] - 1.4), along = (k) => z + (rnd(li, k) - 0.5) * Math.max(0, l - 5), mast = rnd(li, 14);
+      if (rnd(li, 9) > 0.55) cyl(back, top + 0.6, along(3), 0.5, 1.2, 'metal', { supports: [m], hp: 4 });
+      if (rnd(li, 15) < 0.4 && l > 9) { const b = along(16); box(back, top + 0.4, b, 2, 0.8, 2, 'metal', true, { supports: [m], hp: 6, tint: '#5a5550' }); cyl(back, top + 1.9, b, 1, 2.2, 'metal', { supports: [m], hp: 6, tint: trim }); }
+      if (rnd(li, 17) < 0.5) { const b = along(18), u = box(back, top + 0.7, b, 1.4, 1.4, 2.4, 'metal', true, { supports: [m], hp: 4, tint: '#b8b4aa' }); att(u, back, top + 1.42, b, 1.1, 0.04, 1.1, 'dark'); }
+      if (mast < 0.3) { const b = along(19), h = 4 + mast * 12, pole = box(back, top + h / 2, b, 0.1, h, 0.1, 'metal', false, { supports: [m], hp: 2 }); for (let y = top + 1.5; y < top + h - 0.5; y += 1.4) att(pole, back, y, b, 0.04, 0.04, 1.2 - (y - top) / h * 0.7, 'metal'); att(pole, back, top + h + 0.08, b, 0.14, 0.16, 0.14, 'red'); }
       if (what === 'escape' && !X) this.escape(m, fx - s * 0.75, z, l, storeys, H, s, TA);
       if (what === 'awning') { const a = deck(fx - s * 1.6, 3.6, z, 3.2, Math.min(8, l - 2), 'copper', [m]); att(a[0], fx - s * 3.15, 3.5, z, 0.1, 0.25, Math.min(8, l - 2), 'dark'); } // (a noodle bar's awning out over the pavement: the hook bites it)
       if (what === 'balconies') for (let k = 2; k < storeys; k++) { const zz = z + (k % 2 ? -1 : 1) * l / 4, b = deck(fx - s * 0.6, k * H, zz, 1.2, 2.6, 'metal', [m]); if (X) TA.rail(zz, k * H, fx - s * 1.2, 2.6, 'x', b[0]); else TA.rail(fx - s * 1.2, k * H, zz, 2.6, 'z', b[0]); }
@@ -331,6 +348,56 @@ Object.assign(Plan, {
   },
   // a fire escape up a front at x round z (the lot's length l): stairs a storey at a time, back and forth, a landing at each turn, the last
   // flight up onto the roof
+  // a building's front above its shop, a storey at a time, as it was built: 'punched' a masonry wall with windows in it (each its sill
+  // and head, a sill-course a floor, here and there an air conditioner under one), 'ribbon' a band of glass a storey, mullions floor to
+  // roof, 'panel' the colony's prefab: painted panels, their seams, small framed windows, a service duct down one side. The glass dark,
+  // the night outside in it; a lit window a room with its lamp on (no light of its own), warm mostly, a few cool, a TV's blue, a blind
+  // half down in some. (att: the row's own attach, its axis already turned)
+  front(m, kind, o, att) {
+    const { fx, z, l, top, storeys, H, s, lit, trim, rnd } = o, w = l - 1.4, GLASS = '#3b4752';
+    const lamp = (y, b, ww, wh, k, c, d = 0.05) => { // (in panes each under 0.8 m: a bigger emitter is a lit strip, and lights the street)
+      const r = rnd(k, c + 40), col = r < 0.6 ? '#ffffff' : r < 0.78 ? '#ffd9b0' : r < 0.9 ? '#c9d6ff' : '#8fa8ff', nx = Math.ceil(ww / 0.78), ny = Math.ceil(wh / 0.78), blind = rnd(k, c + 50) < 0.35;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) att(m, fx - s * d, y - wh / 2 + (j + 0.5) * wh / ny, b - ww / 2 + (i + 0.5) * ww / nx, 0.02, wh / ny - 0.04, ww / nx - 0.04, 'dim', blind && j === ny - 1 ? '#6e5444' : col);
+    };
+    if (kind === 'punched') {
+      const bays = Math.max(1, Math.round(w / 2.6)), bw = w / bays, ww = Math.min(1.5, bw * 0.58), wh = H * (rnd(0, 60) < 0.3 ? 0.64 : 0.56); // (some an older house's taller windows)
+      for (let k = 1; k < storeys; k++) {
+        const y = k * H + H * 0.52;
+        att(m, fx - s * 0.08, k * H + 0.1, z, 0.16, 0.16, l - 0.6, 'cream', trim); // (the sill-course)
+        for (let c = 0; c < bays; c++) {
+          const b = z - w / 2 + (c + 0.5) * bw;
+          att(m, fx - s * 0.02, y, b, 0.04, wh, ww, 'glass', GLASS);
+          att(m, fx - s * 0.1, y - wh / 2 - 0.06, b, 0.2, 0.1, ww + 0.24, 'cream', trim); att(m, fx - s * 0.06, y + wh / 2 + 0.1, b, 0.12, 0.2, ww + 0.16, 'cream', trim); // (its sill, its head)
+          att(m, fx - s * 0.07, y, b, 0.05, wh, 0.06, 'dark'); // (its mullion)
+          if (rnd(k, c) < lit) lamp(y, b, ww - 0.1, wh - 0.1, k, c);
+          else if (rnd(k, c + 70) < 0.12) att(m, fx - s * 0.3, y - wh / 2 - 0.42, b + ww * 0.2, 0.42, 0.5, 0.75, 'metal', '#c9c6bd'); // (an air conditioner under it)
+        }
+      }
+    } else if (kind === 'ribbon') {
+      const cells = Math.max(1, Math.round(w / 1.6)), cw = w / cells, gh = H * 0.62;
+      for (let k = 1; k < storeys; k++) {
+        const y = k * H + H * 0.55;
+        att(m, fx - s * 0.02, y, z, 0.04, gh, w, 'glass', GLASS);
+        att(m, fx - s * 0.06, k * H + 0.3, z, 0.12, 0.5, l - 0.6, 'stone', trim); // (the spandrel's edge)
+        for (let c = 0; c < cells; c++) if (rnd(k, c) < lit) lamp(y - 0.05, z - w / 2 + (c + 0.5) * cw, cw - 0.12, gh - 0.2, k, c);
+      }
+      for (let c = 0; c <= cells; c++) att(m, fx - s * 0.1, (H + top) / 2, z - w / 2 + c * cw, 0.2, top - H, 0.08, 'metal', '#3a3f44'); // (mullions, floor to roof)
+    } else {
+      const bays = Math.max(1, Math.round(w / 3)), bw = w / bays, ws = [1.2, 0.9];
+      for (let c = 1; c < bays; c++) att(m, fx - s * 0.03, (H + top) / 2, z - w / 2 + c * bw, 0.06, top - H, 0.06, 'dark'); // (the panels' seams)
+      for (let k = 1; k < storeys; k++) {
+        const y = k * H + H * 0.55;
+        att(m, fx - s * 0.03, k * H, z, 0.06, 0.06, l - 0.4, 'dark');
+        for (let c = 0; c < bays; c++) {
+          const b = z - w / 2 + (c + 0.5) * bw;
+          att(m, fx - s * 0.015, y, b, 0.03, ws[1] + 0.2, ws[0] + 0.2, 'metal', trim); att(m, fx - s * 0.045, y, b, 0.03, ws[1], ws[0], 'glass', GLASS); // (a frame, its glass)
+          if (rnd(k, c) < lit) lamp(y, b, ws[0] - 0.08, ws[1] - 0.08, k, c, 0.07);
+        }
+      }
+      const side = rnd(1, 80) < 0.5 ? -1 : 1, dz = z + side * (l / 2 - 1.1), duct = att(m, fx - s * 0.3, (top + 0.3) / 2, dz, 0.4, top - 0.3, 0.4, 'metal', '#8a8f94'); // (a service duct down it)
+      for (let k = 1; k < storeys; k++) att(duct, fx - s * 0.15, k * H + 1.6, dz, 0.3, 0.08, 0.6, 'metal', '#5a5f64');
+    }
+  },
   escape(m, x, z, l, storeys, H, s, TA) {
     const run = Math.min(5.4, l / 2 - 1.4), a = z - run / 2 - 1, b = z + run / 2 + 1;
     for (let k = 0; k < storeys; k++) {
@@ -349,6 +416,16 @@ Object.assign(Plan, {
     }
   },
   // blades { list: [[z, side, text, colour, y]], face }: signs out from the fronts on brackets, edge-on to the street, lit (the few left on)
+  // festoons { list: [[z, y]], face, sag, every }: strings of bulbs across a street from front to front, sagging (a street that keeps its
+  // strings lit after the shops shut). They light nothing (the lamps do): the street's sparkle, seen down its length
+  festoons(p, TA) {
+    const f = p.face - 0.15, sag = p.sag || 0.9, n = Math.round(2 * f / (p.every || 0.9));
+    for (const [z, y = 7.5] of p.list) {
+      const at = (t) => [-f + 2 * f * t, y - sag * 4 * t * (1 - t)];
+      for (let i = 0; i < 8; i++) { const [x0, y0] = at(i / 8), [x1, y1] = at((i + 1) / 8); TA.beam([x0, y0, z], [x1, y1, z], 0.025, 'dark'); }
+      for (let i = 1; i < n; i++) { const [x, yy] = at(i / n); TA.box(x, yy - 0.09, z, 0.11, 0.13, 0.11, 'white', false, { hp: 1, tint: i % 5 === 2 ? '#ffb0a0' : '#ffe2b8' }); }
+    }
+  },
   blades(p, TA) {
     for (const [z, s, text, c, y = 5.4] of p.list) { const br = TA.box(s * (p.face - 0.9), y + 0.5, z, 1.8, 0.07, 0.07, 'metal', false, { hp: 2 }); TA.sign(text, s * (p.face - 1.5), y, z, 2.6, 0.8, c, 0, false, br); }
   },
