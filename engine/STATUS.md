@@ -258,11 +258,51 @@ not hold up in the game (frames were faster with it loaded): left as it was.
  Still a stand-in: co-op over the
 network (WebRTC: RTCPeerConnection and its data channels; PeerJS's WebSocket).
 
+**The game's physics world, in both builds** (2026-11-26, `js/physworld.js`, the system `Phys`). One Rapier world the game loads in
+Chrome and natively, the same code: natively it is the core itself (`core.physics*`); in a browser it is the physics alone compiled to
+WebAssembly without the renderer (`bash engine/core/build-web.sh physics` → `engine/core/pkg-physics`, 1.66 MB, ~0.47 MB over the
+wire with brotli), fetched only when a switch asks for it, so the live site's own load is unchanged. Both are driven through
+`engine/core/js/physics.js` (`CorePhysics`), which `engine/game/main.js` hands to the game natively (`globalThis.CorePhysics`).
+- **The place** is mirrored from what `world.js` already keeps, never built twice: every box in `World.boxes` (walls, floors, steps,
+  crates, a broken wall's blocks) one fixed body each in one call (`physicsCreateBoxes`), a box gone or `off` disabled, one moved made
+  again; every slope a convex wedge (`physicsCreateHullBody`); the floor under everything and walls round `World.area` (the verlet
+  ragdoll's `clampInside`). The yard is 10,350 boxes (its floor is tiles), the club 1,184; a full sweep of them costs 0.3-0.5 ms, so
+  it runs when their number changes, when asked (`Phys.sync(true)`) and every 20th frame.
+- **The debug view**, `?phys=debug`: Rapier's own outlines of what it holds, drawn over the scene within 45 m of the camera (fixed
+  cyan, moving orange, joints pink; dim asleep or off). `node dev/tools/phys-view.mjs --place club` pictures each view as drawn and
+  with the colliders over it.
+- **The dead on it**, `?rag=core` (`?ragg=9.8` for Earth's gravity; default `RAG.G`, 30): `CoreRagdoll` (in `js/physworld.js`)
+  extends ragdoll.js's `Ragdoll`: the same fifteen points (`RAG_J`), the same start (the blow's speed, the flight's spin), the same
+  calls back (`ragLand`, `ragSplat`, through a wall that gives), the same pose written into the rig (`Ragdoll.pose`), so every figure
+  kind gets it. A box trunk (hips to neck, rigid as ragdoll.js's core), capsules for the head and limbs; elbows and knees are hinges
+  that fold one way from straight to fully folded, the neck and hips ball joints limited about their rest (spine; down-and-forward)
+  rather than about the pose they died in (joints now take frames: `create_joint`'s 24-float form). 60 steps a second for it.
+  Asleep, its bodies leave the world.
+- **Calls a game session uses:** `Phys.want` / `Phys.ready` / `await Phys.load()`; `Phys.P` is the `CorePhysics`: `body(object,
+  {shape, size, kind, density, friction, damping, group, fast})`, `boxes([[cx,cy,cz,hx,hy,hz,friction],...])`, `hull(points)`,
+  `joint(a, b, {kind, at, frame, frameB, limits | swing, twist})`, `drive(joint, target, stiffness, damping)` (a muscle; for step 3's
+  hits that recover), `push(id, impulse, at)`, `setVelocity(id, [lin, ang])`, `damping(id, [lin, ang])`, `posesOf(ids)`,
+  `enable(id, on)`, `remove(id)`, `sleeping(id)`, `rate(hz)`, `gravity(g)`, `debugLines(near, radius)`. `Phys.frame(dt)` steps the
+  world once a frame from `Enemies.updateCorpses` (only while something lives in it); read poses after it.
+- **Measured** (the same kills in the playground, `node dev/tools/ragdoll-compare.mjs` in Chrome, `node dev/tools/ragdoll-native.mjs`
+  in the core; clips in `dev/look-2026-11-26/rag-*.mp4`): the dead cost a frame, mean over 2.6 s of four kills: in Chrome the verlet
+  0.08-0.12 ms, the core's 0.36-0.42 ms (its step 0.23-0.28 ms of it, nearly all Rapier's fixed cost a step in WebAssembly: ten
+  times fewer boxes, the club against the yard, took off only 0.05 ms; optimising for speed instead of size 8%; SIMD and dropping
+  continuous collision nothing); natively the verlet 0.09-0.12 ms, the core's 0.15-0.31 ms (its step 0.06-0.14). Loading it in
+  Chrome (local): ~0.9 s from the request to a ready world, the fetch a few ms of it, the rest compiling. Both start from the same
+  blow and land in the same place (hips within ~0.5 m at 30 m/s²); at 9.8 they fly further and float.
+- **Not yet:** it does not replace `ragdoll.js`. It costs three to four times the verlet one in Chrome, and at 30 m/s² two of the four kills
+  (the light kill, the one killed in the air) end folded into a tight ball, knees to chest, where the verlet one lies stretched out:
+  the hips' ball-joint limits (rectangular about down-and-forward) let the thighs fold too far, to be found. The yard has no wall
+  near the spot, so the "wall" kill did not test the splat. Next: the hip limits, then the cost (a step of fewer solver iterations, or
+  the dead stepped only near the camera), then the owner's eye on the clips.
+
 ## What is next (desktop first; the owner parked phone builds, 2026-11-22)
 
 1. The page's 2D on the GPU (Skia on the core's Vulkan device) if canvases grow heavy (about 1 ms a frame now).
-2. The game's fighters on the core's physics: its figures are jointed rigid parts already (js/rig.js), so an active ragdoll fits
-   them as they are: hits that knock a body physically, falls, stumbles. The game's account's to wire, or ours if the owner wants.
+2. Hits on the living that knock a body and let it recover (brief point 3's third step): `CoreRagdoll`'s parts with muscles
+   (`drive`) holding the animated pose, let go and recovered. Before it, the core ragdoll has to cost less than the verlet one in the
+   browser (see "The dead on it").
 
 ## What I need
 

@@ -896,6 +896,7 @@ const Enemies = {
   // The dead fall apart even while a Counter holds the world (game.js), so a kill made during it lands in the shot,
   // not all at once when it ends (the user, 2026-09-29: "the dead bodies appear out of no where right after the counter animation finishes")
   updateCorpses(dt) {
+    Phys.frame(dt); // (the engine's physics world, when a switch has it: js/physworld.js)
     for (let i = this.corpses.length - 1; i >= 0; i--) { const c = this.corpses[i]; c.update(dt); if (c.t > c.life) { c.dispose(); this.corpses.splice(i, 1); } }
     // A body right beside the lens steps out of the picture (the audit, 2026-10-02: the dead stay now, and one the camera came to
     // rest beside filled a corner of the screen). Only the dead: a live one there is a threat you need to see.

@@ -1411,6 +1411,66 @@ fn physics_poses(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments,
     rv.set(buf.into());
 }
 
+// core.physicsCreateBoxes(Float32Array of BOX_FLOATS each) -> the first one's id: a place's fixed boxes in one call
+fn physics_create_boxes(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let d = f32s(args.get(0));
+    let id = host(scope).borrow_mut().physics.create_boxes(&d);
+    ret_u32(scope, &mut rv, id);
+}
+fn physics_create_hull_body(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let p = f32s(args.get(0));
+    let fr = num(scope, args.get(1)) as f32;
+    let id = host(scope).borrow_mut().physics.create_hull_body(&p, fr);
+    ret_u32(scope, &mut rv, id);
+}
+fn physics_set_enabled(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let on = args.get(1).boolean_value(scope);
+    host(scope).borrow_mut().physics.set_enabled(id, on);
+}
+fn physics_sleeping(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let s = host(scope).borrow().physics.sleeping(id);
+    rv.set(v8::Boolean::new(scope, s).into());
+}
+fn physics_set_damping(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let (l, a) = (num(scope, args.get(1)) as f32, num(scope, args.get(2)) as f32);
+    host(scope).borrow_mut().physics.set_damping(id, l, a);
+}
+fn physics_set_rate(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let hz = num(scope, args.get(0)) as f32;
+    host(scope).borrow_mut().physics.set_rate(hz);
+}
+fn physics_steps(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let n = host(scope).borrow().physics.last_steps;
+    ret_u32(scope, &mut rv, n);
+}
+fn physics_set_velocity(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let v = f32s(args.get(1));
+    host(scope).borrow_mut().physics.set_velocity(id, &v);
+}
+// core.physicsVelocity(id) -> Float32Array: linear xyz, angular xyz
+fn physics_velocity(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let id = num(scope, args.get(0)) as u32;
+    let v = host(scope).borrow().physics.velocity(id);
+    ret_f32s(scope, &mut rv, &v);
+}
+// core.physicsPosesOf(Uint32Array of ids) -> Float32Array: those bodies' poses, 7 floats each
+fn physics_poses_of(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let ids = indices(args.get(0));
+    let out = host(scope).borrow().physics.poses_of(&ids);
+    ret_f32s(scope, &mut rv, &out);
+}
+// core.physicsDebugLines(near xyz, radius) -> Float32Array: the colliders' outlines, LINE_FLOATS a line (physics.rs debug_lines)
+fn physics_debug_lines(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
+    let near = f32s(args.get(0));
+    let r = num(scope, args.get(1)) as f32;
+    let out = host(scope).borrow_mut().physics.debug_lines(&near, r);
+    ret_f32s(scope, &mut rv, &out);
+}
+
 fn get_key<'s>(scope: &mut v8::PinScope<'s, '_>, o: v8::Local<'s, v8::Object>, k: &str) -> Option<v8::Local<'s, v8::Value>> { let key = v8::String::new(scope, k)?; o.get(scope, key.into()) }
 
 // the entry's importmap.json, if it has one (see Modules)
@@ -1646,6 +1706,17 @@ impl Js {
             set_fn(scope, core, "physicsSetPose", physics_set_pose);
             set_fn(scope, core, "physicsSetGravity", physics_set_gravity);
             set_fn(scope, core, "physicsRemoveBody", physics_remove_body);
+            set_fn(scope, core, "physicsCreateBoxes", physics_create_boxes);
+            set_fn(scope, core, "physicsCreateHullBody", physics_create_hull_body);
+            set_fn(scope, core, "physicsSetEnabled", physics_set_enabled);
+            set_fn(scope, core, "physicsSleeping", physics_sleeping);
+            set_fn(scope, core, "physicsVelocity", physics_velocity);
+            set_fn(scope, core, "physicsSetVelocity", physics_set_velocity);
+            set_fn(scope, core, "physicsSetRate", physics_set_rate);
+            set_fn(scope, core, "physicsSetDamping", physics_set_damping);
+            set_fn(scope, core, "physicsSteps", physics_steps);
+            set_fn(scope, core, "physicsDebugLines", physics_debug_lines);
+            set_fn(scope, core, "physicsPosesOf", physics_poses_of);
             set_fn(scope, core, "physicsStep", physics_step);
             set_fn(scope, core, "physicsPoses", physics_poses);
             set_fn(scope, core, "updateSkin", update_skin);

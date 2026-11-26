@@ -20,6 +20,9 @@ import { Show } from '/js/webgpu/show.js';
 import { LiveRenderer, takeOver } from '/engine/live/patch.js';
 import { lightByCore } from '/engine/live/lit.js';
 import { DEMO_STYLE } from '/engine/live/adapter.js';
+// the core's physics for the game's own scripts (js/physworld.js reads it here; a browser imports it with the WebAssembly)
+import { CorePhysics } from '/engine/core/js/physics.js';
+globalThis.CorePhysics = CorePhysics;
 
 const arg = (k, d) => { const a = core.args.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : (core.args.includes(`--${k}`) ? true : d); };
 const t0 = core.now();

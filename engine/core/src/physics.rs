@@ -14,6 +14,17 @@
 
 use rapier3d::prelude::*;
 
+/// Milliseconds on a steady clock (the physics has its own: it builds without the renderer, for the browser game).
+#[cfg(not(target_arch = "wasm32"))]
+fn now_ms() -> f64 {
+    static T0: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    T0.get_or_init(std::time::Instant::now).elapsed().as_secs_f64() * 1000.0
+}
+#[cfg(target_arch = "wasm32")]
+fn now_ms() -> f64 {
+    web_sys::window().and_then(|w| w.performance()).map(|p| p.now()).unwrap_or(0.0)
+}
+
 /// The world's fixed step: 120 a second, whatever the frame rate, so a body moves the same on every display.
 const STEP: f32 = 1.0 / 120.0;
 /// At most this many steps a frame: after a long stall the world slows down instead of spiralling.
@@ -21,14 +32,24 @@ const MAX_STEPS: u32 = 6;
 
 pub const BODY_FLOATS: usize = 19;
 pub const JOINT_FLOATS: usize = 16;
+/// A joint with its frames (create_joint, 24 floats): the 16, then the joint's frame as a rotation in a's frame (xyzw) and in b's
+/// (xyzw). The frame's x is a hinge's axis or a ball joint's twist axis; its angles are 0 where the two frames line up, so a joint made
+/// in a pose that isn't its rest (a body killed mid-swing) keeps its limits about the rest it was given.
+pub const JOINT_FLOATS_FRAMED: usize = 24;
 /// What poses() writes for each body: position xyz, rotation xyzw.
 pub const POSE_FLOATS: usize = 7;
+/// A fixed box in create_boxes: centre xyz, half extents xyz, friction (0: the default).
+pub const BOX_FLOATS: usize = 7;
+/// A line of debug_lines: from xyz, to xyz, what it belongs to (0 fixed, 1 dynamic, 2 kinematic, 3 a joint; + 10 asleep or disabled).
+pub const LINE_FLOATS: usize = 7;
 
 pub struct Physics {
     world: PhysicsWorld,
     bodies: Vec<Option<RigidBodyHandle>>,
     joints: Vec<Option<ImpulseJointHandle>>,
     carry: f32,
+    rate_step: f32,
+    debug: Option<DebugRenderPipeline>,
     /// How long the last frame's steps took, in milliseconds, and how many there were.
     pub last_ms: f64,
     pub last_steps: u32,
@@ -44,8 +65,11 @@ impl Physics {
     pub fn new() -> Self {
         let mut world = PhysicsWorld::new();
         world.integration_parameters.dt = STEP;
-        Physics { world, bodies: Vec::new(), joints: Vec::new(), carry: 0.0, last_ms: 0.0, last_steps: 0 }
+        Physics { world, bodies: Vec::new(), joints: Vec::new(), carry: 0.0, rate_step: STEP, debug: None, last_ms: 0.0, last_steps: 0 }
     }
+
+    /// The fixed steps a second (the game's dead: 60, one a frame, half the cost of 120 and as steady for a limp body).
+    pub fn set_rate(&mut self, hz: f32) { if hz >= 10.0 { self.rate_step = 1.0 / hz; self.world.integration_parameters.dt = self.rate_step; } }
 
     pub fn set_gravity(&mut self, g: &[f32]) { if g.len() >= 3 { self.world.gravity = v3(g); } }
 
@@ -87,10 +111,97 @@ impl Physics {
         (self.bodies.len() - 1) as u32
     }
 
+    /// Fixed boxes, one body each (a place's walls, floors, steps and crates, each of which can go: set_enabled), BOX_FLOATS each. Returns
+    /// the first one's id; the rest follow it in order.
+    pub fn create_boxes(&mut self, d: &[f32]) -> u32 {
+        let first = self.bodies.len() as u32;
+        for b in d.chunks_exact(BOX_FLOATS) {
+            let col = ColliderBuilder::cuboid(b[3].max(1e-3), b[4].max(1e-3), b[5].max(1e-3)).friction(if b[6] > 0.0 { b[6] } else { 0.7 });
+            let (h, _) = self.world.insert(RigidBodyBuilder::fixed().translation(v3(&b[0..3])), col);
+            self.bodies.push(Some(h));
+        }
+        first
+    }
+
+    /// A fixed body that is the convex hull of points (world xyz, 3 floats each): a slope's wedge, solid inside as a box is (a trimesh is
+    /// only a skin: a fast limb can pass through it).
+    pub fn create_hull_body(&mut self, points: &[f32], friction: f32) -> u32 {
+        let verts: Vec<Vector> = points.chunks_exact(3).map(v3).collect();
+        let h = self.world.insert_body(RigidBodyBuilder::fixed());
+        if let Some(col) = ColliderBuilder::convex_hull(&verts) {
+            self.world.colliders.insert_with_parent(col.friction(if friction > 0.0 { friction } else { 0.7 }), h, &mut self.world.bodies);
+        }
+        self.bodies.push(Some(h));
+        (self.bodies.len() - 1) as u32
+    }
+
+    /// A body taken out of the world for now (a wall broken, a crate carried off) or put back.
+    pub fn set_enabled(&mut self, id: u32, on: bool) {
+        let Some(h) = self.handle(id) else { return };
+        if let Some(b) = self.world.bodies.get_mut(h) { if b.is_enabled() != on { b.set_enabled(on); } }
+    }
+
+    /// A body's velocity set (linear xyz, angular xyz), waking it.
+    pub fn set_velocity(&mut self, id: u32, v: &[f32]) {
+        let Some(h) = self.handle(id) else { return };
+        let Some(b) = self.world.bodies.get_mut(h) else { return };
+        if v.len() >= 3 { b.set_linvel(v3(&v[0..3]), true); }
+        if v.len() >= 6 { b.set_angvel(v3(&v[3..6]), true); }
+    }
+
+    /// A body's damping changed (linear, angular): a limp body lying down loses its swing quickly.
+    pub fn set_damping(&mut self, id: u32, linear: f32, angular: f32) {
+        let Some(h) = self.handle(id) else { return };
+        let Some(b) = self.world.bodies.get_mut(h) else { return };
+        b.set_linear_damping(linear); b.set_angular_damping(angular);
+    }
+
+    /// Whether a body has gone to sleep (still, costing nothing until something wakes it).
+    pub fn sleeping(&self, id: u32) -> bool { self.handle(id).and_then(|h| self.world.bodies.get(h)).is_none_or(|b| b.is_sleeping()) }
+
+    /// A body's velocity (linear xyz, angular xyz).
+    pub fn velocity(&self, id: u32) -> [f32; 6] {
+        let Some(b) = self.handle(id).and_then(|h| self.world.bodies.get(h)) else { return [0.0; 6] };
+        let (l, a) = (b.linvel(), b.angvel());
+        [l.x, l.y, l.z, a.x, a.y, a.z]
+    }
+
+    /// Every collider's outline (and every joint's anchors) as lines, LINE_FLOATS each, as the world holds them now: the debug view's
+    /// check that what collides is what is drawn. Within `radius` of a point (xyz) when radius > 0 (a town has thousands of boxes).
+    pub fn debug_lines(&mut self, near: &[f32], radius: f32) -> Vec<f32> {
+        struct Lines<'a> { out: Vec<f32>, near: Vector, r2: f32, bodies: &'a RigidBodySet }
+        impl DebugRenderBackend for Lines<'_> {
+            fn filter_object(&self, o: DebugRenderObject) -> bool {
+                if self.r2 <= 0.0 { return true; }
+                match o { DebugRenderObject::Collider(_, c) => { let a = c.compute_aabb(); let p = self.near.clamp(a.mins, a.maxs); (p - self.near).length_squared() < self.r2 } _ => true }
+            }
+            fn draw_line(&mut self, o: DebugRenderObject, a: Vector, b: Vector, _c: DebugColor) {
+                let kind = match o {
+                    DebugRenderObject::Collider(_, c) => {
+                        let body = c.parent().and_then(|h| self.bodies.get(h));
+                        let k = match body.map(|b| b.body_type()) { Some(RigidBodyType::Dynamic) => 1.0, Some(RigidBodyType::KinematicPositionBased | RigidBodyType::KinematicVelocityBased) => 2.0, _ => 0.0 };
+                        k + if !c.is_enabled() || body.is_some_and(|b| b.is_sleeping() || !b.is_enabled()) { 10.0 } else { 0.0 }
+                    }
+                    DebugRenderObject::ImpulseJoint(..) | DebugRenderObject::MultibodyJoint(..) => 3.0,
+                    _ => return,
+                };
+                self.out.extend_from_slice(&[a.x, a.y, a.z, b.x, b.y, b.z, kind]);
+            }
+        }
+        let near = if near.len() >= 3 { v3(near) } else { Vector::ZERO };
+        let pipe = self.debug.get_or_insert_with(|| DebugRenderPipeline::new(DebugRenderStyle { subdivisions: 8, border_subdivisions: 4, ..Default::default() }, DebugRenderMode::COLLIDER_SHAPES | DebugRenderMode::JOINTS));
+        let w = &self.world;
+        let mut lines = Lines { out: Vec::new(), near, r2: radius * radius, bodies: &w.bodies };
+        pipe.render_colliders(&mut lines, &w.bodies, &w.colliders);
+        pipe.render_joints(&mut lines, &w.bodies, &w.impulse_joints, &w.multibody_joints);
+        lines.out
+    }
+
     /// A joint between two bodies from its description (see the module's notes). Returns its id.
     pub fn create_joint(&mut self, d: &[f32]) -> u32 {
+        let framed = d.len() >= JOINT_FLOATS_FRAMED;
         let mut d = d.to_vec();
-        d.resize(JOINT_FLOATS, 0.0);
+        d.resize(JOINT_FLOATS_FRAMED, 0.0);
         let (Some(a), Some(b)) = (self.handle(d[0] as u32), self.handle(d[1] as u32)) else { self.joints.push(None); return (self.joints.len() - 1) as u32 };
         let (a1, a2, axis) = (v3(&d[3..6]), v3(&d[6..9]), v3(&d[9..12]));
         let touch = d[14] > 0.5;
@@ -110,6 +221,11 @@ impl Physics {
             }
         };
         joint.set_contacts_enabled(touch);
+        if framed {
+            let q = |o: usize| { let q = Rotation::from_xyzw(d[o], d[o + 1], d[o + 2], d[o + 3]); if q.length_squared() > 0.0 { q.normalize() } else { Rotation::IDENTITY } };
+            joint.set_local_frame1(Pose::from_parts(a1, q(16)));
+            joint.set_local_frame2(Pose::from_parts(a2, q(20)));
+        }
         let h = self.world.impulse_joints.insert(a, b, joint, true);
         self.joints.push(Some(h));
         (self.joints.len() - 1) as u32
@@ -163,15 +279,27 @@ impl Physics {
 
     /// Advances the world by a frame's time, in fixed steps (the remainder carried to the next frame).
     pub fn step(&mut self, dt: f32) {
-        let t0 = crate::render::now_ms();
-        self.carry = (self.carry + dt.clamp(0.0, 0.25)).min(STEP * MAX_STEPS as f32);
+        let t0 = now_ms();
+        let step = self.rate_step;
+        self.carry = (self.carry + dt.clamp(0.0, 0.25)).min(step * MAX_STEPS as f32);
         let mut n = 0;
-        while self.carry >= STEP && n < MAX_STEPS { self.world.step(); self.carry -= STEP; n += 1; }
+        while self.carry >= step - 1e-6 && n < MAX_STEPS { self.world.step(); self.carry -= step; n += 1; }
         self.last_steps = n;
-        self.last_ms = crate::render::now_ms() - t0;
+        self.last_ms = now_ms() - t0;
     }
 
     pub fn body_count(&self) -> usize { self.bodies.len() }
+
+    /// Some bodies' poses (POSE_FLOATS each, in the order asked): a ragdoll's parts, without the place's thousands of fixed boxes.
+    pub fn poses_of(&self, ids: &[u32]) -> Vec<f32> {
+        let mut out = vec![0f32; ids.len() * POSE_FLOATS];
+        for (k, &id) in ids.iter().enumerate() {
+            let Some(b) = self.handle(id).and_then(|h| self.world.bodies.get(h)) else { continue };
+            let p = b.position();
+            out[k * POSE_FLOATS..(k + 1) * POSE_FLOATS].copy_from_slice(&[p.translation.x, p.translation.y, p.translation.z, p.rotation.x, p.rotation.y, p.rotation.z, p.rotation.w]);
+        }
+        out
+    }
 
     /// Every body's pose (position xyz, rotation xyzw), POSE_FLOATS each, in id order, into `out` (as many as fit).
     pub fn poses(&self, out: &mut [f32]) {

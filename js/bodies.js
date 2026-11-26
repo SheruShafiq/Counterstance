@@ -265,7 +265,7 @@ Enemies.bodyCorpse = function (e, h, dir) {
   } else if (was === 'flung' && e.tumble) spin = [e.tumble.ax, 0, e.tumble.az, e.tumble.w]; // (killed in the air: the turn it was in)
   else if (!BODY_STATES.has(was)) { const k = 1.6 + Math.min(2.5, (h.power || 1) * 0.8); push = [dir[0] * k, -0.4, dir[1] * k]; } // killed standing: it crumples, the chest going the way the blow went
   e.state = 'ragdoll'; e.noPhys = true; e.vx = e.vy = e.vz = 0; e.met = new Set([e]);
-  e.rag = new Ragdoll(e, v, spin, push);
+  e.rag = Phys.ragOn && Phys.ready ? new CoreRagdoll(e, v, spin, push) : new Ragdoll(e, v, spin, push); // (?rag=core: the engine's physics, js/physworld.js)
   const self = { t: 0, life: Infinity, x: e.x, z: e.z, gy: e.y, groups: [e.fig.group], e };
   self.update = (dt) => {
     if (self.still) return;
@@ -286,7 +286,7 @@ Enemies.bodyCorpse = function (e, h, dir) {
       } else { const sz = crand(1.1, 1.6); Impact.blood([c[0], c[1] + 0.2, c[2]], [0, -1, 0], Math.pow((sz / 2 - 0.12) / 0.3, 3)); } // its pool (the impact system's stain kind)
     }
   };
-  self.dispose = () => e.dispose();
+  self.dispose = () => { if (e.rag && e.rag.dispose) e.rag.dispose(); e.dispose(); };
   this.corpses.push(self);
 };
 
