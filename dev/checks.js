@@ -994,7 +994,11 @@ check('elimLast', () => {
 // ── Every action's sound (CS-161; Classic only since 2026-10-13, the SFX pass removed: "get rid of it"): each one plays offline
 // without throwing and isn't silent (the actions that had no classic sound play their own, OWN in audio.js) ──
 check('sfx', async () => {
-  const names = Object.keys(Sound.SFX), bad = [], o = { L: 2, k: 0.6, tier: 2, n: 2, power: 1.6, c: 1, p: 1.2, pan: 0 };
+  Sound.init(); await Samples.load(); await Samples.decode();
+  const bad = [];
+  for (const name of Object.keys(Samples.LEVEL)) if (!Samples.ready(name)) bad.push(name + ' has no decoded take');
+  for (const takes of Object.values(Samples.book)) for (const { f } of takes) if (!Samples.buf.has(f)) bad.push(f + ' did not decode');
+  const names = Object.keys(Sound.SFX), o = { L: 2, k: 0.6, tier: 2, n: 2, power: 1.6, c: 1, p: 1.2, pan: 0 };
   for (const n of names) {
     try { const m = await Sound._measure(() => { Sound._force(true); Sound.say(n, o); }, 0.6); if (m.peak < -60) bad.push(`${n} silent`); }
     catch (e) { bad.push(`${n}: ${e.message}`); }
@@ -1074,13 +1078,15 @@ check('breakables', () => {
 
 // ── Walls come down (CS-121, the user, 2026-10-02: "being able to break walls, floor and roofs, large counters leaving enormous
 // marks or craters"): a blow at the base of the 9 m climbing wall brings it all down, the hole is walkable, a restart puts it back ──
+// These checks exercise the split-into-cells wall kit, also used in the arcade. The authored yard has TownStructure panels.
+const cellWallStation = () => { Game.startPlayground(4); World.load({ ...PLAYGROUND, planned: false }); place(-5, -30, 0); };
 check('walls', () => {
-  fresh(4); const W = Destruct.list.find((b) => Math.abs((b.x0 + b.x1) / 2 - 10) < 0.5 && Math.abs((b.z0 + b.z1) / 2 + 40) < 0.5);
+  fresh(4); cellWallStation(); const W = Destruct.list.find((b) => Math.abs((b.x0 + b.x1) / 2 - 10) < 0.5 && Math.abs((b.z0 + b.z1) / 2 + 40) < 0.5);
   if (!W) return { ok: false, detail: 'the 9 m wall is not registered' };
   const cx = (W.x0 + W.x1) / 2, cz = (W.z0 + W.z1) / 2, solid0 = World.solidAt(cx, 4, cz);
   Destruct.hit(cx, 1, cz + 0.6, 1.6, 6); __run(1.5); const gone = !World.solidAt(cx, 4, cz), cells = W.dest.cells.length, left = W.dest.cells.filter((c) => c.alive).length;
   Destruct.crater(cx - 6, 0, cz + 6, 4); const craters = Destruct.craters.length;
-  fresh(4); const back = World.solidAt(cx, 4, cz) && !W.dest.cells && Destruct.craters.length === 0;
+  Game.begin(true); const back = World.solidAt(cx, 4, cz) && !W.dest.cells && Destruct.craters.length === 0;
   return { ok: solid0 && gone && left === 0 && craters === 1 && back, data: { cells }, detail: `${Destruct.list.length} pieces of world can break · the wall: ${cells} blocks, ${left} left standing, its space clear: ${gone} · a crater made: ${craters === 1} · a restart puts it back: ${back}` + errsOut() };
 });
 
@@ -1088,7 +1094,7 @@ check('walls', () => {
 // some in doesnt"): a blow splits the 9 m wall into blocks of ~1.25 m, and the run's gate read the one block it touched (too short), so a
 // wall you'd hit once refused the run. World.wallFace stacks the face's blocks into one span ──
 check('wallRunBroken', () => {
-  const P = fresh(4); const W = Destruct.list.find((b) => Math.abs((b.x0 + b.x1) / 2 - 10) < 0.5 && Math.abs((b.z0 + b.z1) / 2 + 40) < 0.5);
+  const P = fresh(4); cellWallStation(); const W = Destruct.list.find((b) => Math.abs((b.x0 + b.x1) / 2 - 10) < 0.5 && Math.abs((b.z0 + b.z1) / 2 + 40) < 0.5);
   if (!W) return { ok: false, detail: 'the 9 m wall is not registered' };
   const along = W.x1 - W.x0 > W.z1 - W.z0, face = along ? W.z1 : W.x1, run = (catchAt) => { // airborne against the face, moving along it, steering along and into it: the run's gate, given the block a body there touches
     P.state = 'free'; P.onGround = false; P.wallCD = 0; if (along) { P.x = catchAt; P.z = face + P.r; P.vx = 8; P.vz = -1; } else { P.z = catchAt; P.x = face + P.r; P.vz = 8; P.vx = -1; }
@@ -1111,13 +1117,20 @@ check('clyde', () => {
   let e = dummy(8); __run(0.2); let h = e.hp; const a0s = P.gun.ammo; for (let i = 0; i < 3; i++) { aimCross(e, 2); tap('Mouse0'); __run(0.65); } if (!(h - e.hp > 0) || P.gun.ammo !== a0s - 3) bad.push('shots'); out.push(`3 blasts −${Math.round(h - e.hp)}, ${P.gun.ammo} left`);
   { __run(0.8); P.gun.ammo = 0; P.gun.rel = 0; tap('KeyR'); __run(0.05); const G = P.gun; if (!(G.rel > 0)) { Gun.startReload(P); __run(0.02); } for (let i = 0; i < 400 && G.rel > 0; i++) { if (1 - G.rel / G.relDur > GUN.SWEET[0] + 0.02) { tap('KeyR'); break; } __run(1 / 60); } __run(0.05); if (!(G.breaker && G.ammo >= GUN_LADDER[G.ladder].mag)) bad.push('reload'); out.push(`gold reload: breaker ${G.breaker}, ${G.ammo} shells`); }
   // his Counters (2026-10-03): the Spree (a press: a dash and a spin), the Dome (hold: both guns), the Sun Gun (hold, let go: the beam)
-  for (const [debt, form] of [[9, 'spree'], [13, 'spree'], [17, 'dome'], [24, 'sun']]) {
+  const pullChoice = Variant.get('cPull');
+  try { for (const [debt, form] of [[9, 'spree'], [13, 'pull'], [13, 'spree'], [17, 'dome'], [24, 'sun']]) {
+    Variant.set('cPull', form === 'spree' && debt === 13 ? 'A' : Variant.defs.cPull.def);
     fresh(); Player.setHero('clyde', true); e = dummy(7); __run(0.1); Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.3);
-    const got = P.gun.form; h = e.hp;
+    const got = P.pull ? 'pull' : P.gun.form; h = e.hp;
+    if (form === 'pull') {
+      for (let i = 0; i < 600 && P.pull; i++) __run(1 / 60);
+      if (got !== form || e.hp >= h || P.pull || P.gun.form) bad.push('pull');
+      out.push(`pull −${Math.round(h - e.hp)}`); continue;
+    }
     aimCross(e); if (form === 'spree') { tap('Mouse0'); __run(1.3); } else { mouse(0, true); for (let i = 0; i < 6; i++) { if (form === 'sun') aimCross(e, 1); __run(0.2); } mouse(0, false); __run(0.4); }
     const d = Math.round(h - e.hp); if (got !== form || !(d > 0)) bad.push(form); out.push(`${form} −${d}`); P.gun.formT = 0; __run(0.3);
     if (P.gun.form || Cam.focus || P.state === 'dome') bad.push(form + ' left behind');
-  }
+  } } finally { Variant.set('cPull', pullChoice); }
   // the bugs the user met (2026-10-02, "the Clyde is so buggy"): clicks during the cooldown were thrown away; a standing swordsman's
   // guard stopped every round; a phantom blade trail swung with him; a Counter's gun wouldn't fire its first presses
   fresh(); Player.setHero('clyde', true); e = spawnDummy('ronin', 0, 8, 1e5); e.guards = (q) => Enemy.prototype.guards.call(e, q); face(e); __run(0.2); aimCross(e);
@@ -1162,7 +1175,7 @@ check('clydeLadder', () => {
 check('manner', () => {
   const out = [], bad = [], lean = {};
   for (const hero of ['vee', 'clyde']) {
-    const P = fresh(); Player.setHero(hero, true); P.exert = 0; Cam.yaw = 0; __run(0.5);
+    const P = fresh(); Player.setHero(hero, true); place(22, 34, -Math.PI / 2); P.exert = 0; __run(0.5);
     hold('KeyW', true); tap('ShiftLeft'); let L = 0, n = 0; __run(3, () => { if (P.anim.proc === procRun || P.anim.proc === procRush || P.anim.proc === mvRun) { L += P.anim.pose.lean; n++; } }); // (mvRun: both heroes' legs since Vee's pass went live, 2026-10-17)
     lean[hero] = L / Math.max(1, n) * 180 / Math.PI; const ex = P.exert; hold('KeyW', false); __run(6); const rest = P.exert;
     if (!(ex > 0.6 && rest < ex * 0.5)) bad.push(`${hero} breath`); out.push(`${hero}: sprint ${lean[hero].toFixed(0)}°, effort ${ex.toFixed(2)} → ${rest.toFixed(2)} after 6 s`);
@@ -1636,15 +1649,21 @@ check('prologue-people', () => {
 // measured as the share of the frame in ink against the same frame with the form off (every hand's form and crease at 0): it was a few
 // depth lines on an empty sheet; since the value plan (388eb72b) tones the sheet with the form off too, the gate is the form's own share,
 // at least 2% of the frame and a quarter more ink (2026-11-07: 8.4% against 5.7%) ──
-check('pencil-form', () => {
+async function drawnPixels(w, h) {
+  const img = new Image(); img.src = await WGPU.still(R); await img.decode();
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h); return g.getImageData(0, 0, w, h).data;
+}
+check('pencil-form', async () => {
+  await R.renderer.init();
   const was = Settings.get('storyPrologue'), p0 = Settings.v.pencil, bad = [], H = Pencil.HAND, keep = H.map(([, h]) => [h.form, h.crease, h.vig]); errs0(); let on = 0, off = 0;
   for (const [, h] of H) h.vig = 0; // (the form alone: the pool's dark surround, 2026-11-08, is ink-dark in both and hid what the form adds)
-  const ink = () => { const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); g.drawImage(gl, 0, 0, 160, 90); const d = g.getImageData(0, 0, 160, 90).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] < 205) n++; return n / (d.length / 4); };
+  const ink = async () => { const d = await drawnPixels(160, 90); let n = 0; for (let i = 0; i < d.length; i += 4) if (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] < 205) n++; return n / (d.length / 4); };
   const draw = (n) => { __draw(true); __run(n / 60); __draw(false); };
   try {
     window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.v.pencil = 100; Player.setHero('vee', true); __draw(false); Prologue.start(); Prologue.hero = 'vee';
-    Prologue.go(MEMORIES.findIndex((m) => m.id === 'birth')); __run(5.5); Pencil.frame(); draw(2); on = ink();
-    for (const [, h] of H) { h.form = 0; h.crease = 0; } Pencil.frame(); draw(1); off = ink();
+    Prologue.go(MEMORIES.findIndex((m) => m.id === 'birth')); __run(5.5); Pencil.frame(); draw(2); on = await ink();
+    for (const [, h] of H) { h.form = 0; h.crease = 0; } Pencil.frame(); draw(1); off = await ink();
     if (!Pencil.live) bad.push('the pencil is not on at the birth'); if (!(on > 0.06)) bad.push(`the birth's sheet nearly empty: ${(on * 100).toFixed(1)}% in ink`); if (!(on - off > 0.02 && on > off * 1.25)) bad.push(`the form adds little: ${(on * 100).toFixed(1)}% in ink against ${(off * 100).toFixed(1)}% without it`);
   } finally { H.forEach(([, h], i) => { h.form = keep[i][0]; h.crease = keep[i][1]; h.vig = keep[i][2]; }); __draw(false); window.__descent = false; window.__nosong = false; Settings.v.pencil = p0; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); Pencil.frame(); __run(0.2); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the birth ${(on * 100).toFixed(1)}% in ink with the form, ${(off * 100).toFixed(1)}% without`) + errsOut() };
@@ -1824,24 +1843,25 @@ check('prologue-skip', () => {
 // (the frame at 100 is the frame at 0 by then: never an edge pass on black, HQ's gate); the passes and the depth texture hung on the composer's
 // target come and go with the montage. (The runner draws in software: five frames are drawn, where the screen is measured; the rest runs
 // undrawn and the pencil's own frame step is called by hand for its state) ──
-check('pencil', () => {
+check('pencil', async () => {
+  await R.renderer.init();
   const was = Settings.get('storyPrologue'), p0 = Settings.v.pencil, bad = [], out = []; errs0();
-  const lum = () => { const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = 64; c.height = 36; const g = c.getContext('2d'); g.drawImage(gl, 0, 0, 64, 36); const d = g.getImageData(0, 0, 64, 36).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; return s / (d.length / 4) / 255; };
+  const lum = async () => { const d = await drawnPixels(64, 36); let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; return s / (d.length / 4) / 255; };
   const draw = (n) => { __draw(true); __run(n / 60); __draw(false); };
   const go = (id, sec) => { Prologue.go(MEMORIES.findIndex((m) => m.id === id)); __run(sec); Pencil.frame(); }; // (joined at its key moment, run undrawn)
   try {
     window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.v.pencil = 100; Player.setHero('vee', true); __draw(false); Prologue.start(); Prologue.hero = 'vee';
-    go('birth', 3.5); draw(2); const lb = lum(); // (two frames: the first compiles the chain)
+    go('birth', 3.5); draw(2); const lb = await lum(); // (two frames: the first compiles the chain)
     if (!Pencil.live) bad.push(`at the birth: live ${Pencil.live}`);
     if (!(lb > 0.6)) bad.push(`the birth's frame is not paper: luminance ${lb.toFixed(2)}`); if (!(Math.abs(Pencil.age) < 0.3)) bad.push(`the birth's hand is ${Pencil.age.toFixed(1)} years old`);
-    Settings.v.pencil = 0; Pencil.frame(); if (Pencil.live) bad.push('at 0 the pencil stays on'); draw(1); const l0 = lum(); if (!(l0 < 0.3)) bad.push(`today's look at 0 is not the dark game: luminance ${l0.toFixed(2)}`);
+    Settings.v.pencil = 0; Pencil.frame(); if (Pencil.live) bad.push('at 0 the pencil stays on'); draw(1); const l0 = await lum(); if (!(l0 < 0.3)) bad.push(`today's look at 0 is not the dark game: luminance ${l0.toFixed(2)}`);
     Settings.v.pencil = 100; Pencil.frame(); if (!Pencil.live) bad.push('back at 100 the pass stays off'); out.push(`the birth: paper ${lb.toFixed(2)}, today's look ${l0.toFixed(2)}`);
     const ages = {}; for (const id of ['steps', 'vending', 'robot', 'walk', 'proposal', 'wedding']) { go(id, 2); ages[id] = +Pencil.age.toFixed(1); }
     const seq = Object.values(ages); if (!seq.every((a, i) => i === 0 || a > seq[i - 1])) bad.push('the age does not grow with the montage: ' + JSON.stringify(ages));
     if (!(Math.abs(ages.steps - 1.05) < 0.6 && Math.abs(ages.vending - 6.5) < 1 && Math.abs(ages.robot - 13.9) < 1 && Math.abs(ages.walk - 18.2) < 1)) bad.push("the ages are not the memories': " + JSON.stringify(ages));
     out.push('ages ' + Object.entries(ages).map(([k, v]) => `${k} ${v}`).join(', '));
     Prologue.M.t += 43; Pencil.frame(); const hw = Pencil.handAt(Pencil.age); if (!(hw.show > 0.9 && hw.lineK < 0.1)) bad.push(`45 s into the wedding the game isn't back: show ${hw.show.toFixed(2)}, lines ${hw.lineK.toFixed(2)}, age ${Pencil.age.toFixed(2)}`); // (the hand-over runs over the wedding's back half, 25 to 46 s of its slot: probed a second before its end)
-    draw(1); const lw1 = lum(); Settings.v.pencil = 0; Pencil.frame(); draw(1); const lw0 = lum(); Settings.v.pencil = 100; Pencil.frame();
+    draw(1); const lw1 = await lum(); Settings.v.pencil = 0; Pencil.frame(); draw(1); const lw0 = await lum(); Settings.v.pencil = 100; Pencil.frame();
     if (!(Math.abs(lw1 - lw0) < 0.08)) bad.push(`45 s into the wedding the screen at 100 isn't the game's: luminance ${lw1.toFixed(2)} against ${lw0.toFixed(2)} at 0`); out.push(`the wedding's end: ${lw1.toFixed(2)} at 100, ${lw0.toFixed(2)} at 0`);
     Prologue.skip(); __run(0.3); Pencil.frame(); if (Prologue.live || Pencil.live) bad.push(`after the doors: prologue ${Prologue.live}, pencil ${Pencil.live}`);
     const ui = document.getElementById('pro-ui'); if (ui && ui.classList.contains('paper')) bad.push('the overlay keeps its paper class after the montage');
@@ -1849,22 +1869,6 @@ check('pencil', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ') + '; the game back by the wedding\'s end, by the hand and on the screen; the pencil off at the doors') + errsOut() };
 }, { draw: true });
 
-// ── The pencil draws form (pencil.js, the form pass; FB-1214, 2026-11-04: "none fo the 3D feels intended to get the most out of that
-// effect"): at the birth the sheet carries the room's forms (their tone under a drawing's light, hatched; the creases; the contact shade),
-// measured as the share of the frame in ink against the same frame with the form off (every hand's form and crease at 0): it was a few
-// depth lines on an empty sheet ──
-check('pencil-form', () => {
-  const was = Settings.get('storyPrologue'), p0 = Settings.v.pencil, bad = [], H = Pencil.HAND, keep = H.map(([, h]) => [h.form, h.crease]); errs0(); let on = 0, off = 0;
-  const ink = () => { const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); g.drawImage(gl, 0, 0, 160, 90); const d = g.getImageData(0, 0, 160, 90).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] < 205) n++; return n / (d.length / 4); };
-  const draw = (n) => { __draw(true); __run(n / 60); __draw(false); };
-  try {
-    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.v.pencil = 100; Player.setHero('vee', true); __draw(false); Prologue.start(); Prologue.hero = 'vee';
-    Prologue.go(MEMORIES.findIndex((m) => m.id === 'birth')); __run(5.5); Pencil.frame(); draw(2); on = ink();
-    for (const [, h] of H) { h.form = 0; h.crease = 0; } Pencil.frame(); draw(1); off = ink();
-    if (!Pencil.live) bad.push('the pencil is not on at the birth'); if (!(on > 0.06)) bad.push(`the birth's sheet nearly empty: ${(on * 100).toFixed(1)}% in ink`); if (!(on > off * 1.6)) bad.push(`the form adds little: ${(on * 100).toFixed(1)}% in ink against ${(off * 100).toFixed(1)}% without it`);
-  } finally { H.forEach(([, h], i) => { h.form = keep[i][0]; h.crease = keep[i][1]; }); __draw(false); window.__descent = false; window.__nosong = false; Settings.v.pencil = p0; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); Pencil.frame(); __run(0.2); }
-  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the birth ${(on * 100).toFixed(1)}% in ink with the form, ${(off * 100).toFixed(1)}% without`) + errsOut() };
-}, { draw: true });
 
 // ── A picture of the dojo fight, to look at (only with --shots) ───────────────────────────────────────────────────
 check('shot', async () => {
@@ -1908,7 +1912,7 @@ check('campaign', () => {
     if (!found) bad.push(d.id + ' no ground route'); out.push(d.id);
   }
   if (JSON.stringify(saved) !== JSON.stringify(store.get(Campaign.SAVE, null))) bad.push('exploration overwrote campaign');
-  Campaign.start(); Player.x = 0; Player.z = -48; Player.y = 0; Campaign.use();
+  Campaign.start(); [Player.x, Player.z] = Campaign.def.exit; Player.y = 0; Campaign.use();
   if (Campaign.place !== 'approach') bad.push('square exit');
   Player.z = TOMBAUGH.find((d) => d.id === 'approach').exit[1]; Campaign.use(); if (TownArt.seamA) { const [lx, lz] = TownArt.seamA.landmark; Player.x = lx; Player.z = lz - 0.2; __run(0.05); } if (Campaign.place !== 'club') bad.push('street exit'); // (the street's own exit: 500 m long since FB-1173; on Day 1 the club's vestibule walked past its landmark: docs/SEAMLESS.md)
   Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: Campaign.serial }); Club.leave(); // (the club as a fresh entry, as the press left it: its scene not yet made, the bar's press still the outbreak's)
@@ -1918,12 +1922,12 @@ check('campaign', () => {
   let count = 0; for (let i = 0; i < 1000 && Campaign.stage < 4; i++) { for (const e of Enemies.list.slice()) { count++; e.takeHit({ dmg: 1e6, dir: [0,1], power: 1, kind: 'slash' }); } __run(0.1); }
   if (Campaign.stage !== 4 || count !== 14) bad.push('waves ' + count);
   Game.retry(); __run(0.1); if (Campaign.stage !== 4 || Campaign.place !== 'club' || Enemies.list.length) bad.push('escape checkpoint');
-  Player.z = -37; Player.y = 0; Campaign.use(); if (Campaign.place !== 'podrow') bad.push('pod row'); // (the club's door opens on Pod Row, the street with Rafe: story.js, CS-030)
+  [Player.x, Player.z] = Campaign.def.exit; Player.y = 0; Campaign.use(); if (Campaign.place !== 'podrow') bad.push('pod row'); // (the club's door opens on Pod Row, the street with Rafe: story.js, CS-030)
   Player.x = 0; Player.z = -68; Player.y = 0; Campaign.use(); if (Campaign.place !== 'home' || Campaign.stage !== 5) bad.push('home');
   const cp = store.get(Campaign.SAVE, null); Game.toTitle(); __run(0.1); if (!Campaign.el.hidden) bad.push('HUD at title');
   Campaign.start(cp); __run(0.1); if (Campaign.place !== 'home') bad.push('continue');
   const t = Campaign.clock; Game.pause(); __run(1); if (Campaign.clock !== t || !Campaign.el.hidden) bad.push('pause clock/HUD');
-  Game.startPlayground(9); __run(0.1); if (!World.sky.visible || !World.rain.visible || !Campaign.el.hidden) bad.push('mode cleanup');
+  Game.startPlayground(9); __run(0.1); if (World.layout !== PLAYGROUND || World.sky.visible !== !PLAYGROUND.planned || World.rain.visible !== !PLAYGROUND.planned || !Campaign.el.hidden) bad.push('mode cleanup');
   const perf = Settings.get('perfHud'), touch = Settings.get('touchMode'); Settings.set('perfHud',true); Settings.set('touchMode',1); Touch.apply(); __run(0.05); Settings.set('perfHud',perf); Settings.set('touchMode',touch); Touch.apply();
   store.set(Campaign.SAVE, previous);
   return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `${out.length} districts · 14 enemies · two waves · home · retry/continue · exploration preserves save · pause/cleanup` };
@@ -2667,15 +2671,18 @@ check('bowstring (CS-020)', () => {
 });
 check('trailStreak', () => {
   const bad = [], out = [], F = 1 / 24, s0 = Settings.get('trailStreak'), V = (x, y, z) => ({ x, y, z });
+  WGPU.Effects.frame(R); // the first drawn frame installs the native trail on Smear
   const sw = (S, col, n) => { S.hist.length = 0; S.keep = 1; for (let i = 0; i < 16; i++) { const a = i * 0.2; S.push(V(0, 1.2, 0), V(Math.sin(a), 1.2 + Math.cos(a), 0.2), V(0, 0, 0), i * 0.005); } S.update(col, n);
-    const L = S.max - 1; return { fill: S.col[L * 6], edge: S.col[L * 6 + 3], tintB: S.col[L * 6 + 2] / Math.max(1e-6, S.col[L * 6]), keep: S.keep, ghost: !!(S.ghost && S.ghost.mesh.visible), red: [S.col[L * 6 + 3], S.col[L * 6 + 4]] }; };
+    const L = S.max - 1, k = S.col[L * 6 + 2], tint = S.g.attributes.tint;
+    return { fill: S.mesh.visible && S.col[L * 6 + 1] === 0 && S.col[L * 6 + 4] === 1, edge: k,
+      tintB: tint.getZ(L * 2) / tint.getX(L * 2), keep: S.keep, ghost: !!S.ghost?.mesh.visible, red: [tint.getX(L * 2), tint.getY(L * 2)] }; };
   const S = new Smear('#e6f6ff', 24, true), E = new Smear('#ffffff', 18);
   try {
     Settings.v.trailStreak = 1; const blue = tierColor(3, 80), a = sw(S, blue, 0), b = sw(S, blue, 5), c = sw(S, blue, 20), d = sw(S, blue, 0);
     out.push(`0: held ${(a.keep * 1000).toFixed(0)} ms, edge ${a.edge.toFixed(2)}`, `5: ${(b.keep * 1000).toFixed(0)} ms, ${b.edge.toFixed(2)}${b.ghost ? ', a ghost' : ''}`, `20: ${(c.keep * 1000).toFixed(0)} ms, ${c.edge.toFixed(2)}${c.ghost ? ', a ghost' : ''}`);
-    if (!(a.fill > 0.2)) bad.push(`not filled from the hilt (${a.fill.toFixed(2)})`); if (a.ghost || b.ghost) bad.push('a ghost before 8 parries');
+    if (!a.fill) bad.push('trail missing its hilt or tip'); if (a.ghost || b.ghost) bad.push('a ghost before 8 parries');
     if (!(c.keep > a.keep + 0.04 && c.edge > a.edge * 1.08 && c.ghost)) bad.push('at 20 parries: not longer, brighter and ghosted');
-    if (Math.abs(a.tintB - 1) > 1e-6 || Math.abs(c.tintB - 1) < 0.05) bad.push(`the fill's colour: ${a.tintB.toFixed(2)} at 0, ${c.tintB.toFixed(2)} at 20`);
+    if (Math.abs(a.tintB - new THREE.Color(COL.bone).b / new THREE.Color(COL.bone).r) > 1e-4 || c.tintB < a.tintB + 0.05) bad.push(`the fill's colour: ${a.tintB.toFixed(2)} at 0, ${c.tintB.toFixed(2)} at 20`);
     if (d.keep !== a.keep || d.edge !== a.edge || d.ghost) bad.push('a broken streak left it grown');
     Settings.v.trailStreak = 0; const z = sw(S, blue, 20); if (z.keep !== a.keep || z.edge !== a.edge || z.ghost) bad.push('the setting at 0 still grows it');
     const r = sw(E, '#ff1030', 20).red; if (!(r[0] > r[1] * 4)) bad.push(`an enemy's parry-only trail isn't red (${r.map((x) => x.toFixed(2))})`);
@@ -3175,26 +3182,29 @@ check('noor hands', () => {
   } finally { for (const q of [e, ...(e.pair || [])]) { q.alive = false; q.dispose && q.dispose(); } Enemies.list = Enemies.list.filter((q) => q.alive); if (Drones.next) Drones.next.clear(); PG.invulnerable = false; } // (her pair too: left circling, they held the dive's turn from the next check)
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
-// The Cut-in (FB-1175, Settings → Ink frames' look; RESEARCH "Zenless Zone Zero's impact frames"): a parry's is a black card and one ink
-// card, 3 frames (50 ms, inside the 55 ms freeze: rule 2); Clyde's, lights on, has no black card (rule 3); only Counters, finishers and the
-// Gigaflare flip light and dark, and with Flashes below half nothing does (one card: the 30 Hz rule, HQ 2026-10-30); on Classic the
-// Gigaflare has no frame at all
-check('the Cut-in\'s order (FB-1175)', () => {
-  const bad = [], out = []; errs0(); fresh(); const fl = Settings.get('flashes'), st = Settings.get('inkStyle');
-  const seq = (kind, dark, flashes, style = 1) => { Settings.set('inkStyle', style); Settings.set('flashes', flashes); FX.impact = null; FX.impactQ = []; FX.paperAt = []; FX.dark = dark;
-    FX.impactFrame(0, 1, 0, { color: '#ffd27a', cut: kind }); return [FX.impact, ...FX.impactQ].filter(Boolean).map((k) => (k.black ? 'b' : k.pol ? '-' : '+') + k.n).join(' '); };
+// On r187 the Cut-in is a lens response. The first rendered frame installs it; logic checks often skip that draw.
+check("the Cut-in's order (FB-1175)", () => {
+  fresh(); WGPU.Effects.frame(R);
+  const enabled = Settings.get('inkFrames'), flashes = Settings.get('flashes'), bad = [];
+  const hit = (cut, mine = true, mode = 'parry') => {
+    FX.flash = FX.blur = FX.chroma = 0; FX.impact = null; FX.impactQ = [];
+    FX.impactFrame(0, 1, 0, { cut, mine, mode });
+    if (FX.impact || FX.impactQ.length) bad.push(cut + ' queued a paper card');
+    return { flash: FX.flash, blur: FX.blur, chroma: FX.chroma };
+  };
   try {
-    const want = { 'parry, dark': [seq('parry', 0.4, 1), 'b1 +2'], 'parry, lights on': [seq('parry', 0, 1), '+2'], counter: [seq('counter', 0, 1), 'b1 +2 -2 +3'], 'kill, dark': [seq('kill', 0.5, 1), 'b1 +4'],
-      'counter, Flashes 30%': [seq('counter', 0, 0.3), '+7'], giga: [seq('giga', 0, 1), 'b2 +2 -2 +2 -2 +2 -4'], 'giga on Classic': [seq('giga', 0, 1, 0), ''] };
-    // the flash budget: a fourth paper in a second is the black card alone; a partner's moment is the black card alone
-    Settings.set('inkStyle', 1); FX.paperAt = []; for (let i = 0; i < 3; i++) { FX.dark = 0.4; FX.impactFrame(0, 1, 0, { color: '#ffd27a', cut: 'parry' }); }
-    const fourth = (FX.impactFrame(0, 1, 0, { color: '#ffd27a', cut: 'parry' }), [FX.impact, ...FX.impactQ].map((k) => (k.black ? 'b' : k.pol ? '-' : '+') + k.n).join(' '));
-    FX.paperAt = []; FX.impactFrame(0, 1, 0, { color: '#ffd27a', cut: 'counter', mine: false }); const theirs = [FX.impact, ...FX.impactQ].map((k) => (k.black ? 'b' : '+') + k.n).join(' ');
-    want['a 4th parry in a second'] = [fourth, 'b2']; want["a partner's Counter"] = [theirs, 'b2'];
-    for (const [k, [got, w]] of Object.entries(want)) if (got !== w) bad.push(`${k}: "${got}", want "${w}"`);
-    if (!bad.length) out.push('parry b1 +2 (50 ms), lights on +2, Counter flips, Flashes 30% one card, the Gigaflare 16 frames and none on Classic, a 4th in a second and a partner\'s only the black card');
-  } finally { Settings.set('flashes', fl); Settings.set('inkStyle', st); FX.impact = null; FX.impactQ = []; FX.dark = 0; fresh(); }
-  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+    Settings.set('inkFrames', true); Settings.set('flashes', 1); FX.flashLog = [];
+    const parry = hit('parry'), counter = hit('counter'), partner = hit('counter', false);
+    for (const k of ['flash', 'blur', 'chroma']) if (!(counter[k] > parry[k] && parry[k] > 0 && counter[k] > partner[k] && partner[k] > 0)) bad.push(k + ' did not scale with the impact');
+    FX.flashLog = [Time.real - 0.8, Time.real - 0.5, Time.real - 0.2];
+    if (hit('counter').flash) bad.push('a fourth exposure flash in a second');
+    FX.flashLog = []; Settings.set('flashes', 0);
+    if (hit('giga').flash) bad.push('exposure with flashes off');
+    if (hit('parry', true, 'black').blur) bad.push('the blackout requested another lens hit');
+    Settings.set('inkFrames', false);
+    if (hit('counter').blur || FX.chroma || FX.flash) bad.push('lens hit with ink frames off');
+  } finally { Settings.set('inkFrames', enabled); Settings.set('flashes', flashes); FX.flashLog = []; fresh(); }
+  return { ok: !bad.length, detail: bad.join(' · ') || 'parry, Counter and partner lens responses; flash budget, blackout and off settings held' };
 });
 // Chapters 3 and 4 grant their rows at their beats (CS-032, js/unlockbeats.js): the plug-in the second charge, the follow-up and launch;
 // the roof's fight the wheel; arriving at the works the charged jump and big air, the seam lance, the way on the dive and its wave; and a
@@ -3554,8 +3564,9 @@ check('the arena\'s parapet (CS-239)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
 check('impact (CS-239)', () => {
-  const bad = [], out = []; errs0(); const P = fresh(); Game.startPlayground(9); __run(0.3); FX.reset(); const s0 = [Settings.v.scars, Settings.v.impactDust];
+  const bad = [], out = []; errs0(); const P = fresh(); P.setHero('vee', true); place(-90, 3, Math.PI); __run(0.3); FX.reset(); const s0 = [Settings.v.scars, Settings.v.impactDust, Settings.v.blood];
   try {
+    Settings.v.scars = 1; Settings.v.blood = true;
     const at = (dx, dz, dy = 0) => [P.x + dx, P.y + dy, P.z + dz];
     ['point', 'line', 'arc', 'cone', 'disc'].forEach((s, i) => Impact.hit(6, s, at(i * 4 - 8, 6), [0, 1], { dust: false }));
     __run(0.1); if (Impact.list.length !== 5) bad.push(`five shapes left ${Impact.list.length} marks`); const hot = Impact.sys && Impact.sys.at.iC.getX(0);
@@ -3571,7 +3582,7 @@ check('impact (CS-239)', () => {
     Settings.v.scars = 0; FX.reset(); Impact.hit(10, 'disc', at(0, 4), [0, 1]); if (Impact.list.length) bad.push('Scars at 0 still marked'); Settings.v.scars = 1;
     FX.reset(); Impact.onNet({ t: 'imp', place: Game.mode === 'campaign' ? Campaign.place : Game.mode, p: [8, 1, P.x, P.y, P.z + 5, 0, 1, 0.1, 1, 0, 3.3, 0, 0, 0, 0, 0, 0, 0] }); if (Impact.list.length !== 1 || Impact.list[0].seed !== 3.3) bad.push("the partner's mark was not drawn as sent");
     out.push(`a cut ${cut} mark, a parry none, Scars 0 none, the partner's mark drawn`);
-    Game.startPlayground(4); __run(0.4); for (const q of Enemies.list) q.alive = false; FX.reset(); let Wf = null;
+    cellWallStation(); __run(0.4); for (const q of Enemies.list) q.alive = false; FX.reset(); let Wf = null;
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, h = World.raycast(P.x, P.y + 1.3, P.z, Math.sin(a), 0, Math.cos(a), 30); if (h && h.box && Math.abs(h.ny) < 0.1 && (!Wf || h.d < Wf.d)) Wf = h; }
     if (!Wf) bad.push('no wall at the climbing station'); else {
       const b = Wf.box, N = [Wf.nx, 0, Wf.nz], xf = Math.abs(Wf.nx) > 0.5, face = xf ? (Wf.nx > 0 ? b.x1 : b.x0) : (Wf.nz > 0 ? b.z1 : b.z0), y = P.y + 1.3, wat = (u, h = y) => xf ? [Wf.x, h, Wf.z + u] : [Wf.x + u, h, Wf.z];
@@ -3588,13 +3599,13 @@ check('impact (CS-239)', () => {
       out.push(`walls: three shapes on the face, none in the air, a crater stops at the edges, a cut ${wcut} gash, a carved block's mark gone and the other kept, the partner's drawn`);
     }
     // blood, the stain kind (2026-10-26): a pool on the floor, never hot; a splash that meets the wall runs up it too; Blood off: none; the partner's drawn as blood
-    FX.reset(); Impact.blood([P.x, P.y + 0.6, P.z + 2], [0, -1, 0], 5); __run(0.1); { const q = Impact.list[0]; if (!q || !q.blood || q.S !== 9 || Impact.sys.at.iC.getX(0) !== 0) bad.push('the pool is not a cold blood mark'); }
+    FX.reset(); Impact.blood([P.x, P.y + 0.6, P.z + 2], [0, -1, 0], 5); __run(0.1); { const q = Impact.list[0]; if (!q || !q.blood || q.S !== 9 || Impact.sys.at.iC.getW(0) !== 0) bad.push('the pool is not a cold blood mark'); }
     if (Wf) { FX.reset(); const ws = Math.abs(Wf.nx) > 0.5 ? [Wf.x, P.y + 0.5, Wf.z - 1.1] : [Wf.x - 1.1, P.y + 0.5, Wf.z]; Impact.blood([ws[0] + Wf.nx * 1.2, ws[1], ws[2] + Wf.nz * 1.2], [-Wf.nx, 0, -Wf.nz], 4); // (on the wall's standing part: the carve above took its middle)
       if (!Impact.list.some((q) => q.blood && q.F)) bad.push('a splash at the wall left none on it'); }
     FX.reset(); Settings.v.blood = false; Impact.blood([P.x, P.y + 0.6, P.z + 2], [0, -1, 0], 5); if (Impact.list.length) bad.push('Blood off still stained'); Settings.v.blood = true;
     FX.reset(); Impact.onNet({ t: 'imp', place: Game.mode === 'campaign' ? Campaign.place : Game.mode, p: [5, 9, P.x, P.y + 0.6, P.z + 2, 0, 1, 0.1, 0.6, 0, 1.1, 0, 0, 0, 0, 0, 0, 0] }); if (!Impact.list[0] || !Impact.list[0].blood) bad.push("the partner's blood was not drawn as blood");
     out.push('blood: a cold pool, a splash up the wall, none when off, the partner\'s drawn');
-  } finally { Settings.v.scars = s0[0]; Settings.v.impactDust = s0[1]; FX.reset(); }
+  } finally { Settings.v.scars = s0[0]; Settings.v.impactDust = s0[1]; Settings.v.blood = s0[2]; FX.reset(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ')) + errsOut() };
 });
 
@@ -4048,10 +4059,11 @@ check('the chapel on Day 4', () => {
   const bad = []; errs0();
   try {
     const go = (clock) => { Campaign.start({ v: 1, explore: true, serial: 0, place: 'chapel', stage: 0, clock }); Campaign.clock = clock; World.layout = null; World.load(TOMBAUGH.find((d) => d.id === 'chapel')); __run(0.1); };
-    go(86220); const day1 = { late: TownArt.chapelLate(), copper: TownStructure.nodes.filter((n) => n.mat === 'copper' && n.y < 1 && Math.abs(n.x + 21) < 9).length, held: TownStructure.nodes.filter((n) => n.hold).length };
+    go(86220); const day1 = { late: TownArt.chapelLate(), copper: TownStructure.nodes.filter((n) => n.mat === 'copper' && n.y < 1 && Math.abs(n.x - TownArt.CHAPEL.aisle) < TownArt.CHAPEL.w / 2 && n.z < TownArt.CHAPEL.door[1] && n.z > TownArt.CHAPEL.altar[1]).length, held: TownStructure.nodes.filter((n) => n.hold).length };
     if (day1.late || day1.copper < 12 || day1.held) bad.push(`the wedding night: late ${day1.late}, ${day1.copper} pews, ${day1.held} held`);
     go(259200 + 3600); const H = TownArt.chapelHold, held = Object.values(H).flat(), sl = TownArt.chapelSleepers(), stuck = sl.filter(([x, y, z]) => World.solidAt(x, y + 0.6, z)).length;
-    const closed = World.solidAt(-21, 1, 9.75) && World.solidAt(-28, 1, 40.5) && !World.solidAt(-21, 1, 40.5);
+    const C = TownArt.CHAPEL, zFront = C.door[1] - 0.5, zBack = C.altar[1] - 2.25;
+    const closed = World.solidAt(C.aisle, 1, zBack) && World.solidAt(C.aisle - C.w * 0.35, 1, zFront) && !World.solidAt(C.aisle, 1, zFront);
     if (!TownArt.chapelLate() || held.length < 8 || held.some((n) => !n.hold) || sl.length < 30 || stuck || !closed) bad.push(`Day 4: ${held.length} held, ${sl.length} sleepers (${stuck} in a solid), closed ${closed}`);
     const n0 = held.filter((n) => n.alive).length; TownArt.chapelBreak(); __run(0.3); const left = held.filter((n) => n.alive).length;
     if (left > n0 / 2) bad.push(`the break: ${n0} held, ${left} still standing`);
@@ -4477,7 +4489,7 @@ check('Vee sprint skim', () => {
 // A stopped Vee plants and steps instead of sliding both feet into a pose; every new action cancels it immediately.
 check('Vee settling feet and cancels', () => {
   const P=fresh(),bad=[],out=[];let slip=0,planted=0,steps=0;
-  const go=(g,t)=>{P.setHero('vee',true);place(-95,7,0);Cam.yaw=Math.PI;P.state='free';P.vx=P.vy=P.vz=0;__run(.6);P.vGrip=g;P.vm.tr=null;P.vm.calm=0;P.vm.lastCut=P.time;hold('KeyW',true);__run(t);hold('KeyW',false);};
+  const go=(g,t)=>{P.setHero('vee',true);place(22,34,-Math.PI/2);P.state='free';P.vx=P.vy=P.vz=0;__run(.6);P.vGrip=g;P.vm.tr=null;P.vm.calm=0;P.vm.lastCut=P.time;hold('KeyW',true);__run(t);hold('KeyW',false);};
   try{
     for(const g of [VG.SHEATH,VG.REV])for(const t of [1.05,1.12,1.19,1.26]){
       go(g,t);const last=[P.J.ftR.clone(),P.J.ftL.clone()];let prev=[false,false];
@@ -4653,7 +4665,7 @@ check('the chapel without a chip, no implant HUD under a shot (CS-030)', () => {
 // untouched; left to the title mid-walk and into another mode, she runs at full speed with the toggle as the player left it, either way
 check('the story walk cap leaves no walk behind (CS-030)', () => {
   fresh(); errs0(); const bad = [], out = [], P = Player, w0 = !!P.walkToggle;
-  const pace = (sec) => { const x = P.x, z = P.z; hold('KeyW', true); for (let i = 0; i < sec * 60; i++) { Cam.yaw = Math.PI; __run(1 / 60); } hold('KeyW', false); return Math.hypot(P.x - x, P.z - z) / sec; };
+  const pace = (sec) => { const x = P.x, z = P.z; hold('KeyW', true); for (let i = 0; i < sec * 60; i++) { Cam.yaw = -Math.PI / 2; __run(1 / 60); } hold('KeyW', false); return Math.hypot(P.x - x, P.z - z) / sec; };
   try {
     for (const mine of [false, true]) {
       Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invulnerable = true;
@@ -4662,7 +4674,7 @@ check('the story walk cap leaves no walk behind (CS-030)', () => {
       Game.state = 'play'; S7.f.ph = 'walk'; P.walkToggle = mine; P.sprint = false; __run(0.2);
       if (P.gaitSpeed0() !== MV.WALK) bad.push(`in the walk her gait ${P.gaitSpeed0().toFixed(2)}, not a walk (${MV.WALK})`);
       if (P.walkToggle !== mine) bad.push(`in the walk her toggle ${P.walkToggle}, the player's ${mine}`);
-      Game.toTitle(); __run(0.3); fresh(); place(-95, 7, 0); P.state = 'free'; P.sprint = false; P.vx = P.vz = 0; __run(0.3);
+      Game.toTitle(); __run(0.3); fresh(); place(22, 34, -Math.PI / 2); P.state = 'free'; P.sprint = false; P.vx = P.vz = 0; __run(0.3);
       if (P.walkToggle !== mine) bad.push(`after the title her toggle ${P.walkToggle}, the player left it ${mine}`);
       const want = mine ? MV.WALK : MV.RUN, v = pace(1.2); if (Math.abs(P.gaitSpeed0() - want) > 1e-6) bad.push(`after the title (toggle ${mine}) her gait ${P.gaitSpeed0().toFixed(2)}, not ${want}`);
       out.push(`toggle ${mine ? 'on' : 'off'}: a walk in the scene, then ${v.toFixed(1)} m/s in the playground`);

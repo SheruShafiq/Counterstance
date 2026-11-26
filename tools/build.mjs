@@ -25,6 +25,12 @@ const texts = files.map((f) => readFileSync(join(root, 'js', f + '.js'), 'utf8')
 // the images the page loads (img/: the title's Earth, CS-202, 2026-10-25) carried inside, so the standalone page needs nothing beside it
 const assets = Object.fromEntries(readdirSync(join(root, 'img')).filter((f) => /\.jpe?g$/.test(f)).map((f) => ['img/' + f, 'data:image/jpeg;base64,' + readFileSync(join(root, 'img', f)).toString('base64')]));
 
+// The recorded bank travels with the standalone page. Use its manifest as the list of required takes.
+const bank = 'audio/sfx/', manifest = readFileSync(join(root, bank, 'sfx.json'), 'utf8');
+assets[bank + 'sfx.json'] = 'data:application/json;base64,' + Buffer.from(manifest).toString('base64');
+for (const takes of Object.values(JSON.parse(manifest))) for (const { f } of takes)
+  assets[bank + f] = 'data:audio/mpeg;base64,' + readFileSync(join(root, bank, f)).toString('base64');
+
 // the renderer's modules, each a data: URL; their imports of one another and of three's add-ons rewritten to what the map knows
 const mods = {}, cdnT = 'https://cdn.jsdelivr.net/npm/three@0.187.0/', own = (rel) => 'cs:' + rel; // (cs:webgpu/boot.js and the like: names only the map resolves)
 for (const f of [...readdirSync(join(root, 'js', 'webgpu')).filter((x) => x.endsWith('.js')).map((x) => 'webgpu/' + x), 'inert.js']) {

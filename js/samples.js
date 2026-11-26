@@ -8,6 +8,7 @@
 // Never the same take twice running. Before the bank has loaded (or where it can't: no file, no context), a call plays nothing.
 'use strict';
 
+const bankFile = (name) => { const path = 'audio/sfx/' + name; return window.CS_ASSETS?.[path] || path; };
 const Samples = {
   // each name's level against the rest (dB), set by ear beside the sounds around it
   LEVEL: { pull_hook: -8, pull_bite: -5, pull_reel: -9, pull_swing: -10, pull_crack: -1, pull_flip: -9, pull_rack: -9, pull_slow: -7, pull_shot: -3, pull_shell: -16, pull_back: -10, pull_airhit: -5 },
@@ -15,7 +16,7 @@ const Samples = {
   // the list, then every take, decoded on the game's own audio context (after the first gesture: Sound.ctx)
   load() {
     if (this.loading) return this.loading;
-    this.loading = fetch('audio/sfx/sfx.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((book) => {
+    this.loading = fetch(bankFile('sfx.json')).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((book) => {
       this.book = book;
       for (const name of Object.keys(book)) if (typeof Sound !== 'undefined' && Sound.SFX && !Sound.SFX[name]) { const play = (o) => this.play(name, o || {}); Sound.SFX[name] = [play, play]; }
       return this.decode();
@@ -28,7 +29,7 @@ const Samples = {
     const jobs = [];
     for (const [name, takes] of Object.entries(this.book)) for (const t of takes) {
       if (this.buf.has(t.f)) continue;
-      jobs.push(fetch('audio/sfx/' + t.f).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && c.decodeAudioData(b)).then((d) => { if (d) this.buf.set(t.f, d); }).catch(() => {}));
+      jobs.push(fetch(bankFile(t.f)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && c.decodeAudioData(b)).then((d) => { if (d) this.buf.set(t.f, d); }).catch(() => {}));
     }
     return (this.decoding = Promise.all(jobs));
   },
@@ -36,7 +37,7 @@ const Samples = {
   // how far into a take its hit is (s): a sound placed on a frame (a blow, a catch) starts this much earlier
   onset(name) { const T = this.book && this.book[name]; return T && T.length ? T.reduce((a, t) => a + (t.on || 0), 0) / T.length : 0; },
   play(name, o = {}) {
-    const c = Sound.ctx; if (!c || c instanceof OfflineAudioContext) return; if (!this.decoding) this.decode();
+    const c = Sound.ctx; if (!c) return; if (!this.decoding && !(c instanceof OfflineAudioContext)) this.decode();
     const T = (this.book && this.book[name] || []).filter((t) => this.buf.has(t.f)); if (!T.length) return;
     let i = Math.floor(Math.random() * T.length); if (T.length > 1 && i === this.last.get(name)) i = (i + 1) % T.length; this.last.set(name, i);
     const src = c.createBufferSource(), g = c.createGain(); src.buffer = this.buf.get(T[i].f);

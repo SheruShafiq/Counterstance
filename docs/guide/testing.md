@@ -130,6 +130,10 @@ The switches, all read from the address:
 | `?shared` | the harness loads the shared defaults | `js/input.js` |
 | `?room=name` | joins a co-op room (an invite link) | `js/net.js` |
 | `?gl=1` | The same renderer (three r187) on its WebGL 2 backend, as browsers without WebGPU get it (`?gpu=0` the same). r170's WebGL renderer is gone (2026-11-26). | `index.html`, `js/webgpu/boot.js` |
+| `?places=0` / `?places=1` | Use the older place layouts or the authored plans (default on both r187 backends). | `js/town.js` |
+| `?cmodel=1` / `?cmodel=0` | Enable or remove Clyde's Meshy model. The choice persists across reloads. | `js/modelskin.js` |
+| `?crig=1` / `?crig=0` | Enable or remove the rigged Clyde model. It takes precedence over `?cmodel`. | `js/rigwear.js`, `js/modelskin.js` |
+| `?ccloth=0` | Hold the model's hair, rope and clothing rigid for this visit. | `js/modelskin.js` |
 | `?bot=1` | the co-op stand-in's own copy (Pause → Co-op stand-in opens it; not by hand) | `js/bot.js` |
 | `?partner=1` | localhost: the solo partner joins in any mode (the phone's measurement: with `?perf=auto`, the report's `partner:` line is its own game's cost a frame on the page's thread); the campaign brings it by itself (Settings → Partner) | `js/bot.js` Bot.watch |
 | `?seats=N` `?far=0` | localhost, measuring only: N puppet heroes (up to 5, Vee and Clyde in turn) round you 6 to 22 m out, wearing your pose, the page muted: what a phone draws with six of you; `?far=0` turns the far body off (a figure past 11 m drawn one call per material) to compare; with `?perf=auto` on the simulator, the phone's frame at six seats (CS-227) | `js/seats.js`, `js/farbody.js`, `dev/farbody-check.mjs` |

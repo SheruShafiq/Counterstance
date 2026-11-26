@@ -13,9 +13,9 @@ try {
   const step = async (n = 3) => { for (let i=0;i<n;i++) { await H.page.evaluate(() => __run(0.1)); await G.page.evaluate(() => __run(0.1)); } };
   await step();
   assert(await G.page.evaluate(() => Campaign.place === 'chapel' && Partner.here), 'guest joins chapel');
-  await H.page.evaluate(() => { Player.z = -48; Player.y = 0; Campaign.use(); });
+  await H.page.evaluate(() => { [Player.x, Player.z] = Campaign.def.exit; Player.y = 0; Campaign.use(); });
   assert(await H.page.evaluate(() => Campaign.place === 'chapel'), 'host cannot leave partner behind');
-  await G.page.evaluate(() => { Player.z = -48; Player.y = 0; }); await step();
+  await G.page.evaluate(() => { [Player.x, Player.z] = Campaign.def.exit; Player.y = 0; }); await step();
   await G.page.evaluate(() => Campaign.use()); await step();
   assert(await H.page.evaluate(() => Campaign.place === 'approach') && await G.page.evaluate(() => Campaign.place === 'approach'), 'guest exit moves both players');
   await H.page.evaluate(() => Campaign.start({v:1,place:'club',stage:2,clock:87420,explore:false,serial:1})); await step(12);

@@ -95,7 +95,7 @@ try {
 if (!ONLY || ONLY.split(',').includes('bundle')) {
   const tb = Date.now();
   try { const { checkBundle } = await import('./bundle-check.mjs'); const r = await checkBundle('/dev/shots/check_build.html');
-    say(true, 'bundle', `standalone boots; ${r.options} options work; ${r.hero} body active`, Date.now() - tb); }
+    say(true, 'bundle', `standalone boots; ${r.sounds} recorded sounds loaded; ${r.hero} body active`, Date.now() - tb); }
   catch (e) { say(false, 'bundle', String(e.message).split('\n')[0], Date.now() - tb); }
 }
 

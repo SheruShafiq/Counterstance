@@ -22,6 +22,8 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
   cont_blue: '#24518a', cont_orange: '#c2531c', cont_green: '#2f6b40', cont_white: '#c9c6bd', reel: '#8a6a44' }); // (the laydown's containers and crates)
 
 {
+  // The light trailer and height boards stand on the old approach. Spawn in the clear lane onto the same 5 m wall.
+  if (PLANNED_PLACES) PLAYGROUND.stations[4].x = -6.25;
   const MAP_Z = -1230, R = 1400;
   const rimZ = (x) => -MAP_Z - Math.sqrt(R * R - x * x) ; // (where the glass meets the ground, x along the yard)
   const glassY = (x, z) => Plan.domeY(Math.hypot(x, z + MAP_Z)); // (the glass's height over a point of the yard)
