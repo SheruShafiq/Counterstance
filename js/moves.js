@@ -31,6 +31,9 @@ const MOVES = {
   RATE_MAX: 11.6, TOE: 0.17, LEAP_V: 9, LEAP_FULL: 13, // (the foot rolls on its ball, ~17 cm ahead of the ankle on his foot: the ankle rises by this × sin(pitch))
   // where each foot stands, in his stance (root frame): bladed, the gun side back
   stance: [[0.16, -0.09, 0.12], [-0.15, 0.1, -0.06]],
+  // the tank's (the big Clyde, the whole model worn, Moves.tank; the user, 2026-11-26: "He looks really bad all hunched up ... he doesn't
+  // have the stature of the big tanky idea I had in mind"): wider, squarer to the front, the toes turned out
+  tankStance: [[0.25, -0.05, 0.25], [-0.24, 0.08, -0.15]],
 };
 // Vee's legs built his way (CS-238's pilot, 2026-10-15; the user: "No charged sprint, or Vee's whole locomotion in general. It's sad compared
 // to Clyde"; Try options → Vee → the legs, developer-only): the same gait (the planted foot rolling onto its toes into a push-off, the swing's
@@ -117,6 +120,8 @@ const Moves = {
   // ── switches ──
   on(e) { return true; }, // (his, since the user settled it, 2026-10-07: "the leg work is great too, extremely happy with the animations"; the Moves row went)
   LONG: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer', 'pyre', 'sniper']),
+  // the tank: the big Clyde (the whole model worn, js/modelskin.js) stands tall and carries his gun in one hand at his side
+  tank(e) { return !!(e && e.fig && e.fig.wear); },
   carries(e, form) { return this.on(e) && this.LONG.has(form) && !!(e.anim.proc && e.anim.proc.mv); }, // (in his own moves only; the pistol, the twin guns and every other pose keep their holds: Gun.READY)
   // the body's proc, swapped for his own (player.js animate, through his definition's moves)
   swap(e, proc) {
@@ -241,6 +246,10 @@ const Moves = {
     // the stock at his shoulder, the muzzle down toward the roof ahead; both hands, compact, steady
     if (sl) { this.grip(o, 0.1, -0.12, 0.26, -10, -6); this.onGun(o); return; }
     const lift = air ? 0.05 + 0.04 * c.fall : 0;
+    // the tank's: the gun in his right hand down at his side, the muzzle low ahead, its weight hanging from a straight-ish arm; the left
+    // arm free, hanging a little out from the body, swinging against the legs as he runs (nothing hugged to the chest: the chest stays open)
+    if (this.tank(e) && !air) { this.grip(o, 0.25 + 0.02 * rn, -0.6 + 0.1 * rn + 0.02 * rn * sw, 0.08 + 0.06 * rn - 0.05 * rn * sw, 4, -24 - 6 * rn);
+      this.free(o, -0.26 - 0.02 * rn, -0.6 + 0.14 * rn + 0.06 * rn * Math.abs(sw), 0.03 + 0.2 * rn * sw); return; }
     this.grip(o, 0.09 + 0.02 * rn, -0.2 - 0.03 * rn + lift + 0.012 * rn * sw, 0.2 + 0.015 * rn * sw, -14 + 3 * rn * sw, -38 - 10 * rn + (air ? 20 * c.fall + 8 : 0)); this.onGun(o);
   },
   // the arms' weight: the hands chase where the carry puts them through springs, and every footfall or landing dips them
@@ -337,7 +346,7 @@ function mvRun(e, out) {
 // standing: planted feet, the weight on the back leg, steps back under him when they're out of place
 const _w2 = [0, 0], _r2 = [0, 0];
 function mvIdle(e, out) {
-  const M = Moves, m = M.tick(e, 'idle'), ST = MOVES.stance, dt = m.dt, F = m.feet;
+  const M = Moves, m = M.tick(e, 'idle'), tank = M.tank(e), ST = tank ? MOVES.tankStance : MOVES.stance, dt = m.dt, F = m.feet;
   copyPose(A.STANCE, out); out.grip = 0;
   if (m.enter) { // where the feet are now (out of a stride, a landing, a clip) is where they stay, until they step
     const v0 = m.fresh ? 0 : m.vPk || 0, pv = e.anim.pose; m.stop.t = 0; m.stop.k = clamp01((v0 - 2) / 4.5); // (how fast he was going before he braked)
@@ -355,9 +364,11 @@ function mvIdle(e, out) {
   // loose (2026-10-07, "he still stands too stiff and awkward"): settled into the gun, the shoulders tipped against the hips, the chin down a
   // touch and a little off his line, the whole top of him drifting slowly as he breathes
   const t = e.time; out.lean = 0.1 + Math.sin(t * 0.8 + 1) * 0.014; out.roll = -out.pR * 0.9 + Math.sin(t * 0.6) * 0.02; out.cLean = 0.05; out.cYaw += Math.sin(t * 1.1) * 0.035; out.hdY = 0.08 + Math.sin(t * 0.45) * 0.06; out.hy -= 0.015;
+  // the tank stands tall: upright over his hips, the chest out and up, the chin level, the knees all but straight
+  if (tank) { out.lean = 0.01 + Math.sin(t * 0.8 + 1) * 0.01; out.cLean = -0.07; out.hdY *= 0.5; out.hy += 0.03; out.roll *= 0.6; }
   // the breath (manner: deep after effort), into the chest and shoulders
   const br = e.breathPh !== undefined ? Math.sin(e.breathPh) * (e.breathK || 1) : Math.sin(e.time * 1.4);
-  out.hy += br * 0.008; out.cLean -= br * 0.022; out.hdP = 0.08 - br * 0.012;
+  out.hy += br * 0.008; out.cLean -= br * 0.022; out.hdP = (tank ? -0.02 : 0.08) - br * 0.012;
   // a stop: the body carries on over the planted feet, then settles back
   const P0 = m.stop; if (P0.t < 0.9 && P0.k > 0) { const u = P0.t, f = u < 0.07 ? u / 0.07 : Math.exp(-(u - 0.07) / 0.16) * Math.cos((u - 0.07) * 9); out.lean += P0.k * 0.3 * f; out.hdP -= P0.k * 0.18 * f; out.hy -= P0.k * 0.07 * Math.sin(Math.PI * clamp01(u / 0.4)); m.hit += u < 0.02 ? P0.k * 0.8 : 0; } // (and the gun swings on with it)
   // landing standing still: the knees give, the body folds over them, then up
