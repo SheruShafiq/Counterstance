@@ -11,6 +11,7 @@ import { Surface } from './surface.js';
 
 const lcg = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 const deg = Math.PI / 180;
+const F2 = typeof location !== 'undefined' && /[?&]fall=2/.test(location.search); // (minute one's round two: a warm dome, a dark net, warm work lights)
 
 export const Tombaugh = {
   build(ctx) {
@@ -36,7 +37,9 @@ export const Tombaugh = {
       const N = normalize(normalWorld.add(vec3(pane.x, 0, pane.y))), Nf = select(dot(N, V).lessThan(0), N.negate(), N);
       const glint = pow(max(dot(reflect(V.negate(), Nf), U.sunW), 0), 6000).mul(WHITE * 22), fres = pow(float(1).sub(abs(dot(Nf, V))), 5).mul(0.08);
       const rd = length(positionWorld.xz.sub(U.ring.xy)), flash = exp(rd.sub(U.ring.z).div(10).pow(2).negate()).mul(U.ring.w);
-      return vec3(1, 0.98, 0.95).mul(glint).add(vec3(0.5, 0.62, 0.9).mul(fres)).add(vec3(0.85, 0.92, 1).mul(flash.mul(WHITE * 3)));
+      // (?fall=2: the town's light through the glass, a warm bubble on the cold ice: brightest toward the foot, where the panes are seen at a slant)
+      const inner = F2 ? vec3(1, 0.66, 0.36).mul(pow(float(1).sub(abs(dot(Nf, V))), 1.5).mul(0.85).add(0.15)).mul(smoothstep(T.crown, 0, positionLocal.y).mul(0.7).add(0.3)).mul(WHITE * 0.05) : vec3(0);
+      return vec3(1, 0.98, 0.95).mul(glint).add(vec3(0.5, 0.62, 0.9).mul(fres)).add(vec3(0.85, 0.92, 1).mul(flash.mul(WHITE * 3))).add(inner);
     })();
     const glass = new THREE.Mesh(geo, m); glass.renderOrder = 20; glass.frustumCulled = false; put(glass, 0, 0, 0);
     // the net: meridians from the foot to the collar, rings across them; a cable catches the Sun on the dome's sunward side as a fine line
@@ -44,12 +47,13 @@ export const Tombaugh = {
     for (let i = 0; i < MER; i++) { const a = (i / MER) * Math.PI * 2; for (let j = 0; j < RINGS; j++) v.push(...P(a, ring(j)), ...P(a, ring(j + 1))); }
     for (let j = 1; j < RINGS; j++) { const r = ring(j), n = 192; for (let i = 0; i < n; i++) v.push(...P((i / n) * Math.PI * 2, r), ...P(((i + 1) / n) * Math.PI * 2, r)); }
     const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    const nm = new THREE.LineBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+    const nm = new THREE.LineBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: F2 ? THREE.NormalBlending : THREE.AdditiveBlending });
     nm.colorNode = Fn(() => {
       const lp = positionLocal, r = length(lp.xz).max(1), u = r.div(T.R), dy = u.mul(u).mul(-1.5 * T.crown / T.R).div(float(1).sub(u.mul(u).mul(u)).max(0.02).sqrt());
       const N = normalize(vec3(lp.x.div(r).mul(dy.negate()), 1, lp.z.div(r).mul(dy.negate()))), dist = length(cameraPosition.sub(positionWorld));
       return vec3(0.75, 0.8, 0.88).mul(max(dot(N, U.sun), 0).mul(1.2).add(0.06)).mul(smoothstep(16000, 3000, dist)).mul(WHITE * 0.35);
     })();
+    if (F2) { nm.colorNode = vec3(0.012, 0.011, 0.012).mul(WHITE); nm.opacityNode = TSL.smoothstep(9000, 1500, TSL.length(cameraPosition.sub(positionWorld))).mul(0.85); } // (?fall=2: the cables dark against the lit ice and the haze, not glowing)
     const net = new THREE.LineSegments(ng, nm); net.frustumCulled = false; net.renderOrder = 21; put(net, 0, 0, 0);
     const anchor = new THREE.InstancedMesh(new THREE.BoxGeometry(46, 22, 46), std('#5d5a55', 0.9), 16), m4 = new THREE.Matrix4();
     for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; anchor.setMatrixAt(i, m4.makeRotationY(-a).setPosition(Math.cos(a) * 1450, 6, Math.sin(a) * 1450)); }
@@ -164,7 +168,7 @@ export const Tombaugh = {
     const band = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 46, 48, 1, true), bandM); band.position.y = 657; g.add(band);
     for (let i = 0; i < 24; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.6, 64, 2.6), dark), a = (i / 24) * Math.PI * 2; b.position.set(Math.cos(a) * 44, 657, Math.sin(a) * 44); b.rotation.set(0, -a, (i % 2 ? 1 : -1) * 0.75); g.add(b); }
     // the radiator crown: the fin's root by the tower hottest (~1050 K, orange), its tip coolest (~900 K, a deep dull red)
-    const rad = std('#2b2522', 0.7, 0.5); rad.emissiveNode = mix(vec3(1, 0.28, 0.04).mul(4), vec3(1, 0.08, 0).mul(1.1), smoothstep(-55, 57, positionGeometry.x)); // (the fin's own frame, before it is placed)
+    const rad = std('#2b2522', 0.7, 0.5); rad.emissiveNode = mix(vec3(1, 0.28, 0.04).mul(F2 ? 0.9 : 4), vec3(1, 0.08, 0).mul(F2 ? 0.3 : 1.1), smoothstep(-55, 57, positionGeometry.x)); // (?fall=2: dull, so the dome's glow is the warm thing at the spark) // (the fin's own frame, before it is placed)
     const fs = new THREE.Shape([new V2(-57.5, -80), new V2(57.5, -34), new V2(57.5, 30), new V2(-57.5, 80)]), finG = new THREE.ExtrudeGeometry(fs, { depth: 2.6, bevelEnabled: false }); finG.translate(0, 0, -1.3); // (tall at the root, short at the tip: each reads as a fin)
     const fins = new THREE.InstancedMesh(finG, rad, 24), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; fins.setMatrixAt(i, m4.compose(new THREE.Vector3(Math.cos(a) * 97.5, 775, Math.sin(a) * 97.5), q.setFromEuler(e.set(0, -a, 0)), new THREE.Vector3(1, 1, 1))); }
@@ -290,10 +294,10 @@ export const Tombaugh = {
       for (const x of [-ax, ax]) L2(P(aEnd, r1 + 60, x), P(aEnd + dirA * 1400 / G.r, r1 + 420, x * 0.5)); } // (two cranes reaching into the gap)
     for (let i = 0; i < 180; i++) { const a = aE + (2 * G.gap) * (i / 180), b = aE + (2 * G.gap) * ((i + 1) / 180); for (const x of [-ax, ax]) for (const r of [r0, r1]) L2(P(a, r, x), P(b, r, x)); L2(P(a, r0, -ax), P(b, r1, ax)); if (i % 3 === 0) { L2(P(a, r0, -ax), P(a, r1, -ax)); L2(P(a, r0, ax), P(a, r1, ax)); } }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    const sm = new THREE.LineBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); sm.colorNode = vec3(0.9, 0.82, 0.7).mul(0.5);
+    const sm = new THREE.LineBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); sm.colorNode = vec3(0.9, 0.82, 0.7).mul(F2 ? 0.08 : 0.5); // (?fall=2: the truss a dark lace against the haze)
     const scaff = new THREE.LineSegments(sg, sm); scaff.frustumCulled = false; put(scaff, 0, 0, 0); scaff.userData.cx = G.x; scaff.userData.cz = G.z;
     // its lights: rows along the east and west faces' edges, the inner face's, floods at the fronts, beacons round the outside, the camp
-    const sod = [1, 0.6, 0.24], white = [0.9, 0.95, 1], rnd = lcg(41), at = (a, r, x) => { const p = P(a, r, x); return [G.x + p[0], G.cy + p[1], G.z + p[2]]; };
+    const sod = [1, 0.6, 0.24], white = F2 ? [1, 0.74, 0.42] : [0.9, 0.95, 1], rnd = lcg(41), at = (a, r, x) => { const p = P(a, r, x); return [G.x + p[0], G.cy + p[1], G.z + p[2]]; };
     for (let i = 0, m = Math.round((G.arc * G.r) / 50); i < m; i++) { const a = aS + G.arc * (i / m); for (const x of [ax + 4, -ax - 4]) for (const r of [r0 + 8, r1 - 8]) lights.add(...at(a, r, x), 4, sod.map((c) => c * 280)); if (i % 3 === 0) for (const x of [-ax * 0.6, 0, ax * 0.6]) lights.add(...at(a, r0 - 4, x), 4, white.map((c) => c * 220)); }
     for (const aEnd of [aS, aE]) for (let i = 0; i < 160; i++) { const a = aEnd + (aEnd === aS ? -1 : 1) * rnd() * 700 / G.r, r = r0 - 60 + (r1 - r0 + 120) * rnd(), x = (rnd() - 0.5) * (2 * ax + 120); lights.add(...at(a, r, x), 4 + 3 * rnd(), (rnd() < 0.5 ? white : sod).map((c) => c * (280 + 420 * rnd()))); }
     for (let i = 0; i < 400; i++) { const a = aE + 2 * G.gap * rnd(), r = rnd() < 0.5 ? r0 : r1, x = rnd() < 0.5 ? -ax : ax; lights.add(...at(a, r, x), 5, sod.map((c) => c * 420)); }

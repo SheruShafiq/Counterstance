@@ -13,6 +13,7 @@
 import { Sprites } from './sprites.js';
 
 const deg = Math.PI / 180;
+const F2 = typeof location !== 'undefined' && /[?&]fall=2/.test(location.search); // (minute one's round two: the shore's peaks, the layered haze, fewer stars)
 export const REGION = {
   R: 1188000, g: 0.62, plain: -2500, bounce: 1.6, ev: 3.3,
   sun: { bearing: 225, el: 8, lux: 57 },
@@ -62,12 +63,13 @@ export function terrain(TSL) {
   }).setLayout(L('plFlat', 'float', [['p', 'vec2']]));
   // the shore's blocks: water ice broken off the uplands, flat-topped, steep, turned every way, up to 1 km high, their scree round them
   const blocks = Fn(([p]) => {
-    const q = p.div(1300), i = floor(q), f = fract(q), out = float(0).toVar();
+    const q = p.div(F2 ? 3000 : 1300), i = floor(q), f = fract(q), out = float(0).toVar();
     around((g) => {
       const c = i.add(g), o = h22(c), hh = h22(c.add(17.3)), r = f.sub(g).sub(o.mul(0.7).add(0.15)), th = o.x.mul(6.283), cs = cos(th), sn = sin(th);
       const rx = r.x.mul(cs).sub(r.y.mul(sn)), ry = r.x.mul(sn).add(r.y.mul(cs)), d = max(abs(rx).mul(o.y.mul(0.6).add(0.8)), abs(ry));
-      const H = select(hh.x.greaterThan(0.3), hh.y.mul(hh.y).mul(850).add(180), float(0));
-      const top = H.mul(clamp(float(0.44).sub(d).div(0.22), 0, 1).pow(1.2)).mul(rx.mul(0.8).add(ry.mul(0.4)).add(1)), apron = H.mul(0.18).mul(smoothstep(0.7, 0.42, length(r)));
+      const H = F2 ? select(hh.x.greaterThan(0.25), hh.y.mul(hh.y).mul(2700).add(300), float(0)) : select(hh.x.greaterThan(0.3), hh.y.mul(hh.y).mul(850).add(180), float(0));
+      // (?fall=2: the shore's mountains as PIA19948 has them, broken peaks up to 3 km, not flat-topped blocks: a peak's profile, its crest off centre)
+      const top = F2 ? H.mul(clamp(float(0.56).sub(d).div(0.5), 0, 1).pow(0.9)).mul(rx.mul(0.5).add(ry.mul(0.3)).add(1)) : H.mul(clamp(float(0.44).sub(d).div(0.22), 0, 1).pow(1.2)).mul(rx.mul(0.8).add(ry.mul(0.4)).add(1)), apron = H.mul(0.18).mul(smoothstep(0.7, 0.42, length(r)));
       out.assign(max(out, max(top, apron)));
     });
     return out;
@@ -106,7 +108,7 @@ export function terrain(TSL) {
   const H = Fn(([p, lod]) => {
     const e = p.x.sub(shore(p.y)), base = smoothstep(0, 4000, e).mul(PLAIN), k = float(1).sub(flat(p)), pm = smoothstep(3500, 5000, e);
     const bl = float(0).toVar(), cl = vec4(0).toVar(), hl = float(0).toVar(), cr = float(0).toVar(), f = (big, small) => smoothstep(big, small, lod);
-    If(e.greaterThan(-400).and(e.lessThan(6800)), () => { const b0 = blocks(p).mul(smoothstep(-400, 700, e).mul(smoothstep(6800, 3800, e))).mul(f(14000, 7000)); bl.assign(b0.add(ridge(p.div(340)).sub(0.5).mul(b0.min(60)).mul(f(800, 250))).add(vn(p.div(90)).sub(0.5).mul(b0.min(16)).mul(f(220, 70)))); }); // (broken, not cut: crags at two scales)
+    If(e.greaterThan(-400).and(e.lessThan(6800)), () => { const b0 = blocks(p).mul(smoothstep(-400, 700, e).mul(smoothstep(6800, 3800, e))).mul(f(14000, 7000)); bl.assign(b0.add(ridge(p.div(F2 ? 520 : 340)).sub(0.5).mul(b0.mul(F2 ? 0.35 : 1).min(F2 ? 600 : 60)).mul(f(F2 ? 1600 : 800, F2 ? 500 : 250))).add(ridge(p.div(160)).sub(0.5).mul(F2 ? b0.mul(0.08).min(120) : float(0)).mul(f(450, 140))).add(vn(p.div(90)).sub(0.5).mul(b0.min(16)).mul(f(220, 70)))); }); // (broken, not cut: crags at two scales)
     If(pm.greaterThan(0.001), () => { cl.assign(cells(p)); hl.assign(hills(p).mul(f(9000, 4500))); });
     If(e.lessThan(1500), () => { cr.assign(craters(p, float(900)).mul(f(6000, 3000)).add(craters(p, float(260)).mul(f(420, 130)))); });
     const up = vn(p.div(900)).sub(0.5).mul(28).mul(f(6000, 3000)).add(vn(p.div(260)).sub(0.5).mul(9).mul(f(450, 150))).add(cr).mul(float(1).sub(pm));
@@ -128,7 +130,7 @@ export function terrain(TSL) {
     const v = float(1).toVar();
     If(p.x.sub(shore(p.y)).greaterThan(-700), () => {
       const t = float(0).toVar(), st = float(45).toVar();
-      Loop(11, () => { t.addAssign(st); st.mulAssign(1.5); const occ = Hc(p.add(dir.mul(t))); v.assign(min(v, clamp(y.add(t.mul(rise)).sub(occ).div(t.mul(0.004).add(3)).add(0.5), 0, 1))); });
+      Loop(F2 ? 14 : 11, () => { t.addAssign(st); st.mulAssign(1.5); const occ = Hc(p.add(dir.mul(t))); v.assign(min(v, clamp(y.add(t.mul(rise)).sub(occ).div(t.mul(0.004).add(3)).add(0.5), 0, 1))); });
     });
     return v;
   }).setLayout(L('plSunVis', 'float', [['p', 'vec2'], ['y', 'float']]));
@@ -205,6 +207,8 @@ export function ground(group, U, GR) {
     // (the ground the town has worked: graded frost, compacted paler; its tracks churned darker; the service road round the dome darker still)
     { const wk = GR.worked(p), fine = GR.vn(p.div(7)).sub(0.5).mul(0.12).mul(fade(7)).add(1); alb = mix(alb, vec3(0.5, 0.47, 0.43).mul(fine), wk.y.mul(0.75)); alb = mix(alb, alb.mul(0.55), wk.x); alb = mix(alb, vec3(0.2, 0.19, 0.18), wk.z.mul(0.85)); }
     const town = smoothstep(1420, 1380, r); alb = mix(alb, vec3(0.08, 0.08, 0.09), town);
+    // (?fall=2: the dome's warm light spilling a little onto the ice round its foot, the first warm thing on the plain)
+    const spill = F2 ? vec3(1, 0.62, 0.32).mul(exp(r.sub(1400).max(0).div(-260)).mul(smoothstep(1360, 1420, r)).mul(0.9)) : vec3(0);
     // the opposition surge: round the point opposite the Sun every grain hides its own shadow, and the frost brightens sharply there
     const opp = exp(clamp(dot(V, Sd).negate(), -1, 1).acos().negate().div(0.05)).mul(0.6).add(1);
     let col = alb.mul(ndl.mul(sh).mul(opp).mul(lux).add(REGION.bounce)).div(Math.PI);
@@ -212,7 +216,7 @@ export function ground(group, U, GR) {
     col = col.add(vec3(1, 0.98, 0.95).mul(pow(max(dot(reflect(Sd.negate(), N), V), 0), 90)).mul(pm.mul(float(1).sub(trough)).mul(sh).mul(lux * 0.05)));
     // the town's own light on its streets: the eight radial streets, the ring road, the Heart's pit
     const a = atan(p.y, p.x), sp = fract(a.div(Math.PI / 4)), street = max(smoothstep(20, 12, min(sp, sp.oneMinus()).mul(r).mul(Math.PI / 4)).mul(smoothstep(150, 190, r)), max(smoothstep(22, 14, abs(r.sub(600))), smoothstep(16, 10, abs(r.sub(1250)))));
-    col = col.add(warm.mul(street.mul(0.5).add(0.1)).mul(town)).add(vec3(1, 0.62, 0.3).mul(exp(r.div(-110)).mul(5)));
+    col = col.add(warm.mul(street.mul(0.5).add(0.1)).mul(town)).add(vec3(1, 0.62, 0.3).mul(exp(r.div(-110)).mul(5))).add(spill.mul(alb).mul(6));
     return col.mul(interleavedGradientNoise(screenCoordinate).sub(0.5).mul(0.03).add(1));
   })();
   return m; };
@@ -232,12 +236,12 @@ export function ground(group, U, GR) {
 
 // ── the sky: black; the haze along the horizon, blue, brightest toward the Sun; the stars; the Sun; Nix and Hydra. All round the camera ──
 export function sky(group, U) {
-  const THREE = window.THREE, TSL = window.TSL, { uniform, vec3, Fn, normalize, dot, max, pow, exp, sin, clamp, smoothstep, asin, positionWorld, cameraPosition } = TSL;
+  const THREE = window.THREE, TSL = window.TSL, { uniform, vec3, Fn, normalize, dot, max, pow, exp, sin, abs, clamp, smoothstep, asin, positionWorld, cameraPosition, positionLocal } = TSL;
   const hor = uniform(-0.2), m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false }); // (opaque, drawn first: as a transparent it was drawn over the walls)
   m.colorNode = Fn(() => {
     const V = normalize(positionWorld.sub(cameraPosition)), e = asin(clamp(V.y, -1, 1)).sub(hor), Sd = U.sunW;
     const az = max(dot(normalize(V.xz.add(1e-6)), normalize(Sd.xz)), 0), fwd = pow(az, 6).mul(0.5).add(pow(az, 60).mul(2.5)).add(0.09);
-    const band = exp(max(e, 0).div(-0.045)).mul(smoothstep(-0.002, 0.004, e)), layers = sin(e.mul(170).add(sin(e.mul(41)).mul(2))).mul(0.2).add(0.8);
+    const band = exp(max(e, 0).div(F2 ? -0.03 : -0.045)).mul(smoothstep(-0.002, 0.004, e)), layers = F2 ? pow(abs(sin(e.mul(230).add(sin(e.mul(37)).mul(2.6)))), 10).mul(pow(abs(sin(e.mul(47).add(0.7))), 2).mul(0.9).add(0.15)).mul(1.4).add(pow(abs(sin(e.mul(590).add(sin(e.mul(91)).mul(1.7)))), 14).mul(0.35)).add(0.3) : sin(e.mul(170).add(sin(e.mul(41)).mul(2))).mul(0.2).add(0.8); // (?fall=2: the twenty thin layers PIA19948 shows, bright lines over a faint band)
     const sunGlow = exp(clamp(dot(V, Sd), -1, 1).acos().div(-0.035)).mul(0.12);
     return vec3(0.33, 0.52, 1).mul(band.mul(layers).mul(fwd).add(sunGlow.mul(band.mul(0.5).add(0.15)))).mul(U.haze).mul(WHITE * 0.35);
   })();
@@ -252,6 +256,8 @@ export function sky(group, U) {
   }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const sm = new THREE.PointsNodeMaterial({ depthWrite: false, fog: false, transparent: true, blending: THREE.AdditiveBlending }); sm.colorNode = TSL.attribute('color', 'vec3');
+  // (?fall=2: over sunlit ice a camera set for the ice catches only the brightest stars, and none in the Sun's glow or the haze's band)
+  if (F2) { const sd = normalize(positionLocal), away = smoothstep(0.82, 0.55, dot(sd, U.sunW)), up = smoothstep(0.02, 0.12, sd.y); sm.colorNode = TSL.attribute('color', 'vec3').mul(away).mul(up).mul(0.45); }
   const stars = new THREE.Points(sg, sm); stars.frustumCulled = false; stars.renderOrder = -90; group.add(stars);
   // the Sun, the brightest stars, Nix and Hydra: points a few pixels across
   const pts = Sprites({ R: 1e30, conserve: false, pxMin: 1.6 }), at = (b, el, d = 2.1e5) => [Math.sin(b * deg) * Math.cos(el * deg) * d, Math.sin(el * deg) * d, -Math.cos(b * deg) * Math.cos(el * deg) * d];

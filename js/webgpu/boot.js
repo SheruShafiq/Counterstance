@@ -14,6 +14,7 @@ import { Figures, FigureMaterial } from './figure.js';
 import { Effects } from './fx.js';
 import { Screen } from './screen.js';
 import { Fall } from './fall.js';
+import { gradeAt } from './grade.js'; // (minute one's colour script, ?fall=2)
 import { Scars } from './scars.js';
 import { CrowdGPU } from './crowd.js';
 import { TownMaterial } from './townlook.js';
@@ -109,9 +110,11 @@ export const WGPU = {
     // as it does in a photograph. (The user, 2026-11-21: "the Cyberpunk2077 radiance/color isn't there".)
     const { Fn, max, smoothstep, mix, vec3, vec4, renderOutput, uniform } = TSL;
     const exposure = this.exposure = uniform(1);
+    // the minute's colour script (?fall=2: js/webgpu/fall.js GRADE): the shadows' tint, the highlights' tint, the saturation; all 1 is none
+    const gLo = this.gLo = uniform(new T.Vector3(1, 1, 1)), gHi = this.gHi = uniform(new T.Vector3(1, 1, 1)), gSat = this.gSat = uniform(1);
     const curve = (v) => v.mul(v.mul(2.51).add(0.03)).div(v.mul(v.mul(2.43).add(0.59)).add(0.14)).clamp(0, 1); // (Narkowicz's fit of ACES)
     const tone = Fn(([hdr]) => {
-      const x = hdr.rgb.mul(exposure).toVar(), peak = max(x.r, max(x.g, x.b)).max(1e-5); // (colour only: scaling the alpha too made the brightest pixels see-through)
+      const x0 = hdr.rgb.mul(exposure), lum = TSL.dot(x0, vec3(0.2126, 0.7152, 0.0722)), x = mix(vec3(lum), x0, gSat).mul(mix(gLo, gHi, smoothstep(0.03, 0.9, lum))).toVar(), peak = max(x.r, max(x.g, x.b)).max(1e-5); // (colour only: scaling the alpha too made the brightest pixels see-through)
       const top = curve(peak); // (a core far above white goes toward white, keeping its hue on the way: never toward another hue)
       return vec4(mix(x.mul(top.div(peak)), vec3(top), smoothstep(2, 14, peak).mul(0.65)), 1);
     });
@@ -146,6 +149,7 @@ export const WGPU = {
     // have a generic circle under me": nothing cast one but the old round blob). Looked for about once a second, so a body made since is in
     if (this.frames % 60 === 1) R.scene.traverse((o) => { if (o.isMesh && !o.castShadow && o.material && o.material.isFigure) o.castShadow = true; });
     if (this.warmDue && --this.warmDue === 0) this.warm(R, true);
+    if (this.gLo) { const M = Fall.F2 && typeof Prologue !== 'undefined' && Prologue.M, D = M && M.def.id === 'windows' && M.f && M.f.dv, g = D && D.fall && !D.warm ? gradeAt(M.t + Fall.DIVE) : null; if (g) { this.gLo.value.set(...g[0]); this.gHi.value.set(...g[1]); this.gSat.value = g[2]; } else if (this.gSat.value !== 1 || this.gLo.value.x !== 1) { this.gLo.value.set(1, 1, 1); this.gHi.value.set(1, 1, 1); this.gSat.value = 1; } }
     this.pipe.render();
     if (R.cutCrop) { R.cutCrop = false; R.camera.clearViewOffset(); } // (the Cut-in's punch-in is this frame's only: render.js cutFrame)
   },
