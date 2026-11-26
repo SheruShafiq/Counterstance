@@ -16,7 +16,7 @@ window.FilmScene = {
     if (!window.__filmLight) { const L = new THREE.DirectionalLight('#ffffff', A.light ?? 40); L.position.set(P.x + 6, P.y + 5, P.z + 2); L.target.position.set(P.x, P.y + 1, P.z - 1); R.scene.add(L, L.target); window.__filmLight = L; }
     if (A.clay) { const N = new THREE.MeshLambertMaterial({ color: '#d6d2ca' }), E = new THREE.MeshLambertMaterial({ color: '#9a7a78' }), S = this;
       R.scene.add(new THREE.HemisphereLight('#ffffff', '#505058', 6));
-      this.preStill = () => { const kept = []; Player.fig.group.traverse((o) => { if (o.isMesh) { kept.push([o, o.material]); o.material = N; } }); const ef = S.e && S.e.fig; if (ef) ef.group.traverse((o) => { if (o.isMesh) { kept.push([o, o.material]); o.material = E; } }); S.kept = kept; };
+      this.preStill = () => { const kept = []; Player.fig.group.traverse((o) => { if (o.isMesh && o !== Player.fig.shadow) { kept.push([o, o.material]); o.material = N; } }); const ef = S.e && S.e.fig; if (ef) ef.group.traverse((o) => { if (o.isMesh && o !== ef.shadow) { kept.push([o, o.material]); o.material = E; } }); S.kept = kept; };
       this.postStill = () => { for (const [o, m] of S.kept || []) o.material = m; S.kept = null; }; }
     if (A.nofx) { FX.impactFrame = () => {}; FX.screenFlash = () => {}; }
     if (A.feet) Variant.set('feetStep', A.feet); // (--arg feet=A: as keyed, the before)

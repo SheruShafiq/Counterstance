@@ -40,7 +40,6 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-flash` | Flashes | comfort | full-screen flashes, down for anyone they hurt |
 | `s-ink` | Ink impact frames | effect | the black-and-white frames on the heaviest moments |
 | `s-inkstyle` | Ink frames' look | choice | Cut-in by default (Zenless Zone Zero's order and two-tone redraw, FB-1175, HQ 2026-10-30), Classic kept as the option the user approved |
-| `s-shadow` | Ground shadow | effect | the round disc under every body, off by default since 2026-10-16 ("it doesnt even look that good in game"); on, it shows where a jump will land |
 | `s-finale` | Finale kills | effect | Clyde's run-ending kill as the duelist's |
 | `s-strainfx` | Strain effects | effect | sparks and smoke off a charge past its limit |
 | `s-beatfist` | Fist Close | effect | the Combat Gods films' full-charge beat (CS-239, FB-1002): the hand's light; 0 is the old sparks; localhost until approved |

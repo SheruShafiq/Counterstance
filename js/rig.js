@@ -252,7 +252,7 @@ function inertial(an, target, dt) {
 if (typeof Variant !== 'undefined') Variant.defs.feetStep = { name: 'Planted feet', short: 'Feet', group: 'both', def: 'B',
   opts: [['A', 'As keyed', 'a foot on the ground goes wherever the move carries the body: lunges and stance changes skate'], ['B', 'Planted', 'a foot on the ground stays put and steps when the move leaves it behind']] };
 const stepOn = () => typeof Variant === 'undefined' || Variant.is('feetStep', 'B');
-const PLANT = { reach: 0.1, ground: 0.03, back: -0.6, lift: 0.07, durMin: 0.07, durMax: 0.18, ahead: 0.08 };
+const PLANT = { reach: 0.1, ground: 0.03, back: -0.6, lift: 0.07, durMin: 0.07, durMax: 0.18, ahead: 0.08, fly: 1.6 };
 function footPlant(an, dt, ent) {
   const pl = an.plant || (an.plant = { on: false, R: { x: 0, z: 0, down: false, step: null }, L: { x: 0, z: 0, down: false, step: null } }), p = an.pose;
   const yaw = ent.yaw || 0, sy = Math.sin(yaw), cy = Math.cos(yaw), vf = (ent.vx || 0) * sy + (ent.vz || 0) * cy;
@@ -275,6 +275,11 @@ function footPlant(an, dt, ent) {
       continue;
     }
     if (skid) { q.x += (ent.vx || 0) * dt; q.z += (ent.vz || 0) * dt; }
+    // a foot the clip carries forward fast (a lunge's front foot): it flies with the move, lifted, and plants where it stops, at the cut
+    // (held and stepped after, it was still behind her at the contact and her stance folded under her: slash1, 2026-11-26)
+    { const tx = (w[0] - q.wx) / dt, tz = (w[1] - q.wz) / dt, fwd = tx * sy + tz * cy;
+      if (!skid && fwd > PLANT.fly) { q.step = null; q.x = w[0]; q.z = w[1]; q.lift = Math.min(0.1, (q.lift || 0) * 0.6 + 0.012 * fwd); q.fly = true; continue; }
+      if (q.fly) { q.fly = false; q.lift = 0; } }
     // where the clip is taking it (its speed over the last frame, PLANT.ahead s on): a lunge's front foot leaves as the lunge starts and
     // lands with the cut, not a step behind it
     const ax = w[0] + (w[0] - q.wx) / dt * PLANT.ahead, az = w[1] + (w[1] - q.wz) / dt * PLANT.ahead, err = Math.hypot(ax - q.x, az - q.z);
@@ -589,8 +594,9 @@ class Figure {
       if (a === 'servo') { const m = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffb060', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.acc.servo = m; g.add(m); } // the wrist servo's light (Hal's; it flares with each tell: boss.js)
       if (a === 'headband') { const m = new THREE.Mesh(new THREE.TorusGeometry(build.headR * 1.01, 0.01, 6, 20), makeInk('#ff5a6a', '#3a0c14', 0.8)); this.acc.headband = m; g.add(m); }
     }
-    // shadow blob
-    this.shadow = new THREE.Mesh(new THREE.CircleGeometry(0.45, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.45, depthWrite: false }));
+    // (the round blob under every body is gone, 2026-11-26, the user: "remove that circular fake shadow underneath her, hate that shit"; the
+    // bodies cast their own on WebGPU. An empty stand-in stays: bodies.js, enemies.js, oath.js and modelskin.js still set its visibility)
+    this.shadow = new THREE.Mesh(new THREE.CircleGeometry(0.45, 20), new THREE.MeshBasicMaterial({ visible: false })); this.shadow.visible = false;
     this.shadow.rotation.x = -Math.PI / 2; g.add(this.shadow);
     R.actors.add(g);
     this.segs = null; // for afterimages
@@ -660,13 +666,6 @@ class Figure {
     const sq = clamp((ent.anim.pose.sq || 1) * (ent.sqFx || 1), 0.5, 1.6);
     this.group.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
     this.group.position.set(ent.x * (1 - 1 / Math.sqrt(sq)), ent.y * (1 - sq), ent.z * (1 - 1 / Math.sqrt(sq)));
-    // shadow
-    const gy = World.groundAt(ent.x, ent.z, ent.y + 0.2);
-    const hgt = Math.max(0, ent.y - gy);
-    this.shadow.position.set(ent.x, gy + 0.02, ent.z); this.shadow.scale.setScalar(s * (1 - Math.min(0.7, hgt * 0.15)));
-    // (off by default since 2026-10-16, the user: "get rid of that weird rounded shadow underneath her? Messes with your analyzation and it
-    // doesnt even look that good in game"; Settings → Graphics → Ground shadow keeps it for reading where a jump lands)
-    this.shadow.material.opacity = typeof Settings !== 'undefined' && Settings.get('groundShadow') && !(typeof R !== 'undefined' && R.gpu) ? 0.45 * (1 - Math.min(0.9, hgt * 0.2)) : 0; // (on WebGPU the body casts its own, js/webgpu/boot.js: the round blob under it gone, the user 2026-11-23: "I always have a generic circle under me")
     // afterimage segments
     if (!this.segs) this.segs = [[new V3(), new V3(), r.torsoW * 0.8], [new V3(), new V3(), r.ua], [new V3(), new V3(), r.fa], [new V3(), new V3(), r.ua], [new V3(), new V3(), r.fa], [new V3(), new V3(), r.th], [new V3(), new V3(), r.sh], [new V3(), new V3(), r.th], [new V3(), new V3(), r.sh], [new V3(), new V3(), b.headR * 0.9], [new V3(), new V3(), 0.012]];
     const S = this.segs;
