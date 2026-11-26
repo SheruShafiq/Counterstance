@@ -211,7 +211,7 @@ export function ground(group, U, GR) {
     const spill = F2 ? vec3(1, 0.62, 0.32).mul(exp(r.sub(1400).max(0).div(-260)).mul(smoothstep(1360, 1420, r)).mul(0.9)) : vec3(0);
     // the opposition surge: round the point opposite the Sun every grain hides its own shadow, and the frost brightens sharply there
     const opp = exp(clamp(dot(V, Sd).negate(), -1, 1).acos().negate().div(0.05)).mul(0.6).add(1);
-    let col = alb.mul(ndl.mul(sh).mul(opp).mul(lux).add(REGION.bounce)).div(Math.PI);
+    let col = alb.mul(ndl.mul(sh).mul(opp).mul(F2 ? lux * 1.5 : lux).add(F2 ? 0.42 : REGION.bounce)).div(Math.PI); // (?fall=2: the ice's bounce a fill, not the light: the 8° Sun rakes the cells, the shadows go deep)
     // the Sun's glint on smooth nitrogen ice
     col = col.add(vec3(1, 0.98, 0.95).mul(pow(max(dot(reflect(Sd.negate(), N), V), 0), 90)).mul(pm.mul(float(1).sub(trough)).mul(sh).mul(lux * 0.05)));
     // the town's own light on its streets: the eight radial streets, the ring road, the Heart's pit

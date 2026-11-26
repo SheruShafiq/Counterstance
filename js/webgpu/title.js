@@ -164,6 +164,25 @@ export const TitleGPU = {
     m.colorNode = vec3(...color).mul(a); m.opacityNode = a;
     m.uniforms = u; return m;
   },
+  // Pluto's haze as New Horizons saw it (PIA19964, PIA20038): light scattered by the thin layers above the limb, never a veil over the
+  // disc. Each pixel's ray from the eye: the height above the ground of its closest approach to Pluto's centre (b - 1, in Pluto radii);
+  // a ray that meets the ground draws none. Its light the column of haze along it (thick low, thinning by its scale height, in layers ~10 km
+  // apart), scattered forward: faint seen from the Sun's side, bright looking toward the Sun, the whole ring when Pluto covers it, and
+  // brightest on the ring's Sun side. Drawn on a shell 1.08 radii round Pluto (centre at the scene's origin). (?fall=2's dive: js/title.js)
+  limb() {
+    const u = U({ sun: new T.Vector3(1, 0, 0), k: 1, cam: new T.Vector3() }), m = additive(new T.MeshBasicNodeMaterial({ side: T.BackSide, depthTest: false }));
+    m.colorNode = Fn(() => {
+      const d = normalize(varying(modelWorldMatrix.mul(vec4(positionLocal, 1)).xyz).sub(u.cam)).toVar(), c = u.cam, tc = dot(c, d).negate(), q = c.add(d.mul(tc)).toVar(), b = length(q).toVar();
+      const ahead = smoothstep(-0.02, 0.02, tc); // (the closest approach in front of the eye)
+      const h = b.sub(1).toVar(), clear = smoothstep(0, 0.0015, h); // (a ray that meets the ground: none)
+      const col = exp(h.max(0).div(-0.011)).mul(1.0).add(exp(h.max(0).div(-0.035)).mul(0.18)); // (the haze's column along the ray: 13 km and 40 km scale heights)
+      const layers = pow(abs(sin(h.mul(6.2832 / 0.0085))), 6).mul(0.5).add(0.62).mul(pow(abs(sin(h.mul(6.2832 / 0.031).add(0.6))), 2).mul(0.3).add(0.8));
+      const fwd = pow(max(dot(d, u.sun), 0), 3).mul(2.4).add(0.07); // (forward scattering)
+      const sp = u.sun.sub(d.mul(dot(u.sun, d))), side = dot(normalize(q), normalize(sp.add(vec3(1e-5)))).mul(0.45).add(0.55); // (the ring's Sun side)
+      return vec3(0.36, 0.58, 1.0).mul(col.mul(layers).mul(fwd).mul(side).mul(clear).mul(ahead).mul(u.k).mul(1.6));
+    })();
+    m.uniforms = u; return m;
+  },
   // Earth's stations: each on its own orbit, turned in the vertex stage, a warm glint by day and its windows in Earth's shadow
   swarm(R, DPR) {
     const u = U({ t: 0, sunL: new T.Vector3(1, 0, 0), re: R, px: 1.7 * DPR, k: 1 }), m = additive(new T.PointsNodeMaterial({ sizeAttenuation: false }));
