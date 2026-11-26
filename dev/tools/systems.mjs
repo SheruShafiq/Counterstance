@@ -53,7 +53,7 @@ if (q) {
 
 const out = [];
 out.push('# The systems map (generated from the code at session start: node dev/tools/systems.mjs; one system: ... systems.mjs <Name>)');
-out.push('BUILD THE SYSTEM, NOT THE PIECE (AGENTS §4, FB-720): before adding a feature, find the system below that already owns it and extend it, so every');
+out.push('BUILD THE SYSTEM, NOT THE PIECE (CLAUDE.md, "Systems, not hacks"): before adding a feature, find the system below that already owns it and extend it, so every');
 out.push('case falls out of one rule. If none fits, build it as a system other files can call, not a one-off in the file you happen to be in.');
 out.push('Classic scripts, one global scope, loaded in this order (index.html `files`); a later file can extend an earlier global (Object.assign).');
 out.push('');

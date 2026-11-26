@@ -1,0 +1,46 @@
+# The whole check, once a night and by hand: every page check and the co-op scripts (`node dev/check.mjs`, about 43 minutes), on this
+# PC's own runner (the RTX 4090, D:\code\MeProjects\Counterstance-runner). It waits while someone plays (.github/ci/wait-quiet.ps1).
+# GitHub's own machines ran it until 2026-10-25: thirteen 45-minute jobs a push spent the private repository's minutes and billing
+# stopped them. Here it costs nothing, and the game draws on the real GPU. It followed every push until 2026-11-26; check.yml says why
+# it no longer does.
+#   by hand: Actions -> full check -> Run workflow (`only` runs a few checks, to debug one)
+name: full check
+on:
+  schedule:
+    - cron: '0 2 * * *' # 03:00 in Berlin's winter, on main's newest commit; a night the PC is off, it runs when the PC is back
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'run only these checks (--only a,b), to debug one'
+        required: false
+        default: ''
+# one at a time: the next night's run waits for the last one, it doesn't cancel it
+concurrency:
+  group: full-check
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: powershell
+jobs:
+  full:
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 500 # (up to six hours of waiting while someone plays, then the suite)
+    steps:
+      # no LFS: the references under dev/refs are never read by the check, and the game has none
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+          fetch-depth: 0 # (the approved locks name their commits)
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File .github/ci/wait-quiet.ps1
+        timeout-minutes: 370
+      - run: node dev/check.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+        timeout-minutes: 120
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-result
+          path: dev/shots/check.json
+          retention-days: 14
+          if-no-files-found: ignore

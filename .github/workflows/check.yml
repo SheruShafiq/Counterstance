@@ -1,20 +1,14 @@
-# The check on every push to main and every pull request: the same `node dev/check.mjs` that runs locally, on this PC's own runner (the
-# RTX 4090, D:\code\MeProjects\Counterstance-runner, started hidden at idle priority at login). GitHub's own machines ran it until
-# 2026-10-25: thirteen 45-minute jobs a push spent the private repository's minutes and billing stopped them. Here it costs nothing, and the
-# game draws on the real GPU. While the PC is off, jobs queue and run when it's back.
-#   check: the quick part (the static steps and the game's boot, about a minute): the one Vercel can wait on
-#   full:  every page check and the co-op scripts, after `check`; it waits while someone plays (.github/ci/wait-quiet.ps1)
+# The quick check on every push to main and every pull request: the static steps and the game's boot (`node dev/check.mjs --only boot`,
+# under a minute), on this PC's own runner (the RTX 4090, D:\code\MeProjects\Counterstance-runner, started hidden at idle priority at
+# login). It is the one Vercel can wait on. While the PC is off, jobs queue and run when it's back.
+# The whole suite is full.yml, once a night. Until 2026-11-26 it ran here after every push: it takes 43 minutes and the next push
+# cancelled it (that day, of twenty runs seventeen were cancelled and none passed), so it loaded the PC all day and gave no verdict.
 name: check
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      only:
-        description: 'run only these checks (--only a,b), to debug one'
-        required: false
-        default: ''
 # many sessions push main: only the newest commit's check is worth finishing
 concurrency:
   group: check-${{ github.ref }}
@@ -35,25 +29,3 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install chromium
       - run: node dev/check.mjs --only boot
-  full:
-    needs: check
-    if: ${{ !cancelled() }} # (shown even when the quick part fails: a stale doc shouldn't hide the game's checks)
-    runs-on: [self-hosted, gpu]
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          lfs: false
-          fetch-depth: 0 # (the approved locks name their commits)
-      - run: npm ci --no-audit --no-fund
-      - run: npx playwright install chromium
-      - run: powershell -NoProfile -ExecutionPolicy Bypass -File .github/ci/wait-quiet.ps1
-        timeout-minutes: 370
-      - run: node dev/check.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: check-result
-          path: dev/shots/check.json
-          retention-days: 14
-          if-no-files-found: ignore
