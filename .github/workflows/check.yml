@@ -1,5 +1,9 @@
-# CS-152: GitHub runs the check on every push to main and every pull request (the same `node dev/check.mjs` safe-commit runs locally).
-# Vercel is told to hold the production deploy for this check's result: docs/guide/testing.md, "GitHub runs the check".
+# The check on every push to main and every pull request: the same `node dev/check.mjs` that runs locally, on this PC's own runner (the
+# RTX 4090, D:\code\MeProjects\Counterstance-runner, started hidden at idle priority at login). GitHub's own machines ran it until
+# 2026-10-25: thirteen 45-minute jobs a push spent the private repository's minutes and billing stopped them. Here it costs nothing, and the
+# game draws on the real GPU. While the PC is off, jobs queue and run when it's back.
+#   check: the quick part (the static steps and the game's boot, about a minute): the one Vercel can wait on
+#   full:  every page check and the co-op scripts, after `check`; it waits while someone plays (.github/ci/wait-quiet.ps1)
 name: check
 on:
   push:
@@ -11,84 +15,42 @@ on:
         description: 'run only these checks (--only a,b), to debug one'
         required: false
         default: ''
+# many sessions push main: only the newest commit's check is worth finishing
 concurrency:
-  group: check-${{ github.ref }}-${{ github.sha }}
-  # only a pull request's older run is dropped: every commit on main keeps its own result (the deploy waits on it)
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: powershell
 jobs:
-  # the suite in sixteen jobs (CS-152): the page's memory grows with every check (the [load] lines: 1.3 GB to 7.9 GB in six minutes, then "the runner has
-  # received a shutdown signal"), so each browser takes a twelfth of them. `--part i/12` runs a twelfth of the page checks (dev/check.mjs), `--part coop=a,b` some of the co-op scripts (software GL: all seven in one job outran the hour), `--part pencil` the one check that draws composer frames, alone (it took 5 GB); the static steps (syntax, the build, the clip lint...) run in each.
-  part:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        part: ['1/12', '2/12', '3/12', '4/12', '5/12', '6/12', '7/12', '8/12', '9/12', '10/12', '11/12', '12/12', 'pencil']
-    steps:
-      # no LFS: the references under dev/refs are never read by the check (.gitattributes keeps them out of snapshots too)
-      - uses: actions/checkout@v4
-        with:
-          lfs: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      # the check boots the game in Playwright's Chromium (dev/headless.mjs); --with-deps brings the system libraries on the runner
-      - run: npx playwright install --with-deps chromium
-      - run: sudo mount -o remount,size=3G /dev/shm
-      # the log carries a load and memory line every 30 s (the runner dies when the browser eats its 8 GB: see the jobs above), and the check runs niced
-      - run: |
-          (while true; do echo "[load] $(cut -d' ' -f1-3 /proc/loadavg) $(free -m | sed -n 2p)"; sleep 30; done) &
-          nice -n 19 node dev/check.mjs --snapshot ${{ inputs.only && format('--only {0}', inputs.only) || format('--part {0}', matrix.part) }}
-      - if: failure()
-        run: free -m; df -h /dev/shm /tmp; (sudo dmesg | grep -iE 'oom|killed process' | tail -5) || true
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: check-result-${{ strategy.job-index }}
-          path: dev/shots/check.json
-          if-no-files-found: ignore
-  # the co-op scripts: shown, never the gate (HQ, 2026-10-25). Two software-GL browsers on a 2-core runner don't finish in time (prologue 480 s guard vs 57 s on a Mac, one group hung
-  # an hour); safe-commit runs them on the Mac before every push.
-  coop:
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        part: ['coop=campaign,town', 'coop=prologue', 'coop=embodied,beats,manpu']
-    steps:
-      # no LFS: the references under dev/refs are never read by the check (.gitattributes keeps them out of snapshots too)
-      - uses: actions/checkout@v4
-        with:
-          lfs: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      # the check boots the game in Playwright's Chromium (dev/headless.mjs); --with-deps brings the system libraries on the runner
-      - run: npx playwright install --with-deps chromium
-      - run: sudo mount -o remount,size=3G /dev/shm
-      # the log carries a load and memory line every 30 s (the runner dies when the browser eats its 8 GB: see the jobs above), and the check runs niced
-      - run: |
-          (while true; do echo "[load] $(cut -d' ' -f1-3 /proc/loadavg) $(free -m | sed -n 2p)"; sleep 30; done) &
-          nice -n 19 node dev/check.mjs --snapshot ${{ inputs.only && format('--only {0}', inputs.only) || format('--part {0}', matrix.part) }}
-      - if: failure()
-        run: free -m; df -h /dev/shm /tmp; (sudo dmesg | grep -iE 'oom|killed process' | tail -5) || true
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coop-result-${{ strategy.job-index }}
-          path: dev/shots/check.json
-          if-no-files-found: ignore
-  # one name for the deploy to wait on (Settings -> Git -> Deployment Checks): green only when every page part is (the co-op jobs are not the gate)
   check:
-    needs: part
-    if: always()
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 20
     steps:
-      - run: test "${{ needs.part.result }}" = success
+      # no LFS: the references under dev/refs are never read by the check, and the game has none
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: node dev/check.mjs --only boot
+  full:
+    needs: check
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File .github/ci/wait-quiet.ps1
+        timeout-minutes: 370
+      - run: node dev/check.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-result
+          path: dev/shots/check.json
+          retention-days: 14
+          if-no-files-found: ignore

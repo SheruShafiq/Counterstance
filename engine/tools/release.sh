@@ -5,13 +5,16 @@
 #   bash engine/tools/release.sh [version]      (default: today's date, 2026.11.26; again the same day: 2026.11.26.2, .3...)
 #   PUBLISH=1 bash engine/tools/release.sh       published at once instead of a draft
 #   NO_UPLOAD=1 bash engine/tools/release.sh     the zip only (in ../Counterstance-release/), nothing sent
+# Or with no command: push a tag (git tag v2026.12.01 && git push origin v2026.12.01), or press "Run workflow" on GitHub's Actions
+# tab, and this PC's runner does it (.github/workflows/release.yml).
 set -eu
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$repo"
-gh_() { env -u GH_TOKEN gh "$@"; } # (an invalid GH_TOKEN in some shells would shadow gh's own login)
+# (an invalid GH_TOKEN in some shells here would shadow gh's own login; on GitHub's runner it is the job's own token)
+if [ -n "${GITHUB_ACTIONS:-}" ]; then gh_() { gh "$@"; }; else gh_() { env -u GH_TOKEN gh "$@"; }; fi
 
 # the version: today's date, numbered if there's one already
-ver="${1:-}"
+ver="${1:-${VERSION:-}}"; ver="${ver#v}" # (VERSION: the release workflow's, a tag's name or what was typed)
 if [ -z "$ver" ]; then
   base="$(date +%Y.%m.%d)"; ver="$base"; n=2
   while git rev-parse -q --verify "refs/tags/v$ver" >/dev/null || { [ -z "${NO_UPLOAD:-}" ] && gh_ release view "v$ver" >/dev/null 2>&1; }; do ver="$base.$n"; n=$((n + 1)); done

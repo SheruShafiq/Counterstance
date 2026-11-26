@@ -1,0 +1,41 @@
+# A release of the Windows build, made on this PC's runner (only it has the faster V8 and the DLSS SDK, in the main checkout's
+# engine/.hosts): engine/tools/release.sh builds it, zips it with its licences and puts it on GitHub's Releases as a draft.
+#   push a tag:   git tag v2026.12.01 && git push origin v2026.12.01   (the release is that tag's commit)
+#   or by hand:   Actions -> release -> Run workflow (main's newest commit; the version defaults to today's date)
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'version (default: today, 2026.12.01; .2, .3 for another the same day)'
+        required: false
+        default: ''
+      publish:
+        description: 'publish at once (otherwise a draft)'
+        type: boolean
+        default: false
+concurrency:
+  group: release
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 480
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File .github/ci/wait-quiet.ps1
+        shell: powershell
+        timeout-minutes: 370
+      - name: build, zip, upload
+        shell: cmd
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CS_HOSTS: D:/code/MeProjects/Counterstance/engine/.hosts
+          PUBLISH: ${{ inputs.publish && '1' || '' }}
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+        run: '"C:\Program Files\Git\bin\bash.exe" engine/tools/release.sh'

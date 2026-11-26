@@ -7,7 +7,8 @@
 # The build output goes to %USERPROFILE%/.cargo/target-cs-core: V8's build needs it on the same drive as Cargo's crate cache.
 set -eu
 cd "$(dirname "$0")"
-hosts="$(cd ../.hosts 2>/dev/null && (pwd -W 2>/dev/null || pwd))"
+# (CS_HOSTS: another checkout's, for a build from a clean one: the GitHub runner's, .github/workflows/release.yml)
+hosts="$(cd "${CS_HOSTS:-../.hosts}" 2>/dev/null && (pwd -W 2>/dev/null || pwd))"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cargo/target-cs-core}"
 features=""
 if [ -d "$hosts/dlss-sdk-310.9.1/lib" ] && [ -d "$hosts/vulkan-headers/include/vulkan" ] && [ -f "$hosts/libclang-18.1.1/clang/native/libclang.dll" ]; then
