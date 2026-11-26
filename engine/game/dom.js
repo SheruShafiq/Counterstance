@@ -80,7 +80,7 @@ for (const k of ['CustomEvent', 'KeyboardEvent', 'MouseEvent', 'PointerEvent', '
 // ---- the page: every node is a node of the core's document too (engine/core/src/page.rs: Blitz), kept in step, so the page is
 // styled, laid out and drawn by the core, and read back from it (sizes, computed styles, what is under the pointer) ----
 const rootDir = String((core.args.find((x) => x.startsWith('--root=')) || '--root=.').slice(7));
-const PAGE = core.pageStart(core.getInfo().width, core.getInfo().height, rootDir, rootDir.replace(/\/?$/, '/') + 'engine/game/fonts');
+const PAGE = core.pageStart(core.getInfo().width, core.getInfo().height, rootDir, rootDir.replace(/\/?$/, '/') + 'engine/game/fonts', core.getInfo().scale || 1);
 const byPage = new Map(); // the page's id -> the node (weakly): where an event at a point goes
 const dropNode = new FinalizationRegistry((id) => { byPage.delete(id); core.pageDrop(id); });
 function adopt(node, id) { node.__p = id; if (id !== null && id !== undefined) { byPage.set(id, new WeakRef(node)); if (id !== PAGE) dropNode.register(node, id); } }
@@ -652,12 +652,17 @@ function parseInto(into, html, page = false) {
 }
 
 // ---- the window ----
+// Its size in CSS pixels, as a browser has it: the window's pixels over Windows' display scale (core.getInfo().scale, 1.5 at 150%), which
+// is devicePixelRatio. (2026-11-26, the user on an RTX 4060 laptop at a high scale: the menus "scaled far too small", clicks missing them,
+// with the page laid out in the window's own pixels)
 const info = core.getInfo();
+const cssSize = (i) => { const dpr = i.scale > 0 ? i.scale : 1; return { dpr, w: Math.round(i.width / dpr), h: Math.round(i.height / dpr) }; };
+const css0 = cssSize(info);
 Object.assign(G, {
-  window: G, top: FRAME ? FRAME.top : G, parent: FRAME ? FRAME.parent : G, frames: G, devicePixelRatio: 1,
-  innerWidth: info.width, innerHeight: info.height, outerWidth: info.width, outerHeight: info.height,
-  screen: { width: info.width, height: info.height, availWidth: info.width, availHeight: info.height, orientation: { type: 'landscape-primary', angle: 0, addEventListener() {} } },
-  visualViewport: { width: info.width, height: info.height, scale: 1, offsetTop: 0, offsetLeft: 0, addEventListener() {} },
+  window: G, top: FRAME ? FRAME.top : G, parent: FRAME ? FRAME.parent : G, frames: G, devicePixelRatio: css0.dpr,
+  innerWidth: css0.w, innerHeight: css0.h, outerWidth: css0.w, outerHeight: css0.h,
+  screen: { width: css0.w, height: css0.h, availWidth: css0.w, availHeight: css0.h, orientation: { type: 'landscape-primary', angle: 0, addEventListener() {} } },
+  visualViewport: { width: css0.w, height: css0.h, scale: 1, offsetTop: 0, offsetLeft: 0, addEventListener() {} },
   scrollX: 0, scrollY: 0, scrollTo() {}, scroll() {}, focus() {}, blur() {}, print() {}, alert: (t) => console.log('[alert] ' + t), confirm: () => false, prompt: () => null,
   open: () => null, close() {}, postMessage() {}, isSecureContext: true, crossOriginIsolated: true, origin: 'file://', // (isolated: SharedArrayBuffer is shared with the workers, as on the live site)
   // computed styles, from the core's document
@@ -851,7 +856,7 @@ G.queueMicrotask = G.queueMicrotask || ((f) => Promise.resolve().then(f));
 
 // ---- input: core.pollInput each frame, as the page's events ----
 const MOUSE = ['left', 'middle', 'right'];
-let held = new Set(), buttons = 0, mx = info.width / 2, my = info.height / 2;
+let held = new Set(), buttons = 0, mx = css0.w / 2, my = css0.h / 2;
 const keyOf = (code) => (/^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : /^Digit\d$/.test(code) ? code.slice(5) : { Space: ' ', Escape: 'Escape', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Control', ControlRight: 'Control', AltLeft: 'Alt', AltRight: 'Alt' }[code] || code);
 // an input event, at its target and along its path to the window (by way of the document even when the target has left the page)
 function send(target, type, o) {
@@ -906,7 +911,7 @@ export function pumpInput(canvas) {
   const s = core.pollInput();
   followLock(!!s.locked);
   for (const k of injected) if (k === 'Mouse0') s.buttons |= 1; else if (k === 'Mouse2') s.buttons |= 2; // (pollInput's bits: left 1, right 2)
-  if (pointer.x !== null) { s.x = pointer.x; s.y = pointer.y; }
+  if (pointer.x !== null) { s.x = pointer.x; s.y = pointer.y; } else { s.x /= G.devicePixelRatio; s.y /= G.devicePixelRatio; } // (the core's are the window's pixels)
   const now = new Set([...s.keys, ...[...injected].filter((k) => !k.startsWith('Mouse'))]), mods = { shiftKey: now.has('ShiftLeft') || now.has('ShiftRight'), ctrlKey: now.has('ControlLeft') || now.has('ControlRight'), altKey: now.has('AltLeft') || now.has('AltRight'), metaKey: false };
   const at = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
   for (const k of now) if (!held.has(k)) { const e = send(at, 'keydown', { code: k, key: keyOf(k), repeat: false, ...mods }); if (k === 'Enter' && !e.defaultPrevented && pressable(at, 'Enter')) at.click(); }
@@ -1000,11 +1005,12 @@ function closeFrame(f) {
 // ---- one frame: input, then the page's animation-frame callbacks ----
 export function runFrame(t, canvas) {
   // the window resized: the page takes the new size, and the game hears of it
-  const { width, height } = core.getInfo();
-  if (width !== G.innerWidth || height !== G.innerHeight) {
-    Object.assign(G, { innerWidth: width, innerHeight: height, outerWidth: width, outerHeight: height });
+  const now = core.getInfo(), { dpr, w: width, h: height } = cssSize(now);
+  if (width !== G.innerWidth || height !== G.innerHeight || dpr !== G.devicePixelRatio) {
+    Object.assign(G, { innerWidth: width, innerHeight: height, outerWidth: width, outerHeight: height, devicePixelRatio: dpr });
+    Object.assign(G.screen, { width, height, availWidth: width, availHeight: height });
     Object.assign(G.visualViewport, { width, height });
-    core.pageViewport(width, height);
+    core.pageViewport(now.width, now.height, dpr);
     G.dispatchEvent(new Event('resize'));
   }
   const t0 = performance.now();

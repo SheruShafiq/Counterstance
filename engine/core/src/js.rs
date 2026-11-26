@@ -58,6 +58,8 @@ pub struct Info {
     pub present: String,
     pub width: u32,
     pub height: u32,
+    /// Windows' display scale (1.5 at 150%): the page is laid out in CSS pixels, this many window pixels each (devicePixelRatio)
+    pub scale: f64,
 }
 
 pub struct Host {
@@ -340,7 +342,7 @@ fn stats(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv:
 fn info(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
     let h = host(scope);
     let hb = h.borrow();
-    let (adapter, backend, present, w, hh) = (hb.info.adapter.clone(), hb.info.backend.clone(), hb.info.present.clone(), hb.info.width, hb.info.height);
+    let (adapter, backend, present, w, hh, scale) = (hb.info.adapter.clone(), hb.info.backend.clone(), hb.info.present.clone(), hb.info.width, hb.info.height, hb.info.scale);
     drop(hb);
     let obj = v8::Object::new(scope);
     for (name, v) in [("adapter", adapter), ("backend", backend), ("present", present)] {
@@ -351,6 +353,8 @@ fn info(scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, mut rv: 
         let n = v8::Integer::new_from_unsigned(scope, v);
         set_val(scope, obj, name, n.into());
     }
+    let s = v8::Number::new(scope, scale);
+    set_val(scope, obj, "scale", s.into());
     rv.set(obj.into());
 }
 
@@ -647,11 +651,12 @@ fn ret_node(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue<v8::Value>, id: O
     match id { Some(id) => rv.set(v8::Number::new(scope, id.as_u64() as f64).into()), None => rv.set_null() }
 }
 fn opt_str(scope: &mut v8::PinScope, v: v8::Local<v8::Value>) -> Option<String> { if v.is_null_or_undefined() { None } else { Some(str_arg(scope, v)) } }
-// core.pageStart(width, height, root, fontsDir) -> the document's id
+// core.pageStart(width, height, root, fontsDir, scale) -> the document's id (the size in the window's pixels; scale: CSS pixel to those)
 fn page_start(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {
     let (w, h) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u32);
     let (root, fonts) = (str_arg(scope, args.get(2)), str_arg(scope, args.get(3)));
-    let page = crate::page::Page::new(w, h, std::path::Path::new(&root), std::path::Path::new(&fonts));
+    let scale = if args.length() > 4 { num(scope, args.get(4)) } else { 1.0 };
+    let page = crate::page::Page::new(w, h, if scale > 0.0 { scale } else { 1.0 }, std::path::Path::new(&root), std::path::Path::new(&fonts));
     let id = page.root();
     host(scope).borrow_mut().page = Some(page);
     ret_node(scope, &mut rv, Some(id));
@@ -712,7 +717,8 @@ fn page_canvas(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _r
 }
 fn page_viewport(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue<v8::Value>) {
     let (w, h) = (num(scope, args.get(0)) as u32, num(scope, args.get(1)) as u32);
-    with_page(scope, |p| p.set_viewport(w, h));
+    let scale = if args.length() > 2 { num(scope, args.get(2)) } else { 1.0 };
+    with_page(scope, |p| p.set_viewport(w, h, if scale > 0.0 { scale } else { 1.0 }));
 }
 // core.pageRect(id) -> [x, y, width, height] in the window's pixels, or null
 fn page_rect(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue<v8::Value>) {

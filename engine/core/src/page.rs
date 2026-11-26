@@ -792,6 +792,8 @@ pub struct Page {
     /// Canvases painted into the HTML itself (so the page is painted again when they change)
     pub inline_canvases: Vec<u32>,
     pub size: (u32, u32),
+    /// CSS pixel to window pixels (Windows' display scale)
+    pub scale: f64,
     cache: PaintCache,
     /// Changed since it was last painted
     pub changed: bool,
@@ -810,16 +812,16 @@ pub struct Page {
 
 impl Page {
     /// A page the size of the window, its files from `root` and its Google fonts from `fonts_dir`.
-    pub fn new(width: u32, height: u32, root: &Path, fonts_dir: &Path) -> Page {
+    pub fn new(width: u32, height: u32, scale: f64, root: &Path, fonts_dir: &Path) -> Page {
         let net = Arc::new(LocalNet::new(root, fonts_dir));
         let config = DocumentConfig {
-            viewport: Some(Viewport::new(width, height, 1.0, ColorScheme::Dark)),
+            viewport: Some(Viewport::new(width, height, scale as f32, ColorScheme::Dark)),
             base_url: Some("http://native.local/index.html".to_string()),
             net_provider: Some(Arc::new(LocalNetProvider(net.clone()))),
             ..Default::default()
         };
         let doc = BaseDocument::new(config);
-        Page { doc, unresolved: true, net, surfaces: Vec::new(), surface_textures: Vec::new(), segs: Vec::new(), drawn: Vec::new(), inline_canvases: Vec::new(), size: (width, height), cache: PaintCache::default(), changed: true, why: [0; 4], last_hash: 0, last_ops: Vec::new(), last_cuts: 0, uploaded: Vec::new(), partial: [0.0; 2] }
+        Page { doc, unresolved: true, net, surfaces: Vec::new(), surface_textures: Vec::new(), segs: Vec::new(), drawn: Vec::new(), inline_canvases: Vec::new(), size: (width, height), scale, cache: PaintCache::default(), changed: true, why: [0; 4], last_hash: 0, last_ops: Vec::new(), last_cuts: 0, uploaded: Vec::new(), partial: [0.0; 2] }
     }
 
     pub fn root(&self) -> NodeId { self.doc.root_node().id }
@@ -889,14 +891,15 @@ impl Page {
         self.doc.mutate().set_custom_widget(id, Box::new(CanvasWidget { resource, size: (w, h) }));
     }
 
-    pub fn set_viewport(&mut self, width: u32, height: u32) {
-        if (width, height) == self.size { return; }
+    pub fn set_viewport(&mut self, width: u32, height: u32, scale: f64) {
+        if (width, height) == self.size && scale == self.scale { return; }
         self.size = (width, height);
+        self.scale = scale;
         self.surfaces.clear();
         self.last_ops.clear();
         self.uploaded.clear();
         self.touch();
-        self.doc.set_viewport(Viewport::new(width, height, 1.0, ColorScheme::Dark));
+        self.doc.set_viewport(Viewport::new(width, height, scale as f32, ColorScheme::Dark));
     }
 
     /// Its styles and layout brought up to date (fetched files taken in, animations at `now_ms`).
@@ -937,7 +940,7 @@ impl Page {
     pub fn paint_hash(&mut self) -> u64 {
         let (w, h) = self.size;
         let mut scene = HashScene(Default::default());
-        blitz_paint::paint_scene(&mut scene, &mut self.doc, 1.0, w, h, 0, 0);
+        blitz_paint::paint_scene(&mut scene, &mut self.doc, self.scale, w, h, 0, 0);
         std::hash::Hasher::finish(&scene.0)
     }
 
@@ -947,7 +950,7 @@ impl Page {
     pub fn damage(&mut self) -> Damage {
         let (w, h) = self.size;
         let mut scene = DamageScene::new(w, h);
-        blitz_paint::paint_scene(&mut scene, &mut self.doc, 1.0, w, h, 0, 0);
+        blitz_paint::paint_scene(&mut scene, &mut self.doc, self.scale, w, h, 0, 0);
         let cuts = std::hash::Hasher::finish(&scene.cuts);
         let backdrop = scene.backdrop;
         let old = std::mem::replace(&mut self.last_ops, scene.ops);
@@ -999,7 +1002,7 @@ impl Page {
         };
         let mut scene = SkiaScene { surfaces: &mut self.surfaces, size, cur: 0, drawn: vec![false], segs: vec![Seg::Html(0)], stack: Vec::new(), clip_bounds: Vec::new(), damage: region, inline_canvases: Vec::new(), cache: &mut self.cache, canvases };
         scene.begin_surface();
-        blitz_paint::paint_scene(&mut scene, &mut self.doc, 1.0, w, h, 0, 0);
+        blitz_paint::paint_scene(&mut scene, &mut self.doc, self.scale, w, h, 0, 0);
         while !scene.stack.is_empty() { scene.pop_layer(); }
         let (segs, drawn, inline) = (scene.segs, scene.drawn, scene.inline_canvases);
         if std::env::var_os("CORE_PAGE_DEBUG").is_some() { let d = DRAWS.with(|d| std::mem::take(&mut *d.borrow_mut())); let mut c = vec![0; drawn.len()]; for i in d { if i < c.len() { c[i] += 1; } } eprintln!("[page] painted: {:?} draws a surface {:?}", segs, c); }

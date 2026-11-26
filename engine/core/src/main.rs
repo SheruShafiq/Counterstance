@@ -173,8 +173,10 @@ impl App {
             present: format!("{:?}", config.present_mode).to_uppercase(),
             width: config.width,
             height: config.height,
+            // (--scale=1.5: as a display at 150% has it, to try one here)
+            scale: arg(&self.args, "scale").and_then(|v| v.parse().ok()).unwrap_or_else(|| window.scale_factor()),
         };
-        println!("core: {} on {:?}, {}x{}, {:?}", ai.name, ai.backend, config.width, config.height, config.present_mode);
+        println!("core: {} ({:?}) on {:?}, {}x{} at {}x scale, {:?}", ai.name, ai.device_type, ai.backend, config.width, config.height, info.scale, config.present_mode);
         let renderer = Rc::new(RefCell::new(render::Renderer::new(device.clone(), queue.clone(), view_format, config.width, config.height)));
         // --hdr=auto (on when Windows has the display in HDR), on, or off
         let want_hdr = match arg(&self.args, "hdr") { Some("on") => true, Some("off") => false, _ => hdr_caps.on_in_windows };
@@ -440,6 +442,10 @@ impl ApplicationHandler for App {
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
+            // the window moved to a display of another scale, or Windows' was changed (the size comes with its own Resized)
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                if let (Some(h), None) = (self.host.as_ref(), arg(&self.args, "scale")) { h.borrow_mut().info.scale = scale_factor; }
+            }
             WindowEvent::Resized(size) => {
                 if let Some(gpu) = self.gpu.as_mut() {
                     if size.width > 0 && size.height > 0 {
@@ -526,6 +532,16 @@ fn window_icon(path: &str) -> Option<Icon> {
     if !img.read_pixels(&info, &mut px, (w * 4) as usize, (0, 0), sk::image::CachingHint::Disallow) { return None; }
     Icon::from_rgba(px, w as u32, h as u32).ok()
 }
+
+// the discrete GPU on a laptop with two (build.rs exports these: NVIDIA's and AMD's drivers read them as the program starts)
+#[cfg(windows)]
+#[unsafe(no_mangle)]
+#[used]
+pub static NvOptimusEnablement: u32 = 1;
+#[cfg(windows)]
+#[unsafe(no_mangle)]
+#[used]
+pub static AmdPowerXpressRequestHighPerformance: u32 = 1;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
