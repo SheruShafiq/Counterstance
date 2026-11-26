@@ -712,7 +712,7 @@ let dive = null, diveEnd = -1e9; const EXPO_DIVE = 2.5; // (the dive's exposure 
 // (?fall=2: the dive's look on, from the press: the real map, the limb's haze, the Sun a hard white point; off when the title is back)
 const SUNC = sunStar.children.map((s) => [s.material.color.getHex(), s.material.opacity, s.scale.x]);
 function diveLook(on) {
-  if (!F2Q) return; plutoMesh.material.map = on && plutoReal.image.width > 2 ? plutoReal : plutoTex; plutoMesh.material.color.setHex(on ? 0xa8a8a8 : 0x8c8c8c); haze.visible = !on; limbM.uniforms.k.value = on ? 1 : 0; root.querySelectorAll('.corner').forEach((c) => { c.style.transition = on ? 'opacity .8s' : ''; c.style.opacity = on ? '0' : ''; }); /* (the corner brackets gone within the first second) */
+  if (!F2Q) return; plutoMesh.material.map = on && plutoReal.image.width > 2 ? plutoReal : plutoTex; plutoMesh.material.color.setHex(on ? 0xa8a8a8 : 0x8c8c8c); haze.visible = !on; sky2.visible = !on; limbM.uniforms.k.value = on ? 1 : 0; /* (no stars round the eclipse: exposed for the ring, as New Horizons was) */ root.querySelectorAll('.corner').forEach((c) => { c.style.transition = on ? 'opacity .8s' : ''; c.style.opacity = on ? '0' : ''; }); /* (the corner brackets gone within the first second) */
   sunStar.children.forEach((s, i) => { const [c, o, sc] = SUNC[i]; s.material.color.setHex(on ? 0xffffff : c); s.material.opacity = on ? (i ? 0 : 1) : o; s.scale.setScalar(on && !i ? sc * 0.45 : sc); });
 }
 function startDive(done) { const F = new V3(); cam2.getWorldDirection(F); diveLook(true);

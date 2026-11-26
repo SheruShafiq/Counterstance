@@ -200,7 +200,7 @@ export function ground(group, U, GR) {
     // the town's leaking heat has stripped of frost
     const near = smoothstep(16000, 3000, dist), upl = mix(vec3(0.27, 0.18, 0.13), vec3(0.44, 0.39, 0.35), smoothstep(0.58, 0.85, GR.vn(p.div(520))).mul(0.7).mul(near.mul(0.6).add(0.4))).mul(GR.vn(p.div(140)).sub(0.5).mul(0.25).mul(near).mul(fade(140)).add(1)).mul(GR.vn(p.div(26000)).mul(0.5).add(0.7)); // (the fine grain only near: far off it was a gravel carpet)
     const streak = smoothstep(0.62, 0.9, GR.vn(p.div(vec2(5200, 1900)))).mul(0.4), pits = smoothstep(0.62, 0.8, GR.vn(p.div(130))).mul(smoothstep(0.6, 0.8, GR.vn(p.div(4000)))).mul(0.6).mul(fade(130));
-    const ice = mix(mix(vec3(0.96, 0.92, 0.85), vec3(0.78, 0.73, 0.66), tone.mul(0.8).add(GR.vn(p.div(2500)).mul(0.2))), vec3(0.6, 0.5, 0.42), max(trough.mul(F2 ? 0.3 : 0.6), streak)).mul(float(1).sub(pits.mul(0.25))).mul(GR.vn(p.div(90)).sub(0.5).mul(0.1).mul(fade(90)).add(1));
+    const ice = mix(mix(vec3(0.96, 0.92, 0.85), vec3(0.78, 0.73, 0.66), tone.mul(0.8).add(GR.vn(p.div(2500)).mul(0.2))), vec3(0.6, 0.5, 0.42), max(trough.mul(F2 ? 0.3 : 0.6), streak)).mul(F2 ? vec3(0.76, 0.81, 0.88) : vec3(1)).mul(float(1).sub(pits.mul(0.25))).mul(GR.vn(p.div(90)).sub(0.5).mul(0.1).mul(fade(90)).add(1));
     const steep = smoothstep(0.25, 0.65, float(1).sub(N.y)), strata = sin(h.div(55).add(GR.vn(p.div(900)).mul(3))).mul(0.07).mul(steep).add(0.93), block = vec3(0.6, 0.55, 0.5).mul(strata).mul(GR.vn(p.div(300)).sub(0.5).mul(0.25).mul(fade(300)).add(1));
     let alb = mix(mix(upl, block, smoothstep(5, 60, blk).max(steep.mul(0.8))), ice, pm.mul(float(1).sub(smoothstep(20, 120, blk))));
     alb = alb.mul(mix(float(1), 0.45, smoothstep(1350, 1450, r).mul(smoothstep(2000, 1700, r))));
@@ -241,7 +241,7 @@ export function sky(group, U) {
   m.colorNode = Fn(() => {
     const V = normalize(positionWorld.sub(cameraPosition)), e = asin(clamp(V.y, -1, 1)).sub(hor), Sd = U.sunW;
     const az = max(dot(normalize(V.xz.add(1e-6)), normalize(Sd.xz)), 0), fwd = pow(az, 6).mul(0.5).add(pow(az, 60).mul(2.5)).add(0.09);
-    const band = exp(max(e, 0).div(F2 ? -0.03 : -0.045)).mul(smoothstep(-0.002, 0.004, e)), layers = F2 ? pow(abs(sin(e.mul(230).add(sin(e.mul(37)).mul(2.6)))), 4).mul(pow(abs(sin(e.mul(47).add(0.7))), 2).mul(0.9).add(0.15)).mul(0.8).add(0.55) : sin(e.mul(170).add(sin(e.mul(41)).mul(2))).mul(0.2).add(0.8); // (?fall=2: the twenty thin layers PIA19948 shows, bright lines over a faint band)
+    const band = exp(max(e, 0).div(F2 ? -0.03 : -0.045)).mul(smoothstep(-0.002, 0.004, e)), layers = F2 ? pow(abs(sin(e.mul(230).add(sin(e.mul(37)).mul(2.6)))), 3).mul(pow(abs(sin(e.mul(47).add(0.7))), 2).mul(0.9).add(0.15)).mul(0.35).add(0.8) : sin(e.mul(170).add(sin(e.mul(41)).mul(2))).mul(0.2).add(0.8); // (?fall=2: the twenty thin layers PIA19948 shows, bright lines over a faint band)
     const sunGlow = exp(clamp(dot(V, Sd), -1, 1).acos().div(-0.035)).mul(0.12);
     return vec3(0.33, 0.52, 1).mul(band.mul(layers).mul(fwd).add(sunGlow.mul(band.mul(0.5).add(0.15)))).mul(U.haze).mul(WHITE * 0.35);
   })();
