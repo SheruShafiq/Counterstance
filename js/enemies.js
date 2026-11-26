@@ -89,17 +89,54 @@ const HERALD = {
 // the duelist's cross: five fast cuts from alternating sides, one read
 const CROSS = { wind: A.R_WIND_S, hits: [0, 1, 2, 3, 4].map((i) => ({ t: 0.66 + i * 0.13, clip: i % 2 ? 'H' : 'S', st: 0.06, dmg: 9, weight: i === 4 ? 'medium' : 'light', range: 2.6, half: 70, lunge: 3, yOff: i % 2 ? 0.35 : 0 })), end: 0.66 + 5 * 0.13 + 0.6 };
 
+// The dock hand lets the weight of the tool cross the body. The reactor guard presents the loaded left sleeve.
+// Keep these on the existing strike clock: glints, dodge, posture and both players' parries all use the same hit.
+const CUTTER_REST = PD({ hy: -0.045, yaw: -10, cYaw: 14, rR: 0.29, aR: 65, yR: -0.42, bY: 41, bP: -38, rL: 0.24, aL: -47, yL: -0.32, fRx: 0.14, fRz: -0.11, fLx: -0.14, fLz: 0.14 });
+const CUTTER_LOAD = PD({ hy: -0.13, hx: 0.09, hz: -0.06, yaw: 18, cYaw: 22, lean: -6, hdY: -22, sR: 0.06, rR: 0.39, aR: 106, yR: 0.09, bY: 132, bP: 54, rL: 0.34, aL: -30, yL: -0.15 }, CUTTER_REST);
+const CUTTER_PULL = PD({ hy: -0.12, hz: 0.23, lean: 18, yaw: -12, cYaw: -14, rR: 0.52, aR: -16, yR: -0.18, bY: -46, bP: -8, rL: 0.28, aL: -95, yL: -0.24, fLz: 0.27, tR: 16 }, CUTTER_REST);
+const CUTTER_END = PD({ hx: -0.09, hz: 0.14, cYaw: -38, rR: 0.36, aR: -34, yR: -0.46, bY: -93, bP: -36, hdP: 9 }, CUTTER_PULL);
+const CUTTER_BACK = PD({ hy: -0.06, hz: 0.14, yaw: 18, cYaw: 14, lean: 10, rR: 0.51, aR: 24, yR: -0.08, bY: 28, bP: 32, rL: 0.22, aL: -60, yL: -0.34 }, CUTTER_REST);
+const BRACE_REST = PD({ hy: -0.075, lean: 8, yaw: -12, cYaw: -12, rR: 0.24, aR: 44, yR: -0.22, rL: 0.34, aL: -27, yL: -0.07, eL: 46, fRx: 0.21, fRz: -0.14, fLx: -0.2, fLz: 0.18, bK: 0 });
+const BRACE_LOAD = PD({ hy: -0.19, hx: 0.075, hz: -0.095, lean: 16, yaw: 4, cYaw: 18, hdP: -8, sL: 0.08, rL: 0.23, aL: -76, yL: -0.04, eL: 65, rR: 0.31, aR: 12, yR: -0.18 }, BRACE_REST);
+const BRACE_DRIVE = PD({ hz: 0.27, hx: -0.07, hy: -0.13, lean: 27, yaw: -20, cYaw: -18, rL: 0.53, aL: -21, yL: -0.06, eL: 33, rR: 0.3, aR: 74, yR: -0.31, fLz: 0.29, fRz: -0.26, tR: 20 }, BRACE_REST);
+const BRACE_SPENT = PD({ hz: 0.24, hy: -0.21, lean: 34, rL: 0.45, aL: -37, yL: -0.38, hdP: 12, sL: -0.04 }, BRACE_DRIVE);
+const BRACE_CHECK = PD({ hy: -0.09, hz: 0.14, yaw: 12, cYaw: 14, rR: 0.56, aR: 12, yR: -0.12, rL: 0.25, aL: -55, yL: -0.08, fLz: 0.24, tR: 12 }, BRACE_REST);
+// An empty-handed customer reaches with both palms, then has to catch their weight on the front foot.
+const HANDS_REST = PD({ hy: -0.035, lean: 11, hdP: -5, rR: 0.21, aR: 47, yR: -0.5, rL: 0.25, aL: -40, yL: -0.34, fRx: 0.12, fRz: -0.13, fLx: -0.14, fLz: 0.15, grip: 0, bK: 0 });
+const HANDS_LOAD = PD({ hz: -0.07, hy: -0.09, lean: -3, hdP: 10, rR: 0.27, aR: 48, yR: -0.18, rL: 0.28, aL: -52, yL: -0.12 }, HANDS_REST);
+const HANDS_PUSH = PD({ hz: 0.22, lean: 22, hy: -0.095, rR: 0.55, aR: 17, yR: -0.14, rL: 0.5, aL: -20, yL: -0.18, fLz: 0.32, tR: 16 }, HANDS_REST);
+const HANDS_FALL = PD({ hz: 0.20, hy: -0.14, lean: 29, hdP: 17, rR: 0.42, aR: 31, yR: -0.41, rL: 0.28, aL: -65, yL: -0.35 }, HANDS_PUSH);
+Object.assign(E_CLIPS, {
+  CUT: A.eStrike(CUTTER_LOAD, CUTTER_PULL, CUTTER_END, CUTTER_REST, 0.11, 0.69),
+  RETURN: A.eStrike(CUTTER_END, CUTTER_BACK, CUTTER_LOAD, CUTTER_REST, 0.085, 0.57),
+  DRIVE: A.eStrike(BRACE_LOAD, BRACE_DRIVE, BRACE_SPENT, BRACE_REST, 0.14, 0.91),
+  CHECK: A.eStrike(BRACE_REST, BRACE_CHECK, BRACE_REST, BRACE_REST, 0.065, 0.41),
+  PUSH: A.eStrike(HANDS_LOAD, HANDS_PUSH, HANDS_FALL, HANDS_REST, 0.10, 0.70),
+});
+const DOCK_PULL = { wind: CUTTER_LOAD, hits: [{ t: 0.78, clip: 'CUT', st: 0.11, dmg: 15, weight: 'medium', range: 1.76, half: 48, lunge: 8.4, yOff: 0.34 }], end: 1.46 };
+const DOCK_RETURN = { wind: CUTTER_LOAD, hits: [DOCK_PULL.hits[0], { t: 1.25, clip: 'RETURN', st: 0.085, dmg: 11, weight: 'light', range: 1.67, half: 69, lunge: 3, yOff: 0.08 }], end: 1.82 };
+const REACTOR_DRIVE = { wind: BRACE_LOAD, hits: [{ t: 0.92, clip: 'DRIVE', hand: 'L', st: 0.14, dmg: 24, weight: 'heavy', range: 1.1, half: 32, lunge: 9.6, yOff: 0.18 }], end: 1.85, armor: true };
+const REACTOR_CHECK = { wind: BRACE_REST, hits: [{ t: 0.44, clip: 'CHECK', hand: 'R', st: 0.065, dmg: 12, weight: 'medium', range: 1.0, half: 64, lunge: 4, yOff: 0.25 }], end: 0.95 };
+const CUSTOMER_PUSH = { wind: HANDS_LOAD, hits: [{ t: 0.61, clip: 'PUSH', hand: 'R', st: 0.10, dmg: 9, weight: 'light', range: 0.94, half: 45, lunge: 6.2, yOff: 0.12 }], end: 1.27 };
+const WORKER_COMBAT = {
+  ronin: { stance: CUTTER_REST, near: DOCK_RETURN, far: DOCK_PULL, close: 1.38, reach: 2.25, stride: 0.96 },
+  brute: { stance: BRACE_REST, near: REACTOR_CHECK, far: REACTOR_DRIVE, close: 1.26, reach: 2.07, stride: 0.78 },
+  customer: { stance: HANDS_REST, near: CUSTOMER_PUSH, far: CUSTOMER_PUSH, close: 1.1, reach: 1.52, stride: 0.88 },
+};
+
 class Enemy {
   constructor(type, x, z, opts = {}) {
-    const cfg = opts.cfg ? { ...ETYPES[type], ...opts.cfg } : ETYPES[type]; // (a boss's own body over its kind's: boss.js, Hal's fists and jacket)
+    const base = opts.cfg ? { ...ETYPES[type], ...opts.cfg } : ETYPES[type];
+    const cfg = Cast.takenConfig(base, type, opts.resident);
+    this.worker = TOMBAUGH_WORKERS && !opts.alien && !opts.boss && !opts.bossId && !opts.simple && !opts.cfg ? WORKER_COMBAT[cfg.unarmed ? 'customer' : type] : null;
     this.type = type; this.cfg = cfg; this.opts = opts;
     this.x = x; this.y = 0; this.z = z; this.vx = 0; this.vy = 0; this.vz = 0;
     this.scale = cfg.scale; this.r = 0.38 * cfg.scale; this.h = 1.8 * cfg.scale;
-    this.build = BUILD[cfg.build]; this.stancePose = cfg.stance;
+    this.build = BUILD[cfg.build]; this.stancePose = this.worker ? this.worker.stance : cfg.stance;
     this.yaw = Math.atan2(Player.x - x, Player.z - z);
-    this.anim = new Animator(); copyPose(cfg.stance, this.anim.pose); this.anim.setProc(procEnemyIdle, 0.001);
+    this.anim = new Animator(); copyPose(this.stancePose, this.anim.pose); this.anim.setProc(procEnemyIdle, 0.001);
     this.J = newJoints();
-    this.fig = Cast.figure(this.build, { rim: cfg.rim, weapon: cfg.weapon, accessories: cfg.acc }, cfg, type); // (the cast's person when the option is on and it has one: cast.js)
+    this.fig = Cast.figure(this.build, { rim: cfg.rim, weapon: cfg.weapon, accessories: cfg.acc, bindPose: this.worker && A.CAST_REST }, cfg, type); // (the cast's person when the option is on and it has one: cast.js)
     this.hp = cfg.hp * (opts.hpMult || 1) * Tune.get('enemyHp'); this.maxHp = this.hp;
     this.faction = opts.alien ? 'alien' : 'hacked'; // who they are: townsfolk the aliens hacked, or the aliens themselves (STORY v2, kills)
     if (opts.elite) { this.elite = true; this.hp *= opts.boss ? 1 : 2.2; this.maxHp = this.hp; this.scale *= opts.boss ? 1.25 : 1.12; this.r *= opts.boss ? 1.25 : 1.12; this.h *= opts.boss ? 1.25 : 1.12; } // arcade: gold-rimmed, tougher
@@ -229,7 +266,7 @@ class Enemy {
       if (this.quickAt === undefined) this.quickAt = this.time + rand(3, 7);
       if (this.time >= this.quickAt && d < 4.6 && this.onGround && Math.abs(dy) < 1.2) { this.quickAt = this.time + rand(4, 10); return this.startMelee(HERALD.quick); }
     }
-    const reach = T === 'brute' ? 2.8 : T === 'herald' ? 3 : T === 'dancer' || T === 'duelist' ? 7 : 2.1;
+    const reach = this.worker ? this.worker.reach * this.scale : T === 'brute' ? 2.8 : T === 'herald' ? 3 : T === 'dancer' || T === 'duelist' ? 7 : 2.1;
     const ready = this.cooldown <= 0 && d < 14;
     let token = false;
     if (ready) token = Combat.requestToken(this, 'melee');
@@ -277,7 +314,12 @@ class Enemy {
       }
     }
     const s = Math.hypot(this.vx, this.vz);
-    if (s > 0.4) { this.runPhase += (Math.PI * s / (2 * 0.34)) * dt * 0.5; this.anim.setProc(procEnemyWalk, 0.15); }
+    if (s > 0.4) {
+      let rate = Math.PI * s / 1.36;
+      if (this.worker) { const side = Math.abs(-Math.cos(this.yaw) * this.vx + Math.sin(this.yaw) * this.vz) / s;
+        this.stepScale = this.worker.stride * (1 - 0.55 * side); rate = gaitRate(s / (this.scale * this.stepScale)); }
+      this.runPhase += rate * dt; this.anim.setProc(procEnemyWalk, 0.15);
+    }
     else this.anim.setProc(procEnemyIdle, 0.2);
   }
   separate(dt) {
@@ -289,6 +331,7 @@ class Enemy {
   }
   pickAttack(d) {
     if (this.boss && Boss.pick(this, d)) return; // a phase boss's move, its tell first (boss.js)
+    if (this.worker) return this.startMelee(d < this.worker.close * this.scale ? this.worker.near : this.worker.far);
     const T = this.type, wave = Game.wave;
     if (T === 'ronin') {
       const opts = [['slash', 3]];
@@ -309,7 +352,7 @@ class Enemy {
 
   // ── melee runner ───────────────────────────────────────────────────────────
   startMelee(def) {
-    this.state = 'attack'; this.stateT = 0; this.attackCount++;
+    this.state = 'attack'; this.stateT = 0; this.attackCount++; this.glintHand = def.hits[0].hand;
     const barrage = def.hits.length >= 3 ? Combat.newBarrage(this, def.hits.length, 'melee') : null;
     // Parry-only blows (GDD 4.4): some single blows can't be guarded, only parried. You learn them from a very
     // subtle sound as the wind-up starts and a wind-up that sinks deeper and coils harder than usual.
@@ -337,14 +380,14 @@ class Enemy {
     for (let i = at.glinted; i < def.hits.length; i++) {
       const h = def.hits[i], ld = h.weight === 'heavy' ? GLINT_LEAD_HEAVY : GLINT_LEAD;
       if (at.t >= h.t - ld) {
-        if (i === 0 || (!def.flurry && def.hits.length < 5)) this.glint(h.weight === 'heavy', i === 0 ? 1 : 0.55);
+        if (i === 0 || (!def.flurry && def.hits.length < 5)) { this.glintHand = h.hand; this.glint(h.weight === 'heavy', i === 0 ? 1 : 0.55); }
         at.glinted = i + 1;
         if (def.flurry && i === 0) Game.onBarrageTell(this);
       } else break;
     }
     while (at.played < def.hits.length && at.t >= def.hits[at.played].t - def.hits[at.played].st) {
       const h = def.hits[at.played];
-      this.anim.play(h.clip[0] === 'D' ? E_CLIPS.D[+h.clip[1]] : E_CLIPS[h.clip], 1);
+      this.anim.play(E_CLIPS[h.clip] || E_CLIPS.D[+h.clip[1]], 1);
       this.vx = Math.sin(this.yaw) * h.lunge; this.vz = Math.cos(this.yaw) * h.lunge;
       Sound.enemySwing({ pan: this.pan, heavy: h.weight === 'heavy' });
       at.played++;
@@ -373,7 +416,7 @@ class Enemy {
     if (under && this.inArc(P, h.range, h.half)) FX.word('UNDER', P.x, P.y + 1.4, P.z, 'UNDER', { size: 16, color: '#cfefff', life: 0.6, pop: 1.3 });
     if (under || !this.inArc(P, h.range, h.half) || P.state === 'dead') {
       if (h.wave) this.spawnWave();
-      if (h.weight === 'heavy') { Cam.addTrauma(0.2); FX.dust(this.J.tip.x, this.y, this.J.tip.z, 8, { speed: 3 }); }
+      if (h.weight === 'heavy') { const p = this.contactJoint(h.hand); Cam.addTrauma(0.2); FX.dust(p.x, this.y, p.z, 8, { speed: 3 }); }
       return;
     }
     const dx = this.x - P.x, dz = this.z - P.z, L = Math.hypot(dx, dz) || 1;
@@ -419,16 +462,17 @@ class Enemy {
     Sound.say('glintEnemy', { pan: this.pan, heavy });
     if (strength >= 1) HUD.edgeWarn(this, heavy);
   }
+  contactJoint(hand) { return hand === 'L' ? this.J.haL : hand === 'R' ? this.J.haR : this.J.tip; }
   glintPoint() {
     if (this.type === 'caster') return [(this.J.haR.x + this.J.haL.x) / 2, (this.J.haR.y + this.J.haL.y) / 2, (this.J.haR.z + this.J.haL.z) / 2];
-    return [this.J.tip.x, this.J.tip.y, this.J.tip.z];
+    const p = this.contactJoint(this.glintHand); return [p.x, p.y, p.z];
   }
 
   // ── consequences ───────────────────────────────────────────────────────────
   onParried(info, h) {
     if (!this.alive) return;
     if (h && h.jackpot) this.jackpot();
-    FX.burst(this.J.tip.x, this.J.tip.y, this.J.tip.z, 6, { speed: [2, 6], colors: ['#fff', this.cfg.rim], life: [0.1, 0.2] });
+    const p = this.contactJoint(h && h.hand); FX.burst(p.x, p.y, p.z, 6, { speed: [2, 6], colors: ['#fff', this.cfg.rim], life: [0.1, 0.2] });
     const at = this.atk, more = !!(at && at.def && at.next < at.def.hits.length - 1); // custom attacks (blink, volleys) are single blows
     // A parry costs them posture, never health (the user, 2026-09-25): the Weight is the reward,
     // and damage comes from attacks and Counters. The prototype's recoil chip is gone.
@@ -458,7 +502,7 @@ class Enemy {
     this.blockN = 0; // mashed: thrown off, and the counter comes at once
     if (from === Partner) Net.send('ev', { t: 'defl', fx: r3(this.x), fz: r3(this.z) }); else Player.deflected(this.x, this.z);
     this.tgt = from; this.tgtT = 1.2; this.cancelAttack(); this.cooldown = 0;
-    this.startMelee(GUARD_COUNTER[this.type] || GUARD_COUNTER.ronin);
+    this.startMelee(this.worker ? this.worker.near : GUARD_COUNTER[this.type] || GUARD_COUNTER.ronin);
     Sound.guardCounter({ pan: this.pan });
   }
   jackpot() { // the one-hit boss's quick cut, parried: a hundred parries' worth (to whoever read it)
@@ -766,7 +810,7 @@ class Enemy {
       const k = Math.sin(clamp01(at.t / at.def.hits[0].t) * Math.PI * 0.5), p = this.anim.pose;
       p.hy = (p.hy || 0) - 0.12 * k; p.lean = (p.lean || 0) - 0.14 * k; p.bP = (p.bP || 0) + 0.12 * k; p.yR = (p.yR || 0) + 0.1 * k;
       if (dt > 0 && this.J.tip && (at.wispT = (at.wispT || 0) - dt) <= 0) { // dark wisps drawn in to the blade: a blow the guard won't stop
-        at.wispT = 0.06; const tp = this.J.tip, a = rand(0, TAU), r = 0.8;
+        at.wispT = 0.06; const tp = this.contactJoint(this.glintHand), a = rand(0, TAU), r = 0.8;
         FX.spark(tp.x + Math.cos(a) * r, tp.y + rand(-0.4, 0.4), tp.z + Math.sin(a) * r, -Math.cos(a) * r / 0.12, 0, -Math.sin(a) * r / 0.12, { color: '#5a0018', life: 0.12, grav: 0, drag: 0, width: 0.03, len: 0.03, add: false });
       }
     }
@@ -795,7 +839,7 @@ class Enemy {
       if (t) { const c = Math.cos(t), sn = Math.sin(t), px = this.x, pz = this.z; f.group.position.x += px - (c * px + sn * pz); f.group.position.z += pz - (-sn * px + c * pz); this.twist *= Math.exp(-dtt * 12); if (Math.abs(this.twist) < 0.005) this.twist = 0; } }
     this.bodyRender(); // thrown, lying, getting up: turned about its hips (bodies.js)
     // the enemy's blade leaves a smear while it swings (gold for heavy, crimson for a parry-only blow); a kind can say none (cfg.smear false: Noor's hands drew a sword's fan, 2026-10-29; Hal keeps his, FB-1076)
-    if (this.state === 'attack' && this.alive && this.J.tip && this.cfg.smear !== false) {
+    if (this.state === 'attack' && this.alive && this.J.tip && this.cfg.smear !== false && !(this.worker && this.type === 'brute')) {
       if (!this.smear) this.smear = EnemySmears.take();
       if (this.smear) { this.smear.push(this.J.haR, this.J.tip, this, this.time); const at = this.atk; this.smear.update(at && at.pierce ? tellPierceCol() : at && at.def && at.def.hits && at.def.hits[0].weight === 'heavy' ? COL.gold : mixHex(this.cfg.rim, '#000000', 0.4)); }
     } else if (this.smear) { EnemySmears.give(this.smear); this.smear = null; }
@@ -884,7 +928,8 @@ const Enemies = {
     const bd = opts && opts.bossId && Boss.defs[opts.bossId]; if (bd && bd.cfg) opts = { ...opts, cfg: bd.cfg };
     const e = new Enemy(type, x, z, opts);
     if (Net.guest_ && !(opts && opts.remote)) { e.alive = false; e.dispose(); return e; } // co-op: the host's enemies are the only enemies
-    e.netId = Net.nextId++; this.list.push(e); if (opts && opts.bossId) Boss.attach(e, opts.bossId); return e;
+    e.netId = opts && opts.netId || Net.nextId++; if (TOMBAUGH_WORKERS && e.fig instanceof CastFigure && !e.fig.castOpts?.vseed) e.fig.vseed = e.netId * 7919;
+    this.list.push(e); if (opts && opts.bossId) Boss.attach(e, opts.bossId); return e;
   },
   update(dt) {
     for (const e of this.list) { e.update(dt); if (!e.remote) Breakables.bodyCheck(e); if (e.boss) Boss.tick(e, dt); }

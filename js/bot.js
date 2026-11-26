@@ -19,7 +19,7 @@ const Bot = {
   async start(o = {}) {
     if (this.frame || this.busy || this.realLinkPending) return; if (Net.connected) { if (!o.quiet) HUD.notes.push({ text: 'ALREADY IN CO-OP', t: 0, color: '#e8e0d8' }); return; }
     this.busy = true; this.local = !!o.local; const say = (t) => { if (!o.quiet) HUD.notes.push({ text: t, t: 0, color: '#9ad8ff' }); }; say('THE STAND-IN IS COMING…');
-    const f = this.frame = document.createElement('iframe'); f.src = location.pathname + '?bot=1'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+    const f = this.frame = document.createElement('iframe'); f.src = location.pathname + (TOMBAUGH_WORKERS ? '?bot=1&tombaughWorkers=1' : '?bot=1'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
     f.style.cssText = 'position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:0.01;border:0;pointer-events:none;z-index:-1'; // (on screen and same-origin, so its frames keep running)
     document.body.appendChild(f);
     try {

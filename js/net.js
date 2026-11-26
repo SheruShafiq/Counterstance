@@ -583,7 +583,7 @@ const Net = {
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;
-      this.send('st', { t: 'e', q: ++this.seqE, rem: Game.mode === 'arcade' ? Game.queue.length : 0, sc: Arcade.score, l: Enemies.list.filter((e) => e.alive && e.netId).map((e) => [e.netId, e.type, r3(e.x), r3(e.y), r3(e.z), r3(e.yaw), Math.round(e.hp), Math.round(e.maxHp), r3(e.glintT), e.glintHeavy ? 1 : 0, r3(e.hitFlash), e.state === 'broken' ? 1 : 0, e.onGround ? 1 : 0, poseArr(Embodied.pose(e)), (e.elite ? 1 : 0) + (e.opts && e.opts.boss ? 2 : 0) + (e.guardUp() ? 4 : 0) + (e.faction === 'alien' ? 8 : 0), e.boss ? e.boss.id : 0]) });
+      this.send('st', { t: 'e', q: ++this.seqE, rem: Game.mode === 'arcade' ? Game.queue.length : 0, sc: Arcade.score, l: Enemies.list.filter((e) => e.alive && e.netId).map((e) => [e.netId, e.type, r3(e.x), r3(e.y), r3(e.z), r3(e.yaw), Math.round(e.hp), Math.round(e.maxHp), r3(e.glintT), e.glintHeavy ? 1 : 0, r3(e.hitFlash), e.state === 'broken' ? 1 : 0, e.onGround ? 1 : 0, poseArr(Embodied.pose(e)), (e.elite ? 1 : 0) + (e.opts && e.opts.boss ? 2 : 0) + (e.guardUp() ? 4 : 0) + (e.faction === 'alien' ? 8 : 0) + (e.simple ? 16 : 0), e.boss ? e.boss.id : 0, e.opts.resident || 0, e.glintHand || 0]) });
     }
     if (this.role === 'guest') for (const b of Threats.beams) if (b.owner && b.owner.remote && b.owner.alive) b.p = b.owner.hands(); // a mirrored beam stays in the caster's hands
     Partner.update(dtReal);
@@ -672,13 +672,13 @@ const Net = {
   onEnemies(list) {
     const seen = new Set();
     for (const a of list) {
-      const [id, type, x, y, z, yaw, hp, maxHp, glint, gh, hf, broken, og, pose, el, bid] = a; seen.add(id);
+      const [id, type, x, y, z, yaw, hp, maxHp, glint, gh, hf, broken, og, pose, el, bid, resident, hand] = a; seen.add(id);
       let e = this.remote.get(id);
       if (e && !Enemies.list.includes(e)) { e = null; this.remote.delete(id); } // reset out of the scene: make it again
-      if (!e) { e = Enemies.spawn(type, x, z, { remote: true, spawn: 'none', elite: !!(el & 1), boss: !!(el & 2), alien: !!(el & 8), bossId: bid || undefined }); if (el & 2) Arcade.boss = e; e.remote = true; e.netId = id; e.x = x; e.y = y; e.z = z; e.yaw = yaw; e.state = 'idle'; if (pose) blendPose(e.anim.pose, pose, 1); this.remote.set(id, e); }
+      if (!e) { e = Enemies.spawn(type, x, z, { remote: true, netId: id, resident: resident || undefined, spawn: 'none', elite: !!(el & 1), boss: !!(el & 2), alien: !!(el & 8), simple: !!(el & 16), bossId: bid || undefined }); if (el & 2) Arcade.boss = e; e.remote = true; e.netId = id; e.x = x; e.y = y; e.z = z; e.yaw = yaw; e.state = 'idle'; if (pose) blendPose(e.anim.pose, pose, 1); this.remote.set(id, e); }
       if (hp < e.hp - 0.5) e.shownHpT = 2.5; // hurt (by either of you): show its bar
       if (Game.mode === 'campaign') e.fig.eye.material.color.set('#58bfff');
-      e.netGuard = !!(el & 4);
+      e.netGuard = !!(el & 4); e.glintHand = hand;
       e.net = { x, y, z, yaw, pose }; e.hp = hp; e.maxHp = maxHp; e.glintT = glint; e.glintHeavy = !!gh; e.netBroken = !!broken; e.onGround = !!og;
       if (hf > e.hitFlash) e.hitFlash = hf;
     }

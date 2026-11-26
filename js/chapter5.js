@@ -40,12 +40,12 @@ const Road = {
   stand(S) {
     const spots = TownArt.lineCrowd(), woke = new Set(Net.guest_ ? [] : this.woke()); // (a guest's are the host's, by its word)
     spots.forEach(([x, y, z, ry], i) => {
-      const seed = CAST_CROWD[(i * 7) % CH5.SEEDS], W = castTownsfolk(seed), w = new Walker(W.build, { x, y, z, yaw: ry, rim: '#d8d0c4', scale: W.scale });
-      w.fig.dispose(); w.fig = new CastFigure(BUILD[W.build], { cast: 'townsfolk', castOpts: { seed }, rim: '#d8d0c4', eyes: '#58bfff', weapon: 'none' }); w.stancePose = A.CAST_REST; w.hold(A.CAST_REST);
+      const seed = CAST_CROWD[(i * 7) % CH5.SEEDS], shift = seed % 5, trade = shift === 0 ? 'dock' : shift === 1 ? 'reactor' : undefined, look = TOMBAUGH_WORKERS ? { seed, trade } : { seed }, W = castTownsfolk(seed, look), w = new Walker(W.build, { x, y, z, yaw: ry, rim: '#d8d0c4', scale: W.scale });
+      w.fig.dispose(); w.fig = new CastFigure(BUILD[W.build], { cast: 'townsfolk', castOpts: look, rim: '#d8d0c4', eyes: '#58bfff', weapon: 'none' }); w.stancePose = A.CAST_REST; w.hold(A.CAST_REST);
       w.farAt = CH5.FAR; w.i = i; w.kind = ['ronin', 'gunner', 'brute', 'dancer'][i % 4]; w.ground = y < 1; w.phase = i * 0.37; w.time = i * 0.11; w.tickN = i % 10; w.update(0); if (woke.has(i)) { w.gone = true; w.fig.setVisible(false); } S.crowd.push(w);
     });
     // Old Tobias, a customer from the garage, by the path on the second leg (HQ's pick b): a face they know among them
-    const t = S.tobias = new Walker('tobias', { x: 3.4, y: World.groundAt(3.4, 4, 1), z: 4, yaw: Math.PI, rim: '#d8d0c4', scale: 0.9 }); t.fig.dispose(); t.fig = new CastFigure(BUILD.tobias || BUILD.player, { cast: 'tobias', rim: '#d8d0c4', eyes: '#58bfff', weapon: 'none' }); t.stancePose = A.CAST_STOOP || A.CAST_REST; t.hold(t.stancePose); t.i = -1; t.kind = 'ronin'; t.ground = true; t.update(0); if (woke.has(-1)) { t.gone = true; t.fig.setVisible(false); } S.crowd.push(t); this.eyes(S);
+    const t = S.tobias = new Walker('tobias', { x: 3.4, y: World.groundAt(3.4, 4, 1), z: 4, yaw: Math.PI, rim: '#d8d0c4', scale: 0.9 }); t.fig.dispose(); t.fig = new CastFigure(BUILD.tobias || BUILD.player, { cast: 'tobias', rim: '#d8d0c4', eyes: '#58bfff', weapon: 'none' }); t.stancePose = A.CAST_STOOP || A.CAST_REST; t.hold(t.stancePose); t.i = -1; t.kind = 'ronin'; t.ground = true; t.update(0); if (woke.has(-1)) { t.gone = true; t.fig.setVisible(false); } S.crowd.push(t); this.eyes(S); if (TOMBAUGH_WORKERS && Net.guest_) this.send({ a: 'crowd?' });
   },
   // the woken stay woken through the road, its reloads too (a new walk through the port's gates starts it clean: chapter4.js)
   woke() { const b = store.get('roadWoke', null); return b && Array.isArray(b.n) ? b.n : []; },
@@ -93,7 +93,7 @@ const Road = {
     const t = S.T - (f.fightT ?? (f.fightT = S.T)), k = Math.min(1, t / CH5.TIRE); return 1 - (1 - CH5.FLOOR) * k * k * (3 - 2 * k);
   },
   // one of them woken: its body the enemy's (Day 2's join), on every machine (the host's word)
-  join(S, w, fight = false) { if (w.gone) return; w.gone = true; if (S.eyes) this.eye(S, w); if (w.farPin) CastFar.unpin(w.fig, w); w.fig.setVisible(false); if (Net.guest_) return; this.woke1(w.i); const e = Enemies.spawn(w.kind, w.x, w.z, { spawn: 'none', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e) { e.road = true; e.y = w.y; e.yaw = w.yaw; e.cooldown = 0.5; if (e.fig && e.fig.eye) e.fig.eye.material.color.set('#58bfff'); } this.send({ a: 'join', i: w.i }); },
+  join(S, w, fight = false) { if (w.gone) return; w.gone = true; if (S.eyes) this.eye(S, w); if (w.farPin) CastFar.unpin(w.fig, w); w.fig.setVisible(false); if (Net.guest_) return; this.woke1(w.i); const e = Cast.take(w, { leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e) { e.road = true; e.y = w.y; e.yaw = w.yaw; e.cooldown = 0.5; if (e.fig && e.fig.eye) e.fig.eye.material.color.set('#58bfff'); } this.send({ a: 'join', i: w.i }); },
   turn(S) { const f = S.f; if (f.ph !== 'road') return; f.ph = 'turn'; f.turnT = S.T; f.look = { t: 0, at: Time.real }; this.hear(); if (Net.guest_) return; this.send({ a: 'turn' }); Campaign.clock = Math.max(Campaign.clock, CH5.TURN); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); },
   // its sound, the 06:17 wave's own (the same broadcast, heard close now): the town's bed rising as it nears, three rings over it, on each
   // machine its own (Settings → The town's screams)
@@ -180,7 +180,10 @@ const Road = {
     if (Partner.fig && Net.connected) Partner.fig.setVisible(true); if (S.mate) { S.mate.fig.setVisible(true); S.mate.x = TownArt.LINE.seats[P.hero === 'clyde' ? 1 : 0][0]; S.mate.z = P.z; }
     Cam.yaw = Math.PI; Cam.cine = null; Game.state = 'play';
   },
-  net(m) { const S = this.scene; if (!S) return; if (m.a === 'sit') { this.sitBegin(S); return; } if (m.a === 'quiet') { this.quietBegin(S); return; } if (m.a === 'ch6' && typeof Chapter6 !== 'undefined') { this.handoff(S); return; } if (m.a === 'join') { const w = S.crowd.find((q) => q.i === m.i); if (w) this.join(S, w); } else if (m.a === 'turn') this.turn(S); else if (m.a === 'done') this.done(S); },
+  net(m) { const S = this.scene; if (!S) return;
+    if (m.a === 'crowd?' && Net.host_) { this.send({ a: 'crowd', gone: this.woke() }); return; }
+    if (m.a === 'crowd' && Net.guest_) { const gone = new Set(m.gone); for (const w of S.crowd) if (gone.has(w.i)) this.join(S, w); return; }
+    if (m.a === 'sit') { this.sitBegin(S); return; } if (m.a === 'quiet') { this.quietBegin(S); return; } if (m.a === 'ch6' && typeof Chapter6 !== 'undefined') { this.handoff(S); return; } if (m.a === 'join') { const w = S.crowd.find((q) => q.i === m.i); if (w) this.join(S, w); } else if (m.a === 'turn') this.turn(S); else if (m.a === 'done') this.done(S); },
 };
 // the decline's four (Road.tired): his feet, his Weight from a parry, his blows and Counters, his jump (by its speed: a 0.85 jump
 // at the floor, about 72% of the height)

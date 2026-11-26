@@ -24,6 +24,9 @@
 'use strict';
 const CH7 = { ARRIVE: 262680, END: 262920, DARK_AT: 3.4, MASS: 180, MASS_STEP: 0.4, HAZE_IN: 0.15, LINE_OUT: -88, HOLD1: 4, HOLD2: 3, SAG: 0.5, WAVE: 26, CAP: 10, PARRIES: 24, OATH_MAX: 80, SNAP: 0.85, PICK_T: 1.5 };
 // (co-op: with no pick of his in PICK_T, the snap is C's own, toward whoever strikes: HQ's rule against a dead end, 2026-11-03)
+// Both rises start in the pose already on screen. A sleeper on the floor gets a knee under them first.
+const CH7_PEW_RISE = clip(0.68, [K(0.22, PD({ hy: -0.34, lean: 43, hdP: 12, rR: 0.25, aR: 29, yR: -0.56, rL: 0.25, aL: -29, yL: -0.56, fLz: 0.15 }, HANDS_REST)), K(0.68, HANDS_REST)]);
+const CH7_FLOOR_RISE = clip(1.02, [K(0.43, A.KNEEL), K(0.74, PD({ hy: -0.23, lean: 30, hdP: 9, fRz: 0.19, fLz: -0.12 }, HANDS_REST)), K(1.02, HANDS_REST)]);
 const Chapter7 = {
   scene: null,
   pose: { walk: null, corpse: null }, // (the animation lane's hooks, HQ: "use your hooks (Chapter7.pose.corpse, .walk) ... until they land")
@@ -51,13 +54,14 @@ const Chapter7 = {
     this.leave(); const C = TownArt.CHAPEL, f = { ph: Campaign.clock >= CH7.END ? 'done' : 'walk', holdT: 0, said: 0 }, S = this.scene = { serial: Campaign.entry, T: 0, kids: [], sleepers: [], f, body: null };
     if (!Net.connected && Player.hero !== 'vee') Player.setHero('vee', true);
     // the priest at the altar, the warm light of the house on him; the sheltered asleep in the pews and along the walls
-    const [px, , pz] = C.priest, pr = S.priest = new Walker('priest', { x: px, y: World.groundAt(px, pz, 1), z: pz, yaw: 0, rim: '#ffd9a0' }); pr.fig.dispose(); pr.fig = new CastFigure(BUILD.priest, { cast: 'priest', rim: '#ffd9a0', eyes: '#e8e0d8', weapon: 'none' }); pr.hold(A.CAST_REST); S.kids.push(pr);
+    const [px, , pz] = C.priest, pr = S.priest = new Walker('priest', { x: px, y: World.groundAt(px, pz, 1), z: pz, yaw: 0, rim: '#ffd9a0', fig: new CastFigure(BUILD.priest, { cast: 'priest', rim: '#ffd9a0', eyes: '#e8e0d8', weapon: 'none' }) }); pr.hold(A.CAST_REST); S.kids.push(pr);
     if (f.ph !== 'done') TownArt.chapelSleepers().forEach(([x, y, z, ry, how], i) => {
-      const seed = CAST_CROWD[(i * 5) % CAST_LOOKS], W = castTownsfolk(seed), w = new Walker(W.build, { x, y: World.groundAt(x, z, y + 1), z, yaw: ry, rim: '#d8d0c4', scale: W.scale });
-      w.fig.dispose(); w.fig = new CastFigure(BUILD[W.build], { cast: 'townsfolk', castOpts: { seed }, rim: '#d8d0c4', eyes: '#58bfff', weapon: 'none' }); w.i = i; w.kind = ['ronin', 'brute', 'dancer', 'ronin'][i % 4];
+      const seed = CAST_CROWD[(i * 5) % CAST_LOOKS], W = castTownsfolk(seed), fig = new CastFigure(BUILD[W.build], { cast: 'townsfolk', castOpts: { seed }, rim: '#d8d0c4', eyes: '#58bfff', weapon: 'none' });
+      const w = new Walker(W.build, { x, y: World.groundAt(x, z, y + 1), z, yaw: ry, scale: W.scale, fig }); if (TOMBAUGH_WORKERS) w.stancePose = A[W.stance]; w.kind = ['ronin', 'brute', 'dancer', 'ronin'][i % 4]; w.i = i; w.riseClip = how === 'lie' ? CH7_FLOOR_RISE : CH7_PEW_RISE;
       w.act = how === 'lie' ? (e, out) => Port.prone(e, out) : (e, out) => { KP.sit(e, out); out.hy = -e.build.hipH + 0.5; out.lean = 0.42; out.hdP = 0.62; out.rR = out.rL = 0.2; out.yR = out.yL = -0.3; return out; }; // (slumped asleep, the head down)
       S.sleepers.push(w); S.kids.push(w);
     });
+    if (TOMBAUGH_WORKERS && Net.guest_ && S.sleepers.length) this.send({ a: 'sleepers?' });
     if (f.ph === 'done') { this.silence(S, true); const V = this.vee() || Player; this.lay(S, V.x + 0.8, V.z + 0.4, V.yaw); }
     if (!Net.guest_) { Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
   },
@@ -74,7 +78,8 @@ const Chapter7 = {
     if ((f.ph === 'inside' || f.ph === 'stance') && V) this.stance(S, dt, V, me);
     if (f.ph === 'turn' || f.ph === 'oath') this.horde(S, dt);
     if (S.mass) this.massTick(S, dt);
-    if (f.ph === 'turn' || f.ph === 'oath') { const V = this.vee() || Player; if ((S.faceN = ((S.faceN || 0) + 1) % 10) === 0) for (const w of S.sleepers) if (w.risen && !w.gone) w.yaw = Math.atan2(V.x - w.x, V.z - w.z); }
+    if (f.ph === 'turn' || f.ph === 'oath') { const V = this.vee() || Player; if (TOMBAUGH_WORKERS) { for (const w of S.sleepers) if (w.risen && !w.gone) w.face(V.x, V.z, dt, 4); }
+      else if ((S.faceN = ((S.faceN || 0) + 1) % 10) === 0) for (const w of S.sleepers) if (w.risen && !w.gone) w.yaw = Math.atan2(V.x - w.x, V.z - w.z); }
     if (f.ph === 'back' || f.ph === 'silence') for (const w of S.sleepers) if (w.risen && !w.gone) { w.gone = true; w.fig.setVisible(false); } // (the last of them pushed back out with the rest)
     if (f.ph === 'turn' && !Net.guest_ && V && S.T - f.turnT > CH7.DARK_AT && Enemies.list.some((e) => e.alive && Math.hypot(e.x - V.x, e.z - V.z) < 3.2)) this.dark(S);
     if (f.ph === 'oath' && !Net.guest_ && (Oath.count - f.oc0 >= CH7.PARRIES || S.T - f.oathT > CH7.OATH_MAX)) this.pushBack(S);
@@ -102,7 +107,8 @@ const Chapter7 = {
   // he stops pretending: one look at him (rule 5: a composed shot, any input after 0.5 s lets go); his warmth goes; the town comes
   turn(S) {
     const f = S.f; if (f.ph === 'turn') return; f.ph = 'turn'; f.turnT = S.T; f.cold = 0; f.q = { t: 0, at: Time.real, k: 'priest', max: 1.8 }; f.wave = 0; f.next = 0; if (Net.guest_) { this.massStart(S); this.unlit(S, true); return; } this.send({ a: 'ph', ph: 'turn' });
-    S.sleepers.forEach((w, i) => setTimeout(() => this.rise(S, w), 900 + i * 60)); this.massStart(S); this.unlit(S, true);
+    if (!TOMBAUGH_WORKERS) S.sleepers.forEach((w, i) => setTimeout(() => this.rise(S, w), 900 + i * 60));
+    this.massStart(S); this.unlit(S, true);
     [['west', 1.4], ['east', 2.2], ['roof', 3.0]].forEach(([k, t]) => setTimeout(() => { if (this.scene === S) { TownArt.chapelBreak(k); this.send({ a: 'break', k }); } }, t * 1000));
   },
   // a sleeper rises as the taken (Day 2's join: its body an enemy's), on every machine by the host's word
@@ -113,12 +119,14 @@ const Chapter7 = {
   // purpose (HQ, 2026-11-03): a flash showing who they are for a moment is the approved look on every body (dev/scenarios/cast-flash.js: the
   // hero brightest of three); here the oath parries beside them all fight long, so it never lets go. Don't spread it to other scenes)
   unflash(w) { const u = w.fig && w.fig.castMat && w.fig.castMat.uniforms; if (!u || !u.uFlashI || u.uFlashI.held) return; u.uFlashI = { held: true, get value() { return 0; }, set value(v) {} }; },
-  rise(S, w) { if (this.scene !== S || w.risen) return; w.risen = true; w.act = null; w.hold(A.CAST_REST); this.unflash(w); if (typeof Day2 !== 'undefined' && Day2.blueEyes) Day2.blueEyes(w); const V = this.vee() || Player; w.yaw = Math.atan2(V.x - w.x, V.z - w.z); w.y = World.groundAt(w.x, w.z, (w.y || 0) + 1); if (!Net.guest_) this.send({ a: 'rise', i: w.i }); },
-  join(S, w) { if (w.gone) return; w.gone = true; w.fig.setVisible(false); if (Net.guest_) return; const e = Enemies.spawn(w.kind, w.x, w.z, { spawn: 'none', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e) { e.y = w.y; e.yaw = w.yaw; e.cooldown = 0.6 + crand(0, 0.6); e.ch7 = true; if (e.fig && e.fig.eye) e.fig.eye.material.color.set('#58bfff'); } this.send({ a: 'join', i: w.i }); },
+  rise(S, w) { if (this.scene !== S || w.risen) return; w.risen = true; w.act = null; if (TOMBAUGH_WORKERS) w.anim.play(w.riseClip); else { w.hold(A.CAST_REST); const V = this.vee() || Player; w.yaw = Math.atan2(V.x - w.x, V.z - w.z); } this.unflash(w); if (typeof Day2 !== 'undefined' && Day2.blueEyes) Day2.blueEyes(w); w.y = World.groundAt(w.x, w.z, (w.y || 0) + 1); if (!Net.guest_) this.send({ a: 'rise', i: w.i }); },
+  join(S, w) { if (w.gone) return; w.gone = true; w.fig.setVisible(false); if (Net.guest_) return; const e = Cast.take(w, { leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e) { e.y = w.y; e.yaw = w.yaw; e.cooldown = 0.6 + crand(0, 0.6); e.ch7 = true; if (e.fig && e.fig.eye) e.fig.eye.material.color.set('#58bfff'); } this.send({ a: 'join', i: w.i }); },
   // the town pours in through the breaks: never more than CAP of them at once, WAVE in all
   horde(S, dt) {
-    const f = S.f; if (Net.guest_ || f.wave >= CH7.WAVE || S.T - f.turnT < 2) return; const alive = Enemies.list.filter((e) => e.alive && e.ch7).length; if (alive >= CH7.CAP || S.T < f.next) return; f.next = S.T + 0.45;
-    const V = this.vee() || Player, w = S.sleepers.filter((q) => q.risen && !q.gone).sort((p, q) => Math.hypot(p.x - V.x, p.z - V.z) - Math.hypot(q.x - V.x, q.z - V.z))[0]; if (w) { this.join(S, w); f.next = S.T + 0.3; return; } // (the risen first, nearest her)
+    const f = S.f; if (Net.guest_) return;
+    if (TOMBAUGH_WORKERS) for (const w of S.sleepers) if (!w.risen && S.T - f.turnT >= 0.9 + w.i * 0.06) this.rise(S, w);
+    if (f.wave >= CH7.WAVE || S.T - f.turnT < 2) return; const alive = Enemies.list.filter((e) => e.alive && e.ch7).length; if (alive >= CH7.CAP || S.T < f.next) return; f.next = S.T + 0.45;
+    const V = this.vee() || Player, w = S.sleepers.filter((q) => q.risen && (!TOMBAUGH_WORKERS || q.anim.done) && !q.gone).sort((p, q) => Math.hypot(p.x - V.x, p.z - V.z) - Math.hypot(q.x - V.x, q.z - V.z))[0]; if (w) { this.join(S, w); f.next = S.T + 0.3; return; } // (the risen first, nearest her)
     const C = TownArt.CHAPEL, in_ = C.w / 2 - 1, at = [[C.aisle - in_, 26 + C.dz], [C.aisle + in_, 26 + C.dz], [C.aisle, 30 + C.dz]][f.wave % 3], x = at[0] + crand(-1.5, 1.5), z = at[1] + crand(-5, 5);
     const e = Enemies.spawn(['ronin', 'dancer', 'brute', 'ronin'][f.wave % 4], x, z, { spawn: 'none', leash: World.area }); f.wave++; if (e) { e.ch7 = true; e.cooldown = 0.4; if (e.fig && e.fig.eye) e.fig.eye.material.color.set('#58bfff'); }
   },
@@ -212,6 +220,8 @@ const Chapter7 = {
   net(m) {
     const S = this.scene; if (!S) return; const f = S.f;
     if (m.a === 'ph') { if (m.ph === 'back') this.massGone(S); if (m.ph === 'inside') { f.ph = 'walk'; this.priest1(S); } else if (m.ph === 'turn') this.turn(S); else if (m.ph === 'oath') { f.ph = 'turn'; this.dark(S); } else if (m.ph === 'back') f.ph = 'back'; else if (m.ph === 'silence') this.silence(S); }
+    else if (m.a === 'sleepers?' && Net.host_) this.send({ a: 'sleepers', risen: S.sleepers.filter((w) => w.risen).map((w) => w.i), gone: S.sleepers.filter((w) => w.gone).map((w) => w.i) });
+    else if (m.a === 'sleepers' && Net.guest_) { for (const i of m.risen) if (S.sleepers[i]) this.rise(S, S.sleepers[i]); for (const i of m.gone) if (S.sleepers[i]) this.join(S, S.sleepers[i]); }
     else if (m.a === 'said') { f.said = 2; Dialogue.asides.length = 0; Dialogue.aside(this.LINES2); }
     else if (m.a === 'rise') { const w = S.sleepers.find((q) => q.i === m.i); if (w) this.rise(S, w); }
     else if (m.a === 'join') { const w = S.sleepers.find((q) => q.i === m.i); if (w) { w.gone = true; w.fig.setVisible(false); } }

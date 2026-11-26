@@ -639,6 +639,7 @@ const Day2 = {
       R.scene.add(g); S.mesh.push(g); f.bags.push({ g, k, v: new V3(), drop: false }); }
     // Clyde's console (his handheld: the walk's, at his hip till the fight; it breaks in his hand at Hal's third phase)
     f.con = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.03), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2e36' }), 'color')); { const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.07), new THREE.MeshBasicMaterial({ color: '#7adae6' })); scr.position.z = 0.016; f.con.add(scr); f.scr = scr; } R.scene.add(f.con); S.mesh.push(f.con); f.con.visible = false;
+    if (TOMBAUGH_WORKERS && Net.guest_) this.send({ a: 'crowd?' });
     if (turned) { f.ph = 'resume'; return; } // (back from a fall in the fight: 18:17 again, the street already turned)
     if (!Net.guest_) Dialogue.aside([{ who: 'VEE', text: 'Normal evening. Bread, oranges, home.' }, { who: 'CLYDE', text: 'Normal evening.' }]); // (written)
   },
@@ -735,7 +736,7 @@ const Day2 = {
     }
   },
   // one of the street's people comes at you: the body that stood there (its walker hidden on both machines: the host's enemy replaces it)
-  join(S, w, cd = 0.6) { const f = S.f; f.wait = (f.wait || []).filter((q) => q !== w); w.gone = true; w.fig.setVisible(false); if (Net.guest_) return; const e = Enemies.spawn(w.kind, w.x, w.z, { spawn: 'none', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e) { e.yaw = w.yaw; e.cooldown = cd; if (e.fig) e.fig.eye.material.color.set('#58bfff'); } this.send({ a: 'join', i: f.crowd.indexOf(w) }); },
+  join(S, w, cd = 0.6) { if (w.gone) return; const f = S.f; f.wait = (f.wait || []).filter((q) => q !== w); w.gone = true; w.fig.setVisible(false); if (Net.guest_) return; const e = Cast.take(w, { leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e) { e.yaw = w.yaw; e.cooldown = cd; if (e.fig) e.fig.eye.material.color.set('#58bfff'); } this.send({ a: 'join', i: f.crowd.indexOf(w) }); },
   waveTick(S, dt) {
     const f = S.f, alive = Enemies.list.filter((e) => e.alive && !e.boss).length, cap = Net.connected ? 8 : 6; f.qT -= dt;
     if (!f.flyer && !f.flyQ && f.T - f.fightT > 6) { f.flyQ = true; f.q.unshift({ type: 'caster', z: Player.z - 9, x: crand(-3, 3) }); f.qT = 0; } // (the first flyer early, out of reach over the street: the rope's)
@@ -959,7 +960,9 @@ const Day2 = {
     if (S.id === 'garage') { const K = f.cur; if (m.a === 'folk') this.folkIn(S, m.id); else if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; (f.leaving = f.leaving || []).push(K); f.cur = null; } else if (m.a === 'gdone') f.doneT = f.T || 1; return; }
     if (m.a === 'pipe') { if (S.id === 'yard') this.throwPipe(S, m.n); return; }
     if (S.id === 'clock') { if (m.a === 'barr') { if (!Net.guest_) this.waitBegin(S); return; } if (m.a === 'ph' && m.ph === 'wait') { this.waitBegin(S); return; } if (m.a === 'ph' && m.ph === 'crack') { this.crack(S); return; } if (m.a === 'ph') { if (/^talk/.test(m.ph)) { f.ph = m.ph; f.phT = f.T; } else this.clockPh(S, m.ph); } else if (m.a === 'ch') f.otherHold = !!m.on; else if (m.a === 'cp') f.prog = m.p; else if (m.a === 'plugged') this.plugged(S); return; }
-    if (S.id === 'street') { if (m.a === 'ph') { if (m.ph === 'still') this.still(S); else if (m.ph === 'turn') this.turn(S, f.ph === 'resume'); else if (m.ph === 'fight') this.fight(S); else if (m.ph === 'take') { f.ph = 'take'; f.takeT = f.T; } else if (m.ph === 'home') f.ph = 'home'; }
+    if (S.id === 'street') { if (m.a === 'crowd?' && Net.host_) { this.send({ a: 'crowd', gone: f.crowd.flatMap((w, i) => w.gone ? [i] : []), ph: f.ph }); return; }
+      if (m.a === 'crowd' && Net.guest_) { if (m.ph === 'fight' && f.ph !== 'fight') { this.turn(S, true); this.fight(S); } for (const i of m.gone) if (f.crowd[i]) this.join(S, f.crowd[i]); return; }
+      if (m.a === 'ph') { if (m.ph === 'still') this.still(S); else if (m.ph === 'turn') this.turn(S, f.ph === 'resume'); else if (m.ph === 'fight') this.fight(S); else if (m.ph === 'take') { f.ph = 'take'; f.takeT = f.T; } else if (m.ph === 'home') f.ph = 'home'; }
       else if (m.a === 'hooked') this.hooked(S); else if (m.a === 'gave') this.gave(S); else if (m.a === 'flyer') this.flyer(S); else if (m.a === 'join') { const w = f.crowd[m.i]; if (w) this.join(S, w); } else if (m.a === 'con') this.breakCon(S); else if (m.a === 'halDown') this.halDown(S, m); else if (m.a === 'took') this.took(S); return; }
     if (S.id === 'walk') { if (m.a === 'ph') { if (m.ph === 'drift' && f.ph === 'fight') { f.ph = 'drift'; f.T = Math.max(f.T, 7); } else if (m.ph === 'down') f.ph = 'down'; else if (m.ph === 'stir') { f.ph = 'down'; this.stir(S); } else if (m.ph === 'look') this.look(S); else if (m.ph === 'roofs') this.roofs(S); }
       else if (m.a === 'roof') this.slope(S); else if (m.a === 'slide') Unlocks.grant('slide'); else { const K = f.cur; if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; } } return; }

@@ -153,7 +153,7 @@ const Dojo = {
 // hazard, from anywhere (the user: "instead of bound keys in the playground, just give me a menu to go
 // wherever I wanna go and enemies I want to summon. I love spamming T"). T repeats the last summon.
 const PG_SUMMON = [
-  ['ronin', 'Swordsman'], ['brute', 'Brute'], ['gunner', 'Gunner'], ['caster', 'Caster'], ['dancer', 'Dancer'],
+  ['ronin', TOMBAUGH_WORKERS ? 'Dock cutter' : 'Swordsman'], ['brute', TOMBAUGH_WORKERS ? 'Reactor guard' : 'Brute'], ['gunner', 'Gunner'], ['caster', 'Caster'], ['dancer', 'Dancer'],
   ['duelist', 'The Duelist', 'the sword that waits'], ['herald', 'The One Cut', 'every blow kills'],
 ];
 const PG_HAZARDS = [

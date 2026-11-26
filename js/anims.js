@@ -386,12 +386,12 @@ function gaitAt(v) {
 // Phase speed so a planted foot moves exactly with the ground.
 function gaitRate(v) { const g = gaitAt(Math.max(v, 0.8)); return Math.min(46, Math.PI * g.duty * v / g.A); } // capped at ~14.6 steps/s
 // One foot at phase p: [z, y, stanceProgress or −1 while swinging]
-function footAt(p, g) {
+function footAt(p, g, out = []) {
   p = ((p % TAU) + TAU) % TAU;
   const st = TAU * g.duty;
-  if (p < st) { const u = p / st; return [g.off + g.A - 2 * g.A * u, 0, u]; }
+  if (p < st) { const u = p / st; out[0] = g.off + g.A - 2 * g.A * u; out[1] = 0; out[2] = u; return out; }
   const u = (p - st) / (TAU - st);
-  return [g.off - g.A + 2 * g.A * Ease.inOutSine(u) - g.over * Math.sin(TAU * u), g.lift * Math.pow(Math.sin(Math.PI * u), 0.8), -1];
+  out[0] = g.off - g.A + 2 * g.A * Ease.inOutSine(u) - g.over * Math.sin(TAU * u); out[1] = g.lift * Math.pow(Math.sin(Math.PI * u), 0.8); out[2] = -1; return out;
 }
 // Upper bodies for the three gaits, blended by speed: the sword is carried, not brandished.
 const CARRY = {
@@ -692,7 +692,26 @@ A.C_CAST = PD({ hy: 0, lean: -10, hdP: -10, rR: 0.3, aR: 40, yR: 0.36, bY: 0, bP
 A.C_THROW = PD({ hy: 0, lean: 16, hdP: 6, rR: 0.6, aR: 8, yR: -0.1, bY: 0, bP: 0, rL: 0.4, aL: -30, yL: -0.2, fRx: 0.08, fRz: 0.02, fRy: 0.1, fLx: -0.08, fLz: -0.06, fLy: 0.06 });
 A.C_BEAM = PD({ hy: 0, lean: -4, rR: 0.56, aR: 6, yR: -0.1, bY: 0, bP: 0, rL: 0.56, aL: -6, yL: -0.1, fRx: 0.08, fRz: 0.02, fRy: 0.1, fLx: -0.08, fLz: -0.06, fLy: 0.02 });
 
+const _workerRight = [0, 0, 0], _workerLeft = [0, 0, 0];
+function procWorkerStep(e, out) {
+  const speed = Math.hypot(e.vx, e.vz), den = speed || 1, sin = Math.sin(e.yaw), cos = Math.cos(e.yaw);
+  const side = (-cos * e.vx + sin * e.vz) / den, fore = (sin * e.vx + cos * e.vz) / den, stride = e.stepScale || e.worker.stride;
+  const g = gaitAt(speed / (e.scale * stride)), R = footAt(e.runPhase, g, _workerRight), L = footAt(e.runPhase + Math.PI, g, _workerLeft), cast = e.stancePose;
+  copyPose(cast, out);
+  out.fRx += R[0] * stride * side; out.fLx += L[0] * stride * side;
+  out.fRz += R[0] * stride * fore; out.fLz += L[0] * stride * fore;
+  out.fRy = R[1] * stride; out.fLy = L[1] * stride;
+  const sign = Math.cos(e.runPhase), shift = Math.sin(e.runPhase), k = clamp01(speed / 1.8);
+  out.hx += 0.036 * shift * k; out.hy += g.bob * Math.cos(2 * e.runPhase) * k;
+  out.yaw += 0.09 * sign * fore * k; out.cYaw -= 0.13 * sign * fore * k;
+  out.lean += (e.type === 'brute' ? 0.12 : 0.07) * fore * k; out.roll += (0.04 * shift - 0.06 * side) * k;
+  out.yR += (e.type === 'brute' ? 0.025 : 0.055) * sign * k; out.hdY -= 0.055 * sign * fore * k;
+  out.tR = R[2] >= 0 ? 0.30 * sstep(0.68, 1, R[2]) * fore : -0.12 * fore;
+  out.tL = L[2] >= 0 ? 0.30 * sstep(0.68, 1, L[2]) * fore : -0.12 * fore;
+  return out;
+}
 function procEnemyWalk(e, out) {
+  if (e.worker) return procWorkerStep(e, out);
   copyPose(e.stancePose, out);
   const sp = Math.hypot(e.vx, e.vz), s = clamp01(sp / (e.cfg.speed || 3));
   const fwd = e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw);
