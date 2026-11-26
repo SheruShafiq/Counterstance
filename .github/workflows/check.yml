@@ -28,27 +28,30 @@ jobs:
     timeout-minutes: 20
     steps:
       # no LFS: the references under dev/refs are never read by the check, and the game has none
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
+          fetch-depth: 0 # (the approved locks name their commits)
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install chromium
       - run: node dev/check.mjs --only boot
   full:
     needs: check
+    if: ${{ !cancelled() }} # (shown even when the quick part fails: a stale doc shouldn't hide the game's checks)
     runs-on: [self-hosted, gpu]
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
+          fetch-depth: 0 # (the approved locks name their commits)
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install chromium
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File .github/ci/wait-quiet.ps1
         timeout-minutes: 370
       - run: node dev/check.mjs ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: check-result
           path: dev/shots/check.json
