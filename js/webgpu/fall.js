@@ -161,36 +161,64 @@ export const Fall = {
     return this.hold(M);
   },
 
-  // ?fall=2's route, in press-time seconds (the fall starts DIVE s after the press): the seven landings (see the note at FALL2), in the map's
-  // frame (x east, z south, y above the town's datum; the plain 2.5 km below it). The Sun is low in the south-west: the route heads west
-  // to west-south-west from the plain to the dome, so it stays low on the frame's left until the glass
+  // ?fall=2's height law, in press-time seconds (the title's dive reads it too, js/title.js): above the ground under the camera, falling by
+  // one ratio, eased in from the title's rest over its first seconds (tau 1.3 s), 2,700 km at the press to 250 m at the glass (34.0 s), then
+  // a gentler ratio under the glass to eye height, at rest by 56 s
+  hOut(t) { const tau = 1.3, k = Math.log(2.7e6 / 250) / (34 - tau); return 2.7e6 * Math.exp(-k * (t - tau * (1 - Math.exp(-t / tau)))); },
+  height2(t) { return t <= 34 ? this.hOut(t) : 250 * Math.exp((-Math.log(250 / 5.8) / 22) * (Math.min(t, 56) - 34)); },
+  // ?fall=2's route (the review, 2026-11-26, round two: the route only; the eclipse's ring, the peaks, the raking light and the grade are
+  // another session's). Where the camera is: timed waypoints, one per landing, the way between them spaced by the height law, so the
+  // speed over the height is one even value between landings and dips to a third of it for about a second at each (an arrival). What it
+  // looks at: its own keys, on the cue's hit points (20.0 the ring, 25.0 the spark, 34.0 the net through the lens, 47 the two homes in
+  // view, 50.3 walking pace, at rest by 56). The Sun, low in the south-west, stays on the frame's left from the plain to the glass
   route2(M, groundAt, look, lookY, sp, base, sFov) {
-    const D = this.DIVE, G = REGION.gate, m = (sx, sz) => this.toMap(sx, sz), st = (sx, y, sz) => { const [x, z] = m(sx, sz); return [x, y, z]; }, L = st(-3.6, 6.2, -12.8);
-    // (the law, 2026-11-26: the height falls by one steady ratio, ~0.27/s from orbit to the glass and ~0.15/s under it, and the distance
-    // still to fly is kept a steady multiple of the height (4.6x outside, 10.6x inside), so the ground streams past at one rate. The
-    // heights are above the ground under the camera; h(t) = 2.7e6 e^(-0.273 t) outside)
-    // (the ground under the camera, with the shore's blocks: up to a kilometre over the slope they stand on)
-    const gr = (x, z) => { const e = x - shoreX(z); return Math.max(groundAt(x, z), e > -700 && e < 7200 ? Math.max(0, BASE(x, z)) + 1150 * Math.min(1, (e + 700) / 900, (7200 - e) / 900) : -1e9); };
-    const h = (t) => (t <= 34 ? 2.7e6 * Math.exp(-0.273 * t) * (250 / (2.7e6 * Math.exp(-0.273 * 34))) ** (t / 34) : 250 * Math.exp(-0.146 * (t - 34)));
-    const P = (t, x, z, look, fov) => ({ t, p: [x, gr(x, z) + h(t), z], look, fov });
-    const keys = [
-      P(14, 234000, -135000, [-142000, -41000, 1000], 40), // (2 begins: in the haze at the limb, toward the Sun's side; the title's globe gives way here)
-      P(17, 104000, -60000, [-60000, -20000, 0], 42),
-      P(19.5, 54000, -25000, [5000, -2000, -48000], 50), // (2: across the ice at dawn, the shore's mountains and their shadows ahead, the haze edge-on toward the Sun low on the left)
-      P(21.2, 41000, -14000, [G.x, G.cy + 4000, G.z], 56),
-      P(22.6, 36000, -6000, [G.x, G.cy + G.r, G.z], 56), // (3: the gate, between us and the Sun; held, then through its ring)
-      P(24.2, 17000, -3500, [6000, 0, -1800], 52),
-      P(27, 8500, -2700, [-12000, -1500, 3500], 48),
-      P(29.4, 4700, -1300, [-14600, -1200, 4000], 46), // (4: the spark become a dome; the port's pads, the lock, the chapel's antennas)
-      P(32, 1900, -760, [300, 120, -500], 50),
-      P(34, 1150, -640, [-200, 60, -620], 56), // (5: through the glass, the Heart off to the left)
-      P(39, 450, -420, [-150, -20, -430], 60), // (6: a living town, down one avenue past the Heart, then one bank onto Pod Row's line)
-      P(44.5, ...m(0, 610), [-620, -15, -620], 58),
-      { ...P(50, ...m(0, 200)), look: L, fov: 54 }, // (7: Pod Row, slowing onto the two homes)
-      { ...P(55, ...m(-6, 60)), look: L, fov: base + sFov },
-      { t: 60, p: st(sp[0], sp[1], sp[2]), look: [look[0], lookY, look[1]], fov: base + sFov },
-    ].map((k) => ({ ...k, t: k.t - D }));
-    return KeyPath({ keys, ground: gr, smooth: 0.6 });
+    const D = this.DIVE, G = REGION.gate, m = (sx, sz) => this.toMap(sx, sz), stp = (sx, sz) => m(sx, sz), Lk = (() => { const [x, z] = m(-3.6, -12.8); return [x, 6.2, z]; })();
+    // (the ground under the camera, with the shore's blocks on it, smooth across the shore: a hard edge here moved the camera 2.5 km in
+    // one frame at 26.7 s)
+    const sst = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+    const gr = (x, z) => { const e = x - shoreX(z); return groundAt(x, z) + 1150 * sst(-2200, -400, e) * sst(9000, 6800, e); };
+    const H = (t) => this.height2(t);
+    // the waypoints [t, [x, z], landing?]: the way between two timed ones may bend through untimed ones
+    // (timed only where it must be: the swap, the glass at 34.0, rest at 56; between, one even pace over the height, so the landings
+    // fall where the pace puts them along the way, and the looks, keyed by time, land on their subjects)
+    const W = [
+      [14, [334000, -193000], 0], [null, [150000, -95000]], [null, [78000, -40000]], // (2: from the swap in the limb's glow, the plain, north of the gate)
+      [null, [45000, -12000]], // (3: the ring far off to the south-west, standing against the low Sun's haze; passed beside, never through)
+      [null, [28000, -15000]], [null, [14000, -6000]], // (4: the spark: the town one warm light across the ice)
+      [null, [5200, -1500]], // (4: the dome, a grazing view)
+      [null, [1900, -760]], [34.0, [1150, -640], 0], // (5: the dome fills the frame, the net rushes up and passes the lens at 34.0)
+      [null, [450, -420]], [null, [-480, -480]], // (6: the town, past the Heart, one bank onto Pod Row's line)
+      [null, stp(-2, 70)], // (7: the two homes come into view)
+      [null, stp(-8, 26)], [56, stp(sp[0], sp[2]), 0], [60, stp(sp[0], sp[2]), 0], // (walking pace, then at rest)
+    ], LAND = [20.0, 25.0, 29.4, 42, 47];
+    // each timed stretch: its polyline by length, the progress by the integral of height x (1 - 2/3 of a bump round each landing)
+    const timed = W.map((w, i) => [w, i]).filter(([w]) => w[0] != null), keys = [], DT = 0.25, cum = new Map();
+    const pace = (t) => { let f = 1; for (const l of LAND) f -= 0.67 * Math.exp(-(((t - l) / 0.55) ** 2)); return Math.max(0.2, f) * H(t) * (1 - 0.85 * sst(49.8, 50.8, t)) * (0.17 + 0.83 * sst(14, 16.5, t)); }; // (an arrival at each landing; walking pace from 50.3; out of the title's slower pace at the swap)
+    const at = (t) => {
+      let j = 0; while (j < timed.length - 2 && t > timed[j + 1][0][0]) j++;
+      const [[t0], i0] = timed[j], [[t1], i1] = timed[j + 1], pts = W.slice(i0, i1 + 1).map((w) => w[1]);
+      const seg = []; let Ltot = 0; for (let k = 1; k < pts.length; k++) { const l = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); seg.push(l); Ltot += l; }
+      const tab = cum.get(j) || cum.set(j, (() => { const n = Math.ceil((t1 - t0) / 0.005), c = new Float64Array(n + 1); for (let k = 0; k < n; k++) c[k + 1] = c[k] + pace(t0 + ((k + 0.5) / n) * (t1 - t0)); return c; })()).get(j);
+      const q = Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) * (tab.length - 1), qi = Math.min(tab.length - 2, Math.floor(q)), A = tab[qi] + (tab[qi + 1] - tab[qi]) * (q - qi), Atot = tab[tab.length - 1]; // (the pace's integral, tabulated finely once: counted coarsely, it rippled the speed every half second)
+      let d = Ltot * (Atot > 0 ? A / Atot : 0); for (let k = 0; k < seg.length; k++) { if (d <= seg[k] || k === seg.length - 1) { const u = seg[k] > 0 ? Math.min(1, d / seg[k]) : 0; return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u]; } d -= seg[k]; }
+      return pts[pts.length - 1]; };
+    // what it looks at, and the lens
+    const LK = [
+      [14, [-136000, -78000, -22000], 40], // (into the limb's glow, toward the Sun's side)
+      [17, [5000, -2000, -75000], 46], [18.9, [5000, -2000, -48000], 46], // (2: the plain and the shore's mountains, the ring out of frame to the left)
+      [20.0, [G.x, G.cy - 1500, G.z], 46], [20.9, [G.x, G.cy - 1500, G.z], 48], // (3: the ring, landed on the cue's chord)
+      [22.4, [0, -1000, -6000], 48], [25.0, [0, 400, 0], 42], [26.2, [0, 400, 0], 42], // (4: the spark, then the dome)
+      [28.6, [-14600, -1200, 4000], 46], [29.9, [-14600, -1200, 4000], 46],
+      [32.0, [300, 260, -420], 54], [34.0, [-200, 60, -620], 58], // (5: the dome filling the frame, the net through the lens at 34.0)
+      [39, [-150, -20, -430], 60], [42, [-900, 5, -900], 58], [44.5, [-760, 4, -760], 56], // (6)
+      [47, Lk, 54], [50.3, Lk, base + sFov], [60, [look[0], lookY, look[1]], base + sFov], // (7: the two homes; at rest)
+    ];
+    const lt = LK.map((k) => k[0]), lx = mono(lt, LK.map((k) => k[1][0])), ly = mono(lt, LK.map((k) => k[1][1])), lz = mono(lt, LK.map((k) => k[1][2])), lf = mono(lt, LK.map((k) => k[2]));
+    // (the height over the highest ground of the next 2.5 s of the way, so the camera rises over the shore's mountains before it reaches
+    // them, and the town is seen over them, not hidden behind)
+    const ahead = (t) => { let g = -1e9; for (let u = t; u <= Math.min(56, t + 2.5); u += 0.25) { const [x, z] = at(u); g = Math.max(g, gr(x, z)); } return g; };
+    for (let t = 14; t <= 60 + 1e-9; t += DT) { const [x, z] = at(Math.min(t, 59.999)), y = t >= 56 ? sp[1] : Math.max(gr(x, z), t > 34 ? gr(x, z) : ahead(t)) + H(t); keys.push({ t: t - D, p: [x, y, z], look: [lx(t), ly(t), lz(t)], fov: lf(t) }); }
+    return KeyPath({ keys, ground: gr, smooth: 0.45 });
   },
 
   // the hold over the fall's first pose while its programs are made (New Game's, or the rehearsal's)

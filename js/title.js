@@ -720,14 +720,14 @@ function startDive(done) { const F = new V3(); cam2.getWorldDirection(F);
   }
 function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / D.T), s = u * u, A1 = 150 / 1188, A2 = 60 / 1188;
   const sm = (e0, e1, x) => { const v = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return v * v * (3 - 2 * v); };
-  if (D.q0) plutoMesh.quaternion.setFromAxisAngle(POLE, D.spin * sm(0, 0.85, u)).multiply(D.q0); // (the dawn coming over the town: above)
+  if (D.q0) plutoMesh.quaternion.setFromAxisAngle(POLE, D.spin * (D.f2 ? sm(0, 3.5, D.t) : sm(0, 0.85, u))).multiply(D.q0); /* (?fall=2: turned by 3.5 s, so the eclipse's timing is solved on the town where it stays) */ // (the dawn coming over the town: above)
   const town = TOWN_L.clone().applyQuaternion(plutoMesh.quaternion).normalize();
   // (after the press: the long fall to 150 km over 3 s, then on down toward 60 km while the game's dive compiles under it)
   // (the fall's first frame on this globe: its compass laid out at the town from the Sun, the Sun at the fall's bearing, 225°)
   // (one move, not two: the dive flies the fall's own path. Before its end it is on the path carried back at the path's opening speed, so it
   // arrives moving as the fall moves; after it, it stays on the path, at the fall's own clock once that runs, through the dissolve: the
   // user, 2026-11-23, of a hold and a cut: "one second am in Pluto's stratosphere and next am above Tombaugh")
-  if (D.fp && window.WGPU && WGPU.Fall && WGPU.Fall.pose) { const fc = WGPU.Fall.clock && WGPU.Fall.clock(), tf = fc != null ? fc : D.t - D.T, p = WGPU.Fall.pose(tf); if (p) D.fp = p; if (D.lnRate == null) { const p0 = WGPU.Fall.pose(-1e-3); D.lnRate = p0 && p0.lnRate != null ? p0.lnRate : 0; } }
+  if (D.fp && window.WGPU && WGPU.Fall && WGPU.Fall.pose) { const fc = WGPU.Fall.clock && WGPU.Fall.clock(), tf = fc != null ? fc : D.t - D.T, p = WGPU.Fall.pose(D.f2 ? Math.max(0, tf) : tf); if (p) D.fp = p; if (D.lnRate == null) { const p0 = WGPU.Fall.pose(-1e-3); D.lnRate = p0 && p0.lnRate != null ? p0.lnRate : 0; } }
   let FP = null; if (D.fp) { const f = D.fp, R = 1188000, sh = SUNDIR.clone().addScaledVector(town, -SUNDIR.dot(town)).normalize(), B = 225 * d2r, k = new V3().crossVectors(town, sh).normalize();
     const EN = (kk) => [sh.clone().multiplyScalar(Math.sin(B)).addScaledVector(kk, -Math.cos(B)), sh.clone().multiplyScalar(Math.cos(B)).addScaledVector(kk, Math.sin(B))];
     let [E, N] = EN(k); if (new V3().crossVectors(E, N).dot(town) < 0) [E, N] = EN(k.negate());
@@ -737,16 +737,21 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   // the end's look: toward the Sun's side of the sky, pitched down so the limb sits just above the frame's middle (its dip at this height + 7°)
   const hz = SUNDIR.clone().addScaledVector(town, -SUNDIR.dot(town)); if (hz.lengthSq() < 1e-8) hz.set(0, 1, 0).addScaledVector(town, -town.y); hz.normalize();
   const pd = Math.acos(1 / (1 + a)) + 0.12, L1 = hz.multiplyScalar(Math.cos(pd)).addScaledVector(town, -Math.sin(pd)).normalize();
-  if (D.f2 && FP) { // (?fall=2, js/webgpu/fall.js: landing 1, Pluto backlit: the camera swings round onto the night side near the town, the
-    // sunward limb and its haze ahead of it, the Sun a point behind it; holds there falling slowly; then plunges into the limb's haze on the
-    // fall's own path and rate, where the fall takes over)
-    const t = D.t, sl = (x, y, k) => x.clone().lerp(y, k).normalize(), P1 = D.dir.clone().lerp(SUNDIR.clone().negate(), 0.42).normalize(); // (toward the Sun's line until the lit limb is a thin crescent, its haze over it, the Sun just behind: on the line itself the globe has no ring to show and the frame went black)
-    const dir = sl(sl(D.dir, P1, sm(0, 6, t)), FP.dir, sm(8, 13.2, t)), la0 = Math.log(D.a0), laE = Math.log(FP.a), r = D.lnRate || 0;
-    const H = (x0, x1, y0, y1, m0, m1, x) => { const h = x1 - x0, s = Math.min(1, Math.max(0, (x - x0) / h)), s2 = s * s, s3 = s2 * s; return (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * h * m1; };
-    const la = D.fired ? laE : H(0, D.T, la0, laE, 0, Math.max(-3, r), t); // (one steady ratio from the menu to the haze, eased from rest: the fall goes on at the same rate)
-    cam2.position.copy(dir).multiplyScalar(1 + Math.exp(la)); cam2.up.copy(D.up).lerp(FP.dir, sm(0.1, 0.9, u)).normalize();
-    const back = cam2.position.clone().negate().normalize(); cam2.lookAt(cam2.position.clone().add(sl(sl(D.F, back, sm(0.3, 4.5, t)), FP.look, sm(6.5, 11.5, t)))); sky2.position.copy(cam2.position);
-    const f1 = D.fov + (44 - D.fov) * sm(0.5, 4, t); cam2.fov = f1 + (FP.fov - f1) * sm(9, D.T, t); cam2.updateProjectionMatrix();
+  if (D.f2 && FP) { // (?fall=2, js/webgpu/fall.js, round two's route: landing 1 is the eclipse. The camera drifts onto the Sun's line behind
+    // Pluto (the disc over the Sun; its haze ring is another session's to build), holds there falling, and moves off it toward the town so
+    // the Sun breaks the limb at 10.0 s, on the cue's second braam, solved for, not guessed; then it falls into the sunrise toward the lit
+    // limb, the swap to the fall's terrain inside that glow. Its height is the fall's own law, Fall.hOut, from the press)
+    const t = D.t, F = WGPU.Fall, sl = (x, y, k) => x.clone().lerp(y, k).normalize(), P1 = SUNDIR.clone().negate(), hk = (tt) => FP.a * F.hOut(tt) / F.hOut(D.T); // (FP is the fall's first pose until the dive ends: carried back 14 s it put the start at 150,000 km)
+    if (D.wStar == null && t >= 4) { // (the share of the way from the Sun's line to the town's at which, at 10.0 s, the line to the Sun grazes the limb)
+      D.dir0 = FP.dir.clone(); const a10 = hk(10); let lo = 0, hi = 1; for (let i = 0; i < 40; i++) { const w = (lo + hi) / 2, c = sl(P1, D.dir0, w).multiplyScalar(1 + a10), along = c.dot(SUNDIR), perp = c.clone().addScaledVector(SUNDIR, -along).length(); if (along < 0 && perp < 1.006) lo = w; else hi = w; }
+      D.wStar = (lo + hi) / 2; const ts = [5.5, 10, 13.2], ys = [0, D.wStar, 1], d0 = (ys[1] - ys[0]) / 4.5, d1 = (ys[2] - ys[1]) / 3.2, m1 = d0 * d1 <= 0 ? 0 : 2 / (1 / d0 + 1 / d1);
+      D.wAt = (x) => { if (x <= ts[0]) return 0; if (x >= ts[2]) return 1; const i = x < ts[1] ? 0 : 1, h = ts[i + 1] - ts[i], s = (x - ts[i]) / h, s2 = s * s, s3 = s2 * s, mA = i ? m1 : 0, mB = i ? 0 : m1; return (2 * s3 - 3 * s2 + 1) * ys[i] + (s3 - 2 * s2 + s) * h * mA + (-2 * s3 + 3 * s2) * ys[i + 1] + (s3 - s2) * h * mB; }; }
+    const dir = D.wAt ? sl(sl(D.dir, P1, sm(0, 4, t)), sl(D.dir0, FP.dir, sm(12, 13.2, t)), D.wAt(t)) : sl(D.dir, P1, sm(0, 4, t)), alt = D.fired ? FP.a : hk(Math.min(t, D.T));
+    cam2.position.copy(dir).multiplyScalar(1 + alt); cam2.up.copy(D.up).lerp(dir, sm(5.5, 9, t)).normalize(); // (level on the local vertical by the eclipse's end, so the limb the Sun breaks is a horizon, not a wall)
+    const back = SUNDIR.clone(); // (along the Sun's line: the whole disc over the Sun)
+    // (then the limb in the Sun's direction, level, just over the horizon's dip: the Sun rises there at 10.0 s)
+    const hzS = SUNDIR.clone().addScaledVector(dir, -SUNDIR.dot(dir)); if (hzS.lengthSq() < 1e-8) hzS.copy(D.up); hzS.normalize(); const dip = Math.acos(1 / (1 + alt)) - 0.03, limb = hzS.multiplyScalar(Math.cos(dip)).addScaledVector(dir, -Math.sin(dip)).normalize(); cam2.lookAt(cam2.position.clone().add(sl(sl(sl(D.F, back, sm(0.2, 3.5, t)), limb, sm(5.5, 9, t)), FP.look, sm(10.5, 13.5, t)))); sky2.position.copy(cam2.position);
+    const f1 = D.fov + (52 - D.fov) * sm(0.3, 3.5, t); cam2.fov = f1 + (FP.fov - f1) * sm(9.6, D.T, t); cam2.updateProjectionMatrix();
   } else {
   cam2.position.copy(D.dir).applyQuaternion(q).multiplyScalar(1 + a); cam2.up.copy(D.up).lerp(FP ? FP.dir : town, sm(0.1, 0.9, u)).normalize();
   cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(FP ? FP.look : L1, sm(0.05, 0.9, u)).normalize())); sky2.position.copy(cam2.position);
