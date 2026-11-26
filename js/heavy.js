@@ -888,6 +888,16 @@ A.hKick = clip(0.48, [
   K(0.27, PD({ hy: -0.03, hz: 0.05, lean: -18, hdP: 8, rR: 0.42, aR: 34, yR: -0.04, bY: 0, bP: 4, bR: 90, rL: 0.32, aL: -80, yL: -0.18, grip: 0, fRx: 0.07, fRz: 0.82, fRy: 0.66, fLx: -0.12, fLz: -0.12 }), 'outBackSoft'),
   K(0.48, A.STANCE, 'inOutSine', 0.5),
 ]);
+// The boot's follow-through (2026-11-26, the animation pass; Try options → Clyde → Boot, A as approved): the leg and the torso snapped
+// together, the chest 16° back in two frames on the contact (dev/tools/pop-audit.mjs: the head at 1,000 m/s²). B overlaps them: the leg
+// drives out on the same frames, the torso counter-leans a beat behind it and keeps going a little past the contact, the head after it
+if (typeof Variant !== 'undefined') Variant.defs.cBoot = { name: 'His boot', short: 'Boot', group: 'clyde', def: 'B',
+  opts: [['A', 'As approved', 'the leg and the torso snap back together on the contact'], ['B', 'Overlapped', 'the leg snaps, the torso leans back a beat behind it and carries on past the contact']],
+  onSet() { bootKeys(); } };
+const BOOT_A = A.hKick.keys.map((k) => ({ ...k, p: copyPose(k.p) }));
+const BOOT_B = BOOT_A.map((k, i) => { const q = { ...k, p: copyPose(k.p) }; const L = [null, -11, -15, -21][i], H = [null, 5, 7, 9][i]; if (L !== null && L !== undefined) { q.p.lean = d2r(L); q.p.hdP = d2r(H); } if (i === 3) q.t = 0.22; return q; });
+function bootKeys() { A.hKick.keys = typeof Variant === 'undefined' || Variant.is('cBoot', 'B') ? BOOT_B : BOOT_A; delete A.hKick._cv; delete A.hKick._strikeT; delete A.hKick._peakT; }
+bootKeys();
 A.H_CARRY = PD({ lean: -4, hdP: -8, rR: 0.2, aR: 30, yR: 0.46, bY: 0, bP: 60, bR: 90, rL: 0.2, aL: -30, yL: 0.46, lY: 0, lP: 60, grip: 0 });
 A.hToss = clip(0.36, [K(0.06, PD({ lean: -10, hdP: -6, rR: 0.16, aR: 30, yR: 0.48, bY: 0, bP: 70, bR: 90, rL: 0.16, aL: -30, yL: 0.48, lY: 0, lP: 70, grip: 0 }), 'outQuad'), K(0.13, PD({ lean: 18, hdP: 8, rR: 0.45, aR: 12, yR: 0.02, bY: 0, bP: 0, bR: 90, rL: 0.45, aL: -12, yL: 0.02, lY: 0, lP: 0, grip: 0 }), 'snap', 1), K(0.36, PD({ lean: 6, rR: 0.4, aR: 20, yR: -0.2, bY: 0, bP: -20, bR: 90, rL: 0.4, aL: -20, yL: -0.2, grip: 0 }), 'inOutSine')]);
 ATTACKS.hKick = { clip: 'hKick', limb: 'ftR', active: [0.1, 0.19], range: 2.7, half: 55, dmg: 14, lunge: 3, cancel: 0.3, power: 2.4, stop: 0.065, cut: 0, guardBreak: true, kind: 'impact', blunt: true, snd: 'gunKick', hitSnd: 'bootHit', hitY: (P) => P.J.ftR.y, throwAt: (P, e, at) => Heavy.kickThrow(P, e, at), onHit: (P, e, at) => Heavy.kickHit(P, e, at) };
