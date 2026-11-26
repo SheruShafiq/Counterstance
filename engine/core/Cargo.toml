@@ -60,6 +60,9 @@ web-sys = { version = "0.3", features = ["HtmlCanvasElement", "Window", "Perform
 
 [features]
 dlss = ["dep:dlss_wgpu", "dep:uuid"]
+# V8 with pointer compression (as Chrome's): ~25% faster at object-heavy JavaScript (three.js's scene graph, the game's own). No
+# prebuilt V8 has it on Windows: built once from source (V8_FROM_SOURCE=1), then reused from engine/.hosts (build.sh)
+v8-ptrcomp = ["v8/v8_enable_pointer_compression"]
 
 [profile.release]
 debug = 1

@@ -242,6 +242,12 @@ validating 0.16 s). Each parsed module is kept as naga's own module in JSON unde
 hash of the source and naga's version, and given to wgpu parsed on later runs (wgpu still validates it): 691 of the arcade's 700
 from the cache, modules 0.45 s instead of ~1.6. `CORE_NO_SHADER_CACHE=1` skips it; `CORE_SHADER_TIMES=1` says hits and times.
 (wgpu feature naga-ir; naga 30.0.2 with serialize/deserialize, the version wgpu uses: the lockfile gained edges only.)
+The pipeline cache (src/gpu.rs): the device asks for PIPELINE_CACHE, and every page pipeline is made through one Vulkan pipeline
+cache kept at %LOCALAPPDATA%/Counterstance/pipelines.bin (written a few seconds after new pipelines stop coming): the arcade's 784
+pipelines 1.9 s -> 0.33 s on a later run, the worst one 68 -> 6 ms, so a thing drawn for the first time no longer freezes the frame
+once it has been seen. `CORE_NO_PIPELINE_CACHE=1` skips it. Next: V8 with pointer compression (Chrome's V8 runs three.js's scene
+graph 27% and object-heavy code 28% faster than our prebuilt one; no prebuilt has it on Windows: the `v8-ptrcomp` feature, built from
+source once).
  Still a stand-in: co-op over the
 network (WebRTC: RTCPeerConnection and its data channels; PeerJS's WebSocket).
 

@@ -46,6 +46,21 @@ pub struct Gpu {
     /// reading what they drew): one queue submit then, in their order with the writes between them. Each submit costs wgpu ~90 us
     /// whatever it holds, and three.js submits about twenty times a frame.
     deferred: Vec<wgpu::CommandBuffer>,
+    /// The driver's compiled pipelines, kept between runs (%LOCALAPPDATA%/Counterstance/pipelines.bin): a pipeline made before is made
+    /// from it, not compiled again (a first use froze up to ~150 ms). Saved now and then while new ones are made, and at the end.
+    pipeline_cache: Option<wgpu::PipelineCache>,
+    pipelines_since_save: u32,
+    polls: u32,
+}
+
+impl Drop for Gpu {
+    fn drop(&mut self) {
+        // (the last ones, at the end: written at once, the program is ending)
+        if self.pipelines_since_save == 0 { return; }
+        if let (Some(c), Some(file)) = (self.pipeline_cache.as_ref(), Self::pipeline_cache_file()) {
+            if let Some(data) = c.get_data() { let _ = std::fs::create_dir_all(file.parent().unwrap()); let _ = std::fs::write(&file, data); }
+        }
+    }
 }
 
 // ---- descriptors, as webgpu.js sends them ----
@@ -272,7 +287,7 @@ impl Gpu {
         // (an error no scope catches is said, not a crash: the page's GPU code is a web page's, and Chrome says them too)
         device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| { let mut l = u.lock().unwrap(); if l.len() < 64 { l.push(e.to_string()); } }));
         let belt = wgpu::util::StagingBelt::new(device.clone(), 1 << 17);
-        Gpu { device, queue, objs: vec![None], free: Vec::new(), done: Arc::new(Mutex::new(Vec::new())), scopes: Vec::new(), uncaptured, belt, pending: None, deferred: Vec::new() }
+        Gpu { device, queue, objs: vec![None], free: Vec::new(), done: Arc::new(Mutex::new(Vec::new())), scopes: Vec::new(), uncaptured, belt, pending: None, deferred: Vec::new(), pipeline_cache: None, pipelines_since_save: 0, polls: 0 }.with_pipeline_cache()
     }
 
     fn put(&mut self, o: Obj) -> u32 {
@@ -410,7 +425,7 @@ impl Gpu {
                 Obj::RenderPipeline(d.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                     label: None, layout,
                     vertex: wgpu::VertexState { module: vmod, entry_point: p.vertex.entry_point.as_deref(), compilation_options: wgpu::PipelineCompilationOptions { constants: &vconst, ..Default::default() }, buffers: &buffers },
-                    primitive, depth_stencil, multisample, fragment, multiview_mask: None, cache: None,
+                    primitive, depth_stencil, multisample, fragment, multiview_mask: None, cache: self.pipeline_cache.as_ref(),
                 }))
             }
             "computePipeline" => {
@@ -418,7 +433,7 @@ impl Gpu {
                 let layout = match p.layout { Some(id) => match self.get(id) { Some(Obj::PipelineLayout(l)) => Some(l), _ => return Err("computePipeline: no such layout".into()) }, None => None };
                 let module = self.shader(p.compute.module).ok_or("computePipeline: no shader")?;
                 let consts: Vec<(&str, f64)> = p.compute.constants.iter().map(|(k, v)| (k.as_str(), *v)).collect();
-                Obj::ComputePipeline(d.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: None, layout, module, entry_point: p.compute.entry_point.as_deref(), compilation_options: wgpu::PipelineCompilationOptions { constants: &consts, ..Default::default() }, cache: None }))
+                Obj::ComputePipeline(d.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: None, layout, module, entry_point: p.compute.entry_point.as_deref(), compilation_options: wgpu::PipelineCompilationOptions { constants: &consts, ..Default::default() }, cache: self.pipeline_cache.as_ref() }))
             }
             "encoder" => Obj::Encoder(d.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None })),
             "querySet" => {
@@ -430,6 +445,7 @@ impl Gpu {
             }
             _ => return Err(format!("no such kind of GPU object: {kind}")),
         };
+        if kind.ends_with("Pipeline") { self.pipelines_since_save += 1; }
         Ok(self.put(obj))
     }
 
@@ -437,6 +453,31 @@ impl Gpu {
     pub fn pipeline_bgl(&mut self, pipeline: u32, index: u32) -> Option<u32> {
         let bgl = match self.get(pipeline)? { Obj::RenderPipeline(p) => p.get_bind_group_layout(index), Obj::ComputePipeline(p) => p.get_bind_group_layout(index), _ => return None };
         Some(self.put(Obj::Bgl(bgl)))
+    }
+
+    fn pipeline_cache_file() -> Option<std::path::PathBuf> {
+        if std::env::var_os("CORE_NO_PIPELINE_CACHE").is_some() { return None; }
+        std::env::var_os("LOCALAPPDATA").map(|p| std::path::PathBuf::from(p).join("Counterstance").join("pipelines.bin"))
+    }
+    fn with_pipeline_cache(mut self) -> Gpu {
+        if !self.device.features().contains(wgpu::Features::PIPELINE_CACHE) { return self; }
+        let Some(file) = Self::pipeline_cache_file() else { return self };
+        let data = std::fs::read(&file).ok();
+        // (data a driver doesn't recognise is dropped by it: fallback)
+        self.pipeline_cache = Some(unsafe { self.device.create_pipeline_cache(&wgpu::PipelineCacheDescriptor { label: Some("pipelines"), data: data.as_deref(), fallback: true }) });
+        self
+    }
+    /// The pipeline cache written out (when new pipelines went into it).
+    pub fn save_pipelines(&mut self) {
+        if self.pipelines_since_save == 0 { return; }
+        self.pipelines_since_save = 0;
+        let (Some(c), Some(file)) = (self.pipeline_cache.as_ref(), Self::pipeline_cache_file()) else { return };
+        let Some(data) = c.get_data() else { return };
+        std::thread::spawn(move || {
+            let _ = std::fs::create_dir_all(file.parent().unwrap());
+            let tmp = file.with_extension("tmp");
+            if std::fs::write(&tmp, data).is_ok() { let _ = std::fs::rename(&tmp, &file); }
+        });
     }
 
     /// A queue write through the staging belt (see `belt`), in order with the others and ahead of the next submit.
@@ -685,6 +726,9 @@ impl Gpu {
 
     /// What finished since the last call (maps, submitted work)
     pub fn poll(&mut self) -> Vec<(u32, bool)> {
+        // (new pipelines written to the pipeline cache a few seconds after they stop coming)
+        self.polls += 1;
+        if self.pipelines_since_save > 0 && self.polls % 300 == 0 { self.save_pipelines(); }
         let _ = self.device.poll(wgpu::PollType::Poll);
         std::mem::take(&mut *self.done.lock().unwrap())
     }

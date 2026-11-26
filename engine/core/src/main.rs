@@ -125,7 +125,7 @@ impl App {
         limits.max_color_attachment_bytes_per_sample = limits.max_color_attachment_bytes_per_sample.max(adapter.limits().max_color_attachment_bytes_per_sample);
         // (and what a page's own WebGPU asks for when the GPU has it: src/gpu.rs, three.js's renderer on a canvas of the page's)
         let page_gpu = wgpu::Features::FLOAT32_FILTERABLE | wgpu::Features::DEPTH32FLOAT_STENCIL8 | wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::RG11B10UFLOAT_RENDERABLE | wgpu::Features::INDIRECT_FIRST_INSTANCE;
-        let wanted = wgpu::Features::TIMESTAMP_QUERY | page_gpu | if rt { wgpu::Features::EXPERIMENTAL_RAY_QUERY } else { wgpu::Features::empty() };
+        let wanted = wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::PIPELINE_CACHE | page_gpu | if rt { wgpu::Features::EXPERIMENTAL_RAY_QUERY } else { wgpu::Features::empty() };
         let device_desc = wgpu::DeviceDescriptor {
             label: Some("core"), required_features: adapter.features() & wanted, required_limits: limits.clone(),
             // SAFETY: wgpu's experimental ray queries; the renderer uses them only through the documented ray-query API
