@@ -245,17 +245,19 @@ if FIT.get('darkenHair', True):
         dk += paint_dark(p, 0.62)
     print('hair: texels darkened', dk)
 # (fit.paintOut: what the user wants gone from the design (a sash), painted to the black of what it lies on: [{ zmin, zmax, xmin, xmax (model units: a region
-# across the body, the eyes spared), bones (optional prefixes) }]; only broad white (most of its 6 cm round white), so a glowing line through it stays; the shape stays, a fused model
+# across the body, the eyes spared), bones (optional prefixes), narrow (the thin white instead of the broad), cloth (the hanging cloth's alone) }]; only broad white (most of its 6 cm round white), so a glowing line through it stays; the shape stays, a fused model
 # has nothing under it)
 for zn in FIT.get('paintOut', []):
     z0 = (zn.get('zmin', -9) - FIT['sole']) * k; z1 = (zn.get('zmax', 9) - FIT['sole']) * k; n_ = 0
     for p in me.polygons:
         if not (z0 <= p.center.z <= z1) or not (zn.get('xmin', 0) * k <= abs(p.center.x) <= zn.get('xmax', 9) * k) or any((p.center - e).length < 0.02 for e in EB): continue  # (a region, the eyes spared: a face shared by several bones had been missed)
         if zn.get('bones') and not any(any(top_bone(me.vertices[i]).startswith(b_) for b_ in zn['bones']) for i in p.vertices): continue
-        if max(FRV[i] for i in p.vertices) < 0.3: continue
+        fr_ = max(FRV[i] for i in p.vertices)
+        if (fr_ >= 0.3) == bool(zn.get('narrow')): continue  # (broad white, or with narrow: only thin white, a torn hem's ragged lining)
+        if zn.get('cloth') and not ('cloth' in me.attributes and all(me.attributes['cloth'].data[i].value > 0.5 for i in p.vertices)): continue
         n_ += paint_dark(p, 0.35, 0.06)
     for v in me.vertices:
-        if z0 <= v.co.z <= z1 and zn.get('xmin', 0) * k <= abs(v.co.x) <= zn.get('xmax', 9) * k and FRV[v.index] >= 0.3: GLOW[v.index] = 0
+        if z0 <= v.co.z <= z1 and zn.get('xmin', 0) * k <= abs(v.co.x) <= zn.get('xmax', 9) * k and (FRV[v.index] >= 0.3) != bool(zn.get('narrow')) and not zn.get('cloth'): GLOW[v.index] = 0
     print('paint out', zn.get('name', ''), 'texels', n_)
 img.pixels.foreach_set(PX.ravel()); img.update()
 

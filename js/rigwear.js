@@ -131,12 +131,21 @@ class RigWear {
       _rm.copy(rest[pi]).invert().premultiply(W[pi]); W[i].multiplyMatrices(_rm, rest[i]); const f = this.fingerTurn(i); if (f) W[i].multiply(f); }
     // what hangs (the tail, the skirt): swung by its own momentum, fallen, drawn back toward where the body carries it, out of the legs
     if (this.chains.length && !this.rigidOnly) { const now = (typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000), dt = this.lastP ? now - this.lastP : 0; this.lastP = now;
-      const caps = this.capsules(J, s); for (const c of this.chains) c.step(W, dt, s, caps); RigChain.ring(this.chains.filter((c) => c.kind === 'skirt'), s); for (const c of this.chains) c.apply(W, s); }
+      const caps = this.capsules(J, s); this.legTurns(J, W); for (const c of this.chains) c.step(W, dt, s, caps); RigChain.ring(this.chains.filter((c) => c.kind === 'skirt'), s); for (const c of this.chains) c.apply(W, s); }
     this.fitEyes();
     for (let i = 0; i < this.bones.length; i++) this.bones[i].matrixWorld.copy(W[i]);
     this.mesh.visible = true;
     if (this.frames % 30 === 0) this.show(this.mode);
     this.ms += performance.now() - t0; this.frames++;
+  }
+  // Each thigh's turn since rest, past what the hips carry (the shortest way from where the hips carry its rest direction to where it points
+  // now): a skirt's panel lying over a thigh follows it, more toward its hem (hung from the hips alone, every stride drove the thighs
+  // through the panels in patches; the physics then only sways it)
+  legTurns(J, W) {
+    const H = this.ix.Hips, D = (this._hd || (this._hd = new THREE.Matrix4())).copy(this.rest[H]).invert().premultiply(W[H]), R0 = this.d.skel.joints;
+    this.legQ = this.legQ || { R: new THREE.Quaternion(), L: new THREE.Quaternion() };
+    for (const X of 'RL') { const a = new THREE.Vector3().subVectors(new THREE.Vector3(...R0['kn' + X]), new THREE.Vector3(...R0['hp' + X])).transformDirection(D), b = new THREE.Vector3().subVectors(J['kn' + X], J['hp' + X]).normalize(); this.legQ[X].setFromUnitVectors(a, b); }
+    this.legJ = J;
   }
   // the body the hanging parts keep out of (the joints now): each thigh and shin, the hips, the back
   capsules(J, s) {
@@ -199,12 +208,20 @@ class RigWear {
 // body's capsules no nearer than they were at rest; each bone then turned from where the body carries it to where its points went.
 class RigChain {
   constructor(w, c) {
-    this.w = w; this.kind = c.kind; this.ring = c.ring; this.b = c.bones.map((n) => w.ix[n]); const n = this.b.length + 1;
+    this.w = w; this.kind = c.kind; this.ring = c.ring; this.nRing = c.kind === 'skirt' ? (w.d.skel.chains || []).filter((q) => q.kind === 'skirt').length : null; this.b = c.bones.map((n) => w.ix[n]); const n = this.b.length + 1;
     this.p = Array.from({ length: n }, () => new THREE.Vector3()); this.q = Array.from({ length: n }, () => new THREE.Vector3()); this.t = Array.from({ length: n }, () => new THREE.Vector3());
     const K = RigChain.KIND[c.kind] || RigChain.KIND.hair; Object.assign(this, K); this.ok = false; this.lim = null;
   }
   // where the body carries the chain's points now (its bones as their parent holds them, the followers' pass: W)
-  targets(W) { const t = this.t; for (let j = 0; j < this.b.length; j++) { const i = this.b[j], M = W[i]; t[j].setFromMatrixPosition(M); if (j === this.b.length - 1) t[j + 1].set(0, this.w.len[i], 0).applyMatrix4(M); } }
+  targets(W) { const t = this.t; for (let j = 0; j < this.b.length; j++) { const i = this.b[j], M = W[i]; t[j].setFromMatrixPosition(M); if (j === this.b.length - 1) t[j + 1].set(0, this.w.len[i], 0).applyMatrix4(M); }
+    // (a skirt's: carried round each hip joint by that thigh's turn, by how far over that leg it hangs (its angle round him: the sides
+    // wholly their own leg's, the front and back half each) and how far down it is)
+    const w = this.w; if (this.kind !== 'skirt' || !w.legQ || this.nRing == null) return;
+    const th = 2 * Math.PI * this.ring / this.nRing, wl = Math.min(1, Math.max(0, 0.5 + 0.8 * Math.sin(th))), K = RigChain.LEG, n = t.length, o = _rc, u = _rd;
+    for (let j = 1; j < n; j++) { const f = K * j / (n - 1); o.set(0, 0, 0);
+      for (const [X, wx] of [['L', wl], ['R', 1 - wl]]) { if (wx <= 0) continue; const hp = w.legJ['hp' + X]; u.subVectors(t[j], hp).applyQuaternion(w.legQ[X]).add(hp); o.addScaledVector(u, wx); }
+      t[j].lerp(o, f); }
+  }
   step(W, dt, s, caps) {
     this.targets(W); const p = this.p, q = this.q, t = this.t, n = p.length;
     if (!this.lim) this.capsLim(s);
@@ -259,13 +276,14 @@ class RigChain {
 }
 // how each kind hangs: gravity's share, the damping of its swing, how hard it is drawn back toward where the body carries it (a 60th of a
 // second's share), its reach from there at its tip (m)
-RigChain.KIND = { hair: { grav: 0.45, damp: 0.07, pull: 0.08, reach: 0.25 }, skirt: { grav: 0.3, damp: 0.2, pull: 0.25, reach: 0.14 } }; // (the skirt's reach short: its torn hems flung out behind in spikes) // (gravity a share only: the model's rest shape already hangs, the skirt flared; at 1 the panels fell straight and sank into the trousers)
+RigChain.KIND = { hair: { grav: 0.3, damp: 0.12, pull: 0.1, reach: 0.16 }, skirt: { grav: 0.25, damp: 0.22, pull: 0.3, reach: 0.12 } }; // (damped: frame to frame it shimmered)
+RigChain.LEG = 0.85; // (how wholly a panel's hem follows the thigh under it) // (the skirt's reach short: its torn hems flung out behind in spikes) // (gravity a share only: the model's rest shape already hangs, the skirt flared; at 1 the panels fell straight and sank into the trousers)
 // a fist's bends (radians): the fingers' three joints, the thumb across the palm and then over the fingers
 RigWear.FIST = { finger: [1.35, 1.6, 1.0], thumb: [0.7, 0.6] };
 
 // ── ?crig=1: Clyde wears the rigged model ──
 const CRig = {
-  on: false, data: null, tex: null, base: 'models/clyde_b', v: 13, told: false,
+  on: false, data: null, tex: null, base: 'models/clyde_b', v: 15, told: false,
   init() {
     const q = /[?&]crig=([01])/.exec(location.search); let v = q && q[1];
     try { if (q) localStorage.setItem('cs3_crig', q[1]); else v = localStorage.getItem('cs3_crig'); } catch (e) { /* storage blocked: the link's own word */ }
