@@ -813,7 +813,8 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       hide() { Snd.duck(true); if (dive && dive.hold) { dive.hidden = true; return; } root.host.hidden = true; shown = false; }, // (New Game's dive: the title's Pluto stays over the game until the game's dive releases it)
       release() { if (dive && dive.hold && dive.rel == null) { if (dive.fired) dive.rel = dive.t; else dive.relWant = true; } }, // (never mid-dive: it ends on the fall's first frame)
       diving() { return !!(dive && !dive.fired); },
-      fallT() { return dive && dive.fired && dive.fp ? dive.t - dive.T : null; }, // (how far along the fall's path the dive has flown on past its end, js/webgpu/fall.js)
+      fallT() { return dive && dive.fired && dive.fp ? dive.t - dive.T : null; },
+      diveLeft() { return dive && !dive.fired ? dive.T - dive.t : 0; }, // (seconds of the dive still to fly) // (how far along the fall's path the dive has flown on past its end, js/webgpu/fall.js)
       key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
       warmed: () => warmQ === false, settle, // (main.js: the title's own pipelines made; the GPUs' queues drained)
       sound: Snd, // (New Game's dive carries the title's own voice down to the street: js/introsound.js, CS-030 2026-11-04)
@@ -835,6 +836,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     visible(v) { if (api) (v ? api.show() : api.hide()); },
     release() { if (api) api.release(); },
     fallT() { return api && api.fallT ? api.fallT() : null; },
+    diveLeft() { return api && api.diveLeft ? api.diveLeft() : 0; },
     diving() { return !!(api && api.diving && api.diving()); }, // (the title's dive still under way: the fall holds its first frame till it ends) // (js/descent.js, on its first frame: the title's Pluto dissolves into the dive)
     ui(code) { return api ? api.key(code) : false; },
     boot(how) { if (api) api.boot(how); }, // how: 'route' or 'agent' (route.js), straight to the menu

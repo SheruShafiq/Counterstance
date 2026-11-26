@@ -12,7 +12,15 @@ const Descent = {
   PLACES: { heart: [-100, 0, 330], chapel: [-620, -180, 230], club: [-1240, 560, 210], home: [-1900, 1850, 300], yard: [-900, 3200, 380], hub: [-60, -950, 200], depot: [-2900, -420, 160], port: [-5000, -500, 420] },
   SHORE: [[60, -4200], [10, -2600], [-60, -1500], [40, -700], [180, -200], [200, 250], [40, 700], [-40, 1600], [-20, 2600], [-80, 3600], [-30, 4600]],
   // (the dive itself, from the title's flash down through the dome's glass into Pod Row, is js/webgpu/fall.js's; the street js/webgpu/podrow.js)
-  prepare() {}, // (the dive is js/webgpu/fall.js's, built on the press: the WebGL set that was made here went with r170's renderer, 2026-11-26)
+  // (the dive is js/webgpu/fall.js's, rehearsed at the page's load.) What is made here, while the menu sits: the score's hall and its noises
+  // (js/introsound.js), a slice an idle moment. Made at the press, the windows' memory starting its score, they were one 84 ms task, the one
+  // frame over budget from the press to the window, 2026-11-26
+  prepare() {
+    if (typeof IntroSound === 'undefined' || typeof Sound === 'undefined' || !Sound.ctx || this.prepping) return; const c = Sound.ctx; this.prepping = true;
+    let it = null; const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
+    const step = () => { try { if (!it) { IntroSound.noise(c, 'white'); IntroSound.noise(c, 'brown'); it = IntroSound.hallSteps(c); } if (it.next().done) return; } catch (e) { return; } idle(step, { timeout: 500 }); };
+    idle(step, { timeout: 500 });
+  },
   get T() { return window.WGPU && WGPU.Fall ? WGPU.Fall.T : 15.6; }, // (the dive's whole length; the windows' own move takes over after. On WebGPU the fall's: js/webgpu/fall.js)
   build(M) { WGPU.Fall.build(M).fall = true; }, // (the fall redrawn for one dome: js/webgpu/fall.js)
   tick(M, t, dt) { return WGPU.Fall.tick(M, t, dt); },
