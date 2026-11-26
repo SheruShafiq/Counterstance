@@ -123,6 +123,7 @@ const ModelSkin = {
     // (a generated model is many loose pieces, a tassel's head and fringe, a hem's flakes: a small piece's particles, and those of a piece
     // that is held nowhere (none of it at a seam), tied to the nearest particles of other pieces, so it moves with what it lies on and
     // hangs from what it hangs from; left to itself each flew or fell its own way, a part in shards)
+    const strand = adj.map((a) => new Set(a)); // (each particle's neighbours along the surface alone, before the ties below: what a chain's vertices follow)
     const par = Array.from({ length: nP }, (_, j) => j), find = (j) => { while (par[j] !== j) j = par[j] = par[par[j]]; return j; }; for (let a = 0; a < nP; a++) for (const b of adj[a]) par[find(a)] = find(b);
     const size = new Uint32Array(nP), held = new Uint8Array(nP), piece = new Int32Array(nP); for (let j = 0; j < nP; j++) { piece[j] = find(j); size[piece[j]]++; if (pr[j] === 0) held[piece[j]] = 1; } let tied = 0;
     for (let a = 0; a < nP; a++) { const small = size[piece[a]] < 8; if (!small && held[piece[a]]) continue; const h = zones[pz[a]].h, near = [];
@@ -138,7 +139,9 @@ const ModelSkin = {
     // ── every loose vertex: its owner and the owner's neighbours, the four nearest, by how near; the weights sum to how loose it is ──
     const lv = [], l4 = [], lw = [];
     for (let i = 0; i < n; i++) { const q = wid[i], s = own[q]; if (zone[q] < 0 || s < 0) continue; const sv = Math.round(sm(0, 0.12, loose[q]) * 255); if (sv < 2) continue; const h = zones[zone[q]].h;
-      const c = [s, ...adj[s]].map((j) => { const k = pv[j] * 3, d = Math.hypot(lp[i * 3] - lp[k], lp[i * 3 + 1] - lp[k + 1], lp[i * 3 + 2] - lp[k + 2]); return [j, Math.max(0, 1 - d / (2.5 * h)) ** 2]; }).sort((a, b) => b[1] - a[1]).slice(0, 4).filter((e) => e[1] > 0); if (!c.length) c.push([s, 1]);
+      // (a chain's vertex follows its own strand only, its cut and the next: tied to the other tassel for the sim's sake and skinned by it
+      // too, a tassel's vertices were drawn out toward the other whenever a knee parted them, streaks between)
+      const ch = zones[zone[q]].chain, c = [s, ...(ch ? strand[s] : adj[s])].map((j) => { const k = pv[j] * 3, d = Math.hypot(lp[i * 3] - lp[k], lp[i * 3 + 1] - lp[k + 1], lp[i * 3 + 2] - lp[k + 2]); return [j, Math.max(0, 1 - d / ((ch ? 1.5 : 2.5) * h)) ** 2]; }).sort((a, b) => b[1] - a[1]).slice(0, 4).filter((e) => e[1] > 0); if (!c.length) c.push([s, 1]);
       let t = 0; for (const e of c) t += e[1]; let left = sv; lv.push(i); for (let e = 0; e < 4; e++) { if (e >= c.length) { l4.push(0); lw.push(0); continue; } const w = e === c.length - 1 ? left : Math.min(left, Math.round(c[e][1] / t * sv)); l4.push(c[e][0]); lw.push(w); left -= w; } }
     const zp = new Float32Array(nZ * 8); zones.forEach((Z, zi) => zp.set([Z.k ?? 20, Z.damp ?? 4, Z.air ?? 0.5, Z.grav ?? 1, Z.shape ?? 0.3, 0, 0, 0], zi * 8));
     if (nP > 65535) throw new Error('too many particles');
@@ -544,7 +547,7 @@ ModelWear.now = () => (typeof Time !== 'undefined' && Time.real !== undefined ? 
 
 // ── ?cmodel=1: Clyde wears the model ──
 const CModel = {
-  on: false, loose: true, data: null, tex: null, file: 'models/clyde_m2.skin', v: 5, pic: 'models/clyde_m2.jpg', told: false, // (v: the file's version, in its address, so no browser wears an old bind on new frames)
+  on: false, loose: true, data: null, tex: null, file: 'models/clyde_m2.skin', v: 6, pic: 'models/clyde_m2.jpg', told: false, // (v: the file's version, in its address, so no browser wears an old bind on new frames)
   // his trunk, neck and shoulders the model's own lengths while he wears it (its fit, dev/look-2026-11-25/clyde_m2.fit.json, at its scale
   // of 1.04: the shoulders' line 1.52 m up, the head's middle 1.73 m, the shoulder joints 0.225 m out; his own body is a shorter trunk
   // under a longer neck, and the model's head would turn about a point at its crown). His hips, legs and arms are his own.
