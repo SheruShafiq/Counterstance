@@ -30,8 +30,18 @@ const GFX_KEYS = Object.keys(GFX_PRESETS[0]);
 const Gfx = {
   last: null, dyn: 1, dynAcc: { t: 0, n: 0, hold: 0 },
   // ── the first launch: a preset and a resolution from the device, once ──
+  // the GPU's name: WebGPU's adapter, or the WebGL 2 backend's context (the old renderer's getContext() is gone: it threw here and in the
+  // F4 report on WebGPU, 2026-11-27)
+  gpuName() {
+    try { const a = window.WGPU && WGPU.adapter && WGPU.adapter.info; if (a) return [a.vendor, a.architecture, a.device, a.description].filter(Boolean).join(' ') || 'WebGPU'; } catch (e) { /* unknown */ }
+    try { const gl = this.gl(), d = gl && gl.getExtension('WEBGL_debug_renderer_info'); if (d) return String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)); } catch (e) { /* unknown */ }
+    return '';
+  },
+  gl() { const r = R.renderer, b = r && r.backend; if (b && b.gl) return b.gl; const c = r && r.getContext && r.getContext(); return c && c.getExtension ? c : null; }, // (a WebGL context, if the frame has one)
+  // the GPU's queue drained: WebGPU's submitted work done, or WebGL's finish
+  async drain() { const b = R.renderer && R.renderer.backend; if (b && b.device) { await b.device.queue.onSubmittedWorkDone(); return; } const gl = this.gl(); if (gl) gl.finish(); },
   detect() {
-    let gpu = ''; try { const gl = R.renderer.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info'); gpu = d ? String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; } catch (e) { /* unknown */ }
+    const gpu = this.gpuName();
     const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
     const preset = phone ? 1 : /nvidia|geforce|rtx|radeon rx|radeon pro/i.test(gpu) ? 3 : /intel/i.test(gpu) && !/arc/i.test(gpu) ? 1 : 2; // (Apple M-series and the rest: High)
     return { gpu, phone, preset, resH: phone ? 1 : 4 }; // phone 720p (it drew ~670 lines on auto); desktop 1440p (the M4 Air's screen as it was)
@@ -57,9 +67,13 @@ const Gfx = {
     if (!R.renderer) return; const pr = this.pixelRatio();
     if (Math.abs(R.renderer.getPixelRatio() - pr) > 0.005) { R.renderer.setPixelRatio(pr); if (R.composer && R.composer.setPixelRatio) R.composer.setPixelRatio(pr); R.resize(); }
   },
-  applyAA() { const t = R.composer && R.composer.renderTarget1; if (!t || !R.renderer.capabilities.isWebGL2) return; const n = [0, 2, 4][Settings.get('aa')] ?? 4; if (t.samples !== n) { t.samples = n; t.dispose(); } },
+  // (MSAA was the old composer's; r187's passes draw without it, so the row has nothing to set: aaLive() false, and the menu says so)
+  aaLive() { const t = R.composer && R.composer.renderTarget1; return !!(t && R.renderer.capabilities && R.renderer.capabilities.isWebGL2); },
+  applyAA() { if (!this.aaLive()) return; const t = R.composer.renderTarget1, n = [0, 2, 4][Settings.get('aa')] ?? 4; if (t.samples !== n) { t.samples = n; t.dispose(); } },
   // bloom at half resolution (Low) or full (High); off is R.render's (it re-enables bloom every frame outside impact frames)
   applyBloom() {
+    // r187's bloom node sizes itself to the frame at its own scale: Full is its 0.5 (the look as it is), Half a quarter
+    const node = window.WGPU && WGPU.glow; if (node && node.setResolutionScale) { const k = Settings.get('bloomQ') === 1 ? 0.25 : 0.5; if (node.getResolutionScale() !== k) node.setResolutionScale(k); return; }
     const b = R.bloom; if (!b) return;
     if (!b._setSize) { b._setSize = b.setSize.bind(b); b.setSize = (w, h) => { const k = Settings.get('bloomQ') === 1 ? 0.5 : 1; b._setSize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); }; }
     const q = Settings.get('bloomQ'); if (this.bloomQ !== q) { this.bloomQ = q; R.resize(); }
@@ -85,13 +99,13 @@ const Gfx = {
   canAB() { return R.renderer && (Game.state === 'paused' || Game.state === 'play') && !(typeof Title !== 'undefined' && Title.on && Game.state === 'title'); },
   knobs() { const o = {}; for (const k of [...GFX_KEYS, 'resH']) o[k] = Settings.get(k); return o; },
   setKnobs(o) { for (const k in o) Settings.v[k] = o[k]; this.apply(); }, // (straight into the values: no Custom, no new A/B)
-  frameMs(n = 6) { // one batch of n frames, waited for (gl.finish), after 3 untimed ones (a switch reallocates the targets; their first use isn't the cost)
-    const gl = R.renderer.getContext(), one = () => { Player.render(); R.render(); }; for (let i = 0; i < 3; i++) one(); gl.finish();
-    const t0 = performance.now(); for (let i = 0; i < n; i++) one(); gl.finish(); return (performance.now() - t0) / n;
+  async frameMs(n = 6) { // one batch of n frames, waited for (the GPU drained), after 3 untimed ones (a switch reallocates the targets; their first use isn't the cost)
+    const one = () => { Player.render(); R.render(); }; for (let i = 0; i < 3; i++) one(); await this.drain();
+    const t0 = performance.now(); for (let i = 0; i < n; i++) one(); await this.drain(); return (performance.now() - t0) / n;
   },
   // Values timed in turns (A, B, A, B...), the median of each: a fanless Air's GPU speeds up and slows down with heat and with whatever else
   // runs (2026-10-13: the same 4K frame read 12 ms one hour and 6 the next), and turns put the drift on every value alike
-  timeIn(states, rounds = 5) { const t = states.map(() => []); for (let r = 0; r < rounds; r++) states.forEach((st, k) => { this.setKnobs(st); t[k].push(this.frameMs()); }); return t.map((a) => { a.sort((x, y) => x - y); return { ms: a[a.length >> 1], spread: a[a.length - 1] - a[0] }; }); },
+  async timeIn(states, rounds = 5) { const t = states.map(() => []); for (let r = 0; r < rounds; r++) for (const [k, st] of states.entries()) { this.setKnobs(st); t[k].push(await this.frameMs()); } return t.map((a) => { a.sort((x, y) => x - y); return { ms: a[a.length >> 1], spread: a[a.length - 1] - a[0] }; }); },
   // (the A/B wipe went 2026-10-13, night: "it's not supposed to A|B, there's no A to compare to"; each setting shows itself live beside the list
   // now, js/preview.js. What stays of it is the cost: "Measure every option" times each value here and writes it under its row)
   html() { return `<div class="gx-ab" style="margin:6px 0 10px"><span class="st-btn" id="gx-meas" data-gx>Measure every option</span> <span id="gx-st" class="sh-dim" style="font-size:12px"></span></div>`; },
@@ -101,7 +115,7 @@ const Gfx = {
     if (this.measuring) return; const st = document.getElementById('gx-st'); if (!this.canAB()) { if (st) st.textContent = 'pause in a fight first'; return; }
     this.measuring = true; const now = this.knobs(), vals = { resH: [0, 1, 2, 3, 4, 5, 6, 7], aa: [0, 1, 2], bloomQ: [0, 1, 2], clothSim: [false, true] }, names = { resH: RES_NAMES, aa: ['Off', '2×', '4×'], bloomQ: ['Off', 'Half', 'Full'], clothSim: ['Off', 'On'] };
     try {
-      for (const k of this.COST_KEYS) { if (st) st.textContent = `measuring ${k}…`; await this.tick(); this.costs[k] = this.timeIn(vals[k].map((v) => ({ ...now, [k]: v }))).map((x) => x.ms); }
+      for (const k of this.COST_KEYS) { if (st) st.textContent = `measuring ${k}…`; await this.tick(); if (k === 'aa' && !this.aaLive()) continue; this.costs[k] = (await this.timeIn(vals[k].map((v) => ({ ...now, [k]: v })))).map((x) => x.ms); }
     } finally { this.setKnobs(now); R.render(); this.measuring = false; }
     if (st) st.textContent = 'done: each row says what its choices cost here';
     const rowOf = { resH: 's-resh', aa: 's-aa', bloomQ: 's-bloomq', clothSim: 's-clothsim' };
@@ -115,12 +129,17 @@ const Gfx = {
   // between a swap and its undoing; then the post passes (one composer frame). With KHR_parallel_shader_compile the compiling runs off the main
   // thread and the title keeps moving; without it (some Safaris) the title may stall while it compiles: the downside the question names.
   depth() {}, // (TownShade's depth pass went with r170's renderer, 2026-11-26: nothing to warm)
-  async burn({ fast = false, progress = null } = {}) { // fast: behind a loading screen (nothing to keep drawing), bigger batches and no breath; progress(k), 0 to 1
+  // part: 'first', what New Game reaches first (the dojo's heroes and enemies, the fight's pipelines, and the opening chapter's districts),
+  // behind the boot veil; 'rest', every other district and the rooftop, behind the title once the veil is up; 'all', both. (All of it
+  // behind the veil was a wall of 12 to 25 s at every launch, eleven districts built and drawn before the title, 2026-11-27)
+  async burn({ fast = false, progress = null, part = 'all' } = {}) { // fast: behind a loading screen (nothing to keep drawing), bigger batches and no breath; progress(k), 0 to 1
     const r = R.renderer, t0 = performance.now(), n0 = (r.info.programs || []).length, hero = Settings.get('hero') || 'vee', home = World.layout;
-    const mats = new Set(), still = () => Game.state === 'title';
+    const mats = new Set(), still = () => Game.state === 'title' && !(typeof Preview !== 'undefined' && Preview.on); // (the settings' live window draws the scene: no district swapped in under it)
+    const first = part !== 'rest', rest = part !== 'first', opening = TOMBAUGH.filter((d) => d.chapter === TOMBAUGH[0].chapter), places = TOMBAUGH.filter((d) => (opening.includes(d) ? first : rest));
+    let loaded = null; const back = () => { if (World.layout !== home && World.layout === loaded) World.load(home); return null; }; // (stopped: the world it had back, unless something since has loaded its own (play begun in a place))
     // one stage: build it, compile what's in the scene, undo it, all in one task (a Play press can't land in between)
-    const stages = 2 + TOMBAUGH.length + (R.gpu ? 1 : 0); let done = 0; const tell = (k) => { if (progress) progress(Math.min(1, (done + k) / stages)); };
-    const stage = (build) => { if (R.gpu) return (async () => { try { build(); pose(); this.gpuMade = (this.gpuMade || 0) + await WGPU.warmChunks(R, still, frame, fast ? 8 : 2, fast ? 0 : 60, tell); done++; tell(0); } finally { Enemies.reset(); Player.setHero(hero, true); } })(); // (WebGPU: each stage drawn once for real, js/webgpu/boot.js warm)
+    const stages = (first ? 2 : 0) + places.length + (R.gpu && rest ? 1 : 0); let done = 0; const tell = (k) => { if (progress) progress(Math.min(1, (done + k) / stages)); };
+    const stage = (build) => { if (R.gpu) return (async () => { try { build(); loaded = World.layout; pose(); this.gpuMade = (this.gpuMade || 0) + await WGPU.warmChunks(R, still, frame, fast ? 8 : 2, fast ? 0 : 60, tell); done++; tell(0); } finally { if (Game.state === 'title') { Enemies.reset(); Player.setHero(hero, true); } } })(); // (put back only on the title: a press of Play mid-stage has begun its own place and hero) (WebGPU: each stage drawn once for real, js/webgpu/boot.js warm)
       const rt = r.getRenderTarget(); r.setRenderTarget(R.composer.renderTarget1);
       try { build(); pose(); for (const m of r.compile(R.scene, R.camera)) mats.add(m); this.depth(); } finally { r.setRenderTarget(rt); Enemies.reset(); Player.setHero(hero, true); } };
     // (the stage's hero posed once: a figure's first update does its one-time setup, the cloth's arrays and the ropes', 22 ms of Clyde's
@@ -128,14 +147,14 @@ const Gfx = {
     const pose = () => { try { if (Player.fig && Player.J) Player.render(); } catch (e) { /* (a stage without a posed hero) */ } };
     const frame = () => this.tick(); // (a yield between stages: the title draws in between; not requestAnimationFrame, which a hidden tab never fires)
     // the dojo with every kind of enemy, each hero; then every district of the town (each lights itself, so its shaders differ)
-    for (const h of ['vee', 'clyde']) { if (!still()) return null; await stage(() => { World.load(PLAYGROUND); let x = -6; for (const type of Object.keys(ETYPES)) { Enemies.spawn(type, x, -10, { spawn: 'none' }); x += 2; } Player.setHero(h, true); }); await frame(); }
-    for (const d of TOMBAUGH) { if (!still()) return null; await stage(() => World.load(d)); await frame(); }
-    if (R.gpu && still()) { await stage(() => World.load('arena')); await frame(); } // (WebGPU: the arcade's rooftop too, 24 pipelines at its first load)
-    if (!still()) return null;
+    for (const h of first ? ['vee', 'clyde'] : []) { if (!still()) return back(); await stage(() => { World.load(PLAYGROUND); let x = -6; for (const type of Object.keys(ETYPES)) { Enemies.spawn(type, x, -10, { spawn: 'none' }); x += 2; } Player.setHero(h, true); }); await frame(); }
+    for (const d of places) { if (!still()) return back(); await stage(() => World.load(d)); await frame(); }
+    if (R.gpu && rest && still()) { await stage(() => World.load('arena')); await frame(); } // (WebGPU: the arcade's rooftop too, 24 pipelines at its first load)
+    if (!still()) return back();
     World.load(home); R.render(); // the title's own world back, and the post passes (bloom's 7, the grade, the output) compiled by one composer frame
     // wait until every program is linked (three.js's compileAsync threw on a material disposed while it waited: the stand-in enemies' ropes are)
     await new Promise((res) => { const t1 = performance.now(), tick = () => { for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); } if (!mats.size || performance.now() - t1 > 30000) res(); else setTimeout(tick, 10); }; tick(); });
-    this.last = { ms: Math.round(performance.now() - t0), programs: R.gpu ? this.gpuMade || 0 : (r.info.programs || []).length - n0 }; this.gpuMade = 0;
+    this.last = { part, ms: Math.round(performance.now() - t0), programs: R.gpu ? this.gpuMade || 0 : (r.info.programs || []).length - n0 }; this.gpuMade = 0;
     return this.last;
   },
   burnOn() { return Settings.get('shaderBurn') !== false; }, // (on by default; 'ask', from before 2026-10-14, is on)

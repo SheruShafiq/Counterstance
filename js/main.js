@@ -39,10 +39,13 @@
       await Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]); fontP(1); FallDiag.mark('fonts');
       if (fallP) await rehearse();
       FallDiag.mark('fall'); await until(() => Title.warmed(), 20000); FallDiag.mark('title'); // (the title's maps and pipelines: they report their own part)
-      if (burnP) { await Gfx.burn({ fast: true, progress: burnP }).catch((e) => console.error('shader burn', e)); burnP(1); } FallDiag.mark('burn');
+      if (burnP) { await Gfx.burn({ fast: true, progress: burnP, part: 'first' }).catch((e) => console.error('shader burn', e)); burnP(1); } FallDiag.mark('burn'); // (the opening's places and the fight; the rest behind the title, below)
       if (dive) await prepareDive();
       await Promise.race([Title.settle().catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
     } catch (e) { console.error('loading', e); }
     FallDiag.mark('ready'); Menu.setReady();
+    // the districts New Game doesn't reach first, behind the title (not drawn there: Game.draw), a few materials a frame; a press of Play
+    // or the settings' live window stops it, and their first visit compiles what it draws
+    if (burnP) Gfx.burn({ part: 'rest' }).then((b) => { if (b) FallDiag.mark('burnRest'); }).catch((e) => console.error('shader burn', e));
   })();
 })();

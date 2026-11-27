@@ -8,6 +8,12 @@
 // density: how thick (the club's machine haze 0.075; clear air 0); the lights must be in the same scene. Returns { mesh, density, glow }.
 export const Air = {
   LAYER: 10, // (the post chain's haze pass draws only this layer)
+  made: [], // every haze mesh made: the haze pass is skipped while none of them is in the scene and shown (boot.js, Air.any)
+  any(scene) {
+    for (let i = this.made.length - 1; i >= 0; i--) { const m = this.made[i]; if (!m.parent) { this.made.splice(i, 1); continue; } // (gone with its place)
+      let o = m; while (o && o.visible) { if (o === scene) return true; o = o.parent; } }
+    return false;
+  },
   box(G, { size, at = [0, size[1] / 2, 0], density, glow = [0, 0, 0], lights, steps = 12 }) {
     const THREE = window.THREE, { Fn, uniform, vec3, screenCoordinate, interleavedGradientNoise, lights: lightsNode, screenUV } = window.TSL, W = window.WGPU;
     if (!W || !W.sceneDepth || /[?&]air=0/.test(location.search)) return null; // (?air=0: clear air, to compare)
@@ -20,7 +26,7 @@ export const Air = {
     m.lightsNode = lightsNode(lights);
     m.depthNode = W.sceneDepth.sample(screenUV); // (the air stops at the first surface)
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), m);
-    mesh.position.set(...at); mesh.layers.set(this.LAYER); mesh.receiveShadow = true; mesh.frustumCulled = false;
+    mesh.position.set(...at); mesh.layers.set(this.LAYER); mesh.receiveShadow = true; mesh.frustumCulled = false; this.made.push(mesh);
     G.add(mesh); return { mesh, density: d, glow: g };
   },
 
@@ -54,7 +60,7 @@ export const Air = {
       return sum.mul(k);
     })();
     m.positionNode = modelWorldMatrixInverse.mul(vec4(positionGeometry.mul(200).add(cameraPosition), 1)).xyz; // (a box 200 m across round the camera wherever it is, well inside any far plane)
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), m); mesh.layers.set(this.LAYER); mesh.frustumCulled = false; G.add(mesh);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), m); mesh.layers.set(this.LAYER); mesh.frustumCulled = false; G.add(mesh); this.made.push(mesh);
     const update = () => { lights.forEach((l, i) => { l.getWorldPosition(P.array[i]); C.array[i].set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.visible ? l.intensity : 0); }); };
     update(); return { mesh, density: k, update };
   },

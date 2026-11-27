@@ -9,6 +9,7 @@ import { bloom } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/Bloom
 import { ssr } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/SSRNode.js';
 import { gaussianBlur } from '../../vendor/three@0.187.0/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { Light } from './light.js';
+import { Air } from './air.js';
 import { InertRenderer } from '../inert.js';
 import { Figures, FigureMaterial } from './figure.js';
 import { Effects } from './fx.js';
@@ -93,6 +94,10 @@ export const WGPU = {
     const hazeLayer = new T.Layers(); hazeLayer.disableAll(); hazeLayer.enable(Light.HAZE_LAYER);
     const haze = pass(R.scene, R.camera, { depthBuffer: false, samples: 0 }); haze.setLayers(hazeLayer); haze.setResolutionScale(0.25); this.hazePass = haze; this.hazeLayers = hazeLayer;
     { const ub = haze.updateBefore.bind(haze); haze.updateBefore = (frame) => { const bg = R.scene.background; R.scene.background = null; try { return ub(frame); } finally { R.scene.background = bg; } }; } // (the air alone: the backdrop drawn into it came back blurred over the whole frame, a grey veil on the model viewer's sheet)
+    // (no air in the place, as in Chapel Square: the pass and its blur skipped, once a frame of them has cleared to black.
+    // Drawn anyway they cost a quarter-resolution scene pass and two blur passes a frame for nothing, 2026-11-27)
+    const hazeBlur = gaussianBlur(haze.getTextureNode(), 1, 3); this.hazeOn = true;
+    { const live = () => this.hazeOn || !this.hazeClear; for (const n of [haze, hazeBlur]) { const ub = n.updateBefore.bind(n); n.updateBefore = (frame) => (live() ? ub(frame) : undefined); } } // (undefined: done for the frame; false would ask again)
     this.sceneDepth = scene.getTextureNode('depth');
     // Only finite light goes on: a NaN or an infinity in one pixel (a surface's maths gone wrong somewhere) is spread by the blur and the
     // bloom over the whole frame, as black. Windows' GPUs drop a NaN at the min() below; a Mac's keep it: the club was all black on the
@@ -100,7 +105,7 @@ export const WGPU = {
     const { floatBitsToUint, uint, select, float } = TSL;
     const finite = (x) => floatBitsToUint(x).bitAnd(uint(0x7f800000)).notEqual(uint(0x7f800000));
     const clean = TSL.Fn(([c]) => TSL.vec3(select(finite(c.r), c.r, float(0)), select(finite(c.g), c.g, float(0)), select(finite(c.b), c.b, float(0))).max(0));
-    lit = clean(lit).add(clean(gaussianBlur(haze.getTextureNode(), 1, 3).rgb));
+    lit = clean(lit).add(clean(hazeBlur.rgb));
     lit = lit.min(6e4); // (nothing past what a half-float holds goes on to the bloom, which would spread it as black)
     lit = Screen.hdr(lit); // (a flash's light, the films' dark frame)
     const glow = bloom(lit, 0.45, 0.45, 1);
@@ -143,6 +148,7 @@ export const WGPU = {
     // which the game's dev harness stops (dev/harness.js); the game draws each frame itself, so a frame it draws is always a new one
     const nf = R.renderer._nodes && R.renderer._nodes.nodeFrame; if (nf && nf.frameId === this.lastFrameId) { nf.update(); R.renderer.info.frame = nf.frameId; } if (nf) this.lastFrameId = nf.frameId;
     Light.frame(R, this);
+    { const on = Air.any(R.scene); this.hazeClear = !on && !this.hazeOn; this.hazeOn = on; } // (the haze pass only while there is air: above)
     this.glow.strength.value = R.bloom.enabled && !(typeof FallDiag !== 'undefined' && FallDiag.off('bloom')) ? R.bloom.strength : 0; // (?off=bloom: js/falldiag.js)
     Effects.frame(R); Screen.frame(R, this); CrowdGPU.frame(R); // (a place's crowd, danced on the GPU: js/webgpu/crowd.js)
     // the bodies cast their own shadows, in the Sun's and the lamps' (2026-11-23, the user: "Shadow under Vee doesnt seem realtime, I always

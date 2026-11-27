@@ -53,7 +53,7 @@ Perf.report = function () {
   const n = this.recN, a = []; let t = 0;
   for (let k = 1; k <= n && t < 30000; k++) { const v = this.rec[(this.recI - k + this.rec.length) % this.rec.length]; a.push(v); t += v; }
   const sorted = a.slice().sort((x, y) => x - y), q = (f) => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * f))] : 0, avg = a.length ? t / a.length : 0;
-  const g = R.renderer.getContext(), dbg = g.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? g.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '?', pr = R.renderer.getPixelRatio();
+  const gpu = (typeof Gfx !== 'undefined' && Gfx.gpuName()) || '?', pr = R.renderer.getPixelRatio(); // (either backend: gfx.js gpuName)
   const dev = (new URLSearchParams(location.search).get('device') || `${typeof Touch !== 'undefined' && Touch.on ? 'phone' : 'desktop'}-${screen.width}x${screen.height}@${devicePixelRatio}`).replace(/[^\w.@-]+/g, '-');
   const alive = typeof Enemies !== 'undefined' ? Enemies.list.filter((e) => e.alive).length : 0, f1 = (v) => v.toFixed(1);
   return [`== perf report ${new Date().toISOString()}`, `build: ${buildId()}`, `device: ${dev}`, `gpu: ${gpu}`, `browser: ${navigator.userAgent}`,
