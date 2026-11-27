@@ -133,6 +133,7 @@ const CRAG = {
   ELBOW_MAX: 2.55, KNEE_MAX: 2.45,   // how far they fold (rad)
   NECK: 0.7, NECK_TWIST: 0.6,        // the head's swing off the spine on each of two axes (≈0.95 corner to corner), its twist
   HIP: 1.05, HIP_TWIST: 0.5,         // the thigh's off the hips' down-and-forward (≈1.45 corner to corner)
+  HIP_PITCH: 0.575,                  // that rest's lean forward (tan: 0.575 is 30° off straight down)
   SHOULDER: 1.65, SHOULDER_TWIST: 0.9,
 };
 const _pwq = new THREE.Quaternion(), _pwq2 = new THREE.Quaternion(), _pwv = new THREE.Vector3(), _pwv2 = new THREE.Vector3(), _pwX = new THREE.Vector3(1, 0, 0), _pwY = new THREE.Vector3(0, 1, 0);
@@ -155,9 +156,13 @@ class CoreRagdoll extends Ragdoll {
     this.group = (Phys.groups = ((Phys.groups || 0) % 31) + 1);
     // the trunk: a box from the hips to the neck, as wide as the shoulders
     const hip = pt(R_HIP), neck = pt(R_NECK), mid = hip.clone().add(neck).multiplyScalar(0.5), len = hip.distanceTo(neck);
-    const qT = new THREE.Quaternion().setFromRotationMatrix(_pwm.makeBasis(rt, up, fw));
+    // (its basis right-handed: fw = up × rt, so x × y = z needs x = -rt. With rt as x the matrix was a mirror (det -1), and the
+    // quaternion taken from a mirror is no rotation: the box lay turned off the chest whenever the body was tilted, 2026-11-27)
+    const qT = new THREE.Quaternion().setFromRotationMatrix(_pwm.makeBasis(rt.clone().negate(), up, fw)).normalize();
     const wide = Math.max(pt(R_SHR).distanceTo(pt(R_SHL)), pt(R_HPR).distanceTo(pt(R_HPL))) / 2;
-    const trunk = add(mid, qT, 'box', [Math.max(0.1 * s, wide * 0.8), len / 2, 0.1 * s], [R_HIP, R_NECK, R_SHR, R_SHL, R_HPR, R_HPL], { fast: Phys.ccd }); // (continuous collision for the trunk: a body thrown into a wall)
+    // (the trunk touches its own forearms and shins, group 0: they fold against the ribs instead of through them. The limbs keep the
+    // body's group, so they pass each other, and a limb and what it hangs from never touch: the joints leave their contacts off)
+    const trunk = add(mid, qT, 'box', [Math.max(0.1 * s, wide * 0.8), len / 2, 0.1 * s], [R_HIP, R_NECK, R_SHR, R_SHL, R_HPR, R_HPL], { fast: Phys.ccd, group: 0 }); // (continuous collision for the trunk: a body thrown into a wall)
     // a capsule from point a to point b
     const seg = (a, b, r, pts) => { const A = pt(a), B = pt(b), d = B.clone().sub(A), L = d.length() || 1e-3; d.divideScalar(L);
       return add(A.clone().add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(_pwY, d), 'capsule', [Math.max(0.02, L / 2 - r * 0.5), r], pts); };
@@ -180,7 +185,7 @@ class CoreRagdoll extends Ragdoll {
       n.normalize(); const fr = frameX(n).toArray();
       return P.joint(a.id, b.id, { kind: 'hinge', at: pt(at).toArray(), frame: fr, limits: [-bend - 0.03, max - bend] });
     };
-    const back = fw.clone().negate(), hipRest = up.clone().multiplyScalar(-0.87).addScaledVector(fw, 0.5).normalize();
+    const back = fw.clone().negate(), hipRest = up.clone().multiplyScalar(-1).addScaledVector(fw, CRAG.HIP_PITCH).normalize();
     const J = this.joints = [
       ball(trunk, head, R_NECK, up, pt(R_HEAD).sub(neck), CRAG.NECK, CRAG.NECK_TWIST),
       ball(trunk, uaR, R_SHR, rt, pt(R_ELR).sub(pt(R_SHR)), CRAG.SHOULDER, CRAG.SHOULDER_TWIST),
@@ -215,7 +220,7 @@ class CoreRagdoll extends Ragdoll {
     const v = [(p[0] - q[0]) * h, (p[1] - q[1]) * h, (p[2] - q[2]) * h], vn = [(p[3] - q[3]) * h, (p[4] - q[4]) * h, (p[5] - q[5]) * h];
     if (this.prev) {
       this.g[R_HIP] = World.groundAt(p[0], p[2], p[1] + 0.3);
-      if (!this.landed && this.v[1] < -4 && v[1] > this.v[1] * 0.4 && p[1] - this.g[R_HIP] < 0.45) { this.landed = true; this.onLand(-this.v[1]); }
+      if (!this.landed && this.v[1] < -4 && v[1] > this.v[1] * 0.4 && p[1] - this.g[R_HIP] < 0.45) { this.landed = true; this.onLand(-this.v[1]); if (!this.damped) { this.damped = true; for (const part of this.parts) P.damping(part.id, CRAG.DOWN_DAMP); } } // (on the ground: limp from the first touch, not tumbling on into a ball)
       // the chest into a wall at speed: its crack and crater there, or through it where the wall gives (then on at the speed it had)
       for (const [i, was, now] of [[R_HIP, this.v, v], [R_NECK, this.vNeck, vn]]) {
         const sp = Math.hypot(was[0], was[2]), sn = Math.hypot(now[0], now[2]);
@@ -229,7 +234,7 @@ class CoreRagdoll extends Ragdoll {
     }
     this.prev = true; this.v = v; this.vNeck = vn; q.set(p); this.fast = fast;
     // down: the trunk on the ground (hips or neck within a hand of it) and no longer thrown about
-    if (!this.down && this.t > 0.3 && Math.hypot(v[0], v[1], v[2]) < 3 && Math.min(p[1] - this.g[R_HIP], p[4] - World.groundAt(p[3], p[5], p[4] + 0.3)) < 0.3) { this.down = true; for (const part of this.parts) P.damping(part.id, CRAG.DOWN_DAMP); }
+    if (!this.down && this.t > 0.3 && Math.hypot(v[0], v[1], v[2]) < 3 && Math.min(p[1] - this.g[R_HIP], p[4] - World.groundAt(p[3], p[5], p[4] + 0.3)) < 0.3) { this.down = true; if (!this.damped) { this.damped = true; for (const part of this.parts) P.damping(part.id, CRAG.DOWN_DAMP); } }
     // asleep when every point has been near still a while (as ragdoll.js), or long enough has gone; its bodies leave the world
     if (fast < RAG.SLEEP_V) this.calm += dt; else this.calm = 0;
     if (fast < RAG.SLEEP_V2) this.calm2 = (this.calm2 || 0) + dt; else this.calm2 = 0;
