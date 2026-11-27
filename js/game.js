@@ -366,6 +366,7 @@ const Game = {
     // His steps are the same steps, only counted on the real clock, so he moves and aims at his own pace while everything else hangs
     if (Time.ownClock && !this.release && this.state !== 'paused' && Time.hitstop <= 1e-6 && !Time.held) { this.hacc = (this.hacc || 0) + dtReal; let n = 0; while (this.hacc >= STEP - 1e-9 && n++ < 8) { this.hacc -= STEP; Player.update(STEP); } if (this.hacc < 1e-9) this.hacc = 0; } else this.hacc = 0;
     Perf.steps = steps;
+    TownStructure.frame(steps * STEP); // (what is only seen of a place, its people and crowd: once a drawn frame, over the game time its steps covered)
     if (frozen) { FX.update(dtReal * (this.release.fxRate ?? 0.25)); World.update(dtReal * 0.2, World.storm); Enemies.updateCorpses(dtReal); }
     FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
     HUD.update(dtReal); Prompt.update(dtReal);

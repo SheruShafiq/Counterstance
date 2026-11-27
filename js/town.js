@@ -10,6 +10,7 @@ const TownStructure = {
   get active() { return World.layout && (World.layout.kind === 'campaign' || !!World.layout.planned); }, // (a planned place too, the Riggers' Yard: its pieces break, 2026-11-23, the user: "none of our envoirnment destruction work works with it anymore")
   clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; this.fxAt=-1; this.soundAt={}; this.fractured = []; },
   add(row, mat, shape, solid, opts = {}) {
+    if (this.visual) solid = false; // (a picture only: the skyline past the place's edge, TownArt.skyline)
     // Visual panel joints are not cracks a body's centre can fall through.
     const [x,y,z,w,h,d] = row, pad=solid?.025:0, b = { x0:x-w/2-pad,x1:x+w/2+pad,y0:y-h/2,y1:y+h/2,z0:z-d/2-pad,z1:z+d/2+pad };
     const n = { id:this.nodes.length, x,y,z,w,h,d, row, mat, shape, b, solid, alive:true, hp:opts.hp ?? (mat === 'glass' || mat === 'ice' ? 1 : mat === 'stone' ? 3 : 2), children:[], ...opts };
@@ -195,19 +196,24 @@ const TownStructure = {
     this.near(x,z,1,n=>{if(n.solid && n.mat==='glass' && Math.abs(n.w<n.d?P.vx:P.vz)>10 && n.b.y1>P.y+.3 && n.b.y0<P.y+1.5 && x>n.b.x0-.5 && x<n.b.x1+.5 && z>n.b.z0-.5 && z<n.b.z1+.5)ids.push(n.id);});
     if(ids.length){P.townImpactAt=Time.game+.12;this.apply(ids,3,x,P.y+1,z);}
   },
+  // the fixed step's (120 a second, Game.simulate via Breakables.update): what the fight reads, a ruptured vessel's blast
   tick(dt) {
-    if(!this.active){if(World.arenaNight){TownArt.light.value=Settings.get('townLight');TownLook.tick();this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}}return;} // (the arcade's night rooftop: the look's uniforms and its lanterns' light, no town to break)
-    TownArt.light.value=Settings.get('townLight');
-    TownArt.palette.pool.opacity=Settings.get('townGlow');TownLook.tick();if(typeof Heart!=='undefined')Heart.frame(dt);TownFolk.tick(dt);if(typeof Crowd!=='undefined')Crowd.tick(dt);for(const b of TownArt.blinkers)b.visible=Time.real%1.6<.22; // (a beacon's blink)
-   
-    this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}
-    if(Net.guest_) return;
+    if(!this.active || Net.guest_) return;
     for(let i=this.pending.length-1;i>=0;i--) { const p=this.pending[i]; p.t-=dt; if(p.t>0)continue; this.pending.splice(i,1);
       // A ruptured pressure vessel throws parryable fragments, using the existing replicated projectile system.
       this.hit(p.x,p.y,p.z,3.6,3);
       for(let j=0;j<8;j++) {const a=j*TAU/8;Threats.proj({x:p.x+Math.cos(a)*.8,y:p.y+.5,z:p.z+Math.sin(a)*.8,vx:Math.cos(a)*12,vy:3,vz:Math.sin(a)*12,grav:8,life:1.5,r:.18,kind:'shard',dmg:6,weight:'light',color:'#ffbf79'});}
       Sound.say('town_pressure',{pan:panOf(p.x,p.z)}); FX.burst(p.x,p.y,p.z,18,{speed:[3,9],colors:['#ffb36b','#fff1d2'],life:[.15,.4]});
     }
+  },
+  // once a drawn frame (Game.tick, after its steps; dt the game time they covered): what is only seen, the look, the lights, the place's
+  // people and crowd. In the fixed step they ran two or three times a frame, and the far tier (CastFar.take) counted a person once a step
+  // until the render emptied it (2026-11-27)
+  frame(dt) {
+    if(!this.active){if(World.arenaNight){TownArt.light.value=Settings.get('townLight');TownLook.tick();this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}}return;} // (the arcade's night rooftop: the look's uniforms and its lanterns' light, no town to break)
+    TownArt.light.value=Settings.get('townLight');
+    TownArt.palette.pool.opacity=Settings.get('townGlow');TownLook.tick();if(typeof Heart!=='undefined')Heart.frame(dt);TownFolk.tick(dt);if(typeof Crowd!=='undefined')Crowd.tick(dt);for(const b of TownArt.blinkers)b.visible=Time.real%1.6<.22; // (a beacon's blink)
+    this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}
   },
   onNet(m) {
     if(!this.active || m.place!==Campaign.place) return;
@@ -405,8 +411,9 @@ const TownArt = {
     for(let i=0;i<32;i++){const l=this.lights[i];if(l&&l.parent.alive){this.sources[i].set(l.x,l.y,l.z,l.r);this.sourceColors[i].set(l.color).multiplyScalar(Settings.get('townGlow'));}else{this.sources[i].set(0,-100,0,1);this.sourceColors[i].set(0);}}
   },
   skyline(w,d) {
-    // The view continues beyond the playable district: distant service blocks, cable bridges and the Pluto night.
-    const late=this.chapelLate();for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*(w/2+13+(i%3)*9),z=d/2-12-Math.floor(i/2)*d/10,h=12+(i*17%26);this.tower(x,z,10,13,h,'','dark',true,late?.55:0);this.deck(x,0,z,12,15,'stone');if(late&&i%3===0)this.box(x-side*5.2,h*.6,z+2,.18,.5,.18,'amber',false);} // (Day 4: the town round the square four days broken, a fire still going in some of it; the square itself not touched)
+    // The view continues beyond the playable district: distant service blocks, cable bridges and the Pluto night. A picture only, out past
+    // World.area where no one goes: none of it is collision (as solid it was 8,360 of the Campaign Yard's 10,350 boxes, 2026-11-27)
+    const late=this.chapelLate();TownStructure.visual=true;try{for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*(w/2+13+(i%3)*9),z=d/2-12-Math.floor(i/2)*d/10,h=12+(i*17%26);this.tower(x,z,10,13,h,'','dark',true,late?.55:0);this.deck(x,0,z,12,15,'stone');if(late&&i%3===0)this.box(x-side*5.2,h*.6,z+2,.18,.5,.18,'amber',false);}}finally{TownStructure.visual=false;} // (Day 4: the town round the square four days broken, a fire still going in some of it; the square itself not touched)
     const starGeo=new THREE.BufferGeometry(),a=[];for(let i=0;i<110;i++){const k=i*2.39996,r=200+i%7*20;a.push(Math.sin(k)*r,70+(i*31%160),Math.cos(k)*r);}starGeo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));const mat=Lit.track(new THREE.PointsMaterial({color:'#8fa2b2',size:.13,sizeAttenuation:true}),'color');this.mats.push(mat);World.G.add(new THREE.Points(starGeo,mat));
     for(const z of [d*.22,-d*.24])for(let i=0;i<12;i++){const x0=-w/2+i*w/12,x1=x0+w/12,y0=16+Math.pow(x0/(w/2),2)*3,y1=16+Math.pow(x1/(w/2),2)*3;this.beam([x0,y0,z],[x1,y1,z],.055,'copper');}
   },

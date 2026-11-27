@@ -52,10 +52,19 @@ const World = {
     this.index();
   },
   index() {
-    this.cells.clear();
-    for (const b of this.boxes) for (let c = Math.floor((b.z0 - 1) / 8); c <= Math.floor((b.z1 + 1) / 8); c++) { if (!this.cells.has(c)) this.cells.set(c, []); this.cells.get(c).push(b); }
+    this.cells.clear(); this.grid.clear(); this.big = []; this._ixA = this.boxes; this._ixN = this.boxes.length;
+    for (const b of this.boxes) {
+      for (let c = Math.floor((b.z0 - 1) / 8); c <= Math.floor((b.z1 + 1) / 8); c++) { if (!this.cells.has(c)) this.cells.set(c, []); this.cells.get(c).push(b); }
+      // the 2D grid (x × z, 8 m columns), for what crosses the place (the rays): a box in every column it touches; one over a thousand
+      // columns (a floor under everything) is kept aside and always tested instead
+      const i0 = Math.floor(b.x0 / 8), i1 = Math.floor(b.x1 / 8), j0 = Math.floor(b.z0 / 8), j1 = Math.floor(b.z1 / 8);
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) > 1024) { this.big.push(b); continue; }
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * 65536 + j; let l = this.grid.get(k); if (!l) this.grid.set(k, l = []); l.push(b); }
+    }
   },
   near(z) { return this.cells.get(Math.floor(z / 8)) || NO_BOXES; },
+  nearXZ(x, z) { return this.grid.get(Math.floor(x / 8) * 65536 + Math.floor(z / 8)) || NO_BOXES; }, // (the boxes in the 8 m column over x, z; World.big besides)
+  grid: new Map(), big: [], rayStamp: 0,
   // the wall a body is against, as one face: every box whose face lies in the contact's plane and covers its spot, stacked into one span
   // from the lowest within reach of the feet up through the gaps a hand can bridge. A wall broken into blocks (Destruct.split: ~1.25 m
   // each) is still a wall to run on (FB-720, 2026-10-13: "Or wall run, it's patchy work, it works on some surfaces and some in doesnt":
@@ -339,10 +348,24 @@ const World = {
       return t0 > 0.01 && ax >= 0 ? [t0, ax] : null;
     };
     let box = null;
-    for (const k of this.boxes) {
-      if (k.off) continue;
+    // the boxes along the way: the 8 m columns the ray crosses, in order (a 2D DDA over World.grid), each box tested once, stopping at
+    // the first column that starts past the nearest hit. It scanned every box, 122 µs a ray in the Campaign Yard's 10,350 (2026-11-27)
+    if (this.boxes !== this._ixA || this.boxes.length !== this._ixN) this.index(); // (a box pushed with no index() after it)
+    const stamp = ++this.rayStamp, test = (k) => {
+      if (k._ray === stamp || k.off) return; k._ray = stamp;
       const h = slab([k.x0, k.y0, k.z0], [k.x1, k.y1, k.z1]);
       if (h && h[0] < best) { best = h[0]; n = [0, 0, 0]; n[h[1]] = -Math.sign(D[h[1]]); box = k; }
+    };
+    for (const k of this.big) test(k);
+    { const C = 8; let i = Math.floor(ox / C), j = Math.floor(oz / C);
+      const si = dx > 0 ? 1 : dx < 0 ? -1 : 0, sj = dz > 0 ? 1 : dz < 0 ? -1 : 0;
+      const ti = si ? C / Math.abs(dx) : Infinity, tj = sj ? C / Math.abs(dz) : Infinity;
+      let ni = si > 0 ? ((i + 1) * C - ox) / dx : si < 0 ? (i * C - ox) / dx : Infinity, nj = sj > 0 ? ((j + 1) * C - oz) / dz : sj < 0 ? (j * C - oz) / dz : Infinity;
+      for (let guard = 0; guard < 4096; guard++) {
+        const l = this.grid.get(i * 65536 + j); if (l) for (const k of l) test(k);
+        const tNext = Math.min(ni, nj); if (tNext >= best) break; // (the next column starts past the nearest hit, or past maxD)
+        if (ni < nj) { i += si; ni += ti; } else { j += sj; nj += tj; }
+      }
     }
     for (const R of this.ramps) { // the sloped top as a plane, inside the footprint
       const g = this.slopeAt((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2, this.rampY(R, (R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2));
