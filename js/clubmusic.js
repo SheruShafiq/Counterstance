@@ -18,7 +18,7 @@
 // ClubMusic.songAt(t) is the song's own position for Club.songAt (the dancers' beat): the beat, its count and bar at scene time t, the
 // scene's phase and the part sounding; null when it isn't playing (Club keeps its placeholder clock then).
 // Beat 00:17 under ?slice=club (Track 4, 2026-11-28; dev/music/club-0017.py, every sound made there, no samples): the slice is the club
-// fight alone, so this plays fight-0017.flac from the slice's first frame of play: 8 bars of tense pulse once, the drop's hit
+// fight alone, so this plays fight-0017.flac from the slice's first frame of play: 6 bars of dread once, the drop's hit
 // (fight-0017-drop.flac) on the groove's first downbeat, then the 16-bar groove looped (loopStart/loopEnd on the one source, seamless:
 // the file's loop region carries its own tails). FightMusic stands down under the slice (js/fightmusic.js). Parries and Counters dip it
 // through the mix's own duck (Sound's duckMix on the music's bed); paused, it sits at 0.3. ?clubmusic=1 plays it under a webdriver too
@@ -34,8 +34,9 @@ const ClubMusic = (() => {
   const BPM = 124, BEAT = 60 / BPM, BAR = 4 * BEAT, LOOP = 16 * BAR, LAT = 0.002; // every render starts 2 ms late (the limiter's look-ahead)
   // (dance-rise: one bar of roll and riser whose hit is the next bar's one)
   const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search), FORCE = typeof location !== 'undefined' && /[?&]clubmusic=1\b/.test(location.search);
-  // Beat 00:17's groove (dev/music/club-0017.py writes fight-0017.json with these): the intro's 8 bars, then the loop's 16
-  const F_IN = 8 * BAR, F_LOOP = 16 * BAR, FIGHT = 0.5; // (the file at -14.3 LUFS, x0.5: a dB over the old dance's room level, -12 LUFS x ROOM)
+  // Beat 00:17's groove (dev/music/club-0017.py writes fight-0017.json with these): the intro's 6 bars (the drop at 0:11.6), then the
+  // loop's 16; the drop's one-shot at DROP (club-0017.py's DROP_GAIN)
+  const F_IN = 6 * BAR, F_LOOP = 16 * BAR, FIGHT = 0.5, DROP = 0.75; // (the file at -14.1 LUFS, x0.5: a dB over the old dance's room level, -12 LUFS x ROOM)
   // the room's level (HQ, 2026-11-08: the club before 00:17 at -16 LUFS, not -10: "a packed nightclub ... the room should feel louder than a
   // fight without pinning the limiter"; at -10 a parry's ring was pressed to the limiter, 8 dB over the song), on the room's gain from the
   // doors on; the street's own curve (street()) is untouched. The music lane's trim, on loan from coop-a's file (HQ)
@@ -80,7 +81,7 @@ const ClubMusic = (() => {
     if (playing || !ctx() || !Sound.musicIn()) return;
     load().then(() => { if (playing || !live() || !buf['fight-0017']) return; chain(); mode = 'club'; stG.gain.value = FIGHT; stLp.frequency.value = 20000; bus.gain.value = 0;
       const t = clock() + 0.05; playing = true; scene = null; cut = dark = false; t0 = t; part = 'fight'; start('fight', t); bus.gain.setTargetAtTime(1, t, 0.02);
-      if (buf['fight-0017-drop']) { const q = ctx().createBufferSource(), v = ctx().createGain(); q.buffer = buf['fight-0017-drop']; v.gain.value = 0.55; q.connect(v); v.connect(bus); q.start(t + F_IN, LAT); }
+      if (buf['fight-0017-drop']) { const q = ctx().createBufferSource(), v = ctx().createGain(); q.buffer = buf['fight-0017-drop']; v.gain.value = DROP; q.connect(v); v.connect(bus); q.start(t + F_IN, LAT); }
       dropAt = t + F_IN; });
   }
   function tickSlice() {

@@ -3,16 +3,21 @@
 # mix leaned on (dev/music/club-mix.mjs's `kit` track) is unlicensed and is gone from everything the game ships (CLAUDE.md, Hard Limits).
 # 124 BPM in E, the club's grid, so the room's dancers keep their beat and devil 1's hook still sits on it (the story: "the same chorus").
 #
-#   fight   Beat 00:17 under ?slice=club (js/clubmusic.js): 8 bars of tense dark pulse (a plucked tension ostinato on devil 1's first
-#           cell, a tritone drone, a heartbeat sub, the filtered kick and the growl climbing, a snare roll and a riser, one beat of nothing),
-#           then the drop, then a 16-bar syncopated groove that loops: four-on-the-floor plus syncopated kicks, industrial metal percussion,
-#           a distorted growl bass on an E Phrygian riff over a pure sub pumping round the kick, brass stabs pushing against the beat, and
-#           devil 1's hook on the brass in the second half. One file: the intro plays once, the groove loops (loopStart/loopEnd, written to
-#           fight-0017.json); the drop's hit is its own one-shot laid on the groove's first downbeat.
+#   fight   Beat 00:17 under ?slice=club (js/clubmusic.js): 6 bars of dread (a low-passed reese growl pulsing on E against F, a
+#           tritone drone, a heartbeat sub, low industrial brass swelling in minor seconds and tritones, the filtered kick and the growl
+#           climbing, a snare roll and a riser, one beat of nothing), then the drop at 0:11.6 (a sub falling out of the floor, the brass's
+#           E-F-Bb cluster), then a 16-bar syncopated groove that loops: four-on-the-floor plus syncopated kicks and 808 sub booms swaggering
+#           off the beat, industrial metal percussion, a distorted growl bass on an E Phrygian riff over a pure sub pumping round the kick,
+#           dark low-passed brass stabs on tritone and minor-second clusters, and devil 1's hook an octave down on a growling reese in the
+#           second half. One file: the intro plays once, the groove loops (loopStart/loopEnd, written to fight-0017.json); the drop's hit is
+#           its own one-shot laid on the groove's first downbeat.
+#           (2026-11-28 ear review: the first pass read bright, upbeat trance-arcade; the plucked arpeggio, the minor/major triad stabs and
+#           the bright brass lead are gone for the Year 7755 blackout: darker, lower, heavier in the sub. 100% original.)
 #   dance   the club's dance before 00:17 (the non-slice club): the same engine without the menace, open hats and claps, a 32-bar loop.
 #
-#   python dev/music/club-0017.py             music/club/fight-0017.flac, fight-0017-drop.flac, fight-0017.json, dance.flac
-#   python dev/music/club-0017.py --audition  and dev/look-2026-11-28/track4/club_0017_music.mp3 (intro, drop, groove, 58 s)
+#   python dev/music/club-0017.py             music/club/fight-0017.flac, fight-0017-drop.flac, fight-0017.json
+#   python dev/music/club-0017.py --dance     and dance.flac (its own pass, untouched by the fight's darkening)
+#   python dev/music/club-0017.py --audition  and dev/look-2026-11-28/track4/club_0017_music.mp3 (intro, drop, groove, 58 s, -16 LUFS)
 import json, os, subprocess, sys
 import numpy as np
 from scipy import signal
@@ -149,11 +154,37 @@ def riser(dur, v=1.0):
     tone = sum(np.sin(2 * np.pi * np.cumsum(mtof(40 + 12 * o) * 2 ** (2 * t / dur)) / SR) for o in range(3)) * 0.15
     e = (t / dur) ** 2.2; return np.stack([y * e, np.roll(y, 300) * e]) * 0.5 * v + tone * e * v * 0.5
 def impact(v=1.0):
-    # the drop: a sub falling out of the floor, a body of noise, a low braam (the bass and brass in fifths, falling)
-    t = tt(4.0); f = 32 + 70 * np.exp(-t * 3); boom = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 1.1)
-    body = lp(noise(len(t)), 700) * np.exp(-t * 4) * 0.6; crack = hp(noise(len(t)), 3000) * np.exp(-t * 25) * 0.5
-    br = brass([E1 + 12, E1 + 19, E1 + 24], 1.6, 1.1, 0.8, fall=1.0)
-    x = np.stack([boom + body + crack, boom + body + crack]) * 0.9; x[:, :br.shape[1]] += br * 1.1; return sat(x, 1.4) * v
+    # the drop: a sub falling out of the floor and a second one under it, a body of noise, a low braam (the brass's E-F-Bb cluster: the
+    # minor second and the tritone, low-passed and driven, falling)
+    t = tt(4.0); f = 27 + 85 * np.exp(-t * 2.6); boom = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 0.7) * 1.6
+    boom = sat(boom, 1.6) + np.sin(2 * np.pi * mtof(E1) * t) * np.minimum(1, t / 0.05) * np.exp(-t * 1.1) * 0.7  # (the floor's E under it)
+    body = lp(noise(len(t)), 500) * np.exp(-t * 4) * 0.7; crack = hp(noise(len(t)), 3000) * np.exp(-t * 25) * 0.3
+    br = ibrass([E1 + 12, E1 + 13, E1 + 18], 1.6, 1.25, 700, fall=1.0)
+    x = np.stack([boom + body + crack, boom + body + crack]) * 0.9; x[:, :br.shape[1]] += br * 0.8; return sat(x, 1.4) * v
+# ── the blackout's instruments (2026-11-28: the darkening; the dance keeps the ones above) ────────────────────────────────────────────
+def reese(m, dur, v=1.0, cut=600, res=0.45, drive=2.5, wob=0.6):
+    # the reese: detuned saw pairs phasing against each other (a different pair in each ear) and a sub-octave saw, through a resonant
+    # low-pass whose cutoff breathes slowly (the filter moves, never the pitch), driven: a dark industrial growl
+    t = tt(dur + 0.1); f = mtof(m); sub_ = 0.45 * saw(f * 0.5 * 1.001, t, 0.2)
+    L = saw(f * 0.991, t) + saw(f * 1.006, t, 0.41) + sub_; R = saw(f * 1.009, t, 0.13) + saw(f * 0.994, t, 0.77) + sub_
+    fc = cut * (1 + 0.35 * np.sin(2 * np.pi * wob * t + rng.random() * 6)) * np.minimum(1, 0.6 + t / 0.08)
+    e = np.minimum(1, t / 0.015) * np.where(t < dur, 1, np.exp(-(t - dur) * 50))
+    y = np.stack([svf_sweep(L, fc, None, res), svf_sweep(R, fc, None, res)]) * e; return sat(y * 0.45, drive) * v
+def ibrass(notes, dur, v=1.0, cut=900, fall=0.0, swell=0.0):
+    # industrial brass: the brass stack with its breath shut down, low-passed again and driven hard (a blown-out horn in a steel room);
+    # swell > 0: it rises from nothing over that many seconds
+    x = brass(notes, dur, 1.0, 0.15, fall); x = np.stack([lp(x[0], cut), lp(x[1], cut)]); x = sat(x * 2.6, 2.4)
+    if swell > 0: x = x * np.minimum(1, (np.arange(x.shape[1]) / SR) / swell) ** 1.6
+    return x * v
+def boom808(m, v=1.0, dur=0.55):
+    # the swagger's sub: an 808-style boom, a quick pitch drop into the note, a long body, a touch of drive so it reads on small speakers
+    t = tt(dur + 0.05); fr = mtof(m) * (1 + 1.2 * np.exp(-t * 38)); x = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.minimum(1, t / 0.002)
+    e = np.exp(-t * 2.8) * np.where(t < dur, 1, np.exp(-(t - dur) * 60)); return sat(x * e * 1.5, 1.8) * v
+def kick_heavy(v=1.0):
+    # the groove's kick, deeper and longer than the dance's: the floor's chest-hit
+    t = tt(0.6); f = 43 + 130 * np.exp(-t * 30) + 50 * np.exp(-t * 170)
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 6.5) + np.sin(2 * np.pi * np.cumsum(105 + 90 * np.exp(-t * 60)) / SR) * np.exp(-t * 30) * 0.6
+    return sat(1.7 * body + hp(noise(len(t)), 2500) * np.exp(-t * 260) * 0.3, 2.4) * v
 def crash(v=1.0):
     t = tt(2.5); x = hp(noise(len(t)), 4200) * np.exp(-t * 1.7) + hp(noise(len(t)), 9000) * np.exp(-t * 6) * 0.5
     return np.stack([x, np.roll(x, 211)]) * 0.35 * v
@@ -174,33 +205,45 @@ RIFF = [[(0, 0, 2), (3, 0, 1), (6, 0, 2), (8, 12, 1), (10, 0, 1), (11, 1, 2), (1
 # the brass's chords a bar at a time (E minor, E minor, C, B: the club's progression with its leading tone), and their pushing rhythm
 CHORDS = [[52, 55, 59, 64], [52, 55, 59, 64], [48, 52, 55, 60], [47, 51, 54, 59]]
 STAB = [(2, 1.5), (7, 1), (10, 2.5)]
-PLUCK = [64, 65, 64, 70, 64, 65, 64, 59, 64, 65, 64, 70, 69, 65, 64, 59]  # devil 1's first cell as a sixteenth ostinato
+PLUCK = [64, 65, 64, 70, 64, 65, 64, 59, 64, 65, 64, 70, 69, 65, 64, 59]  # devil 1's first cell as a sixteenth ostinato (the dance's)
+INTRO = 6  # the fight's intro in bars: the drop at 0:11.6 (js/clubmusic.js F_IN)
+DROP_GAIN = 0.75  # the drop's one-shot over the groove (js/clubmusic.js plays it at the same gain; 0.55 before the darkening)
+# the fight's mix over render()'s: the 808's bus, the hats down a touch (darker), the reese lead and the low brass up to sit
+FIGHT_MIX = {'808': 0.8, 'hats': 1.05, 'brass': 1.5, 'lead': 0.95, 'sub': 0.36, 'kick': 0.85}
 
-def fight(M, t0, bars_intro=8, groove_passes=2):
+# the blackout's harmony (2026-11-28): no triads. The stabs a bar at a time on clusters low in the brass: E-Bb-E (the tritone), E-F-B (the
+# minor second), C-F#-C (the tritone over C), Eb-A-Bb (tritone and minor second, the leading tone pulling back to E)
+DARK = [[40, 46, 52], [40, 41, 47], [36, 42, 48], [39, 45, 46]]
+REESE = [0, 0, 0, 1, 0, 0, 6, 0]  # the intro's reese, eighths over E: the F leaning on it, the Bb answering
+
+def fight(M, t0, bars_intro=6, groove_passes=2):
     """the intro at t0, then the groove `groove_passes` times (the second pass is the loop the game plays)"""
+    R0 = bars_intro - 2  # the roll's first bar
+    M.add('pad', t0, drone(BAR * bars_intro + 0.2, [E1 + 12, E1 + 18, E1 + 25], 1.2, 320))  # E, Bb, F: the tritone and the minor ninth
     for b in range(bars_intro):
         A = t0 + b * BAR; k = b / bars_intro; last = b == bars_intro - 1
-        if b % 4 == 0: M.add('pad', A, drone(BAR * 4 + 0.2, [E1 + 12, E1 + 18, E1 + 24], 1.0, 300 + 500 * k))
-        for s in range(16):
-            if last and s >= 12: break
-            M.add('pluck', A + s * STEP, pluck_c(PLUCK[s] - (12 if b < 2 else 0), 0.25 + 0.6 * k), pan=0.35 * np.sin(s * 1.7), g=0.5 + 0.5 * k)
-        M.add('kick', A, sub_thump(0.7 + 0.3 * k)); M.add('kick', A + 10 * STEP, sub_thump(0.45 + 0.3 * k))  # the heartbeat
+        for e in range(8):  # the reese's pulse, the filter opening across the intro
+            if last and e >= 6: break
+            M.add('lead', A + e * 2 * STEP, reese(E1 + 12 + REESE[e], STEP * 1.7, 0.55 + 0.45 * k, 220 + 650 * k ** 1.5, 0.5, 2.2, 0.4), g=0.9)
+        M.add('kick', A, sub_thump(0.8 + 0.3 * k)); M.add('kick', A + 10 * STEP, sub_thump(0.55 + 0.3 * k))  # the heartbeat
         if b >= 2:
             for s in range(0, 16, 2):
-                if not (last and s >= 12): M.add('hats', A + s * STEP, hat(0.35 + 0.3 * k), pan=0.3)
-        if b >= 4 and not last:
-            for x in range(4): M.add('kick', A + x * BEAT, lp(kick(0.55 + 0.4 * k), 400 + 2500 * (k - 0.5) ** 2 * 4))
-        if b >= 4:
+                if not (last and s >= 12): M.add('hats', A + s * STEP, hat(0.28 + 0.25 * k), pan=0.3)
+        if b >= 2 and not last:
+            for x in range(4): M.add('kick', A + x * BEAT, lp(kick_heavy(0.55 + 0.4 * k), 300 + 2600 * k ** 2))
+        if b >= 3:
             for s in range(0, 16, 2):
                 if last and s >= 12: break
-                M.add('bass', A + s * STEP, growl(E1 + 12, STEP * 1.6, 0.5 + 0.5 * k, 0.2 + 0.8 * (k - 0.4)))
-        if b >= 6:  # the snare roll, quarters to sixteenths to thirty-seconds
-            stp = 1 if b == 6 else 0.5
-            x = 0.0
+                M.add('bass', A + s * STEP, growl(E1 + 12, STEP * 1.6, 0.5 + 0.5 * k, 0.15 + 0.6 * k))
+        if b >= R0:  # the snare roll, eighths to sixteenths to thirty-seconds
+            r = b - R0; x = 0.0
             while x < (3 if last else 4):
-                M.add('drums', A + x * BEAT, snare(0.25 + 0.6 * ((b - 6) * 4 + x) / 8), pan=0.1); x += stp / (2 if b == 7 and x >= 2 else 1) * 0.5
-        if b == 3: M.add('fx', A + 3 * BEAT, metal(0.5, 410), pan=-0.4)
-    M.add('fx', t0 + (bars_intro - 2) * BAR, riser(2 * BAR - BEAT, 0.9))
+                M.add('drums', A + x * BEAT, snare(0.25 + 0.6 * (r * 4 + x) / 8), pan=0.1); x += (0.5 if r == 0 else 0.25) / (2 if last and x >= 2 else 1)
+        if b == 1: M.add('fx', A + 3 * BEAT, metal(0.5, 410), pan=-0.4)
+    # the low industrial brass swelling in: the minor second (E-F), then the tritone cluster (E-Bb-F) into the roll
+    M.add('brass', t0 + 1 * BAR, ibrass([E1 + 12, E1 + 13], 2 * BAR, 0.9, 520, swell=2 * BAR * 0.9))
+    M.add('brass', t0 + 3 * BAR, ibrass([E1 + 12, E1 + 18, E1 + 25], 2 * BAR - BEAT * 1.1, 1.0, 800, swell=1.6 * BAR))
+    M.add('fx', t0 + R0 * BAR, riser(2 * BAR - BEAT, 0.9))
     G = t0 + bars_intro * BAR
     for p in range(groove_passes): groove(M, G + p * 16 * BAR)
     return G
@@ -209,35 +252,38 @@ def groove(M, G):
     for b in range(16):
         A = G + b * BAR; half2 = b >= 8; last = b == 15
         # kicks: four on the floor, a syncopated push on the "a" of three and the last sixteenth of odd bars
-        for x in range(4): M.add('kick', A + x * BEAT, kick(1.0))
+        for x in range(4): M.add('kick', A + x * BEAT, kick_heavy(1.0))
         M.add('kick', A + 11 * STEP, kick(0.55, True))
         if b % 2: M.add('kick', A + 15 * STEP, kick(0.5, True))
         # snare and clap on two and four
         for s in (4, 12): M.add('drums', A + s * STEP, snare(0.85)); M.add('drums', A + s * STEP, clap(0.6), pan=0.05)
         # hats: sixteenths, accent on the offbeat, open on the "and"
         for s in range(16):
-            if s % 4 == 2: M.add('hats', A + s * STEP, hat(0.6, True), pan=-0.25)
-            else: M.add('hats', A + s * STEP, hat(0.42 if s % 2 else 0.25), pan=0.3)
+            if s % 4 == 2: M.add('hats', A + s * STEP, hat(0.5, True), pan=-0.25)
+            else: M.add('hats', A + s * STEP, hat(0.36 if s % 2 else 0.22), pan=0.3)
         # industrial metal percussion, syncopated, left and right
         for s, f, pn in [(3, 620, -0.5), (6, 880, 0.5), (11, 520, -0.4), (14, 740, 0.45)]:
             M.add('perc', A + s * STEP, metal(0.45 if s != 14 else 0.32, f), pan=pn)
-        # the bass: the growl on the riff, the sub on its long notes (the sidechain does the pumping)
+        # the bass: the growl on the riff; the 808 booms on its long notes (0, 6, 11, 14 / 0, 6, 13: the swagger off the beat), lightly
+        # ducked; the pure sub under them (the sidechain pumping)
         for s, o, ln in RIFF[b % 2]:
-            M.add('bass', A + s * STEP, growl(E1 + 12 + o, ln * STEP * 0.92, 0.95, 0.85 + (0.25 if half2 else 0)))
-            if ln >= 2: M.add('sub', A + s * STEP, sub(E1 + (o % 12), ln * STEP * 0.95, 1.0))
-        # the brass stabs
-        ch = CHORDS[b % 4]
-        for s, ln in STAB: M.add('brass', A + s * STEP, brass(ch, ln * STEP, 0.8 if half2 else 0.65, 0.9 if half2 else 0.6))
+            M.add('bass', A + s * STEP, growl(E1 + 12 + o, ln * STEP * 0.92, 0.95, 0.75 + (0.2 if half2 else 0)))
+            if ln >= 2: M.add('sub', A + s * STEP, sub(E1 + (o % 12), ln * STEP * 0.95, 1.0)); M.add('808', A + s * STEP, boom808(E1 + (o % 12), 1.0, ln * STEP * 1.6))
+        # the dark brass stabs
+        ch = DARK[b % 4]
+        for s, ln in STAB: M.add('brass', A + s * STEP, ibrass(ch, ln * STEP, 0.85 if half2 else 0.7, 1100 if half2 else 800))
         if b % 8 == 0: M.add('fx', A, crash(1.0 if b == 0 else 0.7))
         if b % 4 == 3 and not last: M.add('perc', A + 14 * STEP, tom(0.6, 110), pan=0.3); M.add('perc', A + 15 * STEP, tom(0.6, 82), pan=-0.3)
         if last:
             for s, f in [(8, 130), (10, 110), (12, 95), (13, 82), (14, 70), (15, 62)]: M.add('perc', A + s * STEP, tom(0.75, f), pan=0.4 * np.sin(s))
-    # devil 1's hook on the brass, the second half's two four-bar lines, an octave down then home
-    for r, o in [(8, -12), (12, 0)]:
-        for bt, m, d in hook_notes(o): M.add('lead', G + r * BAR + bt * BEAT, brass([m, m - 12], d * BEAT * 0.9, 0.75, 1.0), pan=0.0)
-    # in the first half, the ostinato carries on, low and dark under the groove
-    for b in range(8):
-        for s in range(16): M.add('pluck', G + b * BAR + s * STEP, pluck_c(PLUCK[s], 0.45), pan=0.4 * np.sin(s * 1.7), g=0.32)
+    # devil 1's hook (its own minor seconds and tritones) an octave down on the reese, the second half's two four-bar lines: the first
+    # low-passed shut, the second opening, shadowed a tritone below
+    for r, cut, shadow in [(8, 650, 0.0), (12, 1100, 0.5)]:
+        for bt, m, d in hook_notes(-12):
+            M.add('lead', G + r * BAR + bt * BEAT, reese(m, d * BEAT * 0.92, 1.0, cut, 0.5, 2.6, 0.9))
+            if shadow: M.add('lead', G + r * BAR + bt * BEAT, reese(m - 6, d * BEAT * 0.92, shadow, cut * 0.8, 0.4, 2.2, 0.7))
+    # in the first half, the tritone drone low and dark under the groove
+    M.add('pad', G, drone(BAR * 8, [E1 + 12, E1 + 18], 1.0, 380))
 
 def dance(M, G, bars=32):
     for b in range(bars):
@@ -265,10 +311,11 @@ def kick_env(M):
     for i in range(0, len(env), 64):  # coarse release follower
         v = max(env[i], v * rel ** 64); y[i:i + 64] = v
     return np.clip(y, 0, 1)
-def render(M, master_db=0.0):
+def render(M, master_db=0.0, over=None):
     sc = kick_env(M); duck = lambda db: 1 - (1 - 10 ** (-db / 20)) * sc
     G = {'kick': 0.8, 'sub': 0.26, 'bass': 0.45, 'drums': 0.85, 'hats': 1.3, 'perc': 0.75, 'brass': 1.6, 'lead': 1.35, 'pluck': 0.75, 'pad': 1.0, 'fx': 0.6}
-    D = {'sub': 14, 'bass': 7, 'brass': 4, 'lead': 3, 'pluck': 3, 'pad': 5}
+    D = {'sub': 14, 'bass': 7, 'brass': 4, 'lead': 3, 'pluck': 3, 'pad': 5, '808': 4}
+    if over: G.update(over)  # (the fight's blackout mix: FIGHT_MIX)
     mix = np.zeros((2, M.n)); send = np.zeros((2, M.n)); hall = np.zeros((2, M.n))
     for k, g in G.items():
         x = M.get(k) * g
@@ -315,23 +362,25 @@ def write(path, x):
 
 if __name__ == '__main__':
     audition = '--audition' in sys.argv
-    I, PASS = 8 * BAR, 16 * BAR
+    I, PASS = INTRO * BAR, 16 * BAR
     # the fight: intro + two passes of the groove; the file is the intro and the second pass (whose start carries the first pass's tails,
     # as a loop's start does), so the game loops [I, I + PASS) seamlessly
-    M = Mix(I + 2 * PASS); G = fight(M, 0.0); x = master(render(M), -14.0)
+    M = Mix(I + 2 * PASS); G = fight(M, 0.0, INTRO); x = master(render(M, 0.0, FIGHT_MIX), -14.0)
     a, s2 = int(I * SR), int((I + PASS) * SR); L = int(PASS * SR)
     game = np.concatenate([x[:, :a], x[:, s2:s2 + L]], axis=1)
     write(os.path.join(GAME, 'fight-0017.flac'), game)
-    D = Mix(4.5); D.add('fx', 0, impact(1.0)); hit = render(D); hit = limit(hit / np.abs(hit).max() * 1.2, -1.5)
+    D = Mix(4.5); D.add('fx', 0, impact(1.0)); hit = render(D, 0.0, FIGHT_MIX); hit = limit(hit / np.abs(hit).max() * 1.2, -1.5)
     write(os.path.join(GAME, 'fight-0017-drop.flac'), hit[:, :int(4.2 * SR)])
-    with open(os.path.join(GAME, 'fight-0017.json'), 'w') as f: json.dump({'bpm': BPM, 'loopStart': I, 'loopEnd': I + PASS, 'drop': I, 'lufs': -14}, f, indent=1)
+    with open(os.path.join(GAME, 'fight-0017.json'), 'w') as f: json.dump({'bpm': BPM, 'loopStart': I, 'loopEnd': I + PASS, 'drop': I, 'intro_bars': INTRO, 'lufs': -14}, f, indent=1)
     print('fight-0017: %.2f s (intro %.2f, loop %.2f), %.1f LUFS, peak %.2f dBFS' % (game.shape[1] / SR, I, PASS, lufs_of(game), 20 * np.log10(np.abs(game).max())))
     # the dance: 32 bars, looped the same way (rendered twice, the second pass kept)
-    N = Mix(64 * BAR); dance(N, 0.0); dance(N, 32 * BAR); y = master(render(N), -12.0); dn = y[:, int(32 * BAR * SR):int(64 * BAR * SR)]
-    write(os.path.join(GAME, 'dance.flac'), dn); print('dance: %.2f s, %.1f LUFS' % (dn.shape[1] / SR, lufs_of(dn)))
+    if '--dance' in sys.argv:
+        N = Mix(64 * BAR); dance(N, 0.0); dance(N, 32 * BAR); y = master(render(N), -12.0); dn = y[:, int(32 * BAR * SR):int(64 * BAR * SR)]
+        write(os.path.join(GAME, 'dance.flac'), dn); print('dance: %.2f s, %.1f LUFS' % (dn.shape[1] / SR, lufs_of(dn)))
     if audition:
         # what the slice plays: the intro, the drop's hit on the groove's one, the groove and back round its loop, to 58 s, faded out
         T = int(58 * SR); au = np.concatenate([game, game[:, a:]], axis=1)[:, :T].copy()
-        au[:, a:a + hit.shape[1]] += hit[:, :min(hit.shape[1], T - a)] * 0.55
-        au[:, -int(2 * SR):] *= np.linspace(1, 0, int(2 * SR)); au = limit(au, -2.2)  # (an MP3 overshoots its source by up to a dB: the audition keeps -1 dBFS after encoding)
+        au[:, a:a + hit.shape[1]] += hit[:, :min(hit.shape[1], T - a)] * DROP_GAIN
+        au[:, -int(2 * SR):] *= np.linspace(1, 0, int(2 * SR))
+        for _ in range(3): au = limit(au * 10 ** ((-15.7 - lufs_of(au)) / 20), -2.2)  # (the club room's -16 LUFS, measured on the MP3: its fade reads 0.3 LU under; an MP3 overshoots its source by up to a dB: -2.2 keeps it under -1 dBTP)
         write(os.path.join(LOOK, 'club_0017_music.mp3'), au); print('audition: %.1f LUFS' % lufs_of(au))
