@@ -7,8 +7,12 @@
 // The sums are in the old picture's units, where 1 is white on screen, and are scaled at the end by the camera's white
 // (Light.whiteNode), as every unlit thing of the old game is (boot.js).
 import * as T from 'three/webgpu';
-import { Fn, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize } from 'three/tsl';
+import { Fn, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize, positionGeometry, positionLocal, normalWorld, time } from 'three/tsl';
 import { Light } from './light.js';
+
+// the club slice's figure law (?slice=club, 2026-11-28; dev/targets/club_fight_close.jpg): every enemy a Taken shade, smooth slate-charcoal
+// with a crisp white rim and the overload's electric blue crackling through it; the heroes' rim crisper and whiter
+const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
 const COPY = ['side', 'transparent', 'depthWrite', 'depthTest', 'blending', 'fog', 'alphaTest'];
@@ -24,6 +28,7 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
   constructor(params = {}, kind = 'ink') {
     super();
     this.uniforms = params.uniforms || {}; this.kind = kind; this.isFigure = true;
+    if (SLICE && !this.uniforms.uTaken) this.uniforms.uTaken = { value: kind === 'ink' ? 1 : 0 }; // (the slice: 1 on a Taken body, js/webgpu/fx.js marks the enemies')
     for (const k of COPY) if (params[k] !== undefined) this[k] = params[k];
     // its look (js/dress.js sets these before the first draw): sheet, the narrow white contour; stars, the sheet's sparse stars on a suit;
     // rootK, the hair cap's roots fading to the scalp (uScalp) with that much more sheen. The ribbon and look B's sewn head are known by
@@ -54,7 +59,22 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
     const base = r('uBase', 'color', vec3(0.004)), rim = r('uRim', 'color', vec3(1)), hit = f('uHit', 0);
     const top = float(1).sub(smoothstep(0.55, 0.95, n.y).mul(0.6));
     let col, band;
-    if (ink) { // js/render.js InkShader: the enemies
+    if (SLICE && (ink || cast)) { // the slice's Taken (every enemy, and the cast's bodies: in the slice's fight they are the Taken): a slate-charcoal shade, a razor white rim, lit from above a little, blue under the skin
+      // (the rim as the sheet draws its contour: about a pixel and a half wide at any distance, whatever the body's normals are like; the
+      // cast's own normals are soft, and an edge band from them lit whole bodies grey) and a faint broad sheen inside it
+      const qn = max(nv, 0).mul(max(nv, 0)), contour = float(1).sub(smoothstep(0.75, 2, qn.div(max(fwidth(qn), 1e-5))));
+      band = contour.mul(top.mul(0.4).add(0.6)); const sheen = smoothstep(0.55, 0.95, edge).mul(0.07);
+      const slate = vec3(0.02, 0.022, 0.026).mul(n.y.mul(0.3).add(0.85));
+      col = slate.add(vec3(0.92, 0.95, 1).mul(band.mul(1.2).add(sheen)).mul(moon.mul(0.5).add(0.6))).add(vec3(1, 0.5, 0.18).mul(band).mul(fire).mul(0.35)).mul(lit);
+      col = col.add(flashC.mul(flashI.mul(fdot.mul(0.8).add(0.2).clamp(0, 1)).div(fd.mul(fd).mul(0.6).add(1)).min(1.5)).mul(band.mul(1.4))); // (a clash's flash in the rim only: the body stays a shade)
+      // the overload (a Taken body only): jagged veins in the body's own frame (they ride the limb), in patches, crackling (a vein's
+      // light runs and drops out). Jagged: the line's phase jumps from one small cell to the next, as lightning's path does
+      const q = positionGeometry.mul(7), h3 = (c) => fract(sin(dot(c, vec3(127.1, 311.7, 74.7))).mul(43758.5453)), jag = h3(floor(q.mul(2.6))).mul(0.9);
+      const line = abs(sin(q.x.mul(1.3).add(q.y.mul(2.3)).add(q.z.mul(0.8)).add(jag))), patch = step(0.5, h3(floor(q.mul(0.55)).add(3.1)));
+      const vein = smoothstep(0.07, 0.0, line).mul(patch).mul(f('uTaken', 0));
+      const crack = step(0.4, sin(time.mul(13).add(q.y.mul(2.1)).add(q.x)).mul(0.5).add(0.5).mul(sin(time.mul(4.1).add(q.z.mul(2.7))).mul(0.5).add(0.5)).add(0.28));
+      col = col.add(vec3(0.3, 0.62, 1).mul(vein).mul(crack.mul(0.8).add(0.2)).mul(2.4).mul(lit.mul(0.7).add(0.3)));
+    } else if (ink) { // js/render.js InkShader: the enemies
       band = smoothstep(0.64, 0.9, edge).mul(top);
       col = base.mul(moon.mul(0.4).add(0.8)).add(rim.mul(f('uRimI', 1)).mul(band).mul(moon.mul(moon).add(0.1))).add(vec3(1, 0.36, 0.14).mul(band).mul(fire).mul(0.7)).mul(lit);
       col = col.add(flashC.mul(flashI.mul(fdot.mul(0.8).add(0.2).clamp(0, 1)).div(fd.mul(fd).mul(0.6).add(1))).mul(band.mul(1.4).add(0.04)));
@@ -68,7 +88,8 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
       else { const lo = bLo.add(bSide.mul(float(1).sub(moon)).mul(0.45)); band = smoothstep(lo, lo.add(bHi.sub(bLo)), edge).mul(top); } // (bandSide: the suits' rim wide on the lit side, tapering to points on the far one)
       col = mix(base, albCol, f('uHint', 0).add(f('uKeep', 0))).mul(moon.mul(0.4).add(0.8)); // the dark, with a breath of the colour
       const l = dot(alb, vec3(0.3, 0.59, 0.11)), rimA = alb.mul(max(l, 0.25).div(max(l, 0.001))).mul(1.7).add(0.04), rimK = rimI.mul(f('uRimB', 1)).mul(band), tint = f('uTint', 1);
-      if (sheet) col = col.add(mix(vec3(0.8, 0.84, 0.88), rim, tint.oneMinus()).mul(rimK).mul(moon.mul(0.35).add(0.65))).add(vec3(0.12).mul(band).mul(fire));
+      if (SLICE) col = col.add(vec3(0.94, 0.96, 1).mul(rimK).mul(1.35).mul(moon.mul(0.3).add(0.75))).add(vec3(1, 0.5, 0.18).mul(band).mul(fire).mul(0.3)); // (the slice: a crisp white Fresnel rim, every hero)
+      else if (sheet) col = col.add(mix(vec3(0.8, 0.84, 0.88), rim, tint.oneMinus()).mul(rimK).mul(moon.mul(0.35).add(0.65))).add(vec3(0.12).mul(band).mul(fire));
       else col = col.add(mix(rim, rimA, f('uRimMix', 0.65).mul(tint)).mul(rimK).mul(moon.mul(moon).add(0.3))).add(vec3(1, 0.36, 0.14).mul(band).mul(fire).mul(0.7));
       const h = normalize(moonDir.add(V)), nh = dot(n, h);
       if (U.uGloss) col = col.add(vec3(0.9, 0.92, 1).mul(f('uGloss', 0)).mul(smoothstep(0.93, 0.975, nh)).mul(0.6)); // patent leather: one tiny hard highlight
@@ -81,9 +102,9 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
       const vn = abs(sin(W.x.mul(7).add(sin(W.y.mul(11).add(f('uVeinT', 0).mul(1.5))).mul(1.6))).mul(sin(W.z.mul(9).add(W.y.mul(5)))));
       col = col.add(vec3(1, 0.16, 0.22).mul(f('uVein', 0)).mul(smoothstep(0, 0.06, vn).oneMinus()).mul(band.add(0.4)));
     }
-    col = mix(col, vec3(1), hit.mul(band.mul(0.85).add(0.15))); // the hit's white, at the edge most
+    col = mix(col, vec3(1), hit.mul(band.mul(0.85).add(SLICE ? 0.03 : 0.15))); // the hit's white, at the edge most (the slice: at the edge only, the body stays a shade)
     if (!ink && ribbon) col = col.add(ribbonMarks(r, f, lit));
-    if (cast) col = col.add(attribute('aCol', 'vec3').mul(attribute('aEm', 'float')).mul(2.4).mul(lit.mul(0.6).add(0.4))); // the cast's own small lights
+    if (cast && !SLICE) col = col.add(attribute('aCol', 'vec3').mul(attribute('aEm', 'float')).mul(2.4).mul(lit.mul(0.6).add(0.4))); // the cast's own small lights
     this.colorNode = col.mul(white);
     this.opacityNode = f('uAlpha', 1);
     // the impact frames: the figure as one flat colour, nothing else (render.js)
@@ -117,8 +138,45 @@ function eyeMaterial(U, M = 1, params = {}) {
 export const Figures = {
   ink: (U, params = {}) => new FigureMaterial({ ...params, uniforms: U }, 'ink'),
   shade: (U, params = {}, lines = false) => new FigureMaterial({ ...params, uniforms: U }, lines ? 'suit' : 'shade'),
-  eye: eyeMaterial, console: consoleMaterial,
+  eye: eyeMaterial, console: consoleMaterial, patrons, slice: SLICE,
 };
+
+// The slice's patrons (?slice=club, 2026-11-28; dev/targets/club_fight_close.jpg): people who stand where they are, as faceless shades: a
+// smooth dark-matte body in a draped slate coat, a hood or a wrap over the head, no face, the white rim at their outline; two eyes and the
+// implant's node behind the ear. state 'civil': themselves, the eyes a dim warm amber; 'taken': a blazing electric blue. One draw for all
+// of them (an instance each); spots: [[x, y, z, yaw]]
+function patronGeometry() {
+  const parts = [], add = (g, part, M) => { if (M) g.applyMatrix4(M); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.setAttribute('aPart', new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(part), 1)); parts.push(g.index ? g : (() => { const n = g.attributes.position.count; g.setIndex([...Array(n).keys()]); return g; })()); };
+  const M = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
+  // the coat: shoulders to below the knee, flaring, a wrap at the collar
+  add(new T.LatheGeometry([[0.001, 0.32], [0.29, 0.34], [0.26, 0.62], [0.22, 0.98], [0.235, 1.3], [0.2, 1.43], [0.1, 1.5], [0.001, 1.52]].map(([r, y]) => new T.Vector2(r, y)), 14), 0, M(0, 0, 0, 0, 0, 0, 1, 1, 0.78));
+  for (const s of [-1, 1]) {
+    add(new T.CylinderGeometry(0.068, 0.058, 0.46, 8), 0, M(s * 0.1, 0.23, 0)); // (the shins below the coat)
+    add(new T.CylinderGeometry(0.062, 0.05, 0.7, 8), 0, M(s * 0.25, 1.06, 0.02, 0.05, 0, s * 0.09)); // (an arm, hanging)
+  }
+  add(new T.SphereGeometry(0.115, 14, 10), 0, M(0, 1.64, 0.005, 0, 0, 0, 0.92, 1.1, 1)); // the head, no face
+  add(new T.SphereGeometry(0.155, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), 0, M(0, 1.6, -0.025, -0.25, 0, 0, 1, 1.08, 1)); // the hood
+  for (const s of [-1, 1]) add(new T.SphereGeometry(0.014, 6, 4), 1, M(s * 0.036, 1.655, 0.098, 0, 0, 0, 1.5, 0.75, 0.6)); // the eyes
+  add(new T.TorusGeometry(0.024, 0.006, 4, 16), 1, M(0.106, 1.635, -0.03, 0, Math.PI / 2, 0)); // the implant's node behind the right ear
+  return mergeParts(parts);
+}
+function mergeParts(list) {
+  const out = new T.BufferGeometry();
+  for (const n of ['position', 'normal', 'aPart']) { const s = list[0].attributes[n].itemSize, arr = new Float32Array(list.reduce((a, g) => a + g.attributes[n].count * s, 0)); let at = 0; for (const g of list) { arr.set(g.attributes[n].array, at); at += g.attributes[n].array.length; } out.setAttribute(n, new T.BufferAttribute(arr, s)); }
+  const idx = []; let base = 0; for (const g of list) { const I = g.index.array; for (let i = 0; i < I.length; i++) idx.push(I[i] + base); base += g.attributes.position.count; }
+  out.setIndex(idx); return out;
+}
+function patrons(spots, state = 'civil') {
+  const g = patronGeometry(), m = new T.MeshBasicNodeMaterial({ fog: true }), white = Light.whiteNode(), part = attribute('aPart', 'float');
+  const lit = uniform(1).onFrameUpdate(() => (typeof FX !== 'undefined' ? FX.lit : 1)), taken = state === 'taken';
+  const n = normalWorld, V = cameraPosition.sub(positionWorld).normalize(), edge = float(1).sub(abs(dot(n, V))), band = smoothstep(0.7, 0.82, edge);
+  const coat = vec3(0.034, 0.037, 0.042).mul(n.y.mul(0.3).add(0.85)), rim = vec3(0.85, 0.88, 0.95).mul(band).mul(0.75);
+  const eye = taken ? vec3(0.35, 0.68, 1).mul(4) : vec3(1, 0.6, 0.25).mul(1.1);
+  m.colorNode = select(part.greaterThan(0.5), eye, coat.add(rim)).mul(lit).mul(white);
+  const I = new T.InstancedMesh(g, m, spots.length), Q = new T.Quaternion(), U = new T.Vector3(0, 1, 0);
+  spots.forEach(([x, y, z, yaw], i) => { const k = 0.94 + ((i * 37) % 11) / 60; I.setMatrixAt(i, new T.Matrix4().compose(new T.Vector3(x, y, z), Q.setFromAxisAngle(U, yaw), new T.Vector3(k, k, k))); });
+  I.frustumCulled = false; I.castShadow = false; I.name = 'patrons'; return I;
+}
 
 // What the suits carry (js/dress.js SUIT_FS and the sheet's stars), from the same uniforms the game writes: the data lines, razor streaks
 // round the limbs with a packet of light running along each; Clyde's traces, straight runs and sharp bends on his body seen flat, round

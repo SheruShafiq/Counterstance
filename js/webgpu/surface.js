@@ -4,6 +4,9 @@
 // out in the shader from where it is (no textures to load, no seams, the same at any size): concrete's mottling and the grime that climbs a
 // wall from the ground, plates' wear, painted steel's scuffs down to the metal, hazard stripes, the red-and-white bands tall masts are
 // painted in. Any place can use it; any palette key it doesn't know is a plain material, as before.
+// the club slice (?slice=club, 2026-11-28): the picture's planes clean and stylised, no photometric grit (the user, 2026-11-23: "we lost our
+// artstyle, everything looks so bizzarely photoreal"): under the switch a surface keeps its broad tone and wear, not its millimetres
+const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
 const KIND = {
   stone: 'concrete', pave: 'plate', cream: 'concrete', dark: 'concrete', concrete: 'concrete', plate: 'plate',
   metal: 'steel', copper: 'paint', cont_blue: 'container', cont_orange: 'container', cont_green: 'container', cont_white: 'container', reel: 'paint', paint: 'paint', yellow: 'paint', teal: 'paint', hazard: 'hazard', bands: 'bands',
@@ -32,17 +35,17 @@ export const Surface = {
     const kind = KIND[key], base = new THREE.Color(color);
     const m = new THREE.MeshStandardNodeMaterial({ color: base, roughness: rough, metalness: metal });
     const uCol = uniform(base), uRough = uniform(rough), uMetal = uniform(kind === 'container' ? 0.3 : kind === 'paint' ? 0.15 : metal), uKind = uniform(KIND_ID[kind]);
-    const uRelief = uniform(kind === 'concrete' ? 1 : kind === 'plate' ? 0.4 : 0.5);
+    const uRelief = uniform(SLICE ? 0 : kind === 'concrete' ? 1 : kind === 'plate' ? 0.4 : 0.5);
     // a cheap value noise (eight hashes, smoothed: about a tenth of MaterialX's Perlin, which made the yard's first frames take half a
     // minute of GPU time, 2026-11-23), -1..1; fbm two octaves of it
     const noise = cheapNoise(T), fbm = (p, f) => noise(p.mul(f)).mul(0.65).add(noise(p.mul(f * 3.1)).mul(0.35));
     const far = smoothstep(0.015, 0.06, T.length(T.fwidth(P))).oneMinus(); // (fine grain fades out where a pixel covers more than it: speckle otherwise)
     // (three scales: the patches a metre or more across, the mottle a hand across, the grain; the mottle was missing and the floor read low-res,
     // the user, 2026-11-23: "The floor texture is also weirdly low res")
-    const px = T.length(T.fwidth(P)), farM = smoothstep(0.04, 0.2, px).oneMinus(), mid = noise(P.mul(2.6)).mul(0.6).add(noise(P.mul(5.3)).mul(0.4)).mul(farM);
+    const px = T.length(T.fwidth(P)), farM = smoothstep(0.04, 0.2, px).oneMinus(), mid = SLICE ? float(0) : noise(P.mul(2.6)).mul(0.6).add(noise(P.mul(5.3)).mul(0.4)).mul(farM);
     // and the grit: aggregate and pits a few millimetres to two centimetres across, seen only up close (gone before it can shimmer)
-    const grit = noise(P.mul(47)).mul(0.6).add(noise(P.mul(113)).mul(0.4)).mul(smoothstep(0.003, 0.012, px).oneMinus());
-    const big = fbm(P, 0.35), fine = noise(P.mul(9)).mul(far), grime = smoothstep(0, 1.6, P.y).mul(0.4).add(0.6); // (darker where the ground's dirt splashes)
+    const grit = SLICE ? float(0) : noise(P.mul(47)).mul(0.6).add(noise(P.mul(113)).mul(0.4)).mul(smoothstep(0.003, 0.012, px).oneMinus());
+    const big = fbm(P, 0.35), fine = SLICE ? float(0) : noise(P.mul(9)).mul(far), grime = smoothstep(0, 1.6, P.y).mul(0.4).add(0.6); // (darker where the ground's dirt splashes)
     const up = smoothstep(0.6, 0.95, N.y); // (a top face: worn by feet)
     // a floor's use (2026-11-23: the yard's floor read unused): oil and grease where machines stood and leaked, darker and a little glossy,
     // a few metres across and ragged; and slabs recast in a patch, a shade off their neighbours, square-edged, a few in every dozen
