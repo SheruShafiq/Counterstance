@@ -54,7 +54,9 @@ class RigWear {
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(d.ji), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
     if (d.glow) { const gl = new Float32Array(d.nv); for (let i = 0; i < d.nv; i++) gl[i] = d.glow[i] / 255; g.setAttribute('glow', new THREE.BufferAttribute(gl, 1)); }
     this.glowU = { value: 1.6 }; // (the Weight in its seams: how bright its lines are, set each frame by what it plays and RigClip.weight)
-    this.mat = ModelSkin.material(tex, this, { skinned: true, eyes: S.eyes && S.eyes.length ? S.eyes : null, glow: !!d.glow, glowU: this.glowU }); fig.mats.push(this.mat);
+    // (a Taken's (S.kind 'taken', wave 4): its lines the overload's electric blue, crackling, their strength its own, never the heroes' Weight)
+    this.taken = S.kind === 'taken'; this.crackle = this.taken ? { value: 0 } : null;
+    this.mat = ModelSkin.material(tex, this, { skinned: true, eyes: S.eyes && S.eyes.length ? S.eyes : null, glow: !!d.glow, glowU: this.glowU, glowCol: this.taken ? [0.03, 0.3, 2.3] : null, crackle: this.crackle }); fig.mats.push(this.mat);
     const m = this.mesh = new THREE.SkinnedMesh(g, this.mat); m.frustumCulled = false; m.isModelWear = true; m.visible = false;
     m.bind(new THREE.Skeleton(this.bones, this.rest.map((r) => r.clone().invert())), new THREE.Matrix4());
     fig.dress.add(m);
@@ -163,7 +165,9 @@ class RigWear {
     this.writeJ(J, ent, s);
     if (this.chains.length && !this.rigidOnly) { const now = (typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000), dt = RigClip.hold ? RigClip.holdDt || 0 : this.lastP ? now - this.lastP : 0; this.lastP = now; // (held: the tool's own step)
       const caps = this.capsules(J, s); this.legTurns(J, W); for (const c of this.chains) c.step(W, dt, s, caps); RigChain.ring(this.chains.filter((c) => c.kind === 'skirt'), s); for (const c of this.chains) c.apply(W, s); }
-    this.glowU.value = 1.6 * (fr.glow == null ? 1 : fr.glow) * RigClip.weight;
+    if (this.taken) { const now = typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000; this.crackle.value = now + (this.ph || (this.ph = Math.random() * 100));
+      this.glowU.value = 1.9 * Math.min(2.4, fr.glow == null ? 1 : fr.glow) * (0.8 + 0.35 * Math.abs(Math.sin(now * 37 + this.ph) * Math.sin(now * 13.7))); } // (held under the bloom's white: the blue must read as blue)
+    else this.glowU.value = 1.6 * (fr.glow == null ? 1 : fr.glow) * RigClip.weight;
     this.fitEyes();
     for (let i = 0; i < this.bones.length; i++) this.bones[i].matrixWorld.copy(W[i]);
     this.mesh.visible = true; if (armed) Wp.mesh.visible = true;
@@ -475,7 +479,7 @@ const RigClip = {
   // a new id restarts the clip (a new cut of the same name), t holds the clip to the game's own clock (a cut's hit on its frame)
   pick: null,
   choose(ent, P) {
-    const f = this.forced[P.w.hero]; if (f) { P.play(f); return; }
+    const f = (ent && ent.rclipForce) || this.forced[P.w.hero]; if (f) { P.play(f); return; } // (ent.rclipForce: one body's own, the films' Taken)
     if (this.pick) { let r = null; try { r = this.pick(ent, P); } catch (e) { r = null; }
       if (r) { const o = typeof r === 'string' ? { n: r } : r, n = P.has(o.n) ? o.n : o.alt && P.has(o.alt) ? o.alt : null;
         if (n) { const fresh = o.id !== undefined && o.id !== P.pickId; P.pickId = o.id; P.play(n, { restart: fresh, fade: o.fade });
@@ -495,6 +499,10 @@ const RigClip = {
 const CRig = {
   on: false, slice: false, v: 20,
   heroes: { clyde: { base: 'models/clyde_b', weapon: 'models/w_bulkhead', clips: 'models/clips/club.clyde.json' }, vee: { base: 'models/vee_b', weapon: 'models/w_long_cutter', clips: 'models/clips/club.vee.json' } },
+  // the Taken (wave 4, ?slice=club): every slice enemy (a CastFigure of kind 'taken', js/cast.js) wears the Taken colonist built clean in
+  // Blender (dev/tools/blender/taken-model.py: 9.7k triangles on the heroes' skeleton and a ring of 8 skirt chains), the ripped club pipe in
+  // its hand, its own clip pack (dev/motion/takenclips.mjs); each its coat's shade (one of three) and its height its own (js/clubslice.js)
+  taken: { base: 'models/taken_b', weapon: 'models/w_pipe', clips: 'models/clips/club.taken.json' },
   get data() { return this.heroes.clyde.data; },
   init() {
     const q = /[?&]crig=([01])/.exec(location.search); let v = q && q[1];
@@ -507,7 +515,44 @@ const CRig = {
         RigModel.load(h.weapon).then((d) => { h.wdata = d; }).catch((e) => console.warn('CRig weapon', hero, e));
         fetch(h.clips + '?v=' + this.v).then((r) => (r.ok ? r.json() : Promise.reject(new Error(h.clips + ': ' + r.status)))).then((p) => { h.pack = p; }).catch((e) => console.warn('CRig clips', hero, e));
       } }
+    if (this.slice) { const T = this.taken;
+      RigModel.load(T.base).then((d) => { T.data = d; }).catch((e) => console.warn('CRig taken', e));
+      { const im = new Image(); im.onload = () => { T.img = im; }; im.onerror = () => { console.warn('CRig taken: no palette'); T.img = false; }; im.src = T.base + '.jpg?v=' + this.v; }
+      RigModel.load(T.weapon).then((d) => { T.wdata = d; }).catch((e) => console.warn('CRig taken weapon', e));
+      fetch(T.clips + '?v=' + this.v).then((r) => (r.ok ? r.json() : Promise.reject(new Error(T.clips + ': ' + r.status)))).then((p) => { T.pack = p; }).catch((e) => console.warn('CRig taken clips', e)); } // (worn by hookTaken, which js/clubslice.js calls: js/cast.js loads after this file)
     this.hook();
+  },
+  // the Taken's coat in three shades (the palette's coat and lining columns, x 64-127 of models/taken_b.jpg, tinted on a canvas): a crowd of
+  // one cut of cloth, each its own wear of it
+  // (made once the palette's picture has come (taken.img, a part of the Taken being ready): a canvas texture made empty and filled later
+  // kept its first size on the GPU, and the bodies drew black)
+  takenTex(i) { const T = this._ttex || (this._ttex = []), k = i % 3; if (T[k]) return T[k]; const im = this.taken.img; if (!im) return this.texture(this.taken.base);
+    const K = [[1, 1, 1], [0.8, 0.82, 0.86], [1.08, 1.04, 0.98]][k], c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0); const w = im.width, x0 = Math.round(w * 64 / 256), x1 = Math.round(w * 128 / 256), D = g.getImageData(x0, 0, x1 - x0, im.height);
+    for (let j = 0; j < D.data.length; j += 4) for (let q = 0; q < 3; q++) D.data[j + q] = Math.min(255, D.data[j + q] * K[q]);
+    g.putImageData(D, x0, 0); const t = T[k] = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; },
+  // a Taken body (CastFigure kind 'taken') wearing the model: its game body set to the model's lengths, the rig's clips playing it, the
+  // procedural shade never built; its rim and hit's white reach the model's material. A body thrown dead (a ragdoll) is the rig's 15 joints
+  // driving the same bones (RigWear.pose), as the heroes'
+  hookTaken() {
+    if (this._takenHooked || typeof CastFigure === 'undefined') return; this._takenHooked = true; const C = CastFigure.prototype, up = C.update, dis = C.dispose, self = this, T = this.taken;
+    C.update = function (J, ent) {
+      if (this.wear === undefined && this.kind === 'taken' && T.data && T.wdata && T.pack && T.img !== undefined) {
+        try { const B = T.data.skel.build; this.mats = this.mats || []; if (!this.dress) { this.dress = new THREE.Group(); this.group.add(this.dress); }
+          if (ent && ent.build && !ent.takenBuild) { ent.build = ent.takenBuild = { ...ent.build, hipH: B.hipH, torso: B.torso, neck: B.neck, headR: B.headR, ua: B.ua, fa: B.fa, th: B.th, sh: B.sh, sw: B.sw, hipW: B.hipW }; this.build = ent.build; }
+          const w = this.wear = new RigWear(this, T.data, self.takenTex(ent && ent.takenShade != null ? ent.takenShade : (CastFigure.tk = (CastFigure.tk || 0) + 1)));
+          w.hero = 'taken'; w.player = new RigClipPlayer(w, T.pack); w.weapon = new RigWeapon(w, T.wdata, self.texture(T.weapon), 'w_pipe'); w.show('model');
+          // (its rim the slice's cool white Fresnel, as the targets light them; the game's own signs kept: a hit's white, a broken guard's gold)
+          const U = w.mat.uniforms, sr = this.setRim, sh = this.setHit, rim0 = ent && ent.cfg ? ent.cfg.rim : null;
+          this.setRim = function (c, i) { sr.call(this, c, i); U.uRim.value.set(c === rim0 ? '#c4d8ff' : c); if (i !== undefined) U.uRimI.value = i; };
+          this.setHit = function (v) { sh.call(this, v); U.uHit.value = v; };
+        } catch (e) { console.warn('CRig: Taken not worn', e); this.wear = false; } }
+      const w = this.wear;
+      if (w && w.isRig) { Figure.prototype.update.call(this, J, ent);
+        try { w.pose(J, ent); return; } catch (e) { console.warn('CRig: Taken taken off', e); w.show('ours'); w.mesh.visible = false; if (w.weapon) w.weapon.mesh.visible = false; this.wear = false; } }
+      return up.apply(this, arguments);
+    };
+    C.dispose = function () { if (this.wear && this.wear.isRig) { this.wear.dispose(); this.wear = null; } return dis.apply(this, arguments); };
   },
   // the body the model's (the rig file's lengths): the game's joints then land on its skeleton's (with a clip playing they are its own)
   build(hero, B) { const L = { hipH: B.hipH, torso: B.torso, neck: B.neck, headR: B.headR, ua: B.ua, fa: B.fa, th: B.th, sh: B.sh, sw: B.sw, hipW: B.hipW };

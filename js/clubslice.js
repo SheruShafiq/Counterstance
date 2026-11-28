@@ -707,14 +707,37 @@ if (ClubSlice.on) (function slice() {
     if (!M.onGround) return air(M, M.cpAirId);
     return loco(M, false);
   }
-  RigClip.pick = (ent) => (ent === Player ? playerPick(ent) : ent === Mate ? matePick(ent) : null);
+  // ── takenPick (wave 4): every state a Taken can be in, its own clip of the Taken's pack (models/clips/club.taken.json, worn through
+  // rigwear.js CRig.taken), never the puppet: a blow on the blow's own clock (the pipe's slam, the swing, the rush's five: each strike on its
+  // hit's frame), a parry's recoil and a hit's flinch stretched to the stun the game gave, thrown (flailing), down (slack, twitching), getting
+  // up (pulled up like a puppet), and the legs: the hunch, the stalk, the chase ──
+  const TK_ATK = { pipe: 'heavy', swing: 'swing', rush: 'flurry' };
+  function takenPick(e) {
+    const st = e.state, t = e.stateT || 0;
+    if (st !== e.cpState) { e.cpState = st; e.cpId = ++S.seq; }
+    if (st === 'attack' && e.atk && e.atk.def) { const d = e.atk.def, n = TK_ATK[d.taken]; if (!e.atk.cpId) e.atk.cpId = ++S.seq;
+      return { n: n || 'swing', id: e.atk.cpId, t: n ? e.atk.t : e.atk.t * 0.5 / (d.hits[0].t || 0.5), fade: 0.08 }; }
+    if (st === 'stagger' || st === 'broken') return { n: 'parried', id: e.cpId, t: Math.min(0.8, t * 0.8 / (e.stunDur || 0.8)), fade: 0.03 };
+    if (st === 'hitstun') return { n: 'stagger', id: e.cpId, t: Math.min(0.45, t * 0.45 / Math.max(0.3, e.stunDur || 0.45)), fade: 0.03 };
+    if (st === 'flung' || st === 'splat') return 'launch';
+    if (st === 'downed') return 'down';
+    if (st === 'rising') return { n: 'getup', id: e.cpId, t: Math.min(0.9, t * 2) };
+    const sp = Math.hypot(e.vx || 0, e.vz || 0);
+    if (sp < 0.3) return 'idle';
+    if (sp < 2.4) return { n: 'walk', speed: clamp(sp / 1.6, 0.7, 1.5) };
+    return { n: 'run', speed: clamp(sp / 4.2, 0.7, 1.4) };
+  }
+  if (typeof CRig !== 'undefined') CRig.hookTaken();
+  RigClip.pick = (ent) => (ent === Player ? playerPick(ent) : ent === Mate ? matePick(ent) : ent && ent.taken ? takenPick(ent) : null);
   { const sw = Bot.swap; Bot.swap = function () { return S.swap() || sw.apply(this, arguments); }; }
   Bot.watch = function () {}; // (no hidden second game under the slice)
 
   // ── the room: the Sky-Dome's floor, six Taken; another walks in from the edge a breath after one falls ──
   S.spawnTaken = function (x, z, o = {}) {
     const e = Enemies.spawn('ronin', x, z, { spawn: 'walk', leash: { x0: -12, x1: 12, z0: -12, z1: 12 }, ...o });
-    if (e) { e.yaw = Math.atan2(-x, -z); e.taken = true; if (e.fig && e.fig.eye && e.fig.eye.material) e.fig.eye.material.color.set('#58bfff'); }
+    if (e) { e.yaw = Math.atan2(-x, -z); e.taken = true; if (e.fig && e.fig.eye && e.fig.eye.material) e.fig.eye.material.color.set('#58bfff');
+      // (one of three coat shades and a height of its own, 0.94-1.06: one crowd, each body its own; rigwear.js CRig.takenTex)
+      const k = 0.94 + Math.random() * 0.12; e.scale *= k; e.r *= k; e.h *= k; e.takenShade = (S.shade = ((S.shade || 0) + 1) % 3); }
     return e;
   };
   S.fill = function () { const a0 = Math.random() * TAU_; for (let i = 0; i < this.N; i++) { const a = a0 + i / this.N * TAU_, r = 6.2 + (i % 2) * 1.6, e = this.spawnTaken(Math.sin(a) * r, Math.cos(a) * r - 1); if (e) e.cooldown = 0.6 + i * 0.35; } Game.wave = 2; };
@@ -794,7 +817,7 @@ if (ClubSlice.on) (function slice() {
   // ── the boot: straight in (main.js asks; no title, no prologue) ──
   // (first the heroes' rigged models, their weapons and clips, fetched since the scripts ran (rigwear.js CRig): a hero drawn before its model
   // has come builds its procedural body, every dressed part waited on in the first frame, 7 s of it measured 2026-11-28)
-  S.ready = function () { const h = typeof CRig !== 'undefined' && CRig.heroes; return !h || ['vee', 'clyde'].every((k) => h[k].data && h[k].wdata && h[k].pack); };
+  S.ready = function () { const h = typeof CRig !== 'undefined' && CRig.heroes, T = h && CRig.taken; return !h || (['vee', 'clyde'].every((k) => h[k].data && h[k].wdata && h[k].pack) && (!T || (T.data && T.wdata && T.pack && T.img !== undefined))); }; // (and the Taken's model, pipe and clips: wave 4)
   S.boot = function () {
     if (!this.ready() && performance.now() - (this.waitFrom || (this.waitFrom = performance.now())) < 8000) { setTimeout(() => this.boot(), 16); return; }
     const t0 = performance.now(); this.waitMs = Math.round(t0 - this.waitFrom);
