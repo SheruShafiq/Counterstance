@@ -13,7 +13,8 @@
 # fit.edit (optional): { skirt: { top, bottom } (the generated hanging cloth taken away), flatten: [{ name, zmin, zmax, xmin, xmax }] (a
 #   part not wanted smoothed into what it lies on), panels: { top, length (m), n, cols, rows, flare, jag, drapes: [{ angle, width, length }] }
 #   (clean panels hung from the belt, pieces of their own) }
-# fit.chains[name].zone (optional): [[min, max], ...] boxes (model units) of its parent's surface given to the chain; hold: [m, m] held to free from its root
+# fit.chains[name].zone (optional): [[min, max], ...] boxes (model units) of its parent's surface given to the chain; hold: [m, m] held to free from its root;
+#   any: true (what lies in the boxes is the chain's whatever bone heat gave it: a ponytail long enough to hang past the shoulders, Vee's)
 # fit.skirt (optional): { top, bottom (z: the belt, the lowest hem), n (chains round it, 8), seg (bones down each, 3), thin (m: a shell thinner is cloth) }
 # writes <out>.rig (the mesh, its skin, how much each vertex may glow) and <out>.rig.json (the skeleton, the joints at rest, the build the game's rig takes from them),
 # <out>.jpg (the base colour). The game's space: metres, y up, +z the front, x the figure's left, the sole at y = 0.
@@ -437,7 +438,7 @@ for cn, C_ in (FIT.get('chains') or {}).items():
     box = [(L(b[0]), L(b[1])) for b in Z]; n_ = 0
     for v in me.vertices:
         co = v.co
-        if not any(all(lo[i] <= co[i] <= hi[i] for i in range(3)) for lo, hi in box) or not (top_bone(v) == C_['from'] or top_bone(v).startswith(cn)): continue  # (its parent's, or heat's few for the chain already; not the neck's: that took the high collar behind it, which swung out like a hood)
+        if not any(all(lo[i] <= co[i] <= hi[i] for i in range(3)) for lo, hi in box) or not (C_.get('any') or top_bone(v) == C_['from'] or top_bone(v).startswith(cn)): continue  # (its parent's, or heat's few for the chain already; not the neck's: that took the high collar behind it, which swung out like a hood)
         w = min(1, max(0, ((co - pts_[0]).length - r0) / (r1 - r0)))
         if w <= 0: continue
         # (along the chain: the nearest point of its polyline, the bone it lies on and the next)
