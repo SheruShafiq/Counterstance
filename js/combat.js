@@ -77,7 +77,7 @@ const Combat = {
     this.barrages.clear(); this.pending.length = 0;
     this.flow.active = false; this.flow.set.clear(); this.flow.count = 0; this.chainUntil = -9;
     this.used.melee.clear(); this.used.ranged.clear(); this.tokens.meleeBonus = 0;
-    this.streak = 0; this.tier = 0; this.debt = 0; this.carry = 0; this.beamCarry = 0;
+    this.streak = 0; this.tier = 0; this.halo = false; this.debt = 0; this.carry = 0; this.beamCarry = 0; // (the halo too: a reset left the last run's kept streak armed)
     if (full) { this.best = 0; this.stats = { parries: 0, walls: 0, bestWall: 0, releases: 0, kills: 0 }; }
   },
 

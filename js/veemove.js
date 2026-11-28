@@ -102,7 +102,7 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
   // the pause (a branch of the string, 2026-10-10, the user: "would like to have some variance in it though"): wait a beat after a cut and
   // press: both hands up over her head, then down, the blade growing to nearly twice its length, through any guard. It ends the string
   A.vPause = clip(0.85, [
-    K(0.14, PD({ hy: 0, hz: -0.05, lean: -6, yaw: -10, cYaw: -8, hdP: -6, rR: 0.12, aR: 10, yR: 0.36, bY: 180, bP: 40, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.2, fLx: -0.14, fLz: -0.2, tR: 0.3, tL: 0.3, bK: 1 }), 'outQuad'), // up on her toes, the blade back over her head
+    K(0.14, PD({ hy: 0, hz: -0.05, lean: -6, yaw: -10, cYaw: -8, hdP: -6, rR: 0.12, aR: 10, yR: 0.36, bY: 180, bP: 40, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.2, fLx: -0.14, fLz: -0.2, tR: 17, tL: 17, bK: 1 }), 'outQuad'), // up on her toes, the blade back over her head
     K(0.217, PD({ hy: -0.29, hz: 0.22, yaw: 2, lean: 24, hdP: 10, rR: 0.36, aR: 3, yR: -0.19, bP: 25, aL: 0, yL: 0, grip: 1, fRz: 0.46, fLx: -0.16, fLz: -0.36, bK: 1.6 }), 'snap', 1), // the contact: coming down at its fastest, the blade growing (CS-207)
     K(0.24, PD({ hy: -0.34, hz: 0.26, lean: 30, yaw: 4, cYaw: 2, hdP: 14, rR: 0.42, aR: 2, yR: -0.34, bY: 0, bP: -42, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.5, fLx: -0.16, fLz: -0.38, bK: 1.8 }), 'outQuad'), // down: the blade out to its length
     K(0.55, PD({ hy: -0.35, hz: 0.27, lean: 31, yaw: 4, cYaw: 2, hdP: 16, rR: 0.42, aR: 2, yR: -0.36, bY: 0, bP: -46, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.5, fLx: -0.16, fLz: -0.38, bK: 1.8 }), 'linear'), // held: zanshin

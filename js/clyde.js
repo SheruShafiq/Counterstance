@@ -1204,7 +1204,7 @@ const Flourish = {
 // (They were patches wrapped round Player.update, render and init and Partner.render; CS-179 made them a definition.)
 const hideBlade = (ent) => { if (ent.smear) ent.smear.mesh.visible = false; const S = ent.fig && ent.fig.segs; if (S && S[10]) S[10][1].copy(S[10][0]); }; // no blade: no trail, no blade blur
 defineHero('clyde', {
-  name: 'Clyde', rim: '#bcd8ff', blade: false, parryDark: 'parryDarkClyde', // (none by default: the user, 2026-10-08) sounds: Sound.GUN_SOUNDS, // (his rounds, cached ahead: CS-183)
+  name: 'Clyde', rim: '#bcd8ff', blade: false, parryDark: 'parryDarkClyde', /* (none by default: the user, 2026-10-08) */ sounds: Sound.GUN_SOUNDS, // (his rounds, cached ahead: CS-183)
   look: DRESS.clyde, build: BUILD.clyde, // his body and clothes (dress.js, CS-006)
   manner: { lean: 0.5, head: 0.8, rate: 0.85, depth: 1.3, bank: 0.65, look: 0.55, stance: { hy: -0.012, lean: -0.05, cLean: -0.03 } }, // heavy: runs tall, head up (it hunched: CS-189), a slow deep breath, wide into a turn, stands back on his heels (anims.js)
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there

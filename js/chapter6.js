@@ -144,7 +144,7 @@ const Chapter6 = {
     const C = new Kid('clyde', 'adult', { x: e.x, y: e.y || 0, z: e.z, yaw, world: true }), W = new Kid('vee', 'adult', { x: e.x + Math.sin(yaw) * 0.42, y: e.y || 0, z: e.z + Math.cos(yaw) * 0.42, yaw: yaw + Math.PI, world: true });
     this.blue(C); S.kids.push(C, W); S.f.hug.C = C; S.f.hug.W = W; // (kidPose plays a Kid's act)
     // her arms round his chest, her head down against him; his arms at his sides, or closing round her as he melts
-    const b0 = basePose(), her = PD({ rR: 0.3, aR: 38, yR: -0.02, rL: 0.3, aL: -38, yL: -0.02, lean: 0.18, hdP: 0.32 }, b0), stiff = PD({ rR: 0.24, aR: 80, yR: -0.52, rL: 0.24, aL: -80, yL: -0.52, hdP: -0.05 }, b0), melt = PD({ rR: 0.34, aR: 46, yR: 0.02, rL: 0.34, aL: -46, yL: 0.02, lean: 0.1, hdP: 0.4 }, b0); // (full poses: lerpPose reads every channel)
+    const b0 = basePose(), her = PD({ rR: 0.3, aR: 38, yR: -0.02, rL: 0.3, aL: -38, yL: -0.02, lean: 10, hdP: 18 }, b0), stiff = PD({ rR: 0.24, aR: 80, yR: -0.52, rL: 0.24, aL: -80, yL: -0.52, hdP: -3 }, b0), melt = PD({ rR: 0.34, aR: 46, yR: 0.02, rL: 0.34, aL: -46, yL: 0.02, lean: 6, hdP: 23 }, b0); // (PD's angles are degrees: lean and hdP were written in radians) // (full poses: lerpPose reads every channel)
     const H = this.pose; W.act = (k, out) => (H.her ? H.her(k, out) : copyPose(her, out)); C.act = (k, out) => { const h = S.f.hug, m = h && h.melt && h.t > 0.15 ? Ease.inOutSine(clamp01((h.t - 0.15) / 0.4)) : 0; if (m > 0 && H.melt) return H.melt(k, out, m); if (!m && H.him) return H.him(k, out); if (m > 0) lerpPose(stiff, melt, m, out); else copyPose(stiff, out); return out; };
     if (V === Player) { Player.vx = Player.vz = 0; Player.x = W.x; Player.z = W.z; }
   },

@@ -509,7 +509,7 @@ const Heavy = {
   // a shot in the first PB_T after the hook arrives: twice the damage, more throw (clyde.js asks; once)
   pointBlank(P) {
     const H = P.heavy; if (!H || P.time - H.arriveAt > HV.PB_T) return false; H.arriveAt = -9; this.did(P, 'hookshot');
-    Time.freeze(0.06 * Settings.get('hitstop')); Cam.addTrauma(0.3); Cam.punchZoom(0.05); FX.text(P.x, P.y + 2.3, P.z, 'POINT BLANK', { size: 20, color: '#ffd28a', life: 0.9, pop: 1.8 });
+    Time.freeze(0.06); // (Time.freeze scales by Settings → Hit-stop itself) Cam.addTrauma(0.3); Cam.punchZoom(0.05); FX.text(P.x, P.y + 2.3, P.z, 'POINT BLANK', { size: 20, color: '#ffd28a', life: 0.9, pop: 1.8 });
     if (P.state === 'free' || P.state === 'attack') { if (P.state === 'attack') P.attack = null; P.state = 'free'; P.anim.play(A.hPointBlank, 1); Sound.say('spinCock'); } // (it landed: the gun driven in and kicked up, then spun round his hand and racked, the user: "have specialised animation on success")
     return true;
   },
@@ -606,7 +606,7 @@ const Heavy = {
     // the roof: the clutter gone, a hole where he hit (the dive's crater), broken further out
     Breakables.blast(x, y + 0.3, z, R + 1, 5 + v * 0.05); Destruct.hit(x, y + 0.6, z, 1.5 + v * 0.05, 6 + v / 9); if (v > 20) Destruct.crater(x, y, z, 1 + v * 0.04); if (TownStructure.active) TownStructure.hit(x, y, z, R * 0.4, 6);
     // the moment: a freeze by the speed, the camera driven down, solo a beat of slow motion past the fastest (the dive's; never in co-op)
-    Time.freeze(Math.min(0.3, 0.06 + v * 0.002) * Settings.get('hitstop')); if (!Time.coop && v > 45) Time.slowmo(0.3, 0.1, 0.3);
+    Time.freeze(Math.min(0.3, 0.06 + v * 0.002)); /* (Time.freeze scales by the setting itself) */ if (!Time.coop && v > 45) Time.slowmo(0.3, 0.1, 0.3);
     Cam.addTrauma(Math.min(0.9, 0.4 + v * 0.01)); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1.4 + v * 0.04); Touch.haptic('finisher');
     FX.shockwave(x, y + 0.2, z, 0.9 + v * 0.016, 1.4); FX.zoomBlur(x, y + 0.3, z, Math.min(0.85, 0.25 + v * 0.008)); FX.screenFlash(Math.min(0.5, 0.12 + v * 0.003), heat > 0 ? '#ffd2a0' : '#fff2dc');
     if (v > 22) P.ink(x, y + 0.6, z, Math.min(1, (v - 22) / 45), '#ff8a3a');
