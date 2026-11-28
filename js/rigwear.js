@@ -289,7 +289,7 @@ class RigChain {
   constructor(w, c) {
     this.w = w; this.kind = c.kind; this.ring = c.ring; this.nRing = c.kind === 'skirt' ? (w.d.skel.chains || []).filter((q) => q.kind === 'skirt').length : null; this.b = c.bones.map((n) => w.ix[n]); const n = this.b.length + 1;
     this.p = Array.from({ length: n }, () => new THREE.Vector3()); this.q = Array.from({ length: n }, () => new THREE.Vector3()); this.t = Array.from({ length: n }, () => new THREE.Vector3());
-    const K = RigChain.KIND[c.kind] || RigChain.KIND.hair; Object.assign(this, K); this.ok = false; this.lim = null;
+    const K = RigChain.KIND[c.kind] || RigChain.KIND.hair; Object.assign(this, K, c.phys || {}); this.ok = false; // (c.phys: a chain's own swing, its rig file's: Vee's long ponytail heavier, looser, further from where the head carries it) this.lim = null;
   }
   // where the body carries the chain's points now (its bones as their parent holds them, the followers' pass: W)
   targets(W) { const t = this.t; for (let j = 0; j < this.b.length; j++) { const i = this.b[j], M = W[i]; t[j].setFromMatrixPosition(M); if (j === this.b.length - 1) t[j + 1].set(0, this.w.len[i], 0).applyMatrix4(M); }
@@ -383,7 +383,10 @@ class RigWeapon {
     this.glowU.value = 1.8 * RigClip.weight * (w.player && w.player.frame && w.player.frame.glow != null ? w.player.frame.glow : 1);
   }
   // a point of it in the world: its tip, its pommel, or a named grip of the file's (two: the second hand's; rail: the side rail's)
-  point(k, out) { const S = this.skel, p = k === 'tip' ? [0, S.tip, 0] : k === 'pom' ? [0, S.pommel, 0] : (S.grip && S.grip[k]) || [0, 0, 0]; return out.set(p[0], p[1], p[2]).applyMatrix4(this.M); }
+  point(k, out) { const S = this.skel, p = k === 'tip' ? [0, S.tip, 0] : k === 'pom' ? [0, S.pommel, 0] : (S.grip && S.grip[k]) || [0, 0, 0]; out.set(p[0], p[1], p[2]).applyMatrix4(this.M);
+    // (a rail on each face, rail and railB: the off hand takes the one on its own side, nearer its shoulder)
+    const q = k === 'rail' && S.grip && S.grip.railB, w = this.w; if (q && w.X) { const sh = w.X[w.ix.UpperArmL], b = _rd.set(q[0], q[1], q[2]).applyMatrix4(this.M); if (sh && b.distanceToSquared(sh) < out.distanceToSquared(sh)) out.copy(b); }
+    return out; }
   dispose() { this.geo.dispose(); this.mat.dispose(); if (this.mesh.parent) this.mesh.parent.remove(this.mesh); }
 }
 
@@ -482,7 +485,7 @@ const RigClip = {
 // ── who wears a rigged model: ?crig=1, Clyde (his battle outfit, as before); ?slice=club or ?rclip=1, both heroes, each with their weapon in
 // hand and the Club Fight's clips playing them ──
 const CRig = {
-  on: false, slice: false, v: 16,
+  on: false, slice: false, v: 19,
   heroes: { clyde: { base: 'models/clyde_b', weapon: 'models/w_bulkhead', clips: 'models/clips/club.clyde.json' }, vee: { base: 'models/vee_b', weapon: 'models/w_long_cutter', clips: 'models/clips/club.vee.json' } },
   get data() { return this.heroes.clyde.data; },
   init() {

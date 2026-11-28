@@ -73,6 +73,7 @@ elif KIND == 'bulkhead':
         bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, location=c, rotation=rot, major_segments=40, minor_segments=8); o = bpy.context.active_object; o.name = name; parts.append((o, cell, glow)); return o
     S0, S1, W, T = 0.42, 2.02, 0.95, 0.2  # (the slab from y 0.42 to 2.02: the guard's plate at its back end; width along z, thickness x)
     zc = 0.0; RX = (0, math.pi / 2, 0); RY = (math.pi / 2, 0, 0)
+    RAIL = (0.235, 0.8, 0.2)  # (the rail's bar: off the face, along the slab, toward its top edge)
     box('slab', (0, (S0 + S1) / 2, zc), (T, S1 - S0, W), 1, bev=0.025)
     # its plates and bolted bands (a layer of steel over the slab's faces, the bands across it)
     for sx in (1, -1):
@@ -83,9 +84,11 @@ elif KIND == 'bulkhead':
         # three diagonal vents, white (the concept's ///)
         for i in range(3):
             box('vent', (sx * (T / 2 + 0.018), 1.45 + i * 0.075, zc + 0.15), (0.012, 0.03, 0.22), 0, glow=1.0, rot=(math.radians(28), 0, 0))
-        # the side-rail brace handle: a pipe off the slab's face, two posts and a bar
-        for yp in (0.95, 1.35): cyl('post', (sx * (T / 2 + 0.07), yp, -0.12), 0.022, 0.13, RX, 2)
-        cyl('rail', (sx * (T / 2 + 0.135), 1.15, -0.12), 0.024, 0.46, RY, 2)
+        # the side-rail brace handle: a pipe off the slab's face, two posts and a bar, just past the guard and in the slab's upper half
+        # (2026-11-28: where the off hand reaches it with the hilt in the other at the hip; 1.15 m up the slab no arm could, and the slab
+        # was held off to one side like a suitcase)
+        for yp in (RAIL[1] - 0.18, RAIL[1] + 0.18): cyl('post', (sx * (T / 2 + 0.07), yp, RAIL[2]), 0.022, 0.13, RX, 2)
+        cyl('rail', (sx * (T / 2 + 0.135), RAIL[1], RAIL[2]), 0.024, 0.46, RY, 2)
     # the white shock rails along the top and bottom edges (+z the bores' and the cleave's way, -z the back)
     for sz in (1, -1): box('shock', (0, (S0 + S1) / 2 + 0.06, zc + sz * (W / 2 + 0.012)), (0.05, S1 - S0 - 0.35, 0.024), 0, glow=1.0)
     # the front face: three breach bores stacked across the width, each a dark barrel mouth with a steel lip
@@ -102,7 +105,7 @@ elif KIND == 'bulkhead':
     for yr in (-0.3, -0.12, 0.06, 0.2): cyl('ring', (0, yr, zc), 0.043, 0.03, RY, 2, v=16)
     cyl('pommel', (0, -0.4, zc), 0.06, 0.1, RY, 1, v=8)
     for i in range(2): box('strap', (0.04 * (1 - 2 * i), 0.12, zc - 0.16 - 0.05 * i), (0.008, 0.035, 0.32), 4)
-    grip = {'two': [0, 0.0, 0], 'rail': [0.235, 1.15, -0.12]}  # (the second hand on the hilt; or on the side rail for the ram)
+    grip = {'two': [0, -0.2, 0], 'rail': [RAIL[0], RAIL[1] - 0.12, RAIL[2]], 'railB': [-RAIL[0], RAIL[1] - 0.12, RAIL[2]]}  # (the second hand on the hilt behind the first; or on a side rail's bar near its back post (either face's: js/rigwear.js takes the nearer) for the ram, the blast and the heavy parry)
 
 # ── one mesh: each part its UVs (its own picture, or a palette cell), its glow ──
 img = None
