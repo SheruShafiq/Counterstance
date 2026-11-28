@@ -79,3 +79,94 @@
     ],
   };
 }
+
+// ─── The club slice (?slice=club, 2026-11-28): the Sky-Dome club, to the two locked targets (dev/targets/club_fight_wide.jpg, _close.jpg)
+// Behind the switch only (the club above is the game's until the slice is played and kept). An old Earth-tourist dome on the uplands,
+// reclaimed as a club: one round room 52 m across under a geodesic frame and pressure glass, Pluto's sky straight through it. A round dance
+// floor 26 m across sunk 0.45 m into it, amber light in its seams; the bar a warm arc along the west-north-west of the glass, its people
+// behind it; the DJ up on a scaffold riser across the floor to the north-east, speakers stacked either side; the lamp rings hung over
+// the floor, a third of them dead after 00:17. No signs on the walls. The dome and its sky are drawn by js/webgpu/looks.js (skyDome,
+// danceBowl); this says where, and gives the room its collision and its light.
+Object.assign(Plan, {
+  // bowl { r, depth, lift, reach, R }: a round floor sunk depth below the rest, r across; the place's own ground lifted inside lift and
+  // laid again in metre cells out to reach (each run of cells one box): down in the bowl, level outside it
+  bowl(p, TA) {
+    for (const n of TownStructure.nodes) if (n.ground && Math.hypot(n.x, n.z) < p.lift) { n.alive = false; n.latent = true; if (n.b) { n.b.off = true; const i = World.boxes.indexOf(n.b); if (i >= 0) World.boxes.splice(i, 1); } TownStructure.draw(n); }
+    for (let z = -p.reach + 0.5; z < p.reach; z += 1) {
+      let run = null; const flush = () => { if (run) World.box({ x0: run.x0, x1: run.x1, y0: run.top - 0.6, y1: run.top, z0: z - 0.5, z1: z + 0.5, ground: true }); run = null; };
+      for (let x = -p.reach + 0.5; x < p.reach; x += 1) { const r = Math.hypot(x, z); if (r > p.reach) { flush(); continue; } const top = r < p.r ? -p.depth : 0;
+        if (run && run.top === top) run.x1 = x + 0.5; else { flush(); run = { x0: x - 0.5, x1: x + 0.5, top }; } }
+      flush();
+    }
+    TownStructure.flush(); World.index();
+    if (typeof WGPU !== 'undefined' && WGPU.Looks && WGPU.Looks.danceBowl) TA.G.add(WGPU.Looks.danceBowl({ r: p.r, depth: p.depth, R: p.R }));
+  },
+  // skydome { R, crown, foot, open: [azimuth°, width], rings: [[r, y]], lamps: per ring, sky }: the dome (looks.js draws its glass, frame,
+  // lamp rings, cables, tarps and the sky beyond); here its footing, a wall of alloy plates round the glass's foot you can't pass, a way
+  // in through it, and the rings' light (lamps a ring, as the room's real lights)
+  skydome(p, TA) {
+    const R = p.R, n = 64, [oa, ow] = p.open || [180, 0], open = (a) => { const d = Math.abs(((a - oa * Math.PI / 180 + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return d * R < ow / 2; };
+    for (let i = 0; i < n; i++) {
+      const a = (i + 0.5) / n * Math.PI * 2; if (open(a)) continue; const x = Math.sin(a) * R, z = -Math.cos(a) * R, len = Math.PI * 2 * R / n + 0.08;
+      TA.box(x, p.foot / 2, z, len, p.foot, 0.5, 'metal', false, { hp: 99, ry: -a });
+      World.box({ x0: x - 0.5, x1: x + 0.5, y0: 0, y1: p.foot + 6, z0: z - 0.5, z1: z + 0.5 });
+    }
+    const D = typeof WGPU !== 'undefined' && WGPU.Looks && WGPU.Looks.skyDome ? WGPU.Looks.skyDome(p) : null; if (D) TA.G.add(D.group);
+    for (const [r, y] of p.rings || []) for (let k = 0; k < (p.lamps || 4); k++) { const a = (k + 0.25) / (p.lamps || 4) * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r, f = TA.box(x, y + 0.05, z, 0.3, 0.14, 0.3, 'metal', false, { hp: 99 }); TA.glowAt(x, y - 0.4, z, 11, '#ffa040', f); }
+  },
+  // arcbar { r, from, to (azimuth°), h, d }: a bar bent round an arc of the room, facing its middle: the counter in pieces you can break,
+  // its front a warm glow, its top, stools before it; the back bar along the glass, lit shelves and bottles on them
+  arcbar(p, TA) {
+    const a0 = p.from * Math.PI / 180, a1 = p.to * Math.PI / 180, L = Math.abs(a1 - a0) * p.r, n = Math.max(2, Math.round(L / 1.25)), h = p.h || 1.1, d = p.d || 1;
+    const at = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r];
+    const segs = [];
+    for (let i = 0; i < n; i++) {
+      const a = a0 + (a1 - a0) * (i + 0.5) / n, [x, z] = at(a, p.r), w = L / n + 0.04, ry = -a;
+      const c = TA.box(x, h / 2, z, w, h, d, 'dark', true, { hp: 6, ry }); segs.push(c);
+      TA.box(x, h + 0.025, z, w + 0.02, 0.05, d + 0.16, 'cream', false, { hp: 1, ry, supports: [c] });
+      for (const u of [-0.25, 0.25]) { const [fx, fz] = at(a + u * (w / p.r), p.r - d / 2 - 0.02); TA.box(fx, h * 0.5, fz, w / 2 - 0.04, h * 0.7, 0.03, 'amber', false, { hp: 1, ry, supports: [c] }); } // (two panels a piece, each under 0.8 m: a panel's glow, not a lamp)
+      const [bx, bz] = at(a, p.r + 2.4), back = TA.box(bx, 1.5, bz, w, 3, 0.3, 'dark', true, { hp: 20, ry });
+      const [sx0, sz0] = at(a, p.r + 2.1);
+      for (const y of [1.15, 1.75, 2.35]) { const s = TA.box(sx0, y, sz0, w - 0.1, 0.035, 0.3, 'glass', false, { hp: 1, ry, supports: [back] }); if (i % 2 === 0) this.drinks(TA, sx0, y + 0.02, sz0, 0.2, s, i * 7 + y * 10); }
+      TA.box(sx0, 1.1, sz0, Math.min(0.78, w - 0.06), 0.025, 0.04, 'amber', false, { hp: 1, ry, supports: [back] });
+      if (i % 2 === 0) this.drinks(TA, x, h + 0.05, z, 0.25, c, i * 13 + 5);
+      if (i % 2 === 1) { const [sx, sz] = at(a, p.r - d / 2 - 0.75), s = TA.cyl(sx, 0.38, sz, 0.05, 0.76, 'metal', true, { hp: 2 }); TA.cyl(sx, 0.78, sz, 0.2, 0.06, 'dark', false, { supports: [s] }); }
+    }
+    for (let k = 0; k < 4; k++) { const [x, z] = at(a0 + (a1 - a0) * (k + 0.5) / 4, p.r - 1); TA.glowAt(x, 1.2, z, 7, '#ffae5a', segs[Math.min(n - 1, Math.floor((k + 0.5) / 4 * n))]); }
+  },
+  // riser { x, z, yaw, w, d, h }: an improvised stage of scaffold: its deck on tube legs, cross-braced, a frame at the back, the DJ's desk
+  // at its front lit amber, speakers stacked either side on the floor
+  riser(p, TA) {
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw), at = (u, v) => [p.x + u * c + v * s, p.z - u * s + v * c], h = p.h;
+    const [dx, dz] = at(0, 0), deck = TA.box(dx, h - 0.08, dz, p.w, 0.16, p.d, 'metal', true, { hp: 40, ry: p.yaw });
+    for (const u of [-p.w / 2 + 0.1, 0, p.w / 2 - 0.1]) for (const v of [-p.d / 2 + 0.1, p.d / 2 - 0.1]) { const [x, z] = at(u, v); TA.cyl(x, (h - 0.16) / 2, z, 0.05, h - 0.16, 'metal', false, { hp: 99 }); }
+    for (const v of [-p.d / 2 + 0.1, p.d / 2 - 0.1]) { const [x0, z0] = at(-p.w / 2 + 0.1, v), [x1, z1] = at(p.w / 2 - 0.1, v); TA.beam([x0, 0.1, z0], [x1, h - 0.2, z1], 0.05, 'metal'); }
+    for (const u of [-p.w / 2 + 0.1, p.w / 2 - 0.1]) { const [x0, z0] = at(u, -p.d / 2 + 0.1); TA.beam([x0, h, z0], [x0, h + 3.4, z0], 0.05, 'metal'); }
+    { const [x0, z0] = at(-p.w / 2 + 0.1, -p.d / 2 + 0.1), [x1, z1] = at(p.w / 2 - 0.1, -p.d / 2 + 0.1); TA.beam([x0, h + 3.4, z0], [x1, h + 3.4, z1], 0.06, 'metal'); TA.beam([x0, h + 1.05, z0], [x1, h + 1.05, z1], 0.04, 'metal'); }
+    { const [x, z] = at(0, p.d / 2 - 0.7), desk = TA.box(x, h + 0.5, z, 2.6, 1, 0.8, 'dark', false, { hp: 8, ry: p.yaw, supports: [deck] }); const [fx, fz] = at(0, p.d / 2 - 0.29); TA.box(fx, h + 0.55, fz, 0.75, 0.05, 0.02, 'amber', false, { hp: 1, ry: p.yaw, supports: [desk] }); TA.glowAt(fx, h + 1.2, fz, 6, '#ffb060', desk); }
+    const L = []; for (const u of [-p.w / 2 - 0.9, p.w / 2 + 0.9]) { const [x, z] = at(u, 0.3); L.push([x, z, 's']); }
+    this.speakers({ list: L, w: 1.2, h: 3.4 }, TA);
+  },
+  // patrons { list: [[x, z, yaw]], state: 'civil' | 'taken' }: people who stand where they are, as the slice's faceless shades
+  // (js/webgpu/figure.js: one draw for all of them; their eyes dim amber while they are themselves, blue once taken)
+  patrons(p, TA) { if (typeof WGPU !== 'undefined' && WGPU.Figures && WGPU.Figures.patrons) TA.G.add(WGPU.Figures.patrons(p.list.map(([x, z, yaw]) => [x, World.groundAt(x, z, 3), z, yaw]), p.state)); },
+});
+
+if (typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search)) {
+  // the bar's arc as azimuths from north (−z) toward east (+x); the people behind it, facing the floor
+  const BAR = [262, 318], bar = (deg, r) => [Math.sin(deg * Math.PI / 180) * r, -Math.cos(deg * Math.PI / 180) * r];
+  const behind = []; for (let i = 0; i < 11; i++) { const d = BAR[0] + 4 + i * (BAR[1] - BAR[0] - 8) / 10, [x, z] = bar(d, 20.4 + (i % 3) * 0.3); behind.push([x, z, Math.atan2(-x, -z) + (i % 2 ? 0.25 : -0.2)]); }
+  PLANS.club = {
+    id: 'club', gate: false, // (no door on a wall: the way in is the gap in the footing, south)
+    parts: [
+      { k: 'bowl', r: 13, depth: 0.45, lift: 30, reach: 27.5, R: 26 },
+      { k: 'skydome', R: 26, crown: 19, foot: 2.6, open: [180, 6], rings: [[5.5, 12.4], [10, 11], [15, 9.6]], lamps: 4, tarps: 8, cables: 12,
+        sky: { gate: [20, 520, 95, 48], spire: [4, 700, 230] } },
+      { k: 'arcbar', r: 19.2, from: BAR[0], to: BAR[1], h: 1.1, d: 1 },
+      { k: 'riser', x: 6.5, z: -18.5, yaw: -0.35, w: 6, d: 3.2, h: 1.8 },
+      { k: 'tables', list: [bar(258, 15.4), bar(283, 15.2), bar(306, 15.4), bar(330, 15.8), [-14.5, 6.5], [12.5, 9.5], [16, -4]], h: 1.1 },
+      { k: 'stools', x0: 14.6, x1: 17.6, z: 1.6, step: 1.5 },
+      { k: 'patrons', list: behind, state: 'civil' },
+    ],
+  };
+}

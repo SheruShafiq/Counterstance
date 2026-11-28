@@ -4,7 +4,7 @@
 // frame (m.uniforms.uTime and the rest), in the old picture's units (1 is white on screen) scaled by the camera's white (Light.whiteNode).
 // Each builds its nodes at its first draw, so a uniform the game puts in after making it (Lit.shader's uLit) is the one read.
 import * as T from 'three/webgpu';
-import { Fn, reference, uniform, attribute, buffer, instanceIndex, positionWorld, positionLocal, normalWorld, modelPosition, modelScale, cameraProjectionMatrix, cameraViewMatrix, uv, vec2, vec3, vec4, float, mix, smoothstep, step, clamp, max, abs, dot, fract, floor, sin, mod, length, normalize, Discard, If } from 'three/tsl';
+import { Fn, reference, uniform, attribute, buffer, instanceIndex, positionWorld, positionLocal, normalWorld, modelPosition, modelScale, cameraProjectionMatrix, cameraViewMatrix, uv, vec2, vec3, vec4, float, mix, smoothstep, step, clamp, max, abs, dot, fract, floor, sin, mod, length, normalize, Discard, If, atan, time, cameraPosition } from 'three/tsl';
 import { Light } from './light.js';
 
 const u = (U, name, type) => reference('value', type, U[name]);
@@ -247,3 +247,167 @@ export function shaftMaterial(U) {
     m.colorNode = u(U, 'uCol', 'color').mul(pow(face, 2.2)).mul(along).mul(dust).mul(u(U, 'uA', 'float')).mul(Light.whiteNode());
   });
 }
+
+// ─── The club slice (?slice=club, 2026-11-28): the Sky-Dome club and its sky, drawn to the two locked targets ──────────────────────────
+// (dev/targets/club_fight_wide.jpg, club_fight_close.jpg.) Behind the switch only: every other mode keeps its club. The room is an old
+// Earth-tourist dome reclaimed as a club: a geodesic frame of dark alloy over pressure glass, half-dead rings of amber lamps hung from it,
+// cloth tarps and loose cables in its ribs; through the glass, Pluto as it is: a black sky full of stars (no air to scatter light), the
+// water-ice uplands' ridge on the horizon, the Solar Gate's scaffold ring and the Heart's dark spire far off. The plan (js/plans/club.js)
+// says where; this draws it, the same way for any dome a plan asks for.
+export const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
+// the slice's room light: dark, warm, a satin metal floor that takes the rings' light (roughness, metalness per palette key), little air
+if (SLICE) Object.assign(Light.ENV.club, { ambient: 0.16, air: 0, // (no haze machine under the dome: clear air shows the sky, and the haze pass and its blur are skipped)
+  glowLux: 7, stripCd: 1.2,
+  surface: { pave: [0.34, 0.7], stone: [0.5, 0.35], metal: [0.42, 0.85], dark: [0.55, 0.4], cream: [0.4, 0.5] } });
+
+const hash1 = (n) => fract(sin(n.mul(91.3458)).mul(47453.5453));
+const hash3 = (p) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
+const litNow = () => uniform(1).onFrameUpdate(() => (typeof FX !== 'undefined' ? FX.lit : 1)); // (a parry's lights-out takes them too)
+
+// a unit cylinder's instances along segments [[a, b, radius]]: one draw for every rib, cable and strut
+function struts(list, material, sides = 6) {
+  const g = new T.CylinderGeometry(1, 1, 1, sides, 1, false), m = new T.InstancedMesh(g, material, list.length), up = new T.Vector3(0, 1, 0);
+  const A = new T.Vector3(), B = new T.Vector3(), d = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(), M = new T.Matrix4();
+  list.forEach(([a, b, r], i) => { A.fromArray(a); B.fromArray(b); d.subVectors(B, A); const L = d.length(); q.setFromUnitVectors(up, d.normalize()); s.set(r, L, r); M.compose(A.add(B).multiplyScalar(0.5), q, s); m.setMatrixAt(i, M); });
+  m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; return m;
+}
+
+// geometries of the same attributes in one buffer: one draw
+function merge(list) {
+  const out = new T.BufferGeometry(), names = Object.keys(list[0].attributes);
+  for (const n of names) { const s = list[0].attributes[n].itemSize, arr = new Float32Array(list.reduce((a, g) => a + g.attributes[n].count * s, 0)); let at = 0; for (const g of list) { arr.set(g.attributes[n].array, at); at += g.attributes[n].array.length; } out.setAttribute(n, new T.BufferAttribute(arr, s)); }
+  const idx = []; let base = 0; for (const g of list) { const I = g.index.array; for (let i = 0; i < I.length; i++) idx.push(I[i] + base); base += g.attributes.position.count; }
+  out.setIndex(idx); return out;
+}
+
+// o: { R: radius, crown: the glass's height over its foot, foot: the footing's top, rings: [[radius, y]], tarps, cables, sky: the
+// backdrop's marks (plutoSky) }. Returns { group, domeY(r) } (the glass's height at a radius)
+export function skyDome(o) {
+  const G = new T.Group(); G.name = 'skyDome'; const R = o.R, crown = o.crown, foot = o.foot, white = Light.whiteNode(), lit = litNow();
+  const domeY = (r) => foot + crown * Math.sqrt(Math.max(0, 1 - (r / R) ** 2));
+  const on = (d) => [d.x * R, foot + Math.max(0, d.y) * crown, d.z * R];
+  const metal = new T.MeshStandardNodeMaterial({ color: '#2b2824', roughness: 0.45, metalness: 0.85 });
+  // the glass: you see the sky through it; its sheen only where you look along it
+  { const g = new T.SphereGeometry(1, 96, 32, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(R, crown, R); g.translate(0, foot, 0);
+    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false });
+    const V = cameraPosition.sub(positionWorld).normalize(), fr = float(1).sub(abs(dot(normalWorld, V))).pow(4);
+    m.colorNode = vec3(0.32, 0.4, 0.55).mul(fr.mul(0.05).add(0.004)).mul(white); const glass = new T.Mesh(g, m); glass.renderOrder = 5; G.add(glass); }
+  // the frame: a geodesic sphere's edges over the glass (an icosahedron cut four times) and its foot ring
+  const ribs = [];
+  { const g = new T.IcosahedronGeometry(1, 3), p = g.attributes.position, seen = new Set(), key = (v) => v.toArray().map((x) => x.toFixed(3)).join(',');
+    const a = new T.Vector3(), b = new T.Vector3();
+    for (let t = 0; t < p.count; t += 3) for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
+      a.fromBufferAttribute(p, t + i); b.fromBufferAttribute(p, t + j); if (a.y < -0.01 || b.y < -0.01) continue;
+      const k = [key(a), key(b)].sort().join('|'); if (seen.has(k)) continue; seen.add(k); ribs.push([on(a), on(b), 0.085]); }
+    for (let i = 0; i < 48; i++) { const t0 = i / 48 * Math.PI * 2, t1 = (i + 1) / 48 * Math.PI * 2; ribs.push([[Math.cos(t0) * R, foot, Math.sin(t0) * R], [Math.cos(t1) * R, foot, Math.sin(t1) * R], 0.22]); }
+  }
+  // the lamp rings: each a dark housing and its tube, hung on four cables from the frame; a third of the tube dead, some of it flickering
+  const lamps = new T.MeshBasicNodeMaterial({ fog: false });
+  { const L = positionLocal, ring = attribute('aRing', 'float'), ang = atan(L.z, L.x).add(Math.PI), N = 22, u = ang.div(Math.PI * 2).mul(N), seg = floor(u);
+    const h = hash1(seg.add(ring.mul(37.1))), dead = step(h, 0.3), flick = step(0.8, h), t = time;
+    const f = step(0.35, sin(t.mul(h.mul(17).add(9)).add(h.mul(40))).mul(sin(t.mul(h.mul(5).add(2.3)))).add(0.5)).mul(0.85).add(0.15);
+    const gap = smoothstep(0, 0.05, fract(u)).mul(smoothstep(1, 0.95, fract(u)));
+    const k = float(1).sub(dead).mul(mix(float(1), f, flick)).mul(gap);
+    lamps.colorNode = vec3(1, 0.56, 0.2).mul(k.mul(3.2).add(0.015)).mul(lit).mul(white); }
+  const tubes = [], housings = [];
+  (o.rings || []).forEach(([r, y], i) => {
+    const tg = new T.TorusGeometry(r, 0.075, 6, 160); tg.rotateX(-Math.PI / 2); tg.translate(0, y, 0); tg.setAttribute('aRing', new T.BufferAttribute(new Float32Array(tg.attributes.position.count).fill(i), 1)); tubes.push(tg);
+    const hg = new T.TorusGeometry(r, 0.18, 5, 120); hg.rotateX(-Math.PI / 2); hg.translate(0, y + 0.2, 0); housings.push(hg);
+    for (let k = 0; k < 4; k++) { const a = (k + 0.5 + i * 0.3) / 4 * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; ribs.push([[x, y + 0.3, z], [x, domeY(r), z], 0.03]); }
+  });
+  if (tubes.length) {
+    // (positionLocal of the merged rings is world-like: the angle is round the dome's axis, the same for each ring)
+    const m = new T.Mesh(merge(tubes), lamps); m.frustumCulled = false; G.add(m);
+    const h = new T.Mesh(merge(housings.map((g) => { g.deleteAttribute('uv'); return g; })), metal); h.receiveShadow = true; h.frustumCulled = false; G.add(h);
+  }
+  // loose cables between the ribs, sagging (catenaries as ten struts each), and the cloth tarps slung under the frame
+  { let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let c = 0; c < (o.cables || 10); c++) {
+      const a0 = rnd() * Math.PI * 2, a1 = a0 + 0.5 + rnd() * 1.2, r0 = 10 + rnd() * 12, r1 = 10 + rnd() * 12, sag = 2 + rnd() * 3.5;
+      const P = (u) => { const a = a0 + (a1 - a0) * u, r = r0 + (r1 - r0) * u; return [Math.cos(a) * r, domeY(r) - 0.3 - sag * Math.sin(Math.PI * u), Math.sin(a) * r]; };
+      for (let i = 0; i < 10; i++) ribs.push([P(i / 10), P((i + 1) / 10), 0.028]);
+    }
+    const cloth = new T.MeshStandardNodeMaterial({ color: '#5f574b', roughness: 0.95, metalness: 0, side: T.DoubleSide });
+    cloth.colorNode = vec3(0.37, 0.34, 0.29).mul(hash3(floor(positionWorld.mul(1.3))).mul(0.18).add(0.82));
+    for (let i = 0; i < (o.tarps || 7); i++) {
+      const a = rnd() * Math.PI * 2, r = 13 + rnd() * 9, w = 5 + rnd() * 4, d = 3 + rnd() * 2.5, g = new T.PlaneGeometry(w, d, 12, 8), p = g.attributes.position;
+      for (let k = 0; k < p.count; k++) { const u = p.getX(k) / w + 0.5, v = p.getY(k) / d + 0.5; p.setZ(k, -(0.9 + rnd() * 0.15) * Math.sin(Math.PI * u) * (0.6 + 0.4 * Math.sin(Math.PI * v)) - 0.08 * Math.sin(u * 23 + v * 7)); }
+      g.computeVertexNormals();
+      const t = new T.Mesh(g, cloth), x = Math.cos(a) * r, z = Math.sin(a) * r; t.position.set(x, domeY(r + 1.5) - 1.4, z);
+      t.lookAt(0, domeY(0) + 30, 0); t.rotateZ(rnd() * 0.6 - 0.3); t.receiveShadow = true; G.add(t);
+    }
+  }
+  G.add(struts(ribs, metal));
+  if (o.sky) G.add(plutoSky(o.sky, R));
+  return { group: G, domeY };
+}
+
+// Pluto from the uplands at Sputnik Planitia's western shore: a black sky (no air to light it) and its stars; the ice ridge on the horizon,
+// the plain before it; the Solar Gate's scaffold ring hung over the ridge and the Heart's spire, dark, far off.
+// k: { gate: [azimuth°, dist, height, radius], spire: [azimuth°, dist, height] } (azimuth from north, -z, toward east, +x)
+function plutoSky(k, R) {
+  const G = new T.Group(), white = Light.whiteNode(), az = (deg, d, y = 0) => { const a = deg * Math.PI / 180; return new T.Vector3(Math.sin(a) * d, y, -Math.cos(a) * d); };
+  // the sky: stars at three scales, the bright ones sparse, the faint ones thick along the Milky Way's band
+  { const m = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false, fog: false }), D = normalize(positionLocal);
+    const star = (scale, p, rad, b) => { const q = D.mul(scale), c = floor(q), h = hash3(c), off = vec3(hash3(c.add(7.1)), hash3(c.add(3.7)), hash3(c.add(1.3))).mul(0.6).add(0.2), d = length(q.sub(c).sub(off));
+      return step(1 - p, h).mul(smoothstep(rad, 0, d)).mul(hash3(c.add(9.9)).mul(b).add(b * 0.3)); };
+    const band = smoothstep(0.32, 0, abs(dot(D, vec3(0.36, 0.55, -0.75).normalize()))), dust = hash3(floor(D.mul(900))).mul(0.5).add(0.5);
+    const s = star(160, 0.018, 0.22, 1.6).add(star(420, 0.05, 0.28, 0.45)).add(star(900, 0.12, 0.3, 0.12).mul(band.mul(2).add(0.4)));
+    m.colorNode = vec3(0.85, 0.9, 1).mul(s).add(vec3(0.5, 0.55, 0.7).mul(band.mul(dust).mul(0.012))).mul(smoothstep(-0.02, 0.06, D.y)).mul(white);
+    const sky = new T.Mesh(new T.SphereGeometry(1000, 48, 24), m); sky.renderOrder = -10; sky.frustumCulled = false; G.add(sky); }
+  // the plain and the ridge: water ice, dark near, catching the Sun's little light on its tops
+  { const g = new T.RingGeometry(R + 1, 430, 96, 1); g.rotateX(-Math.PI / 2); const m = new T.MeshBasicNodeMaterial({ fog: false });
+    m.colorNode = vec3(0.045, 0.05, 0.062).mul(smoothstep(30, 420, length(positionWorld.xz)).mul(1.6).add(0.35)).mul(white); const p = new T.Mesh(g, m); p.position.y = -0.04; G.add(p); }
+  { const N = 360, pos = [], hgt = [], idx = [], ridge = (a) => { let h = 0, f = 1, w = 1; for (let o = 0; o < 5; o++) { h += w * Math.sin(a * f * 3 + o * 1.7 + Math.sin(a * f * 1.3 + o)); f *= 2.13; w *= 0.5; } return 26 + h * 14 + 22 * Math.max(0, Math.cos(a - 0.9)) ** 3; };
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, r = 425, x = Math.sin(a) * r, z = -Math.cos(a) * r, h = Math.max(6, ridge(a)); pos.push(x, -2, z, x * 0.985, h, z * 0.985); hgt.push(0, 1); if (i < N) { const b = i * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aH', new T.Float32BufferAttribute(hgt, 1)); g.setIndex(idx);
+    const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: false }), hh = attribute('aH', 'float'), W = positionWorld;
+    const az = atan(W.x, W.z), wave = sin(az.mul(41).add(sin(az.mul(13)).mul(2))).mul(0.5).add(0.5); // (the snow line rising and falling along it)
+    const snow = smoothstep(0.62, 0.96, hh.add(wave.mul(0.18)).sub(0.06));
+    m.colorNode = mix(vec3(0.008, 0.009, 0.013), vec3(0.15, 0.16, 0.19), snow).mul(white); const rm = new T.Mesh(g, m); rm.frustumCulled = false; G.add(rm); }
+  // the Solar Gate: a ring of scaffold, lit gold, its spokes and its inner hoop
+  if (k.gate) { const [a, d, y, r] = k.gate, g = new T.Group(), m = new T.MeshBasicNodeMaterial({ fog: false }); m.colorNode = vec3(1, 0.72, 0.36).mul(2.2).mul(white);
+    const dim = new T.MeshBasicNodeMaterial({ fog: false }); dim.colorNode = vec3(0.55, 0.36, 0.16).mul(0.5).mul(white);
+    g.add(new T.Mesh(new T.TorusGeometry(r, r * 0.025, 6, 128), m), new T.Mesh(new T.TorusGeometry(r * 0.86, r * 0.012, 5, 128), m), new T.Mesh(new T.TorusGeometry(r * 0.93, r * 0.04, 4, 64), dim));
+    for (let i = 0; i < 12; i++) { const s = new T.Mesh(new T.BoxGeometry(r * 0.012, r * 0.16, r * 0.012), i % 3 ? dim : m), t = i / 12 * Math.PI * 2; s.position.set(Math.cos(t) * r * 0.93, Math.sin(t) * r * 0.93, 0); s.rotation.z = t + Math.PI / 2; g.add(s); }
+    const bar = new T.Mesh(new T.BoxGeometry(r * 1.7, r * 0.018, r * 0.018), dim), bar2 = bar.clone(); bar2.rotation.z = Math.PI / 2; g.add(bar, bar2);
+    g.position.copy(az(a, d, y)); g.lookAt(0, y * 0.6, 0); g.rotateY(0.45); G.add(g); }
+  // the Heart: its spire, dark against the stars, a few warm lights up it and its beacon
+  if (k.spire) { const [a, d, h] = k.spire, g = new T.Group(), m = new T.MeshBasicNodeMaterial({ fog: false }); m.colorNode = vec3(0.012, 0.012, 0.016).mul(white);
+    const glow = new T.MeshBasicNodeMaterial({ fog: false }); glow.colorNode = vec3(1, 0.6, 0.3).mul(1.6).mul(white);
+    const body = new T.Mesh(new T.CylinderGeometry(h * 0.012, h * 0.06, h, 8), m); body.position.y = h / 2; g.add(body);
+    const fin = new T.Mesh(new T.CylinderGeometry(h * 0.004, h * 0.004, h * 0.3, 4), m); fin.position.y = h * 1.15; g.add(fin);
+    for (const u of [0.35, 0.6, 0.82]) { const b = new T.Mesh(new T.TorusGeometry(h * (0.06 - u * 0.046), h * 0.0025, 4, 24), glow); b.rotation.x = Math.PI / 2; b.position.y = h * u; g.add(b); }
+    const top = new T.Mesh(new T.SphereGeometry(h * 0.006, 8, 6), glow); top.position.y = h * 1.3; g.add(top);
+    g.position.copy(az(a, d, -4)); G.add(g); }
+  return G;
+}
+
+// The bowl: a round dance floor sunk into the room. Its plates dark metal, satin, a shade apart each and scuffed paler where feet go (no
+// grit: the picture's planes are clean, the slice's law), amber light let into its seams in rings; the step down round it and its lit lip;
+// the terrace round it out to the glass. o: { r: the floor's radius, depth, R: the terrace's outer radius }
+export function danceBowl(o) {
+  const G = new T.Group(); G.name = 'danceBowl'; const white = Light.whiteNode(), lit = litNow(), y = -o.depth;
+  { const g = new T.CircleGeometry(o.r, 160); g.rotateX(-Math.PI / 2); g.translate(0, y + 0.002, 0);
+    const m = new T.MeshStandardNodeMaterial({ roughness: 0.2, metalness: 0.9 }), W = positionWorld.xz, rr = length(W), a = atan(W.y, W.x).add(Math.PI);
+    const ring = rr.div(2.2), ri = floor(ring), n = ri.mul(6).add(6), sec = a.div(Math.PI * 2).mul(n), plate = vec3(ri, floor(sec), 0);
+    const px = max(length(fwidthOf(W)), 0.004), lineR = smoothstep(px.mul(1.5), 0, abs(fract(ring).sub(0.5)).sub(0.5).abs().mul(2.2)), lineA = smoothstep(px.mul(1.5), 0, abs(fract(sec).sub(0.5)).sub(0.5).abs().mul(rr.mul(Math.PI * 2).div(n)));
+    const seam = max(lineR, lineA), tone = hash3(plate).mul(0.22).add(0.89), scuff = smoothstep(0.55, 0.9, hash3(floor(vec3(W.x, 0, W.y).mul(0.7))).mul(0.6).add(hash3(floor(vec3(W.x, 0, W.y).mul(2.3))).mul(0.4)));
+    m.colorNode = vec3(0.16, 0.145, 0.13).mul(tone).mul(scuff.mul(0.25).add(1)).mul(float(1).sub(seam.mul(0.85)));
+    m.roughnessNode = float(0.2).add(scuff.mul(0.14)).add(seam.mul(0.5));
+    const inlay = lineR.mul(step(0.5, mod(ri, 2))).mul(step(rr, o.r - 0.6)); // (every other ring's seam carries light)
+    m.emissiveNode = vec3(1, 0.5, 0.16).mul(inlay.mul(1.6)).mul(lit).mul(white);
+    const f = new T.Mesh(g, m); f.receiveShadow = true; G.add(f); }
+  { const g = new T.CylinderGeometry(o.r, o.r, o.depth, 160, 1, true); g.translate(0, y / 2, 0); const m = new T.MeshStandardNodeMaterial({ color: '#1d1b19', roughness: 0.5, metalness: 0.7, side: T.DoubleSide }); G.add(new T.Mesh(g, m)); }
+  { const glow = new T.MeshBasicNodeMaterial({ fog: false }); glow.colorNode = vec3(1, 0.55, 0.18).mul(1.8).mul(lit).mul(white);
+    const lip = new T.TorusGeometry(o.r + 0.06, 0.022, 4, 200); lip.rotateX(-Math.PI / 2); lip.translate(0, 0.01, 0); G.add(new T.Mesh(lip, glow)); }
+  { const g = new T.RingGeometry(o.r, o.R, 160, 1); g.rotateX(-Math.PI / 2); g.translate(0, 0.004, 0);
+    const m = new T.MeshStandardNodeMaterial({ roughness: 0.5, metalness: 0.45 }), W = positionWorld.xz, c = fract(W.div(3)), px = max(length(fwidthOf(W)).div(3), 0.002);
+    const line = max(smoothstep(px.mul(1.5), 0, abs(c.x.sub(0.5)).sub(0.5).abs()), smoothstep(px.mul(1.5), 0, abs(c.y.sub(0.5)).sub(0.5).abs()));
+    m.colorNode = vec3(0.05, 0.048, 0.046).mul(hash3(vec3(floor(W.div(3)), 1)).mul(0.16).add(0.92)).mul(float(1).sub(line.mul(0.6)));
+    const t = new T.Mesh(g, m); t.receiveShadow = true; G.add(t); }
+  return G;
+}
+const fwidthOf = (v) => window.TSL.fwidth(v);
+
+Object.assign(Looks, { skyDome, danceBowl, slice: SLICE });

@@ -40,12 +40,14 @@ const ClubLights = {
         const h = new THREE.Mesh(hg, hm); h.position.set(sd * 18, yb + 0.06, -0.5); h.renderOrder = 3; h.frustumCulled = false; h.visible = false; h.yb = yb; R.scene.add(h); return h; });
       const wg = g.clone(); wg.setAttribute('aCol', new THREE.InstancedBufferAttribute(new Float32Array(8), 4)); this.work = new THREE.InstancedMesh(wg, m, 2); this.work.frustumCulled = false; this.work.visible = false; R.scene.add(this.work); }
     // the floor's own light: a chase of cells on the beat, a ring under you (an additive plane just over the dance floor)
-    const fg = new THREE.PlaneGeometry(19, 32); fg.rotateX(-Math.PI / 2);
+    const slice = /[?&]slice=club\b/.test(location.search); // (the club slice: the floor round, 13 m, sunk 0.45 m; amber and warm white, no pink; the beams gone, the dome's rings the light)
+    const fg = slice ? new THREE.CircleGeometry(13, 96) : new THREE.PlaneGeometry(19, 32); fg.rotateX(-Math.PI / 2);
+    if (slice) RIG.PINK = [1, 0.85, 0.6];
     const fm = Lit.shader(WGPU.clubLook('floor', {
       uniforms: { uK: { value: 0 }, uB: { value: 0 }, uN: { value: 0 }, uP: { value: new THREE.Vector2() }, uRing: { value: 0 }, uS: { value: 0 }, uCa: { value: new THREE.Color().fromArray(RIG.AMBER) }, uCb: { value: new THREE.Color().fromArray(RIG.PINK) },
         uDie: { value: -1 }, uO: { value: new THREE.Vector2() }, uHit: { value: Array.from({ length: RIG.HITS }, () => new THREE.Vector3()) }, uKh: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
        }));
-    const floor = this.floor = new THREE.Mesh(fg, fm); floor.position.set(0, 0.03, -3); floor.frustumCulled = false; floor.renderOrder = 2; R.scene.add(floor);
+    const floor = this.floor = new THREE.Mesh(fg, fm); floor.position.set(0, slice ? -0.42 : 0.03, slice ? 0 : -3); this.slice = slice; floor.frustumCulled = false; floor.renderOrder = 2; R.scene.add(floor);
     this.at = []; for (let i = 0; i < RIG.N; i++) this.at.push([(i % 4 - 1.5) * 4.4, RIG.Y, i < 4 ? -11 : 3]);
   },
   drop() { if (this.halves) { for (const h of this.halves) R.scene.remove(h), h.geometry.dispose(); this.halves[0].material.dispose(); this.halves = null; } this.work && (R.scene.remove(this.work), this.work.geometry.dispose(), this.work = null); this.pool && (R.scene.remove(this.pool), this.pool.geometry.dispose(), this.pool.material.dispose(), this.pool = null); this.fall && (R.scene.remove(this.fall), this.fall.geometry.dispose(), this.fall.material.dispose(), this.fall = null); this.beams && (R.scene.remove(this.beams), this.beams.geometry.dispose(), this.beams.material.dispose()); this.floor && (R.scene.remove(this.floor), this.floor.geometry.dispose(), this.floor.material.dispose()); this.beams = this.floor = null; this.S = null; this.dropped = false; this.strobeT = this.swell = 0; this.hits.length = 0; this.scr = 0; this.glance = null; this.dieT = -1; this.dir.length = this.inCam.length = this.wBase.length = 0; },
@@ -132,3 +134,15 @@ const ClubLights = {
 { const e0 = Enemy.prototype.takeHit; Enemy.prototype.takeHit = function (h) { const r = e0.call(this, h); try { ClubLights.contact(this.x, this.z, 1); } catch (e) { /* never the hit's */ } return r; }; }
 { const p0 = Player.takeHit; Player.takeHit = function (s) { const r = p0.call(this, s); try { ClubLights.contact(this.x, this.z, 0.8); } catch (e) { /* never the hit's */ } return r; }; }
 { const a0 = Combat.answer; Combat.answer = function (s, carried) { const r = a0.call(this, s, carried); try { ClubLights.contact(Player.x, Player.z, 1); } catch (e) { /* never the parry's */ } return r; }; }
+
+// the club slice (?slice=club, 2026-11-28): the dome's lamp rings are the room's light; the rig's beams and the dead rig's work lights are
+// not hung there (the floor's own light, its chase, ring and struck cells, stays, round)
+if (typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search)) {
+  const tick0 = ClubLights.tick;
+  ClubLights.tick = function (dt) {
+    const r = tick0.call(this, dt); if (this.beams) this.beams.visible = false; if (this.work) this.work.visible = false;
+    if (this.halves) for (const h of this.halves) h.visible = false; // (no galleries)
+    if (this.pool) this.pool.position.y = -0.39; if (this.fall) this.fall.position.y = -0.415; // (the floor's light planes down on the sunken floor, not across the dancers' shins)
+    return r;
+  };
+}
