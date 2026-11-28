@@ -142,6 +142,36 @@ if ED:
             new = {v.index: sum((e.other_vert(v).co for e in v.link_edges), Vector()) / max(1, len(v.link_edges)) for v in inner}
             for v in inner: v.co = v.co.lerp(new[v.index], 0.6)
         print('edit: flattened', R.get('name', ''), len(inner), 'vertices')
+    # (2b) fit.edit.cut (2026-11-28): a part taken away wholly, by where it lies (model units): outside an inflated skull above a height
+    # (skull: { c: [y, z], r: [x, y, z], zmin }), or in a box ({ min, max }) less its keep boxes; then every piece cut loose from the body.
+    # Vee's generated ponytail (one fused surface with her head, sleeve and hips; rigged as it was it stood behind her shoulder as a rigid
+    # bracket) goes, to be built again clean (fit.edit.ponytail)
+    CUT = ED.get('cut')
+    if CUT:
+        km = lambda c: Vector((c.x / k, c.y / k, c.z / k + FIT['sole']))  # (metres back to the model's units)
+        inb = lambda m, b: all(b['min'][i] <= m[i] <= b['max'][i] for i in range(3))
+        SKL = CUT.get('skull')
+        def gone_(c):
+            m = km(c)
+            if SKL:
+                d = m - Vector((0, SKL['c'][0], SKL['c'][1])); r = SKL['r']
+                if m.z > SKL['zmin'] and (d.x / r[0]) ** 2 + (d.y / r[1]) ** 2 + (d.z / r[2]) ** 2 > 1: return True
+            return any(inb(m, b) and not any(inb(m, q) for q in b.get('keep', [])) for b in CUT.get('boxes', []))
+        flag = [gone_(v.co) for v in bm.verts]
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if any(flag[v.index] for v in f.verts)], context='FACES')
+        bm.faces.ensure_lookup_table(); seen = set(); isl = []
+        for f0 in bm.faces:
+            if f0.index in seen: continue
+            st = [f0]; seen.add(f0.index); I_ = []
+            while st:
+                f = st.pop(); I_.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g.index not in seen: seen.add(g.index); st.append(g)
+            isl.append(I_)
+        isl.sort(key=len, reverse=True); loose = [f for I_ in isl[1:] for f in I_]; bmesh.ops.delete(bm, geom=loose, context='FACES')
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+        print('edit: cut', sum(flag), 'vertices,', len(loose), 'faces in loose pieces; faces now', len(bm.faces))
     bm.to_mesh(me); bm.free(); me.update()
     # (3) clean panels hung from the belt, each its own piece (never one surface with the body: a lifted thigh pushes a whole panel), clear
     # of the body under it at every height, flared toward the hem; coloured from the model's own cloth (a texel of it: dark, or the drapes' white)
@@ -194,6 +224,76 @@ if ED:
         ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.join(); me = ob.data
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT'); me = ob.data  # (triangles: the file is written three corners a face; the panels' quads misaligned every index after them)
         print('edit: panels', len(pieces), 'vertices now', len(me.vertices))
+    # (4) fit.edit.ponytail (2026-11-28): a ponytail built clean on its chain's own line (fit.chains[chain].pts, a smooth curve through them):
+    # blades of hair, each a flat tapered diamond, fanned round the line from the tie, spreading as they fall and ending at lengths of their
+    # own, and a crown of short spikes flared up and back from the tie (the close target's spray). Each vertex carries its place along the
+    # line (pony: 0 at the tie, 1 at the chain's end), so its weights are the chain's by where it lies (below), and nothing of the head's
+    PT = ED.get('ponytail')
+    if PT:
+        import random as _rnd
+        _rnd.seed(PT.get('seed', 5)); cn_ = PT.get('chain', 'Tail'); C0 = [L(p) for p in FIT['chains'][cn_]['pts']]
+        Cs = []
+        for i in range(len(C0) - 1):  # (Catmull-Rom through the chain's points)
+            p0 = C0[max(0, i - 1)]; p1 = C0[i]; p2 = C0[i + 1]; p3 = C0[min(len(C0) - 1, i + 2)]
+            for s in range(16):
+                t = s / 16; Cs.append(0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t))
+        Cs.append(C0[-1]); acc = [0.0]
+        for i in range(1, len(Cs)): acc.append(acc[-1] + (Cs[i] - Cs[i - 1]).length)
+        LT = acc[-1]
+        # (frames carried along it without twist: N starts toward the back of the head, B = T x N)
+        Tg = [(Cs[min(i + 1, len(Cs) - 1)] - Cs[max(i - 1, 0)]).normalized() for i in range(len(Cs))]; Nf = []; n_ = Vector((0, 1, 0))
+        for i, t_ in enumerate(Tg):
+            n_ = (n_ - t_ * n_.dot(t_)); n_ = n_.normalized() if n_.length > 1e-6 else t_.orthogonal().normalized(); Nf.append(n_.copy())
+        def at(u):
+            d = max(0.0, min(1.0, u)) * LT; i = 0
+            while i < len(Cs) - 2 and acc[i + 1] < d: i += 1
+            f = (d - acc[i]) / max(1e-9, acc[i + 1] - acc[i]); T_ = Tg[i].lerp(Tg[i + 1], f).normalized(); N_ = Nf[i].lerp(Nf[i + 1], f); N_ = (N_ - T_ * N_.dot(T_)).normalized()
+            return Cs[i].lerp(Cs[i + 1], f), T_, N_, T_.cross(N_)
+        uvk = me.uv_layers.active.data; black = None
+        HZ = (FIT['head'][1] - FIT['sole']) * k
+        for p in me.polygons:
+            if p.center.z > HZ:
+                u_ = uvk[p.loop_indices[0]].uv
+                if lum0(u_[0], u_[1]) < 0.03: black = (u_[0], u_[1]); break
+        black = black or (0.5, 0.5)
+        VS, FS, TT = [], [], []
+        def blade(pts_, ts_, rdirs, w0, th0):  # (a strand: a diamond section down its points, closed at the root, a point at the tip)
+            b0 = len(VS); n = len(pts_)
+            for j, (c, r) in enumerate(zip(pts_, rdirs)):
+                tg = (pts_[min(j + 1, n - 1)] - pts_[max(j - 1, 0)]).normalized(); wd = tg.cross(r).normalized(); s_ = (1 - j / (n - 1)) ** 0.85 if j < n - 1 else 0
+                w = w0 * max(s_, 0.0); th = th0 * max(s_, 0.0)
+                if j == n - 1: VS.append(c); TT.append(ts_[j]); break
+                for q in (c + wd * w, c + r * th, c - wd * w, c - r * th): VS.append(q); TT.append(ts_[j])
+            for j in range(n - 2):
+                a = b0 + 4 * j; b = a + 4
+                for q in range(4): FS.append((a + q, a + (q + 1) % 4, b + (q + 1) % 4, b + q))
+            a = b0 + 4 * (n - 2); tip = b0 + 4 * (n - 1)
+            for q in range(4): FS.append((a + q, a + (q + 1) % 4, tip))
+            FS.append((b0 + 3, b0 + 2, b0 + 1, b0))
+        NSd = PT.get('n', 14); seg = PT.get('seg', 14); R0 = PT.get('r0', 0.018); RM = PT.get('spread', 0.075); W0 = PT.get('w', 0.05); TH = PT.get('th', 0.35)
+        for i in range(NSd):
+            a = 2 * math.pi * i / NSd + _rnd.uniform(-0.25, 0.25); lf = 1.0 if i % 3 == 0 else _rnd.uniform(0.62, 0.95); twist = _rnd.uniform(-0.4, 0.4); rs = _rnd.uniform(0.8, 1.15); pts_, ts_, rd = [], [], []
+            for j in range(seg + 1):
+                uL = j / seg; u = uL * lf; c, T_, N_, B_ = at(u); aa = a + twist * u; r = R0 + RM * min(1.0, u / 0.3) ** 0.7 * (1 - 0.3 * u) * rs
+                rdir = (N_ * math.cos(aa) + B_ * math.sin(aa)).normalized(); pts_.append(c + rdir * r); ts_.append(u); rd.append(rdir)
+            blade(pts_, ts_, rd, W0 * _rnd.uniform(0.8, 1.15), W0 * TH)
+        c0, T0_, N0_, B0_ = at(0.0); up = Vector((0, 0, 1))
+        for i in range(PT.get('crown', 6)):  # (the crown: short spikes flared up, back and out from the tie)
+            a = math.pi * (0.15 + 0.7 * i / max(1, PT.get('crown', 6) - 1)) + _rnd.uniform(-0.15, 0.15); Lc = _rnd.uniform(*PT.get('crownLen', [0.12, 0.22]))
+            d = (T0_ * 0.6 + (N0_ * math.cos(a) + B0_ * math.sin(a)) * 0.9 + up * 0.5).normalized(); pts_, ts_, rd = [], [], []
+            for j in range(7):
+                s = j / 6; c = c0 + d * (Lc * s) + up * (0.03 * math.sin(math.pi * s)) - T0_ * 0.0; pts_.append(c); ts_.append(min(0.2, Lc * s / LT)); rd.append((d.cross(up).cross(d)).normalized() if abs(d.dot(up)) < 0.99 else N0_)
+            blade(pts_, ts_, rd, W0 * 0.75, W0 * TH * 0.8)
+        pmh = bpy.data.meshes.new('pony'); pmh.from_pydata(VS, [], FS); pmh.update(); uvp = pmh.uv_layers.new()
+        for l in uvp.data: l.uv = black
+        for p in pmh.polygons: p.use_smooth = True
+        if ob.data.materials: pmh.materials.append(ob.data.materials[0])
+        for nm_ in ('pony', 'ponyOn'): (me.attributes.get(nm_) or me.attributes.new(nm_, 'FLOAT', 'POINT'))
+        pmh.attributes.new('pony', 'FLOAT', 'POINT').data.foreach_set('value', TT); pmh.attributes.new('ponyOn', 'FLOAT', 'POINT').data.foreach_set('value', [1.0] * len(VS))
+        po = bpy.data.objects.new('pony', pmh); bpy.context.scene.collection.objects.link(po)
+        bpy.ops.object.select_all(action='DESELECT'); po.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.join(); me = ob.data
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT'); me = ob.data
+        print('edit: ponytail', NSd, 'strands and', PT.get('crown', 6), 'crown spikes,', len(FS), 'faces, length', round(LT, 3), 'm; faces now', len(me.polygons))
 
 # ── the skeleton at rest ──
 sh = L(FIT['shoulder']); el = L(FIT['elbow']); wr = L(FIT['wrist']); hp = L(FIT['hip']); kn = L(FIT['knee']); an = L(FIT['ankle'])
@@ -382,6 +482,54 @@ for zn in FIT.get('paintOut', []):
     for v in me.vertices:
         if z0 <= v.co.z <= z1 and zn.get('xmin', 0) * k <= abs(v.co.x) <= zn.get('xmax', 9) * k and (FRV[v.index] >= 0.3) != bool(zn.get('narrow')) and not zn.get('cloth'): GLOW[v.index] = 0
     print('paint out', zn.get('name', ''), 'texels', n_)
+# ── fit.clean (2026-11-28, the Club Fight's one graphic look: faceless shades in pitch-black suits, crisp white lines and sashes): the picture
+# made two colours, no grey (a generated texture's greys and mottling read as pale, dirty cloth under the club's light: Vee's hair silver,
+# Clyde's skirt blotched); the head, neck and hair one smooth black (the game's own eyes drawn on it: no painted stripe down the nose); and
+# in a band of the body (zone: model heights, the bones it is told by) each face either broad white (a sash, a drape) or matte black, by
+# how white the surface round it is, evened over its neighbours (lines: whether thin white lines survive on the black there) ──
+CLN = FIT.get('clean')
+if CLN:
+    BLK = np.array(CLN.get('black', [0.022, 0.023, 0.027]), np.float32); WHT = np.array(CLN.get('white', [0.93, 0.93, 0.92]), np.float32)
+    lo, hi = CLN.get('lo', 0.42), CLN.get('hi', 0.62); Lm = PX[:, :, 0] * 0.3 + PX[:, :, 1] * 0.6 + PX[:, :, 2] * 0.1
+    f_ = np.clip((Lm - lo) / (hi - lo), 0, 1); f_ = f_ * f_ * (3 - 2 * f_); PX[:, :, :3] = BLK * (1 - f_[..., None]) + WHT * f_[..., None]
+    def tri_px(p):  # (the texels inside a face's own triangle: a view of the picture and its mask)
+        us = [uvl[li].uv for li in p.loop_indices]
+        if len(us) != 3: return None
+        P2 = np.array([[u[0] * TW, u[1] * TH] for u in us]); x0 = max(0, int(P2[:, 0].min()) - 1); x1 = min(TW, int(P2[:, 0].max()) + 2); y0 = max(0, int(P2[:, 1].min()) - 1); y1 = min(TH, int(P2[:, 1].max()) + 2)
+        if x1 <= x0 or y1 <= y0: return None
+        gy, gx = np.mgrid[y0:y1, x0:x1] + 0.5; (ax, ay), (bx, by), (cx_, cy_) = P2; den = (by - cy_) * (ax - cx_) + (cx_ - bx) * (ay - cy_)
+        if abs(den) < 1e-9: return None
+        l1 = ((by - cy_) * (gx - cx_) + (cx_ - bx) * (gy - cy_)) / den; l2 = ((cy_ - ay) * (gx - cx_) + (ax - cx_) * (gy - cy_)) / den
+        return PX[y0:y1, x0:x1], (l1 >= -0.06) & (l2 >= -0.06) & (1 - l1 - l2 >= -0.06)
+    def fill(p, col, keepLines=False):
+        r = tri_px(p)
+        if r is None: return
+        blk, ins = r
+        if keepLines: ins = ins & ((blk[:, :, 0] * 0.3 + blk[:, :, 1] * 0.6 + blk[:, :, 2] * 0.1) < 0.5)
+        blk[ins, 0:3] = col
+    TB = [top_bone(v) for v in me.vertices]; nh = 0
+    if CLN.get('head', True):
+        for p in me.polygons:
+            if all(TB[i] in ('Head', 'Neck') or TB[i].startswith('Tail') for i in p.vertices): fill(p, BLK); nh += 1
+    ZN = CLN.get('zone'); nw = nb = 0
+    if ZN:
+        z0 = (ZN['zmin'] - FIT['sole']) * k; z1 = (ZN['zmax'] - FIT['sole']) * k; pre = tuple(ZN.get('bones', ['Hips', 'UpLeg', 'Leg', 'Skirt', 'Spine']))
+        Fz = [p.index for p in me.polygons if z0 <= p.center.z <= z1 and any(TB[i].startswith(pre) for i in p.vertices)]; inZ = set(Fz)
+        wv = {i: float(np.mean([FRV[j] for j in me.polygons[i].vertices])) for i in Fz}
+        adj = {i: set() for i in Fz}; byE = {}
+        for i in Fz:
+            for e in me.polygons[i].edge_keys: byE.setdefault(e, []).append(i)
+        for fs in byE.values():
+            for a_ in fs:
+                for b_ in fs:
+                    if a_ != b_: adj[a_].add(b_)
+        for it in range(CLN.get('even', 3)): wv = {i: 0.5 * wv[i] + 0.5 * (np.mean([wv[j] for j in adj[i]]) if adj[i] else wv[i]) for i in Fz}
+        for i in Fz:
+            if wv[i] > ZN.get('broad', 0.45): fill(me.polygons[i], WHT); nw += 1
+            else: fill(me.polygons[i], BLK, ZN.get('lines', False)); nb += 1
+            if wv[i] <= ZN.get('broad', 0.45) and not ZN.get('lines', False):
+                for j in me.polygons[i].vertices: GLOW[j] = 0
+    print('clean: two colours; head faces black', nh, '; zone faces white', nw, 'black', nb)
 img.pixels.foreach_set(PX.ravel()); img.update()
 
 # ── the cloth that hangs (cut free above): on a ring of chains from the belt, the way a game's skirt is rigged, weighted onto that cloth
@@ -454,6 +602,26 @@ for cn, C_ in (FIT.get('chains') or {}).items():
         for nm, x in ws.items(): (ob.vertex_groups.get(nm) or ob.vertex_groups.new(name=nm)).add([v.index], w * x / tot, 'ADD')
         n_ += 1
     print('chain', cn, 'zone vertices', n_)
+# (a built ponytail: each vertex the chain's by its place along the line, blended between the two nearest bones' middles; held by the head
+# only at the tie)
+PT = (FIT.get('edit') or {}).get('ponytail')
+if PT and 'ponyOn' in me.attributes:
+    cn = PT.get('chain', 'Tail'); P_ = [L(p) for p in FIT['chains'][cn]['pts']]; nb_ = len(P_) - 1; cum = [0.0]
+    for j in range(nb_): cum.append(cum[-1] + (P_[j + 1] - P_[j]).length)
+    cum = [c / cum[-1] for c in cum]; mid = [(cum[j] + cum[j + 1]) / 2 for j in range(nb_)]; hold = PT.get('hold', 0.04); n_ = 0
+    for v in me.vertices:
+        if me.attributes['ponyOn'].data[v.index].value < 0.5: continue
+        t = me.attributes['pony'].data[v.index].value
+        for g in v.groups: g.weight = 0.0
+        hw = 1 - min(1, t / hold); ws = {}
+        if t <= mid[0]: ws[cn + '1'] = 1.0
+        elif t >= mid[-1]: ws[cn + str(nb_)] = 1.0
+        else:
+            j = max(i for i in range(nb_) if mid[i] <= t); f = (t - mid[j]) / (mid[j + 1] - mid[j]); ws[cn + str(j + 1)] = 1 - f; ws[cn + str(j + 2)] = f
+        if hw > 0: ob.vertex_groups[FIT['chains'][cn]['from']].add([v.index], hw, 'REPLACE')
+        for nm, x in ws.items(): (ob.vertex_groups.get(nm) or ob.vertex_groups.new(name=nm)).add([v.index], (1 - hw) * x, 'REPLACE')
+        n_ += 1
+    print('ponytail: weighted', n_, 'vertices over', nb_, 'bones')
 bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
 
 # ── written: the game's space (x, z, -y) ──
@@ -489,7 +657,7 @@ for sd, S in ((1, 'L'), (-1, 'R')):
     J['sh' + S] = G3(mir(sh, sd)); J['el' + S] = G3(mir(el, sd)); J['ha' + S] = G3(mir(wr, sd)); J['hp' + S] = G3(mir(hp, sd)); J['kn' + S] = G3(mir(kn, sd)); J['an' + S] = G3(mir(an, sd))
 skel['joints'] = J
 skel['eyes'] = EYES
-skel['chains'] = [{'name': 'Tail', 'bones': [b.name for b in bones if b.name.startswith('Tail')], 'kind': 'hair'}] + [{'name': 'Skirt%d' % i, 'bones': ['Skirt%d_%d' % (i, j) for j in range(1, NS + 1)], 'kind': 'skirt', 'ring': i} for i, _ in RINGS]
+skel['chains'] = [dict({'name': 'Tail', 'bones': [b.name for b in bones if b.name.startswith('Tail')], 'kind': 'hair'}, **({'phys': FIT['chains']['Tail']['phys']} if (FIT.get('chains') or {}).get('Tail', {}).get('phys') else {}))] +[{'name': 'Skirt%d' % i, 'bones': ['Skirt%d_%d' % (i, j) for j in range(1, NS + 1)], 'kind': 'skirt', 'ring': i} for i, _ in RINGS]
 # the build the game's rig takes (js/rig.js BUILD): its lengths, so its joints land where the skeleton's are
 ua = (el - sh).length; fa = (wr - el).length; th = (kn - hp).length; shn = (an - kn).length; anH = an.z
 gN = Vector((0, HIP.y, sh.z + 0.05))  # (the game's neck point: its shoulders hang 5 cm under it, js/rig.js)
