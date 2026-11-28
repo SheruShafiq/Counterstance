@@ -11,17 +11,19 @@ const ACTIONS = [
   ['fwd', 'Move forward', 'Move'], ['back', 'Move back', 'Move'], ['left', 'Move left', 'Move'], ['right', 'Move right', 'Move'],
   ['jump', 'Jump (hold: charge) · climb', 'Move'], ['dash', 'Dash · sprint (sprinting: hold to charge)', 'Move'], ['slide', 'Slide · stand (air: tap slide, hold dive)', 'Move'],
   ['grapple', 'Grapple (hold: aim)', 'Move'], ['walk', 'Walk / jog', 'Move'],
-  ['attack', 'Attack (hold: draw-cut)', 'Fight'], ['parry', 'Parry (hold: guard)', 'Fight'], ['release', 'Counter (hold to charge)', 'Fight'], ['ability', 'Abilities: tap to use the ready one, hold to choose', 'Fight'], ['use', 'Use the ready ability (hold to pour more)', 'Fight'], ['reload', 'Reload (Clyde): press again in the gold to reload fast', 'Fight'], ['melee', 'Melee (Clyde, the heavy): the boot, a finisher, a prop (tap: kick it, hold: lift it), a throw', 'Fight'], ['lock', 'Hard lock (flick to move it)', 'Fight'], ['swap', 'Swap to the other hero (solo, with the partner)', 'Fight'],
+  ['attack', 'Attack (hold: draw-cut)', 'Fight'], ['parry', 'Parry (hold: guard)', 'Fight'], ['release', 'Counter (hold to charge)', 'Fight'], ['ability', 'Abilities: tap to use the ready one, hold to choose', 'Fight'], ['use', 'Use the ready ability (hold to pour more)', 'Fight'], ['reload', 'Reload (Clyde): press again in the gold to reload fast', 'Fight'], ['melee', 'Melee (Clyde, the heavy): the boot, a finisher, a prop (tap: kick it, hold: lift it), a throw', 'Fight'], ['blast', 'Breach blast (Clyde, the club slice): the Triple-Bore point blank; in the air or a slide, its recoil moves him', 'Fight'], ['lock', 'Hard lock (flick to move it)', 'Fight'], ['swap', 'Swap to the other hero (solo, with the partner)', 'Fight'],
   ['camL', 'Turn camera left', 'Camera'], ['camR', 'Turn camera right', 'Camera'],
   ['mute', 'Mute', 'Other'],
 ];
 // what a hint calls each action on a phone (the touch buttons' names; lock is a tap on the enemy)
-const TOUCH_WORDS = { attack: 'ATTACK', parry: 'PARRY', release: 'COUNTER', dash: 'DASH', jump: 'JUMP', ability: 'ABILITY', use: 'ABILITY', reload: 'RELOAD', grapple: 'HOOK', slide: 'SLIDE', lock: 'TAP AN ENEMY', melee: 'ATTACK' };
+const TOUCH_WORDS = { blast: 'BLAST', attack: 'ATTACK', parry: 'PARRY', release: 'COUNTER', dash: 'DASH', jump: 'JUMP', ability: 'ABILITY', use: 'ABILITY', reload: 'RELOAD', grapple: 'HOOK', slide: 'SLIDE', lock: 'TAP AN ENEMY', melee: 'ATTACK' };
 const DEFAULT_BINDS = {
-  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyX', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1', reload: 'KeyR', melee: 'KeyZ', swap: 'KeyV' }, // reload on R, grapple on X (the user, 2026-10-02: "Why's it X to reload? Make grapple X")
+  kb: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dash: 'ShiftLeft', slide: 'KeyC', grapple: 'KeyX', walk: 'AltLeft', attack: 'Mouse0', parry: 'Mouse2', release: 'KeyE', camL: 'ArrowLeft', camR: 'ArrowRight', mute: 'KeyM', ability: 'KeyQ', use: 'KeyF', lock: 'Mouse1', reload: 'KeyR', melee: 'KeyZ', swap: 'KeyV', blast: 'KeyF' }, // (blast on F, 2026-11-28, the club slice's five verbs: E stays the Counter, X the hook. F is use's too, on purpose: SHARE) // reload on R, grapple on X (the user, 2026-10-02: "Why's it X to reload? Make grapple X")
   // standard mapping: 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 10 LS · 11 RS
-  pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, grapple: 6, walk: null, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null, ability: 4, use: 10, lock: 11, reload: 13, melee: 12, swap: 8 }, // use (hold to pour) is L3: it used to share X with attack, so every cut cast the ready ability
+  pad: { jump: 0, slide: 1, attack: 2, release: 3, parry: 5, dash: 7, grapple: 6, walk: null, mute: null, fwd: null, back: null, left: null, right: null, camL: null, camR: null, ability: 4, use: 10, lock: 11, reload: 13, melee: 12, swap: 8, blast: 15 }, // (blast on D-Right: R2, asked for, is the dash's) // use (hold to pour) is L3: it used to share X with attack, so every cut cast the ready ability
 };
+// the one binding two actions keep together: F is the story's use and the slice fight's blast (js/clubslice.js), never read in the same place
+const SHARE = { use: 'blast', blast: 'use' };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', 'D-Up', 'D-Down', 'D-Left', 'D-Right', 'Home'];
 const PAD_PAUSE = 9, PAD_BACK = 1, PAD_CONFIRM = 0;
 
@@ -54,6 +56,7 @@ const Input = {
     this.binds = { kb: { ...DEFAULT_BINDS.kb }, pad: { ...DEFAULT_BINDS.pad } };
     if (saved) for (const dev of ['kb', 'pad']) for (const [a] of ACTIONS) if (saved[dev] && a in saved[dev]) this.binds[dev][a] = saved[dev][a];
     if (this.binds.pad.use === this.binds.pad.attack) this.binds.pad.use = DEFAULT_BINDS.pad.use; // saved before the fix: X was attack and use at once
+    for (const dev of ['kb', 'pad']) { const b = this.binds[dev]; if (b.blast != null && Object.keys(b).some((a) => a !== 'blast' && a !== SHARE.blast && b[a] === b.blast)) b.blast = (dev === 'kb' ? ['KeyF', 'KeyG', 'KeyT', 'KeyB', 'KeyH'] : [15, 14, 16]).find((k) => !Object.values(b).includes(k)) ?? null; } // (blast, new 2026-11-28: a saved layout that already uses its key keeps that key; blast takes the first free one)
     if (saved && !saved._r2) { const kb = this.binds.kb; if (kb.grapple === 'KeyR' && (kb.reload === 'KeyX' || !kb.reload)) { kb.grapple = 'KeyX'; kb.reload = 'KeyR'; } this.binds._r2 = 1; this.saveBinds(); } // 2026-10-02: grapple X, reload R, carried over once
   },
   saveBinds() { store.set('binds_v1', this.binds); },
@@ -62,11 +65,11 @@ const Input = {
   // ever shared and no action is ever silently left without one.
   bind(dev, action, value) {
     const b = this.binds[dev];
-    const owner = Object.keys(b).find((a) => a !== action && b[a] === value && value != null);
-    if (owner) b[owner] = b[action];
+    const owners = Object.keys(b).filter((a) => a !== action && a !== SHARE[action] && b[a] === value && value != null); // (SHARE: a pair that may keep one key)
+    for (const o of owners) b[o] = b[action];
     b[action] = value;
     this.saveBinds();
-    return owner || null;
+    return owners[0] || null;
   },
   label(action, dev) { // (dev given: that device's binding, as the rebinding screen asks)
     if (dev === undefined) { dev = this.lastDevice; if (dev !== 'pad' && typeof Touch !== 'undefined' && Touch.on && TOUCH_WORDS[action]) return TOUCH_WORDS[action]; } // a phone shows its buttons, not keys (2026-10-08: "HOLD E" on an iPhone)
