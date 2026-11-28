@@ -308,10 +308,10 @@ export function skyDome(o) {
     const f = step(0.35, sin(t.mul(h.mul(17).add(9)).add(h.mul(40))).mul(sin(t.mul(h.mul(5).add(2.3)))).add(0.5)).mul(0.85).add(0.15);
     const gap = smoothstep(0, 0.05, fract(u)).mul(smoothstep(1, 0.95, fract(u)));
     const k = float(1).sub(dead).mul(mix(float(1), f, flick)).mul(gap);
-    lamps.colorNode = vec3(1, 0.56, 0.2).mul(k.mul(3.2).add(0.015)).mul(lit).mul(white); }
+    lamps.colorNode = vec3(1, 0.56, 0.2).mul(k.mul(1.7).add(0.012)).mul(lit).mul(white); }
   const tubes = [], housings = [];
   (o.rings || []).forEach(([r, y], i) => {
-    const tg = new T.TorusGeometry(r, 0.075, 6, 160); tg.rotateX(-Math.PI / 2); tg.translate(0, y, 0); tg.setAttribute('aRing', new T.BufferAttribute(new Float32Array(tg.attributes.position.count).fill(i), 1)); tubes.push(tg);
+    const tg = new T.TorusGeometry(r, 0.05, 6, 160); tg.rotateX(-Math.PI / 2); tg.translate(0, y, 0); tg.setAttribute('aRing', new T.BufferAttribute(new Float32Array(tg.attributes.position.count).fill(i), 1)); tubes.push(tg);
     const hg = new T.TorusGeometry(r, 0.18, 5, 120); hg.rotateX(-Math.PI / 2); hg.translate(0, y + 0.2, 0); housings.push(hg);
     for (let k = 0; k < 4; k++) { const a = (k + 0.5 + i * 0.3) / 4 * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; ribs.push([[x, y + 0.3, z], [x, domeY(r), z], 0.03]); }
   });
@@ -364,7 +364,7 @@ function plutoSky(k, R) {
     const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: false }), hh = attribute('aH', 'float'), W = positionWorld;
     const az = atan(W.x, W.z), wave = sin(az.mul(41).add(sin(az.mul(13)).mul(2))).mul(0.5).add(0.5); // (the snow line rising and falling along it)
     const snow = smoothstep(0.62, 0.96, hh.add(wave.mul(0.18)).sub(0.06));
-    m.colorNode = mix(vec3(0.008, 0.009, 0.013), vec3(0.15, 0.16, 0.19), snow).mul(white); const rm = new T.Mesh(g, m); rm.frustumCulled = false; G.add(rm); }
+    m.colorNode = mix(vec3(0.006, 0.007, 0.01), vec3(0.075, 0.08, 0.095), snow).mul(white); const rm = new T.Mesh(g, m); rm.frustumCulled = false; G.add(rm); }
   // the Solar Gate: a ring of scaffold, lit gold, its spokes and its inner hoop
   if (k.gate) { const [a, d, y, r] = k.gate, g = new T.Group(), m = new T.MeshBasicNodeMaterial({ fog: false }); m.colorNode = vec3(1, 0.72, 0.36).mul(2.2).mul(white);
     const dim = new T.MeshBasicNodeMaterial({ fog: false }); dim.colorNode = vec3(0.55, 0.36, 0.16).mul(0.5).mul(white);

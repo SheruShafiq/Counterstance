@@ -39,7 +39,7 @@ const Slice = {
   // T_RING; the slice's target has them): a crisp white one, and a razor ice-cyan one riding just past it
   shock(x, y, z, k) {
     const THREE = window.THREE; if (!R.scene) return;
-    for (const [col, w, r1, life] of [[[2.8, 2.8, 2.8], 0.09, 0.8, 0.2], [[0.85, 2.3, 3], 0.025, 1.1, 0.3]]) {
+    for (const [col, w, r1, life] of [[[2.4, 2.4, 2.4], 0.06, 0.5, 0.16], [[0.85, 2.3, 3], 0.02, 0.72, 0.24]]) {
       const m = new THREE.Mesh(new THREE.RingGeometry(1 - w, 1, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(...col), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       m.position.set(x, y, z); m.renderOrder = 20; m.frustumCulled = false; R.scene.add(m); this.shocks.push({ m, t0: Time.real, life, r1: r1 * k, col }); // (on the real clock: a hit-stop holds the fight, not the shock)
     }
