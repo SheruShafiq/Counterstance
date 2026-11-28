@@ -21,6 +21,8 @@
   // shader burn, every place, hero and enemy drawn once (js/gfx.js, unless Settings → Prepare shaders at launch is off); the GPUs' queues
   // drained. Then the title's opening, with nothing left to compile under it.
   if (bot) { Menu.setReady(); return; }
+  // the club slice (?slice=club, js/clubslice.js): straight into the fight, nothing of the title's or the fall's prepared first
+  if (typeof ClubSlice !== 'undefined' && ClubSlice.on) { Menu.setReady(); try { ClubSlice.boot(); } catch (e) { console.error('club slice boot', e); } return; }
   const gpu = !!window.CS_GPU, burn = !FallDiag.off('burn') && Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
   const fontP = Loading.part('fonts', 0.3), fallP = gpu ? Loading.part('fall', 4) : null, burnP = burn ? Loading.part('burn', 4) : null;
   const until = (ok, cap) => new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 50)); w(); });

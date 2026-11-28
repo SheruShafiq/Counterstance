@@ -1,0 +1,570 @@
+// ─── Counterstance · the club slice, played (?slice=club, 2026-11-28; CLAUDE.md "Current Focus": the 30 seconds of the Club Fight) ─────
+// Track 3 of the slice: the Sky-Dome club (js/plans/club.js, js/webgpu/looks.js), its Taken shades (js/webgpu/figure.js, fx.js) and the
+// rebuilt heroes on their 60-bone clips (js/rigwear.js RigClip, models/clips/club.*.json) made one fight with the five verbs:
+//   PARRY    RMB: the shared parry (combat.js), flurries tapped; every parry adds to one uncapped Weight, shown in both heroes' white seams
+//            (RigClip.weight, the seams' glow uniform)
+//   MOVE     Vee: the body's dash, jump, vault and steered dive (movement.js). Clyde: the sprint that keeps gathering (Mass × Speed: the
+//            longer he runs the faster, and the ram's push with it), the low power-slide, C held in the air the meteor
+//   ATTACK   LMB. Vee: three sweeping cuts of the Long Cutter, held on the ground the draw-cut (through a guard), held in the air the
+//            Super-Dive. Clyde: tap a door-wide cleave or bash (three in a string), sprinting or held the Bulldozer Ram (whoever is in
+//            front is carried and packed together; the slab bends toward the next one ahead), F the Triple-Bore Breach Blast (point
+//            blank shreds and throws; in the air or a slide its recoil moves him), X the Meathook (reels one in; in the air or with jump
+//            held, launches it)
+//   COUNTER  E: the whole Weight spent in one directional nuke, as big as the seams are bright. Vee: the Long Cutter Flash (on the ground),
+//            the Super-Dive Nuke (in the air). Clyde: the Concussive Bulkhead Breach (on the ground), the Meteor Plant (in the air)
+//   SWITCH   V: the other hero, at once, the camera carried to them (never turned). The partner is in this page's own loop (Mate, below:
+//            no hidden <iframe> game). Hold-Through: whatever the hero you leave was holding, it holds or does: Vee in the air hangs
+//            there (V again, or the Counter, drops her into the pack), Vee's held draw-cut is cut, Clyde's ram runs on, his meteor lands
+// The Taken (below, TAKEN): a telegraphed pipe swing, a quick swing, an overdriven multi-hit lunge that rewards rapid parries; staggered or
+// blasted they go down hard; six on the floor, another walking in a breath after one falls; a finish gives a little health back.
+// Nothing here runs without ?slice=club (but the binding, input.js).
+'use strict';
+
+const ClubSlice = {
+  on: typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search) && !/[?&]bot=1\b/.test(location.search),
+  started: false, t: 0, spawnT: 0, cluster: null, errAt: -9, bootMs: 0, log: [],
+  stats: { parries: 0, mateParries: 0, kills: 0, swaps: 0, holds: 0, counters: 0, rams: 0, herdMax: 0, blasts: 0, hooks: 0, drops: 0, dropHits: 0 },
+  N: 6, RESPAWN_T: 1.4, // Taken on the floor at once; the breath before another walks in
+  note(k, o) { this.log.push({ t: +this.t.toFixed(2), k, ...(o || {}) }); if (this.log.length > 400) this.log.shift(); }, // (what happened, for the harness's film)
+};
+
+if (ClubSlice.on) (function slice() {
+  const S = ClubSlice, TAU_ = Math.PI * 2;
+  const fwdOf = (yaw) => [Math.sin(yaw), Math.cos(yaw)];
+  const say = (n, o) => { try { Sound.say(n, o); } catch (e) { /* a missing sound never stops the fight */ } };
+  // Track 4's club cues (audio.js: the sample bank's club_* takes); the synth's own sound where a cue isn't there (or its takes haven't come)
+  const cue = (n, o, alt) => { try { if (typeof Sound[n] === 'function' && Sound[n](o || {}) !== false) return; } catch (e) { /* fine */ } if (alt) say(alt, o); };
+  const live = () => Enemies.list.filter((e) => e.alive && e.state !== 'spawn');
+  const panAt = (x, z) => (typeof panOf === 'function' ? panOf(x, z) : 0);
+  const W = () => Combat.debt; // the Weight: one pool, uncapped
+
+  // ── the clips the game's animator plays: their names are what RigClip picks the baked clips by (rigwear.js RigClip.rules) ──
+  const still = (d, k = 0.3) => clip(d, [K(d * k, A.STANCE, 'outQuad'), K(d, A.STANCE, 'inOutSine')]);
+  const named = (c, n) => { c.name = n; return c; };
+  Object.assign(A, {
+    sliceCleave1: named(still(0.72), 'sliceCleave1'), sliceCleave2: named(still(0.8), 'sliceCleave2'), sliceCleave3: named(still(0.92), 'sliceCleave3'),
+    sliceCut1: named(still(0.66), 'sliceCut1'), sliceCut2: named(still(0.66), 'sliceCut2'), sliceCut3: named(still(0.8), 'sliceCut3'),
+    sliceRam: named(clip(0.8, [K(0.2, A.STANCE, 'outQuad'), K(0.8, A.STANCE, 'linear')], true), 'sliceRam'),
+    sliceBlast: named(still(0.62, 0.2), 'sliceBlast'), sliceMeteor: named(still(1, 0.5), 'sliceMeteor'), sliceDive: named(still(1, 0.5), 'sliceDive'),
+    sliceFlash: named(still(0.66, 0.25), 'sliceFlashCut'), sliceHurt: named(still(0.5), 'sliceHurt'), sliceParry: named(still(0.5), 'sliceParry'), sliceLand: named(still(0.5), 'sliceLand'),
+  });
+
+  // ── Clyde's cleaves: three in a string, door-wide, through a guard; blunt (the slab, not an edge) ──
+  const cleave = (n, o) => ({ clip: 'sliceCleave' + n, active: o.active, range: 3.1, half: 88, dmg: o.dmg, lunge: 4.5, cancel: o.cancel, power: o.power, stop: 0.07, cut: 0, guardBreak: true, kind: 'impact', blunt: true, snd: 'gunKick', hitSnd: 'bootHit', push: o.push,
+    throwAt: o.throwK ? (P) => { const [fx, fz] = fwdOf(P.yaw); return [fx * o.throwK, o.up || 3, fz * o.throwK]; } : undefined });
+  ATTACKS.bkC1 = cleave(1, { active: [0.24, 0.36], dmg: 17, cancel: 0.44, power: 2.1, push: 5 });
+  ATTACKS.bkC2 = cleave(2, { active: [0.28, 0.4], dmg: 19, cancel: 0.5, power: 2.3, push: 6 });
+  ATTACKS.bkC3 = cleave(3, { active: [0.28, 0.42], dmg: 26, cancel: 0.66, power: 3, throwK: 13, up: 4.5 });
+  const CLYDE_STRING = ['bkC1', 'bkC2', 'bkC3'], VEE_STRING3 = ['s1', 's2', 's4L'];
+
+  // ── the Taken's blows (enemies.js startMelee's shape: the glint, the barrage and every parry are the shared ones) ──
+  const TAKEN = {
+    pipe: { wind: A.R_WIND_H, hits: [{ t: 0.86, clip: 'H', st: 0.12, dmg: 18, weight: 'heavy', range: 2.7, half: 70, lunge: 6.5, yOff: 0.35 }], end: 1.45, taken: 'pipe' }, // the pipe up over the head: long, readable
+    swing: { wind: A.R_WIND_S, hits: [{ t: 0.5, clip: 'S', st: 0.07, dmg: 10, weight: 'medium', range: 2.5, half: 80, lunge: 5, yOff: 0 }], end: 0.95, taken: 'swing' },
+    // overdriven: the implant past what a body should do, five blows in 0.6 s from a lunge (a parry each, tapped; the Wall carries a read front)
+    rush: { wind: A.D_WIND, hits: [0, 1, 2, 3, 4].map((i) => ({ t: 0.6 + i * 0.15, clip: 'D' + (i % 4), st: 0.04, dmg: 6, weight: i === 4 ? 'medium' : 'light', range: 2.7, half: 85, lunge: i ? 2.5 : 11, yOff: [0.3, -0.1, 0.2, -0.3, 0.1][i] })), end: 0.6 + 5 * 0.15 + 0.55, flurry: true, taken: 'rush' },
+  };
+
+  // ── the partner: the other hero, in this page's own loop (no second game) ──
+  const Mate = {
+    on: false, hero: 'clyde', x: 2, y: 0, z: 5, yaw: Math.PI, vx: 0, vy: 0, vz: 0, onGround: true, hp: 100, maxHp: 100, r: 0.35, h: 1.8, scale: 1, time: 0,
+    state: 'free', stateT: 0, J: null, anim: { pose: basePose(), clip: null, proc: null }, build: BUILD.clyde, figs: {}, fig: null,
+    hold: null, cd: 0.6, tgt: null, tgtT: 0, string: 0, act: null, hurtT: 0, visible: true, iframes: 0, ms: 0,
+    hurtH() { return this.hold && this.hold.kind === 'drop' ? 1 : 1.8; },
+    get def() { return heroDef(this.hero); },
+    useFig(h) {
+      const H = HEROES[h] || HEROES.vee;
+      if (!this.figs[h]) this.figs[h] = new HeroFigure(H.build, H.look, { rim: '#ffffff', weapon: 'katana', accessories: ['headband'] });
+      for (const k in this.figs) if (k !== h) this.figs[k].setVisible(false);
+      this.fig = this.figs[h]; this.build = H.build || BUILD.player; this.hero = h; if (this.J) solveRig(this, this.J);
+    },
+    ensure() { if (this.J) return; this.J = newJoints(); this.useFig(this.hero); solveRig(this, this.J); },
+    clipNow(c) { this.anim.clip = c; this.anim.proc = null; this.clipAt = this.time; },
+    place(h, x, z, yaw) { this.ensure(); this.useFig(h); this.x = x; this.z = z; this.y = World.groundAt(x, z, 2); this.yaw = yaw; this.vx = this.vy = this.vz = 0; this.onGround = true; this.state = 'free'; this.hold = null; this.hp = this.maxHp; this.on = true; },
+  };
+  S.Mate = Mate;
+
+  // ── Clyde, the slice's kit: his definition (heroes.js) read at the body's seams; no gun, the Bulkhead in his hands ──
+  const Kit = {
+    // what the press of attack does
+    clydeAttack(P, mv, canAct) {
+      if (!Input.take('attack', 0.16)) return;
+      P.attackDownAt = P.time; P.attackPressAt = Time.real;
+      if (P.state === 'sliceRam' || P.state === 'sliceBlast' || P.state === 'sliceMeteor') return;
+      const sp = Math.hypot(P.vx, P.vz);
+      if (P.onGround && (P.sprint || sp > MV.RUN + 1.2) && (canAct || P.state === 'dash' || P.state === 'slide')) { this.startRam(P, 'sprint'); return; }
+      if (P.state === 'attack' && P.attack && P.attack.t < P.attack.def.cancel) { P.comboQueued = true; return; }
+      if (canAct || P.state === 'attack' || P.state === 'slide') { const at = P.state === 'attack' && P.attack ? CLYDE_STRING.indexOf(P.attack.key) : -1; P.startAttack(CLYDE_STRING[at < 0 ? 0 : (at + 1) % 3], mv); cue('bulkheadCleave', { pan: 0, power: at + 2 }); }
+    },
+    // what holding it does: the Bulldozer Ram, from a stand
+    clydeHold(P) {
+      if (!P.attackHeld || P.attackDownAt < 0 || P.time - P.attackDownAt < 0.3 || !P.onGround) return;
+      if (P.state === 'free' || (P.state === 'attack' && P.attack && P.attack.key === 'bkC1')) { P.attackDownAt = -1; this.startRam(P, 'hold'); }
+    },
+    // Mass × Speed: his sprint keeps gathering, up to 40% past the body's, and the ram starts from it
+    momentum(P, dt) {
+      if (P.hero !== 'clyde') { P.mass = 0; return; }
+      const sp = Math.hypot(P.vx, P.vz), mov = P.sprint && P.onGround && P.state === 'free' && sp > 6;
+      P.mass = mov ? Math.min(1, (P.mass || 0) + dt / 1.6) : Math.max(0, (P.mass || 0) - dt * 2);
+      const want = MV.SPRINT * (1 + 0.4 * P.mass); if (mov && sp < want) { const k = Math.min(want, sp + 10 * dt) / sp; P.vx *= k; P.vz *= k; }
+      if (mov && P.mass > 0.5 && Math.floor(P.time * 14) !== Math.floor((P.time - dt) * 14)) FX.dust(P.x, P.y, P.z, 2, { dir: [-P.vx / sp, -P.vz / sp], speed: 2 + sp * 0.2, size: [0.12, 0.3] });
+    },
+    // ─ the ram: forward, whoever is in front carried along and packed together ─
+    startRam(P, how) {
+      if (P.leaveMoveState) P.leaveMoveState(); if (P.stopSprint) P.stopSprint();
+      const sp = Math.hypot(P.vx, P.vz), mv = P.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.3) P.yaw = Math.atan2(mv[0], mv[1]); else if (P.target && P.target.alive) P.faceTo(P.target.x, P.target.z);
+      P.state = 'sliceRam'; P.stateT = 0; P.attack = null; P.ram = { t: 0, how, v: Math.max(9.5, sp * 1.05) * (1 + 0.15 * (P.mass || 0)), herd: [], dur: how === 'sprint' ? 1.9 : 2.1 };
+      P.anim.play(A.sliceRam, 1); S.stats.rams++; S.note('ram', { how });
+      cue('bulkheadRam', { pan: 0 }, 'dashSlash'); Cam.punchZoom(-0.04); FX.dust(P.x, P.y, P.z, 12, { dir: [-Math.sin(P.yaw), -Math.cos(P.yaw)], speed: 5 });
+    },
+    // one step of a ram for any body (the player's Clyde, or the partner holding it through)
+    ramStep(ent, R, dt, steer) {
+      R.t += dt;
+      if (steer && Math.hypot(steer[0], steer[1]) > 0.3) { const want = Math.atan2(steer[0], steer[1]); if (Math.abs(wrapAngle(want - ent.yaw)) > 0.35) ent.yaw += clamp(wrapAngle(want - ent.yaw), -2.4 * dt, 2.4 * dt); }
+      // the herding bend: the slab drifts toward the next one ahead not yet carried (within 8.5 m, ±70°), so a ram sweeps up a crowd, not a line
+      { let best = null, bs = 1e9; for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn' || R.herd.includes(e)) continue; const dx = e.x - ent.x, dz = e.z - ent.z, d = Math.hypot(dx, dz); if (d > 8.5 || d < 1) continue; const a = wrapAngle(Math.atan2(dx, dz) - ent.yaw); if (Math.abs(a) > 1.22) continue; const s = d + Math.abs(a) * 3; if (s < bs) { bs = s; best = a; } }
+        if (best !== null) ent.yaw += clamp(best, -2.2 * dt, 2.2 * dt); }
+      const [fx, fz] = fwdOf(ent.yaw), rx = fz, rz = -fx;
+      const v = R.v * (R.t < 0.12 ? R.t / 0.12 : 1); ent.vx = fx * v; ent.vz = fz * v;
+      // gather: in front, as wide as the slab and a little more for each already carried
+      for (const e of Enemies.list) {
+        if (!e.alive || e.state === 'spawn' || R.herd.includes(e)) continue;
+        const dx = e.x - ent.x, dz = e.z - ent.z, f = dx * fx + dz * fz, l = dx * rx + dz * rz;
+        if (f > -0.2 && f < 2.5 && Math.abs(l) < 1.7 + 0.3 * R.herd.length && Math.abs(e.y - ent.y) < 1.6) {
+          R.herd.push(e); e.cancelAttack(); Combat.releaseToken(e);
+          e.takeHit({ dmg: 6 + v * 0.4, dir: [fx, fz], power: 0.9, kind: 'recoil' }); if (!e.alive) continue;
+          FX.burst(e.x, e.y + 1.1, e.z, 10, { dir: [fx, 0.3, fz], speed: [3, 8], colors: ['#fff', '#ffd29a'], life: [0.08, 0.22] }); Cam.addTrauma(0.25); say('bootHit', { pan: panAt(e.x, e.z) }); Time.freeze(0.03);
+        }
+      }
+      // carried: packed into slots across the slab's face, two rows, held helpless
+      const H = R.herd.filter((e) => e.alive); R.herd = H; const n = H.length; S.stats.herdMax = Math.max(S.stats.herdMax, n);
+      H.sort((a, b) => ((a.x - ent.x) * rx + (a.z - ent.z) * rz) - ((b.x - ent.x) * rx + (b.z - ent.z) * rz));
+      const k = 1 - Math.exp(-14 * dt);
+      H.forEach((e, i) => { const row = n > 3 ? i % 2 : 0, col = n > 3 ? Math.floor(i / 2) - (Math.ceil(n / 2) - 1) / 2 : i - (n - 1) / 2, lat = col * 0.62, dep = 1.35 + row * 0.55 + (e.r || 0.35) * 0.4;
+        const tx = ent.x + fx * dep + rx * lat, tz = ent.z + fz * dep + rz * lat; e.x += (tx - e.x) * k; e.z += (tz - e.z) * k; e.vx = ent.vx; e.vz = ent.vz;
+        e.state = 'hitstun'; e.stateT = 0; e.stunDur = 0.6; e.yaw = Math.atan2(-fx, -fz); e.frozenT = 0; });
+      if (n) { let cx = 0, cz = 0; for (const e of H) { cx += e.x; cz += e.z; } S.cluster = { x: cx / n, z: cz / n, n, t: Time.game }; }
+      if (Math.floor(R.t / 0.05) !== Math.floor((R.t - dt) / 0.05)) FX.dust(ent.x - fx * 0.3, ent.y, ent.z - fz * 0.3, 3 + n, { dir: [-fx, -fz], speed: 3 + n });
+      return n;
+    },
+    ramEnd(ent, R) {
+      const [fx, fz] = fwdOf(ent.yaw), H = R.herd.filter((e) => e.alive);
+      for (const e of H) { e.state = 'stagger'; e.stateT = 0; e.stunDur = 1.6; e.vx = fx * 2.5; e.vz = fz * 2.5; e.anim.play(E_CLIPS.STAGGER || E_CLIPS.FLINCH, 0.8); e.cooldown = Math.max(e.cooldown, 1.4); }
+      if (H.length) { let cx = 0, cz = 0; for (const e of H) { cx += e.x; cz += e.z; } S.cluster = { x: cx / H.length, z: cz / H.length, n: H.length, t: Time.game };
+        FX.ring(S.cluster.x, ent.y + 0.05, S.cluster.z, 0.3, 1.6 + H.length * 0.3, { color: '#ffd29a', life: 0.4, thick: 0.06, ground: true }); Cam.addTrauma(0.35); say('wheelLand'); }
+      S.note('ramEnd', { herd: H.length, t: +R.t.toFixed(2), why: R.why, at: [+ent.x.toFixed(1), +ent.z.toFixed(1)], alive: live().length, near: live().filter((e) => Math.hypot(e.x - ent.x, e.z - ent.z) < 6).length });
+      ent.vx *= 0.25; ent.vz *= 0.25; R.done = true;
+    },
+    stateRam(P, dt, mv) {
+      const R = P.ram; if (!R) { P.state = 'free'; return; }
+      this.ramStep(P, R, dt, mv); P.gravity(dt); P.move(dt);
+      const stop = R.t > R.dur || (R.how === 'hold' && R.t > 0.45 && !Input.held('attack')) || (R.t > 0.25 && Math.hypot(P.vx, P.vz) < 2.5);
+      if (stop) { R.why = R.t > R.dur ? 'time' : Math.hypot(P.vx, P.vz) < 2.5 ? 'blocked' : 'let go'; this.ramEnd(P, R); P.ram = null; P.state = 'free'; P.anim.setProc(procIdle, 0.15); }
+    },
+    // ─ the Triple-Bore Breach Blast: point blank shreds and throws; in the air or a slide, the recoil moves him ─
+    blast(P) {
+      if ((P.blastCD || 0) > P.time || ['dead', 'release', 'sliceRam'].includes(P.state)) return false;
+      P.blastCD = P.time + 0.62; S.stats.blasts++;
+      const mv = P.worldMove(Input.stick()); if (P.target && P.target.alive && Math.hypot(P.target.x - P.x, P.target.z - P.z) < 8) P.faceTo(P.target.x, P.target.z); else if (Math.hypot(mv[0], mv[1]) > 0.3 && P.onGround) P.yaw = Math.atan2(mv[0], mv[1]); else { const f = Cam.forward(new V3()); P.yaw = Math.atan2(f.x, f.z); }
+      const air = !P.onGround, sliding = P.state === 'slide';
+      if (sliding && P.endSlide) P.endSlide(true);
+      const n = this.blastHit(P, 1); S.note('blast', { n, air, sliding });
+      const [fx, fz] = fwdOf(P.yaw);
+      if (air) { P.vx = -fx * 12 + P.vx * 0.3; P.vz = -fz * 12 + P.vz * 0.3; P.vy = Math.max(P.vy, 8); } // (in the air: thrown back and up off the recoil)
+      else if (sliding) { P.vx = -fx * 9; P.vz = -fz * 9; P.vy = 7.5; P.onGround = false; } // (out of a slide: a recoil hop back out of it)
+      else { P.vx = -fx * 5; P.vz = -fz * 5; }
+      P.state = 'sliceBlast'; P.stateT = 0; P.attack = null; P.anim.play(A.sliceBlast, 1);
+      return true;
+    },
+    // the blast's cone from any body (the player's, or the partner's): k scales it (a Counter's breach is a big one)
+    blastHit(ent, k = 1, nuke = false) {
+      const [fx, fz] = fwdOf(ent.yaw), R = (nuke ? 5.5 : 6.4) * Math.sqrt(k), half = nuke ? 62 : 48, J = ent.J, m = J ? [J.haR.x + fx * 0.9, J.haR.y + 0.05, J.haR.z + fz * 0.9] : [ent.x + fx * 0.9, ent.y + 1.15, ent.z + fz * 0.9];
+      let n = 0;
+      for (const e of Enemies.list) {
+        if (!e.alive || e.state === 'spawn') continue;
+        const dx = e.x - ent.x, dz = e.z - ent.z, d = Math.hypot(dx, dz); if (d - e.r > R || Math.abs(e.y - ent.y) > 2.4) continue;
+        if (d > 0.7 && (dx * fx + dz * fz) / d < Math.cos(d2r(half))) continue;
+        const pb = d < 2.4, near = 1 - clamp01(d / R) * 0.55, dmg = (nuke ? 30 + 10 * k : 24) * near + (pb ? (nuke ? 16 : 14) : 0), ux = dx / (d || 1), uz = dz / (d || 1), sp = (nuke ? 19 : 13) * near + (pb ? 6 : 0);
+        e.takeHit({ dmg, dir: [ux, uz], power: 3, kind: 'blast', throw: [ux * sp, (nuke ? 7 : 5) + (pb ? 2 : 0), uz * sp], y: e.y + 1.2 }); n++;
+        const c = e.center; FX.burst(c[0], c[1], c[2], pb ? 26 : 14, { dir: [ux, 0.25, uz], spread: 0.8, speed: [6, 16], colors: ['#fff', '#ffd29a', '#ff9a3c'], life: [0.1, 0.35] }); if (pb) FX.star(c[0], c[1], c[2], 1.1, { color: '#fff', life: 0.12 });
+      }
+      // the three bores, one over the other; the cone's shock
+      for (let i = 0; i < 3; i++) { const y = m[1] - 0.16 + i * 0.16; FX.burst(m[0], y, m[2], 16, { dir: [fx, 0.05, fz], spread: 0.45, speed: [9, 26], colors: ['#ffffff', '#ffe2b0', '#ff9a3c'], life: [0.06, 0.2], grav: 2 }); FX.glow(m[0], y, m[2], 0.55, '#ffd29a', 0.12); }
+      FX.ring(m[0], m[1], m[2], 0.2, R * 0.55, { color: '#ffe2b0', life: 0.22, thick: 0.05 }); FX.keyLight(m[0], m[1], m[2], nuke ? 3.6 : 2.4, '#ffb060');
+      FX.dust(ent.x + fx * 1.2, ent.y, ent.z + fz * 1.2, 10, { dir: [fx, fz], speed: 7 }); FX.screenFlash(nuke ? 0.35 : 0.12, '#fff0dc');
+      Cam.addTrauma(nuke ? 1 : 0.55); Cam.kickDir(-fx, 0.15, -fz, nuke ? 1 : 0.6); Cam.punchZoom(nuke ? -0.1 : -0.05); Time.freeze(nuke ? 0.09 : n ? 0.06 : 0.03);
+      cue('breachBlast', { pan: ent === Player ? 0 : panAt(ent.x, ent.z), k: nuke ? 1 : 0.55 }, 'blast'); if (n) say('bootHit');
+      return n;
+    },
+    stateBlast(P, dt, mv) {
+      if (P.onGround) { P.vx = approach(P.vx, 0, 30 * dt); P.vz = approach(P.vz, 0, 30 * dt); } else { P.vx = approach(P.vx, mv[0] * 4, 6 * dt); P.vz = approach(P.vz, mv[1] * 4, 6 * dt); }
+      P.gravity(dt); P.move(dt);
+      if (P.stateT > (P.onGround ? 0.34 : 0.26)) { P.state = 'free'; P.anim.setProc(procIdle, 0.12); }
+    },
+    // ─ the Meathook: X, at whoever is nearest the crosshair in reach; reeled in, or (in the air, or jump held) launched ─
+    hook(P) {
+      if ((P.hookCD || 0) > P.time) return true;
+      const f = Cam.forward(new V3()), fl = Math.hypot(f.x, f.z) || 1, ax = f.x / fl, az = f.z / fl;
+      let best = null, bs = Infinity;
+      for (const e of live()) { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > 16 || d < 1.2) continue; const c = (dx * ax + dz * az) / d; if (c < Math.cos(d2r(38))) continue; const s = d * (2 - c); if (s < bs) { bs = s; best = e; } }
+      if (!best) { say('chainRattle'); FX.slashLine(P.x, P.y + 1.3, P.z, P.x + ax * 3, P.y + 1.3, P.z + az * 3, { color: '#9aa6b8', width: 0.03, life: 0.15 }); P.hookCD = P.time + 0.35; return true; }
+      P.hookCD = P.time + 1.1; P.faceTo(best.x, best.z); S.stats.hooks++;
+      P.sliceHook = { e: best, t: 0, T: Math.max(0.06, Math.hypot(best.x - P.x, best.z - P.z) / 70), launch: !P.onGround || Input.held('jump') }; cue('meathookFire', { pan: 0 }, 'chainRattle'); S.note('hook', { launch: P.sliceHook.launch });
+      return true;
+    },
+    hookTick(P, dt) {
+      const H = P.sliceHook; if (!H) return; H.t += dt; const e = H.e;
+      if (!e.alive) { P.sliceHook = null; return; }
+      const a = P.J.haR, c = e.center, u = Math.min(1, H.t / H.T);
+      if (!H.bit) FX.slashLine(a.x, a.y, a.z, lerp(a.x, c[0], u), lerp(a.y, c[1], u), lerp(a.z, c[2], u), { color: '#c8d0dc', width: 0.035, life: 0.05 });
+      if (u >= 1 && !H.bit) { H.bit = true; H.t0 = H.t; cue('meathookReel', { pan: panAt(e.x, e.z) }); e.cancelAttack(); Combat.releaseToken(e); FX.burst(c[0], c[1], c[2], 12, { speed: [3, 8], colors: ['#fff', '#ff9a3c'], life: [0.08, 0.2] }); Time.freeze(0.04); Cam.addTrauma(0.3);
+        if (H.launch) { e.takeHit({ dmg: 9, dir: [e.x - P.x, e.z - P.z], power: 1.2, kind: 'hook', throw: [0, 15, 0] }); FX.text(c[0], c[1] + 1, c[2], 'UP', { size: 16, color: '#ffd29a', life: 0.6, pop: 1.4 }); P.sliceHook = null; return; }
+        e.takeHit({ dmg: 7, dir: [P.x - e.x, P.z - e.z], power: 0.8, kind: 'recoil' }); }
+      if (H.bit) { // reeled: in to the slab's face in a fifth of a second, held there, open
+        const [fx, fz] = fwdOf(P.yaw), tx = P.x + fx * 1.7, tz = P.z + fz * 1.7, k = 1 - Math.exp(-22 * dt);
+        FX.slashLine(a.x, a.y, a.z, c[0], c[1], c[2], { color: '#c8d0dc', width: 0.035, life: 0.04 });
+        e.x += (tx - e.x) * k; e.z += (tz - e.z) * k; e.vx = e.vz = 0; e.state = 'hitstun'; e.stateT = 0; e.stunDur = 0.85;
+        if (H.t - H.t0 > 0.24) { P.sliceHook = null; say('wheelKick'); }
+      }
+    },
+    // ─ the meteor: C held in the air, straight down; the floor cracks round where he lands ─
+    meteor(P) { if (P.onGround) return false; if (P.leaveMoveState) P.leaveMoveState(); P.state = 'sliceMeteor'; P.stateT = 0; P.attack = null; P.vy = Math.min(P.vy, -24); P.anim.play(A.sliceMeteor, 1); say('dragDown'); return true; },
+    stateMeteor(P, dt, mv) {
+      if (P.meteorNuke && P.onGround) { P.meteorNuke = false; this.crater(P, P.meteorK || 1, true); return; }
+      P.vx = approach(P.vx, mv[0] * 5, 10 * dt); P.vz = approach(P.vz, mv[1] * 5, 10 * dt); P.vy = Math.max(-40, P.vy - 60 * dt); P.move(dt);
+      if (P.onGround && P.state === 'sliceMeteor') { /* (the body's landing may have cratered it already: def.landing) */ const nk = !!P.meteorNuke; P.meteorNuke = false; this.crater(P, nk ? P.meteorK || 1 : 1, nk); }
+    },
+    landing(P, v) { if (P.state !== 'sliceMeteor') return false; const nk = !!P.meteorNuke; P.meteorNuke = false; this.crater(P, nk ? P.meteorK || 1 : 1 + Math.max(0, v - 20) * 0.02, nk); return true; },
+    crater(ent, k = 1, nuke = false) {
+      const R = (nuke ? 3.8 : 3.2) * Math.sqrt(k); let n = 0;
+      for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const dx = e.x - ent.x, dz = e.z - ent.z, d = Math.hypot(dx, dz); if (d - e.r > R || Math.abs(e.y - ent.y) > 2.5) continue;
+        const ux = dx / (d || 1), uz = dz / (d || 1), near = 1 - clamp01(d / R) * 0.5; e.takeHit({ dmg: (nuke ? 30 + 9 * k : 22) * near, dir: [ux, uz], power: 3, kind: 'dive', throw: [ux * 9 * near, 9 * near + 2, uz * 9 * near] }); n++; }
+      FX.ring(ent.x, ent.y + 0.05, ent.z, 0.3, R * 1.3, { color: '#ffd29a', life: 0.5, thick: 0.09, ground: true }); FX.ring(ent.x, ent.y + 0.05, ent.z, 0.2, R * 0.8, { color: '#fff', life: 0.3, thick: 0.05, ground: true });
+      FX.dust(ent.x, ent.y, ent.z, 26, { speed: 8, size: [0.4, 1] }); FX.shockwave(ent.x, ent.y + 0.5, ent.z, nuke ? 1.6 : 1, 1.3); FX.keyLight(ent.x, ent.y + 1, ent.z, nuke ? 4 : 2.6, '#ffb060');
+      Cam.addTrauma(nuke ? 1.1 : 0.8); Cam.punchZoom(-0.08); Time.freeze(nuke ? 0.1 : 0.07); say('wheelLand'); say('blast');
+      if (ent === Player) { ent.state = 'free'; ent.vx *= 0.2; ent.vz *= 0.2; ent.vy = 0; ent.anim.play(A.sliceLand, 1); }
+      S.note('crater', { n, nuke, who: ent === Player ? 'player' : 'mate' });
+      return n;
+    },
+    // ─ Vee's Super-Dive: from the air to the pack (the last ram's cluster, else the thickest knot of them, else ahead), a crater where she lands ─
+    dropTarget(ent) {
+      const c = S.cluster; if (c && Time.game - c.t < 8 && Math.hypot(c.x - ent.x, c.z - ent.z) < 22) { const near = live().filter((e) => Math.hypot(e.x - c.x, e.z - c.z) < 3); if (near.length) { let x = 0, z = 0; for (const e of near) { x += e.x; z += e.z; } return [x / near.length, z / near.length, near.length]; } }
+      let best = null, bn = 0; for (const e of live()) { if (Math.hypot(e.x - ent.x, e.z - ent.z) > 16) continue; const ns = live().filter((q) => Math.hypot(q.x - e.x, q.z - e.z) < 2.6); if (ns.length > bn) { bn = ns.length; let x = 0, z = 0; for (const q of ns) { x += q.x; z += q.z; } best = [x / ns.length, z / ns.length, ns.length]; } }
+      if (best) return best; const [fx, fz] = fwdOf(ent.yaw); return [ent.x + fx * 4, ent.z + fz * 4, 0];
+    },
+    dropStart(ent, nuke = false, k = 1) {
+      const [tx, tz, n] = this.dropTarget(ent), ty = World.groundAt(tx, tz, ent.y + 1); ent.drop = { tx, ty, tz, nuke, k, t: 0, y0: ent.y }; ent.yaw = Math.atan2(tx - ent.x, tz - ent.z); S.stats.drops++;
+      if (ent.y - ty < 2.2) ent.y = ty + 2.2; // (a little up first: the dive is from above)
+      if (ent === Player) { if (ent.leaveMoveState) ent.leaveMoveState(); ent.state = 'sliceDrop'; ent.stateT = 0; ent.attack = null; ent.anim.play(A.sliceDive, 1); ent.onGround = false; }
+      cue('cutterDive', { pan: ent === Player ? 0 : panAt(ent.x, ent.z) }, 'dragDown'); FX.ring(ent.x, ent.y + 1, ent.z, 0.2, 1.4, { color: '#fff', life: 0.2 }); if (nuke) FX.screenFlash(0.18, '#ffffff');
+      S.note('drop', { who: ent === Player ? 'player' : 'mate', at: n, nuke });
+    },
+    dropStep(ent, dt) {
+      const D = ent.drop; if (!D) return true; D.t += dt;
+      const dx = D.tx - ent.x, dy = D.ty - ent.y, dz = D.tz - ent.z, L = Math.hypot(dx, dy, dz), sp = Math.min(46, 16 + D.t * 90);
+      if (L <= sp * dt + 0.05 || (D.t > 0.05 && ent.y <= World.groundAt(ent.x, ent.z, ent.y + 1) + 0.02)) {
+        ent.x = D.tx; ent.z = D.tz; ent.y = D.ty; ent.vx = ent.vy = ent.vz = 0; ent.onGround = true; ent.drop = null;
+        const n = this.crater(ent, D.nuke ? D.k : 1.2, D.nuke); S.stats.dropHits = Math.max(S.stats.dropHits, n);
+        if (FX.impactFrame) FX.impactFrame(ent.x, ent.y + 1, ent.z, { dur: D.nuke ? 0.12 : 0.07, mode: 'parry', color: '#ffffff', style: 'ring' });
+        if (D.nuke || n >= 3) { Time.slowmo(0.25, 0.18, 0.5); FX.text(ent.x, ent.y + 2.6, ent.z, n >= 3 ? `${n} DOWN` : 'DOWN', { size: 22, color: '#ffffff', life: 1.1, pop: 1.8 }); }
+        if (ent === Player) { ent.state = 'free'; ent.anim.play(A.sliceLand, 1); }
+        return true;
+      }
+      ent.vx = dx / L * sp; ent.vy = dy / L * sp; ent.vz = dz / L * sp; ent.x += ent.vx * dt; ent.y += ent.vy * dt; ent.z += ent.vz * dt; ent.yaw = Math.atan2(dx, dz);
+      if (Math.floor(D.t / 0.02) !== Math.floor((D.t - dt) / 0.02)) { if (ent === Player && FX.ghost) FX.ghost(ent, '#ffffff', 0.4, 0.18); FX.spark(ent.x, ent.y + 1, ent.z, -ent.vx * 0.2, -ent.vy * 0.2, -ent.vz * 0.2, { color: '#fff', life: 0.18, grav: 0 }); }
+      return false;
+    },
+    stateDrop(P, dt) { if (this.dropStep(P, dt) && P.state === 'sliceDrop') P.state = 'free'; },
+    // ─ the Long Cutter Flash: Vee's Counter on the ground, a line through all of them, as long as the seams are bright ─
+    flash(ent, k) {
+      const [fx, fz] = fwdOf(ent.yaw), L = 6 + 3.2 * k, w = 1.3 + 0.25 * k, x0 = ent.x, z0 = ent.z, y = ent.y;
+      let n = 0; for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const dx = e.x - x0, dz = e.z - z0, f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); if (f < -0.5 || f > L + 0.6 || l > w + e.r || Math.abs(e.y - y) > 2.6) continue;
+        e.takeHit({ dmg: 34 + 11 * k, dir: [fx, fz], power: 3, kind: 'release', launch: 7 + k, throw: [fx * 6, 7 + k, fz * 6] }); n++; const c = e.center; FX.burst(c[0], c[1], c[2], 20, { speed: [5, 14], colors: ['#fff', '#cfe6ff'], life: [0.1, 0.35] }); }
+      let ex = x0 + fx * L, ez = z0 + fz * L; [ex, ez] = World.clampInside(ex, ez, 1); if (Math.hypot(ex, ez) > 11) { const s = 11 / Math.hypot(ex, ez); ex *= s; ez *= s; }
+      for (let i = 0; i < 3; i++) FX.slashLine(x0, y + 1.0 + i * 0.12, z0, ex, y + 1.0 + i * 0.12, ez, { color: i === 1 ? '#ffffff' : '#cfe6ff', width: i === 1 ? 0.12 : 0.05, life: 0.9 });
+      ent.x = ex; ent.z = ez; ent.y = World.groundAt(ex, ez, y + 1);
+      FX.screenFlash(0.45, '#ffffff'); FX.shockwave(ex, y + 1, ez, 1.4, 1.5); FX.keyLight(ex, y + 1.4, ez, 4, '#ffffff'); Cam.addTrauma(1); Time.freeze(0.08); Time.slowmo(0.2, 0.22, 0.6); say('release'); say('killLine');
+      if (ent === Player) { ent.state = 'free'; ent.anim.play(A.sliceFlash, 1); ent.vx = fx * 3; ent.vz = fz * 3; }
+      return n;
+    },
+    // ─ the Counter: the whole Weight in one directional nuke, by hero and by where they are ─
+    counter(P) {
+      if (Mate.on && Mate.hold && Mate.hold.kind === 'hang') { const k = 1 + W() / 12; Combat.debt = 0; S.stats.counters++; Mate.hold = { kind: 'drop' }; this.dropStart(Mate, true, k); FX.text(Mate.x, Mate.y + 2.4, Mate.z, 'NOW', { size: 20, color: '#fff', life: 0.8, pop: 1.6 }); return; }
+      if (W() < 3) { HUD.notes.push({ text: 'PARRY TO FILL THE SEAMS', t: 0, color: '#cfd6e0' }); say('rust'); return; }
+      if (['dead', 'release'].includes(P.state)) return;
+      const k = 1 + W() / 12, w0 = W(); Combat.debt = 0; Combat.stats.releases++; S.stats.counters++;
+      const mv = P.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.3) P.yaw = Math.atan2(mv[0], mv[1]); else if (P.target && P.target.alive) P.faceTo(P.target.x, P.target.z); else { const f = Cam.forward(new V3()); P.yaw = Math.atan2(f.x, f.z); }
+      if (P.leaveMoveState) P.leaveMoveState(); if (P.state === 'slide' && P.endSlide) P.endSlide(true); P.attack = null;
+      const name = P.hero === 'vee' ? (P.onGround ? 'FLASH' : 'SUPER-DIVE') : (P.onGround ? 'BREACH' : 'METEOR PLANT');
+      FX.text(P.x, P.y + 2.6, P.z, name, { size: 24, color: '#ffffff', life: 1.1, pop: 2 }); S.note('counter', { name, w: w0 });
+      if (P.hero === 'vee') { if (P.onGround) this.flash(P, k); else this.dropStart(P, true, k); }
+      else if (P.onGround) { P.state = 'sliceBlast'; P.stateT = 0; P.anim.play(A.sliceBlast, 1); this.blastHit(P, k, true); const [fx, fz] = fwdOf(P.yaw); P.vx = -fx * 7; P.vz = -fz * 7; Time.slowmo(0.25, 0.2, 0.5); }
+      else { P.state = 'sliceMeteor'; P.vy = -36; P.meteorK = k; P.anim.play(A.sliceMeteor, 1); P.meteorNuke = true; }
+    },
+  };
+  S.Kit = Kit; S.TAKEN = TAKEN;
+
+  // Clyde's definition under the slice: the body's dash and sprint, his slide, no gun; the Bulkhead's verbs above
+  const C0 = HEROES.clyde;
+  const SLICE_CLYDE = defineHero('clydeSlice', {
+    ...C0, id: 'clyde', name: 'Clyde', rim: '#ffffff', lock: true, cam: { shoulder: 0.48, distK: 0.92, aim: false },
+    preUpdate: undefined, pose: undefined, postUpdate: undefined, hud: undefined, aim: undefined, onStreak: undefined, onHitLoss: undefined, counter: undefined, gather: undefined, gatherPose: undefined,
+    reset: (P) => Gun.init(P), enter: (P) => { if (!P.gun) Gun.init(P); }, leave: (P) => { P.ram = null; P.sliceHook = null; },
+    render: (ent) => { const f = ent.fig; if (f && f.guns) for (const k in f.guns) f.guns[k].visible = false; hideBlade(ent); },
+    offence: (P, mv, canAct) => Kit.clydeAttack(P, mv, canAct), hold: (P) => Kit.clydeHold(P),
+    groundString: () => CLYDE_STRING, attackDef: undefined,
+    dash: undefined, jumpHold: undefined, hook: (P) => Kit.hook(P), slideJump: undefined, onKill: undefined,
+    dive: (P) => Kit.meteor(P), landing: (P, v) => Kit.landing(P, v), diving: (P) => P.state === 'sliceMeteor',
+    states: { sliceRam: (P, dt, mv) => Kit.stateRam(P, dt, mv), sliceBlast: (P, dt, mv) => Kit.stateBlast(P, dt, mv), sliceMeteor: (P, dt, mv) => Kit.stateMeteor(P, dt, mv), sliceDrop: (P, dt) => Kit.stateDrop(P, dt) },
+  });
+  HEROES.clydeHeavy = SLICE_CLYDE; // (heroDef routes Clyde here: heroes.js)
+  // Vee under the slice: three sweeping cuts; held in the air, the Super-Dive
+  { const V = HEROES.vee; V.states = { ...V.states, sliceDrop: (P, dt) => Kit.stateDrop(P, dt) }; V.rim = '#ffffff'; }
+  { const nk = Player.nextStringKey; Player.nextStringKey = function () {
+    if (this.hero === 'vee' && this.onGround) { const at = this.state === 'attack' && this.attack ? VEE_STRING3.indexOf(this.attack.key) : -1; return at < 0 ? VEE_STRING3[0] : at + 1 < VEE_STRING3.length ? VEE_STRING3[at + 1] : null; }
+    return nk.call(this); }; }
+  { const hi = Player.holdInput; Player.holdInput = function (mv) {
+    if (this.hero === 'vee' && !this.onGround && this.attackHeld && this.attackDownAt >= 0 && this.time - this.attackDownAt > 0.22 && ['free', 'attack', 'dive'].includes(this.state)) { this.attackDownAt = -1; Kit.dropStart(this, false); return; }
+    return hi.call(this, mv); }; }
+
+  // the slice's own inputs, before the body's frame: the Counter, the blast, the hook's reel; after it, Clyde's sprint gathering
+  const pre = (P, dt) => {
+    if (Input.take('release', 0.12)) Kit.counter(P);
+    if (P.hero === 'clyde' && Input.take('blast', 0.12)) Kit.blast(P); else Input.take('blast', 0);
+    Kit.hookTick(P, dt);
+  };
+  { const up = Player.update; Player.update = function (dt) {
+    const go = Game.state === 'play' && this.state !== 'dead' && this.state !== 'release';
+    if (go) { try { pre(this, dt); } catch (e) { S.err(e); } }
+    const r = up.call(this, dt);
+    if (go) { try { Kit.momentum(this, dt); } catch (e) { S.err(e); } }
+    return r; }; }
+
+  // ── the partner's mind: near the fight, at its own target, parrying most of what comes, in this page's loop ──
+  Mate.pickTarget = function () {
+    let best = null, bs = Infinity;
+    for (const e of live()) { const d = Math.hypot(e.x - this.x, e.z - this.z), dp = Math.hypot(e.x - Player.x, e.z - Player.z); const s = d + (e.slT === Mate ? -2 : 0) + Math.max(0, dp - 9) * 0.6; if (s < bs) { bs = s; best = e; } }
+    return best;
+  };
+  Mate.update = function (dt) {
+    if (!this.on) return;
+    this.time += dt; this.stateT += dt; this.cd -= dt; this.hurtT = Math.max(0, this.hurtT - dt); this.iframes = Math.max(0, this.iframes - dt);
+    const H = this.hold;
+    if (H && H.kind === 'hang') { // held in the air: up a little, then hanging on, the seams bright; dropped by V or the Counter (or after a while by herself)
+      H.t = (H.t || 0) + dt; const gy = World.groundAt(this.x, this.z, this.y + 1), want = Math.max(gy + 3.4, H.y0 || this.y); this.y += (want - this.y) * (1 - Math.exp(-4 * dt)); this.vx = this.vz = this.vy = 0;
+      this.anim.clip = A.sliceDive; this.anim.proc = null; this.onGround = false;
+      const d = Kit.dropTarget(this); this.yaw += wrapAngle(Math.atan2(d[0] - this.x, d[1] - this.z) - this.yaw) * Math.min(1, 4 * dt);
+      if (Math.random() < dt * 22) FX.spark(this.x + crand(-0.4, 0.4), this.y + crand(0.4, 1.6), this.z + crand(-0.4, 0.4), 0, crand(-1, 1), 0, { color: '#ffffff', life: 0.25, grav: 0 });
+      if (H.t > 9) { this.hold = { kind: 'drop' }; Kit.dropStart(this, false); }
+      return;
+    }
+    if (H && H.kind === 'drop') { this.anim.clip = A.sliceDive; if (Kit.dropStep(this, dt)) { this.hold = null; this.clipNow(A.sliceLand); this.cd = 0.5; } return; }
+    if (H && H.kind === 'ram') { const R = H.R; Kit.ramStep(this, R, dt, null); this.anim.clip = A.sliceRam; this.physics(dt); if (R.t > R.dur || (R.t > 0.25 && Math.hypot(this.vx, this.vz) < 2.5)) { Kit.ramEnd(this, R); this.hold = null; this.clipNow(null); } return; }
+    if (H && H.kind === 'meteor') { this.vy = Math.max(-40, this.vy - 60 * dt); this.anim.clip = A.sliceMeteor; this.physics(dt); if (this.onGround) { Kit.crater(this, H.k || 1, !!H.nuke); this.hold = null; this.clipNow(A.sliceLand); } return; }
+    if (H && H.kind === 'cleave') { // Vee's held draw-cut, cut by the hero left holding it: a wide one, through a guard
+      if (!H.cut) { H.cut = true; this.clipNow(A.sliceCut3); const [fx, fz] = fwdOf(this.yaw); let n = 0;
+        for (const e of live()) { const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d - e.r > 4.2 || (d > 0.6 && (dx * fx + dz * fz) / d < Math.cos(d2r(95)))) continue; e.takeHit({ dmg: 30 + H.k * 10, dir: [dx, dz], power: 2.6, kind: 'slash', launch: 6, breakGuard: true, partner: true }); n++; }
+        for (let i = 0; i < 9; i++) { const a0 = this.yaw - 1.4 + i * 0.32, a1 = a0 + 0.32; FX.slashLine(this.x + Math.sin(a0) * 2.6, this.y + 1.1, this.z + Math.cos(a0) * 2.6, this.x + Math.sin(a1) * 2.6, this.y + 1.1, this.z + Math.cos(a1) * 2.6, { color: '#fff', width: 0.07, life: 0.35, delay: i * 0.01 }); }
+        Cam.addTrauma(0.4); Time.freeze(n ? 0.06 : 0.02); say('killLine'); S.note('heldCut', { n }); }
+      this.physics(dt); if (this.time - this.clipAt > 0.7) { this.hold = null; this.clipNow(null); } return;
+    }
+    // its own fight
+    if ((this.tgtT -= dt) <= 0 || !this.tgt || !this.tgt.alive) { this.tgtT = 0.35; this.tgt = this.pickTarget(); }
+    const e = this.tgt, vee = this.hero === 'vee', reach = vee ? 2.1 : 2.4, busy = this.act && this.time - this.act.at < this.act.T;
+    let mx = 0, mz = 0, speed = 0;
+    if (this.hurtT > 0) this.clipNow(A.sliceHurt);
+    else if (e) {
+      const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz);
+      if (!busy) this.yaw += wrapAngle(Math.atan2(dx, dz) - this.yaw) * Math.min(1, 10 * dt);
+      if (d > reach && !busy) { mx = dx / d; mz = dz / d; speed = d > 6 ? (vee ? 7.2 : 6.2) : vee ? 5 : 4.4; }
+      else if (!busy && this.cd <= 0 && e.state !== 'spawn') this.swing(e);
+    } else { // no one to fight: back beside the player
+      const dx = Player.x - this.x, dz = Player.z - this.z, d = Math.hypot(dx, dz);
+      if (d > 3.2) { mx = dx / d; mz = dz / d; speed = d > 8 ? 7 : 4; this.yaw += wrapAngle(Math.atan2(dx, dz) - this.yaw) * Math.min(1, 6 * dt); }
+    }
+    if (busy) this.actTick(dt);
+    else if (!this.hurtT) this.anim.clip = null;
+    // apart from the player and the others
+    for (const o of [Player, ...Enemies.list]) { if (o === this || (o !== Player && !o.alive)) continue; const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz), m = o === Player ? 1.4 : 0.9; if (d < m && d > 1e-3) { mx += dx / d * (m - d) * 2; mz += dz / d * (m - d) * 2; speed = Math.max(speed, 3); } }
+    const L = Math.hypot(mx, mz); if (L > 1e-3) { this.vx = approach(this.vx, mx / L * speed, 30 * dt); this.vz = approach(this.vz, mz / L * speed, 30 * dt); } else { this.vx = approach(this.vx, 0, 30 * dt); this.vz = approach(this.vz, 0, 30 * dt); }
+    this.physics(dt);
+  };
+  Mate.physics = function (dt) {
+    this.vy = Math.max(-40, this.vy - 30 * dt);
+    const b = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, r: this.r, h: this.h, step: this.onGround && this.vy <= 0.5 };
+    World.moveBody(b, dt); this.x = b.x; this.y = b.y; this.z = b.z; this.vx = b.vx; this.vy = b.vy; this.vz = b.vz; const g = World.groundAt(this.x, this.z, this.y + 0.6); this.onGround = this.y <= g + 0.03; if (this.onGround) { this.y = Math.max(this.y, g); this.vy = Math.max(0, this.vy); }
+    if (Math.hypot(this.x, this.z) > 15) { const s = 15 / Math.hypot(this.x, this.z); this.x *= s; this.z *= s; }
+  };
+  // a blow of its own: Vee's string of three, Clyde's cleave (now and then a blast into two or more)
+  Mate.swing = function () {
+    const vee = this.hero === 'vee', n = this.string = (this.string % 3) + 1, ahead = live().filter((q) => Math.hypot(q.x - this.x, q.z - this.z) < 5.5).length;
+    if (!vee && ahead >= 2 && Math.random() < 0.35) { this.act = { kind: 'blast', at: this.time, T: 0.6, hitAt: 0.2 }; this.clipNow(A.sliceBlast); this.cd = 1.5; return; }
+    this.act = { kind: 'cut', n, at: this.time, T: vee ? [0.42, 0.42, 0.6][n - 1] : [0.62, 0.68, 0.85][n - 1], hitAt: vee ? 0.17 : 0.28 };
+    this.clipNow(A[(vee ? 'sliceCut' : 'sliceCleave') + n]); this.cd = n === 3 ? (vee ? 0.75 : 0.95) : vee ? 0.08 : 0.15;
+    if (vee) cue('cutterSlash', { pan: panAt(this.x, this.z), power: n === 3 ? 2 : 1 }, 'swing'); else cue('bulkheadCleave', { pan: panAt(this.x, this.z), power: n }, 'swing');
+  };
+  Mate.actTick = function () {
+    const a = this.act; if (!a || a.hit || this.time - a.at < a.hitAt) return; a.hit = true;
+    const vee = this.hero === 'vee', [fx, fz] = fwdOf(this.yaw);
+    if (a.kind === 'blast') { Kit.blastHit(this, 0.8); return; }
+    if (a.kind !== 'cut') return;
+    let n = 0;
+    for (const e of live()) { const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d - e.r > (vee ? 2.7 : 3) || Math.abs(e.y - this.y) > 2) continue; if (d > 0.6 && (dx * fx + dz * fz) / d < Math.cos(d2r(vee ? 70 : 85))) continue;
+      const fin = a.n === 3; e.takeHit({ dmg: (vee ? 9 : 13) * (fin ? 1.5 : 1), dir: [dx, dz], power: fin ? 2 : 1.2, kind: vee ? 'slash' : 'impact', throw: !vee && fin ? [fx * 10, 3.5, fz * 10] : undefined, partner: true, breakGuard: !vee }); n++;
+      const c = e.center; FX.burst(c[0], c[1], c[2], 10, { dir: [fx, 0.2, fz], speed: [4, 10], colors: ['#fff', '#ffd29a'], life: [0.08, 0.22] }); }
+    if (vee) { const y = this.y + 1.1; FX.slashLine(this.x + fz * 1.2, y + (a.n === 2 ? -0.3 : 0.3), this.z - fx * 1.2, this.x + fx * 2.4 - fz * 1.2, y, this.z + fz * 2.4 + fx * 1.2, { color: '#fff', width: 0.06, life: 0.2 }); }
+    if (n) { Time.freeze(0.03); Cam.addTrauma(0.12); say(vee ? 'wheelHit' : 'bootHit', { pan: panAt(this.x, this.z) }); }
+  };
+  // a blow aimed at the partner (enemies.js strikeTo, below): parried most of the time, the shared Weight fed at half
+  Mate.struck = function (e, s) {
+    if (!this.on) return Combat.strike(s);
+    const H = this.hold, mid = this.act && this.act.kind === 'cut' && this.time - this.act.at < this.act.T && this.time - this.act.at > this.act.hitAt * 0.5;
+    if (H && (H.kind === 'hang' || H.kind === 'drop' || H.kind === 'meteor')) { if (s.onDodge) s.onDodge(); return 'dodge'; }
+    const p = this.hurtT > 0 ? 0.5 : mid ? 0.65 : 0.9;
+    if (Math.random() < p) {
+      const heavy = s.weight === 'heavy'; this.clipNow(A.sliceParry); this.act = { kind: 'parry', at: this.time, T: 0.32, hitAt: 99 }; this.yaw = Math.atan2(s.fx - this.x, s.fz - this.z);
+      if (s.onParry) s.onParry({ manual: false, auto: true, heavy }); FX.clash((s.x + this.x) / 2, s.y, (s.z + this.z) / 2, heavy ? 1.2 : 0.9);
+      try { Sound.enemyBlock({ pan: panAt(this.x, this.z) }); } catch (er) { /* fine */ }
+      Combat.gain(0, Math.max(0.5, weightOf(s) * 0.75)); S.stats.mateParries++; return 'parry';
+    }
+    this.hp = Math.max(1, this.hp - s.dmg * 0.6 * Tune.get('enemyDmg')); this.hurtT = 0.32; this.act = null; this.cd = 0.5;
+    const dx = this.x - s.fx, dz = this.z - s.fz, L = Math.hypot(dx, dz) || 1; this.vx = dx / L * 4; this.vz = dz / L * 4;
+    FX.ink(this.x, this.y + 1.1, this.z, 10, { dir: [dx / L, 0.3, dz / L], spread: 1.2, speed: [2, 6], color: COL.redDeep, accent: COL.red }); if (s.onHit) s.onHit(false);
+    return 'hit';
+  };
+  Mate.render = function () {
+    if (!this.on || !this.fig) { for (const k in this.figs) this.figs[k].setVisible(false); return; }
+    const t0 = performance.now();
+    for (const k in this.figs) if (k !== this.hero) this.figs[k].setVisible(false);
+    this.fig.setVisible(true); solveRig(this, this.J); this.fig.update(this.J, this); this.fig.setRim('#ffffff', 1);
+    const f = this.fig; if (f.guns) for (const k in f.guns) f.guns[k].visible = false; if (f.weaponParts) for (const w of f.weaponParts) w.g.visible = false;
+    this.ms += (performance.now() - t0 - this.ms) * 0.05;
+  };
+
+  // ── the Taken: whoever they're going for (the nearer hero, the partner taking up to three), their blows, how they go down ──
+  const EP = Enemy.prototype, pGet = Object.getOwnPropertyDescriptor(EP, 'P').get;
+  Object.defineProperty(EP, 'P', { configurable: true, get() { return this.slT === Mate && Mate.on ? Mate : pGet.call(this); } });
+  { const st = EP.strikeTo; EP.strikeTo = function (s) { if (this.slT === Mate && Mate.on) return Mate.struck(this, s); return st.call(this, s); }; }
+  { const pa = EP.pickAttack; EP.pickAttack = function (d) {
+    if (this.boss || this.worker) return pa.call(this, d);
+    const r = Math.random(), def = d > 2.6 ? (r < 0.6 ? TAKEN.rush : TAKEN.pipe) : r < 0.42 ? TAKEN.pipe : r < 0.75 ? TAKEN.swing : TAKEN.rush;
+    this.startMelee(def); if (def === TAKEN.rush && this.atk && this.atk.def === def) cue('takenSurge', { pan: this.pan }); }; }
+  { const ea = EP.endAttack; EP.endAttack = function () { const r = ea.call(this); this.cooldown *= 0.55; return r; }; } // (aggressive: half the breath between blows)
+  { const ra = EP.runAttack; EP.runAttack = function (dt) { // the tell: the implant's blue up the pipe before a swing, the veins crackling through an overdrive
+    const at = this.atk, def = at && at.def;
+    if (def && def.taken && at.t < def.hits[0].t) { const h = this.J && (def.taken === 'pipe' ? this.J.tip : this.J.haR); if (h && Math.random() < dt * (def.taken === 'rush' ? 50 : 26)) FX.spark(h.x + crand(-0.15, 0.15), h.y + crand(-0.1, 0.2), h.z + crand(-0.15, 0.15), crand(-1.5, 1.5), crand(0, 2.5), crand(-1.5, 1.5), { color: '#5ab8ff', life: 0.2, grav: 0, width: 0.025 });
+      if (def.taken === 'rush' && Math.random() < dt * 30) { const c = this.center; FX.spark(c[0] + crand(-0.3, 0.3), c[1] + crand(-0.6, 0.6), c[2] + crand(-0.3, 0.3), crand(-2, 2), crand(-2, 2), crand(-2, 2), { color: '#8fd0ff', life: 0.12, grav: 0, width: 0.02 }); } }
+    return ra.call(this, dt); }; }
+  { const op = EP.onParried; EP.onParried = function (info, h) { const r = op.call(this, info, h); // a heavy blow parried, or the posture gone: down hard
+    if (this.alive && ((this.state === 'stagger' && info.heavy) || this.state === 'broken') && !this.inBody()) { const dx = this.x - Player.x, dz = this.z - Player.z, L = Math.hypot(dx, dz) || 1; this.addThrow([dx / L * 6.5, 4, dz / L * 6.5]); cue('takenDown', { pan: this.pan }); }
+    if (!info.auto || this.slT !== Mate) S.stats.parries++; return r; }; }
+  // a finish: a little health back, to whoever finished them, and the amber run up into them
+  { const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); S.stats.kills++;
+    if (e) { const to = e.lastHitBy === 'partner' && Mate.on ? Mate : Player; if (to === Player) Player.gainHp(8); else to.hp = Math.min(to.maxHp, to.hp + 8);
+      const c = e.center; for (let i = 0; i < 10; i++) FX.spark(c[0], c[1], c[2], (to.x - c[0]) * 3 + crand(-2, 2), 3 + crand(0, 3), (to.z - c[2]) * 3 + crand(-2, 2), { color: '#ffb35a', life: 0.35, grav: 6, width: 0.03 });
+      FX.glow(to.x, to.y + 1.1, to.z, 0.8, '#ffb35a', 0.25); }
+    return r; }; }
+
+  // ── V: the other hero ──
+  const SWAP_FROM = new Set(['free', 'attack', 'dash', 'slide', 'dive', 'sliceRam', 'sliceBlast', 'sliceMeteor', 'sliceDrop', 'iaiCharge', 'hurt', 'stumble', 'deflected', 'wallrun', 'launch', 'mantle', 'heroLand']);
+  S.swap = function () {
+    const P = Player; if (!Mate.on || Game.state !== 'play' || !SWAP_FROM.has(P.state)) return false;
+    if (Mate.hold && Mate.hold.kind === 'drop') return false;
+    const was = { h: P.hero, x: P.x, y: P.y, z: P.z, yaw: P.yaw, vx: P.vx, vy: P.vy, vz: P.vz, og: P.onGround, hp: P.hp }, mate = { h: Mate.hero, x: Mate.x, y: Mate.y, z: Mate.z, yaw: Mate.yaw, vx: Mate.vx, vy: Mate.vy, vz: Mate.vz, og: Mate.onGround, hp: Mate.hp };
+    const hanging = Mate.hold && Mate.hold.kind === 'hang';
+    // Hold-Through: what the hero you leave was holding, they hold, or do
+    let hold = null;
+    if (P.hero === 'vee' && (!P.onGround || P.state === 'dive' || P.state === 'sliceDrop')) hold = { kind: 'hang', t: 0, y0: P.y + 0.6 };
+    else if (P.hero === 'vee' && (P.state === 'iaiCharge' || (P.attackHeld && P.attackDownAt >= 0 && P.time - P.attackDownAt > 0.15))) hold = { kind: 'cleave', k: P.state === 'iaiCharge' ? Math.min(2, (P.iaiT || 0) * 2) : 0.5 };
+    else if (P.hero === 'clyde' && P.state === 'sliceRam' && P.ram) hold = { kind: 'ram', R: { ...P.ram, dur: Math.max(P.ram.t + 0.7, P.ram.dur) } };
+    else if (P.hero === 'clyde' && P.state === 'sliceMeteor') hold = { kind: 'meteor', k: P.meteorK || 1, nuke: !!P.meteorNuke };
+    P.ram = null; P.drop = null; P.sliceHook = null; P.meteorNuke = false; P.mass = 0;
+    // the player into the partner's hero, where it stands (Bot.take: the body's state let go, the hero put on, its health)
+    Bot.take(P, mate, true); P.anim.setProc(procIdle, 0.1); P.iframes = Math.max(P.iframes, 0.2);
+    Input.unlatch(); Input.take('attack', 1); // (the press that started the hold was the old hero's)
+    // the partner into what the player was
+    Mate.useFig(was.h); Mate.x = was.x; Mate.y = was.y; Mate.z = was.z; Mate.yaw = was.yaw; Mate.vx = was.vx; Mate.vy = was.vy; Mate.vz = was.vz; Mate.onGround = was.og; Mate.hp = Math.max(1, was.hp); Mate.hold = hold; Mate.act = null; Mate.cd = 0.4; Mate.hurtT = 0;
+    if (hold && hold.kind === 'ram') for (const e of hold.R.herd) if (e.alive) e.state = 'hitstun';
+    S.stats.swaps++; if (hold) S.stats.holds++; S.note('swap', { to: P.hero, hold: hold && hold.kind, hanging });
+    // V on a hanging Vee: she is the one you are now, and she drops into the pack
+    if (hanging) Kit.dropStart(P, false);
+    // the seams flare on both; the camera carried, never turned (rule 5: its yaw kept, its follow takes it to the new place)
+    FX.slashLine(was.x, was.y + 1.2, was.z, mate.x, mate.y + 1.2, mate.z, { color: '#ffffff', width: 0.03, life: 0.22 });
+    FX.ring(P.x, P.y + 1, P.z, 0.2, 1.2, { color: '#ffffff', life: 0.25 }); FX.ring(Mate.x, Mate.y + 1, Mate.z, 0.2, 1.2, { color: '#ffffff', life: 0.25 }); say('transform', { k: 0 });
+    return true;
+  };
+  { const sw = Bot.swap; Bot.swap = function () { return S.swap() || sw.apply(this, arguments); }; }
+  Bot.watch = function () {}; // (no hidden second game under the slice)
+
+  // ── the room: the Sky-Dome's floor, six Taken; another walks in from the edge a breath after one falls ──
+  S.spawnTaken = function (x, z, o = {}) {
+    const e = Enemies.spawn('ronin', x, z, { spawn: 'walk', leash: { x0: -12, x1: 12, z0: -12, z1: 12 }, ...o });
+    if (e) { e.yaw = Math.atan2(-x, -z); e.taken = true; if (e.fig && e.fig.eye && e.fig.eye.material) e.fig.eye.material.color.set('#58bfff'); }
+    return e;
+  };
+  S.fill = function () { const a0 = Math.random() * TAU_; for (let i = 0; i < this.N; i++) { const a = a0 + i / this.N * TAU_, r = 6.2 + (i % 2) * 1.6, e = this.spawnTaken(Math.sin(a) * r, Math.cos(a) * r - 1); if (e) e.cooldown = 0.6 + i * 0.35; } Game.wave = 2; };
+  // who each one is going for: the nearer hero, the partner taking at most three, a while before changing
+  S.assign = function () {
+    let toMate = 0; const L = live();
+    for (const e of L) if (e.slT === Mate) toMate++;
+    for (const e of L) { if (e.state === 'attack') continue; const dp = Math.hypot(e.x - Player.x, e.z - Player.z), dm = Mate.on ? Math.hypot(e.x - Mate.x, e.z - Mate.z) : 1e9;
+      const wantMate = Mate.on && !Mate.hold && dm + 1 < dp && (e.slT === Mate || toMate < 3);
+      if (wantMate && e.slT !== Mate) { e.slT = Mate; toMate++; } else if (!wantMate && e.slT === Mate) { e.slT = null; toMate--; } }
+  };
+  S.step = function (dt) {
+    if (!this.started || Game.state !== 'play') return;
+    this.t += dt;
+    try {
+      Combat.tier = 0; Combat.halo = false; // (no streak tiers, no perks: the five verbs only)
+      if ((this.assignT = (this.assignT || 0) - dt) <= 0) { this.assignT = 0.3; this.assign(); }
+      Mate.update(dt);
+      const n = Enemies.list.filter((e) => e.alive).length;
+      if (n < this.N) { this.spawnT += dt; if (this.spawnT > this.RESPAWN_T) { this.spawnT = 0; const a = Math.random() * TAU_, r = 9 + Math.random() * 2; this.spawnTaken(Math.sin(a) * r, Math.cos(a) * r); } } else this.spawnT = 0;
+      if (Player.y < -2) { Player.x = 0; Player.z = 3; Player.y = World.groundAt(0, 3, 3); Player.vy = 0; }
+    } catch (e) { this.err(e); }
+  };
+  S.err = function (e) { if (Time.real - this.errAt > 2) { this.errAt = Time.real; console.error('club slice', e); } };
+  { const sim = Game.simulate; Game.simulate = function (dt) { const r = sim.call(this, dt); S.step(dt); return r; }; }
+  { const pr = Partner.render; Partner.render = function () { const r = pr.apply(this, arguments); try { Mate.render(); } catch (e) { S.err(e); } return r; }; }
+  // the seams: both heroes' white lines as bright as the Weight is big (no ceiling: a log, so a hundred still reads brighter than fifty;
+  // the clips' own glow rides on it, rigwear.js)
+  { const dr = Game.drawScene; Game.drawScene = function (dt) { RigClip.weight = 0.7 + 0.62 * Math.log(1 + W() / 4); const t0 = performance.now(), r = dr.apply(this, arguments);
+    if (S.started && S.draws.length < 40) S.draws.push([Math.round(t0), Math.round(performance.now() - t0)]); // (the first frames of the fight: when each began, how long it took; the boot's real end is the first one drawn)
+    return r; }; }
+  S.draws = [];
+  // every read is worth a whole Weight at least (a flurry's light blows were 0.4 each: five parries barely lit the seams); the partner's half
+  { const g = Combat.gain; Combat.gain = function (n = 1, w = n) { return g.call(this, n, n > 0 ? Math.max(1, w * 1.5) : w); }; }
+  // the five verbs only: no ability wheel, no streak perks (CLAUDE.md, the 5-verb core)
+  Abilities.update = function () { this.open = false; }; window.tierFor = () => 0;
+  // no tutorial chips or arcade lines over the fight (they teach the old kits: Clyde's FIRE, Shift as his blast); the five verbs, once, small,
+  // at the bottom left for the first ten seconds, in whatever the bindings are (Settings → Controls)
+  Prompt.show = function () {};
+  Teach.tick = function () {};
+  Teach.draw = function (ctx, s, proj, Wd, Hd) {
+    const k = clamp01((10 - S.t) / 1.5); if (k <= 0) return; const L = (a) => Input.label(a);
+    const line = `${L('parry')} PARRY  ·  ${L('attack')} ATTACK  ·  ${L('blast')} BLAST  ·  ${L('grapple')} HOOK  ·  ${L('release')} COUNTER  ·  ${L('swap')} SWITCH`;
+    ctx.save(); ctx.globalAlpha = 0.55 * k; ctx.font = `600 ${Math.round(12 * s)}px "Rajdhani", sans-serif`; ctx.fillStyle = '#f4ece0'; ctx.textBaseline = 'bottom'; ctx.fillText(line, 34 * s, Hd - 10 * s); ctx.restore();
+  };
+  // the slice keeps to its fight: no exit, no campaign card or line
+  Campaign.passage = function () {}; { const u = Campaign.updateUI; Campaign.updateUI = function () { u.apply(this, arguments); if (this.el) this.el.hidden = true; }; }
+
+  // ── the boot: straight in (main.js asks; no title, no prologue) ──
+  // (first the heroes' rigged models, their weapons and clips, fetched since the scripts ran (rigwear.js CRig): a hero drawn before its model
+  // has come builds its procedural body, every dressed part waited on in the first frame, 7 s of it measured 2026-11-28)
+  S.ready = function () { const h = typeof CRig !== 'undefined' && CRig.heroes; return !h || ['vee', 'clyde'].every((k) => h[k].data && h[k].wdata && h[k].pack); };
+  S.boot = function () {
+    if (!this.ready() && performance.now() - (this.waitFrom || (this.waitFrom = performance.now())) < 8000) { setTimeout(() => this.boot(), 16); return; }
+    const t0 = performance.now(); this.waitMs = Math.round(t0 - this.waitFrom);
+    try { const t = document.getElementById('title'); if (t && t.classList.contains('splash')) Menu.unsplash('slice'); } catch (e) { /* fine */ }
+    Player.setHero('vee', true);
+    Campaign.start({ v: 1, place: 'club', stage: 2, clock: 87420, explore: true, serial: 0 });
+    if (typeof Club !== 'undefined' && Club.night) Club.night(true); // (the club after 00:17: the house wash down, the lamp rings the light)
+    Campaign.queue = []; Game.banner = null;
+    Player.x = 0; Player.z = 3.2; Player.y = World.groundAt(0, 3.2, 3); Player.yaw = Math.PI; Player.hp = Player.maxHp; Combat.debt = 0;
+    Cam.yaw = 0; Cam.look.set(0, Player.y + 1.3, 3.2); Cam.pos.set(0, Player.y + 3, 8.2);
+    Mate.place('clyde', 1.9, 4.6, Math.PI);
+    this.started = true; this.t = 0; this.fill();
+    this.bootMs = performance.now(); this.enterMs = performance.now() - t0;
+    console.info(`club slice: in the fight ${Math.round(this.bootMs)} ms after the page began (${Math.round(this.enterMs)} ms to build it)`);
+  };
+})();
