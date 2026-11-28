@@ -3488,6 +3488,9 @@ registerProcessor('cs-tp', CsTp);`;
     meathookReel: (o = {}) => clubPlay('club_hook_reel', o),
     takenSurge: (o = {}) => clubPlay('club_taken_surge', o, 0.97 + 0.06 * Math.random()),
     takenDown: (o = {}) => clubPlay('club_taken_down', o, 0.95 + 0.1 * Math.random()),
+    // the music's dip on a frame the caller names (the slice's Counters: each of the four nukes dips it as a Counter does, deeper as it is
+    // heavier, e the Counter's size); '_' keeps it out of the mix's voices (it makes no sound)
+    _clubDuck: (kind = 'counter', e = 1) => { duckMix(DUCK[kind] ? kind : 'counter', e); return true; },
   };
   const CLUB_SAY = { cannonFire: (o) => CLUB.breachBlast(o) }; // (the slice's names through say: the club's take in the old one's place)
   let musicBus = null;

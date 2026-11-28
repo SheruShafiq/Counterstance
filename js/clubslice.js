@@ -33,7 +33,7 @@ if (ClubSlice.on) (function slice() {
   const fwdOf = (yaw) => [Math.sin(yaw), Math.cos(yaw)];
   const say = (n, o) => { try { Sound.say(n, o); } catch (e) { /* a missing sound never stops the fight */ } };
   // Track 4's club cues (audio.js: the sample bank's club_* takes); the synth's own sound where a cue isn't there (or its takes haven't come)
-  const cue = (n, o, alt) => { try { if (typeof Sound[n] === 'function' && Sound[n](o || {}) !== false) return; } catch (e) { /* fine */ } if (alt) say(alt, o); };
+  const cue = (n, o, alt) => { try { if (typeof Sound[n] === 'function' && Sound[n](o || {}) !== false) { S.cues[n] = (S.cues[n] || 0) + 1; return true; } } catch (e) { /* fine */ } if (alt) say(alt, o); return false; }; // (S.cues: each club cue's count, for the harness)
   const live = () => Enemies.list.filter((e) => e.alive && e.state !== 'spawn');
   const panAt = (x, z) => (typeof panOf === 'function' ? panOf(x, z) : 0);
   const W = () => Combat.debt; // the Weight: one pool, uncapped
@@ -289,10 +289,11 @@ if (ClubSlice.on) (function slice() {
     },
     // ─ the Counter: the whole Weight in one directional nuke, by hero and by where they are ─
     counter(P) {
-      if (Mate.on && Mate.hold && Mate.hold.kind === 'hang') { const k = 1 + W() / 12; Combat.debt = 0; S.stats.counters++; Mate.hold = { kind: 'drop' }; this.dropStart(Mate, true, k); FX.text(Mate.x, Mate.y + 2.4, Mate.z, 'NOW', { size: 20, color: '#fff', life: 0.8, pop: 1.6 }); return; }
+      if (Mate.on && Mate.hold && Mate.hold.kind === 'hang') { const k = 1 + W() / 12; Combat.debt = 0; S.stats.counters++; try { if (Sound._clubDuck) { Sound._clubDuck('counter', k * k); S.cues.counterDuck = (S.cues.counterDuck || 0) + 1; } } catch (e) { /* fine */ } Mate.hold = { kind: 'drop' }; this.dropStart(Mate, true, k); FX.text(Mate.x, Mate.y + 2.4, Mate.z, 'NOW', { size: 20, color: '#fff', life: 0.8, pop: 1.6 }); return; }
       if (W() < 3) { HUD.notes.push({ text: 'PARRY TO FILL THE SEAMS', t: 0, color: '#cfd6e0' }); say('rust'); return; }
       if (['dead', 'release'].includes(P.state)) return;
       const k = 1 + W() / 12, w0 = W(); Combat.debt = 0; Combat.stats.releases++; S.stats.counters++;
+      try { if (Sound._clubDuck) { Sound._clubDuck('counter', k * k); S.cues.counterDuck = (S.cues.counterDuck || 0) + 1; } } catch (e) { /* fine */ } // (the music dips on the Counter's frame, deeper as the seams were brighter)
       const mv = P.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.3) P.yaw = Math.atan2(mv[0], mv[1]); else if (P.target && P.target.alive) P.faceTo(P.target.x, P.target.z); else { const f = Cam.forward(new V3()); P.yaw = Math.atan2(f.x, f.z); }
       if (P.leaveMoveState) P.leaveMoveState(); if (P.state === 'slide' && P.endSlide) P.endSlide(true); P.attack = null;
       const name = P.hero === 'vee' ? (P.onGround ? 'FLASH' : 'SUPER-DIVE') : (P.onGround ? 'BREACH' : 'METEOR PLANT');
@@ -456,10 +457,11 @@ if (ClubSlice.on) (function slice() {
       if (def.taken === 'rush' && Math.random() < dt * 30) { const c = this.center; FX.spark(c[0] + crand(-0.3, 0.3), c[1] + crand(-0.6, 0.6), c[2] + crand(-0.3, 0.3), crand(-2, 2), crand(-2, 2), crand(-2, 2), { color: '#8fd0ff', life: 0.12, grav: 0, width: 0.02 }); } }
     return ra.call(this, dt); }; }
   { const op = EP.onParried; EP.onParried = function (info, h) { const r = op.call(this, info, h); // a heavy blow parried, or the posture gone: down hard
-    if (this.alive && ((this.state === 'stagger' && info.heavy) || this.state === 'broken') && !this.inBody()) { const dx = this.x - Player.x, dz = this.z - Player.z, L = Math.hypot(dx, dz) || 1; this.addThrow([dx / L * 6.5, 4, dz / L * 6.5]); cue('takenDown', { pan: this.pan }); }
+    if (this.alive && ((this.state === 'stagger' && info.heavy) || this.state === 'broken') && !this.inBody()) { const dx = this.x - Player.x, dz = this.z - Player.z, L = Math.hypot(dx, dz) || 1; this.addThrow([dx / L * 6.5, 4, dz / L * 6.5]); this.downCueAt = Time.real; cue('takenDown', { pan: this.pan }); }
     if (!info.auto || this.slT !== Mate) S.stats.parries++; return r; }; }
   // a finish: a little health back, to whoever finished them, and the amber run up into them
   { const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); S.stats.kills++;
+    if (e && !(Time.real - (e.downCueAt || -9) < 0.5)) { e.downCueAt = Time.real; cue('takenDown', { pan: e.pan || 0 }); } // (the body going down: Track 4's fall, once)
     if (e) { const to = e.lastHitBy === 'partner' && Mate.on ? Mate : Player; if (to === Player) Player.gainHp(8); else to.hp = Math.min(to.maxHp, to.hp + 8);
       const c = e.center; for (let i = 0; i < 10; i++) FX.spark(c[0], c[1], c[2], (to.x - c[0]) * 3 + crand(-2, 2), 3 + crand(0, 3), (to.z - c[2]) * 3 + crand(-2, 2), { color: '#ffb35a', life: 0.35, grav: 6, width: 0.03 });
       FX.glow(to.x, to.y + 1.1, to.z, 0.8, '#ffb35a', 0.25); }
@@ -547,6 +549,29 @@ if (ClubSlice.on) (function slice() {
   };
   // the slice keeps to its fight: no exit, no campaign card or line
   Campaign.passage = function () {}; { const u = Campaign.updateUI; Campaign.updateUI = function () { u.apply(this, arguments); if (this.el) this.el.hidden = true; }; }
+
+  // ── the sound of the slice (Track 4's cues, js/audio.js; the music, js/clubmusic.js) ──
+  // the parry's three takes by the Weight built (club_parry_1 under 10, _2 to 20, _3 past it; a heavier blow nudges it up): the seams and
+  // the ring grow together. The old call (and its synthesis) stands when the club's take can't play yet
+  const wTier = (hw) => Math.min(1.2, W() / 30 + hw);
+  for (const [k, b] of [['parry', 0], ['parryMedium', 0.15], ['parryHeavy', 0.3]]) { const f = Sound[k]; if (typeof f !== 'function') continue;
+    Sound[k] = function (o = {}) { const p = o || {}, w = wTier(b || (p.weight === 'heavy' ? 0.3 : p.weight === 'medium' ? 0.15 : 0));
+      if (Sound.cutterParry && Sound.cutterParry({ pan: p.pan || 0, weight: w }) !== false) { const t = 'parry' + (w < 0.34 ? 1 : w < 0.67 ? 2 : 3); S.cues[t] = (S.cues[t] || 0) + 1; return; }
+      return f.apply(this, arguments); }; }
+  // Vee's own cuts: the Long Cutter's shear on the press (the take's shear, 0.16 s in, lands on the swing), the body's synth whoosh let go for it
+  { const sa = Player.startAttack; Player.startAttack = function (key) { const r = sa.apply(this, arguments);
+    if (this.hero === 'vee' && this.attack && this.attack.key === key && key !== 'plummet') this.attack.clubCue = cue('cutterSlash', { pan: 0, power: key === VEE_STRING3[2] ? 2 : 1 });
+    return r; }; }
+  { const sy = Sound.say; Sound.say = function (n) { if (n === 'swing' && Player.hero === 'vee' && Player.state === 'attack' && Player.attack && Player.attack.clubCue) return; return sy.apply(this, arguments); }; }
+  // a browser plays nothing before a press: the first click, key or touch makes the context (main.js's Sound.init), resumes one left
+  // suspended, and decodes the takes and the groove (their bytes fetched at load) on it at once, not on a poll a second later
+  { const EV = ['pointerdown', 'keydown', 'touchend'], wake = () => { try { Sound.init(); const c = Sound.ctx; if (c && c.state === 'suspended') c.resume().catch(() => {});
+      if (typeof Samples !== 'undefined') Samples.decode(); if (typeof ClubMusic !== 'undefined') ClubMusic.load(); if (c && c.state === 'running') for (const ev of EV) window.removeEventListener(ev, wake, true); } catch (e) { /* the sound never costs a press */ } };
+    for (const ev of EV) window.addEventListener(ev, wake, true); }
+  // a clean screen (dev/targets/club_fight_wide.jpg): no floating words over the fight (OPEN, UP, NOW, the Counter's name, N DOWN); the pose,
+  // the rim, the seams and the sound carry them. Damage numbers stay Settings → Damage numbers' to say
+  { const wt = HUD.worldText; HUD.worldText = function (x, y, z, str, o) { if (!(o && o.num)) return null; return wt.apply(this, arguments); }; }
+  S.cues = {};
 
   // ── the boot: straight in (main.js asks; no title, no prologue) ──
   // (first the heroes' rigged models, their weapons and clips, fetched since the scripts ran (rigwear.js CRig): a hero drawn before its model

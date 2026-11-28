@@ -50,9 +50,13 @@ const ClubMusic = (() => {
   const live = () => (!navigator.webdriver || FORCE) && on() && typeof Game !== 'undefined' && (Game.state === 'play' || Game.state === 'paused');
   const want = () => !navigator.webdriver && on() && typeof Club !== 'undefined' && Club.scene && Club.active() && (Game.state === 'play' || Game.state === 'paused');
   const ctx = () => Sound.ctx, clock = () => ctx().currentTime;
+  // the files' bytes, fetched once; under the slice from the script's first moment (no context is needed to fetch), so the first click or key
+  // that makes the context (Sound.init) decodes what is already here and the groove starts at once, not a download later
+  const bytes = {}, fetchBytes = (k) => bytes[k] || (bytes[k] = fetch('music/club/' + k + '.flac').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+  if (SLICE && typeof fetch === 'function') for (const k of Object.values(FILES).flat()) fetchBytes(k);
   function load() {
-    if (loading) return loading; const c = ctx();
-    loading = Promise.all(Object.values(FILES).flat().map((k) => fetch('music/club/' + k + '.flac').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && c.decodeAudioData(b)).then((d) => { if (d) buf[k] = d; }).catch(() => {})));
+    if (loading) return loading; const c = ctx(); if (!c) return Promise.resolve(); // (no context yet: nothing to decode on, and nothing cached as failed)
+    loading = Promise.all(Object.values(FILES).flat().map((k) => fetchBytes(k).then((b) => b && c.decodeAudioData(b)).then((d) => { if (d) buf[k] = d; }).catch(() => {})));
     return loading;
   }
   function keys(p) { return FILES[p] || []; }
