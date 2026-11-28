@@ -470,8 +470,16 @@ const RigClip = {
     if (!this._names && typeof A !== 'undefined') { this._names = new Map(); for (const k in A) { const v = A[k]; if (v && (typeof v === 'object' || typeof v === 'function')) this._names.set(v, k); } }
     return (this._names && this._names.get(clip)) || clip.name || '';
   },
+  // the state's own choice (2026-11-28, wave 3: js/clubslice.js sets it): what the body is doing (its state, its attack, in the air or
+  // landing, parrying which way) to the clip, before any guess from the animator's clip name. It answers a name, or { n, id, t, speed, fade }:
+  // a new id restarts the clip (a new cut of the same name), t holds the clip to the game's own clock (a cut's hit on its frame)
+  pick: null,
   choose(ent, P) {
     const f = this.forced[P.w.hero]; if (f) { P.play(f); return; }
+    if (this.pick) { let r = null; try { r = this.pick(ent, P); } catch (e) { r = null; }
+      if (r) { const o = typeof r === 'string' ? { n: r } : r, n = P.has(o.n) ? o.n : o.alt && P.has(o.alt) ? o.alt : null;
+        if (n) { const fresh = o.id !== undefined && o.id !== P.pickId; P.pickId = o.id; P.play(n, { restart: fresh, fade: o.fade });
+          if (o.t != null && P.a) P.a.t = Math.max(0, Math.min(o.t, P.a.c.n / P.pack.fps - 1e-4)); if (P.a) P.a.speed = o.speed != null ? o.speed : o.t != null ? 0 : 1; P.lastAnim = null; return; } } }
     const an = ent && ent.anim, cur = an && (an.clip || an.proc), name = this.nameOf(cur);
     for (const [re, to] of this.rules) if (name && re.test(name)) {
       if (to === 'attack') { if (cur !== P.lastAnim) { P.atk = P.atk % 3 + 1; P.lastAnim = cur; P.play('attack' + P.atk, { restart: true }); } return; }
@@ -485,7 +493,7 @@ const RigClip = {
 // ── who wears a rigged model: ?crig=1, Clyde (his battle outfit, as before); ?slice=club or ?rclip=1, both heroes, each with their weapon in
 // hand and the Club Fight's clips playing them ──
 const CRig = {
-  on: false, slice: false, v: 19,
+  on: false, slice: false, v: 20,
   heroes: { clyde: { base: 'models/clyde_b', weapon: 'models/w_bulkhead', clips: 'models/clips/club.clyde.json' }, vee: { base: 'models/vee_b', weapon: 'models/w_long_cutter', clips: 'models/clips/club.vee.json' } },
   get data() { return this.heroes.clyde.data; },
   init() {

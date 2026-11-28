@@ -254,17 +254,66 @@ const CLYDE = {
     { t: 0.98, ease: sm, p: { hip: [0, -0.48, 0.28], pel: [30, 0, 0], sp: [34, 0, 0], hd: [-26, 0, 0], fR: [-0.24, -0.46, -20, 40, 0.02], fL: [0.24, 0.5, 10, 0, 0], wR: { to: [0, -0.58, 0.95], r: 0.88, b: [0, -0.8, 0.6], e: [0, -0.6, -0.8] }, two: 1, glow: 1.4 } }] },
 };
 
-// both: a Taken's lunge (the arms thrown ahead, clawing; a hero's weapon trailing low) and a hit's stagger: struck, the trunk whipped back,
-// the back foot stepping further back to catch the weight and the front foot sliding after it, the trunk thrown forward past upright as
-// the weight is caught, then a step back into the stance
-function shared(S, trail) {
+// both: every state a player can reach with the keys (2026-11-28, wave 3: the slice's chooser, js/clubslice.js clubPick, plays one for each,
+// never the 15-point puppet): the walk, the directional dashes, the slide, the jump's take-off, the air going up and coming down, the
+// landings, the guard and its three deflects (a flurry alternates left and right), the hit's stagger, the knockdown and getting up, and a
+// Taken's lunge. S the hero's stance, W the weapon's carries and guards (run: trailed low; air: out to the side, clear of the head)
+function shared(S, W) {
   const st = (o) => pz(S, o), back = S.fL[1] < S.fR[1] ? 'fL' : 'fR', front = back === 'fL' ? 'fR' : 'fL', B = S[back], F = S[front];
   const mv = (f, dz) => [f[0], f[1] + dz, f[2], 0, 0];
+  // a dash toward (lat, fwd) in the figure's frame (lat + her left): the push off the far foot, the body thrown low ahead of the feet
+  const dash = (lat, fwd) => { const lean = fwd * 26 - (fwd < 0 ? 6 : 0), side = -lat * 22;
+    const push = [S.fR[0] - lat * 0.32, -fwd * 0.62 + (fwd ? 0 : -0.05), S.fR[2], 30, 0.04], lead = [S.fL[0] + lat * 0.38, fwd * 0.42 + (fwd < 0 ? 0.1 : 0), S.fL[2], 0, 0.1];
+    const trail = { ...W.run, to: [W.run.to[0] - lat * 0.3, W.run.to[1], W.run.to[2] - fwd * 0.2] };
+    return { D: 0.42, fade: 0.05, rootMotion: true, v: 7.5, k: [
+      { t: 0, p: st({ glow: 1.2 }) },
+      { t: 0.07, ease: snap, p: { hip: [lat * 0.14, -0.32, fwd * 0.14], pel: [lean * 0.8 + 8, S.pel[1] * 0.4 + lat * 12, -lat * 8], sp: [lean + 8, S.sp[1] * 0.4, side], hd: [-lean * 0.7, -lat * 10, 0], fR: push, fL: lead, wR: trail, two: 0, aL: { d: [0.5 + lat * 0.4, -0.2, -fwd * 0.6], e: 30 }, cl: [8, 8], glow: 2.2 } },
+      { t: 0.24, ease: sm, p: { hip: [lat * 0.1, -0.22, fwd * 0.08], pel: [lean * 0.5 + 8, S.pel[1] * 0.6, -lat * 4], sp: [lean * 0.6 + 10, S.sp[1] * 0.6, side * 0.5], hd: [-lean * 0.4, 0, 0], fR: [S.fR[0] - lat * 0.18, S.fR[1] - fwd * 0.3, S.fR[2], 10, 0.08], fL: [S.fL[0] + lat * 0.2, S.fL[1] + fwd * 0.2, S.fL[2], 0, 0], wR: trail, two: 0.3, aL: { d: [0.4, -0.5, 0.2], e: 50 }, glow: 1.5 } },
+      { t: 0.42, ease: sm, p: st({ glow: 1 }) }] }; };
+  // the air: tucked and rising, then opening for the floor
+  const rise = (t) => { const b = Math.sin(t / 0.8 * 2 * Math.PI);
+    return { hip: [0, 0.06, 0], pel: [6 + b * 2, S.pel[1] * 0.5, 0], sp: [2 + b * 2, S.sp[1] * 0.5, 0], hd: [-4, S.hd[1] * 0.5, 0], fR: [-0.13, 0.12, -10, 35, 0.42 + b * 0.02], fL: [0.14, -0.16, 10, 30, 0.26 - b * 0.02], wR: W.air, two: 0, aL: { d: [0.75, 0.1, 0.25], e: 40 + b * 6 }, cl: [10, 12], gL: 0.4, glow: 1.3 }; };
+  const fall = (t) => { const b = Math.sin(t / 0.7 * 2 * Math.PI);
+    return { hip: [0, 0.02, 0], pel: [12, S.pel[1] * 0.5, 0], sp: [10 + b * 2, S.sp[1] * 0.5, 0], hd: [-10, S.hd[1] * 0.5, 0], fR: [-0.15, 0.2, -10, 25, 0.2 + b * 0.03], fL: [0.16, -0.22, 12, 25, 0.12 - b * 0.03], wR: W.air, two: 0, aL: { d: [0.85, 0.3, 0.1], e: 25 }, cl: [6, 14], gL: 0.2, glow: 1.2 }; };
+  // a parry's deflect: snapped onto the blow on that side, given back into the legs, then the guard again (a flurry chains from guard)
+  const G = st(W.guard), defl = (o, k) => ({ D: 0.42, fade: 0.035, lag: [0.012, 0, -0.008], twoAt: W.twoAt, k: [
+    { t: 0, p: G },
+    { t: 0.05, ease: snap, p: st({ ...W.guard, ...o, glow: 2.8 }) },
+    { t: 0.14, ease: fast, p: st({ ...W.guard, ...o, ...k, glow: 1.9 }) },
+    { t: 0.42, ease: sm, p: G }] });
   return {
+    walk: { D: 1.0, loop: true, rootMotion: true, v: 1.7, f: (t) => { const p = runPose(t, 1.0, { hipY: -0.13, hipZ: 0.01, bob: 0.012, bobPh: 0.6, lean: 9, twist: 7, swing: 0.3, st: 0.58, len: 0.62, lift: 0.11 });
+      p.pel[1] += S.pel[1] * 0.35; p.sp[1] += S.sp[1] * 0.3; p.hd[1] += S.hd[1] * 0.3; p.wR = W.walk; p.two = 0; p.aL = { d: [0.3, -0.85, 0.15], e: 25 }; return p; } },
+    dashF: dash(0, 1), dashB: dash(0, -1), dashL: dash(1, 0), dashR: dash(-1, 0),
+    // the power-slide: low and leaning back, the lead leg out ahead, the back one folded under, a hand trailing the floor
+    slide: { D: 0.7, fade: 0.05, twoAt: W.twoAt, k: [
+      { t: 0, p: st({}) },
+      { t: 0.1, ease: snap, p: { hip: [0, -0.5, -0.06], pel: [-8, S.pel[1] * 0.4, 0], sp: [-6, S.sp[1] * 0.4, -6], hd: [8, S.hd[1] * 0.4, 0], fR: [-0.14, 0.62, -10, -25, 0.05], fL: [0.16, -0.12, 25, 40, 0], wR: W.slide, two: W.slideTwo || 0, aL: W.slideTwo ? undefined : { d: [0.65, -0.75, -0.15], e: 8 }, gL: 0.1, cl: [6, 10], glow: 1.8 } },
+      { t: 0.7, ease: sm, p: { hip: [0, -0.48, -0.06], pel: [-6, S.pel[1] * 0.4, 0], sp: [-2, S.sp[1] * 0.4, -4], hd: [4, S.hd[1] * 0.4, 0], fR: [-0.14, 0.6, -10, -22, 0.05], fL: [0.16, -0.12, 25, 40, 0], wR: W.slide, two: W.slideTwo || 0, aL: W.slideTwo ? undefined : { d: [0.62, -0.78, -0.2], e: 10 }, gL: 0.1, glow: 1.4 } }] },
+    // the take-off: sunk, then thrown up off both feet, the knees tucking as they leave
+    jump: { D: 0.42, fade: 0.04, k: [
+      { t: 0, p: st({ hip: [0, -0.34, 0], pel: [24, S.pel[1] * 0.6, 0], sp: [26, S.sp[1] * 0.6, 0], hd: [-18, S.hd[1] * 0.6, 0], fR: [-0.13, 0.12, -10, 0, 0], fL: [0.14, -0.12, 10, 0, 0], wR: W.run, two: 0, aL: { d: [0.4, -0.8, -0.4], e: 30 }, glow: 1.4 }) },
+      { t: 0.08, ease: snap, p: { hip: [0, 0.08, 0.02], pel: [-4, S.pel[1] * 0.5, 0], sp: [-6, S.sp[1] * 0.5, 0], hd: [2, S.hd[1] * 0.5, 0], fR: [-0.13, 0.05, -10, 45, 0.12], fL: [0.14, -0.1, 10, 45, 0.18], wR: W.air, two: 0, aL: { d: [0.6, 0.6, 0.4], e: 20 }, cl: [12, 16], glow: 1.8 } },
+      { t: 0.42, ease: sm, p: rise(0) }] },
+    rise: { D: 0.8, loop: true, f: rise }, fall: { D: 0.7, loop: true, f: fall },
+    // the landing: the weight taken in the legs, and up again; heavy: down on one knee, a hand to the floor
+    land: { D: 0.45, fade: 0.03, k: [
+      { t: 0, p: fall(0) },
+      { t: 0.05, ease: snap, p: st({ hip: [0, -0.42, 0.02], pel: [26, S.pel[1] * 0.7, 0], sp: [30, S.sp[1] * 0.7, 0], hd: [-22, S.hd[1] * 0.7, 0], cl: [10, 10], glow: 1.8 }) },
+      { t: 0.14, ease: fast, p: st({ hip: [0, -0.36, 0.01], pel: [20, S.pel[1] * 0.8, 0], sp: [24, S.sp[1] * 0.8, 0], hd: [-18, S.hd[1] * 0.8, 0], glow: 1.4 }) },
+      { t: 0.45, ease: sm, p: S }] },
+    landHeavy: { D: 0.8, fade: 0.03, k: [
+      { t: 0, p: fall(0) },
+      { t: 0.06, ease: snap, p: { hip: [0, -0.6, 0.06], pel: [34, S.pel[1] * 0.4, 0], sp: [36, S.sp[1] * 0.3, 0], hd: [-28, 0, 0], fR: [-0.15, 0.36, -10, 0, 0], fL: [0.16, -0.42, 15, 40, 0], wR: W.heavy, two: 0, aL: { d: [0.25, -0.9, 0.45], e: 5 }, gL: 0.1, cl: [12, 6], glow: 3 } },
+      { t: 0.36, ease: sm, p: { hip: [0, -0.56, 0.05], pel: [30, S.pel[1] * 0.4, 0], sp: [30, S.sp[1] * 0.3, 0], hd: [-22, 0, 0], fR: [-0.15, 0.36, -10, 0, 0], fL: [0.16, -0.42, 15, 40, 0], wR: W.heavy, two: 0, aL: { d: [0.25, -0.9, 0.45], e: 8 }, gL: 0.1, glow: 2 } },
+      { t: 0.8, ease: sm, p: S }] },
+    guard: { D: 1.4, loop: true, twoAt: W.twoAt, f: (t) => { const b = Math.sin(t / 1.4 * 2 * Math.PI), g = st(W.guard); return { ...g, hip: [g.hip[0], g.hip[1] + b * 0.008, g.hip[2]], sp: [g.sp[0] + b, g.sp[1], g.sp[2]], glow: 1.7 + 0.15 * b }; } },
+    parryL: defl(W.pL, W.kL), parryR: defl(W.pR, W.kR), parryHigh: defl(W.pH, W.kH),
     lunge: { D: 0.6, rootMotion: true, v: 5, fade: 0.05, k: [
-      { t: 0, p: { hip: [0, -0.15, 0], pel: [15, 0, 0], sp: [20, 0, 0], hd: [-15, 0, 0], fR: [-0.14, -0.2, -10, 0, 0], fL: [0.14, 0.15, 10, 0, 0], aR: { d: [-0.4, -0.5, -0.4], e: 70 }, aL: { d: [0.4, -0.5, -0.4], e: 70 }, wR: trail, gR: 0.6, gL: 0.6 } },
-      { t: 0.2, ease: snap, p: { hip: [0, -0.3, 0.35], pel: [30, 0, 0], sp: [38, 0, 0], hd: [-30, 0, 0], fR: [-0.14, -0.6, -10, 30, 0.05], fL: [0.15, 0.55, 10, 0, 0], aR: { d: [-0.25, 0.1, 1], e: 15 }, aL: { d: [0.25, 0.2, 1], e: 20 }, wR: trail, gR: 0.3, gL: 0.3, glow: 2 } },
-      { t: 0.6, p: { hip: [0, -0.22, 0.3], pel: [22, 0, 0], sp: [28, 0, 0], hd: [-20, 0, 0], fR: [-0.14, -0.45, -10, 0, 0], fL: [0.15, 0.5, 10, 0, 0], aR: { d: [-0.3, -0.4, 0.8], e: 40 }, aL: { d: [0.3, -0.3, 0.8], e: 45 }, wR: trail, gR: 0.7, gL: 0.7, glow: 1 } }] },
+      { t: 0, p: { hip: [0, -0.15, 0], pel: [15, 0, 0], sp: [20, 0, 0], hd: [-15, 0, 0], fR: [-0.14, -0.2, -10, 0, 0], fL: [0.14, 0.15, 10, 0, 0], aR: { d: [-0.4, -0.5, -0.4], e: 70 }, aL: { d: [0.4, -0.5, -0.4], e: 70 }, wR: W.trail, gR: 0.6, gL: 0.6 } },
+      { t: 0.2, ease: snap, p: { hip: [0, -0.3, 0.35], pel: [30, 0, 0], sp: [38, 0, 0], hd: [-30, 0, 0], fR: [-0.14, -0.6, -10, 30, 0.05], fL: [0.15, 0.55, 10, 0, 0], aR: { d: [-0.25, 0.1, 1], e: 15 }, aL: { d: [0.25, 0.2, 1], e: 20 }, wR: W.trail, gR: 0.3, gL: 0.3, glow: 2 } },
+      { t: 0.6, p: { hip: [0, -0.22, 0.3], pel: [22, 0, 0], sp: [28, 0, 0], hd: [-20, 0, 0], fR: [-0.14, -0.45, -10, 0, 0], fL: [0.15, 0.5, 10, 0, 0], aR: { d: [-0.3, -0.4, 0.8], e: 40 }, aL: { d: [0.3, -0.3, 0.8], e: 45 }, wR: W.trail, gR: 0.7, gL: 0.7, glow: 1 } }] },
+    // struck: the trunk whipped back, a real step back to catch the weight, thrown forward past upright as it's caught, back into the stance
     stagger: { D: 0.85, fade: 0.03, lag: [0, 0.01, 0.025], steps: [{ foot: back, t0: 0.08, t1: 0.24, h: 0.1, toe: -15 }, { foot: front, t0: 0.18, t1: 0.32, h: 0.05 }, { foot: back, t0: 0.5, t1: 0.68, h: 0.08 }, { foot: front, t0: 0.56, t1: 0.7, h: 0.05 }], k: [
       { t: 0, p: S },
       { t: 0.06, ease: snap, p: st({ hip: [0.03, -0.1, -0.12], pel: [-16, S.pel[1] - 14, 6], sp: [-26, S.sp[1] + 14, 10], hd: [28, S.hd[1] + 12, 10], cl: [14, 8], wR: { ...S.wR, to: [-0.75, -0.25, -0.15], r: 0.9, b: [-0.55, 0.35, -0.75], e: [0, 1, 0] }, two: 0, aL: { d: [0.85, 0.15, -0.3], e: 30 }, gL: 0, glow: 2.4 }) },
@@ -272,8 +321,157 @@ function shared(S, trail) {
       { t: 0.38, ease: sm, p: st({ hip: [0, -0.27, -0.24], pel: [16, S.pel[1], 0], sp: [26, S.sp[1] - 4, 0], hd: [-16, S.hd[1], 0], [back]: mv(B, -0.36), [front]: mv(F, -0.12), two: 0.8, glow: 1.2 }) },
       { t: 0.5, ease: sm, p: st({ hip: [0, -0.22, -0.2], pel: [12, S.pel[1], 0], sp: [18, S.sp[1], 0], [back]: mv(B, -0.36), [front]: mv(F, -0.12), two: 1, glow: 1 }) },
       { t: 0.85, ease: sm, p: S }] },
+    // knocked down: whipped back off the feet, down on the back, a beat, rolled up onto a knee and up
+    knockdown: { D: 1.6, fade: 0.03, k: [
+      { t: 0, p: S },
+      { t: 0.07, ease: snap, p: st({ hip: [0, -0.16, -0.16], pel: [-24, S.pel[1] * 0.5, 4], sp: [-30, S.sp[1] * 0.5, 8], hd: [30, 0, 6], wR: W.air, two: 0, aL: { d: [0.9, 0.3, -0.1], e: 25 }, cl: [16, 12], glow: 2.6 }) },
+      { t: 0.3, ease: slow, p: { hip: [0, -0.52, -0.42], pel: [-48, 0, 0], sp: [-14, 0, 0], hd: [26, 0, 0], fR: [-0.16, 0.3, -15, -10, 0.12], fL: [0.17, 0.15, 15, -10, 0.2], wR: W.air, two: 0, aL: { d: [0.85, -0.2, -0.4], e: 20 }, glow: 1.8 } },
+      { t: 0.46, ease: fast, p: { hip: [0, -0.76, -0.5], pel: [-72, 0, 0], sp: [-12, 0, 0], hd: [34, 0, 0], fR: [-0.16, 0.5, -15, -30, 0], fL: [0.18, 0.4, 20, -30, 0.06], wR: W.down, two: 0, aL: { d: [0.75, -0.6, -0.2], e: 10 }, gL: 0.1, glow: 1.4 } },
+      { t: 0.8, ease: sm, p: { hip: [0, -0.74, -0.48], pel: [-66, 0, 0], sp: [-10, 0, 0], hd: [28, 0, 0], fR: [-0.16, 0.48, -15, -25, 0], fL: [0.18, 0.3, 20, -20, 0.1], wR: W.down, two: 0, aL: { d: [0.7, -0.65, -0.1], e: 14 }, gL: 0.1, glow: 1.2 } },
+      { t: 1.08, ease: sm, p: { hip: [0, -0.58, 0.02], pel: [32, S.pel[1] * 0.4, 0], sp: [34, S.sp[1] * 0.3, 0], hd: [-24, 0, 0], fR: [-0.15, 0.36, -10, 0, 0], fL: [0.16, -0.42, 15, 40, 0], wR: W.heavy, two: 0, aL: { d: [0.25, -0.9, 0.45], e: 5 }, gL: 0.1, glow: 1.6 } },
+      { t: 1.6, ease: sm, p: S }] },
   };
 }
+
+// ── wave 3 (2026-11-28): every move each hero has under the slice, its own clip (js/clubslice.js clubPick names them) ──
+// the weapon's carries and guards, for the shared clips: W.run trailed, W.air out to the side, W.guard the parry's ready, pL/pR/pH a deflect
+// to that side (k: where the blow pushes it), W.heavy beside a knee, W.down laid by a body on the floor
+const WV = {
+  run: VEE.run.f(0).wR, walk: { to: [-0.35, -0.8, 0.2], r: 0.88, b: [-0.3, -0.22, 0.9], e: [0, -1, 0] }, air: { to: [-0.65, -0.3, -0.05], r: 0.9, b: [-0.6, -0.05, -0.8], e: [0, -1, 0] },
+  slide: { to: [-0.6, -0.5, -0.2], r: 0.9, b: [-0.4, 0.05, -0.9], e: [0, -1, 0] }, heavy: { to: [-0.75, -0.35, 0.2], r: 0.92, b: [-0.7, -0.05, 0.7], e: [0, -1, 0] },
+  down: { to: [-0.85, -0.2, 0.1], r: 0.9, b: [-0.4, 0.15, 0.9], e: [0, 1, 0] }, trail: { to: [-0.4, -0.8, -0.2], r: 0.9, b: [-0.2, -0.4, -1], e: [0, -1, 0] },
+  guard: { hip: [0, -0.26, -0.04], pel: [14, 10, 0], sp: [18, -4, 4], hd: [-12, -2, 0], wR: { to: [0.28, -0.38, 0.7], r: 0.66, b: [-0.8, 0.45, 0.38], e: [0.1, 0.25, 1] }, cl: [8, 8], two: 1 },
+  pL: { pel: [14, 30, 0], sp: [18, 18, 0], hd: [-12, -20, 0], wR: { to: [0.45, -0.2, 0.75], r: 0.72, b: [0.2, 0.95, 0.15], e: [1, 0, 0.3] } },
+  kL: { hip: [0.04, -0.3, -0.1], sp: [12, 24, -6], wR: { to: [0.5, -0.25, 0.6], r: 0.68, b: [0.35, 0.9, 0], e: [1, 0, 0.3] } },
+  pR: { pel: [14, -10, 0], sp: [18, -26, 0], hd: [-12, 20, 0], wR: { to: [-0.4, -0.15, 0.75], r: 0.72, b: [-0.2, 0.95, 0.15], e: [-1, 0, 0.3] } },
+  kR: { hip: [-0.04, -0.3, -0.1], sp: [12, -32, 6], wR: { to: [-0.45, -0.2, 0.6], r: 0.68, b: [-0.35, 0.9, 0], e: [-1, 0, 0.3] } },
+  pH: { hip: [0, -0.32, -0.02], pel: [8, 8, 0], sp: [4, -4, 0], hd: [4, 0, 0], wR: { to: [-0.1, 0.75, 0.55], r: 0.78, b: [1, 0.08, 0.2], e: [0, 1, 0.1] }, cl: [16, 16] },
+  kH: { hip: [0, -0.4, -0.08], sp: [10, -4, 0], wR: { to: [-0.1, 0.65, 0.5], r: 0.72, b: [1, -0.05, 0.2], e: [0, 1, 0.1] } },
+};
+const WC = {
+  run: CLYDE.run.f(0).wR, walk: { to: [-0.3, -0.85, -0.1], r: 0.9, b: [-0.12, -0.35, -1], e: [0, 1, 0] }, air: { to: [-0.55, -0.55, -0.1], r: 0.9, b: [-0.4, -0.25, -0.88], e: [0, 1, 0] },
+  slide: { to: [-0.2, -0.8, 0.3], r: 0.82, b: [0.05, -0.15, 1], e: [0, 1, 0] }, slideTwo: 1, twoAt: 'rail', heavy: { to: [-0.75, -0.4, 0.1], r: 0.9, b: [-0.6, -0.12, 0.78], e: [0, 1, 0] },
+  down: { to: [-0.85, -0.2, 0.1], r: 0.9, b: [-0.3, 0.1, 0.95], e: [1, 0, 0] }, trail: { to: [-0.35, -0.85, -0.1], r: 0.88, b: [-0.15, -0.5, -1], e: [0, 1, 0] },
+  guard: { hip: [0, -0.36, -0.1], pel: [13, -12, 0], sp: [17, 6, 0], hd: [-13, 8, 0], fR: [-0.25, -0.32, -20, 0, 0], wR: { to: [0.1, -0.3, 1], r: 0.68, b: [0.05, -0.8, 0.55], e: [1, 0, 0] }, cl: [12, 12], two: 1 },
+  pL: { pel: [13, 10, 0], sp: [16, 22, 0], wR: { to: [0.4, -0.3, 0.85], r: 0.72, b: [0.25, -0.75, 0.5], e: [1, 0, -0.3] } },
+  kL: { hip: [0.05, -0.4, -0.12], wR: { to: [0.45, -0.35, 0.75], r: 0.68, b: [0.3, -0.75, 0.45], e: [1, 0, -0.3] } },
+  pR: { pel: [13, -34, 0], sp: [16, -16, 0], wR: { to: [-0.35, -0.3, 0.85], r: 0.72, b: [-0.25, -0.75, 0.5], e: [-1, 0, -0.3] } },
+  kR: { hip: [-0.05, -0.4, -0.12], wR: { to: [-0.4, -0.35, 0.75], r: 0.68, b: [-0.3, -0.75, 0.45], e: [-1, 0, -0.3] } },
+  pH: { hip: [0, -0.42, -0.04], pel: [8, -10, 0], sp: [2, 4, 0], hd: [6, 0, 0], wR: { to: [-0.15, 0.7, 0.45], r: 0.78, b: [1, 0.1, 0.15], e: [0, 1, 0] }, cl: [18, 18] },
+  kH: { hip: [0, -0.5, -0.1], wR: { to: [-0.15, 0.6, 0.42], r: 0.72, b: [1, 0, 0.15], e: [0, 1, 0] } },
+};
+
+// Vee: the four-cut string (the wide diagonal, the reversed rising cut, the spinning cross-cut, the lunging finisher), the held draw and
+// its guard-breaking cleave, two cuts in the air, the hang (held through a switch: poised overhead, the seams bright), the dive's landing,
+// the Long Cutter Flash (the Counter: drawn back, then through)
+const A1END = pz(VS, { hip: [0.02, -0.22, 0.1], pel: [14, 34, 0], sp: [14, 10, 0], hd: [-10, -30, 0], fR: [-0.15, 0.4, -5, 0, 0], wR: { to: [0.55, -0.62, 0.6], r: 0.82, b: [0.6, -0.4, 0.75], e: [0, -1, 0] }, glow: 1.1 });
+const A2END = pz(VS, { hip: [-0.02, -0.12, 0.08], pel: [2, -30, 0], sp: [0, -20, 0], hd: [0, 35, 0], fR: [-0.15, 0.36, -5, 0, 0], wR: { to: [-0.45, 0.3, 0.7], r: 0.84, b: [-0.5, 0.65, 0.35], e: [-0.3, -0.2, -0.9] }, cl: [10, 4], glow: 1.1 });
+const TUCK = { fR: [-0.13, 0.1, -10, 35, 0.4], fL: [0.14, -0.15, 10, 30, 0.28] };
+const VCH = (t) => { const b = Math.sin(t / 1.0 * 2 * Math.PI);
+  return { hip: [0, -0.34 + b * 0.008, -0.06], pel: [16, -40, 0], sp: [20 + b, -30, 0], hd: [-14, 40, 0], fR: [-0.17, 0.3, -10, 0, 0], fL: [0.24, -0.32, 40, 0, 0], wR: { to: [-0.5, -0.7, -0.45], r: 0.88, b: [-0.25, -0.15, -1], e: [0, -1, 0] }, two: 0, aL: { d: [0.3, -0.2, 0.9], e: 40 }, gL: 0.5, cl: [10, 4], glow: 2.2 + 0.6 * b }; };
+const HANG = (t) => { const b = Math.sin(t / 1.6 * 2 * Math.PI);
+  return { hip: [0, 0.1 + 0.03 * b, 0], pel: [-6, 0, 0], sp: [-12 + 2 * b, 0, 0], hd: [10, 0, 0], fR: [-0.13, 0.05, -10, 40, 0.5], fL: [0.15, -0.14, 10, 35, 0.32 + 0.02 * b], wR: { to: [-0.15, 0.95, -0.1], r: 0.88, b: [0, 0.55, -1], e: [0, 0.9, 0.45] }, two: 1, cl: [16, 16], glow: 2.6 + 0.5 * b }; };
+const VEE2 = {
+  attack4: VEE.attack3,
+  // the wide diagonal: up over her right shoulder, then down through the front to low on her left, the hips unwinding first
+  attack1: { D: 0.62, fade: 0.06, lag: WHIP, steps: [{ foot: 'fR', t0: 0.12, t1: 0.23, h: 0.09, toe: -10 }], k: [
+    { t: 0, p: VS },
+    { t: 0.13, ease: slow, p: pz(VS, { hip: [-0.03, -0.16, -0.06], pel: [4, -38, 0], sp: [0, -30, 0], hd: [-4, 42, 0], wR: flat(-120, 40, 1, [-0.75, 0.35, -0.05], 0.85), cl: [14, 4], glow: 1.4 }) },
+    { t: 0.23, ease: snap, p: pz(VS, { hip: [0.02, -0.3, 0.14], pel: [18, 20, 0], sp: [20, 10, 0], hd: [-14, -20, 0], fR: [-0.15, 0.44, -5, 0, 0], wR: { to: [0.02, -0.3, 1], r: 0.92, b: [0, -0.14, 1], e: [0.7, -0.7, 0] }, glow: 2.8 }) },
+    { t: 0.31, ease: fast, p: pz(VS, { hip: [0.04, -0.34, 0.12], pel: [20, 46, 0], sp: [24, 30, 0], hd: [-16, -50, 0], fR: [-0.15, 0.42, -5, 0, 0], wR: { to: [0.85, -0.65, 0.25], r: 0.86, b: [0.75, -0.3, 0.3], e: [0.3, -0.9, -0.6] }, glow: 1.8 }) },
+    { t: 0.62, ease: sm, p: A1END }] },
+  // the spinning cross-cut: coiled, then the blade out flat at full reach in one hand while the whole body turns once (the game turns it:
+  // clubslice.js vC3's spin), the off hand flung wide for balance; it comes round to where the finisher starts
+  attack3: { D: 0.78, fade: 0.05, lag: WHIP, k: [
+    { t: 0, p: A2END },
+    { t: 0.12, ease: slow, p: pz(VS, { hip: [-0.02, -0.3, 0], pel: [14, -45, 0], sp: [16, -35, 0], hd: [-10, 40, 0], fR: [-0.15, 0.3, -5, 0, 0], wR: flat(-150, 4, 1, [-0.8, -0.25, -0.3], 0.88), cl: [10, 4], glow: 1.6 }) },
+    { t: 0.16, ease: snap, p: pz(VS, { hip: [0, -0.34, 0.02], pel: [16, -10, 0], sp: [14, -8, 0], hd: [-10, 10, 0], fR: [-0.15, 0.3, -5, 0, 0], wR: flat(-85, -4, 1, [-0.95, -0.2, 0.15], 0.93), two: 0, aL: { d: [0.9, 0.1, 0.1], e: 15 }, gL: 0.2, glow: 3 }) },
+    { t: 0.34, ease: sm, p: pz(VS, { hip: [0, -0.36, 0.04], pel: [18, -4, 0], sp: [16, -4, 0], hd: [-12, 6, 0], fR: [-0.15, 0.32, -5, 0, 0], wR: flat(-75, -6, 1, [-0.95, -0.22, 0.25], 0.93), two: 0, aL: { d: [0.9, 0.05, 0.2], e: 15 }, gL: 0.2, glow: 2.6 }) },
+    { t: 0.44, ease: fast, p: pz(VS, { hip: [0.02, -0.3, 0.08], pel: [16, 30, 0], sp: [16, 24, 0], hd: [-10, -30, 0], fR: [-0.15, 0.36, -5, 0, 0], wR: flat(60, -12, 1, [0.6, -0.4, 0.75], 0.88), two: 0.5, glow: 1.8 }) },
+    { t: 0.78, ease: sm, p: A2END }] },
+  charge: { D: 1.0, loop: true, f: VCH },
+  // the draw-cut let go: from the drawn crouch, round through the front at full reach (through a guard), the front foot driven far ahead
+  chargeCut: { D: 0.7, fade: 0.04, lag: [0.02, 0.008, -0.008], k: [
+    { t: 0, p: VCH(0) },
+    { t: 0.04, ease: snap, p: pz(VS, { hip: [0, -0.38, 0.06], pel: [18, -20, 0], sp: [20, -16, 0], hd: [-14, 20, 0], fR: [-0.15, 0.45, -5, 0, 0], wR: flat(-70, -4, 1, [-0.8, -0.3, 0.4], 0.92), two: 0, aL: { d: [0.5, -0.2, 0.6], e: 30 }, glow: 3.2 }) },
+    { t: 0.08, ease: fast, p: pz(VS, { hip: [0.02, -0.4, 0.2], pel: [20, 10, 0], sp: [22, 6, 0], hd: [-16, -8, 0], fR: [-0.15, 0.6, -5, 0, 0], fL: [0.22, -0.34, 35, 20, 0], wR: flat(10, -6, 1, [0.05, -0.3, 1], 0.94), two: 0, aL: { d: [0.7, -0.4, -0.2], e: 30 }, glow: 3.8 }) },
+    { t: 0.14, ease: fast, p: pz(VS, { hip: [0.03, -0.38, 0.22], pel: [20, 34, 0], sp: [20, 24, 0], hd: [-14, -36, 0], fR: [-0.15, 0.62, -5, 0, 0], fL: [0.22, -0.34, 35, 25, 0], wR: flat(80, -8, 1, [0.85, -0.3, 0.4], 0.9), two: 0, aL: { d: [0.7, -0.5, -0.5], e: 30 }, glow: 3 }) },
+    { t: 0.7, ease: sm, p: A1END }] },
+  // in the air: down through the front from over her right shoulder, then back up across it, the legs tucked under her
+  airSlash1: { D: 0.5, fade: 0.05, lag: [0.02, 0.008, -0.01], k: [
+    { t: 0, p: { hip: [0, 0.02, 0], pel: [0, -20, 0], sp: [-8, -20, 0], hd: [4, 25, 0], ...TUCK, wR: flat(-110, 45, 1, [-0.7, 0.5, 0], 0.86), two: 1, cl: [14, 6], glow: 1.6 } },
+    { t: 0.1, ease: snap, p: { hip: [0, 0, 0.05], pel: [20, 10, 0], sp: [28, 10, 0], hd: [-20, -10, 0], fR: [-0.13, 0.2, -10, 40, 0.42], fL: [0.14, -0.1, 10, 35, 0.3], wR: { to: [0, -0.25, 1], r: 0.92, b: [0, -0.2, 1], e: [0.7, -0.7, 0] }, two: 1, glow: 2.8 } },
+    { t: 0.18, ease: fast, p: { hip: [0, 0, 0.05], pel: [24, 36, 0], sp: [30, 28, 0], hd: [-20, -36, 0], ...TUCK, wR: { to: [0.8, -0.65, 0.3], r: 0.86, b: [0.7, -0.45, 0.3], e: [0.3, -0.9, -0.6] }, two: 1, glow: 1.8 } },
+    { t: 0.5, ease: sm, p: { hip: [0, 0.04, 0], pel: [12, 24, 0], sp: [14, 14, 0], hd: [-10, -24, 0], ...TUCK, wR: { to: [0.6, -0.55, 0.5], r: 0.84, b: [0.6, -0.3, 0.7], e: [0, -1, 0] }, two: 1, glow: 1.2 } }] },
+  airSlash2: { D: 0.55, fade: 0.04, lag: [0.02, 0.008, -0.01], k: [
+    { t: 0, p: { hip: [0, 0.04, 0], pel: [12, 24, 0], sp: [14, 14, 0], hd: [-10, -24, 0], ...TUCK, wR: { to: [0.6, -0.55, 0.5], r: 0.84, b: [0.6, -0.3, 0.7], e: [0, -1, 0] }, two: 1, glow: 1.4 } },
+    { t: 0.1, ease: snap, p: { hip: [0, 0.06, 0.04], pel: [-4, -18, 0], sp: [-6, -14, 0], hd: [4, 20, 0], fR: [-0.13, 0.05, -10, 35, 0.48], fL: [0.14, -0.2, 10, 30, 0.22], wR: { to: [0, 0, 1], r: 0.92, b: [0, 0.3, 1], e: [-0.85, 0.5, 0] }, two: 1, glow: 2.9 } },
+    { t: 0.2, ease: fast, p: { hip: [0, 0.08, 0], pel: [-10, -40, 0], sp: [-14, -30, 0], hd: [8, 44, 0], ...TUCK, wR: { to: [-0.5, 0.6, 0.5], r: 0.86, b: [-0.6, 0.75, -0.25], e: [-0.4, -0.1, -0.9] }, two: 1, cl: [14, 6], glow: 2 } },
+    { t: 0.55, ease: sm, p: { hip: [0, 0.06, 0], pel: [6, -10, 0], sp: [2, -6, 0], hd: [-4, 10, 0], ...TUCK, wR: WV.air, two: 0, aL: { d: [0.75, 0.1, 0.25], e: 40 }, glow: 1.3 } }] },
+  hang: { D: 1.6, loop: true, f: HANG },
+  // up off the knee the dive left her on, the blade drawn back up into the stance
+  diveLand: { D: 0.6, fade: 0.03, k: [
+    { t: 0, p: VEE.air.k[5].p },
+    { t: 0.2, ease: sm, p: { ...VEE.air.k[5].p, hip: [0, -0.36, 0.28], glow: 2 } },
+    { t: 0.6, ease: sm, p: VS }] },
+  // the Flash: drawn back low behind her, the seams at their brightest; then through, and held there (zanshin), and up
+  flash: { D: 1.0, fade: 0.04, k: [
+    { t: 0, p: VS },
+    { t: 0.12, ease: slow, p: { hip: [0, -0.42, -0.08], pel: [22, -45, 0], sp: [26, -34, 0], hd: [-20, 44, 0], fR: [-0.17, 0.34, -10, 0, 0], fL: [0.24, -0.36, 40, 10, 0], wR: { to: [-0.5, -0.75, -0.4], r: 0.88, b: [-0.25, -0.2, -1], e: [0, -1, 0] }, two: 0, aL: { d: [0.3, -0.3, 0.9], e: 30 }, gL: 0.4, cl: [12, 4], glow: 4 } },
+    { t: 0.14, p: { hip: [0, -0.44, -0.09], pel: [22, -46, 0], sp: [27, -35, 0], hd: [-20, 45, 0], fR: [-0.17, 0.34, -10, 0, 0], fL: [0.24, -0.36, 40, 10, 0], wR: { to: [-0.5, -0.75, -0.4], r: 0.88, b: [-0.25, -0.2, -1], e: [0, -1, 0] }, two: 0, aL: { d: [0.3, -0.3, 0.9], e: 30 }, gL: 0.4, cl: [12, 4], glow: 4.5 } },
+    { t: 0.155, ease: snap, p: { hip: [0, -0.46, 0.15], pel: [26, -5, 0], sp: [30, -4, 0], hd: [-22, 0, 0], fR: [-0.15, 0.55, -5, 0, 0], fL: [0.22, -0.4, 35, 20, 0], wR: flat(-10, -6, 1, [0, -0.3, 1], 0.94), two: 0, aL: { d: [0.6, -0.4, 0.2], e: 30 }, glow: 4.5 } },
+    { t: 0.18, ease: fast, p: { hip: [0.02, -0.48, 0.3], pel: [30, 40, 0], sp: [34, 30, 0], hd: [-26, -42, 0], fR: [-0.15, 0.72, -5, 0, 0], fL: [0.22, -0.4, 35, 35, 0], wR: flat(110, -10, 1, [0.9, -0.35, 0.2], 0.92), two: 0, aL: { d: [0.75, -0.4, -0.5], e: 20 }, glow: 4.5 } },
+    { t: 0.55, ease: sm, p: { hip: [0.02, -0.46, 0.28], pel: [28, 38, 0], sp: [30, 28, 0], hd: [-24, -40, 0], fR: [-0.15, 0.72, -5, 0, 0], fL: [0.22, -0.4, 35, 30, 0], wR: flat(115, -12, 1, [0.9, -0.38, 0.15], 0.92), two: 0, aL: { d: [0.75, -0.45, -0.5], e: 22 }, glow: 2.2 } },
+    { t: 1.0, ease: sm, p: VS }] },
+};
+
+// Clyde: the ram in three (gathered and driven off, the drive (a loop), the slab shoved through at the end), the blast out of a slide and
+// in the air, the hook thrown and reeled, the meteor's fall and its landing, the Concussive Breach (the Counter: hauled up and back, then
+// driven into them), the brace (held through a switch: side-on behind the slab, the seams bright)
+const RAMF = CLYDE.ram.f, AIRK = CLYDE.air.k.map((k) => k.p);
+const BRACE = (t) => { const b = Math.sin(t / 1.3 * 2 * Math.PI);
+  return { hip: [0, -0.32 + 0.01 * b, -0.04], pel: [16, -46, 0], sp: [18 + b, -20, 0], hd: [-14, 56, 0], fR: [-0.26, -0.44, -35, 0, 0], fL: [0.24, 0.32, 10, 0, 0], wR: AIM, two: 1, cl: [4, 10], glow: 2.4 + 0.5 * b }; };
+const HOOKOUT = { ...CS, pel: [10, 10, 0], sp: [12, 26, 0], hd: [-8, -14, 0], fL: [0.22, 0.4, 15, 0, 0], wR: { to: [-0.4, -0.75, -0.1], r: 0.88, b: [-0.2, -0.4, -0.9], e: [0, 1, 0] }, two: 0, aL: { d: [0.15, 0.15, 1], e: 4 }, gL: 0.9, cl: [4, 14], glow: 1.8 };
+const AIRAIM = { hip: [0, 0.04, 0], pel: [6, -40, 0], sp: [4, -18, 0], hd: [-4, 50, 0], ...TUCK, wR: AIM, two: 1, cl: [4, 10], glow: 1.6 };
+const CLYDE2 = {
+  parryHeavy: CLYDE.parry,
+  ramIn: { D: 0.3, fade: 0.06, twoAt: 'rail', f: (t) => RAMF(t) },
+  ram: { D: 0.44, loop: true, twoAt: 'rail', rootMotion: true, v: 5, f: (t) => RAMF(0.64 + t) },
+  ramOut: { D: 0.62, fade: 0.04, twoAt: 'rail', k: [
+    { t: 0, p: RAMF(0.64) },
+    { t: 0.1, ease: snap, p: { hip: [0, -0.48, 0.36], pel: [36, -30, 0], sp: [42, -12, 0], hd: [-34, 40, 0], fR: [-0.24, -0.55, -25, 30, 0.02], fL: [0.22, 0.62, 15, 0, 0], wR: { ...AIM, to: [-0.15, -0.6, 0.6], r: 0.92, b: [0.06, -0.1, 1] }, two: 1, cl: [4, 12], glow: 3.4 } },
+    { t: 0.22, ease: fast, p: { hip: [0, -0.44, 0.3], pel: [32, -34, 0], sp: [36, -14, 0], hd: [-30, 44, 0], fR: [-0.24, -0.5, -25, 20, 0.02], fL: [0.22, 0.6, 15, 0, 0], wR: { ...AIM, to: [-0.18, -0.65, 0.5], r: 0.9, b: [0.06, -0.06, 1] }, two: 1, glow: 2.2 } },
+    { t: 0.62, ease: sm, p: CS }] },
+  blastSlide: { D: 0.6, fade: 0.04, twoAt: 'rail', k: [
+    { t: 0, p: { hip: [0, -0.5, -0.06], pel: [-6, -30, 0], sp: [-4, -14, 0], hd: [6, 40, 0], fR: [-0.14, 0.62, -10, -25, 0.05], fL: [0.16, -0.12, 25, 40, 0], wR: AIM, two: 1, glow: 1.8 } },
+    { t: 0.04, ease: snap, p: { hip: [0, -0.44, -0.2], pel: [-14, -34, 0], sp: [-16, -18, 0], hd: [10, 44, 0], fR: [-0.14, 0.66, -10, -30, 0.12], fL: [0.16, -0.05, 25, 30, 0.08], wR: { ...AIM, to: [-0.28, -0.5, 0.05], r: 0.72, b: [0.06, 0.5, 1] }, two: 1, glow: 3.6 } },
+    { t: 0.22, ease: fast, p: { hip: [0, -0.2, -0.1], pel: [0, -30, 0], sp: [-4, -16, 0], hd: [0, 40, 0], fR: [-0.15, 0.25, -10, 30, 0.25], fL: [0.16, -0.15, 15, 30, 0.35], wR: { ...AIM, to: [-0.26, -0.6, 0.12], r: 0.76, b: [0.06, 0.25, 1] }, two: 1, glow: 2.2 } },
+    { t: 0.6, ease: sm, p: AIRAIM }] },
+  blastAir: { D: 0.55, fade: 0.04, twoAt: 'rail', k: [
+    { t: 0, p: AIRAIM },
+    { t: 0.04, ease: snap, p: { ...AIRAIM, hip: [0, 0.1, -0.12], pel: [-14, -44, 0], sp: [-22, -22, 0], hd: [12, 54, 0], fR: [-0.13, 0.3, -10, 20, 0.3], fL: [0.14, 0.2, 10, 20, 0.45], wR: { ...AIM, to: [-0.28, -0.45, 0.05], r: 0.72, b: [0.06, 0.6, 1] }, glow: 3.6 } },
+    { t: 0.2, ease: fast, p: { ...AIRAIM, pel: [-4, -42, 0], sp: [-8, -20, 0], wR: { ...AIM, to: [-0.25, -0.6, 0.15], r: 0.76, b: [0.06, 0.25, 1] }, glow: 2.2 } },
+    { t: 0.55, ease: sm, p: AIRAIM }] },
+  hookFire: { D: 0.42, fade: 0.04, k: [
+    { t: 0, p: CS },
+    { t: 0.06, ease: snap, p: HOOKOUT },
+    { t: 0.42, ease: sm, p: { ...HOOKOUT, aL: { d: [0.15, 0.12, 1], e: 8 }, glow: 1.5 } }] },
+  hookReel: { D: 0.5, fade: 0.04, k: [
+    { t: 0, p: HOOKOUT },
+    { t: 0.1, ease: snap, p: { ...CS, hip: [0, -0.26, -0.12], pel: [4, -24, 0], sp: [-6, -20, 0], hd: [0, 24, 0], fL: [0.22, 0.3, 15, 0, 0], wR: { to: [-0.15, -0.7, 0.4], r: 0.82, b: [0.05, -0.2, 1], e: [0, 1, 0] }, two: 0, aL: { d: [0.6, -0.3, -0.5], e: 110 }, gL: 1, cl: [4, 16], glow: 2.4 } },
+    { t: 0.5, ease: sm, p: { ...BRACE(0), glow: 1.6 } }] },
+  meteor: { D: 0.45, fade: 0.05, k: [{ t: 0, p: AIRK[2] }, { t: 0.45, ease: sm, p: AIRK[3] }] },
+  meteorLand: { D: 0.9, fade: 0.03, k: [{ t: 0, p: AIRK[4] }, { t: 0.35, ease: sm, p: AIRK[5] }, { t: 0.9, ease: sm, p: CS }] },
+  breach: { D: 1.1, fade: 0.04, twoAt: 'rail', k: [
+    { t: 0, p: CS },
+    { t: 0.14, ease: slow, p: { hip: [0, -0.46, -0.12], pel: [20, -50, 0], sp: [16, -26, 0], hd: [-14, 58, 0], fR: [-0.28, -0.5, -35, 0, 0], fL: [0.26, 0.36, 10, 0, 0], wR: { ...AIM, to: [-0.3, -0.4, -0.05], r: 0.72, b: [0.05, 0.55, 0.8] }, two: 1, cl: [10, 18], glow: 4 } },
+    { t: 0.16, p: { hip: [0, -0.48, -0.13], pel: [20, -51, 0], sp: [17, -27, 0], hd: [-14, 58, 0], fR: [-0.28, -0.5, -35, 0, 0], fL: [0.26, 0.36, 10, 0, 0], wR: { ...AIM, to: [-0.3, -0.4, -0.05], r: 0.72, b: [0.05, 0.55, 0.8] }, two: 1, cl: [10, 18], glow: 4.5 } },
+    { t: 0.19, ease: snap, p: { hip: [0, -0.56, 0.2], pel: [34, -40, 0], sp: [38, -16, 0], hd: [-30, 50, 0], fR: [-0.28, -0.6, -35, 30, 0], fL: [0.26, 0.56, 10, 0, 0], wR: { ...AIM, to: [-0.2, -0.7, 0.55], r: 0.9, b: [0.06, -0.25, 1] }, two: 1, glow: 4.5 } },
+    { t: 0.3, ease: fast, p: { hip: [0, -0.42, -0.1], pel: [16, -46, 0], sp: [8, -20, 0], hd: [-8, 56, 0], fR: [-0.28, -0.6, -35, 0, 0], fL: [0.26, 0.5, 10, 0, 0], wR: { ...AIM, to: [-0.28, -0.55, 0.1], r: 0.75, b: [0.06, 0.4, 1] }, two: 1, glow: 3 } },
+    { t: 1.1, ease: sm, p: CS }] },
+  brace: { D: 1.3, loop: true, twoAt: 'rail', f: BRACE },
+};
+const VEE_ALL = { ...VEE, ...VEE2, parryHeavy: VEE.parry }, CLYDE_ALL = { ...CLYDE, ...CLYDE2 };
 
 // ── baked ──
 function bake(hero, set) {
@@ -293,4 +491,4 @@ function bake(hero, set) {
   console.log('wrote', path.relative(ROOT, file), Object.keys(out.clips).join(' '), (fs.statSync(file).size / 1024).toFixed(0) + ' KB');
 }
 const heroes = process.argv.slice(2).length ? process.argv.slice(2) : ['vee', 'clyde'];
-for (const h of heroes) bake(h, h === 'vee' ? { ...VEE, ...shared(VS, { to: [-0.4, -0.8, -0.2], r: 0.9, b: [-0.2, -0.4, -1], e: [0, -1, 0] }) } : { ...CLYDE, ...shared(CS, { to: [-0.35, -0.85, -0.1], r: 0.88, b: [-0.15, -0.5, -1], e: [0, 1, 0] }) });
+for (const h of heroes) bake(h, h === 'vee' ? { ...VEE_ALL, ...shared(VS, WV) } : { ...CLYDE_ALL, ...shared(CS, WC) });
