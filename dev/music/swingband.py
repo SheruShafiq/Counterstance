@@ -64,7 +64,7 @@ class Band:
     def __init__(self, bpm, bars, swing=0.62, seed=1):
         self.bpm = bpm; self.beat = 60.0 / bpm; self.bar = 4 * self.beat; self.step = self.beat / 4; self.sw = swing
         self.rng = np.random.default_rng(seed); self.mix = C.Mix(bars * self.bar + 4); self.parts = {}; self.tr = 0
-        self.scratches, self.cuts, self.sweeps = [], [], []; self.bus_fx = {}
+        self.scratches, self.cuts, self.sweeps = [], [], []; self.bus_fx = {}; self.fxev = {}
     def swing(self, b):
         i = np.floor(b); f = b - i; s = self.sw
         return i + (f * s / 0.5 if f < 0.5 else s + (f - 0.5) * (1 - s) / 0.5)
@@ -84,11 +84,12 @@ class Band:
 
     G = {'kick': 0.7, 'drums': 0.6, 'hats': 0.8, 'perc': 0.5, 'kit': 1.4, 'bass': 2.4, 'low': 1.6, 'growl': 0.2, 'sub': 0.25, 'rhythm': 1.0,
          'keys': 1.6, 'saxes': 1.5, 'brass': 1.5, 'lead': 1.7, 'colour': 1.6, 'gramo': 0.9, 'crackle': 0.6, 'fx': 0.5, 'end': 1.4,
-         'loop': 1.5, 'subbass': 1.0, 'riser': 0.8}
-    D = {'bass': 4, 'low': 4, 'growl': 9, 'sub': 12, 'rhythm': 3, 'keys': 3, 'saxes': 2, 'brass': 2, 'colour': 3, 'loop': 4, 'subbass': 10}
+         'loop': 1.5, 'subbass': 1.0, 'riser': 0.8, 'arp': 1.0, 'reese': 0.45, 'choir': 1.3}
+    D = {'bass': 4, 'low': 4, 'growl': 9, 'sub': 12, 'rhythm': 3, 'keys': 3, 'saxes': 2, 'brass': 2, 'colour': 3, 'loop': 4, 'subbass': 10, 'arp': 2, 'reese': 8, 'choir': 2}
     def render(self, gains=None, ducks=None):
         M = self.mix
         for p in self.parts.values(): M.add(p.bus, 0, p.render(M.n))
+        for bus, evs in self.fxev.items(): M.add(bus, 0, render_fx(evs, M.n))
         G = {**self.G, **(gains or {})}; D = {**self.D, **(ducks or {})}
         sc = C.kick_env(M); duck = lambda db: 1 - (1 - 10 ** (-db / 20)) * sc
         B = {}
@@ -102,8 +103,8 @@ class Band:
             B['fx'] = B['fx'] + place(scratch(B['brass'] + B['saxes'] + B['lead'] * 0.5, t - 1.5 * self.beat, dur, cyc, 0.09) * 1.3, t, M.n)
         mix = sum(B.values())
         room = sum(B[k] * w for k, w in [('kit', 0.25), ('drums', 0.2), ('saxes', 0.3), ('brass', 0.3), ('lead', 0.3), ('rhythm', 0.2),
-                                         ('keys', 0.25), ('colour', 0.35), ('gramo', 0.3), ('end', 0.5), ('low', 0.1)])
-        hall = sum(B[k] * w for k, w in [('lead', 0.15), ('brass', 0.12), ('fx', 0.3), ('colour', 0.2)])
+                                         ('keys', 0.25), ('colour', 0.35), ('gramo', 0.3), ('end', 0.5), ('low', 0.1), ('choir', 0.3), ('arp', 0.15)])
+        hall = sum(B[k] * w for k, w in [('lead', 0.15), ('brass', 0.12), ('fx', 0.3), ('colour', 0.2), ('choir', 0.45), ('arp', 0.25), ('end', 0.4)])
         mix = mix + np.stack([signal.fftconvolve(room[c], C.IR_ROOM[c])[:M.n] for c in (0, 1)]) * 0.4 \
                   + np.stack([signal.fftconvolve(hall[c], C.IR_HALL[c])[:M.n] for c in (0, 1)]) * 0.3
         mix = np.stack([hp(mix[0], 30), hp(mix[1], 30)])
@@ -112,6 +113,8 @@ class Band:
             kind, t = c[0], c[1]; i = int(t * SR)
             if kind == 'stutter':   # (stutter, t, steps): the first sixteenth twice, then a thirty-second four times
                 s = int(self.step * SR); mix = stutter(mix, i, s, 2); mix = stutter(mix, i + 2 * s, s // 2, 4)
+            elif kind == 'gap':     # (gap, t, until): a hard hole in everything (devil 1's cut); what is added at `until` lands clean
+                j = int(c[2] * SR); f = int(0.003 * SR); mix[:, i:i + f] *= np.linspace(1, 0, f); mix[:, i + f:j] = 0
             elif kind == 'stop':    # (stop, t, resume): the band slows to nothing over half a beat, silence until `resume`
                 n = int(0.5 * self.beat * SR); mix = tape_stop(mix, i, n, keep_after=True); mix[:, i + n:int(c[2] * SR)] = 0
             elif kind == 'end':     # the record slows to a stop; the crackle and the 'end' bus run on behind it
@@ -433,3 +436,48 @@ def bounce(b, bar, ch, v=1.0, pattern=BOUNCE, lo=33, beats=4):
 def presence(x, amt=0.8):
     # a lead standing where a singer would: a lift round 2.5 kHz (the reference's 1.5-4 kHz share was twice ours)
     return x + amt * np.stack([bp(x[0], 2500, 0.9), bp(x[1], 2500, 0.9)])
+
+
+# ── devil 1's material (dev/music/devil.mjs track 1: the title theme, the club's song) ───────────────────────────────────────────
+# The user, 2026-11-28: "none of the new tracks share anything with devil-1". The cell hidden in a tune is not enough: what makes
+# devil 1 devil 1 is its hook, whole, on its arp (fx.py's pluck); the cell as a sliding reese a beat a note; the choir's stabs on E
+# minor; the breakdown's cello saying the hook's skeleton a bar a note; its cut (half a beat of nothing, then steel); its end on Bb.
+HOOK = C.HOOK
+CELL = [0, 1, 0, 6]
+DEVIL = ['Em', 'F7', 'Em', 'Bb7']   # the cell as the roots under the hook (E F E Bb): the hook's Bb the Bb7's root, its Eb the F7's 7th
+CELLO = 'E3:4 | F3:4 | E3:4 | Bb3:4 | A3:4 | Ab3:4 | A3:4 | E3:4'
+FXPY = os.path.join(HERE, 'fx.py')
+def fx_event(b, bus, kind, t, **kw): b.fxev.setdefault(bus, []).append({'kind': kind, 't': float(t), **kw})
+def render_fx(evs, n):
+    import json
+    with tempfile.TemporaryDirectory() as d:
+        j, w = os.path.join(d, 'e.json'), os.path.join(d, 'e.wav'); json.dump(evs, open(j, 'w'))
+        subprocess.run([os.sys.executable, FXPY, j, w], check=True, stdout=subprocess.DEVNULL); x, _ = sf.read(w, always_2d=True)
+    out = np.zeros((2, n)); m = min(n, x.shape[0]); out[:, :m] = x[:m].T; return out
+def arp_hook(b, bar, o=0, v=0.75, bright=4200, glitch=0.0, text=HOOK, bus='arp'):
+    """the hook on devil 1's own voice (fx.py's arp: a dry saw pluck, its filter snapping shut)"""
+    for x, m, d, _ in line(text, o): fx_event(b, bus, 'arp', b.at(bar, x, 0.002), m=m + b.tr, dur=d * b.beat * 0.9, v=v, bright=bright, glitch=glitch)
+def reese_cell(b, bar, oct=0, v=0.95, wobble=0.0, bus='reese'):
+    """devil 1's bass: the cell a beat a note, each sliding into the next (fx.py's reese)"""
+    for i in range(4):
+        fx_event(b, bus, 'reese', bar * b.bar + i * b.beat, m=28 + 12 * oct + CELL[i] + b.tr, to=28 + 12 * oct + CELL[(i + 1) % 4] + b.tr,
+                 dur=b.beat * 0.95, glide=0.8, v=v, wobble=wobble)
+def choir(b, bar, chords, hits=(0, 0.75, 2, 3.5, 6, 6.75, 10, 14), v=106, d=0.5, lo=55, hi=72):
+    """devil 1's choir stabs, chopped into a four-bar figure (its drop's), each voiced on the chord under it"""
+    p = b.part('choir', AAHS, 'choir', 0.0)
+    for x in hits:
+        ch = chords[int(x // 4) % len(chords)] if isinstance(chords, (list, tuple)) else chords
+        for m in chord_in(ch, lo, hi): p.note(b.at(bar, x, 0.002), m, d * b.beat, v)
+def cello(b, bar, text=CELLO, v=106, o=0):
+    """the breakdown's cello: the hook's skeleton, a bar a note"""
+    b.play(b.part('cello', 49, 'colour', -0.1, bank=40), bar, text, o, v, 0.98)
+def parry(b, t, v=1.0):
+    """devil 1's cut: half a beat of nothing, then steel"""
+    b.cuts.append(('gap', t, t + 0.5 * b.beat)); b.add('fx', t + 0.5 * b.beat, C.metal(1.0 * v, 620) * 1.6); b.add('fx', t + 0.5 * b.beat, C.metal(0.8 * v, 410) * 1.2, pan=0.3)
+def devil_end(b, bar, beats=6, v=112):
+    """the end on Bb, unresolved: the choir's chord and the reese under it, on the bus the record's stop leaves alone"""
+    p = b.part('choir_end', AAHS, 'end')
+    for m in chord_in('Bb', 46, 70): p.note(b.at(bar, 0, 0), m, beats * b.beat, v)
+    fx_event(b, 'end', 'reese', bar * b.bar, m=34, dur=beats * b.beat, v=0.8)
+def subline(b, bar, text, o=0, v=1.0, legato=0.85):
+    for x, m, d, _ in line(text, o): b.add('subbass', b.at(bar, x, 0), bassnote(m + b.tr, d * b.beat * legato, v))
