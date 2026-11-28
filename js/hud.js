@@ -320,7 +320,8 @@ const HUD = {
     // wave banner
     const b = Game.banner;
     if (b && Game.state === 'play') this.iBanner(ctx, b, W, H, s);
-    { const now = Time.real, dt = Math.min(0.1, now - (this.teachT ?? now)); this.teachT = now; if (Game.state === 'play') { Teach.tick(Player, dt); Teach.draw(ctx, s, proj, W, H); } if (Game.state === 'play' || ParryTeach.held) ParryTeach.draw(ctx, s, proj, W, H); } // a move taught as it can be done, over the banners (teach.js, CS-202)
+    { const now = Time.real, dt = Math.min(0.1, now - (this.teachT ?? now)); this.teachT = now; if (Game.state === 'play') { Teach.tick(Player, dt); if (!SliceHUD.on()) Teach.draw(ctx, s, proj, W, H); } if (Game.state === 'play' || ParryTeach.held) ParryTeach.draw(ctx, s, proj, W, H); } // a move taught as it can be done, over the banners (teach.js, CS-202)
+    if (SliceHUD.on() && Game.state === 'play' && !(Cam.cine && Cam.cine.menu)) { ctx.save(); try { SliceHUD.draw(ctx, W, H, s); } catch (e) { if (!SliceHUD.err) { SliceHUD.err = 1; console.warn('slice hud', e); } } finally { ctx.restore(); } } // (the club slice's own, its verbs in place of the slice's ten-second line: SliceHUD, below)
     this.drawAltimeter(ctx, W, H, s);
     const hd = Player.def, heroHud = !(Cam.cine && Cam.cine.menu) && !(typeof Chapter6 !== 'undefined' && Chapter6.insideHim());
     if (hd.hud && heroHud && !(onBody && !Diegetic.fighting())) hd.hud(ctx, W, H, s, proj); else if (hd.aim && heroHud && Game.state === 'play' && !Cam.cine) hd.aim(ctx, W, H, s); // (outside a fight on the story's ground, a gun's crosshair alone) // the hero's own (Clyde's rounds and reload; the story's HUD shows them only in a fight; none over a composed shot: HQ, 2026-11-02, his reticle sat on his face in the 05:30 and 08:00 shots)
@@ -381,5 +382,151 @@ const HUD = {
     ctx.textAlign = 'left'; ctx.font = `${txs(12, s)}px ${FONT.mono}`;
     ctx.fillStyle = 'rgba(8,6,12,0.6)'; ctx.fillRect(18 * s, 70 * s, 430 * s, (lines.length * 17 + 14) * s);
     ctx.fillStyle = '#cfefff'; lines.forEach((l, i) => ctx.fillText(l, 28 * s, (86 + i * 17) * s));
+  },
+};
+
+// ─── The club slice's HUD (?slice=club, wave 3, 2026-11-28) ─────────────────────────────────────────────────────────────────────────────
+// The user, after playing it: "The HUD is very minimal so I have no understanding of how much HP and weight I have" and "I couldn't figure
+// out how to do the synergy move". The game's graphic law (CLAUDE.md): stark, monochrome, warm amber and ice; nothing in the middle of the
+// screen. So two quiet blocks in the corners:
+//   top left: the hero in play (VEE / CLYDE) and their health, white, its loss trailing red, the whole bar pulsing red when low; the
+//   shared Weight as a number and a row of pips, one lit per ten, the row warming from white through amber to ice as it climbs (the
+//   Counter's size, as the seams show it on the bodies), COUNTER READY once it can be spent; under them the partner's badge, their health
+//   and what they're holding for you (Hold-Through), lit when V would do something now.
+//   bottom right: the five verbs on their keys as bound (Settings -> Controls), the hero's own lit, the other's dim; when a Hold-Through
+//   can be made (Vee in the air or charging, Clyde ramming or falling) or is being held (Vee hanging), the V key lights and says what it
+//   does, with one short line above the strip.
+// It reads ClubSlice.hudState() when the slice gives it (its own word on the fight), else the game's own state (Player, Combat.debt,
+// ClubSlice.Mate) the same way.
+const SliceHUD = {
+  on() { return typeof ClubSlice !== 'undefined' && ClubSlice.on && ClubSlice.started; },
+  hpShown: {}, hpTrail: {}, wShown: 0, hiT: -9, lastHi: '', taught: false,
+  // the fight's state, one shape whichever way it came
+  state() {
+    const P = Player, M = ClubSlice.Mate, cost = typeof Tune !== 'undefined' ? Tune.get('costRelease') : 6;
+    let st = null; try { st = typeof ClubSlice.hudState === 'function' ? ClubSlice.hudState() : null; } catch (e) { st = null; }
+    st = st || {};
+    const mate = st.partner || st.mate || {}, hold = mate.hold !== undefined ? mate.hold : (M && M.hold) || null, hero = st.hero || P.hero || 'vee';
+    const o = {
+      hero, hp: st.hp ?? P.hp, maxHp: st.maxHp ?? P.maxHp ?? 100,
+      weight: st.weight ?? st.W ?? Combat.debt ?? 0, cost: st.counterCost ?? cost,
+      mate: { on: mate.on ?? !!(M && M.on), hero: mate.hero || (M && M.hero) || (hero === 'vee' ? 'clyde' : 'vee'), hp: mate.hp ?? (M ? M.hp : 0), maxHp: mate.maxHp ?? (M ? M.maxHp : 100),
+        hold: typeof hold === 'string' ? hold : (hold && hold.kind) || null },
+    };
+    // what V would do now: 'drop' (Vee is hanging: V drops her into the pack), 'hold' (leaving this hero carries their move on), 'switch'
+    const ht = st.holdThrough || st.synergy;
+    if (ht && typeof ht === 'object') { o.v = ht.active ? 'drop' : ht.ready ? 'hold' : 'switch'; o.vWhat = ht.kind || null; }
+    else if (typeof ht === 'string') o.v = ht;
+    else {
+      const air = !P.onGround, s = P.state;
+      if (o.mate.hold === 'hang') o.v = 'drop';
+      else if (hero === 'vee' && (air || s === 'dive' || s === 'iaiCharge' || (P.attackHeld && P.attackDownAt >= 0 && P.time - P.attackDownAt > 0.15))) { o.v = 'hold'; o.vWhat = air || s === 'dive' ? 'air' : 'charge'; }
+      else if (hero === 'clyde' && (s === 'sliceRam' || s === 'sliceMeteor')) { o.v = 'hold'; o.vWhat = s === 'sliceRam' ? 'ram' : 'meteor'; }
+      else o.v = 'switch';
+    }
+    o.canSwitch = st.canSwitch ?? (o.mate.on && o.mate.hold !== 'drop' && Game.state === 'play');
+    return o;
+  },
+  // the Weight's colour by its size: white, warm amber, hot amber, ice
+  wCol(w, a = 1) {
+    const stops = [[0, [242, 241, 236]], [10, [255, 196, 120]], [20, [255, 150, 70]], [30, [150, 228, 255]], [50, [205, 246, 255]]];
+    let i = 0; while (i < stops.length - 2 && w > stops[i + 1][0]) i++;
+    const [w0, c0] = stops[i], [w1, c1] = stops[i + 1], k = clamp01((w - w0) / (w1 - w0)), c = c0.map((v, j) => Math.round(v + (c1[j] - v) * k));
+    return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  },
+  bar(ctx, x, y, w, h, k, trail, col, s) {
+    ctx.fillStyle = 'rgba(242,241,236,0.10)'; ctx.fillRect(x, y, w, h);
+    if (trail > k) { ctx.fillStyle = 'rgba(255,72,56,0.75)'; ctx.fillRect(x + w * k, y, w * (trail - k), h); }
+    ctx.fillStyle = col; ctx.fillRect(x, y, w * clamp01(k), h);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; for (let i = 1; i < 10; i++) ctx.fillRect(x + Math.round(w * i / 10), y, Math.max(1, s), h); // (a notch a tenth)
+  },
+  draw(ctx, W, H, s) {
+    const o = this.state(), now = Time.real, dt = Math.min(0.1, Math.max(0, now - (this.t ?? now))); this.t = now;
+    const NAME = { vee: 'VEE', clyde: 'CLYDE' }, ARM = { vee: 'THE LONG CUTTER', clyde: 'THE BULKHEAD' };
+    const SAIRA = '"Saira Condensed", "Arial Narrow", sans-serif', MONO = FONT.mono;
+    // ── top left: the hero, health, Weight ──
+    const x0 = 30 * s, y0 = 28 * s, bw = 232 * s;
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.font = `600 ${Math.round(26 * s)}px ${SAIRA}`; ctx.fillStyle = '#f2f1ec'; const name = NAME[o.hero] || String(o.hero).toUpperCase(); ctx.fillText(name, x0, y0 + 20 * s);
+    const nw = ctx.measureText(name).width;
+    ctx.font = `500 ${txs(9.5, s)}px ${MONO}`; ctx.fillStyle = 'rgba(242,241,236,0.42)'; ctx.fillText(ARM[o.hero] || '', x0 + nw + 10 * s, y0 + 19 * s);
+    // health: white; its loss trails red; low, the bar pulses red
+    const k = clamp01(o.hp / (o.maxHp || 100)), key = o.hero;
+    this.hpShown[key] = (this.hpShown[key] ?? k) + (k - (this.hpShown[key] ?? k)) * (1 - Math.exp(-18 * dt));
+    this.hpTrail[key] = Math.max(this.hpShown[key], (this.hpTrail[key] ?? k) - dt * 0.35);
+    const low = k < 0.3, pulse = low ? 0.5 + 0.5 * Math.sin(now * 9) : 0;
+    const hpCol = low ? `rgba(255,${Math.round(90 + 60 * pulse)},${Math.round(70 + 50 * pulse)},1)` : '#f2f1ec';
+    const hy = y0 + 30 * s; this.bar(ctx, x0, hy, bw, 7 * s, this.hpShown[key], this.hpTrail[key], hpCol, s);
+    ctx.font = `600 ${txs(10.5, s)}px ${MONO}`; ctx.fillStyle = low ? hpCol : 'rgba(242,241,236,0.8)'; const hpT = `${Math.max(0, Math.ceil(o.hp))}`; ctx.fillText(hpT, x0 + bw + 9 * s, hy + 7 * s);
+    const hw = ctx.measureText(hpT).width; ctx.font = `500 ${txs(8.5, s)}px ${MONO}`; ctx.fillStyle = 'rgba(242,241,236,0.38)'; ctx.fillText('HP', x0 + bw + 14 * s + hw, hy + 7 * s);
+    // the Weight: its number, a pip per ten lit (at least five shown, more as it climbs: it has no ceiling), the next ten filling under them
+    const w = Math.max(0, o.weight); this.wShown += (w - this.wShown) * (1 - Math.exp(-14 * dt));
+    const wy = hy + 30 * s, col = this.wCol(this.wShown), ready = w >= o.cost;
+    ctx.font = `500 ${txs(8.5, s)}px ${MONO}`; ctx.fillStyle = 'rgba(242,241,236,0.42)'; ctx.fillText('WEIGHT', x0, wy - 2 * s);
+    ctx.save(); ctx.font = `600 ${Math.round(30 * s)}px ${SAIRA}`; ctx.fillStyle = col; if (w >= 10) { ctx.shadowColor = this.wCol(w, 0.8); ctx.shadowBlur = Math.min(22, 6 + w * 0.4) * s; }
+    ctx.fillText(String(Math.round(w)), x0, wy + 26 * s); ctx.restore();
+    ctx.font = `600 ${Math.round(30 * s)}px ${SAIRA}`; const wn = Math.max(ctx.measureText('00').width, ctx.measureText(String(Math.round(w))).width) + 12 * s;
+    const tiers = Math.floor(w / 10), pips = Math.max(5, tiers + 1), pr = 4.2 * s, gap = 13.5 * s, px0 = x0 + wn + pr, py = wy + 10 * s;
+    for (let i = 0; i < pips; i++) { const lit = i < tiers, cx = px0 + i * gap, c = this.wCol((i + 1) * 10);
+      ctx.save(); ctx.translate(cx, py); ctx.rotate(Math.PI / 4);
+      if (lit) { ctx.shadowColor = c; ctx.shadowBlur = 10 * s; ctx.fillStyle = c; ctx.fillRect(-pr, -pr, pr * 2, pr * 2); }
+      else { ctx.strokeStyle = 'rgba(242,241,236,0.28)'; ctx.lineWidth = Math.max(1, 1.1 * s); ctx.strokeRect(-pr, -pr, pr * 2, pr * 2); }
+      ctx.restore(); }
+    const fw = pips * gap - gap + pr * 2; ctx.fillStyle = 'rgba(242,241,236,0.10)'; ctx.fillRect(px0 - pr, py + 10 * s, fw, 2 * s);
+    ctx.fillStyle = col; ctx.fillRect(px0 - pr, py + 10 * s, fw * ((this.wShown % 10) / 10), 2 * s);
+    // the Counter: ready, and how big
+    { const L = (a) => Input.label(a); ctx.font = `600 ${txs(9.5, s)}px ${MONO}`; const tx = px0 - pr, ty = py + 26 * s;
+      if (ready) { ctx.save(); ctx.shadowColor = this.wCol(w, 0.7); ctx.shadowBlur = 8 * s; ctx.fillStyle = this.wCol(w, 0.88 + 0.12 * Math.sin(now * 5)); ctx.fillText(`COUNTER READY  [${L('release')}]  ×${(1 + w / 12).toFixed(1)}`, tx, ty); ctx.restore(); }
+      else { ctx.fillStyle = 'rgba(242,241,236,0.34)'; ctx.fillText(`PARRY TO BUILD · COUNTER AT ${o.cost}`, tx, ty); } }
+    // the partner's badge: their name, their health, what they're holding for you
+    if (o.mate.on) {
+      const by = wy + 62 * s, mk = clamp01(o.mate.hp / (o.mate.maxHp || 100)), hold = o.mate.hold, act = o.v === 'drop' || o.v === 'hold';
+      const rgb = o.v === 'drop' ? '150,228,255' : '255,196,120', glow = act ? 0.55 + 0.45 * Math.sin(now * 7) : 0;
+      ctx.fillStyle = act ? `rgba(${rgb},${0.06 + 0.07 * glow})` : 'rgba(242,241,236,0.035)'; ctx.fillRect(x0 - 8 * s, by - 14 * s, 214 * s, 34 * s);
+      ctx.fillStyle = act ? `rgba(${rgb},1)` : 'rgba(242,241,236,0.16)'; ctx.fillRect(x0 - 8 * s, by - 14 * s, 2 * s, 34 * s);
+      ctx.font = `500 ${txs(8.5, s)}px ${MONO}`; ctx.fillStyle = 'rgba(242,241,236,0.42)'; ctx.fillText('PARTNER', x0, by - 2 * s);
+      ctx.font = `600 ${Math.round(15 * s)}px ${SAIRA}`; ctx.fillStyle = '#f2f1ec'; ctx.fillText(NAME[o.mate.hero] || String(o.mate.hero).toUpperCase(), x0 + 54 * s, by - 1 * s);
+      this.bar(ctx, x0 + 108 * s, by - 8 * s, 88 * s, 4 * s, mk, mk, mk < 0.3 ? '#ff6a58' : 'rgba(242,241,236,0.85)', s * 0.6);
+      const say = hold === 'hang' ? 'HANGING IN THE AIR' : hold === 'ram' ? 'RAMMING ON' : hold === 'meteor' ? 'FALLING' : hold === 'cleave' ? 'CUTTING' : hold === 'drop' ? 'DROPPING' : act ? 'READY TO TAKE OVER' : 'FIGHTING BESIDE YOU';
+      ctx.font = `600 ${txs(8.5, s)}px ${MONO}`; ctx.fillStyle = hold || act ? `rgba(${rgb},0.95)` : 'rgba(242,241,236,0.38)'; ctx.fillText(say, x0, by + 13 * s);
+    }
+    // ── bottom right: the verbs on their keys ──
+    this.strip(ctx, W, H, s, o, now);
+  },
+  strip(ctx, W, H, s, o, now) {
+    const L = (a) => Input.label(a), MONO = FONT.mono, clyde = o.hero === 'clyde';
+    const vSay = o.v === 'drop' ? 'DROP PARTNER' : o.v === 'hold' ? 'HOLD-SWITCH' : 'SWITCH';
+    const items = [
+      { k: L('parry'), t: 'PARRY', on: true }, { k: L('attack'), t: 'ATTACK', on: true },
+      { k: L('blast'), t: 'BLAST', on: clyde }, { k: L('grapple'), t: 'HOOK', on: clyde },
+      { k: L('release'), t: 'COUNTER', on: true, hot: o.weight >= o.cost ? 'w' : null },
+      { k: L('swap'), t: vSay, on: o.canSwitch, hot: o.v === 'drop' ? 'ice' : o.v === 'hold' ? 'amber' : null },
+    ];
+    const f = `600 ${txs(9.5, s)}px ${MONO}`, pad = 5 * s, gap = 14 * s, kh = 17 * s, y = H - 26 * s;
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = f;
+    const widths = items.map((it) => [Math.max(kh, ctx.measureText(it.k).width + pad * 2), ctx.measureText(it.t).width]);
+    let x = W - 30 * s - widths.reduce((a, [kw, tw]) => a + kw + 6 * s + tw, 0) - gap * (items.length - 1);
+    items.forEach((it, i) => {
+      const [kw, tw] = widths[i], hotC = it.hot === 'ice' ? '150,228,255' : it.hot === 'amber' ? '255,196,120' : null;
+      const pulse = it.hot ? 0.6 + 0.4 * Math.sin(now * 7) : 0;
+      const c = hotC ? `rgba(${hotC},${0.7 + 0.3 * pulse})` : it.hot === 'w' ? this.wCol(o.weight, 0.85 + 0.15 * pulse) : it.on ? 'rgba(242,241,236,0.78)' : 'rgba(242,241,236,0.26)';
+      ctx.save(); if (it.hot) { ctx.shadowColor = c; ctx.shadowBlur = 12 * s * pulse; ctx.fillStyle = hotC ? `rgba(${hotC},0.16)` : 'rgba(255,196,120,0.12)'; ctx.fillRect(x, y - kh / 2, kw, kh); }
+      ctx.lineWidth = Math.max(1, s); ctx.strokeStyle = c; ctx.strokeRect(x + 0.5, y - kh / 2 + 0.5, kw - 1, kh - 1);
+      ctx.fillStyle = c; ctx.textAlign = 'center'; ctx.fillText(it.k, x + kw / 2, y + 0.5 * s); ctx.textAlign = 'left'; ctx.fillText(it.t, x + kw + 6 * s, y + 0.5 * s); ctx.restore();
+      x += kw + 6 * s + tw + gap;
+    });
+    // the one line that teaches the synergy, above the strip, while V would do something now (and a breath after, so it can be read)
+    const V = L('swap'), E = L('release');
+    const tell = o.v === 'drop' ? `${V} again: she drops into the pack · ${E}: drops her as a Counter`
+      : o.v === 'hold' ? (o.vWhat === 'air' ? `${V} now: Vee hangs in the air while you play Clyde`
+        : o.vWhat === 'charge' ? `${V} now: Vee's held cut lands while you play Clyde`
+          : o.vWhat === 'ram' ? `${V} now: Clyde's ram runs on while you play Vee` : `${V} now: Clyde's fall lands while you play Vee`)
+        : null;
+    if (tell) { this.lastHi = tell; this.hiDrop = o.v === 'drop'; this.hiT = now; this.taught = true; }
+    const a = tell ? 1 : clamp01(1 - (now - this.hiT) / 0.6), ty = y - kh / 2 - 13 * s;
+    ctx.textAlign = 'right'; ctx.font = `600 ${txs(10, s)}px ${MONO}`;
+    if (a > 0 && this.lastHi) { ctx.fillStyle = this.hiDrop ? `rgba(150,228,255,${0.92 * a})` : `rgba(255,196,120,${0.92 * a})`; ctx.fillText('HOLD-THROUGH  ·  ' + this.lastHi.toUpperCase(), W - 30 * s, ty); }
+    else if (!this.taught) { ctx.fillStyle = 'rgba(242,241,236,0.42)'; ctx.fillText(`HOLD-THROUGH  ·  JUMP AS VEE, THEN ${V}: SHE HANGS WHILE YOU PLAY CLYDE`, W - 30 * s, ty); } // (until it has been done once: the synergy named before it is first possible)
+    ctx.textAlign = 'left';
   },
 };
