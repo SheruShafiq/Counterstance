@@ -5,9 +5,13 @@
 // second). Dismissed for good (store: flashNotice). Never for the harness or the agents' profile (they drive the title themselves). In
 // the menus' language (skin.js): a terminal window on true black, the heading in Saira, the words in JetBrains Mono, one white button.
 const FlashNotice = {
-  KEY: 'flashNotice',
+  KEY: 'flashNotice', up: false, waiting: [],
+  // a promise that the notice is answered (at once if it never showed): the club slice's boot waits on it, so nothing heavy runs on the
+  // page while the notice is the screen and its buttons answer at once (wave 3, 2026-11-28: the user clicked Continue and nothing happened)
+  whenDone() { return this.up ? new Promise((r) => this.waiting.push(r)) : Promise.resolve(); },
   show() {
-    if (typeof navigator !== 'undefined' && navigator.webdriver) return; if (typeof AGENT !== 'undefined' && AGENT) return;
+    const force = typeof location !== 'undefined' && /[?&]notice=1\b/.test(location.search); // (?notice=1: shown even to the harness, to measure the boot behind it: dev/look-2026-11-28/wave3_env/bootperf.mjs)
+    if (!force && typeof navigator !== 'undefined' && navigator.webdriver) return; if (!force && typeof AGENT !== 'undefined' && AGENT) return;
     if (store.get(this.KEY, 0)) return;
     const el = document.createElement('div'); el.id = 'flash-notice'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'fn-h');
     el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#000;padding:16px';
@@ -23,10 +27,16 @@ const FlashNotice = {
         </div>
       </div></div>`;
     document.body.appendChild(el);
-    const done = (down) => { if (down) Settings.set('flashes', 0.4); store.set(this.KEY, 1); el.remove(); removeEventListener('keydown', keys, true); }; // (0.4: below 0.5 the colour frames and the kills' dark frames are off, fx.js)
-    const keys = (e) => { e.stopPropagation(); if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape') { e.preventDefault(); done(false); } }; // (the title never hears the key that closes this)
+    this.up = true; this.shownAt = performance.now();
+    const done = (down) => { if (!this.up) return; if (down) Settings.set('flashes', 0.4); store.set(this.KEY, 1); el.remove(); removeEventListener('keydown', keys, true); this.up = false; this.doneAt = performance.now(); for (const f of this.waiting.splice(0)) f(); }; // (0.4: below 0.5 the colour frames and the kills' dark frames are off, fx.js)
+    const keys = (e) => { e.stopImmediatePropagation(); if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape') { e.preventDefault(); done(false); } }; // (the title never hears the key that closes this)
     addEventListener('keydown', keys, true);
     for (const t of ['pointerdown', 'mousedown', 'touchstart']) el.addEventListener(t, (e) => e.stopPropagation());
+    // (nor does anything else on the page: a press on the notice is the notice's alone, so its buttons answer in the frame they're pressed.
+    // The club slice's sound woke on the window's first press, 140 ms of building the synth under the click before Continue could close,
+    // wave 3, 2026-11-28; the slice wakes it behind its loading veil instead, main.js sliceBoot. Added here, before the game's own listeners)
+    const mine = (e) => { if (this.up && el.contains(e.target)) e.stopImmediatePropagation(); };
+    for (const t of ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'pointerup', 'mouseup']) addEventListener(t, mine, true);
     el.querySelector('#fn-ok').addEventListener('click', () => done(false)); el.querySelector('#fn-down').addEventListener('click', () => done(true));
     setTimeout(() => { const b = el.querySelector('#fn-ok'); if (b) b.focus(); }, 0);
   },

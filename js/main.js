@@ -1,7 +1,10 @@
 // ─── Counterstance 3D · boot ────────────────────────────────────────────────
 'use strict';
 
-(function boot() {
+// (the club slice behind a first launch's flash notice: the game's whole start waits for its answer, a frame after it, so the notice is
+// the page's only work and its buttons answer at once; wave 3, 2026-11-28: the start's 1.2 s of building ran under it and Continue hung)
+const sliceAfterNotice = typeof ClubSlice !== 'undefined' && ClubSlice.on && typeof FlashNotice !== 'undefined' && FlashNotice.up;
+(sliceAfterNotice ? (f) => FlashNotice.whenDone().then(() => requestAnimationFrame(() => setTimeout(f, 0))) : (f) => f())(function boot() {
   const bot = /[?&]bot=1/.test(location.search); // (the solo partner's hidden game, bot.js: no screen, so no shader burn and no wait for fonts)
   window.addEventListener('pointerdown', () => Sound.init());
   window.addEventListener('keydown', () => Sound.init());
@@ -22,7 +25,7 @@
   // drained. Then the title's opening, with nothing left to compile under it.
   if (bot) { Menu.setReady(); return; }
   // the club slice (?slice=club, js/clubslice.js): straight into the fight, nothing of the title's or the fall's prepared first
-  if (typeof ClubSlice !== 'undefined' && ClubSlice.on) { Menu.setReady(); try { ClubSlice.boot(); } catch (e) { console.error('club slice boot', e); } return; }
+  if (typeof ClubSlice !== 'undefined' && ClubSlice.on) { sliceBoot(fontsReady); return; }
   const gpu = !!window.CS_GPU, burn = !FallDiag.off('burn') && Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
   const fontP = Loading.part('fonts', 0.3), fallP = gpu ? Loading.part('fall', 4) : null, burnP = burn ? Loading.part('burn', 4) : null;
   const until = (ok, cap) => new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 50)); w(); });
@@ -50,4 +53,62 @@
     // or the settings' live window stops it, and their first visit compiles what it draws
     if (burnP) Gfx.burn({ part: 'rest' }).then((b) => { if (b) FallDiag.mark('burnRest'); }).catch((e) => console.error('shader burn', e));
   })();
-})();
+});
+
+// The club slice's boot (wave 3, 2026-11-28; the user: "I had the flashes and epilepsy warning, and I couldn't click continue ... the website
+// was very busy loading ... A little laggy and freezy at start"; measured on the RTX 4090, dev/look-2026-11-28/wave3_env/boot_before.json:
+// three blocks of 0.5 to 1 s while the notice was the screen, Continue answered 818 ms after the click, the fight's first frames 861, 140,
+// 133 ms, each compiling what it drew). Now, in order: nothing heavy while the flash notice is up (its buttons answer at once; the heroes'
+// models go on downloading under it); then, behind the page's one loading veil and its percentage, the room built (ClubSlice.boot) with
+// the game held (no step, no draw), every pipeline it draws compiled a few materials at a time (WGPU.warmChunks: no block longer than a
+// batch, the veil's bar moving between them), the whole frame drawn once off screen (its post passes, the mirrored figures), the GPU
+// drained; and only then the fight, its first frame already compiled
+async function sliceBoot(fontsReady) {
+  const until = (ok, cap) => new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 30)); w(); });
+  const breath = () => new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
+  const fontP = Loading.part('fonts', 0.2), modelP = Loading.part('heroes', 1), buildP = Loading.part('club', 0.6), warmP = Loading.part('shaders', 3);
+  const G = Game, tick = G.tick, noDraw = G.noDraw; let held = true;
+  try {
+    if (typeof FlashNotice !== 'undefined' && FlashNotice.whenDone) await FlashNotice.whenDone();
+    await Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]); fontP(1);
+    await until(() => ClubSlice.ready(), 8000); modelP(1); await breath();
+    // the game held: a frame neither steps the fight nor draws it until the room is compiled (the Taken would otherwise start at it
+    // behind the veil)
+    G.tick = function (dt) { if (!held) return tick.call(this, dt); }; G.noDraw = true;
+    ClubSlice.boot(); await until(() => ClubSlice.started, 10000); buildP(1); await breath();
+    await until(() => window.WGPU && WGPU.ready, 15000);
+    if (window.WGPU && WGPU.ready && WGPU.warmChunks) {
+      try { Player.render(); if (ClubSlice.Mate && ClubSlice.Mate.render) ClubSlice.Mate.render(); } catch (e) { /* posed at their first frame instead */ } // (each figure's one-time setup done, and its parts in the scene to compile)
+      R.scene.traverse((o) => { if (o.isMesh && !o.castShadow && o.material && o.material.isFigure) o.castShadow = true; }); // (the bodies' shadows now, not at the frame that looks for them, js/webgpu/boot.js: their shadow pass warmed with the rest)
+      // (each pipeline asked for asynchronously while the veil is up, so the GPU compiles them side by side rather than one after another:
+      // 8 s of the warming was the GPU process compiling serially, the page idle, measured on the RTX 4090. An object whose pipeline isn't
+      // made yet is simply not drawn (three r187 Renderer: isReady), which behind the veil nobody sees; put back before the fight's first
+      // frame, so play keeps boot.js's way)
+      const be = R.renderer.backend, make = be && be.isWebGPUBackend ? be.createRenderPipeline : null, pend = [];
+      if (make) be.createRenderPipeline = function (ro, promises) { return make.call(this, ro, promises || pend); };
+      try {
+        await WGPU.warmChunks(R, () => true, breath, 10, 0, (k) => warmP(k * 0.6));
+        WGPU.warm(R); // (and the whole frame once, its post passes and anything a batch missed)
+        for (let n = 0, k = 0; n < pend.length; n = k) { k = pend.length; await Promise.all(pend.slice(n, k)); warmP(0.6 + 0.2 * Math.min(1, k / Math.max(1, pend.length))); }
+      } finally { if (make) be.createRenderPipeline = make; }
+      WGPU.warm(R); await Gfx.drain(); // (once more, every pipeline made: drawn whole, as play will)
+    }
+    warmP(0.85);
+    // the fight's own frames drawn behind the veil, the fight still held, until they come smooth (what a real frame does once that no
+    // warming draw did: the shadow maps' pipelines, a figure's first pose, the HUD's first text; 300 ms of the first frame without this)
+    G.noDraw = noDraw;
+    const settle = (min, k0, k1) => { let calm = 0, n = 0, last = performance.now(); const t0 = last;
+      return new Promise((res) => { const step = (t) => { const d = t - last; last = t; n++; calm = d < 20 ? calm + 1 : 0; warmP(k0 + (k1 - k0) * Math.min(1, n / min)); if ((calm >= 10 && n >= min) || t - t0 > 3000) res(); else requestAnimationFrame(step); }; requestAnimationFrame(step); }); };
+    await settle(6, 0.85, 0.9);
+    // then the fight itself let run, still behind the veil, until its frames come smooth: its first steps' one-time work (the Taken's and the
+    // partner's first thinking, the bodies' first shadows, the camera's first move) was a 167 ms frame just after the reveal. The Taken are
+    // still walking in from the edge then; nobody is reached in it
+    held = false; G.tick = tick; G.lastT = 0; await settle(45, 0.9, 1);
+    warmP(1);
+    // the sound woken here, behind the veil (the click on the notice or the page is the browser's gesture; the slice's own wake also runs at
+    // the first press, clubslice.js): its synth built now rather than under the first press in the fight
+    try { Sound.init(); const c = Sound.ctx; if (c && c.state === 'suspended') c.resume().catch(() => {}); if (typeof Samples !== 'undefined') Samples.decode(); if (typeof ClubMusic !== 'undefined') ClubMusic.load(); } catch (e) { /* the sound waits for a press */ }
+    await breath();
+  } catch (e) { console.error('club slice boot', e); if (!ClubSlice.started) try { ClubSlice.boot(); } catch (e2) { console.error('club slice boot', e2); } }
+  finally { held = false; G.tick = tick; G.noDraw = noDraw; G.lastT = 0; ClubSlice.revealMs = performance.now(); Menu.setReady(); }
+}
