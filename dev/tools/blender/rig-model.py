@@ -450,6 +450,12 @@ EB = [Vector((e['c'][0], -e['c'][2], e['c'][1])) for e in EYES]; dk = 0
 for v in me.vertices:
     tb = top_bone(v)
     if tb in ('Head', 'Neck') or tb.startswith('Tail'): GLOW[v.index] = 0
+# (fit.noGlow: [{ name, ymin, ymax (metres up from the sole), xmax (m out from the middle), bones }]: regions that never glow, whatever their
+# strokes: Clyde's throat and collar, 2026-11-28, a thin white stroke there glowed as a white spot under his chin; dev/tools/rig-glow.mjs cuts
+# the same regions from a built .rig without a rebuild)
+for zn in FIT.get('noGlow', []):
+    for v in me.vertices:
+        if zn.get('ymin', -9) <= v.co.z <= zn.get('ymax', 9) and abs(v.co.x) <= zn.get('xmax', 9) and (not zn.get('bones') or top_bone(v) in zn['bones']): GLOW[v.index] = 0
 def paint_dark(p, thr, k_=0.15):  # (the texels inside a face's own triangle brighter than thr, darkened: a box round it darkened blocks)
     us = [uvl[li].uv for li in p.loop_indices]
     if len(us) != 3: return 0
