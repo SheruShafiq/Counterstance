@@ -13,7 +13,7 @@ try {
   await page.waitForFunction(() => Sound.ctx && Samples.book, null, { timeout: 30000 });
   await page.evaluate(() => Samples.decode());
   await page.waitForFunction(() => ['club_parry_1', 'club_parry_2', 'club_parry_3', 'club_cutter_slash', 'club_cutter_dive', 'club_bulk_cleave', 'club_bulk_ram', 'club_breach_blast', 'club_hook_fire', 'club_hook_reel', 'club_taken_surge', 'club_taken_down'].every((n) => Samples.ready(n)), null, { timeout: 60000 });
-  out.gpu = await page.evaluate(() => (navigator.gpu ? 'webgpu' : 'none'));
+  out.gpu = await page.evaluate(async () => { if (!navigator.gpu) return 'none'; const a = await navigator.gpu.requestAdapter(), i = a && (a.info || (a.requestAdapterInfo && await a.requestAdapterInfo())); return 'webgpu ' + (i ? [i.vendor, i.architecture, i.device, i.description].filter(Boolean).join(' ') : '?'); });
   // the music: in play, the slice's groove from its intro
   const was = await page.evaluate(() => Game.state);
   await page.evaluate(() => { if (Game.state !== 'play') Game.state = 'play'; });

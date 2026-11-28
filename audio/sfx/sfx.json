@@ -230,93 +230,93 @@
  "club_parry_1": [
   {
    "f": "club_parry_1_0.mp3",
-   "rms": 0.0901,
+   "rms": 0.1204,
    "on": 0.004,
-   "dur": 0.9
+   "dur": 0.55
   },
   {
    "f": "club_parry_1_1.mp3",
-   "rms": 0.0844,
+   "rms": 0.1185,
    "on": 0.004,
-   "dur": 0.9
+   "dur": 0.55
   },
   {
    "f": "club_parry_1_2.mp3",
-   "rms": 0.0874,
+   "rms": 0.1302,
    "on": 0.004,
-   "dur": 0.9
+   "dur": 0.55
   }
  ],
  "club_parry_2": [
   {
    "f": "club_parry_2_0.mp3",
-   "rms": 0.0927,
+   "rms": 0.1159,
    "on": 0.004,
-   "dur": 1.35
+   "dur": 1.0
   },
   {
    "f": "club_parry_2_1.mp3",
-   "rms": 0.1016,
+   "rms": 0.1145,
    "on": 0.004,
-   "dur": 1.35
+   "dur": 1.0
   },
   {
    "f": "club_parry_2_2.mp3",
-   "rms": 0.0858,
+   "rms": 0.12,
    "on": 0.004,
-   "dur": 1.35
+   "dur": 1.0
   }
  ],
  "club_parry_3": [
   {
    "f": "club_parry_3_0.mp3",
-   "rms": 0.09,
+   "rms": 0.106,
    "on": 0.004,
-   "dur": 1.8
+   "dur": 1.7
   },
   {
    "f": "club_parry_3_1.mp3",
-   "rms": 0.0889,
+   "rms": 0.1048,
    "on": 0.004,
-   "dur": 1.8
+   "dur": 1.7
   },
   {
    "f": "club_parry_3_2.mp3",
-   "rms": 0.0891,
+   "rms": 0.0963,
    "on": 0.004,
-   "dur": 1.8
+   "dur": 1.7
   }
  ],
  "club_cutter_slash": [
   {
    "f": "club_cutter_slash_0.mp3",
-   "rms": 0.1264,
+   "rms": 0.1327,
    "on": 0.164,
-   "dur": 1.15
+   "dur": 1.0
   },
   {
    "f": "club_cutter_slash_1.mp3",
-   "rms": 0.105,
+   "rms": 0.1371,
    "on": 0.164,
-   "dur": 1.15
+   "dur": 1.0
   },
   {
    "f": "club_cutter_slash_2.mp3",
-   "rms": 0.1275,
+   "rms": 0.1427,
    "on": 0.164,
-   "dur": 1.15
+   "dur": 1.0
   }
  ],
  "club_cutter_dive": [
   {
    "f": "club_cutter_dive_0.mp3",
-   "rms": 0.1709,
+   "rms": 0.2239,
    "on": 0.504,
    "dur": 2.2
   },
   {
    "f": "club_cutter_dive_1.mp3",
-   "rms": 0.1584,
+   "rms": 0.205,
    "on": 0.504,
    "dur": 2.2
   }
@@ -324,19 +324,19 @@
  "club_bulk_cleave": [
   {
    "f": "club_bulk_cleave_0.mp3",
-   "rms": 0.1802,
+   "rms": 0.2079,
    "on": 0.144,
    "dur": 1.7
   },
   {
    "f": "club_bulk_cleave_1.mp3",
-   "rms": 0.1702,
+   "rms": 0.2006,
    "on": 0.144,
    "dur": 1.7
   },
   {
    "f": "club_bulk_cleave_2.mp3",
-   "rms": 0.1574,
+   "rms": 0.2003,
    "on": 0.144,
    "dur": 1.7
   }
@@ -344,55 +344,55 @@
  "club_bulk_ram": [
   {
    "f": "club_bulk_ram_0.mp3",
-   "rms": 0.1768,
+   "rms": 0.1762,
    "on": 1.054,
-   "dur": 2.0
+   "dur": 2.1
   },
   {
    "f": "club_bulk_ram_1.mp3",
-   "rms": 0.1951,
+   "rms": 0.1865,
    "on": 1.054,
-   "dur": 2.0
+   "dur": 2.1
   }
  ],
  "club_breach_blast": [
   {
    "f": "club_breach_blast_0.mp3",
-   "rms": 0.1815,
+   "rms": 0.2064,
    "on": 0.004,
-   "dur": 3.2
+   "dur": 3.0
   },
   {
    "f": "club_breach_blast_1.mp3",
-   "rms": 0.167,
+   "rms": 0.1802,
    "on": 0.004,
-   "dur": 3.2
+   "dur": 3.0
   }
  ],
  "club_hook_fire": [
   {
    "f": "club_hook_fire_0.mp3",
-   "rms": 0.113,
+   "rms": 0.1173,
    "on": 0.004,
-   "dur": 0.9
+   "dur": 1.0
   },
   {
    "f": "club_hook_fire_1.mp3",
-   "rms": 0.1158,
+   "rms": 0.1235,
    "on": 0.004,
-   "dur": 0.9
+   "dur": 1.0
   }
  ],
  "club_hook_reel": [
   {
    "f": "club_hook_reel_0.mp3",
-   "rms": 0.1126,
+   "rms": 0.118,
    "on": 0.004,
    "dur": 1.3
   },
   {
    "f": "club_hook_reel_1.mp3",
-   "rms": 0.1153,
+   "rms": 0.1221,
    "on": 0.004,
    "dur": 1.3
   }
@@ -400,13 +400,13 @@
  "club_taken_surge": [
   {
    "f": "club_taken_surge_0.mp3",
-   "rms": 0.0989,
+   "rms": 0.1839,
    "on": 1.104,
    "dur": 1.5
   },
   {
    "f": "club_taken_surge_1.mp3",
-   "rms": 0.099,
+   "rms": 0.1859,
    "on": 1.104,
    "dur": 1.5
   }
@@ -414,19 +414,19 @@
  "club_taken_down": [
   {
    "f": "club_taken_down_0.mp3",
-   "rms": 0.103,
+   "rms": 0.1442,
    "on": 0.004,
    "dur": 1.5
   },
   {
    "f": "club_taken_down_1.mp3",
-   "rms": 0.1371,
+   "rms": 0.1375,
    "on": 0.004,
    "dur": 1.5
   },
   {
    "f": "club_taken_down_2.mp3",
-   "rms": 0.1074,
+   "rms": 0.1205,
    "on": 0.004,
    "dur": 1.5
   }
