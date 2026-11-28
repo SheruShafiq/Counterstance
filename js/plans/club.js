@@ -144,11 +144,18 @@ Object.assign(Plan, {
     for (const u of [-p.w / 2 + 0.1, p.w / 2 - 0.1]) { const [x0, z0] = at(u, -p.d / 2 + 0.1); TA.beam([x0, h, z0], [x0, h + 3.4, z0], 0.05, 'metal'); }
     { const [x0, z0] = at(-p.w / 2 + 0.1, -p.d / 2 + 0.1), [x1, z1] = at(p.w / 2 - 0.1, -p.d / 2 + 0.1); TA.beam([x0, h + 3.4, z0], [x1, h + 3.4, z1], 0.06, 'metal'); TA.beam([x0, h + 1.05, z0], [x1, h + 1.05, z1], 0.04, 'metal'); }
     { const [x, z] = at(0, p.d / 2 - 0.7), desk = TA.box(x, h + 0.5, z, 2.6, 1, 0.8, 'dark', false, { hp: 8, ry: p.yaw, supports: [deck] }); const [fx, fz] = at(0, p.d / 2 - 0.29); TA.box(fx, h + 0.55, fz, 0.75, 0.05, 0.02, 'amber', false, { hp: 1, ry: p.yaw, supports: [desk] }); TA.glowAt(fx, h + 1.2, fz, 6, '#ffb060', desk); }
-    // (its warm rim, the slice's second pass: lit tubes along the back frame's top beam and up its two posts, and along the deck's front
-    // edge, so the scaffold, the DJ and the stacks either side are drawn against the dark by a thin warm line)
-    { const [x, z] = at(0, -p.d / 2 + 0.16); TA.box(x, h + 3.47, z, p.w - 0.3, 0.03, 0.03, 'amber', false, { hp: 99, ry: p.yaw }); }
-    for (const u of [-p.w / 2 + 0.16, p.w / 2 - 0.16]) { const [x, z] = at(u, -p.d / 2 + 0.16); TA.box(x, h + 1.7, z, 0.03, 3.4, 0.03, 'amber', false, { hp: 99, ry: p.yaw }); }
-    { const [x, z] = at(0, p.d / 2 + 0.02); TA.box(x, h - 0.17, z, p.w - 0.1, 0.025, 0.025, 'amber', false, { hp: 99, ry: p.yaw, face: [0, -1, 0] }); }
+    // (the back frame a dark scaffold truss, not a lit outline: the final pass, 2026-11-28, after review: the second pass's amber tubes up
+    // both posts and along the top beam read as a glowing wireframe box against the Solar Gate behind it. Now a second chord under the top
+    // beam with a zig-zag of braces between them, and a second tube beside each post laddered to it, all unlit metal; the warmth comes low
+    // and small instead, a strip along the desk's top lip, the console's, the deck's front edge and the stacks' back edges, so the Gate
+    // and the Heart's spire stay the horizon's only lit shapes)
+    { const [x0, z0] = at(-p.w / 2 + 0.1, -p.d / 2 + 0.1), [x1, z1] = at(p.w / 2 - 0.1, -p.d / 2 + 0.1), yT = h + 3.4, yB = h + 2.95, n = 8;
+      TA.beam([x0, yB, z0], [x1, yB, z1], 0.04, 'metal');
+      for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, lx = (q) => x0 + (x1 - x0) * q, lz = (q) => z0 + (z1 - z0) * q; TA.beam([lx(a), i % 2 ? yT : yB, lz(a)], [lx(b), i % 2 ? yB : yT, lz(b)], 0.022, 'metal'); } }
+    for (const u of [-p.w / 2 + 0.1, p.w / 2 - 0.1]) { const [xa, za] = at(u, -p.d / 2 + 0.1), [xb, zb] = at(u, -p.d / 2 + 0.5); TA.beam([xb, h, zb], [xb, h + 3.4, zb], 0.035, 'metal');
+      for (let k = 0; k < 6; k++) { const y0 = h + 0.3 + k * 0.52; TA.beam([xa, y0, za], [xb, y0 + 0.52, zb], 0.018, 'metal'); } }
+    { const [x, z] = at(0, p.d / 2 - 0.3); TA.box(x, h + 1.0, z, 2.4, 0.018, 0.018, 'dim', false, { hp: 99, ry: p.yaw }); } // (the desk's top lip, a breath of warm)
+    { const [x, z] = at(0, p.d / 2 + 0.02); TA.box(x, h - 0.17, z, p.w - 0.1, 0.02, 0.02, 'dim', false, { hp: 99, ry: p.yaw, face: [0, -1, 0] }); } // (the deck's front edge, low)
     for (const u of [-p.w / 2 - 0.9, p.w / 2 + 0.9]) for (const e of [-0.62, 0.62]) { const [x, z] = at(u + e, 0.3 - 0.42); TA.box(x, 1.7, z, 0.025, 3.3, 0.025, 'dim', false, { hp: 99, ry: p.yaw }); } // (the stacks' back edges, a breath of amber)
     const L = []; for (const u of [-p.w / 2 - 0.9, p.w / 2 + 0.9]) { const [x, z] = at(u, 0.3); L.push([x, z, 's']); }
     this.speakers({ list: L, w: 1.2, h: 3.4 }, TA);
