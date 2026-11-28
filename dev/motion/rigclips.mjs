@@ -37,7 +37,8 @@ function skeleton(hero) {
   const keyed = B.map((b) => b.name).filter((n) => !/^(Index|Middle|Ring|Pinky|Thumb|Tail|Skirt)/.test(n));
   const len = (a, b) => H0[ix[a]].distanceTo(H0[ix[b]]);
   const arm = { R: len('UpperArmR', 'ForeArmR') + len('ForeArmR', 'HandR'), L: len('UpperArmL', 'ForeArmL') + len('ForeArmL', 'HandL') };
-  return { S, B, ix, H0, Q0, par, order, keyed, k: S.build.hipH / 0.95, ankleH: S.build.ankleH, arm };
+  const tip = JSON.parse(fs.readFileSync(path.join(ROOT, 'models', hero === 'vee' ? 'w_long_cutter.rig.json' : 'w_bulkhead.rig.json'), 'utf8')).tip; // (the weapon's tip from the grip: the floor guard, solve)
+  return { S, B, ix, H0, Q0, par, order, keyed, k: S.build.hipH / 0.95, ankleH: S.build.ankleH, arm, tip };
 }
 function fk(K, E) {
   const G = K.B.map(() => new Q()), X = K.B.map(() => new V());
@@ -77,7 +78,12 @@ function solve(K, p) {
     if (a.to) { const sh = F.X[U], palm0 = new V().subVectors(H0[ix['Middle1' + sd]], H0[Ha]).multiplyScalar(0.55);
       if (a.b) { // (the weapon held: the knuckles' line along the blade, the fingers toward its edge, as js/rigwear.js RigWeapon.place takes it)
         const y0 = new V().subVectors(H0[ix['Index1' + sd]], H0[ix['Pinky1' + sd]]).normalize(), z0 = new V().subVectors(H0[ix['Middle1' + sd]], H0[Ha]); z0.addScaledVector(y0, -z0.dot(y0)).normalize();
-        const b = new V(...a.b).normalize(), e = new V(...a.e); gHand = turnOf(b, e, y0, z0); }
+        const b = new V(...a.b).normalize(), e = new V(...a.e);
+        // the floor guard (wave 3): a 3 m blade (or the 2 m slab) whose tip a pose put under the floor is pitched up to graze it: a drag
+        // scrapes the floor, a low guard rests its tip on it, nothing passes through it
+        const hp = sh.clone().addScaledVector(new V(...a.to).normalize(), (a.r == null ? 0.85 : a.r) * (K.arm[sd] + palm0.length())), floor = 0.03;
+        if (hp.y + b.y * K.tip < floor) { const by = clamp((floor - hp.y) / K.tip, -1, 1), hl = Math.hypot(b.x, b.z) || 1, hs = Math.sqrt(Math.max(0, 1 - by * by)) / hl; b.set(b.x * hs, by, b.z * hs); K.guarded = (K.guarded || 0) + 1; }
+        gHand = turnOf(b, e, y0, z0); }
       const reach = (a.r == null ? 0.85 : a.r) * (K.arm[sd] + palm0.length()), T = sh.clone().addScaledVector(new V(...a.to).normalize(), reach);
       if (gHand) T.sub(palm0.clone().applyQuaternion(gHand)); else T.addScaledVector(new V(...a.to).normalize(), -palm0.length());
       const pole = new V(...(a.pole || [0.5 * s, -1, -0.5])).normalize();
@@ -488,6 +494,7 @@ function bake(hero, set) {
     out.clips[name] = { n, loop: !!c.loop, rootMotion: !!c.rootMotion, fade: c.fade, twoAt: c.twoAt, q: b64(q), hip: b64(hip), root: b64(root), ...ch };
   }
   const file = path.join(ROOT, 'models', 'clips', 'club.' + hero + '.json'); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(out));
+  console.log('floor guard: blade tips lifted out of the floor in', K.guarded || 0, 'frames');
   console.log('wrote', path.relative(ROOT, file), Object.keys(out.clips).join(' '), (fs.statSync(file).size / 1024).toFixed(0) + ' KB');
 }
 const heroes = process.argv.slice(2).length ? process.argv.slice(2) : ['vee', 'clyde'];
