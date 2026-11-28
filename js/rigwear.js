@@ -383,7 +383,7 @@ class RigWeapon {
   place(w, s) {
     const X = w.X, ix = w.ix, y = _ra.subVectors(X[ix.Index1R], X[ix.Pinky1R]).normalize(), z = _rb.subVectors(X[ix.Middle1R], X[ix.HandR]); z.addScaledVector(y, -z.dot(y)).normalize();
     const x = _rc.crossVectors(y, z), o = _rd.copy(X[ix.HandR]).lerp(X[ix.Middle1R], 0.55);
-    this.M.makeBasis(x, y, z).scale(new THREE.Vector3(s, s, s)).setPosition(o); if (this.inGroup) this.mesh.matrix.copy(this.M); else this.mesh.matrixWorld.copy(this.M); this.mesh.layers.mask = w.mesh.layers.mask;
+    this.M.makeBasis(x, y, z).scale(new THREE.Vector3(s, s, s)).setPosition(o); if (this.inGroup) this.mesh.matrix.copy(this.M); else this.mesh.matrixWorld.copy(this.M); this.mesh.layers.mask = w.mesh.layers.mask; this.placed = true;
     this.glowU.value = 1.8 * RigClip.weight * (w.player && w.player.frame && w.player.frame.glow != null ? w.player.frame.glow : 1);
   }
   // a point of it in the world: its tip, its pommel, or a named grip of the file's (two: the second hand's; rail: the side rail's)
@@ -391,6 +391,11 @@ class RigWeapon {
     // (a rail on each face, rail and railB: the off hand takes the one on its own side, nearer its shoulder)
     const q = k === 'rail' && S.grip && S.grip.railB, w = this.w; if (q && w.X) { const sh = w.X[w.ix.UpperArmL], b = _rd.set(q[0], q[1], q[2]).applyMatrix4(this.M); if (sh && b.distanceToSquared(sh) < out.distanceToSquared(sh)) out.copy(b); }
     return out; }
+  // its barrel mouths in the world (wave 5, the Bulkhead's three bores, top to bottom: the file's muzzles) and the way they fire (its +y);
+  // null for a weapon without them or not yet placed
+  muzzles(out, dir) { const m = this.skel.muzzles; if (!m || !this.placed) return null;
+    for (let i = 0; i < m.length; i++) (out[i] || (out[i] = new THREE.Vector3())).set(m[i][0], m[i][1], m[i][2]).applyMatrix4(this.M);
+    if (dir) dir.setFromMatrixColumn(this.M, 1).normalize(); return out; }
   dispose() { this.geo.dispose(); this.mat.dispose(); if (this.mesh.parent) this.mesh.parent.remove(this.mesh); }
 }
 
@@ -497,7 +502,7 @@ const RigClip = {
 // ── who wears a rigged model: ?crig=1, Clyde (his battle outfit, as before); ?slice=club or ?rclip=1, both heroes, each with their weapon in
 // hand and the Club Fight's clips playing them ──
 const CRig = {
-  on: false, slice: false, v: 20,
+  on: false, slice: false, v: 21, // (21: wave 5's longer Bulkhead, its muzzles, Clyde's clips re-baked)
   heroes: { clyde: { base: 'models/clyde_b', weapon: 'models/w_bulkhead', clips: 'models/clips/club.clyde.json' }, vee: { base: 'models/vee_b', weapon: 'models/w_long_cutter', clips: 'models/clips/club.vee.json' } },
   // the Taken (wave 4, ?slice=club): every slice enemy (a CastFigure of kind 'taken', js/cast.js) wears the Taken colonist built clean in
   // Blender (dev/tools/blender/taken-model.py: 9.7k triangles on the heroes' skeleton and a ring of 8 skirt chains), the ripped club pipe in

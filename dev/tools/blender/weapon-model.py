@@ -24,6 +24,7 @@ def palette_band(h):
 def cell_uv(i, n, W, h):  # (the middle of a palette cell, in the widened picture's UVs)
     return ((W + PAL_W * 0.5) / (W + PAL_W), (i + 0.5) / n)
 
+muzzles = None
 parts = []  # (mesh object, palette cell or None for its own picture, glow)
 
 if KIND == 'cutter':
@@ -90,19 +91,22 @@ elif KIND == 'bulkhead':
         bpy.ops.mesh.primitive_cylinder_add(vertices=v, radius=r, depth=d, location=c, rotation=rot); o = bpy.context.active_object; o.name = name; parts.append((o, cell, glow)); return o
     def torus(name, c, R, r, rot, cell, glow=0.0):
         bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, location=c, rotation=rot, major_segments=40, minor_segments=8); o = bpy.context.active_object; o.name = name; parts.append((o, cell, glow)); return o
-    S0, S1, W, T = 0.42, 2.02, 0.95, 0.2  # (the slab from y 0.42 to 2.02: the guard's plate at its back end; width along z, thickness x)
+    # (lengthened 2026-11-28, wave 5, the user's playtest: "seems a bit shorter than I thought": the slab 1.6 m → 2.23 m, so it towers over
+    # Clyde's shoulder as the concept's blast-door greatsword does; slab= sets its far end)
+    S0, S1, W, T = 0.42, float(A.get('slab', 2.65)), 0.95, 0.2  # (the slab from y 0.42 to S1: the guard's plate at its back end; width along z, thickness x)
+    SL = S1 - S0; at = lambda f: S0 + f * SL  # (a place along the slab, as a share of it)
     zc = 0.0; RX = (0, math.pi / 2, 0); RY = (math.pi / 2, 0, 0)
     RAIL = (0.235, 0.8, 0.2)  # (the rail's bar: off the face, along the slab, toward its top edge)
     box('slab', (0, (S0 + S1) / 2, zc), (T, S1 - S0, W), 1, bev=0.025)
     # its plates and bolted bands (a layer of steel over the slab's faces, the bands across it)
     for sx in (1, -1):
         box('plate', (sx * (T / 2 + 0.008), (S0 + S1) / 2 + 0.05, zc), (0.016, S1 - S0 - 0.3, W - 0.14), 2, bev=0.006)
-        for yb in (S0 + 0.22, 1.25, S1 - 0.16): box('band', (sx * (T / 2 + 0.02), yb, zc), (0.02, 0.07, W - 0.02), 1, bev=0.006)
-        for yb in (S0 + 0.22, 1.25, S1 - 0.16):
+        for yb in (S0 + 0.22, at(0.52), S1 - 0.16): box('band', (sx * (T / 2 + 0.02), yb, zc), (0.02, 0.07, W - 0.02), 1, bev=0.006)
+        for yb in (S0 + 0.22, at(0.52), S1 - 0.16):
             for zb in (-0.38, 0, 0.38): cyl('bolt', (sx * (T / 2 + 0.032), yb, zb), 0.014, 0.012, RX, 2, v=8)
         # three diagonal vents, white (the concept's ///)
         for i in range(3):
-            box('vent', (sx * (T / 2 + 0.018), 1.45 + i * 0.075, zc + 0.15), (0.012, 0.03, 0.22), 0, glow=1.0, rot=(math.radians(28), 0, 0))
+            box('vent', (sx * (T / 2 + 0.018), at(0.66) + i * 0.09, zc + 0.15), (0.012, 0.034, 0.24), 0, glow=1.0, rot=(math.radians(28), 0, 0))
         # the side-rail brace handle: a pipe off the slab's face, two posts and a bar, just past the guard and in the slab's upper half
         # (2026-11-28: where the off hand reaches it with the hilt in the other at the hip; 1.15 m up the slab no arm could, and the slab
         # was held off to one side like a suitcase)
@@ -111,7 +115,8 @@ elif KIND == 'bulkhead':
     # the white shock rails along the top and bottom edges (+z the bores' and the cleave's way, -z the back)
     for sz in (1, -1): box('shock', (0, (S0 + S1) / 2 + 0.06, zc + sz * (W / 2 + 0.012)), (0.05, S1 - S0 - 0.35, 0.024), 0, glow=1.0)
     # the front face: three breach bores stacked across the width, each a dark barrel mouth with a steel lip
-    for i, zb in enumerate((-0.29, 0, 0.29)):
+    BORES = (0.29, 0, -0.29)  # (top: the shock rail's side, +z; then the middle; then the bottom)
+    for i, zb in enumerate(BORES):
         cyl('bore', (0, S1 + 0.02, zb), 0.125, 0.06, RY, 2); cyl('boreIn', (0, S1 + 0.055, zb), 0.098, 0.02, RY, 3)
         torus('boreLip', (0, S1 + 0.052, zb), 0.112, 0.016, RY, 1)
     # the guard plate: an octagonal block at the slab's back, the core's ring and its line in white
@@ -124,6 +129,8 @@ elif KIND == 'bulkhead':
     for yr in (-0.3, -0.12, 0.06, 0.2): cyl('ring', (0, yr, zc), 0.043, 0.03, RY, 2, v=16)
     cyl('pommel', (0, -0.4, zc), 0.06, 0.1, RY, 1, v=8)
     for i in range(2): box('strap', (0.04 * (1 - 2 * i), 0.12, zc - 0.16 - 0.05 * i), (0.008, 0.035, 0.32), 4)
+    # the three barrel mouths (wave 5: the blast's fire leaves from them; js/rigwear.js RigWeapon.muzzles), each fired along +y
+    muzzles = [[0, round(S1 + 0.07, 3), zb] for zb in BORES]
     grip = {'two': [0, -0.2, 0], 'rail': [RAIL[0], RAIL[1] - 0.12, RAIL[2]], 'railB': [-RAIL[0], RAIL[1] - 0.12, RAIL[2]]}  # (the second hand on the hilt behind the first; or on a side rail's bar near its back post (either face's: js/rigwear.js takes the nearer) for the ram, the blast and the heavy parry)
 
 # ── one mesh: each part its UVs (its own picture, or a palette cell), its glow ──
@@ -171,6 +178,7 @@ with open(out + '.rig', 'wb') as f:
 ys = [p.y for p in P2]
 skel = {'kind': 'weapon', 'name': KIND, 'bones': [{'name': 'Weapon', 'parent': -1, 'head': [0, 0, 0], 'tail': [0, 1, 0], 'rest': [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]}],
         'length': round(max(ys) - min(ys), 3), 'tip': round(max(ys), 3), 'pommel': round(min(ys), 3), 'grip': grip, 'eyes': [], 'chains': []}
+if muzzles: skel['muzzles'] = muzzles; skel['muzzleDir'] = [0, 1, 0]; skel['slab'] = [S0, S1, W]
 json.dump(skel, open(out + '.rig.json', 'w'), indent=1)
 # the picture (flipped for the game's flipY = false: row 0 the top)
 o_img = bpy.data.images.new('w', WW, TH, alpha=False); o_img.pixels.foreach_set(pic.astype(np.float32).ravel()); o_img.filepath_raw = out + '.jpg'; o_img.file_format = 'JPEG'

@@ -246,11 +246,13 @@ const CLYDE = {
       fR: run > 0 ? sR.map((v, i) => (i === 1 ? lerp(fR0, v, run) : i === 4 ? v * run : v)) : [-0.24, fR0, -25, g * 20, 0], fL: run > 0 ? sL.map((v, i) => (i === 1 ? lerp(fL0, v, run) : i === 4 ? v * run : v)) : [0.22, fL0, 15, 0, 0],
       wR: { ...AIM, to: [-0.22, -0.75, lerp(0.25, 0.32, d)], b: [0.06, lerp(-0.6, 0, g) - 0.02 * d, 1] }, two: 1, cl: [4, lerp(4, 12, g)], glow: lerp(1, 1.6, g) + d * 1.2 * (1 - 0.4 * run) }; } },
   // the Breach Blast: braced side-on, the bores level; the shot kicks the slab up and drives him back off his front foot, then he settles
+  // (wave 5: the bores level by 0.08 s and the shot leaves them then (js/clubslice.js Kit.FIRE_T), the kick 0.04 s after it; it was 0.18 s,
+  // and the shot went off on the press, out of a slab still being hauled up)
   blast: { D: 0.85, fade: 0.06, twoAt: 'rail', lag: [0.01, 0, -0.006], k: [
     { t: 0, p: CS },
-    { t: 0.18, ease: sm, p: { hip: [0, -0.3, -0.04], pel: [16, -46, 0], sp: [18, -20, 0], hd: [-14, 56, 0], fR: [-0.26, -0.44, -35, 0, 0], fL: [0.24, 0.32, 10, 0, 0], wR: AIM, two: 1, cl: [4, 10], glow: 1.6 } },
-    { t: 0.25, ease: snap, p: { hip: [0, -0.24, -0.22], pel: [2, -50, 0], sp: [-10, -24, 0], hd: [6, 56, 0], fR: [-0.26, -0.46, -35, 0, 0], fL: [0.24, 0.3, 10, -18, 0.05], wR: { ...AIM, to: [-0.28, -0.55, 0.05], r: 0.72, b: [0.06, 0.48, 1] }, two: 1, cl: [10, 16], glow: 3.6 } },
-    { t: 0.42, ease: fast, p: { hip: [0, -0.34, -0.12], pel: [14, -46, 0], sp: [12, -20, 0], hd: [-12, 56, 0], fR: [-0.26, -0.46, -35, 0, 0], fL: [0.24, 0.3, 10, 0, 0], wR: { ...AIM, to: [-0.24, -0.7, 0.18], r: 0.78, b: [0.06, 0.08, 1] }, two: 1, cl: [4, 10], glow: 1.8 } },
+    { t: 0.08, ease: sm, p: { hip: [0, -0.3, -0.04], pel: [16, -46, 0], sp: [18, -20, 0], hd: [-14, 56, 0], fR: [-0.26, -0.44, -35, 0, 0], fL: [0.24, 0.32, 10, 0, 0], wR: AIM, two: 1, cl: [4, 10], glow: 1.6 } },
+    { t: 0.12, ease: snap, p: { hip: [0, -0.24, -0.22], pel: [2, -50, 0], sp: [-10, -24, 0], hd: [6, 56, 0], fR: [-0.26, -0.46, -35, 0, 0], fL: [0.24, 0.3, 10, -18, 0.05], wR: { ...AIM, to: [-0.28, -0.55, 0.05], r: 0.72, b: [0.06, 0.48, 1] }, two: 1, cl: [10, 16], glow: 3.6 } },
+    { t: 0.32, ease: fast, p: { hip: [0, -0.34, -0.12], pel: [14, -46, 0], sp: [12, -20, 0], hd: [-12, 56, 0], fR: [-0.26, -0.46, -35, 0, 0], fL: [0.24, 0.3, 10, 0, 0], wR: { ...AIM, to: [-0.24, -0.7, 0.18], r: 0.78, b: [0.06, 0.08, 1] }, two: 1, cl: [4, 10], glow: 1.8 } },
     { t: 0.85, ease: sm, p: { hip: [0, -0.3, -0.06], pel: [16, -46, 0], sp: [18, -20, 0], hd: [-14, 56, 0], fR: [-0.26, -0.44, -35, 0, 0], fL: [0.24, 0.32, 10, 0, 0], wR: AIM, two: 1, cl: [4, 10], glow: 1.2 } }] },
   // the meteor: sunk, sprung, the slab raised overhead behind him; then down with it, slammed upright into the floor ahead, on one knee
   air: { D: 0.98, fade: 0.06, lag: [0.02, 0.008, -0.012], k: [
