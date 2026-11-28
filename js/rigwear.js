@@ -383,7 +383,7 @@ class RigWeapon {
   place(w, s) {
     const X = w.X, ix = w.ix, y = _ra.subVectors(X[ix.Index1R], X[ix.Pinky1R]).normalize(), z = _rb.subVectors(X[ix.Middle1R], X[ix.HandR]); z.addScaledVector(y, -z.dot(y)).normalize();
     const x = _rc.crossVectors(y, z), o = _rd.copy(X[ix.HandR]).lerp(X[ix.Middle1R], 0.55);
-    this.M.makeBasis(x, y, z).scale(new THREE.Vector3(s, s, s)).setPosition(o); this.mesh.matrixWorld.copy(this.M); this.mesh.layers.mask = w.mesh.layers.mask;
+    this.M.makeBasis(x, y, z).scale(new THREE.Vector3(s, s, s)).setPosition(o); if (this.inGroup) this.mesh.matrix.copy(this.M); else this.mesh.matrixWorld.copy(this.M); this.mesh.layers.mask = w.mesh.layers.mask;
     this.glowU.value = 1.8 * RigClip.weight * (w.player && w.player.frame && w.player.frame.glow != null ? w.player.frame.glow : 1);
   }
   // a point of it in the world: its tip, its pommel, or a named grip of the file's (two: the second hand's; rail: the side rail's)
@@ -542,6 +542,9 @@ const CRig = {
           if (ent && ent.build && !ent.takenBuild) { ent.build = ent.takenBuild = { ...ent.build, hipH: B.hipH, torso: B.torso, neck: B.neck, headR: B.headR, ua: B.ua, fa: B.fa, th: B.th, sh: B.sh, sw: B.sw, hipW: B.hipW }; this.build = ent.build; }
           const w = this.wear = new RigWear(this, T.data, self.takenTex(ent && ent.takenShade != null ? ent.takenShade : (CastFigure.tk = (CastFigure.tk || 0) + 1)));
           w.hero = 'taken'; w.player = new RigClipPlayer(w, T.pack); w.weapon = new RigWeapon(w, T.wdata, self.texture(T.weapon), 'w_pipe'); w.show('model');
+          // (a body thrown, lying, getting up is turned about its hips by its figure's group (js/bodies.js bodyRender): the skin bound detached so
+          // the group's turn reaches it (attached, three took the group's turn back out and the downed stood upright), the pipe the group's child)
+          w.mesh.bindMode = 'detached'; w.mesh.bindMatrixInverse.identity(); w.weapon.inGroup = true; w.weapon.mesh.matrixWorldAutoUpdate = true;
           // (its rim the slice's cool white Fresnel, as the targets light them; the game's own signs kept: a hit's white, a broken guard's gold)
           const U = w.mat.uniforms, sr = this.setRim, sh = this.setHit, rim0 = ent && ent.cfg ? ent.cfg.rim : null;
           this.setRim = function (c, i) { sr.call(this, c, i); U.uRim.value.set(c === rim0 ? '#c4d8ff' : c); if (i !== undefined) U.uRimI.value = i; };
