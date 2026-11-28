@@ -191,36 +191,106 @@ if (ClubSlice.on) (function slice() {
       const mv = P.worldMove(Input.stick()); if (P.target && P.target.alive && Math.hypot(P.target.x - P.x, P.target.z - P.z) < 8) P.faceTo(P.target.x, P.target.z); else if (Math.hypot(mv[0], mv[1]) > 0.3 && P.onGround) P.yaw = Math.atan2(mv[0], mv[1]); else { const f = Cam.forward(new V3()); P.yaw = Math.atan2(f.x, f.z); }
       const air = !P.onGround, sliding = P.state === 'slide';
       if (sliding && P.endSlide) P.endSlide(true);
+      if (!air && !sliding) { P.vx *= 0.3; P.vz *= 0.3; }
+      P.state = 'sliceBlast'; P.stateT = 0; P.attack = null; P.anim.play(A.sliceBlast, 1);
+      act(P, air ? 'blastAir' : sliding ? 'blastSlide' : 'blast', air ? 0.55 : sliding ? 0.6 : 0.85, ['sliceBlast', 'free'], 0.36);
+      // (wave 5: the shot leaves the bores on the clip's frame they come level (models/clips/club.clyde.json blast 0.08 s, blastAir and
+      // blastSlide 0.04 s: the slab is already levelled there), not on the press, out of a slab still being hauled up)
+      P.blastPend = { air, sliding, at: air ? this.FIRE_T_AIR : sliding ? this.FIRE_T_SLIDE : this.FIRE_T };
+      return true;
+    },
+    FIRE_T: 0.09, FIRE_T_SLIDE: 0.04, FIRE_T_AIR: 0.06, // (the air's a breath later: its clip fades in from the jump's pose)
+    blastFire(P) {
+      const { air, sliding } = P.blastPend; P.blastPend = null;
       const n = this.blastHit(P, 1); S.note('blast', { n, air, sliding });
       const [fx, fz] = fwdOf(P.yaw);
       if (air) { P.vx = -fx * 12 + P.vx * 0.3; P.vz = -fz * 12 + P.vz * 0.3; P.vy = Math.max(P.vy, 8); } // (in the air: thrown back and up off the recoil)
       else if (sliding) { P.vx = -fx * 9; P.vz = -fz * 9; P.vy = 7.5; P.onGround = false; } // (out of a slide: a recoil hop back out of it)
       else { P.vx = -fx * 5; P.vz = -fz * 5; }
-      P.state = 'sliceBlast'; P.stateT = 0; P.attack = null; P.anim.play(A.sliceBlast, 1);
-      act(P, air ? 'blastAir' : sliding ? 'blastSlide' : 'blast', air ? 0.55 : sliding ? 0.6 : 0.85, ['sliceBlast', 'free'], 0.36);
-      return true;
+    },
+    // the Bulkhead's three barrel mouths (models/w_bulkhead.rig.json muzzles, top to bottom) in the world, and the way the shot goes: the
+    // hero's facing, pitched as the bores are (a little); a slab not pointing ahead (no clip yet, a pose off) fires from the forward place
+    // it would be (the slab's length ahead of the hand)
+    muzzle(ent) {
+      const [fx, fz] = fwdOf(ent.yaw), Wp = ent.fig && ent.fig.wear && ent.fig.wear.weapon, mz = this._mz || (this._mz = []), md = this._md || (this._md = new V3());
+      if (Wp && Wp.muzzles && Wp.muzzles(mz, md) && md.x * fx + md.z * fz > 0.55) {
+        const dy = clamp(md.y, -0.15, 0.04), L = Math.hypot(fx, dy, fz), pts = mz.map((v) => [v.x, v.y, v.z]);
+        // (a slab driven down at the floor (the Breach's slam) keeps its mouths above it: the three lifted together, never fired from under it)
+        const gy = World.groundAt(pts[1][0], pts[1][2], pts[1][1] + 1), lo = Math.min(...pts.map((p) => p[1])) - (gy + 0.18); if (lo < 0) for (const p of pts) p[1] -= lo;
+        return { pts, dir: [fx / L, dy / L, fz / L], real: true };
+      }
+      const J = ent.J, h = J && J.haR ? [J.haR.x, J.haR.y, J.haR.z] : [ent.x, ent.y + 1.1, ent.z], o = [h[0] + fx * 2.5, Math.max(ent.y + 0.7, h[1] + 0.1), h[2] + fz * 2.5];
+      return { pts: [[o[0], o[1] + 0.29, o[2]], o, [o[0], o[1] - 0.29, o[2]]], dir: [fx, 0, fz], real: false };
     },
     // the blast's cone from any body (the player's, or the partner's): k scales it (a Counter's breach is a big one)
     blastHit(ent, k = 1, nuke = false) {
-      const [fx, fz] = fwdOf(ent.yaw), R = (nuke ? 5.5 : 6.4) * Math.sqrt(k), half = nuke ? 62 : 48, J = ent.J, m = J ? [J.haR.x + fx * 0.9, J.haR.y + 0.05, J.haR.z + fz * 0.9] : [ent.x + fx * 0.9, ent.y + 1.15, ent.z + fz * 0.9];
-      let n = 0;
+      const [fx, fz] = fwdOf(ent.yaw), R = (nuke ? 5.5 : 6.4) * Math.sqrt(k), half = nuke ? 62 : 48, M = this.muzzle(ent), m = M.pts[1], [dx0, dy0, dz0] = M.dir;
+      let n = 0; const hitSet = new Set();
+      // point blank to mid range: the cone shreds and throws (as before: the slice's feel)
       for (const e of Enemies.list) {
         if (!e.alive || e.state === 'spawn') continue;
         const dx = e.x - ent.x, dz = e.z - ent.z, d = Math.hypot(dx, dz); if (d - e.r > R || Math.abs(e.y - ent.y) > 2.4) continue;
         if (d > 0.7 && (dx * fx + dz * fz) / d < Math.cos(d2r(half))) continue;
         const pb = d < 2.4, near = 1 - clamp01(d / R) * 0.55, dmg = (nuke ? 30 + 10 * k : 24) * near + (pb ? (nuke ? 16 : 14) : 0), ux = dx / (d || 1), uz = dz / (d || 1), sp = (nuke ? 19 : 13) * near + (pb ? 6 : 0);
-        e.takeHit({ dmg, dir: [ux, uz], power: 3, kind: 'blast', throw: [ux * sp, (nuke ? 7 : 5) + (pb ? 2 : 0), uz * sp], y: e.y + 1.2 }); n++;
+        e.takeHit({ dmg, dir: [ux, uz], power: 3, kind: 'blast', throw: [ux * sp, (nuke ? 7 : 5) + (pb ? 2 : 0), uz * sp], y: e.y + 1.2 }); n++; hitSet.add(e);
         const c = e.center; FX.burst(c[0], c[1], c[2], pb ? 26 : 14, { dir: [ux, 0.25, uz], spread: 0.8, speed: [6, 16], colors: ['#fff', '#ffd29a', '#ff9a3c'], life: [0.1, 0.35] }); if (pb) FX.star(c[0], c[1], c[2], 1.1, { color: '#fff', life: 0.12 });
       }
-      // the three bores, one over the other; the cone's shock
-      for (let i = 0; i < 3; i++) { const y = m[1] - 0.16 + i * 0.16; FX.burst(m[0], y, m[2], 16, { dir: [fx, 0.05, fz], spread: 0.45, speed: [9, 26], colors: ['#ffffff', '#ffe2b0', '#ff9a3c'], life: [0.06, 0.2], grav: 2 }); FX.glow(m[0], y, m[2], 0.55, '#ffd29a', 0.12); }
-      FX.ring(m[0], m[1], m[2], 0.2, R * 0.55, { color: '#ffe2b0', life: 0.22, thick: 0.05 }); FX.keyLight(m[0], m[1], m[2], nuke ? 3.6 : 2.4, '#ffb060');
-      FX.dust(ent.x + fx * 1.2, ent.y, ent.z + fz * 1.2, 10, { dir: [fx, fz], speed: 7 }); FX.screenFlash(nuke ? 0.35 : 0.12, '#fff0dc');
-      Cam.addTrauma(nuke ? 1 : 0.55); Cam.kickDir(-fx, 0.15, -fz, nuke ? 1 : 0.6); Cam.punchZoom(nuke ? -0.1 : -0.05); Time.freeze(nuke ? 0.09 : n ? 0.06 : 0.03);
+      // the buckshot and slag (wave 5): 16 (a Breach 22) tracers out of the three bores, 16 m (18), each stopping at the first Taken, wall or
+      // floor it meets; past the cone each pellet chips and staggers, a table or stool in its path is smashed
+      const NP = nuke ? 22 : 16, RANGE = nuke ? 18 : 16, spr = d2r(nuke ? 26 : 15), chip = new Map(), props = new Set(), BR = typeof Breakables !== 'undefined' ? Breakables.list : [];
+      const gy0 = World.groundAt(m[0], m[2], m[1]), sx = -dz0, sz = dx0; let structs = 0; // (across the shot, level)
+      if (typeof Destruct !== 'undefined' && Destruct.hit(m[0] + dx0 * 1.6, m[1] - 0.3, m[2] + dz0 * 1.6, nuke ? 2.2 : 1.5, nuke ? 6 : 4)) structs++; // (point blank: whatever stands in front of the bores)
+      for (let i = 0; i < NP; i++) {
+        const o = M.pts[i % 3], a = crand(-spr, spr) * (i < 6 ? 0.45 : 1), ca = Math.cos(a), sa = Math.sin(a);
+        let ux = dx0 * ca + sx * sa, uz = dz0 * ca + sz * sa; const uy = dy0 + crand(-0.07, 0.035), L = Math.hypot(ux, uy, uz); ux /= L; const vy = uy / L; uz /= L;
+        let t = RANGE * crand(0.78, 1), what = 'air', hit = null;
+        for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const c = e.center, qx = c[0] - o[0], qy = c[1] - o[1], qz = c[2] - o[2], tt = qx * ux + qy * vy + qz * uz; if (tt < 0 || tt > t) continue;
+          const px = qx - ux * tt, py = qy - vy * tt, pz = qz - uz * tt; if (px * px + pz * pz < (e.r + 0.3) ** 2 && Math.abs(py) < 1.1) { t = tt; hit = e; what = 'body'; } }
+        if (vy < -0.005) { const tf = (o[1] - gy0 - 0.02) / -vy; if (tf < t) { t = tf; hit = null; what = 'floor'; } }
+        const ex = o[0] + ux * t, ey = o[1] + vy * t, ez = o[2] + uz * t, wf = World.rayFrac(o[0], o[1], o[2], ex, ey, ez);
+        const k2 = wf < 1 ? Math.max(0, wf - 0.01) : 1, X = o[0] + (ex - o[0]) * k2, Y = o[1] + (ey - o[1]) * k2, Z = o[2] + (ez - o[2]) * k2; if (wf < 1) { hit = null; what = 'wall'; }
+        FX.slashLine(o[0] + ux * 0.25, o[1] + vy * 0.25, o[2] + uz * 0.25, X, Y, Z, { color: i % 3 ? '#ffc070' : '#fff4dc', width: crand(0.036, 0.055), life: crand(0.12, 0.2), delay: crand(0, 0.02) });
+        if (hit) { chip.set(hit, (chip.get(hit) || 0) + 1); FX.burst(X, Y, Z, 5, { dir: [ux, 0.2, uz], spread: 0.9, speed: [3, 9], colors: ['#fff', '#ffb060'], life: [0.06, 0.18], width: [0.012, 0.025] }); }
+        else if (what !== 'air') { if (what === 'wall' && typeof Destruct !== 'undefined') { if (Destruct.hit(X + ux * 0.15, Y, Z + uz * 0.15, 0.35, nuke ? 4.5 : 3)) structs++; } // (a booth, a table, a stool in the way: shot to pieces)
+          FX.burst(X, Y + 0.02, Z, 6, { dir: what === 'floor' ? [ux, 0.6, uz] : [-ux, 0.3, -uz], spread: 0.9, speed: [3, 10], colors: ['#ffffff', '#ffc070', '#ff8a30'], life: [0.08, 0.3], width: [0.01, 0.022], grav: 12 }); if (what === 'floor' && i % 3 === 0) FX.chips(X, Y, Z, { dir: [ux, 1, uz], n: 2, speed: [2, 5] }); }
+        for (const b of BR) { if (!b.alive || props.has(b)) continue; const qx = b.x - o[0], qy = b.y + (b.h || 0.8) * 0.5 - o[1], qz = b.z - o[2], tt = qx * ux + qy * vy + qz * uz; if (tt < 0 || tt > t + 0.3) continue;
+          const px = qx - ux * tt, pz = qz - uz * tt; if (px * px + pz * pz < (b.r + 0.2) ** 2 && Math.abs(qy - vy * tt) < (b.h || 0.8) * 0.5 + 0.4) props.add(b); }
+      }
+      for (const [e, c] of chip) { if (hitSet.has(e) || !e.alive) continue; const dx = e.x - ent.x, dz = e.z - ent.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+        e.takeHit({ dmg: 4.5 * c * (nuke ? 1.5 : 1), dir: [ux, uz], power: c >= 3 ? 2 : 1, kind: 'blast', throw: [ux * (2 + c * 1.2), 1.2 + c * 0.5, uz * (2 + c * 1.2)], y: e.y + 1.2 }); n++; }
+      for (const b of BR) { if (!b.alive || props.has(b)) continue; const dx = b.x - ent.x, dz = b.z - ent.z, d = Math.hypot(dx, dz); if (d < R && d > 0.3 && (dx * fx + dz * fz) / d > Math.cos(d2r(half)) && Math.abs(b.y - ent.y) < 2) props.add(b); }
+      for (const b of props) Breakables.damage(b, nuke ? 5 : 3.5, [b.x - ent.x, b.z - ent.z], true);
+      S.lastBlast = { t: S.t, muzzle: M.real, pts: M.pts.map((p) => p.map((v) => +v.toFixed(2))), dir: M.dir.map((v) => +v.toFixed(2)), pellets: NP, chipped: chip.size, props: props.size, structs, nuke }; // (for the harness)
+      S.stats.props = (S.stats.props || 0) + props.size + structs;
+      this.blastFx(ent, M, k, nuke);
+      Cam.addTrauma(nuke ? 1 : 0.55); Cam.kickDir(-dx0, 0.15, -dz0, nuke ? 1 : 0.6); Cam.punchZoom(nuke ? -0.1 : -0.05); Time.freeze(nuke ? 0.09 : n ? 0.06 : 0.03);
       cue('breachBlast', { pan: ent === Player ? 0 : panAt(ent.x, ent.z), k: nuke ? 1 : 0.55 }, 'blast'); if (n) say('bootHit');
       return n;
     },
+    // the discharge as it is seen (wave 5, the user: "Clyde's sword gunslab shoots nothing"): at each of the three mouths a white-hot core
+    // and a fire cone thrown forward (js/webgpu/fx.js FX.muzzleBlast: the cones, the pressure ring square to the shot, the amber light),
+    // sparks driven out of each bore, a blast cloud and a hot smoke plume left where it went off, embers, and hot shell sparks thrown off
+    // the slab's sides. A Breach is all of it bigger: a wall of fire fanned across the floor, a second ring, the air itself bent
+    blastFx(ent, M, k, nuke) {
+      const [dx, dy, dz] = M.dir, m = M.pts[1], s = nuke ? 1.6 * Math.min(1.5, Math.sqrt(k)) : 1, gy = World.groundAt(m[0], m[2], m[1]);
+      if (FX.muzzleBlast) FX.muzzleBlast(M.pts, M.dir, s, nuke);
+      for (const p of M.pts) {
+        FX.glow(p[0] + dx * 0.15, p[1] + dy * 0.15, p[2] + dz * 0.15, 0.32 * s, '#ffffff', 0.07); FX.glow(p[0] + dx * 0.7, p[1] + dy * 0.7, p[2] + dz * 0.7, 0.45 * s, '#ffb060', 0.1);
+        FX.burst(p[0], p[1], p[2], nuke ? 22 : 14, { dir: [dx, dy + 0.05, dz], spread: 0.35, speed: [12, 30], colors: ['#ffffff', '#ffe2b0', '#ff9a3c'], life: [0.06, 0.2], grav: 2 });
+        FX.smoke(p[0] + dx * 0.6, p[1], p[2] + dz * 0.6, { r: 0.35 * s, life: crand(1.1, 1.8), color: '#2a2320', vy: 0.7, alpha: 0.32 });
+      }
+      FX.cloud(m[0] + dx * 0.3, m[1], m[2] + dz * 0.3, dx, dy, dz, nuke ? 1.8 : 0.85, null, { color: '#d9cfc4', life: 0.6, reach: nuke ? 10 : 7, alpha: 0.75, floor: gy });
+      for (let i = 0; i < (nuke ? 18 : 9); i++) { const v = crand(4, 12); FX.ember(m[0] + crand(-0.3, 0.3), m[1] + crand(-0.3, 0.3), m[2] + crand(-0.3, 0.3), { vx: dx * v + crand(-1.5, 1.5), vy: crand(0.5, 3), vz: dz * v + crand(-1.5, 1.5), life: crand(0.6, 1.4), size: crand(0.02, 0.05), color: '#ff9a3c' }); }
+      // hot shell sparks, thrown off both faces of the slab near the guard, tumbling to the floor
+      const g = [m[0] - dx * 1.9, m[1] - dy * 1.9, m[2] - dz * 1.9];
+      for (let i = 0; i < (nuke ? 8 : 5); i++) { const sd = i % 2 ? 1 : -1, v = crand(2, 4.5); FX.spark(g[0], g[1] + 0.1, g[2], -dz * sd * v - dx * 1.5, crand(2.5, 4.5), dx * sd * v - dz * 1.5, { color: '#ffb050', life: crand(0.5, 0.9), width: 0.035, len: 0.05, grav: 14, drag: 1 }); }
+      FX.dust(m[0] + dx * 0.8, gy, m[2] + dz * 0.8, nuke ? 18 : 10, { dir: [dx, dz], speed: nuke ? 10 : 7 });
+      FX.keyLight(m[0], m[1], m[2], nuke ? 3.6 : 2.4, '#ffb060'); FX.screenFlash(nuke ? 0.35 : 0.12, '#fff0dc');
+      if (nuke) { FX.shockwave(m[0] + dx * 2, m[1], m[2] + dz * 2, 1.2, 1.6); FX.ring(ent.x, ent.y + 0.05, ent.z, 0.4, 7, { color: '#ffd29a', life: 0.45, thick: 0.08, ground: true }); }
+      else if (!FX.muzzleBlast) FX.ring(m[0], m[1], m[2], 0.2, 3.5, { color: '#ffe2b0', life: 0.22, thick: 0.05 });
+    },
     stateBlast(P, dt, mv) {
+      if (P.blastPend && P.stateT >= P.blastPend.at) this.blastFire(P);
       if (P.onGround) { P.vx = approach(P.vx, 0, 30 * dt); P.vz = approach(P.vz, 0, 30 * dt); } else { P.vx = approach(P.vx, mv[0] * 4, 6 * dt); P.vz = approach(P.vz, mv[1] * 4, 6 * dt); }
       P.gravity(dt); P.move(dt);
       if (P.stateT > (P.onGround ? 0.34 : 0.26)) { P.state = 'free'; P.anim.setProc(procIdle, 0.12); }
@@ -351,16 +421,30 @@ if (ClubSlice.on) (function slice() {
       if (P.stateT < this.COUNTER_UP[P.hero]) return;
       const k = P.counterK || 1;
       if (P.hero === 'vee') this.flash(P, k);
-      else { P.state = 'sliceBlast'; P.stateT = 0; P.anim.play(A.sliceBlast, 1); this.blastHit(P, k, true); const [fx, fz] = fwdOf(P.yaw); P.vx = -fx * 7; P.vz = -fz * 7; Time.slowmo(0.25, 0.2, 0.5); }
+      else { P.state = 'sliceBlast'; P.stateT = 0; P.blastPend = null; P.anim.play(A.sliceBlast, 1); this.blastHit(P, k, true); const [fx, fz] = fwdOf(P.yaw); P.vx = -fx * 7; P.vz = -fz * 7; Time.slowmo(0.25, 0.2, 0.5); }
     },
   };
   S.Kit = Kit; S.TAKEN = TAKEN;
 
   const SLICE_STATES = { sliceCounter: (P, dt) => Kit.stateCounter(P, dt), sliceDown: (P, dt) => Kit.stateDown(P, dt) };
+  // ── the third-person camera (wave 5, the user's Round 2: "I am almost playing a top down game ... the 3rd person experience I was going
+  // for was more ff7 rebirth/elden ring"). Low and close behind the hero's right shoulder, looking across the floor at the Taken, the bar,
+  // the dome, the Heart and the Gate rising behind them: the pivot at the upper torso (Vee 1.35 m, Clyde 1.55 m), the camera ~2.2 m (Clyde
+  // ~2.35 m) up and ~10° (~8.5°) down by default (pulled back, it backs off level: flat); the mouse alone pitches it, 15° up (the dome, a partner hanging) to 42° down, nothing pulls it back;
+  // looking up it comes in along its line as it meets the floor (js/render.js reads these: pivot, rise, pitch, floorPull). Its distance:
+  // Vee 4.9 m, Clyde 5.4 m, pulled back up to 1 m as the fight presses in, a Hold-Through or a heavy verb (Game.camDist, below) ──
+  const CAM3P = { shoulder: 0.38, distK: 1, aim: false, pivot: 1.35, rise: 0, pitch: [-d2r(15), d2r(42)], floorPull: true };
+  S.CAM = { pitch0: 0.175, vee: 4.9, clyde: 5.4, pull: 1.0 };
+  { const cd = Game.camDist; Game.camDist = function () {
+      const P = Player; if (!S.started || P.aiming) return cd.call(this);
+      let near = 0, close = 0; for (const e of live()) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 9) near++; if (d < 3.5) close++; }
+      let k = Math.min(1, near * 0.1 + close * 0.15);
+      if (holding()) k = 1; else if (['sliceRam', 'sliceBlast', 'sliceCounter', 'sliceMeteor', 'sliceDrop'].includes(P.state)) k = Math.max(k, 0.8);
+      S.camPull = k; return (P.hero === 'clyde' ? S.CAM.clyde : S.CAM.vee) + S.CAM.pull * k; }; }
   // Clyde's definition under the slice: the body's dash and sprint, his slide, no gun; the Bulkhead's verbs above
   const C0 = HEROES.clyde;
   const SLICE_CLYDE = defineHero('clydeSlice', {
-    ...C0, id: 'clyde', name: 'Clyde', rim: '#ffffff', lock: true, cam: { shoulder: 0.48, distK: 0.92, aim: false },
+    ...C0, id: 'clyde', name: 'Clyde', rim: '#ffffff', lock: true, cam: { ...CAM3P, shoulder: 0.42, pivot: 1.55, rise: -0.15, flat: 5.4 },
     preUpdate: undefined, pose: undefined, postUpdate: undefined, hud: undefined, aim: undefined, onStreak: undefined, onHitLoss: undefined, counter: undefined, gather: undefined, gatherPose: undefined,
     reset: (P) => Gun.init(P), enter: (P) => { if (!P.gun) Gun.init(P); }, leave: (P) => { P.ram = null; P.sliceHook = null; },
     render: (ent) => { const f = ent.fig; if (f && f.guns) for (const k in f.guns) f.guns[k].visible = false; hideBlade(ent); },
@@ -406,7 +490,7 @@ if (ClubSlice.on) (function slice() {
     // hurt by a heavy blow you didn't answer: off the feet, down, and up again (iframes while down)
     stateDown(P, dt) { P.physics(dt, [0, 0], 14); if (P.stateT > 1.45) { P.state = 'free'; P.anim.setProc(procIdle, 0.15); } },
   });
-  { const V = HEROES.vee; V.rim = '#ffffff';
+  { const V = HEROES.vee; V.rim = '#ffffff'; V.cam = { ...CAM3P, flat: 4.9 };
     V.states = { ...V.states, sliceDrop: (P, dt) => Kit.stateDrop(P, dt), sliceCharge: (P, dt, mv) => Kit.stateCharge(P, dt, mv), ...SLICE_STATES };
     V.offence = (P, mv, canAct) => Kit.veeAttack(P, mv, canAct); V.hold = (P) => Kit.veeHold(P);
     V.groundString = () => VEE_STR; V.attackDef = undefined; V.hook = () => {}; // (X: nothing of hers under the slice; the grapple is the story's)
@@ -505,7 +589,7 @@ if (ClubSlice.on) (function slice() {
   // a blow of its own: Vee's string of three, Clyde's cleave (now and then a blast into two or more)
   Mate.swing = function () {
     const vee = this.hero === 'vee', n = this.string = (this.string % 3) + 1, ahead = live().filter((q) => Math.hypot(q.x - this.x, q.z - this.z) < 5.5).length;
-    if (!vee && ahead >= 2 && Math.random() < 0.35) { this.act = { kind: 'blast', at: this.time, T: 0.6, hitAt: 0.2 }; this.clipNow('blast', 0.85); this.cd = 1.5; return; }
+    if (!vee && ahead >= 2 && Math.random() < 0.35) { this.act = { kind: 'blast', at: this.time, T: 0.6, hitAt: Kit.FIRE_T }; this.clipNow('blast', 0.85); this.cd = 1.5; return; }
     this.act = { kind: 'cut', n, at: this.time, T: vee ? [0.42, 0.42, 0.6][n - 1] : [0.62, 0.68, 0.85][n - 1], hitAt: vee ? 0.17 : 0.28 };
     this.clipNow(vee ? ['attack1', 'attack2', 'attack4'][n - 1] : 'attack' + n, vee ? [0.62, 0.62, 0.8][n - 1] : [0.78, 0.88, 0.92][n - 1], vee ? [0.06, 0.05, 0.11][n - 1] : [0.05, 0.11, 0.1][n - 1]); this.cd = n === 3 ? (vee ? 0.75 : 0.95) : vee ? 0.08 : 0.15;
     if (vee) cue('cutterSlash', { pan: panAt(this.x, this.z), power: n === 3 ? 2 : 1 }, 'swing'); else cue('bulkheadCleave', { pan: panAt(this.x, this.z), power: n }, 'swing');
@@ -827,7 +911,7 @@ if (ClubSlice.on) (function slice() {
     if (typeof Club !== 'undefined' && Club.night) Club.night(true); // (the club after 00:17: the house wash down, the lamp rings the light)
     Campaign.queue = []; Game.banner = null;
     Player.x = 0; Player.z = 3.2; Player.y = World.groundAt(0, 3.2, 3); Player.yaw = Math.PI; Player.hp = Player.maxHp; Combat.debt = 0;
-    Cam.yaw = 0; Cam.look.set(0, Player.y + 1.3, 3.2); Cam.pos.set(0, Player.y + 3, 8.2);
+    Cam.yaw = 0; Cam.pitch = S.CAM.pitch0; Cam.distTarget = Cam.dist = S.CAM.vee; Cam.look.set(0, Player.y + 1.35, 3.2); Cam.pos.set(0.38, Player.y + 2.1, 8.1);
     Mate.place('clyde', 1.9, 4.6, Math.PI);
     this.started = true; this.t = 0; this.fill();
     this.bootMs = performance.now(); this.enterMs = performance.now() - t0;

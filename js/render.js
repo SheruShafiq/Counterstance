@@ -274,13 +274,14 @@ const Cam = {
     // input look (mouse / arrows / right stick)
     const cine = Settings.get('cinematic') || (this.cine && this.cine.menu) ? this.cine : null; // cinematic cameras can be switched off (GDD 2); the title's shot stays
     const HL = P.hardLock && P.hardLock.alive && !cine && P.state !== 'gather' && !Game.release ? P.hardLock : null;
+    const HP = P.def && P.def.cam && P.def.cam.pitch; // (a hero's own pitch range, [up, down] in radians: the club slice's third-person camera)
     if (look && !cine) {
       if (Abilities.open) Abilities.look(look[0], look[1]); // the ability wheel: the mouse points at an ability, and the camera holds still
       else if (HL) P.flickLock(look[0], dt); else this.yaw += look[0]; // locked: the camera frames you both, a flick moves the lock
       if (P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // cinematic cameras off: the Star's aim turns with the view
       // the grapple's aiming camera (the user: "sometimes I wanna grapple onto something much higher but can't
       // look as high"): while you hold to aim, the view can tip almost straight up (and further down)
-      const lo = lerp(-0.85, -1.4, this.aimK || 0), hi = lerp(0.95, 1.15, this.aimK || 0);
+      const lo = HP ? HP[0] : lerp(-0.85, -1.4, this.aimK || 0), hi = HP ? HP[1] : lerp(0.95, 1.15, this.aimK || 0);
       if (!Abilities.open) this.pitch = clamp(this.pitch - look[1] * (P.aiming ? 0.8 : 1), lo, hi);
       if (Math.abs(look[0]) + Math.abs(look[1]) > 0.0005) this.idleT = 0;
     } else if (look && P.state === 'gather' && P.gatherForm === 'star') P.yaw += look[0]; // the Star's aim: the mouse turns it
@@ -297,7 +298,8 @@ const Cam = {
     // longer than it needs to, to adjust switch"); the distance and the shoulder only, never the yaw (rule 5)
     if (this.heroWas && P.def !== this.heroWas) this.swapT = 0.5; this.heroWas = P.def; this.swapT = Math.max(0, (this.swapT || 0) - dt);
     this.aimK = damp(this.aimK || 0, P.aiming || (HC && HC.aim) ? 1 : 0, 9, dt);
-    if (!P.aiming && this.aimK < 0.98) this.pitch = clamp(this.pitch, lerp(-0.85, -1.4, this.aimK), lerp(0.95, 1.15, this.aimK)); // the range closes back smoothly
+    if (HP) this.pitch = clamp(this.pitch, HP[0], HP[1]);
+    else if (!P.aiming && this.aimK < 0.98) this.pitch = clamp(this.pitch, lerp(-0.85, -1.4, this.aimK), lerp(0.95, 1.15, this.aimK)); // the range closes back smoothly
     this.shoulder = damp(this.shoulder, (P.aiming ? 0.8 : HC ? HC.shoulder : 0.55) * (1 - (this.duelK || 0)), this.swapT > 0 ? 12 : 10, dt);
     // springs
     this.punchV += (-300 * this.punch - 22 * this.punchV) * dt; this.punch += this.punchV * dt;
@@ -345,7 +347,7 @@ const Cam = {
     } else {
       if (this.fromCine) { this.fromCine = false; this.blendT = 0.7; this.blendPos = (this.blendPos || new V3()).copy(this.pos); } // glide home from a composed shot, never cut
       if (this.focus) this.lookTarget.set(this.focus.x, this.focus.y, this.focus.z); // a point framed instead of the hero (Clyde's Dome: the fight he circles); still the player's yaw and pitch
-      else this.lookTarget.set(P.x, P.y + 1.35 + this.lift + (this.aimK || 0) * 0.3, P.z); // aiming: pivot about the head
+      else this.lookTarget.set(P.x, P.y + (HC && HC.pivot != null ? HC.pivot : 1.35) + this.lift + (this.aimK || 0) * 0.3, P.z); // aiming: pivot about the head (a hero's profile may set its pivot: the slice's, the upper torso)
       if (HL) { const k = lerp(Math.min(0.3, 4 / (Math.hypot(HL.x - P.x, HL.z - P.z) || 1)), 0.5, this.duelK || 0); this.lookTarget.x += (HL.x - P.x) * k; this.lookTarget.z += (HL.z - P.z) * k; } // a little toward it, so you're both in frame (a duel: the point between you)
       this.dashLag = damp(this.dashLag || 0, P.state === 'dash' ? 1 : 0, P.state === 'dash' ? 30 : 5, dt);
       const airK = P.airK || 0, kf = lerp(10 + sp * 0.8, 7, this.dashLag), ky = lerp(6 + fall * 0.5, 2.5, airK); // at speed the camera keeps up instead of trailing; in big air it lags, so a launch tears away from it
@@ -355,7 +357,8 @@ const Cam = {
       if (airK > 0) { const lim = 0.4 + 1.2 * airK; this.look.y = clamp(this.look.y, this.lookTarget.y - lim, this.lookTarget.y + lim); } // but never loses you
       const cp = Math.cos(this.pitch), d = this.dist * (1 - (this.aimK || 0) * clamp((-this.pitch - 0.45) / 0.95, 0, 0.6)); // looking steeply up while aiming: in close, so the view clears the roof
       const r = this.right(_v2);
-      this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * d + 0.4 - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder);
+      const dv = HC && HC.flat ? Math.min(d, HC.flat) : d; // (a profile's flat: past that distance the camera backs off level, never rising: the slice's combat pull-back)
+      this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * dv + (HC && HC.rise != null ? HC.rise : 0.4) - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder);
       // the swing camera (Imai's ODM cuts: the world turns round a flying body): on the rope, or flying fast, the camera
       // trails behind the sideways and vertical motion, so the city visibly swings past. Position lag, never a turn.
       { const flying = P.state === 'grapple' || (P.attack && P.attack.def && P.attack.def.momentum) || (P.airK || 0) > 0.2, lat = P.vx * r.x + P.vz * r.z, mfx = Settings.get('motionFx');
@@ -365,6 +368,9 @@ const Cam = {
       const k = World.rayFrac(this.look.x, this.look.y, this.look.z, this.pos.x, this.pos.y, this.pos.z);
       if (k < 1) this.pos.lerpVectors(this.look, this.pos, Math.max(0.12, k - 0.06));
       const gy = World.groundAt(this.pos.x, this.pos.z, this.look.y + 0.5);
+      // (a profile's floorPull: looking up, the camera comes in along its line to the hero as it meets the floor, so the angle up is kept (the
+      // dome over a hanging partner) instead of flattening against the floor)
+      if (HC && HC.floorPull && this.pos.y < gy + 0.5 && this.look.y > gy + 0.6) this.pos.lerpVectors(this.look, this.pos, Math.max(0.35, (this.look.y - gy - 0.5) / (this.look.y - this.pos.y)));
       if (this.pos.y < gy + 0.5) this.pos.y = gy + 0.5;
       if (this.blendT > 0) { this.blendT = Math.max(0, this.blendT - dt); this.pos.lerpVectors(this.blendPos, this.pos, Ease.inOutSine(1 - this.blendT / 0.7)); }
       if (fpp) { const J = P.J; this.pos.set(J.head.x + J.faceF.x * 0.12, J.head.y + 0.04, J.head.z + J.faceF.z * 0.12); } // in his eyes (the view is the same yaw and pitch)

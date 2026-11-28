@@ -25,6 +25,7 @@ import { Rubble } from './rubble.js';
 const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
 const Slice = {
   install() {
+    FX.muzzleBlast = (pts, dir, s, nuke) => this.muzzleBlast(pts, dir, s, nuke);
     const clash = FX.clash.bind(FX);
     FX.clash = (x, y, z, k = 1, accent = '#ffffff') => {
       clash(x, y, z, k, accent);
@@ -36,28 +37,85 @@ const Slice = {
   shocks: [],
   // the shock (2026-11-28, second pass after review: the two hoops read as opaque hula-hoops): one razor-thin ring facing the camera, opening
   // fast from the contact, white on its inside edge going ice-cyan out, a soft falloff either side, additive; gone in a tenth of a second
-  shock(x, y, z, k) {
+  // (o, wave 5: normal: the ring square to that way, not facing the camera (the blast's pressure ring); warm: white going amber; life; w:
+  // its thickness, as a share of the clash's)
+  shock(x, y, z, k, o = {}) {
     const THREE = window.THREE, S = window.TSL; if (!R.scene || !S) return;
     if (!this.mat) {
       const { uv, uniform, vec3, float, exp, length, smoothstep, mix } = S, white = Light.whiteNode();
-      this.mk = () => { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide, fog: false });
+      this.mk = (warm) => { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide, fog: false });
         const uR = uniform(0.1), uW = uniform(0.012), uA = uniform(1), d = length(uv().mul(2).sub(1)), x = d.sub(uR);
         const core = exp(x.div(uW).pow(2).negate()), halo = exp(x.div(uW.mul(6)).pow(2).negate()).mul(0.16);
-        const col = mix(vec3(2.6, 2.6, 2.6), vec3(0.55, 1.5, 2.4), smoothstep(uW.negate(), uW.mul(3), x));
+        const col = mix(vec3(2.6, 2.6, 2.6), warm ? vec3(2.5, 1.25, 0.45) : vec3(0.55, 1.5, 2.4), smoothstep(uW.negate(), uW.mul(3), x));
         m.colorNode = col.mul(core.add(halo)).mul(uA).mul(white); m.opacityNode = float(1); m.userData.u = { uR, uW, uA }; return m; };
       this.mat = true; }
-    const m = new THREE.Mesh(this.geo || (this.geo = new THREE.PlaneGeometry(2, 2)), this.mk());
-    m.position.set(x, y, z); m.scale.setScalar(0.62 * k); m.renderOrder = 20; m.frustumCulled = false; R.scene.add(m); this.shocks.push({ m, t0: Time.real, life: 0.13 }); // (on the real clock: a hit-stop holds the fight, not the shock)
+    const m = new THREE.Mesh(this.geo || (this.geo = new THREE.PlaneGeometry(2, 2)), this.mk(!!o.warm));
+    if (o.normal) m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), o.normal);
+    m.position.set(x, y, z); m.scale.setScalar(0.62 * k); m.renderOrder = 20; m.frustumCulled = false; R.scene.add(m); this.shocks.push({ m, t0: Time.real, life: o.life || 0.13, fixed: !!o.normal, w: o.w || 1 }); // (on the real clock: a hit-stop holds the fight, not the shock)
   },
   shocksTick() {
     const q = R.camera.quaternion;
-    for (const s of this.shocks) { const u = Math.min(1, Math.max(0, Time.real - s.t0) / s.life), e = 1 - (1 - u) ** 3, U = s.m.material.userData.u; s.m.quaternion.copy(q);
-      U.uR.value = 0.08 + 0.86 * e; U.uW.value = 0.006 + 0.01 * (1 - u); U.uA.value = (1 - u) ** 1.4;
+    for (const s of this.shocks) { const u = Math.min(1, Math.max(0, Time.real - s.t0) / s.life), e = 1 - (1 - u) ** 3, U = s.m.material.userData.u; if (!s.fixed) s.m.quaternion.copy(q);
+      U.uR.value = 0.08 + 0.86 * e; U.uW.value = (0.006 + 0.01 * (1 - u)) * s.w; U.uA.value = (1 - u) ** 1.4;
       if (u >= 1) { R.scene.remove(s.m); s.m.material.dispose(); s.dead = true; } }
     if (this.shocks.some((s) => s.dead)) this.shocks = this.shocks.filter((s) => !s.dead);
   },
+  // the Bulkhead's Triple-Bore Breach Blast going off (wave 5, js/clubslice.js Kit.blastFx; the user: "Clyde's sword gunslab shoots
+  // nothing"): at each of its three mouths a fire cone thrown forward along the shot (a white-hot core inside an amber flame tearing to
+  // orange at its far end, soft at its edges, open for a few hundredths of a second, then gone in a tenth), a pressure ring square to
+  // the shot just off the muzzle, and an amber light on Clyde, the floor and whoever is in front for ~120 ms. A Breach (nuke): all of it
+  // bigger and longer, with a wall of fire fanned across the floor ahead and a second ring. Cones from a pool made once (and drawn once
+  // in the renderer's burn, so the first shot compiles nothing)
+  cones: [], live: [], flashes: [],
+  coneMat() {
+    const THREE = window.THREE, S = window.TSL, { uv, uniform, vec3, float, exp, smoothstep, mix, mx_noise_float, normalView, abs, pow } = S, white = Light.whiteNode();
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide, fog: false });
+    const uA = uniform(0), uP = uniform(0), uSeed = uniform(0), uCore = uniform(0), t = float(1).sub(uv().y); // (t: 0 at the mouth, 1 at the far end)
+    const n = mx_noise_float(vec3(uv().x.mul(7), t.mul(3.5).sub(uP.mul(6)), uSeed)).mul(0.5).add(0.5);
+    const shape = exp(t.mul(mix(float(2.4), float(4.5), uCore)).negate()).mul(mix(float(0.45), float(0.85), uCore).add(n.mul(mix(float(0.75), float(0.25), uCore)))).mul(smoothstep(float(1), float(0.55), t));
+    const edge = mix(float(0.55), float(1), pow(abs(normalView.z), float(1.3))); // (softer at the edges the camera sees past; seen down its length, still bright)
+    const hot = vec3(2.7, 2.3, 1.7), amber = vec3(2.1, 0.88, 0.24), red = vec3(1.2, 0.26, 0.05);
+    const col = mix(mix(hot, amber, smoothstep(float(0.03), float(0.32), t.add(uCore.mul(-0.25)))), red, smoothstep(float(0.45), float(0.95), t));
+    m.colorNode = col.mul(shape).mul(edge).mul(uA).mul(white); m.opacityNode = float(1); m.userData.u = { uA, uP, uSeed, uCore }; return m;
+  },
+  cone() {
+    const THREE = window.THREE; let c = this.cones.find((q) => !q.busy); if (c) return c; if (this.cones.length >= 32) return null;
+    if (!this.coneGeo) { this.coneGeo = new THREE.CylinderGeometry(0.1, 1, 1, 20, 6, true); this.coneGeo.translate(0, -0.5, 0); } // (its mouth at the origin, opening down -y)
+    const m = new THREE.Mesh(this.coneGeo, this.coneMat()); m.frustumCulled = false; m.renderOrder = 19; m.visible = false; R.scene.add(m);
+    c = { m, busy: false }; this.cones.push(c); return c;
+  },
+  warm(on) { if (!R.scene || !window.TSL) return; if (on && !this.cones.length) for (let i = 0; i < 12; i++) this.cone(); for (const c of this.cones) if (!c.busy) { c.m.visible = on; c.m.material.userData.u.uA.value = 0; } },
+  muzzleBlast(pts, dir, s = 1, nuke = false) {
+    const THREE = window.THREE; if (!R.scene || !window.TSL) return;
+    const D = new THREE.Vector3(dir[0], dir[1], dir[2]).normalize(), down = new THREE.Vector3(0, -1, 0), t0 = Time.real;
+    const fire = (p, d, len, rad, core, life, delay = 0) => { const c = this.cone(); if (!c) return; c.busy = true; const m = c.m;
+      m.position.set(p[0], p[1], p[2]); m.quaternion.setFromUnitVectors(down, d); m.visible = true; const U = m.material.userData.u; U.uSeed.value = Math.random() * 50; U.uCore.value = core; U.uA.value = 0;
+      this.live.push({ c, t0: t0 + delay, len, rad, life }); };
+    const L = nuke ? 4.6 * s : 2.9, Rd = nuke ? 0.9 * s : 0.62, life = nuke ? 0.22 : 0.12;
+    for (const p of pts) {
+      const d = D.clone(); d.x += (Math.random() - 0.5) * 0.05; d.y += (Math.random() - 0.5) * 0.05; d.normalize();
+      fire(p, d, L, Rd, 0, life); fire(p, D, L * 0.55, Rd * 0.42, 1, life * 0.8); // (the flame; inside it the white-hot core)
+    }
+    const m = pts[1], o = [m[0] + D.x * 0.35, m[1] + D.y * 0.35, m[2] + D.z * 0.35];
+    this.shock(o[0], o[1], o[2], nuke ? 6.5 * s : 4.2, { normal: D, warm: true, life: nuke ? 0.3 : 0.2, w: 2.2 });
+    if (nuke) { this.shock(o[0] + D.x * 1.4, o[1] + D.y * 1.4, o[2] + D.z * 1.4, 9 * s, { normal: D, warm: true, life: 0.42, w: 3 });
+      // the wall of fire: five tongues fanned across the floor ahead, low, long
+      for (let i = -2; i <= 2; i++) { const a = i * 0.21, d = new THREE.Vector3(D.x * Math.cos(a) - D.z * Math.sin(a), -0.05, D.x * Math.sin(a) + D.z * Math.cos(a)).normalize();
+        fire([m[0], Math.max(m[1] - 0.35, m[1] * 0.5), m[2]], d, 7.5 * s, 1.5 * s, 0, 0.34, 0.02 + Math.abs(i) * 0.015); } }
+    this.flashes.push({ x: m[0] + D.x * 0.8, y: m[1] + 0.2, z: m[2] + D.z * 0.8, t0, life: nuke ? 0.22 : 0.12, w: nuke ? 14 : 8 });
+  },
+  conesTick() {
+    for (const q of this.live) { const u = (Time.real - q.t0) / q.life, m = q.c.m, U = m.material.userData.u;
+      if (u < 0) { U.uA.value = 0; continue; }
+      const open = Math.min(1, u / 0.22), e = 1 - (1 - open) ** 3; // (thrown out in its first fifth, then held and burnt away)
+      m.scale.set(q.rad * (0.55 + 0.45 * e), q.len * (0.35 + 0.65 * e), q.rad * (0.55 + 0.45 * e)); U.uP.value = u; U.uA.value = u >= 1 ? 0 : (u < 0.15 ? 1 : (1 - (u - 0.15) / 0.85) ** 1.6);
+      if (u >= 1) { m.visible = false; q.c.busy = false; q.dead = true; } }
+    if (this.live.some((q) => q.dead)) this.live = this.live.filter((q) => !q.dead);
+    for (const f of this.flashes) { const u = (Time.real - f.t0) / f.life; if (u >= 1) { f.dead = true; continue; } Effects.beams.push([f.x, f.y, f.z, '#ffa850', f.w * (1 - u * u)]); }
+    if (this.flashes.some((f) => f.dead)) this.flashes = this.flashes.filter((f) => !f.dead);
+  },
   frame() {
-    this.shocksTick();
+    this.shocksTick(); this.conesTick();
     if (typeof Enemies === 'undefined') return; const THREE = window.THREE;
     for (const e of Enemies.list) {
       const f = e.fig, eye = f && f.eye; if (!eye || eye.userData.taken) continue;
@@ -135,13 +193,14 @@ export const Effects = {
     // the blades' trails: their own material from the start (it is put on at a trail's first update, which a burn's stage never runs)
     for (const s of [typeof Player !== 'undefined' && Player.smear, ...(typeof Enemies !== 'undefined' ? Enemies.list.map((e) => e.smear) : [])]) if (s && !s.gpu) { s.gpu = true; tintAttr(s.g, s.max * 2); s.mesh.material = smearMaterial(); if (s.ghost) { tintAttr(s.ghost.g, s.max * 2); s.ghost.mesh.material = smearMaterial(); } }
     if (Fans.mesh) Fans.mesh.visible = true;
+    if (SLICE) Slice.warm(true); // (the blast's fire cones: js/clubslice.js, wave 5)
     // the rubble and the chips: one piece each, at no size, so their rock material is built before the first blow
     for (const M of [typeof Breakables !== 'undefined' && Breakables.rubbleMesh, FX.shardMesh]) if (M && !M.count) { keep.push([M, 0]); M.setMatrixAt(0, _zeroM || (_zeroM = new window.THREE.Matrix4().makeScale(0, 0, 0))); M.instanceMatrix.needsUpdate = true; M.count = 1; }
     // the scars (js/webgpu/scars.js): one mark, faded to nothing, so both their draws are built before the first blow
     if (typeof Impact !== 'undefined') { if (!Impact.sys) Impact.init(); const g = Impact.sys.g; keep.push([g, g.instanceCount]); if (!g.instanceCount) { Impact.sys.at.iC.array[1] = 0; Impact.sys.at.iC.needsUpdate = true; g.instanceCount = 1; } }
     return keep;
   },
-  warmOff(keep) { if (keep) for (const [o, n] of keep) { if (o.isInstancedBufferGeometry) o.instanceCount = n; else o.count = n; } },
+  warmOff(keep) { if (SLICE) Slice.warm(false); if (keep) for (const [o, n] of keep) { if (o.isInstancedBufferGeometry) o.instanceCount = n; else o.count = n; } },
 
   // the game's effects drawn by this: its two quad systems get the new materials, its upload is this one, a blade's trail is drawn here
   install(R) {
