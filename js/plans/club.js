@@ -99,7 +99,7 @@ Object.assign(Plan, {
       flush();
     }
     TownStructure.flush(); World.index();
-    if (typeof WGPU !== 'undefined' && WGPU.Looks && WGPU.Looks.danceBowl) TA.G.add(WGPU.Looks.danceBowl({ r: p.r, depth: p.depth, R: p.R, rings: p.rings, bar: p.bar }));
+    if (typeof WGPU !== 'undefined' && WGPU.Looks && WGPU.Looks.danceBowl) TA.G.add(WGPU.Looks.danceBowl({ r: p.r, depth: p.depth, R: p.R, rings: p.rings, bar: p.bar, pools: p.pools }));
   },
   // skydome { R, crown, foot, open: [azimuth°, width], rings: [[r, y]], lamps: per ring, sky }: the dome (looks.js draws its glass, frame,
   // lamp rings, cables, tarps and the sky beyond); here its footing, a wall of alloy plates round the glass's foot you can't pass, a way
@@ -127,12 +127,51 @@ Object.assign(Plan, {
       { const [fx, fz] = at(a, p.r - d / 2 - 0.09); TA.box(fx, h - 0.06, fz, w - 0.02, 0.025, 0.02, 'amber', false, { hp: 1, ry, supports: [c], face: [0, -1, 0] }); } // (the warm wash under the counter's lip, down its dark front)
       const [bx, bz] = at(a, p.r + 2.4), back = TA.box(bx, 1.5, bz, w, 3, 0.3, 'dark', true, { hp: 20, ry });
       const [sx0, sz0] = at(a, p.r + 2.1);
-      for (const y of [1.15, 1.75, 2.35]) { const s = TA.box(sx0, y, sz0, w - 0.1, 0.035, 0.3, 'glass', false, { hp: 1, ry, supports: [back] }); if (i % 2 === 0) this.drinks(TA, sx0, y + 0.02, sz0, 0.2, s, i * 7 + y * 10); }
+      for (const y of [1.15, 1.75, 2.35]) { const s = TA.box(sx0, y, sz0, w - 0.1, 0.035, 0.3, 'glass', false, { hp: 1, ry, supports: [back] }); this.drinks(TA, sx0, y + 0.02, sz0, 0.2, s, i * 7 + y * 10); }
       TA.box(sx0, 1.1, sz0, Math.min(0.78, w - 0.06), 0.025, 0.04, 'amber', false, { hp: 1, ry, supports: [back] });
+      // (wave 3, 2026-11-28, the user: "the Club ... is bare"; dev/targets/club_fight_wide.jpg's bar glows from behind its bottles): the back
+      // bar backlit, a warm panel behind the shelves, a thin light under each shelf, the bottles on every shelf of every bay
+      { const [px, pz] = at(a, p.r + 2.23); TA.box(px, 1.75, pz, w - 0.14, 1.55, 0.02, 'dim', false, { hp: 1, ry, supports: [back], face: [-Math.sin(a), 0, Math.cos(a)], tint: '#8a3c14' }); } // (a deep amber glow behind the bottles, not a cream page: tinted down)
+      for (const y of [1.72, 2.32]) TA.box(sx0, y - 0.03, sz0, w - 0.3, 0.012, 0.02, 'amber', false, { hp: 1, ry, supports: [back] });
+      // the footrest, a scuffed rail low along the counter's front on its brackets; the canopy beam over the back bar
+      { const [fx, fz] = at(a, p.r - d / 2 - 0.32); TA.box(fx, 0.24, fz, w + 0.03, 0.045, 0.045, 'metal', false, { hp: 2, ry, supports: [c] }); if (i % 2 === 0) TA.box(fx, 0.12, fz, 0.04, 0.24, 0.04, 'metal', false, { hp: 2, ry, supports: [c] }); }
+      { const [kx, kz] = at(a, p.r + 2.55); TA.box(kx, 3.2, kz, w + 0.02, 0.22, 0.3, 'metal', false, { hp: 20, ry, supports: [back] }); }
       if (i % 2 === 0) this.drinks(TA, x, h + 0.05, z, 0.25, c, i * 13 + 5);
       if (i % 2 === 1) { const [sx, sz] = at(a, p.r - d / 2 - 0.75), s = TA.cyl(sx, 0.38, sz, 0.05, 0.76, 'metal', true, { hp: 2 }); TA.cyl(sx, 0.78, sz, 0.2, 0.06, 'dark', false, { supports: [s] }); }
     }
     for (let k = 0; k < 4; k++) { const [x, z] = at(a0 + (a1 - a0) * (k + 0.5) / 4, p.r - 1); TA.glowAt(x, 1.2, z, 7, '#ffae5a', segs[Math.min(n - 1, Math.floor((k + 0.5) / 4 * n))]); }
+    // the stanchions: posts behind the counter up to the canopy, each tied back to it
+    for (let k = 0; k <= 5; k++) { const a = a0 + (a1 - a0) * k / 5, [x, z] = at(a, p.r + 0.9), [bx, bz] = at(a, p.r + 2.55); const post = TA.cyl(x, 1.6, z, 0.07, 3.2, 'metal', true, { hp: 30 }); TA.beam([x, 3.15, z], [bx, 3.15, bz], 0.09, 'metal', post); }
+  },
+  // lounge { list: [[azimuth°, r, span°]] }: the booths round the terrace, each a bench bent round its arc facing the floor, its back high,
+  // a low round table before it with an amber lamp on it and drinks, two stools across the table. All of it breakable
+  lounge(p, TA) {
+    const at = (deg, r) => { const a = deg * Math.PI / 180; return [Math.sin(a) * r, -Math.cos(a) * r, a]; };
+    for (const [az, r, span] of p.list) {
+      const n = Math.max(3, Math.round(span / 4)), segL = span * Math.PI / 180 * r / n;
+      for (let i = 0; i < n; i++) {
+        const d = az - span / 2 + span * (i + 0.5) / n, [x, z, a] = at(d, r), ry = -a, [bx, bz] = at(d, r + 0.42), [fx, fz] = at(d, r - 0.4);
+        const seat = TA.box(x, 0.23, z, segL + 0.03, 0.46, 0.78, 'dark', true, { hp: 4, ry });
+        TA.box(bx, 0.72, bz, segL + 0.03, 0.62, 0.2, 'dark', false, { hp: 3, ry, supports: [seat] });
+        TA.box(bx, 1.05, bz, segL + 0.03, 0.05, 0.24, 'metal', false, { hp: 2, ry, supports: [seat] }); // (the back's metal cap)
+        { const [cx, cz] = at(d, r + 0.3); TA.box(cx, 1.03, cz, segL - 0.02, 0.014, 0.014, 'dim', false, { hp: 1, ry, supports: [seat], tint: '#c86a2a' }); } // (a thin warm line along the back's top: the booth's curve read against the dark wall)
+        TA.box(fx, 0.05, fz, segL - 0.06, 0.02, 0.02, 'dim', false, { hp: 1, ry, supports: [seat], face: [0, -1, 0] }); // (a breath of amber under the seat's front)
+      }
+      const [tx, tz] = at(az, r - 1.45), tb = TA.cyl(tx, 0.27, tz, 0.11, 0.54, 'metal', true, { hp: 3 }), top = TA.cyl(tx, 0.56, tz, 0.62, 0.05, 'dark', false, { supports: [tb], hp: 2 });
+      const lamp = TA.cyl(tx, 0.74, tz, 0.1, 0.3, 'amber', false, { supports: [top], hp: 1 }); TA.cyl(tx, 0.9, tz, 0.13, 0.035, 'metal', false, { supports: [lamp], hp: 1 }); TA.cyl(tx, 0.6, tz, 0.13, 0.03, 'metal', false, { supports: [lamp], hp: 1 }); // (a lantern: its glass lit, a cap and a foot)
+      TA.glowAt(tx, 1.15, tz, 3.8, '#ffb468', lamp);
+      this.drinks(TA, tx, 0.585, tz, 0.42, top, (az * 7 + r * 3) | 0);
+      for (const da of [-span * 0.28, span * 0.28]) { const [sx, sz] = at(az + da, r - 2.5), st = TA.cyl(sx, 0.24, sz, 0.05, 0.48, 'metal', true, { hp: 2 }); TA.cyl(sx, 0.5, sz, 0.2, 0.05, 'dark', false, { supports: [st] }); }
+    }
+  },
+  // lowtables { list: [[azimuth°, r, k]] }: low round club tables with three stools each, nearer the floor; a lamp on every other one
+  lowtables(p, TA) {
+    for (const [az, r, k = 0] of p.list) {
+      const a = az * Math.PI / 180, x = Math.sin(a) * r, z = -Math.cos(a) * r, tb = TA.cyl(x, 0.3, z, 0.08, 0.6, 'metal', true, { hp: 2 }), top = TA.cyl(x, 0.62, z, 0.46, 0.04, 'dark', false, { supports: [tb], hp: 2 });
+      if (k % 2 === 0) { const l = TA.cyl(x, 0.78, z, 0.085, 0.26, 'amber', false, { supports: [top], hp: 1 }); TA.cyl(x, 0.92, z, 0.11, 0.03, 'metal', false, { supports: [l], hp: 1 }); }
+      this.drinks(TA, x, 0.64, z, 0.3, top, (az * 5 + r * 13) | 0);
+      for (let j = 0; j < 3; j++) { const b = a + 0.9 + j * 2.1 + k * 0.4, sx = x + Math.sin(b) * 0.95, sz = z - Math.cos(b) * 0.95, st = TA.cyl(sx, 0.36, sz, 0.045, 0.72, 'metal', true, { hp: 2 }); TA.cyl(sx, 0.74, sz, 0.19, 0.05, 'dark', false, { supports: [st] }); }
+    }
   },
   // riser { x, z, yaw, w, d, h }: an improvised stage of scaffold: its deck on tube legs, cross-braced, a frame at the back, the DJ's desk
   // at its front lit amber, speakers stacked either side on the floor
@@ -168,18 +207,31 @@ Object.assign(Plan, {
 if (typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search)) {
   // the bar's arc as azimuths from north (−z) toward east (+x); the people behind it, facing the floor
   const BAR = [262, 318], bar = (deg, r) => [Math.sin(deg * Math.PI / 180) * r, -Math.cos(deg * Math.PI / 180) * r];
+  // the lounge's booths [azimuth°, radius, span°] round the terrace (clear of the bar's arc, the DJ's riser near 20° and the way in at 180°),
+  // the low tables [azimuth°, radius, k] nearer the floor; their lamps' light pooled on the metal floor by the bowl's shader (no lights paid)
+  const LOUNGE = [[52, 22.6, 20], [84, 22.8, 22], [116, 22.8, 22], [148, 22.6, 20], [212, 22.6, 20], [240, 22.6, 18], [338, 22.6, 18]];
+  const LOWT = [[68, 16.6, 0], [100, 16.4, 1], [132, 16.6, 2], [160, 16.8, 3], [200, 16.8, 4], [226, 16.4, 5], [346, 16.8, 6]];
+  const POOLS = [...LOUNGE.map(([d, r]) => [...bar(d, r - 1.45), 2.4, 1]), ...LOWT.filter((t) => t[2] % 2 === 0).map(([d, r]) => [...bar(d, r), 1.8, 0.7])];
   const behind = []; for (let i = 0; i < 11; i++) { const d = BAR[0] + 4 + i * (BAR[1] - BAR[0] - 8) / 10, [x, z] = bar(d, 20.4 + (i % 3) * 0.3); behind.push([x, z, Math.atan2(-x, -z) + (i % 2 ? 0.25 : -0.2)]); }
   PLANS.club = {
     id: 'club', gate: false, // (no door on a wall: the way in is the gap in the footing, south)
     parts: [
       { k: 'bowl', r: 13, depth: 0.45, lift: 30, reach: 27.5, R: 26, // (rings, bar: what its satin floor reflects, js/webgpu/looks.js danceBowl: the lamp rings below, the bar's lit front)
-        rings: [[5.5, 12.4], [10, 11], [15, 9.6]], bar: { r: 18.7, a0: (BAR[0] - 360) * Math.PI / 180, a1: (BAR[1] - 360) * Math.PI / 180, h: 1.1 } },
-      { k: 'skydome', R: 26, crown: 19, foot: 2.6, open: [180, 6], rings: [[5.5, 12.4], [10, 11], [15, 9.6]], lamps: 4, tarps: 8, cables: 12,
-        sky: { gate: [20, 520, 95, 48], spire: [4, 700, 230] } },
+        rings: [[5.5, 12.4], [10, 11], [15, 9.6]], bar: { r: 18.7, a0: (BAR[0] - 360) * Math.PI / 180, a1: (BAR[1] - 360) * Math.PI / 180, h: 1.1 }, pools: POOLS },
+      { k: 'skydome', R: 26, crown: 19, foot: 2.6, open: [180, 6], rings: [[5.5, 12.4], [10, 11], [15, 9.6]], lamps: 4, tarps: 8, cables: 22,
+        lowTarps: 9, scaffold: [[44, 3], [128, 2], [226, 3], [300, 2]], // (wave 3: patched cloth between the lower ribs; maintenance scaffolds against the glass, [azimuth°, bays])
+        sky: { gate: [20, 520, 95, 48], spire: [4, 700, 230], colony: true } },
       { k: 'arcbar', r: 19.2, from: BAR[0], to: BAR[1], h: 1.1, d: 1 },
       { k: 'riser', x: 6.5, z: -18.5, yaw: -0.35, w: 6, d: 3.2, h: 1.8 },
       { k: 'tables', list: [bar(258, 15.4), bar(283, 15.2), bar(306, 15.4), bar(330, 15.8), [-14.5, 6.5], [12.5, 9.5], [16, -4]], h: 1.1 },
       { k: 'stools', x0: 14.6, x1: 17.6, z: 1.6, step: 1.5 },
+      // (wave 3, 2026-11-28, the user: "The Club and the outside world are bare"): the terrace dressed to dev/targets/club_fight_close.jpg's
+      // lounge, the round floor left clear for the fight: booths round the glass, low tables with lamps and stools nearer the floor, speaker
+      // towers stacked beside the DJ's truss
+      { k: 'lounge', list: LOUNGE },
+      { k: 'lowtables', list: LOWT },
+      { k: 'speakers', list: [[-0.4, -20.8, 's'], [13.8, -15.2, 's']], w: 1.3, h: 4.6 },
+      { k: 'speakers', list: [[-1.8, -20.4, 's'], [14.9, -14.2, 's']], w: 1.0, h: 2.2 },
       { k: 'patrons', list: behind, state: 'civil' },
     ],
   };
