@@ -14,6 +14,7 @@
 //   cl [right, left]         the shoulders lifted (degrees)
 //   gR, gL  how closed a hand is (0-1); two  the left hand on the weapon's second grip (0-1); glow  the Weight in the seams (1 its rest)
 //   node dev/motion/rigclips.mjs [hero ...]   → models/clips/club.<hero>.json (vee, clyde)
+// (2026-11-28, wave 4: importable; its solver and baker serve dev/motion/takenclips.mjs too, the Taken's pack: models/taken_b, models/w_pipe)
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
@@ -29,7 +30,8 @@ const qe = (x, y, z) => new Q().setFromAxisAngle(new V(0, 1, 0), y * D).multiply
 const basis = (y, z) => { const a = y.clone().normalize(), b = z.clone().addScaledVector(a, -z.dot(a)); if (b.lengthSq() < 1e-10) b.set(0, 0, 1).addScaledVector(a, -a.z); b.normalize(); const c = new V().crossVectors(a, b); return new M4().makeBasis(c, a, b); };
 const turnOf = (d, h, d0, h0) => new Q().setFromRotationMatrix(basis(d, h).multiply(basis(d0, h0).transpose()));
 
-// ── a hero's skeleton ──
+// ── a hero's skeleton (or the Taken's: models/<who>_b.rig.json, its weapon's file for the floor guard) ──
+const WEAPON = { vee: 'w_long_cutter', clyde: 'w_bulkhead', taken: 'w_pipe' };
 function skeleton(hero) {
   const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'models', hero + '_b.rig.json'), 'utf8')), B = S.bones, ix = Object.fromEntries(B.map((b, i) => [b.name, i]));
   const H0 = B.map((b) => new V(...b.head)), Q0 = B.map((b) => new Q().setFromRotationMatrix(new M4().fromArray(b.rest))), par = B.map((b) => b.parent);
@@ -37,7 +39,7 @@ function skeleton(hero) {
   const keyed = B.map((b) => b.name).filter((n) => !/^(Index|Middle|Ring|Pinky|Thumb|Tail|Skirt)/.test(n));
   const len = (a, b) => H0[ix[a]].distanceTo(H0[ix[b]]);
   const arm = { R: len('UpperArmR', 'ForeArmR') + len('ForeArmR', 'HandR'), L: len('UpperArmL', 'ForeArmL') + len('ForeArmL', 'HandL') };
-  const tip = JSON.parse(fs.readFileSync(path.join(ROOT, 'models', hero === 'vee' ? 'w_long_cutter.rig.json' : 'w_bulkhead.rig.json'), 'utf8')).tip; // (the weapon's tip from the grip: the floor guard, solve)
+  const tip = JSON.parse(fs.readFileSync(path.join(ROOT, 'models', WEAPON[hero] + '.rig.json'), 'utf8')).tip; // (the weapon's tip from the grip: the floor guard, solve)
   return { S, B, ix, H0, Q0, par, order, keyed, k: S.build.hipH / 0.95, ankleH: S.build.ankleH, arm, tip };
 }
 function fk(K, E) {
@@ -497,5 +499,8 @@ function bake(hero, set) {
   console.log('floor guard: blade tips lifted out of the floor in', K.guarded || 0, 'frames');
   console.log('wrote', path.relative(ROOT, file), Object.keys(out.clips).join(' '), (fs.statSync(file).size / 1024).toFixed(0) + ' KB');
 }
-const heroes = process.argv.slice(2).length ? process.argv.slice(2) : ['vee', 'clyde'];
-for (const h of heroes) bake(h, h === 'vee' ? { ...VEE_ALL, ...shared(VS, WV) } : { ...CLYDE_ALL, ...shared(CS, WC) });
+export { skeleton, solve, poseAt, keys, mix, bake, pz, flat, runPose, stride, sm, fast, snap, slow, clamp, lerp, WHIP };
+if (process.argv[1] && url.pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) { // (run, not imported)
+  const heroes = process.argv.slice(2).length ? process.argv.slice(2) : ['vee', 'clyde'];
+  for (const h of heroes) bake(h, h === 'vee' ? { ...VEE_ALL, ...shared(VS, WV) } : { ...CLYDE_ALL, ...shared(CS, WC) });
+}
