@@ -35,6 +35,25 @@ if KIND == 'cutter':
     ob = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     # (the model: along y, its pommel at -y, its tip at +y, the cutting edge its low z (it sweeps up to the tip), the spine with its plates the high)
     V = [v.co.copy() for v in ob.data.vertices]; y0 = min(v.y for v in V); y1 = max(v.y for v in V); L = float(A.get('len', 3.0)); k = L / (y1 - y0)
+    # slimmed (2026-11-28, the user's playtest: "far too broad, it doesn't read as a katana"): past the guard the blade's width is drawn in
+    # toward its cutting edge (the edge, its white line, stays where it was; the spine and its vents come in to meet it) and its thickness
+    # toward its own middle, by slim (0.5: half), eased in over the blade's first few centimetres so the guard and its core are untouched
+    SLIM = float(A.get('slim', 0.5))
+    if SLIM < 0.999:
+        NB = 80; fr = lambda y: (y - y0) / (y1 - y0); bins = [[] for _ in range(NB)]
+        for v in V: bins[min(NB - 1, int(fr(v.y) * NB))].append(v)
+        eZ = [min(v.z for v in b) if b else None for b in bins]; cX = [(min(v.x for v in b) + max(v.x for v in b)) / 2 if b else None for b in bins]
+        def fill(a):  # (an empty bin takes its neighbours'; then a running median so one burr doesn't pull a slice)
+            last = next(x for x in a if x is not None); a = [last := (x if x is not None else last) for x in a]
+            return [sorted(a[max(0, i - 3):i + 4])[len(a[max(0, i - 3):i + 4]) // 2] for i in range(len(a))]
+        eZ, cX = fill(eZ), fill(cX)
+        def at(a, y): f = fr(y) * NB - 0.5; i = max(0, min(NB - 2, int(math.floor(f)))); u = max(0.0, min(1.0, f - i)); return a[i] + (a[i + 1] - a[i]) * u
+        for v in ob.data.vertices:
+            f = fr(v.co.y); w = max(0.0, min(1.0, (f - 0.27) / 0.06)); w = w * w * (3 - 2 * w)
+            if w <= 0: continue
+            s = 1 - (1 - SLIM) * w; ez, cx = at(eZ, v.co.y), at(cX, v.co.y)
+            v.co.z = ez + (v.co.z - ez) * s; v.co.x = cx + (v.co.x - cx) * s
+        ob.data.update(); V = [v.co.copy() for v in ob.data.vertices]
     # the grip: the middle of the wrapped handle, ~9% of the length from the pommel (the concept: 0.6 m grip and receiver of 3.2 m)
     gy = y0 + 0.09 * (y1 - y0); gz = np.median([v.z for v in V if abs(v.y - gy) < 0.01])
     for v in ob.data.vertices: v.co = Vector(((v.co.x) * k, (v.co.y - gy) * k, (v.co.z - gz) * k))
