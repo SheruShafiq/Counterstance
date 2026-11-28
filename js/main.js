@@ -92,6 +92,9 @@ async function sliceBoot(fontsReady) {
         for (let n = 0, k = 0; n < pend.length; n = k) { k = pend.length; await Promise.all(pend.slice(n, k)); warmP(0.6 + 0.2 * Math.min(1, k / Math.max(1, pend.length))); }
       } finally { if (make) be.createRenderPipeline = make; }
       WGPU.warm(R); await Gfx.drain(); // (once more, every pipeline made: drawn whole, as play will)
+      // (the room's reflection probe, taken here twice, whole, rather than at the first frame and again a second and a half on, js/webgpu/
+      // light.js: its second take drew what the first had missed and compiled it in play, two 120 ms frames just after the reveal)
+      const Lg = WGPU.Light; if (Lg && Lg.probe && Lg.env) { Lg.probeDue = false; Lg.probe(R); await Gfx.drain(); await breath(); Lg.probe(R); Lg.probeAgain = 0; await Gfx.drain(); }
     }
     warmP(0.85);
     // the fight's own frames drawn behind the veil, the fight still held, until they come smooth (what a real frame does once that no
