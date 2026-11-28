@@ -372,27 +372,27 @@
  "club_hook_fire": [
   {
    "f": "club_hook_fire_0.mp3",
-   "rms": 0.0757,
+   "rms": 0.113,
    "on": 0.004,
-   "dur": 1.0
+   "dur": 0.9
   },
   {
    "f": "club_hook_fire_1.mp3",
-   "rms": 0.0784,
+   "rms": 0.1158,
    "on": 0.004,
-   "dur": 1.0
+   "dur": 0.9
   }
  ],
  "club_hook_reel": [
   {
    "f": "club_hook_reel_0.mp3",
-   "rms": 0.1417,
+   "rms": 0.1126,
    "on": 0.004,
    "dur": 1.3
   },
   {
    "f": "club_hook_reel_1.mp3",
-   "rms": 0.1424,
+   "rms": 0.1153,
    "on": 0.004,
    "dur": 1.3
   }
@@ -400,13 +400,13 @@
  "club_taken_surge": [
   {
    "f": "club_taken_surge_0.mp3",
-   "rms": 0.0893,
+   "rms": 0.0989,
    "on": 1.104,
    "dur": 1.5
   },
   {
    "f": "club_taken_surge_1.mp3",
-   "rms": 0.0863,
+   "rms": 0.099,
    "on": 1.104,
    "dur": 1.5
   }
@@ -414,21 +414,21 @@
  "club_taken_down": [
   {
    "f": "club_taken_down_0.mp3",
-   "rms": 0.1221,
+   "rms": 0.103,
    "on": 0.004,
-   "dur": 1.6
+   "dur": 1.5
   },
   {
    "f": "club_taken_down_1.mp3",
-   "rms": 0.1127,
+   "rms": 0.1371,
    "on": 0.004,
-   "dur": 1.6
+   "dur": 1.5
   },
   {
    "f": "club_taken_down_2.mp3",
-   "rms": 0.1215,
+   "rms": 0.1074,
    "on": 0.004,
-   "dur": 1.6
+   "dur": 1.5
   }
  ]
 }

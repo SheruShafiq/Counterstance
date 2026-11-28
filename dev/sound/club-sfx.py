@@ -9,10 +9,10 @@
 #   club_bulk_cleave   the Bulkhead's door-wide cleave: a massive hollow-iron impact
 #   club_bulk_ram      the Bulldozer Ram: grinding metal momentum into a hollow-iron hit
 #   club_breach_blast  the Triple-Bore Breach Blast: three bores' concussion, the chamber's mechanical thud, shells and debris
-#   club_hook_fire     the Meathook: a pneumatic latch and the chain paying out
-#   club_hook_reel     the reel: a taut chain rattling in through its winch
-#   club_taken_surge   a Taken patron's electric-blue overload surge
-#   club_taken_down    a Taken patron knocked down: a body, a suit's clank, the overload fizzling out
+#   club_hook_fire     the Meathook: a pneumatic bolt launch (low thump, chuff) and a heavy steel latch's clack, the chain paying out
+#   club_hook_reel     the reel: chain links rattling in, the cable's grit, a hydraulic winch grinding at one speed (no sweep)
+#   club_taken_surge   a Taken patron's overload: arc-weld / Tesla-coil crackle to a snap over a cold sub-throb (no synth buzz)
+#   club_taken_down    a Taken patron knocked down: a body and cloth on the floor, the implant shorting out in sputters
 #   python dev/sound/club-sfx.py              the takes and sfx.json
 #   python dev/sound/club-sfx.py --audition   and dev/look-2026-11-28/track4/club_sfx_audition.mp3 (the review's order, 0.6 s gaps)
 import json, os, subprocess, sys
@@ -127,48 +127,100 @@ def breach_blast():
     debris = sum(at(n, 0.1 + rng.random() * 1.4, bq(noise(int(0.05 * SR)), 'band', [800 + 2000 * rng.random(), 8000]) * ex(tt(0.05), 70) * 0.35 * rng.random()) for _ in range(30))
     y = sat(x + conc + roar + chamber, 2.2) + shells + debris
     return room(stereo(y, 0.45), 2.4, 0.3, 2500), 0.0
+# (2026-11-28, the ear review: the hook's fire read thin and squeaky, its reel a cartoon UFO siren, the Taken's surge and fall 1980s synth
+# buzz sweeps. Rebuilt with no pitched sweep, no square or saw oscillator, no FM anywhere below: every layer is noise, impulses and rough
+# struck modes. The eight cues above passed and are untouched; the rng is drawn in MAKE's order, so their takes come out bit-identical.)
+def clink(f, k=1.0, d=0.05):
+    # one chain link striking its neighbour: a hard click and two or three rough, quickly damped steel modes (grain 0.9: a knock, not a ping)
+    t = tt(d); n = len(t); m = modal(t, f, [1, 1.47, 2.31], [140, 190, 260], [1, 0.55, 0.3], grain=0.9) * 0.6
+    return (m + bq(noise(n), 'high', 2200) * ex(t, 520) * 0.9 + bq(noise(n), 'band', [600, 2400]) * ex(t, 240) * 0.35) * k
+def spiky(n, smooth=400, p=3.0):
+    # a rough random envelope (low-passed noise, raised to a power): friction's grab-and-slip, an arc's flare-ups
+    e = np.abs(bq(noise(n), 'low', smooth)); e = e / (e.max() + 1e-9); return e ** p
+def arc(n, dens, burst=0.012, lo=1200):
+    # a real electric arc: no tone, sharp bursts of broadband noise that strike, flare and die (Poisson in time, `dens` a scalar or a
+    # per-sample array), a few of them fat
+    x = np.zeros(n); t0 = 0.0; T = n / SR; dd = np.broadcast_to(np.asarray(dens, float), (n,))
+    while True:
+        t0 += rng.exponential(1.0 / max(float(dd[min(n - 1, int(t0 * SR))]), 1e-3))
+        if t0 >= T: break
+        L = int(SR * burst * (0.3 + 2.0 * rng.random() ** 2)); u = np.arange(L) / SR
+        b = noise(L) * ex(u, 4.0 / max(L / SR, 1e-4)) * np.minimum(1, u / 0.0003) * (0.3 + rng.random()) * (1 + 3 * (rng.random() < 0.15))
+        x += at(n, t0, b)
+    return bq(x, 'high', lo) + 0.35 * bq(x, 'band', [lo * 0.4, lo * 1.5])
 def hook_fire():
-    t = tt(1.0); n = len(t)
-    pss = bq(noise(n), 'high', 2500) * np.minimum(1, t / 0.002) * ex(t, 26) * 0.9
-    latch = sum(at(n, o, modal(tt(0.12), f, [1, 2.3, 3.9], [45, 60, 80], [1, 0.5, 0.3]) + bq(noise(int(0.12 * SR)), 'high', 3000) * ex(tt(0.12), 300)) * g for o, f, g in [(0.0, 1650, 0.8), (0.035, 2300, 0.6)])
-    thud = thump(t, 180, 80, 40, 22, 0.6)
-    links = sum(at(n, 0.05 + i * (0.022 + 0.006 * rng.random()) , modal(tt(0.05), 2900 + 1400 * rng.random(), [1, 1.9], [70, 90], [1, 0.4]) * 0.3 * (1 - i / 22)) for i in range(22))
-    x = sat(pss + latch + thud + links, 1.4); return room(stereo(x, 0.4), 0.8, 0.12), 0.0
+    # a pneumatic bolt launch and a heavy steel latch: the piston's low chuff and thump, the bolt leaving, the latch's crisp clack
+    t = tt(0.9); n = len(t)
+    thump_ = thump(t, 150, 46, 30, 13, 1.5)                                                        # the launch's low mechanical thump
+    chuff = bq(noise(n), 'band', [140, 900]) * np.minimum(1, t / 0.0015) * ex(t, 34) * 1.1           # the pneumatic burst: low and wide
+    blast = bq(noise(n), 'band', [900, 4000]) * np.minimum(1, t / 0.0008) * ex(t, 75) * 0.6          # the air's crack leaving the port
+    slam = at(n, 0.008, bq(noise(int(0.08 * SR)), 'band', [250, 1600]) * ex(tt(0.08), 70) * 0.9)     # the piston bottoming out
+    L = 0.075; Tl = tt(0.25)                                                                         # the latch: a crisp clack, a steel body
+    latch = at(n, L, bq(noise(len(Tl)), 'high', 1800) * ex(Tl, 650) * 1.6 + modal(Tl, 820 * (1 + 0.04 * rng.standard_normal()), [1, 1.62, 2.53, 3.4], [55, 70, 95, 120], [1, 0.6, 0.4, 0.25], grain=0.9) * 0.5
+                + thump(Tl, 230, 110, 60, 38, 0.6) + bq(noise(len(Tl)), 'band', [500, 2200]) * ex(Tl, 120) * 0.5)
+    links = sum(at(n, 0.11 + i * 0.026 + 0.008 * rng.random(), clink(1300 + 900 * rng.random(), 0.32 * (1 - i / 14) ** 1.5)) for i in range(14))  # the chain paying out
+    x = sat(thump_ + chuff + blast + slam + latch + links, 1.7); return room(stereo(x, 0.35), 0.8, 0.13, 3000), 0.0
 def hook_reel():
-    t = tt(1.3); n = len(t); env = np.minimum(1, t / 0.05) * np.minimum(1, (1.3 - t) / 0.12)
-    motor = bq(np.sign(np.sin(2 * np.pi * np.cumsum(150 + 110 * t) / SR)) * 0.5 + noise(n) * 0.2, 'band', [200, 1800]) * 0.22 * env
-    x = motor.copy(); tc = 0.0
-    while tc < 1.2:
-        x += at(n, tc, modal(tt(0.06), 2600 + 1800 * rng.random(), [1, 1.6, 2.7], [60, 80, 100], [1, 0.5, 0.3]) * (0.25 + 0.2 * rng.random()) + bq(noise(int(0.06 * SR)), 'high', 4000) * ex(tt(0.06), 200) * 0.2)
-        tc += 0.03 + 0.012 * rng.random()
-    creak = bq(noise(n), 'band', [300, 700]) * (0.5 + 0.5 * np.sin(2 * np.pi * 9 * t)) * env * 0.25
-    clunk = at(n, 1.12, thump(tt(0.2), 200, 90, 50, 25, 0.6) + modal(tt(0.2), 900, [1, 2.4], [30, 45], [1, 0.5]) * 0.4)
-    return room(stereo(sat(x + creak + clunk, 1.3), 0.45), 0.7, 0.1), 0.0
+    # a taut chain rattling in through a hydraulic winch: dense link clinks in bursts, the steel cable's gritty friction, the winch's
+    # motor grinding underneath at one steady speed (a gear's tooth-rate as rough impulses, never an oscillator, never a sweep), a stop clunk
+    D = 1.3; t = tt(D); n = len(t); env = np.minimum(1, t / 0.04) * np.clip((D - 0.06 - t) / 0.1, 0, 1)
+    teeth = np.zeros(n); k = 0.0
+    while k < D: teeth[min(n - 1, int(k * SR))] = 0.6 + 0.4 * rng.random(); k += 1 / 47 * (1 + 0.08 * rng.standard_normal())
+    gears = bq(bq(teeth, 'low', 900) + 0.15 * noise(n), 'band', [90, 700]) * 1.6
+    motor = (gears + bq(noise(n), 'low', 140) * 1.4) * env * 0.4
+    fric = bq(noise(n), 'band', [1400, 7000]) * (0.25 + spiky(n, 60, 2.0) * 1.2) * env * 0.35 + bq(noise(n), 'band', [400, 1400]) * spiky(n, 25, 2.0) * env * 0.4
+    x = motor + fric; tc = 0.0
+    while tc < D - 0.12:  # rattles: clusters of 3-7 links, a heavy link on the guide now and then
+        for j in range(rng.integers(3, 8)):
+            x += at(n, tc, clink(1500 + 2200 * rng.random(), 0.25 + 0.3 * rng.random())); tc += 0.011 + 0.014 * rng.random()
+        if rng.random() < 0.35: x += at(n, tc, clink(650 + 300 * rng.random(), 0.7, 0.08) + thump(tt(0.08), 180, 100, 60, 40, 0.3))
+        tc += 0.015 + 0.03 * rng.random()
+    Ts = tt(0.3); stop = at(n, D - 0.17, thump(Ts, 170, 60, 45, 18, 1.0) + modal(Ts, 520, [1, 1.7, 2.6], [30, 45, 60], [1, 0.5, 0.3], grain=0.9) * 0.45 + bq(noise(len(Ts)), 'high', 1500) * ex(Ts, 400) * 0.9)
+    return room(stereo(sat(x + stop, 1.5), 0.45), 0.7, 0.12, 3200), 0.0
 def taken_surge():
-    t = tt(1.5); n = len(t); u = np.clip(t / 1.1, 0, 1)
-    f = 55 + 70 * u ** 2; buzz = sat(np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.6 * np.sign(np.sin(2 * np.pi * np.cumsum(2 * f) / SR)), 3) * 0.35
-    buzz = sweep_bp(buzz + 0.3 * noise(n) * u, 300, 3000, 1.2) * (0.2 + 0.8 * u) * np.where(t < 1.1, 1, ex(t - 1.1, 12))
-    whine = np.sin(2 * np.pi * np.cumsum(1800 + 4200 * u ** 1.6 + 300 * np.sin(2 * np.pi * 37 * t)) / SR) * 0.08 * u * np.where(t < 1.1, 1, ex(t - 1.1, 20))
-    arcs = crackle(n, 90 + 600 * u, 10.0, 5500) * u * np.where(t < 1.1, 1, ex(t - 1.1, 8)) * 0.6
-    snap = at(n, 1.1, bq(noise(int(0.3 * SR)), 'high', 2000) * ex(tt(0.3), 40) * 1.2 + thump(tt(0.3), 150, 55, 30, 12, 0.9))
-    return room(stereo(sat(buzz + whine + arcs + snap, 1.5), 0.5), 0.9, 0.14), 1.1
+    # the overload: high-voltage arcs flaring faster and denser (an arc-welder's spit, a Tesla coil's tearing), a cold sub-throb under them
+    # at one pitch, then the snap: a hard broadband crack and one fat discharge
+    D = 1.5; S = 1.1; t = tt(D); n = len(t); u = np.clip(t / S, 0, 1); post = np.where(t < S, 1, ex(np.maximum(0, t - S), 14))
+    arcs = arc(n, 18 + 160 * u ** 1.4, 0.010) * (0.25 + 0.75 * u) * post * 0.55
+    tear = bq(noise(n), 'high', 2500) * spiky(n, 90, 4.0) * u ** 2 * post * 0.9                    # the coil's tearing sizzle, flaring
+    hiss = bq(noise(n), 'band', [5000, 14000]) * u ** 2 * post * 0.08                               # ionised air
+    throb = np.sin(2 * np.pi * 37 * t) * (0.5 + 0.5 * np.sin(2 * np.pi * (3 + 4 * u) * t - np.pi / 2)) ** 2 * u * post * 0.9  # the cold sub-throb
+    Tn = tt(0.35); snap = at(n, S, bq(noise(len(Tn)), 'high', 1200) * ex(Tn, 300) * 2.2 + arc(len(Tn), 120, 0.02, 900) * ex(Tn, 11) * 1.1 + thump(Tn, 130, 40, 35, 10, 1.3))
+    return room(stereo(sat(arcs + tear + hiss + throb + snap, 1.6), 0.5), 0.9, 0.15, 3200), S
 def taken_down():
-    t = tt(1.6); n = len(t)
-    body = thump(t, 120, 50, 22, 7, 1.4) + bq(noise(n), 'low', 600) * ex(t, 16) * 1.0
-    suit = modal(t, 480 * (1 + 0.06 * rng.standard_normal()), [1, 1.7, 2.9, 4.6], [16, 22, 30, 42], [1, 0.6, 0.4, 0.2]) * 0.35 + bq(noise(n), 'band', [1500, 6000]) * ex(t, 70) * 0.5
-    fizz = crackle(n, 400, 0.5, 4500) * 0.45
-    die = np.sin(2 * np.pi * np.cumsum(120 * ex(t, 1.6) + 30) / SR) * np.sign(np.sin(2 * np.pi * np.cumsum(240 * ex(t, 1.6) + 60) / SR)) * ex(t, 3) * 0.12
-    bounce = at(n, 0.2, thump(tt(0.3), 90, 50, 30, 14, 0.6) + bq(noise(int(0.3 * SR)), 'low', 400) * ex(tt(0.3), 25) * 0.5)
-    return room(stereo(sat(body + suit + fizz + bq(die, 'band', [80, 3000]) + bounce, 1.5), 0.3), 1.0, 0.14), 0.0
+    # a body hitting the floor: the heavy thud, the cloth wrap slapping and sliding, a limb's settle; the implant failing: a sputter of
+    # shorts that thins out and dies (no tone, no sweep)
+    D = 1.5; t = tt(D); n = len(t)
+    thud = thump(t, 100, 42, 20, 8, 1.9) + bq(noise(n), 'low', 350) * ex(t, 13) * 1.3 + bq(noise(n), 'band', [250, 1100]) * np.minimum(1, t / 0.002) * ex(t, 35) * 0.9
+    cloth = bq(noise(n), 'band', [700, 4500]) * np.minimum(1, t / 0.004) * ex(t, 22) * 0.45 + bq(noise(n), 'band', [500, 3000]) * spiky(n, 40, 2.0) * ex(t, 7) * 0.35
+    Tb = tt(0.35); settle = at(n, 0.17, thump(Tb, 85, 45, 30, 14, 0.8) + bq(noise(len(Tb)), 'low', 500) * ex(Tb, 22) * 0.7) + at(n, 0.29, bq(noise(len(Tb)), 'band', [200, 900]) * ex(Tb, 40) * 0.5)
+    sputter = np.zeros(n); tc = 0.03
+    while tc < 1.05:  # the implant shorting: bursts, then gaps growing as it dies
+        g = (1 - tc / 1.1) ** 1.5; L = int(SR * (0.004 + 0.03 * rng.random() * g)); u = np.arange(L) / SR
+        sputter += at(n, tc, noise(L) * np.minimum(1, u / 0.0003) * ex(u, 3.0 / max(L / SR, 1e-4)) * (0.4 + 0.6 * rng.random()) * g)
+        tc += 0.006 + 0.12 * (tc / 1.05) ** 1.6 * rng.random() + 0.01 * rng.random()
+    zap = bq(sputter, 'high', 1500) * 0.7 + bq(sputter, 'band', [500, 1500]) * 0.3
+    return room(stereo(sat(thud + cloth + settle + zap, 1.6), 0.3), 1.0, 0.13, 3000), 0.0
 
 MAKE = {  # name -> (maker, takes)
     'club_parry_1': (lambda: (parry(1), 0.0), 3), 'club_parry_2': (lambda: (parry(2), 0.0), 3), 'club_parry_3': (lambda: (parry(3), 0.0), 3),
     'club_cutter_slash': (cutter_slash, 3), 'club_cutter_dive': (cutter_dive, 2), 'club_bulk_cleave': (bulk_cleave, 3), 'club_bulk_ram': (bulk_ram, 2),
     'club_breach_blast': (breach_blast, 2), 'club_hook_fire': (hook_fire, 2), 'club_hook_reel': (hook_reel, 2), 'club_taken_surge': (taken_surge, 2), 'club_taken_down': (taken_down, 3),
 }
-def finish(x):
+TP_LIMIT = {'club_hook_fire', 'club_hook_reel', 'club_taken_surge', 'club_taken_down'}  # (the rebuilt four: see tp_limit)
+def finish(x, tp=False):
     x = np.stack([bq(c, 'high', 25) for c in x]); x = x / np.abs(x).max() * 10 ** (-1.2 / 20)
+    if tp: x = tp_limit(x, -2.0)
     k = int(0.03 * SR); x[:, -k:] *= np.linspace(1, 0, k); return x
+def tp_limit(x, ceil_db):
+    # a look-ahead true-peak limiter (4x oversampled, 2 ms hold, 30 ms release): noise-built arcs and clinks spike between samples, and
+    # their MP3s read +1 dBTP at a -1.2 dBFS sample peak (2026-11-28); this shaves the spikes so the encoded take stays under -1 dBTP
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d
+    c = 10 ** (ceil_db / 20); pk = np.abs(signal.resample_poly(x, 4, 1, axis=1)).max(axis=0).reshape(-1, 4).max(axis=1)[:x.shape[1]]
+    g = np.minimum(1.0, c / np.maximum(pk, 1e-9)); W = int(0.002 * SR)
+    g = uniform_filter1d(minimum_filter1d(g, 2 * W + 1), W); rel = np.exp(-1 / (0.03 * SR)); y = np.empty_like(g); v = 1.0
+    for i in range(len(g)): v = g[i] if g[i] < v else v * rel + (1 - rel) * g[i]; y[i] = v
+    return np.clip(x * y, -c, c)
 def write(path, x, kbps=160):
     w = path + '.tmp.wav'; wavfile.write(w, SR, (np.clip(x.T, -1, 1) * 32767).astype(np.int16))
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', w, '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', path], check=True); os.remove(w)
@@ -178,7 +230,7 @@ if __name__ == '__main__':
     for name, (mk, N) in MAKE.items():
         book[name] = []
         for i in range(N):
-            x, on = mk(); x = finish(x); f = f'{name}_{i}.mp3'; write(os.path.join(SFX, f), x); takes.setdefault(name, []).append(x)
+            x, on = mk(); x = finish(x, name in TP_LIMIT); f = f'{name}_{i}.mp3'; write(os.path.join(SFX, f), x); takes.setdefault(name, []).append(x)
             book[name].append({'f': f, 'rms': round(float(np.sqrt((x ** 2).mean())), 4), 'on': round(on + 0.004, 3), 'dur': round(x.shape[1] / SR, 3)})
         print(name, N, 'takes', book[name][0]['dur'], 's')
     with open(book_p, 'w', encoding='utf8', newline='\n') as fh: fh.write(json.dumps(book, indent=1) + '\n')
