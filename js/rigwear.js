@@ -53,12 +53,15 @@ class RigWear {
     g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(d.ji), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
     if (d.glow) { const gl = new Float32Array(d.nv); for (let i = 0; i < d.nv; i++) gl[i] = d.glow[i] / 255; g.setAttribute('glow', new THREE.BufferAttribute(gl, 1)); }
-    this.mat = ModelSkin.material(tex, this, { skinned: true, eyes: S.eyes && S.eyes.length ? S.eyes : null, glow: !!d.glow }); fig.mats.push(this.mat);
+    this.glowU = { value: 1.6 }; // (the Weight in its seams: how bright its lines are, set each frame by what it plays and RigClip.weight)
+    this.mat = ModelSkin.material(tex, this, { skinned: true, eyes: S.eyes && S.eyes.length ? S.eyes : null, glow: !!d.glow, glowU: this.glowU }); fig.mats.push(this.mat);
     const m = this.mesh = new THREE.SkinnedMesh(g, this.mat); m.frustumCulled = false; m.isModelWear = true; m.visible = false;
     m.bind(new THREE.Skeleton(this.bones, this.rest.map((r) => r.clone().invert())), new THREE.Matrix4());
     fig.dress.add(m);
     this.curl = [{ c: 0 }, { c: 0 }];
     this.chains = (S.chains || []).filter((c) => c.bones.length && c.bones.every((n) => this.ix[n] !== undefined)).map((c) => new RigChain(this, c));
+    this.parent = S.bones.map((b) => b.parent); this.Q0 = this.rest.map((r) => new THREE.Quaternion().setFromRotationMatrix(_rm.extractRotation(r)));
+    this.player = null; this.weapon = null; // (RigClip: the clips it plays, the weapon in its hand)
     this.restSpec = this.spec(RigWear.restJoints(S), null, 1).map((o) => ({ pos: o.pos.clone(), dir: o.dir.clone(), hint: o.hint.clone(), on: o.on })); this.specOut = null; // (every bone's frame at rest, made as it is made each frame)
   }
   // the game's joints as the skeleton stands at rest (yaw 0: the front +z, the figure's right −x), the build's own
@@ -117,6 +120,7 @@ class RigWear {
   }
   // the joints now (HeroFigure.update) → every bone's world matrix → the skeleton
   pose(J, ent) {
+    if (this.player && this.player.active(ent)) { if (this.fresh) { this.fresh = false; this.writeJ(J, ent, ent.scale || 1); return; } return this.played(J, ent); } // (fresh: played already this tick, at the game's own solve)
     const t0 = performance.now(), s = ent.scale || 1, p = ent.anim && ent.anim.pose, R0 = this.restSpec, ix = this.ix, W = this.world, rest = this.rest;
     const yawJ = J.yaw; J.yaw = ent.yaw || 0; const L = this.spec(J, p || {}, s); J.yaw = yawJ;
     const done = new Uint8Array(this.names.length);
@@ -138,6 +142,81 @@ class RigWear {
     if (this.frames % 30 === 0) this.show(this.mode);
     this.ms += performance.now() - t0; this.frames++;
   }
+  // ── played from a clip (RigClip): every bone from the clip's own turns, the 15 joints the game reads written back out of them ──
+  // Each bone's turn in a clip is in the figure's axes at rest (x its left, y up, z its front), relative to its parent: its world turn
+  // since rest is its parent's and its own (G = G_parent · E), its place its parent's carried by the parent's turn, the hips the clip's
+  // own place in the root's frame (the root: where the game has the hero, turned by its yaw). Nothing of the game's own pose moves it;
+  // what the game reads of a body (the joints: hitboxes, trails, parries, the ragdoll's start, co-op) is then taken from it.
+  played(J, ent) {
+    const t0 = performance.now(), s = ent.scale || 1, P = this.player, fr = P.step(ent), E = fr.E;
+    if (!this.G) { this.G = this.names.map(() => new THREE.Quaternion()); this.X = this.names.map(() => new THREE.Vector3()); this.rootP = new THREE.Vector3(); this.rootQ = new THREE.Quaternion(); }
+    this.rootP.set(ent.x || 0, ent.y || 0, ent.z || 0); this.rootQ.setFromAxisAngle(_rU, ent.yaw || 0);
+    this.fk(E, fr.hip, s);
+    // the weapon in the right hand; the other hand on its second grip, as much as the clip asks (an arm's two bones aimed at it)
+    const Wp = this.weapon, armed = !!(Wp && Wp.ready);
+    if (armed) { Wp.place(this, s); const tw = fr.two || 0;
+      if (tw > 0.01) { const at = Wp.point(fr.twoAt === 'rail' ? 'rail' : 'two', new THREE.Vector3()); this.reach('L', at, tw); this.fk(E, fr.hip, s); Wp.place(this, s); } }
+    // the fingers: as their parent carries them, each bent by how closed its hand is (the clip's grip; a hand on the weapon shut)
+    this.curl[0].c = armed ? 1 : fr.grip[0]; this.curl[1].c = armed && (fr.two || 0) > 0.3 ? 1 : fr.grip[1];
+    const W = this.world, R = this.rest;
+    for (const i of this.fingers) { const pi = this.parent[i]; _rm.copy(R[pi]).invert().premultiply(W[pi]); W[i].multiplyMatrices(_rm, R[i]); const f = this.fingerTurn(i); if (f) W[i].multiply(f); }
+    this.writeJ(J, ent, s);
+    if (this.chains.length && !this.rigidOnly) { const now = (typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000), dt = RigClip.hold ? RigClip.holdDt || 0 : this.lastP ? now - this.lastP : 0; this.lastP = now; // (held: the tool's own step)
+      const caps = this.capsules(J, s); this.legTurns(J, W); for (const c of this.chains) c.step(W, dt, s, caps); RigChain.ring(this.chains.filter((c) => c.kind === 'skirt'), s); for (const c of this.chains) c.apply(W, s); }
+    this.glowU.value = 1.6 * (fr.glow == null ? 1 : fr.glow) * RigClip.weight;
+    this.fitEyes();
+    for (let i = 0; i < this.bones.length; i++) this.bones[i].matrixWorld.copy(W[i]);
+    this.mesh.visible = true; if (armed) Wp.mesh.visible = true;
+    if (this.frames % 30 === 0) this.show(this.mode);
+    this.ms += performance.now() - t0; this.frames++; RigClip.wearers.set(ent, this);
+  }
+  // forward kinematics: the turns (E, one a bone, null for none) and the hips' place in the root's frame → every bone's turn, place, matrix
+  fk(E, hip, s) {
+    const G = this.G, X = this.X, Q0 = this.Q0, H0 = this.head0, W = this.world, rq = this.rootQ, ord = this.order || (this.order = RigWear.order(this.parent));
+    for (const i of ord) { const pi = this.parent[i], e = E[i];
+      if (pi < 0) { G[i].copy(rq); X[i].copy(hip).multiplyScalar(s).applyQuaternion(rq).add(this.rootP); }
+      else { G[i].copy(G[pi]); X[i].subVectors(H0[i], H0[pi]).multiplyScalar(s).applyQuaternion(G[pi]).add(X[pi]); }
+      if (e) G[i].multiply(e);
+      _rq.multiplyQuaternions(G[i], Q0[i]); W[i].compose(X[i], _rq, _ra.set(s, s, s)); }
+  }
+  // An arm's two bones aimed so its palm is at a point (an off hand on a second grip), its elbow toward the back and out; w how much
+  reach(X_, at, w) {
+    const ix = this.ix, a = ix['UpperArm' + X_], b = ix['ForeArm' + X_], c = ix['Hand' + X_], m = ix['Middle1' + X_], G = this.G, P = this.X, E = this.player.E;
+    if (a === undefined || b === undefined || c === undefined) return;
+    const A = P[a], B = P[b], C = P[c], la = A.distanceTo(B), lb = B.distanceTo(C);
+    // (the palm's middle to the point, not the wrist: the wrist back from it along the hand)
+    const T = at.clone(); if (m !== undefined) T.addScaledVector(new THREE.Vector3().subVectors(P[m], C), -0.55);
+    const dv = new THREE.Vector3().subVectors(T, A), dl = Math.min(la + lb - 1e-4, Math.max(Math.abs(la - lb) + 1e-4, dv.length())); dv.normalize();
+    const sd = X_ === 'L' ? 1 : -1, pole = new THREE.Vector3(sd, -0.6, -1).applyQuaternion(this.rootQ); pole.addScaledVector(dv, -pole.dot(dv)).normalize();
+    const ca = (la * la + dl * dl - lb * lb) / (2 * la * dl), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+    const Bn = A.clone().addScaledVector(dv, la * ca).addScaledVector(pole, la * sa), Tn = A.clone().addScaledVector(dv, dl);
+    const r1 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3().subVectors(B, A).normalize(), new THREE.Vector3().subVectors(Bn, A).normalize());
+    const Ga = r1.clone().multiply(G[a]), fNow = new THREE.Vector3().subVectors(C, B).normalize().applyQuaternion(r1), r2 = new THREE.Quaternion().setFromUnitVectors(fNow, new THREE.Vector3().subVectors(Tn, Bn).normalize());
+    const Gb = r2.multiply(r1).multiply(G[b]);
+    // (as turns from their parents: the upper arm's from the clavicle's; the forearm's from the upper arm's new turn, through its twist bone)
+    const ea = G[this.parent[a]].clone().invert().multiply(Ga), eb = Ga.clone().invert().multiply(Gb);
+    E[a] = (E[a] || new THREE.Quaternion()).slerp(ea, w); E[b] = (E[b] || new THREE.Quaternion()).slerp(eb, w);
+  }
+  // the joints the game reads, from the bones: each joint the head of the bone that starts there, the trunk's frame the chest's, the
+  // blade's tip and pommel the weapon's
+  writeJ(J, ent, s) {
+    const ix = this.ix, X = this.X, G = this.G, B = this.d.skel.build, o = this.jOff || (this.jOff = RigWear.jointOffsets(this));
+    const put = (k, v) => { if (J[k]) J[k].copy(v); };
+    put('hip', X[ix.Hips]);
+    for (const sd of 'RL') { put('sh' + sd, X[ix['UpperArm' + sd]]); put('el' + sd, X[ix['ForeArm' + sd]]); put('ha' + sd, X[ix['Hand' + sd]]); put('hp' + sd, X[ix['UpLeg' + sd]]); put('kn' + sd, X[ix['Leg' + sd]]);
+      if (J['ft' + sd]) J['ft' + sd].copy(X[ix['Foot' + sd]]).y -= B.ankleH * s; }
+    const qc = G[ix.Chest], qh = G[ix.Head];
+    if (J.torsoUp) J.torsoUp.set(0, 1, 0).applyQuaternion(qc); if (J.cF) J.cF.set(0, 0, 1).applyQuaternion(qc); if (J.cRt) J.cRt.set(-1, 0, 0).applyQuaternion(qc);
+    if (J.faceF) J.faceF.set(0, 0, 1).applyQuaternion(qh); if (J.F) J.F.set(0, 0, 1).applyQuaternion(this.rootQ); if (J.Rt) J.Rt.set(-1, 0, 0).applyQuaternion(this.rootQ); if (J.root) J.root.copy(this.rootP);
+    if (J.neck) J.neck.copy(o.neck).multiplyScalar(s).applyQuaternion(qc).add(X[ix.Chest]);
+    if (J.head) J.head.copy(o.head).multiplyScalar(s).applyQuaternion(qh).add(X[ix.Head]);
+    const Wp = this.weapon; if (Wp && Wp.ready) { if (J.tip) Wp.point('tip', J.tip); if (J.pom) Wp.point('pom', J.pom); if (J.bDir && J.tip && J.pom) J.bDir.subVectors(J.tip, J.pom).normalize(); }
+  }
+  // (where the game's neck and head points lie from the chest's and the head's bones, at rest)
+  static jointOffsets(w) { const R = RigWear.restJoints(w.d.skel), H0 = w.head0, ix = w.ix; return { neck: R.neck.clone().sub(H0[ix.Chest]), head: R.head.clone().sub(H0[ix.Head]) }; }
+  // the bones, parents before children
+  static order(par) { const out = [], seen = new Uint8Array(par.length), go = (i) => { if (seen[i]) return; if (par[i] >= 0) go(par[i]); seen[i] = 1; out.push(i); }; for (let i = 0; i < par.length; i++) go(i); return out; }
+  get fingers() { return this._fg || (this._fg = RigWear.order(this.parent).filter((i) => /^(Index|Middle|Ring|Pinky|Thumb)[123][LR]$/.test(this.names[i]))); }
   // Each thigh's turn since rest, past what the hips carry (the shortest way from where the hips carry its rest direction to where it points
   // now): a skirt's panel lying over a thigh follows it, more toward its hem (hung from the hips alone, every stride drove the thighs
   // through the panels in patches; the physics then only sways it)
@@ -194,13 +273,13 @@ class RigWear {
   // 'model': the model alone (the figure's own body and clothes off the camera's layers; its weapons and shadow kept); 'ours': the figure
   show(mode) {
     const f = this.fig; this.mode = mode; this.mesh.layers.mask = mode === 'ours' ? 0 : 1;
-    const keep = new Set(); for (const w of f.weaponParts || []) for (const o of [w.g, w.saya, w.kojiri]) if (o) o.traverse((c) => keep.add(c)); if (f.guns) for (const k in f.guns) f.guns[k].traverse((c) => keep.add(c));
+    const keep = new Set(); if (!this.weapon) for (const w of f.weaponParts || []) for (const o of [w.g, w.saya, w.kojiri]) if (o) o.traverse((c) => keep.add(c)); if (f.guns && !this.weapon) for (const k in f.guns) f.guns[k].traverse((c) => keep.add(c));
     if (f.eyes && this.eyes) { f.eyes.g.traverse((c) => keep.add(c)); for (const t of f.eyes.tr) keep.add(t.m); }
-    const hide = mode === 'model'; f.group.traverse((o) => { if (!o.isMesh || o === this.mesh || o === f.shadow) return; if (keep.has(o)) { if (o.userData.msLayer !== undefined) o.layers.mask = o.userData.msLayer; return; } if (o.userData.msLayer === undefined) o.userData.msLayer = o.layers.mask; o.layers.mask = hide ? 0 : o.userData.msLayer; });
+    const hide = mode === 'model'; f.group.traverse((o) => { if (!o.isMesh || o === this.mesh || o === f.shadow || (this.weapon && o === this.weapon.mesh)) return; if (keep.has(o)) { if (o.userData.msLayer !== undefined) o.layers.mask = o.userData.msLayer; return; } if (o.userData.msLayer === undefined) o.userData.msLayer = o.layers.mask; o.layers.mask = hide ? 0 : o.userData.msLayer; });
   }
   gunsIn() {}
-  dispose() { this.geo.dispose(); this.mat.dispose(); this.mesh.skeleton.dispose(); }
-  stats() { return { msPerFrame: +(this.ms / Math.max(1, this.frames)).toFixed(2), frames: this.frames, bones: this.bones.length, rig: true, chains: this.chains.length, eyes: !!this.eyes, swing: this.chains.map((c) => +c.dev().toFixed(3)) }; }
+  dispose() { this.geo.dispose(); this.mat.dispose(); this.mesh.skeleton.dispose(); if (this.weapon) this.weapon.dispose(); }
+  stats() { return { msPerFrame: +(this.ms / Math.max(1, this.frames)).toFixed(2), frames: this.frames, bones: this.bones.length, rig: true, clip: this.player ? this.player.now() : null, weapon: this.weapon ? this.weapon.name : null, chains: this.chains.length, eyes: !!this.eyes, swing: this.chains.map((c) => +c.dev().toFixed(3)) }; }
 }
 
 // A chain that hangs (a tail of hair, a skirt's panel): its joints as points that keep their momentum, fall, are drawn back toward where the
@@ -225,8 +304,9 @@ class RigChain {
   step(W, dt, s, caps) {
     this.targets(W); const p = this.p, q = this.q, t = this.t, n = p.length;
     if (!this.lim) this.capsLim(s);
+    if (!this.ok) { for (let j = 0; j < n; j++) { p[j].copy(t[j]); q[j].copy(t[j]); } this.ok = true; return; } // (never stepped: where the body has them, even with the clock held)
     if (dt <= 0) return; // (the clock held: as they were left, the viewer's hold, a film's frame drawn twice)
-    if (!this.ok || dt > 0.25 || p[0].distanceTo(t[0]) > 1) { for (let j = 0; j < n; j++) { p[j].copy(t[j]); q[j].copy(t[j]); } this.ok = true; return; } // (the first frame, a cut, a long gap: at rest where the body has them)
+    if (dt > 0.25 || p[0].distanceTo(t[0]) > 1) { for (let j = 0; j < n; j++) { p[j].copy(t[j]); q[j].copy(t[j]); } this.ok = true; return; } // (the first frame, a cut, a long gap: at rest where the body has them)
     const Fr = caps.map((c) => RigChain.frame(c[0], c[1], c[3]));
     const steps = Math.max(1, Math.min(4, Math.round(dt / (1 / 120)))), h = dt / steps, g = 9.81 * this.grav * h * h;
     for (let k = 0; k < steps; k++) {
@@ -281,25 +361,158 @@ RigChain.LEG = 0.85; // (how wholly a panel's hem follows the thigh under it) //
 // a fist's bends (radians): the fingers' three joints, the thumb across the palm and then over the fingers
 RigWear.FIST = { finger: [1.35, 1.6, 1.0], thumb: [0.7, 0.6] };
 
-// ── ?crig=1: Clyde wears the rigged model ──
+// ── A weapon in a rigged hand (2026-11-28, the Club Fight slice): a one-bone rig file (dev/tools/blender/weapon-model.py), its own frame
+// the grip's middle at the origin, +y to the tip, +z its edge's (or its bores') way. Held in the right hand: its grip across the palm, along
+// the knuckles' line from the little finger to the index (a fist round a hilt), its edge the way the fingers point; so whatever turns the
+// hand turns the blade, in every clip, with nothing of its own to key ──
+class RigWeapon {
+  constructor(w, d, tex, name) {
+    this.w = w; this.d = d; this.name = name; this.skel = d.skel; this.M = new THREE.Matrix4(); this.ready = true;
+    const g = this.geo = new THREE.BufferGeometry(), nor = new Float32Array(d.nv * 3); for (let i = 0; i < d.nv * 3; i++) nor[i] = d.nor8[i] / 127;
+    g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
+    const gl = new Float32Array(d.nv); for (let i = 0; i < d.nv; i++) gl[i] = d.glow[i] / 255; g.setAttribute('glow', new THREE.BufferAttribute(gl, 1));
+    this.glowU = { value: 1.8 }; this.mat = ModelSkin.material(tex, this, { skinned: true, glow: true, glowU: this.glowU }); w.fig.mats.push(this.mat);
+    const m = this.mesh = new THREE.Mesh(g, this.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.visible = false; m.isModelWear = true; m.layers.mask = w.mesh.layers.mask;
+    w.fig.dress.add(m);
+  }
+  // the grip in the right hand, from its bones now (w.X: their places)
+  place(w, s) {
+    const X = w.X, ix = w.ix, y = _ra.subVectors(X[ix.Index1R], X[ix.Pinky1R]).normalize(), z = _rb.subVectors(X[ix.Middle1R], X[ix.HandR]); z.addScaledVector(y, -z.dot(y)).normalize();
+    const x = _rc.crossVectors(y, z), o = _rd.copy(X[ix.HandR]).lerp(X[ix.Middle1R], 0.55);
+    this.M.makeBasis(x, y, z).scale(new THREE.Vector3(s, s, s)).setPosition(o); this.mesh.matrixWorld.copy(this.M); this.mesh.layers.mask = w.mesh.layers.mask;
+    this.glowU.value = 1.8 * RigClip.weight * (w.player && w.player.frame && w.player.frame.glow != null ? w.player.frame.glow : 1);
+  }
+  // a point of it in the world: its tip, its pommel, or a named grip of the file's (two: the second hand's; rail: the side rail's)
+  point(k, out) { const S = this.skel, p = k === 'tip' ? [0, S.tip, 0] : k === 'pom' ? [0, S.pommel, 0] : (S.grip && S.grip[k]) || [0, 0, 0]; return out.set(p[0], p[1], p[2]).applyMatrix4(this.M); }
+  dispose() { this.geo.dispose(); this.mat.dispose(); if (this.mesh.parent) this.mesh.parent.remove(this.mesh); }
+}
+
+// ── RigClip: a rigged body played from baked skeletal clips (2026-11-28; ?slice=club or ?rclip=1) ──
+// A clip pack (dev/motion/rigclips.mjs bakes it: models/clips/<pack>.<hero>.json): 30 frames a second, each frame every keyed bone's turn
+// from its parent in the figure's axes at rest (int16 quaternions), the hips' place in the root's frame, the root's own travel (its motion,
+// taken out of the body and handed to whoever moves the hero: rootDelta), and channels: how closed each hand is, the second hand on the
+// weapon, the Weight's glow in the seams. Clips are chosen from what the game's animator plays (RigClip.rules: its clip's name), else from
+// the speed; between two the turns are eased across (fade). With no pack, or a body thrown (a ragdoll), the 15-point rig drives it as before.
+class RigClipPlayer {
+  constructor(w, pack) {
+    this.w = w; this.pack = pack; const nb = w.names.length; this.map = pack.bones.map((n) => (w.ix[n] === undefined ? -1 : w.ix[n]));
+    this.E = new Array(nb).fill(null); this.q = w.names.map(() => new THREE.Quaternion()); this.qb = w.names.map(() => new THREE.Quaternion());
+    this.hip = new THREE.Vector3(); this.hipB = new THREE.Vector3(); this.a = null; this.b = null; this.fade = 1; this.fadeDur = 0.12; this.last = null;
+    this.rootDelta = { x: 0, z: 0, yaw: 0 }; this.frame = null; this.atk = 0; this.lastAnim = null;
+  }
+  has(name) { return !!this.pack.clips[name]; }
+  now() { return this.a ? this.a.name : null; }
+  active(ent) { return RigClip.on && !(ent && (ent.ragdoll || ent.rag || ent.ragOn)); }
+  play(name, o = {}) {
+    const c = this.pack.clips[name]; if (!c) return false; if (this.a && this.a.name === name && !o.restart) return true;
+    this.b = this.a; this.a = { name, c, t: 0, speed: o.speed || 1 }; this.fade = this.b ? 0 : 1; this.fadeDur = o.fade != null ? o.fade : c.fade != null ? c.fade : 0.12; return true;
+  }
+  // a clip's data, unpacked once
+  static unpack(c, nb) {
+    if (c._q) return c; const b64 = (t, C) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new C(u.buffer); };
+    c._q = b64(c.q, Int16Array); c._h = b64(c.hip, Float32Array); c._r = b64(c.root, Float32Array); c.nb = nb; return c;
+  }
+  // a clip at its time: the turns (Q: one a bone, the player's own), the hips, the channels
+  sample(st, Q, hip, ch) {
+    const c = RigClipPlayer.unpack(st.c, this.pack.bones.length), n = c.n, f = st.t * this.pack.fps, i0 = Math.min(n - 1, Math.floor(f)), i1 = c.loop ? (i0 + 1) % n : Math.min(n - 1, i0 + 1), u = Math.min(1, f - Math.floor(f)), nb = c.nb, q = c._q, k = 1 / 32767;
+    for (let j = 0; j < nb; j++) { const bi = this.map[j]; if (bi < 0) continue; const a = (i0 * nb + j) * 4, b = (i1 * nb + j) * 4, sg = q[a] * q[b] + q[a + 1] * q[b + 1] + q[a + 2] * q[b + 2] + q[a + 3] * q[b + 3] < 0 ? -1 : 1;
+      Q[bi].set((q[a] + (q[b] * sg - q[a]) * u) * k, (q[a + 1] + (q[b + 1] * sg - q[a + 1]) * u) * k, (q[a + 2] + (q[b + 2] * sg - q[a + 2]) * u) * k, (q[a + 3] + (q[b + 3] * sg - q[a + 3]) * u) * k).normalize(); }
+    const h = c._h; hip.set(h[i0 * 3] + (h[i1 * 3] - h[i0 * 3]) * u, h[i0 * 3 + 1] + (h[i1 * 3 + 1] - h[i0 * 3 + 1]) * u, h[i0 * 3 + 2] + (h[i1 * 3 + 2] - h[i0 * 3 + 2]) * u);
+    const lin = (A) => (A ? A[i0] + (A[i1] - A[i0]) * u : null);
+    if (ch) { ch.grip[0] = lin(c.gripR) || 0; ch.grip[1] = lin(c.gripL) || 0; ch.two = lin(c.two) || 0; ch.glow = c.glow ? lin(c.glow) : 1; ch.twoAt = c.twoAt || 'two'; }
+  }
+  // the root's travel over a clip from t0 to t1 (its own frame: x its left, z its front, and its turn)
+  travel(st, t0, t1) {
+    const c = st.c, R = c._r, n = c.n; if (n < 2) return [0, 0, 0];
+    const at = (t) => { const f = Math.min(n - 1, Math.max(0, t * this.pack.fps)), i = Math.min(n - 2, Math.floor(f)), u = f - i; return [R[i * 3] + (R[i * 3 + 3] - R[i * 3]) * u, R[i * 3 + 1] + (R[i * 3 + 4] - R[i * 3 + 1]) * u, R[i * 3 + 2] + (R[i * 3 + 5] - R[i * 3 + 2]) * u]; };
+    if (t1 >= t0) { const a = at(t0), b = at(t1); return [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; }
+    const D = (n - 1) / this.pack.fps, a = at(t0), e = at(D), z = at(0), b = at(t1); return [e[0] - a[0] + b[0] - z[0], e[1] - a[1] + b[1] - z[1], e[2] - a[2] + b[2] - z[2]]; // (wrapped: a loop's end, then its start)
+  }
+  // this frame: the clip chosen, its time on, the two of a fade eased together
+  step(ent) {
+    const now = typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000, dt = this.last == null || RigClip.hold ? 0 : Math.min(0.1, Math.max(0, now - this.last)); this.last = now; // (RigClip.hold: time stopped, a tool sets the clip's time itself)
+    RigClip.choose(ent, this);
+    const adv = (st) => { if (!st) return 0; const D = st.c.n / this.pack.fps, t0 = st.t; st.t += dt * st.speed; if (st.c.loop) st.t %= D; else st.t = Math.min(st.t, D - 1e-4); return t0; };
+    const t0 = adv(this.a); adv(this.b); this.fade = Math.min(1, this.fade + (this.fadeDur > 0 ? dt / this.fadeDur : 1)); if (this.fade >= 1) this.b = null;
+    const ch = this.ch || (this.ch = { grip: [0, 0], two: 0, glow: 1, twoAt: 'two' }), E = this.E;
+    for (let i = 0; i < E.length; i++) E[i] = null;
+    if (this.a) { this.sample(this.a, this.q, this.hip, ch); for (const bi of this.map) if (bi >= 0) E[bi] = this.q[bi];
+      const d = this.travel(this.a, t0, this.a.t); this.rootDelta.x = d[0]; this.rootDelta.z = d[1]; this.rootDelta.yaw = d[2]; }
+    else this.hip.copy(this.w.head0[this.w.ix.Hips]);
+    if (this.b) { const cb = { grip: [0, 0] }, k = this.fade * this.fade * (3 - 2 * this.fade); this.sample(this.b, this.qb, this.hipB, cb);
+      for (const bi of this.map) if (bi >= 0) this.q[bi].copy(this.qb[bi]).slerp(this.q[bi].clone(), k);
+      this.hip.lerpVectors(this.hipB, this.hip.clone(), k); ch.grip[0] += (cb.grip[0] - ch.grip[0]) * (1 - k); ch.grip[1] += (cb.grip[1] - ch.grip[1]) * (1 - k); ch.two += (cb.two - ch.two) * (1 - k); ch.glow += (cb.glow - ch.glow) * (1 - k); }
+    if (RigClip.rootMotion && ent && this.a && this.a.c.rootMotion) { const y = ent.yaw || 0, c = Math.cos(y), s = Math.sin(y), sc = ent.scale || 1; ent.x += (this.rootDelta.x * c + this.rootDelta.z * s) * sc; ent.z += (-this.rootDelta.x * s + this.rootDelta.z * c) * sc; }
+    return (this.frame = { E, hip: this.hip, grip: ch.grip, two: ch.two, twoAt: ch.twoAt, glow: ch.glow });
+  }
+}
+
+const RigClip = {
+  on: false, weight: 1, rootMotion: false, hold: false, holdDt: 0, forced: {}, _names: null, wearers: new WeakMap(),
+  // The flow turned round: the game solves a hero's joints from its pose (js/rig.js solveRig) and reads them for the rest of the tick (hits,
+  // trails, parries, co-op). With a clip playing, the body is played right there and its joints written over the solved ones, so every
+  // reader that tick has the clip's body; the figure's own update then only draws it (fresh)
+  hookSolve() {
+    if (this._hooked || typeof solveRig !== 'function') return; this._hooked = true; const sr = solveRig, self = this;
+    window.solveRig = function (ent, J) { const r = sr.apply(this, arguments); const w = self.on && ent && J && J === ent.J && self.wearers.get(ent);
+      if (w && w.player && w.player.active(ent)) { try { w.played(J, ent); w.fresh = true; } catch (e) { console.warn('RigClip: solve', e); } } return r; };
+  },
+  // what the game's animator plays, by its clip's name, to the clip played (attack: the pack's attack1, 2, 3 in turn, a new one each new swing)
+  rules: [[/stagger|hurt|flinch|reel|knock/i, 'stagger'], [/parry|deflect|guard|block|counter/i, 'parry'], [/dash|dodge|slide|evade|roll/i, 'dash'], [/blast|breach|shoot|fire/i, 'blast'],
+    [/ram|shove|bulldoz|charge/i, 'ram'], [/dive|plunge|aerial|slam|meteor/i, 'air'], [/slash|cut|strike|swing|attack|combo|cleave|stroke|heavy|light/i, 'attack']],
+  // a clip held on a hero whatever the game plays (the dev tools' films; null lets go)
+  force(hero, name) { if (name) this.forced[hero] = name; else delete this.forced[hero]; },
+  nameOf(clip) {
+    if (!clip) return ''; if (typeof clip === 'function') return clip.name || '';
+    if (!this._names && typeof A !== 'undefined') { this._names = new Map(); for (const k in A) { const v = A[k]; if (v && (typeof v === 'object' || typeof v === 'function')) this._names.set(v, k); } }
+    return (this._names && this._names.get(clip)) || clip.name || '';
+  },
+  choose(ent, P) {
+    const f = this.forced[P.w.hero]; if (f) { P.play(f); return; }
+    const an = ent && ent.anim, cur = an && (an.clip || an.proc), name = this.nameOf(cur);
+    for (const [re, to] of this.rules) if (name && re.test(name)) {
+      if (to === 'attack') { if (cur !== P.lastAnim) { P.atk = P.atk % 3 + 1; P.lastAnim = cur; P.play('attack' + P.atk, { restart: true }); } return; }
+      if (P.has(to)) { if (cur !== P.lastAnim) { P.lastAnim = cur; P.play(to, { restart: true }); } return; }
+    }
+    P.lastAnim = null; const sp = ent ? Math.hypot(ent.vx || 0, ent.vz || 0) : 0, name2 = sp < 0.35 ? 'idle' : sp < 4.6 || !P.has('sprint') ? 'run' : 'sprint';
+    P.play(name2); if (P.a && P.a.name !== 'idle') P.a.speed = Math.max(0.7, Math.min(1.35, sp / (P.a.name === 'run' ? 3.6 : 6.5)));
+  },
+};
+
+// ── who wears a rigged model: ?crig=1, Clyde (his battle outfit, as before); ?slice=club or ?rclip=1, both heroes, each with their weapon in
+// hand and the Club Fight's clips playing them ──
 const CRig = {
-  on: false, data: null, tex: null, base: 'models/clyde_b', v: 15, told: false,
+  on: false, slice: false, v: 16,
+  heroes: { clyde: { base: 'models/clyde_b', weapon: 'models/w_bulkhead', clips: 'models/clips/club.clyde.json' }, vee: { base: 'models/vee_b', weapon: 'models/w_long_cutter', clips: 'models/clips/club.vee.json' } },
+  get data() { return this.heroes.clyde.data; },
   init() {
     const q = /[?&]crig=([01])/.exec(location.search); let v = q && q[1];
     try { if (q) localStorage.setItem('cs3_crig', q[1]); else v = localStorage.getItem('cs3_crig'); } catch (e) { /* storage blocked: the link's own word */ }
-    this.on = v === '1'; if (!this.on || typeof HeroFigure === 'undefined') return;
-    RigModel.load(this.base).then((d) => { this.data = d; this.build(d.skel.build); }).catch((e) => console.warn('CRig', e));
+    this.slice = /[?&](slice=club|rclip=1)\b/.test(location.search); this.on = v === '1' || this.slice; RigClip.on = this.slice; if (this.slice) RigClip.hookSolve();
+    if (!this.on || typeof HeroFigure === 'undefined') return;
+    for (const hero of this.slice ? ['clyde', 'vee'] : ['clyde']) { const h = this.heroes[hero];
+      RigModel.load(h.base).then((d) => { h.data = d; this.build(hero, d.skel.build); }).catch((e) => console.warn('CRig', hero, e));
+      if (this.slice) {
+        RigModel.load(h.weapon).then((d) => { h.wdata = d; }).catch((e) => console.warn('CRig weapon', hero, e));
+        fetch(h.clips + '?v=' + this.v).then((r) => (r.ok ? r.json() : Promise.reject(new Error(h.clips + ': ' + r.status)))).then((p) => { h.pack = p; }).catch((e) => console.warn('CRig clips', hero, e));
+      } }
     this.hook();
   },
-  // his body the model's (the rig file's lengths): the game's joints then land on its skeleton's
-  build(B) { const self = this, body = window.applyClydeBody; window.applyClydeBody = function () { if (body) body(); Object.assign(BUILD.clyde, { hipH: B.hipH, torso: B.torso, neck: B.neck, headR: B.headR, ua: B.ua, fa: B.fa, th: B.th, sh: B.sh, sw: B.sw, hipW: B.hipW }); }; window.applyClydeBody(); },
-  texture() { if (!this.tex) { const t = this.tex = new THREE.TextureLoader().load(this.base + '.jpg?v=' + this.v); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; } return this.tex; },
+  // the body the model's (the rig file's lengths): the game's joints then land on its skeleton's (with a clip playing they are its own)
+  build(hero, B) { const L = { hipH: B.hipH, torso: B.torso, neck: B.neck, headR: B.headR, ua: B.ua, fa: B.fa, th: B.th, sh: B.sh, sw: B.sw, hipW: B.hipW };
+    if (hero === 'vee') { Object.assign(BUILD.vee, L); return; }
+    const body = window.applyClydeBody; window.applyClydeBody = function () { if (body) body(); Object.assign(BUILD.clyde, L); }; window.applyClydeBody(); },
+  texture(base) { const T = this._tex || (this._tex = {}); if (!T[base]) { const t = T[base] = new THREE.TextureLoader().load(base + '.jpg?v=' + this.v); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; } return T[base]; },
   hook() {
     const H = HeroFigure.prototype, up = H.update, dis = H.dispose, self = this;
     H.update = function (J, ent) {
-      const r = up.apply(this, arguments);
-      if (this.wear === undefined && self.data && this.look === DRESS.clyde) { try { this.wear = new RigWear(this, self.data, self.texture()); } catch (e) { this.wear = false; console.warn('CRig: not worn', e); } }
-      if (this.wear && this.wear.isRig) { try { this.wear.pose(J, ent); } catch (e) { console.warn('CRig: taken off', e); this.wear.show('ours'); this.wear.mesh.visible = false; this.wear = false; } }
+      const r = up.apply(this, arguments), hero = this.look === DRESS.clyde ? 'clyde' : this.look === DRESS.vee && self.slice ? 'vee' : null, h = hero && self.heroes[hero];
+      if (this.wear === undefined && h && h.data) { try { this.wear = new RigWear(this, h.data, self.texture(h.base)); this.wear.hero = hero; } catch (e) { this.wear = false; console.warn('CRig: not worn', e); } }
+      const w = this.wear;
+      if (w && w.isRig && h && self.slice) { // (what may arrive after the body: its clips, its weapon)
+        if (!w.player && h.pack) w.player = new RigClipPlayer(w, h.pack);
+        if (w.weapon === null && h.wdata) try { w.weapon = new RigWeapon(w, h.wdata, self.texture(h.weapon), h.weapon.split('/').pop()); w.show(w.mode); } catch (e) { console.warn('CRig: no weapon', e); w.weapon = false; } }
+      if (w && w.isRig) { try { w.pose(J, ent); } catch (e) { console.warn('CRig: taken off', e); w.show('ours'); w.mesh.visible = false; if (w.weapon) w.weapon.mesh.visible = false; this.wear = false; } }
       return r;
     };
     H.dispose = function () { if (this.wear && this.wear.isRig) { this.wear.dispose(); this.wear = null; } return dis.apply(this, arguments); };

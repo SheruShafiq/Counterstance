@@ -326,7 +326,8 @@ const ModelSkin = {
     // (its lines: bright where the rig file found the surface round them dark, the white of the figures' own lines, under the world's light)
     const line = o.glow ? T.smoothstep(0.55, 0.85, T.dot(T.texture(tex, T.uv()).rgb, T.vec3(0.3, 0.6, 0.1))).mul(T.attribute('glow', 'float')) : null;
     m.emissiveNode = aE.mul(moon.mul(1.3).add(0.3)).add(r('uRim', 'color').mul(r('uRimI', 'float')).mul(band).mul(moon.mul(moon).add(0.3)).mul(0.5)).mul(lit).add(T.vec3(1).mul(hit.mul(band.mul(0.85).add(0.15)))).mul(white);
-    if (line) m.emissiveNode = m.emissiveNode.add(T.vec3(1).mul(line).mul(1.6).mul(lit).mul(white));
+    // (o.glowU: the lines' strength a value the wearer sets each frame ({ value }), the Weight in its seams: js/rigwear.js; else a fixed 1.6)
+    if (line) m.emissiveNode = m.emissiveNode.add(T.vec3(1).mul(line).mul(o.glowU ? T.reference('value', 'float', o.glowU) : 1.6).mul(lit).mul(white));
     m.opacityNode = r('uAlpha', 'float');
     m.outputNode = T.select(r('uFlat', 'float').greaterThan(0.5), T.vec4(r('uFlatColor', 'color'), 1), T.output);
     m.uniforms = U; m._rimK = 1; m.isFigure = true; m.isModelWear = true; return m; // (_rimK: the rim's share setRim multiplies by, as makeShadow's own)
