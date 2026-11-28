@@ -509,7 +509,7 @@ const Heavy = {
   // a shot in the first PB_T after the hook arrives: twice the damage, more throw (clyde.js asks; once)
   pointBlank(P) {
     const H = P.heavy; if (!H || P.time - H.arriveAt > HV.PB_T) return false; H.arriveAt = -9; this.did(P, 'hookshot');
-    Time.freeze(0.06); // (Time.freeze scales by Settings → Hit-stop itself) Cam.addTrauma(0.3); Cam.punchZoom(0.05); FX.text(P.x, P.y + 2.3, P.z, 'POINT BLANK', { size: 20, color: '#ffd28a', life: 0.9, pop: 1.8 });
+    Time.freeze(0.06); /* (Time.freeze scales by Settings → Hit-stop itself) */ Cam.addTrauma(0.3); Cam.punchZoom(0.05); FX.text(P.x, P.y + 2.3, P.z, 'POINT BLANK', { size: 20, color: '#ffd28a', life: 0.9, pop: 1.8 });
     if (P.state === 'free' || P.state === 'attack') { if (P.state === 'attack') P.attack = null; P.state = 'free'; P.anim.play(A.hPointBlank, 1); Sound.say('spinCock'); } // (it landed: the gun driven in and kicked up, then spun round his hand and racked, the user: "have specialised animation on success")
     return true;
   },
