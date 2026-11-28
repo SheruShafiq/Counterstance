@@ -3421,7 +3421,7 @@ registerProcessor('cs-tp', CsTp);`;
     drag.lp.frequency.setTargetAtTime(1800 + 4200 * k, t, 0.05); deepN.bladeDrag = (deepN.bladeDrag || 0) + 1;
   }
   function say(name, o = {}) {
-    if (!ok()) return; if (name === 'swing' && o.air && !realSfx) return; if (CG_SAY[name] && cgOn()) return CG_SAY[name](o); if (name === 'bladeDrag') return dragTick(o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = !OWN.has(name);
+    if (!ok()) return; if (name === 'swing' && o.air && !realSfx) return; if (CLUB_SLICE && CLUB_SAY[name] && CLUB_SAY[name](o)) return; if (CG_SAY[name] && cgOn()) return CG_SAY[name](o); if (name === 'bladeDrag') return dragTick(o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = !OWN.has(name);
     if (name in HOT && !baking()) return hot(name, classic ? 'c' : 'n', o, HOT[name]);
     if (classic) return e[0](o);
     trimDb = TRIM[name] || 0; wetK = Settings.get('sfxSpace'); try { e[1](o); } finally { trimDb = 0; wetK = 1; }
@@ -3459,6 +3459,37 @@ registerProcessor('cs-tp', CsTp);`;
     get hardCurve() { return hardCurve; }, get softCurve() { return softCurve; }, get sfx() { return sfx; }, get world() { return world; }, get verbSend() { return verbSend; },
     RING_R, RING_A, RING_D, CUTS, CUT_VOICE, BPM, cgWhoosh, cgSub,
   };
+  // ── The club slice's combat cues (Track 4, 2026-11-28; dev/sound/club-sfx.py, every layer made there: no samples, no paid service) ──
+  // Named cues over the sample bank's club_* takes (audio/sfx/, js/samples.js: never the same take twice running), each scaled by what
+  // the call says and played through the mix like any recorded take; the parry and the blast dip the music (duckMix) on their frame.
+  // New names only: every existing name plays as it did. Under ?slice=club the parries (parry, parryMedium, parryHeavy) and
+  // say('cannonFire') play the club's takes in their place once those have loaded (the old synthesis until then; ?clubsfx=0 keeps it).
+  //   cutterParry({ pan, weight, tier })  the Long Cutter's deflect. weight 0..1 (the Weight built, normalised by the caller) or a
+  //                                       streak tier (0..8): picks club_parry_1/2/3 and, within it, lower and louder as it grows
+  //   cutterSlash({ pan, power })  cutterDive({ pan })  bulkheadCleave({ pan, power })  bulkheadRam({ pan })  breachBlast({ pan, k })
+  //   meathookFire({ pan })  meathookReel({ pan })  takenSurge({ pan })  takenDown({ pan })
+  // Every cue takes { delay } (s) and { db }. A take's hit is not always at its start (the dive's fall comes first, 0.5 s; the ram's grind,
+  // 1.05 s; the slash's shear, 0.16 s): Samples.onset(name) says how far in, for a caller that wants the hit on a frame.
+  // Each returns true when it played (false: the bank hasn't loaded yet, or no context).
+  const CLUB_SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search) && !/[?&]clubsfx=0\b/.test(location.search);
+  function clubPlay(n, o, rate = 1, db = 0) {
+    if (!ok() || typeof Samples === 'undefined' || !Samples.ready(n)) return false; const r = rate * (o.rate || 1);
+    Samples.play(n, { pan: o.pan || 0, rate: Math.abs(r - 1) > 0.001 ? r : undefined, db: db + (o.db || 0), delay: o.delay || 0 }); return true;
+  }
+  const clubW = (o) => Math.max(0, Math.min(1.2, o.weight != null && typeof o.weight === 'number' ? o.weight : { light: 0.15, medium: 0.5, heavy: 0.85 }[o.weight] ?? (o.tier ? o.tier / 8 : 0.15)));
+  const CLUB = {
+    cutterParry(o = {}) { const w = clubW(o), n = w < 0.34 ? 1 : w < 0.67 ? 2 : 3, x = Math.min(1, w); if (!clubPlay('club_parry_' + n, o, 1.05 - 0.1 * x, -1.5 + 3 * x)) return false; duckMix('parry'); return true; },
+    cutterSlash: (o = {}) => clubPlay('club_cutter_slash', o, 1.03 - 0.03 * Math.min(2, o.power || 1), 0),
+    cutterDive: (o = {}) => { if (!clubPlay('club_cutter_dive', o)) return false; duckMix('hit'); return true; },
+    bulkheadCleave: (o = {}) => clubPlay('club_bulk_cleave', o, 1.02 - 0.02 * Math.min(2, o.power || 1), 0),
+    bulkheadRam: (o = {}) => clubPlay('club_bulk_ram', o),
+    breachBlast(o = {}) { const k = Math.max(0, Math.min(1, o.k ?? 0.6)); if (!clubPlay('club_breach_blast', o, 1.04 - 0.08 * k, -2 + 2 * k)) return false; duckMix('parry'); return true; },
+    meathookFire: (o = {}) => clubPlay('club_hook_fire', o),
+    meathookReel: (o = {}) => clubPlay('club_hook_reel', o),
+    takenSurge: (o = {}) => clubPlay('club_taken_surge', o, 0.97 + 0.06 * Math.random()),
+    takenDown: (o = {}) => clubPlay('club_taken_down', o, 0.95 + 0.1 * Math.random()),
+  };
+  const CLUB_SAY = { cannonFire: (o) => CLUB.breachBlast(o) }; // (the slice's names through say: the club's take in the old one's place)
   let musicBus = null;
   function musicIn() { if (!ctx || ctx instanceof OfflineAudioContext) return null; if (!musicBus) { musicBus = ctx.createGain(); musicBus.connect(bed); } return musicBus; }
   const api = {
@@ -3485,6 +3516,12 @@ registerProcessor('cs-tp', CsTp);`;
     get mixStats() { return { ...voxN, ducks: { ...voxN.ducks }, peakRank: voxN.peakRank.slice(), alive: ctx ? vlist().length : 0, limits: { rank: VLIM.slice(), total: VTOT } }; }, _mixReset: () => { Object.assign(voxN, { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } }); }, rankOf, weightOf, _duckTrace, _charged: (L) => { charged = { L, t: now() }; }, _mixTotal: (n) => { const w = VTOT; if (n) VTOT = n; return w; }, // (the checks and the Lab: a charge gathered to L, for the landing that spends it)
   };
   // every call from outside a voice of the mix (its rank, its limit, its ducks, its weight); the held beds and the controls pass straight through
+  // the club slice's cues (above) as Sound's own names, and under the slice the parries through the Long Cutter's (the old one's call, its
+  // arguments and its duck kept whenever the club's take can't play)
+  Object.assign(api, CLUB);
+  if (CLUB_SLICE) for (const [k, w] of [['parry', null], ['parryMedium', 0.5], ['parryHeavy', 0.85]]) {
+    const f = api[k]; api[k] = function (o = {}) { const p = o || {}; if (CLUB.cutterParry({ pan: p.pan || 0, weight: w ?? clubW(p) })) return; return f.apply(this, arguments); };
+  }
   for (const k of Object.keys(api)) { const d = Object.getOwnPropertyDescriptor(api, k); if (d && typeof d.value === 'function' && !k.startsWith('_') && k !== 'rankOf' && k !== 'weightOf') api[k] = voiced(k, d.value); }
   return api;
 })();

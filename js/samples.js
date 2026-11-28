@@ -11,7 +11,10 @@
 const bankFile = (name) => { const path = 'audio/sfx/' + name; return window.CS_ASSETS?.[path] || path; };
 const Samples = {
   // each name's level against the rest (dB), set by ear beside the sounds around it
-  LEVEL: { pull_hook: -8, pull_bite: -5, pull_reel: -9, pull_swing: -10, pull_crack: -1, pull_flip: -9, pull_rack: -9, pull_slow: -7, pull_shot: -3, pull_shell: -16, pull_back: -10, pull_airhit: -5 },
+  LEVEL: { pull_hook: -8, pull_bite: -5, pull_reel: -9, pull_swing: -10, pull_crack: -1, pull_flip: -9, pull_rack: -9, pull_slow: -7, pull_shot: -3, pull_shell: -16, pull_back: -10, pull_airhit: -5,
+    // the club slice's (dev/sound/club-sfx.py, Track 4, 2026-11-28; played through js/audio.js's club cues: Sound.cutterParry and the rest)
+    club_parry_1: -6, club_parry_2: -4, club_parry_3: -2, club_cutter_slash: -4, club_cutter_dive: -2, club_bulk_cleave: -3, club_bulk_ram: -3,
+    club_breach_blast: -1, club_hook_fire: -6, club_hook_reel: -8, club_taken_surge: -6, club_taken_down: -5 },
   book: null, buf: new Map(), last: new Map(), loading: null,
   // the list, then every take, decoded on the game's own audio context (after the first gesture: Sound.ctx)
   load() {
