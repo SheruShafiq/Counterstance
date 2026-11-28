@@ -66,7 +66,9 @@ const FightMusic = (() => {
   const voices = {}; let partnerSt = null, theirCtr = null, duckG = null, bowBus = null; const noises = new WeakMap();
   const bowOn = () => typeof Settings === 'undefined' || Settings.get('bowstring') !== false;
   const bowPos = (v, k, t) => { const p = (k + (t - v.t0) / BOW.T) % BOW.N; return BOW.N - p < 1e-4 ? 0 : p; }; // partial k's place in the window at t, in octaves over E1 (its pitch f0 · 2^p · v.k)
-  const want = () => (dry || rc || (typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver)) && (Game.mode === 'playground' || halOn() || campaignOn()) && (Game.state === 'play' || Game.state === 'paused' || (playing && Game.state === 'cutscene'));
+  // (?slice=club, 2026-11-28: the club fight slice is scored by js/clubmusic.js's Beat 00:17 groove alone; this stands down there)
+  const SLICE = typeof location !== 'undefined' && /[?&]slice=club/.test(location.search);
+  const want = () => !SLICE && (dry || rc || (typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver)) && (Game.mode === 'playground' || halOn() || campaignOn()) && (Game.state === 'play' || Game.state === 'paused' || (playing && Game.state === 'cutscene'));
   // a campaign fight its scene doesn't score (the flight's legs too, entered as explored: js/scenemusic.js's bed hands over to it, 2026-10-30): not the prologue, not the club before 00:17's fights (the club's own song), not Hal's street before its turn
   const campaignOn = () => typeof Campaign !== 'undefined' && Game.mode === 'campaign' && (!Campaign.explore || (typeof Cycle !== 'undefined' && !!Cycle.story)) && !(typeof Prologue !== 'undefined' && Prologue.live) && !(Campaign.place === 'club' && Campaign.stage === 0) && !(story && story.stage === 'dread') && !(typeof StoryMusic !== 'undefined' && StoryMusic.owns()) && !(roof && roof.ph === 'done' && !roof.endAt && Campaign.place === 'roof');
   const storyFight = () => Game.mode === 'campaign' && !halOn(); // (a campaign fight: in at a fight's start, gone at its end, the ambience between)
