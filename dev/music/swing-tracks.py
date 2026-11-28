@@ -11,7 +11,8 @@
 #   heart     Heart Spire Hop         128, A minor, gypsy swing over French house: accordion and clarinet, la pompe, a guitar
 #                                     chorus, the offbeat pumping sub, the DJ's low-pass sweep closing into the drop, a Bb7 pivot
 #
-#   python dev/music/swing-tracks.py [blue charleston cabaret heart]     dev/look-2026-11-28/swing/<name>.mp3
+#   lastcall  Last Call at the Dome    126, E minor, after the user's reference: straight house, the bounce bass, the band as a loop
+#   python dev/music/swing-tracks.py [blue charleston cabaret heart lastcall]     dev/look-2026-11-28/swing/<name>.mp3
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from swingband import *
@@ -44,7 +45,7 @@ def blue():
         jungle(b, bar, 0.6 + 0.05 * bar, kick=bar >= 6, hats=bar >= 4, clap=False)
         if bar >= 4: ostinato(b, bar, OST, bass, 0, 96)
     b.play(b.part('clar_g', CLAR, 'gramo'), 4, ' | '.join(A_MEL.split(' | ')[:4]), 0, 96)
-    b.add('fx', 6 * b.bar, C.riser(2 * b.bar - b.beat, 0.6)); gliss(b, 7, 2, 1.2)
+    riser(b, 6 * b.bar + 2 * b.bar - b.beat, 2 * b.bar - b.beat, 0.6); gliss(b, 7, 2, 1.2)
     # 8-23: the tune twice
     def a1(bar, ch, nx, k):
         jungle(b, bar); low(bar, ch, nx, k); pompe(b, bar, ch, 'guitar', 80)
@@ -112,7 +113,7 @@ def charleston_():
     b.add('crackle', 0, crackle(5 * b.bar))
     for bar in range(4): piano(b, bar, A[bar], 80, 'stride', 'piano_g', HONKY, 'gramo')
     b.play(b.part('rh_g', HONKY, 'gramo'), 0, ' | '.join(A_MEL.split(' | ')[:4]), 12, 96)
-    gliss(b, 3, 2, 1.0); b.add('fx', 2 * b.bar, C.riser(2 * b.bar - b.beat, 0.6))
+    gliss(b, 3, 2, 1.0); riser(b, 2 * b.bar + 2 * b.bar - b.beat, 2 * b.bar - b.beat, 0.6)
     def rhythm(bar, ch, nx, k, walkbass=False, dense=False, hits=True):
         charleston(b, bar, fill=(k == 7), dense=dense); piano(b, bar, ch, 76, 'stride'); pompe(b, bar, ch, 'banjo', 80)
         if walkbass: walk(b, bar, ch, nx, 102)
@@ -239,7 +240,7 @@ def heart():
     def intro(bar, ch, nx, k):
         pompe(b, bar, ch, 'guitar', 86); twofeel(b, bar, ch, 100); house(b, bar, kick=k >= 4, clap=k >= 6, hats=k >= 2, brush=True)
     song(b, 0, A, intro); b.play(acc, 0, A_MEL, 0, 100)
-    b.sweeps.append((0, 8 * b.bar, 220, 18000)); b.add('fx', 6 * b.bar, C.riser(2 * b.bar - b.beat, 0.7))
+    b.sweeps.append((0, 8 * b.bar, 220, 18000)); riser(b, 6 * b.bar + 2 * b.bar - b.beat, 2 * b.bar - b.beat, 0.7)
     # 8-15: the drop: accordion and clarinet in octaves, house, the pumping sub
     def a1(bar, ch, nx, k, brass=False):
         house(b, bar, fill=(k == 7)); walk(b, bar, ch, nx, 100); pompe(b, bar, ch, 'guitar', 84); piano(b, bar, ch, 66); pump(b, bar, ch, 0.5, growl=brass)
@@ -263,7 +264,7 @@ def heart():
         if bar >= 36: house(b, bar, ride=False, brush=False, clap=False, hats=True)
     b.play(acc, 32, A_MEL, 0, 96)
     roll(b, 38, 4, 0.2, 0.5, 4); roll(b, 39, 3, 0.5, 0.9, 8)
-    b.sweeps.append((36 * b.bar, 39.75 * b.bar, 18000, 350)); b.add('fx', 37 * b.bar, C.riser(3 * b.bar - b.beat, 0.8))
+    b.sweeps.append((36 * b.bar, 39.75 * b.bar, 18000, 350)); riser(b, 37 * b.bar + 3 * b.bar - b.beat, 3 * b.bar - b.beat, 0.8)
     b.scratches.append((39 * b.bar + 2 * b.beat, 0.45, 2.0)); b.cuts.append(('stop', 39 * b.bar + 3 * b.beat, 40 * b.bar))
     # 40-47: the shout; 48-55: the second tune as a shout, the whistle on top
     song(b, 40, A, lambda bar, ch, nx, k: a1(bar, ch, nx, k, True))
@@ -281,7 +282,87 @@ def heart():
     b.cuts.append(('end', 59 * b.bar + 3 * b.beat))
     b.finish(b.render(), 'heart_spire_hop', 61.5)
 
-TRACKS = {'blue': blue, 'charleston': charleston_, 'cabaret': cabaret, 'heart': heart}
+
+# ════ Last Call at the Dome ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# Built on what the user's reference measured (see swingband.py's 2026-11-28 note): 126 straight, four on the floor, the bounce bass
+# loud, the band as a looped sample under everything, a lead in a singer's register and role (the alto's verse, the muted trumpet's
+# chorus), the real reverse cymbal into each drop. E minor; devil 1's cell (E F E, then the Bb) in the verse's fifth bar.
+def lastcall():
+    b = Band(126, 96, swing=0.53, seed=55)
+    VERSE = ['Em', 'Am', 'B7', 'Em', 'Em', 'Am', 'B7', 'Em']
+    V_MEL = ('E4:0.5 G4:0.5 B4:1 A4:0.5 G4:0.5 E4:1 | r:0.5 E4:0.5 A4:0.5 C5:1 B4:0.5 A4:1 | A4:0.5 B4:0.5 F#4:1 D#4:0.5 F#4:0.5 A4:1 | G4:1.5^ F#4:0.5 E4:2 | '
+             'E4:0.5 F4:0.5 E4:0.5 Bb3:0.5 B3:1 G4:1 | A4:0.5 C5:0.5 E5:1^ D5:0.5 C5:0.5 A4:1 | B4:0.5 A4:0.5 F#4:0.5 D#4:0.5 F#4:1 A4:1 | G4:1 E4:1! r:2')
+    CHORUS = ['C', 'Am', 'B7', 'Em', 'C', 'Am', 'B7', 'Em']
+    C_MEL = ('G4:1 E5:1.5^ D5:0.5 C5:1 | C5:0.5 B4:0.5 A4:1 E4:1 A4:1 | B4:1 D#5:1.5^ C5:0.5 B4:1 | B4:0.5 A4:0.5 G4:1 E4:2 | '
+             'G4:1 E5:1.5 F5:0.5 E5:1 | D5:0.5 C5:0.5 A4:1 C5:1 E5:1 | D#5:1 F#5:1 A5:0.5 F#5:0.5 D#5:1 | E5:2~ r:1 B4:1')
+    b.bus_fx['loop'] = vintage; b.bus_fx['lead'] = presence
+    alto, mute = b.part('alto_lead', ALTO, 'lead', 0.0), b.part('mute_lead', MUTE, 'lead', 0.05)
+    clar, xy = b.part('clar', CLAR, 'colour', -0.3), b.part('xylo', XYLO, 'colour', 0.35)
+    L = {n: b.part('loop_' + n, prog, 'loop', pan) for n, prog, pan in [('tpt', TPT, 0.35), ('alto', ALTO, -0.35), ('tenor', TENOR, 0.15), ('tbn', TBN, -0.15),
+                                                                         ('bari', BARI, 0.0), ('piano', HONKY, -0.5), ('banjo', BANJO, 0.55)]}
+    RIFF = [(0.5, 0.3, 0), (1.0, 0.3, 0), (2.5, 0.3, 0), (3.0, 0.8, 1)]   # "ba-dap ... ba-DAAP"
+    def loop(bar, ch, v=96, horns=True):
+        # the "sample": a horn figure voiced from the chord, a piano and a banjo chopping, all through vintage()
+        ts = chord_in(ch, 60, 76)[::-1]; r = root(ch, 31) + 12
+        if horns:
+            for x, d, acc in RIFF:
+                for nm, m in [('tpt', ts[0]), ('alto', ts[1]), ('tenor', ts[2]), ('tbn', ts[3] - 12), ('bari', r)]:
+                    if acc and nm in ('tpt', 'alto') and b.rng.random() < 0.3: L[nm].fall(b.at(bar, x), m, d * b.beat, v + 10, 3)
+                    else: L[nm].note(b.at(bar, x), m, d * b.beat, v + 10 * acc)
+        for x in (0.5, 1.5, 2.5, 3.5):
+            for m in voicing(ch, 60): L['piano'].note(b.at(bar, x, 0.003), m, b.beat * 0.22, v - 18)
+        for x in range(4):
+            for m in voicing(ch, 55): L['banjo'].note(b.at(bar, x, 0.003), m, b.beat * (0.2 if x % 2 else 0.3), v - (4 if x % 2 else 20))
+    def answer(bar, ch):   # the clarinet's little run in the lead's gap
+        arp(b, bar, ch, clar, 2, 4, 0.5, 64, 84, 88, down=b.rng.random() < 0.5)
+    # 0-7: the record's loop and the alto's verse, the band opening out of a closed filter, the cymbal into the drop
+    b.add('crackle', 0, crackle(9 * b.bar, 0.7))
+    for k in range(8): loop(k, VERSE[k], 92); pad(b, k, VERSE[k], 1, 52)
+    b.play(alto, 0, V_MEL, 0, 96, 0.92)
+    b.sweeps.append((0, 6 * b.bar, 500, 16000)); riser(b, 8 * b.bar, 2 * b.bar, 1.0); roll(b, 7, 4, 0.15, 0.6, 4)
+    # 8-23: the drop, the verse twice (the second time with the clarinet answering)
+    def drop1(bar, ch, nx, k):
+        club(b, bar, fill=(k == 7)); bounce(b, bar, ch); loop(bar, ch)
+    drop(b, 8 * b.bar); song(b, 8, VERSE, drop1); b.play(alto, 8, V_MEL, 0, 104, 0.92)
+    song(b, 16, VERSE, lambda bar, ch, nx, k: (drop1(bar, ch, nx, k), answer(bar, ch) if k % 4 == 3 else None)); b.play(alto, 16, V_MEL, 0, 106, 0.92)
+    # 24-39: the chorus on the muted trumpet, brass stabs and oohs over the loop
+    def chorus(bar, ch, nx, k, big=False):
+        club(b, bar, fill=(k == 7)); bounce(b, bar, ch, 1.05); loop(bar, ch, 100); pad(b, bar, ch, 1, 62 if big else 56)
+        stabs(b, bar, ch, ((1.5, 0.35), (3.5, 0.5)), 100 if big else 90)
+        if big and k % 4 == 3: arp(b, bar, ch, xy, 2, 8, 0.25, 64, 88, 112)
+    drop(b, 24 * b.bar); song(b, 24, CHORUS, chorus); song(b, 32, CHORUS, chorus)
+    b.play(mute, 24, C_MEL, 0, 106, 0.94); b.play(mute, 32, C_MEL, 0, 108, 0.94)
+    # 40-47: the break: no kick, the bass and the loop carry the alto's verse; the cymbal back into the chorus
+    for k, bar in enumerate(range(40, 48)):
+        ch = VERSE[k]; club(b, bar, kick=False, ghost=False, v=0.8); bounce(b, bar, ch, 0.5); loop(bar, ch, 88, horns=k >= 4)
+    b.play(alto, 40, V_MEL, 0, 100, 0.92); riser(b, 48 * b.bar, 2 * b.bar, 1.0); roll(b, 47, 4, 0.2, 0.7, 4)
+    # 48-63: the chorus again, the alto under the trumpet, a scratch
+    drop(b, 48 * b.bar)
+    for r in (48, 56):
+        song(b, r, CHORUS, lambda bar, ch, nx, k: chorus(bar, ch, nx, k, True))
+        b.play(mute, r, C_MEL, 0, 110, 0.94); b.play(b.part('alto2', ALTO, 'saxes', -0.3), r, C_MEL, -12, 92, 0.94)
+    b.scratches.append((55 * b.bar + 3 * b.beat, 0.45, 2.0))
+    # 64-71: the breakdown: piano, oohs and the clarinet's verse; the bass back, the filter closing, the long cymbal, a stop
+    for k, bar in enumerate(range(64, 72)):
+        ch = VERSE[k]; loop(bar, ch, 84, horns=False); pad(b, bar, ch, 1, 58 + 3 * k)
+        if k >= 4: bounce(b, bar, ch, 0.5); club(b, bar, kick=False, clap=k >= 6, ghost=False, v=0.7)
+    b.play(clar, 64, V_MEL, 0, 96, 0.92)
+    b.sweeps.append((68 * b.bar, 71.75 * b.bar, 16000, 380)); riser(b, 71.75 * b.bar, 4 * b.bar, 1.2); roll(b, 70, 4, 0.2, 0.5, 4); roll(b, 71, 3, 0.5, 0.9, 8)
+    b.cuts.append(('stop', 71 * b.bar + 3 * b.beat, 72 * b.bar))
+    # 72-87: the last chorus as a shout: the whole horn section on the tune, xylophone, everything
+    drop(b, 72 * b.bar, 1.2)
+    for r in (72, 80):
+        song(b, r, CHORUS, lambda bar, ch, nx, k: chorus(bar, ch, nx, k, True)); b.play(mute, r, C_MEL, 0, 112, 0.94)
+        for p, o, v in [(b.part('tpt', TPT, 'brass', 0.25), 0, 100), (b.part('alto2', ALTO, 'saxes', -0.3), 0, 96),
+                        (b.part('tenor', TENOR, 'saxes', 0.1), -12, 96), (b.part('tbn', TBN, 'brass', -0.25), -12, 96)]:
+            b.play(p, r, C_MEL, o, v, 0.94)
+    # 88-91: the loop alone, closing, and the record running out
+    for k, bar in enumerate(range(88, 92)): loop(bar, VERSE[k], 88)
+    b.sweeps.append((88 * b.bar, 92 * b.bar, 14000, 300)); b.add('crackle', 88 * b.bar, crackle(5 * b.bar, 0.8))
+    b.finish(b.render({'kick': 0.9, 'drums': 0.8, 'hats': 0.9, 'perc': 0.5, 'loop': 1.0, 'lead': 2.2, 'subbass': 1.1, 'colour': 1.1, 'brass': 1.1, 'saxes': 1.1}),
+             'last_call_at_the_dome', 92, bright=0.5)
+
+TRACKS = {'blue': blue, 'charleston': charleston_, 'cabaret': cabaret, 'heart': heart, 'lastcall': lastcall}
 if __name__ == '__main__':
     if not os.path.exists(SF2): sys.exit('MuseScore_General.sf2 not found in %s (set CS_BANKS)' % BANKS)
     for name in (sys.argv[1:] or list(TRACKS)): TRACKS[name]()

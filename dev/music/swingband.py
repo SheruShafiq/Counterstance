@@ -64,7 +64,7 @@ class Band:
     def __init__(self, bpm, bars, swing=0.62, seed=1):
         self.bpm = bpm; self.beat = 60.0 / bpm; self.bar = 4 * self.beat; self.step = self.beat / 4; self.sw = swing
         self.rng = np.random.default_rng(seed); self.mix = C.Mix(bars * self.bar + 4); self.parts = {}; self.tr = 0
-        self.scratches, self.cuts, self.sweeps = [], [], []
+        self.scratches, self.cuts, self.sweeps = [], [], []; self.bus_fx = {}
     def swing(self, b):
         i = np.floor(b); f = b - i; s = self.sw
         return i + (f * s / 0.5 if f < 0.5 else s + (f - 0.5) * (1 - s) / 0.5)
@@ -83,8 +83,9 @@ class Band:
             else: part.note(t, m, L, vv)
 
     G = {'kick': 0.7, 'drums': 0.6, 'hats': 0.8, 'perc': 0.5, 'kit': 1.4, 'bass': 2.4, 'low': 1.6, 'growl': 0.2, 'sub': 0.25, 'rhythm': 1.0,
-         'keys': 1.6, 'saxes': 1.5, 'brass': 1.5, 'lead': 1.7, 'colour': 1.6, 'gramo': 0.9, 'crackle': 0.6, 'fx': 0.5, 'end': 1.4}
-    D = {'bass': 4, 'low': 4, 'growl': 9, 'sub': 12, 'rhythm': 3, 'keys': 3, 'saxes': 2, 'brass': 2, 'colour': 3}
+         'keys': 1.6, 'saxes': 1.5, 'brass': 1.5, 'lead': 1.7, 'colour': 1.6, 'gramo': 0.9, 'crackle': 0.6, 'fx': 0.5, 'end': 1.4,
+         'loop': 1.5, 'subbass': 1.0, 'riser': 0.8}
+    D = {'bass': 4, 'low': 4, 'growl': 9, 'sub': 12, 'rhythm': 3, 'keys': 3, 'saxes': 2, 'brass': 2, 'colour': 3, 'loop': 4, 'subbass': 10}
     def render(self, gains=None, ducks=None):
         M = self.mix
         for p in self.parts.values(): M.add(p.bus, 0, p.render(M.n))
@@ -94,6 +95,7 @@ class Band:
         for k, g in G.items():
             x = M.get(k) * g
             if k == 'gramo': x = gramophone(x)
+            if k in self.bus_fx: x = self.bus_fx[k](x)
             if k in D: x = x * duck(D[k])
             B[k] = x
         for t, dur, cyc in self.scratches:
@@ -115,8 +117,9 @@ class Band:
             elif kind == 'end':     # the record slows to a stop; the crackle and the 'end' bus run on behind it
                 tail = B['crackle'] + B['end']; mix = tape_stop(mix - tail, i, int(1.6 * SR)) + tail
         return mix
-    def finish(self, x, name, bars, lufs=-14.0, fade=2.0):
+    def finish(self, x, name, bars, lufs=-14.0, fade=2.0, bright=0.0):
         x = x[:, :int(bars * self.bar * SR)].copy(); x[:, -int(fade * SR):] *= np.linspace(1, 0, int(fade * SR))
+        if bright: x = x + bright * np.stack([hp(x[0], 5000), hp(x[1], 5000)])   # a high shelf: modern air over the old band
         x = C.master(x, lufs); os.makedirs(LOOK, exist_ok=True); path = os.path.join(LOOK, name + '.mp3'); C.write(path, C.limit(x, -2.2))
         print('%s: %.1f s, %.1f LUFS, peak %.2f dBFS, %d players' % (name, x.shape[1] / SR, C.lufs_of(x), 20 * np.log10(np.abs(x).max()), len(self.parts)))
         return x
@@ -351,3 +354,82 @@ def pump(b, bar, ch, v=0.7, growl=True):
         t = bar * b.bar + (x + 0.5) * b.beat
         b.add('sub', t, C.sub(r, b.beat * 0.45, 1.0))
         if growl: b.add('growl', t, C.growl(r + 12, b.beat * 0.4, v, 0.55))
+
+# ── 2026-11-28, after the user's reference ("none of them sound like... electro swing"; the riser "doesn't sound great") ─────────
+# Measured on their favourite (Demucs stems, dev/music/out/ref-*/, private): a straight 126 house grid (the off-beat hat at 0.50 of
+# the beat, the band's phrasing at 0.50-0.53, not 0.62), four on the floor, clap on two and four; a sub bass bouncing in eighths (root,
+# root, the fifth below, the seventh below; 90% of it under 120 Hz) nearly as loud as the drums; the band ~10 dB under the drums like a
+# looped sample; a sung lead as loud as the bass; twice the air above 4 kHz and a wider image than our takes.
+def oneshot(prog, note, dur=4.0, v=110, drum=True):
+    # one note of the sampled band, rendered alone (cached): for reversing, chopping, layering
+    key = (prog, note, dur, v, drum)
+    if key not in _ONESHOT:
+        bb = Band(120, 4); p = Part(bb, 'x', prog, 'fx', 0.0, drum); p.note(0.01, note, dur * 0.8, v); _ONESHOT[key] = p.render(int(dur * SR))
+    return _ONESHOT[key]
+_ONESHOT = {}
+def uplifter(dur, v=1.0):
+    # white noise whose high-pass climbs 300 Hz -> 9 kHz while it swells, each side its own noise (wide), no tone in it
+    n = int(dur * SR); u = np.arange(n) / n; out = np.zeros((2, n))
+    for c in (0, 1):
+        x = _rng.standard_normal(n); zi = np.zeros((1, 2)); y = np.zeros(n)
+        for j in range(0, n, 1024):
+            f = 300 * (9000 / 300) ** (j / n); sos = signal.butter(2, f / (SR / 2), 'high', output='sos')
+            y[j:j + 1024], zi = signal.sosfilt(sos, x[j:j + 1024], zi=zi)
+        out[c] = lp(y, 14000) * u ** 2.2
+    return out * 0.25 * v
+def downlifter(dur, v=1.0):
+    n = int(dur * SR); u = np.arange(n) / n; out = np.zeros((2, n))
+    for c in (0, 1):
+        x = _rng.standard_normal(n); zi = np.zeros((1, 2)); y = np.zeros(n)
+        for j in range(0, n, 1024):
+            f = 7000 * (200 / 7000) ** (j / n); sos = signal.butter(2, f / (SR / 2), 'low', output='sos')
+            y[j:j + 1024], zi = signal.sosfilt(sos, x[j:j + 1024], zi=zi)
+        out[c] = y * (1 - u) ** 2
+    return out * 0.3 * v
+def riser(b, t_end, dur, v=1.0):
+    """the build's riser, ending on the drop at t_end: a sampled crash played backwards (the real reverse cymbal) over a noise uplifter"""
+    rev = oneshot(KIT_JAZZ, 49, 4.0, 120)[:, ::-1]; rev = rev[:, np.argmax(np.abs(rev).max(axis=0) > 1e-3):]   # trimmed to its first sound
+    L = min(rev.shape[1], int(dur * SR)); b.add('riser', t_end - L / SR, rev[:, -L:] * 2.2 * v)
+    b.add('riser', t_end - dur, uplifter(dur, v))
+def drop(b, t, v=1.0):
+    b.add('fx', t, C.crash(1.0 * v)); b.add('riser', t, downlifter(2 * b.beat * 2, 0.8 * v))
+def widen(x, amt=1.4, ms=11):
+    m = (x[0] + x[1]) / 2; s = (x[0] - x[1]) / 2; d = int(ms / 1000 * SR); md = np.concatenate([np.zeros(d), m[:-d]])
+    s = s * amt + 0.25 * hp(md, 300); return np.stack([m + s, m - s])
+def vintage(x):
+    # the band as a sample off an old record: thinned below and above, a little tape drive, then wide
+    y = np.stack([lp(hp(x[0], 220), 9000), lp(hp(x[1], 220), 9000)]); return widen(sat(y * 1.3, 1.3) / 1.1, 1.5)
+def kick_club(v=1.0):
+    # the club kick with a longer, rounder sub under it (the reference's kick carries the low end between the bass notes)
+    t = tt(0.4); s = np.sin(2 * np.pi * np.cumsum(52 + 60 * np.exp(-t * 25)) / SR) * np.exp(-t * 7) * 0.6
+    k = C.kick(v); n = min(len(k), len(s)); out = k.copy(); out[:n] += s[:n] * v; return out
+def club(b, bar, kick=True, clap=True, hats=True, open_=True, ghost=True, fill=False, v=1.0):
+    """straight house: four on the floor, clap and snare on two and four, the open hat on each off-beat, sixteenth hats and a shaker"""
+    T = lambda x: bar * b.bar + x * b.beat
+    if kick:
+        for x in range(4): b.add('kick', T(x), kick_club(v))
+    if clap:
+        for x in (1, 3): b.add('drums', T(x), C.clap(0.75 * v), pan=0.03); b.add('drums', T(x), C.snare(0.45 * v), pan=-0.03)
+    if open_:
+        for x in range(4): b.add('hats', T(x + 0.5), C.hat(0.55 * v, True), pan=-0.2)
+    if hats:
+        for s in range(16):
+            if s % 4 != 2: b.add('hats', T(s / 4) + 0.003 * (s % 2), C.hat((0.32 if s % 2 else 0.2) * v), pan=0.3)
+            b.add('perc', T(s / 4), shaker((0.45 if s % 4 == 2 else 0.25) * v), pan=-0.45)
+    if ghost and b.rng.random() < 0.6: b.add('drums', T(3.75 if b.rng.random() < 0.5 else 1.75), C.snare(0.18 * v), pan=0.15)
+    if fill: snarefill(b, bar)
+def bassnote(m, dur, v=1.0):
+    # the bounce bass: a pure sub for the weight, a filtered saw an octave up so it reads on small speakers, plucked
+    t = tt(dur + 0.03); f = C.mtof(m); e = np.minimum(1, t / 0.003) * np.where(t < dur, np.exp(-t * 2.5), np.exp(-dur * 2.5) * np.exp(-(t - dur) * 80))
+    sub = np.sin(2 * np.pi * f * t); mid = lp(C.saw(f * 2, t) * np.exp(-t * 9), 900) * 0.35
+    return sat((sub + mid) * e * 0.9, 1.3) * v
+BOUNCE = (0, 0, -5, -2)   # root, root, the fifth below, the seventh below (the reference's figure)
+def bounce(b, bar, ch, v=1.0, pattern=BOUNCE, lo=33, beats=4):
+    r = root(ch, lo) + b.tr; tones_ = [(t - r) % 12 for t in tones(ch)]; sev = -2 if 10 in tones_ else -1 if 11 in tones_ else -3
+    for e in range(beats * 2):
+        semis = pattern[e % len(pattern)]
+        if semis == -2: semis = sev
+        b.add('subbass', bar * b.bar + e * b.beat / 2, bassnote(r + semis, b.beat * 0.42, v * (1.0 if e % 2 == 0 else 0.85)))
+def presence(x, amt=0.8):
+    # a lead standing where a singer would: a lift round 2.5 kHz (the reference's 1.5-4 kHz share was twice ours)
+    return x + amt * np.stack([bp(x[0], 2500, 0.9), bp(x[1], 2500, 0.9)])
