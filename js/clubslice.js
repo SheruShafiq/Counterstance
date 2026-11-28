@@ -113,6 +113,7 @@ if (ClubSlice.on) (function slice() {
       if (!Input.take('attack', 0.16)) return;
       P.attackDownAt = P.time; P.attackPressAt = Time.real;
       if (P.state === 'sliceRam' || P.state === 'sliceBlast' || P.state === 'sliceMeteor') return;
+      if (!P.onGround && ['free', 'dash', 'attack'].includes(P.state) && !P.clubNeedUp) { this.meteor(P); return; } // (in the air: the slab brought down, his aerial meteor; never the story's air string)
       const sp = Math.hypot(P.vx, P.vz);
       if (P.onGround && (P.sprint || sp > MV.RUN + 1.2) && (canAct || P.state === 'dash' || P.state === 'slide')) { this.startRam(P, 'sprint'); return; }
       if (P.state === 'attack' && P.attack && P.attack.t < P.attack.def.cancel) { P.comboQueued = true; return; }
@@ -411,6 +412,7 @@ if (ClubSlice.on) (function slice() {
     V.groundString = () => VEE_STR; V.attackDef = undefined; V.hook = () => {}; // (X: nothing of hers under the slice; the grapple is the story's)
     V.dive = (P) => { if (P.onGround) return false; Kit.dropStart(P, false); return true; }; } // (C held in the air: the Super-Dive, her aerial dive)
   { const nk = Player.nextStringKey; Player.nextStringKey = function () {
+    if (this.hero === 'clyde') { if (!this.onGround) return null; const i = this.attack ? CLYDE_STRING.indexOf(this.attack.key) : -1; return CLYDE_STRING[i < 0 ? 0 : (i + 1) % 3]; }
     if (this.hero !== 'vee') return nk.call(this);
     const at = this.state === 'attack' && this.attack ? this.attack.key : null;
     if (this.onGround) { const i = VEE_STR.indexOf(at); return i < 0 ? VEE_STR[0] : i + 1 < VEE_STR.length ? VEE_STR[i + 1] : null; }
