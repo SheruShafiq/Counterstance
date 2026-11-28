@@ -99,7 +99,7 @@ Object.assign(Plan, {
       flush();
     }
     TownStructure.flush(); World.index();
-    if (typeof WGPU !== 'undefined' && WGPU.Looks && WGPU.Looks.danceBowl) TA.G.add(WGPU.Looks.danceBowl({ r: p.r, depth: p.depth, R: p.R }));
+    if (typeof WGPU !== 'undefined' && WGPU.Looks && WGPU.Looks.danceBowl) TA.G.add(WGPU.Looks.danceBowl({ r: p.r, depth: p.depth, R: p.R, rings: p.rings, bar: p.bar }));
   },
   // skydome { R, crown, foot, open: [azimuth°, width], rings: [[r, y]], lamps: per ring, sky }: the dome (looks.js draws its glass, frame,
   // lamp rings, cables, tarps and the sky beyond); here its footing, a wall of alloy plates round the glass's foot you can't pass, a way
@@ -123,8 +123,8 @@ Object.assign(Plan, {
     for (let i = 0; i < n; i++) {
       const a = a0 + (a1 - a0) * (i + 0.5) / n, [x, z] = at(a, p.r), w = L / n + 0.04, ry = -a;
       const c = TA.box(x, h / 2, z, w, h, d, 'dark', true, { hp: 6, ry }); segs.push(c);
-      TA.box(x, h + 0.025, z, w + 0.02, 0.05, d + 0.16, 'cream', false, { hp: 1, ry, supports: [c] });
-      for (const u of [-0.25, 0.25]) { const [fx, fz] = at(a + u * (w / p.r), p.r - d / 2 - 0.02); TA.box(fx, h * 0.5, fz, w / 2 - 0.04, h * 0.7, 0.03, 'amber', false, { hp: 1, ry, supports: [c] }); } // (two panels a piece, each under 0.8 m: a panel's glow, not a lamp)
+      TA.box(x, h + 0.025, z, w + 0.02, 0.05, d + 0.16, 'metal', false, { hp: 1, ry, supports: [c] }); // (the counter top dark metal: the reviewed slice, 2026-11-28, had a blinding block of amber here)
+      { const [fx, fz] = at(a, p.r - d / 2 - 0.09); TA.box(fx, h - 0.06, fz, w - 0.02, 0.025, 0.02, 'amber', false, { hp: 1, ry, supports: [c], face: [0, -1, 0] }); } // (the warm wash under the counter's lip, down its dark front)
       const [bx, bz] = at(a, p.r + 2.4), back = TA.box(bx, 1.5, bz, w, 3, 0.3, 'dark', true, { hp: 20, ry });
       const [sx0, sz0] = at(a, p.r + 2.1);
       for (const y of [1.15, 1.75, 2.35]) { const s = TA.box(sx0, y, sz0, w - 0.1, 0.035, 0.3, 'glass', false, { hp: 1, ry, supports: [back] }); if (i % 2 === 0) this.drinks(TA, sx0, y + 0.02, sz0, 0.2, s, i * 7 + y * 10); }
@@ -144,6 +144,12 @@ Object.assign(Plan, {
     for (const u of [-p.w / 2 + 0.1, p.w / 2 - 0.1]) { const [x0, z0] = at(u, -p.d / 2 + 0.1); TA.beam([x0, h, z0], [x0, h + 3.4, z0], 0.05, 'metal'); }
     { const [x0, z0] = at(-p.w / 2 + 0.1, -p.d / 2 + 0.1), [x1, z1] = at(p.w / 2 - 0.1, -p.d / 2 + 0.1); TA.beam([x0, h + 3.4, z0], [x1, h + 3.4, z1], 0.06, 'metal'); TA.beam([x0, h + 1.05, z0], [x1, h + 1.05, z1], 0.04, 'metal'); }
     { const [x, z] = at(0, p.d / 2 - 0.7), desk = TA.box(x, h + 0.5, z, 2.6, 1, 0.8, 'dark', false, { hp: 8, ry: p.yaw, supports: [deck] }); const [fx, fz] = at(0, p.d / 2 - 0.29); TA.box(fx, h + 0.55, fz, 0.75, 0.05, 0.02, 'amber', false, { hp: 1, ry: p.yaw, supports: [desk] }); TA.glowAt(fx, h + 1.2, fz, 6, '#ffb060', desk); }
+    // (its warm rim, the slice's second pass: lit tubes along the back frame's top beam and up its two posts, and along the deck's front
+    // edge, so the scaffold, the DJ and the stacks either side are drawn against the dark by a thin warm line)
+    { const [x, z] = at(0, -p.d / 2 + 0.16); TA.box(x, h + 3.47, z, p.w - 0.3, 0.03, 0.03, 'amber', false, { hp: 99, ry: p.yaw }); }
+    for (const u of [-p.w / 2 + 0.16, p.w / 2 - 0.16]) { const [x, z] = at(u, -p.d / 2 + 0.16); TA.box(x, h + 1.7, z, 0.03, 3.4, 0.03, 'amber', false, { hp: 99, ry: p.yaw }); }
+    { const [x, z] = at(0, p.d / 2 + 0.02); TA.box(x, h - 0.17, z, p.w - 0.1, 0.025, 0.025, 'amber', false, { hp: 99, ry: p.yaw, face: [0, -1, 0] }); }
+    for (const u of [-p.w / 2 - 0.9, p.w / 2 + 0.9]) for (const e of [-0.62, 0.62]) { const [x, z] = at(u + e, 0.3 - 0.42); TA.box(x, 1.7, z, 0.025, 3.3, 0.025, 'dim', false, { hp: 99, ry: p.yaw }); } // (the stacks' back edges, a breath of amber)
     const L = []; for (const u of [-p.w / 2 - 0.9, p.w / 2 + 0.9]) { const [x, z] = at(u, 0.3); L.push([x, z, 's']); }
     this.speakers({ list: L, w: 1.2, h: 3.4 }, TA);
   },
@@ -159,7 +165,8 @@ if (typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search))
   PLANS.club = {
     id: 'club', gate: false, // (no door on a wall: the way in is the gap in the footing, south)
     parts: [
-      { k: 'bowl', r: 13, depth: 0.45, lift: 30, reach: 27.5, R: 26 },
+      { k: 'bowl', r: 13, depth: 0.45, lift: 30, reach: 27.5, R: 26, // (rings, bar: what its satin floor reflects, js/webgpu/looks.js danceBowl: the lamp rings below, the bar's lit front)
+        rings: [[5.5, 12.4], [10, 11], [15, 9.6]], bar: { r: 18.7, a0: (BAR[0] - 360) * Math.PI / 180, a1: (BAR[1] - 360) * Math.PI / 180, h: 1.1 } },
       { k: 'skydome', R: 26, crown: 19, foot: 2.6, open: [180, 6], rings: [[5.5, 12.4], [10, 11], [15, 9.6]], lamps: 4, tarps: 8, cables: 12,
         sky: { gate: [20, 520, 95, 48], spire: [4, 700, 230] } },
       { k: 'arcbar', r: 19.2, from: BAR[0], to: BAR[1], h: 1.1, d: 1 },

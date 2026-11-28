@@ -162,12 +162,12 @@ const Partner = {
     f.update(J, this);
     this.ribbons.scarf.update(this.scarf.pts); this.ribbons.hair.update(this.hair.pts);
     this.ribbons.scarf.mat.color.set('#c8283c').multiplyScalar(0.9 * FX.lit);
-    f.setRim('#ffc2d2', 1);
+    f.setRim(/[?&]slice=club\b/.test(location.search) ? '#ffffff' : '#ffc2d2', 1); // (the club slice: every hero's rim white, CLAUDE.md)
     const glow = this.net.bf || 0;
     f.bladeMat.color.set('#8e9aac').lerp(_c.setRGB(2.6, 1.55, 0.55), streakGlow(this.net.sk) * 0.85); if (glow > 0.01) f.bladeMat.color.lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8); // (their streak warms it, as yours does)
     f.edgeMat.opacity = 0.3 + glow * 0.7; glintBlade(f, f.bladeMat.color, f.edgeMat.opacity);
     this.smear.mesh.visible = true; this.smear.update('#ffd0dc', this.net.sk); // (their trail by their own streak)
-    FX.quad(T_STAR, J.head.x, J.head.y + 0.42, J.head.z, PINK, 0.85, 0.16); // who's who, at a glance
+    if (!/[?&]slice=club\b/.test(location.search)) FX.quad(T_STAR, J.head.x, J.head.y + 0.42, J.head.z, PINK, 0.85, 0.16); // who's who, at a glance (not in the club slice: its heroes are told apart by their shapes, and the pink star read as a stray dot, 2026-11-28)
     if (this.net.hk) Hook.drawFor(this, this.net.hk); // their grapple's line (hook.js)
     if (this.def.render) this.def.render(this); // what's in their hands (heroes.js)
   },

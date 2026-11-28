@@ -21,8 +21,7 @@ import { Light } from './light.js';
 import { Rubble } from './rubble.js';
 
 // the club slice (?slice=club, 2026-11-28; dev/targets/club_fight_close.jpg): a clash as the target draws it, over the game's own (its
-// star, flare and sparks stay): a crisp white shock ring and a thin razor ring of ice-cyan riding just past it, and a tight burst of sparks
-// thrown across the line of sight; and every Taken enemy's eyes blazing blue, the implant's ring behind the ear
+// star, flare and sparks stay): one razor-thin shock ring, white going ice-cyan, and a tight burst of hot-white sparks at the contact; and every Taken enemy's eyes blazing blue, the implant's ring behind the ear
 const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
 const Slice = {
   install() {
@@ -30,23 +29,31 @@ const Slice = {
     FX.clash = (x, y, z, k = 1, accent = '#ffffff') => {
       clash(x, y, z, k, accent);
       Slice.shock(x, y, z, k);
-      const r = Cam.right(new window.THREE.Vector3());
-      for (const s of [1, -1]) FX.burst(x, y, z, Math.round(9 * k), { dir: [r.x * s, 0.35, r.z * s], spread: 0.45, speed: [7, 17], colors: ['#ffffff', '#e6f8ff', '#9fe8ff'], life: [0.1, 0.32], width: [0.012, 0.03], grav: 9, drag: 4 });
+      // (a tight burst of hot-white sparks at the blade's contact, thrown out all round it, short and fine)
+      FX.burst(x, y, z, Math.round(14 * k), { dir: [0, 0.25, 0], spread: 1, speed: [3, 10], colors: ['#ffffff', '#ffffff', '#eaf8ff'], life: [0.05, 0.16], width: [0.007, 0.016], grav: 6, drag: 6 });
     };
   },
-  ring: null, shocks: [],
-  // the shock: two hoops facing the camera, opening fast and thinning as they go (the game draws no hoop in the air elsewhere: js/webgpu/fx.js
-  // T_RING; the slice's target has them): a crisp white one, and a razor ice-cyan one riding just past it
+  shocks: [],
+  // the shock (2026-11-28, second pass after review: the two hoops read as opaque hula-hoops): one razor-thin ring facing the camera, opening
+  // fast from the contact, white on its inside edge going ice-cyan out, a soft falloff either side, additive; gone in a tenth of a second
   shock(x, y, z, k) {
-    const THREE = window.THREE; if (!R.scene) return;
-    for (const [col, w, r1, life] of [[[2.4, 2.4, 2.4], 0.06, 0.5, 0.16], [[0.85, 2.3, 3], 0.02, 0.72, 0.24]]) {
-      const m = new THREE.Mesh(new THREE.RingGeometry(1 - w, 1, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(...col), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      m.position.set(x, y, z); m.renderOrder = 20; m.frustumCulled = false; R.scene.add(m); this.shocks.push({ m, t0: Time.real, life, r1: r1 * k, col }); // (on the real clock: a hit-stop holds the fight, not the shock)
-    }
+    const THREE = window.THREE, S = window.TSL; if (!R.scene || !S) return;
+    if (!this.mat) {
+      const { uv, uniform, vec3, float, exp, length, smoothstep, mix } = S, white = Light.whiteNode();
+      this.mk = () => { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide, fog: false });
+        const uR = uniform(0.1), uW = uniform(0.012), uA = uniform(1), d = length(uv().mul(2).sub(1)), x = d.sub(uR);
+        const core = exp(x.div(uW).pow(2).negate()), halo = exp(x.div(uW.mul(6)).pow(2).negate()).mul(0.16);
+        const col = mix(vec3(2.6, 2.6, 2.6), vec3(0.55, 1.5, 2.4), smoothstep(uW.negate(), uW.mul(3), x));
+        m.colorNode = col.mul(core.add(halo)).mul(uA).mul(white); m.opacityNode = float(1); m.userData.u = { uR, uW, uA }; return m; };
+      this.mat = true; }
+    const m = new THREE.Mesh(this.geo || (this.geo = new THREE.PlaneGeometry(2, 2)), this.mk());
+    m.position.set(x, y, z); m.scale.setScalar(0.62 * k); m.renderOrder = 20; m.frustumCulled = false; R.scene.add(m); this.shocks.push({ m, t0: Time.real, life: 0.13 }); // (on the real clock: a hit-stop holds the fight, not the shock)
   },
   shocksTick() {
     const q = R.camera.quaternion;
-    for (const s of this.shocks) { const u = Math.min(1, Math.max(0, Time.real - s.t0) / s.life), e = 1 - (1 - u) ** 3, r = 0.1 + s.r1 * e; s.m.scale.setScalar(r); s.m.quaternion.copy(q); const a = (1 - u) ** 1.5; s.m.material.color.setRGB(s.col[0] * a, s.col[1] * a, s.col[2] * a); if (u >= 1) { R.scene.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); s.dead = true; } }
+    for (const s of this.shocks) { const u = Math.min(1, Math.max(0, Time.real - s.t0) / s.life), e = 1 - (1 - u) ** 3, U = s.m.material.userData.u; s.m.quaternion.copy(q);
+      U.uR.value = 0.08 + 0.86 * e; U.uW.value = 0.006 + 0.01 * (1 - u); U.uA.value = (1 - u) ** 1.4;
+      if (u >= 1) { R.scene.remove(s.m); s.m.material.dispose(); s.dead = true; } }
     if (this.shocks.some((s) => s.dead)) this.shocks = this.shocks.filter((s) => !s.dead);
   },
   frame() {
@@ -55,7 +62,8 @@ const Slice = {
     for (const e of Enemies.list) {
       const f = e.fig, eye = f && f.eye; if (!eye || eye.userData.taken) continue;
       (f.group || eye.parent).traverse((o) => { const u = o.material && o.material.uniforms; if (u && u.uTaken) u.uTaken.value = 1; }); // (their bodies Taken: the overload's veins)
-      eye.userData.taken = true; eye.material.color.set('#7cc8ff').multiplyScalar(3.2); eye.scale.set(1.3, 1.6, 1); // (blazing: past white, so it blooms)
+      eye.userData.taken = true; if (f.kind === 'taken') { eye.visible = false; continue; } // (the cast's Taken carry their eyes and the implant in their own body: js/cast.js CAST.taken)
+      eye.material.color.set('#7cc8ff').multiplyScalar(3.2); eye.scale.set(1.3, 1.6, 1); // (blazing: past white, so it blooms)
       const m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#5fb4ff').multiplyScalar(2.6) }), other = new THREE.Mesh(eye.geometry, eye.material);
       other.position.set(-0.055, 0, 0); eye.add(other); // (the other eye: the glint sits right of the face's middle)
       const ring = new THREE.Mesh(this.ring || (this.ring = new THREE.TorusGeometry(0.032, 0.007, 4, 20)), m); ring.position.set(0.075, 0.005, -0.1); ring.rotation.y = Math.PI / 2; ring.scale.set(1 / 1.3, 1 / 1.6, 1); eye.add(ring);

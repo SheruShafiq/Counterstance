@@ -488,9 +488,10 @@ function castPersonaOf(r, age, trade, x = {}) {
 }
 // the kinds' variety (the enemies): the kind's own shapes kept (its hat, its coat, its read in a fight) and round them a person's own: the
 // girth (X.gj, set before the kind is built), hair, a beard, an implant. Mesh only: the rig, the scale and the reach are the kind's
-const CAST_KIND_HAIR = { dock: ['crop', 'buzz', 'tied'], police: ['crop', 'buzz', 'tied'], security: ['buzz', 'crop', null, 'swept', 'quiff'], clubgoer: ['volume', 'undercut', 'bob', 'long', 'tied', 'swept', 'quiff'], crane: ['crop', 'tied', 'buzz', 'undercut', 'bob', 'quiff'], duelist: ['long', 'tied', 'swept', 'undercut', 'crop', 'quiff'] };
+const CAST_SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
+const CAST_KIND_HAIR = { taken: [null], dock: ['crop', 'buzz', 'tied'], police: ['crop', 'buzz', 'tied'], security: ['buzz', 'crop', null, 'swept', 'quiff'], clubgoer: ['volume', 'undercut', 'bob', 'long', 'tied', 'swept', 'quiff'], crane: ['crop', 'tied', 'buzz', 'undercut', 'bob', 'quiff'], duelist: ['long', 'tied', 'swept', 'undercut', 'crop', 'quiff'] };
 function castVary(S, X, kind, r) {
-  const styles = CAST_KIND_HAIR[kind]; if (!styles) return; const D = castDistrict(), hairC = ['#121014', '#18130f', '#141418', '#2e2c2a'][Math.floor(r() * 4)];
+  const styles = CAST_KIND_HAIR[kind]; if (!styles || kind === 'taken') return; /* (the Taken: their dice their own, no hair, beard or implant over the shade's) */ const D = castDistrict(), hairC = ['#121014', '#18130f', '#141418', '#2e2c2a'][Math.floor(r() * 4)];
   const style = styles[Math.floor(r() * styles.length)]; if (style) { castHair(S, X, style, hairC); if (style === 'tied') castHairTie(S, X, hairC, r() < 0.5); }
   if (!X.fem && r() < 0.45) castBeard(S, X, r() < 0.5, hairC);
   if (r() < 0.45) castImplant(S, X, CAST_IMPLANTS[Math.floor(r() * CAST_IMPLANTS.length)], D.acc[Math.floor(r() * D.acc.length)], r() < 0.5 ? 1 : -1);
@@ -600,6 +601,31 @@ const CAST = {
     castBand(S, X, 'uaL', 0.5, 0.05 * X.s, CAST_INK.band, 0.35, 0.03 * X.s);
     if (TOMBAUGH_WORKERS) castWorkwear(S, X, 'reactor');
     else castFeet(S, X, CAST_INK.boots);
+  },
+  // the club slice's Taken (?slice=club, 2026-11-28; dev/targets/club_fight_close.jpg, CLAUDE.md's faceless-shade law): every enemy the same
+  // shade, whatever the game's kind: a dark-matte pressure suit, a slate-charcoal working coat draped open over it to the knee, a wrap at the
+  // throat, a smooth featureless head under a swept hood or swept hair, two eyes and the implant behind the ear lit (aEm: the overload's
+  // blue, js/webgpu/figure.js), no hats. Its tools stay the kind's (CAST.figure)
+  taken(S, X) {
+    const r = X.hv || Math.random, T = castTemplate('clyde'), j = 0.94 + r() * 0.12;
+    const girth = { torso: [0.96 * j, 0.9, 0.96 * j, 0.9], ua: [0.9, 0.9], fa: [0.92, 0.95], th: [0.95, 0.95], sh: [0.96, 0.96] };
+    const suit = '#17181d', coat = ['#3a3f48', '#353a42', '#41454d'][Math.floor(r() * 3)], wrap = '#4a4e56', hoodC = '#2f333b', blue = '#4aa8ff';
+    castFromTemplate(S, X, T, { girth, col: (part) => part === 1 ? '#141519' : suit,
+      hide: anyOf(CAST_WEAR.jacketHides(true), CAST_WEAR.trousersHide), shells: [CAST_WEAR.jacket(coat, { open: true }), CAST_WEAR.trousers(suit, 0.022)] });
+    castSkirt(S, X, coat, { to: (X.L.thR + X.L.shR * 0.25) * (0.92 + r() * 0.12), flare: 1.3, open: [-0.42, 0.42], k: 1.3 }); // (the coat's skirt to the knee, open, swinging with the thighs)
+    const TL = X.L.torso, s = X.s, rn = X.b.r.neck * s;
+    S.loft(X.B.torso, [[TL * 0.8, rn * 3.6, rn * 3.0, { dz: 0.01 * s }], [TL * 0.9, rn * 3.4, rn * 3.0, { dz: 0.005 * s }], [TL * 0.98, rn * 2.7, rn * 2.4], [TL * 1.05, rn * 2.05, rn * 1.9, { dz: -0.01 * s }]], { col: wrap, n: 28, pow: 2, weight: () => [[X.i.torso, 1]] }); // (the wrap round the throat)
+    const L = castSheetHead(S, X, CAST_HEADS.rafe, '#121317'), HL = X.L.head, H = X.H, Q = [0, 0, 0], w = () => [[X.i.head, 1]];
+    const on = (x, y, z, out = 0) => { const n = Math.hypot(x, y, z); headPoint(H, x / n, y / n, z / n, Q); return [-Q[0] * L * (1 + out), HL + Q[1] * L, Q[2] * L * (1 + out)]; };
+    const hood = r() < 0.55;
+    if (hood) S.loft(X.B.head, [[HL - 0.95 * L, 1.2 * L, 1.12 * L, { dz: -0.2 * L }], [HL - 0.25 * L, 1.26 * L, 1.3 * L, { dz: -0.1 * L }], [HL + 0.45 * L, 1.2 * L, 1.3 * L, { dz: -0.14 * L }], [HL + 0.95 * L, 0.8 * L, 0.98 * L, { dz: -0.32 * L }], [HL + 1.12 * L, 0.22 * L, 0.3 * L, { dz: -0.62 * L }]],
+      { col: hoodC, n: 24, pow: 2, open: [-0.8, 0.8], weight: w }); // (the hood up, swept back to a point behind: the face open)
+    else castHair(S, X, 'swept', '#101014');
+    for (const sd of [-1, 1]) { const [x, y, z] = on(sd * 0.36, 0.06, 0.93, 0.03); // the eyes: two slits of the overload's blue
+      S.loft(X.B.head, [[y - 0.045 * L, 0.06 * L, 0.02 * L, { dx: x, dz: z }], [y, 0.15 * L, 0.04 * L, { dx: x, dz: z }], [y + 0.035 * L, 0.08 * L, 0.02 * L, { dx: x, dz: z }]], { col: blue, em: 1, n: 10, pow: 2, weight: w }); }
+    { const sd = r() < 0.5 ? 1 : -1, [x, y, z] = on(sd * 0.98, -0.12, -0.25, hood ? 0.32 : 0.05); // the implant behind the ear: a lit ring
+      S.loft(X.B.head, [[y - 0.13 * L, 0.02 * L, 0.06 * L, { dx: x, dz: z }], [y - 0.06 * L, 0.035 * L, 0.15 * L, { dx: x, dz: z }], [y + 0.06 * L, 0.035 * L, 0.15 * L, { dx: x, dz: z }], [y + 0.13 * L, 0.02 * L, 0.06 * L, { dx: x, dz: z }]], { col: blue, em: 0.9, n: 14, pow: 2, weight: w }); }
+    castHands(S, X, '#141519', 'fist'); castFeet(S, X, CAST_INK.boots);
   },
   // the clubgoers (the dancer): Vee's body, wiry; a short fitted jacket, wide trousers flaring from the knee, the club's half-mask (an ink-dark
   // band at the eyes), the jacket's thin pink line
@@ -975,8 +1001,8 @@ const Cast = {
     return { ...cfg, build: P.build, scale: P.scale, cast: who, castOpts: opts, bindPose: A[P.stance], unarmed,
       tools: unarmed ? null : CAST_ENEMY[type], weapon: unarmed ? 'none' : cfg.weapon, smear: unarmed ? false : cfg.smear };
   },
-  kind(cfg, type) { const k = cfg.cast || CAST_ENEMY[type]; return Variant.is('cast', 'B') && k && CAST[k] ? k : null; },
-  figure(build, opts, cfg, type) { const k = this.kind(cfg, type); return k ? new CastFigure(build, { ...opts, cast: k, castOpts: cfg.castOpts, bindPose: cfg.bindPose || opts.bindPose, tools: cfg.tools, weapon: CAST_WEAPON[cfg.tools || k] ?? opts.weapon, accessories: (opts.accessories || []).filter((a) => a === 'servo') }) : new Figure(build, opts); },
+  kind(cfg, type) { const k = cfg.cast || CAST_ENEMY[type]; return Variant.is('cast', 'B') && k && CAST[k] ? (CAST_SLICE ? 'taken' : k) : null; }, // (the club slice: every enemy the Taken shade)
+  figure(build, opts, cfg, type) { const k = this.kind(cfg, type), k0 = k === 'taken' ? cfg.cast || CAST_ENEMY[type] : k; return k ? new CastFigure(build, { ...opts, cast: k, castOpts: cfg.castOpts, bindPose: cfg.bindPose || opts.bindPose, tools: cfg.tools || (k0 !== k ? k0 : undefined), weapon: CAST_WEAPON[cfg.tools || k0] ?? opts.weapon, accessories: (opts.accessories || []).filter((a) => a === 'servo') }) : new Figure(build, opts); },
 };
 // ── the far tier (HQ, 2026-10-29: "the instanced far tier for crowds past about 25 m") ──
 // A person of the cast who isn't fighting (an enemy keeps its own body: its tells are read at any distance), farther than CAST_FAR from the

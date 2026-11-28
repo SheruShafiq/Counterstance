@@ -2384,7 +2384,10 @@ class HeroFigure extends Figure {
     // (a wide trouser leg bends round the knee on a wider curve than the leg: drawn on the leg's own, its rings crossed on the inside of a
     // high knee and folded into a flat box, 2026-10-06, night)
     if (this.chainsW) { this.chainsW.legR.set([J.hpR, J.knR, J.ftR], 0.17 * s); this.chainsW.legL.set([J.hpL, J.knL, J.ftL], 0.17 * s); }
-    for (const p of this.parts) {
+    // (the club slice's rigged heroes, js/rigwear.js mode 'model': this body, its clothes and ropes are off the camera's layers, so they are
+    // not built: 4.5 ms a frame of the slice's CPU for two heroes, 2026-11-28. The head's frame and the eyes, which the model keeps, still are)
+    const rigHid = !!(this.wear && this.wear.isRig && this.wear.mode === 'model');
+    if (!rigHid) for (const p of this.parts) {
       if (p.k === 'torso') {
         const R = p.l.R;
         // the motion across this ring (local): a shirt billows on the side away from where it's going, and its open front pulls back
@@ -2504,7 +2507,7 @@ class HeroFigure extends Figure {
       this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set(0.009 * s, 0.007 * s, 0.005 * s);
     }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
-    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.bodyStart(s, bre, ent); } else this.clothJoin();
+    if (rigHid) { /* (the rigged model is the body) */ } else if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.bodyStart(s, bre, ent); } else this.clothJoin();
     if (this.steel) { Hard.place(this.steel, J, s); Hard.lit(this.steel, ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk)); } // (look B: his steel on its bones; its seams brighten with the Weight)
     if (this.consoleM) { // his console: on the outside of the left forearm, toward the wrist, lying along it, its face out and a little back (to
       // the play camera behind him; up when the forearm crosses his chest)
@@ -2635,7 +2638,7 @@ class HeroFigure extends Figure {
               const c = age > life ? 0 : E.tk * (1 - f) ** 1.5 * 0.9; C[o] = C[o + 3] = E.col.r * c; C[o + 1] = C[o + 4] = E.col.g * c; C[o + 2] = C[o + 5] = E.col.b * c; }
             Tr.m.geometry.attributes.position.needsUpdate = true; Tr.m.geometry.attributes.color.needsUpdate = true; } }
       } }
-    { // the clumps' ends lag the head and swing back (a spring in the head's own frame; the roots stay on the scalp)
+    if (!rigHid) { // (not under the rigged model) the clumps' ends lag the head and swing back (a spring in the head's own frame; the roots stay on the scalp)
       const hp = this._hpos || (this._hpos = new V3().copy(hc)), hv = this._hv || (this._hv = new V3()); hv.subVectors(hc, hp).divideScalar(Math.max(dt, 1e-4)); hp.copy(hc); if (hv.lengthSq() > 900) hv.set(0, 0, 0);
       const W = this.hsw, tg = [-hv.dot(_dx) * 0.011, -hv.dot(_dr) * 0.008 - 0.004, -hv.dot(_dz) * 0.011], K = 110, Dm = 2 * Math.sqrt(K) * 0.28;
       for (let t = dt; t > 1e-5; t -= 1 / 120) { const h = Math.min(t, 1 / 120); for (let q = 0; q < 3; q++) { W.v[q] += (K * (tg[q] - W.o[q]) - Dm * W.v[q]) * h; W.o[q] = clamp(W.o[q] + W.v[q] * h, -0.045, 0.045); } }
@@ -2660,7 +2663,7 @@ class HeroFigure extends Figure {
     (this._hX || (this._hX = new V3())).copy(_dx); (this._hR || (this._hR = new V3())).copy(_dr); (this._hZ || (this._hZ = new V3())).copy(_dz); // (the head's frame, for the hair's strands below)
     if (this.tieM) { const ta = this.hairStyle && Array.isArray(this.hairStyle.tie) ? this.hairStyle.tie : [0.95, 0.5]; this.tieM.position.copy(hc).addScaledVector(_dz, -b.headR * ta[0] * s).addScaledVector(_dr, b.headR * ta[1] * s); this.tieM.quaternion.copy(hq); } // (where the style ties it: the blade tail's high on the crown)
     // the hands: mitts along the forearm, the thumb on the inside
-    for (const [i, el, ha, sd] of [[0, J.elR, J.haR, 1], [1, J.elL, J.haL, -1]]) {
+    for (const [i, el, ha, sd] of rigHid ? [] : [[0, J.elR, J.haR, 1], [1, J.elL, J.haL, -1]]) {
       // (his suit's fists the reference's: big, as wide as the wrist they end and near the forearm's girth, 2026-10-06; at 0.6 of the
       // forearm they read as a doll's hands on the new club of a forearm)
       _da.subVectors(ha, el).normalize(); const h = this.hands[i], t = this.thumbs[i], big = look === DRESS.clyde ? 1.5 : 1, hl = look === DRESS.clyde ? 1.1 : 1;
@@ -2680,7 +2683,7 @@ class HeroFigure extends Figure {
     const wind = [World.wind * 2 - this.vel.x * 3, 0.6, -this.vel.z * 3], o = { gravity: 4.5, wind, drag: 0.08, flutter: 14 + spd * 2.4, time: tt, floor: ent.y + 0.02 };
     const wk = streakGlow(ent === Player ? Combat.streak : ent.net && ent.net.sk); // the streak's glow (his rig's screen; Vee's is her blade, player.js)
     { const x = this._sx0 || (this._sx0 = { J: { hpR: new V3(), hpL: new V3(), knR: new V3(), knL: new V3(), ftR: new V3(), ftL: new V3(), F: new V3(), Rt: new V3() } }); for (const k in x.J) x.J[k].copy(J[k]); x.o = o; x.wind = wind; x.dt = dt; x.s = s; x.spd = spd; x.tt = tt; } // (what the straps hang by: strapAt)
-    for (const r of this.ropes) {
+    for (const r of rigHid ? [] : this.ropes) {
       const fresh = !r.ok; r.ok = true;
       if (r.hair) {
         const sp = r.sp, R0 = b.headR * s;

@@ -59,21 +59,31 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
     const base = r('uBase', 'color', vec3(0.004)), rim = r('uRim', 'color', vec3(1)), hit = f('uHit', 0);
     const top = float(1).sub(smoothstep(0.55, 0.95, n.y).mul(0.6));
     let col, band;
-    if (SLICE && (ink || cast)) { // the slice's Taken (every enemy, and the cast's bodies: in the slice's fight they are the Taken): a slate-charcoal shade, a razor white rim, lit from above a little, blue under the skin
-      // (the rim as the sheet draws its contour: about a pixel and a half wide at any distance, whatever the body's normals are like; the
-      // cast's own normals are soft, and an edge band from them lit whole bodies grey) and a faint broad sheen inside it
-      const qn = max(nv, 0).mul(max(nv, 0)), contour = float(1).sub(smoothstep(0.75, 2, qn.div(max(fwidth(qn), 1e-5))));
-      band = contour.mul(top.mul(0.4).add(0.6)); const sheen = smoothstep(0.55, 0.95, edge).mul(0.07);
-      const slate = vec3(0.02, 0.022, 0.026).mul(n.y.mul(0.3).add(0.85));
-      col = slate.add(vec3(0.92, 0.95, 1).mul(band.mul(1.2).add(sheen)).mul(moon.mul(0.5).add(0.6))).add(vec3(1, 0.5, 0.18).mul(band).mul(fire).mul(0.35)).mul(lit);
-      col = col.add(flashC.mul(flashI.mul(fdot.mul(0.8).add(0.2).clamp(0, 1)).div(fd.mul(fd).mul(0.6).add(1)).min(1.5)).mul(band.mul(1.4))); // (a clash's flash in the rim only: the body stays a shade)
-      // the overload (a Taken body only): jagged veins in the body's own frame (they ride the limb), in patches, crackling (a vein's
-      // light runs and drops out). Jagged: the line's phase jumps from one small cell to the next, as lightning's path does
-      const q = positionGeometry.mul(7), h3 = (c) => fract(sin(dot(c, vec3(127.1, 311.7, 74.7))).mul(43758.5453)), jag = h3(floor(q.mul(2.6))).mul(0.9);
-      const line = abs(sin(q.x.mul(1.3).add(q.y.mul(2.3)).add(q.z.mul(0.8)).add(jag))), patch = step(0.5, h3(floor(q.mul(0.55)).add(3.1)));
-      const vein = smoothstep(0.07, 0.0, line).mul(patch).mul(f('uTaken', 0));
+    if (SLICE && (ink || cast)) { // the slice's Taken (every enemy, and the cast's bodies: in the slice's fight they are the Taken), 2026-11-28 (the
+      // second pass, after review against dev/targets/club_fight_close.jpg): solid and lit as volumes, the coat's slate over the dark-matte
+      // suit and head (the cast's own colours, js/cast.js CAST.taken), a key from above, the bar's amber from the side and the floor's from
+      // below; a crisp but soft white rim; the eyes and the implant blazing blue (aEm); the overload's veins branching across the dark parts
+      const ns = n.normalize(), nvs = dot(ns, V), es = float(1).sub(nvs.clamp(0, 1)); // (the geometry's normal, as the rest of the figures take it: three's skinned normalWorld drew these bodies all edge)
+      const aC = cast ? attribute('aCol', 'vec3') : vec3(0.14, 0.15, 0.16), alb = aC.mul(aC), em = cast ? attribute('aEm', 'float') : float(0); // (the cast's colours are the sheet's hex as written, sRGB: squared, near enough linear)
+      const key = dot(ns, vec3(-0.25, 0.85, 0.45).normalize()).mul(0.5).add(0.5), amber = dot(ns, vec3(-0.85, 0.1, -0.5).normalize()).clamp(0, 1), under = ns.y.negate().clamp(0, 1);
+      band = smoothstep(0.7, 0.96, es).mul(key.mul(0.6).add(0.4));
+      col = alb.mul(key.mul(key).mul(2.8).add(0.32)).add(alb.mul(vec3(1, 0.55, 0.24)).mul(amber.mul(0.6).add(under.mul(0.25))));
+      col = col.add(vec3(0.9, 0.94, 1).mul(band).mul(0.26)).add(vec3(1, 0.55, 0.2).mul(smoothstep(0.7, 0.95, es)).mul(amber).mul(0.12)).mul(lit);
+      col = col.add(flashC.mul(flashI.mul(dot(ns, toF.div(fd)).mul(0.8).add(0.2).clamp(0, 1)).div(fd.mul(fd).mul(0.6).add(1)).min(1.5)).mul(band.mul(1.2))); // (a clash's flash on the rim only: the body stays a shade, as the target's clashing Taken)
+      // the overload (a Taken body only), on the suit and the head, not the coat: jagged veins in the body's own frame (they ride the limb),
+      // a trunk and its finer branches, in patches, crackling (a vein's light runs and drops out). Jagged: the line's phase jumps from one
+      // small cell to the next, as lightning's path does
+      const dark = float(1).sub(smoothstep(0.016, 0.03, dot(alb, vec3(0.3, 0.59, 0.11)))), tk = f('uTaken', 0);
+      const h3 = (c) => fract(sin(dot(c, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
+      const q = positionGeometry.mul(7), jag = h3(floor(q.mul(2.6))).mul(0.9), q2 = positionGeometry.mul(15), jag2 = h3(floor(q2.mul(2.2)).add(5.3)).mul(1.1);
+      const trunk = smoothstep(0.075, 0.0, abs(sin(q.x.mul(1.3).add(q.y.mul(2.3)).add(q.z.mul(0.8)).add(jag))));
+      const twig = smoothstep(0.06, 0.0, abs(sin(q2.x.mul(-1.7).add(q2.y.mul(1.1)).add(q2.z.mul(1.9)).add(jag2)))).mul(step(0.45, h3(floor(q2.mul(0.7)).add(1.7))));
+      const patch = smoothstep(0.35, 0.6, h3(floor(q.mul(0.5)).add(3.1)));
+      const vein = max(trunk, twig.mul(0.7)).mul(patch).mul(dark).mul(tk);
       const crack = step(0.4, sin(time.mul(13).add(q.y.mul(2.1)).add(q.x)).mul(0.5).add(0.5).mul(sin(time.mul(4.1).add(q.z.mul(2.7))).mul(0.5).add(0.5)).add(0.28));
-      col = col.add(vec3(0.3, 0.62, 1).mul(vein).mul(crack.mul(0.8).add(0.2)).mul(2.4).mul(lit.mul(0.7).add(0.3)));
+      col = col.add(vec3(0.3, 0.62, 1).mul(vein).mul(crack.mul(0.75).add(0.25)).mul(2.6).mul(lit.mul(0.7).add(0.3)));
+      // the eyes and the implant: the overload's blue, blazing, a flicker in it
+      col = col.add(aC.mul(em).mul(sin(time.mul(23).add(positionGeometry.y.mul(40))).mul(0.12).add(1)).mul(5).mul(lit.mul(0.5).add(0.5)));
     } else if (ink) { // js/render.js InkShader: the enemies
       band = smoothstep(0.64, 0.9, edge).mul(top);
       col = base.mul(moon.mul(0.4).add(0.8)).add(rim.mul(f('uRimI', 1)).mul(band).mul(moon.mul(moon).add(0.1))).add(vec3(1, 0.36, 0.14).mul(band).mul(fire).mul(0.7)).mul(lit);

@@ -4,7 +4,7 @@
 // frame (m.uniforms.uTime and the rest), in the old picture's units (1 is white on screen) scaled by the camera's white (Light.whiteNode).
 // Each builds its nodes at its first draw, so a uniform the game puts in after making it (Lit.shader's uLit) is the one read.
 import * as T from 'three/webgpu';
-import { Fn, reference, uniform, attribute, buffer, instanceIndex, positionWorld, positionLocal, normalWorld, modelPosition, modelScale, cameraProjectionMatrix, cameraViewMatrix, uv, vec2, vec3, vec4, float, mix, smoothstep, step, clamp, max, abs, dot, fract, floor, sin, mod, length, normalize, Discard, If, atan, time, cameraPosition } from 'three/tsl';
+import { Fn, reference, uniform, attribute, buffer, instanceIndex, positionWorld, positionLocal, normalWorld, modelPosition, modelScale, cameraProjectionMatrix, cameraViewMatrix, uv, vec2, vec3, vec4, float, mix, smoothstep, step, clamp, max, abs, dot, fract, floor, sin, mod, length, normalize, Discard, If, atan, time, cameraPosition, exp } from 'three/tsl';
 import { Light } from './light.js';
 
 const u = (U, name, type) => reference('value', type, U[name]);
@@ -260,6 +260,14 @@ if (SLICE) Object.assign(Light.ENV.club, { ambient: 0.16, air: 0, // (no haze ma
   glowLux: 7, stripCd: 1.2,
   surface: { pave: [0.34, 0.7], stone: [0.5, 0.35], metal: [0.42, 0.85], dark: [0.55, 0.4], cream: [0.4, 0.5] } });
 
+// the slice's light budget (2026-11-28, slice-perf.json: 78 point lights, every lit pixel paying for each): the room's look is its emissive
+// rings, seams and bar and the floor's drawn reflections (danceBowl), so only the few strongest lamps stay real lights, the clash's own (fx.js)
+// apart. The rest (a light every 2.5 m of each lit strip, the shelves' glows) are dropped
+if (SLICE) { const place = Light.place; Light.place = function (TA, L, W) { const r = place.apply(this, arguments); if (L && L.id === 'club') {
+  const pts = this.lights.filter((e) => e.light.isPointLight).sort((a, b) => b.light.intensity * (b.light.distance || 1) ** 2 - a.light.intensity * (a.light.distance || 1) ** 2), keep = new Set(pts.slice(0, 6));
+  this.lights = this.lights.filter((e) => !e.light.isPointLight || keep.has(e)); for (const e of pts) if (!keep.has(e)) e.light.removeFromParent(); }
+  return r; }; }
+
 const hash1 = (n) => fract(sin(n.mul(91.3458)).mul(47453.5453));
 const hash3 = (p) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
 const litNow = () => uniform(1).onFrameUpdate(() => (typeof FX !== 'undefined' ? FX.lit : 1)); // (a parry's lights-out takes them too)
@@ -365,12 +373,18 @@ function plutoSky(k, R) {
     const az = atan(W.x, W.z), wave = sin(az.mul(41).add(sin(az.mul(13)).mul(2))).mul(0.5).add(0.5); // (the snow line rising and falling along it)
     const snow = smoothstep(0.62, 0.96, hh.add(wave.mul(0.18)).sub(0.06));
     m.colorNode = mix(vec3(0.006, 0.007, 0.01), vec3(0.075, 0.08, 0.095), snow).mul(white); const rm = new T.Mesh(g, m); rm.frustumCulled = false; G.add(rm); }
-  // the Solar Gate: a ring of scaffold, lit gold, its spokes and its inner hoop
-  if (k.gate) { const [a, d, y, r] = k.gate, g = new T.Group(), m = new T.MeshBasicNodeMaterial({ fog: false }); m.colorNode = vec3(1, 0.72, 0.36).mul(2.2).mul(white);
-    const dim = new T.MeshBasicNodeMaterial({ fog: false }); dim.colorNode = vec3(0.55, 0.36, 0.16).mul(0.5).mul(white);
-    g.add(new T.Mesh(new T.TorusGeometry(r, r * 0.025, 6, 128), m), new T.Mesh(new T.TorusGeometry(r * 0.86, r * 0.012, 5, 128), m), new T.Mesh(new T.TorusGeometry(r * 0.93, r * 0.04, 4, 64), dim));
-    for (let i = 0; i < 12; i++) { const s = new T.Mesh(new T.BoxGeometry(r * 0.012, r * 0.16, r * 0.012), i % 3 ? dim : m), t = i / 12 * Math.PI * 2; s.position.set(Math.cos(t) * r * 0.93, Math.sin(t) * r * 0.93, 0); s.rotation.z = t + Math.PI / 2; g.add(s); }
-    const bar = new T.Mesh(new T.BoxGeometry(r * 1.7, r * 0.018, r * 0.018), dim), bar2 = bar.clone(); bar2.rotation.z = Math.PI / 2; g.add(bar, bar2);
+  // the Solar Gate: an industrial ring of truss (the slice's second pass, after review: a thin lit hoop and a crosshair read as a gunsight):
+  // two chords a little apart, laced between with diagonals, dark iron lit warm along its edge, a node lit at each of its twelve joints and
+  // a few dead; one draw for the lacing
+  if (k.gate) { const [a, d, y, r] = k.gate, g = new T.Group(), lit2 = new T.MeshBasicNodeMaterial({ fog: false }); lit2.colorNode = vec3(1, 0.7, 0.36).mul(1.15).mul(white);
+    const iron = new T.MeshBasicNodeMaterial({ fog: false }); iron.colorNode = vec3(0.5, 0.33, 0.16).mul(0.22).mul(white);
+    const node = new T.MeshBasicNodeMaterial({ fog: false }); node.colorNode = vec3(1, 0.8, 0.5).mul(3).mul(white);
+    const dz = r * 0.07, ri = r * 0.9;
+    for (const z of [-dz, dz]) { const o = new T.Mesh(new T.TorusGeometry(r, r * 0.011, 5, 160), lit2); o.position.z = z; g.add(o); const i = new T.Mesh(new T.TorusGeometry(ri, r * 0.009, 5, 160), iron); i.position.z = z; g.add(i); }
+    const lace = [], N = 72; for (let i = 0; i < N; i++) { const t0 = i / N * Math.PI * 2, t1 = (i + 1) / N * Math.PI * 2, P = (t, rr, z) => [Math.cos(t) * rr, Math.sin(t) * rr, z];
+      lace.push([P(t0, r, -dz), P(t1, r, dz), r * 0.004], [P(t0, ri, dz), P(t1, ri, -dz), r * 0.004], [P(t0, r, i % 2 ? dz : -dz), P(t0, ri, i % 2 ? dz : -dz), r * 0.004]); }
+    g.add(struts(lace, iron, 4));
+    for (let i = 0; i < 12; i++) { if (i === 4 || i === 9) continue; const t = i / 12 * Math.PI * 2; for (const z of [-dz, dz]) { const b = new T.Mesh(new T.BoxGeometry(r * 0.05, r * 0.05, r * 0.03), node); b.position.set(Math.cos(t) * (r + ri) / 2, Math.sin(t) * (r + ri) / 2, z); b.rotation.z = t; g.add(b); } }
     g.position.copy(az(a, d, y)); g.lookAt(0, y * 0.6, 0); g.rotateY(0.45); G.add(g); }
   // the Heart: its spire, dark against the stars, a few warm lights up it and its beacon
   if (k.spire) { const [a, d, h] = k.spire, g = new T.Group(), m = new T.MeshBasicNodeMaterial({ fog: false }); m.colorNode = vec3(0.012, 0.012, 0.016).mul(white);
@@ -388,24 +402,41 @@ function plutoSky(k, R) {
 // the terrace round it out to the glass. o: { r: the floor's radius, depth, R: the terrace's outer radius }
 export function danceBowl(o) {
   const G = new T.Group(); G.name = 'danceBowl'; const white = Light.whiteNode(), lit = litNow(), y = -o.depth;
+  // the slice's second pass (after review against dev/targets/club_fight_wide.jpg, 2026-11-28: the metal took no light and drew pitch black):
+  // the floor's light drawn, not lit (no light of the room has to reach it, so the frame pays for none): a lifted dark slate, satin, its
+  // reflections of the room traced in the shader, a ray off the floor met against the three lamp rings overhead and the bar's lit arc, blurred
+  // as satin blurs them, longer the farther they go, brighter where you look along the floor. The black-clad heroes stand dark on it anywhere
+  const rings = o.rings || [], bar = o.bar;
+  const reflect = (W3, gloss) => {
+    const V = cameraPosition.sub(W3).normalize(), hl = max(length(V.xz), 1e-3), h = V.xz.negate().div(hl), slope = max(V.y, 0.02).div(hl);
+    const fres = float(1).sub(V.y.clamp(0, 1)).pow(4).mul(0.7).add(0.3).mul(gloss);
+    let ref = vec3(0);
+    for (const [r, yr] of rings) { const t = float(yr).sub(W3.y).div(slope), q = W3.xz.add(h.mul(t)), w = t.mul(0.045).add(0.22), dd = length(q).sub(r).div(w);
+      ref = ref.add(vec3(1, 0.58, 0.24).mul(exp(dd.mul(dd).negate())).mul(0.13)); }
+    if (bar) { const b = dot(W3.xz, h), c = dot(W3.xz, W3.xz).sub(bar.r * bar.r), t = b.negate().add(max(b.mul(b).sub(c), 0).sqrt()), q = W3.xz.add(h.mul(t)), hy = W3.y.add(slope.mul(t)), blur = t.mul(0.09).add(0.25);
+      const azm = atan(q.x, q.y.negate()), inArc = smoothstep(bar.a0 - 0.08, bar.a0 + 0.04, azm).mul(smoothstep(bar.a1 + 0.08, bar.a1 - 0.04, azm));
+      const inH = smoothstep(blur.negate().sub(0.2), blur.add(0.2), hy).mul(smoothstep(blur.add(bar.h + 0.3), blur.negate().add(bar.h - 0.3), hy)); // (soft at both edges, softer the farther)
+      ref = ref.add(vec3(1, 0.52, 0.18).mul(inArc.mul(inH)).mul(0.22)); }
+    return ref.mul(fres);
+  };
   { const g = new T.CircleGeometry(o.r, 160); g.rotateX(-Math.PI / 2); g.translate(0, y + 0.002, 0);
-    const m = new T.MeshStandardNodeMaterial({ roughness: 0.2, metalness: 0.9 }), W = positionWorld.xz, rr = length(W), a = atan(W.y, W.x).add(Math.PI);
+    const m = new T.MeshBasicNodeMaterial(), W = positionWorld.xz, rr = length(W), a = atan(W.y, W.x).add(Math.PI);
     const ring = rr.div(2.2), ri = floor(ring), n = ri.mul(6).add(6), sec = a.div(Math.PI * 2).mul(n), plate = vec3(ri, floor(sec), 0);
     const px = max(length(fwidthOf(W)), 0.004), lineR = smoothstep(px.mul(1.5), 0, abs(fract(ring).sub(0.5)).sub(0.5).abs().mul(2.2)), lineA = smoothstep(px.mul(1.5), 0, abs(fract(sec).sub(0.5)).sub(0.5).abs().mul(rr.mul(Math.PI * 2).div(n)));
-    const seam = max(lineR, lineA), tone = hash3(plate).mul(0.22).add(0.89), scuff = smoothstep(0.55, 0.9, hash3(floor(vec3(W.x, 0, W.y).mul(0.7))).mul(0.6).add(hash3(floor(vec3(W.x, 0, W.y).mul(2.3))).mul(0.4)));
-    m.colorNode = vec3(0.16, 0.145, 0.13).mul(tone).mul(scuff.mul(0.25).add(1)).mul(float(1).sub(seam.mul(0.85)));
-    m.roughnessNode = float(0.2).add(scuff.mul(0.14)).add(seam.mul(0.5));
+    const seam = max(lineR, lineA), tone = hash3(plate).mul(0.2).add(0.9), scuff = smoothstep(0.55, 0.9, hash3(floor(vec3(W.x, 0, W.y).mul(0.7))).mul(0.6).add(hash3(floor(vec3(W.x, 0, W.y).mul(2.3))).mul(0.4)));
+    const base = vec3(0.016, 0.017, 0.02).mul(tone).mul(scuff.mul(0.1).add(1)).mul(float(1).sub(seam.mul(0.6)));
+    const azm = atan(W.x, W.y.negate()), warm = bar ? smoothstep(bar.a0 - 0.5, bar.a0 + 0.1, azm).mul(smoothstep(bar.a1 + 0.5, bar.a1 - 0.1, azm)).mul(exp(max(float(bar.r).sub(rr), 0).div(7).negate())).mul(0.02) : float(0); // (the bar's warm spill across the floor's near side)
     const inlay = lineR.mul(step(0.5, mod(ri, 2))).mul(step(rr, o.r - 0.6)); // (every other ring's seam carries light)
-    m.emissiveNode = vec3(1, 0.5, 0.16).mul(inlay.mul(1.6)).mul(lit).mul(white);
-    const f = new T.Mesh(g, m); f.receiveShadow = true; G.add(f); }
-  { const g = new T.CylinderGeometry(o.r, o.r, o.depth, 160, 1, true); g.translate(0, y / 2, 0); const m = new T.MeshStandardNodeMaterial({ color: '#1d1b19', roughness: 0.5, metalness: 0.7, side: T.DoubleSide }); G.add(new T.Mesh(g, m)); }
+    m.colorNode = base.add(vec3(1, 0.55, 0.22).mul(warm)).add(reflect(positionWorld, scuff.mul(-0.35).add(1).mul(float(1).sub(seam.mul(0.7))))).add(vec3(1, 0.5, 0.16).mul(inlay.mul(0.9))).mul(lit).mul(white);
+    const f = new T.Mesh(g, m); G.add(f); }
+  { const g = new T.CylinderGeometry(o.r, o.r, o.depth, 160, 1, true); g.translate(0, y / 2, 0); const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); m.colorNode = vec3(0.008, 0.008, 0.009).mul(lit).mul(white); G.add(new T.Mesh(g, m)); }
   { const glow = new T.MeshBasicNodeMaterial({ fog: false }); glow.colorNode = vec3(1, 0.55, 0.18).mul(1.8).mul(lit).mul(white);
     const lip = new T.TorusGeometry(o.r + 0.06, 0.022, 4, 200); lip.rotateX(-Math.PI / 2); lip.translate(0, 0.01, 0); G.add(new T.Mesh(lip, glow)); }
   { const g = new T.RingGeometry(o.r, o.R, 160, 1); g.rotateX(-Math.PI / 2); g.translate(0, 0.004, 0);
-    const m = new T.MeshStandardNodeMaterial({ roughness: 0.5, metalness: 0.45 }), W = positionWorld.xz, c = fract(W.div(3)), px = max(length(fwidthOf(W)).div(3), 0.002);
+    const m = new T.MeshBasicNodeMaterial(), W = positionWorld.xz, c = fract(W.div(3)), px = max(length(fwidthOf(W)).div(3), 0.002);
     const line = max(smoothstep(px.mul(1.5), 0, abs(c.x.sub(0.5)).sub(0.5).abs()), smoothstep(px.mul(1.5), 0, abs(c.y.sub(0.5)).sub(0.5).abs()));
-    m.colorNode = vec3(0.05, 0.048, 0.046).mul(hash3(vec3(floor(W.div(3)), 1)).mul(0.16).add(0.92)).mul(float(1).sub(line.mul(0.6)));
-    const t = new T.Mesh(g, m); t.receiveShadow = true; G.add(t); }
+    m.colorNode = vec3(0.011, 0.011, 0.012).mul(hash3(vec3(floor(W.div(3)), 1)).mul(0.16).add(0.92)).mul(float(1).sub(line.mul(0.6))).add(reflect(positionWorld, float(0.4).mul(float(1).sub(line)))).mul(lit).mul(white);
+    const t = new T.Mesh(g, m); G.add(t); }
   return G;
 }
 const fwidthOf = (v) => window.TSL.fwidth(v);
