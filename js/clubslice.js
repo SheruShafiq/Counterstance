@@ -37,6 +37,12 @@ if (ClubSlice.on) (function slice() {
   const live = () => Enemies.list.filter((e) => e.alive && e.state !== 'spawn');
   const panAt = (x, z) => (typeof panOf === 'function' ? panOf(x, z) : 0);
   const W = () => Combat.debt; // the Weight: one pool, uncapped
+  S.seq = 0;
+  // a move's clip carried past its state (wave 3): the blast's settle, the ram's slam, the Flash's zanshin, a landing; played on the game's
+  // clock while the body is in one of `states`, let go to the legs once it has run `min` and the stick moves (clubPick)
+  const act = (ent, n, T, states, min = 0.2) => { ent.cpAct = { n, at: ent.time, T, states, min, id: ++S.seq }; };
+  // the partner held through a switch and waiting for the word (V again, or the Counter): Vee poised in the air, Clyde braced or still ramming
+  const holding = () => !!(Mate.on && Mate.hold && ['hang', 'brace', 'ram'].includes(Mate.hold.kind));
 
   // ── the clips the game's animator plays: their names are what RigClip picks the baked clips by (rigwear.js RigClip.rules) ──
   const still = (d, k = 0.3) => clip(d, [K(d * k, A.STANCE, 'outQuad'), K(d, A.STANCE, 'inOutSine')]);
@@ -55,7 +61,23 @@ if (ClubSlice.on) (function slice() {
   ATTACKS.bkC1 = cleave(1, { active: [0.24, 0.36], dmg: 17, cancel: 0.44, power: 2.1, push: 5 });
   ATTACKS.bkC2 = cleave(2, { active: [0.28, 0.4], dmg: 19, cancel: 0.5, power: 2.3, push: 6 });
   ATTACKS.bkC3 = cleave(3, { active: [0.28, 0.42], dmg: 26, cancel: 0.66, power: 3, throwK: 13, up: 4.5 });
-  const CLYDE_STRING = ['bkC1', 'bkC2', 'bkC3'], VEE_STRING3 = ['s1', 's2', 's4L'];
+  const CLYDE_STRING = ['bkC1', 'bkC2', 'bkC3'];
+  // ── Vee's Long Cutter under the slice (wave 3, 2026-11-28): her own string, nothing of the story's kit (no wheel, catch, finisher, blink,
+  // follow, spin cut, impale, launcher): four cuts on the ground (the wide diagonal, the reversed rising cut, the spinning cross-cut, the
+  // lunging finisher), held the draw (through a guard when let go), two cuts in the air, held in the air the Super-Dive. Each cut's hit
+  // window on the frame its baked clip (models/clips/club.vee.json attack1-4, chargeCut, airSlash1-2) passes the blade through the front ──
+  const VEE_STR = ['vC1', 'vC2', 'vC3', 'vC4'], VEE_AIR = ['vA1', 'vA2'];
+  const vcut = (clip, D, o) => { A[clip] = named(still(D), clip); return { clip, stop: 0.05, ...o }; };
+  ATTACKS.vC1 = vcut('sliceVee1', 0.62, { swing: 0.17, active: [0.19, 0.29], range: 3.2, half: 80, dmg: 12, lunge: 5, cancel: 0.34, power: 1.1, cut: 0 });
+  ATTACKS.vC2 = vcut('sliceVee2', 0.62, { swing: 0.16, active: [0.18, 0.28], range: 3.2, half: 80, dmg: 13, lunge: 5.5, cancel: 0.34, power: 1.2, cut: 1 });
+  ATTACKS.vC3 = vcut('sliceVee3', 0.78, { swing: 0.13, active: [0.15, 0.36], range: 3.4, half: 180, dmg: 14, lunge: 3, cancel: 0.5, power: 1.4, cut: 3, spin: [0.14, 0.34] });
+  ATTACKS.vC4 = vcut('sliceVee4', 0.8, { swing: 0.24, active: [0.26, 0.38], range: 3.6, half: 70, dmg: 24, lunge: 9, cancel: 0.62, power: 2.4, stop: 0.09, cut: 4, launch: 5 });
+  ATTACKS.vCharge = vcut('sliceVeeDraw', 0.7, { swing: 0.02, active: [0.04, 0.14], range: 4.2, half: 110, dmg: 30, lunge: 9, cancel: 0.45, power: 2.6, stop: 0.09, cut: 2, guardBreak: true });
+  ATTACKS.vA1 = vcut('sliceVeeAir1', 0.5, { swing: 0.07, active: [0.08, 0.16], range: 3, half: 85, dmg: 13, lunge: 0, cancel: 0.24, power: 1.1, cut: 0 });
+  ATTACKS.vA2 = vcut('sliceVeeAir2', 0.55, { swing: 0.07, active: [0.08, 0.2], range: 3, half: 85, dmg: 15, lunge: 0, cancel: 0.3, power: 1.4, cut: 1 });
+  A.sliceCharge = named(clip(1, [K(0.2, A.STANCE, 'outQuad'), K(1, A.STANCE, 'linear')], true), 'sliceCharge');
+  // the baked clip each attack key plays (clubPick)
+  const KEY_CLIP = { vC1: 'attack1', vC2: 'attack2', vC3: 'attack3', vC4: 'attack4', vCharge: 'chargeCut', vA1: 'airSlash1', vA2: 'airSlash2', bkC1: 'attack1', bkC2: 'attack2', bkC3: 'attack3' };
 
   // ── the Taken's blows (enemies.js startMelee's shape: the glint, the barrage and every parry are the shared ones) ──
   const TAKEN = {
@@ -79,7 +101,7 @@ if (ClubSlice.on) (function slice() {
       this.fig = this.figs[h]; this.build = H.build || BUILD.player; this.hero = h; if (this.J) solveRig(this, this.J);
     },
     ensure() { if (this.J) return; this.J = newJoints(); this.useFig(this.hero); solveRig(this, this.J); },
-    clipNow(c) { this.anim.clip = c; this.anim.proc = null; this.clipAt = this.time; },
+    clipNow(n, T = 0.9, t0 = 0) { this.cp = n ? { n, T, at: this.time - t0, id: ++S.seq } : null; this.clipAt = this.time; }, // (the baked clip it plays, clubPick)
     place(h, x, z, yaw) { this.ensure(); this.useFig(h); this.x = x; this.z = z; this.y = World.groundAt(x, z, 2); this.yaw = yaw; this.vx = this.vy = this.vz = 0; this.onGround = true; this.state = 'free'; this.hold = null; this.hp = this.maxHp; this.on = true; },
   };
   S.Mate = Mate;
@@ -159,7 +181,7 @@ if (ClubSlice.on) (function slice() {
       const R = P.ram; if (!R) { P.state = 'free'; return; }
       this.ramStep(P, R, dt, mv); P.gravity(dt); P.move(dt);
       const stop = R.t > R.dur || (R.how === 'hold' && R.t > 0.45 && !Input.held('attack')) || (R.t > 0.25 && Math.hypot(P.vx, P.vz) < 2.5);
-      if (stop) { R.why = R.t > R.dur ? 'time' : Math.hypot(P.vx, P.vz) < 2.5 ? 'blocked' : 'let go'; this.ramEnd(P, R); P.ram = null; P.state = 'free'; P.anim.setProc(procIdle, 0.15); }
+      if (stop) { R.why = R.t > R.dur ? 'time' : Math.hypot(P.vx, P.vz) < 2.5 ? 'blocked' : 'let go'; this.ramEnd(P, R); P.ram = null; P.state = 'free'; P.anim.setProc(procIdle, 0.15); act(P, 'ramOut', 0.62, ['free'], 0.3); }
     },
     // ─ the Triple-Bore Breach Blast: point blank shreds and throws; in the air or a slide, the recoil moves him ─
     blast(P) {
@@ -174,6 +196,7 @@ if (ClubSlice.on) (function slice() {
       else if (sliding) { P.vx = -fx * 9; P.vz = -fz * 9; P.vy = 7.5; P.onGround = false; } // (out of a slide: a recoil hop back out of it)
       else { P.vx = -fx * 5; P.vz = -fz * 5; }
       P.state = 'sliceBlast'; P.stateT = 0; P.attack = null; P.anim.play(A.sliceBlast, 1);
+      act(P, air ? 'blastAir' : sliding ? 'blastSlide' : 'blast', air ? 0.55 : sliding ? 0.6 : 0.85, ['sliceBlast', 'free'], 0.36);
       return true;
     },
     // the blast's cone from any body (the player's, or the partner's): k scales it (a Counter's breach is a big one)
@@ -209,7 +232,7 @@ if (ClubSlice.on) (function slice() {
       for (const e of live()) { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > 16 || d < 1.2) continue; const c = (dx * ax + dz * az) / d; if (c < Math.cos(d2r(38))) continue; const s = d * (2 - c); if (s < bs) { bs = s; best = e; } }
       if (!best) { say('chainRattle'); FX.slashLine(P.x, P.y + 1.3, P.z, P.x + ax * 3, P.y + 1.3, P.z + az * 3, { color: '#9aa6b8', width: 0.03, life: 0.15 }); P.hookCD = P.time + 0.35; return true; }
       P.hookCD = P.time + 1.1; P.faceTo(best.x, best.z); S.stats.hooks++;
-      P.sliceHook = { e: best, t: 0, T: Math.max(0.06, Math.hypot(best.x - P.x, best.z - P.z) / 70), launch: !P.onGround || Input.held('jump') }; cue('meathookFire', { pan: 0 }, 'chainRattle'); S.note('hook', { launch: P.sliceHook.launch });
+      act(P, 'hookFire', 0.42, ['free', 'attack'], 0.2); P.sliceHook = { e: best, t: 0, T: Math.max(0.06, Math.hypot(best.x - P.x, best.z - P.z) / 70), launch: !P.onGround || Input.held('jump') }; cue('meathookFire', { pan: 0 }, 'chainRattle'); S.note('hook', { launch: P.sliceHook.launch });
       return true;
     },
     hookTick(P, dt) {
@@ -218,7 +241,7 @@ if (ClubSlice.on) (function slice() {
       const a = P.J.haR, c = e.center, u = Math.min(1, H.t / H.T);
       if (!H.bit) FX.slashLine(a.x, a.y, a.z, lerp(a.x, c[0], u), lerp(a.y, c[1], u), lerp(a.z, c[2], u), { color: '#c8d0dc', width: 0.035, life: 0.05 });
       if (u >= 1 && !H.bit) { H.bit = true; H.t0 = H.t; cue('meathookReel', { pan: panAt(e.x, e.z) }); e.cancelAttack(); Combat.releaseToken(e); FX.burst(c[0], c[1], c[2], 12, { speed: [3, 8], colors: ['#fff', '#ff9a3c'], life: [0.08, 0.2] }); Time.freeze(0.04); Cam.addTrauma(0.3);
-        if (H.launch) { e.takeHit({ dmg: 9, dir: [e.x - P.x, e.z - P.z], power: 1.2, kind: 'hook', throw: [0, 15, 0] }); FX.text(c[0], c[1] + 1, c[2], 'UP', { size: 16, color: '#ffd29a', life: 0.6, pop: 1.4 }); P.sliceHook = null; return; }
+        act(P, 'hookReel', 0.5, ['free', 'attack'], 0.25); if (H.launch) { e.takeHit({ dmg: 9, dir: [e.x - P.x, e.z - P.z], power: 1.2, kind: 'hook', throw: [0, 15, 0] }); FX.text(c[0], c[1] + 1, c[2], 'UP', { size: 16, color: '#ffd29a', life: 0.6, pop: 1.4 }); P.sliceHook = null; return; }
         e.takeHit({ dmg: 7, dir: [P.x - e.x, P.z - e.z], power: 0.8, kind: 'recoil' }); }
       if (H.bit) { // reeled: in to the slab's face in a fifth of a second, held there, open
         const [fx, fz] = fwdOf(P.yaw), tx = P.x + fx * 1.7, tz = P.z + fz * 1.7, k = 1 - Math.exp(-22 * dt);
@@ -242,34 +265,50 @@ if (ClubSlice.on) (function slice() {
       FX.ring(ent.x, ent.y + 0.05, ent.z, 0.3, R * 1.3, { color: '#ffd29a', life: 0.5, thick: 0.09, ground: true }); FX.ring(ent.x, ent.y + 0.05, ent.z, 0.2, R * 0.8, { color: '#fff', life: 0.3, thick: 0.05, ground: true });
       FX.dust(ent.x, ent.y, ent.z, 26, { speed: 8, size: [0.4, 1] }); FX.shockwave(ent.x, ent.y + 0.5, ent.z, nuke ? 1.6 : 1, 1.3); FX.keyLight(ent.x, ent.y + 1, ent.z, nuke ? 4 : 2.6, '#ffb060');
       Cam.addTrauma(nuke ? 1.1 : 0.8); Cam.punchZoom(-0.08); Time.freeze(nuke ? 0.1 : 0.07); say('wheelLand'); say('blast');
-      if (ent === Player) { ent.state = 'free'; ent.vx *= 0.2; ent.vz *= 0.2; ent.vy = 0; ent.anim.play(A.sliceLand, 1); }
+      if (ent === Player) { ent.state = 'free'; ent.vx *= 0.2; ent.vz *= 0.2; ent.vy = 0; ent.anim.play(A.sliceLand, 1); act(ent, ent.hero === 'vee' ? 'diveLand' : 'meteorLand', ent.hero === 'vee' ? 0.6 : 0.9, ['free'], 0.3); }
       S.note('crater', { n, nuke, who: ent === Player ? 'player' : 'mate' });
       return n;
     },
     // ─ Vee's Super-Dive: from the air to the pack (the last ram's cluster, else the thickest knot of them, else ahead), a crater where she lands ─
-    dropTarget(ent) {
-      const c = S.cluster; if (c && Time.game - c.t < 8 && Math.hypot(c.x - ent.x, c.z - ent.z) < 22) { const near = live().filter((e) => Math.hypot(e.x - c.x, e.z - c.z) < 3); if (near.length) { let x = 0, z = 0; for (const e of near) { x += e.x; z += e.z; } return [x / near.length, z / near.length, near.length]; } }
-      let best = null, bn = 0; for (const e of live()) { if (Math.hypot(e.x - ent.x, e.z - ent.z) > 16) continue; const ns = live().filter((q) => Math.hypot(q.x - e.x, q.z - e.z) < 2.6); if (ns.length > bn) { bn = ns.length; let x = 0, z = 0; for (const q of ns) { x += q.x; z += q.z; } best = [x / ns.length, z / ns.length, ns.length]; } }
-      if (best) return best; const [fx, fz] = fwdOf(ent.yaw); return [ent.x + fx * 4, ent.z + fz * 4, 0];
+    // where a dive lands: near (the player, for a partner unleashed) the thickest knot of them within 7 m of it; else the last ram's pack;
+    // else the thickest knot within 16 m of the diver; else ahead
+    dropTarget(ent, near) {
+      const knot = (cx, cz, R) => { let best = null, bn = 0; for (const e of live()) { if (Math.hypot(e.x - cx, e.z - cz) > R) continue; const ns = live().filter((q) => Math.hypot(q.x - e.x, q.z - e.z) < 2.6); if (ns.length > bn) { bn = ns.length; let x = 0, z = 0; for (const q of ns) { x += q.x; z += q.z; } best = [x / ns.length, z / ns.length, ns.length]; } } return best; };
+      if (near) { const k = knot(near.x, near.z, 7); if (k) return k; }
+      const c = S.cluster; if (c && Time.game - c.t < 8 && Math.hypot(c.x - ent.x, c.z - ent.z) < 22) { const n2 = live().filter((e) => Math.hypot(e.x - c.x, e.z - c.z) < 3); if (n2.length) { let x = 0, z = 0; for (const e of n2) { x += e.x; z += e.z; } return [x / n2.length, z / n2.length, n2.length]; } }
+      const k = knot(ent.x, ent.z, 16); if (k) return k;
+      if (near) { const [fx, fz] = fwdOf(near.yaw); return [near.x + fx * 2.5, near.z + fz * 2.5, 0]; }
+      const [fx, fz] = fwdOf(ent.yaw); return [ent.x + fx * 4, ent.z + fz * 4, 0];
     },
-    dropStart(ent, nuke = false, k = 1) {
-      const [tx, tz, n] = this.dropTarget(ent), ty = World.groundAt(tx, tz, ent.y + 1); ent.drop = { tx, ty, tz, nuke, k, t: 0, y0: ent.y }; ent.yaw = Math.atan2(tx - ent.x, tz - ent.z); S.stats.drops++;
-      if (ent.y - ty < 2.2) ent.y = ty + 2.2; // (a little up first: the dive is from above)
-      if (ent === Player) { if (ent.leaveMoveState) ent.leaveMoveState(); ent.state = 'sliceDrop'; ent.stateT = 0; ent.attack = null; ent.anim.play(A.sliceDive, 1); ent.onGround = false; }
+    // the dive (or, from the floor, the leap): from the air straight at them, faster as it goes; from the floor an arc up and down onto them
+    dropStart(ent, nuke = false, k = 1, near = null) {
+      const [tx, tz, n] = this.dropTarget(ent, near), ty = World.groundAt(tx, tz, ent.y + 1), arc = ent.y - ty < 1.2;
+      ent.drop = { tx, ty, tz, nuke, k, t: 0, x0: ent.x, y0: ent.y, z0: ent.z, L0: Math.max(0.5, Math.hypot(tx - ent.x, ty - ent.y, tz - ent.z)), u: 0, arc, T: arc ? 0.6 : 0, h: arc ? 3.2 + Math.hypot(tx - ent.x, tz - ent.z) * 0.12 : 0 };
+      ent.yaw = Math.atan2(tx - ent.x, tz - ent.z); S.stats.drops++;
+      if (!arc && ent.y - ty < 2.2) ent.y = ty + 2.2; // (a little up first: the dive is from above)
+      if (ent === Player) { if (ent.leaveMoveState) ent.leaveMoveState(); ent.state = 'sliceDrop'; ent.stateT = 0; ent.attack = null; ent.anim.play(A.sliceDive, 1); ent.onGround = false; ent.cpDropId = ++S.seq; }
       cue('cutterDive', { pan: ent === Player ? 0 : panAt(ent.x, ent.z) }, 'dragDown'); FX.ring(ent.x, ent.y + 1, ent.z, 0.2, 1.4, { color: '#fff', life: 0.2 }); if (nuke) FX.screenFlash(0.18, '#ffffff');
-      S.note('drop', { who: ent === Player ? 'player' : 'mate', at: n, nuke });
+      S.note('drop', { who: ent === Player ? 'player' : 'mate', hero: ent.hero, at: n, nuke, arc });
+    },
+    dropLand(ent, D) {
+      ent.x = D.tx; ent.z = D.tz; ent.y = D.ty; ent.vx = ent.vy = ent.vz = 0; ent.onGround = true; ent.drop = null;
+      const n = this.crater(ent, D.nuke ? D.k : Math.max(1.2, D.k), D.nuke); S.stats.dropHits = Math.max(S.stats.dropHits, n);
+      if (FX.impactFrame) FX.impactFrame(ent.x, ent.y + 1, ent.z, { dur: D.nuke ? 0.12 : 0.07, mode: 'parry', color: '#ffffff', style: 'ring' });
+      if (D.nuke || n >= 3) { Time.slowmo(0.25, 0.18, 0.5); FX.text(ent.x, ent.y + 2.6, ent.z, n >= 3 ? `${n} DOWN` : 'DOWN', { size: 22, color: '#ffffff', life: 1.1, pop: 1.8 }); }
+      if (ent === Player) { ent.state = 'free'; ent.anim.play(A.sliceLand, 1); act(ent, ent.hero === 'vee' ? 'diveLand' : 'meteorLand', ent.hero === 'vee' ? 0.6 : 0.9, ['free'], 0.3); }
+      return true;
     },
     dropStep(ent, dt) {
       const D = ent.drop; if (!D) return true; D.t += dt;
+      if (D.arc) { const u = Math.min(1, D.t / D.T), e = u * u * (3 - 2 * u); D.u = u;
+        const px = ent.x, py = ent.y, pz = ent.z; ent.x = lerp(D.x0, D.tx, e); ent.z = lerp(D.z0, D.tz, e); ent.y = lerp(D.y0, D.ty, u) + Math.sin(Math.PI * u) * D.h;
+        ent.vx = (ent.x - px) / Math.max(dt, 1e-4); ent.vy = (ent.y - py) / Math.max(dt, 1e-4); ent.vz = (ent.z - pz) / Math.max(dt, 1e-4); ent.onGround = false;
+        if (Math.hypot(D.tx - D.x0, D.tz - D.z0) > 0.3) ent.yaw = Math.atan2(D.tx - D.x0, D.tz - D.z0);
+        if (Math.floor(D.t / 0.03) !== Math.floor((D.t - dt) / 0.03)) FX.spark(ent.x, ent.y + 1, ent.z, 0, -2, 0, { color: '#fff', life: 0.18, grav: 0 });
+        return u >= 1 ? this.dropLand(ent, D) : false; }
       const dx = D.tx - ent.x, dy = D.ty - ent.y, dz = D.tz - ent.z, L = Math.hypot(dx, dy, dz), sp = Math.min(46, 16 + D.t * 90);
-      if (L <= sp * dt + 0.05 || (D.t > 0.05 && ent.y <= World.groundAt(ent.x, ent.z, ent.y + 1) + 0.02)) {
-        ent.x = D.tx; ent.z = D.tz; ent.y = D.ty; ent.vx = ent.vy = ent.vz = 0; ent.onGround = true; ent.drop = null;
-        const n = this.crater(ent, D.nuke ? D.k : 1.2, D.nuke); S.stats.dropHits = Math.max(S.stats.dropHits, n);
-        if (FX.impactFrame) FX.impactFrame(ent.x, ent.y + 1, ent.z, { dur: D.nuke ? 0.12 : 0.07, mode: 'parry', color: '#ffffff', style: 'ring' });
-        if (D.nuke || n >= 3) { Time.slowmo(0.25, 0.18, 0.5); FX.text(ent.x, ent.y + 2.6, ent.z, n >= 3 ? `${n} DOWN` : 'DOWN', { size: 22, color: '#ffffff', life: 1.1, pop: 1.8 }); }
-        if (ent === Player) { ent.state = 'free'; ent.anim.play(A.sliceLand, 1); }
-        return true;
-      }
+      D.u = clamp01(1 - L / D.L0);
+      if (L <= sp * dt + 0.05 || (D.t > 0.05 && ent.y <= World.groundAt(ent.x, ent.z, ent.y + 1) + 0.02)) return this.dropLand(ent, D);
       ent.vx = dx / L * sp; ent.vy = dy / L * sp; ent.vz = dz / L * sp; ent.x += ent.vx * dt; ent.y += ent.vy * dt; ent.z += ent.vz * dt; ent.yaw = Math.atan2(dx, dz);
       if (Math.floor(D.t / 0.02) !== Math.floor((D.t - dt) / 0.02)) { if (ent === Player && FX.ghost) FX.ghost(ent, '#ffffff', 0.4, 0.18); FX.spark(ent.x, ent.y + 1, ent.z, -ent.vx * 0.2, -ent.vy * 0.2, -ent.vz * 0.2, { color: '#fff', life: 0.18, grav: 0 }); }
       return false;
@@ -289,22 +328,34 @@ if (ClubSlice.on) (function slice() {
     },
     // ─ the Counter: the whole Weight in one directional nuke, by hero and by where they are ─
     counter(P) {
-      if (Mate.on && Mate.hold && Mate.hold.kind === 'hang') { const k = 1 + W() / 12; Combat.debt = 0; S.stats.counters++; try { if (Sound._clubDuck) { Sound._clubDuck('counter', k * k); S.cues.counterDuck = (S.cues.counterDuck || 0) + 1; } } catch (e) { /* fine */ } Mate.hold = { kind: 'drop' }; this.dropStart(Mate, true, k); FX.text(Mate.x, Mate.y + 2.4, Mate.z, 'NOW', { size: 20, color: '#fff', life: 0.8, pop: 1.6 }); return; }
+      if (Mate.on && holding()) { S.unleash(true, 'E'); return; } // (a partner held through: the Counter lets them go, the seams' whole Weight in it)
       if (W() < 3) { HUD.notes.push({ text: 'PARRY TO FILL THE SEAMS', t: 0, color: '#cfd6e0' }); say('rust'); return; }
-      if (['dead', 'release'].includes(P.state)) return;
+      if (['dead', 'release', 'sliceCounter', 'sliceDown'].includes(P.state)) return;
       const k = 1 + W() / 12, w0 = W(); Combat.debt = 0; Combat.stats.releases++; S.stats.counters++;
       try { if (Sound._clubDuck) { Sound._clubDuck('counter', k * k); S.cues.counterDuck = (S.cues.counterDuck || 0) + 1; } } catch (e) { /* fine */ } // (the music dips on the Counter's frame, deeper as the seams were brighter)
       const mv = P.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.3) P.yaw = Math.atan2(mv[0], mv[1]); else if (P.target && P.target.alive) P.faceTo(P.target.x, P.target.z); else { const f = Cam.forward(new V3()); P.yaw = Math.atan2(f.x, f.z); }
       if (P.leaveMoveState) P.leaveMoveState(); if (P.state === 'slide' && P.endSlide) P.endSlide(true); P.attack = null;
       const name = P.hero === 'vee' ? (P.onGround ? 'FLASH' : 'SUPER-DIVE') : (P.onGround ? 'BREACH' : 'METEOR PLANT');
       FX.text(P.x, P.y + 2.6, P.z, name, { size: 24, color: '#ffffff', life: 1.1, pop: 2 }); S.note('counter', { name, w: w0 });
-      if (P.hero === 'vee') { if (P.onGround) this.flash(P, k); else this.dropStart(P, true, k); }
-      else if (P.onGround) { P.state = 'sliceBlast'; P.stateT = 0; P.anim.play(A.sliceBlast, 1); this.blastHit(P, k, true); const [fx, fz] = fwdOf(P.yaw); P.vx = -fx * 7; P.vz = -fz * 7; Time.slowmo(0.25, 0.2, 0.5); }
-      else { P.state = 'sliceMeteor'; P.vy = -36; P.meteorK = k; P.anim.play(A.sliceMeteor, 1); P.meteorNuke = true; }
+      if (!P.onGround) { if (P.hero === 'vee') this.dropStart(P, true, k); else { P.state = 'sliceMeteor'; P.stateT = 0; P.vy = -36; P.meteorK = k; P.anim.play(A.sliceMeteor, 1); P.meteorNuke = true; } return; }
+      // on the floor: the startup first (drawn back low, or the slab hauled up), the seams at their brightest, then it goes (stateCounter)
+      P.state = 'sliceCounter'; P.stateT = 0; P.counterK = k; P.vx *= 0.2; P.vz *= 0.2; P.iframes = Math.max(P.iframes || 0, 0.4);
+      act(P, P.hero === 'vee' ? 'flash' : 'breach', P.hero === 'vee' ? 1.0 : 1.1, ['sliceCounter', 'sliceBlast', 'free'], 0.5);
+      FX.glow(P.x, P.y + 1.1, P.z, 1.4, '#ffffff', 0.25); FX.ring(P.x, P.y + 0.05, P.z, 2.2, 0.3, { color: '#ffffff', life: 0.16, thick: 0.05, ground: true }); Time.slowmo(0.4, 0.16, 0.2);
+    },
+    COUNTER_UP: { vee: 0.14, clyde: 0.17 },
+    stateCounter(P, dt) {
+      P.vx = approach(P.vx, 0, 30 * dt); P.vz = approach(P.vz, 0, 30 * dt); P.gravity(dt); P.move(dt);
+      if (Math.random() < dt * 40) { const h = P.J && P.J.haR; if (h) FX.spark(h.x, h.y, h.z, crand(-2, 2), crand(0, 3), crand(-2, 2), { color: '#ffffff', life: 0.2, grav: 0 }); }
+      if (P.stateT < this.COUNTER_UP[P.hero]) return;
+      const k = P.counterK || 1;
+      if (P.hero === 'vee') this.flash(P, k);
+      else { P.state = 'sliceBlast'; P.stateT = 0; P.anim.play(A.sliceBlast, 1); this.blastHit(P, k, true); const [fx, fz] = fwdOf(P.yaw); P.vx = -fx * 7; P.vz = -fz * 7; Time.slowmo(0.25, 0.2, 0.5); }
     },
   };
   S.Kit = Kit; S.TAKEN = TAKEN;
 
+  const SLICE_STATES = { sliceCounter: (P, dt) => Kit.stateCounter(P, dt), sliceDown: (P, dt) => Kit.stateDown(P, dt) };
   // Clyde's definition under the slice: the body's dash and sprint, his slide, no gun; the Bulkhead's verbs above
   const C0 = HEROES.clyde;
   const SLICE_CLYDE = defineHero('clydeSlice', {
@@ -316,20 +367,76 @@ if (ClubSlice.on) (function slice() {
     groundString: () => CLYDE_STRING, attackDef: undefined,
     dash: undefined, jumpHold: undefined, hook: (P) => Kit.hook(P), slideJump: undefined, onKill: undefined,
     dive: (P) => Kit.meteor(P), landing: (P, v) => Kit.landing(P, v), diving: (P) => P.state === 'sliceMeteor',
-    states: { sliceRam: (P, dt, mv) => Kit.stateRam(P, dt, mv), sliceBlast: (P, dt, mv) => Kit.stateBlast(P, dt, mv), sliceMeteor: (P, dt, mv) => Kit.stateMeteor(P, dt, mv), sliceDrop: (P, dt) => Kit.stateDrop(P, dt) },
+    states: { sliceRam: (P, dt, mv) => Kit.stateRam(P, dt, mv), sliceBlast: (P, dt, mv) => Kit.stateBlast(P, dt, mv), sliceMeteor: (P, dt, mv) => Kit.stateMeteor(P, dt, mv), sliceDrop: (P, dt) => Kit.stateDrop(P, dt), ...SLICE_STATES },
   });
   HEROES.clydeHeavy = SLICE_CLYDE; // (heroDef routes Clyde here: heroes.js)
-  // Vee under the slice: three sweeping cuts; held in the air, the Super-Dive
-  { const V = HEROES.vee; V.states = { ...V.states, sliceDrop: (P, dt) => Kit.stateDrop(P, dt) }; V.rim = '#ffffff'; }
+  // Vee under the slice: her own kit (above, VEE_STR), every press and hold read here; the story's (vee.js attackInput, holdInput: the
+  // wheel, the catch, the finisher, the blink, the follow, the spin cut, the impale, the launcher, the iai) never runs under the slice
+  Object.assign(Kit, {
+    veeAttack(P, mv, canAct) {
+      if (!Input.take('attack', 0.16)) return;
+      P.attackDownAt = P.time; P.attackPressAt = Time.real;
+      if (P.clubNeedUp || ['sliceDrop', 'sliceCounter', 'sliceDown', 'sliceCharge', 'strain'].includes(P.state)) return;
+      const at = P.state === 'attack' && P.attack ? P.attack : null;
+      if (at && at.t < at.def.cancel) { P.comboQueued = true; return; }
+      if (!(canAct || at || ['dash', 'slide', 'heroLand', 'launch', 'hurt', 'dive'].includes(P.state))) return;
+      if (P.state === 'slide' && P.endSlide) P.endSlide(true); if (P.leaveMoveState && P.state !== 'attack') P.leaveMoveState();
+      const k = P.nextStringKey(); if (k) P.startAttack(k, mv);
+    },
+    veeHold(P) {
+      if (!P.attackHeld || P.attackDownAt < 0 || P.clubNeedUp) return;
+      const held = P.time - P.attackDownAt;
+      if (!P.onGround && held > 0.22 && ['free', 'attack', 'dash', 'dive'].includes(P.state)) { P.attackDownAt = -1; this.dropStart(P, false); return; }
+      if (P.onGround && held > 0.28 && (P.state === 'free' || (P.state === 'attack' && P.attack && P.attack.key === 'vC1' && P.attack.t < 0.2))) { P.attackDownAt = -1; this.startCharge(P); }
+    },
+    // the draw: planted, the blade drawn back low behind her, the seams climbing; let go and it's cut (vCharge: through a guard)
+    startCharge(P) {
+      if (P.leaveMoveState) P.leaveMoveState(); if (P.stopSprint) P.stopSprint();
+      P.state = 'sliceCharge'; P.stateT = 0; P.attack = null; P.chargeK = 0; P.anim.play(A.sliceCharge, 1); say('iaiLevel'); S.note('charge');
+    },
+    stateCharge(P, dt, mv) {
+      P.vx = approach(P.vx, mv[0] * 1.2, 20 * dt); P.vz = approach(P.vz, mv[1] * 1.2, 20 * dt); P.gravity(dt); P.move(dt);
+      if (P.target && P.target.alive) P.yaw += wrapAngle(Math.atan2(P.target.x - P.x, P.target.z - P.z) - P.yaw) * Math.min(1, 8 * dt);
+      else if (Math.hypot(mv[0], mv[1]) > 0.3) P.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - P.yaw) * Math.min(1, 8 * dt);
+      const was = P.chargeK; P.chargeK = Math.min(2, P.stateT * 1.6); if (Math.floor(was) !== Math.floor(P.chargeK)) { FX.ring(P.x, P.y + 0.05, P.z, 0.3, 1.6 + P.chargeK, { color: '#ffffff', life: 0.25, thick: 0.05, ground: true }); say('wheelSpring'); }
+      if (Math.random() < dt * (10 + 20 * P.chargeK)) { const h = P.J.tip; FX.spark(h.x, h.y, h.z, crand(-1, 1), crand(0, 2), crand(-1, 1), { color: '#ffffff', life: 0.2, grav: 0 }); }
+      if (!Input.held('attack') || P.stateT > 3) { const kk = P.chargeK; P.state = 'free'; P.startAttack('vCharge', mv); if (P.attack) P.attack.dmgK = 1 + kk * 0.5; Cam.punchZoom(-0.05); S.note('chargeCut', { k: +kk.toFixed(2) }); }
+    },
+    // hurt by a heavy blow you didn't answer: off the feet, down, and up again (iframes while down)
+    stateDown(P, dt) { P.physics(dt, [0, 0], 14); if (P.stateT > 1.45) { P.state = 'free'; P.anim.setProc(procIdle, 0.15); } },
+  });
+  { const V = HEROES.vee; V.rim = '#ffffff';
+    V.states = { ...V.states, sliceDrop: (P, dt) => Kit.stateDrop(P, dt), sliceCharge: (P, dt, mv) => Kit.stateCharge(P, dt, mv), ...SLICE_STATES };
+    V.offence = (P, mv, canAct) => Kit.veeAttack(P, mv, canAct); V.hold = (P) => Kit.veeHold(P);
+    V.groundString = () => VEE_STR; V.attackDef = undefined; V.hook = () => {}; // (X: nothing of hers under the slice; the grapple is the story's)
+    V.dive = (P) => { if (P.onGround) return false; Kit.dropStart(P, false); return true; }; } // (C held in the air: the Super-Dive, her aerial dive)
   { const nk = Player.nextStringKey; Player.nextStringKey = function () {
-    if (this.hero === 'vee' && this.onGround) { const at = this.state === 'attack' && this.attack ? VEE_STRING3.indexOf(this.attack.key) : -1; return at < 0 ? VEE_STRING3[0] : at + 1 < VEE_STRING3.length ? VEE_STRING3[at + 1] : null; }
-    return nk.call(this); }; }
-  { const hi = Player.holdInput; Player.holdInput = function (mv) {
-    if (this.hero === 'vee' && !this.onGround && this.attackHeld && this.attackDownAt >= 0 && this.time - this.attackDownAt > 0.22 && ['free', 'attack', 'dive'].includes(this.state)) { this.attackDownAt = -1; Kit.dropStart(this, false); return; }
-    return hi.call(this, mv); }; }
+    if (this.hero !== 'vee') return nk.call(this);
+    const at = this.state === 'attack' && this.attack ? this.attack.key : null;
+    if (this.onGround) { const i = VEE_STR.indexOf(at); return i < 0 ? VEE_STR[0] : i + 1 < VEE_STR.length ? VEE_STR[i + 1] : null; }
+    if ((this.airSlashes || 0) >= 2) return null; this.airSlashes = (this.airSlashes || 0) + 1; return VEE_AIR.indexOf(at) === 0 ? 'vA2' : 'vA1'; }; }
+  // the story's leftovers cut under the slice: the enemy step (jump beside one in the air), the drag slam (C in a juggle), the dodge's
+  // riposte draw-cut (a read dodge now opens the finisher of the hero's own string)
+  Player.enemyStepTarget = function () { return null; };
+  Player.startDragSlam = function () { this.juggleT = 0; };
+  Player.startRiposte = function (t) { this.dodgeRewardT = 0; this.faceTo(t.x, t.z); this.startAttack(this.hero === 'vee' ? (this.onGround ? 'vC4' : 'vA1') : 'bkC3', null); };
+  // a heavy blow taken unanswered: knocked down (sliceDown), and up again
+  { const th = Player.takeHit; Player.takeHit = function (s) { const r = th.apply(this, arguments);
+    if (this.state === 'hurt' && s && s.weight === 'heavy' && this.hp > 0) { this.state = 'sliceDown'; this.stateT = 0; this.iframes = Math.max(this.iframes || 0, 1.3); this.attack = null; const dx = this.x - (s.fx ?? this.x), dz = this.z - (s.fz ?? this.z), L = Math.hypot(dx, dz) || 1; this.vx = dx / L * 5; this.vz = dz / L * 5; S.note('down'); }
+    return r; }; }
+  // a dash on the floor in a fight keeps the eyes on the one you're fighting: a sidestep, a step back, a burst in (dashL/R/B/F, clubPick)
+  { const sd = Player.startDash; Player.startDash = function (mv) { const y0 = this.yaw, r = sd.apply(this, arguments), t = this.hardLock || this.target;
+    if (this.state === 'dash' && this.onGround && t && t.alive && Math.hypot(t.x - this.x, t.z - this.z) < 7) this.yaw = Math.atan2(t.x - this.x, t.z - this.z); else if (this.state !== 'dash') this.yaw = y0;
+    return r; }; }
+  // a parry pressed in the draw lets the draw go (as the story's iai: the guard comes first)
+  { const tp = Player.tryParry; Player.tryParry = function () { if (this.state === 'sliceCharge') { this.state = 'free'; this.attack = null; } return tp.apply(this, arguments); }; }
+  // a parry: which side, how high, for the clip (clubPick: the deflect to that side; a flurry alternates)
+  { const op = Player.onParry; Player.onParry = function (s, heavy, cls) { const r = op.apply(this, arguments);
+    this.cpParry = { at: this.time, id: ++S.seq, side: this.parrySide, high: !!s && (s.y - (this.y + 1.25) > 0.3 || heavy) }; return r; }; }
 
   // the slice's own inputs, before the body's frame: the Counter, the blast, the hook's reel; after it, Clyde's sprint gathering
   const pre = (P, dt) => {
+    if (P.clubNeedUp && !Input.held('attack')) P.clubNeedUp = false; if (P.onGround) P.airSlashes = 0;
     if (Input.take('release', 0.12)) Kit.counter(P);
     if (P.hero === 'clyde' && Input.take('blast', 0.12)) Kit.blast(P); else Input.take('blast', 0);
     Kit.hookTick(P, dt);
@@ -351,29 +458,27 @@ if (ClubSlice.on) (function slice() {
     if (!this.on) return;
     this.time += dt; this.stateT += dt; this.cd -= dt; this.hurtT = Math.max(0, this.hurtT - dt); this.iframes = Math.max(0, this.iframes - dt);
     const H = this.hold;
-    if (H && H.kind === 'hang') { // held in the air: up a little, then hanging on, the seams bright; dropped by V or the Counter (or after a while by herself)
-      H.t = (H.t || 0) + dt; const gy = World.groundAt(this.x, this.z, this.y + 1), want = Math.max(gy + 3.4, H.y0 || this.y); this.y += (want - this.y) * (1 - Math.exp(-4 * dt)); this.vx = this.vz = this.vy = 0;
-      this.anim.clip = A.sliceDive; this.anim.proc = null; this.onGround = false;
-      const d = Kit.dropTarget(this); this.yaw += wrapAngle(Math.atan2(d[0] - this.x, d[1] - this.z) - this.yaw) * Math.min(1, 4 * dt);
-      if (Math.random() < dt * 22) FX.spark(this.x + crand(-0.4, 0.4), this.y + crand(0.4, 1.6), this.z + crand(-0.4, 0.4), 0, crand(-1, 1), 0, { color: '#ffffff', life: 0.25, grav: 0 });
-      if (H.t > 9) { this.hold = { kind: 'drop' }; Kit.dropStart(this, false); }
+    if (H) { H.t = (H.t || 0) + dt; this.hurtT = 0; this.act = null; }
+    if (H && H.kind === 'hang') { // Vee held through: up into the air over where she was, poised, the blade overhead, the seams bright; dropped by V or the Counter
+      const gy = World.groundAt(this.x, this.z, this.y + 1), want = Math.max(gy + 3.4, H.y0 || this.y); this.y += (want - this.y) * (1 - Math.exp(-5 * dt)); this.vx = this.vz = this.vy = 0; this.onGround = false;
+      const d = Kit.dropTarget(this, Player); this.yaw += wrapAngle(Math.atan2(d[0] - this.x, d[1] - this.z) - this.yaw) * Math.min(1, 4 * dt);
+      if (H.t > 12) S.unleash(false, 'time');
       return;
     }
-    if (H && H.kind === 'drop') { this.anim.clip = A.sliceDive; if (Kit.dropStep(this, dt)) { this.hold = null; this.clipNow(A.sliceLand); this.cd = 0.5; } return; }
-    if (H && H.kind === 'ram') { const R = H.R; Kit.ramStep(this, R, dt, null); this.anim.clip = A.sliceRam; this.physics(dt); if (R.t > R.dur || (R.t > 0.25 && Math.hypot(this.vx, this.vz) < 2.5)) { Kit.ramEnd(this, R); this.hold = null; this.clipNow(null); } return; }
-    if (H && H.kind === 'meteor') { this.vy = Math.max(-40, this.vy - 60 * dt); this.anim.clip = A.sliceMeteor; this.physics(dt); if (this.onGround) { Kit.crater(this, H.k || 1, !!H.nuke); this.hold = null; this.clipNow(A.sliceLand); } return; }
-    if (H && H.kind === 'cleave') { // Vee's held draw-cut, cut by the hero left holding it: a wide one, through a guard
-      if (!H.cut) { H.cut = true; this.clipNow(A.sliceCut3); const [fx, fz] = fwdOf(this.yaw); let n = 0;
-        for (const e of live()) { const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz); if (d - e.r > 4.2 || (d > 0.6 && (dx * fx + dz * fz) / d < Math.cos(d2r(95)))) continue; e.takeHit({ dmg: 30 + H.k * 10, dir: [dx, dz], power: 2.6, kind: 'slash', launch: 6, breakGuard: true, partner: true }); n++; }
-        for (let i = 0; i < 9; i++) { const a0 = this.yaw - 1.4 + i * 0.32, a1 = a0 + 0.32; FX.slashLine(this.x + Math.sin(a0) * 2.6, this.y + 1.1, this.z + Math.cos(a0) * 2.6, this.x + Math.sin(a1) * 2.6, this.y + 1.1, this.z + Math.cos(a1) * 2.6, { color: '#fff', width: 0.07, life: 0.35, delay: i * 0.01 }); }
-        Cam.addTrauma(0.4); Time.freeze(n ? 0.06 : 0.02); say('killLine'); S.note('heldCut', { n }); }
-      this.physics(dt); if (this.time - this.clipAt > 0.7) { this.hold = null; this.clipNow(null); } return;
+    if (H && H.kind === 'brace') { // Clyde held through: down on his feet, side-on behind the slab, braced; he goes on V or the Counter
+      this.vx = approach(this.vx, 0, 30 * dt); this.vz = approach(this.vz, 0, 30 * dt); this.physics(dt);
+      const d = Kit.dropTarget(this, Player); this.yaw += wrapAngle(Math.atan2(d[0] - this.x, d[1] - this.z) - this.yaw) * Math.min(1, 5 * dt);
+      if (H.t > 12) S.unleash(false, 'time');
+      return;
     }
+    if (H && H.kind === 'drop') { if (Kit.dropStep(this, dt)) { this.hold = null; this.clipNow(this.hero === 'vee' ? 'diveLand' : 'meteorLand', this.hero === 'vee' ? 0.6 : 0.9); this.cd = 0.5; } return; }
+    if (H && H.kind === 'ram') { const R = H.R; Kit.ramStep(this, R, dt, null); this.physics(dt); if (R.t > R.dur || (R.t > 0.25 && Math.hypot(this.vx, this.vz) < 2.5)) { Kit.ramEnd(this, R); this.hold = { kind: 'brace', t: 0 }; this.clipNow('ramOut', 0.62); } return; }
+    if (H && H.kind === 'meteor') { this.vy = Math.max(-40, this.vy - 60 * dt); this.physics(dt); if (this.onGround) { Kit.crater(this, H.k || 1, !!H.nuke); this.hold = { kind: 'brace', t: 0 }; this.clipNow('meteorLand', 0.9); } return; }
     // its own fight
     if ((this.tgtT -= dt) <= 0 || !this.tgt || !this.tgt.alive) { this.tgtT = 0.35; this.tgt = this.pickTarget(); }
     const e = this.tgt, vee = this.hero === 'vee', reach = vee ? 2.1 : 2.4, busy = this.act && this.time - this.act.at < this.act.T;
     let mx = 0, mz = 0, speed = 0;
-    if (this.hurtT > 0) this.clipNow(A.sliceHurt);
+    if (this.hurtT > 0) { if (!this.cp || this.cp.n !== 'stagger') this.clipNow('stagger', 0.7); }
     else if (e) {
       const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz);
       if (!busy) this.yaw += wrapAngle(Math.atan2(dx, dz) - this.yaw) * Math.min(1, 10 * dt);
@@ -384,7 +489,6 @@ if (ClubSlice.on) (function slice() {
       if (d > 3.2) { mx = dx / d; mz = dz / d; speed = d > 8 ? 7 : 4; this.yaw += wrapAngle(Math.atan2(dx, dz) - this.yaw) * Math.min(1, 6 * dt); }
     }
     if (busy) this.actTick(dt);
-    else if (!this.hurtT) this.anim.clip = null;
     // apart from the player and the others
     for (const o of [Player, ...Enemies.list]) { if (o === this || (o !== Player && !o.alive)) continue; const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz), m = o === Player ? 1.4 : 0.9; if (d < m && d > 1e-3) { mx += dx / d * (m - d) * 2; mz += dz / d * (m - d) * 2; speed = Math.max(speed, 3); } }
     const L = Math.hypot(mx, mz); if (L > 1e-3) { this.vx = approach(this.vx, mx / L * speed, 30 * dt); this.vz = approach(this.vz, mz / L * speed, 30 * dt); } else { this.vx = approach(this.vx, 0, 30 * dt); this.vz = approach(this.vz, 0, 30 * dt); }
@@ -399,9 +503,9 @@ if (ClubSlice.on) (function slice() {
   // a blow of its own: Vee's string of three, Clyde's cleave (now and then a blast into two or more)
   Mate.swing = function () {
     const vee = this.hero === 'vee', n = this.string = (this.string % 3) + 1, ahead = live().filter((q) => Math.hypot(q.x - this.x, q.z - this.z) < 5.5).length;
-    if (!vee && ahead >= 2 && Math.random() < 0.35) { this.act = { kind: 'blast', at: this.time, T: 0.6, hitAt: 0.2 }; this.clipNow(A.sliceBlast); this.cd = 1.5; return; }
+    if (!vee && ahead >= 2 && Math.random() < 0.35) { this.act = { kind: 'blast', at: this.time, T: 0.6, hitAt: 0.2 }; this.clipNow('blast', 0.85); this.cd = 1.5; return; }
     this.act = { kind: 'cut', n, at: this.time, T: vee ? [0.42, 0.42, 0.6][n - 1] : [0.62, 0.68, 0.85][n - 1], hitAt: vee ? 0.17 : 0.28 };
-    this.clipNow(A[(vee ? 'sliceCut' : 'sliceCleave') + n]); this.cd = n === 3 ? (vee ? 0.75 : 0.95) : vee ? 0.08 : 0.15;
+    this.clipNow(vee ? ['attack1', 'attack2', 'attack4'][n - 1] : 'attack' + n, vee ? [0.62, 0.62, 0.8][n - 1] : [0.78, 0.88, 0.92][n - 1], vee ? [0.06, 0.05, 0.11][n - 1] : [0.05, 0.11, 0.1][n - 1]); this.cd = n === 3 ? (vee ? 0.75 : 0.95) : vee ? 0.08 : 0.15;
     if (vee) cue('cutterSlash', { pan: panAt(this.x, this.z), power: n === 3 ? 2 : 1 }, 'swing'); else cue('bulkheadCleave', { pan: panAt(this.x, this.z), power: n }, 'swing');
   };
   Mate.actTick = function () {
@@ -420,10 +524,10 @@ if (ClubSlice.on) (function slice() {
   Mate.struck = function (e, s) {
     if (!this.on) return Combat.strike(s);
     const H = this.hold, mid = this.act && this.act.kind === 'cut' && this.time - this.act.at < this.act.T && this.time - this.act.at > this.act.hitAt * 0.5;
-    if (H && (H.kind === 'hang' || H.kind === 'drop' || H.kind === 'meteor')) { if (s.onDodge) s.onDodge(); return 'dodge'; }
-    const p = this.hurtT > 0 ? 0.5 : mid ? 0.65 : 0.9;
+    if (H && (H.kind === 'hang' || H.kind === 'drop' || H.kind === 'meteor' || H.kind === 'ram')) { if (s.onDodge) s.onDodge(); return 'dodge'; }
+    const p = H ? 1 : this.hurtT > 0 ? 0.5 : mid ? 0.65 : 0.9;
     if (Math.random() < p) {
-      const heavy = s.weight === 'heavy'; this.clipNow(A.sliceParry); this.act = { kind: 'parry', at: this.time, T: 0.32, hitAt: 99 }; this.yaw = Math.atan2(s.fx - this.x, s.fz - this.z);
+      const heavy = s.weight === 'heavy'; this.mParry = (this.mParry || 0) + 1; this.clipNow(heavy && s.y > this.y + 1.5 ? 'parryHigh' : this.mParry % 2 ? 'parryL' : 'parryR', 0.42); this.act = { kind: 'parry', at: this.time, T: 0.32, hitAt: 99 }; this.yaw = Math.atan2(s.fx - this.x, s.fz - this.z);
       if (s.onParry) s.onParry({ manual: false, auto: true, heavy }); FX.clash((s.x + this.x) / 2, s.y, (s.z + this.z) / 2, heavy ? 1.2 : 0.9);
       try { Sound.enemyBlock({ pan: panAt(this.x, this.z) }); } catch (er) { /* fine */ }
       Combat.gain(0, Math.max(0.5, weightOf(s) * 0.75)); S.stats.mateParries++; return 'parry';
@@ -467,34 +571,141 @@ if (ClubSlice.on) (function slice() {
       FX.glow(to.x, to.y + 1.1, to.z, 0.8, '#ffb35a', 0.25); }
     return r; }; }
 
-  // ── V: the other hero ──
-  const SWAP_FROM = new Set(['free', 'attack', 'dash', 'slide', 'dive', 'sliceRam', 'sliceBlast', 'sliceMeteor', 'sliceDrop', 'iaiCharge', 'hurt', 'stumble', 'deflected', 'wallrun', 'launch', 'mantle', 'heroLand']);
-  S.swap = function () {
-    const P = Player; if (!Mate.on || Game.state !== 'play' || !SWAP_FROM.has(P.state)) return false;
-    if (Mate.hold && Mate.hold.kind === 'drop') return false;
-    const was = { h: P.hero, x: P.x, y: P.y, z: P.z, yaw: P.yaw, vx: P.vx, vy: P.vy, vz: P.vz, og: P.onGround, hp: P.hp }, mate = { h: Mate.hero, x: Mate.x, y: Mate.y, z: Mate.z, yaw: Mate.yaw, vx: Mate.vx, vy: Mate.vy, vz: Mate.vz, og: Mate.onGround, hp: Mate.hp };
-    const hanging = Mate.hold && Mate.hold.kind === 'hang';
-    // Hold-Through: what the hero you leave was holding, they hold, or do
-    let hold = null;
-    if (P.hero === 'vee' && (!P.onGround || P.state === 'dive' || P.state === 'sliceDrop')) hold = { kind: 'hang', t: 0, y0: P.y + 0.6 };
-    else if (P.hero === 'vee' && (P.state === 'iaiCharge' || (P.attackHeld && P.attackDownAt >= 0 && P.time - P.attackDownAt > 0.15))) hold = { kind: 'cleave', k: P.state === 'iaiCharge' ? Math.min(2, (P.iaiT || 0) * 2) : 0.5 };
-    else if (P.hero === 'clyde' && P.state === 'sliceRam' && P.ram) hold = { kind: 'ram', R: { ...P.ram, dur: Math.max(P.ram.t + 0.7, P.ram.dur) } };
-    else if (P.hero === 'clyde' && P.state === 'sliceMeteor') hold = { kind: 'meteor', k: P.meteorK || 1, nuke: !!P.meteorNuke };
-    P.ram = null; P.drop = null; P.sliceHook = null; P.meteorNuke = false; P.mass = 0;
-    // the player into the partner's hero, where it stands (Bot.take: the body's state let go, the hero put on, its health)
-    Bot.take(P, mate, true); P.anim.setProc(procIdle, 0.1); P.iframes = Math.max(P.iframes, 0.2);
-    Input.unlatch(); Input.take('attack', 1); // (the press that started the hold was the old hero's)
-    // the partner into what the player was
-    Mate.useFig(was.h); Mate.x = was.x; Mate.y = was.y; Mate.z = was.z; Mate.yaw = was.yaw; Mate.vx = was.vx; Mate.vy = was.vy; Mate.vz = was.vz; Mate.onGround = was.og; Mate.hp = Math.max(1, was.hp); Mate.hold = hold; Mate.act = null; Mate.cd = 0.4; Mate.hurtT = 0;
-    if (hold && hold.kind === 'ram') for (const e of hold.R.herd) if (e.alive) e.state = 'hitstun';
-    S.stats.swaps++; if (hold) S.stats.holds++; S.note('swap', { to: P.hero, hold: hold && hold.kind, hanging });
-    // V on a hanging Vee: she is the one you are now, and she drops into the pack
-    if (hanging) Kit.dropStart(P, false);
-    // the seams flare on both; the camera carried, never turned (rule 5: its yaw kept, its follow takes it to the new place)
-    FX.slashLine(was.x, was.y + 1.2, was.z, mate.x, mate.y + 1.2, mate.z, { color: '#ffffff', width: 0.03, life: 0.22 });
-    FX.ring(P.x, P.y + 1, P.z, 0.2, 1.2, { color: '#ffffff', life: 0.25 }); FX.ring(Mate.x, Mate.y + 1, Mate.z, 0.2, 1.2, { color: '#ffffff', life: 0.25 }); say('transform', { k: 0 });
+  // ── V: the other hero; and Hold-Through (wave 3, made plain for a player's hands) ──
+  // In the air, or with attack held (a cut charging, the draw, the ram, the dive), V leaves the hero you were HOLDING: Vee rises and hangs
+  // poised over the fight, Clyde plants himself braced behind the slab (a ram runs on first, a meteor lands first). A white ring and tether
+  // mark them, a chime says it took. While they hold, V (or the Counter) is the word: they come down on whatever is round you, Vee's dive
+  // or Clyde's leap and slam, the Counter's with the seams' whole Weight in it. hudState() says which of these it is, every frame.
+  const SWAP_FROM = new Set(['free', 'attack', 'dash', 'slide', 'dive', 'sliceRam', 'sliceBlast', 'sliceMeteor', 'sliceDrop', 'sliceCharge', 'iaiCharge', 'hurt', 'stumble', 'deflected', 'wallrun', 'launch', 'mantle', 'heroLand', 'strain', 'climb', 'grapple']);
+  const primed = (P) => P.state !== 'dead' && P.state !== 'sliceDown' && (!P.onGround || ['sliceCharge', 'sliceRam', 'sliceMeteor', 'sliceDrop', 'iaiCharge'].includes(P.state) || (Input.held('attack') && !P.clubNeedUp));
+  const chime = (k = 1) => { try { Sound.lockOn(true); } catch (e) { /* fine */ } say('transform', { k }); };
+  S.unleash = function (nuke = false, why = 'V') {
+    const H = Mate.hold; if (!holding()) return false;
+    let k = 1.4;
+    if (nuke && W() >= 3) { k = 1 + W() / 12; Combat.debt = 0; S.stats.counters++; try { if (Sound._clubDuck) { Sound._clubDuck('counter', k * k); S.cues.counterDuck = (S.cues.counterDuck || 0) + 1; } } catch (e) { /* fine */ } } else nuke = false;
+    if (H.kind === 'ram') Kit.ramEnd(Mate, H.R);
+    Mate.hold = { kind: 'drop', t: 0, id: ++S.seq, from: H.kind };
+    Kit.dropStart(Mate, nuke, k, Player);
+    S.stats.unleashes = (S.stats.unleashes || 0) + 1; S.note('unleash', { hero: Mate.hero, nuke, why, from: H.kind });
+    chime(1); FX.slashLine(Mate.x, Mate.y + 1.2, Mate.z, Player.x, Player.y + 1.2, Player.z, { color: '#ffffff', width: 0.05, life: 0.25 });
+    FX.ring(Mate.x, Mate.y + 1, Mate.z, 0.3, 2.2, { color: '#ffffff', life: 0.3, thick: 0.07 }); Cam.addTrauma(0.15);
     return true;
   };
+  S.swap = function () {
+    const P = Player; if (!Mate.on || Game.state !== 'play') return false;
+    if (holding()) return S.unleash(false, 'V'); // (V again: the word)
+    if (Mate.hold || !SWAP_FROM.has(P.state)) return false; // (mid-dive or mid-leap: let it land)
+    const was = { h: P.hero, x: P.x, y: P.y, z: P.z, yaw: P.yaw, vx: P.vx, vy: P.vy, vz: P.vz, og: P.onGround, hp: P.hp }, mate = { h: Mate.hero, x: Mate.x, y: Mate.y, z: Mate.z, yaw: Mate.yaw, vx: Mate.vx, vy: Mate.vy, vz: Mate.vz, og: Mate.onGround, hp: Mate.hp };
+    // Hold-Through: what the hero you leave was holding, they hold
+    let hold = null;
+    if (primed(P)) {
+      if (P.hero === 'vee') hold = { kind: 'hang', t: 0, y0: P.onGround ? P.y + 3.4 : Math.max(P.y + 0.6, World.groundAt(P.x, P.z, P.y + 1) + 3) };
+      else if (P.state === 'sliceRam' && P.ram) hold = { kind: 'ram', t: 0, R: { ...P.ram, dur: Math.max(P.ram.t + 0.7, P.ram.dur) } };
+      else if (P.state === 'sliceMeteor') hold = { kind: 'meteor', t: 0, k: P.meteorK || 1, nuke: !!P.meteorNuke };
+      else hold = { kind: 'brace', t: 0 };
+    }
+    P.ram = null; P.drop = null; P.sliceHook = null; P.meteorNuke = false; P.mass = 0; P.cpAct = null;
+    // the player into the partner's hero, where it stands (Bot.take: the body's state let go, the hero put on, its health)
+    Bot.take(P, mate, true); P.anim.setProc(procIdle, 0.1); P.iframes = Math.max(P.iframes, 0.2);
+    Input.unlatch(); Input.take('attack', 1); P.attackDownAt = -1; P.clubNeedUp = Input.held('attack'); // (the press that started the hold was the old hero's: the new one waits for it to be let go)
+    // the partner into what the player was
+    Mate.useFig(was.h); Mate.x = was.x; Mate.y = was.y; Mate.z = was.z; Mate.yaw = was.yaw; Mate.vx = was.vx; Mate.vy = was.vy; Mate.vz = was.vz; Mate.onGround = was.og; Mate.hp = Math.max(1, was.hp); Mate.hold = hold; Mate.act = null; Mate.cd = 0.4; Mate.hurtT = 0; Mate.cp = null; Mate.drop = null;
+    if (hold && hold.kind === 'ram') for (const e of hold.R.herd) if (e.alive) e.state = 'hitstun';
+    S.stats.swaps++; if (hold) S.stats.holds++; S.note('swap', { to: P.hero, hold: hold && hold.kind });
+    // the seams flare on both; the camera carried, never turned (rule 5: its yaw kept, its follow takes it to the new place)
+    FX.slashLine(was.x, was.y + 1.2, was.z, mate.x, mate.y + 1.2, mate.z, { color: '#ffffff', width: 0.03, life: 0.22 });
+    FX.ring(P.x, P.y + 1, P.z, 0.2, 1.2, { color: '#ffffff', life: 0.25 }); FX.ring(Mate.x, Mate.y + 1, Mate.z, 0.2, hold ? 2 : 1.2, { color: '#ffffff', life: hold ? 0.4 : 0.25, thick: hold ? 0.08 : 0.04 }); say('transform', { k: 0 });
+    if (hold) chime(0.5);
+    return true;
+  };
+  // the hold, seen: a white ring breathing round them, a thin tether to you, sparks off them (every frame they wait)
+  S.holdFx = function (dt) {
+    if (!holding()) return; const M = Mate, H = M.hold; H.fxT = (H.fxT || 0) - dt;
+    FX.slashLine(M.x, M.y + 1.2, M.z, Player.x, Player.y + 1.2, Player.z, { color: '#ffffff', width: 0.012, life: 0.045 });
+    if (H.fxT <= 0) { H.fxT = 0.45; FX.ring(M.x, M.y + (H.kind === 'hang' ? 1 : 0.05), M.z, 0.4, 1.6, { color: '#ffffff', life: 0.45, thick: 0.05, ground: H.kind !== 'hang' }); FX.glow(M.x, M.y + 1.1, M.z, 0.9, '#ffffff', 0.3); }
+    if (Math.random() < dt * 22) FX.spark(M.x + crand(-0.4, 0.4), M.y + crand(0.4, 1.6), M.z + crand(-0.4, 0.4), 0, crand(-1, 1), 0, { color: '#ffffff', life: 0.25, grav: 0 });
+  };
+  // what a HUD shows (Account #1's, js/hud.js): the hero, the partner, the Weight, and the hold: none, primed (V now would leave them
+  // holding) or holding (V or the Counter lets them go), with the words for it
+  S.hudState = function () {
+    const P = Player, w = W(), hold = holding(), pr = !hold && !Mate.hold && Mate.on && primed(P) && SWAP_FROM.has(P.state), L = (a) => (typeof Input.label === 'function' ? Input.label(a) : a);
+    const nm = (h) => (h === 'vee' ? 'VEE' : 'CLYDE');
+    return { hp: Math.round(P.hp), maxHp: P.maxHp, weight: +w.toFixed(2), weightTier: w < 3 ? 0 : w < 10 ? 1 : w < 20 ? 2 : 3, hero: P.hero, partnerHero: Mate.hero, partnerHp: Math.round(Mate.hp), partnerMaxHp: Mate.maxHp,
+      holdState: hold ? 'holding' : pr ? 'primed' : 'none',
+      // (the same, in the words js/hud.js reads: what V does now, the partner and its hold)
+      holdThrough: { active: hold, ready: pr, kind: hold ? Mate.hold.kind : pr ? (P.hero === 'vee' ? 'hang' : P.state === 'sliceRam' ? 'ram' : P.state === 'sliceMeteor' ? 'meteor' : 'brace') : null },
+      partner: { on: Mate.on, hero: Mate.hero, hp: Math.round(Mate.hp), maxHp: Mate.maxHp, hold: Mate.hold ? Mate.hold.kind : null }, canSwitch: Mate.on && Game.state === 'play' && (hold || (!Mate.hold && SWAP_FROM.has(P.state))),
+      holdLabel: hold ? L('swap') + ' / ' + L('release') + ' · ' + nm(Mate.hero) + (Mate.hero === 'vee' ? ' DIVES' : ' SLAMS') + ' ON THEM' : pr ? L('swap') + ' · LEAVE ' + nm(P.hero) + (P.hero === 'vee' ? ' POISED' : ' BRACED') : '' };
+  };
+  // ── clubPick (wave 3): every state either hero can be in, its own baked 60-bone clip (models/clips/club.<hero>.json), never a guess
+  // from the old animator's clip names and never the 15-point puppet. The player's: its state, its cut (on the cut's own clock, so the
+  // blade passes through the front on the hit's frame), its parry (the side and height of the blow; a flurry alternates), the air (the
+  // take-off, going up, coming down), a landing, a move's settle carried past its state (act, above). The partner's: its hold, the clip
+  // its fight asked for (clipNow), else its legs ──
+  const loco = (ent, isP) => {
+    const sp = Math.hypot(ent.vx || 0, ent.vz || 0), f = (v) => clamp(sp / v, 0.6, 1.5);
+    if (sp < 0.35) return 'idle';
+    if (sp < 2.6) return { n: 'walk', speed: f(1.7) };
+    if ((isP && ent.sprint) || sp > 5.4) return { n: 'sprint', speed: f(ent.hero === 'clyde' ? 6.2 : 6.5) };
+    return { n: 'run', speed: f(3.6) };
+  };
+  const air = (ent, id) => (ent.time - (ent.cpAirAt ?? -9) < 0.32 && ent.vy > 0 ? { n: 'jump', id: 'j' + id } : ent.vy > 1.2 ? 'rise' : 'fall');
+  // the air and the landing, for either body: when it left the floor, how fast it came down, a landing's clip when it meets it again
+  const track = (ent) => {
+    if (!ent.onGround) { if (ent.cpAirAt == null) { ent.cpAirAt = ent.time; ent.cpAirId = ++S.seq; ent.cpMinVy = 0; } ent.cpMinVy = Math.min(ent.cpMinVy, ent.vy || 0); return; }
+    if (ent.cpAirAt == null) return;
+    const up = ent.time - ent.cpAirAt, fresh = (ent.cpAct && ent.cpAct.at >= ent.cpAirAt) || (ent.cp && ent.cp.at >= ent.cpAirAt); ent.cpAirAt = null;
+    if (up > 0.28 && !fresh && !['sliceDrop', 'sliceMeteor', 'sliceDown', 'heroLand', 'attack', 'sliceBlast'].includes(ent.state)) { const heavy = ent.cpMinVy < -15; if (ent === Mate) { if (!ent.hold) ent.clipNow(heavy ? 'landHeavy' : 'land', heavy ? 0.8 : 0.45); } else act(ent, heavy ? 'landHeavy' : 'land', heavy ? 0.8 : 0.45, ['free'], heavy ? 0.3 : 0.12); }
+  };
+  const actNow = (ent, moving) => { const a = ent.cpAct; if (!a) return null; const t = ent.time - a.at;
+    if (t >= a.T || !a.states.includes(ent.state) || (ent.state === 'free' && moving && t > a.min)) { if (t >= a.T || !a.states.includes(ent.state)) ent.cpAct = null; return null; }
+    return { n: a.n, id: a.id, t }; };
+  const STATE_CLIP = { wallrun: 'sprint', climb: 'jump', mantle: 'jump', launch: 'rise', grapple: 'rise', heroLand: 'landHeavy', stumble: 'land', iaiCharge: 'charge', iai: 'chargeCut', dive: 'fall' };
+  function playerPick(P) {
+    const st = P.state, t = P.time;
+    if (st !== P.cpState) { P.cpState = st; P.cpAt = t; P.cpId = ++S.seq;
+      if (st === 'dash') { const dd = P.dashDir || [P.vx, P.vz], a = wrapAngle(Math.atan2(dd[0], dd[1]) - P.yaw), sp = P.dashDir ? 1 : Math.hypot(P.vx, P.vz); P.cpDash = P.backstep || sp < 1 || Math.abs(a) > 2.35 ? 'dashB' : Math.abs(a) < 0.8 ? 'dashF' : a > 0 ? 'dashL' : 'dashR'; }
+      if (st === 'hurt' || st === 'deflected') act(P, 'stagger', 0.85, ['hurt', 'deflected', 'free'], 0.3); }
+    track(P);
+    const since = t - P.cpAt, moving = Math.hypot(...Input.stick()) > 0.3;
+    if (st === 'dead') return { n: 'knockdown', id: 'dead' + P.cpId, t: Math.min(0.8, since) };
+    if (st === 'sliceDown') return { n: 'knockdown', id: P.cpId, t: since };
+    // a parry answered: the deflect to that side (overhead for a high or heavy one), alternating through a flurry; a heavy one's strain
+    const pa = P.cpParry; if (pa && t - pa.at < 0.42 && !['attack', 'dash', 'sliceDrop', 'sliceCounter'].includes(st)) return { n: pa.high ? 'parryHigh' : pa.side ? 'parryL' : 'parryR', id: pa.id, t: t - pa.at };
+    if (st === 'strain') return { n: pa && pa.high ? 'parryHigh' : 'parryHeavy', id: P.cpId, alt: 'parryHigh' };
+    if (st === 'attack' && P.attack) { const at = P.attack; if (!at.cpId) at.cpId = ++S.seq; return { n: KEY_CLIP[at.key] || (P.onGround ? 'attack1' : 'airSlash1'), id: at.cpId, t: at.t }; }
+    if (st === 'sliceCharge') return 'charge';
+    if (st === 'sliceDrop') { const D = P.drop; return { n: 'air', id: 'drop' + P.cpDropId, t: D ? 0.2 + 0.37 * (D.u || 0) : 0.57 }; }
+    if (st === 'sliceRam' && P.ram) return P.ram.t < 0.3 ? { n: 'ramIn', id: 'ram' + P.cpId, t: P.ram.t } : { n: 'ram', speed: clamp(Math.hypot(P.vx, P.vz) / 9.5, 0.8, 1.5) };
+    if (st === 'sliceMeteor') return { n: 'meteor', id: P.cpId };
+    if (st === 'dash') return { n: P.cpDash || 'dashF', id: P.cpId };
+    if (st === 'slide') return { n: 'slide', id: P.cpId };
+    if (P.sliceHook) { const H = P.sliceHook; return H.bit ? { n: 'hookReel', id: 'hr' + P.cpId, t: H.t - (H.t0 || 0) } : { n: 'hookFire', id: 'hf' + P.cpId }; }
+    const a = actNow(P, moving); if (a) return a;
+    if (STATE_CLIP[st]) return { n: STATE_CLIP[st], id: P.cpId };
+    if (st === 'free' || st === 'hurt' || st === 'deflected') {
+      if (!P.onGround) return air(P, P.cpAirId);
+      if (P.guarding || (P.parryWin > 0 && !P.caught)) return 'guard';
+      return loco(P, true);
+    }
+    return P.onGround ? loco(P, true) : air(P, P.cpAirId); // (a state of the body's this table doesn't name: legs, never the puppet)
+  }
+  function matePick(M) {
+    track(M);
+    const H = M.hold;
+    if (H) {
+      if (H.kind === 'hang') return 'hang';
+      if (H.kind === 'brace') return M.onGround ? (M.cp && M.time - M.cp.at < Math.min(M.cp.T, 0.6) ? { n: M.cp.n, id: M.cp.id, t: M.time - M.cp.at } : 'brace') : 'fall';
+      if (H.kind === 'ram') return 'ram';
+      if (H.kind === 'meteor') return { n: 'meteor', id: 'm' + H.id };
+      if (H.kind === 'drop') { const D = M.drop; if (M.hero === 'vee') return { n: 'air', id: 'd' + H.id, t: D ? (D.arc ? 0.6 * D.u : 0.3 + 0.27 * (D.u || 0)) : 0.57 }; return { n: 'air', id: 'd' + H.id, t: D ? 0.6 * (D.u || 0) : 0.6 }; }
+    }
+    const c = M.cp, sp = Math.hypot(M.vx, M.vz);
+    if (c) { const t = M.time - c.at; if (t < c.T && !(sp > 2 && t > 0.35)) return { n: c.n, id: c.id, t }; M.cp = null; }
+    if (!M.onGround) return air(M, M.cpAirId);
+    return loco(M, false);
+  }
+  RigClip.pick = (ent) => (ent === Player ? playerPick(ent) : ent === Mate ? matePick(ent) : null);
   { const sw = Bot.swap; Bot.swap = function () { return S.swap() || sw.apply(this, arguments); }; }
   Bot.watch = function () {}; // (no hidden second game under the slice)
 
@@ -519,7 +730,7 @@ if (ClubSlice.on) (function slice() {
     try {
       Combat.tier = 0; Combat.halo = false; // (no streak tiers, no perks: the five verbs only)
       if ((this.assignT = (this.assignT || 0) - dt) <= 0) { this.assignT = 0.3; this.assign(); }
-      Mate.update(dt);
+      Mate.update(dt); this.holdFx(dt);
       const n = Enemies.list.filter((e) => e.alive).length;
       if (n < this.N) { this.spawnT += dt; if (this.spawnT > this.RESPAWN_T) { this.spawnT = 0; const a = Math.random() * TAU_, r = 9 + Math.random() * 2; this.spawnTaken(Math.sin(a) * r, Math.cos(a) * r); } } else this.spawnT = 0;
       if (Player.y < -2) { Player.x = 0; Player.z = 3; Player.y = World.groundAt(0, 3, 3); Player.vy = 0; }
@@ -543,8 +754,13 @@ if (ClubSlice.on) (function slice() {
   Prompt.show = function () {};
   Teach.tick = function () {};
   Teach.draw = function (ctx, s, proj, Wd, Hd) {
-    const k = clamp01((10 - S.t) / 1.5); if (k <= 0) return; const L = (a) => Input.label(a);
-    const line = `${L('parry')} PARRY  ·  ${L('attack')} ATTACK  ·  ${L('blast')} BLAST  ·  ${L('grapple')} HOOK  ·  ${L('release')} COUNTER  ·  ${L('swap')} SWITCH`;
+    const L = (a) => Input.label(a), hs = S.hudState();
+    if (hs.holdState !== 'none' && !(typeof HUD !== 'undefined' && HUD.clubHold)) { // (the hold's word, low and centred, until a HUD of its own says it: HUD.clubHold)
+      const pulse = hs.holdState === 'holding' ? 0.75 + 0.25 * Math.sin(Time.real * 8) : 0.6;
+      ctx.save(); ctx.globalAlpha = pulse; ctx.font = `700 ${Math.round(15 * s)}px "Rajdhani", sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(hs.holdLabel, Wd / 2, Hd - 64 * s); ctx.restore();
+    }
+    const k = clamp01((10 - S.t) / 1.5); if (k <= 0) return;
+    const line = `${L('parry')} PARRY  ·  ${L('attack')} ATTACK  ·  ${L('blast')} BLAST  ·  ${L('grapple')} HOOK  ·  ${L('release')} COUNTER  ·  ${L('swap')} SWITCH  (IN THE AIR OR HOLDING ${L('attack')}: THEY HOLD; ${L('swap')} AGAIN: THEY STRIKE)`;
     ctx.save(); ctx.globalAlpha = 0.55 * k; ctx.font = `600 ${Math.round(12 * s)}px "Rajdhani", sans-serif`; ctx.fillStyle = '#f4ece0'; ctx.textBaseline = 'bottom'; ctx.fillText(line, 34 * s, Hd - 10 * s); ctx.restore();
   };
   // the slice keeps to its fight: no exit, no campaign card or line
@@ -560,7 +776,7 @@ if (ClubSlice.on) (function slice() {
       return f.apply(this, arguments); }; }
   // Vee's own cuts: the Long Cutter's shear on the press (the take's shear, 0.16 s in, lands on the swing), the body's synth whoosh let go for it
   { const sa = Player.startAttack; Player.startAttack = function (key) { const r = sa.apply(this, arguments);
-    if (this.hero === 'vee' && this.attack && this.attack.key === key && key !== 'plummet') this.attack.clubCue = cue('cutterSlash', { pan: 0, power: key === VEE_STRING3[2] ? 2 : 1 });
+    if (this.hero === 'vee' && this.attack && this.attack.key === key && key !== 'plummet') this.attack.clubCue = cue('cutterSlash', { pan: 0, power: key === 'vC4' || key === 'vCharge' || key === 'vC3' ? 2 : 1 });
     return r; }; }
   { const sy = Sound.say; Sound.say = function (n) { if (n === 'swing' && Player.hero === 'vee' && Player.state === 'attack' && Player.attack && Player.attack.clubCue) return; return sy.apply(this, arguments); }; }
   // a browser plays nothing before a press: the first click, key or touch makes the context (main.js's Sound.init), resumes one left
