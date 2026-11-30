@@ -7,8 +7,8 @@
 // (js/clubslice.js TAKEN: the pipe's hit at 0.86 s, the swing's at 0.5, the rush's five at 0.6 + 0.15 i), so the clip played on the blow's
 // own clock (RigClip.pick { t }) lands each strike on the frame the parry is judged, after a windup that reads.
 //   node dev/motion/takenclips.mjs   → models/clips/club.taken.json
-//   clips: idle walk run heavy swing flurry parried stagger launch down getup knockdown
-import { bake, poseAt, pz, flat, runPose, sm, fast, snap, slow, clamp, lerp, WHIP } from './rigclips.mjs';
+//   clips: idle walk run heavy swing flurry guard parried stagger launch down getup knockdown
+import { bake, poseAt, pz, flat, runPose, sm, fast, snap, slow, coil, whip, through, overshoot, clamp, lerp, WHIP } from './rigclips.mjs';
 
 // ── the overload's tremor: a pose shaken, the shake made of a few fast sines (at 30 frames a second they alias into a jitter, which is the
 // point), the head and the weapon hand most, the glow flaring with it ──
@@ -59,23 +59,26 @@ const TAKEN = {
     return shake(p, 0.18, t); } },
   // heavy (the pipe overhead: 1.45 s, the hit at 0.86): both hands on it, raised slow and too far (the back arched past a body's, up on its
   // toes), held there trembling as the overload winds it, then snapped down through the front into the floor, the body folded behind it
-  heavy: shaken({ D: 1.45, fade: 0.08, lag: WHIP, steps: [{ foot: 'fL', t0: 0.72, t1: 0.86, h: 0.1, toe: -8 }], k: [
+  heavy: shaken({ D: 1.45, fade: 0.08, lag: WHIP, steps: [{ foot: 'fL', t0: 0.72, t1: 0.86, h: 0.12, toe: -10 }], k: [
     { t: 0, p: TS },
-    { t: 0.2, ease: sm, p: st({ hip: [0, -0.2, 0], pel: [20, 0, 0], sp: [22, 0, 0], hd: [-20, 0, 6], wR: { to: [-0.05, -0.55, 0.75], r: 0.78, b: [0.15, 0.25, 1], e: [0, 1, 0] }, two: 1, gL: 1, cl: [10, 10], glow: 1.5 }) },
-    { t: 0.52, ease: fast, p: st({ hip: [0, 0.0, -0.06], pel: [-6, 0, 0], sp: [-20, 0, 0], hd: [6, 0, 8], fR: [-0.15, -0.16, -16, 18, 0.02], wR: { to: [-0.08, 1, -0.12], r: 0.92, b: [0.02, 0.45, -0.9], e: [0, 0.85, 0.5] }, two: 1, gL: 1, cl: [24, 24], aL: undefined, glow: 2.3 }) },
-    { t: 0.72, ease: sm, p: st({ hip: [0, 0.02, -0.08], pel: [-10, 0, 0], sp: [-28, 0, 0], hd: [10, 0, 10], fR: [-0.15, -0.16, -16, 22, 0.03], wR: { to: [-0.08, 1, -0.22], r: 0.92, b: [0.02, 0.2, -1], e: [0, 0.95, 0.25] }, two: 1, gL: 1, cl: [26, 26], aL: undefined, glow: 3 }) },
-    { t: 0.86, ease: snap, p: st({ hip: [0, -0.44, 0.26], pel: [32, 0, 0], sp: [46, 0, 0], hd: [-32, 0, 6], fL: [0.14, 0.62, 10, 0, 0], fR: [-0.15, -0.3, -12, 25, 0], wR: { to: [-0.04, -0.5, 1], r: 0.96, b: [0.04, -0.8, 0.6], e: [0, -0.6, -0.8] }, two: 1, gL: 1, aL: undefined, cl: [6, 6], glow: 3.6 }) },
-    { t: 1.02, ease: fast, p: st({ hip: [0, -0.4, 0.24], pel: [28, 0, 0], sp: [40, 0, 0], hd: [-28, 0, 10], fL: [0.14, 0.62, 10, 0, 0], fR: [-0.15, -0.3, -12, 20, 0], wR: { to: [-0.06, -0.55, 0.95], r: 0.94, b: [0.06, -0.75, 0.65], e: [0, -0.6, -0.8] }, two: 1, gL: 1, aL: undefined, glow: 2.2 }) },
-    { t: 1.45, ease: sm, p: TS }] }, (t) => (t < 0.45 ? 0.05 : t < 0.86 ? lerp(0.25, 1.1, (t - 0.45) / 0.41) : t < 1.0 ? 0.6 : 0.15)),
+    { t: 0.2, ease: coil, p: st({ hip: [0, -0.22, 0], pel: [20, 0, 2], sp: [22, 0, -2], hd: [-20, 0, 6], wR: { to: [-0.05, -0.55, 0.75], r: 0.78, b: [0.15, 0.25, 1], e: [0, 1, 0] }, two: 1, gL: 1, cl: [10, 10], glow: 1.5 }) },
+    { t: 0.52, ease: fast, arc: [0, 0.35, 0.2], p: st({ hip: [0, 0.0, -0.06], pel: [-6, 0, 0], sp: [-20, 0, 0], hd: [6, 0, 8], fR: [-0.15, -0.16, -16, 18, 0.02], wR: { to: [-0.08, 1, -0.12], r: 0.92, b: [0.02, 0.45, -0.9], e: [0, 0.85, 0.5] }, two: 1, gL: 1, cl: [24, 24], aL: undefined, glow: 2.3 }) },
+    { t: 0.72, ease: sm, p: st({ hip: [0, 0.03, -0.09], pel: [-12, 0, 0], sp: [-30, 0, 0], hd: [12, 0, 10], fR: [-0.15, -0.16, -16, 24, 0.03], wR: { to: [-0.08, 1, -0.24], r: 0.93, b: [0.02, 0.18, -1], e: [0, 0.95, 0.25] }, two: 1, gL: 1, cl: [26, 26], aL: undefined, glow: 3.1 }) },
+    { t: 0.86, ease: whip, arc: [0, 0.25, 0.7], p: st({ hip: [0, -0.46, 0.28], pel: [34, 0, 0], sp: [48, 0, 0], hd: [-34, 0, 6], fL: [0.14, 0.64, 10, 0, 0], fR: [-0.15, -0.32, -12, 28, 0], wR: { to: [-0.04, -0.5, 1], r: 0.96, b: [0.04, -0.8, 0.6], e: [0, -0.6, -0.8] }, two: 1, gL: 1, aL: undefined, cl: [6, 6], glow: 3.7 }) },
+    { t: 1.02, ease: through, p: st({ hip: [0, -0.42, 0.24], pel: [28, 0, 0], sp: [40, 0, 0], hd: [-28, 0, 10], fL: [0.14, 0.62, 10, 0, 0], fR: [-0.15, -0.3, -12, 20, 0], wR: { to: [-0.06, -0.55, 0.95], r: 0.94, b: [0.06, -0.75, 0.65], e: [0, -0.6, -0.8] }, two: 1, gL: 1, aL: undefined, glow: 2.2 }) },
+    { t: 1.45, ease: overshoot, p: TS }] }, (t) => (t < 0.45 ? 0.05 : t < 0.86 ? lerp(0.25, 1.1, (t - 0.45) / 0.41) : t < 1.0 ? 0.6 : 0.15)),
   // swing (0.95 s, the hit at 0.5): the pipe cocked back over the right shoulder, the body wound round to its right, a tremor at the top,
   // then whipped flat across the front from right to left and through
-  swing: shaken({ D: 0.95, fade: 0.06, lag: WHIP, steps: [{ foot: 'fL', t0: 0.4, t1: 0.5, h: 0.08, toe: -8 }], k: [
+  swing: shaken({ D: 0.95, fade: 0.06, lag: WHIP, steps: [{ foot: 'fL', t0: 0.4, t1: 0.5, h: 0.09, toe: -8 }], k: [
     { t: 0, p: TS },
-    { t: 0.34, ease: slow, p: st({ hip: [-0.02, -0.16, -0.04], pel: [10, -40, 0], sp: [12, -32, 0], hd: [-14, 38, 12], wR: { to: [-0.8, 0.45, -0.25], r: 0.86, b: [-0.45, 0.4, -0.8], e: [0.65, 0.1, -0.35] }, cl: [20, 6], aL: { d: [0.75, -0.2, 0.55], e: 40 }, gL: 0.8, glow: 1.9 }) },
-    { t: 0.43, ease: sm, p: st({ hip: [-0.02, -0.17, -0.05], pel: [10, -46, 0], sp: [12, -36, 0], hd: [-14, 42, 14], wR: { to: [-0.82, 0.48, -0.32], r: 0.86, b: [-0.4, 0.35, -0.85], e: [0.7, 0.1, -0.3] }, cl: [22, 6], aL: { d: [0.8, -0.15, 0.6], e: 35 }, gL: 0.9, glow: 2.6 }) },
-    { t: 0.5, ease: snap, p: st({ hip: [0.01, -0.24, 0.12], pel: [16, 18, 0], sp: [16, 12, 0], hd: [-18, -6, 8], fL: [0.13, 0.4, 12, 0, 0], wR: flat(0, 8, 1, [0.04, -0.12, 1], 0.96), aL: { d: [0.55, -0.6, -0.4], e: 30 }, glow: 3.2 }) },
-    { t: 0.6, ease: fast, p: st({ hip: [0.03, -0.24, 0.12], pel: [16, 44, 0], sp: [16, 32, 0], hd: [-18, -30, 6], fL: [0.13, 0.4, 12, 0, 0], wR: flat(115, -14, 1, [0.88, -0.32, 0.25], 0.88), aL: { d: [0.3, -0.6, -0.6], e: 40 }, glow: 2 }) },
-    { t: 0.95, ease: sm, p: TS }] }, (t) => (t > 0.3 && t < 0.5 ? 0.9 : 0.12)),
+    { t: 0.34, ease: coil, p: st({ hip: [-0.03, -0.16, -0.05], pel: [10, -42, -5], sp: [12, -34, 5], hd: [-14, 40, 12], wR: { to: [-0.82, 0.45, -0.25], r: 0.86, b: [-0.45, 0.4, -0.8], e: [0.65, 0.1, -0.35] }, cl: [20, 6], aL: { d: [0.75, -0.2, 0.55], e: 40 }, gL: 0.8, glow: 1.9 }) },
+    { t: 0.43, ease: sm, p: st({ hip: [-0.03, -0.17, -0.06], pel: [10, -48, -6], sp: [12, -38, 6], hd: [-14, 44, 14], wR: { to: [-0.84, 0.48, -0.32], r: 0.86, b: [-0.4, 0.35, -0.85], e: [0.7, 0.1, -0.3] }, cl: [22, 6], aL: { d: [0.8, -0.15, 0.6], e: 35 }, gL: 0.9, glow: 2.7 }) },
+    { t: 0.5, ease: whip, arc: [0, 0.05, 0.7], p: st({ hip: [0.02, -0.26, 0.14], pel: [18, 20, 4], sp: [18, 14, -4], hd: [-18, -8, 8], fL: [0.13, 0.42, 12, 0, 0], wR: flat(0, 8, 1, [0.04, -0.12, 1], 0.96), aL: { d: [0.55, -0.6, -0.4], e: 30 }, glow: 3.4 }) },
+    { t: 0.6, ease: through, arc: [0.2, -0.05, 0.4], p: st({ hip: [0.04, -0.26, 0.14], pel: [18, 48, 5], sp: [18, 34, -5], hd: [-18, -32, 6], fL: [0.13, 0.42, 12, 0, 0], wR: flat(118, -14, 1, [0.88, -0.32, 0.25], 0.88), aL: { d: [0.3, -0.6, -0.6], e: 40 }, glow: 2.1 }) },
+    { t: 0.95, ease: overshoot, p: TS }] }, (t) => (t > 0.3 && t < 0.5 ? 0.9 : 0.12)),
+  // guard: braced hunched pipe-block across the chest when deflecting/recovering
+  guard: { D: 1.2, loop: true, f: (t) => { const b = Math.sin(t / 1.2 * 2 * Math.PI);
+    return shake(st({ hip: [0, -0.22 + 0.01 * b, -0.04], pel: [18, 10, 0], sp: [26 + b * 1.4, -6, 4], hd: [-22, 4, 14], wR: { to: [0.22, -0.22, 0.78], r: 0.74, b: [-0.75, 0.52, 0.40], e: [0.1, 0.25, 1] }, two: 1, gL: 1, cl: [14, 14], glow: 1.8 + 0.2 * b }), 0.2, t); } },
 };
 // flurry (the rush: 1.75 s, five blows at 0.6, 0.75, 0.9, 1.05, 1.2): dropped low and coiled, the pipe drawn back, shaking hard (the tell
 // that reads: get ready to tap), then five strikes alternating high and low, each from a chamber on the other side, the body driven forward
@@ -91,7 +94,7 @@ const TAKEN = {
   const k = [{ t: 0, p: TS },
     { t: 0.26, ease: sm, p: st({ hip: [0, -0.32, -0.04], pel: [26, -14, 0], sp: [34, -12, 0], hd: [-34, 10, 18], fL: [0.13, 0.26, 12, 0, 0], wR: { to: [-0.6, -0.45, -0.55], r: 0.88, b: [-0.3, -0.25, -1], e: [0, 1, 0] }, aL: { d: [0.45, -0.4, 0.7], e: 55 }, gL: 0.3, cl: [16, 12], glow: 2.2 }) },
     { t: 0.5, ease: sm, p: st({ hip: [0, -0.34, -0.06], pel: [28, -18, 0], sp: [36, -16, 0], hd: [-36, 12, 22], fL: [0.13, 0.26, 12, 0, 0], wR: { to: [-0.62, -0.42, -0.6], r: 0.88, b: [-0.3, -0.2, -1], e: [0, 1, 0] }, aL: { d: [0.5, -0.35, 0.75], e: 50 }, gL: 0.9, cl: [18, 14], glow: 3 }) }];
-  for (let i = 0; i < 5; i++) { k.push({ t: T0 + DT * i - 0.075, ease: fast, p: chamber(i) }); k.push({ t: T0 + DT * i, ease: snap, p: strike(i) }); }
+  for (let i = 0; i < 5; i++) { k.push({ t: T0 + DT * i - 0.075, ease: fast, p: chamber(i) }); k.push({ t: T0 + DT * i, ease: whip, arc: [0, 0, 0.55], p: strike(i) }); }
   k.push({ t: 1.32, ease: fast, p: pz(strike(4), { hip: [0, -0.34, 0.4], sp: [36, 10, 0], pel: [26, 10, 0], fL: [0.13, 0.6, 12, 0, 0], glow: 2 }) }, { t: 1.75, ease: sm, p: TS });
   TAKEN.flurry = shaken({ D: 1.75, fade: 0.05, lag: [0.02, 0.006, -0.01], k }, (t) => (t < 0.2 ? 0.1 : t < 0.56 ? lerp(0.4, 1.3, (t - 0.2) / 0.36) : t < 1.25 ? 0.35 : 0.15));
 }

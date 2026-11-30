@@ -31,7 +31,21 @@ const RigModel = {
   },
 };
 
-const _ra = new THREE.Vector3(), _rb = new THREE.Vector3(), _rc = new THREE.Vector3(), _rd = new THREE.Vector3(), _rU = new THREE.Vector3(0, 1, 0), _rm = new THREE.Matrix4(), _rn = new THREE.Matrix4(), _rq = new THREE.Quaternion();
+const _ra = new THREE.Vector3(), _rb = new THREE.Vector3(), _rc = new THREE.Vector3(), _rd = new THREE.Vector3(), _re = new THREE.Vector3(), _rf = new THREE.Vector3(), _rU = new THREE.Vector3(0, 1, 0), _rm = new THREE.Matrix4(), _rn = new THREE.Matrix4(), _rq = new THREE.Quaternion(), _rq2 = new THREE.Quaternion(), _rq3 = new THREE.Quaternion(), _rq4 = new THREE.Quaternion();
+const _gameNow = () => (typeof Time !== 'undefined' && Time.game !== undefined ? Time.game : performance.now() / 1000);
+const _realNow = () => (typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000);
+// swing-twist decomposition of q about unit axis `ax`: q = swing * twist (rightTwist) or twist * swing (leftTwist)
+function _splitTwist(q, ax, outSwing, outTwist, leftTwist) {
+  const dot = q.x * ax.x + q.y * ax.y + q.z * ax.z;
+  outTwist.set(ax.x * dot, ax.y * dot, ax.z * dot, q.w);
+  const len = outTwist.length();
+  if (len < 1e-6) outTwist.identity();
+  else { outTwist.normalize(); if (outTwist.w < 0) outTwist.set(-outTwist.x, -outTwist.y, -outTwist.z, -outTwist.w); }
+  const inv = _rq4.copy(outTwist).invert();
+  if (leftTwist) outSwing.multiplyQuaternions(inv, q); else outSwing.multiplyQuaternions(q, inv);
+  outSwing.normalize();
+  return 2 * Math.atan2(outTwist.x * ax.x + outTwist.y * ax.y + outTwist.z * ax.z, outTwist.w);
+}
 // a frame from a direction (its y) and a hint (its z, made square to y): x = y × z
 function rigBasis(out, y, z) {
   _ra.copy(y).normalize(); _rb.copy(z).addScaledVector(_ra, -z.dot(_ra));
@@ -136,7 +150,7 @@ class RigWear {
     for (let i = 0; i < S.length; i++) { if (done[i]) continue; const pi = S[i].parent; if (pi < 0) { W[i].copy(rest[i]); continue; }
       _rm.copy(rest[pi]).invert().premultiply(W[pi]); W[i].multiplyMatrices(_rm, rest[i]); const f = this.fingerTurn(i); if (f) W[i].multiply(f); }
     // what hangs (the tail, the skirt): swung by its own momentum, fallen, drawn back toward where the body carries it, out of the legs
-    if (this.chains.length && !this.rigidOnly) { const now = (typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000), dt = this.lastP ? now - this.lastP : 0; this.lastP = now;
+    if (this.chains.length && !this.rigidOnly) { const now = _gameNow(), dt = this.lastP != null ? Math.max(0, now - this.lastP) : 0; this.lastP = now;
       const caps = this.capsules(J, s); this.legTurns(J, W); for (const c of this.chains) c.step(W, dt, s, caps); RigChain.ring(this.chains.filter((c) => c.kind === 'skirt'), s); for (const c of this.chains) c.apply(W, s); }
     this.fitEyes();
     for (let i = 0; i < this.bones.length; i++) this.bones[i].matrixWorld.copy(W[i]);
@@ -153,19 +167,29 @@ class RigWear {
     const t0 = performance.now(), s = ent.scale || 1, P = this.player, fr = P.step(ent), E = fr.E;
     if (!this.G) { this.G = this.names.map(() => new THREE.Quaternion()); this.X = this.names.map(() => new THREE.Vector3()); this.rootP = new THREE.Vector3(); this.rootQ = new THREE.Quaternion(); }
     this.rootP.set(ent.x || 0, ent.y || 0, ent.z || 0); this.rootQ.setFromAxisAngle(_rU, ent.yaw || 0);
-    this.fk(E, fr.hip, s);
-    // the weapon in the right hand; the other hand on its second grip, as much as the clip asks (an arm's two bones aimed at it)
+    // impact recoil micro-vibration during hitstop or per-enemy hit freeze: holds peak pose while trembling with kinetic tension
+    const hs = typeof Time !== 'undefined' ? (Time.hitstop || 0) : 0, ef = ent && ent.frozenT > 0 ? ent.frozenT : 0;
+    const vibAmt = !RigClip.hold && (ef > 1e-4 || (hs > 1e-4 && ent && (ent.state === 'attack' || ent.state === 'hurt' || ent.state === 'hitstun' || ent.state === 'stagger' || ent.state === 'sliceBlast' || ent.state === 'sliceRam' || (ent.cpParry && ent.time - ent.cpParry.at < 0.14)))) ? Math.min(1, Math.max(hs, ef) / 0.075) : 0;
+    let hipUse = fr.hip;
+    if (vibAmt > 0.01) {
+      const rt = _realNow(), seed = this._vseed || (this._vseed = Math.random() * 17);
+      const sx = Math.sin(rt * 118 + seed) * 0.0065 * vibAmt, sz = Math.cos(rt * 97 + seed * 1.7) * 0.0055 * vibAmt;
+      hipUse = (this._vibHip || (this._vibHip = new THREE.Vector3())).copy(fr.hip);
+      hipUse.x += sx; hipUse.z += sz;
+    }
+    this.fk(E, hipUse, s);
+    // the weapon in the right hand; the other hand on its second grip, as much as the clip asks (an arm's two bones + twist + wrist aligned)
     const Wp = this.weapon, armed = !!(Wp && Wp.ready);
     if (armed) { Wp.place(this, s); const tw = fr.two || 0;
-      if (tw > 0.01) { const at = Wp.point(fr.twoAt === 'rail' ? 'rail' : 'two', new THREE.Vector3()); this.reach('L', at, tw); this.fk(E, fr.hip, s); Wp.place(this, s); } }
+      if (tw > 0.01) { const at = Wp.point(fr.twoAt === 'rail' ? 'rail' : 'two', this._reachPt || (this._reachPt = new THREE.Vector3())); this.reach('L', at, tw, fr.twoAt, s); this.fk(E, hipUse, s); Wp.place(this, s); } }
     // the fingers: as their parent carries them, each bent by how closed its hand is (the clip's grip; a hand on the weapon shut)
     this.curl[0].c = armed ? 1 : fr.grip[0]; this.curl[1].c = armed && (fr.two || 0) > 0.3 ? 1 : fr.grip[1];
     const W = this.world, R = this.rest;
     for (const i of this.fingers) { const pi = this.parent[i]; _rm.copy(R[pi]).invert().premultiply(W[pi]); W[i].multiplyMatrices(_rm, R[i]); const f = this.fingerTurn(i); if (f) W[i].multiply(f); }
     this.writeJ(J, ent, s);
-    if (this.chains.length && !this.rigidOnly) { const now = (typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000), dt = RigClip.hold ? RigClip.holdDt || 0 : this.lastP ? now - this.lastP : 0; this.lastP = now; // (held: the tool's own step)
+    if (this.chains.length && !this.rigidOnly) { const now = _gameNow(), dt = RigClip.hold ? RigClip.holdDt || 0 : this.lastP != null ? Math.max(0, now - this.lastP) : 0; this.lastP = now;
       const caps = this.capsules(J, s); this.legTurns(J, W); for (const c of this.chains) c.step(W, dt, s, caps); RigChain.ring(this.chains.filter((c) => c.kind === 'skirt'), s); for (const c of this.chains) c.apply(W, s); }
-    if (this.taken) { const now = typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000; this.crackle.value = now + (this.ph || (this.ph = Math.random() * 100));
+    if (this.taken) { const now = _gameNow(); this.crackle.value = now + (this.ph || (this.ph = Math.random() * 100));
       this.glowU.value = 1.9 * Math.min(2.4, fr.glow == null ? 1 : fr.glow) * (0.8 + 0.35 * Math.abs(Math.sin(now * 37 + this.ph) * Math.sin(now * 13.7))); } // (held under the bloom's white: the blue must read as blue)
     else this.glowU.value = 1.6 * (fr.glow == null ? 1 : fr.glow) * RigClip.weight;
     this.fitEyes();
@@ -183,23 +207,96 @@ class RigWear {
       if (e) G[i].multiply(e);
       _rq.multiplyQuaternions(G[i], Q0[i]); W[i].compose(X[i], _rq, _ra.set(s, s, s)); }
   }
-  // An arm's two bones aimed so its palm is at a point (an off hand on a second grip), its elbow toward the back and out; w how much
-  reach(X_, at, w) {
-    const ix = this.ix, a = ix['UpperArm' + X_], b = ix['ForeArm' + X_], c = ix['Hand' + X_], m = ix['Middle1' + X_], G = this.G, P = this.X, E = this.player.E;
+  // An arm's two bones + twist bones + wrist aimed cleanly onto a weapon's second grip or side rail; w how much
+  reach(X_, at, w, mode = 'two', s = 1) {
+    const ix = this.ix, a = ix['UpperArm' + X_], atw = ix['UpperArmTwist' + X_], b = ix['ForeArm' + X_], btw = ix['ForeArmTwist' + X_], c = ix['Hand' + X_];
+    const m = ix['Middle1' + X_], idx1 = ix['Index1' + X_], pnk1 = ix['Pinky1' + X_];
+    const G = this.G, P = this.X, H0 = this.head0, E = this.player.E;
     if (a === undefined || b === undefined || c === undefined) return;
     const A = P[a], B = P[b], C = P[c], la = A.distanceTo(B), lb = B.distanceTo(C);
-    // (the palm's middle to the point, not the wrist: the wrist back from it along the hand)
-    const T = at.clone(); if (m !== undefined) T.addScaledVector(new THREE.Vector3().subVectors(P[m], C), -0.55);
-    const dv = new THREE.Vector3().subVectors(T, A), dl = Math.min(la + lb - 1e-4, Math.max(Math.abs(la - lb) + 1e-4, dv.length())); dv.normalize();
-    const sd = X_ === 'L' ? 1 : -1, pole = new THREE.Vector3(sd, -0.6, -1).applyQuaternion(this.rootQ); pole.addScaledVector(dv, -pole.dot(dv)).normalize();
-    const ca = (la * la + dl * dl - lb * lb) / (2 * la * dl), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+    // 1. Target hand orientation aligned to weapon hilt ('two') or side rail ('rail')
+    let gHand = null;
+    const Wp = this.weapon;
+    if (Wp && Wp.placed && m !== undefined && idx1 !== undefined && pnk1 !== undefined) {
+      const y0 = _ra.subVectors(H0[idx1], H0[pnk1]).normalize();
+      const z0 = _rb.subVectors(H0[m], H0[c]); z0.addScaledVector(y0, -z0.dot(y0)).normalize();
+      const wpY = _rc.setFromMatrixColumn(Wp.M, 1).normalize();
+      const wpZ = _rd.setFromMatrixColumn(Wp.M, 2).normalize();
+      const gripY = _re.copy(wpY);
+      const gripZ = _rf.copy(wpZ);
+      if (mode === 'rail') {
+        // palm presses toward the slab center from the rail
+        const wpO = new THREE.Vector3().setFromMatrixPosition(Wp.M);
+        gripZ.subVectors(wpO, at);
+        gripZ.addScaledVector(gripY, -gripZ.dot(gripY));
+        if (gripZ.lengthSq() < 1e-6) gripZ.copy(wpZ);
+        else gripZ.normalize();
+      }
+      rigBasis(_rm, gripY, gripZ);
+      rigBasis(_rn, y0, z0);
+      _rm.multiply(_rn.transpose());
+      gHand = new THREE.Quaternion().setFromRotationMatrix(_rm);
+    }
+    // 2. Palm center to wrist target using the TARGET hand orientation (not stale pre-IK wrist!)
+    const T = at.clone();
+    if (m !== undefined) {
+      const palm0 = _ra.subVectors(H0[m], H0[c]).multiplyScalar(0.55 * s);
+      if (gHand) palm0.applyQuaternion(gHand); else palm0.applyQuaternion(G[c]);
+      T.sub(palm0);
+    }
+    // 3. Two-bone IK with anatomical chest-relative elbow pole
+    const dv = new THREE.Vector3().subVectors(T, A), dl = Math.min(la + lb - 1e-4, Math.max(Math.abs(la - lb) + 1e-4, dv.length()));
+    if (dv.lengthSq() < 1e-10) return;
+    dv.normalize();
+    const sd = X_ === 'L' ? 1 : -1;
+    const chestQ = ix.Chest !== undefined ? G[ix.Chest] : this.rootQ;
+    const pole = new THREE.Vector3(sd * 0.9, -0.75, -0.65).applyQuaternion(chestQ);
+    pole.addScaledVector(dv, -pole.dot(dv));
+    if (pole.lengthSq() < 1e-6) pole.set(sd, -1, 0).applyQuaternion(this.rootQ).addScaledVector(dv, -dv.y);
+    pole.normalize();
+    const ca = Math.max(-1, Math.min(1, (la * la + dl * dl - lb * lb) / (2 * la * dl))), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
     const Bn = A.clone().addScaledVector(dv, la * ca).addScaledVector(pole, la * sa), Tn = A.clone().addScaledVector(dv, dl);
-    const r1 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3().subVectors(B, A).normalize(), new THREE.Vector3().subVectors(Bn, A).normalize());
-    const Ga = r1.clone().multiply(G[a]), fNow = new THREE.Vector3().subVectors(C, B).normalize().applyQuaternion(r1), r2 = new THREE.Quaternion().setFromUnitVectors(fNow, new THREE.Vector3().subVectors(Tn, Bn).normalize());
-    const Gb = r2.multiply(r1).multiply(G[b]);
-    // (as turns from their parents: the upper arm's from the clavicle's; the forearm's from the upper arm's new turn, through its twist bone)
-    const ea = G[this.parent[a]].clone().invert().multiply(Ga), eb = Ga.clone().invert().multiply(Gb);
-    E[a] = (E[a] || new THREE.Quaternion()).slerp(ea, w); E[b] = (E[b] || new THREE.Quaternion()).slerp(eb, w);
+    const d1 = new THREE.Vector3().subVectors(Bn, A).normalize(), d2 = new THREE.Vector3().subVectors(Tn, Bn).normalize();
+    const r1 = new THREE.Vector3().subVectors(H0[b], H0[a]).normalize(), r2 = new THREE.Vector3().subVectors(H0[c], H0[b]).normalize();
+    const n0 = new THREE.Vector3(0, -sd, 0);
+    let n = new THREE.Vector3().crossVectors(d1, d2);
+    if (n.lengthSq() < 1e-6) n = new THREE.Vector3().crossVectors(d1, pole).negate();
+    n.normalize();
+    rigBasis(_rm, d1, n); rigBasis(_rn, r1, n0); _rm.multiply(_rn.transpose());
+    const Ga = new THREE.Quaternion().setFromRotationMatrix(_rm);
+    rigBasis(_rm, d2, n); rigBasis(_rn, r2, n0); _rm.multiply(_rn.transpose());
+    const Gb = new THREE.Quaternion().setFromRotationMatrix(_rm);
+    // 4. Parent-relative local turns + clean swing-twist distribution across UpperArmTwist & ForeArmTwist
+    const qParA = G[this.parent[a]];
+    const qArmTot = qParA.clone().invert().multiply(Ga);
+    let ea = qArmTot, eatw = null;
+    if (atw !== undefined && this.parent[b] === atw && this.parent[atw] === a) {
+      const qSw = new THREE.Quaternion(), qTw = new THREE.Quaternion();
+      const th1 = _splitTwist(qArmTot, r1, qSw, qTw, false);
+      ea = qSw.multiply(new THREE.Quaternion().setFromAxisAngle(r1, th1 * 0.55));
+      eatw = new THREE.Quaternion().setFromAxisAngle(r1, th1 * 0.45);
+    }
+    const eb = Ga.clone().invert().multiply(Gb);
+    let ebtw = null, ec = null;
+    if (gHand) {
+      const qHandTot = Gb.clone().invert().multiply(gHand);
+      if (btw !== undefined && this.parent[c] === btw && this.parent[btw] === b) {
+        const qSw = new THREE.Quaternion(), qTw = new THREE.Quaternion();
+        const th2 = _splitTwist(qHandTot, r2, qSw, qTw, true);
+        ebtw = new THREE.Quaternion().setFromAxisAngle(r2, th2 * 0.65);
+        ec = new THREE.Quaternion().setFromAxisAngle(r2, th2 * 0.35).multiply(qSw);
+      } else {
+        ec = qHandTot;
+      }
+    }
+    const blend = (bi, target) => {
+      if (bi === undefined || !target) return;
+      const buf = this._rqBuf || (this._rqBuf = {});
+      const dst = buf[bi] || (buf[bi] = new THREE.Quaternion());
+      if (E[bi]) dst.copy(E[bi]).slerp(target, w); else dst.identity().slerp(target, w);
+      E[bi] = dst;
+    };
+    blend(a, ea); blend(atw, eatw); blend(b, eb); blend(btw, ebtw); blend(c, ec);
   }
   // the joints the game reads, from the bones: each joint the head of the bone that starts there, the trunk's frame the chest's, the
   // blade's tip and pommel the weapon's
@@ -260,7 +357,7 @@ class RigWear {
   }
   // how closed each hand is now, eased (~55 ms, as his own fingers): a gun in it, a fist; empty, his own hand's curl
   curlStep(ent) {
-    const f = this.fig, G = f.guns, now = (typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000), dt = this.lastC ? Math.min(0.1, now - this.lastC) : 1; this.lastC = now;
+    const f = this.fig, G = f.guns, now = _gameNow(), dt = this.lastC != null ? Math.min(0.1, Math.max(0, now - this.lastC)) : 1; this.lastC = now;
     for (let h = 0; h < 2; h++) { const grip = !!G && (h ? G.smgL && G.smgL.visible : (G.pistol && G.pistol.visible) || (G.shotgun && G.shotgun.visible) || (G.sniper && G.sniper.visible) || (G.smgR && G.smgR.visible) || (G.cannon && G.cannon.visible));
       const want = grip ? 1 : Math.max(0, Math.min(1, (f.handC && f.handC[h]) || 0)) * 0.6 + 0.12; this.curl[h].c += (want - this.curl[h].c) * Math.min(1, dt * 18); }
   }
@@ -405,11 +502,27 @@ class RigWeapon {
 // taken out of the body and handed to whoever moves the hero: rootDelta), and channels: how closed each hand is, the second hand on the
 // weapon, the Weight's glow in the seams. Clips are chosen from what the game's animator plays (RigClip.rules: its clip's name), else from
 // the speed; between two the turns are eased across (fade). With no pack, or a body thrown (a ragdoll), the 15-point rig drives it as before.
+const _LOCO_CLIPS = new Set(['walk', 'run', 'sprint', 'ram']);
+const _LAYERABLE_CLIPS = new Set(['guard', 'charge', 'hookFire', 'hookReel', 'parryL', 'parryR', 'parryHigh']);
+const _LOWER_RE = /^(UpLeg|Leg|Foot|Toe)[LR]$/;
+
 class RigClipPlayer {
   constructor(w, pack) {
     this.w = w; this.pack = pack; const nb = w.names.length; this.map = pack.bones.map((n) => (w.ix[n] === undefined ? -1 : w.ix[n]));
-    this.E = new Array(nb).fill(null); this.q = w.names.map(() => new THREE.Quaternion()); this.qb = w.names.map(() => new THREE.Quaternion());
-    this.hip = new THREE.Vector3(); this.hipB = new THREE.Vector3(); this.a = null; this.b = null; this.fade = 1; this.fadeDur = 0.12; this.last = null;
+    this.isLower = new Uint8Array(nb);
+    this.hipsIdx = w.ix.Hips !== undefined ? w.ix.Hips : -1;
+    for (let i = 0; i < nb; i++) if (_LOWER_RE.test(w.names[i])) this.isLower[i] = 1;
+    this.E = new Array(nb).fill(null);
+    this.q = w.names.map(() => new THREE.Quaternion());
+    this.curQ = w.names.map(() => new THREE.Quaternion());
+    this.snapQ = w.names.map(() => new THREE.Quaternion());
+    this.lowQ = w.names.map(() => new THREE.Quaternion());
+    this.hip = new THREE.Vector3(); this.curHip = new THREE.Vector3(); this.snapHip = new THREE.Vector3(); this.lowHip = new THREE.Vector3();
+    this.curCh = { grip: [0, 0], two: 0, glow: 1, twoAt: 'two' };
+    this.snapCh = { grip: [0, 0], two: 0, glow: 1, twoAt: 'two' };
+    this.hasCur = false; this.snapOn = false;
+    this.a = null; this.low = null; this.lowWeight = 0;
+    this.fade = 1; this.fadeDur = 0.12; this.last = null;
     this.rootDelta = { x: 0, z: 0, yaw: 0 }; this.frame = null; this.atk = 0; this.lastAnim = null;
   }
   has(name) { return !!this.pack.clips[name]; }
@@ -417,7 +530,27 @@ class RigClipPlayer {
   active(ent) { return RigClip.on && !(ent && (ent.ragdoll || ent.rag || ent.ragOn)); }
   play(name, o = {}) {
     const c = this.pack.clips[name]; if (!c) return false; if (this.a && this.a.name === name && !o.restart) return true;
-    this.b = this.a; this.a = { name, c, t: 0, speed: o.speed || 1 }; this.fade = this.b ? 0 : 1; this.fadeDur = o.fade != null ? o.fade : c.fade != null ? c.fade : 0.12; return true;
+    const prev = this.a;
+    // capture the exact currently-displayed blended pose so rapid mid-fade interrupts NEVER pop
+    if (this.hasCur) {
+      for (const bi of this.map) if (bi >= 0) this.snapQ[bi].copy(this.curQ[bi]);
+      this.snapHip.copy(this.curHip);
+      this.snapCh.grip[0] = this.curCh.grip[0]; this.snapCh.grip[1] = this.curCh.grip[1];
+      this.snapCh.two = this.curCh.two; this.snapCh.glow = this.curCh.glow; this.snapCh.twoAt = this.curCh.twoAt;
+      this.snapOn = true;
+    } else {
+      this.snapOn = false;
+    }
+    // stride-phase preservation across walk / run / sprint / ram loops
+    let t0 = 0;
+    if (!o.restart && o.t == null && prev && _LOCO_CLIPS.has(prev.name) && _LOCO_CLIPS.has(name)) {
+      const Dp = prev.c.n / this.pack.fps, Dn = c.n / this.pack.fps;
+      if (Dp > 1e-4 && Dn > 1e-4) t0 = (((prev.t % Dp) + Dp) % Dp / Dp) * Dn;
+    }
+    this.a = { name, c, t: t0, speed: o.speed || 1 };
+    this.fade = this.snapOn ? 0 : 1;
+    this.fadeDur = o.fade != null ? o.fade : c.fade != null ? c.fade : (_LOCO_CLIPS.has(name) && prev && _LOCO_CLIPS.has(prev.name) ? 0.14 : 0.09);
+    return true;
   }
   // a clip's data, unpacked once
   static unpack(c, nb) {
@@ -440,20 +573,77 @@ class RigClipPlayer {
     if (t1 >= t0) { const a = at(t0), b = at(t1); return [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; }
     const D = (n - 1) / this.pack.fps, a = at(t0), e = at(D), z = at(0), b = at(t1); return [e[0] - a[0] + b[0] - z[0], e[1] - a[1] + b[1] - z[1], e[2] - a[2] + b[2] - z[2]]; // (wrapped: a loop's end, then its start)
   }
-  // this frame: the clip chosen, its time on, the two of a fade eased together
+  // this frame: runs on Time.game (true hitstop freeze & slow-mo), pose-capture inertialization, stride-phase sync, upper/lower layering
   step(ent) {
-    const now = typeof Time !== 'undefined' && Time.real !== undefined ? Time.real : performance.now() / 1000, dt = this.last == null || RigClip.hold ? 0 : Math.min(0.1, Math.max(0, now - this.last)); this.last = now; // (RigClip.hold: time stopped, a tool sets the clip's time itself)
+    const now = _gameNow();
+    let dt = this.last == null || RigClip.hold ? 0 : Math.min(0.1, Math.max(0, now - this.last));
+    this.last = now;
+    if (ent && ent.frozenT > 1e-4 && !RigClip.hold) dt = 0; // per-enemy hit freeze holds exact impact pose
     RigClip.choose(ent, this);
-    const adv = (st) => { if (!st) return 0; const D = st.c.n / this.pack.fps, t0 = st.t; st.t += dt * st.speed; if (st.c.loop) st.t %= D; else st.t = Math.min(st.t, D - 1e-4); return t0; };
-    const t0 = adv(this.a); adv(this.b); this.fade = Math.min(1, this.fade + (this.fadeDur > 0 ? dt / this.fadeDur : 1)); if (this.fade >= 1) this.b = null;
+    const adv = (st) => { if (!st) return 0; const D = st.c.n / this.pack.fps, t0 = st.t; st.t += dt * st.speed; if (st.c.loop) st.t = ((st.t % D) + D) % D; else st.t = Math.min(st.t, D - 1e-4); return t0; };
+    const t0 = adv(this.a);
+    this.fade = Math.min(1, this.fade + (this.fadeDur > 0 ? dt / this.fadeDur : 1));
+    if (this.fade >= 1) this.snapOn = false;
     const ch = this.ch || (this.ch = { grip: [0, 0], two: 0, glow: 1, twoAt: 'two' }), E = this.E;
     for (let i = 0; i < E.length; i++) E[i] = null;
-    if (this.a) { this.sample(this.a, this.q, this.hip, ch); for (const bi of this.map) if (bi >= 0) E[bi] = this.q[bi];
-      const d = this.travel(this.a, t0, this.a.t); this.rootDelta.x = d[0]; this.rootDelta.z = d[1]; this.rootDelta.yaw = d[2]; }
-    else this.hip.copy(this.w.head0[this.w.ix.Hips]);
-    if (this.b) { const cb = { grip: [0, 0] }, k = this.fade * this.fade * (3 - 2 * this.fade); this.sample(this.b, this.qb, this.hipB, cb);
-      for (const bi of this.map) if (bi >= 0) this.q[bi].copy(this.qb[bi]).slerp(this.q[bi].clone(), k);
-      this.hip.lerpVectors(this.hipB, this.hip.clone(), k); ch.grip[0] += (cb.grip[0] - ch.grip[0]) * (1 - k); ch.grip[1] += (cb.grip[1] - ch.grip[1]) * (1 - k); ch.two += (cb.two - ch.two) * (1 - k); ch.glow += (cb.glow - ch.glow) * (1 - k); }
+    if (this.a) {
+      this.sample(this.a, this.q, this.hip, ch);
+      const d = this.travel(this.a, t0, this.a.t); this.rootDelta.x = d[0]; this.rootDelta.z = d[1]; this.rootDelta.yaw = d[2];
+    } else {
+      this.hip.copy(this.w.head0[this.w.ix.Hips]);
+    }
+    // upper/lower body layering: moving while guarding, charging, hooking, or exiting a parry drives legs from locomotion instead of skating
+    const sp = ent ? Math.hypot(ent.vx || 0, ent.vz || 0) : 0;
+    const wantLow = !RigClip.hold && this.a && _LAYERABLE_CLIPS.has(this.a.name) && ent && ent.onGround && sp > 0.65;
+    if (wantLow) {
+      const ln = sp > 3.2 && this.has('run') ? 'run' : this.has('walk') ? 'walk' : null;
+      if (ln) {
+        const lc = this.pack.clips[ln];
+        if (!this.low || this.low.name !== ln) {
+          let lt = 0;
+          if (this.low) { const Dp = this.low.c.n / this.pack.fps, Dn = lc.n / this.pack.fps; if (Dp > 1e-4) lt = (((this.low.t % Dp) + Dp) % Dp / Dp) * Dn; }
+          this.low = { name: ln, c: lc, t: lt, speed: 1 };
+        }
+        this.low.speed = Math.max(0.65, Math.min(1.45, sp / (ln === 'run' ? 3.6 : 1.7)));
+        adv(this.low);
+        const targetW = Math.min(1, Math.max(0, (sp - 0.65) / 1.35));
+        this.lowWeight += (targetW - this.lowWeight) * Math.min(1, dt * 14 + (dt === 0 ? 0 : 0.05));
+      }
+    } else {
+      this.lowWeight = Math.max(0, this.lowWeight - dt * 10);
+      if (this.lowWeight <= 1e-3) this.low = null;
+    }
+    if (this.low && this.lowWeight > 0.01 && this.a) {
+      this.sample(this.low, this.lowQ, this.lowHip, null);
+      const lw = this.lowWeight;
+      for (const bi of this.map) {
+        if (bi < 0) continue;
+        if (this.isLower[bi]) this.q[bi].slerp(this.lowQ[bi], lw);
+        else if (bi === this.hipsIdx) this.q[bi].slerp(this.lowQ[bi], lw * 0.4);
+      }
+      this.hip.y += (this.lowHip.y - this.hip.y) * lw * 0.35;
+    }
+    // pose-capture inertialized blend from outgoing snapshot (zero mid-fade pops, zero heap allocations)
+    if (this.snapOn && this.fade < 1 && this.a) {
+      const k = 1 - Math.pow(1 - this.fade, 2.6);
+      for (const bi of this.map) {
+        if (bi < 0) continue;
+        _rq2.copy(this.snapQ[bi]).slerp(this.q[bi], k);
+        this.q[bi].copy(_rq2);
+      }
+      _ra.copy(this.snapHip).lerp(this.hip, k); this.hip.copy(_ra);
+      ch.grip[0] = this.snapCh.grip[0] + (ch.grip[0] - this.snapCh.grip[0]) * k;
+      ch.grip[1] = this.snapCh.grip[1] + (ch.grip[1] - this.snapCh.grip[1]) * k;
+      ch.two = this.snapCh.two + (ch.two - this.snapCh.two) * k;
+      ch.glow = this.snapCh.glow + (ch.glow - this.snapCh.glow) * k;
+    }
+    if (this.a) {
+      for (const bi of this.map) if (bi >= 0) { E[bi] = this.q[bi]; this.curQ[bi].copy(this.q[bi]); }
+      this.curHip.copy(this.hip);
+      this.curCh.grip[0] = ch.grip[0]; this.curCh.grip[1] = ch.grip[1];
+      this.curCh.two = ch.two; this.curCh.glow = ch.glow; this.curCh.twoAt = ch.twoAt;
+      this.hasCur = true;
+    }
     if (RigClip.rootMotion && ent && this.a && this.a.c.rootMotion) { const y = ent.yaw || 0, c = Math.cos(y), s = Math.sin(y), sc = ent.scale || 1; ent.x += (this.rootDelta.x * c + this.rootDelta.z * s) * sc; ent.z += (-this.rootDelta.x * s + this.rootDelta.z * c) * sc; }
     return (this.frame = { E, hip: this.hip, grip: ch.grip, two: ch.two, twoAt: ch.twoAt, glow: ch.glow });
   }
@@ -502,7 +692,7 @@ const RigClip = {
 // ── who wears a rigged model: ?crig=1, Clyde (his battle outfit, as before); ?slice=club or ?rclip=1, both heroes, each with their weapon in
 // hand and the Club Fight's clips playing them ──
 const CRig = {
-  on: false, slice: false, v: 21, // (21: wave 5's longer Bulkhead, its muzzles, Clyde's clips re-baked)
+  on: false, slice: false, v: 22, // (22: wave 6 clean Blender heroes, real twist bones, spline combat & inertialized RigWear)
   heroes: { clyde: { base: 'models/clyde_b', weapon: 'models/w_bulkhead', clips: 'models/clips/club.clyde.json' }, vee: { base: 'models/vee_b', weapon: 'models/w_long_cutter', clips: 'models/clips/club.vee.json' } },
   // the Taken (wave 4, ?slice=club): every slice enemy (a CastFigure of kind 'taken', js/cast.js) wears the Taken colonist built clean in
   // Blender (dev/tools/blender/taken-model.py: 9.7k triangles on the heroes' skeleton and a ring of 8 skirt chains), the ripped club pipe in
