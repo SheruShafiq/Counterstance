@@ -37,8 +37,8 @@ if (ClubSlice.on) (function slice() {
   const live = () => Enemies.list.filter((e) => e.alive && e.state !== 'spawn');
   const panAt = (x, z) => (typeof panOf === 'function' ? panOf(x, z) : 0);
   const contactLight = (x, y, z, k, color = '#ffffff') => {
-    FX.keyLight(x, y, z, k, color);
-    if (typeof ClubLights !== 'undefined') ClubLights.contact(x, z, k);
+    FX.keyLight(x, y, z, Math.min(1.35, k * 0.45), color);
+    if (typeof ClubLights !== 'undefined') ClubLights.contact(x, z, Math.min(1.4, k * 0.65));
   };
   const W = () => Combat.debt; // the Weight: one pool, uncapped
   S.seq = 0;

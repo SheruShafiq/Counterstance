@@ -56,7 +56,7 @@ const Slice = {
   shocksTick() {
     const q = R.camera.quaternion;
     for (const s of this.shocks) { const u = Math.min(1, Math.max(0, Time.real - s.t0) / s.life), e = 1 - (1 - u) ** 3, U = s.m.material.userData.u; if (!s.fixed) s.m.quaternion.copy(q);
-      U.uR.value = 0.08 + 0.86 * e; U.uW.value = (0.006 + 0.01 * (1 - u)) * s.w; U.uA.value = (1 - u) ** 1.4;
+      U.uR.value = 0.08 + 0.86 * e; U.uW.value = (0.006 + 0.01 * (1 - u)) * s.w; U.uA.value = (1 - u) ** (s.fixed ? 2.2 : 1.4);
       if (u >= 1) { R.scene.remove(s.m); s.m.material.dispose(); s.dead = true; } }
     if (this.shocks.some((s) => s.dead)) this.shocks = this.shocks.filter((s) => !s.dead);
   },
@@ -97,12 +97,12 @@ const Slice = {
       fire(p, d, L, Rd, 0, life); fire(p, D, L * 0.55, Rd * 0.42, 1, life * 0.8); // (the flame; inside it the white-hot core)
     }
     const m = pts[1], o = [m[0] + D.x * 0.35, m[1] + D.y * 0.35, m[2] + D.z * 0.35];
-    this.shock(o[0], o[1], o[2], nuke ? 6.5 * s : 4.2, { normal: D, warm: true, life: nuke ? 0.3 : 0.2, w: 2.2 });
-    if (nuke) { this.shock(o[0] + D.x * 1.4, o[1] + D.y * 1.4, o[2] + D.z * 1.4, 9 * s, { normal: D, warm: true, life: 0.42, w: 3 });
+    this.shock(o[0], o[1], o[2], nuke ? 3.1 * s : 2.0, { normal: D, warm: true, life: nuke ? 0.17 : 0.11, w: 1.35 });
+    if (nuke) { this.shock(o[0] + D.x * 1.4, o[1] + D.y * 1.4, o[2] + D.z * 1.4, 4.6 * s, { normal: D, warm: true, life: 0.24, w: 1.8 });
       // the wall of fire: five tongues fanned across the floor ahead, low, long
       for (let i = -2; i <= 2; i++) { const a = i * 0.21, d = new THREE.Vector3(D.x * Math.cos(a) - D.z * Math.sin(a), -0.05, D.x * Math.sin(a) + D.z * Math.cos(a)).normalize();
         fire([m[0], Math.max(m[1] - 0.35, m[1] * 0.5), m[2]], d, 7.5 * s, 1.5 * s, 0, 0.34, 0.02 + Math.abs(i) * 0.015); } }
-    this.flashes.push({ x: m[0] + D.x * 0.8, y: m[1] + 0.2, z: m[2] + D.z * 0.8, t0, life: nuke ? 0.22 : 0.12, w: nuke ? 14 : 8 });
+    this.flashes.push({ x: m[0] + D.x * 0.8, y: m[1] + 0.2, z: m[2] + D.z * 0.8, t0, life: nuke ? 0.20 : 0.11, w: nuke ? 5.5 : 3.2 });
   },
   conesTick() {
     for (const q of this.live) { const u = (Time.real - q.t0) / q.life, m = q.c.m, U = m.material.userData.u;
@@ -224,7 +224,7 @@ export const Effects = {
     // (a light at the effect itself sits inside the body it struck and burns it white, as the first try did: each goes 0.6 m from the
     // effect toward the camera, where it lights the faces the camera sees round it)
     const cam = R.camera.position, toward = (x, y, z, out) => { const dx = cam.x - x, dy = cam.y - y, dz = cam.z - z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(0.6, d * 0.5) / d; out.set(x + dx * k, y + dy * k, z + dz * k); };
-    if (R.flashLight && typeof LightRig !== 'undefined') { R.flashLight.intensity = fi * 90; toward(LightRig.flashPos.x, LightRig.flashPos.y, LightRig.flashPos.z, R.flashLight.position); }
+    if (R.flashLight && typeof LightRig !== 'undefined') { R.flashLight.intensity = SLICE ? Math.min(95, fi * 55) : fi * 90; toward(LightRig.flashPos.x, LightRig.flashPos.y, LightRig.flashPos.z, R.flashLight.position); }
     // the strongest four: a flash, a big glow, a ring's energy (a charge or a shock lights the floor round it in its colour, low, where
     // its hoop was drawn), weighed by how bright, how big and how fresh
     const best = [];
@@ -247,7 +247,7 @@ export const Effects = {
       const l = L[i], b = best[i]; if (!b) { l.intensity = 0; continue; }
       const p = b.p, col = typeof p.color === 'string' ? linRGB(p.color) : p.color, m = Math.max(col[0], col[1], col[2], 1e-3);
       if (b.ground) l.position.set(p.x, p.y + 0.35, p.z); else toward(p.x, p.y, p.z, l.position);
-      l.color.setRGB(col[0] / m, col[1] / m, col[2] / m); l.intensity = 130 * b.w;
+      l.color.setRGB(col[0] / m, col[1] / m, col[2] / m); l.intensity = SLICE ? Math.min(115, 76 * b.w) : 130 * b.w;
     }
     this.ripples(R); this.fires.length = 0;
   },

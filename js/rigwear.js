@@ -244,8 +244,37 @@ class RigWear {
       if (gHand) palm0.applyQuaternion(gHand); else palm0.applyQuaternion(G[c]);
       T.sub(palm0);
     }
+    // 2b. Anatomical scapular/clavicle protraction when target stretches near/past arm reach (+7-10 cm real human reach)
+    const clav = ix['Clavicle' + X_];
+    let Ause = A;
+    let qParA = G[this.parent[a]];
+    let eClav = null;
+    if (clav !== undefined && this.parent[a] === clav) {
+      const rawDist = A.distanceTo(T), maxReach = la + lb;
+      if (rawDist > maxReach * 0.84) {
+        const Cpos = P[clav];
+        const vCur = new THREE.Vector3().subVectors(A, Cpos);
+        const clavLen = vCur.length();
+        const vTo = new THREE.Vector3().subVectors(T, Cpos);
+        if (clavLen > 1e-4 && vTo.lengthSq() > 1e-6) {
+          vCur.divideScalar(clavLen); vTo.normalize();
+          const need = Math.min(1, (rawDist - maxReach * 0.84) / Math.max(0.05, maxReach * 0.24));
+          const maxAng = (24 * Math.PI / 180) * need * w;
+          const qFull = new THREE.Quaternion().setFromUnitVectors(vCur, vTo);
+          const ang = 2 * Math.acos(Math.max(-1, Math.min(1, Math.abs(qFull.w))));
+          if (ang > 1e-4) {
+            const qStep = new THREE.Quaternion().identity().slerp(qFull, Math.min(1, maxAng / ang));
+            const gClavNew = qStep.clone().multiply(G[clav]);
+            const pClav = this.parent[clav];
+            eClav = (pClav >= 0 ? G[pClav].clone().invert() : this.rootQ.clone().invert()).multiply(gClavNew);
+            Ause = new THREE.Vector3().subVectors(H0[a], H0[clav]).multiplyScalar(s).applyQuaternion(gClavNew).add(Cpos);
+            qParA = gClavNew;
+          }
+        }
+      }
+    }
     // 3. Two-bone IK with anatomical chest-relative elbow pole
-    const dv = new THREE.Vector3().subVectors(T, A), dl = Math.min(la + lb - 1e-4, Math.max(Math.abs(la - lb) + 1e-4, dv.length()));
+    const dv = new THREE.Vector3().subVectors(T, Ause), dl = Math.min(la + lb - 1e-4, Math.max(Math.abs(la - lb) + 1e-4, dv.length()));
     if (dv.lengthSq() < 1e-10) return;
     dv.normalize();
     const sd = X_ === 'L' ? 1 : -1;
@@ -255,8 +284,8 @@ class RigWear {
     if (pole.lengthSq() < 1e-6) pole.set(sd, -1, 0).applyQuaternion(this.rootQ).addScaledVector(dv, -dv.y);
     pole.normalize();
     const ca = Math.max(-1, Math.min(1, (la * la + dl * dl - lb * lb) / (2 * la * dl))), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
-    const Bn = A.clone().addScaledVector(dv, la * ca).addScaledVector(pole, la * sa), Tn = A.clone().addScaledVector(dv, dl);
-    const d1 = new THREE.Vector3().subVectors(Bn, A).normalize(), d2 = new THREE.Vector3().subVectors(Tn, Bn).normalize();
+    const Bn = Ause.clone().addScaledVector(dv, la * ca).addScaledVector(pole, la * sa), Tn = Ause.clone().addScaledVector(dv, dl);
+    const d1 = new THREE.Vector3().subVectors(Bn, Ause).normalize(), d2 = new THREE.Vector3().subVectors(Tn, Bn).normalize();
     const r1 = new THREE.Vector3().subVectors(H0[b], H0[a]).normalize(), r2 = new THREE.Vector3().subVectors(H0[c], H0[b]).normalize();
     const n0 = new THREE.Vector3(0, -sd, 0);
     let n = new THREE.Vector3().crossVectors(d1, d2);
@@ -267,7 +296,6 @@ class RigWear {
     rigBasis(_rm, d2, n); rigBasis(_rn, r2, n0); _rm.multiply(_rn.transpose());
     const Gb = new THREE.Quaternion().setFromRotationMatrix(_rm);
     // 4. Parent-relative local turns + clean swing-twist distribution across UpperArmTwist & ForeArmTwist
-    const qParA = G[this.parent[a]];
     const qArmTot = qParA.clone().invert().multiply(Ga);
     let ea = qArmTot, eatw = null;
     if (atw !== undefined && this.parent[b] === atw && this.parent[atw] === a) {
@@ -296,6 +324,7 @@ class RigWear {
       if (E[bi]) dst.copy(E[bi]).slerp(target, w); else dst.identity().slerp(target, w);
       E[bi] = dst;
     };
+    if (eClav) blend(clav, eClav);
     blend(a, ea); blend(atw, eatw); blend(b, eb); blend(btw, ebtw); blend(c, ec);
   }
   // the joints the game reads, from the bones: each joint the head of the bone that starts there, the trunk's frame the chest's, the
@@ -692,7 +721,7 @@ const RigClip = {
 // ── who wears a rigged model: ?crig=1, Clyde (his battle outfit, as before); ?slice=club or ?rclip=1, both heroes, each with their weapon in
 // hand and the Club Fight's clips playing them ──
 const CRig = {
-  on: false, slice: false, v: 22, // (22: wave 6 clean Blender heroes, real twist bones, spline combat & inertialized RigWear)
+  on: false, slice: false, v: 23, // (23: wave 6 animation & grip polish, clavicle protraction, grounded knockdown & slide)
   heroes: { clyde: { base: 'models/clyde_b', weapon: 'models/w_bulkhead', clips: 'models/clips/club.clyde.json' }, vee: { base: 'models/vee_b', weapon: 'models/w_long_cutter', clips: 'models/clips/club.vee.json' } },
   // the Taken (wave 4, ?slice=club): every slice enemy (a CastFigure of kind 'taken', js/cast.js) wears the Taken colonist built clean in
   // Blender (dev/tools/blender/taken-model.py: 9.7k triangles on the heroes' skeleton and a ring of 8 skirt chains), the ripped club pipe in
