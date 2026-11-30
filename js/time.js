@@ -20,8 +20,11 @@ const Time = {
   // bullet time's other half: seconds left (real) of the hero running on the real clock while the world is slowed (game.js tick). A lease:
   // a move renews it while it wants it (Clyde's PULL), so one cut short (he's hit, the hero changed) can't leave him on his own clock
   heroOwn: 0,
+  // the Playground Lab's slow motion (playground.js PG.cycleSlow, ?slice=club): a steady 1, 0.5 or 0.25 under everything else. Time.reset()
+  // leaves it be, so a new station keeps the chosen speed; it goes back to 1 once you leave the Playground (update, below)
+  labScale: 1,
   get ownClock() { return this.heroOwn > 0 && !this.coop && !this.host; },
-  get scale() { if (this.held) return 0; const h = this.host; if (h) return h.G.state === 'paused' || (h.G.release && !h.T.coop) ? 0 : h.T.scale; if (this.coop) return 1; return this.hitstop > 1e-6 ? 0 : this.slow * this.ambient; },
+  get scale() { if (this.held) return 0; const h = this.host; if (h) return h.G.state === 'paused' || (h.G.release && !h.T.coop) ? 0 : h.T.scale; if (this.coop) return 1; return this.hitstop > 1e-6 ? 0 : this.slow * this.ambient * (this.labScale || 1); },
   // cap: the most this stop may be after Settings → Hit-stop scales it (rule 2: a parry's never passes 55 ms, whatever the slider says; at
   // 1.5 a heavy parry had stood 82 ms, found 2026-10-13). Only a parry is capped: a kill or a landing holds longer (Q139, settled 2026-10-19, FB-1014)
   freeze(sec, cap = Infinity) {
@@ -36,6 +39,7 @@ const Time = {
   },
   update(dtReal) {
     this.real += dtReal;
+    if (this.labScale !== 1 && typeof Game !== 'undefined' && (Game.mode !== 'playground' || Game.state === 'title')) this.labScale = 1; // (out of the Playground: full speed again)
     if (this.held) return; // (the teach's stop holds every timer too: a hit-stop or a slow-mo resumes where it was)
     if (this.hitstop > 1e-6) { this.hitstop -= dtReal; return; } // (a freeze's last float dust is no frame: 1e-17 left held the sim one frame more in one run than the next, 2026-10-17, the determinism check)
     this.hitstop = 0; // (and the dust cleared: left at 3e-14 it stayed until the next freeze, and every 'hitstop <= 0' (a pending blow's grace, the Wall's end, the dodge's timers) waited on it; a blow after a death in the Playground never landed, 2026-10-21)

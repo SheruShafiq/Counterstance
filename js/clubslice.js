@@ -22,6 +22,9 @@
 
 const ClubSlice = {
   on: typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search) && !/[?&]bot=1\b/.test(location.search),
+  // the Playground Lab (?slice=club&pg=1 or ?slice=club#playground/N): the Playground's stations, one hero, the slice's rig, blades and kit,
+  // and Club Taken summoned one at a time to drill against (playground.js); no partner, no swarm, no music
+  pg: typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search) && !/[?&]bot=1\b/.test(location.search) && (/[?&]pg=1\b/.test(location.search) || /^#\/?playground\b/i.test(location.hash)),
   started: false, t: 0, spawnT: 0, cluster: null, errAt: -9, bootMs: 0, log: [],
   stats: { parries: 0, mateParries: 0, kills: 0, swaps: 0, holds: 0, counters: 0, rams: 0, herdMax: 0, blasts: 0, hooks: 0, drops: 0, dropHits: 0 },
   N: 6, RESPAWN_T: 1.4, // Taken on the floor at once; the breath before another walks in
@@ -756,6 +759,8 @@ if (ClubSlice.on) (function slice() {
     if (this.state === 'dash' && this.onGround && t && t.alive && Math.hypot(t.x - this.x, t.z - this.z) < 7) this.yaw = Math.atan2(t.x - this.x, t.z - this.z); else if (this.state !== 'dash') this.yaw = y0;
     return r; }; }
   // a parry pressed in the draw lets the draw go (as the story's iai: the guard comes first)
+  // any Player.init (station jump, retry, respawn, restart) resets Player.time to 0: drop every clip stamp taken on the old clock
+  { const pi = Player.init; Player.init = function () { const r = pi.apply(this, arguments); this.cpParry = null; this.cpAct = null; this.cpAirAt = null; this.cpState = null; this.cpAt = 0; return r; }; }
   { const tp = Player.tryParry; Player.tryParry = function () { if (this.state === 'sliceCharge') { this.state = 'free'; this.attack = null; } return tp.apply(this, arguments); }; }
   // a parry: which side, how high, for the clip (clubPick: the deflect to that side; a flurry alternates)
   { const op = Player.onParry; Player.onParry = function (s, heavy, cls) { const r = op.apply(this, arguments);
@@ -1004,16 +1009,18 @@ if (ClubSlice.on) (function slice() {
     if ((isP && ent.sprint) || sp > 5.4) return { n: 'sprint', speed: f(ent.hero === 'clyde' ? 6.2 : 6.5) };
     return { n: 'run', speed: f(3.6) };
   };
-  const air = (ent, id) => (ent.time - (ent.cpAirAt ?? -9) < 0.32 && ent.vy > 0 ? { n: 'jump', id: 'j' + id } : ent.vy > 1.2 ? 'rise' : 'fall');
+  // every clip clock below guards against the body's clock going backward (Player.init on a station jump / retry resets time to 0)
+  const air = (ent, id) => { const dtA = ent.time - (ent.cpAirAt ?? -9); return dtA >= 0 && dtA < 0.32 && ent.vy > 0 ? { n: 'jump', id: 'j' + id } : ent.vy > 1.2 ? 'rise' : 'fall'; };
   // the air and the landing, for either body: when it left the floor, how fast it came down, a landing's clip when it meets it again
   const track = (ent) => {
+    if (ent.cpAirAt != null && ent.time < ent.cpAirAt) ent.cpAirAt = null;
     if (!ent.onGround) { if (ent.cpAirAt == null) { ent.cpAirAt = ent.time; ent.cpAirId = ++S.seq; ent.cpMinVy = 0; } ent.cpMinVy = Math.min(ent.cpMinVy, ent.vy || 0); return; }
     if (ent.cpAirAt == null) return;
     const up = ent.time - ent.cpAirAt, fresh = (ent.cpAct && ent.cpAct.at >= ent.cpAirAt) || (ent.cp && ent.cp.at >= ent.cpAirAt); ent.cpAirAt = null;
     if (up > 0.28 && !fresh && !['sliceDrop', 'sliceMeteor', 'sliceDown', 'heroLand', 'attack', 'sliceBlast'].includes(ent.state)) { const heavy = ent.cpMinVy < -15; if (ent === Mate) { if (!ent.hold) ent.clipNow(heavy ? 'landHeavy' : 'land', heavy ? 0.8 : 0.45); } else act(ent, heavy ? 'landHeavy' : 'land', heavy ? 0.8 : 0.45, ['free'], heavy ? 0.3 : 0.12); }
   };
   const actNow = (ent, moving) => { const a = ent.cpAct; if (!a) return null; const t = ent.time - a.at;
-    if (t >= a.T || !a.states.includes(ent.state) || (ent.state === 'free' && moving && t > a.min)) { if (t >= a.T || !a.states.includes(ent.state)) ent.cpAct = null; return null; }
+    if (t < 0 || t >= a.T || !a.states.includes(ent.state) || (ent.state === 'free' && moving && t > a.min)) { if (t < 0 || t >= a.T || !a.states.includes(ent.state)) ent.cpAct = null; return null; }
     return { n: a.n, id: a.id, t }; };
   const STATE_CLIP = { wallrun: 'sprint', climb: 'jump', mantle: 'jump', launch: 'rise', grapple: 'rise', heroLand: 'landHeavy', stumble: 'land', iaiCharge: 'charge', iai: 'chargeCut', dive: 'fall' };
   function playerPick(P) {
@@ -1021,12 +1028,13 @@ if (ClubSlice.on) (function slice() {
     if (st !== P.cpState) { P.cpState = st; P.cpAt = t; P.cpId = ++S.seq;
       if (st === 'dash') { const dd = P.dashDir || [P.vx, P.vz], a = wrapAngle(Math.atan2(dd[0], dd[1]) - P.yaw), sp = P.dashDir ? 1 : Math.hypot(P.vx, P.vz); P.cpDash = P.backstep || sp < 1 || Math.abs(a) > 2.35 ? 'dashB' : Math.abs(a) < 0.8 ? 'dashF' : a > 0 ? 'dashL' : 'dashR'; }
       if (st === 'hurt' || st === 'deflected') act(P, 'stagger', 0.85, ['hurt', 'deflected', 'free'], 0.3); }
+    if (P.cpAt == null || t < P.cpAt) P.cpAt = t;
     track(P);
     const since = t - P.cpAt, moving = Math.hypot(...Input.stick()) > 0.3;
     if (st === 'dead') return { n: 'knockdown', id: 'dead' + P.cpId, t: Math.min(0.8, since) };
     if (st === 'sliceDown') return { n: 'knockdown', id: P.cpId, t: since };
     // a parry answered: the deflect to that side (overhead for a high or heavy one), alternating through a flurry; a heavy one's strain
-    const pa = P.cpParry; if (pa && t - pa.at < 0.42 && !['attack', 'dash', 'sliceDrop', 'sliceCounter'].includes(st)) return { n: pa.high ? 'parryHigh' : pa.side ? 'parryL' : 'parryR', id: pa.id, t: t - pa.at };
+    const pa = P.cpParry; if (pa) { const pt = t - pa.at; if (pt < 0 || pt >= 0.42) P.cpParry = null; else if (!['attack', 'dash', 'sliceDrop', 'sliceCounter'].includes(st)) return { n: pa.high ? 'parryHigh' : pa.side ? 'parryL' : 'parryR', id: pa.id, t: pt }; }
     if (st === 'strain') return { n: pa && pa.high ? 'parryHigh' : 'parryHeavy', id: P.cpId, alt: 'parryHigh' };
     if (st === 'attack' && P.attack) {
       const at = P.attack;
@@ -1061,13 +1069,13 @@ if (ClubSlice.on) (function slice() {
     const H = M.hold;
     if (H) {
       if (H.kind === 'hang') return 'hang';
-      if (H.kind === 'brace') return M.onGround ? (M.cp && M.time - M.cp.at < Math.min(M.cp.T, 0.6) ? { n: M.cp.n, id: M.cp.id, t: M.time - M.cp.at } : 'brace') : 'fall';
+      if (H.kind === 'brace') return M.onGround ? (M.cp && M.time >= M.cp.at && M.time - M.cp.at < Math.min(M.cp.T, 0.6) ? { n: M.cp.n, id: M.cp.id, t: M.time - M.cp.at } : 'brace') : 'fall';
       if (H.kind === 'ram') return 'ram';
       if (H.kind === 'meteor') return { n: 'meteor', id: 'm' + H.id };
       if (H.kind === 'drop') { const D = M.drop; if (M.hero === 'vee') return { n: 'air', id: 'd' + H.id, t: D ? (D.arc ? 0.6 * D.u : 0.3 + 0.27 * (D.u || 0)) : 0.57 }; return { n: 'air', id: 'd' + H.id, t: D ? 0.6 * (D.u || 0) : 0.6 }; }
     }
     const c = M.cp, sp = Math.hypot(M.vx, M.vz);
-    if (c) { const t = M.time - c.at; if (t < c.T && !(sp > 2 && t > 0.35)) return { n: c.n, id: c.id, t }; M.cp = null; }
+    if (c) { const t = M.time - c.at; if (t >= 0 && t < c.T && !(sp > 2 && t > 0.35)) return { n: c.n, id: c.id, t }; M.cp = null; }
     if (!M.onGround) return air(M, M.cpAirId);
     return loco(M, false);
   }
@@ -1105,6 +1113,39 @@ if (ClubSlice.on) (function slice() {
     return e;
   };
   S.fill = function () { const a0 = Math.random() * TAU_; for (let i = 0; i < this.N; i++) { const a = a0 + i / this.N * TAU_, r = 6.2 + (i % 2) * 1.6, e = this.spawnTaken(Math.sin(a) * r, Math.cos(a) * r - 1); if (e) e.cooldown = 0.6 + i * 0.35; } Game.wave = 2; };
+  // ── the Playground Lab's sparring partners (playground.js): one Taken at a time, put where the drill wants it ──
+  const labNote = (text, color = '#58bfff') => HUD.notes.push({ text, t: 0, color });
+  const labFwd = () => { let fx = Math.sin(Player.yaw), fz = Math.cos(Player.yaw);
+    try { const f = Cam.forward(new V3()), L = Math.hypot(f.x, f.z); if (L > 1e-3) { fx = f.x / L; fz = f.z / L; } } catch (e) { /* the hero's facing */ }
+    return [fx, fz]; };
+  const faceHero = (e) => { e.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); };
+  // one Taken ~3.2 m in front, facing you. passive: a combo target that stands, never swings and heals itself (S.step)
+  S.spawnDummy = function (passive = false) {
+    const [fx, fz] = labFwd(), [x, z] = World.clampInside(Player.x + fx * 3.2, Player.z + fz * 3.2, 2);
+    const e = this.spawnTaken(x, z, { leash: null, spawn: 'fade' }); if (!e) return null;
+    faceHero(e);
+    if (passive) { e.passive = true; e.cooldown = 99; labNote('PASSIVE TAKEN DUMMY · COMBO TARGET', '#cfd6e0'); } else labNote('TAKEN SUMMONED');
+    FX.ring(x, (e.y || 0) + 0.04, z, 1.6, 0.2, { color: '#58bfff', life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
+    return e;
+  };
+  // a blow on demand: the nearest Taken (or a fresh one) brought within reach and made to throw it now (swing, pipe or the 5-hit rush)
+  S.triggerDummy = function (kind = 'swing') {
+    const def = TAKEN[kind] || TAKEN.swing, L = Enemies.list.filter((e) => e.alive);
+    let e = null, best = Infinity;
+    for (const q of L) { const d = Math.hypot(q.x - Player.x, q.z - Player.z); if (d < best) { best = d; e = q; } }
+    if (!e) { const [fx, fz] = labFwd(), [x, z] = World.clampInside(Player.x + fx * 2.4, Player.z + fz * 2.4, 2); e = this.spawnTaken(x, z, { leash: null, spawn: 'fade' }); if (!e) return null; best = 2.4; }
+    else if (best > 5) { const [fx, fz] = labFwd(), [x, z] = World.clampInside(Player.x + fx * 2.3, Player.z + fz * 2.3, 2); e.x = x; e.z = z; e.vx = e.vz = 0; if (World.groundAt) { const y = World.groundAt(x, z, Player.y + 1); if (Number.isFinite(y)) e.y = y; } }
+    e.passive = false; e.cooldown = 0; faceHero(e);
+    const go = (tries) => {
+      if (!e.alive) return;
+      if (e.state === 'spawn' || e.state === 'downed' || e.state === 'broken') { if (tries > 0) setTimeout(() => go(tries - 1), 50); return; } // (a fresh one finishes walking in, a fallen one stands)
+      if (e.state === 'attack') e.cancelAttack();
+      faceHero(e); e.cooldown = 0; e.startMelee(def);
+      if (kind === 'rush') cue('takenSurge', { pan: e.pan });
+    };
+    go(40);
+    return e;
+  };
   // who each one is going for: the nearer hero, the partner taking at most three, a while before changing
   S.assign = function () {
     let toMate = 0; const L = live();
@@ -1118,6 +1159,10 @@ if (ClubSlice.on) (function slice() {
     this.t += dt;
     try {
       Combat.tier = 0; Combat.halo = false; // (no streak tiers, no perks: the five verbs only)
+      if (this.pg) { // the Lab: no partner, no swarm, no bowl to fall from; a passive dummy stands, never swings and is whole again
+        for (const e of Enemies.list) if (e.alive && e.passive) { e.cooldown = Math.max(e.cooldown || 0, 5); if (e.state === 'attack') e.cancelAttack(); e.hp = e.maxHp; }
+        return;
+      }
       if ((this.assignT = (this.assignT || 0) - dt) <= 0) { this.assignT = 0.3; this.assign(); }
       Mate.update(dt); this.holdFx(dt);
       const n = Enemies.list.filter((e) => e.alive).length;
@@ -1141,6 +1186,7 @@ if (ClubSlice.on) (function slice() {
   // no tutorial chips or arcade lines over the fight (they teach the old kits: Clyde's FIRE, Shift as his blast); the five verbs, once, small,
   // at the bottom left for the first ten seconds, in whatever the bindings are (Settings → Controls)
   Prompt.show = function () {};
+  if (typeof ParryTeach !== 'undefined') ParryTeach.off = true; // (its time-stop teach froze the fight under a giant overlay: the slice teaches by its HUD)
   Teach.tick = function () {};
   Teach.draw = function (ctx, s, proj, Wd, Hd) {
     const L = (a) => Input.label(a), hs = S.hudState();
@@ -1148,6 +1194,7 @@ if (ClubSlice.on) (function slice() {
       const pulse = hs.holdState === 'holding' ? 0.75 + 0.25 * Math.sin(Time.real * 8) : 0.6;
       ctx.save(); ctx.globalAlpha = pulse; ctx.font = `700 ${Math.round(15 * s)}px "Rajdhani", sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(hs.holdLabel, Wd / 2, Hd - 64 * s); ctx.restore();
     }
+    if (S.pg) return; // (the Lab's keys and its slow-motion pill are SliceHUD's: js/hud.js)
     const k = clamp01((10 - S.t) / 1.5); if (k <= 0) return;
     const line = `${L('parry')} PARRY  ·  ${L('attack')} ATTACK  ·  ${L('blast')} BLAST  ·  ${L('grapple')} HOOK  ·  ${L('release')} COUNTER  ·  ${L('swap')} SWITCH  (IN THE AIR OR HOLDING ${L('attack')}: THEY HOLD; ${L('swap')} AGAIN: THEY STRIKE)`;
     ctx.save(); ctx.globalAlpha = 0.55 * k; ctx.font = `600 ${Math.round(12 * s)}px "Rajdhani", sans-serif`; ctx.fillStyle = '#f4ece0'; ctx.textBaseline = 'bottom'; ctx.fillText(line, 34 * s, Hd - 10 * s); ctx.restore();
@@ -1177,7 +1224,7 @@ if (ClubSlice.on) (function slice() {
   // a browser plays nothing before a press: the first click, key or touch makes the context (main.js's Sound.init), resumes one left
   // suspended, and decodes the takes and the groove (their bytes fetched at load) on it at once, not on a poll a second later
   { const EV = ['pointerdown', 'keydown', 'touchend'], wake = () => { try { Sound.init(); const c = Sound.ctx; if (c && c.state === 'suspended') c.resume().catch(() => {});
-      if (typeof Samples !== 'undefined') Samples.decode(); if (typeof ClubMusic !== 'undefined') ClubMusic.load(); if (c && c.state === 'running') for (const ev of EV) window.removeEventListener(ev, wake, true); } catch (e) { /* the sound never costs a press */ } };
+      if (typeof Samples !== 'undefined') Samples.decode(); if (typeof ClubMusic !== 'undefined' && !S.pg) ClubMusic.load(); if (c && c.state === 'running') for (const ev of EV) window.removeEventListener(ev, wake, true); } catch (e) { /* the sound never costs a press */ } };
     for (const ev of EV) window.addEventListener(ev, wake, true); }
   // a clean screen (dev/targets/club_fight_wide.jpg): no floating words over the fight (OPEN, UP, NOW, the Counter's name, N DOWN); the pose,
   // the rim, the seams and the sound carry them. Damage numbers stay Settings → Damage numbers' to say
@@ -1192,6 +1239,17 @@ if (ClubSlice.on) (function slice() {
     if (!this.ready() && performance.now() - (this.waitFrom || (this.waitFrom = performance.now())) < 8000) { setTimeout(() => this.boot(), 16); return; }
     const t0 = performance.now(); this.waitMs = Math.round(t0 - this.waitFrom);
     try { const t = document.getElementById('title'); if (t && t.classList.contains('splash')) Menu.unsplash('slice'); } catch (e) { /* fine */ }
+    if (this.pg) { // the Playground Lab: straight to the station the address names, the hero it names (Vee by default)
+      const r = typeof Route !== 'undefined' ? Route.parse(location.hash) : null;
+      const stIdx = r && r.mode === 'playground' && r.n ? clamp(r.n - 1, 0, PLAYGROUND.stations.length - 1) : 0, hero = r && r.hero && HEROES[r.hero] ? r.hero : 'vee';
+      Player.setHero(hero, true);
+      Game.startPlayground(stIdx);
+      Combat.debt = 0; Game.banner = null; Mate.on = false;
+      Cam.yaw = Player.yaw + Math.PI; Cam.pitch = S.CAM.pitch0; Cam.distTarget = Cam.dist = hero === 'clyde' ? S.CAM.clyde : S.CAM.vee; Cam.look.set(Player.x, Player.y + 1.35, Player.z);
+      this.started = true; this.t = 0; this.bootMs = performance.now(); this.enterMs = performance.now() - t0;
+      console.info(`club slice: Playground Lab, station ${stIdx + 1}, ${hero} (${Math.round(this.enterMs)} ms to build it)`);
+      return;
+    }
     Player.setHero('vee', true);
     Campaign.start({ v: 1, place: 'club', stage: 2, clock: 87420, explore: true, serial: 0 });
     if (typeof Club !== 'undefined' && Club.night) Club.night(true); // (the club after 00:17: the house wash down, the lamp rings the light)

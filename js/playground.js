@@ -169,7 +169,15 @@ const stationNote = (st) => {
   return st.note.replace(/\{(\w+)\}/g, (m, a) => touch ? a.toUpperCase() : Input.label(a));
 };
 const PG = {
-  last: { k: 'enemy', id: 'ronin' }, n: 1, elite: false, alien: false, built: false,
+  last: typeof ClubSlice !== 'undefined' && ClubSlice.on ? { k: 'clubTaken', passive: false } : { k: 'enemy', id: 'ronin' }, n: 1, // (the slice's Lab: T brings a Club Taken)
+  // the Lab's slow motion (F4, [ and ]): a steady speed under everything, kept from station to station (time.js Time.labScale)
+  SLOWS: [1, 0.5, 0.25], slowIdx: 0,
+  cycleSlow(dir = 1) {
+    const cur = this.SLOWS.indexOf(Time.labScale || 1); if (cur >= 0) this.slowIdx = cur; // (time.js put it back to 1 when you left the Playground)
+    this.slowIdx = (this.slowIdx + dir + this.SLOWS.length) % this.SLOWS.length; Time.labScale = this.SLOWS[this.slowIdx];
+    HUD.notes.push({ text: Time.labScale < 1 ? 'SLOW-MO ' + Time.labScale + '×' : 'NORMAL SPEED 1.0×', t: 0, color: '#58bfff' });
+    this.sync();
+  }, elite: false, alien: false, built: false,
   invulnerable: false,
   get active() { return Game.mode === 'playground' || (Game.mode === 'campaign' && Campaign.explore && DEV_HOST && !(typeof ClubSlice !== 'undefined' && ClubSlice.on)); }, // (Explore as a sandbox is the developer's: off the public site it's just the town, 2026-10-13; never active under ?slice=club where V is Switch + Hold-Through)
   spawnSpot(P, a, r) {
@@ -215,6 +223,14 @@ const PG = {
     const btn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mi pgb'; b.innerHTML = `<span class="mi-k"></span>${sub ? '<span class="mi-s"></span>' : ''}`; b.querySelector('.mi-k').textContent = label; if (sub) b.querySelector('.mi-s').textContent = sub; b.addEventListener('click', () => { Sound.ui(); fn(); }); return b; };
     const go = document.getElementById('pg-go'), en = document.getElementById('pg-en'), hz = document.getElementById('pg-hz');
     PLAYGROUND.stations.forEach((s, i) => go.appendChild(btn(`${i === 9 ? 0 : i + 1} · ${titleCase(s.name)}`, null, () => { Game.resume(); Loading.run(() => Game.startPlayground(i)); })));
+    if (typeof ClubSlice !== 'undefined' && ClubSlice.on) { // the slice's Lab: its own Taken first, and the drills that make one swing now
+      en.appendChild(btn('Taken (Club)', 'Active Club sparring enemy', () => this.fire({ k: 'clubTaken', passive: false })));
+      en.appendChild(btn('Taken Dummy (Passive)', 'Stands still · auto-heals · combo target', () => this.fire({ k: 'clubTaken', passive: true })));
+      const drill = (kind) => () => { if (Game.state === 'paused') Game.resume(); setTimeout(() => ClubSlice.triggerDummy(kind), 60); };
+      en.appendChild(btn('Drill: Swing (J)', 'Medium slash on demand', drill('swing')));
+      en.appendChild(btn('Drill: Heavy Pipe (U)', 'Overhead heavy smash on demand', drill('pipe')));
+      en.appendChild(btn('Drill: 5-Hit Flurry (I)', 'Rapid 5-hit overdrive barrage', drill('rush')));
+    }
     PG_SUMMON.forEach(([id, label, sub]) => en.appendChild(btn(label, sub, () => this.fire({ k: 'enemy', id }))));
     PG_HAZARDS.forEach(([id, label, sub]) => hz.appendChild(btn(label, sub, () => this.fire({ k: 'hazard', id }))));
     document.getElementById('pg-n').addEventListener('input', (e) => { this.n = +e.target.value; this.sync(); }); // a slider, 1-20 a summon (the user: "give me a slider instead")
@@ -228,6 +244,7 @@ const PG = {
     const powers=document.getElementById('pg-powers'), fights=document.getElementById('pg-fights');
     ['release','kagura','thunder','star'].forEach((id,i)=>powers.appendChild(btn(`Counter ${i+1}`, 'Set its Weight · hold Counter to charge',()=>this.ready(Math.ceil(COUNTER_FORMS[id].debt)))));
     [50,250,1000].forEach(w=>powers.appendChild(btn(`${w} Weight`, 'Bigger Counters, charged jumps and abilities',()=>this.ready(w))));
+    { const b = btn('Slow-Mo (F4)', '1.0×', () => this.cycleSlow(1)); b.id = 'pg-slow'; powers.appendChild(b); }
     powers.appendChild(btn('+10 parries', 'Raise the streak and gun ladder',()=>{Combat.gain(10,0);this.sync();}));
     // Clyde's shotgun, any rung straight away (the user, 2026-10-15: "Clyde's shotgun should be upgradable in playground via the playground
     // options"): the pump at 0, the double barrel, the drum, the howitzer at their rungs (Tune), each better through its band
@@ -258,6 +275,7 @@ const PG = {
     const gr = document.getElementById('pg-gun-row'), G = Player.hero === 'clyde' && Player.gun; gr.hidden = !G; if (G) { const g = document.getElementById('pg-gun'); g.max = Tune.get('gunTop'); g.value = G.level; document.getElementById('pg-gun-o').textContent = `${GUN_LADDER[G.ladder].name} · ${G.level}`; }
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
     const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
+    const sl = document.getElementById('pg-slow'), ss = sl && sl.querySelector('.mi-s'); if (ss) ss.textContent = `${(Time.labScale || 1).toFixed((Time.labScale || 1) < 0.5 ? 2 : 1)}×`;
     const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');
     if (st) st.textContent = `${alive} up · no limit${Touch.on ? '' : ' · T summons again'}`;
   },
@@ -318,6 +336,7 @@ const PG = {
   again() {
     if(!this.active)return;
     const w = this.last;
+    if (w.k === 'clubTaken') { if (typeof ClubSlice !== 'undefined' && ClubSlice.spawnDummy) for (let i = 0; i < this.n; i++) setTimeout(() => ClubSlice.spawnDummy(!!w.passive), i * 120); return; } // (one after another: each finds its own place in front)
     if(w.k==='squad'){for(const id of w.types)Dojo.call(id,null,this.elite,this.alien);return;}
     for (let i = 0; i < this.n; i++) {
       if (w.k === 'enemy') Dojo.call(w.id, null, this.elite, this.alien);
@@ -332,11 +351,14 @@ window.addEventListener('keydown', (e) => {
   if (!PG.active || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName)) return;
   if (e.code === 'Tab' && !e.repeat) { if (Menu.cur === 'pgmenu') Game.resume(); else if (Game.state === 'play') PG.open(); e.preventDefault(); return; }
   if (Game.state !== 'play') return;
+  if (e.code === 'F4' || e.code === 'BracketLeft' || e.code === 'BracketRight') { if (!e.repeat) PG.cycleSlow(e.code === 'BracketRight' ? -1 : 1); e.preventDefault(); return; } // the Lab's slow motion
+  const lab = typeof ClubSlice !== 'undefined' && ClubSlice.on && Game.mode === 'playground';
+  if (lab && !e.repeat) { const kind = { KeyJ: 'swing', KeyU: 'pipe', KeyI: 'rush' }[e.code]; if (kind) { ClubSlice.triggerDummy(kind); e.preventDefault(); return; } } // drills: a blow now
   if (Game.mode === 'playground' && /^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
   if (e.code === 'KeyT') PG.again(); // anywhere: whatever you summoned last
   if (e.code === 'KeyV') Player.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); // V: play as Vee (the blade) or Clyde (the gun), CS-005
   if (e.code === 'KeyH') Dojo.clear();
-  if (Game.mode === 'playground' && Game.pgStation === 9) { // the dojo's old keys
+  if (Game.mode === 'playground' && Game.pgStation === 9 && !lab) { // the dojo's old keys (not in the slice's Lab: U and I are its drills)
     const who = { KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
     if (who) PG.callDojo(who);
   }

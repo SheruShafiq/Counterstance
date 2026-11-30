@@ -54,7 +54,7 @@ function rigBasis(out, y, z) {
 }
 
 class RigWear {
-  constructor(fig, d, tex) {
+  constructor(fig, d, tex, maps = null) {
     const S = d.skel, nb = d.nb;
     this.fig = fig; this.d = d; this.frames = 0; this.ms = 0; this.mode = 'model'; this.isRig = true;
     this.names = S.bones.map((b) => b.name); this.ix = Object.fromEntries(this.names.map((n, i) => [n, i]));
@@ -67,10 +67,14 @@ class RigWear {
     g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(d.ji), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
     if (d.glow) { const gl = new Float32Array(d.nv); for (let i = 0; i < d.nv; i++) gl[i] = d.glow[i] / 255; g.setAttribute('glow', new THREE.BufferAttribute(gl, 1)); }
+    // (its hair: how much of each vertex the hair chains carry, from its skin weights; the shader keeps a hair strand's rim a razor-thin grazing
+    // silhouette, satin-matte and metal-free, so thin edge-on ponytail ribbons never flare broad white)
+    const hairSet = new Set(); for (const c of S.chains || []) if (c.kind === 'hair') for (const bn of c.bones || []) if (this.ix[bn] !== undefined) hairSet.add(this.ix[bn]);
+    if (hairSet.size) { const hr = new Float32Array(d.nv); for (let i = 0; i < d.nv; i++) { let h = 0; for (let k = 0; k < 4; k++) if (hairSet.has(d.ji[i * 4 + k])) h += d.jw[i * 4 + k] / 255; hr[i] = Math.min(1, Math.max(0, h)); } g.setAttribute('hair', new THREE.BufferAttribute(hr, 1)); }
     this.glowU = { value: 1.6 }; // (the Weight in its seams: how bright its lines are, set each frame by what it plays and RigClip.weight)
     // (a Taken's (S.kind 'taken', wave 4): its lines the overload's electric blue, crackling, their strength its own, never the heroes' Weight)
     this.taken = S.kind === 'taken'; this.crackle = this.taken ? { value: 0 } : null;
-    this.mat = ModelSkin.material(tex, this, { skinned: true, eyes: S.eyes && S.eyes.length ? S.eyes : null, glow: !!d.glow, glowU: this.glowU, glowCol: this.taken ? [0.03, 0.3, 2.3] : null, crackle: this.crackle }); fig.mats.push(this.mat);
+    this.mat = ModelSkin.material(tex, this, { skinned: true, maps, eyes: S.eyes && S.eyes.length ? S.eyes : null, glow: !!d.glow, hair: hairSet.size > 0, glowU: this.glowU, glowCol: this.taken ? [0.03, 0.3, 2.3] : null, crackle: this.crackle }); fig.mats.push(this.mat);
     const m = this.mesh = new THREE.SkinnedMesh(g, this.mat); m.frustumCulled = false; m.isModelWear = true; m.visible = false;
     m.bind(new THREE.Skeleton(this.bones, this.rest.map((r) => r.clone().invert())), new THREE.Matrix4());
     fig.dress.add(m);
@@ -721,7 +725,7 @@ const RigClip = {
 // ── who wears a rigged model: ?crig=1, Clyde (his battle outfit, as before); ?slice=club or ?rclip=1, both heroes, each with their weapon in
 // hand and the Club Fight's clips playing them ──
 const CRig = {
-  on: false, slice: false, v: 23, // (23: wave 6 animation & grip polish, clavicle protraction, grounded knockdown & slide)
+  on: false, slice: false, v: 24, // (24: studio-rigged Meshy Vee with isolated sculpted ponytail, skirt chains, normal & roughness maps)
   heroes: { clyde: { base: 'models/clyde_b', weapon: 'models/w_bulkhead', clips: 'models/clips/club.clyde.json' }, vee: { base: 'models/vee_b', weapon: 'models/w_long_cutter', clips: 'models/clips/club.vee.json' } },
   // the Taken (wave 4, ?slice=club): every slice enemy (a CastFigure of kind 'taken', js/cast.js) wears the Taken colonist built clean in
   // Blender (dev/tools/blender/taken-model.py: 9.7k triangles on the heroes' skeleton and a ring of 8 skirt chains), the ripped club pipe in
@@ -785,12 +789,13 @@ const CRig = {
   build(hero, B) { const L = { hipH: B.hipH, torso: B.torso, neck: B.neck, headR: B.headR, ua: B.ua, fa: B.fa, th: B.th, sh: B.sh, sw: B.sw, hipW: B.hipW };
     if (hero === 'vee') { Object.assign(BUILD.vee, L); return; }
     const body = window.applyClydeBody; window.applyClydeBody = function () { if (body) body(); Object.assign(BUILD.clyde, L); }; window.applyClydeBody(); },
-  texture(base) { const T = this._tex || (this._tex = {}); if (!T[base]) { const t = T[base] = new THREE.TextureLoader().load(base + '.jpg?v=' + this.v); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; } return T[base]; },
+  texture(base, suffix = '.jpg', linear = false) { const key = base + suffix, T = this._tex || (this._tex = {}); if (!T[key]) { const t = T[key] = new THREE.TextureLoader().load(key + '?v=' + this.v); t.flipY = false; t.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 8; } return T[key]; },
+  maps(base, skel) { const m = skel && skel.maps; if (!m) return null; return { normal: m.normal ? this.texture(base, m.normal, true) : null, rough: m.rough ? this.texture(base, m.rough, true) : null }; },
   hook() {
     const H = HeroFigure.prototype, up = H.update, dis = H.dispose, self = this;
     H.update = function (J, ent) {
       const r = up.apply(this, arguments), hero = this.look === DRESS.clyde ? 'clyde' : this.look === DRESS.vee && self.slice ? 'vee' : null, h = hero && self.heroes[hero];
-      if (this.wear === undefined && h && h.data) { try { this.wear = new RigWear(this, h.data, self.texture(h.base)); this.wear.hero = hero; } catch (e) { this.wear = false; console.warn('CRig: not worn', e); } }
+      if (this.wear === undefined && h && h.data) { try { this.wear = new RigWear(this, h.data, self.texture(h.base), self.maps(h.base, h.data.skel)); this.wear.hero = hero; } catch (e) { this.wear = false; console.warn('CRig: not worn', e); } }
       const w = this.wear;
       if (w && w.isRig && h && self.slice) { // (what may arrive after the body: its clips, its weapon)
         if (!w.player && h.pack) w.player = new RigClipPlayer(w, h.pack);

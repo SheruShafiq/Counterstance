@@ -110,7 +110,7 @@ async function sliceBoot(fontsReady) {
     warmP(1);
     // the sound woken here, behind the veil (the click on the notice or the page is the browser's gesture; the slice's own wake also runs at
     // the first press, clubslice.js): its synth built now rather than under the first press in the fight
-    try { Sound.init(); const c = Sound.ctx; if (c && c.state === 'suspended') c.resume().catch(() => {}); if (typeof Samples !== 'undefined') Samples.decode(); if (typeof ClubMusic !== 'undefined') ClubMusic.load(); } catch (e) { /* the sound waits for a press */ }
+    try { Sound.init(); const c = Sound.ctx; if (c && c.state === 'suspended') c.resume().catch(() => {}); if (typeof Samples !== 'undefined') Samples.decode(); if (typeof ClubMusic !== 'undefined' && !(typeof ClubSlice !== 'undefined' && ClubSlice.pg)) ClubMusic.load(); } catch (e) { /* the sound waits for a press */ } // (the Playground Lab stays quiet: no club music over the steps, swings and parries)
     await breath();
   } catch (e) { console.error('club slice boot', e); if (!ClubSlice.started) try { ClubSlice.boot(); } catch (e2) { console.error('club slice boot', e2); } }
   finally { held = false; G.tick = tick; G.noDraw = noDraw; G.lastT = 0; ClubSlice.revealMs = performance.now(); Menu.setReady(); }

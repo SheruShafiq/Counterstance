@@ -58,7 +58,7 @@ const Route = {
   },
   boot() { // Menu.setReady
     if (typeof location === 'undefined') return;
-    if (!this.go(this.parse(location.hash)) && AGENT && !agentWants('intro') && !Net.invited) Menu.unsplash('agent');
+    if (!(typeof ClubSlice !== 'undefined' && ClubSlice.started) && !this.go(this.parse(location.hash)) && AGENT && !agentWants('intro') && !Net.invited) Menu.unsplash('agent');
     addEventListener('hashchange', () => { if (location.hash !== this.wrote) this.go(this.parse(location.hash)); }); // typed into the address while playing
     setInterval(() => this.follow(), 1000);
   },

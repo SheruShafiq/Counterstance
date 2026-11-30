@@ -304,7 +304,7 @@ const HUD = {
     const heroP = proj(Player.x, Player.y + 1.2, Player.z); // (proj is already in the safe area's frame)
     for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP);
     ctx.textAlign = 'center'; ctx.globalAlpha = 1;
-    if (Settings.get('hints') && !Touch.on && !onBody && pg && Game.state === 'play') { // (the Playground's keys and stations; everywhere else each move is taught as it can be done: teach.js, CS-202)
+    if (Settings.get('hints') && !Touch.on && !onBody && pg && Game.state === 'play' && !SliceHUD.on()) { // (the Playground's keys and stations; everywhere else each move is taught as it can be done: teach.js, CS-202)
       ctx.textAlign = 'left'; ctx.font = `600 ${txs(11.5, s)}px ${RJ}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
@@ -325,7 +325,7 @@ const HUD = {
     this.drawAltimeter(ctx, W, H, s);
     const hd = Player.def, heroHud = !(Cam.cine && Cam.cine.menu) && !(typeof Chapter6 !== 'undefined' && Chapter6.insideHim());
     if (hd.hud && heroHud && !(onBody && !Diegetic.fighting())) hd.hud(ctx, W, H, s, proj); else if (hd.aim && heroHud && Game.state === 'play' && !Cam.cine) hd.aim(ctx, W, H, s); // (outside a fight on the story's ground, a gun's crosshair alone) // the hero's own (Clyde's rounds and reload; the story's HUD shows them only in a fight; none over a composed shot: HQ, 2026-11-02, his reticle sat on his face in the 05:30 and 08:00 shots)
-    const shotUp = !!(Cam.cine && Cam.cine.menu); if (Game.state === 'play' && onBody && !shotUp) { const dt = this.step(); this.iLife(dt); } else if (Game.state === 'play' && !shotUp) this.iDraw(ctx, W, H, s, proj); else if (Game.state === 'dead' || Game.state === 'deadmenu') { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js) // (the story's HUD (diegetic.js): the implant's panels off, its clocks kept running)
+    const shotUp = !!(Cam.cine && Cam.cine.menu); if (Game.state === 'play' && (onBody || SliceHUD.on()) && !shotUp) { const dt = this.step(); this.iLife(dt); } else if (Game.state === 'play' && !shotUp) this.iDraw(ctx, W, H, s, proj); else if (Game.state === 'dead' || Game.state === 'deadmenu') { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js) // (the story's HUD (diegetic.js): the implant's panels off, its clocks kept running)
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);
@@ -492,20 +492,43 @@ const SliceHUD = {
     }
     // ── bottom right: the verbs on their keys ──
     this.strip(ctx, W, H, s, o, now);
+    if (ClubSlice.pg) this.lab(ctx, W, H, s, x0, y0, SAIRA, MONO);
+  },
+  // the Playground Lab's own: which station (top right), the slow motion while it's on (top centre), its keys (bottom left, clear of the strip)
+  lab(ctx, W, H, s, x0, y0, SAIRA, MONO) {
+    ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right';
+    const st = typeof PLAYGROUND !== 'undefined' && PLAYGROUND.stations ? PLAYGROUND.stations[Game.pgStation] : null, n = typeof PLAYGROUND !== 'undefined' && PLAYGROUND.stations ? PLAYGROUND.stations.length : 10;
+    ctx.font = `600 ${Math.round(15 * s)}px ${SAIRA}`; ctx.fillStyle = 'rgba(242,241,236,0.82)'; ctx.fillText('PLAYGROUND LAB', W - 30 * s, y0 + 18 * s);
+    ctx.font = `500 ${txs(9, s)}px ${MONO}`; ctx.fillStyle = 'rgba(242,241,236,0.42)'; ctx.fillText(`STATION ${(Game.pgStation || 0) + 1}/${n}${st && st.name ? ' · ' + String(st.name).toUpperCase() : ''}`, W - 30 * s, y0 + 32 * s);
+    const ls = typeof Time !== 'undefined' ? Time.labScale || 1 : 1;
+    if (ls < 0.99) {
+      const txt = `SLOW-MO ${+ls.toFixed(2)}×  [F4]`; ctx.font = `700 ${txs(10.5, s)}px ${MONO}`;
+      const w = ctx.measureText(txt).width + 26 * s, h = 24 * s, x = W / 2 - w / 2, y = 22 * s;
+      ctx.fillStyle = 'rgba(10,14,22,0.78)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, h / 2); else ctx.rect(x, y, w, h); ctx.fill();
+      ctx.strokeStyle = '#58bfff'; ctx.lineWidth = Math.max(1, 1.5 * s); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, W / 2, y + h / 2 + 0.5 * s); ctx.textBaseline = 'alphabetic';
+    }
+    // the keys: one line if it clears the strip, else two (never under it: this.stripL is the strip's left edge, strip() above)
+    ctx.textAlign = 'left'; ctx.font = `600 ${txs(9.5, s)}px ${MONO}`; ctx.fillStyle = 'rgba(242,241,236,0.55)';
+    const parts = ['TAB MENU', '1-0 STATIONS', 'T TAKEN', 'H CLEAR', 'J/U/I DRILLS', 'F4 SLOW-MO', 'G +WEIGHT', 'F3'], one = parts.join(' · '), room = (this.stripL ?? W * 0.5) - x0 - 24 * s;
+    if (ctx.measureText(one).width <= room) ctx.fillText(one, x0, H - 24 * s);
+    else { const h = Math.ceil(parts.length / 2); ctx.fillText(parts.slice(0, h).join(' · '), x0, H - 36 * s); ctx.fillText(parts.slice(h).join(' · '), x0, H - 20 * s); }
+    ctx.restore();
   },
   strip(ctx, W, H, s, o, now) {
     const L = (a) => Input.label(a), MONO = FONT.mono, clyde = o.hero === 'clyde';
-    const vSay = o.v === 'drop' ? 'DROP PARTNER' : o.v === 'hold' ? 'HOLD-SWITCH' : 'SWITCH';
+    const pg = !!ClubSlice.pg, vSay = pg ? 'HERO' : o.v === 'drop' ? 'DROP PARTNER' : o.v === 'hold' ? 'HOLD-SWITCH' : 'SWITCH'; // (the Lab: no partner, V swaps the hero you play)
     const items = [
       { k: L('parry'), t: 'PARRY', on: true }, { k: L('attack'), t: 'ATTACK', on: true },
       { k: L('blast'), t: 'BLAST', on: clyde }, { k: L('grapple'), t: 'HOOK', on: clyde },
       { k: L('release'), t: 'COUNTER', on: true, hot: o.weight >= o.cost ? 'w' : null },
-      { k: L('swap'), t: vSay, on: o.canSwitch, hot: o.v === 'drop' ? 'ice' : o.v === 'hold' ? 'amber' : null },
+      pg ? { k: L('swap'), t: vSay, on: true } : { k: L('swap'), t: vSay, on: o.canSwitch, hot: o.v === 'drop' ? 'ice' : o.v === 'hold' ? 'amber' : null },
     ];
     const f = `600 ${txs(9.5, s)}px ${MONO}`, pad = 5 * s, gap = 14 * s, kh = 17 * s, y = H - 26 * s;
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = f;
     const widths = items.map((it) => [Math.max(kh, ctx.measureText(it.k).width + pad * 2), ctx.measureText(it.t).width]);
     let x = W - 30 * s - widths.reduce((a, [kw, tw]) => a + kw + 6 * s + tw, 0) - gap * (items.length - 1);
+    this.stripL = x; // (its left edge: the Lab's keys keep clear of it)
     items.forEach((it, i) => {
       const [kw, tw] = widths[i], hotC = it.hot === 'ice' ? '150,228,255' : it.hot === 'amber' ? '255,196,120' : null;
       const pulse = it.hot ? 0.6 + 0.4 * Math.sin(now * 7) : 0;
@@ -515,6 +538,7 @@ const SliceHUD = {
       ctx.fillStyle = c; ctx.textAlign = 'center'; ctx.fillText(it.k, x + kw / 2, y + 0.5 * s); ctx.textAlign = 'left'; ctx.fillText(it.t, x + kw + 6 * s, y + 0.5 * s); ctx.restore();
       x += kw + 6 * s + tw + gap;
     });
+    if (pg) { ctx.textAlign = 'left'; return; } // (the Lab has no partner: no hold-through to teach)
     // the one line that teaches the synergy, above the strip, while V would do something now (and a breath after, so it can be read)
     const V = L('swap'), E = L('release');
     const tell = o.v === 'drop' ? `${V} again: she drops into the pack · ${E}: drops her as a Counter`
