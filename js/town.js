@@ -5,16 +5,32 @@
 // The places built from their plans (js/plans/: Chapel Square and the Long Streets, 2026-11-22) stand behind a switch until the user has
 // played them: the WebGPU build (the default) or ?places=1. On ?gl=1, the old ones
 const PLANNED_PLACES = typeof location !== 'undefined' && !/[?&]places=0/.test(location.search) && (!!(typeof window !== 'undefined' && window.CS_GPU) || /[?&]places=1/.test(location.search)); // (they follow the renderer: WebGPU, the default since 2026-11-23, has them; ?gl=1 the old ones; ?places=1 / ?places=0 force either)
+Object.assign(MaterialMotion.materials, {
+  upholstery: [.09, .74, 18, .4], composite: [.2, .47, 11, 1.3], 'amber-glass': MaterialMotion.materials.glass,
+});
+
 const TownStructure = {
   nodes: [], grid: new Map(), pending: [], dirty: new Set(), stamp: 0, fxAt: -1, fxLeft: 0, soundAt: {}, fallBudget: 0,
   get active() { return World.layout && (World.layout.kind === 'campaign' || !!World.layout.planned); }, // (a planned place too, the Riggers' Yard: its pieces break, 2026-11-23, the user: "none of our envoirnment destruction work works with it anymore")
+  get club() { return typeof ClubSlice !== 'undefined' && ClubSlice.on && World.layout?.id === 'club'; },
   clear() { this.nodes = []; this.grid.clear(); this.pending = []; this.dirty.clear(); this.stamp = 0; this.fxAt=-1; this.soundAt={}; this.fractured = []; },
   add(row, mat, shape, solid, opts = {}) {
     if (this.visual) solid = false; // (a picture only: the skyline past the place's edge, TownArt.skyline)
     // Visual panel joints are not cracks a body's centre can fall through.
-    const [x,y,z,w,h,d] = row, pad=solid?.025:0, b = { x0:x-w/2-pad,x1:x+w/2+pad,y0:y-h/2,y1:y+h/2,z0:z-d/2-pad,z1:z+d/2+pad };
-    const n = { id:this.nodes.length, x,y,z,w,h,d, row, mat, shape, b, solid, alive:true, hp:opts.hp ?? (mat === 'glass' || mat === 'ice' ? 1 : mat === 'stone' ? 3 : 2), children:[], ...opts };
-    n.maxHp = n.hp; b.town = n; if (solid) World.box(b);
+    const [x,y,z,w,h,d] = row, club = this.club, ry = club ? opts.ry || 0 : 0;
+    const c = Math.cos(ry), s = Math.sin(ry), hx = w / 2, hz = d / 2, hy = h / 2;
+    const pad = solid && !club ? .025 : 0;
+    const wx = Math.abs(c) * hx + Math.abs(s) * hz + pad, wz = Math.abs(s) * hx + Math.abs(c) * hz + pad;
+    const b = { x0: x - wx, x1: x + wx, y0: y - hy, y1: y + hy, z0: z - wz, z1: z + wz };
+    const n = { id:this.nodes.length, x,y,z,w,h,d, row, mat, shape, b, solid, club, oriented: !!ry,
+      c,s,hx: hx + pad,hy,hz: hz + pad, alive:true, hp:opts.hp ?? (mat === 'glass' || mat === 'ice' ? 1 : mat === 'stone' ? 3 : 2), children:[], ...opts };
+    n.maxHp = n.hp; b.town = n; if (solid && !n.oriented) World.box(b);
+    if (club && n.supports?.length === 1 && n.h < .08) {
+      const seat = n.supports[0];
+      const back = seat.children.find((p) => p.mat === 'dark' && !p.solid && p.h > .4
+        && Math.hypot(p.x - n.x, p.z - n.z) < .3 && Math.abs(p.b.y1 - n.y) < .12);
+      if (back) n.supports = [back];
+    }
     for (const p of n.supports || []) p.children.push(n);
     this.nodes.push(n);
     for (let ix=Math.floor(b.x0/8);ix<=Math.floor(b.x1/8);ix++) for(let iz=Math.floor(b.z0/8);iz<=Math.floor(b.z1/8);iz++) { const k=ix+','+iz; if(!this.grid.has(k)) this.grid.set(k,[]); this.grid.get(k).push(n); }
@@ -25,7 +41,7 @@ const TownStructure = {
     this.pending=[]; Destruct.marks.clear(); this.fxAt=-1; this.soundAt={}; Player.townImpactAt=0;
     for (const n of this.fractured || []) { const D=n.b.dest; if(D&&D.cells){for(const c of D.cells){const i=World.boxes.indexOf(c.box);if(i>=0)World.boxes.splice(i,1);} if(D.inst){D.inst.parent&&D.inst.parent.remove(D.inst);D.inst.dispose();D.inst.geometry.dispose();}} delete n.b.dest; }
     this.fractured=[];
-    for (const n of this.nodes) { n.strain=0; n.alive=!n.latent; n.hp=n.maxHp; n.b.off=!!n.latent; if(n.solid && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
+    for (const n of this.nodes) { n.strain=0; n.alive=!n.latent; n.hp=n.maxHp; n.b.off=!!n.latent; if(n.solid && !n.oriented && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
     this.flush(); World.index();
   },
   draw(n) {
@@ -41,19 +57,69 @@ const TownStructure = {
       if(!n.alive || n.stamp===stamp) continue; n.stamp=stamp; fn(n);
     }
   },
+  local(n, x, z) { const dx = x - n.x, dz = z - n.z; return [n.c * dx - n.s * dz, n.s * dx + n.c * dz]; },
+  point(n, x, z) { return [n.x + n.c * x + n.s * z, n.z - n.s * x + n.c * z]; },
+  closest(n, x, y, z) {
+    const [lx, lz] = this.local(n, x, z), [px, pz] = this.point(n, clamp(lx, -n.hx, n.hx), clamp(lz, -n.hz, n.hz));
+    return [px, clamp(y, n.b.y0, n.b.y1), pz];
+  },
+  distance(n, x, y, z) {
+    const [lx, lz] = this.local(n, x, z);
+    return Math.hypot(Math.max(0, Math.abs(lx) - n.hx), Math.max(0, Math.abs(y - n.y) - n.hy), Math.max(0, Math.abs(lz) - n.hz));
+  },
+  containsXZ(n, x, z) {
+    const [lx, lz] = this.local(n, x, z);
+    return Math.abs(lx) < n.hx && Math.abs(lz) < n.hz;
+  },
+  rayNode(n, x, y, z, dx, dy, dz, reach, pad = 0) {
+    const [lx, lz] = this.local(n, x, z), O = [lx, y - n.y, lz];
+    const D = [n.c * dx - n.s * dz, dy, n.s * dx + n.c * dz], H = [n.hx + pad, n.hy + pad, n.hz + pad];
+    let enter = -Infinity, exit = reach, axis = 0;
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(D[i]) < 1e-8) { if (Math.abs(O[i]) > H[i]) return null; continue; }
+      const a = (-H[i] - O[i]) / D[i], b = (H[i] - O[i]) / D[i], lo = Math.min(a, b);
+      if (lo > enter) { enter = lo; axis = i; }
+      exit = Math.min(exit, Math.max(a, b));
+      if (exit < Math.max(0, enter)) return null;
+    }
+    const d = Math.max(0, enter), k = -Math.sign(D[axis]);
+    return { n, box: n.b, d, x: x + dx * d, y: y + dy * d, z: z + dz * d,
+      nx: axis === 0 ? n.c * k : axis === 2 ? n.s * k : 0, ny: axis === 1 ? k : 0,
+      nz: axis === 0 ? -n.s * k : axis === 2 ? n.c * k : 0 };
+  },
+  ray(x, y, z, dx, dy, dz, reach, accepts, pad = 0) {
+    let best = null;
+    this.near(x + dx * reach / 2, z + dz * reach / 2, Math.hypot(dx, dz) * reach / 2 + pad, (n) => {
+      if (!accepts(n)) return;
+      const hit = this.rayNode(n, x, y, z, dx, dy, dz, best?.d ?? reach, pad);
+      if (hit && (!best || hit.d < best.d)) best = hit;
+    });
+    return best;
+  },
+  furniture(n) { return n?.club && !n.ground && !n.hold && !n.latent && n.mat !== 'pool' && n.maxHp < 99; },
+  contactCircle(n, x, z, r) {
+    const [lx, lz] = this.local(n, x, z), px = n.hx - Math.abs(lx), pz = n.hz - Math.abs(lz);
+    let dx = lx - clamp(lx, -n.hx, n.hx), dz = lz - clamp(lz, -n.hz, n.hz);
+    const d = Math.hypot(dx, dz);
+    if (d >= r) return null;
+    if (d > 1e-6) { dx /= d; dz /= d; }
+    else if (px < pz) dx = lx < 0 ? -1 : 1;
+    else dz = lz < 0 ? -1 : 1;
+    return [n.c * dx + n.s * dz, -n.s * dx + n.c * dz, d > 1e-6 ? r - d : r + Math.min(px, pz)];
+  },
   // Both players submit damage; only the host changes health and support. The reply is the exact resulting node set.
   // r: the blow's reach (its strength falls off across it); at(n): where the blow met that piece, when not at x,y,z (a line's nearest point)
-  apply(ids, power, x,y,z, send=true, mark=0, r=1, at=null) {
+  apply(ids, power, x,y,z, send=true, mark=0, r=1, at=null, dir=null) {
     if (!this.active || !Settings.get('breakables') || !ids.length) return false;
     if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z,mark,r}); return true; }
     const gone=[], hurt=[], carve=[]; this.fallBudget=10;
     for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue;
       if(this.fracturable(n)) { const p=at?at(n):[x,y,z]; if(!this.fractureHit(n,power,p[0],p[1],p[2],r,gone,carve)) hurt.push([id,n.hp]); continue; } // (a wall: cracked, or broken open where it was hit)
-      n.hp-=power; if(n.ground) n.hp=Math.max(.5,n.hp); if(n.hold) n.hp=Math.max(.5,n.hp); if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); } // (the ground holds: hurt, marked, never gone; so does a node a scene breaks itself, n.hold: the roof's weak panel)
+      n.hp-=power; if(n.ground) n.hp=Math.max(.5,n.hp); if(n.hold) n.hp=Math.max(.5,n.hp); if(n.hp<=0) this.remove(n,x,y,z,gone,false,false,dir); else hurt.push([id,n.hp]); } // (the ground holds: hurt, marked, never gone; so does a node a scene breaks itself, n.hold: the roof's weak panel)
     if(gone.length||carve.length) {
       this.flush(); World.index();
     }
-    this.present(gone,hurt,x,y,z,mark,power);
+    this.present(gone,hurt,x,y,z,mark,power,dir,at);
     if(send && Net.host_) Net.send('ev',{t:'townBreak',place:Campaign.place,gone,hurt,carve,x,y,z,mark,power});
     return !!(gone.length||hurt.length||carve.length);
   },
@@ -92,34 +158,50 @@ const TownStructure = {
     if(scale>0){FX.dust(p.x,p.y,p.z,Math.round(5*scale),{speed:4,size:[.25,.6],life:[.3,.7],color:'#aaa59a'});FX.chips(p.x,p.y,p.z,{n:Math.round(4*scale),speed:[3,7],size:[.07,.16]});}
     Cam.addTrauma(.07/(1+Math.hypot(p.x-Player.x,p.z-Player.z)*.05));
   },
-  material(n) { return n.mat==='glass'||n.mat==='vglass'||n.mat==='ice'?'glass':['metal','copper','amber','blue','rose','white','dim'].includes(n.mat)?'metal':'stone'; },
+  material(n) {
+    if (n.club) {
+      if (n.mat === 'amber' && n.shape === 'cyl') return 'amber-glass';
+      if (n.mat === 'dark') {
+        if (n.shape === 'cyl' || n.h < .16) return 'wood';
+        if (n.oriented && n.h < .8 && n.maxHp <= 4) return 'upholstery';
+        return 'composite';
+      }
+      if (n.mat === 'metal' && n.h < .08 && n.d > .4 && n.supports?.some((p) => p.mat === 'dark' && p.maxHp === 6)) return 'wood';
+    }
+    return n.mat==='glass'||n.mat==='vglass'||n.mat==='ice'?'glass':['metal','copper','amber','blue','rose','white','dim'].includes(n.mat)?'metal':'stone';
+  },
   sound(name,x,z,gap=.075) {
     if(Time.real<(this.soundAt[name]??-1))return;
     this.soundAt[name]=Time.real+gap; Sound.say(name,{pan:panOf(x,z)});
   },
-  present(gone,hurt,x,y,z,mark=0,power=1) {
+  present(gone,hurt,x,y,z,mark=0,power=1,dir=null,at=null) {
     // Reliable structural events carry the presentation too. Keep these local: no duplicate FX/SFX packets.
     netMute(1);try {
       const near6=hurt.length>6?hurt.map(([id])=>this.nodes[id]).filter(Boolean).map(n=>[n.id,Math.hypot(clamp(x,n.b.x0,n.b.x1)-x,clamp(y,n.b.y0,n.b.y1)-y,clamp(z,n.b.z0,n.b.z1)-z)]).sort((a,b)=>a[1]-b[1]).slice(0,6):hurt; // (the six nearest the blow: each mark looks for its face, and a slam hurts dozens)
-      for(const [id] of near6){const n=this.nodes[id];if(n)Destruct.marks.surface(n,x,y,z,mark!==1&&power>=1.5&&this.fracturable(n)?2:mark,power);}
+      for(const [id] of near6){const n=this.nodes[id];if(n && !n.oriented)Destruct.marks.surface(n,x,y,z,mark!==1&&power>=1.5&&this.fracturable(n)?2:mark,power);}
       const scale=Settings.get('townDestructionFx')*Settings.get('motionFx');
       if(this.fxAt!==Time.real){this.fxAt=Time.real;this.fxLeft=48;}
       const ids=gone.length?gone:hurt.map(v=>v[0]), step=Math.max(1,Math.ceil(ids.length/12)), heard=new Set();
       for(let i=0;i<ids.length;i+=step) {
         const n=this.nodes[ids[i]];if(!n||n.mat==='pool')continue;
-        const m=this.material(n),px=clamp(x,n.b.x0,n.b.x1),py=clamp(y,n.b.y0,n.b.y1),pz=clamp(z,n.b.z0,n.b.z1);
-        const dx=n.x-x,dz=n.z-z,L=Math.hypot(dx,dz)||1;
-        if(!heard.has(m)){heard.add(m);this.sound(gone.length?'town_'+m:'chip_'+(m==='glass'?'tile':m),px,pz);}
+        const m=this.material(n), [px,py,pz] = at ? at(n) : this.closest(n,x,y,z);
+        const dx=dir ? dir[0] : n.x-x,dz=dir ? dir[2] : n.z-z,L=Math.hypot(dx,dz)||1;
+        const glass = m === 'glass' || m === 'amber-glass', soft = ['upholstery', 'wood', 'composite'].includes(m);
+        if(!heard.has(m)){
+          heard.add(m);
+          this.sound(soft ? (gone.length ? 'break_wood' : 'chip_wood')
+            : glass ? (gone.length ? 'town_glass' : 'chip_tile') : (gone.length ? 'town_' : 'chip_') + m,px,pz);
+        }
         const count=Math.min(this.fxLeft,Math.round((gone.length?8:3)*scale));this.fxLeft-=count;
         if(count<=0)continue;
-        if(m==='stone')FX.dust(px,py,pz,Math.ceil(count*.45),{dir:[dx/L,dz/L],speed:4,size:[.18,.48],life:[.25,.65],color:'#a9a99e',up:1.2});
+        if(m==='stone' || soft)FX.dust(px,py,pz,Math.ceil(count*.45),{dir:[dx/L,dz/L],speed:4,size:[.12,.38],life:[.25,.65],color:soft?'#483731':'#a9a99e',up:1.2});
         for(let j=0;j<count;j++) {
           const vx=dx/L*rand(2,7)+rand(-3,3),vy=rand(2,7),vz=dz/L*rand(2,7)+rand(-3,3);
-          if(m==='glass')FX.shard(px,py,pz,vx,vy,vz,{size:rand(.045,.14),color:pick(['#d7f9ff','#82c5d1','#edfaff']),life:rand(.4,1),grav:22});
-          else if(m==='metal')FX.spark(px,py,pz,vx*1.5,vy,vz*1.5,{color:pick(['#ffbc75','#ffedcb']),life:rand(.16,.5),grav:20,len:.09,width:.018});
-          else FX.shard(px,py,pz,vx,vy,vz,{size:rand(.06,.19),color:TownArt.colors[n.mat]||'#999b94',life:rand(.45,1),grav:24});
+          if(glass && n.club || m==='metal')FX.spark(px,py,pz,vx*1.5,vy,vz*1.5,{color:pick(m==='glass'?['#e7faff','#c6e4ec']:['#ffbc75','#ffedcb']),life:rand(.09,.28),grav:20,len:.09,width:.018});
+          else if(glass)FX.shard(px,py,pz,vx,vy,vz,{size:rand(.045,.14),color:pick(['#d7f9ff','#82c5d1','#edfaff']),life:rand(.4,1),grav:22});
+          else if(!soft)FX.shard(px,py,pz,vx,vy,vz,{size:rand(.06,.19),color:TownArt.colors[n.mat]||'#999b94',life:rand(.45,1),grav:24});
         }
-        if(m==='metal'&&Settings.get('flashes')>0)FX.glow(px,py,pz,.5*Settings.get('flashes')*scale,'#ffc87f',.075);
+        if((m==='metal'||m==='amber-glass')&&Settings.get('flashes')>0)FX.glow(px,py,pz,.5*Settings.get('flashes')*scale,'#ffc87f',.075);
       }
       if(gone.length>12){this.sound('town_collapse',x,z,.28);Cam.addTrauma(Math.min(.32,gone.length*.006)/(1+Math.hypot(x-Player.x,z-Player.z)*.035));}
     }finally{netMute(-1);}
@@ -135,15 +217,25 @@ const TownStructure = {
     for(const b of spans){if(!seed){if(b.y0>P.y+.45)continue;lo=b.y0;hi=b.y1;seed=b;}else if(b.y0<=hi+.22)hi=Math.max(hi,b.y1);}
     return seed?{...seed,y0:lo,y1:hi}:null;
   },
-  remove(n,x,y,z,gone,remote=false,falling=false) {
+  remove(n,x,y,z,gone,remote=false,falling=false,dir=null) {
     if(!n.alive) return; n.alive=false; n.hp=0; n.b.off=true; this.draw(n); gone.push(n.id);
     if(n.ramp){const i=World.ramps.indexOf(n.ramp);if(i>=0)World.ramps.splice(i,1);}
     // Cosmetic debris has a strict budget. Collision holes and missing structures never expire with the rubble.
     if(n.mat!=='pool' && gone.length<85 && !(n.b.dest&&n.b.dest.cells)) {
-      const col=TownArt.colors[n.mat] || '#71808c', dx=n.x-x,dz=n.z-z,L=Math.hypot(dx,dz)||1;
-      const count=n.solid?(this.material(n)==='glass'?5:4):1;
       const mm=this.material(n);
-      for(let i=0;i<count;i++) Breakables.spawnChunk(n.x+rand(-.3,.3)*n.w,n.y+rand(-.3,.3)*n.h,n.z+rand(-.3,.3)*n.d,dx/L*rand(2,7),falling?rand(-2,0):rand(2,6),dz/L*rand(2,7),Math.min(1.4,n.w*rand(.25,.45)),Math.min(.65,n.h*rand(.3,.5)),Math.min(1.4,n.d*rand(.25,.45)),col,false,0,mm);
+      const glass = mm === 'glass' || mm === 'amber-glass', soft = ['upholstery', 'wood', 'composite'].includes(mm);
+      const col = n.club && soft ? (mm === 'upholstery' ? '#382b2b' : '#413733') : TownArt.colors[n.mat] || '#71808c';
+      const dx = dir ? dir[0] : n.x - x, dz = dir ? dir[2] : n.z - z, L = Math.hypot(dx,dz) || 1;
+      const count = n.club ? (glass ? 6 : n.solid ? 5 : 3) : n.solid ? (glass ? 5 : 4) : 1;
+      for (let i = 0; i < count; i++) {
+        const [px, pz] = this.point(n, rand(-.35,.35) * n.w, rand(-.35,.35) * n.d);
+        const speed = rand(2, dir ? 10 : 7), side = dir ? rand(-1.3, 1.3) : 0;
+        const thin = soft || glass;
+        const sx = Math.min(1.4, n.w * rand(.25,.5)), sy = Math.min(thin ? (glass ? .019 : .16) : .65, n.h * rand(.3,.5));
+        const sz = Math.min(1.4, n.d * rand(.25,.5));
+        Breakables.spawnChunk(px,n.y+rand(-.3,.3)*n.h,pz,(dx*speed-dz*side)/L,
+          (falling && !dir ? rand(-2,0) : rand(2,6)) + (dir ? dir[1]*speed*.35 : 0),(dz*speed+dx*side)/L,sx,sy,sz,col,false,0,mm);
+      }
     }
     if(n.reveal) for(const k of n.reveal) this.show(k); // (what a break uncovers, on every peer: the roof's rim round the panel's hole)
     if(n.reseam) this.near(n.x,n.z,Math.max(n.w,n.d)/2+1,m=>{const a=m.mesh&&m.mesh.geometry.getAttribute('townHide');if(!a||!m.alive)return;a.setX(m.slot,TownLook.hide(m));a.needsUpdate=true;}); // (its neighbours' sides onto the hole turn from seams to edges, lit: the edge Clyde grips)
@@ -155,39 +247,43 @@ const TownStructure = {
       const previous=Threats.aiming;Threats.aiming=Partner.here&&Math.hypot(Partner.x-n.x,Partner.z-n.z)<Math.hypot(Player.x-n.x,Player.z-n.z)?Partner:Player;
       Threats.proj({townSlab:true,x:n.x,y:n.y,z:n.z,vx:rand(-.4,.4),vy:-1,vz:rand(-.4,.4),r:.5,kind:'slab',dmg:18,weight:'heavy',grav:26,life:6,color:'#bcada0',marker:true,size:[Math.min(2.6,n.w),.28,Math.min(2.6,n.d)]});Threats.aiming=previous;
     }
-    for(const child of n.children) if(child.alive && !child.hold && (child.supports.filter(p=>p.alive).length < (child.minSupport||1))) this.remove(child,x,y,z,gone,false,true);
+    for(const child of n.children) if(child.alive && !child.hold && (child.supports.filter(p=>p.alive).length < (child.minSupport||1))) this.remove(child,x,y,z,gone,false,true,dir);
   },
   // a latent node (built hidden, n.latent: the roof's rim) put in place: drawn and solid; reset() hides it again
-  show(n) { if(n.alive) return; n.alive=true; n.hp=n.maxHp; n.b.off=false; if(n.solid&&!World.boxes.includes(n.b))World.boxes.push(n.b); this.draw(n); this.flush(); World.index(); },
+  show(n) { if(n.alive) return; n.alive=true; n.hp=n.maxHp; n.b.off=false; if(n.solid&&!n.oriented&&!World.boxes.includes(n.b))World.boxes.push(n.b); this.draw(n); this.flush(); World.index(); },
   hit(x,y,z,r,power,send=true) {
     const ids=[];
-    this.near(x,z,r,n=>{ const b=n.b; if(Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1),Math.max(b.z0-z,0,z-b.z1))<=r) ids.push(n.id); });
+    this.near(x,z,r,n=>{ if((!n.club || this.furniture(n)) && this.distance(n,x,y,z)<=r) ids.push(n.id); });
     return this.apply(ids,Math.max(.3,power),x,y,z,send,0,r);
   },
   line(x1,z1,x2,z2,y,r,power,send=true) {
     const ids=[], dx=x2-x1,dz=z2-z1,L=dx*dx+dz*dz;
     this.near((x1+x2)/2,(z1+z2)/2,Math.sqrt(L)/2+r+4,n=>{
-      const u=L?clamp01(((n.x-x1)*dx+(n.z-z1)*dz)/L):0, x=x1+dx*u,z=z1+dz*u,b=n.b;
-      if(Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1),Math.max(b.z0-z,0,z-b.z1))<=r) ids.push(n.id);
+      if (n.club) {
+        if (this.furniture(n) && this.rayNode(n,x1,y,z1,dx,0,dz,1,r)) ids.push(n.id);
+        return;
+      }
+      const u=L?clamp01(((n.x-x1)*dx+(n.z-z1)*dz)/L):0;
+      if(this.distance(n,x1+dx*u,y,z1+dz*u)<=r) ids.push(n.id);
     });
     return this.apply(ids,power,(x1+x2)/2,y,(z1+z2)/2,send,0,r,n=>{const u=L?clamp01(((n.x-x1)*dx+(n.z-z1)*dz)/L):0;return [x1+dx*u,y,z1+dz*u];});
   },
   lance(x,y,z,ex,ey,ez,r,power) {
     const dx=ex-x,dy=ey-y,dz=ez-z,L=dx*dx+dy*dy+dz*dz,ids=[];
     this.near((x+ex)/2,(z+ez)/2,Math.hypot(dx,dz)/2+r+4,n=>{const u=L?clamp01(((n.x-x)*dx+(n.y-y)*dy+(n.z-z)*dz)/L):0,b=n.b,px=x+dx*u,py=y+dy*u,pz=z+dz*u;
-      if(Math.hypot(Math.max(b.x0-px,0,px-b.x1),Math.max(b.y0-py,0,py-b.y1),Math.max(b.z0-pz,0,pz-b.z1))<=r)ids.push(n.id);
+      if(n.club ? this.furniture(n) && this.rayNode(n,x,y,z,dx,dy,dz,1,r) : this.distance(n,px,py,pz)<=r)ids.push(n.id);
     });return this.apply(ids,power,x,y,z,true,0,r,n=>{const u=L?clamp01(((n.x-x)*dx+(n.y-y)*dy+(n.z-z)*dz)/L):0;return [x+dx*u,y+dy*u,z+dz*u];});
   },
   cut(P,range,half,power,at) {
     if(!this.active) return; const ids=[];
     this.near(P.x,P.z,range+1,n=>{
-      if(n.mat==='pool' || (at && at.town && at.town.has(n.id))) return;
+      if(n.mat==='pool' || (n.club && !this.furniture(n)) || at?.town?.has(n.id)) return;
       // The closest point on the panel, not its centre: a sword can cut the end of a long wall.
-      const x=clamp(P.x,n.b.x0,n.b.x1),z=clamp(P.z,n.b.z0,n.b.z1);
-      if(n.b.y1<P.y+.15 || n.b.y0>P.y+2.2 || !P.inSector({x,y:clamp(P.y,n.b.y0,n.b.y1),z,r:.1,h:1.5},range+.15,half)) return;
+      const [x,y,z]=this.closest(n,P.x,P.y,P.z);
+      if(n.b.y1<P.y+(n.club?.05:.15) || n.b.y0>P.y+2.2 || !P.inSector({x,y,z,r:.1,h:1.5},range+.15,half)) return;
       if(at) (at.town ||=new Set()).add(n.id); ids.push(n.id);
     });
-    this.apply(ids,Math.max(.7,power),P.x,P.y+1,P.z,true,1,range);
+    this.apply(ids,this.club ? Math.max(2.05,power*2.1) : Math.max(.7,power),P.x,P.y+1,P.z,true,1,range);
   },
   body(P,dt) {
     if(!this.active || Time.game<(P.townImpactAt||0))return;
@@ -223,6 +319,74 @@ const TownStructure = {
   },
   snapshot() { return this.nodes.filter(n=>n.hp!==n.maxHp).map(n=>[n.id,n.hp]); },
 };
+
+// The shared world owns axis-aligned terrain. The club's rotated solids use the same OBB for bodies, support and rays.
+{
+  const town = TownStructure, groundAt = World.groundAt, solidAt = World.solidAt;
+  const raycast = World.raycast, move = World.moveBody, headroom = World.headroom;
+  const oriented = (n) => n.solid && n.oriented && !n.b.off;
+  World.groundAt = function (x, z, fromY = 1e9) {
+    let y = groundAt.call(this, x, z, fromY);
+    if (town.club) town.near(x, z, 0, (n) => {
+      const top = n.b.y1;
+      if (oriented(n) && top > y && top <= fromY + .05 && town.containsXZ(n, x, z)) y = top;
+    });
+    return y;
+  };
+  World.solidAt = function (x, y, z) {
+    if (solidAt.call(this, x, y, z)) return true;
+    let solid = false;
+    if (town.club) town.near(x, z, 0, (n) => {
+      if (oriented(n) && y > n.b.y0 && y < n.b.y1 && town.containsXZ(n, x, z)) solid = true;
+    });
+    return solid;
+  };
+  World.headroom = function (b, y) {
+    if (!headroom.call(this, b, y)) return false;
+    let clear = true;
+    if (town.club) town.near(b.x, b.z, b.r, (n) => {
+      if (oriented(n) && n.b.y0 < y + b.h && n.b.y1 > y + .02 && town.contactCircle(n, b.x, b.z, b.r * .9)) clear = false;
+    });
+    return clear;
+  };
+  World.raycast = function (x, y, z, dx, dy, dz, reach = 1e3) {
+    const base = raycast.call(this, x, y, z, dx, dy, dz, reach);
+    if (!town.club) return base;
+    const mag = Math.hypot(dx, dy, dz);
+    if (mag < 1e-8) return base;
+    return town.ray(x, y, z, dx / mag, dy / mag, dz / mag, base?.d ?? reach, oriented) || base;
+  };
+  World.moveBody = function (b, dt) {
+    if (!town.club) return move.call(this, b, dt);
+    const prevY = b.y, x0 = b.x + b.vx * dt, z0 = b.z + b.vz * dt;
+    let x = x0, z = z0;
+    const walls = [], candidates = [];
+    town.near(x, z, b.r + .4, (n) => {
+      if (oriented(n) && b.y + b.h > n.b.y0 && b.y < n.b.y1 - .02) candidates.push(n);
+    });
+    for (const n of candidates) {
+      if ((b.step ?? b.snap) && n.b.y0 <= b.y + .05 && n.b.y1 - b.y <= this.STEP
+        && this.headroom({ x, z, r: b.r, h: b.h }, n.b.y1)) continue;
+      const contact = town.contactCircle(n, x, z, b.r);
+      if (!contact) continue;
+      x += contact[0] * contact[2]; z += contact[1] * contact[2]; walls.push([n, ...contact]);
+    }
+    b.x += x - x0; b.z += z - z0;
+    const res = move.call(this, b, dt);
+    for (const [n, dx, dz] of walls) {
+      const vn = b.vx * dx + b.vz * dz;
+      if (vn < 0) { b.vx -= dx * vn; b.vz -= dz * vn; }
+      if (!res.wall) { res.wall = true; res.wallN = [dx, dz]; res.wallBox = n.b; }
+    }
+    if (b.vy > 0) town.near(b.x, b.z, 0, (n) => {
+      const bottom = n.b.y0;
+      if (oriented(n) && prevY + b.h <= bottom && b.y + b.h > bottom && town.containsXZ(n, b.x, b.z)) {
+        b.y = bottom - b.h; b.vy = 0; res.ceil = true;
+      }
+    });
+    return res;
+  };
+}
 
 const TownArt = {
   mats:[], textures:[], clocks:[], blinkers:[], batches:null, light:{value:1.2}, night:{value:0}, wet:{value:0}, edge:{value:0}, lights:[],

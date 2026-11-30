@@ -36,6 +36,10 @@ if (ClubSlice.on) (function slice() {
   const cue = (n, o, alt) => { try { if (typeof Sound[n] === 'function' && Sound[n](o || {}) !== false) { S.cues[n] = (S.cues[n] || 0) + 1; return true; } } catch (e) { /* fine */ } if (alt) say(alt, o); return false; }; // (S.cues: each club cue's count, for the harness)
   const live = () => Enemies.list.filter((e) => e.alive && e.state !== 'spawn');
   const panAt = (x, z) => (typeof panOf === 'function' ? panOf(x, z) : 0);
+  const contactLight = (x, y, z, k, color = '#ffffff') => {
+    FX.keyLight(x, y, z, k, color);
+    if (typeof ClubLights !== 'undefined') ClubLights.contact(x, z, k);
+  };
   const W = () => Combat.debt; // the Weight: one pool, uncapped
   S.seq = 0;
   // a move's clip carried past its state (wave 3): the blast's settle, the ram's slam, the Flash's zanshin, a landing; played on the game's
@@ -48,36 +52,52 @@ if (ClubSlice.on) (function slice() {
   const still = (d, k = 0.3) => clip(d, [K(d * k, A.STANCE, 'outQuad'), K(d, A.STANCE, 'inOutSine')]);
   const named = (c, n) => { c.name = n; return c; };
   Object.assign(A, {
-    sliceCleave1: named(still(0.72), 'sliceCleave1'), sliceCleave2: named(still(0.8), 'sliceCleave2'), sliceCleave3: named(still(0.92), 'sliceCleave3'),
-    sliceCut1: named(still(0.66), 'sliceCut1'), sliceCut2: named(still(0.66), 'sliceCut2'), sliceCut3: named(still(0.8), 'sliceCut3'),
     sliceRam: named(clip(0.8, [K(0.2, A.STANCE, 'outQuad'), K(0.8, A.STANCE, 'linear')], true), 'sliceRam'),
     sliceBlast: named(still(0.62, 0.2), 'sliceBlast'), sliceMeteor: named(still(1, 0.5), 'sliceMeteor'), sliceDive: named(still(1, 0.5), 'sliceDive'),
     sliceFlash: named(still(0.66, 0.25), 'sliceFlashCut'), sliceHurt: named(still(0.5), 'sliceHurt'), sliceParry: named(still(0.5), 'sliceParry'), sliceLand: named(still(0.5), 'sliceLand'),
   });
 
-  // ── Clyde's cleaves: three in a string, door-wide, through a guard; blunt (the slab, not an edge) ──
-  const cleave = (n, o) => ({ clip: 'sliceCleave' + n, active: o.active, range: 3.1, half: 88, dmg: o.dmg, lunge: 4.5, cancel: o.cancel, power: o.power, stop: 0.07, cut: 0, guardBreak: true, kind: 'impact', blunt: true, snd: 'gunKick', hitSnd: 'bootHit', push: o.push,
-    throwAt: o.throwK ? (P) => { const [fx, fz] = fwdOf(P.yaw); return [fx * o.throwK, o.up || 3, fz * o.throwK]; } : undefined });
-  ATTACKS.bkC1 = cleave(1, { active: [0.24, 0.36], dmg: 17, cancel: 0.44, power: 2.1, push: 5 });
-  ATTACKS.bkC2 = cleave(2, { active: [0.28, 0.4], dmg: 19, cancel: 0.5, power: 2.3, push: 6 });
-  ATTACKS.bkC3 = cleave(3, { active: [0.28, 0.42], dmg: 26, cancel: 0.66, power: 3, throwK: 13, up: 4.5 });
+  // The attack clock drives gameplay and the baked clips. Procedural keys are the fallback when a rig is unavailable.
   const CLYDE_STRING = ['bkC1', 'bkC2', 'bkC3'];
-  // ── Vee's Long Cutter under the slice (wave 3, 2026-11-28): her own string, nothing of the story's kit (no wheel, catch, finisher, blink,
-  // follow, spin cut, impale, launcher): four cuts on the ground (the wide diagonal, the reversed rising cut, the spinning cross-cut, the
-  // lunging finisher), held the draw (through a guard when let go), two cuts in the air, held in the air the Super-Dive. Each cut's hit
-  // window on the frame its baked clip (models/clips/club.vee.json attack1-4, chargeCut, airSlash1-2) passes the blade through the front ──
   const VEE_STR = ['vC1', 'vC2', 'vC3', 'vC4'], VEE_AIR = ['vA1', 'vA2'];
-  const vcut = (clip, D, o) => { A[clip] = named(still(D), clip); return { clip, stop: 0.05, ...o }; };
-  ATTACKS.vC1 = vcut('sliceVee1', 0.62, { swing: 0.17, active: [0.19, 0.29], range: 3.2, half: 80, dmg: 12, lunge: 5, cancel: 0.34, power: 1.1, cut: 0 });
-  ATTACKS.vC2 = vcut('sliceVee2', 0.62, { swing: 0.16, active: [0.18, 0.28], range: 3.2, half: 80, dmg: 13, lunge: 5.5, cancel: 0.34, power: 1.2, cut: 1 });
-  ATTACKS.vC3 = vcut('sliceVee3', 0.78, { swing: 0.13, active: [0.15, 0.36], range: 3.4, half: 180, dmg: 14, lunge: 3, cancel: 0.5, power: 1.4, cut: 3, spin: [0.14, 0.34] });
-  ATTACKS.vC4 = vcut('sliceVee4', 0.8, { swing: 0.24, active: [0.26, 0.38], range: 3.6, half: 70, dmg: 24, lunge: 9, cancel: 0.62, power: 2.4, stop: 0.09, cut: 4, launch: 5 });
-  ATTACKS.vCharge = vcut('sliceVeeDraw', 0.7, { swing: 0.02, active: [0.04, 0.14], range: 4.2, half: 110, dmg: 30, lunge: 9, cancel: 0.45, power: 2.6, stop: 0.09, cut: 2, guardBreak: true });
-  ATTACKS.vA1 = vcut('sliceVeeAir1', 0.5, { swing: 0.07, active: [0.08, 0.16], range: 3, half: 85, dmg: 13, lunge: 0, cancel: 0.24, power: 1.1, cut: 0 });
-  ATTACKS.vA2 = vcut('sliceVeeAir2', 0.55, { swing: 0.07, active: [0.08, 0.2], range: 3, half: 85, dmg: 15, lunge: 0, cancel: 0.3, power: 1.4, cut: 1 });
+  const OPENERS = ['vDash', 'vSprint'], KEY_CLIP = {};
+  const cut = (key, baked, fallback, dur, o) => {
+    const contact = strikeT(fallback) ?? fallback.dur / 2, peak = o.active[0];
+    const keys = fallback.keys.map((k) => ({ ...k, t: k.t <= contact
+      ? k.t / contact * peak : lerp(peak, dur, (k.t - contact) / (fallback.dur - contact)) }));
+    const legacy = 'slice_' + key;
+    A[legacy] = named(clip(dur, keys), legacy);
+    KEY_CLIP[key] = baked;
+    ATTACKS[key] = { clip: legacy, clubAttack: true, dur, range: 3.2, half: 80, lunge: 0, stop: 0.05, ...o };
+  };
+  cut('vC1', 'attack1', A.slash1, 0.48, { swing: 0.10, active: [0.11, 0.19], cancel: 0.24, lunge: 5.5, dmg: 13, power: 1.15, stop: 0.045, cut: 0 });
+  cut('vC2', 'attack2', A.slash2, 0.50, { swing: 0.10, active: [0.11, 0.20], cancel: 0.25, lunge: 6, dmg: 14, power: 1.25, stop: 0.048, cut: 1 });
+  cut('vC3', 'attack3', A[ATTACKS.s3.clip], 0.64, { swing: 0.12, active: [0.13, 0.30], cancel: 0.40, lunge: 3.5, dmg: 16, power: 1.45, spin: [0.12, 0.29], stop: 0.055, range: 3.4, half: 180, cut: 3 });
+  cut('vC4', 'attack4', A.fallCut, 0.72, { swing: 0.18, active: [0.19, 0.31], cancel: 0.52, lunge: 9.5, dmg: 26, power: 2.5, launch: 5.5, stop: 0.095, finisher: true, range: 3.6, half: 70, cut: 4,
+    throwAt: (P, e, at) => { const [fx, fz] = fwdOf(P.yaw); return [fx * 8, at.def.launch, fz * 8]; },
+  });
+  cut('vCharge', 'chargeCut', A.slash2, 0.62, { swing: 0.03, active: [0.04, 0.14], cancel: 0.38, lunge: 10, dmg: 32, power: 2.6, stop: 0.09, guardBreak: true, range: 4.2, half: 110, cut: 2 });
+  cut('vA1', 'airSlash1', A.slash1, 0.44, { swing: 0.06, active: [0.07, 0.15], cancel: 0.21, dmg: 13, power: 1.1, range: 3, half: 85, cut: 0 });
+  cut('vA2', 'airSlash2', A.slash2, 0.48, { swing: 0.06, active: [0.07, 0.15], cancel: 0.21, dmg: 15, power: 1.4, range: 3, half: 85, cut: 1 });
+  cut('vDash', 'attack1', A.slash1, 0.44, { swing: 0.06, active: [0.07, 0.16], cancel: 0.22, lunge: 8.5, dmg: 13, power: 1.25, stop: 0.048, half: 95, cut: 0 });
+  cut('vSprint', 'attack1', A.slash1, 0.50, { swing: 0.09, active: [0.10, 0.19], cancel: 0.26, lunge: 8, dmg: 15, power: 1.35, stop: 0.05, cut: 0 });
+  const cleave = (n, dur, o) => cut('bkC' + n, 'attack' + n, n % 2 ? A.slash1 : A.slash2, dur, {
+    range: 3.1, half: 88, cut: 0, guardBreak: true, kind: 'impact', blunt: true, hitSnd: 'bootHit', ...o,
+    throwAt: o.throwK ? (P) => { const [fx, fz] = fwdOf(P.yaw); return [fx * o.throwK, o.up, fz * o.throwK]; } : undefined,
+    onHit: o.finisher ? undefined : (P, e) => {
+      if (!e.alive || e.inBody()) return;
+      const [fx, fz] = fwdOf(P.yaw);
+      const inward = clamp(((e.x - P.x) * fz - (e.z - P.z) * fx) * .85, -1.8, 1.8);
+      const forward = n === 1 ? 2.25 : 2.8;
+      e.vx = fx * forward - fz * inward;
+      e.vz = fz * forward + fx * inward;
+    },
+  });
+  cleave(1, 0.58, { swing: 0.16, active: [0.17, 0.28], cancel: 0.34, lunge: 5, dmg: 18, power: 1.55, stop: 0.065 });
+  cleave(2, 0.64, { swing: 0.18, active: [0.19, 0.30], cancel: 0.38, lunge: 5.5, dmg: 21, power: 1.75, stop: 0.072 });
+  cleave(3, 0.80, { swing: 0.22, active: [0.23, 0.36], cancel: 0.56, lunge: 6.5, dmg: 28, power: 3, throwK: 13, up: 4.5, stop: 0.10, finisher: true });
   A.sliceCharge = named(clip(1, [K(0.2, A.STANCE, 'outQuad'), K(1, A.STANCE, 'linear')], true), 'sliceCharge');
-  // the baked clip each attack key plays (clubPick)
-  const KEY_CLIP = { vC1: 'attack1', vC2: 'attack2', vC3: 'attack3', vC4: 'attack4', vCharge: 'chargeCut', vA1: 'airSlash1', vA2: 'airSlash2', bkC1: 'attack1', bkC2: 'attack2', bkC3: 'attack3' };
+  { const freeze = HITS.land.freeze; HITS.land.freeze = (context) => context.def.clubAttack ? context.def.stop : freeze(context); }
 
   // ── the Taken's blows (enemies.js startMelee's shape: the glint, the barrage and every parry are the shared ones) ──
   const TAKEN = {
@@ -117,7 +137,7 @@ if (ClubSlice.on) (function slice() {
       const sp = Math.hypot(P.vx, P.vz);
       if (P.onGround && (P.sprint || sp > MV.RUN + 1.2) && (canAct || P.state === 'dash' || P.state === 'slide')) { this.startRam(P, 'sprint'); return; }
       if (P.state === 'attack' && P.attack && P.attack.t < P.attack.def.cancel) { P.comboQueued = true; return; }
-      if (canAct || P.state === 'attack' || P.state === 'slide') { const at = P.state === 'attack' && P.attack ? CLYDE_STRING.indexOf(P.attack.key) : -1; P.startAttack(CLYDE_STRING[at < 0 ? 0 : (at + 1) % 3], mv); cue('bulkheadCleave', { pan: 0, power: at + 2 }); }
+      if (canAct || P.state === 'attack' || P.state === 'slide') { const at = P.state === 'attack' && P.attack ? CLYDE_STRING.indexOf(P.attack.key) : -1; P.startAttack(CLYDE_STRING[at < 0 ? 0 : (at + 1) % 3], mv); }
     },
     // what holding it does: the Bulldozer Ram, from a stand
     clydeHold(P) {
@@ -149,6 +169,17 @@ if (ClubSlice.on) (function slice() {
         if (best !== null) ent.yaw += clamp(best, -2.2 * dt, 2.2 * dt); }
       const [fx, fz] = fwdOf(ent.yaw), rx = fz, rz = -fx;
       const v = R.v * (R.t < 0.12 ? R.t / 0.12 : 1); ent.vx = fx * v; ent.vz = fz * v;
+      const travel = Math.max(0, v * dt), reach = 1.35 + travel;
+      const sx = ent.x + fx * reach * .5, sz = ent.z + fz * reach * .5, ids = [];
+      TownStructure.near(sx, sz, reach + 1, (n) => {
+        if (!TownStructure.furniture(n) || n.maxHp > 8 || n.b.y1 < ent.y || n.b.y0 > ent.y + 1.9) return;
+        const y = clamp(ent.y + .65, n.b.y0, n.b.y1);
+        if (TownStructure.rayNode(n, ent.x, y, ent.z, fx, 0, fz, reach, .88)) ids.push(n.id);
+      });
+      if (TownStructure.apply(ids, 8, ent.x, ent.y + .65, ent.z, true, 0, 1, null, [fx, .1, fz])) {
+        Cam.addTrauma(.14);
+        contactLight(sx, ent.y + .65, sz, 1.25, '#ffbd81');
+      }
       // gather: in front, as wide as the slab and a little more for each already carried
       for (const e of Enemies.list) {
         if (!e.alive || e.state === 'spawn' || R.herd.includes(e)) continue;
@@ -171,6 +202,7 @@ if (ClubSlice.on) (function slice() {
       return n;
     },
     ramEnd(ent, R) {
+      this.ramSkids(ent, R, true);
       const [fx, fz] = fwdOf(ent.yaw), H = R.herd.filter((e) => e.alive);
       for (const e of H) { e.state = 'stagger'; e.stateT = 0; e.stunDur = 1.6; e.vx = fx * 2.5; e.vz = fz * 2.5; e.anim.play(E_CLIPS.STAGGER || E_CLIPS.FLINCH, 0.8); e.cooldown = Math.max(e.cooldown, 1.4); }
       if (H.length) { let cx = 0, cz = 0; for (const e of H) { cx += e.x; cz += e.z; } S.cluster = { x: cx / H.length, z: cz / H.length, n: H.length, t: Time.game };
@@ -178,9 +210,20 @@ if (ClubSlice.on) (function slice() {
       S.note('ramEnd', { herd: H.length, t: +R.t.toFixed(2), why: R.why, at: [+ent.x.toFixed(1), +ent.z.toFixed(1)], alive: live().length, near: live().filter((e) => Math.hypot(e.x - ent.x, e.z - ent.z) < 6).length });
       ent.vx *= 0.25; ent.vz *= 0.25; R.done = true;
     },
+    ramSkids(ent, R, final = false) {
+      const start = R.skid, next = [ent.x, ent.y, ent.z];
+      if (!start) { R.skid = next; return; }
+      const dx = next[0] - start[0], dz = next[2] - start[2], d = Math.hypot(dx, dz);
+      if (d < (final ? .12 : .62)) return;
+      const fx = dx / d, fz = dz / d;
+      for (const side of [-.34, .34]) Impact.hit(5, 'line', [
+        (start[0] + next[0]) * .5 + side * fz, next[1] + .12, (start[2] + next[2]) * .5 - side * fx,
+      ], [fx, fz], { L: d * .59, W: .076, dust: false, cold: true, joins: 3 });
+      R.skid = next;
+    },
     stateRam(P, dt, mv) {
       const R = P.ram; if (!R) { P.state = 'free'; return; }
-      this.ramStep(P, R, dt, mv); P.gravity(dt); P.move(dt);
+      this.ramStep(P, R, dt, mv); P.gravity(dt); P.move(dt); this.ramSkids(P, R);
       const stop = R.t > R.dur || (R.how === 'hold' && R.t > 0.45 && !Input.held('attack')) || (R.t > 0.25 && Math.hypot(P.vx, P.vz) < 2.5);
       if (stop) { R.why = R.t > R.dur ? 'time' : Math.hypot(P.vx, P.vz) < 2.5 ? 'blocked' : 'let go'; this.ramEnd(P, R); P.ram = null; P.state = 'free'; P.anim.setProc(procIdle, 0.15); act(P, 'ramOut', 0.62, ['free'], 0.3); }
     },
@@ -238,21 +281,49 @@ if (ClubSlice.on) (function slice() {
       // the buckshot and slag (wave 5): 16 (a Breach 22) tracers out of the three bores, 16 m (18), each stopping at the first Taken, wall or
       // floor it meets; past the cone each pellet chips and staggers, a table or stool in its path is smashed
       const NP = nuke ? 22 : 16, RANGE = nuke ? 18 : 16, spr = d2r(nuke ? 26 : 15), chip = new Map(), props = new Set(), BR = typeof Breakables !== 'undefined' ? Breakables.list : [];
-      const gy0 = World.groundAt(m[0], m[2], m[1]), sx = -dz0, sz = dx0; let structs = 0; // (across the shot, level)
-      if (typeof Destruct !== 'undefined' && Destruct.hit(m[0] + dx0 * 1.6, m[1] - 0.3, m[2] + dz0 * 1.6, nuke ? 2.2 : 1.5, nuke ? 6 : 4)) structs++; // (point blank: whatever stands in front of the bores)
+      const sx = -dz0, sz = dx0; let structs = 0;
+      const hitProps = new Set();
+      // The blast's near pressure fan reaches low props below the three bore lines.
+      const pressure = [], candidates = [];
+      const depth = Math.hypot(m[0] - ent.x, m[2] - ent.z) + (nuke ? 3.1 : 1.9);
+      TownStructure.near(ent.x, ent.z, depth, (prop) => {
+        if (TownStructure.furniture(prop) && prop.b.y0 <= m[1] && prop.b.y1 >= ent.y - .15) candidates.push(prop);
+      });
+      for (const prop of candidates) {
+        const [x, , z] = TownStructure.closest(prop, ent.x, ent.y + .6, ent.z);
+        const dx = x - ent.x, dz = z - ent.z, forward = dx * dx0 + dz * dz0;
+        if (forward <= 0 || forward > depth || Math.abs(dx * sx + dz * sz) > .48 + forward * Math.tan(spr)) continue;
+        const span = Math.hypot(dx, dz), wall = World.raycast(ent.x, ent.y + .65, ent.z, dx / span, 0, dz / span, span);
+        if (!wall || wall.box?.town === prop || TownStructure.furniture(wall.box?.town)) pressure.push(prop.id);
+      }
+      if (TownStructure.apply(pressure, nuke ? 9 : 6, ent.x, ent.y + .65, ent.z, true, 0, depth, null, M.dir)) structs += pressure.length;
+      Impact.hit(nuke ? 39 : 24, 'cone', m, [dx0, dz0], { L: 3.2, W: nuke ? .22 : .14, ang: spr, dust: false });
       for (let i = 0; i < NP; i++) {
         const o = M.pts[i % 3], a = crand(-spr, spr) * (i < 6 ? 0.45 : 1), ca = Math.cos(a), sa = Math.sin(a);
         let ux = dx0 * ca + sx * sa, uz = dz0 * ca + sz * sa; const uy = dy0 + crand(-0.07, 0.035), L = Math.hypot(ux, uy, uz); ux /= L; const vy = uy / L; uz /= L;
         let t = RANGE * crand(0.78, 1), what = 'air', hit = null;
         for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const c = e.center, qx = c[0] - o[0], qy = c[1] - o[1], qz = c[2] - o[2], tt = qx * ux + qy * vy + qz * uz; if (tt < 0 || tt > t) continue;
           const px = qx - ux * tt, py = qy - vy * tt, pz = qz - uz * tt; if (px * px + pz * pz < (e.r + 0.3) ** 2 && Math.abs(py) < 1.1) { t = tt; hit = e; what = 'body'; } }
-        if (vy < -0.005) { const tf = (o[1] - gy0 - 0.02) / -vy; if (tf < t) { t = tf; hit = null; what = 'floor'; } }
-        const ex = o[0] + ux * t, ey = o[1] + vy * t, ez = o[2] + uz * t, wf = World.rayFrac(o[0], o[1], o[2], ex, ey, ez);
-        const k2 = wf < 1 ? Math.max(0, wf - 0.01) : 1, X = o[0] + (ex - o[0]) * k2, Y = o[1] + (ey - o[1]) * k2, Z = o[2] + (ez - o[2]) * k2; if (wf < 1) { hit = null; what = 'wall'; }
+        for (let layer = 0; layer < 3; layer++) {
+          const wall = World.raycast(...o, ux, vy, uz, t);
+          const prop = TownStructure.ray(...o, ux, vy, uz, wall ? Math.min(t, wall.d + .015) : t,
+            (n) => TownStructure.furniture(n) && !hitProps.has(n), .012);
+          if (prop) {
+            const n = prop.n;
+            hitProps.add(n);
+            if (TownStructure.apply([n.id], nuke ? 9 : 6, ...o, true, 0, RANGE, () => [prop.x, prop.y, prop.z], [ux, vy, uz])) structs++;
+            if (!n.alive || !n.solid) continue;
+          }
+          if (wall) { t = wall.d; hit = null; what = wall.ny > .5 ? 'floor' : 'wall'; }
+          break;
+        }
+        const X = o[0] + ux * t, Y = o[1] + vy * t, Z = o[2] + uz * t;
         FX.slashLine(o[0] + ux * 0.25, o[1] + vy * 0.25, o[2] + uz * 0.25, X, Y, Z, { color: i % 3 ? '#ffc070' : '#fff4dc', width: crand(0.036, 0.055), life: crand(0.12, 0.2), delay: crand(0, 0.02) });
         if (hit) { chip.set(hit, (chip.get(hit) || 0) + 1); FX.burst(X, Y, Z, 5, { dir: [ux, 0.2, uz], spread: 0.9, speed: [3, 9], colors: ['#fff', '#ffb060'], life: [0.06, 0.18], width: [0.012, 0.025] }); }
-        else if (what !== 'air') { if (what === 'wall' && typeof Destruct !== 'undefined') { if (Destruct.hit(X + ux * 0.15, Y, Z + uz * 0.15, 0.35, nuke ? 4.5 : 3)) structs++; } // (a booth, a table, a stool in the way: shot to pieces)
-          FX.burst(X, Y + 0.02, Z, 6, { dir: what === 'floor' ? [ux, 0.6, uz] : [-ux, 0.3, -uz], spread: 0.9, speed: [3, 10], colors: ['#ffffff', '#ffc070', '#ff8a30'], life: [0.08, 0.3], width: [0.01, 0.022], grav: 12 }); if (what === 'floor' && i % 3 === 0) FX.chips(X, Y, Z, { dir: [ux, 1, uz], n: 2, speed: [2, 5] }); }
+        else if (what !== 'air') {
+          FX.burst(X, Y + 0.02, Z, 6, { dir: what === 'floor' ? [ux, 0.6, uz] : [-ux, 0.3, -uz], spread: 0.9, speed: [3, 10], colors: ['#ffffff', '#ffc070', '#ff8a30'], life: [0.08, 0.3], width: [0.01, 0.022], grav: 12 });
+          if (what === 'floor' && i % 2 === 0) Impact.hit(6, 'point', [X, Y + .02, Z], [ux, uz], { W: .032, dust: false });
+        }
         for (const b of BR) { if (!b.alive || props.has(b)) continue; const qx = b.x - o[0], qy = b.y + (b.h || 0.8) * 0.5 - o[1], qz = b.z - o[2], tt = qx * ux + qy * vy + qz * uz; if (tt < 0 || tt > t + 0.3) continue;
           const px = qx - ux * tt, pz = qz - uz * tt; if (px * px + pz * pz < (b.r + 0.2) ** 2 && Math.abs(qy - vy * tt) < (b.h || 0.8) * 0.5 + 0.4) props.add(b); }
       }
@@ -285,7 +356,7 @@ if (ClubSlice.on) (function slice() {
       const g = [m[0] - dx * 1.9, m[1] - dy * 1.9, m[2] - dz * 1.9];
       for (let i = 0; i < (nuke ? 8 : 5); i++) { const sd = i % 2 ? 1 : -1, v = crand(2, 4.5); FX.spark(g[0], g[1] + 0.1, g[2], -dz * sd * v - dx * 1.5, crand(2.5, 4.5), dx * sd * v - dz * 1.5, { color: '#ffb050', life: crand(0.5, 0.9), width: 0.035, len: 0.05, grav: 14, drag: 1 }); }
       FX.dust(m[0] + dx * 0.8, gy, m[2] + dz * 0.8, nuke ? 18 : 10, { dir: [dx, dz], speed: nuke ? 10 : 7 });
-      FX.keyLight(m[0], m[1], m[2], nuke ? 3.6 : 2.4, '#ffb060'); FX.screenFlash(nuke ? 0.35 : 0.12, '#fff0dc');
+      contactLight(m[0], m[1], m[2], nuke ? 3.6 : 2.4, '#ffb060'); FX.screenFlash(nuke ? 0.35 : 0.12, '#fff0dc');
       if (nuke) { FX.shockwave(m[0] + dx * 2, m[1], m[2] + dz * 2, 1.2, 1.6); FX.ring(ent.x, ent.y + 0.05, ent.z, 0.4, 7, { color: '#ffd29a', life: 0.45, thick: 0.08, ground: true }); }
       else if (!FX.muzzleBlast) FX.ring(m[0], m[1], m[2], 0.2, 3.5, { color: '#ffe2b0', life: 0.22, thick: 0.05 });
     },
@@ -331,10 +402,13 @@ if (ClubSlice.on) (function slice() {
     landing(P, v) { if (P.state !== 'sliceMeteor') return false; const nk = !!P.meteorNuke; P.meteorNuke = false; this.crater(P, nk ? P.meteorK || 1 : 1 + Math.max(0, v - 20) * 0.02, nk); return true; },
     crater(ent, k = 1, nuke = false) {
       const R = (nuke ? 3.8 : 3.2) * Math.sqrt(k); let n = 0;
+      Breakables.blast(ent.x, ent.y, ent.z, R, nuke ? 11 : 8);
+      Impact.hit(nuke ? 66 : 42, 'disc', [ent.x, ent.y + .1, ent.z], null,
+        { L: Math.min(2.4, R * .54), W: .18, crack: nuke ? 2 : 1.5, dust: false });
       for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const dx = e.x - ent.x, dz = e.z - ent.z, d = Math.hypot(dx, dz); if (d - e.r > R || Math.abs(e.y - ent.y) > 2.5) continue;
         const ux = dx / (d || 1), uz = dz / (d || 1), near = 1 - clamp01(d / R) * 0.5; e.takeHit({ dmg: (nuke ? 30 + 9 * k : 22) * near, dir: [ux, uz], power: 3, kind: 'dive', throw: [ux * 9 * near, 9 * near + 2, uz * 9 * near] }); n++; }
       FX.ring(ent.x, ent.y + 0.05, ent.z, 0.3, R * 1.3, { color: '#ffd29a', life: 0.5, thick: 0.09, ground: true }); FX.ring(ent.x, ent.y + 0.05, ent.z, 0.2, R * 0.8, { color: '#fff', life: 0.3, thick: 0.05, ground: true });
-      FX.dust(ent.x, ent.y, ent.z, 26, { speed: 8, size: [0.4, 1] }); FX.shockwave(ent.x, ent.y + 0.5, ent.z, nuke ? 1.6 : 1, 1.3); FX.keyLight(ent.x, ent.y + 1, ent.z, nuke ? 4 : 2.6, '#ffb060');
+      FX.dust(ent.x, ent.y, ent.z, 26, { speed: 8, size: [0.4, 1] }); FX.shockwave(ent.x, ent.y + 0.5, ent.z, nuke ? 1.6 : 1, 1.3); contactLight(ent.x, ent.y + 1, ent.z, nuke ? 4 : 2.6, '#ffb060');
       Cam.addTrauma(nuke ? 1.1 : 0.8); Cam.punchZoom(-0.08); Time.freeze(nuke ? 0.1 : 0.07); say('wheelLand'); say('blast');
       if (ent === Player) { ent.state = 'free'; ent.vx *= 0.2; ent.vz *= 0.2; ent.vy = 0; ent.anim.play(A.sliceLand, 1); act(ent, ent.hero === 'vee' ? 'diveLand' : 'meteorLand', ent.hero === 'vee' ? 0.6 : 0.9, ['free'], 0.3); }
       S.note('crater', { n, nuke, who: ent === Player ? 'player' : 'mate' });
@@ -388,12 +462,17 @@ if (ClubSlice.on) (function slice() {
     // ─ the Long Cutter Flash: Vee's Counter on the ground, a line through all of them, as long as the seams are bright ─
     flash(ent, k) {
       const [fx, fz] = fwdOf(ent.yaw), L = 6 + 3.2 * k, w = 1.3 + 0.25 * k, x0 = ent.x, z0 = ent.z, y = ent.y;
+      const [endX, endZ] = World.clampInside(x0 + fx * L, z0 + fz * L, .4), path = Math.hypot(endX - x0, endZ - z0);
+      TownStructure.lance(x0, y + .8, z0, endX, y + .8, endZ, w, 10);
+      Impact.hit(36, 'line', [(x0 + endX) / 2, y + .5, (z0 + endZ) / 2], [endX - x0, endZ - z0], { L: path / 2, W: .06, dust: false });
+      const panel = World.raycast(x0, y + 1.1, z0, fx, 0, fz, path + .6);
+      if (panel) Impact.clubWall(36, panel, [fz, .18, -fx], .052, .85);
       let n = 0; for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const dx = e.x - x0, dz = e.z - z0, f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); if (f < -0.5 || f > L + 0.6 || l > w + e.r || Math.abs(e.y - y) > 2.6) continue;
         e.takeHit({ dmg: 34 + 11 * k, dir: [fx, fz], power: 3, kind: 'release', launch: 7 + k, throw: [fx * 6, 7 + k, fz * 6] }); n++; const c = e.center; FX.burst(c[0], c[1], c[2], 20, { speed: [5, 14], colors: ['#fff', '#cfe6ff'], life: [0.1, 0.35] }); }
       let ex = x0 + fx * L, ez = z0 + fz * L; [ex, ez] = World.clampInside(ex, ez, 1); if (Math.hypot(ex, ez) > 11) { const s = 11 / Math.hypot(ex, ez); ex *= s; ez *= s; }
       for (let i = 0; i < 3; i++) FX.slashLine(x0, y + 1.0 + i * 0.12, z0, ex, y + 1.0 + i * 0.12, ez, { color: i === 1 ? '#ffffff' : '#cfe6ff', width: i === 1 ? 0.12 : 0.05, life: 0.9 });
       ent.x = ex; ent.z = ez; ent.y = World.groundAt(ex, ez, y + 1);
-      FX.screenFlash(0.45, '#ffffff'); FX.shockwave(ex, y + 1, ez, 1.4, 1.5); FX.keyLight(ex, y + 1.4, ez, 4, '#ffffff'); Cam.addTrauma(1); Time.freeze(0.08); Time.slowmo(0.2, 0.22, 0.6); say('release'); say('killLine');
+      FX.screenFlash(0.45, '#ffffff'); FX.shockwave(ex, y + 1, ez, 1.4, 1.5); contactLight(ex, y + 1.4, ez, 4); Cam.addTrauma(1); Time.freeze(0.08); Time.slowmo(0.2, 0.22, 0.6); say('release'); say('killLine');
       if (ent === Player) { ent.state = 'free'; ent.anim.play(A.sliceFlash, 1); ent.vx = fx * 3; ent.vz = fz * 3; }
       return n;
     },
@@ -465,14 +544,16 @@ if (ClubSlice.on) (function slice() {
       const at = P.state === 'attack' && P.attack ? P.attack : null;
       if (at && at.t < at.def.cancel) { P.comboQueued = true; return; }
       if (!(canAct || at || ['dash', 'slide', 'heroLand', 'launch', 'hurt', 'dive'].includes(P.state))) return;
+      const opener = P.onGround && !at ? (P.state === 'dash' || P.state === 'slide' ? 'vDash'
+        : P.sprint || P.rush ? 'vSprint' : null) : null;
       if (P.state === 'slide' && P.endSlide) P.endSlide(true); if (P.leaveMoveState && P.state !== 'attack') P.leaveMoveState();
-      const k = P.nextStringKey(); if (k) P.startAttack(k, mv);
+      const k = opener || P.nextStringKey(); if (k) P.startAttack(k, mv);
     },
     veeHold(P) {
       if (!P.attackHeld || P.attackDownAt < 0 || P.clubNeedUp) return;
       const held = P.time - P.attackDownAt;
       if (!P.onGround && held > 0.22 && ['free', 'attack', 'dash', 'dive'].includes(P.state)) { P.attackDownAt = -1; this.dropStart(P, false); return; }
-      if (P.onGround && held > 0.28 && (P.state === 'free' || (P.state === 'attack' && P.attack && P.attack.key === 'vC1' && P.attack.t < 0.2))) { P.attackDownAt = -1; this.startCharge(P); }
+      if (P.onGround && held > 0.28 && (P.state === 'free' || (P.state === 'attack' && P.attack && P.attack.key === 'vC1' && P.attack.t >= P.attack.def.cancel && !P.comboQueued))) { P.attackDownAt = -1; this.startCharge(P); }
     },
     // the draw: planted, the blade drawn back low behind her, the seams climbing; let go and it's cut (vCharge: through a guard)
     startCharge(P) {
@@ -493,14 +574,174 @@ if (ClubSlice.on) (function slice() {
   { const V = HEROES.vee; V.rim = '#ffffff'; V.cam = { ...CAM3P, flat: 4.9 };
     V.states = { ...V.states, sliceDrop: (P, dt) => Kit.stateDrop(P, dt), sliceCharge: (P, dt, mv) => Kit.stateCharge(P, dt, mv), ...SLICE_STATES };
     V.offence = (P, mv, canAct) => Kit.veeAttack(P, mv, canAct); V.hold = (P) => Kit.veeHold(P);
-    V.groundString = () => VEE_STR; V.attackDef = undefined; V.hook = () => {}; // (X: nothing of hers under the slice; the grapple is the story's)
+    V.groundString = () => [...VEE_STR, ...OPENERS]; V.attackDef = undefined; V.hook = () => {}; // (X: nothing of hers under the slice; the grapple is the story's)
+    // The club's rig keeps the Long Cutter in hand. Story grip, sheath and flourish do not own it here.
+    V.pose = V.postUpdate = V.render = undefined;
     V.dive = (P) => { if (P.onGround) return false; Kit.dropStart(P, false); return true; }; } // (C held in the air: the Super-Dive, her aerial dive)
   { const nk = Player.nextStringKey; Player.nextStringKey = function () {
     if (this.hero === 'clyde') { if (!this.onGround) return null; const i = this.attack ? CLYDE_STRING.indexOf(this.attack.key) : -1; return CLYDE_STRING[i < 0 ? 0 : (i + 1) % 3]; }
     if (this.hero !== 'vee') return nk.call(this);
     const at = this.state === 'attack' && this.attack ? this.attack.key : null;
-    if (this.onGround) { const i = VEE_STR.indexOf(at); return i < 0 ? VEE_STR[0] : i + 1 < VEE_STR.length ? VEE_STR[i + 1] : null; }
+    if (this.onGround) { if (OPENERS.includes(at)) return 'vC2'; const i = VEE_STR.indexOf(at); return i < 0 ? VEE_STR[0] : i + 1 < VEE_STR.length ? VEE_STR[i + 1] : null; }
     if ((this.airSlashes || 0) >= 2) return null; this.airSlashes = (this.airSlashes || 0) + 1; return VEE_AIR.indexOf(at) === 0 ? 'vA2' : 'vA1'; }; }
+
+  // Start the recorded transient on the swing frame, skipping its lead-in. A short fade avoids a sample discontinuity.
+  function swingSound(at) {
+    const d = at.def, name = d.blunt ? 'club_bulk_cleave' : 'club_cutter_slash';
+    const cueName = d.blunt ? 'bulkheadCleave' : 'cutterSlash', c = Sound.ctx;
+    const takes = typeof Samples !== 'undefined' && (Samples.book?.[name] || []).filter((t) => Samples.buf.has(t.f));
+    if (typeof Sound[cueName] !== 'function' || c?.state !== 'running' || !takes?.length || !Sound.sfxOut) {
+      say(d.blunt ? 'gunKick' : 'swing', { c: d.cut, p: d.power, air: d.blunt ? 0 : 1 });
+      return;
+    }
+    const take = takes[Math.floor(Math.random() * takes.length)], now = c.currentTime;
+    const out = Sound.sfxOut('sfx', 0);
+    if (!out) return;
+    const src = c.createBufferSource(), gain = c.createGain();
+    src.buffer = Samples.buf.get(take.f);
+    const step = d.blunt ? CLYDE_STRING.indexOf(at.key) : VEE_STR.indexOf(at.key);
+    src.playbackRate.value = d.blunt ? 1 - Math.max(step, 0) * 0.065 : 1.1 - Math.max(step, 0) * 0.065;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(10 ** (((Samples.LEVEL[name] ?? -6) + 3 * (d.power - 1)) / 20), now + 0.004);
+    src.connect(gain); gain.connect(out);
+    src.onended = () => { gain.disconnect(); out.disconnect(); };
+    src.start(now, Math.max(0, (take.on || 0) - 0.004));
+    S.cues[cueName] = (S.cues[cueName] || 0) + 1;
+  }
+
+  function markSwing(P, at, dir) {
+    const d = at.def, [fx, fz] = dir, { x, y, z } = P;
+    const E = d.power * (d.blunt ? 15 : 11), W = d.blunt ? .115 : .047;
+    const reach = d.range * .7, px = x + fx * reach, pz = z + fz * reach;
+    if (!d.blunt && (at.key === 'vCharge' || OPENERS.includes(at.key))) {
+      Impact.hit(E, 'line', [x + fx * reach * .6, y + .25, z + fz * reach * .6], dir,
+        { L: 1.22, W, dust: false, reach: 3.1 });
+    } else {
+      Impact.hit(E, 'arc', [px, y + .25, pz], dir,
+        { pivot: [x, z], L: reach, W, ang: d.spin ? 2.72 : d.finisher ? .74 : 1.05, dust: false, reach: 3.1 });
+    }
+    if (d.blunt && d.finisher) {
+      Impact.hit(45, 'disc', [px, y + .25, pz], dir, { L: .8, W: .12, dust: false });
+      Breakables.blast(px, y, pz, 1.5, 5);
+      FX.ring(px, World.groundAt(px, pz, y + .5) + .02, pz, .18, 2.8, { color: '#ffca91', life: .24, thick: .055, ground: true });
+    }
+    for (const a of [-.53, 0, .53]) {
+      const yaw = P.yaw + a, [dx, dz] = fwdOf(yaw);
+      const hit = World.raycast(x, y + .83, z, dx, 0, dz, d.range);
+      if (hit) Impact.clubWall(E, hit, [fz, .22, -fx], W, d.blunt ? .7 : .58);
+    }
+  }
+
+  { const start = Player.startAttack; Player.startAttack = function (key, mv) {
+    const opening = OPENERS.includes(key), speed = Math.hypot(this.vx, this.vz), yaw = Math.atan2(this.vx, this.vz);
+    const r = start.call(this, key, mv);
+    if (!KEY_CLIP[key]) return r;
+    const at = this.attack;
+    at.cpId = ++S.seq;
+    at.lungeV = at.def.lunge;
+    if (opening && speed > 1) this.yaw = yaw;
+    if (this.smear) { this.smear.hist.length = 0; this.smear.holdUntil = 0; }
+    return r;
+  }; }
+
+  { const attack = Player.stateAttack; Player.stateAttack = function (dt, mv) {
+    const at = this.attack, d = at.def;
+    if (!KEY_CLIP[at.key]) return attack.call(this, dt, mv);
+    const prev = at.t;
+    at.t += dt;
+    const [fx, fz] = fwdOf(this.yaw);
+    if (!at.swung && at.t >= d.swing) {
+      at.swung = true;
+      if (this.onGround) {
+        const speed = Math.max(at.lungeV, this.vx * fx + this.vz * fz);
+        this.vx = fx * speed; this.vz = fz * speed;
+      }
+      swingSound(at);
+      this.squash(d.finisher ? 0.86 : 0.93);
+    }
+    if (d.spin) {
+      const turn = Math.max(0, Math.min(at.t, d.spin[1]) - Math.max(prev, d.spin[0]));
+      this.yaw += TAU_ * turn / (d.spin[1] - d.spin[0]);
+    }
+    if (at.t >= d.active[0] && prev < d.active[1]) {
+      if (!at.marked) { at.marked = true; markSwing(this, at, [fx, fz]); }
+      const hits = at.hits.size;
+      this.tipPrev = [this.J.tip.x, this.J.tip.y, this.J.tip.z];
+      solveRig(this, this.J);
+      S.sampleTrail(this);
+      this.hitScan(d, at);
+      if (!this.onGround && at.hits.size > hits) {
+        const hang = 1 - this.airTired();
+        this.vy = Math.max(this.vy, 1.75 * hang);
+      }
+    }
+    if (this.onGround) {
+      const k = Math.exp(-(at.t < d.swing ? 2.8 : at.t <= d.active[1] ? 5 : 13) * dt);
+      this.vx *= k; this.vz *= k;
+    } else {
+      this.vx = approach(this.vx, mv[0] * MV.RUN, 8 * dt);
+      this.vz = approach(this.vz, mv[1] * MV.RUN, 8 * dt);
+    }
+    this.gravity(dt, this.onGround || !at.hits.size ? 1 : lerp(0.14, 1, this.airTired()));
+    this.move(dt);
+    if (this.comboQueued && at.t >= d.cancel) {
+      const next = this.nextStringKey();
+      this.comboQueued = false;
+      if (next && this.onGround === !VEE_AIR.includes(next)) { this.startAttack(next, mv); return; }
+    }
+    if (at.t > d.active[1] && this.onGround && Input.peek('jump', 0.12)) {
+      Input.take('jump'); this.state = 'free'; this.attack = null; this.jump(MV.JUMP); return;
+    }
+    if (at.t >= d.dur || (at.t >= d.cancel && Math.hypot(...mv) > 0.3)) {
+      this.state = 'free'; this.attack = null; this.combo = 0; this.atkEndAt = this.time;
+      this.anim.setProc(this.onGround && Math.hypot(...mv) > 0.3 ? procRun : procIdle, 0.1);
+    }
+  }; }
+
+  { const hit = Player.onHitEnemy; Player.onHitEnemy = function (e, power, d, at) {
+    if (at && KEY_CLIP[at.key] && !at.impact) {
+      at.impact = true;
+      const [x, y, z] = e.center;
+      contactLight(x, y, z, d.finisher ? 2.8 : 0.75 + power * 0.55, d.blunt ? '#ffc68b' : '#ffffff');
+      if (d.finisher) {
+        at.inked = true;
+        FX.impactFrame(x, y, z, { dur: 0.1, mode: 'parry', color: '#ffffff', cut: 'finisher' });
+        if (d.blunt) FX.shockwave(x, y, z, 1.25, 1.25);
+        else {
+          const [dx, dy, dz] = this.cutDir();
+          FX.slashLine(x - dx * 1.7, y - dy * 1.7, z - dz * 1.7, x + dx * 1.7, y + dy * 1.7, z + dz * 1.7,
+            { color: '#ffffff', width: 0.085, life: 0.21 });
+          FX.zoomBlur(x, y, z, 0.5);
+        }
+      }
+    }
+    return hit.call(this, e, power, d, at);
+  }; }
+
+  const trailHilt = new V3(), trailTip = new V3();
+  S.sampleTrail = function (P, push = Smear.prototype.push) {
+    const smear = P.smear, at = P.state === 'attack' && P.attack, d = at && at.def;
+    if (!smear) return;
+    const trail = smear.club ||= { time: 0, blunt: false };
+    trail.time = P.time;
+    smear.keep = 0.14;
+    if (!at || !KEY_CLIP[at.key] || at.t < d.swing * 0.58 || at.t > d.active[1] + 0.045) return;
+    if (smear.hist.at(-1)?.t === P.time) return;
+    trail.blunt = !!d.blunt;
+    const weapon = P.fig?.wear?.weapon;
+    const hilt = weapon?.ready ? weapon.point('grip', trailHilt) : P.J.haR;
+    const tip = weapon?.ready ? weapon.point('tip', trailTip) : P.J.tip;
+    push.call(smear, hilt, tip, P, P.time);
+    if (d.blunt && at.swung && at.t >= (at.nextEmber || 0)) {
+      at.nextEmber = at.t + 0.023;
+      const prev = smear.hist.at(-2);
+      if (!prev) return;
+      const dx = tip.x - prev.tx, dy = tip.y - prev.ty, dz = tip.z - prev.tz, speed = Math.hypot(dx, dy, dz);
+      if (speed > 0.06) FX.burst(tip.x, tip.y, tip.z, d.finisher ? 5 : 3,
+        { dir: [dx / speed, dy / speed + 0.15, dz / speed], spread: 0.4, speed: [3, 10],
+          colors: ['#ffaf62', '#fff1d7', '#ffffff'], width: [0.012, 0.026], life: [0.07, 0.24], grav: 10 });
+    }
+  };
   // the story's leftovers cut under the slice: the enemy step (jump beside one in the air), the drag slam (C in a juggle), the dodge's
   // riposte draw-cut (a read dodge now opens the finisher of the hero's own string)
   Player.enemyStepTarget = function () { return null; };
@@ -518,7 +759,9 @@ if (ClubSlice.on) (function slice() {
   { const tp = Player.tryParry; Player.tryParry = function () { if (this.state === 'sliceCharge') { this.state = 'free'; this.attack = null; } return tp.apply(this, arguments); }; }
   // a parry: which side, how high, for the clip (clubPick: the deflect to that side; a flurry alternates)
   { const op = Player.onParry; Player.onParry = function (s, heavy, cls) { const r = op.apply(this, arguments);
-    this.cpParry = { at: this.time, id: ++S.seq, side: this.parrySide, high: !!s && (s.y - (this.y + 1.25) > 0.3 || heavy) }; return r; }; }
+    this.cpParry = { at: this.time, id: ++S.seq, side: this.parrySide, high: !!s && (s.y - (this.y + 1.25) > 0.3 || heavy) };
+    contactLight(this.x, this.y + 1.15, this.z, heavy ? 2.8 : 1.45, '#f1f7ff');
+    return r; }; }
 
   // the slice's own inputs, before the body's frame: the Counter, the blast, the hook's reel; after it, Clyde's sprint gathering
   const pre = (P, dt) => {
@@ -558,7 +801,7 @@ if (ClubSlice.on) (function slice() {
       return;
     }
     if (H && H.kind === 'drop') { if (Kit.dropStep(this, dt)) { this.hold = null; this.clipNow(this.hero === 'vee' ? 'diveLand' : 'meteorLand', this.hero === 'vee' ? 0.6 : 0.9); this.cd = 0.5; } return; }
-    if (H && H.kind === 'ram') { const R = H.R; Kit.ramStep(this, R, dt, null); this.physics(dt); if (R.t > R.dur || (R.t > 0.25 && Math.hypot(this.vx, this.vz) < 2.5)) { Kit.ramEnd(this, R); this.hold = { kind: 'brace', t: 0 }; this.clipNow('ramOut', 0.62); } return; }
+    if (H && H.kind === 'ram') { const R = H.R; Kit.ramStep(this, R, dt, null); this.physics(dt); Kit.ramSkids(this, R); if (R.t > R.dur || (R.t > 0.25 && Math.hypot(this.vx, this.vz) < 2.5)) { Kit.ramEnd(this, R); this.hold = { kind: 'brace', t: 0 }; this.clipNow('ramOut', 0.62); } return; }
     if (H && H.kind === 'meteor') { this.vy = Math.max(-40, this.vy - 60 * dt); this.physics(dt); if (this.onGround) { Kit.crater(this, H.k || 1, !!H.nuke); this.hold = { kind: 'brace', t: 0 }; this.clipNow('meteorLand', 0.9); } return; }
     // its own fight
     if ((this.tgtT -= dt) <= 0 || !this.tgt || !this.tgt.alive) { this.tgtT = 0.35; this.tgt = this.pickTarget(); }
@@ -620,9 +863,23 @@ if (ClubSlice.on) (function slice() {
     }
     this.hp = Math.max(1, this.hp - s.dmg * 0.6 * Tune.get('enemyDmg')); this.hurtT = 0.32; this.act = null; this.cd = 0.5;
     const dx = this.x - s.fx, dz = this.z - s.fz, L = Math.hypot(dx, dz) || 1; this.vx = dx / L * 4; this.vz = dz / L * 4;
-    FX.ink(this.x, this.y + 1.1, this.z, 10, { dir: [dx / L, 0.3, dz / L], spread: 1.2, speed: [2, 6], color: COL.redDeep, accent: COL.red }); if (s.onHit) s.onHit(false);
+    FX.burst(this.x, this.y + 1.1, this.z, 10, { dir: [dx / L, 0.3, dz / L], spread: 1.0, speed: [3, 8], colors: ['#ffffff', '#ffd29a'], width: [0.014, 0.03], life: [0.1, 0.24] }); if (s.onHit) s.onHit(false);
     return 'hit';
   };
+  // Under ?slice=club, sealed pressure-suit shades emit sharp metallic/electric sparks & blue overload singes instead of cartoon red ink/blood
+  if (typeof FX !== 'undefined' && typeof FX.ink === 'function') {
+    FX.ink = function (x, y, z, n = 8, o = {}) {
+      const col = o.color === COL.cyan || o.color === '#58bfff' ? ['#58bfff', '#b5e3ff', '#ffffff'] : ['#ffffff', '#ffd29a', '#ffae66'];
+      FX.burst(x, y, z, Math.max(4, Math.min(14, n)), { dir: o.dir || [0, 0.5, 0], spread: o.spread ?? 1.1, speed: o.speed || [2.5, 7], colors: col, width: [0.012, 0.026], life: [0.08, 0.22], grav: 11 });
+    };
+  }
+  if (typeof Impact !== 'undefined' && typeof Impact.blood === 'function') {
+    Impact.blood = function (at, dir) {
+      if (!at) return;
+      const d = dir && Math.hypot(dir[0], dir[2]) > 0.05 ? [dir[0], dir[2]] : [1, 0];
+      Impact.hit(13, 'arc', [at[0], at[1], at[2]], d, { L: 0.45, W: 0.025, ang: 1.0, dust: false, temper: 'blue' });
+    };
+  }
   Mate.render = function () {
     if (!this.on || !this.fig) { for (const k in this.figs) this.figs[k].setVisible(false); return; }
     const t0 = performance.now();
@@ -634,6 +891,18 @@ if (ClubSlice.on) (function slice() {
 
   // ── the Taken: whoever they're going for (the nearer hero, the partner taking up to three), their blows, how they go down ──
   const EP = Enemy.prototype, pGet = Object.getOwnPropertyDescriptor(EP, 'P').get;
+  { const guardUp = EP.guardUp; EP.guardUp = function () { return !this.taken && guardUp.call(this); }; }
+  { const land = EP.land; EP.land = function () {
+    const r = land.call(this);
+    if (this.taken && this.state === 'downed') {
+      const speed = Math.hypot(this.vx, this.vz), dir = speed > .2 ? [this.vx / speed, this.vz / speed] : fwdOf(this.yaw);
+      const at = [this.x + dir[0] * .25, this.y + .08, this.z + dir[1] * .25];
+      Impact.hit(5, 'line', at, dir, { L: .4 + Math.min(.8, speed * .06), W: .14, cold: true, dust: false });
+      Impact.hit(13, 'arc', [this.x, at[1], this.z], dir, { L: .52, W: .028, ang: 1.15, dust: false, temper: 'blue' });
+      contactLight(this.x, this.y + .2, this.z, 1.15, '#59a9ff');
+    }
+    return r;
+  }; }
   Object.defineProperty(EP, 'P', { configurable: true, get() { return this.slT === Mate && Mate.on ? Mate : pGet.call(this); } });
   { const st = EP.strikeTo; EP.strikeTo = function (s) { if (this.slT === Mate && Mate.on) return Mate.struck(this, s); return st.call(this, s); }; }
   { const pa = EP.pickAttack; EP.pickAttack = function (d) {
@@ -759,7 +1028,18 @@ if (ClubSlice.on) (function slice() {
     // a parry answered: the deflect to that side (overhead for a high or heavy one), alternating through a flurry; a heavy one's strain
     const pa = P.cpParry; if (pa && t - pa.at < 0.42 && !['attack', 'dash', 'sliceDrop', 'sliceCounter'].includes(st)) return { n: pa.high ? 'parryHigh' : pa.side ? 'parryL' : 'parryR', id: pa.id, t: t - pa.at };
     if (st === 'strain') return { n: pa && pa.high ? 'parryHigh' : 'parryHeavy', id: P.cpId, alt: 'parryHigh' };
-    if (st === 'attack' && P.attack) { const at = P.attack; if (!at.cpId) at.cpId = ++S.seq; return { n: KEY_CLIP[at.key] || (P.onGround ? 'attack1' : 'airSlash1'), id: at.cpId, t: at.t }; }
+    if (st === 'attack' && P.attack) {
+      const at = P.attack;
+      if (!at.cpId) at.cpId = ++S.seq;
+      // The moving openers share attack1. Align contact and keep each opener's recovery.
+      let t = at.t;
+      if (OPENERS.includes(at.key)) {
+        const contact = at.def.active[0], base = ATTACKS.vC1;
+        t = t <= contact ? t * base.active[0] / contact
+          : lerp(base.active[0], base.dur, clamp01((t - contact) / (at.def.dur - contact)));
+      }
+      return { n: KEY_CLIP[at.key] || (P.onGround ? 'attack1' : 'airSlash1'), id: at.cpId, t, fade: .035 };
+    }
     if (st === 'sliceCharge') return 'charge';
     if (st === 'sliceDrop') { const D = P.drop; return { n: 'air', id: 'drop' + P.cpDropId, t: D ? 0.2 + 0.37 * (D.u || 0) : 0.57 }; }
     if (st === 'sliceRam' && P.ram) return P.ram.t < 0.3 ? { n: 'ramIn', id: 'ram' + P.cpId, t: P.ram.t } : { n: 'ram', speed: clamp(Math.hypot(P.vx, P.vz) / 9.5, 0.8, 1.5) };
@@ -819,7 +1099,7 @@ if (ClubSlice.on) (function slice() {
   // ── the room: the Sky-Dome's floor, six Taken; another walks in from the edge a breath after one falls ──
   S.spawnTaken = function (x, z, o = {}) {
     const e = Enemies.spawn('ronin', x, z, { spawn: 'walk', leash: { x0: -12, x1: 12, z0: -12, z1: 12 }, ...o });
-    if (e) { e.yaw = Math.atan2(-x, -z); e.taken = true; if (e.fig && e.fig.eye && e.fig.eye.material) e.fig.eye.material.color.set('#58bfff');
+    if (e) { e.yaw = Math.atan2(-x, -z); e.taken = true; e.guard = 0; if (e.fig && e.fig.eye && e.fig.eye.material) e.fig.eye.material.color.set('#58bfff');
       // (one of three coat shades and a height of its own, 0.94-1.06: one crowd, each body its own; rigwear.js CRig.takenTex)
       const k = 0.94 + Math.random() * 0.12; e.scale *= k; e.r *= k; e.h *= k; e.takenShade = (S.shade = ((S.shade || 0) + 1) % 3); }
     return e;
@@ -878,16 +1158,22 @@ if (ClubSlice.on) (function slice() {
   // ── the sound of the slice (Track 4's cues, js/audio.js; the music, js/clubmusic.js) ──
   // the parry's three takes by the Weight built (club_parry_1 under 10, _2 to 20, _3 past it; a heavier blow nudges it up): the seams and
   // the ring grow together. The old call (and its synthesis) stands when the club's take can't play yet
+  if (typeof Club !== 'undefined' && typeof ClubMusic !== 'undefined') {
+    const songAt = Club.songAt;
+    Club.songAt = function (t) {
+      const clock = ClubMusic.clock();
+      if (clock.playing && clock.part === 'fight' && Sound.ctx) {
+        const beat = Math.max(0, Sound.ctx.currentTime - clock.t0) / clock.BEAT;
+        return { beat: beat % 1, n: Math.floor(beat), bar: Math.floor(beat / 4), phase: this.scene?.phase, part: 'fight' };
+      }
+      return songAt.call(this, t);
+    };
+  }
   const wTier = (hw) => Math.min(1.2, W() / 30 + hw);
   for (const [k, b] of [['parry', 0], ['parryMedium', 0.15], ['parryHeavy', 0.3]]) { const f = Sound[k]; if (typeof f !== 'function') continue;
     Sound[k] = function (o = {}) { const p = o || {}, w = wTier(b || (p.weight === 'heavy' ? 0.3 : p.weight === 'medium' ? 0.15 : 0));
       if (Sound.cutterParry && Sound.cutterParry({ pan: p.pan || 0, weight: w }) !== false) { const t = 'parry' + (w < 0.34 ? 1 : w < 0.67 ? 2 : 3); S.cues[t] = (S.cues[t] || 0) + 1; return; }
       return f.apply(this, arguments); }; }
-  // Vee's own cuts: the Long Cutter's shear on the press (the take's shear, 0.16 s in, lands on the swing), the body's synth whoosh let go for it
-  { const sa = Player.startAttack; Player.startAttack = function (key) { const r = sa.apply(this, arguments);
-    if (this.hero === 'vee' && this.attack && this.attack.key === key && key !== 'plummet') this.attack.clubCue = cue('cutterSlash', { pan: 0, power: key === 'vC4' || key === 'vCharge' || key === 'vC3' ? 2 : 1 });
-    return r; }; }
-  { const sy = Sound.say; Sound.say = function (n) { if (n === 'swing' && Player.hero === 'vee' && Player.state === 'attack' && Player.attack && Player.attack.clubCue) return; return sy.apply(this, arguments); }; }
   // a browser plays nothing before a press: the first click, key or touch makes the context (main.js's Sound.init), resumes one left
   // suspended, and decodes the takes and the groove (their bytes fetched at load) on it at once, not on a poll a second later
   { const EV = ['pointerdown', 'keydown', 'touchend'], wake = () => { try { Sound.init(); const c = Sound.ctx; if (c && c.state === 'suspended') c.resume().catch(() => {});

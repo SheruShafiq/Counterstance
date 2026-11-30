@@ -423,7 +423,8 @@ const ImpactScore = {
         }
         // One existing, trimmed material voice per 90 ms; a local parry reserves the foreground first.
         if ((e.kind === 'debris' || e.kind === 'scrape' || e.kind === 'roll') && this.clock >= this.quietUntil && this.clock - this.soundsAt >= (e.kind === 'debris' ? 0.09 : 0.14)) {
-          Sound.say((e.kind === 'debris' ? 'chip' : e.kind) + '_' + (MaterialMotion.materials[e.material] ? e.material : 'stone'), { pan: panOf(e.x, e.z) }); this.soundsAt = this.clock; this.stats.sounds++;
+          const material = MaterialMotion.soundMaterial[e.material] || (MaterialMotion.materials[e.material] ? e.material : 'stone');
+          Sound.say((e.kind === 'debris' ? 'chip' : e.kind) + '_' + material, { pan: panOf(e.x, e.z) }); this.soundsAt = this.clock; this.stats.sounds++;
         }
       } finally { Net.muted--; Math.random = random; e.source = null; }
       this.stats.shown++;
@@ -439,6 +440,7 @@ const ImpactScore = {
 // Cosmetic rubble only. Collision, support destruction and propelled props keep their gameplay rules on both peers.
 const MaterialMotion = {
   materials: { wood: [0.18, 0.5, 12, 0.6], clay: [0.12, 0.7, 16, 1.6], metal: [0.46, 0.24, 6, 2.4], tile: [0.25, 0.38, 10, 1.8], stone: [0.16, 0.72, 18, 2], glass: [0.22, 0.3, 9, 2.5] }, // (glass: a shard skates, then lies flat)
+  soundMaterial: { upholstery: 'wood', composite: 'wood', 'amber-glass': 'tile' },
   euler: new THREE.Euler(), q: new THREE.Quaternion(), axis: new V3(), target: new THREE.Quaternion(), up: new V3(),
   origin: new Float64Array(3), delta: new Float64Array(3), extent: new Float64Array(3),
   buckets: new Int16Array(1024), links: new Int16Array(1200),
@@ -608,6 +610,15 @@ const MaterialMotion = {
 {
   const animate = Player.animate, render = Player.render, eAnimate = Enemy.prototype.animate, eRender = Enemy.prototype.render, springHit = Enemy.prototype.hitSpring;
   Player.animate = function (dt) {
+    if (typeof ClubSlice !== 'undefined' && ClubSlice.on && this.smear) {
+      // Player.animate still solves the live skeleton. Route its generic trail write through the club sampler for both heroes.
+      const smear = this.smear, push = smear.push;
+      smear.push = () => {};
+      try { animate.call(this, dt); } finally { smear.push = push; }
+      ClubSlice.sampleTrail(this, push);
+      Embodied.step(this, dt);
+      return;
+    }
     animate.call(this, dt); Embodied.step(this, dt);
     if (Embodied.on(this) && this.def.blade && this.embodied?.active) {
       const h = this.smear.hist[this.smear.hist.length - 1], J = this.embodied.joints;

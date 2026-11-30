@@ -224,7 +224,7 @@ export const Effects = {
     // (a light at the effect itself sits inside the body it struck and burns it white, as the first try did: each goes 0.6 m from the
     // effect toward the camera, where it lights the faces the camera sees round it)
     const cam = R.camera.position, toward = (x, y, z, out) => { const dx = cam.x - x, dy = cam.y - y, dz = cam.z - z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(0.6, d * 0.5) / d; out.set(x + dx * k, y + dy * k, z + dz * k); };
-    if (R.flashLight) { R.flashLight.intensity = fi * 90 * (SLICE ? 0.35 : 1); toward(LightRig.flashPos.x, LightRig.flashPos.y, LightRig.flashPos.z, R.flashLight.position); } // (a clash's flash: some 250 lux on what is next to it)
+    if (R.flashLight && typeof LightRig !== 'undefined') { R.flashLight.intensity = fi * 90; toward(LightRig.flashPos.x, LightRig.flashPos.y, LightRig.flashPos.z, R.flashLight.position); }
     // the strongest four: a flash, a big glow, a ring's energy (a charge or a shock lights the floor round it in its colour, low, where
     // its hoop was drawn), weighed by how bright, how big and how fresh
     const best = [];
@@ -247,7 +247,7 @@ export const Effects = {
       const l = L[i], b = best[i]; if (!b) { l.intensity = 0; continue; }
       const p = b.p, col = typeof p.color === 'string' ? linRGB(p.color) : p.color, m = Math.max(col[0], col[1], col[2], 1e-3);
       if (b.ground) l.position.set(p.x, p.y + 0.35, p.z); else toward(p.x, p.y, p.z, l.position);
-      l.color.setRGB(col[0] / m, col[1] / m, col[2] / m); l.intensity = 130 * b.w * (SLICE ? 0.15 : 1); // (the slice: the dark room keeps its dark, the floor lit round a clash, not floodlit) // (the Counters play with light: the user, 2026-11-23, "We arne't playing with light enough")
+      l.color.setRGB(col[0] / m, col[1] / m, col[2] / m); l.intensity = 130 * b.w;
     }
     this.ripples(R); this.fires.length = 0;
   },
@@ -681,27 +681,28 @@ function pureOf(c) { const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, o = c
 // white, warming to the streak's colour; an enemy's tell), thin at its tail and full at the blade, a crescent with a hard inner edge.
 // Each vertex carries u (0 the oldest of the arc, 1 the blade now), v (0 the hilt, 1 the edge) and k (how strong) in 'color', and its
 // colour in 'tint'.
-let smearMat = null;
-function smearMaterial() {
-  if (smearMat) return smearMat;
+const smearMats = {};
+function smearMaterial(style = 'default') {
+  if (smearMats[style]) return smearMats[style];
   const T = window.THREE, TSL = window.TSL, { attribute, vec3, float, fwidth, pow, clamp, mix, smoothstep, max } = TSL;
   const d = attribute('color', 'vec3'), tint = attribute('tint', 'vec3'), u = d.x, v = d.y, k = d.z;
   const fv = fwidth(v).max(1e-5), fu = fwidth(u).max(1e-5);
   const cov = (sd, w) => clamp(sd.negate().div(w).add(0.5), 0, 1);
-  const inner = float(1).sub(pow(u.max(0), 0.6).mul(0.8)); // the crescent's inner edge: at the tip at its tail, most of the blade at its head
+  const club = style !== 'default', slab = style === 'bulkhead';
+  const inner = float(1).sub(pow(u.max(0), club ? 0.85 : 0.6).mul(slab ? 0.66 : club ? 0.58 : 0.8));
   const body = cov(inner.sub(v), fv.mul(6)).mul(cov(float(0.03).sub(u), fu.mul(3))); // (soft-edged: a blur, not a cut-out)
   const across = clamp(v.sub(inner).div(float(1).sub(inner).max(0.02)), 0, 1); // 0 at the crescent's inner edge, 1 at the tip's
   // (solid, as the films' smear is, not light added: added light all but vanished on a lit floor, the user, 2026-11-23, "none of our
   // existing FX work really works anymore"): the body covers what is behind it, a warm deeper fringe inside, the blade's end past white
   // so it blooms, the tip's line white-hot
-  const bodyCol = mix(tint.mul(vec3(1, 0.55, 0.3)), tint, smoothstep(0, 0.6, across)).mul(mix(0.7, 1.6, across.mul(across)));
+  const bodyCol = mix(tint.mul(vec3(...(style === 'cutter' ? [0.72, 0.72, 0.72] : [1, 0.55, 0.3]))), tint, smoothstep(0, 0.6, across)).mul(mix(slab ? 0.36 : 0.7, 1.6, across.mul(across)));
   const rim = cov(float(1).sub(u.mul(0.05).add(0.025)).sub(v), fv.mul(3)).mul(smoothstep(0, 0.45, u));
-  const cover = body.mul(k).mul(max(float(0.45), u)).clamp(0, 1), a = cover.mul(0.92).max(rim.mul(k)).clamp(0, 1);
+  const cover = body.mul(k).mul(club ? smoothstep(0, 0.85, u) : max(float(0.45), u)).clamp(0, 1), a = cover.mul(slab ? 0.48 : 0.92).max(rim.mul(k)).clamp(0, 1);
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
   m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.premultipliedAlpha = true; // (premultiplied: its colour over, what's behind it kept by 1 - a)
-  m.colorNode = Light.whiteNode().mul(bodyCol.mul(cover).add(mix(tint, vec3(1), 0.7).mul(rim).mul(k).mul(3)));
+  m.colorNode = Light.whiteNode().mul(bodyCol.mul(cover).add(mix(tint, vec3(1), slab ? 0.52 : 0.85).mul(rim).mul(k).mul(club ? 3.8 : 3)));
   m.opacityNode = a;
-  return (smearMat = m);
+  return (smearMats[style] = m);
 }
 function tintAttr(g, n) { let t = g.getAttribute('tint'); if (!t) { t = new window.THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(window.THREE.DynamicDrawUsage); g.setAttribute('tint', t); } return t; }
 
@@ -710,21 +711,25 @@ function tintAttr(g, n) { let t = g.getAttribute('tint'); if (!t) { t = new wind
 // warming to the tier's colour, a ghost arc past the tip from about 8 parries); the shape is the material's
 function smearUpdate(color, streak = 0) {
   const H = this.hist, n = H.length;
-  if (!this.gpu) { this.gpu = true; this.mesh.material = smearMaterial(); if (this.ghost) this.ghost.mesh.material = smearMaterial(); }
+  const club = this.club, style = club ? (club.blunt ? 'bulkhead' : 'cutter') : 'default';
+  if (this.gpu !== style) { this.gpu = style; this.mesh.material = smearMaterial(style); if (this.ghost) this.ghost.mesh.material = smearMaterial(); }
   let sp = 0;
   for (let i = 1; i < n; i++) sp += Math.hypot((H[i].tx - H[i].bx) - (H[i - 1].tx - H[i - 1].bx), (H[i].ty - H[i].by) - (H[i - 1].ty - H[i - 1].by), (H[i].tz - H[i].bz) - (H[i - 1].tz - H[i - 1].bz));
-  const k = clamp01((sp - 0.6) / 1.6);
+  const age = club && n ? club.time - H[n - 1].t : 0;
+  const k = club ? clamp01((sp - 0.15) / 0.8) * clamp01((0.17 - age) / 0.10)
+    : clamp01((sp - 0.6) / 1.6);
   if (color) this.color.set(color);
   const sc = this.hero && typeof Settings !== 'undefined' ? Settings.get('trailStreak') : 0, g = (this.glow = this.hero ? Math.min(1.5, streakGlow(streak) * sc) : 0);
-  this.keep = 0.09 + 0.06 * g;
+  this.keep = club ? 0.14 : 0.09 + 0.06 * g;
   this.tint.copy(this.hero ? _bone : this.color); if (this.hero) this.tint.lerp(this.color, Math.min(1, g));
+  if (club) this.tint.set(club.blunt ? '#ffd8a6' : '#ffffff');
   // the sweep now: from where the tip (against the body) last turned back, so a cut and the blade's return don't fold into a zigzag; a
   // smooth curve through its samples (Catmull-Rom), all the trail's slots along it, so a fast cut is an arc and not a few straight sides
   let s0 = 0;
   for (let i = n - 2; i >= 1; i--) {
     const ax = (H[i].tx - H[i].bx) - (H[i - 1].tx - H[i - 1].bx), ay = (H[i].ty - H[i].by) - (H[i - 1].ty - H[i - 1].by), az = (H[i].tz - H[i].bz) - (H[i - 1].tz - H[i - 1].bz);
     const bx = (H[i + 1].tx - H[i + 1].bx) - (H[i].tx - H[i].bx), by = (H[i + 1].ty - H[i + 1].by) - (H[i].ty - H[i].by), bz = (H[i + 1].tz - H[i + 1].bz) - (H[i].tz - H[i].bz);
-    if (ax * bx + ay * by + az * bz < 0) { s0 = i; break; }
+    if (ax * bx + ay * by + az * bz < 0 && (!club || n - i >= 3)) { s0 = i; break; }
   }
   const P = this.pos, C = this.col, Tn = tintAttr(this.g, this.max * 2).array, kk = k * (1 + 0.15 * g), m = n - s0;
   for (let i = 0; i < this.max; i++) {
@@ -738,9 +743,9 @@ function smearUpdate(color, streak = 0) {
     for (let q = 0; q < 2; q++) { Tn[i * 6 + q * 3] = this.tint.r; Tn[i * 6 + q * 3 + 1] = this.tint.g; Tn[i * 6 + q * 3 + 2] = this.tint.b; }
   }
   this.g.attributes.position.needsUpdate = true; this.g.attributes.color.needsUpdate = true; this.g.attributes.tint.needsUpdate = true;
-  this.mesh.visible = k > 0.01 && m >= 3;
+  this.mesh.visible = k > 0.01 && m >= (club ? 2 : 3);
   const G = this.ghost; if (!G) return;
-  const e = clamp01((g - 0.6) / 0.25), lag = 3; G.mesh.visible = this.mesh.visible && e > 0.01 && n > lag + 2; if (!G.mesh.visible) return;
+  const e = clamp01((g - 0.6) / 0.25), lag = 3; G.mesh.visible = !club && this.mesh.visible && e > 0.01 && n > lag + 2; if (!G.mesh.visible) return;
   const GT = tintAttr(G.g, this.max * 2).array;
   for (let i = 0; i < this.max; i++) {
     const h = H[Math.min(n - 1 - lag, Math.max(0, i - (this.max - n + lag)))], u = clamp01((i - (this.max - n + lag)) / (n - 1 - lag));

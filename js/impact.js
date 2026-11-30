@@ -45,20 +45,22 @@ const Impact = {
     const W = o.W ?? [0.07 * c, 0.05 * c, 0.05 * c, 0.05 * c, 0.1 * c][S], ang = o.ang ?? [0, 0, 0.9, 0.42, 0][S];
     let L = o.L ?? [0, 0.45 + 0.25 * c, 1.5, 0.8 * c, 0.45 * c][S]; if (S === 3) L = Math.min(L, 3.2); else if (S === 4) L = Math.min(L, 3.5); // (a cone's fan and a bowl kept under the E rule's own size, whatever the caller asks: HQ's gate, 2026-10-25)
     let [x, y, z] = at; if (S === 2 && !o.pivot) { x -= dx * L; z -= dz * L; } else if (o.pivot) { x = o.pivot[0]; z = o.pivot[o.pivot.length - 1]; }
-    const gy = World.groundAt(at[0], at[2], at[1] + 0.5), long = S === 1 && L > 1.6, near = Number.isFinite(gy) && at[1] - gy <= (o.reach ?? 2.6);
+    const gy = this.groundAt(at[0], at[2], at[1] + 0.5), long = S === 1 && L > 1.6, near = Number.isFinite(gy) && at[1] - gy <= (o.reach ?? 2.6);
     if (!near && !long) return; // a blow in the air marks nothing (a long line looks under each of its pieces)
     const seed = o.seed ?? ((this.n++ * 0.61803 + Math.abs(x * 0.37 + z * 0.73)) % 1) * 97;
     if (!o.remote && Net.connected) this.send([r3(E), S + (o.blood ? 5 : 0), r3(at[0]), r3(at[1]), r3(at[2]), r3(dx), r3(dz), r3(W), r3(L), r3(ang), r3(seed), o.pivot ? r3(x) : 0, o.pivot ? r3(z) : 0, o.pivot ? 1 : 0, 0, 0, 0, 0]);
     if (o.dust !== false && near) this.dust(E, S, x, gy, z, dx, dz, W, L, ang, at);
     if (o.scar === false || !(Settings.get(o.blood ? 'blood' : 'scars') > 0)) return;
     const depth = clamp(0.12 * s, 0.15, 1), nf = !o.blood && E >= 20 ? 3 + Math.floor((seed * 0.377) % 1 * 3) : 0; // (fissures: a heavy pock's or bowl's, three to five)
-    if (S !== 1 || L <= 1.6) { const n0 = this.list.length; this.scar(S, x, gy, z, dx, dz, W, L, S === 1 ? 0 : S === 0 || S === 4 ? (nf ? nf + clamp(o.crack ?? (S === 4 ? 2.2 : 1), 1, 9) / 10 : 0) : ang, depth, seed, E, null, o.blood);
-      if (o.cold && this.list.length > n0) this.list[this.list.length - 1].hot0 = 0; return; } // (o.cold: broken, never burnt: a prop's scuff)
+    if (S !== 1 || L <= 1.6) {
+      this.scar(S, x, gy, z, dx, dz, W, L, S === 1 ? o.joins || 0 : S === 0 || S === 4 ? (nf ? nf + clamp(o.crack ?? (S === 4 ? 2.2 : 1), 1, 9) / 10 : 0) : ang, depth, seed, E, null, o.blood, o);
+      return;
+    }
     // a long line (a trench, a beam's path) goes down in pieces of about 3 m, each on its own ground: none hangs over a gap or a drop
     const N = Math.min(40, Math.ceil(L / 1.5)), h = L / N, top = at[1];
-    for (let i = 0; i < N; i++) { const u = -L + h * (2 * i + 1), px = x + dx * u, pz = z + dz * u, g = World.groundAt(px, pz, top + 0.5);
+    for (let i = 0; i < N; i++) { const u = -L + h * (2 * i + 1), px = x + dx * u, pz = z + dz * u, g = this.groundAt(px, pz, top + 0.5);
       if (!Number.isFinite(g) || top - g > (o.reach ?? 2.6)) continue;
-      this.scar(1, px, g, pz, dx, dz, W, h * 1.08, (i > 0 ? 1 : 0) + (i < N - 1 ? 2 : 0), depth, seed + i * 7.31, E, null, o.blood); }
+      this.scar(1, px, g, pz, dx, dz, W, h * 1.08, (i > 0 ? 1 : 0) + (i < N - 1 ? 2 : 0), depth, seed + i * 7.31, E, null, o.blood, o); }
   },
   // the co-op message: 18 numbers (the energy, the shape, where, the way, W, L, ang, the seed, an arc's pivot; a wall's: 1, its normal x
   // and z, the way's y), the partner's screen draws the same mark from them
@@ -114,6 +116,22 @@ const Impact = {
     const depth = clamp(0.12 * s, 0.15, 1), nf = !o.blood && (E >= 20 || o.crack) && S !== 1 ? 3 + Math.floor((seed * 0.377) % 1 * 3) : 0;
     this.scar(S, x, y, z, tx, tz, W, L, S === 1 ? ang : nf ? nf + clamp(o.crack || 1, 1, 9) / 10 : 0, depth, seed, E, { ty, nx, nz, k: F.k, own: F.own }, o.blood);
   },
+  // The ray already found the face of a rotated panel. Clip the gouge in the panel's tangent frame.
+  clubWall(E, hit, dir, W, L) {
+    if (!this.on || !Settings.get('scars') || !hit?.box || Math.abs(hit.ny) > 0.1) return;
+    const { nx, nz, box } = hit, n = box.town;
+    if (!n?.oriented || !R.gpu) {
+      this.wall(E, 'line', [hit.x, hit.y, hit.z], [nx, 0, nz], dir, { W, L, dust: false });
+      return;
+    }
+    const ux = -nz, uz = nx, mid = n.x * ux + n.z * uz;
+    const span = Math.abs(nx * n.c - nz * n.s) > .5 ? n.hz : n.hx;
+    const along = dir[0] * ux + dir[2] * uz, up = dir[1];
+    const ll = Math.hypot(along, up), k = ll > 1e-4 ? along / ll : 1, ty = ll > 1e-4 ? up / ll : 0;
+    const seed = (this.n++ * .61803 % 1) * 97;
+    this.scar(1, hit.x + nx * .003, hit.y, hit.z + nz * .003, ux * k, uz * k, W, L, 0, .64, seed, E,
+      { ty, nx, nz, k: [mid - span, mid + span, box.y0, box.y1], own: [box], oriented: true });
+  },
   // the face a mark may draw in: the box's face, grown over the boxes flush with it that carry on its whole span (a wall's blocks, a facade's
   // panels), as [along from, along to, up from, up to] and the boxes it lies on
   face(b, xf, sg) {
@@ -140,14 +158,16 @@ const Impact = {
     for (let i = 0; i < N; i++) { const a = i / N * TAU, ca = Math.cos(a), sa = Math.sin(a); FX.dust(ox + bx * ca * L * 0.9, y + sa * L * 0.9 - 0.05, oz + bz * ca * L * 0.9, 1, { dir: [nx + bx * ca * 0.5, nz + bz * ca * 0.5], speed: 0.8 + 0.25 * Math.min(10, s), size: [0.2, 0.35 + 0.04 * Math.min(10, s)], life: [life * 0.5, life], up: 0.2, color: col }); }
     FX.chips(ox, y, oz, { dir: [nx, 0.2, nz], n: Math.min(10, 2 + Math.round(s)), speed: [1.5, 4], size: [0.02, 0.06], hot: 0, streak: 0.2 });
   },
-  scar(S0, x, gy, z, dx, dz, W, L, ang, depth, seed, E, F = null, blood = false) {
+  scar(S0, x, gy, z, dx, dz, W, L, ang, depth, seed, E, F = null, blood = false, opts = {}) {
     if (!this.sys) this.init(); const S = S0 + (blood ? 5 : 0); // (blood: the stain kind, shapes 5 to 9 in the shader)
+    const club = typeof ClubSlice !== 'undefined' && ClubSlice.on, lift = club ? .006 : .02;
     // one blow, one mark: a disc or a pock landing in a fresh one of its kind (a slam and its own crater, a burst of rounds) deepens it
-    for (const q of this.list) if (q.S === S && (S0 === 0 || S0 === 4) && q.t < 0.3 && !q.F === !F && (!F || (q.F.nx === F.nx && q.F.nz === F.nz)) && Math.hypot(q.x - x, F ? q.y - gy : 0, q.z - z) < Math.max(q.L, q.W)) { if (L > q.L || (S0 === 0 && W > q.W)) { q.x = x; q.z = z; q.y = F ? gy : gy + 0.02; } q.W = Math.max(q.W, W); q.L = Math.max(q.L, L); q.ext = Math.max(q.ext, (blood ? [W * 3.4, 0, 0, 0, L * 1.9 + W] : [W * 2.6, 0, 0, 0, L * 2.4 + W])[S0] + 0.05); q.depth = Math.max(q.depth, depth); q.hot0 = blood ? 0 : Math.max(q.hot0, clamp01(0.35 + 0.12 * Math.sqrt(E))); q.t = Math.min(q.t, 0.05); this.dirty = true; return; }
+    for (const q of this.list) if (q.S === S && (S0 === 0 || S0 === 4) && q.t < 0.3 && !q.F === !F && (!F || (q.F.nx === F.nx && q.F.nz === F.nz)) && Math.hypot(q.x - x, F ? q.y - gy : 0, q.z - z) < Math.max(q.L, q.W)) { if (L > q.L || (S0 === 0 && W > q.W)) { q.x = x; q.z = z; q.y = F ? gy : gy + lift; } q.W = Math.max(q.W, W); q.L = Math.max(q.L, L); q.ext = Math.max(q.ext, (blood ? [W * 3.4, 0, 0, 0, L * 1.9 + W] : [W * 2.6, 0, 0, 0, L * 2.4 + W])[S0] + 0.05); q.depth = Math.max(q.depth, depth); q.hot0 = blood ? 0 : Math.max(q.hot0, clamp01(0.35 + 0.12 * Math.sqrt(E))); q.t = Math.min(q.t, 0.05); this.dirty = true; return; }
     const cr = (S0 === 0 || S0 === 4) && ang % 1 > 0.02 ? (ang % 1) * 10 : 1; // (a fissure's reach, in ang's fraction: Impact.wall's o.crack)
     const ext = Math.max((blood ? [W * 3.4, L + W * 4, L + W * 4, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W) + W * 2, L * 1.9 + W] : [W * 2.6, L + W * 1.6, L + W * 1.6, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W), L * 2.4 + W])[S0], blood || !(S0 === 0 || S0 === 4) ? 0 : (S0 ? L : W) * (0.85 + (S0 ? 0.55 : 1.3) * 1.3 * cr)) + 0.05; // (blood: room for the drops thrown past it; a bowl: its ejecta)
     const k = blood ? [0, 0] : this.kindAt(x, gy, z, F);
-    const q = { S, blood, x, y: F ? gy : gy + 0.02, z, dx, dz, W, L, ang, depth, seed, ext, F, kind: k[0], painted: k[1], vr: (seed * 0.6180339) % 1, t: 0, hot0: blood ? 0 : clamp01(0.35 + 0.12 * Math.sqrt(E)), cool: Math.min(3.5, 1.6 + 0.2 * Math.sqrt(E)), fade: -1 };
+    const bowl = !F && this.clubDeck(x, gy, z);
+    const q = { S, blood, x, y: F ? gy : gy + lift, z, dx, dz, W, L, ang, depth, seed, ext: club && !blood ? ext + W : ext, F, kind: k[0], painted: k[1], vr: (seed * 0.6180339) % 1, t: 0, hot0: blood || opts.cold ? 0 : clamp01(0.35 + 0.12 * Math.sqrt(E)), temper: opts.temper, deck: bowl ? (gy < -.1 ? bowl.r : -bowl.r) : 0, cool: Math.min(3.5, 1.6 + 0.2 * Math.sqrt(E)), fade: -1 };
     // the fight keeps its scars; past the cap the oldest fade out over a second and a half (a hard cap behind it drops one at once)
     if (this.list.length >= this.CAP) { const old = this.list.find((m) => m.fade < 0); if (old) old.fade = 0; }
     if (this.list.length >= this.sys.hard) this.list.shift();
@@ -191,8 +211,10 @@ const Impact = {
       if (heat > 0 || grow < 1 || q.fade >= 0) live = true; if (q.blood && dry < 1) drying = true;
       at.iPos.setXYZ(n, q.x, q.y, q.z); at.iA.setXYZW(n, q.dx, q.dz, q.S, q.seed); at.iB.setXYZW(n, q.W * grow, q.L * (q.S === 4 || q.S === 0 ? grow : Math.min(1, grow * 1.5)), q.ang, q.depth);
       at.iC.setXYZW(n, q.blood ? dry : heat, q.fade >= 0 ? 1 - q.fade / 1.5 : 1, q.ext, q.hot0);
-      at.iM.setXYZW(n, q.kind || 0, q.vr || 0, q.painted || 0, 0);
-      if (q.F) { at.iN.setXYZW(n, q.F.ty, q.F.nx, 0, q.F.nz); at.iK.setXYZW(n, q.F.k[0], q.F.k[1], q.F.k[2], q.F.k[3]); } else { at.iN.setXYZW(n, 0, 0, 1, 0); at.iK.setXYZW(n, -1e5, 1e5, -1e5, 1e5); }
+      const flags = (q.F?.oriented ? 1 : 0) + (q.temper === 'blue' ? 2 : 0) + (q.deck > 0 ? 4 : q.deck < 0 ? 8 : 0);
+      at.iM.setXYZW(n, q.kind || 0, q.vr || 0, q.painted || 0, flags);
+      if (q.F) { at.iN.setXYZW(n, q.F.ty, q.F.nx, 0, q.F.nz); at.iK.setXYZW(n, q.F.k[0], q.F.k[1], q.F.k[2], q.F.k[3]); }
+      else { at.iN.setXYZW(n, 0, 0, 1, 0); at.iK.setXYZW(n, -1e5, 1e5, -1e5, q.deck ? Math.abs(q.deck) : 1e5); }
       n++;
     }
     if (drying && (this.dryT = (this.dryT || 0) + dt) > 0.5) { this.dryT = 0; live = true; } // (blood drying: written twice a second, not every frame)
@@ -202,7 +224,17 @@ const Impact = {
   // what a mark lies on, for how it breaks (WebGPU's scars): [kind, painted]: 0 concrete, 1 a composite floor plate, 2 a painted structure,
   // 3 steel (painted 1: a container, a reel, a copper panel). The town piece under it (a wall's: its face's box), by its palette key
   KIND: { plate: [1, 0], pave: [1, 0], yellow: [2, 1], teal: [2, 1], hazard: [2, 1], bands: [2, 1], paint: [2, 1], metal: [3, 0], copper: [3, 1], reel: [3, 1], cont_blue: [3, 1], cont_orange: [3, 1], cont_green: [3, 1], cont_white: [3, 1] },
+  clubDeck(x, y, z) {
+    if (typeof ClubSlice === 'undefined' || !ClubSlice.on || World.layout?.id !== 'club') return null;
+    const bowl = Plan.applies(World.layout)?.parts.find((p) => p.k === 'bowl');
+    return bowl && y >= -bowl.depth - .025 && y <= .025 && Math.hypot(x, z) < bowl.R ? bowl : null;
+  },
+  groundAt(x, z, y) {
+    const ground = World.groundAt(x, z, y), bowl = this.clubDeck(x, ground, z);
+    return bowl ? (Math.hypot(x, z) < bowl.r ? -bowl.depth : 0) : ground;
+  },
   kindAt(x, y, z, F) {
+    if (!F && this.clubDeck(x, y, z)) return [3, 0];
     if (typeof TownStructure === 'undefined' || !TownStructure.nodes.length) return [0, 0];
     let n = null;
     if (F && F.own && F.own[0]) { const b = F.own[0]; n = b.town || (b.cellOf && b.cellOf.dest && b.cellOf.dest.town) || null; }
@@ -214,6 +246,7 @@ const Impact = {
   // is the face under a wall's mark gone? A wall that split into blocks (Destruct.split, its first carve) still stands: the mark moves onto
   // the blocks under it, and goes only when one of those does
   gone(q) {
+    if (q.F.oriented) return q.F.own[0].off;
     const own = q.F.own, xf = q.F.nx !== 0, e = q.S === 1 ? q.L + q.W : q.S === 0 ? q.W : q.L, u = xf ? q.z : q.x, pl = xf ? q.x - q.F.nx * 0.012 : q.z - q.F.nz * 0.012;
     for (let i = 0; i < own.length; i++) { const b = own[i]; if (!b.off) continue; const D = b.dest;
       if (D && D.cells) { const under = D.cells.filter((c) => { const k = c.box, f = xf ? (q.F.nx > 0 ? k.x1 : k.x0) : (q.F.nz > 0 ? k.z1 : k.z0), a0 = xf ? k.z0 : k.x0, a1 = xf ? k.z1 : k.x1; return Math.abs(f - pl) < 0.02 && a1 > u - e && a0 < u + e && k.y1 > q.y - e && k.y0 < q.y + e; });

@@ -23,6 +23,7 @@ function shaders() {
   const { Fn, If, Loop, Break, Continue, select, vec2, vec3, float, sin, cos, atan, fract, floor, dot, length, clamp, mix, step, sign, sqrt, abs, max, min, exp } = window.TSL;
   const def = (name, type, inputs, body) => Fn(body).setLayout({ name, type, inputs: Object.entries(inputs).map(([n, t]) => ({ name: n, type: t })) });
   const f = float, one = () => float(1);
+  const club = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
   const h1 = def('sc_h1', 'float', { p: 'vec2' }, ({ p }) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
   // (a smoothstep of its own: the edges are often given high to low, which the built-in leaves undefined)
   const ss = def('sc_ss', 'float', { a: 'float', b: 'float', x: 'float' }, ({ a, b, x }) => { const t = clamp(x.sub(a).div(b.sub(a)), 0, 1).toVar(); return t.mul(t).mul(f(3).sub(t.mul(2))); });
@@ -104,7 +105,7 @@ function shaders() {
         });
       }).Else(() => {
         const S = A.z, sd = A.w, W = B.x, L = B.y, ang = B.z, depth = B.w, heat = C.x;
-        const Wn = select(S.lessThan(3.5), W, L.mul(0.45)).toVar(), tw = min(Wn, 0.25).toVar(), rw = clamp(Wn.mul(0.22), 0.012, 0.07).toVar();
+        const Wn = max(0.002, select(S.lessThan(3.5), W, L.mul(0.45))).toVar(), tw = min(Wn, 0.25).toVar(), rw = clamp(Wn.mul(0.22), 0.012, 0.07).toVar();
         // ang, for a pock or a bowl: its fissures' count, and in its fraction how far they reach (x10; none: as far as they always did)
         const nf0 = select(S.lessThan(0.5).or(S.greaterThan(3.5)), ang, 0).toVar(), nf = floor(nf0.add(0.001)).toVar(), cr = select(fract(nf0.add(0.001)).greaterThan(0.02), fract(nf0.add(0.001)).mul(10), 1).toVar();
         const Rb = select(S.lessThan(0.5), W, L).toVar(), bowl = S.greaterThan(3.5).toVar(), round = bowl.or(S.lessThan(0.5)).toVar();
@@ -118,7 +119,7 @@ function shaders() {
           // next carries on (its round cap and lip drew a circle at every join, 2026-11-23: "it has circles in the black trail"); and its noise
           // is the ground's (wq, along the line's own frame), the same either side of a join, not each piece's own
           const line = S.greaterThan(0.5).and(S.lessThan(1.5)).toVar();
-          const past = dg.x.greaterThan(tw.mul(0.3).add(rw.mul(3)).add(0.005)).and(crk.greaterThan(fw.mul(1.1))).and(length(q).greaterThan(ej));
+          const past = dg.x.greaterThan(tw.mul(club ? 1.3 : 0.3).add(rw.mul(3)).add(0.005)).and(crk.greaterThan(fw.mul(1.1))).and(length(q).greaterThan(ej));
           const joined = line.and(q.x.lessThan(L.negate()).and(fract(ang.mul(0.5).add(0.01)).greaterThan(0.25)).or(q.x.greaterThan(L).and(ang.greaterThan(1.5))));
           If(past.or(joined).not(), () => {
             const nq = select(line, wq, q).toVar(), nsd = select(line, 0, sd).toVar();
@@ -133,6 +134,22 @@ function shaders() {
             const rim = f(0).toVar();
             If(d.greaterThanEqual(rw.mul(-3)), () => { const z = d.sub(rw.mul(0.5)).div(rw).toVar(); rim.assign(exp(z.negate().mul(z)).mul(f(0.3).add(f(0.7).mul(far))).mul(f(0.55).add(f(0.45).mul(vn(nq.mul(f(9).div(tw)).add(nsd.mul(2)))))).mul(f(0.6).add(f(0.4).mul(depth)))); });
             const fis = one().sub(ss(fw.mul(0.5), fw, crk)).mul(ss(Wn.negate().mul(0.2), Wn.mul(0.1), d)).mul(f(0.5).add(f(0.5).mul(depth))).toVar();
+            let detail;
+            if (club) {
+              const scale = clamp(tw.mul(.82), .035, .15).toVar();
+              const warp = vec2(vn(nq.mul(13).add(nsd)), vn(nq.mul(13).add(nsd).add(8.3))).sub(.5).mul(.58);
+              const cells = vor(nq.div(scale).add(warp).add(nsd)).toVar();
+              const outside = max(d, 0).toVar(), steel = M.x.greaterThan(2.5), hot = C.w;
+              const uneven = vn(nq.div(scale.mul(3)).add(nsd.mul(1.7))).toVar();
+              const halo = one().sub(ss(rw.mul(.3), rw.mul(3.2).add(tw), outside)).mul(ss(.18, .8, uneven)).toVar();
+              const fissures = one().sub(ss(.022, .12, cells.y)).mul(halo).mul(ss(.14, .86, cells.z)).toVar();
+              const pits = one().sub(ss(.08, .28, cells.x)).mul(halo).mul(ss(.62, .9, cells.z)).toVar();
+              const graze = f(.55).add(f(.45).mul(far)).mul(f(.42).add(f(.58).mul(ss(.15, .85, uneven))));
+              const bevel = rim.mul(graze).mul(one().sub(pits.mul(.8))).mul(select(steel, .22, .07)).toVar();
+              const band = ss(rw.mul(.4), rw.mul(1.25), outside)
+                .mul(one().sub(ss(rw.mul(1.7), rw.mul(3.3), outside))).mul(halo).mul(hot).mul(select(steel, 1, .3)).toVar();
+              detail = { halo, fissures, pits, bevel, band, hot };
+            }
             If(mode.lessThan(0.5), () => {
               // the hollow: broken stuff, not a black hole (2026-11-23: the bowl taken to 14% of the surface read as a black smudge). Fresh fracture
               // is paler than a weathered face, so its floor goes either way of the surface, rubble a few centimetres across; the bowl darkens only
@@ -190,6 +207,13 @@ function shaders() {
               });
               const nearWall = inB.mul(one().sub(ss(0, 0.45, inside))).mul(one().sub(far)).mul(f(0.6).add(f(0.4).mul(depth))).toVar();
               m.assign(m.mul(one().sub(ag.mul(hollow)).mul(rubble).mul(one().sub(nearWall.mul(0.55))).add(f(0.5).mul(wall).add(f(0.55).mul(rim)).mul(lip))).mul(one().sub(fis.mul(0.9))));
+              if (club) {
+                const { halo, fissures, pits, hot } = detail;
+                const soot = halo.mul(f(.13).add(hot.mul(select(S.greaterThan(2.5).and(S.lessThan(3.5)), .46, .22))));
+                const dent = wall.mul(select(M.x.greaterThan(2.5), .23, .07));
+                m.mulAssign(one().sub(soot.add(fissures.mul(.29)).add(pits.mul(.58)).min(.86)));
+                m.addAssign(dent);
+              }
               out.assign(mix(vec3(1), tint.mul(m), C.y));
             }).Else(() => {
               const ew = clamp(Wn.mul(0.12), 0.005, 0.03).toVar(), edge = f(0).toVar(), ze = d.add(ew.mul(0.7)).div(ew).toVar();
@@ -199,6 +223,15 @@ function shaders() {
               // (a mark never hot, a prop's scuff: no seam; and it is broken, embers caught here and there along the torn edge, never a ring drawn
               // round the mark: on a floor of craters the rings read as circles, 2026-11-25)
               P.addAssign(vec3(0.09, 0.008, 0).mul(edge).mul(seam).mul(f(0.4).add(f(0.6).mul(depth))).mul(one().sub(heat)).mul(min(1, C.w.mul(3))).mul(ss(0.5, 0.68, vn(nq.mul(f(1.3).div(max(tw, 0.05))).add(nsd.mul(5))))));
+              if (club) {
+                const { bevel, band, hot, pits } = detail;
+                const blue = fract(M.w.div(4)).greaterThan(.3), blade = S.greaterThan(.5).and(S.lessThan(2.5));
+                const tone = select(blue, vec3(.045, .36, 1.45), select(blade, vec3(1.5, 1.43, 1.32), vec3(1.36, .61, .17)));
+                const coolMetal = select(blue, vec3(.09, .28, .71), mix(vec3(.39, .58, .9), vec3(.9, .51, .18), ss(rw, rw.mul(2.1), max(d, 0))));
+                P.assign(vec3(.48, .55, .64).mul(bevel.mul(f(.14).add(hot.mul(.34)).add(heat.mul(.52))))
+                  .add(coolMetal.mul(band).mul(.24))
+                  .add(tone.mul(lines.add(pits.mul(.28))).mul(heat.mul(heat)).mul(hot).mul(.75)));
+              }
               out.assign(P.mul(C.y));
             });
           });
@@ -221,12 +254,18 @@ function nodes() {
   const q = positionGeometry.xy.mul(iC.z).add(vec2(shift, 0)), wp = iPos.add(Tn.mul(q.x)).add(Bt.mul(q.y));
   const clip = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(wp, 1)));
   const vW = varying(wp), vT = varying(Tn), vBt = varying(Bt);
-  const hy = vec2(varying(select(abs(Nn.x).greaterThan(0.5), wp.z, wp.x)), vW.y);
+  const hy = vec2(varying(select(iM.w.equal(1), dot(wp.xz, vec2(Nn.z.negate(), Nn.x)),
+    select(abs(Nn.x).greaterThan(0.5), wp.z, wp.x))), vW.y);
   const ve = normalize(cameraPosition.sub(vW)), upv = vec2(vT.y, vBt.y), vq = normalize(vec2(dot(ve, vT), dot(ve, vBt)).add(upv).add(1e-5));
   const fn = shaders();
   const uSeam = uniform(1);
   const wq = vec2(dot(vW, vT), dot(vW, vBt)); // (the world in the mark's own frame: a line's pieces share it, so their noise joins)
-  const call = (mode) => fn({ q: varying(q), A: varying(iA), B: varying(iB), C: varying(iC), K: varying(iK), M: varying(iM), wq, hy, vq, upv, seam: uSeam, mode: float(mode) });
+  const call = (mode) => {
+    const K = varying(iK), M = varying(iM), radius = vW.xz.length();
+    const onFace = M.w.lessThan(4).or(select(M.w.lessThan(8), radius.lessThan(K.w), radius.greaterThanEqual(K.w)));
+    const col = fn({ q: varying(q), A: varying(iA), B: varying(iB), C: varying(iC), K, M, wq, hy, vq, upv, seam: uSeam, mode: float(mode) });
+    return select(onFace, col, vec3(mode ? 0 : 1));
+  };
   return (made = { clip, call, uSeam });
 }
 export const Scars = {

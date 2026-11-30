@@ -53,6 +53,22 @@ function shard(T, k) {
   const g = new T.ExtrudeGeometry(new T.Shape(pts), { depth: 0.15, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
   return finish(T, g, (f, n) => { const N = n.attributes.normal; return Math.abs(N.getY(f * 3)) < 0.5 ? 1 : 0; }, k);
 }
+function splinter(T, k) {
+  const points = [[-.5, -.27], [-.16, -.48], [.48, -.32], [.28, .03], [.5, .26], [-.38, .47]]
+    .map(([x, y], i) => new T.Vector2(x * (.7 + .3 * hash1(k * 3 + i)), y + (hash1(i + k * 7) - .5) * .19));
+  const g = new T.ExtrudeGeometry(new T.Shape(points), { depth: .12, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2);
+  return finish(T, g, (f, n) => Math.abs(n.attributes.normal.getY(f * 3)) < .5 ? 1 : 0, k);
+}
+function cushion(T, k) {
+  const g = new T.BoxGeometry(1, 1, 1, 2, 2, 2), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    const end = hash1(x * 29 + z * 61 + k * 13);
+    P.setXYZ(i, x * (.83 + .16 * end), y * (.78 + .2 * end), z + x * (.1 + .17 * end));
+  }
+  return finish(T, g, (f, n) => Math.abs(n.attributes.normal.getY(f * 3)) < .45 ? 1 : 0, k);
+}
 function merged(T, make) {
   const parts = []; for (let k = 0; k < VARIANTS; k++) parts.push(make(T, k));
   const n = parts.reduce((a, p) => a + p.attributes.position.count, 0), out = new T.BufferGeometry();
@@ -62,7 +78,7 @@ function merged(T, make) {
 
 export const Rubble = {
   geos: {}, mats: {},
-  geo(form) { const T = window.THREE; return this.geos[form] || (this.geos[form] = merged(T, { rock, plate, shard }[form])); },
+  geo(form) { const T = window.THREE; return this.geos[form] || (this.geos[form] = merged(T, { rock, plate, shard, splinter, cushion }[form])); },
   // one shape only (FX's chips, which carry no shape of their own): the first rock
   single() { return this.geos.single || (this.geos.single = rock(window.THREE, 0)); },
   material(form, variants = true) {
@@ -72,6 +88,11 @@ export const Rubble = {
     if (form === 'rock') { m.colorNode = mix(vec3(0.86), vec3(1.05), frac); m.roughnessNode = mix(float(0.84), float(0.97), frac); m.metalnessNode = float(0); } // (times the piece's own colour, the instance's)
     if (form === 'plate') { m.colorNode = mix(vec3(1), vec3(2.2), frac); m.roughnessNode = mix(float(0.55), float(0.28), frac); m.metalnessNode = mix(float(0.35), float(0.95), frac); m.side = T.DoubleSide; }
     if (form === 'shard') { m.colorNode = mix(vec3(0.55), vec3(0.8), frac); m.roughnessNode = float(0.04); m.metalnessNode = float(0); m.transparent = true; m.opacity = 0.42; m.depthWrite = false; m.side = T.DoubleSide; }
+    if (form === 'splinter' || form === 'cushion') {
+      m.colorNode = mix(vec3(0.8), vec3(1.2, 0.89, 0.68), frac);
+      m.roughnessNode = float(form === 'cushion' ? .94 : .72);
+      m.metalnessNode = float(0);
+    }
     if (variants) { const keep = select(attribute('variant', 'float').equal(attribute('iVar', 'float')), float(1), float(0)); m.positionNode = positionLocal.mul(keep); }
     return (this.mats[key] = m);
   },
@@ -84,7 +105,20 @@ export const Rubble = {
   },
   install() {
     if (typeof Breakables !== 'undefined') {
-      const all = () => { for (const [form, M] of Object.entries(Breakables.forms || {})) this.dress(M, form); };
+      const club = typeof ClubSlice !== 'undefined' && ClubSlice.on;
+      if (club) Object.assign(Breakables.FORM, { wood: 'splinter', composite: 'splinter', upholstery: 'cushion', 'amber-glass': 'shard' });
+      const all = () => {
+        const forms = Breakables.forms;
+        if (!forms) return;
+        if (club) for (const form of ['splinter', 'cushion']) if (!forms[form]) {
+          const T = window.THREE, cap = Breakables.CAP;
+          const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), cap);
+          mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+          mesh.count = 1; mesh.setMatrixAt(0, new T.Matrix4().makeScale(0, 0, 0));
+          mesh.frustumCulled = false; R.world.add(mesh); forms[form] = mesh;
+        }
+        for (const [form, mesh] of Object.entries(forms)) this.dress(mesh, form);
+      };
       all(); const init = Breakables.init; Breakables.init = function () { init.call(this); all(); };
     }
     if (FX.shardMesh) this.dress(FX.shardMesh, 'rock', false);
