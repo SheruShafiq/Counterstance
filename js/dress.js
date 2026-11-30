@@ -273,7 +273,7 @@ function squareJaw(g, R, rows, long) {
 // Keep one continuous forehead/cheek/jaw envelope, a rounded chin and a skull the hair can fit. Head units: crown +1, chin -1.
 // Eye: opening, angle, width, reserved, vertical offset, outward offset. Vee keeps the approved eight-head body proportion.
 const HEAD_SHEET = {
-  vee: { girth: 0.95, size: 1.02, eye: [0.54, 1.52, 1.12, 0, -0.01, 0.105], c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1] }, // (eyes, 2026-11-30 Pass 3: narrower cat-eye slits, a fiercer upswept outer corner, set a touch closer, so the slimmer face never reads bug-eyed)
+  vee: { girth: 0.95, size: 1.02, eye: [0.54, 1.28, 1.10, 0, -0.01, 0.085], c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1] },
   clyde: { girth: 0.8, eye: [0.86, 1.2, 1.05, 0, 0.06, 0.14], c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1] },
 };
 // 2026-10-19: judge the complete head, with its hair and eyes. A continuous cheek-to-chin envelope avoids the old joined lumps.
@@ -501,19 +501,24 @@ HAIR.veeHigh = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r],
   // The same angles (so the same eye clearance: every point >= 33 deg up over the almonds, or >= 76 deg round below 20 deg up), now standing
   // further off the scalp (r 1.12 to 1.24), broader and thicker (flat ~0.4), the curtains flaring out past the temples and cheekbones so
   // they break her head's outline from the front and the 3/4)
-  const B = (w, flat, path, o = {}) => out.push({ w, flat, feather: 0.5, taper: 1.0, sway: false, seg: 16, free: true, path, ...o });
-  B(0.23, 0.42, [C(64, 0.08, 1.0), C(53, 0.3, 1.1), C(43, 0.52, 1.14), C(34, 0.66, 1.13)]); // upper bang, from the part to one side
-  B(0.21, 0.4, [C(62, 0.42, 1.0), C(54, 0.72, 1.1), C(46, 1.0, 1.14), C(39, 1.28, 1.13)]); // over that brow's outer half
-  B(0.22, 0.42, [C(63, 0.0, 1.0), C(52, -0.26, 1.1), C(42, -0.46, 1.14), C(35, -0.58, 1.13)]); // the other side
-  B(0.2, 0.4, [C(61, -0.34, 1.0), C(53, -0.66, 1.1), C(46, -0.95, 1.14), C(40, -1.2, 1.13)]);
-  B(0.13, 0.42, [C(66, 0.04, 1.0), C(53, 0.06, 1.1), C(41, 0.11, 1.13), C(33, 0.15, 1.12)], { taper: 1.15 }); // the two wisps between the brows
-  B(0.11, 0.42, [C(65, -0.07, 1.0), C(51, -0.11, 1.1), C(40, -0.17, 1.12), C(34, -0.22, 1.11)], { taper: 1.15 });
+  // (Pass 5, 2026-11-30, the user: "the hair looks mad nice, save for the bangs or whatever she has at the very front of her head": standing
+  // 12-24% off the scalp the forehead bangs read as beetle horns over her brows and the curtains as detached brackets ( ) beside her cheeks.
+  // Now sleek parted curtain bangs that grow flush out of the hairline (r 1.0 → 1.075) and hug the head all the way: from a part on the
+  // upper forehead each sweeps diagonally across the outer forehead (>= 30° up there, clear of the almonds), round the temple (>= 74° round
+  // while under 20° up) and down along the cheekbone to a fine point beside the V of the jaw, a longer layer behind it; two hair-fine wisps
+  // across the forehead, close to it. Flat tapered blades with flatness 0.22. Waypoints written as [round from the nose, up, r] (P))
+  const B = (w, flat, path, o = {}) => out.push({ w, flat, feather: 0.4, taper: 1.0, sway: false, seg: 18, free: true, path, ...o });
+  const P = (ph, el, r) => { const p = ph * D, e = el * D, cx = Math.sin(p) * Math.cos(e), y = Math.sin(e), z = Math.cos(p) * Math.cos(e); return [Math.atan2(y, z), cx / Math.hypot(y, z), r]; };
   for (const sd of [1, -1]) {
-    // (the curtains: at the side of the head their width lies front to back, so from the front it is their thickness off the scalp (flat)
-    // that shows as their breadth: thicker there, and standing further out toward the tips so they flare past the cheekbones)
-    B(0.26, 0.58, [C(58, sd * 0.05, 1.0), C(52, sd * 0.42, 1.1), C(50, sd * 1.1, 1.15), C(46, sd * 2.6, 1.2), C(20, sd * 4.6, 1.24), C(-20, sd * 4.4, 1.32), C(-50, sd * 3.3, 1.5)], { taper: 0.8, seg: 24, feather: 0.3 }); // the front curtain
-    B(0.23, 0.55, [C(62, sd * 0.3, 1.0), C(56, sd * 1.0, 1.09), C(52, sd * 2.7, 1.15), C(16, sd * 5.0, 1.22), C(-28, sd * 4.7, 1.34), C(sd > 0 ? -62 : -58, sd * 3.0, 1.55)], { taper: 0.8, seg: 24, feather: 0.3 }); // its longer layer behind
+    const L = sd > 0 ? 1 : 1.06; // (not mirrored: her right (sd -1) a touch longer)
+    // the front curtain: across the forehead, round the temple, down the cheekbone to a point at the jaw
+    B(0.22, 0.22, [P(sd * 6, 65, 1.0), P(sd * 26, 53, 1.03), P(sd * 50, 39, 1.05), P(sd * 70, 25, 1.06), P(sd * 80, 6, 1.065), P(sd * 80, -14, 1.065), P(sd * 76, -32 * L, 1.07), P(sd * 70, -46 * L, 1.075)], { taper: 0.95, seg: 26, feather: 0.3 });
+    // its longer layer behind, over the ear's front, ending a little lower
+    B(0.19, 0.22, [P(sd * 14, 67, 1.0), P(sd * 42, 55, 1.028), P(sd * 70, 38, 1.045), P(sd * 84, 18, 1.05), P(sd * 86, -6, 1.055), P(sd * 85, -28, 1.06), P(sd * 82, -48 * L, 1.068), P(sd * 76, -60 * L, 1.075)], { taper: 0.95, seg: 26, feather: 0.3 });
   }
+  // two hair-fine wisps off the part across the forehead, lying close to it, tips well above the brows (>= 38° up)
+  B(0.055, 0.18, [P(-2, 67, 1.0), P(-12, 56, 1.02), P(-22, 46, 1.022), P(-28, 38, 1.022)], { taper: 1.2, feather: 0.5 });
+  B(0.045, 0.18, [P(4, 66, 1.0), P(12, 55, 1.02), P(17, 45, 1.022), P(19, 39, 1.022)], { taper: 1.2, feather: 0.5 });
   for (const sd of [1, -1]) {
     out.push({ w: 0.13, flat: 0.24, feather: 0.6, leaf: 0.7, sway: false, seg: 14, path: [C(200, sd * 0.42, 0.998), C(170, sd * 0.38, 1.024), C(142, sd * 0.2, 1.027), C(120, sd * 0.05, 1.018)] }); // (to the tie, higher since Pass 3)
   }
@@ -571,8 +576,8 @@ const VEE_HAIR = {
       // the face-framing locks: two a side, front and a longer one behind, staggered and not mirrored; down past the cheekbones, their
       // points flaring out off the jaw (flick, held to a run: flickFade 9)
       ...[1, -1].flatMap((sd) => [
-        { at: [-0.24, 0.34, 0.84 * sd], n: sd === RT ? 9 : 8, seg: 0.02, r0: 0.017, bulge: 0.004, taper: 1.3, flat: 0.3, tip: 0.0006, wrap: true, own: true, lift: [0.02, -0.94, 0.3 * sd], stiff: 0.6, stiffN: 5, flick: [-0.05, -0.35, 0.95 * sd], flickN: 4, flickW: 0.12, flickFade: 9 },
-        { at: [-0.04, 0.4, 0.9 * sd], n: sd === RT ? 12 : 11, seg: 0.02, r0: 0.015, bulge: 0.004, taper: 1.3, flat: 0.3, tip: 0.0006, wrap: true, own: true, lift: [0.1, -0.92, 0.36 * sd], stiff: 0.6, stiffN: 5, flick: [0.1, -0.3, 0.95 * sd], flickN: 5, flickW: 0.12, flickFade: 9 },
+        { at: [-0.26, 0.3, 0.8 * sd], n: sd === RT ? 7 : 6, seg: 0.016, r0: 0.011, bulge: 0.002, taper: 1.3, flat: 0.3, tip: 0.0006, wrap: true, own: true, lift: [0.02, -0.98, 0.1 * sd], stiff: 0.78, stiffN: 6, flick: [-0.05, -0.85, 0.2 * sd], flickN: 4, flickW: 0.04, flickFade: 9 },
+        { at: [-0.08, 0.36, 0.86 * sd], n: sd === RT ? 9 : 8, seg: 0.016, r0: 0.010, bulge: 0.002, taper: 1.3, flat: 0.3, tip: 0.0006, wrap: true, own: true, lift: [0.08, -0.97, 0.12 * sd], stiff: 0.78, stiffN: 6, flick: [0.05, -0.85, 0.22 * sd], flickN: 5, flickW: 0.04, flickFade: 9 }, // (Pass 5: slimmer (1.7/1.5 → 1.2/1.1 cm), rooted closer, shorter (to the jaw, not the shoulder, where they glanced off the trapezius as whiskers) and hanging nearer the cheek, the flare at the jaw a quarter of what it was: they floated off it as whiskers)
       ]),
     ]; })() },
 };
@@ -624,10 +629,13 @@ const CLYDE_TORSO = [[-0.24, 0.12, 0.092, 0.104, 0, 0], [-0.08, 0.148, 0.1, 0.11
 // least 35%": measured bare, her hips 38 cm across on an 18 cm waist, 2.1 times (image 20's own extreme; a woman's ~1.4, a drawn heroine's
 // ~1.6), the side 25 cm deep at the glutes. Her hip joints 2.3 cm in each side, the hips' curve below the waist half as much (VEE_SUIT_W),
 // the thighs' tops narrower from the front (suitShape), the glutes 45% less proud (VEE_FORM))
-BUILD.vee = { hipW: 0.077, hipH: 0.96, torso: 0.5, neck: 0.056, headR: 0.104, ua: 0.28, fa: 0.26, th: 0.48, sh: 0.48, sw: 0.160, blade: 0.98, hilt: 0.26, r: { torsoW: 0.19, torsoD: 0.11, ua: 0.05, fa: 0.043, th: 0.08, sh: 0.058, neck: 0.036 } };
+BUILD.vee = { hipW: 0.077, hipH: 0.96, torso: 0.5, neck: 0.056, headR: 0.104, ua: 0.28, fa: 0.26, th: 0.48, sh: 0.48, sw: 0.126, blade: 0.98, hilt: 0.26, r: { torsoW: 0.19, torsoD: 0.11, ua: 0.038, fa: 0.032, th: 0.08, sh: 0.058, neck: 0.036 } };
 // (2026-11-30, the procedural rebuild: a fuller head (9.8 → 10.4 cm) on a slimmer, shorter neck (7 → 5.6 cm), so the crown stays where it was
 // (~1.78 m) and every clip's reach and contact with it; the shoulders 6 mm wider each side, the forearm a millimetre fuller: from the RTX close-ups
 // a pin head on a pillar over a narrow shelf)
+// (2026-11-30, the femininity pass, the user: "her arms and body proportions are not sleek and pretty, its a little manly": the shoulder
+// joints 3.8 cm in each side (16 → 12.2 cm; her outer shoulders ~2 heads across, were ~2.6), the arms' own girth 5 → 3.8 cm at the top and
+// 4.3 → 3.2 at the wrist, so the cap and the wrist the sheet's rows don't reach are a woman's too)
 // Vee's body (Try options → "Vee's body", 2026-10-06; the user: "still looks no where near as sleek as the original design reference").
 // Measured off image 20, her thigh and shin are about the reference's length; its legs are longer because it stands on pointed feet
 // (a foot's length below the ankle) and its torso is shorter. B: the shins 5 cm longer, the thighs 2, the torso 2 cm shorter (she stands
@@ -1664,13 +1672,13 @@ const VEE_DRESSED = { glutes: { d: 0.02, v: -0.045, wide: 0.64, fill: 0.5 } };
 const vNeck = () => HEAD_SHEET.vee.girth;
 // (jaw, long, chin, face: the old head's shape, headGeometry; since the pick only the measuring stick for the sheet head's size)
 const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, flare: [1.2, 0.45], top: 0.05, throat: 0.8, nape: 1.85, seat: -0.05 }; // (throat 0.8 and nape 1.85 of the neck's radius, 2026-10-19: the face sheet's)
-const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.091], [0.36, 0.093], [0.42, 0.102], [0.48, 0.114], [0.54, 0.124], [0.6, 0.13], [0.66, 0.134], [0.72, 0.138], [0.78, 0.14]];
+const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.083], [0.36, 0.082], [0.42, 0.087], [0.48, 0.094], [0.54, 0.1], [0.6, 0.105], [0.66, 0.109], [0.72, 0.11], [0.78, 0.113]]; // (the femininity pass, 2026-11-30: the waist 18 → 16.4 cm, the ribcage a slender oval under the bust, was a straight V)
 // FB-1178: the user's whole-character refinement is the live default; the previous body remains available for comparison.
 Variant.defs.sheetBody = { def: 'B', name: 'Bodies', short: 'Bodies', group: 'both',
   opts: [['A', 'Previous', 'the earlier bodies'], ['B', 'Refined', 'continuous chest and shoulder shapes, fitted proportions and trousers joined from waist to hem']],
   onSet() { Variant.rebuild('vee'); Variant.rebuild('clyde'); } };
 // FB-1071: round 3's profile readings and fitted ratios: dev/refs/bodies/2026-10-28-round3/. Joint lengths and approved head/feet stay anchored.
-const BODY_SHEET = {"clyde":{"torso":[[-0.227945,24,24,32,2],[-0.157808,125,56,69,2.1],[-0.070137,179,65,75,2.1],[0.0,188,65,75,2.1],[0.131507,170,60,70,2.15],[0.263014,173,62,72,2.2],[0.394521,203,86,78,2.25],[0.508493,249,110,83,2.3],[0.613699,282,112,87,2.3],[0.718904,308,112,87,2.25],[0.789041,328,102,85,2.15],[0.876712,326,70,82,2.1],[0.929315,252,62,78,2.05],[0.981918,180,49,73,2],[1.034521,126,32,66,2],[1.087123,96,25,60,2]],"torsoPx":365,"upperArm":{"span":190,"rows":[[0,77,40,39,2],[0.18,81,44,44,2],[0.38,75,42,42,2],[0.58,69,40,39,2.05],[0.78,63,35,34,2.1],[1,54,28,29,2.2]]},"forearm":{"span":175,"rows":[[0,54,28,29,2.2],[0.18,74,38,34,2.3],[0.35,76,39,35,2.4],[0.52,66,34,30,2.4],[0.74,48,25,23,2.35],[1,32,19,19,2.3]]},"thigh":{"span":275,"rows":[[0,105,51,68,2.05],[0.18,103,58,68,2.05],[0.38,94,59,61,2.1],[0.6,81,53,50,2.1],[0.82,66,42,39,2.2],[1,55,34,29,2.35]]},"shin":{"span":280,"rows":[[0,55,34,29,2.35],[0.16,70,33,42,2.3],[0.3,76,29,48,2.25],[0.48,62,22,38,2.35],[0.67,47,17,27,2.45],[0.84,35,16,19,2.4],[1,36,19,18,2.3]]},"fit":{"arm":1,"leg":0.78}},"vee":{"torso":[[-0.201429,30,25,27,2],[-0.1175,165,45,52,2],[0.0,181,47,58,2],[0.1175,156,42,43,2],[0.251786,122,38,37,2],[0.3525,109,36,34,2],[0.453214,112,38,35,2],[0.553929,126,40,38,2],[0.654643,133,38,40,2],[0.738571,150,33,39,2.05],[0.805714,157,29,34,2.05],[0.872857,118,23,30,2],[0.923214,66,18,28,2]],"torsoPx":280,"upperArm":{"span":118,"rows":[[0,47,23,23,2],[0.18,50,26,25,2],[0.4,44,25,24,2],[0.65,38,22,21,2.05],[0.84,32,19,18,2.1],[1,27,16,16,2.15]]},"forearm":{"span":132,"rows":[[0,27,16,16,2.15],[0.22,39,23,20,2.25],[0.4,38,22,20,2.3],[0.62,29,18,16,2.3],[0.82,21,13,12,2.25],[1,18,12,12,2.2]]},"thigh":{"span":230,"rows":[[0,84,48,51,2],[0.18,87,49,52,2],[0.38,82,46,48,2.05],[0.62,68,39,40,2.1],[0.82,55,32,30,2.15],[1,47,27,23,2.25]]},"shin":{"span":220,"rows":[[0,47,27,23,2.25],[0.16,54,25,32,2.2],[0.32,56,21,37,2.15],[0.52,48,17,29,2.2],[0.74,35,13,20,2.3],[1,28,13,15,2.25]]},"fit":{"arm":0.88,"leg":0.77}}};
+const BODY_SHEET = {"clyde":{"torso":[[-0.227945,24,24,32,2],[-0.157808,125,56,69,2.1],[-0.070137,179,65,75,2.1],[0.0,188,65,75,2.1],[0.131507,170,60,70,2.15],[0.263014,173,62,72,2.2],[0.394521,203,86,78,2.25],[0.508493,249,110,83,2.3],[0.613699,282,112,87,2.3],[0.718904,308,112,87,2.25],[0.789041,328,102,85,2.15],[0.876712,326,70,82,2.1],[0.929315,252,62,78,2.05],[0.981918,180,49,73,2],[1.034521,126,32,66,2],[1.087123,96,25,60,2]],"torsoPx":365,"upperArm":{"span":190,"rows":[[0,77,40,39,2],[0.18,81,44,44,2],[0.38,75,42,42,2],[0.58,69,40,39,2.05],[0.78,63,35,34,2.1],[1,54,28,29,2.2]]},"forearm":{"span":175,"rows":[[0,54,28,29,2.2],[0.18,74,38,34,2.3],[0.35,76,39,35,2.4],[0.52,66,34,30,2.4],[0.74,48,25,23,2.35],[1,32,19,19,2.3]]},"thigh":{"span":275,"rows":[[0,105,51,68,2.05],[0.18,103,58,68,2.05],[0.38,94,59,61,2.1],[0.6,81,53,50,2.1],[0.82,66,42,39,2.2],[1,55,34,29,2.35]]},"shin":{"span":280,"rows":[[0,55,34,29,2.35],[0.16,70,33,42,2.3],[0.3,76,29,48,2.25],[0.48,62,22,38,2.35],[0.67,47,17,27,2.45],[0.84,35,16,19,2.4],[1,36,19,18,2.3]]},"fit":{"arm":1,"leg":0.78}},"vee":{"torso":[[-0.201429,30,25,27,2],[-0.1175,165,45,52,2],[0.0,181,47,58,2],[0.1175,156,42,43,2],[0.251786,110,36,35,2],[0.3525,95,34,32,2],[0.453214,98,36,33,2],[0.553929,113,39,37,2],[0.654643,121,38,39,2],[0.738571,126,33,38,2.05],[0.805714,131,29,34,2.05],[0.872857,112,23,30,2],[0.923214,66,18,28,2]],"torsoPx":280,"upperArm":{"span":118,"rows":[[0,46,22,22,2],[0.18,44,21.5,21,2],[0.4,41,20,19.5,2],[0.65,37,18,17.5,2.05],[0.84,33,16,15.5,2.1],[1,30.5,14.5,14.5,2.15]]},"forearm":{"span":132,"rows":[[0,30.5,14.5,14.5,2.15],[0.22,39,22,19,2.25],[0.4,37,21,18.5,2.3],[0.62,30,17.5,15.5,2.3],[0.82,23,13.5,12.5,2.25],[1,20,13,12.5,2.2]]},"thigh":{"span":230,"rows":[[0,84,48,51,2],[0.18,87,49,52,2],[0.38,82,46,48,2.05],[0.62,68,39,40,2.1],[0.82,55,32,30,2.15],[1,47,27,23,2.25]]},"shin":{"span":220,"rows":[[0,47,27,23,2.25],[0.16,54,25,32,2.2],[0.32,56,21,37,2.15],[0.52,48,17,29,2.2],[0.74,35,13,20,2.3],[1,28,13,15,2.25]]},"fit":{"arm":0.68,"leg":0.77}}}; // (Vee's rows, the femininity pass 2026-11-30: waist 18.7 → 16.3 cm, ribcage and upper chest 3-4 cm narrower, the upper arm 10.4 → 7.4 cm at its widest tapering to a 4.9 cm elbow, a lithe forearm to a ~3.4 cm wrist)
 // A ring measured in two views, with its own squareness. The limb frame's X faces ahead, Z sideways.
 function sheetLimb(rows, u, th) {
   const w = headSection(rows,u,1), f = headSection(rows,u,2), b = headSection(rows,u,3), p = headSection(rows,u,4), c = Math.cos(th), s = Math.sin(th);
@@ -1699,7 +1707,7 @@ function sheetBodyShape(who,b,look,S) {
     return rows;
   };
   const arms=limbRows('upperArm','forearm',b.ua,b.fa),legs=limbRows('thigh','shin',b.th,b.sh), ae=b.ua/(b.ua+b.fa),le=b.th/(b.th+b.sh);
-  const armRad=S.armRad.map((old,i)=> (u,th)=>{const blend=sstep(0.08,0.22,u)*(1-sstep(0.88,0.99,u)), r=sheetLimb(arms,u,th), bulge=0.003*Math.exp(-(((u-ae*0.62)/0.12)**2))*Math.max(0,Math.cos(th))**2;return lerp(old(u,th),r+bulge,blend)*(he?1:1-.12*(1-sstep(0,.25,u))*Math.max(0,(i?1:-1)*Math.sin(th))**2);});
+  const armRad=S.armRad.map((old,i)=> (u,th)=>{const blend=sstep(0.08,0.22,u)*(1-sstep(0.88,0.99,u)), r=sheetLimb(arms,u,th), bulge=he?0.003*Math.exp(-(((u-ae*0.62)/0.12)**2))*Math.max(0,Math.cos(th))**2:0;return lerp(old(u,th),r+bulge,blend)*(he?1:1-.12*(1-sstep(0,.25,u))*Math.max(0,(i?1:-1)*Math.sin(th))**2);});
   const legRad=(side)=>{const old=S.legRad(side);return (u,th)=>{const blend=sstep(0.06,0.24,u)*(1-sstep(0.86,0.97,u)),r=sheetLimb(legs,u,th),knee=0.003*Math.exp(-(((u-le)/0.055)**2))*Math.max(0,Math.cos(th))**4;return lerp(old(u,th),r+knee,blend);};};
   // The ribbon still samples approved A; changing the sheet's shoulders must never change its approved fit.
   return {...S,torsoRows,armRad,legRad,approvedShape:S};
@@ -1760,7 +1768,7 @@ function suitShape(who, b, look, body = Variant.get('sheetBody')) {
   // from 50% to 58% of her height, shorts, and the waist and hips a quarter wider than the reference's)
   // (with the forms, the base's own bulge behind, at the glutes, eased off: the glutes' domes make it, VEE_FORM)
   // (the hips' curve below the waist half as much, and the seat 1.8 cm less deep behind, 2026-10-06, night: "tone her hip down by like at least 35%")
-  const veeRows = () => VEE_SUIT_W.map(([v, w0]) => { const r = [], L = VEE_FORM.lumbar, w = v < 0.3 ? 0.091 + (w0 - 0.091) * 0.5 : w0; profileAt(base, v, r); r[2] -= 0.034 * Math.exp(-(((v + 0.07) / 0.14) ** 2)) + L[0] * Math.exp(-(((v - L[1]) / L[2]) ** 2)); return [v, w, r[1], r[2], r[3], r[4]]; });
+  const veeRows = () => VEE_SUIT_W.map(([v, w0]) => { const r = [], L = VEE_FORM.lumbar, w = v < 0.3 ? 0.083 + (w0 - 0.083) * 0.5 : w0; profileAt(base, v, r); r[2] -= 0.034 * Math.exp(-(((v + 0.07) / 0.14) ** 2)) + L[0] * Math.exp(-(((v - L[1]) / L[2]) ** 2)); return [v, w, r[1], r[2], r[3], r[4]]; });
   const below = own ? base.filter((r) => r[0] < 0.88) : !he ? veeRows() : base.filter((r) => r[0] < 0.8).map(([v, w, f, bk, bu, gl]) => {
     const wc = Math.min(w, lerp(w, sw * (he ? 0.96 : 0.9), sstep(0.55, 0.8, v))) * (1 + (he ? 0.07 : 0.06) * sstep(0.32, 0.02, v) * sstep(-0.3, -0.12, v));
     if (!he) return [v, wc, f, bk, bu, gl];
@@ -1778,7 +1786,9 @@ function suitShape(who, b, look, body = Variant.get('sheetBody')) {
     // (2026-11-30, the procedural rebuild: the yoke carried out over the arms' tops (0.9/0.82/0.66 → 0.92/0.92/0.8 of the joints' width), so
     // the trapezius runs in one soft slope from the neck onto the deltoid; narrower, the arm's round cap stood above a flat shelf, a doll's
     // ball socket, in every close-up)
-    : [...below, top(0.84, sw * 0.92), top(0.885, sw * 0.92), top(0.925, sw * 0.8), top(0.965, lerp(sw * 0.5, nk[1] * 0.88, 0.5)), [1.0, nk[1] * 0.88, nk[2] * 0.9, nk[3] * 1.07, 0, 0],
+        // (the femininity pass, 2026-11-30: on the narrower joints (sw 0.122) the yoke slopes from the neck in one soft convex line, ~25°, onto
+    // rounded shoulders, no flat table at the top: held at 0.88 only to 0.865, then falling away through 0.91 / 0.95)
+    : [...below, top(0.835, sw * 0.88), top(0.868, sw * 0.88), top(0.905, sw * 0.8), top(0.945, sw * 0.6), top(0.975, lerp(sw * 0.42, nk[1] * 0.88, 0.5)), [1.0, nk[1] * 0.88, nk[2] * 0.9, nk[3] * 1.07, 0, 0],
       ...(() => { const rn = R.neck * vNeck(); return [[1.04, rn * 1.14, rn * 0.75, rn * 1.4, 0, 0], [1.1, rn * 0.98, rn * 0.55, rn * 1.6, 0, 0]]; })()], vTop, vSkin = 0, neckIn = false;
   // (hers above the neck joint, 2026-10-06, night: the skin carries her torso on to 1.1 of its length, and past its last row it held that
   // row's width, 8.4 cm round a 6.5 cm neck: a turtleneck's block under the neck in clay. Now it narrows into the neck's own girth)
@@ -1819,7 +1829,9 @@ function suitShape(who, b, look, body = Variant.get('sheetBody')) {
   // (hers, 2026-10-06: the cap rounds off over 6 cm, not 4, so it sinks under the sloped shoulder; it stood above it as a pad)
   // (2026-11-30: the rounding starts a little lower down the arm (u 0.1, was 0.08) and narrows the cap's top more (0.64 of the girth at the
   // joint, was 0.75), so it sinks under the wider yoke: no knob over the shoulder line)
-  const domeV = (u) => u < 0.1 ? Math.sqrt(Math.max(0.05, 1 - ((0.1 - u) / 0.13) ** 2)) : 1;
+  // (the femininity pass, 2026-11-30: on her slimmer arm the cap rounds over a longer run (to u 0.13 over 0.17), so the shoulder is one soft
+  // curve off the sloped yoke, not a corner)
+  const domeV = (u) => u < 0.13 ? Math.sqrt(Math.max(0.05, 1 - ((0.13 - u) / 0.17) ** 2)) : 1;
   const pin = (u) => 0.2 * Math.exp(-(((u - eA * 0.65) / 0.13) ** 2)), armRadS = (inS) => { let lu = NaN, ld = 1, lp = 0; return (u, th) => { if (u !== lu) { lu = u; ld = he ? domeA(u) : domeV(u); lp = he ? pin(u) : 0; } return girth(ARM, u, th, u > eA ? (he ? 0.92 : 0.86) : 0.94) * ld * (lp ? 1 - lp * Math.max(0, -inS * Math.sin(th)) ** 2 : 1); }; }, armRad = [armRadS(-1), armRadS(1)];
   // (his thighs: the inner side full at the top, the adductors, so they meet at the crotch while the outer line stays lean; the
   // ring's +Z is the hero's right, so the inner side is −Z on the right leg, +Z on the left)
@@ -2190,7 +2202,7 @@ class HeroFigure extends Figure {
       strap: this.mStrapV, steel: this.mSteelV, boot: this.mBoot };
     // the seat: the suit a cloth's thickness out from the hips to the thighs, its top tucked under the belt (dipping behind, so the core shows)
     const dip = (th) => 0.035 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.245 - dip(th);
-    if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.008) || ((c === 4 || c === 5) && v <= (sheet ? .32 : .3)), () => 0.012, 1, 4));
+    if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.008) || ((c === 4 || c === 5) && v <= (sheet ? .32 : .3)), (c, v) => c === 6 ? 0.020 : 0.015, 1, 6));
     else P.push({ k: 'torso', l: loft(10, 32, cloth), v0: -0.14, v1: 0.22, off: 0.012, drape: 1, dip, dipW: (v) => sstep(0.0, 0.2, v) });
     for (const sh of this.shells) this.dress.add(sh.mesh);
     // the belts: a band a step proud, its edges rounded in (vs: the rings' heights); the main one over the trousers' top, the slung one
@@ -2222,9 +2234,9 @@ class HeroFigure extends Figure {
     // The sash hangs close to the right trouser leg, clear of the katana on her left hip.
     const sashM = T('#efeee9', { rimK: 0.3, keep: 0.72, side: THREE.DoubleSide });
     this.drapes = [
-      [sashM, 14, 11, 0.52, 0.14, 0.92, 0.58, 0.025, -0.22, 1, 14, 0.11],
+      [sashM, 14, 11, 0.52, 0.14, 0.92, 0.58, 0.030, -0.22, 1, 16, 0.12],
     ].map(([mat, cols, rows, len, jag, th, half, off, slant, fl, gravity, drag]) => {
-      const d = new Drape(mat, cols, rows, len, jag, slant); Object.assign(d, { th, half, off, fl, gravity, drag, v0: 0.152, pushLast: true, iters: 2 }); d.pins = Array.from({ length: cols }, () => new V3()); this.dress.add(d.mesh); return d; });
+      const d = new Drape(mat, cols, rows, len, jag, slant); Object.assign(d, { th, half, off, fl, gravity, drag, v0: 0.160, pushLast: true, iters: 2 }); d.pins = Array.from({ length: cols }, () => new V3()); this.dress.add(d.mesh); return d; });
   }
   // ── His look B, cloth and steel (2026-11-23, from the user's Hanzo; the concepts: dev/look-2026-11-23/concepts): wide pleated trousers,
   // fullest over the knee and gathered hard into a cuff just under it, over mechanical shins and feet (hard.js); a rope sash wound twice
@@ -2701,7 +2713,8 @@ class HeroFigure extends Figure {
     // the gather, the calm before the Counter, then the glint and the glare; out on death)
     // (a scene drives them itself: ent.eyeSay an expression, ent.eyeAt where to look, ent.eyeGlint
     // fires the glint once; cutscene.js, the talk test)
-    { let E = this.eyes;
+    { const stylized = this.headKey === 'vee';
+      let E = this.eyes;
       if (!E) {
         const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, EH = HEAD_SHEET[this.headKey].eye, ey = (0.05 + (EH[4] || 0)) * R, ex = (0.39 + (EH[5] || 0)) * R, hw = 0.27 * R, M = 1.7; // (bigger and taller, 2026-10-18, the user: "they are too small"; their size stays fixed at every camera distance: FB-1025)
         // (a hard edge, the glow inside it, 2026-10-18, HQ at 0.7 m: "hard-edged tilted almonds ... the glow inside the shape, not a blob around it":
@@ -2717,10 +2730,40 @@ class HeroFigure extends Figure {
         // brighter; shock a small round point, dark a dim slit)
         HeroFigure.EYES = { calm: [0.5, 0, 0, 0.95, 1], focus: [0.42, 0.8, 0.3, 1.1, 1], strain: [0.26, 0.95, 0.6, 1.25, 1], hurt: [0.46, -1.0, 0.1, 0.8, 1], rage: [0.52, 1.3, 0.25, 1.5, 1],
           shock: [0.36, 0, 0, 1.6, 0.3], dark: [0.12, 0.6, 0.5, 0.12, 0.9], dead: [0, 0, 0, 0, 1] };
+        // Vee's expressions add the lower lid's smile and a catchlight intensity.
+        HeroFigure.VEE_EYES ??= {
+          calm:   [0.60, -0.34,  0.00, 0.99, 1.00, 0.05, 0.76],
+          smirk:  [0.53, -0.60,  0.24, 1.12, 1.03, 1.00, 0.95],
+          alert:  [0.85, -0.65, -0.28, 1.08, 0.98, 0.00, 1.04],
+          focus:  [0.42,  0.34,  0.36, 1.06, 1.02, 0.00, 0.70],
+          strain: [0.34,  0.62,  0.55, 1.19, 0.97, 0.14, 0.92],
+          rage:   [0.39,  0.94,  0.33, 1.48, 1.07, 0.00, 1.20],
+          hurt:   [0.51, -2.35,  0.24, 0.86, 0.93, 0.05, 0.43],
+          shock:  [0.87, -0.90, -0.29, 1.22, 0.72, 0.00, 1.14],
+          dark:   [0.12,  0.60,  0.50, 0.12, 0.90, 0.00, 0.00],
+          dead:   [0,     0,     0,    0,    1,    0,    0]
+        };
         if (!HeroFigure.starTex) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.12, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; for (const [a, L] of [[0, 62], [Math.PI / 2, 62], [Math.PI / 4, 30], [-Math.PI / 4, 30]]) { g.save(); g.translate(64, 64); g.rotate(a); g.beginPath(); g.moveTo(-L, 0); g.lineTo(0, -L * 0.06); g.lineTo(L, 0); g.lineTo(0, L * 0.06); g.closePath(); g.fill(); g.restore(); } HeroFigure.starTex = new THREE.CanvasTexture(cv); } // (the glint: a four-point star, the diagonals short)
         E = this.eyes = { g: new THREE.Group(), m: [], st: [], fightK: 0, cur: [0.42, 0, 0, 1.4, 1], expr: 'calm', mm: [], va: new V3(), vb: new V3(), vc: new V3(), gz: [0, 0], gzT: [0, 0], glance: 2, ps: '', shockT: 0, beatAt: -9, glT: 0, glEye: 0, tk: 0, tr: [], hurtT: 0, hp: undefined, bl: 2 + crand() * 2, bk: 0, col: new THREE.Color(), white: new THREE.Color(SUIT_WHITE[look === DRESS.clyde ? 'clyde' : 'vee']), t: 0 };
+        if (stylized) {
+          E.cur = HeroFigure.VEE_EYES.calm.slice();
+          E.vee = {
+            seed: Math.floor(E.bl * 1e9), rand(lo, hi) {
+              // Eye timing has its own random stream so rendered frames don't affect the fight.
+              this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
+              return lerp(lo, hi, this.seed / 4294967296);
+            },
+            blinkAt: -9, nextBlink: lerp(1, 1.65, (E.bl - 2) * 0.5), secondBlink: false, blink: 0,
+            glanceAt: 0.55, gazeFrom: [0, 0], gazeAt: -9, gazeDur: 0.06, gazeTarget: null,
+            turn: 0, turnLook: 0, lastTurnBlink: -9, face: new V3().copy(_dz), yaw: ent.yaw || 0,
+            alertUntil: -9, smirkUntil: -9, recoverUntil: -9, exprAt: 0, noticed: new WeakSet(),
+            parryAt: ent.lastParryAt, pressAt: -9, flourish: ent.vfl, sheathe: null, flinchSide: 0
+          };
+        }
         for (const sd of [1, -1]) {
-          const i = near(sd * ex), mt = WGPU.Figures.eye({ uSheet: { value: 1 }, uSize: { value: 1 }, uOpen: { value: 0.42 }, uTilt: { value: 0 }, uLow: { value: 0 }, uSide: { value: sd }, uW: { value: 1 }, uShift: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color() } }, M, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+          const i = near(sd * ex), U = { uSheet: { value: 1 }, uSize: { value: 1 }, uOpen: { value: 0.42 }, uTilt: { value: 0 }, uLow: { value: 0 }, uSide: { value: sd }, uW: { value: 1 }, uShift: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color() } };
+          if (stylized) Object.assign(U, { uStyle: { value: 1 }, uBlink: { value: 0 }, uSmile: { value: 0 }, uSparkle: { value: 1 }, uTime: { value: 0 } });
+          const mt = WGPU.Figures.eye(U, M, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
           // (the eye is a patch of the skin itself, so the whole almond follows the cheek in profile; the old head's flat lens went with it)
           const m = new THREE.Mesh(geo, mt), n = new V3(N.getX(i), N.getY(i), N.getZ(i)).normalize(); m.position.set(P.getX(i), P.getY(i), P.getZ(i)); m.geometry = headEyePatch(this.headM.geometry, sd * ex, ey, hw, M, m.position); m.frustumCulled = false; m.renderOrder = 3;
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: HeroFigure.streakTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.position.copy(m.position).addScaledVector(n, 0.004); sp.renderOrder = 3;
@@ -2737,40 +2780,179 @@ class HeroFigure extends Figure {
       }
       { E.g.visible = true;
         // what the body says: the Counter is rage; a blow taken, hurt; a charge, strain; a fight near (effort, a threat, a busy move), focus
-        const st = ent.state, hp = ent.hp; if (hp !== undefined && E.hp !== undefined && hp < E.hp - 0.01) { E.hurtT = 0.7; E.bk = 0.1; } E.hp = hp; E.hurtT = Math.max(0, E.hurtT - dt); E.t += dt;
-        const charge = st === 'gather' || st === 'wheelCharge' || st === 'iaiCharge' || (ent.rushCharge || 0) > 0.05 || (ent.jumpCharge || 0) > 0.05;
-        const fight = (ent.exert || 0) > 0.35 || BUSY.has(st) || (typeof Enemies !== 'undefined' && !!nearestThreat(ent, 14));
+        const st = ent.state, hp = ent.hp, hurt = hp !== undefined && E.hp !== undefined && hp < E.hp - 0.01;
+        if (hurt) { E.hurtT = 0.7; E.bk = 0.1; } E.hp = hp; E.hurtT = Math.max(0, E.hurtT - dt); E.t += dt;
+        const charge = st === 'gather' || st === 'wheelCharge' || st === 'iaiCharge' || (ent.rushCharge || 0) > 0.05 || (ent.jumpCharge || 0) > 0.05
+          || (stylized && (st === 'strain' || st === 'vImpaleCharge' || st === 'vThrowC'));
+        const nearby = typeof Enemies !== 'undefined' ? nearestThreat(ent, 14) : null;
+        const fight = (ent.exert || 0) > 0.35 || BUSY.has(st) || !!nearby;
         // (shock: a blow that breaks the gather, or takes a big bite; the glint: the Counter's first frame)
         if ((E.ps === 'gather' && st === 'hurt') || (hp !== undefined && E.hp0 !== undefined && E.hp0 - hp > 0.08 * (ent.maxHp || 100))) E.shockT = 0.5; E.hp0 = hp;
-        const counter = st === 'release' || !!(ent.gun && ent.gun.form) || (ent === Player && !!Game.release); E.ps = st; E.shockT = Math.max(0, E.shockT - dt);
+        const counter = st === 'release' || !!(ent.gun && ent.gun.form) || (ent === Player && !!Game.release);
+        const enteringHurt = st === 'hurt' && E.ps !== 'hurt';
+        E.ps = st; E.shockT = Math.max(0, E.shockT - dt);
         if (ent.eyeGlint) { EyeAccent.pulse(ent); ent.eyeGlint = false; }
         const beat = EyeAccent.state(ent), age = now - beat.at, accent = age >= 0 && age < 0.72 && st !== 'dead' ? sstep(0, 0.06, age) * (1 - sstep(0.06, 0.72, age)) : 0;
         if (E.beatAt !== beat.at) { E.beatAt = beat.at; E.glT = age >= 0 && age < 0.34 ? 0.34 - age : 0; }
-        const ex = ent.eyeSay || window.__eyeForce || (st === 'dead' ? 'dead' : E.shockT > 0 ? 'shock' : counter ? 'rage' : st === 'gather' ? 'dark' : st === 'hurt' || E.hurtT > 0 ? 'hurt' : charge ? 'strain' : fight ? 'focus' : 'calm'); E.expr = ex;
-        const T = HeroFigure.EYES[ex], k = 1 - Math.exp(-dt * (ex === 'rage' || ex === 'hurt' || ex === 'shock' ? 30 : ex === 'dark' ? 5 : 12)); for (let q = 0; q < 5; q++) E.cur[q] += (T[q] - E.cur[q]) * k;
-        // the look: the eyes go first (to the threat, or where the run turns), the head follows (manner); idle, a glance now and then
-        { let tx = 0, ty = 0, tz = 0, has = false; const L = ent.eyeAt || window.__eyeLook, tg = L || (ent.hardLock && ent.hardLock.alive ? ent.hardLock : (typeof Enemies !== 'undefined' ? nearestThreat(ent, 14) : null)), sp = Math.hypot(ent.vx || 0, ent.vz || 0);
+        const forced = ent.eyeSay || window.__eyeForce;
+        let ex = st === 'dead' ? 'dead' : E.shockT > 0 ? 'shock' : counter ? 'rage' : st === 'gather' ? 'dark' : st === 'hurt' || E.hurtT > 0 ? 'hurt' : charge ? 'strain' : fight ? 'focus' : 'calm';
+        let bf = 1;
+        if (stylized) {
+          const V = E.vee, t = E.t;
+          // A close spawn or the first frame of a heavy windup owns the gaze for one beat.
+          let cue = null, cueTarget = null, cueDist = 100;
+          if (typeof Enemies !== 'undefined') for (const foe of Enemies.list) {
+            if (!foe.alive) continue;
+            const at = foe.atk;
+            const heavy = foe.state === 'attack' && (foe.P === ent || foe.tgt === ent)
+              && at?.def?.hits?.[0]?.weight === 'heavy' && at.played === 0;
+            const event = heavy ? at : foe.state === 'spawn' ? foe : null;
+            if (!event || V.noticed.has(event)) continue;
+            const d = (foe.x - ent.x) ** 2 + (foe.z - ent.z) ** 2;
+            if (d >= cueDist) continue;
+            cue = event; cueTarget = foe; cueDist = d;
+          }
+          if (cue) {
+            V.noticed.add(cue);
+            V.alertUntil = t + 0.31;
+            V.alertTarget = cueTarget;
+          }
+          const tr = ent.vm?.tr;
+          const sheathe = tr?.swapped && (tr.how === 'sheathe' || tr.how === 'noto') ? tr : null;
+          // Combat exposes the accepted parry and press times. A fresh, tight press is a manual read.
+          const parry = ent === Player && ent.lastParryAt !== V.parryAt && ent.parryPressAt !== V.pressAt
+            && Math.abs(Game.lastParryAt - ent.parryPressAt) <= 0.09;
+          if (parry) V.pressAt = ent.parryPressAt;
+          if (parry || (ent.vfl && ent.vfl !== V.flourish) || (sheathe && sheathe !== V.sheathe)) V.smirkUntil = t + 1.18;
+          V.parryAt = ent.lastParryAt; V.flourish = ent.vfl; V.sheathe = sheathe;
+
+          if (hurt || enteringHurt) {
+            V.recoverUntil = t + 1.04;
+            V.flinchSide = V.rand(0, 1) < 0.5 ? -1 : 1;
+          }
+          const alertTarget = t < V.alertUntil + 0.55 && V.alertTarget?.alive ? V.alertTarget : null;
+          if (ex === 'calm' || ex === 'focus') {
+            if (t < V.alertUntil) ex = 'alert';
+            else if (t < V.smirkUntil) ex = 'smirk';
+            else if (alertTarget || t < V.recoverUntil) ex = 'focus';
+          }
+          if (Object.hasOwn(HeroFigure.VEE_EYES, forced)) ex = forced;
+          if (ex !== E.expr) V.exprAt = t;
+          const T = HeroFigure.VEE_EYES[ex];
+          const k = 1 - Math.exp(-dt * (['alert', 'shock', 'hurt', 'rage'].includes(ex) ? 48 : ex === 'dark' ? 7 : 19));
+          for (let q = 0; q < T.length; q++) E.cur[q] = lerp(E.cur[q], T[q], k);
+
+          const yaw = ent.yaw || 0, dy = Math.atan2(Math.sin(yaw - V.yaw), Math.cos(yaw - V.yaw));
+          const headTurn = V.face.angleTo(_dz);
+          V.yaw = yaw; V.face.copy(_dz);
+          V.turn = V.turn * Math.exp(-dt * 9) + Math.max(Math.abs(dy), headTurn);
+          V.turnLook = Math.abs(dy) > 0.025 ? clamp(dy * 2.2, -0.46, 0.46) : V.turnLook * Math.exp(-dt * 8);
+          const turnBlink = V.turn > 0.85 && t - V.lastTurnBlink > 0.65;
+          if (turnBlink) { V.lastTurnBlink = t; V.turn = 0; }
+
+          const lookAt = ent.eyeAt || window.__eyeLook;
+          const target = lookAt || alertTarget || (ent.hardLock?.alive ? ent.hardLock : nearby);
+          const speed = Math.hypot(ent.vx || 0, ent.vz || 0), camera = R.camera.position;
+          let gx = E.gzT[0], gy = E.gzT[1];
+          if (target || speed > 1.4 || Math.abs(V.turnLook) > 0.055) {
+            const v = E.vc;
+            if (target) v.set(target.x - hc.x, (target.y || 0) + (lookAt ? 0 : 1.35) - hc.y, target.z - hc.z);
+            else v.set(ent.vx || 0, 0, ent.vz || 0);
+            const x = v.dot(_dx), y = v.dot(_dr), z = v.dot(_dz);
+            gx = clamp(Math.atan2(x, Math.max(z, 0.05)) / 0.75, -1, 1) * 0.46;
+            gy = clamp(Math.atan2(y, Math.hypot(x, z)) / 0.66, -1, 1) * 0.20;
+            if (!target && Math.abs(V.turnLook) > 0.055) gx = V.turnLook;
+            V.glanceAt = t + 0.22;
+          } else if (t >= V.glanceAt) {
+            const roll = V.rand(0, 1), toCamera = E.vc.subVectors(camera, hc);
+            V.glanceAt = t + V.rand(0.7, 2.5);
+            if (roll < 0.35 && toCamera.lengthSq() < 4 && toCamera.dot(_dz) > 0.1) {
+              gx = clamp(toCamera.dot(_dx) / toCamera.length(), -0.75, 0.75) * 0.42;
+              gy = clamp(toCamera.dot(_dr) / toCamera.length(), -0.5, 0.5) * 0.19;
+            } else if (roll < 0.48 && ent.vGrip) {
+              // The saya sits at the left hip.
+              gx = 0.23; gy = -0.19; V.glanceAt = t + V.rand(0.3, 0.55);
+            } else {
+              gx = V.rand(-0.37, 0.37); gy = V.rand(-0.075, 0.085);
+            }
+          }
+          const gazeAge = t - V.gazeAt, newTarget = target !== V.gazeTarget;
+          if (newTarget || (gazeAge >= V.gazeDur && Math.hypot(gx - E.gzT[0], gy - E.gzT[1]) > 0.085)) {
+            V.gazeFrom[0] = E.gz[0]; V.gazeFrom[1] = E.gz[1];
+            E.gzT[0] = gx; E.gzT[1] = gy;
+            V.gazeAt = t; V.gazeDur = V.rand(0.045, 0.070); V.gazeTarget = target;
+          } else if (target && gazeAge > V.gazeDur) {
+            const track = 1 - Math.exp(-dt * 26);
+            E.gzT[0] = lerp(E.gzT[0], gx, track); E.gzT[1] = lerp(E.gzT[1], gy, track);
+          }
+          // The eyes land quickly, overshoot by a few percent, then hold their fixation.
+          const travel = clamp((t - V.gazeAt + dt * 0.5) / V.gazeDur, 0, 1);
+          const settle = Ease.outCubic(travel) + Math.sin(Math.PI * travel) * travel * travel * 0.21;
+          E.gz[0] = lerp(V.gazeFrom[0], E.gzT[0], settle);
+          E.gz[1] = lerp(V.gazeFrom[1], E.gzT[1], settle);
+
+          const blinkNow = ent === Player && window.__eyeBlinkNow === true;
+          if (blinkNow) window.__eyeBlinkNow = false;
+          const canBlink = ex !== 'rage' && ex !== 'shock' && ex !== 'alert' && ex !== 'dark' && ex !== 'dead';
+          const reflex = hurt || enteringHurt;
+          if (blinkNow || reflex || (canBlink && (turnBlink || t >= V.nextBlink))) {
+            const natural = !reflex && !turnBlink && !blinkNow;
+            V.blinkAt = t + (reflex && ex === 'shock' ? 0.045 : 0);
+            V.flinch = reflex;
+            // A second blink starts 140 ms after the first has reopened.
+            V.secondBlink = natural && !V.secondBlink && V.rand(0, 1) < 0.22;
+            V.nextBlink = V.secondBlink ? t + 0.305 : t + V.rand(2, 4.7);
+          }
+          const blinkAge = t - V.blinkAt;
+          V.blink = sstep(0, 0.055, blinkAge) * (1 - sstep(0.080, 0.165, blinkAge));
+          bf = 1 - V.blink;
+        } else {
+          if (Object.hasOwn(HeroFigure.EYES, forced)) ex = forced;
+          const T = HeroFigure.EYES[ex], k = 1 - Math.exp(-dt * (ex === 'rage' || ex === 'hurt' || ex === 'shock' ? 30 : ex === 'dark' ? 5 : 12)); for (let q = 0; q < 5; q++) E.cur[q] += (T[q] - E.cur[q]) * k;
+          // Clyde's eyes lead the look with the approved motion and blink.
+          const L = ent.eyeAt || window.__eyeLook, tg = L || (ent.hardLock && ent.hardLock.alive ? ent.hardLock : nearby), sp = Math.hypot(ent.vx || 0, ent.vz || 0);
+          let tx = 0, ty = 0, tz = 0, has = false;
           if (tg) { tx = tg.x - hc.x; ty = (tg.y || 0) + (L ? 0 : 1.2) - hc.y; tz = tg.z - hc.z; has = true; } else if (sp > 2) { tx = ent.vx; tz = ent.vz; has = true; }
           if (has) { const lx = tx * _dx.x + ty * _dx.y + tz * _dx.z, ly = tx * _dr.x + ty * _dr.y + tz * _dr.z, lz = tx * _dz.x + ty * _dz.y + tz * _dz.z; E.gzT[0] = clamp(Math.atan2(lx, Math.max(lz, 0.05)) / 0.7, -1, 1) * 0.5; E.gzT[1] = clamp(Math.atan2(ly, Math.hypot(lx, lz)) / 0.6, -1, 1) * 0.24; }
           else { E.glance -= dt; if (E.glance <= 0) { E.glance = 1.5 + crand() * 2.5; const g = crand() < 0.6; E.gzT[0] = g ? (crand() * 2 - 1) * 0.22 : 0; E.gzT[1] = g ? (crand() * 2 - 1) * 0.06 : 0; } }
-          const kg = 1 - Math.exp(-dt * 22); E.gz[0] += (E.gzT[0] - E.gz[0]) * kg; E.gz[1] += (E.gzT[1] - E.gz[1]) * kg; }
-        // the blink: every two to six seconds, 0.13 s; a blow forces one; never in rage
-        E.bl -= dt; if (E.bl <= 0 && ex !== 'rage' && ex !== 'shock' && ex !== 'dark' && ex !== 'dead') { E.bk = 0.13; E.bl = 2.2 + crand() * 3.6; } const bf = E.bk > 0 ? 1 - Math.sin(Math.PI * (1 - E.bk / 0.13)) : 1; E.bk = Math.max(0, E.bk - dt);
-        const shake = ex === 'strain' ? Math.sin(E.t * 61) * 0.025 : ex === 'shock' ? Math.sin(E.t * 73) * 0.04 : 0, flick = ex === 'hurt' ? 0.75 + 0.25 * Math.sin(E.t * 47) * Math.sin(E.t * 13) : 1;
+          const kg = 1 - Math.exp(-dt * 22); E.gz[0] += (E.gzT[0] - E.gz[0]) * kg; E.gz[1] += (E.gzT[1] - E.gz[1]) * kg;
+          E.bl -= dt; if (E.bl <= 0 && ex !== 'rage' && ex !== 'shock' && ex !== 'dark' && ex !== 'dead') { E.bk = 0.13; E.bl = 2.2 + crand() * 3.6; } bf = E.bk > 0 ? 1 - Math.sin(Math.PI * (1 - E.bk / 0.13)) : 1; E.bk = Math.max(0, E.bk - dt);
+        }
+        E.expr = ex;
+        const shake = ex === 'strain' ? Math.sin(E.t * 61) * 0.025 : ex === 'shock' ? Math.sin(E.t * 73) * 0.04 : 0;
+        const flick = ex === 'hurt' && !stylized ? 0.75 + 0.25 * Math.sin(E.t * 47) * Math.sin(E.t * 13) : 1;
         // (the world's light: a parry's dark dims them, never all the way out: the last light a figure carries; the picked look, Q175 closed)
         const I = E.cur[3] * flick * Math.max(FX.lit, 0.35); E.col.copy(E.white).multiplyScalar(I);
-        E.fightK = accent;
+        E.fightK = stylized && ex === 'rage' ? Math.max(accent, 0.4) : accent;
         // (about two pixels tall wherever the camera is, and long: a head and a half across at the play camera's distance; quieter up close, where the shapes speak)
         const cd = R.camera.position.distanceTo(hc), ht = Math.max(0.005, cd * 0.0045), len = Math.max(0.16, cd * 0.04) * (0.7 + 0.3 * E.fightK);
         // FB-1025, 2026-10-24: the approved close almond stays its true size; only a little brightness carries it at distance.
         for (const m of E.g.children) if (!m.isSprite) { m.scale.setScalar(1); m.material.uniforms.uSize.value = 0.86; }
-        for (const sp of E.st) { sp.visible = E.fightK > 0.02; sp.material.color.copy(E.col).multiplyScalar(1.1 * E.fightK * bf * clamp((cd - 0.5) / 4, 0.3, 1)); sp.scale.set(len / (s * this.headS[0]), ht / (s * this.headS[1]), 1); }
+        for (const sp of E.st) { sp.visible = E.fightK > 0.02 && (!stylized || ex !== 'dead'); sp.material.color.copy(E.col).multiplyScalar(1.1 * E.fightK * bf * clamp((cd - 0.5) / 4, 0.3, 1)); sp.scale.set(len * (stylized ? lerp(0.54, 1, sstep(1, 4, cd)) : 1) / (s * this.headS[0]), ht / (s * this.headS[1]), 1); }
         const EK = HEAD_SHEET[this.headKey].eye; // (the almond of the user's eye panel, taller and tilted up at the outer corner; at the old height they read as slits at 2 m)
-        for (const mt of E.m) { const U = mt.uniforms; U.uOpen.value = Math.max(0, (E.cur[0] + shake) * bf) * (EK ? EK[0] : 1); U.uTilt.value = E.cur[1] + (EK ? EK[1] : 0); U.uLow.value = E.cur[2]; U.uW.value = E.cur[4] * (EK ? EK[2] : 1); U.uShift.value.set(E.gz[0] + (ex === 'shock' ? shake : 0), E.gz[1]); U.uCol.value.copy(E.col).multiplyScalar(lerp(1, 1.18, sstep(2, 8, cd))); }
+        for (const mt of E.m) {
+          const U = mt.uniforms;
+          U.uOpen.value = Math.max(0, (E.cur[0] + shake) * (stylized ? 1 : bf)) * EK[0];
+          U.uTilt.value = E.cur[1] + EK[1]; U.uLow.value = E.cur[2]; U.uW.value = E.cur[4] * EK[2];
+          U.uShift.value.set(E.gz[0] + (ex === 'shock' ? shake : 0), E.gz[1]);
+          U.uCol.value.copy(E.col).multiplyScalar(lerp(1, 1.18, sstep(2, 8, cd)));
+          if (stylized) {
+            const V = E.vee, life = ex === 'calm' || ex === 'smirk' ? 1 : 0;
+            const breath = (ent.breathV ?? Math.sin(E.t * 1.5) * 0.8) * life;
+            const side = U.uSide.value, wince = ex === 'hurt' && side === V.flinchSide ? 1 : 0;
+            U.uBlink.value = V.blink * (V.flinch && side !== V.flinchSide ? 0.79 : 1);
+            U.uOpen.value = Math.max(0, U.uOpen.value + breath * 0.016 - wince * 0.055);
+            U.uTilt.value += side * E.cur[5] * 0.16 - wince * 0.25;
+            U.uSmile.value = E.cur[5];
+            const smileFlash = ex === 'smirk' ? 0.52 * (1 - sstep(0.04, 0.34, E.t - V.exprAt)) : 0;
+            U.uSparkle.value = E.cur[6] + breath * 0.08 + smileFlash;
+            U.uTime.value = E.t + side * 0.12;
+          }
+        }
         // the glint: on the eye nearer the camera, out in 0.06 s to its size, a quarter turn, gone by a third of a second; a few pixels at least
         if (E.glT > 0) { if (E.glT >= 0.339) E.glEye = E.mm[0].getWorldPosition(E.va).distanceTo(R.camera.position) < E.mm[1].getWorldPosition(E.vb).distanceTo(R.camera.position) ? 0 : 1;
-          const f = 1 - E.glT / 0.34, a = f < 0.18 ? f / 0.18 : 1 - (f - 0.18) / 0.82, G = E.glint, sz = Math.max(0.11, cd * 0.045) * a * a, m = E.mm[E.glEye];
-          G.visible = true; G.position.copy(m.position).add(E.vc.set(0, 0, 0.012)); G.material.rotation = f * 0.8; G.material.color.copy(E.white).multiplyScalar(1.6 * a); G.scale.set(sz / (s * this.headS[0]), sz / (s * this.headS[1]), 1); E.glT -= dt; }
+          const f = 1 - E.glT / 0.34, a = f < 0.18 ? f / 0.18 : 1 - (f - 0.18) / 0.82, G = E.glint, sz = Math.max(stylized ? 0.056 : 0.11, cd * 0.045) * a * a, m = E.mm[E.glEye];
+          G.visible = !stylized || (ex !== 'dead' && bf > 0.04); G.position.copy(m.position).add(E.vc.set(0, 0, 0.012)); G.material.rotation = f * 0.8; G.material.color.copy(E.white).multiplyScalar((stylized ? 1.18 * bf : 1.6) * a); G.scale.set(sz / (s * this.headS[0]), sz / (s * this.headS[1]), 1); E.glT -= dt; }
         else E.glint.visible = false;
         // the trails: at speed during the same bounded accent, each eye's last points as a ribbon facing the camera, thin at the tail
         { const lh = E.lh || (E.lh = new V3().copy(hc)), v = lh.distanceTo(hc) / Math.max(dt, 1e-4); lh.copy(hc);
@@ -2925,8 +3107,8 @@ class HeroFigure extends Figure {
     }
     if (this.drapes && look === DRESS.vee) { // (hers, 2026-11-30) the sash's panels: light linen, lively; pinned under the belt, kept out of the pelvis, the thighs and the shins
       const cp = this._drCapV || (this._drCapV = [0, 1, 2, 3, 4, 5].map(() => new Float32Array(8)));
-      for (const [i, hp, kn, ft] of [[0, J.hpR, J.knR, J.ftR], [1, J.hpL, J.knL, J.ftL]]) { cp[i * 2].set([hp.x, hp.y, hp.z, kn.x, kn.y, kn.z, 0.138 * s, 0.132 * s]); cp[i * 2 + 1].set([kn.x, kn.y, kn.z, ft.x, ft.y + 0.12 * s, ft.z, 0.132 * s, 0.128 * s]); } // (sash clearance over the flowing trousers)
-      { const h = J.hip, f = J.F; cp[4].set([h.x + Up.x * 0.04 * s - f.x * 0.015 * s, h.y + Up.y * 0.04 * s - f.y * 0.015 * s, h.z + Up.z * 0.04 * s - f.z * 0.015 * s, h.x - Up.x * 0.12 * s, h.y - Up.y * 0.12 * s, h.z - Up.z * 0.12 * s, 0.118 * s, 0.105 * s]);
+      for (const [i, hp, kn, ft] of [[0, J.hpR, J.knR, J.ftR], [1, J.hpL, J.knL, J.ftL]]) { cp[i * 2].set([hp.x, hp.y, hp.z, kn.x, kn.y, kn.z, 0.132 * s, 0.126 * s]); cp[i * 2 + 1].set([kn.x, kn.y, kn.z, ft.x, ft.y + 0.12 * s, ft.z, 0.128 * s, 0.124 * s]); } // (sash clearance over the flowing trousers)
+      { const h = J.hip, f = J.F; cp[4].set([h.x + Up.x * 0.04 * s - f.x * 0.015 * s, h.y + Up.y * 0.04 * s - f.y * 0.015 * s, h.z + Up.z * 0.04 * s - f.z * 0.015 * s, h.x - Up.x * 0.12 * s, h.y - Up.y * 0.12 * s, h.z - Up.z * 0.12 * s, 0.112 * s, 0.100 * s]);
         cp[5].set([h.x + (Up.x * 0.02 - f.x * 0.045) * s, h.y + (Up.y * 0.02 - f.y * 0.045) * s, h.z + (Up.z * 0.02 - f.z * 0.045) * s, h.x - (Up.x * 0.12 + f.x * 0.045) * s, h.y - (Up.y * 0.12 + f.y * 0.045) * s, h.z - (Up.z * 0.12 + f.z * 0.045) * s, 0.135 * s, 0.128 * s]); } // (the pelvis, and the seat behind it: Pass 2, wider and lower over the seat's curve)
       const po = this._drOV || (this._drOV = { wind: [0, 0, 0] }), pw = po.wind, push = this._drPush || (this._drPush = (X3, c) => this.pushOut(X3, 0, c));
       Object.assign(po, o, { wind: pw }); pw[0] = o.wind[0] * 0.55; pw[1] = 0.3; pw[2] = o.wind[2] * 0.55;

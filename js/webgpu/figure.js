@@ -154,7 +154,47 @@ function eyeMaterial(U, M = 1, params = {}) {
   const core = float(1).sub(smoothstep(aa.negate(), aa, d)).mul(lids);
   const glow = exp(max(d, 0).mul(-70)).mul(0.04).mul(lids).mul(float(1).sub(smoothstep(0.6, 1, max(abs(vP.x), abs(vP.y)).div(M))));
   const hx = x.sub(shift.x.mul(side).mul(2.2).div(W)), hot = core.mul(float(1).sub(smoothstep(0, 0.5, length(vec2(hx.mul(0.8), y.sub(top.add(bot).mul(0.5)).div(max(0.05, top.sub(bot))).mul(2))))));
-  m.colorNode = r('uCol', 'color', vec3(1)).mul(core.mul(0.84).add(glow.mul(core)).add(hot.mul(0.35))).mul(Light.whiteNode()).mul(1.4);
+  const color = r('uCol', 'color', vec3(1));
+  const almond = color.mul(core.mul(0.84).add(glow.mul(core)).add(hot.mul(0.35)));
+  m.colorNode = almond.mul(Light.whiteNode()).mul(1.4);
+  if (U.uStyle) {
+    const blink = r('uBlink', 'float', float(0)), smile = r('uSmile', 'float', float(0));
+    const sparkle = r('uSparkle', 'float', float(1)), clock = r('uTime', 'float', float(0));
+    // Both patches use inner-to-outer coordinates. The wing shares the lower lid's endpoint.
+    const sx = vP.x.sub(shift.x.mul(0.55)).mul(side), sy = vP.y.sub(shift.y.mul(0.55));
+    const xx = sx.mul(cos(a)).add(sy.mul(sin(a))).div(W), yy = sy.mul(cos(a)).sub(sx.mul(sin(a)));
+    const sweep = clamp(xx, -1, 1), span = max(0, float(1).sub(sweep.mul(sweep)));
+    const corners = smoothstep(0.22, 1, sweep).mul(0.135).add(sweep.mul(0.025));
+    const upper = corners.add(open.mul(span).mul(float(1).sub(sweep.mul(0.34))));
+    const lower = corners.add(open.mul(span).mul(low.mul(0.52).sub(0.66).add(sweep.mul(0.13))))
+      .add(smile.mul(span).mul(span).mul(0.23));
+    const gap = max(0, upper.sub(lower));
+    const topLid = upper.sub(gap.mul(blink).mul(0.78));
+    const bottomLid = topLid.sub(gap.mul(float(1).sub(blink)));
+    const edge = max(max(yy.sub(topLid), bottomLid.sub(yy)), abs(xx).sub(1));
+    const feather = max(0.002, fwidth(edge).mul(0.67));
+    const visible = smoothstep(0, 0.026, gap.mul(float(1).sub(blink)));
+    const lens = float(1).sub(smoothstep(feather.negate(), feather, edge)).mul(visible);
+    const rim = exp(max(edge, 0).mul(-110)).mul(0.016).mul(visible);
+
+    const height = clamp(yy.sub(bottomLid).div(max(0.012, topLid.sub(bottomLid))), 0, 1);
+    const gaze = shift.x.mul(side).div(W);
+    const pearlX = xx.add(0.1).sub(gaze.mul(1.5)), pearlY = height.sub(0.64);
+    const pearl = exp(pearlX.mul(pearlX).mul(-2.8).sub(pearlY.mul(pearlY).mul(4.5)));
+    const body = mix(color.mul(vec3(0.54, 0.51, 0.49)), mix(color, vec3(color.r), 0.74),
+      clamp(height.mul(0.18).add(pearl.mul(0.82)), 0, 1));
+
+    // A slim catchlight follows the gaze inside the lid and fades into the closing lash line.
+    const glintX = xx.add(0.33).sub(clamp(gaze.mul(1.6), -0.38, 0.46));
+    const glintX2 = glintX.mul(glintX);
+    const glintY = height.sub(0.76).sub(shift.y.mul(0.47)).sub(glintX.mul(0.25)).add(glintX2.mul(2.1));
+    const glint = exp(glintX2.mul(-59).sub(glintY.mul(glintY).mul(174)))
+      .mul(sparkle).mul(sin(clock.mul(7.5)).mul(0.09).add(0.91)).mul(float(1).sub(blink));
+    const ivory = body.add(vec3(color.r).mul(glint.mul(0.7)));
+    const feline = ivory.mul(lens).add(color.mul(rim)).mul(0.76);
+    m.colorNode = select(r('uStyle', 'float', float(0)).greaterThan(0.5), feline, almond)
+      .mul(Light.whiteNode()).mul(1.4);
+  }
   return m;
 }
 
