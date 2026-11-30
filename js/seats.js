@@ -170,8 +170,8 @@ const Seats = {
       let q = Game.queue[0]; for (const o of Game.queue) if (o.t < q.t) q = o; q.t = Math.min(q.t, Game.waveT); this.surgeAt = t + 4;
     }
   },
-  // ── measuring only: ?seats=N (localhost) puts N puppet heroes round you, 6 to 22 m out, Vee and Clyde in turn, wearing your pose: what a
-  // phone draws with six of you, for the perf run (?perf=auto) with the far body on and off (?far=0); no link, no game
+  // ── measuring only: Seats.dummy(N) (by hand from a dev console; the ?seats=N switch is retired) puts N puppet heroes round you, 6 to 22 m out, Vee and Clyde in turn, wearing your pose: what a
+  // phone draws with six of you; no link, no game
   dummies: 0, dumT: 0, dumStill: false, // (still: the ring held, for a frame compared with itself)
   dummy(n) { this.dummies = Math.max(0, Math.min(this.MAX - 1, n | 0)); this.dumMade = false; },
   driveDummies() {
@@ -274,5 +274,4 @@ const SeatsUI = {
   Net.lost = function (why) { lost0.call(this, why); if (this.role === 'guest') for (const s of Seats.figs.keys()) Seats.hide(s); }; // (the host gone: the others with it)
   Partner.update = function (dt) { up0.call(this, dt); if (this === Partner) { for (const f of Seats.figs.values()) if (f.visible) f.update(dt); if (Net.host_ && Seats.n) Seats.direct(dt); } };
   Partner.render = function () { draw0.call(this); if (this === Partner) { if (Seats.mute && !Seats.muted && typeof Sound !== 'undefined') { Sound.setMuted(true); Seats.muted = true; } if (Seats.dummies) Seats.driveDummies(); for (const f of Seats.figs.values()) if (f.fig) f.render(); } };
-  { const m = /[?&]seats=(\d)/.exec(location.search); if (m) { Seats.dummy(+m[1]); Seats.mute = true; } } // (the measuring puppets, and a measuring page plays no sound: the simulator's speaker is the user's)
 }

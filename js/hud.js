@@ -59,7 +59,7 @@ Perf.report = function () {
   return [`== perf report ${new Date().toISOString()}`, `build: ${buildId()}`, `device: ${dev}`, `gpu: ${gpu}`, `browser: ${navigator.userAgent}`,
     `graphics: ${['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][Settings.get('gfxPreset')] || '?'} · render ${R.renderer.domElement.width}x${R.renderer.domElement.height} (pixel ratio ${pr.toFixed(2)}${Settings.get('dynRes') ? ', dynamic' : ''}) · fpsCap ${Settings.get('fpsCap')}`,
     `scene: ${Game.mode} wave ${Game.wave} · ${Player.hero}${Time.coop ? ' co-op' : ''} · ${alive} enemies alive · ${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
-    `frame: ${(1000 / avg).toFixed(0)} fps · p50 ${f1(q(0.5))} ms · p95 ${f1(q(0.95))} ms · p99 ${f1(q(0.99))} ms · worst ${f1(sorted[sorted.length - 1] || 0)} ms · ${a.length} frames over ${(t / 1000).toFixed(1)} s · ${a.filter((v) => v > 50).length} over 50 ms · display ~${Math.round(1000 / Math.max(1, q(0.05)))} Hz`].join('\n') + '\n' + (typeof Bot !== 'undefined' && Bot.frame ? (() => { try { return `partner: its own game ${Bot.frame.contentWindow.eval('BotBrain.ms').toFixed(2)} ms a frame on this page's thread (${Bot.local ? 'the solo partner' : 'the stand-in'})\n`; } catch (e) { return ''; } })() : '') + (/[?&]impact=ab\b/.test(location.search) ? Impact.benchLine() : '');
+    `frame: ${(1000 / avg).toFixed(0)} fps · p50 ${f1(q(0.5))} ms · p95 ${f1(q(0.95))} ms · p99 ${f1(q(0.99))} ms · worst ${f1(sorted[sorted.length - 1] || 0)} ms · ${a.length} frames over ${(t / 1000).toFixed(1)} s · ${a.filter((v) => v > 50).length} over 50 ms · display ~${Math.round(1000 / Math.max(1, q(0.05)))} Hz`].join('\n') + '\n' + (typeof Bot !== 'undefined' && Bot.frame ? (() => { try { return `partner: its own game ${Bot.frame.contentWindow.eval('BotBrain.ms').toFixed(2)} ms a frame on this page's thread (${Bot.local ? 'the solo partner' : 'the stand-in'})\n`; } catch (e) { return ''; } })() : '');
 };
 Perf.copy = function () {
   const txt = this.report(); let ok = false;
@@ -82,7 +82,6 @@ const PerfBot = {
     for (const e of Enemies.list) { if (!e.alive) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; b = e; } }
     ks.forEach((k) => K.delete(k)); if (b) { Cam.yaw = Math.atan2(b.x - P.x, b.z - P.z) + Math.PI; const near = P.hero === 'vee' ? 2.2 : 7; if (bd > near) K.add('KeyW'); else if (P.hero !== 'vee' && bd < 4) K.add('KeyS'); if (bd < (P.hero === 'vee' ? 3.5 : 16) && (this.cd = (this.cd || 0) - dt) <= 0) { Input.press('attack'); this.cd = P.hero === 'vee' ? 0.28 : 0.2; } }
     if (!this.settled && this.t > 5) { this.settled = true; Perf.recN = 0; } // (the load's stalls and the first shaders are not the fight's frames)
-    if (this.settled && /[?&]impact=ab\b/.test(location.search)) Impact.benchTick(dt); // (the scars' cost, drawn and hidden in turns: CS-239)
     if (this.t > 35) { this.done = true; ks.forEach((k) => K.delete(k)); document.title = 'PERF DONE'; Perf.copy(); }
   },
 };
@@ -304,17 +303,6 @@ const HUD = {
     const heroP = proj(Player.x, Player.y + 1.2, Player.z); // (proj is already in the safe area's frame)
     for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP);
     ctx.textAlign = 'center'; ctx.globalAlpha = 1;
-    if (Settings.get('hints') && !Touch.on && !onBody && pg && Game.state === 'play' && !SliceHUD.on()) { // (the Playground's keys and stations; everywhere else each move is taught as it can be done: teach.js, CS-202)
-      ctx.textAlign = 'left'; ctx.font = `600 ${txs(11.5, s)}px ${RJ}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
-      const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
-      const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
-      const lines = Game.pgStation === 9 // short lines, kept in the left column clear of the Weight tally
-        ? [mv, `${L('attack')} attack · ${L('parry')} parry (hold: guard) · ${L('release')} hold: gather, let go: Counter`, 'TAB go anywhere, summon anything · T again · H clear', 'G +10 weight · 1–9, 0 stations']
-        : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, 'TAB go anywhere, summon anything · T again · 1–9 stations · G +10 weight · F3 readout'];
-      lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
-      { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
-      lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, (Net.connected ? 196 : 152) * s + i * 17 * s)); // (under the vitals: Weight has the bottom left)
-    }
     ctx.save(); try { Arcade.drawHUD(ctx, s, W, H); } finally { ctx.restore(); }
     ctx.save(); try { Abilities.drawHUD(ctx, s, W, H, proj); } finally { ctx.restore(); }
     // wave banner
@@ -322,6 +310,7 @@ const HUD = {
     if (b && Game.state === 'play') this.iBanner(ctx, b, W, H, s);
     { const now = Time.real, dt = Math.min(0.1, now - (this.teachT ?? now)); this.teachT = now; if (Game.state === 'play') { Teach.tick(Player, dt); if (!SliceHUD.on()) Teach.draw(ctx, s, proj, W, H); } if (Game.state === 'play' || ParryTeach.held) ParryTeach.draw(ctx, s, proj, W, H); } // a move taught as it can be done, over the banners (teach.js, CS-202)
     if (SliceHUD.on() && Game.state === 'play' && !(Cam.cine && Cam.cine.menu)) { ctx.save(); try { SliceHUD.draw(ctx, W, H, s); } catch (e) { if (!SliceHUD.err) { SliceHUD.err = 1; console.warn('slice hud', e); } } finally { ctx.restore(); } } // (the club slice's own, its verbs in place of the slice's ten-second line: SliceHUD, below)
+    if (pg && Game.state === 'play' && !SliceHUD.on() && !(Cam.cine && Cam.cine.menu)) { ctx.save(); try { this.pgLab(ctx, W, H, s); } finally { ctx.restore(); } } // the Playground Lab's badge, slow motion and keys (HUD.pgLab, below)
     this.drawAltimeter(ctx, W, H, s);
     const hd = Player.def, heroHud = !(Cam.cine && Cam.cine.menu) && !(typeof Chapter6 !== 'undefined' && Chapter6.insideHim());
     if (hd.hud && heroHud && !(onBody && !Diegetic.fighting())) hd.hud(ctx, W, H, s, proj); else if (hd.aim && heroHud && Game.state === 'play' && !Cam.cine) hd.aim(ctx, W, H, s); // (outside a fight on the story's ground, a gun's crosshair alone) // the hero's own (Clyde's rounds and reload; the story's HUD shows them only in a fight; none over a composed shot: HQ, 2026-11-02, his reticle sat on his face in the 05:30 and 08:00 shots)
@@ -337,6 +326,39 @@ const HUD = {
       if (this.lb > 0) { const h = H * 0.12 * (want ? Ease.outCubic(this.lb) : this.lb); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h); } } // 2.35:1 letterbox
   },
   // Big air: a tape on the right edge with the height scrolling past, and the speed (the distance, conveyed)
+  // ── the Playground Lab (/#playground/N, no flag): which station (top right, under the radar), the slow motion while it's on (a pill, top
+  // centre) and the Lab's keys (one quiet line in the bottom gap between the Weight panel and the blade or gun panel: hudimplant.js iWeight,
+  // iBlade, iGun). Nothing here overlaps the implant's panels at 1280×720; on a phone the radar already names the station and keys mean nothing
+  pgLab(ctx, W, H, s) {
+    const touch = typeof Touch !== 'undefined' && Touch.on, SAIRA = FONT.serif, MONO = FONT.mono, P = Player;
+    const sts = typeof PLAYGROUND !== 'undefined' ? PLAYGROUND.stations : [], i = Game.pgStation || 0, st = sts[i];
+    ctx.textBaseline = 'alphabetic';
+    if (!touch) { // (the radar's circle: 34 to 138 px down at the right, its words to its left; the notes begin at 42% down)
+      const x = W - 34 * s, y = (34 + 104 + 26) * s;
+      ctx.textAlign = 'right'; ctx.font = `600 ${Math.round(15 * s)}px ${SAIRA}`; ctx.fillStyle = 'rgba(242,241,236,0.82)'; ctx.fillText('PLAYGROUND LAB', x, y);
+      ctx.font = `500 ${txs(9, s)}px ${MONO}`; ctx.fillStyle = 'rgba(242,241,236,0.46)'; ctx.fillText(`STATION ${i + 1}/${sts.length || 10}${st && st.name ? ' · ' + String(st.name).toUpperCase() : ''}`, x, y + 15 * s);
+    }
+    const ls = typeof Time !== 'undefined' ? Time.labScale || 1 : 1;
+    if (ls < 0.99) { // the slow motion, while it's on
+      const txt = `SLOW-MO ${+ls.toFixed(2)}×  [F4]`; ctx.font = `700 ${txs(10.5, s)}px ${MONO}`;
+      const w = ctx.measureText(txt).width + 26 * s, h = 24 * s, x = W / 2 - w / 2, y = touch ? H * 0.2 : 22 * s;
+      ctx.fillStyle = 'rgba(10,14,22,0.78)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, h / 2); else ctx.rect(x, y, w, h); ctx.fill();
+      ctx.strokeStyle = '#58bfff'; ctx.lineWidth = Math.max(1, 1.5 * s); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, W / 2, y + h / 2 + 0.5 * s); ctx.textBaseline = 'alphabetic';
+    }
+    if (touch || Settings.get('hints') === false) return;
+    // the keys: in the gap between the Weight panel's frame (its right edge: iWeight's frame, 24 px in, the cells' width and 40 more) and the
+    // blade's or the gun's frame (iBlade 230 px wide, iGun 250, 34 px in, 10 of frame); one line if it fits, else two, else smaller
+    const gun = P.def && P.def.name === 'Clyde' && P.gun && typeof GUN_LADDER !== 'undefined';
+    const left = 24 * s + this.iWeightGeo(W, H, s).w + 40 * s + 18 * s, right = W - 34 * s - (gun ? 250 : 230) * s - 10 * s - 18 * s, room = Math.max(60 * s, right - left), cx = (left + right) / 2;
+    const parts = ['TAB MENU', '1-0 STATIONS', 'T DUMMY', 'H CLEAR', 'J/U/I DRILLS', 'F4 SLOW-MO', 'G +WEIGHT', 'V HERO', 'F3'];
+    let px = txs(9.5, s); ctx.font = `600 ${px}px ${MONO}`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(242,241,236,0.5)';
+    const one = parts.join(' · ');
+    if (ctx.measureText(one).width <= room) { ctx.fillText(one, cx, H - 26 * s); return; }
+    const h = Math.ceil(parts.length / 2), a = parts.slice(0, h).join(' · '), b = parts.slice(h).join(' · '), wid = Math.max(ctx.measureText(a).width, ctx.measureText(b).width);
+    if (wid > room) { px = Math.max(6, px * room / wid); ctx.font = `600 ${px}px ${MONO}`; }
+    ctx.fillText(a, cx, H - 38 * s); ctx.fillText(b, cx, H - 24 * s);
+  },
   drawAltimeter(ctx, W, H, s) {
     const P = Player, K = P.airK || 0; if (K < 0.08 || Game.state !== 'play') return;
     const h = Math.max(0, P.y - World.groundAt(P.x, P.z, P.y)), up = P.vy > 0, x = W - 44 * s, cy = H * 0.5, ppm = 6 * s, span = 20;
@@ -492,43 +514,20 @@ const SliceHUD = {
     }
     // ── bottom right: the verbs on their keys ──
     this.strip(ctx, W, H, s, o, now);
-    if (ClubSlice.pg) this.lab(ctx, W, H, s, x0, y0, SAIRA, MONO);
-  },
-  // the Playground Lab's own: which station (top right), the slow motion while it's on (top centre), its keys (bottom left, clear of the strip)
-  lab(ctx, W, H, s, x0, y0, SAIRA, MONO) {
-    ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right';
-    const st = typeof PLAYGROUND !== 'undefined' && PLAYGROUND.stations ? PLAYGROUND.stations[Game.pgStation] : null, n = typeof PLAYGROUND !== 'undefined' && PLAYGROUND.stations ? PLAYGROUND.stations.length : 10;
-    ctx.font = `600 ${Math.round(15 * s)}px ${SAIRA}`; ctx.fillStyle = 'rgba(242,241,236,0.82)'; ctx.fillText('PLAYGROUND LAB', W - 30 * s, y0 + 18 * s);
-    ctx.font = `500 ${txs(9, s)}px ${MONO}`; ctx.fillStyle = 'rgba(242,241,236,0.42)'; ctx.fillText(`STATION ${(Game.pgStation || 0) + 1}/${n}${st && st.name ? ' · ' + String(st.name).toUpperCase() : ''}`, W - 30 * s, y0 + 32 * s);
-    const ls = typeof Time !== 'undefined' ? Time.labScale || 1 : 1;
-    if (ls < 0.99) {
-      const txt = `SLOW-MO ${+ls.toFixed(2)}×  [F4]`; ctx.font = `700 ${txs(10.5, s)}px ${MONO}`;
-      const w = ctx.measureText(txt).width + 26 * s, h = 24 * s, x = W / 2 - w / 2, y = 22 * s;
-      ctx.fillStyle = 'rgba(10,14,22,0.78)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, h / 2); else ctx.rect(x, y, w, h); ctx.fill();
-      ctx.strokeStyle = '#58bfff'; ctx.lineWidth = Math.max(1, 1.5 * s); ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, W / 2, y + h / 2 + 0.5 * s); ctx.textBaseline = 'alphabetic';
-    }
-    // the keys: one line if it clears the strip, else two (never under it: this.stripL is the strip's left edge, strip() above)
-    ctx.textAlign = 'left'; ctx.font = `600 ${txs(9.5, s)}px ${MONO}`; ctx.fillStyle = 'rgba(242,241,236,0.55)';
-    const parts = ['TAB MENU', '1-0 STATIONS', 'T TAKEN', 'H CLEAR', 'J/U/I DRILLS', 'F4 SLOW-MO', 'G +WEIGHT', 'F3'], one = parts.join(' · '), room = (this.stripL ?? W * 0.5) - x0 - 24 * s;
-    if (ctx.measureText(one).width <= room) ctx.fillText(one, x0, H - 24 * s);
-    else { const h = Math.ceil(parts.length / 2); ctx.fillText(parts.slice(0, h).join(' · '), x0, H - 36 * s); ctx.fillText(parts.slice(h).join(' · '), x0, H - 20 * s); }
-    ctx.restore();
   },
   strip(ctx, W, H, s, o, now) {
     const L = (a) => Input.label(a), MONO = FONT.mono, clyde = o.hero === 'clyde';
-    const pg = !!ClubSlice.pg, vSay = pg ? 'HERO' : o.v === 'drop' ? 'DROP PARTNER' : o.v === 'hold' ? 'HOLD-SWITCH' : 'SWITCH'; // (the Lab: no partner, V swaps the hero you play)
+    const vSay = o.v === 'drop' ? 'DROP PARTNER' : o.v === 'hold' ? 'HOLD-SWITCH' : 'SWITCH'; // (the Lab: no partner, V swaps the hero you play)
     const items = [
       { k: L('parry'), t: 'PARRY', on: true }, { k: L('attack'), t: 'ATTACK', on: true },
       { k: L('blast'), t: 'BLAST', on: clyde }, { k: L('grapple'), t: 'HOOK', on: clyde },
       { k: L('release'), t: 'COUNTER', on: true, hot: o.weight >= o.cost ? 'w' : null },
-      pg ? { k: L('swap'), t: vSay, on: true } : { k: L('swap'), t: vSay, on: o.canSwitch, hot: o.v === 'drop' ? 'ice' : o.v === 'hold' ? 'amber' : null },
+      { k: L('swap'), t: vSay, on: o.canSwitch, hot: o.v === 'drop' ? 'ice' : o.v === 'hold' ? 'amber' : null },
     ];
     const f = `600 ${txs(9.5, s)}px ${MONO}`, pad = 5 * s, gap = 14 * s, kh = 17 * s, y = H - 26 * s;
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = f;
     const widths = items.map((it) => [Math.max(kh, ctx.measureText(it.k).width + pad * 2), ctx.measureText(it.t).width]);
     let x = W - 30 * s - widths.reduce((a, [kw, tw]) => a + kw + 6 * s + tw, 0) - gap * (items.length - 1);
-    this.stripL = x; // (its left edge: the Lab's keys keep clear of it)
     items.forEach((it, i) => {
       const [kw, tw] = widths[i], hotC = it.hot === 'ice' ? '150,228,255' : it.hot === 'amber' ? '255,196,120' : null;
       const pulse = it.hot ? 0.6 + 0.4 * Math.sin(now * 7) : 0;
@@ -538,7 +537,6 @@ const SliceHUD = {
       ctx.fillStyle = c; ctx.textAlign = 'center'; ctx.fillText(it.k, x + kw / 2, y + 0.5 * s); ctx.textAlign = 'left'; ctx.fillText(it.t, x + kw + 6 * s, y + 0.5 * s); ctx.restore();
       x += kw + 6 * s + tw + gap;
     });
-    if (pg) { ctx.textAlign = 'left'; return; } // (the Lab has no partner: no hold-through to teach)
     // the one line that teaches the synergy, above the strip, while V would do something now (and a breath after, so it can be read)
     const V = L('swap'), E = L('release');
     const tell = o.v === 'drop' ? `${V} again: she drops into the pack · ${E}: drops her as a Counter`

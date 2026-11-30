@@ -21,8 +21,8 @@
 // fight alone, so this plays fight-0017.flac from the slice's first frame of play: 6 bars of dread once, the drop's hit
 // (fight-0017-drop.flac) on the groove's first downbeat, then the 16-bar groove looped (loopStart/loopEnd on the one source, seamless:
 // the file's loop region carries its own tails). FightMusic stands down under the slice (js/fightmusic.js). Parries and Counters dip it
-// through the mix's own duck (Sound's duckMix on the music's bed); paused, it sits at 0.3. ?clubmusic=1 plays it under a webdriver too
-// (the headless check: dev/sound/club-check.mjs); ClubMusic.state() reports what is loaded and playing.
+// through the mix's own duck (Sound's duckMix on the music's bed); paused, it sits at 0.3. never under a webdriver
+// (the old ?clubmusic=1 override is retired); ClubMusic.state() reports what is loaded and playing.
 // The dance (2026-11-28): the old dance.flac (club-mix.mjs) was built on TidalCycles' unlicensed Dirt-Samples kit and is replaced by
 // club-0017.py's clean dance, one file; the dance-{drums,bass,stabs,hook} stems were dropped on 2026-11-23 and never came back, so the
 // heat now lifts the one file's low end and the street plays it whole behind its wall's low-pass (the stem wiring is gone).
@@ -33,7 +33,7 @@
 const ClubMusic = (() => {
   const BPM = 124, BEAT = 60 / BPM, BAR = 4 * BEAT, LOOP = 16 * BAR, LAT = 0.002; // every render starts 2 ms late (the limiter's look-ahead)
   // (dance-rise: one bar of roll and riser whose hit is the next bar's one)
-  const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search), FORCE = typeof location !== 'undefined' && /[?&]clubmusic=1\b/.test(location.search);
+  const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search), FORCE = false; // (the ?clubmusic=1 webdriver override is retired, 2026-11-30)
   // Beat 00:17's groove (dev/music/club-0017.py writes fight-0017.json with these): the intro's 6 bars (the drop at 0:11.6), then the
   // loop's 16; the drop's one-shot at DROP (club-0017.py's DROP_GAIN)
   const F_IN = 6 * BAR, F_LOOP = 16 * BAR, FIGHT = 0.5, DROP = 0.75; // (the file at -14.1 LUFS, x0.5: a dB over the old dance's room level, -12 LUFS x ROOM)

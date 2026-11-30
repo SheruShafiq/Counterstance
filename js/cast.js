@@ -20,7 +20,7 @@ function castMaterial() { const m = makeShadow('#ffffff', { side: THREE.DoubleSi
 // ── the bones from the rig's joints (in the figure's own space, so its group's squash and a body's lie carry them as they carry
 // the rest of the figure); X the body's right, Y along the bone, Z its front ──
 const CAST_BONES = ['torso', 'head', 'uaR', 'faR', 'uaL', 'faL', 'thR', 'shR', 'thL', 'shL'];
-const TOMBAUGH_WORKERS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tombaughWorkers') === '1';
+const TOMBAUGH_WORKERS = false; // (the dock-worker cast, once ?tombaughWorkers=1: retired 2026-11-30)
 const CAST_SKIN_BONES = TOMBAUGH_WORKERS ? [...CAST_BONES, 'ftR', 'ftL'] : CAST_BONES;
 const _cX = new THREE.Vector3(), _cY = new THREE.Vector3(), _cZ = new THREE.Vector3(), _cM = new THREE.Matrix4();
 const CAST_ENDS = { torso: ['hip', 'neck'], head: ['neck', 'head'], uaR: ['shR', 'elR'], faR: ['elR', 'haR'], uaL: ['shL', 'elL'], faL: ['elL', 'haL'],

@@ -1,3 +1,0 @@
-- The level 3 charged attack isn't nearly as visually impactful, cool or fun as victors... Also it keeps getting blocked, I think level 3 shouldnt be blocked, it should break enemies gaurd.
-- The wheel's ending on nothing is good, it does look like a bunch a turd on the ground though, should be more like stone particles flyin about
-- Also why can't I parry fall damage??

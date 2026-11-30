@@ -3,9 +3,8 @@
 // already carries a skin on rings of frames along the torso and each limb (dress.js Skin, kernels.js skin) and rigid parts placed from the
 // joints (the head, the hands, the boots). Every vertex of the model is tied to those same frames, so each pose, clip and squash the rig
 // makes moves the model with no bones of its own. The figure's own body and clothes are still made each frame, and not drawn.
-//   ?cmodel=1 (the user, 2026-11-25: "the actual in game him moving around the playground"): Clyde wears models/clyde_m2.skin wherever
-//   he is a HeroFigure, on WebGPU and WebGL; kept across reloads (localStorage), ?cmodel=0 takes it off. Off, this file changes nothing.
-//   His look is held at A while it is on: the file is bound to that body's frames.
+//   CModel (Clyde wearing models/clyde_m2.skin, the 2026-11-25 dual-quaternion experiment once behind ?cmodel=1) is retired (2026-11-30):
+//   CModel.on stays false and no address or stored flag turns it on. ModelSkin, ModelCloth and ModelWear stay: RigWear builds on them.
 // The bind is made once, off line (dev/tools/model-proof.mjs bake=): ModelSkin.bind stands the model (straight, arms out) on the rig stood
 // the same way and gives each vertex the frames of the figure's skin nearest it (its own side's limb only), the head, hands and boots
 // taking over across a short band, smoothed over the model's surface; ModelSkin.pack writes it in the figure's own space, so one file
@@ -15,7 +14,7 @@
 // loose parts (its fit's zones: the hair, the rope's ends, the skirts), spreads particles over each by the model's own surface, and ties
 // every loose vertex to the few nearest. Each frame a particle is drawn to where the skinned model has it, falls, lags and swings, held
 // within a reach of that place that grows toward a hem or a tip, at its bind's distance from its neighbours, and out of the legs and
-// the trunk; the vertices follow their particles, turned as they turn. ?ccloth=0: the model rigid, as it was.
+// the trunk; the vertices follow their particles, turned as they turn.
 'use strict';
 
 const ModelSkin = {
@@ -616,7 +615,7 @@ class ModelWear {
 ModelCloth.caps = true; ModelCloth.turn = true; // (dev: the capsules, the particles' turns)
 ModelWear.now = () => (typeof Time !== 'undefined' && Time.real !== undefined ? Time.real * 1000 : performance.now()); // (the loose parts' clock: the figures' own, so they hold when the viewer holds and step with a film's frames)
 
-// ── ?cmodel=1: Clyde wears the model ──
+// ── CModel: Clyde wearing the model (retired 2026-11-30; kept for its numbers, which ModelWear reads) ──
 const CModel = {
   on: false, loose: true, data: null, tex: null, file: 'models/clyde_m2.skin', v: 6, pic: 'models/clyde_m2.jpg', told: false, // (v: the file's version, in its address, so no browser wears an old bind on new frames)
   // his trunk, neck and shoulders the model's own lengths while he wears it (its fit, dev/look-2026-11-25/clyde_m2.fit.json, at its scale
@@ -630,11 +629,11 @@ const CModel = {
   // the thumb (out across the hand past [0], wholly past [1], its root at [0] across and [2] deep), its swing at a fist (fist[3]); a gun's grip in the fist (the hand's frame, m)
   thumb: [0.055, 0.075, -0.034], grip: [0.035, 0.1, 0.02],
   init() {
-    const q = /[?&]cmodel=([01])/.exec(location.search); let v = q && q[1];
-    try { if (q) localStorage.setItem('cs3_cmodel', q[1]); else v = localStorage.getItem('cs3_cmodel'); } catch (e) { /* storage blocked: the link's own word */ }
-    this.on = v === '1'; if (!this.on || typeof HeroFigure === 'undefined') return;
-    if (/[?&]crig=1/.test(location.search) || (() => { try { return localStorage.getItem('cs3_crig') === '1' && !/[?&]crig=0/.test(location.search); } catch (e) { return false; } })()) { this.on = false; return; } // (the rigged Clyde, js/rigwear.js, wins)
-    this.loose = !/[?&]ccloth=0/.test(location.search); // (?ccloth=0: the model rigid on the body, to set beside it)
+    this.on = false; this.loose = true; // (retired: no ?cmodel=, no cs3_cmodel, no ?ccloth=; Clyde is the procedural one, or RigWear's under ?slice=club)
+  },
+  // the old wearing, by hand only (a dev console: CModel.enable()), never from an address or a stored flag
+  enable() {
+    this.on = true; if (typeof HeroFigure === 'undefined') return;
     // (his look held at A: the file is bound to that body's frames; the user's saved pick is not touched)
     const get = Variant.get.bind(Variant), body = applyClydeBody, self = this; Variant.get = (id) => (id === 'cLook' ? 'A' : get(id));
     window.applyClydeBody = function () { body(); BUILD.clyde.neck = self.build.neck + (0.092 - BUILD.clyde.headR); BUILD.clyde.torso = self.build.torso + (1 - BUILD.clyde.hipH); BUILD.clyde.sw = self.build.sw; }; window.applyClydeBody();

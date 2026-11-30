@@ -3,9 +3,13 @@
 // a solid floor, Weight to spend, and labels on everything.
 //
 //   TAB  the menu: go to any station, summon any enemy or hazard, anywhere (the user, 2026-09-26)
-//   T    again: the last thing you summoned (a swordsman to start with)    H  clear
+//   T    again: the last thing you summoned (a sparring swordsman in front of you to start with)    H  clear
 //   1–9, 0  jump to a station       G  +10 Weight          F3  movement readout
-//   In the dojo (0) the old keys still work: Y brute · U gunner · I caster · O dancer · P duelist · K the one cut
+//   J / U / I  the Lab's drills, anywhere in the Playground: a swing, a heavy blow, a 5-hit flurry, thrown at you now (PG.triggerDummy)
+//   F4 (or [ and ])  slow motion: 1.0× / 0.5× / 0.25×
+//   In the dojo (0) the old keys still work: Y brute · O dancer · P duelist · K the one cut (U and I are the drills; gunner and caster: TAB)
+// The Lab (2026-11-30): this is the plain /#playground/N, no flag: the procedural Vee (dress.js), one sparring dummy at a time, blows on
+// demand, and no parry-teach time-stop (ParryTeach.off while you're here: a drill never freezes the world)
 'use strict';
 
 const PLAYGROUND = {
@@ -169,7 +173,71 @@ const stationNote = (st) => {
   return st.note.replace(/\{(\w+)\}/g, (m, a) => touch ? a.toUpperCase() : Input.label(a));
 };
 const PG = {
-  last: typeof ClubSlice !== 'undefined' && ClubSlice.on ? { k: 'clubTaken', passive: false } : { k: 'enemy', id: 'ronin' }, n: 1, // (the slice's Lab: T brings a Club Taken)
+  last: { k: 'dummy', passive: false }, n: 1, // (T: one sparring swordsman, right in front of you)
+  // ── the Lab's sparring partner and its drills (native: the plain Playground; under ?slice=club they hand over to the slice's Taken) ──
+  // the drills' blows, on a swordsman's own clips (enemies.js MELEE's shapes): each one telegraphed and parryable
+  DRILLS: {
+    swing: () => ({ wind: A.R_WIND_S, hits: [{ t: 0.5, clip: 'S', st: 0.07, dmg: 10, weight: 'medium', range: 2.6, half: 80, lunge: 5, yOff: 0 }], end: 0.95 }),
+    heavy: () => ({ wind: A.R_WIND_H, hits: [{ t: 0.82, clip: 'H', st: 0.12, dmg: 18, weight: 'heavy', range: 2.8, half: 70, lunge: 6.5, yOff: 0.35 }], end: 1.45 }),
+    flurry: () => ({ wind: A.D_WIND, hits: [0, 1, 2, 3, 4].map((i) => ({ t: 0.55 + i * 0.16, clip: 'D' + (i % 4), st: 0.04, dmg: 6, weight: i === 4 ? 'medium' : 'light', range: 2.7, half: 85, lunge: i ? 2.5 : 10, yOff: [0.3, -0.1, 0.2, -0.3, 0.1][i] })), end: 0.55 + 4 * 0.16 + 0.6, flurry: true }),
+  },
+  // the way you look, flat (the camera's, else the hero's facing)
+  labFwd() { let fx = Math.sin(Player.yaw), fz = Math.cos(Player.yaw);
+    try { const f = Cam.forward(new THREE.Vector3()), L = Math.hypot(f.x, f.z); if (L > 1e-3) { fx = f.x / L; fz = f.z / L; } } catch (e) { /* the hero's facing */ }
+    return [fx, fz]; },
+  faceHero(e) { e.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); },
+  labSpawn(dist) {
+    const [fx, fz] = this.labFwd(), [x, z] = World.clampInside(Player.x + fx * dist, Player.z + fz * dist, 2);
+    const e = Enemies.spawn('ronin', x, z, { spawn: 'fade' }); if (!e) return null;
+    e.fadeT = 0; // (enemies.js starts the fade's clock for fliers only: a swordsman fading in needs it, or he stands in 'spawn' for good)
+    { const gy = World.groundAt ? World.groundAt(x, z, (Player.y || 0) + 1) : NaN; if (Number.isFinite(gy)) { e.y = gy; e.vy = 0; } } // (on the floor you stand on: slide hill's top, the gaps' platforms)
+    this.faceHero(e); FX.ring(x, (e.y || 0) + 0.04, z, 1.6, 0.2, { color: '#58bfff', life: 0.6, thick: 0.06, ground: true, ease: 'inCubic' });
+    return e;
+  },
+  // one swordsman ~3.2 m in front of you, facing you. passive: a combo target that stands, never swings and heals itself (PG.step)
+  spawnDummy(passive = false) {
+    this.hook();
+    if (typeof ClubSlice !== 'undefined' && ClubSlice.on && ClubSlice.spawnDummy) return ClubSlice.spawnDummy(passive);
+    if (typeof Net !== 'undefined' && Net.guest_) { Dojo.call('ronin'); return null; } // (co-op: the host's enemies; the host drops one in front of you)
+    const e = this.labSpawn(3.2); if (!e) return null;
+    if (passive) { e.passive = true; e.cooldown = 99; e.guard = 0; e.guardMax = 0; e.guardUp = () => false; HUD.notes.push({ text: 'PASSIVE DUMMY · COMBO TARGET', t: 0, color: '#cfd6e0' }); }
+    else HUD.notes.push({ text: 'DUMMY SUMMONED', t: 0, color: '#58bfff' });
+    return e;
+  },
+  // a blow on demand: the nearest one (or a fresh swordsman) brought within reach and made to throw it now: 'swing', 'heavy' ('pipe'),
+  // 'flurry' ('rush'). Never a time-stop: the parry teach is off for drills
+  triggerDummy(kind = 'swing') {
+    this.hook();
+    if (typeof ParryTeach !== 'undefined') ParryTeach.off = true;
+    if (typeof ClubSlice !== 'undefined' && ClubSlice.on && ClubSlice.triggerDummy) return ClubSlice.triggerDummy({ heavy: 'pipe', flurry: 'rush' }[kind] || kind);
+    if (typeof Net !== 'undefined' && Net.guest_) return null; // (the host runs the enemies)
+    const k = { pipe: 'heavy', rush: 'flurry' }[kind] || kind, mk = this.DRILLS[k] || this.DRILLS.swing;
+    let e = null, best = Infinity;
+    for (const q of Enemies.list) { if (!q.alive) continue; const d = Math.hypot(q.x - Player.x, q.z - Player.z); if (d < best) { best = d; e = q; } }
+    if (!e) { e = this.labSpawn(2.4); if (!e) return null; }
+    else if (best > 5) { const [fx, fz] = this.labFwd(), [x, z] = World.clampInside(Player.x + fx * 2.3, Player.z + fz * 2.3, 2); e.x = x; e.z = z; e.vx = e.vz = 0; if (World.groundAt) { const y = World.groundAt(x, z, Player.y + 1); if (Number.isFinite(y)) e.y = y; } }
+    e.passive = false; if (Object.prototype.hasOwnProperty.call(e, 'guardUp')) delete e.guardUp; e.cooldown = 0; if (e.state === 'attack' && e.cancelAttack) e.cancelAttack(); this.faceHero(e);
+    const go = (tries) => {
+      if (!e.alive) return;
+      if (e.state === 'spawn' || e.state === 'downed' || e.state === 'broken') { if (tries > 0) setTimeout(() => go(tries - 1), 50); return; } // (a fresh one finishes walking in, a fallen one stands)
+      if (e.state === 'attack') e.cancelAttack();
+      this.faceHero(e); e.cooldown = 0; e.startMelee(mk());
+    };
+    go(40);
+    return e;
+  },
+  // every simulated step in the Playground: no parry-teach time-stop (put back as it was when you leave), passive dummies stand and heal
+  step() {
+    const here = Game.mode === 'playground', PT_ = typeof ParryTeach !== 'undefined' ? ParryTeach : null;
+    if (PT_) { if (here && !PT_.off) { PT_.off = true; this._ptOff = true; } else if (!here && this._ptOff) { PT_.off = false; this._ptOff = false; } }
+    if (!here) return;
+    for (const e of Enemies.list) if (e.alive && e.passive) { e.guard = 0; e.cooldown = Math.max(e.cooldown || 0, 5); if (e.state === 'attack') e.cancelAttack(); e.hp = e.maxHp; }
+  },
+  // (playground.js runs before game.js: the step is wrapped on once the scripts have all run, or on the first summon)
+  hook() {
+    if (this._hooked || typeof Game === 'undefined' || typeof Game.simulate !== 'function') return; this._hooked = true;
+    const sim = Game.simulate, self = this; Game.simulate = function (dt) { const r = sim.apply(this, arguments); try { self.step(dt); } catch (e) { if (!self._stepErr) { self._stepErr = 1; console.warn('playground lab', e); } } return r; };
+  },
   // the Lab's slow motion (F4, [ and ]): a steady speed under everything, kept from station to station (time.js Time.labScale)
   SLOWS: [1, 0.5, 0.25], slowIdx: 0,
   cycleSlow(dir = 1) {
@@ -223,13 +291,13 @@ const PG = {
     const btn = (label, sub, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mi pgb'; b.innerHTML = `<span class="mi-k"></span>${sub ? '<span class="mi-s"></span>' : ''}`; b.querySelector('.mi-k').textContent = label; if (sub) b.querySelector('.mi-s').textContent = sub; b.addEventListener('click', () => { Sound.ui(); fn(); }); return b; };
     const go = document.getElementById('pg-go'), en = document.getElementById('pg-en'), hz = document.getElementById('pg-hz');
     PLAYGROUND.stations.forEach((s, i) => go.appendChild(btn(`${i === 9 ? 0 : i + 1} · ${titleCase(s.name)}`, null, () => { Game.resume(); Loading.run(() => Game.startPlayground(i)); })));
-    if (typeof ClubSlice !== 'undefined' && ClubSlice.on) { // the slice's Lab: its own Taken first, and the drills that make one swing now
-      en.appendChild(btn('Taken (Club)', 'Active Club sparring enemy', () => this.fire({ k: 'clubTaken', passive: false })));
-      en.appendChild(btn('Taken Dummy (Passive)', 'Stands still · auto-heals · combo target', () => this.fire({ k: 'clubTaken', passive: true })));
-      const drill = (kind) => () => { if (Game.state === 'paused') Game.resume(); setTimeout(() => ClubSlice.triggerDummy(kind), 60); };
+    { // the Lab first: one sparring dummy, and the drills that make it swing now (the plain Playground; under ?slice=club, the slice's Taken)
+      en.appendChild(btn('Sparring Dummy', 'Active Swordsman in front of you', () => this.fire({ k: 'dummy', passive: false })));
+      en.appendChild(btn('Passive Dummy (Combo)', 'Stands still · auto-heals · combo target', () => this.fire({ k: 'dummy', passive: true })));
+      const drill = (kind) => () => { if (Game.state === 'paused') Game.resume(); setTimeout(() => this.triggerDummy(kind), 60); };
       en.appendChild(btn('Drill: Swing (J)', 'Medium slash on demand', drill('swing')));
-      en.appendChild(btn('Drill: Heavy Pipe (U)', 'Overhead heavy smash on demand', drill('pipe')));
-      en.appendChild(btn('Drill: 5-Hit Flurry (I)', 'Rapid 5-hit overdrive barrage', drill('rush')));
+      en.appendChild(btn('Drill: Heavy (U)', 'Telegraphed heavy blow on demand', drill('heavy')));
+      en.appendChild(btn('Drill: 5-Hit Flurry (I)', 'Rapid 5-hit parry flurry', drill('flurry')));
     }
     PG_SUMMON.forEach(([id, label, sub]) => en.appendChild(btn(label, sub, () => this.fire({ k: 'enemy', id }))));
     PG_HAZARDS.forEach(([id, label, sub]) => hz.appendChild(btn(label, sub, () => this.fire({ k: 'hazard', id }))));
@@ -336,6 +404,7 @@ const PG = {
   again() {
     if(!this.active)return;
     const w = this.last;
+    if (w.k === 'dummy') { for (let i = 0; i < this.n; i++) setTimeout(() => this.spawnDummy(!!w.passive), i * 120); return; } // (one after another: each finds its own place in front)
     if (w.k === 'clubTaken') { if (typeof ClubSlice !== 'undefined' && ClubSlice.spawnDummy) for (let i = 0; i < this.n; i++) setTimeout(() => ClubSlice.spawnDummy(!!w.passive), i * 120); return; } // (one after another: each finds its own place in front)
     if(w.k==='squad'){for(const id of w.types)Dojo.call(id,null,this.elite,this.alien);return;}
     for (let i = 0; i < this.n; i++) {
@@ -349,17 +418,18 @@ const PG = {
 // Playground keys: the menu, stations, Weight, the readout. Only while playing the playground.
 window.addEventListener('keydown', (e) => {
   if (!PG.active || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName)) return;
+  PG.hook(); // (the Lab's step, if the boot's wrap hasn't happened yet)
   if (e.code === 'Tab' && !e.repeat) { if (Menu.cur === 'pgmenu') Game.resume(); else if (Game.state === 'play') PG.open(); e.preventDefault(); return; }
   if (Game.state !== 'play') return;
   if (e.code === 'F4' || e.code === 'BracketLeft' || e.code === 'BracketRight') { if (!e.repeat) PG.cycleSlow(e.code === 'BracketRight' ? -1 : 1); e.preventDefault(); return; } // the Lab's slow motion
-  const lab = typeof ClubSlice !== 'undefined' && ClubSlice.on && Game.mode === 'playground';
-  if (lab && !e.repeat) { const kind = { KeyJ: 'swing', KeyU: 'pipe', KeyI: 'rush' }[e.code]; if (kind) { ClubSlice.triggerDummy(kind); e.preventDefault(); return; } } // drills: a blow now
+  const lab = Game.mode === 'playground';
+  if (lab && !e.repeat) { const kind = { KeyJ: 'swing', KeyU: 'heavy', KeyI: 'flurry' }[e.code]; if (kind) { PG.triggerDummy(kind); e.preventDefault(); return; } } // drills: a blow now (the Lab, flag-free)
   if (Game.mode === 'playground' && /^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
   if (e.code === 'KeyT') PG.again(); // anywhere: whatever you summoned last
   if (e.code === 'KeyV') Player.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); // V: play as Vee (the blade) or Clyde (the gun), CS-005
   if (e.code === 'KeyH') Dojo.clear();
-  if (Game.mode === 'playground' && Game.pgStation === 9 && !lab) { // the dojo's old keys (not in the slice's Lab: U and I are its drills)
-    const who = { KeyY: 'brute', KeyU: 'gunner', KeyI: 'caster', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
+  if (Game.mode === 'playground' && Game.pgStation === 9) { // the dojo's old keys (U and I are the Lab's drills now: gunner and caster from TAB)
+    const who = { KeyY: 'brute', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];
     if (who) PG.callDojo(who);
   }
   if (e.code === 'KeyB') PG.kaguraReady();
@@ -367,3 +437,5 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyG') PG.addWeight();
   if (e.code === 'F3' && DEV_HOST) { Game.moveDebug = !Game.moveDebug; e.preventDefault(); }
 });
+// the Lab's step on the simulation, once every script has run (they all run in one task: index.html's boot)
+if (typeof queueMicrotask === 'function') queueMicrotask(() => PG.hook()); else setTimeout(() => PG.hook(), 0);

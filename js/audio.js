@@ -3463,7 +3463,7 @@ registerProcessor('cs-tp', CsTp);`;
   // Named cues over the sample bank's club_* takes (audio/sfx/, js/samples.js: never the same take twice running), each scaled by what
   // the call says and played through the mix like any recorded take; the parry and the blast dip the music (duckMix) on their frame.
   // New names only: every existing name plays as it did. Under ?slice=club the parries (parry, parryMedium, parryHeavy) and
-  // say('cannonFire') play the club's takes in their place once those have loaded (the old synthesis until then; ?clubsfx=0 keeps it).
+  // say('cannonFire') play the club's takes in their place once those have loaded (the old synthesis until then).
   //   cutterParry({ pan, weight, tier })  the Long Cutter's deflect. weight 0..1 (the Weight built, normalised by the caller) or a
   //                                       streak tier (0..8): picks club_parry_1/2/3 and, within it, lower and louder as it grows
   //   cutterSlash({ pan, power })  cutterDive({ pan })  bulkheadCleave({ pan, power })  bulkheadRam({ pan })  breachBlast({ pan, k })
@@ -3471,7 +3471,7 @@ registerProcessor('cs-tp', CsTp);`;
   // Every cue takes { delay } (s) and { db }. A take's hit is not always at its start (the dive's fall comes first, 0.5 s; the ram's grind,
   // 1.05 s; the slash's shear, 0.16 s): Samples.onset(name) says how far in, for a caller that wants the hit on a frame.
   // Each returns true when it played (false: the bank hasn't loaded yet, or no context).
-  const CLUB_SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search) && !/[?&]clubsfx=0\b/.test(location.search);
+  const CLUB_SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
   function clubPlay(n, o, rate = 1, db = 0) {
     if (!ok() || typeof Samples === 'undefined' || !Samples.ready(n)) return false; const r = rate * (o.rate || 1);
     Samples.play(n, { pan: o.pan || 0, rate: Math.abs(r - 1) > 0.001 ? r : undefined, db: db + (o.db || 0), delay: o.delay || 0 }); return true;

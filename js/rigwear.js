@@ -12,8 +12,9 @@
 //                 joints each and its thumb swung across them, by how closed the hand is (a gun in it, a fist; empty, his own hand's curl)
 //   a foot        the pose's turn and pitch (fRa, tR), the toes kept flat on the ground
 //   what follows  (the tail) rides its parent as at rest
-//   ?crig=1: Clyde wears models/clyde_b (his battle outfit, 2.18 m: the user, "tall and huge, like a 7ft something guy"); kept across
-//   reloads, ?crig=0 takes it off. His build is the model's own (the rig file's lengths), so the game's joints land on its skeleton's.
+//   Under ?slice=club only (ClubSlice.on), both heroes wear their rigged models (Clyde models/clyde_b, 2.18 m: the user, "tall and huge,
+//   like a 7ft something guy"); their builds are the models' own (the rig files' lengths), so the game's joints land on their skeletons'.
+//   Everywhere else (the plain Playground, the story) the heroes are the procedural ones (js/dress.js): no ?crig=, ?rclip= or stored flag.
 'use strict';
 
 const RigModel = {
@@ -529,7 +530,7 @@ class RigWeapon {
   dispose() { this.geo.dispose(); this.mat.dispose(); if (this.mesh.parent) this.mesh.parent.remove(this.mesh); }
 }
 
-// ── RigClip: a rigged body played from baked skeletal clips (2026-11-28; ?slice=club or ?rclip=1) ──
+// ── RigClip: a rigged body played from baked skeletal clips (2026-11-28; ?slice=club only) ──
 // A clip pack (dev/motion/rigclips.mjs bakes it: models/clips/<pack>.<hero>.json): 30 frames a second, each frame every keyed bone's turn
 // from its parent in the figure's axes at rest (int16 quaternions), the hips' place in the root's frame, the root's own travel (its motion,
 // taken out of the body and handed to whoever moves the hero: rootDelta), and channels: how closed each hand is, the second hand on the
@@ -722,8 +723,8 @@ const RigClip = {
   },
 };
 
-// ── who wears a rigged model: ?crig=1, Clyde (his battle outfit, as before); ?slice=club or ?rclip=1, both heroes, each with their weapon in
-// hand and the Club Fight's clips playing them ──
+// ── who wears a rigged model: under ?slice=club (and not the stand-in's ?bot=1 frame), both heroes, each with their weapon in hand and the
+// Club Fight's clips playing them; nowhere else (a stale localStorage cs3_crig from the old ?crig=1 is ignored) ──
 const CRig = {
   on: false, slice: false, v: 24, // (24: studio-rigged Meshy Vee with isolated sculpted ponytail, skirt chains, normal & roughness maps)
   heroes: { clyde: { base: 'models/clyde_b', weapon: 'models/w_bulkhead', clips: 'models/clips/club.clyde.json' }, vee: { base: 'models/vee_b', weapon: 'models/w_long_cutter', clips: 'models/clips/club.vee.json' } },
@@ -733,9 +734,8 @@ const CRig = {
   taken: { base: 'models/taken_b', weapon: 'models/w_pipe', clips: 'models/clips/club.taken.json' },
   get data() { return this.heroes.clyde.data; },
   init() {
-    const q = /[?&]crig=([01])/.exec(location.search); let v = q && q[1];
-    try { if (q) localStorage.setItem('cs3_crig', q[1]); else v = localStorage.getItem('cs3_crig'); } catch (e) { /* storage blocked: the link's own word */ }
-    this.slice = /[?&](slice=club|rclip=1)\b/.test(location.search); this.on = v === '1' || this.slice; RigClip.on = this.slice; if (this.slice) RigClip.hookSolve();
+    this.slice = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search) && !/[?&]bot=1\b/.test(location.search); // (ClubSlice.on's own test: js/clubslice.js loads after this file)
+    this.on = this.slice; RigClip.on = this.slice; if (this.slice) RigClip.hookSolve();
     if (!this.on || typeof HeroFigure === 'undefined') return;
     for (const hero of this.slice ? ['clyde', 'vee'] : ['clyde']) { const h = this.heroes[hero];
       RigModel.load(h.base).then((d) => { h.data = d; this.build(hero, d.skel.build); }).catch((e) => console.warn('CRig', hero, e));

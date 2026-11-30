@@ -254,12 +254,12 @@ const Impact = {
       return true; }
     return false;
   },
-  // the phone's number (localhost, ?perf=auto&impact=ab, hud.js's PerfBot): the cap full of cold marks round the hero, drawn and hidden in
+  // the phone's number (by hand from a dev console: the ?impact=ab switch is retired, 2026-11-30): the cap full of cold marks round the hero, drawn and hidden in
   // turns of 60 frames, each turn's frames kept apart; the report's last line says what the scars cost on that device
   bench: { on: [], off: [], f: 0 },
   benchTick(dt) {
     const b = this.bench, P = Player;
-    if (!b.f) { this.clear(); const bl = /[?&]blood=1\b/.test(location.search); // (blood=1: the cap laid in blood, the stain kind, instead)
+    if (!b.f) { this.clear(); const bl = false; // (the ?blood=1 switch is retired: Settings says blood)
       for (let i = 0; i < this.CAP; i++) { const a = i * 2.39996, r = 1.5 + (i % 12) * 0.9, sh = i % 5 === 4 ? 'disc' : IMPACT_SHAPES[i % 4], at = [P.x + Math.sin(a) * r, P.y + 0.3, P.z + Math.cos(a) * r];
         if (bl) this.blood(at, sh === 'disc' ? [0, -1, 0] : [Math.cos(a), 0, Math.sin(a)], sh === 'disc' ? 8 : 4, { shape: sh, wall: false, reach: 99 }); else this.hit(sh === 'disc' ? 40 : 6, sh, at, [Math.cos(a), Math.sin(a)], { dust: false, reach: 99 }); } b.o = this.list.map((q) => [q.x - P.x, q.z - P.z]); for (const q of this.list) q.t = 9; }
     const vis = Math.floor(b.f / 60) % 2 === 0; if (b.f > 0) (vis ? b.on : b.off).push(dt * 1000);

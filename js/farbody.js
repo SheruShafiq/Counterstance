@@ -9,9 +9,9 @@
 // originals are hidden by their layers, never their .visible, so a figure's own showing and hiding stays its own (and a part it hides is
 // collapsed in the copy). A material on one mesh stays that mesh. The figure classes (rig.js, dress.js, cast.js) are not touched.
 // Who it watches: the partner and the arcade's seats, and anything FarBody.watch(ent) is given ({ x, y, z, fig }: the cast's people, built
-// on this by the cast's lane, whose instanced tier takes crowds past 25 m: cast.js CastFar). Live since 2026-10-29 with the arcade for six (FB-1154); ?far=0 turns it off.
+// on this by the cast's lane, whose instanced tier takes crowds past 25 m: cast.js CastFar). Live since 2026-10-29 with the arcade for six (FB-1154); always on (the ?far=0 switch is retired).
 const FarBody = {
-  NEAR: 9, FAR: 11, on: !/[?&]far=0\b/.test(location.search),
+  NEAR: 9, FAR: 11, on: true,
   watched: new Set(), st: new Map(), drawn: 0,
   watch(ent) { this.watched.add(ent); },
   unwatch(ent) { if (ent.fig) this.drop(ent.fig); this.watched.delete(ent); },

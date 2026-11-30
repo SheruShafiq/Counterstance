@@ -22,9 +22,6 @@
 
 const ClubSlice = {
   on: typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search) && !/[?&]bot=1\b/.test(location.search),
-  // the Playground Lab (?slice=club&pg=1 or ?slice=club#playground/N): the Playground's stations, one hero, the slice's rig, blades and kit,
-  // and Club Taken summoned one at a time to drill against (playground.js); no partner, no swarm, no music
-  pg: typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search) && !/[?&]bot=1\b/.test(location.search) && (/[?&]pg=1\b/.test(location.search) || /^#\/?playground\b/i.test(location.hash)),
   started: false, t: 0, spawnT: 0, cluster: null, errAt: -9, bootMs: 0, log: [],
   stats: { parries: 0, mateParries: 0, kills: 0, swaps: 0, holds: 0, counters: 0, rams: 0, herdMax: 0, blasts: 0, hooks: 0, drops: 0, dropHits: 0 },
   N: 6, RESPAWN_T: 1.4, // Taken on the floor at once; the breath before another walks in
@@ -1113,7 +1110,7 @@ if (ClubSlice.on) (function slice() {
     return e;
   };
   S.fill = function () { const a0 = Math.random() * TAU_; for (let i = 0; i < this.N; i++) { const a = a0 + i / this.N * TAU_, r = 6.2 + (i % 2) * 1.6, e = this.spawnTaken(Math.sin(a) * r, Math.cos(a) * r - 1); if (e) e.cooldown = 0.6 + i * 0.35; } Game.wave = 2; };
-  // ── the Playground Lab's sparring partners (playground.js): one Taken at a time, put where the drill wants it ──
+  // ── sparring partners on demand (playground.js PG.spawnDummy / PG.triggerDummy hand over to these under ?slice=club): one Taken at a time ──
   const labNote = (text, color = '#58bfff') => HUD.notes.push({ text, t: 0, color });
   const labFwd = () => { let fx = Math.sin(Player.yaw), fz = Math.cos(Player.yaw);
     try { const f = Cam.forward(new V3()), L = Math.hypot(f.x, f.z); if (L > 1e-3) { fx = f.x / L; fz = f.z / L; } } catch (e) { /* the hero's facing */ }
@@ -1159,10 +1156,6 @@ if (ClubSlice.on) (function slice() {
     this.t += dt;
     try {
       Combat.tier = 0; Combat.halo = false; // (no streak tiers, no perks: the five verbs only)
-      if (this.pg) { // the Lab: no partner, no swarm, no bowl to fall from; a passive dummy stands, never swings and is whole again
-        for (const e of Enemies.list) if (e.alive && e.passive) { e.cooldown = Math.max(e.cooldown || 0, 5); if (e.state === 'attack') e.cancelAttack(); e.hp = e.maxHp; }
-        return;
-      }
       if ((this.assignT = (this.assignT || 0) - dt) <= 0) { this.assignT = 0.3; this.assign(); }
       Mate.update(dt); this.holdFx(dt);
       const n = Enemies.list.filter((e) => e.alive).length;
@@ -1194,7 +1187,6 @@ if (ClubSlice.on) (function slice() {
       const pulse = hs.holdState === 'holding' ? 0.75 + 0.25 * Math.sin(Time.real * 8) : 0.6;
       ctx.save(); ctx.globalAlpha = pulse; ctx.font = `700 ${Math.round(15 * s)}px "Rajdhani", sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(hs.holdLabel, Wd / 2, Hd - 64 * s); ctx.restore();
     }
-    if (S.pg) return; // (the Lab's keys and its slow-motion pill are SliceHUD's: js/hud.js)
     const k = clamp01((10 - S.t) / 1.5); if (k <= 0) return;
     const line = `${L('parry')} PARRY  ·  ${L('attack')} ATTACK  ·  ${L('blast')} BLAST  ·  ${L('grapple')} HOOK  ·  ${L('release')} COUNTER  ·  ${L('swap')} SWITCH  (IN THE AIR OR HOLDING ${L('attack')}: THEY HOLD; ${L('swap')} AGAIN: THEY STRIKE)`;
     ctx.save(); ctx.globalAlpha = 0.55 * k; ctx.font = `600 ${Math.round(12 * s)}px "Rajdhani", sans-serif`; ctx.fillStyle = '#f4ece0'; ctx.textBaseline = 'bottom'; ctx.fillText(line, 34 * s, Hd - 10 * s); ctx.restore();
@@ -1224,7 +1216,7 @@ if (ClubSlice.on) (function slice() {
   // a browser plays nothing before a press: the first click, key or touch makes the context (main.js's Sound.init), resumes one left
   // suspended, and decodes the takes and the groove (their bytes fetched at load) on it at once, not on a poll a second later
   { const EV = ['pointerdown', 'keydown', 'touchend'], wake = () => { try { Sound.init(); const c = Sound.ctx; if (c && c.state === 'suspended') c.resume().catch(() => {});
-      if (typeof Samples !== 'undefined') Samples.decode(); if (typeof ClubMusic !== 'undefined' && !S.pg) ClubMusic.load(); if (c && c.state === 'running') for (const ev of EV) window.removeEventListener(ev, wake, true); } catch (e) { /* the sound never costs a press */ } };
+      if (typeof Samples !== 'undefined') Samples.decode(); if (typeof ClubMusic !== 'undefined') ClubMusic.load(); if (c && c.state === 'running') for (const ev of EV) window.removeEventListener(ev, wake, true); } catch (e) { /* the sound never costs a press */ } };
     for (const ev of EV) window.addEventListener(ev, wake, true); }
   // a clean screen (dev/targets/club_fight_wide.jpg): no floating words over the fight (OPEN, UP, NOW, the Counter's name, N DOWN); the pose,
   // the rim, the seams and the sound carry them. Damage numbers stay Settings → Damage numbers' to say
@@ -1239,17 +1231,6 @@ if (ClubSlice.on) (function slice() {
     if (!this.ready() && performance.now() - (this.waitFrom || (this.waitFrom = performance.now())) < 8000) { setTimeout(() => this.boot(), 16); return; }
     const t0 = performance.now(); this.waitMs = Math.round(t0 - this.waitFrom);
     try { const t = document.getElementById('title'); if (t && t.classList.contains('splash')) Menu.unsplash('slice'); } catch (e) { /* fine */ }
-    if (this.pg) { // the Playground Lab: straight to the station the address names, the hero it names (Vee by default)
-      const r = typeof Route !== 'undefined' ? Route.parse(location.hash) : null;
-      const stIdx = r && r.mode === 'playground' && r.n ? clamp(r.n - 1, 0, PLAYGROUND.stations.length - 1) : 0, hero = r && r.hero && HEROES[r.hero] ? r.hero : 'vee';
-      Player.setHero(hero, true);
-      Game.startPlayground(stIdx);
-      Combat.debt = 0; Game.banner = null; Mate.on = false;
-      Cam.yaw = Player.yaw + Math.PI; Cam.pitch = S.CAM.pitch0; Cam.distTarget = Cam.dist = hero === 'clyde' ? S.CAM.clyde : S.CAM.vee; Cam.look.set(Player.x, Player.y + 1.35, Player.z);
-      this.started = true; this.t = 0; this.bootMs = performance.now(); this.enterMs = performance.now() - t0;
-      console.info(`club slice: Playground Lab, station ${stIdx + 1}, ${hero} (${Math.round(this.enterMs)} ms to build it)`);
-      return;
-    }
     Player.setHero('vee', true);
     Campaign.start({ v: 1, place: 'club', stage: 2, clock: 87420, explore: true, serial: 0 });
     if (typeof Club !== 'undefined' && Club.night) Club.night(true); // (the club after 00:17: the house wash down, the lamp rings the light)

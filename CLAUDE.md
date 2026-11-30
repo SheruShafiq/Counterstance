@@ -1,85 +1,60 @@
 # Counterstance
 
-One game, and this one page. Every agent (Claude, Codex, Antigravity/Gemini) loads this first (`AGENTS.md` points here).
-Updated **2026-11-28** after our full project reset: keep **Iteration 6**'s codebase in this folder and carve it clean (no Iteration 7
-restart). Live at https://counterstance.vercel.app.
+One game, one page. Every agent (Claude, Codex, Antigravity/Gemini) reads this first (`AGENTS.md` points here).
+Folder: `D:\code\MeProjects\Counterstance` · Live: https://counterstance.vercel.app · Updated **2026-11-30**.
 
-## Current Focus & Scope (2026-11-28)
+## Current Focus & Order of Perfection
 
-- **Shippable scope:** Part 1 of `Storyboard.md` (Title → Home & The Oath).
-- **The ONLY active target right now:** **30 seconds of the Club Fight (Beat `00:17`, behind `?slice=club`)**. Everything else waits
-  until those 30 seconds look and play 10/10.
-- **Paused until `?slice=club` sings:**
-  - `?fall=2` planet/opening camera work (do **NOT** touch, revert, or stash its 15 dirty files in the working tree).
-  - `engine/` native shell work (frozen until the Club Fight vertical slice is proven).
-- **Active workflow:** Claude accounts implement cleanly scoped, non-overlapping tracks; Antigravity (Gemini) and the user direct and
-  review every build side-by-side against `dev/targets/` and motion strips.
+Work directly in the native **Playground Lab (`/#playground/1`, no query flags)**: one character and one mechanic at a time,
+each brought to 10/10 before the next. Active order:
 
-## Locked Visual & World Law (2026-11-28)
+1. **Pure upgraded procedural Vee (`js/dress.js`)**: rebuild proportions, silhouette and outfit (monochrome battle look with a
+   flowing white sash), multi-strand Verlet hair, flowing cloth physics, expressive animated eyes, and a sleek **katana + hip saya**.
+   The 3 m Long Cutter is dropped; keep Vee's fast katana stances, iai draw-cuts and flourishes (`js/vee.js`, `js/veemove.js`).
+2. **Vee locomotion**: walk, run, sprint, starts/stops, turns, dashes, slides, jumps, climbs (Station 2 Runway + other stations).
+3. **Vee basic katana attacks & flourishes**: ground/air strings, hitstop, smears, chiburi/noto flourishes.
+4. **Vee parry, flurry & specials**: universal `RMB` parry, uncapped Weight, Counters.
+5. **Clyde** (heavy industrial silhouette + Blast-Door Bulkhead), then **Switch / Hold-Through**, then **the Taken & the
+   Sky-Dome Club Fight** (`Storyboard.md` Part 1).
 
-- **Binding visual targets (match these — no guessing from adjectives):**
-  - Wide gameplay frame: `dev/targets/club_fight_wide.jpg`
-  - Close parry/clash frame: `dev/targets/club_fight_close.jpg`
-  - Hero weapons: `dev/refs/models-2026-11-26/weapons/vee_long_cutter_concept.png` and `clyde_bulkhead_concept.jpg`
-  - Source hero/weapon models: `dev/refs/models-2026-11-26/` (all Nov 26 Meshy battle/wedding GLBs + weapon GLBs + T-poses)
-- **One Unified Stylized Graphic Look (NO photoreal concrete grit, NO second photoreal PBR renderer):** Clean stylized dark
-  architectural planes (disable `surface.js` photometric concrete noise under `?slice=club`), lifted scuffed reflective dark-metal
-  floor catching warm amber & white reflections so pitch-black heroes silhouette sharply, crisp white Fresnel hero rims, AA on,
-  selective bloom unlocked.
-- **Unified Faceless-Shade Cast:** Every human on Pluto uses the *exact same* sleek stylized faceless-shade language (smooth
-  featureless dark-matte pressure-suit heads with glowing eyes; zero realistic faces/skin/modern suits):
-  - **Clyde & Vee:** Pitch-black matte skinsuits + pure-white eyes, flowing pure-white Weight circuit seams, stark white sashes.
-  - **Normal locals / wedding guests:** Slate-charcoal draped working-class Pluto wraps + warm **amber** eyes and ear-light.
-  - **The Taken (`00:17`):** Eyes & behind-the-ear implant ring snap to **electric blue**, with jagged crackling **electric-blue**
-    overload veins as their bodies overdrive past human limits.
-- **Reclaimed Sky-Dome Club (Year 7755 Tombaugh, Pluto):** Replaces the old rectangular `MOTOR / OFF` crawler depot under
-  `?slice=club` (no tacky wall signs). Once an Earth-tourist observation lounge, now patched and jury-rigged by broke locals: soaring
-  patched geodesic pressure-glass dome looking straight out at Pluto's icy ridge, pitch-black starry sky, the glowing **Solar Gate**
-  ring, and the **Heart** spire; sunken circular scuffed metal dancefloor with inlaid amber seams; worn curved amber bar; scaffold DJ
-  rig; half-dead concentric amber overhead light-rings. *(Save the Sub-Ice Megastructure concept for Beat 28, "The Works".)*
-- **Weapons:**
-  - **Vee — The Long Cutter:** 3 m industrial salvage katana (circular glowing guard core, 3 diagonal white vents, white-hot edge).
-  - **Clyde — The Bulkhead:** ~0.95 m blast-door-wide industrial breach slab-cannon (3 stacked inline front bores, heavy wrapped
-    greatsword hilt + bolted tubular side-rail brace handles for ramming/herding & absorbing recoil, glowing guard core & white rails).
-- **Real Pluto (Attack on Titan bar — everything has a reason):** One ~2.8 km dome on Sputnik Planitia's shore; 1g inside is tied to
-  the Heart's containment field (0.06g outside); 40 AU cold twilight/black sky outside, warm amber indoors; colonists live in sealed
-  pressure-skinsuits under draped wraps (explaining mendable bodies, head-only real kills, and visible ear-implant LEDs).
-- **Childhood montage (later):** 2.5D parallax illustrated plates (not 3D pencil capsules).
+## Visual & World Law
 
-## Locked Combat & Animation Law (2026-11-28)
+- One unified stylized dark graphic look on WebGPU (`three r187`): crisp white Fresnel rims, selective bloom. No photoreal grit,
+  no second renderer.
+- Unified faceless-shade cast: pitch-black pressure-skinsuits, glowing eyes, white Weight circuit seams, stark white flowing
+  cloth/sash. Locals: slate-charcoal wraps, amber eyes. **The Taken:** electric-blue eyes and overload veins.
+- Real Pluto: Year 7755, Tombaugh dome on the shore of Sputnik Planitia. Story and world live in `Storyboard.md`.
 
-- **5-Verb Core (all controls remappable in `js/input.js`; drop Q ability wheel & 8-tier streak perks):**
-  1. **Parry (`RMB`):** Universal answer to everything; rapid taps for flurries; builds uncapped **Weight** visible in suit seams.
-  2. **Move / Traverse:** Vee = dash, wall-run, vault, aerial dive; Clyde = `Mass × Speed` sprint, low power-slide, aerial meteor.
-  3. **Attack (`LMB` + remappable Clyde `Blast [E]` & `Meathook [F]`):** Vee = Long Cutter strings/hold-charge/super-dive; Clyde =
-     tap `LMB` door-wide cleave, sprint/hold `LMB` Bulldozer Ram (herds crowds), `E` Triple-Bore Breach Blast (point-blank shred or
-     recoil mobility), `F` Meathook reel/air-launch.
-  4. **Counter (`Q`):** Vents built Weight in one directional nuke scaled by seam brightness.
-  5. **Switch + Hold-Through (`V`):** Instant snap to an **in-process AI partner** (no hidden `<iframe>` second engine for
-     `?slice=club`). Holding a charge/setup and tapping `V` lets the left-behind hero hold/execute synergies (e.g., hold Vee's dive →
-     `V` to Clyde → Bulldozer-herd Taken patrons → dive impact).
-- **Taken knockdown feel:** Fast, decisive arcade knockdowns/ragdolls first for the 30s slice (story mending/mercy rules & swappable
-  Implant Tuning mods layer on *after* the base 30 seconds sings).
-- **Break the 15-point puppet ceiling:** Drive `THREE.SkinnedMesh` 60-bone rigs (`dev/tools/blender/rig-model.py` CSR2 format) directly
-  from real baked skeletal quaternion clips (`dev/motion/motionbricks/` / CMU / Cascadeur) and export the 15 gameplay `J` points
-  *out* of the live skeleton so hitboxes, ragdolls, and co-op stay wired.
+## Canonical URLs & Flags
+
+These are the ONLY flags. Do not invent new ad-hoc query flags.
+
+- `#playground/1..10`: native Playground Lab (Station 1 Square, Station 2 100 m Runway, … Station 10 Dojo)
+- `#viewer`: character / animation inspection viewer
+- `#story`, `#town/<id>`, `#arcade/<n>`: campaign, district explore, arcade routes
+- `?room=<name>`: co-op room invite
+- `?gl=1`: WebGL 2 fallback · `?nosw`: clear the service-worker cache
+- `?slice=club`: legacy Club Fight prototype sandbox, quarantined until the perfected Vee & Clyde fold back in
+- **Paused & fenced (`?fall=2`):** NEVER touch, stage, revert or stash these 15 uncommitted files: `dev/checks.js`,
+  `dev/partner-solo.mjs`, `dev/prologue-coop.mjs`, `dev/tools/camcheck.mjs`, `dev/town-coop.mjs`, `dev/webgpu-cast.mjs`,
+  `docs/APOLOGY.md`, `js/news.js`, `js/prologue.js`, `js/title.js`, `js/webgpu/{fall,pluto,route4,terrainjs,title}.js`.
 
 ## How We Work
 
-1. **Systems, not hacks.** Inspect what exists (`node dev/tools/systems.mjs`, `dev/tools/`, `dev/motion/`) before building anything
-   new. Build reusable systems, never one-off patches.
-2. **Judged against targets & motion.** Never judge animation or shaders on adjectives or a single still. Capture side-by-side shots
-   against `dev/targets/club_fight_{wide,close}.jpg` plus dense motion strips / MP4s on the real **RTX 4090** via `dev/headless.mjs`
-   (never SwiftShader on this PC).
-3. **No piles.** Do not read or write `BOARD.md`, `docs/FEEDBACK.md`, `docs/TO_TEST.md`, `docs/RESEARCH.md`, or `docs/guide/`.
-4. **Everyone works on `main` in `D:\code\MeProjects\Counterstance`.** No extra branches or worktrees. Commit ONLY your own edited
-   files by explicit path (never `git add -A` or `commit -a`), never revert/stash other sessions' dirty files, and `git pull --rebase`
-   before pushing if `main` advanced. Unplayed work stays behind a switch (`?slice=club`).
-5. **One session, one job.** Finish your scoped track, verify on RTX 4090, commit & push your files, write a short plain report, stop.
+- **Role split:** Antigravity (Gemini 4 Neon) plans, orchestrates, runs real RTX 4090 visual/video reviews, and gates merges.
+  Claude accounts (`claude-opus-5-5`, medium) implement cleanly scoped, non-overlapping tracks.
+- **Systems, not hacks:** inspect what exists (`node dev/tools/systems.mjs`, `dev/tools/`, `dev/motion/`) before building new.
+- **Real GPU visual proof, always:** test on the real RTX 4090 via `dev/headless.mjs` (never SwiftShader). Judge models and
+  motion from multi-angle stills and MP4 videos, never from adjectives or a single still.
+- **Clean git hygiene:** everyone works on `main` in this folder (no extra branches or worktrees). Commit ONLY explicit paths you
+  edited (never `git add -A` / `commit -a`); `git pull --rebase` before pushing if `main` advanced. Never revert or stash other
+  sessions' dirty files.
+- **No doc piles:** `BOARD.md`, `FEEDBACK.md`, `TO_TEST.md`, `RESEARCH.md` are retired for good. Report in a few plain lines.
+- **One session, one job:** finish your track, verify on the RTX 4090, commit your files, report briefly, stop.
 
 ## Hard Limits
 
-- `D:\code\UnrealGameJam` is read-only; nothing from it ships in Counterstance.
-- Spending money (e.g., fal) requires the user's explicit word each time. Official free tools/libraries do not — install & report.
-- Private: `docs/PROJECT0.md` (twist never shown or stated in-game) and third-party reference films/music.
+- `D:\code\UnrealGameJam` is read-only; nothing from it ships here.
+- Paid external APIs (e.g. fal) need the user's explicit permission each time. Free official tools/libraries: install & report.
+- `docs/PROJECT0.md` is private: the twist is never shown or stated in-game.
 - Never ship unlicensed samples (replace TidalCycles `Dirt-Samples` in `music/club/`).
