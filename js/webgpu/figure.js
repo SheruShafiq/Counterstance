@@ -159,41 +159,81 @@ function eyeMaterial(U, M = 1, params = {}) {
   m.colorNode = almond.mul(Light.whiteNode()).mul(1.4);
   if (U.uStyle) {
     const blink = r('uBlink', 'float', float(0)), smile = r('uSmile', 'float', float(0));
-    const sparkle = r('uSparkle', 'float', float(1)), clock = r('uTime', 'float', float(0));
-    // Both patches use inner-to-outer coordinates. The wing shares the lower lid's endpoint.
-    const sx = vP.x.sub(shift.x.mul(0.55)).mul(side), sy = vP.y.sub(shift.y.mul(0.55));
-    const xx = sx.mul(cos(a)).add(sy.mul(sin(a))).div(W), yy = sy.mul(cos(a)).sub(sx.mul(sin(a)));
-    const sweep = clamp(xx, -1, 1), span = max(0, float(1).sub(sweep.mul(sweep)));
-    const corners = smoothstep(0.22, 1, sweep).mul(0.135).add(sweep.mul(0.025));
-    const upper = corners.add(open.mul(span).mul(float(1).sub(sweep.mul(0.34))));
-    const lower = corners.add(open.mul(span).mul(low.mul(0.52).sub(0.66).add(sweep.mul(0.13))))
-      .add(smile.mul(span).mul(span).mul(0.23));
-    const gap = max(0, upper.sub(lower));
-    const topLid = upper.sub(gap.mul(blink).mul(0.78));
-    const bottomLid = topLid.sub(gap.mul(float(1).sub(blink)));
-    const edge = max(max(yy.sub(topLid), bottomLid.sub(yy)), abs(xx).sub(1));
-    const feather = max(0.002, fwidth(edge).mul(0.67));
-    const visible = smoothstep(0, 0.026, gap.mul(float(1).sub(blink)));
-    const lens = float(1).sub(smoothstep(feather.negate(), feather, edge)).mul(visible);
-    const rim = exp(max(edge, 0).mul(-110)).mul(0.016).mul(visible);
+    const brow = r('uBrow', 'float', float(0)), wince = r('uWince', 'float', float(0));
+    const asym = r('uAsym', 'float', float(0)), wing = r('uWing', 'float', float(0));
+    const round = r('uRound', 'float', float(0)), ring = r('uRing', 'float', float(0));
+    const sparkle = r('uSparkle', 'float', float(1)), flare = r('uFlare', 'float', float(0));
+    const feline = Fn(() => {
+      // These coordinates run from the tear duct to the temple on both eyes.
+      const gaze = shift.x.mul(side).div(W).toVar();
+      const sx = vP.x.mul(side).sub(shift.x.mul(side).mul(0.32)).toVar();
+      const sy = vP.y.sub(shift.y.mul(0.34)).toVar();
+      const xx = sx.mul(cos(a)).add(sy.mul(sin(a))).div(W).toVar();
+      const yy = sy.mul(cos(a)).sub(sx.mul(sin(a))).toVar();
+      const x = clamp(xx, -1, 1).toVar();
+      const span = max(0, float(1).sub(x.mul(x))).toVar();
+      const medial = float(1).sub(smoothstep(-1, 0.43, x)).toVar();
+      const rise = float(0.115).add(wing.mul(0.105));
+      const corners = smoothstep(-0.15, 1, x).mul(rise).sub(brow.mul(medial).mul(0.11))
+        .add(wince.mul(medial.mul(medial)).mul(0.34)).toVar();
+      const arc = mix(span, span.sqrt(), round).toVar();
+      const follow = span.mul(shift.y.mul(0.32).add(gaze.mul(x).mul(0.24)));
+      const upper = corners.add(arc.mul(open.sub(asym.mul(0.10))).mul(float(1).sub(x.mul(0.16))))
+        .sub(brow.mul(medial).mul(span).mul(0.32)).add(span.mul(smile).mul(0.055)).add(follow).toVar();
+      const neutralLower = arc.mul(open).mul(low.mul(0.31).sub(0.62));
+      const lower = corners.add(mix(neutralLower, span.mul(0.102), smile.mul(0.79)))
+        .add(span.mul(asym).mul(0.058))
+        .sub(wince.mul(span).mul(0.07)).toVar();
 
-    const height = clamp(yy.sub(bottomLid).div(max(0.012, topLid.sub(bottomLid))), 0, 1);
-    const gaze = shift.x.mul(side).div(W);
-    const pearlX = xx.add(0.1).sub(gaze.mul(1.5)), pearlY = height.sub(0.64);
-    const pearl = exp(pearlX.mul(pearlX).mul(-2.8).sub(pearlY.mul(pearlY).mul(4.5)));
-    const body = mix(color.mul(vec3(0.54, 0.51, 0.49)), mix(color, vec3(color.r), 0.74),
-      clamp(height.mul(0.18).add(pearl.mul(0.82)), 0, 1));
+      // The upper lid closes onto the lower curve, which rises only slightly to meet it.
+      const gap = max(0, upper.sub(lower)).toVar();
+      const seam = lower.add(gap.mul(0.12)).toVar();
+      const topLid = mix(upper, seam, blink).toVar(), bottomLid = mix(lower, seam, blink).toVar();
+      const opening = topLid.sub(bottomLid).toVar();
+      const edge = max(max(yy.sub(topLid), bottomLid.sub(yy)), abs(xx).sub(1)).toVar();
+      const feather = clamp(fwidth(edge).mul(0.64), 0.002, 0.035).toVar();
+      const coverage = float(1).sub(smoothstep(feather.negate(), feather, edge));
+      const lens = coverage.mul(smoothstep(0, 0.032, opening)).toVar();
+      const height = clamp(yy.sub(bottomLid).div(max(0.012, opening)), 0, 1).toVar();
+      const closed = smoothstep(0.82, 0.99, blink).mul(span)
+        .mul(float(1).sub(smoothstep(0.003, max(0.02, feather), abs(yy.sub(seam)))));
 
-    // A slim catchlight follows the gaze inside the lid and fades into the closing lash line.
-    const glintX = xx.add(0.33).sub(clamp(gaze.mul(1.6), -0.38, 0.46));
-    const glintX2 = glintX.mul(glintX);
-    const glintY = height.sub(0.76).sub(shift.y.mul(0.47)).sub(glintX.mul(0.25)).add(glintX2.mul(2.1));
-    const glint = exp(glintX2.mul(-59).sub(glintY.mul(glintY).mul(174)))
-      .mul(sparkle).mul(sin(clock.mul(7.5)).mul(0.09).add(0.91)).mul(float(1).sub(blink));
-    const ivory = body.add(vec3(color.r).mul(glint.mul(0.7)));
-    const feline = ivory.mul(lens).add(color.mul(rim)).mul(0.76);
-    m.colorNode = select(r('uStyle', 'float', float(0)).greaterThan(0.5), feline, almond)
-      .mul(Light.whiteNode()).mul(1.4);
+      // Trace a tapered lash out of the outer corner and keep the streak on the skin.
+      const tip = float(1.04).add(wing.mul(0.30)).toVar();
+      const wingT = clamp(xx.sub(0.51).div(tip.sub(0.51)), 0, 1).toVar();
+      const wingLine = rise.add(wing.mul(wingT.mul(wingT).mul(0.27).sub(0.060))).sub(blink.mul(0.04));
+      const lashJoin = mix(smoothstep(-0.009, 0.012, yy.sub(bottomLid)), 1, smoothstep(0.91, 1.04, xx));
+      const lash = float(1).sub(smoothstep(0, max(0.017, feather), abs(yy.sub(wingLine))
+        .sub(float(1).sub(wingT).mul(wing).mul(0.057))))
+        .mul(smoothstep(0.59, 0.84, xx)).mul(float(1).sub(smoothstep(tip.sub(0.08), tip, xx)))
+        .mul(lashJoin).mul(wing).mul(float(1).sub(blink.mul(0.79))).toVar();
+      const beamX = xx.sub(0.76).toVar();
+      const beamY = sy.sub(rise.add(0.025).mul(cos(a)).add(W.mul(1.02).mul(sin(a)))).toVar();
+      const beam = exp(beamY.mul(beamY).mul(-1050))
+        .mul(smoothstep(-0.24, 0.08, beamX)).mul(exp(max(0, beamX).mul(-2.45)))
+        .mul(float(1).sub(smoothstep(1.25, 1.68, xx))).mul(flare);
+
+      // Shade down from silver pearl at the upper lid into a warm ivory crescent.
+      const pupil = clamp(gaze.mul(1.72), -0.58, 0.58).toVar();
+      const glintX = xx.sub(pupil).add(0.12).toVar();
+      const glintY = height.sub(0.74).sub(shift.y.mul(0.40)).toVar();
+      const catchRadius = length(vec2(glintX.mul(10.8), glintY.add(glintX.mul(0.33)).mul(9.4))).toVar();
+      const catchlight = float(1).sub(smoothstep(0.54, 1.12, catchRadius))
+        .mul(sparkle).mul(smoothstep(0.09, 0.26, opening)).toVar();
+      const upperShade = smoothstep(0.30, 0.86, height);
+      const pearl = exp(glintX.mul(glintX).mul(-8).sub(glintY.mul(glintY).mul(16))).mul(0.14);
+      const lowerGlow = height.sub(0.20);
+      const crescent = exp(lowerGlow.mul(lowerGlow).mul(-8)).mul(0.25);
+      const haloRadius = length(vec2(xx.sub(pupil).mul(2.8), height.sub(0.49).mul(3.0))).toVar();
+      const haloEdge = haloRadius.sub(0.66);
+      const halo = exp(haloEdge.mul(haloEdge).mul(-90)).mul(ring).mul(0.38);
+      const body = mix(color.mul(0.70), vec3(color.r).mul(vec3(0.30, 0.33, 0.40)), upperShade)
+        .add(color.mul(crescent.sub(pearl).add(halo))).add(vec3(color.r).mul(catchlight.mul(1.14)));
+      const lashLight = color.mul(max(lash.mul(0.64), closed.mul(0.39)));
+      return max(body.mul(lens), lashLight).add(color.mul(beam.mul(1.3)));
+    })();
+    m.colorNode = select(r('uStyle', 'float', float(0)).greaterThan(0.5), feline, almond.mul(1.4))
+      .mul(Light.whiteNode());
   }
   return m;
 }
