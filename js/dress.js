@@ -273,7 +273,7 @@ function squareJaw(g, R, rows, long) {
 // Keep one continuous forehead/cheek/jaw envelope, a rounded chin and a skull the hair can fit. Head units: crown +1, chin -1.
 // Eye: opening, angle, width, reserved, vertical offset, outward offset. Vee keeps the approved eight-head body proportion.
 const HEAD_SHEET = {
-  vee: { girth: 0.95, size: 1.09, eye: [0.94, 1.05, 1.05, 0, 0.02, 0.10], c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1] },
+  vee: { girth: 0.95, size: 1.02, eye: [0.62, 1.45, 1.16, 0, 0.0, 0.13], c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1] },
   clyde: { girth: 0.8, eye: [0.86, 1.2, 1.05, 0, 0.06, 0.14], c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1] },
 };
 // 2026-10-19: judge the complete head, with its hair and eyes. A continuous cheek-to-chin envelope avoids the old joined lumps.
@@ -298,10 +298,14 @@ HEAD_SHEET.clydeB = { girth: 0.86, eye: [0.42, 1.6, 0.9, 0, -0.38, 0.021], // (l
   [-0.5, 0.54, 0.56, -0.38], [-0.3, 0.57, 0.575, -0.58], [-0.1, 0.62, 0.59, -0.7], [0.1, 0.63, 0.6, -0.86], [0.3, 0.62, 0.57, -0.9],
   [0.55, 0.6, 0.5, -0.85], [0.77, 0.49, 0.39, -0.72], [0.93, 0.29, 0.19, -0.44], [1, 0.02, -0.10, -0.12]
 ] };
+// (hers, 2026-11-30, the user: "She looks quite nice, face shape isn't quite right": the old sections were a tall narrow egg, 0.68 wide to
+// its height, the jaw hanging long and the chin sloping back under the brow. Now a heart: a full cranium and temples, soft cheekbones, a
+// clean V down the jaw to a small rounded point of a chin; from the side the face upright, the chin under the brow, the jaw's underside
+// running back to the nape. size 1.02 (was 1.09): a shorter head, so the wider one keeps her eight-head body)
 HEAD_SHEET.vee.sections = [
-  [-1, 0.02, 0.35, 0.33], [-0.96, 0.15, 0.43, 0.25], [-0.83, 0.28, 0.48, 0.02], [-0.62, 0.39, 0.52, -0.28],
-  [-0.38, 0.51, 0.57, -0.57], [-0.14, 0.61, 0.61, -0.76], [0.12, 0.67, 0.62, -0.87], [0.38, 0.68, 0.57, -0.89],
-  [0.63, 0.60, 0.47, -0.79], [0.82, 0.46, 0.32, -0.63], [0.95, 0.25, 0.12, -0.39], [1, 0.02, -0.12, -0.14]
+  [-1, 0.08, 0.44, 0.37], [-0.95, 0.21, 0.50, 0.22], [-0.84, 0.32, 0.55, -0.05], [-0.66, 0.47, 0.58, -0.38],
+  [-0.45, 0.60, 0.60, -0.62], [-0.22, 0.70, 0.61, -0.78], [0.02, 0.76, 0.62, -0.88], [0.25, 0.775, 0.60, -0.92],
+  [0.48, 0.74, 0.53, -0.90], [0.70, 0.62, 0.40, -0.78], [0.88, 0.40, 0.22, -0.55], [1, 0.03, -0.08, -0.15]
 ];
 function headSection(S, y, k) {
   let i = 0; while (i < S.length - 2 && y > S[i + 1][0]) i++;
@@ -485,17 +489,16 @@ HAIR.veeHigh = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r],
   // her right: four fringe blades fanning both ways across the upper forehead, every tip held >= 26 deg up (the almond tops out at ~15 deg:
   // >= 2.2 cm clear), and two curtains a side, front and a longer layer behind, swept round the temples (>= 73 deg round while under 18 deg
   // up) down past the cheekbones to the jaw)
-  out.push({ w: 0.17, flat: 0.4, taper: 1.05, sway: false, seg: 14, path: [C(61, 0.1, 1.05), C(49, 0.27, 1.06), C(39, 0.41, 1.06), C(31, 0.5, 1.06)] }); // fringe, from the part to her right
-  out.push({ w: 0.16, flat: 0.4, taper: 1.05, sway: false, seg: 14, path: [C(59, 0.36, 1.05), C(50, 0.62, 1.06), C(44, 0.84, 1.06), C(41, 0.98, 1.06)] }); // fringe, over her right brow's outer half
-  out.push({ w: 0.16, flat: 0.4, taper: 1.05, sway: false, seg: 14, path: [C(61, 0.05, 1.05), C(49, -0.15, 1.06), C(39, -0.31, 1.06), C(31, -0.41, 1.06)] }); // fringe, from the part to her left
-  out.push({ w: 0.15, flat: 0.4, taper: 1.05, sway: false, seg: 14, path: [C(58, -0.2, 1.05), C(49, -0.5, 1.06), C(42, -0.74, 1.06), C(39, -0.88, 1.06)] }); // fringe, over her left brow's outer half
-  out.push({ w: 0.165, flat: 0.42, taper: 0.9, sway: false, seg: 18, path: [C(52, 0.043, 1.06), C(42.5, 0.39, 1.06), C(42, 1.02, 1.06), C(40, 2.1, 1.06), C(13, 4.22, 1.06), C(-53, 3.41, 1.06)] }); // the long curtain
-  out.push({ w: 0.14, flat: 0.4, taper: 0.9, sway: false, seg: 18, path: [C(61.6, 0.275, 1.05), C(55.5, 0.98, 1.06), C(49.7, 2.26, 1.06), C(15.4, 4.96, 1.06), C(-64, 3.1, 1.05)] }); // its layer behind, longer, over the temple
-  out.push({ w: 0.15, flat: 0.42, taper: 0.9, sway: false, seg: 18, path: [C(50, -0.067, 1.06), C(42, -0.43, 1.06), C(43.6, -1.07, 1.06), C(41.4, -2.18, 1.06), C(21.3, -4.04, 1.06), C(-40, -3.3, 1.055)] }); // the curtain the other side, now to the jaw
-  out.push({ w: 0.13, flat: 0.4, taper: 0.9, sway: false, seg: 18, path: [C(60, -0.3, 1.05), C(54, -1.0, 1.06), C(48, -2.2, 1.06), C(16, -4.6, 1.06), C(-58, -3.0, 1.05)] }); // and its layer behind
+  out.push({ w: 0.17, flat: 0.24, feather: 0.65, taper: 1.05, sway: false, seg: 14, path: [C(61, 0.1, 0.998), C(49, 0.27, 1.027), C(39, 0.41, 1.037), C(31, 0.5, 1.035)] }); // fringe, from the part to her right
+  out.push({ w: 0.16, flat: 0.22, feather: 0.65, taper: 1.05, sway: false, seg: 14, path: [C(59, 0.36, 0.998), C(50, 0.62, 1.025), C(44, 0.84, 1.033), C(41, 0.98, 1.032)] }); // fringe, over her right brow's outer half
+  out.push({ w: 0.16, flat: 0.24, feather: 0.65, taper: 1.05, sway: false, seg: 14, path: [C(61, 0.05, 0.998), C(49, -0.15, 1.027), C(39, -0.31, 1.037), C(31, -0.41, 1.035)] }); // fringe, from the part to her left
+  out.push({ w: 0.15, flat: 0.22, feather: 0.65, taper: 1.05, sway: false, seg: 14, path: [C(58, -0.2, 0.998), C(49, -0.5, 1.025), C(42, -0.74, 1.033), C(39, -0.88, 1.032)] }); // fringe, over her left brow's outer half
+  out.push({ w: 0.165, flat: 0.26, feather: 0.6, taper: 0.9, sway: false, seg: 18, path: [C(56, 0.043, 0.998), C(51, 0.39, 1.026), C(52, 1.06, 1.034), C(54, 2.9, 1.04), C(16, 4.9, 1.05), C(-53, 3.41, 1.06)] }); // the long curtain
+  out.push({ w: 0.14, flat: 0.22, feather: 0.7, taper: 0.9, sway: false, seg: 18, path: [C(61.6, 0.275, 0.998), C(55.5, 0.98, 1.016), C(54, 2.65, 1.025), C(15.4, 4.96, 1.043), C(-64, 3.1, 1.05)] }); // its layer behind, longer, over the temple
+  out.push({ w: 0.15, flat: 0.26, feather: 0.6, taper: 0.9, sway: false, seg: 18, path: [C(54, -0.067, 0.998), C(49, -0.43, 1.026), C(52, -1.1, 1.034), C(54, -2.9, 1.04), C(23, -4.8, 1.05), C(-40, -3.3, 1.055)] }); // the curtain the other side, now to the jaw
+  out.push({ w: 0.13, flat: 0.22, feather: 0.7, taper: 0.9, sway: false, seg: 18, path: [C(60, -0.3, 0.998), C(54, -1.0, 1.016), C(54, -2.7, 1.025), C(16, -4.6, 1.043), C(-58, -3.0, 1.05)] }); // and its layer behind
   for (const sd of [1, -1]) {
-    out.push({ w: 0.13, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(58, sd * 1.1, 1.02), C(98, sd * 1.12, 1.033), C(116, sd * 0.52, 1.033), C(125, sd * 0.07, 1.025)] });
-    out.push({ w: 0.13, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(200, sd * 0.42, 1.02), C(172, sd * 0.38, 1.033), C(148, sd * 0.2, 1.033), C(128, sd * 0.05, 1.025)] });
+    out.push({ w: 0.13, flat: 0.24, feather: 0.6, leaf: 0.7, sway: false, seg: 14, path: [C(200, sd * 0.42, 0.998), C(172, sd * 0.38, 1.024), C(148, sd * 0.2, 1.027), C(128, sd * 0.05, 1.018)] });
   }
   return out; })();
 // Vee's hair in the suit (2026-10-06; the user: "Vee's hair also aren't great... it's just not good, I don't
