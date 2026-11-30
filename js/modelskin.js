@@ -281,6 +281,10 @@ const ModelSkin = {
     const T = window.TSL; if (!T || !THREE.MeshStandardNodeMaterial) throw new Error('no node materials');
     const U = makeShadow('#15161b').uniforms, r = (k, t) => T.reference('value', t, U[k]), white = window.WGPU.Light.whiteNode(), lit = r('uLit', 'float');
     const m = new THREE.MeshStandardNodeMaterial(); m.roughness = 0.5; m.metalness = 0; m.side = THREE.DoubleSide;
+    // (2026-11-30, wave 6: a hero built clean in Blender (dev/tools/blender/hero-models.py, its rig file's look 'shade': Vee, Clyde) is drawn in
+    // the slice's one graphic look, dev/targets/club_fight_{wide,close}.jpg: a deep matte-black suit, a crisp white Fresnel line round the
+    // whole silhouette, the Weight seams exactly where the file marks them. A Taken (o.glowCol), a weapon and the old models keep their own)
+    const SK = w && w.d && w.d.skel, shade = !!(o.skinned && SK && SK.look === 'shade' && !o.glowCol);
     if (!o.skinned) {
     const I = T.attribute('wearI', 'vec4'), W = T.attribute('wearW', 'vec4'), uS = T.reference('value', 'float', w.uS), uLoose = T.reference('value', 'float', w.uLoose), ft = w.ftex, pt = w.ptex, AX = ['x', 'y', 'z', 'w'];
     const moved = (withNormal) => {
@@ -325,8 +329,28 @@ const ModelSkin = {
     const aE = o.skinned ? a.mul(0.55) : a; // (a rigged model's whites under the bloom's threshold: its sash and wraps are paper white; its lines to glow by a mask of their own)
     // (its lines: bright where the rig file found the surface round them dark, the white of the figures' own lines, under the world's light)
     // (a tinted glow (o.glowCol, a Taken's) is its mask alone: the rig file marks exactly what glows, and its picture there a deep blue under it)
-    const line = o.glow ? (o.glowCol ? T.attribute('glow', 'float') : T.smoothstep(0.55, 0.85, T.dot(T.texture(tex, T.uv()).rgb, T.vec3(0.3, 0.6, 0.1))).mul(T.attribute('glow', 'float'))) : null;
+    const line = o.glow ? (o.glowCol || shade ? T.attribute('glow', 'float') : T.smoothstep(0.55, 0.85, T.dot(T.texture(tex, T.uv()).rgb, T.vec3(0.3, 0.6, 0.1))).mul(T.attribute('glow', 'float'))) : null;
     m.emissiveNode = aE.mul(moon.mul(1.3).add(0.3)).add(r('uRim', 'color').mul(r('uRimI', 'float')).mul(band).mul(moon.mul(moon).add(0.3)).mul(0.5)).mul(lit).add(T.vec3(1).mul(hit.mul(band.mul(0.85).add(0.15)))).mul(white);
+    if (shade) {
+      // (matte: pitch-black suit/hair never turn grey plastic or golden under spotlights; stark white sash stays crisp matte cloth BELOW bloom;
+      // hair strands get restrained silhouette-only rim so Vee's multi-tier ponytail reads lush and dark instead of zebra-striped)
+      const uCol = T.uv().x;
+      const isHair = T.step(0.25, uCol).mul(T.step(uCol, 0.375));
+      const isSash = T.step(0.375, uCol).mul(T.step(uCol, 0.50));
+      m.roughnessNode = T.mix(T.float(0.90), T.float(0.78), isSash);
+      // Keep diffuse response restrained on pitch-black suits and below-bloom on stark white sashes
+      const diffScale = T.mix(T.float(0.52), T.float(0.68), isSash);
+      m.colorNode = a.mul(diffScale).mul(lit);
+      const eV = T.float(1).sub(T.dot(T.normalView, T.positionView.negate().normalize()).abs().clamp(0, 1));
+      const rimSuit = T.smoothstep(0.84, 0.96, eV).mul(0.88);
+      const rimHair = T.smoothstep(0.90, 0.985, eV).mul(0.28);
+      const rimSash = T.smoothstep(0.88, 0.98, eV).mul(0.22);
+      const rimBase = T.mix(T.mix(rimSuit, rimHair, isHair), rimSash, isSash);
+      const rimS = rimBase.mul(T.float(1).sub(T.smoothstep(0.72, 0.98, n.y).mul(0.42)));
+      const rimC = T.mix(T.vec3(1), r('uRim', 'color'), 0.2).mul(r('uRimI', 'float')).mul(moon.mul(0.25).add(0.92));
+      const amb = T.mix(a.mul(0.22), a.mul(0.16), isSash).mul(moon.mul(0.45).add(0.55));
+      m.emissiveNode = amb.add(rimC.mul(rimS)).mul(lit).add(T.vec3(1).mul(hit.mul(band.mul(0.85).add(0.15)))).mul(white);
+    }
     // (o.glowU: the lines' strength a value the wearer sets each frame ({ value }), the Weight in its seams: js/rigwear.js; else a fixed 1.6)
     // (o.glowCol: the lines' colour, white unless told (a Taken's electric blue, js/rigwear.js CRig.taken); o.crackle ({ value }: the time):
     // the overload's crackle on the veins (below the head: the eyes and the implant's ring stay steady), a wave running up them and sparks
