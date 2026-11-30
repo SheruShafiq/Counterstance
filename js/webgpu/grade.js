@@ -28,3 +28,9 @@ export function gradeAt(s) {
   }
   const L = KEYS[KEYS.length - 1]; return [L[1], L[2], L[3]];
 }
+
+// The club slice's grade (?slice=club, Track 6A 2026-11-30, dev/targets/club_fight_wide.jpg's cinema palette): a split tone, the shadows a cold
+// slate indigo (Pluto's night through the glass), the highlights warm gold (the room's lamps), a touch more colour. Applied by js/webgpu/boot.js
+// tone with its keep: the tint fades on saturated colour (the Taken's electric blue, the amber practicals keep their own hue) and on white-hot
+// cores (the heroes' white rims and seams stay pure white)
+export const SLICE_GRADE = { lo: [0.84, 0.91, 1.13], hi: [1.07, 1.0, 0.87], sat: 1.06 };

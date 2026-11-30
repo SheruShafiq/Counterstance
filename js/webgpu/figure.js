@@ -179,9 +179,12 @@ function mergeParts(list) {
 function patrons(spots, state = 'civil') {
   const g = patronGeometry(), m = new T.MeshBasicNodeMaterial({ fog: true }), white = Light.whiteNode(), part = attribute('aPart', 'float');
   const lit = uniform(1).onFrameUpdate(() => (typeof FX !== 'undefined' ? FX.lit : 1)), taken = state === 'taken';
-  const n = normalWorld, V = cameraPosition.sub(positionWorld).normalize(), edge = float(1).sub(abs(dot(n, V))), band = smoothstep(0.7, 0.82, edge);
-  const coat = vec3(0.034, 0.037, 0.042).mul(n.y.mul(0.3).add(0.85)), rim = vec3(0.85, 0.88, 0.95).mul(band).mul(0.75);
-  const eye = taken ? vec3(0.35, 0.68, 1).mul(4) : vec3(1, 0.6, 0.25).mul(1.1);
+  const n = normalWorld, V = cameraPosition.sub(positionWorld).normalize(), edge = float(1).sub(abs(dot(n, V))), band = smoothstep(0.68, 0.88, edge);
+  // Deep dark matte charcoal silhouettes with warm amber rim (civil) or cool blue rim (taken), matching club_fight_{wide,close}.jpg
+  const coat = vec3(0.0085, 0.009, 0.0115).mul(n.y.mul(0.28).add(0.86));
+  const rimCol = taken ? vec3(0.36, 0.68, 1.0) : vec3(0.95, 0.56, 0.22);
+  const rim = rimCol.mul(band).mul(taken ? 0.34 : 0.24);
+  const eye = taken ? vec3(0.35, 0.68, 1).mul(4.0) : vec3(1.0, 0.64, 0.22).mul(2.35);
   m.colorNode = select(part.greaterThan(0.5), eye, coat.add(rim)).mul(lit).mul(white);
   const I = new T.InstancedMesh(g, m, spots.length), Q = new T.Quaternion(), U = new T.Vector3(0, 1, 0);
   spots.forEach(([x, y, z, yaw], i) => { const k = 0.94 + ((i * 37) % 11) / 60; I.setMatrixAt(i, new T.Matrix4().compose(new T.Vector3(x, y, z), Q.setFromAxisAngle(U, yaw), new T.Vector3(k, k, k))); });

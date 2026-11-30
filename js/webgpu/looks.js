@@ -255,25 +255,31 @@ export function shaftMaterial(U) {
 // water-ice uplands' ridge on the horizon, the Solar Gate's scaffold ring and the Heart's dark spire far off. The plan (js/plans/club.js)
 // says where; this draws it, the same way for any dome a plan asks for.
 export const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
-// the slice's room light: dark, warm, a satin metal floor that takes the rings' light (roughness, metalness per palette key), little air
-if (SLICE) Object.assign(Light.ENV.club, { ambient: 0.16, air: 0, // (no haze machine under the dome: clear air shows the sky, and the haze pass and its blur are skipped)
-  glowLux: 7, stripCd: 1.2,
+// the slice's room light: dark, warm, a satin metal floor that takes the rings' light (roughness, metalness per palette key). (Track 6A,
+// 2026-11-30: a haze in the dome's upper air again, thin and held off the fighters' height, js/webgpu/air.js height: the moving heads'
+// beams and the rings catch in it; the room's cool slate fill and the rig, light.js sliceRig)
+if (SLICE) Object.assign(Light.ENV.club, { ambient: 0.16, air: 0.022, airH: 20, airGlow: 0.03, airFloor: [2.4, 7.5],
+  glowLux: 7, stripCd: 1.2, fillLux: 3, beamCd: 850, wellCd: 32,
   surface: { pave: [0.34, 0.7], stone: [0.5, 0.35], metal: [0.42, 0.85], dark: [0.55, 0.4], cream: [0.4, 0.5] } });
 
-// the slice's light budget (2026-11-28, slice-perf.json: 78 point lights, every lit pixel paying for each): the room's look is its emissive
-// rings, seams and bar and the floor's drawn reflections (danceBowl), so only the few strongest lamps stay real lights, the clash's own (fx.js)
-// apart. The rest (a light every 2.5 m of each lit strip, the shelves' glows) are dropped
+// the slice's light budget (2026-11-28, slice-perf.json: 78 point lights, every lit pixel paying for each). (Track 6A, 2026-11-30: the first
+// budget kept the six strongest and the lamps of reach 4.2 m or less, but a lamp's reach is its glow's radius times 1.4, light.js, so every
+// lounge lamp (5.3 m), the bar's four, the DJ's and half the rings' were dropped and the room went flat.) Now by what each light is (the
+// plan names them, js/plans/club.js tag): the bar's and the DJ's first, the rings', the back bar's and the balcony's, the lounge's lamps;
+// the lit strips' lights are never made (light.js), the rig's spots and the floor's wells are the slice's own and always kept
 if (SLICE) { const place = Light.place; Light.place = function (TA, L, W) { const r = place.apply(this, arguments); if (L && L.id === 'club') {
-  const pts = this.lights.filter((e) => e.light.isPointLight).sort((a, b) => b.light.intensity * (b.light.distance || 1) ** 2 - a.light.intensity * (a.light.distance || 1) ** 2), keep = new Set(pts.slice(0, 6));
-  // (wave 3, 2026-11-28: and the lounge's table lamps, short reach, out on the terrace: each lights its own booth and table, which a fragment
-  // farther off never pays for, the lights clustered; the floor's pool of each is drawn, danceBowl)
-  for (const e of pts) { const p = e.light.position, d = e.light.distance || 99; if (!keep.has(e) && d <= 4.2 && Math.hypot(p.x, p.z) > 14 && keep.size < 16) keep.add(e); }
-  this.lights = this.lights.filter((e) => !e.light.isPointLight || keep.has(e)); for (const e of pts) if (!keep.has(e)) e.light.removeFromParent(); }
+  const RANK = { bar: 0, dj: 0, ring: 1, backbar: 2, mezz: 2, lounge: 3 }, CAP = 30;
+  const pts = this.lights.filter((e) => e.light.isPointLight && !e.slice), keep = new Set();
+  for (const e of pts.filter((q) => q.tag in RANK).sort((a, b) => RANK[a.tag] - RANK[b.tag] || b.light.intensity - a.light.intensity)) if (keep.size < CAP) keep.add(e);
+  this.lights = this.lights.filter((e) => !e.light.isPointLight || e.slice || keep.has(e)); for (const e of pts) if (!keep.has(e)) e.light.removeFromParent();
+  this.budget = { points: keep.size + this.lights.filter((e) => e.slice && e.light.isPointLight).length, spots: this.lights.filter((e) => e.light.isSpotLight).length, shadowed: this.lights.filter((e) => e.light.castShadow).length }; }
   return r; }; }
 
 const hash1 = (n) => fract(sin(n.mul(91.3458)).mul(47453.5453));
 const hash3 = (p) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
 const litNow = () => uniform(1).onFrameUpdate(() => (typeof FX !== 'undefined' ? FX.lit : 1)); // (a parry's lights-out takes them too)
+// the music's beat as the room's lights breathe with it (Track 6A: js/clublights.js keeps the clock, Light.sliceBeat; 1 on the beat, falling)
+const beatNow = () => uniform(0).onFrameUpdate(() => (Light.sliceBeat ? Light.sliceBeat.pulse : 0));
 
 // a unit cylinder's instances along segments [[a, b, radius]]: one draw for every rib, cable and strut
 function struts(list, material, sides = 6) {
@@ -318,8 +324,8 @@ export function skyDome(o) {
     const h = hash1(seg.add(ring.mul(37.1))), dead = step(h, 0.3), flick = step(0.8, h), t = time;
     const f = step(0.35, sin(t.mul(h.mul(17).add(9)).add(h.mul(40))).mul(sin(t.mul(h.mul(5).add(2.3)))).add(0.5)).mul(0.85).add(0.15);
     const gap = smoothstep(0, 0.05, fract(u)).mul(smoothstep(1, 0.95, fract(u)));
-    const k = float(1).sub(dead).mul(mix(float(1), f, flick)).mul(gap);
-    lamps.colorNode = vec3(1, 0.56, 0.2).mul(k.mul(1.7).add(0.012)).mul(lit).mul(white); }
+    const k = float(1).sub(dead).mul(mix(float(1), f, flick)).mul(gap), beat = beatNow(), breathe = sin(t.mul(0.7).add(ring.mul(2.1))).mul(0.05).add(0.95); // (Track 6A: the live tubes lift a little on the beat and breathe slowly, each ring its own)
+    lamps.colorNode = vec3(1, 0.56, 0.2).mul(k.mul(1.7).mul(breathe).mul(beat.mul(0.28).add(0.86)).add(0.012)).mul(lit).mul(white); }
   const tubes = [], housings = [];
   (o.rings || []).forEach(([r, y], i) => {
     const tg = new T.TorusGeometry(r, 0.05, 6, 160); tg.rotateX(-Math.PI / 2); tg.translate(0, y, 0); tg.setAttribute('aRing', new T.BufferAttribute(new Float32Array(tg.attributes.position.count).fill(i), 1)); tubes.push(tg);
@@ -338,10 +344,21 @@ export function skyDome(o) {
       const P = (u) => { const a = a0 + (a1 - a0) * u, r = r0 + (r1 - r0) * u; return [Math.cos(a) * r, domeY(r) - 0.3 - sag * Math.sin(Math.PI * u), Math.sin(a) * r]; };
       for (let i = 0; i < 10; i++) ribs.push([P(i / 10), P((i + 1) / 10), rad]);
     }
-    const cloth = new T.MeshStandardNodeMaterial({ color: '#5f574b', roughness: 0.95, metalness: 0, side: T.DoubleSide });
-    cloth.colorNode = vec3(0.37, 0.34, 0.29).mul(hash3(floor(positionWorld.mul(1.3))).mul(0.18).add(0.82));
+    const cloth = new T.MeshStandardNodeMaterial({ color: '#302b25', roughness: 0.96, metalness: 0, side: T.DoubleSide });
+    cloth.colorNode = vec3(0.055, 0.048, 0.042).mul(hash3(floor(positionWorld.mul(1.3))).mul(0.28).add(0.72));
+    // Warm amber bounce caught on tarp undersides so dome canopy feels rich & deep without bright grey banners blocking the Solar Gate
+    cloth.emissiveNode = vec3(1, 0.5, 0.2).mul(max(normalWorld.y.negate(), 0).pow(1.4).mul(0.88).add(0.12)).mul(smoothstep(22, 6, positionWorld.y).mul(0.042).add(0.004)).mul(lit).mul(white);
+    const gateAzRad = o.sky && o.sky.gate ? o.sky.gate[0] * Math.PI / 180 : null;
     for (let i = 0; i < (o.tarps || 7); i++) {
-      const a = rnd() * Math.PI * 2, r = 13 + rnd() * 9, w = 5 + rnd() * 4, d = 3 + rnd() * 2.5, g = new T.PlaneGeometry(w, d, 12, 8), p = g.attributes.position;
+      let a = rnd() * Math.PI * 2;
+      const r = 13 + rnd() * 9, w = 5 + rnd() * 4, d = 3 + rnd() * 2.5;
+      if (gateAzRad != null) {
+        // Keep the Solar Gate azimuth clear of low hanging tarps so its glowing ring reads cleanly against the stars
+        const azFromN = Math.atan2(Math.cos(a), -Math.sin(a));
+        const diff = Math.atan2(Math.sin(azFromN - gateAzRad), Math.cos(azFromN - gateAzRad));
+        if (Math.abs(diff) < 0.38) a += (diff >= 0 ? 0.55 : -0.55);
+      }
+      const g = new T.PlaneGeometry(w, d, 12, 8), p = g.attributes.position;
       for (let k = 0; k < p.count; k++) { const u = p.getX(k) / w + 0.5, v = p.getY(k) / d + 0.5; p.setZ(k, -(0.9 + rnd() * 0.15) * Math.sin(Math.PI * u) * (0.6 + 0.4 * Math.sin(Math.PI * v)) - 0.08 * Math.sin(u * 23 + v * 7)); }
       g.computeVertexNormals();
       const t = new T.Mesh(g, cloth), x = Math.cos(a) * r, z = Math.sin(a) * r; t.position.set(x, domeY(r + 1.5) - 1.4, z);
@@ -355,7 +372,8 @@ export function skyDome(o) {
         const w = 3.2 + rnd() * 2.6, h = 2.6 + rnd() * 2.2, rr = R - 0.55, y0 = foot + 0.4 + rnd() * 1.6, g = new T.PlaneGeometry(w, h, 8, 6), q = g.attributes.position;
         for (let k = 0; k < q.count; k++) { const u = q.getX(k) / w + 0.5, v = q.getY(k) / h + 0.5; q.setZ(k, 0.25 * Math.sin(Math.PI * u) * (1 - v) + 0.05 * Math.sin(u * 19 + v * 5)); }
         const m4 = new T.Matrix4().makeRotationY(Math.PI / 2 - az); m4.setPosition(Math.cos(az) * rr, y0 + h / 2, Math.sin(az) * rr); g.applyMatrix4(m4); g.deleteAttribute('uv'); tg.push(g); }
-      if (tg.length) { const m = new T.Mesh(merge(tg), cloth); m.receiveShadow = true; G.add(m); } }
+      if (tg.length) { const patch = new T.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: T.DoubleSide }); patch.colorNode = vec3(0.07, 0.06, 0.05).mul(hash3(floor(positionWorld.mul(0.9))).mul(0.4).add(0.6)); patch.emissiveNode = cloth.emissiveNode; // (Track 6A: the patches on the glass darker still: upright, they took the room's cool fill full on and read as pale boards)
+        const m = new T.Mesh(merge(tg), patch); m.receiveShadow = true; G.add(m); } }
     // the scaffolds: [azimuth°, bays], tube towers against the glass's foot, a ledger every metre and a half, braced, planks on two lifts,
     // as the locals left them after patching the panes (the tubes into the ribs' draw, the planks one more)
     if (o.scaffold) { const planks = [];
@@ -387,16 +405,10 @@ function plutoSky(k, R) {
     const s = star(160, 0.018, 0.22, 1.6).add(star(420, 0.05, 0.28, 0.45)).add(star(900, 0.12, 0.3, 0.12).mul(band.mul(2).add(0.4)));
     m.colorNode = vec3(0.85, 0.9, 1).mul(s).add(vec3(0.5, 0.55, 0.7).mul(band.mul(dust).mul(0.012))).mul(smoothstep(-0.02, 0.06, D.y)).mul(white);
     const sky = new T.Mesh(new T.SphereGeometry(1000, 48, 24), m); sky.renderOrder = -10; sky.frustumCulled = false; G.add(sky); }
-  // the plain and the ridge: water ice, dark near, catching the Sun's little light on its tops
-  { const g = new T.RingGeometry(R + 1, 430, 96, 1); g.rotateX(-Math.PI / 2); const m = new T.MeshBasicNodeMaterial({ fog: false });
-    m.colorNode = vec3(0.045, 0.05, 0.062).mul(smoothstep(30, 420, length(positionWorld.xz)).mul(1.6).add(0.35)).mul(white); const p = new T.Mesh(g, m); p.position.y = -0.04; G.add(p); }
-  { const N = 360, pos = [], hgt = [], idx = [], ridge = (a) => { let h = 0, f = 1, w = 1; for (let o = 0; o < 5; o++) { h += w * Math.sin(a * f * 3 + o * 1.7 + Math.sin(a * f * 1.3 + o)); f *= 2.13; w *= 0.5; } return 26 + h * 14 + 22 * Math.max(0, Math.cos(a - 0.9)) ** 3; };
-    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, r = 425, x = Math.sin(a) * r, z = -Math.cos(a) * r, h = Math.max(6, ridge(a)); pos.push(x, -2, z, x * 0.985, h, z * 0.985); hgt.push(0, 1); if (i < N) { const b = i * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aH', new T.Float32BufferAttribute(hgt, 1)); g.setIndex(idx);
-    const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: false }), hh = attribute('aH', 'float'), W = positionWorld;
-    const az = atan(W.x, W.z), wave = sin(az.mul(41).add(sin(az.mul(13)).mul(2))).mul(0.5).add(0.5); // (the snow line rising and falling along it)
-    const snow = smoothstep(0.62, 0.96, hh.add(wave.mul(0.18)).sub(0.06));
-    m.colorNode = mix(vec3(0.006, 0.007, 0.01), vec3(0.075, 0.08, 0.095), snow).mul(white); const rm = new T.Mesh(g, m); rm.frustumCulled = false; G.add(rm); }
+  // the plain: water ice, dark near, a little paler far off, out under the crags
+  { const g = new T.RingGeometry(R + 1, 650, 96, 1); g.rotateX(-Math.PI / 2); const m = new T.MeshBasicNodeMaterial({ fog: false });
+    m.colorNode = vec3(0.016, 0.018, 0.024).mul(smoothstep(30, 420, length(positionWorld.xz)).mul(1.2).add(0.4)).mul(white); const p = new T.Mesh(g, m); p.position.y = -0.04; G.add(p); } // (Track 6A: darker; seen from the balcony it read as a pale grey field)
+  G.add(crags(k));
   // the Solar Gate: an industrial ring of truss (the slice's second pass, after review: a thin lit hoop and a crosshair read as a gunsight):
   // two chords a little apart, laced between with diagonals, dark iron lit warm along its edge, a node lit at each of its twelve joints and
   // a few dead; one draw for the lacing
@@ -420,6 +432,38 @@ function plutoSky(k, R) {
     g.position.copy(az(a, d, -4)); G.add(g); }
   if (k.colony) G.add(colony(k, az));
   return G;
+}
+
+// The horizon (Track 6A, 2026-11-30, both targets' low icy shelf; the reviews: "Play-Doh mountains", a cardboard ribbon of sine humps): a
+// field of nitrogen- and water-ice crags out past the plain, low (3 to 4 degrees over the eye at most, lowest behind the bar, highest under
+// the Gate), every facet its own flat face (no shared normals: each triangle its own vertices), lit as Pluto lights them: the Sun a hard
+// point low in the south-west, so faces turned to it are crisp cold grey-white, the rest near-black, frost only on the high faces that look
+// up. Out beyond the colony's blocks and masts (they stand on the plain before it). One draw
+function crags(k) {
+  let sd = 2015; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const NA = 540, NR = 8, r0 = 440, r1 = 630, gateAz = (k.gate ? k.gate[0] : 20) * Math.PI / 180;
+  const ridge = (a) => { let h = 0, f = 1, w = 1; for (let o = 0; o < 4; o++) { h += w * (1 - Math.abs(Math.sin(a * f * 5 + o * 1.9 + Math.sin(a * f * 2.1 + o)))); f *= 2.3; w *= 0.52; } return h / 1.9; };
+  const H = [], P = [];
+  for (let j = 0; j <= NR; j++) { H.push([]); P.push([]);
+    for (let i = 0; i < NA; i++) {
+      const u = j / NR, a = (i + (j % 2) * 0.5 + (rnd() - 0.5) * 0.55) / NA * Math.PI * 2, r = r0 + (r1 - r0) * Math.pow(u, 0.85) + (rnd() - 0.5) * 14;
+      const bias = 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.cos(a - gateAz), 2), back = j === NR ? 0.55 : 1; // (lower round toward the bar's side, highest under the Gate; the last row falls away behind)
+      const env = j === 0 ? 0 : (8 + 58 * Math.pow(u, 1.15)) * bias * back, h = env * (0.3 + 0.7 * ridge(a)) * (0.7 + 0.6 * rnd());
+      H[j].push(h); P[j].push([Math.sin(a) * r, h - 2.5, -Math.cos(a) * r]);
+    } }
+  const pos = [];
+  for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) {
+    const i1 = (i + 1) % NA, A = P[j][i], B = P[j][i1], C = P[j + 1][i], D = P[j + 1][i1];
+    if (rnd() < 0.5) pos.push(...A, ...C, ...B, ...B, ...C, ...D); else pos.push(...A, ...C, ...D, ...A, ...D, ...B);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); // (unshared: each face's own normal)
+  const m = new T.MeshBasicNodeMaterial({ fog: false, side: T.DoubleSide }), n = normalWorld, W = positionWorld, white = Light.whiteNode();
+  const sun = vec3(-0.62, 0.32, 0.72).normalize(), lam = max(dot(n, sun), 0), hgt = smoothstep(5, 32, W.y);
+  // Deep cold midnight-Pluto faceted ridges with crisp thin silver-ice crests (never pale grey paper triangles)
+  const lit = lam.pow(2.4).mul(0.052).add(smoothstep(0.62, 0.94, n.y).mul(hgt).mul(0.022));
+  const cold = vec3(0.66, 0.78, 0.96), dist = smoothstep(450, 640, length(W.xz));
+  m.colorNode = vec3(0.0022, 0.0028, 0.0052).add(cold.mul(lit).mul(dist.mul(-0.32).add(1))).add(vec3(0.0025, 0.0034, 0.0062).mul(n.y.clamp(0, 1))).mul(white);
+  const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.name = 'crags'; return mesh;
 }
 
 // Tombaugh beyond the glass (wave 3, 2026-11-28, the user: "the outside world [is] bare"; "a real Year 7755 colony on Pluto rather than an
@@ -446,9 +490,7 @@ function colony(k, az) {
   // the small domes: pressure halls on the plain, and the town's great dome low round the Heart's spire
   const domes = []; for (let i = 0; i < 16; i++) { const a = [348, 6, 24, 52, 330][i % 5] + (rnd() - 0.5) * 18, d = 330 + rnd() * 80, r = 5 + rnd() * 8; domes.push([az(a, d, -3), r, r * (0.45 + rnd() * 0.2), r]); }
   const hemi = new T.SphereGeometry(1, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2); put(hemi, domes, iron);
-  if (k.spire) { const [a, d] = k.spire, big = new T.Mesh(hemi, (() => { const m = new T.MeshBasicNodeMaterial({ fog: false }); const y = positionLocal.y;
-      m.colorNode = vec3(0.012, 0.013, 0.017).add(vec3(0.045, 0.05, 0.06).mul(Wn.y.clamp(0, 1).pow(3))).add(vec3(1, 0.58, 0.26).mul(smoothstep(0.075, 0.06, y).mul(smoothstep(0.035, 0.05, y))).mul(0.85)).mul(white); return m; })());
-    big.scale.set(160, 70, 160); big.position.copy(az(a, d, -6)); big.frustumCulled = false; G.add(big); } // (its seam's ring of light just above the ground)
+  // (Track 6A, 2026-11-30: the town's great dome as a smooth 160 x 70 m mound under the spire is gone: it read as a white hill over the bar)
   // the masts: radio and power, thin, guyed, each with an amber beacon on top and one partway; beacons blink slowly, each to its own time
   const masts = [], beacons = [];
   for (let i = 0; i < 14; i++) { const a = [356, 18, 44, 70, 332, 100, 300][i % 7] + (rnd() - 0.5) * 16, d = 330 + rnd() * 80, h = 34 + rnd() * 60, b = az(a, d, -2);
@@ -465,67 +507,94 @@ function colony(k, az) {
   G.add(struts(masts, iron, 4));
   { const m = new T.MeshBasicNodeMaterial({ fog: false }), seed = hash1(float(instanceIndex).add(3.1)), t = time.mul(seed.mul(0.5).add(0.45)).add(seed.mul(17));
     m.colorNode = vec3(1, 0.55, 0.2).mul(step(0.35, fract(t)).mul(2.6).add(0.25)).mul(white); put(new T.SphereGeometry(0.6, 8, 6), beacons, m); }
-  // the haze: frost in what little air there is, lying at the ridge's foot and thinning up it, faintly warmer toward the town
-  { const g = new T.CylinderGeometry(405, 405, 70, 128, 1, true); g.translate(0, 31, 0);
-    const m = new T.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide }), y = positionWorld.y;
-    const toward = dot(normalize(positionWorld.xz), vec2(Math.sin(0.2), -Math.cos(0.2))).clamp(0, 1).pow(6);
-    m.colorNode = mix(vec3(0.34, 0.4, 0.52), vec3(0.7, 0.48, 0.3), toward.mul(0.6)).mul(exp(y.add(4).div(-13)).mul(0.085)).mul(white);
-    const h = new T.Mesh(g, m); h.renderOrder = -5; h.frustumCulled = false; G.add(h); }
+  // (Track 6A: the frost haze, an additive cylinder at the ridge's foot, is gone: it cut the ridge's tops off from their feet; the crags carry
+  // their own cold air, crags())
   return G;
 }
 
-// The bowl: a round dance floor sunk into the room. Its plates dark metal, satin, a shade apart each and scuffed paler where feet go (no
-// grit: the picture's planes are clean, the slice's law), amber light let into its seams in rings; the step down round it and its lit lip;
-// the terrace round it out to the glass. o: { r: the floor's radius, depth, R: the terrace's outer radius }
+// The bowl: a round dance floor sunk into the room. Its plates dark metal, wet and scuffed, a shade apart each, amber light let into its seams
+// in rings; the step down round it and its lit lip; the terrace round it out to the glass. o: { r: the floor's radius, depth, R: the
+// terrace's outer radius, rings, bar, pools }
+// (Track 6A, 2026-11-30: lit now, a standard metal the room's lights land on: the rings', the bar's, the rig's sweeping spots with their
+// shadows, the fight's flashes, the room's probe in its reflections. Before it was drawn unlit (2026-11-28, so no light had to reach it), and
+// nothing in the room could fall on it or cast a shadow across it.) Its gloss from layered smooth noise, no cells: brushed round the floor in
+// fine lines, scuffed paler and rougher where feet go, wet in a few broad puddles near a mirror. The reflections the probe can't place (the
+// lamp rings overhead, the bar's lit arc: one point's view of the room is off by the room's size) still traced in the shader and added as
+// light, softer than before, so the warm streaks stretch toward you along the floor; the black-clad heroes stand dark against all of it
+const fbm2 = (p, oct = 3) => { let v = float(0), q = p, a = 0.5, t = 0; for (let i = 0; i < oct; i++) { v = v.add(noise(q).mul(a)); t += a; q = q.mul(2.03).add(vec2(17.13, 9.71)); a *= 0.5; } return v.div(t); };
 export function danceBowl(o) {
-  const G = new T.Group(); G.name = 'danceBowl'; const white = Light.whiteNode(), lit = litNow(), y = -o.depth;
-  // the slice's second pass (after review against dev/targets/club_fight_wide.jpg, 2026-11-28: the metal took no light and drew pitch black):
-  // the floor's light drawn, not lit (no light of the room has to reach it, so the frame pays for none): a lifted dark slate, satin, its
-  // reflections of the room traced in the shader, a ray off the floor met against the three lamp rings overhead and the bar's lit arc, blurred
-  // as satin blurs them, longer the farther they go, brighter where you look along the floor. The black-clad heroes stand dark on it anywhere
+  const G = new T.Group(); G.name = 'danceBowl'; const white = Light.whiteNode(), lit = litNow(), beat = beatNow(), y = -o.depth;
   const rings = o.rings || [], bar = o.bar;
   const reflect = (W3, gloss) => {
     const V = cameraPosition.sub(W3).normalize(), hl = max(length(V.xz), 1e-3), h = V.xz.negate().div(hl), slope = max(V.y, 0.02).div(hl);
     const fres = float(1).sub(V.y.clamp(0, 1)).pow(4).mul(0.7).add(0.3).mul(gloss);
     let ref = vec3(0);
-    for (const [r, yr] of rings) { const t = float(yr).sub(W3.y).div(slope), q = W3.xz.add(h.mul(t)), w = t.mul(0.045).add(0.22), dd = length(q).sub(r).div(w);
-      ref = ref.add(vec3(1, 0.58, 0.24).mul(exp(dd.mul(dd).negate())).mul(0.13)); }
-    if (bar) { const b = dot(W3.xz, h), c = dot(W3.xz, W3.xz).sub(bar.r * bar.r), t = b.negate().add(max(b.mul(b).sub(c), 0).sqrt()), q = W3.xz.add(h.mul(t)), hy = W3.y.add(slope.mul(t)), blur = t.mul(0.09).add(0.25);
+    for (const [r, yr] of rings) { const t = float(yr).sub(W3.y).div(slope), q = W3.xz.add(h.mul(t)), w = t.mul(0.042).add(0.20), dd = length(q).sub(r).div(w);
+      ref = ref.add(vec3(1, 0.56, 0.22).mul(exp(dd.mul(dd).negate())).mul(0.24)); }
+    if (bar) { const b = dot(W3.xz, h), c = dot(W3.xz, W3.xz).sub(bar.r * bar.r), t = b.negate().add(max(b.mul(b).sub(c), 0).sqrt()), q = W3.xz.add(h.mul(t)), hy = W3.y.add(slope.mul(t)), blur = t.mul(0.085).add(0.24);
       const azm = atan(q.x, q.y.negate()), inArc = smoothstep(bar.a0 - 0.08, bar.a0 + 0.04, azm).mul(smoothstep(bar.a1 + 0.08, bar.a1 - 0.04, azm));
-      const inH = smoothstep(blur.negate().sub(0.2), blur.add(0.2), hy).mul(smoothstep(blur.add(bar.h + 0.3), blur.negate().add(bar.h - 0.3), hy)); // (soft at both edges, softer the farther)
-      ref = ref.add(vec3(1, 0.52, 0.18).mul(inArc.mul(inH)).mul(0.22)); }
+      const inH = smoothstep(blur.negate().sub(0.2), blur.add(0.2), hy).mul(smoothstep(blur.add(bar.h + 0.35), blur.negate().add(bar.h - 0.3), hy));
+      const mezzH = smoothstep(blur.negate().add(4.0), blur.add(4.5), hy).mul(smoothstep(blur.add(5.0), blur.negate().add(4.5), hy));
+      ref = ref.add(vec3(1, 0.5, 0.17).mul(inArc.mul(inH.mul(0.42).add(mezzH.mul(0.18))))); }
     return ref.mul(fres);
   };
-  // (wave 3, 2026-11-28, against club_fight_wide.jpg's wet, glossy dark metal): the table lamps' light pooled round them (o.pools [x, z, r, k],
-  // a soft fall each, no light paid for); and a broad sheen, a long warm smear toward the bar's side and a cool slate one toward the sky's,
-  // both seen only along the floor (grazing), so a black-clad hero still stands dark on it
+  // the table lamps' light pooled round them (o.pools [x, z, r, k]: their own lights reach the terrace now, so only a breath of it here)
   const pools = o.pools || [];
-  const spill = (W3) => { let c = float(0); for (const [x, z, r, k] of pools) { const d = length(W3.xz.sub(vec2(x, z))).div(r); c = c.add(exp(d.mul(d).negate()).mul(k)); } return vec3(1, 0.56, 0.22).mul(c.mul(0.11)); };
-  const sheen = (W3, gloss) => { const V = cameraPosition.sub(W3).normalize(), graze = float(1).sub(V.y.clamp(0, 1)).pow(3), h = V.xz.negate().div(max(length(V.xz), 1e-3));
+  const spill = (W3) => { let c = float(0); for (const [x, z, r, k] of pools) { const d = length(W3.xz.sub(vec2(x, z))).div(r); c = c.add(exp(d.mul(d).negate()).mul(k)); } return vec3(1, 0.56, 0.22).mul(c.mul(0.075)); };
+  const sheen = (W3, gloss) => { const V = cameraPosition.sub(W3).normalize(), graze = float(1).sub(V.y.clamp(0, 1)).pow(2.8), h = V.xz.negate().div(max(length(V.xz), 1e-3));
     const warm = bar ? smoothstep(-0.2, 0.9, dot(h, vec2(Math.sin((bar.a0 + bar.a1) / 2), -Math.cos((bar.a0 + bar.a1) / 2)))) : float(0.5);
-    return mix(vec3(0.09, 0.11, 0.15), vec3(0.3, 0.17, 0.07), warm).mul(graze).mul(gloss).mul(0.16); };
+    return mix(vec3(0.09, 0.12, 0.18), vec3(0.42, 0.22, 0.09), warm).mul(graze).mul(gloss).mul(0.19); };
   { const g = new T.CircleGeometry(o.r, 160); g.rotateX(-Math.PI / 2); g.translate(0, y + 0.002, 0);
-    const m = new T.MeshBasicNodeMaterial(), W = positionWorld.xz, rr = length(W), a = atan(W.y, W.x).add(Math.PI);
+    const m = new T.MeshStandardNodeMaterial(), W = positionWorld.xz, rr = length(W), a = atan(W.y, W.x).add(Math.PI);
     const ring = rr.div(2.2), ri = floor(ring), n = ri.mul(6).add(6), sec = a.div(Math.PI * 2).mul(n), plate = vec3(ri, floor(sec), 0);
     const px = max(length(fwidthOf(W)), 0.004), lineR = smoothstep(px.mul(1.5), 0, abs(fract(ring).sub(0.5)).sub(0.5).abs().mul(2.2)), lineA = smoothstep(px.mul(1.5), 0, abs(fract(sec).sub(0.5)).sub(0.5).abs().mul(rr.mul(Math.PI * 2).div(n)));
-    const seam = max(lineR, lineA), tone = hash3(plate).mul(0.2).add(0.9), scuff = smoothstep(0.55, 0.9, hash3(floor(vec3(W.x, 0, W.y).mul(0.7))).mul(0.6).add(hash3(floor(vec3(W.x, 0, W.y).mul(2.3))).mul(0.4)));
-    const base = vec3(0.016, 0.017, 0.02).mul(tone).mul(scuff.mul(0.1).add(1)).mul(float(1).sub(seam.mul(0.6)));
-    const azm = atan(W.x, W.y.negate()), warm = bar ? smoothstep(bar.a0 - 0.5, bar.a0 + 0.1, azm).mul(smoothstep(bar.a1 + 0.5, bar.a1 - 0.1, azm)).mul(exp(max(float(bar.r).sub(rr), 0).div(7).negate())).mul(0.02) : float(0); // (the bar's warm spill across the floor's near side)
-    const inlay = lineR.mul(step(0.5, mod(ri, 2))).mul(step(rr, o.r - 0.6)); // (every other ring's seam carries light)
-    const gl = scuff.mul(-0.35).add(1).mul(float(1).sub(seam.mul(0.7)));
-    m.colorNode = base.add(vec3(1, 0.55, 0.22).mul(warm)).add(reflect(positionWorld, gl)).add(sheen(positionWorld, gl)).add(spill(positionWorld)).add(vec3(1, 0.5, 0.16).mul(inlay.mul(0.9))).mul(lit).mul(white);
-    const f = new T.Mesh(g, m); G.add(f); }
-  { const g = new T.CylinderGeometry(o.r, o.r, o.depth, 160, 1, true); g.translate(0, y / 2, 0); const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide }); m.colorNode = vec3(0.008, 0.008, 0.009).mul(lit).mul(white); G.add(new T.Mesh(g, m)); }
-  { const glow = new T.MeshBasicNodeMaterial({ fog: false }); glow.colorNode = vec3(1, 0.55, 0.18).mul(1.8).mul(lit).mul(white);
+    const seam = max(lineR, lineA), tone = hash3(plate).mul(0.08).add(0.96);
+    // the metal's wear, all smooth: brushed round the floor (fine lines across the radius), scuffs where feet go, broad wet mirror puddles
+    const brush = noise(vec2(rr.mul(38), a.mul(rr).mul(0.55))).mul(0.6).add(noise(vec2(rr.mul(91), a.mul(rr).mul(1.3))).mul(0.4));
+    const scuff = smoothstep(0.48, 0.78, fbm2(W.mul(0.9).add(vec2(3.1, 7.7)), 3)).mul(smoothstep(o.r, o.r * 0.25, rr).mul(0.6).add(0.4));
+    const wet = smoothstep(0.44, 0.64, fbm2(W.mul(0.18).add(vec2(11.3, 2.9)), 3));
+    m.colorNode = vec3(0.115, 0.118, 0.132).mul(tone).mul(scuff.mul(0.32).add(1)).mul(wet.mul(-0.32).add(1)).mul(float(1).sub(seam.mul(0.55)));
+    m.metalnessNode = mix(float(0.82), float(0.48), seam);
+    // Floor roughness >= 0.18 prevents 1100 cd SpotLights from drawing blinding round ping-pong balls on the deck while reflect() keeps wet streaks crisp
+    m.roughnessNode = mix(float(0.22), float(0.44), scuff).mul(brush.mul(0.28).add(0.86)).mul(wet.mul(-0.34).add(1)).max(0.18);
+    const gl = scuff.mul(-0.35).add(1).mul(float(1).sub(seam.mul(0.65))).mul(wet.mul(0.85).add(0.85));
+    const inlay = lineR.mul(step(0.5, mod(ri, 2))).mul(step(rr, o.r - 0.6)); // (every other ring's seam carries light, a little brighter on the beat)
+    m.emissiveNode = reflect(positionWorld, gl).add(sheen(positionWorld, gl)).add(spill(positionWorld)).add(vec3(1, 0.5, 0.16).mul(inlay.mul(beat.mul(0.18).add(0.82)).mul(0.9))).mul(lit).mul(white);
+    const f = new T.Mesh(g, m); f.receiveShadow = true; f.name = 'bowlFloor'; G.add(f); }
+  { const g = new T.CylinderGeometry(o.r, o.r, o.depth, 160, 1, true); g.translate(0, y / 2, 0); const m = new T.MeshStandardNodeMaterial({ color: '#16161a', roughness: 0.5, metalness: 0.7, side: T.DoubleSide }); const w = new T.Mesh(g, m); w.receiveShadow = true; G.add(w); }
+  { const glow = new T.MeshBasicNodeMaterial({ fog: false }); glow.colorNode = vec3(1, 0.55, 0.18).mul(beat.mul(0.15).add(1.7)).mul(lit).mul(white);
     const lip = new T.TorusGeometry(o.r + 0.06, 0.022, 4, 200); lip.rotateX(-Math.PI / 2); lip.translate(0, 0.01, 0); G.add(new T.Mesh(lip, glow)); }
   { const g = new T.RingGeometry(o.r, o.R, 160, 1); g.rotateX(-Math.PI / 2); g.translate(0, 0.004, 0);
-    const m = new T.MeshBasicNodeMaterial(), W = positionWorld.xz, c = fract(W.div(3)), px = max(length(fwidthOf(W)).div(3), 0.002);
+    const m = new T.MeshStandardNodeMaterial(), W = positionWorld.xz, c = fract(W.div(3)), px = max(length(fwidthOf(W)).div(3), 0.002);
     const line = max(smoothstep(px.mul(1.5), 0, abs(c.x.sub(0.5)).sub(0.5).abs()), smoothstep(px.mul(1.5), 0, abs(c.y.sub(0.5)).sub(0.5).abs()));
-    const gl = float(0.4).mul(float(1).sub(line));
-    m.colorNode = vec3(0.011, 0.011, 0.012).mul(hash3(vec3(floor(W.div(3)), 1)).mul(0.16).add(0.92)).mul(float(1).sub(line.mul(0.6))).add(reflect(positionWorld, gl)).add(sheen(positionWorld, gl.mul(1.6))).add(spill(positionWorld).mul(1.5)).mul(lit).mul(white);
-    const t = new T.Mesh(g, m); G.add(t); }
+    const wear = fbm2(W.mul(0.7).add(vec2(5.5, 1.3)), 3), gl = float(0.4).mul(float(1).sub(line));
+    m.colorNode = vec3(0.07, 0.072, 0.08).mul(hash3(vec3(floor(W.div(3)), 1)).mul(0.16).add(0.92)).mul(wear.mul(0.3).add(0.85)).mul(float(1).sub(line.mul(0.6)));
+    m.metalnessNode = float(0.7); m.roughnessNode = wear.mul(0.25).add(0.42).add(line.mul(0.3));
+    m.emissiveNode = reflect(positionWorld, gl).mul(0.6).add(sheen(positionWorld, gl.mul(1.6))).add(spill(positionWorld).mul(1.5)).mul(lit).mul(white);
+    const t = new T.Mesh(g, m); t.receiveShadow = true; t.name = 'terrace'; G.add(t); }
   return G;
+}
+
+// The bar's front (Track 6A, 2026-11-30, club_fight_wide.jpg's left: a counter whose front glows from inside, warm amber, not a lit strip
+// on a black box): onyx-like slabs, one a piece of counter (list: [{ n: its node, x, z, ry, w, y0, y1 }]), clouded and veined, brightest at
+// the foot where its light sits and again under the lip, dark at each panel's frame. Never toward white: its brightest veins well under the
+// camera's white. A piece broken, its slab goes with it. One draw
+export function barFront(list) {
+  const N = list.length, g = new T.PlaneGeometry(1, 1), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), Y = new T.Vector3(), S = new T.Vector3(), alive = list.map(() => true);
+  const m = new T.MeshBasicNodeMaterial({ fog: false }), mesh = new T.InstancedMesh(g, m, N);
+  const put = (i, on) => { const f = list[i]; if (on) M.compose(Y.set(f.x, (f.y0 + f.y1) / 2, f.z), Q.setFromEuler(E.set(0, f.ry, 0)), S.set(f.w, f.y1 - f.y0, 1)); else M.makeScale(0, 0, 0); mesh.setMatrixAt(i, M); };
+  list.forEach((f, i) => put(i, true));
+  const watch = uniform(1).onFrameUpdate(() => { let dirty = false; for (let i = 0; i < N; i++) { const on = list[i].n.alive !== false; if (on !== alive[i]) { alive[i] = on; put(i, on); dirty = true; } } if (dirty) mesh.instanceMatrix.needsUpdate = true; return 1; });
+  const white = Light.whiteNode(), lit = litNow(), beat = beatNow(), W = positionWorld, p = uv();
+  const s = atan(W.x, W.z.negate()).mul(19.2), P = vec2(s.mul(0.85), W.y.mul(1.5));
+  const q = P.add(vec2(fbm2(P.mul(0.6), 3), fbm2(P.mul(0.6).add(vec2(5.2, 1.7)), 3)).mul(1.8));
+  const cloud = fbm2(q.mul(0.7), 3), vn = abs(fbm2(q.mul(1.25).add(vec2(2.3, 8.1)), 3).sub(0.5)), vein = smoothstep(0.045, 0.004, vn);
+  const frame = smoothstep(0, 0.025, p.x).mul(smoothstep(1, 0.975, p.x)).mul(smoothstep(0, 0.05, p.y)).mul(smoothstep(1, 0.95, p.y));
+  const back = exp(p.y.mul(-3.2)).mul(0.55).add(exp(float(1).sub(p.y).mul(-6)).mul(0.22)).add(0.32);
+  const tint = mix(vec3(0.62, 0.2, 0.045), vec3(1, 0.5, 0.17), cloud);
+  m.colorNode = tint.mul(cloud.mul(0.5).add(0.22).add(vein.mul(0.5))).mul(back).mul(frame.mul(0.88).add(0.12)).mul(beat.mul(0.08).add(0.95)).mul(watch).mul(lit).mul(white).mul(1.05);
+  mesh.frustumCulled = false; mesh.name = 'barFront'; return mesh;
 }
 const fwidthOf = (v) => window.TSL.fwidth(v);
 
-Object.assign(Looks, { skyDome, danceBowl, slice: SLICE });
+Object.assign(Looks, { skyDome, danceBowl, barFront, slice: SLICE });

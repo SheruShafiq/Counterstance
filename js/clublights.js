@@ -135,14 +135,71 @@ const ClubLights = {
 { const p0 = Player.takeHit; Player.takeHit = function (s) { const r = p0.call(this, s); try { ClubLights.contact(this.x, this.z, 0.8); } catch (e) { /* never the hit's */ } return r; }; }
 { const a0 = Combat.answer; Combat.answer = function (s, carried) { const r = a0.call(this, s, carried); try { ClubLights.contact(Player.x, Player.z, 1); } catch (e) { /* never the parry's */ } return r; }; }
 
-// the club slice (?slice=club, 2026-11-28): the dome's lamp rings are the room's light; the rig's beams and the dead rig's work lights are
-// not hung there (the floor's own light, its chase, ring and struck cells, stays, round)
+// ─── The club slice's rig (?slice=club; Track 6A, 2026-11-30, dev/targets/club_fight_wide.jpg) ──────────────────────────────────────────
+// The slice plays the club as a place to explore (Campaign explore: true), so Club.active() is false and the story's rig above never runs.
+// Its own here, whatever the story's state: six moving heads hung under the middle lamp ring, their open cones of light sweeping the floor on
+// the music (a turn of the room every eight bars, in and out across it every two), warm amber, pale gold and warm white only (blue is the
+// Taken's alone), lifting on each beat; three of them real spots that cast the fighters' and the furniture's shadows on the floor
+// (js/webgpu/light.js sliceRig). The floor's own light under it (js/webgpu/clubshow.js, the slice's round floor): its plates' faint chase on
+// the beat, and a well of light wherever a blow lands or a parry rings (contact), the cells under it lit and a real light over them, fading.
+// The clock: the music's own when it plays (ClubMusic.clock), else the fight's at the track's 124 BPM (headless captures, before a press)
 if (typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search)) {
-  const tick0 = ClubLights.tick;
-  ClubLights.tick = function (dt) {
-    const r = tick0.call(this, dt); if (this.beams) this.beams.visible = false; if (this.work) this.work.visible = false;
-    if (this.halves) for (const h of this.halves) h.visible = false; // (no galleries)
-    if (this.pool) this.pool.position.y = -0.39; if (this.fall) this.fall.position.y = -0.415; // (the floor's light planes down on the sunken floor, not across the dancers' shins)
-    return r;
+  const SL = { N: 6, LEN: 12.5, AZ: [-50, 70, 190, 10, 130, 250], Y: 10.2, HR: 9.6, BPM: 124, at: [], aim: [], rig: null, beams: null, floor: null, hits: [], wells: [0, 0], wi: 0, inCam: [] };
+  const COL = [[1, 0.6, 0.2], [1, 0.84, 0.55], [1, 0.96, 0.9]]; // amber, pale gold, warm white
+  const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const clock = () => {
+    let sec = null;
+    try { if (typeof ClubMusic !== 'undefined' && ClubMusic.clock) { const c = ClubMusic.clock(); if (c.playing && typeof Sound !== 'undefined' && Sound.ctx) sec = Sound.ctx.currentTime - c.t0; } } catch (e) { /* the fallback below */ }
+    if (sec === null) sec = typeof ClubSlice !== 'undefined' && ClubSlice.started ? ClubSlice.t : performance.now() / 1000;
+    const b = Math.max(0, sec) * SL.BPM / 60; return { b, beat: b % 1, n: Math.floor(b), bar: Math.floor(b / 4) };
   };
+  const drop = () => { for (const k of ['beams', 'floor']) { const o = SL[k]; if (o) { if (o.parent) o.parent.remove(o); o.geometry.dispose(); o.material.dispose(); SL[k] = null; } } SL.rig = null; SL.hits.length = 0; ClubLights.floor = null; };
+  const build = (rig) => {
+    drop(); SL.rig = rig; const G = rig.spots[0].light.parent || R.scene;
+    const g = new THREE.ConeGeometry(1, 1, 24, 1, true); g.translate(0, -0.5, 0);
+    g.setAttribute('aCol', new THREE.InstancedBufferAttribute(new Float32Array(SL.N * 4), 4)); g.attributes.aCol.setUsage(THREE.DynamicDrawUsage);
+    const m = Lit.shader(WGPU.clubLook('beams', { uniforms: { uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    SL.beams = new THREE.InstancedMesh(g, m, SL.N); SL.beams.frustumCulled = false; SL.beams.instanceMatrix.setUsage(THREE.DynamicDrawUsage); SL.beams.renderOrder = 6; G.add(SL.beams);
+    const fg = new THREE.CircleGeometry(13, 96); fg.rotateX(-Math.PI / 2);
+    const fm = Lit.shader(WGPU.clubLook('floor', { uniforms: { uK: { value: 0 }, uB: { value: 0 }, uN: { value: 0 }, uP: { value: new THREE.Vector2() }, uRing: { value: 0 }, uS: { value: 0 }, uCa: { value: new THREE.Color().fromArray(COL[0]) }, uCb: { value: new THREE.Color().fromArray(COL[1]) },
+      uDie: { value: -1 }, uO: { value: new THREE.Vector2() }, uHit: { value: Array.from({ length: RIG.HITS }, () => new THREE.Vector3()) }, uKh: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    SL.floor = new THREE.Mesh(fg, fm); SL.floor.position.set(0, -0.44, 0); SL.floor.frustumCulled = false; SL.floor.renderOrder = 2; G.add(SL.floor); ClubLights.floor = SL.floor;
+    SL.at = SL.AZ.map((deg, i) => { const a = deg * Math.PI / 180, sp = rig.spots[i]; return sp ? [sp.x, sp.y, sp.z] : [Math.sin(a) * SL.HR, SL.Y, -Math.cos(a) * SL.HR]; });
+  };
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), D = new THREE.Vector3(), DN = new THREE.Vector3(0, -1, 0), SC = new THREE.Vector3(), P = new THREE.Vector3(), V = new THREE.Vector3();
+  ClubLights.tick = function (dt) {
+    const Lg = typeof WGPU !== 'undefined' && WGPU.Light, rig = Lg && Lg.slice;
+    if (!rig || Campaign.place !== 'club') { if (SL.rig) drop(); return; }
+    if (SL.rig !== rig || !SL.beams || !SL.beams.parent) build(rig);
+    const K = Math.min(1.5, this.k()), lk = Math.max(0, Lg.k), c = clock(), pulse = Math.exp(-c.beat * 4.5), b = c.b;
+    Lg.sliceBeat = { pulse, beat: c.beat, bar: c.bar, n: c.n };
+    const col = SL.beams.geometry.attributes.aCol, cam = R.camera.position, flo = -0.45, R0 = Math.tan(0.16) * SL.LEN;
+    for (let i = 0; i < SL.N; i++) {
+      // (a turn of the room in eight bars, odd heads the other way; in and out across the floor every two)
+      const [x, y, z] = SL.at[i], phi = b * Math.PI / 16 * (i % 2 ? -1 : 1) + i * Math.PI / 3, rr = 5.2 + 3.6 * Math.sin(b * Math.PI / 4 + i * 1.9);
+      const ax = Math.cos(phi) * rr, az = Math.sin(phi) * rr; SL.aim[i] = [ax, az];
+      D.set(ax - x, flo - y, az - z).normalize();
+      Q.setFromUnitVectors(DN, D); M.compose(P.set(x, y, z), Q, SC.set(R0, SL.LEN, R0)); SL.beams.setMatrixAt(i, M);
+      const cc = COL[(Math.floor(c.bar / 2) + i) % 3], on = (0.55 + 0.45 * pulse) * K;
+      // (no beam sits across the camera: one whose cone the camera is in fades to a quarter over a short while)
+      V.set(cam.x - x, cam.y - y, cam.z - z); const t = V.dot(D), perp = Math.sqrt(Math.max(0, V.lengthSq() - t * t)), across = t > 0 && t < SL.LEN + 1 && perp < R0 * t / SL.LEN + 0.8;
+      SL.inCam[i] = across ? (SL.inCam[i] || 0) + dt : Math.max(0, (SL.inCam[i] || 0) - dt * 2); const fade = SL.inCam[i] > 0.25 ? Math.max(0.25, 1 - (SL.inCam[i] - 0.25) / 0.4) : 1;
+      col.setXYZW(i, cc[0], cc[1], cc[2], Math.min(2, on * 0.11 * fade));
+      const sp = rig.spots[i];
+      if (sp) { const l = sp.light; if (l.userData.base === undefined) l.userData.base = l.intensity; l.position.set(x, y, z); l.target.position.set(ax, flo, az); l.target.updateMatrixWorld(); const u = lum(cc); l.color.setRGB(cc[0] / u, cc[1] / u, cc[2] / u); l.intensity = l.userData.base * lk * (0.7 + 0.35 * pulse) * Math.min(1, K); }
+    }
+    SL.beams.instanceMatrix.needsUpdate = true; col.needsUpdate = true; SL.beams.visible = K > 0;
+    // the floor's own light: its plates' faint chase on the beat, the ring under you off (the heroes' rims carry them), the struck cells
+    const u = SL.floor.material.uniforms; u.uK.value = 0.05 * K; u.uB.value = c.beat; u.uN.value = c.n; u.uP.value.set(Player.x, Player.z); u.uRing.value = 0; u.uS.value = 0; u.uDie.value = -1; u.uKh.value = 1;
+    const H = u.uHit.value; for (let i = 0; i < RIG.HITS; i++) { const h = SL.hits[i]; if (h) { h[3] -= dt; H[i].set(h[0], h[1], Math.max(0, h[2] * h[3] / RIG.HITLIFE)); } else H[i].set(0, 0, 0); }
+    SL.hits = SL.hits.filter((h) => h[3] > 0);
+    // the wells' real light over the struck cells, fading
+    for (let i = 0; i < rig.wells.length; i++) { SL.wells[i] *= Math.exp(-dt * 6.5); const l = rig.wells[i].light; l.intensity = SL.wells[i] < 0.01 ? 0 : ((Lg.env && Lg.env.wellCd) || 90) * SL.wells[i] * lk; }
+  };
+  // a blow landed, a hit taken, a parry: the floor lit under it (the cells and a real light over them, warm white, a breath)
+  ClubLights.contact = function (x, z, k = 1) {
+    if (!SL.floor || Math.hypot(x, z) > 13.2) return; if (SL.hits.length >= RIG.HITS) SL.hits.shift(); SL.hits.push([x, z, k, RIG.HITLIFE]);
+    const rig = SL.rig; if (!rig || !rig.wells.length) return; const i = SL.wi++ % rig.wells.length, l = rig.wells[i].light; l.position.set(x, -0.45 + 2.35, z); SL.wells[i] = Math.min(1.2, Math.max(SL.wells[i], 0.55 * k + 0.35));
+  };
+  ClubLights.sliceRig = SL; // (for the harness: where the heads aim)
 }

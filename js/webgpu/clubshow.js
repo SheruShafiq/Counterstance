@@ -36,7 +36,11 @@ function make(m, kind) {
   const lit = r('uLit', 'float', float(1)), W = positionWorld.xz;
   if (kind === 'beams') {
     const c = attribute('aCol', 'vec4'), vA = positionGeometry.y.negate() /* (the cone's own: 0 at the lamp, 1 at its mouth; positionLocal is after the instance's move) */, e = abs(dot(normalWorld, cameraPosition.sub(positionWorld).normalize())).pow(2.4);
-    const a = float(1).sub(vA.clamp(0, 1)).pow(1.4).mul(e).mul(c.w).mul(lit).mul(r('uK', 'float', float(1)));
+    let a = float(1).sub(vA.clamp(0, 1)).pow(1.4).mul(e).mul(c.w).mul(lit).mul(r('uK', 'float', float(1)));
+    // (the slice, Track 6A 2026-11-30: dust drifting down each beam, so a cone reads as light in the air and not a frosted solid)
+    if (SLICE) { const P = positionGeometry, ang = TSL.atan(P.z, P.x), t = TSL.time, hh = (v) => fract(TSL.sin(dot(v, vec2(127.1, 311.7))).mul(43758.5453));
+      const n = (q) => { const i = floor(q), f = fract(q), s = f.mul(f).mul(f.mul(-2).add(3)); return mix(mix(hh(i), hh(i.add(vec2(1, 0))), s.x), mix(hh(i.add(vec2(0, 1))), hh(i.add(vec2(1, 1))), s.x), s.y); };
+      a = a.mul(n(vec2(ang.mul(3), vA.mul(9).sub(t.mul(0.35)))).mul(0.55).add(n(vec2(ang.mul(7), vA.mul(23).sub(t.mul(0.8)))).mul(0.3)).add(0.42)); }
     m.colorNode = c.xyz.mul(a).mul(1.3).mul(white); m.opacityNode = float(1);
   } else if (kind === 'fall') {
     const d = SLICE ? max(length(W).sub(BOWL + 0.5), 0) : max(vec2(abs(W.x).sub(10.5), max(W.y.sub(13.5), float(-19.5).sub(W.y))), 0), k = smoothstep(0, RIG.FALLW, length(d));

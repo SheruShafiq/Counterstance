@@ -15,7 +15,7 @@ import { Figures, FigureMaterial } from './figure.js';
 import { Effects } from './fx.js';
 import { Screen } from './screen.js';
 import { Fall } from './fall.js';
-import { gradeAt } from './grade.js'; // (minute one's colour script, ?fall=2)
+import { gradeAt, SLICE_GRADE } from './grade.js'; // (minute one's colour script, ?fall=2; the club slice's split tone)
 import { Scars } from './scars.js';
 import { CrowdGPU } from './crowd.js';
 import { TownMaterial } from './townlook.js';
@@ -23,6 +23,9 @@ import { Looks } from './looks.js';
 import { PencilGPU } from './pencil.js';
 import { clubLook } from './clubshow.js';
 import { TitleGPU } from './title.js';
+
+// the club slice (?slice=club, CLAUDE.md's current focus): its frame antialiased and graded (Track 6A, 2026-11-30); every other mode as it was
+const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
 
@@ -78,7 +81,8 @@ export const WGPU = {
     // light pools into it, 2026-11-21; the place's light probe gives glossy surfaces their reflections meanwhile, js/webgpu/light.js.
     // Without them the scene pass writes colour alone: the normals and surface buffers cost ~3 ms of a 4090's frame at 1600x900)
     const ssrOn = new URLSearchParams(location.search).get('ssr') === '1';
-    const scene = pass(R.scene, R.camera, { samples: 0 }), color = scene.getTextureNode('output');
+    // (the slice's scene pass multisampled, 4x: the dome's thin ribs, cables, rails and the blades' edges crawled and stair-stepped at 1080p; ?aa=0 none, to compare)
+    const scene = pass(R.scene, R.camera, { samples: SLICE && !ssrOn && !/[?&]aa=0/.test(location.search) ? 4 : 0 }), color = scene.getTextureNode('output');
     let lit = color;
     if (ssrOn) {
       // (normals at half precision: in 8 bits a flat floor's reflected rays drifted over a room's distance, in steps)
@@ -118,8 +122,11 @@ export const WGPU = {
     // the minute's colour script (?fall=2: js/webgpu/fall.js GRADE): the shadows' tint, the highlights' tint, the saturation; all 1 is none
     const gLo = this.gLo = uniform(new T.Vector3(1, 1, 1)), gHi = this.gHi = uniform(new T.Vector3(1, 1, 1)), gSat = this.gSat = uniform(1);
     const curve = (v) => v.mul(v.mul(2.51).add(0.03)).div(v.mul(v.mul(2.43).add(0.59)).add(0.14)).clamp(0, 1); // (Narkowicz's fit of ACES)
+    // (the slice's split tone kept off saturated colour and white-hot cores: grade.js SLICE_GRADE)
+    const tint = (x0, lum) => { if (!SLICE) return mix(gLo, gHi, smoothstep(0.03, 0.9, lum)); const mx = max(x0.r, max(x0.g, x0.b)).max(1e-5), chroma = mx.sub(TSL.min(x0.r, TSL.min(x0.g, x0.b))).div(mx), keep = TSL.float(1).sub(chroma.mul(0.75)).mul(TSL.float(1).sub(smoothstep(1.1, 3.5, lum)));
+      return mix(vec3(1), mix(gLo, gHi, smoothstep(0.03, 0.9, lum)), keep); };
     const tone = Fn(([hdr]) => {
-      const x0 = hdr.rgb.mul(exposure), lum = TSL.dot(x0, vec3(0.2126, 0.7152, 0.0722)), x = mix(vec3(lum), x0, gSat).mul(mix(gLo, gHi, smoothstep(0.03, 0.9, lum))).toVar(), peak = max(x.r, max(x.g, x.b)).max(1e-5); // (colour only: scaling the alpha too made the brightest pixels see-through)
+      const x0 = hdr.rgb.mul(exposure), lum = TSL.dot(x0, vec3(0.2126, 0.7152, 0.0722)), x = mix(vec3(lum), x0, gSat).mul(tint(x0, lum)).toVar(), peak = max(x.r, max(x.g, x.b)).max(1e-5); // (colour only: scaling the alpha too made the brightest pixels see-through)
       const top = curve(peak); // (a core far above white goes toward white, keeping its hue on the way: never toward another hue)
       return vec4(mix(x.mul(top.div(peak)), vec3(top), smoothstep(2, 14, peak).mul(0.65)), 1);
     });
@@ -155,7 +162,7 @@ export const WGPU = {
     // have a generic circle under me": nothing cast one but the old round blob). Looked for about once a second, so a body made since is in
     if (this.frames % 60 === 1) R.scene.traverse((o) => { if (o.isMesh && !o.castShadow && o.material && o.material.isFigure) o.castShadow = true; });
     if (this.warmDue && --this.warmDue === 0) this.warm(R, true);
-    if (this.gLo) { const M = Fall.F2 && typeof Prologue !== 'undefined' && Prologue.M, D = M && M.def.id === 'windows' && M.f && M.f.dv, g = D && D.fall && !D.warm ? gradeAt(M.t + Fall.DIVE) : null; if (g) { this.gLo.value.set(...g[0]); this.gHi.value.set(...g[1]); this.gSat.value = g[2]; } else if (this.gSat.value !== 1 || this.gLo.value.x !== 1) { this.gLo.value.set(1, 1, 1); this.gHi.value.set(1, 1, 1); this.gSat.value = 1; } }
+    if (this.gLo) { const M = Fall.F2 && typeof Prologue !== 'undefined' && Prologue.M, D = M && M.def.id === 'windows' && M.f && M.f.dv, g = D && D.fall && !D.warm ? gradeAt(M.t + Fall.DIVE) : null; if (g) { this.gLo.value.set(...g[0]); this.gHi.value.set(...g[1]); this.gSat.value = g[2]; } else if (SLICE) { this.gLo.value.set(...SLICE_GRADE.lo); this.gHi.value.set(...SLICE_GRADE.hi); this.gSat.value = SLICE_GRADE.sat; } else if (this.gSat.value !== 1 || this.gLo.value.x !== 1) { this.gLo.value.set(1, 1, 1); this.gHi.value.set(1, 1, 1); this.gSat.value = 1; } }
     this.pipe.render();
     if (R.cutCrop) { R.cutCrop = false; R.camera.clearViewOffset(); } // (the Cut-in's punch-in is this frame's only: render.js cutFrame)
   },

@@ -38,6 +38,9 @@ const lightColor = (c) => unit(emitter(c));
 import { Air } from './air.js';
 import { Show, look } from './show.js';
 import { Surface } from './surface.js';
+// the club slice (?slice=club, CLAUDE.md's current focus): its room's own light (sliceRig), never the other modes'
+const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
+const CASTER = 11; // (the slice's spots' shadow layer: Air's haze is 10)
 
 export const Light = {
   ENV: {
@@ -112,10 +115,11 @@ export const Light = {
       const wash = !!(rec.parent && rec.parent.mat === 'pool'), up = wash ? 5 : rec.r * 0.6;
       const p = new THREE.PointLight(lightColor(rec.named ? NEON[rec.named] || rec.color : rec.color), (wash ? env.washLux : env.glowLux) * up * up, wash ? rec.r * 1.6 : rec.r * 1.4, 2);
       p.position.set(rec.x, wash ? rec.y + 3 : rec.y, rec.z);
-      G.add(p); this.lights.push({ light: p, parent: rec.parent });
+      G.add(p); this.lights.push({ light: p, parent: rec.parent, tag: rec.tag, tagI: rec.tagI }); // (tag: what the light is, a plan's name for it: the slice's budget and its breathing, js/plans/club.js)
     }
     Show.place(this.heads, L, screens);
-    this.strips(TA, env, G);
+    const slice = SLICE && L.id === 'club'; this.slice = null;
+    if (slice) this.sliceRig(env, G); else this.strips(TA, env, G); // (the slice's lit strips are their own glow: a light every 2.5 m of them was its frame's cost and read as rows of lamps on the floor)
     this.haze(L, env, G);
     this.sky(env, G);
     // the room's own light: an indoor place has no sky, no moon; what bounces about it is a little even light in the look's colour (a
@@ -152,6 +156,29 @@ export const Light = {
     }
   },
 
+  // The club slice's own light (Track 6A, 2026-11-30, against dev/targets/club_fight_wide.jpg): the room's base a cool dark slate from above
+  // and a warm near-black from below (a hemisphere: the dome's ribs, the booths, the speakers, the cloth and the people read as dark forms,
+  // never cut-outs), against which the warm practicals pool; the rig's moving heads as real spots, the first two casting shadows (1024², redrawn
+  // in turn, one every other frame), swept on the music by js/clublights.js; two wells of light for the floor under a blow or a parry
+  // (ClubLights.contact), dark until one lands. All made here, with the place, so no light is added later (a new light remakes every lit
+  // material's shader). this.slice: { spots, wells, hemi }; the frame below breathes the lamps with Light.sliceBeat.
+  // (The shadows draw only what moves: the room as built is kept off the caster layer, CASTER, so a spot's shadow pass is the fighters,
+  // the Taken and what breaks off the room, not the whole room's draws again: three full passes a frame cost the frame 4 ms of CPU.)
+  sliceRig(env, G) {
+    const THREE = window.THREE, S = this.slice = { spots: [], wells: [], hemi: null };
+    const hemi = new THREE.HemisphereLight(unit(new THREE.Color('#7d8fb0')), unit(new THREE.Color('#3a2414')).multiplyScalar(0.5), env.fillLux || 5);
+    G.add(hemi); this.lights.push({ light: hemi, slice: 'fill' }); S.hemi = hemi;
+    const heads = [[-50, 10.2], [70, 10.2], [190, 10.2]]; // (azimuth°, hung from the middle ring's frame)
+    for (const [deg, y] of heads) {
+      const a = deg * Math.PI / 180, x = Math.sin(a) * 9.6, z = -Math.cos(a) * 9.6, s = new THREE.SpotLight(lightColor('#ffc27a'), env.beamCd || 1100, 30, 0.16, 0.6, 2);
+      s.position.set(x, y, z); s.target.position.set(x * 0.3, -0.45, z * 0.3);
+      if (S.spots.length < 2) { s.castShadow = true; s.shadow.camera.layers.set(CASTER); s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0005; s.shadow.normalBias = 0.03; s.shadow.camera.near = 1; s.shadow.camera.far = 30; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; }
+      G.add(s, s.target); const e = { light: s, slice: 'beam', head: true, x, y, z }; this.lights.push(e); S.spots.push(e);
+    }
+    for (let i = 0; i < 2; i++) { const p = new THREE.PointLight(lightColor('#fff0dc'), 0, 9.5, 2); p.position.set(0, -10, 0); G.add(p); const e = { light: p, slice: 'well', head: true }; this.lights.push(e); S.wells.push(e); }
+    G.traverse((o) => { if (o.isMesh) o.userData.roomStatic = true; }); // (the room as built: never on the caster layer)
+  },
+
   // The place's haze: a box of air the size of the place, raymarched (three's volume material): at each step it gathers the light the spots
   // put there (their beams, with the shadows of what stands in them) and the room's glow, the average of every other light at the room's
   // middle, so the air carries the room's colour as a club's haze does. Thickness from ENV.air; drawn by its own pass (boot.js).
@@ -165,7 +192,7 @@ export const Light = {
       glow.add(c.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity / d2));
     }
     const beams = this.lights.filter((e) => e.light.isSpotLight).map((e) => e.light); // (the beams: the spots)
-    const [w, d] = L.size, a = Air.box(G, { size: [w, env.airH, d], density: env.air, glow: glow.multiplyScalar(env.airGlow).toArray(), lights: beams }); // (js/webgpu/air.js)
+    const [w, d] = L.size, a = Air.box(G, { size: [w, env.airH, d], density: env.air, glow: glow.multiplyScalar(env.airGlow).toArray(), lights: beams, height: env.airFloor }); // (js/webgpu/air.js; airFloor: the air thin below its first height, whole above its second)
     this.air = a && { density: a.density, air: a.glow, box: a.mesh };
   },
 
@@ -217,6 +244,22 @@ export const Light = {
     return new THREE.MeshStandardNodeMaterial({ color: TA.colors[key], roughness: s[0], metalness: s[1] });
   },
 
+  // the slice's lamps alive (Track 6A): on the music's beat (Light.sliceBeat, js/clublights.js; its own clock at the track's tempo before the
+  // music starts) the rings' lamps and the DJ's lift a little and fall back; the rings' half-dead ones (one in four) stutter, each at its own
+  // time; the bar and the balcony breathe slowly. A light whose piece is broken stays dark (above)
+  breathe(k) {
+    const B = this.sliceBeat || { pulse: 0, bar: 0 }, t = typeof Time !== 'undefined' ? Time.real : performance.now() / 1000;
+    for (const e of this.lights) {
+      if (!e.tag || e.base === undefined || !e.light.visible) continue; const i = e.tagI || 0;
+      let m = 1;
+      if (e.tag === 'ring') { const sick = (i * 7 + 3) % 4 === 0; m = 0.86 + 0.3 * B.pulse; if (sick) { const f = Math.sin(t * (11 + i) + i * 1.7) * Math.sin(t * (3.1 + i * 0.37)); m *= f > 0.55 ? 0.15 : f > 0.3 ? 0.6 : 1; } }
+      else if (e.tag === 'dj') m = 0.8 + 0.45 * B.pulse;
+      else if (e.tag === 'bar' || e.tag === 'backbar' || e.tag === 'mezz') m = 0.94 + 0.06 * Math.sin(t * 0.9 + i * 1.3);
+      else if (e.tag === 'lounge') m = 0.95 + 0.05 * Math.sin(t * 2.3 + i * 0.7) * Math.sin(t * 0.37 + i);
+      e.light.intensity = e.base * k * m;
+    }
+  },
+
   // The place's light probe: the room seen from one point, once, after it is built, kept as the light that comes from everywhere: every
   // glossy surface reflects the room's own neon and signs, and what is in shadow gets the room's coloured bounce light. (One point for a
   // whole room is off by the room's size in what a reflection shows: placed where the eye spends its time. Taken again when the place
@@ -250,8 +293,14 @@ export const Light = {
     for (const e of this.lights) e.light.visible = !e.parent || e.parent.alive !== false;
     // the room's light now: a parry's blackout (Lit.k) and the club's night after 00:17 (Club.dark), on every light of the place; the
     // rig's heads are the show's (show.js), which takes the same k
-    const k = Math.max(0, typeof Lit !== 'undefined' ? Lit.k : 1) * (typeof Club !== 'undefined' && Club.dark ? 0.05 : 1);
+    // (the slice: never the night's 5%. Its room is the club after 00:17 from its first frame, and at 5% its every lamp was a twentieth of
+    // itself, the room a black field round the bowl, Track 6A 2026-11-30: its night is the rig's and the lamps' own, below)
+    const k = Math.max(0, typeof Lit !== 'undefined' ? Lit.k : 1) * (!this.slice && typeof Club !== 'undefined' && Club.dark ? 0.05 : 1);
     if (k !== this.k) { this.k = k; for (const e of this.lights) if (!e.head && !e.screen && e.base !== undefined) e.light.intensity = e.base * k; }
+    if (this.slice) { this.breathe(k); const sh = this.slice.spots.filter((e) => e.light.castShadow); const turn = this.slice.turn = (this.slice.turn || 0) + 1; if (sh.length && turn % 2 === 0) sh[(turn / 2) % sh.length].light.shadow.needsUpdate = true; // (one shadow redrawn every other frame, the two in turn: a redraw is ~2 ms of CPU in the fight, the bodies' skinned parts; each spot's shadow is a frame or four behind at most)
+      // (what casts into the spots' shadows, looked for twice a second: whatever casts a shadow and isn't the room as built, the bodies and the
+      // pieces broken off it, js/breakables.js, js/webgpu/rubble.js)
+      if (turn % 30 === 1) R.scene.traverse((o) => { if (o.isMesh && o.castShadow && !o.userData.roomStatic) o.layers.enable(CASTER); }); }
     { const now = typeof Time !== 'undefined' ? Time.real : performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (this.t0 ?? now))); this.t0 = now; Show.frame(dt, k); }
     const white = 1.2 * 2 ** this.ev; this.whiteNode().value = white;
     R.renderer.toneMappingExposure = 1 / white; if (W.exposure) W.exposure.value = 1 / white;

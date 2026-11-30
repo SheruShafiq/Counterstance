@@ -6,6 +6,8 @@
 // (js/webgpu/podrow.js).
 //   Air.box(G, { size: [w, h, d], at: [x, y, z], density, glow: [r, g, b] (light the air shows everywhere), lights: [...], steps })
 // density: how thick (the club's machine haze 0.075; clear air 0); the lights must be in the same scene. Returns { mesh, density, glow }.
+// height: [y0, y1] (optional): the air thin below y0 and whole from y1 up, so a haze can hang in a room's upper air and leave the floor's
+// people clear (the club slice's dome, Track 6A 2026-11-30: the beams and the lamp rings in haze, the fight under it crisp)
 export const Air = {
   LAYER: 10, // (the post chain's haze pass draws only this layer)
   made: [], // every haze mesh made: the haze pass is skipped while none of them is in the scene and shown (boot.js, Air.any)
@@ -14,14 +16,14 @@ export const Air = {
       let o = m; while (o && o.visible) { if (o === scene) return true; o = o.parent; } }
     return false;
   },
-  box(G, { size, at = [0, size[1] / 2, 0], density, glow = [0, 0, 0], lights, steps = 12 }) {
-    const THREE = window.THREE, { Fn, uniform, vec3, screenCoordinate, interleavedGradientNoise, lights: lightsNode, screenUV } = window.TSL, W = window.WGPU;
+  box(G, { size, at = [0, size[1] / 2, 0], density, glow = [0, 0, 0], lights, steps = 12, height = null }) {
+    const THREE = window.THREE, { Fn, uniform, vec3, screenCoordinate, interleavedGradientNoise, lights: lightsNode, screenUV, smoothstep } = window.TSL, W = window.WGPU;
     if (!W || !W.sceneDepth || /[?&]air=0/.test(location.search)) return null; // (?air=0: clear air, to compare)
     const d = uniform(density), g = uniform(new THREE.Vector3(...glow).multiplyScalar(density));
     const m = new THREE.VolumeNodeMaterial({ steps });
     m.offsetNode = interleavedGradientNoise(screenCoordinate); // (each pixel starts its steps at its own offset: no bands)
-    m.scatteringNode = Fn(() => d);
-    m.scatteringEmissiveNode = Fn(() => vec3(g));
+    if (height) { const lay = (P) => smoothstep(height[0], height[1], P.y).mul(0.92).add(0.08); m.scatteringNode = Fn(({ positionRay }) => d.mul(lay(positionRay))); m.scatteringEmissiveNode = Fn(({ positionRay }) => vec3(g).mul(lay(positionRay))); }
+    else { m.scatteringNode = Fn(() => d); m.scatteringEmissiveNode = Fn(() => vec3(g)); }
     for (const l of lights) l.layers.enable(this.LAYER); // (a light counts in a pass only if the pass's camera sees its layer)
     m.lightsNode = lightsNode(lights);
     m.depthNode = W.sceneDepth.sample(screenUV); // (the air stops at the first surface)

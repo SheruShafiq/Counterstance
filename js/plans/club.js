@@ -88,15 +88,79 @@
 // the floor, a third of them dead after 00:17. No signs on the walls. The dome and its sky are drawn by js/webgpu/looks.js (skyDome,
 // danceBowl); this says where, and gives the room its collision and its light.
 Object.assign(Plan, {
-  // bowl { r, depth, lift, reach, R }: a round floor sunk depth below the rest, r across; the place's own ground lifted inside lift and
-  // laid again in metre cells out to reach (each run of cells one box): down in the bowl, level outside it
+  // bowl { r, depth, R }: a round floor sunk depth below the rest, r across. Uses 1 sunken floor box + exact O(1) analytic circular rim
+  // hooks on World (replacing 1,152 thin boxes that slowed World.near() ~200x per frame while still keeping exact 0.000 m circle precision).
   bowl(p, TA) {
-    for (const n of TownStructure.nodes) if (n.ground && Math.hypot(n.x, n.z) < p.lift) { n.alive = false; n.latent = true; if (n.b) { n.b.off = true; const i = World.boxes.indexOf(n.b); if (i >= 0) World.boxes.splice(i, 1); } TownStructure.draw(n); }
-    for (let z = -p.reach + 0.5; z < p.reach; z += 1) {
-      let run = null; const flush = () => { if (run) World.box({ x0: run.x0, x1: run.x1, y0: run.top - 0.6, y1: run.top, z0: z - 0.5, z1: z + 0.5, ground: true }); run = null; };
-      for (let x = -p.reach + 0.5; x < p.reach; x += 1) { const r = Math.hypot(x, z); if (r > p.reach) { flush(); continue; } const top = r < p.r ? -p.depth : 0;
-        if (run && run.top === top) run.x1 = x + 0.5; else { flush(); run = { x0: x - 0.5, x1: x + 0.5, top }; } }
-      flush();
+    for (const n of TownStructure.nodes) if (n.ground) { n.alive = false; n.latent = true; if (n.b) { n.b.off = true; const i = World.boxes.indexOf(n.b); if (i >= 0) World.boxes.splice(i, 1); } TownStructure.draw(n); }
+    if (TA.L && Plan.owns(TA.L)) TA.L.seamIn = null;
+    const [w, d] = (TA.L && TA.L.size) || [p.R * 2 + 8, p.R * 2 + 8], X = w / 2, Z = d / 2, r = p.r, down = -p.depth;
+    // One base ground box at the sunken dancefloor depth; the outer terrace (hypot(x,z) >= r) at y=0 is solved analytically below
+    World.box({ x0: -X, x1: X, y0: down - 0.6, y1: down, z0: -Z, z1: Z, ground: true });
+    World._clubBowl = { r, r2: r * r, depth: p.depth, layout: World.layout };
+    if (!World._clubBowlHooked) {
+      World._clubBowlHooked = true;
+      const bowl = () => (World._clubBowl && World.layout === World._clubBowl.layout ? World._clubBowl : null);
+      const origGround = World.groundAt;
+      World.groundAt = function (x, z, fromY = 1e9) {
+        let best = origGround.call(this, x, z, fromY);
+        const B = bowl();
+        if (B && x * x + z * z >= B.r2 && 0 <= fromY + 0.05 && 0 > best) best = 0;
+        return best;
+      };
+      const origSolid = World.solidAt;
+      World.solidAt = function (x, y, z) {
+        const B = bowl();
+        if (B && x * x + z * z >= B.r2 && y < 0 && y > -B.depth - 0.6) return true;
+        return origSolid.call(this, x, y, z);
+      };
+      const origMove = World.moveBody;
+      World.moveBody = function (b, dt) {
+        const B = bowl(), step = b.step ?? b.snap, prevY = b.y;
+        const res = origMove.call(this, b, dt);
+        if (B && b.y < -0.02 && b.y + b.h > -B.depth - 0.6) {
+          const dist = Math.hypot(b.x, b.z), lim = B.r - (b.r || 0);
+          const canStep = step && (0 - prevY <= B.depth + 0.06) && this.headroom(b, 0);
+          if (canStep) {
+            if (dist >= B.r) { b.y = 0; if (b.vy < 0) b.vy = 0; res.ground = true; }
+          } else if (dist > lim && dist > 1e-5) {
+            const nx = -b.x / dist, nz = -b.z / dist;
+            b.x = -nx * lim; b.z = -nz * lim;
+            const vn = b.vx * nx + b.vz * nz;
+            if (vn < 0) { b.vx -= nx * vn; b.vz -= nz * vn; }
+            res.wall = true; res.wallN = [nx, nz];
+          }
+        }
+        return res;
+      };
+      const origRay = World.raycast;
+      World.raycast = function (ox, oy, oz, dx, dy, dz, maxD) {
+        let hit = origRay.call(this, ox, oy, oz, dx, dy, dz, maxD);
+        const B = bowl(); if (!B) return hit;
+        let best = hit ? hit.d : maxD;
+        if (dy < -1e-6) {
+          const t = (0 - oy) / dy;
+          if (t > 0.01 && t < best) {
+            const hx = ox + dx * t, hz = oz + dz * t;
+            if (hx * hx + hz * hz >= B.r2) { best = t; hit = { d: t, x: hx, y: 0, z: hz, nx: 0, ny: 1, nz: 0, box: null }; }
+          }
+        }
+        const a = dx * dx + dz * dz;
+        if (a > 1e-9) {
+          const hb = ox * dx + oz * dz, c = ox * ox + oz * oz - B.r2, disc = hb * hb - a * c;
+          if (disc >= 0) {
+            const sq = Math.sqrt(disc);
+            for (const t of [(-hb - sq) / a, (-hb + sq) / a]) {
+              if (t <= 0.01 || t >= best) continue;
+              const hy = oy + dy * t;
+              if (hy >= -B.depth && hy <= 0) {
+                const hx = ox + dx * t, hz = oz + dz * t, inv = 1 / B.r;
+                best = t; hit = { d: t, x: hx, y: hy, z: hz, nx: -hx * inv, ny: 0, nz: -hz * inv, box: null };
+              }
+            }
+          }
+        }
+        return hit;
+      };
     }
     TownStructure.flush(); World.index();
     if (typeof WGPU !== 'undefined' && WGPU.Looks && WGPU.Looks.danceBowl) TA.G.add(WGPU.Looks.danceBowl({ r: p.r, depth: p.depth, R: p.R, rings: p.rings, bar: p.bar, pools: p.pools }));
@@ -112,17 +176,23 @@ Object.assign(Plan, {
       World.box({ x0: x - 0.5, x1: x + 0.5, y0: 0, y1: p.foot + 6, z0: z - 0.5, z1: z + 0.5 });
     }
     const D = typeof WGPU !== 'undefined' && WGPU.Looks && WGPU.Looks.skyDome ? WGPU.Looks.skyDome(p) : null; if (D) TA.G.add(D.group);
-    for (const [r, y] of p.rings || []) for (let k = 0; k < (p.lamps || 4); k++) { const a = (k + 0.25) / (p.lamps || 4) * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r, f = TA.box(x, y + 0.05, z, 0.3, 0.14, 0.3, 'metal', false, { hp: 99 }); TA.glowAt(x, y - 0.4, z, 11, '#ffa040', f); }
+    (p.rings || []).forEach(([r, y], j) => { for (let k = 0; k < (p.lamps || 4); k++) { const a = (k + 0.25 + j * 0.37) / (p.lamps || 4) * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r, f = TA.box(x, y + 0.05, z, 0.3, 0.14, 0.3, 'metal', false, { hp: 99 }); TA.glowAt(x, y - 0.4, z, 11, '#ffa040', f); this.tag(TA, 'ring', j * 10 + k); } });
   },
+  // the last light a part put in, named for the room's light (js/webgpu/light.js under the slice: what it keeps of its budget, how each one
+  // breathes with the music: the lamp rings, the bar, the DJ, the lounge's lamps, the mezzanine's)
+  tag(TA, tag, i = 0) { const L = TA.lights[TA.lights.length - 1]; if (L) { L.tag = tag; L.tagI = i; } },
   // arcbar { r, from, to (azimuth°), h, d }: a bar bent round an arc of the room, facing its middle: the counter in pieces you can break,
   // its front a warm glow, its top, stools before it; the back bar along the glass, lit shelves and bottles on them
   arcbar(p, TA) {
     const a0 = p.from * Math.PI / 180, a1 = p.to * Math.PI / 180, L = Math.abs(a1 - a0) * p.r, n = Math.max(2, Math.round(L / 1.25)), h = p.h || 1.1, d = p.d || 1;
     const at = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r];
-    const segs = [];
+    const segs = [], fronts = [];
     for (let i = 0; i < n; i++) {
       const a = a0 + (a1 - a0) * (i + 0.5) / n, [x, z] = at(a, p.r), w = L / n + 0.04, ry = -a;
       const c = TA.box(x, h / 2, z, w, h, d, 'dark', true, { hp: 6, ry }); segs.push(c);
+      // (Track 6A, 2026-11-30, club_fight_wide.jpg's left: the counter's front a warm backlit amber slab, onyx-like, veined, its panels
+      // framed; drawn by js/webgpu/looks.js barFront over the dark carcass, each panel gone with its piece of counter)
+      { const [fx, fz] = at(a, p.r - d / 2 - 0.014); fronts.push({ n: c, x: fx, z: fz, ry, w: w - 0.05, y0: 0.09, y1: h - 0.1 }); }
       TA.box(x, h + 0.025, z, w + 0.02, 0.05, d + 0.16, 'metal', false, { hp: 1, ry, supports: [c] }); // (the counter top dark metal: the reviewed slice, 2026-11-28, had a blinding block of amber here)
       { const [fx, fz] = at(a, p.r - d / 2 - 0.09); TA.box(fx, h - 0.06, fz, w - 0.02, 0.025, 0.02, 'amber', false, { hp: 1, ry, supports: [c], face: [0, -1, 0] }); } // (the warm wash under the counter's lip, down its dark front)
       const [bx, bz] = at(a, p.r + 2.4), back = TA.box(bx, 1.5, bz, w, 3, 0.3, 'dark', true, { hp: 20, ry });
@@ -139,9 +209,68 @@ Object.assign(Plan, {
       if (i % 2 === 0) this.drinks(TA, x, h + 0.05, z, 0.25, c, i * 13 + 5);
       if (i % 2 === 1) { const [sx, sz] = at(a, p.r - d / 2 - 0.75), s = TA.cyl(sx, 0.38, sz, 0.05, 0.76, 'metal', true, { hp: 2 }); TA.cyl(sx, 0.78, sz, 0.2, 0.06, 'dark', false, { supports: [s] }); }
     }
-    for (let k = 0; k < 4; k++) { const [x, z] = at(a0 + (a1 - a0) * (k + 0.5) / 4, p.r - 1); TA.glowAt(x, 1.2, z, 7, '#ffae5a', segs[Math.min(n - 1, Math.floor((k + 0.5) / 4 * n))]); }
+    for (let k = 0; k < 4; k++) { const [x, z] = at(a0 + (a1 - a0) * (k + 0.5) / 4, p.r - 1); TA.glowAt(x, 1.2, z, 7, '#ffae5a', segs[Math.min(n - 1, Math.floor((k + 0.5) / 4 * n))]); this.tag(TA, 'bar', k); }
+    // the back bar's own warm bounce, behind the bottles toward the floor (Track 6A: the shelves read lit, the patrons behind the counter rimmed)
+    for (let k = 0; k < 2; k++) { const [x, z] = at(a0 + (a1 - a0) * (k + 0.5) / 2, p.r + 1.6); TA.glowAt(x, 2.1, z, 4.2, '#ff9a48', segs[Math.min(n - 1, Math.floor((k + 0.5) / 2 * n))]); this.tag(TA, 'backbar', k); }
     // the stanchions: posts behind the counter up to the canopy, each tied back to it
     for (let k = 0; k <= 5; k++) { const a = a0 + (a1 - a0) * k / 5, [x, z] = at(a, p.r + 0.9), [bx, bz] = at(a, p.r + 2.55); const post = TA.cyl(x, 1.6, z, 0.07, 3.2, 'metal', true, { hp: 30 }); TA.beam([x, 3.15, z], [bx, 3.15, bz], 0.09, 'metal', post); }
+    if (typeof WGPU !== 'undefined' && WGPU.Looks && WGPU.Looks.barFront) TA.G.add(WGPU.Looks.barFront(fronts));
+  },
+  // mezz { r0, r1, from, to (azimuth°), y }: the old observation lounge's upper balcony, bent round the bar's side of the dome (Track 6A,
+  // 2026-11-30, club_fight_wide.jpg's upper left, club_fight_close.jpg's): a deck on columns behind the back bar and hangers up to the dome's
+  // frame, its front a dark fascia with a warm amber strip under its lip and its underside glowing amber, a railing with a warm line under its
+  // handrail and lanterns on it, people along it looking down at the floor. The deck is a picture to stand people on (its pieces break, it
+  // is not walked: a turned box's collision is its unturned one, js/town.js add)
+  mezz(p, TA) {
+    const a0 = p.from * Math.PI / 180, a1 = p.to * Math.PI / 180, y = p.y, r0 = p.r0, r1 = p.r1, rm = (r0 + r1) / 2, n = Math.max(4, Math.round(Math.abs(a1 - a0) * r1 / 1.5));
+    const at = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r], dA = (a1 - a0) / n, people = [];
+    const domeY = (r) => (p.foot || 2.6) + (p.crown || 19) * Math.sqrt(Math.max(0, 1 - (r / (p.R || 26)) ** 2));
+    // the columns behind the back bar, one every third bay, each holding its three bays of deck (cut one and they come down, and all on them)
+    const cols = []; for (let i = 0; i < n; i += 3) { const a = a0 + dA * (i + 0.5), [cx, cz] = at(a, r1 - 0.7), col = TA.cyl(cx, (y - 0.13) / 2, cz, 0.14, y - 0.13, 'metal', true, { hp: 40 }); TA.box(cx, y - 0.2, cz, 0.36, 0.14, 0.36, 'metal', false, { hp: 99, ry: -a, supports: [col] }); cols.push(col); }
+    for (let i = 0; i < n; i++) {
+      const a = a0 + dA * (i + 0.5), ry = -a, wOut = Math.abs(dA) * r1 + 0.06, wIn = Math.abs(dA) * r0 + 0.04, [x, z] = at(a, rm);
+      const deck = TA.box(x, y, z, wOut, 0.26, r1 - r0, 'metal', false, { hp: 60, ry, supports: [cols[Math.floor(i / 3)]] });
+      { const [fx, fz] = at(a, r0 + 0.06); const fas = TA.box(fx, y - 0.12, fz, wIn, 0.56, 0.12, 'dark', false, { hp: 20, ry, supports: [deck] });
+        const [sx, sz] = at(a, r0 + 0.16); TA.box(sx, y - 0.42, sz, wIn, 0.035, 0.05, 'amber', false, { hp: 1, ry, supports: [fas], face: [0, -1, 0] }); }
+      { const [ux, uz] = at(a, r0 + 1.15); TA.box(ux, y - 0.145, uz, wIn + 0.1, 0.02, 1.7, 'dim', false, { hp: 1, ry, supports: [deck], face: [0, -1, 0], tint: '#b0561c' }); } // (the underside's warm glow near its edge)
+      { const [ux, uz] = at(a, r0 + 3.2); TA.box(ux, y - 0.15, uz, Math.abs(dA) * (r0 + 3.2), 0.02, 2.2, 'dim', false, { hp: 1, ry, supports: [deck], face: [0, -1, 0], tint: '#4a240e' }); }
+      // the railing: a post a bay, the handrail, a mid rail, a warm line under the handrail toward the floor
+      { const [px, pz] = at(a0 + dA * i, r0 + 0.18); TA.box(px, y + 0.6, pz, 0.05, 0.95, 0.05, 'metal', false, { hp: 4, ry, supports: [deck] });
+        const [hx, hz] = at(a, r0 + 0.18), hand = TA.box(hx, y + 1.08, hz, wIn + 0.02, 0.06, 0.08, 'metal', false, { hp: 4, ry, supports: [deck] });
+        TA.box(hx, y + 0.62, hz, wIn, 0.035, 0.035, 'metal', false, { hp: 3, ry, supports: [deck] });
+        const [lx, lz] = at(a, r0 + 0.13); TA.box(lx, y + 1.035, lz, wIn - 0.06, 0.014, 0.014, 'dim', false, { hp: 1, ry, supports: [hand], tint: '#e08a3c' });
+        if (i % 4 === 2) { const lamp = TA.cyl(hx, y + 1.25, hz, 0.07, 0.24, 'amber', false, { hp: 1, supports: [hand] }); TA.cyl(hx, y + 1.385, hz, 0.09, 0.025, 'metal', false, { hp: 1, supports: [lamp] }); } }
+      // the hangers from the deck's edge up into the dome's frame, every third bay
+      if (i % 3 === 1) { const [hx, hz] = at(a, r0 + 0.45); TA.beam([hx, y + 0.13, hz], [hx, domeY(r0 + 0.45) - 0.2, hz], 0.035, 'metal', deck); }
+    }
+    // organic clustered patrons along the balcony rail (groups of 2-3 leaning near the rail & a few slightly back, never evenly-spaced fence posts)
+    { const clusters = [0.09, 0.13, 0.16, 0.28, 0.32, 0.44, 0.47, 0.50, 0.64, 0.68, 0.72, 0.83, 0.87, 0.91];
+      const lim = Math.min(p.people || 14, clusters.length);
+      for (let k = 0; k < lim; k++) {
+        const u = clusters[k], aa = a0 + (a1 - a0) * u, rr = r0 + 0.58 + ((k * 37) % 7) * 0.14;
+        const [qx, qz] = at(aa, rr), turn = ((k * 53) % 9 - 4) * 0.1;
+        people.push([qx, qz, Math.atan2(-qx, -qz) + turn, y + 0.13]);
+      } }
+    // the stair up to it behind the back bar, under the deck's far end (its look: treads on two stringers, not walked)
+    { const rS = r1 - 1.7, span = 6 / rS * Math.sign(dA), aT = a1 - dA * 0.4, aB = aT - span;
+      const str = [-0.55, 0.55].map((off) => { const [ax, az] = at(aT, rS + off), [bx, bz] = at(aB, rS + off); return TA.beam([ax, y - 0.1, az], [bx, 0.05, bz], 0.06, 'metal'); });
+      for (let s = 1; s < 15; s++) { const u = s / 15, aa = aT - span * u, [tx, tz] = at(aa, rS); TA.box(tx, (y - 0.1) * (1 - u), tz, 0.3, 0.05, 1.2, 'metal', false, { hp: 4, ry: -aa, supports: str }); } }
+    if (people.length) this.patrons({ list: people, state: 'civil' }, TA);
+  },
+  // stacks { list: [[x, z, face, y]], w, h }: the speaker stacks (Plan.speakers) with their cones' rims lit a breath of amber, each with its box
+  stacks(p, TA) {
+    const n0 = TownStructure.nodes.length; this.speakers(p, TA);
+    const boxes = TownStructure.nodes.slice(n0).filter((q) => q.mat === 'dark' && q.solid), w = p.w || 1.1, h = p.h || 2.8;
+    for (const [x, z, f, y = 0] of p.list) {
+      const ns = f === 'n' || f === 's', s = f === 's' || f === 'e' ? 1 : -1, o = 0.8 / 2 + 0.035, own = boxes.filter((q) => Math.abs(q.x - x) < 0.05 && Math.abs(q.z - z) < 0.05), sub = own[0], top = own[1] || own[0];
+      for (const [yy, rr] of [[y + h * 0.18, Math.min(w * 0.36, h * 0.12)], [y + h * 0.52, Math.min(w * 0.3, h * 0.1)], [y + h * 0.84, Math.min(w * 0.3, h * 0.1)]]) {
+        const par = yy > y + h * 0.36 ? top : sub, px = ns ? x : x + s * o, pz = ns ? z + s * o : z, rot = ns ? { rx: Math.PI / 2 } : { rz: Math.PI / 2 };
+        if (!par) continue;
+        TA.cyl(px, yy, pz, rr, 0.016, 'dim', false, { hp: 1, ...rot, supports: [par], tint: '#6e3610' });
+        TA.cyl(ns ? px : px + s * 0.008, yy, ns ? pz + s * 0.008 : pz, rr * 0.86, 0.016, 'dark', false, { hp: 1, ...rot, supports: [par] });
+        TA.cyl(ns ? px : px + s * 0.016, yy, ns ? pz + s * 0.016 : pz, rr * 0.22, 0.016, 'metal', false, { hp: 1, ...rot, supports: [par] });
+      }
+    }
   },
   // lounge { list: [[azimuth°, r, span°]] }: the booths round the terrace, each a bench bent round its arc facing the floor, its back high,
   // a low round table before it with an amber lamp on it and drinks, two stools across the table. All of it breakable
@@ -159,7 +288,7 @@ Object.assign(Plan, {
       }
       const [tx, tz] = at(az, r - 1.45), tb = TA.cyl(tx, 0.27, tz, 0.11, 0.54, 'metal', true, { hp: 3 }), top = TA.cyl(tx, 0.56, tz, 0.62, 0.05, 'dark', false, { supports: [tb], hp: 2 });
       const lamp = TA.cyl(tx, 0.74, tz, 0.1, 0.3, 'amber', false, { supports: [top], hp: 1 }); TA.cyl(tx, 0.9, tz, 0.13, 0.035, 'metal', false, { supports: [lamp], hp: 1 }); TA.cyl(tx, 0.6, tz, 0.13, 0.03, 'metal', false, { supports: [lamp], hp: 1 }); // (a lantern: its glass lit, a cap and a foot)
-      TA.glowAt(tx, 1.15, tz, 3.8, '#ffb468', lamp);
+      TA.glowAt(tx, 1.15, tz, 3.8, '#ffb468', lamp); this.tag(TA, 'lounge', az);
       this.drinks(TA, tx, 0.585, tz, 0.42, top, (az * 7 + r * 3) | 0);
       for (const da of [-span * 0.28, span * 0.28]) { const [sx, sz] = at(az + da, r - 2.5), st = TA.cyl(sx, 0.24, sz, 0.05, 0.48, 'metal', true, { hp: 2 }); TA.cyl(sx, 0.5, sz, 0.2, 0.05, 'dark', false, { supports: [st] }); }
     }
@@ -178,30 +307,43 @@ Object.assign(Plan, {
   riser(p, TA) {
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw), at = (u, v) => [p.x + u * c + v * s, p.z - u * s + v * c], h = p.h;
     const [dx, dz] = at(0, 0), deck = TA.box(dx, h - 0.08, dz, p.w, 0.16, p.d, 'metal', true, { hp: 40, ry: p.yaw });
-    for (const u of [-p.w / 2 + 0.1, 0, p.w / 2 - 0.1]) for (const v of [-p.d / 2 + 0.1, p.d / 2 - 0.1]) { const [x, z] = at(u, v); TA.cyl(x, (h - 0.16) / 2, z, 0.05, h - 0.16, 'metal', false, { hp: 99 }); }
-    for (const v of [-p.d / 2 + 0.1, p.d / 2 - 0.1]) { const [x0, z0] = at(-p.w / 2 + 0.1, v), [x1, z1] = at(p.w / 2 - 0.1, v); TA.beam([x0, 0.1, z0], [x1, h - 0.2, z1], 0.05, 'metal'); }
-    for (const u of [-p.w / 2 + 0.1, p.w / 2 - 0.1]) { const [x0, z0] = at(u, -p.d / 2 + 0.1); TA.beam([x0, h, z0], [x0, h + 3.4, z0], 0.05, 'metal'); }
-    { const [x0, z0] = at(-p.w / 2 + 0.1, -p.d / 2 + 0.1), [x1, z1] = at(p.w / 2 - 0.1, -p.d / 2 + 0.1); TA.beam([x0, h + 3.4, z0], [x1, h + 3.4, z1], 0.06, 'metal'); TA.beam([x0, h + 1.05, z0], [x1, h + 1.05, z1], 0.04, 'metal'); }
-    { const [x, z] = at(0, p.d / 2 - 0.7), desk = TA.box(x, h + 0.5, z, 2.6, 1, 0.8, 'dark', false, { hp: 8, ry: p.yaw, supports: [deck] }); const [fx, fz] = at(0, p.d / 2 - 0.29); TA.box(fx, h + 0.55, fz, 0.75, 0.05, 0.02, 'amber', false, { hp: 1, ry: p.yaw, supports: [desk] }); TA.glowAt(fx, h + 1.2, fz, 6, '#ffb060', desk); }
+    // (Track 6A, 2026-11-30, the supports audit: every tube, brace and strip of the riser hangs off the deck, so breaking the deck brings its
+    // frame and its trim down with it; the legs stand on the floor and hold it)
+    for (const u of [-p.w / 2 + 0.1, 0, p.w / 2 - 0.1]) for (const v of [-p.d / 2 + 0.1, p.d / 2 - 0.1]) { const [x, z] = at(u, v); TA.cyl(x, (h - 0.16) / 2, z, 0.05, h - 0.16, 'metal', false, { hp: 99, supports: [deck] }); }
+    for (const v of [-p.d / 2 + 0.1, p.d / 2 - 0.1]) { const [x0, z0] = at(-p.w / 2 + 0.1, v), [x1, z1] = at(p.w / 2 - 0.1, v); TA.beam([x0, 0.1, z0], [x1, h - 0.2, z1], 0.05, 'metal', deck); }
+    for (const u of [-p.w / 2 + 0.1, p.w / 2 - 0.1]) { const [x0, z0] = at(u, -p.d / 2 + 0.1); TA.beam([x0, h, z0], [x0, h + 3.4, z0], 0.05, 'metal', deck); }
+    { const [x0, z0] = at(-p.w / 2 + 0.1, -p.d / 2 + 0.1), [x1, z1] = at(p.w / 2 - 0.1, -p.d / 2 + 0.1); TA.beam([x0, h + 3.4, z0], [x1, h + 3.4, z1], 0.06, 'metal', deck); TA.beam([x0, h + 1.05, z0], [x1, h + 1.05, z1], 0.04, 'metal', deck); }
+    // the DJ's desk: its front a warm panel with five lit slats (the console seen from the floor, club_fight_wide.jpg's riser), the mixer's
+    // small lights on its top, its light over the desk breathing with the music (light.js, 'dj')
+    { const [x, z] = at(0, p.d / 2 - 0.7), desk = TA.box(x, h + 0.5, z, 2.6, 1, 0.8, 'dark', false, { hp: 8, ry: p.yaw, supports: [deck] });
+      const [fx, fz] = at(0, p.d / 2 - 0.29); TA.box(fx, h + 0.55, fz, 0.75, 0.05, 0.02, 'amber', false, { hp: 1, ry: p.yaw, supports: [desk] }); TA.glowAt(fx, h + 1.2, fz, 6, '#ffb060', desk); this.tag(TA, 'dj', 0);
+      const [px, pz] = at(0, p.d / 2 - 0.285); TA.box(px, h + 0.47, pz, 2.4, 0.8, 0.012, 'dim', false, { hp: 2, ry: p.yaw, supports: [desk], tint: '#6a2c0c' });
+      for (let i = 0; i < 5; i++) { const [sx, sz] = at(-0.96 + i * 0.48, p.d / 2 - 0.278); TA.box(sx, h + 0.47, sz, 0.05, 0.62, 0.012, 'dim', false, { hp: 1, ry: p.yaw, supports: [desk] }); }
+      for (let i = 0; i < 7; i++) { const [kx, kz] = at(-0.9 + i * 0.3, p.d / 2 - 0.62 - (i % 2) * 0.18); TA.box(kx, h + 1.012, kz, 0.06, 0.02, 0.06, i % 3 ? 'amber' : 'white', false, { hp: 1, ry: p.yaw, supports: [desk] }); }
+      // the uplights at the deck's front foot, warm on the deck's edge and the desk
+      for (const u of [-p.w / 2 + 0.5, p.w / 2 - 0.5]) { const [ux, uz] = at(u, p.d / 2 + 0.35), can = TA.cyl(ux, 0.12, uz, 0.12, 0.24, 'metal', false, { hp: 3, supports: [deck] }); TA.cyl(ux, 0.245, uz, 0.1, 0.012, 'amber', false, { hp: 1, supports: [can] }); }
+    }
     // (the back frame a dark scaffold truss, not a lit outline: the final pass, 2026-11-28, after review: the second pass's amber tubes up
     // both posts and along the top beam read as a glowing wireframe box against the Solar Gate behind it. Now a second chord under the top
     // beam with a zig-zag of braces between them, and a second tube beside each post laddered to it, all unlit metal; the warmth comes low
     // and small instead, a strip along the desk's top lip, the console's, the deck's front edge and the stacks' back edges, so the Gate
     // and the Heart's spire stay the horizon's only lit shapes)
     { const [x0, z0] = at(-p.w / 2 + 0.1, -p.d / 2 + 0.1), [x1, z1] = at(p.w / 2 - 0.1, -p.d / 2 + 0.1), yT = h + 3.4, yB = h + 2.95, n = 8;
-      TA.beam([x0, yB, z0], [x1, yB, z1], 0.04, 'metal');
-      for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, lx = (q) => x0 + (x1 - x0) * q, lz = (q) => z0 + (z1 - z0) * q; TA.beam([lx(a), i % 2 ? yT : yB, lz(a)], [lx(b), i % 2 ? yB : yT, lz(b)], 0.022, 'metal'); } }
-    for (const u of [-p.w / 2 + 0.1, p.w / 2 - 0.1]) { const [xa, za] = at(u, -p.d / 2 + 0.1), [xb, zb] = at(u, -p.d / 2 + 0.5); TA.beam([xb, h, zb], [xb, h + 3.4, zb], 0.035, 'metal');
-      for (let k = 0; k < 6; k++) { const y0 = h + 0.3 + k * 0.52; TA.beam([xa, y0, za], [xb, y0 + 0.52, zb], 0.018, 'metal'); } }
-    { const [x, z] = at(0, p.d / 2 - 0.3); TA.box(x, h + 1.0, z, 2.4, 0.018, 0.018, 'dim', false, { hp: 99, ry: p.yaw }); } // (the desk's top lip, a breath of warm)
-    { const [x, z] = at(0, p.d / 2 + 0.02); TA.box(x, h - 0.17, z, p.w - 0.1, 0.02, 0.02, 'dim', false, { hp: 99, ry: p.yaw, face: [0, -1, 0] }); } // (the deck's front edge, low)
-    for (const u of [-p.w / 2 - 0.9, p.w / 2 + 0.9]) for (const e of [-0.62, 0.62]) { const [x, z] = at(u + e, 0.3 - 0.42); TA.box(x, 1.7, z, 0.025, 3.3, 0.025, 'dim', false, { hp: 99, ry: p.yaw }); } // (the stacks' back edges, a breath of amber)
+      TA.beam([x0, yB, z0], [x1, yB, z1], 0.04, 'metal', deck);
+      for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, lx = (q) => x0 + (x1 - x0) * q, lz = (q) => z0 + (z1 - z0) * q; TA.beam([lx(a), i % 2 ? yT : yB, lz(a)], [lx(b), i % 2 ? yB : yT, lz(b)], 0.022, 'metal', deck); } }
+    for (const u of [-p.w / 2 + 0.1, p.w / 2 - 0.1]) { const [xa, za] = at(u, -p.d / 2 + 0.1), [xb, zb] = at(u, -p.d / 2 + 0.5); TA.beam([xb, h, zb], [xb, h + 3.4, zb], 0.035, 'metal', deck);
+      for (let k = 0; k < 6; k++) { const y0 = h + 0.3 + k * 0.52; TA.beam([xa, y0, za], [xb, y0 + 0.52, zb], 0.018, 'metal', deck); } }
+    { const [x, z] = at(0, p.d / 2 - 0.3); TA.box(x, h + 1.0, z, 2.4, 0.018, 0.018, 'dim', false, { hp: 2, ry: p.yaw, supports: [deck] }); } // (the desk's top lip, a breath of warm)
+    { const [x, z] = at(0, p.d / 2 + 0.02); TA.box(x, h - 0.17, z, p.w - 0.1, 0.02, 0.02, 'amber', false, { hp: 2, ry: p.yaw, supports: [deck], face: [0, -1, 0] }); } // (the deck's front edge, low, warm)
     const L = []; for (const u of [-p.w / 2 - 0.9, p.w / 2 + 0.9]) { const [x, z] = at(u, 0.3); L.push([x, z, 's']); }
-    this.speakers({ list: L, w: 1.2, h: 3.4 }, TA);
+    const n0 = TownStructure.nodes.length; this.stacks({ list: L, w: 1.2, h: 3.4 }, TA);
+    const stack = TownStructure.nodes.slice(n0).filter((q) => q.mat === 'dark' && q.solid);
+    for (const u of [-p.w / 2 - 0.9, p.w / 2 + 0.9]) for (const e of [-0.62, 0.62]) { const [x, z] = at(u + e, 0.3 - 0.42), [sx, sz] = at(u, 0.3), own = stack.filter((q) => Math.abs(q.x - sx) < 0.05 && Math.abs(q.z - sz) < 0.05).pop(); TA.box(x, 1.7, z, 0.025, 3.3, 0.025, 'dim', false, { hp: 2, ry: p.yaw, supports: own ? [own] : [] }); } // (the stacks' back edges, a breath of amber)
   },
   // patrons { list: [[x, z, yaw]], state: 'civil' | 'taken' }: people who stand where they are, as the slice's faceless shades
   // (js/webgpu/figure.js: one draw for all of them; their eyes dim amber while they are themselves, blue once taken)
-  patrons(p, TA) { if (typeof WGPU !== 'undefined' && WGPU.Figures && WGPU.Figures.patrons) TA.G.add(WGPU.Figures.patrons(p.list.map(([x, z, yaw]) => [x, World.groundAt(x, z, 3), z, yaw]), p.state)); },
+  // (a fourth number in an entry: the height they stand at, for people up on a deck that isn't walked: the mezzanine's)
+  patrons(p, TA) { if (typeof WGPU !== 'undefined' && WGPU.Figures && WGPU.Figures.patrons) TA.G.add(WGPU.Figures.patrons(p.list.map(([x, z, yaw, y]) => [x, y ?? World.groundAt(x, z, 3), z, yaw]), p.state)); },
 });
 
 if (typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search)) {
@@ -215,13 +357,15 @@ if (typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search))
   const behind = []; for (let i = 0; i < 11; i++) { const d = BAR[0] + 4 + i * (BAR[1] - BAR[0] - 8) / 10, [x, z] = bar(d, 20.4 + (i % 3) * 0.3); behind.push([x, z, Math.atan2(-x, -z) + (i % 2 ? 0.25 : -0.2)]); }
   PLANS.club = {
     id: 'club', gate: false, // (no door on a wall: the way in is the gap in the footing, south)
+    own: true, // (Track 6A, 2026-11-30: the plan is the whole place: none of the town's generic fill, its floor strips, props, crates or vestibule, js/town.js)
     parts: [
       { k: 'bowl', r: 13, depth: 0.45, lift: 30, reach: 27.5, R: 26, // (rings, bar: what its satin floor reflects, js/webgpu/looks.js danceBowl: the lamp rings below, the bar's lit front)
         rings: [[5.5, 12.4], [10, 11], [15, 9.6]], bar: { r: 18.7, a0: (BAR[0] - 360) * Math.PI / 180, a1: (BAR[1] - 360) * Math.PI / 180, h: 1.1 }, pools: POOLS },
-      { k: 'skydome', R: 26, crown: 19, foot: 2.6, open: [180, 6], rings: [[5.5, 12.4], [10, 11], [15, 9.6]], lamps: 4, tarps: 8, cables: 22,
-        lowTarps: 9, scaffold: [[44, 3], [128, 2], [226, 3], [300, 2]], // (wave 3: patched cloth between the lower ribs; maintenance scaffolds against the glass, [azimuth°, bays])
+      { k: 'skydome', R: 26, crown: 19, foot: 2.6, open: [180, 6], rings: [[5.5, 12.4], [10, 11], [15, 9.6]], lamps: 4, tarps: 12, cables: 22,
+        lowTarps: 9, scaffold: [[44, 3], [128, 2], [226, 3], [350, 2]], // (wave 3: patched cloth between the lower ribs; maintenance scaffolds against the glass, [azimuth°, bays])
         sky: { gate: [20, 520, 95, 48], spire: [4, 700, 230], colony: true } },
       { k: 'arcbar', r: 19.2, from: BAR[0], to: BAR[1], h: 1.1, d: 1 },
+      { k: 'mezz', r0: 18.3, r1: 24.6, from: 252, to: 326, y: 4.6, R: 26, crown: 19, foot: 2.6, people: 14 }, // (the balcony over the bar's side, Track 6A)
       { k: 'riser', x: 6.5, z: -18.5, yaw: -0.35, w: 6, d: 3.2, h: 1.8 },
       { k: 'tables', list: [bar(258, 15.4), bar(283, 15.2), bar(306, 15.4), bar(330, 15.8), [-14.5, 6.5], [12.5, 9.5], [16, -4]], h: 1.1 },
       { k: 'stools', x0: 14.6, x1: 17.6, z: 1.6, step: 1.5 },
@@ -230,8 +374,8 @@ if (typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search))
       // towers stacked beside the DJ's truss
       { k: 'lounge', list: LOUNGE },
       { k: 'lowtables', list: LOWT },
-      { k: 'speakers', list: [[-0.4, -20.8, 's'], [13.8, -15.2, 's']], w: 1.3, h: 4.6 },
-      { k: 'speakers', list: [[-1.8, -20.4, 's'], [14.9, -14.2, 's']], w: 1.0, h: 2.2 },
+      { k: 'stacks', list: [[-0.4, -20.8, 's'], [13.8, -15.2, 's']], w: 1.3, h: 4.6 },
+      { k: 'stacks', list: [[-1.8, -20.4, 's'], [14.9, -14.2, 's']], w: 1.0, h: 2.2 },
       { k: 'patrons', list: behind, state: 'civil' },
     ],
   };
