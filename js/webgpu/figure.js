@@ -15,6 +15,7 @@ import { Light } from './light.js';
 const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
 
 const cloneUniforms = (src) => { const out = {}; for (const [k, u] of Object.entries(src || {})) { const v = u && u.value; out[k] = { value: v && v.isTexture ? v : v && typeof v.clone === 'function' ? v.clone() : Array.isArray(v) ? v.map((x) => (x && x.clone ? x.clone() : x)) : v }; } return out; };
+const OWN_NODES = new Set(['colorNode', 'opacityNode', 'outputNode']); // (the nodes make() sets)
 const COPY = ['side', 'transparent', 'depthWrite', 'depthTest', 'blending', 'fog', 'alphaTest'];
 
 // a body's arrays made in another realm (the suits' aPar and aRest, where each vertex lies on the body: dress.js) are typed arrays WebGPU's
@@ -39,15 +40,29 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
   // the nodes are made at the first draw, from the uniforms as the game left them (Lit.shader and dress.js's SHADE replace some after
   // the material is made: a node made at once would read the old ones)
   setup(builder) { if (!this.made) this.make(builder.geometry); native(builder.geometry); return super.setup(builder); }
+  // The program's key (2026-11-30). NodeMaterial keys a program by hashing its nodes, but ours are only made in setup(), after the render
+  // object has taken its key: every FigureMaterial hashed the same empty graph, so all of them (whatever their kind, look or uniforms) got
+  // the first one's built graph, its reference() nodes bound to the first material's uniform objects. The key is now the graph's shape
+  // (what make() branches on), and the graph reads each value from the material being drawn (r below), so one program serves every
+  // material of a shape with each one's own values. Nodes set from outside make() still key by their own identity, as NodeMaterial's do.
+  customProgramCacheKey() {
+    const U = this.uniforms || {}, look = this.look || {}, sig = [this.type, this.kind, this.userData.castBody ? 'cast' : '', SLICE ? 'slice' : '', look.sheet ? 'sheet' : '', look.stars ? 'stars' : '', look.rootK != null ? 'root' + look.rootK : ''];
+    for (const k of Object.keys(U).sort()) { const v = U[k] && U[k].value; sig.push(Array.isArray(v) ? k + '[' + v.length + ']' : k); }
+    for (const { property, childNode } of this._getNodeChildren()) if (!OWN_NODES.has(property)) sig.push(property + ':' + childNode.getCacheKey(true));
+    return sig.join('|');
+  }
   make(geo) {
     this.made = true;
     const U = this.uniforms, cast = this.userData.castBody, look = this.look, ink = this.kind === 'ink';
-    // A shared cast graph takes its values from the body being drawn. Override passes can supply a plain material.
+    // Every value comes from the material being drawn (the graph is shared by every FigureMaterial of its shape: customProgramCacheKey),
+    // or, when that is a plain override material, from the body's own; this material's slot if neither has it
+    const src = ({ object, material }, name) => (material && material.uniforms && material.uniforms[name]) || (object && object.material && object.material.uniforms && object.material.uniforms[name]);
     const r = (name, type, fallback) => {
       const slot = U[name]; if (!slot) return fallback;
-      if (!cast) return reference('value', type, slot);
-      return uniform(slot.value, type).onObjectUpdate(({ object }) => (object.material.uniforms?.[name] || slot).value);
+      return uniform(slot.value, type).onObjectUpdate((frame) => (src(frame, name) || slot).value);
     };
+    // the suits' line and trace tables, the same way (a table of the same length only: the program's arrays have this one's)
+    const arr = (name, type) => { const slot = U[name], n = slot.value.length; return uniformArray(slot.value, type).onObjectUpdate(function (frame) { const s = src(frame, name); this.array = s && Array.isArray(s.value) && s.value.length === n ? s.value : slot.value; }); };
     const f = (name, v) => r(name, 'float', float(v));
     const sheet = !!look.sheet, stars = !!look.stars, ribbon = !!U.uRibbonT, rootK = U.uScalp && look.rootK != null ? look.rootK : null, sewn = !!U.uBandLo2;
     const white = Light.whiteNode(), lit = f('uLit', 1), W = positionWorld;
@@ -105,7 +120,7 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
       if (U.uGloss) col = col.add(vec3(0.9, 0.92, 1).mul(f('uGloss', 0)).mul(smoothstep(0.93, 0.975, nh)).mul(0.6)); // patent leather: one tiny hard highlight
       col = col.add(vec3(0.82, 0.86, 1).mul(sheen).mul(pow(nh.clamp(0, 1), 14).add(edge.mul(edge).mul(moon).mul(0.15)))); // the heads' soft sheen that shows their planes
       col = col.mul(lit); // lights out takes them, as it takes the world
-      if (this.kind === 'suit' && U.uL0) { const m = suitMarks(U, r, stars); col = col.add(r('uLineCol', 'color', vec3(1)).mul(m.lines).mul(f('uLineI', 0.6)).mul(lit).mul(stars ? 0.6 : 1)); if (m.stars) col = col.add(vec3(0.65, 0.72, 0.85).mul(m.stars).mul(lit)); }
+      if (this.kind === 'suit' && U.uL0) { const m = suitMarks(U, r, stars, arr); col = col.add(r('uLineCol', 'color', vec3(1)).mul(m.lines).mul(f('uLineI', 0.6)).mul(lit).mul(stars ? 0.6 : 1)); if (m.stars) col = col.add(vec3(0.65, 0.72, 0.85).mul(m.stars).mul(lit)); }
       col = col.add(flashC.mul(flashI.div(fd.mul(fd).mul(0.6).add(1))).mul(alb.mul(f('uShow', 0.28)).mul(smoothstep(0.1, 0.32, fdot)).add(band.mul(1.4).add(0.04).mul(fdot.mul(0.8).add(0.2).clamp(0, 1))))); // a flash shows who they are, for a moment
     }
     if (U.uVein) { // the tier's veins: red threads crawling under the skin
@@ -194,10 +209,10 @@ function patrons(spots, state = 'civil') {
 // What the suits carry (js/dress.js SUIT_FS and the sheet's stars), from the same uniforms the game writes: the data lines, razor streaks
 // round the limbs with a packet of light running along each; Clyde's traces, straight runs and sharp bends on his body seen flat, round
 // pads at their ends; the sheet's sparse stars, about a pixel at any distance. Each in the old picture's units, before the light is cut.
-function suitMarks(U, r, stars) {
+function suitMarks(U, r, stars, arr) {
   const PI = Math.PI, W = positionWorld, P = attribute('aPar', 'vec4'), Rs = attribute('aRest', 'vec4');
   const px = max(length(fwidth(W)).mul(0.8), 1e-5), pc = max(length(fwidth(Rs.xy)).mul(0.75), 1e-5);
-  const L0 = uniformArray(U.uL0.value, 'vec4'), L1 = uniformArray(U.uL1.value, 'vec4'), Len = r('uLen', 'vec4', vec4(0.5)), T = r('uLineT', 'float', float(0)), TI = r('uTI', 'float', float(1));
+  const L0 = arr('uL0', 'vec4'), L1 = arr('uL1', 'vec4'), Len = r('uLen', 'vec4', vec4(0.5)), T = r('uLineT', 'float', float(0)), TI = r('uTI', 'float', float(1));
   const part = P.x, sAlong = P.y, rad = max(length(P.zw), 0.01), th = atan(P.w, P.z);
   const lenOf = (pt) => select(pt.lessThan(0.5), Len.x, select(pt.lessThan(1.5), Len.w, select(pt.lessThan(3.5), Len.y, Len.z)));
   const lines = Fn(() => { const acc = float(0).toVar(); // (loops only run inside a function's own stack)
@@ -211,7 +226,7 @@ function suitMarks(U, r, stars) {
     });
     const tr = float(0).toVar();
     if (U.uT0) {
-      const T0 = uniformArray(U.uT0.value, 'vec4'), T1 = uniformArray(U.uT1.value, 'vec4'), TP = uniformArray(U.uTP.value, 'vec4'), TK = r('uTK', 'float', float(2.5)), pp = Rs.xy, sd = Rs.z;
+      const T0 = arr('uT0', 'vec4'), T1 = arr('uT1', 'vec4'), TP = arr('uTP', 'vec4'), TK = r('uTK', 'float', float(2.5)), pp = Rs.xy, sd = Rs.z;
       Loop({ start: int(0), end: r('uTN', 'int', int(0)), type: 'int', condition: '<' }, ({ i }) => {
         const a = T0.element(i), b = T1.element(i), side = step(1e-9, b.x.mul(sd)), q = a.zw.sub(a.xy), L = length(q);
         const h = clamp(dot(pp.sub(a.xy), q).div(max(L.mul(L), 1e-10)), 0, 1), d = length(pp.sub(a.xy).sub(q.mul(h))), w = b.y.mul(0.0005);
