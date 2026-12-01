@@ -575,14 +575,39 @@ HAIR.veeHigh = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r],
 // edge high on the crown that the nine back cables root under and flow out of (VEE_HAIR.shion: skullK, hug), the crown's faint panel
 // lines falling on the gaps between them so each cable reads as running from the crown to its stepped hem. Outlines only where hair is
 // cut: the fringe's hem and slits, the locks' fronts and ends; none across the forehead, none round the back.
+// (Single-mass pass, 2026-12-01, the user: "The hair still reads like to compartments... from your wording you very much have two separate
+// pieces. The 'crown' and the locks". The dome stood 10-12% off the skull, a round helmet the back cables came out from under, and they
+// then followed the skull in under the occiput: a ball on a pinched nape.) Now Shion's hood: the shell only the front of it, sleek at 5% off
+// the skull (the fringe, the top, the hime curtains dropping straight down the cheeks); behind the ears it sinks to a scalp liner (1.004)
+// under the back cables, which themselves run from the crown's apex, over the top of the head and straight off the back of it in one
+// taut A-line (shionGuide) into the cape: one ribbon per panel, crown to hem, no cap, no nape
 HAIR.veeShion = [];
-// the dome's hem behind the ears to the back (deg from the crown, by |ph|): no level edge anywhere. Behind each ear it carries on down from
-// the cheek lock to the nape (the cape's A-line draws the outer cables back off the side of the skull, which showed bare there), then
-// rises as one smooth arch, a parting, over the back of the head to the crown's whorl; each back cable roots just under it, so they leave
-// the dome stepped one above the next and the back of the head is the cables themselves
-const SHION_BACK_HEM = (aPh) => aPh < 114 ? lerp(80, 98, sstep(98, 112, aPh)) : lerp(98, 30, sstep(114, 174, aPh));
-const SHION_GAPS = [171.5, 154, 136, 119]; // the back cables' gaps (|ph|, deg: VEE_HAIR.shion's 180 / ±163 / ±145 / ±127 / ±111)
-const SHION_NAPE = 100; // (deg from the crown: where the back of the skull turns in under the cables and they fall free)
+// the shell's hem behind the ears (deg from the crown, by |ph|): from the curtains' tops on down to the nape, where it is only the liner
+const SHION_BACK_HEM = (aPh) => lerp(80, 112, sstep(98, 106, aPh));
+// where the shell turns into the liner (|ph| deg; and only off the apex, so the crown is one surface every way round)
+const shionBackK = (aPh, th) => sstep(95, 106, aPh) * sstep(8 * Math.PI / 180, 20 * Math.PI / 180, th);
+// a back cable's line over the head (2026-12-01, single-mass pass): in the skull's plane at ph (deg), from the crown's apex (th0) over the
+// top of the head at its own radius (rHug of the skull's, easing up from just over the shell at the apex), then the taut string over the
+// back of the skull: wherever the skull curves in under it (the occiput, the nape) the line leaves it on its tangent and runs straight on
+// down and a little out (A deg off vertical) to y1 (head radii under its middle), where the cape takes it. The convex hull of the skull's
+// profile and that end point. Returns points every ~2 mm in the head's own frame (metres: x her left, y up, z her face's way), their
+// arc lengths, and each one's distance from the head's vertical axis (rho, for the panel's width round the head)
+function shionGuide(skull, phDeg, rHug, R, th0 = 5, A = 10, y1 = -1.3) {
+  const D = Math.PI / 180, ph = phDeg * D, sp = Math.sin(ph), cp = Math.cos(ph), q = new V3(), P = [];
+  for (let t = th0; t <= 160; t += 1) { skull(t * D, ph, q); const k = lerp(1.054, rHug, sstep(0, 40, t)); q.multiplyScalar(k); P.push([q.x * sp + q.z * cp, q.y]); }
+  let im = 0; for (let i = 1; i < P.length; i++) if (P[i][0] > P[im][0]) im = i;
+  const yT = y1 * R, T = [P[im][0] + (P[im][1] - yT) * Math.tan(A * D), yT]; P.push(T);
+  const hull = [P[0]]; let cur = 0;
+  while (cur < P.length - 1) { let best = cur + 1;
+    for (let k = cur + 2; k < P.length; k++) { const a0 = P[best][0] - P[cur][0], a1 = P[best][1] - P[cur][1], b0 = P[k][0] - P[cur][0], b1 = P[k][1] - P[cur][1]; if (a0 * b1 - a1 * b0 > 0) best = k; }
+    hull.push(P[best]); cur = best; }
+  const pts = [], Ls = [], rho = []; let L = 0;
+  for (let i = 0; i < hull.length - 1; i++) { const a = hull[i], b = hull[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 0.002));
+    for (let j = i ? 1 : 0; j <= n; j++) { const u = j / n, h = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u); pts.push([h * sp, y, h * cp]); rho.push(h); Ls.push(L + d * u); } L += d; }
+  return { pts, Ls, rho, L,
+    at(l, out) { const n = Ls.length; let i = 0; if (l >= L) i = n - 2; else while (i < n - 2 && Ls[i + 1] < l) i++; const u = clamp01((l - Ls[i]) / ((Ls[i + 1] - Ls[i]) || 1)), a = pts[i], b = pts[i + 1];
+      out[0] = lerp(a[0], b[0], u); out[1] = lerp(a[1], b[1], u); out[2] = lerp(a[2], b[2], u); out[3] = lerp(rho[i], rho[i + 1], u); return out; } };
+}
 function shionHairShell(skull, R) {
   const pos = [], uvs = [], idx = [], D = Math.PI / 180, q = new V3(), tq = new V3();
   const pushV = (v, u, w) => { pos.push(v.x, v.y, v.z); uvs.push(u, w); return pos.length / 3 - 1; };
@@ -605,39 +630,29 @@ function shionHairShell(skull, R) {
     if (a < 98) return lerp(bangHem(Math.sign(phDeg) * 47), 74, sstep(47, 49, a));
     return SHION_BACK_HEM(a);
   };
-  // the dome's radius on the skull: a soft crown lift, the fringe flaring a touch off the brow toward its cut, the back thinning into
-  // a feathered edge that lies flush over the cables' roots
+  // the shell's radius on the skull (single-mass pass): sleek, 5% off it, the barest lift at the crown and a touch of flare toward the
+  // fringe's cut; behind the ears the scalp liner (shionBackK) under the back cables
   const backK = (a) => sstep(100, 122, a);
   const domeR = (th, phDeg, hem) => {
-    const a = Math.abs(phDeg), fr = 1 - sstep(40, 60, a), bk = backK(a);
-    let r = 1.10 + 0.024 * (1 - sstep(0.14, 1.38, th));
-    r += fr * 0.010 * sstep(52 * D, hem, th); // (the fringe's flare)
-    r -= bk * 0.012 * sstep(hem - 12 * D, hem, th); // (the feather down onto the cables)
-    return r;
+    const a = Math.abs(phDeg), fr = 1 - sstep(40, 60, a);
+    let r = 1.046 + 0.006 * (1 - sstep(0.14, 1.38, th));
+    r += fr * 0.006 * sstep(52 * D, hem, th); // (the fringe's flare)
+    return lerp(r, 1.004, shionBackK(a, th));
   };
   const thick = (v, phDeg) => 0.042 * R * lerp(0.55 + 0.45 * sstep(0.45, 0.92, v), lerp(1, 0.3, sstep(0.7, 1, v)), backK(Math.abs(phDeg)));
-  const outlineW = (a) => 1 - sstep(94, 110, a); // the hem outlined in front and at the sides, not behind
-  const gapLine = (phDeg, th) => { // the back's faint panel lines on the cables' gaps, fading out toward the crown's whorl
-    const a = Math.abs(phDeg); let m = 9; for (const g of SHION_GAPS) m = Math.min(m, Math.abs(a - g) * D);
-    const w = sstep(112, 122, a) * sstep(10 * D, 26 * D, th);
-    return w > 0.02 ? clamp01(m / 0.03 + (1 - w)) : 1;
-  };
-  const gapGroove = (phDeg, th) => { // and a shallow groove under each, so the strips read from the side too
-    const a = Math.abs(phDeg); let m = 9; for (const g of SHION_GAPS) m = Math.min(m, Math.abs(a - g) * D);
-    return 0.006 * Math.exp(-((m / 0.03) ** 2)) * sstep(112, 122, a) * sstep(14 * D, 34 * D, th);
-  };
+  const outlineW = (a) => 1 - sstep(94, 100, a); // the hem outlined in front and at the sides, not behind (the liner, under the cables)
   // ── the dome: crown to hem, all the way round (shared seam column at the back middle) ──
   const outG = [], inG = [];
   for (let iv = 0; iv <= ROWS; iv++) { const ro = [], ri = []; outG.push(ro); inG.push(ri);
     for (let iu = 0; iu < COLS; iu++) {
       const phDeg = -180 + 360 * iu / COLS, ph = phDeg * D, hem = hemDeg(phDeg) * D, v = iv / ROWS;
       const th = lerp(0.008, hem, v), a = Math.abs(phDeg), L = lockOf(phDeg);
-      skull(th, ph, q); const r = domeR(th, phDeg, hem) - gapGroove(phDeg, th), o = q.clone().multiplyScalar(r);
+      skull(th, ph, q); const r = domeR(th, phDeg, hem), o = q.clone().multiplyScalar(r);
       const rl = o.length(), inn = o.clone().multiplyScalar(Math.max(0.88, (rl - thick(v, phDeg)) / rl));
       // uv.x: how far to a cut edge that is outlined (the shader draws a fine line near 0); uv.y: the back's panel lines
       let ux = 1;
       if (!L) ux = lerp(1, clamp01((hem - th) / (25 * D)), outlineW(a));
-      ro.push(pushV(o, ux, gapLine(phDeg, th))); ri.push(pushV(inn, Math.min(1, ux + 0.12), 1));
+      ro.push(pushV(o, ux, 1)); ri.push(pushV(inn, Math.min(1, ux + 0.12), 1));
     }
   }
   const quad = (G, iv, iu, flip) => { const j = (iu + 1) % COLS, a = G[iv][iu], b = G[iv][j], c = G[iv + 1][iu], d = G[iv + 1][j]; if (!flip) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); };
@@ -658,7 +673,7 @@ function shionHairShell(skull, R) {
     for (let k = 1; k <= LROWS; k++) { const t = k / LROWS, s2 = sstep(0, 1, t), ro = [], ri = [];
       for (const iu of cols) {
         const phDeg = -180 + 360 * iu / COLS, eu = lockU(L, phDeg), top = outG[ROWS][iu], m = new V3(pos[top * 3], pos[top * 3 + 1], pos[top * 3 + 2]);
-        const botY = lerp(L.yB, L.yF, L.right ? eu ** 0.78 : eu) * R, botX = m.x * lerp(0.99, L.right ? 0.91 : 0.95, eu), botZ = m.z + lerp(-0.01, L.zO, eu) * R;
+        const botY = lerp(L.yB, L.yF, L.right ? eu ** 0.78 : eu) * R, botX = m.x * lerp(1.0, L.right ? 0.985 : 0.995, eu), botZ = m.z + lerp(-0.004, L.zO, eu) * R; // (straight down the cheeks, single-mass pass: no inward curl, no faceguard)
         const o = new V3(lerp(m.x, botX, s2), lerp(m.y, botY, t), lerp(m.z, botZ, s2)), rl = Math.hypot(o.x, o.z) || R, thk = 0.042 * R;
         const inn = new V3(o.x - (o.x / rl) * thk, o.y, o.z - (o.z / rl) * thk);
         const ef = (1 - eu) * Math.abs(L.b - L.a); // (deg to its front edge)
@@ -765,31 +780,28 @@ const VEE_HAIR = {
     // under the one inside it (zBack), each strip's outer edge turned in toward the body (tilt), so no two faces ever share a depth.
     // Rows: [phDeg, nPts (below the nape), seg, r0, flare, fanX (its line's half-spread across the back at full width, m), zBack (shingle
     //        depth, m), tilt (rad), rollRunSign, hugW (its width on the skull, of r0)]
-    // (Seamless pass, 2026-12-01: "feels like she has a cap on top of her hair". Each now roots high on the crown, 4° under the dome's
-    // feathered back edge (SHION_BACK_HEM), its anchor on the sheet skull itself (skullK, of the skull's own radius there), and runs on
-    // down over the back of the head held to the skull's shape (hug: [its radius, of the skull's; its width there; its length on the head
-    // to the nape, m; the length added above the old root, m]), narrow there and side by side like the segments of a fruit, widening into the A-line as it leaves the nape. The points added
-    // on the head (extra) keep every hem where it was; the cape's shape counts from the nape (capeL0))
+    // (Seamless pass, 2026-12-01: "feels like she has a cap on top of her hair": rooted high on the crown, held to the skull's shape below.)
+    // (Single-mass pass, 2026-12-01, the user: "The hair still reads like to compartments ... Take a good hard look at the Shion images":
+    // nine narrow strips under a dome, hugging the skull in under the occiput.) Now seven broad panels, a spine and three mirrored pairs
+    // 26 deg apart round the back of the head, each ONE cable from the crown's apex to its clamp-less cut hem: over the top of the head and
+    // straight off the back of it on its own taut line (guide: shionGuide, [its radius on the skull, its share of the girth (deg)]), held
+    // there rigidly with the head (no crown ever detaches), as wide as its share of the head's girth there (the segments of a fruit,
+    // overlapping a third, so no scalp and no zebra gaps: at the crown fine wedges, at the occiput the cape's own width) and free below
+    // its end, where the live cape (cape, rollRun) takes it on. Shingled: the spine on top, each pair a hair under the one inside it.
+    // Rows: [phDeg, nPts (free, below the guide's end), seg (2.5 cm: finer than the old 3.3, so the line over the crown is a curve, not
+    // facets), r0, flare, fanX, zBack, tilt, rollRunSign, rHug]
     const backTiers = [
-      [180, 17, 0.034, 0.031, 0.20, 0.000, 0.028, 0.00,  1, 0.36],
-      [163, 17, 0.033, 0.030, 0.22, 0.050, 0.020, 0.10, -1, 0.39],
-      [-163, 17, 0.033, 0.030, 0.22, 0.050, 0.020, 0.10,  1, 0.39],
-      [145, 16, 0.033, 0.0295, 0.22, 0.095, 0.013, 0.18,  1, 0.42],
-      [-145, 16, 0.033, 0.0295, 0.22, 0.095, 0.013, 0.18, -1, 0.42],
-      [127, 15, 0.033, 0.029, 0.22, 0.130, 0.007, 0.25, -1, 0.45],
-      [-127, 15, 0.033, 0.029, 0.22, 0.130, 0.007, 0.25,  1, 0.45],
-      [111, 13, 0.033, 0.028, 0.20, 0.160, 0.001, 0.31,  1, 0.52],
-      [-111, 13, 0.033, 0.028, 0.20, 0.160, 0.001, 0.31, -1, 0.52],
+      [180, 21, 0.025, 0.031, 0.20, 0.000, 0.028, 0.00,  1, 1.084],
+      [154, 20, 0.025, 0.031, 0.22, 0.056, 0.019, 0.12, -1, 1.080],
+      [-154, 20, 0.025, 0.031, 0.22, 0.056, 0.019, 0.12,  1, 1.080],
+      [128, 18, 0.025, 0.030, 0.22, 0.106, 0.010, 0.21,  1, 1.076],
+      [-128, 18, 0.025, 0.030, 0.22, 0.106, 0.010, 0.21, -1, 1.076],
+      [102, 16, 0.025, 0.029, 0.20, 0.150, 0.002, 0.30, -1, 1.072],
+      [-102, 16, 0.025, 0.029, 0.20, 0.150, 0.002, 0.30,  1, 1.072],
     ];
-    // (hugW: on the head the cables lie edge to edge, each as wide at the nape as its share of the narrow back of the skull, narrowing up
-    // it with the skull's girth to fine wedges at the whorl, the segments of a fruit; lift: leaving the root down the skull's own slope
-    // there, not straight down into it or back off it)
-    for (const [ph, n, seg, r0, flare, fanX, zBack, tilt, rr, hugW] of backTiers) {
-      const sd = Math.sin(ph * D), sideSign = ph === 180 ? 0 : Math.sign(sd), thR = SHION_BACK_HEM(Math.abs(ph)) - 4, ct = Math.cos(thR * D), st = Math.sin(thR * D);
-      const extra = Math.max(-2, Math.round((76 - thR) * D * 0.125 / seg)); // (a root lower than the old one's, a point less)
-      out.push(T({ at: at(ph, ct, 1), skullK: 1.045, hug: [1.062 + zBack * 0.5, hugW, (SHION_NAPE - thR) * D * 0.12, extra * seg], n: n + extra, seg, r0, thick: 0.0030, flare, rollRun: rr * 0.80,
-        cape: [sideSign * fanX, zBack, sideSign * tilt], root: hugW,
-        lift: [-Math.cos(ph * D) * ct, -st, sd * ct], stiff: 0.36, stiffN: 3 }));
+    for (const [ph, n, seg, r0, flare, fanX, zBack, tilt, rr, rHug] of backTiers) {
+      const sd = Math.sin(ph * D), sideSign = ph === 180 ? 0 : Math.sign(sd);
+      out.push(T({ at: at(ph, 0.99, 1), guide: [rHug, 26], n, seg, r0, thick: 0.0030, flare, rollRun: rr * 0.80, cape: [sideSign * fanX, zBack, sideSign * tilt], root: 1 }));
     }
     // The two front cables: rooted high in the temple's mass under the cheek locks (on the skull: skullK), down behind the locks and out
     // over the collarbones (one point more for the higher root, so their clamps hang where they did)
@@ -1096,6 +1108,40 @@ const SOCK_FOOT = [[-0.058, 0.004, 0.024, 0, 0], [-0.052, 0.015, 0.042, 0, 0], [
 const VEE_SOCK = [[-0.046, 0.004, 0.02, 0, 0], [-0.042, 0.012, 0.036, 0, 0], [-0.034, 0.019, 0.052, 0, 0], [-0.022, 0.023, 0.068, 0, 0], [-0.006, 0.026, 0.082, 0, 0],
   [0.012, 0.028, 0.088, 0.002, 0], [0.032, 0.03, 0.077, 0.009, 0.001], [0.06, 0.034, 0.061, 0.016, 0.002], [0.09, 0.038, 0.047, 0.014, 0.002], [0.115, 0.042, 0.036, 0.005, 0.003],
   [0.135, 0.041, 0.03, 0, 0.004], [0.152, 0.037, 0.026, 0, 0.006], [0.166, 0.03, 0.022, 0, 0.008], [0.176, 0.02, 0.018, 0, 0.01], [0.182, 0.008, 0.013, 0, 0.011], [0.184, 0.002, 0.009, 0, 0.011]];
+// Vee's stiletto bootie (2026-12-01, veeBoot): sections along the foot [z, half width, bottom, top, the toe's lean toward the big toe], metres
+// in the foot's frame. The shaft hugs the shin's end (centred ~1 cm behind the joint), its bottom the heel seat 7.6-8 cm off the floor;
+// from there the arch drops to the ball (z ~0.1) and the almond toe runs out flat to a point at 0.212
+const VEE_HEEL_ROWS = [
+  [-0.050, 0.020, 0.084, 0.140, 0], [-0.045, 0.029, 0.079, 0.150, 0], [-0.036, 0.034, 0.077, 0.155, 0], [-0.022, 0.036, 0.076, 0.158, 0],
+  [-0.006, 0.036, 0.075, 0.158, 0], [0.010, 0.035, 0.071, 0.150, 0], [0.026, 0.033, 0.061, 0.124, 0.001], [0.042, 0.032, 0.047, 0.101, 0.002],
+  [0.058, 0.032, 0.031, 0.082, 0.003], [0.074, 0.033, 0.016, 0.066, 0.004], [0.090, 0.035, 0.005, 0.053, 0.004], [0.106, 0.036, 0.000, 0.044, 0.004],
+  [0.124, 0.035, 0.000, 0.037, 0.004], [0.142, 0.031, 0.000, 0.031, 0.005], [0.160, 0.025, 0.000, 0.025, 0.006], [0.176, 0.018, 0.000, 0.019, 0.007],
+  [0.190, 0.011, 0.000, 0.014, 0.008], [0.202, 0.005, 0.000, 0.009, 0.008], [0.212, 0.0012, 0.0005, 0.005, 0.008],
+];
+// its stiletto: the tip on the floor [z, y], the top inside the seat (y), its radii [top, tip], raked forward (rad: the top further back)
+const VEE_HEEL_SPIKE = { tip: [-0.031, 0], top: 0.082, r: [0.0085, 0.0026], rake: 0.07 };
+// a lofted shoe: each section a rounded box between its bottom and top (flatter underneath, rounded over the top), widths along the length
+// read through a smooth curve (profileAt); lift raises every bottom (the upper standing on its sole), solo the sole itself: a thin plate
+// from the bottom up that far, its width k of the upper's. Both ends closed
+function heelBootGeometry(rows, medial, lift = 0, solo = 0, k = 1) {
+  const S = 24, C = S + 1, pos = [], idx = [], r = [0, 0, 0, 0], N = 56;
+  for (let i = 0; i < N; i++) {
+    const z = lerp(rows[0][0], rows[rows.length - 1][0], i / (N - 1)); profileAt(rows, z, r);
+    const hw = Math.max(0.0006, r[0]) * k, b0 = r[1] + lift, t0 = solo ? r[1] + solo * (0.08 + 0.92 * sstep(rows[0][0], rows[0][0] + 0.03, z)) : Math.max(b0 + 0.002, r[2]), lean = r[3] * medial; // (a sole thins to nothing at its back edge: no end face to catch the eye)
+    const yc = b0 + (t0 - b0) * (solo ? 0.5 : 0.38);
+    for (let j = 0; j <= S; j++) {
+      const a = j / S * TAU, c = Math.cos(a), sn = Math.sin(a);
+      const x = hw * Math.sign(c) * Math.pow(Math.abs(c), sn >= 0 ? 0.8 : 0.45) * (sn < 0 && !solo ? 0.94 : 1);
+      const y = sn >= 0 ? yc + (t0 - yc) * Math.pow(sn, solo ? 0.5 : 0.75) : yc - (yc - b0) * Math.pow(-sn, solo ? 0.5 : 0.3);
+      pos.push(x + lean, y, z);
+    }
+  }
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < S; j++) { const a = i * C + j, b = i * C + j + 1, c = a + C, d = b + C; idx.push(a, b, c, b, d, c); }
+  for (const end of [0, N - 1]) { const centre = pos.length / 3; let x = 0, y = 0, z = 0; for (let j = 0; j < S; j++) { const a = (end * C + j) * 3; x += pos[a]; y += pos[a + 1]; z += pos[a + 2]; }
+    pos.push(x / S, y / S, z / S); for (let j = 0; j < S; j++) { const a = end * C + j, b = end * C + j + 1; if (end) idx.push(centre, a, b); else idx.push(centre, b, a); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
 function sockFootGeometry(medial = 1, k = 1, rows = SOCK_FOOT, outer = 0) { // outer: the outer edge's lift, as a share of the inner arch's
   const S = 20, C = S+1, pos = [], idx = [], r = [0, 0, 0, 0];
   const zs = []; for (let i = 0; i < 46; i++) zs.push(lerp(rows[0][0], rows[rows.length - 1][0], i / 45));
@@ -2202,7 +2248,7 @@ function suitShape(who, b, look, body = Variant.get('sheetBody')) {
   // yoke; 2 cm up the neck)
   const torsoV = neckIn ? spaced(v0T, [[0.5, 0.025], [1 - 0.09 / b.torso, 0.015], [1 + 0.08 / b.torso, 0.013], [vTop, 0.02]], b.torso)
     : he ? (() => { const vm = 1 - 0.09 / b.torso, a = Math.round((vm - v0T) * b.torso / 0.025), c = Math.round((vTop - vm) * b.torso / 0.013), o = []; for (let i = 0; i < a; i++) o.push(lerp(v0T, vm, i / a)); for (let i = 0; i <= c; i++) o.push(lerp(vm, vTop, i / c)); return o; })() : null;
-  const legU1 = 0.97;
+  const legU1 = who === 'vee' ? 0.91 : 0.97; // (hers stops above her stilettos' heel seat, 2026-12-01: veeBoot's shaft takes the ankle; lower, it hung in the open arch)
   const shape = { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU, legU1 };
   return body === 'B' ? sheetBodyShape(who, b, look, shape) : shape;
 }
@@ -2642,7 +2688,14 @@ class HeroFigure extends Figure {
       // (skullK, 2026-12-01: a root set on the sheet skull itself, that much of its radius out along the anchor's direction, so a cable
       // rooted high on the crown tucks just under the dome's edge wherever the skull bulges; at, as its anchor, in head radii)
       const skAt = (sp) => { if (!sp.skullK || !this.skullFn) return null; const [bk, up, sd] = sp.at, l = Math.hypot(bk, up, sd) || 1, th = Math.acos(clamp(up / l, -1, 1)), ph = Math.atan2(sd, -bk), k = sp.skullK * this.skullFn(th, ph, new V3()).length() / (this.build.headR * l); return [bk * k, up * k, sd * k]; };
-      for (const sp of st.strands) { const tube = loft(sp.cable ? sp.n + 2 : sp.n, sp.cable ? 16 : 8, sp.front ? frontM : this.mHair); if (sp.cable) cableUv(tube, sp.n); this.ropes.push({ hair: 'strand', sp, at: skAt(sp), a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, clasp: sp.clasp ? this.hairClasp(claspM, sp.clasp) : null }); }
+      // (guide, 2026-12-01, the single-mass pass: a back cable's first K+1 points held on its line over the head (shionGuide), in the head's
+      // own frame, rigid with it; its free points after them. gp: those points (metres, the head's frame), gw: its half width there, of r0,
+      // as wide as its share of the head's girth (rho · its spacing, overlapping a third); gt: the line's direction where it lets go)
+      const guideOf = (sp) => { if (!sp.guide || !this.skullFn) return null; const [bk, , sd] = sp.at, ph = Math.atan2(sd, -bk) / Math.PI * 180, G = shionGuide(this.skullFn, ph, sp.guide[0], b.headR), K = Math.floor(G.L / sp.seg), o = [0, 0, 0, 0];
+        const gp = new Float32Array((K + 1) * 3), gw = new Float32Array(K + 1); for (let i = 0; i <= K; i++) { G.at(i * sp.seg, o); gp.set(o.slice(0, 3), i * 3); gw[i] = Math.min(1, Math.max(0.12, o[3] * sp.guide[1] * Math.PI / 180 * 0.66 / sp.r0)); }
+        const e0 = G.at(G.L - 0.02, [0, 0, 0, 0]), e1 = G.at(G.L, [0, 0, 0, 0]), gt = new V3(e1[0] - e0[0], e1[1] - e0[1], e1[2] - e0[2]).normalize();
+        return { K, gp, gw, gt, L: K * sp.seg, at: [-gp[2] / b.headR, gp[1] / b.headR, gp[0] / b.headR] }; };
+      for (const sp of st.strands) { const g = guideOf(sp), n = sp.n + (g ? g.K + 1 : 0), tube = loft(sp.cable ? n + 2 : n, sp.cable ? 16 : 8, sp.front ? frontM : this.mHair); if (sp.cable) cableUv(tube, n); this.ropes.push({ hair: 'strand', sp, g, at: g ? g.at : skAt(sp), a: new Rope3(n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, clasp: sp.clasp ? this.hairClasp(claspM, sp.clasp) : null }); }
     }
   }
 
@@ -2745,7 +2798,7 @@ class HeroFigure extends Figure {
     // seem to have any flow": the tapered joggers, their thigh straps, the white ankle cuffs and the tall boot shafts went; back are her
     // floor-length wide trousers as b38dd659 drew them, falling wide from the top of the thigh, their lower part free in the air (clothStep),
     // over the short combat boots' feet (veeBoot))
-    for (const side of ['R', 'L']) P.push({ k: 'limb', ch: 'leg' + side, l: loft(24, 28, cloth), u0: 0.02, u1: 0.94, hang: true, hangC: [0.52, 0.38], wide: true, caps: 'vee', wrap: DEV_HOST ? 0.2 : 0,
+    for (const side of ['R', 'L']) P.push({ k: 'limb', ch: 'leg' + side, l: loft(24, 28, cloth), u0: 0.02, u1: 0.875, hang: true, hangC: [0.52, 0.38], wide: true, caps: 'vee', wrap: DEV_HOST ? 0.2 : 0,
       boot: P.find(p => p.veeBoot && p.side === side),
       cloth: {
         // Hold the panel over the kneecap on quick bends and give the hem its own swing.
@@ -2837,35 +2890,27 @@ class HeroFigure extends Figure {
     const sole = Hard.block([[-0.08, 0.044, 0.02, 0], [0, 0.05, 0.02, 0], [0.12, 0.058, 0.02, 0], [0.2, 0.052, 0.02, 0], [0.236, 0.034, 0.02, 0]], 0.004);
     return { k: 'boot', side, m: mesh(boot, this.plateMat(T)), sole: mesh(sole, T('#26272c', { rimK: 1.1, keep: 0.12 })) };
   }
-  // her combat boots (2026-11-30, the procedural rebuild, after the monochrome battle sheet): in the foot's own frame (y up from the floor the
-  // ankle joint stands on, z to the toes, +x the right foot's inside).
+  // her cyber-combat stiletto booties (2026-12-01, the user: "Can they be heels? I know impractical combat wise, but it'd be sick"; the
+  // short combat boots of 2026-11-30 went): in the foot's own frame (y up from the floor the ankle joint stands on, z to the toes, +x the
+  // right foot's inside). A sleek obsidian polymer upper (heelBootGeometry): a snug ankle shaft round the shin's end (her suit's leg now
+  // stops above the heel seat, suitShape legU1), its heel seat ~8 cm up, the instep and arch falling steeply to the ball, then a long
+  // tapered almond toe; open air under the arch, so the heel reads from the side, the 3/4, behind and mid-stride. Under it a thin warm
+  // crimson sole under the forefoot (it shows when she lifts a foot), and a forward-raked brushed-steel stiletto from the seat to the floor.
+  // tread: the points that can touch the floor ([z, , , y]): the spike's tip, the ball, the toe; the plant below stands on whichever is lowest
   veeBoot(side, mesh, T) {
-    const up = this.mBoot || (this.mBoot = T('#201e29', { gloss: 0.24, rimK: 1.10, keep: 0.20 })), so = this.mSole || (this.mSole = T('#111016', { gloss: 0.15, rimK: 0.9, keep: 0.12 }));
-    const strap = this.mStrapV || (this.mStrapV = T('#4a1720', { gloss: 0.24, rimK: 1.12, keep: 0.28 })), steel = this.mSteelV || (this.mSteelV = T('#a0a6b2', { gloss: 1.05, rimK: 1.38, keep: 0.44 }));
+    const up = this.mBoot || (this.mBoot = T('#181920', { gloss: 0.42, rimK: 1.16, keep: 0.22 })), so = this.mSole || (this.mSole = T('#7a1e2e', { gloss: 0.3, rimK: 1.0, keep: 0.3 }));
+    const steel = this.mSteelV || (this.mSteelV = T('#a0a6b2', { gloss: 1.05, rimK: 1.38, keep: 0.44 }));
+    if (!this.mStrapV) this.mStrapV = T('#4a1720', { gloss: 0.24, rimK: 1.12, keep: 0.28 });
     const medial = side === 'R' ? 1 : -1;
-    const upperRows = [
-      [-0.035, 0.006, 0.027, 0, 0], [-0.027, 0.021, 0.055, 0, 0],
-      [-0.014, 0.027, 0.085, 0, 0], [0.006, 0.031, 0.095, 0, 0],
-      [0.027, 0.033, 0.083, 0.002, 0], [0.053, 0.035, 0.064, 0.004, 0.001],
-      [0.079, 0.039, 0.048, 0.003, 0.001], [0.108, 0.040, 0.038, 0, 0.001],
-      [0.130, 0.037, 0.034, 0, 0.002], [0.145, 0.026, 0.029, 0, 0.002],
-      [0.153, 0.012, 0.023, 0, 0.002], [0.156, 0.002, 0.018, 0, 0.002],
-    ];
-    const tread = [
-      [-0.039, 0.012, 0.015, 0.004], [-0.028, 0.026, 0.015, 0],
-      [-0.010, 0.031, 0.015, 0], [0.024, 0.034, 0.014, 0],
-      [0.047, 0.036, 0.014, 0.003], [0.077, 0.042, 0.014, 0],
-      [0.108, 0.044, 0.015, 0], [0.132, 0.040, 0.016, 0.002],
-      [0.150, 0.028, 0.018, 0.006], [0.160, 0.010, 0.019, 0.010],
-    ];
-    // The upper meets the tread around its perimeter, above the ground plane.
-    const upper = sockFootGeometry(medial, 1, upperRows, 0.35).scale(1, 1 - 0.008 / 0.095, 1).translate(0, 0.008, 0);
-    const instep = new THREE.TorusGeometry(0.034, 0.0041, 8, 24, Math.PI);
-    instep.scale(1, 1.35, 1.25);
-    instep.translate(0, 0.025, 0.054);
-    const buckle = new THREE.BoxGeometry(0.004, 0.012, 0.011).translate(-medial * 0.037, 0.030, 0.054);
-    return { k: 'boot', veeBoot: true, side, tread, m: mesh(upper, up),
-      sole: mesh(Hard.block(tread, 0.004), so), extra: [mesh(instep, strap), mesh(buckle, steel)] };
+    // [z, half width, bottom, top, inward lean of the toe]
+    const rows = VEE_HEEL_ROWS, upper = heelBootGeometry(rows, medial, 0.0045, 0);
+    const sole = heelBootGeometry(rows.filter((r) => r[0] >= 0.042), medial, 0, 0.0047, 0.96); // (the forefoot only: flat on the floor it is a thin crimson edge, the underside shows as she lifts a foot; under the arch it showed from behind as a red block)
+    // the stiletto: a tapered blade, longer front to back than across, from just inside the seat down to its tip on the floor
+    const sp = VEE_HEEL_SPIKE, h = sp.top - sp.tip[1], spike = new THREE.CylinderGeometry(sp.r[0], sp.r[1], h, 12, 4);
+    spike.scale(0.86, 1, 1.3); spike.translate(0, h / 2, 0); spike.rotateX(-sp.rake); spike.translate(0, sp.tip[1], sp.tip[0]);
+    const cap = new THREE.CylinderGeometry(sp.r[1] * 1.15, sp.r[1] * 1.05, 0.004, 10).scale(0.86, 1, 1.3).translate(0, 0.002, sp.tip[0]); // (its rubber-hard tip)
+    const tread = [[sp.tip[0], 0, 0, 0], [0.098, 0, 0, 0], [0.13, 0, 0, 0], [0.165, 0, 0, 0.0004], [0.2, 0, 0, 0.0016], [0.212, 0, 0, 0.0028]];
+    return { k: 'boot', veeBoot: true, side, tread, m: mesh(upper, up), sole: mesh(sole, so), extra: [mesh(spike, steel), mesh(cap, up)] };
   }
   // his console (makeClothes says what it is): on the left forearm, held by two turns of the wraps
   makeConsole(T, wrap, LR) {
@@ -2897,9 +2942,9 @@ class HeroFigure extends Figure {
       cp[3].set([f.x, f.y - 0.03 * s, f.z, f.x + _da.x * 0.15 * s, f.y - 0.05 * s, f.z + _da.z * 0.15 * s, 0.034 * s, 0.028 * s]);
     } else {
       const boot = p.boot.m;
-      _da.set(0, 0.051 * s, -0.012 * s).applyQuaternion(boot.quaternion).add(boot.position);
-      _db.set(0, 0.036 * s, 0.082 * s).applyQuaternion(boot.quaternion).add(boot.position);
-      cp[3].set([_da.x, _da.y, _da.z, _db.x, _db.y, _db.z, 0.044 * s, 0.045 * s]);
+      _da.set(0, 0.125 * s, -0.012 * s).applyQuaternion(boot.quaternion).add(boot.position); // (the stiletto bootie's shaft, then its instep)
+      _db.set(0, 0.072 * s, 0.05 * s).applyQuaternion(boot.quaternion).add(boot.position);
+      cp[3].set([_da.x, _da.y, _da.z, _db.x, _db.y, _db.z, 0.046 * s, 0.04 * s]);
       // The wider trouser chain rounds off the bend. The patella still
       // follows the sharper skin chain, with room for cloth between rings.
       _da.copy(k).addScaledVector(J.F, 0.006 * s);
@@ -2914,6 +2959,13 @@ class HeroFigure extends Figure {
   // (front, 2026-12-01: the hime cut's front ribbons also kept outside her collarbones and her bust, two spheres each at the bust's
   // apexes (v 0.595 up the torso, 5.6 cm out, reaching 11.2 cm ahead of the spine) and over the
   // upper chest, so they drape over her and never through her, standing, breathing, turning or at a sprint)
+  // a guided back cable's line over the head (single-mass pass, 2026-12-01, r.g: shionGuide's points) set on the head as it is drawn now
+  // (headS), still: its first K+1 points ride the head rigidly, so the crown never parts from the fall
+  shionPin(r, hc, s) {
+    const g = r.g, pts = r.a.pts, hS = this.headS, X = this._hX, Y = this._hR, Z = this._hZ;
+    for (let i = 0; i <= g.K && i < pts.length; i++) { const x = g.gp[i * 3] * hS[0] * s, y = g.gp[i * 3 + 1] * hS[1] * s, z = g.gp[i * 3 + 2] * hS[2] * s, p = pts[i];
+      p.x = p.px = hc.x + X.x * x + Y.x * y + Z.x * z; p.y = p.py = hc.y + X.y * x + Y.y * y + Z.y * z; p.z = p.pz = hc.z + X.z * x + Y.z * y + Z.z * z; }
+  }
   hairCollide(pts, hc, J, s, from = 1, noHead = false, front = false) {
     const S = front ? this._hcolF || (this._hcolF = Array.from({ length: 11 }, () => [new V3(), 0])) : this._hcol || (this._hcol = Array.from({ length: 7 }, () => [new V3(), 0]));
     if (front) for (const [i, v, f, x, r] of HAIR_FRONT_BODY) { S[i][0].copy(J.hip).lerp(J.neck, v).addScaledVector(J.cF, f * s).addScaledVector(J.cRt, x * s); S[i][1] = r * s; }
@@ -3200,7 +3252,7 @@ class HeroFigure extends Figure {
             const boot = p.boot.m.position, hem = 0.82 * sstep(0.68, p.u1, u);
             C.x = lerp(C.x, boot.x, hem);
             C.z = lerp(C.z, boot.z, hem);
-            C.y = lerp(C.y, boot.y + 0.068 * s, hem);
+            C.y = lerp(C.y, boot.y + 0.138 * s, hem); // (2026-12-01: the hem over the stilettos' ankle shaft, so the toe, the arch and the heel show under it)
             Tn.lerp(_db.set(0, -1, 0), hem * (0.82 - 0.28 * hk)).normalize();
           }
           let w = 0; if (p.sim) { w = p.sim.w(u); if (w > 0.001) this.follow(p, i, C, w, dt); }
@@ -3839,8 +3891,9 @@ class HeroFigure extends Figure {
           if (sp && sp.front && sp.lift) { const L = sp.lift, d = (this._lift || (this._lift = new V3())).copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2]).normalize(), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts; // (a front ribbon laid out down her front from the start: from one point it fell behind her shoulder and took seconds to swing round)
             for (let k = 1; k < pts.length; k++) { const f = Math.min(1, k / (sp.stiffN + 1)); q.copy(d).lerp(_DOWN, f * 0.9).addScaledVector(J.cF, 0.3 * f).normalize(); const p = pts[k], a = pts[k - 1]; p.x = p.px = a.x + q.x * sp.seg * s; p.y = p.py = a.y + q.y * sp.seg * s; p.z = p.pz = a.z + q.z * sp.seg * s; } }
           if (sp && sp.cape) { // Pre-lay Shion's back fall on frame 0, already in its A-line and its shingled tiers (capeLat, capeBack)
-            const pts = r.a.pts, n = pts.length, rootLat = ((_da.x - J.neck.x) * J.cRt.x + (_da.z - J.neck.z) * J.cRt.z) / s;
-            for (let k = 1; k < n; k++) { const p = pts[k], L = Math.max(0, k * sp.seg - (sp.hug ? sp.hug[3] : 0)), y = _da.y - k * sp.seg * s * 0.97, v = clamp((y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1);
+            const pts = r.a.pts, n = pts.length, K = r.g ? r.g.K : 0; if (r.g) this.shionPin(r, hc, s);
+            const top = pts[K], rootLat = ((top.x - J.neck.x) * J.cRt.x + (top.z - J.neck.z) * J.cRt.z) / s;
+            for (let k = K + 1; k < n; k++) { const p = pts[k], L = (k - K) * sp.seg, y = top.y - (k - K) * sp.seg * s * 0.97, v = clamp((y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1);
               const mx = lerp(J.hip.x, J.neck.x, v), mz = lerp(J.hip.z, J.neck.z, v), wantLat = capeLat(sp.cape, rootLat, L) * s, wantBack = capeBack(sp.cape, L) * s;
               p.x = p.px = mx + J.cRt.x * wantLat - J.cF.x * wantBack; p.y = p.py = y; p.z = p.pz = mz + J.cRt.z * wantLat - J.cF.z * wantBack; } } }
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: sp && sp.front ? 12.5 : sp && sp.cable ? 11.5 : 8, drag: sp && sp.cable ? 0.022 : o.drag, flutter: sp && sp.front ? 2 + spd * 0.5 : sp && sp.cable ? 2 + spd * 0.5 : 4 + spd * 0.8, wind: sp && sp.cable ? [wind[0] * 0.3, 0.4, wind[2] * 0.3] : [wind[0] * 0.8, 1.2, wind[2] * 0.8] }); // (a cable heavy rubber: more weight, less drag (it damps the points' own speed, so more of it trails them further behind a moving root), flutter and run-wind, so a spin swings it and a sprint trails it at a slant, not flagged level like silk)
@@ -3859,14 +3912,17 @@ class HeroFigure extends Figure {
           // (Seamless pass, 2026-12-01: rooted high on the crown, a cable's first hug[2] m lie on the back of the head (the skull hold below)
           // and the cape's pull only fades in past the nape (onK), so it never lifts a cable off the skull; its shape counts from where the
           // cables used to root (hug[3] down), so the A-line and the stepped hems stay where they were)
-          const pts = r.a.pts, n = pts.length, calm = Math.max(0.20, 1 - spd / 7.2), bvx = this.vel.x * dt, bvz = this.vel.z * dt, L0 = sp.hug ? sp.hug[2] : 0, LX = sp.hug ? sp.hug[3] : 0;
-          const rootLat = ((pts[0].x - J.neck.x) * J.cRt.x + (pts[0].z - J.neck.z) * J.cRt.z) / s;
-          for (let i = 1; i < n; i++) {
-            const p = pts[i], Lr = i * sp.seg, L = Math.max(0, Lr - LX), onK = L0 ? sstep(L0 - 0.01, L0 + 0.05, Lr) : 1, v = clamp((p.y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1);
+          // (single-mass pass, 2026-12-01: a guided cable's cape counts from its guide's end (K), where it leaves the head, and its shape eases
+          // in from where that end lies (lat0, back0), so the line off the head runs on into the mantle without a kink)
+          const pts = r.a.pts, n = pts.length, calm = Math.max(0.20, 1 - spd / 7.2), bvx = this.vel.x * dt, bvz = this.vel.z * dt, K = r.g ? r.g.K : 0;
+          const gtop = pts[K], vT = clamp((gtop.y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1), tdx = gtop.x - lerp(J.hip.x, J.neck.x, vT), tdz = gtop.z - lerp(J.hip.z, J.neck.z, vT);
+          const rootLat = (tdx * J.cRt.x + tdz * J.cRt.z) / s, back0 = -(tdx * J.cF.x + tdz * J.cF.z) / s;
+          for (let i = K + 1; i < n; i++) {
+            const p = pts[i], L = (i - K) * sp.seg, onK = 1, v = clamp((p.y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1);
             const dx = p.x - lerp(J.hip.x, J.neck.x, v), dz = p.z - lerp(J.hip.z, J.neck.z, v);
             const lat = dx * J.cRt.x + dz * J.cRt.z, back = -(dx * J.cF.x + dz * J.cF.z);
             // (head +X is her left, the chest's cRt her right: capeLat's -fanX lands on sp.at[2]'s side, no crossover)
-            const wantLat = capeLat(sp.cape, rootLat, L) * s, wantBack = capeBack(sp.cape, L) * s;
+            const wantLat = capeLat(sp.cape, rootLat, L) * s, wantBack = (r.g ? lerp(back0, capeBack(sp.cape, L), sstep(0, 0.16, L)) : capeBack(sp.cape, L)) * s;
             const dLat = clamp((wantLat - lat) * 0.28, -0.018 * s, 0.018 * s) * calm * onK;
             const dBack = clamp((wantBack - back) * 0.24, -0.014 * s, 0.014 * s) * calm * onK;
             const ox = J.cRt.x * dLat - J.cF.x * dBack, oz = J.cRt.z * dLat - J.cF.z * dBack;
@@ -3912,6 +3968,11 @@ class HeroFigure extends Figure {
             const k = want / l - 1, ox = (X0.x * lx * hS[0] + Y0.x * ly * hS[1] + Z0.x * lz * hS[2]) * s * k, oy = (X0.y * lx * hS[0] + Y0.y * ly * hS[1] + Z0.y * lz * hS[2]) * s * k, oz = (X0.z * lx * hS[0] + Y0.z * ly * hS[1] + Z0.z * lz * hS[2]) * s * k;
             p.x += ox; p.y += oy; p.z += oz; p.px += ox; p.py += oy; p.pz += oz; }
         }
+        if (r.g) { this.shionPin(r, hc, s); // (single-mass pass: the line over the head held with it, and the first free points eased on along
+          // its direction where it lets go (a bias, less at speed), so the A-line runs straight off the back of the head before it swings)
+          const pts = r.a.pts, K = r.g.K, d = this._gtw || (this._gtw = new V3()), w0 = 0.5 * Math.max(0.3, 1 - spd / 7);
+          d.copy(this._hX).multiplyScalar(r.g.gt.x * this.headS[0]).addScaledVector(this._hR, r.g.gt.y * this.headS[1]).addScaledVector(this._hZ, r.g.gt.z * this.headS[2]).normalize();
+          for (let i = K + 1; i <= K + 3 && i < pts.length; i++) { const p = pts[i], a = pts[i - 1], w = w0 * (1 - (i - K - 1) / 3); p.x += (a.x + d.x * sp.seg * s - p.x) * w; p.y += (a.y + d.y * sp.seg * s - p.y) * w; p.z += (a.z + d.z * sp.seg * s - p.z) * w; } }
         r.a.cap(1); // (hair keeps its length at any speed: 1.1 would let it give a tenth, the user: "ideally none. 110% is acceptable", 2026-10-07)
         if (r.tube) { // the strand's tube along the rope: full at the root, swelling a little, then tapering to its point
           const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3()), r0 = sp ? sp.r0 : 0.031, bu = sp ? sp.bulge : 0.017, tp = sp ? sp.taper : 1.5, tip = sp ? sp.tip : 0.003, fl = sp ? sp.flat : 0.72;
@@ -3932,7 +3993,7 @@ class HeroFigure extends Figure {
           for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize();
             // (hug, 2026-12-01: on the back of the head a cable's width lies round the skull (its tangent there), turning to the cape's across
             // her back as it leaves the nape (hk), so high on the crown it lies flat on the head and never stands off it as a fin)
-            const hk = sp && sp.hug ? sstep(sp.hug[2] - 0.02, sp.hug[2] + 0.06, i * sp.seg) : 1;
+            const hk = sp && sp.hug ? sstep(sp.hug[2] - 0.02, sp.hug[2] + 0.06, i * sp.seg) : r.g ? sstep(r.g.L - 0.04, r.g.L + 0.08, i * sp.seg) : 1;
             // (twist0: a front cable held round the head past the jaw before it turns across her chest)
             if (tw) { const t0 = sp.twist0 || 0, k = sstep(t0, t0 + sp.twist, i / (n - 1)); tw.copy(wr0).multiplyScalar(1 - k).addScaledVector(this._hX, k * (sp.at[2] >= 0 ? 1 : -1)); limbFrame(tg, tw, X, Z); }
             else if (hk < 1) { const hw = this._hwv || (this._hwv = new V3()); hw.subVectors(pts[i], hc).cross(this._hR); if (hw.dot(wr) < 0) hw.negate(); hw.normalize().multiplyScalar(1 - hk).addScaledVector(wr, hk); limbFrame(tg, hw, X, Z); }
@@ -3942,7 +4003,7 @@ class HeroFigure extends Figure {
             if (sp && sp.cable) { // (Shion's flat rubber cable, 2026-12-01: its width constant all the way down (flare: a touch wider toward the
               // clamp), never tapering to a point; a constant thickness; the chamfered section (CABLE_RING); a little narrower only at the root,
               // where it leaves the scalp (root); after its last point a bevel ring and a closing one, so its end is cut square)
-              const w = r0 * (1 + (sp.flare || 0) * u) * (sp.hug ? lerp(sp.hug[1] * (r.hth ? clamp(Math.sin(r.hth[i]) / 0.985, 0.3, 1) : 1), 1, sstep(sp.hug[2] - 0.01, sp.hug[2] + 0.08, i * sp.seg)) : lerp(sp.root ?? 1, 1, sstep(0, 0.14, u))) * s, t = (sp.thick || 0.0045) * s, bv = Math.min(t * 0.45, w * 0.18), g = t * 0.05, xz = this._cxz || (this._cxz = [0, 0]);
+              const w = r0 * (1 + (sp.flare || 0) * u) * (r.g ? (i <= r.g.K ? r.g.gw[i] : 1) : sp.hug ? lerp(sp.hug[1] * (r.hth ? clamp(Math.sin(r.hth[i]) / 0.985, 0.3, 1) : 1), 1, sstep(sp.hug[2] - 0.01, sp.hug[2] + 0.08, i * sp.seg)) : lerp(sp.root ?? 1, 1, sstep(0, 0.14, u))) * s, t = (sp.thick || 0.0045) * s, bv = Math.min(t * 0.45, w * 0.18), g = t * 0.05, xz = this._cxz || (this._cxz = [0, 0]);
               r.tube.ring(i, pts[i], X, tg, Z, (th, j) => { cableXZ(j, w, t, bv, g, xz); _LV[0] = xz[0]; _LV[1] = 0; _LV[2] = xz[1]; return _LV; });
               if (i === n - 1) for (const e of [1, 2]) r.tube.ring(n - 1 + e, pts[i], X, tg, Z, (th, j) => { cableXZ(j, e === 1 ? w - bv : 0, e === 1 ? t - bv * 0.6 : 0, bv, 0, xz); _LV[0] = xz[0]; _LV[1] = bv * 0.9; _LV[2] = xz[1]; return _LV; });
               continue;

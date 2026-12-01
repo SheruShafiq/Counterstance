@@ -137,7 +137,9 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
           const crease = smoothstep(lineEnd, lineEnd.add(aw.mul(0.8)), dSide).mul(float(1).sub(smoothstep(lineEnd.add(aw.mul(1.2)), lineEnd.add(max(aw.mul(3.2), float(0.006))), dSide)));
           const hW = max(fwidth(cUv.y).mul(1.2), float(0.0015));
           const hemLine = smoothstep(float(0.858).sub(hW), float(0.858), cUv.y);
-          const rootFade = smoothstep(float(0.004), float(0.03), cUv.y); // (from just under the crown's edge: the back cables root high on the crown, 2026-12-01)
+          // (the back cables root at the crown's apex (2026-12-01, single-mass pass): their hairlines softer over the top of the head, where
+          // seven converge, so the crown reads as one hood and not a scribble, full strength by the back of the skull)
+          const rootFade = smoothstep(float(0.004), float(0.03), cUv.y).mul(smoothstep(float(0.02), float(0.13), cUv.y).mul(0.55).add(0.45));
           const mask = max(sideLine.mul(rootFade), hemLine);
           col = col.mul(float(1).sub(crease.mul(0.42).mul(rootFade))).add(edgeCol.mul(edgeK).mul(mask).mul(shadeK));
         } else {
