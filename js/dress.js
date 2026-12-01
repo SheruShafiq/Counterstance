@@ -562,63 +562,154 @@ HAIR.veeHigh = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r],
   return out; })();
 // Shion's hime cut on Vee (2026-12-01, the user: "I really love what over watch did with Shion's hair ... Recreate shion's hair on Vee?"),
 // in her own monochrome (no horns, no red): a blunt straight-across fringe in layered panels with small notches between them, stopping
-// above the eyes (every tip >= 22 deg up; the almonds top out at ~15 deg), a smooth sculpted crown of broad ribbon panels, an asymmetric
-// hime cheek blade on her right (the head frame's -x) sweeping from the temple past the cheekbone to a sharp point beside the jaw (>= 74
-// deg round while under 20 deg up, clear of the eye), a shorter layer tucked at her left temple. The scalp's pieces are still (sway off);
-// the hanging hair is all live strands (VEE_HAIR.shion). Waypoints [round from the nose, up, r] (P), as HAIR.veeHigh's
-HAIR.veeShion = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-  const P = (ph, el, r) => { const p = ph * D, e = el * D, cx = Math.sin(p) * Math.cos(e), y = Math.sin(e), z = Math.cos(p) * Math.cos(e); return [Math.atan2(y, z), cx / Math.hypot(y, z), r]; };
-  // (Pass 2, 2026-12-01, the user: "it looks like normal hair ... it isnt typical pointy end hair but kike rubber flat canle looking hair":
-  // every piece now a molded flat slab (clumpHair's slab: the cable's chamfered section, constant width, a blunt bevelled cut end, bent
-  // round the skull across its width), none tapering)
-  const B = (w, path, o = {}) => out.push({ slab: true, w, thick: 0.042, feather: 0.3, sway: false, seg: 22, free: true, path, ...o });
-  // the crown and the fringe in one: four broad smooth bands, a hood, each from under the back cables' roots at the nape up over the crown
-  // and down the forehead to the blunt fringe, cut straight across just above the eyes (>= 22.5 deg up; the almonds top out at ~15);
-  // narrower at the nape, full at the cut (flare), the middle two a step higher so they lap the outer ones like plates; the cuts step a
-  // degree or two so a small notch shows between them (slanted, the outer corners read as points: every cut square).
-  // (Pass 2's first try, crown bands and fringe plates apart: the plates' roots crossed on the crown in a pinwheel and a V over the brow)
-  // (Pass 3, 2026-12-01, the user: "the front of her hair doesnt look great, like the top of her head and front? ... lacks volume?? Or the
-  // hair cable ... isn't put nicely together": four 3.6 cm bands 4.9 cm apart at 6-9% off the skull read as a swim cap, the skull between
-  // them, and the front cables sprouted alone behind the ears. Now three layers, as Shion's: a full fringe of five overlapping plates lifted
-  // off the crown (r to 1.15, ~1.6 cm), lapping like scales out from the middle with only a small step notch at each cut; over it a thick outer
-  // cowl each side, prouder still (r to 1.19), from the back of the crown over the top and down past the temple and cheek, its lower end
-  // over the front cable's root so the cable runs on out of it; on her right the cowl runs on forward past the cheekbone to the jaw as the
-  // hime cheek blade, cut on a bevel)
-  for (const [ph, el, rk] of [[-39.5, 25, 0.992], [-20, 23.5, 1.0], [0, 22.5, 1.008], [20, 23.5, 1.0], [39.5, 25, 0.992]]) {
-    const f = P(ph, el, 1.105 * rk), x = f[1]; // (x held: a band combed straight back keeps its offset across the head, C's x; through a point at the fringe's own round it twisted in an S)
-    B(0.178, [C(222, x * 0.5, 1.0), C(190, x * 0.74, 1.04 * rk), C(150, x * 0.92, 1.1 * rk), C(110, x, 1.145 * rk), C(76, x, 1.15 * rk), C(f[0] / D + 16, x, 1.135 * rk), f],
-      { flare: 0.3, thick: 0.056, feather: 0.12, seg: 38 });
+// 1:1 Overwatch Shion molded polymer hair shell (2026-12-01, matched directly against 4K official Shion front, 3/4, side & back refs):
+// replaces multi-slab grooved strips (which read as a ribbed visor + dog-ear arches) with ONE smooth monolithic crown dome + brow-arch
+// double-band, ONE smooth continuous curved blunt hime fringe (2 crisp fine hairline part-slits only, cleanly above eyes), and ONE flush
+// asymmetric right hime cheek blade hugging closely down to jaw/chin height. Solid inner+outer surfaces with crisp beveled cut edges.
+HAIR.veeShion = [];
+function shionHairShell(skull, R) {
+  const pos = [], uvs = [], idx = [], D = Math.PI / 180, q = new V3();
+  const pushV = (v, u = 1, w = 1) => { pos.push(v.x, v.y, v.z); uvs.push(u, w); return pos.length / 3 - 1; };
+  // Build a solid thick curved sheet with smooth outer & inner faces, crisp split-normal border walls,
+  // and explicit edge/panel UVs ([edgeDist, panelSeamDist]) so FigureMaterial cableEdge outlines cut hems & crown seams.
+  const addSheet = (cols, rows, sample, closeU = false, capTop = true) => {
+    const outG = [], inG = [], uvG = [];
+    for (let iv = 0; iv <= rows; iv++) {
+      const ro = [], ri = [], ru = [];
+      for (let iu = 0; iu <= cols; iu++) {
+        const o = new V3(), n = new V3(), uv = [1, 1];
+        sample(iu, iv, o, n, uv);
+        ro.push(o); ri.push(n); ru.push(uv);
+      }
+      outG.push(ro); inG.push(ri); uvG.push(ru);
+    }
+    const oId = outG.map((row, iv) => row.map((v, iu) => pushV(v, uvG[iv][iu][0], uvG[iv][iu][1])));
+    const iId = inG.map((row, iv) => row.map((v, iu) => pushV(v, Math.min(1, uvG[iv][iu][0] + 0.12), 1)));
+    for (let iv = 0; iv < rows; iv++) for (let iu = 0; iu < cols; iu++) {
+      const a = oId[iv][iu], b = oId[iv][iu + 1], c = oId[iv + 1][iu], d = oId[iv + 1][iu + 1];
+      idx.push(a, c, b, b, c, d);
+      const ia = iId[iv][iu], ib = iId[iv][iu + 1], ic = iId[iv + 1][iu], id = iId[iv + 1][iu + 1];
+      idx.push(ia, ib, ic, ib, id, ic);
+    }
+    const edgeStrip = (A, B, flip = false, edgeU = 0) => {
+      const aIds = A.map((v) => pushV(v, edgeU, 1)), bIds = B.map((v) => pushV(v, edgeU, 1));
+      for (let k = 0; k < A.length - 1; k++) {
+        if (!flip) idx.push(aIds[k], bIds[k], aIds[k + 1], aIds[k + 1], bIds[k], bIds[k + 1]);
+        else idx.push(aIds[k], aIds[k + 1], bIds[k], aIds[k + 1], bIds[k + 1], bIds[k]);
+      }
+    };
+    edgeStrip(outG[rows], inG[rows], false, 0);
+    if (capTop) edgeStrip(outG[0], inG[0], true, 1);
+    if (!closeU) {
+      edgeStrip(outG.map((r) => r[0]), inG.map((r) => r[0]), false, 0.01);
+      edgeStrip(outG.map((r) => r[cols]), inG.map((r) => r[cols]), true, 0.01);
+    }
+  };
+
+  // ── Piece A: Smooth monolithic Shion crown dome with architectural back panel seams & clean nape handoff into the 9-cable fanning cape ──
+  const hoodBotDeg = (phDeg) => {
+    const a = Math.abs(phDeg);
+    const arch = 27 + 15 * ((Math.min(a, 62) / 62) ** 2.2); // smooth rounded Shion horseshoe arch (zero square corners)
+    if (phDeg < 0) return lerp(arch, 96, sstep(48, 92, a));
+    return lerp(arch, lerp(86, 96, sstep(78, 108, a)), sstep(48, 82, a));
+  };
+  const eqTh = 78 * D;
+  const qEq = new V3();
+  addSheet(96, 28, (iu, iv, out, inn, uv) => {
+    const u = iu / 96, v = iv / 28, ph = (u * 2 - 1) * Math.PI, phDeg = ph / D, aPh = Math.abs(phDeg);
+    const thMax = hoodBotDeg(phDeg) * D, th = lerp(0.008, thMax, v);
+    skull(th, ph, q);
+    const len = q.length() || R;
+    // Smooth natural crown volume hugging the head (1.124 top -> 1.104 sides/back, buttery tangent at zenith, zero dog-ears)
+    let r = 1.104 + 0.020 * (1 - sstep(0.14, 1.38, th));
+    // Delicate Shion arched hood-band along the high forehead opening
+    const frontW = 1 - sstep(42, 66, aPh);
+    if (frontW > 0 && v > 0.72) {
+      const bt = clamp01((v - 0.74) / 0.26);
+      r += frontW * (0.010 * Math.sin(Math.PI * bt) - 0.0030 * Math.exp(-(((v - 0.86) / 0.036) ** 2)));
+    }
+    // Subtle sculpted panel-seam grooves on the back/top of the crown (matching Shion's 4K back photo: center + ±154° + ±128°)
+    const backW = sstep(92, 118, aPh) * sstep(0.14, 0.34, th);
+    const dC = Math.abs(wrapAngle(ph - Math.PI)), d1 = Math.abs(aPh - 156) * D, d2 = Math.abs(aPh - 130) * D;
+    const minSeam = Math.min(dC, d1, d2);
+    r -= 0.004 * Math.exp(-((minSeam / 0.045) ** 2)) * backW;
+    out.copy(q).multiplyScalar(r);
+    // Gentle outward bevel at the nape below equator so the crown merges seamlessly into the fanning A-line cape
+    if (th > eqTh && aPh > 60) {
+      skull(eqTh, ph, qEq).multiplyScalar(1.104);
+      const drop = clamp01((th - eqTh) / (26 * D));
+      const sideBlend = sstep(60, 96, aPh);
+      const flare = 1 + 0.055 * drop;
+      const vx = qEq.x * flare, vz = qEq.z * flare, vy = qEq.y - drop * 0.44 * R;
+      out.set(lerp(out.x, vx, sideBlend), lerp(out.y, vy, sideBlend), lerp(out.z, vz, sideBlend));
+    }
+    const thk = (0.042 * R) * (0.55 + 0.45 * sstep(0.45, 0.92, v));
+    const rl = Math.hypot(out.x, out.y, out.z) || len;
+    inn.copy(out).multiplyScalar(Math.max(0.88, (rl - thk) / rl));
+    // UV: uv[0] highlights the arched front hood rim only; uv[1] draws Shion's subtle architectural crown panel lines on back/top
+    uv[0] = frontW > 0.08 ? clamp01((1 - v) * 3.8 + (1 - frontW)) : 1;
+    uv[1] = backW > 0.05 ? clamp01(minSeam / 0.10 + (1 - backW)) : 1;
+  }, true, false);
+
+  // ── Piece B: ONE unbroken monolithic curved Shion blunt hime bang sheet with 2 crisp inverted-V bottom slits (zero vertical forehead seams!) ──
+  addSheet(72, 18, (iu, iv, out, inn, uv) => {
+    const u = iu / 72, v = iv / 18;
+    const phDeg = lerp(-53, 54, u), ph = phDeg * D;
+    const thTop = (23 + 12 * ((Math.abs(phDeg) / 56) ** 2.2)) * D;
+    const v1 = Math.max(0, 1 - Math.abs(phDeg + 12.5) / 4.8);
+    const v2 = Math.max(0, 1 - Math.abs(phDeg - 19.5) / 3.9);
+    const slitUp = 13.5 * (v1 ** 1.35) + 10.5 * (v2 ** 1.35);
+    const thBot = (72.6 - 1.2 * Math.exp(-((phDeg / 14) ** 2)) - 1.4 * ((phDeg / 54) ** 2) - slitUp) * D;
+    const th = lerp(thTop, thBot, v);
+    skull(th, ph, q);
+    const len = q.length() || R;
+    const r = 1.076 + 0.026 * sstep(0, 1, v);
+    out.copy(q).multiplyScalar(r);
+    const thk = 0.042 * R * (0.55 + 0.45 * sstep(0.25, 1.0, v));
+    inn.copy(q).multiplyScalar(Math.max(1.004, r - thk / len));
+    // Crisp subtle outline right along the blunt cut brow hem & both V-slits
+    uv[0] = clamp01((1 - v) * 2.6);
+    uv[1] = 1;
+  }, false, true);
+
+  // ── Piece C: Shion's asymmetric hime side cheek blades (tapered diagonal jaw-framing right blade + sleek left temple blade) ──
+  for (const [pA, pB, yBack, yFront, zOff] of [[-98, -48, -0.46, -0.74, 0.012], [49, 98, -0.34, -0.44, 0.0]]) {
+    const isRight = pA < 0;
+    const sampleCheek = (u, v, out) => {
+      const phDeg = lerp(pA, pB, u), ph = phDeg * D;
+      const edgeU = isRight ? u : 1 - u;
+      const thTop = lerp(48, 35, edgeU) * D, thMid = lerp(80, 74, edgeU) * D;
+      const skMid = skull(thMid, ph, new V3()).multiplyScalar(1.105);
+      const botY = lerp(yBack, yFront, isRight ? (edgeU ** 0.78) : edgeU) * R;
+      const botX = skMid.x * lerp(0.99, isRight ? 0.91 : 0.95, edgeU);
+      const botZ = skMid.z + lerp(-0.01, zOff, edgeU) * R;
+      if (v <= 0.42) {
+        const t = v / 0.42, th = lerp(thTop, thMid, t);
+        skull(th, ph, out).multiplyScalar(lerp(1.106, 1.105, t));
+      } else {
+        const t = (v - 0.42) / 0.58, s2 = sstep(0, 1, t);
+        out.set(lerp(skMid.x, botX, s2), lerp(skMid.y, botY, t), lerp(skMid.z, botZ, s2));
+      }
+    };
+    addSheet(16, 18, (iu, iv, out, inn, uv) => {
+      const u = iu / 16, v = iv / 18, edgeU = isRight ? u : 1 - u;
+      sampleCheek(u, v, out);
+      const rx = out.x, rz = out.z, rl = Math.hypot(rx, rz) || R;
+      const thk = 0.042 * R * (0.75 + 0.25 * v);
+      inn.set(out.x - (rx / rl) * thk, out.y, out.z - (rz / rl) * thk);
+      // Crisp subtle outline along bottom jaw bevel & front face-framing edge of each hime blade
+      uv[0] = Math.min(clamp01((1 - v) * 2.5), clamp01((1 - edgeU) * 3.0 + (1 - sstep(0.18, 0.42, v))));
+      uv[1] = 1;
+    }, false, false);
   }
-  // the outer cowl: a thick broad plate each side, rising out of the crown behind the top, arching forward over it and down past the temple
-  // and the cheek, standing proud of the fringe (its outer plates tucked under it); her left's ends over the front cable's root at the ear,
-  // her right's (the head frame's -x) runs on forward to the jaw as the hime cheek blade, its end cut on a bevel
-  for (const sd of [1, -1]) {
-    const top = [P(sd * 142, 46, 1.03), P(sd * 120, 60, 1.12), P(sd * 92, 64, 1.18), P(sd * 68, 52, 1.205), P(sd * 72, 33, 1.2), P(sd * 78, 14, 1.185)];
-    if (sd > 0) B(0.25, [...top, P(84, -4, 1.155), P(87, -16, 1.13)], { thick: 0.062, feather: 0.22, rootFade: 0.25, flare: 0.08, bend: 0.85, seg: 44 });
-    else B(0.25, [...top, P(-81, -4, 1.17), P(-76, -25, 1.18), P(-67, -44, 1.19), P(-59, -60, 1.2)], { thick: 0.062, feather: 0.18, rootFade: 0.2, flare: 0.06, bend: 0.85, seg: 56, cut: 0.5, cutL: 0.06 });
-  }
-  return out; })();
-// the hime cut's temple clips (Pass 3, 2026-12-01, Shion's two tabs where the outer frame meets the fringe, in Vee's gunmetal and warm white):
-// a slim bevelled tab on each side, lying on the outer cowl's middle at the temple (on one of its waypoints), its length down the cowl, a warm-white bar across its
-// upper end. [round from the nose, up] where it sits, and a point further down the cowl its length runs toward; on the skull (skullAt) at the
-// cowl's radius, lifted by its half thickness (thick, head radii) and the tab's own
-const SHION_CLIPS = { at: [[72, 33], [78, 14]], r: 1.2, thick: 0.062, size: [0.0115, 0.028, 0.0036] };
-function shionTempleClips(skull, R, M) {
-  const g = new THREE.Group(), D = Math.PI / 180, [cw, cl, ct] = SHION_CLIPS.size, dir = (ph, el, o) => o.set(Math.sin(ph * D) * Math.cos(el * D), Math.sin(el * D), Math.cos(ph * D) * Math.cos(el * D));
-  const onCowl = (ph, el, o) => { dir(ph, el, o); const k = skull(Math.acos(clamp(o.y, -1, 1)), Math.atan2(o.x, o.z), new V3()).length() * SHION_CLIPS.r + SHION_CLIPS.thick * R + ct * 0.5; return o.multiplyScalar(k); };
-  const sh = new THREE.Shape(), hw = cw / 2 - 0.0012, hl = cl / 2 - 0.0012, ch = 0.0026; // (a long octagon: chamfered corners, the lower end narrower)
-  [[-hw + ch, hl], [hw - ch, hl], [hw, hl - ch], [hw * 0.82, -hl + ch], [hw * 0.82 - ch, -hl], [-hw * 0.82 + ch, -hl], [-hw * 0.82, -hl + ch], [-hw, hl - ch]].forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); sh.closePath();
-  const body = new THREE.ExtrudeGeometry(sh, { depth: ct - 0.0016, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0011, bevelSegments: 1, curveSegments: 1 }); body.translate(0, 0, -(ct - 0.0016) / 2);
-  const bar = new THREE.BoxGeometry(cw * 0.62, 0.0021, 0.0008), pin = new THREE.BoxGeometry(0.0013, cl * 0.38, 0.0007);
-  const a = new V3(), b = new V3(), n = new V3(), t = new V3(), x = new V3(), m = new THREE.Matrix4();
-  for (const sd of [1, -1]) {
-    const [[p0, e0], [p1, e1]] = SHION_CLIPS.at; onCowl(sd * p0, e0, a); onCowl(sd * p1, e1, b);
-    n.copy(a).normalize(); t.subVectors(a, b); t.addScaledVector(n, -n.dot(t)).normalize(); x.crossVectors(t, n).normalize(); // (y up the tab, toward the crown; z off the head)
-    const clip = new THREE.Group(); m.makeBasis(x, t, n); clip.quaternion.setFromRotationMatrix(m); clip.position.copy(a);
-    for (const [geo, mat, y, z] of [[body, M[0], 0, 0], [bar, M[1], cl * 0.3, ct / 2 + 0.0002], [pin, M[1], -cl * 0.08, ct / 2 + 0.00015]]) { const o = new THREE.Mesh(geo, mat); o.frustumCulled = false; o.position.set(0, y, z); clip.add(o); }
-    g.add(clip);
-  }
-  return g;
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const nV = pos.length / 3;
+  return { geo: g, base: Float32Array.from(pos), w: new Float32Array(nV), fw: new Float32Array(nV), ph: new Float32Array(nV), flow: false };
 }
 // Vee's hair in the suit (2026-10-06; the user: "Vee's hair also aren't great... it's just not good, I don't
 // like the style"): the scalp's clumps, and strands on ropes, each anchored on her head at [back, up, side] in head radii (the head's own
@@ -687,39 +778,51 @@ const VEE_HAIR = {
   // to the lower back, each with a sleeker clamp; two a tier under them, shorter, between the outer ones; and a shorter hime side cable
   // behind each ear to the collarbone, cut square. No curl: heavy rubber hangs straight and swings as a whole
   // (cap [all over, the back's fullness, the crown's lift under the fringe and cowl (Pass 3: the skull no longer shows between them)])
-  shion: { clumps: 'veeShion', cap: [0.022, 0.012, 0.075], strands: (() => {
-    const T = (o) => ({ seg: 0.036, bulge: 0, tip: 0, taper: 1, flat: 0.2, own: true, wrap: true, cable: true, root: 0.75, ...o }), D = Math.PI / 180;
-    const at = (ph, up) => { const p = ph * D, h = Math.sqrt(Math.max(0, 1.02 - up * up)); return [-Math.cos(p) * h, up, Math.sin(p) * h]; }; // [back, up, side] on the head, ph round from the nose (+ her left)
+  shion: { clumps: 'veeShion', cap: [0.004, 0.004, 0.0], strands: (() => {
+    const T = (o) => ({ seg: 0.034, bulge: 0, tip: 0, taper: 1, flat: 0.2, own: true, wrap: true, cable: true, root: 0.58, ...o }), D = Math.PI / 180;
+    const at = (ph, up, k = 1.01) => { const p = ph * D, h = Math.sqrt(Math.max(0, 1.0 - up * up)) * k; return [-Math.cos(p) * h, up * k, Math.sin(p) * h]; };
     const out = [];
-    // the five long back cables, to the lower back, each clamped
-    for (const [ph, n, rr] of [[134, 14, 1], [157, 15, -1], [180, 16, 1], [203, 15, -1], [226, 14, 1]]) { const sd = Math.sin(ph * D);
-      out.push(T({ at: at(ph, 0.5), n, r0: 0.0265, thick: 0.0032, flare: 0.04, rollRun: rr * 0.9, lift: [0.2, -0.96, sd * 0.16], stiff: 0.4, stiffN: 3, flick: [-0.2, -1, -sd * 0.2], flickN: 3, flickW: 0.02, flickFade: 7, clasp: [1.1, 0.82, 0.8] })); }
-    // the tier under them, between the outer ones, to the shoulder blades, cut square
-    for (const [ph, n, rr] of [[145, 12, -1], [215, 12, 1]]) { const sd = Math.sin(ph * D);
-      out.push(T({ at: at(ph, 0.2), n, r0: 0.025, thick: 0.003, flare: 0.03, rollRun: rr * 0.7, lift: [0.16, -0.98, sd * 0.2], stiff: 0.34, stiffN: 2 })); }
-    // the hime side cables, behind the ears, to the collarbone (her right a touch longer), cut square
-    for (const [ph, n] of [[108, 7], [-108, 8]]) { const sd = Math.sign(ph);
-      out.push(T({ at: at(ph, 0.2), n, r0: 0.021, thick: 0.003, lift: [0.14, -0.98, sd * 0.1], stiff: 0.5, stiffN: 3 })); }
-    // the two front cables: from just behind the temples, forward and out over the collarbones, down the outside of the chest to the waist;
-    // their width across her (twist: round the head at the root, across the chest by a third of the way down), turned a little outward; the
-    // full clamp on each end
-    // (Pass 3: rooted a little forward, lower and out, under the outer cowl's end, so each cable runs on out of the cowl's frame)
-    for (const sd of [1, -1]) out.push(T({ at: at(sd * 88, -0.1).map((v) => v * 1.06), n: 13, seg: 0.037, r0: 0.0225, thick: 0.003, flare: 0.03, root: 0.7, wrap: false, twist: 0.3, roll: -sd * 0.2, front: true, clasp: true, cling: 0.006, clingX: [0.046, 0.062], clingF: 0.085,
-      lift: [-0.32, -0.94, sd * 0.05], stiff: 0.55, stiffN: 4 }));
+    // 1:1 Shion wide fanning stepped back cape/mantle (9 overlapping wide flat rubber cables: 1 center spine + 4 symmetric fanned pairs).
+    // Flares dramatically over both shoulders (±21.5 cm wide at mid-back wings) and steps down cleanly to waist height at center spine,
+    // framing her Alien-X hourglass waist & hips while each shingled strip keeps distinct Z depth and subtle edge outlines.
+    // Rows: [phDeg, nPts, seg, r0, flare, fanX (abs m across back), zBack (depth tier m), rollTilt (rad), rollRunSign, backClasp]
+    const backTiers = [
+      [180, 14, 0.034, 0.032, 0.22, 0.000, 0.020, 0.00,  1, true],
+      [163, 13, 0.034, 0.030, 0.24, 0.064, 0.014, 0.12, -1, false],
+      [-163, 13, 0.034, 0.030, 0.24, 0.064, 0.014, 0.12,  1, false],
+      [145, 12, 0.033, 0.0295, 0.25, 0.122, 0.008, 0.24,  1, false],
+      [-145, 12, 0.033, 0.0295, 0.25, 0.122, 0.008, 0.24, -1, false],
+      [127, 10, 0.034, 0.029, 0.26, 0.172, 0.004, 0.34, -1, false],
+      [-127, 10, 0.034, 0.029, 0.26, 0.172, 0.004, 0.34,  1, false],
+      [111,  9, 0.032, 0.028, 0.24, 0.214, 0.011, 0.44,  1, false],
+      [-111,  9, 0.032, 0.028, 0.24, 0.214, 0.011, 0.44, -1, false],
+    ];
+    for (const [ph, n, seg, r0, flare, fanX, zBack, tilt, rr, backClasp] of backTiers) {
+      const sd = Math.sin(ph * D), sideSign = ph === 180 ? 0 : Math.sign(sd);
+      out.push(T({ at: at(ph, 0.24, 0.96), n, seg, r0, thick: 0.0030, flare, rollRun: rr * 0.80,
+        cape: [sideSign * fanX, zBack, sideSign * tilt], backClasp,
+        lift: [0.16, -0.96, sideSign * (0.08 + fanX * 1.15)], stiff: 0.36, stiffN: 3 }));
+    }
+    // Two front flat rubber cables emerging snugly straight down from underneath the hime cheek blades (±95°, zero root corner poke-through)
+    out.push(T({ at: at(-95, -0.06, 0.96), n: 13, seg: 0.037, r0: 0.0235, thick: 0.0030, flare: 0.04, root: 0.68, wrap: false, twist: 0.26, roll: 0.16, front: true, clasp: true, cling: 0.006, clingX: [0.046, 0.062], clingF: 0.085, lift: [0.02, -0.99, -0.04], stiff: 0.42, stiffN: 3 }));
+    out.push(T({ at: at(95, -0.06, 0.96), n: 13, seg: 0.037, r0: 0.0235, thick: 0.0030, flare: 0.04, root: 0.68, wrap: false, twist: 0.26, roll: -0.16, front: true, clasp: true, cling: 0.006, clingX: [0.046, 0.062], clingF: 0.085, lift: [0.02, -0.99, 0.04], stiff: 0.42, stiffN: 3 }));
     return out; })() },
 };
-// her hair's shade (Pass 3, 2026-11-30): a deep charcoal-obsidian a step up from the suit, with a crisper rim, so every bang and tail blade
-// catches its own edge against Pluto's black sky (at #121116 and rim 0.48 the layers merged into one dark mass)
-const VEE_HAIR_SHADE = { hex: '#1f1d27', o: { rimK: 0.78, keep: 0.16 } }; // (Pass 4: a touch lighter and crisper)
-// Shion's cables (2026-12-01): a satin dark polymer a step lighter than her hair's charcoal, a crisper rim on their bevelled edges and more
-// sheen on their flat faces, so they read as molded rubber strips against the void-black suit; the two front cables a shade lighter still
-const VEE_SHION_SHADE = { hex: '#262430', o: { rimK: 1.18, keep: 0.2 }, sheen: 1.0, front: { hex: '#302d3c', o: { rimK: 1.22, keep: 0.26 } } };
+// her hair's shade: rich twilight-slate a step up from her pitch-black Alien-X void suit so layers separate cleanly against Pluto's night sky
+const VEE_HAIR_SHADE = { hex: '#2e2940', o: { rimK: 0.84, keep: 0.26 } };
+// Shion's molded polymer cables (2026-12-01): smoky midnight-indigo / plum-slate hair with subtle pale lavender-silver cable outlines
+// so overlapping dark flat strips separate crisply from every angle (especially dead-back), while the twin front chest cables sit a step brighter.
+const VEE_SHION_SHADE = {
+  hex: '#3b3554', o: { rimK: 1.12, keep: 0.34 }, sheen: 0.42,
+  edgeCol: '#cfd6f2', edgeK: 0.44, shellEdgeK: 0.36,
+  front: { hex: '#4a4369', o: { rimK: 1.20, keep: 0.38 }, edgeCol: '#dce2ff', edgeK: 0.46 },
+};
 // her hair, the style (2026-12-01): Shion's hime cut the default; the approved high ponytail kept whole beside it
 Variant.defs.veeHair = { def: 'shion', name: 'Vee hair', short: 'Hair', group: 'vee',
   opts: [['shion', 'Shion hime', 'hime-cut blunt bangs, twin front chest ribbons & layered Verlet back cascade'], ['blade', 'High ponytail', 'high crown tie & 12-blade Verlet ponytail']],
   onSet() { Variant.rebuild('vee'); } };
-// the clasps weighting the ends of the hime cut's front ribbons (Shion's heavy geometric clasps, in Vee's gunmetal with a warm-white bar)
-const VEE_CLASP = { body: '#2a2934', accent: '#fff3e7' };
+// Shion hardware clasps (front cable jaws + center-back spine harness): titanium gunmetal, brushed champagne-gold trim, crimson-rose focal jewel
+const VEE_CLASP = { body: '#42465a', gold: '#dfc07a', accent: '#e63956' };
 // the spheres keeping a front-draping strand outside her body (hairCollide, front): [slot, v up the hip→neck line, ahead (cF), across (cRt), r], metres
 const HAIR_FRONT_BODY = [[7, 0.575, 0.061, 0.060, 0.065], [8, 0.575, 0.061, -0.060, 0.065], [9, 0.80, 0.010, 0.070, 0.063], [10, 0.80, 0.010, -0.070, 0.063]];
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
@@ -2131,12 +2234,104 @@ const EyeAccent = {
     if (this.installed) return; this.installed = true;
     FX.eyeAccent = (e, force) => { if (e === Player || e === Partner) EyeAccent.pulse(e, !!force, false); };
     if (Net.repOK) Net.repOK.f.add('eyeAccent'); // installed after Net.init in ordinary play, before its capture pass during some previews
+    // Damage can be scaled or absorbed. Read the weight at the accepted hit,
+    // before the figure sees only the resulting health and animation state.
+    const takeHit = Player.takeHit;
+    Player.takeHit = function (hit) {
+      if (this.fig?.headKey !== 'vee' || (PG.active && PG.invulnerable)) return takeHit.call(this, hit);
+      const gather = this.state === 'gather', hp = this.hp, over = this.over;
+      const result = takeHit.call(this, hit);
+      if (this.state === 'hurt' || this.hp < hp || this.over < over) {
+        const eye = EyeAccent.state(this);
+        eye.impact = gather || hit.weight === 'heavy' || eye.impact === 'shock' ? 'shock' : 'hurt';
+      }
+      return result;
+    };
     Beat.listen((kind, P) => {
       if (kind !== 'charge' && kind !== 'counter' && kind !== 'catch' && kind !== 'kill') return;
       EyeAccent.pulse(P, kind === 'counter'); // Beat names the killer on their own machine (lastHitBy, 7b501f4)
     });
   },
 };
+
+const VEE_MANPU = {
+  // Lifetime, close-up half-size, height above the eyes, and inside extent of the glyph.
+  shock: [0.32, 0.074, 0.084, 0.72], alert: [0.36, 0.056, 0.082, 0.36], rage: [0.36, 0.056, 0.086, 0.72],
+  smirk: [0.62, 0.050, 0.036, 0.82], hurt: [0.27, 0.046, 0.044, 0.62], sweat: [0.74, 0.054, 0.080, 0.58]
+};
+// Context- & camera-angle-aware placement for Vee's floating 2.5D anime manpu:
+// - cutscene / intimate close-up: tucked tightly beside the upper temple, sleek scale, longer readable beat.
+// - combat: punchier scale, wider & higher clearance outside blade swings and hair cape, fast impact snap.
+// - stroll / casual convo: floats higher & softer above the crown-temple arc with gentler bob/slide and longer hang time.
+// - 360° camera-angle adaptation: from behind Vee in 3rd-person gameplay (frontDot < 0), smoothly lifts into the upper-outer halo
+//   and pulls forward toward the camera in view space so her Shion crown & wide cape never clip or hide the glyph.
+const _manpuCam = new V3();
+function veeManpuContext(expression, distance, fight) {
+  if (typeof window !== 'undefined' && window.__manpuMode) return window.__manpuMode;
+  const cine = typeof Cam !== 'undefined' && Cam.cine && !Cam.cine.menu;
+  if (cine || distance < 1.32) return 'cutscene';
+  const talking = (typeof Dialogue !== 'undefined' && (Dialogue.cur || (Dialogue.asides && Dialogue.asides.length)))
+    || (typeof Campaign !== 'undefined' && !!Campaign.dialogue);
+  const combatCue = expression === 'shock' || expression === 'hurt' || expression === 'rage' || expression === 'alert';
+  if (fight || (combatCue && !talking)) return 'combat';
+  return 'stroll';
+}
+function updateVeeManpu(V, expression, age, duration, headRight, headForward, headPos, hasWideBack, distance, scale, fight) {
+  const mesh = V.manpu, U = mesh.userData.manpu;
+  const name = expression === 'comedic' ? 'sweat' : expression;
+  const cue = VEE_MANPU[name];
+  if (!cue) { U.strength = 0; mesh.visible = false; return; }
+  const ctx = veeManpuContext(expression, distance, fight);
+  const [baseLife, halfSize, baseHeight, inside] = cue;
+  // Presentation tuning per gameplay context
+  const lifeK = ctx === 'stroll' ? 1.42 : ctx === 'cutscene' ? 1.25 : 1.0;
+  const sizeK = ctx === 'combat' ? 1.18 : ctx === 'stroll' ? 1.08 : 0.88;
+  const distK = ctx === 'combat' ? (name === 'shock' ? 0.036 : 0.031) : ctx === 'stroll' ? 0.028 : 0.024;
+  const maxSz = ctx === 'combat' ? 0.21 : ctx === 'stroll' ? 0.175 : 0.125;
+  const reachK = ctx === 'combat' ? 1.16 : ctx === 'stroll' ? 1.10 : 0.96;
+  const ctxLift = ctx === 'stroll' ? 0.038 : ctx === 'combat' ? 0.022 : 0.0;
+  const animK = ctx === 'combat' ? 1.15 : ctx === 'stroll' ? 0.78 : 0.88;
+
+  duration = Math.min(baseLife * lifeK, duration * lifeK);
+  U.strength = sstep(0, ctx === 'combat' ? 0.018 : 0.030, age) * (1 - sstep(duration * 0.58, duration, age));
+  mesh.visible = U.strength >= 0.005;
+  if (!mesh.visible) return;
+
+  // Camera viewing-angle analysis relative to Vee's head: frontDot = +1 dead front, 0 profile, -1 dead behind in gameplay
+  const cameraRight = V.cameraRight.set(1, 0, 0).applyQuaternion(R.camera.quaternion);
+  _manpuCam.subVectors(R.camera.position, headPos).normalize();
+  const frontDot = clamp(headForward.dot(_manpuCam), -1, 1);
+  const rear = sstep(0.18, -0.45, frontDot);       // 0 from front -> 1 from behind in 3rd-person gameplay
+  const profile = 1 - Math.abs(frontDot);          // 1 at side profile
+  const forward = cameraRight.dot(headForward);    // screen-horizontal projection of her nose direction
+
+  if (!V.manpuSide) {
+    const facing = cameraRight.dot(headRight) < 0 ? -1 : 1;
+    const temple = name === 'hurt' ? V.flinchSide || 1 : name === 'smirk' ? V.smirkSide : -1;
+    V.manpuSide = rear > 0.55 ? (name === 'hurt' ? (V.flinchSide || 1) : 1) : temple * facing;
+  }
+  // In 3/4 or profile views, keep the glyph on the open nose/sky side away from the ponytail or wide Shion back cape.
+  if (hasWideBack && rear < 0.65 && Math.abs(forward) > 0.26) V.manpuSide = Math.sign(forward);
+  const side = V.manpuSide;
+
+  const growth = 1 - Math.exp(-age * 24 * animK) * Math.cos(age * 49 * animK);
+  const shock = name === 'shock', hurt = name === 'hurt', sweat = name === 'sweat';
+  const tremor = shock ? Math.exp(-age * 10) * Math.sin(age * 113) * (ctx === 'combat' ? 0.010 : 0.007) : 0;
+  const pulse = name === 'rage' ? 1 + Math.sin(age * 28 * animK) * 0.072 : hurt ? 1 + Math.sin(age * 40 * animK) * 0.068 : 1;
+  const slide = sweat ? (ctx === 'stroll' ? 0.056 : 0.044) * sstep(0.06, 0.68 * lifeK, age) : 0;
+  const bob = (name === 'smirk' || ctx === 'stroll') ? (ctx === 'stroll' ? 0.011 : 0.007) * Math.sin(age * 8.5) : 0;
+
+  const baseSize = clamp(distance * distK, halfSize * sizeK * scale, maxSz * scale);
+  U.size = baseSize * (1 + 0.16 * rear) * Math.max(growth, 0.35) * pulse;
+  // Clear crown + wide cape smoothly from any angle; from behind (rear), lift above the crown/shoulder silhouette & pull toward camera
+  const reach = (0.112 * reachK + 0.036 * rear + tremor) * scale + U.size * inside;
+  const yPos = (baseHeight + ctxLift + 0.056 * rear - slide + bob + tremor * 0.5) * scale;
+  const zPull = (0.024 + 0.140 * rear + 0.045 * profile) * scale;
+  U.anchor.set(side * reach, yPos, zPull);
+  U.kind = WGPU.Figures.manpuKinds[name];
+  U.age = age;
+  U.side = side;
+}
 
 class HeroFigure extends Figure {
   // the bodies a worker is finishing (bodyStart), finished before anything is drawn: R.render
@@ -2181,8 +2376,18 @@ class HeroFigure extends Figure {
     // Fit the approved cuts to the sheet skull: feathered roots, a lower crown, the same flowing points at the back.
     let clumps = this.cB ? HAIR.clydeKnot : (L.ponytail ? HAIR[this.hairStyle.clumps] : HAIR.clydeF).map((c) => L.ponytail ? { ...c, rootFade: 0.15 } : { ...c, seg: Math.max(c.seg || 12, 28), sides: 10, feather: 0.4, rootFade: 0.24, flat: (c.flat || 0.45) * 0.8, path: c.path.map(([a, x, r], i) => [a, x, i === 0 && !c.flow ? 0.997 : 1 + (r - 1) * lerp(0.4 * (refit ? HAIR_FIT.clyde.crown : 1), 1, sstep(2.1, 2.9, a))]) });
     if (refit && !this.cB) clumps = hairFitClumps(hairWho, clumps); // (look B's are drawn on the sheet skull as they are)
-    this.hairC = clumpHair(b.headR, clumps, skullAt(this.headM.geometry)); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
-    if (shion) this.clumpM.add(shionTempleClips(skullAt(this.headM.geometry), b.headR, [T(VEE_CLASP.body, { gloss: 0.3, rimK: 0.6, keep: 0.16 }), new THREE.MeshBasicMaterial({ color: VEE_CLASP.accent, fog: true })])); // (Pass 3: the temple clips, children of the scalp's pieces so they wear its pose, scale and visibility; a softer rim than the end clasps': small, at 1.25 they lit up whole)
+    if (shion) {
+      // Distinct cable vs sculpted-shell materials so every Shion flat cable and cut hem gets its crisp subtle outline.
+      this.mHair.look.cableEdge = 'cable';
+      this.mHair.uniforms.uCableEdge = { value: VEE_SHION_SHADE.edgeK };
+      this.mHair.uniforms.uCableEdgeCol = { value: new THREE.Color(VEE_SHION_SHADE.edgeCol) };
+      this.mHairShell = T(hShade.hex, hShade.o);
+      this.mHairShell.uniforms.uSheen.value = this.mHair.uniforms.uSheen.value;
+      this.mHairShell.look.cableEdge = 'shell';
+      this.mHairShell.uniforms.uCableEdge = { value: VEE_SHION_SHADE.shellEdgeK };
+      this.mHairShell.uniforms.uCableEdgeCol = { value: new THREE.Color(VEE_SHION_SHADE.edgeCol) };
+    }
+    this.hairC = shion ? shionHairShell(skullAt(this.headM.geometry), b.headR) : clumpHair(b.headR, clumps, skullAt(this.headM.geometry)); this.clumpM = mesh(this.hairC.geo, shion ? this.mHairShell : this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     { // (the cap's roots fade to the scalp's colour, so the hairline is hair growing from skin, not a cap's edge)
       const capMat = isC ? T(L.hair, { rimK: 0.45 }) : T(hShade.hex, hShade.o); capMat.uniforms.uSheen.value = HEAD_SHEEN * (isC ? 0.4 : hShade.sheen || 0.4);
       capMat.look.rootK = HEAD_SHEEN * 0.6; // (its roots, the top 22% of the cap, fade to the scalp's colour with that much more sheen: js/webgpu/figure.js)
@@ -2312,11 +2517,21 @@ class HeroFigure extends Figure {
         const knot = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), this.mHair); knot.frustumCulled = false; knot.quaternion.copy(q); knot.scale.set(0.015, 0.015, 0.017); knot.position.copy(ax).multiplyScalar(0.004); // (Pass 4: a tight gathered core, no bun) g.add(knot);
         for (const [R0, t, o] of [[0.0175, 0.0058, 0.016], [0.0158, 0.0052, 0.026]]) { const m = new THREE.Mesh(new THREE.TorusGeometry(R0, t, 10, 24), band); m.frustumCulled = false; m.quaternion.copy(q); m.position.copy(ax).multiplyScalar(o); g.add(m); }
         this.dress.add(g); }
-      const claspM = st.strands.some((sp) => sp.clasp) ? [T(VEE_CLASP.body, { gloss: 0.85, rimK: 1.25, keep: 0.22 }), new THREE.MeshBasicMaterial({ color: VEE_CLASP.accent, fog: true })] : null;
+      const hasClasp = st.strands.some((sp) => sp.clasp || sp.backClasp);
+      const claspM = hasClasp ? [
+        T(VEE_CLASP.body, { gloss: 0.90, rimK: 1.35, keep: 0.34 }),
+        T(VEE_CLASP.gold, { gloss: 0.95, rimK: 1.40, keep: 0.52 }),
+        new THREE.MeshBasicMaterial({ color: VEE_CLASP.accent, fog: true }),
+      ] : null;
       const frontM = st.strands.some((sp) => sp.front) ? T(VEE_SHION_SHADE.front.hex, VEE_SHION_SHADE.front.o) : null;
-      if (frontM) frontM.uniforms.uSheen.value = this.mHair.uniforms.uSheen.value;
+      if (frontM) {
+        frontM.uniforms.uSheen.value = this.mHair.uniforms.uSheen.value;
+        frontM.look.cableEdge = 'cable';
+        frontM.uniforms.uCableEdge = { value: VEE_SHION_SHADE.front.edgeK };
+        frontM.uniforms.uCableEdgeCol = { value: new THREE.Color(VEE_SHION_SHADE.front.edgeCol) };
+      }
       // (a cable, sp.cable: two more rings than points, its blunt end bevelled and closed; 16 round it for the chamfered section, CABLE_RING)
-      for (const sp of st.strands) { const tube = loft(sp.cable ? sp.n + 2 : sp.n, sp.cable ? 16 : 8, sp.front ? frontM : this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, clasp: sp.clasp ? this.hairClasp(claspM, sp.clasp) : null }); }
+      for (const sp of st.strands) { const tube = loft(sp.cable ? sp.n + 2 : sp.n, sp.cable ? 16 : 8, sp.front ? frontM : this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, clasp: sp.clasp ? this.hairClasp(claspM, sp.clasp) : null, backClasp: sp.backClasp ? this.hairBackClasp(claspM) : null }); }
     }
   }
 
@@ -2325,7 +2540,8 @@ class HeroFigure extends Figure {
   // cloth reads as cloth on the black suit. Try options → "Clothes" takes them off (the bare suit, as approved) ──
   makeClothes(T, loft, mesh, who) {
     const P = this.parts, he = who === 'clyde'; this.shells = []; this.chainsW = { legR: new Chain(), legL: new Chain() };
-    const cloth = this.mCloth = T(he ? '#1b1a20' : '#1c1a22', { rimK: 1.15, side: THREE.DoubleSide });
+    // Vee's wide trousers carry a deep moody charcoal-indigo tint so fabric clearly separates from her pitch-black Alien-X void body.
+    const cloth = this.mCloth = T(he ? '#1b1a20' : '#2c2f42', { rimK: 1.15, keep: he ? 0 : 0.28, side: THREE.DoubleSide });
     if (!he) this.veeClothes(T, loft, mesh, cloth); // (hers: veeClothes, 2026-11-30)
     else if (this.cB) this.clothAndSteel(T, loft, mesh, cloth);
     else {
@@ -2386,7 +2602,8 @@ class HeroFigure extends Figure {
   // 2026-11-30); her arms the bare fitted suit's (Pass 4) ──
   veeClothes(T, loft, mesh, cloth) {
     const P = this.parts, sheet = !!this.torsoRows.sheetBase;
-    const M = { leather: T('#1d1c24', { gloss: 0.14, rimK: 1.05, keep: 0.18 }), // (Pass 2: matte leather; only the steel catches light)
+    // Deep oxblood-burgundy leather belts + brushed champagne-titanium hardware cleanly separate waist layers from her pitch-black suit & indigo-slate trousers.
+    const M = { leather: T('#4e2130', { gloss: 0.28, rimK: 1.20, keep: 0.36 }),
       strap: this.mStrapV, steel: this.mSteelV, boot: this.mBoot };
     // the seat: the suit a cloth's thickness out from the hips to the thighs, its top tucked under the belt (dipping behind, so the core shows)
     const dip = (th) => 0.035 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.245 - dip(th);
@@ -2507,8 +2724,8 @@ class HeroFigure extends Figure {
   // sinks), its heel a block of its own and the arch lifted between; a sculpted upper round the sock foot with a rounded toe cap, high at the
   // heel; a strap over the instep with a steel buckle on the outside (under the wide trousers' hems since Pass 3: no shaft, no cuff)
   veeBoot(side, mesh, T) {
-    const up = this.mBoot || (this.mBoot = T('#141319', { gloss: 0.2, rimK: 1.05, keep: 0.12 })), so = this.mSole || (this.mSole = T('#0c0b0f', { gloss: 0.15, rimK: 0.9, keep: 0.1 }));
-    const strap = this.mStrapV || (this.mStrapV = T('#1d1c24', { gloss: 0.14, rimK: 1.0, keep: 0.18 })), steel = this.mSteelV || (this.mSteelV = T('#8d929e', { gloss: 0.8, rimK: 1.2, keep: 0.32 }));
+    const up = this.mBoot || (this.mBoot = T('#201e29', { gloss: 0.24, rimK: 1.10, keep: 0.20 })), so = this.mSole || (this.mSole = T('#111016', { gloss: 0.15, rimK: 0.9, keep: 0.12 }));
+    const strap = this.mStrapV || (this.mStrapV = T('#4e2130', { gloss: 0.24, rimK: 1.12, keep: 0.34 })), steel = this.mSteelV || (this.mSteelV = T('#9c95a8', { gloss: 1.05, rimK: 1.38, keep: 0.44 }));
     const G = { // (each figure its own: dispose frees what its group holds)
       // (Pass 2, 2026-11-30: the forefoot 17% shorter (z > 0 x 0.83), the instep a touch higher, the toe sprung up off the floor: a combat boot, not a long flat toe)
       upper: Hard.block([[-0.06, 0.03, 0.118, 0.02], [-0.045, 0.037, 0.124, 0.02], [-0.015, 0.04, 0.118, 0.02], [0.017, 0.041, 0.104, 0.02], [0.046, 0.043, 0.082, 0.021], [0.079, 0.046, 0.064, 0.021], [0.112, 0.046, 0.054, 0.022], [0.139, 0.04, 0.048, 0.023], [0.16, 0.028, 0.041, 0.025], [0.169, 0.016, 0.034, 0.028]], 0.016),
@@ -2579,18 +2796,46 @@ class HeroFigure extends Figure {
     const D = 0.01, BT = 0.0018, body = new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: true, bevelThickness: BT, bevelSize: 0.0012, bevelSegments: 1, curveSegments: 1 }); body.translate(0, 0, -D / 2);
     add(body, M[0], 0, 0, 0); const face = D / 2 + BT;
     for (const z of [1, -1]) {
-      for (const x of [1, -1]) add(new THREE.BoxGeometry(0.0034, 0.017, 0.0018), M[0], x * 0.0196, 0.0185, z * (face + 0.0007)); // (the rails)
-      add(new THREE.BoxGeometry(0.029, 0.0034, 0.0009), M[1], 0, 0.0185, z * (face + 0.0003)); // (the inlay bar)
-      for (const x of [1, -1]) add(new THREE.BoxGeometry(0.0018, 0.012, 0.0009), M[1], x * 0.0128, -0.018, z * (face + 0.0003)); // (an inlay down each jaw beside the notch, so the U reads)
+      for (const x of [1, -1]) add(new THREE.BoxGeometry(0.0034, 0.017, 0.0018), M[1], x * 0.0196, 0.0185, z * (face + 0.0007)); // (gold edge rails)
+      add(new THREE.BoxGeometry(0.029, 0.0036, 0.0010), M[1], 0, 0.0185, z * (face + 0.0004)); // (champagne-gold crossbar)
+      for (const x of [1, -1]) add(new THREE.BoxGeometry(0.0020, 0.012, 0.0010), M[1], x * 0.0128, -0.018, z * (face + 0.0004)); // (gold jaw trim)
     }
-    add(new THREE.BoxGeometry(0.0072, 0.0095, 0.0085), M[1], 0, -0.0158, 0); // (the tab in the notch)
+    add(new THREE.BoxGeometry(0.0080, 0.0105, 0.0092), M[2], 0, -0.0158, 0); // (crimson-rose core jewel in the jaw notch)
     g.userData.k = Array.isArray(k) ? k : [+k || 1, +k || 1, +k || 1]; this.dress.add(g); return g;
+  }
+  // Shion's iconic sculpted center-back spine harness riding the lower center panel of the fanning back cape
+  // (matched to 4K back ref: twin tall angular gold side prongs stepping into a heavy lower U-bracket + gunmetal housing + crimson-rose chevron core).
+  // Local frame: y up along center spine toward crown, x across back width, +z proud outward behind her back.
+  hairBackClasp(M) {
+    const g = new THREE.Group(), add = (geo, m, x, y, z, rz = 0) => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.position.set(x, y, z); if (rz) o.rotation.z = rz; g.add(o); return o; };
+    const ext = (pts, depth, bv = 0.0014) => {
+      const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]); sh.closePath();
+      const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * 0.85, bevelSegments: 1, curveSegments: 1 });
+      geo.translate(0, 0, -depth / 2); return geo;
+    };
+    // Central beveled titanium spine housing plate
+    const plate = ext([[-0.022, -0.056], [0.022, -0.056], [0.028, -0.028], [0.024, 0.036], [0.012, 0.052], [-0.012, 0.052], [-0.024, 0.036], [-0.028, -0.028]], 0.010, 0.0016);
+    add(plate, M[0], 0, 0, 0.004);
+    // Heavy lower U-shaped champagne-gold cradle bracket gripping the bottom hem
+    const uJaw = ext([[-0.032, -0.044], [-0.020, -0.068], [0.020, -0.068], [0.032, -0.044], [0.024, -0.036], [0.015, -0.054], [-0.015, -0.054], [-0.024, -0.036]], 0.012, 0.0018);
+    add(uJaw, M[1], 0, -0.002, 0.007);
+    // Twin tall angular champagne-gold side-prong rails flanking the center panel, chamfering cleanly into the lower bracket
+    for (const sd of [-1, 1]) {
+      const prong = ext([[0, -0.026], [0.0075, -0.026], [0.0075, 0.078], [0.0015, 0.088], [0, 0.076]], 0.007, 0.0012);
+      add(prong, M[1], sd * 0.036 - (sd > 0 ? 0.004 : 0.0035), 0.018, 0.0085);
+      // 45° chamfered bridge linking each tall vertical prong cleanly into the lower U-bracket
+      add(new THREE.BoxGeometry(0.007, 0.026, 0.0075), M[1], sd * 0.030, -0.019, 0.008, sd * 0.56);
+    }
+    // Iconic faceted crimson-rose arrow/chevron core jewel nestled in the center housing
+    const core = ext([[0, 0.024], [0.011, 0.006], [0.014, -0.016], [0.005, -0.022], [0, -0.014], [-0.005, -0.022], [-0.014, -0.016], [-0.011, 0.006]], 0.006, 0.0014);
+    add(core, M[2], 0, -0.008, 0.0115);
+    this.dress.add(g); return g;
   }
   ribbonOn(k) { return k === 'scarf' && !!this.look.scarf; } // dressed, a hero wears their own hair, and Vee her scarf (Clyde's bright thing is his wraps)
   setRim(c, i) { super.setRim(c, i); const tint = i === undefined ? 1 : clamp(1 - (i - 1) * 1.4, 0.12, 1); for (const m of this.mats) { m.uniforms.uRim.value.set(c); m.uniforms.uTint.value = tint; if (i !== undefined) m.uniforms.uRimI.value = i * m._rimK; } } // (a brighter rim is a signal: the gather's gold, a tier; it keeps its own colour)
   setHit(v) { super.setHit(v); for (const m of this.mats) m.uniforms.uHit.value = v; }
   setVein(v, t) { super.setVein(v, t); const m = this.mSkin; m.uniforms.uVein.value = v; m.uniforms.uVeinT.value = t; }
-  showRopes(v) { for (const r of this.ropes) { r.ra.mesh.visible = v; if (r.rb) r.rb.mesh.visible = v; if (r.clasp) r.clasp.visible = v; } }
+  showRopes(v) { for (const r of this.ropes) { r.ra.mesh.visible = v; if (r.rb) r.rb.mesh.visible = v; if (r.clasp) r.clasp.visible = v; if (r.backClasp) r.backClasp.visible = v; } }
   setVisible(v) { super.setVisible(v); this.showRopes(v); }
   setHeadVisible(v) { // (first person: the head and its hair step out of the way; the ink head and its band stay hidden)
     this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = v; if (this.tieM) this.tieM.visible = v;
@@ -2967,8 +3212,8 @@ class HeroFigure extends Figure {
     // II 2:01): from the play camera the shapes alone are a few pixels, the streak is what finds the head; the head hides it from behind.
     // Anime's own tricks (2026-10-18, the user: "if we are creative we can do alot more! anime does it tremendously"; they picked four):
     // the eyes lead the look (the shapes slide to the threat, or into a run, before the head turns; idle, a glance now and then); light
-    // Clyde carries a trail at speed and a star glint as the Counter starts. Vee wears a clenched wince and hollow shock blades on the face,
-    // with separate marks for the counter slash and twinkle. Heavy damage or a broken gather causes shock, and the eyes go dark (all but out through
+    // Clyde carries a trail at speed and a star glint as the Counter starts. Vee wears a clenched wince and solid shock blades,
+    // with a floating manpu cue above the temple. A heavy hit or a broken gather causes shock, and the eyes go dark (all but out through
     // the gather, the calm before the Counter, then the glint and the glare; out on death)
     // (a scene drives them itself: ent.eyeSay an expression, ent.eyeAt where to look, ent.eyeGlint
     // fires the glint once; cutscene.js, the talk test)
@@ -3003,12 +3248,13 @@ class HeroFigure extends Figure {
             hurt:   [0.47,  0.34,  0.45, 1.05, 1.00, 0.00, 0.76, 0.64, 0.00],
             shock:  [0.83,  0.00,  0.00, 1.05, 1.00, 0.00, 1.20, 0.00, 0.00],
             comedic: [0.62, -0.60,  0.29, 1.05, 1.00, 0.00, 0.76, 0.00, 0.12],
+            sweat:  [0.43, -0.17,  0.39, 0.96, 1.02, 0.00, 0.00, 0.00, 0.15],
             dark:   [0.14,  0.10,  0.54, 0.12, 0.92, 0.00, 0.00, 0.37, 0.00],
             dead:   [0,     0,     0,    0,    1,    0,    0,    0,    0]
           };
           HeroFigure.VEE_EYE_POP ??= {
             // Peak X/Y at 40 ms, then the resting X/Y of the expression.
-            shock: [1.15, 1.38, 1.02, 1.08],
+            shock: [1.06, 1.33, 1.02, 1.11],
             hurt:  [1.12, 0.84, 1.00, 1.00],
             comedic: [1.26, 0.80, 1.06, 1.00],
             alert: [1.18, 1.32, 1.04, 1.10],
@@ -3017,6 +3263,13 @@ class HeroFigure extends Figure {
             rest:  [1, 1, 1, 1]
           };
           E.cur = HeroFigure.VEE_EYES.calm.slice();
+          const manpu = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), WGPU.Figures.manpu());
+          manpu.name = 'Vee temple manpu';
+          manpu.visible = false;
+          manpu.frustumCulled = false;
+          manpu.renderOrder = 5;
+          manpu.userData.manpu = { anchor: new V3(), size: 1, kind: 0, age: 0, strength: 0, side: 1 };
+          E.g.add(manpu);
           E.vee = {
             seed: Math.floor(E.bl * 1e9), rand(lo, hi) {
               // Eye timing has its own random stream so rendered frames don't affect the fight.
@@ -3031,14 +3284,15 @@ class HeroFigure extends Figure {
             alertUntil: -9, smirkUntil: -9, recoverUntil: -9, rageUntil: -9, flareAt: -9, twinkleAt: -9, exprAt: 0,
             noticed: new WeakSet(), beat: ent.beat, parryAt: ent.lastParryAt, pressAt: -9,
             kill: ent.vflKill, sheathe: null, flinchSide: 0, smirkSide: E.bl < 3 ? 1 : -1,
-            shape: new V3(), scale: new THREE.Vector2(1, 1), scaleFrom: new THREE.Vector2(1, 1), accents: []
+            shape: new V3(), sweat: 0, scale: new THREE.Vector2(1, 1), scaleFrom: new THREE.Vector2(1, 1), accents: [],
+            manpu, cameraRight: new V3(), manpuSide: 0, manpuAt: -9, manpuFor: Infinity
           };
         }
         for (const sd of [1, -1]) {
           const i = near(sd * ex), U = { uSheet: { value: 1 }, uSize: { value: 1 }, uOpen: { value: 0.42 }, uTilt: { value: 0 }, uLow: { value: 0 }, uSide: { value: sd }, uW: { value: 1 }, uShift: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color() } };
           if (stylized) Object.assign(U, {
             uStyle: { value: 1 }, uBlink: { value: 0 }, uSmile: { value: 0 }, uBrilliance: { value: 1 },
-            uBrow: { value: 0 }, uHurt: { value: 0 }, uShock: { value: 0 }, uComedic: { value: 0 },
+            uBrow: { value: 0 }, uHurt: { value: 0 }, uShock: { value: 0 }, uComedic: { value: 0 }, uSweat: { value: 0 },
             uClench: { value: 0 }, uAsym: { value: 0 }, uFlare: { value: 0 },
             uScale: { value: new THREE.Vector2(1, 1) }, uOffset: { value: new THREE.Vector2() }, uJitter: { value: new THREE.Vector2() },
             uAlert: { value: 0 }, uStrain: { value: 0 }
@@ -3076,22 +3330,26 @@ class HeroFigure extends Figure {
       }
       { E.g.visible = true;
         // what the body says: the Counter is rage; a blow taken, hurt; a charge, strain; a fight near (effort, a threat, a busy move), focus
-        const st = ent.state, hp = ent.hp, hurt = hp !== undefined && E.hp !== undefined && hp < E.hp - 0.01;
+        const beat = EyeAccent.state(ent), impact = stylized ? beat.impact : null;
+        if (impact) beat.impact = null;
+        const st = ent.state, hp = ent.hp, hurt = !!impact || (hp !== undefined && E.hp !== undefined && hp < E.hp - 0.01);
         if (hurt) { E.hurtT = 0.7; E.bk = 0.1; } E.hp = hp; E.hurtT = Math.max(0, E.hurtT - dt); E.t += dt;
         const charge = st === 'gather' || st === 'wheelCharge' || st === 'iaiCharge' || (ent.rushCharge || 0) > 0.05 || (ent.jumpCharge || 0) > 0.05
           || (stylized && (st === 'strain' || st === 'vImpaleCharge' || st === 'vThrowC'));
         const nearby = typeof Enemies !== 'undefined' ? nearestThreat(ent, 14) : null;
         const fight = (ent.exert || 0) > 0.35 || BUSY.has(st) || !!nearby;
-        // Vee's normal cuts cue the wince. A broken gather or a large health loss cues shock.
+        // Replicated actors can still react from the state and health they receive.
         const shockDamage = (stylized ? 0.16 : 0.08) * (ent.maxHp || 100);
-        if ((E.ps === 'gather' && st === 'hurt') || (hp !== undefined && E.hp0 !== undefined && E.hp0 - hp > shockDamage)) E.shockT = 0.5;
+        if (impact === 'shock' || (E.ps === 'gather' && st === 'hurt')
+          || (!impact && hp !== undefined && E.hp0 !== undefined && E.hp0 - hp > shockDamage)) E.shockT = stylized ? 0.33 : 0.5;
+        else if (impact === 'hurt') E.shockT = 0;
         E.hp0 = hp;
         const counter = st === 'release' || !!(ent.gun && ent.gun.form) || (ent === Player && !!Game.release);
         const enteringHurt = st === 'hurt' && E.ps !== 'hurt';
         E.ps = st; E.shockT = Math.max(0, E.shockT - dt);
         const glintRequested = ent.eyeGlint;
         if (glintRequested) { EyeAccent.pulse(ent); ent.eyeGlint = false; }
-        const beat = EyeAccent.state(ent), age = now - beat.at, accent = age >= 0 && age < 0.72 && st !== 'dead' ? sstep(0, 0.06, age) * (1 - sstep(0.06, 0.72, age)) : 0;
+        const age = now - beat.at, accent = age >= 0 && age < 0.72 && st !== 'dead' ? sstep(0, 0.06, age) * (1 - sstep(0.06, 0.72, age)) : 0;
         if (E.beatAt !== beat.at) { E.beatAt = beat.at; E.glT = age >= 0 && age < 0.34 ? 0.34 - age : 0; }
         const forced = ent.eyeSay || window.__eyeForce;
         let ex = st === 'dead' ? 'dead' : E.shockT > 0 ? 'shock' : counter ? 'rage' : st === 'gather' ? 'dark' : st === 'hurt' || E.hurtT > 0 ? 'hurt' : charge ? 'strain' : fight ? 'focus' : 'calm';
@@ -3123,7 +3381,7 @@ class HeroFigure extends Figure {
           const cleanParry = newParry && ent.parryPressAt !== V.pressAt
             && Math.abs(Game.lastParryAt - ent.parryPressAt) <= 0.09;
           const newBeat = ent.beat !== V.beat ? ent.beat : null;
-          if ((newParry && st === 'strain') || newBeat?.kind === 'catch') {
+          if (newParry || newBeat?.kind === 'catch' || newBeat?.kind === 'counter') {
             V.rageUntil = t + 0.19;
             V.flareAt = t;
           }
@@ -3151,15 +3409,22 @@ class HeroFigure extends Figure {
           else if (Object.hasOwn(HeroFigure.VEE_EYES, forced)) ex = forced;
           // A comic cut-in from the same hit or kill would hide the combat lids.
           const comic = ent.manpu?.name;
-          if (comic && typeof Manpu !== 'undefined' && (ex === 'hurt' || ex === 'shock' || ex === 'rage'
+          if (comic && typeof Manpu !== 'undefined' && (ex === 'hurt' || ex === 'shock' || ex === 'rage' || ex === 'sweat' || ex === 'comedic'
             || (ex === 'smirk' && comic === 'star'))) Manpu.end(ent);
           const entering = ex !== E.expr;
-          const counterFlash = ex === 'rage' && (entering || newBeat?.kind === 'counter');
+          const counterFlash = ex === 'rage' && (entering || newParry || newBeat?.kind === 'counter' || newBeat?.kind === 'catch');
           if (glintRequested || counterFlash) V.flareAt = t;
           if (ex === 'smirk' && (entering || flourish)) V.twinkleAt = t;
           if (entering || counterFlash || (ex === 'alert' && cue) || ((hurt || enteringHurt) && (ex === 'hurt' || ex === 'shock'))) {
             V.exprAt = t;
             V.scaleFrom.copy(V.scale);
+          }
+          if (entering || counterFlash || (ex === 'alert' && cue) || (ex === 'smirk' && flourish)
+            || ((hurt || enteringHurt) && (ex === 'hurt' || ex === 'shock'))) {
+            V.manpuAt = t;
+            V.manpuSide = 0;
+            V.manpuFor = ex === 'alert' && forced !== 'alert' ? V.alertUntil - t
+              : ex === 'rage' && !forced && !counter ? V.rageUntil - t : Infinity;
           }
           const age = t - V.exprAt;
           const pop = HeroFigure.VEE_EYE_POP[ex] || HeroFigure.VEE_EYE_POP.rest;
@@ -3178,6 +3443,7 @@ class HeroFigure extends Figure {
           const morph = 1 - Math.exp(-dt * (snap ? 62 : 43));
           V.shape.set(lerp(V.shape.x, Number(ex === 'hurt'), morph), lerp(V.shape.y, Number(ex === 'shock'), morph),
             lerp(V.shape.z, Number(ex === 'comedic'), morph));
+          V.sweat = lerp(V.sweat, Number(ex === 'sweat'), morph);
 
           const yaw = ent.yaw || 0, dy = Math.atan2(Math.sin(yaw - V.yaw), Math.cos(yaw - V.yaw));
           const headTurn = V.face.angleTo(_dz);
@@ -3264,13 +3530,14 @@ class HeroFigure extends Figure {
         }
         E.expr = ex;
         const [eyeOpen, eyeTilt, lowerLift, intensity, eyeWidth, smile, brilliance, brow, asymmetry] = E.cur;
-        const shake = ex === 'strain' ? Math.sin(E.t * 61) * 0.025 : ex === 'shock' ? Math.sin(E.t * 73) * 0.04 : 0;
+        const shake = ex === 'strain' ? Math.sin(E.t * 61) * 0.025 : !stylized && ex === 'shock' ? Math.sin(E.t * 73) * 0.04 : 0;
         const flick = ex === 'hurt' && !stylized ? 0.75 + 0.25 * Math.sin(E.t * 47) * Math.sin(E.t * 13) : 1;
         // (the world's light: a parry's dark dims them, never all the way out: the last light a figure carries; the picked look, Q175 closed)
         const I = intensity * flick * Math.max(FX.lit, 0.35); E.col.copy(E.white).multiplyScalar(I);
         E.fightK = accent;
         // (about two pixels tall wherever the camera is, and long: a head and a half across at the play camera's distance; quieter up close, where the shapes speak)
         const cd = R.camera.position.distanceTo(hc), ht = Math.max(0.005, cd * 0.0045), len = Math.max(0.16, cd * 0.04) * (0.7 + 0.3 * E.fightK);
+        if (stylized) updateVeeManpu(E.vee, ex, E.t - E.vee.manpuAt, E.vee.manpuFor, _dx, _dz, hc, !!this.tieM || !!this.mHairShell, cd, s, fight);
         // FB-1025, 2026-10-24: the approved close almond stays its true size; only a little brightness carries it at distance.
         for (const m of E.mm) { m.scale.setScalar(1); m.material.uniforms.uSize.value = 0.86; }
         for (const sp of E.st) { sp.visible = E.fightK > 0.02; sp.material.color.copy(E.col).multiplyScalar(1.1 * E.fightK * bf * clamp((cd - 0.5) / 4, 0.3, 1)); sp.scale.set(len / (s * this.headS[0]), ht / (s * this.headS[1]), 1); }
@@ -3305,12 +3572,14 @@ class HeroFigure extends Figure {
             U.uHurt.value = V.shape.x;
             U.uShock.value = V.shape.y;
             U.uComedic.value = V.shape.z;
+            U.uSweat.value = V.sweat;
             U.uClench.value = Number(clench);
             U.uAsym.value = asym;
             U.uScale.value.set(V.scale.x, V.scale.y);
             U.uOffset.value.set(recoil * (V.flinchSide || 1) * 0.12, bounce * 0.14 - recoil * 0.09 + impact * (clench ? 0.025 : 0.078));
-            U.uJitter.value.set(Math.sin(t * 89 + side * 0.61) * 0.057 + Math.sin(t * 151) * 0.017,
-              Math.sin(t * 117 + side) * 0.068);
+            const tremor = ex === 'shock' ? Math.exp(-expressionAge * 16) : 0;
+            U.uJitter.value.set(Math.sin(expressionAge * 97 + side * 0.61) * 0.068 * tremor,
+              Math.sin(expressionAge * 117 + side) * 0.056 * tremor);
             U.uAlert.value = ex === 'alert' ? sstep(0, 0.033, expressionAge) * (1 - sstep(0.049, 0.18, expressionAge)) * 0.62 : 0;
             U.uStrain.value = chargePulse;
             U.uFlare.value = ex === 'dead' ? 0 : (streak + (ex === 'rage' ? 0.24 : 0)) * (1 - U.uBlink.value);
@@ -3398,7 +3667,13 @@ class HeroFigure extends Figure {
         else _da.copy(hc).addScaledVector(_dz, -b.headR * 0.98 * s).addScaledVector(_dr, b.headR * 0.5 * s);
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) { r.a.reset(_da.x, _da.y, _da.z);
           if (sp && sp.front && sp.lift) { const L = sp.lift, d = (this._lift || (this._lift = new V3())).copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2]).normalize(), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts; // (a front ribbon laid out down her front from the start: from one point it fell behind her shoulder and took seconds to swing round)
-            for (let k = 1; k < pts.length; k++) { const f = Math.min(1, k / (sp.stiffN + 1)); q.copy(d).lerp(_DOWN, f * 0.9).addScaledVector(J.cF, 0.3 * f).normalize(); const p = pts[k], a = pts[k - 1]; p.x = p.px = a.x + q.x * sp.seg * s; p.y = p.py = a.y + q.y * sp.seg * s; p.z = p.pz = a.z + q.z * sp.seg * s; } } }
+            for (let k = 1; k < pts.length; k++) { const f = Math.min(1, k / (sp.stiffN + 1)); q.copy(d).lerp(_DOWN, f * 0.9).addScaledVector(J.cF, 0.3 * f).normalize(); const p = pts[k], a = pts[k - 1]; p.x = p.px = a.x + q.x * sp.seg * s; p.y = p.py = a.y + q.y * sp.seg * s; p.z = p.pz = a.z + q.z * sp.seg * s; } }
+          if (sp && sp.cape) { // Pre-lay Shion's fanning stepped back cape cleanly on frame 0 so cables spawn already fanned & depth-tiered
+            const [fanX, zBack] = sp.cape, pts = r.a.pts, n = pts.length;
+            for (let k = 1; k < n; k++) { const u = k / (n - 1), p = pts[k], y = _da.y - k * sp.seg * s * 0.94, v = clamp((y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1);
+              const mx = lerp(J.hip.x, J.neck.x, v), mz = lerp(J.hip.z, J.neck.z, v), spread = lerp(_da.x - mx, -fanX * s * J.cRt.x, sstep(0.04, 0.88, u));
+              const wantLat = -fanX * s * sstep(0.05, 0.90, u), wantBack = (0.115 + zBack + 0.045 * u) * s;
+              p.x = p.px = mx + J.cRt.x * wantLat - J.cF.x * wantBack; p.y = p.py = y; p.z = p.pz = mz + J.cRt.z * wantLat - J.cF.z * wantBack; } } }
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: sp && sp.front ? 12.5 : sp && sp.cable ? 11.5 : 8, drag: sp && sp.cable ? 0.022 : o.drag, flutter: sp && sp.front ? 2 + spd * 0.5 : sp && sp.cable ? 2 + spd * 0.5 : 4 + spd * 0.8, wind: sp && sp.cable ? [wind[0] * 0.3, 0.4, wind[2] * 0.3] : [wind[0] * 0.8, 1.2, wind[2] * 0.8] }); // (a cable heavy rubber: more weight, less drag (it damps the points' own speed, so more of it trails them further behind a moving root), flutter and run-wind, so a spin swings it and a sprint trails it at a slant, not flagged level like silk)
         if (sp && sp.lift) { // (a tie's lift: the root's first points drawn toward a curve that leaves the tie along the style's direction and bends down, held less and less, so the tail arcs out of it and falls; pushed straight out, it hung in a hook)
           const L = sp.lift, d = this._lift || (this._lift = new V3()), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts, sideK = sp.flickFade ? Math.max(0.25, 1 - spd / (sp.flickFade * 1.4)) : 1; d.copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2] * sideK).normalize(); // (sideK: a styled sweep to one side lets go at speed, Pass 3)
@@ -3407,6 +3682,24 @@ class HeroFigure extends Figure {
         if (sp && sp.flick) { // (the tips' curl, VEE_HAIR.blade: the last flickN points drawn along the style's direction (back off her, up), more toward the tip; a bias each frame, so it still swings)
           const F = sp.flick, d = this._flk || (this._flk = new V3()), pts = r.a.pts, n = pts.length; d.copy(this._hZ).multiplyScalar(-F[0]).addScaledVector(this._hR, F[1]).addScaledVector(this._hX, F[2]).normalize();
           for (let i = Math.max(1, n - sp.flickN); i < n; i++) { const p = pts[i], a = pts[i - 1], w = sp.flickW * (1 - (n - 1 - i) / sp.flickN) * (sp.flickFade ? Math.max(0, 1 - spd / sp.flickFade) : 1); p.x += (a.x + d.x * sp.seg - p.x) * w; p.y += (a.y + d.y * sp.seg - p.y) * w; p.z += (a.z + d.z * sp.seg - p.z) * w; }
+        }
+        if (sp && sp.cape) {
+          // 1:1 Shion fanning back cape guide: fans the 9 shingled flat cables smoothly outward across her shoulders into a wide
+          // A-line stepped mantle at rest/walk, relaxing cleanly at speed so the flat strips stream and flutter in combat & sprints.
+          const [fanX, zBack] = sp.cape, pts = r.a.pts, n = pts.length, calm = Math.max(0.20, 1 - spd / 7.2);
+          const rootLat = (pts[0].x - J.neck.x) * J.cRt.x + (pts[0].z - J.neck.z) * J.cRt.z;
+          for (let i = 1; i < n; i++) {
+            const p = pts[i], u = i / (n - 1), v = clamp((p.y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1);
+            const dx = p.x - lerp(J.hip.x, J.neck.x, v), dz = p.z - lerp(J.hip.z, J.neck.z, v);
+            const lat = dx * J.cRt.x + dz * J.cRt.z, back = -(dx * J.cF.x + dz * J.cF.z);
+            // Head +X is left while chest J.cRt is right, so -fanX aligns with sp.at[2] side seamlessly (zero crossover)
+            const wantLat = lerp(rootLat, -fanX * s, sstep(0.06, 0.90, u));
+            const wantBack = (0.105 + zBack + 0.048 * u) * s;
+            const dLat = clamp((wantLat - lat) * 0.28, -0.018 * s, 0.018 * s) * calm;
+            const dBack = clamp((wantBack - back) * 0.24, -0.014 * s, 0.014 * s) * calm;
+            const ox = J.cRt.x * dLat - J.cF.x * dBack, oz = J.cRt.z * dLat - J.cF.z * dBack;
+            p.x += ox; p.z += oz; p.px += ox * 0.85; p.pz += oz * 0.85;
+          }
         }
         if (sp && sp.cling) {
           const pts = r.a.pts, k = sp.cling * s * Math.max(0, 1 - spd / 5);
@@ -3433,7 +3726,10 @@ class HeroFigure extends Figure {
           const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3()), r0 = sp ? sp.r0 : 0.031, bu = sp ? sp.bulge : 0.017, tp = sp ? sp.taper : 1.5, tip = sp ? sp.tip : 0.003, fl = sp ? sp.flat : 0.72;
           // (wrap: its width round the head at its root, so a strand at the side lies flat on it; across the head, as the tail's, it stood out
           // from the temples as a fin)
-          const wr = sp && (sp.wrap || sp.twist) ? (this._wr || (this._wr = new V3())).subVectors(pts[0], hc).cross(this._hR).normalize() : this._hX;
+          // Back cape strips lie cleanly across the curved back mantle (J.cRt rotated subtly by sp.cape[2]) so every wide flat face
+          // and its subtle left/right outlines show boldly from behind & 3/4-back instead of turning edge-on.
+          const wr = sp && sp.cape ? (this._wr || (this._wr = new V3())).copy(J.cRt).multiplyScalar(Math.cos(sp.cape[2])).addScaledVector(J.cF, Math.sin(sp.cape[2])).normalize()
+            : sp && (sp.wrap || sp.twist) ? (this._wr || (this._wr = new V3())).subVectors(pts[0], hc).cross(this._hR).normalize() : this._hX;
           // (twist, 2026-12-01: the hime cut's front ribbons lie round the head at their root, flat beside the ear and jaw, and turn over their
           // first stretch (to u = twist) to lie across her chest; across the head from the root they stood off her cheeks as flaps)
           const tw = sp && sp.twist ? (this._twv || (this._twv = new V3())) : null, wr0 = tw ? (this._tw0 || (this._tw0 = new V3())).copy(wr).multiplyScalar(Math.sign(wr.dot(this._hZ)) || 1) : null;
@@ -3449,7 +3745,7 @@ class HeroFigure extends Figure {
             if (sp && sp.cable) { // (Shion's flat rubber cable, 2026-12-01: its width constant all the way down (flare: a touch wider toward the
               // clamp), never tapering to a point; a constant thickness; the chamfered section (CABLE_RING); a little narrower only at the root,
               // where it leaves the scalp (root); after its last point a bevel ring and a closing one, so its end is cut square)
-              const w = r0 * (1 + (sp.flare || 0) * u) * lerp(sp.root ?? 1, 1, sstep(0, 0.14, u)) * s, t = (sp.thick || 0.0045) * s, bv = Math.min(t * 0.5, w * 0.3), g = t * 0.2, xz = this._cxz || (this._cxz = [0, 0]);
+              const w = r0 * (1 + (sp.flare || 0) * u) * lerp(sp.root ?? 1, 1, sstep(0, 0.14, u)) * s, t = (sp.thick || 0.0045) * s, bv = Math.min(t * 0.45, w * 0.18), g = t * 0.05, xz = this._cxz || (this._cxz = [0, 0]);
               r.tube.ring(i, pts[i], X, tg, Z, (th, j) => { cableXZ(j, w, t, bv, g, xz); _LV[0] = xz[0]; _LV[1] = 0; _LV[2] = xz[1]; return _LV; });
               if (i === n - 1) for (const e of [1, 2]) r.tube.ring(n - 1 + e, pts[i], X, tg, Z, (th, j) => { cableXZ(j, e === 1 ? w - bv : 0, e === 1 ? t - bv * 0.6 : 0, bv, 0, xz); _LV[0] = xz[0]; _LV[1] = bv * 0.9; _LV[2] = xz[1]; return _LV; });
               continue;
@@ -3459,6 +3755,14 @@ class HeroFigure extends Figure {
           r.tube.commit();
           if (r.clasp) { const a = pts[n - 2], e = pts[n - 1], m = this._clM || (this._clM = new THREE.Matrix4()), zz = this._clZ || (this._clZ = new V3()); tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, X, X, Z); zz.copy(Z).negate(); tg.negate(); zz.negate(); // (its own up along the strand back toward the root: the cuff's step hangs below)
             m.makeBasis(X, tg, zz); r.clasp.quaternion.setFromRotationMatrix(m); const ck = r.clasp.userData.k; r.clasp.position.set(e.x, e.y, e.z); r.clasp.scale.set(s * ck[0], s * ck[1], s * ck[2]); } // (on the cable's cut end: its collar grips the last few cm, its jaws hang below)
+          if (r.backClasp) { // Shion's center-back spine harness anchored cleanly along the lower-mid center spine cable, facing outward (-J.cF)
+            const a = pts[Math.max(0, n - 5)], c = pts[Math.max(0, n - 3)], e = pts[n - 1], m = this._clM || (this._clM = new THREE.Matrix4()), zz = this._clZ || (this._clZ = new V3());
+            tg.set(a.x - e.x, a.y - e.y, a.z - e.z).normalize(); // +y up along center spine toward crown
+            zz.copy(J.cF).negate(); zz.addScaledVector(tg, -zz.dot(tg)); if (zz.lengthSq() < 1e-5) zz.set(0, 0, -1); zz.normalize(); // +z outward behind her back
+            X.crossVectors(tg, zz).normalize();
+            m.makeBasis(X, tg, zz); r.backClasp.quaternion.setFromRotationMatrix(m);
+            r.backClasp.position.set(c.x, c.y, c.z).addScaledVector(zz, 0.005 * s); r.backClasp.scale.setScalar(s);
+          }
         } else { r.ra.update(r.a.pts); r.ra.mat.color.set(look.hair).multiplyScalar(FX.lit * 1.6); }
         continue;
       }

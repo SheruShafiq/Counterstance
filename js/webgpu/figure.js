@@ -7,7 +7,7 @@
 // The sums are in the old picture's units, where 1 is white on screen, and are scaled at the end by the camera's white
 // (Light.whiteNode), as every unlit thing of the old game is (boot.js).
 import * as T from 'three/webgpu';
-import { Fn, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize, positionGeometry, positionLocal, normalWorld, time } from 'three/tsl';
+import { Fn, If, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, cameraProjectionMatrix, modelViewMatrix, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize, positionGeometry, positionLocal, normalWorld, time } from 'three/tsl';
 import { Light } from './light.js';
 
 // the club slice's figure law (?slice=club, 2026-11-28; dev/targets/club_fight_close.jpg): every enemy a Taken shade, smooth slate-charcoal
@@ -46,7 +46,7 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
   // (what make() branches on), and the graph reads each value from the material being drawn (r below), so one program serves every
   // material of a shape with each one's own values. Nodes set from outside make() still key by their own identity, as NodeMaterial's do.
   customProgramCacheKey() {
-    const U = this.uniforms || {}, look = this.look || {}, sig = [this.type, this.kind, this.userData.castBody ? 'cast' : '', SLICE ? 'slice' : '', look.sheet ? 'sheet' : '', look.stars ? 'stars' : '', look.rootK != null ? 'root' + look.rootK : ''];
+    const U = this.uniforms || {}, look = this.look || {}, sig = [this.type, this.kind, this.userData.castBody ? 'cast' : '', SLICE ? 'slice' : '', look.sheet ? 'sheet' : '', look.stars ? 'stars' : '', look.rootK != null ? 'root' + look.rootK : '', look.cableEdge || ''];
     for (const k of Object.keys(U).sort()) { const v = U[k] && U[k].value; sig.push(Array.isArray(v) ? k + '[' + v.length + ']' : k); }
     for (const { property, childNode } of this._getNodeChildren()) if (!OWN_NODES.has(property)) sig.push(property + ':' + childNode.getCacheKey(true));
     return sig.join('|');
@@ -120,6 +120,29 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
       if (U.uGloss) col = col.add(vec3(0.9, 0.92, 1).mul(f('uGloss', 0)).mul(smoothstep(0.93, 0.975, nh)).mul(0.6)); // patent leather: one tiny hard highlight
       col = col.add(vec3(0.82, 0.86, 1).mul(sheen).mul(pow(nh.clamp(0, 1), 14).add(edge.mul(edge).mul(moon).mul(0.15)))); // the heads' soft sheen that shows their planes
       col = col.mul(lit); // lights out takes them, as it takes the world
+      if (look.cableEdge) {
+        // Subtle screen-antialiased edge outline on each flat Shion hair cable (and cut shell hems / crown panel seams) so dark
+        // overlapping layers separate cleanly from every angle, including straight behind where Fresnel is near zero.
+        const cUv = uv(), edgeCol = r('uCableEdgeCol', 'color', vec3(0.80, 0.83, 0.96)), edgeK = f('uCableEdge', 0.42);
+        const shadeK = moon.mul(0.32).add(0.68).mul(lit);
+        if (look.cableEdge === 'cable') {
+          const dSide = min(abs(cUv.x.sub(0.5)), min(cUv.x, float(1).sub(cUv.x)));
+          const sW = max(fwidth(dSide).mul(1.3), float(0.015));
+          const sideLine = float(1).sub(smoothstep(float(0.136), float(0.136).add(sW), dSide));
+          const innerDip = smoothstep(float(0.136), float(0.165), dSide).mul(float(1).sub(smoothstep(float(0.165), float(0.225), dSide)));
+          const hW = max(fwidth(cUv.y).mul(1.35), float(0.014));
+          const hemLine = smoothstep(float(0.855).sub(hW), float(0.855), cUv.y);
+          const rootFade = smoothstep(float(0.04), float(0.14), cUv.y);
+          const mask = max(sideLine.mul(rootFade), hemLine);
+          col = col.mul(float(1).sub(innerDip.mul(0.24))).add(edgeCol.mul(edgeK).mul(mask).mul(shadeK));
+        } else {
+          const eW = max(fwidth(cUv.x).mul(1.4), float(0.032));
+          const hemLine = float(1).sub(smoothstep(float(0.0), eW, cUv.x));
+          const pW = max(fwidth(cUv.y).mul(1.25), float(0.018));
+          const panelLine = float(1).sub(smoothstep(float(0.0), pW, cUv.y)).mul(0.55);
+          col = col.add(edgeCol.mul(edgeK).mul(max(hemLine, panelLine)).mul(shadeK));
+        }
+      }
       if (this.kind === 'suit' && U.uL0) { const m = suitMarks(U, r, stars, arr); col = col.add(r('uLineCol', 'color', vec3(1)).mul(m.lines).mul(f('uLineI', 0.6)).mul(lit).mul(stars ? 0.6 : 1)); if (m.stars) col = col.add(vec3(0.65, 0.72, 0.85).mul(m.stars).mul(lit)); }
       col = col.add(flashC.mul(flashI.div(fd.mul(fd).mul(0.6).add(1))).mul(alb.mul(f('uShow', 0.28)).mul(smoothstep(0.1, 0.32, fdot)).add(band.mul(1.4).add(0.04).mul(fdot.mul(0.8).add(0.2).clamp(0, 1))))); // a flash shows who they are, for a moment
     }
@@ -187,7 +210,7 @@ function eyeMaterial(U, M = 1, params = {}) {
   if (U.uStyle) {
     const blink = r('uBlink', 'float', float(0)), smile = r('uSmile', 'float', float(0));
     const brow = r('uBrow', 'float', float(0)), hurt = r('uHurt', 'float', float(0)), shock = r('uShock', 'float', float(0));
-    const comedic = r('uComedic', 'float', float(0)), clench = r('uClench', 'float', float(0));
+    const comedic = r('uComedic', 'float', float(0)), clench = r('uClench', 'float', float(0)), sweat = r('uSweat', 'float', float(0));
     const asym = r('uAsym', 'float', float(0));
     const brilliance = r('uBrilliance', 'float', float(1)), flare = r('uFlare', 'float', float(0));
     const scale = r('uScale', 'vec2', vec2(1)), offset = r('uOffset', 'vec2', vec2(0)), jitter = r('uJitter', 'vec2', vec2(0));
@@ -207,7 +230,7 @@ function eyeMaterial(U, M = 1, params = {}) {
       const aperture = max(0, open.sub(asym.mul(0.085))).toVar();
       const upperHeight = aperture.mul(float(0.54).sub(brow.mul(0.33)).add(smile.mul(0.54))).toVar();
       const lowerHeight = mix(aperture.mul(low.mul(0.42).sub(0.87)), upperHeight.mul(0.55), smile);
-      const upper = chord.add(span.mul(upperHeight).mul(float(1).add(x.mul(0.23)))).toVar();
+      const upper = chord.add(mix(span.mul(upperHeight).mul(float(1).add(x.mul(0.23))), min(span.mul(0.36), 0.077), sweat)).toVar();
       const lower = chord.add(span.mul(lowerHeight).mul(float(1).add(x.mul(0.28)))).toVar();
 
       // Keep the corners pinned while the upper lid sweeps down and the lower lid rises slightly.
@@ -231,7 +254,7 @@ function eyeMaterial(U, M = 1, params = {}) {
       const coreX = xx.sub(clamp(gaze.mul(0.70), -0.49, 0.49)).toVar();
       const coreY = height.sub(0.50).sub(shift.y.mul(0.31)).toVar();
       const hotCore = exp(coreX.mul(coreX).mul(-2.4).sub(coreY.mul(coreY).mul(6.5))).mul(brilliance);
-      const body = color.mul(0.90).add(vec3(color.r).mul(hotCore.mul(0.20)));
+      const body = color.mul(0.90).add(vec3(color.r).mul(hotCore.mul(0.20).mul(sweat.oneMinus())));
 
       const center = upperHeight.add(lowerHeight).mul(0.5).mul(cos(a));
       const beamY = abs(sy.sub(center).sub(strain.mul(0.21))).toVar();
@@ -262,21 +285,17 @@ function eyeMaterial(U, M = 1, params = {}) {
       const pinchEdge = abs(pinchX).mul(2.9).add(abs(pinchY).mul(13)).sub(0.78).toVar();
       const wince = color.mul(ink(hurtEdge).mul(0.98).add(ink(pinchEdge, 0.28).mul(clench).mul(0.63)));
 
-      // The two arcs share sharp corners. Shift their fullness toward the
-      // temple, then cut out an opening high enough to leave a fine lower rim.
-      const shockX = sx.div(W.mul(float(1).add(side.mul(0.035)))).toVar();
+      // One filled blade. Both lids run to the same sharp corners, with a
+      // steeper arch toward the temple and a slightly different lift per eye.
+      const shockX = sx.sub(jitter.x).div(W.mul(float(1).add(side.mul(0.035)))).toVar();
+      const shockY = sy.sub(jitter.y).toVar();
       const qx = clamp(shockX, -1, 1).toVar();
       const shockSpan = float(1).sub(qx.mul(qx)).toVar();
-      const shockChord = qx.mul(0.26).toVar();
-      const topArc = shockSpan.mul(float(0.69).add(qx.mul(0.53))).toVar();
-      const bottomArc = shockSpan.mul(float(0.47).add(qx.mul(0.23))).toVar();
-      const shockEdge = max(max(sy.sub(shockChord.add(topArc)), shockChord.sub(bottomArc).sub(sy)), abs(shockX).sub(1)).toVar();
-      const wellEdge = max(max(sy.sub(shockChord.add(topArc.mul(0.66))), shockChord.sub(bottomArc.mul(0.80)).sub(sy)), abs(shockX).sub(0.92)).toVar();
-      const rim = max(0, ink(shockEdge).sub(ink(wellEdge)));
-      const pinX = sx.sub(jitter.x).sub(0.035).toVar();
-      const pinY = sy.sub(jitter.y).sub(0.01).sub(pinX.mul(0.12));
-      const pinEdge = abs(pinX).mul(1.58).add(abs(pinY)).sub(0.156).toVar();
-      const startled = color.mul(rim.mul(0.87).add(ink(pinEdge).mul(1.34)));
+      const shockChord = qx.mul(0.24);
+      const topArc = shockSpan.mul(float(0.67).add(qx.mul(0.36)).add(side.mul(0.030)));
+      const bottomArc = shockSpan.mul(float(0.49).add(qx.mul(0.28)));
+      const shockEdge = max(max(shockY.sub(shockChord.add(topArc)), shockChord.sub(bottomArc).sub(shockY)), abs(shockX).sub(1)).toVar();
+      const startled = color.mul(ink(shockEdge).mul(1.13));
       return mix(mix(expression, wince, hurt), startled, shock);
     })();
     m.colorNode = select(r('uStyle', 'float', float(0)).greaterThan(0.5), blade, almond.mul(1.4))
@@ -285,12 +304,107 @@ function eyeMaterial(U, M = 1, params = {}) {
   return m;
 }
 
+// Floating marks use one shared material. The head supplies the origin, while
+// the quad's offsets and size are in camera space so head turn and scale can't skew the ink.
+const MANPU = Object.freeze({ shock: 0, alert: 1, rage: 2, smirk: 3, hurt: 4, sweat: 5 });
+let floatingManpu;
+function manpuMaterial() {
+  if (floatingManpu) return floatingManpu;
+  const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, alphaTest: 0.001 });
+  const value = (key, initial) => uniform(initial).onObjectUpdate(({ object }) => object.userData.manpu[key]);
+  const anchor = value('anchor', new T.Vector3()), size = value('size', 1);
+  const kind = value('kind', 0), age = value('age', 0), strength = value('strength', 0), side = value('side', 1);
+  const center = modelViewMatrix.mul(vec4(0, 0, 0, 1)).xyz;
+  m.vertexNode = cameraProjectionMatrix.mul(vec4(center.add(anchor).add(vec3(positionLocal.xy.mul(size.mul(0.88)), 0)), 1));
+
+  const rgb = (hex) => {
+    const c = new T.Color(hex);
+    return vec3(c.r, c.g, c.b);
+  };
+  const core = rgb('#fff3e4').mul(1.07), ink = rgb('#0c0b10');
+  // Signed distance to an authored outline, including the re-entrant bolt and
+  // sparkle corners. Use segment distance for a uniform ink border around the points.
+  const polygon = (p, points) => {
+    const nearest = float(16).toVar(), inside = float(0).toVar();
+    for (let i = 0; i < points.length; i++) {
+      const [x, y] = points[i], [nx, ny] = points[(i + 1) % points.length];
+      const dx = nx - x, dy = ny - y, edge = vec2(dx, dy), from = p.sub(vec2(x, y)).toVar();
+      const delta = from.sub(edge.mul(clamp(dot(from, edge).div(dx * dx + dy * dy), 0, 1))).toVar();
+      nearest.assign(min(nearest, dot(delta, delta)));
+      if (dy !== 0) {
+        const crossing = p.y.greaterThanEqual(Math.min(y, ny)).and(p.y.lessThan(Math.max(y, ny)))
+          .and(from.x.lessThan(from.y.mul(dx / dy)));
+        inside.assign(select(crossing, inside.oneMinus(), inside));
+      }
+    }
+    return nearest.sqrt().mul(float(1).sub(inside.mul(2)));
+  };
+  const rotate = (p, angle) => vec2(dot(p, vec2(Math.cos(angle), Math.sin(angle))), dot(p, vec2(-Math.sin(angle), Math.cos(angle))));
+  const bolt = [[0, 0], [0.45, 0.12], [0.39, 0.024], [0.93, 0.065], [0.48, -0.15], [0.54, -0.043]];
+  const tick = [[0, 0], [0.48, 0.052], [0.60, 0.014], [0.48, -0.028]];
+  const star = [[0, 0.72], [0.13, 0.13], [0.55, 0], [0.13, -0.13], [0, -0.72], [-0.13, -0.13], [-0.55, 0], [-0.13, 0.13]];
+  const rays = (p, points, strokes) => strokes.reduce((edge, [x, y, angle, scale]) => {
+    const q = rotate(p.sub(vec2(x, y)), angle).div(scale).toVar();
+    return min(edge, polygon(q, points).mul(scale));
+  }, float(2));
+
+  const mark = Fn(() => {
+    const p = uv().mul(2).sub(1).toVar();
+    const distance = float(2).toVar(), sheen = float(1).toVar(), detail = float(2).toVar();
+    If(kind.equal(MANPU.shock), () => {
+      const spread = smoothstep(0, 0.15, age).mul(0.16).add(0.84);
+      const q = vec2(p.x.mul(side), p.y).div(spread).toVar();
+      distance.assign(rays(q, bolt, [[-0.64, -0.30, 1.49, 1.13], [-0.43, -0.44, 0.66, 1.45], [-0.37, -0.60, 0.10, 1.17]]).mul(spread));
+    }).ElseIf(kind.equal(MANPU.alert), () => {
+      const q = rotate(p, -0.19).toVar();
+      const bar = polygon(q, [[-0.11, 0.72], [0.18, 0.72], [0.10, -0.25], [-0.08, -0.25], [-0.15, 0.61]]);
+      const point = polygon(q, [[0.008, -0.39], [0.145, -0.53], [0.008, -0.67], [-0.13, -0.53]]);
+      distance.assign(min(bar, point));
+    }).ElseIf(kind.equal(MANPU.rage), () => {
+      const q = abs(rotate(p, 0.19)).sub(vec2(0.56)).toVar();
+      const corner = abs(length(q).sub(0.39));
+      const ends = min(length(q.add(vec2(0.39, 0))), length(q.add(vec2(0, 0.39))));
+      distance.assign(select(max(q.x, q.y).lessThan(0), corner, ends).sub(0.090));
+    }).ElseIf(kind.equal(MANPU.smirk), () => {
+      const glint = (x, y, k, phase, hollow = false) => {
+        const s = sin(age.mul(15).add(phase)).mul(0.17).add(0.86).mul(k).toVar();
+        const edge = polygon(rotate(p.sub(vec2(x, y)), -0.13).div(s).toVar(), star);
+        return (hollow ? max(edge, edge.negate().sub(0.10)) : edge).mul(s);
+      };
+      distance.assign(min(glint(-0.19, -0.08, 0.98, 0), min(glint(0.48, 0.46, 0.50, -1.9, true), glint(0.51, -0.45, 0.32, -3.1))));
+    }).ElseIf(kind.equal(MANPU.hurt), () => {
+      const q = vec2(p.x.mul(side), p.y).toVar();
+      distance.assign(rays(q, tick, [[-0.56, 0.12, 0.59, 1.95], [-0.45, -0.13, 0.22, 2.45], [-0.43, -0.36, -0.16, 1.77]]));
+    }).Else(() => {
+      // A round base tapering to a small tip, with a short reflected arc.
+      const q = rotate(p, -0.28).add(vec2(0, 0.20)).toVar();
+      const base = vec2(abs(q.x), q.y).toVar(), h = 0.91, r = 0.36, tip = 0.018;
+      const b = (r - tip) / h, a = Math.sqrt(1 - b * b);
+      const axial = dot(base, vec2(-b, a)).toVar();
+      distance.assign(select(axial.lessThan(0), length(base).sub(r),
+        select(axial.greaterThan(a * h), length(base.sub(vec2(0, h))).sub(tip), dot(base, vec2(a, b)).sub(r))));
+      const arc = q.sub(vec2(-0.02, -0.02)).toVar();
+      detail.assign(max(abs(length(arc).sub(0.22)).sub(0.036), max(arc.x.negate().add(0.035), arc.y.add(0.05))));
+      sheen.assign(smoothstep(-0.30, 0.63, q.y).mul(0.24).add(0.76));
+    });
+    const aa = clamp(fwidth(distance).mul(0.65), 0.002, 0.16).toVar();
+    const coverage = (edge) => smoothstep(aa.negate(), aa, edge).oneMinus();
+    const fill = coverage(distance);
+    const halo = coverage(distance.sub(max(0.060, aa.mul(0.78))));
+    const white = mix(core.mul(sheen), ink.mul(1.8), coverage(detail).mul(0.78));
+    return vec4(mix(ink, white, fill.div(max(halo, 0.001)).clamp(0, 1)).mul(Light.whiteNode()), halo.mul(strength));
+  })();
+  m.colorNode = mark.rgb;
+  m.opacityNode = mark.a;
+  return floatingManpu = m;
+}
+
 // The figures' materials as the game makes them (js/render.js makeInk, js/dress.js makeShadow and the eyes and the console): kind 'ink'
 // (the enemies), 'shade' (the heroes, their clothes, the cast), 'suit' (the suits, their lines); U the uniforms the game writes
 export const Figures = {
   ink: (U, params = {}) => new FigureMaterial({ ...params, uniforms: U }, 'ink'),
   shade: (U, params = {}, lines = false) => new FigureMaterial({ ...params, uniforms: U }, lines ? 'suit' : 'shade'),
-  eye: eyeMaterial, console: consoleMaterial, patrons, slice: SLICE,
+  eye: eyeMaterial, manpu: manpuMaterial, manpuKinds: MANPU, console: consoleMaterial, patrons, slice: SLICE,
 };
 
 // The slice's patrons (?slice=club, 2026-11-28; dev/targets/club_fight_close.jpg): people who stand where they are, as faceless shades: a
