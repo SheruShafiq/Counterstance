@@ -125,6 +125,19 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
         // overlapping layers separate cleanly from every angle, including straight behind where Fresnel is near zero.
         const cUv = uv(), edgeCol = r('uCableEdgeCol', 'color', vec3(0.80, 0.83, 0.96)), edgeK = f('uCableEdge', 0.42);
         const shadeK = moon.mul(0.32).add(0.68).mul(lit);
+        // (v8: black hair's own gloss, as anime draws it: a soft sheet of light where the surface tilts up toward the eye, sharpening into a
+        // band (the 'angel ring'), so the plates' camber, the arch's rims and the bangs' faces show their shape in the dark; the sculpted
+        // shell's and plates' only, uGlossK its strength)
+        if (look.cableEdge === 'panel') { const hk = dot(n, normalize(V.add(vec3(0, 0.9, 0))));
+          col = col.add(vec3(0.78, 0.82, 0.9).mul(f('uGlossK', 0.0)).mul(smoothstep(0.6, 0.93, hk).mul(0.05).add(smoothstep(0.9, 0.978, hk).mul(0.95))).mul(shadeK)); }
+        else if (look.cableEdge === 'shell') {
+          // (v8.1, the crown: that gloss on the round dome was one round wet-latex spot. Now anime's hair band: lit where the surface tilts up
+          // a set amount toward the eye's own up (nu, against up as the view sees it), so on the crown a narrow level arc across the head,
+          // fading out as the surface turns away (nv); a breath of the soft sheet under it)
+          const vUp = normalize(vec3(0, 1, 0).sub(V.mul(V.y)).add(vec3(0, 1e-4, 0))), nu = dot(n, vUp), nv = dot(n, V);
+          const ring = smoothstep(0.4, 0.45, nu).mul(float(1).sub(smoothstep(0.5, 0.555, nu))).mul(smoothstep(0.25, 0.6, nv));
+          col = col.add(vec3(0.78, 0.82, 0.9).mul(f('uGlossK', 0.0)).mul(ring.mul(0.7).add(smoothstep(0.15, 0.6, nu).mul(smoothstep(0.3, 0.8, nv)).mul(0.03))).mul(shadeK));
+        }
         if (look.cableEdge === 'cable') {
           // (a cable, dress.js CABLE_RING: uv.x 0 / 0.5 / 1 its two side walls, its bevels to 0.125 off them; uv.y 0..0.86 down it, its cut
           // end's bevel and cap above 0.86.) A hairline just past the bevel, about a pixel at any distance (fwidth), a narrow dark crease inside
@@ -142,12 +155,25 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
           const rootFade = smoothstep(float(0.004), float(0.03), cUv.y).mul(smoothstep(float(0.02), float(0.13), cUv.y).mul(0.55).add(0.45));
           const mask = max(sideLine.mul(rootFade), hemLine);
           col = col.mul(float(1).sub(crease.mul(0.42).mul(rootFade))).add(edgeCol.mul(edgeK).mul(mask).mul(shadeK));
+        } else if (look.cableEdge === 'panel') {
+          // (v8, a sculpted plate, dress.js PANEL_RING: uv.x 0..1 across each face, its bevels and walls just outside; uv.y down it, its line
+          // over the head to 0.1, its fall to 0.85, its cut's rings from 0.9.) A restrained bevel catch, about a pixel, only where the bevel
+          // meets the face, a soft dark crease just inside it so a plate lifts off the one under it; both faint over the crown (18%, full by
+          // just under the nape) so the crown reads as one head of hair; the cut's face full
+          const dE = min(cUv.x, float(1).sub(cUv.x)), aw = max(fwidth(dE), float(0.0005));
+          const lip = smoothstep(aw.mul(-0.45), float(0), dE).mul(float(1).sub(smoothstep(aw.mul(0.7), aw.mul(1.7), dE)));
+          const crease = smoothstep(aw.mul(1.4), aw.mul(2.4), dE).mul(float(1).sub(smoothstep(aw.mul(2.8), max(aw.mul(6), float(0.035)), dE)));
+          const crown = smoothstep(float(0.055), float(0.13), cUv.y).mul(0.82).add(0.18);
+          const hW = max(fwidth(cUv.y).mul(1.2), float(0.002)), hem = smoothstep(float(0.9).sub(hW), float(0.9), cUv.y);
+          col = col.mul(float(1).sub(crease.mul(0.38).mul(crown))).add(edgeCol.mul(edgeK).mul(max(lip.mul(crown).mul(0.62), hem)).mul(shadeK));
         } else {
           const eW = max(fwidth(cUv.x).mul(1.4), float(0.032));
           const hemLine = float(1).sub(smoothstep(float(0.0), eW, cUv.x));
-          const pW = max(fwidth(cUv.y).mul(1.25), float(0.018));
-          const panelLine = float(1).sub(smoothstep(float(0.0), pW, cUv.y)).mul(0.85); // (Shion's crown: the back cables' seams carried on up it, nearly as bright as theirs)
-          col = col.add(edgeCol.mul(edgeK).mul(max(hemLine, panelLine)).mul(shadeK));
+          // (v8.1: uv.y under 1 marks a fine warm-white accent, 1 - uv.y its strength (dress.js shionHairShell: the bangs' lips along their
+          // V-partings, the curtains' front edges, the temple lock's top lip): a line about a pixel wide just inside the cut edge's outline)
+          const sel = float(1).sub(cUv.y).clamp(0, 1), lw = max(fwidth(cUv.x).mul(0.9), float(0.018));
+          const lip = float(1).sub(smoothstep(lw.mul(0.45), lw.mul(1.35), abs(cUv.x.sub(0.2))));
+          col = col.add(edgeCol.mul(edgeK).mul(hemLine).mul(shadeK)).add(vec3(1.0, 0.95, 0.9).mul(f('uAccentK', 0.0)).mul(lip).mul(sel).mul(shadeK));
         }
       }
       if (this.kind === 'suit' && U.uL0) { const m = suitMarks(U, r, stars, arr); col = col.add(r('uLineCol', 'color', vec3(1)).mul(m.lines).mul(f('uLineI', 0.6)).mul(lit).mul(stars ? 0.6 : 1)); if (m.stars) col = col.add(vec3(0.65, 0.72, 0.85).mul(m.stars).mul(lit)); }
