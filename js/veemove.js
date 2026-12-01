@@ -209,51 +209,277 @@ class VInk {
 }
 
 // 2026-10-31: "redo all her poses make her movement look cool and fun". One movement family, live.
+// The approved skim's fixed arm targets; per-actor scratch carries its gait and blend.
+const V_SPRINT = { loose: { rR: 0.17, aR: d2r(100), yR: -0.6, grip: 0 }, free: { rL: 0.22, aL: d2r(-60), yL: -0.42 }, elbow: [1, -0.3, 0.25],
+  drawn: { rL: Math.hypot(0.08, 0.16), aL: Math.atan2(-0.16, 0.08), yL: lerp(-0.48, -0.06, 0.5), rR: 0.36, aR: d2r(150), yR: -0.56, bY: d2r(180), bP: d2r(-28), bR: d2r(90), eR: d2r(20) } };
+const _veeTorso = newJoints();
+const _VEE_POLES = { sheath: { poleR: [0.85, -1, -0.15], poleL: [-0.45, -1, -0.62] }, fwd: { poleR: [0.6, -1, -0.45], poleL: [-0.45, -1, -0.62] },
+  rev: { poleR: [0.55, -1, -0.35], poleL: [-0.45, -1, -0.62] } };
+// Beat 1 walk (live by default so the user can test in prod; toggleable via VeeMove.setWalkV2(false) or window.VEE_WALK_V2 = false).
+globalThis.VEE_WALK_V2 = globalThis.VEE_WALK_V2 !== false;
 const VeeMove = {
   on(e) { return !!e && e.hero === 'vee' && e === Player; }, // (her plain behaviour since 2026-10-17, FB-938: the motion pass and the animation pass live)
   st(e) { return e.vm || (e.vm = { calm: 0, lastCut: -9, tr: null, ladder: 0, act: null, acts: 0, wasState: '', exit: null, apex: 0, wind: 0, dashIn: false, slideIn: 0, breath: 0, sparkT: 0, w: { idle: 0, loco: 0, air: 0 } }); },
-
-  groundInput(P, mv) {
-    const m = this.st(P), g = m.ground || (m.ground = {}), t = P.time;
-    const v = Math.hypot(P.vx, P.vz), moving = Math.hypot(...mv) > 0.1;
-    const contacts = m.moves?.inSt || [true, true];
-    if (m.loadL || P.rushCharge > 0) { g.brake = g.cut = null; return null; }
-    if (moving) {
-      g.brake = null;
-      if (P.guarding) { g.cut = null; return null; }
-      if (g.cut && t - g.cut.at > 0.29) g.cut = null;
-      const d = wrapAngle(Math.atan2(P.vx, P.vz) - Math.atan2(mv[0], mv[1]));
-      if (!g.cut && v > 4 && Math.abs(d) > 1.02) {
-        const side = Math.abs(d) > 2.98 ? (contacts[0] ? -1 : 1) : Math.sign(d);
-        g.cut = { at: t, side, foot: side < 0 ? 0 : 1, k: sstep(3, 10.5, v), hold: 0.15 };
-      }
-    } else {
-      g.cut = null;
-      if (g.brake && t - g.brake.at > 0.5) g.brake = null;
-      if (!g.brake && v > 3.2 && !P.guarding) {
-        const r = P.anim.pose.fRz, l = P.anim.pose.fLz;
-        const foot = contacts[0] !== contacts[1] ? (contacts[0] ? 0 : 1) : (r > l ? 0 : 1);
-        g.brake = { at: t, foot, k: sstep(2.4, 12, v), hold: 0.15, decel: clamp(v / 0.26, 30, 65) };
-      }
+  setWalkV2(on) { globalThis.VEE_WALK_V2 = !!on; },
+  walkEligible(e) {
+    if (!globalThis.VEE_WALK_V2 || !this.on(e) || e.state !== 'free' || !e.onGround ||
+        e.sprint || e.rush || e.rushCharge > 0 || e.guarding || e.jumpCharging() || e.vm?.loadL || e.vm?.story) return false;
+    const speed = Math.hypot(e.vx, e.vz);
+    return speed > 0.8 && speed < (e.anim.proc === mvVeeWalk ? 2.45 : 2.2);
+  },
+  walkState(e) {
+    const m = this.st(e), now = e.time;
+    if (!m.walk?.active) {
+      const rear = e.anim.pose.fRz < e.anim.pose.fLz ? 0 : 1;
+      m.walk = { active: true, phase: 0.31 - rear * 0.5, last: now, keys: [0, 0], correction: 0, events: [{ type: 'settle', side: 'L', tick: Math.round(now * 120), load: 0.6 }],
+        feet: ['R', 'L'].map(side => ({ start: new V3(), flat: new V3(), goal: new V3(), ankle: new V3(), side, down: null, band: '' })) };
     }
-    return g.brake;
+    const w = m.walk;
+    w.dt = clamp(now - w.last, 0, 0.05); w.last = now; w.age = (w.age || 0) + w.dt;
+    const speed = Math.hypot(e.vx, e.vz);
+    w.rate = VEE_WALK_HZ * clamp(speed / MV.WALK, 0.62, 1.24);
+    w.phase += w.dt * w.rate;
+    return w;
+  },
+  footEvent(e, type, side, at, load) {
+    return { type, side, tick: Math.round(e.time * 120), worldPos: at.toArray(), surface: World.surfaceAt(at.x, at.y, at.z), load };
+  },
+  // The target is a flat boot origin. Its heel and ball anchor use the same
+  // yaw and world point through their respective parts of stance.
+  walkLanding(e, side, until, rate, out) {
+    const vx = e.vx, vz = e.vz, speed = Math.hypot(vx, vz), yaw = Math.atan2(vx, vz);
+    const s = e.scale || 1, reach = 0.5 * VEE_WALK_DUTY * speed / rate + VEE_WALK_FWD * clamp01(speed / MV.WALK) * s;
+    const lat = (side === 'R' ? 1 : -1) * VEE_WALK_TRACK * 0.5 * s;
+    out.set(e.x + vx * until + Math.sin(yaw) * reach - Math.cos(yaw) * lat, e.y,
+      e.z + vz * until + Math.cos(yaw) * reach + Math.sin(yaw) * lat);
+    out.y = World.groundAt(out.x, out.z, e.y + 0.32);
+    return yaw;
+  },
+  walkBoot(e, flat, yaw, pitch, down, phase) {
+    const pivotZ = pitch < 0 ? VEE_BOOT_HEEL : pitch > 0 ? VEE_BOOT_BALL : 0;
+    const distance = pivotZ * (e.scale || 1);
+    const treadWorld = new V3(flat.x + Math.sin(yaw) * distance, flat.y, flat.z + Math.cos(yaw) * distance);
+    return veeBootTransform({ yaw, pitch, roll: 0, pivotZ, treadWorld, ankleOffset: VEE_BOOT_ANKLE, down, phase }, e.scale || 1);
+  },
+  finishWalk(e, p) {
+    if (e.anim.proc !== mvVeeWalk || e.anim.clip) return;
+    // (Beat 1: the ribcage answers the pelvis ~0.08 of a cycle late, and the head's roll gently against the chest's: the eyes glide)
+    const w = e.vm.walk, ph = w.phase, turn = Math.sin(TAU * (ph - 0.08)), counter = Math.cos(TAU * (ph - 0.08));
+    const v = p._vee = { pelvisPitch: 0.09 + 0.02 * Math.cos(2 * TAU * ph), lumbarPitch: 0.045, lumbarRoll: -0.018 * turn,
+      chestPitch: -0.105, chestRoll: 0.013 * turn, chestYaw: -0.025 * counter, headRoll: 0.012 * Math.sin(TAU * ph),
+      shRF: -0.017 * counter, shLF: 0.014 * counter, armPoleMode: 'loco', kneePoleMode: 'narrow' };
+    const s = e.scale || 1, flat = w.flat || (w.flat = new V3());
+    for (const [i, q] of w.feet.entries()) {
+      const phase = veeCycle(ph + i * 0.5), down = phase < VEE_WALK_DUTY;
+      const t = down ? phase / VEE_WALK_DUTY : (phase - VEE_WALK_DUTY) / (1 - VEE_WALK_DUTY);
+      let pitch, yaw;
+      if (down) {
+        if (!q.down) {
+          q.yaw = this.walkLanding(e, q.side, -phase / w.rate, w.rate, q.flat);
+          // Entering mid-stance: the foot stays where it stands, turned as it was.
+          if (q.down === null) { const f = e.J['ft' + q.side]; q.flat.set(f.x, e.y, f.z); q.yaw = e.yaw - (e.anim.procFrom?.['f' + q.side + 'a'] || 0); }
+          // Sample the surface at the actual strike point.
+          q.floor = q.flat.y;
+        }
+        yaw = q.yaw; flat.copy(q.flat);
+        pitch = VEE_WALK_STRIKE * (1 - sstep(0, 0.24, t)) + veeWalkPush(t);
+      } else {
+        const swingPitch = (u) => lerp(VEE_WALK_PUSH, VEE_WALK_STRIKE, sstep(0.02, 0.94, u)) + 0.12 * Math.sin(Math.PI * clamp01(u / 0.4)); // (the push's roll carries on a little after the toe leaves)
+        if (q.down !== false) {
+          q.t0 = 0;
+          if (q.down) { q.start.copy(q.flat); q.swingYaw = q.yaw; }
+          else { // entering mid-swing: the rest of the swing, from where the foot is (no jump onto the path)
+            q.start.copy(e.J['ft' + q.side]).setY(e.y); q.t0 = t;
+            [q.lift0, q.travel0] = veeWalkKeys(VEE_WALK_SWING, t, w.keys);
+            q.pitch0 = (e.anim.procFrom?.['t' + q.side] || 0) - swingPitch(t);
+            q.swingYaw = e.yaw - (e.anim.procFrom?.['f' + q.side + 'a'] || 0);
+          }
+        }
+        let [lift, travel] = veeWalkKeys(VEE_WALK_SWING, t, w.keys);
+        if (q.t0 > 0) { travel = clamp01((travel - q.travel0) / Math.max(1e-3, 1 - q.travel0)); lift -= q.lift0 * (1 - travel); }
+        const goalYaw = this.walkLanding(e, q.side, (1 - phase) / w.rate, w.rate, q.goal);
+        flat.copy(q.start).lerp(q.goal, travel); flat.y += lift * s;
+        yaw = q.swingYaw + wrapAngle(goalYaw - q.swingYaw) * travel;
+        pitch = swingPitch(t) + (q.t0 > 0 ? q.pitch0 * (1 - travel) : 0);
+      }
+      const boot = v['boot' + q.side] = this.walkBoot(e, flat, yaw, pitch, down, phase);
+      q.wasDown = q.down;
+      q.down = down;
+      veeBootAnkle(boot, s, q.ankle);
+    }
+    p.hy += w.correction;
+    rigTorso(e, _veeTorso, p);
+    const reach = (e.build.th + e.build.sh) * s - 0.003;
+    let terrainDrop = 0;
+    for (const q of w.feet) {
+      const boot = v['boot' + q.side], hip = _veeTorso['hp' + q.side];
+      const d = hip.distanceTo(q.ankle);
+      if (!q.down && d > reach) {
+        // Shorten the swing toward the socket before reach can feed back into
+        // the pelvis. Both boot landmarks move together with the ankle.
+        const shift = w.shift || (w.shift = new V3());
+        shift.subVectors(hip, q.ankle).multiplyScalar((d - reach) / d);
+        boot.origin.add(shift); boot.treadWorld.add(shift); q.ankle.add(shift);
+      } else if (q.down && e.y - q.floor > 0.003) {
+        const dx = hip.x - q.ankle.x, dz = hip.z - q.ankle.z;
+        const maxY = Math.sqrt(Math.max(0, reach * reach - dx * dx - dz * dz));
+        terrainDrop = Math.max(terrainDrop, (hip.y - q.ankle.y - maxY) / s - w.correction);
+      }
+      const band = q.down ? boot.pitch < 0 ? 'heel' : 'forefoot' : 'swing';
+      if (band !== q.band && q.wasDown !== null) {
+        if (band === 'swing') w.events.push(this.footEvent(e, 'toeOff', q.side, q.lastTread, 0.35));
+        else w.events.push(this.footEvent(e, band, q.side, boot.treadWorld, band === 'heel' ? 0.7 : 1));
+      }
+      q.band = band;
+      q.lastTread = boot.treadWorld;
+      this.footChannels(e, p, q.side, q.ankle);
+      p['f' + q.side + 'a'] = wrapAngle(e.yaw - boot.yaw);
+      p['t' + q.side] = boot.pitch;
+    }
+    w.correction = damp(w.correction, -clamp(terrainDrop, 0, 0.06), 24, w.dt);
+    // the legs passing (the swing foot by the stance ankle, twice a stride): the hem's swish
+    const cyc = veeCycle(ph + 0.245) * 2, was = w.passAt ?? cyc;
+    if (Math.floor(cyc) !== Math.floor(was) && w.dt > 0) w.events.push({ type: 'pass', side: cyc < 1 ? 'R' : 'L', tick: Math.round(e.time * 120), load: 1 });
+    w.passAt = cyc;
+    const m = e.vm, carry = !m.tr && !e.anim.overlay;
+    if (carry) this.walkCarry(e, p, m, _veeTorso);
+    // the elbows' authored poles, eased so a transition (its arms on the rig's own pole) never snaps them
+    const kP = 1 - Math.exp(-14 * (w.dt || 0)), want = carry ? this.carryPoles(e) : null;
+    for (const [k, def] of [['poleR', [0.55, -1, -0.35]], ['poleL', [-0.55, -1, -0.35]]]) {
+      const goal = want ? want[k] : def, cur = w[k] || (w[k] = def.slice()); // (from the rig's own pole: where the elbow was)
+      for (let i = 0; i < 3; i++) cur[i] += (goal[i] - cur[i]) * kP;
+      v[k] = cur;
+    }
+  },
+  // Beat 1 (2026-12-01; the user on walk_05x: "I don't like her second hand moving freely around ... Maybe she holds on to her
+  // sheath?"): no free hand at a walk. Sheathed, the left hand rests on the saya by its mouth and the right rides poised on the
+  // tsuka by the guard, ready to draw; drawn (R), the blade is carried low and forward, the point some 24° under level, the left hand
+  // steadying the empty saya. Both from this tick's pelvis socket (hip), so nothing trails the hips. Each breathes a little with the
+  // stride and the chest's counter-turn (the hand ~2 cm, the blade ~1.5°), never a swing.
+  walkCarry(e, p, m, J) {
+    const w = m.walk; if (!w) return;
+    const s = e.scale || 1, ph = w.phase, lag = TAU * (ph - 0.08), c = Math.cos(lag), sn = Math.sin(lag), b2 = Math.sin(2 * TAU * ph - 0.6);
+    // (into the walk the hands come to their rest over a quarter second, on the animator's own blend: never a jump to the hilt)
+    const k = Ease.inOutSine(clamp01((w.age || 0) / 0.28));
+    m.hiltFwd = 0; p.grip = lerp(p.grip || 0, 0, k); p.eR = lerp(p.eR || 0, 0, k); p.eL = lerp(p.eL || 0, 0, k);
+    if (e.vGrip === VG.SHEATH) {
+      this.sayaHand(e, p, J, k, 0.05);
+      // the right hand on the tsuka, a hand's width out of the guard, resting over it
+      this.hip(e, p, _vmA, _vmB, J);
+      _vmA.addScaledVector(_vmB, -0.13 * s); _vmA.y += 0.022 * s;
+      _vmA.addScaledVector(J.cF, (0.008 * c) * s).addScaledVector(J.cRt, (0.006 * sn + 0.012) * s); _vmA.y += 0.005 * b2 * s;
+      this.handChannels(e, p, J, 'R', _vmA, k);
+      return;
+    }
+    // drawn: the left hand on the empty saya's mouth
+    this.sayaHand(e, p, J, k, 0.03);
+    const turn = (a, b) => a + wrapAngle(b - a) * k;
+    if (e.vGrip === VG.FWD) {
+      // the sword hand low by her right hip, a little ahead; the blade forward and down, gliding on the stride
+      p.rR = lerp(p.rR, 0.33 + 0.005 * c, k); p.aR = turn(p.aR, d2r(31) + d2r(1.2) * c); p.yR = lerp(p.yR, -0.53 + 0.006 * b2, k);
+      p.bY = turn(p.bY, d2r(6) + d2r(1.5) * c); p.bP = lerp(p.bP, d2r(-24) + d2r(1.4) * sn, k); p.bR = turn(p.bR, 0);
+    } else {
+      this.mixPose(p, VA.rev, k); p.aR += d2r(2) * c * k; p.yR += 0.005 * b2 * k;
+    }
+  },
+  // the elbows for walkCarry ([right, up, forward], the chest's frame): out and down, never back into the waist
+  carryPoles(e) {
+    if (e.vGrip === VG.SHEATH) return _VEE_POLES.sheath;
+    return e.vGrip === VG.FWD ? _VEE_POLES.fwd : _VEE_POLES.rev;
+  },
+  footChannels(e, p, side, foot) {
+    const dx = foot.x - e.x, dz = foot.z - e.z, s = e.scale || 1;
+    p['f' + side + 'x'] = (-Math.cos(e.yaw) * dx + Math.sin(e.yaw) * dz) / s;
+    p['f' + side + 'y'] = (foot.y - e.y) / s;
+    p['f' + side + 'z'] = (Math.sin(e.yaw) * dx + Math.cos(e.yaw) * dz) / s;
+  },
+  afterSolve(e, dt) {
+    const m = this.st(e), w = m.walk;
+    if (!globalThis.VEE_WALK_V2 && !w?.active) { e.anim.solved = null; e._veeSignal = null; return; }
+    const walking = !!e.anim.pose._vee, leaving = !walking && w?.active;
+    if (leaving) w.active = false;
+    if (dt <= 0) return;
+    const embodied = e.embodied?.active && e.embodied, j = embodied ? embodied.joints : e.J;
+    // The animator's own pose (Embodied adds its offsets again on whatever the next blend starts from), with the feet and
+    // hands where the final joints put them, so a blend out of the walk starts from where the boots and hands were drawn.
+    const p = copyPose(e.anim.pose, m.solvedPose || (m.solvedPose = {}));
+    for (const side of ['R', 'L']) {
+      this.footChannels(e, p, side, j['ft' + side]);
+      this.handChannels(e, p, j, side, j['ha' + side], 1);
+    }
+    e.anim.captureSolved(p, dt);
+    const events = w?.events.splice(0) || [], speed = Math.hypot(e.vx, e.vz), previous = m.signalSample;
+    const accel = previous ? (speed - previous.speed) / dt : 0;
+    const yawRate = previous ? wrapAngle(e.yaw - previous.yaw) / dt : 0;
+    const side = j.ftR.y <= j.ftL.y ? 'R' : 'L';
+    const foot = j['boot' + side]?.treadWorld || j['ft' + side];
+    if (leaving && accel < -4) events.push(this.footEvent(e, 'skid', side, foot, clamp01(-accel / 32)));
+    if (m.rushRelease) { events.push(this.footEvent(e, 'rushRelease', side, foot, m.rushRelease.load)); m.rushRelease = null; }
+    const mouth = m.signalMouth || (m.signalMouth = new V3()), dir = m.signalDir || (m.signalDir = new V3());
+    this.hip(e, embodied ? embodied.pose : e.anim.pose, mouth, dir, j);
+    const hem = j.ftR.clone().lerp(j.ftL, 0.5);
+    const velocity = (a, b) => b ? a.clone().sub(b).multiplyScalar(1 / dt).toArray() : [0, 0, 0];
+    e._veeSignal = { tick: Math.round(e.time * 120), events, speed, accel, yawRate,
+      hemVel: velocity(hem, previous?.hem), sayaVel: velocity(mouth, previous?.saya) };
+    m.signalSample = { speed, yaw: e.yaw, hem, saya: mouth.clone() };
+    this.walkFoley(e, events, e._veeSignal);
+  },
+  // Beat 1 foley, off the same signal (js/deep-vee.js): the stiletto's heel click, a softer forefoot, the hem's swish as the legs pass,
+  // the saya settling as a walk starts or a draw ends. The old wet-roof footstep stays off while the walk owns contact (movement.js).
+  walkFoley(e, events, sig) {
+    if (!events.length) return;
+    const f = e._veeFoley || (e._veeFoley = { heel: 0, forefoot: 0, pass: 0, settle: 0, played: 0 });
+    const quiet = e.time - (e.atkEndAt ?? -9) <= 0.25 || e.state !== 'free';
+    const hem = sig ? Math.hypot(sig.hemVel[0], sig.hemVel[2]) : 0, speed = sig ? sig.speed : 0;
+    for (const ev of events) {
+      const pan = ev.side === 'R' ? 0.08 : ev.side === 'L' ? -0.08 : 0;
+      let name = null, k = 1;
+      if (ev.type === 'heel') { name = 'stepHeel'; k = clamp(0.75 + 0.15 * speed, 0.6, 1.1); }
+      else if (ev.type === 'forefoot') { name = 'stepFore'; k = clamp(0.7 + 0.15 * speed, 0.6, 1); }
+      else if (ev.type === 'pass') { name = 'stepCloth'; k = clamp(hem / 2.2, 0.25, 1); }
+      else if (ev.type === 'settle') { name = 'sheathSettle'; k = clamp(ev.load || 0.5, 0.2, 1); }
+      if (!name || !Number.isFinite(k)) continue;
+      f[ev.type]++;
+      if (quiet && ev.type !== 'settle') continue;
+      f.played++; Sound.say(name, { pan, k });
+    }
   },
 
   // ── the frames ──
   // a world point → the chest's frame round the neck (from the last solve): [r, a, y] for rR/aR/yR
   toChest(e, x, y, z, out = _vmO) { const J = e.J; if (!J || !J.neck) { out[0] = 0.2; out[1] = 0; out[2] = -0.5; return out; } const dx = x - J.neck.x, dz = z - J.neck.z, rx = dx * J.cRt.x + dz * J.cRt.z, fz = dx * J.cF.x + dz * J.cF.z; out[0] = Math.hypot(rx, fz); out[1] = Math.atan2(rx, fz); out[2] = y - J.neck.y; return out; },
   // the scabbard's mouth on her left hip, and its line back to the tip (the hips' frame: they twist with p.yaw)
-  hip(e, pose, mouth, dir) {
-    const J = e.J, yw = e.yaw + (pose.yaw || 0), F0 = Math.sin(yw), F2 = Math.cos(yw), R0 = -Math.cos(yw), R2 = Math.sin(yw), s = e.scale || 1;
-    const lat = 0.135, fw = 0.075, out = 0.18;
+  hip(e, pose, mouth, dir, J = e.J) {
+    const yw = e.yaw + (pose.yaw || 0), F0 = Math.sin(yw), F2 = Math.cos(yw), R0 = -Math.cos(yw), R2 = Math.sin(yw), s = e.scale || 1;
+    // running, her left hand pushes the scabbard round so the hilt comes to the front of her belly, where the right hand can hold it (the arm
+    // audit, 2026-10-09: at her side the hilt was past the right arm's reach, the arm drawn straight through her belly)
+    const k = (e.vm && e.vm.hiltFwd) || 0, lat = 0.135 - 0.07 * k, fw = 0.075 + 0.06 * k, out = 0.24 + 0.3 * k;
     mouth.set(J.hip.x - R0 * lat * s + F0 * fw * s, J.hip.y - 0.03 * s, J.hip.z - R2 * lat * s + F2 * fw * s);
     const tilt = clamp((pose.lean || 0) * 0.7, -0.35, 0.9), a = 0.64 - tilt, ca = Math.cos(a), sa = Math.sin(a); // ~30° under level, less as she leans
     dir.set(-F0 * ca * 0.97 - R0 * out, -sa, -F2 * ca * 0.97 - R2 * out).normalize(); // back, down, a little out
+    if (J.spineSeg) {
+      const { pelvFwd, pelvUp, pelvRt } = J.spineSeg;
+      mouth.copy(J.hip).addScaledVector(pelvRt, -lat * s).addScaledVector(pelvFwd, fw * s).addScaledVector(pelvUp, -0.03 * s);
+      dir.copy(pelvFwd).multiplyScalar(-ca * 0.97).addScaledVector(pelvRt, -out).addScaledVector(pelvUp, -sa).normalize();
+    }
     if (typeof World !== 'undefined') { const gy = World.groundAt(mouth.x, mouth.z, mouth.y + 0.2), tipY = mouth.y + dir.y * 1.02 * s; if (tipY < gy + 0.04) { dir.y = Math.min(0.3, (gy + 0.04 - mouth.y) / (1.02 * s)); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.hypot(dir.x, dir.z); dir.x *= hz; dir.z *= hz; } }
     return mouth;
   },
   // put a hand on a world point: R or L channels
   handTo(e, p, side, x, y, z, w) { const c = this.toChest(e, x, y, z); const k = side; p['r' + k] = lerp(p['r' + k], c[0], w); p['a' + k] = lerp(p['a' + k], c[1], w); p['y' + k] = lerp(p['y' + k], c[2], w); },
+  handChannels(e, p, J, side, world, weight) {
+    const s = e.scale || 1, dx = world.x - J.neck.x, dz = world.z - J.neck.z;
+    const x = J.cRt.x * dx + J.cRt.z * dz, z = J.cF.x * dx + J.cF.z * dz;
+    p['r' + side] = lerp(p['r' + side], Math.hypot(x, z) / s, weight);
+    p['a' + side] += wrapAngle(Math.atan2(x, z) - p['a' + side]) * weight;
+    p['y' + side] = lerp(p['y' + side], (world.y - J.neck.y) / s, weight);
+  },
+  sayaHand(e, p, J, weight, lift) {
+    this.hip(e, p, _vmA, _vmB, J);
+    const s = e.scale || 1;
+    _vmA.addScaledVector(_vmB, 0.06 * s).y += lift * s;
+    this.handChannels(e, p, J, 'L', _vmA, weight);
+  },
   mixPose(p, q, w) { if (w <= 0) return; for (const c in q) if (typeof q[c] === 'number' && c !== 'sq' && c !== 'flip') p[c] = lerp(p[c], q[c], w); },
   // a hand along a path of points round the neck in the chest's frame ([right, up, forward], m; null: where the pose has it now), u 0..1 along
   // it. The hand channels are polar (reach, bearing, height): lerped straight from her side to behind her head, the hand cut through her
@@ -336,13 +562,14 @@ const VeeMove = {
     const revParry = m.parryFrom === VG.REV && P.time - (m.parryAt ?? -9) < 0.45 && P.state !== 'attack'; // (the wife's prototype: the reversed blade takes it, then spins into her two hands)
     if (m.parryFrom === VG.REV && !revParry && P.vGrip === VG.REV && P.time - (m.parryAt ?? -9) < 0.8) { m.parryFrom = 0; this.grip(P, VG.FWD, 'flip'); m.lastCut = P.time; }
     if (cutting && P.vGrip !== VG.FWD && !revParry && !(m.tr && m.tr.how === 'flip')) this.grip(P, VG.FWD, P.vGrip === VG.SHEATH ? 'snapDraw' : 'snap');
-    else if (!cutting && P.vGrip === VG.FWD && !m.twoH && P.time - m.lastCut > VM.REVERSE_AFTER && P.state === 'free' && !leaning && !m.tr) this.grip(P, VG.REV, 'flip'); // (!m.tr: without it the flip restarted every frame, its flick ~30 a second: the user's screech, 2026-10-09)
+    else if (!cutting && P.vGrip === VG.FWD && !m.twoH && !m.held && P.time - m.lastCut > VM.REVERSE_AFTER && P.state === 'free' && !leaning && !m.tr) this.grip(P, VG.REV, 'flip'); // (!m.tr: without it the flip restarted every frame, its flick ~30 a second: the user's screech, 2026-10-09)
     // (no draw for a threat in sight any more: she waits in the scabbard and her first cut is the draw; FB-1222)
-    else if (P.vGrip !== VG.SHEATH && P.time - m.lastCut > VM.GRACE && P.state === 'free' && P.onGround && !m.tr && !m.act && !leaning && P.hp >= 30 && !m.story && !(P.jumpCharging && P.jumpCharging()) && !(P.rushCharge > 0) && !this.aimedAt(P)) { m.twoH = false; this.grip(P, VG.SHEATH, m.calm > VM.GRACE * 0.9 ? 'sheathe' : 'noto', true); }
-    if (Input.take('reload', 0.1) && P.state === 'free' && !m.tr) { if (P.vGrip === VG.SHEATH) this.grip(P, VG.REV, 'draw'); else { this.grip(P, VG.SHEATH, 'sheathe'); m.calm = VM.SHEATHE_AFTER; } }
+    else if (P.vGrip !== VG.SHEATH && !m.held && P.time - m.lastCut > VM.GRACE && P.state === 'free' && P.onGround && !m.tr && !m.act && !leaning && P.hp >= 30 && !m.story && !(P.jumpCharging && P.jumpCharging()) && !(P.rushCharge > 0) && !this.aimedAt(P)) { m.twoH = false; this.grip(P, VG.SHEATH, m.calm > VM.GRACE * 0.9 ? 'sheathe' : 'noto', true); }
+    // (with the calibration walk, Beat 1: R draws into the calm forward carry and she keeps it out until R again; without, as it was)
+    if (Input.take('reload', 0.1) && P.state === 'free' && !m.tr) this.manualDraw(P, P.vGrip === VG.SHEATH);
     // throw c (§8): a press during the string's last cut, held a fifth of a second (in the air of its hop too), and the blade goes out and home
     if (P.state === 'attack' && P.attack && P.attack.key === 's5' && Input.held('attack') && (P.attackDownAt ?? -9) >= P.time - P.attack.t && P.time - P.attackDownAt > 0.2) { P.attackDownAt = -1; this.startThrowC(P); }
-    if (m.tr) { m.tr.u += dt / m.tr.T; if (m.tr.swapAt !== undefined && !m.tr.swapped && m.tr.u >= m.tr.swapAt) this.swap(P, m.tr); if (m.tr.u >= 1) { if (!m.tr.swapped) this.swap(P, m.tr); m.tr = null; } }
+    if (m.tr) { m.tr.u += dt / m.tr.T; if (m.tr.swapAt !== undefined && !m.tr.swapped && m.tr.u >= m.tr.swapAt) this.swap(P, m.tr); if (m.tr.u >= 1) { if (!m.tr.swapped) this.swap(P, m.tr); if (m.tr.how === 'draw' && m.walk?.active) m.walk.events.push({ type: 'settle', side: 'L', tick: Math.round(P.time * 120), load: 0.45 }); m.tr = null; } }
     this.orbit(P, m, dt); this.pin(P, m, dt); this.load(P, m, dt); this.zanshinTick(P, m, dt);
     // for the string's branches: when the stick was last pushed forward or pulled back (a push, its rising edge), and the cut that last ended
     { const st = Input.stick(), fw = st[1] > 0.6 && Math.abs(st[0]) < 0.7, bk = st[1] < -0.6 && Math.abs(st[0]) < 0.7; if (fw && !m.fwdHeld) m.fwdAt = Time.real; if (bk && !m.bkHeld) m.backAt = Time.real; m.fwdHeld = fw; m.bkHeld = bk; }
@@ -354,7 +581,8 @@ const VeeMove = {
     if (still && calmNow && !m.act && !m.tr && P.vGrip === VG.SHEATH) {
       const L = m.ladder % VM.LADDER, was = (m.ladder - dt) % VM.LADDER;
       const at = (t) => L >= t && was < t;
-      if (at(VM.LEAN_AT) && !m.leaned) this.startAct(P, m, 'lean'); else if (at(VM.HAIR_AT)) this.startAct(P, m, 'hair');
+      if (at(VM.LEAN_AT) && !m.leaned) this.startAct(P, m, 'lean');
+      else if (at(VM.HAIR_AT) && this.hairActAvailable()) this.startAct(P, m, 'hair');
       else if (at(VM.GOOFY_AT)) this.startAct(P, m, cchance(0.1) ? 'dance' : 'stretch'); // (goofy once in ten, the user: "once every 10 times or something")
     }
     if (m.act) { m.act.u += dt / m.act.T; if (m.act.u >= 1) this.endAct(P, m); }
@@ -362,6 +590,11 @@ const VeeMove = {
     if (m.wasState === 'slide' && P.state !== 'slide') m.exit = { t: 0, fast: Math.hypot(P.vx, P.vz) > 6 };
     if (m.exit) { m.exit.t += dt; if (m.exit.t > 0.32 || P.state !== 'free') m.exit = null; }
     m.wasState = P.state;
+  },
+  manualDraw(P, out) {
+    const m = this.st(P);
+    if (out) { const v2 = !!globalThis.VEE_WALK_V2; this.grip(P, v2 ? VG.FWD : VG.REV, 'draw'); if (v2) m.held = true; }
+    else { m.held = false; this.grip(P, VG.SHEATH, 'sheathe'); m.calm = VM.SHEATHE_AFTER; }
   },
   // a change of grip: snap (a cut takes it, the clip does the moving), draw, sheathe, flip (forward ↔ reversed)
   grip(P, to, how, soft = false) {
@@ -379,7 +612,13 @@ const VeeMove = {
     if (tr.how === 'sheathe') { Sound.say('vSheathe', { soft: !!tr.soft }); this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.35, { color: '#fff3c8', life: 0.22 }); }
   },
   drawFx(P, soft) { this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.5, { color: '#fff', life: 0.18 }); Sound.say('vDraw', { soft: !!soft }); }, // (soft: one she does by herself, not one the player asked for: a third of the level) // (its own sounds: the sound session's, js/deep-vee.js)
-  startAct(P, m, k) { m.act = { k, u: 0, T: { lean: 7.5, hair: 3.2, dance: 6.4, stretch: 3.4 }[k] }; m.acts++; if (k === 'lean') { m.leaned = true; P.vGrip = VG.FWD; this.drawFx(P, true); } },
+  hairActAvailable() { return Variant.is('veeHair', 'shion') || Variant.is('veeHair', 'blade'); },
+  startAct(P, m, k) {
+    if (k === 'hair' && !this.hairActAvailable()) return;
+    m.act = { k, u: 0, T: { lean: 7.5, hair: 3.2, dance: 6.4, stretch: 3.4 }[k] };
+    m.acts++;
+    if (k === 'lean') { m.leaned = true; P.vGrip = VG.FWD; this.drawFx(P, true); }
+  },
   endAct(P, m) { if (m.act && m.act.k === 'lean' && P.vGrip === VG.FWD) { P.vGrip = VG.SHEATH; Sound.say('vSheathe', { soft: true }); } m.act = null; },
 
   // ── the pose, every frame before the solve (her definition's pose hook) ──
@@ -392,17 +631,18 @@ const VeeMove = {
     const free = (P.state === 'free' || P.state === 'vImpaleCharge') && !own, W = m.w; // (the thrust's charge runs on her own legs)
     // each layer eased in and out (a tenth of a second), so a change of what she's doing never pops: each works on its own copy of the body's
     // pose, mixed back by its weight
-    const gait = free && P.onGround && a.proc === mvRun, still = free && P.onGround && !gait && v < 0.8;
-    const want = { idle: still ? 1 : 0, loco: free && P.onGround && (gait || v >= 0.8) ? 1 : 0, air: free && !P.onGround ? 1 : 0 };
-    for (const k in want) W[k] = own ? 0 : damp(W[k], want[k], want[k] ? 14 : 22, dt); // (a clip or an overlay takes the body at once: the animator blends from the pose as it was; a fading layer painted over a parry's first frames)
+    const walk = a.proc === mvVeeWalk;
+    const want = { idle: free && P.onGround && v < 0.8 ? 1 : 0, loco: free && P.onGround && v >= 0.8 ? 1 : 0, air: free && !P.onGround ? 1 : 0 };
+    for (const k in want) W[k] = own || walk ? 0 : damp(W[k], want[k], want[k] ? 14 : 22, dt); // (a clip or an overlay takes the body at once: the animator blends from the pose as it was; a fading layer painted over a parry's first frames)
+    m.fp = damp(m.fp || 0, P.sprint && free && P.onGround ? 1 : 0, 12, dt);
+    // Out of the calibration walk the layers come back on a ramp that starts flat (0.3 s), so their first frame adds no
+    // speed of its own on top of the animator's blend (they were held at 0 under the walk). Unset until a walk has run.
+    if (walk) m.walkOff = 0; else if (m.walkOff !== undefined) m.walkOff += dt;
+    const ease = m.walkOff === undefined ? 1 : sstep(0, 0.3, m.walkOff), wI = W.idle * ease, wL = W.loco * ease, wA = W.air * ease;
     const T = m.tgt || (m.tgt = {});
-    if (W.idle > 0.002) { copyPose(p, T); this.idle(P, T, m, t); this.mixPose(p, T, W.idle); }
-    P.faceSpine = 0;
-    if (W.loco > 0.002) { copyPose(p, T); this.loco(P, T, m, v); this.mixPose(p, T, W.loco); }
-    // Animator blends the body across proc changes. The feet already have
-    // their own world-space transition, so a second blend would move a plant.
-    if (gait && m.moves?.veeTargets) for (const c of VEE_FEET) p[c] = m.moves.veeTargets[c];
-    if (W.air > 0.002) { copyPose(p, T); this.air(P, T, m, v, t, dt); this.mixPose(p, T, W.air); }
+    if (wI > 0.002) { copyPose(p, T); this.idle(P, T, m, t); this.mixPose(p, T, wI); }
+    m.hiltFwd = 0; P.faceSpine = 0; if (wL > 0.002) { copyPose(p, T); this.loco(P, T, m, v, t); this.mixPose(p, T, wL); m.hiltFwd *= wL; P.faceSpine *= wL; }
+    if (wA > 0.002) { copyPose(p, T); this.air(P, T, m, v, t, dt); this.mixPose(p, T, wA); }
     if (!own && (P.state === 'wallrun' || P.state === 'grapple' || P.state === 'climb')) this.traverse(P, p, m, v, t);
     // (her slide comes in over ~0.1 s, not on its first frame: at full weight at once her arms and legs jumped into it, the hand at
     // 1,300 m/s² and the feet at 1,900, dev/tools/pop-audit.mjs, 2026-11-26)
@@ -421,6 +661,8 @@ const VeeMove = {
     // sheathed under a clip (a landing, a hit): the clip's arms hold a blade that's in its scabbard, so the arms are hers (2026-10-09, the user:
     // "sometimes she's holding the two hand hold pose but there's no sword in that hand")
     if (own && P.vGrip === VG.SHEATH && !m.tr && P.state !== 'attack') { this.mixPose(p, VA.loose, 1); this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); p.grip = 0; this.elbowTo(P, p, 'L', VE_PIN, 1); }
+    // the walk's carry under a grip change too (the transition starts from where the hands rest, not from the walk's base arms)
+    if (walk && !own && m.tr && m.walk) { rigTorso(P, _veeTorso, p); this.walkCarry(P, p, m, _veeTorso); }
     if (m.tr) this.transition(P, p, m);
     // throw a (§8): at the end of the long wheel's turn she lets the hilt go, the blade turns once round her hand and she catches it
     if (P.state === 'attack' && P.attack && P.attack.key === 's4L') { const u = clamp01((P.attack.t - 0.3) / 0.16); if (u > 0 && u < 1) { p.bP += TAU * Ease.inOutSine(u); p.grip = 0; } if (u >= 1 && !P.attack.caught) { P.attack.caught = true; Sound.say('bladeCatch'); } }
@@ -433,8 +675,12 @@ const VeeMove = {
     if (m.tr && m.tr.how === 'noto') { if (P.smear) P.smear.hist.length = 0; if (!m.tr.glint && m.tr.u > 0.12 && P.J && Settings.get('motionFx') > 0) { m.tr.glint = true; FX.slashLine(P.J.haR.x, P.J.haR.y, P.J.haR.z, P.J.tip.x, P.J.tip.y, P.J.tip.z, { color: '#ffffff', width: 0.01, life: 0.08 }); } }
     if (typeof StoryPose !== 'undefined') StoryPose.hero(P, p, m, dt, own, free, v); // the story's own layers (storypose.js: Chapter 6's open guard, Chapter 7's trailing walk)
     this.wrist(P, p, m, dt);
-    this.settleFeet(P, p, m, dt, still && P.state === 'free' && P.onGround && v < 0.8 && !P.guarding && !P.beamHold && !Input.held('jump') && !P.jumpCharging() && !m.loadL && !m.act && !m.exit && !m.story);
-    if ((gait || (still && m.settle?.active)) && !m.loadL && !m.exit && !m.story) Moves.veeReach(P, p);
+    if (free && P.onGround && !walk && wL > 0.002 && P.state === 'free' && P.vGrip === VG.SHEATH &&
+        !m.tr && !m.exit && !m.loadL && !m.story && !P.jumpCharging()) {
+      rigTorso(P, _veeTorso, p);
+      this.sayaHand(P, p, _veeTorso, wL, 0.02);
+    }
+    this.settleFeet(P, p, m, dt, free && P.state === 'free' && P.onGround && v < 0.8 && !P.guarding && !P.beamHold && !Input.held('jump') && !P.jumpCharging() && !m.loadL && !m.act && !m.exit && !m.story);
   },
 
   // A stop lands the feet where they were, then steps into her stance. A new input always owns the next frame.
@@ -446,7 +692,7 @@ const VeeMove = {
     ST[0][0] = sheath ? 0.095 : 0.13; ST[0][1] = sheath ? 0.17 : 0.24; ST[0][2] = d2r(10);
     ST[1][0] = sheath ? -0.12 : -0.16; ST[1][1] = sheath ? -0.13 : -0.2; ST[1][2] = -d2r(12);
     if (!s.active) {
-      s.t = 0; s.stepGap = m.ground?.brake ? 0.14 : 0.09; s.paired = false; s.yaw = P.yaw;
+      s.t = 0; s.stepGap = 0.09; s.paired = false; s.yaw = P.yaw;
       for (let f = 0; f < 2; f++) { const J = f ? P.J.ftL : P.J.ftR, q = s.feet[f], k = f ? 'L' : 'R'; q.x = J.x; q.z = J.z; q.h = P.yaw - p['f' + k + 'a']; q.y0 = Math.max(0, J.y - P.y); q.step = null; q.down = true; }
     }
     s.active = true; s.t += dt; s.yawRate = dt > 0 ? wrapAngle(P.yaw - s.yaw) / dt : 0; s.yaw = P.yaw;
@@ -455,12 +701,6 @@ const VeeMove = {
     if (s.t < 0.09) for (let f = 0; f < 2; f++) p['f' + (f ? 'L' : 'R') + 'y'] += s.feet[f].y0 * (1 - sstep(0, 0.09, s.t));
     const swing = s.feet[0].step ? -1 : s.feet[1].step ? 1 : 0;
     s.weight = damp(s.weight || 0, swing, 16, dt); p.hx += s.weight * 0.025; p.pR += s.weight * 0.035;
-    const brake = m.ground?.brake;
-    if (brake) {
-      const release = 1 - sstep(0.03, 0.3, s.t);
-      p.hy -= 0.036 * brake.k * release; p.lean -= 0.15 * brake.k * release;
-      if (s.t < 0.095) p.hx += (brake.foot ? -1 : 1) * 0.025 * brake.k * release;
-    }
   },
 
   // the blade that grows and shrinks (§1), made plain (2026-10-09, the user: "her blade length increases and decreases, I wish that was made
@@ -486,7 +726,7 @@ const VeeMove = {
   // standing: the grip's arms over the stance, the breath, contrapposto when sheathed; the ladder's acts over everything
   idle(P, p, m, t) {
     const b = Math.sin(m.breath), hurt = P.hp < 30, sheath = P.vGrip === VG.SHEATH;
-    p.hy = 0.014 + b * 0.005; p.hx = -0.025; p.hz = 0; p.pR = -d2r(5); p.roll = d2r(3); p.yaw = -d2r(18); p.cYaw = d2r(12); p.lean = d2r(4); p.cLean = -0.025; p.hdP = d2r(5) - b * 0.01; p.hdY = d2r(9);
+    p.hy = -0.055 + b * 0.005; p.hx = -0.025; p.hz = 0; p.pR = -d2r(5); p.roll = d2r(3); p.yaw = -d2r(18); p.cYaw = d2r(12); p.lean = d2r(4); p.cLean = -0.025; p.hdP = d2r(5) - b * 0.01; p.hdY = d2r(9);
     p.fRx = sheath ? 0.095 : 0.13; p.fRz = sheath ? 0.17 : 0.24; p.fLx = sheath ? -0.12 : -0.16; p.fLz = sheath ? -0.13 : -0.2; p.fRa = d2r(10); p.fLa = -d2r(12);
     if (P.vGrip === VG.SHEATH) {
       // contrapposto: the weight on the back (left) leg, its hip up, the shoulders tilting against it; the breath lifts the chest and shoulders
@@ -549,47 +789,89 @@ const VeeMove = {
       sR: 0.035 * Math.max(0, s), sL: 0.035 * Math.max(0, -s), fRx: 0.12, fRz: 0.05, fLx: -0.12, fLz: -0.05, fRy: 0.025 * Math.max(0, s), fLy: 0.025 * Math.max(0, -s), tR: 0.18 * Math.max(0, s), tL: 0.18 * Math.max(0, -s), fRa: d2r(8), fLa: -d2r(8) }, w);
   },
 
-  // The gait owns lean and weight transfer. These targets give the hands
-  // a relaxed walk, open running arm drive and a compact sprint carry.
-  loco(P, p, m, v) {
-    const run = sstep(1.8, 7.2, v), fast = sstep(7.2, 10.5, v);
-    const sw = Math.cos(P.anim.proc === mvRun ? m.moves.ph : P.runPhase);
-    const sheath = P.vGrip === VG.SHEATH, guarding = P.guarding || P.parryWin > 0;
-    const carry = m.carry || (m.carry = {});
-    const hand = (k, x, y, z) => {
-      carry['r' + k] = Math.hypot(x, z); carry['a' + k] = Math.atan2(x, z); carry['y' + k] = y;
-    };
-    const r = -sw, l = sw;
-    const walk = 1 - run, runDrive = run * (1 - 0.53 * fast);
-    hand('R', lerp(0.165, 0.205, run), lerp(-0.54, -0.27, run) + 0.11 * r * runDrive,
-      0.015 - 0.105 * fast + r * (0.092 * walk + 0.265 * runDrive));
-    hand('L', lerp(-0.17, -0.195, run), lerp(-0.49, -0.28, run) + 0.11 * l * runDrive,
-      0.016 + l * (0.046 * walk + 0.275 * runDrive));
-    carry.eR = 0.38 + 0.56 * run * Math.max(0, -r); carry.eL = -0.37 - 0.55 * run * Math.max(0, -l);
-    carry.grip = 0;
-    carry.bY = d2r(lerp(151, 177, run)); carry.bP = d2r(lerp(-38, -17, run) + 7 * r * run); carry.bR = Math.PI / 2;
-    if (!sheath) {
-      carry.yR -= 0.04 * run;
-      if (P.vGrip === VG.FWD) { carry.aR = d2r(lerp(95, 119, run) + 13 * r); carry.rR = 0.23 + 0.065 * run; }
+  // The walk is loose; the run draws a clean diagonal; speed lowers that same line without folding the waist.
+  // Hands describe the action: relaxed at a walk, sword trailing at speed, the free hand reaching into the rush.
+  loco(P, p, m, v, t) {
+    // HQ-2026-11-02-001: the play-camera comparison favors the approved skim; keep the redesigned ordinary run.
+    const fp = m.fp || 0; if (fp > 0.999) return this.firstPass(P, p, m, v);
+    let Q = null; if (fp > 0.001) { Q = m.fpT || (m.fpT = {}); copyPose(p, Q); }
+    this.locoRun(P, p, m, v, t);
+    if (Q) { const hf = m.hiltFwd, face = P.faceSpine; this.firstPass(P, Q, m, v); this.mixPose(p, Q, fp); m.hiltFwd = lerp(hf, m.hiltFwd, fp); P.faceSpine = lerp(face, P.faceSpine, fp); }
+  },
+  locoRun(P, p, m, v, t) {
+    const run = sstep(1.8, 7.2, v), fast = sstep(7.2, 17, v), rush = sstep(13, 17, v), sw = Math.cos(P.runPhase || 0);
+    const turn = P.anim.proc === mvRun ? 0 : clamp(-(P.turn || 0) * 0.035, -0.18, 0.18), breath = Math.sin(m.breath);
+    // the gait's own rise and fall kept through the redesigned line (FB-1218, 2026-11-04: "a bit too stable, feels weird, the little bit of
+    // bobbing around she used to do looked nice"): the stride's height about its running mean rides on the line's hips (the redesign set them
+    // flat with a 1.6 cm sine: walk and run 5.0 and 6.2 cm before it, dev/scenarios/vee-bob.js)
+    const hy0 = p.hy; m.hyAv = m.hyAv === undefined || Math.abs(hy0 - m.hyAv) > 0.25 ? hy0 : m.hyAv + (hy0 - m.hyAv) * 0.012;
+    p.hy = lerp(-0.035, -0.09, run) - 0.13 * fast + (hy0 - m.hyAv) * (1 - 0.5 * fast);
+    p.hz = 0.025 + 0.055 * run; p.lean = d2r(lerp(5, 40, run) + 22 * fast); p.cLean = -0.025;
+    p.cYaw = -p.yaw * lerp(0.5, 0.92, run); p.roll *= lerp(0.65, 0.3, run); p.roll += turn;
+    p.hdP = -Math.min(d2r(19), p.lean * 0.38); p.hdY = -p.cYaw * 0.12; P.faceSpine = run;
+    p.fRx = lerp(0.085, 0.09, fast); p.fLx = -p.fRx; p.fRy *= 1 - 0.32 * fast; p.fLy *= 1 - 0.32 * fast; p.sR = p.sL = breath * 0.003;
+    m.hiltFwd = P.vGrip === VG.SHEATH ? run : 0;
+    if (P.vGrip === VG.SHEATH) {
+      this.hip(P, p, _vmA, _vmB);
+      this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); this.elbowTo(P, p, 'L', VE_PIN, 1);
+      this.mixPose(p, { rR: 0.16, aR: d2r(92 + 18 * sw), yR: -0.56 + 0.015 * sw, eR: -0.12, grip: 0 }, 1);
+      this.handTo(P, p, 'R', _vmA.x - _vmB.x * 0.1, _vmA.y - _vmB.y * 0.1, _vmA.z - _vmB.z * 0.1, run);
+      this.elbowTo(P, p, 'R', [1, -0.3, 0.25], run);
+    } else {
+      this.mixPose(p, P.vGrip === VG.FWD ? VA.fwd : VA.rev, 1);
+      this.mixPose(p, { rR: lerp(0.5, 0.53, fast), aR: d2r(148 + 6 * fast), yR: lerp(-0.22, -0.19, fast), eR: d2r(12),
+        rL: lerp(0.26, 0.36, rush), aL: d2r(lerp(-38, -22, rush)), yL: lerp(-0.26, -0.29, rush), eL: -d2r(12), grip: 0 }, run);
+      if (run < 1) { p.aR += d2r(5) * sw * (1 - run); p.yR += 0.008 * sw * (1 - run); this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.03, _vmA.z + _vmB.z * 0.05, 1 - run); }
+      // The blade follows the forearm at speed; its reverse grip and forward grip share a believable wrist.
+      const J = P.J; if (J && run > 0) { _vmA.subVectors(J.haR, J.elR).normalize(); const by = Math.atan2(_vmA.dot(J.cRt), _vmA.dot(J.cF)), bp = Math.asin(clamp(_vmA.y, -1, 1)); p.bY += wrapAngle(by - p.bY) * run; p.bP = lerp(p.bP, bp, run); }
     }
-    if (guarding) {
-      Object.assign(carry, { rR: 0.32, aR: d2r(21), yR: -0.22, bY: -d2r(43), bP: d2r(32), bR: 0, grip: sheath ? 0 : 1, eR: 0.04, eL: 0 });
-      hand('L', -0.17, -0.36, 0.12);
-      p.hy -= 0.075; p.lean += 0.045; p.hdY *= 0.4;
+  },
+
+  firstPass(P, p, m, v) {
+    const run = sstep(3.5, 7, v), fast = sstep(7.2, 16, v), rush = P.rush ? sstep(MV.SPRINT, MV.SPRINT + 5, v) : 0;
+    p.lean += fast * d2r(14) + rush * d2r(6);
+    const back = Math.max(fast, rush), two = m.twoH && P.vGrip === VG.FWD;
+    m.hiltFwd = P.vGrip === VG.SHEATH ? run : 0;
+    if (P.vGrip === VG.SHEATH) {
+      this.hip(P, p, _vmA, _vmB);
+      this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); this.elbowTo(P, p, 'L', VE_PIN, 1);
+      const hx = _vmA.x - _vmB.x * 0.1, hy = _vmA.y - _vmB.y * 0.1, hz = _vmA.z - _vmB.z * 0.1; // (the hilt on its axis, near the guard: 19636e9)
+      this.mixPose(p, V_SPRINT.loose, 1 - run);
+      if (run > 0) { this.handTo(P, p, 'R', hx, hy, hz, run); this.elbowTo(P, p, 'R', V_SPRINT.elbow, run); }
+      p.grip = 0;
+    } else {
+      this.mixPose(p, two ? VA.two : P.vGrip === VG.FWD ? VA.fwd : VA.rev, 1); if (two) p.grip = 1 - run;
+      if (!two) { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 1 - run); this.elbowTo(P, p, 'L', VE_PIN, 1 - run); }
+      if (run > 0) this.mixPose(p, V_SPRINT.free, run * (1 - back)); // (the free arm where its pump was centred)
+      if (P.vGrip === VG.REV) { p.bP = lerp(p.bP, d2r(lerp(68, 22, back)), back); p.bY += wrapAngle(d2r(168) - p.bY) * back; }
     }
-    this.mixPose(p, carry, 1);
-    p.hdP = Math.max(p.hdP, -Math.min(d2r(22), Math.max(0, p.lean) * 0.64));
-    P.faceSpine = fast;
-    if (P.anim.proc === mvRun) {
-      if (guarding) { m.moves.hit = 0; m.moves.arm = {}; }
-      else Moves.arms(P, p, m.moves, VEE_MOVES.HL);
+    if (back > 0) this.skim(P, p, m, v, back);
+    // the neck (FB-1018, 2026-10-19: "breaking her neck"; dev/scenarios/vee-gate.js): its head tipped back 45 to 50° here; the line's rule
+    // instead, the head on the spine and raised at most 23° to look down the road
+    p.hdP = Math.max(p.hdP, -Math.min(d2r(23), p.lean * 0.55)); P.faceSpine = 1;
+    // the blade from the hand (19636e9, FB-1004): the hilt in the fist, the blade on the forearm's line
+    const J = P.J; if (J && J.elR && P.vGrip === VG.REV) {
+      _vmA.subVectors(J.haR, J.elR).normalize(); const bY = Math.atan2(_vmA.dot(J.cRt), _vmA.dot(J.cF)), bP = Math.asin(clamp(_vmA.y, -1, 1));
+      p.bY += wrapAngle(bY - p.bY) * back; p.bP = lerp(p.bP, bP, back);
     }
+  },
+  // the skim (5f61609's "the sprint": skim): low and fast, short quick steps, the reversed blade trailing as a rudder, its tip scraping sparks
+  // off the roof. Legs from the gait's own feet, rescaled
+  skim(P, p, m, v, w) {
+    const ph = P.runPhase || 0, g = Object.assign(m.skimG || (m.skimG = {}), gaitAt(v)); g.A *= 0.85; g.lift *= 0.45;
+    const R = footAt(ph, g), L = footAt(ph + Math.PI, g);
+    const sheath = P.vGrip === VG.SHEATH, q = sheath ? (m.skimS || (m.skimS = {})) : (m.skimD || (m.skimD = {}));
+    q.fRz = R[0]; q.fRy = R[1]; q.fLz = L[0]; q.fLy = L[1]; q.tR = clamp(-R[0] * 1.4, -0.25, 0.75); q.tL = clamp(-L[0] * 1.4, -0.25, 0.75);
+    q.hy = -0.24; q.lean = d2r(26); q.hdP = -d2r(18); q.grip = 0;
+    if (!sheath) Object.assign(q, V_SPRINT.drawn);
+    this.mixPose(p, q, w);
+    if (P.vGrip !== VG.SHEATH && P.J && w > 0.6 && Settings.get('motionFx') > 0) { const tp = P.J.tip, gy = World.groundAt(tp.x, tp.z, tp.y + 0.3); if (tp.y - gy < 0.15 && crand(0, 1) < 0.6) FX.spark(tp.x, gy + 0.02, tp.z, -P.vx * crand(0.2, 0.5), crand(1, 3), -P.vz * crand(0.2, 0.5), { color: COL.gold, life: crand(0.12, 0.3) }); }
   },
 
   // Traversal belongs to the same diagonal family; the grapple's anchor hand remains the solver's.
   traverse(P, p, m, v, t) {
     if (P.state === 'wallrun') {
-      const roll = p.roll, hx = p.hx; this.loco(P, p, m, v); p.roll = roll; p.hx = hx;
+      const roll = p.roll, hx = p.hx; this.locoRun(P, p, m, v, t); p.roll = roll; p.hx = hx;
       p.lean = Math.min(p.lean + d2r(5), d2r(58)); p.hdP = -d2r(17); P.faceSpine = 1;
     } else if (P.state === 'grapple') {
       const k = sstep(3, 18, v), sw = Math.sin(t * 2);
@@ -1018,7 +1300,7 @@ const VeeMove = {
   // free, each after it IMPALE_COST Weight, no ceiling: CS-219's rule); let go and the thrust goes with it, faster and further, more drills,
   // harder, the blade longer. A tap is the thrust as it was. (It took the Flash's place, js/speed.js removed: "Vee's speed hits are
   // technically rejected? ... we have a whole new attack system for her when she's on the move")
-  impalePress(P, mv) { P.leaveMoveState && P.leaveMoveState(); P.state = 'vImpaleCharge'; P.stateT = 0; P.attack = null; P.attackDownAt = -1; P.vic = { L: 0, mv }; P.anim.setProc(procRun, 0.08); },
+  impalePress(P, mv) { P.leaveMoveState && P.leaveMoveState(); P.state = 'vImpaleCharge'; P.stateT = 0; P.attack = null; P.attackDownAt = -1; P.vic = { L: 0, mv }; P.setRunProc(0.08); },
   stateImpaleCharge(P, dt, mv) {
     const C = P.vic; if (!C) { P.state = 'free'; return; }
     const sp = Math.hypot(P.vx, P.vz), m = Math.hypot(mv[0], mv[1]), keep = Math.max(MV.RUN, sp * Math.exp(-0.6 * dt)); // she keeps her run, a little slower, steered

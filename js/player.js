@@ -391,7 +391,7 @@ const Player = {
     this.move(dt);
     if (this.comboQueued && at.t >= def.cancel) { const next = this.nextStringKey(); if (next && (this.onGround === this.groundString().includes(next))) { this.startAttack(next, mv); return; } }
     if (at.t > def.active[1] && this.onGround && Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.attack = null; this.jump(MV.JUMP); return; }
-    if (at.t >= def.cancel && Math.hypot(mv[0], mv[1]) > 0.3 && !this.comboQueued) { this.state = 'free'; this.attack = null; this.atkEndAt = this.time; this.anim.setProc(procRun, 0.12); return; }
+    if (at.t >= def.cancel && Math.hypot(mv[0], mv[1]) > 0.3 && !this.comboQueued) { this.state = 'free'; this.attack = null; this.atkEndAt = this.time; this.setRunProc(0.12); return; }
     if (this.anim.done) { this.state = 'free'; this.attack = null; this.combo = 0; this.atkEndAt = this.time; }
   },
   inSector(e, range, halfDeg) {
@@ -773,8 +773,7 @@ const Player = {
     const H = HEROES[h] || HEROES.vee; this.figs = this.figs || {};
     if (!this.figs[H.id]) this.figs[H.id] = H.look ? new HeroFigure(H.build, H.look, { rim: H.rim, weapon: 'katana', accessories: ['headband'] }) : new Figure(BUILD.player, { rim: H.rim, weapon: 'katana', accessories: ['headband'] });
     for (const k in this.figs) if (k !== H.id) this.figs[k].setVisible(false);
-    this.fig = this.figs[H.id]; this.build = H.id === 'vee' ? { ...H.build, legSoft: 0.012 } : H.build || BUILD.player;
-    if (this.J) solveRig(this, this.J);
+    this.fig = this.figs[H.id]; this.build = H.build || BUILD.player; if (this.J) solveRig(this, this.J);
   },
 
   // ── the debt ───────────────────────────────────────────────────────────────
@@ -918,6 +917,9 @@ const Player = {
   },
 
   // ── animation, secondary motion, look ──────────────────────────────────────
+  setRunProc(blend) {
+    this.anim.setProc(this.hero === 'vee' ? Moves.swapVee(this, procRun) : procRun, blend);
+  },
   animate(dt) {
     const a = this.anim;
     if (this.state === 'free' && a.clip && !a.done && this.onGround && Math.hypot(this.vx, this.vz) > 4 && Math.hypot(...Input.stick()) > 0.1 && a.clip.soft) a.done = true;
@@ -939,10 +941,11 @@ const Player = {
       else if (this.onGround && this.state === 'free' && this.rush && Math.hypot(this.vx, this.vz) > MV.SPRINT) proc = procRush;
       else if (this.onGround && this.state === 'free' && ((this.jumpCharging() && Math.hypot(this.vx, this.vz) < 3) || (this.rushCharge > 0.05 && Math.hypot(this.vx, this.vz) < 1))) proc = PROC_CROUCH;
       else if (!this.onGround) proc = this.rush ? PROC_LEAP : procAir;
-      else if (this.state === 'free' && (Math.hypot(this.vx, this.vz) > 0.8 || (this.hero === 'vee' && this.vm?.ground?.cut))) proc = procRun;
+      else if (Math.hypot(this.vx, this.vz) > 0.8 && this.state === 'free') proc = procRun;
       else proc = procIdle;
       if (proc && this.def.moves) proc = this.def.moves(this, proc); // a hero's own locomotion in place of the shared one (Clyde's basics, moves.js)
-      if (proc && proc !== a.proc) a.setProc(proc, this.onGround ? 0.12 : 0.1);
+      // (into and out of Vee's calibration walk the hips travel ~12 cm: blended over 0.3 s, not 0.12, so the change is a settle, not a pop)
+      if (proc && proc !== a.proc) a.setProc(proc, !this.onGround ? 0.1 : (proc === mvVeeWalk || a.proc === mvVeeWalk) ? 0.3 : 0.12);
     }
     a.update(dt, this);
     manner(this, a.pose, dt); // how this hero carries themselves: breath, head, turns, starts and stops, posture (anims.js)

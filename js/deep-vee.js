@@ -213,4 +213,30 @@ Deep.recipe(function (Deep) {
     put(out, dark(f0, 0.08, 0.25, 0.3), sl, { gain: 0.1, width: 0.3 });
     putPair(out, () => boom(0.3, { at: 0.015, d: 0.06, lo: 220, hi: 420, slap: 0.8 }), sl, { gain: 0.3, common: 0.5 });
     return finish(room(out, { amt: 0.1, tail: 0.25 }), -6); });
+
+  // ── Beat 1, her walk (2026-12-01): the calibration walk's own contacts (veemove.js walkFoley, off the motion signal). Small, dry,
+  // close: they sit under everything and never pierce through the mix's two compressors ──
+  // vee_heel: the stiletto's heel down on the roof: a hard, tiny contact through stone (12-18 ms of body), a hair of metal in the tip
+  D.def('vee_heel', () => { const out = canvas(0.16);
+    put(out, nrm(modes(contact({ ms: rr(0.08, 0.14), hard: 0.95, rough: 0.25 }), MAT.stone(rr(0.28, 0.36), 0.25), 0.03)), 0, { gain: 0.6, pan: rr(-0.08, 0.08) });
+    put(out, nrm(strike('trinket', { ms: 0.04, hard: 0.95, rough: 0.1, sec: 0.025, args: [rr(3800, 5200), 0.08] })), rr(0.0005, 0.0015), { gain: 0.16 });
+    put(out, burst(0.014, rr(2600, 3800), 1.1, 0.0004, 0.008), 0, { gain: 0.14 });
+    out.L.set(svf(out.L, { type: 'hp', f: 180, q: 0.6 })); out.R.set(svf(out.R, { type: 'hp', f: 180, q: 0.6 }));
+    return finish(room(out, { amt: 0.05, tail: 0.12 }), -6); });
+  // vee_fore: the ball of the foot rolling down after it: softer, warmer, low-mid, no metal
+  D.def('vee_fore', () => { const out = canvas(0.14);
+    put(out, nrm(svf(modes(contact({ ms: rr(0.5, 0.8), hard: 0.55, rough: 0.35 }), MAT.stone(rr(0.5, 0.7), 0.5), 0.04), { type: 'lp', f: 2400, q: 0.6 })), 0, { gain: 0.55, pan: rr(-0.08, 0.08) });
+    put(out, burst(0.03, rr(500, 800), 0.8, 0.003, 0.02, 'pink'), 0.001, { gain: 0.2 });
+    return finish(room(out, { amt: 0.04, tail: 0.1 }), -6); });
+  // vee_cloth: the dark trouser hem and sash brushing as the legs pass: a soft filtered swish with a little grain of fabric in it
+  D.def('vee_cloth', () => { const sec = rr(0.13, 0.17), out = canvas(sec + 0.1);
+    putPair(out, () => burst(sec, (t) => 700 + 500 * Math.sin(Math.PI * clamp(t / sec, 0, 1)), 0.7, sec * 0.45, sec * 0.5, 'pink'), 0, { gain: 0.45, common: 0.5 });
+    putPair(out, () => nrm(grains(sec, 9, () => crinkle(rr(0.2, 0.6), 600, 2600), { decay: 0 })), 0, { gain: 0.16, common: 0.3 });
+    out.L.set(svf(out.L, { type: 'lp', f: 3200, q: 0.6 })); out.R.set(svf(out.R, { type: 'lp', f: 3200, q: 0.6 }));
+    return finish(out, -6); });
+  // vee_settle: the saya settling against her hip under her hand: lacquered wood nudging leather, whisper-small
+  D.def('vee_settle', () => { const out = canvas(0.2);
+    put(out, nrm(strike('wood', { ms: 0.35, hard: 0.6, rough: 0.2, sec: 0.06, args: [0.5, 0.4] })), 0, { gain: 0.45 });
+    putPair(out, () => nrm(grains(0.08, 6, () => crinkle(rr(0.2, 0.5), 400, 1800), { decay: 2 })), 0.004, { gain: 0.2, common: 0.4 });
+    return finish(room(out, { amt: 0.05, tail: 0.12 }), -6); });
 });

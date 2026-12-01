@@ -157,12 +157,23 @@ class Animator {
     this.done = true; this._tmp = basePose();
     this.vel = { ..._cvZero }; this.prev = basePose(); this.hasPrev = false; this.cv = cvState(); this.cvOv = cvState(); // (the curves: the speed the body has, what this play of a clip adds)
   }
-  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.warpK = 1; this.proc = null; this.done = false; cvBegin(this.cv, clip, this.clipStart, this.vel); }
+  play(clip, speed = 1) { copyPose(this.solved?.pose || this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.warpK = 1; this.proc = null; this.done = false; cvBegin(this.cv, clip, this.clipStart, this.solved?.vel || this.vel); }
   setProc(fn, blend = 0.12) {
     if (this.proc === fn && !this.clip) return;
-    copyPose(this.pose, this.procFrom); this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true; this.inN = 0;
+    copyPose(this.solved?.pose || this.pose, this.procFrom);
+    this.procVelocity = this.solved ? { ...this.solved.vel } : null;
+    this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true; this.inN = 0;
   }
-  playOverlay(clip) { copyPose(this.pose, this.ovStart); this.overlay = clip; this.ovT = 0; this.ovW = 1; cvBegin(this.cvOv, clip, this.ovStart, this.vel); }
+  playOverlay(clip) { copyPose(this.solved?.pose || this.pose, this.ovStart); this.overlay = clip; this.ovT = 0; this.ovW = 1; cvBegin(this.cvOv, clip, this.ovStart, this.solved?.vel || this.vel); }
+  captureSolved(p, dt) {
+    if (dt <= 1e-5) return;
+    if (!this.solved) this.solved = { pose: copyPose(p), vel: { ..._cvZero } };
+    else for (const c of CHANNELS) {
+      const d = p[c] - this.solved.pose[c];
+      this.solved.vel[c] = (ANGLE_CH.has(c) ? wrapAngle(d) : d) / dt;
+      this.solved.pose[c] = p[c];
+    }
+  }
   // the pose of a clip at t, from the pose it started in. st: what this play adds (an Animator's); without one, a start from rest
   static evalClip(clip, t, start, out, st) {
     const keys = clip.keys, n = keys.length;
@@ -195,6 +206,7 @@ class Animator {
     return out;
   }
   update(dt, ctx) {
+    if (this.pose._vee) delete this.pose._vee;
     if (this.clip) {
       this.clipT += dt * this.speed;
       Animator.evalClip(this.clip, this.clipT, this.clipStart, this.basePose, this.cv);
@@ -233,9 +245,12 @@ const inertOn = () => typeof Variant === 'undefined' || Variant.is('blendIn', 'B
 function inertial(an, target, dt) {
   const off = an.inOff || (an.inOff = {}), ov = an.inV || (an.inV = {}), tp = an.inTP || (an.inTP = {}), dur = Math.max(0.03, an.procBlendDur), w = 4.5 / dur;
   if (!an.inN) { // the first frame: how far off the new pose the body is, and how fast it is going (the target's own speed taken off next frame)
-    for (const c of CHANNELS) { let d = an.procFrom[c] - target[c]; if (ANGLE_CH.has(c) && Math.abs(d) > Math.PI) d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); off[c] = d; ov[c] = an.vel[c] || 0; tp[c] = target[c]; }
+    for (const c of CHANNELS) { const d = an.procFrom[c] - target[c]; off[c] = ANGLE_CH.has(c) ? wrapAngle(d) : d; ov[c] = (an.procVelocity || an.vel)[c] || 0; tp[c] = target[c]; }
     an.inT = 0;
-  } else if (an.inN === 1) for (const c of CHANNELS) ov[c] -= (target[c] - tp[c]) / dt;
+  } else if (an.inN === 1) for (const c of CHANNELS) {
+    const d = target[c] - tp[c];
+    ov[c] -= (ANGLE_CH.has(c) ? wrapAngle(d) : d) / dt;
+  }
   an.inN++; an.inT += dt;
   let big = 0;
   const ex = Math.exp(-w * dt); // (the exact step of a critically damped spring: stable at any blend's length, a 40 ms one blew up stepped by Euler)
@@ -366,9 +381,37 @@ function newJoints() {
   for (const k of ['root', 'hip', 'neck', 'head', 'shR', 'shL', 'elR', 'elL', 'haR', 'haL', 'tip', 'pom', 'tipL', 'pomL', 'hpR', 'hpL', 'knR', 'knL', 'ftR', 'ftL', 'torsoUp', 'F', 'Rt', 'cF', 'cRt', 'bDir', 'lDir', 'faceF', 'scarf']) J[k] = new V3();
   return J;
 }
-// ent: { x, y, z, yaw, build, anim.pose }
-function solveRig(ent, J, pose = ent.anim.pose, work = null) {
-  const b = ent.build, p = pose, s = ent.scale || 1;
+function veeBasis(yaw, pitch, roll, fwd, up, rt) {
+  frame(yaw, fwd, rt);
+  fwd.applyAxisAngle(rt, -pitch);
+  rt.applyAxisAngle(fwd, roll);
+  up.crossVectors(rt, fwd);
+}
+function veeSpine() {
+  return { pelvFwd: new V3(), pelvUp: new V3(), pelvRt: new V3(), lumbar: new V3(),
+    lumbarFwd: new V3(), lumbarUp: new V3(), lumbarRt: new V3(), chestFwd: new V3(), chestUp: new V3(), chestRt: new V3() };
+}
+function veeHipSockets(J, b, s) {
+  const { pelvRt, pelvUp } = J.spineSeg, width = (b.hipW || 0.1) * s;
+  J.hpR.copy(J.hip).addScaledVector(pelvRt, width).addScaledVector(pelvUp, -0.04 * s);
+  J.hpL.copy(J.hip).addScaledVector(pelvRt, -width).addScaledVector(pelvUp, -0.04 * s);
+}
+// Boot space has +Z toward the toes and +Y above the tread. Offsets and
+// pivotZ are in unscaled boot metres; origin and treadWorld are world points.
+const _bootEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+function veeBootTransform(boot, scale) {
+  const q = boot.quaternion || (boot.quaternion = new THREE.Quaternion());
+  q.setFromEuler(_bootEuler.set(boot.pitch || 0, boot.yaw || 0, boot.roll || 0, 'YXZ'));
+  if (!boot.origin) boot.origin = new V3().set(0, 0, -boot.pivotZ * scale).applyQuaternion(q).add(boot.treadWorld);
+  if (!boot.treadWorld) boot.treadWorld = new V3().set(0, 0, boot.pivotZ * scale).applyQuaternion(q).add(boot.origin);
+  return boot;
+}
+function veeBootAnkle(boot, scale, out) {
+  return out.copy(boot.ankleOffset).multiplyScalar(scale).applyQuaternion(boot.quaternion).add(boot.origin);
+}
+// The same upper-body frame is used by the IK solve and by authored sockets.
+function rigTorso(ent, J, p) {
+  const b = ent.build, s = ent.scale || 1;
   const F = J.F, Rt = J.Rt;
   frame(ent.yaw, F, Rt);
   J.root.set(ent.x, ent.y, ent.z);
@@ -377,7 +420,7 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   const hipYaw = ent.yaw + p.yaw, chYaw = hipYaw + p.cYaw;
   // (standing like people, ent.standTall 0-1, off-combat only (FB-1249, HQ 2026-11-09): the heroes' 45-48° knees are the hip's height, not
   // the soft reach, so the hip rises until the straighter leg bends STAND_KNEE, never past what the other foot allows; unset in combat)
-  const tall = ent.standTall || 0;
+  const tall = p._vee ? 0 : ent.standTall || 0;
   if (tall > 0) { frame(hipYaw, _t1, _t2); const hw = b.hipW || 0.1, a = b.th, c = b.sh, dT = Math.sqrt(a * a + c * c + 2 * a * c * Math.cos(STAND_KNEE)); let lift = 0.12;
     for (const sg of [1, -1]) { const fx = sg > 0 ? p.fRx : p.fLx, fz = sg > 0 ? p.fRz : p.fLz, fy = sg > 0 ? p.fRy : p.fLy;
       const dx = fx - p.hx - _t2.dot(Rt) * hw * sg, dz = fz - p.hz - _t2.dot(F) * hw * sg, h2 = dx * dx + dz * dz;
@@ -388,6 +431,29 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   // torso direction: up, pitched forward by lean, rolled sideways
   J.torsoUp.set(0, 0, 0).addScaledVector(_U, Math.cos(lean) * Math.cos(p.roll)).addScaledVector(J.cF, Math.sin(lean)).addScaledVector(J.cRt, Math.sin(p.roll) * Math.cos(lean)).normalize();
   J.neck.copy(J.hip).addScaledVector(J.torsoUp, b.torso * s);
+  const vee = p._vee;
+  if (vee) {
+    const seg = J.spineSeg = J.spineSeg || veeSpine();
+    veeBasis(hipYaw, vee.pelvisPitch || 0, -(p.pR || 0), seg.pelvFwd, seg.pelvUp, seg.pelvRt);
+    const lumbarYaw = hipYaw + (vee.lumbarYaw || 0), lumbarPitch = p.lean + (vee.lumbarPitch || 0), lumbarRoll = p.roll + (vee.lumbarRoll || 0);
+    veeBasis(lumbarYaw, lumbarPitch, lumbarRoll, seg.lumbarFwd, seg.lumbarUp, seg.lumbarRt);
+    veeBasis(chYaw + (vee.lumbarYaw || 0) + (vee.chestYaw || 0), lumbarPitch + p.cLean + (vee.chestPitch || 0),
+      lumbarRoll + (vee.chestRoll || 0), seg.chestFwd, seg.chestUp, seg.chestRt);
+    J.lumbar = seg.lumbar.copy(J.hip).addScaledVector(seg.lumbarUp, b.torso * s * 0.45);
+    J.neck.copy(J.lumbar).addScaledVector(seg.chestUp, b.torso * s * 0.55);
+    J.torsoUp.copy(seg.chestUp);
+    // The hand and blade channels keep their horizontal yaw and world-up encoding.
+    frame(chYaw + (vee.lumbarYaw || 0) + (vee.chestYaw || 0), J.cF, J.cRt);
+    veeHipSockets(J, b, s);
+  } else if (J.spineSeg) {
+    delete J.spineSeg; delete J.lumbar;
+  }
+}
+// ent: { x, y, z, yaw, build, anim.pose }
+function solveRig(ent, J, pose = ent.anim.pose, work = null) {
+  const b = ent.build, p = pose, s = ent.scale || 1, vee = p._vee, F = J.F, Rt = J.Rt;
+  rigTorso(ent, J, p);
+  const hipYaw = ent.yaw + p.yaw, lean = p.lean + p.cLean;
   // head
   _t3.copy(J.torsoUp).multiplyScalar(Math.cos(p.hdP)).addScaledVector(J.cF, Math.sin(p.hdP)).normalize();
   J.head.copy(J.neck).addScaledVector(_t3, (b.neck + b.headR) * s);
@@ -396,15 +462,32 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   // rush's face "turned upwards ... breaking her neck": at a 88° lean the horizon face was a 90° bend of the neck). Every other pose as it was
   const fw = clamp01((lean - 0.35) / 0.45), fwS = fw * fw * (3 - 2 * fw) * (ent.faceSpine || 0);
   dirIn(J.cF, J.cRt, p.hdY, lerp(-p.hdP * 0.6, -(lean + p.hdP), fwS), J.faceF);
+  if (vee) {
+    J.headRoll = vee.headRoll || 0;
+    const h = J.headBasis || (J.headBasis = { fwd: new V3(), up: new V3(), rt: new V3() });
+    h.fwd.copy(J.faceF);
+    h.rt.crossVectors(h.fwd, _U).normalize().applyAxisAngle(h.fwd, J.headRoll);
+    h.up.crossVectors(h.rt, h.fwd);
+  } else if (J.headBasis) {
+    delete J.headBasis; delete J.headRoll;
+  }
   // shoulders (slightly below the neck point)
   _t1.copy(J.neck).addScaledVector(J.torsoUp, -0.05 * s);
   J.shR.copy(_t1).addScaledVector(J.cRt, b.sw * s).addScaledVector(_U, (-Math.sin(p.roll) * b.sw + (p.sR || 0)) * s);
   J.shL.copy(_t1).addScaledVector(J.cRt, -b.sw * s).addScaledVector(_U, (Math.sin(p.roll) * b.sw + (p.sL || 0)) * s);
+  if (vee) {
+    const { chestRt, chestFwd, chestUp } = J.spineSeg;
+    J.shR.copy(_t1).addScaledVector(chestRt, b.sw * s).addScaledVector(chestUp, (p.sR || 0) * s).addScaledVector(chestFwd, (vee.shRF || 0) * s);
+    J.shL.copy(_t1).addScaledVector(chestRt, -b.sw * s).addScaledVector(chestUp, (p.sL || 0) * s).addScaledVector(chestFwd, (vee.shLF || 0) * s);
+  }
   // blade direction & right hand
   dirIn(J.cF, J.cRt, p.bY, p.bP, J.bDir);
   dirIn(J.cF, J.cRt, p.aR, 0, _t2);
   const hR = _t3.copy(J.neck).addScaledVector(_t2, p.rR * s).addScaledVector(_U, p.yR * s);
   const poleR = (work ? work.poleR : new V3()).copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55);
+  if (vee?.armPoleMode === 'loco') poleR.copy(J.torsoUp).multiplyScalar(-1).addScaledVector(J.cF, -0.72).addScaledVector(J.cRt, 0.08);
+  // (an authored elbow, [right, up, forward] in the chest's frame: the walk's carries, veemove.js walkCarry, same tick as the hands)
+  if (vee?.poleR) poleR.set(0, 0, 0).addScaledVector(J.cRt, vee.poleR[0]).addScaledVector(J.torsoUp, vee.poleR[1]).addScaledVector(J.cF, vee.poleR[2]);
   if (p.eR) poleR.applyAxisAngle(_t1.subVectors(hR, J.shR).normalize(), p.eR);
   ik3(J.shR, hR, b.ua * s, b.fa * s, poleR, J.elR, J.haR);
   J.tip.copy(J.haR).addScaledVector(J.bDir, b.blade * (p.bK ?? 1) * s);
@@ -414,30 +497,39 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   const hL = (work ? work.hL : new V3()).copy(J.neck).addScaledVector(_t2, p.rL * s).addScaledVector(_U, p.yL * s);
   if (p.grip > 0) { const off = b.gripOff !== undefined ? b.gripOff : -Math.min(0.16, b.hilt * 0.6); _t2.copy(J.haR).addScaledVector(J.bDir, off * s); hL.lerp(_t2, clamp01(p.grip)); }
   const poleL = (work ? work.poleL : new V3()).copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, -0.55);
+  if (vee?.armPoleMode === 'loco') poleL.copy(J.torsoUp).multiplyScalar(-1).addScaledVector(J.cF, -0.72).addScaledVector(J.cRt, -0.08);
+  if (vee?.poleL) poleL.set(0, 0, 0).addScaledVector(J.cRt, vee.poleL[0]).addScaledVector(J.torsoUp, vee.poleL[1]).addScaledVector(J.cF, vee.poleL[2]);
   if (p.eL) poleL.applyAxisAngle(_t1.subVectors(hL, J.shL).normalize(), p.eL);
   ik3(J.shL, hL, b.ua * s, b.fa * s, poleL, J.elL, J.haL);
   dirIn(J.cF, J.cRt, p.lY, p.lP, J.lDir);
   J.tipL.copy(J.haL).addScaledVector(J.lDir, b.blade * 0.72 * s);
   J.pomL.copy(J.haL).addScaledVector(J.lDir, -b.hilt * 0.6 * s);
   // legs: feet in the root frame, knees point forward-out
-  frame(hipYaw, _t1, _t2);
-  // (b.hipW: the hip joints' spread, 0.1 m unless the build says; Vee's narrower, 2026-10-06, night: "tone her hip down by like at least 35%")
-  const pl = Math.sin(p.pR || 0) * (b.hipW || 0.1); // (the pelvis's tilt: one hip joint up, the other down)
-  J.hpR.copy(J.hip).addScaledVector(_t2, (b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 + pl) * s);
-  J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 - pl) * s);
+  if (!vee) {
+    frame(hipYaw, _t1, _t2);
+    // The pelvis's tilt raises one socket and lowers the other.
+    const pl = Math.sin(p.pR || 0) * (b.hipW || 0.1);
+    J.hpR.copy(J.hip).addScaledVector(_t2, (b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 + pl) * s);
+    J.hpL.copy(J.hip).addScaledVector(_t2, -(b.hipW || 0.1) * s).addScaledVector(_U, (-0.04 - pl) * s);
+  }
   const fR = (work ? work.fR : new V3()).copy(J.root).addScaledVector(Rt, p.fRx * s).addScaledVector(F, p.fRz * s).addScaledVector(_U, p.fRy * s);
   const fL = (work ? work.fL : new V3()).copy(J.root).addScaledVector(Rt, p.fLx * s).addScaledVector(F, p.fLz * s).addScaledVector(_U, p.fLy * s);
   const fp = ent.anim && ent.anim.plant; // (planted feet: held in the world, or on their step's arc; Animator footPlant)
   if (fp && fp.on) for (const [q, f] of [[fp.R, fR], [fp.L, fL]]) if (q.down) { f.x = q.x; f.z = q.z; } // (the lift is in the pose)
+  if (vee?.bootR) veeBootAnkle(J.bootR = veeBootTransform(vee.bootR, s), s, fR);
+  else if (J.bootR) delete J.bootR;
+  if (vee?.bootL) veeBootAnkle(J.bootL = veeBootTransform(vee.bootL, s), s, fL);
+  else if (J.bootL) delete J.bootL;
   const pkR = (work ? work.pkR : new V3()).copy(F).addScaledVector(Rt, 0.25), pkL = (work ? work.pkL : new V3()).copy(F).addScaledVector(Rt, -0.25);
+  if (vee?.kneePoleMode === 'narrow') { pkR.copy(F); pkL.copy(F); }
   if (p.kR) pkR.applyAxisAngle(_t1.subVectors(fR, J.hpR).normalize(), p.kR);
   if (p.kL) pkL.applyAxisAngle(_t1.subVectors(fL, J.hpL).normalize(), p.kL);
   // (a body's own soft reach, opt-in: the townsfolk stand on near-straight knees, legSoft 0.012; every other body the 4% it always had.
   // The cast lane, HQ's reset, 2026-11-06: the 4% left every standing townsperson's knees bent ~30°, a fighter's crouch)
   // (standing tall: the townsfolk's near-straight soft reach as well, or the 4% eats the lift back)
-  const soft = tall > 0 ? lerp(b.legSoft || 0.04, 0.012, tall) : b.legSoft || 0.04;
-  ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR, 0.524, soft);
-  ik3(J.hpL, fL, b.th * s, b.sh * s, pkL, J.knL, J.ftL, 0.524, soft);
+  const tall = ent.standTall || 0, soft = tall > 0 ? lerp(b.legSoft || 0.04, 0.012, tall) : b.legSoft || 0.04;
+  ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR, 0.524, J.bootR ? 0 : soft);
+  ik3(J.hpL, fL, b.th * s, b.sh * s, pkL, J.knL, J.ftL, 0.524, J.bootL ? 0 : soft);
   // scarf anchor: back of the neck
   J.scarf.copy(J.neck).addScaledVector(J.cF, -0.07 * s).addScaledVector(J.torsoUp, -0.02 * s);
   // somersault: rotate everything about the hips

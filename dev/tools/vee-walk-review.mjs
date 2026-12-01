@@ -1,0 +1,416 @@
+#!/usr/bin/env node
+// Vee walk review gate (Beat 0, Beat 1): the native Playground Lab on the real GPU, the simulation stepped at its own 120 Hz, the same ticks
+// seen through three cameras: the genuine play camera (no Cam.cine), a 35° rear three-quarter and a strict side (90°, 0° elevation, 4.1 m: inside the runway's posts).
+//   node dev/tools/vee-walk-review.mjs --walk-v2 --out scratch/vee_beat1
+// Beat 1: the walk starts 30 m down the runway (past the station's ring, nothing between the cameras and her), a sheathed pass and a
+// drawn pass (R mid-walk), with measurements for the carries and foley.
+// Options: --quick (the 120 Hz walk and 60 Hz parity only, no pictures) · --dump (every tick of the 120 Hz run as JSON) · --station 2 (Playground station, 1-10) · --against <sha> (Clyde/default regression: that commit's Beat-0 files served in
+// memory, default 28a0ee7a) · --walk-v2 (the calibration walk, VeeMove.setWalkV2) · --out <dir> · --no-video · --w 1280 --h 720
+// Writes poses_sheathed_3view.png, poses_drawn_3view.png, walk_sheathed_1x.mp4, walk_sheathed_05x.mp4 and walk_drawn_05x.mp4 (60 fps,
+// retimed from the same 120 Hz ticks: 1x every second tick, 0.5x every tick) and metrics.json. Nothing in the checkout is written; served files come from disk or from `git show` in memory.
+import './hide-windows.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { open, ROOT, SOFTWARE } from '../headless.mjs';
+
+const args = process.argv.slice(2), opt = (k, d) => args.includes(k) ? args[args.indexOf(k) + 1] : d, flag = (k) => args.includes(k);
+const STATION = clamp(+opt('--station', 2) || 2, 1, 10), AGAINST = opt('--against', '28a0ee7a'), WALK_V2 = flag('--walk-v2');
+const OUT = path.resolve(ROOT, opt('--out', 'scratch/vee_beat1')), QUICK = flag('--quick'), VIDEO = !flag('--no-video') && !QUICK, W = +opt('--w', 1280), H = +opt('--h', 720);
+const BEAT0 = ['rig', 'moves', 'veemove', 'movement', 'player', 'embodied', 'anims', 'vee'];
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+if (SOFTWARE) { console.error('vee-walk-review: real GPU only (SwiftShader requested by CI / CS_SWIFTSHADER / --swiftshader)'); process.exit(2); }
+fs.mkdirSync(OUT, { recursive: true });
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 27 });
+
+// Concurrent writers: a dress.js / figure.js mid-edit that doesn't parse is served from HEAD, in memory only.
+const fenced = {};
+for (const f of ['js/dress.js', 'js/webgpu/figure.js']) {
+  const r = spawnSync(process.execPath, ['--check', path.join(ROOT, f)], { encoding: 'utf8', windowsHide: true });
+  if (r.status !== 0) { fenced[f] = git('show', 'HEAD:' + f); console.error(`(${f} does not parse on disk; serving HEAD's copy in memory)`); }
+}
+const againstSrc = Object.fromEntries(BEAT0.map((f) => [`js/${f}.js`, git('show', `${AGAINST}:js/${f}.js`)]));
+let serve = {}; // path → source for the current pass
+
+const H0 = await open({ path: '/package.json', w: W, h: H, gpu: true, seed: 3, wait: false });
+const page = H0.page;
+await page.route(/\/js\/[\w/.-]+\.js(?:\?.*)?$/, (route) => {
+  const rel = new URL(route.request().url()).pathname.replace(/^\//, ''), src = serve[rel] ?? fenced[rel];
+  return src === undefined ? route.continue() : route.fulfill({ body: src, contentType: 'text/javascript' });
+});
+const frames = { dir: null, n: 0 };
+const newFrames = () => { if (frames.dir) fs.rmSync(frames.dir, { recursive: true, force: true }); frames.dir = fs.mkdtempSync(path.join(OUT, '.frames-')); frames.n = 0; };
+await page.exposeFunction('__gateSave', (name, url) => {
+  const buf = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+  fs.writeFileSync(name.startsWith('frame:') ? path.join(frames.dir, name.slice(6)) : path.join(OUT, name), buf); return buf.length;
+});
+
+async function boot(label, sources) {
+  serve = sources; H0.errs.length = 0;
+  await page.goto(`http://127.0.0.1:${H0.port}/#playground/${STATION}`, { timeout: 240000 });
+  await page.waitForFunction(() => typeof Game !== 'undefined' && typeof R !== 'undefined' && R.renderer && Game.mode === 'playground' && Game.state === 'play', null, { timeout: 240000 });
+  await page.evaluate(async () => { await import('/dev/drive.js'); });
+  await page.evaluate(installGate);
+  const bootErrs = H0.errs.filter((e) => !/package.json|404/.test(e));
+  return { label, bootErrs };
+}
+
+// ── in the page ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+function installGate() {
+  const G = window.__gate = {}, P = Player, V = THREE.Vector3, arr = (v) => v ? [v.x, v.y, v.z] : null;
+  const procName = (f) => f === (typeof mvVeeWalk === 'function' && mvVeeWalk) ? 'mvVeeWalk' : f === (typeof mvRun === 'function' && mvRun) ? 'mvRun' : f === (typeof mvIdle === 'function' && mvIdle) ? 'mvIdle' : f ? (f.name || 'proc') : null;
+  const KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'ShiftLeft', 'Space', 'Mouse0', 'Mouse2'];
+  const _a = new V(), _b = new V(), _q = new THREE.Quaternion();
+  G.sample = (i, hz) => {
+    const J = P.J, a = P.anim, sig = P._veeSignal, w = P.vm?.walk, s = P.scale || 1;
+    const o = { i, hz, t: P.time, st: P.state, proc: procName(a.proc), clip: !!a.clip && !a.done, v: Math.hypot(P.vx, P.vz), p: [P.x, P.y, P.z], yaw: P.yaw, vel: [P.vx, P.vz], ground: P.onGround,
+      walkOn: !!(w && w.active), grip: P.vGrip, hero: P.hero, smear: P.smear?.hist?.length || 0, rushCharge: P.rushCharge || 0, rush: !!P.rush };
+    for (const k of ['hip', 'hpR', 'hpL', 'knR', 'knL', 'ftR', 'ftL', 'neck', 'head', 'haR', 'haL', 'shR', 'shL', 'tip']) o[k] = arr(J[k]);
+    if (J.spineSeg) { o.lumbUp = arr(J.spineSeg.lumbarUp); o.chestUp = arr(J.spineSeg.chestUp); o.pelvFwd = arr(J.spineSeg.pelvFwd); o.pelvRt = arr(J.spineSeg.pelvRt); }
+    o.bDir = arr(J.bDir); o.elR = arr(J.elR); o.elL = arr(J.elL); o.tr = P.vm?.tr ? P.vm.tr.how : null; o.held = !!P.vm?.held;
+    if (typeof VeeMove !== 'undefined' && P.hero === 'vee') { VeeMove.hip(P, a.pose, _a, _b); o.mouth = arr(_a); o.sdir = arr(_b); }
+    o.foley = P._veeFoley ? { ...P._veeFoley } : null;
+    for (const side of ['R', 'L']) {
+      const B = J['boot' + side]; if (!B) continue;
+      const band = w?.feet?.[side === 'R' ? 0 : 1]?.band || '';
+      _a.copy(B.ankleOffset).multiplyScalar(s).applyQuaternion(B.quaternion).add(B.origin); // the target ankle
+      const err = _a.distanceTo(J['ft' + side]);
+      const pivot = band === 'heel' ? -0.031 : 0.115; // the band's own contact point, from the solved ankle
+      _b.set(0, 0, pivot).sub(B.ankleOffset).multiplyScalar(s).applyQuaternion(B.quaternion).add(J['ft' + side]);
+      o['boot' + side] = { band, pitch: B.pitch, err, tread: arr(_b), target: arr(B.treadWorld),
+        groundY: World.groundAt(_b.x, _b.z, _b.y + 0.2) };
+    }
+    if (sig && sig !== G.lastSig) { G.lastSig = sig; o.ev = sig.events.map((e) => [e.type, e.side, e.load]); o.pitch = { R: J.bootR?.pitch, L: J.bootL?.pitch }; o.sig = { accel: sig.accel, yawRate: sig.yawRate, hemVel: sig.hemVel, sayaVel: sig.sayaVel }; }
+    o.dtT = G.lastTime === undefined ? null : P.time - G.lastTime; G.lastTime = P.time;
+    let bad = false; for (const k in o) { const x = o[k]; if (Array.isArray(x) && x.some((n) => typeof n === 'number' && !Number.isFinite(n))) bad = true; } o.nan = bad;
+    return o;
+  };
+  // the three views: genuine play camera, a 35° rear three-quarter at 10° elevation, a strict side (90°, 0°) on a long lens
+  const saved = { p: new V(), q: new THREE.Quaternion(), fov: 0 }; // (R.camera is read at each capture: the game can replace it)
+  const VIEWS = [{ k: 'play' }, { k: 'rear34', yaw: Math.PI + 0.6109, elev: 0.1745, dist: 4.6, fov: 32 }, { k: 'side', yaw: -Math.PI / 2, elev: 0, dist: 4.1, fov: 36 }];
+  const toURL = async () => (window.WGPU && WGPU.ready) ? WGPU.still(R) : (R.render(), document.getElementById('gl').toDataURL('image/png'));
+  const img = (url) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
+  G.views = async () => {
+    const cam = R.camera;
+    saved.p.copy(cam.position); saved.q.copy(cam.quaternion); saved.fov = cam.fov;
+    const out = [], heading = Math.atan2(P.vx, P.vz), fy = Math.hypot(P.vx, P.vz) > 0.3 ? heading : P.yaw, look = new V(P.x, P.y + 0.95, P.z);
+    try {
+      for (const vw of VIEWS) {
+        if (vw.yaw !== undefined) {
+          const a = fy + vw.yaw; cam.fov = vw.fov; cam.updateProjectionMatrix();
+          cam.position.set(look.x + Math.sin(a) * Math.cos(vw.elev) * vw.dist, look.y + Math.sin(vw.elev) * vw.dist, look.z + Math.cos(a) * Math.cos(vw.elev) * vw.dist);
+          cam.lookAt(look); cam.updateMatrixWorld(true);
+          R.render(); // (a frame of its own: the WebGPU scene pass draws once a node-frame, so a bare still() re-reads the play camera's)
+        }
+        let url = await toURL(); if (window.WGPU && WGPU.ready) url = await toURL(); // (the first read after a run of frames can come back blank)
+        const sc = (j) => { const q = new V(...j.toArray()).project(cam); return [(q.x + 1) / 2, (1 - q.y) / 2]; }, hd = sc(P.J.head), fr = sc(P.J.ftR), fl = sc(P.J.ftL);
+        out.push({ k: vw.k, url, hip: sc(P.J.hip), top: hd[1], bottom: Math.max(fr[1], fl[1]) });
+        cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.fov = saved.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      }
+    } finally { cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.fov = saved.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); }
+    return out;
+  };
+  G.composite = async (views, label) => { // play full-size on top, rear 3/4 and side at half size beneath: 1280×1080 at 1280×720
+    const ims = await Promise.all(views.map((v) => img(v.url))), w = ims[0].width, h = ims[0].height, c = document.createElement('canvas');
+    c.width = w; c.height = h + h / 2; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(ims[0], 0, 0, w, h); g.drawImage(ims[1], 0, h, w / 2, h / 2); g.drawImage(ims[2], w / 2, h, w / 2, h / 2);
+    g.fillStyle = '#fff'; g.font = '20px monospace'; g.fillText(label, 12, 28); g.font = '16px monospace';
+    g.fillText('PLAY CAMERA', 12, h - 12); g.fillText('REAR 3/4 · 35°', 12, h + h / 2 - 12); g.fillText('SIDE · 90° 0°', w / 2 + 12, h + h / 2 - 12);
+    return c.toDataURL('image/jpeg', 0.9);
+  };
+  G.cells = []; G.cell = async (views, label) => { // a portrait crop of each view about the hips, for the 3-view pose sheet
+    const ims = await Promise.all(views.map((v) => img(v.url))), col = [];
+    for (let i = 0; i < 3; i++) { const im = ims[i], cw = 300, ch = 420, span = Math.max(0.05, views[i].bottom - views[i].top) * im.height, sh = span * 1.3, sw = sh * cw / ch; // (head to feet, 15% room each end)
+      const cx = views[i].hip[0] * im.width, cy = (views[i].top + views[i].bottom) / 2 * im.height + sh * 0.05, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cw, ch); g.drawImage(im, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, cw, ch);
+      g.fillStyle = '#fff'; g.font = '13px monospace'; g.fillText(i ? '' : label, 6, 16); g.fillText(views[i].k, 6, ch - 8); col.push(c); }
+    G.cells.push(col);
+  };
+  G.sheet = (name, title) => { const n = G.cells.length, c = document.createElement('canvas'); c.width = n * 300; c.height = 3 * 420 + 30; const g = c.getContext('2d');
+    g.fillStyle = '#111'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.font = '16px monospace'; g.fillText(title, 8, 21);
+    G.cells.forEach((col, x) => col.forEach((cc, y) => g.drawImage(cc, x * 300, 30 + y * 420))); return window.__gateSave(name, c.toDataURL('image/png')); };
+  // a scripted run: segments of held keys at a fixed frame rate (each frame one Game.frame on the harness clock: 1/120 s, one fixed step)
+  // Only the gate drives frames: the game's last real requestAnimationFrame (queued before the harness stubbed it) would otherwise fire
+  // during the first awaited GPU readback and run one clamped 50 ms frame (six steps in one tick).
+  if (!Game.__gateFrame) { const f = Game.frame; Game.__gateFrame = f; Game.frame = function (now) { return window.__gateDriving ? f.call(this, now) : undefined; }; }
+  const drive = (now) => { window.__gateDriving = true; try { Game.frame(now); } finally { window.__gateDriving = false; } };
+  G.run = async ({ segs, hz = 120, capture = null }) => {
+    const out = [], segInfo = []; let i = 0; Game.lastT = window.__t;
+    for (const s of segs) {
+      for (const k of KEYS) hold(k, !!(s.keys || []).includes(k));
+      if (s.cameraYaw) Cam.yaw += s.cameraYaw;
+      const n = Math.round(s.sec * hz), start = i, e0 = __errs.length;
+      for (let f = 0; f < n; f++) {
+        P.walkToggle = !!s.walk; if (s.tap && f === 1) for (const k of s.tap) hold(k, false);
+        window.__t += 1000 / hz;
+        RigDebug.reset(); RigDebug.on = true;
+        try { drive(window.__t); window.__fireTimers(); } finally { RigDebug.on = false; }
+        const o = G.sample(i, hz); o.seg = s.name;
+        o.rigClamps = RigDebug.clamps; o.rigClampWorst = RigDebug.worst; out.push(o);
+        if (capture && capture.seg === s.name && f >= capture.from * hz && f < capture.to * hz) await capture.fn(o, f);
+        i++;
+      }
+      segInfo.push({ name: s.name, from: start, to: i, errs: __errs.slice(e0) });
+    }
+    for (const k of KEYS) hold(k, false); P.walkToggle = false;
+    return { samples: out, segs: segInfo };
+  };
+  G.hairActs = async () => {
+    const was = Variant.get('veeHair'), out = [], presets = [...(Variant.defs.veeHair?.opts || []).map((o) => o[0]), 'legacy-unknown'];
+    for (const k of presets) {
+      if (k === 'legacy-unknown') Variant.v.veeHair = k; else Variant.set('veeHair', k);
+      P.vGrip = VG.SHEATH; const m = VeeMove.st(P); m.tr = null; m.act = null; P.vx = P.vz = 0;
+      const e0 = __errs.length; VeeMove.startAct(P, m, 'hair'); const started = m.act?.k === 'hair'; let ran = 0, nan = 0;
+      for (let f = 0; f < 3.4 * 120; f++) { window.__t += 1000 / 120; drive(window.__t); window.__fireTimers(); if (m.act?.k === 'hair') ran++; if (!Number.isFinite(P.J.haR.x + P.J.haL.y + P.J.head.z)) nan++; }
+      out.push({ preset: k, available: VeeMove.hairActAvailable(), started, ranTicks: ran, nan, errors: __errs.slice(e0).slice(0, 3) });
+    }
+    if (Variant.defs.veeHair?.opts?.some((o) => o[0] === was)) Variant.set('veeHair', was); else Variant.v.veeHair = was;
+    return out;
+  };
+  G.setup = ({ hero, walkV2, station }) => {
+    __reseed(3); Game.startPlayground(station - 1);
+    if (P.hero !== hero) P.setHero(hero, true);
+    if (typeof VeeMove !== 'undefined' && VeeMove.setWalkV2) VeeMove.setWalkV2(!!walkV2); else window.VEE_WALK_V2 = !!walkV2;
+    for (const e of Enemies.list.slice()) { e.alive = false; e.dispose && e.dispose(); } Enemies.list.length = 0;
+    Cam.cine = null; window.__camFn = null; Settings.set('motionFx', 1);
+    // down the runway, clear of the station's ring (Beat 1: the ring sat in front of the play and rear cameras for the first metres)
+    if (station === 2) { P.x += 30; P.vx = P.vz = 0; if (Cam.snap) Cam.snap(); }
+    if (P.vm) { P.vm.held = false; P.vm.tr = null; } P._veeFoley = null; P.vGrip = P.hero === 'vee' ? VG.SHEATH : P.vGrip;
+    return { hero: P.hero, station: Game.pgStation + 1, mode: Game.mode, walkV2: !!window.VEE_WALK_V2, x: P.x, z: P.z, yaw: P.yaw };
+  };
+}
+
+// ── the scenarios ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const VEE_SEGS = [
+  { name: 'settle', sec: 0.6 },
+  { name: 'walk', sec: 6.0, keys: ['KeyW'], walk: true },
+  { name: 'stop', sec: 1.2 },
+  { name: 'start', sec: 1.5, keys: ['KeyW'], walk: true },
+  { name: 'shallowTurn', sec: 0.6, keys: ['KeyW'], walk: true, cameraYaw: 0.32 },
+  { name: 'turn90', sec: 1.5, keys: ['KeyD'], walk: true, cameraYaw: -0.32 },
+  { name: 'turn180', sec: 1.5, keys: ['KeyA'], walk: true },
+  { name: 'draw', sec: 1.5, keys: ['KeyA', 'KeyR'], tap: ['KeyR'], walk: true },
+  { name: 'sheathe', sec: 1.6, keys: ['KeyA', 'KeyR'], tap: ['KeyR'], walk: true },
+  { name: 'attack', sec: 1.4, keys: ['KeyA', 'Mouse0'], tap: ['Mouse0'], walk: true },
+  { name: 'rewalk', sec: 1.2, keys: ['KeyA'], walk: true },
+  { name: 'jump', sec: 1.6, keys: ['KeyA', 'Space'], tap: ['Space'], walk: true },
+  { name: 'run', sec: 1.6, keys: ['KeyA'] },
+  { name: 'walkFromRun', sec: 1.6, keys: ['KeyA'], walk: true },
+  { name: 'stop2', sec: 1.4 },
+  { name: 'sprint', sec: 1.2, keys: ['KeyW', 'ShiftLeft'], tap: ['ShiftLeft'] },
+  { name: 'charge', sec: 1.0, keys: ['KeyW', 'ShiftLeft'] },
+  { name: 'launch', sec: 1.2, keys: ['KeyW'] },
+  { name: 'stop3', sec: 1.6 },
+];
+const DRAWN_SEGS = [
+  { name: 'settle', sec: 0.4 },
+  { name: 'walkIn', sec: 1.6, keys: ['KeyW'], walk: true },
+  { name: 'drawWalk', sec: 5.6, keys: ['KeyW', 'KeyR'], tap: ['KeyR'], walk: true },
+  { name: 'sheatheWalk', sec: 2.0, keys: ['KeyW', 'KeyR'], tap: ['KeyR'], walk: true },
+  { name: 'stop', sec: 1.2 },
+];
+const LOCO_SEGS = [{ name: 'settle', sec: 0.5 }, { name: 'walk', sec: 2.5, keys: ['KeyW'], walk: true }, { name: 'run', sec: 2.5, keys: ['KeyW'] },
+  { name: 'turn', sec: 1.5, keys: ['KeyD'] }, { name: 'sprint', sec: 1.5, keys: ['KeyD', 'ShiftLeft'], tap: ['ShiftLeft'] }, { name: 'stop', sec: 1.5 }];
+
+// ── the measures ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a);
+const deg = (r) => r * 180 / Math.PI, mean = (x) => x.length ? x.reduce((s, v) => s + v, 0) / x.length : null, r3 = (x, k = 3) => x == null ? null : +x.toFixed(k);
+const kneeFlex = (o, s) => { const a = sub(o['hp' + s], o['kn' + s]), b = sub(o['ft' + s], o['kn' + s]); return Math.PI - Math.acos(clamp(dot(a, b) / (len(a) * len(b)), -1, 1)); };
+function walkMetrics(S, from, to) {
+  const W = S.slice(from, to), dt = 1 / W[0].hz, heel = [], toe = [], fore = [], hipH = [], width = [], lumb = [], chest = [], slips = [], clamps = { R: 0, L: 0 }, down = { R: 0, L: 0 };
+  let maxErr = 0, maxContactHeight = 0;
+  for (let i = 0; i < W.length; i++) {
+    const o = W[i], f = [Math.sin(o.yaw), 0, Math.cos(o.yaw)], rt = [-Math.cos(o.yaw), 0, Math.sin(o.yaw)];
+    hipH.push(o.hip[1] - o.p[1]); width.push(Math.abs(dot(sub(o.ftR, o.ftL), rt)));
+    if (o.lumbUp) { lumb.push(deg(Math.atan2(dot(o.lumbUp, f), o.lumbUp[1]))); chest.push(deg(Math.atan2(dot(o.chestUp, f), o.chestUp[1]))); }
+    for (const e of o.ev || []) (e[0] === 'heel' ? heel : e[0] === 'toeOff' ? toe : e[0] === 'forefoot' ? fore : []).push({ i, side: e[1] });
+    for (const s of ['R', 'L']) {
+      const B = o['boot' + s]; if (!B) continue;
+      if (B.err > 0.001) clamps[s]++;
+      maxErr = Math.max(maxErr, B.err);
+      if (B.band && B.band !== 'swing') {
+        down[s]++;
+        maxContactHeight = Math.max(maxContactHeight, Math.abs(B.tread[1] - B.groundY));
+      }
+    }
+  }
+  // tread slip: the band's own contact point on the solved ankle, its drift from where the band began
+  for (const s of ['R', 'L']) { let band = '', at = null, worst = 0;
+    for (const o of W) { const B = o['boot' + s]; const b = B ? B.band : '';
+      if (b !== band) { if (at && band !== 'swing') slips.push({ side: s, band, cm: worst * 100 }); band = b; at = B && b !== 'swing' ? B.tread : null; worst = 0; }
+      else if (at) worst = Math.max(worst, Math.hypot(B.tread[0] - at[0], B.tread[2] - at[2])); } }
+  const fullSlips = slips.slice(1, -1);
+  const cycles = []; const hR = heel.filter((h) => h.side === 'R');
+  for (let k = 1; k < hR.length; k++) { const seg = hipH.slice(hR[k - 1].i, hR[k].i); cycles.push(Math.max(...seg) - Math.min(...seg)); }
+  const at = (list, fn) => list.map((h) => fn(W[h.i], h.side)).filter((x) => x != null);
+  const opp = (s) => s === 'R' ? 'L' : 'R';
+  const swingPeak = []; for (const s of ['R', 'L']) { let pk = 0; for (const o of W) { const B = o['boot' + s]; if (B && B.band === 'swing') pk = Math.max(pk, kneeFlex(o, s)); else if (pk) { swingPeak.push(pk); pk = 0; } } }
+  const secs = W.length * dt, cyc = hR.length > 1 ? (hR.at(-1).i - hR[0].i) / (hR.length - 1) : 96, stance = (W[0].duty || 0.59) * cyc;
+  const fw = (o) => [Math.sin(o.yaw), 0, Math.cos(o.yaw)], rtv = (o) => [-Math.cos(o.yaw), 0, Math.sin(o.yaw)];
+  const pitchAt = (list) => list.map((h) => W[h.i].pitch?.[h.side]).filter((x) => x != null);
+  // the boot's pitch a few ticks before each heel strike (the swing's dorsiflexion), the swing's tread clearance, the rear ankle's reach
+  const preStrike = heel.map((h) => W[h.i - 3]?.['boot' + h.side]?.pitch).filter((x) => x != null);
+  const clear = []; for (const s of ['R', 'L']) { let pk = -1; for (const o of W) { const B = o['boot' + s]; if (B && B.band === 'swing') pk = Math.max(pk, B.tread[1] - o.p[1]); else if (pk >= 0) { clear.push(pk); pk = -1; } } }
+  const rearReach = at(heel, (o, s) => -dot(sub(o['ft' + opp(s)], o.hip), fw(o)));
+  const range = (x) => x.length ? Math.max(...x) - Math.min(...x) : null;
+  const pelvYaw = W.filter((o) => o.pelvFwd).map((o) => deg(Math.atan2(dot(o.pelvFwd, rtv(o)), dot(o.pelvFwd, fw(o)))));
+  const pelvRoll = W.filter((o) => o.pelvRt).map((o) => deg(Math.asin(clamp(o.pelvRt[1], -1, 1))));
+  const lat = W.map((o) => dot(sub(o.hip, o.p), rtv(o)));
+  // the carries: the right hand from the hilt (sheathed) and its sway in the pelvis' frame; the left from the saya's mouth; the blade's pitch
+  const hilt = (o) => o.mouth && [o.mouth[0] - o.sdir[0] * 0.13, o.mouth[1] - o.sdir[1] * 0.13 + 0.022, o.mouth[2] - o.sdir[2] * 0.13];
+  const carry = W.filter((o) => o.mouth && !o.tr);
+  const handHilt = carry.filter((o) => o.grip === 1).map((o) => len(sub(o.haR, hilt(o))));
+  const swayR = (axis) => range(carry.map((o) => dot(sub(o.haR, o.hip), axis(o))));
+  const sayaL = carry.map((o) => len(sub(o.haL, [o.mouth[0] + o.sdir[0] * 0.06, o.mouth[1] + o.sdir[1] * 0.06, o.mouth[2] + o.sdir[2] * 0.06])));
+  const bladePitch = carry.filter((o) => o.grip !== 1 && o.bDir).map((o) => deg(Math.asin(clamp(o.bDir[1], -1, 1))));
+  const elbowOut = carry.map((o) => dot(sub(o.elR, o.shR), rtv(o)));
+  const inStance = (u) => at(heel, (o, s) => { const j = W.indexOf(o) + Math.round(u * stance); return W[j] ? kneeFlex(W[j], s) : null; });
+  return {
+    seconds: r3(secs), cadenceSpm: r3(heel.length / secs * 60, 1), strideHz: r3(hR.length / secs),
+    duty: { R: r3(down.R / W.length), L: r3(down.L / W.length) }, speed: r3(mean(W.map((o) => o.v))),
+    kneeDeg: { leadAtHeel: r3(deg(mean(at(heel, (o, s) => kneeFlex(o, s)))), 1), trailAtOppHeel: r3(deg(mean(at(heel, (o, s) => kneeFlex(o, opp(s))))), 1),
+      atToeOff: r3(deg(mean(at(toe, (o, s) => kneeFlex(o, s)))), 1), loading: r3(deg(mean(inStance(0.15))), 1), midStance: r3(deg(mean(inStance(0.4))), 1), lateStance: r3(deg(mean(inStance(0.7))), 1), swingPeak: r3(deg(mean(swingPeak)), 1) },
+    ankleWidthCm: { mean: r3(mean(width) * 100, 2), atHeel: r3(mean(at(heel, (o) => Math.abs(dot(sub(o.ftR, o.ftL), [-Math.cos(o.yaw), 0, Math.sin(o.yaw)])))) * 100, 2),
+      signedAtHeel: r3(mean(at(heel, (o) => dot(sub(o.ftR, o.ftL), rtv(o)))) * 100, 2) },
+    hipBobCm: { mean: r3(mean(cycles) * 100, 2), min: r3(Math.min(...cycles) * 100, 2), max: r3(Math.max(...cycles) * 100, 2), cycles: cycles.length },
+    pitchDeg: { lumbar: r3(mean(lumb), 2), chest: r3(mean(chest), 2), chestOpenVsLumbar: r3(mean(lumb) - mean(chest), 2) },
+    treadSlipCm: { max: r3(Math.max(0, ...fullSlips.map((x) => x.cm)), 3), mean: r3(mean(fullSlips.map((x) => x.cm)), 3), contacts: fullSlips.length, limit: 0.3, pass: fullSlips.every((x) => x.cm <= 0.3) },
+    contactHeightErrorCm: r3(maxContactHeight * 100),
+    ikClamp: { ticks: clamps, maxErrMm: r3(maxErr * 1000, 2) },
+    rigDebug: { clamps: W.reduce((n, o) => n + o.rigClamps, 0), worstMm: r3(Math.max(0, ...W.map(o => o.rigClampWorst)) * 1000, 2) },
+    events: { heel: heel.length, forefoot: fore.length, toeOff: toe.length },
+    ankleDeg: { bootPitchAtToeOff: r3(deg(mean(pitchAt(toe))), 1), bootPitchBeforeHeel: r3(deg(mean(preStrike)), 1) },
+    swingTreadClearanceCm: { mean: r3(mean(clear) * 100, 2), max: r3(Math.max(...clear) * 100, 2) },
+    rearAnkleReachCm: r3(mean(rearReach) * 100, 1),
+    pelvisDeg: { yawRange: r3(range(pelvYaw), 2), rollRange: r3(range(pelvRoll), 2) }, lateralShiftCm: r3(range(lat) * 100, 2),
+    carry: { ticks: carry.length, handToHiltCm: handHilt.length ? { mean: r3(mean(handHilt) * 100, 2), max: r3(Math.max(...handHilt) * 100, 2) } : null,
+      handSwayCm: { fwd: r3(swayR(fw) * 100, 2), side: r3(swayR(rtv) * 100, 2), up: r3(range(carry.map((o) => o.haR[1] - o.hip[1])) * 100, 2) },
+      leftToSayaCm: sayaL.length ? { mean: r3(mean(sayaL) * 100, 2), max: r3(Math.max(...sayaL) * 100, 2) } : null,
+      bladePitchDeg: bladePitch.length ? { mean: r3(mean(bladePitch), 1), min: r3(Math.min(...bladePitch), 1), max: r3(Math.max(...bladePitch), 1) } : null,
+      rightElbowOutCm: r3(mean(elbowOut) * 100, 1) },
+  };
+}
+function popMetrics(S, from = 0, to = S.length) {
+  let hip = 0, at = -1, joint = 0, jAt = -1, jK = '';
+  for (let i = from + 1; i < to - 1; i++) {
+    const a = S[i - 1], b = S[i], c = S[i + 1]; if (a.p[1] !== b.p[1] || b.p[1] !== c.p[1] || !b.ground) continue; // (on flat ground only: a jump's arc is not a pop)
+    const d = Math.abs(a.hip[1] - 2 * b.hip[1] + c.hip[1]); if (d > hip) { hip = d; at = i; }
+    for (const k of ['ftR', 'ftL', 'knR', 'knL', 'head', 'haL', 'haR']) { const dd = len([a[k][0] - 2 * b[k][0] + c[k][0], a[k][1] - 2 * b[k][1] + c[k][1], a[k][2] - 2 * b[k][2] + c[k][2]]); if (dd > joint) { joint = dd; jAt = i; jK = k; } }
+  }
+  return { hipVertMm: r3(hip * 1000, 2), hipAt: at >= 0 ? `${S[at].seg}@${at}` : null, jointMm: r3(joint * 1000, 2), joint: jK, jointAt: jAt >= 0 ? `${S[jAt].seg}@${jAt}` : null };
+}
+function signalCounts(S) { const c = {}; let cont = 0; for (const o of S) { for (const e of o.ev || []) c[e[0]] = (c[e[0]] || 0) + 1; if (o.sig) cont++; } return { ...c, continuousTicks: cont }; }
+function trackDiff(A, B) { // the same scripted run at two commits: how far every joint went apart, per segment
+  const out = {}; const n = Math.min(A.length, B.length);
+  for (let i = 0; i < n; i++) { const a = A[i], b = B[i], seg = a.seg; let d = 0;
+    for (const k of ['hip', 'neck', 'head', 'ftR', 'ftL', 'knR', 'knL', 'haR', 'haL', 'tip']) if (a[k] && b[k]) d = Math.max(d, len(sub(a[k], b[k])));
+    out[seg] = Math.max(out[seg] || 0, d); }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, r3(v * 100, 4)]));
+}
+
+const ff = (every, name) => {
+  // Each image has a source tick. Select the ticks before assigning 60 Hz
+  // timestamps, so the image demuxer's default clock cannot drop or duplicate poses.
+  const filters = every === 2 ? ['select=not(mod(n\\,2))'] : [];
+  filters.push('setpts=N/60/TB', 'format=yuv420p');
+  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '60', '-start_number', '0',
+    '-i', path.join(frames.dir, '%05d.jpg'), '-vf', filters.join(','), '-c:v', 'libx264', '-crf', '16',
+    '-preset', 'medium', path.join(OUT, name)], { encoding: 'utf8', windowsHide: true });
+  if (r.status !== 0) metrics.errors.push({ pass: 'ffmpeg', list: [String(r.error || r.stderr).slice(0, 400)] });
+  return Math.ceil(frames.n / every);
+};
+// ── the passes ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const metrics = { tool: 'dev/tools/vee-walk-review.mjs', head: git('rev-parse', 'HEAD').trim(), against: AGAINST, station: STATION, walkV2: WALK_V2, gpu: null, fenced: Object.keys(fenced), errors: [], passes: {} };
+const errorsOf = (label, run, boot) => { const list = [...boot.bootErrs, ...run.segs.flatMap((s) => s.errs.map((e) => `${s.name}: ${e}`))]; if (list.length) metrics.errors.push({ pass: label, list: list.slice(0, 20) }); return list.length; };
+const pageErrs = () => H0.errs.filter((e) => !/__vee_walk_review_blank|404 \(Not Found\)/.test(e));
+try {
+  // 1. Vee, the walk under review, 120 Hz, captured
+  let b = await boot('vee120', {}); metrics.gpu = await page.evaluate(() => {
+    const gpu = window.WGPU, info = gpu?.adapter?.info;
+    return { webgpu: !!gpu?.ready, backend: gpu?.backend || 'webgl', adapter: info?.description || info?.vendor || null, fallback: !!info?.isFallbackAdapter };
+  });
+  if (metrics.gpu.backend !== 'webgpu' || !metrics.gpu.adapter || metrics.gpu.fallback || /swiftshader|software/i.test(metrics.gpu.adapter)) {
+    throw new Error('vee-walk-review requires hardware WebGPU');
+  }
+  metrics.setup = await page.evaluate((o) => __gate.setup(o), { hero: 'vee', walkV2: WALK_V2, station: STATION });
+  newFrames();
+  await page.exposeFunction('__gateFrameIndex', () => frames.n++).catch(() => {});
+  const vee = await page.evaluate(async ({ segs, video }) => {
+    let sheetFrom = -1; const cellTicks = new Set();
+    const capture = { seg: 'walk', from: 2.0, to: 6.0, fn: async (o, f) => {
+      if (sheetFrom < 0 && (o.ev || []).some((e) => e[0] === 'heel' && e[1] === 'R')) { sheetFrom = f; for (let k = 0; k < 8; k++) cellTicks.add(f + Math.round(k * 120 / 8 / (Player.vm?.walk?.rate || 1.25))); }
+      const want = cellTicks.has(f); if (!video && !want) return;
+      const views = await __gate.views(), label = `tick ${o.i} · ${(o.i / 120).toFixed(3)} s · ${o.proc} · R:${o.bootR?.band || '-'} L:${o.bootL?.band || '-'}`;
+      if (want) await __gate.cell(views, `t${o.i} R:${o.bootR?.band || '-'} L:${o.bootL?.band || '-'}`);
+      if (video) { const n = await window.__gateFrameIndex(); await window.__gateSave('frame:' + String(n).padStart(5, '0') + '.jpg', await __gate.composite(views, label)); }
+    } };
+    const r = await __gate.run({ segs, hz: 120, capture });
+    await __gate.sheet('poses_sheathed_3view.png', `Vee SHEATHED walk · one stride from a right heel strike · play / rear 3/4 35° / side 90° · ${window.VEE_WALK_V2 ? 'walk v2' : 'default walk'}`);
+    return r;
+  }, { segs: VEE_SEGS, video: VIDEO });
+  const n120 = errorsOf('vee120', vee, b);
+  if (VIDEO) metrics.videoSheathed = { ticks: frames.n, walk_sheathed_1x: ff(2, 'walk_sheathed_1x.mp4'), walk_sheathed_05x: ff(1, 'walk_sheathed_05x.mp4') };
+  metrics.hairActs = await page.evaluate(() => __gate.hairActs());
+  if (flag('--dump')) fs.writeFileSync(path.join(OUT, 'samples_vee120.json'), JSON.stringify(vee));
+  const segOf = (run, name) => run.segs.find((s) => s.name === name);
+  const walkSeg = segOf(vee, 'walk'), steady = [walkSeg.from + 240, walkSeg.to];
+  const walkProcShare = vee.samples.slice(...steady).filter((o) => o.proc === 'mvVeeWalk').length / (steady[1] - steady[0]);
+  metrics.passes.vee120 = { errors: n120, walk: walkMetrics(vee.samples, ...steady), walkProcShare: r3(walkProcShare), pops: popMetrics(vee.samples), signals: signalCounts(vee.samples),
+    rush: (() => { const seg = (n) => { const q = vee.segs.find((x) => x.name === n); return vee.samples.slice(q.from, q.to); }, load = [...seg('charge'), ...seg('launch')];
+      return { chargeTicks: load.filter((o) => o.rushCharge > 0).length, rushTicks: load.filter((o) => o.rush).length, maxSmearDuringLoadAndLaunch: Math.max(0, ...load.filter((o) => o.rushCharge > 0 || o.rush || o.st === 'launch').map((o) => o.smear)),
+        rushReleaseEvents: load.reduce((n, o) => n + (o.ev || []).filter((e) => e[0] === 'rushRelease').length, 0) }; })(),
+    nanTicks: vee.samples.filter((o) => o.nan).length, clockGlitches: vee.samples.filter((o, k) => k && o.dtT != null && o.dtT > 1 / 120 + 1e-6).length, hitstopTicks: vee.samples.filter((o, k) => k && o.dtT === 0).length,
+    segments: vee.segs.map((s) => { const S = vee.samples.slice(s.from, s.to), procs = [...new Set(S.map((o) => o.proc))], states = [...new Set(S.map((o) => o.st))];
+      return { name: s.name, procs, states, errors: s.errs.length, nan: S.filter((o) => o.nan).length, pops: popMetrics(vee.samples, Math.max(0, s.from - 2), Math.min(vee.samples.length, s.to + 2)), endSpeed: r3(S.at(-1).v), endGrip: S.at(-1).grip }; }) };
+  // 1b. the drawn walk: R mid-walk (the draw on the move), the calm forward carry, R again to sheathe, the stop
+  b = await boot('drawn120', {}); await page.evaluate((o) => __gate.setup(o), { hero: 'vee', walkV2: WALK_V2, station: STATION });
+  newFrames();
+  const drawn = await page.evaluate(async ({ segs, video }) => {
+    __gate.cells.length = 0; let sheetFrom = -1; const cellTicks = new Set();
+    const capture = { seg: 'drawWalk', from: 0, to: 5.6, fn: async (o, f) => {
+      if (f >= 2.4 * 120 && sheetFrom < 0 && (o.ev || []).some((e) => e[0] === 'heel' && e[1] === 'R')) { sheetFrom = f; for (let k = 0; k < 8; k++) cellTicks.add(f + Math.round(k * 120 / 8 / (Player.vm?.walk?.rate || 1.25))); }
+      const want = cellTicks.has(f); if (!(video && f < 4.2 * 120) && !want) return;
+      const views = await __gate.views(), label = `DRAWN · tick ${o.i} · ${(o.i / 120).toFixed(3)} s · ${o.proc} · grip ${o.grip}${o.tr ? ' · ' + o.tr : ''} · R:${o.bootR?.band || '-'} L:${o.bootL?.band || '-'}`;
+      if (want) await __gate.cell(views, `t${o.i} R:${o.bootR?.band || '-'} L:${o.bootL?.band || '-'}`);
+      if (video && f < 4.2 * 120) { const n = await window.__gateFrameIndex(); await window.__gateSave('frame:' + String(n).padStart(5, '0') + '.jpg', await __gate.composite(views, label)); }
+    } };
+    const r = await __gate.run({ segs, hz: 120, capture });
+    await __gate.sheet('poses_drawn_3view.png', `Vee DRAWN walk (R) · one stride from a right heel strike · play / rear 3/4 35° / side 90° · ${window.VEE_WALK_V2 ? 'walk v2' : 'default walk'}`);
+    return r;
+  }, { segs: DRAWN_SEGS, video: VIDEO });
+  const nDrawn = errorsOf('drawn120', drawn, b);
+  if (VIDEO) metrics.videoDrawn = { ticks: frames.n, walk_drawn_05x: ff(1, 'walk_drawn_05x.mp4') };
+  { const dw = drawn.segs.find((x) => x.name === 'drawWalk');
+    metrics.passes.drawn120 = { errors: nDrawn, walk: walkMetrics(drawn.samples, dw.from + 300, dw.to), pops: popMetrics(drawn.samples), signals: signalCounts(drawn.samples),
+      nanTicks: drawn.samples.filter((o) => o.nan).length, foley: drawn.samples.at(-1).foley,
+      segments: drawn.segs.map((s) => { const S = drawn.samples.slice(s.from, s.to); return { name: s.name, procs: [...new Set(S.map((o) => o.proc))], grips: [...new Set(S.map((o) => o.grip))], trs: [...new Set(S.map((o) => o.tr).filter(Boolean))], held: S.at(-1).held, errors: s.errs.length, pops: popMetrics(drawn.samples, Math.max(0, s.from - 2), Math.min(drawn.samples.length, s.to + 2)) }; }) }; }
+  metrics.passes.vee120.foley = vee.samples.at(-1).foley;
+  metrics.audio = await page.evaluate(() => { try { return { deep: Sound.deepStats, walkSounds: ['stepHeel', 'stepFore', 'stepCloth', 'sheathSettle'].map((k) => [k, !!Sound.DEEP?.[k]]) }; } catch (e) { return { error: String(e) }; } });
+  // 2. 60 vs 120 Hz parity: the same run, two fixed steps a frame
+  b = await boot('vee60', {}); await page.evaluate((o) => __gate.setup(o), { hero: 'vee', walkV2: WALK_V2, station: STATION });
+  const vee60 = await page.evaluate(({ segs }) => __gate.run({ segs, hz: 60 }), { segs: VEE_SEGS.slice(0, 3) });
+  errorsOf('vee60', vee60, b);
+  const w60 = vee60.segs.find((s) => s.name === 'walk'), m60 = walkMetrics(vee60.samples, w60.from + 120, w60.to), m120 = metrics.passes.vee120.walk;
+  const endOf = (run, name) => { const s = run.samples[run.segs.find((q) => q.name === name).to - 1]; return [s.p[0], s.p[2]]; };
+  const e120 = endOf(vee, 'walk'), e60 = endOf(vee60, 'walk');
+  metrics.passes.parity = { at60: m60, delta: { cadenceSpm: r3(m60.cadenceSpm - m120.cadenceSpm, 2), hipBobCm: r3(m60.hipBobCm.mean - m120.hipBobCm.mean, 3), leadKneeDeg: r3(m60.kneeDeg.leadAtHeel - m120.kneeDeg.leadAtHeel, 2),
+    treadSlipMaxCm: r3(m60.treadSlipCm.max - m120.treadSlipCm.max, 3), endPosCm: r3(Math.hypot(e60[0] - e120[0], e60[1] - e120[1]) * 100, 3) } };
+  // 3. Clyde and the default Vee (walk v2 off): this tree against AGAINST's Beat-0 files, same seed, same inputs
+  if (!QUICK) for (const hero of ['clyde', 'vee']) {
+    const runs = {};
+    for (const [tag, src] of [['now', {}], ['again', {}], ['against', againstSrc]]) {
+      b = await boot(`${hero}-${tag}`, src); await page.evaluate((o) => __gate.setup(o), { hero, walkV2: false, station: STATION });
+      runs[tag] = await page.evaluate(({ segs }) => __gate.run({ segs, hz: 120 }), { segs: LOCO_SEGS }); errorsOf(`${hero}-${tag}`, runs[tag], b);
+    }
+    metrics.passes[hero === 'clyde' ? 'clydeRegression' : 'veeDefaultVsAgainst'] = { maxJointDeltaCm: trackDiff(runs.now.samples, runs.against.samples), noiseFloorCm: trackDiff(runs.now.samples, runs.again.samples), pops: popMetrics(runs.now.samples), popsAgainst: popMetrics(runs.against.samples) };
+  }
+  metrics.pageErrors = pageErrs().slice(0, 20);
+} finally { await H0.close(); }
+
+if (frames.dir) fs.rmSync(frames.dir, { recursive: true, force: true });
+metrics.ok = !metrics.errors.length && !metrics.pageErrors?.length && metrics.passes.vee120?.nanTicks === 0 && (QUICK || metrics.passes.drawn120?.nanTicks === 0);
+if (WALK_V2) metrics.ok &&= metrics.passes.vee120.walkProcShare === 1 && metrics.passes.vee120.walk.treadSlipCm.pass && metrics.passes.drawn120.walk.treadSlipCm.pass;
+fs.writeFileSync(path.join(OUT, 'metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
+const m = metrics.passes.vee120?.walk;
+console.log(`${OUT}\n  ${metrics.ok ? 'OK' : 'ERRORS'} · gpu ${JSON.stringify(metrics.gpu)}${m ? `\n  walk: ${m.speed} m/s · ${m.cadenceSpm} spm · duty ${m.duty.R}/${m.duty.L} · bob ${m.hipBobCm.mean} cm · width ${m.ankleWidthCm.mean} cm · slip max ${m.treadSlipCm.max} cm · knee lead ${m.kneeDeg.leadAtHeel}° toe-off ${m.kneeDeg.atToeOff}° · clamps ${JSON.stringify(m.ikClamp)}` : ''}`);
+process.exit(metrics.ok ? 0 : 1);

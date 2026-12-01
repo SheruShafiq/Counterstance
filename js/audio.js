@@ -3355,6 +3355,11 @@ registerProcessor('cs-tp', CsTp);`;
     vDrop: { own: 'vee_drop', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.004, k: () => 1 }, // (Chapter 6's end: her blade let go on the stone, 2026-11-04)
     vNoto: { own: 'vee_noto', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, k: () => 1 }, // (the quick sheathe's click, FB-1222: under vSheathe's level, its trim measured in the commit)
     vNoto: { own: 'vee_noto', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, k: () => 1 }, // (the quick sheathe's click, FB-1222: under vSheathe's level, its trim measured in the commit)
+    // Beat 1, her walk's contacts (veemove.js walkFoley): rank 3 by name (step*, sheath*), under the draw's and the noto's levels
+    stepHeel: { own: 'vee_heel', vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.0036, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
+    stepFore: { own: 'vee_fore', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.002, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
+    stepCloth: { own: 'vee_cloth', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0012, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
+    sheathSettle: { own: 'vee_settle', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.0016, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
   };
   const deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;

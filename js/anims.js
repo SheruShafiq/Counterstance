@@ -479,32 +479,35 @@ function nearestThreat(e, R) {
 function manner(e, p, dt) {
   if (!(dt > 0)) return;
   const M = e.def.manner || MANNER, a = e.anim, own = !!a.clip && !a.done, v = Math.hypot(e.vx, e.vz);
-  const run = !own && (a.proc === procRun || a.proc === procRush), still = !own && a.proc === procIdle, free = e.state === 'free' && !own;
+  const sharedRun = !own && (a.proc === procRun || a.proc === procRush);
+  const veeRun = !own && e.hero === 'vee' && a.proc === mvRun, veeWalk = !own && a.proc === mvVeeWalk;
+  const still = !own && a.proc === procIdle, free = e.state === 'free' && !own;
   // effort: a sprint, a fight or a parry raise it fast; rest lets it fall (about eight seconds from spent to calm)
   const want = v > MV.SPRINT - 0.5 || BUSY.has(e.state) || e.time - (e.lastParryAt ?? -9) < 0.5 ? 1 : v > 2 ? 0.4 : 0, ex = e.exert || 0;
   e.exert = clamp01(ex + (want - ex) * dt * (want > ex ? 0.45 : 0.13));
   // the breath: about 14 a minute at rest, about 36 spent, and nearly three times as deep
   e.breathK = lerp(1, 2.8, e.exert) * M.depth; e.breathPh = ((e.breathPh || 0) + dt * TAU * lerp(0.23, 0.6, e.exert) * M.rate) % TAU;
   e.breathV = Math.sin(e.breathPh) * e.breathK;
-  if (run) { p.lean *= M.lean; p.hdP = lerp(p.hdP, -p.lean * 0.62, M.head); } // their run: how far they lean into it, how high the head rides
+  if (sharedRun) { p.lean *= M.lean; p.hdP = lerp(p.hdP, -p.lean * 0.62, M.head); } // their run: how far they lean into it, how high the head rides
   if (still && M.stance) { p.hy += M.stance.hy || 0; p.lean += M.stance.lean || 0; p.cLean += M.stance.cLean || 0; } // how they stand
   // into a turn: from how fast the heading swings, at speed (turning left, the body leans left)
   const h = Math.atan2(e.vx, e.vz), rate = e._h === undefined || v < 1.5 ? 0 : wrapAngle(h - e._h) / dt; e._h = h;
   e.turn = damp(e.turn || 0, clamp(rate, -6, 6), 10, dt);
-  e.bankK = damp(e.bankK || 0, (run || (!own && a.proc && a.proc.banks)) && e.onGround ? clamp(-e.turn * v * 0.013 * M.bank, -0.36, 0.36) : 0, 9, dt); p.roll += e.bankK;
+  e.bankK = damp(e.bankK || 0, (sharedRun || (!own && a.proc && a.proc.banks)) && e.onGround ? clamp(-e.turn * v * 0.013 * M.bank, -0.36, 0.36) : 0, 9, dt);
+  if (!veeWalk) p.roll += e.bankK;
   // into a start (the lean into the push, procRun reads it) and past a stop (a kick to the chest that a spring rocks back once)
   const fv = e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw), dv = e._fv === undefined ? 0 : fv - e._fv, acc = dv / dt; e._fv = fv;
   e.accelLean = damp(e.accelLean || 0, e.onGround && free ? clamp(acc * 0.012, 0, 0.22) : 0, 8, dt);
-  if (e.onGround && free && acc < -12) e.rockV = (e.rockV || 0) - dv * 0.26;
+  if (e.onGround && free && !veeRun && !veeWalk && acc < -12) e.rockV = (e.rockV || 0) - dv * 0.26;
   e.rockV = (e.rockV || 0) + (-130 * (e.rock || 0) - 7 * (e.rockV || 0)) * dt; e.rock = clamp((e.rock || 0) + e.rockV * dt, -0.3, 0.35);
-  p.cLean += e.rock; p.hdP -= e.rock * 0.5;
+  if (!veeWalk) { p.cLean += e.rock; p.hdP -= e.rock * 0.5; }
   // the head: on the threat they're locked to, or the nearest one in front of them, and into a turn
   const tgt = e.hardLock && e.hardLock.alive ? e.hardLock : nearestThreat(e, 14); let wy = 0, wp = 0;
   if (free && tgt) {
     const ch = e.yaw + p.yaw + p.cYaw, dx = tgt.x - e.x, dz = tgt.z - e.z, f = dx * Math.sin(ch) + dz * Math.cos(ch), r = -dx * Math.cos(ch) + dz * Math.sin(ch), ang = Math.atan2(r, f);
     if (Math.abs(ang) < 1.9) { wy = clamp(ang, -1, 1) * M.look; wp = clamp(Math.atan2(tgt.y + 1.2 - (e.y + 1.5), Math.hypot(dx, dz)), -0.4, 0.4); }
   }
-  if (run) wy += clamp(-e.turn * 0.09, -0.4, 0.4);
+  if (sharedRun || veeRun || veeWalk) wy += clamp(-e.turn * 0.09, -0.4, 0.4);
   e.lookY = damp(e.lookY || 0, free ? wy : 0, 7, dt); e.lookP = damp(e.lookP || 0, free ? wp : 0, 6, dt);
   p.hdY += e.lookY; p.hdP -= e.lookP * 0.8; // (the face pitches by −hdP × 0.6, rig.js)
 }

@@ -50,8 +50,8 @@ const Embodied = {
       const r = p[c]; if (!(c in g.raw)) { g.raw[c] = r; g.v[c] = 0; g.off[c] = 0; g.ov[c] = 0; continue; }
       let d = r - g.raw[c]; if (Math.abs(d) > Math.PI && ['yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY'].includes(c)) d -= TAU * Math.round(d / TAU);
       const v = d / dt;
-      if (!keyed && Math.abs(v - g.v[c]) > lim) { const jump = d - g.v[c] * dt; g.off[c] -= jump; g.v[c] = g.v[c]; } // (the unexpected part of this frame's step, taken out: the speed it had goes on)
-      else g.v[c] = v;
+      if (!keyed && Math.abs(v - g.v[c]) > lim) g.off[c] -= d - g.v[c] * dt;
+      g.v[c] = v;
       g.raw[c] = r;
       if (g.off[c] || g.ov[c]) { const j = g.ov[c] + w * g.off[c]; g.off[c] = (g.off[c] + j * dt) * ex; g.ov[c] = (g.ov[c] - w * j * dt) * ex; if (Math.abs(g.off[c]) < 1e-4 && Math.abs(g.ov[c]) < 1e-3) g.off[c] = g.ov[c] = 0; p[c] = r + g.off[c]; }
     }
@@ -88,6 +88,12 @@ const Embodied = {
     let s = this.state(e);
     if (Math.hypot(e.x - s.x, e.y - s.y, e.z - s.z) > 3) { e.embodied = null; s = this.state(e); }
     const p = s.pose, a = e.anim, raw = a.pose;
+    // The walk has already applied its contact and reach solve this tick.
+    // Its springs rest meanwhile, so nothing from before the walk resumes on the frame it ends.
+    if (raw._vee) {
+      s.active = false; s.pg = null; s.lastYaw = e.yaw; s.force.fill(0); s.carry.fill(0); s.load.fill(0); s.pend = null;
+      s.x = e.x; s.y = e.y; s.z = e.z; s.vx = e.vx || 0; s.vz = e.vz || 0; return;
+    }
     copyPose(raw, p); s.active = true; dt = Math.max(0, Math.min(dt, 0.05));
     const fallen = !!(e.inBody && (e.inBody() || e.dead)), special = fallen || Math.abs(raw.flip) > 0.05 || this.specialStates.has(e.state);
     const braced = !special && e.onGround && s.braceAge < this.brace.release && Math.hypot(e.vx || 0, e.vz || 0) < 3;
@@ -620,6 +626,7 @@ const MaterialMotion = {
       return;
     }
     animate.call(this, dt); Embodied.step(this, dt);
+    if (VeeMove.on(this)) VeeMove.afterSolve(this, dt);
     if (Embodied.on(this) && this.def.blade && this.embodied?.active) {
       const h = this.smear.hist[this.smear.hist.length - 1], J = this.embodied.joints;
       if (h && h.t === this.time) { h.hx = J.haR.x; h.hy = J.haR.y; h.hz = J.haR.z; h.tx = J.tip.x; h.ty = J.tip.y; h.tz = J.tip.z; }

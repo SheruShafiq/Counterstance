@@ -280,18 +280,10 @@ Object.assign(Player, {
   physics(dt, mv, decel = MV.DECEL, speed = this.gaitSpeed(), turn = true) {
     const mag = Math.hypot(mv[0], mv[1]), moving = mag > 0.1;
     const sp = Math.hypot(this.vx, this.vz);
-    const cut = this.hero === 'vee' && this.state === 'free' && this.onGround && this.vm?.ground?.cut;
     if (this.onGround) {
       if (moving) {
         const ux = mv[0] / mag, uz = mv[1] / mag, want = speed * Math.min(1, mag);
-        if (cut) {
-          // A cut loads on the incoming line before driving onto the new one.
-          const u = sstep(0.02, 0.12, this.time - cut.at);
-          const ax = ux * want * u, az = uz * want * u;
-          const dx = ax - this.vx, dz = az - this.vz;
-          const k = Math.min(1, (52 + 24 * cut.k) * dt / (Math.hypot(dx, dz) || 1));
-          this.vx += dx * k; this.vz += dz * k;
-        } else if (sp > want + 0.5) {
+        if (sp > want + 0.5) {
           // carrying more than the gait: keep it, bleed it slowly, steer it (the rush's burst bleeds slower still)
           const ns = Math.max(want, sp - (this.broke ? MV.RUSH_BLEED : MV.BLEED) * dt), cur = Math.atan2(this.vx, this.vz);
           const a = cur + clamp(wrapAngle(Math.atan2(ux, uz) - cur), -4 * dt, 4 * dt);
@@ -311,17 +303,7 @@ Object.assign(Player, {
       const ns = Math.hypot(this.vx, this.vz), cap = Math.max(sp, speed * 0.85);
       if (ns > cap) { this.vx *= cap / ns; this.vz *= cap / ns; }
     }
-    if (turn && moving && !this.guarding) {
-      const want = Math.atan2(mv[0], mv[1]);
-      if (cut) {
-        const age = this.time - cut.at, speed = Math.hypot(this.vx, this.vz);
-        const dir = age < 0.11 && speed > 1.5 ? Math.atan2(this.vx, this.vz) : want;
-        let delta = wrapAngle(dir - this.yaw);
-        if (Math.abs(delta) > 2.8) delta = -cut.side * Math.abs(delta);
-        const limit = lerp(4, 17, sstep(0.035, 0.18, age)) * dt;
-        this.yaw += clamp(delta, -limit, limit);
-      } else this.yaw += wrapAngle(want - this.yaw) * Math.min(1, MV.TURN * dt);
-    }
+    if (turn && moving && !this.guarding) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, MV.TURN * dt);
     this.gravity(dt);
     this.move(dt);
   },
@@ -358,14 +340,10 @@ Object.assign(Player, {
   },
   stride(dt, sp) {
     const s = clamp01(sp / MV.RUN);
-    const veeGround = this.hero === 'vee' && this === Player && this.onGround && this.state === 'free';
-    const rate = veeGround ? Moves.veeRate(this, sp) : this.def.gaitRate ? this.def.gaitRate(this, sp) : gaitRate(sp);
-    const gait = veeGround && this.vm?.moves;
-    const step = gait && gait.mode === 'run' ? gait.veePhase : this.runPhase;
-    const delta = rate * dt;
-    this.runPhase += delta;
-    if (Math.floor(step / Math.PI) !== Math.floor((step + delta) / Math.PI)) {
-      if (this.time - (this.atkEndAt ?? -9) > 0.25) Sound.step(0, clamp01((sp - 6) / 10)); // (not while the legs are still coming out of a cut: attacks on the move cancel into the run between presses, and its steps sounded through the combo, the user, 2026-10-13: "The footsteps audio continues ... mid walk attack")
+    const prev = this.runPhase;
+    this.runPhase += (this.def.gaitRate ? this.def.gaitRate(this, sp) : gaitRate(sp)) * dt; // the cadence that keeps a planted foot planted (anims.js; a hero's own: moves.js)
+    if (Math.floor(prev / Math.PI) !== Math.floor(this.runPhase / Math.PI)) {
+      if (!(this.hero === 'vee' && VeeMove.walkEligible(this)) && this.time - (this.atkEndAt ?? -9) > 0.25) Sound.step(0, clamp01((sp - 6) / 10));
       if (this.onGround && sp > 3) this.splash(this.x, this.y, this.z, sp > 9 ? 4 : 2, 0.8 + sp * 0.04);
       if (this.state === 'wallrun' && this.wallN) { // a foot on the wall: grit and a spark
         const [nx, nz] = this.wallN;
@@ -501,9 +479,7 @@ Object.assign(Player, {
     }
     // (a charge begun standing: the stick moves nothing, she brakes as if it were let go, FB-959; gaitSpeed0's 0 alone kept her sliding on
     // the momentum the run's bleed keeps)
-    const steer = (this.jumpCharging() || this.rushCharge > 0) && !this.sprint && this.onGround ? MV_STILL : mv;
-    const brake = this.hero === 'vee' && this === Player && this.onGround ? VeeMove.groundInput(this, steer) : null;
-    this.physics(dt, steer, brake ? brake.decel : MV.DECEL);
+    this.physics(dt, (this.jumpCharging() || this.rushCharge > 0) && !this.sprint && this.onGround ? MV_STILL : mv);
     if (this.tryVault(mv, false)) return;
     // Apex's climb: jump into a wall and keep holding jump
     if (!this.onGround && Input.held('jump') && this.wall && this.intoWall(mv) > 0.6 && !this.climbUsed && this.vy < 7 && this.wallBox && this.wallBox.y1 > this.y + 1) { this.startClimb(); return; }
@@ -712,8 +688,7 @@ Object.assign(Player, {
       // the momentum check: every state that keeps your speed keeps the sprint
       const stopped = this.guarding || this.state === 'hurt' || this.state === 'dead' || (this.onGround && this.state === 'free' && !moving);
       const exempt = ['dash', 'launch', 'mantle', 'grapple'].includes(this.state);
-      const turning = this.hero === 'vee' && this.state === 'free' && this.onGround && this.vm?.ground?.cut;
-      this.lostT = !exempt && !turning && sp < MV.RUN * MV.MOMENTUM_LOST ? this.lostT + dt : 0;
+      this.lostT = !exempt && sp < MV.RUN * MV.MOMENTUM_LOST ? this.lostT + dt : 0;
       if (stopped || this.lostT > MV.MOMENTUM_GRACE) this.stopSprint();
       // the Weight's raise breaks sooner: slowed below 80% of it (a wall, a scrape, a long slide) and it's spent
       else if (this.rushBonus > 0) {
@@ -748,6 +723,7 @@ Object.assign(Player, {
     else this.launchRush(mv, c);
   },
   launchRush(mv, charge) {
+    if (globalThis.VEE_WALK_V2 && VeeMove.on(this)) VeeMove.st(this).rushRelease = { load: charge };
     let dx = mv[0], dz = mv[1];
     if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
     const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
@@ -1268,7 +1244,7 @@ Object.assign(Player, {
     const t = this.stateT, ph = this.landPhase || 'pull', J = this.J;
     const cancel = () => { // you can always leave, just not in a hurry
       if (Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.jump(MV.JUMP); return true; }
-      if (Math.hypot(mv[0], mv[1]) > 0.3) { this.state = 'free'; this.anim.setProc(procRun, 0.2); return true; }
+      if (Math.hypot(mv[0], mv[1]) > 0.3) { this.state = 'free'; this.setRunProc(0.2); return true; }
       return false;
     };
     if (ph === 'buried') {
@@ -1308,7 +1284,7 @@ Object.assign(Player, {
       if (Input.peek('jump', 0.12) || Input.peek('dash', 0.12)) {
         const j = Input.peek('jump', 0.12); Input.take(j ? 'jump' : 'dash');
         this.diveWave = null; this.waveLevel = 0; HUD.notes.push({ text: this.wavePaid ? `WAVE DROPPED  −${this.wavePaid} WEIGHT` : 'WAVE DROPPED', t: 0, color: '#8a8290' }); this.wavePaid = 0;
-        this.state = 'free'; this.anim.setProc(procRun, 0.15); if (j) this.jump(MV.JUMP);
+        this.state = 'free'; this.setRunProc(0.15); if (j) this.jump(MV.JUMP);
         return;
       }
       if (!Input.held('slide') || (this.waveCapT || 0) > 1) { // let it go (a charge that can't grow goes by itself)
