@@ -35,12 +35,6 @@ const MOVES = {
   // have the stature of the big tanky idea I had in mind"): wider, squarer to the front, the toes turned out
   tankStance: [[0.31, -0.04, 0.3], [-0.3, 0.07, -0.2]],
 };
-// Vee's legs built his way (CS-238's pilot, 2026-10-15; the user: "No charged sprint, or Vee's whole locomotion in general. It's sad compared
-// to Clyde"; Try options → Vee → the legs, developer-only): the same gait (the planted foot rolling onto its toes into a push-off, the swing's
-// heel kick and knee drive, the stance set behind the hips so a run never sits back: her sprint measured "seated", FB-532), on her numbers.
-// Lighter than his: a narrower track (her hips, 2026-10-06), a shorter stance, more lift, a deeper lean at speed; and her own cadence
-// (anims.js gaitRate: "the fast steps the user loved", never his leaps: "now her speed isn't sold as well"), so no leap. Her arms: carry
-// below, through his springs (the weight: they lag the body and dip on every footfall).
 const MOVES_CLYDE = MOVES;
 // the tank's gait (the big Clyde, Moves.tank; the user, 2026-11-26: "monstrously heavy and tanky, kinda like the DOOM guy but not as
 // agile in his combat as Vee"): fewer, longer, heavier steps (the same speed from a slower cadence), sunk lower on each, almost no flight,
@@ -52,49 +46,34 @@ const MOVES_TANK = { ...MOVES,
   // (the user, 2026-11-26, on the rigged model: "his movements do not convey the tank monster feeling at all": his weight goes from foot to
   // foot, the hips over the planted one (SWAY m), the shoulders rolled over it (ROLL rad) and swung against the hips (COUNTER))
   SWAY: 0.055, ROLL: 0.09, COUNTER: 0.6, FOOT_X: 0.19 }; // (FOOT_X: a wide track, each foot under its own hip and out: on 11 cm his feet fell on one line, the knees together)
+// Vee's stride is measured at the tread. At speed, shorter contact and higher
+// cadence keep the push-off under her even as the air phase opens up.
+const VEE_GAITS = [
+  { v: 0, A: 0.12, duty: 0.64, hy: 0.025, bob: 0.018, lift: 0.07, lean: 0.025, off: 0, push: 0.25 },
+  { v: 1.8, A: 0.35, duty: 0.60, hy: 0.015, bob: 0.034, lift: 0.105, lean: 0.055, off: 0, push: 0.43 },
+  { v: 7.2, A: 0.39, duty: 0.32, hy: 0.024, bob: -0.027, lift: 0.34, lean: d2r(16), off: -0.04, push: 0.64 },
+  { v: 10.5, A: 0.39, duty: 0.28, hy: -0.035, bob: -0.035, lift: 0.41, lean: d2r(30), off: -0.065, push: 0.84 },
+  { v: 17, A: 0.40, duty: 0.24, hy: -0.058, bob: -0.034, lift: 0.44, lean: d2r(32), off: -0.075, push: 0.91 },
+];
 const VEE_MOVES = {
-  WALK_V: 1.8, RUN_V: 7.2,
-  walk: { A: 0.33, hy: -0.025, vault: 0.025, lift: 0.09, lean: 0.04, push: 0.4, off: -0.06 },
-  // (2026-10-15, the eye: she ran seated, hips low over bent knees, the feet circling under her; and off −0.16 had moved her touchdown back
-  // to 0.20 m ahead (the survey): taller now, the stance under her, a longer reach, a forward lean that grows with speed)
-  // (dip 0.05 → 0.008, fly 0.07 → 0.008, FLY_FAST 0.04 → 0.004, 2026-10-17, FB-935: "she's like slightly bouncing almost bouncing on each
-  // stride": the eye measured her hips rising 12 cm a stride at a run and 16 at the charged sprint; the Combat Gods standard 1, the body holds
-  // its line: the legs keep their cycle, the hips glide over them)
-  run: { A: 0.42, hy: -0.02, dip: 0.026, fly: 0.036, lift: 0.46, lean: 0.3, push: 0.88, off: -0.1 }, FLY_FAST: 0.01, // (off −0.05 → −0.1, 2026-10-16: the stance a little behind her, the line's back leg)
-  TOE: 0.15, LEAP_V: 1e9, LEAP_FULL: 2e9, FOOT_X: 0.08, FAST_LEAN: 0.42, COUNTER: 0.5, HL: 0.055,
-  // (her line past a run, the user's sheet: the stride lengthens and the stance moves behind her, so at the sprint the push-off leg leaves
-  // the ground long behind her and her body carries on its line, instead of a back leg straight down under her hips)
-  // her swing (2026-10-17, FB-957: "the way her legs move look goofy"; the Combat Gods sprint, Remake 1:00+20 to 1:02+10, a 6-frame cycle):
-  // the heel kicks up high behind, the folded leg passes under the hips, the foot comes through low and plants; no knee driven high and
-  // parked out front with the foot dangling under it (his, SWING.run: the eye had her knee at 0.67 m, her hips at 0.8, for six frames)
-  SWING_RUN: [[0, -1, 0], [0.26, -1.06, 1], [0.52, -0.25, 0.78], [0.78, 0.72, 0.26], [1, 1, 0]],
-  // the rush's (the user's reference, dev/refs/eye/2026-10-19_user_rush_pose_sheet.webp): her legs an open A under her, both feet near the
-  // ground. A short stance under her hips (0.34 m ahead to 0.13 behind, the knee open over it); off the ground the leg goes straight to long
-  // behind her, the toe 10 cm up, pushing, and holds there; it comes through in one frame, low, to plant ahead again. (Round 1 folded the
-  // planted knee to the ground under her hips, "kneeling in mid-air"; round 2 held the back foot 0.3 m up with the front knee shut, "Superman
-  // flying"; round 3, 2026-10-19: with her 1.03 m legs an open knee needs her hips ~0.66 m up or more, and a foot that spends no frame
-  // 0.3 to 0.6 m behind them)
-  SWING_RUSH: [[0, -1, 0], [0.06, -3.1, 0.12], [0.6, -3.25, 0.14], [0.8, -3, 0.16], [0.9, 0.1, 0.22], [1, 1, 0]],
-  FAST_A: 0.16, FAST_OFF: 0.16, RUSH_OFF: -0.425, RUSH_A: 0.28, // (RUSH_OFF 0.2 → −0.425 and RUSH_A, 2026-10-19, rounds 2 and 3: the short stance under her hips) // (2026-10-16, night: 0.2, 0.2 with the hips 0.42 m ahead put the whole stance behind her at the rush; the line keeps them 0.12 ahead; the stance a little back so the push-off leg straightens before it leaves)
-  rate: (v) => gaitRate(v),
-  // the arms: today's run arms (anims.js carryAt) opposite the legs, eased into the sprinter's pump of her rush (procRush) as she goes past a run
-  carry(e, o, c) {
-    const v = c.v, a = carryAt(v), sw = c.sw, k = clamp01((v - MV.RUN) / (MV.SPRINT + 4 - MV.RUN));
-    o.rR = a.rR; o.aR = d2r(a.aR + a.armR * sw); o.yR = a.yR; o.bY = d2r(a.bY); o.bP = d2r(a.bP); o.bR = 0; o.grip = a.grip; o.eR = 0; o.eL = 0;
-    o.rL = a.rL + Math.max(0, sw) * 0.08; o.aL = d2r(a.aL + a.armL * 0.5 * sw); o.yL = a.yL + a.pumpY * sw;
-    if (c.mode === 'air') { // in the air: the sword arm out and back, the free arm out for balance, both rising as she falls (the motion pass's falls, simpler)
-      const f = c.fall || 0, u = c.up || 0;
-      o.rR = 0.34; o.aR = d2r(78 - 20 * f); o.yR = -0.12 + 0.28 * f - 0.08 * u; o.bY = d2r(150); o.bP = d2r(-20 + 30 * f); o.bR = 0; o.grip = 0;
-      o.rL = 0.34; o.aL = d2r(-72 + 18 * f); o.yL = -0.16 + 0.3 * f - 0.06 * u; o.eR = 0; o.eL = 0; return;
-    }
-    if (k <= 0) return;
-    const pump = (lead, side) => { const f = 0.08 + 0.26 * lead, r = 0.16 * side; return [Math.hypot(f, r), Math.atan2(r, f), lerp(-0.46, -0.1, (lead + 1) / 2), side * 1.5 * clamp01(-lead)]; };
-    const L = pump(sw, -1), R = pump(-sw, 1);
-    o.rL = lerp(o.rL, L[0], k); o.aL = lerp(o.aL, L[1], k); o.yL = lerp(o.yL, L[2], k); o.eL = lerp(0, L[3], k);
-    o.rR = lerp(o.rR, R[0], k); o.aR = lerp(o.aR, R[1], k); o.yR = lerp(o.yR, R[2], k); o.eR = lerp(0, R[3], k);
-    o.bY = lerp(o.bY, d2r(180), k); o.bP = lerp(o.bP, d2r(-12 + 14 * sw), k); o.bR = lerp(0, d2r(90), k); o.grip = lerp(o.grip, 0, k); // (the blade streams back from the fist)
+  HL: 0.032, COUNTER: 0.52,
+  carry(e, o, { fall = 0, up = 0 }) {
+    o.rR = 0.34; o.aR = d2r(78 - 20 * fall); o.yR = -0.12 + 0.28 * fall - 0.08 * up;
+    o.bY = d2r(150); o.bP = d2r(-20 + 30 * fall); o.bR = 0; o.grip = 0;
+    o.rL = 0.34; o.aL = d2r(-72 + 18 * fall); o.yL = -0.16 + 0.3 * fall - 0.06 * up;
+    o.eR = 0; o.eL = 0;
   },
 };
+function veeGaitAt(v, scale, out) {
+  const i = VEE_GAITS.findIndex((g) => g.v > v);
+  const a = i > 0 ? VEE_GAITS[i - 1] : VEE_GAITS.at(-1), b = i > 0 ? VEE_GAITS[i] : a;
+  const u = a === b ? 0 : (v - a.v) / (b.v - a.v);
+  for (const k in a) out[k] = lerp(a[k], b[k], u);
+  // Past the cadence ceiling shorten the contact in phase, not in distance.
+  out.rate = Math.min(42, Math.PI * out.duty * v / (out.A * scale));
+  if (v > 0) out.duty = out.A * scale * out.rate / (Math.PI * v);
+  return out;
+}
 // the swing, foot by foot (u through the swing; z in units of A about the stance's middle, −1 where it left and +1 where it lands; y in
 // units of the lift): the run's heel kicks up behind, the knee drives through high, the leg reaches past and paws back to the roof; the
 // walk's foot passes low. Through the keys, never stopping at them (Catmull-Rom: the research's first lesson)
@@ -144,14 +123,135 @@ const Moves = {
     if (proc === procWallRun) return mvWallRun; // (the shared one strides at the shared cadence: at his, its feet would skate)
     return proc;
   },
-  // Vee's, through her definition's moves while the option is on: the run and the rush (her stand, air, slide and dash stay hers; the coil
-  // of a charged sprint stays today's, approved: FB-557 "Back dash charging sprint pose is good")
   swapVee(e, proc) {
-    if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
-    // Sprint/rush/wall-run keep the shared stride clock; veemove.js supplies her current body and arm poses (FB-1189).
-    if ((proc === procRun || proc === procRush) && !e.sprint) { e.mvT = VEE_MOVES; return mvRun; }
-    if (proc === procAir || proc === PROC_LEAP) { e.mvT = VEE_MOVES; return mvAir; } // (his push, tuck and reach for the ground, with her arms)
+    if (proc === procRun || proc === procRush) { e.mvT = VEE_MOVES; return mvRun; }
+    if (!e.guarding && (proc === procAir || proc === PROC_LEAP)) { e.mvT = VEE_MOVES; return mvAir; }
+    if (proc === procIdle && e.vm?.moves?.mode === 'run') e.vm.moves.mode = 'idle';
     e.mvT = null; return proc;
+  },
+  veeRate(e, speed) {
+    const m = this.st(e);
+    return veeGaitAt(speed, e.scale || 1, m.veeG || (m.veeG = {})).rate;
+  },
+  // Foot roll is about the heel or forefoot of the heeled boot. Keeping the
+  // pivot in world space lets the ankle trace its arc without sliding the shoe.
+  veeRoll(pitch) {
+    const pivot = pitch < 0 ? -0.031 : 0.202;
+    return pivot * (1 - Math.cos(pitch));
+  },
+  veeGait(e, out, m, v) {
+    const s = e.scale || 1, g = veeGaitAt(v, s, m.veeG || (m.veeG = {})), st = TAU * g.duty;
+    const run = sstep(1.8, 7.2, v), fast = sstep(7.2, 10.5, v);
+    const dir = wrapAngle(e.yaw - Math.atan2(e.vx, e.vz));
+    const cs = Math.cos(dir), sn = Math.sin(dir);
+    const back = e.guarding && cs < -0.65, yaw = back ? wrapAngle(dir - Math.PI) : dir;
+    m.back = back;
+    const F = m.veeFeet || (m.veeFeet = [{}, {}]), control = e.vm && e.vm.ground;
+    const cut = control?.cut, brake = control?.brake, maneuver = cut || brake;
+    const strike = lerp(-0.2, 0.12, fast);
+    if (m.enter) {
+      // Start on the rear support. The unloaded foot starts its first swing
+      // from the existing stance, and the same clock takes it into the cycle.
+      const rear = e.anim.pose.fRz < e.anim.pose.fLz ? 0 : 1;
+      m.veePhase = v < 3 ? st * 0.58 - rear * Math.PI : e.runPhase || 0;
+      m.veeStart = 0;
+      for (let f = 0; f < 2; f++) {
+        const j = f ? e.J.ftL : e.J.ftR;
+        Object.assign(F[f], { x: j.x, z: j.z, down: false, startX: j.x, startZ: j.z, startY: Math.max(0, j.y - e.y) });
+      }
+      if (v < 3) { F[rear].down = true; F[rear].h = e.yaw; }
+    } else {
+      m.veePhase += (e.runPhase || 0) - m.rp;
+      m.veeStart += m.dt;
+    }
+    m.rp = e.runPhase || 0; m.ph = m.veePhase;
+    const ph = m.ph, scratch = m.veeSwing || (m.veeSwing = [[0, 0], [0, 0], [0, 0]]);
+    let support = false, compression = 0;
+    for (let f = 0; f < 2; f++) {
+      const k = f ? 'L' : 'R', sg = f ? -1 : 1, q = F[f];
+      const p = ((ph + f * Math.PI) % TAU + TAU) % TAU;
+      let down = p < st, z, y, pitch, h = e.yaw - clamp(yaw, -1.05, 1.05);
+      const u = down ? p / st : (p - st) / (TAU - st);
+      if (down) {
+        z = g.off + g.A * (1 - 2 * u); y = 0;
+        pitch = strike * (1 - sstep(0, 0.23, u)) + g.push * sstep(0.44, 1, u);
+        compression += Math.sin(Math.PI * u);
+      } else {
+        const end = scratch[2]; end[0] = -2 * (1 - g.duty) / g.duty; end[1] = -2.5;
+        const w = crKeys(SWING.walk, u, scratch[0], end), r = crKeys(SWING.run, u, scratch[1], end);
+        z = g.off + g.A * lerp(w[0], r[0], run); y = g.lift * Math.max(0, lerp(w[1], r[1], run));
+        const release = 1 - sstep(0, 0.32, u);
+        z += this.veeRoll(g.push) * release;
+        y += 0.202 * Math.sin(g.push) * release;
+        pitch = lerp(g.push, strike, sstep(0.18, 0.86, u));
+      }
+      if (back) pitch *= 0.45;
+      const lat = sg * lerp(0.09, 0.12, +e.guarding);
+      const trackYaw = clamp(yaw, -0.65, 0.65);
+      let x = Math.cos(trackYaw) * lat + sn * z, fore = -Math.sin(trackYaw) * lat + cs * z;
+      if (e.guarding) { fore += sg * 0.055; y *= 0.7; }
+      // A sharp cut or stop extends the outside/lead step once, then holds it
+      // through the change of momentum until the foot is ready to push off.
+      if (maneuver && maneuver.foot === f) {
+        const t = e.time - maneuver.at, plant = maneuver.plant;
+        if (!plant && (down || t > 0.068)) {
+          maneuver.plant = true; down = true;
+          if (!q.down) {
+            const side = cut ? -cut.side * 0.12 : 0;
+            x = sg * 0.13 + side; fore = cut ? 0.22 : lerp(0.22, 0.43, brake.k);
+            h = cut ? e.yaw - cut.side * 0.2 : e.yaw;
+            pitch = cut ? 0.04 : -0.18;
+          }
+        } else if (plant && t < maneuver.hold && q.down && Math.hypot(q.x - e.x, q.z - e.z) < 0.61 * s) {
+          down = true; pitch = lerp(cut ? 0.04 : -0.23, 0.52, sstep(0.06, maneuver.hold, t));
+        }
+      }
+      if (down) {
+        if (!q.down) {
+          const w = this.toWorld(e, x * s, fore * s, _w2);
+          q.x = w[0]; q.z = w[1]; q.h = h;
+          m.hit += 0.13 + run * 0.13;
+        }
+        // Release an old anchor if a collision or sharp speed change makes
+        // it unreachable before the nominal toe-off.
+        if (Math.hypot(q.x - e.x, q.z - e.z) > 0.68 * s) { q.down = false; y = Math.max(y, 0.08); }
+        else {
+          support = true;
+          const r = this.toRoot(e, q.x, q.z, _r2);
+          const fa = wrapAngle(e.yaw - q.h), roll = this.veeRoll(pitch);
+          const tread = Math.atan2(Math.sin(fa) + sg * 0.12, Math.cos(fa));
+          x = r[0] / s + Math.sin(tread) * roll; fore = r[1] / s + Math.cos(tread) * roll;
+          y = Math.abs((pitch < 0 ? -0.031 : 0.202) * Math.sin(pitch));
+          h = q.h; q.down = true;
+        }
+      } else q.down = false;
+      if (!q.down && m.veeStart < 0.15 && v < 4) {
+        const r = this.toRoot(e, q.startX, q.startZ, _r2), w = sstep(0, 0.15, m.veeStart);
+        x = lerp(r[0] / s, x, w); fore = lerp(r[1] / s, fore, w); y = lerp(q.startY / s, y, w);
+      }
+      out['f' + k + 'x'] = x; out['f' + k + 'z'] = fore; out['f' + k + 'y'] = y;
+      out['f' + k + 'a'] = wrapAngle(e.yaw - h); out['k' + k] = clamp(yaw * 0.7, -0.85, 0.85);
+      out['t' + k] = pitch; m.inSt[f] = q.down;
+    }
+    const side = Math.cos(ph - st * 0.5), w = 1 - chargeStill(e);
+    const flight = ((ph % Math.PI) + Math.PI) % Math.PI;
+    const rise = !support && st < Math.PI ? Math.sin(Math.PI * clamp01((flight - st) / (Math.PI - st))) : 0;
+    out.hy = g.hy + w * (g.bob * lerp(Math.cos(2 * (ph - st * 0.5)), compression, run) + (0.03 + fast * 0.012) * rise);
+    out.hx = side * lerp(0.029, 0.011, run); out.hz = run * 0.025;
+    out.pR = side * lerp(0.095, 0.067, run);
+    out.yaw = Math.cos(ph) * lerp(0.095, 0.14, run);
+    out.lean = g.lean;
+    return { rn: run, side, dir };
+  },
+  // Limit leg extension before IK so its soft reach leaves the tread in place.
+  veeReach(e, p, reach = 0.982) {
+    const b = e.build, hw = b.hipW || 0.1, L = (b.th + b.sh) * reach;
+    const cs = Math.cos(p.yaw), sn = Math.sin(p.yaw), tilt = Math.sin(p.pR) * hw;
+    for (const [k, sign] of [['R', 1], ['L', -1]]) {
+      const x = p['f' + k + 'x'] - p.hx - sign * hw * cs, z = p['f' + k + 'z'] - p.hz - sign * hw * sn;
+      const maxY = Math.sqrt(Math.max(0, L * L - x * x - z * z)) + p['f' + k + 'y'];
+      p.hy = Math.min(p.hy, maxY - b.hipH + 0.04 - sign * tilt);
+    }
   },
   // his cadence (movement.js stride, the viewer): a step is π of phase; it never outruns his legs, so a planted foot never skates (the
   // share of the stride on the ground shrinks instead: faster than a run, longer bounds)
@@ -166,8 +266,10 @@ const Moves = {
   },
   // ── state, per body ──
   st(e) {
-    let m = e.mv; if (m) return m;
-    m = e.mv = { t: e.time, dt: 0, ph: e.runPhase || 0, rp: e.runPhase || 0, back: false, legDir: 0, hipY: 0, bank: 0, mode: '', lastV: 0,
+    const motion = e === Player && e.hero === 'vee' ? VeeMove.st(e) : e;
+    const key = motion === e ? 'mv' : 'moves';
+    let m = motion[key]; if (m) return m;
+    m = motion[key] = { t: e.time, dt: 0, ph: e.runPhase || 0, rp: e.runPhase || 0, back: false, legDir: 0, hipY: 0, bank: 0, mode: '', lastV: 0,
       feet: [{ x: 0, z: 0, h: 0, step: null, down: true }, { x: 0, z: 0, h: 0, step: null, down: true }], stepGap: 0,
       land: { t: 9, k: 0 }, stop: { t: 9, k: 0 }, air: { t: 0, run: false, vy: 0, gy: 0, lead: 1 }, inSt: [true, true], hit: 0,
       arm: {}, cl: { x: 0, v: 0 } };
@@ -332,32 +434,48 @@ const Moves = {
 };
 
 // ── the procs (anims.js's shape: (body, out) → out) ──
+const VEE_FEET = ['fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'fRa', 'fLa', 'tR', 'tL', 'kR', 'kL'];
 function mvRun(e, out) {
   const M = Moves, m = M.tick(e, 'run'), v = Math.hypot(e.vx, e.vz);
   copyPose(A.STANCE, out); out.grip = 0;
-  const d = M.strafe(e, m, v), g = M.gait(e, out, m, v), back = m.back;
+  const vee = e.mvT === VEE_MOVES, g = vee ? M.veeGait(e, out, m, v) : null;
+  const d = vee ? g.dir : M.strafe(e, m, v), gait = g || M.gait(e, out, m, v), back = m.back;
   if (m.enter) m.brake = 0;
   m.vPk = Math.max(v, (m.vPk || 0) - m.dt * 4); // (the speed he's braking from, for the stop)
   const acc = m.dt > 0 && !m.fresh ? (v - m.lastV) / m.dt : 0; m.brake = damp(m.brake || 0, clamp01(-acc / 28) * clamp01(v / 2), 14, m.dt); // braking: the feet out ahead, the body back
-  M.turnLegs(out, d);
+  if (!vee) M.turnLegs(out, d);
   // the hips go some way with the legs; the chest stays on the aim and counters the hips' swing (less with both hands on the gun)
   const T = e.mvT || MOVES, counter = T.COUNTER || 0.32; // (both hands on the gun, but the shoulders still work against the hips: it was 0.18, "very stiff")
   m.hipY = damp(m.hipY, clamp(-d * 0.55, -0.85, 0.85), 10, m.dt); // (+ yaw turns the hips left: toward a stride to the right is −)
   const swing = out.yaw; out.yaw = m.hipY + swing; out.cYaw = -m.hipY - swing * (1 + counter);
   // the lean: into the run ahead of him; sideways a roll into the side he's going; back on a backpedal; into a start; into a turn
   const ahead = back ? -0.45 : Math.cos(d), lat = back ? 0 : Math.sin(d);
-  out.lean = out.lean * Math.max(ahead, 0) - (back ? 0.06 * g.rn + 0.02 : 0) + (e.accelLean || 0) - 0.22 * m.brake;
-  out.hy -= 0.04 * m.brake; out.fRz += 0.14 * m.brake * ahead; out.fLz += 0.14 * m.brake * ahead;
-  out.roll = -out.pR * 0.45 + lat * 0.08 * g.rn; // (into a turn: manner's bank, anims.js, as every run has it)
-  out.cLean = 0.06 * g.rn; out.roll += g.side * (T.ROLL || 0.045) * (0.4 + 0.6 * g.rn); // (curled over the gun; the shoulders tip over the planted foot)
+  out.lean = out.lean * Math.max(ahead, 0) - (back ? 0.06 * gait.rn + 0.02 : 0) + (e.accelLean || 0) - 0.22 * m.brake;
+  out.hy -= 0.04 * m.brake;
+  if (!vee) { out.fRz += 0.14 * m.brake * ahead; out.fLz += 0.14 * m.brake * ahead; }
+  out.roll = -out.pR * 0.45 + lat * 0.08 * gait.rn; // (into a turn: manner's bank, anims.js, as every run has it)
+  out.cLean = (vee ? 0 : 0.06) * gait.rn; out.roll += gait.side * (T.ROLL || 0.045) * (0.4 + 0.6 * gait.rn); // (curled over the gun; the shoulders tip over the planted foot)
   // the head: level, whatever the chest does (a runner's eyes stay still)
   out.hdP = -out.lean * 0.7 - out.cLean * 0.5; out.hdY = 0;
   // landing, still moving: a smaller give, carried through
   const L = m.land; if (L.t < 0.5) { const env = L.t < 0.05 ? L.t / 0.05 : Math.exp(-(L.t - 0.05) / 0.11); out.hy -= (0.02 + 0.07 * L.k) * env * 0.7; out.lean += (0.04 + 0.1 * L.k) * env * 0.6; }
   // the gun, swung against the leg ahead (the right leg ahead: the right arm back)
   const sw = Math.cos(m.ph) * (back ? 0.4 : 1); // (going backwards the arms stay closer: a backpedal is guarded)
-  (T.carry ? T : M).carry(e, out, { mode: 'run', rn: g.rn, sw, v });
-  M.arms(e, out, m, T.HL || 0.065);
+  if (vee) {
+    const ctrl = e.vm && e.vm.ground, cut = ctrl && ctrl.cut, brake = ctrl && ctrl.brake;
+    if (cut) {
+      const u = clamp01((e.time - cut.at) / 0.24), w = Math.sin(Math.PI * u);
+      out.hy -= 0.062 * cut.k * w; out.roll += 0.25 * cut.side * cut.k * w;
+      out.lean += 0.095 * cut.k * w * sstep(0.26, 0.7, u);
+    }
+    if (brake) {
+      const w = sstep(0, 0.07, e.time - brake.at);
+      out.lean -= 0.25 * brake.k * w; out.hy -= 0.04 * brake.k * w;
+    }
+    const feet = m.veeTargets || (m.veeTargets = {});
+    for (const c of VEE_FEET) feet[c] = out[c];
+  } else (T.carry ? T : M).carry(e, out, { mode: 'run', rn: gait.rn, sw, v });
+  if (!vee) M.arms(e, out, m, T.HL || 0.065);
   m.lastV = v;
   return out;
 }
@@ -424,7 +542,7 @@ const AIR = {
 const air4 = (a, b, c, d, i, fall, reach, take) => lerp(lerp(lerp(a[i], b[i], fall), c[i], reach), d[i], take);
 function mvAir(e, out) {
   const M = Moves, m = M.tick(e, 'air'), Ai = m.air, v = Math.hypot(e.vx, e.vz);
-  if (m.enter) { Ai.t = 0; Ai.run = v > 3.5; Ai.gy = e.y; Ai.lead = (e.mv.inSt && !e.mv.inSt[0]) ? 1 : -1; Ai.push = e.vy > 3; }
+  if (m.enter) { Ai.t = 0; Ai.run = v > 3.5; Ai.gy = e.y; Ai.lead = !m.inSt[0] ? 1 : -1; Ai.push = e.vy > 3; }
   Ai.t += m.dt; Ai.vy = e.vy;
   copyPose(A.STANCE, out); out.grip = 0;
   // the time left to the roof under him (falling): the legs reach for it in the last fifth of a second

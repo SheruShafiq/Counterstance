@@ -773,7 +773,8 @@ const Player = {
     const H = HEROES[h] || HEROES.vee; this.figs = this.figs || {};
     if (!this.figs[H.id]) this.figs[H.id] = H.look ? new HeroFigure(H.build, H.look, { rim: H.rim, weapon: 'katana', accessories: ['headband'] }) : new Figure(BUILD.player, { rim: H.rim, weapon: 'katana', accessories: ['headband'] });
     for (const k in this.figs) if (k !== H.id) this.figs[k].setVisible(false);
-    this.fig = this.figs[H.id]; this.build = H.build || BUILD.player; if (this.J) solveRig(this, this.J);
+    this.fig = this.figs[H.id]; this.build = H.id === 'vee' ? { ...H.build, legSoft: 0.012 } : H.build || BUILD.player;
+    if (this.J) solveRig(this, this.J);
   },
 
   // ── the debt ───────────────────────────────────────────────────────────────
@@ -938,7 +939,7 @@ const Player = {
       else if (this.onGround && this.state === 'free' && this.rush && Math.hypot(this.vx, this.vz) > MV.SPRINT) proc = procRush;
       else if (this.onGround && this.state === 'free' && ((this.jumpCharging() && Math.hypot(this.vx, this.vz) < 3) || (this.rushCharge > 0.05 && Math.hypot(this.vx, this.vz) < 1))) proc = PROC_CROUCH;
       else if (!this.onGround) proc = this.rush ? PROC_LEAP : procAir;
-      else if (Math.hypot(this.vx, this.vz) > 0.8 && this.state === 'free') proc = procRun;
+      else if (this.state === 'free' && (Math.hypot(this.vx, this.vz) > 0.8 || (this.hero === 'vee' && this.vm?.ground?.cut))) proc = procRun;
       else proc = procIdle;
       if (proc && this.def.moves) proc = this.def.moves(this, proc); // a hero's own locomotion in place of the shared one (Clyde's basics, moves.js)
       if (proc && proc !== a.proc) a.setProc(proc, this.onGround ? 0.12 : 0.1);
@@ -958,7 +959,11 @@ const Player = {
     if (Boss.held && this === Player) Boss.heldPose(this, a.pose); // (hanging from a phase boss's grip: boss.js)
     solveRig(this, this.J);
     const J = this.J;
-    if (H.blade) this.smear.push(J.haR, J.tip, this, this.time); // (no blade, no blade trail: a phantom sword swung with Clyde, CS-005)
+    const rushMotion = this.hero === 'vee' && (this.state === 'launch'
+      || (this.state === 'free' && (this.rushCharge > 0 || this.coilT >= 0 || this.rush || this.vm?.loadL || this.vm?.burst))
+      || (this.state === 'dash' && this.backstep && Input.held('dash')));
+    if (rushMotion) this.smear.hist.length = 0;
+    else if (H.blade) this.smear.push(J.haR, J.tip, this, this.time); // (no blade, no blade trail: a phantom sword swung with Clyde, CS-005)
     // secondary motion
     // the storm streams the scarf out behind; motion drags it further
     const wind = [World.wind * 2.5 - J.F.x * 5 - this.vx * 2.4, 1.5 - this.vy * 0.4, -J.F.z * 5 - this.vz * 2.4];
