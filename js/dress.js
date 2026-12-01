@@ -189,23 +189,23 @@ function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out, drape = 0) {
   if (rows.sheetBase) { const bx=out[0],bz=out[1],a=rows.sheetAnchor,k=sstep(a[0],a[1],v)*(1-sstep(a[2],a[3],v)); torsoXZ(rows.sheetBase,vTop,round,v,th,off,sm,s,sw,out,drape);out[0]=lerp(out[0],bx,k);out[1]=lerp(out[1],bz,k); }
   return out;
 }
-// Alien X fem 3D teardrop-hemisphere bust: C1-smooth spherical dome below apex, sleek teardrop slope above,
-// with both forward (+z) projection and gentle outer-hemisphere lateral (±x) fullness so front, 3/4 and side silhouettes match the sheet.
+// Alien X fem 3D plush spherical-teardrop bust: broad full rounded apex (zero pointiness),
+// smooth spherical lower hemisphere & continuous upper-chest teardrop slope, with natural lateral (±x) fullness.
 const _bustVol = [0, 0];
 function bustVolume(F, v, x, th, out) {
   out[0] = 0; out[1] = 0;
   const dv = v - F.v, si = Math.sin(th);
   if (dv < -F.lo || dv > F.hi || si < -0.25) return out;
   const y = dv < 0 ? -dv / F.lo : dv / F.hi;
-  const k = lerp(1.85, 0.55, sstep(-0.04, 0.04, dv));
-  const dome = (r2) => { if (r2 >= 1) return 0; const u = 1 - r2; return u * u * (1 + k * r2); };
+  const up = sstep(0.03, 0.16, dv), k1 = lerp(2.0, 1.78, up), c2 = lerp(1.65, 0.35, up);
+  const dome = (r2) => { if (r2 >= 1) return 0; const u = 1 - r2; return u * u * (1 + k1 * r2 + c2 * r2 * r2); };
   const dr = (x - F.apart) / F.wide, dl = (x + F.apart) / F.wide;
   const hR = dome(dr * dr + y * y), hL = dome(dl * dl + y * y);
   const h = hR + hL - hR * hL;
   out[1] = F.d * h * sstep(-0.08, 0.55, si);
   if (F.lat) {
     const outer = sstep(-0.18, 0.42, si);
-    out[0] = F.lat * (hR * sstep(0, 0.055, x - F.apart * 0.45) - hL * sstep(0, 0.055, -x - F.apart * 0.45)) * outer;
+    out[0] = F.lat * (hR * sstep(0, 0.055, x - F.apart * 0.42) - hL * sstep(0, 0.055, -x - F.apart * 0.42)) * outer;
   }
   return out;
 }
@@ -687,7 +687,7 @@ Variant.defs.veeHair = { def: 'shion', name: 'Vee hair', short: 'Hair', group: '
 // the clasps weighting the ends of the hime cut's front ribbons (Shion's heavy geometric clasps, in Vee's gunmetal with a warm-white bar)
 const VEE_CLASP = { body: '#2a2934', accent: '#fff3e7' };
 // the spheres keeping a front-draping strand outside her body (hairCollide, front): [slot, v up the hip→neck line, ahead (cF), across (cRt), r], metres
-const HAIR_FRONT_BODY = [[7, 0.576, 0.066, 0.060, 0.068], [8, 0.576, 0.066, -0.060, 0.068], [9, 0.80, 0.010, 0.072, 0.064], [10, 0.80, 0.010, -0.072, 0.064]];
+const HAIR_FRONT_BODY = [[7, 0.575, 0.061, 0.060, 0.065], [8, 0.575, 0.061, -0.060, 0.065], [9, 0.80, 0.010, 0.070, 0.063], [10, 0.80, 0.010, -0.070, 0.063]];
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
   [-0.36, -0.12, 0.12, 0.36].forEach((x0, i) => out.push({ flow: true, w: 0.25, flat: 0.5, taper: 0.85, seg: 14, path: [C(96, x0, 1.2), C(134, x0 * 0.92, 1.22), C(157, x0 * 0.88, 1.33 + 0.03 * (i % 2)), C(169, x0 * 0.86, 1.56 + 0.06 * (i % 2))] }));
   for (const sd of [1, -1]) out.push({ flow: true, w: 0.23, flat: 0.48, taper: 0.85, seg: 12, path: [C(80, sd * 0.86, 1.16), C(128, sd * 0.84, 1.18), C(156, sd * 0.72, 1.3), C(168, sd * 0.68, 1.5)] });
@@ -733,7 +733,7 @@ const CLYDE_TORSO = [[-0.24, 0.12, 0.092, 0.104, 0, 0], [-0.08, 0.148, 0.1, 0.11
 // least 35%": measured bare, her hips 38 cm across on an 18 cm waist, 2.1 times (image 20's own extreme; a woman's ~1.4, a drawn heroine's
 // ~1.6), the side 25 cm deep at the glutes. Her hip joints 2.3 cm in each side, the hips' curve below the waist half as much (VEE_SUIT_W),
 // the thighs' tops narrower from the front (suitShape), the glutes 45% less proud (VEE_FORM))
-BUILD.vee = { hipW: 0.077, hipH: 0.96, torso: 0.5, neck: 0.056, headR: 0.104, ua: 0.28, fa: 0.26, th: 0.48, sh: 0.48, sw: 0.136, blade: 0.98, hilt: 0.26, r: { torsoW: 0.19, torsoD: 0.11, ua: 0.040, fa: 0.034, th: 0.08, sh: 0.058, neck: 0.036 } }; // (Alien X fem sculpt, 2026-12-01: rounded shoulder joints 13.6 cm out, sleek athletic-feminine arm radii 4.0 / 3.4 cm matching the Alien X fem turnaround sheets)
+BUILD.vee = { hipW: 0.077, hipH: 0.96, torso: 0.5, neck: 0.056, headR: 0.104, ua: 0.28, fa: 0.26, th: 0.48, sh: 0.48, sw: 0.133, blade: 0.98, hilt: 0.26, r: { torsoW: 0.19, torsoD: 0.11, ua: 0.039, fa: 0.033, th: 0.08, sh: 0.058, neck: 0.036 } }; // (Alien X fem sculpt pass 3, 2026-12-01: graceful 13.3 cm shoulder joints, sleek sculpted arm radii 3.9 / 3.3 cm)
 // (2026-11-30, the procedural rebuild: a fuller head (9.8 → 10.4 cm) on a slimmer, shorter neck (7 → 5.6 cm), so the crown stays where it was
 // (~1.78 m) and every clip's reach and contact with it; the shoulders 6 mm wider each side, the forearm a millimetre fuller: from the RTX close-ups
 // a pin head on a pillar over a narrow shelf)
@@ -1443,9 +1443,27 @@ function* buildSkinSteps(who, sp) {
     Object.assign(audit, { open, ends: 2 * NA_ + 2 * NG + NC, three, sameWay: same, centreFolds: cf, minAreaMm2: +(minA * 1e6).toFixed(2), tris: idx.length / 3 });
   }
   yield;
-  return { n, nS, p0, n0, br, cnt, ii, ww, F0, idx: (n > 65535 ? Uint32Array : Uint16Array).from([...body, ...neck]), nBody: body.length / 3, parts: parts.map((q) => ({ name: q.name, k0: q.k0, n: q.n, rp: q.rp })), J, gp, gr, audit, pose: copyPose(pose), vs, lim: ['armR', 'armL', 'legR', 'legL'].map((nm) => ({ par: lim[nm].par, tL: lim[nm].tL, xL: lim[nm].xL })) };
+  return { who, n, nS, p0, n0, br, cnt, ii, ww, F0, idx: (n > 65535 ? Uint32Array : Uint16Array).from([...body, ...neck]), nBody: body.length / 3, parts: parts.map((q) => ({ name: q.name, k0: q.k0, n: q.n, rp: q.rp })), J, gp, gr, audit, pose: copyPose(pose), vs, lim: ['armR', 'armL', 'legR', 'legL'].map((nm) => ({ par: lim[nm].par, tL: lim[nm].tL, xL: lim[nm].xL })) };
 }
 function buildSkin(who, sp) { const g = buildSkinSteps(who, sp); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+
+// Sparse per-vertex soft-tissue weights on Vee's bust for subtle secondary spring jiggle (built once per skin bind)
+function bustVerts(B) {
+  if (B.bustVerts !== undefined) return B.bustVerts;
+  if (B.who !== 'vee') return (B.bustVerts = null);
+  const par = skinParams(B), n = B.n, out = [];
+  for (let k = 0; k < n; k++) {
+    const p4 = k * 4;
+    if (par[p4] !== 0) continue;
+    const v = par[p4 + 1], x = par[p4 + 2], z = par[p4 + 3];
+    if (v < 0.42 || v > 0.76 || z < 0.042 || Math.abs(x) > 0.145) continue;
+    const front = sstep(0.048, 0.102, z), dv = (v - 0.558) / 0.118;
+    const wr = Math.exp(-0.5 * (((x - 0.059) / 0.052) ** 2 + dv * dv)) * front * sstep(-0.012, 0.024, x);
+    const wl = Math.exp(-0.5 * (((x + 0.059) / 0.052) ** 2 + dv * dv)) * front * sstep(-0.012, 0.024, -x);
+    if (wr + wl > 0.03) out.push(k, wr, wl);
+  }
+  return (B.bustVerts = out.length ? new Float32Array(out) : null);
+}
 
 // ── a figure's skin: the shared bind, its own vertices, moved every frame by the rows' frames ──
 class Skin {
@@ -1453,6 +1471,8 @@ class Skin {
     const B = this.b = bind, n = B.n; this.pos = new Float32Array(n * 3); this.nor = new Float32Array(n * 3); this.pos.set(B.p0); this.nor.set(B.n0);
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(B.idx, 1));
     g.setAttribute('aPar', new THREE.BufferAttribute(skinParams(B), 4)); g.setAttribute('aRest', new THREE.BufferAttribute(skinChart(B), 4)); // (where each vertex lies on the body, and on the bind seen flat: the suit's lines)
+    bustVerts(B);
+    this.jiggle = B.bustVerts ? new Float32Array(6) : null;
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false;
     this.F = Jobs.f64(B.nS * 12); this.F.set(B.F0); this.M = Jobs.f64(B.nS * 12); this.Q = Jobs.f64(B.nS * 8); this.kpos = Jobs.shared ? Jobs.f32(n * 3) : this.pos; this.knor = Jobs.shared ? Jobs.f32(n * 3) : this.nor; // (shared, so a worker can move it: bodyStart)
     this.pa = [0, 1, 2, 3, 4, 5].map(() => new V3()); this._t = new V3(); this._x = new V3(); this._tp = new V3();
@@ -1485,7 +1505,24 @@ class Skin {
   // (the math is KERNELS.skin's, js/kernels.js: a worker can do it while the frame goes on, bodyStart; ka its arguments, done its result drawn)
   apply(s, bre) { KERNELS.skin(this.ka(s, bre)); this.done(); }
   ka(s, bre) { const B = this.b, a = this._ka || (this._ka = { B: { F0: shareOf(B.F0), nS: B.nS, p0: shareOf(B.p0), br: shareOf(B.br), cnt: shareOf(B.cnt), ii: shareOf(B.ii), ww: shareOf(B.ww), n: B.n, idx: shareOf(B.idx) }, F: this.F, M: this.M, Q: this.Q, pos: this.kpos, nor: this.knor, s: 1, bre: 0 }); a.s = s; a.bre = bre; return a; }
-  done() { if (this.kpos !== this.pos) { this.pos.set(this.kpos); this.nor.set(this.knor); } this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true; }
+  done() {
+    if (this.kpos !== this.pos) { this.pos.set(this.kpos); this.nor.set(this.knor); }
+    const bv = this.b.bustVerts, j = this.jiggle;
+    if (bv && j && (j[0] * j[0] + j[1] * j[1] + j[2] * j[2] + j[3] * j[3] + j[4] * j[4] + j[5] * j[5] > 1e-12)) {
+      const P = this.pos, N = this.nor;
+      const rx = j[0], ry = j[1], rz = j[2], lx = j[3], ly = j[4], lz = j[5];
+      for (let i = 0; i < bv.length; i += 3) {
+        const k3 = (bv[i] | 0) * 3, wR = bv[i + 1], wL = bv[i + 2];
+        const dx = wR * rx + wL * lx, dy = wR * ry + wL * ly, dz = wR * rz + wL * lz;
+        P[k3] += dx; P[k3 + 1] += dy; P[k3 + 2] += dz;
+        // Subtle normal tilt following displacement so the Fresnel rim glides softly during motion
+        const nx = N[k3] + dx * 6.5, ny = N[k3 + 1] + dy * 6.5, nz = N[k3 + 2] + dz * 6.5;
+        const il = 1 / (Math.hypot(nx, ny, nz) || 1);
+        N[k3] = nx * il; N[k3 + 1] = ny * il; N[k3 + 2] = nz * il;
+      }
+    }
+    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
+  }
 }
 
 // each vertex of a skin, where it lies on the body (2026-10-06, night, for the clothes and the suit's lights): [part, along, x, z]:
@@ -1779,13 +1816,13 @@ const VEE_DRESSED = { glutes: { d: 0.013, v: -0.045, wide: 0.64, fill: 0.5 } };
 const vNeck = () => HEAD_SHEET.vee.girth;
 // (jaw, long, chin, face: the old head's shape, headGeometry; since the pick only the measuring stick for the sheet head's size)
 const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, flare: [1.2, 0.45], top: 0.05, throat: 0.8, nape: 1.85, seat: -0.05 }; // (throat 0.8 and nape 1.85 of the neck's radius, 2026-10-19: the face sheet's)
-const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.115], [0.24, 0.097], [0.3, 0.082], [0.36, 0.080], [0.42, 0.086], [0.48, 0.093], [0.54, 0.100], [0.6, 0.106], [0.66, 0.112], [0.72, 0.117], [0.78, 0.121]]; // (Alien X fem sculpt, 2026-12-01: sleek 15.9 cm hourglass waist flowing smoothly up into rounded deltoids)
+const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.114], [0.24, 0.095], [0.3, 0.080], [0.36, 0.078], [0.42, 0.084], [0.48, 0.092], [0.54, 0.099], [0.6, 0.105], [0.66, 0.111], [0.72, 0.115], [0.78, 0.119]]; // (Alien X fem sculpt pass 3, 2026-12-01: graceful 15.4 cm hourglass waist into rounded deltoids)
 // FB-1178: the user's whole-character refinement is the live default; the previous body remains available for comparison.
 Variant.defs.sheetBody = { def: 'B', name: 'Bodies', short: 'Bodies', group: 'both',
   opts: [['A', 'Previous', 'the earlier bodies'], ['B', 'Refined', 'continuous chest and shoulder shapes, fitted proportions and trousers joined from waist to hem']],
   onSet() { Variant.rebuild('vee'); Variant.rebuild('clyde'); } };
 // FB-1071: round 3's profile readings and fitted ratios: dev/refs/bodies/2026-10-28-round3/. Joint lengths and approved head/feet stay anchored.
-const BODY_SHEET = {"clyde":{"torso":[[-0.227945,24,24,32,2],[-0.157808,125,56,69,2.1],[-0.070137,179,65,75,2.1],[0.0,188,65,75,2.1],[0.131507,170,60,70,2.15],[0.263014,173,62,72,2.2],[0.394521,203,86,78,2.25],[0.508493,249,110,83,2.3],[0.613699,282,112,87,2.3],[0.718904,308,112,87,2.25],[0.789041,328,102,85,2.15],[0.876712,326,70,82,2.1],[0.929315,252,62,78,2.05],[0.981918,180,49,73,2],[1.034521,126,32,66,2],[1.087123,96,25,60,2]],"torsoPx":365,"upperArm":{"span":190,"rows":[[0,77,40,39,2],[0.18,81,44,44,2],[0.38,75,42,42,2],[0.58,69,40,39,2.05],[0.78,63,35,34,2.1],[1,54,28,29,2.2]]},"forearm":{"span":175,"rows":[[0,54,28,29,2.2],[0.18,74,38,34,2.3],[0.35,76,39,35,2.4],[0.52,66,34,30,2.4],[0.74,48,25,23,2.35],[1,32,19,19,2.3]]},"thigh":{"span":275,"rows":[[0,105,51,68,2.05],[0.18,103,58,68,2.05],[0.38,94,59,61,2.1],[0.6,81,53,50,2.1],[0.82,66,42,39,2.2],[1,55,34,29,2.35]]},"shin":{"span":280,"rows":[[0,55,34,29,2.35],[0.16,70,33,42,2.3],[0.3,76,29,48,2.25],[0.48,62,22,38,2.35],[0.67,47,17,27,2.45],[0.84,35,16,19,2.4],[1,36,19,18,2.3]]},"fit":{"arm":1,"leg":0.78}},"vee":{"torso":[[-0.201429,30,25,27,2],[-0.1175,165,45,48,2],[0.0,181,47,51,2],[0.1175,158,43,45,2],[0.24,113,39,40,2],[0.34,93,37,38,2],[0.45,103,38,38,2],[0.56,119,40,41,2],[0.66,130,41,43,2],[0.76,139,39,43,2.05],[0.84,144,36,41,2.05],[0.896,134,33,38,2],[0.945,94,28,34,2],[0.985,60,24,30,2]],"torsoPx":280,"upperArm":{"span":118,"rows":[[0,36.5,18.25,18.25,2],[0.18,35.4,17.9,17.9,2],[0.4,33.4,17.5,17.4,2],[0.65,30.4,15.6,15.5,2.05],[0.84,28.1,14.2,14.2,2.1],[1,26.8,13.4,13.4,2.15]]},"forearm":{"span":132,"rows":[[0,32.3,16.15,16.15,2.15],[0.22,35.6,17.8,17.8,2.2],[0.4,33.6,16.8,16.8,2.25],[0.62,29.0,14.5,14.5,2.25],[0.82,25.4,12.7,12.7,2.2],[1,23.2,11.6,11.6,2.15]]},"thigh":{"span":230,"rows":[[0,84,48,51,2],[0.18,87,49,52,2],[0.38,82,46,48,2.05],[0.62,68,39,40,2.1],[0.82,55,32,30,2.15],[1,47,27,23,2.25]]},"shin":{"span":220,"rows":[[0,47,27,23,2.25],[0.16,54,25,32,2.2],[0.32,56,21,37,2.15],[0.52,48,17,29,2.2],[0.74,35,13,20,2.3],[1,28,13,15,2.25]]},"fit":{"arm":0.92,"leg":0.77}}}; // (Alien X fem sculpt pass 2, 2026-12-01: 15.9 cm hourglass waist x 12.9 cm natural depth, smooth lumbar, full 3D teardrop-hemisphere bust, gently rounded trapezius-to-deltoid slope, sleek sculpted arms 3.98 cm cap -> 3.64 cm upper arm -> 2.92 cm elbow -> 3.23 cm forearm -> 2.10 cm wrist)
+const BODY_SHEET = {"clyde":{"torso":[[-0.227945,24,24,32,2],[-0.157808,125,56,69,2.1],[-0.070137,179,65,75,2.1],[0.0,188,65,75,2.1],[0.131507,170,60,70,2.15],[0.263014,173,62,72,2.2],[0.394521,203,86,78,2.25],[0.508493,249,110,83,2.3],[0.613699,282,112,87,2.3],[0.718904,308,112,87,2.25],[0.789041,328,102,85,2.15],[0.876712,326,70,82,2.1],[0.929315,252,62,78,2.05],[0.981918,180,49,73,2],[1.034521,126,32,66,2],[1.087123,96,25,60,2]],"torsoPx":365,"upperArm":{"span":190,"rows":[[0,77,40,39,2],[0.18,81,44,44,2],[0.38,75,42,42,2],[0.58,69,40,39,2.05],[0.78,63,35,34,2.1],[1,54,28,29,2.2]]},"forearm":{"span":175,"rows":[[0,54,28,29,2.2],[0.18,74,38,34,2.3],[0.35,76,39,35,2.4],[0.52,66,34,30,2.4],[0.74,48,25,23,2.35],[1,32,19,19,2.3]]},"thigh":{"span":275,"rows":[[0,105,51,68,2.05],[0.18,103,58,68,2.05],[0.38,94,59,61,2.1],[0.6,81,53,50,2.1],[0.82,66,42,39,2.2],[1,55,34,29,2.35]]},"shin":{"span":280,"rows":[[0,55,34,29,2.35],[0.16,70,33,42,2.3],[0.3,76,29,48,2.25],[0.48,62,22,38,2.35],[0.67,47,17,27,2.45],[0.84,35,16,19,2.4],[1,36,19,18,2.3]]},"fit":{"arm":1,"leg":0.78}},"vee":{"torso":[[-0.201429,30,25,27,2],[-0.1175,165,45,48,2],[0.0,181,47,51,2],[0.1175,158,43,45,2],[0.23,112,39,40,2],[0.33,90,37,38,2],[0.44,101,38,38,2],[0.56,118,40,41,2],[0.66,128,41,43,2],[0.76,136,39,43,2.05],[0.84,140,36,41,2.05],[0.896,129,33,38,2],[0.945,90,28,34,2],[0.985,58,24,30,2]],"torsoPx":280,"upperArm":{"span":118,"rows":[[0,35.6,17.8,17.8,2],[0.18,35.2,17.8,17.8,2],[0.4,33.4,17.5,17.4,2],[0.65,30.4,15.6,15.5,2.05],[0.84,28.1,14.2,14.2,2.1],[1,26.8,13.4,13.4,2.15]]},"forearm":{"span":132,"rows":[[0,32.3,16.15,16.15,2.15],[0.22,35.6,17.8,17.8,2.2],[0.4,33.6,16.8,16.8,2.25],[0.62,29.0,14.5,14.5,2.25],[0.82,25.4,12.7,12.7,2.2],[1,23.2,11.6,11.6,2.15]]},"thigh":{"span":230,"rows":[[0,84,48,51,2],[0.18,87,49,52,2],[0.38,82,46,48,2.05],[0.62,68,39,40,2.1],[0.82,55,32,30,2.15],[1,47,27,23,2.25]]},"shin":{"span":220,"rows":[[0,47,27,23,2.25],[0.16,54,25,32,2.2],[0.32,56,21,37,2.15],[0.52,48,17,29,2.2],[0.74,35,13,20,2.3],[1,28,13,15,2.25]]},"fit":{"arm":0.91,"leg":0.77}}}; // (Alien X fem sculpt pass 3, 2026-12-01: plush non-pointy spherical bust, 15.4 cm sculpted hourglass waist, delicate clavicle & spinal furrow contours, graceful 13.3 cm shoulders, sleek toned arms)
 // A ring measured in two views, with its own squareness. The limb frame's X faces ahead, Z sideways.
 function sheetLimb(rows, u, th) {
   const w = headSection(rows,u,1), f = headSection(rows,u,2), b = headSection(rows,u,3), p = headSection(rows,u,4), c = Math.cos(th), s = Math.sin(th);
@@ -1803,9 +1840,11 @@ function sheetBodyShape(who,b,look,S) {
   if(he){const front=[[.72,.149],[.82,.142],[.90,.132],[.96,.118],[1.02,.0987],[1.06,.080]],scale=b.torso/.485;
     for(const r of torsoRows){if(r[0]>=.72&&r[0]<1.06)r[2]=headSection(front,r[0],1)*scale;if(r[0]>=.72)r[4]=0;}}
   torsoRows.monotone=true;torsoRows.sheetBase=S.torsoRows;torsoRows.sheetAnchor=he?[.16,.30,1.04,1.12]:[-.22,-.02,.84,.94];torsoRows.sheetPower=torsoRows.map((r)=>[r[0],lerp(look.round,headSection(measured,r[0],4),sstep(he?0.16:-0.22,he?0.38:-0.02,r[0])*(1-sstep(he?0.82:0.80,he?0.94:0.93,r[0])))]);
-  // Broad shallow changes in the same envelope, not lobes placed on a chest: pectoral/shoulder-blade planes and a soft sternum.
-  torsoRows.sheetFeatures = he ? [[0.003,0.65,0.21,Math.PI/2,0.95],[0.009,0.66,0.145,1.05,0.5],[0.009,0.66,0.145,2.09,0.5],[-0.005,0.69,0.2,Math.PI/2,0.10],[-0.005,0.73,0.23,Math.PI*1.5,0.9]] : [];
-  if (S.torsoRows.form) torsoRows.form=he?S.torsoRows.form:{...S.torsoRows.form,bust:{volume:true,v:0.576,d:0.063,lat:0.029,lo:0.138,hi:0.225,apart:0.057,wide:0.064}};
+  // Broad shallow changes in the same envelope: Clyde's pec/scapula planes; Vee's delicate clavicle hollow, solar-plexus tuck & Alien-X spinal furrow.
+  torsoRows.sheetFeatures = he
+    ? [[0.003,0.65,0.21,Math.PI/2,0.95],[0.009,0.66,0.145,1.05,0.5],[0.009,0.66,0.145,2.09,0.5],[-0.005,0.69,0.2,Math.PI/2,0.10],[-0.005,0.73,0.23,Math.PI*1.5,0.9]]
+    : [[-0.0045,0.87,0.08,Math.PI/2,0.24],[-0.0035,0.43,0.10,Math.PI/2,0.28],[-0.0055,0.56,0.26,Math.PI*1.5,0.17]];
+  if (S.torsoRows.form) torsoRows.form=he?S.torsoRows.form:{...S.torsoRows.form,bust:{volume:true,v:0.575,d:0.058,lat:0.025,lo:0.145,hi:0.235,apart:0.057,wide:0.067}};
   if(!he)torsoRows.sheetDensity=[36,64]; // Alien X fem: silky vertical & circumferential resolution across bust hemisphere and hourglass waist
   const limbRows=(a,c,L0,L1)=>{
     const A=D[a],C=D[c],e=L0/(L0+L1),fit=D.fit[a==='upperArm'?'arm':'leg'],rows=A.rows.map(([t,w,f,bk,p])=>[t*e,w/2*L0/A.span*fit,f*L0/A.span*fit,bk*L0/A.span*fit,p]);
@@ -1895,8 +1934,8 @@ function suitShape(who, b, look, body = Variant.get('sheetBody')) {
     // ball socket, in every close-up)
         // (the femininity pass, 2026-11-30: on the narrower joints (sw 0.122) the yoke slopes from the neck in one soft convex line, ~25°, onto
     // rounded shoulders, no flat table at the top: held at 0.88 only to 0.865, then falling away through 0.91 / 0.95)
-    // (Alien X fem sculpt pass 2, 2026-12-01: full armpit support at v=0.835..0.875, then softly rounding off the shoulder corner into a concave swan-neck trapezius)
-    : [...below, top(0.835, sw * 0.90), top(0.872, sw * 0.87), top(0.902, sw * 0.77), top(0.935, sw * 0.59), top(0.968, lerp(sw * 0.40, nk[1] * 0.86, 0.5)), [1.0, nk[1] * 0.85, nk[2] * 0.9, nk[3] * 1.07, 0, 0],
+    // (Alien X fem sculpt pass 3, 2026-12-01: snug armpit bridge at v=0.835..0.870, then a long graceful concave trapezius sweep into the slender swan neck)
+    : [...below, top(0.835, sw * 0.90), top(0.870, sw * 0.85), top(0.905, sw * 0.72), top(0.942, sw * 0.52), top(0.972, lerp(sw * 0.36, nk[1] * 0.86, 0.5)), [1.0, nk[1] * 0.85, nk[2] * 0.9, nk[3] * 1.07, 0, 0],
       ...(() => { const rn = R.neck * vNeck(); return [[1.04, rn * 1.14, rn * 0.75, rn * 1.4, 0, 0], [1.1, rn * 0.98, rn * 0.55, rn * 1.6, 0, 0]]; })()], vTop, vSkin = 0, neckIn = false;
   // (hers above the neck joint, 2026-10-06, night: the skin carries her torso on to 1.1 of its length, and past its last row it held that
   // row's width, 8.4 cm round a 6.5 cm neck: a turtleneck's block under the neck in clay. Now it narrows into the neck's own girth)
@@ -2596,6 +2635,57 @@ class HeroFigure extends Figure {
     this.skin.done(); if (this.wrap) this.wrap.apply(); if (this.stitch) this.stitch.apply(); /* (look B: our neck drawn onto the model's, then its head sewn onto that) */ if (this.shells) for (const sh of this.shells) sh.done(); if (this.trousers) this.trousers.done();
     this.coreAt(); if (this._straps && this._straps.length) { const x = this._sx0; for (const r of this._straps) this.strapAt(r, x.J, this._X, this._Z, x.o, x.wind, x.dt, x.s, x.spd, x.tt); this._straps.length = 0; }
   }
+  // Subtle, tasteful damped-spring bust secondary motion (Vee only; responds softly to jump/land, sprint strides, stops & sword slashes)
+  stepBustJiggle(J, dt, s, bre) {
+    const sk = this.skin, out = sk && sk.jiggle;
+    if (!out || !sk.b.bustVerts) return;
+    const st = this._bjig || (this._bjig = {
+      warm: false, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, rx: 1, rz: 0, pbre: 0,
+      pR: new Float32Array(3), vR: new Float32Array(3), pL: new Float32Array(3), vL: new Float32Array(3),
+    });
+    const cx = lerp(J.hip.x, J.neck.x, 0.58), cy = lerp(J.hip.y, J.neck.y, 0.58), cz = lerp(J.hip.z, J.neck.z, 0.58);
+    if (!st.warm || dt <= 1e-4 || Math.abs(cx - st.px) + Math.abs(cy - st.py) + Math.abs(cz - st.pz) > 0.75) {
+      st.warm = true; st.px = cx; st.py = cy; st.pz = cz; st.vx = st.vy = st.vz = 0; st.rx = J.cRt.x; st.rz = J.cRt.z; st.pbre = bre;
+      st.pR.fill(0); st.vR.fill(0); st.pL.fill(0); st.vL.fill(0); out.fill(0); return;
+    }
+    const idt = 1 / Math.max(dt, 1 / 240);
+    const nvx = (cx - st.px) * idt, nvy = (cy - st.py) * idt, nvz = (cz - st.pz) * idt;
+    let ax = (nvx - st.vx) * idt, ay = (nvy - st.vy) * idt, az = (nvz - st.vz) * idt;
+    const al = Math.hypot(ax, ay, az); if (al > 34) { const f = 34 / al; ax *= f; ay *= f; az *= f; }
+    // Subtle yaw angular swing for natural left/right phase difference on quick slashes and turns
+    const yawRate = clamp((st.rx * J.cRt.z - st.rz * J.cRt.x) * idt, -14, 14);
+    const breVel = clamp((bre - st.pbre) * idt, -1.5, 1.5);
+    st.px = cx; st.py = cy; st.pz = cz; st.vx = nvx; st.vy = nvy; st.vz = nvz; st.rx = J.cRt.x; st.rz = J.cRt.z; st.pbre = bre;
+    // Project acceleration into chest local frame (right, up, forward)
+    const laX = ax * J.cRt.x + ay * J.cRt.y + az * J.cRt.z;
+    const laY = ax * J.torsoUp.x + ay * J.torsoUp.y + az * J.torsoUp.z;
+    const laZ = ax * J.cF.x + ay * J.cF.y + az * J.cF.z;
+    // Slight forward lean gravity settle (~1.2 mm max)
+    const leanZ = clamp(-J.cF.y, -0.5, 0.7) * 0.0018;
+    const Kx = 215, Ky = 235, Kz = 255, Dx = 13.0, Dy = 13.2, Dz = 15.0;
+    const fx = -laX * 0.34, fy = -laY * 0.44 + breVel * 0.12, fz = -laZ * 0.30;
+    const steps = Math.min(4, Math.max(1, Math.ceil(dt * 120))), h = dt / steps;
+    const pR = st.pR, vR = st.vR, pL = st.pL, vL = st.vL;
+    for (let i = 0; i < steps; i++) {
+      // Softly coupled right & left springs with subtle yaw torque differential
+      const zDiff = yawRate * 0.032, yDiff = yawRate * 0.014;
+      vR[0] += (fx - Kx * pR[0] - Dx * vR[0]) * h; pR[0] += vR[0] * h;
+      vR[1] += (fy + yDiff - Ky * pR[1] - Dy * vR[1]) * h; pR[1] += vR[1] * h;
+      vR[2] += (fz + zDiff - Kz * (pR[2] - leanZ) - Dz * vR[2]) * h; pR[2] += vR[2] * h;
+      vL[0] += (fx - Kx * pL[0] - Dx * vL[0]) * h; pL[0] += vL[0] * h;
+      vL[1] += (fy - yDiff - Ky * pL[1] - Dy * vL[1]) * h; pL[1] += vL[1] * h;
+      vL[2] += (fz - zDiff - Kz * (pL[2] - leanZ) - Dz * vL[2]) * h; pL[2] += vL[2] * h;
+    }
+    const lim = (v, m) => m * Math.tanh(v / m);
+    const rx = lim(pR[0], 0.0046) * s, ry = lim(pR[1], 0.0088) * s, rz = lim(pR[2], 0.0042) * s;
+    const lx = lim(pL[0], 0.0046) * s, ly = lim(pL[1], 0.0088) * s, lz = lim(pL[2], 0.0042) * s;
+    out[0] = J.cRt.x * rx + J.torsoUp.x * ry + J.cF.x * rz;
+    out[1] = J.cRt.y * rx + J.torsoUp.y * ry + J.cF.y * rz;
+    out[2] = J.cRt.z * rx + J.torsoUp.z * ry + J.cF.z * rz;
+    out[3] = J.cRt.x * lx + J.torsoUp.x * ly + J.cF.x * lz;
+    out[4] = J.cRt.y * lx + J.torsoUp.y * ly + J.cF.y * lz;
+    out[5] = J.cRt.z * lx + J.torsoUp.z * ly + J.cF.z * lz;
+  }
   coreAt() {
     const c = this.core; if (!c || !c.due) return; c.due = false; const cz = c.z, cr = c.r, cx = c.x, s = c.s, Tn = c.tn;
     const P = this.skin.pos, N = this.skin.nor, k = c.k * 3; cz.set(N[k], N[k + 1], N[k + 2]); this.coreM.position.set(P[k], P[k + 1], P[k + 2]).addScaledVector(cz, 0.0025 * s); cr.copy(Tn).addScaledVector(cz, -Tn.dot(cz)).normalize(); cx.crossVectors(cr, cz);
@@ -2802,7 +2892,7 @@ class HeroFigure extends Figure {
       this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set(0.009 * s, 0.007 * s, 0.005 * s);
     }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
-    if (rigHid) { /* (the rigged model is the body) */ } else if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.bodyStart(s, bre, ent); } else this.clothJoin();
+    if (rigHid) { /* (the rigged model is the body) */ } else if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.stepBustJiggle(J, dt, s, bre); this.bodyStart(s, bre, ent); } else this.clothJoin();
     if (this.steel) { Hard.place(this.steel, J, s); Hard.lit(this.steel, ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk)); } // (look B: his steel on its bones; its seams brighten with the Weight)
     if (this.consoleM) { // his console: on the outside of the left forearm, toward the wrist, lying along it, its face out and a little back (to
       // the play camera behind him; up when the forearm crosses his chest)
@@ -2842,7 +2932,7 @@ class HeroFigure extends Figure {
     // II 2:01): from the play camera the shapes alone are a few pixels, the streak is what finds the head; the head hides it from behind.
     // Anime's own tricks (2026-10-18, the user: "if we are creative we can do alot more! anime does it tremendously"; they picked four):
     // the eyes lead the look (the shapes slide to the threat, or into a run, before the head turns; idle, a glance now and then); light
-    // Clyde carries a trail at speed and a star glint as the Counter starts. Vee wears the graphic wince and shock rings on the face,
+    // Clyde carries a trail at speed and a star glint as the Counter starts. Vee wears a clenched wince and hollow shock blades on the face,
     // with separate marks for the counter slash and twinkle. Heavy damage or a broken gather causes shock, and the eyes go dark (all but out through
     // the gather, the calm before the Counter, then the glint and the glare; out on death)
     // (a scene drives them itself: ent.eyeSay an expression, ent.eyeAt where to look, ent.eyeGlint
@@ -2875,15 +2965,17 @@ class HeroFigure extends Figure {
             focus:  [0.73,  0.36,  0.04, 0.98, 1.00, 0.00, 0.90, 0.79, 0.00],
             strain: [0.51,  0.42,  0.53, 1.02, 0.95, 0.00, 1.28, 0.99, 0.16],
             rage:   [0.57,  0.52,  0.38, 1.16, 1.04, 0.00, 1.40, 1.10, 0.00],
-            hurt:   [0.62, -0.60,  0.29, 1.05, 1.00, 0.00, 0.76, 0.00, 0.12],
-            shock:  [0.83,  0.00,  0.00, 1.12, 1.00, 0.00, 1.20, 0.00, 0.00],
+            hurt:   [0.47,  0.34,  0.45, 1.05, 1.00, 0.00, 0.76, 0.64, 0.00],
+            shock:  [0.83,  0.00,  0.00, 1.05, 1.00, 0.00, 1.20, 0.00, 0.00],
+            comedic: [0.62, -0.60,  0.29, 1.05, 1.00, 0.00, 0.76, 0.00, 0.12],
             dark:   [0.14,  0.10,  0.54, 0.12, 0.92, 0.00, 0.00, 0.37, 0.00],
             dead:   [0,     0,     0,    0,    1,    0,    0,    0,    0]
           };
           HeroFigure.VEE_EYE_POP ??= {
             // Peak X/Y at 40 ms, then the resting X/Y of the expression.
-            shock: [1.15, 1.55, 1.08, 1.38],
-            hurt:  [1.26, 0.80, 1.06, 1.00],
+            shock: [1.15, 1.38, 1.02, 1.08],
+            hurt:  [1.12, 0.84, 1.00, 1.00],
+            comedic: [1.26, 0.80, 1.06, 1.00],
             alert: [1.18, 1.32, 1.04, 1.10],
             smirk: [1.12, 1.14, 1.00, 1.00],
             rage:  [1.22, 0.90, 1.09, 0.98],
@@ -2904,14 +2996,15 @@ class HeroFigure extends Figure {
             alertUntil: -9, smirkUntil: -9, recoverUntil: -9, rageUntil: -9, flareAt: -9, twinkleAt: -9, exprAt: 0,
             noticed: new WeakSet(), beat: ent.beat, parryAt: ent.lastParryAt, pressAt: -9,
             kill: ent.vflKill, sheathe: null, flinchSide: 0, smirkSide: E.bl < 3 ? 1 : -1,
-            shape: new THREE.Vector2(), scale: new THREE.Vector2(1, 1), scaleFrom: new THREE.Vector2(1, 1), accents: []
+            shape: new V3(), scale: new THREE.Vector2(1, 1), scaleFrom: new THREE.Vector2(1, 1), accents: []
           };
         }
         for (const sd of [1, -1]) {
           const i = near(sd * ex), U = { uSheet: { value: 1 }, uSize: { value: 1 }, uOpen: { value: 0.42 }, uTilt: { value: 0 }, uLow: { value: 0 }, uSide: { value: sd }, uW: { value: 1 }, uShift: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color() } };
           if (stylized) Object.assign(U, {
             uStyle: { value: 1 }, uBlink: { value: 0 }, uSmile: { value: 0 }, uBrilliance: { value: 1 },
-            uBrow: { value: 0 }, uHurt: { value: 0 }, uShock: { value: 0 }, uAsym: { value: 0 }, uFlare: { value: 0 },
+            uBrow: { value: 0 }, uHurt: { value: 0 }, uShock: { value: 0 }, uComedic: { value: 0 },
+            uClench: { value: 0 }, uAsym: { value: 0 }, uFlare: { value: 0 },
             uScale: { value: new THREE.Vector2(1, 1) }, uOffset: { value: new THREE.Vector2() }, uJitter: { value: new THREE.Vector2() },
             uAlert: { value: 0 }, uStrain: { value: 0 }
           });
@@ -2954,8 +3047,10 @@ class HeroFigure extends Figure {
           || (stylized && (st === 'strain' || st === 'vImpaleCharge' || st === 'vThrowC'));
         const nearby = typeof Enemies !== 'undefined' ? nearestThreat(ent, 14) : null;
         const fight = (ent.exert || 0) > 0.35 || BUSY.has(st) || !!nearby;
-        // (shock: a blow that breaks the gather, or takes a big bite; the glint: the Counter's first frame)
-        if ((E.ps === 'gather' && st === 'hurt') || (hp !== undefined && E.hp0 !== undefined && E.hp0 - hp > 0.08 * (ent.maxHp || 100))) E.shockT = 0.5; E.hp0 = hp;
+        // Vee's normal cuts cue the wince. A broken gather or a large health loss cues shock.
+        const shockDamage = (stylized ? 0.16 : 0.08) * (ent.maxHp || 100);
+        if ((E.ps === 'gather' && st === 'hurt') || (hp !== undefined && E.hp0 !== undefined && E.hp0 - hp > shockDamage)) E.shockT = 0.5;
+        E.hp0 = hp;
         const counter = st === 'release' || !!(ent.gun && ent.gun.form) || (ent === Player && !!Game.release);
         const enteringHurt = st === 'hurt' && E.ps !== 'hurt';
         E.ps = st; E.shockT = Math.max(0, E.shockT - dt);
@@ -3041,12 +3136,13 @@ class HeroFigure extends Figure {
             V.scale.set(lerp(pop[2], pop[0], spring), lerp(pop[3], pop[1], spring));
           }
           const T = HeroFigure.VEE_EYES[ex];
-          const snap = ex === 'alert' || ex === 'shock' || ex === 'hurt' || ex === 'rage';
+          const snap = ex === 'alert' || ex === 'shock' || ex === 'hurt' || ex === 'comedic' || ex === 'rage';
           const k = 1 - Math.exp(-dt * (snap ? 56 : ex === 'dark' ? 7 : 21));
-          const sign = ex === 'hurt' ? V.flinchSide || 1 : ex === 'smirk' ? V.smirkSide : 1;
+          const sign = ex === 'comedic' ? V.flinchSide || 1 : ex === 'smirk' ? V.smirkSide : 1;
           for (let q = 0; q < T.length; q++) E.cur[q] = lerp(E.cur[q], q === 8 ? T[q] * sign : T[q], k);
           const morph = 1 - Math.exp(-dt * (snap ? 62 : 43));
-          V.shape.set(lerp(V.shape.x, Number(ex === 'hurt'), morph), lerp(V.shape.y, Number(ex === 'shock'), morph));
+          V.shape.set(lerp(V.shape.x, Number(ex === 'hurt'), morph), lerp(V.shape.y, Number(ex === 'shock'), morph),
+            lerp(V.shape.z, Number(ex === 'comedic'), morph));
 
           const yaw = ent.yaw || 0, dy = Math.atan2(Math.sin(yaw - V.yaw), Math.cos(yaw - V.yaw));
           const headTurn = V.face.angleTo(_dz);
@@ -3161,9 +3257,10 @@ class HeroFigure extends Figure {
             const expressionAge = t - V.exprAt;
             const lightPulse = (ex === 'alert' || ex === 'smirk' ? 0.34 : 0) * (1 - sstep(0.025, 0.21, expressionAge));
             const chargePulse = ex === 'strain' ? 0.5 + 0.5 * Math.sin(expressionAge * 26) : 0;
-            const recoil = ex === 'hurt' ? Math.exp(-expressionAge * 14) * Math.sin(expressionAge * 74) : 0;
+            const recoil = ex === 'hurt' || ex === 'comedic' ? Math.exp(-expressionAge * 14) * Math.sin(expressionAge * 74) : 0;
             const bounce = ex === 'smirk' ? Math.exp(-expressionAge * 13) * Math.sin(expressionAge * 33) : 0;
-            const tremble = ex === 'shock' ? 1 : 0;
+            const impact = ex === 'hurt' ? Math.exp(-expressionAge * 11) * Math.sin(expressionAge * 91 + side * 0.4) : 0;
+            const clench = side === (V.flinchSide || 1);
             U.uBlink.value = blink * (V.flinch ? (leading ? 0.84 : 0.55) : 1);
             U.uOpen.value = Math.max(0, U.uOpen.value + (breath * 0.019 + V.lidBias) * life);
             U.uTilt.value += asym * 0.11;
@@ -3172,10 +3269,13 @@ class HeroFigure extends Figure {
             U.uBrow.value = brow;
             U.uHurt.value = V.shape.x;
             U.uShock.value = V.shape.y;
+            U.uComedic.value = V.shape.z;
+            U.uClench.value = Number(clench);
             U.uAsym.value = asym;
-            U.uScale.value.set(V.scale.x, V.scale.y + tremble * Math.sin(t * 61) * 0.015);
-            U.uOffset.value.set(recoil * (V.flinchSide || 1) * 0.12, bounce * 0.14 - recoil * 0.09);
-            U.uJitter.value.set(Math.sin(t * 89 + side * 0.61) * 0.086, Math.sin(t * 117 + side) * 0.076);
+            U.uScale.value.set(V.scale.x, V.scale.y);
+            U.uOffset.value.set(recoil * (V.flinchSide || 1) * 0.12, bounce * 0.14 - recoil * 0.09 + impact * (clench ? 0.025 : 0.078));
+            U.uJitter.value.set(Math.sin(t * 89 + side * 0.61) * 0.057 + Math.sin(t * 151) * 0.017,
+              Math.sin(t * 117 + side) * 0.068);
             U.uAlert.value = ex === 'alert' ? sstep(0, 0.033, expressionAge) * (1 - sstep(0.049, 0.18, expressionAge)) * 0.62 : 0;
             U.uStrain.value = chargePulse;
             U.uFlare.value = ex === 'dead' ? 0 : (streak + (ex === 'rage' ? 0.24 : 0)) * (1 - U.uBlink.value);
