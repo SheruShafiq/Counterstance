@@ -189,17 +189,21 @@ function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out, drape = 0) {
   if (rows.sheetBase) { const bx=out[0],bz=out[1],a=rows.sheetAnchor,k=sstep(a[0],a[1],v)*(1-sstep(a[2],a[3],v)); torsoXZ(rows.sheetBase,vTop,round,v,th,off,sm,s,sw,out,drape);out[0]=lerp(out[0],bx,k);out[1]=lerp(out[1],bz,k); }
   return out;
 }
-// Alien X fem 3D plush spherical-teardrop bust: broad full rounded apex (zero pointiness),
-// smooth spherical lower hemisphere & continuous upper-chest teardrop slope, with natural lateral (±x) fullness.
+// The upper pole blends gradually into the chest. The rounder lower pole tucks
+// in over a shorter distance, with the greatest projection low on the form.
+const VEE_BUST = { volume: true, v: 0.534, d: 0.055, lat: 0.023, lo: 0.108, hi: 0.246, apart: 0.057, wide: 0.067 };
 const _bustVol = [0, 0];
 function bustVolume(F, v, x, th, out) {
   out[0] = 0; out[1] = 0;
   const dv = v - F.v, si = Math.sin(th);
-  if (dv < -F.lo || dv > F.hi || si < -0.25) return out;
-  const y = dv < 0 ? -dv / F.lo : dv / F.hi;
-  const up = sstep(0.03, 0.16, dv), k1 = lerp(2.0, 1.78, up), c2 = lerp(1.65, 0.35, up);
-  const dome = (r2) => { if (r2 >= 1) return 0; const u = 1 - r2; return u * u * (1 + k1 * r2 + c2 * r2 * r2); };
-  const dr = (x - F.apart) / F.wide, dl = (x + F.apart) / F.wide;
+  if (dv <= -F.lo || dv >= F.hi || si < -0.08) return out;
+  const y = dv < 0 ? dv / F.lo : dv / F.hi;
+  const width = F.wide * (1 - 0.20 * sstep(0, 1, y));
+  const dome = (r2) => {
+    const u = Math.max(0, 1 - r2);
+    return u * u * (1 + (y < 0 ? 1.25 : 0.15) * y * y);
+  };
+  const dr = (x - F.apart) / width, dl = (x + F.apart) / width;
   const hR = dome(dr * dr + y * y), hL = dome(dl * dl + y * y);
   const h = hR + hL - hR * hL;
   out[1] = F.d * h * sstep(-0.08, 0.55, si);
@@ -1582,14 +1586,17 @@ function bustVerts(B) {
   if (B.bustVerts !== undefined) return B.bustVerts;
   if (B.who !== 'vee') return (B.bustVerts = null);
   const par = skinParams(B), n = B.n, out = [];
+  const { v: apex, apart, lo, hi } = VEE_BUST;
   for (let k = 0; k < n; k++) {
     const p4 = k * 4;
     if (par[p4] !== 0) continue;
     const v = par[p4 + 1], x = par[p4 + 2], z = par[p4 + 3];
     if (v < 0.42 || v > 0.76 || z < 0.042 || Math.abs(x) > 0.145) continue;
-    const front = sstep(0.048, 0.102, z), dv = (v - 0.558) / 0.118;
-    const wr = Math.exp(-0.5 * (((x - 0.059) / 0.052) ** 2 + dv * dv)) * front * sstep(-0.012, 0.024, x);
-    const wl = Math.exp(-0.5 * (((x + 0.059) / 0.052) ** 2 + dv * dv)) * front * sstep(-0.012, 0.024, -x);
+    const dv = v - apex;
+    const falloff = 1 - sstep(0, dv < 0 ? lo : hi * 0.68, Math.abs(dv));
+    const front = sstep(0.048, 0.102, z) * falloff;
+    const wr = Math.exp(-0.5 * ((x - apart) / 0.052) ** 2) * front * sstep(-0.012, 0.024, x);
+    const wl = Math.exp(-0.5 * ((x + apart) / 0.052) ** 2) * front * sstep(-0.012, 0.024, -x);
     if (wr + wl > 0.03) out.push(k, wr, wl);
   }
   return (B.bustVerts = out.length ? new Float32Array(out) : null);
@@ -1607,7 +1614,23 @@ class Skin {
     this.F = Jobs.f64(B.nS * 12); this.F.set(B.F0); this.M = Jobs.f64(B.nS * 12); this.Q = Jobs.f64(B.nS * 8); this.kpos = Jobs.shared ? Jobs.f32(n * 3) : this.pos; this.knor = Jobs.shared ? Jobs.f32(n * 3) : this.nor; // (shared, so a worker can move it: bodyStart)
     this.pa = [0, 1, 2, 3, 4, 5].map(() => new V3()); this._t = new V3(); this._x = new V3(); this._tp = new V3();
   }
-  showHead(v) { this.geo.setDrawRange(0, v ? Infinity : this.b.nBody * 3); }
+  showHead(v) { this.geo.setDrawRange(0, v ? Infinity : this.bodyIndexCount ?? this.b.nBody * 3); }
+  hideTrouserLining() {
+    const B = this.b, par = skinParams(B), index = [], bodyEnd = B.nBody * 3;
+    const covered = (i) => {
+      const k = i * 4;
+      return (par[k] === 4 || par[k] === 5) && par[k + 1] > 0.28 && par[k + 1] < 0.89;
+    };
+    // Keep the full bind and deformed skin for the sewn seat. Opaque cloth
+    // owns the surface here, including when a hard bend folds the cloth.
+    for (let t = 0; t < bodyEnd; t += 3) {
+      const a = B.idx[t], b = B.idx[t + 1], c = B.idx[t + 2];
+      if (!(covered(a) && covered(b) && covered(c))) index.push(a, b, c);
+    }
+    this.bodyIndexCount = index.length;
+    for (let t = bodyEnd; t < B.idx.length; t++) index.push(B.idx[t]);
+    this.geo.setIndex(new THREE.BufferAttribute(new B.idx.constructor(index), 1));
+  }
   // the rings' frames now, made as the lofts make them: the torso's (update's torsoFrame), each limb's (its chain), the neck's
   torso(tf, C, T, X, Z) { const q = this.b.parts[0]; for (let i = 0; i < q.n; i++) { tf(q.rp[i]); putFrame(this.F, q.k0 + i, C, X, T, Z); } }
   // each limb's rings now (2026-10-06, after the critic: the tubes' frames took their roll from a fixed reference, the facing for the
@@ -1752,8 +1775,31 @@ class Shell {
   done() { if (this.kpos !== this.pos) { this.pos.set(this.kpos); this.nor.set(this.knor); } this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true; }
 }
 
-// FB-1178: one garment from the fitted seat into the loose legs. Shared vertices and normals replace overlapping cut edges.
-// The existing cloth simulation still supplies each leg; only the short transition above it is joined to the skinned seat.
+function pushOutCapsule(P, i, c) {
+  const ax = c[3] - c[0], ay = c[4] - c[1], az = c[5] - c[2];
+  const t = clamp01(((P[i] - c[0]) * ax + (P[i + 1] - c[1]) * ay + (P[i + 2] - c[2]) * az) / (ax * ax + ay * ay + az * az || 1e-9));
+  const x = c[0] + ax * t, y = c[1] + ay * t, z = c[2] + az * t;
+  const dx = P[i] - x, dy = P[i + 1] - y, dz = P[i + 2] - z;
+  const d2 = dx * dx + dy * dy + dz * dz, r = lerp(c[6], c[7], t);
+  if (d2 >= r * r || d2 <= 1e-12) return false;
+  const f = r / Math.sqrt(d2);
+  P[i] = x + dx * f; P[i + 1] = y + dy * f; P[i + 2] = z + dz * f;
+  return true;
+}
+function clearTrouserLeg(P, start, end, caps, floorY) {
+  let corrected = false;
+  for (let i = start; i < end; i += 3) {
+    for (let pass = 0; pass < 2; pass++) {
+      let moved = false;
+      for (const c of caps) moved = pushOutCapsule(P, i, c) || moved;
+      if (P[i + 1] < floorY) { P[i + 1] = floorY; moved = true; }
+      if (!moved) break;
+      corrected = true;
+    }
+  }
+  return corrected;
+}
+// Shared vertices and normals join the simulated legs to the skinned seat.
 class Trousers {
   constructor(shell, legs, mat) {
     this.shell=shell;this.legs=legs;this.ready=false;
@@ -1764,6 +1810,7 @@ class Trousers {
     for(let t=0;t<I.length;t+=3)for(let j=0;j<3;j++){const a=I[t+j],b=I[t+(j+1)%3],k=Math.min(a,b)+':'+Math.max(a,b);if(edges.has(k))edges.delete(k);else edges.set(k,[a,b]);}
     const next=new Map([...edges.values()]);while(next.size){const start=next.keys().next().value,L=[];let a=start;do{L.push(a);const b=next.get(a);next.delete(a);a=b;}while(a!==start&&next.has(a));loops.push(L);}
     const tri=Array.from(I),sources=[{pos:sh.pos,offset:0,n:sh.ids.length}],joins=[],ease=[];let n=sh.ids.length;
+    this.legRanges = [];
     for(let i=0;i<sh.ids.length;i++){const k=sh.ids[i]*4,part=par[k];if(part===4||part===5){const leg=this.legs[part-4],l=leg.l,r=clamp01((par[k+1]-leg.u0)/(leg.u1-leg.u0))*(l.R-1),a=Math.floor(r),angle=(Math.atan2(par[k+3],par[k+2])+TAU)%TAU/TAU*l.S,b=Math.floor(angle);ease.push({out:i,pos:l.pos,a:a*l.C+b,b:a*l.C+(b+1)%l.S,c:Math.min(a+1,l.R-1)*l.C+b,d:Math.min(a+1,l.R-1)*l.C+(b+1)%l.S,u:r-a,v:angle-b,w:.8*sstep(.16,.29,par[k+1])});}}
     for(let side=0;side<2;side++){
       const leg=this.legs[side],l=leg.l,S=l.S,C=l.C,row=Math.ceil((.42-leg.u0)/(leg.u1-leg.u0)*(l.R-1)),rim=loops.find(L=>L.every(i=>par[sh.ids[i]*4]===4+side));
@@ -1776,6 +1823,7 @@ class Trousers {
       for(let r=1;r<N;r++){const ring=[];for(let j=0;j<na;j++){const u=j/na*S,k=Math.floor(u),f=u-k;ring.push(n);joins.push({out:n++,a:rim[j],b:target(k),c:target((k+1)%S),f,t:r/N});}rows.push(ring);}
       for(let r=0;r<rows.length-1;r++)for(let j=0;j<na;j++){const a=rows[r][j],b=rows[r][(j+1)%na],c=rows[r+1][j],d=rows[r+1][(j+1)%na];tri.push(a,c,b,b,c,d);}
       const A=rows[rows.length-1];let a=0,b=0;while(a<na||b<S){if((a+1)/na<=(b+1)/S){tri.push(A[a%na],target(b%S),A[(a+1)%na]);a++;}else{tri.push(A[a%na],target(b%S),target((b+1)%S));b++;}}
+      this.legRanges.push([offset * 3, n * 3]);
     }
     // Wind neighbours consistently, starting with the already outward seat. The only open loops are waist and two hems.
     const edgeTri=new Map(),nt=tri.length/3;for(let t=0;t<nt;t++)for(let j=0;j<3;j++){const a=tri[t*3+j],b=tri[t*3+(j+1)%3],key=Math.min(a,b)+':'+Math.max(a,b);if(!edgeTri.has(key))edgeTri.set(key,[]);edgeTri.get(key).push(t);}
@@ -1818,6 +1866,16 @@ class Trousers {
   }
   done() {
     if (this.kP !== this.pos) { this.pos.set(this.kP); this.nor.set(this.kN); }
+    // Both the offset filter and the seam smoothing can pull the cloth back
+    // into the leg. Check the actual sewn vertices after those steps.
+    let corrected = false;
+    for (let side = 0; side < this.legs.length; side++) {
+      const { cp, caps, floorY } = this.legs[side];
+      if (caps !== 'vee' || !cp) continue;
+      const [start, end] = this.legRanges[side];
+      corrected = clearTrouserLeg(this.pos, start, end, cp, floorY) || corrected;
+    }
+    if (corrected) this.geo.computeVertexNormals();
     this.geo.attributes.position.needsUpdate=this.geo.attributes.normal.needsUpdate=true;
     this.shell.mesh.visible=false;for(const p of this.legs)p.l.mesh.visible=false;this.mesh.visible=true;
   }
@@ -1974,7 +2032,7 @@ function sheetBodyShape(who,b,look,S) {
   torsoRows.sheetFeatures = he
     ? [[0.003,0.65,0.21,Math.PI/2,0.95],[0.009,0.66,0.145,1.05,0.5],[0.009,0.66,0.145,2.09,0.5],[-0.005,0.69,0.2,Math.PI/2,0.10],[-0.005,0.73,0.23,Math.PI*1.5,0.9]]
     : [[-0.0045,0.87,0.08,Math.PI/2,0.24],[-0.0035,0.43,0.10,Math.PI/2,0.28],[-0.0055,0.56,0.26,Math.PI*1.5,0.17]];
-  if (S.torsoRows.form) torsoRows.form=he?S.torsoRows.form:{...S.torsoRows.form,bust:{volume:true,v:0.575,d:0.058,lat:0.025,lo:0.145,hi:0.235,apart:0.057,wide:0.067}};
+  if (S.torsoRows.form) torsoRows.form = he ? S.torsoRows.form : { ...S.torsoRows.form, bust: VEE_BUST };
   if(!he)torsoRows.sheetDensity=[36,64]; // Alien X fem: silky vertical & circumferential resolution across bust hemisphere and hourglass waist
   const limbRows=(a,c,L0,L1)=>{
     const A=D[a],C=D[c],e=L0/(L0+L1),fit=D.fit[a==='upperArm'?'arm':'leg'],rows=A.rows.map(([t,w,f,bk,p])=>[t*e,w/2*L0/A.span*fit,f*L0/A.span*fit,bk*L0/A.span*fit,p]);
@@ -2253,11 +2311,31 @@ const VEE_MANPU = {
     shock: [0.32, 0.047, 0.077, 0.62], alert: [0.36, 0.042, 0.078, 0.25], rage: [0.36, 0.043, 0.078, 0.76],
     smirk: [0.62, 0.041, 0.060, 0.72], hurt: [0.27, 0.039, 0.046, 0.57], sweat: [0.74, 0.044, 0.082, 0.48]
   },
+  cooldown: { alert: 3.2, hurt: 3.4, smirk: 4.5, rage: 1.6, shock: 1.6 },
   cutscene: { life: 1.24, rise: 0.036, angularSize: 0.031, maxSize: 0.132, reach: 0.103, lift: 0, depth: 0.021 },
   stroll: { life: 1.52, rise: 0.083, angularSize: 0.040, maxSize: 0.195, reach: 0.118, lift: 0.078, depth: 0.043 },
   combat: { life: 1, rise: 0.022, angularSize: 0.057, maxSize: 0.280, reach: 0.123, lift: 0.035, depth: 0.067 }
 };
 const _manpuCam = new V3(), _manpuUp = new V3(), _manpuBack = new V3();
+function startVeeManpu(V, name, t, scripted = false) {
+  const priority = name === 'shock' || name === 'rage' ? 2 : 1;
+  const cooldown = VEE_MANPU.cooldown[name];
+  if (!scripted) {
+    if (t < V.manpuHighUntil || (priority === 1 && (t < V.manpuCoolUntil || (name === 'smirk' && t < V.manpuSmirkUntil)))) return;
+    if (t < V.manpuAt + (V.manpuLife || 0) && priority < V.manpuPrio) return;
+    if (priority === 2) {
+      V.manpuHighUntil = t + cooldown;
+      V.manpuCoolUntil = Math.max(V.manpuCoolUntil, t + 3.2);
+    } else {
+      V.manpuCoolUntil = t + cooldown;
+      if (name === 'smirk') V.manpuSmirkUntil = t + cooldown;
+    }
+  }
+  V.manpuName = name;
+  V.manpuAt = t;
+  V.manpuSide = 0;
+  V.manpuPrio = priority;
+}
 function veeManpuContext(expression, distance, fight) {
   if (Game.state === 'cutscene' || (Cam.cine && !Cam.cine.menu && Settings.get('cinematic')) || distance < 1.32) return 'cutscene';
   const talking = Dialogue.cur || Dialogue.asides.length || Campaign.dialogue;
@@ -2265,14 +2343,19 @@ function veeManpuContext(expression, distance, fight) {
   return fight || (combatCue && !talking) ? 'combat' : 'stroll';
 }
 function updateVeeManpu(figure, fight, scale, dt) {
-  const { expr: expression, vee: V, t } = figure.eyes;
+  const { vee: V, t } = figure.eyes;
   const headPos = figure._hc, headRight = figure._hX, headForward = figure._hZ;
   const mesh = V.manpu, U = mesh.userData.manpu;
-  const name = expression === 'comedic' ? 'sweat' : expression;
+  const name = V.manpuName;
   const cue = VEE_MANPU.cues[name];
-  if (!cue) { U.strength = 0; mesh.visible = false; return; }
-  const [baseLife, halfSize, height, inside] = cue;
   const age = t - V.manpuAt;
+  if (!cue || (V.manpuSide && age >= V.manpuLife)) {
+    V.manpuName = null;
+    U.strength = 0;
+    mesh.visible = false;
+    return;
+  }
+  const [baseLife, halfSize, height, inside] = cue;
   const camera = R.camera;
   const cameraRight = V.cameraRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
   const cameraBack = _manpuBack.set(0, 0, 1).applyQuaternion(camera.quaternion);
@@ -2283,7 +2366,7 @@ function updateVeeManpu(figure, fight, scale, dt) {
   const front = headForward.dot(_manpuCam.normalize());
   const rear = sstep(0.12, -0.77, front);
   const nose = cameraRight.dot(headForward);
-  const context = veeManpuContext(expression, distance, fight);
+  const context = veeManpuContext(name, distance, fight);
 
   // Pick the open side on entry. During a camera orbit, keep that side and
   // give the ink more room where the back of the hair moves underneath it.
@@ -2295,7 +2378,7 @@ function updateVeeManpu(figure, fight, scale, dt) {
       : temple * (cameraRight.dot(headRight) < 0 ? -1 : 1);
     V.manpuSide = Math.abs(screenX) > 0.51 ? -Math.sign(screenX)
       : Math.abs(nose) > 0.37 ? Math.sign(nose) : preferred;
-    V.manpuLife = Math.min(baseLife * profile.life, V.manpuFor);
+    V.manpuLife = baseLife * profile.life;
     V.manpuRise = profile.rise;
     V.manpuScene = Number(context === 'cutscene');
     V.manpuCombat = Number(context === 'combat');
@@ -2631,6 +2714,7 @@ class HeroFigure extends Figure {
   // 2026-11-30); her arms the bare fitted suit's (Pass 4) ──
   veeClothes(T, loft, mesh, cloth) {
     const P = this.parts, sheet = !!this.torsoRows.sheetBase;
+    this.skin?.hideTrouserLining();
     // Warm deep crimson-oxblood leather belts (no magenta) and neutral brushed-steel hardware part the waist from her void suit and charcoal trousers.
     const M = { leather: T('#4a1720', { gloss: 0.30, rimK: 1.20, keep: 0.28 }),
       strap: this.mStrapV, steel: this.mSteelV, boot: this.mBoot };
@@ -2661,8 +2745,13 @@ class HeroFigure extends Figure {
     // seem to have any flow": the tapered joggers, their thigh straps, the white ankle cuffs and the tall boot shafts went; back are her
     // floor-length wide trousers as b38dd659 drew them, falling wide from the top of the thigh, their lower part free in the air (clothStep),
     // over the short combat boots' feet (veeBoot))
-    for (const side of ['R', 'L']) P.push({ k: 'limb', ch: 'leg' + side, l: loft(20, 26, cloth), u0: 0.02, u1: 0.93, hang: true, hangC: [0.22, 0.75], wide: true, caps: 'vee', wrap: DEV_HOST ? 0.2 : 0,
-      cloth: { w: (u) => sstep(0.12, 0.75, u), grav: 1, shape: 0.008, hold: 0.7, air: 8, flap: 2, max: 0.13, bend: 0.35, bendU: 0.25, damp: 0.035 },
+    for (const side of ['R', 'L']) P.push({ k: 'limb', ch: 'leg' + side, l: loft(24, 28, cloth), u0: 0.02, u1: 0.94, hang: true, hangC: [0.52, 0.38], wide: true, caps: 'vee', wrap: DEV_HOST ? 0.2 : 0,
+      boot: P.find(p => p.veeBoot && p.side === side),
+      cloth: {
+        // Hold the panel over the kneecap on quick bends and give the hem its own swing.
+        w: (u) => sstep(0.12, 0.75, u) * (1 - 0.52 * sstep(0.29, 0.46, u) * (1 - sstep(0.62, 0.78, u))),
+        grav: 1, shape: 0.012, hold: 0.7, air: 8, flap: 2, max: 0.095, bend: 0.35, bendU: 0.25, damp: 0.045
+      },
       r: (u, th) => lerp(0.082, 0.13, sstep(0.0, 0.45, u)) * (1 + 0.035 * Math.cos(th * 5) * Math.max(0, Math.cos(th)) * (1 - u) + 0.025 * Math.sin(th * 7 + 0.6) * sstep(0.35, 1, u) + 0.12 * Math.max(0, -Math.cos(th)) ** 2 * sstep(0.08, 0.24, u) * (1 - sstep(0.2, 0.55, u))) });
     // (the white sash went, 2026-11-30, the user: "what's that random white piece on her pants? It doesn't look great": her trousers, belt and
     // steel alone; this.drapes stays his look B's)
@@ -2749,20 +2838,34 @@ class HeroFigure extends Figure {
     return { k: 'boot', side, m: mesh(boot, this.plateMat(T)), sole: mesh(sole, T('#26272c', { rimK: 1.1, keep: 0.12 })) };
   }
   // her combat boots (2026-11-30, the procedural rebuild, after the monochrome battle sheet): in the foot's own frame (y up from the floor the
-  // ankle joint stands on, z to the toes, +x the right foot's inside): a chunky sole flat on the floor (its bottom at y 0, so she never floats or
-  // sinks), its heel a block of its own and the arch lifted between; a sculpted upper round the sock foot with a rounded toe cap, high at the
-  // heel; a strap over the instep with a steel buckle on the outside (under the wide trousers' hems since Pass 3: no shaft, no cuff)
+  // ankle joint stands on, z to the toes, +x the right foot's inside).
   veeBoot(side, mesh, T) {
     const up = this.mBoot || (this.mBoot = T('#201e29', { gloss: 0.24, rimK: 1.10, keep: 0.20 })), so = this.mSole || (this.mSole = T('#111016', { gloss: 0.15, rimK: 0.9, keep: 0.12 }));
     const strap = this.mStrapV || (this.mStrapV = T('#4a1720', { gloss: 0.24, rimK: 1.12, keep: 0.28 })), steel = this.mSteelV || (this.mSteelV = T('#a0a6b2', { gloss: 1.05, rimK: 1.38, keep: 0.44 }));
-    const G = { // (each figure its own: dispose frees what its group holds)
-      // (Pass 2, 2026-11-30: the forefoot 17% shorter (z > 0 x 0.83), the instep a touch higher, the toe sprung up off the floor: a combat boot, not a long flat toe)
-      upper: Hard.block([[-0.06, 0.03, 0.118, 0.02], [-0.045, 0.037, 0.124, 0.02], [-0.015, 0.04, 0.118, 0.02], [0.017, 0.041, 0.104, 0.02], [0.046, 0.043, 0.082, 0.021], [0.079, 0.046, 0.064, 0.021], [0.112, 0.046, 0.054, 0.022], [0.139, 0.04, 0.048, 0.023], [0.16, 0.028, 0.041, 0.025], [0.169, 0.016, 0.034, 0.028]], 0.016),
-      sole: Hard.block([[-0.066, 0.034, 0.022, 0], [-0.05, 0.039, 0.024, 0], [-0.008, 0.039, 0.024, 0], [0.002, 0.038, 0.021, 0.007], [0.042, 0.041, 0.021, 0.007], [0.051, 0.043, 0.021, 0], [0.1, 0.05, 0.021, 0], [0.143, 0.047, 0.022, 0.001], [0.166, 0.036, 0.024, 0.004], [0.178, 0.02, 0.026, 0.009]], 0.006),
-      instep: (() => { const g = new THREE.TorusGeometry(0.0465, 0.0058, 6, 20, Math.PI); g.scale(1, 1.25, 1.9); g.translate(0, 0.033, 0.04); return g; })(),
-      buckle: new THREE.BoxGeometry(0.005, 0.016, 0.014).translate((side === 'R' ? -1 : 1) * 0.0525, 0.037, 0.04), // (on the outside: +x is the right foot's inside)
-    };
-    return { k: 'boot', side, m: mesh(G.upper, up), sole: mesh(G.sole, so), extra: [mesh(G.instep, strap), mesh(G.buckle, steel)] };
+    const medial = side === 'R' ? 1 : -1;
+    const upperRows = [
+      [-0.035, 0.006, 0.027, 0, 0], [-0.027, 0.021, 0.055, 0, 0],
+      [-0.014, 0.027, 0.085, 0, 0], [0.006, 0.031, 0.095, 0, 0],
+      [0.027, 0.033, 0.083, 0.002, 0], [0.053, 0.035, 0.064, 0.004, 0.001],
+      [0.079, 0.039, 0.048, 0.003, 0.001], [0.108, 0.040, 0.038, 0, 0.001],
+      [0.130, 0.037, 0.034, 0, 0.002], [0.145, 0.026, 0.029, 0, 0.002],
+      [0.153, 0.012, 0.023, 0, 0.002], [0.156, 0.002, 0.018, 0, 0.002],
+    ];
+    const tread = [
+      [-0.039, 0.012, 0.015, 0.004], [-0.028, 0.026, 0.015, 0],
+      [-0.010, 0.031, 0.015, 0], [0.024, 0.034, 0.014, 0],
+      [0.047, 0.036, 0.014, 0.003], [0.077, 0.042, 0.014, 0],
+      [0.108, 0.044, 0.015, 0], [0.132, 0.040, 0.016, 0.002],
+      [0.150, 0.028, 0.018, 0.006], [0.160, 0.010, 0.019, 0.010],
+    ];
+    // The upper meets the tread around its perimeter, above the ground plane.
+    const upper = sockFootGeometry(medial, 1, upperRows, 0.35).scale(1, 1 - 0.008 / 0.095, 1).translate(0, 0.008, 0);
+    const instep = new THREE.TorusGeometry(0.034, 0.0041, 8, 24, Math.PI);
+    instep.scale(1, 1.35, 1.25);
+    instep.translate(0, 0.025, 0.054);
+    const buckle = new THREE.BoxGeometry(0.004, 0.012, 0.011).translate(-medial * 0.037, 0.030, 0.054);
+    return { k: 'boot', veeBoot: true, side, tread, m: mesh(upper, up),
+      sole: mesh(Hard.block(tread, 0.004), so), extra: [mesh(instep, strap), mesh(buckle, steel)] };
   }
   // his console (makeClothes says what it is): on the left forearm, held by two turns of the wraps
   makeConsole(T, wrap, LR) {
@@ -2784,12 +2887,25 @@ class HeroFigure extends Figure {
   // the legs inside a trouser leg, for its cloth to rest on: the thigh, the shin in two (the calf swells under the knee), the foot; each
   // [a, b, radius at a, at b], from the hero's own girths (2026-10-06: the old numbers were the 10-04 legs')
   clothCaps(p, J, s) {
-    const R = p.ch === 'legR', a = R ? J.hpR : J.hpL, k = R ? J.knR : J.knL, f = R ? J.ftR : J.ftL, he = p.caps === 'clyde', cp = p.cp || (p.cp = [0, 1, 2, 3].map(() => new Float32Array(8)));
-    const r = this.build.r, th = r.th * (he ? 1.25 : 1.22), kn = r.sh * (he ? 0.92 : 0.86), ca = r.sh * (he ? 1.2 : 1.12), an = r.sh * (he ? 0.55 : 0.5);
+    const R = p.ch === 'legR', a = R ? J.hpR : J.hpL, k = R ? J.knR : J.knL, f = R ? J.ftR : J.ftL, he = p.caps === 'clyde';
+    const cp = p.cp || (p.cp = Array.from({ length: he ? 4 : 5 }, () => new Float32Array(8)));
+    const r = this.build.r, th = r.th * (he ? 1.25 : 1.27), kn = r.sh * (he ? 0.92 : 1.04), ca = r.sh * (he ? 1.2 : 1.20), an = r.sh * (he ? 0.55 : 0.64);
     const mx = lerp(k.x, f.x, 0.3), my = lerp(k.y, f.y, 0.3), mz = lerp(k.z, f.z, 0.3);
     cp[0].set([a.x, a.y, a.z, k.x, k.y, k.z, th * s, kn * s]); cp[1].set([k.x, k.y, k.z, mx, my, mz, kn * s, ca * s]); cp[2].set([mx, my, mz, f.x, f.y + 0.02 * s, f.z, ca * s, an * s]);
-    _da.copy(J.F).addScaledVector(J.Rt, R ? 0.12 : -0.12).setY(0).normalize(); // (the foot points as the feet are drawn)
-    cp[3].set([f.x, f.y - 0.03 * s, f.z, f.x + _da.x * 0.15 * s, f.y - 0.05 * s, f.z + _da.z * 0.15 * s, 0.034 * s, 0.028 * s]);
+    if (he) {
+      _da.copy(J.F).addScaledVector(J.Rt, R ? 0.12 : -0.12).setY(0).normalize();
+      cp[3].set([f.x, f.y - 0.03 * s, f.z, f.x + _da.x * 0.15 * s, f.y - 0.05 * s, f.z + _da.z * 0.15 * s, 0.034 * s, 0.028 * s]);
+    } else {
+      const boot = p.boot.m;
+      _da.set(0, 0.051 * s, -0.012 * s).applyQuaternion(boot.quaternion).add(boot.position);
+      _db.set(0, 0.036 * s, 0.082 * s).applyQuaternion(boot.quaternion).add(boot.position);
+      cp[3].set([_da.x, _da.y, _da.z, _db.x, _db.y, _db.z, 0.044 * s, 0.045 * s]);
+      // The wider trouser chain rounds off the bend. The patella still
+      // follows the sharper skin chain, with room for cloth between rings.
+      _da.copy(k).addScaledVector(J.F, 0.006 * s);
+      const radius = r.sh * 1.33 * s;
+      cp[4].set([_da.x, _da.y, _da.z, _da.x, _da.y, _da.z, radius, radius]);
+    }
     return cp;
   }
 
@@ -2877,11 +2993,11 @@ class HeroFigure extends Figure {
   // after the rest of the body is built, waits for it and draws it. Its memory is the jobs' (shared, so the worker writes it in place).
   clothStep(p, dt, caps, floorY) {
     const l = p.l, R = l.R, C = l.C, S = l.closed ? C - 1 : C, T = l.pos, cf = p.cloth, n = R * C * 3;
-    if (!p.cx) { const F = (k) => Jobs.f32(k); p.cx = F(n); p.cxp = F(n); p.cn = F(n); p.cT = F(n); p.ccap = F(8 * 4); p.cst = Jobs.f64(2); p.cw = F(R); p.rv = F(R * S); p.ra = F(R * S); p.rb2 = F(R * S); p.rc2 = F(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); p.cargs = null; }
+    if (!p.cx) { const F = (k) => Jobs.f32(k); p.cx = F(n); p.cxp = F(n); p.cn = F(n); p.cT = F(n); p.ccap = F(8 * caps.length); p.cst = Jobs.f64(2); p.cw = F(R); p.rv = F(R * S); p.ra = F(R * S); p.rb2 = F(R * S); p.rc2 = F(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); p.cargs = null; }
     if (p.keepT) (p.tg || (p.tg = new Float32Array(n))).set(T); // (the drawn shape kept for a tool to measure the cloth against: cloth-motion.js)
-    p.cT.set(T); let nc = 0; for (const c of caps) { if (nc >= 4) break; p.ccap.set(c, nc * 8); nc++; }
+    p.cT.set(T); for (let i = 0; i < caps.length; i++) p.ccap.set(caps[i], i * 8);
     const a = p.cargs || (p.cargs = { R, C, S, closed: l.closed, X: p.cx, Xp: p.cxp, N: p.cn, W: p.cw, RV: p.rv, RA: p.ra, RB: p.rb2, RC: p.rc2, T: p.cT, caps: p.ccap, st: p.cst });
-    a.ncaps = nc; a.floorY = floorY; a.dt = dt; a.warm = !!p.cwarm; a.wind = World.wind || 0; a.airX = this.air[0]; a.airZ = this.air[1];
+    a.ncaps = caps.length; a.floorY = floorY; a.dt = dt; a.warm = !!p.cwarm; a.wind = World.wind || 0; a.airX = this.air[0]; a.airZ = this.air[1];
     // calm (Vee's animation pass, 2026-10-15, live 2026-10-17; the user: "They shake and wiggle too much. They look cool in ultra slow mo when the cloth sim isn't
     // freaking the fuck out"): her trousers stepped the way slow motion steps them (KERNELS.cloth: small steps, the step's change taken out)
     a.calm = this.look === DRESS.vee; a.cc = (typeof window !== 'undefined' && window.__clothCfg) || CLOTH_CALM; p.calm = a.calm;
@@ -2924,7 +3040,8 @@ class HeroFigure extends Figure {
       warm: false, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, rx: 1, rz: 0, pbre: 0,
       pR: new Float32Array(3), vR: new Float32Array(3), pL: new Float32Array(3), vL: new Float32Array(3),
     });
-    const cx = lerp(J.hip.x, J.neck.x, 0.58), cy = lerp(J.hip.y, J.neck.y, 0.58), cz = lerp(J.hip.z, J.neck.z, 0.58);
+    const apex = VEE_BUST.v;
+    const cx = lerp(J.hip.x, J.neck.x, apex), cy = lerp(J.hip.y, J.neck.y, apex), cz = lerp(J.hip.z, J.neck.z, apex);
     if (!st.warm || dt <= 1e-4 || Math.abs(cx - st.px) + Math.abs(cy - st.py) + Math.abs(cz - st.pz) > 0.75) {
       st.warm = true; st.px = cx; st.py = cy; st.pz = cz; st.vx = st.vy = st.vz = 0; st.rx = J.cRt.x; st.rz = J.cRt.z; st.pbre = bre;
       st.pR.fill(0); st.vR.fill(0); st.pL.fill(0); st.vL.fill(0); out.fill(0); return;
@@ -2944,7 +3061,7 @@ class HeroFigure extends Figure {
     // Slight forward lean gravity settle (~1.2 mm max)
     const leanZ = clamp(-J.cF.y, -0.5, 0.7) * 0.0018;
     const Kx = 215, Ky = 235, Kz = 255, Dx = 13.0, Dy = 13.2, Dz = 15.0;
-    const fx = -laX * 0.34, fy = -laY * 0.44 + breVel * 0.12, fz = -laZ * 0.30;
+    const fx = -laX * 0.30, fy = -laY * 0.39 + breVel * 0.12, fz = -laZ * 0.23;
     const steps = Math.min(4, Math.max(1, Math.ceil(dt * 120))), h = dt / steps;
     const pR = st.pR, vR = st.vR, pL = st.pL, vL = st.vL;
     for (let i = 0; i < steps; i++) {
@@ -2998,7 +3115,16 @@ class HeroFigure extends Figure {
   }
   clothJoin() { if (this._cloth && this._cloth.length) { for (const p of this._cloth) this.clothFinish(p); this._cloth.length = 0; } }
   // (p.cout: the cloth as the body's job left it, smoothed or not: bodyStart)
-  clothFinish(p) { Jobs.join(p.job); p.job = -1; if (p.cout) { if (p.cout !== p.l.pos) p.l.pos.set(p.cout); p.cout = null; p.l.commit(); return; } if (p.calm && (CLOTH_CALM.tau > 0 || (window.__clothCfg && window.__clothCfg.tau > 0))) this.clothSmooth(p); else p.l.pos.set(p.cx); p.l.commit(); } // (the loft draws the cloth)
+  clothFinish(p) {
+    Jobs.join(p.job); p.job = -1;
+    if (p.cout) {
+      if (p.cout !== p.l.pos) p.l.pos.set(p.cout);
+      p.cout = null;
+    } else if (p.calm && (CLOTH_CALM.tau > 0 || (window.__clothCfg && window.__clothCfg.tau > 0))) this.clothSmooth(p);
+    else p.l.pos.set(p.cx);
+    if (p.caps === 'vee' && !this.trousers) clearTrouserLeg(p.l.pos, 0, p.l.pos.length, p.cp, p.floorY);
+    p.l.commit();
+  }
   // calm (Vee's animation pass): what's drawn is the leg's shape plus the cloth's own offset from it smoothed over tau seconds: the leg's motion
   // passes untouched, the cloth's swing and trail stay, its frame-to-frame jolts are filtered out (the slow-motion look at full speed)
   clothSmooth(p) {
@@ -3006,11 +3132,7 @@ class HeroFigure extends Figure {
     if (!O || O.length !== n) { p.coff = new Float32Array(n); for (let i = 0; i < n; i++) p.coff[i] = p.cx[i] - T[i]; }
     const D = p.coff; for (let i = 0; i < n; i++) { D[i] += (p.cx[i] - T[i] - D[i]) * k; pos[i] = T[i] + D[i]; }
   }
-  pushOut(X, k, c) { // out of a tapered capsule (a bone and its flesh): [ax, ay, az, bx, by, bz, ra, rb] (the ropes' points use it: below; the cloth has its own in its kernel)
-    const abx = c[3] - c[0], aby = c[4] - c[1], abz = c[5] - c[2], t = clamp01(((X[k] - c[0]) * abx + (X[k + 1] - c[1]) * aby + (X[k + 2] - c[2]) * abz) / (abx * abx + aby * aby + abz * abz || 1e-9));
-    const qx = c[0] + abx * t, qy = c[1] + aby * t, qz = c[2] + abz * t, dx = X[k] - qx, dy = X[k + 1] - qy, dz = X[k + 2] - qz, d2 = dx * dx + dy * dy + dz * dz, r = c[6] + (c[7] - c[6]) * t;
-    if (d2 < r * r && d2 > 1e-12) { const f = r / Math.sqrt(d2); X[k] = qx + dx * f; X[k + 1] = qy + dy * f; X[k + 2] = qz + dz * f; }
-  }
+  pushOut(X, k, c) { pushOutCapsule(X, k, c); }
 
   update(J, ent) {
     if (this._bpend) this.bodyFinish(); // (drawn again before the last frame's body was finished: finish it first)
@@ -3040,7 +3162,7 @@ class HeroFigure extends Figure {
     this.chains.legR.set([J.hpR, J.knR, J.ftR], 0.07 * s); this.chains.legL.set([J.hpL, J.knL, J.ftL], 0.07 * s);
     // (a wide trouser leg bends round the knee on a wider curve than the leg: drawn on the leg's own, its rings crossed on the inside of a
     // high knee and folded into a flat box, 2026-10-06, night)
-    if (this.chainsW) { this.chainsW.legR.set([J.hpR, J.knR, J.ftR], 0.17 * s); this.chainsW.legL.set([J.hpL, J.knL, J.ftL], 0.17 * s); }
+    if (this.chainsW) { const bend = this.headKey === 'vee' ? 0.092 : 0.17; this.chainsW.legR.set([J.hpR, J.knR, J.ftR], bend * s); this.chainsW.legL.set([J.hpL, J.knL, J.ftL], bend * s); }
     // (the club slice's rigged heroes, js/rigwear.js mode 'model': this body, its clothes and ropes are off the camera's layers, so they are
     // not built: 4.5 ms a frame of the slice's CPU for two heroes, 2026-11-28. The head's frame and the eyes, which the model keeps, still are)
     const rigHid = !!(this.wear && this.wear.isRig && this.wear.mode === 'model');
@@ -3074,6 +3196,13 @@ class HeroFigure extends Figure {
           // fall straight down from where the leg was there, part of the way; drawn along the bent leg it was a banana from the side)
           if (p.hangC && u > p.hangC[0]) { const hw = p.hangC[1] * sstep(p.hangC[0], p.hangC[0] + 0.3, u) * (1 - 0.9 * hk), h0 = ch.at(p.hangC[0] * Lc); _hang.copy(h0.p); _hang.y -= (u - p.hangC[0]) * Lc; C.lerp(_hang, hw); if (u >= 0) { const a2 = ch.at(u * Lc); Tn.copy(a2.t); } Tn.lerp(_db.set(0, -1, 0), hw).normalize(); }
           if (p.hang) { const h = sstep(0.55, 1.0, u) * (p.hangC ? 1 - 0.7 * hk : 1); Tn.lerp(_db.set(0, -1, 0), h * 0.85).normalize(); } // a wide hem hangs: its rings tip level (less at a run, where the leg leads it)
+          if (p.boot) {
+            const boot = p.boot.m.position, hem = 0.82 * sstep(0.68, p.u1, u);
+            C.x = lerp(C.x, boot.x, hem);
+            C.z = lerp(C.z, boot.z, hem);
+            C.y = lerp(C.y, boot.y + 0.068 * s, hem);
+            Tn.lerp(_db.set(0, -1, 0), hem * (0.82 - 0.28 * hk)).normalize();
+          }
           let w = 0; if (p.sim) { w = p.sim.w(u); if (w > 0.001) this.follow(p, i, C, w, dt); }
           limbFrame(Tn, ref, X, Z);
           // (wrap: a wide leg pressed to the limb by the air at speed, its lower part narrowing: Vee's trousers, 2026-10-17, FB-973, below)
@@ -3090,7 +3219,20 @@ class HeroFigure extends Figure {
             LP[o++] = C.x + X.x * l0 + Tn.x * 0 + Z.x * l2; LP[o++] = C.y + X.y * l0 + Tn.y * 0 + Z.y * l2; LP[o++] = C.z + X.z * l0 + Tn.z * 0 + Z.z * l2;
           }
         }
-        if (p.cloth && p.caps) { if (Settings.get('clothSim') !== false) (this._cloth || (this._cloth = [])).push(p), this.clothStep(p, dt, this.clothCaps(p, J, s), ent.y + 0.006); else p.cx = null; } // (Settings → Cloth that moves: rule 10)
+        if (p.cloth && p.caps) {
+          const groundY = p.boot && !ent.onGround ? World.groundAt(ent.x, ent.z, ent.y) : ent.y;
+          p.floorY = groundY + (p.boot ? 0.031 * s : 0.006);
+          if (Settings.get('clothSim') !== false) {
+            (this._cloth || (this._cloth = [])).push(p);
+            this.clothStep(p, dt, this.clothCaps(p, J, s), p.floorY);
+          } else {
+            p.cx = null;
+            if (p.boot) {
+              p.cwarm = false;
+              clearTrouserLeg(p.l.pos, 0, p.l.pos.length, this.clothCaps(p, J, s), p.floorY);
+            }
+          }
+        }
         else if (p.cloth) { const L = p.ch === 'legR', a = L ? J.hpR : J.hpL, k = L ? J.knR : J.knL, f = L ? J.ftR : J.ftL, cp = p.cp0 || (p.cp0 = [new Float32Array(8), new Float32Array(8)]);
           cp[0].set([a.x, a.y, a.z, k.x, k.y, k.z, 0.084 * s, 0.062 * s]); cp[1].set([k.x, k.y, k.z, f.x, f.y + 0.03 * s, f.z, 0.06 * s, 0.047 * s]); // the leg inside it: thigh, knee, calf
           (this._cloth || (this._cloth = [])).push(p); this.clothStep(p, dt, cp, ent.y + 0.006); }
@@ -3138,8 +3280,17 @@ class HeroFigure extends Figure {
         const po = ent.anim && ent.anim.pose, fa = po ? (p.side === 'R' ? po.fRa : po.fLa) || 0 : 0, fp = po ? (p.side === 'R' ? po.tR : po.tL) || 0 : 0; // (each foot's own turn and pitch, rig.js: a planted foot, the push-off)
         _db.copy(J.F).multiplyScalar(Math.cos(fa)).addScaledVector(J.Rt, Math.sin(fa) + (p.side === 'R' ? 0.12 : -0.12)).setY(0).normalize(); q.setFromUnitVectors(_dz.set(0, 0, 1), _db);
         if (fp) q.multiply(_fqx.setFromAxisAngle(_dx1, fp)); // (about the foot's own side to side: + lifts the heel, the toes down)
-        for (const m of [p.m, p.sole]) if (m) { m.position.copy(ft); m.quaternion.copy(q); m.scale.setScalar(s); }
-        if (p.extra) for (const m of p.extra) { m.position.copy(ft); m.quaternion.copy(q); m.scale.setScalar(s); } // (her boots' strap and buckle)
+        const anchor = _da.copy(ft);
+        if (p.veeBoot && ent.onGround) {
+          const cos = Math.cos(fp), sin = Math.sin(fp);
+          let bottom = Infinity;
+          for (const [z, , , y] of p.tread) bottom = Math.min(bottom, y * cos - z * sin);
+          const clearance = ft.y + bottom * s - ent.y;
+          const plant = 1 - sstep(0.015 * s, 0.05 * s, clearance);
+          anchor.y -= clearance * plant;
+        }
+        for (const m of [p.m, p.sole]) if (m) { m.position.copy(anchor); m.quaternion.copy(q); m.scale.setScalar(s); }
+        if (p.extra) for (const m of p.extra) { m.position.copy(anchor); m.quaternion.copy(q); m.scale.setScalar(s); } // (her boots' strap and buckle)
         if (p.shaft) { _da.subVectors(kn, ft).normalize(); p.shaft.position.copy(ft).addScaledVector(_da, 0.1 * s); p.shaft.quaternion.setFromUnitVectors(_du, _da); p.shaft.scale.setScalar(s); }
       } else if (p.k === 'pocket') { // a flap pocket on the outer thigh
         const ch = this.chains[p.ch], at = ch.at(0.36 * ch.L); limbFrame(at.t, legRef, X, Z); const out = p.ch === 'legR' ? 1 : -1;
@@ -3284,10 +3435,12 @@ class HeroFigure extends Figure {
             gazeFrom: [0, 0], gazeAt: -9, gazeDur: 0.06, gazeTarget: null,
             turn: 0, turnLook: 0, lastTurnBlink: -9, face: new V3().copy(_dz), yaw: ent.yaw || 0,
             alertUntil: -9, smirkUntil: -9, recoverUntil: -9, rageUntil: -9, flareAt: -9, twinkleAt: -9, exprAt: 0,
-            noticed: new WeakSet(), beat: ent.beat, parryAt: ent.lastParryAt, pressAt: -9,
+            noticed: new WeakSet(), manpuNoticed: new WeakSet(), beat: ent.beat, parryAt: ent.lastParryAt, pressAt: -9,
+            cleanParryAt: -Infinity, counter: false,
             kill: ent.vflKill, sheathe: null, flinchSide: 0, smirkSide: E.bl < 3 ? 1 : -1,
             shape: new V3(), sweat: 0, scale: new THREE.Vector2(1, 1), scaleFrom: new THREE.Vector2(1, 1), accents: [],
-            manpu, cameraRight: new V3(), manpuSide: 0, manpuAt: -9, manpuFor: Infinity
+            manpu, cameraRight: new V3(), manpuName: null, manpuSide: 0, manpuAt: -9,
+            manpuPrio: 0, manpuCoolUntil: -9, manpuHighUntil: -9, manpuSmirkUntil: -9
           };
         }
         for (const sd of [1, -1]) {
@@ -3359,15 +3512,20 @@ class HeroFigure extends Figure {
         if (stylized) {
           const V = E.vee, t = E.t;
           // A close spawn or a windup aimed at Vee owns the gaze for one beat.
-          let cue = null, cueTarget = null, cueDist = 100, alertTime = 0;
+          let cue = null, cueTarget = null, cueDist = 100, alertTime = 0, manpuAlert = false;
           if (typeof Enemies !== 'undefined') for (const foe of Enemies.list) {
             if (!foe.alive) continue;
             const at = foe.atk;
             const windup = foe.state === 'attack' && (foe.P === ent || foe.tgt === ent) && at?.played === 0;
-            const heavy = windup && at.def.hits[0]?.weight === 'heavy';
+            const heavy = windup && at.def?.hits?.[0]?.weight === 'heavy';
             const event = windup ? at : foe.state === 'spawn' ? foe : null;
-            if (!event || V.noticed.has(event)) continue;
+            if (!event) continue;
             const d = (foe.x - ent.x) ** 2 + (foe.z - ent.z) ** 2;
+            if (!foe.passive && (heavy && d < 36 || !windup && d < 12.25) && !V.manpuNoticed.has(event)) {
+              V.manpuNoticed.add(event);
+              manpuAlert = true;
+            }
+            if (V.noticed.has(event)) continue;
             if (d >= cueDist || (windup && !heavy && d > 25)) continue;
             cue = event; cueTarget = foe; cueDist = d;
             alertTime = windup && !heavy ? 0.16 : 0.27;
@@ -3383,12 +3541,17 @@ class HeroFigure extends Figure {
           const cleanParry = newParry && ent.parryPressAt !== V.pressAt
             && Math.abs(Game.lastParryAt - ent.parryPressAt) <= 0.09;
           const newBeat = ent.beat !== V.beat ? ent.beat : null;
+          const cleanStreak = cleanParry && t - V.cleanParryAt < 2.4;
+          if (newParry) V.cleanParryAt = cleanParry ? t : -Infinity;
+          const counterMark = (counter && !V.counter) || newBeat?.kind === 'counter' || newBeat?.kind === 'catch';
+          V.counter = counter;
           if (newParry || newBeat?.kind === 'catch' || newBeat?.kind === 'counter') {
             V.rageUntil = t + 0.19;
             V.flareAt = t;
           }
           if (newParry) V.pressAt = ent.parryPressAt;
-          const flourish = cleanParry || (ent.vflKill && ent.vflKill !== V.kill) || (sheathe && sheathe !== V.sheathe);
+          const kill = ent.vflKill && ent.vflKill !== V.kill;
+          const flourish = cleanParry || kill || (sheathe && sheathe !== V.sheathe);
           if (flourish) {
             V.smirkUntil = t + (st === 'strain' ? 1.18 : 0.64);
             V.smirkSide = cleanParry ? (ent.parrySide ? -1 : 1) : -V.smirkSide;
@@ -3396,6 +3559,7 @@ class HeroFigure extends Figure {
           V.parryAt = ent.lastParryAt; V.kill = ent.vflKill; V.sheathe = sheathe; V.beat = ent.beat;
 
           if (hurt || enteringHurt) {
+            V.cleanParryAt = -Infinity;
             V.recoverUntil = t + 1.04;
             V.flinchSide = V.rand(0, 1) < 0.5 ? -1 : 1;
             V.smirkUntil = V.rageUntil = -9;
@@ -3421,13 +3585,17 @@ class HeroFigure extends Figure {
             V.exprAt = t;
             V.scaleFrom.copy(V.scale);
           }
-          if (entering || counterFlash || (ex === 'alert' && cue) || (ex === 'smirk' && flourish)
-            || ((hurt || enteringHurt) && (ex === 'hurt' || ex === 'shock'))) {
-            V.manpuAt = t;
-            V.manpuSide = 0;
-            V.manpuFor = ex === 'alert' && forced !== 'alert' ? V.alertUntil - t
-              : ex === 'rage' && !forced && !counter ? V.rageUntil - t : Infinity;
-          }
+          // A mark gets one presentation window of its own. Eye changes and
+          // single parries still happen immediately, even during cooldown.
+          const mark = ex === 'comedic' ? 'sweat' : ex;
+          const hitCue = hurt || enteringHurt;
+          if (ex === 'dead') V.manpuName = null;
+          else if (forced && entering && VEE_MANPU.cues[mark]) startVeeManpu(V, mark, t, true);
+          else if (ex === 'shock' && hitCue) startVeeManpu(V, 'shock', t);
+          else if (counterMark) startVeeManpu(V, 'rage', t);
+          else if (ex === 'hurt' && hitCue) startVeeManpu(V, 'hurt', t);
+          else if (manpuAlert) startVeeManpu(V, 'alert', t);
+          else if (kill || cleanStreak) startVeeManpu(V, 'smirk', t);
           const age = t - V.exprAt;
           const pop = HeroFigure.VEE_EYE_POP[ex] || HeroFigure.VEE_EYE_POP.rest;
           if (age < 0.040) {
