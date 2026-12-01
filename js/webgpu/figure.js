@@ -144,7 +144,35 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
 function eyeMaterial(U, M = 1, params = {}) {
   const r = (n, t, f) => (U[n] ? reference('value', t, U[n]) : f);
   const m = new T.MeshBasicNodeMaterial(params); m.uniforms = U; m.isFigure = true;
-  const vP = uv().mul(2).sub(1).mul(M).div(r('uSize', 'float', float(1))), shift = r('uShift', 'vec2', vec2(0)), side = r('uSide', 'float', float(1)), W = r('uW', 'float', float(1));
+  const vP = uv().mul(2).sub(1).mul(M).div(r('uSize', 'float', float(1))), side = r('uSide', 'float', float(1));
+  const color = r('uCol', 'color', vec3(1));
+  if (U.uAccent) {
+    // The head-local plane lets these detached marks carry past the temple.
+    // The eye itself stays on the skin and is still occluded by the head and fringe.
+    const accent = Fn(() => {
+      const x = vP.x.mul(side).toVar(), y = vP.y.toVar();
+      const slash = r('uSlash', 'float', float(0)), twinkle = r('uTwinkle', 'float', float(0));
+      const start = float(1.38), end = float(3.76);
+      const run = clamp(x.sub(start).div(end.sub(start)), 0, 1).toVar();
+      const halfHeight = max(0, sin(run.sqrt().mul(Math.PI))).pow(0.84).mul(float(0.035).add(slash.mul(0.026)));
+      const beam = max(abs(y.sub(0.075)).sub(halfHeight), max(start.sub(x), x.sub(end))).toVar();
+      const beamAA = clamp(fwidth(beam).mul(0.55), 0.003, 0.085).toVar();
+      const beamMask = float(1).sub(smoothstep(beamAA.negate(), beamAA, beam));
+
+      const scale = float(0.60).add(twinkle.mul(0.40));
+      const star = vec2(x.sub(1.34), y.sub(0.67)).div(scale).toVar();
+      const angle = float(0.32).sub(twinkle.mul(0.24));
+      const px = abs(star.x.mul(cos(angle)).add(star.y.mul(sin(angle)))).toVar();
+      const py = abs(star.y.mul(cos(angle)).sub(star.x.mul(sin(angle)))).toVar();
+      const cross = min(px.mul(4.5).add(py.mul(13)), px.mul(15).add(py.mul(3.2))).sub(1).toVar();
+      const starAA = clamp(fwidth(cross).mul(0.55), 0.014, 0.30).toVar();
+      const starMask = float(1).sub(smoothstep(starAA.negate(), starAA, cross));
+      return color.mul(beamMask.mul(slash).mul(1.55).add(starMask.mul(twinkle).mul(1.45)));
+    })();
+    m.colorNode = accent.mul(Light.whiteNode());
+    return m;
+  }
+  const shift = r('uShift', 'vec2', vec2(0)), W = r('uW', 'float', float(1));
   const open = r('uOpen', 'float', float(0.42)), tilt = r('uTilt', 'float', float(0)), low = r('uLow', 'float', float(0)), sheet = r('uSheet', 'float', float(0));
   const x0 = vP.x.sub(shift.x).mul(side).div(W), y0 = vP.y.sub(shift.y), a = tilt.mul(0.28), turn = sheet.greaterThan(0.5);
   const x = select(turn, x0.mul(cos(a)).add(y0.mul(sin(a))), x0), y = select(turn, x0.negate().mul(sin(a)).add(y0.mul(cos(a))), y0);
@@ -154,30 +182,31 @@ function eyeMaterial(U, M = 1, params = {}) {
   const core = float(1).sub(smoothstep(aa.negate(), aa, d)).mul(lids);
   const glow = exp(max(d, 0).mul(-70)).mul(0.04).mul(lids).mul(float(1).sub(smoothstep(0.6, 1, max(abs(vP.x), abs(vP.y)).div(M))));
   const hx = x.sub(shift.x.mul(side).mul(2.2).div(W)), hot = core.mul(float(1).sub(smoothstep(0, 0.5, length(vec2(hx.mul(0.8), y.sub(top.add(bot).mul(0.5)).div(max(0.05, top.sub(bot))).mul(2))))));
-  const color = r('uCol', 'color', vec3(1));
   const almond = color.mul(core.mul(0.84).add(glow.mul(core)).add(hot.mul(0.35)));
   m.colorNode = almond.mul(Light.whiteNode()).mul(1.4);
   if (U.uStyle) {
     const blink = r('uBlink', 'float', float(0)), smile = r('uSmile', 'float', float(0));
-    const brow = r('uBrow', 'float', float(0)), wince = r('uWince', 'float', float(0));
+    const brow = r('uBrow', 'float', float(0)), hurt = r('uHurt', 'float', float(0)), shock = r('uShock', 'float', float(0));
     const asym = r('uAsym', 'float', float(0));
     const brilliance = r('uBrilliance', 'float', float(1)), flare = r('uFlare', 'float', float(0));
+    const scale = r('uScale', 'vec2', vec2(1)), offset = r('uOffset', 'vec2', vec2(0)), jitter = r('uJitter', 'vec2', vec2(0));
+    const alert = r('uAlert', 'float', float(0)), strain = r('uStrain', 'float', float(0));
     const blade = Fn(() => {
       // These coordinates run from the tear duct to the temple on both eyes.
       const gaze = shift.x.mul(side).div(W).toVar();
-      const sx = vP.x.mul(side).sub(shift.x.mul(side).mul(0.32)).toVar();
-      const sy = vP.y.sub(shift.y.mul(0.34)).toVar();
+      const gazeFollow = float(1).sub(max(hurt, shock).mul(0.86));
+      const sx = vP.x.sub(offset.x).mul(side).sub(shift.x.mul(side).mul(0.32).mul(gazeFollow)).div(scale.x).toVar();
+      const sy = vP.y.sub(offset.y).sub(shift.y.mul(0.34).mul(gazeFollow)).div(scale.y).toVar();
       const xx = sx.mul(cos(a)).add(sy.mul(sin(a))).div(W).toVar();
       const yy = sy.mul(cos(a)).sub(sx.mul(sin(a))).toVar();
       const x = clamp(xx, -1, 1).toVar();
       const span = max(0, float(1).sub(x.mul(x))).toVar();
-      // Both arcs land on the same chord. The bounded skew moves fullness toward
-      // the temple (toward the inner brow for a wince) without bending either arc back.
-      const chord = x.mul(W).mul(float(0.075).add(brow.mul(0.15)).sub(wince.mul(0.20)));
+      // Both arcs land on the same chord and carry more fullness toward the temple.
+      const chord = x.mul(W).mul(float(0.075).add(brow.mul(0.15)));
       const aperture = max(0, open.sub(asym.mul(0.085))).toVar();
       const upperHeight = aperture.mul(float(0.54).sub(brow.mul(0.33)).add(smile.mul(0.54))).toVar();
-      const lowerHeight = mix(aperture.mul(low.mul(0.42).sub(0.87)), upperHeight.mul(0.66), smile);
-      const upper = chord.add(span.mul(upperHeight).mul(float(1).add(x.mul(float(0.23).sub(wince.mul(0.53)))))).toVar();
+      const lowerHeight = mix(aperture.mul(low.mul(0.42).sub(0.87)), upperHeight.mul(0.55), smile);
+      const upper = chord.add(span.mul(upperHeight).mul(float(1).add(x.mul(0.23)))).toVar();
       const lower = chord.add(span.mul(lowerHeight).mul(float(1).add(x.mul(0.28)))).toVar();
 
       // Keep the corners pinned while the upper lid sweeps down and the lower lid rises slightly.
@@ -186,9 +215,15 @@ function eyeMaterial(U, M = 1, params = {}) {
       const topLid = mix(upper, seam, blink).toVar(), bottomLid = mix(lower, seam, blink).toVar();
       const opening = topLid.sub(bottomLid).toVar();
       const edge = max(max(yy.sub(topLid), bottomLid.sub(yy)), abs(xx).sub(1)).toVar();
-      const feather = clamp(fwidth(edge).mul(0.64), 0.002, 0.035).toVar();
-      const coverage = float(1).sub(smoothstep(feather.negate(), feather, edge));
-      const lens = coverage.mul(smoothstep(0, 0.032, opening)).toVar();
+      // The arms meet at the inner corner and taper to points at the temple.
+      const arm = abs(yy).div(0.65).toVar();
+      const armX = arm.mul(float(1.43).add(arm.mul(0.13))).sub(0.77);
+      const taper = clamp(float(1).sub(arm), 0, 0.25).mul(4);
+      const chevron = max(abs(xx.sub(armX)).sub(taper.mul(0.26)).mul(0.42), abs(yy).sub(0.65));
+      const expressionEdge = mix(edge, chevron, hurt).toVar();
+      const feather = clamp(fwidth(expressionEdge).mul(0.64), 0.002, mix(0.035, 0.10, hurt)).toVar();
+      const coverage = float(1).sub(smoothstep(feather.negate(), feather, expressionEdge));
+      const lens = coverage.mul(mix(smoothstep(0, 0.032, opening), 1, hurt)).toVar();
       const height = clamp(yy.sub(bottomLid).div(max(0.012, opening)), 0, 1).toVar();
 
       // A broad white core follows the gaze inside the warm, uniformly lit blade.
@@ -197,12 +232,29 @@ function eyeMaterial(U, M = 1, params = {}) {
       const hotCore = exp(coreX.mul(coreX).mul(-2.4).sub(coreY.mul(coreY).mul(6.5))).mul(brilliance);
       const body = color.mul(0.90).add(vec3(color.r).mul(hotCore.mul(0.20)));
 
-      // The counter flash crosses the lens horizontally in patch space and shares its mask.
       const center = upperHeight.add(lowerHeight).mul(0.5).mul(cos(a));
-      const beamY = abs(sy.sub(center)).toVar();
+      const beamY = abs(sy.sub(center).sub(strain.mul(0.21))).toVar();
       const beamAA = fwidth(beamY).mul(0.7).add(0.002).toVar();
-      const beam = float(1).sub(smoothstep(float(0.012).sub(beamAA), float(0.012).add(beamAA), beamY));
-      return body.add(vec3(color.r).mul(beam.mul(flare).mul(0.90))).mul(lens);
+      const beam = float(1).sub(smoothstep(float(0.023).sub(beamAA), float(0.023).add(beamAA), beamY));
+      const halo = abs(edge.sub(0.095)).toVar();
+      const haloAA = clamp(fwidth(edge).mul(0.56), 0.004, 0.08).toVar();
+      const haloMask = float(1).sub(smoothstep(float(0.019).sub(haloAA), float(0.019).add(haloAA), halo))
+        .mul(smoothstep(0.02, 0.24, xx)).mul(float(1).sub(smoothstep(0.82, 1.02, xx))).mul(alert);
+      const expression = body.add(color.mul(beam.mul(flare.add(strain.mul(0.64))))).mul(lens).add(color.mul(haloMask));
+
+      // A tall oval with a constant-width outline in patch space. Keep the
+      // pinpoint separate so it can tremble against a stable dark opening.
+      const ellipse = vec2(sx.div(0.79), sy.div(0.82)).toVar();
+      const radius = length(ellipse).toVar();
+      const ovalEdge = radius.mul(radius).sub(1).div(max(0.7, length(ellipse.div(vec2(0.79, 0.82))).mul(2))).toVar();
+      const ringEdge = abs(ovalEdge).sub(0.098).toVar();
+      const ringAA = clamp(fwidth(ovalEdge).mul(0.62), 0.003, 0.12).toVar();
+      const ring = float(1).sub(smoothstep(ringAA.negate(), ringAA, ringEdge));
+      const dotAt = vec2(sx, sy).sub(jitter).toVar();
+      const dotEdge = abs(dotAt.x).mul(0.85).add(abs(dotAt.y)).sub(0.139).toVar();
+      const dotAA = clamp(fwidth(dotEdge).mul(0.62), 0.004, 0.13).toVar();
+      const pin = float(1).sub(smoothstep(dotAA.negate(), dotAA, dotEdge));
+      return mix(expression, color.mul(ring.mul(0.79).add(pin.mul(1.65))), shock);
     })();
     m.colorNode = select(r('uStyle', 'float', float(0)).greaterThan(0.5), blade, almond.mul(1.4))
       .mul(Light.whiteNode());
