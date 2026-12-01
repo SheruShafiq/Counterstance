@@ -142,33 +142,12 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
           const rootFade = smoothstep(float(0.004), float(0.03), cUv.y).mul(smoothstep(float(0.02), float(0.13), cUv.y).mul(0.55).add(0.45));
           const mask = max(sideLine.mul(rootFade), hemLine);
           col = col.mul(float(1).sub(crease.mul(0.42).mul(rootFade))).add(edgeCol.mul(edgeK).mul(mask).mul(shadeK));
-        } else if (look.cableEdge === 'panel') {
-          // (v7, 2026-12-01: Shion's three broad back plates, dress.js PANEL_PX: uv.x j/32 round the section, each face's edge 1/16 in from the
-          // walls at 0 and 0.5; uv.y metres from its root; aPanel [metres to its own (stepped) hem, that side's seam strength].) ONE hairline
-          // per plate edge, just inside it, about a pixel at any distance, a narrow dark crease inside it so the plate on top lifts off the
-          // one under it: the centre plate's two seams a soft graphite-silver, the wings' outer silhouette and every hem crisp; no line where
-          // a wing tucks under the centre. Over the crown's apex, where the three plates meet in points, the seams fade in
-          const pa = attribute('aPanel', 'vec3'), seamCol = r('uSeamCol', 'color', vec3(0.56, 0.59, 0.65));
-          const dSide = min(abs(cUv.x.sub(0.5)), min(cUv.x, float(1).sub(cUv.x))), aw = max(fwidth(dSide), float(0.0006)), lineAt = float(0.0625);
-          const sideLine = float(1).sub(smoothstep(aw.mul(0.5), aw.mul(1.3), abs(dSide.sub(lineAt.add(aw.mul(0.75))))));
-          const crease = smoothstep(lineAt.add(aw.mul(1.2)), lineAt.add(aw.mul(1.9)), dSide).mul(float(1).sub(smoothstep(lineAt.add(aw.mul(2.4)), lineAt.add(aw.mul(4.5)), dSide)));
-          const hW = max(fwidth(pa.x), float(0.00002)), hemLine = float(1).sub(smoothstep(hW.mul(0.9), hW.mul(2.1), pa.x));
-          const rootFade = smoothstep(float(0.012), float(0.07), cUv.y), kS = pa.y.mul(rootFade), strong = smoothstep(0.9, 1, pa.y);
-          const lineC = mix(seamCol, edgeCol, strong);
-          col = col.mul(float(1).sub(crease.mul(0.38).mul(kS))).add(lineC.mul(edgeK).mul(max(sideLine.mul(kS), hemLine)).mul(shadeK));
         } else {
-          // (Shion's hood, the shell: uv.x how far to an outlined cut edge (the fringe's hem and slits, the curtains' fronts and ends); aSeam
-          // [signed degrees past the crown's arch (+ below it, in the fringe), the fringe's two part lines (zero on each), the arch's strength].
-          // v7, 2026-12-01, the user: "Maybe we need some kind of lines drawn to further show the separation?": the outer arched band over the
-          // crown parted from the recessed fringe by one crisp arch line with a soft shadow under it, and the fringe's two seams running up
-          // from its slits to that arch, all about a pixel wide at any distance)
-          const sm = attribute('aSeam', 'vec3');
           const eW = max(fwidth(cUv.x).mul(1.4), float(0.032));
           const hemLine = float(1).sub(smoothstep(float(0.0), eW, cUv.x));
-          const archW = max(fwidth(sm.x), float(0.002)), archLine = float(1).sub(smoothstep(archW.mul(0.55), archW.mul(1.45), abs(sm.x))).mul(sm.z);
-          const archShade = smoothstep(archW.mul(1.1), archW.mul(1.8), sm.x).mul(float(1).sub(smoothstep(archW.mul(2.2), archW.mul(5), sm.x))).mul(sm.z);
-          const partW = max(fwidth(sm.y), float(0.002)), partLine = float(1).sub(smoothstep(partW.mul(0.55), partW.mul(1.45), abs(sm.y))).mul(smoothstep(0.4, 1.6, sm.x)).mul(sm.z).mul(0.82);
-          col = col.mul(float(1).sub(archShade.mul(0.45))).add(edgeCol.mul(edgeK).mul(max(hemLine, max(archLine, partLine))).mul(shadeK));
+          const pW = max(fwidth(cUv.y).mul(1.25), float(0.018));
+          const panelLine = float(1).sub(smoothstep(float(0.0), pW, cUv.y)).mul(0.85); // (Shion's crown: the back cables' seams carried on up it, nearly as bright as theirs)
+          col = col.add(edgeCol.mul(edgeK).mul(max(hemLine, panelLine)).mul(shadeK));
         }
       }
       if (this.kind === 'suit' && U.uL0) { const m = suitMarks(U, r, stars, arr); col = col.add(r('uLineCol', 'color', vec3(1)).mul(m.lines).mul(f('uLineI', 0.6)).mul(lit).mul(stars ? 0.6 : 1)); if (m.stars) col = col.add(vec3(0.65, 0.72, 0.85).mul(m.stars).mul(lit)); }
