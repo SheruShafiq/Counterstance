@@ -782,26 +782,29 @@ const VEE_HAIR = {
     const T = (o) => ({ seg: 0.034, bulge: 0, tip: 0, taper: 1, flat: 0.2, own: true, wrap: true, cable: true, root: 0.58, ...o }), D = Math.PI / 180;
     const at = (ph, up, k = 1.01) => { const p = ph * D, h = Math.sqrt(Math.max(0, 1.0 - up * up)) * k; return [-Math.cos(p) * h, up * k, Math.sin(p) * h]; };
     const out = [];
-    // 1:1 Shion wide fanning stepped back cape/mantle (9 overlapping wide flat rubber cables: 1 center spine + 4 symmetric fanned pairs).
-    // Flares dramatically over both shoulders (±21.5 cm wide at mid-back wings) and steps down cleanly to waist height at center spine,
-    // framing her Alien-X hourglass waist & hips while each shingled strip keeps distinct Z depth and subtle edge outlines.
-    // Rows: [phDeg, nPts, seg, r0, flare, fanX (abs m across back), zBack (depth tier m), rollTilt (rad), rollRunSign, backClasp]
+    // 1:1 Shion back fall (Pass 2, 2026-12-01, against the user's 4K back photo): 9 overlapping flat rubber cables, 1 center spine + 4
+    // mirrored pairs, that leave the crown dome hood-straight (no flare at the nape), widen as one A-line shield to her shoulder width
+    // just under the shoulder blades (~2.2x the head), then step down in clean shingled tiers: the outer wings end under the blades, the
+    // center spine at her waist (above the hips, never over the glutes). Shingled like roof tiles: the center on top, each pair a step
+    // under the one inside it (zBack), each strip's outer edge turned in toward the body (tilt), so no two faces ever share a depth.
+    // Rows: [phDeg, nPts, seg, r0, flare, fanX (its line's half-spread across the back at full width, m), zBack (shingle depth, m),
+    //        tilt (rad), rollRunSign, backClasp]
     const backTiers = [
-      [180, 14, 0.034, 0.032, 0.22, 0.000, 0.020, 0.00,  1, true],
-      [163, 13, 0.034, 0.030, 0.24, 0.064, 0.014, 0.12, -1, false],
-      [-163, 13, 0.034, 0.030, 0.24, 0.064, 0.014, 0.12,  1, false],
-      [145, 12, 0.033, 0.0295, 0.25, 0.122, 0.008, 0.24,  1, false],
-      [-145, 12, 0.033, 0.0295, 0.25, 0.122, 0.008, 0.24, -1, false],
-      [127, 10, 0.034, 0.029, 0.26, 0.172, 0.004, 0.34, -1, false],
-      [-127, 10, 0.034, 0.029, 0.26, 0.172, 0.004, 0.34,  1, false],
-      [111,  9, 0.032, 0.028, 0.24, 0.214, 0.011, 0.44,  1, false],
-      [-111,  9, 0.032, 0.028, 0.24, 0.214, 0.011, 0.44, -1, false],
+      [180, 17, 0.034, 0.031, 0.20, 0.000, 0.028, 0.00,  1, true],
+      [163, 17, 0.033, 0.030, 0.22, 0.050, 0.020, 0.10, -1, false],
+      [-163, 17, 0.033, 0.030, 0.22, 0.050, 0.020, 0.10,  1, false],
+      [145, 16, 0.033, 0.0295, 0.22, 0.095, 0.013, 0.18,  1, false],
+      [-145, 16, 0.033, 0.0295, 0.22, 0.095, 0.013, 0.18, -1, false],
+      [127, 15, 0.033, 0.029, 0.22, 0.130, 0.007, 0.25, -1, false],
+      [-127, 15, 0.033, 0.029, 0.22, 0.130, 0.007, 0.25,  1, false],
+      [111, 13, 0.033, 0.028, 0.20, 0.160, 0.001, 0.31,  1, false],
+      [-111, 13, 0.033, 0.028, 0.20, 0.160, 0.001, 0.31, -1, false],
     ];
     for (const [ph, n, seg, r0, flare, fanX, zBack, tilt, rr, backClasp] of backTiers) {
       const sd = Math.sin(ph * D), sideSign = ph === 180 ? 0 : Math.sign(sd);
       out.push(T({ at: at(ph, 0.24, 0.96), n, seg, r0, thick: 0.0030, flare, rollRun: rr * 0.80,
         cape: [sideSign * fanX, zBack, sideSign * tilt], backClasp,
-        lift: [0.16, -0.96, sideSign * (0.08 + fanX * 1.15)], stiff: 0.36, stiffN: 3 }));
+        lift: [0.16, -0.98, sideSign * 0.04], stiff: 0.36, stiffN: 3 }));
     }
     // Two front flat rubber cables emerging snugly straight down from underneath the hime cheek blades (±95°, zero root corner poke-through)
     out.push(T({ at: at(-95, -0.06, 0.96), n: 13, seg: 0.037, r0: 0.0235, thick: 0.0030, flare: 0.04, root: 0.68, wrap: false, twist: 0.26, roll: 0.16, front: true, clasp: true, cling: 0.006, clingX: [0.046, 0.062], clingF: 0.085, lift: [0.02, -0.99, -0.04], stiff: 0.42, stiffN: 3 }));
@@ -814,15 +817,21 @@ const VEE_HAIR_SHADE = { hex: '#2e2940', o: { rimK: 0.84, keep: 0.26 } };
 // so overlapping dark flat strips separate crisply from every angle (especially dead-back), while the twin front chest cables sit a step brighter.
 const VEE_SHION_SHADE = {
   hex: '#3b3554', o: { rimK: 1.12, keep: 0.34 }, sheen: 0.42,
-  edgeCol: '#cfd6f2', edgeK: 0.44, shellEdgeK: 0.36,
-  front: { hex: '#4a4369', o: { rimK: 1.20, keep: 0.38 }, edgeCol: '#dce2ff', edgeK: 0.46 },
+  edgeCol: '#bcc3e2', edgeK: 0.30, shellEdgeK: 0.30,
+  front: { hex: '#4a4369', o: { rimK: 1.20, keep: 0.38 }, edgeCol: '#c8cdf0', edgeK: 0.32 },
 };
 // her hair, the style (2026-12-01): Shion's hime cut the default; the approved high ponytail kept whole beside it
 Variant.defs.veeHair = { def: 'shion', name: 'Vee hair', short: 'Hair', group: 'vee',
   opts: [['shion', 'Shion hime', 'hime-cut blunt bangs, twin front chest ribbons & layered Verlet back cascade'], ['blade', 'High ponytail', 'high crown tie & 12-blade Verlet ponytail']],
   onSet() { Variant.rebuild('vee'); } };
 // Shion hardware clasps (front cable jaws + center-back spine harness): titanium gunmetal, brushed champagne-gold trim, crimson-rose focal jewel
-const VEE_CLASP = { body: '#42465a', gold: '#dfc07a', accent: '#e63956' };
+const VEE_CLASP = { body: '#454a5e', gold: '#e8c57c', accent: '#e23552' };
+// Shion's back fall, its shape (sp.cape = [fanX, zBack, tilt]): where each cable's point L metres down its length wants to lie, across the
+// back (lat, from its root's own lat out to its fanX: hood-straight for the first 8 cm, the A-line widening to full by 40 cm, so every tier
+// widens together as one sheet whatever its length) and behind the spine (back: its shingle depth, settling a touch off the back lower down,
+// the outer tiers curving in round her shoulder blades as a mantle does). Unscaled metres
+const capeLat = (cape, rootLat, L) => lerp(rootLat, -cape[0], sstep(0.08, 0.40, L));
+const capeBack = (cape, L) => 0.100 + cape[1] + 0.012 * sstep(0.10, 0.50, L) - 1.0 * cape[0] * cape[0] * sstep(0.08, 0.40, L);
 // the spheres keeping a front-draping strand outside her body (hairCollide, front): [slot, v up the hip→neck line, ahead (cF), across (cRt), r], metres
 const HAIR_FRONT_BODY = [[7, 0.575, 0.061, 0.060, 0.065], [8, 0.575, 0.061, -0.060, 0.065], [9, 0.80, 0.010, 0.070, 0.063], [10, 0.80, 0.010, -0.070, 0.063]];
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
@@ -2255,79 +2264,107 @@ const EyeAccent = {
 };
 
 const VEE_MANPU = {
-  // Lifetime, close-up half-size, height above the eyes, and inside extent of the glyph.
-  shock: [0.32, 0.074, 0.084, 0.72], alert: [0.36, 0.056, 0.082, 0.36], rage: [0.36, 0.056, 0.086, 0.72],
-  smirk: [0.62, 0.050, 0.036, 0.82], hurt: [0.27, 0.046, 0.044, 0.62], sweat: [0.74, 0.054, 0.080, 0.58]
+  // Lifetime, minimum half-size, temple height and inward extent of the ink.
+  cues: {
+    shock: [0.32, 0.047, 0.077, 0.62], alert: [0.36, 0.042, 0.078, 0.25], rage: [0.36, 0.043, 0.078, 0.76],
+    smirk: [0.62, 0.041, 0.060, 0.72], hurt: [0.27, 0.039, 0.046, 0.57], sweat: [0.74, 0.044, 0.082, 0.48]
+  },
+  cutscene: { life: 1.24, rise: 0.036, angularSize: 0.031, maxSize: 0.132, reach: 0.103, lift: 0, depth: 0.021 },
+  stroll: { life: 1.52, rise: 0.083, angularSize: 0.040, maxSize: 0.195, reach: 0.118, lift: 0.078, depth: 0.043 },
+  combat: { life: 1, rise: 0.022, angularSize: 0.057, maxSize: 0.280, reach: 0.123, lift: 0.035, depth: 0.067 }
 };
-// Context- & camera-angle-aware placement for Vee's floating 2.5D anime manpu:
-// - cutscene / intimate close-up: tucked tightly beside the upper temple, sleek scale, longer readable beat.
-// - combat: punchier scale, wider & higher clearance outside blade swings and hair cape, fast impact snap.
-// - stroll / casual convo: floats higher & softer above the crown-temple arc with gentler bob/slide and longer hang time.
-// - 360° camera-angle adaptation: from behind Vee in 3rd-person gameplay (frontDot < 0), smoothly lifts into the upper-outer halo
-//   and pulls forward toward the camera in view space so her Shion crown & wide cape never clip or hide the glyph.
-const _manpuCam = new V3();
+const _manpuCam = new V3(), _manpuUp = new V3(), _manpuBack = new V3();
 function veeManpuContext(expression, distance, fight) {
-  if (typeof window !== 'undefined' && window.__manpuMode) return window.__manpuMode;
-  const cine = typeof Cam !== 'undefined' && Cam.cine && !Cam.cine.menu;
-  if (cine || distance < 1.32) return 'cutscene';
-  const talking = (typeof Dialogue !== 'undefined' && (Dialogue.cur || (Dialogue.asides && Dialogue.asides.length)))
-    || (typeof Campaign !== 'undefined' && !!Campaign.dialogue);
+  if (Game.state === 'cutscene' || (Cam.cine && !Cam.cine.menu && Settings.get('cinematic')) || distance < 1.32) return 'cutscene';
+  const talking = Dialogue.cur || Dialogue.asides.length || Campaign.dialogue;
   const combatCue = expression === 'shock' || expression === 'hurt' || expression === 'rage' || expression === 'alert';
-  if (fight || (combatCue && !talking)) return 'combat';
-  return 'stroll';
+  return fight || (combatCue && !talking) ? 'combat' : 'stroll';
 }
-function updateVeeManpu(V, expression, age, duration, headRight, headForward, headPos, hasWideBack, distance, scale, fight) {
+function updateVeeManpu(figure, fight, scale, dt) {
+  const { expr: expression, vee: V, t } = figure.eyes;
+  const headPos = figure._hc, headRight = figure._hX, headForward = figure._hZ;
   const mesh = V.manpu, U = mesh.userData.manpu;
   const name = expression === 'comedic' ? 'sweat' : expression;
-  const cue = VEE_MANPU[name];
+  const cue = VEE_MANPU.cues[name];
   if (!cue) { U.strength = 0; mesh.visible = false; return; }
-  const ctx = veeManpuContext(expression, distance, fight);
-  const [baseLife, halfSize, baseHeight, inside] = cue;
-  // Presentation tuning per gameplay context
-  const lifeK = ctx === 'stroll' ? 1.42 : ctx === 'cutscene' ? 1.25 : 1.0;
-  const sizeK = ctx === 'combat' ? 1.18 : ctx === 'stroll' ? 1.08 : 0.88;
-  const distK = ctx === 'combat' ? (name === 'shock' ? 0.036 : 0.031) : ctx === 'stroll' ? 0.028 : 0.024;
-  const maxSz = ctx === 'combat' ? 0.21 : ctx === 'stroll' ? 0.175 : 0.125;
-  const reachK = ctx === 'combat' ? 1.16 : ctx === 'stroll' ? 1.10 : 0.96;
-  const ctxLift = ctx === 'stroll' ? 0.038 : ctx === 'combat' ? 0.022 : 0.0;
-  const animK = ctx === 'combat' ? 1.15 : ctx === 'stroll' ? 0.78 : 0.88;
+  const [baseLife, halfSize, height, inside] = cue;
+  const age = t - V.manpuAt;
+  const camera = R.camera;
+  const cameraRight = V.cameraRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  const cameraBack = _manpuBack.set(0, 0, 1).applyQuaternion(camera.quaternion);
+  _manpuCam.subVectors(camera.position, headPos);
+  const distance = _manpuCam.length();
+  const depth = Math.max(0.01, cameraBack.dot(_manpuCam));
+  const headX = -cameraRight.dot(_manpuCam);
+  const front = headForward.dot(_manpuCam.normalize());
+  const rear = sstep(0.12, -0.77, front);
+  const nose = cameraRight.dot(headForward);
+  const context = veeManpuContext(expression, distance, fight);
 
-  duration = Math.min(baseLife * lifeK, duration * lifeK);
-  U.strength = sstep(0, ctx === 'combat' ? 0.018 : 0.030, age) * (1 - sstep(duration * 0.58, duration, age));
+  // Pick the open side on entry. During a camera orbit, keep that side and
+  // give the ink more room where the back of the hair moves underneath it.
+  if (!V.manpuSide) {
+    const profile = VEE_MANPU[context];
+    const screenX = headX * camera.projectionMatrix.elements[0] / depth;
+    const temple = name === 'hurt' ? V.flinchSide || 1 : name === 'smirk' ? V.smirkSide : -1;
+    const preferred = rear > 0.72 && Math.abs(screenX) > 0.07 ? Math.sign(screenX)
+      : temple * (cameraRight.dot(headRight) < 0 ? -1 : 1);
+    V.manpuSide = Math.abs(screenX) > 0.51 ? -Math.sign(screenX)
+      : Math.abs(nose) > 0.37 ? Math.sign(nose) : preferred;
+    V.manpuLife = Math.min(baseLife * profile.life, V.manpuFor);
+    V.manpuRise = profile.rise;
+    V.manpuScene = Number(context === 'cutscene');
+    V.manpuCombat = Number(context === 'combat');
+    V.manpuClearance = 0;
+  }
+  const side = V.manpuSide;
+  const life = V.manpuLife, rise = V.manpuRise;
+  U.strength = sstep(0, rise, age) * (1 - sstep(life * 0.64, life, age));
   mesh.visible = U.strength >= 0.005;
   if (!mesh.visible) return;
 
-  // Camera viewing-angle analysis relative to Vee's head: frontDot = +1 dead front, 0 profile, -1 dead behind in gameplay
-  const cameraRight = V.cameraRight.set(1, 0, 0).applyQuaternion(R.camera.quaternion);
-  _manpuCam.subVectors(R.camera.position, headPos).normalize();
-  const frontDot = clamp(headForward.dot(_manpuCam), -1, 1);
-  const rear = sstep(0.18, -0.45, frontDot);       // 0 from front -> 1 from behind in 3rd-person gameplay
-  const profile = 1 - Math.abs(frontDot);          // 1 at side profile
-  const forward = cameraRight.dot(headForward);    // screen-horizontal projection of her nose direction
+  const scene = V.manpuScene = damp(V.manpuScene, Number(context === 'cutscene'), 19, dt);
+  const combat = V.manpuCombat = damp(V.manpuCombat, Number(context === 'combat'), 19, dt);
+  const stroll = Math.max(0, 1 - scene - combat);
+  const tuning = (key) => VEE_MANPU.cutscene[key] * scene + VEE_MANPU.stroll[key] * stroll + VEE_MANPU.combat[key] * combat;
+  const growth = Ease.outCubic(clamp01(age / (rise * 2.1)));
+  const impact = name === 'shock' || name === 'hurt' || name === 'rage';
+  const pulse = impact ? Math.sin(age * 42) * Math.exp(-age * 12) * (0.08 + 0.12 * combat) : 0;
+  const tremor = impact ? Math.sin(age * 91) * Math.exp(-age * 14) * (0.004 + 0.008 * combat) : 0;
+  const slide = name === 'sweat' ? (0.026 + 0.030 * stroll) * sstep(rise, life * 0.9, age) : 0;
+  const bob = (0.005 * Number(name === 'smirk') + 0.011 * stroll) * Math.sin(age * 5.2);
 
-  if (!V.manpuSide) {
-    const facing = cameraRight.dot(headRight) < 0 ? -1 : 1;
-    const temple = name === 'hurt' ? V.flinchSide || 1 : name === 'smirk' ? V.smirkSide : -1;
-    V.manpuSide = rear > 0.55 ? (name === 'hurt' ? (V.flinchSide || 1) : 1) : temple * facing;
+  const size = clamp(distance * tuning('angularSize'), halfSize * scale, tuning('maxSize') * scale);
+  U.size = size * (0.56 + 0.44 * growth + pulse);
+  const hairSide = sstep(0.04, 0.84, -side * nose);
+  const hairBack = figure.mHairShell ? 0.065 : figure.tieM ? 0.044 : 0;
+  const clearance = hairBack * (0.56 * rear + 0.44 * hairSide);
+  const reach = (tuning('reach') + 0.029 * rear + clearance + tremor) * scale + U.size * inside;
+  const lift = (height + tuning('lift') + 0.041 * rear + clearance * 0.7 - slide + bob) * scale;
+  const pull = (tuning('depth') + 0.126 * rear + 0.060 * Math.abs(nose) + clearance) * scale;
+
+  // Measure the posed hair in the same projected space as the ink. Strands
+  // approaching the mark ease it out past their silhouette at temple height.
+  const cameraUp = _manpuUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  const headY = -cameraUp.dot(_manpuCam.subVectors(camera.position, headPos));
+  const inner = reach - U.size * inside, inkHeight = U.size * 0.72;
+  const feather = (figure.tieM ? 0.11 : 0.034) * scale;
+  let hairReach = 0;
+  for (const { hair, sp, a, ra } of figure.ropes) {
+    if (!hair || !sp || !ra.mesh.visible) continue;
+    const radius = (sp.r0 * (1 + (sp.flare || 0)) + (sp.bulge || 0) + sp.seg * 0.3) * scale;
+    for (const p of a.pts) {
+      _manpuCam.set(p.x - headPos.x, p.y - headPos.y, p.z - headPos.z);
+      const projection = depth / Math.max(0.08, depth - cameraBack.dot(_manpuCam));
+      const x = side * ((headX + cameraRight.dot(_manpuCam)) * projection - headX);
+      const r = radius * projection;
+      const y = (headY + cameraUp.dot(_manpuCam)) * projection - headY;
+      const overlap = sstep(inkHeight + r + feather, inkHeight + r, Math.abs(y - lift));
+      hairReach = Math.max(hairReach, (x + r + 0.009 * scale - inner) * overlap);
+    }
   }
-  // In 3/4 or profile views, keep the glyph on the open nose/sky side away from the ponytail or wide Shion back cape.
-  if (hasWideBack && rear < 0.65 && Math.abs(forward) > 0.26) V.manpuSide = Math.sign(forward);
-  const side = V.manpuSide;
-
-  const growth = 1 - Math.exp(-age * 24 * animK) * Math.cos(age * 49 * animK);
-  const shock = name === 'shock', hurt = name === 'hurt', sweat = name === 'sweat';
-  const tremor = shock ? Math.exp(-age * 10) * Math.sin(age * 113) * (ctx === 'combat' ? 0.010 : 0.007) : 0;
-  const pulse = name === 'rage' ? 1 + Math.sin(age * 28 * animK) * 0.072 : hurt ? 1 + Math.sin(age * 40 * animK) * 0.068 : 1;
-  const slide = sweat ? (ctx === 'stroll' ? 0.056 : 0.044) * sstep(0.06, 0.68 * lifeK, age) : 0;
-  const bob = (name === 'smirk' || ctx === 'stroll') ? (ctx === 'stroll' ? 0.011 : 0.007) * Math.sin(age * 8.5) : 0;
-
-  const baseSize = clamp(distance * distK, halfSize * sizeK * scale, maxSz * scale);
-  U.size = baseSize * (1 + 0.16 * rear) * Math.max(growth, 0.35) * pulse;
-  // Clear crown + wide cape smoothly from any angle; from behind (rear), lift above the crown/shoulder silhouette & pull toward camera
-  const reach = (0.112 * reachK + 0.036 * rear + tremor) * scale + U.size * inside;
-  const yPos = (baseHeight + ctxLift + 0.056 * rear - slide + bob + tremor * 0.5) * scale;
-  const zPull = (0.024 + 0.140 * rear + 0.045 * profile) * scale;
-  U.anchor.set(side * reach, yPos, zPull);
+  V.manpuClearance = Math.max(hairReach, damp(V.manpuClearance, hairReach, 18, dt));
+  U.anchor.set(side * (reach + V.manpuClearance), lift, pull);
   U.kind = WGPU.Figures.manpuKinds[name];
   U.age = age;
   U.side = side;
@@ -2520,7 +2557,7 @@ class HeroFigure extends Figure {
       const hasClasp = st.strands.some((sp) => sp.clasp || sp.backClasp);
       const claspM = hasClasp ? [
         T(VEE_CLASP.body, { gloss: 0.90, rimK: 1.35, keep: 0.34 }),
-        T(VEE_CLASP.gold, { gloss: 0.95, rimK: 1.40, keep: 0.52 }),
+        T(VEE_CLASP.gold, { gloss: 1.6, rimK: 1.45, keep: 0.62 }),
         new THREE.MeshBasicMaterial({ color: VEE_CLASP.accent, fog: true }),
       ] : null;
       const frontM = st.strands.some((sp) => sp.front) ? T(VEE_SHION_SHADE.front.hex, VEE_SHION_SHADE.front.o) : null;
@@ -2531,7 +2568,10 @@ class HeroFigure extends Figure {
         frontM.uniforms.uCableEdgeCol = { value: new THREE.Color(VEE_SHION_SHADE.front.edgeCol) };
       }
       // (a cable, sp.cable: two more rings than points, its blunt end bevelled and closed; 16 round it for the chamfered section, CABLE_RING)
-      for (const sp of st.strands) { const tube = loft(sp.cable ? sp.n + 2 : sp.n, sp.cable ? 16 : 8, sp.front ? frontM : this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, clasp: sp.clasp ? this.hairClasp(claspM, sp.clasp) : null, backClasp: sp.backClasp ? this.hairBackClasp(claspM) : null }); }
+      // (a cable's uv.y, 2026-12-01: 0 to 0.86 down its length, its end's bevel ring 0.93 and its closing ring 1, so FigureMaterial's cableEdge
+      // draws the cut-end hem the same thin line on every cable whatever its number of points)
+      const cableUv = (tube, n) => { const uv = tube.geo.attributes.uv, C = tube.C; for (let i = 0; i < n + 2; i++) for (let j = 0; j < C; j++) uv.setY(i * C + j, i < n ? 0.86 * i / (n - 1) : i === n ? 0.93 : 1); uv.needsUpdate = true; };
+      for (const sp of st.strands) { const tube = loft(sp.cable ? sp.n + 2 : sp.n, sp.cable ? 16 : 8, sp.front ? frontM : this.mHair); if (sp.cable) cableUv(tube, sp.n); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, clasp: sp.clasp ? this.hairClasp(claspM, sp.clasp) : null, backClasp: sp.backClasp ? this.hairBackClasp(claspM) : null }); }
     }
   }
 
@@ -2603,7 +2643,7 @@ class HeroFigure extends Figure {
   veeClothes(T, loft, mesh, cloth) {
     const P = this.parts, sheet = !!this.torsoRows.sheetBase;
     // Deep oxblood-burgundy leather belts + brushed champagne-titanium hardware cleanly separate waist layers from her pitch-black suit & indigo-slate trousers.
-    const M = { leather: T('#4e2130', { gloss: 0.28, rimK: 1.20, keep: 0.36 }),
+    const M = { leather: T('#57223a', { gloss: 0.30, rimK: 1.20, keep: 0.38 }),
       strap: this.mStrapV, steel: this.mSteelV, boot: this.mBoot };
     // the seat: the suit a cloth's thickness out from the hips to the thighs, its top tucked under the belt (dipping behind, so the core shows)
     const dip = (th) => 0.035 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.245 - dip(th);
@@ -2803,32 +2843,36 @@ class HeroFigure extends Figure {
     add(new THREE.BoxGeometry(0.0080, 0.0105, 0.0092), M[2], 0, -0.0158, 0); // (crimson-rose core jewel in the jaw notch)
     g.userData.k = Array.isArray(k) ? k : [+k || 1, +k || 1, +k || 1]; this.dress.add(g); return g;
   }
-  // Shion's iconic sculpted center-back spine harness riding the lower center panel of the fanning back cape
-  // (matched to 4K back ref: twin tall angular gold side prongs stepping into a heavy lower U-bracket + gunmetal housing + crimson-rose chevron core).
-  // Local frame: y up along center spine toward crown, x across back width, +z proud outward behind her back.
+  // Shion's center-back spine harness (Pass 2, 2026-12-01, against the user's 4K back photo): it spans the middle of her back fall, from her
+  // shoulder line down to a hand above the center hem, across the center spine and both cables beside it. Two tall champagne-gold rails, their
+  // tops cut on a rising slant, run straight down and then chamfer inward into a gunmetal housing; in it the faceted crimson-rose core (a
+  // T-headed chevron); under it a gunmetal plate with two vents, cradled by the heavy gold crown bracket (two horns up at its corners); two
+  // fine gunmetal vent slots on the hair between the rails. Local frame: origin the core's middle, y up her back toward the crown, x across
+  // her back, +z out behind her; every piece's back face on z = 0, lying on the hair (placed each frame: update, r.backClasp)
   hairBackClasp(M) {
-    const g = new THREE.Group(), add = (geo, m, x, y, z, rz = 0) => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.position.set(x, y, z); if (rz) o.rotation.z = rz; g.add(o); return o; };
-    const ext = (pts, depth, bv = 0.0014) => {
+    const g = new THREE.Group(), add = (geo, m, z) => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.position.z = z; g.add(o); return o; };
+    const ext = (pts, depth, bv) => { // a flat bevelled plate in this outline, its back face on z = 0
       const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]); sh.closePath();
-      const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * 0.85, bevelSegments: 1, curveSegments: 1 });
-      geo.translate(0, 0, -depth / 2); return geo;
+      const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * 0.8, bevelSegments: 1, curveSegments: 1 });
+      geo.translate(0, 0, bv); return geo;
     };
-    // Central beveled titanium spine housing plate
-    const plate = ext([[-0.022, -0.056], [0.022, -0.056], [0.028, -0.028], [0.024, 0.036], [0.012, 0.052], [-0.012, 0.052], [-0.024, 0.036], [-0.028, -0.028]], 0.010, 0.0016);
-    add(plate, M[0], 0, 0, 0.004);
-    // Heavy lower U-shaped champagne-gold cradle bracket gripping the bottom hem
-    const uJaw = ext([[-0.032, -0.044], [-0.020, -0.068], [0.020, -0.068], [0.032, -0.044], [0.024, -0.036], [0.015, -0.054], [-0.015, -0.054], [-0.024, -0.036]], 0.012, 0.0018);
-    add(uJaw, M[1], 0, -0.002, 0.007);
-    // Twin tall angular champagne-gold side-prong rails flanking the center panel, chamfering cleanly into the lower bracket
-    for (const sd of [-1, 1]) {
-      const prong = ext([[0, -0.026], [0.0075, -0.026], [0.0075, 0.078], [0.0015, 0.088], [0, 0.076]], 0.007, 0.0012);
-      add(prong, M[1], sd * 0.036 - (sd > 0 ? 0.004 : 0.0035), 0.018, 0.0085);
-      // 45° chamfered bridge linking each tall vertical prong cleanly into the lower U-bracket
-      add(new THREE.BoxGeometry(0.007, 0.026, 0.0075), M[1], sd * 0.030, -0.019, 0.008, sd * 0.56);
-    }
-    // Iconic faceted crimson-rose arrow/chevron core jewel nestled in the center housing
-    const core = ext([[0, 0.024], [0.011, 0.006], [0.014, -0.016], [0.005, -0.022], [0, -0.014], [-0.005, -0.022], [-0.014, -0.016], [-0.011, 0.006]], 0.006, 0.0014);
-    add(core, M[2], 0, -0.008, 0.0115);
+    const mir = (pts) => pts.map(([x, y]) => [-x, y]).reverse();
+    // the two rails: straight down from their slanted tops, then chamfered in toward the housing
+    const rail = [[0.060, 0.148], [0.073, 0.160], [0.073, -0.004], [0.034, -0.046], [0.025, -0.037], [0.060, -0.010]];
+    for (const P of [rail, mir(rail)]) add(ext(P, 0.0050, 0.0013), M[1], 0.0010);
+    // the gunmetal housing the rails run into, the core seated in it
+    add(ext([[-0.025, 0.026], [0.025, 0.026], [0.032, 0.004], [0.030, -0.030], [0.019, -0.050], [-0.019, -0.050], [-0.030, -0.030], [-0.032, 0.004]], 0.0048, 0.0012), M[0], 0.0006);
+    // the core: a T-headed chevron, its stem stepping down to a point
+    add(ext([[-0.007, 0.024], [0.007, 0.024], [0.009, 0.020], [0.021, 0.017], [0.023, 0.008], [0.012, 0.001], [0.011, -0.018], [0.005, -0.026], [-0.005, -0.026], [-0.011, -0.018], [-0.012, 0.001], [-0.023, 0.008], [-0.021, 0.017], [-0.009, 0.020]], 0.0040, 0.0011), M[2], 0.0068);
+    // a small gold nib above the core, on the housing
+    add(ext([[-0.004, 0.026], [0.004, 0.026], [0.003, 0.036], [-0.003, 0.036]], 0.0030, 0.0008), M[1], 0.0040);
+    // the plate under the housing, two vents in it
+    add(ext([[-0.033, -0.044], [0.033, -0.044], [0.036, -0.088], [-0.036, -0.088]], 0.0040, 0.0010), M[0], 0.0004);
+    for (const x of [-0.017, 0.017]) add(new THREE.BoxGeometry(0.008, 0.0022, 0.0012).translate(x, -0.056, 0.0006), M[0], 0.0050); // (two small vents, its own gunmetal)
+    // the heavy gold crown bracket: horns up at its corners, a dip between them cradling the plate, chamfered below
+    add(ext([[-0.052, -0.060], [-0.041, -0.074], [-0.037, -0.090], [0.037, -0.090], [0.041, -0.074], [0.052, -0.060], [0.050, -0.106], [0.034, -0.124], [-0.034, -0.124], [-0.050, -0.106]], 0.0058, 0.0016), M[1], 0.0012);
+    // two fine vent slots on the hair between the rails, over the core
+    for (const x of [-0.017, 0.017]) add(ext([[x - 0.0032, 0.058], [x + 0.0032, 0.058], [x + 0.0032, 0.110], [x - 0.0032, 0.104]], 0.0016, 0.0006), M[0], 0.0004);
     this.dress.add(g); return g;
   }
   ribbonOn(k) { return k === 'scarf' && !!this.look.scarf; } // dressed, a hero wears their own hair, and Vee her scarf (Clyde's bright thing is his wraps)
@@ -3217,6 +3261,7 @@ class HeroFigure extends Figure {
     // the gather, the calm before the Counter, then the glint and the glare; out on death)
     // (a scene drives them itself: ent.eyeSay an expression, ent.eyeAt where to look, ent.eyeGlint
     // fires the glint once; cutscene.js, the talk test)
+    let manpuFight;
     { const stylized = this.headKey === 'vee';
       let E = this.eyes;
       if (!E) {
@@ -3537,7 +3582,7 @@ class HeroFigure extends Figure {
         E.fightK = accent;
         // (about two pixels tall wherever the camera is, and long: a head and a half across at the play camera's distance; quieter up close, where the shapes speak)
         const cd = R.camera.position.distanceTo(hc), ht = Math.max(0.005, cd * 0.0045), len = Math.max(0.16, cd * 0.04) * (0.7 + 0.3 * E.fightK);
-        if (stylized) updateVeeManpu(E.vee, ex, E.t - E.vee.manpuAt, E.vee.manpuFor, _dx, _dz, hc, !!this.tieM || !!this.mHairShell, cd, s, fight);
+        if (stylized) manpuFight = fight;
         // FB-1025, 2026-10-24: the approved close almond stays its true size; only a little brightness carries it at distance.
         for (const m of E.mm) { m.scale.setScalar(1); m.material.uniforms.uSize.value = 0.86; }
         for (const sp of E.st) { sp.visible = E.fightK > 0.02; sp.material.color.copy(E.col).multiplyScalar(1.1 * E.fightK * bf * clamp((cd - 0.5) / 4, 0.3, 1)); sp.scale.set(len / (s * this.headS[0]), ht / (s * this.headS[1]), 1); }
@@ -3668,11 +3713,10 @@ class HeroFigure extends Figure {
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) { r.a.reset(_da.x, _da.y, _da.z);
           if (sp && sp.front && sp.lift) { const L = sp.lift, d = (this._lift || (this._lift = new V3())).copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2]).normalize(), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts; // (a front ribbon laid out down her front from the start: from one point it fell behind her shoulder and took seconds to swing round)
             for (let k = 1; k < pts.length; k++) { const f = Math.min(1, k / (sp.stiffN + 1)); q.copy(d).lerp(_DOWN, f * 0.9).addScaledVector(J.cF, 0.3 * f).normalize(); const p = pts[k], a = pts[k - 1]; p.x = p.px = a.x + q.x * sp.seg * s; p.y = p.py = a.y + q.y * sp.seg * s; p.z = p.pz = a.z + q.z * sp.seg * s; } }
-          if (sp && sp.cape) { // Pre-lay Shion's fanning stepped back cape cleanly on frame 0 so cables spawn already fanned & depth-tiered
-            const [fanX, zBack] = sp.cape, pts = r.a.pts, n = pts.length;
-            for (let k = 1; k < n; k++) { const u = k / (n - 1), p = pts[k], y = _da.y - k * sp.seg * s * 0.94, v = clamp((y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1);
-              const mx = lerp(J.hip.x, J.neck.x, v), mz = lerp(J.hip.z, J.neck.z, v), spread = lerp(_da.x - mx, -fanX * s * J.cRt.x, sstep(0.04, 0.88, u));
-              const wantLat = -fanX * s * sstep(0.05, 0.90, u), wantBack = (0.115 + zBack + 0.045 * u) * s;
+          if (sp && sp.cape) { // Pre-lay Shion's back fall on frame 0, already in its A-line and its shingled tiers (capeLat, capeBack)
+            const pts = r.a.pts, n = pts.length, rootLat = ((_da.x - J.neck.x) * J.cRt.x + (_da.z - J.neck.z) * J.cRt.z) / s;
+            for (let k = 1; k < n; k++) { const p = pts[k], L = k * sp.seg, y = _da.y - L * s * 0.97, v = clamp((y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1);
+              const mx = lerp(J.hip.x, J.neck.x, v), mz = lerp(J.hip.z, J.neck.z, v), wantLat = capeLat(sp.cape, rootLat, L) * s, wantBack = capeBack(sp.cape, L) * s;
               p.x = p.px = mx + J.cRt.x * wantLat - J.cF.x * wantBack; p.y = p.py = y; p.z = p.pz = mz + J.cRt.z * wantLat - J.cF.z * wantBack; } } }
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: sp && sp.front ? 12.5 : sp && sp.cable ? 11.5 : 8, drag: sp && sp.cable ? 0.022 : o.drag, flutter: sp && sp.front ? 2 + spd * 0.5 : sp && sp.cable ? 2 + spd * 0.5 : 4 + spd * 0.8, wind: sp && sp.cable ? [wind[0] * 0.3, 0.4, wind[2] * 0.3] : [wind[0] * 0.8, 1.2, wind[2] * 0.8] }); // (a cable heavy rubber: more weight, less drag (it damps the points' own speed, so more of it trails them further behind a moving root), flutter and run-wind, so a spin swings it and a sprint trails it at a slant, not flagged level like silk)
         if (sp && sp.lift) { // (a tie's lift: the root's first points drawn toward a curve that leaves the tie along the style's direction and bends down, held less and less, so the tail arcs out of it and falls; pushed straight out, it hung in a hook)
@@ -3684,21 +3728,29 @@ class HeroFigure extends Figure {
           for (let i = Math.max(1, n - sp.flickN); i < n; i++) { const p = pts[i], a = pts[i - 1], w = sp.flickW * (1 - (n - 1 - i) / sp.flickN) * (sp.flickFade ? Math.max(0, 1 - spd / sp.flickFade) : 1); p.x += (a.x + d.x * sp.seg - p.x) * w; p.y += (a.y + d.y * sp.seg - p.y) * w; p.z += (a.z + d.z * sp.seg - p.z) * w; }
         }
         if (sp && sp.cape) {
-          // 1:1 Shion fanning back cape guide: fans the 9 shingled flat cables smoothly outward across her shoulders into a wide
-          // A-line stepped mantle at rest/walk, relaxing cleanly at speed so the flat strips stream and flutter in combat & sprints.
-          const [fanX, zBack] = sp.cape, pts = r.a.pts, n = pts.length, calm = Math.max(0.20, 1 - spd / 7.2);
-          const rootLat = (pts[0].x - J.neck.x) * J.cRt.x + (pts[0].z - J.neck.z) * J.cRt.z;
+          // Shion's back fall, held in its shape (capeLat, capeBack): at a stand or a walk each point eased toward its place in the A-line and its
+          // shingle tier (a bias each frame, capped, so it still swings); let go with speed (calm), so a sprint, a turn or a cut streams the
+          // cables back and they settle into the stepped mantle again when she stops
+          const pts = r.a.pts, n = pts.length, calm = Math.max(0.20, 1 - spd / 7.2), bvx = this.vel.x * dt, bvz = this.vel.z * dt;
+          const rootLat = ((pts[0].x - J.neck.x) * J.cRt.x + (pts[0].z - J.neck.z) * J.cRt.z) / s;
           for (let i = 1; i < n; i++) {
-            const p = pts[i], u = i / (n - 1), v = clamp((p.y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1);
+            const p = pts[i], L = i * sp.seg, v = clamp((p.y - J.hip.y) / (J.neck.y - J.hip.y), 0, 1);
             const dx = p.x - lerp(J.hip.x, J.neck.x, v), dz = p.z - lerp(J.hip.z, J.neck.z, v);
             const lat = dx * J.cRt.x + dz * J.cRt.z, back = -(dx * J.cF.x + dz * J.cF.z);
-            // Head +X is left while chest J.cRt is right, so -fanX aligns with sp.at[2] side seamlessly (zero crossover)
-            const wantLat = lerp(rootLat, -fanX * s, sstep(0.06, 0.90, u));
-            const wantBack = (0.105 + zBack + 0.048 * u) * s;
+            // (head +X is her left, the chest's cRt her right: capeLat's -fanX lands on sp.at[2]'s side, no crossover)
+            const wantLat = capeLat(sp.cape, rootLat, L) * s, wantBack = capeBack(sp.cape, L) * s;
             const dLat = clamp((wantLat - lat) * 0.28, -0.018 * s, 0.018 * s) * calm;
             const dBack = clamp((wantBack - back) * 0.24, -0.014 * s, 0.014 * s) * calm;
             const ox = J.cRt.x * dLat - J.cF.x * dBack, oz = J.cRt.z * dLat - J.cF.z * dBack;
             p.x += ox; p.z += oz; p.px += ox * 0.85; p.pz += oz * 0.85;
+            // (the stop, 2026-12-01, from the RTX video: out of a sprint the trailing cables kept their speed as her body stopped and the whole fall
+            // swung forward over her head for a third of a second. Heavy rubber in air: its speed forward of her body's bled off each frame (a
+            // swing forward still shows, it never carries over), never ahead of the plane 5 cm behind her spine, never above its root)
+            const rf = (p.x - p.px - bvx) * J.cF.x + (p.z - p.pz - bvz) * J.cF.z;
+            if (rf > 0) { p.px += J.cF.x * rf * 0.24; p.pz += J.cF.z * rf * 0.24; }
+            const bk = back + dBack;
+            if (bk < 0.05 * s) { const k = 0.05 * s - bk; p.x -= J.cF.x * k; p.z -= J.cF.z * k; p.px -= J.cF.x * k; p.pz -= J.cF.z * k; }
+            const top = pts[0].y + 0.03 * s; if (p.y > top) { p.py += top - p.y; p.y = top; }
           }
         }
         if (sp && sp.cling) {
@@ -3755,13 +3807,15 @@ class HeroFigure extends Figure {
           r.tube.commit();
           if (r.clasp) { const a = pts[n - 2], e = pts[n - 1], m = this._clM || (this._clM = new THREE.Matrix4()), zz = this._clZ || (this._clZ = new V3()); tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, X, X, Z); zz.copy(Z).negate(); tg.negate(); zz.negate(); // (its own up along the strand back toward the root: the cuff's step hangs below)
             m.makeBasis(X, tg, zz); r.clasp.quaternion.setFromRotationMatrix(m); const ck = r.clasp.userData.k; r.clasp.position.set(e.x, e.y, e.z); r.clasp.scale.set(s * ck[0], s * ck[1], s * ck[2]); } // (on the cable's cut end: its collar grips the last few cm, its jaws hang below)
-          if (r.backClasp) { // Shion's center-back spine harness anchored cleanly along the lower-mid center spine cable, facing outward (-J.cF)
-            const a = pts[Math.max(0, n - 5)], c = pts[Math.max(0, n - 3)], e = pts[n - 1], m = this._clM || (this._clM = new THREE.Matrix4()), zz = this._clZ || (this._clZ = new V3());
-            tg.set(a.x - e.x, a.y - e.y, a.z - e.z).normalize(); // +y up along center spine toward crown
-            zz.copy(J.cF).negate(); zz.addScaledVector(tg, -zz.dot(tg)); if (zz.lengthSq() < 1e-5) zz.set(0, 0, -1); zz.normalize(); // +z outward behind her back
+          if (r.backClasp) { // Shion's spine harness on the center cable (hairBackClasp): its core 34 cm down it, its y along the chord from 16 cm
+            // above that to 12 cm below (the stretch it spans, so it lies along the cable as it swings), its z out of her back off the cable's face
+            const at = (L, out) => { const f = clamp(L / sp.seg, 0, n - 1.001), i0 = Math.floor(f), k = f - i0, a = pts[i0], e = pts[i0 + 1]; return out.set(lerp(a.x, e.x, k), lerp(a.y, e.y, k), lerp(a.z, e.z, k)); };
+            const m = this._clM || (this._clM = new THREE.Matrix4()), zz = this._clZ || (this._clZ = new V3()), c = this._clC || (this._clC = new V3()), lo = this._clL || (this._clL = new V3());
+            at(0.34 + 0.12, tg); at(0.34 - 0.16, lo); tg.sub(lo).negate().normalize(); // +y: up the cable toward the crown
+            zz.copy(J.cF).negate(); zz.addScaledVector(tg, -zz.dot(tg)); if (zz.lengthSq() < 1e-5) zz.set(0, 0, -1); zz.normalize(); // +z: out behind her back
             X.crossVectors(tg, zz).normalize();
             m.makeBasis(X, tg, zz); r.backClasp.quaternion.setFromRotationMatrix(m);
-            r.backClasp.position.set(c.x, c.y, c.z).addScaledVector(zz, 0.005 * s); r.backClasp.scale.setScalar(s);
+            at(0.34, c); r.backClasp.position.copy(c).addScaledVector(zz, ((sp.thick || 0.0045) + 0.0004) * s); r.backClasp.scale.setScalar(s);
           }
         } else { r.ra.update(r.a.pts); r.ra.mat.color.set(look.hair).multiplyScalar(FX.lit * 1.6); }
         continue;
@@ -3823,6 +3877,7 @@ class HeroFigure extends Figure {
       r.ra.update(r.a.pts); r.rb.update(r.b.pts);
       for (const rb of [r.ra, r.rb]) rb.mat.color.set(look.cloth.wraps).multiplyScalar(FX.lit * 0.55); // dark cloth, like the rest of him (the user, 2026-10-04: "why are Clyde's shoe straps blue still")
     }
+    if (manpuFight !== undefined) updateVeeManpu(this, manpuFight, s, dt);
     if (this.drapes) { // (look B) the torn panels: pinned round the waist under the rope, out of the legs
       const cp = this._drCap || (this._drCap = [new Float32Array(8), new Float32Array(8)]), v0 = 0.12;
       cp[0].set([J.hpR.x, J.hpR.y, J.hpR.z, J.knR.x, J.knR.y, J.knR.z, 0.13 * s, 0.16 * s]); cp[1].set([J.hpL.x, J.hpL.y, J.hpL.z, J.knL.x, J.knL.y, J.knL.z, 0.13 * s, 0.16 * s]);

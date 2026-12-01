@@ -126,15 +126,18 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
         const cUv = uv(), edgeCol = r('uCableEdgeCol', 'color', vec3(0.80, 0.83, 0.96)), edgeK = f('uCableEdge', 0.42);
         const shadeK = moon.mul(0.32).add(0.68).mul(lit);
         if (look.cableEdge === 'cable') {
+          // (a cable, dress.js CABLE_RING: uv.x 0 / 0.5 / 1 its two side walls, its bevels to 0.125 off them; uv.y 0..0.86 down it, its cut
+          // end's bevel and cap above 0.86.) A hairline just past the bevel, about a pixel at any distance (fwidth), a narrow dark crease inside
+          // it so the cable on top lifts off the one under it, and the same hairline round the cut end
           const dSide = min(abs(cUv.x.sub(0.5)), min(cUv.x, float(1).sub(cUv.x)));
-          const sW = max(fwidth(dSide).mul(1.3), float(0.015));
-          const sideLine = float(1).sub(smoothstep(float(0.136), float(0.136).add(sW), dSide));
-          const innerDip = smoothstep(float(0.136), float(0.165), dSide).mul(float(1).sub(smoothstep(float(0.165), float(0.225), dSide)));
-          const hW = max(fwidth(cUv.y).mul(1.35), float(0.014));
-          const hemLine = smoothstep(float(0.855).sub(hW), float(0.855), cUv.y);
-          const rootFade = smoothstep(float(0.04), float(0.14), cUv.y);
+          const aw = max(fwidth(dSide), float(0.0008)), lineEnd = float(0.1265);
+          const sideLine = float(1).sub(smoothstep(lineEnd, lineEnd.add(aw.mul(1.1)), dSide));
+          const crease = smoothstep(lineEnd, lineEnd.add(aw.mul(0.8)), dSide).mul(float(1).sub(smoothstep(lineEnd.add(aw.mul(1.2)), lineEnd.add(max(aw.mul(3.2), float(0.006))), dSide)));
+          const hW = max(fwidth(cUv.y).mul(1.2), float(0.0015));
+          const hemLine = smoothstep(float(0.858).sub(hW), float(0.858), cUv.y);
+          const rootFade = smoothstep(float(0.03), float(0.12), cUv.y);
           const mask = max(sideLine.mul(rootFade), hemLine);
-          col = col.mul(float(1).sub(innerDip.mul(0.24))).add(edgeCol.mul(edgeK).mul(mask).mul(shadeK));
+          col = col.mul(float(1).sub(crease.mul(0.42).mul(rootFade))).add(edgeCol.mul(edgeK).mul(mask).mul(shadeK));
         } else {
           const eW = max(fwidth(cUv.x).mul(1.4), float(0.032));
           const hemLine = float(1).sub(smoothstep(float(0.0), eW, cUv.x));
@@ -315,7 +318,10 @@ function manpuMaterial() {
   const anchor = value('anchor', new T.Vector3()), size = value('size', 1);
   const kind = value('kind', 0), age = value('age', 0), strength = value('strength', 0), side = value('side', 1);
   const center = modelViewMatrix.mul(vec4(0, 0, 0, 1)).xyz;
-  m.vertexNode = cameraProjectionMatrix.mul(vec4(center.add(anchor).add(vec3(positionLocal.xy.mul(size.mul(0.88)), 0)), 1));
+  // Bring the ink in front of the hair while preserving its projected gap and size.
+  const depth = max(center.z.negate(), 0.01), pull = min(anchor.z, depth.mul(0.28));
+  const xy = center.xy.add(anchor.xy).add(positionLocal.xy.mul(size.mul(0.88)));
+  m.vertexNode = cameraProjectionMatrix.mul(vec4(xy.mul(float(1).sub(pull.div(depth))), center.z.add(pull), 1));
 
   const rgb = (hex) => {
     const c = new T.Color(hex);
@@ -374,7 +380,7 @@ function manpuMaterial() {
       distance.assign(min(glint(-0.19, -0.08, 0.98, 0), min(glint(0.48, 0.46, 0.50, -1.9, true), glint(0.51, -0.45, 0.32, -3.1))));
     }).ElseIf(kind.equal(MANPU.hurt), () => {
       const q = vec2(p.x.mul(side), p.y).toVar();
-      distance.assign(rays(q, tick, [[-0.56, 0.12, 0.59, 1.95], [-0.45, -0.13, 0.22, 2.45], [-0.43, -0.36, -0.16, 1.77]]));
+      distance.assign(rays(q, tick, [[-0.56, 0.12, 0.59, 1.95], [-0.45, -0.13, 0.22, 2.25], [-0.43, -0.36, -0.16, 1.77]]));
     }).Else(() => {
       // A round base tapering to a small tip, with a short reflected arc.
       const q = rotate(p, -0.28).add(vec2(0, 0.20)).toVar();
@@ -384,14 +390,15 @@ function manpuMaterial() {
       distance.assign(select(axial.lessThan(0), length(base).sub(r),
         select(axial.greaterThan(a * h), length(base.sub(vec2(0, h))).sub(tip), dot(base, vec2(a, b)).sub(r))));
       const arc = q.sub(vec2(-0.02, -0.02)).toVar();
-      detail.assign(max(abs(length(arc).sub(0.22)).sub(0.036), max(arc.x.negate().add(0.035), arc.y.add(0.05))));
+      detail.assign(max(abs(length(arc).sub(0.22)).sub(0.045), max(arc.x.negate().add(0.035), arc.y.add(0.05))));
       sheen.assign(smoothstep(-0.30, 0.63, q.y).mul(0.24).add(0.76));
     });
     const aa = clamp(fwidth(distance).mul(0.65), 0.002, 0.16).toVar();
     const coverage = (edge) => smoothstep(aa.negate(), aa, edge).oneMinus();
     const fill = coverage(distance);
     const halo = coverage(distance.sub(max(0.060, aa.mul(0.78))));
-    const white = mix(core.mul(sheen), ink.mul(1.8), coverage(detail).mul(0.78));
+    const paper = select(kind.equal(MANPU.shock), vec3(1.12), core);
+    const white = mix(paper.mul(sheen), ink.mul(1.8), coverage(detail).mul(0.94));
     return vec4(mix(ink, white, fill.div(max(halo, 0.001)).clamp(0, 1)).mul(Light.whiteNode()), halo.mul(strength));
   })();
   m.colorNode = mark.rgb;
