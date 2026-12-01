@@ -577,17 +577,49 @@ HAIR.veeShion = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r]
   // narrower at the nape, full at the cut (flare), the middle two a step higher so they lap the outer ones like plates; the cuts step a
   // degree or two so a small notch shows between them (slanted, the outer corners read as points: every cut square).
   // (Pass 2's first try, crown bands and fringe plates apart: the plates' roots crossed on the crown in a pinwheel and a V over the brow)
-  for (const [ph, el, rk] of [[-40, 24.5, 1.0], [-13.5, 22.5, 1.007], [13.5, 23, 1.007], [40, 25, 1.0]]) {
-    const f = P(ph, el, 1.09 * rk), x = f[1]; // (x held: a band combed straight back keeps its offset across the head, C's x; through a point at the fringe's own round it twisted in an S)
-    B(0.172, [C(222, x * 0.5, 1.0), C(186, x * 0.78, 1.035 * rk), C(140, x * 0.95, 1.055 * rk), C(96, x, 1.062 * rk), C(62, x, 1.075 * rk), C(f[0] / D + 14, x, 1.087 * rk), f],
-      { flare: 0.38, thick: 0.044, feather: 0.12, seg: 34 });
+  // (Pass 3, 2026-12-01, the user: "the front of her hair doesnt look great, like the top of her head and front? ... lacks volume?? Or the
+  // hair cable ... isn't put nicely together": four 3.6 cm bands 4.9 cm apart at 6-9% off the skull read as a swim cap, the skull between
+  // them, and the front cables sprouted alone behind the ears. Now three layers, as Shion's: a full fringe of five overlapping plates lifted
+  // off the crown (r to 1.15, ~1.6 cm), lapping like scales out from the middle with only a small step notch at each cut; over it a thick outer
+  // cowl each side, prouder still (r to 1.19), from the back of the crown over the top and down past the temple and cheek, its lower end
+  // over the front cable's root so the cable runs on out of it; on her right the cowl runs on forward past the cheekbone to the jaw as the
+  // hime cheek blade, cut on a bevel)
+  for (const [ph, el, rk] of [[-39.5, 25, 0.992], [-20, 23.5, 1.0], [0, 22.5, 1.008], [20, 23.5, 1.0], [39.5, 25, 0.992]]) {
+    const f = P(ph, el, 1.105 * rk), x = f[1]; // (x held: a band combed straight back keeps its offset across the head, C's x; through a point at the fringe's own round it twisted in an S)
+    B(0.178, [C(222, x * 0.5, 1.0), C(190, x * 0.74, 1.04 * rk), C(150, x * 0.92, 1.1 * rk), C(110, x, 1.145 * rk), C(76, x, 1.15 * rk), C(f[0] / D + 16, x, 1.135 * rk), f],
+      { flare: 0.3, thick: 0.056, feather: 0.12, seg: 38 });
   }
-  // the temples: a hood band from the crown arching over each temple behind the fringe's ends, down to the ear, cut square
-  for (const sd of [1, -1]) B(0.17, [P(sd * 58, 48, 0.97), P(sd * 78, 34, 1.05), P(sd * 89, 16, 1.065), P(sd * 93, 2, 1.065), P(sd * 95, -10, 1.06)], { thick: 0.04, seg: 18 }); // (rooted under the fringe's outer band, not across it)
-  // the hime cheek strap (her right): one broad flat strap from the temple down past the cheekbone to beside the jaw, its end cut on a bevel
-  B(0.24, [P(-56, 52, 0.97), P(-68, 38, 1.07), P(-79, 18, 1.11), P(-82, -4, 1.13), P(-76, -25, 1.15), P(-66, -45, 1.17), P(-58, -60, 1.19)], { seg: 32, thick: 0.044, cut: 0.5, cutL: 0.08 });
-  // (her left's shorter strap went, Pass 2: lying on the temple band at its radius, the two fought for the same pixels beside her jaw)
+  // the outer cowl: a thick broad plate each side, rising out of the crown behind the top, arching forward over it and down past the temple
+  // and the cheek, standing proud of the fringe (its outer plates tucked under it); her left's ends over the front cable's root at the ear,
+  // her right's (the head frame's -x) runs on forward to the jaw as the hime cheek blade, its end cut on a bevel
+  for (const sd of [1, -1]) {
+    const top = [P(sd * 142, 46, 1.03), P(sd * 120, 60, 1.12), P(sd * 92, 64, 1.18), P(sd * 68, 52, 1.205), P(sd * 72, 33, 1.2), P(sd * 78, 14, 1.185)];
+    if (sd > 0) B(0.25, [...top, P(84, -4, 1.155), P(87, -16, 1.13)], { thick: 0.062, feather: 0.22, rootFade: 0.25, flare: 0.08, bend: 0.85, seg: 44 });
+    else B(0.25, [...top, P(-81, -4, 1.17), P(-76, -25, 1.18), P(-67, -44, 1.19), P(-59, -60, 1.2)], { thick: 0.062, feather: 0.18, rootFade: 0.2, flare: 0.06, bend: 0.85, seg: 56, cut: 0.5, cutL: 0.06 });
+  }
   return out; })();
+// the hime cut's temple clips (Pass 3, 2026-12-01, Shion's two tabs where the outer frame meets the fringe, in Vee's gunmetal and warm white):
+// a slim bevelled tab on each side, lying on the outer cowl's middle at the temple (on one of its waypoints), its length down the cowl, a warm-white bar across its
+// upper end. [round from the nose, up] where it sits, and a point further down the cowl its length runs toward; on the skull (skullAt) at the
+// cowl's radius, lifted by its half thickness (thick, head radii) and the tab's own
+const SHION_CLIPS = { at: [[72, 33], [78, 14]], r: 1.2, thick: 0.062, size: [0.0115, 0.028, 0.0036] };
+function shionTempleClips(skull, R, M) {
+  const g = new THREE.Group(), D = Math.PI / 180, [cw, cl, ct] = SHION_CLIPS.size, dir = (ph, el, o) => o.set(Math.sin(ph * D) * Math.cos(el * D), Math.sin(el * D), Math.cos(ph * D) * Math.cos(el * D));
+  const onCowl = (ph, el, o) => { dir(ph, el, o); const k = skull(Math.acos(clamp(o.y, -1, 1)), Math.atan2(o.x, o.z), new V3()).length() * SHION_CLIPS.r + SHION_CLIPS.thick * R + ct * 0.5; return o.multiplyScalar(k); };
+  const sh = new THREE.Shape(), hw = cw / 2 - 0.0012, hl = cl / 2 - 0.0012, ch = 0.0026; // (a long octagon: chamfered corners, the lower end narrower)
+  [[-hw + ch, hl], [hw - ch, hl], [hw, hl - ch], [hw * 0.82, -hl + ch], [hw * 0.82 - ch, -hl], [-hw * 0.82 + ch, -hl], [-hw * 0.82, -hl + ch], [-hw, hl - ch]].forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); sh.closePath();
+  const body = new THREE.ExtrudeGeometry(sh, { depth: ct - 0.0016, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0011, bevelSegments: 1, curveSegments: 1 }); body.translate(0, 0, -(ct - 0.0016) / 2);
+  const bar = new THREE.BoxGeometry(cw * 0.62, 0.0021, 0.0008), pin = new THREE.BoxGeometry(0.0013, cl * 0.38, 0.0007);
+  const a = new V3(), b = new V3(), n = new V3(), t = new V3(), x = new V3(), m = new THREE.Matrix4();
+  for (const sd of [1, -1]) {
+    const [[p0, e0], [p1, e1]] = SHION_CLIPS.at; onCowl(sd * p0, e0, a); onCowl(sd * p1, e1, b);
+    n.copy(a).normalize(); t.subVectors(a, b); t.addScaledVector(n, -n.dot(t)).normalize(); x.crossVectors(t, n).normalize(); // (y up the tab, toward the crown; z off the head)
+    const clip = new THREE.Group(); m.makeBasis(x, t, n); clip.quaternion.setFromRotationMatrix(m); clip.position.copy(a);
+    for (const [geo, mat, y, z] of [[body, M[0], 0, 0], [bar, M[1], cl * 0.3, ct / 2 + 0.0002], [pin, M[1], -cl * 0.08, ct / 2 + 0.00015]]) { const o = new THREE.Mesh(geo, mat); o.frustumCulled = false; o.position.set(0, y, z); clip.add(o); }
+    g.add(clip);
+  }
+  return g;
+}
 // Vee's hair in the suit (2026-10-06; the user: "Vee's hair also aren't great... it's just not good, I don't
 // like the style"): the scalp's clumps, and strands on ropes, each anchored on her head at [back, up, side] in head radii (the head's own
 // frame), n points `seg` apart, a tube round it: r0 at the root swelling by `bulge` near it, tapering to `tip` by the power `taper`;
@@ -654,7 +686,8 @@ const VEE_HAIR = {
   // rooted round the back of the skull (wrap: each one's width laid round the head, so from every side they show faces) falling straight
   // to the lower back, each with a sleeker clamp; two a tier under them, shorter, between the outer ones; and a shorter hime side cable
   // behind each ear to the collarbone, cut square. No curl: heavy rubber hangs straight and swings as a whole
-  shion: { clumps: 'veeShion', cap: [0.022, 0.012], strands: (() => {
+  // (cap [all over, the back's fullness, the crown's lift under the fringe and cowl (Pass 3: the skull no longer shows between them)])
+  shion: { clumps: 'veeShion', cap: [0.022, 0.012, 0.075], strands: (() => {
     const T = (o) => ({ seg: 0.036, bulge: 0, tip: 0, taper: 1, flat: 0.2, own: true, wrap: true, cable: true, root: 0.75, ...o }), D = Math.PI / 180;
     const at = (ph, up) => { const p = ph * D, h = Math.sqrt(Math.max(0, 1.02 - up * up)); return [-Math.cos(p) * h, up, Math.sin(p) * h]; }; // [back, up, side] on the head, ph round from the nose (+ her left)
     const out = [];
@@ -670,7 +703,8 @@ const VEE_HAIR = {
     // the two front cables: from just behind the temples, forward and out over the collarbones, down the outside of the chest to the waist;
     // their width across her (twist: round the head at the root, across the chest by a third of the way down), turned a little outward; the
     // full clamp on each end
-    for (const sd of [1, -1]) out.push(T({ at: at(sd * 92, 0.0), n: 13, seg: 0.037, r0: 0.0225, thick: 0.003, flare: 0.03, root: 0.7, wrap: false, twist: 0.3, roll: -sd * 0.2, front: true, clasp: true, cling: 0.006, clingX: [0.046, 0.062], clingF: 0.085,
+    // (Pass 3: rooted a little forward, lower and out, under the outer cowl's end, so each cable runs on out of the cowl's frame)
+    for (const sd of [1, -1]) out.push(T({ at: at(sd * 88, -0.1).map((v) => v * 1.06), n: 13, seg: 0.037, r0: 0.0225, thick: 0.003, flare: 0.03, root: 0.7, wrap: false, twist: 0.3, roll: -sd * 0.2, front: true, clasp: true, cling: 0.006, clingX: [0.046, 0.062], clingF: 0.085,
       lift: [-0.32, -0.94, sd * 0.05], stiff: 0.55, stiffN: 4 }));
     return out; })() },
 };
@@ -2141,13 +2175,14 @@ class HeroFigure extends Figure {
       this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = keptHead(R0, sheet, [cy1, L1], this.headS); }
     const hairWho = isC ? 'clyde' : 'vee', capLine = this.cB ? CLYDE_B_CAP : isC ? CLYDE_CAP[0] : (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3);
     const shion = veeSuit && Variant.is('veeHair', 'shion'); // (her hair's style, 2026-12-01: Shion's hime cut, or the approved high ponytail)
-    const capVol = this.cB ? (th) => 0.06 + 0.03 * Math.cos(th) : isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : shion ? (th, ph) => VEE_HAIR.shion.cap[0] + VEE_HAIR.shion.cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th); // (the hime cut's cap fuller, a sculpted crown under its panels)
+    const capVol = this.cB ? (th) => 0.06 + 0.03 * Math.cos(th) : isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : shion ? (th, ph) => VEE_HAIR.shion.cap[0] + VEE_HAIR.shion.cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th) + VEE_HAIR.shion.cap[2] * (1 - sstep(0.95, 1.85, th)) * sstep(-0.6, 0.3, Math.sin(th) * Math.cos(ph)) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th); // (the hime cut's cap fuller, a sculpted crown under its panels)
     this.hairM = mesh(hairGeometry(b.headR, refit ? (ph) => hairFitLine(hairWho, ph, capLine(ph)) : capLine, capVol, skullAt(this.headM.geometry), refit), this.mHair);
     this.hairStyle = shion ? VEE_HAIR.shion : veeSuit ? { ...VEE_HAIR.blade, strands: VEE_HAIR.blade.strands.map((sp) => sp.wrap && !sp.own ? { ...sp, at: refit ? [HAIR_FIT.vee.lock[0], HAIR_FIT.vee.lock[1], Math.sign(sp.at[2]) * HAIR_FIT.vee.lock[2]] : [-0.04, 0.23, Math.sign(sp.at[2]) * 0.88] } : sp) } : null;
     // Fit the approved cuts to the sheet skull: feathered roots, a lower crown, the same flowing points at the back.
     let clumps = this.cB ? HAIR.clydeKnot : (L.ponytail ? HAIR[this.hairStyle.clumps] : HAIR.clydeF).map((c) => L.ponytail ? { ...c, rootFade: 0.15 } : { ...c, seg: Math.max(c.seg || 12, 28), sides: 10, feather: 0.4, rootFade: 0.24, flat: (c.flat || 0.45) * 0.8, path: c.path.map(([a, x, r], i) => [a, x, i === 0 && !c.flow ? 0.997 : 1 + (r - 1) * lerp(0.4 * (refit ? HAIR_FIT.clyde.crown : 1), 1, sstep(2.1, 2.9, a))]) });
     if (refit && !this.cB) clumps = hairFitClumps(hairWho, clumps); // (look B's are drawn on the sheet skull as they are)
     this.hairC = clumpHair(b.headR, clumps, skullAt(this.headM.geometry)); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
+    if (shion) this.clumpM.add(shionTempleClips(skullAt(this.headM.geometry), b.headR, [T(VEE_CLASP.body, { gloss: 0.3, rimK: 0.6, keep: 0.16 }), new THREE.MeshBasicMaterial({ color: VEE_CLASP.accent, fog: true })])); // (Pass 3: the temple clips, children of the scalp's pieces so they wear its pose, scale and visibility; a softer rim than the end clasps': small, at 1.25 they lit up whole)
     { // (the cap's roots fade to the scalp's colour, so the hairline is hair growing from skin, not a cap's edge)
       const capMat = isC ? T(L.hair, { rimK: 0.45 }) : T(hShade.hex, hShade.o); capMat.uniforms.uSheen.value = HEAD_SHEEN * (isC ? 0.4 : hShade.sheen || 0.4);
       capMat.look.rootK = HEAD_SHEEN * 0.6; // (its roots, the top 22% of the cap, fade to the scalp's colour with that much more sheen: js/webgpu/figure.js)
