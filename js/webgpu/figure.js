@@ -129,20 +129,22 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
           // (a cable, dress.js CABLE_RING: uv.x 0 / 0.5 / 1 its two side walls, its bevels to 0.125 off them; uv.y 0..0.86 down it, its cut
           // end's bevel and cap above 0.86.) A hairline just past the bevel, about a pixel at any distance (fwidth), a narrow dark crease inside
           // it so the cable on top lifts off the one under it, and the same hairline round the cut end
+          // (2026-12-01: only that hairline where the bevel meets the face, not the whole side wall and bevel: from the side the 6 mm walls lit
+          // up as broad grey bands, slats; the wall itself stays the cable's black, lit only by the rim)
           const dSide = min(abs(cUv.x.sub(0.5)), min(cUv.x, float(1).sub(cUv.x)));
           const aw = max(fwidth(dSide), float(0.0008)), lineEnd = float(0.1265);
-          const sideLine = float(1).sub(smoothstep(lineEnd, lineEnd.add(aw.mul(1.1)), dSide));
+          const sideLine = float(1).sub(smoothstep(aw.mul(0.55), aw.mul(1.35), abs(dSide.sub(lineEnd.sub(aw.mul(0.6))))));
           const crease = smoothstep(lineEnd, lineEnd.add(aw.mul(0.8)), dSide).mul(float(1).sub(smoothstep(lineEnd.add(aw.mul(1.2)), lineEnd.add(max(aw.mul(3.2), float(0.006))), dSide)));
           const hW = max(fwidth(cUv.y).mul(1.2), float(0.0015));
           const hemLine = smoothstep(float(0.858).sub(hW), float(0.858), cUv.y);
-          const rootFade = smoothstep(float(0.03), float(0.12), cUv.y);
+          const rootFade = smoothstep(float(0.004), float(0.03), cUv.y); // (from just under the crown's edge: the back cables root high on the crown, 2026-12-01)
           const mask = max(sideLine.mul(rootFade), hemLine);
           col = col.mul(float(1).sub(crease.mul(0.42).mul(rootFade))).add(edgeCol.mul(edgeK).mul(mask).mul(shadeK));
         } else {
           const eW = max(fwidth(cUv.x).mul(1.4), float(0.032));
           const hemLine = float(1).sub(smoothstep(float(0.0), eW, cUv.x));
           const pW = max(fwidth(cUv.y).mul(1.25), float(0.018));
-          const panelLine = float(1).sub(smoothstep(float(0.0), pW, cUv.y)).mul(0.55);
+          const panelLine = float(1).sub(smoothstep(float(0.0), pW, cUv.y)).mul(0.85); // (Shion's crown: the back cables' seams carried on up it, nearly as bright as theirs)
           col = col.add(edgeCol.mul(edgeK).mul(max(hemLine, panelLine)).mul(shadeK));
         }
       }
