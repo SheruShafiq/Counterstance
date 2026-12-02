@@ -1006,7 +1006,8 @@ const CLYDE_TORSO = [[-0.24, 0.12, 0.092, 0.104, 0, 0], [-0.08, 0.148, 0.1, 0.11
 // least 35%": measured bare, her hips 38 cm across on an 18 cm waist, 2.1 times (image 20's own extreme; a woman's ~1.4, a drawn heroine's
 // ~1.6), the side 25 cm deep at the glutes. Her hip joints 2.3 cm in each side, the hips' curve below the waist half as much (VEE_SUIT_W),
 // the thighs' tops narrower from the front (suitShape), the glutes 45% less proud (VEE_FORM))
-BUILD.vee = { hipW: 0.077, hipH: 0.96, torso: 0.5, neck: 0.056, headR: 0.104, ua: 0.28, fa: 0.26, th: 0.48, sh: 0.48, sw: 0.133, blade: 0.98, hilt: 0.26, r: { torsoW: 0.19, torsoD: 0.11, ua: 0.039, fa: 0.033, th: 0.08, sh: 0.058, neck: 0.036 } }; // (Alien X fem sculpt pass 3, 2026-12-01: graceful 13.3 cm shoulder joints, sleek sculpted arm radii 3.9 / 3.3 cm)
+// (Alien X fem sculpt pass 3, 2026-12-01: graceful 13.3 cm shoulder joints, sleek sculpted arm radii 3.9 / 3.3 cm)
+BUILD.vee = { hipW: 0.077, hipH: 0.96, torso: 0.5, neck: 0.056, headR: 0.104, ua: 0.28, fa: 0.26, th: 0.48, sh: 0.48, sw: 0.133, blade: 0.98, hilt: 0.26, r: { torsoW: 0.19, torsoD: 0.11, ua: 0.039, fa: 0.033, th: 0.08, sh: 0.058, neck: 0.036 } };
 // (2026-11-30, the procedural rebuild: a fuller head (9.8 → 10.4 cm) on a slimmer, shorter neck (7 → 5.6 cm), so the crown stays where it was
 // (~1.78 m) and every clip's reach and contact with it; the shoulders 6 mm wider each side, the forearm a millimetre fuller: from the RTX close-ups
 // a pin head on a pillar over a narrow shelf)
@@ -2610,6 +2611,169 @@ function updateVeeManpu(figure, fight, scale, dt) {
   U.side = side;
 }
 
+// ── Vee's katana and saya, Canon 7755 (2026-12-02): the feudal brass, round iron and gold cap went. Year 7755 has free personal EM
+// fields, so a fight is decided by a high-momentum mono-edge; hers is still a curved, single-edged Japanese katana, built in her suit's
+// own language: a matte carbon-obsidian back sweeping into a polished silver-white hamon and edge, a recessed micro-conduit fuller
+// (bo-hi) along the shinogi, cold gunmetal at rest and warm-white only when it is energised; a chamfered gunmetal habaki with a
+// hairline induction seam; an elongated-hexagonal obsidian guard with angled vents, chamfered like her obi clasp and her hair clamps; a
+// diamond-ribbed obsidian grip with a deep crimson under-inlay showing through its recesses (her stilettos' hidden sole); a chamfered
+// kashira with a warm-white tick. The saya a faceted obsidian composite along the blade's own curve (cx), so the rim light runs down
+// its chamfers as separate ridges; a gunmetal koiguchi with a recessed mag-lock slit (dim at rest, a pulse at each draw and noto); a
+// mag-gimbal housing on its upper third, its hub toward her slung keeper; a restrained warm-white circuit trace along its outer face; a
+// beveled gunmetal kojiri. Rig.js's frame and numbers kept exactly (the guard at y 0, +y the blade, back +x, edge −x, the blade's and
+// the hilt's lengths, the curve): reach, hitboxes and the hand don't move. The eight children in their order (VeeMove.render): blade,
+// edge, habaki, tsuba, tsuka, kashira, saya, kojiri ──
+const VEE_GRIP_Y = 0.055; // (the fist's centre below the tsuba along the grip, m: at 4.5 cm its knuckles still lapped the guard's rim)
+const VEE_KATANA = { rest: '#2a2f3a', warm: '#fff3e7', gun: '#262b36', trim: '#3b404d', obsidian: '#12141b', grip: '#14171f', rib: '#232734', crimson: '#6b1020' };
+// a faceted prism along y: rings [y, x (its centre), half-width in x, in z], the profile's corners [x, z] (unit) round it; each facet its
+// own strip (smooth along it, a crisp edge across, so a chamfer catches the rim as its own line); each turned to face out; ends capped
+function facetPrism(prof, rings, cap0 = true, cap1 = true) {
+  const pos = [], idx = [], n = prof.length, at = (r, k) => [r[1] + prof[k][0] * r[2], r[0], prof[k][1] * r[3]];
+  for (let k = 0; k < n; k++) {
+    const k2 = (k + 1) % n, base = pos.length / 3, ox = prof[k][0] + prof[k2][0], oz = prof[k][1] + prof[k2][1];
+    for (const r of rings) pos.push(...at(r, k), ...at(r, k2));
+    const A = at(rings[0], k), B = at(rings[0], k2), C = at(rings[1], k), u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+    const flip = (u[1] * v[2] - u[2] * v[1]) * ox + (u[0] * v[1] - u[1] * v[0]) * oz < 0;
+    for (let i = 0; i < rings.length - 1; i++) { const a = base + i * 2, b = a + 1, c = a + 2, d = a + 3; if (flip) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
+  }
+  for (const [r, s, on] of [[rings[0], -1, cap0], [rings[rings.length - 1], 1, cap1]]) {
+    if (!on) continue; const base = pos.length / 3; pos.push(r[1], r[0], 0); for (let k = 0; k < n; k++) pos.push(...at(r, k));
+    for (let k = 0; k < n; k++) { const a = base + 1 + k, b = base + 1 + (k + 1) % n, A = at(r, k), B = at(r, (k + 1) % n), ny = (A[2]) * (B[0] - r[1]) - (A[0] - r[1]) * B[2]; if (ny * s > 0) idx.push(base, a, b); else idx.push(base, b, a); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// the saya's section (back +x, edge −x): flat faces either side, chamfered to a narrow back and a narrower roof over the edge
+const SAYA_PROF = [[1, 0.42], [0.68, 1], [-0.6, 1], [-1, 0.3], [-1, -0.3], [-0.6, -1], [0.68, -1], [1, -0.42]];
+const OCT_PROF = [[1, 0.42], [0.42, 1], [-0.42, 1], [-1, 0.42], [-1, -0.42], [-0.42, -1], [0.42, -1], [1, -0.42]];
+// the blade: each section from the back round to the edge and back down the other face (an iori-mune's peak, its shoulder, the fuller's
+// lip, its floor, its lower lip, the shinogi ridge, the hamon's dark and bright sides, the edge); colours under the blade's tint
+function veeBladeGeo(len) {
+  const N = 48, cx = (t) => 0.026 * t * t, pos = [], col = [], idx = [], edge = [], ful = [], fidx = [];
+  const cS = [0.05, 0.13, 0.07, 0.035, 0.035, 0.07, 0.17, 0.2, 1.45], cE = 2.0, R = 18;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, y = t * len, c = cx(t), w = lerp(0.031, 0.023, t), th = lerp(0.0072, 0.0048, t), k = sstep(0.9, 1.0, t), back = c + w / 2 * (1 - k * 0.15), ridge = back - w * 0.3 * (1 - k), ed = lerp(c - w / 2, back, Math.pow(k, 1.4)), h = th / 2 * (1 - Math.pow(k, 2) * 0.9);
+    const hf = 0.5 + 0.09 * Math.sin(t * 46) + 0.04 * Math.sin(t * 17 + 1), hm = lerp(ridge, ed, hf), hh = h * (1 - hf), hm2 = hm - 0.0006;
+    const gk = sstep(0.028, 0.05, y) * (1 - sstep(0.8, 0.87, t)), sh = back - 0.0018 * (1 - k), lipA = back - w * 0.055 * (1 - k), botA = back - w * 0.085 * (1 - k), botB = ridge + w * 0.045 * (1 - k), lipB = ridge + w * 0.02 * (1 - k), gz = h * (0.94 - 0.5 * gk);
+    const face = [[sh, h * 0.62], [lipA, h * 0.94], [botA, gz], [botB, gz], [lipB, h * 0.985], [ridge, h], [hm, hh], [hm2, hh * 0.98]];
+    pos.push(back, y, 0); col.push(cS[0], cS[0] * 1.05, cS[0] * 1.25);
+    face.forEach(([x, z], q) => { pos.push(x, y, z); const v = cS[q + 1]; col.push(v, v * 1.02, v * (v > 1 ? 1.04 : 1.2)); });
+    pos.push(ed, y, 0); col.push(cE, cE, cE);
+    for (let q = face.length - 1; q >= 0; q--) { pos.push(face[q][0], y, -face[q][1]); const v = cS[q + 1]; col.push(v, v * 1.02, v * (v > 1 ? 1.04 : 1.2)); }
+    edge.push([ed - 0.0004, y]);
+    // the fuller's conduit: a strip on the groove's floor, both faces, narrowing to nothing where the groove ends
+    const fx0 = lerp(botA, botB, 0.5 - 0.38 * Math.sqrt(gk)), fx1 = lerp(botA, botB, 0.5 + 0.38 * Math.sqrt(gk)), fz = gz + 0.00012;
+    ful.push(fx0, y, fz, fx1, y, fz, fx0, y, -fz, fx1, y, -fz);
+    if (i) { const a = (i - 1) * 4; fidx.push(a, a + 4, a + 1, a + 1, a + 4, a + 5, a + 2, a + 3, a + 6, a + 3, a + 7, a + 6); }
+  }
+  for (let i = 0; i < N; i++) for (let q = 0; q < R; q++) { const a = i * R + q, b = i * R + (q + 1) % R, c2 = a + R, d = b + R; idx.push(a, c2, b, b, c2, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const ep = [], ei = []; edge.forEach(([x, y], i) => { const wd = 0.0009 * (1 - Math.pow(i / N, 6)); ep.push(x, y, -wd, x, y, wd); if (i) { const a = (i - 1) * 2; ei.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+  const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3)); eg.setIndex(ei);
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(ful, 3)); fg.setIndex(fidx);
+  return { blade: g, edge: eg, fuller: fg };
+}
+// the grip: an oval a little waisted, its shell knurled into raised diamonds (each facet flat, so each catches the light on its own), a
+// few cells left open on a staggered lattice where the crimson core under it shows
+function veeTsukaGeo(len) {
+  const N = 52, S = 24, pos = [], rad = (i, j) => { const t = i / N, wst = 1 - 0.06 * Math.sin(Math.PI * t), up = (i + j) % 2 === 0 ? 1.03 : 0.99, a = j / S * Math.PI * 2; return [Math.cos(a) * 0.0137 * wst * up, -t * len, Math.sin(a) * 0.0114 * wst * up]; };
+  for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) {
+    if (i > 2 && i < N - 3 && i % 6 === 3 && (j + (i % 12 === 3 ? 0 : 3)) % 6 === 0) continue; // (the windows: one cell in 36)
+    const a = rad(i, j), b = rad(i, (j + 1) % S), c = rad(i + 1, j), d = rad(i + 1, (j + 1) % S);
+    if ((i + j) % 2) pos.push(...a, ...b, ...c, ...b, ...d, ...c); else pos.push(...a, ...b, ...d, ...a, ...d, ...c); // (split along the raised diagonal: the diamonds' ridges)
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+function veeKatana(fig, T, b) {
+  const w0 = fig.weaponParts[0]; if (!w0 || !w0.habaki) return null;
+  const g = w0.g, len = b.blade, hilt = b.hilt, cx = (t) => 0.026 * t * t, Ls = len + 0.035, K = VEE_KATANA;
+  for (const c of [...g.children]) { g.remove(c); if (c.geometry) c.geometry.dispose(); if (c.material && c.material !== fig.bladeMat && c.material !== fig.edgeMat) c.material.dispose(); }
+  const M = { gun: T(K.gun, { gloss: 0.9, rimK: 1.3, keep: 0.36 }), trim: T(K.trim, { gloss: 1.4, rimK: 1.3, keep: 0.72 }), obs: T(K.obsidian, { gloss: 0.55, rimK: 1.25, keep: 0.3 }),
+    rib: T(K.rib, { gloss: 0.6, rimK: 1.15, keep: 0.3 }), crimson: T(K.crimson, { gloss: 0.15, rimK: 0.6, keep: 0.2 }) };
+  const glow = (hex) => new THREE.MeshBasicMaterial({ color: hex, fog: true }), G = { fuller: glow(K.rest), slit: glow(K.warm), tick: glow(K.warm), trace: glow(K.warm) };
+  G.fuller.side = THREE.DoubleSide; G.trace.color.multiplyScalar(0.55); G.tick.color.multiplyScalar(0.85);
+  const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; }, grp = (...a) => { const o = new THREE.Group(); o.add(...a); return o; };
+  const chamferShape = (w, h, c) => { const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + c, -y); s.lineTo(x - c, -y); s.lineTo(x, -y + c); s.lineTo(x, y - c); s.lineTo(x - c, y); s.lineTo(-x + c, y); s.lineTo(-x, y - c); s.lineTo(-x, -y + c); s.closePath(); return s; };
+  const ext = (sh, d, bv = 0.0006) => new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: 1, curveSegments: 1 });
+  // [0] the blade, its fuller's conduit riding it (so the growing blade's scale takes both); [1] the edge's line
+  const B = veeBladeGeo(len); fig.bladeMat.vertexColors = true;
+  const bm = grp(mesh(B.blade, fig.bladeMat), mesh(B.fuller, G.fuller)), edge = mesh(B.edge, fig.edgeMat);
+  // [2] the habaki: a chamfered gunmetal wedge round the blade's root, a hairline induction seam round it low down
+  const hs = new THREE.Shape(); hs.moveTo(-0.0168, 0); hs.lineTo(0.0178, 0); hs.lineTo(0.0172, 0.02); hs.lineTo(0.0148, 0.0238); hs.lineTo(-0.0128, 0.0238); hs.lineTo(-0.0156, 0.02); hs.closePath();
+  const habaki = grp(mesh(ext(hs, 0.0092).translate(0, 0, -0.0046), M.gun), mesh(new THREE.BoxGeometry(0.0365, 0.0007, 0.0122), G.tick, 0.0005, 0.0046));
+  // [3] the tsuba: an elongated hexagon, its corners chamfered, two angled vents through it either side of the blade; a gunmetal inset
+  // on each face, a razor-thin steel band round its rim, a faint warm-white tick at each long end
+  const hex = (sx, sz, c) => { const P = [[sx, 0], [sx * 0.55, sz], [-sx * 0.55, sz], [-sx, 0], [-sx * 0.55, -sz], [sx * 0.55, -sz]], s = new THREE.Shape();
+    P.forEach(([x, z], i) => { const p0 = P[(i + 5) % 6], p1 = P[(i + 1) % 6], la = Math.hypot(p0[0] - x, p0[1] - z), lb = Math.hypot(p1[0] - x, p1[1] - z), a = [x + (p0[0] - x) * c / la, z + (p0[1] - z) * c / la], bb = [x + (p1[0] - x) * c / lb, z + (p1[1] - z) * c / lb];
+      if (i) s.lineTo(a[0], a[1]); else s.moveTo(a[0], a[1]); s.lineTo(bb[0], bb[1]); }); s.closePath(); return s; };
+  const vent = (sg) => { const h = new THREE.Path(), x0 = sg * 0.0215, x1 = sg * 0.031; h.moveTo(x0, -0.016); h.lineTo(x1, -0.009); h.lineTo(x1, 0.003); h.lineTo(x0, -0.004); h.closePath(); return h; };
+  const plate = hex(0.041, 0.0285, 0.0042); plate.holes.push(vent(1), vent(-1));
+  const flat = (geo, y) => geo.rotateX(-Math.PI / 2).translate(0, y, 0);
+  const rim = hex(0.0426, 0.0298, 0.0044); rim.holes.push(hex(0.0405, 0.0281, 0.0042));
+  const tsuba = grp(mesh(flat(ext(plate, 0.0038, 0.0007), -0.0052), M.obs), mesh(flat(ext(rim, 0.0016, 0), -0.004), M.trim),
+    ...[-0.0063, -0.0009].map((y) => mesh(flat(ext(hex(0.024, 0.017, 0.0035), 0.0006, 0.0002), y), M.gun)),
+    ...[-1, 1].map((sg) => mesh(new THREE.BoxGeometry(0.0045, 0.0009, 0.0009), G.tick, sg * 0.0368, -0.0005, 0)));
+  // [4] the tsuka: the crimson core, the ribbed shell over it, a chamfered gunmetal fuchi under the guard
+  const core = mesh(new THREE.CylinderGeometry(1, 1, hilt - 0.004, 16).scale(0.0121, 1, 0.0099), M.crimson, 0, -0.006 - hilt / 2);
+  const tsuka = grp(core, mesh(veeTsukaGeo(hilt - 0.012), M.rib, 0, -0.016), mesh(facetPrism(OCT_PROF, [[-0.0062, 0, 0.0158, 0.013], [-0.0145, 0, 0.0158, 0.013], [-0.0168, 0, 0.0148, 0.0122]]), M.gun));
+  // [5] the kashira: a chamfered gunmetal cap, beveled shut, a warm-white status tick down each face
+  const ky = -0.006 - hilt;
+  const kashira = grp(mesh(facetPrism(OCT_PROF, [[ky + 0.008, 0, 0.0148, 0.0123], [ky + 0.0055, 0, 0.0156, 0.013], [ky - 0.0045, 0, 0.0156, 0.013], [ky - 0.0085, 0, 0.0118, 0.0096]]), M.gun),
+    ...[-1, 1].map((sg) => mesh(new THREE.BoxGeometry(0.0011, 0.0062, 0.0008), G.tick, 0.002, ky + 0.0005, sg * 0.0132)));
+  // [6] the saya: the faceted body along the curve; the koiguchi; the mag-gimbal; the trace
+  const sx = (y) => 0.021 * (1 - 0.25 * (y / Ls) ** 2), sz = (y) => 0.0135 * (1 - 0.12 * (y / Ls) ** 2), sc = (y) => cx(Math.min(1, y / len)) + 0.002;
+  const ring = (y, k = 1, kz = k) => [y, sc(y), sx(y) * k, sz(y) * kz], rings = []; for (let i = 0; i <= 40; i++) rings.push(ring(i / 40 * Ls));
+  const body = mesh(facetPrism(SAYA_PROF, rings, false, true), M.obs);
+  const koi = mesh(facetPrism(SAYA_PROF, [ring(-0.0015, 1.05), ring(0.0015, 1.12), ring(0.031, 1.12), ring(0.035, 1.05)]), M.gun);
+  const mouth = mesh(new THREE.BoxGeometry(0.031, 0.0005, 0.0078), glow('#050508'), 0.002, -0.0018); // (the empty mouth's slot)
+  const slits = [-1, 1].map((sg) => mesh(new THREE.BoxGeometry(0.024, 0.0014, 0.0006), G.slit, sc(0.017) - 0.002, 0.017, sg * (sz(0.017) * 1.12 + 0.0001)));
+  const yG = Ls * 0.2, gim = [mesh(facetPrism(SAYA_PROF, [ring(yG - 0.022, 1.06), ring(yG - 0.019, 1.1), ring(yG + 0.019, 1.1), ring(yG + 0.022, 1.06)]), M.gun),
+    ...[-1, 1].map((sg) => mesh(facetPrism(SAYA_PROF, [ring(yG + sg * 0.0205, 1.115), ring(yG + sg * 0.0185, 1.115)], false, false), M.trim))];
+  // (the hub toward her body (−z on the hip): a gunmetal drum, an obsidian face, a warm-white ring round it, docking to her keeper)
+  const hz = -sz(yG) * 1.1, hub = (geo) => geo.rotateX(Math.PI / 2);
+  gim.push(mesh(hub(new THREE.CylinderGeometry(0.0125, 0.0135, 0.0085, 8)), M.gun, sc(yG), yG, hz - 0.0042), mesh(hub(new THREE.CylinderGeometry(0.0085, 0.0085, 0.0012, 8)), M.obs, sc(yG), yG, hz - 0.009),
+    mesh(new THREE.TorusGeometry(0.0103, 0.0006, 4, 24), G.slit, sc(yG), yG, hz - 0.0088));
+  // (and outside, the lock's chamfered plate with its tick; the tick and the hub's ring the koiguchi's slit's own light, so the lock's
+  // pulse shows where the saya clears her hip as well as at its mouth)
+  gim.push(mesh(ext(chamferShape(0.026, 0.026, 0.005), 0.0016, 0.0005), M.gun, sc(yG), yG, sz(yG) * 1.1 - 0.0002), mesh(new THREE.BoxGeometry(0.012, 0.0011, 0.0006), G.slit, sc(yG) - 0.004, yG - 0.006, sz(yG) * 1.1 + 0.0021));
+  // the trace: a circuit line along the outer face's upper (edge-side) half, 45° jogs and pads, the gimbal's band between its two runs
+  const tr = [], ti = [], facePt = (s, y) => [sc(y) + lerp(-0.6, 0.68, s) * sx(y), y, sz(y) + 0.00025], seg = (s0, y0, s1, y1, hw = 0.0004) => {
+    const A = facePt(s0, y0), Bp = facePt(s1, y1), dx = Bp[0] - A[0], dy = Bp[1] - A[1], l = Math.hypot(dx, dy) || 1, px = -dy / l * hw, py = dx / l * hw, a = tr.length / 3;
+    tr.push(A[0] + px - dx / l * hw, A[1] + py - dy / l * hw, A[2], A[0] - px - dx / l * hw, A[1] - py - dy / l * hw, A[2], Bp[0] + px + dx / l * hw, Bp[1] + py + dy / l * hw, Bp[2], Bp[0] - px + dx / l * hw, Bp[1] - py + dy / l * hw, Bp[2]); ti.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); };
+  const pad = (s, y, r = 0.0013) => seg(s, y - r, s, y + r, r);
+  const path = (P) => { for (let i = 1; i < P.length; i++) seg(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]); pad(...P[0]); pad(...P[P.length - 1]); };
+  path([[0.3, 0.046], [0.3, yG - 0.045], [0.18, yG - 0.032]]);
+  path([[0.18, yG + 0.032], [0.3, yG + 0.045], [0.3, Ls * 0.42], [0.42, Ls * 0.42 + 0.012], [0.42, Ls * 0.58]]);
+  path([[0.13, yG + 0.07], [0.13, Ls * 0.36]]);
+  const trg = new THREE.BufferGeometry(); trg.setAttribute('position', new THREE.Float32BufferAttribute(tr, 3)); trg.setIndex(ti);
+  const trace = mesh(trg, G.trace); trace.material.side = THREE.DoubleSide;
+  const saya = grp(body, koi, mouth, ...slits, ...gim, trace);
+  // [7] the kojiri: a beveled gunmetal cap over the saya's end, a machined steel chamfer at its top catching the light
+  const kojiri = grp(mesh(facetPrism(SAYA_PROF, [ring(Ls - 0.04, 1.07), ring(Ls - 0.003, 1.07), ring(Ls + 0.0045, 0.78, 0.72)]), M.gun),
+    mesh(facetPrism(SAYA_PROF, [ring(Ls - 0.043, 1.0), ring(Ls - 0.04, 1.095)], false, false), M.trim));
+  saya.visible = kojiri.visible = false;
+  for (const o of [bm, edge, habaki, tsuba, tsuka, kashira, saya, kojiri]) o.traverse((m) => { if (m.isMesh) m.frustumCulled = false; });
+  // (the hand's grip, 2026-12-02: the fist (the group's origin) on the upper tsuka just under the guard, not round the tsuba, so the
+  // hexagonal tsuba and the habaki show in her hand; everything VEE_GRIP_Y up the grip's axis. VeeMove.render sets the hip's copy back by the
+  // same, so the koiguchi stays at VeeMove.hip()'s mouth)
+  for (const o of [bm, edge, habaki, tsuba, tsuka, kashira, saya, kojiri]) o.position.y += VEE_GRIP_Y;
+  g.add(bm, edge, habaki, tsuba, tsuka, kashira, saya, kojiri);
+  Object.assign(w0, { bm, edge, habaki, saya, kojiri });
+  return { G, e: 0, pulse: 0, vg: null, t: null, rest: new THREE.Color(K.rest), warm: new THREE.Color(K.warm), c: new THREE.Color() };
+}
+// every frame: the fuller warms with what the blade is doing (a parry's window, a catch's flash, the rush and its charge, a cut, a fresh
+// draw), and the koiguchi's slit flares for 0.28 s whenever the blade leaves or locks into the saya (vGrip to or from the sheath)
+function veeKatanaStep(k, ent) {
+  const now = Time.real, dt = k.t === null ? 0 : clamp(now - k.t, 0, 0.1); k.t = now;
+  const vg = ent.vGrip || 0; if (vg !== k.vg) { if (k.vg && (vg === 1 || k.vg === 1)) k.pulse = 0.28; k.vg = vg; }
+  k.pulse = Math.max(0, k.pulse - dt);
+  const st = ent.state, cut = st === 'attack' || st === 'wheel' || st === 'wheelCharge' || st === 'vThrowC' || st === 'vImpaleCharge', drawn = vg !== 1;
+  const want = drawn ? Math.max(ent.parryWin > 0 ? 1 : 0, ent.bladeFlash || 0, ent.rush ? 0.85 : 0, (ent.rushCharge || 0) * 0.9, cut ? 0.75 : 0, k.pulse > 0 ? 1 : 0) : 0;
+  k.e += (want - k.e) * (1 - Math.exp(-dt * (want > k.e ? 22 : 5)));
+  const sh = 0.85 + 0.15 * Math.sin(now * 14);
+  k.G.fuller.color.copy(k.rest).lerp(k.c.copy(k.warm).multiplyScalar(1.7 * sh), clamp01(k.e));
+  const p = k.pulse / 0.28; k.G.slit.color.copy(k.warm).multiplyScalar(0.42 + 2.1 * p * p);
+}
+
 class HeroFigure extends Figure {
   // the bodies a worker is finishing (bodyStart), finished before anything is drawn: R.render
   static pending = new Set();
@@ -2705,6 +2869,7 @@ class HeroFigure extends Figure {
     // on/off, so two of these with the same side on the same kind of geometry shared one build, and with it the first one's uniforms: her
     // trousers drew in the sash's white, her straps, belt and boots in her hair's values. A string of its own on each makes the key differ.
     // Hers only: his keep the look they were approved in)
+    if (!isC) this.vk = veeKatana(this, T, b); // (hers alone: Canon 7755's katana and mag-lock saya; his and every other figure's as rig.js builds them)
     if (!isC) for (const m of this.mats) m.figureKey = 'vee' + (HeroFigure.keySeq = (HeroFigure.keySeq || 0) + 1);
   }
 
@@ -2931,13 +3096,13 @@ class HeroFigure extends Figure {
     if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.008) || ((c === 4 || c === 5) && v <= (sheet ? .32 : .3)), (c, v) => c === 6 ? 0.020 : 0.015, 1, 6));
     else P.push({ k: 'torso', l: loft(10, 32, cloth), v0: -0.14, v1: 0.22, off: 0.012, drape: 1, dip, dipW: (v) => sstep(0.0, 0.2, v) });
     for (const sh of this.shells) this.dress.add(sh.mesh);
-    // the belts (vs: the rings' heights; xsec's θ as measured on her in the viewer, 2026-11-30: π/2 her front, 3π/2 her back, 0 her left, π
-    // her right): the obi a band a step proud over the trousers' top, its edges rounded in, a hairline of crimson lining under its lower
+    // the belts (vs: the rings' heights; xsec's θ as measured on her, 2026-12-02, the keeper's world position against her hip joints:
+    // π/2 her front, 3π/2 her back, 0 her right, π her left): the obi a band a step proud over the trousers' top, its edges rounded in, a hairline of crimson lining under its lower
     // edge; a slim keeper strap slung at an angle across her left hip, where the saya rides
     const band = (v0, v1, lo, hi) => (v) => (v < v0 + 0.004 || v > v1 - 0.004 ? lo : hi);
     P.push({ k: 'torso', l: loft(4, 40, M.lining), vs: [0.157, 0.159, 0.166, 0.168], offAt: band(0.157, 0.168, 0.0135, 0.0175), drape: 0.3, dip, dipW: () => 1 });
     P.push({ k: 'torso', l: loft(4, 40, M.obi), vs: [0.162, 0.168, 0.238, 0.244], offAt: band(0.162, 0.244, 0.016, 0.0215), drape: 0.3, dip, dipW: () => 1 });
-    const sling = (th) => 0.0225 + 0.0225 * Math.cos(th) + 0.035 * lobe(th, Math.PI * 1.5, 0.6);
+    const sling = (th) => 0.0225 - 0.0225 * Math.cos(th) + 0.035 * lobe(th, Math.PI * 1.5, 0.6); // (lowest at π, her left hip, under the saya: 2026-12-02, it was slung on her right)
     P.push({ k: 'torso', l: loft(4, 40, M.plate), vs: [0.131, 0.135, 0.152, 0.156], offAt: band(0.131, 0.156, 0.0185, 0.0225), drape: 0.3, dip: sling, dipW: () => 1 });
     // the piping: open arcs a hair proud of the obi's face, round her front (band, path: [v, θ] along it; v less the obi's own dip there)
     const pipe = (v, a, b, off, w, mat) => P.push({ k: 'band', l: loft(33, 6, mat), n: 32, w, off, open: true, path: (u) => { const th = lerp(a, b, u); return [v - dip(th), th]; } });
@@ -2954,7 +3119,7 @@ class HeroFigure extends Figure {
     // the obi's side plates, either side of the clasp, each with a short lit seam down it
     for (const sg of [-1, 1]) tmount(0.2025, Math.PI / 2 + sg * 0.95, 0.0219, [chamfer(0.022, 0.054, 0.006, 0.0024), M.plate], [new THREE.BoxGeometry(0.0011, 0.03, 0.001).translate(sg * 0.004, 0.003, 0.0038), M.glow]);
     // the keeper on the slung strap, where the saya's mount hangs (a chamfered gunmetal loop, a lit tick on it)
-    { const th = 0.35; tmount(0.1435 - sling(th), th, 0.0245, [chamfer(0.03, 0.03, 0.006, 0.003), M.plate], [chamfer(0.018, 0.012, 0.003, 0.0012, 0.0004).translate(0, 0, 0.0036), M.obi], [new THREE.BoxGeometry(0.012, 0.0012, 0.001).translate(0, -0.009, 0.0042), M.glow]); }
+    { const th = Math.PI - 0.35; tmount(0.1435 - sling(th), th, 0.0245, [chamfer(0.03, 0.03, 0.006, 0.003), M.plate], [chamfer(0.018, 0.012, 0.003, 0.0012, 0.0004).translate(0, 0, 0.0036), M.obi], [new THREE.BoxGeometry(0.012, 0.0012, 0.001).translate(0, -0.009, 0.0042), M.glow]); }
     // (Pass 4, 2026-11-30, the user: "The jacket or whatever it is on her arms make her look weirdly buff": the bloused sleeves, their
     // bicep bands and buckles went; her arms are the fitted suit's, its arm circuit lines showing)
     // the trouser legs (Pass 3, 2026-11-30, the user: "Not a fan of the pants, her original pants from iteration 6 looked better, these don't
@@ -3377,6 +3542,7 @@ class HeroFigure extends Figure {
     if (this._bpend) this.bodyFinish(); // (drawn again before the last frame's body was finished: finish it first)
     EyeAccent.step(ent);
     super.update(J, ent);
+    if (this.vk) veeKatanaStep(this.vk, ent);
     const on = true; for (const m of this.prim) m.visible = false; this.dress.visible = true; if (this.acc.headband) this.acc.headband.visible = false; // (always dressed: the ink capsules went, 2026-10-07)
     if (on) { this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = true; if (this.tieM) this.tieM.visible = true; if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(true); } if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, Infinity); } }
     this.showRopes(on && this.group.visible);

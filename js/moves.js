@@ -311,7 +311,7 @@ const Moves = {
     const busy = F[0].step || F[1].step, other = worst >= 0 ? F[1 - worst] : null;
     if (!busy && worst >= 0 && m.stepGap <= 0 && (wErr > 1 || (m.paired && wErr > 0.3))) { // a step: the one furthest out first; its partner follows if it needs to
       const q = F[worst], fast = Math.abs(m.yawRate) > 4 || wErr > 2;
-      q.step = { t: 0, dur: fast ? 0.15 : 0.22, x0: q.x, z0: q.z, h0: q.h }; m.paired = !m.paired && err[1 - worst] > 0.3; m.stepGap = 0.02;
+      q.step = { t: 0, dur: m.stepDur ? m.stepDur[fast ? 1 : 0] : fast ? 0.15 : 0.22, x0: q.x, z0: q.z, h0: q.h }; m.paired = !m.paired && err[1 - worst] > 0.3; m.stepGap = 0.02; // (stepDur: a body's own [calm, quick] steps: Vee's tall stand)
     } else if (!busy && wErr <= 0.3) m.paired = false;
     for (let f = 0; f < 2; f++) {
       const q = F[f], t = ST[f], k = f ? 'L' : 'R';

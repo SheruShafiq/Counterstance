@@ -217,6 +217,20 @@ const _VEE_POLES = { sheath: { poleR: [0.85, -1, -0.15], poleL: [-0.45, -1, -0.6
   rev: { poleR: [0.55, -1, -0.35], poleL: [-0.45, -1, -0.62] } };
 // Beat 1 walk (live by default so the user can test in prod; toggleable via VeeMove.setWalkV2(false) or window.VEE_WALK_V2 = false).
 globalThis.VEE_WALK_V2 = globalThis.VEE_WALK_V2 !== false;
+// Beat 1 idle (2026-12-02; the user: "I love the walk ... I am not a fan of her idle standing though, it looks weirdly hunched and ruins
+// the walk's elegance every time she stops walking"). With the walk on, standing keeps the walk's body: its two-segment spine (pelvis
+// tipped a little forward, the lumbar near upright, the chest open over it), the flat stiletto boots, the same carries. A narrow
+// contrapposto: the left (back) foot bears the weight on a near-straight knee, the right a hand ahead, turned out, its knee soft; the
+// free hip ~3° low, the ribs answering it. The hips' height is solved from the planted boots each tick (never past a straight knee).
+const VEE_IDLE = {
+  spine: { pelvisPitch: 0.1, lumbarPitch: 0.028, lumbarRoll: 0, lumbarYaw: 0, chestPitch: -0.072, chestRoll: -0.04, chestYaw: 0.02, headRoll: -0.018, shRF: -0.006, shLF: -0.006 },
+  // [x right, z ahead, turn out] of each ankle in her root frame: right (front), left (back, the weight)
+  sheath: [[0.052, 0.068, d2r(9)], [-0.062, -0.052, -d2r(7)]], drawn: [[0.062, 0.078, d2r(8)], [-0.068, -0.056, -d2r(8)]],
+  kneeBack: d2r(6.5), kneeFront: d2r(14), kneeMin: d2r(4), steps: [0.28, 0.22], hyNom: -0.055, breathHz: 1 / 4.2,
+};
+const VEE_IDLE_KEYS = Object.keys(VEE_IDLE.spine);
+const VEE_IDLE_BLEND = ['hx', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'pR', 'sR', 'sL', 'rR', 'aR', 'yR', 'rL', 'aL', 'yL', 'bY', 'bP', 'bR', 'grip', 'eR', 'eL'];
+const veeLegReach = (b, knee) => Math.sqrt(b.th * b.th + b.sh * b.sh + 2 * b.th * b.sh * Math.cos(knee));
 const VeeMove = {
   on(e) { return !!e && e.hero === 'vee' && e === Player; }, // (her plain behaviour since 2026-10-17, FB-938: the motion pass and the animation pass live)
   st(e) { return e.vm || (e.vm = { calm: 0, lastCut: -9, tr: null, ladder: 0, act: null, acts: 0, wasState: '', exit: null, apex: 0, wind: 0, dashIn: false, slideIn: 0, breath: 0, sparkT: 0, w: { idle: 0, loco: 0, air: 0 } }); },
@@ -262,12 +276,16 @@ const VeeMove = {
     return veeBootTransform({ yaw, pitch, roll: 0, pivotZ, treadWorld, ankleOffset: VEE_BOOT_ANKLE, down, phase }, e.scale || 1);
   },
   finishWalk(e, p) {
-    if (e.anim.proc !== mvVeeWalk || e.anim.clip) return;
+    if (e.anim.proc !== mvVeeWalk || e.anim.clip) return this.finishIdle(e, p);
     // (Beat 1: the ribcage answers the pelvis ~0.08 of a cycle late, and the head's roll gently against the chest's: the eyes glide)
     const w = e.vm.walk, ph = w.phase, turn = Math.sin(TAU * (ph - 0.08)), counter = Math.cos(TAU * (ph - 0.08));
     const v = p._vee = { pelvisPitch: 0.09 + 0.02 * Math.cos(2 * TAU * ph), lumbarPitch: 0.045, lumbarRoll: -0.018 * turn,
       chestPitch: -0.105, chestRoll: 0.013 * turn, chestYaw: -0.025 * counter, headRoll: 0.012 * Math.sin(TAU * ph),
       shRF: -0.017 * counter, shLF: 0.014 * counter, armPoleMode: 'loco', kneePoleMode: 'narrow' };
+    // out of the standing idle (Beat 1 idle): its spine eases into the walk's over the animator's own 0.3 s, never a jump
+    const m0 = e.vm; if (m0.idle2) m0.idle2.on = false; // (the stand starts over from the walk's last pose when she stops)
+    if (w.fromIdle === undefined) w.fromIdle = m0.lastVee && m0.lastVee.idle && e.time - m0.lastVee.t <= 0.06 ? { ...m0.lastVee } : null;
+    if (w.fromIdle && w.age < 0.3) { const k = Ease.inOutSine(clamp01(w.age / 0.3)); for (const key of VEE_IDLE_KEYS) v[key] = lerp(w.fromIdle[key] || 0, v[key] || 0, k); }
     const s = e.scale || 1, flat = w.flat || (w.flat = new V3());
     for (const [i, q] of w.feet.entries()) {
       const phase = veeCycle(ph + i * 0.5), down = phase < VEE_WALK_DUTY;
@@ -277,7 +295,9 @@ const VeeMove = {
         if (!q.down) {
           q.yaw = this.walkLanding(e, q.side, -phase / w.rate, w.rate, q.flat);
           // Entering mid-stance: the foot stays where it stands, turned as it was.
-          if (q.down === null) { const f = e.J['ft' + q.side]; q.flat.set(f.x, e.y, f.z); q.yaw = e.yaw - (e.anim.procFrom?.['f' + q.side + 'a'] || 0); }
+          if (q.down === null) { const f = e.J['ft' + q.side]; q.flat.set(f.x, e.y, f.z); q.yaw = e.yaw - (e.anim.procFrom?.['f' + q.side + 'a'] || 0);
+            // (out of the standing idle the boot stands flat where it was drawn: its own origin and turn, so the first step slides nothing)
+            const B = w.fromIdle && e.J['boot' + q.side]; if (B && B.origin) { q.flat.set(B.origin.x, e.y, B.origin.z); q.yaw = B.yaw; } }
           // Sample the surface at the actual strike point.
           q.floor = q.flat.y;
         }
@@ -290,9 +310,10 @@ const VeeMove = {
           if (q.down) { q.start.copy(q.flat); q.swingYaw = q.yaw; }
           else { // entering mid-swing: the rest of the swing, from where the foot is (no jump onto the path)
             q.start.copy(e.J['ft' + q.side]).setY(e.y); q.t0 = t;
+            const B = w.fromIdle && e.J['boot' + q.side]; if (B && B.origin) q.start.set(B.origin.x, e.y, B.origin.z);
             [q.lift0, q.travel0] = veeWalkKeys(VEE_WALK_SWING, t, w.keys);
             q.pitch0 = (e.anim.procFrom?.['t' + q.side] || 0) - swingPitch(t);
-            q.swingYaw = e.yaw - (e.anim.procFrom?.['f' + q.side + 'a'] || 0);
+            q.swingYaw = B && B.origin ? B.yaw : e.yaw - (e.anim.procFrom?.['f' + q.side + 'a'] || 0);
           }
         }
         let [lift, travel] = veeWalkKeys(VEE_WALK_SWING, t, w.keys);
@@ -309,6 +330,12 @@ const VeeMove = {
     }
     p.hy += w.correction;
     rigTorso(e, _veeTorso, p);
+    if (w.fromIdle && w.age < 0.5) { // (out of the stand the hips come down from its height over the blend: never past a planted leg's reach)
+      const most = (e.build.th + e.build.sh - 0.0018) * s; let drop = 0;
+      for (const q of w.feet) { if (!q.down) continue; const S = _veeTorso['hp' + q.side], h2 = (S.x - q.ankle.x) ** 2 + (S.z - q.ankle.z) ** 2;
+        if (h2 < most * most) drop = Math.max(drop, (S.y - q.ankle.y) - Math.sqrt(most * most - h2)); }
+      if (drop > 0) { p.hy -= drop / s; rigTorso(e, _veeTorso, p); }
+    }
     const reach = (e.build.th + e.build.sh) * s - 0.003;
     let terrainDrop = 0;
     for (const q of w.feet) {
@@ -350,6 +377,152 @@ const VeeMove = {
       for (let i = 0; i < 3; i++) cur[i] += (goal[i] - cur[i]) * kP;
       v[k] = cur;
     }
+    this.keepVee(e, p, v, false);
+  },
+  // the last spine, height and elbows drawn (walk or standing), so the other starts from exactly them
+  keepVee(e, p, v, idle) {
+    const m = e.vm, L = m.lastVee || (m.lastVee = {}), dt = e.time - (L.t ?? -9);
+    L.hyV = dt > 1e-5 && dt < 0.06 ? (p.hy - L.hy) / dt : 0;
+    for (const k of VEE_IDLE_KEYS) L[k] = v[k] || 0;
+    L.hy = p.hy; L.t = e.time; L.idle = idle; L.poleR = v.poleR && v.poleR.slice(); L.poleL = v.poleL && v.poleL.slice();
+    L.carry = !m.tr && !e.anim.overlay;
+  },
+  // Beat 1 idle: standing free on the ground with the walk on (guarding too: the guard's own pose rides on the same spine and boots)
+  idleV2(e) {
+    const a = e.anim;
+    return !!globalThis.VEE_WALK_V2 && this.on(e) && a.proc === procIdle && !(a.clip && !a.done) && e.state === 'free' && e.onGround &&
+      !(e.jumpCharging && e.jumpCharging()) && !(e.rushCharge > 0) && !e.vm?.story && !e.vm?.loadL;
+  },
+  tallFromWalk(e, m) {
+    if (!this.idleV2(e)) return false;
+    const I = m.idle2, L = m.lastVee;
+    return I && I.on ? !!I.from && I.age < 0.32 : !!(L && !L.idle && e.time - L.t <= 0.06 && m.solvedPose);
+  },
+  idleState(m) {
+    return m.idle2 || (m.idle2 = { on: false, age: 0, br: 0, g: 0, ck: 0, last: null, v: { ...VEE_IDLE.spine }, out: {}, hs: { x: 0, v: 0 },
+      pitch0: { R: 0, L: 0 }, poleR: [0.55, -1, -0.35], poleL: [-0.55, -1, -0.35], ankle: new V3(), flat: new V3() });
+  },
+  // the standing carries, the walk's without its stride: sheathed, the left hand on the saya's mouth and the right resting on the tsuka by
+  // the guard; drawn (R), the left on the empty saya and the blade low and forward, its point ~24° under level. J: a torso solved with _vee.
+  idleCarry(e, p, m, J, k) {
+    if (k <= 0) return;
+    const s = e.scale || 1, b = Math.sin(this.idleState(m).br);
+    p.grip = lerp(p.grip || 0, 0, k); p.eR = lerp(p.eR || 0, 0, k); p.eL = lerp(p.eL || 0, 0, k);
+    if (e.vGrip === VG.SHEATH) {
+      this.sayaHand(e, p, J, k, 0.05);
+      this.hip(e, p, _vmA, _vmB, J);
+      _vmA.addScaledVector(_vmB, -0.13 * s).addScaledVector(J.cRt, 0.012 * s); _vmA.y += 0.022 * s;
+      this.handChannels(e, p, J, 'R', _vmA, k);
+      return;
+    }
+    this.sayaHand(e, p, J, k, 0.03);
+    const turn = (a, g) => a + wrapAngle(g - a) * k;
+    if (e.vGrip === VG.FWD) {
+      p.rR = lerp(p.rR, 0.33, k); p.aR = turn(p.aR, d2r(31)); p.yR = lerp(p.yR, -0.53 + 0.003 * b, k);
+      p.bY = turn(p.bY, d2r(6)); p.bP = lerp(p.bP, d2r(-24) + d2r(0.8) * b, k); p.bR = turn(p.bR, 0);
+    } else this.mixPose(p, VA.rev, k);
+  },
+  // standing (the idle layer, with the walk on): her tall stance's channels; the hands from a torso on the spine she'll be drawn with
+  idleTall(P, p, m, t) {
+    const I = this.idleState(m), b = Math.sin(I.br), shift = Math.sin(t * TAU / 4.6), hurt = P.hp < 30;
+    const ST = P.vGrip === VG.SHEATH ? VEE_IDLE.sheath : VEE_IDLE.drawn;
+    p.hy = VEE_IDLE.hyNom; p.hx = -0.021 + 0.005 * shift; p.hz = 0.012; p.pR = -d2r(2.6) - d2r(0.5) * shift; p.roll = d2r(1.4) + d2r(0.35) * shift;
+    p.yaw = d2r(7); p.cYaw = -d2r(4.5); p.lean = 0; p.cLean = 0;
+    p.hdP = 0.035 - 0.012 * b - (P.lookP || 0) * 0.8; p.hdY = d2r(3) + Math.sin(t * 0.45) * 0.05 + (P.lookY || 0);
+    p.fRx = ST[0][0]; p.fRz = ST[0][1]; p.fRa = ST[0][2]; p.fLx = ST[1][0]; p.fLz = ST[1][1]; p.fLa = ST[1][2]; p.fRy = p.fLy = 0; p.tR = p.tL = 0;
+    p.sR = p.sL = -0.004 + 0.005 * b; p.eR = p.eL = 0; p.grip = 0;
+    if (m.twoH && P.vGrip === VG.FWD) { this.mixPose(p, VA.two, 1); p.yR += b * 0.006; }
+    else { p._vee = I.out.pelvisPitch === undefined ? VEE_IDLE.spine : I.out; rigTorso(P, _veeTorso, p); delete p._vee; this.idleCarry(P, p, m, _veeTorso, 1); }
+    if (P.guarding) this.mixPose(p, { hy: -0.13, hx: 0.015, lean: d2r(11), yaw: -d2r(22), cYaw: d2r(16), pR: 0, roll: -d2r(2), hdP: d2r(6), hdY: 0, rR: 0.32, aR: d2r(20), yR: -0.23, bY: -d2r(58), bP: d2r(34), grip: 1, fRx: 0.16, fRz: 0.26, fLx: -0.18, fLz: -0.24 }, 1);
+    if (hurt) this.leanOnSword(P, p, 1, b, true);
+    if (m.act) this.act(P, p, m, t, b);
+    if (m.tr && (m.tr.how === 'draw' || m.tr.how === 'sheathe' || m.tr.how === 'noto')) { const k = Math.sin(Math.PI * clamp01(m.tr.u)); p.cYaw += d2r(10) * k; p.cLean += 0.09 * k; p.sR += 0.004 * k; } // (into the draw a little, as the walk's lean is: the arm reaches the end of the pull)
+    m.idleDy = p.hy - VEE_IDLE.hyNom; // (what a guard, a hurt lean or an act asks of the hips, on top of the solved stand)
+  },
+  // after every layer (the pose hook's last word, as finishWalk is the walk's): the spine eased to the stand's, the boots flat on the
+  // ground where the feet are, the hips as high as the planted legs allow, and the carries placed on that same tick's torso
+  finishIdle(e, p) {
+    const m = this.st(e), I = this.idleState(m);
+    if (!this.idleV2(e)) { // out of the stand (a dash, a cut, a crouch, a stagger) the stand's drawn body is not dropped: what the next move
+      // jumps on its first frame is carried and sprung out (critically damped, ~0.1 s). The dash's own blend is 40 ms: from the old crouched
+      // idle its hips fell 2 cm, from the tall stand 17 cm in a frame.
+      const X = I.exit || (I.exit = { off: {}, v: {}, on: false, last: 0 });
+      if (I.on && m.solvedPose && !(e.anim.clip && !e.anim.done)) { // (a clip starts from the drawn pose on its own)
+        for (const c of CHANNELS) { const d = c === 'grip' || c === 'flip' ? 0 : m.solvedPose[c] - p[c]; X.off[c] = ANGLE_CH.has(c) ? wrapAngle(d) : d; X.v[c] = 0; }
+        X.on = true; X.t = 0; X.last = e.time;
+      }
+      I.on = false;
+      if (X.on) {
+        const dt = clamp(e.time - X.last, 0, 0.05), w = 4.5 / 0.1, ex = Math.exp(-w * dt); let big = 0; X.last = e.time; X.t += dt;
+        for (const c of CHANNELS) { const j = X.v[c] + w * X.off[c]; X.off[c] = (X.off[c] + j * dt) * ex; X.v[c] = (X.v[c] - w * j * dt) * ex; p[c] += X.off[c]; big = Math.max(big, Math.abs(X.off[c])); }
+        if (big < 1e-3 || X.t > 0.4) X.on = false;
+      }
+      return;
+    }
+    if (I.exit) I.exit.on = false;
+    const s = e.scale || 1, b0 = e.build, dt = I.on ? clamp(e.time - I.last, 0, 0.05) : 0, enter = !I.on;
+    I.last = e.time; I.on = true;
+    if (enter) { // from where the last drawn spine, height and elbows were (the walk's; or a pose without the spine: straight, its height in its own terms)
+      const L = m.lastVee, fresh = L && e.time - L.t <= 0.06;
+      I.age = 0; I.ck = fresh && L.carry && !L.idle ? m.walkCarryU ?? 1 : 0; // (as far as the walk's own carry had come: a short walk out of a run had not reached the hilt yet)
+      for (const k of VEE_IDLE_KEYS) I.v[k] = fresh ? L[k] : 0;
+      I.hs.x = fresh ? L.hy : p.hy + VEE_BOOT_ANKLE.y; I.hs.v = fresh ? clamp(L.hyV, -1.5, 1.5) : 0;
+      for (const [k, d] of [['poleR', [0.55, -1, -0.35]], ['poleL', [-0.55, -1, -0.35]]]) { const src = fresh && L[k] ? L[k] : d; for (let i = 0; i < 3; i++) I[k][i] = src[i]; }
+      for (const side of ['R', 'L']) I.pitch0[side] = e.J['boot' + side]?.pitch || 0;
+      I.from = fresh && !L.idle && m.solvedPose ? copyPose(m.solvedPose, I.fromPose || (I.fromPose = {})) : null; I.hy0 = I.hs.x;
+    }
+    // out of the walk: its last drawn body eased into the stand's over 0.3 s (the feet keep their ground; the hips have their spring)
+    if (I.from && I.age < 0.3) {
+      const k = Ease.inOutSine(clamp01(I.age / 0.3)), F0 = I.from;
+      for (const c of VEE_IDLE_BLEND) p[c] = ANGLE_CH.has(c) ? F0[c] + wrapAngle(p[c] - F0[c]) * k : lerp(F0[c], p[c], k);
+    } else if (I.age >= 0.3) I.from = null;
+    I.age += dt; I.br += dt * TAU * VEE_IDLE.breathHz;
+    const b = Math.sin(I.br), g = I.g = damp(I.g, e.guarding ? 1 : 0, 10, dt);
+    // the spine: the stand's, eased (the guard's own lean rides on a straight one)
+    const v = p._vee = I.out;
+    for (const k of VEE_IDLE_KEYS) { const goal = VEE_IDLE.spine[k] * (1 - g) + (k === 'chestPitch' ? -0.012 * b * (1 - g) : 0); if (!enter) I.v[k] = damp(I.v[k], goal, 9, dt); v[k] = I.v[k]; }
+    v.idle = true; v.armPoleMode = 'loco'; v.kneePoleMode = 'narrow';
+    // the boots: flat where the feet stand (their channels: the settle's steps, an act's, the guard's), a step's lift rolling the heel up
+    // about the ball; the walk's last roll eased down over a quarter second
+    const settling = !!m.settle?.active, c = Math.cos(e.yaw), sn = Math.sin(e.yaw), A = VEE_BOOT_ANKLE;
+    for (const side of ['R', 'L']) {
+      const fx = p['f' + side + 'x'], fz = p['f' + side + 'z'], lift = Math.max(0, p['f' + side + 'y'] || 0), yaw = e.yaw - (p['f' + side + 'a'] || 0);
+      const ax = e.x + (-c * fx + sn * fz) * s, az = e.z + (sn * fx + c * fz) * s, fl = I.flat;
+      fl.set(ax - Math.sin(yaw) * A.z * s, 0, az - Math.cos(yaw) * A.z * s);
+      fl.y = World.groundAt(fl.x, fl.z, e.y + 0.32) + lift * s;
+      const pitch = I.pitch0[side] * (1 - sstep(0, 0.26, I.age)) + (settling ? 2.2 * lift : (p['t' + side] || 0));
+      const boot = v['boot' + side] = this.walkBoot(e, fl, yaw, pitch, lift < 0.004, 0);
+      veeBootAnkle(boot, s, I.ankle); this.footChannels(e, p, side, I.ankle); p['t' + side] = pitch;
+      boot.lift = lift;
+    }
+    // the hips: as high as the planted legs allow, the back leg ~6.5° off straight and the front ~14° (never past 4°), less what a guard
+    // or an act asks; reached on a critically damped spring from where the hips were drawn last
+    p.hy = 0; rigTorso(e, _veeTorso, p);
+    const back = p.fRz < p.fLz ? 'R' : 'L'; let goal = Infinity, hard = Infinity;
+    for (const side of ['R', 'L']) {
+      const boot = v['boot' + side];
+      veeBootAnkle(boot, s, I.ankle); const S = _veeTorso['hp' + side], h2 = (I.ankle.x - S.x) ** 2 + (I.ankle.z - S.z) ** 2;
+      const want = veeLegReach(b0, side === back ? VEE_IDLE.kneeBack : VEE_IDLE.kneeFront) * s, most = Math.min(veeLegReach(b0, VEE_IDLE.kneeMin), b0.th + b0.sh - 0.0018) * s;
+      if (h2 > 0.64 * most * most) continue; // (out of reach: a teleport's feet, stepping home)
+      hard = Math.min(hard, (I.ankle.y + Math.sqrt(Math.max(0, most * most - h2)) - S.y) / s); // (every leg, a stepping one too)
+      if (boot.lift <= 0.004) goal = Math.min(goal, (I.ankle.y + Math.sqrt(Math.max(0, want * want - h2)) - S.y) / s);
+    }
+    if (!Number.isFinite(hard)) hard = Number.isFinite(goal) ? goal : I.hs.x;
+    if (!Number.isFinite(goal)) goal = Math.min(hard, I.hs.x);
+    if (I.age < 0.7) goal = Math.max(goal, Math.min(hard, I.hy0)); // (settling out of the walk the hips never sink under where they stopped)
+    goal += (m.idleDy || 0) * (m.idleW ?? 1) - 0.001 * (1 - b); // (the breath settles the hips a hair, never lifts them toward straight)
+    if (dt > 0) spring(I.hs, Math.min(goal, hard), 0.1, dt);
+    if (I.hs.x > hard) { I.hs.x = hard; I.hs.v = Math.min(0, I.hs.v); }
+    p.hy = I.hs.x;
+    // the carries, on this tick's torso (not under a grip change, an act, a flourish, a guard, two hands or an overlay: those own the arms)
+    const own = !!m.tr || !!m.act || e.guarding || (m.twoH && e.vGrip === VG.FWD) || e.hp < 30 || (e.vfl && e.vfl.u > 0) || !!e.anim.overlay;
+    I.ck = own ? 0 : Math.min(1, I.ck + dt / 0.28);
+    if (I.ck > 0) { rigTorso(e, _veeTorso, p); this.idleCarry(e, p, m, _veeTorso, Ease.inOutSine(I.ck)); }
+    const kP = 1 - Math.exp(-14 * dt), want = own ? null : this.carryPoles(e);
+    for (const [k, def] of [['poleR', [0.55, -1, -0.35]], ['poleL', [-0.55, -1, -0.35]]]) {
+      const goalP = want ? want[k] : def, cur = I[k]; for (let i = 0; i < 3; i++) cur[i] += (goalP[i] - cur[i]) * kP; v[k] = cur;
+    }
+    this.keepVee(e, p, v, true);
   },
   // Beat 1 (2026-12-01; the user on walk_05x: "I don't like her second hand moving freely around ... Maybe she holds on to her
   // sheath?"): no free hand at a walk. Sheathed, the left hand rests on the saya by its mouth and the right rides poised on the
@@ -360,7 +533,7 @@ const VeeMove = {
     const w = m.walk; if (!w) return;
     const s = e.scale || 1, ph = w.phase, lag = TAU * (ph - 0.08), c = Math.cos(lag), sn = Math.sin(lag), b2 = Math.sin(2 * TAU * ph - 0.6);
     // (into the walk the hands come to their rest over a quarter second, on the animator's own blend: never a jump to the hilt)
-    const k = Ease.inOutSine(clamp01((w.age || 0) / 0.28));
+    const u = m.walkCarryU = clamp01((w.age || 0) / 0.28), k = Ease.inOutSine(u);
     m.hiltFwd = 0; p.grip = lerp(p.grip || 0, 0, k); p.eR = lerp(p.eR || 0, 0, k); p.eL = lerp(p.eL || 0, 0, k);
     if (e.vGrip === VG.SHEATH) {
       this.sayaHand(e, p, J, k, 0.05);
@@ -396,7 +569,7 @@ const VeeMove = {
   afterSolve(e, dt) {
     const m = this.st(e), w = m.walk;
     if (!globalThis.VEE_WALK_V2 && !w?.active) { e.anim.solved = null; e._veeSignal = null; return; }
-    const walking = !!e.anim.pose._vee, leaving = !walking && w?.active;
+    const walking = !!e.anim.pose._vee && !e.anim.pose._vee.idle, leaving = !walking && w?.active;
     if (leaving) w.active = false;
     if (dt <= 0) return;
     const embodied = e.embodied?.active && e.embodied, j = embodied ? embodied.joints : e.J;
@@ -453,13 +626,15 @@ const VeeMove = {
     const yw = e.yaw + (pose.yaw || 0), F0 = Math.sin(yw), F2 = Math.cos(yw), R0 = -Math.cos(yw), R2 = Math.sin(yw), s = e.scale || 1;
     // running, her left hand pushes the scabbard round so the hilt comes to the front of her belly, where the right hand can hold it (the arm
     // audit, 2026-10-09: at her side the hilt was past the right arm's reach, the arm drawn straight through her belly)
-    const k = (e.vm && e.vm.hiltFwd) || 0, lat = 0.135 - 0.07 * k, fw = 0.075 + 0.06 * k, out = 0.24 + 0.3 * k;
-    mouth.set(J.hip.x - R0 * lat * s + F0 * fw * s, J.hip.y - 0.03 * s, J.hip.z - R2 * lat * s + F2 * fw * s);
+    // (2026-12-02: the mouth 20 cm out and 1.5 cm up, past her wide trousers and level with the keeper on her left hip: at 13.5 cm the koiguchi
+    // and the gimbal sank into the thigh; the run's hilt-forward end where it was)
+    const k = (e.vm && e.vm.hiltFwd) || 0, lat = 0.2 - 0.135 * k, fw = 0.085 + 0.05 * k, up = -0.015 - 0.015 * k, out = 0.24 + 0.3 * k;
+    mouth.set(J.hip.x - R0 * lat * s + F0 * fw * s, J.hip.y + up * s, J.hip.z - R2 * lat * s + F2 * fw * s);
     const tilt = clamp((pose.lean || 0) * 0.7, -0.35, 0.9), a = 0.64 - tilt, ca = Math.cos(a), sa = Math.sin(a); // ~30° under level, less as she leans
     dir.set(-F0 * ca * 0.97 - R0 * out, -sa, -F2 * ca * 0.97 - R2 * out).normalize(); // back, down, a little out
     if (J.spineSeg) {
       const { pelvFwd, pelvUp, pelvRt } = J.spineSeg;
-      mouth.copy(J.hip).addScaledVector(pelvRt, -lat * s).addScaledVector(pelvFwd, fw * s).addScaledVector(pelvUp, -0.03 * s);
+      mouth.copy(J.hip).addScaledVector(pelvRt, -lat * s).addScaledVector(pelvFwd, fw * s).addScaledVector(pelvUp, up * s);
       dir.copy(pelvFwd).multiplyScalar(-ca * 0.97).addScaledVector(pelvRt, -out).addScaledVector(pelvUp, -sa).normalize();
     }
     if (typeof World !== 'undefined') { const gy = World.groundAt(mouth.x, mouth.z, mouth.y + 0.2), tipY = mouth.y + dir.y * 1.02 * s; if (tipY < gy + 0.04) { dir.y = Math.min(0.3, (gy + 0.04 - mouth.y) / (1.02 * s)); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.hypot(dir.x, dir.z); dir.x *= hz; dir.z *= hz; } }
@@ -477,7 +652,7 @@ const VeeMove = {
   sayaHand(e, p, J, weight, lift) {
     this.hip(e, p, _vmA, _vmB, J);
     const s = e.scale || 1;
-    _vmA.addScaledVector(_vmB, 0.06 * s).y += lift * s;
+    _vmA.addScaledVector(_vmB, 0.1 * s).y += lift * s; // (0.1, was 0.06, 2026-12-02: the fist past the koiguchi and its lit slit, short of the gimbal)
     this.handChannels(e, p, J, 'L', _vmA, weight);
   },
   mixPose(p, q, w) { if (w <= 0) return; for (const c in q) if (typeof q[c] === 'number' && c !== 'sq' && c !== 'flip') p[c] = lerp(p[c], q[c], w); },
@@ -638,9 +813,12 @@ const VeeMove = {
     // Out of the calibration walk the layers come back on a ramp that starts flat (0.3 s), so their first frame adds no
     // speed of its own on top of the animator's blend (they were held at 0 under the walk). Unset until a walk has run.
     if (walk) m.walkOff = 0; else if (m.walkOff !== undefined) m.walkOff += dt;
-    const ease = m.walkOff === undefined ? 1 : sstep(0, 0.3, m.walkOff), wI = W.idle * ease, wL = W.loco * ease, wA = W.air * ease;
+    const ease = m.walkOff === undefined ? 1 : sstep(0, 0.3, m.walkOff), wL = W.loco * ease, wA = W.air * ease;
+    // (Beat 1 idle: out of the walk the stand's layer is whole at once, and finishIdle blends the walk's last drawn pose into it, one blend)
+    if (this.tallFromWalk(P, m)) W.idle = 1;
+    const wI = this.tallFromWalk(P, m) ? 1 : W.idle * ease;
     const T = m.tgt || (m.tgt = {});
-    if (wI > 0.002) { copyPose(p, T); this.idle(P, T, m, t); this.mixPose(p, T, wI); }
+    m.idleW = wI; if (wI > 0.002) { copyPose(p, T); this.idle(P, T, m, t); this.mixPose(p, T, wI); }
     m.hiltFwd = 0; P.faceSpine = 0; if (wL > 0.002) { copyPose(p, T); this.loco(P, T, m, v, t); this.mixPose(p, T, wL); m.hiltFwd *= wL; P.faceSpine *= wL; }
     if (wA > 0.002) { copyPose(p, T); this.air(P, T, m, v, t, dt); this.mixPose(p, T, wA); }
     if (!own && (P.state === 'wallrun' || P.state === 'grapple' || P.state === 'climb')) this.traverse(P, p, m, v, t);
@@ -686,16 +864,33 @@ const VeeMove = {
   // A stop lands the feet where they were, then steps into her stance. A new input always owns the next frame.
   settleFeet(P, p, m, dt, active) {
     let s = m.settle;
-    if (!active) { if (s) s.active = false; return; }
+    if (!active) {
+      // (Beat 1 idle: a jump's press stops the settle while she still stands: the feet stay where they stand, not snapped to the stance)
+      if (s && (s.active || s.hold) && this.idleV2(P)) {
+        s.active = false; s.hold = true;
+        for (let f = 0; f < 2; f++) { const q = s.feet[f], k = f ? 'L' : 'R'; q.step = null; this.footChannels(P, p, k, { x: q.x, y: P.y, z: q.z }); p['f' + k + 'a'] = wrapAngle(P.yaw - q.h); }
+      } else if (s) { s.active = false; s.hold = false; }
+      return;
+    }
     if (!s) s = m.settle = { active: false, feet: [{}, {}], stance: [[0, 0, 0], [0, 0, 0]], hit: 0, stepGap: 0 };
-    const ST = s.stance, sheath = P.vGrip === VG.SHEATH;
+    const ST = s.stance, sheath = P.vGrip === VG.SHEATH, tall = this.idleV2(P);
     ST[0][0] = sheath ? 0.095 : 0.13; ST[0][1] = sheath ? 0.17 : 0.24; ST[0][2] = d2r(10);
     ST[1][0] = sheath ? -0.12 : -0.16; ST[1][1] = sheath ? -0.13 : -0.2; ST[1][2] = -d2r(12);
+    if (tall) { const T = sheath ? VEE_IDLE.sheath : VEE_IDLE.drawn; for (let f = 0; f < 2; f++) for (let i = 0; i < 3; i++) ST[f][i] = T[f][i]; } // (Beat 1 idle: her narrow stance)
     if (!s.active) {
       s.t = 0; s.stepGap = 0.09; s.paired = false; s.yaw = P.yaw;
-      for (let f = 0; f < 2; f++) { const J = f ? P.J.ftL : P.J.ftR, q = s.feet[f], k = f ? 'L' : 'R'; q.x = J.x; q.z = J.z; q.h = P.yaw - p['f' + k + 'a']; q.y0 = Math.max(0, J.y - P.y); q.step = null; q.down = true; }
+      for (let f = 0; f < 2; f++) { const J = f ? P.J.ftL : P.J.ftR, q = s.feet[f], k = f ? 'L' : 'R'; q.x = J.x; q.z = J.z; q.h = P.yaw - p['f' + k + 'a']; q.y0 = Math.max(0, J.y - P.y); q.step = null; q.down = true;
+        // (Beat 1 idle: out of the walk's boot, the flat ankle under the point it stands on (a rolled boot keeps its ball where it is), its
+        // turn, and its lift over the boot's own ankle height)
+        const B = tall && P.J['boot' + k], sc = P.scale || 1;
+        if (B && B.treadWorld) { const pz = (B.pivotZ || 0) * sc, az = VEE_BOOT_ANKLE.z * sc, sy = Math.sin(B.yaw), cy = Math.cos(B.yaw);
+          q.x = B.treadWorld.x + sy * (az - pz); q.z = B.treadWorld.z + cy * (az - pz); q.h = B.yaw;
+          q.y0 = B.down === false ? Math.max(0, J.y - P.y - VEE_BOOT_ANKLE.y * sc) : 0; }
+      }
     }
-    s.active = true; s.t += dt; s.yawRate = dt > 0 ? wrapAngle(P.yaw - s.yaw) / dt : 0; s.yaw = P.yaw;
+    s.active = true; s.hold = false; s.t += dt; s.yawRate = dt > 0 ? wrapAngle(P.yaw - s.yaw) / dt : 0; s.yaw = P.yaw;
+    if (tall) for (let f = 0; f < 2; f++) { const q = s.feet[f]; if (Math.hypot(q.x - P.x, q.z - P.z) > 1.5 * (P.scale || 1)) { const w2 = Moves.toWorld(P, ST[f][0], ST[f][1], [0, 0]); q.x = w2[0]; q.z = w2[1]; q.h = P.yaw - ST[f][2]; q.step = null; q.y0 = 0; } } // (a teleport: home at once)
+    s.stepDur = tall ? VEE_IDLE.steps : null;
     Moves.plantFeet(P, p, s, ST, dt);
     // The flight phase may end as input is released: put that foot down before asking it to step again.
     if (s.t < 0.09) for (let f = 0; f < 2; f++) p['f' + (f ? 'L' : 'R') + 'y'] += s.feet[f].y0 * (1 - sstep(0, 0.09, s.t));
@@ -725,6 +920,7 @@ const VeeMove = {
 
   // standing: the grip's arms over the stance, the breath, contrapposto when sheathed; the ladder's acts over everything
   idle(P, p, m, t) {
+    if (this.idleV2(P)) return this.idleTall(P, p, m, t);
     const b = Math.sin(m.breath), hurt = P.hp < 30, sheath = P.vGrip === VG.SHEATH;
     p.hy = -0.055 + b * 0.005; p.hx = -0.025; p.hz = 0; p.pR = -d2r(5); p.roll = d2r(3); p.yaw = -d2r(18); p.cYaw = d2r(12); p.lean = d2r(4); p.cLean = -0.025; p.hdP = d2r(5) - b * 0.01; p.hdY = d2r(9);
     p.fRx = sheath ? 0.095 : 0.13; p.fRz = sheath ? 0.17 : 0.24; p.fLx = sheath ? -0.12 : -0.16; p.fLz = sheath ? -0.13 : -0.2; p.fRa = d2r(10); p.fLa = -d2r(12);
@@ -1061,7 +1257,8 @@ const VeeMove = {
     // is near the mouth there, the most a right arm reaches. Every frame of both is made of these, so the blade never leaves the line while it
     // goes in or comes out (2026-10-10, the user: "her unsheething and sheeting back animation needs to make sense every frame, not just on key
     // frames"; the old sheathe swung the blade from by her head to the scabbard's line in a tenth of a second, through her)
-    const len = (P.build.blade || 1) * (p.bK ?? 1), L1 = Math.min(len * 0.9, 0.62), dirP = Math.asin(clamp(_vmB.y, -1, 1));
+    const len = (P.build.blade || 1) * (p.bK ?? 1), L1 = Math.min(len * 0.9, 0.56), // (0.56, was 0.62: the mouth 20 cm out since 2026-12-02, the full pull overreached the right arm by 0.6 mm)
+      dirP = Math.asin(clamp(_vmB.y, -1, 1));
     const dirY = this.toChest(P, P.J.neck.x + _vmB.x, P.J.neck.y + _vmB.y, P.J.neck.z + _vmB.z)[1];
     const H = (k, o) => { const c = this.toChest(P, _vmA.x - _vmB.x * k, _vmA.y - _vmB.y * k + 0.02, _vmA.z - _vmB.z * k); o[0] = c[0] * Math.sin(c[1]); o[1] = c[2]; o[2] = c[0] * Math.cos(c[1]); return o; };
     const turn = (a, b, w) => a + wrapAngle(b - a) * w, onLine = (w) => { p.bY = turn(p.bY, dirY, w); p.bP = lerp(p.bP, dirP, w); p.bR = lerp(p.bR, 0, w); p.grip = lerp(p.grip, 0, w); };
@@ -1416,7 +1613,7 @@ const VeeMove = {
     const p = ent.anim.pose; this.hip(ent, p, _vmA, _vmB);
     _vmY.copy(_vmB); _vmX.set(0, -1, 0).addScaledVector(_vmY, _vmY.y).normalize(); _vmZ.crossVectors(_vmX, _vmY);
     _vmM.makeBasis(_vmX, _vmY, _vmZ); f.vHip.quaternion.setFromRotationMatrix(_vmM);
-    f.vHip.position.copy(_vmA); f.vHip.scale.setScalar(ent.scale || 1);
+    f.vHip.position.copy(_vmA).addScaledVector(_vmB, -(f.vk && typeof VEE_GRIP_Y === 'number' ? VEE_GRIP_Y : 0) * (ent.scale || 1)); f.vHip.scale.setScalar(ent.scale || 1); // (the koiguchi at the mouth: the katana's parts sit VEE_GRIP_Y up its axis, dress.js)
     // (squash about the feet: the group scales the whole figure, so the hip's piece rides with it)
   },
 };
