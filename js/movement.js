@@ -367,8 +367,9 @@ Object.assign(Player, {
     const speed = signal.speed || 1, dir = [-this.vx / speed, -this.vz / speed];
     for (const { type, worldPos } of signal.events) {
       if (!worldPos || (type !== 'heel' && type !== 'forefoot' && type !== 'toeOff')) continue;
+      // (the strike, where her weight lands: a crisper kick of grit off the loaded boot than the toe-off's)
       const [x, y, z] = worldPos, push = type === 'toeOff';
-      FX.dust(x, y, z, push ? 1 : 2, { dir, speed: push ? 1.45 : 0.9, up: 0.28, size: [0.055, 0.12], life: [0.13, 0.24] });
+      FX.dust(x, y, z, push ? 1 : 3, { dir, speed: push ? 1.45 : 1.15, up: push ? 0.28 : 0.34, size: push ? [0.055, 0.12] : [0.065, 0.15], life: [0.13, 0.26] });
     }
   },
 

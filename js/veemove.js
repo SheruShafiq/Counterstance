@@ -50,7 +50,14 @@ const VG = { SHEATH: 1, REV: 2, FWD: 3 }; // her grip (Partner reads vGrip from 
 // the koiguchi-kiri (the tsuba eased 2.5 cm off the mouth), the kissaki clear; the sheathes' align, seat (and the calm one's slide sound,
 // timed to hand into the seat's click)
 const VCX = {
-  CLEAR: 0.012, LOCK: 0.025, COLLAR: 0.04, REST: 0.1, REACH: 0.955, ENV0: 0.5, // m past the kissaki; the kiri; the left hand on the collar / at rest down the saya; of the arm's length (rig.js soft IK starts at 0.96); the help at the kiri
+  CLEAR: 0.012, LOCK: 0.025, COLLAR: 0.04, REST: 0.12, REACH: 0.955, ENV0: 0.5, // m past the kissaki; the kiri; the left hand on the collar / at rest down the saya; of the arm's length (rig.js soft IK starts at 0.96); the help at the kiri
+  HILT: 0.16, HILT_UP: 0.021, // the sword hand at rest sheathed: m up the tsuka from the koiguchi (mid-tsuka, toward her middle; the draw's own grip at 5.5), the wrist over it
+  // standing and walking sheathed, the saya settled in her obi (VeeMove.hip): its tail swung out and back, the tsuka across the front of her
+  // belt toward her middle (out: the hilt's sideways lean, of the forward; the tail ~30° out from straight back, was 10°), a little flatter,
+  // the mouth 8 cm in and 6.5 cm forward (ahead of the trousers' thigh); eased in and out at `rate` (a draw, a run or a cut lets it go). At
+  // the run's angle the guard sat 20 cm left of her middle, 53 cm from her right shoulder: the arm went straight across her, the elbow at
+  // her navel (2026-12-02). Now the hand rests ~6 cm left of her middle at the belt, the elbow out at her waist, bent ~47°
+  SAYA_REST: { out: 0.4, flat: d2r(4), lat: 0.08, fw: 0.065, rate: 9 },
   BIKI: { tilt: d2r(15), turn: d2r(4), fwd: -d2r(11), pull: 0.165 }, // the saya at the clear: the mouth tipped up, a little inward and back, slid back through the gimbal
   BODY: { cYaw: d2r(16), shRF: 0.05, sR: 0.02, sL: -0.039 }, // the chest turned into it, the sword shoulder forward and up, the saya's shoulder down
   KICK: { tilt: d2r(9), pull: 0.045 }, // the iai's saya-biki: a kick of the mag-gimbal as the blade leaves at a cut's speed
@@ -233,8 +240,10 @@ class VInk {
 const V_SPRINT = { loose: { rR: 0.17, aR: d2r(100), yR: -0.6, grip: 0 }, free: { rL: 0.22, aL: d2r(-60), yL: -0.42 }, elbow: [1, -0.3, 0.25],
   drawn: { rL: Math.hypot(0.08, 0.16), aL: Math.atan2(-0.16, 0.08), yL: lerp(-0.48, -0.06, 0.5), rR: 0.36, aR: d2r(150), yR: -0.56, bY: d2r(180), bP: d2r(-28), bR: d2r(90), eR: d2r(20) } };
 const _veeTorso = newJoints();
-const _VEE_POLES = { sheath: { poleR: [0.3, -0.45, -1], poleL: [-0.45, -1, -0.62] }, fwd: { poleR: [0.6, -1, -0.45], poleL: [-0.45, -1, -0.62] },
-  rev: { poleR: [0.55, -1, -0.35], poleL: [-0.45, -1, -0.62] } };
+// (sheathed, standing and walking: the right elbow out by her waist and down, so the forearm comes forward and across at the belt to the
+// tsuka and never under her chest (2026-12-02); running sheathed, the arm swings at her side, the elbow back)
+const _VEE_POLES = { sheath: { poleR: [0.9, -1, -0.2], poleL: [-0.45, -1, -0.62] }, sheathRun: { poleR: [0.3, -0.45, -1], poleL: [-0.45, -1, -0.62] },
+  fwd: { poleR: [0.6, -1, -0.45], poleL: [-0.45, -1, -0.62] }, rev: { poleR: [0.55, -1, -0.35], poleL: [-0.45, -1, -0.62] } };
 // Beat 1 walk (live by default so the user can test in prod; toggleable via VeeMove.setWalkV2(false) or window.VEE_WALK_V2 = false).
 globalThis.VEE_WALK_V2 = globalThis.VEE_WALK_V2 !== false;
 // Beat 1 idle (2026-12-02; the user: "I love the walk ... I am not a fan of her idle standing though, it looks weirdly hunched and ruins
@@ -349,6 +358,10 @@ const VeeMove = {
   },
   // the pose hook's last word (vee.js): the stride's or the stand's finish, then the coaxial draw and sheathe on that final torso
   finishWalk(e, p) {
+    // the saya settling into its rest in her obi while she stands or walks sheathed, and out of it for anything else (VCX.SAYA_REST)
+    const m = this.st(e), a = e.anim, dt = clamp(e.time - (m.srT ?? e.time), 0, 0.05); m.srT = e.time;
+    const rest = e.vGrip === VG.SHEATH && !m.tr && !a.overlay && !(a.clip && !a.done) && (a.proc === mvVeeWalk || this.idleV2(e)) ? 1 : 0;
+    m.sayaRest = (m.sayaRest ?? rest) + (rest - (m.sayaRest ?? rest)) * (1 - Math.exp(-VCX.SAYA_REST.rate * dt));
     if (e.anim.proc === mvVeeRun && !e.anim.clip) this.finishRun(e, p);
     else if (e.anim.proc === mvVeeWalk && !e.anim.clip) this.finishStride(e, p);
     else this.finishIdle(e, p);
@@ -461,7 +474,7 @@ const VeeMove = {
   },
   runCarry(e, p, J, w, weight, twist) {
     const s = e.scale || 1, drawn = e.vGrip !== VG.SHEATH;
-    const v = p._vee, poles = drawn ? { poleR: [0.46, -1, -0.42], poleL: [-0.08, -1, -0.72] } : this.carryPoles(e);
+    const v = p._vee, poles = drawn ? { poleR: [0.46, -1, -0.42], poleL: [-0.08, -1, -0.72] } : _VEE_POLES.sheathRun;
     const def = [[0.55, -1, -0.35], [-0.55, -1, -0.35]];
     for (const [i, k] of ['poleR', 'poleL'].entries()) {
       const pole = w[k] || (w[k] = (e.vm.lastVee?.[k] || def[i]).slice());
@@ -469,23 +482,25 @@ const VeeMove = {
       v[k] = pole;
     }
     p.grip *= 1 - weight;
+    const sink = (w.load?.hand || 0) * s; // (the hands and the blade sinking a beat after the hips catch her: moves.js VEE_RUN.follow)
     if (!drawn) {
       this.sayaHand(e, p, J, weight, 0.045);
       // the right arm at her side in the stride's counter-swing (back as the right boot strikes), the elbow 45-65° (more bent going forward),
       // the hand never past her centre line: both hands on the hilt are the sprint's (Beat 3)
       const fwd = -Math.cos(TAU * (w.phase - 0.03));
       this.hangHand(e, p, J, 0.06 + 0.44 * fwd, d2r(55) + d2r(10) * fwd, 0.035 - 0.02 * fwd, _vmA);
+      _vmA.y -= sink;
       this.runHand(e, p, J, 'R', _vmA, weight);
       return;
     }
     _vmA.copy(J.hip).addScaledVector(J.Rt, 0.243 * s).addScaledVector(J.F, (-0.12 - 0.024 * twist) * s);
-    _vmA.y += 0.03 * s;
+    _vmA.y += 0.03 * s - sink;
     this.runHand(e, p, J, 'R', _vmA, weight);
     p.bY += wrapAngle(d2r(140 + 3.5 * twist) + p.yaw + p.cYaw - p.bY) * weight;
     p.bP = lerp(p.bP, d2r(-16 + 3 * twist), weight);
     p.bR += wrapAngle(Math.PI / 2 - p.bR) * weight;
     _vmA.copy(J.hip).addScaledVector(J.Rt, -0.166 * s).addScaledVector(J.F, (0.055 - 0.145 * twist) * s);
-    _vmA.y += (-0.026 + 0.027 * twist * twist) * s;
+    _vmA.y += (-0.026 + 0.027 * twist * twist) * s - sink;
     this.runHand(e, p, J, 'L', _vmA, weight);
   },
   // the sword arm hanging from its shoulder (rig.js' own socket, on this torso): swung `swing` rad forward of straight down in the chest's
@@ -660,16 +675,17 @@ const VeeMove = {
     return m.idle2 || (m.idle2 = { on: false, age: 0, br: 0, g: 0, ck: 0, last: null, v: { ...VEE_IDLE.spine }, out: {}, hs: { x: 0, v: 0 },
       pitch0: { R: 0, L: 0 }, poleR: [0.55, -1, -0.35], poleL: [-0.55, -1, -0.35], ankle: new V3(), flat: new V3() });
   },
-  // the standing carries, the walk's without its stride: sheathed, the left hand on the saya's mouth and the right hanging at her side
-  // (hangHand); drawn (R), the left on the empty saya and the blade low and forward, its point ~24° under level. J: a torso solved with _vee.
+  // the standing carries, the walk's without its stride: sheathed, the left hand on the saya below its mouth and the right resting on the
+  // tsuka (hiltHand, the saya at its rest: VCX.SAYA_REST); drawn (R), the left on the empty saya and the blade low and forward, its point ~24° under level. J: a
+  // torso solved with _vee.
   idleCarry(e, p, m, J, k) {
     if (k <= 0) return;
     const s = e.scale || 1, b = Math.sin(this.idleState(m).br);
     p.grip = lerp(p.grip || 0, 0, k); p.eR = lerp(p.eR || 0, 0, k); p.eL = lerp(p.eL || 0, 0, k);
     if (e.vGrip === VG.SHEATH) {
       this.sayaHand(e, p, J, k, 0.05);
-      // the right arm hanging long at her side, a hand off her outer thigh, the elbow soft (~16° drawn), a centimetre of breath in it
-      this.hangHand(e, p, J, d2r(4.5) + 0.018 * b, d2r(10), 0.052, _vmA);
+      // the right hand resting on the tsuka at her belt, the elbow out by her waist (_VEE_POLES.sheath), a few mm of breath in it
+      this.hiltHand(e, p, J, _vmA); _vmA.y += 0.003 * b * s;
       this.handChannels(e, p, J, 'R', _vmA, k);
       return;
     }
@@ -784,9 +800,11 @@ const VeeMove = {
     this.keepVee(e, p, v, true);
   },
   // Beat 1 (2026-12-01; the user on walk_05x: "I don't like her second hand moving freely around ... Maybe she holds on to her
-  // sheath?"): the left hand rests on the saya by its mouth. Sheathed, the right arm hangs low at her side (2026-12-02: it had ridden
-  // the tsuka, the forearm across under her chest: hangHand); drawn (R), the blade is carried low and forward, the point some 24° under
-  // level, the left hand steadying the empty saya. Each breathes a little with the stride and the chest's counter-turn (the blade ~1.5°).
+  // sheath?"): the left hand rests on the saya below its mouth. Sheathed, the right rests on the tsuka low at her belt, the elbow out by
+  // her waist (2026-12-02, the user: "I didn't say take her right arm off sheath ... the arm angle where her hand actually rests": the arm
+  // had reached nearly straight across her to a hilt 18 cm left of her middle, the elbow in front of her, the forearm under her chest); drawn (R), the blade is carried low and
+  // forward, the point some 24° under level, the left hand steadying the empty saya. Each breathes a little with the stride and the chest's
+  // counter-turn (the hand ~1 cm, the blade ~1.5°).
   walkCarry(e, p, m, J) {
     const w = m.walk; if (!w) return;
     const s = e.scale || 1, ph = w.phase, lag = TAU * (ph - 0.08), c = Math.cos(lag), sn = Math.sin(lag), b2 = Math.sin(2 * TAU * ph - 0.6);
@@ -795,10 +813,9 @@ const VeeMove = {
     m.hiltFwd = 0; p.grip = lerp(p.grip || 0, 0, k); p.eR = lerp(p.eR || 0, 0, k); p.eL = lerp(p.eL || 0, 0, k);
     if (e.vGrip === VG.SHEATH) {
       this.sayaHand(e, p, J, k, 0.05);
-      // the right arm low at her side, nearly straight (~16-20° drawn), drifting ~14 cm against the legs (forward with the left), the wrist trailing
-      const fwd = -c;
-      this.hangHand(e, p, J, d2r(3) + 0.1 * fwd, d2r(12) + d2r(2.5) * fwd, 0.052 - 0.008 * fwd, _vmA);
-      _vmA.y += 0.004 * b2 * s;
+      // the right hand riding the tsuka, carried on the hips' sway
+      this.hiltHand(e, p, J, _vmA);
+      _vmA.addScaledVector(J.cF, 0.006 * c * s).addScaledVector(J.cRt, 0.005 * sn * s); _vmA.y += 0.004 * b2 * s;
       this.handChannels(e, p, J, 'R', _vmA, k);
       return;
     }
@@ -956,8 +973,9 @@ const VeeMove = {
     // 4. the sword hand: on the saya's line while any of the blade is in it, from (or back to) the carry by wH; outside, along the arc
     if (ph.s !== null) {
       this.onSaya(e, _vcM, _vcY, _vcX, ph.s, BL, gy, _vcH, _vcB);
-      // (from her side to the tsuka and back: bowed out ahead of her belly, never through it; 2026-12-02, the hand hangs at her side sheathed)
-      if (ph.wH < 1) { _vcH.sub(_vcC).multiplyScalar(ph.wH).add(_vcC); const bow = 4 * ph.wH * (1 - ph.wH); _vcH.addScaledVector(J1.cF, 0.09 * bow * s0); _vcH.y += 0.03 * bow * s0; }
+      // (from her side to the tsuka and back, running: bowed out ahead of her belly, never through it; standing and walking it rests on the hilt)
+      if (ph.wH < 1) { const far = clamp01((_vcH.distanceTo(_vcC) / s0 - 0.06) / 0.25), bow = 4 * ph.wH * (1 - ph.wH) * far; // (from the hilt rest a few cm: no bow)
+        _vcH.sub(_vcC).multiplyScalar(ph.wH).add(_vcC); _vcH.addScaledVector(J1.cF, 0.09 * bow * s0); _vcH.y += 0.03 * bow * s0; }
     } else {
       // the clear point and its line; the hand on a curve bowed out ahead of her to the carry, the blade turned through forward-and-down
       this.onSaya(e, _vcM, _vcY, _vcX, Smax, BL, gy, _vcK, _vcQ);
@@ -1019,9 +1037,10 @@ const VeeMove = {
     // audit, 2026-10-09: at her side the hilt was past the right arm's reach, the arm drawn straight through her belly)
     // (2026-12-02: the mouth 20 cm out and 1.5 cm up, past her wide trousers and level with the keeper on her left hip: at 13.5 cm the koiguchi
     // and the gimbal sank into the thigh; the run's hilt-forward end where it was)
-    const k = (e.vm && e.vm.hiltFwd) || 0, lat = 0.2 - 0.135 * k, fw = 0.085 + 0.05 * k, up = -0.015 - 0.015 * k, out = 0.24 + 0.3 * k;
+    const k = (e.vm && e.vm.hiltFwd) || 0, r = (e.vm && e.vm.sayaRest) || 0, SR = VCX.SAYA_REST;
+    const lat = 0.2 - 0.135 * k - SR.lat * r, fw = 0.085 + 0.05 * k + SR.fw * r, up = -0.015 - 0.015 * k, out = 0.24 + 0.3 * k + SR.out * r;
     mouth.set(J.hip.x - R0 * lat * s + F0 * fw * s, J.hip.y + up * s, J.hip.z - R2 * lat * s + F2 * fw * s);
-    const tilt = clamp((pose.lean || 0) * 0.7, -0.35, 0.9), a = 0.64 - tilt, ca = Math.cos(a), sa = Math.sin(a); // ~30° under level, less as she leans
+    const tilt = clamp((pose.lean || 0) * 0.7, -0.35, 0.9), a = 0.64 - tilt - SR.flat * r, ca = Math.cos(a), sa = Math.sin(a); // ~30° under level, less as she leans
     dir.set(-F0 * ca * 0.97 - R0 * out, -sa, -F2 * ca * 0.97 - R2 * out).normalize(); // back, down, a little out
     if (J.spineSeg) {
       const { pelvFwd, pelvUp, pelvRt } = J.spineSeg;
@@ -1053,8 +1072,15 @@ const VeeMove = {
   sayaHand(e, p, J, weight, lift) {
     this.hip(e, p, _vmA, _vmB, J);
     const s = e.scale || 1;
-    _vmA.addScaledVector(_vmB, 0.1 * s).y += lift * s; // (0.1, was 0.06, 2026-12-02: the fist past the koiguchi and its lit slit, short of the gimbal)
+    _vmA.addScaledVector(_vmB, VCX.REST * s).y += lift * s; // (12 cm down: the fist well past the koiguchi and its lit slit, short of the gimbal)
     this.handChannels(e, p, J, 'L', _vmA, weight);
+  },
+  // the sword hand at rest on the sheathed tsuka (VCX.HILT): the wrist just over the hilt, at her belt
+  hiltHand(e, p, J, at) {
+    const s = e.scale || 1;
+    this.hip(e, p, at, _vmB, J);
+    at.addScaledVector(_vmB, -VCX.HILT * s); at.y += VCX.HILT_UP * s;
+    return at;
   },
   mixPose(p, q, w) { if (w <= 0) return; for (const c in q) if (typeof q[c] === 'number' && c !== 'sq' && c !== 'flip') p[c] = lerp(p[c], q[c], w); },
   // a hand along a path of points round the neck in the chest's frame ([right, up, forward], m; null: where the pose has it now), u 0..1 along

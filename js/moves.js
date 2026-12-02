@@ -429,8 +429,14 @@ const VEE_RUN = {
   // duty and cadence by speed (sstep from the walk's top to the run's): a jog's longer contact at a lower cadence, the run's short one
   dutyJog: 0.4, rateJog: 0.74,
   // the hips over the boots: their height at toe-off and at the next strike (the rear knee ~13° and the lead ~25°, Beat 2's tuned ends), the
-  // flight's gravity (a little over g: a light, springy carry, not a float), the stance's braking-and-push (m/s, the pelvis against her speed)
-  liftOff: 0.058, liftOn: 0.043, grav: 9.81 * 1.35, surge: 0.15,
+  // flight's gravity, the stance's braking-and-push (m/s, the pelvis against her speed). The gravity is 1.85 g (2026-12-02, the user on
+  // f3a2fed1: "it feels very smooth? Like almost like she has no weight"): at 1.35 g the flight hung like a moon's and the hips travelled
+  // 5.9 cm; now a quick arc that drops her hard into the catch, the loaded knee to ~48°, and drives her out of it (~7.9 cm of travel)
+  liftOff: 0.058, liftOn: 0.043, grav: 9.81 * 1.85, surge: 0.15,
+  // the weight carried up through her (2026-12-02: the chest had been frozen at -3°, 0.007° peak to peak, a mannequin over moving hips):
+  // each part answers the hips' drop a beat late, by its own lag (s) and reach: the ribcage nods (rad), the head after it (rad, on the
+  // chest), the shoulders settle (m), the hands and the blade sink (m, veemove.js runCarry); the pelvis rolls onto the loaded hip (rad)
+  follow: { chest: [0.04, d2r(3.2)], head: [0.05, d2r(2.6)], shoulder: [0.035, 0.016], hand: [0.04, 0.022] }, hipRoll: d2r(10.2),
   // Weight shift by half-phase in Beat 2's own timing (contact to 0.37, the flight after it); each run's own contact is mapped onto it.
   sway: [[0, 0], [0.06, 0.009], [0.16, 0.014], [0.255, 0.01], [0.37, 0], [0.437, -0.003], [0.5, 0],
     [0.56, -0.009], [0.66, -0.014], [0.755, -0.01], [0.87, 0], [0.937, 0.003], [1, 0]],
@@ -451,20 +457,32 @@ function veeRunBody(h, duty, rate, out) {
   return out;
 }
 const _veeBody = [0, 0];
+// the hips' load at half-phase h, `lag` seconds ago: +1 at the bottom of the catch, -1 at the top of the flight (by the stride's own lowest
+// and highest points, sampled), and how much of a full run's travel this stride has (a jog's shallower bounce carries less up through her)
+function veeRunLoad(w, h, out) {
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < 25; i++) { const y = veeRunBody(i / 50, w.duty, w.rate, _veeBody)[0]; lo = Math.min(lo, y); hi = Math.max(hi, y); }
+  const span = Math.max(1e-4, hi - lo), at = (lag) => clamp((hi + lo - 2 * veeRunBody(((h - lag * w.rate) % 0.5 + 0.5) % 0.5, w.duty, w.rate, _veeBody)[0]) / span, -1, 1);
+  const F = VEE_RUN.follow; out.k = Math.min(1, span / 0.07);
+  for (const key in F) out[key] = at(F[key][0]) * F[key][1] * out.k;
+  return out;
+}
 function mvVeeRun(e, out) {
   const w = VeeMove.runState(e), phase = veeCycle(w.phase), half = phase % 0.5, R = VEE_RUN, s = e.scale || 1;
   // the sway keyed in Beat 2's timing: this contact (and its flight) mapped onto that one's
   const C = 0.37, warped = (half < w.duty ? half / w.duty * C : C + (half - w.duty) / (0.5 - w.duty) * (0.5 - C)) + (phase >= 0.5 ? 0.5 : 0);
   const [sway] = veeWalkKeys(R.sway, warped, w.keys, true);
   const [bob, surge] = veeRunBody(half, w.duty, w.rate, _veeBody);
-  const twist = Math.cos(TAU * phase), roll = Math.sin(TAU * phase), drawn = w.drawn;
+  const twist = Math.cos(TAU * phase), roll = Math.sin(TAU * phase), drawn = w.drawn, L = veeRunLoad(w, half, w.load || (w.load = {}));
+  // the pelvis dropping onto each loaded hip, at its most through the catch (just before mid-contact) and passing level in the flight
+  const tilt = Math.sin(TAU * (phase + 0.25 - 0.42 * w.duty)), drop = Math.sign(tilt) * Math.abs(tilt) ** 1.35;
   copyPose(A.STANCE, out);
   out.hy = e.build.th + e.build.sh + VEE_BOOT_ANKLE.y - 0.071 - e.build.hipH + bob;
-  out.hx = sway; out.hz = surge * w.straight / s; out.yaw = d2r(8.5) * twist; out.pR = d2r(8) * roll;
+  out.hx = sway; out.hz = surge * w.straight / s; out.yaw = d2r(8.5) * twist; out.pR = R.hipRoll * drop;
   out.lean = d2r(11.5 + 3.5 * drawn) + d2r(0.7) * Math.cos(2 * TAU * phase);
-  out.cLean = d2r(-3); out.roll = -0.035 * roll;
+  out.cLean = d2r(-3) + L.chest; out.roll = -0.035 * roll;
   out.cYaw = -d2r(19 + 6 * drawn) * Math.cos(TAU * (phase - 0.05));
-  out.hdY = out.yaw + out.cYaw; out.hdP = -0.025;
+  out.hdY = out.yaw + out.cYaw; out.hdP = -0.025 + L.head; out.sR = out.sL = -L.shoulder;
   out.grip = out.eR = out.eL = 0;
   return out;
 }

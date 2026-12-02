@@ -10,6 +10,10 @@
 // --run: the normal run in both grips, its contacts, turns and handoffs, at 120 Hz on the runway; the anti-hitch guardrails (the pelvis'
 // fore-aft offset ≤ 2 cm peak to peak, its forward speed within 0.45 m/s of hers) and the dense strip (run_hitch_strip.png). --src <rev>.
 // walk stopping into it and starting out of it (idle_walk_stop_1x.mp4, idle_walk_stop_05x.mp4) and its measures (metrics.json); --before <rev>.
+// --run also measures the run's weight (2026-12-02): the hips' travel, the chest's nod, the head, shoulders and pelvic roll following them
+// (metrics.json weight, limits in WEIGHT), and its dense strip is run_weight_strip.png. --hand: the sheathed sword hand at rest, standing in
+// three revisions (--hand-revs, default c8688e7a,f3a2fed1, then this tree) and walking in this tree, six views each with a tight front torso
+// (sheet_hand_on_sword_fix.png, metrics_hand.json).
 // Writes poses_sheathed_3view.png, poses_drawn_3view.png, walk_sheathed_1x.mp4, walk_sheathed_05x.mp4 and walk_drawn_05x.mp4 (60 fps,
 // retimed from the same 120 Hz ticks: 1x every second tick, 0.5x every tick) and metrics.json. Nothing in the checkout is written; served files come from disk or from `git show` in memory.
 import './hide-windows.mjs';
@@ -19,8 +23,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { open, ROOT, SOFTWARE } from '../headless.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => args.includes(k) ? args[args.indexOf(k) + 1] : d, flag = (k) => args.includes(k);
-const RUN = flag('--run');
-const STATION = clamp(+opt('--station', 2) || 2, 1, 10), AGAINST = opt('--against', RUN ? '6889f26a' : '28a0ee7a'), WALK_V2 = RUN || flag('--walk-v2');
+const RUN = flag('--run'), HAND = flag('--hand');
+const STATION = clamp(+opt('--station', 2) || 2, 1, 10), AGAINST = opt('--against', RUN ? '6889f26a' : '28a0ee7a'), WALK_V2 = RUN || HAND || flag('--walk-v2');
 const OUT = path.resolve(ROOT, opt('--out', RUN ? 'scratch/vee_beat2_run' : 'scratch/vee_beat1')), QUICK = flag('--quick'), VIDEO = !flag('--no-video') && !QUICK, W = +opt('--w', 1280), H = +opt('--h', 720);
 const BEAT0 = ['rig', 'moves', 'veemove', 'movement', 'player', 'embodied', 'anims', 'vee'];
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -61,7 +65,7 @@ async function boot(label, sources) {
   await page.goto(`http://127.0.0.1:${H0.port}/#playground/${STATION}`, { timeout: 240000 });
   await page.waitForFunction(() => typeof Game !== 'undefined' && typeof R !== 'undefined' && R.renderer && Game.mode === 'playground' && Game.state === 'play', null, { timeout: 240000 });
   await page.evaluate(async () => { await import('/dev/drive.js'); });
-  await page.evaluate(installGate, RUN);
+  await page.evaluate(installGate, RUN || HAND);
   const bootErrs = H0.errs.filter((e) => !/package.json|404/.test(e));
   return { label, bootErrs };
 }
@@ -83,7 +87,7 @@ function installGate(runReview) {
     o.foley = P._veeFoley ? { ...P._veeFoley } : null;
     if (runReview) {
       o.runPhase = run ? w.phase : null; o.runDuty = run ? w.duty ?? 0.37 : null; o.runRate = run ? w.rate : null; o.poseHz = a.pose.hz || 0;
-      o.spine = run ? { lumbar: a.pose._vee.lumbarPitch, chest: a.pose._vee.chestPitch, twist: a.pose.cYaw, hipYaw: a.pose.yaw, hipRoll: a.pose.pR } : null;
+      o.spine = run ? { lumbar: a.pose._vee.lumbarPitch, chest: a.pose._vee.chestPitch, twist: a.pose.cYaw, hipYaw: a.pose.yaw, hipRoll: a.pose.pR, head: a.pose.hdP, shoulder: a.pose.sR || 0 } : null;
       o.events = G.events.splice(0);
       o.guard = P.guarding; o.parry = P.parryWin > 0;
       const cx = P.vm?.cx;
@@ -113,12 +117,14 @@ function installGate(runReview) {
   const img = (url) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
   G.VIEWS5 = [{ k: 'play' }, { k: 'rear34', yaw: Math.PI + 0.6109, elev: 0.1745, dist: 4.6, fov: 32 }, { k: 'side', yaw: -Math.PI / 2, elev: 0, dist: 4.1, fov: 36 },
     { k: 'front34', yaw: 0.6109, elev: 0.1, dist: 4.4, fov: 32 }, { k: 'front', yaw: 0, elev: 0.05, dist: 4.4, fov: 32 }];
+  G.VIEWS6 = [...G.VIEWS5, { k: 'front torso', yaw: 0.12, elev: 0.04, dist: 2.1, fov: 30, lookY: 1.18, full: true }]; // (a tight front on the chest, belt and hands)
   G.views = async (list = VIEWS) => {
     const cam = R.camera;
     saved.p.copy(cam.position); saved.q.copy(cam.quaternion); saved.fov = cam.fov;
-    const out = [], heading = Math.atan2(P.vx, P.vz), fy = Math.hypot(P.vx, P.vz) > 0.3 ? heading : P.yaw, look = new V(P.x, P.y + 0.95, P.z);
+    const out = [], heading = Math.atan2(P.vx, P.vz), fy = Math.hypot(P.vx, P.vz) > 0.3 ? heading : P.yaw, look = new V();
     try {
       for (const vw of list) {
+        look.set(P.x, P.y + (vw.lookY ?? 0.95), P.z);
         if (vw.yaw !== undefined) {
           const a = fy + vw.yaw; cam.fov = vw.fov; cam.updateProjectionMatrix();
           cam.position.set(look.x + Math.sin(a) * Math.cos(vw.elev) * vw.dist, look.y + Math.sin(vw.elev) * vw.dist, look.z + Math.cos(a) * Math.cos(vw.elev) * vw.dist);
@@ -127,7 +133,7 @@ function installGate(runReview) {
         }
         let url = await toURL(); if (window.WGPU && WGPU.ready && (!runReview || !G.viewPrimed)) url = await toURL();
         const sc = (j) => { const q = new V(...j.toArray()).project(cam); return [(q.x + 1) / 2, (1 - q.y) / 2]; }, hd = sc(P.J.head), fr = sc(P.J.ftR), fl = sc(P.J.ftL);
-        const view = { k: vw.k, url, hip: sc(P.J.hip), top: hd[1], bottom: Math.max(fr[1], fl[1]) };
+        const view = { k: vw.k, url, hip: sc(P.J.hip), top: hd[1], bottom: Math.max(fr[1], fl[1]), full: !!vw.full };
         if (runReview) {
           const J = P.J, points = [J.head, J.haR, J.haL, J.ftR, J.ftL];
           VeeMove.hip(P, P.anim.pose, _a, _b);
@@ -159,7 +165,8 @@ function installGate(runReview) {
       R.render(); let url = await toURL(); if (window.WGPU && WGPU.ready && !S.primed) { R.render(); url = await toURL(); S.primed = true; }
       const sc = (j) => { const q = new V(j.x, j.y, j.z).project(cam); return [(q.x + 1) / 2, (1 - q.y) / 2]; };
       const rec = { url, k, t: P.time - A.t, glide: sc(glide), glideTop: sc(glide.clone().setY(glide.y + 1.9)), hip: sc(P.J.hip), root: sc(root),
-        offCm: (P.J.hip.clone().sub(glide)).dot(A.f) * 100, hipFromRootCm: (P.J.hip.clone().sub(root)).dot(A.f) * 100, seg: o.seg, v: o.v };
+        offCm: (P.J.hip.clone().sub(glide)).dot(A.f) * 100, hipFromRootCm: (P.J.hip.clone().sub(root)).dot(A.f) * 100, seg: o.seg, v: o.v,
+        upCm: (P.J.hip.y - P.y) * 100, chestDeg: (P.anim.pose._vee?.chestPitch || 0) * 180 / Math.PI };
       S.side.push(rec);
     } finally { cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.fov = saved.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); R.render(); }
   };
@@ -175,6 +182,7 @@ function installGate(runReview) {
       g.strokeStyle = '#ff0'; g.lineWidth = 1; g.beginPath(); g.moveTo(px(r.glide[0]), top); g.lineTo(px(r.glide[0]), top + ch); g.stroke();
       g.fillStyle = '#0ff'; g.beginPath(); g.arc(px(r.hip[0]), py(r.hip[1]), 4, 0, 7); g.fill();
       g.fillStyle = '#fff'; g.font = '12px monospace'; g.fillText(`+${Math.round(r.t * 1000)} ms`, i * cw + 4, top + 14); g.fillText(`${r.offCm >= 0 ? '+' : ''}${r.offCm.toFixed(1)} cm`, i * cw + 4, top + ch - 6);
+      const lo = Math.min(...S.side.map((q) => q.upCm)); g.fillStyle = '#f8f'; g.fillText(`hip +${(r.upCm - lo).toFixed(1)}`, i * cw + 4, top + 30); g.fillText(`chest ${r.chestDeg.toFixed(1)}°`, i * cw + 4, top + 46);
       const pim = pims[i], pvw = S.play[i], psp = Math.max(0.05, pvw.bottom - pvw.top) * pim.height * 1.3, psw = psp * cw / ch, pcx = pvw.hip[0] * pim.width, pcy = (pvw.top + pvw.bottom) / 2 * pim.height;
       g.drawImage(pim, pcx - psw / 2, pcy - psp / 2, psw, psp, i * cw, top + ch + 4, cw, ch);
       g.fillStyle = '#fff'; g.fillText(`play +${Math.round(r.t * 1000)}`, i * cw + 4, top + ch + 18);
@@ -186,7 +194,7 @@ function installGate(runReview) {
     g.save(); g.globalCompositeOperation = 'lighten'; ims.forEach((im) => g.drawImage(im, x0, yTop, x1 - x0, yBot - yTop, ox, oy, dw, dh)); g.restore();
     S.side.forEach((r) => { const x = ox + (r.glide[0] * W0 - x0) * sc2, hx = ox + (r.hip[0] * W0 - x0) * sc2, hy = oy + (r.hip[1] * H0 - yTop) * sc2;
       g.strokeStyle = 'rgba(255,255,0,0.55)'; g.beginPath(); g.moveTo(x, oy + dh - 26); g.lineTo(x, oy + dh); g.stroke(); g.fillStyle = '#0ff'; g.beginPath(); g.arc(hx, hy, 3, 0, 7); g.fill(); });
-    g.fillStyle = '#fff'; g.font = '13px monospace'; g.fillText('onion skin, fixed side camera: yellow ticks = constant-speed glide every 25 ms, cyan = pelvis', 8, oy + 16);
+    g.fillStyle = '#fff'; g.font = '13px monospace'; g.fillText('onion skin, fixed side camera: yellow ticks = constant-speed glide every 25 ms, cyan = pelvis (its rise and fall: the weight); pink = hip height over the strip\'s lowest, chest nod', 8, oy + 16);
     return window.__gateSave(name, c.toDataURL('image/png'));
   };
   G.composite = async (views, label) => { // play full-size on top, rear 3/4 and side at half size beneath: 1280×1080 at 1280×720
@@ -217,8 +225,8 @@ function installGate(runReview) {
     G.cells.forEach((col, x) => col.forEach((cc, y) => g.drawImage(cc, x * 300, 30 + y * 420))); return window.__gateSave(name, c.toDataURL('image/png')); };
   G.rows = []; G.row = async (views, label) => { // Beat 1 idle: one pose, five portrait cells about the hips
     const ims = await Promise.all(views.map((v) => img(v.url))), row = [];
-    for (let i = 0; i < views.length; i++) { const im = ims[i], cw = 300, ch = 440, span = Math.max(0.05, views[i].bottom - views[i].top) * im.height, sh = span * 1.25, sw = sh * cw / ch;
-      const cx = views[i].hip[0] * im.width, cy = (views[i].top + views[i].bottom) / 2 * im.height + sh * 0.04, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    for (let i = 0; i < views.length; i++) { const im = ims[i], cw = 300, ch = 440, full = views[i].full, span = Math.max(0.05, views[i].bottom - views[i].top) * im.height, sh = full ? im.height : span * 1.25, sw = sh * cw / ch;
+      const cx = full ? im.width / 2 : views[i].hip[0] * im.width, cy = full ? im.height / 2 : (views[i].top + views[i].bottom) / 2 * im.height + sh * 0.04, c = document.createElement('canvas'); c.width = cw; c.height = ch;
       const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cw, ch); g.drawImage(im, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, cw, ch);
       g.fillStyle = '#fff'; g.font = '14px monospace'; if (!i) g.fillText(label, 6, 18); g.fillText(views[i].k, 6, ch - 8); row.push(c); }
     G.rows.push(row);
@@ -536,7 +544,11 @@ function handStats(W) {
   const elbow = (o) => { const a = sub(o.shR, o.elR), b = sub(o.haR, o.elR); return 180 - deg(Math.acos(clamp(dot(a, b) / (len(a) * len(b)), -1, 1))); };
   return { rightOfCentreCm: r3(mean(W.map((o) => dot(sub(o.haR, o.hip), rt(o)))) * 100, 1), aheadOfHipCm: r3(mean(W.map((o) => dot(sub(o.haR, o.hip), f(o)))) * 100, 1),
     belowNeckCm: r3(mean(W.map((o) => o.neck[1] - o.haR[1])) * 100, 1), elbowDeg: r3(mean(W.map(elbow)), 1),
-    fwdSwingCm: r3(range(W.map((o) => dot(sub(o.haR, o.hip), f(o)))) * 100, 1), minRightOfCentreCm: r3(Math.min(...W.map((o) => dot(sub(o.haR, o.hip), rt(o)))) * 100, 1) };
+    fwdSwingCm: r3(range(W.map((o) => dot(sub(o.haR, o.hip), f(o)))) * 100, 1), minRightOfCentreCm: r3(Math.min(...W.map((o) => dot(sub(o.haR, o.hip), rt(o)))) * 100, 1),
+    handAboveHipCm: r3(mean(W.map((o) => o.haR[1] - o.hip[1])) * 100, 1), elbowAboveHipCm: r3(mean(W.map((o) => o.elR[1] - o.hip[1])) * 100, 1),
+    elbowOutOfCentreCm: r3(mean(W.map((o) => dot(sub(o.elR, o.hip), rt(o)))) * 100, 1),
+    // the forearm's highest point under the neck (the chest's underside sits ~22-26 cm under it on her build)
+    forearmTopBelowNeckCm: r3(mean(W.map((o) => o.neck[1] - Math.max(o.elR[1], o.haR[1]))) * 100, 1) };
 }
 const pitchOf = (k) => (o) => { const u = o[k]; if (!u) return null; const f = [Math.sin(o.yaw), 0, Math.cos(o.yaw)]; return deg(Math.atan2(dot(u, f), u[1])); };
 function idleStats(W) { // the stand: forward pitch of each spine segment (+ forward), the torso line, the knees (back = weight), the stance
@@ -549,8 +561,8 @@ function idleStats(W) { // the stand: forward pitch of each spine segment (+ for
     kneeBackDeg: r3(deg(mean(W.map((o) => kneeFlex(o, back(o))))), 1), kneeFrontDeg: r3(deg(mean(W.map((o) => kneeFlex(o, front(o))))), 1),
     ankleWidthCm: r3(mean(W.map((o) => Math.abs(dot(sub(o.ftR, o.ftL), rt(o))))) * 100, 2), aheadCm: r3(mean(W.map((o) => Math.abs(dot(sub(o.ftR, o.ftL), f(o))))) * 100, 2),
     pelvisRollDeg: r3(mean(W.filter((o) => o.pelvRt).map((o) => deg(Math.asin(clamp(o.pelvRt[1], -1, 1))))), 2), boots: !!W[0]?.bootR,
-    handToHiltCm: W[0]?.grip === 1 && W[0].mouth ? r3(mean(W.map((o) => len(sub(o.haR, [o.mouth[0] - o.sdir[0] * 0.13, o.mouth[1] - o.sdir[1] * 0.13 + 0.022, o.mouth[2] - o.sdir[2] * 0.13])))) * 100, 2) : null,
-    leftToSayaCm: W[0]?.mouth ? r3(mean(W.map((o) => len(sub(o.haL, [o.mouth[0] + o.sdir[0] * 0.06, o.mouth[1] + o.sdir[1] * 0.06, o.mouth[2] + o.sdir[2] * 0.06])))) * 100, 2) : null,
+    handToHiltCm: W[0]?.grip === 1 && W[0].mouth ? r3(mean(W.map((o) => len(sub(o.haR, [o.mouth[0] - o.sdir[0] * 0.16, o.mouth[1] - o.sdir[1] * 0.16 + 0.021, o.mouth[2] - o.sdir[2] * 0.16])))) * 100, 2) : null,
+    leftToSayaCm: W[0]?.mouth ? r3(mean(W.map((o) => len(sub(o.haL, [o.mouth[0] + o.sdir[0] * 0.12, o.mouth[1] + o.sdir[1] * 0.12, o.mouth[2] + o.sdir[2] * 0.12])))) * 100, 2) : null,
     bladePitchDeg: W[0]?.grip !== 1 && W[0]?.bDir ? r3(mean(W.map((o) => deg(Math.asin(clamp(o.bDir[1], -1, 1))))), 1) : null };
 }
 // planted slip outside the walk: a boot on the ground (no lift) keeps its contact point (the lower of heel and ball, both when level) still
@@ -590,7 +602,7 @@ async function runReview() {
         const phase = o.runPhase;
         // the anti-hitch strip: 16 consecutive frames 25 ms apart (every 3rd 120 Hz tick) from a right forefoot strike, deep in the steady run
         if (strip && stripAt === null && o.seg === 'run' && f >= 1.6 * 120 && o.v > 7.19 && o.events.some(e => e.type === 'forefoot' && e.side === 'R')) stripAt = f;
-        if (strip && stripAt !== null && o.seg === 'run' && stripN < 16 && f - stripAt === stripN * 3) { await __gate.stripShot(o, stripN++); if (stripN === 16) await __gate.stripSheet('run_hitch_strip.png', `Vee normal run (sheathed) · 16 consecutive frames, 25 ms apart (${(15 * 25)} ms, from a right forefoot strike at 7.2 m/s) · row 1: strict side, camera FIXED in the world, crop follows a constant-speed glide (yellow) · cyan = pelvis · row 2: play camera`); }
+        if (strip && stripAt !== null && o.seg === 'run' && stripN < 16 && f - stripAt === stripN * 3) { await __gate.stripShot(o, stripN++); if (stripN === 16) await __gate.stripSheet('run_weight_strip.png', `Vee normal run (sheathed) · 16 consecutive frames, 25 ms apart (${(15 * 25)} ms, from a right forefoot strike at 7.2 m/s) · row 1: strict side, camera FIXED in the world, crop follows a constant-speed glide (yellow) · cyan = pelvis · row 2: play camera`); }
         if (first === null && o.seg === sheet && o.grip === grip && o.v > 7.19 && o.events.some(e => e.type === 'forefoot' && e.side === 'R')) first = Math.floor(phase);
         const cell = !quick && o.seg === sheet && first !== null && next < 8 && phase >= first + next / 8;
         if (!video && !cell) return;
@@ -667,18 +679,27 @@ async function runReview() {
     const def = Sound.DEEP[name], take = Deep.render(def.own, 0, {}, 48000);
     return { name, recipe: def.own, rank: Sound.rankOf(name), reference: def.ref(0), loudness: Deep.loudK(take.L, take.R, 48000) };
   }));
-  metrics.antiHitch = { limits: { pelvisHzPeakToPeakCm: 2.0, maxPelvisFwdVelRippleMs: 0.45 }, ...Object.fromEntries(Object.entries(summaries).map(([k, s]) =>
+  metrics.antiHitch = { limits: { pelvisHzPeakToPeakCm: WEIGHT.hz, maxPelvisFwdVelRippleMs: WEIGHT.ripple }, ...Object.fromEntries(Object.entries(summaries).map(([k, s]) =>
     [k, { pelvisHzPeakToPeakCm: s.gait.pelvisHzPeakToPeakCm, maxPelvisFwdVelRippleMs: s.gait.maxPelvisFwdVelRippleMs, meanPelvisFwdVelRippleMs: s.gait.meanPelvisFwdVelRippleMs }])) };
+  const clyde = metrics.passes.clydeRegression, golden = metrics.passes.poseGolden;
+  metrics.weight = { limits: { hipBobCm: [WEIGHT.bob, WEIGHT.bobMax], chestPitchPeakToPeak: WEIGHT.chest, pelvisHzPeakToPeakCm: WEIGHT.hz, maxPelvisFwdVelRippleMs: WEIGHT.ripple, treadSlipCm: 0, ikClamps: 0 },
+    ...Object.fromEntries(Object.entries(summaries).map(([k, s]) => { const g = s.gait; return [k, { hipBobCm: g.hipBobCm, chestPitchPeakToPeak: g.spineDeg.chest.peakToPeak, headPitchPeakToPeak: g.spineDeg.head.peakToPeak,
+      shoulderSettleCm: g.shoulderCm, pelvicRollDeg: g.spineDeg.hipRoll, loadKneeDeg: g.kneeDeg.load, pelvisHzPeakToPeakCm: g.pelvisHzPeakToPeakCm, maxPelvisFwdVelRippleMs: g.maxPelvisFwdVelRippleMs,
+      treadSlipCm: [g.horizontalSlipCm, g.verticalSlipCm], ikClamps: g.clampTicks }]; })),
+    consoleAndPageErrors: metrics.errors.length + pageErrs().length, clydeMaxDiffCm: clyde ? Math.max(...Object.values(clyde)) : null,
+    poseGolden: golden ? `${golden.items - (golden.moved?.length || 0) - (golden.gone?.length || 0)}/${golden.items}` : null };
   metrics.pageErrors = pageErrs();
   metrics.ok = !metrics.errors.length && !metrics.pageErrors.length && Object.values(summaries).every(s => {
     const g = s.gait;
     return (QUICK || s.cells === 8) && !s.nanTicks && !g.clampTicks && g.cadenceSpm >= 205 && g.cadenceSpm <= 230 &&
-      g.horizontalSlipCm <= 0.3 && g.verticalSlipCm <= 0.3 && g.pelvisHzPeakToPeakCm <= 2.0 && g.maxPelvisFwdVelRippleMs <= 0.45;
+      g.horizontalSlipCm <= 0.3 && g.verticalSlipCm <= 0.3 && g.pelvisHzPeakToPeakCm <= WEIGHT.hz && g.maxPelvisFwdVelRippleMs <= WEIGHT.ripple &&
+      g.hipBobCm >= WEIGHT.bob && g.hipBobCm <= WEIGHT.bobMax && g.spineDeg.chest.peakToPeak >= WEIGHT.chest;
   }) && (!metrics.passes.clydeRegression || Object.values(metrics.passes.clydeRegression).every(v => v === 0)) &&
     (!metrics.passes.poseGolden || metrics.passes.poseGolden.status === 0);
   fs.writeFileSync(path.join(OUT, 'metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
   console.log(`${OUT}\n  ${metrics.ok ? 'OK' : 'ERRORS'} · ${metrics.gpu.adapter} · ${at120.speed} m/s · ${at120.cadenceSpm} spm · duty ${at120.duty} · tread slip ${at120.horizontalSlipCm}/${at120.verticalSlipCm} cm · clamps ${at120.clampTicks}` +
-    `\n  anti-hitch: pelvis hz p2p ${at120.pelvisHzPeakToPeakCm} cm (<= 2.0) · fwd velocity ripple max ${at120.maxPelvisFwdVelRippleMs} m/s (<= 0.45) · drawn ${summaries.drawn.gait.pelvisHzPeakToPeakCm} cm / ${summaries.drawn.gait.maxPelvisFwdVelRippleMs} m/s`);
+    `\n  anti-hitch: pelvis hz p2p ${at120.pelvisHzPeakToPeakCm} cm (<= ${WEIGHT.hz}) · fwd velocity ripple max ${at120.maxPelvisFwdVelRippleMs} m/s (<= ${WEIGHT.ripple}) · drawn ${summaries.drawn.gait.pelvisHzPeakToPeakCm} cm / ${summaries.drawn.gait.maxPelvisFwdVelRippleMs} m/s` +
+    `\n  weight: hip travel ${at120.hipBobCm} cm (${WEIGHT.bob}-${WEIGHT.bobMax}) · chest nod p2p ${at120.spineDeg.chest.peakToPeak}° (>= ${WEIGHT.chest}) · head ${at120.spineDeg.head.peakToPeak}° · shoulders ${at120.shoulderCm} cm · pelvic roll p2p ${at120.spineDeg.hipRoll.peakToPeak}° · load knee ${at120.kneeDeg.load}°`);
   return metrics.ok;
 }
 
@@ -704,6 +725,9 @@ function runSegment(run, name) {
   return run.samples.slice(seg.from + Math.round(0.55 * hz), seg.to).filter(o => o.proc === 'mvVeeRun' && o.v > 7.19);
 }
 
+// the run's weight (2026-12-02, the user on f3a2fed1: "almost like she has no weight"): the hips' travel, the chest's nod, and the anti-hitch
+// guardrails kept (the pelvis' fore-aft offset and its forward speed against hers)
+const WEIGHT = { bob: 7.2, bobMax: 8.2, chest: 5.0, hz: 1.6, ripple: 0.35 };
 function runMetrics(W) {
   if (!W.length) return { nanTicks: 1 };
   const strike = [], toe = [], load = [], swing = [], reaches = [], spreads = [], width = [], heights = [];
@@ -751,7 +775,7 @@ function runMetrics(W) {
     duty: r3((1 - flight / W.length) / 2), flightShare: r3(flight / W.length), minFlightTreadCm: r3(minFlightTread * 100),
     hipBobCm: r3(spread(heights) * 100), rearReachCm: r3(Math.max(...reaches) * 100), spreadCm: r3(Math.max(...spreads) * 100),
     ankleWidthCm: r3(mean(width) * 100), kneeDeg: { strike: r3(mean(lead)), load: r3(mean(load)), trail: r3(mean(toe)), swing: r3(Math.max(...swing)) },
-    spineDeg: Object.fromEntries(['lumbar', 'chest', 'twist', 'hipYaw', 'hipRoll'].map(k => [k, series(k)])),
+    spineDeg: Object.fromEntries(['lumbar', 'chest', 'twist', 'hipYaw', 'hipRoll', 'head'].map(k => [k, series(k)])), shoulderCm: r3(spread(W.map(o => o.spine.shoulder)) * 100),
     horizontalSlipCm: r3(hSlip * 100), verticalSlipCm: r3(vSlip * 100), clampTicks: W.filter(o => o.rigClamps).length,
     pelvisHzPeakToPeakCm: r3(spread(hzOff) * 100), poseHzPeakToPeakCm: r3(spread(W.map(o => o.poseHz)) * 100), maxPelvisFwdVelRippleMs: r3(Math.max(0, ...ripple)),
     meanPelvisFwdVelRippleMs: r3(mean(ripple)), rate: r3(mean(W.map(o => o.runRate))), stanceDuty: r3(mean(W.map(o => o.runDuty))),
@@ -760,6 +784,59 @@ function runMetrics(W) {
     signals: signalCounts(W), nanTicks: W.filter(o => o.nan).length };
 }
 
+// ── the sheathed sword hand at rest (2026-12-02): standing in each revision, walking in this tree, six views each ──────────────────────
+async function handReview() {
+  const revs = opt('--hand-revs', 'c8688e7a,f3a2fed1').split(',').filter(Boolean), M = { tool: 'dev/tools/vee-walk-review.mjs --hand', head: git('rev-parse', 'HEAD').trim(), revs, errors: [], passes: {} };
+  const STAND = [{ name: 'stand', sec: 2.2 }], WALK = [{ name: 'walk', sec: 2.25, keys: ['KeyW'], walk: true }];
+  const take = async (label, sources, rows) => {
+    const b = await boot(label, sources);
+    M.gpu = M.gpu || await page.evaluate(() => { const gpu = window.WGPU, info = gpu?.adapter?.info; return { webgpu: !!gpu?.ready, adapter: info?.description || info?.vendor || null, fallback: !!info?.isFallbackAdapter }; });
+    if (!M.gpu.webgpu || !/nvidia|4090|0x10de/i.test(M.gpu.adapter || '') || M.gpu.fallback) throw new Error('vee-walk-review --hand requires NVIDIA hardware WebGPU');
+    await page.evaluate((o) => __gate.setup(o), { hero: 'vee', walkV2: true, station: STATION });
+    const out = [];
+    for (const r of rows) {
+      const run = await page.evaluate(async ({ segs, label }) => { const q = await __gate.run({ segs, hz: 120 }); await __gate.row(await __gate.views(__gate.VIEWS6), label); return q; }, { segs: r.segs, label: r.label });
+      errorsOf(label + ':' + r.label, run, b, M); out.push({ label: r.label, stats: handStats(run.samples.slice(-60)), idle: idleStats(run.samples.slice(-60)), clamps: run.samples.reduce((n, o) => n + (o.rigClamps || 0), 0) });
+    }
+    const urls = await page.evaluate(() => __gate.rows.map((r) => r.map((c) => c.toDataURL('image/png'))));
+    return { out, urls };
+  };
+  const rows = [], all = [];
+  for (const rev of revs) {
+    const src = Object.fromEntries(['veemove', 'moves'].map((f) => [`js/${f}.js`, git('show', `${rev}:js/${f}.js`)]));
+    const r = await take(rev, src, [{ label: `${rev} standing sheathed`, segs: STAND }]); rows.push(...r.urls); all.push(...r.out.map((x) => ({ rev, ...x })));
+  }
+  const now = await take('now', {}, [{ label: 'NEW standing sheathed', segs: STAND }, { label: 'NEW walking sheathed', segs: WALK }]);
+  rows.push(...now.urls); all.push(...now.out.map((x) => ({ rev: 'working tree', ...x })));
+  await page.evaluate(async ({ urls, name, title }) => { const load = (u) => new Promise((ok) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); ok(c); }; im.src = u; });
+    __gate.rows.length = 0; for (const r of urls) __gate.rows.push(await Promise.all(r.map(load))); return __gate.rowSheet(name, title); },
+    { urls: rows, name: 'sheet_hand_on_sword_fix.png', title: `Vee's sheathed sword hand · rows: ${revs.join(' standing · ')} standing · NEW standing · NEW walking · play / rear 3/4 / side / front 3/4 / front / front torso` });
+  M.passes.rows = all;
+  // the coaxial draw and sheathe out of the new rest and back into it: standing, then walking, then a run and its stop (0.5x video, three views)
+  const DS = [{ name: 'stand', sec: 1.2 }, { name: 'draw', sec: 1.5, keys: ['KeyR'], tap: ['KeyR'] }, { name: 'standDrawn', sec: 0.8 }, { name: 'sheathe', sec: 1.8, keys: ['KeyR'], tap: ['KeyR'] },
+    { name: 'settle', sec: 1.0 }, { name: 'walk', sec: 1.2, keys: ['KeyW'], walk: true }, { name: 'walkDraw', sec: 1.5, keys: ['KeyW', 'KeyR'], tap: ['KeyR'], walk: true },
+    { name: 'walkSheathe', sec: 1.8, keys: ['KeyW', 'KeyR'], tap: ['KeyR'], walk: true }, { name: 'stop', sec: 1.4 }, { name: 'run', sec: 1.2, keys: ['KeyW'] }, { name: 'runStop', sec: 1.6 }];
+  const b = await boot('drawSheathe', {}); await page.evaluate((o) => __gate.setup(o), { hero: 'vee', walkV2: true, station: STATION });
+  if (VIDEO) newFrames();
+  const ds = await page.evaluate(async ({ segs, video }) => { let n = 0;
+    const capture = { seg: '*', from: 0, to: 1e9, fn: async (o) => { if (!video || !['draw', 'sheathe', 'walkDraw', 'walkSheathe', 'run', 'runStop'].includes(o.seg)) return; const views = await __gate.views();
+      await window.__gateSave('frame:' + String(n++).padStart(5, '0') + '.jpg', await __gate.composite(views, `${o.seg} · ${o.tr || (o.grip === 1 ? 'sheathed' : 'drawn')} · ${o.v.toFixed(2)} m/s`)); } };
+    const r = await __gate.run({ segs, capture }); return { ...r, frames: n }; }, { segs: DS, video: VIDEO });
+  errorsOf('drawSheathe', ds, b, M);
+  if (VIDEO) { frames.n = ds.frames; M.video = { draw_sheathe_rest_05x: ff(1, 'draw_sheathe_rest_05x.mp4', M) }; }
+  M.passes.drawSheathe = ds.segs.map((q) => { const W = ds.samples.slice(q.from, q.to); return { name: q.name, grip: W.at(-1).grip, procs: [...new Set(W.map((o) => o.proc))],
+    coaxMaxWristErrorMm: r3(Math.max(0, ...W.map((o) => o.coaxHandError || 0)) * 1000, 2), clampTicks: W.filter((o) => o.rigClamps).length, pops: popMetrics(ds.samples, Math.max(0, q.from - 2), q.to) }; });
+  M.pageErrors = pageErrs().slice(0, 20);
+  M.ok = !M.errors.length && !M.pageErrors.length && all.every((x) => !x.clamps) && M.passes.drawSheathe.every((q) => !q.clampTicks && q.coaxMaxWristErrorMm <= 25);
+  fs.writeFileSync(path.join(OUT, 'metrics_hand.json'), JSON.stringify(M, null, 2) + '\n');
+  console.log(`${OUT}\n  ${M.ok ? 'OK' : 'CHECK'} · ${M.gpu.adapter}\n` + M.passes.drawSheathe.map((q) => `  ${q.name}: grip ${q.grip} · coax wrist ${q.coaxMaxWristErrorMm} mm · clamps ${q.clampTicks} · pops hip ${q.pops.hipVertMm} mm, joint ${q.pops.jointMm} mm (${q.pops.joint})`).join('\n') + '\n' + all.map((x) => `  ${x.label}: hand ${x.stats.handAboveHipCm} cm over the hip, ${x.stats.rightOfCentreCm} cm right, elbow ${x.stats.elbowAboveHipCm} cm over the hip / ${x.stats.elbowOutOfCentreCm} cm out, forearm top ${x.stats.forearmTopBelowNeckCm} cm under the neck, hilt ${x.idle.handToHiltCm} cm, saya ${x.idle.leftToSayaCm} cm, clamps ${x.clamps}`).join('\n'));
+  return M.ok;
+}
+if (HAND) {
+  let ok = false;
+  try { ok = await handReview(); } finally { await H0.close(); if (frames.dir) fs.rmSync(frames.dir, { recursive: true, force: true }); }
+  process.exit(ok ? 0 : 1);
+}
 if (RUN) {
   let ok = false;
   try { ok = await runReview(); } finally { await H0.close(); if (frames.dir) fs.rmSync(frames.dir, { recursive: true, force: true }); }

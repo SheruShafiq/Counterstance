@@ -262,11 +262,18 @@ Deep.recipe(function (Deep) {
     putPair(out, () => nrm(grains(sec, 9, () => crinkle(rr(0.2, 0.6), 600, 2600), { decay: 0 })), 0, { gain: 0.16, common: 0.3 });
     out.L.set(svf(out.L, { type: 'lp', f: 3200, q: 0.6 })); out.R.set(svf(out.R, { type: 'lp', f: 3200, q: 0.6 }));
     return finish(out, -6); });
+  // vee_heelRun: the run's strike, the stiletto's crisp click on stone, and under it (2026-12-02, the user: "almost like she has no weight")
+  // her weight arriving through the boot: a dry body thump, ~115 Hz falling to ~85 over a few ms, gone in ~25 ms, kept out of the room
+  const thump = (sec, f0, f1, tau) => { const n = D.N(sec), y = new Float32Array(n); let ph = rr(0, 0.3);
+    for (let i = 0; i < n; i++) { const t = i / D.SR; ph += 2 * Math.PI * (f1 + (f0 - f1) * Math.exp(-t / 0.006)) / D.SR; y[i] = Math.sin(ph) * (1 - Math.exp(-t / 0.0012)) * Math.exp(-t / tau); }
+    return nrm(y); };
   D.def('vee_heelRun', () => { const out = canvas(0.14);
     put(out, nrm(modes(contact({ ms: rr(0.14, 0.23), hard: 0.92, rough: 0.31 }), MAT.stone(rr(0.36, 0.45), 0.27), 0.021)), 0, { gain: 0.64 });
     put(out, nrm(strike('trinket', { ms: 0.055, hard: 0.95, rough: 0.14, sec: 0.019, args: [rr(2900, 4100), 0.07] })), 0.0011, { gain: 0.13 });
     put(out, burst(0.018, rr(1200, 1900), 0.84, 0.0007, 0.013), 0, { gain: 0.16 });
-    return finish(room(out, { amt: 0.045, tail: 0.095 }), -6); });
+    room(out, { amt: 0.045, tail: 0.095 });
+    put(out, thump(0.045, rr(108, 116), rr(84, 90), rr(0.0075, 0.0095)), 0.0015, { gain: 0.36 });
+    return finish(out, -6); });
   D.def('vee_clothRun', () => { const sec = rr(0.085, 0.115), out = canvas(sec + 0.04);
     putPair(out, () => burst(sec, (t) => 1050 + 730 * Math.sin(Math.PI * clamp(t / sec, 0, 1)), 0.83, sec * 0.28, sec * 0.65, 'pink'), 0, { gain: 0.48, common: 0.5 });
     putPair(out, () => nrm(grains(sec, 7, () => crinkle(rr(0.18, 0.45), 900, 3100), { decay: 1 })), 0, { gain: 0.13, common: 0.3 });
