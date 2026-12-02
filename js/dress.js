@@ -296,7 +296,8 @@ function squareJaw(g, R, rows, long) {
 // Keep one continuous forehead/cheek/jaw envelope, a rounded chin and a skull the hair can fit. Head units: crown +1, chin -1.
 // Eye: opening, angle, width, reserved, vertical offset, outward offset. Vee keeps the approved eight-head body proportion.
 const HEAD_SHEET = {
-  vee: { girth: 0.88, size: 1.02, eye: [0.54, 0.46, 1.24, 0, -0.085, 0.058], c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1] },
+  // (v8.3, 2026-12-02: Vee's opening 1.44 times what it was, for the Alien-X almond (js/webgpu/figure.js), its middle a mm lower to clear the bangs)
+  vee: { girth: 0.88, size: 1.02, eye: [0.78, 0.46, 1.24, 0, -0.097, 0.058], c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1] },
   clyde: { girth: 0.8, eye: [0.86, 1.2, 1.05, 0, 0.06, 0.14], c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1] },
 };
 // 2026-10-19: judge the complete head, with its hair and eyes. A continuous cheek-to-chin envelope avoids the old joined lumps.
@@ -636,9 +637,10 @@ function shionGuide(skull, phDeg, rHug, R, th0 = 5, A = 10, y1 = -1.3, rApex = 1
     at(l, out) { const n = Ls.length; let i = 0; if (l >= L) i = n - 2; else while (i < n - 2 && Ls[i + 1] < l) i++; const u = clamp01((l - Ls[i]) / ((Ls[i + 1] - Ls[i]) || 1)), a = pts[i], b = pts[i + 1];
       out[0] = lerp(a[0], b[0], u); out[1] = lerp(a[1], b[1], u); out[2] = lerp(a[2], b[2], u); out[3] = lerp(rho[i], rho[i + 1], u); return out; } };
 }
-function shionHairShell(skull, R) {
-  const pos = [], uvs = [], idx = [], D = Math.PI / 180, q = new V3();
-  const pushV = (v, u, w = 1) => { pos.push(v.x, v.y, v.z); uvs.push(u, w); return pos.length / 3 - 1; };
+// (S: the head's drawn scale, headS, so the printed circuit on the front blades (aPrint) is measured in true metres)
+function shionHairShell(skull, R, S = [1, 1, 1]) {
+  const pos = [], uvs = [], idx = [], prt = [], D = Math.PI / 180, q = new V3();
+  const pushV = (v, u, w = 1) => { pos.push(v.x, v.y, v.z); uvs.push(u, w); prt.push(0, 0, 0, 0); return pos.length / 3 - 1; };
   const P3 = (id) => new V3(pos[id * 3], pos[id * 3 + 1], pos[id * 3 + 2]);
   // a solid's wall between a row of its outer vertices and the matching inner ones, on its own copies (a crisp edge), each quad wound to
   // face away from ref (a point inside the solid, or a function of the quad's index giving one near it); u its outline (0: a lit cut edge, 1: plain)
@@ -690,11 +692,20 @@ function shionHairShell(skull, R) {
   // ── the hime curtains (v8): each a solid band grown out of the crown and down the side of the head to the jaw (no smooth bulge at the
   // temple: the user, "just a fat blob that goes nowhere"): from just under the shell's surface high on the crown it rises through it,
   // cambered a little so the gloss runs down it, its front edge framing the face over the swept layer's side, its back edge a clean layer
-  // line against the back plates; at the temple it leaves the skull and falls hugging the cheek, every row held a few mm off the face's own
-  // surface as it narrows, to a crisp blunt cut at lip/jaw height ──
+  // line against the back plates; at the temple it leaves the skull and falls straight down past the cheek (v8.3: no longer drawn in
+  // round the narrowing jaw), to a crisp blunt cut at lip/jaw height ──
   // (rhoAt: the skull's horizontal radius at a height (geometry units) along an azimuth (rad), by bisection down its side)
   const rhoAt = (ph, y) => { let lo = 20 * D, hi = 172 * D; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; skull(m, ph, q); if (q.y > y) lo = m; else hi = m; } skull((lo + hi) / 2, ph, q); return Math.hypot(q.x, q.z); };
   const CURT_TOP = 20, NUc = 24, NVU = 28, THK = 0.034 * R;
+  // (v8.3, the user's circuit-hair reference: "can one of the hairs have like those line patterns?") a front blade's outer face carries
+  // its print's coordinates (aPrint: across from its middle, + toward the face; up from its cut, both true metres; which print; how
+  // strong, VEE_SHION_SHADE.printK), drawn as fine glowing traces by js/webgpu/figure.js. Her right's longer blade the main trace (1),
+  // her left's a shorter echo (2)
+  const mDist = (a, b) => Math.hypot((pos[a * 3] - pos[b * 3]) * S[0], (pos[a * 3 + 1] - pos[b * 3 + 1]) * S[1], (pos[a * 3 + 2] - pos[b * 3 + 2]) * S[2]);
+  const printBlade = (og, NV, NB, kind) => { const cm = NB >> 1, k0 = VEE_SHION_SHADE.printK[kind === 1 ? 'curtain' : 'echo'], Y = new Array(NV + 1).fill(0);
+    for (let k = NV - 1; k >= 0; k--) Y[k] = Y[k + 1] + mDist(og[k][cm], og[k + 1][cm]);
+    for (let k = 0; k <= NV; k++) { let X = 0; for (let c = cm; c <= NB; c++) { if (c > cm) X += mDist(og[k][c - 1], og[k][c]); prt.splice(og[k][c] * 4, 4, X, Y[k], kind, k0); }
+      X = 0; for (let c = cm - 1; c >= 0; c--) { X -= mDist(og[k][c + 1], og[k][c]); prt.splice(og[k][c] * 4, 4, X, Y[k], kind, k0); } } };
   for (const L of LOCKS) {
     // its edges round the head (deg) by height on it (deg from the crown): narrowing a little toward the crown, as the head does
     const sg = Math.sign(L.a), phF = (td) => 49 - 7 * (1 - sstep(30, 80, td)), phB = (td) => 92 + 4 * (1 - sstep(30, 80, td));
@@ -724,13 +735,20 @@ function shionHairShell(skull, R) {
         for (let c = 0; c <= NB; c++) { skull(td * D, phAt(xOf(uAt(c)), td) * D, q);
           const o = q.clone().multiplyScalar(lerp(1.036, 1.074, sstep(CURT_TOP, 46, td)) + off(c) * sstep(CURT_TOP + 8, 44, td)), l = o.length(), inn = o.clone().multiplyScalar((l - THK) / l);
           const ux = edgeUx(c, wDeg(td), td); ro.push(pushV(o, ux, 1 - hlAt(c) * sstep(36, 60, td))); ri.push(pushV(inn, Math.min(1, ux + 0.12))); } }
+      // (v8.3, 2026-12-02, the user: the hair round her face "for some reason weirdly converge to her chin rather than just hanging freely
+      // like they would usually or like they do on Shion, making it look like a weird covered up scarf or hijab": every row below the
+      // temple was held a few mm off the face as it narrows to the chin, so the curtains bent in round the jaw. Now each blade falls
+      // straight down from where it leaves the temple, at its own radius there, flaring out ~1.5 deg as it drops (FLARE), the skull's own
+      // radius only a floor, so there is open air between the curtains and her cheeks and chin, as on Shion)
+      const FLARE = Math.tan(1.5 * D);
       const info = og[NVU].map((id, c) => { const m = P3(id), ph = phAt(xOf(uAt(c)), LOCK_TOP) * D, yB = (lerp(B.cut[0], B.cut[1], 1 - tAt(c)) + L.dy) * R, rT = Math.hypot(m.x, m.z), gapB = (0.082 + 0.004 * camB(c)) * R;
-        return { ph, m, yB, rT, g0: rT - rhoAt(ph, m.y), gapB, rB: rhoAt(ph, yB) + gapB, sR: off(c) * rT / 1.08 }; }); // (sR: its carve, carried on down to the cut)
+        return { ph, m, yB, rT, g0: rT - rhoAt(ph, m.y), gapB, sR: off(c) * rT / 1.08 }; }); // (sR: its carve, carried on down to the cut)
       for (let k = 1; k <= LROWS; k++) { const t = k / LROWS, ro = [], ri = []; og.push(ro); ig.push(ri);
-        for (let c = 0; c <= NB; c++) { const I = info[c], y = lerp(I.m.y, I.yB, t), rr = Math.max(lerp(I.rT - I.sR, I.rB, sstep(0, 1, t)), rhoAt(I.ph, y) + lerp(I.g0 - I.sR, I.gapB, t)) + I.sR, sx = Math.sin(I.ph), cz = Math.cos(I.ph);
+        for (let c = 0; c <= NB; c++) { const I = info[c], y = lerp(I.m.y, I.yB, t), rr = Math.max(I.rT - I.sR + (I.m.y - y) * FLARE, rhoAt(I.ph, y) + lerp(I.g0 - I.sR, I.gapB, t)) + I.sR, sx = Math.sin(I.ph), cz = Math.cos(I.ph);
           const o = new V3(sx * rr, y, cz * rr), inn = new V3(sx * (rr - THK), y, cz * (rr - THK)), ux = Math.min(clamp01((1 - t) * 1.45), edgeUx(c, (ub - ua) * 43, 90));
           ro.push(pushV(o, ux, 1 - hlAt(c) * (1 - sstep(0.5, 0.88, t)))); ri.push(pushV(inn, Math.min(1, ux + 0.12))); } }
       const NV = og.length - 1, flip = sg > 0; // (columns run toward her back on her left: the faces wound the other way)
+      if (B.front) printBlade(og, NV, NB, sg < 0 ? 1 : 2);
       for (let k = 0; k < NV; k++) for (let c = 0; c < NB; c++) {
         if (!flip) { idx.push(og[k][c], og[k + 1][c], og[k][c + 1], og[k][c + 1], og[k + 1][c], og[k + 1][c + 1]); idx.push(ig[k][c], ig[k][c + 1], ig[k + 1][c], ig[k][c + 1], ig[k + 1][c + 1], ig[k + 1][c]); }
         else { idx.push(og[k][c], og[k][c + 1], og[k + 1][c], og[k][c + 1], og[k + 1][c + 1], og[k + 1][c]); idx.push(ig[k][c], ig[k + 1][c], ig[k][c + 1], ig[k][c + 1], ig[k + 1][c], ig[k + 1][c + 1]); } }
@@ -799,6 +817,7 @@ function shionHairShell(skull, R) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setAttribute('aPrint', new THREE.Float32BufferAttribute(prt, 4));
   g.setIndex(idx);
   g.computeVertexNormals();
   const nV = pos.length / 3;
@@ -897,9 +916,11 @@ const VEE_HAIR = {
     // The twin chest ribbons (v8): rooted under the hime curtains just above their cut (on the skull: skullK), out from beneath them at the
     // jaw and down over the collarbones and the front of her chest, flat ribbons 4 cm wide, a touch narrower at the root and toward their
     // clamped ends; held off her face by the skull itself (jaw), not the head's collision ball, which stood them 2 cm off her narrow jaw
-    for (const sd of [-1, 1]) out.push(T({ at: at(sd * 74, -0.6, 1), skullK: 0.975, n: 11, seg: 0.036, r0: 0.020, thick: 0.0016, root: 0.6, wrap: false, twist: 0.3, twist0: 0.08, roll: -sd * 0.16,
+    // (v8.3: rooted out under the curtains, which now hang straight (shionHairShell), 6.3 cm off her middle as the lane they lie in down her
+    // chest (clingX), and let fall straight down: rooted on the jaw 4.3 cm off it, they ran out in a V from under her chin)
+    for (const sd of [-1, 1]) out.push(T({ at: [-Math.cos(70 * D) * 0.86, -0.5, sd * Math.sin(70 * D) * 0.86], n: 11, seg: 0.036, r0: 0.020, thick: 0.0016, root: 0.6, wrap: false, twist: 0.3, twist0: 0.08, roll: -sd * 0.16,
       panel: { w: 0.020, rootL: 0.06, wEnd: 0.86, taperL: 0.07, cut: 0, tier: 4, camber: 0.0016, cutD: 0.05, ribbon: true }, front: true, jaw: 1.0, clasp: [0.9, 0.9, 0.8], claspT: true,
-      cling: 0.006, clingX: [0.062, 0.084], clingF: 0.085, lift: [-0.12, -0.98, sd * -0.08], stiff: 0.42, stiffN: 4 }));
+      cling: 0.006, clingX: [0.062, 0.084], clingF: 0.085, lift: [-0.1, -0.99, 0], stiff: 0.42, stiffN: 4 }));
     return out; })() },
 };
 // her hair's shade (2026-12-01, the user: "Iam not a fan of the hair and pants color, the weird gray purpulish"): true jet carbon-black,
@@ -914,6 +935,11 @@ const VEE_SHION_SHADE = {
   // (the plates in the shell's own black and gloss where they grow out of the crown; each tier's shade (tierK) fading in below it)
   // (v8.1: the chest ribbons a touch lighter, with a brighter bevel catch [.., edgeK, edgeCol], so they read over the black suit above their clamps)
   tiers: [['#14161b', 0.16, 1, 1.0], ['#14161b', 0.16, 1, 0.84], ['#14161b', 0.16, 1, 0.7], ['#14161b', 0.16, 1, 0.58], ['#1d2027', 0.26, 1.2, 1.0, 1.0, '#a9b0be']],
+  // (v8.3, 2026-12-02, the user: "can one of the hairs have like those line patterns? ... Shion had some prints on her hair": fine glowing
+  // circuit traces in her body prints' warm-white, 45 deg kinks and small hollow round pads, js/webgpu/figure.js hairPrint. How strong each
+  // print glows (0: none): her right front blade's main trace, her left's shorter echo, the chest ribbons' micro-trace into their clamps,
+  // the centre back plate's spine motif, the accent on the pair beside it)
+  printK: { curtain: 1, echo: 0.8, ribbon: 0.75, back: 1, flank: 0.6 }, printCol: '#fff3e7',
 };
 // her hair, the style (2026-12-01): Shion's hime cut the default; the approved high ponytail kept whole beside it
 Variant.defs.veeHair = { def: 'shion', name: 'Vee hair', short: 'Hair', group: 'vee',
@@ -2640,9 +2666,10 @@ class HeroFigure extends Figure {
       this.mHairShell.uniforms.uGlossK = { value: VEE_SHION_SHADE.gloss * 1.1 }; // (v8: black hair's anime gloss, FigureMaterial; v8.1: drawn as a level hair band on the shell)
       this.mHairShell.uniforms.uSheen.value *= 0.6; // (v8.1: the soft moonlit sheen's round spot on the crown quieter, so the band reads)
       this.mHairShell.uniforms.uAccentK = { value: VEE_SHION_SHADE.accentK }; // (v8.1: the fine warm-white lips on the slits, the curtains' front edges, the temple lock)
+      this.mHairShell.look.print = true; this.mHairShell.uniforms.uPrintCol = { value: new THREE.Color(VEE_SHION_SHADE.printCol) }; // (v8.3: the front blades' circuit print, aPrint)
     }
     this.skullFn = shion ? skullAt(this.headM.geometry) : null; // (the sheet skull, for the cables' roots and their hold on the back of the head: skullK, hug)
-    this.hairC = shion ? shionHairShell(this.skullFn, b.headR) : clumpHair(b.headR, clumps, skullAt(this.headM.geometry)); this.clumpM = mesh(this.hairC.geo, shion ? this.mHairShell : this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
+    this.hairC = shion ? shionHairShell(this.skullFn, b.headR, this.headS) : clumpHair(b.headR, clumps, skullAt(this.headM.geometry)); this.clumpM = mesh(this.hairC.geo, shion ? this.mHairShell : this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     { // (the cap's roots fade to the scalp's colour, so the hairline is hair growing from skin, not a cap's edge)
       const capMat = isC ? T(L.hair, { rimK: 0.45 }) : T(hShade.hex, hShade.o); capMat.uniforms.uSheen.value = HEAD_SHEEN * (isC ? 0.4 : hShade.sheen || 0.4);
       capMat.look.rootK = HEAD_SHEEN * 0.6; // (its roots, the top 22% of the cap, fade to the scalp's colour with that much more sheen: js/webgpu/figure.js)
@@ -2782,7 +2809,7 @@ class HeroFigure extends Figure {
       // (v8: the plates' own materials, one a tier (VEE_SHION_SHADE.tiers, the centre's to the outer wings', then the chest ribbons'), with
       // FigureMaterial's 'panel' edge)
       const SS = VEE_SHION_SHADE, tierM = st.strands.some((sp) => sp.panel) ? SS.tiers.map(([hex, keep, sh, tk, eK, eC]) => { const m = T(hex, { rimK: SS.o.rimK, keep });
-        m.uniforms.uSheen.value = HEAD_SHEEN * SS.sheen * sh; m.look.cableEdge = 'panel'; m.uniforms.uCableEdge = { value: eK ?? SS.edgeK }; m.uniforms.uCableEdgeCol = { value: new THREE.Color(eC || SS.edgeCol) }; m.uniforms.uGlossK = { value: SS.gloss }; m.uniforms.uTierK = { value: tk }; return m; }) : null;
+        m.uniforms.uSheen.value = HEAD_SHEEN * SS.sheen * sh; m.look.cableEdge = 'panel'; m.uniforms.uCableEdge = { value: eK ?? SS.edgeK }; m.uniforms.uCableEdgeCol = { value: new THREE.Color(eC || SS.edgeCol) }; m.uniforms.uGlossK = { value: SS.gloss }; m.uniforms.uTierK = { value: tk }; m.look.print = true; m.uniforms.uPrintCol = { value: new THREE.Color(SS.printCol) }; return m; }) : null;
       // (a cable, sp.cable: two more rings than points, its blunt end bevelled and closed; 16 round it for the chamfered section, CABLE_RING)
       // (a cable's uv.y, 2026-12-01: 0 to 0.86 down its length, its end's bevel ring 0.93 and its closing ring 1, so FigureMaterial's cableEdge
       // draws the cut-end hem the same thin line on every cable whatever its number of points)
@@ -2793,6 +2820,16 @@ class HeroFigure extends Figure {
         for (let i = 0; i < n + 2; i++) { const y = i >= n - 1 ? 0.9 + 0.05 * (i - n + 1) : K >= 0 ? (i <= K ? 0.1 * i / Math.max(1, K) : 0.1 + 0.75 * (i - K) / Math.max(1, n - 1 - K)) : 0.15 + 0.7 * i / Math.max(1, n - 1);
           for (let j = 0; j < C; j++) { uv.setX(i * C + j, PANEL_U[j % S]); uv.setY(i * C + j, y); } }
         uv.needsUpdate = true; };
+      // (v8.3, a plate's printed circuit, aPrint as on the front blades (shionHairShell): across from its middle and down it (metres, from its
+      // root on a ribbon, from where it leaves the head on a back plate), which print, how strong (VEE_SHION_SHADE.printK). The chest
+      // ribbons (3), the centre back plate (4) and the pair beside it (5); the rest, and every wall, unprinted. Its width as drawn
+      // (update's ringAt), unscaled)
+      const panelPrint = (tube, sp, n, K) => { const P = sp.panel, C = tube.C, S = PANEL_RING.length, pr = new Float32Array((n + 2) * C * 4), PK = VEE_SHION_SHADE.printK;
+        const kind = P.ribbon ? 3 : P.tier === 0 ? 4 : P.tier === 1 ? 5 : 0, k0 = kind === 3 ? PK.ribbon : kind === 4 ? PK.back : kind === 5 ? PK.flank : 0, Ltot = (n - 1) * sp.seg;
+        if (kind) for (let i = 0; i < n; i++) { const Lr = i * sp.seg, Lf = (i - K) * sp.seg; if (!P.ribbon && i <= K) continue;
+          const w = P.ribbon ? P.w * lerp(sp.root ?? 1, 1, sstep(0, P.rootL, Lr)) * lerp(1, P.wEnd, sstep(Ltot - P.taperL, Ltot, Lr)) : lerp(P.wN, P.wH, sstep(0.03, 0.30, Lf));
+          for (let j = 0; j < C; j++) { const f = PANEL_RING[j % S][4]; if (f === null) continue; pr.set([(PANEL_U[j % S] - 0.5) * 2 * w, P.ribbon ? Lr : Lf, kind, k0], (i * C + j) * 4); } }
+        tube.geo.setAttribute('aPrint', new THREE.BufferAttribute(pr, 4)); };
       // (skullK, 2026-12-01: a root set on the sheet skull itself, that much of its radius out along the anchor's direction, so a cable
       // rooted high on the crown tucks just under the dome's edge wherever the skull bulges; at, as its anchor, in head radii)
       const skAt = (sp) => { if (!sp.skullK || !this.skullFn) return null; const [bk, up, sd] = sp.at, l = Math.hypot(bk, up, sd) || 1, th = Math.acos(clamp(up / l, -1, 1)), ph = Math.atan2(sd, -bk), k = sp.skullK * this.skullFn(th, ph, new V3()).length() / (this.build.headR * l); return [bk * k, up * k, sd * k]; };
@@ -2810,7 +2847,7 @@ class HeroFigure extends Figure {
         const Kp = Math.min(K, Math.ceil(G.Lfree / sp.seg) + 1);
         return { K, Kp, gp, gw, gt, L: K * sp.seg, at: [-gp[2] / b.headR, gp[1] / b.headR, gp[0] / b.headR] }; };
       for (const sp of st.strands) { const g = guideOf(sp), n = sp.n + (g ? g.K + 1 : 0), tube = sp.panel ? loft(n + 2, PANEL_RING.length, tierM[sp.panel.tier]) : loft(sp.cable ? n + 2 : n, sp.cable ? 16 : 8, this.mHair);
-        if (sp.panel) panelUv(tube, n, g ? g.K : -1); else if (sp.cable) cableUv(tube, n);
+        if (sp.panel) { panelUv(tube, n, g ? g.K : -1); panelPrint(tube, sp, n, g ? g.K : -1); } else if (sp.cable) cableUv(tube, n);
         this.ropes.push({ hair: 'strand', sp, g, at: g ? g.at : skAt(sp), a: new Rope3(n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, clasp: sp.clasp ? this.hairClasp(claspM, sp.clasp, !!sp.claspT) : null }); }
     }
   }

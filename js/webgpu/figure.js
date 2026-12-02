@@ -46,7 +46,7 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
   // (what make() branches on), and the graph reads each value from the material being drawn (r below), so one program serves every
   // material of a shape with each one's own values. Nodes set from outside make() still key by their own identity, as NodeMaterial's do.
   customProgramCacheKey() {
-    const U = this.uniforms || {}, look = this.look || {}, sig = [this.type, this.kind, this.userData.castBody ? 'cast' : '', SLICE ? 'slice' : '', look.sheet ? 'sheet' : '', look.stars ? 'stars' : '', look.rootK != null ? 'root' + look.rootK : '', look.cableEdge || ''];
+    const U = this.uniforms || {}, look = this.look || {}, sig = [this.type, this.kind, this.userData.castBody ? 'cast' : '', SLICE ? 'slice' : '', look.sheet ? 'sheet' : '', look.stars ? 'stars' : '', look.rootK != null ? 'root' + look.rootK : '', look.cableEdge || '', look.print ? 'print' : ''];
     for (const k of Object.keys(U).sort()) { const v = U[k] && U[k].value; sig.push(Array.isArray(v) ? k + '[' + v.length + ']' : k); }
     for (const { property, childNode } of this._getNodeChildren()) if (!OWN_NODES.has(property)) sig.push(property + ':' + childNode.getCacheKey(true));
     return sig.join('|');
@@ -176,6 +176,7 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
           col = col.add(edgeCol.mul(edgeK).mul(hemLine).mul(shadeK)).add(vec3(1.0, 0.95, 0.9).mul(f('uAccentK', 0.0)).mul(lip).mul(sel).mul(shadeK));
         }
       }
+      if (look.print && geo && geo.getAttribute('aPrint')) col = col.add(hairPrint(r('uPrintCol', 'color', vec3(1, 0.953, 0.906)), lit));
       if (this.kind === 'suit' && U.uL0) { const m = suitMarks(U, r, stars, arr); col = col.add(r('uLineCol', 'color', vec3(1)).mul(m.lines).mul(f('uLineI', 0.6)).mul(lit).mul(stars ? 0.6 : 1)); if (m.stars) col = col.add(vec3(0.65, 0.72, 0.85).mul(m.stars).mul(lit)); }
       col = col.add(flashC.mul(flashI.div(fd.mul(fd).mul(0.6).add(1))).mul(alb.mul(f('uShow', 0.28)).mul(smoothstep(0.1, 0.32, fdot)).add(band.mul(1.4).add(0.04).mul(fdot.mul(0.8).add(0.2).clamp(0, 1))))); // a flash shows who they are, for a moment
     }
@@ -191,6 +192,47 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
     // the impact frames: the figure as one flat colour, nothing else (render.js)
     if (U.uFlat) this.outputNode = select(f('uFlat', 0).greaterThan(0.5), vec4(r('uFlatColor', 'color', vec3(0)), 1), output);
   }
+}
+
+// Vee's hair prints (v8.3, 2026-12-02; the user's circuit-hair reference): fine circuit-board traces, straight runs with 45 deg kinks, each
+// end a small hollow round pad, glowing in her body prints' warm-white. Drawn from js/dress.js's aPrint (x across the plate from its
+// middle, + toward the face on a curtain; y along it; both metres; z which print; w how strong) as a signed distance, antialiased by its
+// own screen rate (fwidth) so the lines and rings stay a crisp pixel or so wide close up and fade to a faint thread far off, never
+// shimmering. Each print: [line half width, pad radius, pad ring half width, polylines, pads] (metres)
+const PRINTS = {
+  // 1: her right front blade, up from its cut: a long trace from a pad high on the blade's back half, down, a 45 deg kink toward her face,
+  // on down to a pad just over the cut; a short branch on the back half lower down, pad to pad (the reference's two traces)
+  1: [0.00028, 0.00115, 0.00026, [[[-0.0034, 0.086], [-0.0034, 0.058], [0.0012, 0.0534], [0.0012, 0.012]], [[-0.0040, 0.040], [-0.0040, 0.026], [-0.0022, 0.0242], [-0.0022, 0.012]]],
+    [[-0.0034, 0.086], [0.0012, 0.012], [-0.0040, 0.040], [-0.0022, 0.012]]],
+  // 2: her left front blade, the echo: one shorter trace, kinking the other way
+  2: [0.00026, 0.00105, 0.00024, [[[0.0010, 0.052], [0.0010, 0.036], [-0.0026, 0.0324], [-0.0026, 0.014]]], [[0.0010, 0.052], [-0.0026, 0.014]]],
+  // 3: a chest ribbon, down from its root: a micro-trace from a pad under the curtain's cut, a jog, then straight on into its clamp
+  3: [0.00055, 0.0019, 0.00048, [[[0.0045, 0.06], [0.0045, 0.15], [0, 0.1545], [0, 0.40]]], [[0.0045, 0.06]]],
+  // 4: the centre back plate, down from the nape: a spine down its middle from a pad at the shoulder blades, two branches stepping out
+  // at 45 deg and on down either side to their pads, a hollow node on the spine between them, its foot a pad over the cut
+  4: [0.0006, 0.0030, 0.00055, [[[0, 0.105], [0, 0.315]], [[0, 0.165], [0.016, 0.181], [0.016, 0.255]], [[0, 0.165], [-0.016, 0.181], [-0.016, 0.255]]],
+    [[0, 0.105], [0, 0.315], [0.016, 0.255], [-0.016, 0.255], [0, 0.225]]],
+  // 5: the pair beside it: a short line pad to pad, low on each
+  5: [0.0005, 0.0026, 0.0005, [[[0, 0.19], [0, 0.255]]], [[0, 0.19], [0, 0.255]]],
+};
+function printDist(p, [lw, pr, pw, lines, pads]) {
+  let dl = float(1);
+  for (const L of lines) for (let i = 0; i < L.length - 1; i++) {
+    const [ax, ay] = L[i], [bx, by] = L[i + 1], dx = bx - ax, dy = by - ay, pa = p.sub(vec2(ax, ay)), h = clamp(dot(pa, vec2(dx, dy)).div(dx * dx + dy * dy), 0, 1);
+    dl = min(dl, length(pa.sub(vec2(dx, dy).mul(h))));
+  }
+  let ring = float(1);
+  for (const [cx, cy] of pads) { const dc = length(p.sub(vec2(cx, cy))); dl = max(dl, float(pr).sub(dc)); ring = min(ring, abs(dc.sub(pr)).sub(pw)); } // (a line stops at its pad's ring: the pad stays hollow)
+  return { d: min(dl.sub(lw), ring), lw };
+}
+function hairPrint(printCol, lit) {
+  const a = attribute('aPrint', 'vec4'), p = a.xy, kind = a.z;
+  let d = float(1), lw = float(0.0003);
+  for (const k of Object.keys(PRINTS).reverse()) { const P = printDist(p, PRINTS[k]), on = abs(kind.sub(Number(k))).lessThan(0.5); d = select(on, P.d, d); lw = select(on, float(P.lw), lw); }
+  const aa = max(fwidth(d), float(1e-6)).mul(0.75), px = max(fwidth(p.x), fwidth(p.y));
+  // (the coverage, then thinned as a line falls under a pixel, never all the way out: a faint thread at play distance)
+  const cov = float(1).sub(smoothstep(aa.negate(), aa, d)).mul(clamp(lw.mul(3).div(max(px, 1e-6)), 0.3, 1));
+  return printCol.mul(cov).mul(a.w).mul(lit.mul(0.7).add(0.3)).mul(1.45);
 }
 
 // The heroes' eyes (js/dress.js HeroFigure, the face's eye patches): an almond between two lids (open, tilt, the lower lid's lift, how
@@ -263,8 +305,12 @@ function eyeMaterial(U, M = 1, params = {}) {
       const aperture = max(0, open.sub(asym.mul(0.085))).toVar();
       const upperHeight = aperture.mul(float(0.54).sub(brow.mul(0.33)).add(smile.mul(0.54))).toVar();
       const lowerHeight = mix(aperture.mul(low.mul(0.42).sub(0.87)), upperHeight.mul(0.55), smile);
-      const upper = chord.add(mix(span.mul(upperHeight).mul(float(1).add(x.mul(0.23))), min(span.mul(0.36), 0.077), sweat)).toVar();
-      const lower = chord.add(span.mul(lowerHeight).mul(float(1).add(x.mul(0.28)))).toVar();
+      // (v8.3, 2026-12-02, the user: "a little too vertically narrow? Look at the Alien X reference images, or one of the older Vee designs":
+      // the Alien-X almond, (1 - x)^a (1 + x)^b, a crisp narrow inner corner, both lids fullest toward the outer third, the upper arched
+      // more than the lower, tapering to a sharp point at the temple; each peak 1, so HEAD_SHEET's opening sets the height)
+      const alien = (a, b) => { const xs = (b - a) / (a + b), peak = Math.pow(1 - xs, a) * Math.pow(1 + xs, b); return pow(max(float(1).sub(x), 0), a).mul(pow(max(x.add(1), 0), b)).div(peak); };
+      const upper = chord.add(mix(alien(1.0, 1.45).mul(upperHeight), min(span.mul(0.36), 0.077), sweat)).toVar();
+      const lower = chord.add(alien(1.1, 1.25).mul(lowerHeight)).toVar();
 
       // Keep the corners pinned while the upper lid sweeps down and the lower lid rises slightly.
       const gap = upper.sub(lower).toVar();
@@ -287,7 +333,10 @@ function eyeMaterial(U, M = 1, params = {}) {
       const coreX = xx.sub(clamp(gaze.mul(0.70), -0.49, 0.49)).toVar();
       const coreY = height.sub(0.50).sub(shift.y.mul(0.31)).toVar();
       const hotCore = exp(coreX.mul(coreX).mul(-2.4).sub(coreY.mul(coreY).mul(6.5))).mul(brilliance);
-      const body = color.mul(0.90).add(vec3(color.r).mul(hotCore.mul(0.20).mul(sweat.oneMinus())));
+      // (v8.3, the user: "I do wish they had a bit of a glow": a near-pure white, just over the bloom's threshold at its edge so the whole
+      // almond glows softly, the core white-hot; the old warm cream at 0.9 never reached the bloom and read flat matte)
+      const pure = mix(color, vec3(color.r), 0.8);
+      const body = pure.mul(float(1.0).add(hotCore.mul(0.5).mul(sweat.oneMinus())));
 
       const center = upperHeight.add(lowerHeight).mul(0.5).mul(cos(a));
       const beamY = abs(sy.sub(center).sub(strain.mul(0.21))).toVar();
@@ -329,7 +378,10 @@ function eyeMaterial(U, M = 1, params = {}) {
       const bottomArc = shockSpan.mul(float(0.49).add(qx.mul(0.28)));
       const shockEdge = max(max(shockY.sub(shockChord.add(topArc)), shockChord.sub(bottomArc).sub(shockY)), abs(shockX).sub(1)).toVar();
       const startled = color.mul(ink(shockEdge).mul(1.13));
-      return mix(mix(expression, wince, hurt), startled, shock);
+      // (v8.3: a soft luminous feather just outside each shape's edge on the void face, a crisp bright lip fading into a few mm of aura,
+      // gone with the lids as they close; the reference eyes' gentle glow, not a blurry blob)
+      const aura = (d, k = 1) => { const o = max(d, 0); return color.mul(exp(o.mul(-46)).mul(0.18).add(exp(o.mul(-13)).mul(0.11)).mul(smoothstep(0, 0.004, d)).mul(k)); };
+      return mix(mix(expression.add(aura(expressionEdge, mix(smoothstep(0, 0.06, opening), 1, comedic))), wince.add(aura(hurtEdge)), hurt), startled.add(aura(shockEdge)), shock);
     })();
     m.colorNode = select(r('uStyle', 'float', float(0)).greaterThan(0.5), blade, almond.mul(1.4))
       .mul(Light.whiteNode());
