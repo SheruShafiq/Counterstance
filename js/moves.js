@@ -418,27 +418,49 @@ function mvVeeWalk(e, out) {
   return out;
 }
 
+// The normal run (Beat 2, 2026-12-02 fix; the user on c8688e7a: "she like almost skips forward ... the way she keeps hitching forward looks
+// godawful"). Its contact was 0.37 of a stride at 1.84 Hz: 1.45 m of ground went by under a planted foot that the leg could only sweep 1.06 m,
+// and the pelvis made up the 39 cm by sliding back through every stance and slingshotting ahead through each 70 ms flight (+9 m/s over her
+// speed, 3.7 times a second). Now nothing is made up: the contact is as long as the leg's sweep at her speed (speed · duty / rate = travel ·
+// reach, VeeMove.runState), ~0.15 s at 7.2 m/s (duty 0.27, 221 spm), and the pelvis glides at her own speed. Its only fore-aft motion is a
+// stance's braking and push (≤ 1 cm); its rise and fall are a flight under gravity and the stance that catches and relaunches it.
 const VEE_RUN = {
-  hz: 1.84, duty: 0.37, track: 0.072, strike: 0.13, push: 0.69, travel: 1.055,
-  // Phase, hip lift, and weight shift. The second half repeats the rise with the weight over the other leg.
-  body: [[0, 0.041, 0], [0.06, 0.024, 0.009], [0.16, 0.047, 0.014], [0.255, 0.045, 0.01], [0.37, 0.065, 0], [0.437, 0.09, -0.003],
-    [0.5, 0.041, 0], [0.56, 0.024, -0.009], [0.66, 0.047, -0.014], [0.755, 0.045, -0.01], [0.87, 0.065, 0], [0.937, 0.09, 0.003], [1, 0.041, 0]],
+  hz: 1.84, travel: 1.055, track: 0.072, strike: 0.13, push: 0.69,
+  // duty and cadence by speed (sstep from the walk's top to the run's): a jog's longer contact at a lower cadence, the run's short one
+  dutyJog: 0.4, rateJog: 0.74,
+  // the hips over the boots: their height at toe-off and at the next strike (the rear knee ~13° and the lead ~25°, Beat 2's tuned ends), the
+  // flight's gravity (a little over g: a light, springy carry, not a float), the stance's braking-and-push (m/s, the pelvis against her speed)
+  liftOff: 0.058, liftOn: 0.043, grav: 9.81 * 1.35, surge: 0.15,
+  // Weight shift by half-phase in Beat 2's own timing (contact to 0.37, the flight after it); each run's own contact is mapped onto it.
+  sway: [[0, 0], [0.06, 0.009], [0.16, 0.014], [0.255, 0.01], [0.37, 0], [0.437, -0.003], [0.5, 0],
+    [0.56, -0.009], [0.66, -0.014], [0.755, -0.01], [0.87, 0], [0.937, 0.003], [1, 0]],
   // Recovery: phase, forward reach from the pelvis, tread lift and toe angle.
   swing: [[0, -0.436, 0, 0.69], [0.12, -0.45, 0.084, 0.74], [0.24, -0.393, 0.192, 0.65],
     [0.39, -0.219, 0.261, 0.34], [0.52, 0.035, 0.257, 0.12], [0.67, 0.27, 0.203, -0.14],
     [0.8, 0.446, 0.113, -0.17], [0.92, 0.617, 0.049, 0.067], [1, 0.619, 0, 0.13]],
 };
+// the hips' rise (m above the run's base height) and fore-aft surge (m) at half-phase h of a stride at this rate and contact: a ballistic
+// flight from the toe-off height to the strike's, and a stance (one Hermite span) that meets its falling and rising speed at both ends
+function veeRunBody(h, duty, rate, out) {
+  const R = VEE_RUN, ts = duty / rate, tf = Math.max(1e-3, (0.5 - duty) / rate), g = R.grav;
+  const up = (R.liftOn - R.liftOff + g * tf * tf / 2) / tf, down = up - g * tf;
+  if (h >= duty) { const t = (h - duty) / rate; out[0] = R.liftOff + up * t - g * t * t / 2; out[1] = 0; return out; }
+  const s = h / duty, s2 = s * s, s3 = s2 * s;
+  out[0] = (2 * s3 - 3 * s2 + 1) * R.liftOn + (s3 - 2 * s2 + s) * down * ts + (3 * s2 - 2 * s3) * R.liftOff + (s3 - s2) * up * ts;
+  out[1] = R.surge * ts / TAU * (Math.cos(TAU * s) - 1); // (slowed through the first half of the contact, pushed back up through the second)
+  return out;
+}
+const _veeBody = [0, 0];
 function mvVeeRun(e, out) {
-  const w = VeeMove.runState(e), phase = veeCycle(w.phase), half = phase % 0.5, R = VEE_RUN;
-  const [bob, sway] = veeWalkKeys(R.body, phase, w.keys, true);
+  const w = VeeMove.runState(e), phase = veeCycle(w.phase), half = phase % 0.5, R = VEE_RUN, s = e.scale || 1;
+  // the sway keyed in Beat 2's timing: this contact (and its flight) mapped onto that one's
+  const C = 0.37, warped = (half < w.duty ? half / w.duty * C : C + (half - w.duty) / (0.5 - w.duty) * (0.5 - C)) + (phase >= 0.5 ? 0.5 : 0);
+  const [sway] = veeWalkKeys(R.sway, warped, w.keys, true);
+  const [bob, surge] = veeRunBody(half, w.duty, w.rate, _veeBody);
   const twist = Math.cos(TAU * phase), roll = Math.sin(TAU * phase), drawn = w.drawn;
-  const excess = (w.speed * R.duty / w.rate / (e.scale || 1) - R.travel * w.reach) * w.straight;
-  // Carry the excess root travel into flight. The pelvis meets the same velocity on both sides of the stance boundary.
-  const u = clamp01((half - R.duty) / (0.5 - R.duty)), t = half / R.duty;
-  const offset = half < R.duty ? 0.5 - t : sstep(0, 1, u) - 0.5 - (0.5 - R.duty) / R.duty * u * (1 - u) * (1 - 2 * u);
   copyPose(A.STANCE, out);
   out.hy = e.build.th + e.build.sh + VEE_BOOT_ANKLE.y - 0.071 - e.build.hipH + bob;
-  out.hx = sway; out.hz = offset * excess; out.yaw = d2r(8.5) * twist; out.pR = d2r(8) * roll;
+  out.hx = sway; out.hz = surge * w.straight / s; out.yaw = d2r(8.5) * twist; out.pR = d2r(8) * roll;
   out.lean = d2r(11.5 + 3.5 * drawn) + d2r(0.7) * Math.cos(2 * TAU * phase);
   out.cLean = d2r(-3); out.roll = -0.035 * roll;
   out.cYaw = -d2r(19 + 6 * drawn) * Math.cos(TAU * (phase - 0.05));

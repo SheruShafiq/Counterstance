@@ -7,7 +7,8 @@
 // Options: --quick (the 120 Hz walk and 60 Hz parity only, no pictures) · --dump (every tick of the 120 Hz run as JSON) · --station 2 (Playground station, 1-10) · --against <sha> (Clyde/default regression: that commit's Beat-0 files served in
 // memory, default 28a0ee7a) · --walk-v2 (the calibration walk, VeeMove.setWalkV2) · --out <dir> · --no-video · --w 1280 --h 720
 // --idle (Beat 1 idle): HEAD's idle against this tree's, standing sheathed and drawn, five views each (sheet_idle_before_vs_after.png), the
-// --run: the normal run in both grips, its contacts, turns and handoffs, at 120 Hz on the runway.
+// --run: the normal run in both grips, its contacts, turns and handoffs, at 120 Hz on the runway; the anti-hitch guardrails (the pelvis'
+// fore-aft offset ≤ 2 cm peak to peak, its forward speed within 0.45 m/s of hers) and the dense strip (run_hitch_strip.png). --src <rev>.
 // walk stopping into it and starting out of it (idle_walk_stop_1x.mp4, idle_walk_stop_05x.mp4) and its measures (metrics.json); --before <rev>.
 // Writes poses_sheathed_3view.png, poses_drawn_3view.png, walk_sheathed_1x.mp4, walk_sheathed_05x.mp4 and walk_drawn_05x.mp4 (60 fps,
 // retimed from the same 120 Hz ticks: 1x every second tick, 0.5x every tick) and metrics.json. Nothing in the checkout is written; served files come from disk or from `git show` in memory.
@@ -34,6 +35,8 @@ for (const f of ['js/dress.js', 'js/webgpu/figure.js']) {
   if (r.status !== 0) { fenced[f] = git('show', 'HEAD:' + f); console.error(`(${f} does not parse on disk; serving HEAD's copy in memory)`); }
 }
 const againstSrc = Object.fromEntries(BEAT0.map((f) => [`js/${f}.js`, git('show', `${AGAINST}:js/${f}.js`)]));
+// --src <rev> (--run): Vee's gait and carries (moves.js, veemove.js) served from that commit, for a before capture with the same harness
+const SRC = opt('--src'), srcFiles = SRC ? Object.fromEntries(['moves', 'veemove'].map((f) => [`js/${f}.js`, git('show', `${SRC}:js/${f}.js`)])) : {};
 let serve = {}; // path → source for the current pass
 
 const H0 = await open({ path: '/package.json', w: W, h: H, gpu: true, seed: 3, wait: false });
@@ -79,7 +82,7 @@ function installGate(runReview) {
     if (typeof VeeMove !== 'undefined' && P.hero === 'vee') { VeeMove.hip(P, a.pose, _a, _b); o.mouth = arr(_a); o.sdir = arr(_b); }
     o.foley = P._veeFoley ? { ...P._veeFoley } : null;
     if (runReview) {
-      o.runPhase = run ? w.phase : null;
+      o.runPhase = run ? w.phase : null; o.runDuty = run ? w.duty ?? 0.37 : null; o.runRate = run ? w.rate : null; o.poseHz = a.pose.hz || 0;
       o.spine = run ? { lumbar: a.pose._vee.lumbarPitch, chest: a.pose._vee.chestPitch, twist: a.pose.cYaw, hipYaw: a.pose.yaw, hipRoll: a.pose.pR } : null;
       o.events = G.events.splice(0);
       o.guard = P.guarding; o.parry = P.parryWin > 0;
@@ -139,6 +142,52 @@ function installGate(runReview) {
     } finally { cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.fov = saved.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); }
     G.viewPrimed = true;
     return out;
+  };
+  // the anti-hitch strip: consecutive ticks seen from a side camera fixed in the world (no follow), each cell cropped about where a body
+  // gliding at a constant speed would be (the yellow line); the pelvis (cyan) stays on it if nothing surges. And the play camera's view
+  G.strip = { side: [], play: [], full: [] };
+  G.stripShot = async (o, k) => {
+    const S = G.strip, cam = R.camera, root = new V(P.x, P.y, P.z);
+    if (!S.anchor) { const hd = Math.atan2(P.vx, P.vz), f = new V(Math.sin(hd), 0, Math.cos(hd)); S.anchor = { root: root.clone(), f, t: P.time, v: Math.hypot(P.vx, P.vz), hd }; }
+    const A = S.anchor, glide = A.root.clone().addScaledVector(A.f, A.v * (P.time - A.t));
+    const [pv] = await G.views([{ k: 'play' }]); S.play.push(pv); // (first: the play camera's own frame, before the fixed camera renders over it)
+    saved.p.copy(cam.position); saved.q.copy(cam.quaternion); saved.fov = cam.fov;
+    try {
+      const mid = A.root.clone().addScaledVector(A.f, A.v * 0.19).setY(A.root.y + 0.95), a = A.hd - Math.PI / 2, dist = 5.2;
+      cam.fov = 36; cam.updateProjectionMatrix();
+      cam.position.set(mid.x + Math.sin(a) * dist, mid.y, mid.z + Math.cos(a) * dist); cam.lookAt(mid); cam.updateMatrixWorld(true);
+      R.render(); let url = await toURL(); if (window.WGPU && WGPU.ready && !S.primed) { R.render(); url = await toURL(); S.primed = true; }
+      const sc = (j) => { const q = new V(j.x, j.y, j.z).project(cam); return [(q.x + 1) / 2, (1 - q.y) / 2]; };
+      const rec = { url, k, t: P.time - A.t, glide: sc(glide), glideTop: sc(glide.clone().setY(glide.y + 1.9)), hip: sc(P.J.hip), root: sc(root),
+        offCm: (P.J.hip.clone().sub(glide)).dot(A.f) * 100, hipFromRootCm: (P.J.hip.clone().sub(root)).dot(A.f) * 100, seg: o.seg, v: o.v };
+      S.side.push(rec);
+    } finally { cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.fov = saved.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); R.render(); }
+  };
+  G.stripSheet = async (name, title) => {
+    const S = G.strip, n = S.side.length, cw = 170, ch = 380, top = 34, c = document.createElement('canvas');
+    const ims = await Promise.all(S.side.map((r) => img(r.url))), pims = await Promise.all(S.play.map((r) => img(r.url))), W0 = ims[0].width, H0 = ims[0].height;
+    const onionH = 440; c.width = n * cw; c.height = top + 2 * ch + 24 + onionH; const g = c.getContext('2d');
+    g.fillStyle = '#111'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.font = '15px monospace'; g.fillText(title, 8, 22);
+    S.side.forEach((r, i) => { // side, fixed world camera: the crop follows the constant-speed glide, not her
+      const im = ims[i], span = Math.abs(r.glideTop[1] - r.glide[1]) * H0 * 1.22, sh = span, sw = sh * cw / ch, cx = r.glide[0] * W0, cy = (r.glide[1] + r.glideTop[1]) / 2 * H0;
+      g.drawImage(im, cx - sw / 2, cy - sh / 2, sw, sh, i * cw, top, cw, ch);
+      const px = (x) => i * cw + (x * W0 - (cx - sw / 2)) / sw * cw, py = (y) => top + (y * H0 - (cy - sh / 2)) / sh * ch;
+      g.strokeStyle = '#ff0'; g.lineWidth = 1; g.beginPath(); g.moveTo(px(r.glide[0]), top); g.lineTo(px(r.glide[0]), top + ch); g.stroke();
+      g.fillStyle = '#0ff'; g.beginPath(); g.arc(px(r.hip[0]), py(r.hip[1]), 4, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.font = '12px monospace'; g.fillText(`+${Math.round(r.t * 1000)} ms`, i * cw + 4, top + 14); g.fillText(`${r.offCm >= 0 ? '+' : ''}${r.offCm.toFixed(1)} cm`, i * cw + 4, top + ch - 6);
+      const pim = pims[i], pvw = S.play[i], psp = Math.max(0.05, pvw.bottom - pvw.top) * pim.height * 1.3, psw = psp * cw / ch, pcx = pvw.hip[0] * pim.width, pcy = (pvw.top + pvw.bottom) / 2 * pim.height;
+      g.drawImage(pim, pcx - psw / 2, pcy - psp / 2, psw, psp, i * cw, top + ch + 4, cw, ch);
+      g.fillStyle = '#fff'; g.fillText(`play +${Math.round(r.t * 1000)}`, i * cw + 4, top + ch + 18);
+      g.strokeStyle = '#333'; g.strokeRect(i * cw + 0.5, top + 0.5, cw - 1, 2 * ch + 3);
+    });
+    // the onion: every side frame over the others (lighten), the whole run of positions evenly spaced if she glides
+    const oy = top + 2 * ch + 24, first = S.side[0], last = S.side.at(-1), x0 = Math.min(first.glide[0], last.glide[0]) * W0 - 120, x1 = Math.max(first.glide[0], last.glide[0]) * W0 + 120;
+    const yTop = first.glideTop[1] * H0 - 30, yBot = first.glide[1] * H0 + 30, sc2 = Math.min(c.width / (x1 - x0), onionH / (yBot - yTop)), dw = (x1 - x0) * sc2, dh = (yBot - yTop) * sc2, ox = (c.width - dw) / 2;
+    g.save(); g.globalCompositeOperation = 'lighten'; ims.forEach((im) => g.drawImage(im, x0, yTop, x1 - x0, yBot - yTop, ox, oy, dw, dh)); g.restore();
+    S.side.forEach((r) => { const x = ox + (r.glide[0] * W0 - x0) * sc2, hx = ox + (r.hip[0] * W0 - x0) * sc2, hy = oy + (r.hip[1] * H0 - yTop) * sc2;
+      g.strokeStyle = 'rgba(255,255,0,0.55)'; g.beginPath(); g.moveTo(x, oy + dh - 26); g.lineTo(x, oy + dh); g.stroke(); g.fillStyle = '#0ff'; g.beginPath(); g.arc(hx, hy, 3, 0, 7); g.fill(); });
+    g.fillStyle = '#fff'; g.font = '13px monospace'; g.fillText('onion skin, fixed side camera: yellow ticks = constant-speed glide every 25 ms, cyan = pelvis', 8, oy + 16);
+    return window.__gateSave(name, c.toDataURL('image/png'));
   };
   G.composite = async (views, label) => { // play full-size on top, rear 3/4 and side at half size beneath: 1280×1080 at 1280×720
     const ims = await Promise.all(views.map((v) => img(v.url))), w = ims[0].width, h = ims[0].height, c = document.createElement('canvas');
@@ -380,7 +429,7 @@ const ff = (every, name, into = metrics) => {
   return Math.ceil(frames.n / every);
 };
 // ── the passes ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const metrics = { tool: 'dev/tools/vee-walk-review.mjs', head: git('rev-parse', 'HEAD').trim(), against: AGAINST, station: STATION, walkV2: WALK_V2, gpu: null, fenced: Object.keys(fenced), errors: [], passes: {} };
+const metrics = { tool: 'dev/tools/vee-walk-review.mjs', head: git('rev-parse', 'HEAD').trim(), src: SRC || 'working tree', against: AGAINST, station: STATION, walkV2: WALK_V2, gpu: null, fenced: Object.keys(fenced), errors: [], passes: {} };
 const errorsOf = (label, run, boot, into = metrics) => { const list = [...boot.bootErrs, ...run.segs.flatMap((s) => s.errs.map((e) => `${s.name}: ${e}`))]; if (list.length) into.errors.push({ pass: label, list: list.slice(0, 20) }); return list.length; };
 const pageErrs = () => H0.errs.filter((e) => !/__vee_walk_review_blank|404 \(Not Found\)/.test(e));
 async function outsPass(M, beforeSrc) {
@@ -417,14 +466,18 @@ async function idleReview() {
     return out;
   };
   // 1. the sheet: HEAD's standing idle (the hunch), this tree's sheathed and drawn
-  const before = await pose('before', beforeSrc, [{ label: `BEFORE (${BEFORE}) sheathed`, segs: SETTLE }]);
+  const WALKROW = [{ name: 'walk', sec: 2.25, keys: ['KeyW'], walk: true }];
+  const before = await pose('before', beforeSrc, [{ label: `BEFORE (${BEFORE}) sheathed`, segs: SETTLE }, { label: `BEFORE (${BEFORE}) walking sheathed`, segs: WALKROW }]);
   const rowsBefore = await page.evaluate(() => __gate.rows.map((r) => r.map((c) => c.toDataURL('image/png'))));
-  const after = await pose('after', {}, [{ label: 'AFTER sheathed', segs: SETTLE }, { label: 'AFTER drawn (R)', segs: [{ name: 'draw', sec: 0.2, keys: ['KeyR'], tap: ['KeyR'] }, { name: 'stand', sec: 2.0 }] }]);
-  await page.evaluate(async (urls) => { const load = (u) => new Promise((ok) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); ok(c); }; im.src = u; });
+  const after = await pose('after', {}, [{ label: 'AFTER sheathed', segs: SETTLE }, { label: 'AFTER walking sheathed', segs: WALKROW },
+    { label: 'AFTER drawn (R)', segs: [{ name: 'draw', sec: 0.2, keys: ['KeyR'], tap: ['KeyR'] }, { name: 'stand', sec: 2.0 }] }]);
+  await page.evaluate(async ({ urls, name, before }) => { const load = (u) => new Promise((ok) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); ok(c); }; im.src = u; });
     const rows = []; for (const r of urls) rows.push(await Promise.all(r.map(load))); __gate.rows.unshift(...rows);
-    return __gate.rowSheet('sheet_idle_before_vs_after.png', 'Vee standing idle · row 1 before (HEAD) · row 2 after sheathed · row 3 after drawn (R) · play / rear 3/4 35° / side / front 3/4 / front'); }, rowsBefore);
+    return __gate.rowSheet(name, 'Vee standing & walking · rows 1-2 before (' + before + ') stand / walk, sheathed · rows 3-4 after stand / walk, sheathed · row 5 after drawn (R) · play / rear 3/4 35° / side / front 3/4 / front'); },
+    { urls: rowsBefore, name: opt('--sheet', 'sheet_idle_before_vs_after.png'), before: BEFORE });
   const standOf = (run) => run.samples.slice(-60);
-  M.passes.stand = { before: idleStats(standOf(before[0])), sheathed: idleStats(standOf(after[0])), drawn: idleStats(standOf(after[1])) };
+  M.passes.stand = { before: idleStats(standOf(before[0])), sheathed: idleStats(standOf(after[0])), drawn: idleStats(standOf(after[2])),
+    rightHand: { before: handStats(standOf(before[0])), after: handStats(standOf(after[0])), walkBefore: handStats(standOf(before[1])), walkAfter: handStats(standOf(after[1])) } };
   // 2. the walk stopping into the stand and starting out of it, sheathed and drawn, captured at 120 Hz (three views)
   const SEGS = [{ name: 'idle0', sec: 1.0 }, { name: 'walk1', sec: 3.0, keys: ['KeyW'], walk: true }, { name: 'stop1', sec: 2.0 },
     { name: 'draw', sec: 1.3, keys: ['KeyR'], tap: ['KeyR'] }, { name: 'walk2', sec: 3.0, keys: ['KeyW'], walk: true }, { name: 'stop2', sec: 2.0 },
@@ -476,6 +529,15 @@ async function idleReview() {
   return M.ok;
 }
 const range = (x) => x.length ? Math.max(...x) - Math.min(...x) : null;
+// the sword hand sheathed (2026-12-02, "her hand is coming right under her boobs"): where the right wrist is against her centre line and
+// her shoulder, how far it is below the neck, and the elbow's bend
+function handStats(W) {
+  const rt = (o) => [-Math.cos(o.yaw), 0, Math.sin(o.yaw)], f = (o) => [Math.sin(o.yaw), 0, Math.cos(o.yaw)];
+  const elbow = (o) => { const a = sub(o.shR, o.elR), b = sub(o.haR, o.elR); return 180 - deg(Math.acos(clamp(dot(a, b) / (len(a) * len(b)), -1, 1))); };
+  return { rightOfCentreCm: r3(mean(W.map((o) => dot(sub(o.haR, o.hip), rt(o)))) * 100, 1), aheadOfHipCm: r3(mean(W.map((o) => dot(sub(o.haR, o.hip), f(o)))) * 100, 1),
+    belowNeckCm: r3(mean(W.map((o) => o.neck[1] - o.haR[1])) * 100, 1), elbowDeg: r3(mean(W.map(elbow)), 1),
+    fwdSwingCm: r3(range(W.map((o) => dot(sub(o.haR, o.hip), f(o)))) * 100, 1), minRightOfCentreCm: r3(Math.min(...W.map((o) => dot(sub(o.haR, o.hip), rt(o)))) * 100, 1) };
+}
 const pitchOf = (k) => (o) => { const u = o[k]; if (!u) return null; const f = [Math.sin(o.yaw), 0, Math.cos(o.yaw)]; return deg(Math.atan2(dot(u, f), u[1])); };
 function idleStats(W) { // the stand: forward pitch of each spine segment (+ forward), the torso line, the knees (back = weight), the stance
   const f = (o) => [Math.sin(o.yaw), 0, Math.cos(o.yaw)], rt = (o) => [-Math.cos(o.yaw), 0, Math.sin(o.yaw)];
@@ -512,7 +574,7 @@ async function runReview() {
   const setup = { hero: 'vee', walkV2: true, station: STATION };
   const summaries = {};
   const record = async (label, segs, sheet, grip) => {
-    const b = await boot(label, {});
+    const b = await boot(label, srcFiles);
     metrics.setup = await page.evaluate(o => __gate.setup(o), setup);
     metrics.gpu ??= await page.evaluate(() => {
       const gpu = window.WGPU, info = gpu?.adapter?.info;
@@ -522,10 +584,13 @@ async function runReview() {
       throw new Error('vee-walk-review --run requires NVIDIA hardware WebGPU');
     }
     if (VIDEO) newFrames();
-    const result = await page.evaluate(async ({ segs, sheet, label, grip, video, quick }) => {
-      let n = 0, first = null, next = 0;
-      const capture = { seg: '*', from: 0, to: 1e9, fn: async o => {
+    const result = await page.evaluate(async ({ segs, sheet, label, grip, video, quick, strip }) => {
+      let n = 0, first = null, next = 0, stripAt = null, stripN = 0;
+      const capture = { seg: '*', from: 0, to: 1e9, fn: async (o, f) => {
         const phase = o.runPhase;
+        // the anti-hitch strip: 16 consecutive frames 25 ms apart (every 3rd 120 Hz tick) from a right forefoot strike, deep in the steady run
+        if (strip && stripAt === null && o.seg === 'run' && f >= 1.6 * 120 && o.v > 7.19 && o.events.some(e => e.type === 'forefoot' && e.side === 'R')) stripAt = f;
+        if (strip && stripAt !== null && o.seg === 'run' && stripN < 16 && f - stripAt === stripN * 3) { await __gate.stripShot(o, stripN++); if (stripN === 16) await __gate.stripSheet('run_hitch_strip.png', `Vee normal run (sheathed) · 16 consecutive frames, 25 ms apart (${(15 * 25)} ms, from a right forefoot strike at 7.2 m/s) · row 1: strict side, camera FIXED in the world, crop follows a constant-speed glide (yellow) · cyan = pelvis · row 2: play camera`); }
         if (first === null && o.seg === sheet && o.grip === grip && o.v > 7.19 && o.events.some(e => e.type === 'forefoot' && e.side === 'R')) first = Math.floor(phase);
         const cell = !quick && o.seg === sheet && first !== null && next < 8 && phase >= first + next / 8;
         if (!video && !cell) return;
@@ -535,8 +600,8 @@ async function runReview() {
       } };
       const result = await __gate.run({ segs, capture });
       if (!quick) await __gate.sheet(`poses_run_${label}_3view.png`, `Vee normal run · ${label} · play / rear 3/4 35° / side 90°`);
-      return { ...result, frames: n, cells: next };
-    }, { segs, sheet, label, grip, video: VIDEO, quick: QUICK });
+      return { ...result, frames: n, cells: next, strip: stripN };
+    }, { segs, sheet, label, grip, video: VIDEO, quick: QUICK, strip: label === 'sheathed' && !QUICK });
     errorsOf(label, result, b);
     const sample = runSegment(result, sheet);
     summaries[label] = { gait: runMetrics(sample), cells: result.cells, foley: result.samples.at(-1).foley, nanTicks: result.samples.filter(o => o.nan).length,
@@ -556,15 +621,15 @@ async function runReview() {
   await record('sheathed', [settle, start, run, stop], 'run', 1);
   await record('drawn', [settle, { ...run, sec: 0.7 }, toggle('draw'), drawn, toggle('sheathe'), stop], 'drawn', 3);
   Object.assign(metrics.passes, summaries);
-  const b = await boot('run60', {});
+  const b = await boot('run60', srcFiles);
   await page.evaluate(o => __gate.setup(o), setup);
   const parity = await page.evaluate(segs => __gate.run({ segs, hz: 60 }), [settle, start, run, stop]);
   errorsOf('run60', parity, b);
   const at60 = runMetrics(runSegment(parity, 'run')), at120 = summaries.sheathed.gait;
   const delta = {};
-  for (const k of ['cadenceSpm', 'hipBobCm', 'flightShare', 'rearReachCm', 'spreadCm', 'horizontalSlipCm', 'verticalSlipCm']) delta[k] = r3(at60[k] - at120[k]);
+  for (const k of ['cadenceSpm', 'hipBobCm', 'flightShare', 'rearReachCm', 'spreadCm', 'horizontalSlipCm', 'verticalSlipCm', 'pelvisHzPeakToPeakCm', 'maxPelvisFwdVelRippleMs']) delta[k] = r3(at60[k] - at120[k]);
   metrics.passes.parity = { at60, delta };
-  const circleBoot = await boot('turn-transitions', {});
+  const circleBoot = await boot('turn-transitions', srcFiles);
   await page.evaluate(o => __gate.setup(o), setup);
   const circle = Array.from({ length: 16 }, (_, i) => ({ name: 'circle', sec: 0.22, keys: [['KeyW'], ['KeyD'], ['KeyS'], ['KeyA']][i % 4] }));
   const actions = [
@@ -589,7 +654,7 @@ async function runReview() {
   });
   if (!QUICK) {
     const checks = {};
-    for (const [label, src] of [['clyde', {}], ['clydeBaseline', againstSrc]]) {
+    for (const [label, src] of [['clyde', srcFiles], ['clydeBaseline', againstSrc]]) {
       const b = await boot(label, src);
       await page.evaluate(o => __gate.setup(o), { ...setup, hero: 'clyde' });
       checks[label] = await page.evaluate(segs => __gate.run({ segs }), LOCO_SEGS);
@@ -602,15 +667,18 @@ async function runReview() {
     const def = Sound.DEEP[name], take = Deep.render(def.own, 0, {}, 48000);
     return { name, recipe: def.own, rank: Sound.rankOf(name), reference: def.ref(0), loudness: Deep.loudK(take.L, take.R, 48000) };
   }));
+  metrics.antiHitch = { limits: { pelvisHzPeakToPeakCm: 2.0, maxPelvisFwdVelRippleMs: 0.45 }, ...Object.fromEntries(Object.entries(summaries).map(([k, s]) =>
+    [k, { pelvisHzPeakToPeakCm: s.gait.pelvisHzPeakToPeakCm, maxPelvisFwdVelRippleMs: s.gait.maxPelvisFwdVelRippleMs, meanPelvisFwdVelRippleMs: s.gait.meanPelvisFwdVelRippleMs }])) };
   metrics.pageErrors = pageErrs();
   metrics.ok = !metrics.errors.length && !metrics.pageErrors.length && Object.values(summaries).every(s => {
     const g = s.gait;
-    return (QUICK || s.cells === 8) && !s.nanTicks && !g.clampTicks && g.cadenceSpm >= 205 && g.cadenceSpm <= 225 &&
-      g.horizontalSlipCm <= 0.3 && g.verticalSlipCm <= 0.3;
+    return (QUICK || s.cells === 8) && !s.nanTicks && !g.clampTicks && g.cadenceSpm >= 205 && g.cadenceSpm <= 230 &&
+      g.horizontalSlipCm <= 0.3 && g.verticalSlipCm <= 0.3 && g.pelvisHzPeakToPeakCm <= 2.0 && g.maxPelvisFwdVelRippleMs <= 0.45;
   }) && (!metrics.passes.clydeRegression || Object.values(metrics.passes.clydeRegression).every(v => v === 0)) &&
     (!metrics.passes.poseGolden || metrics.passes.poseGolden.status === 0);
   fs.writeFileSync(path.join(OUT, 'metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
-  console.log(`${OUT}\n  ${metrics.ok ? 'OK' : 'ERRORS'} · ${metrics.gpu.adapter} · ${at120.speed} m/s · ${at120.cadenceSpm} spm · tread slip ${at120.horizontalSlipCm}/${at120.verticalSlipCm} cm`);
+  console.log(`${OUT}\n  ${metrics.ok ? 'OK' : 'ERRORS'} · ${metrics.gpu.adapter} · ${at120.speed} m/s · ${at120.cadenceSpm} spm · duty ${at120.duty} · tread slip ${at120.horizontalSlipCm}/${at120.verticalSlipCm} cm · clamps ${at120.clampTicks}` +
+    `\n  anti-hitch: pelvis hz p2p ${at120.pelvisHzPeakToPeakCm} cm (<= 2.0) · fwd velocity ripple max ${at120.maxPelvisFwdVelRippleMs} m/s (<= 0.45) · drawn ${summaries.drawn.gait.pelvisHzPeakToPeakCm} cm / ${summaries.drawn.gait.maxPelvisFwdVelRippleMs} m/s`);
   return metrics.ok;
 }
 
@@ -657,17 +725,25 @@ function runMetrics(W) {
         const initial = bands[s] || (bands[s] = B.tread);
         hSlip = Math.max(hSlip, Math.hypot(B.tread[0] - initial[0], B.tread[2] - initial[2]));
         vSlip = Math.max(vSlip, Math.abs(B.tread[1] - B.groundY));
-        if (B.phase >= 0.15 && B.phase <= 0.19) load.push(k);
+        if (B.phase >= 0.4 * o.runDuty && B.phase <= 0.52 * o.runDuty) load.push(k);
       } else {
         delete bands[s];
         swing.push(k);
       }
-      if (B.phase >= 0.367 && B.phase <= 0.411) {
+      if (B.phase >= o.runDuty - 0.003 && B.phase <= o.runDuty + 0.041) {
         toe.push(k); reaches.push(-dot(sub(o['ft' + s], o.hip), fwd)); spreads.push(Math.abs(gap));
       }
     }
   }
   const spread = x => Math.max(...x) - Math.min(...x), degrees = key => W.map(o => deg(o.spine[key]));
+  // the anti-hitch guardrails: the pelvis' forward offset from her root (the old out.hz slingshot), and its world forward velocity against
+  // the run's own speed, by central differences over consecutive ticks (2026-12-02: c8688e7a surged ~+5.6 m/s in every flight)
+  const fwdOf = o => [Math.sin(o.yaw), 0, Math.cos(o.yaw)], hz = W[0].hz, ripple = [];
+  const hzOff = W.map(o => dot(sub(o.hip, o.p), fwdOf(o)));
+  for (let i = 1; i < W.length - 1; i++) {
+    const a = W[i - 1], b = W[i], c = W[i + 1]; if (a.i !== b.i - 1 || c.i !== b.i + 1) continue;
+    ripple.push(Math.abs(dot(sub(c.hip, a.hip), fwdOf(b)) * hz / 2 - b.v));
+  }
   const series = key => ({ mean: r3(mean(degrees(key))), peakToPeak: r3(spread(degrees(key))) });
   const lead = W.flatMap(o => ['R', 'L'].filter(s => o['boot' + s].down && o['boot' + s].phase <= 0.018).map(s => deg(kneeFlex(o, s))));
   const cadence = 60 * (strike.length - 1) / (strike.at(-1) - strike[0]);
@@ -677,6 +753,9 @@ function runMetrics(W) {
     ankleWidthCm: r3(mean(width) * 100), kneeDeg: { strike: r3(mean(lead)), load: r3(mean(load)), trail: r3(mean(toe)), swing: r3(Math.max(...swing)) },
     spineDeg: Object.fromEntries(['lumbar', 'chest', 'twist', 'hipYaw', 'hipRoll'].map(k => [k, series(k)])),
     horizontalSlipCm: r3(hSlip * 100), verticalSlipCm: r3(vSlip * 100), clampTicks: W.filter(o => o.rigClamps).length,
+    pelvisHzPeakToPeakCm: r3(spread(hzOff) * 100), poseHzPeakToPeakCm: r3(spread(W.map(o => o.poseHz)) * 100), maxPelvisFwdVelRippleMs: r3(Math.max(0, ...ripple)),
+    meanPelvisFwdVelRippleMs: r3(mean(ripple)), rate: r3(mean(W.map(o => o.runRate))), stanceDuty: r3(mean(W.map(o => o.runDuty))),
+    rightHand: handStats(W),
     maxBootErrorMm: r3(Math.max(...W.flatMap(o => [o.bootR.err, o.bootL.err])) * 1000),
     signals: signalCounts(W), nanTicks: W.filter(o => o.nan).length };
 }
