@@ -160,6 +160,7 @@ class Animator {
   play(clip, speed = 1) { copyPose(this.solved?.pose || this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.warpK = 1; this.proc = null; this.done = false; cvBegin(this.cv, clip, this.clipStart, this.solved?.vel || this.vel); }
   setProc(fn, blend = 0.12) {
     if (this.proc === fn && !this.clip) return;
+    if (this.proc?.blend || fn.blend) blend = Math.max(blend, this.proc?.blend || 0, fn.blend || 0);
     copyPose(this.solved?.pose || this.pose, this.procFrom);
     this.procVelocity = this.solved ? { ...this.solved.vel } : null;
     this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true; this.inN = 0;
@@ -401,9 +402,10 @@ function veeHipSockets(J, b, s) {
 const _bootEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 function veeBootTransform(boot, scale) {
   const q = boot.quaternion || (boot.quaternion = new THREE.Quaternion());
+  const y = (boot.contactY || 0) * scale, z = (boot.contactZ ?? boot.pivotZ) * scale;
   q.setFromEuler(_bootEuler.set(boot.pitch || 0, boot.yaw || 0, boot.roll || 0, 'YXZ'));
-  if (!boot.origin) boot.origin = new V3().set(0, 0, -boot.pivotZ * scale).applyQuaternion(q).add(boot.treadWorld);
-  if (!boot.treadWorld) boot.treadWorld = new V3().set(0, 0, boot.pivotZ * scale).applyQuaternion(q).add(boot.origin);
+  if (!boot.origin) boot.origin = new V3().set(0, -y, -z).applyQuaternion(q).add(boot.treadWorld);
+  if (!boot.treadWorld) boot.treadWorld = new V3().set(0, y, z).applyQuaternion(q).add(boot.origin);
   return boot;
 }
 function veeBootAnkle(boot, scale, out) {

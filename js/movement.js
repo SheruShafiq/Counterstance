@@ -343,6 +343,8 @@ Object.assign(Player, {
     const prev = this.runPhase;
     this.runPhase += (this.def.gaitRate ? this.def.gaitRate(this, sp) : gaitRate(sp)) * dt; // the cadence that keeps a planted foot planted (anims.js; a hero's own: moves.js)
     if (Math.floor(prev / Math.PI) !== Math.floor(this.runPhase / Math.PI)) {
+      const runTread = this.hero === 'vee' && VeeMove.runEligible(this);
+      if (runTread) return; // solved treads own the run's footsteps and their dust
       if (!(this.hero === 'vee' && VeeMove.walkEligible(this)) && this.time - (this.atkEndAt ?? -9) > 0.25) Sound.step(0, clamp01((sp - 6) / 10));
       if (this.onGround && sp > 3) this.splash(this.x, this.y, this.z, sp > 9 ? 4 : 2, 0.8 + sp * 0.04);
       if (this.state === 'wallrun' && this.wallN) { // a foot on the wall: grit and a spark
@@ -359,6 +361,14 @@ Object.assign(Player, {
         this.footprint(this.x, this.y, this.z, this.rushBonus > 0 ? COL.gold : '#bfe9ff', 0.45 + this.rushBonus * 0.04);
         }
       } else if (s > 0.8 && chance(0.4)) FX.dust(this.x, this.y, this.z, 1, { speed: 1, size: [0.12, 0.25] });
+    }
+  },
+  runTread(signal) {
+    const speed = signal.speed || 1, dir = [-this.vx / speed, -this.vz / speed];
+    for (const { type, worldPos } of signal.events) {
+      if (!worldPos || (type !== 'heel' && type !== 'forefoot' && type !== 'toeOff')) continue;
+      const [x, y, z] = worldPos, push = type === 'toeOff';
+      FX.dust(x, y, z, push ? 1 : 2, { dir, speed: push ? 1.45 : 0.9, up: 0.28, size: [0.055, 0.12], life: [0.13, 0.24] });
     }
   },
 

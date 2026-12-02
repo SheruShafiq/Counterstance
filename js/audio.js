@@ -3362,6 +3362,8 @@ registerProcessor('cs-tp', CsTp);`;
     stepHeel: { own: 'vee_heel', vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.0036, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
     stepFore: { own: 'vee_fore', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.002, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
     stepCloth: { own: 'vee_cloth', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0012, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
+    stepHeelRun: { own: 'vee_heelRun', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0043, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
+    stepClothRun: { own: 'vee_clothRun', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0015, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     sheathSettle: { own: 'vee_settle', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.0016, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
   };

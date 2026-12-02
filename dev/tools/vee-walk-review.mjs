@@ -7,6 +7,7 @@
 // Options: --quick (the 120 Hz walk and 60 Hz parity only, no pictures) · --dump (every tick of the 120 Hz run as JSON) · --station 2 (Playground station, 1-10) · --against <sha> (Clyde/default regression: that commit's Beat-0 files served in
 // memory, default 28a0ee7a) · --walk-v2 (the calibration walk, VeeMove.setWalkV2) · --out <dir> · --no-video · --w 1280 --h 720
 // --idle (Beat 1 idle): HEAD's idle against this tree's, standing sheathed and drawn, five views each (sheet_idle_before_vs_after.png), the
+// --run: the normal run in both grips, its contacts, turns and handoffs, at 120 Hz on the runway.
 // walk stopping into it and starting out of it (idle_walk_stop_1x.mp4, idle_walk_stop_05x.mp4) and its measures (metrics.json); --before <rev>.
 // Writes poses_sheathed_3view.png, poses_drawn_3view.png, walk_sheathed_1x.mp4, walk_sheathed_05x.mp4 and walk_drawn_05x.mp4 (60 fps,
 // retimed from the same 120 Hz ticks: 1x every second tick, 0.5x every tick) and metrics.json. Nothing in the checkout is written; served files come from disk or from `git show` in memory.
@@ -17,8 +18,9 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { open, ROOT, SOFTWARE } from '../headless.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => args.includes(k) ? args[args.indexOf(k) + 1] : d, flag = (k) => args.includes(k);
-const STATION = clamp(+opt('--station', 2) || 2, 1, 10), AGAINST = opt('--against', '28a0ee7a'), WALK_V2 = flag('--walk-v2');
-const OUT = path.resolve(ROOT, opt('--out', 'scratch/vee_beat1')), QUICK = flag('--quick'), VIDEO = !flag('--no-video') && !QUICK, W = +opt('--w', 1280), H = +opt('--h', 720);
+const RUN = flag('--run');
+const STATION = clamp(+opt('--station', 2) || 2, 1, 10), AGAINST = opt('--against', RUN ? '6889f26a' : '28a0ee7a'), WALK_V2 = RUN || flag('--walk-v2');
+const OUT = path.resolve(ROOT, opt('--out', RUN ? 'scratch/vee_beat2_run' : 'scratch/vee_beat1')), QUICK = flag('--quick'), VIDEO = !flag('--no-video') && !QUICK, W = +opt('--w', 1280), H = +opt('--h', 720);
 const BEAT0 = ['rig', 'moves', 'veemove', 'movement', 'player', 'embodied', 'anims', 'vee'];
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 if (SOFTWARE) { console.error('vee-walk-review: real GPU only (SwiftShader requested by CI / CS_SWIFTSHADER / --swiftshader)'); process.exit(2); }
@@ -56,19 +58,19 @@ async function boot(label, sources) {
   await page.goto(`http://127.0.0.1:${H0.port}/#playground/${STATION}`, { timeout: 240000 });
   await page.waitForFunction(() => typeof Game !== 'undefined' && typeof R !== 'undefined' && R.renderer && Game.mode === 'playground' && Game.state === 'play', null, { timeout: 240000 });
   await page.evaluate(async () => { await import('/dev/drive.js'); });
-  await page.evaluate(installGate);
+  await page.evaluate(installGate, RUN);
   const bootErrs = H0.errs.filter((e) => !/package.json|404/.test(e));
   return { label, bootErrs };
 }
 
 // ── in the page ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-function installGate() {
+function installGate(runReview) {
   const G = window.__gate = {}, P = Player, V = THREE.Vector3, arr = (v) => v ? [v.x, v.y, v.z] : null;
   const procName = (f) => f === (typeof mvVeeWalk === 'function' && mvVeeWalk) ? 'mvVeeWalk' : f === (typeof mvRun === 'function' && mvRun) ? 'mvRun' : f === (typeof mvIdle === 'function' && mvIdle) ? 'mvIdle' : f ? (f.name || 'proc') : null;
   const KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'ShiftLeft', 'Space', 'Mouse0', 'Mouse2'];
   const _a = new V(), _b = new V(), _q = new THREE.Quaternion();
   G.sample = (i, hz) => {
-    const J = P.J, a = P.anim, sig = P._veeSignal, w = P.vm?.walk, s = P.scale || 1;
+    const J = P.J, a = P.anim, sig = P._veeSignal, run = a.pose._vee?.gait === 'run', w = run ? P.vm?.run : P.vm?.walk, s = P.scale || 1;
     const o = { i, hz, t: P.time, st: P.state, proc: procName(a.proc), clip: !!a.clip && !a.done, v: Math.hypot(P.vx, P.vz), p: [P.x, P.y, P.z], yaw: P.yaw, vel: [P.vx, P.vz], ground: P.onGround,
       walkOn: !!(w && w.active), idleV2: typeof VeeMove !== 'undefined' && VeeMove.idleV2 ? VeeMove.idleV2(P) : null, idleOn: !!P.vm?.idle2?.on, hy: a.pose.hy, settle: !!P.vm?.settle?.active, procBlend: a.procBlend, grip: P.vGrip, hero: P.hero, smear: P.smear?.hist?.length || 0, rushCharge: P.rushCharge || 0, rush: !!P.rush };
     for (const k of ['hip', 'hpR', 'hpL', 'knR', 'knL', 'ftR', 'ftL', 'neck', 'head', 'haR', 'haL', 'shR', 'shL', 'tip']) o[k] = arr(J[k]);
@@ -76,20 +78,29 @@ function installGate() {
     o.bDir = arr(J.bDir); o.elR = arr(J.elR); o.elL = arr(J.elL); o.tr = P.vm?.tr ? P.vm.tr.how : null; o.held = !!P.vm?.held;
     if (typeof VeeMove !== 'undefined' && P.hero === 'vee') { VeeMove.hip(P, a.pose, _a, _b); o.mouth = arr(_a); o.sdir = arr(_b); }
     o.foley = P._veeFoley ? { ...P._veeFoley } : null;
+    if (runReview) {
+      o.runPhase = run ? w.phase : null;
+      o.spine = run ? { lumbar: a.pose._vee.lumbarPitch, chest: a.pose._vee.chestPitch, twist: a.pose.cYaw, hipYaw: a.pose.yaw, hipRoll: a.pose.pR } : null;
+      o.events = G.events.splice(0);
+      o.guard = P.guarding; o.parry = P.parryWin > 0;
+      const cx = P.vm?.cx;
+      if (cx?.s > 0 && cx.wH === 1) o.coaxHandError = cx.handDev;
+    }
     for (const side of ['R', 'L']) {
       const B = J['boot' + side]; if (!B) continue;
       const band = w?.feet?.[side === 'R' ? 0 : 1]?.band || '';
       _a.copy(B.ankleOffset).multiplyScalar(s).applyQuaternion(B.quaternion).add(B.origin); // the target ankle
       const err = _a.distanceTo(J['ft' + side]);
-      const pivot = band === 'heel' ? -0.031 : 0.115; // the band's own contact point, from the solved ankle
-      _b.set(0, 0, pivot).sub(B.ankleOffset).multiplyScalar(s).applyQuaternion(B.quaternion).add(J['ft' + side]);
-      o['boot' + side] = { band, pitch: B.pitch, err, tread: arr(_b), target: arr(B.treadWorld),
+      const pivot = B.contactZ ?? (band === 'heel' ? -0.031 : 0.115); // the band's own contact point, from the solved ankle
+      _b.set(0, B.contactY || 0, pivot).sub(B.ankleOffset).multiplyScalar(s).applyQuaternion(B.quaternion).add(J['ft' + side]);
+      o['boot' + side] = { band, phase: B.phase, down: B.down, pitch: B.pitch, err, tread: arr(_b), target: arr(B.treadWorld),
         groundY: World.groundAt(_b.x, _b.z, _b.y + 0.2), lift: B.lift ?? (band === 'swing' ? 1 : band ? 0 : null),
         heel: arr(new V(0, 0, -0.031 * s).applyQuaternion(B.quaternion).add(B.origin)), ball: arr(new V(0, 0, 0.115 * s).applyQuaternion(B.quaternion).add(B.origin)) };
     }
     if (sig && sig !== G.lastSig) { G.lastSig = sig; o.ev = sig.events.map((e) => [e.type, e.side, e.load]); o.pitch = { R: J.bootR?.pitch, L: J.bootL?.pitch }; o.sig = { accel: sig.accel, yawRate: sig.yawRate, hemVel: sig.hemVel, sayaVel: sig.sayaVel }; }
     o.dtT = G.lastTime === undefined ? null : P.time - G.lastTime; G.lastTime = P.time;
-    let bad = false; for (const k in o) { const x = o[k]; if (Array.isArray(x) && x.some((n) => typeof n === 'number' && !Number.isFinite(n))) bad = true; } o.nan = bad;
+    let bad = false; for (const k in o) { const x = o[k]; if (Array.isArray(x) && x.some((n) => typeof n === 'number' && !Number.isFinite(n))) bad = true; }
+    o.nan = bad || (runReview && CHANNELS.some(k => !Number.isFinite(a.pose[k])));
     return o;
   };
   // the three views: genuine play camera, a 35° rear three-quarter at 10° elevation, a strict side (90°, 0°) on a long lens
@@ -111,12 +122,22 @@ function installGate() {
           cam.lookAt(look); cam.updateMatrixWorld(true);
           R.render(); // (a frame of its own: the WebGPU scene pass draws once a node-frame, so a bare still() re-reads the play camera's)
         }
-        let url = await toURL(); if (window.WGPU && WGPU.ready) url = await toURL(); // (the first read after a run of frames can come back blank)
+        let url = await toURL(); if (window.WGPU && WGPU.ready && (!runReview || !G.viewPrimed)) url = await toURL();
         const sc = (j) => { const q = new V(...j.toArray()).project(cam); return [(q.x + 1) / 2, (1 - q.y) / 2]; }, hd = sc(P.J.head), fr = sc(P.J.ftR), fl = sc(P.J.ftL);
-        out.push({ k: vw.k, url, hip: sc(P.J.hip), top: hd[1], bottom: Math.max(fr[1], fl[1]) });
+        const view = { k: vw.k, url, hip: sc(P.J.hip), top: hd[1], bottom: Math.max(fr[1], fl[1]) };
+        if (runReview) {
+          const J = P.J, points = [J.head, J.haR, J.haL, J.ftR, J.ftL];
+          VeeMove.hip(P, P.anim.pose, _a, _b);
+          points.push(_a.clone().addScaledVector(_b, 1.02));
+          if (P.vGrip === VG.FWD) points.push(J.tip);
+          const xs = points.map(p => sc(p)[0]);
+          view.bounds = [Math.min(...xs), Math.max(...xs)];
+        }
+        out.push(view);
         cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.fov = saved.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
       }
     } finally { cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.fov = saved.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); }
+    G.viewPrimed = true;
     return out;
   };
   G.composite = async (views, label) => { // play full-size on top, rear 3/4 and side at half size beneath: 1280×1080 at 1280×720
@@ -127,10 +148,17 @@ function installGate() {
     g.fillText('PLAY CAMERA', 12, h - 12); g.fillText('REAR 3/4 · 35°', 12, h + h / 2 - 12); g.fillText('SIDE · 90° 0°', w / 2 + 12, h + h / 2 - 12);
     return c.toDataURL('image/jpeg', 0.9);
   };
-  G.cells = []; G.cell = async (views, label) => { // a portrait crop of each view about the hips, for the 3-view pose sheet
+  G.cells = []; G.cell = async (views, label, room = 1) => { // a portrait crop of each view about the hips, for the 3-view pose sheet
     const ims = await Promise.all(views.map((v) => img(v.url))), col = [];
-    for (let i = 0; i < 3; i++) { const im = ims[i], cw = 300, ch = 420, span = Math.max(0.05, views[i].bottom - views[i].top) * im.height, sh = span * 1.3, sw = sh * cw / ch; // (head to feet, 15% room each end)
-      const cx = views[i].hip[0] * im.width, cy = (views[i].top + views[i].bottom) / 2 * im.height + sh * 0.05, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    for (let i = 0; i < 3; i++) { const im = ims[i], view = views[i], cw = 300, ch = 420, span = Math.max(0.05, view.bottom - view.top) * im.height;
+      let sh = span * 1.3 * room, sw = sh * cw / ch, cx = view.hip[0] * im.width;
+      if (view.bounds) {
+        const [left, right] = view.bounds.map(x => x * im.width);
+        const margin = span * 0.12;
+        sw = Math.max(sw, right - left + 2 * margin); sh = sw * ch / cw;
+        cx = Math.max(right + margin - sw / 2, Math.min(left - margin + sw / 2, cx));
+      }
+      const cy = (view.top + view.bottom) / 2 * im.height + sh * 0.05, c = document.createElement('canvas'); c.width = cw; c.height = ch;
       const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cw, ch); g.drawImage(im, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, cw, ch);
       g.fillStyle = '#fff'; g.font = '13px monospace'; g.fillText(i ? '' : label, 6, 16); g.fillText(views[i].k, 6, ch - 8); col.push(c); }
     G.cells.push(col);
@@ -154,25 +182,37 @@ function installGate() {
   // during the first awaited GPU readback and run one clamped 50 ms frame (six steps in one tick).
   if (!Game.__gateFrame) { const f = Game.frame; Game.__gateFrame = f; Game.frame = function (now) { return window.__gateDriving ? f.call(this, now) : undefined; }; }
   const drive = (now) => { window.__gateDriving = true; try { Game.frame(now); } finally { window.__gateDriving = false; } };
+  const key = (k, on) => {
+    hold(k, on);
+    if (runReview && k.startsWith('Mouse')) Input.mouse.b[+k[5]] = on;
+  };
+  if (runReview) {
+    G.events = [];
+    const after = VeeMove.afterSolve;
+    VeeMove.afterSolve = function (e, dt) {
+      after.call(this, e, dt);
+      if (dt > 0 && e._veeSignal?.gait === 'run') G.events.push(...e._veeSignal.events.map(event => ({ ...event, t: e.time })));
+    };
+  }
   G.run = async ({ segs, hz = 120, capture = null }) => {
     const out = [], segInfo = []; let i = 0; Game.lastT = window.__t;
     for (const s of segs) {
-      for (const k of KEYS) hold(k, !!(s.keys || []).includes(k));
+      for (const k of KEYS) key(k, !!(s.keys || []).includes(k));
       if (s.cameraYaw) Cam.yaw += s.cameraYaw;
       const n = Math.round(s.sec * hz), start = i, e0 = __errs.length;
       for (let f = 0; f < n; f++) {
-        P.walkToggle = !!s.walk; if (s.tap && f === 1) for (const k of s.tap) hold(k, false);
+        P.walkToggle = !!s.walk; if (s.tap && f === 1) for (const k of s.tap) key(k, false);
         window.__t += 1000 / hz;
         RigDebug.reset(); RigDebug.on = true;
         try { drive(window.__t); window.__fireTimers(); } finally { RigDebug.on = false; }
         const o = G.sample(i, hz); o.seg = s.name;
         o.rigClamps = RigDebug.clamps; o.rigClampWorst = RigDebug.worst; if (RigDebug.clamps) o.rigBy = [...RigDebug.by].map(([j, d]) => (['haR', 'haL', 'ftR', 'ftL', 'elR', 'elL', 'knR', 'knL'].find((k) => P.J[k] === j) || '?') + ':' + (d * 1000).toFixed(1)); out.push(o);
-        if (capture && capture.seg === s.name && f >= capture.from * hz && f < capture.to * hz) await capture.fn(o, f);
+        if (capture && (capture.seg === s.name || capture.seg === '*') && f >= capture.from * hz && f < capture.to * hz) await capture.fn(o, f);
         i++;
       }
       segInfo.push({ name: s.name, from: start, to: i, errs: __errs.slice(e0) });
     }
-    for (const k of KEYS) hold(k, false); P.walkToggle = false;
+    for (const k of KEYS) key(k, false); P.walkToggle = false;
     return { samples: out, segs: segInfo };
   };
   G.hairActs = async () => {
@@ -463,6 +503,188 @@ function plantSlip(S) {
       run = run || { side, from: S[i].i, cm: 0 }; run.cm += step * 100; run.to = S[i].i; }
     if (run) spans.push(run); }
   return { max: r3(Math.max(0, ...spans.map((x) => x.cm)), 3), spans: spans.length, worst: spans.sort((x, y) => y.cm - x.cm).slice(0, 3).map((x) => ({ ...x, cm: r3(x.cm, 3) })), limit: 0.3 };
+}
+async function runReview() {
+  const settle = { name: 'idle', sec: 0.35 }, start = { name: 'walk', sec: 0.65, keys: ['KeyW'], walk: true };
+  const run = { name: 'run', sec: 4.65, keys: ['KeyW'] }, stop = { name: 'stop', sec: 0.9 };
+  const toggle = name => ({ name, sec: 1.15, keys: ['KeyW', 'KeyR'], tap: ['KeyR'] });
+  const drawn = { name: 'drawn', sec: 2.45, keys: ['KeyW'] };
+  const setup = { hero: 'vee', walkV2: true, station: STATION };
+  const summaries = {};
+  const record = async (label, segs, sheet, grip) => {
+    const b = await boot(label, {});
+    metrics.setup = await page.evaluate(o => __gate.setup(o), setup);
+    metrics.gpu ??= await page.evaluate(() => {
+      const gpu = window.WGPU, info = gpu?.adapter?.info;
+      return { webgpu: !!gpu?.ready, backend: gpu?.backend, adapter: info?.description || info?.vendor, fallback: !!info?.isFallbackAdapter };
+    });
+    if (metrics.gpu.backend !== 'webgpu' || !/nvidia|4090|0x10de/i.test(metrics.gpu.adapter) || metrics.gpu.fallback) {
+      throw new Error('vee-walk-review --run requires NVIDIA hardware WebGPU');
+    }
+    if (VIDEO) newFrames();
+    const result = await page.evaluate(async ({ segs, sheet, label, grip, video, quick }) => {
+      let n = 0, first = null, next = 0;
+      const capture = { seg: '*', from: 0, to: 1e9, fn: async o => {
+        const phase = o.runPhase;
+        if (first === null && o.seg === sheet && o.grip === grip && o.v > 7.19 && o.events.some(e => e.type === 'forefoot' && e.side === 'R')) first = Math.floor(phase);
+        const cell = !quick && o.seg === sheet && first !== null && next < 8 && phase >= first + next / 8;
+        if (!video && !cell) return;
+        const views = await __gate.views(), mark = `${o.seg} · ${o.v.toFixed(2)} m/s · ${o.tr || (o.grip === 1 ? 'sheathed' : 'drawn')}`;
+        if (cell) await __gate.cell(views, `${Math.round(next++ * 100 / 8)}% stride`, 1.08);
+        if (video) await window.__gateSave('frame:' + String(n++).padStart(5, '0') + '.jpg', await __gate.composite(views, mark));
+      } };
+      const result = await __gate.run({ segs, capture });
+      if (!quick) await __gate.sheet(`poses_run_${label}_3view.png`, `Vee normal run · ${label} · play / rear 3/4 35° / side 90°`);
+      return { ...result, frames: n, cells: next };
+    }, { segs, sheet, label, grip, video: VIDEO, quick: QUICK });
+    errorsOf(label, result, b);
+    const sample = runSegment(result, sheet);
+    summaries[label] = { gait: runMetrics(sample), cells: result.cells, foley: result.samples.at(-1).foley, nanTicks: result.samples.filter(o => o.nan).length,
+      transitions: result.segs.map(s => {
+        const W = result.samples.slice(s.from, s.to);
+        return { name: s.name, procs: [...new Set(W.map(o => o.proc))], states: [...new Set(W.map(o => o.st))],
+          grip: W.at(-1).grip, coaxMaxWristErrorCm: r3(Math.max(0, ...W.map(o => o.coaxHandError || 0)) * 100),
+          pops: popMetrics(result.samples, Math.max(0, s.from - 2), s.to) };
+      }) };
+    if (VIDEO) {
+      frames.n = result.frames;
+      summaries[label].video = { halfSpeedFrames: ff(1, `run_${label}_05x.mp4`) };
+      if (label === 'sheathed') summaries[label].video.realSpeedFrames = ff(2, 'run_sheathed_1x.mp4');
+    }
+    if (flag('--dump')) fs.writeFileSync(path.join(OUT, `samples_${label}.json`), JSON.stringify(result));
+  };
+  await record('sheathed', [settle, start, run, stop], 'run', 1);
+  await record('drawn', [settle, { ...run, sec: 0.7 }, toggle('draw'), drawn, toggle('sheathe'), stop], 'drawn', 3);
+  Object.assign(metrics.passes, summaries);
+  const b = await boot('run60', {});
+  await page.evaluate(o => __gate.setup(o), setup);
+  const parity = await page.evaluate(segs => __gate.run({ segs, hz: 60 }), [settle, start, run, stop]);
+  errorsOf('run60', parity, b);
+  const at60 = runMetrics(runSegment(parity, 'run')), at120 = summaries.sheathed.gait;
+  const delta = {};
+  for (const k of ['cadenceSpm', 'hipBobCm', 'flightShare', 'rearReachCm', 'spreadCm', 'horizontalSlipCm', 'verticalSlipCm']) delta[k] = r3(at60[k] - at120[k]);
+  metrics.passes.parity = { at60, delta };
+  const circleBoot = await boot('turn-transitions', {});
+  await page.evaluate(o => __gate.setup(o), setup);
+  const circle = Array.from({ length: 16 }, (_, i) => ({ name: 'circle', sec: 0.22, keys: [['KeyW'], ['KeyD'], ['KeyS'], ['KeyA']][i % 4] }));
+  const actions = [
+    { name: 'sprint', sec: 0.72, keys: ['KeyW', 'ShiftLeft'], tap: ['ShiftLeft'] }, stop,
+    { ...run, name: 'jumpIn', sec: 0.55 }, { name: 'jump', sec: 1.0, keys: ['KeyW', 'Space'], tap: ['Space'] },
+    { name: 'dash', sec: 0.5, keys: ['KeyW', 'ShiftLeft'], tap: ['ShiftLeft'] }, stop,
+    { ...run, name: 'attackIn', sec: 0.56 }, { name: 'attack', sec: 0.65, keys: ['KeyW', 'Mouse0'], tap: ['Mouse0'] },
+    { ...run, name: 'parryIn', sec: 0.6 }, { name: 'parryGuard', sec: 0.58, keys: ['KeyW', 'Mouse2'] }, stop,
+  ];
+  const test = await page.evaluate(segs => __gate.run({ segs }), [settle, ...circle, stop, { ...run, sec: 0.8 }, ...actions]);
+  errorsOf('turn-transitions', test, circleBoot);
+  const turns = test.samples.filter(o => o.seg === 'circle' && o.proc === 'mvVeeRun');
+  if (flag('--dump')) fs.writeFileSync(path.join(OUT, 'samples_turns_actions.json'), JSON.stringify(test));
+  metrics.passes.circle = { runTicks: turns.length,
+    maxWidthCm: r3(Math.max(0, ...turns.map(o => Math.abs(dot(sub(o.ftR, o.ftL), [-Math.cos(o.yaw), 0, Math.sin(o.yaw)])))) * 100),
+    clampTicks: turns.filter(o => o.rigClamps).length, pops: popMetrics(turns) };
+  metrics.passes.actions = test.segs.filter(s => actions.some(a => a.name === s.name)).map(s => {
+    const W = test.samples.slice(s.from, s.to);
+    return { name: s.name, states: [...new Set(W.map(o => o.st))], procs: [...new Set(W.map(o => o.proc))],
+      guardTicks: W.filter(o => o.guard).length, parryTicks: W.filter(o => o.parry).length,
+      clampTicks: W.filter(o => o.rigClamps).length, pops: popMetrics(test.samples, Math.max(0, s.from - 2), s.to) };
+  });
+  if (!QUICK) {
+    const checks = {};
+    for (const [label, src] of [['clyde', {}], ['clydeBaseline', againstSrc]]) {
+      const b = await boot(label, src);
+      await page.evaluate(o => __gate.setup(o), { ...setup, hero: 'clyde' });
+      checks[label] = await page.evaluate(segs => __gate.run({ segs }), LOCO_SEGS);
+      errorsOf(label, checks[label], b);
+    }
+    metrics.passes.clydeRegression = trackDiff(checks.clyde.samples, checks.clydeBaseline.samples);
+    metrics.passes.poseGolden = runGolden();
+  }
+  metrics.audio = await page.evaluate(() => ['stepHeelRun', 'stepClothRun'].map(name => {
+    const def = Sound.DEEP[name], take = Deep.render(def.own, 0, {}, 48000);
+    return { name, recipe: def.own, rank: Sound.rankOf(name), reference: def.ref(0), loudness: Deep.loudK(take.L, take.R, 48000) };
+  }));
+  metrics.pageErrors = pageErrs();
+  metrics.ok = !metrics.errors.length && !metrics.pageErrors.length && Object.values(summaries).every(s => {
+    const g = s.gait;
+    return (QUICK || s.cells === 8) && !s.nanTicks && !g.clampTicks && g.cadenceSpm >= 205 && g.cadenceSpm <= 225 &&
+      g.horizontalSlipCm <= 0.3 && g.verticalSlipCm <= 0.3;
+  }) && (!metrics.passes.clydeRegression || Object.values(metrics.passes.clydeRegression).every(v => v === 0)) &&
+    (!metrics.passes.poseGolden || metrics.passes.poseGolden.status === 0);
+  fs.writeFileSync(path.join(OUT, 'metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
+  console.log(`${OUT}\n  ${metrics.ok ? 'OK' : 'ERRORS'} · ${metrics.gpu.adapter} · ${at120.speed} m/s · ${at120.cadenceSpm} spm · tread slip ${at120.horizontalSlipCm}/${at120.verticalSlipCm} cm`);
+  return metrics.ok;
+}
+
+function runGolden() {
+  // The checked-in golden predates Beat 1. Compare exact solver hashes from the two revisions using a capture-local golden.
+  const dir = fs.mkdtempSync(path.join(OUT, '.golden-')), js = path.join(dir, 'js'), tool = path.join(dir, 'dev', 'tools');
+  fs.mkdirSync(js); fs.mkdirSync(tool, { recursive: true });
+  for (const f of ['pose-golden.mjs', 'rig-node.mjs', 'hide-windows.mjs']) fs.copyFileSync(path.join(ROOT, 'dev', 'tools', f), path.join(tool, f));
+  const run = args => spawnSync(process.execPath, [path.join(tool, 'pose-golden.mjs'), ...args], { cwd: dir, encoding: 'utf8', windowsHide: true });
+  const names = ['util', 'rig', 'anims', 'dress', 'player', 'clyde', 'heavy', 'pull', 'veemove'];
+  try {
+    for (const name of names) fs.writeFileSync(path.join(js, name + '.js'), git('show', `${AGAINST}:js/${name}.js`));
+    const baseline = run(['write']);
+    if (baseline.status !== 0) return { status: baseline.status, error: baseline.stderr };
+    for (const name of names) fs.copyFileSync(path.join(ROOT, 'js', name + '.js'), path.join(js, name + '.js'));
+    const current = run(['--json']);
+    return { status: current.status, against: AGAINST, ...(current.stdout ? JSON.parse(current.stdout) : { error: current.stderr }) };
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+function runSegment(run, name) {
+  const seg = run.segs.find(s => s.name === name), hz = run.samples[seg.from].hz;
+  return run.samples.slice(seg.from + Math.round(0.55 * hz), seg.to).filter(o => o.proc === 'mvVeeRun' && o.v > 7.19);
+}
+
+function runMetrics(W) {
+  if (!W.length) return { nanTicks: 1 };
+  const strike = [], toe = [], load = [], swing = [], reaches = [], spreads = [], width = [], heights = [];
+  const bands = {};
+  let flight = 0, hSlip = 0, vSlip = 0, minFlightTread = Infinity;
+  for (const o of W) {
+    const fwd = [Math.sin(o.yaw), 0, Math.cos(o.yaw)], rt = [-fwd[2], 0, fwd[0]];
+    const gap = dot(sub(o.ftR, o.ftL), fwd);
+    heights.push(o.hip[1] - o.p[1]);
+    width.push(Math.abs(dot(sub(o.ftR, o.ftL), rt)));
+    if (!o.bootR.down && !o.bootL.down) {
+      flight++;
+      for (const B of [o.bootR, o.bootL]) minFlightTread = Math.min(minFlightTread, B.heel[1] - B.groundY, B.tread[1] - B.groundY);
+    }
+    for (const e of o.events) if (e.type === 'forefoot') strike.push(e.t);
+    for (const s of ['R', 'L']) {
+      const B = o['boot' + s], k = deg(kneeFlex(o, s));
+      if (B.down) {
+        const initial = bands[s] || (bands[s] = B.tread);
+        hSlip = Math.max(hSlip, Math.hypot(B.tread[0] - initial[0], B.tread[2] - initial[2]));
+        vSlip = Math.max(vSlip, Math.abs(B.tread[1] - B.groundY));
+        if (B.phase >= 0.15 && B.phase <= 0.19) load.push(k);
+      } else {
+        delete bands[s];
+        swing.push(k);
+      }
+      if (B.phase >= 0.367 && B.phase <= 0.411) {
+        toe.push(k); reaches.push(-dot(sub(o['ft' + s], o.hip), fwd)); spreads.push(Math.abs(gap));
+      }
+    }
+  }
+  const spread = x => Math.max(...x) - Math.min(...x), degrees = key => W.map(o => deg(o.spine[key]));
+  const series = key => ({ mean: r3(mean(degrees(key))), peakToPeak: r3(spread(degrees(key))) });
+  const lead = W.flatMap(o => ['R', 'L'].filter(s => o['boot' + s].down && o['boot' + s].phase <= 0.018).map(s => deg(kneeFlex(o, s))));
+  const cadence = 60 * (strike.length - 1) / (strike.at(-1) - strike[0]);
+  return { speed: r3(mean(W.map(o => o.v))), cadenceSpm: r3(cadence), strideHz: r3(cadence / 120),
+    duty: r3((1 - flight / W.length) / 2), flightShare: r3(flight / W.length), minFlightTreadCm: r3(minFlightTread * 100),
+    hipBobCm: r3(spread(heights) * 100), rearReachCm: r3(Math.max(...reaches) * 100), spreadCm: r3(Math.max(...spreads) * 100),
+    ankleWidthCm: r3(mean(width) * 100), kneeDeg: { strike: r3(mean(lead)), load: r3(mean(load)), trail: r3(mean(toe)), swing: r3(Math.max(...swing)) },
+    spineDeg: Object.fromEntries(['lumbar', 'chest', 'twist', 'hipYaw', 'hipRoll'].map(k => [k, series(k)])),
+    horizontalSlipCm: r3(hSlip * 100), verticalSlipCm: r3(vSlip * 100), clampTicks: W.filter(o => o.rigClamps).length,
+    maxBootErrorMm: r3(Math.max(...W.flatMap(o => [o.bootR.err, o.bootL.err])) * 1000),
+    signals: signalCounts(W), nanTicks: W.filter(o => o.nan).length };
+}
+
+if (RUN) {
+  let ok = false;
+  try { ok = await runReview(); } finally { await H0.close(); if (frames.dir) fs.rmSync(frames.dir, { recursive: true, force: true }); }
+  process.exit(ok ? 0 : 1);
 }
 if (flag('--idle')) {
   let ok = false;

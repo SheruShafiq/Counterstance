@@ -149,6 +149,7 @@ const Moves = {
   swapVee(e, proc) {
     if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
     if (proc === procRun && VeeMove.walkEligible(e)) { e.mvT = null; return mvVeeWalk; }
+    if (proc === procRun && VeeMove.runEligible(e)) { e.mvT = null; return mvVeeRun; }
     // Sprint/rush/wall-run keep the shared stride clock; veemove.js supplies her current body and arm poses (FB-1189).
     if ((proc === procRun || proc === procRush) && !e.sprint) { e.mvT = VEE_MOVES; return mvRun; }
     if (proc === procAir || proc === PROC_LEAP) { e.mvT = VEE_MOVES; return mvAir; } // (his push, tuck and reach for the ground, with her arms)
@@ -386,7 +387,7 @@ const VEE_WALK_LOW = 0.0605, VEE_WALK_HEELOFF = 0.74, VEE_WALK_PUSH = 0.62, VEE_
 const veeWalkPush = t => VEE_WALK_PUSH * Math.pow(clamp01((t - VEE_WALK_HEELOFF) / (1 - VEE_WALK_HEELOFF)), VEE_WALK_PUSH_POW);
 const VEE_WALK_SWING = [[0, 0, 0], [0.18, 0.066, 0.16], [0.46, 0.082, 0.49], [0.78, 0.048, 0.87], [1, 0, 1]];
 const veeCycle = p => p - Math.floor(p);
-function veeWalkKeys(keys, u, out, periodic = false) {
+function veeWalkKeys(keys, u, out, periodic = false, edge = null) {
   let i = 0;
   while (u > keys[i + 1][0]) i++;
   const a = keys[i], b = keys[i + 1], span = b[0] - a[0], t = (u - a[0]) / span;
@@ -394,9 +395,9 @@ function veeWalkKeys(keys, u, out, periodic = false) {
   const post = keys[i + 2] || (periodic ? keys[1] : b);
   const preT = periodic && !i ? pre[0] - 1 : pre[0];
   const postT = periodic && i + 2 === keys.length ? post[0] + 1 : post[0];
-  for (let k = 1; k <= 2; k++) {
-    const m0 = pre === a ? 0 : (b[k] - pre[k]) * span / (b[0] - preT);
-    const m1 = post === b ? 0 : (post[k] - a[k]) * span / (postT - a[0]);
+  for (let k = 1; k < keys[0].length; k++) {
+    const m0 = pre === a ? (edge?.[k - 1] || 0) * span : (b[k] - pre[k]) * span / (b[0] - preT);
+    const m1 = post === b ? (edge?.[k - 1] || 0) * span : (post[k] - a[k]) * span / (postT - a[0]);
     out[k - 1] = a[k] + t * (m0 + t * (3 * (b[k] - a[k]) - 2 * m0 - m1 + t * (2 * (a[k] - b[k]) + m0 + m1)));
   }
   return out;
@@ -416,6 +417,36 @@ function mvVeeWalk(e, out) {
   out.bY = d2r(161); out.bP = d2r(-32); out.bR = Math.PI / 2;
   return out;
 }
+
+const VEE_RUN = {
+  hz: 1.84, duty: 0.37, track: 0.072, strike: 0.13, push: 0.69, travel: 1.055,
+  // Phase, hip lift, and weight shift. The second half repeats the rise with the weight over the other leg.
+  body: [[0, 0.041, 0], [0.06, 0.024, 0.009], [0.16, 0.047, 0.014], [0.255, 0.045, 0.01], [0.37, 0.065, 0], [0.437, 0.09, -0.003],
+    [0.5, 0.041, 0], [0.56, 0.024, -0.009], [0.66, 0.047, -0.014], [0.755, 0.045, -0.01], [0.87, 0.065, 0], [0.937, 0.09, 0.003], [1, 0.041, 0]],
+  // Recovery: phase, forward reach from the pelvis, tread lift and toe angle.
+  swing: [[0, -0.436, 0, 0.69], [0.12, -0.45, 0.084, 0.74], [0.24, -0.393, 0.192, 0.65],
+    [0.39, -0.219, 0.261, 0.34], [0.52, 0.035, 0.257, 0.12], [0.67, 0.27, 0.203, -0.14],
+    [0.8, 0.446, 0.113, -0.17], [0.92, 0.617, 0.049, 0.067], [1, 0.619, 0, 0.13]],
+};
+function mvVeeRun(e, out) {
+  const w = VeeMove.runState(e), phase = veeCycle(w.phase), half = phase % 0.5, R = VEE_RUN;
+  const [bob, sway] = veeWalkKeys(R.body, phase, w.keys, true);
+  const twist = Math.cos(TAU * phase), roll = Math.sin(TAU * phase), drawn = w.drawn;
+  const excess = (w.speed * R.duty / w.rate / (e.scale || 1) - R.travel * w.reach) * w.straight;
+  // Carry the excess root travel into flight. The pelvis meets the same velocity on both sides of the stance boundary.
+  const u = clamp01((half - R.duty) / (0.5 - R.duty)), t = half / R.duty;
+  const offset = half < R.duty ? 0.5 - t : sstep(0, 1, u) - 0.5 - (0.5 - R.duty) / R.duty * u * (1 - u) * (1 - 2 * u);
+  copyPose(A.STANCE, out);
+  out.hy = e.build.th + e.build.sh + VEE_BOOT_ANKLE.y - 0.071 - e.build.hipH + bob;
+  out.hx = sway; out.hz = offset * excess; out.yaw = d2r(8.5) * twist; out.pR = d2r(8) * roll;
+  out.lean = d2r(11.5 + 3.5 * drawn) + d2r(0.7) * Math.cos(2 * TAU * phase);
+  out.cLean = d2r(-3); out.roll = -0.035 * roll;
+  out.cYaw = -d2r(19 + 6 * drawn) * Math.cos(TAU * (phase - 0.05));
+  out.hdY = out.yaw + out.cYaw; out.hdP = -0.025;
+  out.grip = out.eR = out.eL = 0;
+  return out;
+}
+mvVeeRun.blend = 0.24;
 
 // standing: planted feet, the weight on the back leg, steps back under him when they're out of place
 const _w2 = [0, 0], _r2 = [0, 0];
