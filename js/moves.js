@@ -147,9 +147,10 @@ const Moves = {
   // Vee's, through her definition's moves while the option is on: the run and the rush (her stand, air, slide and dash stay hers; the coil
   // of a charged sprint stays today's, approved: FB-557 "Back dash charging sprint pose is good")
   swapVee(e, proc) {
-    // Beat 3: the jog, the sprint, the mid-sprint coil, the barrier-break launch and the ultra-rush are one stride (mvVeeRun) end to end:
-    // asked first, so a coil's charge never hands her back to the shared run (a 66 mm hip pop, 2026-12-02)
-    if ((proc === procRun || proc === procRush || (proc === PROC_DASH && e.state === 'launch')) && VeeMove.runEligible(e)) { e.mvT = null; return mvVeeRun; }
+    // Beat 3: the jog, the sprint, the brake-skid and its coil (down to a standstill: the crouch's proc too), the barrier-break launch and
+    // the extreme speeds are one stride (mvVeeRun) end to end: asked first, so a coil's charge never hands her back to the shared run
+    const skid = VeeMove.skidding(e) || proc === PROC_CROUCH || proc === procIdle;
+    if ((proc === procRun || proc === procRush || (proc === PROC_DASH && e.state === 'launch') || skid) && VeeMove.runEligible(e)) { e.mvT = null; return mvVeeRun; }
     if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
     if (proc === procRun && VeeMove.walkEligible(e)) { e.mvT = null; return mvVeeWalk; }
     // Sprint/rush/wall-run keep the shared stride clock; veemove.js supplies her current body and arm poses (FB-1189).
@@ -447,19 +448,32 @@ const VEE_RUN = {
     [0.39, -0.219, 0.261, 0.34], [0.52, 0.035, 0.257, 0.12], [0.67, 0.27, 0.203, -0.14],
     [0.8, 0.446, 0.113, -0.17], [0.92, 0.617, 0.049, 0.067], [1, 0.619, 0, 0.13]],
 };
-// Beat 3, the sprint and the ultra-rush (2026-12-02; docs/refs/vee/sheet2-jog-run-sprint.jpg panels 3-4, sprint-sword-back.jpg, the
-// 009 Re:Cyborg rush): one stride from the jog up. Per stage [jog, sprint 10.5 m/s, rush 17-30 m/s]: cadence (Hz), the leg's sweep (m),
-// the flight's gravity (g). The contact is always what the sweep allows at her speed (speed · duty / rate = travel), so a planted boot never
-// slides. The jog's own values are VEE_RUN's; the sprint drives harder (2.15 g), the rush flattens out (1.45 g: a ~5 cm laser-flat bob).
-// drop: the hips lower (m) by [sprint, rush, coil, launch]; lean: the lumbar's pitch (°) added by [sprint, sprint drawn, rush, coil,
-// overdrive/launch]; chest: the ribcage carrying the line on in the rush (°); head: raised against the lean (°) by [sprint, rush];
-// pelvis: its forward tip (rad) by [sprint, rush]; back: the stride's sweep moved behind the hips (m) by [sprint, rush], the legs trailing
-// the diagonal; push: the toe's last pitch at the push by [jog, sprint, rush]; lift: the swing's clearance gained by [sprint, rush]
+// Beat 3, the sprint and the extreme speeds (2026-12-02; docs/refs/vee/sheet2-jog-run-sprint.jpg panels 3-4, sprint-sword-back.jpg, the
+// 009 Re:Cyborg run). One stride from the jog up, its stages by speed alone (VeeMove.runState): the sprint (spK, 10.5 m/s), the extreme
+// speeds (hiK, 11.4 -> 19.5 m/s, whatever threw her that fast: a charged rush, a grapple, a slide's exit, a Counter, a parry's knock-back)
+// and the overdrive past them (ovK, 21 -> 34 m/s). Per stage [jog, sprint, extreme]: cadence (Hz), the leg's sweep (m), the flight's
+// gravity (g); past a run the steps get fewer, not faster (Moves.rate): at the extremes they are long low leaps, ~74% of the stride in
+// the air. The contact is always what the sweep allows at her speed (speed · duty / rate = travel), so a planted boot never slides.
+// drop: the hips lower (m) by [sprint, extreme, overdrive, launch]; lean: the lumbar's pitch (°) added by [sprint, sprint drawn] and the
+// launch's first drive; line: the lumbar's own pitch (°, from upright) at the extremes and what the overdrive adds, the pelvis tipped
+// under it (pelvis, rad by [sprint, extreme, overdrive]) and the chest on it (chest, °): one straight line from the rear toe through the
+// hips and the spine to the head; head: raised against the lean (°) by [sprint, extreme]; back: the stride's sweep moved behind the hips
+// (m) by [sprint, extreme]; push: the toe's last pitch at the push by [jog, sprint, extreme]; lift: the swing's clearance gained at a sprint
 const VEE_FAST = {
-  rate: [1.84, 2.22, 2.75], rateTop: 3.1, travel: [1.055, 1.15, 1.23], grav: [1.85, 2.15, 1.45],
-  drop: [-0.055, -0.055, -0.04, -0.03], lean: [14.5, 0.5, 24, 7, 4], chest: 5, head: [8, 24], pelvis: [0.12, 0.42],
-  back: [0.04, 0.1], push: [0.69, 0.84, 0.96], lift: [0.12, 0.1],
+  rate: [1.84, 2.22, 1.72], rateTop: 1.52, travel: [1.055, 1.15, 1.36], travelTop: 1.5, grav: [1.85, 2.15, 0.92], gravTop: 0.72,
+  drop: [-0.055, -0.135, -0.04, -0.03], lean: [14.5, 0.5, 4], line: [62.5, 9.5], chest: 1, pelvis: [0.12, 0.62, 0.12], head: [8, 26],
+  back: [0.04, 0.16], push: [0.69, 0.84, 1.0], lift: 0.12,
 };
+// the extreme speeds' swing (VeeMove.runBoot, blended in by hiK): the rear leg left long behind her on the line after the push, then the
+// knee driven high and forward and the boot reaching out under it for the next strike. [phase, reach ahead of the hips, lift, toe]; its
+// ends are VEE_RUN.swing's (the stance between them is the same)
+const VEE_LEAP_SWING = [[0, -0.436, 0, 0.69], [0.12, -0.54, 0.19, 1.0], [0.27, -0.56, 0.36, 1.05], [0.4, -0.42, 0.4, 0.8],
+  [0.53, -0.08, 0.36, 0.35], [0.66, 0.28, 0.27, -0.05], [0.8, 0.55, 0.14, -0.2], [0.92, 0.65, 0.05, -0.06], [1, 0.619, 0, 0.13]];
+// the brake-skid and the coil it settles into (Shift held on the move, Vee: movement.js updateRush): [skidding, locked] the hips' height
+// (pose hy), the lumbar's pitch (°), the head raised against it (°), the pelvis' tip (rad). Its boots (VeeMove.runBoot), each [skidding,
+// locked]: ahead of her root (m), out to its side (m), the toe's pitch (the right toes up on the stiletto's tip in the skid), turned out
+const VEE_SKID_BODY = { hy: [-0.4, -0.44], lean: [38, 51], head: [26, 30], pelvis: [0.45, 0.7] };
+const VEE_SKID = { R: { z: [0.34, 0.27], x: 0.12, t: [-0.32, 0.12], a: d2r(8) }, L: { z: [-0.36, -0.46], x: -0.11, t: [0.55, 0.95], a: d2r(14) } };
 // the hips' rise (m above the run's base height) and fore-aft surge (m) at half-phase h of a stride at this rate and contact: a ballistic
 // flight from the toe-off height to the strike's, and a stance (one Hermite span) that meets its falling and rising speed at both ends
 function veeRunBody(h, duty, rate, out, g = VEE_RUN.grav) {
@@ -491,9 +505,9 @@ function mvVeeRun(e, out) {
   const twist = Math.cos(TAU * phase), roll = Math.sin(TAU * phase), drawn = w.drawn, L = veeRunLoad(w, half, w.load || (w.load = {}));
   // the pelvis dropping onto each loaded hip, at its most through the catch (just before mid-contact) and passing level in the flight
   const tilt = Math.sin(TAU * (phase + 0.25 - 0.42 * w.duty)), drop = Math.sign(tilt) * Math.abs(tilt) ** 1.35;
-  // Beat 3 (VEE_FAST): the sprint (spK), the mid-sprint coil (coilK), the ultra-rush (ruK), its overdrive past 19 m/s (ovK) and the
-  // launch's first drive (burstK) each lower the hips and pitch the whole line further forward; all 0 at a walk or a jog
-  const F = VEE_FAST, sp = w.spK, ru = w.ruK, co = w.coilK, fast = sp + ru + co + w.ovK + w.burstK > 0;
+  // Beat 3 (VEE_FAST): the sprint (spK), the extreme speeds (hiK) and their overdrive (ovK), the launch's first drive (burstK) and the
+  // brake-skid into the coil (skidK, settling into the locked coil: lockK) each lower the hips and pitch the line on; all 0 at a jog
+  const F = VEE_FAST, sp = w.spK, hi = w.hiK, ov = w.ovK, sk = w.skidK, fast = sp + hi + sk + ov + w.burstK > 0;
   copyPose(A.STANCE, out);
   out.hy = e.build.th + e.build.sh + VEE_BOOT_ANKLE.y - 0.071 - e.build.hipH + bob;
   out.hx = sway; out.hz = surge * w.straight / s; out.yaw = d2r(8.5) * twist; out.pR = R.hipRoll * drop;
@@ -503,15 +517,27 @@ function mvVeeRun(e, out) {
   out.cYaw = -d2r(11 + 1.5 * drawn) * Math.cos(TAU * (phase - 0.05));
   out.hdY = out.yaw + out.cYaw; out.hdP = -0.025 + L.head; out.sR = out.sL = -L.shoulder;
   if (fast) {
-    out.hy += F.drop[0] * sp + F.drop[1] * ru + F.drop[2] * co + F.drop[3] * w.burstK;
-    out.lean += d2r(F.lean[0] + F.lean[1] * drawn) * sp + d2r(F.lean[2]) * ru + d2r(F.lean[3]) * co + d2r(F.lean[4]) * Math.max(w.ovK, w.burstK);
-    out.cLean += d2r(F.chest) * ru;
-    // the coil: the legs loaded under her, a fine tremor of the held charge (1.5 mm) before it lets go
-    if (co > 0.5) { const tr = 0.0015 * sstep(0.5, 1, co); out.hx += tr * Math.sin(e.time * 83); out.hy += tr * Math.sin(e.time * 61 + 1.3); }
+    out.hy += F.drop[0] * sp + F.drop[1] * hi + F.drop[2] * ov + F.drop[3] * w.burstK;
+    out.lean += d2r(F.lean[0] + F.lean[1] * drawn) * sp + d2r(F.lean[2]) * w.burstK * (1 - hi);
+    // drawn, the sword side opened a little: the right shoulder drawn back off the trailing blade
+    out.cYaw -= d2r(4) * drawn * sp * (1 - hi);
+    // the extremes: one line from the rear toe to the head (the pelvis tipped on under it, finishRun; the chest flat on the lumbar)
+    out.lean = lerp(out.lean, d2r(F.line[0] + F.line[1] * ov), hi);
+    out.cLean = lerp(out.cLean, d2r(F.chest) + 0.5 * L.chest, hi);
     // the twist and the hip's sway narrow as the line flattens (a missile does not churn)
-    const calm = 1 - 0.45 * ru; out.cYaw *= calm; out.yaw *= 1 - 0.35 * ru; out.hx *= 1 - 0.3 * ru;
+    const calm = 1 - 0.5 * hi; out.cYaw *= calm; out.yaw *= 1 - 0.4 * hi; out.hx *= 1 - 0.35 * hi;
     // the head raised on the neck against the lean: the eyes down the road (finishRun gives the face to the spine, rig.js faceSpine)
-    out.hdP -= d2r(F.head[0]) * sp + d2r(F.head[1]) * ru;
+    out.hdP -= d2r(F.head[0]) * sp + d2r(F.head[1]) * hi;
+    if (sk > 0) {
+      // the brake-skid: the hips dropped, the line braced against her own speed, the eyes dead ahead; settling (lockK) into the coil, lower
+      // and further over, a fine tremor of the held charge (1.5 mm) before it lets go
+      const B = VEE_SKID_BODY, lk = w.lockK, c = w.coilK, tr = 0.0015 * sstep(0.5, 1, c) * lk;
+      out.hy = lerp(out.hy, lerp(B.hy[0], B.hy[1] - 0.03 * c, lk) + tr * Math.sin(e.time * 61 + 1.3), sk);
+      out.hx = lerp(out.hx, tr * Math.sin(e.time * 83), sk); out.hz = lerp(out.hz, 0.05, sk);
+      out.lean = lerp(out.lean, d2r(lerp(B.lean[0], B.lean[1] + 3 * c, lk)), sk); out.cLean = lerp(out.cLean, d2r(2), sk);
+      out.yaw = lerp(out.yaw, -d2r(6), sk); out.cYaw = lerp(out.cYaw, d2r(5), sk); out.roll = lerp(out.roll, -d2r(2), sk); out.pR = lerp(out.pR, 0, sk);
+      out.hdP = lerp(out.hdP, -d2r(lerp(B.head[0], B.head[1], lk)), sk);
+    }
     out.hdY = out.yaw + out.cYaw;
   }
   out.grip = out.eR = out.eL = 0;

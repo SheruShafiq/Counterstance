@@ -81,8 +81,9 @@ export const WGPU = {
     // light pools into it, 2026-11-21; the place's light probe gives glossy surfaces their reflections meanwhile, js/webgpu/light.js.
     // Without them the scene pass writes colour alone: the normals and surface buffers cost ~3 ms of a 4090's frame at 1600x900)
     const ssrOn = new URLSearchParams(location.search).get('ssr') === '1';
-    // (the slice's scene pass multisampled, 4x: the dome's thin ribs, cables, rails and the blades' edges crawled and stair-stepped at 1080p; ?aa=0 none, to compare)
-    const scene = pass(R.scene, R.camera, { samples: SLICE && !ssrOn && !/[?&]aa=0/.test(location.search) ? 4 : 0 }), color = scene.getTextureNode('output');
+    // (the scene pass multisampled, 4x, everywhere: without it the dome's ribs and cables, floor seams, the 1-pixel stars and a figure's white
+    // contour crawled and blinked with every move of the camera, the bloom blinking with them; ?aa=0 none, to compare)
+    const scene = pass(R.scene, R.camera, { samples: !ssrOn && !/[?&]aa=0/.test(location.search) ? 4 : 0 }), color = scene.getTextureNode('output');
     let lit = color;
     if (ssrOn) {
       // (normals at half precision: in 8 bits a flat floor's reflected rays drifted over a room's distance, in steps)

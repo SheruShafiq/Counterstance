@@ -58,10 +58,10 @@ export const Light = {
     // dazzling point low in the south-west, about 80 lux at Pluto's distance, ~55 through the domes' vacuum-gap glazing; faint, sharp
     // shadows. sun: [lux, its bearing in the place's frame (x, z toward it), its elevation in degrees]. The places' frames differ (the
     // chapel faces south down +z, the Long Streets run south down -z), so the bearing is each place's own. No air glow outside: too thin
-    chapel: { indoor: false, ev: 3.8, ambient: 5, starK: 0.4, fill: ['#8f9db6', '#7d7062'], spotLux: 30, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, -4], probeK: 0.6, detail: true, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [-0.7, 0.7], 14], stars: true },
+    chapel: { indoor: false, ev: 3.8, ambient: 5, fill: ['#8f9db6', '#7d7062'], spotLux: 30, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, -4], probeK: 0.6, detail: true, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [-0.7, 0.7], 14], stars: true },
     // the Riggers' Yard at the dome's north foot (js/plans/yard.js): the same Pluto daylight through the glass, the Sun low in the south-west
-    yard: { indoor: false, ev: 4.9, ambient: 6, starK: 0.12, fill: ['#9aa6b4', '#8a847a'], spotLux: 150, washLux: 6, glowLux: 9, signLux: 2, stripCd: 5, haze: 0.03, air: 0.02, airGlow: 0.08, airH: 40, shadows: 6, probe: [0, 4, 0], probeK: 0.9, detail: true, surface: { pave: [0.8, 0], stone: [0.85, 0], cream: [0.8, 0], concrete: [0.85, 0], plate: [0.7, 0.05], yellow: [0.5, 0.1], teal: [0.5, 0.1], hazard: [0.6, 0.05], bands: [0.55, 0.1] }, sun: [90, [-0.85, -0.5], 10], stars: true }, // (more floodlight, a breath of haze to carry it, surfaces with material: the user, 2026-11-23, "the lighting is mostly shadows, it's just a sad look"). The Sun where it is: Pluto's north in its long summer (the subsolar point near 57° N in 2026), Tombaugh near 25° N, the end of a Pluto afternoon (the wedding night): 10° up in the north-west, 90 lux (1/1200 of Earth's), 16 on the ground. The camera is exposed for the floodlit work areas (100-160 lux), so the lamps' pools read as the light and the Sun's as the dusk round them (at 35° up its 52 lux made the yard a white car park, 2026-11-23): the user, 2026-11-23, "we aim for realism ... wherever the natural sunlight is low, place ... a street lamp or floodlight"
-    approach: { indoor: false, ev: 3.6, ambient: 11, starK: 0.4, fill: ['#8a97b0', '#7d6a5c'], spotLux: 60, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, 200], probeK: 0.5, detail: true, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [0.7, -0.7], 14], stars: true },
+    yard: { indoor: false, ev: 4.9, ambient: 6, fill: ['#9aa6b4', '#8a847a'], spotLux: 150, washLux: 6, glowLux: 9, signLux: 2, stripCd: 5, haze: 0.03, air: 0.02, airGlow: 0.08, airH: 40, shadows: 6, probe: [0, 4, 0], probeK: 0.9, detail: true, surface: { pave: [0.8, 0], stone: [0.85, 0], cream: [0.8, 0], concrete: [0.85, 0], plate: [0.7, 0.05], yellow: [0.5, 0.1], teal: [0.5, 0.1], hazard: [0.6, 0.05], bands: [0.55, 0.1] }, sun: [90, [-0.85, -0.5], 10], stars: true }, // (more floodlight, a breath of haze to carry it, surfaces with material: the user, 2026-11-23, "the lighting is mostly shadows, it's just a sad look"). The Sun where it is: Pluto's north in its long summer (the subsolar point near 57° N in 2026), Tombaugh near 25° N, the end of a Pluto afternoon (the wedding night): 10° up in the north-west, 90 lux (1/1200 of Earth's), 16 on the ground. The camera is exposed for the floodlit work areas (100-160 lux), so the lamps' pools read as the light and the Sun's as the dusk round them (at 35° up its 52 lux made the yard a white car park, 2026-11-23): the user, 2026-11-23, "we aim for realism ... wherever the natural sunlight is low, place ... a street lamp or floodlight"
+    approach: { indoor: false, ev: 3.6, ambient: 11, fill: ['#8a97b0', '#7d6a5c'], spotLux: 60, washLux: 4, glowLux: 7, signLux: 1.5, stripCd: 4, haze: 0.01, shadows: 4, probe: [0, 2.5, 200], probeK: 0.5, detail: true, surface: { pave: [0.9, 0], stone: [0.92, 0], cream: [0.85, 0] }, sun: [55, [0.7, -0.7], 14], stars: true },
   },
   ev: 2, env: null, lights: [], HAZE_LAYER: Air.LAYER,
   // what reads as white to the camera (1.2 x 2^EV nits), for materials that give off light in the camera's terms (figure.js)
@@ -202,13 +202,19 @@ export const Light = {
     const THREE = window.THREE; this.sun = null; this.stars = null; if (!env.sun || /[?&]sky=0/.test(location.search)) return; // (?sky=0: none, to compare)
     const [lux, [bx, bz], el] = env.sun, e = el * Math.PI / 180, h = Math.hypot(bx, bz) || 1, d = new THREE.Vector3(bx / h * Math.cos(e), Math.sin(e), bz / h * Math.cos(e));
     const s = new THREE.DirectionalLight(lightColor('#fff4e8'), lux); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -0.0003; s.shadow.normalBias = 0.03;
-    const c = s.shadow.camera; c.left = c.bottom = -45; c.right = c.top = 45; c.near = 1; c.far = 400; G.add(s, s.target); this.sun = { light: s, dir: d };
+    const c = s.shadow.camera; c.left = c.bottom = -45; c.right = c.top = 45; c.near = 1; c.far = 400; G.add(s, s.target);
+    // (the shadow camera's own right and up, as its lookAt makes them, and a shadow texel's size: the box moves in whole texels, Light.frame)
+    const right = new THREE.Vector3(0, 1, 0).cross(d).normalize(), up = new THREE.Vector3().crossVectors(d, right);
+    this.sun = { light: s, dir: d, right, up, texel: (c.right - c.left) / s.shadow.mapSize.x };
     this.lights.push({ light: s }); s.userData.sun = true;
     if (env.stars) {
-      const n = 2600, pos = new Float32Array(n * 3), col = new Float32Array(n * 3); let k = 0; const rnd = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); };
-      for (let i = 0; i < n; i++) { const u = rnd(i, 1) * 2 - 1, a = rnd(i, 2) * TAU, r = Math.sqrt(1 - u * u), y = Math.abs(u) * 0.98 + 0.02, b = 0.25 + 3.5 * rnd(i, 3) ** 6; pos.set([Math.cos(a) * r * 900, y * 900, Math.sin(a) * r * 900], i * 3); const w = rnd(i, 4); col.set([b * (0.85 + 0.15 * w), b * 0.92, b * (1.1 - 0.2 * w)], i * 3); k++; }
+      // (a star's brightness in the camera's whites, as this PointsMaterial takes it (boot.js): 0.3 to 0.8, under the bloom's threshold. A star
+      // is one pixel: over the threshold, its halo came and went as the camera turned, a sky of blinking lamps. They were given nits, which this
+      // material scales by white again: every one of them clipped, some at 17 times white)
+      const n = 2600, pos = new Float32Array(n * 3), col = new Float32Array(n * 3); const rnd = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); };
+      for (let i = 0; i < n; i++) { const u = rnd(i, 1) * 2 - 1, a = rnd(i, 2) * TAU, r = Math.sqrt(1 - u * u), y = Math.abs(u) * 0.98 + 0.02, b = 0.3 + 0.5 * Math.min(1, 2.5 * rnd(i, 3) ** 3); pos.set([Math.cos(a) * r * 900, y * 900, Math.sin(a) * r * 900], i * 3); const w = rnd(i, 4); col.set([b * (0.85 + 0.15 * w), b * 0.92, b * (1.1 - 0.2 * w)], i * 3); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const m = new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false }); m.color.setScalar(1.2 * 2 ** env.ev * (env.starK ?? 0.5)); // (starK: how bright they are to a camera exposed for the place's light)
+      const m = new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false });
       const st = new THREE.Points(g, m); st.frustumCulled = false; st.renderOrder = -2; G.add(st); this.stars = st;
       // the Sun: a point, not a disc (at Pluto it is 1/40 the width it is from Earth, a star too bright to look at): just over white,
       // so it reads as the brightest thing in the sky without its glow flooding the frame (a disc far past white did)
@@ -240,8 +246,25 @@ export const Light = {
     }
     if (GLOW[key] !== undefined) { const m = new THREE.MeshBasicNodeMaterial({ color: tube(TA, key).multiplyScalar(TUBE_NITS * GLOW[key]) }); m.userData.glow = true; return m; }
     const s = env.surface[key] || SURFACE[key] || [0.7, 0];
-    if (env.detail && Surface.has(key)) return Surface.make(key, TA.colors[key], s[0], s[1]); // (a place that asks: surfaces with material to them, js/webgpu/surface.js)
-    return new THREE.MeshStandardNodeMaterial({ color: TA.colors[key], roughness: s[0], metalness: s[1] });
+    if (env.detail && Surface.has(key)) { // (a place that asks: surfaces with material to them, js/webgpu/surface.js)
+      const m = Surface.make(key, TA.colors[key], s[0], s[1]), { positionWorld, fwidth, length, smoothstep, max } = window.TSL;
+      // never glossier than the pixels can hold: the more of the world a pixel covers, the rougher (specular antialiasing: far masts threw
+      // one-pixel sparks that blinked as the camera turned; close up as it was. On every one of them, so they still share one shader)
+      m.roughnessNode = max(m.roughnessNode, smoothstep(0.005, 0.06, length(fwidth(positionWorld))).mul(0.5));
+      return this.rolled(m);
+    }
+    const m = new THREE.MeshStandardNodeMaterial({ color: TA.colors[key], roughness: s[0], metalness: s[1] });
+    return env.detail ? this.rolled(m) : m; // (the plain ones too: a lamp's glass, a few centimetres from its light)
+  },
+
+  // a surface's own light rolled off above 3 of the camera's whites, softly toward 6, before the samples are averaged: with 4x antialiasing
+  // a sliver of a floodlight's housing covering one sample shaded at over a thousand whites, a pulsing halo round the lamp (the tubes, signs
+  // and screens are not of these: their glow is as it was)
+  rolled(m) {
+    const { min, exp, float, dot, vec3, vec4, output } = window.TSL;
+    const l = dot(output.rgb, vec3(0.2126, 0.7152, 0.0722)).max(1e-5), knee = this.whiteNode().mul(3);
+    m.outputNode = vec4(output.rgb.mul(min(knee.add(knee.mul(float(1).sub(exp(l.sub(knee).max(0).div(knee).negate())))).div(l), 1)), output.a);
+    return m;
   },
 
   // the slice's lamps alive (Track 6A): on the music's beat (Light.sliceBeat, js/clublights.js; its own clock at the track's tempo before the
@@ -277,7 +300,14 @@ export const Light = {
 
   // each frame: a broken fixture goes dark; the camera's exposure; bloom from what is brighter than white
   frame(R, W) {
-    if (this.sun) { const { light: s, dir } = this.sun, c = R.camera, f = c.getWorldDirection(this.sunF || (this.sunF = new window.THREE.Vector3())), x = c.position.x + f.x * 30, z = c.position.z + f.z * 30; s.target.position.set(x, 0, z); s.position.set(x + dir.x * 200, dir.y * 200, z + dir.z * 200); /* (its shadow's box where the camera looks) */ if (this.stars) { this.stars.position.set(R.camera.position.x, 0, R.camera.position.z); this.sunDisc.position.copy(dir).multiplyScalar(880).add(this.stars.position); } }
+    if (this.sun) {
+      // the Sun's shadow box where the camera looks, moved in whole shadow texels across the light (and in whole metres along it): moved by
+      // any amount, every turn of the camera sampled the shadows afresh and their edges swam
+      const { light: s, dir, right, up, texel } = this.sun, c = R.camera, f = c.getWorldDirection(this.sunF || (this.sunF = new window.THREE.Vector3()));
+      const at = f.set(c.position.x + f.x * 30, 0, c.position.z + f.z * 30), a = Math.round(at.dot(right) / texel) * texel, b = Math.round(at.dot(up) / texel) * texel, d = Math.round(at.dot(dir));
+      s.target.position.copy(right).multiplyScalar(a).addScaledVector(up, b).addScaledVector(dir, d); s.position.copy(s.target.position).addScaledVector(dir, 200);
+      if (this.stars) { this.stars.position.set(c.position.x, 0, c.position.z); this.sunDisc.position.copy(dir).multiplyScalar(880).add(this.stars.position); }
+    }
     // (taken again a second and a half on: a pipeline made off the thread draws its object a frame or two late, boot.js, and the first
     // take would keep that object missing from the room's reflections for good)
     if (this.probeDue && this.env) { this.probeDue = false; this.probe(R); this.probeAgain = performance.now() + 1500; }

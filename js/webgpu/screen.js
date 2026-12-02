@@ -76,7 +76,7 @@ export const Screen = {
   // in a band), with the chromatic fringe (red and blue apart toward the edges), the zoom blur toward a blow, the lights' trails at speed
   // (only what is bright, smeared toward where you go, outside the hole round the hero) and a whip pan's smear. pic: a texture node
   ldr0(pic) {
-    const TSL = window.TSL, U = this.U, { Fn, If, vec2, vec3, vec4, float, screenUV, length, normalize, exp, cos, sin, dot, smoothstep, max, abs } = TSL;
+    const TSL = window.TSL, U = this.U, { Fn, If, vec2, vec3, vec4, float, screenUV, length, normalize, exp, cos, sin, dot, smoothstep, abs, mix, clamp, fract, min } = TSL;
     return Fn(() => {
       const asp = vec2(U.aspect, 1), p = vec2(screenUV.x, screenUV.y.oneMinus()).toVar(), seam = float(0).toVar(); // (p: up the screen, as the game's points are)
       const at = (q) => pic.sample(vec2(q.x, q.y.oneMinus())).rgb;
@@ -100,9 +100,21 @@ export const Screen = {
       const col = vec3(0).toVar();
       If(U.chroma.greaterThan(0), () => { const o = p.sub(0.5).mul(U.chroma.mul(0.012)); col.assign(vec3(at(p.add(o)).r, at(p).g, at(p.sub(o)).b)); }).Else(() => { col.assign(at(p)); });
       If(U.blur.greaterThan(0), () => { const acc = col.toVar(); for (let i = 1; i < 10; i++) acc.addAssign(at(p.add(U.blurC.sub(p).mul(U.blur.mul(0.016 * i))))); col.assign(acc.div(10)); });
+      // speed's tunnel (the rush): outside the hole round the hero the world itself stretched toward where they go, buildings, towers and
+      // floor lines alike, more the farther out, and what is lit leaving a trail of light. 16 taps along the line to streakC, each pixel's
+      // first a different share of a step on (interleaved gradient noise): fewer, all in step, read as eight ghost copies of every edge
       If(U.streak.greaterThan(0), () => {
-        const acc = vec3(0).toVar(); for (let i = 1; i < 9; i++) acc.addAssign(max(at(p.add(U.streakC.sub(p).mul(U.streak.mul(0.14 * i / 8)))).sub(0.5), 0));
-        col.addAssign(acc.mul(smoothstep(U.holeR, U.holeR.mul(1.7), length(p.sub(U.hole).mul(asp))).mul(0.24)));
+        // (the hole taller than it is wide, as a body standing is: round, her head and feet were in the blur)
+        const k = U.streak.mul(smoothstep(U.holeR, U.holeR.mul(2.1), length(p.sub(U.hole).mul(asp).mul(vec2(1, 0.6))))).toVar();
+        // (never longer than toward a point 1.2 screen heights off: seen from the side the vanishing point lies far off the screen)
+        const to = U.streakC.sub(p), dir = to.mul(min(float(1.2).div(length(to.mul(asp)).max(1e-5)), 1)).mul(k.mul(0.14)).toVar();
+        const jit = fract(fract(dot(p.mul(U.res), vec2(0.06711056, 0.00583715))).mul(52.9829189)).toVar(), acc = vec3(0).toVar(), hi = vec3(0).toVar(), sum = float(0).toVar();
+        for (let i = 0; i < 16; i++) {
+          const u = jit.add(i).div(16), w = u.mul(-0.65).add(1), c = at(clamp(p.add(dir.mul(u)), 0.001, 0.999)).toVar();
+          acc.addAssign(c.mul(w)); sum.addAssign(w); hi.addAssign(c.mul(smoothstep(0.65, 1.2, dot(c, vec3(0.2126, 0.7152, 0.0722)))).mul(w));
+        }
+        col.assign(mix(col, acc.div(sum), clamp(k.mul(0.85), 0, 0.88)));
+        col.addAssign(hi.mul(k.mul(0.14)));
       });
       // speed: the picture streaked away from where you go, as a camera moving fast blurs it (strongest at the edges, none at its centre)
       If(U.blur.lessThanEqual(0).and(U.speed.greaterThan(0)), () => { const acc = col.toVar(), k = U.speed.mul(0.012).mul(smoothstep(0.08, 0.6, length(p.sub(U.speedC).mul(asp)))); for (let i = 1; i < 8; i++) acc.addAssign(at(p.add(U.speedC.sub(p).mul(k.mul(i))))); col.assign(acc.div(8)); });

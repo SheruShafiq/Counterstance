@@ -97,7 +97,7 @@ Object.assign(Player, {
     Deflect.frame(dt);
     // squash and stretch: snapped to a shape, then sprung back with an overshoot
     this.sqV += (-420 * (this.sqFx - 1) - 15 * this.sqV) * dt; this.sqFx += this.sqV * dt;
-    Sound.slideScrape(this.state === 'slide' ? Math.hypot(this.vx, this.vz) : 0);
+    Sound.slideScrape(this.state === 'slide' ? Math.hypot(this.vx, this.vz) : VeeMove.skidding(this) ? Math.hypot(this.vx, this.vz) * 0.7 : 0); // (Vee's brake-skid: her heel scraping)
     this.updateWaveFront(dt);
     Sound.strainHold('jump', this.jcT >= 0 ? this.jumpTier || 0 : 0); Sound.strainHold('rush', this.coilT >= MV.RUSH_TAP ? (this.rushBonus || 0) / MV.RUSH_GAIN : 0); // the body labouring past the old ceilings, held while it charges
     this.strainFX(dt);
@@ -373,7 +373,7 @@ Object.assign(Player, {
       if (!worldPos || (type !== 'heel' && type !== 'forefoot' && type !== 'toeOff')) continue;
       // (the strike, where her weight lands: a crisper kick of grit off the loaded boot than the toe-off's)
       const [x, y, z] = worldPos, push = type === 'toeOff';
-      if (!this.sprint && !this.rush) { FX.dust(x, y, z, push ? 1 : 3, { dir, speed: push ? 1.45 : 1.15, up: push ? 0.28 : 0.34, size: push ? [0.055, 0.12] : [0.065, 0.15], life: [0.13, 0.26] }); continue; }
+      if (!this.sprint && !this.rush && !(this.hero === 'vee' && speed > 12)) { FX.dust(x, y, z, push ? 1 : 3, { dir, speed: push ? 1.45 : 1.15, up: push ? 0.28 : 0.34, size: push ? [0.055, 0.12] : [0.065, 0.15], life: [0.13, 0.26] }); continue; }
       this.fastTread(x, y, z, push, speed, dir);
     }
   },
@@ -382,6 +382,14 @@ Object.assign(Player, {
   // solved boots skip, movement.js stride)
   fastTread(x, y, z, push, speed, dir) {
     const mfx = Settings.get('motionFx') || 0, rush = this.rush, up = Math.min(1, speed / 20);
+    // (Vee past 12 m/s, each leap's brief slap of a strike: one razor-thin shear of air off the tarmac and a chip or two of grit skimming
+    // flat behind the heel; no spray, no dust, no prints: the 009 Re:Cyborg run is clean)
+    if (this.hero === 'vee' && speed > 12) {
+      if (push || !(mfx > 0)) return;
+      FX.ring(x, y + 0.04, z, 0.12, 0.85 + 0.01 * speed, { color: this.rushBonus > 0 ? '#ffe6a8' : '#e8f6ff', life: 0.18, thick: 0.025 });
+      FX.chips(x, y + 0.01, z, { dir: [dir[0], 0.18, dir[1]], n: chance(0.5) ? 2 : 1, speed: [2.5, 5], spread: 0.25, size: [0.012, 0.028], hot: 0, streak: 0.3 });
+      return;
+    }
     FX.dust(x, y, z, push ? 1 : rush ? 2 : 3, { dir, speed: push ? 2.2 + 3 * up : 1.8 + 2.4 * up, up: push ? 0.2 : 0.26, size: push ? [0.05, 0.12] : [0.07, 0.16], life: [0.12, 0.26] });
     if (push || !(mfx > 0)) return;
     const n = rush ? 3 : chance(0.45) ? 1 : 0, gold = this.rushBonus > 0;
@@ -511,7 +519,10 @@ Object.assign(Player, {
     }
     // (a charge begun standing: the stick moves nothing, she brakes as if it were let go, FB-959; gaitSpeed0's 0 alone kept her sliding on
     // the momentum the run's bleed keeps)
-    this.physics(dt, (this.jumpCharging() || this.rushCharge > 0) && !this.sprint && this.onGround ? MV_STILL : mv);
+    // (Vee's brake-skid: no gait under her, updateRush brakes her speed; the stick only turns her, aiming the launch)
+    const skid = VeeMove.skidding(this);
+    this.physics(dt, skid || ((this.jumpCharging() || this.rushCharge > 0) && !this.sprint && this.onGround) ? MV_STILL : mv, skid ? 0 : MV.DECEL);
+    if (skid && Math.hypot(mv[0], mv[1]) > 0.3) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, MV.TURN * 0.3 * dt);
     if (this.tryVault(mv, false)) return;
     // Apex's climb: jump into a wall and keep holding jump
     if (!this.onGround && Input.held('jump') && this.wall && this.intoWall(mv) > 0.6 && !this.climbUsed && this.vy < 7 && this.wallBox && this.wallBox.y1 > this.y + 1) { this.startClimb(); return; }
@@ -526,7 +537,8 @@ Object.assign(Player, {
     if (this.onGround && sp > 0.8) this.stride(dt, sp);
     if ((this.sprint || this.rush) && this.onGround && !(this.hero === 'vee' && VeeMove.runEligible(this)) && chance(dt * (this.rush ? 45 : 20))) FX.dust(this.x, this.y, this.z, 1, { dir: [-this.vx / (sp || 1), -this.vz / (sp || 1)], speed: 2, size: [0.15, 0.3] }); // (Vee's solved treads own her run's grit: fastTread)
     if (this.rush) this.rushTrail(dt, sp);
-    if (this.rush && chance(dt * 30)) FX.spark(this.x + rand(-0.3, 0.3), this.y + rand(0.2, 1.6), this.z + rand(-0.3, 0.3), -this.vx * 0.6, 0, -this.vz * 0.6, { color: '#cfefff', life: 0.18, grav: 0, width: 0.015, len: 0.02 });
+    else if (this.hero === 'vee' && this.onGround && sp > 13.5) this.veeSlip(dt, sp, false); // (thrown that fast by anything else: the same wind, fainter)
+    if (this.rush && this.hero !== 'vee' && chance(dt * 30)) FX.spark(this.x + rand(-0.3, 0.3), this.y + rand(0.2, 1.6), this.z + rand(-0.3, 0.3), -this.vx * 0.6, 0, -this.vz * 0.6, { color: '#cfefff', life: 0.18, grav: 0, width: 0.015, len: 0.02 });
   },
   wallKickOff() { // a plain kick off any wall you're touching in the air
     const [nx, nz] = this.wall;
@@ -716,10 +728,13 @@ Object.assign(Player, {
   updateRush(dt, mv) {
     const moving = Math.hypot(mv[0], mv[1]) > 0.3, sp = Math.hypot(this.vx, this.vz);
     Sound.rushHum(this.coilT >= MV.RUSH_TAP ? this.rushCharge : 0, this.rushBonus);
+    // (Vee's brake-skid: Shift held on the move digs her heels in and skids her down into the coil, braking on purpose: neither the stop nor
+    // the lost momentum ends the sprint under it, and the speed she had going in is kept for the launch, coilSpeed0)
+    const skid = VeeMove.skidding(this);
     if (this.sprint) {
       // the momentum check: every state that keeps your speed keeps the sprint
-      const stopped = this.guarding || this.state === 'hurt' || this.state === 'dead' || (this.onGround && this.state === 'free' && !moving);
-      const exempt = ['dash', 'launch', 'mantle', 'grapple'].includes(this.state);
+      const stopped = this.guarding || this.state === 'hurt' || this.state === 'dead' || (this.onGround && this.state === 'free' && !moving && !skid);
+      const exempt = skid || ['dash', 'launch', 'mantle', 'grapple'].includes(this.state);
       this.lostT = !exempt && sp < MV.RUN * MV.MOMENTUM_LOST ? this.lostT + dt : 0;
       if (stopped || this.lostT > MV.MOMENTUM_GRACE) this.stopSprint();
       // the Weight's raise breaks sooner: slowed below 80% of it (a wall, a scrape, a long slide) and it's spent
@@ -728,12 +743,14 @@ Object.assign(Player, {
         if (this.bonusLostT > MV.MOMENTUM_GRACE) { this.rushBonus = 0; this.bonusLostT = 0; Sound.rushLost(); }
       }
     }
-    this.rush = this.sprint && (this.broke || this.rushBonus > 0 || sp > MV.SPRINT + 1); // once through the barrier, the rush holds until the momentum breaks
+    this.rush = this.sprint && !skid && (this.broke || this.rushBonus > 0 || sp > MV.SPRINT + 1); // once through the barrier, the rush holds until the momentum breaks
     if (this.coilT < 0) return;
     if (!this.sprint || this.state !== 'free' || !this.onGround) { this.coilT = -1; this.rushCharge = 0; return; } // the coil needs the sprint under it
     if (Input.held('dash')) {
+      const was = this.coilT;
       this.coilT += dt;
       if (this.coilT < MV.RUSH_TAP) return;
+      if (VeeMove.skidding(this)) this.brakeSkid(dt, sp, was < MV.RUSH_TAP);
       if (this.rushCharge < 1) {
         this.rushCharge = Math.min(1, this.rushCharge + dt * Combat.chargeRate() / MV.RUSH_CHARGE);
         if (this.rushCharge >= 1) Sound.say('rushLevel', { L: 1 });
@@ -754,23 +771,39 @@ Object.assign(Player, {
     if (tap) { if (this.dashCD <= 0) this.startDash(mv); } // a tap while sprinting is still the dash (and the dodge)
     else this.launchRush(mv, c);
   },
+  // Vee's brake-skid, each tick of the held coil: the speed bled off (~0.45 s from a sprint to a crawl), the heel's sparks thrown ahead
+  // while it scrapes, the ground cracking in stages and grit hopping round her loaded heels as the charge builds (VeeMove.pressure)
+  brakeSkid(dt, sp, first) {
+    if (first) { this.coilSpeed0 = Math.max(this.coilSpeed0 || 0, sp); this.skidL = { stage: 0 }; Sound.slideStart(); }
+    const brake = Math.exp(-5.4 * dt); this.vx *= brake; this.vz *= brake;
+    if (Math.hypot(this.vx, this.vz) < 0.05) this.vx = this.vz = 0;
+    const J = this.J, mfx = Settings.get('motionFx') || 0;
+    if (J && mfx > 0 && sp > 1.8 && chance(dt * (22 + 4 * sp))) {
+      const ux = this.vx / (sp || 1), uz = this.vz / (sp || 1), gy = World.groundAt(J.ftR.x, J.ftR.z, J.ftR.y + 0.3), k = Math.min(1, sp / 10);
+      FX.spark(J.ftR.x, gy + 0.02, J.ftR.z, ux * crand(2, 5) * k + crand(-0.6, 0.6), crand(0.3, 1.4), uz * crand(2, 5) * k + crand(-0.6, 0.6), { color: chance(0.3) ? '#ffffff' : '#ffe2b0', life: crand(0.1, 0.2), width: 0.011, len: 0.035 });
+    }
+    VeeMove.pressure(this, VeeMove.st(this), this.rushCharge, this.skidL || (this.skidL = { stage: 0 }), dt);
+  },
   launchRush(mv, charge) {
     if (globalThis.VEE_WALK_V2 && VeeMove.on(this)) VeeMove.st(this).rushRelease = { load: charge };
     let dx = mv[0], dz = mv[1];
     if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
     const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     this.rush = true; this.broke = true;
-    // the burst sits on top of the raised sprint and bleeds back down to it
-    const sp = Math.max(Math.hypot(this.vx, this.vz), this.gaitSpeed() + MV.RUSH_BURST * (0.25 + 0.75 * charge));
+    // the burst sits on top of the raised sprint and bleeds back down to it (Vee's: on the speed she skidded in with, the brake never costing
+    // her the launch)
+    const vee = this.hero === 'vee';
+    const sp = vee ? Math.max(this.coilSpeed0 || 0, this.gaitSpeed()) + MV.RUSH_BURST * (0.35 + 0.65 * charge) : Math.max(Math.hypot(this.vx, this.vz), this.gaitSpeed() + MV.RUSH_BURST * (0.25 + 0.75 * charge));
+    this.coilSpeed0 = 0;
     this.vx = dx * sp; this.vz = dz * sp; this.yaw = Math.atan2(dx, dz);
     this.state = 'launch'; this.stateT = 0;
     const big = (0.5 + 0.5 * charge) * (1 + this.rushBonus * 0.08);
     this.breakBarrier(dx, dz, charge, big);
-    FX.ring(this.x, this.y + 0.04, this.z, 0.3, 2.6 * big, { color: '#ffffff', life: 0.3, thick: 0.06, ground: true });
+    if (!vee) FX.ring(this.x, this.y + 0.04, this.z, 0.3, 2.6 * big, { color: '#ffffff', life: 0.3, thick: 0.06, ground: true }); // (not Vee's: a ground ring is a wall of the floor's dust, a fog the chase camera rides in; her break marks the roof with VeeMove.burst's cracks)
     const veeV2 = globalThis.VEE_WALK_V2 && VeeMove.on(this); // (Vee: VeeMove.burst, below, throws the break's grit: one cloud, not two)
     if (!veeV2) FX.dust(this.x, this.y, this.z, 12, { dir: [-dx, -dz], speed: 5 * big, size: [0.25, 0.6] });
 
-    FX.burst(this.x, this.y + 0.2, this.z, 16, { dir: [-dx, 0.4, -dz], spread: 1, speed: [3, 9], colors: ['#ffffff', '#cfefff'], life: [0.1, 0.3] });
+    if (!vee) FX.burst(this.x, this.y + 0.2, this.z, 16, { dir: [-dx, 0.4, -dz], spread: 1, speed: [3, 9], colors: ['#ffffff', '#cfefff'], life: [0.1, 0.3] });
     Cam.kickDir(-dx, 0, -dz, 1.2); Cam.addTrauma(0.15 + 0.2 * charge);
     Sound.rushLaunch(this.rushBonus);
     // (Beat 3: her launch's first drive, out of the blocks or out of a sprint's coil alike; VeeMove.load no longer fires its own)
@@ -778,7 +811,7 @@ Object.assign(Player, {
   },
   stateLaunch(dt) { // the step itself: a beat of full commitment
     this.gravity(dt); this.move(dt);
-    if (Math.floor(this.stateT / 0.03) !== Math.floor((this.stateT - dt) / 0.03)) FX.ghost(this, '#cfefff', 0.25, 0.2);
+    if (this.hero !== 'vee' && Math.floor(this.stateT / 0.03) !== Math.floor((this.stateT - dt) / 0.03)) FX.ghost(this, '#cfefff', 0.25, 0.2); // (Vee leaves one, VeeMove.burst)
     if (this.stateT > 0.14) this.state = 'free';
   },
 
@@ -1429,13 +1462,14 @@ Object.assign(Player, {
   chargeCrackle(dt) {
     const c = this.rushCharge, J = this.J, col = this.rushColor(), pts = [J.hip, J.head, J.haL, J.haR, J.ftL, J.ftR];
     if (chance(dt * (20 + 70 * c))) { const p = pts[randi(0, pts.length - 1)]; FX.spark(p.x, p.y, p.z, rand(-2, 2), rand(0.5, 3), rand(-2, 2), { color: col, life: 0.14, grav: 0, width: 0.014, len: 0.05 }); }
-    if (c > 0.3 && chance(dt * 10 * c)) { const a = pts[randi(0, pts.length - 1)], b = pts[randi(0, pts.length - 1)]; if (a !== b) this.bolt(a.x, a.y, a.z, b.x, b.y, b.z, { color: col, width: 0.02, life: 0.08, jag: 0.15, n: 3 }); }
+    if (c > 0.3 && this.hero !== 'vee' && chance(dt * 10 * c)) { const a = pts[randi(0, pts.length - 1)], b = pts[randi(0, pts.length - 1)]; if (a !== b) this.bolt(a.x, a.y, a.z, b.x, b.y, b.z, { color: col, width: 0.02, life: 0.08, jag: 0.15, n: 3 }); }
     if (chance(dt * 40 * c)) FX.spark(this.x + rand(-0.4, 0.4), this.y + 0.05, this.z + rand(-0.4, 0.4), rand(-1, 1), rand(1, 4), rand(-1, 1), { color: col, life: 0.2, grav: 0, width: 0.015 });
   },
   // The break: the moment the sprint goes through the barrier.
   breakBarrier(dx, dz, charge, big) {
     const x = this.x, y = this.y, z = this.z, col = this.rushColor();
     Time.freeze(0.03 + 0.04 * charge);                      // a hitch, not slow motion: the world catches on it
+    if (this.hero === 'vee') return this.veeBreak(dx, dz, charge, big);
     FX.screenFlash(0.12 + 0.16 * charge, '#dff0ff'); // bright, but the hero stays visible at its heart
     FX.chroma = Math.max(FX.chroma, 0.7 + 0.9 * charge);
     FX.speedLines = 0.5; FX.speedCenter = [x + dx * 40, y + 1.2, z + dz * 40]; // a blink of it, at the break only
@@ -1461,19 +1495,27 @@ Object.assign(Player, {
     Cam.dist += 1.2 * charge + 0.3; Cam.punchZoom(-0.06 * big);
     Sound.rushBreak(charge, this.rushBonus);
   },
+  // Vee's break (Beat 3 redo, the user: "I also want the FX work ultra sprint redone, I really don't like it"; the 009 Re:Cyborg run):
+  // no wall of light, no lightning, no fog. The air bent outward from her in one expanding sonic boom, two razor-thin Mach rings off her
+  // shoulders, one pressure ring across the ground (launchRush), the world's lights snapped into the tunnel ahead, the view punched in
+  veeBreak(dx, dz, charge, big) {
+    const x = this.x, y = this.y, z = this.z, col = this.rushBonus > 0 ? '#ffe6a8' : '#e8f6ff', mfx = Settings.get('motionFx') || 0;
+    FX.shockwave(x, y + 1, z, 0.7 + 0.9 * charge, 1.9);
+    FX.chroma = Math.max(FX.chroma, 0.25 + 0.35 * charge);
+    FX.ring(x + dx * 0.4, y + 1.15, z + dz * 0.4, 0.25, 2.2 * big, { color: '#ffffff', life: 0.22, thick: 0.06 });
+    FX.ring(x + dx * 0.9, y + 1.05, z + dz * 0.9, 0.2, 3.4 * big, { color: col, life: 0.22, thick: 0.035 });
+    if (this.rushBonus > 0) this.groundCracks(x, y, z, 3 + Math.floor(softLv(this.rushBonus, 6)), 2 + this.rushBonus * 0.2, { color: COL.gold, width: 0.04 });
+    FX.streak = Math.max(FX.streak, (0.72 + 0.28 * charge) * mfx); FX.streakC = [x + dx * 80, y + 1.2, z + dz * 80]; FX.streakHole = [x, y + 0.95, z];
+    this.squash(1.1 + 0.06 * charge);
+    Cam.punchZoom(-0.07 * big);
+    Sound.rushBreak(charge, this.rushBonus);
+  },
   // Holding the rush: lightning trails the heels, the world streams toward one point.
   rushTrail(dt, sp) {
     const J = this.J, col = this.rushColor();
     // wind streaks held in the world, not on the screen: you run past them
     const ux = this.vx / (sp || 1), uz = this.vz / (sp || 1);
-    // (Beat 3, Vee: the Mach tunnel held, the world's lights streaming past her toward one point ahead while she stays sharp in its hole, and
-    // a crisp afterimage left every 55 ms; FX.realTick lets the streak go at 4/s when the rush ends)
-    if (this.hero === 'vee') {
-      const mfx = Settings.get('motionFx') || 0, k = clamp01((sp - 10.5) / 10) * 0.78 * mfx;
-      if (k > 0) { FX.streak = Math.max(FX.streak, k); FX.streakC = [this.x + ux * 80, this.y + 1.2, this.z + uz * 80]; FX.streakHole = [this.x, this.y + 1, this.z]; }
-      this.ghostT = (this.ghostT || 0) - dt;
-      if (mfx > 0 && this.onGround && this.ghostT <= 0) { this.ghostT = 0.055; FX.ghost(this, this.rushBonus > 0 ? '#ffe7a8' : '#cfefff', 0.2, 0.16); }
-    }
+    if (this.hero === 'vee') return this.veeSlip(dt, sp, true);
     for (let i = 0, n = Math.floor(dt * (sp - 8) * 7 + rand()); i < n; i++) {
       const ahead = rand(3, 10), side = rand(1, 4) * (chance(0.5) ? 1 : -1);
       FX.spark(this.x + ux * ahead - uz * side, this.y + rand(0.15, 2.8), this.z + uz * ahead + ux * side, -ux * 4, 0, -uz * 4, { color: '#e8f2ff', life: rand(0.25, 0.45), grav: 0, drag: 0, width: 0.01, len: 0.18 });
@@ -1489,6 +1531,25 @@ Object.assign(Player, {
       this.bolt(this.trailPt[0], this.trailPt[1], this.trailPt[2], foot.x, foot.y + 0.1, foot.z, { color: col, width: 0.03, life: 0.16, jag: 0.12, n: 3 });
     }
     if (!this.trailPt || Math.floor(this.time / 0.05) !== Math.floor((this.time - dt) / 0.05)) this.trailPt = [foot.x, foot.y + 0.1, foot.z];
+  },
+  // Vee's slipstream at speed (Beat 3 redo; the 009 Re:Cyborg run, 00:35 and 00:53): the wind sheared off her silhouette, razor-thin
+  // ribbons of light drawn tick to tick from her shoulders, her hips and the blade's tip (sheathed: the crown of her head), streaming back
+  // in the air she leaves, ice-white (pale gold with Weight poured into the sprint); the world's lights stretched toward where she goes
+  // while she stays sharp in the hole. Charged (the rush) the full sheet and tunnel; thrown this fast by anything else, a fainter wind
+  veeSlip(dt, sp, charged) {
+    const J = this.J, mfx = Settings.get('motionFx') || 0, ux = this.vx / (sp || 1), uz = this.vz / (sp || 1);
+    const k = charged ? clamp01((sp - 11) / 11) * 0.78 * mfx : clamp01((sp - 13.5) / 16) * 0.4 * mfx;
+    if (k > 0) { FX.streak = Math.max(FX.streak, k); FX.streakC = [this.x + ux * 80, this.y + 1.2, this.z + uz * 80]; FX.streakHole = [this.x, this.y + 0.95, this.z]; }
+    if (!(mfx > 0) || !J || !this.onGround) { this.slip = null; return; }
+    const S = this.slip && this.time - this.slip.t < 0.05 ? this.slip : (this.slip = { t: this.time }), rx = -Math.cos(this.yaw), rz = Math.sin(this.yaw);
+    const color = this.rushBonus > 0 ? '#ffe6a8' : charged ? '#e8f6ff' : '#cfeaff', width = charged ? 0.012 + 0.003 * clamp01((sp - 18) / 12) : 0.008, life = charged ? 0.18 : 0.12;
+    const tip = this.vGrip !== VG.SHEATH ? J.tip : J.head, pts = charged ? [['shR', J.shR, 0.05, 0], ['shL', J.shL, -0.05, 0], ['hip', J.hip, 0, -0.04], ['tip', tip, 0, 0.06]] : [['shR', J.shR, 0.05, 0], ['shL', J.shL, -0.05, 0], ['tip', tip, 0, 0.06]];
+    S.t = this.time;
+    for (const [key, j, off, up] of pts) {
+      const x = j.x + rx * off - ux * 0.05, y = j.y + up, z = j.z + rz * off - uz * 0.05, p = S[key];
+      if (p && Math.hypot(x - p[0], y - p[1], z - p[2]) < 1.5) FX.slashLine(p[0], p[1], p[2], x, y, z, { color, width, life });
+      S[key] = [x, y, z];
+    }
   },
   renderMove() {
     const J = this.J;

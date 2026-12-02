@@ -297,8 +297,11 @@ const Cam = {
     const vee = P.hero === 'vee', sprF = vee && P.sprint && !P.rush && P.coilT < 0 ? 2 * sstep(MV.RUN, MV.SPRINT, sp) : 0;
     const runF = vee && P.rush && P.coilT < 0 ? 11 + 4.5 * sstep(14, 28, sp) : spF + rushF + coilF + sprF;
     this.fovSpeed = damp(this.fovSpeed, runF + clamp((fall - 15) * 0.25, 0, 12), 4, dt);
-    const drop = P.onGround && P.coilT < 0 ? (P.rush ? (vee ? 0.72 : 0.75) : vee && P.sprint ? 0.2 : 0) : 0;
-    this.rushDrop = damp(this.rushDrop, drop, 3, dt); // low to the ground while rushing
+    // (Beat 3 redo: Vee's rush chase 0.68 m low, eased in twice as fast so she is a bold quarter of the frame out of the break; thrown past
+    // 12 m/s by anything else, the camera sinks toward it too, from the sprint's 0.2 m)
+    const veeRush = vee && P.rush && P.coilT < 0, high = vee && !P.rush && P.coilT < 0 ? sstep(12, 20, sp) : 0;
+    const drop = P.onGround && P.coilT < 0 ? (P.rush ? (vee ? 0.68 : 0.75) : vee ? lerp(P.sprint ? 0.2 : 0, 0.42, high) : 0) : 0;
+    this.rushDrop = damp(this.rushDrop, drop, veeRush ? 6 : 3, dt); // low to the ground while rushing
     const HC = (P.def && P.def.cam) || null, fpp = !!(P.fpp && !cine); // the hero's camera (Clyde: over his shoulder; first person)
     // a hero swap glides to the new hero's distance in ~0.4 s, not the ~1 s a distance change usually takes (2026-10-17, the user's wife: "It takes
     // longer than it needs to, to adjust switch"); the distance and the shoulder only, never the yaw (rule 5)
@@ -324,7 +327,7 @@ const Cam = {
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     const shakeK = Settings.get('shake');
     const duelD = HL && this.duelK > 0.01 ? clamp((Math.hypot(HL.x - P.x, HL.z - P.z) / 2 + 1.5) / (Math.tan(R.camera.fov * Math.PI / 360) * R.camera.aspect), 3.2, 9) : 0; // (a duel: the two of you and 1.5 m each side, across the frame)
-    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : duelD ? lerp(this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1), duelD, this.duelK) : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) * (P.state === 'ride' ? 0.8 : 1) * (typeof Touch !== 'undefined' && Touch.isUp ? 1.15 : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : this.swapT > 0 ? 8 : 3, dt); } // a fast body gets the space round it
+    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : duelD ? lerp(this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1), duelD, this.duelK) : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) * (P.state === 'ride' ? 0.8 : 1) * (typeof Touch !== 'undefined' && Touch.isUp ? 1.15 : 1) + (P.hero === 'vee' && P.onGround && P.rush ? 0 : clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1)), this.focus ? 2 : this.swapT > 0 ? 8 : P.hero === 'vee' && P.rush && P.coilT < 0 ? 6 : 3, dt); } // a fast body gets the space round it
     // the Star's blade of light: the view widens and rises with it (the whole camera moves up; it never tilts)
     const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura' || Game.release.form === 'thunder')) || P.state === 'pull') ? P.starCam : null; // (Clyde's PULL: the view up with the one he put up, pull.js)
     this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);

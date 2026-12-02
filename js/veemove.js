@@ -273,14 +273,17 @@ const VeeMove = {
     const speed = Math.hypot(e.vx, e.vz);
     return speed > 0.8 && speed < (e.anim.proc === mvVeeWalk ? 2.45 : 2.2);
   },
-  // Beat 3: one stride from the jog through the sprint, its coil, the launch and the ultra-rush (no speed ceiling); the standing blocks'
-  // load (loadL) and a charged jump keep their own poses
+  // Beat 3: one stride from the jog through the sprint, the brake-skid and its coil, the launch and the extreme speeds (no speed ceiling);
+  // the standing blocks' load (loadL) and a charged jump keep their own poses
   runEligible(e) {
     if (!globalThis.VEE_WALK_V2 || !this.on(e) || (e.state !== 'free' && e.state !== 'launch') || !e.onGround ||
         e.guarding || e.jumpCharging() || e.vm?.loadL || e.vm?.story) return false;
+    if (this.skidding(e) || (e.vm?.run?.active && e.vm.run.skidK > 0.02)) return true; // (the brake-skid and its coil, down to a standstill, stay hers)
     const speed = Math.hypot(e.vx, e.vz);
     return speed >= (e.anim.proc === mvVeeRun ? 2.2 : 2.45);
   },
+  // Shift held on the move past its tap: she digs her heels in and skids down into the coil (movement.js updateRush)
+  skidding(e) { return !!e && e.hero === 'vee' && !!globalThis.VEE_WALK_V2 && e.sprint && e.coilT >= MV.RUSH_TAP && e.state === 'free' && e.onGround; },
   runState(e) {
     const m = this.st(e), now = e.time, speed = Math.hypot(e.vx, e.vz), hd = Math.atan2(e.vx, e.vz);
     if (!m.run?.active) {
@@ -292,8 +295,9 @@ const VeeMove = {
     }
     const w = m.run;
     w.dt = clamp(now - w.last, 0, 0.05); w.last = now; w.age += w.dt;
-    if (w.dt > 0) w.turn = damp(w.turn, wrapAngle(hd - w.hd) / w.dt, 20, w.dt);
-    w.hd = hd; w.speed = speed;
+    // (the heading only while she moves: in the coil, standing, it is her facing)
+    if (w.dt > 0) w.turn = damp(w.turn, speed > 0.6 ? wrapAngle(hd - w.hd) / w.dt : 0, 20, w.dt);
+    w.hd = speed > 0.6 ? hd : e.yaw; w.speed = speed;
     // cadence and contact by speed, and the stride the leg sweeps from them: exactly the ground that passes under a planted boot (speed ·
     // duty / rate), so the pelvis never has to make any of it up (2026-12-02, the skip: moves.js VEE_RUN). At 7.2 m/s the full stride, duty
     // 0.27 at 1.84 Hz; at a jog (2.2 m/s) 0.4 at 1.36 Hz and 61% of it; between, all three ease together and nothing jumps
@@ -301,28 +305,36 @@ const VeeMove = {
     w.rate = R.hz * lerp(R.rateJog, 1, k);
     w.duty = lerp(R.dutyJog, R.travel * R.hz / MV.RUN, k);
     w.travel = R.travel; w.grav = R.grav;
-    // Beat 3 (moves.js VEE_FAST): the sprint, the mid-sprint coil, the ultra-rush and its overdrive, and the launch's drive, each eased
-    // (never a step). At a walk or a jog every one is 0 and the stride is the jog's, to the bit
-    const F = VEE_FAST, launch = e.state === 'launch', on = e.sprint || e.rush || launch;
-    const spT = on ? 1 : speed > MV.RUN + 0.05 ? sstep(MV.RUN, MV.SPRINT, speed) : 0, ruT = e.rush || launch ? lerp(0.68, 1, sstep(MV.SPRINT, 19, speed)) : 0;
-    const coT = e.sprint && e.rushCharge > 0 ? clamp01(e.rushCharge) : 0, ovT = sstep(19, 32, speed);
+    // Beat 3 (moves.js VEE_FAST), each eased (never a step); at a walk or a jog every one is 0 and the stride is the jog's, to the bit.
+    // The sprint (spK) is the latched sprint or her speed past the jog's. The extreme speeds (hiK) and the overdrive (ovK) are her speed
+    // alone, never the rush's flag: thrown that fast by anything (a grapple, a slide's exit, a Counter, a parry's knock-back) she runs
+    // the same long leaps; the launch out of the blocks or the coil drives straight into the line (a floor of 0.55 for its 0.14 s). The
+    // brake-skid (skidK) comes in over 0.14 s of the held Shift and lets go over ~0.2 s; lockK is the coil it settles into as she stops
+    const F = VEE_FAST, launch = e.state === 'launch', on = e.sprint || e.rush || launch, skid = this.skidding(e);
+    const spT = on ? 1 : speed > MV.RUN + 0.05 ? sstep(MV.RUN, MV.SPRINT, speed) : 0;
+    const hiT = skid ? 0 : Math.max(sstep(11.4, 19.5, speed), launch ? 0.55 : 0), ovT = skid ? 0 : sstep(21, 34, speed);
     const buT = m.burst ? 1 - Ease.inQuad(clamp01(m.burst.t / 0.3)) : 0;
     const ease = (key, to, rate) => { const x = w[key] === undefined ? to : damp(w[key], to, rate, w.dt); w[key] = Math.abs(x - to) < 1e-4 && to === 0 ? 0 : x; };
-    ease('spK', spT, 6); ease('ruK', ruT, ruT > w.ruK ? 12 : 4); ease('coilK', coT, 10); ease('ovK', ovT, 4); ease('burstK', buT, 18);
-    if (w.spK + w.ruK + w.coilK + w.ovK + w.burstK > 0) {
+    ease('spK', spT, 6); ease('hiK', hiT, hiT > (w.hiK || 0) ? 10 : 5); ease('ovK', ovT, 4); ease('burstK', buT, 18);
+    if (skid) {
+      if (w.skidAt === undefined) { w.skidAt = e.coilT; w.skidFrom = w.skidK || 0; }
+      w.skidK = lerp(w.skidFrom, 1, sstep(0, 0.14, e.coilT - w.skidAt));
+    } else { if (w.skidAt !== undefined && w.skidK > 0.5) w.phase = Math.floor(w.phase); w.skidAt = undefined; ease('skidK', 0, 12); } // (out of the coil: the right boot down ahead, the left trailing, as she was set)
+    ease('lockK', skid ? 1 - sstep(1.0, 2.6, speed) : 0, 9); ease('coilK', skid ? clamp01(e.rushCharge) : 0, 10);
+    w.fxK = e.rush || launch ? 1 : 0; // (the charged rush's: only its effects' strength, movement.js veeSlip)
+    if (w.spK + w.hiK + w.ovK + w.burstK > 0) {
       // the cadence and sweep by stage (the sprint's only once her speed is past the jog's: a latched sprint still accelerating keeps the
       // jog's cadence until it is), the contact the sweep allows at her speed, the flight's gravity
-      const gS = Math.min(w.spK, sstep(MV.RUN, MV.SPRINT, speed)), gR = w.ruK;
-      const rR = lerp(F.rate[1], F.rate[2], sstep(MV.SPRINT, 19, speed)) + (F.rateTop - F.rate[2]) * sstep(19, 30, speed);
-      w.rate = lerp(lerp(w.rate, F.rate[1], gS), rR, gR);
-      w.travel = lerp(lerp(R.travel, F.travel[1], gS), F.travel[2], gR);
-      w.duty = lerp(w.duty, clamp(w.travel * w.rate / Math.max(speed, 0.5), 0.11, 0.4), Math.max(gS, gR));
-      w.grav = 9.81 * lerp(lerp(F.grav[0], F.grav[1], w.spK), F.grav[2], gR);
+      const gS = Math.min(w.spK, sstep(MV.RUN, MV.SPRINT, speed)), hi = w.hiK, ov = w.ovK;
+      w.rate = lerp(lerp(w.rate, F.rate[1], gS), lerp(F.rate[2], F.rateTop, ov), hi);
+      w.travel = lerp(lerp(R.travel, F.travel[1], gS), lerp(F.travel[2], F.travelTop, ov), hi);
+      w.duty = lerp(w.duty, clamp(w.travel * w.rate / Math.max(speed, 0.5), 0.05, 0.4), Math.max(gS, hi));
+      w.grav = 9.81 * lerp(lerp(F.grav[0], F.grav[1], w.spK), lerp(F.grav[2], F.gravTop, ov), hi);
     }
-    w.straight = damp(w.straight, 1 / (1 + 0.36 * Math.abs(w.turn) + 2.5 * Math.abs(wrapAngle(e.yaw - hd))), 20, w.dt);
+    w.straight = damp(w.straight, 1 / (1 + 0.36 * Math.abs(w.turn) + 2.5 * Math.abs(wrapAngle(e.yaw - w.hd))), 20, w.dt);
     w.reach = speed * w.duty / (w.rate * w.travel * (e.scale || 1)) * lerp(0.42, 1, w.straight);
     w.drawn = damp(w.drawn, e.vGrip === VG.SHEATH ? 0 : 1, 15, w.dt);
-    w.phase += w.dt * w.rate;
+    w.phase += w.dt * w.rate * (1 - w.skidK); // (the legs stop cycling as the heels dig in)
     return w;
   },
   walkState(e) {
@@ -390,7 +402,7 @@ const VeeMove = {
     m.sayaCalm = (m.sayaCalm ?? calm) + (calm - (m.sayaCalm ?? calm)) * (1 - Math.exp(-12 * dt));
     // (Beat 3: the saya streamlined with the sprint and the rush, VCX.SAYA_SPRINT; 0 at a walk or a jog)
     const run = calm && m.run?.active ? m.run : null;
-    for (const [key, to] of [['sayaSprint', run ? run.spK || 0 : 0], ['sayaRush', run ? run.ruK || 0 : 0]]) {
+    for (const [key, to] of [['sayaSprint', run ? run.spK || 0 : 0], ['sayaRush', run ? run.hiK || 0 : 0]]) {
       const x = m[key] === undefined ? to : damp(m[key], to, VCX.SAYA_SPRINT.rate, dt);
       m[key] = to === 0 && x < 1e-4 ? 0 : x;
     }
@@ -407,8 +419,9 @@ const VeeMove = {
     const yaw = e.yaw + wrapAngle(w.hd - e.yaw) * w.straight;
     const flat = w.flat || (w.flat = new V3());
     // (Beat 3: the swing keys scaled to the stage's sweep (the stance still sweeps exactly its own travel, key units of R.travel), the whole
-    // stride moved behind the hips as the line leans, the swing's clearance raised, the push's toe pitched further)
-    const F = VEE_FAST, fast = w.spK + w.ruK > 0, tS = w.travel / R.travel, back = fast ? F.back[0] * w.spK + F.back[1] * w.ruK : 0;
+    // stride moved behind the hips as the line leans, the swing's clearance raised, the push's toe pitched further; at the extremes the
+    // leap's own swing, VEE_LEAP_SWING)
+    const F = VEE_FAST, hi = w.hiK || 0, fast = w.spK + hi > 0, tS = w.travel / R.travel, back = fast ? F.back[0] * w.spK + F.back[1] * hi : 0;
     const target = z => flat.copy(J.hip).addScaledVector(J.F, (z * tS * w.reach - back) * s).addScaledVector(J.Rt, (sg * R.track * 0.5 - e.anim.pose.hx) * s);
     const corridor = at => {
       const x = sg * ((at.x - e.x) * J.Rt.x + (at.z - e.z) * J.Rt.z);
@@ -428,27 +441,42 @@ const VeeMove = {
       corridor(q.flat);
       q.departure.subVectors(q.flat, flat).setY(0);
       flat.copy(q.flat);
-      const push = fast ? lerp(lerp(F.push[0], F.push[1], w.spK), F.push[2], w.ruK) : R.push;
+      const push = fast ? lerp(lerp(F.push[0], F.push[1], w.spK), F.push[2], hi) : R.push;
       pitch = R.strike * (1 - sstep(0, 0.24, step)) + push * sstep(0.49, 1, step);
       bootYaw = q.yaw;
     } else {
       const edge = w.edge || (w.edge = [0, 0, 0]); edge[0] = -R.travel * (1 - duty) / duty; // (the boot's speed against the pelvis at toe-off and strike: the ground's)
-      const [z, lift, angle] = veeWalkKeys(R.swing, step, w.keys, false, edge);
+      let [z, lift, angle] = veeWalkKeys(R.swing, step, w.keys, false, edge);
+      if (hi > 0) { const L = veeWalkKeys(VEE_LEAP_SWING, step, w.leapKeys || (w.leapKeys = []), false, edge); z = lerp(z, L[0], hi); lift = lerp(lift, L[1], hi); angle = lerp(angle, L[2], hi); }
       target(z).addScaledVector(q.departure, 1 - sstep(0, 0.32, step));
-      flat.y = Math.max(e.y, World.groundAt(flat.x, flat.z, e.y + 0.32)) + lift * (fast ? 1 + F.lift[0] * w.spK + F.lift[1] * w.ruK : 1) * s;
+      flat.y = Math.max(e.y, World.groundAt(flat.x, flat.z, e.y + 0.32)) + lift * (fast ? 1 + F.lift * w.spK * (1 - hi) : 1) * s;
       if (q.down && w.straight < 0.9) q.release = q.lastTread;
       if (q.release) flat.lerp(q.release, 1 - sstep(0, 0.16, step));
       corridor(flat);
       pitch = angle; bootYaw = q.yaw + wrapAngle(yaw - q.yaw) * sstep(0, 0.62, step);
+    }
+    // the brake-skid (skidK) and the coil it settles into (lockK): the right boot planted ahead on its stiletto's tip, toes up, the left
+    // braced back on its ball; locked, the right flat-footed under her knee and the left on its toes behind, a sprinter's blocks. Each boot
+    // eased from wherever the stride had it, the planted one carried along the ground with her (the skid itself)
+    const sk = w.skidK || 0; let heel = 0;
+    if (sk > 0) {
+      const lk = w.lockK || 0, S = VEE_SKID[q.side], c = w.coilK || 0;
+      const zz = lerp(S.z[0], S.z[1] - (q.side === 'L' ? 0.04 * c : 0), lk);
+      _vmY.set(e.x, 0, e.z).addScaledVector(J.F, zz * s).addScaledVector(J.Rt, S.x * s);
+      _vmY.y = World.groundAt(_vmY.x, _vmY.z, e.y + 0.32);
+      flat.lerp(_vmY, sk);
+      pitch = lerp(pitch, lerp(S.t[0], S.t[1], lk), sk);
+      bootYaw += wrapAngle(e.yaw - S.a * (q.side === 'R' ? 1 : -1) - bootYaw) * sk;
+      heel = q.side === 'R' ? sk * (1 - lk) : 0;
     }
     const p0 = w.from, side = q.side;
     pitch = lerp(p0['t' + side], pitch, weight);
     const fromYaw = e.yaw - p0['f' + side + 'a'];
     bootYaw = fromYaw + wrapAngle(bootYaw - fromYaw) * weight;
     // The rigid sole extends beyond the ball. Keep the toe end on the floor as the boot rolls over it.
-    const toe = VEE_HEEL_ROWS.at(-1);
-    const B = veeBootTransform({ yaw: bootYaw, pitch, roll: 0, pivotZ: VEE_BOOT_BALL, contactZ: toe[0], contactY: toe[2],
-      treadWorld: flat.clone(), ankleOffset: VEE_BOOT_ANKLE, down, phase }, s);
+    const toe = VEE_HEEL_ROWS.at(-1), tip = VEE_HEEL_SPIKE.tip; // (in the skid the right boot rides its stiletto's tip, toes up)
+    const B = veeBootTransform({ yaw: bootYaw, pitch, roll: 0, pivotZ: VEE_BOOT_BALL, contactZ: lerp(toe[0], tip[0], heel), contactY: lerp(toe[2], tip[1], heel),
+      treadWorld: flat.clone(), ankleOffset: VEE_BOOT_ANKLE, down: down || sk > 0.5, phase }, s);
     veeBootAnkle(B, s, q.ankle);
     const shift = w.shift || (w.shift = new V3());
     if (weight < 1) {
@@ -457,12 +485,12 @@ const VeeMove = {
       shift.sub(q.ankle).multiplyScalar(1 - weight);
       B.origin.add(shift); B.treadWorld.add(shift); q.ankle.add(shift);
     }
-    const socket = J['hp' + side], reach = (e.build.th + e.build.sh) * s - 0.003;
+    const socket = J['hp' + side], reach = (e.build.th + e.build.sh) * s - 0.003, planted = down || sk > 0.5;
     shift.subVectors(socket, q.ankle);
     const d = shift.length();
     const swingReach = veeLegReach(e.build, d2r(12)) * s, easeReach = 0.0035 * s;
-    if (d > (down ? reach : swingReach - easeReach)) {
-      if (down) {
+    if (d > (planted ? reach : swingReach - easeReach)) {
+      if (planted) {
         // Keep the pivot on the ground through a hard turn or a step down.
         const h = Math.hypot(shift.x, shift.z), most = Math.sqrt(Math.max(0, reach ** 2 - shift.y ** 2));
         shift.y = Math.max(0, shift.y - reach);
@@ -475,8 +503,10 @@ const VeeMove = {
       B.origin.add(shift); B.treadWorld.add(shift); q.ankle.add(shift);
       if (down) { q.departure.x += shift.x; q.departure.z += shift.z; }
     }
-    if (down && q.down === false && weight === 1) w.events.push(this.footEvent(e, 'forefoot', side, B.treadWorld, 1));
-    if (!down && q.down && weight === 1) w.events.push(this.footEvent(e, 'toeOff', side, q.lastTread, 0.38));
+    if (sk > 0.02 && down) q.flat.copy(B.treadWorld); // (the planted boot skids with her: let go, it is down where it was drawn)
+    const quiet = weight < 1 || sk > 0.2; // (no footfalls in the skid: its scrape is its own, movement.js)
+    if (down && q.down === false && !quiet) w.events.push(this.footEvent(e, 'forefoot', side, B.treadWorld, 1));
+    if (!down && q.down && !quiet) w.events.push(this.footEvent(e, 'toeOff', side, q.lastTread, 0.38));
     if (down) q.lastTread = B.treadWorld;
     q.band = down ? 'forefoot' : 'swing'; q.down = down;
     return B;
@@ -488,14 +518,18 @@ const VeeMove = {
     const weight = sstep(0, mvVeeRun.blend, w.age);
     // The run supplies its own ribcage and turn response. Keep manner's look, breath and effort.
     p.roll -= e.bankK || 0; p.cLean -= e.rock || 0; p.hdP += (e.rock || 0) * 0.5;
-    const tip = w.spK + w.ruK > 0 ? VEE_FAST.pelvis[0] * w.spK + VEE_FAST.pelvis[1] * w.ruK : 0; // (Beat 3: the pelvis tipping on with the line)
-    const v = p._vee = { gait: 'run', pelvisPitch: lerp(w.spineFrom?.pelvisPitch ?? 0, 0.14 - 0.025 * roll + tip, weight),
-      lumbarPitch: p.lean, chestPitch: p.cLean, headRoll: 0.038 * roll * weight,
+    // (Beat 3: the pelvis tipping on with the line: at the extremes under the lumbar, one straight line with it; in the skid and the coil
+    // braced under the crouch)
+    const F = VEE_FAST, hi = w.hiK || 0, sk = w.skidK || 0;
+    let tip = w.spK + hi > 0 ? F.pelvis[0] * w.spK + F.pelvis[1] * hi + F.pelvis[2] * (w.ovK || 0) * hi : 0;
+    if (sk > 0) tip = lerp(tip, lerp(VEE_SKID_BODY.pelvis[0], VEE_SKID_BODY.pelvis[1], w.lockK || 0) - 0.14, sk);
+    const v = p._vee = { gait: 'run', pelvisPitch: lerp(w.spineFrom?.pelvisPitch ?? 0, 0.14 - 0.025 * roll * (1 - sk) + tip, weight),
+      lumbarPitch: p.lean, chestPitch: p.cLean, headRoll: 0.038 * roll * weight * (1 - sk),
       shRF: -0.02 * twist * weight, shLF: 0.02 * twist * weight, armPoleMode: 'loco', kneePoleMode: 'narrow',
-      armSoft: w.ruK > 0 ? lerp(0.04, 0.008, w.ruK) : 0.04 }; // (the rush's arms near straight: rig.js ik3's soft band narrowed)
+      armSoft: hi > 0 ? lerp(0.04, 0.006, hi) : 0.04 }; // (the extremes' long sword arm near straight: rig.js ik3's soft band narrowed)
     p.lean = p.cLean = 0;
-    // the face goes with the spine as the line flattens (rig.js faceSpine): at a sprint a little, in the rush the whole way
-    e.faceSpine = clamp01(w.spK * 0.45 + w.ruK * 0.55);
+    // the face goes with the spine as the line flattens (rig.js faceSpine): at a sprint a little, at the extremes the whole way
+    e.faceSpine = lerp(clamp01(w.spK * 0.45 + hi * 0.55), 0.7, sk);
     rigTorso(e, J, p);
     for (const [i, q] of w.feet.entries()) {
       const B = v['boot' + q.side] = this.runBoot(e, w, q, veeCycle(w.phase + i * 0.5), weight, J);
@@ -515,7 +549,7 @@ const VeeMove = {
     this.keepVee(e, p, v, false);
   },
   runCarry(e, p, J, w, weight, twist) {
-    const s = e.scale || 1, drawn = e.vGrip !== VG.SHEATH, fast = w.spK + w.ruK > 0;
+    const s = e.scale || 1, drawn = e.vGrip !== VG.SHEATH, fast = w.spK + (w.hiK || 0) + (w.skidK || 0) > 0;
     const v = p._vee, poles = drawn ? { poleR: [0.16, -1, -0.84], poleL: [-0.42, -1, -0.66] } : _VEE_POLES.sheathRun;
     const def = [[0.55, -1, -0.35], [-0.55, -1, -0.35]];
     for (const [i, k] of ['poleR', 'poleL'].entries()) {
@@ -549,11 +583,18 @@ const VeeMove = {
     p.bP = lerp(p.bP, d2r(-22 + 2 * twist), weight);
     p.bR += wrapAngle(d2r(192) - p.bR) * weight;
   },
-  // Beat 3's elbows: the sprint's (sheathed, both hands at the belt: the right elbow out, low and wide, clear of her ribs;
-  // drawn, the sword arm long behind her) and the rush's (both arms straight back, the elbows streaming back along them, never a crook)
+  // Beat 3's elbows, blended jog -> sprint (spK) -> the extremes (hiK) -> the brake-skid (skidK): the sprint's (sheathed, both hands at
+  // the belt: the right elbow out, low and wide, clear of her ribs; drawn, the sword arm long and low behind her, the free elbow out and
+  // down), the extremes' (drawn, the sword arm's elbow streaming back along her line, the free one back under her; sheathed, both pumping
+  // tight, back), the skid's (the free hand reaching down ahead for the tarmac)
   fastPole(jog, k, drawn, w, out) {
-    const r = k === 'poleR', S = drawn ? (r ? [0.1, -1, -0.55] : [-0.12, -1, -0.55]) : (r ? [0.85, -1, -0.1] : [-0.55, -1, -0.35]), U = r ? [0.18, -0.35, -1] : [-0.18, -0.35, -1];
-    for (let j = 0; j < 3; j++) out[j] = lerp(lerp(jog[j], S[j], w.spK), U[j], w.ruK);
+    const r = k === 'poleR', lk = w.lockK || 0;
+    const S = drawn ? (r ? [0.1, -1, -0.55] : [-0.55, -1, -0.35]) : (r ? [0.85, -1, -0.1] : [-0.55, -1, -0.35]);
+    const H = drawn ? (r ? [0.25, -0.5, -0.85] : [-0.35, -0.5, -0.8]) : (r ? [0.3, -0.45, -0.85] : [-0.3, -0.45, -0.85]);
+    for (let j = 0; j < 3; j++) {
+      const K = r ? (drawn ? [0.3, -0.8, -0.5][j] : S[j]) : lerp(drawn ? -0.5 : S[j], [-0.5, -0.4, -0.75][j], drawn ? 1 : lk);
+      out[j] = lerp(lerp(lerp(jog[j], S[j], w.spK), H[j], w.hiK || 0), K, w.skidK || 0);
+    }
     return out;
   },
   // a hand streamed back from its shoulder in her heading: `swing` rad back of straight down, `out` m to its side, `d` of the arm's reach
@@ -564,18 +605,28 @@ const VeeMove = {
     at.y -= Math.cos(swing) * h;
     return at;
   },
-  // Beat 3's carries (docs/refs/vee/sheet2-jog-run-sprint.jpg 3-4, sprint-sword-back.jpg), each hand's place blended jog -> sprint (spK) ->
-  // rush (ruK). Sheathed sprint: both hands on the sword at her belt, the left on the saya by its mouth, the right on the tsuka. Drawn
-  // sprint: the sword arm long behind her right hip, the blade trailing straight back in her slipstream, the free arm back and out. The
-  // rush, either grip: both arms swept straight back behind her shoulders (the saya stays streamlined on her hip, VeeMove.hip)
+  // either hand from its shoulder in her heading: swung `swing` rad forward of straight down, the elbow bent `flex` (that sets the span),
+  // the wrist `out` m out to its own side
+  armHand(e, J, p, side, swing, flex, out, at) {
+    const b = e.build, d = Math.sqrt(b.ua * b.ua + b.fa * b.fa + 2 * b.ua * b.fa * Math.cos(flex)) / (b.ua + b.fa);
+    return this.wingHand(e, J, p, side, swing, out, d, at);
+  },
+  // Beat 3's carries (docs/refs/vee/sheet2-jog-run-sprint.jpg 3-4, sprint-sword-back.jpg, the 009 Re:Cyborg run), each hand's place
+  // blended jog -> sprint (spK) -> the extremes (hiK) -> the brake-skid and its coil (skidK, lockK). Sheathed sprint: both hands on the
+  // sword at her belt, the left on the saya by its mouth, the right on the tsuka. Drawn sprint, never two mirrored wings: the sword arm
+  // swept back and low beside her right hip, the blade streaming back, and the free hand forward and low before her left hip, guarding,
+  // swinging a little against her stride. The extremes: drawn, the sword arm long back along her line with the blade flat over her back
+  // and the free arm tucked under her ribs, driving with the leaps; sheathed, both arms pumping tight and fierce (the saya streamlined on
+  // her hip, VeeMove.hip). The skid: sheathed, the hands on the saya and the hilt; drawn, the sword arm braced low and back and the free
+  // hand low by her front knee; settled into the coil, the free fingertips down on the tarmac
   fastCarry(e, p, J, w, weight, twist, drawn, sink) {
-    const s = e.scale || 1, sp = w.spK, ru = w.ruK, R0 = _vmA, L0 = _veC, R1 = _veD, L1 = _vmX;
+    const s = e.scale || 1, sp = w.spK, hi = w.hiK || 0, ov = w.ovK || 0, sk = w.skidK || 0, lk = w.lockK || 0, R0 = _vmA, L0 = _veC, R1 = _veD, L1 = _vmX;
+    const fwdR = -Math.cos(TAU * (w.phase - 0.03)); // (+1: the right hand at its furthest forward, as the left leg is)
     // the jog's own hands (as runCarry places them)
     this.hip(e, p, L0, _vmB, J);
     if (!drawn) {
       L0.addScaledVector(_vmB, VCX.REST * s).y += 0.042 * s;
-      const fwd = -Math.cos(TAU * (w.phase - 0.03));
-      this.hangHand(e, p, J, -0.12 + 0.25 * fwd, d2r(36) + d2r(7) * fwd, 0.068 - 0.01 * fwd, R0);
+      this.hangHand(e, p, J, -0.12 + 0.25 * fwdR, d2r(36) + d2r(7) * fwdR, 0.068 - 0.01 * fwdR, R0);
     } else {
       L0.addScaledVector(_vmB, VCX.REST * s).y += 0.03 * s;
       const d = 0.51 * s, o = 0.072 * s, sw = -0.36 - 0.04 * twist, h = Math.sqrt(Math.max(0, d * d - o * o));
@@ -586,27 +637,46 @@ const VeeMove = {
       this.hip(e, p, L1, _vmB, J); L1.addScaledVector(_vmB, 0.05 * s).y += 0.012 * s;
       this.hiltHand(e, p, J, R1); R1.addScaledVector(_vmB, 0.02 * s).y -= 0.02 * s; // (on the lower tsuka, at her belt)
     } else {
-      this.wingHand(e, J, p, 'R', -1.00 - 0.05 * twist, 0.075, 0.935, R1);
-      this.wingHand(e, J, p, 'L', -0.78 + 0.06 * twist, 0.085, 0.915, L1);
+      this.armHand(e, J, p, 'R', -0.62 - 0.05 * twist, d2r(36), 0.085, R1);
+      this.armHand(e, J, p, 'L', 0.42 - 0.12 * fwdR, d2r(62), 0.12, L1);
     }
     R0.lerp(R1, sp); L0.lerp(L1, sp);
-    // the rush's: one wingback, either grip, just past level behind her shoulders and near straight (sprint-sword-back.jpg), higher in overdrive
-    if (ru > 0) {
-      const sw = -1.56 - 0.06 * (w.ovK || 0);
-      this.wingHand(e, J, p, 'R', sw - 0.03 * twist, 0.06, 0.99, R1);
-      this.wingHand(e, J, p, 'L', sw + 0.03 * twist, 0.06, 0.99, L1);
-      R0.lerp(R1, ru); L0.lerp(L1, ru);
+    // the extremes'
+    if (hi > 0) {
+      if (drawn) {
+        this.armHand(e, J, p, 'R', -1.32 - 0.05 * ov - 0.03 * twist, d2r(22), 0.07, R1);
+        this.armHand(e, J, p, 'L', 0.16 - 0.26 * fwdR, d2r(86), 0.03, L1);
+      } else {
+        this.armHand(e, J, p, 'R', -0.3 + 0.95 * fwdR, d2r(88 + 6 * fwdR), 0.045 - 0.025 * fwdR, R1);
+        this.armHand(e, J, p, 'L', -0.3 - 0.95 * fwdR, d2r(88 - 6 * fwdR), 0.045 + 0.025 * fwdR, L1);
+      }
+      R0.lerp(R1, hi); L0.lerp(L1, hi);
     }
-    R0.y -= sink; L0.y -= sink * (1 - ru);
-    const ext = lerp(0.955, 0.99, ru); // (the rush's reach: still inside rig.js ik3's hard limit, never a clamp)
+    // the skid's, and the coil's
+    if (sk > 0) {
+      const gy = World.groundAt(e.x, e.z, e.y + 0.3), down = (side, ahead, x, y, at) => at.set(e.x, gy + y * s, e.z).addScaledVector(J.F, ahead * s).addScaledVector(J.Rt, x * s);
+      if (!drawn) {
+        this.hip(e, p, L1, _vmB, J); L1.addScaledVector(_vmB, 0.05 * s).y += 0.012 * s;
+        if (lk > 0) L1.lerp(down('L', 0.42, -0.15, 0.06, _vmY), lk);
+        this.hiltHand(e, p, J, R1); R1.addScaledVector(_vmB, 0.02 * s).y -= 0.02 * s;
+      } else {
+        this.armHand(e, J, p, 'R', lerp(-0.85, -1.05, lk), d2r(lerp(30, 24, lk)), lerp(0.1, 0.12, lk), R1);
+        down('L', lerp(0.38, 0.42, lk), lerp(-0.02, -0.14, lk), lerp(0.22, 0.05, lk), L1);
+      }
+      R0.lerp(R1, sk); L0.lerp(L1, sk);
+    }
+    R0.y -= sink * (1 - sk); L0.y -= sink * (1 - hi) * (1 - sk);
+    const ext = lerp(0.955, 0.985, hi); // (the extremes' reach: still inside rig.js ik3's hard limit, never a clamp)
     this.runHand(e, p, J, 'R', R0, weight, ext);
     this.runHand(e, p, J, 'L', L0, weight, ext);
     if (!drawn) return;
-    // the blade from the trailing hand straight back along her slipstream: its spine up, the edge down and out in every heading
-    const by = 160 + 2 * twist * (1 - sp) + 11 * sp + 7 * ru, bp = lerp(lerp(-22 + 2 * twist, -11, sp), 6 + 3 * (w.ovK || 0), ru);
+    // the blade from the trailing hand straight back along her slipstream: its spine up, the edge down and out in every heading; flat
+    // over her back at the extremes, rising a little clear of the tarmac in the skid
+    let by = lerp(lerp(160 + 2 * twist, 166, sp), 174, hi), bp = lerp(lerp(-22 + 2 * twist, -5, sp), 2 + 2 * ov, hi);
+    by = lerp(by, lerp(172, 176, lk), sk); bp = lerp(bp, lerp(4, 2, lk), sk);
     p.bY += wrapAngle(d2r(by) + p.yaw + p.cYaw - p.bY) * weight;
     p.bP = lerp(p.bP, d2r(bp), weight);
-    p.bR += wrapAngle(d2r(lerp(192, 190, Math.max(sp, ru))) - p.bR) * weight;
+    p.bR += wrapAngle(d2r(lerp(192, 190, Math.max(sp, hi, sk))) - p.bR) * weight;
   },
   // the sword arm hanging from its shoulder (rig.js' own socket, on this torso): swung `swing` rad forward of straight down in the chest's
   // heading, the elbow bent `flex` (that sets the shoulder-to-wrist span), the wrist `out` m to the side of the shoulder
@@ -999,7 +1069,7 @@ const VeeMove = {
       if (sig.gait === 'run') {
         name = ev.type === 'pass' ? 'stepClothRun' : 'stepHeelRun';
         k = ev.type === 'pass' ? ev.load : clamp(speed / MV.RUN, 0.55, 1.1);
-        if (fast && ev.type !== 'pass') { name = 'stepHeelSprint'; k = clamp(0.88 + (run?.spK || 0) * 0.14 + (run?.ruK || 0) * 0.18, 0.85, 1.25); }
+        if (fast && ev.type !== 'pass') { name = 'stepHeelSprint'; k = clamp(0.88 + (run?.spK || 0) * 0.14 + (run?.hiK || 0) * 0.18, 0.85, 1.25); }
       }
       f[ev.type]++;
       if (quiet && ev.type !== 'settle') continue;
@@ -1916,8 +1986,11 @@ const VeeMove = {
     m.burst = { t: 0, c }; const k = Settings.get('motionFx') || 0, gy = World.groundAt(P.x, P.z, P.y + 0.3), F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw);
     // (harder, 2026-11-04, FB-1221: "her exploding into a higher speed also feels a bit weaker": unchanged since 2026-10-10, it read weaker beside
     // the rest; the punch in and the kick back up by half, the frame's jolt (Cam's heavy-hit jolt), the speed lines out of where she's headed)
-    this.crack(P, 1.4 + c); FX.ring(P.x, P.y + 1, P.z, 0.3, 2.6 + 1.2 * c, { color: '#ffffff', life: 0.3, thick: 0.08 }); Cam.punchZoom(-0.1 - 0.06 * c); Cam.kickDir(-F0, 0, -F2, 0.8 + 0.7 * c); Cam.addTrauma(0.15 + 0.1 * c);
-    if (k > 0) { FX.speedLines = Math.max(FX.speedLines, 0.45 + 0.35 * c); FX.speedCenter = [P.x + F0 * 40, P.y + 1.2, P.z + F2 * 40]; FX.ghost(P, '#e8f2ff', 0.5, 0.3); FX.dust(P.x, gy, P.z, Math.round(10 + 10 * c), { dir: [-F0, -F2], speed: 7 + 4 * c, size: [0.25, 0.6], ...(P.rush ? { life: [0.25, 0.5], up: 0.3 } : {}) }); /* (the rush's: low and quick, the chase camera rides behind it) */ FX.chips(P.x, gy, P.z, { dir: [-F0, 0.6, -F2], n: 8, speed: [4, 9], size: [0.02, 0.06] }); }
+    P.groundCracks(P.x, gy, P.z, 4 + Math.round((1.4 + c) * 3), 1.4 + c, { color: '#ffb35a', width: 0.03, life: 2.4 }); Cam.punchZoom(-0.1 - 0.06 * c); Cam.kickDir(-F0, 0, -F2, 0.8 + 0.7 * c); Cam.addTrauma(0.15 + 0.1 * c);
+    // (Beat 3 redo: the roof splits under the blocks, one crisp departure silhouette left in them and the grit kicked back; no dust, no
+    // third ring (the break's two Mach rings and its one ground ring are movement.js veeBreak's and launchRush's), no cloud for the chase
+    // camera to ride inside, no screen lines over the tunnel)
+    if (k > 0) { FX.ghost(P, '#e8f2ff', 0.5, 0.3); FX.chips(P.x, gy, P.z, { dir: [-F0, 0.5, -F2], n: 6, speed: [4, 9], size: [0.015, 0.045] }); }
     Sound.say('rushBurst', { k: c });
   },
   // the pressure in her legs (§5, settled: "I like all the suggestions, especially the clothes, sound and ground giving way"): the ground cracking
