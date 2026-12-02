@@ -35,11 +35,28 @@ const VM = {
   // good 5-10 seconds, then she goes from a two handed grip to one"): after a parry, both hands on the hilt while the fight goes on
   ONE_HAND_AFTER: 7, // s with no cut, parry or hit, and the two hands go back to one
   THREAT: 14, // m: anyone this close and the blade is out
-  DRAW_T: 0.4, SHEATHE_T: 1.25, FLIP_T: 0.24,
+  DRAW_T: 0.42, SHEATHE_T: 0.92, FLIP_T: 0.24, // (the calm draw and sheathe: VCX's clocks)
   LEAN_AT: 16, HAIR_AT: 34, GOOFY_AT: 52, LADDER: 75, // calm seconds, sheathed: the idle ladder's steps (then round again; the lean once per calm: 2026-10-09, the user: "every like 10 seconds or so an extremely loud screeching sound")
   KNEES: 5.5, DEADLY: 26, // m of fall: where the knees give, where it hurts (GDD 1.5)
 };
 const VG = { SHEATH: 1, REV: 2, FWD: 3 }; // her grip (Partner reads vGrip from the snapshot)
+// ── the coaxial draw and sheathe (Step 2, 2026-12-02; HQ: "believable, zero-clipping coaxial samurai draw & sheathe"). While any of the
+// blade is in the saya, it lies on the saya's own line and curve: the sword hand is placed at the koiguchi, back along the saya by what has
+// come out (VeeMove.coax), and render lays the steel exactly on the saya's curve from that frame's solve. Her arm (0.54 m) is a little over
+// half the blade and grip (1.035 m), so a coaxial clear needs both arms long: the left hand works the saya on its mag-gimbal (saya-biki:
+// the mouth tipped up and back, the saya slid ~16 cm back through the gimbal), the chest turns into the draw, the sword shoulder comes
+// forward and up, and the hand clears the kissaki high and ahead, a long sword's draw; then one arc down into the carry. The sheathes run
+// it backwards: the arc up, the kissaki into the mouth, the slide home, the tsuba seated. Clocks in seconds: the draw's hand onto the tsuka,
+// the koiguchi-kiri (the tsuba eased 2.5 cm off the mouth), the kissaki clear; the sheathes' align, seat (and the calm one's slide sound,
+// timed to hand into the seat's click)
+const VCX = {
+  CLEAR: 0.012, LOCK: 0.025, COLLAR: 0.04, REST: 0.1, REACH: 0.955, ENV0: 0.5, // m past the kissaki; the kiri; the left hand on the collar / at rest down the saya; of the arm's length (rig.js soft IK starts at 0.96); the help at the kiri
+  BIKI: { tilt: d2r(15), turn: d2r(4), fwd: -d2r(11), pull: 0.165 }, // the saya at the clear: the mouth tipped up, a little inward and back, slid back through the gimbal
+  BODY: { cYaw: d2r(16), shRF: 0.05, sR: 0.02, sL: -0.039 }, // the chest turned into it, the sword shoulder forward and up, the saya's shoulder down
+  KICK: { tilt: d2r(9), pull: 0.045 }, // the iai's saya-biki: a kick of the mag-gimbal as the blade leaves at a cut's speed
+  draw: { grip: 0.06, kiri: 0.1, clear: 0.27 }, sheathe: { align: 0.24, seat: 0.74, slide: 0.28 }, noto: { align: 0.11, seat: 0.3 },
+};
+const vRotT = (v, w, th) => { if (!th) return v; const k = w.x * v.x + w.y * v.y + w.z * v.z, x = w.x - v.x * k, y = w.y - v.y * k, z = w.z - v.z * k, l = Math.hypot(x, y, z); if (l < 1e-6) return v; const c = Math.cos(th), s = Math.sin(th) / l; return v.set(v.x * c + x * s, v.y * c + y * s, v.z * c + z * s).normalize(); }; // v turned toward w by th
 // a layer of only the channels it names (PD fills every channel from the base pose: mixed whole, an arm layer froze her legs)
 const vLayer = (o) => { const q = PD(o), r = {}; for (const k in o) r[k] = q[k]; return r; };
 // arm layers, degrees (anims.js channels); the hands that rest on something are placed by toChest instead
@@ -164,6 +181,9 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
 }
 // ── the end of the string's block (dev/tools/rig-node.mjs reads the clips and attacks from the six-cut string's mark to here) ──
 const _veA = new THREE.Vector3(), _veB = new THREE.Vector3(), _veC = new THREE.Vector3(), _veD = new THREE.Vector3(); // (elbowTo's own: it runs between a hip() and the use of its result)
+const _vbU = new THREE.Vector3(), _vbR = new THREE.Vector3(), _vbF = new THREE.Vector3(), _vbG = new THREE.Vector3(), _vbM = new THREE.Vector3(); // (biki's own)
+const _vcJ0 = newJoints(), _vcJ1 = newJoints(), _vcC = new THREE.Vector3(), _vcL = new THREE.Vector3(), _vcD = new THREE.Vector3(), _vcS = new THREE.Vector3(), _vcM = new THREE.Vector3(), _vcY = new THREE.Vector3(),
+  _vcX = new THREE.Vector3(), _vcH = new THREE.Vector3(), _vcB = new THREE.Vector3(), _vcK = new THREE.Vector3(), _vcQ = new THREE.Vector3(), _vcW = new THREE.Vector3(), _vcLt = new THREE.Vector3(), _vcX2 = new THREE.Vector3(); // (coax's own)
 const _vmP0 = [0, 0, 0], _vmP1 = [0, 0, 0], _vmP2 = [0, 0, 0], _vmP3 = [0, 0, 0], _vmA = new THREE.Vector3(), _vmB = new THREE.Vector3(), _vmM = new THREE.Matrix4(), _vmX = new THREE.Vector3(), _vmY = new THREE.Vector3(), _vmZ = new THREE.Vector3(), _vmO = [0, 0, 0];
 
 // ── the ink brush (2026-10-10, the user: "maybe maker a blur sometimes, and actual good blur, not whatever we had last time, stylised anime/paint
@@ -251,6 +271,8 @@ const VeeMove = {
     const w = m.walk;
     w.dt = clamp(now - w.last, 0, 0.05); w.last = now; w.age = (w.age || 0) + w.dt;
     const speed = Math.hypot(e.vx, e.vz);
+    // (how fast her heading turns, rad/s, eased: the landing's look-ahead shortens with it, walkLanding)
+    if (speed > 0.3) { const hd = Math.atan2(e.vx, e.vz), yr = w.hd === undefined || w.dt <= 0 ? 0 : wrapAngle(hd - w.hd) / w.dt; w.hd = hd; w.turn = (w.turn || 0) + (yr - (w.turn || 0)) * (1 - Math.exp(-20 * w.dt)); }
     w.rate = VEE_WALK_HZ * clamp(speed / MV.WALK, 0.62, 1.24);
     w.phase += w.dt * w.rate;
     return w;
@@ -264,10 +286,27 @@ const VeeMove = {
     const vx = e.vx, vz = e.vz, speed = Math.hypot(vx, vz), yaw = Math.atan2(vx, vz);
     const s = e.scale || 1, reach = 0.5 * VEE_WALK_DUTY * speed / rate + VEE_WALK_FWD * clamp01(speed / MV.WALK) * s;
     const lat = (side === 'R' ? 1 : -1) * VEE_WALK_TRACK * 0.5 * s;
-    out.set(e.x + vx * until + Math.sin(yaw) * reach - Math.cos(yaw) * lat, e.y,
-      e.z + vz * until + Math.cos(yaw) * reach + Math.sin(yaw) * lat);
+    // (2026-12-02, the user circling W, D, S, A at a walk: the legs split 60-80 cm wide. Her velocity carried straight on out of a tight turn
+    // flung the landing off the circle: the look-ahead shortens as the heading turns, and the landing stays in a corridor about where she
+    // will be, in her facing's frame: a hand out to its own side (4 cm across at most), a hand behind, a stride ahead. A straight walk never reaches either)
+    const turn = Math.abs(e.vm?.walk?.turn || 0), ahead = until / (1 + turn * 0.45), px = e.x + vx * ahead, pz = e.z + vz * ahead;
+    out.set(px + Math.sin(yaw) * reach - Math.cos(yaw) * lat, e.y, pz + Math.cos(yaw) * reach + Math.sin(yaw) * lat);
+    const rx = -Math.cos(e.yaw), rz = Math.sin(e.yaw), fx = rz, fz = -rx, dx = out.x - px, dz = out.z - pz;
+    const sg = side === 'R' ? 1 : -1, lx = dx * rx + dz * rz, lz = dx * fx + dz * fz, cx = sg * clamp(sg * lx, -0.04 * s, 0.14 * s), cz = clamp(lz, -0.14 * s, 0.46 * s);
+    if (cx !== lx || cz !== lz) out.set(px + rx * cx + fx * cz, e.y, pz + rz * cx + fz * cz);
     out.y = World.groundAt(out.x, out.z, e.y + 0.32);
     return yaw;
+  },
+  // a planted foot through a spin (2026-12-02, the WASD circle): left where it landed while she turned 180-360° under it, it ended far out
+  // to her side or across her. Past 30° off her heading the boot pivots toward it; past 16 cm out to its side, or 6 cm across her midline,
+  // it is drawn back in. A straight walk never comes near either (its feet ±3 cm out, its turn under a few degrees)
+  plantGuard(e, w, q, s) {
+    const c = Math.cos(e.yaw), sn = Math.sin(e.yaw), dx = q.flat.x - e.x, dz = q.flat.z - e.z, sg = q.side === 'R' ? 1 : -1, u = sg * (-c * dx + sn * dz), drift = wrapAngle(e.yaw - q.yaw);
+    const lo = -0.06 * s, hi = 0.16 * s; // (its own side out to 16 cm; across the midline 6 cm at most: no crossed legs)
+    if (Math.abs(drift) <= d2r(30) && u >= lo && u <= hi) return;
+    const k = 1 - Math.exp(-16 * (w.dt || 0));
+    if (Math.abs(drift) > d2r(30)) q.yaw += (drift - Math.sign(drift) * d2r(30)) * k;
+    if (u < lo || u > hi) { const d = sg * (clamp(u, lo, hi) - u) * k; q.flat.x += -c * d; q.flat.z += sn * d; }
   },
   walkBoot(e, flat, yaw, pitch, down, phase) {
     const pivotZ = pitch < 0 ? VEE_BOOT_HEEL : pitch > 0 ? VEE_BOOT_BALL : 0;
@@ -275,8 +314,12 @@ const VeeMove = {
     const treadWorld = new V3(flat.x + Math.sin(yaw) * distance, flat.y, flat.z + Math.cos(yaw) * distance);
     return veeBootTransform({ yaw, pitch, roll: 0, pivotZ, treadWorld, ankleOffset: VEE_BOOT_ANKLE, down, phase }, e.scale || 1);
   },
+  // the pose hook's last word (vee.js): the stride's or the stand's finish, then the coaxial draw and sheathe on that final torso
   finishWalk(e, p) {
-    if (e.anim.proc !== mvVeeWalk || e.anim.clip) return this.finishIdle(e, p);
+    if (e.anim.proc !== mvVeeWalk || e.anim.clip) this.finishIdle(e, p); else this.finishStride(e, p);
+    this.coax(e, p);
+  },
+  finishStride(e, p) {
     // (Beat 1: the ribcage answers the pelvis ~0.08 of a cycle late, and the head's roll gently against the chest's: the eyes glide)
     const w = e.vm.walk, ph = w.phase, turn = Math.sin(TAU * (ph - 0.08)), counter = Math.cos(TAU * (ph - 0.08));
     const v = p._vee = { pelvisPitch: 0.09 + 0.02 * Math.cos(2 * TAU * ph), lumbarPitch: 0.045, lumbarRoll: -0.018 * turn,
@@ -300,7 +343,7 @@ const VeeMove = {
             const B = w.fromIdle && e.J['boot' + q.side]; if (B && B.origin) { q.flat.set(B.origin.x, e.y, B.origin.z); q.yaw = B.yaw; } }
           // Sample the surface at the actual strike point.
           q.floor = q.flat.y;
-        }
+        } else this.plantGuard(e, w, q, s);
         yaw = q.yaw; flat.copy(q.flat);
         pitch = VEE_WALK_STRIKE * (1 - sstep(0, 0.24, t)) + veeWalkPush(t);
       } else {
@@ -320,6 +363,10 @@ const VeeMove = {
         if (q.t0 > 0) { travel = clamp01((travel - q.travel0) / Math.max(1e-3, 1 - q.travel0)); lift -= q.lift0 * (1 - travel); }
         const goalYaw = this.walkLanding(e, q.side, (1 - phase) / w.rate, w.rate, q.goal);
         flat.copy(q.start).lerp(q.goal, travel); flat.y += lift * s;
+        { // (in the air, a boot that lifted from behind her before a sharp turn is out to her side: drawn in softly, 16 cm out / 6 across at most)
+          const c = Math.cos(e.yaw), sn = Math.sin(e.yaw), sg = q.side === 'R' ? 1 : -1, u = sg * (-c * (flat.x - e.x) + sn * (flat.z - e.z));
+          const soft = (x, a, b) => a + b * Math.tanh((x - a) / b), v2 = u > 0.1 * s ? soft(u, 0.1 * s, 0.06 * s) : u < -0.02 * s ? -soft(-u, 0.02 * s, 0.04 * s) : u;
+          if (v2 !== u) { const d = sg * (v2 - u); flat.x += -c * d; flat.z += sn * d; } }
         yaw = q.swingYaw + wrapAngle(goalYaw - q.swingYaw) * travel;
         pitch = swingPitch(t) + (q.t0 > 0 ? q.pitch0 * (1 - travel) : 0);
       }
@@ -335,6 +382,16 @@ const VeeMove = {
       for (const q of w.feet) { if (!q.down) continue; const S = _veeTorso['hp' + q.side], h2 = (S.x - q.ankle.x) ** 2 + (S.z - q.ankle.z) ** 2;
         if (h2 < most * most) drop = Math.max(drop, (S.y - q.ankle.y) - Math.sqrt(most * most - h2)); }
       if (drop > 0) { p.hy -= drop / s; rigTorso(e, _veeTorso, p); }
+    }
+    { // (a sharp turn, the WASD circle: a planted leg left past its reach as she turns off it. The hips come down to it, 5 cm at most,
+      // and past that the boot is drawn in toward its socket (a pivot's slide): never the leg stretched into the rig's clamp. A straight
+      // walk's legs stay inside it)
+      const L = (e.build.th + e.build.sh) * s, most = L - 0.0015; let drop = 0; // (inside rig.js ik3's clamp, a.b - 1 mm)
+      for (const q of w.feet) { if (!q.down) continue; const S = _veeTorso['hp' + q.side], h2 = (S.x - q.ankle.x) ** 2 + (S.z - q.ankle.z) ** 2, dy = S.y - q.ankle.y;
+        if (h2 + dy * dy > most * most) drop = Math.max(drop, h2 < most * most ? dy - Math.sqrt(most * most - h2) : 0.05 * s); }
+      if (drop > 0) { p.hy -= Math.min(drop, 0.05 * s) / s; rigTorso(e, _veeTorso, p); }
+      for (const q of w.feet) { if (!q.down) continue; const S = _veeTorso['hp' + q.side], dy = S.y - q.ankle.y, hx = q.ankle.x - S.x, hz = q.ankle.z - S.z, h = Math.hypot(hx, hz), hm = Math.sqrt(Math.max(0, most * most - dy * dy));
+        if (h > hm && h > 1e-6) { const k = (hm - h) / h, sx = hx * k, sz = hz * k, B = v['boot' + q.side]; q.flat.x += sx; q.flat.z += sz; q.ankle.x += sx; q.ankle.z += sz; B.origin.x += sx; B.origin.z += sz; B.treadWorld.x += sx; B.treadWorld.z += sz; } }
     }
     const reach = (e.build.th + e.build.sh) * s - 0.003;
     let terrainDrop = 0;
@@ -368,7 +425,7 @@ const VeeMove = {
     const cyc = veeCycle(ph + 0.245) * 2, was = w.passAt ?? cyc;
     if (Math.floor(cyc) !== Math.floor(was) && w.dt > 0) w.events.push({ type: 'pass', side: cyc < 1 ? 'R' : 'L', tick: Math.round(e.time * 120), load: 1 });
     w.passAt = cyc;
-    const m = e.vm, carry = !m.tr && !e.anim.overlay;
+    const m = e.vm, carry = !(m.tr && m.tr.how === 'flip') && !e.anim.overlay; // (under a draw or a sheathe too: its paths start and end on the carry, VeeMove.coax)
     if (carry) this.walkCarry(e, p, m, _veeTorso);
     // the elbows' authored poles, eased so a transition (its arms on the rig's own pole) never snaps them
     const kP = 1 - Math.exp(-14 * (w.dt || 0)), want = carry ? this.carryPoles(e) : null;
@@ -385,7 +442,7 @@ const VeeMove = {
     L.hyV = dt > 1e-5 && dt < 0.06 ? (p.hy - L.hy) / dt : 0;
     for (const k of VEE_IDLE_KEYS) L[k] = v[k] || 0;
     L.hy = p.hy; L.t = e.time; L.idle = idle; L.poleR = v.poleR && v.poleR.slice(); L.poleL = v.poleL && v.poleL.slice();
-    L.carry = !m.tr && !e.anim.overlay;
+    L.carry = !(m.tr && m.tr.how === 'flip') && !e.anim.overlay;
   },
   // Beat 1 idle: standing free on the ground with the walk on (guarding too: the guard's own pose rides on the same spine and boots)
   idleV2(e) {
@@ -436,7 +493,6 @@ const VeeMove = {
     if (P.guarding) this.mixPose(p, { hy: -0.13, hx: 0.015, lean: d2r(11), yaw: -d2r(22), cYaw: d2r(16), pR: 0, roll: -d2r(2), hdP: d2r(6), hdY: 0, rR: 0.32, aR: d2r(20), yR: -0.23, bY: -d2r(58), bP: d2r(34), grip: 1, fRx: 0.16, fRz: 0.26, fLx: -0.18, fLz: -0.24 }, 1);
     if (hurt) this.leanOnSword(P, p, 1, b, true);
     if (m.act) this.act(P, p, m, t, b);
-    if (m.tr && (m.tr.how === 'draw' || m.tr.how === 'sheathe' || m.tr.how === 'noto')) { const k = Math.sin(Math.PI * clamp01(m.tr.u)); p.cYaw += d2r(10) * k; p.cLean += 0.09 * k; p.sR += 0.004 * k; } // (into the draw a little, as the walk's lean is: the arm reaches the end of the pull)
     m.idleDy = p.hy - VEE_IDLE.hyNom; // (what a guard, a hurt lean or an act asks of the hips, on top of the solved stand)
   },
   // after every layer (the pose hook's last word, as finishWalk is the walk's): the spine eased to the stand's, the boots flat on the
@@ -515,7 +571,7 @@ const VeeMove = {
     if (I.hs.x > hard) { I.hs.x = hard; I.hs.v = Math.min(0, I.hs.v); }
     p.hy = I.hs.x;
     // the carries, on this tick's torso (not under a grip change, an act, a flourish, a guard, two hands or an overlay: those own the arms)
-    const own = !!m.tr || !!m.act || e.guarding || (m.twoH && e.vGrip === VG.FWD) || e.hp < 30 || (e.vfl && e.vfl.u > 0) || !!e.anim.overlay;
+    const own = !!(m.tr && m.tr.how === 'flip') || !!m.act || e.guarding || (m.twoH && e.vGrip === VG.FWD) || e.hp < 30 || (e.vfl && e.vfl.u > 0) || !!e.anim.overlay;
     I.ck = own ? 0 : Math.min(1, I.ck + dt / 0.28);
     if (I.ck > 0) { rigTorso(e, _veeTorso, p); this.idleCarry(e, p, m, _veeTorso, Ease.inOutSine(I.ck)); }
     const kP = 1 - Math.exp(-14 * dt), want = own ? null : this.carryPoles(e);
@@ -618,6 +674,120 @@ const VeeMove = {
     }
   },
 
+  // ── the coaxial draw and sheathe (Step 2, VCX) ──
+  // each frame of one: where the blade is (s, m out of the koiguchi; null on the arc outside it), how far the sword hand has come off its carry
+  // onto the saya's line (wH), how far along the arc between the clear point and the carry (arc, 0 at the clear), the saya-biki's and the
+  // body's weight (env), and where the left hand holds the saya (aL, m down it from the mouth)
+  cxPhase(how, C, t, TT, Smax) {
+    const R = VCX.REST, K = VCX.COLLAR, E = VCX.ENV0;
+    if (how === 'draw') {
+      if (t < C.grip) { const k = Ease.inOutSine(t / C.grip); return { s: 0, wH: k, arc: 0, env: E * k, aL: lerp(R, K, k) }; }
+      if (t < C.kiri) { const k = Ease.outQuad((t - C.grip) / (C.kiri - C.grip)); return { s: VCX.LOCK * k, wH: 1, arc: 0, env: E, aL: K }; }
+      if (t < C.clear) { const k = Ease.inOutSine((t - C.kiri) / (C.clear - C.kiri)); return { s: lerp(VCX.LOCK, Smax, k), wH: 1, arc: 0, env: E + (1 - E) * sstep(0, 0.6, k), aL: K }; }
+      const k = Ease.inOutSine(clamp01((t - C.clear) / (TT - C.clear))); return { s: null, wH: 1, arc: k, env: 1 - sstep(0.12, 1, k), aL: lerp(K, R, k) };
+    }
+    const A = C.align, S = C.seat;
+    if (t < A) { const k = Ease.inOutSine(t / A); return { s: null, wH: 1, arc: 1 - k, env: k, aL: lerp(R, K, k) }; }
+    if (t < S) { const k = Ease.inOutSine((t - A) / (S - A)); return { s: Smax * (1 - k), wH: 1, arc: 0, env: lerp(1, E, sstep(0.4, 1, k)), aL: K }; }
+    const k = Ease.inOutSine(clamp01((t - S) / (TT - S))); return { s: 0, wH: 1 - k, arc: 0, env: E * (1 - k), aL: lerp(K, R, k) };
+  },
+  bikiSet(m, k, extra) { const B = VCX.BIKI, sb = m.sb || (m.sb = { tilt: 0, turn: 0, fwd: 0, pull: 0 }); sb.tilt = (B.tilt + extra) * k; sb.turn = B.turn * k; sb.fwd = B.fwd * k; sb.pull = B.pull * k; },
+  // out of a draw or a sheathe: the saya eased home (16/s), or the iai's kick: snapped back over 50 ms, home over the next ~0.15 s
+  bikiRest(e, m, dt) {
+    if (!m.sb && !m.kick) return;
+    const S = m.sb || (m.sb = { tilt: 0, turn: 0, fwd: 0, pull: 0 }), K = m.kick, tau = K ? e.time - K.at : 0;
+    if (K && tau <= 0.3) { const k = tau < 0.05 ? Math.sin(Math.PI / 2 * tau / 0.05) : Math.exp(-(tau - 0.05) / 0.06); S.tilt = VCX.KICK.tilt * k; S.pull = VCX.KICK.pull * k; S.turn = S.fwd = 0; return; }
+    m.kick = null; const r = 1 - Math.exp(-16 * dt);
+    for (const k of ['tilt', 'turn', 'fwd', 'pull']) { S[k] -= S[k] * r; if (Math.abs(S[k]) < 1e-5) S[k] = 0; }
+  },
+  // rig.js solveRig's own shoulder socket, on a torso from rigTorso (which places no shoulders)
+  shoulder(e, J, p, side, out) {
+    const b = e.build, s = e.scale || 1, sg = side === 'R' ? 1 : -1, v = p._vee, sh = (side === 'R' ? p.sR : p.sL) || 0;
+    out.copy(J.neck).addScaledVector(J.torsoUp, -0.05 * s);
+    if (v && J.spineSeg) { const g = J.spineSeg; return out.addScaledVector(g.chestRt, sg * b.sw * s).addScaledVector(g.chestUp, sh * s).addScaledVector(g.chestFwd, ((side === 'R' ? v.shRF : v.shLF) || 0) * s); }
+    out.addScaledVector(J.cRt, sg * b.sw * s); out.y += (-sg * Math.sin(p.roll) * b.sw + sh) * s; return out;
+  },
+  // a hand's channels as a world point, on that torso (the inverse of handChannels)
+  handWorld(e, J, p, side, out) { const s = e.scale || 1, r = p['r' + side] * s, a = p['a' + side]; return out.copy(J.neck).addScaledVector(J.cF, Math.cos(a) * r).addScaledVector(J.cRt, Math.sin(a) * r).setY(J.neck.y + p['y' + side] * s); },
+  // the sword hand (the katana's origin) with sl m of the blade out of a koiguchi M on the saya's line Y: the steel kept on the saya's curve
+  // (dress.js: x = 0.026 (y/L)² toward the back, +x; slid sl along it, the blade turns by 2c·sl and stands c·sl² toward the back, c = 0.026/L²)
+  onSaya(e, M, Y, X, sl, BL, gy, out, dirOut) {
+    const s = e.scale || 1, c = 0.026 / (BL * BL), al = 2 * c * sl, be = c * sl * sl;
+    out.copy(M).addScaledVector(X, (al * gy + be) * s).addScaledVector(Y, -(gy + sl) * s);
+    if (dirOut) dirOut.copy(Y).multiplyScalar(Math.cos(al)).addScaledVector(X, -Math.sin(al));
+    return out;
+  },
+  sayaX(Y, out) { return out.set(0, -1, 0).addScaledVector(Y, Y.y).normalize(); }, // the saya's +x (its back, the blade's mune): down, square to its line (render's)
+  // after the stride's or the stand's finish (the carries placed on its torso): the draw, the sheathes and their saya-biki on that torso
+  coax(e, p) {
+    const m = e.vm; if (!m || !this.on(e)) return;
+    const T = m.tr, how = T && (T.how === 'draw' || T.how === 'sheathe' || T.how === 'noto') ? T.how : null;
+    const dt = clamp(e.time - (m.cxT ?? e.time), 0, 0.05); m.cxT = e.time;
+    if (!how || !e.J || !e.J.neck) { m.cx = null; this.bikiRest(e, m, dt); return; }
+    m.kick = null;
+    const s0 = e.scale || 1, b = e.build, gy = typeof VEE_GRIP_Y === 'number' ? VEE_GRIP_Y : 0.055, BL = b.blade * (p.bK ?? 1), Smax = BL + VCX.CLEAR;
+    const C = VCX[how], t = clamp01(T.u) * T.T, ph = this.cxPhase(how, C, t, T.T, Smax);
+    // 1. the carry the layers and the carries left (where the hands start or end), in the world, on the torso they were placed on
+    const J0 = _vcJ0, J1 = _vcJ1; rigTorso(e, J0, p);
+    this.handWorld(e, J0, p, 'R', _vcC); this.handWorld(e, J0, p, 'L', _vcL); dirIn(J0.cF, J0.cRt, p.bY, p.bP, _vcD);
+    // 2. the body's help, and the reach: at full help and saya-biki, how much further the mouth must tip so the clear point is in the sword
+    // arm's reach (a walking pelvis, a crouch, her scale), found once a frame and eased
+    const B = VCX.BODY, v = p._vee, c0 = p.cYaw, r0 = p.sR || 0, l0 = p.sL || 0, f0 = v ? v.shRF || 0 : 0;
+    const body = (k) => { p.cYaw = c0 + B.cYaw * k; p.sR = r0 + B.sR * k; p.sL = l0 + B.sL * k; if (v) v.shRF = f0 + B.shRF * k; rigTorso(e, J1, p); };
+    body(1); this.shoulder(e, J1, p, 'R', _vcS);
+    const reach = VCX.REACH * (b.ua + b.fa) * s0; let x = 0, bestF = Infinity;
+    for (let i = 0; i <= 12; i++) { const xi = i * d2r(2.5); this.bikiSet(m, 1, xi); this.hip(e, p, _vcM, _vcY, J1); this.sayaX(_vcY, _vcX);
+      const f = this.onSaya(e, _vcM, _vcY, _vcX, Smax, BL, gy, _vcK).distanceTo(_vcS) - reach; if (f < bestF) { bestF = f; x = xi; } if (f <= 0) break; }
+    T.x = T.x === undefined ? x : T.x + (x - T.x) * (1 - Math.exp(-12 * dt));
+    // 3. this frame: the help and the saya at their weight, the saya's koiguchi (M), line (Y) and back (X)
+    body(ph.env); this.bikiSet(m, ph.env, T.x);
+    this.hip(e, p, _vcM, _vcY, J1); this.sayaX(_vcY, _vcX);
+    const cx = T.cx || (T.cx = { how, gy, BL, Smax });
+    // 4. the sword hand: on the saya's line while any of the blade is in it, from (or back to) the carry by wH; outside, along the arc
+    if (ph.s !== null) {
+      this.onSaya(e, _vcM, _vcY, _vcX, ph.s, BL, gy, _vcH, _vcB);
+      if (ph.wH < 1) _vcH.sub(_vcC).multiplyScalar(ph.wH).add(_vcC);
+    } else {
+      // the clear point and its line; the hand on a curve bowed out ahead of her to the carry, the blade turned through forward-and-down
+      this.onSaya(e, _vcM, _vcY, _vcX, Smax, BL, gy, _vcK, _vcQ);
+      if (how === 'draw') { // (the draw's clear point held where the kissaki left, in her root's frame: the saya easing home must not drag the arc)
+        const yw = e.yaw, fx = Math.sin(yw), fz = Math.cos(yw), rx = -fz, rz = fx;
+        if (!cx.K0) { const k = _vcK, q = _vcQ, dx = k.x - e.x, dz = k.z - e.z; cx.K0 = [dx * rx + dz * rz, k.y - e.y, dx * fx + dz * fz]; cx.Q0 = [q.x * rx + q.z * rz, q.y, q.x * fx + q.z * fz]; }
+        _vcK.set(e.x + rx * cx.K0[0] + fx * cx.K0[2], e.y + cx.K0[1], e.z + rz * cx.K0[0] + fz * cx.K0[2]); _vcQ.set(rx * cx.Q0[0] + fx * cx.Q0[2], cx.Q0[1], rz * cx.Q0[0] + fz * cx.Q0[2]);
+      }
+      const u = ph.arc, a0 = (1 - u) * (1 - u), a1 = 2 * u * (1 - u), a2 = u * u;
+      _vcW.copy(_vcK).add(_vcC).multiplyScalar(0.5).addScaledVector(J1.cF, 0.12 * s0);
+      _vcH.copy(_vcK).multiplyScalar(a0).addScaledVector(_vcW, a1).addScaledVector(_vcC, a2);
+      _vcW.copy(_vcQ).add(_vcD); if (_vcW.lengthSq() < 1e-4) _vcW.copy(J1.cF); _vcW.normalize().addScaledVector(J1.cF, 0.6).normalize();
+      _vcB.copy(_vcQ).multiplyScalar(a0).addScaledVector(_vcW, a1).addScaledVector(_vcD, a2).normalize();
+    }
+    // 5. the left hand on the saya: up to its collar for the kiri and the slide, back to its rest 10 cm down it (in from the carry, out to it)
+    const wl = sstep(0, 1, Math.min(1, t / 0.08, (T.T - t) / 0.08)), lift = 0.04 * s0; // (one lift either side of the swap: no step at the seat)
+    _vcLt.copy(_vcM).addScaledVector(_vcY, ph.aL * s0); _vcLt.y += lift; _vcLt.sub(_vcL).multiplyScalar(wl).add(_vcL);
+    // 6. the channels, on the turned torso
+    this.handChannels(e, p, J1, 'R', _vcH, 1); this.handChannels(e, p, J1, 'L', _vcLt, 1);
+    p.bY = Math.atan2(_vcB.dot(J1.cRt), _vcB.dot(J1.cF)); p.bP = Math.asin(clamp(_vcB.y, -1, 1)); p.grip = 0;
+    cx.s = ph.s; cx.arc = ph.arc; cx.wH = ph.wH; cx.env = ph.env; cx.extra = T.x; cx.t = t;
+    cx.H = cx.H || new THREE.Vector3(); cx.H.copy(_vcH); m.cx = cx;
+    if (e.smear) e.smear.hist.length = 0; // (a calm draw or sheathe draws no trail)
+  },
+  // render: inside the saya, the katana in her hand laid exactly on the saya's line and curve from this frame's solve; out of it, its edge
+  // carried from the saya's (up) onto the blade's line and turned to the grip's own by the arc's end (one roll, never a flip)
+  coaxRender(ent, hand, cx) {
+    const g = hand.g, M = _vmA, Y = _vmY, X = _vmX; this.hip(ent, ent.anim.pose, M, Y); this.sayaX(Y, X);
+    const sl = cx.s !== null ? cx.s : cx.Smax, c = 0.026 / (cx.BL * cx.BL), al = 2 * c * sl, ca = Math.cos(al), sa = Math.sin(al);
+    _vcB.copy(Y).multiplyScalar(ca).addScaledVector(X, -sa); _vcX2.copy(X).multiplyScalar(ca).addScaledVector(Y, sa);
+    if (cx.s !== null) {
+      this.onSaya(ent, M, Y, X, sl, cx.BL, cx.gy, g.position);
+      _vmZ.crossVectors(_vcX2, _vcB); _vmM.makeBasis(_vcX2, _vcB, _vmZ); g.quaternion.setFromRotationMatrix(_vmM);
+      cx.handDev = g.position.distanceTo(ent.J.haR); return;
+    }
+    const d = ent.J.bDir, x = _vcX2.addScaledVector(d, -_vcX2.dot(d)); if (x.lengthSq() < 1e-8) return; x.normalize();
+    const xr = _vcQ.set(1, 0, 0).applyQuaternion(g.quaternion); // (the rig's own roll, the grip's: rig.js, from bR)
+    let rho = Math.atan2(d.dot(_vcW.crossVectors(x, xr)), x.dot(xr)); if (cx.rho !== undefined) rho = cx.rho + wrapAngle(rho - cx.rho); cx.rho = rho;
+    x.applyAxisAngle(d, rho * cx.arc); _vmZ.crossVectors(x, d); _vmM.makeBasis(x, d, _vmZ); g.quaternion.setFromRotationMatrix(_vmM);
+  },
+
   // ── the frames ──
   // a world point → the chest's frame round the neck (from the last solve): [r, a, y] for rR/aR/yR
   toChest(e, x, y, z, out = _vmO) { const J = e.J; if (!J || !J.neck) { out[0] = 0.2; out[1] = 0; out[2] = -0.5; return out; } const dx = x - J.neck.x, dz = z - J.neck.z, rx = dx * J.cRt.x + dz * J.cRt.z, fz = dx * J.cF.x + dz * J.cF.z; out[0] = Math.hypot(rx, fz); out[1] = Math.atan2(rx, fz); out[2] = y - J.neck.y; return out; },
@@ -637,8 +807,18 @@ const VeeMove = {
       mouth.copy(J.hip).addScaledVector(pelvRt, -lat * s).addScaledVector(pelvFwd, fw * s).addScaledVector(pelvUp, up * s);
       dir.copy(pelvFwd).multiplyScalar(-ca * 0.97).addScaledVector(pelvRt, -out).addScaledVector(pelvUp, -sa).normalize();
     }
+    const sb = e.vm && e.vm.sb; if (sb && (sb.tilt || sb.turn || sb.fwd || sb.pull)) this.biki(e, mouth, dir, sb, J, yw); // (the saya-biki, VCX)
     if (typeof World !== 'undefined') { const gy = World.groundAt(mouth.x, mouth.z, mouth.y + 0.2), tipY = mouth.y + dir.y * 1.02 * s; if (tipY < gy + 0.04) { dir.y = Math.min(0.3, (gy + 0.04 - mouth.y) / (1.02 * s)); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.hypot(dir.x, dir.z); dir.x *= hz; dir.z *= hz; } }
     return mouth;
+  },
+  // the saya-biki: the saya turned about its mag-gimbal (docked on her keeper, VCX) and slid back through it: the mouth tipped up (tilt),
+  // inward (turn) and back (fwd, negative), then pull metres back along the saya
+  biki(e, mouth, dir, sb, J, yw) {
+    const s = e.scale || 1, yG = ((e.build.blade || 1) + 0.035) * 0.2 * s, g = J.spineSeg;
+    const up = g ? g.pelvUp : _vbU.set(0, 1, 0), rt = g ? g.pelvRt : _vbR.set(-Math.cos(yw), 0, Math.sin(yw)), fw = g ? g.pelvFwd : _vbF.set(Math.sin(yw), 0, Math.cos(yw));
+    _vbG.copy(mouth).addScaledVector(dir, yG);
+    const m = _vbM.copy(dir).negate(); vRotT(m, up, sb.tilt); vRotT(m, rt, sb.turn); vRotT(m, fw, sb.fwd);
+    dir.copy(m).negate(); mouth.copy(_vbG).addScaledVector(m, yG - (sb.pull || 0) * s);
   },
   // put a hand on a world point: R or L channels
   handTo(e, p, side, x, y, z, w) { const c = this.toChest(e, x, y, z); const k = side; p['r' + k] = lerp(p['r' + k], c[0], w); p['a' + k] = lerp(p['a' + k], c[1], w); p['y' + k] = lerp(p['y' + k], c[2], w); },
@@ -672,7 +852,7 @@ const VeeMove = {
   // under the blade. Worked in the pose's own chest frame with the rig's own arm (rig.js solveRig, ik3), 25 tries a frame.
   wrist(P, p, m, dt) {
     const fig = P.fig, hand = fig && fig.weaponParts && fig.weaponParts[0];
-    if (P.vGrip !== VG.FWD || (m.tr && m.tr.how === 'flip') || (hand && !hand.g.visible) || P.vt) { m.eOff = damp(m.eOff || 0, 0, 20, dt); if (Math.abs(m.eOff) > 1e-3) p.eR = (p.eR || 0) + m.eOff; return; }
+    if (P.vGrip !== VG.FWD || m.tr || (hand && !hand.g.visible) || P.vt) { m.eOff = damp(m.eOff || 0, 0, 20, dt); if (Math.abs(m.eOff) > 1e-3) p.eR = (p.eR || 0) + m.eOff; return; } // (a draw or a sheathe lays the blade itself: VeeMove.coax)
     const b = P.build, s = P.scale || 1, ua = b.ua * s, fa = b.fa * s, tl = p.lean + (p.cLean || 0), cr = Math.cos(p.roll), sr = Math.sin(p.roll);
     const S0 = b.sw * s - 0.05 * s * sr * Math.cos(tl), S1 = -0.05 * s * Math.cos(tl) * cr + (-sr * b.sw + (p.sR || 0)) * s, S2 = -0.05 * s * Math.sin(tl);
     let ax0 = p.rR * s * Math.sin(p.aR) - S0, ax1 = p.yR * s - S1, ax2 = p.rR * s * Math.cos(p.aR) - S2, d = Math.hypot(ax0, ax1, ax2) || 1e-3;
@@ -717,8 +897,9 @@ const VeeMove = {
     if (P.sheathed && (P.state === 'free' || P.state === 'attack' || P.state === 'hurt' || P.state === 'dash' || P.state === 'slide' || P.parryWin > 0)) P.sheathed = false;
     const cutting = P.state === 'attack' || P.state === 'wheel' || P.state === 'wheelCharge' || P.state === 'iaiCharge' || P.state === 'iai' || P.state === 'gather' || P.state === 'release' || P.state === 'heroLand' || P.state === 'dive' || P.state === 'strain' || P.state === 'vThrowC' || (P.parryWin > 0) || P.guarding || Input.held('attack');
     if (cutting) m.lastCut = P.time;
-    // the noto never costs a press (HQ's first condition): any attack, parry, dash or jump ends it on that frame, into the draw if it had seated
-    if (m.tr && m.tr.how === 'noto' && (cutting || P.state !== 'free' || !P.onGround || (P.jumpCharging && P.jumpCharging()))) m.tr = null;
+    // the noto never costs a press (HQ's first condition): any attack, parry, dash or jump ends it on that frame, into the draw if it had seated;
+    // the calm draw and sheathe the same, and a sprint (Step 2: never a seat's click after the press that cut it)
+    if (m.tr && m.tr.how !== 'flip' && (cutting || P.state !== 'free' || !P.onGround || P.sprint || P.rush || P.rushCharge > 0 || (P.jumpCharging && P.jumpCharging()))) this.cutTr(P, m);
     // an attack begun from the scabbard is a draw (iai): her hand comes off the hilt at her hip into the cut's own contact (pose: iaiDraw)
     if (P.vGrip === VG.SHEATH && (P.state === 'attack' || P.state === 'vImpaleCharge') && !(P.parryWin > 0)) { m.iai = { at: P.time }; if (P.state === 'vImpaleCharge' || (P.attack && P.attack.key === 'vImpale')) this.koiguchi(P); }
     const threat = typeof nearestThreat === 'function' && nearestThreat(P, VM.THREAT);
@@ -741,10 +922,10 @@ const VeeMove = {
     // (no draw for a threat in sight any more: she waits in the scabbard and her first cut is the draw; FB-1222)
     else if (P.vGrip !== VG.SHEATH && !m.held && P.time - m.lastCut > VM.GRACE && P.state === 'free' && P.onGround && !m.tr && !m.act && !leaning && P.hp >= 30 && !m.story && !(P.jumpCharging && P.jumpCharging()) && !(P.rushCharge > 0) && !this.aimedAt(P)) { m.twoH = false; this.grip(P, VG.SHEATH, m.calm > VM.GRACE * 0.9 ? 'sheathe' : 'noto', true); }
     // (with the calibration walk, Beat 1: R draws into the calm forward carry and she keeps it out until R again; without, as it was)
-    if (Input.take('reload', 0.1) && P.state === 'free' && !m.tr) this.manualDraw(P, P.vGrip === VG.SHEATH);
+    if (P.state === 'free' && P.onGround && !m.tr && Input.take('reload', 0.1)) this.manualDraw(P, P.vGrip === VG.SHEATH); // (on her feet: the draw's slide needs the ground under her, VCX)
     // throw c (§8): a press during the string's last cut, held a fifth of a second (in the air of its hop too), and the blade goes out and home
     if (P.state === 'attack' && P.attack && P.attack.key === 's5' && Input.held('attack') && (P.attackDownAt ?? -9) >= P.time - P.attack.t && P.time - P.attackDownAt > 0.2) { P.attackDownAt = -1; this.startThrowC(P); }
-    if (m.tr) { m.tr.u += dt / m.tr.T; if (m.tr.swapAt !== undefined && !m.tr.swapped && m.tr.u >= m.tr.swapAt) this.swap(P, m.tr); if (m.tr.u >= 1) { if (!m.tr.swapped) this.swap(P, m.tr); if (m.tr.how === 'draw' && m.walk?.active) m.walk.events.push({ type: 'settle', side: 'L', tick: Math.round(P.time * 120), load: 0.45 }); m.tr = null; } }
+    if (m.tr) { const t0 = m.tr.u * m.tr.T; m.tr.u += dt / m.tr.T; this.trSounds(P, m.tr, t0, m.tr.u * m.tr.T); if (m.tr.swapAt !== undefined && !m.tr.swapped && m.tr.u >= m.tr.swapAt) this.swap(P, m.tr); if (m.tr.u >= 1) { if (!m.tr.swapped) this.swap(P, m.tr); if (m.tr.how === 'draw' && m.walk?.active) m.walk.events.push({ type: 'settle', side: 'L', tick: Math.round(P.time * 120), load: 0.45 }); m.tr = null; } }
     this.orbit(P, m, dt); this.pin(P, m, dt); this.load(P, m, dt); this.zanshinTick(P, m, dt);
     // for the string's branches: when the stick was last pushed forward or pulled back (a push, its rising edge), and the cut that last ended
     { const st = Input.stick(), fw = st[1] > 0.6 && Math.abs(st[0]) < 0.7, bk = st[1] < -0.6 && Math.abs(st[0]) < 0.7; if (fw && !m.fwdHeld) m.fwdAt = Time.real; if (bk && !m.bkHeld) m.backAt = Time.real; m.fwdHeld = fw; m.bkHeld = bk; }
@@ -775,17 +956,37 @@ const VeeMove = {
   grip(P, to, how, soft = false) {
     const m = this.st(P), from = P.vGrip;
     if (m.tr && m.tr.to === to && how !== 'snap' && how !== 'snapDraw') return; // (already on its way there: never restart it, nor its sound)
-    if (how === 'snap' || how === 'snapDraw') { P.vGrip = to; m.tr = null; if (how === 'snapDraw') this.drawFx(P); return; }
+    if (how === 'snap' || how === 'snapDraw') { P.vGrip = to; m.tr = null; if (how === 'snapDraw') { this.drawFx(P); this.iaiKick(P, m); } return; }
     const T = how === 'draw' ? VM.DRAW_T : how === 'sheathe' ? VM.SHEATHE_T : how === 'noto' ? VM.NOTO_T : VM.FLIP_T;
-    m.tr = { how, from, to, u: 0, T, swapAt: how === 'draw' ? 0.3 : how === 'sheathe' ? 0.82 : how === 'noto' ? 0.7 : 0.5, swapped: false, soft };
+    const at = how === 'draw' ? VCX.draw.grip : how === 'sheathe' ? VCX.sheathe.seat : how === 'noto' ? VCX.noto.seat : 0.5 * T; // (the blade leaves the saya at the kiri, is home at the seat)
+    m.tr = { how, from, to, u: 0, T, swapAt: at / T, swapped: false, soft };
     if (how === 'flip') Sound.say('swordFlick');
   },
   swap(P, tr) {
     tr.swapped = true; P.vGrip = tr.to;
-    if (tr.how === 'draw') this.drawFx(P, tr.soft);
-    if (tr.how === 'noto') { const m = this.st(P); if (P.time - (m.notoAt ?? -99) >= VM.NOTO_GAP) { m.notoAt = P.time; Sound.say('vNoto'); } } // (HQ: at most one a 2.5 s; a skipped one stays silent)
-    if (tr.how === 'sheathe') { Sound.say('vSheathe', { soft: !!tr.soft }); this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.35, { color: '#fff3c8', life: 0.22 }); }
+    // (the koiguchi's slit flares on each: dress.js veeKatanaStep, on the grip leaving or reaching the saya)
+    if (tr.how === 'draw') { Sound.say('vDrawLock', { soft: !!tr.soft }); this.lockGlint(P, 0.14); } // the koiguchi-kiri: the mag-lock's detent let go
+    if (tr.how === 'noto') { const m = this.st(P); if (P.time - (m.notoAt ?? -99) >= VM.NOTO_GAP) { m.notoAt = P.time; Sound.say('vNoto'); } this.lockGlint(P, 0.12); } // (HQ: at most one a 2.5 s; a skipped one stays silent)
+    if (tr.how === 'sheathe') { Sound.say('vNoto', { soft: !!tr.soft }); this.lockGlint(P, 0.2); } // the tsuba home: the mag-lock's snick
   },
+  // the calm transitions' foley off their own clocks (js/deep-vee.js): the draw's slide as the kiri ends, the calm sheathe's slide timed to
+  // hand into the seat's click; the clicks are the swap's (above)
+  trSounds(P, T, t0, t1) {
+    const C = VCX[T.how], at = (x) => t0 < x && t1 >= x;
+    if (T.how === 'draw' && at(C.kiri)) Sound.say('vDrawSlide', { soft: !!T.soft });
+    if (T.how === 'sheathe' && at(C.seat - C.slide)) { Sound.say('vSheatheSlide', { soft: !!T.soft }); T.slid = true; }
+  },
+  // a press (or a fall, a dash) cuts a draw or a sheathe on its frame: the sheathe's slide let go with it, so no click is ever heard after
+  cutTr(P, m) { const T = m.tr; m.tr = null; if (T && T.slid && Sound.deepCut) Sound.deepCut('vSheatheSlide'); },
+  // a warm-white glint at the koiguchi (the mag-lock letting go or catching)
+  lockGlint(P, size, sparks = 0) {
+    if (!(Settings.get('motionFx') > 0) || !P.J) return; this.hip(P, P.anim.pose, _vmA, _vmB);
+    FX.star(_vmA.x, _vmA.y, _vmA.z, size, { color: '#fff3e7', life: 0.1 });
+    for (let i = 0; i < sparks; i++) FX.spark(_vmA.x, _vmA.y, _vmA.z, crand(-1.2, 1.2) - _vmB.x * 1.5, crand(0.4, 1.6), crand(-1.2, 1.2) - _vmB.z * 1.5, { color: '#fff3e7', life: 0.09, width: 0.01, grav: 2 });
+  },
+  // the iai (an attack or a parry straight from the saya): its timing untouched; a kick of the mag-gimbal (the saya snapped back and its mouth
+  // tipped, VCX.KICK, VeeMove.bikiRest), the detent's click and a glint with a few warm sparks at the mouth
+  iaiKick(P, m) { m.kick = { at: P.time }; Sound.say('vDrawLock'); this.lockGlint(P, 0.16, 3); },
   drawFx(P, soft) { this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.5, { color: '#fff', life: 0.18 }); Sound.say('vDraw', { soft: !!soft }); }, // (soft: one she does by herself, not one the player asked for: a third of the level) // (its own sounds: the sound session's, js/deep-vee.js)
   hairActAvailable() { return Variant.is('veeHair', 'shion') || Variant.is('veeHair', 'blade'); },
   startAct(P, m, k) {
@@ -840,8 +1041,8 @@ const VeeMove = {
     // "sometimes she's holding the two hand hold pose but there's no sword in that hand")
     if (own && P.vGrip === VG.SHEATH && !m.tr && P.state !== 'attack') { this.mixPose(p, VA.loose, 1); this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); p.grip = 0; this.elbowTo(P, p, 'L', VE_PIN, 1); }
     // the walk's carry under a grip change too (the transition starts from where the hands rest, not from the walk's base arms)
-    if (walk && !own && m.tr && m.walk) { rigTorso(P, _veeTorso, p); this.walkCarry(P, p, m, _veeTorso); }
-    if (m.tr) this.transition(P, p, m);
+    if (walk && !own && m.tr && m.tr.how === 'flip' && m.walk) { rigTorso(P, _veeTorso, p); this.walkCarry(P, p, m, _veeTorso); }
+    if (m.tr && m.tr.how === 'flip') this.transition(P, p, m); // (the draw and the sheathes: VeeMove.coax, after the stride's and the stand's finish)
     // throw a (§8): at the end of the long wheel's turn she lets the hilt go, the blade turns once round her hand and she catches it
     if (P.state === 'attack' && P.attack && P.attack.key === 's4L') { const u = clamp01((P.attack.t - 0.3) / 0.16); if (u > 0 && u < 1) { p.bP += TAU * Ease.inOutSine(u); p.grip = 0; } if (u >= 1 && !P.attack.caught) { P.attack.caught = true; Sound.say('bladeCatch'); } }
     this.bladeLength(P, p, m); this.impaleFx(P, m);
@@ -1223,9 +1424,8 @@ const VeeMove = {
     }
   },
 
-  // a change of grip, moving the hands: the draw (the right hand to the hilt at her hip, out across her body), the sheathe (the blade up by
-  // her head a beat, the wife's idle ① and the user's "BASE", then across her body, the point to the scabbard's mouth, slid home, a click),
-  // the flip (the blade turned once round her hand, forward to reversed or back)
+  // a change of grip, moving the hands: the flip (the blade turned once round her hand, forward to reversed or back) here; the draw and the
+  // sheathes in VeeMove.coax
   // the draw from the scabbard (FB-1222): until the cut's contact, her right hand is pulled to the hilt at her hip and the blade lies on the
   // scabbard's line, letting go into the clip by the contact frame: every opener's own clip, hit window and damage, drawn (s1, the dash's
   // and the sprint's impale, held through its charge, the air cuts). A parry from the scabbard is the parry's own (rule 1)
@@ -1251,39 +1451,8 @@ const VeeMove = {
   // a wind-up aimed at her, close (HQ's second condition: no sheathe starts into a blade on its way; the draw to parry it is still the iai look)
   aimedAt(P) { for (const e of Enemies.list) if (e.alive && e.state === 'attack' && e.atk && (e.P === P || e.tgt === P) && Math.hypot(e.x - P.x, e.z - P.z) < VM.AIMED) return true; return false; },
   transition(P, p, m) {
-    const T = m.tr, u = clamp01(T.u); this.hip(P, p, _vmA, _vmB);
-    const hx = _vmA.x - _vmB.x * 0.14, hy = _vmA.y - _vmB.y * 0.14 + 0.02, hz = _vmA.z - _vmB.z * 0.14;
-    // the blade on the scabbard's line (tip back into it), the hilt out of the mouth (H2) and the arm out ahead along the line (H1): the tip
-    // is near the mouth there, the most a right arm reaches. Every frame of both is made of these, so the blade never leaves the line while it
-    // goes in or comes out (2026-10-10, the user: "her unsheething and sheeting back animation needs to make sense every frame, not just on key
-    // frames"; the old sheathe swung the blade from by her head to the scabbard's line in a tenth of a second, through her)
-    const len = (P.build.blade || 1) * (p.bK ?? 1), L1 = Math.min(len * 0.9, 0.56), // (0.56, was 0.62: the mouth 20 cm out since 2026-12-02, the full pull overreached the right arm by 0.6 mm)
-      dirP = Math.asin(clamp(_vmB.y, -1, 1));
-    const dirY = this.toChest(P, P.J.neck.x + _vmB.x, P.J.neck.y + _vmB.y, P.J.neck.z + _vmB.z)[1];
-    const H = (k, o) => { const c = this.toChest(P, _vmA.x - _vmB.x * k, _vmA.y - _vmB.y * k + 0.02, _vmA.z - _vmB.z * k); o[0] = c[0] * Math.sin(c[1]); o[1] = c[2]; o[2] = c[0] * Math.cos(c[1]); return o; };
-    const turn = (a, b, w) => a + wrapAngle(b - a) * w, onLine = (w) => { p.bY = turn(p.bY, dirY, w); p.bP = lerp(p.bP, dirP, w); p.bR = lerp(p.bR, 0, w); p.grip = lerp(p.grip, 0, w); };
-    const mouthL = (w) => this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.04, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.04, w);
-    if (T.how === 'draw') { // the hand to the hilt, the blade slid out along the line, then free into her grip
-      if (u < 0.3) { const w = Ease.inOutSine(u / 0.3); this.armPath(p, 'R', [null, H(0.14, _vmP2)], w); mouthL(w); onLine(w); }
-      else if (u < 0.65) { const s = Ease.outCubic((u - 0.3) / 0.35); this.armPath(p, 'R', [H(0.14, _vmP2), H(L1, _vmP3)], s); mouthL(1); onLine(1); }
-      else { const w = 1 - Ease.inOutSine((u - 0.65) / 0.35); this.armPath(p, 'R', [null, H(L1, _vmP3)], w); mouthL(w); onLine(w); }
-    } else if (T.how === 'sheathe') { // up by her head a beat (your wife's idle ①); down in front, the tip to the mouth; slid home; the hand off
-      const up = Ease.inOutSine(clamp01(u / 0.18));
-      if (u < 0.24) this.mixPose(p, { rR: 0.24, aR: d2r(34), yR: 0.08, bY: d2r(14), bP: d2r(84), bR: d2r(80), grip: 0, eR: d2r(10) }, up); // the blade upright beside her head, the fist at her ear
-      else if (u < 0.5) {
-        const s = Ease.inOutSine((u - 0.24) / 0.26), ear = _vmP2; ear[0] = 0.24 * Math.sin(d2r(34)); ear[1] = 0.08; ear[2] = 0.24 * Math.cos(d2r(34));
-        this.armPath(p, 'R', [ear, H(L1, _vmP3)], s); mouthL(Math.min(1, s * 2));
-        // the blade: from upright, over in front of her (the tip forward and left, never back past her head), onto the line
-        if (s < 0.5) { const k = s * 2; p.bY = turn(d2r(14), -d2r(60), k); p.bP = lerp(d2r(84), -d2r(25), k); p.bR = lerp(d2r(80), 0, k); }
-        else { const k = (s - 0.5) * 2; p.bY = turn(-d2r(60), dirY, k); p.bP = lerp(-d2r(25), dirP, k); p.bR = 0; }
-        p.grip = 0; p.cYaw = lerp(p.cYaw, -d2r(12), s); p.hdP = lerp(p.hdP, d2r(14), s);
-      } else if (u < 0.82) { const s = Ease.inOutSine((u - 0.5) / 0.32); this.armPath(p, 'R', [H(L1, _vmP3), H(0.14, _vmP2)], s); mouthL(1); onLine(1); p.cYaw = lerp(p.cYaw, -d2r(12), 1); p.hdP = lerp(p.hdP, d2r(14), 1); }
-      else { const w = 1 - Ease.inOutSine((u - 0.82) / 0.18); this.armPath(p, 'R', [null, H(0.14, _vmP2)], w); mouthL(w); p.cYaw = lerp(p.cYaw, -d2r(12), w); }
-    } else if (T.how === 'noto') { // the quick one, in a fight: a flick down and out (chiburi), the tip straight to the mouth, slid home, the hand off
-      if (u < 0.3) { const k = Ease.inOutSine(u / 0.3); this.armPath(p, 'R', [null, H(L1, _vmP3)], k); onLine(k * k); this.mixPose(p, { bY: d2r(60), bP: -d2r(40), bR: d2r(90) }, Math.sin(Math.PI * k) * 0.8); p.grip = lerp(p.grip, 0, k); }
-      else if (u < 0.75) { const s = Ease.inOutSine((u - 0.3) / 0.45); this.armPath(p, 'R', [H(L1, _vmP3), H(0.14, _vmP2)], s); mouthL(Math.min(1, s * 2)); onLine(Math.min(1, s * 1.6)); }
-      else { const w = 1 - Ease.inOutSine((u - 0.75) / 0.25); this.armPath(p, 'R', [null, H(0.14, _vmP2)], w); mouthL(w); }
-    } else if (T.how === 'flip') {
+    const T = m.tr, u = clamp01(T.u);
+    if (T.how === 'flip') {
       const sp = Ease.inOutSine(u), w = Math.sin(Math.PI * u);
       p.bP = lerp(p.bP, p.bP + (T.to === VG.REV ? -TAU : TAU) * sp, 1); p.rR = lerp(p.rR, 0.38, w); p.aR = lerp(p.aR, d2r(84), w); p.yR = lerp(p.yR, -0.2, w); p.grip = lerp(p.grip, 0, w); // (out at her side, above the hip: the spin clears her legs)
     }
@@ -1614,6 +1783,7 @@ const VeeMove = {
     _vmY.copy(_vmB); _vmX.set(0, -1, 0).addScaledVector(_vmY, _vmY.y).normalize(); _vmZ.crossVectors(_vmX, _vmY);
     _vmM.makeBasis(_vmX, _vmY, _vmZ); f.vHip.quaternion.setFromRotationMatrix(_vmM);
     f.vHip.position.copy(_vmA).addScaledVector(_vmB, -(f.vk && typeof VEE_GRIP_Y === 'number' ? VEE_GRIP_Y : 0) * (ent.scale || 1)); f.vHip.scale.setScalar(ent.scale || 1); // (the koiguchi at the mouth: the katana's parts sit VEE_GRIP_Y up its axis, dress.js)
+    const cx = ent.vm && ent.vm.cx; if (cx && hand && hand.g.visible && !T) this.coaxRender(ent, hand, cx); // (the coaxial draw and sheathe, VCX)
     // (squash about the feet: the group scales the whole figure, so the hip's piece rides with it)
   },
 };

@@ -277,7 +277,7 @@ registerProcessor('cs-tp', CsTp);`;
   const RANK = [[0, /^(release|releaseLevel|releaseSlash|iaiRelease|iaiLevel|rushLevel|wheelLevel|wheelLaunch|chargeTick|gatherTick|tierUp|waveStart|death|hurt|kneeHurt|breakCharge|delayedCut|mercy|brutalTear|elim|star(?!tle)|kagura|dragon|thunder(clap|Roll|God|Charge)?$|streak|lightSpray|lightTag|chainLeg|partnerDown|ability|cannon|sunShot|spree|dome|transform|godLanding|killLine|finisher|waveDrop|beatF|beatCatch)/],
     [2, /^(enemy|glint|pierceTell|thunderWarn|whistle|fireball|beamCharge|beamFire|barrageCharge|gunshot|stagger|reflect|deflected)/],
     [3, /^(step|land|jump|apex|lift|cloud|dash|flip|wallKick|slide|chip_|break_|debris|rumble|scrape_|roll_|town_|collapse|wallBreak|explosion|explode|chainRattle|shell|reload|dryFire|gunFold|gunTap|gunCheck|gunShoulder|shoulderRoll|prop|inStep|dodgeRead|flowEnd|sheath|chiburi|swordFlick|glintSky|lightning|thunderFar|blastFar|mendTick|lockOn|lockSwitch)/]];
-  const NOVOICE = new Set(['setAmbienceLevel', 'ui', 'uiOut', 'renderTake', 'pulseClock', 'init', 'deepPrepare', 'prebake', 'bakeStats', 'setPulse', 'setMuted', 'setVolume', 'now', 'guard', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'restoreMix', 'tickAmbience', 'setAmbience', 'partner', 'taiko',
+  const NOVOICE = new Set(['deepCut', 'setAmbienceLevel', 'ui', 'uiOut', 'renderTake', 'pulseClock', 'init', 'deepPrepare', 'prebake', 'bakeStats', 'setPulse', 'setMuted', 'setVolume', 'now', 'guard', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'restoreMix', 'tickAmbience', 'setAmbience', 'partner', 'taiko',
     'slideScrape', 'wind', 'rushHum', 'strainHold', 'diveDrone', 'lift', 'grappleReel', 'cycleEngine', 'thunderHum', 'starHum', 'flameBed', 'gatherStart', 'gatherStop', 'beamGrind', 'bladeDrag', 'bladeAir', 'beatFlareEnd', 'musicIn']); // (held beds, the mix's own controls)
   const VLIM = [6, 12, 10, 8]; let VTOT = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 24 : 32; // (wave-mix.js: the busiest second of a wave-5 fight sits well under these; a phone holds them)
   const rankOf = (() => { const m = new Map(); return (n) => { let r = m.get(n); if (r === undefined) { r = NOVOICE.has(n) ? -1 : 1; for (const [k, re] of RANK) if (re.test(n)) { r = k; break; } m.set(n, r); } return r; }; })();
@@ -3353,8 +3353,11 @@ registerProcessor('cs-tp', CsTp);`;
     vSheathe: { own: 'vee_sheathe', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.006, k: (o) => (o.soft ? 0.35 : 1) },
     vKneel: { own: 'vee_kneel', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.004, k: () => 1 }, // (Chapter 6's end: her knee down with him, 2026-11-04)
     vDrop: { own: 'vee_drop', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.004, k: () => 1 }, // (Chapter 6's end: her blade let go on the stone, 2026-11-04)
-    vNoto: { own: 'vee_noto', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, k: () => 1 }, // (the quick sheathe's click, FB-1222: under vSheathe's level, its trim measured in the commit)
-    vNoto: { own: 'vee_noto', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, k: () => 1 }, // (the quick sheathe's click, FB-1222: under vSheathe's level, its trim measured in the commit)
+    vNoto: { own: 'vee_noto', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, k: (o) => (o.soft ? 0.6 : 1) }, // (the seat's click, FB-1222: under vSheathe's level; Step 2: the calm sheathe's seat too, an idle one softer)
+    // Step 2, the calm draw and sheathe (veemove.js VCX, deep-vee.js): the kiri's detent, the slide out, the slide home; around the heel's level
+    vDrawLock: { own: 'vee_drawLock', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0028, k: (o) => (o.soft ? 0.6 : 1) },
+    vDrawSlide: { own: 'vee_drawSlide', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0038, k: (o) => (o.soft ? 0.5 : 1) },
+    vSheatheSlide: { own: 'vee_sheatheSlide', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, k: (o) => (o.soft ? 0.5 : 1) },
     // Beat 1, her walk's contacts (veemove.js walkFoley): rank 3 by name (step*, sheath*), under the draw's and the noto's levels
     stepHeel: { own: 'vee_heel', vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.0036, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
     stepFore: { own: 'vee_fore', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.002, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
@@ -3406,7 +3409,15 @@ registerProcessor('cs-tp', CsTp);`;
     { const t0 = now(), V = (deepVoices.get(name) || []).filter((e) => e > t0), R = (deepLastT.get(name) || []).filter((s) => t0 - s < 0.04); if (V.length >= 6 || R.length >= 3) return true; R.push(t0); deepLastT.set(name, R); deepVoices.set(name, V); } // (three of a name in any 40 ms: a wheel through three at once is three sounds)
     const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
     const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; if (D.rate) src.playbackRate.value = D.rate(o); g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
-    src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepVoices.get(name).push(now() + tk.b.duration / (D.rate ? D.rate(o) : 1)); deepN[name] = (deepN[name] || 0) + 1; return true;
+    src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepVoices.get(name).push(now() + tk.b.duration / (D.rate ? D.rate(o) : 1)); deepN[name] = (deepN[name] || 0) + 1;
+    { const L = (deepSrc.get(name) || []).filter((v) => v.end > now()); L.push({ src, g, end: now() + tk.b.duration }); deepSrc.set(name, L); } return true;
+  }
+  // a deep sound of a name let go at once (a 6 ms fade): Vee's sheathe slide, when a press cuts the sheathe before its seat (veemove.js cutTr)
+  const deepSrc = new Map(), deepCutN = {};
+  function deepCut(name) {
+    if (!ctx) return 0; const t = now(), L = (deepSrc.get(name) || []).filter((v) => v.end > t); deepSrc.set(name, []);
+    for (const v of L) { try { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 0.006); v.src.stop(t + 0.04); } catch (e) { /* already stopped */ } }
+    deepCutN[name] = (deepCutN[name] || 0) + L.length; return L.length;
   }
   // the blade's tip dragging on stone (Vee's knee slide; veemove.js calls it every ~0.1 s while it drags): a loop held while the calls
   // come, its level and its top following the speed, let go 0.16 s after the last
@@ -3508,7 +3519,7 @@ registerProcessor('cs-tp', CsTp);`;
     renderTake: (recipe, take = 0, o = {}) => new Promise((res, rej) => { if (!ctx || typeof Deep === 'undefined' || !Deep.DEFS[recipe]) return rej(new Error('no such take: ' + recipe));
       if (!deepRender(recipe, take, o, res, () => rej(new Error('render failed: ' + recipe)))) { const c = Deep.render(recipe, take, o, ctx.sampleRate); res({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } }),
     uiOut: () => (ctx ? out('sfx', 0) : null), sfxOut: (bus, pan) => (ctx ? out(bus, pan) : null), /* (a recorded take's way into the mix: samples.js) */ pulseClock: () => ({ beat: BEAT, step: stepN, at: nextStep, tier: pulseTier }),
-    init, _cutting, _sweep, LIFE, deepPrepare, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    init, _cutting, _sweep, LIFE, deepPrepare, deepCut, get deepCuts() { return { ...deepCutN }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, setAmbienceLevel, get Ambience() { return Ambience; }, taiko, restoreMix, guard, get restores() { return restores; }, get toCut() { return toCut.filter((e) => e[2] === ctx).length; }, get cuts() { return cutN; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, bladeAir, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),

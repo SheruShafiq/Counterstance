@@ -182,12 +182,40 @@ Deep.recipe(function (Deep) {
     putPair(out, () => nrm(aeolian({ dur: 0.16, vmax: 22, thick: 0.007, strips: 5, v: (u) => Math.pow(Math.sin(Math.PI * u), 1.4) })), sl, { gain: 0.3, common: 0.3 });
     return finish(room(out, { amt: 0.12, tail: 0.35 }), -6); });
 
-  // ── vNoto: the quick sheathe in a fight (FB-1222, 2026-11-04): only the seat, the guard home against the mouth, a small dry click; no slide,
-  // no ring, quiet under the fight (HQ: "its own quiet click, at most one every 2.5 s ... a level trim against today's sheathe") ──
-  D.def('vee_noto', () => { const out = canvas(0.25);
-    put(out, nrm(strike('wood', { ms: 0.3, hard: 0.8, rough: 0.2, sec: 0.08, args: [0.6, 0.5] })), 0.004, { gain: 0.45 });
-    put(out, nrm(strike('trinket', { ms: 0.08, hard: 0.95, rough: 0.1, sec: 0.12, args: [rr(2800, 3400), 0.3] })), 0.005, { gain: 0.22 });
-    return finish(room(out, { amt: 0.06, tail: 0.15 }), -6); });
+  // ── vNoto: the seat (FB-1222, 2026-11-04: only the seat, quiet under the fight, at most one every 2.5 s in one; HQ). Step 2, 2026-12-02:
+  // Canon 7755's saya is obsidian composite with a gunmetal koiguchi and a mag-lock, so the seat is the hexagonal tsuba meeting gunmetal and
+  // the lock catching: a small dense metal snick over a short, low magnetic thunk; dry, no ring left on. The calm sheathe's seat too ──
+  D.def('vee_noto', () => { const out = canvas(0.22);
+    put(out, nrm(modes(contact({ ms: rr(0.45, 0.6), hard: 0.55, rough: 0.05 }), [[rr(140, 165), 0.03, 1], [rr(290, 330), 0.018, 0.45], [rr(620, 700), 0.01, 0.2]], 0.07)), 0, { gain: 0.36 });
+    put(out, nrm(strike('trinket', { ms: 0.05, hard: 0.96, rough: 0.08, sec: 0.05, args: [rr(2300, 2800), 0.16] })), 0.0015, { gain: 0.42, pan: rr(-0.05, 0.05) });
+    put(out, burst(0.012, rr(3200, 4400), 1, 0.0004, 0.005), 0.001, { gain: 0.12 });
+    out.L.set(svf(out.L, { type: 'hp', f: 90, q: 0.6 })); out.R.set(svf(out.R, { type: 'hp', f: 90, q: 0.6 }));
+    return finish(room(out, { amt: 0.05, tail: 0.12 }), -6); });
+  // ── Step 2, the calm draw and sheathe (veemove.js VCX, 2026-12-02): small, physical, under the walk's heel; never a screech ──
+  // vee_drawLock: the koiguchi-kiri, the mag-lock's detent let go under the thumb: a crisp tiny tink with a soft magnetic tick under it (~25 ms)
+  D.def('vee_drawLock', () => { const out = canvas(0.12);
+    put(out, nrm(strike('trinket', { ms: 0.04, hard: 0.97, rough: 0.08, sec: 0.03, args: [rr(3600, 4300), 0.1] })), 0, { gain: 0.46, pan: rr(-0.05, 0.05) });
+    put(out, nrm(modes(contact({ ms: 0.5, hard: 0.5, rough: 0.05 }), [[rr(170, 200), 0.016, 1], [rr(360, 420), 0.01, 0.35]], 0.04)), 0, { gain: 0.3 });
+    put(out, burst(0.01, rr(2600, 3400), 1, 0.0003, 0.004), 0.0005, { gain: 0.1 });
+    out.L.set(svf(out.L, { type: 'hp', f: 110, q: 0.6 })); out.R.set(svf(out.R, { type: 'hp', f: 110, q: 0.6 }));
+    return finish(room(out, { amt: 0.04, tail: 0.08 }), -6); });
+  // vee_drawSlide: the blade leaving the composite saya: a soft steel whisper, its band rising a little as it speeds and falling away as the
+  // kissaki clears, a fine grain of contact in it, the clear itself a dark choked ring and a breath of air (~160 ms; low-passed, no screech)
+  D.def('vee_drawSlide', () => { const sl = rr(0.15, 0.18), out = canvas(sl + 0.35), f0 = rr(520, 600);
+    putPair(out, () => burst(sl, (t) => 1000 + 800 * Math.sin(Math.PI * 0.5 * clamp(t / sl, 0, 1)), 0.55, sl * 0.55, sl * 0.32, 'pink'), 0, { gain: 0.44, common: 0.6 });
+    putPair(out, () => nrm(grains(sl, 14, () => modes(contact({ ms: 0.06, hard: 0.7, rough: 0.2 }), MAT.trinket(rr(1700, 2400), 0.08), 0.01).map((v) => v * rr(0.12, 0.5)), { decay: 0 })), 0, { gain: 0.1, common: 0.3 });
+    put(out, dark(f0, 0.1, 0.28, 0.3), sl - 0.012, { gain: 0.09, width: 0.3 });
+    putPair(out, () => nrm(aeolian({ dur: 0.1, vmax: 9, thick: 0.007, strips: 4, v: (u) => Math.sin(Math.PI * u) })), sl - 0.03, { gain: 0.12, common: 0.3 });
+    out.L.set(svf(out.L, { type: 'lp', f: 5200, q: 0.5 })); out.R.set(svf(out.R, { type: 'lp', f: 5200, q: 0.5 }));
+    return finish(room(out, { amt: 0.07, tail: 0.22 }), -6); });
+  // vee_sheatheSlide: the reverse, slower: the kissaki finding the mouth (a hair of contact), the steel gliding home, its band falling as it
+  // slows and thinning into the seat (~280 ms, ends where the tsuba meets the koiguchi: vee_noto takes it from there)
+  D.def('vee_sheatheSlide', () => { const sl = rr(0.27, 0.29), out = canvas(sl + 0.12);
+    put(out, nrm(strike('trinket', { ms: 0.05, hard: 0.8, rough: 0.2, sec: 0.02, args: [rr(2800, 3400), 0.08] })), 0, { gain: 0.08 });
+    putPair(out, () => burst(sl, (t) => 1500 - 650 * clamp(t / sl, 0, 1), 0.5, sl * 0.35, sl * 0.5, 'pink'), 0.004, { gain: 0.4, common: 0.6 });
+    putPair(out, () => nrm(grains(sl * 0.9, 12, () => modes(contact({ ms: 0.06, hard: 0.65, rough: 0.2 }), MAT.trinket(rr(1500, 2100), 0.08), 0.01).map((v) => v * rr(0.1, 0.45)), { decay: 1.5 })), 0.004, { gain: 0.09, common: 0.3 });
+    out.L.set(svf(out.L, { type: 'lp', f: 4400, q: 0.5 })); out.R.set(svf(out.R, { type: 'lp', f: 4400, q: 0.5 }));
+    return finish(room(out, { amt: 0.05, tail: 0.12 }), -6); });
   // ── vKneel: Chapter 6's end, her knee to the ground with his weight in her arms (2026-11-04): a soft cloth-and-knee thud, a little grit,
   // the two of them settling; low and close, under the lullaby's fade ──
   D.def('vee_kneel', () => { const out = canvas(0.7);
