@@ -147,9 +147,11 @@ const Moves = {
   // Vee's, through her definition's moves while the option is on: the run and the rush (her stand, air, slide and dash stay hers; the coil
   // of a charged sprint stays today's, approved: FB-557 "Back dash charging sprint pose is good")
   swapVee(e, proc) {
+    // Beat 3: the jog, the sprint, the mid-sprint coil, the barrier-break launch and the ultra-rush are one stride (mvVeeRun) end to end:
+    // asked first, so a coil's charge never hands her back to the shared run (a 66 mm hip pop, 2026-12-02)
+    if ((proc === procRun || proc === procRush || (proc === PROC_DASH && e.state === 'launch')) && VeeMove.runEligible(e)) { e.mvT = null; return mvVeeRun; }
     if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
     if (proc === procRun && VeeMove.walkEligible(e)) { e.mvT = null; return mvVeeWalk; }
-    if (proc === procRun && VeeMove.runEligible(e)) { e.mvT = null; return mvVeeRun; }
     // Sprint/rush/wall-run keep the shared stride clock; veemove.js supplies her current body and arm poses (FB-1189).
     if ((proc === procRun || proc === procRush) && !e.sprint) { e.mvT = VEE_MOVES; return mvRun; }
     if (proc === procAir || proc === PROC_LEAP) { e.mvT = VEE_MOVES; return mvAir; } // (his push, tuck and reach for the ground, with her arms)
@@ -320,7 +322,7 @@ const Moves = {
         const s = q.step; s.t += dt; const u = clamp01(s.t / s.dur), eu = Ease.inOutSine(u), w = this.toWorld(e, t[0], t[1], _w2);
         q.x = lerp(s.x0, w[0], eu); q.z = lerp(s.z0, w[1], eu); q.h = s.h0 + wrapAngle(e.yaw - t[2] - s.h0) * eu;
         out['f' + k + 'y'] = 0.075 * Math.sin(Math.PI * u); out['t' + k] = -0.18 * Math.sin(Math.PI * u);
-        if (u >= 1) { q.step = null; q.down = true; if (typeof Sound !== 'undefined' && e === Player) Sound.step(f ? -0.3 : 0.3, 0); m.hit += 0.15; }
+        if (u >= 1) { q.step = null; q.down = true; if (typeof Sound !== 'undefined' && e === Player) { if (e.hero === 'vee' && globalThis.VEE_WALK_V2) Sound.say('stepHeel', { pan: f ? -0.08 : 0.08, k: 0.68 }); else Sound.step(f ? -0.3 : 0.3, 0); } m.hit += 0.15; }
       } else { out['f' + k + 'y'] = 0; out['t' + k] = 0; }
       const r = this.toRoot(e, q.x, q.z, _r2); out['f' + k + 'x'] = r[0]; out['f' + k + 'z'] = r[1];
       const fa = wrapAngle(e.yaw - q.h); out['f' + k + 'a'] = fa; out['k' + k] = fa * 0.8;
@@ -445,10 +447,23 @@ const VEE_RUN = {
     [0.39, -0.219, 0.261, 0.34], [0.52, 0.035, 0.257, 0.12], [0.67, 0.27, 0.203, -0.14],
     [0.8, 0.446, 0.113, -0.17], [0.92, 0.617, 0.049, 0.067], [1, 0.619, 0, 0.13]],
 };
+// Beat 3, the sprint and the ultra-rush (2026-12-02; docs/refs/vee/sheet2-jog-run-sprint.jpg panels 3-4, sprint-sword-back.jpg, the
+// 009 Re:Cyborg rush): one stride from the jog up. Per stage [jog, sprint 10.5 m/s, rush 17-30 m/s]: cadence (Hz), the leg's sweep (m),
+// the flight's gravity (g). The contact is always what the sweep allows at her speed (speed · duty / rate = travel), so a planted boot never
+// slides. The jog's own values are VEE_RUN's; the sprint drives harder (2.15 g), the rush flattens out (1.45 g: a ~5 cm laser-flat bob).
+// drop: the hips lower (m) by [sprint, rush, coil, launch]; lean: the lumbar's pitch (°) added by [sprint, sprint drawn, rush, coil,
+// overdrive/launch]; chest: the ribcage carrying the line on in the rush (°); head: raised against the lean (°) by [sprint, rush];
+// pelvis: its forward tip (rad) by [sprint, rush]; back: the stride's sweep moved behind the hips (m) by [sprint, rush], the legs trailing
+// the diagonal; push: the toe's last pitch at the push by [jog, sprint, rush]; lift: the swing's clearance gained by [sprint, rush]
+const VEE_FAST = {
+  rate: [1.84, 2.22, 2.75], rateTop: 3.1, travel: [1.055, 1.15, 1.23], grav: [1.85, 2.15, 1.45],
+  drop: [-0.055, -0.055, -0.04, -0.03], lean: [14.5, 0.5, 24, 7, 4], chest: 5, head: [8, 24], pelvis: [0.12, 0.42],
+  back: [0.04, 0.1], push: [0.69, 0.84, 0.96], lift: [0.12, 0.1],
+};
 // the hips' rise (m above the run's base height) and fore-aft surge (m) at half-phase h of a stride at this rate and contact: a ballistic
 // flight from the toe-off height to the strike's, and a stance (one Hermite span) that meets its falling and rising speed at both ends
-function veeRunBody(h, duty, rate, out) {
-  const R = VEE_RUN, ts = duty / rate, tf = Math.max(1e-3, (0.5 - duty) / rate), g = R.grav;
+function veeRunBody(h, duty, rate, out, g = VEE_RUN.grav) {
+  const R = VEE_RUN, ts = duty / rate, tf = Math.max(1e-3, (0.5 - duty) / rate);
   const up = (R.liftOn - R.liftOff + g * tf * tf / 2) / tf, down = up - g * tf;
   if (h >= duty) { const t = (h - duty) / rate; out[0] = R.liftOff + up * t - g * t * t / 2; out[1] = 0; return out; }
   const s = h / duty, s2 = s * s, s3 = s2 * s;
@@ -461,8 +476,8 @@ const _veeBody = [0, 0];
 // and highest points, sampled), and how much of a full run's travel this stride has (a jog's shallower bounce carries less up through her)
 function veeRunLoad(w, h, out) {
   let lo = Infinity, hi = -Infinity;
-  for (let i = 0; i < 25; i++) { const y = veeRunBody(i / 50, w.duty, w.rate, _veeBody)[0]; lo = Math.min(lo, y); hi = Math.max(hi, y); }
-  const span = Math.max(1e-4, hi - lo), at = (lag) => clamp((hi + lo - 2 * veeRunBody(((h - lag * w.rate) % 0.5 + 0.5) % 0.5, w.duty, w.rate, _veeBody)[0]) / span, -1, 1);
+  for (let i = 0; i < 25; i++) { const y = veeRunBody(i / 50, w.duty, w.rate, _veeBody, w.grav)[0]; lo = Math.min(lo, y); hi = Math.max(hi, y); }
+  const span = Math.max(1e-4, hi - lo), at = (lag) => clamp((hi + lo - 2 * veeRunBody(((h - lag * w.rate) % 0.5 + 0.5) % 0.5, w.duty, w.rate, _veeBody, w.grav)[0]) / span, -1, 1);
   const F = VEE_RUN.follow; out.k = Math.min(1, span / 0.07);
   for (const key in F) out[key] = at(F[key][0]) * F[key][1] * out.k;
   return out;
@@ -472,10 +487,13 @@ function mvVeeRun(e, out) {
   // the sway keyed in Beat 2's timing: this contact (and its flight) mapped onto that one's
   const C = 0.37, warped = (half < w.duty ? half / w.duty * C : C + (half - w.duty) / (0.5 - w.duty) * (0.5 - C)) + (phase >= 0.5 ? 0.5 : 0);
   const [sway] = veeWalkKeys(R.sway, warped, w.keys, true);
-  const [bob, surge] = veeRunBody(half, w.duty, w.rate, _veeBody);
+  const [bob, surge] = veeRunBody(half, w.duty, w.rate, _veeBody, w.grav);
   const twist = Math.cos(TAU * phase), roll = Math.sin(TAU * phase), drawn = w.drawn, L = veeRunLoad(w, half, w.load || (w.load = {}));
   // the pelvis dropping onto each loaded hip, at its most through the catch (just before mid-contact) and passing level in the flight
   const tilt = Math.sin(TAU * (phase + 0.25 - 0.42 * w.duty)), drop = Math.sign(tilt) * Math.abs(tilt) ** 1.35;
+  // Beat 3 (VEE_FAST): the sprint (spK), the mid-sprint coil (coilK), the ultra-rush (ruK), its overdrive past 19 m/s (ovK) and the
+  // launch's first drive (burstK) each lower the hips and pitch the whole line further forward; all 0 at a walk or a jog
+  const F = VEE_FAST, sp = w.spK, ru = w.ruK, co = w.coilK, fast = sp + ru + co + w.ovK + w.burstK > 0;
   copyPose(A.STANCE, out);
   out.hy = e.build.th + e.build.sh + VEE_BOOT_ANKLE.y - 0.071 - e.build.hipH + bob;
   out.hx = sway; out.hz = surge * w.straight / s; out.yaw = d2r(8.5) * twist; out.pR = R.hipRoll * drop;
@@ -484,6 +502,18 @@ function mvVeeRun(e, out) {
   // (2026-12-02: calmer, composed upper-body twist — ±19/25° churned her shoulders and arms wildly while jogging)
   out.cYaw = -d2r(11 + 1.5 * drawn) * Math.cos(TAU * (phase - 0.05));
   out.hdY = out.yaw + out.cYaw; out.hdP = -0.025 + L.head; out.sR = out.sL = -L.shoulder;
+  if (fast) {
+    out.hy += F.drop[0] * sp + F.drop[1] * ru + F.drop[2] * co + F.drop[3] * w.burstK;
+    out.lean += d2r(F.lean[0] + F.lean[1] * drawn) * sp + d2r(F.lean[2]) * ru + d2r(F.lean[3]) * co + d2r(F.lean[4]) * Math.max(w.ovK, w.burstK);
+    out.cLean += d2r(F.chest) * ru;
+    // the coil: the legs loaded under her, a fine tremor of the held charge (1.5 mm) before it lets go
+    if (co > 0.5) { const tr = 0.0015 * sstep(0.5, 1, co); out.hx += tr * Math.sin(e.time * 83); out.hy += tr * Math.sin(e.time * 61 + 1.3); }
+    // the twist and the hip's sway narrow as the line flattens (a missile does not churn)
+    const calm = 1 - 0.45 * ru; out.cYaw *= calm; out.yaw *= 1 - 0.35 * ru; out.hx *= 1 - 0.3 * ru;
+    // the head raised on the neck against the lean: the eyes down the road (finishRun gives the face to the spine, rig.js faceSpine)
+    out.hdP -= d2r(F.head[0]) * sp + d2r(F.head[1]) * ru;
+    out.hdY = out.yaw + out.cYaw;
+  }
   out.grip = out.eR = out.eL = 0;
   return out;
 }

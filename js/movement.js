@@ -345,7 +345,11 @@ Object.assign(Player, {
     if (Math.floor(prev / Math.PI) !== Math.floor(this.runPhase / Math.PI)) {
       const runTread = this.hero === 'vee' && VeeMove.runEligible(this);
       if (runTread) return; // solved treads own the run's footsteps and their dust
-      if (!(this.hero === 'vee' && VeeMove.walkEligible(this)) && this.time - (this.atkEndAt ?? -9) > 0.25) Sound.step(0, clamp01((sp - 6) / 10));
+      // (Beat 3: Vee's own boots never ring Clyde's wet-roof step: where neither her walk nor her run owns the contact (a guard, a charge on
+      // the move), her stiletto's; the wall keeps its own)
+      const veeOwn = this.hero === 'vee' && globalThis.VEE_WALK_V2 && VeeMove.on(this) && this.state !== 'wallrun';
+      if (veeOwn) { if (!VeeMove.walkEligible(this) && this.time - (this.atkEndAt ?? -9) > 0.25) Sound.say(sp > 8.6 ? 'stepHeelSprint' : sp > 2.4 ? 'stepHeelRun' : 'stepHeel', { k: clamp(sp / MV.RUN, 0.6, 1.1) }); }
+      else if (!(this.hero === 'vee' && VeeMove.walkEligible(this)) && this.time - (this.atkEndAt ?? -9) > 0.25) Sound.step(0, clamp01((sp - 6) / 10));
       if (this.onGround && sp > 3) this.splash(this.x, this.y, this.z, sp > 9 ? 4 : 2, 0.8 + sp * 0.04);
       if (this.state === 'wallrun' && this.wallN) { // a foot on the wall: grit and a spark
         const [nx, nz] = this.wallN;
@@ -369,8 +373,25 @@ Object.assign(Player, {
       if (!worldPos || (type !== 'heel' && type !== 'forefoot' && type !== 'toeOff')) continue;
       // (the strike, where her weight lands: a crisper kick of grit off the loaded boot than the toe-off's)
       const [x, y, z] = worldPos, push = type === 'toeOff';
-      FX.dust(x, y, z, push ? 1 : 3, { dir, speed: push ? 1.45 : 1.15, up: push ? 0.28 : 0.34, size: push ? [0.055, 0.12] : [0.065, 0.15], life: [0.13, 0.26] });
+      if (!this.sprint && !this.rush) { FX.dust(x, y, z, push ? 1 : 3, { dir, speed: push ? 1.45 : 1.15, up: push ? 0.28 : 0.34, size: push ? [0.055, 0.12] : [0.065, 0.15], life: [0.13, 0.26] }); continue; }
+      this.fastTread(x, y, z, push, speed, dir);
     }
+  },
+  // Beat 3's treads: the sprint's brisker concrete kicked back and a warm steel spark off the stiletto's strike now and then; the rush's
+  // wake of grit, cyan and gold heel sparks, and on every other strike a pressure ring and a glowing print (the stride's own, which the
+  // solved boots skip, movement.js stride)
+  fastTread(x, y, z, push, speed, dir) {
+    const mfx = Settings.get('motionFx') || 0, rush = this.rush, up = Math.min(1, speed / 20);
+    FX.dust(x, y, z, push ? 1 : rush ? 2 : 3, { dir, speed: push ? 2.2 + 3 * up : 1.8 + 2.4 * up, up: push ? 0.2 : 0.26, size: push ? [0.05, 0.12] : [0.07, 0.16], life: [0.12, 0.26] });
+    if (push || !(mfx > 0)) return;
+    const n = rush ? 3 : chance(0.45) ? 1 : 0, gold = this.rushBonus > 0;
+    for (let i = 0; i < n; i++) FX.spark(x, y + 0.02, z, dir[0] * crand(2, 5) + crand(-1, 1), crand(0.6, 2.2), dir[1] * crand(2, 5) + crand(-1, 1),
+      { color: rush ? (gold || i === 2 ? COL.gold : '#bff4ff') : '#ffc68a', life: crand(0.1, 0.22), width: 0.012, len: 0.03 });
+    if (!rush) return;
+    this.stepN = (this.stepN || 0) + 1;
+    if (this.stepN % 2) return;
+    FX.ring(x, y + 0.03, z, 0.2, 1.1 + this.rushBonus * 0.05, { color: gold ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true });
+    this.footprint(x, y, z, gold ? COL.gold : '#bfe9ff', 0.45 + this.rushBonus * 0.04);
   },
 
   // ── landing ─────────────────────────────────────────────────────────────────
@@ -503,7 +524,7 @@ Object.assign(Player, {
     }
     const sp = Math.hypot(this.vx, this.vz);
     if (this.onGround && sp > 0.8) this.stride(dt, sp);
-    if ((this.sprint || this.rush) && this.onGround && chance(dt * (this.rush ? 45 : 20))) FX.dust(this.x, this.y, this.z, 1, { dir: [-this.vx / (sp || 1), -this.vz / (sp || 1)], speed: 2, size: [0.15, 0.3] });
+    if ((this.sprint || this.rush) && this.onGround && !(this.hero === 'vee' && VeeMove.runEligible(this)) && chance(dt * (this.rush ? 45 : 20))) FX.dust(this.x, this.y, this.z, 1, { dir: [-this.vx / (sp || 1), -this.vz / (sp || 1)], speed: 2, size: [0.15, 0.3] }); // (Vee's solved treads own her run's grit: fastTread)
     if (this.rush) this.rushTrail(dt, sp);
     if (this.rush && chance(dt * 30)) FX.spark(this.x + rand(-0.3, 0.3), this.y + rand(0.2, 1.6), this.z + rand(-0.3, 0.3), -this.vx * 0.6, 0, -this.vz * 0.6, { color: '#cfefff', life: 0.18, grav: 0, width: 0.015, len: 0.02 });
   },
@@ -746,11 +767,14 @@ Object.assign(Player, {
     const big = (0.5 + 0.5 * charge) * (1 + this.rushBonus * 0.08);
     this.breakBarrier(dx, dz, charge, big);
     FX.ring(this.x, this.y + 0.04, this.z, 0.3, 2.6 * big, { color: '#ffffff', life: 0.3, thick: 0.06, ground: true });
-    FX.dust(this.x, this.y, this.z, 12, { dir: [-dx, -dz], speed: 5 * big, size: [0.25, 0.6] });
+    const veeV2 = globalThis.VEE_WALK_V2 && VeeMove.on(this); // (Vee: VeeMove.burst, below, throws the break's grit: one cloud, not two)
+    if (!veeV2) FX.dust(this.x, this.y, this.z, 12, { dir: [-dx, -dz], speed: 5 * big, size: [0.25, 0.6] });
 
     FX.burst(this.x, this.y + 0.2, this.z, 16, { dir: [-dx, 0.4, -dz], spread: 1, speed: [3, 9], colors: ['#ffffff', '#cfefff'], life: [0.1, 0.3] });
     Cam.kickDir(-dx, 0, -dz, 1.2); Cam.addTrauma(0.15 + 0.2 * charge);
     Sound.rushLaunch(this.rushBonus);
+    // (Beat 3: her launch's first drive, out of the blocks or out of a sprint's coil alike; VeeMove.load no longer fires its own)
+    if (veeV2) VeeMove.burst(this, VeeMove.st(this), charge);
   },
   stateLaunch(dt) { // the step itself: a beat of full commitment
     this.gravity(dt); this.move(dt);
@@ -1426,10 +1450,13 @@ Object.assign(Player, {
     // lightning off the body
     for (let i = 0; i < 2 + 3 * charge; i++) this.bolt(x, y + rand(0.4, 1.6), z, x - dx * rand(2, 5) + rand(-1.5, 1.5), y + rand(0, 2.5), z - dz * rand(2, 5) + rand(-1.5, 1.5), { color: i ? col : '#ffffff', width: 0.04, life: 0.18 });
     FX.zoomBlur(x + dx * 2, y + 1.1, z + dz * 2, 0.25 + 0.35 * charge);
+    // (Beat 3, Vee: the 009 Re:Cyborg tunnel opens at the break: the world's lights smeared toward where she goes, none round her: render.js
+    // streak, which the zoom blur never suppresses; rushTrail holds it while the rush lasts)
+    if (this.hero === 'vee') { FX.streak = Math.max(FX.streak, (0.72 + 0.28 * charge) * (Settings.get('motionFx') || 0)); FX.streakC = [x + dx * 80, y + 1.2, z + dz * 80]; FX.streakHole = [x, y + 1, z]; }
     FX.impactLines(x, y + 1.1, z, { n: 10 + Math.floor(10 * charge), len: [1.2, 3], life: 0.14, r0: 0.6, color: col });
     if (this.rushBonus > 0) this.groundCracks(x, y, z, 3 + Math.floor(softLv(this.rushBonus, 6)), 2 + this.rushBonus * 0.2, { color: COL.gold, width: 0.04 });
     this.squash(1.1 + 0.06 * charge);
-    if (charge > 0.7) this.ink(x, y + 1.1, z, 0.35 + this.rushBonus * 0.06, col);
+    if (charge > 0.7) { if (this.hero === 'vee') { if (!FX.impact) FX.impactFrame(x, y + 1.1, z, { dur: 0.08, mode: 'release', color: col }); } else this.ink(x, y + 1.1, z, 0.35 + this.rushBonus * 0.06, col); } // (Vee: the ink beat without its dust wall, which her low chase camera would ride inside)
     // the camera snaps back and wide
     Cam.dist += 1.2 * charge + 0.3; Cam.punchZoom(-0.06 * big);
     Sound.rushBreak(charge, this.rushBonus);
@@ -1439,6 +1466,14 @@ Object.assign(Player, {
     const J = this.J, col = this.rushColor();
     // wind streaks held in the world, not on the screen: you run past them
     const ux = this.vx / (sp || 1), uz = this.vz / (sp || 1);
+    // (Beat 3, Vee: the Mach tunnel held, the world's lights streaming past her toward one point ahead while she stays sharp in its hole, and
+    // a crisp afterimage left every 55 ms; FX.realTick lets the streak go at 4/s when the rush ends)
+    if (this.hero === 'vee') {
+      const mfx = Settings.get('motionFx') || 0, k = clamp01((sp - 10.5) / 10) * 0.78 * mfx;
+      if (k > 0) { FX.streak = Math.max(FX.streak, k); FX.streakC = [this.x + ux * 80, this.y + 1.2, this.z + uz * 80]; FX.streakHole = [this.x, this.y + 1, this.z]; }
+      this.ghostT = (this.ghostT || 0) - dt;
+      if (mfx > 0 && this.onGround && this.ghostT <= 0) { this.ghostT = 0.055; FX.ghost(this, this.rushBonus > 0 ? '#ffe7a8' : '#cfefff', 0.2, 0.16); }
+    }
     for (let i = 0, n = Math.floor(dt * (sp - 8) * 7 + rand()); i < n; i++) {
       const ahead = rand(3, 10), side = rand(1, 4) * (chance(0.5) ? 1 : -1);
       FX.spark(this.x + ux * ahead - uz * side, this.y + rand(0.15, 2.8), this.z + uz * ahead + ux * side, -ux * 4, 0, -uz * 4, { color: '#e8f2ff', life: rand(0.25, 0.45), grav: 0, drag: 0, width: 0.01, len: 0.18 });

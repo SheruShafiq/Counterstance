@@ -291,8 +291,14 @@ const Cam = {
     const sp = Math.hypot(P.vx, P.vz), fall = Math.max(0, -P.vy);
     const rushF = (P.rush && P.coilT < 0 ? 6 + Math.min(10, P.rushBonus * 0.6) : 0) + (P.state === 'slide' ? 5 : 0) + (P.state === 'wallrun' ? 4 : 0) + (P.state === 'grapple' ? 5 + Math.min(10, Math.hypot(P.vx, P.vy, P.vz) * 0.3) : 0) + (P.state === 'ride' && Cycle.bike ? clamp((Math.abs(Cycle.bike.v) - 6) * 0.3, 0, 7) + (Cycle.bike.boostT > 0 ? 6 : 0) : 0) + (P.waveCamT > 0 ? 8 + (P.waveCamK || 1) * 2 : 0), coilF = -(P.rushCharge || 0) * 5;
     const spF = rushF ? Math.max(9, clamp((sp - 8) * 0.8, 0, 16)) : clamp((sp - 8) * 0.8, 0, 16); // the rush keeps its wide view as the burst bleeds
-    this.fovSpeed = damp(this.fovSpeed, spF + clamp((fall - 15) * 0.25, 0, 12) + rushF + coilF, 4, dt);
-    this.rushDrop = damp(this.rushDrop, P.rush && P.onGround && P.coilT < 0 ? 0.75 : 0, 3, dt); // low to the ground while rushing
+    // (Beat 3, Vee: her sprint opens the view a little more (~+4° at 10.5 m/s) and the camera drops 0.2 m; her rush drops it 0.72 m, the
+    // low chase of the 009 Re:Cyborg run, its view opened +11° at 14 m/s to +15.5° at 28 (the camera close, game.js: she fills ~a quarter of the frame) (its own ramp: Clyde's two terms summed to +32°).
+    // Walking and jogging, neither)
+    const vee = P.hero === 'vee', sprF = vee && P.sprint && !P.rush && P.coilT < 0 ? 2 * sstep(MV.RUN, MV.SPRINT, sp) : 0;
+    const runF = vee && P.rush && P.coilT < 0 ? 11 + 4.5 * sstep(14, 28, sp) : spF + rushF + coilF + sprF;
+    this.fovSpeed = damp(this.fovSpeed, runF + clamp((fall - 15) * 0.25, 0, 12), 4, dt);
+    const drop = P.onGround && P.coilT < 0 ? (P.rush ? (vee ? 0.72 : 0.75) : vee && P.sprint ? 0.2 : 0) : 0;
+    this.rushDrop = damp(this.rushDrop, drop, 3, dt); // low to the ground while rushing
     const HC = (P.def && P.def.cam) || null, fpp = !!(P.fpp && !cine); // the hero's camera (Clyde: over his shoulder; first person)
     // a hero swap glides to the new hero's distance in ~0.4 s, not the ~1 s a distance change usually takes (2026-10-17, the user's wife: "It takes
     // longer than it needs to, to adjust switch"); the distance and the shoulder only, never the yaw (rule 5)

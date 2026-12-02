@@ -2000,10 +2000,11 @@ registerProcessor('cs-tp', CsTp);`;
       const lf = ctx.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 180;
       roarG = ctx.createGain(); roarG.gain.value = 0; b.connect(lf); lf.connect(roarG); roarG.connect(sfx); b.start();
     }
-    const t = now(), k = Math.max(0, Math.max(fallV, hs * 0.35) - 8);
-    glide(windG.gain, muted ? 0 : Math.min(0.55, k * 0.008) * (diving ? 1.3 : 1), t, 0.08);
-    glide(windF.frequency, Math.min(9000, 350 + k * 28), t, 0.1);
-    glide(roarG.gain, muted || !diving ? 0 : Math.min(0.8, Math.max(0, fallV - 22) * 0.012), t, 0.1);
+    const t = now(), airV = Math.max(fallV - 8, (hs - 9.5) * 1.35), k = Math.max(0, airV);
+    const rushShear = hs > 13.5 ? clamp01((hs - 13.5) / 10) : 0;
+    glide(windG.gain, muted ? 0 : Math.min(0.55, k * 0.0085 + rushShear * 0.14) * (diving ? 1.3 : 1), t, 0.08);
+    glide(windF.frequency, Math.min(9000, 350 + k * 34 + rushShear * 950), t, 0.1);
+    glide(roarG.gain, muted ? 0 : Math.min(0.8, (diving ? Math.max(0, fallV - 22) * 0.012 : 0) + rushShear * 0.22), t, 0.1);
     if (diving && fallV > 26 && ok() && Math.random() < Math.min(0.5, (fallV - 26) * 0.01)) crack({ t, gain: crand(0.02, 0.07), dest: out('sfx', crand(-0.6, 0.6)), f: crand(2000, 6000), d: crand(0.003, 0.01) });
   }
   function rushLaunch(bonus = 0) { // the launching step: a boom under the feet
@@ -3363,6 +3364,7 @@ registerProcessor('cs-tp', CsTp);`;
     stepFore: { own: 'vee_fore', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.002, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
     stepCloth: { own: 'vee_cloth', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0012, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     stepHeelRun: { own: 'vee_heelRun', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0043, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
+    stepHeelSprint: { own: 'vee_heelSprint', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0052, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.25, 1.25) },
     stepClothRun: { own: 'vee_clothRun', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0015, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     sheathSettle: { own: 'vee_settle', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.0016, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)

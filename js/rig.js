@@ -462,8 +462,10 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   // the face: a little of the head's pitch; where a body asks for it (ent.faceSpine, Vee's run, veemove.js), leaning past ~20° it turns with
   // the head on the spine, so a body near level looks down the road ahead and never keeps its face on the horizon (2026-10-19, FB-1018: the
   // rush's face "turned upwards ... breaking her neck": at a 88° lean the horizon face was a 90° bend of the neck). Every other pose as it was
-  const fw = clamp01((lean - 0.35) / 0.45), fwS = fw * fw * (3 - 2 * fw) * (ent.faceSpine || 0);
-  dirIn(J.cF, J.cRt, p.hdY, lerp(-p.hdP * 0.6, -(lean + p.hdP), fwS), J.faceF);
+  // (Vee's segmented spine carries its pitch in _vee, the run's lean and cLean emptied into it: her chest's own pitch is the face's lean)
+  const fLean = vee && ent.faceSpine ? lean + (vee.lumbarPitch || 0) + (vee.chestPitch || 0) : lean;
+  const fw = clamp01((fLean - 0.35) / 0.45), fwS = fw * fw * (3 - 2 * fw) * (ent.faceSpine || 0);
+  dirIn(J.cF, J.cRt, p.hdY, lerp(-p.hdP * 0.6, -(fLean + p.hdP), fwS), J.faceF);
   if (vee) {
     J.headRoll = vee.headRoll || 0;
     const h = J.headBasis || (J.headBasis = { fwd: new V3(), up: new V3(), rt: new V3() });
@@ -491,7 +493,7 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   // (an authored elbow, [right, up, forward] in the chest's frame: the walk's carries, veemove.js walkCarry, same tick as the hands)
   if (vee?.poleR) poleR.set(0, 0, 0).addScaledVector(J.cRt, vee.poleR[0]).addScaledVector(J.torsoUp, vee.poleR[1]).addScaledVector(J.cF, vee.poleR[2]);
   if (p.eR) poleR.applyAxisAngle(_t1.subVectors(hR, J.shR).normalize(), p.eR);
-  ik3(J.shR, hR, b.ua * s, b.fa * s, poleR, J.elR, J.haR);
+  ik3(J.shR, hR, b.ua * s, b.fa * s, poleR, J.elR, J.haR, 0.436, vee?.armSoft ?? 0.04); // (armSoft: Vee's rush, its arms near straight, veemove.js finishRun)
   J.tip.copy(J.haR).addScaledVector(J.bDir, b.blade * (p.bK ?? 1) * s);
   J.pom.copy(J.haR).addScaledVector(J.bDir, -b.hilt * s);
   // left hand: free target, blended onto the hilt by `grip`
@@ -502,7 +504,7 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   if (vee?.armPoleMode === 'loco') poleL.copy(J.torsoUp).multiplyScalar(-1).addScaledVector(J.cF, -0.72).addScaledVector(J.cRt, -0.08);
   if (vee?.poleL) poleL.set(0, 0, 0).addScaledVector(J.cRt, vee.poleL[0]).addScaledVector(J.torsoUp, vee.poleL[1]).addScaledVector(J.cF, vee.poleL[2]);
   if (p.eL) poleL.applyAxisAngle(_t1.subVectors(hL, J.shL).normalize(), p.eL);
-  ik3(J.shL, hL, b.ua * s, b.fa * s, poleL, J.elL, J.haL);
+  ik3(J.shL, hL, b.ua * s, b.fa * s, poleL, J.elL, J.haL, 0.436, vee?.armSoft ?? 0.04);
   dirIn(J.cF, J.cRt, p.lY, p.lP, J.lDir);
   J.tipL.copy(J.haL).addScaledVector(J.lDir, b.blade * 0.72 * s);
   J.pomL.copy(J.haL).addScaledVector(J.lDir, -b.hilt * 0.6 * s);

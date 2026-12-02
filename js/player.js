@@ -964,7 +964,8 @@ const Player = {
     const J = this.J;
     const rushMotion = this.hero === 'vee' && (this.state === 'launch'
       || (this.state === 'free' && (this.rushCharge > 0 || this.coilT >= 0 || this.rush || this.vm?.loadL || this.vm?.burst))
-      || (this.state === 'dash' && this.backstep && Input.held('dash')));
+      || (this.state === 'dash' && (this.backstep && Input.held('dash') || this.sprint && this.onGround)) // (Beat 3: the dash that latches her sprint is footwork, not a cut)
+      || (this.state === 'free' && (this.anim.proc === mvVeeRun || this.anim.proc === mvVeeWalk) && !(this.parryWin > 0) && !(this.vfl && this.vfl.u > 0))); // (walking, jogging, sprinting: no blade trail, not even one sample)
     if (rushMotion) this.smear.hist.length = 0;
     else if (H.blade) this.smear.push(J.haR, J.tip, this, this.time); // (no blade, no blade trail: a phantom sword swung with Clyde, CS-005)
     // secondary motion

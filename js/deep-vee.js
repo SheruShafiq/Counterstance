@@ -274,6 +274,15 @@ Deep.recipe(function (Deep) {
     room(out, { amt: 0.045, tail: 0.095 });
     put(out, thump(0.045, rr(108, 116), rr(84, 90), rr(0.0075, 0.0095)), 0.0015, { gain: 0.36 });
     return finish(out, -6); });
+  // vee_heelSprint: Beat 3 sprint & ultra-rush stiletto strike — crisper metallic bite, tighter shorter tail so 260-340 spm stays razor-clean,
+  // plus a harder punchy concrete thump under the boot
+  D.def('vee_heelSprint', () => { const out = canvas(0.11);
+    put(out, nrm(modes(contact({ ms: rr(0.1, 0.17), hard: 0.97, rough: 0.28 }), MAT.stone(rr(0.4, 0.52), 0.22), 0.016)), 0, { gain: 0.68 });
+    put(out, nrm(strike('trinket', { ms: 0.042, hard: 0.98, rough: 0.12, sec: 0.016, args: [rr(3400, 4900), 0.06] })), 0.0008, { gain: 0.19 });
+    put(out, burst(0.013, rr(1700, 2600), 0.9, 0.0005, 0.009), 0, { gain: 0.19 });
+    room(out, { amt: 0.035, tail: 0.07 });
+    put(out, thump(0.038, rr(124, 138), rr(82, 92), rr(0.006, 0.008)), 0.001, { gain: 0.44 });
+    return finish(out, -6); });
   D.def('vee_clothRun', () => { const sec = rr(0.085, 0.115), out = canvas(sec + 0.04);
     putPair(out, () => burst(sec, (t) => 1050 + 730 * Math.sin(Math.PI * clamp(t / sec, 0, 1)), 0.83, sec * 0.28, sec * 0.65, 'pink'), 0, { gain: 0.48, common: 0.5 });
     putPair(out, () => nrm(grains(sec, 7, () => crinkle(rr(0.18, 0.45), 900, 3100), { decay: 1 })), 0, { gain: 0.13, common: 0.3 });
