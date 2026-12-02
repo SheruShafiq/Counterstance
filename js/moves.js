@@ -481,7 +481,8 @@ function mvVeeRun(e, out) {
   out.hx = sway; out.hz = surge * w.straight / s; out.yaw = d2r(8.5) * twist; out.pR = R.hipRoll * drop;
   out.lean = d2r(11.5 + 3.5 * drawn) + d2r(0.7) * Math.cos(2 * TAU * phase);
   out.cLean = d2r(-3) + L.chest; out.roll = -0.035 * roll;
-  out.cYaw = -d2r(19 + 6 * drawn) * Math.cos(TAU * (phase - 0.05));
+  // (2026-12-02: calmer, composed upper-body twist — ±19/25° churned her shoulders and arms wildly while jogging)
+  out.cYaw = -d2r(11 + 1.5 * drawn) * Math.cos(TAU * (phase - 0.05));
   out.hdY = out.yaw + out.cYaw; out.hdP = -0.025 + L.head; out.sR = out.sL = -L.shoulder;
   out.grip = out.eR = out.eL = 0;
   return out;

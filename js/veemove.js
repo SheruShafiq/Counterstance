@@ -242,7 +242,7 @@ const V_SPRINT = { loose: { rR: 0.17, aR: d2r(100), yR: -0.6, grip: 0 }, free: {
 const _veeTorso = newJoints();
 // (sheathed, standing and walking: the right elbow out by her waist and down, so the forearm comes forward and across at the belt to the
 // tsuka and never under her chest (2026-12-02); running sheathed, the arm swings at her side, the elbow back)
-const _VEE_POLES = { sheath: { poleR: [0.9, -1, -0.2], poleL: [-0.45, -1, -0.62] }, sheathRun: { poleR: [0.3, -0.45, -1], poleL: [-0.45, -1, -0.62] },
+const _VEE_POLES = { sheath: { poleR: [0.9, -1, -0.2], poleL: [-0.45, -1, -0.62] }, sheathRun: { poleR: [0.36, -1, -0.58], poleL: [-0.42, -1, -0.66] },
   fwd: { poleR: [0.6, -1, -0.45], poleL: [-0.45, -1, -0.62] }, rev: { poleR: [0.55, -1, -0.35], poleL: [-0.45, -1, -0.62] } };
 // Beat 1 walk (live by default so the user can test in prod; toggleable via VeeMove.setWalkV2(false) or window.VEE_WALK_V2 = false).
 globalThis.VEE_WALK_V2 = globalThis.VEE_WALK_V2 !== false;
@@ -358,14 +358,18 @@ const VeeMove = {
   },
   // the pose hook's last word (vee.js): the stride's or the stand's finish, then the coaxial draw and sheathe on that final torso
   finishWalk(e, p) {
-    // the saya settling into its rest in her obi while she stands or walks sheathed, and out of it for anything else (VCX.SAYA_REST)
+    // the saya settling into its rest in her obi while she stands or walks sheathed, and stabilized by her left hand during run (sayaCalm)
     const m = this.st(e), a = e.anim, dt = clamp(e.time - (m.srT ?? e.time), 0, 0.05); m.srT = e.time;
     const rest = e.vGrip === VG.SHEATH && !m.tr && !a.overlay && !(a.clip && !a.done) && (a.proc === mvVeeWalk || this.idleV2(e)) ? 1 : 0;
     m.sayaRest = (m.sayaRest ?? rest) + (rest - (m.sayaRest ?? rest)) * (1 - Math.exp(-VCX.SAYA_REST.rate * dt));
+    const calm = a.proc === mvVeeRun && !a.clip && !a.overlay ? 1 : 0;
+    m.sayaCalm = (m.sayaCalm ?? calm) + (calm - (m.sayaCalm ?? calm)) * (1 - Math.exp(-12 * dt));
     if (e.anim.proc === mvVeeRun && !e.anim.clip) this.finishRun(e, p);
     else if (e.anim.proc === mvVeeWalk && !e.anim.clip) this.finishStride(e, p);
     else this.finishIdle(e, p);
     this.coax(e, p);
+    // Turning sharply while freely jogging or walking drawn never leaves an attack slash smear across her legs.
+    if (e.smear && e.state === 'free' && !(e.parryWin > 0) && !(e.vfl && e.vfl.u > 0) && (a.proc === mvVeeRun || a.proc === mvVeeWalk || this.idleV2(e))) e.smear.hist.length = 0;
   },
   runBoot(e, w, q, phase, weight, J) {
     const R = VEE_RUN, s = e.scale || 1, duty = w.duty, down = phase < duty, sg = q.side === 'R' ? 1 : -1;
@@ -474,34 +478,36 @@ const VeeMove = {
   },
   runCarry(e, p, J, w, weight, twist) {
     const s = e.scale || 1, drawn = e.vGrip !== VG.SHEATH;
-    const v = p._vee, poles = drawn ? { poleR: [0.46, -1, -0.42], poleL: [-0.08, -1, -0.72] } : _VEE_POLES.sheathRun;
+    const v = p._vee, poles = drawn ? { poleR: [0.16, -1, -0.84], poleL: [-0.42, -1, -0.66] } : _VEE_POLES.sheathRun;
     const def = [[0.55, -1, -0.35], [-0.55, -1, -0.35]];
     for (const [i, k] of ['poleR', 'poleL'].entries()) {
       const pole = w[k] || (w[k] = (e.vm.lastVee?.[k] || def[i]).slice());
       for (let j = 0; j < 3; j++) pole[j] = damp(pole[j], poles[k][j], 18, w.dt);
       v[k] = pole;
     }
-    p.grip *= 1 - weight;
+    p.grip *= 1 - weight; p.eR *= 1 - weight; p.eL *= 1 - weight;
     const sink = (w.load?.hand || 0) * s; // (the hands and the blade sinking a beat after the hips catch her: moves.js VEE_RUN.follow)
     if (!drawn) {
-      this.sayaHand(e, p, J, weight, 0.045);
-      // the right arm at her side in the stride's counter-swing (back as the right boot strikes), the elbow 45-65° (more bent going forward),
-      // the hand never past her centre line: both hands on the hilt are the sprint's (Beat 3)
+      this.sayaHand(e, p, J, weight, 0.042);
+      // (2026-12-02: grounded, gruff, economical fighter swing — lower heavier arm (~34-43° flex) riding down beside her hip/outer thigh
+      // instead of a dainty 60° princess tuck pumping high across her ribs; both hands on the hilt are the sprint's, Beat 3)
       const fwd = -Math.cos(TAU * (w.phase - 0.03));
-      this.hangHand(e, p, J, 0.06 + 0.44 * fwd, d2r(55) + d2r(10) * fwd, 0.035 - 0.02 * fwd, _vmA);
+      this.hangHand(e, p, J, -0.12 + 0.25 * fwd, d2r(36) + d2r(7) * fwd, 0.068 - 0.01 * fwd, _vmA);
       _vmA.y -= sink;
       this.runHand(e, p, J, 'R', _vmA, weight);
       return;
     }
-    _vmA.copy(J.hip).addScaledVector(J.Rt, 0.243 * s).addScaledVector(J.F, (-0.12 - 0.024 * twist) * s);
-    _vmA.y += 0.03 * s - sink;
+    // Drawn jog: left hand calmly steadying the stabilized empty saya; right arm long and low behind her right hip (no chicken-wing elbow)
+    // with the katana streaming sleekly back-and-down, cutting edge facing down-and-slightly-out in every world heading
+    this.sayaHand(e, p, J, weight, 0.03);
+    const d = 0.51 * s, o = 0.072 * s, sw = -0.36 - 0.04 * twist, h = Math.sqrt(Math.max(0, d * d - o * o));
+    this.shoulder(e, J, p, 'R', _vmA);
+    _vmA.addScaledVector(J.Rt, o).addScaledVector(J.F, Math.sin(sw) * h);
+    _vmA.y -= Math.cos(sw) * h + sink;
     this.runHand(e, p, J, 'R', _vmA, weight);
-    p.bY += wrapAngle(d2r(140 + 3.5 * twist) + p.yaw + p.cYaw - p.bY) * weight;
-    p.bP = lerp(p.bP, d2r(-16 + 3 * twist), weight);
-    p.bR += wrapAngle(Math.PI / 2 - p.bR) * weight;
-    _vmA.copy(J.hip).addScaledVector(J.Rt, -0.166 * s).addScaledVector(J.F, (0.055 - 0.145 * twist) * s);
-    _vmA.y += (-0.026 + 0.027 * twist * twist) * s - sink;
-    this.runHand(e, p, J, 'L', _vmA, weight);
+    p.bY += wrapAngle(d2r(160 + 2 * twist) + p.yaw + p.cYaw - p.bY) * weight;
+    p.bP = lerp(p.bP, d2r(-22 + 2 * twist), weight);
+    p.bR += wrapAngle(d2r(192) - p.bR) * weight;
   },
   // the sword arm hanging from its shoulder (rig.js' own socket, on this torso): swung `swing` rad forward of straight down in the chest's
   // heading, the elbow bent `flex` (that sets the shoulder-to-wrist span), the wrist `out` m to the side of the shoulder
@@ -693,7 +699,7 @@ const VeeMove = {
     const turn = (a, g) => a + wrapAngle(g - a) * k;
     if (e.vGrip === VG.FWD) {
       p.rR = lerp(p.rR, 0.33, k); p.aR = turn(p.aR, d2r(31)); p.yR = lerp(p.yR, -0.53 + 0.003 * b, k);
-      p.bY = turn(p.bY, d2r(6)); p.bP = lerp(p.bP, d2r(-24) + d2r(0.8) * b, k); p.bR = turn(p.bR, 0);
+      p.bY = turn(p.bY, d2r(6)); p.bP = lerp(p.bP, d2r(-24) + d2r(0.8) * b, k); p.bR = turn(p.bR, d2r(-15));
     } else this.mixPose(p, VA.rev, k);
   },
   // standing (the idle layer, with the walk on): her tall stance's channels; the hands from a torso on the spine she'll be drawn with
@@ -823,9 +829,9 @@ const VeeMove = {
     this.sayaHand(e, p, J, k, 0.03);
     const turn = (a, b) => a + wrapAngle(b - a) * k;
     if (e.vGrip === VG.FWD) {
-      // the sword hand low by her right hip, a little ahead; the blade forward and down, gliding on the stride
+      // the sword hand low by her right hip, a little ahead; the blade forward and down, cutting edge down-out, gliding on the stride
       p.rR = lerp(p.rR, 0.33 + 0.005 * c, k); p.aR = turn(p.aR, d2r(31) + d2r(1.2) * c); p.yR = lerp(p.yR, -0.53 + 0.006 * b2, k);
-      p.bY = turn(p.bY, d2r(6) + d2r(1.5) * c); p.bP = lerp(p.bP, d2r(-24) + d2r(1.4) * sn, k); p.bR = turn(p.bR, 0);
+      p.bY = turn(p.bY, d2r(6) + d2r(1.5) * c); p.bP = lerp(p.bP, d2r(-24) + d2r(1.4) * sn, k); p.bR = turn(p.bR, d2r(-15));
     } else {
       this.mixPose(p, VA.rev, k); p.aR += d2r(2) * c * k; p.yR += 0.005 * b2 * k;
     }
@@ -1044,8 +1050,19 @@ const VeeMove = {
     dir.set(-F0 * ca * 0.97 - R0 * out, -sa, -F2 * ca * 0.97 - R2 * out).normalize(); // back, down, a little out
     if (J.spineSeg) {
       const { pelvFwd, pelvUp, pelvRt } = J.spineSeg;
-      mouth.copy(J.hip).addScaledVector(pelvRt, -lat * s).addScaledVector(pelvFwd, fw * s).addScaledVector(pelvUp, up * s);
-      dir.copy(pelvFwd).multiplyScalar(-ca * 0.97).addScaledVector(pelvRt, -out).addScaledVector(pelvUp, -sa).normalize();
+      // During run her left hand and mag-gimbal actively damp the pelvis' ±10° roll and ±8.5° yaw so the saya rides calm and controlled
+      // instead of bobbing like a loose pendulum (2026-12-02).
+      const cm = (e.vm && e.vm.sayaCalm) || 0, u = 1 - 0.86 * cm;
+      if (cm > 1e-4) {
+        _vbF.copy(J.F).lerp(pelvFwd, u).normalize();
+        _vbR.copy(J.Rt).lerp(pelvRt, u).normalize();
+        _vbU.set(0, 1, 0).lerp(pelvUp, u).normalize();
+        mouth.copy(J.hip).addScaledVector(_vbR, -lat * s).addScaledVector(_vbF, fw * s).addScaledVector(_vbU, up * s);
+        dir.copy(_vbF).multiplyScalar(-ca * 0.97).addScaledVector(_vbR, -out).addScaledVector(_vbU, -sa).normalize();
+      } else {
+        mouth.copy(J.hip).addScaledVector(pelvRt, -lat * s).addScaledVector(pelvFwd, fw * s).addScaledVector(pelvUp, up * s);
+        dir.copy(pelvFwd).multiplyScalar(-ca * 0.97).addScaledVector(pelvRt, -out).addScaledVector(pelvUp, -sa).normalize();
+      }
     }
     const sb = e.vm && e.vm.sb; if (sb && (sb.tilt || sb.turn || sb.fwd || sb.pull)) this.biki(e, mouth, dir, sb, J, yw); // (the saya-biki, VCX)
     if (typeof World !== 'undefined') { const gy = World.groundAt(mouth.x, mouth.z, mouth.y + 0.2), tipY = mouth.y + dir.y * 1.02 * s; if (tipY < gy + 0.04) { dir.y = Math.min(0.3, (gy + 0.04 - mouth.y) / (1.02 * s)); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.hypot(dir.x, dir.z); dir.x *= hz; dir.z *= hz; } }
@@ -1099,7 +1116,8 @@ const VeeMove = {
   // under the blade. Worked in the pose's own chest frame with the rig's own arm (rig.js solveRig, ik3), 25 tries a frame.
   wrist(P, p, m, dt) {
     const fig = P.fig, hand = fig && fig.weaponParts && fig.weaponParts[0];
-    if (P.vGrip !== VG.FWD || m.tr || (hand && !hand.g.visible) || P.vt) { m.eOff = damp(m.eOff || 0, 0, 20, dt); if (Math.abs(m.eOff) > 1e-3) p.eR = (p.eR || 0) + m.eOff; return; } // (a draw or a sheathe lays the blade itself: VeeMove.coax)
+    const authored = !P.anim.clip && !P.anim.overlay && (P.anim.proc === mvVeeRun || P.anim.proc === mvVeeWalk || this.idleV2(P));
+    if (P.vGrip !== VG.FWD || m.tr || authored || (hand && !hand.g.visible) || P.vt) { m.eOff = damp(m.eOff || 0, 0, 20, dt); if (Math.abs(m.eOff) > 1e-3 && !authored) p.eR = (p.eR || 0) + m.eOff; return; } // (a draw, sheathe or authored carry lays the elbow itself)
     const b = P.build, s = P.scale || 1, ua = b.ua * s, fa = b.fa * s, tl = p.lean + (p.cLean || 0), cr = Math.cos(p.roll), sr = Math.sin(p.roll);
     const S0 = b.sw * s - 0.05 * s * sr * Math.cos(tl), S1 = -0.05 * s * Math.cos(tl) * cr + (-sr * b.sw + (p.sR || 0)) * s, S2 = -0.05 * s * Math.sin(tl);
     let ax0 = p.rR * s * Math.sin(p.aR) - S0, ax1 = p.yR * s - S1, ax2 = p.rR * s * Math.cos(p.aR) - S2, d = Math.hypot(ax0, ax1, ax2) || 1e-3;

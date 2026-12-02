@@ -2708,16 +2708,21 @@ function sayaKit(H, prof, Ls, sx, sz, sc) {
 // she works it. A chunky habaki with twin micro-locks; a swept, faceted wing guard with angled vents; an angular grip of machined plates
 // over a crimson core; a heavy kashira with a status bar. The saya an armoured composite 5.8 cm deep at its mouth, three chamfered clamp
 // bands (her hair clamps' own, white-ticked), a recessed side rail with the induction rail gleaming inside, a chisel-cut kojiri ──
-const VEE_TACHI = { len: 0.88, tk: 0.87 };
+const VEE_TACHI = { len: 0.88, tk: 0.9 };
 function hfTachiBlade() {
   const { len, tk } = VEE_TACHI, cx = (t) => 0.024 * t * t, W = (t) => lerp(0.044, 0.035, t);
   // the spine's machined notch just over the habaki: down 6.8 mm, half back up, then flush again, each a steep chamfered step
   const notch = (y) => 0.0068 * sstep(0.029, 0.031, y) * (1 - 0.5 * sstep(0.054, 0.056, y)) * (1 - sstep(0.075, 0.077, y));
-  const S = (t) => { const y = t * len, u = t > tk ? (t - tk) / (1 - tk) : 0, c = cx(t), w = W(t), back = c + w / 2 - notch(y) - 0.005 * u;
-    const edK = cx(tk) - W(tk) / 2, tip = cx(1) + W(1) / 2 - 0.005, ed = u > 0 ? lerp(edK, tip, u) : c - w / 2, h = lerp(0.0088, 0.006, t) * (1 - 0.82 * u) / 2;
-    return { y, back, ed, h, ch: back - ed, u }; };
-  const ts = []; for (let i = 0; i <= 90; i++) ts.push(i / 90);
-  for (const y of [0.029, 0.031, 0.054, 0.056, 0.075, 0.077]) ts.push(y / len); ts.push(tk - 0.0005, tk + 0.0005);
+  // (2026-12-02: true swept chu-o-kissaki: unbroken spine curve all the way to the needle tip, crisp yokote at tk, taut convex fukura arc
+  // on the cutting edge instead of the old 11.4 cm straight box-cutter wedge with a drooping spine)
+  const S = (t) => { const y = t * len, u = t > tk ? (t - tk) / (1 - tk) : 0, c = cx(t), w = W(t), back = c + w / 2 - notch(y);
+    const edK = cx(tk) - W(tk) / 2, tip = cx(1) + W(1) / 2, fuk = 0.22 * u + 0.78 * Math.pow(u, 1.55);
+    const ed = u > 0 ? lerp(edK, tip, fuk) : c - w / 2, h = lerp(0.0088, 0.006, t) * (1 - 0.92 * u * u) / 2;
+    return { y, back, ed, h, ch: Math.max(0, back - ed), u }; };
+  const ts = []; for (let i = 0; i <= 96; i++) ts.push(i / 96);
+  for (const y of [0.029, 0.031, 0.054, 0.056, 0.075, 0.077]) ts.push(y / len);
+  for (let i = 1; i <= 10; i++) ts.push(lerp(tk, 1, i / 10));
+  ts.push(tk - 0.0004, tk + 0.0004);
   ts.sort((a, b) => a - b);
   const st = [], edge = [];
   for (const t of ts) { const { y, back, ed, h, ch, u } = S(t), kb = u > 0 ? 1.15 : 1;
@@ -2802,23 +2807,35 @@ function hfTachi(H) {
 // blade, traced in white; a smooth obsidian grip split by a white seam; a pointed kashira with a white diamond core. The saya sleek
 // obsidian, 5.5 cm at the mouth tapering to a faceted spear tip, shingled mag-collar plates over its upper third (her hair's plates),
 // white contour lines along its ridges and each plate's bevel ──
-const VEE_VOID = { len: 0.9 };
+const VEE_VOID = { len: 0.9, tk: 0.885 };
 function voidEdgeBlade() {
-  const { len } = VEE_VOID, cx = (t) => 0.032 * t * t, W = (t) => lerp(0.043, 0.031, t);
-  const S = (t) => { const y = t * len, c = cx(t), w = W(t), k = sstep(0.83, 1, t), back = c + w / 2 * (1 - 0.2 * k), ed = lerp(c - w / 2, back, Math.pow(k, 1.5));
-    return { y, back, ed, h: lerp(0.0082, 0.0054, t) * (1 - 0.85 * k * k) / 2, ch: back - ed }; };
+  const { len, tk } = VEE_VOID, cx = (t) => 0.032 * t * t, W = (t) => lerp(0.043, 0.031, t);
+  // (2026-12-02: unbroken katana spine curve to a razor needle tip and a smooth convex fukura edge arc from tk — replaces the old
+  // sstep(0.83,1) pinched rat-tail beak and forked contour tip)
+  const S = (t) => { const y = t * len, u = t > tk ? (t - tk) / (1 - tk) : 0, c = cx(t), w = W(t), back = c + w / 2;
+    const edK = cx(tk) - W(tk) / 2, tip = cx(1) + W(1) / 2, fuk = 0.14 * u + 0.86 * Math.pow(u, 1.75);
+    const ed = u > 0 ? lerp(edK, tip, fuk) : c - w / 2;
+    return { y, back, ed, h: lerp(0.0082, 0.0054, t) * (1 - 0.92 * u * u) / 2, ch: Math.max(0, back - ed), u }; };
   // (white under the blade's steel tint (the rig's bladeMat, ~#8e9aac): each channel lifted so the product is a neutral white)
   const WH = (v) => [3.7 * v, 3.1 * v, 2.44 * v], VD = [0.03, 0.028, 0.03], VD2 = [0.075, 0.07, 0.068], VD3 = [0.045, 0.042, 0.042];
-  const N = 96, st = [], edge = [], rim = [], P = [];
+  const N = 108, st = [], edge = [], rim = [], P = [];
   for (let i = 0; i <= N; i++) { const o = S(i / N), { y, back, ed, h, ch } = o; P.push(o);
     st.push({ y, ring: [[back, 0, WH(1.25)], [back - 0.0011, h * 0.66, WH(1.0)], [back - 0.0019, h * 0.9, VD], [back - ch * 0.3, h, VD], [back - ch * 0.6, h, VD2],
       [back - ch * 0.62, h * 0.97, VD2], [back - ch * 0.85, h * 0.36, VD3], [back - ch * 0.862, h * 0.33, WH(1.1)], [ed, 0, WH(1.4)]] });
     edge.push([ed - 0.0004, y]); }
-  // the contour: a flat white rim in the blade's plane outside the edge (2.4 mm), over the tip and back down the spine (1.3 mm)
-  const out = (i, key, sg, wd) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], dx = b[key] - a[key], dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, o = P[i];
-    return [[o[key] - sg * dy / l * 0.0003, o.y + sg * dx / l * 0.0003, 0], [o[key] + sg * dy / l * wd, o.y - sg * dx / l * wd, 0]]; };
+  // the contour: a flat white rim in the blade's plane outside the edge (2.4 mm) and spine (1.3 mm), tapering cleanly into one shared needle
+  // tip so both rims fuse into a single razor point (never forked prongs past the kissaki)
+  const tipO = P[N], tipPrev = P[N - 1], tdx = tipO.back - tipPrev.back, tdy = tipO.y - tipPrev.y, tl = Math.hypot(tdx, tdy) || 1;
+  const tipPt = [tipO.back + tdx / tl * 0.0032, tipO.y + tdy / tl * 0.0032, 0];
+  const out = (i, key, sg, wd) => {
+    if (i === N) return [[tipO.back, tipO.y, 0], tipPt];
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], dx = b[key] - a[key], dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, o = P[i];
+    const tap = 1 - 0.72 * Math.pow(o.u, 1.5);
+    return [[o[key] - sg * dy / l * 0.0003 * tap, o.y + sg * dx / l * 0.0003 * tap, 0], [o[key] + sg * dy / l * wd * tap, o.y - sg * dx / l * wd * tap, 0]];
+  };
   for (let i = 0; i < N; i++) for (const [key, sg, wd] of [['ed', -1, 0.0024], ['back', 1, 0.0013]]) {
-    const w0 = wd * (0.55 + 0.45 * sstep(0, 0.08, i / N)), [A, B] = out(i, key, sg, w0), [C, D] = out(i + 1, key, sg, w0); rim.push([A, B, C, D]); }
+    const w0 = wd * (0.55 + 0.45 * sstep(0, 0.08, i / N)), w1 = wd * (0.55 + 0.45 * sstep(0, 0.08, (i + 1) / N));
+    const [A, B] = out(i, key, sg, w0), [C, D] = out(i + 1, key, sg, w1); rim.push([A, B, C, D]); }
   // the starfield: small four-point stars scattered over the void fuller on both faces (a seeded scatter, the same every build)
   let sd = 7755; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, stars = [];
   for (let n = 0; n < 170; n++) { const t = lerp(0.06, 0.8, rnd()), f = lerp(0.12, 0.58, rnd()), r = rnd(), s = 0.0006 + 0.0019 * r * r * r, sg = n % 2 ? 1 : -1, o = S(t);

@@ -733,11 +733,15 @@ class Figure {
     // eye: on the face, looking where the head looks
     this.eye.position.copy(J.head).addScaledVector(J.faceF, b.headR * 0.92 * s).addScaledVector(_U, 0.015 * s).addScaledVector(J.cRt, 0.035 * s);
     this.eye.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF);
-    // weapons
+    // weapons: orient the blade in the chest's heading frame so turning in the world never twists the edge like a compass needle
+    // (2026-12-02: setFromUnitVectors(_up, dir) rolled the blade by -ent.yaw, flipping the edge sideways at 90° and upside down at 180°)
+    const chYaw = Math.atan2(J.cF.x, J.cF.z);
+    _q.setFromAxisAngle(_U, chYaw);
     for (const w of this.weaponParts) {
       const hand = w.key === 'R' ? J.haR : J.haL, dir = w.key === 'R' ? J.bDir : J.lDir;
       w.g.position.copy(hand);
-      w.g.quaternion.setFromUnitVectors(_up, dir);
+      _t1.copy(dir).applyAxisAngle(_U, -chYaw);
+      w.g.quaternion.setFromUnitVectors(_up, _t1).premultiply(_q);
       // edge faces away from the body a little: roll around the blade
       w.g.rotateY((ent.anim.pose.bR || 0) + Math.PI / 2);
       w.g.scale.setScalar(s);
