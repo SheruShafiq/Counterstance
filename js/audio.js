@@ -1622,7 +1622,7 @@ registerProcessor('cs-tp', CsTp);`;
     noise({ buf: brown, t, d: 0.5, gain: 0.8, dest: d, filter: 'lowpass', f: 400, f2: 80 });
   }
   function death() {
-    if (!ok()) return;
+    holdStop(); if (!ok()) return; // (her update stops with her: a charge's drone held through the death screen)
     const t = now(); const d = out('sfx', 0);
     hush(0.12);
     sub({ t: t + 0.13, f: 90, f2: 25, d: 1.5, gain: 1, dest: d });
@@ -1786,11 +1786,13 @@ registerProcessor('cs-tp', CsTp);`;
   }
   // the player's dash: the air torn open, a short burst of jet, a thump
   // the dash: on the frame you press it, a snap, a flanged tear falling in pitch as the air goes by, a thump
-  function dashTear() {
-    if (!ok()) return; const t = now(), d = out('sfx', 0);
-    crack({ t, gain: 0.7, dest: d, f: 3200, d: 0.012 });
-    flange({ t, d: 0.17, f0: 1400, f1: 380, gain: 1.2, dest: d, fb: 0.78 });
-    tone({ type: 'sine', f: 120, f2: 48, t, a: 0.002, d: 0.12, gain: 0.7, dest: d });
+  // (k: its level, 1 the dash's own; the supersonic stride's third beat and her gear shifts play it under that, veemove.js supersonicFx.
+  // Squared: at 1 it is far into the mix's compressor, which gave a 0.35 back within 1 dB of the full dash)
+  function dashTear(k = 1) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0); k *= k;
+    crack({ t, gain: 0.7 * k, dest: d, f: 3200, d: 0.012 });
+    flange({ t, d: 0.17, f0: 1400, f1: 380, gain: 1.2 * k, dest: d, fb: 0.78 });
+    tone({ type: 'sine', f: 120, f2: 48, t, a: 0.002, d: 0.12, gain: 0.7 * k, dest: d });
   }
   // dropping into a slide: a thud, a burst of scrape, grit
   function slideStart() {
@@ -2508,6 +2510,10 @@ registerProcessor('cs-tp', CsTp);`;
     const f = C.f - Math.min(C.f * 0.35, 2.2 * K); glide(S.A.frequency, f, t, 0.3); glide(S.B.frequency, f * (C.det + 0.002 * K), t, 0.3); glide(S.C.frequency, f / 2, t, 0.3); // lower and rougher, never higher
     if (S.L) glide(S.L.frequency, C.am[0] + C.am[1] * K, t, 0.2);
     if (S.H) { glide(S.H.gain, on ? Math.min(0.25, 0.04 * K) : 0, t, on ? 0.5 : 0.08); glide(S.HF.frequency, C.hiss[0] * (1 + 0.08 * K), t, 0.2); }
+  }
+  // every loop her movement holds, let go: a pause stops the steps that would have (a sprint's charge paused on droned for the whole menu)
+  function holdStop() {
+    wind(0, false, 0); slideScrape(0); rushHum(0); diveDrone(0); lift(0); grappleReel(0); for (const k in STRAIN) strainHold(k, 0);
   }
   function strain(lv, { from = 5, d = 0.45, pan = 0, t = now(), gain = 1, kind = 'jump' } = {}) { // gain: ~0.3 for a charge's ticks, 1 for its launch
     const s = lv - from; if (s <= 0 || !ok()) return; const k = Math.log2(1 + s), K = Math.min(7, k);
@@ -3534,7 +3540,7 @@ registerProcessor('cs-tp', CsTp);`;
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     cycleEngine, cycleBoost, cycleLand, cycleBump, cycleCrash, // (the cycle's: cycle.js)
-    elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
+    elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, holdStop, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
     say, timeCatch, _air: () => (airV && airV.c === ctx ? { on: airV.on, level: airV.g.gain._glide || 0 } : null), get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
     get mixStats() { return { ...voxN, ducks: { ...voxN.ducks }, peakRank: voxN.peakRank.slice(), alive: ctx ? vlist().length : 0, limits: { rank: VLIM.slice(), total: VTOT } }; }, _mixReset: () => { Object.assign(voxN, { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } }); }, rankOf, weightOf, _duckTrace, _charged: (L) => { charged = { L, t: now() }; }, _mixTotal: (n) => { const w = VTOT; if (n) VTOT = n; return w; }, // (the checks and the Lab: a charge gathered to L, for the landing that spends it)
   };

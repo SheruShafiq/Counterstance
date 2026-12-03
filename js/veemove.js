@@ -511,6 +511,9 @@ const VeeMove = {
       w.events.push(this.footEvent(e, 'forefoot', side, B.treadWorld, 1));
       if (hi > 0.06) { w.stepN = (w.stepN || 0) + 1; q.touchAt = e.time; q.touchPos.copy(B.treadWorld); q.freshTouch = true; }
     }
+    // (a start's first strike, and a dash's: the stride still blending in, so it's heard when the boot is drawn on the floor; the grit and the rings wait for the next)
+    if (!down || sk > 0.2) q.first = false; else if (q.down === false && quiet) q.first = true;
+    if (q.first && B.treadWorld.y - World.groundAt(B.treadWorld.x, B.treadWorld.z, e.y + 0.32) < 0.012) { q.first = false; w.events.push(this.footEvent(e, 'strike', side, B.treadWorld, 0.9)); }
     if (!down && q.down && !quiet) {
       w.events.push(this.footEvent(e, 'toeOff', side, q.lastTread, 0.38));
       if (hi > 0.06) { q.offAt = e.time; q.offPos.copy(q.lastTread || B.treadWorld); q.freshOff = true; }
@@ -1041,7 +1044,7 @@ const VeeMove = {
     if (!globalThis.VEE_WALK_V2 && !w?.active && !r?.active) { e.anim.solved = null; e._veeSignal = null; return; }
     const walking = !!v && !v.idle && !running, leaving = (!walking && w?.active) || (!running && r?.active);
     if (!walking && w) w.active = false;
-    if (!running && r) r.active = false;
+    if (!running && r) { if (r.active) m.lastFeet = { at: e.time, sides: r.feet.filter((q) => !q.down).map((q) => q.side) }; r.active = false; }
     if (dt <= 0) return;
     const embodied = e.embodied?.active && e.embodied, j = embodied ? embodied.joints : e.J;
     // The animator's own pose (Embodied adds its offsets again on whatever the next blend starts from), with the feet and
@@ -1058,6 +1061,16 @@ const VeeMove = {
     const yawRate = previous ? wrapAngle(e.yaw - previous.yaw) / dt : 0;
     const side = j.ftR.y <= j.ftL.y ? 'R' : 'L';
     const foot = j['boot' + side]?.treadWorld || j['ft' + side];
+    // (a run stopped in the air: the foot it was swinging comes down under the stand's blend, and is heard as it lands)
+    const F = m.lastFeet;
+    if (F) {
+      F.sides = F.sides.filter((s) => {
+        const at = j['boot' + s]?.treadWorld; if (!at || events.some((v) => v.side === s && (v.type === 'heel' || v.type === 'forefoot'))) return !at;
+        if (at.y - World.groundAt(at.x, at.z, e.y + 0.32) >= 0.012) return true;
+        events.push(this.footEvent(e, 'strike', s, at, 0.8)); return false;
+      });
+      if (running || !e.onGround || !F.sides.length || e.time - F.at > 0.5) m.lastFeet = null;
+    }
     if (leaving && accel < -4) events.push(this.footEvent(e, 'skid', side, foot, clamp01(-accel / 32)));
     if (m.rushRelease) { events.push(this.footEvent(e, 'rushRelease', side, foot, m.rushRelease.load)); m.rushRelease = null; }
     const mouth = m.signalMouth || (m.signalMouth = new V3()), dir = m.signalDir || (m.signalDir = new V3());
@@ -1165,7 +1178,7 @@ const VeeMove = {
   // the saya settling as a walk starts or a draw ends. The old wet-roof footstep stays off while the walk owns contact (movement.js).
   walkFoley(e, events, sig) {
     if (!events.length) return;
-    const f = e._veeFoley || (e._veeFoley = { heel: 0, forefoot: 0, pass: 0, settle: 0, played: 0 });
+    const f = e._veeFoley || (e._veeFoley = { heel: 0, forefoot: 0, strike: 0, pass: 0, settle: 0, played: 0 });
     const quiet = e.time - (e.atkEndAt ?? -9) <= 0.25 || (e.state !== 'free' && e.state !== 'launch');
     const hem = sig ? Math.hypot(sig.hemVel[0], sig.hemVel[2]) : 0, speed = sig ? sig.speed : 0;
     const run = e.vm?.run, fast = sig && sig.gait === 'run' && (e.sprint || e.rush || speed > 8.6); // (Beat 3: the sprint's and the rush's strike)
@@ -1173,6 +1186,7 @@ const VeeMove = {
       const pan = ev.side === 'R' ? 0.08 : ev.side === 'L' ? -0.08 : 0;
       let name = null, k = 1;
       if (ev.type === 'heel') { name = 'stepHeel'; k = clamp(0.75 + 0.15 * speed, 0.6, 1.1); }
+      else if (ev.type === 'strike') { name = 'stepHeel'; k = ev.load; }
       else if (ev.type === 'forefoot') { name = 'stepFore'; k = clamp(0.7 + 0.15 * speed, 0.6, 1); }
       else if (ev.type === 'pass') { name = 'stepCloth'; k = clamp(hem / 2.2, 0.25, 1); }
       else if (ev.type === 'settle') { name = 'sheathSettle'; k = clamp(ev.load || 0.5, 0.2, 1); }

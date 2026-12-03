@@ -119,7 +119,7 @@ const Game = {
     Cam.yaw = Math.PI * 0.85; Cam.look.set(0, 1.3, 39);
     Input.unlock(); Menu.open('title');
   },
-  pause() { this.state = 'paused'; Menu.open('pause'); Sound.muffle(400, 0.1); Sound.wind(0, false, 0); Input.unlock(); },
+  pause() { this.state = 'paused'; Menu.open('pause'); Sound.muffle(400, 0.1); Sound.holdStop(); Input.unlock(); },
   resume() { this.state = 'play'; Menu.close(); Sound.unmuffle(0.2); this.lastT = performance.now(); Input.clear(); Input.lock(document.getElementById('gl')); },
   remaining() { return (Net.guest_ ? Net.rem : this.queue.length) + Enemies.list.filter((e) => e.alive).length; }, // co-op guest: the host's queue, as it says
 
