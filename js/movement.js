@@ -519,10 +519,9 @@ Object.assign(Player, {
     }
     // (a charge begun standing: the stick moves nothing, she brakes as if it were let go, FB-959; gaitSpeed0's 0 alone kept her sliding on
     // the momentum the run's bleed keeps)
-    // (Vee's brake-skid: no gait under her, updateRush brakes her speed; the stick only turns her, aiming the launch)
+    // (Vee's brake-skid: stationary yaw while charging; release aims along movement keys or camera look)
     const skid = VeeMove.skidding(this);
     this.physics(dt, skid || ((this.jumpCharging() || this.rushCharge > 0) && !this.sprint && this.onGround) ? MV_STILL : mv, skid ? 0 : MV.DECEL);
-    if (skid && Math.hypot(mv[0], mv[1]) > 0.3) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, MV.TURN * 0.3 * dt);
     if (this.tryVault(mv, false)) return;
     // Apex's climb: jump into a wall and keep holding jump
     if (!this.onGround && Input.held('jump') && this.wall && this.intoWall(mv) > 0.6 && !this.climbUsed && this.vy < 7 && this.wallBox && this.wallBox.y1 > this.y + 1) { this.startClimb(); return; }
@@ -787,7 +786,7 @@ Object.assign(Player, {
   launchRush(mv, charge) {
     if (globalThis.VEE_WALK_V2 && VeeMove.on(this)) VeeMove.st(this).rushRelease = { load: charge };
     let dx = mv[0], dz = mv[1];
-    if (Math.hypot(dx, dz) < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
+    if (Math.hypot(dx, dz) < 0.2) { const f = Cam.forward(_v1); dx = f.x; dz = f.z; if (Math.hypot(dx, dz) < 0.01) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); } }
     const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     this.rush = true; this.broke = true;
     // the burst sits on top of the raised sprint and bleeds back down to it (Vee's: on the speed she skidded in with, the brake never costing
@@ -1399,6 +1398,7 @@ Object.assign(Player, {
     if (!free || (!this.onGround && this.coyote <= 0)) { this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0; return; } // interrupted: the charge, and its Weight, are gone
     if (!Input.held('jump')) { // let go: jump with whatever's wound up
       const charged = this.jumpCharging();
+      if (charged) { const mv = this.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw = Math.atan2(mv[0], mv[1]); }
       const v = this.takeJumpCharge(this.rush ? MV.RUSH_JUMP : MV.JUMP);
       if (!charged) this.chargedJump = true; // a tap is a full jump (it can't be cut: the button is already up)
       this.jcT = -1; this.jump(v);

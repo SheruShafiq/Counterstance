@@ -366,8 +366,6 @@ Object.assign(Player, {
   stateIaiCharge(dt) {
     this.iaiT += dt * Combat.chargeRate();
     this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt);
-    if (this.target) this.yaw += wrapAngle(Math.atan2(this.target.x - this.x, this.target.z - this.z) - this.yaw) * Math.min(1, 8 * dt);
-    else { const mv = this.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, 8 * dt); }
     const L = Math.min(PL.IAI_LEVELS.filter((t) => this.iaiT * Tune.get('chargeSpeed') >= t).length, Unlocks.has('charge3') ? 3 : Unlocks.has('charge2') ? 2 : 1); // (the levels the story has given: CS-032)
     if (L > this.iaiLevel) {
       this.iaiLevel = L; Sound.say('iaiLevel', { L });
@@ -380,6 +378,11 @@ Object.assign(Player, {
   // Let go of the charge (GDD 3.2): level 1 the pass-through cut (or, with enemies tagged, the chain), level 2 the spray of light
   // that tags them, level 3 the chase. (Level 2 was the heavy launcher until 2026-10-05; the launcher is still the hold mid-string.)
   releaseIai() {
+    const mv = this.worldMove(Input.stick());
+    if (this.hardLock && this.hardLock.alive) this.faceTo(this.hardLock.x, this.hardLock.z);
+    else if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw = Math.atan2(mv[0], mv[1]);
+    else if (this.target && this.target.alive) this.faceTo(this.target.x, this.target.z);
+    else { const f = Cam.forward(_v1); if (Math.hypot(f.x, f.z) > 0.01) this.yaw = Math.atan2(f.x, f.z); }
     const L = this.iaiLevel;
     if (L === 2) return this.startSpray();
     if (L === 1) { const list = this.chainList(); if (list.length) return this.startChain(list); }

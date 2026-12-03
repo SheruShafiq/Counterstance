@@ -839,8 +839,7 @@ const Player = {
         const Rr = Game.releaseRadius(Game.counterCost('release'), CL);
         for (let i = 0; i < 6; i++) { const h = Rr * (i / 6) * 0.55, rr = Math.sqrt(Math.max(0, Rr * Rr - (h / 0.55) * (h / 0.55))); FX.quad(T_GROUND_RING, this.x, this.y + 0.05 + h, this.z, i === 0 ? '#fff3c8' : COL.gold, 0.6 * (1 - i / 7), rr, { thick: i === 0 ? 0.07 : 0.045 }); }
         FX.keyLight(J.tip.x, J.tip.y, J.tip.z, 0.4 + CL * 0.12, COL.gold);
-      } else if (form === 'thunder') { // low and still; lightning answers out of the ground; the path lies ahead, a star at every corner
-        const cy = Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)); this.yaw += wrapAngle(cy - this.yaw) * (1 - Math.exp(-8 * dtReal)); // it goes where you look
+      } else if (form === 'thunder') { // low and still; lightning answers out of the ground; release snaps to your look/movement
         const plan = Game.thunderPlan(this.gatherLevel), gold = plan.god;
         FX.blackout(0.25); FX.keyLight(J.haR.x, J.haR.y, J.haR.z, 0.8 + CL * 0.12, '#bfe8ff');
         FX.quad(T_GLOW, J.haR.x, J.haR.y, J.haR.z, '#ffe7a8', 0.5 + 0.3 * Math.sin(this.time * 9), 0.25); // the guard, a hair out

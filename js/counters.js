@@ -386,7 +386,9 @@ Object.assign(Game, {
     return { pos: new V3(cx + px * D, gy + 2.5 + D * 0.3, cz + pz * D), look: new V3(cx, gy + 0.9, cz), k: 5, fovAdd: 4 };
   },
   startThunder(level) {
-    const P = Player, plan = this.thunderPlan(level), r = this.beginCounter('thunder', level);
+    const P = Player, mv = P.worldMove(Input.stick());
+    P.yaw = Math.hypot(mv[0], mv[1]) > 0.2 ? Math.atan2(mv[0], mv[1]) : Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw));
+    const plan = this.thunderPlan(level), r = this.beginCounter('thunder', level);
     Object.assign(r, plan); r.seg = 0; r.cut = []; r.hold = 0; r.struck = new Map();
     this.release = r;
     P.sheathed = true; P.anim.play(clip(0.3, [K(0.01, A.ZEN_DEEP, 'linear'), K(0.3, A.ZEN_DEEP)]), 1);
