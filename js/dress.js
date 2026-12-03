@@ -3106,8 +3106,10 @@ class HeroFigure extends Figure {
         this.headM.add(ear);
       }
       for (const m of [this.mHair, this.hairM.material]) { m.uniforms.uAlbedo.value.set('#16171f'); m.uniforms.uKeep.value = 0.14; m.uniforms.uRimI.value = 0.94; m.uniforms.uSheen.value = HEAD_SHEEN * 1.15; }
-      this.mHair.uniforms.uBandLo.value = 0.78;
-      this.mHair.uniforms.uBandHi.value = 0.95;
+      // Grazing light on the overlapping plume facets read as exposed scalp below the tie.
+      this.mHair.uniforms.uBandLo.value = 0.91;
+      this.mHair.uniforms.uBandHi.value = 0.99;
+      this.mHair.uniforms.uFireDir = { value: new V3() };
       this.mHair.uniforms.uSheen.value = 0.037;
       this.hairStyle = { tie: [0.70, 0.66] };
       const knot = this.tieM = new THREE.Group(), bandMat = T('#2e2d36', { gloss: 0.22, rimK: 1.08, keep: 0.18 });
@@ -3410,9 +3412,9 @@ class HeroFigure extends Figure {
   clydeHarness(T, mesh) {
     const side = THREE.DoubleSide;
     const mats = [
-      T('#514c4c', { rimK: 0.80, keep: 0.58, side }),
-      T('#716866', { rimK: 0.73, keep: 0.46, side }),
-      T('#94847c', { rimK: 0.64, keep: 0.50, side }),
+      T('#2b2e35', { rimK: 0.80, keep: 0.58, side }),
+      T('#393c44', { rimK: 0.73, keep: 0.46, side }),
+      T('#4a4e56', { rimK: 0.64, keep: 0.50, side }),
       T('#8d919a', { gloss: 0.35, rimK: 0.95, keep: 0.57, side }),
     ];
     this.clydeDetailMats = mats.slice();
@@ -3422,14 +3424,14 @@ class HeroFigure extends Figure {
       [0, .16, -2.35, -.034, .20, .026], [.15, .38, -1.96, -.055, .23, .017],
       [.30, .61, -1.32, -.058, .23, .026], [.44, .78, -.87, -.046, .24, .034],
       [.53, .968, -.58, -.041, .16, .038], [.62, 1.047, .02, -.050, .06, .030],
-      [.71, .943, .62, -.038, -.18, .036], [.84, .60, .98, -.021, -.22, .022],
-      [1, .17, 1.18, -.016, -.24, .026],
+      [.71, .943, .62, -.038, -.18, .036], [.82, .81, 1.47, -.065, -.18, .021],
+      [.92, .69, 2.37, -.058, -.21, .018], [1, .57, 2.91, -.045, -.18, .014],
     ];
     const straight = [
       [0, .17, -2.63, -.010, -.21, .023], [.26, .54, -2.52, -.022, -.18, .017],
       [.43, .76, -2.39, -.023, -.16, .032], [.53, .960, -2.59, -.035, -.14, .037],
       [.62, 1.050, -3.18, -.039, -.04, .028], [.72, .938, -3.74, -.032, .15, .034],
-      [.86, .54, -4.13, -.018, .17, .017], [1, .17, -4.22, -.016, .19, .026],
+      [.80, .81, -3.94, -.021, .13, .021], [.88, .70, -3.85, -.018, .09, .013],
     ];
     const patch = (path, a, b, x0, x1, lift, mat, rows = 2, cols = 2) => {
       const base = coords.length / 3, ix = faces[mat];
@@ -3444,11 +3446,12 @@ class HeroFigure extends Figure {
       }
     };
     for (const path of [across, straight]) {
-      patch(path, 0, 1, -1, 1, 0, 0, 40, 7);
+      const end = path[path.length - 1][0];
+      patch(path, 0, end, -1, 1, 0, 0, 40, 7);
       for (const sign of [-1, 1]) {
-        patch(path, 0, 1, sign * .91, sign * 1.02, .002, 1, 40);
+        patch(path, 0, end, sign * .91, sign * 1.02, .002, 1, 40);
         // The small interrupted marks sit inside the continuous bound edge.
-        for (let t = .058; t < .97; t += .027) patch(path, t, t + .008, sign * .72, sign * .84, .0035, 2);
+        for (let t = .058; t < end - .03; t += .027) patch(path, t, t + .008, sign * .72, sign * .84, .0035, 2);
       }
     }
     const a = .411, b = .508;
@@ -3463,10 +3466,10 @@ class HeroFigure extends Figure {
     this.parts.push({ k: 'harness', m: mesh(g, mats), coords });
   }
   clothAndSteel(T, loft, mesh, cloth) {
-    const P = this.parts, LR = this.limbR, wrap = this.mWrap = T('#252329', { rimK: 1.12, keep: 0.25 }), push = 0.016;
-    cloth.uniforms.uAlbedo.value.set('#453f43'); cloth.uniforms.uKeep.value = 0.45; cloth.uniforms.uSheen.value = 0.025; cloth._rimK = 0.90;
+    const P = this.parts, LR = this.limbR, wrap = this.mWrap = T('#22252b', { rimK: 1.12, keep: 0.25 }), push = 0.016;
+    cloth.uniforms.uAlbedo.value.set('#26292f'); cloth.uniforms.uKeep.value = 0.45; cloth.uniforms.uSheen.value = 0.025; cloth._rimK = 0.90;
     this.clydeHarness(T, mesh);
-    const fold = this.mClothFold = T('#302b30', { rimK: 0.78, keep: 0.55, side: THREE.DoubleSide });
+    const fold = this.mClothFold = T('#1e2127', { rimK: 0.78, keep: 0.55, side: THREE.DoubleSide });
     this.clydeDetailMats.push(fold);
     const dip = (th) => 0.022 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.215 - dip(th);
     if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= (this.torsoRows.sheetBase ? .19 : .26)), () => push, 1, 8));
@@ -3474,13 +3477,9 @@ class HeroFigure extends Figure {
     P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.155, 0.168, 0.208, 0.218], offAt: (v) => v < 0.164 || v > 0.212 ? push : push + 0.005, dip, dipW: () => 1 });
     for (const sh of this.shells) this.dress.add(sh.mesh);
 
-    // Clean architectural samurai hakama trousers (concept_8 / concept_10): straight-falling faceted pleats (zero knee-pear balloon!)
-    // (2026-12-03, the user: "his pants still look weird and baloony": the leg held 0.148 wide all the way down the thigh and then shut
-    // to 0.088 in a tenth of the leg, a pear hung on each knee. Now it follows the thigh down, a steady taper with a small blouse where
-    // the cloth gathers over the greave's top, and the folds are drawn as flat facets running down and round the leg)
-    const cut = (u) => u < 0.12 ? lerp(0.130, 0.139, sstep(-0.04, 0.12, u))
-      : u < 0.40 ? lerp(0.139, 0.115, sstep(0.12, 0.40, u))
-      : lerp(0.115, 0.090, sstep(0.40, 0.55, u)) + 0.007 * lobe(u, 0.455, 0.035);
+    // Keep room through the thigh without putting the widest point at the knee.
+    const cut = (u) => u < 0.12 ? lerp(0.135, 0.150, sstep(-0.04, 0.12, u))
+      : lerp(0.150, 0.129, sstep(0.12, 0.43, u)) - 0.038 * sstep(0.44, 0.555, u);
     const pleat = (x) => { const f = x - Math.floor(x); return f < 0.25 ? f * 4 : (1 - f) * (4 / 3); };
     const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde);
     const plate = this.plateMat(T);
@@ -3508,7 +3507,7 @@ class HeroFigure extends Figure {
         // crisp deep triangular knife-pleats & flat-planed samurai fabric facets (no inflated genie pear at the knee!)
         r: (u, th) => {
           const pl = sstep(0.02, 0.21, u) * (1 - sstep(0.46, 0.54, u));
-          const knife = 0.065 - 0.205 * pleat(pleatPhase(u, th));
+          const knife = 0.065 - 0.175 * pleat(pleatPhase(u, th));
           const panel = 0.035 * Math.pow(Math.abs(Math.cos(th - sg * 0.42)), 2.2);
           const seat = 0.10 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.28, u));
           return cut(u) * (0.80 + 0.20 * sstep(-0.04, 0.06, u)) * (1 + (knife + panel) * pl + seat);
@@ -3575,8 +3574,14 @@ class HeroFigure extends Figure {
       this.ropes.push({ sash: k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, tassel: makeTassel() });
     }
 
-    const flap = this.mFlap = T('#605858', { rimK: 0.84, keep: 0.52, side: THREE.DoubleSide });
-    const underFlap = T('#413c40', { rimK: 0.90, keep: 0.50, side: THREE.DoubleSide });
+    const flap = this.mFlap = T('#373a41', { rimK: 0.84, keep: 0.52, side: THREE.DoubleSide });
+    const underFlap = T('#2e3138', { rimK: 0.90, keep: 0.50, side: THREE.DoubleSide });
+    const noFire = { value: new V3() };
+    for (const m of [cloth, fold, wrap, flap, underFlap, ...this.clydeDetailMats.slice(0, 3)]) {
+      m.uniforms.uFireDir = noFire;
+      m.uniforms.uBandLo.value = 0.79;
+      m.uniforms.uBandHi.value = 0.96;
+    }
     this.drapes = [
       [1.50, 0.73, 0.37, 0.053, 0.08, 0.19, underFlap],
       [0.22, 0.49, 0.35, 0.068, 0.08, -0.20, flap],
