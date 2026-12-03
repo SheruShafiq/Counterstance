@@ -31,9 +31,8 @@ const MOVES = {
   RATE_MAX: 11.6, TOE: 0.17, LEAP_V: 9, LEAP_FULL: 13, // (the foot rolls on its ball, ~17 cm ahead of the ankle on his foot: the ankle rises by this × sin(pitch))
   // where each foot stands, in his stance (root frame): bladed, the gun side back
   stance: [[0.16, -0.09, 0.12], [-0.15, 0.1, -0.06]],
-  // the tank's (the big Clyde, the whole model worn, Moves.tank; the user, 2026-11-26: "He looks really bad all hunched up ... he doesn't
-  // have the stature of the big tanky idea I had in mind"): wider, squarer to the front, the toes turned out
-  tankStance: [[0.31, -0.04, 0.3], [-0.3, 0.07, -0.2]],
+  // the tank's (the 2.2 m Void-Ronin juggernaut, Moves.tank): broad, planted, heroic powerhouse stance, toes subtly turned out
+  tankStance: [[0.25, -0.05, 0.24], [-0.24, 0.06, -0.18]],
 };
 // Vee's legs built his way (CS-238's pilot, 2026-10-15; the user: "No charged sprint, or Vee's whole locomotion in general. It's sad compared
 // to Clyde"; Try options → Vee → the legs, developer-only): the same gait (the planted foot rolling onto its toes into a push-off, the swing's
@@ -48,7 +47,7 @@ const MOVES_CLYDE = MOVES;
 const MOVES_TANK = { ...MOVES,
   walk: { A: 0.56, hy: -0.06, vault: 0.02, lift: 0.08, lean: 0.02, push: 0.32, off: -0.05 },
   run: { A: 0.64, rate: 7.1, hy: -0.045, dip: 0.075, fly: 0.008, lift: 0.28, lean: 0.1, push: 0.55, off: -0.1 }, // (tall over his legs: sunk 10 cm with a 12 cm dip he ran in a crouch, sneaking)
-  RATE_MAX: 8.4, LEAP_V: 1e9, LEAP_FULL: 2e9, HEAVY: 2.2,
+  RATE_MAX: 8.8, LEAP_V: 9, LEAP_FULL: 13, HEAVY: 2.2,
   // (the user, 2026-11-26, on the rigged model: "his movements do not convey the tank monster feeling at all": his weight goes from foot to
   // foot, the hips over the planted one (SWAY m), the shoulders rolled over it (ROLL rad) and swung against the hips (COUNTER))
   SWAY: 0.055, ROLL: 0.09, COUNTER: 0.6, FOOT_X: 0.19 }; // (FOOT_X: a wide track, each foot under its own hip and out: on 11 cm his feet fell on one line, the knees together)
@@ -130,8 +129,8 @@ const Moves = {
   // ── switches ──
   on(e) { return true; }, // (his, since the user settled it, 2026-10-07: "the leg work is great too, extremely happy with the animations"; the Moves row went)
   LONG: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer', 'pyre', 'sniper']),
-  // the tank: the big Clyde (the whole model worn, js/modelskin.js) stands tall and carries his gun in one hand at his side
-  tank(e) { return !!(e && e.fig && e.fig.wear); }, // (the Meshy model or the rigged one, js/rigwear.js: both wear fig.wear)
+  // the tank: the 2.2 m Void-Ronin Clyde stands tall with open chest and carries his heavy shotgun slung low at his side
+  tank(e) { return !!(e && e.fig && (e.fig.wear || e.fig.cB)); },
   carries(e, form) { return this.on(e) && this.LONG.has(form) && !!(e.anim.proc && e.anim.proc.mv); }, // (in his own moves only; the pistol, the twin guns and every other pose keep their holds: Gun.READY)
   // the body's proc, swapped for his own (player.js animate, through his definition's moves)
   swap(e, proc) {
@@ -599,8 +598,8 @@ function mvIdle(e, out) {
   // loose (2026-10-07, "he still stands too stiff and awkward"): settled into the gun, the shoulders tipped against the hips, the chin down a
   // touch and a little off his line, the whole top of him drifting slowly as he breathes
   const t = e.time; out.lean = 0.1 + Math.sin(t * 0.8 + 1) * 0.014; out.roll = -out.pR * 0.9 + Math.sin(t * 0.6) * 0.02; out.cLean = 0.05; out.cYaw += Math.sin(t * 1.1) * 0.035; out.hdY = 0.08 + Math.sin(t * 0.45) * 0.06; out.hy -= 0.015;
-  // the tank stands tall: upright over his hips, the chest out and up, the chin level, the knees all but straight
-  if (tank) { out.lean = 0.03 + Math.sin(t * 0.8 + 1) * 0.01; out.cLean = -0.06; out.hdY *= 0.5; out.hy -= 0.01; out.roll *= 0.6; } // (planted: sunk a little into the wide stance, the weight low, the chest up)
+  // the tank stands tall: full towering 2.2 m height over planted legs, broad chest open & proud, chin level, knees strong
+  if (tank) { out.lean = 0.02 + Math.sin(t * 0.8 + 1) * 0.008; out.cLean = -0.065; out.hdY *= 0.45; out.hy = 0.005; out.roll *= 0.5; }
   // the breath (manner: deep after effort), into the chest and shoulders
   const br = e.breathPh !== undefined ? Math.sin(e.breathPh) * (e.breathK || 1) : Math.sin(e.time * 1.4);
   out.hy += br * 0.008; out.cLean -= br * 0.022; out.hdP = (tank ? -0.02 : 0.08) - br * 0.012;
