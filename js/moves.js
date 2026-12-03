@@ -31,8 +31,8 @@ const MOVES = {
   RATE_MAX: 11.6, TOE: 0.17, LEAP_V: 9, LEAP_FULL: 13, // (the foot rolls on its ball, ~17 cm ahead of the ankle on his foot: the ankle rises by this × sin(pitch))
   // where each foot stands, in his stance (root frame): bladed, the gun side back
   stance: [[0.16, -0.09, 0.12], [-0.15, 0.1, -0.06]],
-  // the tank's (the 2.2 m Void-Ronin juggernaut, Moves.tank): broad, planted, heroic powerhouse stance, toes subtly turned out
-  tankStance: [[0.25, -0.05, 0.24], [-0.24, 0.06, -0.18]],
+  // the tank's (2.16 m Void-Ronin juggernaut, Moves.tank): grounded heroic bladed warrior stance (right gun foot slightly back, left lead foot steady)
+  tankStance: [[0.20, -0.10, 0.22], [-0.18, 0.09, -0.12]],
 };
 // Vee's legs built his way (CS-238's pilot, 2026-10-15; the user: "No charged sprint, or Vee's whole locomotion in general. It's sad compared
 // to Clyde"; Try options → Vee → the legs, developer-only): the same gait (the planted foot rolling onto its toes into a push-off, the swing's
@@ -265,13 +265,14 @@ const Moves = {
     // (by his own arm and shoulders, so they hang the same on any body: the rigged Clyde's 2.18 m reaches further than the hands the
     // numbers once put at his belt, his elbows bent out)
     if (this.tank(e) && !air) { const b = e.build || {}, La = (b.ua + b.fa) || 0.57, sw0 = b.sw || 0.22, kk = La / 0.57;
-      // (both arms all but straight, swinging against the legs and each other, each hand where a near-straight arm reaches: a hand put at a
-      // height of its own bent the arm, its elbow out to the side the game aims elbows for a gun, a chicken's wing)
+      // Natural relaxed heavyweight fighter arms at idle (~18-22 deg elbow bend, elbows tucked cleanly back-out, gun angled low-forward with authority)
+      // easing smoothly into full heavy arm swing when running
       const reach = (dx, dz, k) => -(0.05 + Math.sqrt(Math.max(0.01, (k * La) ** 2 - dx * dx - dz * dz)));
-      const gz = (0.06 - 0.14 * rn * sw) * kk, fz = (0.03 + 0.3 * rn * sw) * kk;
-      this.grip(o, sw0 + 0.07, reach(0.07, gz, 0.92), gz, 4, -24 - 6 * rn);
-      this.free(o, -(sw0 + 0.1), reach(0.1, fz, 0.96), fz);
-      o.eR = 0.85; o.eL = -0.85; // (the elbows' aim turned toward his back: the game aims them out to the side, for holding a gun; a hanging arm folds back)
+      const gz = (0.125 - 0.16 * rn * sw) * kk, fz = (0.085 + 0.30 * rn * sw) * kk;
+      const rx = lerp(0.048, 0.070, rn), lx = lerp(0.056, 0.092, rn);
+      this.grip(o, sw0 + rx, reach(rx, gz, lerp(0.84, 0.92, rn)), gz, lerp(7, 4, rn), lerp(-20, -28, rn));
+      this.free(o, -(sw0 + lx), reach(lx, fz, lerp(0.87, 0.95, rn)), fz);
+      o.eR = lerp(0.68, 0.85, rn); o.eL = lerp(-0.68, -0.85, rn);
       return; }
     this.grip(o, 0.09 + 0.02 * rn, -0.2 - 0.03 * rn + lift + 0.012 * rn * sw, 0.2 + 0.015 * rn * sw, -14 + 3 * rn * sw, -38 - 10 * rn + (air ? 20 * c.fall + 8 : 0)); this.onGun(o);
   },
@@ -598,11 +599,21 @@ function mvIdle(e, out) {
   // loose (2026-10-07, "he still stands too stiff and awkward"): settled into the gun, the shoulders tipped against the hips, the chin down a
   // touch and a little off his line, the whole top of him drifting slowly as he breathes
   const t = e.time; out.lean = 0.1 + Math.sin(t * 0.8 + 1) * 0.014; out.roll = -out.pR * 0.9 + Math.sin(t * 0.6) * 0.02; out.cLean = 0.05; out.cYaw += Math.sin(t * 1.1) * 0.035; out.hdY = 0.08 + Math.sin(t * 0.45) * 0.06; out.hy -= 0.015;
-  // the tank stands tall: full towering 2.2 m height over planted legs, broad chest open & proud, chin level, knees strong
-  if (tank) { out.lean = 0.02 + Math.sin(t * 0.8 + 1) * 0.008; out.cLean = -0.065; out.hdY *= 0.45; out.hy = 0.005; out.roll *= 0.5; }
+  // the tank stands tall & grounded: towering ~2.16 m presence with relaxed contrapposto weight on back leg, subtle bladed chest, unlocked athletic knees
+  if (tank) {
+    out.lean = 0.025 + Math.sin(t * 0.8 + 1) * 0.008;
+    out.cLean = -0.020;
+    out.hy = -0.016 - 0.008 * Math.abs(wside);
+    out.hx = (wside + sway) * 0.024;
+    out.pR = (wside + sway) * 0.05;
+    out.roll = -out.pR * 0.7 + Math.sin(t * 0.6) * 0.012;
+    out.yaw = clamp(-avg * 0.75, -0.9, 0.9) - 0.14;
+    out.cYaw = -out.yaw + 0.06 + Math.sin(t * 0.9) * 0.02;
+    out.hdY = 0.03 + Math.sin(t * 0.45) * 0.03;
+  }
   // the breath (manner: deep after effort), into the chest and shoulders
   const br = e.breathPh !== undefined ? Math.sin(e.breathPh) * (e.breathK || 1) : Math.sin(e.time * 1.4);
-  out.hy += br * 0.008; out.cLean -= br * 0.022; out.hdP = (tank ? -0.02 : 0.08) - br * 0.012;
+  out.hy += br * 0.008; out.cLean -= br * 0.022; out.hdP = (tank ? 0.02 : 0.08) - br * 0.012;
   // a stop: the body carries on over the planted feet, then settles back
   const P0 = m.stop; if (P0.t < 0.9 && P0.k > 0) { const u = P0.t, f = u < 0.07 ? u / 0.07 : Math.exp(-(u - 0.07) / 0.16) * Math.cos((u - 0.07) * 9); out.lean += P0.k * 0.3 * f; out.hdP -= P0.k * 0.18 * f; out.hy -= P0.k * 0.07 * Math.sin(Math.PI * clamp01(u / 0.4)); m.hit += u < 0.02 ? P0.k * 0.8 : 0; } // (and the gun swings on with it)
   // landing standing still: the knees give, the body folds over them, then up
