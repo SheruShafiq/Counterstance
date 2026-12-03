@@ -162,7 +162,11 @@ export const WGPU = {
     // the bodies cast their own shadows, in the Sun's and the lamps' (2026-11-23, the user: "Shadow under Vee doesnt seem realtime, I always
     // have a generic circle under me": nothing cast one but the old round blob). Looked for about once a second, so a body made since is in
     if (this.frames % 60 === 1) R.scene.traverse((o) => { if (o.isMesh && !o.castShadow && o.material && o.material.isFigure) o.castShadow = true; });
-    if (this.warmDue && --this.warmDue === 0) this.warm(R, true);
+    if (this.warmDue && --this.warmDue === 0) {
+      this.warm(R, true);
+      // (a fresh nodeFrame id after the warm pass so pipe.render below redraws the clean, un-mirrored scene into the 4x MSAA scenePass target)
+      if (nf) { nf.update(); R.renderer.info.frame = nf.frameId; this.lastFrameId = nf.frameId; }
+    }
     if (this.gLo) { const M = Fall.F2 && typeof Prologue !== 'undefined' && Prologue.M, D = M && M.def.id === 'windows' && M.f && M.f.dv, g = D && D.fall && !D.warm ? gradeAt(M.t + Fall.DIVE) : null; if (g) { this.gLo.value.set(...g[0]); this.gHi.value.set(...g[1]); this.gSat.value = g[2]; } else if (SLICE) { this.gLo.value.set(...SLICE_GRADE.lo); this.gHi.value.set(...SLICE_GRADE.hi); this.gSat.value = SLICE_GRADE.sat; } else if (this.gSat.value !== 1 || this.gLo.value.x !== 1) { this.gLo.value.set(1, 1, 1); this.gHi.value.set(1, 1, 1); this.gSat.value = 1; } }
     this.pipe.render();
     if (R.cutCrop) { R.cutCrop = false; R.camera.clearViewOffset(); } // (the Cut-in's punch-in is this frame's only: render.js cutFrame)
@@ -195,27 +199,30 @@ export const WGPU = {
   // the burn's way (2026-11-23): a stage's materials a few at a time, a frame each, the rest of the scene hidden, so no frame waits on more
   // than a few shaders compiling (drawn whole in one frame, a Mac's browser froze for some 15 s at launch: the user). alive(): the burn still
   // wanted (a press of Play ends it); next(): a yield to the page between batches
-  async warmChunks(R, alive = () => true, next = () => new Promise((r) => setTimeout(r, 0)), per = 2, breath = 60, onStep = null) {
+  async warmChunks(R, alive = () => true, next = () => new Promise((r) => setTimeout(r, 0)), per = 2, breath = 60, onStep = null, nap = (ms) => new Promise((res) => setTimeout(res, ms))) {
     if (!this.ready) return 0;
     this.warmDue = 0; // (this is the place's warming: not again all at once)
     const n0 = this.pipelines(R), byMat = new Map(), all = [];
     R.scene.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return; all.push(o); for (const m of [].concat(o.material)) { if (m.visible === false) continue; if (!byMat.has(m)) byMat.set(m, []); byMat.get(m).push(o); } });
     const mats = [...byMat.keys()], keep = all.map((o) => [o, o.visible, o.frustumCulled]);
+    const r = R.renderer, rt = this.scenePass && this.scenePass.renderTarget;
+    if (rt && (rt.width < 2 || rt.height < 2)) { const sz = r.getDrawingBufferSize(new T.Vector2()); rt.setSize(Math.max(2, sz.x), Math.max(2, sz.y)); }
     try {
       for (let i = 0; i < mats.length; i += per) {
         if (!alive()) break;
         for (const o of all) o.visible = false; const shown = [];
         for (const m of mats.slice(i, i + per)) for (const o of byMat.get(m)) { o.visible = true; o.frustumCulled = false; for (let p = o.parent; p && !p.visible; p = p.parent) { p.visible = true; shown.push(p); } }
         const fx = i === 0 ? Effects.warmOn() : null;
-        // (the scene pass alone, into its own target so the pipelines are the frame's; then wait for the GPU to finish compiling before the
-        // next batch: queued back to back, its compiling still held the browser)
-        const r = R.renderer, rt = this.scenePass && this.scenePass.renderTarget;
+        // (the scene pass alone, into its own target so the pipelines are the frame's; restore visibility synchronously before awaiting the GPU,
+        // so Play starting during the wait never inherits hidden meshes or shown hidden heroes)
         const draw = () => { if (rt) { const was = r.getRenderTarget(); r.setRenderTarget(rt); r.render(R.scene, R.camera); r.setRenderTarget(was); } else R.render(); };
         const figs = mats.slice(i, i + per).filter((m) => m.kind).flatMap((m) => byMat.get(m)).filter((o) => o.isMesh); // (a figure's parts mirrored too, as warm())
-        try { draw(); if (figs.length) { for (const o of figs) mirror(o); try { draw(); } finally { for (const o of figs) mirror(o); } } } finally { if (fx) Effects.warmOff(fx); }
+        try { draw(); if (figs.length) { for (const o of figs) mirror(o); try { draw(); } finally { for (const o of figs) mirror(o); } } }
+        finally { if (fx) Effects.warmOff(fx); for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } for (const g of shown) g.visible = false; }
         const dev = r.backend && r.backend.device; if (dev) await dev.queue.onSubmittedWorkDone();
-        if (breath) await new Promise((res) => setTimeout(res, breath)); if (onStep) onStep(Math.min(1, (i + per) / mats.length)); // (a breath between batches, so the title draws a few frames: with six a batch and none, its solar system stalled up to 2.8 s, 2026-11-23)
-        for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } for (const g of shown) g.visible = false;
+        if (!alive()) break;
+        if (breath) await nap(breath); if (onStep) onStep(Math.min(1, (i + per) / mats.length)); // (a breath between batches, so the title draws a few frames: with six a batch and none, its solar system stalled up to 2.8 s, 2026-11-23)
+        if (!alive()) break;
         await next();
       }
     } finally { for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } }

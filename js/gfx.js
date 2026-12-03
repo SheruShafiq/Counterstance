@@ -132,30 +132,43 @@ const Gfx = {
   // part: 'first', what New Game reaches first (the dojo's heroes and enemies, the fight's pipelines, and the opening chapter's districts),
   // behind the boot veil; 'rest', every other district and the rooftop, behind the title once the veil is up; 'all', both. (All of it
   // behind the veil was a wall of 12 to 25 s at every launch, eleven districts built and drawn before the title, 2026-11-27)
+  _burnStop: false, _burnP: null, _burnWake: null,
+  // Cancel any background shader burn (part:'rest' behind the title) and wait for its active GPU batch to unwind before loading a mode.
+  stopBurn() {
+    this._burnStop = true;
+    if (this._burnWake) { const w = this._burnWake; this._burnWake = null; w(); }
+    return this._burnP || Promise.resolve();
+  },
   async burn({ fast = false, progress = null, part = 'all' } = {}) { // fast: behind a loading screen (nothing to keep drawing), bigger batches and no breath; progress(k), 0 to 1
-    const r = R.renderer, t0 = performance.now(), n0 = (r.info.programs || []).length, hero = Settings.get('hero') || 'vee', home = World.layout;
-    const mats = new Set(), still = () => Game.state === 'title' && !(typeof Preview !== 'undefined' && Preview.on); // (the settings' live window draws the scene: no district swapped in under it)
-    const first = part !== 'rest', rest = part !== 'first', opening = TOMBAUGH.filter((d) => d.chapter === TOMBAUGH[0].chapter), places = TOMBAUGH.filter((d) => (opening.includes(d) ? first : rest));
-    let loaded = null; const back = () => { if (World.layout !== home && World.layout === loaded) World.load(home); return null; }; // (stopped: the world it had back, unless something since has loaded its own (play begun in a place))
-    // one stage: build it, compile what's in the scene, undo it, all in one task (a Play press can't land in between)
-    const stages = (first ? 2 : 0) + places.length + (R.gpu && rest ? 1 : 0); let done = 0; const tell = (k) => { if (progress) progress(Math.min(1, (done + k) / stages)); };
-    const stage = (build) => { if (R.gpu) return (async () => { try { build(); loaded = World.layout; pose(); this.gpuMade = (this.gpuMade || 0) + await WGPU.warmChunks(R, still, frame, fast ? 8 : 2, fast ? 0 : 60, tell); done++; tell(0); } finally { if (Game.state === 'title') { Enemies.reset(); Player.setHero(hero, true); } } })(); // (put back only on the title: a press of Play mid-stage has begun its own place and hero) (WebGPU: each stage drawn once for real, js/webgpu/boot.js warm)
-      const rt = r.getRenderTarget(); r.setRenderTarget(R.composer.renderTarget1);
-      try { build(); pose(); for (const m of r.compile(R.scene, R.camera)) mats.add(m); this.depth(); } finally { r.setRenderTarget(rt); Enemies.reset(); Player.setHero(hero, true); } };
-    // (the stage's hero posed once: a figure's first update does its one-time setup, the cloth's arrays and the ropes', 22 ms of Clyde's
-    // first frame at a switch in play, 2026-11-23; done here, behind the title, and drawn with its real shape)
-    const pose = () => { try { if (Player.fig && Player.J) Player.render(); } catch (e) { /* (a stage without a posed hero) */ } };
-    const frame = () => this.tick(); // (a yield between stages: the title draws in between; not requestAnimationFrame, which a hidden tab never fires)
-    // the dojo with every kind of enemy, each hero; then every district of the town (each lights itself, so its shaders differ)
-    for (const h of first ? ['vee', 'clyde'] : []) { if (!still()) return back(); await stage(() => { World.load(PLAYGROUND); let x = -6; for (const type of Object.keys(ETYPES)) { Enemies.spawn(type, x, -10, { spawn: 'none' }); x += 2; } Player.setHero(h, true); }); await frame(); }
-    for (const d of places) { if (!still()) return back(); await stage(() => World.load(d)); await frame(); }
-    if (R.gpu && rest && still()) { await stage(() => World.load('arena')); await frame(); } // (WebGPU: the arcade's rooftop too, 24 pipelines at its first load)
-    if (!still()) return back();
-    World.load(home); R.render(); // the title's own world back, and the post passes (bloom's 7, the grade, the output) compiled by one composer frame
-    // wait until every program is linked (three.js's compileAsync threw on a material disposed while it waited: the stand-in enemies' ropes are)
-    await new Promise((res) => { const t1 = performance.now(), tick = () => { for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); } if (!mats.size || performance.now() - t1 > 30000) res(); else setTimeout(tick, 10); }; tick(); });
-    this.last = { part, ms: Math.round(performance.now() - t0), programs: R.gpu ? this.gpuMade || 0 : (r.info.programs || []).length - n0 }; this.gpuMade = 0;
-    return this.last;
+    this._burnStop = false;
+    const run = (async () => {
+      const r = R.renderer, t0 = performance.now(), n0 = (r.info.programs || []).length, hero = Settings.get('hero') || 'vee', home = World.layout;
+      const mats = new Set(), still = () => !this._burnStop && Game.state === 'title' && !(typeof Loading !== 'undefined' && Loading.busy) && !(typeof Preview !== 'undefined' && Preview.on); // (the settings' live window draws the scene, and Play/Loading stops the background burn at once)
+      const first = part !== 'rest', rest = part !== 'first', opening = TOMBAUGH.filter((d) => d.chapter === TOMBAUGH[0].chapter), places = TOMBAUGH.filter((d) => (opening.includes(d) ? first : rest));
+      let loaded = null; const back = () => { if (Game.state === 'title' && !(typeof Loading !== 'undefined' && Loading.busy) && World.layout !== home && World.layout === loaded) World.load(home); return null; }; // (stopped: restore the title's world only if we are still on the title, never over a mode that just began loading)
+      // one stage: build it, compile what's in the scene, undo it, all in one task (a Play press can't land in between)
+      const stages = (first ? 2 : 0) + places.length + (R.gpu && rest ? 1 : 0); let done = 0; const tell = (k) => { if (progress) progress(Math.min(1, (done + k) / stages)); };
+      const nap = (ms) => new Promise((res) => { const id = setTimeout(() => { if (this._burnWake === wake) this._burnWake = null; res(); }, ms); const wake = () => { clearTimeout(id); res(); }; this._burnWake = wake; });
+      const stage = (build) => { if (R.gpu) return (async () => { try { build(); loaded = World.layout; pose(); this.gpuMade = (this.gpuMade || 0) + await WGPU.warmChunks(R, still, frame, fast ? 8 : 2, fast ? 0 : 60, tell, nap); done++; tell(0); } finally { if (still()) { Enemies.reset(); Player.setHero(hero, true); } } })(); // (put back only while still on the title: a press of Play mid-stage has begun its own place and hero) (WebGPU: each stage drawn once for real, js/webgpu/boot.js warm)
+        const rt = r.getRenderTarget(); r.setRenderTarget(R.composer.renderTarget1);
+        try { build(); pose(); for (const m of r.compile(R.scene, R.camera)) mats.add(m); this.depth(); } finally { r.setRenderTarget(rt); Enemies.reset(); Player.setHero(hero, true); } };
+      // (the stage's hero posed once: a figure's first update does its one-time setup, the cloth's arrays and the ropes', 22 ms of Clyde's
+      // first frame at a switch in play, 2026-11-23; done here, behind the title, and drawn with its real shape)
+      const pose = () => { try { if (Player.fig && Player.J) Player.render(); } catch (e) { /* (a stage without a posed hero) */ } };
+      const frame = () => this.tick(); // (a yield between stages: the title draws in between; not requestAnimationFrame, which a hidden tab never fires)
+      // the dojo with every kind of enemy, each hero; then every district of the town (each lights itself, so its shaders differ)
+      for (const h of first ? ['vee', 'clyde'] : []) { if (!still()) return back(); await stage(() => { World.load(PLAYGROUND); let x = -6; for (const type of Object.keys(ETYPES)) { Enemies.spawn(type, x, -10, { spawn: 'none' }); x += 2; } Player.setHero(h, true); }); await frame(); }
+      for (const d of places) { if (!still()) return back(); await stage(() => World.load(d)); await frame(); }
+      if (R.gpu && rest && still()) { await stage(() => World.load('arena')); await frame(); } // (WebGPU: the arcade's rooftop too, 24 pipelines at its first load)
+      if (!still()) return back();
+      World.load(home); R.render(); // the title's own world back, and the post passes (bloom's 7, the grade, the output) compiled by one composer frame
+      // wait until every program is linked (three.js's compileAsync threw on a material disposed while it waited: the stand-in enemies' ropes are)
+      await new Promise((res) => { const t1 = performance.now(), tick = () => { for (const m of mats) { const pg = r.properties.get(m).currentProgram; if (!pg || pg.isReady()) mats.delete(m); } if (!mats.size || !still() || performance.now() - t1 > 30000) res(); else setTimeout(tick, 10); }; tick(); });
+      this.last = { part, ms: Math.round(performance.now() - t0), programs: R.gpu ? this.gpuMade || 0 : (r.info.programs || []).length - n0 }; this.gpuMade = 0;
+      return this.last;
+    })();
+    this._burnP = run;
+    try { return await run; } finally { if (this._burnP === run) this._burnP = null; }
   },
   burnOn() { return Settings.get('shaderBurn') !== false; }, // (on by default; 'ask', from before 2026-10-14, is on)
   // the row's warning while it's off (the user: "a performance warning next to it")

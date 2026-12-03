@@ -336,11 +336,16 @@ const Loading = {
     if (!this.fill) { const b = document.querySelector('#loadveil .lv-bar'); if (!b) return; this.fill = document.createElement('div'); this.fill.style.cssText = 'position:absolute;left:0;top:0;height:1px;width:0;background:rgba(242,241,236,0.55);transition:width 0.25s linear'; b.appendChild(this.fill); }
     this.fill.style.width = (k * 100).toFixed(1) + '%';
   },
-  run(fn, text) { // the veil, a beat for it to paint, the work, the shaders compiled, then away
+  busy: false,
+  run(fn, text) { // the veil, a beat for it to paint, any background shader burn stopped and drained, the work, then away
+    this.busy = true;
     this.show(text);
+    const stop = typeof Gfx !== 'undefined' && Gfx.stopBurn ? Gfx.stopBurn().catch(() => {}) : Promise.resolve();
     setTimeout(() => {
-      try { fn(); try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on the first frame instead */ } }
-      finally { setTimeout(() => this.hide(), 120); }
+      Promise.race([stop, new Promise((r) => setTimeout(r, 1500))]).then(() => {
+        try { fn(); try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on the first frame instead */ } }
+        finally { this.busy = false; setTimeout(() => this.hide(), 120); }
+      });
     }, 50);
   },
 };
