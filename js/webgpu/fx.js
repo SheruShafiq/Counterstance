@@ -19,6 +19,7 @@
 //    dust, the blackbody's for sparks.
 import { Light } from './light.js';
 import { Rubble } from './rubble.js';
+import { SpeedFX } from './speedfx.js';
 
 // the club slice (?slice=club, 2026-11-28; dev/targets/club_fight_close.jpg): a clash as the target draws it, over the game's own (its
 // star, flare and sparks stay): one razor-thin shock ring, white going ice-cyan, and a tight burst of hot-white sparks at the contact; and every Taken enemy's eyes blazing blue, the implant's ring behind the ear
@@ -154,6 +155,7 @@ export const Effects = {
     const cam = R.camera; this.pxK.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, R.renderer.domElement.height || 720);
     this.light(R);
     this.physics();
+    SpeedFX.frame(R);
   },
 
   // What flies meets the world (WebGPU only; FX.update moves everything, this is what it lacked): a spark that reaches the floor bounces
@@ -193,6 +195,7 @@ export const Effects = {
     // the blades' trails: their own material from the start (it is put on at a trail's first update, which a burn's stage never runs)
     for (const s of [typeof Player !== 'undefined' && Player.smear, ...(typeof Enemies !== 'undefined' ? Enemies.list.map((e) => e.smear) : [])]) if (s && !s.gpu) { s.gpu = true; tintAttr(s.g, s.max * 2); s.mesh.material = smearMaterial(); if (s.ghost) { tintAttr(s.ghost.g, s.max * 2); s.ghost.mesh.material = smearMaterial(); } }
     if (Fans.mesh) Fans.mesh.visible = true;
+    SpeedFX.warm(true);
     if (SLICE) Slice.warm(true); // (the blast's fire cones: js/clubslice.js, wave 5)
     // the rubble and the chips: one piece each, at no size, so their rock material is built before the first blow
     for (const M of [typeof Breakables !== 'undefined' && Breakables.rubbleMesh, FX.shardMesh]) if (M && !M.count) { keep.push([M, 0]); M.setMatrixAt(0, _zeroM || (_zeroM = new window.THREE.Matrix4().makeScale(0, 0, 0))); M.instanceMatrix.needsUpdate = true; M.count = 1; }
@@ -200,7 +203,7 @@ export const Effects = {
     if (typeof Impact !== 'undefined') { if (!Impact.sys) Impact.init(); const g = Impact.sys.g; keep.push([g, g.instanceCount]); if (!g.instanceCount) { Impact.sys.at.iC.array[1] = 0; Impact.sys.at.iC.needsUpdate = true; g.instanceCount = 1; } }
     return keep;
   },
-  warmOff(keep) { if (SLICE) Slice.warm(false); if (keep) for (const [o, n] of keep) { if (o.isInstancedBufferGeometry) o.instanceCount = n; else o.count = n; } },
+  warmOff(keep) { SpeedFX.warm(false); if (SLICE) Slice.warm(false); if (keep) for (const [o, n] of keep) { if (o.isInstancedBufferGeometry) o.instanceCount = n; else o.count = n; } },
 
   // the game's effects drawn by this: its two quad systems get the new materials, its upload is this one, a blade's trail is drawn here
   install(R) {
@@ -212,6 +215,10 @@ export const Effects = {
     const gm = FX.ghostMesh.material; FX.ghostMesh.material = ghostMaterial(); gm.dispose();
     FX.sync = syncFx;
     Fans.init(R);
+    SpeedFX.init(R);
+    FX.machShock = (...a) => SpeedFX.shock(...a);
+    const fxReset = FX.reset.bind(FX);
+    FX.reset = () => { fxReset(); SpeedFX.reset(); };
     translate();
     Rubble.install();
     if (SLICE) Slice.install();
@@ -403,7 +410,7 @@ function matterMaterial(E) {
 function ghostMaterial() {
   const T = window.THREE, TSL = window.TSL;
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  m.blending = T.AdditiveBlending; m.colorNode = TSL.vec3(0.16).mul(Light.whiteNode()); // (faint: a trace of where the limbs were, as a long exposure leaves; at 0.55 they read as blue mannequins) // (times each instance's colour, which carries its fade)
+  m.blending = T.AdditiveBlending; m.colorNode = TSL.vec3(0.36).mul(Light.whiteNode()); // crisp luminous silhouette trace readable on bright concrete & night sky
   return m;
 }
 

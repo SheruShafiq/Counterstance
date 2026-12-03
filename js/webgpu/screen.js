@@ -24,7 +24,7 @@ export const Screen = {
       aspect: uniform(1.7), res: uniform(V2(1280, 720)), time: uniform(0), grain: uniform(0),
       shock: uniform(0), shockR: uniform(0), shockC: uniform(V2(0.5, 0.5)), chroma: uniform(0), split: uniform(0), splitAng: uniform(0), splitC: uniform(V2(0.5, 0.5)), splitN: uniform(1),
       blur: uniform(0), blurC: uniform(V2(0.5, 0.5)), streak: uniform(0), streakC: uniform(V2(0.5, 0.5)), hole: uniform(V2(0.5, 0.5)), holeR: uniform(0.12), whip: uniform(V2(1, 0)), whipA: uniform(0),
-      speed: uniform(0), speedC: uniform(V2(0.5, 0.5)), gather: uniform(0), flood: uniform(0), floodCol: uniform(lin('#b0101e')), grey: uniform(0), red: uniform(0), vig: uniform(0.55),
+      speed: uniform(0), speedC: uniform(V2(0.5, 0.5)), speedCol: uniform(lin('#dff6ff')), gather: uniform(0), flood: uniform(0), floodCol: uniform(lin('#b0101e')), grey: uniform(0), red: uniform(0), vig: uniform(0.55),
       rip: uniformArray(Array.from({ length: 6 }, () => new T.Vector4(0, 0, 0, 0)), 'vec4'), // (the air bent by the effects' shocks: js/webgpu/fx.js Effects.ripples)
       line: uniform(0), lineY: uniform(0.5), lineCol: uniform(lin('#ffe6b0')),
       cut: uniform(0), cutBlack: uniform(0), pol: uniform(0), cutZ: uniform(5), near: uniform(0.1), far: uniform(1200), tanV: uniform(V2(0.6, 0.35)), upV: uniform(new T.Vector3(0, 1, 0)), ink: uniform(lin('#000000')), paper: uniform(lin('#ffffff')), hue: uniform(lin('#ff8000')),
@@ -43,7 +43,10 @@ export const Screen = {
     U.split.value = P.uSplit.value; U.splitAng.value = P.uSplitAng.value; U.splitC.value.copy(P.uSplitC.value); U.splitN.value = P.uSplitN.value;
     U.blur.value = P.uBlur.value; U.blurC.value.copy(P.uBlurC.value); U.streak.value = P.uStreak.value; U.streakC.value.copy(P.uStreakC.value); U.hole.value.copy(P.uHole.value); U.holeR.value = P.uHoleR.value;
     U.whip.value.copy(P.uWhip.value); U.whipA.value = P.uWhipA.value;
-    U.speed.value = P.uSpeed.value; U.speedC.value.copy(P.uSpeedC.value); U.gather.value = P.uGather.value; U.flood.value = P.uFlood.value; U.floodCol.value.copy(P.uFloodCol.value);
+    U.speed.value = P.uSpeed.value; U.speedC.value.copy(P.uSpeedC.value);
+    const goldRush = typeof Player !== 'undefined' && Player.hero === 'vee' && (Player.rushBonus || 0) > 0;
+    U.speedCol.value.set(goldRush ? '#ffe08c' : '#dff6ff');
+    U.gather.value = P.uGather.value; U.flood.value = P.uFlood.value; U.floodCol.value.copy(P.uFloodCol.value);
     U.grey.value = P.uGrey.value; U.red.value = P.uRed.value; U.vig.value = P.uVig.value; U.line.value = P.uLine.value; U.lineY.value = P.uLineY.value; U.lineCol.value.copy(P.uLineCol.value);
     U.cut.value = P.uCut.value; U.cutBlack.value = P.uCutBlack.value; U.pol.value = P.uPol.value;
     U.near.value = R.camera.near; U.far.value = R.camera.far; // (the scene camera's: in this pass cameraNear and cameraFar are the full-screen quad's)
@@ -104,17 +107,18 @@ export const Screen = {
       // floor lines alike, more the farther out, and what is lit leaving a trail of light. 16 taps along the line to streakC, each pixel's
       // first a different share of a step on (interleaved gradient noise): fewer, all in step, read as eight ghost copies of every edge
       If(U.streak.greaterThan(0), () => {
-        // (the hole taller than it is wide, as a body standing is: round, her head and feet were in the blur)
-        const k = U.streak.mul(smoothstep(U.holeR, U.holeR.mul(2.1), length(p.sub(U.hole).mul(asp).mul(vec2(1, 0.6))))).toVar();
+        // (the hole taller than it is wide and generously protecting Vee even on steep pitch or hard supersonic carve banking)
+        const hr = U.holeR.mul(1.38);
+        const k = U.streak.mul(smoothstep(hr, hr.mul(2.05), length(p.sub(U.hole).mul(asp).mul(vec2(1, 0.62))))).toVar();
         // (never longer than toward a point 1.2 screen heights off: seen from the side the vanishing point lies far off the screen)
-        const to = U.streakC.sub(p), dir = to.mul(min(float(1.2).div(length(to.mul(asp)).max(1e-5)), 1)).mul(k.mul(0.14)).toVar();
+        const to = U.streakC.sub(p), dir = to.mul(min(float(1.25).div(length(to.mul(asp)).max(1e-5)), 1)).mul(k.mul(0.19)).toVar();
         const jit = fract(fract(dot(p.mul(U.res), vec2(0.06711056, 0.00583715))).mul(52.9829189)).toVar(), acc = vec3(0).toVar(), hi = vec3(0).toVar(), sum = float(0).toVar();
         for (let i = 0; i < 16; i++) {
           const u = jit.add(i).div(16), w = u.mul(-0.65).add(1), c = at(clamp(p.add(dir.mul(u)), 0.001, 0.999)).toVar();
-          acc.addAssign(c.mul(w)); sum.addAssign(w); hi.addAssign(c.mul(smoothstep(0.65, 1.2, dot(c, vec3(0.2126, 0.7152, 0.0722)))).mul(w));
+          acc.addAssign(c.mul(w)); sum.addAssign(w); hi.addAssign(c.mul(smoothstep(0.60, 1.15, dot(c, vec3(0.2126, 0.7152, 0.0722)))).mul(w));
         }
-        col.assign(mix(col, acc.div(sum), clamp(k.mul(0.85), 0, 0.88)));
-        col.addAssign(hi.mul(k.mul(0.14)));
+        col.assign(mix(col, acc.div(sum), clamp(k.mul(0.84), 0, 0.88)));
+        col.addAssign(hi.mul(k.mul(0.11)));
       });
       // speed: the picture streaked away from where you go, as a camera moving fast blurs it (strongest at the edges, none at its centre)
       If(U.blur.lessThanEqual(0).and(U.speed.greaterThan(0)), () => { const acc = col.toVar(), k = U.speed.mul(0.012).mul(smoothstep(0.08, 0.6, length(p.sub(U.speedC).mul(asp)))); for (let i = 1; i < 8; i++) acc.addAssign(at(p.add(U.speedC.sub(p).mul(k.mul(i))))); col.assign(acc.div(8)); });
@@ -159,7 +163,20 @@ export const Screen = {
       const r0 = length(toward(vec2(0.5, 0.5)));
       c.assign(mix(c, vec3(0.42, 0.006, 0.02), U.red.mul(smoothstep(0.3, 1.0, r0)).mul(0.85)));
       c.assign(c.mul(clamp(U.vig.sub(0.55), 0, 1).mul(smoothstep(0.25, 0.95, r0)).oneMinus()));
-      // (speed: a radial motion blur toward where the move goes, ldr0; the white strokes it was drawn with read as a manga's)
+      // Dynamic perimeter anime radial speed-lines at supersonic velocity (strictly outer rim, center stays 100% clear around Vee!)
+      If(U.speed.greaterThan(0.01), () => {
+        const sk = clamp(U.speed, 0, 1), dc = toward(U.speedC), rr = length(dc), an = atan(dc.y, dc.x);
+        const tick = floor(U.time.mul(24)).mul(7.13);
+        const fine = vnoise(an.mul(92).add(tick)), bold = vnoise(an.mul(36).sub(tick.mul(0.7)));
+        const innerR = mix(float(0.68), float(0.46), sk);
+        const reachF = fine.oneMinus().mul(0.28).add(innerR), reachB = bold.oneMinus().mul(0.32).add(innerR.add(0.05));
+        const maskF = smoothstep(0.72, 0.94, fine).mul(smoothstep(reachF, reachF.add(0.22), rr));
+        const maskB = smoothstep(0.76, 0.95, bold).mul(smoothstep(reachB, reachB.add(0.24), rr));
+        const inkMask = smoothstep(0.68, 0.90, vnoise(an.mul(58).add(tick.mul(1.3)))).mul(smoothstep(innerR.add(0.08), innerR.add(0.36), rr));
+        // Subtle outer corner pressure darkening + crisp glowing speed needles (ice-cyan or Weight gold)
+        c.assign(mix(c, c.mul(0.72), inkMask.mul(sk).mul(0.42)));
+        c.assign(c.add(U.speedCol.mul(maskF.mul(0.48).add(maskB.mul(0.62))).mul(sk)));
+      });
       // a line of light across the whole frame (the Kagura strike): a core a couple of pixels thick and its glow
       const dy = abs(p.y.sub(U.lineY)).mul(U.res.y);
       c.assign(c.add(U.lineCol.mul(exp(dy.mul(dy).div(-2)).mul(1.6).add(exp(dy.div(-14)).mul(0.35))).mul(U.line)));

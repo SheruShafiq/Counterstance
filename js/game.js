@@ -37,9 +37,11 @@ const Game = {
     const hs = Math.hypot(P.vx, P.vz), fall = Math.max(0, -P.vy);
     let d = Math.max(fight, 4.2 + clamp((hs - 7.5) * 0.22, 0, 4) + clamp((fall - 12) * 0.05, 0, 5));
     if (P.waveCamT > 0) d = Math.max(d, 7.5 + (P.waveCamK || 1) * 1.3); // pulled back to watch the dive's wave roll out
-    if (P.rush && P.coilT < 0) d = P.hero === 'vee' ? clamp(d - 1.6, 4.0, 4.4) + softLv(P.rushBonus, 6) * 0.05 : Math.max(d + 1.6, 8.4) + softLv(P.rushBonus, 6) * 0.12;
-    else if (P.hero === 'vee' && P.onGround && hs > 12) d = lerp(d, clamp(d - 1.2, 4.2, 4.8), sstep(12, 18, hs)); // (Vee thrown this fast by anything else: the chase in close too) // the rush: far back, and it holds for as long as the rush does (Vee's 009 chase rides closer and low, render.js rushDrop: her silhouette, not the road)
-    d -= (P.rushCharge || 0) * 0.7;                     // the coil draws the camera in, so the break can throw it out
+    const ovCh = P.hero === 'vee' && VeeMove.overCharging(P);
+    // Wide-lens close heroic chase: keeps Vee bold (~30-35% of screen height) while 80-86° FOV tears the runway & skyline past!
+    if (P.rush && (P.coilT < 0 || ovCh)) d = P.hero === 'vee' ? clamp(d - 2.25, 3.15, 3.50) + softLv(P.rushBonus, 6) * 0.03 : Math.max(d + 1.6, 8.4) + softLv(P.rushBonus, 6) * 0.12;
+    else if (P.hero === 'vee' && P.onGround && hs > 12) d = lerp(d, clamp(d - 1.85, 3.25, 3.70), sstep(12, 18, hs));
+    d -= (P.rushCharge || 0) * (ovCh ? 0.48 : 0.7); // pulls taut during Iansan charge so release explodes outward
     if (P.state === 'grapple') d += 1.6; // pulled back: you see the swing
     if (P.state === 'elim' && P.elm && P.elm.chase) d = Math.max(d, 8); // level 3's chase crosses the roof and goes up: pulled back to hold it all (distance only, never the yaw)
     if (P.hardLock && P.hardLock.alive) d = Math.max(d, clamp(4.6 + Math.hypot(P.hardLock.x - P.x, P.hardLock.z - P.z) * 0.35, 4.6, 11)); // locked: far enough to hold you both
@@ -58,7 +60,7 @@ const Game = {
     HUD.texts.length = 0; HUD.kanjis.length = 0;
     this.release = null; this.coil = null; this.interT = 0; this.acc = 0; this.queue = []; this.hz = {}; World.moonCut = 0; // (acc: the first step on the beat, not on the last fight's leftover time)
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
-    Object.assign(Cam, { roll: 0, rollV: 0, rollBias: 0, idleT: 0, fovSpeed: 0, focus: null }); // the camera's own leftovers, too (CS-179)
+    Object.assign(Cam, { roll: 0, rollV: 0, rollBias: 0, idleT: 0, fovSpeed: 0, surgeLag: 0, focus: null }); // the camera's own leftovers, too (CS-179)
     // and the abilities' and the hero's: a Surge used before a restart kept doubling Weight into the next fight (found 2026-10-05,
     // the sweep: two identical runs split on it)
     Object.assign(Abilities, { surgeT: 0, cd: 0, cast: null, wheelCD: 0 }); Object.assign(Player, { chainHits: 0, idleT: 0, comboQueued: false, attackHeld: false }); // (a queued press carried over too: 2026-10-05)

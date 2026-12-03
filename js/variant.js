@@ -19,19 +19,8 @@ const Variant = {
     cLook: { def: 'B', name: 'His look', short: 'Look', group: 'clyde',
       opts: [['A', 'Legacy', 'the earlier suit, baggy cargo joggers and leg wraps'], ['B', 'Void-Ronin', 'bare circuit torso, braided dark rope obi, pleated hakama, left cyber-gauntlet, obsidian cyber-greaves and treaded boots']],
       onSet() { applyClydeBody(); Variant.rebuild('clyde'); } }, // (his build changes with it: dress.js CLYDE_B_BUILD)
-    // Vee Beat 3B (2026-12-03): three supersonic footwork directions and three mid-sprint charge feels, live-switchable for comparison
-    veeUltraFoot: { def: 'C', name: 'Ultra-sprint footwork', short: 'Ultra foot', group: 'vee',
-      opts: [
-        ['A', 'Blade Gait', 'frozen predatory torso, capped stiletto-stab cadence, multi-blade ink/white leg-fan ghosts, Mach rings and gear-shift punches'],
-        ['B', 'Heel Engraving', 'dead-level gaze, uneven 3-beat catch-catch-drive meter, tapered trouser-cuff hem wedges, sideways white tarmac nicks and metallic rasp'],
-        ['C', 'Shock-Step Shear', 'hybrid: level predatory stillness, 3-beat aggressive drive, low razor leg-fan crescent smears, tarmac slash-nicks and gear-break silhouettes'],
-      ] },
-    veeMidCharge: { def: 'A', name: 'Mid-sprint charge', short: 'Sprint charge', group: 'vee',
-      opts: [
-        ['A', 'Split (Overdrive + S Anchor)', 'hold Shift moving forward to charge at full speed (Iansan); hold Shift + Back (S) for an instant 75 ms stiletto heel-plant anchor'],
-        ['B', 'Running Overdrive', 'hold Shift mid-sprint to charge without slowing down; release for an immediate Mach-crack burst'],
-        ['C', 'Fast Anchor-Snap', 'hold Shift mid-sprint for a snappy 75 ms stiletto heel-plant with locked yaw; release to snap-turn and launch'],
-      ] },
+    // (2026-12-03, user verdict on Vee Beat 3B: Iansan-style Running Overdrive mid-sprint charge locked in with zero momentum kill;
+    // unified supersonic sprinting built on Shock-Step Shear with zero arm-pumping and multi-layered procedural WebGPU speed FX)
     // (2026-11-01, HQ's call: The arcade rooftop → At night built in; the dusk rooftop gone with its code, js/world.js.)
     // (2026-10-25, HQ's pick: Title: Earth's rings → The crown built in, production too; today's metal rings and The capital gone with
     // their code, js/title.js.)

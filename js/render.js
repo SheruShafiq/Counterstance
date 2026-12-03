@@ -203,15 +203,26 @@ const R = {
     this.flashLight.intensity = fi * 10; this.flashLight.position.copy(LightRig.flashPos); this.flashLight.color.copy(LightRig.flashColor);
     for (const m of inkMats) m.uniforms.uFlashI.value = fi * 1.4;
     // speed lines / shock / chroma / split
+    // Directional alignment mask for Vee's radial speed-tunnel & perimeter speed-lines: full throttle when looking down her travel corridor
+    // (play chase cam), gracefully stepped back on side/front orbits so her silhouette stays razor-sharp instead of washing out broadside!
     const mfx = Settings.get('motionFx'), flz = Settings.get('flashes');
-    P.uSpeed.value = FX.speedLines * mfx;
+    let dirAlign = 1;
+    if (Player.hero === 'vee' && (FX.streak > 0 || FX.speedLines > 0)) {
+      const hsp = Math.hypot(Player.vx, Player.vz);
+      if (hsp > 8) {
+        this.camera.getWorldDirection(_v1);
+        const dot = (_v1.x * Player.vx + _v1.z * Player.vz) / hsp;
+        dirAlign = sstep(0.18, 0.78, dot);
+      }
+    }
+    P.uSpeed.value = FX.speedLines * mfx * dirAlign;
     if (FX.speedLines > 0) { const uv = this.toUV(FX.speedCenter[0], FX.speedCenter[1], FX.speedCenter[2]); P.uSpeedC.value.set(uv[0], uv[1]); }
     P.uShock.value = FX.shock ? FX.shock.a * mfx : 0;
     if (FX.shock) { const uv = this.toUV(FX.shock.x, FX.shock.y, FX.shock.z); P.uShockC.value.set(uv[0], uv[1]); P.uShockR.value = FX.shock.r; }
     P.uChroma.value = FX.chroma * Settings.get('motionFx');
     P.uBlur.value = FX.blur;
     if (FX.blur > 0) { const uv = this.toUV(FX.blurCenter[0], FX.blurCenter[1], FX.blurCenter[2]); P.uBlurC.value.set(uv[0], uv[1]); }
-    P.uStreak.value = FX.streak * mfx; if (FX.streak > 0) { const a = this.toUV(FX.streakC[0], FX.streakC[1], FX.streakC[2]), h = this.toUV(FX.streakHole[0], FX.streakHole[1], FX.streakHole[2]); P.uStreakC.value.set(a[0], a[1]); P.uHole.value.set(h[0], h[1]); } // (the lights' trails: fx.js streak)
+    P.uStreak.value = FX.streak * mfx * dirAlign; if (FX.streak > 0) { const a = this.toUV(FX.streakC[0], FX.streakC[1], FX.streakC[2]), h = this.toUV(FX.streakHole[0], FX.streakHole[1], FX.streakHole[2]); P.uStreakC.value.set(a[0], a[1]); P.uHole.value.set(h[0], h[1]); } // (the lights' trails: fx.js streak)
     if (FX.split) {
       const s = FX.split, u = s.t / s.dur;
       P.uSplit.value = (u < 0.12 ? Ease.outExpo(u / 0.12) : 1 - Ease.inOutCubic((u - 0.12) / 0.88)) * mfx;
@@ -294,14 +305,19 @@ const Cam = {
     // (Beat 3, Vee: her sprint opens the view a little more (~+4° at 10.5 m/s) and the camera drops 0.2 m; her rush drops it 0.72 m, the
     // low chase of the 009 Re:Cyborg run, its view opened +11° at 14 m/s to +15.5° at 28 (the camera close, game.js: she fills ~a quarter of the frame) (its own ramp: Clyde's two terms summed to +32°).
     // Walking and jogging, neither)
-    const vee = P.hero === 'vee', sprF = vee && P.sprint && !P.rush && P.coilT < 0 ? 2 * sstep(MV.RUN, MV.SPRINT, sp) : 0;
-    const runF = vee && P.rush && P.coilT < 0 ? 11 + 4.5 * sstep(14, 28, sp) : spF + rushF + coilF + sprF;
-    this.fovSpeed = damp(this.fovSpeed, runF + clamp((fall - 15) * 0.25, 0, 12), 4, dt);
-    // (Beat 3 redo: Vee's rush chase 0.68 m low, eased in twice as fast so she is a bold quarter of the frame out of the break; thrown past
-    // 12 m/s by anything else, the camera sinks toward it too, from the sprint's 0.2 m)
-    const veeRush = vee && P.rush && P.coilT < 0, high = vee && !P.rush && P.coilT < 0 ? sstep(12, 20, sp) : 0;
-    const drop = P.onGround && P.coilT < 0 ? (P.rush ? (vee ? 0.68 : 0.75) : vee ? lerp(P.sprint ? 0.2 : 0, 0.42, high) : 0) : 0;
-    this.rushDrop = damp(this.rushDrop, drop, veeRush ? 6 : 3, dt); // low to the ground while rushing
+    const vee = P.hero === 'vee', ovCh = vee && VeeMove.overCharging(P);
+    const veeFast = vee && P.onGround && (P.rush || sp > 12.2);
+    const sprF = vee && P.sprint && !P.rush && P.coilT < 0 ? 2 * sstep(MV.RUN, MV.SPRINT, sp) : 0;
+    // Supersonic FOV tear: +15° at Mach entry (15 m/s) -> +24° at 24 m/s -> +30° at deep overdrive (36+ m/s);
+    // Iansan Running Overdrive charge pulls FOV taut (-6.5°) for spring-loaded tension without killing speed feel
+    const veeSpeedF = 14 * sstep(11.6, 17.5, sp) + 10 * sstep(17.5, 26, sp) + 6 * sstep(26, 37, sp) + Math.min(3.5, (P.rushBonus || 0) * 0.12);
+    const runF = veeFast ? Math.max(4, veeSpeedF - (ovCh ? 6.5 * clamp01(0.25 + 0.75 * (P.rushCharge || 0)) : 0)) : spF + rushF + coilF + sprF;
+    this.fovSpeed = damp(this.fovSpeed, runF + clamp((fall - 15) * 0.25, 0, 12), veeFast ? 7.5 : 4, dt);
+    const veeRush = vee && (P.rush || sp > 13.0) && P.onGround, high = vee && !P.rush && P.coilT < 0 ? sstep(12, 20, sp) : 0;
+    const veeDrop = lerp(0.22, 0.76, sstep(11.6, 19.5, sp)) + 0.10 * sstep(21, 34, sp) + (ovCh ? 0.08 * (P.rushCharge || 0) : 0);
+    const drop = P.onGround && (P.coilT < 0 || ovCh) ? (veeRush ? veeDrop : P.rush ? 0.75 : vee ? lerp(P.sprint ? 0.2 : 0, 0.42, high) : 0) : 0;
+    this.rushDrop = damp(this.rushDrop, drop, veeRush ? 7.5 : 3, dt); // low to the tarmac while supersonic
+    this.surgeLag = damp(this.surgeLag || 0, 0, 4.2, dt);
     const HC = (P.def && P.def.cam) || null, fpp = !!(P.fpp && !cine); // the hero's camera (Clyde: over his shoulder; first person)
     // a hero swap glides to the new hero's distance in ~0.4 s, not the ~1 s a distance change usually takes (2026-10-17, the user's wife: "It takes
     // longer than it needs to, to adjust switch"); the distance and the shoulder only, never the yaw (rule 5)
@@ -320,6 +336,7 @@ const Cam = {
     else if (P.state === 'slide') rb = clamp(-(P.vx * this.right(_v2).x + P.vz * this.right(_v2).z) * 0.006, -0.06, 0.06);
     else if (P.state === 'grapple') rb = clamp(-(P.vx * this.right(_v2).x + P.vz * this.right(_v2).z) * 0.008, -0.12, 0.12);
     else if (P.state === 'ride' && Cycle.bike) rb = clamp(-Cycle.bike.lean * 0.22, -0.12, 0.12); // on the cycle: the frame leans a little with the bike (a roll, never a turn: rule 5)
+    else if (vee && P.onGround && sp > 12.5) { const r = this.right(_v2), lat = P.vx * r.x + P.vz * r.z, turn = P.vm?.run?.active ? (P.vm.run.turn || 0) : 0; rb = clamp((turn * sp * 0.0036 - lat * 0.0052) * sstep(12.5, 21, sp), -0.145, 0.145) * Settings.get('motionFx'); }
     if (cine && cine.roll) rb = cine.roll * Settings.get('motionFx'); // a composed shot can be dutched
     this.rollBias = damp(this.rollBias, rb, 6, dt);
     this.slideDrop = damp(this.slideDrop, P.state === 'slide' ? 0.55 : 0, 6, dt);
@@ -359,7 +376,7 @@ const Cam = {
       else this.lookTarget.set(P.x, P.y + (HC && HC.pivot != null ? HC.pivot : 1.35) + this.lift + (this.aimK || 0) * 0.3, P.z); // aiming: pivot about the head (a hero's profile may set its pivot: the slice's, the upper torso)
       if (HL) { const k = lerp(Math.min(0.3, 4 / (Math.hypot(HL.x - P.x, HL.z - P.z) || 1)), 0.5, this.duelK || 0); this.lookTarget.x += (HL.x - P.x) * k; this.lookTarget.z += (HL.z - P.z) * k; } // a little toward it, so you're both in frame (a duel: the point between you)
       this.dashLag = damp(this.dashLag || 0, P.state === 'dash' ? 1 : 0, P.state === 'dash' ? 30 : 5, dt);
-      const airK = P.airK || 0, kf = lerp(10 + sp * 0.8, 7, this.dashLag), ky = lerp(6 + fall * 0.5, 2.5, airK); // at speed the camera keeps up instead of trailing; in big air it lags, so a launch tears away from it
+      const airK = P.airK || 0, lagK = Math.max(this.dashLag, clamp01(this.surgeLag || 0) * 0.85), kf = lerp(10 + sp * 0.8, 6.2, lagK), ky = lerp(6 + fall * 0.5, 2.5, airK); // at speed the camera keeps up; on Mach launch it slingshots behind so she tears forward in frame
       this.look.x = damp(this.look.x, this.lookTarget.x, kf, dt);
       this.look.y = damp(this.look.y, this.lookTarget.y, ky, dt);
       this.look.z = damp(this.look.z, this.lookTarget.z, kf, dt);
@@ -368,6 +385,7 @@ const Cam = {
       const r = this.right(_v2);
       const dv = HC && HC.flat ? Math.min(d, HC.flat) : d; // (a profile's flat: past that distance the camera backs off level, never rising: the slice's combat pull-back)
       this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * dv + (HC && HC.rise != null ? HC.rise : 0.4) - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder);
+      if (this.surgeLag > 0.01 && sp > 8) { const mfx = Settings.get('motionFx'), ld = this.surgeLag * 1.15 * mfx; this.pos.x -= (P.vx / sp) * ld; this.pos.z -= (P.vz / sp) * ld; }
       // the swing camera (Imai's ODM cuts: the world turns round a flying body): on the rope, or flying fast, the camera
       // trails behind the sideways and vertical motion, so the city visibly swings past. Position lag, never a turn.
       { const flying = P.state === 'grapple' || (P.attack && P.attack.def && P.attack.def.momentum) || (P.airK || 0) > 0.2, lat = P.vx * r.x + P.vz * r.z, mfx = Settings.get('motionFx');
@@ -390,7 +408,11 @@ const Cam = {
     cam.position.copy(this.pos).addScaledVector(this.kick, shakeK);
     const J = this.jolt; if (J.t > 0) J.t = Math.max(0, J.t - dt); const jk = J.t > 0 ? 2 * Math.tan(cam.fov * Math.PI / 360) * this.dist : 0, jr = this.right(_v2); // (the jolt: a frame-height share, as world metres at the hero)
     if (jk) { cam.position.addScaledVector(jr, J.x * jk); cam.position.y += J.y * jk; }
-    cam.position.x += Noise.n1(t) * 0.07 * s; cam.position.y += Noise.n1(t + 50) * 0.06 * s; cam.position.z += Noise.n1(t + 90) * 0.07 * s;
+    // Supersonic airflow micro-buffet above 21 m/s: tactile high-frequency Mach lens vibration
+    const buf = vee && P.onGround && sp > 21 ? sstep(21, 36, sp) * shakeK * Settings.get('motionFx') : 0, bt = Time.real * 62;
+    cam.position.x += Noise.n1(t) * 0.07 * s + Noise.n1(bt) * 0.014 * buf;
+    cam.position.y += Noise.n1(t + 50) * 0.06 * s + Noise.n1(bt + 41) * 0.011 * buf;
+    cam.position.z += Noise.n1(t + 90) * 0.07 * s + Noise.n1(bt + 83) * 0.014 * buf;
     const rr = this.right(_v2);
     if (fpp) { const cq = Math.cos(this.pitch); _v3.set(this.pos.x - Math.sin(this.yaw) * cq * 10, this.pos.y - Math.sin(this.pitch) * 10, this.pos.z - Math.cos(this.yaw) * cq * 10).addScaledVector(this.kick, shakeK); }
     else { _v3.copy(this.look).addScaledVector(this.kick, shakeK); if (!cine) _v3.addScaledVector(rr, this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1)); }
@@ -398,9 +420,10 @@ const Cam = {
     if (jk) { _v3.addScaledVector(rr, J.x * jk); _v3.y += J.y * jk; } // (both ends moved together: the frame shifts, it doesn't turn: rule 5)
     if (cine && cine.up) cam.up.copy(cine.up); else if (cam.up.y !== 1) cam.up.set(0, 1, 0); // (a composed shot may say which way is up: one looking straight down, ?fall=2's eclipse)
     cam.lookAt(_v3);
-    cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.055 * s);
+    cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.055 * s + Noise.n1(bt + 130) * 0.005 * buf);
     this.airFov = damp(this.airFov || 0, (P.airK || 0) * 16, 4, dt); // big air: wide
-    const fov = (this.fovBase + (fpp ? 14 : 0) + this.fovSpeed + this.fovX + this.airFov - (this.aimK || 0) * 7) * (1 - this.punch * Math.max(0.25, Settings.get('motionFx'))) + (cine ? cine.fovAdd || 0 : 0); // aiming: a touch of zoom
+    const rawFov = (this.fovBase + (fpp ? 14 : 0) + this.fovSpeed + this.fovX + this.airFov - (this.aimK || 0) * 7) * (1 - this.punch * Math.max(0.25, Settings.get('motionFx'))) + (cine ? cine.fovAdd || 0 : 0);
+    const fov = clamp(rawFov, 24, 96); // clamped cleanly so extreme overdrive widens dramatically without fisheye collapse
     World.fadeOccluders(cam.position, this.look, dt);
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   },

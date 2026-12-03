@@ -67,8 +67,7 @@ Object.assign(Player, {
       const moving = Math.hypot(mv[0], mv[1]) > 0.3;
       if (this.sprint && this.onGround && this.state === 'free' && moving && !this.guarding) {
         this.coilT = 0; this.rushCharge = 0; this.rushBurnT = 0;
-        const sp0 = Math.hypot(this.vx, this.vz), mvL = Math.hypot(mv[0], mv[1]);
-        this.coilAnchor = this.hero === 'vee' && typeof Variant !== 'undefined' && Variant.is('veeMidCharge', 'A') && (Input.held('back') || (sp0 > 1.5 && mvL > 0.3 && (mv[0] * this.vx + mv[1] * this.vz) / (sp0 * mvL) < -0.35));
+        this.coilAnchor = false;
       }
       else if (cancels && this.dashCD <= 0 && (this.onGround || this.airDash > 0 || this.state === 'wallrun' || this.state === 'climb')) {
         this.leaveMoveState();
@@ -748,13 +747,7 @@ Object.assign(Player, {
     if (Input.held('dash')) {
       const was = this.coilT;
       this.coilT += dt;
-      // Split charge intent (Variant 'veeMidCharge' === 'A'): detect Back (S) or opposing stick immediately so yaw locks before braking
-      if (this.hero === 'vee' && typeof Variant !== 'undefined' && Variant.is('veeMidCharge', 'A') && !this.coilAnchor) {
-        const mvLen = Math.hypot(mv[0], mv[1]);
-        const pullingBack = Input.held('back') || (sp > 1.5 && mvLen > 0.3 && (mv[0] * this.vx + mv[1] * this.vz) / (sp * mvLen) < -0.35);
-        if (pullingBack) this.coilAnchor = true;
-      }
-      const minT = this.coilAnchor ? 0.05 : MV.RUSH_TAP;
+      const minT = MV.RUSH_TAP;
       if (this.coilT < minT) return;
       if (VeeMove.skidding(this)) this.brakeSkid(dt, sp, was < minT || !this._wasSkid);
       else if (VeeMove.overCharging(this)) this.coilSpeed0 = Math.max(this.coilSpeed0 || 0, sp);
@@ -1503,19 +1496,31 @@ Object.assign(Player, {
     Cam.dist += 1.2 * charge + 0.3; Cam.punchZoom(-0.06 * big);
     Sound.rushBreak(charge, this.rushBonus);
   },
-  // Vee's break (Beat 3 redo, the user: "I also want the FX work ultra sprint redone, I really don't like it"; the 009 Re:Cyborg run):
-  // no wall of light, no lightning, no fog. The air bent outward from her in one expanding sonic boom, two razor-thin Mach rings off her
-  // shoulders, one pressure ring across the ground (launchRush), the world's lights snapped into the tunnel ahead, the view punched in
+  // Vee's Mach-break: triple-staggered 3D WebGPU shock rings, volumetric vapor-cone flare, lens refraction + chroma snap,
+  // radial speed-tunnel burst, and chase-camera launch surge-lag so she visibly rockets forward into the sound barrier.
   veeBreak(dx, dz, charge, big) {
-    const x = this.x, y = this.y, z = this.z, col = this.rushBonus > 0 ? '#ffe6a8' : '#e8f6ff', mfx = Settings.get('motionFx') || 0;
-    FX.shockwave(x, y + 1, z, 0.7 + 0.9 * charge, 1.9);
-    FX.chroma = Math.max(FX.chroma, 0.25 + 0.35 * charge);
-    FX.ring(x + dx * 0.4, y + 1.15, z + dz * 0.4, 0.25, 2.2 * big, { color: '#ffffff', life: 0.22, thick: 0.06 });
-    FX.ring(x + dx * 0.9, y + 1.05, z + dz * 0.9, 0.2, 3.4 * big, { color: col, life: 0.22, thick: 0.035 });
-    if (this.rushBonus > 0) this.groundCracks(x, y, z, 3 + Math.floor(softLv(this.rushBonus, 6)), 2 + this.rushBonus * 0.2, { color: COL.gold, width: 0.04 });
-    FX.streak = Math.max(FX.streak, (0.72 + 0.28 * charge) * mfx); FX.streakC = [x + dx * 80, y + 1.2, z + dz * 80]; FX.streakHole = [x, y + 0.95, z];
-    this.squash(1.1 + 0.06 * charge);
-    Cam.punchZoom(-0.07 * big);
+    const x = this.x, y = this.y, z = this.z, gold = this.rushBonus > 0;
+    const col = gold ? '#ffe296' : '#dff6ff', mfx = Settings.get('motionFx') || 0;
+    FX.shockwave(x, y + 0.95, z, 0.85 + 0.95 * charge, 2.2);
+    FX.chroma = Math.max(FX.chroma, 0.45 + 0.65 * charge);
+    FX.zoomBlur(x + dx * 3, y + 0.95, z + dz * 3, 0.22 + 0.28 * charge);
+    if (FX.machShock) {
+      FX.machShock(x + dx * 0.18, y + 0.82, z + dz * 0.18, dx, 0, dz, 1.55 * big, { color: '#ffffff', warm: gold, life: 0.17 });
+      FX.machShock(x + dx * 0.65, y + 0.78, z + dz * 0.65, dx, 0, dz, 2.25 * big, { color: col, warm: gold, life: 0.21, delay: 0.025 });
+      FX.machShock(x + dx * 1.15, y + 0.74, z + dz * 1.15, dx, 0, dz, 2.85 * big, { color: col, warm: gold, life: 0.24, delay: 0.05 });
+    }
+    FX.ring(x + dx * 0.4, y + 1.0, z + dz * 0.4, 0.25, 2.6 * big, { color: '#ffffff', life: 0.24, thick: 0.06 });
+    FX.ring(x + dx * 0.9, y + 0.95, z + dz * 0.9, 0.2, 3.8 * big, { color: col, life: 0.24, thick: 0.04 });
+    if (this.rushBonus > 0) this.groundCracks(x, y, z, 4 + Math.floor(softLv(this.rushBonus, 6)), 2.2 + this.rushBonus * 0.22, { color: COL.gold, width: 0.045 });
+    FX.streak = Math.max(FX.streak, (0.82 + 0.28 * charge) * mfx); FX.streakC = [x + dx * 90, y + 1.05, z + dz * 90]; FX.streakHole = [x, y + 0.85, z];
+    FX.speedLines = Math.max(FX.speedLines, (0.68 + 0.32 * charge) * mfx); FX.speedCenter = [x + dx * 90, y + 1.05, z + dz * 90];
+    FX.ghost(this, col, 0.78, 0.24);
+    for (let i = 0; i < 14 + Math.round(10 * charge); i++) {
+      FX.spark(x + rand(-0.4, 0.4), y + rand(0.15, 1.25), z + rand(-0.4, 0.4), -dx * rand(6, 16) + rand(-3, 3), rand(0.4, 3.5), -dz * rand(6, 16) + rand(-3, 3), { color: i % 3 ? col : '#ffffff', life: rand(0.14, 0.28), grav: 6, width: 0.015, len: 0.08 });
+    }
+    this.squash(1.12 + 0.08 * charge);
+    Cam.surgeLag = Math.max(Cam.surgeLag || 0, 0.9 + 0.35 * charge);
+    Cam.punchZoom(-0.11 - 0.05 * charge);
     Sound.rushBreak(charge, this.rushBonus);
   },
   // Holding the rush: lightning trails the heels, the world streams toward one point.
@@ -1540,22 +1545,29 @@ Object.assign(Player, {
     }
     if (!this.trailPt || Math.floor(this.time / 0.05) !== Math.floor((this.time - dt) / 0.05)) this.trailPt = [foot.x, foot.y + 0.1, foot.z];
   },
-  // Vee's slipstream at speed (Beat 3 redo; the 009 Re:Cyborg run, 00:35 and 00:53): the wind sheared off her silhouette, razor-thin
-  // ribbons of light drawn tick to tick from her shoulders, her hips and the blade's tip (sheathed: the crown of her head), streaming back
-  // in the air she leaves, ice-white (pale gold with Weight poured into the sprint); the world's lights stretched toward where she goes
-  // while she stays sharp in the hole. Charged (the rush) the full sheet and tunnel; thrown this fast by anything else, a fainter wind
+  // Vee's continuous supersonic slipstream tunnel + perimeter speed-lines + subtle overdrive edge chroma
+  // (3D volumetric Mach vapor cone, ground V-wake, leg-blur arcs & continuous GPU ribbons run in js/webgpu/speedfx.js)
   veeSlip(dt, sp, charged) {
-    const J = this.J, mfx = Settings.get('motionFx') || 0, ux = this.vx / (sp || 1), uz = this.vz / (sp || 1);
-    const k = charged ? clamp01((sp - 11) / 11) * 0.78 * mfx : clamp01((sp - 13.5) / 16) * 0.4 * mfx;
-    if (k > 0) { FX.streak = Math.max(FX.streak, k); FX.streakC = [this.x + ux * 80, this.y + 1.2, this.z + uz * 80]; FX.streakHole = [this.x, this.y + 0.95, this.z]; }
-    if (!(mfx > 0) || !J || !this.onGround) { this.slip = null; return; }
+    const mfx = Settings.get('motionFx') || 0, ux = this.vx / (sp || 1), uz = this.vz / (sp || 1);
+    const k = charged ? clamp01((sp - 11.5) / 14) * 0.96 * mfx : clamp01((sp - 13.5) / 16) * 0.52 * mfx;
+    if (k > 0) {
+      FX.streak = Math.max(FX.streak, k);
+      FX.streakC = [this.x + ux * 90, this.y + 1.0, this.z + uz * 90];
+      FX.streakHole = [this.x, this.y + 0.85, this.z];
+      const sl = charged ? clamp01((sp - 13.5) / 19) * 0.85 * mfx : clamp01((sp - 15.5) / 18) * 0.4 * mfx;
+      if (sl > 0.02) { FX.speedLines = Math.max(FX.speedLines, sl); FX.speedCenter = [this.x + ux * 90, this.y + 1.0, this.z + uz * 90]; }
+      if (sp > 22) FX.chroma = Math.max(FX.chroma, sstep(22, 38, sp) * 0.34 * mfx);
+    }
+    // WebGL fallback only: keep lightweight line trails if WebGPU SpeedFX is inactive
+    const J = this.J;
+    if (!(mfx > 0) || !J || !this.onGround || (typeof WGPU !== 'undefined' && WGPU.ready)) { this.slip = null; return; }
     const S = this.slip && this.time - this.slip.t < 0.05 ? this.slip : (this.slip = { t: this.time }), rx = -Math.cos(this.yaw), rz = Math.sin(this.yaw);
-    const color = this.rushBonus > 0 ? '#ffe6a8' : charged ? '#e8f6ff' : '#cfeaff', width = charged ? 0.012 + 0.003 * clamp01((sp - 18) / 12) : 0.008, life = charged ? 0.18 : 0.12;
-    const tip = this.vGrip !== VG.SHEATH ? J.tip : J.head, pts = charged ? [['shR', J.shR, 0.05, 0], ['shL', J.shL, -0.05, 0], ['hip', J.hip, 0, -0.04], ['tip', tip, 0, 0.06]] : [['shR', J.shR, 0.05, 0], ['shL', J.shL, -0.05, 0], ['tip', tip, 0, 0.06]];
+    const color = this.rushBonus > 0 ? '#ffe6a8' : charged ? '#e8f6ff' : '#cfeaff', width = charged ? 0.015 + 0.004 * clamp01((sp - 18) / 12) : 0.01, life = charged ? 0.2 : 0.14;
+    const tip = this.vGrip !== VG.SHEATH ? J.tip : J.head, pts = [['shR', J.shR, 0.05, 0], ['shL', J.shL, -0.05, 0], ['tip', tip, 0, 0.06]];
     S.t = this.time;
     for (const [key, j, off, up] of pts) {
       const x = j.x + rx * off - ux * 0.05, y = j.y + up, z = j.z + rz * off - uz * 0.05, p = S[key];
-      if (p && Math.hypot(x - p[0], y - p[1], z - p[2]) < 1.5) FX.slashLine(p[0], p[1], p[2], x, y, z, { color, width, life });
+      if (p && Math.hypot(x - p[0], y - p[1], z - p[2]) < 1.8) FX.slashLine(p[0], p[1], p[2], x, y, z, { color, width, life });
       S[key] = [x, y, z];
     }
   },

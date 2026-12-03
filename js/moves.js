@@ -464,26 +464,14 @@ const VEE_FAST = {
   drop: [-0.055, -0.135, -0.04, -0.03], lean: [14.5, 0.5, 4], line: [62.5, 9.5], chest: 1, pelvis: [0.12, 0.62, 0.12], head: [8, 26],
   back: [0.04, 0.16], push: [0.69, 0.84, 1.0], lift: 0.12,
 };
-// Beat 3B (2026-12-03): three supersonic footwork profiles for Vee (never floaty Clyde bounding leaps; capped literal cadence + dead-level
-// predatory torso stillness + razor-low stiletto swing trajectories, live-switchable via Variant 'veeUltraFoot')
-const VEE_STAB_SWING = [[0, -0.436, 0, 0.69], [0.1, -0.47, 0.085, 0.88], [0.22, -0.2, 0.185, 0.5],
-  [0.38, 0.24, 0.19, 0.08], [0.55, 0.47, 0.15, -0.09], [0.74, 0.58, 0.09, -0.05], [0.9, 0.616, 0.035, 0.06], [1, 0.619, 0, 0.13]];
-const VEE_ENGRAVE_SWING = [[0, -0.436, 0, 0.69], [0.14, -0.49, 0.055, 0.86], [0.3, -0.31, 0.13, 0.52],
-  [0.48, 0.05, 0.155, 0.15], [0.66, 0.35, 0.115, -0.08], [0.84, 0.56, 0.05, 0.02], [0.94, 0.614, 0.018, 0.09], [1, 0.619, 0, 0.13]];
-const VEE_SHOCK_SWING = [[0, -0.436, 0, 0.69], [0.11, -0.5, 0.075, 0.9], [0.25, -0.32, 0.17, 0.55],
-  [0.44, 0.14, 0.19, 0.12], [0.64, 0.41, 0.135, -0.11], [0.82, 0.57, 0.06, -0.02], [0.93, 0.616, 0.024, 0.08], [1, 0.619, 0, 0.13]];
+// Unified Supersonic Sprint Profile (2026-12-03, built on Shock-Step Shear): arrow-flat predatory aerodynamics (52-62° forward pitch,
+// 98% vertical bob eliminated, razor-low stiletto scissor cycle, dynamic turn banking, zero arm pumping — paired with WebGPU SpeedFX)
+const VEE_SHOCK_SWING = [[0, -0.45, 0, 0.72], [0.10, -0.56, 0.065, 0.96], [0.24, -0.36, 0.145, 0.58],
+  [0.42, 0.14, 0.16, 0.12], [0.62, 0.44, 0.11, -0.10], [0.80, 0.60, 0.048, -0.02], [0.92, 0.635, 0.018, 0.08], [1, 0.635, 0, 0.13]];
 const VEE_ULTRA = {
-  // A: Blade Gait (frozen predatory torso, capped ~240 spm stiletto stabs, rapid strobe snap-through swing, leg-fan ghosts)
-  A: { rate: 1.94, rateTop: 2.02, travel: 1.18, travelTop: 1.28, grav: 2.85, gravTop: 3.1, drop: -0.095, dropOv: -0.025,
-    line: [32, 6], chest: 0, pelvis: [0.34, 0.08], head: 16, back: 0.09, bobDamp: 0.94, calm: 0.88, swing: VEE_STAB_SWING, meter: null },
-  // B: Heel Engraving + Broken Meter (dead-level eyes, uneven 3-beat catch-catch-drive rhythm, low trouser-cuff skim)
-  B: { rate: 1.88, rateTop: 1.96, travel: 1.14, travelTop: 1.24, grav: 2.75, gravTop: 3.0, drop: -0.12, dropOv: -0.032,
-    line: [39, 7], chest: 1, pelvis: [0.42, 0.09], head: 20, back: 0.11, bobDamp: 0.96, calm: 0.86, swing: VEE_ENGRAVE_SWING,
-    meter: [1.11, 1.09, 0.80], meterTravel: [0.89, 0.91, 1.20] },
-  // C: Shock-Step Shear (hybrid: frozen upper stillness, 3-beat aggressive drive, fierce aerodynamic lean, low stiletto whip)
-  C: { rate: 1.90, rateTop: 1.98, travel: 1.17, travelTop: 1.3, grav: 2.72, gravTop: 2.95, drop: -0.13, dropOv: -0.035,
-    line: [43, 8], chest: 1, pelvis: [0.46, 0.1], head: 22, back: 0.13, bobDamp: 0.95, calm: 0.88, swing: VEE_SHOCK_SWING,
-    meter: [1.09, 1.07, 0.83], meterTravel: [0.91, 0.93, 1.17] },
+  rate: 2.04, rateTop: 2.26, travel: 1.24, travelTop: 1.42, grav: 2.95, gravTop: 3.3, drop: -0.175, dropOv: -0.055,
+  line: [52, 10], chest: 1.5, pelvis: [0.56, 0.12], head: 34, back: 0.16, bobDamp: 0.98, calm: 0.94, swing: VEE_SHOCK_SWING,
+  meter: [1.08, 1.06, 0.85], meterTravel: [0.92, 0.94, 1.16],
 };
 // the extreme speeds' swing (VeeMove.runBoot, blended in by hiK): the rear leg left long behind her on the line after the push, then the
 // knee driven high and forward and the boot reaching out under it for the next strike. [phase, reach ahead of the hips, lift, toe]; its
@@ -528,7 +516,7 @@ function mvVeeRun(e, out) {
   const tilt = Math.sin(TAU * (phase + 0.25 - 0.42 * w.duty)), drop = Math.sign(tilt) * Math.abs(tilt) ** 1.35;
   // Beat 3 (VEE_FAST): the sprint (spK), the extreme speeds (hiK) and their overdrive (ovK), the launch's first drive (burstK) and the
   // brake-skid into the coil (skidK, settling into the locked coil: lockK) each lower the hips and pitch the line on; all 0 at a jog
-  const F = VEE_FAST, U = VEE_ULTRA[w.ultra || 'C'] || VEE_ULTRA.C;
+  const F = VEE_FAST, U = VEE_ULTRA;
   const sp = w.spK, hi = w.hiK, ov = w.ovK, sk = w.skidK, oc = w.ovChargeK || 0, fast = sp + hi + sk + ov + oc + w.burstK > 0;
   // At supersonic speeds, damp vertical head/pelvis bob so her gaze slices dead-level while her legs blur beneath her
   const bobEff = bob * (1 - U.bobDamp * hi);
@@ -551,16 +539,21 @@ function mvVeeRun(e, out) {
     out.hy += 0.008 * driveSurge * hi;
     out.cLean = lerp(out.cLean, d2r(U.chest) + 0.25 * L.chest, hi);
     const calm = 1 - U.calm * hi;
-    out.cYaw *= calm; out.yaw *= 1 - (U.calm * 0.85) * hi; out.hx *= calm; out.roll *= calm; out.pR *= 1 - 0.78 * hi;
+    // Centrifugal jet-fighter turn banking at supersonic speeds: leans hard into high-speed carves while stride-wobble stays damped
+    const bank = clamp(-w.turn * clamp(w.speed, 0, 38) * 0.014, -0.44, 0.44) * hi;
+    out.cYaw *= calm; out.yaw *= 1 - (U.calm * 0.88) * hi;
+    out.hx = out.hx * calm + bank * 0.08;
+    out.roll = out.roll * calm + bank;
+    out.pR = out.pR * (1 - 0.82 * hi) + bank * 0.55;
     // the head raised against the lean: eyes dead-level down the runway
-    out.hdP -= d2r(F.head[0]) * sp + d2r(U.head) * hi;
-    // Running Overdrive mid-sprint charge (Iansan-style, no slowdown): drops lower into the stride with live kinetic tension
+    out.hdP -= d2r(F.head[0]) * sp + d2r(U.head + 6 * ov) * hi;
+    // Running Overdrive mid-sprint charge (Iansan-style, zero slowdown): drops deeper into a coiled kinetic spear with live charge tremor
     if (oc > 0) {
-      const tr = 0.0012 * sstep(0.45, 1, e.rushCharge || 0) * oc;
-      out.hy -= 0.055 * oc - tr * Math.sin(e.time * 64 + 1.1);
-      out.hx += tr * Math.sin(e.time * 82);
-      out.lean += d2r(7.5) * oc;
-      out.hdP -= d2r(5.5) * oc;
+      const tr = 0.0018 * sstep(0.3, 1, e.rushCharge || 0) * oc;
+      out.hy -= 0.075 * oc - tr * Math.sin(e.time * 68 + 1.1);
+      out.hx += tr * Math.sin(e.time * 86);
+      out.lean += d2r(8.5) * oc;
+      out.hdP -= d2r(7.0) * oc;
     }
     if (sk > 0) {
       // the Anchor-Snap heel-plant: instant crouched coil with locked yaw and fine tension tremor before snap-turn release

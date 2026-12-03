@@ -282,21 +282,12 @@ const VeeMove = {
     const speed = Math.hypot(e.vx, e.vz);
     return speed >= (e.anim.proc === mvVeeRun ? 2.2 : 2.45);
   },
-  // Mid-sprint charge mode (Variant 'veeMidCharge'):
-  //   A (Split): Shift forward = Running Overdrive (no slowdown); Shift + Back (S) = snappy 75 ms Anchor-Snap heel-plant
-  //   B (Running Overdrive): Shift mid-sprint never slows her down
-  //   C (Fast Anchor-Snap): Shift mid-sprint always snaps into the 75 ms stiletto heel-plant
-  skidding(e) {
-    if (!e || e.hero !== 'vee' || !globalThis.VEE_WALK_V2 || !e.sprint || e.state !== 'free' || !e.onGround) return false;
-    const minT = e.coilAnchor ? 0.05 : MV.RUSH_TAP;
-    if (e.coilT < minT) return false;
-    const mode = typeof Variant !== 'undefined' ? Variant.get('veeMidCharge') : 'A';
-    if (mode === 'B') return false;
-    if (mode === 'C') return true;
-    return !!e.coilAnchor;
+  // Mid-sprint charge: Iansan-style Running Overdrive locked in (zero momentum kill while holding Shift mid-sprint)
+  skidding() {
+    return false;
   },
   overCharging(e) {
-    return !!e && e.hero === 'vee' && !!globalThis.VEE_WALK_V2 && e.sprint && e.coilT >= MV.RUSH_TAP && e.state === 'free' && e.onGround && !this.skidding(e);
+    return !!e && e.hero === 'vee' && !!globalThis.VEE_WALK_V2 && e.sprint && e.coilT >= MV.RUSH_TAP && e.state === 'free' && e.onGround;
   },
   runState(e) {
     const m = this.st(e), now = e.time, speed = Math.hypot(e.vx, e.vz), hd = Math.atan2(e.vx, e.vz);
@@ -309,8 +300,7 @@ const VeeMove = {
     }
     const w = m.run;
     w.dt = clamp(now - w.last, 0, 0.05); w.last = now; w.age += w.dt;
-    w.ultra = typeof Variant !== 'undefined' ? Variant.get('veeUltraFoot') : 'C';
-    const U = VEE_ULTRA[w.ultra] || VEE_ULTRA.C;
+    const U = VEE_ULTRA;
     // (the heading only while she moves: in the coil, standing, it is her facing)
     if (w.dt > 0) w.turn = damp(w.turn, speed > 0.6 ? wrapAngle(hd - w.hd) / w.dt : 0, 20, w.dt);
     w.hd = speed > 0.6 ? hd : e.yaw; w.speed = speed;
@@ -433,7 +423,7 @@ const VeeMove = {
     // (Beat 3: the swing keys scaled to the stage's sweep (the stance still sweeps exactly its own travel, key units of R.travel), the whole
     // stride moved behind the hips as the line leans, the swing's clearance raised, the push's toe pitched further; at the extremes the
     // leap's own swing, VEE_LEAP_SWING)
-    const F = VEE_FAST, U = VEE_ULTRA[w.ultra || 'C'] || VEE_ULTRA.C, hi = w.hiK || 0, fast = w.spK + hi > 0, tS = w.travel / R.travel, back = fast ? F.back[0] * w.spK + U.back * hi : 0;
+    const F = VEE_FAST, U = VEE_ULTRA, hi = w.hiK || 0, fast = w.spK + hi > 0, tS = w.travel / R.travel, back = fast ? F.back[0] * w.spK + U.back * hi : 0;
     const target = z => flat.copy(J.hip).addScaledVector(J.F, (z * tS * w.reach - back) * s).addScaledVector(J.Rt, (sg * R.track * 0.5 - e.anim.pose.hx) * s);
     const corridor = at => {
       const x = sg * ((at.x - e.x) * J.Rt.x + (at.z - e.z) * J.Rt.z);
@@ -538,7 +528,7 @@ const VeeMove = {
     p.roll -= e.bankK || 0; p.cLean -= e.rock || 0; p.hdP += (e.rock || 0) * 0.5;
     // (Beat 3: the pelvis tipping on with the line: at the extremes under the lumbar, one straight line with it; in the skid and the coil
     // braced under the crouch)
-    const F = VEE_FAST, U = VEE_ULTRA[w.ultra || 'C'] || VEE_ULTRA.C, hi = w.hiK || 0, sk = w.skidK || 0;
+    const F = VEE_FAST, U = VEE_ULTRA, hi = w.hiK || 0, sk = w.skidK || 0;
     let tip = w.spK + hi > 0 ? F.pelvis[0] * w.spK + U.pelvis[0] * hi + U.pelvis[1] * (w.ovK || 0) * hi : 0;
     if (sk > 0) tip = lerp(tip, lerp(VEE_SKID_BODY.pelvis[0], VEE_SKID_BODY.pelvis[1], w.lockK || 0) - 0.14, sk);
     const v = p._vee = { gait: 'run', pelvisPitch: lerp(w.spineFrom?.pelvisPitch ?? 0, 0.14 - 0.025 * roll * (1 - sk) * (1 - 0.8 * hi) + tip, weight),
@@ -606,9 +596,12 @@ const VeeMove = {
   // down), the extremes' (drawn, the sword arm's elbow streaming back along her line, the free one back under her; sheathed, both pumping
   // tight, back), the skid's (the free hand reaching down ahead for the tarmac)
   fastPole(jog, k, drawn, w, out) {
-    const r = k === 'poleR', lk = w.lockK || 0;
+    const r = k === 'poleR', lk = w.lockK || 0, oc = w.ovChargeK || 0;
     const S = drawn ? (r ? [0.1, -1, -0.55] : [-0.55, -1, -0.35]) : (r ? [0.85, -1, -0.1] : [-0.55, -1, -0.35]);
-    const H = drawn ? (r ? [0.25, -0.5, -0.85] : [-0.35, -0.5, -0.8]) : (r ? [0.3, -0.45, -0.85] : [-0.3, -0.45, -0.85]);
+    // Supersonic elbows: sleek aerodynamic slipstream tuck, ZERO chicken-wing or arm-pump elbows
+    const H = drawn
+      ? (r ? [0.22, -0.42, -0.88] : [-0.42, -0.48, -0.82])
+      : (r ? [lerp(0.26, 0.78, oc), lerp(-0.42, -0.92, oc), lerp(-0.88, -0.18, oc)] : [-0.48, -0.82, -0.42]);
     for (let j = 0; j < 3; j++) {
       const K = r ? (drawn ? [0.3, -0.8, -0.5][j] : S[j]) : lerp(drawn ? -0.5 : S[j], [-0.5, -0.4, -0.75][j], drawn ? 1 : lk);
       out[j] = lerp(lerp(lerp(jog[j], S[j], w.spK), H[j], w.hiK || 0), K, w.skidK || 0);
@@ -659,14 +652,23 @@ const VeeMove = {
       this.armHand(e, J, p, 'L', 0.42 - 0.12 * fwdR, d2r(62), 0.12, L1);
     }
     R0.lerp(R1, sp); L0.lerp(L1, sp);
-    // the extremes'
+    // the extremes': ZERO arm pumping! Asymmetric aerodynamic supersonic silhouette (blade-runner / stealth jet line)
+    const oc = w.ovChargeK || 0;
     if (hi > 0) {
+      const shear = 0.018 * Math.sin(e.time * 42); // subtle aerodynamic airflow vibration, never a jog swing
       if (drawn) {
-        this.armHand(e, J, p, 'R', -1.32 - 0.05 * ov - 0.03 * twist, d2r(22), 0.07, R1);
-        this.armHand(e, J, p, 'L', 0.16 - 0.26 * fwdR, d2r(86), 0.03, L1);
+        // Drawn: sword arm swept dead-straight back along fuselage; free left arm swept sleekly back-and-low (asymmetric stagger, zero pumping)
+        this.armHand(e, J, p, 'R', -1.48 - 0.08 * ov - 0.02 * twist + shear, d2r(12), 0.075, R1);
+        this.armHand(e, J, p, 'L', lerp(-1.16 - 0.12 * ov, -0.86, oc) - shear, d2r(lerp(22, 36, oc)), lerp(0.095, 0.065, oc), L1);
       } else {
-        this.armHand(e, J, p, 'R', -0.3 + 0.95 * fwdR, d2r(88 + 6 * fwdR), 0.045 - 0.025 * fwdR, R1);
-        this.armHand(e, J, p, 'L', -0.3 - 0.95 * fwdR, d2r(88 - 6 * fwdR), 0.045 + 0.025 * fwdR, L1);
+        // Sheathed: left hand locked cleanly on the streamlined saya mouth/hip; right hand swept sleekly back cutting the slipstream
+        // (while Running Overdrive charging, right hand snaps smoothly forward onto the hilt coiled for Mach launch!)
+        this.hip(e, p, L1, _vmB, J); L1.addScaledVector(_vmB, 0.045 * s).y += 0.01 * s;
+        this.armHand(e, J, p, 'R', -1.30 - 0.14 * ov - 0.02 * twist + shear, d2r(18), 0.085, R1);
+        if (oc > 0.01) {
+          this.hiltHand(e, p, J, _vmY); _vmY.addScaledVector(_vmB, 0.02 * s).y -= 0.02 * s;
+          R1.lerp(_vmY, oc);
+        }
       }
       R0.lerp(R1, hi); L0.lerp(L1, hi);
     }
@@ -690,7 +692,7 @@ const VeeMove = {
     if (!drawn) return;
     // the blade from the trailing hand straight back along her slipstream: its spine up, the edge down and out in every heading; flat
     // over her back at the extremes, rising a little clear of the tarmac in the skid
-    let by = lerp(lerp(160 + 2 * twist, 166, sp), 174, hi), bp = lerp(lerp(-22 + 2 * twist, -5, sp), 2 + 2 * ov, hi);
+    let by = lerp(lerp(160 + 2 * twist, 166, sp), 176, hi), bp = lerp(lerp(-22 + 2 * twist, -5, sp), 3 + 2 * ov, hi);
     by = lerp(by, lerp(172, 176, lk), sk); bp = lerp(bp, lerp(4, 2, lk), sk);
     p.bY += wrapAngle(d2r(by) + p.yaw + p.cYaw - p.bY) * weight;
     p.bP = lerp(p.bP, d2r(bp), weight);
@@ -1068,123 +1070,94 @@ const VeeMove = {
     if (running) { e.runTread(e._veeSignal); this.supersonicFx(e, r, dt); }
     this.walkFoley(e, events, e._veeSignal);
   },
-  // Beat 3B supersonic footwork visual & audio choreography (Variant 'veeUltraFoot': A Blade Gait, B Heel Engraving, C Shock-Step Shear).
+  // Unified supersonic sprint visual & audio choreography: layered gear-shift Mach rings, tarmac shear sparks/chips,
+  // readable rim-lit sonic echoes, 3D parallax corridor wind streaks, and Running Overdrive charge arcs (pairs with WebGPU SpeedFX).
   // Completely silent at speed <= 11.4 m/s so approved Walk, Jog, and Normal Sprint stay untouched.
   supersonicFx(e, w, dt) {
-    if (!w || !e.J || !e.onGround || (w.skidK || 0) > 0.25) return;
-    const hi = w.hiK || 0, ov = w.ovK || 0, sp = w.speed || 0, mfx = Settings.get('motionFx') || 0;
-    if (hi < 0.08 && sp < 12.2) { w.gear = 0; return; }
-    const style = w.ultra || 'C', J = e.J, s = e.scale || 1;
+    if (!w || !e.J || !e.onGround) return;
+    const hi = w.hiK || 0, ov = w.ovK || 0, sp = w.speed || 0, oc = w.ovChargeK || 0, mfx = Settings.get('motionFx') || 0;
+    const J = e.J, s = e.scale || 1;
     const ux = sp > 0.5 ? e.vx / sp : Math.sin(e.yaw), uz = sp > 0.5 ? e.vz / sp : Math.cos(e.yaw);
     const rx = -uz, rz = ux, gold = (e.rushBonus || 0) > 0;
-    const rimCol = gold ? '#ffe6a8' : '#eef8ff', inkCol = '#0d0e15', accentCol = gold ? '#ffcb6b' : '#b8ecff';
+    const rimCol = gold ? '#ffe296' : '#dff6ff', accentCol = gold ? '#ffb948' : '#7ae4ff';
 
-    // Gear-shift punch (crossing 16.5 m/s -> Gear 2, 24.5 m/s -> Gear 3)
-    const wantGear = sp >= 24.5 ? 2 : sp >= 16.5 ? 1 : 0;
-    if (wantGear > (w.gear || 0)) {
-      w.gear = wantGear;
-      if (mfx > 0) {
-        if (style === 'A' || style === 'C') {
-          FX.machRing(e.x - ux * 0.08, e.y + 0.82 * s, e.z - uz * 0.08, ux, uz, 0.58 + 0.16 * wantGear, { color: rimCol, width: 0.022, life: 0.14, segs: 10 });
-          FX.ring(e.x + ux * 0.25, e.y + 0.95 * s, e.z + uz * 0.25, 0.2, 1.85 + 0.45 * wantGear, { color: rimCol, life: 0.16, thick: 0.032 }); // subtle WebGPU screen ripple
-          if (style === 'A') Time.freeze(0.032);
-          Cam.punchZoom(-0.025 - 0.015 * wantGear);
-          FX.ghost(e, rimCol, 0.36, 0.11);
-        } else if (style === 'B') {
-          FX.crescentArc(e.x, e.y + 0.05, e.z, ux, uz, 0.95 + 0.28 * wantGear, 1.18, { color: rimCol, width: 0.025, life: 0.18, segs: 8, ink: true });
-          Cam.punchZoom(-0.022);
-        }
-      }
-      Sound.dashTear(0.35 + 0.2 * wantGear);
-    } else if (sp < 13.5) w.gear = 0;
-
-    if (!(mfx > 0)) { for (const q of w.feet) { q.freshTouch = false; q.freshOff = false; } return; }
-
-    // Per-footstep contact & toe-off signatures
-    for (const q of w.feet) {
-      const sg = q.side === 'R' ? 1 : -1;
-      const kn = J['kn' + q.side], ft = J['ft' + q.side];
-      if (q.freshTouch) {
-        q.freshTouch = false;
-        const p = q.touchPos, gy = p.y + 0.018;
-        if (style === 'A') {
-          // Blade Gait: crisp stiletto stab arc + heel spark + sleek opposing Mach crescents every 4th step at high speed
-          FX.crescentArc(p.x, gy + 0.01, p.z, ux, uz, 0.3 + 0.14 * ov, 1.35, { color: rimCol, width: 0.02, life: 0.16, segs: 8, ink: true });
-          FX.crescentArc(p.x, gy + 0.01, p.z, -ux, -uz, 0.22 + 0.08 * ov, 1.05, { color: accentCol, width: 0.014, life: 0.13, segs: 6 });
-          FX.spark(p.x, gy + 0.01, p.z, -ux * crand(3, 6) + rx * sg * crand(0.6, 1.8), crand(0.5, 1.6), -uz * crand(3, 6) + rz * sg * crand(0.6, 1.8), { color: rimCol, life: 0.13, grav: 5, width: 0.012, len: 0.045 });
-          if (sp > 20 && (w.stepN % 4) === 0) {
-            FX.machRing(e.x - ux * 0.12, e.y + 0.78 * s, e.z - uz * 0.12, ux, uz, 0.56 + 0.14 * ov, { color: accentCol, width: 0.02, life: 0.14, segs: 10 });
-            FX.ring(e.x, e.y + 0.9 * s, e.z, 0.25, 1.9, { color: accentCol, life: 0.16, thick: 0.026 });
-          }
-        } else if (style === 'B') {
-          // Heel Engraving: unmistakable sideways white+ink nick carved into the tarmac + twin sparks; drive beat adds wide ground pressure crescent + metallic rasp
-          const nLen = 0.56 + 0.34 * hi + (w.beat === 2 ? 0.28 : 0);
-          const dx = rx * sg * 0.89 - ux * 0.45, dz = rz * sg * 0.89 - uz * 0.45;
-          FX.inkBlade(p.x - dx * 0.12, gy - 0.004, p.z - dz * 0.12, p.x + dx * nLen, gy - 0.004, p.z + dz * nLen, { width: 0.044, life: 0.34 });
-          FX.slashLine(p.x - dx * 0.14, gy + 0.004, p.z - dz * 0.14, p.x + dx * nLen, gy + 0.004, p.z + dz * nLen, { color: rimCol, width: 0.022 + 0.008 * (w.beat === 2 ? 1 : 0), life: 0.34, instant: true });
-          FX.spark(p.x, gy, p.z, dx * crand(3.5, 7.5), crand(0.4, 1.5), dz * crand(3.5, 7.5), { color: accentCol, life: 0.15, grav: 6, width: 0.012, len: 0.05 });
-          if (w.beat === 2) {
-            FX.crescentArc(p.x - ux * 0.1, gy + 0.02, p.z - uz * 0.1, ux, uz, 0.82 + 0.32 * ov, 1.12, { color: rimCol, width: 0.024, life: 0.18, segs: 8, ink: true });
-            if (sp > 20) Sound.dashTear(0.24 + 0.15 * ov);
-          }
-        } else {
-          // C: Shock-Step Shear (Hybrid): tarmac slash-nick + directional spark + razor ground crescent; every 3rd drive beat adds silhouette echo + twin low flank needles
-          const nLen = 0.48 + 0.28 * hi + (w.beat === 2 ? 0.22 : 0);
-          const dx = rx * sg * 0.82 - ux * 0.57, dz = rz * sg * 0.82 - uz * 0.57;
-          FX.inkBlade(p.x - dx * 0.1, gy - 0.004, p.z - dz * 0.1, p.x + dx * nLen, gy - 0.004, p.z + dz * nLen, { width: 0.038, life: 0.28 });
-          FX.slashLine(p.x - dx * 0.12, gy + 0.004, p.z - dz * 0.12, p.x + dx * nLen, gy + 0.004, p.z + dz * nLen, { color: rimCol, width: 0.02, life: 0.28, instant: true });
-          FX.crescentArc(p.x - ux * 0.08, gy + 0.02, p.z - uz * 0.08, ux, uz, 0.62 + 0.25 * ov, 1.04, { color: accentCol, width: 0.021, life: 0.16, segs: 7, ink: true });
-          FX.spark(p.x, gy, p.z, -ux * crand(3, 6.5) + rx * sg * crand(1.2, 3), crand(0.4, 1.5), -uz * crand(3, 6.5) + rz * sg * crand(1.2, 3), { color: rimCol, life: 0.14, grav: 5, width: 0.011, len: 0.045 });
-          if (w.beat === 2 && sp > 18.5) {
-            FX.ghost(e, rimCol, 0.34, 0.10);
-            // Twin sleek flank wake crescents trailing outside her thighs/hips (never crossing her torso or head!)
-            for (const fs of [-1, 1]) {
-              const bx = e.x + rx * fs * 0.34 * s - ux * 0.12, by = e.y + (0.6 + 0.08 * fs) * s, bz = e.z + rz * fs * 0.34 * s - uz * 0.12;
-              const fl = 0.95 + 0.45 * ov;
-              FX.inkBlade(bx, by - 0.005, bz, bx - ux * fl + rx * fs * 0.16, by - 0.06, bz - uz * fl + rz * fs * 0.16, { width: 0.04, life: 0.14 });
-              FX.slashLine(bx, by, bz, bx - ux * fl + rx * fs * 0.16, by - 0.05, bz - uz * fl + rz * fs * 0.16, { color: rimCol, width: 0.02, life: 0.15, instant: true });
-            }
-            Sound.dashTear(0.22 + 0.14 * ov);
-          }
-        }
-      }
-      if (q.freshOff) {
-        q.freshOff = false;
-        if (style === 'B' && hi > 0.15) {
-          // Heel Engraving departing trouser-cuff tapered pitch-black wedge + crisp 45 ms white hem exposure flash
-          const p = q.offPos, gy = p.y + 0.045;
-          const tailX = p.x - ux * (0.5 + 0.32 * ov), tailY = gy + 0.075, tailZ = p.z - uz * (0.5 + 0.32 * ov);
-          FX.inkBlade(kn.x, kn.y, kn.z, p.x, gy + 0.02, p.z, { width: 0.075 * s, life: 0.095 });
-          FX.inkBlade(p.x, gy + 0.02, p.z, tailX, tailY, tailZ, { width: 0.056 * s, life: 0.085 });
-          FX.slashLine(p.x - rx * 0.13, gy, p.z - rz * 0.13, p.x + rx * 0.13, gy, p.z + rz * 0.13, { color: '#ffffff', width: 0.028, life: 0.055, instant: true });
-        }
+    // Running Overdrive mid-sprint charge (Iansan-style): live crackling kinetic arcs + inward wind wisps while running full speed
+    if (oc > 0.1 && mfx > 0) {
+      w.ovArcT = (w.ovArcT || 0) - dt;
+      if (w.ovArcT <= 0) {
+        w.ovArcT = lerp(0.065, 0.026, e.rushCharge || 0);
+        const a = crand(0, TAU), r = crand(0.55, 1.35) * s, y0 = e.y + crand(0.2, 1.35) * s;
+        const sx = e.x + Math.cos(a) * r + ux * 0.45, sz = e.z + Math.sin(a) * r + uz * 0.45;
+        FX.slashLine(sx, y0, sz, e.x - ux * 0.18, e.y + 0.78 * s, e.z - uz * 0.18, { color: gold ? '#ffcf6a' : '#bfefff', width: 0.016, life: 0.11, instant: true });
+        FX.spark(e.x + rx * crand(-0.4, 0.4), e.y + 0.08, e.z + rz * crand(-0.4, 0.4), -ux * crand(4, 10) + rx * crand(-2, 2), crand(0.6, 2.2), -uz * crand(4, 10) + rz * crand(-2, 2), { color: rimCol, life: 0.16, grav: 4, width: 0.014, len: 0.06 });
       }
     }
 
-    // Continuous swing-leg blade-fan afterimages (Blade Gait & Shock-Step Shear past ~15 m/s)
-    // Emit 1 true-angle shin blade per cadence beat so the 2-3 surviving frames naturally fan along her real swing arc (zero picket-fence stacking)
-    if ((style === 'A' || style === 'C') && hi > 0.22) {
-      w.fanT = (w.fanT || 0) - dt;
-      if (w.fanT <= 0) {
-        w.fanT = style === 'A' ? lerp(0.026, 0.019, ov) : lerp(0.03, 0.022, ov);
-        for (const q of w.feet) {
-          if (q.down) { q.fanPrev = null; continue; } // planted foot stays razor-sharp!
-          const kn = J['kn' + q.side], ft = J['ft' + q.side];
-          const back = 0.06 + 0.04 * ov;
-          const kX = kn.x - ux * back * 0.6, kY = kn.y, kZ = kn.z - uz * back * 0.6;
-          const fX = ft.x - ux * back, fY = Math.max(e.y + 0.035, ft.y), fZ = ft.z - uz * back;
-          const lf = style === 'A' ? 0.072 : 0.056;
-          // True-pose pitch-black ink shin blade + razor white leading edge (staggered naturally in world space as she slices forward!)
-          FX.inkBlade(kX, kY, kZ, fX, fY, fZ, { width: (style === 'A' ? 0.074 : 0.064) * s, life: lf });
-          FX.slashLine(kX + ux * 0.02, kY, kZ + uz * 0.02, fX + ux * 0.022, fY, fZ + uz * 0.022, { color: style === 'A' ? rimCol : accentCol, width: (style === 'A' ? 0.016 : 0.013) * s, life: lf * 0.9, instant: true });
-          // Shock-Step Shear (C): sleek continuous crescent ribbon connecting the stiletto's true swing arc (prev -> now)
-          if (style === 'C' && q.fanPrev) {
-            const p = q.fanPrev;
-            FX.inkBlade(p.x, p.y + 0.014, p.z, ft.x, ft.y + 0.014, ft.z, { width: 0.036 * s, life: 0.078 });
-            FX.slashLine(p.x, p.y + 0.02, p.z, ft.x, ft.y + 0.02, ft.z, { color: rimCol, width: 0.017 * s, life: 0.082, instant: true });
-          }
-          (q.fanPrev || (q.fanPrev = new V3())).copy(ft);
+    if (hi < 0.08 && sp < 12.2) { w.gear = 0; for (const q of w.feet) { q.freshTouch = false; q.freshOff = false; } return; }
+
+    // Gear-shift supersonic punches: Gear 1 (15.5 m/s), Gear 2 (22.5 m/s), Gear 3 (30 m/s), Gear 4 (38 m/s)
+    const wantGear = sp >= 38 ? 4 : sp >= 30 ? 3 : sp >= 22.5 ? 2 : sp >= 15.5 ? 1 : 0;
+    if (wantGear > (w.gear || 0)) {
+      w.gear = wantGear;
+      if (mfx > 0) {
+        if (FX.machShock) FX.machShock(e.x + ux * 0.15, e.y + 0.78 * s, e.z + uz * 0.15, ux, 0, uz, 1.45 + 0.35 * wantGear, { color: rimCol, warm: gold, life: 0.24 });
+        FX.machRing(e.x - ux * 0.08, e.y + 0.78 * s, e.z - uz * 0.08, ux, uz, 0.65 + 0.18 * wantGear, { color: rimCol, width: 0.026, life: 0.16, segs: 12 });
+        FX.ring(e.x + ux * 0.25, e.y + 0.85 * s, e.z + uz * 0.25, 0.2, 2.2 + 0.5 * wantGear, { color: rimCol, life: 0.18, thick: 0.036 });
+        FX.chroma = Math.max(FX.chroma, 0.28 + 0.12 * wantGear);
+        Cam.punchZoom(-0.042 - 0.014 * wantGear);
+        Cam.surgeLag = Math.max(Cam.surgeLag || 0, 0.45 + 0.12 * wantGear);
+        FX.ghost(e, rimCol, 0.65, 0.16);
+      }
+      Sound.dashTear(0.38 + 0.16 * wantGear);
+    } else if (sp < 13.0) w.gear = 0;
+
+    if (!(mfx > 0)) { for (const q of w.feet) { q.freshTouch = false; q.freshOff = false; } return; }
+
+    // Per-footstep supersonic tarmac shear: razor ground-nicks, flying sparks, real tarmac grit chips, and drive-beat wake bursts
+    for (const q of w.feet) {
+      const sg = q.side === 'R' ? 1 : -1;
+      if (q.freshTouch) {
+        q.freshTouch = false;
+        const p = q.touchPos, gy = p.y + 0.018;
+        const nLen = 0.62 + 0.42 * hi + 0.35 * ov + (w.beat === 2 ? 0.32 : 0);
+        const dx = rx * sg * 0.72 - ux * 0.69, dz = rz * sg * 0.72 - uz * 0.69;
+        FX.slashLine(p.x - dx * 0.14, gy + 0.008, p.z - dz * 0.14, p.x + dx * nLen, gy + 0.008, p.z + dz * nLen, { color: rimCol, width: 0.024 + 0.01 * ov, life: 0.26, instant: true });
+        FX.crescentArc(p.x - ux * 0.1, gy + 0.022, p.z - uz * 0.1, ux, uz, 0.75 + 0.38 * ov, 1.15, { color: accentCol, width: 0.026 + 0.008 * ov, life: 0.16, segs: 8 });
+        // Violent stiletto spark spray + real ground chips kicked backward
+        const nSp = 2 + Math.round(3 * hi + 3 * ov);
+        for (let k = 0; k < nSp; k++) {
+          const bSp = crand(5, 13) * (0.7 + 0.6 * ov);
+          FX.spark(p.x, gy + 0.015, p.z, -ux * bSp + rx * sg * crand(1.2, 4.5), crand(0.6, 2.6 + 1.4 * ov), -uz * bSp + rz * sg * crand(1.2, 4.5), { color: k === 0 ? '#ffffff' : rimCol, life: crand(0.14, 0.24), grav: 9, width: 0.014, len: 0.065 });
         }
+        if (sp > 16) FX.chips(p.x, gy, p.z, { dir: [-ux + rx * sg * 0.35, 0.38, -uz + rz * sg * 0.35], n: 2 + Math.round(3 * ov), speed: [5, 12 + 5 * ov], spread: 0.55, size: [0.02, 0.055], hot: gold ? 0.45 : 0.2, streak: 0.75 });
+        if (w.beat === 2 && sp > 18) {
+          FX.ghost(e, rimCol, 0.55 + 0.18 * ov, 0.14);
+          if (FX.machShock && sp > 24) FX.machShock(e.x - ux * 0.15, e.y + 0.72 * s, e.z - uz * 0.15, ux, 0, uz, 1.15 + 0.35 * ov, { color: accentCol, warm: gold, life: 0.18 });
+          Sound.dashTear(0.24 + 0.16 * ov);
+        }
+      }
+      if (q.freshOff) q.freshOff = false;
+    }
+
+    // Continuous sonic afterimage echoes at high speed (crisp trailing silhouettes, faster in overdrive/burst)
+    if (sp > 18.5) {
+      w.echoT = (w.echoT || 0) - dt;
+      if (w.echoT <= 0) {
+        w.echoT = w.burstK > 0.2 ? 0.045 : lerp(0.16, 0.075, ov);
+        FX.ghost(e, rimCol, 0.45 + 0.25 * ov, lerp(0.13, 0.19, ov));
+      }
+    }
+
+    // 3D parallax wind-tunnel needles rushing past the corridor around Vee & the chase camera
+    if (hi > 0.18) {
+      w.windT = (w.windT || 0) - dt;
+      const rate = lerp(0.028, 0.009, Math.max(hi * 0.6, ov));
+      while (w.windT <= 0) {
+        w.windT += rate;
+        const ahead = crand(4, 17), side = (Math.random() < 0.5 ? -1 : 1) * crand(0.85, 4.6), h = crand(0.18, 2.75);
+        const len = (1.1 + 1.8 * ov + crand(0, 0.9)) * clamp(sp / 22, 0.7, 1.9);
+        const wx = e.x + ux * ahead + rx * side, wy = e.y + h, wz = e.z + uz * ahead + rz * side;
+        FX.slashLine(wx, wy, wz, wx - ux * len, wy, wz - uz * len, { color: Math.random() < 0.32 ? accentCol : '#ffffff', width: crand(0.008, 0.02), life: crand(0.08, 0.15), instant: true });
       }
     }
   },
