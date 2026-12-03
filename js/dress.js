@@ -3602,12 +3602,8 @@ class HeroFigure extends Figure {
     // nothing at the hip and deepest at the hem, each a plane and a corner for the rim to catch. The sheet's side volume is the front
     // panel standing forward of the thigh and the hem at the knee, not a seat: the back falls flat from the seat, so nothing round is
     // left behind him at a run. [u, outside, inside, front, back] radii off the leg's line; knee at 0.47)
-    // (round 3, 2026-12-03: the hem at the knee left the whole greave and a bare knee under a short wide leg: culottes. The same panels now
-    // fall on in the same straight line to mid shin (HEM), over the knee and the top of the greave's bell, a little fuller there; the
-    // underside turns in a short way and stops wide of the plates, which swing inside it)
-    const HEM = 0.64, HU1 = 0.66; // (the hem on the leg's 35th ring of 36, its turn-in the one under it: more of them and the leg ended in a second, narrower tube)
     const HAK = [[-0.04, 0.140, 0.132, 0.140, 0.140], [0.06, 0.150, 0.134, 0.152, 0.146], [0.22, 0.160, 0.138, 0.176, 0.156], [0.34, 0.168, 0.140, 0.196, 0.172],
-      [0.46, 0.177, 0.142, 0.214, 0.190], [0.56, 0.186, 0.145, 0.226, 0.203], [HEM, 0.193, 0.148, 0.234, 0.212], [HU1, 0.160, 0.137, 0.170, 0.162]]; // (the hem and its turn-in each on a ring of the leg's: a level edge, the underside all but flat)
+      [0.444, 0.176, 0.142, 0.212, 0.188], [0.4643, 0.178, 0.142, 0.215, 0.191], [0.4845, 0.108, 0.104, 0.112, 0.108], [0.5047, 0.096, 0.095, 0.098, 0.096], [0.545, 0.092, 0.092, 0.092, 0.092]]; // (the hem and its turn-in each on a ring of the leg's thirty: a level edge, the underside all but flat)
     const hak = (u, k) => { let i = 0; while (i < HAK.length - 2 && u > HAK[i + 1][0]) i++; const a = HAK[i], b = HAK[i + 1]; return lerp(a[k], b[k], clamp01((u - a[0]) / (b[0] - a[0]))); };
     const NP = 7, pleat = (f) => { f -= Math.floor(f); return f < 1 / 3 ? f * 3 : (1 - f) * 1.5; }; // (a knife pleat round the leg: a short steep face, a long flat one)
     const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde); if (this.mBootGlow) steel.glow.push(this.mBootGlow); // (the boots' seams brighten with the rest)
@@ -3616,7 +3612,7 @@ class HeroFigure extends Figure {
     const trim = this.mTrim = T('#262b38', { gloss: 0.36, rimK: 1.24, keep: 0.21 });
     for (const side of ['R', 'L']) {
       const lr = LR['leg' + side], outA = side === 'R' ? Math.PI / 2 : -Math.PI / 2, sg = side === 'R' ? 1 : -1;
-      const sewn = !!this.torsoRows.sheetBase, l = loft(36, 42, sewn ? cloth : [cloth, fold]); // (42 round: six to a pleat, its corners on the columns)
+      const sewn = !!this.torsoRows.sheetBase, l = loft(30, 42, sewn ? cloth : [cloth, fold]); // (42 round: six to a pleat, its corners on the columns)
       const pleatPhase = (u, th) => sg * th * NP / TAU;
       const foldSector = (i, j) => { // (the pleats' steep faces, in the darker cloth)
         const f = pleatPhase(0, (j + .5) / l.S * TAU);
@@ -3631,13 +3627,12 @@ class HeroFigure extends Figure {
         l.geo.setIndex(faces[0].concat(faces[1]));
         l.geo.addGroup(0, faces[0].length, 0); l.geo.addGroup(faces[0].length, faces[1].length, 1);
       }
-      P.push({ k: 'limb', ch: 'leg' + side, l, u0: -0.04, u1: HU1, wide: true, caps: 'clyde', outA, foldSector,
-        cloth: { w: (u) => sstep(0.10, 0.30, u) * (1 - 0.5 * sstep(0.38, 0.47, u) * (1 - sstep(0.54, 0.62, u))), grav: 1, shape: 0.14, hold: 0.72, air: 3.2, flap: 0.6, max: 0.026, // (held over the kneecap, the hem free)
-          bend: 0.34, bendU: 0.30, damp: 0.05 },
+      P.push({ k: 'limb', ch: 'leg' + side, l, u0: -0.04, u1: 0.545, wide: true, caps: 'clyde', outA, foldSector,
+        cloth: { w: (u) => sstep(0.10, 0.30, u) * (1 - sstep(0.47, 0.50, u)), grav: 1, shape: 0.14, hold: 0.72, air: 3.2, flap: 0.6, max: 0.022, bend: 0.34, bendU: 0.30, damp: 0.05 },
         r: (u, th) => {
           const x = Math.cos(th), z = sg * Math.sin(th), a = hak(u, x > 0 ? 3 : 4), b = hak(u, z > 0 ? 1 : 2), p = lerp(2.3, 3.4, sstep(0.10, 0.40, u)); // (rounder at the hip, four panels by the hem)
           const box = Math.pow(Math.pow(Math.abs(x) / a, p) + Math.pow(Math.abs(z) / b, p), -1 / p);
-          const deep = 0.085 * sstep(0.10, 0.44, u) * (1 - sstep(HEM + 0.004, HEM + 0.02, u)) * (0.45 + 0.55 * Math.max(Math.abs(x), z > 0 ? z : 0)); // (shallow between the legs)
+          const deep = 0.085 * sstep(0.10, 0.44, u) * (1 - sstep(0.47, 0.50, u)) * (0.45 + 0.55 * Math.max(Math.abs(x), z > 0 ? z : 0)); // (shallow between the legs)
           return box * (1 + deep * (pleat(pleatPhase(u, th)) - 0.55));
         } });
       // snug dark cloth wrap tucked cleanly under the hakama overhang into the knee armor
