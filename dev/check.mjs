@@ -157,6 +157,10 @@ catch (e) { say(false, 'impact map', String(e.message).split('\n')[0]); }
     fs.readFileSync(path.join(ROOT, 'dev', rel), 'utf8').split('\n').forEach((l, i) => { if (RE.test(l)) bad.push(`dev/${rel}:${i + 1}`); }); }
   say(!bad.length, 'url paths', bad.length ? `new URL(import.meta.url).pathname is '/C:/...' on Windows, use fileURLToPath: ${bad.join(', ')}` : 'every script finds its folder with fileURLToPath'); }
 
+// 3b3b. the house rules (dev/tools/repo-rules.json, 2026-12-04): no new URL flag, no new doc; the pre-commit hook also refuses the fenced files
+{ let bad = []; try { bad = (await import('./tools/repo-rules.mjs')).problems(); execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'repo-rules.mjs')], { stdio: 'pipe', timeout: 60000 }); } catch (e) { bad.push(String(e.stdout || e.message).trim().split('\n').pop()); }
+  say(!bad.length, 'repo rules', bad.length ? `${bad.join(' · ')} · node dev/tools/repo-rules.mjs` : 'no new URL flag, no new doc; the hook holds its cases'); }
+
 // 3b3c. every approved lock was drawn from a committed tree (HQ, 2026-11-05: 09ee73a6's clyde-parry lock came from a dirty working copy,
 // so no commit drew it): dev/approved/<name>.lock.json beside each PNG, written by `approved.mjs approve`, names the commit and the PNG's sha256
 { const DIR = path.join(ROOT, 'dev', 'approved'), bad = [], unknown = [], M = JSON.parse(fs.readFileSync(path.join(DIR, 'manifest.json'), 'utf8'));

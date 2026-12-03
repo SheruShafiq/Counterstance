@@ -4,6 +4,7 @@
   "description": "Dev tooling only: the game itself needs no install (index.html loads js/ as classic scripts).",
   "scripts": {
     "check": "node dev/check.mjs",
+    "prepare": "node dev/tools/repo-rules.mjs --install",
     "build": "node tools/build.mjs",
     "dev": "node dev/serve.mjs 8770 --open",
     "serve": "python3 dev/serve.py 8767",

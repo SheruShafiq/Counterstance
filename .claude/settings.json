@@ -4,5 +4,21 @@
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5",
     "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1",
     "CLAUDE_CODE_SUBAGENT_EFFORT": "xhigh"
+  },
+  "permissions": {
+    "deny": [
+      "Edit(//d/code/UnrealGameJam/**)",
+      "Bash(git add -A:*)",
+      "Bash(git add .)",
+      "Bash(git add --all:*)",
+      "Bash(git commit -a:*)",
+      "Bash(git commit -am:*)",
+      "Bash(git stash:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)",
+      "Bash(git checkout -- :*)",
+      "Bash(git checkout .)",
+      "Bash(git restore .)"
+    ]
   }
 }
