@@ -311,12 +311,13 @@ HEAD_SHEET.clyde.sections = [
 // clyde_closeups.webp): a square chin, a strong jaw with its corner under the ear and a flat underside running back to the neck, cheekbones,
 // the brow and crown as A's, the face longer than wide; the eyes narrow slits tilted up at the outer corner. square: the jaw's sections drawn
 // boxier (headField's power) below the cheekbones (at 1.6 it was a bucket)
-HEAD_SHEET.clydeB = { girth: 0.90, size: 0.98, eye: [0.43, 0.88, 1.08, 0, 0.06, 0.112],
-  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.32, wide: 1.12, sections: [
-  // Pure procedural Void-Ronin warrior head (concept_8): strong masculine anime jaw width, firm chiseled chin, upright face plane, balanced cranium
-  [-1, 0.22, 0.46, 0.26], [-0.94, 0.33, 0.51, 0.12], [-0.82, 0.43, 0.54, -0.10], [-0.60, 0.54, 0.56, -0.38],
-  [-0.36, 0.61, 0.57, -0.58], [-0.12, 0.65, 0.585, -0.74], [0.12, 0.66, 0.59, -0.82], [0.34, 0.65, 0.56, -0.84],
-  [0.58, 0.60, 0.49, -0.79], [0.79, 0.48, 0.36, -0.65], [0.93, 0.27, 0.16, -0.38], [1, 0.02, -0.06, -0.14]
+HEAD_SHEET.clydeB = { girth: 0.90, size: 1.06, eye: [0.43, 0.88, 1.08, 0, 0.06, 0.112],
+  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.14, wide: 1.0, sections: [
+  // (2026-12-03, the user: "his face shape is still awful, such a wide ass jaw from the front": concept_8's face is a long narrow wedge,
+  // cheekbones the widest point, the jaw cut straight in from them to a small firm chin; the profile columns as they were)
+  [-1, 0.11, 0.47, 0.28], [-0.94, 0.19, 0.52, 0.13], [-0.82, 0.275, 0.545, -0.09], [-0.60, 0.40, 0.565, -0.37],
+  [-0.36, 0.505, 0.575, -0.58], [-0.12, 0.57, 0.585, -0.74], [0.12, 0.60, 0.59, -0.82], [0.34, 0.61, 0.56, -0.84],
+  [0.58, 0.575, 0.49, -0.79], [0.79, 0.47, 0.36, -0.65], [0.93, 0.27, 0.16, -0.38], [1, 0.02, -0.06, -0.14]
 ] };
 // (hers, 2026-11-30, the user: "She looks quite nice, face shape isn't quite right": the old sections were a tall narrow egg, 0.68 wide to
 // its height, the jaw hanging long and the chin sloping back under the brow. Now a heart: a full cranium and temples, soft cheekbones, a
@@ -990,31 +991,24 @@ HAIR.clydeKnot = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r
   }
   // Dense, overlapping, swept-back samurai anime ponytail plume (concept_8 top-left, bottom-left, Front, Side, Rear):
   // High rear-crown tie (0, 0.66, -0.70) so bold asymmetric samurai crest spikes flare clearly above the crown in Front view and sweep dramatically back in Side view
-  const tie = [0, 0.66, -0.70];
+  const tie = [0, 0.72, -0.66];
   const lock = (w, flat, taper, roll, up, pts) => out.push({
     flow: true, swell: true, blade: true, w, flat, taper, seg: 16, sides: 10, up, roll,
     worldPts: [tie, ...pts],
   });
-  // Core dense overlapping silhouette spine (eliminates daylight finger-gaps right out of the hair tie!)
-  lock(0.60, 0.46, 1.25, 0.04, [0, 1, 0.1], [[-0.06, 0.84, -0.98], [-0.12, 0.96, -1.32], [-0.14, 0.80, -1.66], [-0.10, 0.48, -1.88]]);
-  lock(0.56, 0.44, 1.25, -0.06, [0, 1, 0.15], [[0.06, 0.92, -0.96], [0.10, 1.14, -1.26], [0.08, 1.06, -1.58], [0.04, 0.78, -1.84]]);
-  lock(0.52, 0.44, 1.30, 0.0, [0, 1, -0.1], [[0.0, 0.64, -1.00], [0.0, 0.54, -1.34], [-0.02, 0.28, -1.62], [-0.02, -0.02, -1.72]]);
-  // Iconic asymmetric upper samurai crest (concept_8 Front & Top-Left: tall sweeping curved sickles clearly visible above crown!)
-  lock(0.48, 0.40, 1.35, 0.14, [0, 1, 0.25], [[-0.14, 1.10, -0.88], [-0.36, 1.58, -1.16], [-0.48, 1.66, -1.54], [-0.40, 1.36, -1.90]]);
-  lock(0.50, 0.40, 1.35, -0.06, [0, 1, 0.25], [[-0.02, 1.16, -0.84], [-0.12, 1.68, -1.10], [-0.18, 1.72, -1.48], [-0.10, 1.42, -1.84]]);
-  lock(0.44, 0.38, 1.38, -0.22, [0.15, 0.98, 0.2], [[0.14, 1.08, -0.88], [0.30, 1.50, -1.16], [0.36, 1.50, -1.52], [0.30, 1.20, -1.84]]);
-  lock(0.38, 0.36, 1.42, 0.38, [-0.3, 0.94, 0.15], [[-0.26, 1.02, -0.88], [-0.56, 1.38, -1.16], [-0.68, 1.34, -1.50], [-0.60, 1.02, -1.78]]);
-  lock(0.36, 0.36, 1.42, -0.36, [0.3, 0.94, 0.15], [[0.24, 0.98, -0.88], [0.48, 1.28, -1.16], [0.58, 1.24, -1.48], [0.50, 0.92, -1.74]]);
-  // Sweeping layered mid-outer anime crescent blades fanning back-and-down
-  lock(0.44, 0.38, 1.35, 0.18, [-0.15, 0.98, 0], [[-0.14, 0.80, -0.98], [-0.30, 0.90, -1.40], [-0.38, 0.72, -1.78], [-0.34, 0.40, -2.04]]);
-  lock(0.44, 0.38, 1.35, -0.18, [0.15, 0.98, 0], [[0.16, 0.80, -0.98], [0.32, 0.88, -1.38], [0.40, 0.68, -1.76], [0.34, 0.36, -2.00]]);
-  lock(0.38, 0.36, 1.40, 0.48, [-0.4, 0.9, 0], [[-0.24, 0.72, -0.96], [-0.50, 0.76, -1.32], [-0.64, 0.54, -1.64], [-0.56, 0.20, -1.84]]);
-  lock(0.38, 0.36, 1.40, -0.48, [0.4, 0.9, 0], [[0.24, 0.72, -0.96], [0.50, 0.74, -1.32], [0.62, 0.52, -1.62], [0.54, 0.18, -1.82]]);
-  lock(0.42, 0.38, 1.38, 0.05, [0, 1, 0], [[-0.04, 0.74, -1.04], [-0.08, 0.72, -1.48], [-0.10, 0.50, -1.88], [-0.08, 0.16, -2.08]]);
-  // Lower cascading sharp under-locks tucking smoothly toward the nape
-  lock(0.36, 0.36, 1.40, 0.32, [-0.25, 0.96, -0.1], [[-0.18, 0.56, -0.96], [-0.36, 0.42, -1.28], [-0.44, 0.14, -1.54], [-0.38, -0.12, -1.64]]);
-  lock(0.36, 0.36, 1.40, -0.32, [0.25, 0.96, -0.1], [[0.18, 0.56, -0.96], [0.36, 0.42, -1.28], [0.44, 0.14, -1.54], [0.38, -0.12, -1.64]]);
-  lock(0.34, 0.36, 1.42, 0.0, [0, 1, -0.15], [[0.0, 0.50, -0.96], [0.02, 0.34, -1.28], [0.0, 0.06, -1.50], [-0.02, -0.22, -1.56]]);
+  // (2026-12-03, the user: "the hair is still not a complete match to the design sheet": the plume was long sickles hanging down the back
+  // like claws. concept_8's is a spray: short flame-shaped spikes fanning out of the knot from straight up round to straight back, each
+  // sweeping back and flicking up at its tip, the longest in the middle of the fan)
+  // the knot: the gathered hair wound into a round bun the spray stands out of
+  lock(1.25, 0.86, 1.0, 0, [0, 1, 0.4], [[0, 0.80, -0.76], [0, 0.90, -0.88], [0, 0.96, -1.00], [0, 0.98, -1.10]]);
+  // [angle from up toward the back (deg), lean across, length, width]
+  for (const [a0, xl, L, w] of [[4, -0.10, 0.80, 0.40], [18, 0.16, 0.95, 0.44], [30, -0.26, 1.02, 0.44], [36, 0.34, 0.90, 0.40], [48, 0.02, 1.18, 0.50],
+    [56, -0.42, 0.96, 0.40], [62, 0.44, 0.92, 0.40], [72, -0.14, 1.16, 0.48], [78, 0.22, 1.06, 0.46], [90, -0.36, 0.90, 0.40],
+    [94, 0.04, 1.04, 0.46], [102, 0.36, 0.84, 0.38], [114, -0.12, 0.80, 0.40], [124, 0.14, 0.66, 0.36]]) {
+    const pts = []; let y = tie[1], z = tie[2], x = tie[0];
+    for (let i = 1; i <= 4; i++) { const t = i / 4, a = (a0 + 16 - 34 * t * t) * D, d = L * 1.85 / 4; x += xl * d * (1.2 - 0.5 * t); y += Math.cos(a) * d; z -= Math.sin(a) * d; pts.push([x, y, z]); }
+    lock(w * 2.0, 0.44, 1.3, -xl * 0.8, [xl * 0.6, Math.sin(a0 * D) + 0.2, Math.cos(a0 * D)], pts);
+  }
   return out; })();
 const CLYDE_B_HEAD = null; // pure procedural HEAD_SHEET.clydeB + HAIR.clydeKnot + CLYDE_STRANDS
 // Iconic concept_8 single sculpted front-right cheek lock: drops smoothly down along right temple/cheekbone (positive lift[0] keeps it hugging back against face, zero floating brow horn!)
@@ -3411,9 +3405,12 @@ class HeroFigure extends Figure {
     for (const sh of this.shells) this.dress.add(sh.mesh);
 
     // Clean architectural samurai hakama trousers (concept_8 / concept_10): straight-falling faceted pleats (zero knee-pear balloon!)
-    const cut = (u) => u < 0.14 ? lerp(0.132, 0.144, sstep(-0.04, 0.14, u))
-      : u < 0.42 ? lerp(0.144, 0.148, sstep(0.14, 0.42, u))
-      : lerp(0.148, 0.088, sstep(0.42, 0.54, u));
+    // (2026-12-03, the user: "his pants still look weird and baloony": the leg held 0.148 wide all the way down the thigh and then shut
+    // to 0.088 in a tenth of the leg, a pear hung on each knee. Now it follows the thigh down, a steady taper with a small blouse where
+    // the cloth gathers over the greave's top, and the folds are drawn as flat facets running down and round the leg)
+    const cut = (u) => u < 0.12 ? lerp(0.130, 0.139, sstep(-0.04, 0.12, u))
+      : u < 0.40 ? lerp(0.139, 0.115, sstep(0.12, 0.40, u))
+      : lerp(0.115, 0.090, sstep(0.40, 0.55, u)) + 0.007 * lobe(u, 0.455, 0.035);
     const triWave = (x) => 1 - 2 * Math.abs(((x % 1) + 1) % 1 - 0.5);
     const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde);
     const plate = this.plateMat(T);
@@ -3426,7 +3423,7 @@ class HeroFigure extends Figure {
         // crisp deep triangular knife-pleats & flat-planed samurai fabric facets (no inflated genie pear at the knee!)
         r: (u, th) => {
           const pl = sstep(0.05, 0.24, u) * (1 - sstep(0.46, 0.54, u));
-          const knife = 0.105 * triWave(th * 6 / TAU + sg * 0.12);
+          const knife = 0.085 * triWave(th * 5 / TAU + sg * 0.12 + u * 1.1) + 0.045 * triWave(th * 3 / TAU - sg * u * 2.6);
           const panel = 0.036 * Math.pow(Math.abs(Math.cos(th - sg * 0.42)), 2.2);
           const seat = 0.10 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.28, u));
           return cut(u) * (0.80 + 0.20 * sstep(-0.04, 0.06, u)) * (1 + (knife + panel) * pl + seat);
@@ -3494,11 +3491,15 @@ class HeroFigure extends Figure {
     }
 
     // Layered dark ronin waist-tasset aprons over rear & rear-hips (zero front thigh hinge interference during sprints & slides)
-    const flap = this.mFlap = T('#1d1c25', { rimK: 1.22, keep: 0.16, side: THREE.DoubleSide });
+    const flap = this.mFlap = T('#3b3944', { rimK: 1.7, keep: 0.34, side: THREE.DoubleSide }); // (2026-12-03: a tone lighter than the trousers, so the over-skirt reads as its own layer)
     this.drapes = [
       [Math.PI / 2, 1.04, 0.42, 0.028, 0.14, 0.04],      // wide layered rear tasset apron
-      [0.52, 0.42, 0.36, 0.028, 0.11, -0.08],            // right rear-hip panel
-      [Math.PI - 0.52, 0.42, 0.36, 0.028, 0.11, 0.08],   // left rear-hip panel
+      [0.30, 0.46, 0.40, 0.030, 0.13, -0.10],            // right hip panel
+      [Math.PI - 0.30, 0.46, 0.36, 0.030, 0.13, 0.10],   // left hip panel
+      // (2026-12-03: concept_8's ragged over-skirt comes round to the front: a long panel off the front of each thigh, unequal, the
+      // middle left open so the legs' lift is not caught)
+      [-0.86, 0.44, 0.47, 0.034, 0.15, 0.14],            // right front panel
+      [Math.PI + 0.80, 0.36, 0.36, 0.034, 0.15, -0.12],  // left front panel
     ].map(([th, half, len, off, jag, slant]) => {
       const d = new Drape(flap, 9, 9, len, jag, slant); d.th = th; d.half = half; d.off = off; d.pushLast = true; d.iters = 2;
       d.pins = Array.from({ length: d.cols }, () => new V3()); this.dress.add(d.mesh); return d;
@@ -3666,7 +3667,31 @@ class HeroFigure extends Figure {
     const rotorOut = new THREE.CylinderGeometry(0.023, 0.025, 0.012, 16).rotateZ(Math.PI / 2).translate(-medial * 0.060, 0.116, -0.010);
     const rotorCap = new THREE.CylinderGeometry(0.013, 0.013, 0.015, 14).rotateZ(Math.PI / 2).translate(-medial * 0.062, 0.116, -0.010);
     const rotorIn = new THREE.CylinderGeometry(0.018, 0.019, 0.010, 14).rotateZ(Math.PI / 2).translate(medial * 0.060, 0.116, -0.010);
+    // 8. (2026-12-03, the user: "I do wish they had a little bit more going on on the front as well and the top end looked more like a
+    // gauntlet") The front: a keel down the toe cap, a bumper lip round its nose and two buckled straps over the instep. The top: a
+    // gauntlet's cuff, a band and a bell flaring out above it, and a spade guard standing up the front of the shin.
+    // (up: a section built along the height instead of the length: [y, half width, -front z, -back z ...])
+    const up = (secs) => clydeArmorSection(secs, 0).rotateX(-Math.PI / 2);
+    const toeKeel = clydeArmorSection([
+      [0.118, 0.017, 0.060, 0.086, 0.004, 0.007, 0.003],
+      [0.168, 0.015, 0.050, 0.072, 0.003, 0.007, 0.003],
+      [0.216, 0.009, 0.032, 0.047, -0.002, 0.004, 0.003],
+    ], medial);
+    const toeLip = clydeArmorSection([
+      [0.190, 0.061, 0.003, 0.031, 0.002, 0.006, 0.003],
+      [0.222, 0.044, 0.004, 0.031, -0.001, 0.006, 0.003],
+      [0.236, 0.024, 0.008, 0.030, -0.002, 0.006, 0.003],
+    ], medial);
+    const strapA = clydeArmorSection([[0.044, 0.0645, 0.030, 0.130, 0.003, 0.012, 0.003], [0.061, 0.0655, 0.030, 0.119, 0.003, 0.012, 0.003]], medial);
+    const strapB = clydeArmorSection([[0.094, 0.0665, 0.030, 0.098, 0.004, 0.012, 0.003], [0.109, 0.067, 0.030, 0.090, 0.004, 0.012, 0.003]], medial);
+    const buckleA = new THREE.BoxGeometry(0.009, 0.026, 0.024).translate(-medial * 0.0685, 0.086, 0.052);
+    const buckleB = new THREE.BoxGeometry(0.009, 0.022, 0.022).translate(-medial * 0.070, 0.064, 0.101);
+    const cuffBand = up([[0.144, 0.063, -0.046, 0.066, 0, 0.026, 0.026], [0.174, 0.065, -0.050, 0.068, 0, 0.027, 0.027]]);
+    const cuffBell = up([[0.166, 0.066, -0.052, 0.068, 0, 0.028, 0.028], [0.204, 0.074, -0.066, 0.076, 0, 0.032, 0.032], [0.214, 0.071, -0.063, 0.073, 0, 0.031, 0.031], [0.220, 0.058, -0.048, 0.060, 0, 0.026, 0.026]]);
+    const shinSpade = up([[0.146, 0.040, -0.074, -0.050, 0, 0.008, 0.008], [0.206, 0.034, -0.086, -0.064, 0, 0.008, 0.008], [0.262, 0.013, -0.080, -0.064, 0, 0.005, 0.005]]);
     return { k: 'boot', side, m: mesh(core, bootCore), sole: mesh(soleFore, soleMat), extra: [
+      mesh(toeKeel, rotorMat), mesh(toeLip, bootTrim), mesh(strapA, bootTrim), mesh(strapB, bootTrim), mesh(buckleA, rotorMat), mesh(buckleB, rotorMat),
+      mesh(cuffBand, bootTrim), mesh(cuffBell, bootPlate), mesh(shinSpade, rotorMat),
       mesh(soleHeel, soleMat), mesh(soleArch, soleMat),
       mesh(toeArmor, bootPlate), mesh(vampLow, bootTrim), mesh(vampHigh, bootPlate), mesh(tongue, bootPlate),
       mesh(heelArmor, bootPlate), mesh(ankleCuff, bootTrim),
