@@ -1897,6 +1897,12 @@ class Skin {
   }
   // the rings' frames now, made as the lofts make them: the torso's (update's torsoFrame), each limb's (its chain), the neck's
   torso(tf, C, T, X, Z) { const q = this.b.parts[0]; for (let i = 0; i < q.n; i++) { tf(q.rp[i]); putFrame(this.F, q.k0 + i, C, X, T, Z); } }
+  // where a leg's carried frame starts (limbs, below), for the cloth over it: t the way the bind's leg points, x its front, both on the pelvis now
+  limbStart(nm, Rp, Up, t, x) {
+    const l = this.b.lim[this.b.parts.findIndex((q) => q.name === nm) - 2], F = this._t.crossVectors(Up, Rp);
+    t.set(0, 0, 0).addScaledVector(Rp, l.tL[0]).addScaledVector(Up, l.tL[1]).addScaledVector(F, l.tL[2]);
+    return x.set(0, 0, 0).addScaledVector(Rp, l.xL[0]).addScaledVector(Up, l.xL[1]).addScaledVector(F, l.xL[2]);
+  }
   // each limb's rings now (2026-10-06, after the critic: the tubes' frames took their roll from a fixed reference, the facing for the
   // legs, the chest's level forward for the arms, so in a somersault or a deep lean the limbs turned against the body they hang from
   // and the skin between was wrung): the first ring's frame is the bind's, carried by the limb's parent (the chest's frame at the
@@ -4277,6 +4283,10 @@ class HeroFigure extends Figure {
         g.attributes.position.needsUpdate = true; g.computeVertexNormals();
       } else if (p.k === 'limb') {
         const ch = p.wide && this.chainsW ? this.chainsW[p.ch] : this.chains[p.ch], Lc = ch.L, R = p.l.R, ref = p.ch[0] === 'l' ? legRef : armRef;
+        // (carry, 2026-12-03, the user: "side angles make her legs look a little funny": the facing says nothing of where the kneecap is on a shin
+        // folded straight back, and limbFrame leaned it on up there while the rings above faced down: half a turn between two rings, the leg cut
+        // in pieces. Her trousers take their roll as the skin under them does (Skin.limbs): from the pelvis, carried on ring by ring)
+        const carry = p.caps === 'vee' && this.skin ? this.skin.limbStart(p.ch, Rp, Up, this._lt || (this._lt = new V3()), this._lx || (this._lx = new V3())) : null;
         for (let i = 0; i < R; i++) {
           const u = p.us ? p.us[i] : lerp(p.u0, p.u1, i / (R - 1)); let at;
           if (u < 0) { at = ch.at(0); _da.copy(at.p).addScaledVector(at.t, u * Lc); _dc.p.copy(_da); at = _dc; } else at = ch.at(u * Lc);
@@ -4296,7 +4306,8 @@ class HeroFigure extends Figure {
             Tn.lerp(_db.set(0, -1, 0), hem * (0.82 - 0.28 * hk)).normalize();
           }
           let w = 0; if (p.sim) { w = p.sim.w(u); if (w > 0.001) this.follow(p, i, C, w, dt); }
-          limbFrame(Tn, ref, X, Z);
+          if (carry) { swingTo(this._lt, Tn, carry, carry); carry.addScaledVector(Tn, -Tn.dot(carry)).normalize(); this._lt.copy(Tn); X.copy(carry); Z.crossVectors(Tn, X); }
+          else limbFrame(Tn, ref, X, Z);
           // (wrap: a wide leg pressed to the limb by the air at speed, its lower part narrowing: Vee's trousers, 2026-10-17, FB-973, below)
           const wf = p.wrap ? (legMin(u, this.build.r) + 0.012) * s : 0; // (a wrapped leg never narrower than the limb inside it, plus the cloth)
           const fl = (p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1) * (p.wrap ? 1 - p.wrap * sk * sstep(0.15, 0.7, u) : 1), rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
