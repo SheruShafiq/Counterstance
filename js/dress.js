@@ -311,12 +311,12 @@ HEAD_SHEET.clyde.sections = [
 // clyde_closeups.webp): a square chin, a strong jaw with its corner under the ear and a flat underside running back to the neck, cheekbones,
 // the brow and crown as A's, the face longer than wide; the eyes narrow slits tilted up at the outer corner. square: the jaw's sections drawn
 // boxier (headField's power) below the cheekbones (at 1.6 it was a bucket)
-HEAD_SHEET.clydeB = { girth: 0.88, size: 1.03, eye: [0.52, 1.28, 1.18, 0, 0.03, 0.095],
-  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.35, wide: 1.02, sections: [
-  // Pure procedural Void-Ronin head (concept_8): chiseled masculine shield jaw tapering cleanly to a sculpted chin, crisp brow & cheekbones
-  [-1, 0.06, 0.44, 0.32], [-0.95, 0.18, 0.50, 0.16], [-0.84, 0.31, 0.54, -0.08], [-0.64, 0.45, 0.56, -0.34],
-  [-0.42, 0.55, 0.58, -0.58], [-0.16, 0.62, 0.60, -0.76], [0.08, 0.65, 0.61, -0.88], [0.32, 0.66, 0.59, -0.92],
-  [0.56, 0.62, 0.52, -0.86], [0.78, 0.50, 0.38, -0.70], [0.93, 0.28, 0.18, -0.42], [1, 0.02, -0.08, -0.14]
+HEAD_SHEET.clydeB = { girth: 0.90, size: 0.98, eye: [0.43, 0.88, 1.08, 0, 0.06, 0.112],
+  c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1], square: 0.32, wide: 1.12, sections: [
+  // Pure procedural Void-Ronin warrior head (concept_8): strong masculine anime jaw width, firm chiseled chin, upright face plane, balanced cranium
+  [-1, 0.22, 0.46, 0.26], [-0.94, 0.33, 0.51, 0.12], [-0.82, 0.43, 0.54, -0.10], [-0.60, 0.54, 0.56, -0.38],
+  [-0.36, 0.61, 0.57, -0.58], [-0.12, 0.65, 0.585, -0.74], [0.12, 0.66, 0.59, -0.82], [0.34, 0.65, 0.56, -0.84],
+  [0.58, 0.60, 0.49, -0.79], [0.79, 0.48, 0.36, -0.65], [0.93, 0.27, 0.16, -0.38], [1, 0.02, -0.06, -0.14]
 ] };
 // (hers, 2026-11-30, the user: "She looks quite nice, face shape isn't quite right": the old sections were a tall narrow egg, 0.68 wide to
 // its height, the jaw hanging long and the chin sloping back under the brow. Now a heart: a full cranium and temples, soft cheekbones, a
@@ -493,9 +493,9 @@ function clumpHair(R, clumps, skull = null) {
       if (cl.roll) { const rc = Math.cos(cl.roll), rs = Math.sin(cl.roll), bx = bn.x, by = bn.y, bz = bn.z; bn.set(bx * rc + n.x * rs, by * rc + n.y * rs, bz * rc + n.z * rs); n.set(n.x * rc - bx * rs, n.y * rc - by * rs, n.z * rc - bz * rs); }
       // (feather: over that share of its length the clump rises out of the scalp, thin to full, so a hairline has no ledge, 2026-10-06, night)
       // (leaf: the clump a leaf's outline instead, pointed at both ends, sin(πu) to that power: a comb line drawn up the scalp)
-      const swell = cl.swell ? (0.45 + 0.55 * Math.sin(Math.min(1, u * 1.45) * Math.PI * 0.65)) * Math.pow(Math.max(0, 1 - u), cl.taper ?? 1.15) : null;
+      const swell = cl.swell ? (0.42 + 0.62 * Math.sin(Math.min(1, u * 1.75) * Math.PI * 0.65)) * Math.pow(Math.max(0, 1 - u), cl.taper ?? 1.25) : null;
       const w = cl.w * R * (cl.rootFade ? sstep(0, cl.rootFade, u) : 1) * (swell !== null ? swell : cl.leaf ? Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, u))), cl.leaf) : Math.pow(Math.max(0, 1 - u), cl.taper ?? 0.9) * (u < 0.1 ? 0.7 + 3 * u : 1)) + 0.0008, th = w * (cl.flat ?? 0.45) * (cl.feather ? 0.08 + 0.92 * sstep(0, cl.feather, u) : 1);
-      for (let j = 0; j < S; j++) { const a = j / S * TAU, ca = Math.cos(a), sa = Math.sin(a), ln = th * (sa > 0 ? sa : sa * 0.62) * (cl.ridge ? 0.35 + 0.65 * Math.pow(Math.abs(sa), 0.7) : 0.4 + 0.6 * Math.abs(sa)); pos.push(c.x + bn.x * ca * w + n.x * ln, c.y + bn.y * ca * w + n.y * ln, c.z + bn.z * ca * w + n.z * ln); wt.push(cl.sway === false ? 0 : u); fw.push(cl.flow ? u : 0); ph.push(ci * 1.7); } // a lens, not a tube: sharp at its sides like a drawn clump, full on top, flatter underneath
+      for (let j = 0; j < S; j++) { const a = j / S * TAU, ca = Math.cos(a), sa = Math.sin(a), ln = th * (sa > 0 ? sa : sa * 0.52) * (cl.blade ? 0.18 + 0.82 * Math.pow(Math.abs(sa), 0.55) : cl.ridge ? 0.35 + 0.65 * Math.pow(Math.abs(sa), 0.7) : 0.4 + 0.6 * Math.abs(sa)); const cx = cl.blade ? Math.sign(ca) * Math.pow(Math.abs(ca), 0.82) : ca; pos.push(c.x + bn.x * cx * w + n.x * ln, c.y + bn.y * cx * w + n.y * ln, c.z + bn.z * cx * w + n.z * ln); wt.push(cl.sway === false ? 0 : u); fw.push(cl.flow ? u : 0); ph.push(ci * 1.7); } // a sharp anime blade or lens, not a round tube
     }
     for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = base + i * S + j, b = base + i * S + (j + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
   }
@@ -970,51 +970,58 @@ HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], 
 // points that sway; a loose lock from each temple (ropes). No beard: the concepts have none (the user, 2026-11-23). Paths as the others':
 // [angle up from the face (deg), across, radius on the skull]
 HAIR.clydeKnot = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-  // Sculpted Ronin swept-back scalp volume (concept_8 top-left): sleek tight forehead/temple hair sweeping smoothly into the high rear-crown tie
-  for (const x0 of [-0.52, -0.39, -0.26, -0.13, 0, 0.13, 0.26, 0.39, 0.52]) {
-    const mid = 1 - Math.abs(x0) * 0.22;
-    out.push({ w: 0.23 * mid, flat: 0.42, leaf: 0.78, ridge: true, sway: false, seg: 18, sides: 10, path: [
-      C(36, x0 * 0.88, 1.015), C(60, x0 * 0.82, 1.095), C(94, x0 * 0.56, 1.125), C(118, x0 * 0.24, 1.10), C(128, x0 * 0.04, 1.04)
+  // Sculpted Ronin swept-back scalp volume (concept_8 top-left): bold layered brushed-back hair bands wrapping forehead, temples, above-ears & nape into the rear-crown tie
+  for (const x0 of [-0.56, -0.42, -0.28, -0.14, 0, 0.14, 0.28, 0.42, 0.56]) {
+    const mid = 1 - Math.abs(x0) * 0.18;
+    out.push({ w: 0.28 * mid, flat: 0.44, leaf: 0.65, blade: true, sway: false, seg: 18, sides: 10, path: [
+      C(30, x0 * 0.88, 1.035), C(56, x0 * 0.84, 1.135), C(92, x0 * 0.58, 1.155), C(120, x0 * 0.24, 1.115), C(134, x0 * 0.04, 1.055)
     ] });
   }
-  for (const sd of [1, -1]) for (const [g0, x0, lift] of [[36, 0.82, 1.075], [64, 0.98, 1.09], [96, 1.02, 1.09], [136, 0.88, 1.085]]) {
-    out.push({ w: 0.21, flat: 0.40, leaf: 0.82, ridge: true, sway: false, seg: 16, sides: 8, path: [
-      C(g0, sd * x0, 1.01), C(Math.max(g0 + 26, 94), sd * x0 * 0.82, lift), C(118, sd * 0.36, 1.085), C(129, sd * 0.04, 1.04)
+  // Layered temple & side-sweep bands pulling tightly above the ears into the tie
+  for (const sd of [1, -1]) for (const [g0, x0, lift] of [[28, 0.78, 1.105], [52, 0.94, 1.12], [82, 1.02, 1.12], [114, 0.98, 1.11], [148, 0.82, 1.10]]) {
+    out.push({ w: 0.25, flat: 0.42, leaf: 0.70, blade: true, sway: false, seg: 16, sides: 8, path: [
+      C(g0, sd * x0, 1.025), C(Math.max(g0 + 26, 94), sd * x0 * 0.80, lift), C(122, sd * 0.34, 1.10), C(135, sd * 0.04, 1.055)
     ] });
   }
-  for (const x0 of [-0.50, -0.25, 0, 0.25, 0.50]) {
-    out.push({ w: 0.22, flat: 0.40, leaf: 0.84, ridge: true, sway: false, seg: 16, sides: 8, path: [
-      C(206, x0, 1.02), C(176, x0 * 0.76, 1.09), C(150, x0 * 0.36, 1.095), C(130, x0 * 0.04, 1.04)
+  for (const x0 of [-0.52, -0.26, 0, 0.26, 0.52]) {
+    out.push({ w: 0.26, flat: 0.42, leaf: 0.74, blade: true, sway: false, seg: 16, sides: 8, path: [
+      C(212, x0, 1.03), C(182, x0 * 0.74, 1.115), C(156, x0 * 0.34, 1.11), C(136, x0 * 0.04, 1.055)
     ] });
   }
-  // Bold cohesive 3D sculpted anime topknot crescent blades (concept_8 top-left, front, side, rear): anchored tightly into the tie (0, 0.68, -0.70)
-  // Upper blades rise cleanly above the crown for an unmistakable Front-view samurai crest while arching back-and-down in rich layered fans
-  const tie = [0, 0.68, -0.70];
-  const blade = (w, flat, roll, up, pts) => out.push({
-    flow: true, swell: true, ridge: true, w, flat, taper: 1.0, seg: 16, sides: 10, up, roll,
+  // Dense, overlapping, swept-back samurai anime ponytail plume (concept_8 top-left, bottom-left, Front, Side, Rear):
+  // High rear-crown tie (0, 0.66, -0.70) so bold asymmetric samurai crest spikes flare clearly above the crown in Front view and sweep dramatically back in Side view
+  const tie = [0, 0.66, -0.70];
+  const lock = (w, flat, taper, roll, up, pts) => out.push({
+    flow: true, swell: true, blade: true, w, flat, taper, seg: 16, sides: 10, up, roll,
     worldPts: [tie, ...pts],
   });
-  // Iconic upper samurai crest (clearly visible sweeping asymmetrically over crown in Front & 3/4 views, lush curved sickles in Side view)
-  blade(0.44, 0.62, 0.12, [0, 1, 0.2], [[-0.08, 1.06, -0.92], [-0.18, 1.44, -1.24], [-0.22, 1.50, -1.66], [-0.14, 1.24, -2.02]]);
-  blade(0.46, 0.64, -0.10, [0, 1, 0.2], [[0.12, 1.12, -0.88], [0.28, 1.52, -1.16], [0.36, 1.54, -1.56], [0.30, 1.28, -1.92]]);
-  blade(0.36, 0.56, 0.36, [-0.3, 0.95, 0.15], [[-0.24, 1.00, -0.90], [-0.50, 1.32, -1.20], [-0.60, 1.32, -1.56], [-0.52, 1.04, -1.84]]);
-  blade(0.36, 0.56, -0.36, [0.3, 0.95, 0.15], [[0.24, 0.98, -0.90], [0.50, 1.28, -1.20], [0.60, 1.28, -1.56], [0.52, 0.98, -1.84]]);
-  // Cohesive broad mid-plume sickle blades fanning out densely from the band
-  blade(0.44, 0.58, 0.06, [0, 1, 0], [[-0.09, 0.80, -1.00], [-0.18, 0.96, -1.42], [-0.22, 0.84, -1.82], [-0.18, 0.54, -2.10]]);
-  blade(0.44, 0.58, -0.06, [0, 1, 0], [[0.11, 0.82, -1.00], [0.22, 0.98, -1.40], [0.28, 0.86, -1.80], [0.24, 0.56, -2.06]]);
-  blade(0.38, 0.54, 0.52, [-0.42, 0.9, 0], [[-0.26, 0.74, -0.98], [-0.54, 0.84, -1.34], [-0.68, 0.66, -1.68], [-0.60, 0.34, -1.90]]);
-  blade(0.38, 0.54, -0.52, [0.42, 0.9, 0], [[0.26, 0.74, -0.98], [0.54, 0.84, -1.34], [0.68, 0.66, -1.68], [0.60, 0.34, -1.90]]);
-  // Lower cascading under-blades tucking cleanly behind the nape
-  blade(0.40, 0.56, 0.0, [0, 1, -0.1], [[0.0, 0.56, -1.00], [0.02, 0.48, -1.38], [0.0, 0.24, -1.68], [-0.02, -0.06, -1.80]]);
-  blade(0.34, 0.52, 0.40, [-0.3, 0.95, -0.1], [[-0.20, 0.54, -0.96], [-0.40, 0.42, -1.28], [-0.48, 0.16, -1.56], [-0.42, -0.10, -1.66]]);
-  blade(0.34, 0.52, -0.40, [0.3, 0.95, -0.1], [[0.20, 0.54, -0.96], [0.40, 0.42, -1.28], [0.48, 0.16, -1.56], [0.42, -0.10, -1.66]]);
+  // Core dense overlapping silhouette spine (eliminates daylight finger-gaps right out of the hair tie!)
+  lock(0.60, 0.46, 1.25, 0.04, [0, 1, 0.1], [[-0.06, 0.84, -0.98], [-0.12, 0.96, -1.32], [-0.14, 0.80, -1.66], [-0.10, 0.48, -1.88]]);
+  lock(0.56, 0.44, 1.25, -0.06, [0, 1, 0.15], [[0.06, 0.92, -0.96], [0.10, 1.14, -1.26], [0.08, 1.06, -1.58], [0.04, 0.78, -1.84]]);
+  lock(0.52, 0.44, 1.30, 0.0, [0, 1, -0.1], [[0.0, 0.64, -1.00], [0.0, 0.54, -1.34], [-0.02, 0.28, -1.62], [-0.02, -0.02, -1.72]]);
+  // Iconic asymmetric upper samurai crest (concept_8 Front & Top-Left: tall sweeping curved sickles clearly visible above crown!)
+  lock(0.48, 0.40, 1.35, 0.14, [0, 1, 0.25], [[-0.14, 1.10, -0.88], [-0.36, 1.58, -1.16], [-0.48, 1.66, -1.54], [-0.40, 1.36, -1.90]]);
+  lock(0.50, 0.40, 1.35, -0.06, [0, 1, 0.25], [[-0.02, 1.16, -0.84], [-0.12, 1.68, -1.10], [-0.18, 1.72, -1.48], [-0.10, 1.42, -1.84]]);
+  lock(0.44, 0.38, 1.38, -0.22, [0.15, 0.98, 0.2], [[0.14, 1.08, -0.88], [0.30, 1.50, -1.16], [0.36, 1.50, -1.52], [0.30, 1.20, -1.84]]);
+  lock(0.38, 0.36, 1.42, 0.38, [-0.3, 0.94, 0.15], [[-0.26, 1.02, -0.88], [-0.56, 1.38, -1.16], [-0.68, 1.34, -1.50], [-0.60, 1.02, -1.78]]);
+  lock(0.36, 0.36, 1.42, -0.36, [0.3, 0.94, 0.15], [[0.24, 0.98, -0.88], [0.48, 1.28, -1.16], [0.58, 1.24, -1.48], [0.50, 0.92, -1.74]]);
+  // Sweeping layered mid-outer anime crescent blades fanning back-and-down
+  lock(0.44, 0.38, 1.35, 0.18, [-0.15, 0.98, 0], [[-0.14, 0.80, -0.98], [-0.30, 0.90, -1.40], [-0.38, 0.72, -1.78], [-0.34, 0.40, -2.04]]);
+  lock(0.44, 0.38, 1.35, -0.18, [0.15, 0.98, 0], [[0.16, 0.80, -0.98], [0.32, 0.88, -1.38], [0.40, 0.68, -1.76], [0.34, 0.36, -2.00]]);
+  lock(0.38, 0.36, 1.40, 0.48, [-0.4, 0.9, 0], [[-0.24, 0.72, -0.96], [-0.50, 0.76, -1.32], [-0.64, 0.54, -1.64], [-0.56, 0.20, -1.84]]);
+  lock(0.38, 0.36, 1.40, -0.48, [0.4, 0.9, 0], [[0.24, 0.72, -0.96], [0.50, 0.74, -1.32], [0.62, 0.52, -1.62], [0.54, 0.18, -1.82]]);
+  lock(0.42, 0.38, 1.38, 0.05, [0, 1, 0], [[-0.04, 0.74, -1.04], [-0.08, 0.72, -1.48], [-0.10, 0.50, -1.88], [-0.08, 0.16, -2.08]]);
+  // Lower cascading sharp under-locks tucking smoothly toward the nape
+  lock(0.36, 0.36, 1.40, 0.32, [-0.25, 0.96, -0.1], [[-0.18, 0.56, -0.96], [-0.36, 0.42, -1.28], [-0.44, 0.14, -1.54], [-0.38, -0.12, -1.64]]);
+  lock(0.36, 0.36, 1.40, -0.32, [0.25, 0.96, -0.1], [[0.18, 0.56, -0.96], [0.36, 0.42, -1.28], [0.44, 0.14, -1.54], [0.38, -0.12, -1.64]]);
+  lock(0.34, 0.36, 1.42, 0.0, [0, 1, -0.15], [[0.0, 0.50, -0.96], [0.02, 0.34, -1.28], [0.0, 0.06, -1.50], [-0.02, -0.22, -1.56]]);
   return out; })();
 const CLYDE_B_HEAD = null; // pure procedural HEAD_SHEET.clydeB + HAIR.clydeKnot + CLYDE_STRANDS
-// Iconic single Ronin front-right cheek lock (concept_8 / concept_10): hugs the temple/cheek cleanly via sheet-skull jaw collision (no floating spider-leg arch!)
+// Iconic concept_8 single sculpted front-right cheek lock: drops smoothly down along right temple/cheekbone (positive lift[0] keeps it hugging back against face, zero floating brow horn!)
 const CLYDE_STRANDS = [
-  { at: [-0.52, 0.48, -0.46], n: 11, seg: 0.020, r0: 0.0145, bulge: 0.0055, taper: 1.38, flat: 0.34, tip: 0.0008, wrap: true, front: true, jaw: 1.055, lift: [-0.12, -0.02, -0.16], stiff: 0.24, stiffN: 3, flick: [0.04, -0.94, 0.16], flickN: 5, flickW: 0.06, flickFade: 5 },
+  { at: [-0.46, 0.56, -0.44], n: 11, seg: 0.019, r0: 0.0145, bulge: 0.0045, taper: 1.45, flat: 0.32, tip: 0.0007, wrap: true, front: true, jaw: 1.03, lift: [0.04, -0.36, -0.20], stiff: 0.24, stiffN: 3, flick: [0.08, -0.96, 0.14], flickN: 5, flickW: 0.05, flickFade: 5 },
 ];
-const CLYDE_B_CAP = (ph) => 0.36 - 0.22 * (1 - Math.cos(ph)) * 0.5 - 0.52 * lobe(ph, Math.PI, 0.95) - 0.05 * lobe(ph, 0, 0.22) + 0.06 * (lobe(ph, 0.65, 0.25) + lobe(ph, -0.65, 0.25));
+const CLYDE_B_CAP = (ph) => 0.38 - 0.16 * (1 - Math.cos(ph)) * 0.5 - 0.56 * lobe(ph, Math.PI, 0.98) - 0.05 * lobe(ph, 0, 0.24) + 0.06 * (lobe(ph, 0.58, 0.22) + lobe(ph, -0.58, 0.22)) - 0.15 * (lobe(ph, 1.18, 0.18) + lobe(ph, -1.18, 0.18));
 // the cap under Clyde's clumps: [how far its line comes down, how far it stands off the skull]
 const CLYDE_CAP = [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)];
 
@@ -1129,24 +1136,24 @@ const CLYDE_BODIES = {
 // his look B's proportions (2026-11-23, beside the concepts: "dev/look-2026-11-23/clydeB_vs_concept.jpg"): a short thick neck (S's is
 // 16.5 cm), a fuller head, the shoulders 3 cm further out each side; the build's numbers over S's (the rig's), and CLYDE_B_BULK on the suit's
 // measured girths (bulkShape): the chest and shoulders broader, the arms heavier. The legs and the hips as S's
-// Clean uniform ~1.15x tank scale on top of approved CLYDE_BODIES.S anatomy (Beat 0C, 2026-12-03):
-// towers ~2.16 m over Vee with natural sloping warrior traps, balanced chest depth, athletic V-taper (zero tabletop shoulder shelf or barrel chest)
-const CLYDE_B_BUILD = { hipW: 0.112, hipH: 1.15, torso: 0.558, neck: 0.135, headR: 0.106, ua: 0.336, fa: 0.324, th: 0.54, sh: 0.61, sw: 0.238,
-  r: { torsoW: 0.238, torsoD: 0.148, ua: 0.078, fa: 0.065, th: 0.094, sh: 0.066, neck: 0.088 } };
+// Athletic Void-Ronin powerhouse proportions (concept_8 / concept_10): keeps approved ~2.12 m stature vs Vee,
+// lean sculpted V-taper torso (no swollen barrel chest!) paired with huge powerful muscular deltoids, biceps, forearms & sturdy athletic legs
+const CLYDE_B_BUILD = { hipW: 0.114, hipH: 1.15, torso: 0.558, neck: 0.135, headR: 0.106, ua: 0.336, fa: 0.324, th: 0.54, sh: 0.61, sw: 0.226,
+  r: { torsoW: 0.220, torsoD: 0.128, ua: 0.094, fa: 0.078, th: 0.106, sh: 0.078, neck: 0.088 } };
 const CLYDE_B_SEAT = -0.034;
-const CLYDE_B_BULK = { chest: 1.0, arms: 1.04, neck: 1.04, neckTop: 0.0 };
+const CLYDE_B_BULK = { chest: 1.0, arms: 1.02, neck: 1.04, neckTop: 0.0 };
 const CLYDE_B_NECK_FWD = 0.0;
 function applyClydeBody() { // his suit body (S, the only one since the cleanup of 2026-10-07) into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
   const v = CLYDE_BODIES.S, isB = Variant.is('cLook', 'B');
   Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BASE_R, ...v.build.r } });
   if (isB) Object.assign(BUILD.clyde, CLYDE_B_BUILD, { r: { ...BUILD.clyde.r, ...CLYDE_B_BUILD.r } });
-  // Scale S.torso and S.yoke uniformly with CLYDE_B_BUILD, preserving tall sloping warrior traps (concept_8) with zero flat shoulder shelf
-  DRESS.clyde.torso = isB ? v.torso.map((r) => [r[0], r[1] * 1.14, r[2] * 1.14, r[3] * 1.14, r[4] * 1.14, r[5] * 1.14, ...r.slice(6)]) : v.torso;
+  // Scale S.torso cleanly to athletic lean-muscular depth (no swollen barrel) & tall sloping warrior traps (concept_8)
+  DRESS.clyde.torso = isB ? v.torso.map((r) => [r[0], r[1] * (r[0] < 0.35 ? 1.15 : 1.07), r[2] * 1.02, r[3] * 1.02, r[4] * 1.02, r[5] * 1.04, ...r.slice(6)]) : v.torso;
   DRESS.clyde.own = !!v.own; DRESS.clyde.jaw = v.jaw; DRESS.clyde.long = v.long; DRESS.clyde.chin = v.chin || 0; DRESS.clyde.face = v.face || null;
   DRESS.clyde.yoke = isB && v.yoke ? v.yoke.map((r) => {
-    const trapLift = r[0] > 0 && r[0] < 0.095 ? 1.24 : 1.14;
-    const trapW = r[0] <= 0.0 ? 1.11 : r[0] <= 0.075 ? 1.18 : 1.12;
-    return [r[0] * trapLift, r[1] * trapW, r[2] * 1.12, r[3] * 1.12, ...r.slice(4)];
+    const trapLift = r[0] > 0 && r[0] < 0.095 ? 1.26 : 1.14;
+    const trapW = r[0] <= 0.0 ? 1.06 : r[0] <= 0.075 ? 1.15 : 1.10;
+    return [r[0] * trapLift, r[1] * trapW, r[2] * 1.04, r[3] * 1.04, ...r.slice(4)];
   }) : (v.yoke || null);
   DRESS.clyde.armK = v.armK || 1; DRESS.clyde.legK = v.legK || 1;
 }
@@ -1300,56 +1307,38 @@ function heelBootGeometry(rows, medial, lift = 0, solo = 0, k = 1) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-// Smooth multi-slice sculpted armored combat boot loft for Clyde (concept_8 / concept_10): replaces boxy Hard.block shoeboxes with
-// a true contoured ankle shaft, sloped instep, rounded armored toe dome, heel counter, and arched lugged combat outsole
-const CLYDE_BOOT_UPPER = [
-  [-0.088, 0.032, 0.024, 0.088, 0.0],
-  [-0.074, 0.048, 0.023, 0.144, 0.0],
-  [-0.036, 0.055, 0.023, 0.150, 0.002],
-  [0.012, 0.054, 0.024, 0.146, 0.003],
-  [0.046, 0.052, 0.024, 0.122, 0.004],
-  [0.090, 0.056, 0.024, 0.092, 0.005],
-  [0.142, 0.062, 0.024, 0.069, 0.005],
-  [0.194, 0.057, 0.024, 0.057, 0.003],
-  [0.232, 0.044, 0.024, 0.044, 0.0],
-  [0.254, 0.025, 0.023, 0.030, -0.002],
-  [0.262, 0.005, 0.021, 0.024, -0.003],
-];
-const CLYDE_BOOT_SOLE = [
-  [-0.093, 0.038, 0.004, 0.028, 0.0],
-  [-0.080, 0.053, 0.000, 0.028, 0.0],
-  [-0.014, 0.058, 0.000, 0.028, 0.002],
-  [0.010, 0.052, 0.013, 0.028, 0.003],
-  [0.062, 0.053, 0.014, 0.028, 0.004],
-  [0.086, 0.060, 0.000, 0.028, 0.005],
-  [0.152, 0.066, 0.000, 0.028, 0.005],
-  [0.228, 0.056, 0.000, 0.028, 0.001],
-  [0.256, 0.034, 0.005, 0.027, -0.002],
-  [0.268, 0.010, 0.011, 0.025, -0.003],
-];
-function clydeBootGeometry(rows, medial, pad = 0, yMin = -1, yMax = 9, sharpTop = 0.72) {
-  const S = 24, C = S + 1, pos = [], idx = [], r = [0, 0, 0, 0], N = 44;
-  for (let i = 0; i < N; i++) {
-    const z = lerp(rows[0][0], rows[rows.length - 1][0], i / (N - 1)); profileAt(rows, z, r);
-    const hw = Math.max(0.001, r[0] + pad);
-    const b0 = Math.max(yMin, r[1] - (pad > 0 ? pad * 0.25 : 0));
-    const t0 = Math.min(yMax, Math.max(b0 + 0.004, r[2] + pad));
-    const lean = r[3] * medial, yc = b0 + (t0 - b0) * 0.42;
-    for (let j = 0; j <= S; j++) {
-      const a = j / S * TAU, c = Math.cos(a), sn = Math.sin(a);
-      const x = hw * Math.sign(c) * Math.pow(Math.abs(c), sn >= 0 ? 0.78 : 0.42) * (sn < 0 ? 0.96 : 1);
-      const y = sn >= 0 ? yc + (t0 - yc) * Math.pow(sn, sharpTop) : yc - (yc - b0) * Math.pow(-sn, 0.34);
-      pos.push(x + lean, y, z);
-    }
+// Faceted hard-surface armored combat boot builder for Clyde (concept_8 bottom-right / concept_10):
+// True 30.8 cm tank-proportioned multi-part mecha-combat boot (zero clown-shoe length, zero blobby duck-slipper toe, zero cardboard brick)
+function clydeArmorSection(secs, medial = 0, flatFacet = true) {
+  // secs: [z, halfWidth, bottom, top, lean, topChamfer, botChamfer]
+  const ring = ([z, w, b, t, ln = 0, ct = 0.010, cb = 0.006]) => {
+    const x = ln * medial, h = Math.max(0.004, t - b);
+    const tC = Math.min(ct, w * 0.48, h * 0.45), bC = Math.min(cb, w * 0.44, h * 0.42);
+    const mw = w * 1.02, my = b + h * 0.46;
+    return [
+      [x + w - tC, t, z], [x + w, t - tC, z], [x + mw, my, z], [x + w, b + bC, z], [x + w - bC, b, z],
+      [x - w + bC, b, z], [x - w, b + bC, z], [x - mw, my, z], [x - w, t - tC, z], [x - w + tC, t, z],
+    ];
+  };
+  const R = secs.map(ring), n = R[0].length, P = [];
+  const mid = secs.map(([z, , b, t, ln = 0]) => [ln * medial, (b + t) * 0.5, z]);
+  const tri = (a, b, d, m) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const ox = (a[0] + b[0] + d[0]) / 3 - m[0], oy = (a[1] + b[1] + d[1]) / 3 - m[1], oz = (a[2] + b[2] + d[2]) / 3 - m[2];
+    if (nx * ox + ny * oy + nz * oz < 0) P.push(...a, ...d, ...b); else P.push(...a, ...b, ...d);
+  };
+  for (let s = 0; s < R.length - 1; s++) {
+    const m = [(mid[s][0] + mid[s + 1][0]) * 0.5, (mid[s][1] + mid[s + 1][1]) * 0.5, (mid[s][2] + mid[s + 1][2]) * 0.5];
+    for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; tri(R[s][k], R[s + 1][k], R[s][k2], m); tri(R[s + 1][k], R[s + 1][k2], R[s][k2], m); }
   }
-  for (let i = 0; i < N - 1; i++) for (let j = 0; j < S; j++) { const a = i * C + j, b = i * C + j + 1, c = a + C, d = b + C; idx.push(a, b, c, b, d, c); }
-  for (const end of [0, N - 1]) {
-    const centre = pos.length / 3; let x = 0, y = 0, z = 0;
-    for (let j = 0; j < S; j++) { const a = (end * C + j) * 3; x += pos[a]; y += pos[a + 1]; z += pos[a + 2]; }
-    pos.push(x / S, y / S, z / S);
-    for (let j = 0; j < S; j++) { const a = end * C + j, b = end * C + j + 1; if (end) idx.push(centre, a, b); else idx.push(centre, b, a); }
+  for (const [s, dz] of [[0, -1], [R.length - 1, 1]]) {
+    const m = [mid[s][0], mid[s][1], mid[s][2] - dz * 0.05];
+    for (let k = 1; k < n - 1; k++) tri(R[s][0], R[s][k], R[s][k + 1], m);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  if (!flatFacet) g.computeVertexNormals(); else g.computeVertexNormals();
   return g;
 }
 function sockFootGeometry(medial = 1, k = 1, rows = SOCK_FOOT, outer = 0) { // outer: the outer edge's lift, as a share of the inner arch's
@@ -2266,22 +2255,24 @@ Variant.defs.sheetBody = { def: 'B', name: 'Bodies', short: 'Bodies', group: 'bo
   opts: [['A', 'Previous', 'the earlier bodies'], ['B', 'Refined', 'continuous chest and shoulder shapes, fitted proportions and trousers joined from waist to hem']],
   onSet() { Variant.rebuild('vee'); Variant.rebuild('clyde'); } };
 // FB-1071: round 3's profile readings and fitted ratios: dev/refs/bodies/2026-10-28-round3/. Joint lengths and approved head/feet stay anchored.
-const BODY_SHEET = {"clyde":{"torso":[[-0.227945,24,24,32,2],[-0.157808,125,56,69,2.1],[-0.070137,179,65,75,2.1],[0.0,188,65,75,2.1],[0.131507,170,60,70,2.15],[0.263014,173,62,72,2.2],[0.394521,203,86,78,2.25],[0.508493,249,110,83,2.3],[0.613699,282,112,87,2.3],[0.718904,308,112,87,2.25],[0.789041,328,102,85,2.15],[0.876712,326,70,82,2.1],[0.929315,252,62,78,2.05],[0.981918,180,49,73,2],[1.034521,126,32,66,2],[1.087123,96,25,60,2]],"torsoPx":365,"upperArm":{"span":190,"rows":[[0,77,40,39,2],[0.18,81,44,44,2],[0.38,75,42,42,2],[0.58,69,40,39,2.05],[0.78,63,35,34,2.1],[1,54,28,29,2.2]]},"forearm":{"span":175,"rows":[[0,54,28,29,2.2],[0.18,74,38,34,2.3],[0.35,76,39,35,2.4],[0.52,66,34,30,2.4],[0.74,48,25,23,2.35],[1,32,19,19,2.3]]},"thigh":{"span":275,"rows":[[0,105,51,68,2.05],[0.18,103,58,68,2.05],[0.38,94,59,61,2.1],[0.6,81,53,50,2.1],[0.82,66,42,39,2.2],[1,55,34,29,2.35]]},"shin":{"span":280,"rows":[[0,55,34,29,2.35],[0.16,70,33,42,2.3],[0.3,76,29,48,2.25],[0.48,62,22,38,2.35],[0.67,47,17,27,2.45],[0.84,35,16,19,2.4],[1,36,19,18,2.3]]},"fit":{"arm":1,"leg":0.78}},"vee":{"torso":[[-0.201429,30,25,27,2],[-0.1175,165,45,48,2],[0.0,181,47,51,2],[0.1175,158,43,45,2],[0.23,112,39,40,2],[0.33,90,37,38,2],[0.44,101,38,38,2],[0.56,118,40,41,2],[0.66,128,41,43,2],[0.76,136,39,43,2.05],[0.84,140,36,41,2.05],[0.896,129,33,38,2],[0.945,90,28,34,2],[0.985,58,24,30,2]],"torsoPx":280,"upperArm":{"span":118,"rows":[[0,35.6,17.8,17.8,2],[0.18,35.2,17.8,17.8,2],[0.4,33.4,17.5,17.4,2],[0.65,30.4,15.6,15.5,2.05],[0.84,28.1,14.2,14.2,2.1],[1,26.8,13.4,13.4,2.15]]},"forearm":{"span":132,"rows":[[0,32.3,16.15,16.15,2.15],[0.22,35.6,17.8,17.8,2.2],[0.4,33.6,16.8,16.8,2.25],[0.62,29.0,14.5,14.5,2.25],[0.82,25.4,12.7,12.7,2.2],[1,23.2,11.6,11.6,2.15]]},"thigh":{"span":230,"rows":[[0,84,48,51,2],[0.18,87,49,52,2],[0.38,82,46,48,2.05],[0.62,68,39,40,2.1],[0.82,55,32,30,2.15],[1,47,27,23,2.25]]},"shin":{"span":220,"rows":[[0,47,27,23,2.25],[0.16,54,25,32,2.2],[0.32,56,21,37,2.15],[0.52,48,17,29,2.2],[0.74,35,13,20,2.3],[1,28,13,15,2.25]]},"fit":{"arm":0.91,"leg":0.77}}}; // (Alien X fem sculpt pass 3, 2026-12-01: plush non-pointy spherical bust, 15.4 cm sculpted hourglass waist, delicate clavicle & spinal furrow contours, graceful 13.3 cm shoulders, sleek toned arms)
+const BODY_SHEET = {"clyde":{"torso":[[-0.227945,24,24,32,2],[-0.157808,125,56,69,2.1],[-0.070137,179,65,75,2.1],[0.0,188,65,75,2.1],[0.131507,170,60,70,2.15],[0.263014,173,62,72,2.2],[0.394521,203,86,78,2.25],[0.508493,249,110,83,2.3],[0.613699,282,112,87,2.3],[0.718904,308,112,87,2.25],[0.789041,328,102,85,2.15],[0.876712,326,70,82,2.1],[0.929315,252,62,78,2.05],[0.981918,180,49,73,2],[1.034521,126,32,66,2],[1.087123,96,25,60,2]],"torsoPx":365,"upperArm":{"span":190,"rows":[[0,77,40,39,2],[0.18,81,44,44,2],[0.38,75,42,42,2],[0.58,69,40,39,2.05],[0.78,63,35,34,2.1],[1,54,28,29,2.2]]},"forearm":{"span":175,"rows":[[0,54,28,29,2.2],[0.18,74,38,34,2.3],[0.35,76,39,35,2.4],[0.52,66,34,30,2.4],[0.74,48,25,23,2.35],[1,32,19,19,2.3]]},"thigh":{"span":275,"rows":[[0,105,51,68,2.05],[0.18,103,58,68,2.05],[0.38,94,59,61,2.1],[0.6,81,53,50,2.1],[0.82,66,42,39,2.2],[1,55,34,29,2.35]]},"shin":{"span":280,"rows":[[0,55,34,29,2.35],[0.16,70,33,42,2.3],[0.3,76,29,48,2.25],[0.48,62,22,38,2.35],[0.67,47,17,27,2.45],[0.84,35,16,19,2.4],[1,36,19,18,2.3]]},"fit":{"arm":1,"leg":0.78}},"clydeB":{"torso":[[-0.227945,30,26,32,2],[-0.157808,140,56,64,2.05],[-0.070137,198,64,70,2.05],[0.0,206,64,70,2.05],[0.131507,196,62,66,2.1],[0.263014,200,64,66,2.15],[0.394521,222,70,70,2.2],[0.508493,246,77,74,2.25],[0.613699,268,85,78,2.25],[0.718904,284,89,80,2.2],[0.789041,288,85,78,2.15],[0.876712,282,68,75,2.1],[0.929315,234,58,72,2.05],[0.981918,176,47,68,2],[1.034521,126,34,62,2],[1.087123,98,27,57,2]],"torsoPx":365,"upperArm":{"span":190,"rows":[[0,104,54,54,2.05],[0.18,110,58,58,2.05],[0.38,104,56,56,2.05],[0.58,98,53,52,2.1],[0.78,88,46,45,2.15],[1,76,40,40,2.2]]},"forearm":{"span":175,"rows":[[0,76,40,40,2.2],[0.18,94,48,46,2.25],[0.35,96,49,46,2.3],[0.52,84,43,40,2.3],[0.74,66,35,34,2.25],[1,50,27,27,2.2]]},"thigh":{"span":275,"rows":[[0,118,58,74,2.05],[0.18,116,64,74,2.05],[0.38,106,64,66,2.1],[0.6,92,58,56,2.1],[0.82,78,48,46,2.2],[1,66,40,36,2.3]]},"shin":{"span":280,"rows":[[0,66,40,36,2.3],[0.16,80,38,48,2.25],[0.3,84,34,52,2.25],[0.48,70,27,42,2.3],[0.67,56,22,32,2.35],[0.84,46,21,25,2.3],[1,46,23,23,2.25]]},"fit":{"arm":1.0,"leg":0.84}},"vee":{"torso":[[-0.201429,30,25,27,2],[-0.1175,165,45,48,2],[0.0,181,47,51,2],[0.1175,158,43,45,2],[0.23,112,39,40,2],[0.33,90,37,38,2],[0.44,101,38,38,2],[0.56,118,40,41,2],[0.66,128,41,43,2],[0.76,136,39,43,2.05],[0.84,140,36,41,2.05],[0.896,129,33,38,2],[0.945,90,28,34,2],[0.985,58,24,30,2]],"torsoPx":280,"upperArm":{"span":118,"rows":[[0,35.6,17.8,17.8,2],[0.18,35.2,17.8,17.8,2],[0.4,33.4,17.5,17.4,2],[0.65,30.4,15.6,15.5,2.05],[0.84,28.1,14.2,14.2,2.1],[1,26.8,13.4,13.4,2.15]]},"forearm":{"span":132,"rows":[[0,32.3,16.15,16.15,2.15],[0.22,35.6,17.8,17.8,2.2],[0.4,33.6,16.8,16.8,2.25],[0.62,29.0,14.5,14.5,2.25],[0.82,25.4,12.7,12.7,2.2],[1,23.2,11.6,11.6,2.15]]},"thigh":{"span":230,"rows":[[0,84,48,51,2],[0.18,87,49,52,2],[0.38,82,46,48,2.05],[0.62,68,39,40,2.1],[0.82,55,32,30,2.15],[1,47,27,23,2.25]]},"shin":{"span":220,"rows":[[0,47,27,23,2.25],[0.16,54,25,32,2.2],[0.32,56,21,37,2.15],[0.52,48,17,29,2.2],[0.74,35,13,20,2.3],[1,28,13,15,2.25]]},"fit":{"arm":0.91,"leg":0.77}}}; // (clydeB: lean sculpted V-taper warrior torso + huge muscular deltoids/biceps/forearms + sturdy legs matching concept_8; Vee untouched)
 // A ring measured in two views, with its own squareness. The limb frame's X faces ahead, Z sideways.
 function sheetLimb(rows, u, th) {
   const w = headSection(rows,u,1), f = headSection(rows,u,2), b = headSection(rows,u,3), p = headSection(rows,u,4), c = Math.cos(th), s = Math.sin(th);
   return Math.pow(Math.pow(Math.abs(c)/(c>=0?f:b),p)+Math.pow(Math.abs(s)/w,p),-1/p);
 }
 function sheetBodyShape(who,b,look,S) {
-  const D = BODY_SHEET[who], he = who === 'clyde', k = b.torso / D.torsoPx, measured = D.torso.map(([v,w,f,bk,p])=>[v,w*k/2,f*k,bk*k,p]);
+  const isCB = who === 'clyde' && Variant.is('cLook', 'B');
+  const D = isCB ? BODY_SHEET.clydeB : BODY_SHEET[who], he = who === 'clyde', k = b.torso / D.torsoPx, measured = D.torso.map(([v,w,f,bk,p])=>[v,w*k/2,f*k,bk*k,p]);
   const torsoRows = S.torsoRows.map((r) => {
     const v=r[0], blend = sstep(he?0.16:-0.22,he?0.38:-0.02,v)*(1-sstep(he?0.82:0.80,he?0.94:0.93,v)), w=headSection(measured,v,1), f=headSection(measured,v,2), bk=headSection(measured,v,3);
     // FB-1071: Vee's sheet hips/waist and sloped yoke, keeping the fixed arm ports bridged. Clyde keeps round 2's narrow hips.
     const a=r.slice();a[1]=lerp(r[1],w,blend);a[2]=lerp(r[2],f,blend);a[3]=lerp(r[3],bk,blend);a[4]*=1-blend;a[5]*=1-blend;return a;
   });
-  // FB-1176: blend back above the pecs, not through them: A's old plate made a second crest below the collarbones.
-  // A continuous upper-chest profile, fitted in torso-length units; width still meets the fixed arm ports.
-  if(he){const front=[[.72,.149],[.82,.142],[.90,.132],[.96,.118],[1.02,.0987],[1.06,.080]],scale=b.torso/.485;
+  // FB-1176: blend back above the pecs, not through them; skip swollen Alien-X chest depth override on Void-Ronin Clyde B
+  if(he && !isCB){const front=[[.72,.149],[.82,.142],[.90,.132],[.96,.118],[1.02,.0987],[1.06,.080]],scale=b.torso/.485;
+    for(const r of torsoRows){if(r[0]>=.72&&r[0]<1.06)r[2]=headSection(front,r[0],1)*scale;if(r[0]>=.72)r[4]=0;}}
+  if(isCB){const front=[[.72,.132],[.82,.124],[.90,.112],[.96,.098],[1.02,.082],[1.06,.068]],scale=b.torso/.558;
     for(const r of torsoRows){if(r[0]>=.72&&r[0]<1.06)r[2]=headSection(front,r[0],1)*scale;if(r[0]>=.72)r[4]=0;}}
   torsoRows.monotone=true;torsoRows.sheetBase=S.torsoRows;torsoRows.sheetAnchor=he?[.16,.30,1.04,1.12]:[-.22,-.02,.84,.94];torsoRows.sheetPower=torsoRows.map((r)=>[r[0],lerp(look.round,headSection(measured,r[0],4),sstep(he?0.16:-0.22,he?0.38:-0.02,r[0])*(1-sstep(he?0.82:0.80,he?0.94:0.93,r[0])))]);
   // Broad shallow changes in the same envelope: Clyde's pec/scapula planes; Vee's delicate clavicle hollow, solar-plexus tuck & Alien-X spinal furrow.
@@ -3065,8 +3056,8 @@ class HeroFigure extends Figure {
       this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = keptHead(R0, sheet, [cy1, L1], this.headS); }
     const hairWho = isC ? 'clyde' : 'vee', capLine = this.cB ? CLYDE_B_CAP : isC ? CLYDE_CAP[0] : (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3);
     const shion = veeSuit && Variant.is('veeHair', 'shion'); // (her hair's style, 2026-12-01: Shion's hime cut, or the approved high ponytail)
-    const capVol = this.cB ? (th) => 0.06 + 0.03 * Math.cos(th) : isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : shion ? (th, ph) => VEE_HAIR.shion.cap[0] + VEE_HAIR.shion.cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th) + VEE_HAIR.shion.cap[2] * (1 - sstep(0.95, 1.85, th)) * sstep(-0.6, 0.3, Math.sin(th) * Math.cos(ph)) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th); // (the hime cut's cap fuller, a sculpted crown under its panels)
-    this.hairM = mesh(hairGeometry(b.headR, refit ? (ph) => hairFitLine(hairWho, ph, capLine(ph)) : capLine, capVol, skullAt(this.headM.geometry), refit), this.mHair);
+    const capVol = this.cB ? (th) => 0.055 + 0.03 * Math.cos(th) : isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : shion ? (th, ph) => VEE_HAIR.shion.cap[0] + VEE_HAIR.shion.cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th) + VEE_HAIR.shion.cap[2] * (1 - sstep(0.95, 1.85, th)) * sstep(-0.6, 0.3, Math.sin(th) * Math.cos(ph)) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th); // (the hime cut's cap fuller, a sculpted crown under its panels)
+    this.hairM = mesh(hairGeometry(b.headR, this.cB ? capLine : (refit ? (ph) => hairFitLine(hairWho, ph, capLine(ph)) : capLine), capVol, skullAt(this.headM.geometry), refit), this.mHair);
     this.hairStyle = shion ? VEE_HAIR.shion : veeSuit ? { ...VEE_HAIR.blade, strands: VEE_HAIR.blade.strands.map((sp) => sp.wrap && !sp.own ? { ...sp, at: refit ? [HAIR_FIT.vee.lock[0], HAIR_FIT.vee.lock[1], Math.sign(sp.at[2]) * HAIR_FIT.vee.lock[2]] : [-0.04, 0.23, Math.sign(sp.at[2]) * 0.88] } : sp) } : null;
     // Fit the approved cuts to the sheet skull: feathered roots, a lower crown, the same flowing points at the back.
     let clumps = this.cB ? HAIR.clydeKnot : (L.ponytail ? HAIR[this.hairStyle.clumps] : HAIR.clydeF).map((c) => L.ponytail ? { ...c, rootFade: 0.15 } : { ...c, seg: Math.max(c.seg || 12, 28), sides: 10, feather: 0.4, rootFade: 0.24, flat: (c.flat || 0.45) * 0.8, path: c.path.map(([a, x, r], i) => [a, x, i === 0 && !c.flow ? 0.997 : 1 + (r - 1) * lerp(0.4 * (refit ? HAIR_FIT.clyde.crown : 1), 1, sstep(2.1, 2.9, a))]) });
@@ -3094,18 +3085,35 @@ class HeroFigure extends Figure {
       capMat.uniforms.uScalp = { value: refit ? this.mHead.uniforms.uAlbedo.value.clone() : new THREE.Color(L.skin) }; this.hairM.material = capMat;
     }
     this.hairM.material.side = THREE.DoubleSide;
-    // Pure procedural Clyde Look B hair, knot tie & dynamic loose temple strands (no frankensteined Meshy head/neck meshes!)
+    // Pure procedural Clyde Look B stylized ears, sculpted cloth-wrapped hair tie & dynamic loose cheek-framing locks (concept_8 / concept_10)
     if (this.cB) {
-      for (const m of [this.mHair, this.hairM.material]) { m.uniforms.uAlbedo.value.set('#16171f'); m.uniforms.uKeep.value = 0.14; m.uniforms.uRimI.value = 0.92; m.uniforms.uSheen.value = HEAD_SHEEN * 1.10; }
-      this.hairStyle = { tie: [0.70, 0.68] };
-      const knot = this.tieM = new THREE.Group(), bandMat = T('#2b2933', { gloss: 0.25, rimK: 1.05, keep: 0.16 });
+      // Sculpted stylized ears anchored cleanly on headM's side jawline so all 360° angles read as an anime warrior mask, never an alien skull
+      const earSh = new THREE.Shape();
+      earSh.moveTo(0, -0.020); earSh.bezierCurveTo(0.010, -0.018, 0.017, -0.004, 0.018, 0.014);
+      earSh.bezierCurveTo(0.018, 0.026, 0.006, 0.028, -0.006, 0.018);
+      earSh.bezierCurveTo(-0.010, 0.006, -0.008, -0.012, 0, -0.020);
+      const earGeo = new THREE.ExtrudeGeometry(earSh, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 2, curveSegments: 10 });
+      earGeo.center();
+      const earPos = new V3();
+      for (const sd of [1, -1]) {
+        this.skullFn(Math.PI * 0.56, sd * Math.PI * 0.55, earPos);
+        const ear = new THREE.Mesh(earGeo, this.mHead); ear.frustumCulled = false;
+        ear.position.set(earPos.x * 0.99, earPos.y, earPos.z);
+        ear.rotation.set(0.06, Math.PI / 2 - sd * 0.32, sd * -0.08);
+        ear.scale.set(1 / this.headS[0], 1 / this.headS[1], 1 / this.headS[2]);
+        this.headM.add(ear);
+      }
+      for (const m of [this.mHair, this.hairM.material]) { m.uniforms.uAlbedo.value.set('#16171f'); m.uniforms.uKeep.value = 0.14; m.uniforms.uRimI.value = 0.94; m.uniforms.uSheen.value = HEAD_SHEEN * 1.15; }
+      this.hairStyle = { tie: [0.70, 0.66] };
+      const knot = this.tieM = new THREE.Group(), bandMat = T('#2e2d36', { gloss: 0.22, rimK: 1.08, keep: 0.18 });
       const ax = new V3(0, 0.62, -0.78).normalize(), qTie = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), ax);
-      for (const [R0, tr, off] of [[0.030, 0.0080, 0.000], [0.028, 0.0072, 0.013], [0.026, 0.0066, 0.024]]) {
+      for (const [R0, tr, off] of [[0.032, 0.0082, -0.004], [0.029, 0.0078, 0.009], [0.027, 0.0072, 0.021]]) {
         const tm = new THREE.Mesh(new THREE.TorusGeometry(R0, tr, 10, 22), bandMat);
         tm.frustumCulled = false; tm.quaternion.copy(qTie); tm.position.copy(ax).multiplyScalar(off); knot.add(tm);
       }
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), this.mHair);
-      bun.frustumCulled = false; bun.scale.set(0.034, 0.030, 0.038); bun.position.copy(ax).multiplyScalar(0.010); knot.add(bun);
+      // Tight gathered hair neck inside the cloth band (no detached tumor ball!)
+      const neckH = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 0.036, 12), this.mHair);
+      neckH.frustumCulled = false; neckH.quaternion.setFromUnitVectors(new V3(0, 1, 0), ax); neckH.position.copy(ax).multiplyScalar(0.008); knot.add(neckH);
       D.add(knot);
       for (const sp of CLYDE_STRANDS) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
     }
@@ -3389,214 +3397,280 @@ class HeroFigure extends Figure {
     // (the white sash went, 2026-11-30, the user: "what's that random white piece on her pants? It doesn't look great": her trousers, belt and
     // steel alone; this.drapes stays his look B's)
   }
-  // ── Void-Ronin Shotgunner (Beat 0C, 2026-12-03): bare muscular void-black torso with existing circuit prints & lumbar core,
-  // snug dark charcoal twisted rope obi with woven crossover knot & twin cords, layered dark ronin waist-aprons, crisp pleated hakama,
-  // lean faceted cyber-shins & sculpted curved combat boots, sleek left cyber-gauntlet + low-glare console, right forearm cloth wraps ──
+  // ── Void-Ronin Shotgunner (concept_8 / concept_10): bare muscular void-black torso with existing circuit prints & lumbar core,
+  // bold 3-coil braided dark hemp rope obi with woven knot & twin heavy braided tassels, layered angled waist-tasset aprons,
+  // wide crisp knife-pleated hakama overhanging chiseled sturdy multi-plate cyber-shins & faceted hard-surface combat boots ──
   clothAndSteel(T, loft, mesh, cloth) {
-    // Rich monochrome tonal separation (concept_8 / concept_10): void-black skin (#121318) < dark aprons (#1d1c24) < matte charcoal hakama (#24232c) < dark weathered rope (#323036)
-    cloth.uniforms.uAlbedo.value.set('#24232c'); cloth.uniforms.uKeep.value = 0.16; cloth.uniforms.uRimI.value = 1.08;
-    const P = this.parts, LR = this.limbR, wrap = this.mWrap = T('#201f27', { rimK: 1.18, keep: 0.16 }), push = 0.015;
-    const dip = (th) => 0.022 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.21 - dip(th);
+    // Rich monochrome tonal separation (concept_8 / concept_10): void-black skin (#121318) < dark aprons (#1d1c25) < matte charcoal hakama (#2a2934) < weathered charcoal-hemp rope (#444148)
+    cloth.uniforms.uAlbedo.value.set('#2a2934'); cloth.uniforms.uKeep.value = 0.18; cloth.uniforms.uRimI.value = 1.12;
+    const P = this.parts, LR = this.limbR, wrap = this.mWrap = T('#201f27', { rimK: 1.18, keep: 0.16 }), push = 0.016;
+    const dip = (th) => 0.022 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.215 - dip(th);
     if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= (this.torsoRows.sheetBase ? .32 : .26)), () => push, 1, 8));
     else P.push({ k: 'torso', l: loft(10, 32, cloth), v0: -0.16, v1: 0.2, off: push, dip, dipW: (v) => sstep(-0.02, 0.17, v) });
-    P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.155, 0.168, 0.206, 0.216], offAt: (v) => v < 0.164 || v > 0.210 ? push : push + 0.005, dip, dipW: () => 1 });
+    P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.155, 0.168, 0.208, 0.218], offAt: (v) => v < 0.164 || v > 0.212 ? push : push + 0.005, dip, dipW: () => 1 });
     for (const sh of this.shells) this.dress.add(sh.mesh);
 
-    // Architectural straight-hanging Void-Ronin hakama trousers (concept_8 / concept_10): sleek tapered straight pleats gathering cleanly into knee collar
-    const cut = (u) => u < 0.14 ? lerp(0.106, 0.118, sstep(-0.04, 0.14, u))
-      : u < 0.40 ? lerp(0.118, 0.128, sstep(0.14, 0.40, u))
-      : lerp(0.128, 0.078, sstep(0.40, 0.54, u));
+    // Clean architectural samurai hakama trousers (concept_8 / concept_10): straight-falling faceted pleats (zero knee-pear balloon!)
+    const cut = (u) => u < 0.14 ? lerp(0.132, 0.144, sstep(-0.04, 0.14, u))
+      : u < 0.42 ? lerp(0.144, 0.148, sstep(0.14, 0.42, u))
+      : lerp(0.148, 0.088, sstep(0.42, 0.54, u));
+    const triWave = (x) => 1 - 2 * Math.abs(((x % 1) + 1) % 1 - 0.5);
     const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde);
     const plate = this.plateMat(T);
-    const joint = this.mJoint = T('#11131a', { gloss: 0.28, rimK: 1.12, keep: 0.14 });
-    const trim = this.mTrim = T('#252935', { gloss: 0.36, rimK: 1.22, keep: 0.20 });
+    const joint = this.mJoint = T('#10121a', { gloss: 0.28, rimK: 1.12, keep: 0.14 });
+    const trim = this.mTrim = T('#262b38', { gloss: 0.36, rimK: 1.24, keep: 0.21 });
     for (const side of ['R', 'L']) {
       const lr = LR['leg' + side], outA = side === 'R' ? Math.PI / 2 : -Math.PI / 2, sg = side === 'R' ? 1 : -1;
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(30, 36, cloth), u0: -0.04, u1: 0.545, wide: true, caps: 'clyde', outA,
-        cloth: { w: (u) => sstep(0.10, 0.30, u) * (1 - sstep(0.42, 0.51, u)), grav: 1, shape: 0.055, hold: 0.54, air: 5.0, flap: 1.2, max: 0.048, bend: 0.36, bendU: 0.30, damp: 0.05 },
-        // crisp faceted vertical hakama pleats — flat angular geometric folds instead of round balloon thighs
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(32, 42, cloth), u0: -0.04, u1: 0.545, wide: true, caps: 'clyde', outA,
+        cloth: { w: (u) => sstep(0.10, 0.30, u) * (1 - sstep(0.43, 0.51, u)), grav: 1, shape: 0.058, hold: 0.56, air: 4.8, flap: 1.1, max: 0.048, bend: 0.34, bendU: 0.30, damp: 0.05 },
+        // crisp deep triangular knife-pleats & flat-planed samurai fabric facets (no inflated genie pear at the knee!)
         r: (u, th) => {
-          const pl = sstep(0.06, 0.26, u) * (1 - sstep(0.46, 0.54, u));
-          const folds = 0.095 * Math.pow(Math.abs(Math.sin(th * 4 + sg * 0.4)), 0.75) + 0.036 * Math.max(0, Math.cos(th * 2 - sg * 0.55));
-          const seat = 0.12 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.28, u));
-          return cut(u) * (0.76 + 0.24 * sstep(-0.04, 0.06, u)) * (1 + folds * pl + seat);
+          const pl = sstep(0.05, 0.24, u) * (1 - sstep(0.46, 0.54, u));
+          const knife = 0.105 * triWave(th * 6 / TAU + sg * 0.12);
+          const panel = 0.036 * Math.pow(Math.abs(Math.cos(th - sg * 0.42)), 2.2);
+          const seat = 0.10 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.28, u));
+          return cut(u) * (0.80 + 0.20 * sstep(-0.04, 0.06, u)) * (1 + (knife + panel) * pl + seat);
         } });
-      // clean dark knee-cinch tuck sitting snugly above the knee guard
+      // snug dark cloth wrap tucked cleanly under the hakama overhang into the knee armor
       P.push({ k: 'limb', ch: 'leg' + side, l: loft(8, 22, wrap), u0: 0.495, u1: 0.555, r: (u, th) => lr(u, th) + 0.015 + 0.003 * Math.sin((u - 0.5) * 140) });
       this.steelLeg(steel, side, lr, plate, joint, trim);
     }
 
-    // Asymmetric Void-Ronin arms: sleek faceted dark-gunmetal left cyber-gauntlet + integrated low-glare console; right bicep band + forearm wraps
+    // Asymmetric Void-Ronin arms scaled cleanly onto his powerful muscular forearms:
+    // Left arm: faceted dark-gunmetal cyber-gauntlet + integrated low-glare tactical console
+    // Right arm: lower-bicep tactical band + heavy overlapping dark martial cloth forearm wraps
     this.steelGauntlet(steel, LR.armL, plate, joint, trim);
     this.makeConsole(T, plate, LR, true);
     {
       const arR = LR.armR;
       P.push({ k: 'limb', ch: 'armR', l: loft(8, 24, wrap), u0: 0.32, u1: 0.41, r: (u, th) => {
         const edge = sstep(0.32, 0.34, u) * (1 - sstep(0.39, 0.41, u));
-        return arR(u, th) + 0.004 + 0.0055 * edge + 0.0018 * Math.sin((u - 0.32) * 180 + th);
+        return arR(u, th) + 0.004 + 0.006 * edge + 0.0018 * Math.sin((u - 0.32) * 180 + th);
       } });
-      P.push({ k: 'limb', ch: 'armR', l: loft(28, 24, wrap), u0: 0.55, u1: 0.97, r: (u, th) => {
-        const band = 0.0036 * Math.abs(Math.sin(th * 0.5 - u * 84));
-        const cuff = 0.0042 * sstep(0.90, 0.96, u) + 0.003 * (1 - sstep(0.55, 0.59, u));
-        return arR(u, th) + 0.0055 + band + cuff;
+      P.push({ k: 'limb', ch: 'armR', l: loft(28, 24, wrap), u0: 0.54, u1: 0.97, r: (u, th) => {
+        const band = 0.0038 * Math.abs(Math.sin(th * 0.5 - u * 84));
+        const cuff = 0.0045 * sstep(0.90, 0.96, u) + 0.0032 * (1 - sstep(0.54, 0.58, u));
+        return arR(u, th) + 0.006 + band + cuff;
       } });
     }
 
-    // Snug dark weathered charcoal braided rope obi (concept_8 / concept_10): 2 tight helical coils hugging his waist + compact woven knot (zero floating beige hula-hoops or belly donut!)
-    const rope = this.mRope = T('#313038', { rimK: 1.05, keep: 0.16 });
-    const ropeDark = this.mRopeDark = T('#1c1b22', { rimK: 1.02, keep: 0.12 });
-    const coils = [[0.130, 0.174, 0], [0.172, 0.216, 2.2]];
+    // Bold 3-coil weathered charcoal-hemp braided rope obi (concept_8 bottom-center / concept_10): snug waist wrap + sculpted samurai overhand knot + twin heavy braided tassels
+    const rope = this.mRope = T('#444148', { rimK: 1.08, keep: 0.22 });
+    const ropeDark = this.mRopeDark = T('#222026', { rimK: 1.04, keep: 0.14 });
+    const coils = [[0.116, 0.154, 0], [0.152, 0.190, 2.1], [0.188, 0.226, 4.2]];
     for (const [v0, v1, ph] of coils) {
-      P.push({ k: 'torso', l: loft(6, 48, rope),
+      P.push({ k: 'torso', l: loft(6, 52, rope),
         vs: [v0, lerp(v0, v1, 0.18), lerp(v0, v1, 0.42), lerp(v0, v1, 0.62), lerp(v0, v1, 0.82), v1],
         offTh: (v, th, i) => {
           const u = clamp01((v - v0) / (v1 - v0));
           const round = Math.sin(Math.PI * u);
-          const braid = 0.0045 * Math.sin(th * 22 + i * 1.4 + ph);
-          return push + 0.005 + 0.022 * round + braid * round;
+          const braid = 0.0055 * Math.sin(th * 24 + i * 1.55 + ph);
+          return push + 0.005 + 0.023 * round + braid * round;
         }, dip, dipW: () => 1 });
     }
-    // Compact woven diagonal samurai obi knot seated snugly against the waist
+    // Sculpted bold samurai overhand braided obi knot seated snugly against the coils
     const knotG = this.sashKnot = new THREE.Group();
     const kAdd = (geo, mat, px, py, pz, rx, ry, rz, sx = 1, sy = 1, sz = 1) => {
       const o = new THREE.Mesh(geo, mat); o.frustumCulled = false;
       o.position.set(px, py, pz); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); knotG.add(o);
     };
-    const cordG = new THREE.CylinderGeometry(0.0155, 0.0165, 0.062, 12);
-    kAdd(cordG, rope, -0.011, 0.002, 0.003, 0.15, 0.18, 0.68, 1.0, 1.0, 0.85);
-    kAdd(cordG, rope, 0.012, -0.002, 0.006, 0.12, -0.18, -0.62, 1.0, 1.0, 0.85);
-    kAdd(new THREE.SphereGeometry(0.022, 12, 10), ropeDark, 0, 0.0, 0.002, 0, 0, 0, 1.15, 0.95, 0.72);
+    const wrapG = new THREE.CylinderGeometry(0.0175, 0.0185, 0.072, 12);
+    kAdd(wrapG, rope, -0.013, 0.004, 0.005, 0.16, 0.20, 0.66, 1.0, 1.0, 0.86);
+    kAdd(wrapG, rope, 0.014, -0.002, 0.008, 0.14, -0.20, -0.60, 1.0, 1.0, 0.86);
+    kAdd(new THREE.CylinderGeometry(0.020, 0.021, 0.048, 12), rope, 0, -0.008, 0.012, 0.10, 0, 0.06, 1.05, 1.0, 0.80);
+    kAdd(new THREE.TorusGeometry(0.022, 0.0065, 8, 16), ropeDark, 0, -0.028, 0.012, Math.PI / 2, 0, 0);
     this.dress.add(knotG);
     const makeTassel = () => {
       const tg = new THREE.Group();
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.022, 10), ropeDark); collar.position.y = 0.044; collar.frustumCulled = false; tg.add(collar);
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.026, 0.095, 12, 3), rope); body.position.y = -0.010; body.frustumCulled = false;
-      { const pos = body.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const a = Math.atan2(pos.getZ(i), pos.getX(i)), y = pos.getY(i), flare = clamp01((0.048 - y) / 0.095); const r = 1 + 0.10 * Math.sin(a * 6) * flare; pos.setX(i, pos.getX(i) * r); pos.setZ(i, pos.getZ(i) * r); } body.geometry.computeVertexNormals(); }
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.024, 10), ropeDark); collar.position.y = 0.048; collar.frustumCulled = false; tg.add(collar);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.032, 0.115, 12, 3), rope); body.position.y = -0.012; body.frustumCulled = false;
+      { const pos = body.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const a = Math.atan2(pos.getZ(i), pos.getX(i)), y = pos.getY(i), flare = clamp01((0.057 - y) / 0.115); const r = 1 + 0.12 * Math.sin(a * 7) * flare; pos.setX(i, pos.getX(i) * r); pos.setZ(i, pos.getZ(i) * r); } body.geometry.computeVertexNormals(); }
       tg.add(body);
       this.dress.add(tg); return tg;
     };
-    for (const [len, n, k] of [[0.38, 11, 0], [0.32, 10, 1]]) {
+    for (const [len, n, k] of [[0.42, 12, 0], [0.35, 11, 1]]) {
       const tube = loft(n, 10, rope);
       this.ropes.push({ sash: k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, tassel: makeTassel() });
     }
 
-    // Layered dark ronin waist-tasset aprons over rear & rear-hips (keeps hip hinges clear so runs, sprints & slides never spike)
-    const flap = this.mFlap = T('#1c1b23', { rimK: 1.20, keep: 0.15, side: THREE.DoubleSide });
+    // Layered dark ronin waist-tasset aprons over rear & rear-hips (zero front thigh hinge interference during sprints & slides)
+    const flap = this.mFlap = T('#1d1c25', { rimK: 1.22, keep: 0.16, side: THREE.DoubleSide });
     this.drapes = [
-      [Math.PI / 2, 1.02, 0.40, 0.026, 0.12, 0.04],      // rear layered tasset apron
-      [0.58, 0.38, 0.34, 0.028, 0.10, -0.08],            // right rear-hip panel
-      [Math.PI - 0.58, 0.38, 0.34, 0.028, 0.10, 0.08],   // left rear-hip panel
+      [Math.PI / 2, 1.04, 0.42, 0.028, 0.14, 0.04],      // wide layered rear tasset apron
+      [0.52, 0.42, 0.36, 0.028, 0.11, -0.08],            // right rear-hip panel
+      [Math.PI - 0.52, 0.42, 0.36, 0.028, 0.11, 0.08],   // left rear-hip panel
     ].map(([th, half, len, off, jag, slant]) => {
       const d = new Drape(flap, 9, 9, len, jag, slant); d.th = th; d.half = half; d.off = off; d.pushLast = true; d.iters = 2;
       d.pins = Array.from({ length: d.cols }, () => new V3()); this.dress.add(d.mesh); return d;
     });
   }
-  plateMat(T) { return this.mPlate || (this.mPlate = T('#1c202a', { gloss: 0.30, rimK: 1.24, keep: 0.18 })); }
-  // Left forearm Void-Ronin cyber-gauntlet (concept_8 / concept_10): sleek faceted dark-gunmetal vambrace plates hugging the forearm cleanly
+  plateMat(T) { return this.mPlate || (this.mPlate = T('#1d212c', { gloss: 0.28, rimK: 1.26, keep: 0.19 })); }
+  // Left forearm Void-Ronin cyber-gauntlet (concept_8 / concept_10): sturdy faceted dark-gunmetal vambrace plates fitting his powerful forearms
   steelGauntlet(K, ar, plate, joint, trim) {
     const Lf = this.build.fa, N = 8, samp = [];
     for (let i = 0; i <= N; i++) { let m = 0; for (let k = 0; k < 16; k++) m = Math.max(m, ar(0.5 + 0.48 * i / N, k / 16 * TAU)); samp.push(m); }
     const rAt = (q) => { const x = clamp01(q) * N, i = Math.min(N - 1, Math.floor(x)); return lerp(samp[i], samp[i + 1], x - i); };
-    const at = { a: 'elL', b: 'haL', ref: 'elbow' }, th = 0.0085;
+    const at = { a: 'elL', b: 'haL', ref: 'elbow' }, th = 0.009;
     const keelOut = (k) => (a2) => k * Math.max(0, 1 - Math.abs(wrapAngle(a2 - Math.PI)) / 0.85);
-    const shell = (q0, q1, a0, a1, mat, { gap = 0.003, kl = 0, cols = 6, rows = 4, t = th } = {}) => {
+    const shell = (q0, q1, a0, a1, mat, { gap = 0.003, kl = 0, cols = 5, rows = 4, t = th } = {}) => {
       const kf = keelOut(kl), r = (v, a2) => rAt(lerp(q0, q1, v)) + gap + t + kf(a2 || Math.PI);
-      Hard.add(K, Hard.shell({ y0: -q0 * Lf, y1: -q1 * Lf, r, a0, a1, th: t, rows, cols, bev: 0.003 }), mat, at);
+      Hard.add(K, Hard.shell({ y0: -q0 * Lf, y1: -q1 * Lf, r, a0, a1, th: t, rows, cols, bev: 0.0034 }), mat, at);
       return r;
     };
     shell(0.06, 0.90, 0, TAU, joint, { gap: 0.0015, cols: 10, rows: 3, t: 0.005 });
     const re = rAt(0) + 0.009;
-    const reFn = (v, a2) => re + 0.009 * Math.sin(Math.PI * clamp01(v * 0.88 + 0.1)) + keelOut(0.008)(a2);
-    Hard.add(K, Hard.shell({ y0: 0.036, y1: -0.088, r: reFn, a0: Math.PI - 1.32, a1: Math.PI + 1.32, th: 0.009, rows: 4, cols: 6, bev: 0.0032 }), plate, at);
+    const reFn = (v, a2) => re + 0.010 * Math.sin(Math.PI * clamp01(v * 0.88 + 0.1)) + keelOut(0.009)(a2);
+    Hard.add(K, Hard.shell({ y0: 0.038, y1: -0.090, r: reFn, a0: Math.PI - 1.32, a1: Math.PI + 1.32, th: 0.0095, rows: 4, cols: 5, bev: 0.0036 }), plate, at);
     Hard.add(K, Hard.seam(0.016, -0.072, (v) => reFn(v, Math.PI), Math.PI, 0.0022), null, at, true);
-    Hard.add(K, Hard.disc(0.024, 0.012), joint, { ...at, off: [re + 0.003, -0.008, -0.004], side: -1 });
-    const rv1 = shell(0.14, 0.56, Math.PI - 1.48, Math.PI + 1.48, plate, { gap: 0.004, kl: 0.009, cols: 6, rows: 4 });
-    const rv2 = shell(0.58, 0.84, Math.PI - 1.38, Math.PI + 1.38, trim, { gap: 0.0035, kl: 0.007, cols: 6, rows: 3 });
+    Hard.add(K, Hard.disc(0.025, 0.013), joint, { ...at, off: [re + 0.003, -0.008, -0.004], side: -1 });
+    const rv1 = shell(0.14, 0.56, Math.PI - 1.48, Math.PI + 1.48, plate, { gap: 0.004, kl: 0.010, cols: 5, rows: 4 });
+    const rv2 = shell(0.58, 0.84, Math.PI - 1.38, Math.PI + 1.38, trim, { gap: 0.0035, kl: 0.008, cols: 5, rows: 3 });
     Hard.add(K, Hard.seam(-0.17 * Lf, -0.54 * Lf, (v) => rv1(v, Math.PI), Math.PI, 0.0022), null, at, true);
     Hard.add(K, Hard.seam(-0.60 * Lf, -0.82 * Lf, (v) => rv2(v, Math.PI), Math.PI, 0.0020), null, at, true);
     shell(0.24, 0.78, -0.90, 0.90, joint, { gap: 0.0025, cols: 5, rows: 2, t: 0.005 });
-    shell(0.82, 0.92, 0, TAU, plate, { gap: 0.006, cols: 10, rows: 2, t: 0.0075 });
-    shell(0.925, 0.99, 0, TAU, trim, { gap: 0.0045, cols: 10, rows: 2, t: 0.0065 });
+    shell(0.82, 0.92, 0, TAU, plate, { gap: 0.006, cols: 10, rows: 2, t: 0.008 });
+    shell(0.925, 0.99, 0, TAU, trim, { gap: 0.0045, cols: 10, rows: 2, t: 0.007 });
     const rw = rAt(1) + 0.006;
-    Hard.add(K, Hard.shell({ y0: -0.96 * Lf, y1: -1.14 * Lf, r: (v, a2) => rw + 0.006 * (1 - 0.35 * v) + keelOut(0.005)(a2), a0: Math.PI - 1.0, a1: Math.PI + 1.0, th: 0.0065, rows: 3, cols: 6, bev: 0.0025 }), plate, at);
+    Hard.add(K, Hard.shell({ y0: -0.96 * Lf, y1: -1.14 * Lf, r: (v, a2) => rw + 0.006 * (1 - 0.35 * v) + keelOut(0.006)(a2), a0: Math.PI - 1.0, a1: Math.PI + 1.0, th: 0.007, rows: 3, cols: 5, bev: 0.0028 }), plate, at);
     Hard.add(K, Hard.band(-1.12 * Lf, rw + 0.007, Math.PI - 0.65, Math.PI + 0.65, 0.0022), null, at, true);
   }
-  // Lean, chiseled, angular faceted prosthetic cyber-shins (concept_8 / concept_10): taut athletic silhouette dramatically narrower
-  // than the hakama above it, sharp faceted front shin crest, slim rear Achilles taper, machined knee rotor & subtle white hairline seams
+  // Sturdy, chiseled, multi-plate athletic prosthetic cyber-shins (concept_8 / concept_10): strong muscular tank calf silhouette
+  // (never skinny sticks, never round sausages!), sharp beveled 5-col mecha armor facets, machined knee rotor & interlocking ankle cuff
   steelLeg(K, side, lr, plate, joint, trim) {
     const Ls = this.build.sh, N = 12, samp = [], a = 'kn' + side, b = 'ft' + side, sg = side === 'R' ? 1 : -1;
     for (let i = 0; i <= N; i++) { let m = 0; for (let k = 0; k < 16; k++) m = Math.max(m, lr(0.5 + 0.48 * i / N, k / 16 * TAU)); samp.push(m); }
-    // Lean prosthetic shin base radius: tapers cleanly from knee down to a razor-sleek mechanical ankle
+    // Balanced athletic tank prosthetic shin radius: sleeker than the hakama above, tapering cleanly inside the boot ankle cuff
     const rAt = (q) => {
       const x = clamp01(q) * N, i = Math.min(N - 1, Math.floor(x));
       const base = lerp(samp[i], samp[i + 1], x - i);
-      return base * lerp(0.92, 0.78, sstep(0.18, 0.84, q));
+      return base * lerp(0.95, 0.86, sstep(0.18, 0.84, q));
     };
-    // Subtle crisp upper gastrocnemius ridge ONLY (zero bloated bowling-pin sausage calves!)
+    // Athletic faceted upper-calf armor flare (concept_10): chiseled gastrocnemius wing tapering cleanly into mechanical Achilles
     const calfShape = (q, a2) => {
-      const high = Math.exp(-(((q - 0.22) / 0.17) ** 2));
-      const backK = Math.max(0, -Math.cos(a2 || 0)) ** 1.5;
-      const sideK = Math.abs(Math.sin(a2 || 0)) ** 1.5;
-      const taper = -0.006 * sstep(0.45, 0.80, q);
-      return high * (0.009 * backK + 0.004 * sideK) + taper;
+      const high = Math.exp(-(((q - 0.23) / 0.17) ** 2));
+      const backK = Math.max(0, -Math.cos(a2 || 0)) ** 1.4;
+      const sideK = Math.abs(Math.sin(a2 || 0)) ** 1.4;
+      const taper = -0.005 * sstep(0.48, 0.82, q);
+      return high * (0.011 * backK + 0.005 * sideK) + taper;
     };
-    const th = 0.0085, at = { a, b, ref: 'knee' }, keel = (k) => (a2) => k * Math.max(0, 1 - Math.abs(a2) / 0.78);
-    const plateAt = (q0, q1, a0, a1, mat, { gap = 0.0025, kl = 0, cols = 6, rows = 5, t = th, calf = true } = {}) => {
+    const th = 0.010, at = { a, b, ref: 'knee' }, keel = (k) => (a2) => k * Math.max(0, 1 - Math.abs(a2) / 0.78);
+    const plateAt = (q0, q1, a0, a1, mat, { gap = 0.003, kl = 0, cols = 5, rows = 5, t = th, calf = true } = {}) => {
       const kf = keel(kl);
       const r = (v, a2) => { const q = lerp(q0, q1, v); return rAt(q) + gap + t + kf(a2 || 0) + (calf ? calfShape(q, a2) : 0); };
-      Hard.add(K, Hard.shell({ y0: -q0 * Ls, y1: -q1 * Ls, r, a0, a1, th: t, rows, cols, bev: 0.0028 }), mat, at);
+      Hard.add(K, Hard.shell({ y0: -q0 * Ls, y1: -q1 * Ls, r, a0, a1, th: t, rows, cols, bev: 0.0036 }), mat, at);
       return r;
     };
-    // Slim mechanical endoskeleton core
-    plateAt(0.04, 0.86, 0, TAU, joint, { gap: 0.0, cols: 10, rows: 5, t: 0.0045, calf: false });
-    // Chiseled hexagonal front greave plates with sharp vertical keel
-    const r1 = plateAt(0.06, 0.44, -1.48, 1.48, plate, { gap: 0.003, kl: 0.015, cols: 6, rows: 5 });
-    const r2 = plateAt(0.46, 0.78, -1.36, 1.36, plate, { gap: 0.002, kl: 0.011, cols: 6, rows: 5 });
-    plateAt(0.43, 0.47, -1.38, 1.38, trim, { gap: 0.0015, kl: 0.008, cols: 6, rows: 2, t: 0.006 });
-    // Sleek faceted split posterior calf armor plates tapering cleanly into exposed Achilles piston
-    const rcOut = plateAt(0.08, 0.56, sg > 0 ? 1.52 : -Math.PI + 0.16, sg > 0 ? Math.PI - 0.16 : -1.52, plate, { gap: 0.003, cols: 6, rows: 5, t: 0.0085 });
-    plateAt(0.08, 0.52, sg > 0 ? -Math.PI + 0.16 : 1.52, sg > 0 ? -1.52 : Math.PI - 0.16, trim, { gap: 0.002, cols: 5, rows: 5, t: 0.0075 });
-    // Sleek lower ankle armor collar meeting the sculpted combat boot shaft seamlessly
-    plateAt(0.75, 0.88, -2.8, 2.8, trim, { gap: 0.003, cols: 10, rows: 3, t: 0.007, calf: false });
-    // Razor-thin glowing white circuit accent lines (concept_10 signature!)
-    Hard.add(K, Hard.seam(-0.08 * Ls, -0.42 * Ls, r1, 0, 0.0022), null, at, true);
-    Hard.add(K, Hard.seam(-0.48 * Ls, -0.76 * Ls, r2, 0, 0.0020), null, at, true);
-    Hard.add(K, Hard.seam(-0.10 * Ls, -0.52 * Ls, (v) => rcOut(v, sg * 2.15), sg * 2.15, 0.0022), null, at, true);
-    // Sharp angular faceted knee guard
-    const rk = rAt(0) + 0.011;
-    const rkFn = (v, a2) => rk + 0.015 * Math.sin(Math.PI * clamp01(v)) + keel(0.011)(a2 || 0);
-    Hard.add(K, Hard.shell({ y0: 0.064, y1: -0.072, r: rkFn, a0: -1.18, a1: 1.18, th: 0.010, rows: 4, cols: 6, bev: 0.003 }), plate, at);
-    Hard.add(K, Hard.seam(0.044, -0.056, rkFn, 0, 0.0022), null, at, true);
-    // Sleek machined knee hinge disc & slim Achilles hydraulic strut (no giant white glowing target circles!)
-    const ra = rAt(0.84) + 0.009, yk = -0.008, ya = -0.84 * Ls, xk = rk + 0.007;
+    // Mechanical dark endoskeleton chassis
+    plateAt(0.04, 0.88, 0, TAU, joint, { gap: 0.0, cols: 10, rows: 5, t: 0.005, calf: false });
+    // Chiseled angular front shin-guard armor plates with bold beveled vertical crest
+    const r1 = plateAt(0.06, 0.44, -1.52, 1.52, plate, { gap: 0.0035, kl: 0.017, cols: 5, rows: 5 });
+    const r2 = plateAt(0.46, 0.78, -1.42, 1.42, plate, { gap: 0.0025, kl: 0.012, cols: 5, rows: 5 });
+    plateAt(0.43, 0.47, -1.42, 1.42, trim, { gap: 0.002, kl: 0.009, cols: 5, rows: 2, t: 0.007 });
+    // Twin sculpted angular gastrocnemius rear calf armor wings framing the exposed Achilles piston
+    const rcOut = plateAt(0.08, 0.56, sg > 0 ? 1.54 : -Math.PI + 0.16, sg > 0 ? Math.PI - 0.16 : -1.54, plate, { gap: 0.0035, cols: 5, rows: 5, t: 0.010 });
+    plateAt(0.08, 0.52, sg > 0 ? -Math.PI + 0.16 : 1.54, sg > 0 ? -1.54 : Math.PI - 0.16, trim, { gap: 0.0025, cols: 4, rows: 5, t: 0.0085 });
+    // Interlocking armored ankle collar seamlessly meeting the combat boot cuff (zero ankle pinch!)
+    plateAt(0.74, 0.89, -2.9, 2.9, trim, { gap: 0.004, cols: 8, rows: 3, t: 0.008, calf: false });
+    // Razor-thin glowing white circuit seams tracing the armor bevels (concept_10)
+    Hard.add(K, Hard.seam(-0.08 * Ls, -0.42 * Ls, r1, 0, 0.0024), null, at, true);
+    Hard.add(K, Hard.seam(-0.48 * Ls, -0.76 * Ls, r2, 0, 0.0022), null, at, true);
+    Hard.add(K, Hard.seam(-0.10 * Ls, -0.52 * Ls, (v) => rcOut(v, sg * 2.15), sg * 2.15, 0.0024), null, at, true);
+    // Bold angular hexagonal knee shield
+    const rk = rAt(0) + 0.013;
+    const rkFn = (v, a2) => rk + 0.017 * Math.sin(Math.PI * clamp01(v)) + keel(0.013)(a2 || 0);
+    Hard.add(K, Hard.shell({ y0: 0.072, y1: -0.076, r: rkFn, a0: -1.24, a1: 1.24, th: 0.012, rows: 4, cols: 5, bev: 0.0038 }), plate, at);
+    Hard.add(K, Hard.seam(0.048, -0.058, rkFn, 0, 0.0024), null, at, true);
+    // Precision machined outer knee rotor hub + side & Achilles hydraulic pistons
+    const ra = rAt(0.84) + 0.010, yk = -0.008, ya = -0.84 * Ls, xk = rk + 0.008;
     for (const o of [1, -1]) {
-      Hard.add(K, Hard.disc(o > 0 ? 0.030 : 0.024, 0.014), joint, { ...at, off: [o * xk, yk, -0.004], side: sg });
+      Hard.add(K, Hard.disc(o > 0 ? 0.034 : 0.026, 0.016), joint, { ...at, off: [o * xk, yk, -0.004], side: sg });
     }
-    Hard.add(K, Hard.strut([sg * (xk + 0.002), yk - 0.028, -0.018], [sg * (ra + 0.002), ya + 0.018, -0.015], 0.0068), trim, at);
-    Hard.add(K, Hard.strut([0, -0.48 * Ls, -(rAt(0.48) + 0.012)], [0, ya - 0.008, -(rAt(0.84) + 0.010)], 0.0072), trim, at);
-    Hard.add(K, Hard.ring(0.015, 0.018), null, { ...at, off: [xk + 0.008, yk, -0.004], side: sg }, true);
+    Hard.add(K, Hard.strut([sg * (xk + 0.003), yk - 0.030, -0.018], [sg * (ra + 0.002), ya + 0.018, -0.015], 0.0076), trim, at);
+    Hard.add(K, Hard.strut([0, -0.46 * Ls, -(rAt(0.46) + 0.014)], [0, ya - 0.008, -(rAt(0.84) + 0.012)], 0.0082), trim, at);
+    Hard.add(K, Hard.ring(0.017, 0.020), null, { ...at, off: [xk + 0.009, yk, -0.004], side: sg }, true);
   }
-  // Sculpted anatomical armored Void-Ronin combat boot (concept_8 bottom-right / concept_10): smooth multi-slice curved lofted upper,
-  // arched lugged combat outsole, contoured armored toe cap, dual curved instep straps, ankle cuff & machined dark outer rotor hinge
+  // High-fidelity multi-part faceted hard-surface Void-Ronin mecha-combat boot (concept_8 bottom-right / concept_10):
+  // True 30.8 cm tank proportions, segmented lugged outsole with arch recess, angular toe-shield, stepped vamp armor plates,
+  // faceted heel counter, interlocking ankle cuff & machined dual circular ankle rotor hubs
   steelFoot(side, mesh, T) {
-    const bootMat = this.mBootC || (this.mBootC = T('#161820', { gloss: 0.16, rimK: 1.16, keep: 0.14 }));
-    const bootTrim = this.mBootTrimC || (this.mBootTrimC = T('#232734', { gloss: 0.24, rimK: 1.24, keep: 0.18 }));
-    const soleMat = this.mSoleC || (this.mSoleC = T('#0e1015', { gloss: 0.08, rimK: 1.04, keep: 0.10 }));
-    const rotorMat = this.mRotorC || (this.mRotorC = T('#2a2f3d', { gloss: 0.42, rimK: 1.32, keep: 0.26 }));
+    const bootCore = this.mBootC || (this.mBootC = T('#13151d', { gloss: 0.14, rimK: 1.12, keep: 0.12 }));
+    const bootPlate = this.mBootTrimC || (this.mBootTrimC = T('#222634', { gloss: 0.26, rimK: 1.28, keep: 0.20 }));
+    const bootTrim = this.mBootAccC || (this.mBootAccC = T('#191c26', { gloss: 0.20, rimK: 1.22, keep: 0.16 }));
+    const soleMat = this.mSoleC || (this.mSoleC = T('#0d0f14', { gloss: 0.08, rimK: 1.04, keep: 0.10 }));
+    const rotorMat = this.mRotorC || (this.mRotorC = T('#2d3344', { gloss: 0.40, rimK: 1.34, keep: 0.26 }));
     const medial = side === 'R' ? 1 : -1;
-    const upper = clydeBootGeometry(CLYDE_BOOT_UPPER, medial, 0, -1, 9, 0.72);
-    const sole = clydeBootGeometry(CLYDE_BOOT_SOLE, medial, 0, -1, 9, 0.50);
-    // Curved conforming armor overlays cut from the same smooth boot profile (zero blocky boxes!)
-    const toeCap = clydeBootGeometry(CLYDE_BOOT_UPPER.filter((r) => r[0] >= 0.142), medial, 0.0032, 0.025, 0.072, 0.68);
-    const strap1 = clydeBootGeometry([[0.044, 0.052, 0.048, 0.123, 0.004], [0.078, 0.055, 0.036, 0.100, 0.005]], medial, 0.0045, 0.034, 0.128, 0.65);
-    const strap2 = clydeBootGeometry([[0.106, 0.058, 0.030, 0.085, 0.005], [0.136, 0.062, 0.028, 0.072, 0.005]], medial, 0.0042, 0.028, 0.090, 0.65);
-    const cuff = clydeBootGeometry([[-0.076, 0.049, 0.104, 0.144, 0.0], [-0.036, 0.056, 0.104, 0.148, 0.002], [0.012, 0.055, 0.100, 0.144, 0.003], [0.044, 0.053, 0.098, 0.124, 0.004]], medial, 0.0042, 0.098, 0.150, 0.68);
-    // Machined dark outer ankle rotor hinge (concept_8 bottom-right detail panel)
-    const rotorOuter = new THREE.CylinderGeometry(0.020, 0.020, 0.010, 18).rotateZ(Math.PI / 2).translate(-medial * 0.054, 0.114, -0.008);
-    const rotorCore = new THREE.CylinderGeometry(0.011, 0.011, 0.012, 16).rotateZ(Math.PI / 2).translate(-medial * 0.056, 0.114, -0.008);
-    return { k: 'boot', side, m: mesh(upper, bootMat), sole: mesh(sole, soleMat), extra: [
-      mesh(toeCap, bootTrim), mesh(strap1, bootTrim), mesh(strap2, bootTrim), mesh(cuff, bootTrim),
-      mesh(rotorOuter, rotorMat), mesh(rotorCore, soleMat),
+    // 1. Sealed contoured dark inner tactical boot core (-0.082 to +0.214 m = clean 30 cm tank boot!)
+    const core = clydeArmorSection([
+      [-0.082, 0.044, 0.028, 0.132, 0.0, 0.014, 0.006],
+      [-0.056, 0.054, 0.028, 0.146, 0.001, 0.016, 0.006],
+      [-0.004, 0.056, 0.028, 0.148, 0.002, 0.016, 0.006],
+      [0.040, 0.054, 0.028, 0.118, 0.003, 0.015, 0.006],
+      [0.086, 0.056, 0.028, 0.088, 0.004, 0.014, 0.006],
+      [0.138, 0.059, 0.028, 0.068, 0.004, 0.014, 0.006],
+      [0.184, 0.051, 0.028, 0.054, 0.002, 0.014, 0.006],
+      [0.214, 0.034, 0.026, 0.040, -0.001, 0.010, 0.005],
+    ], medial);
+    // 2. Heavy segmented lugged tactical combat outsole with clear heel block, arched midfoot shank & forefoot tread blocks
+    const soleHeel = clydeArmorSection([
+      [-0.088, 0.048, 0.008, 0.032, 0.0, 0.004, 0.004],
+      [-0.076, 0.056, 0.000, 0.032, 0.001, 0.004, 0.003],
+      [-0.014, 0.059, 0.000, 0.032, 0.002, 0.004, 0.003],
+      [-0.006, 0.056, 0.010, 0.032, 0.002, 0.004, 0.003],
+    ], medial);
+    const soleArch = clydeArmorSection([
+      [-0.012, 0.051, 0.016, 0.031, 0.002, 0.004, 0.003],
+      [0.066, 0.053, 0.016, 0.031, 0.004, 0.004, 0.003],
+    ], medial);
+    const soleFore = clydeArmorSection([
+      [0.062, 0.058, 0.009, 0.030, 0.004, 0.004, 0.003],
+      [0.076, 0.063, 0.000, 0.030, 0.004, 0.004, 0.003],
+      [0.146, 0.066, 0.000, 0.030, 0.004, 0.004, 0.003],
+      [0.194, 0.057, 0.000, 0.030, 0.002, 0.005, 0.003],
+      [0.218, 0.042, 0.006, 0.032, -0.001, 0.006, 0.004],
+      [0.226, 0.026, 0.014, 0.034, -0.002, 0.006, 0.004],
+    ], medial);
+    // 3. Faceted angular armored toe-cap shield (concept_10 faceted toe)
+    const toeArmor = clydeArmorSection([
+      [0.132, 0.063, 0.030, 0.073, 0.004, 0.018, 0.004],
+      [0.168, 0.060, 0.030, 0.063, 0.003, 0.018, 0.004],
+      [0.200, 0.048, 0.030, 0.050, 0.000, 0.015, 0.004],
+      [0.220, 0.031, 0.029, 0.038, -0.002, 0.009, 0.003],
+    ], medial);
+    // 4. Stepped beveled instep armor bridge plates + central armored tongue spine (concept_8 bottom-right)
+    const vampLow = clydeArmorSection([
+      [0.088, 0.061, 0.034, 0.094, 0.004, 0.018, 0.004],
+      [0.126, 0.063, 0.032, 0.076, 0.004, 0.018, 0.004],
+    ], medial);
+    const vampHigh = clydeArmorSection([
+      [0.042, 0.060, 0.048, 0.124, 0.003, 0.018, 0.004],
+      [0.080, 0.061, 0.038, 0.100, 0.004, 0.018, 0.004],
+    ], medial);
+    const tongue = clydeArmorSection([
+      [0.014, 0.032, 0.102, 0.154, 0.002, 0.010, 0.004],
+      [0.058, 0.034, 0.082, 0.116, 0.003, 0.010, 0.004],
+      [0.112, 0.032, 0.064, 0.084, 0.004, 0.010, 0.004],
+    ], medial);
+    // 5. Sleek tapered faceted armored heel counter curving cleanly into the Achilles (concept_10 rear)
+    const heelArmor = clydeArmorSection([
+      [-0.086, 0.044, 0.031, 0.088, 0.0, 0.016, 0.004],
+      [-0.072, 0.054, 0.031, 0.118, 0.001, 0.018, 0.004],
+      [-0.022, 0.059, 0.031, 0.122, 0.002, 0.016, 0.004],
+    ], medial);
+    // 6. Interlocking beveled ankle armor collar cuff matching steelLeg's lower ankle collar seamlessly
+    const ankleCuff = clydeArmorSection([
+      [-0.068, 0.058, 0.104, 0.150, 0.001, 0.016, 0.004],
+      [-0.012, 0.062, 0.100, 0.152, 0.002, 0.016, 0.004],
+      [0.040, 0.059, 0.098, 0.130, 0.003, 0.015, 0.004],
+    ], medial);
+    // 7. Precision machined circular ankle rotor joints (outer + inner, concept_8 bottom-right & concept_10)
+    const rotorOut = new THREE.CylinderGeometry(0.023, 0.025, 0.012, 16).rotateZ(Math.PI / 2).translate(-medial * 0.060, 0.116, -0.010);
+    const rotorCap = new THREE.CylinderGeometry(0.013, 0.013, 0.015, 14).rotateZ(Math.PI / 2).translate(-medial * 0.062, 0.116, -0.010);
+    const rotorIn = new THREE.CylinderGeometry(0.018, 0.019, 0.010, 14).rotateZ(Math.PI / 2).translate(medial * 0.060, 0.116, -0.010);
+    return { k: 'boot', side, m: mesh(core, bootCore), sole: mesh(soleFore, soleMat), extra: [
+      mesh(soleHeel, soleMat), mesh(soleArch, soleMat),
+      mesh(toeArmor, bootPlate), mesh(vampLow, bootTrim), mesh(vampHigh, bootPlate), mesh(tongue, bootPlate),
+      mesh(heelArmor, bootPlate), mesh(ankleCuff, bootTrim),
+      mesh(rotorOut, rotorMat), mesh(rotorCap, soleMat), mesh(rotorIn, rotorMat),
     ] };
   }
   // her cyber-combat stiletto booties (2026-12-01, the user: "Can they be heels? I know impractical combat wise, but it'd be sick"; the
@@ -4861,11 +4935,11 @@ class HeroFigure extends Figure {
         cp[0].set([J.hpR.x, J.hpR.y, J.hpR.z, J.knR.x, J.knR.y, J.knR.z, 0.11 * s, 0.14 * s]); cp[1].set([J.hpL.x, J.hpL.y, J.hpL.z, J.knL.x, J.knL.y, J.knL.z, 0.11 * s, 0.14 * s]); // (over the trousers, not through them)
         for (let k = 1; k < n; k++) { const pt = pts[k]; X3[0] = pt.x; X3[1] = pt.y; X3[2] = pt.z; for (const c of cp) this.pushOut(X3, 0, c); const dx = X3[0] - pt.x, dy = X3[1] - pt.y, dz = X3[2] - pt.z; pt.x += dx; pt.y += dy; pt.z += dz; pt.px += dx; pt.py += dy; pt.pz += dz; }
         r.a.cap(1);
-        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3()), w = 0.0135 * s;
+        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3()), w = 0.0165 * s;
         for (let k = 0; k < n; k++) { const a2 = pts[Math.max(0, k - 1)], e = pts[Math.min(n - 1, k + 1)]; tg.set(e.x - a2.x, e.y - a2.y, e.z - a2.z).normalize(); rf.copy(J.F); limbFrame(tg, rf, X, Z);
-          r.tube.ring(k, pts[k], X, tg, Z, (th) => { const br = w * (1 + 0.15 * Math.sin(th * 3 + k * 1.4)); _LV[0] = Math.cos(th) * br; _LV[1] = 0; _LV[2] = Math.sin(th) * br; return _LV; }); }
+          r.tube.ring(k, pts[k], X, tg, Z, (th) => { const br = w * (1 + 0.17 * Math.sin(th * 3 + k * 1.5)); _LV[0] = Math.cos(th) * br; _LV[1] = 0; _LV[2] = Math.sin(th) * br; return _LV; }); }
         r.tube.commit();
-        const e = pts[n - 1], e2 = pts[n - 2]; tg.set(e.x - e2.x, e.y - e2.y, e.z - e2.z).normalize(); r.tassel.position.set(e.x, e.y, e.z).addScaledVector(tg, 0.036 * s); r.tassel.quaternion.setFromUnitVectors(_du, _db.copy(tg).negate()); r.tassel.scale.setScalar(s);
+        const e = pts[n - 1], e2 = pts[n - 2]; tg.set(e.x - e2.x, e.y - e2.y, e.z - e2.z).normalize(); r.tassel.position.set(e.x, e.y, e.z).addScaledVector(tg, 0.042 * s); r.tassel.quaternion.setFromUnitVectors(_du, _db.copy(tg).negate()); r.tassel.scale.setScalar(s);
         continue;
       }
       if (r.tail) { // his wraps' ends: two from a knot where each wrap finishes, on the outside of the ankle and of the wrist; flat, cut square, turning
