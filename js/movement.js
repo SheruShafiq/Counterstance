@@ -1554,9 +1554,14 @@ Object.assign(Player, {
       FX.streak = Math.max(FX.streak, k);
       FX.streakC = [this.x + ux * 90, this.y + 1.0, this.z + uz * 90];
       FX.streakHole = [this.x, this.y + 0.85, this.z];
-      const sl = charged ? clamp01((sp - 13.5) / 19) * 0.85 * mfx : clamp01((sp - 15.5) / 18) * 0.4 * mfx;
+      // the speed lines: a quiet few at a steady run, more on a burst or a hard turn, easing in and out (read straight off the turn they flickered)
+      const run = this.vm?.run, carveBoost = run?.active ? clamp01(Math.abs(run.turn || 0) / 1.8) * 0.22 : 0;
+      const burstBoost = run?.burstK ? run.burstK * 0.30 : 0;
+      const baseSl = charged ? clamp01((sp - 13.5) / 19) * 0.46 : clamp01((sp - 15.5) / 18) * 0.28;
+      const want = clamp01(baseSl + carveBoost + burstBoost) * mfx, L = this.slipLines && this.time - this.slipLines.t < 0.2 ? this.slipLines : (this.slipLines = { k: 0, t: 0 });
+      const sl = L.k += (want - L.k) * (1 - Math.exp(-(want > L.k ? 11 : 4) * dt)); L.t = this.time;
       if (sl > 0.02) { FX.speedLines = Math.max(FX.speedLines, sl); FX.speedCenter = [this.x + ux * 90, this.y + 1.0, this.z + uz * 90]; }
-      if (sp > 22) FX.chroma = Math.max(FX.chroma, sstep(22, 38, sp) * 0.34 * mfx);
+      if (sp > 22) FX.chroma = Math.max(FX.chroma, sstep(22, 38, sp) * 0.30 * mfx);
     }
     // WebGL fallback only: keep lightweight line trails if WebGPU SpeedFX is inactive
     const J = this.J;

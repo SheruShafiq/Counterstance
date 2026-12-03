@@ -4,13 +4,16 @@
 //   1. Dual-shell Prandtl-Glauert Mach vapor cone & pressurized bow collar (grazing Fresnel keeps Vee sharp in center)
 //   2. Swept volumetric ground-shear V-wake gripping the tarmac behind her feet
 //   3. 4 continuous world-space curved GPU slipstream ribbons (blade tip/hand, shoulders, hip wake)
-//   4. High-speed anime leg-blur crescent smears rotating cleanly in her stride plane
+//   4. Object motion blur on her legs alone (legBlur, drawn on the finished picture by js/webgpu/screen.js)
 //   5. Pooled 3D expanding Mach shock discs perpendicular to travel (+ screen refraction ripples)
 import { Light } from './light.js';
 
 const RIBBON_SEGS = 26;
 const RIBBON_COUNT = 4;
 const SHOCK_POOL = 12;
+const LEG_LAYER = 12; // (her trousers and boots, for the leg blur's matte; the haze is 10, the casters 11)
+const LEG_POSES = 8, LEG_TAPS = 32, LEG_SHUTTER = 0.030, LEG_SWEEP = 0.32, LEG_BODY = 2.4; // the leg blur: poses kept through the shutter, looks back per pixel, seconds it stays open, the farthest a foot smears (metres), how solid the smear is (1: a photograph's, seen through)
+let _v = null;
 
 export const SpeedFX = {
   ready: false,
@@ -18,10 +21,13 @@ export const SpeedFX = {
   shocks: [],
   liveShocks: [],
   ribbons: [],
+  legHist: [],
   lastPos: null,
   lastTime: -1,
   phase: 0,
-  legPhase: 0,
+  legK: 0,
+  legLive: false,
+  legWarm: 0,
   burstEnv: 0,
   smoothK: 0,
   smoothOv: 0,
@@ -38,7 +44,6 @@ export const SpeedFX = {
 
     this.buildMachCones();
     this.buildGroundWake();
-    this.buildLegBlur();
     this.buildRibbons();
     this.buildShockPool();
   },
@@ -194,55 +199,91 @@ export const SpeedFX = {
     this.group.add(this.wakeMesh);
   },
 
-  // Layer 3: High-speed anime leg-blur crescent smears rotating cleanly in Vee's left/right stride planes.
-  buildLegBlur() {
-    const T = window.THREE, S = window.TSL;
-    const { uv, uniform, vec2, vec3, float, atan, length, sin, exp, clamp, mix, smoothstep, fract } = S;
+  // Layer 3: true object motion blur on her legs alone (2026-12-03, the user: from the side "her legs look a little funny... blur her legs
+  // in motion, not world motion blur but object based"). The shutter stays open for a few hundredths of a second: each pixel looks back along
+  // the arc each leg swung through (relative to her hips, so it is the stride that blurs, never the run), and averages what it saw. Only
+  // pixels that are trousers or boot (a matte of those meshes, drawn in a small pass of its own) are ever moved; anything nearer than the leg,
+  // her hands, katana or torso, stays as drawn. Called by js/webgpu/screen.js on the finished picture.
+  legSetup(R) {
+    const T = window.THREE, TSL = window.TSL, { uniform, uniformArray, pass, vec4, vec3, float, positionWorld, positionView, smoothstep, dot, length, clamp } = TSL;
+    const V3 = () => new T.Vector3(), V4 = () => new T.Vector4();
+    const U = this.legU = {
+      on: uniform(0), box: uniform(new T.Vector4(0, 0, 0, 0)), aspect: uniform(1.7), reach: uniform(0.1), near: uniform(0.1), far: uniform(1200), gain: uniform(1), res: uniform(720), tick: uniform(0),
+      pose: uniformArray(Array.from({ length: LEG_POSES * 4 }, V4), 'vec4'), // (leg, pose: hip and knee, then ankle and toe; up the screen, in screen heights)
+      j: uniformArray(Array.from({ length: 8 }, V3), 'vec3'), // (each leg's hip, knee, ankle, toe in the world, now: which leg a pixel of cloth is on)
+    };
+    const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: false });
+    const seg = (a, b) => { const ab = b.sub(a), pa = positionWorld.sub(a); return length(pa.sub(ab.mul(clamp(dot(pa, ab).div(dot(ab, ab).max(1e-6)), 0, 1)))); };
+    const leg = (o) => seg(U.j.element(o), U.j.element(o + 1)).min(seg(U.j.element(o + 1), U.j.element(o + 2))).min(seg(U.j.element(o + 2), U.j.element(o + 3)));
+    const dR = leg(0).toVar(), dL = leg(4).toVar();
+    m.colorNode = vec4(vec3(smoothstep(0.03, 0, dR.sub(dL)), smoothstep(0.03, 0, dL.sub(dR)), positionView.z.negate()), float(1)); // (right leg, left leg, how far off)
+    const layers = new T.Layers(); layers.set(LEG_LAYER);
+    const P = this.legPass = pass(R.scene, R.camera, { samples: 0 }); P.setLayers(layers); P.overrideMaterial = m; P.transparent = false;
+    P.getTextureNode(); P.renderTarget.texture.minFilter = P.renderTarget.texture.magFilter = T.NearestFilter;
+    const ub = P.updateBefore.bind(P); // (drawn only while her legs blur; off, nothing reads it)
+    P.updateBefore = (f) => { if (!this.legLive && !this.legWarm) return undefined; if (this.legWarm) this.legWarm--; const bg = R.scene.background; R.scene.background = null; try { return ub(f); } finally { R.scene.background = bg; } };
+  },
 
-    const m = new T.MeshBasicNodeMaterial({
-      transparent: true, depthWrite: false, depthTest: true, side: T.DoubleSide, fog: false,
-    });
-    m.blending = T.CustomBlending;
-    m.blendSrc = T.OneFactor;
-    m.blendDst = T.OneMinusSrcAlphaFactor;
-    m.premultipliedAlpha = true;
-
-    const uA = uniform(0), uSpin = uniform(0), uGold = uniform(0);
-    // Oval stride plane (longer fore-aft along X, lower vertical height along Y)
-    const q = uv().mul(2).sub(1);
-    const r = length(vec2(q.x.mul(0.95), q.y.mul(1.22)));
-    const ang = atan(q.y, q.x).sub(uSpin);
-    // Two razor-tapered opposing crescent arcs (never a full cartoon circle!)
-    const arc = fract(ang.div(3.14159265));
-    const sweep = smoothstep(0.06, 0.34, arc).mul(smoothstep(0.92, 0.44, arc));
-    const ring = exp(r.sub(0.76).div(0.11).pow(2).negate()).mul(sweep);
-    const innerRing = exp(r.sub(0.56).div(0.08).pow(2).negate()).mul(smoothstep(0.15, 0.55, arc)).mul(smoothstep(0.96, 0.62, arc));
-    const rim = exp(r.sub(0.83).div(0.045).pow(2).negate()).mul(sweep);
-
-    const tint = mix(vec3(0.68, 0.92, 1.0), vec3(1.0, 0.80, 0.38), uGold);
-    const ink = vec3(0.012, 0.016, 0.028).mul(ring.mul(0.88).add(innerRing.mul(0.55)));
-    const glow = mix(tint, vec3(1, 1, 1), 0.52).mul(rim.mul(1.25).add(innerRing.mul(0.35)));
-
-    const cov = clamp(ring.mul(0.68).add(rim.mul(0.75)).add(innerRing.mul(0.38)).mul(uA), 0, 0.78);
-    m.colorNode = Light.whiteNode().mul(ink.add(glow).mul(uA));
-    m.opacityNode = cov;
-    m.userData.u = { uA, uSpin, uGold };
-
-    const geo = new T.PlaneGeometry(1.18, 0.86);
-    geo.rotateY(Math.PI / 2); // plane lies in YZ (stride plane!)
-
-    this.legRoot = new T.Group();
-    this.legRoot.visible = false;
-    this.legL = new T.Mesh(geo, m);
-    this.legR = new T.Mesh(geo, m);
-    this.legL.position.set(-0.16, 0.38, -0.08);
-    this.legR.position.set(0.16, 0.38, -0.08);
-    this.legL.renderOrder = 17;
-    this.legR.renderOrder = 17;
-    this.legL.frustumCulled = false;
-    this.legR.frustumCulled = false;
-    this.legRoot.add(this.legL, this.legR);
-    this.group.add(this.legRoot);
+  // p: up the screen, 0 to 1; col: the picture there; at(p): the picture anywhere; depth: the scene's depth texture
+  legBlur(p, col, pic, depth) {
+    const TSL = window.TSL, U = this.legU, matte = this.legPass.getTextureNode();
+    const { Fn, If, Loop, vec2, vec3, float, int, dot, length, normalize, fract, floor, clamp, mix, max, min, smoothstep, select, perspectiveDepthToViewZ } = TSL;
+    const uvOf = (q) => vec2(q.x.div(U.aspect), q.y.oneMinus()); // (q: in screen heights)
+    const at = (q) => pic.sample(uvOf(q)).level(0).rgb, mat = (q) => matte.sample(uvOf(q)).level(0);
+    const far = (q) => perspectiveDepthToViewZ(depth.sample(uvOf(q)).level(0).r, U.near, U.far).negate();
+    // where the point of the leg that was at q then is now, weighed over its three bones by how near each is
+    const bone = (q, a, b, a0, b0, acc) => {
+      const ab = b.sub(a), h = clamp(dot(q.sub(a), ab).div(dot(ab, ab).max(1e-7)), 0, 1), o = q.sub(a.add(ab.mul(h))), ab0 = b0.sub(a0);
+      const r = normalize(vec2(dot(ab, ab0).add(1e-5), ab.x.mul(ab0.y).sub(ab.y.mul(ab0.x)))), d2 = dot(o, o), w = float(1).div(d2.add(2e-5).pow(2));
+      const to = a0.add(ab0.mul(h)).add(vec2(o.x.mul(r.x).sub(o.y.mul(r.y)), o.x.mul(r.y).add(o.y.mul(r.x))));
+      acc.xy.addAssign(to.mul(w)); acc.z.addAssign(w); acc.w.assign(min(acc.w, d2));
+    };
+    return Fn(() => {
+      const out = vec3(col).toVar(), q = vec2(p.x.mul(U.aspect), p.y).toVar();
+      const inside = U.on.greaterThan(0).and(q.x.greaterThan(U.box.x)).and(q.y.greaterThan(U.box.y)).and(q.x.lessThan(U.box.z)).and(q.y.lessThan(U.box.w));
+      If(inside, () => {
+        const m0 = mat(q).toVar(), z0 = far(q).toVar(), mine = max(m0.x, m0.y).greaterThan(0.5).and(m0.z.lessThan(z0.add(0.05))).toVar();
+        // (and the thread of pixels round it that its smoothed edge and lit rim spill onto: left as drawn they stood as a hard wire outline round a soft leg)
+        If(mine.not(), () => { for (const [x, y] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6], [2.4, 2.4], [-2.4, 2.4], [2.4, -2.4], [-2.4, -2.4]]) { const b = q.add(vec2(x, y).div(U.res)).toVar(), mb = mat(b).toVar(); If(mine.not().and(max(mb.x, mb.y).greaterThan(0.5)).and(mb.z.lessThan(far(b).add(0.05))).and(z0.greaterThan(mb.z.sub(0.02))), () => { m0.assign(mb); mine.assign(true); }); } });
+        const jit = fract(fract(dot(floor(q.mul(U.res)).add(U.tick), vec2(0.06711056, 0.00583715))).mul(52.9829189)).toVar();
+        // what is behind the leg: the picture to either side of it, past the light its rim throws, the nearest most
+        const bg = vec3(col).toVar();
+        If(mine, () => {
+          const sum = vec3(0).toVar(), n = float(0).toVar(), clear = (b) => { const mb = mat(b); return max(mb.x, mb.y).lessThan(0.1); };
+          Loop({ start: int(0), end: int(9), type: 'int', condition: '<' }, ({ i }) => {
+            const d = U.reach.mul(float(i).add(jit).mul(0.22).add(0.12)).toVar(), w = float(1).div(float(i).add(jit).add(1.5).pow(2)).toVar();
+            for (const s of [-1, 1]) { const b = q.add(vec2(d.mul(s), 0)).toVar(); If(clear(b).and(clear(b.sub(vec2(U.reach.mul(0.1 * s), 0)))).and(far(b).greaterThan(m0.z.add(0.12))), () => { sum.addAssign(at(b).mul(w)); n.addAssign(w); }); }
+          });
+          If(n.greaterThan(0), () => { bg.assign(sum.div(n)); });
+        });
+        const acc = vec3(0).toVar(), hit = float(0).toVar(), wt = float(0).toVar();
+        Loop({ start: int(0), end: int(LEG_TAPS), type: 'int', condition: '<' }, ({ i }) => {
+          const t = min(float(i).add(jit).div(LEG_TAPS), 1).toVar(), ft = t.mul(LEG_POSES - 1), k = min(int(floor(ft)), int(LEG_POSES - 2)).toVar(), f = ft.sub(float(k)).toVar(); // (t: 0 the shutter's opening, 1 now)
+          const c = vec3(0).toVar(), on = float(0).toVar(), best = float(1e6).toVar(), dMin = float(1e6).toVar();
+          for (let l = 0; l < 2; l++) {
+            const o = l * LEG_POSES * 2, E = (n) => U.pose.element(n), kk = k.mul(2).add(o);
+            const A = mix(E(kk), E(kk.add(2)), f).toVar(), B = mix(E(kk.add(1)), E(kk.add(3)), f).toVar(), A0 = E(int(o + LEG_POSES * 2 - 2)), B0 = E(int(o + LEG_POSES * 2 - 1));
+            const a = TSL.vec4(0, 0, 0, 1e6).toVar();
+            bone(q, A.xy, A.zw, A0.xy, A0.zw, a); bone(q, A.zw, B.xy, A0.zw, B0.xy, a); bone(q, B.xy, B.zw, B0.xy, B0.zw, a);
+            dMin.assign(min(dMin, a.w));
+            If(a.w.lessThan(U.reach.mul(U.reach)), () => {
+              const to = a.xy.div(a.z).toVar(), mt = mat(to).toVar();
+              // (cloth of this leg, not hidden behind anything there; nearer than the other leg's; and nothing of hers nearer still over it here)
+              If((l ? mt.y : mt.x).greaterThan(0.5).and(mt.z.lessThan(best)).and(mt.z.lessThan(far(to).add(0.05))), () => { best.assign(mt.z); If(mine.or(z0.greaterThan(mt.z.sub(0.02))), () => {
+                // (the lit rim is two pixels wide: caught by one look in thirty it came out as hatching, so it dims the farther the leg has moved)
+                const x = at(to).toVar(), lum = dot(x, vec3(0.2126, 0.7152, 0.0722)), cap = mix(float(1), float(0.1), smoothstep(0.004, 0.03, length(to.sub(q))));
+                c.assign(x.mul(min(cap.div(lum.max(1e-4)), 1))); on.assign(1); }); });
+            });
+          }
+          If(mine.and(dMin.greaterThan(U.reach.mul(U.reach))), () => { c.assign(col); on.assign(1); }); // (cloth past the bones' reach stays where it is)
+          const w = mix(float(0.3), float(1.7), t.mul(t)).mul(smoothstep(-0.02, 0.2, t));
+          acc.addAssign(c.mul(w)); hit.addAssign(on.mul(w)); wt.addAssign(w);
+        });
+        const hip = (o) => length(q.sub(U.pose.element(o + LEG_POSES * 2 - 2).xy)), root = min(hip(0), hip(LEG_POSES * 2)); // (her hips are her body, not her legs: sharp)
+        out.assign(mix(col, mix(bg, acc.div(hit.max(1e-4)), hit.div(wt).oneMinus().max(0).pow(LEG_BODY).oneMinus()), smoothstep(0.7, 1.6, root.div(U.reach)).mul(U.gain)));
+      });
+      return out;
+    })();
   },
 
   // Layer 4: 4 continuous curved world-space GPU slipstream ribbons (blade tip/hand, shoulders, hip core).
@@ -376,12 +417,14 @@ export const SpeedFX = {
 
   clearRibbons() {
     for (const r of this.ribbons) r.pts.length = 0;
+    this.legHist.length = 0;
     if (this.ribbonMesh) this.ribbonMesh.visible = false;
   },
 
   reset() {
     this.clearRibbons();
     this.lastPos = null;
+    this.legOff();
     this.burstEnv = 0;
     this.smoothK = 0;
     this.smoothOv = 0;
@@ -389,7 +432,6 @@ export const SpeedFX = {
     this.smoothTurn = 0;
     if (this.coneRoot) this.coneRoot.visible = false;
     if (this.wakeMesh) this.wakeMesh.visible = false;
-    if (this.legRoot) this.legRoot.visible = false;
     for (const q of this.liveShocks) { q.slot.mesh.visible = false; q.slot.busy = false; }
     this.liveShocks.length = 0;
   },
@@ -405,7 +447,7 @@ export const SpeedFX = {
     setVis(this.coneOuter, 0);
     setVis(this.coneInner, 0);
     setVis(this.wakeMesh, 0);
-    if (this.legRoot) { this.legRoot.visible = on; this.legL.material.userData.u.uA.value = 0; }
+    if (on && typeof Player !== 'undefined' && this.legMeshes(Player)) this.legWarm = 2; // (her matte drawn in the next two frames, so its pipelines are made now and not at her first sprint; the warming draw itself skips it)
     if (this.ribbonMesh) this.ribbonMesh.visible = on;
     if (this.shocks[0] && !this.shocks[0].busy) setVis(this.shocks[0].mesh, 0);
   },
@@ -459,7 +501,7 @@ export const SpeedFX = {
     if (!anyFx) {
       this.coneRoot.visible = false;
       this.wakeMesh.visible = false;
-      this.legRoot.visible = false;
+      this.legOff();
       this.clearRibbons();
       this.lastPos = null;
       return;
@@ -480,7 +522,6 @@ export const SpeedFX = {
     const J = P.J;
 
     this.phase += dt * (1.2 + sp * 0.16);
-    this.legPhase += dt * (16 + sp * 0.85);
 
     // 1. Update dual-shell Mach vapor cone & inner bow collar
     const coneVis = k > 0.06 || ch > 0.1;
@@ -522,22 +563,71 @@ export const SpeedFX = {
       wU.uOver.value = ov;
     }
 
-    // 3. Update anime leg-blur crescent smears past ~16 m/s
-    const legK = clamp01((sp - 15.5) / 10.5);
-    this.legRoot.visible = legK > 0.02;
-    if (this.legRoot.visible) {
-      this.legRoot.position.set(P.x, P.y, P.z);
-      this.legRoot.rotation.set(0, yaw, clamp(this.smoothTurn * 0.14, -0.35, 0.35));
-      this.legRoot.scale.set(s, s, s * (1 + 0.25 * ov));
-      const lU = this.legL.material.userData.u;
-      lU.uA.value = legK * (0.52 + 0.34 * ov) * mfx;
-      lU.uSpin.value = this.legPhase;
-      lU.uGold.value = gold;
-    }
+    // 3. Her legs' motion blur, past ~14 m/s
+    this.updateLegBlur(R, P, J, s, sp, ov, mfx, dt);
 
     // 4. Update 4 continuous world-space curved GPU slipstream ribbons
     this.updateRibbons(R, P, J, ux, uz, rx, rz, s, k, ov, ch, gold, mfx);
   },
+
+  // The legs' swing over the shutter's time, for legBlur: her joints, from her hips, kept for a tenth of a second by the clock (never by
+  // the frame), then read back at even steps through the shutter and put on the screen through this frame's camera.
+  updateLegBlur(R, P, J, s, sp, ov, mfx, dt) {
+    const U = this.legU; if (!U) return;
+    const want = clamp01((sp - 13.5) / 8) * clamp01(mfx);
+    this.legK += (want - this.legK) * (1 - Math.exp(-9 * dt));
+    if (!(want > 0) && this.legK < 0.02 || !J.hpR || !J.knR || !J.ftR) { this.legOff(); return; }
+    const boots = this.legMeshes(P); if (!boots) { this.legOff(); return; }
+
+    const now = this.lastTime, H = this.legHist, hip = J.hip, snap = { t: now, p: [] }, v = _v || (_v = new window.THREE.Vector3());
+    for (const side of ['R', 'L']) {
+      const b = boots.find((q) => q.side === side), ft = J['ft' + side];
+      v.set(0, 0, 0.15 * s).applyQuaternion(b.m.quaternion).add(ft);
+      for (const j of [J['hp' + side], J['kn' + side], ft, v]) snap.p.push(j.x - hip.x, j.y - hip.y, j.z - hip.z);
+    }
+    if (H.length && now - H[H.length - 1].t < 1e-4) H[H.length - 1] = snap; else H.push(snap);
+    while (H.length > 2 && H[1].t < now - 0.1) H.shift();
+    for (let i = 0; i < 8; i++) U.j.array[i].set(hip.x + snap.p[i * 3], hip.y + snap.p[i * 3 + 1], hip.z + snap.p[i * 3 + 2]);
+
+    const open = Math.min(now - H[0].t, this.legK * (LEG_SHUTTER + 0.010 * ov)), cam = R.camera, asp = cam.aspect, pose = U.pose.array, box = [1e6, 1e6, -1e6, -1e6];
+    // (each leg its own shutter: a foot whipping through a metre in two frames would smear to nothing, so its blur stops at LEG_SWEEP)
+    const shutter = [0, 1].map((l) => { let far = 0, o = l * 12 + 6; for (let i = H.length - 1; i > 0 && H[i].t > now - open; i--) { const a = H[i - 1], b = H[i], part = Math.min(1, (b.t - now + open) / (b.t - a.t)); far += part * Math.hypot(b.p[o] - a.p[o], b.p[o + 1] - a.p[o + 1], b.p[o + 2] - a.p[o + 2]); } return open * Math.min(1, LEG_SWEEP * s / Math.max(far, 1e-4)); });
+    const bones = new Float32Array(24);
+    for (let k = 0; k < LEG_POSES; k++) {
+      for (let l = 0; l < 2; l++) { const t = now - shutter[l] * (1 - k / (LEG_POSES - 1)); let i = H.length - 1; while (i > 0 && H[i].t > t) i--;
+      const a = H[i], b = H[Math.min(i + 1, H.length - 1)], f = b === a ? 0 : clamp01((t - a.t) / (b.t - a.t));
+      for (let j = 0; j < 4; j++) { // (each bone turned, not cut across: its direction eased between the two frames, its length kept)
+        const o = l * 12 + j * 3, pr = o - 3;
+        if (!j) { for (let c = 0; c < 3; c++) bones[o + c] = a.p[o + c] + (b.p[o + c] - a.p[o + c]) * f; continue; }
+        let x = 0, y = 0, z = 0, la = 0, lb = 0;
+        { const ax = a.p[o] - a.p[pr], ay = a.p[o + 1] - a.p[pr + 1], az = a.p[o + 2] - a.p[pr + 2], bx = b.p[o] - b.p[pr], by = b.p[o + 1] - b.p[pr + 1], bz = b.p[o + 2] - b.p[pr + 2];
+          la = Math.hypot(ax, ay, az); lb = Math.hypot(bx, by, bz); x = ax + (bx - ax) * f; y = ay + (by - ay) * f; z = az + (bz - az) * f; }
+        const L = (la + (lb - la) * f) / (Math.hypot(x, y, z) || 1);
+        bones[o] = bones[pr] + x * L; bones[o + 1] = bones[pr + 1] + y * L; bones[o + 2] = bones[pr + 2] + z * L;
+      } }
+      for (let l = 0; l < 2; l++) for (let j = 0; j < 4; j++) {
+        const o = l * 12 + j * 3; v.set(hip.x + bones[o], hip.y + bones[o + 1], hip.z + bones[o + 2]).project(cam);
+        if (v.z > 1 || v.z < -1) { this.legOff(); return; } // (behind the camera)
+        const x = (v.x * 0.5 + 0.5) * asp, y = v.y * 0.5 + 0.5, q = pose[(l * LEG_POSES + k) * 2 + (j >> 1)];
+        if (j & 1) { q.z = x; q.w = y; } else { q.x = x; q.y = y; }
+        box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+      }
+    }
+    const away = Math.max(0.3, v.set(hip.x, hip.y, hip.z).distanceTo(cam.position)), perM = 0.5 * cam.projectionMatrix.elements[5] / away; // (a metre there, in screen heights)
+    const reach = 0.2 * s * perM; U.reach.value = reach;
+    U.box.value.set(box[0] - reach, box[1] - reach, box[2] + reach, box[3] + reach); U.aspect.value = asp; U.near.value = cam.near; U.far.value = cam.far;
+    U.res.value = R.renderer.domElement.height || 720;
+    U.tick.value = (U.tick.value + 5.588238) % 357.6; // (the grain of the looks new every frame, so the eye averages it away)
+    U.on.value = 1; this.legLive = true;
+  },
+  // her trousers and boots, put on the matte's layer; null for anyone without them
+  legMeshes(P) {
+    const fig = P && P.fig, tr = fig && fig.trousers, boots = fig && fig.parts ? fig.parts.filter((b) => b.veeBoot) : [];
+    if (!tr || boots.length < 2) return null;
+    for (const m of [tr.mesh, ...boots.flatMap((b) => [b.m, b.sole, ...b.extra])]) if (m) m.layers.enable(LEG_LAYER);
+    return boots;
+  },
+  legOff() { this.legLive = false; this.legK = 0; this.legHist.length = 0; if (this.legU) this.legU.on.value = 0; },
 
   updateRibbons(R, P, J, ux, uz, rx, rz, s, k, ov, ch, gold, mfx) {
     const camPos = R.camera.position;

@@ -10,6 +10,7 @@
 // Not here yet (WGPU.missing): the shockwave's ripple, the zoom and whip blurs, the lights' trails at speed, the world split, the
 // chromatic fringe, the murk and the grain.
 import { Light } from './light.js';
+import { SpeedFX } from './speedfx.js';
 
 const lin = (hex) => new window.THREE.Color(hex); // (a THREE.Color holds linear values: what the picture is composed in before sRGB)
 
@@ -17,6 +18,7 @@ export const Screen = {
   U: null, tones: new Map(),
 
   setup(W) {
+    this.W = W;
     const T = window.THREE, { uniform, uniformArray } = window.TSL, V2 = (x, y) => new T.Vector2(x, y);
     this.U = {
       flash: uniform(0), flashCol: uniform(lin('#ffffff')), dim: uniform(0),
@@ -80,6 +82,8 @@ export const Screen = {
   // (only what is bright, smeared toward where you go, outside the hole round the hero) and a whip pan's smear. pic: a texture node
   ldr0(pic) {
     const TSL = window.TSL, U = this.U, { Fn, If, vec2, vec3, vec4, float, screenUV, length, normalize, exp, cos, sin, dot, smoothstep, abs, mix, clamp, fract, min } = TSL;
+    SpeedFX.legSetup(R);
+    const streakClear = this.clearOfHero;
     return Fn(() => {
       const asp = vec2(U.aspect, 1), p = vec2(screenUV.x, screenUV.y.oneMinus()).toVar(), seam = float(0).toVar(); // (p: up the screen, as the game's points are)
       const at = (q) => pic.sample(vec2(q.x, q.y.oneMinus())).rgb;
@@ -102,6 +106,7 @@ export const Screen = {
       }); }
       const col = vec3(0).toVar();
       If(U.chroma.greaterThan(0), () => { const o = p.sub(0.5).mul(U.chroma.mul(0.012)); col.assign(vec3(at(p.add(o)).r, at(p).g, at(p.sub(o)).b)); }).Else(() => { col.assign(at(p)); });
+      col.assign(SpeedFX.legBlur(p, col, pic, this.W.sceneDepth)); // (Vee's legs at supersonic speed, blurred along their own swing)
       If(U.blur.greaterThan(0), () => { const acc = col.toVar(); for (let i = 1; i < 10; i++) acc.addAssign(at(p.add(U.blurC.sub(p).mul(U.blur.mul(0.016 * i))))); col.assign(acc.div(10)); });
       // speed's tunnel (the rush): outside the hole round the hero the world itself stretched toward where they go, buildings, towers and
       // floor lines alike, more the farther out, and what is lit leaving a trail of light. 16 taps along the line to streakC, each pixel's
@@ -120,13 +125,17 @@ export const Screen = {
         col.assign(mix(col, acc.div(sum), clamp(k.mul(0.84), 0, 0.88)));
         col.addAssign(hi.mul(k.mul(0.11)));
       });
+      const clearOf = streakClear(p);
       // speed: the picture streaked away from where you go, as a camera moving fast blurs it (strongest at the edges, none at its centre)
-      If(U.blur.lessThanEqual(0).and(U.speed.greaterThan(0)), () => { const acc = col.toVar(), k = U.speed.mul(0.012).mul(smoothstep(0.08, 0.6, length(p.sub(U.speedC).mul(asp)))); for (let i = 1; i < 8; i++) acc.addAssign(at(p.add(U.speedC.sub(p).mul(k.mul(i))))); col.assign(acc.div(8)); });
+      If(U.blur.lessThanEqual(0).and(U.speed.greaterThan(0)), () => { const acc = col.toVar(), k = U.speed.mul(0.012).mul(smoothstep(0.08, 0.6, length(p.sub(U.speedC).mul(asp)))).mul(clearOf); for (let i = 1; i < 8; i++) acc.addAssign(at(p.add(U.speedC.sub(p).mul(k.mul(i))))); col.assign(acc.div(8)); });
       If(U.blur.lessThanEqual(0).and(U.whipA.greaterThan(0)), () => { const acc = col.toVar(), off = U.whip.mul(U.whipA.mul(0.05)); for (let i = 1; i < 10; i++) acc.addAssign(at(p.add(off.mul(i / 10 - 0.5)))); col.assign(acc.div(10)); });
       col.addAssign(vec3(1, 0.94, 0.82).mul(seam.mul(1.5)));
       return vec4(col, 1);
     })();
   },
+
+  // 0 on the running hero, 1 away from them (only while the run's streaks say where they are): speed lines and blur keep off their body
+  clearOfHero: (p) => { const { vec2, length, select, smoothstep, float } = window.TSL, U = Screen.U, hr = U.holeR.mul(1.2); return select(U.streak.greaterThan(0), smoothstep(hr, hr.mul(2.1), length(p.sub(U.hole).mul(vec2(U.aspect, 0.62)))), float(1)); },
 
   // on the finished picture (linear, 0 to 1, before sRGB)
   ldr(col, depthNode) {
@@ -163,19 +172,24 @@ export const Screen = {
       const r0 = length(toward(vec2(0.5, 0.5)));
       c.assign(mix(c, vec3(0.42, 0.006, 0.02), U.red.mul(smoothstep(0.3, 1.0, r0)).mul(0.85)));
       c.assign(c.mul(clamp(U.vig.sub(0.55), 0, 1).mul(smoothstep(0.25, 0.95, r0)).oneMinus()));
-      // Dynamic perimeter anime radial speed-lines at supersonic velocity (strictly outer rim, center stays 100% clear around Vee!)
+      // speed lines: in loose groups at the frame's sides and corners, flowing rather than ticking, never over the hero or the middle (the user,
+      // 2026-12-03: "toned down just a bit and done more intelligently"); how strong is the run's to say (movement.js veeSlip)
       If(U.speed.greaterThan(0.01), () => {
         const sk = clamp(U.speed, 0, 1), dc = toward(U.speedC), rr = length(dc), an = atan(dc.y, dc.x);
-        const tick = floor(U.time.mul(24)).mul(7.13);
-        const fine = vnoise(an.mul(92).add(tick)), bold = vnoise(an.mul(36).sub(tick.mul(0.7)));
-        const innerR = mix(float(0.68), float(0.46), sk);
-        const reachF = fine.oneMinus().mul(0.28).add(innerR), reachB = bold.oneMinus().mul(0.32).add(innerR.add(0.05));
-        const maskF = smoothstep(0.72, 0.94, fine).mul(smoothstep(reachF, reachF.add(0.22), rr));
-        const maskB = smoothstep(0.76, 0.95, bold).mul(smoothstep(reachB, reachB.add(0.24), rr));
-        const inkMask = smoothstep(0.68, 0.90, vnoise(an.mul(58).add(tick.mul(1.3)))).mul(smoothstep(innerR.add(0.08), innerR.add(0.36), rr));
-        // Subtle outer corner pressure darkening + crisp glowing speed needles (ice-cyan or Weight gold)
-        c.assign(mix(c, c.mul(0.72), inkMask.mul(sk).mul(0.42)));
-        c.assign(c.add(U.speedCol.mul(maskF.mul(0.48).add(maskB.mul(0.62))).mul(sk)));
+        // Anisotropic edge weight: crisp along outer corners & sides, 65% softer directly above head / straight on tarmac
+        const sideBias = abs(cos(an)).mul(0.62).add(0.38);
+        // Organic kinetic gust clusters so lines breathe in sharp groups rather than a uniform 360° wall
+        const gust = smoothstep(0.26, 0.84, vnoise(an.mul(5.8).add(U.time.mul(2.1))));
+        const flowA = U.time.mul(5.4), flowB = U.time.mul(3.1);
+        const fine = vnoise(an.mul(104).add(flowA)), bold = vnoise(an.mul(42).sub(flowB));
+        const innerR = mix(float(0.72), float(0.52), sk);
+        const reachF = fine.oneMinus().mul(0.24).add(innerR), reachB = bold.oneMinus().mul(0.28).add(innerR.add(0.06));
+        const maskF = smoothstep(0.76, 0.96, fine).mul(smoothstep(reachF, reachF.add(0.22), rr));
+        const maskB = smoothstep(0.80, 0.97, bold).mul(smoothstep(reachB, reachB.add(0.24), rr)).mul(mix(float(0.35), float(1.0), gust));
+        const inkMask = smoothstep(0.72, 0.92, vnoise(an.mul(62).add(flowB.mul(1.2)))).mul(smoothstep(innerR.add(0.10), innerR.add(0.36), rr)).mul(gust);
+        const w = sk.mul(sideBias).mul(this.clearOfHero(p));
+        c.assign(mix(c, c.mul(0.78), inkMask.mul(w).mul(0.26)));
+        c.assign(c.add(U.speedCol.mul(maskF.mul(0.44).add(maskB.mul(0.56))).mul(w)));
       });
       // a line of light across the whole frame (the Kagura strike): a core a couple of pixels thick and its glow
       const dy = abs(p.y.sub(U.lineY)).mul(U.res.y);
