@@ -984,7 +984,7 @@ HAIR.clydeKnot = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r
   return out; })();
 // look B's head from the Meshy model: the file, its size against the model's (1: the model's metres) and where its middle sits from the
 // head's (metres, the head's axes: x across, y up, z the face's way)
-const CLYDE_B_HEAD = { url: 'models/clyde_b_head.mesh', neck: 'models/clyde_b_neck.mesh', scale: 1, off: [0, 0, 0],
+const CLYDE_B_HEAD = { url: 'models/clyde_b_head.mesh', neck: 'models/clyde_b_neck.mesh', scale: 1.04, off: [0, 0, 0],
   // (the neck drawn onto the model's, js/stitch.js Wrap: by the guide's own weights, models/clyde_b_neck.mesh, fading out below the head's cut)
   // its hair's springs (swayStep): where it's followed (the head's own space, metres: a point out on the topknot's spray, the lock's end),
   // stiffness, damping, how much its acceleration throws it, how far it streams back per m/s, its farthest
@@ -1107,14 +1107,14 @@ const CLYDE_BODIES = {
 // his look B's proportions (2026-11-23, beside the concepts: "dev/look-2026-11-23/clydeB_vs_concept.jpg"): a short thick neck (S's is
 // 16.5 cm), a fuller head, the shoulders 3 cm further out each side; the build's numbers over S's (the rig's), and CLYDE_B_BULK on the suit's
 // measured girths (bulkShape): the chest and shoulders broader, the arms heavier. The legs and the hips as S's
-const CLYDE_B_BUILD = { neck: 0.165, headR: 0.1, torso: 0.5, sw: 0.27, r: { neck: 0.055 } };
-const CLYDE_B_SEAT = 0.035; // (the head seated 8 cm higher on its joint than A's (-0.034): his neck shows between the chin and the traps, as the sheet's; the build's neck length never moved the drawn head, and the torso's top reached above his chin) // (r.neck 0.09 made it 18 cm across, wider than his head: one column) // (the sheet's neck is thick and long: at 0.1, with the chest's bulk carried up into it, his head sat in a mound of shoulder)
-const CLYDE_B_BULK = { chest: 1.14, arms: 1.22, neck: 1.0, neckTop: 0.7, // (the neck's own shape below; above, by the head, it's drawn onto the Meshy model's: CLYDE_B_HEAD.wrap)
-  // (back: the depth behind the spine's line, a factor at each height v, from the shoulder blades up the nape: the Meshy model's own midline
-  // (2026-11-23, its back and ours cut at x = 0 in the head's frame). His upper back stood 4-6 cm out behind the model's, all of it behind
-  // (the fronts matched), so the model's slim neck rose out of a hump: a collar from behind)
-  back: [[0.55, 1], [0.62, 0.9], [0.7, 0.73], [0.77, 0.615], [0.81, 0.52], [0.85, 0.49], [0.9, 0.49], [0.96, 0.45], [1, 0.43], [1.04, 0.41], [1.1, 0.45], [1.16, 0.5], [1.24, 0.55]] }; // (up the neck, by the model's, so little is left to draw where the drawing fades)
-const CLYDE_B_NECK_FWD = 0.026; // (the neck's top this far ahead of the head's middle: the Meshy head's neck is centred 2.7 cm forward of it; set behind, the stitch dragged its nape 5 cm) // (neckTop: the neck narrowed over its top part to meet the Meshy head's own neck (its stub, models/clyde_b_head.mesh) without a ledge) // (neck: the torso's top rows, which are his neck in this body; build.r.neck doesn't reach it)
+// Void-Ronin Shotgunner proportions (Beat 0, 2026-12-03): taller (~1.89 m) athletic powerhouse frame with natural muscular V-taper
+// shoulders (no bowling-ball deltoid shelf), 50/55 athletic legs, and a proportionally seated muscular neck flowing smoothly from traps
+const CLYDE_B_BUILD = { hipH: 1.05, torso: 0.53, neck: 0.118, headR: 0.105, ua: 0.31, fa: 0.295, th: 0.50, sh: 0.55, sw: 0.23, r: { torsoW: 0.242, torsoD: 0.134, ua: 0.066, fa: 0.054, th: 0.088, sh: 0.064, neck: 0.06 } };
+const CLYDE_B_SEAT = -0.004;
+const CLYDE_B_BULK = { chest: 1.07, arms: 1.08, neck: 0.96, neckTop: 0.78,
+  // smooth monotonic trapezius-to-nape taper so the upper back flows cleanly into the Meshy neck guide without a collar ledge
+  back: [[0.55, 1], [0.66, 0.94], [0.76, 0.85], [0.86, 0.75], [0.95, 0.67], [1.04, 0.63], [1.14, 0.62], [1.24, 0.62]] };
+const CLYDE_B_NECK_FWD = 0.021;
 function applyClydeBody() { // his suit body (S, the only one since the cleanup of 2026-10-07) into the objects everything already holds (BUILD.clyde for the rig, DRESS.clyde for the clothes)
   const v = CLYDE_BODIES.S; Object.assign(BUILD.clyde, v.build, { r: { ...CLYDE_BASE_R, ...v.build.r } });
   if (Variant.is('cLook', 'B')) Object.assign(BUILD.clyde, CLYDE_B_BUILD, { r: { ...BUILD.clyde.r, ...CLYDE_B_BUILD.r } });
@@ -3036,13 +3036,9 @@ class HeroFigure extends Figure {
     // shoulders and arms, noise beside the seams; and without their extra sheen, a plastic gloss on the matte suit. His as approved)
     if (Variant.is('sheetShade', 'B')) { sheetWhiteMaterial(this.mHead); sheetWhiteMaterial(this.mSkin); sheetWhiteMaterial(this.mSuit, isC); }
     for (const p of this.parts) if (p.sim && p.l) { p.sp = new Float32Array(p.l.R * 3); p.sv = new Float32Array(p.l.R * 3); p.warm = false; }
-    // (her materials each their own pipeline, 2026-11-30: three r187's WebGPU renderer keys a render object's node build on the material's
-    // own properties before its nodes exist (a FigureMaterial's are made at its first draw), and reduces objects and numbers to '{}' and
-    // on/off, so two of these with the same side on the same kind of geometry shared one build, and with it the first one's uniforms: her
-    // trousers drew in the sash's white, her straps, belt and boots in her hair's values. A string of its own on each makes the key differ.
-    // Hers only: his keep the look they were approved in)
+    // (each FigureMaterial gets its own pipeline key on WebGPU so materials with identical side/geometry never alias uniforms; kept for Vee and Clyde Look B)
     if (!isC) this.vk = veeKatana(this, T, b); // (hers alone: Canon 7755's katana and mag-lock saya; his and every other figure's as rig.js builds them)
-    if (!isC) for (const m of this.mats) m.figureKey = 'vee' + (HeroFigure.keySeq = (HeroFigure.keySeq || 0) + 1);
+    if (!isC || this.cB) for (const m of this.mats) m.figureKey = (isC ? 'clydeB' : 'vee') + (HeroFigure.keySeq = (HeroFigure.keySeq || 0) + 1);
   }
 
   // look B's head (the Meshy model's, CLYDE_B_HEAD): lit as the head is, and where it's sewn onto the neck (js/stitch.js), by the file's
@@ -3050,13 +3046,10 @@ class HeroFigure extends Figure {
   // light runs on across the join; drawn a hair in front where the two lie on each other; and its hair sways: the file's
   // first two weights (the topknot's spray, the temple lock) move it by two springs (swayStep), in the vertex shader
   headBMaterial(T) {
-    const su = this.mSuit, hd = this.mHead, m = T('#15161b');
+    const su = this.mSuit, hd = this.mHead, m = T('#121318');
     for (const k of ['uBandLo', 'uBandHi', 'uBandSide', 'uSheen', 'uGloss', 'uKeep']) m.uniforms[k] = { value: hd.uniforms[k].value }; // (the head's own look)
-    for (const k of ['uBandLo', 'uBandHi', 'uBandSide', 'uSheen', 'uRimI']) m.uniforms[k + '2'] = su.uniforms[k]; // (the suit's own, live, at the join: copied when made, its sheen was still 0 and the neck's band under the hair lit as a collar)
+    for (const k of ['uBandLo', 'uBandHi', 'uBandSide', 'uSheen', 'uRimI']) m.uniforms[k + '2'] = su.uniforms[k]; // (the suit's own, live, at the join)
     m.uniforms.uSw0 = { value: new THREE.Vector3() }; m.uniforms.uSw1 = { value: new THREE.Vector3() };
-    // (by the sewn weight, the file's third, smoothstep(0.45, 1, aW.z): the head's band and sheen at 0, the suit's at 1, where it has become
-    // the neck: js/webgpu/figure.js reads the *2 uniforms)
-    // (no depth bias: the neck's skin sits inside the head wherever it covers it (Wrap's inset); biased, the head drew over its own eyes under WebGPU, which carries the head's bias but not the eyes')
     this.headM.material = m; this.mHeadB = m;
   }
   // the hair's springs: a point out on the spray, and the lock's end, followed as the head carries them; each a spring the point's
@@ -3095,12 +3088,15 @@ class HeroFigure extends Figure {
   // highlight, which shows the form (and every lump: hence the profiles) ──
   makeSuit(T, loft, mesh, who) {
     const P = this.parts, b = this.build, he = who === 'clyde';
-    const suit = this.mSuit = T(he ? '#15161b' : '#111015', { gloss: 0, rimK: he ? 1.1 : 0.9, lines: true }); // (hers a deeper matte obsidian with a quieter rim, 2026-11-30; the suit's own band, not a narrower one of hers)
+    const suit = this.mSuit = T(he ? (this.cB ? '#121318' : '#15161b') : '#111015', { gloss: 0, rimK: he ? 1.08 : 0.9, keep: he && this.cB ? 0.1 : 0, lines: true });
     // the suit's lights: its data lines (SUIT_LINES), and the core at the small of the back (a ring, a disc, a point), just above the
     // trousers' waistband; both brighten with the Weight and go out with every parry, with the world
     { const SL = SUIT_LINES[who], U = suit.uniforms; U.uLN.value = SL.length; SL.forEach((l, i) => { U.uL0.value[i].set(l[1], l[2], l[3], l[4]); U.uL1.value[i].set(l[0], l[5] / 1000, l[7], l[6]); });
       U.uLen.value.set(b.torso, b.ua + b.fa, b.th + b.sh, (b.neck + b.headR) * 0.8); U.uLineCol.value.set(SUIT_WHITE[who]);
-      const TP = who === 'clyde' ? CLYDE_TRACES.circuit : VEE_MARKS;
+      // For Clyde Beat 0's taller/wider torso, remap circuit trace coordinates proportionally so every chest, throat and spine trace sits right on anatomy.
+      const TP = who === 'clyde'
+        ? (this.cB ? CLYDE_TRACES.circuit.map((q) => ({ ...q, pts: q.pts.map((val, idx) => idx % 2 === 0 ? (Math.abs(val) > 0.05 ? val * (b.sw / 0.24) : val) : b.hipH + (val - 1.0) * (b.torso / 0.5)) })) : CLYDE_TRACES.circuit)
+        : VEE_MARKS;
       if (TP.length) { const TS = traceSet(TP); U.uTN.value = Math.min(64, TS.seg.length); U.uTPN.value = Math.min(40, TS.pad.length);
         TS.seg.slice(0, 64).forEach((q, i) => { U.uT0.value[i].set(q[0], q[1], q[2], q[3]); U.uT1.value[i].set(q[4], q[5], q[6], q[7]); }); TS.pad.slice(0, 40).forEach((q, i) => U.uTP.value[i].set(q[0], q[1], q[2], q[3])); }
       const g = this.coreM = new THREE.Group(), mk = (geo, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: SUIT_WHITE[who], fog: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.frustumCulled = false; m.position.z = z; g.add(m); return m; };
@@ -3309,86 +3305,216 @@ class HeroFigure extends Figure {
     // (the white sash went, 2026-11-30, the user: "what's that random white piece on her pants? It doesn't look great": her trousers, belt and
     // steel alone; this.drapes stays his look B's)
   }
-  // ── His look B, cloth and steel (2026-11-23, from the user's Hanzo; the concepts: dev/look-2026-11-23/concepts): wide pleated trousers,
-  // fullest over the knee and gathered hard into a cuff just under it, over mechanical shins and feet (hard.js); a rope sash wound twice
-  // round the waist, knotted in front, its two ends hanging with tassels; the forearm wraps and the console as in A ──
+  // ── Void-Ronin Shotgunner (Beat 0, 2026-12-03): bare muscular void-black torso with existing circuit prints & lumbar core (NO kesa top),
+  // braided dark hemp rope obi with multi-loop knot & twin tassels, layered jagged waist-flaps, pleated hakama cinched below the knee,
+  // obsidian cyber-greaves & heavy lugged combat boots, left armored cyber-gauntlet + integrated console, right forearm cloth wraps + bicep band ──
   clothAndSteel(T, loft, mesh, cloth) {
-    // (its shades, after the concepts: still dark, but each material its own value, so the shapes read on a dark figure: the cloth charcoal,
-    // the wraps and straps a little darker, the rope a light grey, the steel a grey metal; uKeep is how much of its colour the dark keeps)
-    cloth.uniforms.uAlbedo.value.set('#4b4852'); cloth.uniforms.uKeep.value = 0.16;
-    const P = this.parts, LR = this.limbR, wrap = this.mWrap = T('#3a3840', { rimK: 1.3, keep: 0.14 }), push = 0.017;
-    const dip = (th) => 0.03 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.22 - dip(th);
+    // Rich dark tonal separation (concept_8 / concept_10): void-black skin (#121318) < dark waist-flaps (#25242d) < charcoal pleated hakama (#34333d) < weathered dark hemp rope (#4c4743)
+    cloth.uniforms.uAlbedo.value.set('#34333d'); cloth.uniforms.uKeep.value = 0.2; cloth.uniforms.uRimI.value = 1.12;
+    const P = this.parts, LR = this.limbR, wrap = this.mWrap = T('#2e2d37', { rimK: 1.24, keep: 0.2 }), push = 0.017;
+    const dip = (th) => 0.028 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.22 - dip(th);
     if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= (this.torsoRows.sheetBase ? .32 : .26)), () => push, 1, 8));
     else P.push({ k: 'torso', l: loft(10, 32, cloth), v0: -0.16, v1: 0.2, off: push, dip, dipW: (v) => sstep(-0.02, 0.17, v) });
-    P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.165, 0.175, 0.21, 0.22], offAt: (v) => v < 0.17 || v > 0.215 ? push : push + 0.006, dip, dipW: () => 1 });
-    // the wrap (the user's close-up sheet and the Meshy model, 2026-11-23: a kesa, his right chest bare, the suit's lines on it): the suit's
-    // torso a cloth's thickness out, from under the rope up to a slant that rises across his chest and back to his left armpit (the skin's
-    // angle: 0 his right, π his left, −π/2 his front; till now a top over both pecs, a narrow V down the middle, the strap over the wrong shoulder)
-    if (this.skin) { const edge = (th) => Math.min(0.9, 0.65 - 0.35 * Math.cos(th));
-      this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 0 && v >= 0.12 && v <= edge(th), () => 0.011, 1, 4)); }
+    P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.16, 0.172, 0.212, 0.222], offAt: (v) => v < 0.168 || v > 0.216 ? push : push + 0.006, dip, dipW: () => 1 });
     for (const sh of this.shells) this.dress.add(sh.mesh);
-    // the sash over its edge, a hand wide: from his right hip up across his chest, over his left shoulder between the neck and the deltoid,
-    // and down his back (a band: update, p.k 'band'; xsec's angle: 0 his right, π/2 his front, π his left), the buckle on the shoulder's front
-    const mClip = this.mClip = T('#3b3e46', { gloss: 2.4, rimK: 1.4 });
-    P.push({ k: 'band', l: loft(49, 8, wrap), n: 48, w: 0.05, off: 0.016, v: (th) => 0.655 - 0.415 * Math.cos(th), buckle: mesh(new THREE.BoxGeometry(0.055, 0.04, 0.008), mClip), buckleTh: Math.PI - 0.55 });
-    // the cut down the leg (u 0 the hip, 0.5 the knee): full from the seat, widest above the knee, then gathered into the cuff just under it,
-    // as the Meshy model's: the shin's steel shows from the knee down (to mid-shin, it hid half the greave)
-    const cut = (u) => u < 0.1 ? lerp(0.106, 0.14, sstep(-0.04, 0.1, u)) : u < 0.44 ? lerp(0.14, 0.168, sstep(0.1, 0.4, u)) : lerp(0.168, 0.075, sstep(0.44, 0.52, u));
-    const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde), plate = this.plateMat(T), joint = T('#3a3d45', { gloss: 0.9, rimK: 1.2, keep: 0.16 });
+
+    // Pleated ronin hakama trousers: sleek structured vertical pleats flaring naturally from hip to knee (no puffy Aladdin balloon), cinched tight below knee
+    const cut = (u) => u < 0.12 ? lerp(0.108, 0.124, sstep(-0.04, 0.12, u)) : u < 0.44 ? lerp(0.124, 0.138, sstep(0.12, 0.42, u)) : lerp(0.138, 0.074, sstep(0.44, 0.54, u));
+    const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde);
+    const plate = this.plateMat(T);
+    const joint = this.mJoint = T('#14161e', { gloss: 0.45, rimK: 1.15, keep: 0.16 });
+    const trim = this.mTrim = T('#2e3340', { gloss: 0.55, rimK: 1.25, keep: 0.26 });
     for (const side of ['R', 'L']) {
-      const lr = LR['leg' + side], outA = side === 'R' ? Math.PI / 2 : -Math.PI / 2;
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(26, 34, cloth), u0: -0.04, u1: 0.53, wide: true, caps: 'clyde', outA,
-        cloth: { w: (u) => sstep(0.1, 0.3, u) * (1 - sstep(0.4, 0.5, u)), grav: 1, shape: 0.06, hold: 0.45, air: 6, flap: 1.6, max: 0.07, bend: 0.4, bendU: 0.3, damp: 0.04 },
-        // (pleats from the waist down, the seat full behind)
-        r: (u, th) => cut(u) * (0.62 + 0.38 * sstep(-0.04, 0.07, u)) * (1 + 0.035 * Math.abs(Math.sin(th * 4 + 0.3)) * sstep(0.04, 0.3, u) * (1 - sstep(0.44, 0.52, u)) + 0.3 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.32, u))) });
-      P.push({ k: 'limb', ch: 'leg' + side, l: loft(8, 24, wrap), u0: 0.5, u1: 0.55, r: (u, th) => lr(u, th) + 0.02 + 0.004 * Math.abs(Math.sin(th * 6)) }); // the cuff, bunched
-      this.steelLeg(steel, side, lr, plate, joint);
+      const lr = LR['leg' + side], outA = side === 'R' ? Math.PI / 2 : -Math.PI / 2, sg = side === 'R' ? 1 : -1;
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(28, 36, cloth), u0: -0.04, u1: 0.55, wide: true, caps: 'clyde', outA,
+        cloth: { w: (u) => sstep(0.1, 0.3, u) * (1 - sstep(0.42, 0.52, u)), grav: 1, shape: 0.055, hold: 0.48, air: 5.5, flap: 1.4, max: 0.06, bend: 0.38, bendU: 0.3, damp: 0.045 },
+        // crisp architectural 5-fold hakama pleats + clean knife creases
+        r: (u, th) => {
+          const pl = sstep(0.05, 0.28, u) * (1 - sstep(0.45, 0.54, u));
+          const folds = 0.058 * Math.abs(Math.sin(th * 4.5 + sg * 0.35)) + 0.026 * Math.max(0, Math.cos(th * 2 - sg * 0.5));
+          const seat = 0.2 * Math.max(0, -Math.cos(th)) ** 2 * (1 - sstep(0.06, 0.3, u));
+          return cut(u) * (0.65 + 0.35 * sstep(-0.04, 0.07, u)) * (1 + folds * pl + seat);
+        } });
+      // snug dark bunched knee cuff sitting right above the armored knee shield
+      P.push({ k: 'limb', ch: 'leg' + side, l: loft(10, 26, wrap), u0: 0.495, u1: 0.56, r: (u, th) => lr(u, th) + 0.019 + 0.004 * Math.sin((u - 0.5) * 140) + 0.003 * Math.abs(Math.sin(th * 6)) });
+      this.steelLeg(steel, side, lr, plate, joint, trim);
     }
-    for (const side of ['R', 'L']) { // the forearm wraps and their knotted ends, as in A
-      const ar = LR['arm' + side];
-      P.push({ k: 'limb', ch: 'arm' + side, l: loft(26, 20, wrap), u0: 0.62, u1: 0.995, r: (u, th) => ar(u, th) + 0.0026 + 0.0016 * Math.abs(Math.sin(th * 0.5 - u * 90)) + 0.0015 * (1 - sstep(0.62, 0.64, u)) });
-      for (const [len, n, k] of [[0.15, 6, 0], [0.11, 5, 1]]) { const tube = loft(n, 6, wrap); this.ropes.push({ tail: 'arm' + side, k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, knot: k ? null : mesh(new THREE.SphereGeometry(1, 10, 8), wrap) }); }
+
+    // Asymmetric arm wear:
+    //  - Left arm: bare circuit-traced upper arm + tailored dark obsidian cyber-gauntlet (elbow cowling, vambrace plates, back-of-hand shield) + integrated wrist console
+    //  - Right arm: bare circuit-traced upper arm + fitted lower-bicep dark band + sculpted helical dark cloth forearm wraps
+    this.steelGauntlet(steel, LR.armL, plate, joint, trim);
+    this.makeConsole(T, plate, LR, true);
+    {
+      const arR = LR.armR;
+      // fitted dark lower-bicep tactical band (matches concept_10)
+      P.push({ k: 'limb', ch: 'armR', l: loft(8, 22, wrap), u0: 0.33, u1: 0.415, r: (u, th) => {
+        const edge = sstep(0.33, 0.345, u) * (1 - sstep(0.4, 0.415, u));
+        return arR(u, th) + 0.003 + 0.0045 * edge + 0.0014 * Math.sin((u - 0.33) * 180 + th);
+      } });
+      // sculpted overlapping dark charcoal cloth forearm wraps with crisp wrist collar cuff
+      P.push({ k: 'limb', ch: 'armR', l: loft(28, 24, wrap), u0: 0.56, u1: 0.975, r: (u, th) => {
+        const band = 0.0028 * Math.abs(Math.sin(th * 0.5 - u * 88));
+        const cuff = 0.0035 * sstep(0.91, 0.96, u) + 0.0024 * (1 - sstep(0.56, 0.59, u));
+        return arR(u, th) + 0.0045 + band + cuff;
+      } });
     }
-    this.makeConsole(T, wrap, LR);
-    // the sash: two turns of thick rope over the waistband, a knot in front, two long ends to the knee with heavy tassels, as the Meshy model's (the ropes: update, r.sash; three thin turns and short ends read as a belt, 2026-11-25)
-    const rope = this.mRope = T('#a39b90', { rimK: 1.25, keep: 0.34 });
-    for (const [v0, v1] of [[0.128, 0.184], [0.186, 0.242]]) P.push({ k: 'torso', l: loft(5, 36, rope), vs: [v0, lerp(v0, v1, 0.2), (v0 + v1) / 2, lerp(v0, v1, 0.8), v1], offAt: (v) => push + 0.008 + 0.03 * Math.sin(Math.PI * clamp01((v - v0) / (v1 - v0))), dip, dipW: () => 1 });
-    this.sashKnot = mesh(new THREE.SphereGeometry(1, 12, 10), rope); const tg = new THREE.CylinderGeometry(0.013, 0.036, 0.15, 12, 1);
-    for (const [len, n, k] of [[0.5, 12, 0], [0.44, 11, 1]]) { const tube = loft(n, 8, rope); this.ropes.push({ sash: k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, tassel: mesh(tg, rope) }); }
-    // the torn panels over his trousers (the Meshy model's, the user's sheets'): layered flaps from under the rope to the knee, the back and
-    // sides first, the front over them (xsec's angle: −π/2 his front, π/2 his back; Drape: columns of rope with a torn hem)
-    const flap = this.mFlap = T('#34323a', { rimK: 1.35, keep: 0.14, side: THREE.DoubleSide }); // (a shade darker than the trousers, so the layers read on a dark figure; both faces, the panels' undersides show as they lift)
-    this.drapes = [[Math.PI / 2, 1.05, 0.5, 0.03], [0.05, 0.55, 0.4, 0.034], [Math.PI - 0.05, 0.55, 0.4, 0.034], [-Math.PI / 2, 1.05, 0.46, 0.04]].map(([th, half, len, off]) => {
-      const d = new Drape(flap, 9, 9, len, 0.22); d.th = th; d.half = half; d.off = off; d.pins = Array.from({ length: d.cols }, () => new V3()); this.dress.add(d.mesh); return d; });
+
+    // Dark weathered hemp braided rope obi: 3 stacked helical-twisted coils, multi-loop braided knot, and twin braided hanging cords with cinched tassels
+    const rope = this.mRope = T('#4d4742', { rimK: 1.15, keep: 0.28 });
+    const ropeDark = this.mRopeDark = T('#2b2826', { rimK: 1.12, keep: 0.2 });
+    const coils = [[0.124, 0.162, 0], [0.161, 0.199, 1.9], [0.198, 0.236, 3.8]];
+    for (const [v0, v1, ph] of coils) {
+      P.push({ k: 'torso', l: loft(6, 48, rope),
+        vs: [v0, lerp(v0, v1, 0.18), lerp(v0, v1, 0.42), lerp(v0, v1, 0.62), lerp(v0, v1, 0.82), v1],
+        offTh: (v, th, i) => {
+          const u = clamp01((v - v0) / (v1 - v0));
+          const round = Math.sin(Math.PI * u);
+          const braid = 0.004 * Math.sin(th * 18 + i * 1.15 + ph);
+          return push + 0.009 + 0.025 * round + braid * round;
+        }, dip, dipW: () => 1 });
+    }
+    // Sculpted multi-loop braided obi knot (replaces plain sphere)
+    const knotG = this.sashKnot = new THREE.Group();
+    const kAdd = (geo, mat, px, py, pz, rx, ry, rz, sx = 1, sy = 1, sz = 1) => {
+      const o = new THREE.Mesh(geo, mat); o.frustumCulled = false;
+      o.position.set(px, py, pz); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); knotG.add(o);
+    };
+    const loopG = new THREE.TorusGeometry(0.027, 0.014, 10, 20);
+    kAdd(loopG, rope, -0.014, 0.005, 0.006, 0.25, 0.35, 0.55, 1.05, 1.15, 0.9);
+    kAdd(loopG, rope, 0.015, 0.003, 0.005, 0.2, -0.38, -0.52, 1.05, 1.15, 0.9);
+    kAdd(new THREE.CylinderGeometry(0.021, 0.022, 0.044, 12), rope, 0, -0.003, 0.015, 0.12, 0, 0.1, 1.0, 1.0, 0.85);
+    kAdd(new THREE.TorusGeometry(0.021, 0.006, 8, 16), ropeDark, 0, -0.022, 0.014, Math.PI / 2, 0, 0);
+    this.dress.add(knotG);
+    // Twin braided hanging cords + cinched collar + flared ribbed tassels
+    const makeTassel = () => {
+      const tg = new THREE.Group();
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.024, 12), ropeDark); collar.position.y = 0.052; collar.frustumCulled = false; tg.add(collar);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.032, 0.115, 14, 4), rope); body.position.y = -0.012; body.frustumCulled = false;
+      { const pos = body.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const a = Math.atan2(pos.getZ(i), pos.getX(i)), y = pos.getY(i), flare = clamp01((0.058 - y) / 0.115); const r = 1 + 0.11 * Math.sin(a * 7) * flare; pos.setX(i, pos.getX(i) * r); pos.setZ(i, pos.getZ(i) * r); } body.geometry.computeVertexNormals(); }
+      tg.add(body);
+      this.dress.add(tg); return tg;
+    };
+    for (const [len, n, k] of [[0.38, 11, 0], [0.32, 10, 1]]) {
+      const tube = loft(n, 10, rope);
+      this.ropes.push({ sash: k, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} }, tassel: makeTassel() });
+    }
+
+    // Layered dark ronin waist-tasset flaps draping over the pleated hakama (pushLast prevents clipping into legs during motion)
+    const flap = this.mFlap = T('#24232c', { rimK: 1.24, keep: 0.17, side: THREE.DoubleSide });
+    this.drapes = [
+      [Math.PI / 2, 1.05, 0.50, 0.032, 0.24, 0.06],          // rear layered tasset
+      [0.06, 0.56, 0.44, 0.036, 0.22, -0.14],                 // right hip angled panel
+      [Math.PI - 0.06, 0.56, 0.44, 0.036, 0.22, 0.14],        // left hip angled panel
+      [-Math.PI / 2 + 0.42, 0.52, 0.46, 0.04, 0.26, 0.18],    // front-left layered split flap
+      [-Math.PI / 2 - 0.42, 0.46, 0.40, 0.038, 0.24, -0.16],  // front-right asymmetric flap
+    ].map(([th, half, len, off, jag, slant]) => {
+      const d = new Drape(flap, 9, 9, len, jag, slant); d.th = th; d.half = half; d.off = off; d.pushLast = true; d.iters = 2;
+      d.pins = Array.from({ length: d.cols }, () => new V3()); this.dress.add(d.mesh); return d;
+    });
   }
-  plateMat(T) { return this.mPlate || (this.mPlate = T('#5c606b', { gloss: 0.7, rimK: 1.35, keep: 0.2 })); } // (machined steel, dark as the rest of him: its facets and edge tell it)
-  // a mechanical shin, knee to ankle (hard.js), after the concepts' leg: the kneecap; two greaves down the front, each with a keel and a lit
-  // seam along it; a plate over the calf behind; the ankle's cuff; drums at the knee and the ankle, the outer ones ringed with light, and a
-  // piston down the outside between them
-  steelLeg(K, side, lr, plate, joint) {
+  plateMat(T) { return this.mPlate || (this.mPlate = T('#222631', { gloss: 0.52, rimK: 1.28, keep: 0.23 })); } // (dark machined obsidian gunmetal armor — satin finish prevents overhead floodlight whiteout)
+  // Left forearm Void-Ronin cyber-gauntlet (concept_8 / concept_10 / clyde_closeups): tailored angular elbow cowling, segmented faceted vambrace
+  // with lit white outer ridge seam, dual wrist cuffs, and armored back-of-hand shield. ref: 'elbow' puts +z on the inner bend and a = π on the outer forearm.
+  steelGauntlet(K, ar, plate, joint, trim) {
+    const Lf = this.build.fa, N = 8, samp = [];
+    for (let i = 0; i <= N; i++) { let m = 0; for (let k = 0; k < 16; k++) m = Math.max(m, ar(0.5 + 0.48 * i / N, k / 16 * TAU)); samp.push(m); }
+    const rAt = (q) => { const x = clamp01(q) * N, i = Math.min(N - 1, Math.floor(x)); return lerp(samp[i], samp[i + 1], x - i); };
+    const at = { a: 'elL', b: 'haL', ref: 'elbow' }, th = 0.0075;
+    const keelOut = (k) => (a2) => k * Math.max(0, 1 - Math.abs(wrapAngle(a2 - Math.PI)) / 0.85);
+    const shell = (q0, q1, a0, a1, mat, { gap = 0.003, kl = 0, cols = 8, rows = 4, t = th } = {}) => {
+      const kf = keelOut(kl), r = (v, a2) => rAt(lerp(q0, q1, v)) + gap + t + kf(a2 || Math.PI);
+      Hard.add(K, Hard.shell({ y0: -q0 * Lf, y1: -q1 * Lf, r, a0, a1, th: t, rows, cols, bev: 0.0028 }), mat, at);
+      return r;
+    };
+    // Dark inner chassis sleeve spanning the forearm
+    shell(0.06, 0.88, 0, TAU, joint, { gap: 0.001, cols: 12, rows: 3, t: 0.0045 });
+    // Tailored angular elbow armor cowling capping the outer elbow joint + subtle crisp lit seam
+    const re = rAt(0) + 0.008;
+    const reFn = (v, a2) => re + 0.009 * Math.sin(Math.PI * clamp01(v * 0.88 + 0.1)) + keelOut(0.007)(a2);
+    Hard.add(K, Hard.shell({ y0: 0.032, y1: -0.088, r: reFn, a0: Math.PI - 1.32, a1: Math.PI + 1.32, th: 0.0085, rows: 4, cols: 8, bev: 0.003 }), plate, at);
+    Hard.add(K, Hard.seam(0.015, -0.07, (v) => reFn(v, Math.PI), Math.PI, 0.0026), null, at, true);
+    Hard.add(K, Hard.disc(0.023, 0.012), joint, { ...at, off: [re + 0.003, -0.008, -0.004], side: -1 });
+    Hard.add(K, Hard.ring(0.011, 0.0145), null, { ...at, off: [re + 0.003 + 0.0065, -0.008, -0.004], side: -1 }, true);
+    // Two-tier segmented faceted forearm vambrace armor plates + lit outer armor ridge seam
+    const rv1 = shell(0.15, 0.56, Math.PI - 1.5, Math.PI + 1.5, plate, { gap: 0.004, kl: 0.009, cols: 8, rows: 4 });
+    const rv2 = shell(0.58, 0.84, Math.PI - 1.4, Math.PI + 1.4, trim, { gap: 0.0035, kl: 0.007, cols: 8, rows: 3 });
+    Hard.add(K, Hard.seam(-0.18 * Lf, -0.54 * Lf, (v) => rv1(v, Math.PI), Math.PI, 0.0028), null, at, true);
+    Hard.add(K, Hard.seam(-0.60 * Lf, -0.82 * Lf, (v) => rv2(v, Math.PI), Math.PI, 0.0026), null, at, true);
+    // Inner forearm retaining plate
+    shell(0.24, 0.78, -0.95, 0.95, joint, { gap: 0.0025, cols: 5, rows: 2, t: 0.005 });
+    // Heavy dual armored wrist cuffs
+    shell(0.83, 0.92, 0, TAU, plate, { gap: 0.006, cols: 12, rows: 2, t: 0.007 });
+    shell(0.925, 0.985, 0, TAU, trim, { gap: 0.0045, cols: 12, rows: 2, t: 0.006 });
+    // Armored back-of-hand gauntlet shield plate + subtle lit knuckle rim
+    const rw = rAt(1) + 0.006;
+    Hard.add(K, Hard.shell({ y0: -0.96 * Lf, y1: -1.14 * Lf, r: (v, a2) => rw + 0.006 * (1 - 0.35 * v) + keelOut(0.005)(a2), a0: Math.PI - 1.0, a1: Math.PI + 1.0, th: 0.006, rows: 3, cols: 6, bev: 0.0022 }), plate, at);
+    Hard.add(K, Hard.band(-1.125 * Lf, rw + 0.007, Math.PI - 0.68, Math.PI + 0.68, 0.0024), null, at, true);
+  }
+  // Obsidian mechanical shin, knee to ankle (hard.js), upgraded after concept_8 / concept_10: beveled angular knee shield, dark two-tier
+  // keeled greaves with white hairline seams, sculpted calf clamshell, twin hydraulic pistons, and machined knee & ankle rotor hubs
+  steelLeg(K, side, lr, plate, joint, trim) {
     const Ls = this.build.sh, N = 10, samp = [], a = 'kn' + side, b = 'ft' + side, sg = side === 'R' ? 1 : -1;
     for (let i = 0; i <= N; i++) { let m = 0; for (let k = 0; k < 16; k++) m = Math.max(m, lr(0.5 + 0.48 * i / N, k / 16 * TAU)); samp.push(m); } // (the suit's girth down the shin, its widest)
     const rAt = (q) => { const x = clamp01(q) * N, i = Math.min(N - 1, Math.floor(x)); return lerp(samp[i], samp[i + 1], x - i); }; // q 0 the knee, 1 the floor
-    const th = 0.009, at = { a, b, ref: 'knee' }, keel = (k) => (a2) => k * Math.max(0, 1 - Math.abs(a2) / 0.75);
-    const plateAt = (q0, q1, a0, a1, { gap = 0.004, kl = 0, cols = 8, rows = 4 } = {}) => { const kf = keel(kl), r = (v, a2) => rAt(lerp(q0, q1, v)) + gap + th + kf(a2 || 0); Hard.add(K, Hard.shell({ y0: -q0 * Ls, y1: -q1 * Ls, r, a0, a1, th, rows, cols }), plate, at); return r; };
-    const r1 = plateAt(0.08, 0.42, -1.75, 1.75, { kl: 0.012 }), r2 = plateAt(0.45, 0.72, -1.65, 1.65, { gap: 0.003, kl: 0.009 });
-    plateAt(0.12, 0.46, Math.PI - 0.7, Math.PI + 0.7, { gap: 0, cols: 5 }); plateAt(0.74, 0.84, -2.7, 2.7, { gap: 0.002, cols: 10, rows: 2 }); // the calf's plate; the ankle's cuff
-    Hard.add(K, Hard.seam(-0.1 * Ls, -0.4 * Ls, r1, 0, 0.0035), null, at, true); Hard.add(K, Hard.seam(-0.47 * Ls, -0.7 * Ls, r2, 0, 0.0035), null, at, true);
-    const rk = rAt(0) + 0.012; Hard.add(K, Hard.shell({ y0: 0.05, y1: -0.065, r: (v, a2) => rk + 0.014 * Math.sin(Math.PI * v) + keel(0.006)(a2), a0: -1.05, a1: 1.05, th: 0.01, rows: 3, cols: 6 }), plate, at); // the kneecap
-    const ra = rAt(0.85) + 0.012, yk = -0.012, ya = -0.85 * Ls, xk = rk + 0.008;
+    const th = 0.0095, at = { a, b, ref: 'knee' }, keel = (k) => (a2) => k * Math.max(0, 1 - Math.abs(a2) / 0.78);
+    const plateAt = (q0, q1, a0, a1, mat, { gap = 0.004, kl = 0, cols = 8, rows = 4, t = th } = {}) => { const kf = keel(kl), r = (v, a2) => rAt(lerp(q0, q1, v)) + gap + t + kf(a2 || 0); Hard.add(K, Hard.shell({ y0: -q0 * Ls, y1: -q1 * Ls, r, a0, a1, th: t, rows, cols, bev: 0.0032 }), mat, at); return r; };
+    // Dark inner cyber-chassis core wrapping the lower leg
+    plateAt(0.06, 0.88, 0, TAU, joint, { gap: 0.001, cols: 12, rows: 3, t: 0.005 });
+    // Upper & lower sculpted front shin greaves with pronounced central armor keel
+    const r1 = plateAt(0.08, 0.44, -1.7, 1.7, plate, { gap: 0.0045, kl: 0.015 });
+    const r2 = plateAt(0.46, 0.74, -1.58, 1.58, plate, { gap: 0.0035, kl: 0.011 });
+    // Secondary bevel trim collar between upper/lower greaves + sculpted calf armor clamshell + ankle collar cuff
+    plateAt(0.42, 0.47, -1.4, 1.4, trim, { gap: 0.002, kl: 0.008, cols: 6, rows: 2, t: 0.007 });
+    plateAt(0.11, 0.52, Math.PI - 0.85, Math.PI + 0.85, plate, { gap: 0.003, cols: 6, rows: 4 });
+    plateAt(0.75, 0.86, -2.8, 2.8, trim, { gap: 0.003, cols: 10, rows: 2, t: 0.008 });
+    // Crisp hairline white-lit armor seams tracing the central keel and outer shin split
+    Hard.add(K, Hard.seam(-0.1 * Ls, -0.42 * Ls, r1, 0, 0.003), null, at, true);
+    Hard.add(K, Hard.seam(-0.48 * Ls, -0.72 * Ls, r2, 0, 0.0028), null, at, true);
+    Hard.add(K, Hard.seam(-0.12 * Ls, -0.41 * Ls, (v) => r1(v, sg * 1.18), sg * 1.18, 0.0024), null, at, true);
+    // Angular beveled knee shield + upper brow cap + glowing center slit
+    const rk = rAt(0) + 0.013;
+    const rkFn = (v, a2) => rk + 0.016 * Math.sin(Math.PI * clamp01(v)) + keel(0.009)(a2 || 0);
+    Hard.add(K, Hard.shell({ y0: 0.058, y1: -0.072, r: rkFn, a0: -1.12, a1: 1.12, th: 0.011, rows: 4, cols: 6, bev: 0.0035 }), plate, at);
+    Hard.add(K, Hard.seam(0.038, -0.052, rkFn, 0, 0.0028), null, at, true);
+    // Machined knee & ankle rotor hubs, outer lit rings, and twin pistons (lateral + rear Achilles)
+    const ra = rAt(0.85) + 0.012, yk = -0.01, ya = -0.85 * Ls, xk = rk + 0.008;
     for (const o of [1, -1]) {
-      Hard.add(K, Hard.disc(o > 0 ? 0.034 : 0.026, 0.016), joint, { ...at, off: [o * xk, yk, -0.006], side: sg });
-      Hard.add(K, Hard.disc(0.022, 0.012), joint, { ...at, off: [o * ra, ya, -0.006], side: sg });
+      Hard.add(K, Hard.disc(o > 0 ? 0.036 : 0.027, 0.017), joint, { ...at, off: [o * xk, yk, -0.006], side: sg });
+      Hard.add(K, Hard.disc(0.024, 0.013), joint, { ...at, off: [o * ra, ya, -0.006], side: sg });
     }
-    Hard.add(K, Hard.strut([sg * (xk + 0.004), yk - 0.03, -0.022], [sg * (ra + 0.002), ya + 0.02, -0.018], 0.0065), joint, at); // the piston
-    Hard.add(K, Hard.ring(0.018, 0.023), null, { ...at, off: [xk + 0.0085, yk, -0.006], side: sg }, true); Hard.add(K, Hard.ring(0.011, 0.014), null, { ...at, off: [ra + 0.0065, ya, -0.006], side: sg }, true);
+    Hard.add(K, Hard.strut([sg * (xk + 0.004), yk - 0.03, -0.02], [sg * (ra + 0.002), ya + 0.02, -0.016], 0.007), trim, at);
+    Hard.add(K, Hard.strut([0, -0.5 * Ls, -(rAt(0.5) + 0.014)], [0, ya - 0.01, -(rAt(0.85) + 0.012)], 0.0065), trim, at);
+    Hard.add(K, Hard.ring(0.019, 0.023), null, { ...at, off: [xk + 0.009, yk, -0.006], side: sg }, true);
+    Hard.add(K, Hard.ring(0.012, 0.015), null, { ...at, off: [ra + 0.007, ya, -0.006], side: sg }, true);
   }
-  // his steel foot (look B): a plated boot, flat-topped and square-toed, on a thick sole (hard.js block; the foot's own frame: y up from
-  // the floor, z to the toes)
+  // Heavy sculpted Void-Ronin combat boot (concept_8 / concept_10): tapered matte-obsidian armor upper (no flat overhead mirror glare),
+  // tight anatomical heel profile (no protruding rear brick), lugged rubber tread sole with arch notch, beveled toe cap & diagonal instep strap
   steelFoot(side, mesh, T) {
-    const boot = Hard.block([[-0.075, 0.04, 0.07, 0.016], [-0.05, 0.048, 0.105, 0.016], [0, 0.052, 0.11, 0.016], [0.05, 0.054, 0.086, 0.016], [0.11, 0.056, 0.062, 0.016], [0.17, 0.052, 0.05, 0.016], [0.215, 0.04, 0.036, 0.016], [0.23, 0.03, 0.028, 0.016]], 0.014);
-    const sole = Hard.block([[-0.08, 0.044, 0.02, 0], [0, 0.05, 0.02, 0], [0.12, 0.058, 0.02, 0], [0.2, 0.052, 0.02, 0], [0.236, 0.034, 0.02, 0]], 0.004);
-    return { k: 'boot', side, m: mesh(boot, this.plateMat(T)), sole: mesh(sole, T('#26272c', { rimK: 1.1, keep: 0.12 })) };
+    const bootMat = this.mBootC || (this.mBootC = T('#1c1f28', { gloss: 0.18, rimK: 1.15, keep: 0.16 }));
+    const bootTrim = this.mBootTrimC || (this.mBootTrimC = T('#2d3240', { gloss: 0.24, rimK: 1.24, keep: 0.24 }));
+    const soleMat = this.mSoleC || (this.mSoleC = T('#121318', { gloss: 0.14, rimK: 1.05, keep: 0.12 }));
+    const upper = Hard.block([
+      [-0.064, 0.036, 0.078, 0.022], [-0.044, 0.046, 0.114, 0.022], [-0.006, 0.050, 0.118, 0.022],
+      [0.044, 0.054, 0.088, 0.022], [0.106, 0.058, 0.066, 0.022], [0.168, 0.054, 0.051, 0.022],
+      [0.212, 0.042, 0.039, 0.021], [0.232, 0.028, 0.029, 0.020],
+    ], 0.018);
+    // Main midsole platform with arch recess
+    const sole = Hard.block([
+      [-0.068, 0.041, 0.024, 0.007], [-0.012, 0.049, 0.024, 0.007], [0.052, 0.051, 0.024, 0.012],
+      [0.122, 0.060, 0.024, 0.007], [0.202, 0.054, 0.024, 0.007], [0.238, 0.033, 0.022, 0.010],
+    ], 0.006);
+    // Sculpted heavy tread lugs (tucked cleanly under heel & forefoot), sloped toe-cap armor, diagonal instep strap, snug heel counter
+    const heelLug = Hard.block([[-0.066, 0.039, 0.011, 0], [-0.014, 0.046, 0.011, 0]], 0.004);
+    const foreLug1 = Hard.block([[0.092, 0.056, 0.010, 0], [0.145, 0.058, 0.010, 0]], 0.004);
+    const foreLug2 = Hard.block([[0.166, 0.055, 0.010, 0], [0.222, 0.043, 0.011, 0.001]], 0.004);
+    const toeCap = Hard.block([[0.148, 0.056, 0.056, 0.023], [0.198, 0.048, 0.043, 0.023], [0.236, 0.031, 0.030, 0.021]], 0.016);
+    const instepStrap = Hard.block([[0.044, 0.056, 0.091, 0.048], [0.094, 0.060, 0.072, 0.036]], 0.011);
+    const heelCounter = Hard.block([[-0.066, 0.039, 0.106, 0.024], [-0.028, 0.050, 0.118, 0.030]], 0.012);
+    return { k: 'boot', side, m: mesh(upper, bootMat), sole: mesh(sole, soleMat), extra: [
+      mesh(heelLug, soleMat), mesh(foreLug1, soleMat), mesh(foreLug2, soleMat),
+      mesh(toeCap, bootTrim), mesh(instepStrap, bootTrim), mesh(heelCounter, bootTrim),
+    ] };
   }
   // her cyber-combat stiletto booties (2026-12-01, the user: "Can they be heels? I know impractical combat wise, but it'd be sick"; the
   // short combat boots of 2026-11-30 went): in the foot's own frame (y up from the floor the ankle joint stands on, z to the toes, +x the
@@ -3424,10 +3550,11 @@ class HeroFigure extends Figure {
     return { k: 'boot', veeBoot: true, side, tread, m: mesh(upper, up), sole: mesh(sole, so), extra: [mesh(blade, gun), mesh(cup, up), edge(-1, 0.0007, 0.0011, chrome), edge(1, 0.0006, 0.0009, so), mesh(cap, up)] };
   }
   // his console (makeClothes says what it is): on the left forearm, held by two turns of the wraps
-  makeConsole(T, wrap, LR) {
-    const g = this.consoleM = new THREE.Group(), body = T('#24262c', { gloss: 0.7, rimK: 1.3 }), col = new THREE.Color(SUIT_WHITE.clyde);
+  makeConsole(T, wrap, LR, onGauntlet = false) {
+    const g = this.consoleM = new THREE.Group(), body = T(onGauntlet ? '#181a22' : '#24262c', { gloss: 0.85, rimK: 1.35, keep: 0.22 }), col = new THREE.Color(SUIT_WHITE.clyde);
+    this.consoleOff = onGauntlet ? 0.012 : 0.004;
     const m = (geo, mat) => { const o = new THREE.Mesh(geo, mat); o.frustumCulled = false; g.add(o); return o; }, C = this.con = { ui: [] };
-    let R0 = 0; for (let i = 0; i < 16; i++) R0 += LR.armL(0.78, i / 16 * TAU) / 16; R0 += 0.004; // (the forearm's girth there, and the wraps)
+    let R0 = 0; for (let i = 0; i < 16; i++) R0 += LR.armL(0.78, i / 16 * TAU) / 16; R0 += this.consoleOff; // (the forearm's girth there, plus gauntlet or wraps)
     const arc = (sh, a0, a1, rho, n) => { for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; sh.lineTo(rho * Math.sin(a), -R0 + rho * Math.cos(a)); } }; // (round the forearm's axis, R0 below the middle)
     const ext = (sh, d, bt, bs) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: bt, bevelSize: bs, bevelSegments: 1, curveSegments: 4 }); geo.translate(0, 0, -d / 2); return geo; };
     const P0 = 1.0, ex = R0 * Math.sin(P0), ey = -R0 * (1 - Math.cos(P0)), top = 0.012, half = 0.022, len = 0.112, sh = new THREE.Shape();
@@ -3757,7 +3884,7 @@ class HeroFigure extends Figure {
           }
           const vx = this.vel.dot(X), vz = this.vel.dot(Z), vl = Math.hypot(vx, vz) || 1, bil = p.billow ? p.billow * sk * sstep(0.95, 0.5, v) : 0, off = p.offAt ? p.offAt(v) : p.off, dw = p.dip ? p.dipW(v) : 0;
           p.l.ring(i, C, X, Tn, Z, (th) => {
-            const dv = dw ? p.dip(th) * dw : 0, q = xsec(v - dv, th, off, p.smooth || (p.shirt ? 0.25 : 0), p.drape || 0); let x = q[0], z = q[1]; // (dip: the ring lower round there, a waistband sitting low behind)
+            const dv = dw ? p.dip(th) * dw : 0, o2 = p.offTh ? p.offTh(v, th, i) : off, q = xsec(v - dv, th, o2, p.smooth || (p.shirt ? 0.25 : 0), p.drape || 0); let x = q[0], z = q[1]; // (dip: the ring lower round there, a waistband sitting low behind)
             if (bil) { const co = Math.cos(th), si = Math.sin(th), away = Math.max(0, -(co * vx + si * vz) / vl), f = bil * (away + 0.35 * Math.sin(tt * 21 + th * 4 + v * 14)); x += co * f; z += si * f;
               if (p.open) { const ed = Math.max(lobe(th, Math.PI / 2 + op, 0.5), lobe(th, Math.PI / 2 - op + TAU, 0.5)); x -= vx / vl * ed * bil * 0.8; z -= vz / vl * ed * bil * 0.8; } } // the open edges pulled back
             _LV[0] = x; _LV[1] = (edge ? edge(th) * Lt : 0) - dv * Lt; _LV[2] = z; return _LV; }, t0, t1);
@@ -3915,7 +4042,7 @@ class HeroFigure extends Figure {
       ou.copy(J.cRt).negate().addScaledVector(at.t, at.t.dot(J.cRt)).multiplyScalar(0.6); al.copy(_du).addScaledVector(at.t, -at.t.y); ou.addScaledVector(al, 0.8).addScaledVector(J.cF, -0.3); ou.addScaledVector(at.t, -ou.dot(at.t)).normalize();
       // (its middle on the forearm's own surface that way: the suit's girth there, the widest within a few degrees, and the wraps)
       al.copy(at.t); sd.crossVectors(ou, al).normalize(); limbFrame(at.t, J.cF, X, Z); const th = Math.atan2(ou.dot(Z), ou.dot(X)), lr = this.limbR.armL; let rr = 0; for (const d of [-0.35, 0, 0.35]) rr = Math.max(rr, lr(0.78, th + d));
-      _m4.makeBasis(sd, ou, al); cg.quaternion.setFromRotationMatrix(_m4); cg.position.copy(at.p).addScaledVector(ou, (rr + 0.004) * s); cg.scale.setScalar(s);
+      _m4.makeBasis(sd, ou, al); cg.quaternion.setFromRotationMatrix(_m4); cg.position.copy(at.p).addScaledVector(ou, (rr + (this.consoleOff || 0.004)) * s); cg.scale.setScalar(s);
       const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk);
       for (const mt of this.con.ui) { const U = mt.uniforms; U.uFill.value = 0.08 + 0.92 * wt; U.uT.value = tt; U.uLit.value = FX.lit * (1.3 + 0.9 * wt); }
     }
@@ -4642,19 +4769,19 @@ class HeroFigure extends Figure {
       if (r.sash !== undefined) { // (look B) the sash's ends: from its knot on the front of the waist, a hand to his left, hanging over the trousers, a tassel on each
         const v = 0.183; torsoFrame(v); const q = xsec(v, -Math.PI / 2 + 0.3, 0.06); // (xsec's −π/2 is his front, π/2 his back)
         _da.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]);
-        if (!r.sash) { const kz = this._kz || (this._kz = new V3()); _db.subVectors(_da, C).normalize(); this.sashKnot.position.copy(_da); this.sashKnot.quaternion.setFromUnitVectors(kz.set(0, 0, 1), _db); this.sashKnot.scale.set(0.062 * s, 0.05 * s, 0.04 * s); }
-        _da.addScaledVector(_du, -0.014 * s).addScaledVector(J.Rt, (r.sash ? 0.012 : -0.008) * s);
+        if (!r.sash) { const kz = this._kz || (this._kz = new V3()); _db.subVectors(_da, C).normalize(); this.sashKnot.position.copy(_da); this.sashKnot.quaternion.setFromUnitVectors(kz.set(0, 0, 1), _db); this.sashKnot.scale.setScalar(s); }
+        _da.addScaledVector(_du, -0.016 * s).addScaledVector(J.Rt, (r.sash ? 0.014 : -0.012) * s);
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, floor: -1e9, gravity: 10, drag: 0.1, flutter: 2 + spd * 0.8, time: tt + r.sash * 1.7, wind: [wind[0] * 0.6 - J.F.x * 0.3, 0.2, wind[2] * 0.6 - J.F.z * 0.3] });
         const pts = r.a.pts, n = pts.length, X3 = this._sx || (this._sx = new Float32Array(3)), cp = this._sashCap || (this._sashCap = [new Float32Array(8), new Float32Array(8)]);
-        cp[0].set([J.hpR.x, J.hpR.y, J.hpR.z, J.knR.x, J.knR.y, J.knR.z, 0.11 * s, 0.16 * s]); cp[1].set([J.hpL.x, J.hpL.y, J.hpL.z, J.knL.x, J.knL.y, J.knL.z, 0.11 * s, 0.16 * s]); // (over the trousers, not through them)
+        cp[0].set([J.hpR.x, J.hpR.y, J.hpR.z, J.knR.x, J.knR.y, J.knR.z, 0.12 * s, 0.165 * s]); cp[1].set([J.hpL.x, J.hpL.y, J.hpL.z, J.knL.x, J.knL.y, J.knL.z, 0.12 * s, 0.165 * s]); // (over the trousers, not through them)
         for (let k = 1; k < n; k++) { const pt = pts[k]; X3[0] = pt.x; X3[1] = pt.y; X3[2] = pt.z; for (const c of cp) this.pushOut(X3, 0, c); const dx = X3[0] - pt.x, dy = X3[1] - pt.y, dz = X3[2] - pt.z; pt.x += dx; pt.y += dy; pt.z += dz; pt.px += dx; pt.py += dy; pt.pz += dz; }
         r.a.cap(1);
-        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3()), w = 0.019 * s;
+        const tg = this._tg || (this._tg = new V3()), rf = this._tref || (this._tref = new V3()), w = 0.0175 * s;
         for (let k = 0; k < n; k++) { const a2 = pts[Math.max(0, k - 1)], e = pts[Math.min(n - 1, k + 1)]; tg.set(e.x - a2.x, e.y - a2.y, e.z - a2.z).normalize(); rf.copy(J.F); limbFrame(tg, rf, X, Z);
-          r.tube.ring(k, pts[k], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * w; return _LV; }); }
+          r.tube.ring(k, pts[k], X, tg, Z, (th) => { const br = w * (1 + 0.16 * Math.sin(th * 3 + k * 1.35)); _LV[0] = Math.cos(th) * br; _LV[1] = 0; _LV[2] = Math.sin(th) * br; return _LV; }); }
         r.tube.commit();
-        const e = pts[n - 1], e2 = pts[n - 2]; tg.set(e.x - e2.x, e.y - e2.y, e.z - e2.z).normalize(); r.tassel.position.set(e.x, e.y, e.z).addScaledVector(tg, 0.03 * s); r.tassel.quaternion.setFromUnitVectors(_du, _db.copy(tg).negate()); r.tassel.scale.setScalar(s);
+        const e = pts[n - 1], e2 = pts[n - 2]; tg.set(e.x - e2.x, e.y - e2.y, e.z - e2.z).normalize(); r.tassel.position.set(e.x, e.y, e.z).addScaledVector(tg, 0.05 * s); r.tassel.quaternion.setFromUnitVectors(_du, _db.copy(tg).negate()); r.tassel.scale.setScalar(s);
         continue;
       }
       if (r.tail) { // his wraps' ends: two from a knot where each wrap finishes, on the outside of the ankle and of the wrist; flat, cut square, turning

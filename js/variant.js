@@ -13,11 +13,11 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    // (2026-11-23, the user: "I love the Overwatch 2 hanzo look alot, the mechanical leg paired with the typical japnese pants ish straps
-    // looking thing and his hair + beard combo": the concepts made from it are dev/look-2026-11-23/concepts. B is that look, built in steps;
-    // A is today's Clyde, untouched, until the user picks. dress.js reads it as HeroFigure.cB; hard.js makes his steel)
-    cLook: { name: 'His look', short: 'Look', group: 'clyde',
-      opts: [['A', 'Today', 'the suit, the baggy cargo trousers, the leg wraps'], ['B', 'Cloth and steel', 'wide trousers gathered under the knee over mechanical shins and feet, a rope sash']],
+    // (2026-11-23 / 2026-12-03, Void-Ronin Shotgunner: bare circuit torso + existing prints, sculpted topknot head, braided dark rope obi,
+    // pleated hakama + waist flaps, left obsidian cyber-gauntlet, right forearm wraps + bicep band, dark cyber-greaves & heavy treaded boots;
+    // B is now default, with A preserved as Legacy in Try options)
+    cLook: { def: 'B', name: 'His look', short: 'Look', group: 'clyde',
+      opts: [['A', 'Legacy', 'the earlier suit, baggy cargo joggers and leg wraps'], ['B', 'Void-Ronin', 'bare circuit torso, braided dark rope obi, pleated hakama, left cyber-gauntlet, obsidian cyber-greaves and treaded boots']],
       onSet() { applyClydeBody(); Variant.rebuild('clyde'); } }, // (his build changes with it: dress.js CLYDE_B_BUILD)
     // (2026-11-01, HQ's call: The arcade rooftop → At night built in; the dusk rooftop gone with its code, js/world.js.)
     // (2026-10-25, HQ's pick: Title: Earth's rings → The crown built in, production too; today's metal rings and The capital gone with
