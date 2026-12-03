@@ -251,9 +251,9 @@ const FX = {
   shard(x, y, z, vx, vy, vz, { size = 0.12, color = '#2a2230', life = 1.4, grav = 20 } = {}) {
     return this.p({ shard: true, x, y, z, vx, vy, vz, size, color, life, max: life, grav, rx: crand(0, TAU), ry: crand(0, TAU), vr: crand(-12, 12) });
   },
-  // a slash hanging in space: grows from p1 toward p2, then fades
-  slashLine(x1, y1, z1, x2, y2, z2, { color = '#fff', width = 0.06, life = 0.3, delay = 0 } = {}) {
-    return this.p({ t: T_STREAK, slash: true, x1, y1, z1, x2, y2, z2, color, width, life: life + delay, max: life, delay, add: true });
+  // a slash hanging in space: grows from p1 toward p2, then fades (instant: full length on frame 0; add=false: opaque ink stroke on WebGPU)
+  slashLine(x1, y1, z1, x2, y2, z2, { color = '#fff', width = 0.06, life = 0.3, delay = 0, add = true, instant = false } = {}) {
+    return this.p({ t: T_STREAK, slash: true, x1, y1, z1, x2, y2, z2, color, width, life: life + delay, max: instant ? life / 0.8 : life, delay, add, sprayed: instant });
   },
   text(x, y, z, str, opts = {}) { return HUD.worldText(x, y, z, str, opts); },
   // A verb (GUARDED, OPEN, READ...): the story shows each only its first three times a session, and never with hints off;
@@ -352,6 +352,46 @@ const FX = {
     if (!ent.fig || !ent.fig.segs) return;
     this.ghosts.push({ segs: ent.fig.segs.map((s) => [s[0].clone(), s[1].clone(), s[2]]), color: new THREE.Color(color), a0: alpha, alpha, life, max: life });
     if (this.ghosts.length > 60) this.ghosts.shift();
+  },
+  // Partial-limb / blade-fan ghost segments: array of [V3 start, V3 end, radius] drawn on the native WebGPU ghost instancer
+  segGhost(segs, color, alpha = 0.5, life = 0.08) {
+    if (!segs || !segs.length) return;
+    this.ghosts.push({ segs, color: new THREE.Color(color), a0: alpha, alpha, life, max: life });
+    if (this.ghosts.length > 72) this.ghosts.shift();
+  },
+  // Pitch-black non-additive ink blade capsule (uses WebGPU NormalBlending T_STREAK) for sakuga leg-fans & trouser-cuff wedges
+  inkBlade(x1, y1, z1, x2, y2, z2, { color = '#06070b', width = 0.066, life = 0.065 } = {}) {
+    return this.slashLine(x1, y1, z1, x2, y2, z2, { color, width: Math.min(0.076, width), life, add: false, instant: true });
+  },
+  // Tapered razor-sharp horizontal/tilted crescent arc (or 360 ring when spread >= Math.PI) built from instant slashLine segments
+  crescentArc(x, y, z, fx, fz, radius, spread = 1.15, { color = '#e8f6ff', width = 0.024, life = 0.14, lift = 0, segs = 6, ink = false } = {}) {
+    const base = Math.atan2(fx, fz), full = spread >= Math.PI - 0.05;
+    for (let i = 0; i < segs; i++) {
+      const u0 = i / segs, u1 = (i + 1) / segs, um = (u0 + u1) * 0.5;
+      const a0 = base + (u0 - 0.5) * spread * 2, a1 = base + (u1 - 0.5) * spread * 2;
+      const taper = full ? 1 : Math.sin(Math.PI * um);
+      const r0 = full ? radius : radius * (0.86 + 0.14 * Math.sin(Math.PI * u0));
+      const r1 = full ? radius : radius * (0.86 + 0.14 * Math.sin(Math.PI * u1));
+      const y0 = y + lift * (full ? 0 : Math.sin(Math.PI * u0)), y1 = y + lift * (full ? 0 : Math.sin(Math.PI * u1));
+      const w = Math.max(0.004, width * taper);
+      if (ink) this.inkBlade(x + Math.sin(a0) * r0, y0 - 0.004, z + Math.cos(a0) * r0, x + Math.sin(a1) * r1, y1 - 0.004, z + Math.cos(a1) * r1, { width: Math.min(0.072, w * 2.1), life: life * 0.92 });
+      this.slashLine(x + Math.sin(a0) * r0, y0, z + Math.cos(a0) * r0, x + Math.sin(a1) * r1, y1, z + Math.cos(a1) * r1, { color, width: w, life, instant: true });
+    }
+  },
+  // Vertical razor Mach crescent pair perpendicular to forward travel (ux, uz) — sleek opposing curved shock arcs (never polygonal rings)
+  machRing(x, y, z, ux, uz, radius, { color = '#e8f6ff', width = 0.02, life = 0.14, segs = 10 } = {}) {
+    const rx = -uz, rz = ux;
+    for (const startA of [0.18, Math.PI + 0.18]) {
+      const span = Math.PI * 0.78;
+      for (let i = 0; i < segs; i++) {
+        const u0 = i / segs, u1 = (i + 1) / segs, um = (u0 + u1) * 0.5;
+        const a0 = startA + u0 * span, a1 = startA + u1 * span;
+        const taper = Math.sin(Math.PI * um);
+        const r0 = radius * (0.9 + 0.1 * Math.sin(Math.PI * u0)), r1 = radius * (0.9 + 0.1 * Math.sin(Math.PI * u1));
+        const c0 = Math.cos(a0) * r0, s0 = Math.sin(a0) * r0, c1 = Math.cos(a1) * r1, s1 = Math.sin(a1) * r1;
+        this.slashLine(x + rx * c0, y + s0, z + rz * c0, x + rx * c1, y + s1, z + rz * c1, { color, width: Math.max(0.004, width * taper), life, instant: true });
+      }
+    }
   },
 
   // ── simulation ──────────────────────────────────────────────────────────

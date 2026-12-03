@@ -65,7 +65,11 @@ Object.assign(Player, {
       if (this.state === 'gather') this.abandonGather('dash');
       const cancels = canAct || ['attack', 'slide', 'iaiCharge', 'wallrun', 'climb', 'grapple', 'heroLand', 'launch', 'finisher', 'elim'].includes(this.state) || (this.state === 'dash' && this.stateT > 0.1);
       const moving = Math.hypot(mv[0], mv[1]) > 0.3;
-      if (this.sprint && this.onGround && this.state === 'free' && moving && !this.guarding) { this.coilT = 0; this.rushCharge = 0; this.rushBurnT = 0; }
+      if (this.sprint && this.onGround && this.state === 'free' && moving && !this.guarding) {
+        this.coilT = 0; this.rushCharge = 0; this.rushBurnT = 0;
+        const sp0 = Math.hypot(this.vx, this.vz), mvL = Math.hypot(mv[0], mv[1]);
+        this.coilAnchor = this.hero === 'vee' && typeof Variant !== 'undefined' && Variant.is('veeMidCharge', 'A') && (Input.held('back') || (sp0 > 1.5 && mvL > 0.3 && (mv[0] * this.vx + mv[1] * this.vz) / (sp0 * mvL) < -0.35));
+      }
       else if (cancels && this.dashCD <= 0 && (this.onGround || this.airDash > 0 || this.state === 'wallrun' || this.state === 'climb')) {
         this.leaveMoveState();
         if (this.onGround && moving && !this.guarding) { this.sprint = true; this.walkToggle = false; this.lostT = 0; }
@@ -382,12 +386,10 @@ Object.assign(Player, {
   // solved boots skip, movement.js stride)
   fastTread(x, y, z, push, speed, dir) {
     const mfx = Settings.get('motionFx') || 0, rush = this.rush, up = Math.min(1, speed / 20);
-    // (Vee past 12 m/s, each leap's brief slap of a strike: one razor-thin shear of air off the tarmac and a chip or two of grit skimming
-    // flat behind the heel; no spray, no dust, no prints: the 009 Re:Cyborg run is clean)
+    // (Vee past 12 m/s: Beat 3B's supersonic footwork styles own their tarmac nicks, rings and sparks in VeeMove.supersonicFx)
     if (this.hero === 'vee' && speed > 12) {
       if (push || !(mfx > 0)) return;
-      FX.ring(x, y + 0.04, z, 0.12, 0.85 + 0.01 * speed, { color: this.rushBonus > 0 ? '#ffe6a8' : '#e8f6ff', life: 0.18, thick: 0.025 });
-      FX.chips(x, y + 0.01, z, { dir: [dir[0], 0.18, dir[1]], n: chance(0.5) ? 2 : 1, speed: [2.5, 5], spread: 0.25, size: [0.012, 0.028], hot: 0, streak: 0.3 });
+      FX.chips(x, y + 0.01, z, { dir: [dir[0], 0.16, dir[1]], n: chance(0.45) ? 2 : 1, speed: [2.5, 5], spread: 0.22, size: [0.011, 0.025], hot: 0, streak: 0.25 });
       return;
     }
     FX.dust(x, y, z, push ? 1 : rush ? 2 : 3, { dir, speed: push ? 2.2 + 3 * up : 1.8 + 2.4 * up, up: push ? 0.2 : 0.26, size: push ? [0.05, 0.12] : [0.07, 0.16], life: [0.12, 0.26] });
@@ -519,9 +521,9 @@ Object.assign(Player, {
     }
     // (a charge begun standing: the stick moves nothing, she brakes as if it were let go, FB-959; gaitSpeed0's 0 alone kept her sliding on
     // the momentum the run's bleed keeps)
-    // (Vee's brake-skid: stationary yaw while charging; release aims along movement keys or camera look)
-    const skid = VeeMove.skidding(this);
-    this.physics(dt, skid || ((this.jumpCharging() || this.rushCharge > 0) && !this.sprint && this.onGround) ? MV_STILL : mv, skid ? 0 : MV.DECEL);
+    // (Vee's Anchor-Snap brake-skid: freeze yaw immediately when coilAnchor latches so S+Shift never whips her backward before planting)
+    const skid = VeeMove.skidding(this), anchorLock = skid || (this.coilT >= 0 && this.coilAnchor);
+    this.physics(dt, anchorLock || ((this.jumpCharging() || this.rushCharge > 0) && !this.sprint && this.onGround) ? MV_STILL : mv, anchorLock ? 0 : MV.DECEL);
     if (this.tryVault(mv, false)) return;
     // Apex's climb: jump into a wall and keep holding jump
     if (!this.onGround && Input.held('jump') && this.wall && this.intoWall(mv) > 0.6 && !this.climbUsed && this.vy < 7 && this.wallBox && this.wallBox.y1 > this.y + 1) { this.startClimb(); return; }
@@ -723,12 +725,10 @@ Object.assign(Player, {
   // coil. Held past full, the coil burns Weight, and each one raises the sprint
   // itself by RUSH_GAIN. That raise lasts exactly as long as the momentum: stop,
   // hit a wall, get slowed by anything, and it's gone.
-  stopSprint() { if (this.rushBonus > 0 || this.broke) Sound.rushLost(); this.bonusLostT = 0; this.broke = false; this.sprint = false; this.rush = false; this.rushBonus = 0; this.coilT = -1; this.rushCharge = 0; this.lostT = 0; },
+  stopSprint() { if (this.rushBonus > 0 || this.broke) Sound.rushLost(); this.bonusLostT = 0; this.broke = false; this.sprint = false; this.rush = false; this.rushBonus = 0; this.coilT = -1; this.coilAnchor = false; this.rushCharge = 0; this.lostT = 0; },
   updateRush(dt, mv) {
     const moving = Math.hypot(mv[0], mv[1]) > 0.3, sp = Math.hypot(this.vx, this.vz);
     Sound.rushHum(this.coilT >= MV.RUSH_TAP ? this.rushCharge : 0, this.rushBonus);
-    // (Vee's brake-skid: Shift held on the move digs her heels in and skids her down into the coil, braking on purpose: neither the stop nor
-    // the lost momentum ends the sprint under it, and the speed she had going in is kept for the launch, coilSpeed0)
     const skid = VeeMove.skidding(this);
     if (this.sprint) {
       // the momentum check: every state that keeps your speed keeps the sprint
@@ -744,12 +744,21 @@ Object.assign(Player, {
     }
     this.rush = this.sprint && !skid && (this.broke || this.rushBonus > 0 || sp > MV.SPRINT + 1); // once through the barrier, the rush holds until the momentum breaks
     if (this.coilT < 0) return;
-    if (!this.sprint || this.state !== 'free' || !this.onGround) { this.coilT = -1; this.rushCharge = 0; return; } // the coil needs the sprint under it
+    if (!this.sprint || this.state !== 'free' || !this.onGround) { this.coilT = -1; this.coilAnchor = false; this.rushCharge = 0; return; } // the coil needs the sprint under it
     if (Input.held('dash')) {
       const was = this.coilT;
       this.coilT += dt;
-      if (this.coilT < MV.RUSH_TAP) return;
-      if (VeeMove.skidding(this)) this.brakeSkid(dt, sp, was < MV.RUSH_TAP);
+      // Split charge intent (Variant 'veeMidCharge' === 'A'): detect Back (S) or opposing stick immediately so yaw locks before braking
+      if (this.hero === 'vee' && typeof Variant !== 'undefined' && Variant.is('veeMidCharge', 'A') && !this.coilAnchor) {
+        const mvLen = Math.hypot(mv[0], mv[1]);
+        const pullingBack = Input.held('back') || (sp > 1.5 && mvLen > 0.3 && (mv[0] * this.vx + mv[1] * this.vz) / (sp * mvLen) < -0.35);
+        if (pullingBack) this.coilAnchor = true;
+      }
+      const minT = this.coilAnchor ? 0.05 : MV.RUSH_TAP;
+      if (this.coilT < minT) return;
+      if (VeeMove.skidding(this)) this.brakeSkid(dt, sp, was < minT || !this._wasSkid);
+      else if (VeeMove.overCharging(this)) this.coilSpeed0 = Math.max(this.coilSpeed0 || 0, sp);
+      this._wasSkid = VeeMove.skidding(this);
       if (this.rushCharge < 1) {
         this.rushCharge = Math.min(1, this.rushCharge + dt * Combat.chargeRate() / MV.RUSH_CHARGE);
         if (this.rushCharge >= 1) Sound.say('rushLevel', { L: 1 });
@@ -765,16 +774,15 @@ Object.assign(Player, {
       return;
     }
     // let go
-    const tap = this.coilT < MV.RUSH_TAP, c = this.rushCharge;
-    this.coilT = -1; this.rushCharge = 0; this.rushBurnT = 0;
+    const tap = this.coilT < (this.coilAnchor ? 0.05 : MV.RUSH_TAP), c = this.rushCharge;
+    this.coilT = -1; this.coilAnchor = false; this._wasSkid = false; this.rushCharge = 0; this.rushBurnT = 0;
     if (tap) { if (this.dashCD <= 0) this.startDash(mv); } // a tap while sprinting is still the dash (and the dodge)
     else this.launchRush(mv, c);
   },
-  // Vee's brake-skid, each tick of the held coil: the speed bled off (~0.45 s from a sprint to a crawl), the heel's sparks thrown ahead
-  // while it scrapes, the ground cracking in stages and grit hopping round her loaded heels as the charge builds (VeeMove.pressure)
+  // Vee's snappy 75 ms stiletto Anchor-Snap heel-plant: crisp stop, sparks ahead, locked yaw while charging, explosive snap-turn on release
   brakeSkid(dt, sp, first) {
     if (first) { this.coilSpeed0 = Math.max(this.coilSpeed0 || 0, sp); this.skidL = { stage: 0 }; Sound.slideStart(); }
-    const brake = Math.exp(-5.4 * dt); this.vx *= brake; this.vz *= brake;
+    const brake = Math.exp(-22 * dt); this.vx *= brake; this.vz *= brake;
     if (Math.hypot(this.vx, this.vz) < 0.05) this.vx = this.vz = 0;
     const J = this.J, mfx = Settings.get('motionFx') || 0;
     if (J && mfx > 0 && sp > 1.8 && chance(dt * (22 + 4 * sp))) {

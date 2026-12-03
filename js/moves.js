@@ -464,6 +464,27 @@ const VEE_FAST = {
   drop: [-0.055, -0.135, -0.04, -0.03], lean: [14.5, 0.5, 4], line: [62.5, 9.5], chest: 1, pelvis: [0.12, 0.62, 0.12], head: [8, 26],
   back: [0.04, 0.16], push: [0.69, 0.84, 1.0], lift: 0.12,
 };
+// Beat 3B (2026-12-03): three supersonic footwork profiles for Vee (never floaty Clyde bounding leaps; capped literal cadence + dead-level
+// predatory torso stillness + razor-low stiletto swing trajectories, live-switchable via Variant 'veeUltraFoot')
+const VEE_STAB_SWING = [[0, -0.436, 0, 0.69], [0.1, -0.47, 0.085, 0.88], [0.22, -0.2, 0.185, 0.5],
+  [0.38, 0.24, 0.19, 0.08], [0.55, 0.47, 0.15, -0.09], [0.74, 0.58, 0.09, -0.05], [0.9, 0.616, 0.035, 0.06], [1, 0.619, 0, 0.13]];
+const VEE_ENGRAVE_SWING = [[0, -0.436, 0, 0.69], [0.14, -0.49, 0.055, 0.86], [0.3, -0.31, 0.13, 0.52],
+  [0.48, 0.05, 0.155, 0.15], [0.66, 0.35, 0.115, -0.08], [0.84, 0.56, 0.05, 0.02], [0.94, 0.614, 0.018, 0.09], [1, 0.619, 0, 0.13]];
+const VEE_SHOCK_SWING = [[0, -0.436, 0, 0.69], [0.11, -0.5, 0.075, 0.9], [0.25, -0.32, 0.17, 0.55],
+  [0.44, 0.14, 0.19, 0.12], [0.64, 0.41, 0.135, -0.11], [0.82, 0.57, 0.06, -0.02], [0.93, 0.616, 0.024, 0.08], [1, 0.619, 0, 0.13]];
+const VEE_ULTRA = {
+  // A: Blade Gait (frozen predatory torso, capped ~240 spm stiletto stabs, rapid strobe snap-through swing, leg-fan ghosts)
+  A: { rate: 1.94, rateTop: 2.02, travel: 1.18, travelTop: 1.28, grav: 2.85, gravTop: 3.1, drop: -0.095, dropOv: -0.025,
+    line: [32, 6], chest: 0, pelvis: [0.34, 0.08], head: 16, back: 0.09, bobDamp: 0.94, calm: 0.88, swing: VEE_STAB_SWING, meter: null },
+  // B: Heel Engraving + Broken Meter (dead-level eyes, uneven 3-beat catch-catch-drive rhythm, low trouser-cuff skim)
+  B: { rate: 1.88, rateTop: 1.96, travel: 1.14, travelTop: 1.24, grav: 2.75, gravTop: 3.0, drop: -0.12, dropOv: -0.032,
+    line: [39, 7], chest: 1, pelvis: [0.42, 0.09], head: 20, back: 0.11, bobDamp: 0.96, calm: 0.86, swing: VEE_ENGRAVE_SWING,
+    meter: [1.11, 1.09, 0.80], meterTravel: [0.89, 0.91, 1.20] },
+  // C: Shock-Step Shear (hybrid: frozen upper stillness, 3-beat aggressive drive, fierce aerodynamic lean, low stiletto whip)
+  C: { rate: 1.90, rateTop: 1.98, travel: 1.17, travelTop: 1.3, grav: 2.72, gravTop: 2.95, drop: -0.13, dropOv: -0.035,
+    line: [43, 8], chest: 1, pelvis: [0.46, 0.1], head: 22, back: 0.13, bobDamp: 0.95, calm: 0.88, swing: VEE_SHOCK_SWING,
+    meter: [1.09, 1.07, 0.83], meterTravel: [0.91, 0.93, 1.17] },
+};
 // the extreme speeds' swing (VeeMove.runBoot, blended in by hiK): the rear leg left long behind her on the line after the push, then the
 // knee driven high and forward and the boot reaching out under it for the next strike. [phase, reach ahead of the hips, lift, toe]; its
 // ends are VEE_RUN.swing's (the stance between them is the same)
@@ -507,30 +528,42 @@ function mvVeeRun(e, out) {
   const tilt = Math.sin(TAU * (phase + 0.25 - 0.42 * w.duty)), drop = Math.sign(tilt) * Math.abs(tilt) ** 1.35;
   // Beat 3 (VEE_FAST): the sprint (spK), the extreme speeds (hiK) and their overdrive (ovK), the launch's first drive (burstK) and the
   // brake-skid into the coil (skidK, settling into the locked coil: lockK) each lower the hips and pitch the line on; all 0 at a jog
-  const F = VEE_FAST, sp = w.spK, hi = w.hiK, ov = w.ovK, sk = w.skidK, fast = sp + hi + sk + ov + w.burstK > 0;
+  const F = VEE_FAST, U = VEE_ULTRA[w.ultra || 'C'] || VEE_ULTRA.C;
+  const sp = w.spK, hi = w.hiK, ov = w.ovK, sk = w.skidK, oc = w.ovChargeK || 0, fast = sp + hi + sk + ov + oc + w.burstK > 0;
+  // At supersonic speeds, damp vertical head/pelvis bob so her gaze slices dead-level while her legs blur beneath her
+  const bobEff = bob * (1 - U.bobDamp * hi);
   copyPose(A.STANCE, out);
-  out.hy = e.build.th + e.build.sh + VEE_BOOT_ANKLE.y - 0.071 - e.build.hipH + bob;
+  out.hy = e.build.th + e.build.sh + VEE_BOOT_ANKLE.y - 0.071 - e.build.hipH + bobEff;
   out.hx = sway; out.hz = surge * w.straight / s; out.yaw = d2r(8.5) * twist; out.pR = R.hipRoll * drop;
   out.lean = d2r(11.5 + 3.5 * drawn) + d2r(0.7) * Math.cos(2 * TAU * phase);
-  out.cLean = d2r(-3) + L.chest; out.roll = -0.035 * roll;
+  out.cLean = d2r(-3) + L.chest * (1 - 0.75 * hi); out.roll = -0.035 * roll;
   // (2026-12-02: calmer, composed upper-body twist — ±19/25° churned her shoulders and arms wildly while jogging)
   out.cYaw = -d2r(11 + 1.5 * drawn) * Math.cos(TAU * (phase - 0.05));
-  out.hdY = out.yaw + out.cYaw; out.hdP = -0.025 + L.head; out.sR = out.sL = -L.shoulder;
+  out.hdY = out.yaw + out.cYaw; out.hdP = -0.025 + L.head * (1 - 0.85 * hi); out.sR = out.sL = -L.shoulder * (1 - 0.8 * hi);
   if (fast) {
-    out.hy += F.drop[0] * sp + F.drop[1] * hi + F.drop[2] * ov + F.drop[3] * w.burstK;
+    out.hy += F.drop[0] * sp + U.drop * hi + U.dropOv * ov * hi + F.drop[3] * w.burstK;
     out.lean += d2r(F.lean[0] + F.lean[1] * drawn) * sp + d2r(F.lean[2]) * w.burstK * (1 - hi);
     // drawn, the sword side opened a little: the right shoulder drawn back off the trailing blade
     out.cYaw -= d2r(4) * drawn * sp * (1 - hi);
-    // the extremes: one line from the rear toe to the head (the pelvis tipped on under it, finishRun; the chest flat on the lumbar)
-    out.lean = lerp(out.lean, d2r(F.line[0] + F.line[1] * ov), hi);
-    out.cLean = lerp(out.cLean, d2r(F.chest) + 0.5 * L.chest, hi);
-    // the twist and the hip's sway narrow as the line flattens (a missile does not churn)
-    const calm = 1 - 0.5 * hi; out.cYaw *= calm; out.yaw *= 1 - 0.4 * hi; out.hx *= 1 - 0.35 * hi;
-    // the head raised on the neck against the lean: the eyes down the road (finishRun gives the face to the spine, rig.js faceSpine)
-    out.hdP -= d2r(F.head[0]) * sp + d2r(F.head[1]) * hi;
+    // supersonic line: razor-low predatory pitch with frozen upper-body stillness (no roadrunner wobble)
+    const driveSurge = w.driveK || 0;
+    out.lean = lerp(out.lean, d2r(U.line[0] + U.line[1] * ov + 1.2 * driveSurge), hi);
+    out.hy += 0.008 * driveSurge * hi;
+    out.cLean = lerp(out.cLean, d2r(U.chest) + 0.25 * L.chest, hi);
+    const calm = 1 - U.calm * hi;
+    out.cYaw *= calm; out.yaw *= 1 - (U.calm * 0.85) * hi; out.hx *= calm; out.roll *= calm; out.pR *= 1 - 0.78 * hi;
+    // the head raised against the lean: eyes dead-level down the runway
+    out.hdP -= d2r(F.head[0]) * sp + d2r(U.head) * hi;
+    // Running Overdrive mid-sprint charge (Iansan-style, no slowdown): drops lower into the stride with live kinetic tension
+    if (oc > 0) {
+      const tr = 0.0012 * sstep(0.45, 1, e.rushCharge || 0) * oc;
+      out.hy -= 0.055 * oc - tr * Math.sin(e.time * 64 + 1.1);
+      out.hx += tr * Math.sin(e.time * 82);
+      out.lean += d2r(7.5) * oc;
+      out.hdP -= d2r(5.5) * oc;
+    }
     if (sk > 0) {
-      // the brake-skid: the hips dropped, the line braced against her own speed, the eyes dead ahead; settling (lockK) into the coil, lower
-      // and further over, a fine tremor of the held charge (1.5 mm) before it lets go
+      // the Anchor-Snap heel-plant: instant crouched coil with locked yaw and fine tension tremor before snap-turn release
       const B = VEE_SKID_BODY, lk = w.lockK, c = w.coilK, tr = 0.0015 * sstep(0.5, 1, c) * lk;
       out.hy = lerp(out.hy, lerp(B.hy[0], B.hy[1] - 0.03 * c, lk) + tr * Math.sin(e.time * 61 + 1.3), sk);
       out.hx = lerp(out.hx, tr * Math.sin(e.time * 83), sk); out.hz = lerp(out.hz, 0.05, sk);

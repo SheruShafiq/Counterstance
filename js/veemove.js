@@ -282,59 +282,71 @@ const VeeMove = {
     const speed = Math.hypot(e.vx, e.vz);
     return speed >= (e.anim.proc === mvVeeRun ? 2.2 : 2.45);
   },
-  // Shift held on the move past its tap: she digs her heels in and skids down into the coil (movement.js updateRush)
-  skidding(e) { return !!e && e.hero === 'vee' && !!globalThis.VEE_WALK_V2 && e.sprint && e.coilT >= MV.RUSH_TAP && e.state === 'free' && e.onGround; },
+  // Mid-sprint charge mode (Variant 'veeMidCharge'):
+  //   A (Split): Shift forward = Running Overdrive (no slowdown); Shift + Back (S) = snappy 75 ms Anchor-Snap heel-plant
+  //   B (Running Overdrive): Shift mid-sprint never slows her down
+  //   C (Fast Anchor-Snap): Shift mid-sprint always snaps into the 75 ms stiletto heel-plant
+  skidding(e) {
+    if (!e || e.hero !== 'vee' || !globalThis.VEE_WALK_V2 || !e.sprint || e.state !== 'free' || !e.onGround) return false;
+    const minT = e.coilAnchor ? 0.05 : MV.RUSH_TAP;
+    if (e.coilT < minT) return false;
+    const mode = typeof Variant !== 'undefined' ? Variant.get('veeMidCharge') : 'A';
+    if (mode === 'B') return false;
+    if (mode === 'C') return true;
+    return !!e.coilAnchor;
+  },
+  overCharging(e) {
+    return !!e && e.hero === 'vee' && !!globalThis.VEE_WALK_V2 && e.sprint && e.coilT >= MV.RUSH_TAP && e.state === 'free' && e.onGround && !this.skidding(e);
+  },
   runState(e) {
     const m = this.st(e), now = e.time, speed = Math.hypot(e.vx, e.vz), hd = Math.atan2(e.vx, e.vz);
     if (!m.run?.active) {
       const rear = e.anim.pose.fRz < e.anim.pose.fLz ? 0 : 1;
-      m.run = { active: true, phase: 0.17 + rear * 0.5, last: now, age: 0, hd, turn: 0, straight: 1, speed, keys: [], events: [],
+      m.run = { active: true, phase: 0.17 + rear * 0.5, last: now, age: 0, hd, turn: 0, straight: 1, speed, keys: [], events: [], stepN: 0, beat: 0, gear: 0, fanT: 0,
         from: copyPose(e.anim.procFrom), spineFrom: now - (m.lastVee?.t ?? -9) <= 0.06 ? { ...m.lastVee } : null, drawn: e.vGrip === VG.SHEATH ? 0 : 1,
         feet: ['R', 'L'].map(side => ({ side, down: null, yaw: e.J['boot' + side]?.yaw ?? e.yaw - e.anim.procFrom['f' + side + 'a'],
-          flat: new V3(), ankle: new V3(), departure: new V3() })) };
+          flat: new V3(), ankle: new V3(), departure: new V3(), touchPos: new V3(), offPos: new V3(), touchAt: -9, offAt: -9 })) };
     }
     const w = m.run;
     w.dt = clamp(now - w.last, 0, 0.05); w.last = now; w.age += w.dt;
+    w.ultra = typeof Variant !== 'undefined' ? Variant.get('veeUltraFoot') : 'C';
+    const U = VEE_ULTRA[w.ultra] || VEE_ULTRA.C;
     // (the heading only while she moves: in the coil, standing, it is her facing)
     if (w.dt > 0) w.turn = damp(w.turn, speed > 0.6 ? wrapAngle(hd - w.hd) / w.dt : 0, 20, w.dt);
     w.hd = speed > 0.6 ? hd : e.yaw; w.speed = speed;
-    // cadence and contact by speed, and the stride the leg sweeps from them: exactly the ground that passes under a planted boot (speed ·
-    // duty / rate), so the pelvis never has to make any of it up (2026-12-02, the skip: moves.js VEE_RUN). At 7.2 m/s the full stride, duty
-    // 0.27 at 1.84 Hz; at a jog (2.2 m/s) 0.4 at 1.36 Hz and 61% of it; between, all three ease together and nothing jumps
     const R = VEE_RUN, k = sstep(2.2, MV.RUN, speed);
     w.rate = R.hz * lerp(R.rateJog, 1, k);
     w.duty = lerp(R.dutyJog, R.travel * R.hz / MV.RUN, k);
     w.travel = R.travel; w.grav = R.grav;
-    // Beat 3 (moves.js VEE_FAST), each eased (never a step); at a walk or a jog every one is 0 and the stride is the jog's, to the bit.
-    // The sprint (spK) is the latched sprint or her speed past the jog's. The extreme speeds (hiK) and the overdrive (ovK) are her speed
-    // alone, never the rush's flag: thrown that fast by anything (a grapple, a slide's exit, a Counter, a parry's knock-back) she runs
-    // the same long leaps; the launch out of the blocks or the coil drives straight into the line (a floor of 0.55 for its 0.14 s). The
-    // brake-skid (skidK) comes in over 0.14 s of the held Shift and lets go over ~0.2 s; lockK is the coil it settles into as she stops
-    const F = VEE_FAST, launch = e.state === 'launch', on = e.sprint || e.rush || launch, skid = this.skidding(e);
+    const F = VEE_FAST, launch = e.state === 'launch', on = e.sprint || e.rush || launch, skid = this.skidding(e), ovCh = this.overCharging(e);
     const spT = on ? 1 : speed > MV.RUN + 0.05 ? sstep(MV.RUN, MV.SPRINT, speed) : 0;
     const hiT = skid ? 0 : Math.max(sstep(11.4, 19.5, speed), launch ? 0.55 : 0), ovT = skid ? 0 : sstep(21, 34, speed);
     const buT = m.burst ? 1 - Ease.inQuad(clamp01(m.burst.t / 0.3)) : 0;
     const ease = (key, to, rate) => { const x = w[key] === undefined ? to : damp(w[key], to, rate, w.dt); w[key] = Math.abs(x - to) < 1e-4 && to === 0 ? 0 : x; };
     ease('spK', spT, 6); ease('hiK', hiT, hiT > (w.hiK || 0) ? 10 : 5); ease('ovK', ovT, 4); ease('burstK', buT, 18);
+    ease('ovChargeK', ovCh ? clamp01(0.35 + 0.65 * (e.rushCharge || 0)) : 0, 12);
     if (skid) {
       if (w.skidAt === undefined) { w.skidAt = e.coilT; w.skidFrom = w.skidK || 0; }
-      w.skidK = lerp(w.skidFrom, 1, sstep(0, 0.14, e.coilT - w.skidAt));
-    } else { if (w.skidAt !== undefined && w.skidK > 0.5) w.phase = Math.floor(w.phase); w.skidAt = undefined; ease('skidK', 0, 12); } // (out of the coil: the right boot down ahead, the left trailing, as she was set)
-    ease('lockK', skid ? 1 - sstep(1.0, 2.6, speed) : 0, 9); ease('coilK', skid ? clamp01(e.rushCharge) : 0, 10);
-    w.fxK = e.rush || launch ? 1 : 0; // (the charged rush's: only its effects' strength, movement.js veeSlip)
+      // Snappy 75 ms stiletto heel-plant Anchor-Snap
+      w.skidK = lerp(w.skidFrom, 1, sstep(0, 0.075, e.coilT - w.skidAt));
+    } else { if (w.skidAt !== undefined && w.skidK > 0.5) w.phase = Math.floor(w.phase); w.skidAt = undefined; ease('skidK', 0, 16); }
+    ease('lockK', skid ? 1 - sstep(0.9, 2.2, speed) : 0, 14); ease('coilK', skid ? clamp01(e.rushCharge) : 0, 12);
+    w.fxK = e.rush || launch ? 1 : 0;
+    w.beat = (w.stepN || 0) % 3;
     if (w.spK + w.hiK + w.ovK + w.burstK > 0) {
-      // the cadence and sweep by stage (the sprint's only once her speed is past the jog's: a latched sprint still accelerating keeps the
-      // jog's cadence until it is), the contact the sweep allows at her speed, the flight's gravity
       const gS = Math.min(w.spK, sstep(MV.RUN, MV.SPRINT, speed)), hi = w.hiK, ov = w.ovK;
-      w.rate = lerp(lerp(w.rate, F.rate[1], gS), lerp(F.rate[2], F.rateTop, ov), hi);
-      w.travel = lerp(lerp(R.travel, F.travel[1], gS), lerp(F.travel[2], F.travelTop, ov), hi);
-      w.duty = lerp(w.duty, clamp(w.travel * w.rate / Math.max(speed, 0.5), 0.05, 0.4), Math.max(gS, hi));
-      w.grav = 9.81 * lerp(lerp(F.grav[0], F.grav[1], w.spK), lerp(F.grav[2], F.gravTop, ov), hi);
+      const mRate = U.meter ? lerp(1, U.meter[w.beat], hi) : 1;
+      const mTrav = U.meterTravel ? lerp(1, U.meterTravel[w.beat], hi) : 1;
+      ease('mRateK', mRate, 18); ease('mTravK', mTrav, 16); ease('driveK', U.meter && w.beat === 2 ? hi : 0, 14);
+      w.rate = lerp(lerp(w.rate, F.rate[1], gS), lerp(U.rate, U.rateTop, ov) * (w.mRateK || 1), hi);
+      w.travel = lerp(lerp(R.travel, F.travel[1], gS), lerp(U.travel, U.travelTop, ov) * (w.mTravK || 1), hi);
+      w.duty = lerp(w.duty, clamp(w.travel * w.rate / Math.max(speed, 0.5), 0.055, 0.4), Math.max(gS, hi));
+      w.grav = 9.81 * lerp(lerp(F.grav[0], F.grav[1], w.spK), lerp(U.grav, U.gravTop, ov), hi);
     }
     w.straight = damp(w.straight, 1 / (1 + 0.36 * Math.abs(w.turn) + 2.5 * Math.abs(wrapAngle(e.yaw - w.hd))), 20, w.dt);
     w.reach = speed * w.duty / (w.rate * w.travel * (e.scale || 1)) * lerp(0.42, 1, w.straight);
     w.drawn = damp(w.drawn, e.vGrip === VG.SHEATH ? 0 : 1, 15, w.dt);
-    w.phase += w.dt * w.rate * (1 - w.skidK); // (the legs stop cycling as the heels dig in)
+    w.phase += w.dt * w.rate * (1 - w.skidK);
     return w;
   },
   walkState(e) {
@@ -421,7 +433,7 @@ const VeeMove = {
     // (Beat 3: the swing keys scaled to the stage's sweep (the stance still sweeps exactly its own travel, key units of R.travel), the whole
     // stride moved behind the hips as the line leans, the swing's clearance raised, the push's toe pitched further; at the extremes the
     // leap's own swing, VEE_LEAP_SWING)
-    const F = VEE_FAST, hi = w.hiK || 0, fast = w.spK + hi > 0, tS = w.travel / R.travel, back = fast ? F.back[0] * w.spK + F.back[1] * hi : 0;
+    const F = VEE_FAST, U = VEE_ULTRA[w.ultra || 'C'] || VEE_ULTRA.C, hi = w.hiK || 0, fast = w.spK + hi > 0, tS = w.travel / R.travel, back = fast ? F.back[0] * w.spK + U.back * hi : 0;
     const target = z => flat.copy(J.hip).addScaledVector(J.F, (z * tS * w.reach - back) * s).addScaledVector(J.Rt, (sg * R.track * 0.5 - e.anim.pose.hx) * s);
     const corridor = at => {
       const x = sg * ((at.x - e.x) * J.Rt.x + (at.z - e.z) * J.Rt.z);
@@ -447,7 +459,7 @@ const VeeMove = {
     } else {
       const edge = w.edge || (w.edge = [0, 0, 0]); edge[0] = -R.travel * (1 - duty) / duty; // (the boot's speed against the pelvis at toe-off and strike: the ground's)
       let [z, lift, angle] = veeWalkKeys(R.swing, step, w.keys, false, edge);
-      if (hi > 0) { const L = veeWalkKeys(VEE_LEAP_SWING, step, w.leapKeys || (w.leapKeys = []), false, edge); z = lerp(z, L[0], hi); lift = lerp(lift, L[1], hi); angle = lerp(angle, L[2], hi); }
+      if (hi > 0) { const L = veeWalkKeys(U.swing, step, w.leapKeys || (w.leapKeys = []), false, edge); z = lerp(z, L[0], hi); lift = lerp(lift, L[1], hi); angle = lerp(angle, L[2], hi); }
       target(z).addScaledVector(q.departure, 1 - sstep(0, 0.32, step));
       flat.y = Math.max(e.y, World.groundAt(flat.x, flat.z, e.y + 0.32)) + lift * (fast ? 1 + F.lift * w.spK * (1 - hi) : 1) * s;
       if (q.down && w.straight < 0.9) q.release = q.lastTread;
@@ -505,8 +517,14 @@ const VeeMove = {
     }
     if (sk > 0.02 && down) q.flat.copy(B.treadWorld); // (the planted boot skids with her: let go, it is down where it was drawn)
     const quiet = weight < 1 || sk > 0.2; // (no footfalls in the skid: its scrape is its own, movement.js)
-    if (down && q.down === false && !quiet) w.events.push(this.footEvent(e, 'forefoot', side, B.treadWorld, 1));
-    if (!down && q.down && !quiet) w.events.push(this.footEvent(e, 'toeOff', side, q.lastTread, 0.38));
+    if (down && q.down === false && !quiet) {
+      w.events.push(this.footEvent(e, 'forefoot', side, B.treadWorld, 1));
+      if (hi > 0.06) { w.stepN = (w.stepN || 0) + 1; q.touchAt = e.time; q.touchPos.copy(B.treadWorld); q.freshTouch = true; }
+    }
+    if (!down && q.down && !quiet) {
+      w.events.push(this.footEvent(e, 'toeOff', side, q.lastTread, 0.38));
+      if (hi > 0.06) { q.offAt = e.time; q.offPos.copy(q.lastTread || B.treadWorld); q.freshOff = true; }
+    }
     if (down) q.lastTread = B.treadWorld;
     q.band = down ? 'forefoot' : 'swing'; q.down = down;
     return B;
@@ -520,11 +538,11 @@ const VeeMove = {
     p.roll -= e.bankK || 0; p.cLean -= e.rock || 0; p.hdP += (e.rock || 0) * 0.5;
     // (Beat 3: the pelvis tipping on with the line: at the extremes under the lumbar, one straight line with it; in the skid and the coil
     // braced under the crouch)
-    const F = VEE_FAST, hi = w.hiK || 0, sk = w.skidK || 0;
-    let tip = w.spK + hi > 0 ? F.pelvis[0] * w.spK + F.pelvis[1] * hi + F.pelvis[2] * (w.ovK || 0) * hi : 0;
+    const F = VEE_FAST, U = VEE_ULTRA[w.ultra || 'C'] || VEE_ULTRA.C, hi = w.hiK || 0, sk = w.skidK || 0;
+    let tip = w.spK + hi > 0 ? F.pelvis[0] * w.spK + U.pelvis[0] * hi + U.pelvis[1] * (w.ovK || 0) * hi : 0;
     if (sk > 0) tip = lerp(tip, lerp(VEE_SKID_BODY.pelvis[0], VEE_SKID_BODY.pelvis[1], w.lockK || 0) - 0.14, sk);
-    const v = p._vee = { gait: 'run', pelvisPitch: lerp(w.spineFrom?.pelvisPitch ?? 0, 0.14 - 0.025 * roll * (1 - sk) + tip, weight),
-      lumbarPitch: p.lean, chestPitch: p.cLean, headRoll: 0.038 * roll * weight * (1 - sk),
+    const v = p._vee = { gait: 'run', pelvisPitch: lerp(w.spineFrom?.pelvisPitch ?? 0, 0.14 - 0.025 * roll * (1 - sk) * (1 - 0.8 * hi) + tip, weight),
+      lumbarPitch: p.lean, chestPitch: p.cLean, headRoll: 0.038 * roll * weight * (1 - sk) * (1 - U.calm * hi),
       shRF: -0.02 * twist * weight, shLF: 0.02 * twist * weight, armPoleMode: 'loco', kneePoleMode: 'narrow',
       armSoft: hi > 0 ? lerp(0.04, 0.006, hi) : 0.04 }; // (the extremes' long sword arm near straight: rig.js ik3's soft band narrowed)
     p.lean = p.cLean = 0;
@@ -1047,8 +1065,128 @@ const VeeMove = {
     e._veeSignal = { tick: Math.round(e.time * 120), events, speed, accel, yawRate, gait: running ? 'run' : walking ? 'walk' : null,
       hemVel: velocity(hem, previous?.hem), sayaVel: velocity(mouth, previous?.saya) };
     m.signalSample = { speed, yaw: e.yaw, hem, saya: mouth.clone() };
-    if (running) e.runTread(e._veeSignal);
+    if (running) { e.runTread(e._veeSignal); this.supersonicFx(e, r, dt); }
     this.walkFoley(e, events, e._veeSignal);
+  },
+  // Beat 3B supersonic footwork visual & audio choreography (Variant 'veeUltraFoot': A Blade Gait, B Heel Engraving, C Shock-Step Shear).
+  // Completely silent at speed <= 11.4 m/s so approved Walk, Jog, and Normal Sprint stay untouched.
+  supersonicFx(e, w, dt) {
+    if (!w || !e.J || !e.onGround || (w.skidK || 0) > 0.25) return;
+    const hi = w.hiK || 0, ov = w.ovK || 0, sp = w.speed || 0, mfx = Settings.get('motionFx') || 0;
+    if (hi < 0.08 && sp < 12.2) { w.gear = 0; return; }
+    const style = w.ultra || 'C', J = e.J, s = e.scale || 1;
+    const ux = sp > 0.5 ? e.vx / sp : Math.sin(e.yaw), uz = sp > 0.5 ? e.vz / sp : Math.cos(e.yaw);
+    const rx = -uz, rz = ux, gold = (e.rushBonus || 0) > 0;
+    const rimCol = gold ? '#ffe6a8' : '#eef8ff', inkCol = '#0d0e15', accentCol = gold ? '#ffcb6b' : '#b8ecff';
+
+    // Gear-shift punch (crossing 16.5 m/s -> Gear 2, 24.5 m/s -> Gear 3)
+    const wantGear = sp >= 24.5 ? 2 : sp >= 16.5 ? 1 : 0;
+    if (wantGear > (w.gear || 0)) {
+      w.gear = wantGear;
+      if (mfx > 0) {
+        if (style === 'A' || style === 'C') {
+          FX.machRing(e.x - ux * 0.08, e.y + 0.82 * s, e.z - uz * 0.08, ux, uz, 0.58 + 0.16 * wantGear, { color: rimCol, width: 0.022, life: 0.14, segs: 10 });
+          FX.ring(e.x + ux * 0.25, e.y + 0.95 * s, e.z + uz * 0.25, 0.2, 1.85 + 0.45 * wantGear, { color: rimCol, life: 0.16, thick: 0.032 }); // subtle WebGPU screen ripple
+          if (style === 'A') Time.freeze(0.032);
+          Cam.punchZoom(-0.025 - 0.015 * wantGear);
+          FX.ghost(e, rimCol, 0.36, 0.11);
+        } else if (style === 'B') {
+          FX.crescentArc(e.x, e.y + 0.05, e.z, ux, uz, 0.95 + 0.28 * wantGear, 1.18, { color: rimCol, width: 0.025, life: 0.18, segs: 8, ink: true });
+          Cam.punchZoom(-0.022);
+        }
+      }
+      Sound.dashTear(0.35 + 0.2 * wantGear);
+    } else if (sp < 13.5) w.gear = 0;
+
+    if (!(mfx > 0)) { for (const q of w.feet) { q.freshTouch = false; q.freshOff = false; } return; }
+
+    // Per-footstep contact & toe-off signatures
+    for (const q of w.feet) {
+      const sg = q.side === 'R' ? 1 : -1;
+      const kn = J['kn' + q.side], ft = J['ft' + q.side];
+      if (q.freshTouch) {
+        q.freshTouch = false;
+        const p = q.touchPos, gy = p.y + 0.018;
+        if (style === 'A') {
+          // Blade Gait: crisp stiletto stab arc + heel spark + sleek opposing Mach crescents every 4th step at high speed
+          FX.crescentArc(p.x, gy + 0.01, p.z, ux, uz, 0.3 + 0.14 * ov, 1.35, { color: rimCol, width: 0.02, life: 0.16, segs: 8, ink: true });
+          FX.crescentArc(p.x, gy + 0.01, p.z, -ux, -uz, 0.22 + 0.08 * ov, 1.05, { color: accentCol, width: 0.014, life: 0.13, segs: 6 });
+          FX.spark(p.x, gy + 0.01, p.z, -ux * crand(3, 6) + rx * sg * crand(0.6, 1.8), crand(0.5, 1.6), -uz * crand(3, 6) + rz * sg * crand(0.6, 1.8), { color: rimCol, life: 0.13, grav: 5, width: 0.012, len: 0.045 });
+          if (sp > 20 && (w.stepN % 4) === 0) {
+            FX.machRing(e.x - ux * 0.12, e.y + 0.78 * s, e.z - uz * 0.12, ux, uz, 0.56 + 0.14 * ov, { color: accentCol, width: 0.02, life: 0.14, segs: 10 });
+            FX.ring(e.x, e.y + 0.9 * s, e.z, 0.25, 1.9, { color: accentCol, life: 0.16, thick: 0.026 });
+          }
+        } else if (style === 'B') {
+          // Heel Engraving: unmistakable sideways white+ink nick carved into the tarmac + twin sparks; drive beat adds wide ground pressure crescent + metallic rasp
+          const nLen = 0.56 + 0.34 * hi + (w.beat === 2 ? 0.28 : 0);
+          const dx = rx * sg * 0.89 - ux * 0.45, dz = rz * sg * 0.89 - uz * 0.45;
+          FX.inkBlade(p.x - dx * 0.12, gy - 0.004, p.z - dz * 0.12, p.x + dx * nLen, gy - 0.004, p.z + dz * nLen, { width: 0.044, life: 0.34 });
+          FX.slashLine(p.x - dx * 0.14, gy + 0.004, p.z - dz * 0.14, p.x + dx * nLen, gy + 0.004, p.z + dz * nLen, { color: rimCol, width: 0.022 + 0.008 * (w.beat === 2 ? 1 : 0), life: 0.34, instant: true });
+          FX.spark(p.x, gy, p.z, dx * crand(3.5, 7.5), crand(0.4, 1.5), dz * crand(3.5, 7.5), { color: accentCol, life: 0.15, grav: 6, width: 0.012, len: 0.05 });
+          if (w.beat === 2) {
+            FX.crescentArc(p.x - ux * 0.1, gy + 0.02, p.z - uz * 0.1, ux, uz, 0.82 + 0.32 * ov, 1.12, { color: rimCol, width: 0.024, life: 0.18, segs: 8, ink: true });
+            if (sp > 20) Sound.dashTear(0.24 + 0.15 * ov);
+          }
+        } else {
+          // C: Shock-Step Shear (Hybrid): tarmac slash-nick + directional spark + razor ground crescent; every 3rd drive beat adds silhouette echo + twin low flank needles
+          const nLen = 0.48 + 0.28 * hi + (w.beat === 2 ? 0.22 : 0);
+          const dx = rx * sg * 0.82 - ux * 0.57, dz = rz * sg * 0.82 - uz * 0.57;
+          FX.inkBlade(p.x - dx * 0.1, gy - 0.004, p.z - dz * 0.1, p.x + dx * nLen, gy - 0.004, p.z + dz * nLen, { width: 0.038, life: 0.28 });
+          FX.slashLine(p.x - dx * 0.12, gy + 0.004, p.z - dz * 0.12, p.x + dx * nLen, gy + 0.004, p.z + dz * nLen, { color: rimCol, width: 0.02, life: 0.28, instant: true });
+          FX.crescentArc(p.x - ux * 0.08, gy + 0.02, p.z - uz * 0.08, ux, uz, 0.62 + 0.25 * ov, 1.04, { color: accentCol, width: 0.021, life: 0.16, segs: 7, ink: true });
+          FX.spark(p.x, gy, p.z, -ux * crand(3, 6.5) + rx * sg * crand(1.2, 3), crand(0.4, 1.5), -uz * crand(3, 6.5) + rz * sg * crand(1.2, 3), { color: rimCol, life: 0.14, grav: 5, width: 0.011, len: 0.045 });
+          if (w.beat === 2 && sp > 18.5) {
+            FX.ghost(e, rimCol, 0.34, 0.10);
+            // Twin sleek flank wake crescents trailing outside her thighs/hips (never crossing her torso or head!)
+            for (const fs of [-1, 1]) {
+              const bx = e.x + rx * fs * 0.34 * s - ux * 0.12, by = e.y + (0.6 + 0.08 * fs) * s, bz = e.z + rz * fs * 0.34 * s - uz * 0.12;
+              const fl = 0.95 + 0.45 * ov;
+              FX.inkBlade(bx, by - 0.005, bz, bx - ux * fl + rx * fs * 0.16, by - 0.06, bz - uz * fl + rz * fs * 0.16, { width: 0.04, life: 0.14 });
+              FX.slashLine(bx, by, bz, bx - ux * fl + rx * fs * 0.16, by - 0.05, bz - uz * fl + rz * fs * 0.16, { color: rimCol, width: 0.02, life: 0.15, instant: true });
+            }
+            Sound.dashTear(0.22 + 0.14 * ov);
+          }
+        }
+      }
+      if (q.freshOff) {
+        q.freshOff = false;
+        if (style === 'B' && hi > 0.15) {
+          // Heel Engraving departing trouser-cuff tapered pitch-black wedge + crisp 45 ms white hem exposure flash
+          const p = q.offPos, gy = p.y + 0.045;
+          const tailX = p.x - ux * (0.5 + 0.32 * ov), tailY = gy + 0.075, tailZ = p.z - uz * (0.5 + 0.32 * ov);
+          FX.inkBlade(kn.x, kn.y, kn.z, p.x, gy + 0.02, p.z, { width: 0.075 * s, life: 0.095 });
+          FX.inkBlade(p.x, gy + 0.02, p.z, tailX, tailY, tailZ, { width: 0.056 * s, life: 0.085 });
+          FX.slashLine(p.x - rx * 0.13, gy, p.z - rz * 0.13, p.x + rx * 0.13, gy, p.z + rz * 0.13, { color: '#ffffff', width: 0.028, life: 0.055, instant: true });
+        }
+      }
+    }
+
+    // Continuous swing-leg blade-fan afterimages (Blade Gait & Shock-Step Shear past ~15 m/s)
+    // Emit 1 true-angle shin blade per cadence beat so the 2-3 surviving frames naturally fan along her real swing arc (zero picket-fence stacking)
+    if ((style === 'A' || style === 'C') && hi > 0.22) {
+      w.fanT = (w.fanT || 0) - dt;
+      if (w.fanT <= 0) {
+        w.fanT = style === 'A' ? lerp(0.026, 0.019, ov) : lerp(0.03, 0.022, ov);
+        for (const q of w.feet) {
+          if (q.down) { q.fanPrev = null; continue; } // planted foot stays razor-sharp!
+          const kn = J['kn' + q.side], ft = J['ft' + q.side];
+          const back = 0.06 + 0.04 * ov;
+          const kX = kn.x - ux * back * 0.6, kY = kn.y, kZ = kn.z - uz * back * 0.6;
+          const fX = ft.x - ux * back, fY = Math.max(e.y + 0.035, ft.y), fZ = ft.z - uz * back;
+          const lf = style === 'A' ? 0.072 : 0.056;
+          // True-pose pitch-black ink shin blade + razor white leading edge (staggered naturally in world space as she slices forward!)
+          FX.inkBlade(kX, kY, kZ, fX, fY, fZ, { width: (style === 'A' ? 0.074 : 0.064) * s, life: lf });
+          FX.slashLine(kX + ux * 0.02, kY, kZ + uz * 0.02, fX + ux * 0.022, fY, fZ + uz * 0.022, { color: style === 'A' ? rimCol : accentCol, width: (style === 'A' ? 0.016 : 0.013) * s, life: lf * 0.9, instant: true });
+          // Shock-Step Shear (C): sleek continuous crescent ribbon connecting the stiletto's true swing arc (prev -> now)
+          if (style === 'C' && q.fanPrev) {
+            const p = q.fanPrev;
+            FX.inkBlade(p.x, p.y + 0.014, p.z, ft.x, ft.y + 0.014, ft.z, { width: 0.036 * s, life: 0.078 });
+            FX.slashLine(p.x, p.y + 0.02, p.z, ft.x, ft.y + 0.02, ft.z, { color: rimCol, width: 0.017 * s, life: 0.082, instant: true });
+          }
+          (q.fanPrev || (q.fanPrev = new V3())).copy(ft);
+        }
+      }
+    }
   },
   // Beat 1 foley, off the same signal (js/deep-vee.js): the stiletto's heel click, a softer forefoot, the hem's swish as the legs pass,
   // the saya settling as a walk starts or a draw ends. The old wet-roof footstep stays off while the walk owns contact (movement.js).
