@@ -1170,8 +1170,9 @@ Object.assign(Player, {
     this.state = 'dive'; this.stateT = 0; this.attack = null; this.stopSprint();
     this.vy = Math.min(this.vy, -3);
     this.anim.setProc(PROC_DIVE, 0.08);
+    DiveFX.begin(this);
     Sound.diveStart();
-    FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: '#ffffff', life: 0.25, thick: 0.06 });
+    if (DiveFX.mode(this) === 'shipped') FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: '#ffffff', life: 0.25, thick: 0.06 });
   },
   stateDive(dt, mv) {
     // half a second out, the swell starts rushing up to meet the ground (it ends on the impact)
@@ -1189,17 +1190,18 @@ Object.assign(Player, {
   },
   // Everything grows with speed, and nothing caps it: wind, streaks, then fire.
   diveFX(v, dt) {
+    const shipped = DiveFX.mode(this) === 'shipped', emit = shipped ? FX : DiveFX.silent;
     const J = this.J;
-    for (let i = 0, n = Math.floor(v * dt * 1.2 + rand()); i < n; i++) FX.spark(this.x + rand(-1.2, 1.2), this.y + rand(-0.5, 2.5), this.z + rand(-1.2, 1.2), 0, v * 0.5, 0, { color: '#e8f2ff', life: 0.12, grav: 0, width: 0.012, len: 0.02, drag: 0 });
+    for (let i = 0, n = Math.floor(v * dt * 1.2 + rand()); i < n; i++) emit.spark(this.x + rand(-1.2, 1.2), this.y + rand(-0.5, 2.5), this.z + rand(-1.2, 1.2), 0, v * 0.5, 0, { color: '#e8f2ff', life: 0.12, grav: 0, width: 0.012, len: 0.02, drag: 0 });
     const heat = Math.max(0, (v - 26) / 40); // past ~95 km/h the air starts to burn, and it never stops getting hotter
     if (heat > 0) {
       for (let i = 0, n = Math.floor(dt * 60 * Math.min(6, 1 + heat * 2) + rand()); i < n; i++) {
         const f = chance(0.5) ? J.ftR : J.ftL;
-        FX.ember(f.x + rand(-0.15, 0.15), f.y + rand(-0.1, 0.3), f.z + rand(-0.15, 0.15), { vx: rand(-1, 1), vy: v * 0.35 + rand(0, 3), vz: rand(-1, 1), life: rand(0.15, 0.35), size: rand(0.05, 0.1) * (1 + heat * 0.5), color: chance(0.3) ? '#ffe28a' : '#ff6a2a' });
+        emit.ember(f.x + rand(-0.15, 0.15), f.y + rand(-0.1, 0.3), f.z + rand(-0.15, 0.15), { vx: rand(-1, 1), vy: v * 0.35 + rand(0, 3), vz: rand(-1, 1), life: rand(0.15, 0.35), size: rand(0.05, 0.1) * (1 + heat * 0.5), color: chance(0.3) ? '#ffe28a' : '#ff6a2a' });
       }
-      FX.glow(J.hip.x, J.hip.y - 0.4, J.hip.z, 0.5 + heat * 0.6, '#ff6a2a', 0.04);
-      FX.keyLight(this.x, this.y + 0.3, this.z, Math.min(2.5, heat * 1.2), '#ff7a2a');
-      FX.chroma = Math.max(FX.chroma, Math.min(1, heat * 0.4));
+      if (shipped) FX.glow(J.hip.x, J.hip.y - 0.4, J.hip.z, 0.5 + heat * 0.6, '#ff6a2a', 0.04);
+      if (shipped) FX.keyLight(this.x, this.y + 0.3, this.z, Math.min(2.5, heat * 1.2), '#ff7a2a');
+      if (shipped) FX.chroma = Math.max(FX.chroma, Math.min(1, heat * 0.4));
       Cam.trauma = Math.max(Cam.trauma, Math.min(0.6, heat * 0.25));
     }
   },
@@ -1215,23 +1217,26 @@ Object.assign(Player, {
     Time.freeze(DV.freeze(v)); Breakables.blast(x, y, z, Rr + 1, 2 + v * 0.06); Destruct.hit(x, y + 0.6, z, 1.5 + v * 0.04, v / 9); if (v > 34) Destruct.crater(x, y, z, 0.8 + v * 0.035); // the dive takes the roof's clutter with it, and leaves a crater
     if (!Time.coop && v > DV.slow.past) Time.slowmo(...DV.slow.at); // solo only (GDD pillar 8)
     Cam.addTrauma(DV.camera.trauma(v)); Cam.punchZoom(DV.camera.zoom(v)); Cam.kickDir(0, -1, 0, DV.camera.down(v));
-    FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);
-    FX.ring(x, y + 0.04, z, 0.2, Rr, { color: '#ffffff', life: 0.45, thick: 0.07, ground: true });
-    FX.ring(x, y + 0.04, z, 0.2, Rr * 0.6, { color: heat > 0 ? '#ff8a3a' : COL.gold, life: 0.3, thick: 0.1, ground: true });
+    const mode = DiveFX.mode(this), emit = mode === 'shipped' ? FX : DiveFX.silent;
+    if (mode === 'astra' || mode === 'hybrid') DiveFX.live.contact(x, y, z, v, heat, Rr);
+    const dustWall = mode === 'shipped' || mode === 'hybrid';
+    if (dustWall) FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);
+    if (dustWall) FX.ring(x, y + 0.04, z, 0.2, Rr, { color: '#ffffff', life: 0.45, thick: 0.07, ground: true });
+    if (dustWall) FX.ring(x, y + 0.04, z, 0.2, Rr * 0.6, { color: heat > 0 ? '#ff8a3a' : COL.gold, life: 0.3, thick: 0.1, ground: true });
     // the ground cracks, and the cracks glow if the fall was hot enough
     for (let i = 0, n = 6 + Math.floor(v / 8); i < n; i++) {
       let a = rand(0, TAU), px = x, pz = z;
       const L = Rr * rand(0.6, 1.1);
       for (let k = 0; k < 3; k++) {
         a += rand(-0.5, 0.5); const s = L / 3, qx = px + Math.sin(a) * s, qz = pz + Math.cos(a) * s;
-        FX.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color: heat > 0 ? '#ff6a2a' : '#d8d0c8', width: 0.05 + v * 0.001, life: 1.2 + v * 0.01, delay: k * 0.03 });
+        emit.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color: heat > 0 ? '#ff6a2a' : '#d8d0c8', width: 0.05 + v * 0.001, life: 1.2 + v * 0.01, delay: k * 0.03 });
         px = qx; pz = qz;
       }
     }
-    FX.dust(x, y, z, Math.floor(20 + v * 0.6), { speed: 4 + v * 0.08, size: [0.3, 0.8 + v * 0.01] });
-    for (let i = 0, n = Math.floor(10 + v * 0.3); i < n; i++) FX.shard(x, y + 0.05, z, rand(-5, 5) * (1 + v * 0.02), rand(3, 7) * (1 + v * 0.015), rand(-5, 5) * (1 + v * 0.02), { size: rand(0.05, 0.14), color: '#3a2a30', life: 0.9 });
-    FX.weld(x, y + 0.3, z, Math.floor(30 + v), { dir: [0, 1, 0], spread: 1.4, speed: [4, 8 + v * 0.1] });
-    FX.screenFlash(DV.light.flash(v), heat > 0 ? '#ffd2a0' : '#ffffff');
+    if (dustWall) FX.dust(x, y, z, Math.floor(20 + v * 0.6), { speed: 4 + v * 0.08, size: [0.3, 0.8 + v * 0.01] });
+    for (let i = 0, n = Math.floor(10 + v * 0.3); i < n; i++) emit.shard(x, y + 0.05, z, rand(-5, 5) * (1 + v * 0.02), rand(3, 7) * (1 + v * 0.015), rand(-5, 5) * (1 + v * 0.02), { size: rand(0.05, 0.14), color: '#3a2a30', life: 0.9 });
+    if (mode === 'shipped') FX.weld(x, y + 0.3, z, Math.floor(30 + v), { dir: [0, 1, 0], spread: 1.4, speed: [4, 8 + v * 0.1] });
+    if (mode === 'shipped') FX.screenFlash(DV.light.flash(v), heat > 0 ? '#ffd2a0' : '#ffffff');
     Impact.hit(DV.mark(v).E, DV.mark(v).shape, [x, y, z], [Math.sin(this.yaw), Math.cos(this.yaw)]); // the crater stays: the impact system's scar, sized by the fall (CS-239)
     this.diveWave = { x, y, z, R: Rr * 1.2, dmg: dmg * 0.5, v, heat }; // held in the ground: C sets it free (stateHeroLand)
     // it isn't free: the harder the landing, the more it costs you, but never the last point
@@ -1239,11 +1244,11 @@ Object.assign(Player, {
     if (pct > 0) { this.hp = Math.max(1, this.hp - this.maxHp * pct); FX.redFlash = Math.max(FX.redFlash, pct); }
     Sound.diveImpact(v); this.swelled = false;
     this.squash(Math.max(0.55, 0.8 - v * 0.004));
-    FX.impactLines(x, y + 0.2, z, { n: 14 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.16, r0: 0.8, color: heat > 0 ? '#ffd2a0' : '#ffffff', width: 0.035 });
-    FX.impactLines(x, y + 0.5, z, { n: 8, len: [1, 2.5], dir: [0, 1, 0], spread: 0.5, life: 0.14, r0: 0.3 });
-    FX.zoomBlur(x, y + 0.3, z, Math.min(0.8, 0.2 + v * 0.008));
-    if (v > 25) this.ink(x, y + 0.6, z, (v - 25) / 50, heat > 0 ? '#ff8a3a' : COL.cyan);
-    for (let i = 0; i < 20 + v * 0.5; i++) FX.ember(x + rand(-Rr, Rr) * 0.6, y + 0.1, z + rand(-Rr, Rr) * 0.6, { vy: rand(1, 5), life: rand(0.6, 1.6), color: heat > 0 ? (chance(0.4) ? '#ffe28a' : '#ff6a2a') : '#e8f2ff' });
+    if (dustWall) FX.impactLines(x, y + 0.2, z, { n: 14 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.16, r0: 0.8, color: heat > 0 ? '#ffd2a0' : '#ffffff', width: 0.035 });
+    if (dustWall) FX.impactLines(x, y + 0.5, z, { n: 8, len: [1, 2.5], dir: [0, 1, 0], spread: 0.5, life: 0.14, r0: 0.3 });
+    if (mode === 'shipped') FX.zoomBlur(x, y + 0.3, z, Math.min(0.8, 0.2 + v * 0.008));
+    if (mode === 'shipped' && v > 25) this.ink(x, y + 0.6, z, (v - 25) / 50, heat > 0 ? '#ff8a3a' : COL.cyan);
+    for (let i = 0; i < 20 + v * 0.5; i++) emit.ember(x + rand(-Rr, Rr) * 0.6, y + 0.1, z + rand(-Rr, Rr) * 0.6, { vy: rand(1, 5), life: rand(0.6, 1.6), color: heat > 0 ? (chance(0.4) ? '#ffe28a' : '#ff6a2a') : '#e8f2ff' });
     if (Game.mode === 'playground') FX.text(x, y + 2.6, z, `${Math.round(v * 3.6)} km/h`, { size: 22 + Math.min(40, v * 0.2), color: heat > 0 ? '#ff9a5a' : '#ffffff', life: 1.6, pop: 2 });
     this.state = 'heroLand'; this.stateT = 0; this.vx *= 0.1; this.vz *= 0.1;
     this.landPhase = 'buried'; this.waveCharge = 0; this.waveLevel = 0; this.wavePaid = 0; this.waveHint = false;
@@ -1258,19 +1263,20 @@ Object.assign(Player, {
     // Smaller again (the user, 2026-09-29: "it feels too much for what it is, covers far too much area. It feels too OP"):
     // a full charge off a 60 m/s dive now reaches ~15 m (it was ~40 m), and does 2.5× instead of 4×
     const w = { ...w0, R: w0.R * lerp(0.4, 1.2, s2), dmg: w0.dmg * (1 + 0.5 * (k - 1)), v: w0.v * (0.7 + 0.3 * k) }; // level 0 is a small ring (the user: still "way bigger and cooler than it should" by default)
-    if (s >= 0.5) this.ink(w.x, w.y + 0.8, w.z, Math.min(1, (k - 1) / 3), w.heat > 0 ? '#ff8a3a' : COL.gold);
-    this.groundCracks(w.x, w.y, w.z, 3 + Math.floor(s * 12), w.R * 0.7, { color: w.heat > 0 ? '#ff6a2a' : COL.gold, width: 0.03 + s * 0.04, life: 1 + s * 0.4 });
-    if (s > 0.2) FX.impactLines(w.x, w.y + 0.3, w.z, { n: 6 + Math.floor(s * 18), len: [1, 1.5 + 3 * s], flat: true, life: 0.16, r0: 0.6 });
-    if (s > 0.3) { FX.zoomBlur(w.x, w.y + 0.3, w.z, 0.05 + 0.6 * s2); Cam.punchZoom(-0.08 * s2); }
-    for (let i = 0; i < 6 + s2 * 36; i++) FX.shard(w.x + rand(-1, 1), w.y + 0.05, w.z + rand(-1, 1), rand(-6, 6) * (0.5 + s), rand(3, 10) * (0.5 + s * 0.5), rand(-6, 6) * (0.5 + s), { size: rand(0.05, 0.14), color: '#3a2a30', life: 1 });
-    FX.shockwave(w.x, w.y + 0.5, w.z, (0.6 + w.v * 0.01) * (0.4 + 0.6 * s), 1.6);
+    const shipped = DiveFX.mode(this) === 'shipped', emit = shipped ? FX : DiveFX.silent;
+    if (shipped && s >= 0.5) this.ink(w.x, w.y + 0.8, w.z, Math.min(1, (k - 1) / 3), w.heat > 0 ? '#ff8a3a' : COL.gold);
+    DiveFX.cracks(this, shipped, w.x, w.y, w.z, 3 + Math.floor(s * 12), w.R * 0.7, { color: w.heat > 0 ? '#ff6a2a' : COL.gold, width: 0.03 + s * 0.04, life: 1 + s * 0.4 });
+    if (shipped && s > 0.2) FX.impactLines(w.x, w.y + 0.3, w.z, { n: 6 + Math.floor(s * 18), len: [1, 1.5 + 3 * s], flat: true, life: 0.16, r0: 0.6 });
+    if (s > 0.3) { if (shipped) FX.zoomBlur(w.x, w.y + 0.3, w.z, 0.05 + 0.6 * s2); Cam.punchZoom(-0.08 * s2); }
+    for (let i = 0; i < 6 + s2 * 36; i++) emit.shard(w.x + rand(-1, 1), w.y + 0.05, w.z + rand(-1, 1), rand(-6, 6) * (0.5 + s), rand(3, 10) * (0.5 + s * 0.5), rand(-6, 6) * (0.5 + s), { size: rand(0.05, 0.14), color: '#3a2a30', life: 1 });
+    if (shipped) FX.shockwave(w.x, w.y + 0.5, w.z, (0.6 + w.v * 0.01) * (0.4 + 0.6 * s), 1.6);
     Cam.addTrauma(0.06 + (0.14 + w.v * 0.004) * s2);
     // make it READ: a hitch, a flash, a column of light off the blade, and a wall of light that rolls out
     // across the ground, with the camera pulled back to watch it (all of it growing with the level)
     Time.freeze(0.02 + 0.08 * s2);
-    if (s > 0.2) FX.screenFlash(0.06 + 0.47 * s2, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
+    if (shipped && s > 0.2) FX.screenFlash(0.06 + 0.47 * s2, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
     this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.05 * k * s), k, s, t: 0, dur: lerp(0.5, 1.6, s), heat: w.heat, dmg: w.dmg, hit: new Set() };
-    if (s > 0.2) this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k, s };
+    if (shipped && s > 0.2) this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k, s };
     if (s > 0.3) { const sk = softLv(k, 4); this.waveCamT = (1.2 + 0.15 * sk) * s; this.waveCamK = sk * s * 0.6; Cam.dist += (0.8 + sk * 0.2) * s2; } // (soft: levels have no ceiling since 2026-10-05)
     if (Game.mode === 'playground') FX.text(w.x, w.y + 3.2, w.z, `WAVE · LEVEL ${Math.round((k - 1) / 0.5)}`, { size: 16 + s * 18, color: w.heat > 0 ? '#ffb070' : '#ffe7a8', life: 1.4, pop: 1.3 + s * 0.7 });
     Sound.waveBoom(w.v * (0.35 + 0.75 * s));
@@ -1283,18 +1289,20 @@ Object.assign(Player, {
     const c = this.waveColumn;
     if (c) { // the column of light off the blade
       c.t += dt; const u = c.t / 0.6;
-      if (u >= 1) this.waveColumn = null;
+      if (u >= 1 || DiveFX.mode(this) !== 'shipped') this.waveColumn = null;
       else { const s = c.s ?? 1, w = (0.5 + c.k * 0.3) * (0.35 + 0.65 * s) * (1 - u), H = lerp(2.5, 8 + c.k * 2, s * s); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + H, c.z, w, '#fff3c8', 1 - u); FX.beamQuad(c.x, c.y, c.z, c.x, c.y + H, c.z, w * 0.3, '#ffffff', 1 - u); } // a blade's glint at level 0, a pillar at full
     }
     const f = this.waveFront; if (!f) return;
     f.t += dt; const u = Math.min(1, f.t / f.dur), r = f.R * (0.15 + 0.85 * Ease.outQuad(u)), /* a steady sweep, readable near you */ a = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
     const fs = f.s ?? 1, col = f.heat > 0 ? '#ffb070' : '#ffe7a8', hW = (0.2 + f.k * 0.05) * (0.25 + 0.75 * fs); // a low ring at level 0, a wall at full
-    for (let i = 0; i < 5; i++) FX.quad(T_GROUND_RING, f.x, f.y + 0.05 + i * hW, f.z, i === 0 ? '#ffffff' : col, a * (0.4 + 0.6 * fs) * (1 - i / 5.5), r, { thick: i === 0 ? 0.1 : 0.06 }); // a wall, not a line
+    const mode = DiveFX.mode(this), stockFront = mode === 'shipped' || mode === 'hybrid';
+    const emit = stockFront ? FX : DiveFX.silent;
+    if (stockFront) for (let i = 0; i < 5; i++) FX.quad(T_GROUND_RING, f.x, f.y + 0.05 + i * hW, f.z, i === 0 ? '#ffffff' : col, a * (0.4 + 0.6 * fs) * (1 - i / 5.5), r, { thick: i === 0 ? 0.1 : 0.06 }); // a wall, not a line
     for (let i = 0, n = Math.floor(dt * (70 + f.k * 45) * (0.25 + 0.75 * fs) + rand()); i < n; i++) { // the ground bursts up along the front
       const ang = rand(0, TAU), px = f.x + Math.cos(ang) * r, pz = f.z + Math.sin(ang) * r;
-      FX.shard(px, f.y + 0.05, pz, Math.cos(ang) * rand(1, 4), rand(3, 7 + f.k), Math.sin(ang) * rand(1, 4), { size: rand(0.05, 0.13), color: '#3a2a30', life: 0.8 });
-      if (chance(0.4)) FX.dust(px, f.y, pz, 1, { dir: [Math.cos(ang), Math.sin(ang)], speed: 3, size: [0.3, 0.7] });
-      if (chance(0.3)) FX.spark(px, f.y + 0.1, pz, Math.cos(ang) * 3, rand(2, 6), Math.sin(ang) * 3, { color: col, life: 0.3 });
+      emit.shard(px, f.y + 0.05, pz, Math.cos(ang) * rand(1, 4), rand(3, 7 + f.k), Math.sin(ang) * rand(1, 4), { size: rand(0.05, 0.13), color: '#3a2a30', life: 0.8 });
+      if (chance(0.4)) emit.dust(px, f.y, pz, 1, { dir: [Math.cos(ang), Math.sin(ang)], speed: 3, size: [0.3, 0.7] });
+      if (chance(0.3)) emit.spark(px, f.y + 0.1, pz, Math.cos(ang) * 3, rand(2, 6), Math.sin(ang) * 3, { color: col, life: 0.3 });
     }
     for (const e of Enemies.list) { // it hits you when it reaches you
       if (!e.alive || e.state === 'spawn' || f.hit.has(e)) continue;
@@ -1332,21 +1340,22 @@ Object.assign(Player, {
       this.waveCharge += dt;
       if (this.waveCharge >= th(cap) - 0.001) { this.waveCharge = th(cap) - 0.001; this.waveCapT = (this.waveCapT || 0) + dt; if (!this.waveCapHint) { this.waveCapHint = true; FX.text(this.x, this.y + 2.2, this.z, `NO MORE WEIGHT · LEVEL ${cap}`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); Sound.rust(); } }
       let lv = 0; while (this.waveCharge >= th(lv)) lv++;
+      const shipped = DiveFX.mode(this) === 'shipped', emit = shipped ? FX : DiveFX.silent;
       const tip = [J.tip.x, J.tip.y, J.tip.z];
       if (lv > this.waveLevel) { // a level: the ground gives a little more (and takes its 5 Weight now)
         Combat.debt -= 5 * (lv - this.waveLevel); this.wavePaid = (this.wavePaid || 0) + 5 * (lv - this.waveLevel); this.waveLevel = lv;
         const sl = softLv(lv, 6); Sound.say('jumpTier', { tier: Math.min(5, lv) }); Sound.strain(lv, { from: 6, d: 0.4, gain: 0.3, kind: 'wave' }); Cam.addTrauma(0.08 + sl * 0.03); Cam.punchZoom(0.01); this.squash(0.94);
-        this.groundCracks(this.x, this.y, this.z, 2 + Math.round(sl), 0.8 + sl * 0.45, { color: lv >= 4 ? '#ff8a3a' : COL.gold, width: 0.035, life: 2.5 });
-        FX.ring(this.x, this.y + 0.04, this.z, 2 + sl * 0.5, 0.3, { color: COL.gold, life: 0.35, thick: 0.06, ground: true, ease: 'inCubic' });
+        DiveFX.cracks(this, shipped, this.x, this.y, this.z, 2 + Math.round(sl), 0.8 + sl * 0.45, { color: lv >= 4 ? '#ff8a3a' : COL.gold, width: 0.035, life: 2.5 });
+        if (shipped) FX.ring(this.x, this.y + 0.04, this.z, 2 + sl * 0.5, 0.3, { color: COL.gold, life: 0.35, thick: 0.06, ground: true, ease: 'inCubic' });
       }
       const k = Math.min(1, this.waveCharge / 2);
       this.bladeFlash = Math.max(this.bladeFlash, 0.3 + k * 0.7);
-      FX.keyLight(tip[0], this.y + 0.3, tip[2], 0.4 + softLv(this.waveLevel, 6) * 0.25, COL.gold);
+      if (shipped) FX.keyLight(tip[0], this.y + 0.3, tip[2], 0.4 + softLv(this.waveLevel, 6) * 0.25, COL.gold);
       for (let i = 0; i < dt * (30 + softLv(this.waveLevel, 6) * 25); i++) { // energy streams in to the blade
         const a = rand(0, TAU), rr = rand(2, 4 + softLv(this.waveLevel, 6)), px = this.x + Math.cos(a) * rr, pz = this.z + Math.sin(a) * rr, py = this.y + rand(0, 2.5);
-        FX.spark(px, py, pz, (tip[0] - px) * 3, (this.y + 0.2 - py) * 3, (tip[2] - pz) * 3, { color: chance(0.7) ? COL.gold : '#ffffff', life: 0.3, grav: 0, drag: 0.5, width: 0.02, len: 0.02 });
+        emit.spark(px, py, pz, (tip[0] - px) * 3, (this.y + 0.2 - py) * 3, (tip[2] - pz) * 3, { color: chance(0.7) ? COL.gold : '#ffffff', life: 0.3, grav: 0, drag: 0.5, width: 0.02, len: 0.02 });
       }
-      if (chance(dt * 20)) FX.shard(this.x + rand(-1, 1), this.y + 0.05, this.z + rand(-1, 1), rand(-0.3, 0.3), rand(1, 3), rand(-0.3, 0.3), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.8 }); // grit lifting
+      if (chance(dt * 20)) emit.shard(this.x + rand(-1, 1), this.y + 0.05, this.z + rand(-1, 1), rand(-0.3, 0.3), rand(1, 3), rand(-0.3, 0.3), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.8 }); // grit lifting
       // a way out on every device: jump or dash drops the charge (what you'd put in is gone, since 2026-10-05) and you're up; and a full charge
       // held past a beat lets itself go, so it can never hang
       if (Input.peek('jump', 0.12) || Input.peek('dash', 0.12)) {

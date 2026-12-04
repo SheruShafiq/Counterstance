@@ -571,13 +571,14 @@ const Heavy = {
   meteor(P) {
     if (P.state === 'meathook') return false; P.leaveMoveState(); P.thr = null; P.meat = null; if (P.state === 'attack') P.attack = null;
     P.state = 'meteor'; P.stateT = 0; P.met = { next: HV.METEOR_T, n: 0, y0: P.y, v: 0, swelled: false }; P.anim.setProc(PROC_METEOR, 0.06); this.did(P, 'meteor');
-    Sound.diveStart(); FX.ring(P.x, P.y + 1, P.z, 0.2, 1.4, { color: '#ffffff', life: 0.25, thick: 0.06 }); // (the dive's own start: the user, 2026-10-07: "Why is his dive lacking all the work we put in to sell the epicness of Vee's dive?")
+    DiveFX.begin(P);
+    Sound.diveStart(); if (DiveFX.mode(P) === 'shipped') FX.ring(P.x, P.y + 1, P.z, 0.2, 1.4, { color: '#ffffff', life: 0.25, thick: 0.06 }); // (the dive's own start: the user, 2026-10-07: "Why is his dive lacking all the work we put in to sell the epicness of Vee's dive?")
     if (this.shell(P, false)) this.meteorBlast(P); else { P.vy = Math.min(P.vy, -12); Sound.say('dryFire'); }
     return true;
   },
   meteorBlast(P) {
     const M = P.met; M.n++; M.lastAt = P.stateT; P.vy = Math.min(P.vy, 0) - (M.n === 1 ? HV.METEOR_V : HV.METEOR_ADD) * this.boom(P); P.vx *= 0.5; P.vz *= 0.5;
-    const mz = this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, '#ffb070', 0.3, 0.2); if (M.n === 1) this.oomph(P, mz, 0, 1, 0, 1.2);
+    const mz = this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); if (DiveFX.mode(P) === 'shipped') FX.ghost(P, '#ffb070', 0.3, 0.2); if (M.n === 1) this.oomph(P, mz, 0, 1, 0, 1.2);
   },
   stateMeteor(P, dt, mv) {
     const M = P.met; if (!M) { P.state = 'free'; return; }
@@ -587,7 +588,7 @@ const Heavy = {
     if (!M.swelled) { const a = MV.GRAV * 1.4, h = P.y - World.groundAt(P.x, P.z, P.y), v = -P.vy, tHit = (-v + Math.sqrt(Math.max(0, v * v + 2 * a * h))) / a; if (tHit < 0.55 && v > 12) { M.swelled = true; Sound.diveSwell(tHit, v); } } // the dive's swell, timed to the roof
     P.move(dt); if (P.state !== 'meteor') return; this.aimArm(P, 0, 1, 0, 0.1);
     P.diveFX(-P.vy, dt); // the dive's air: the streaks, and past ~95 km/h his feet on fire
-    if (Math.floor(P.stateT / 0.03) !== Math.floor((P.stateT - dt) / 0.03)) FX.ghost(P, '#ffb070', 0.22, 0.16);
+    if (DiveFX.mode(P) === 'shipped' && Math.floor(P.stateT / 0.03) !== Math.floor((P.stateT - dt) / 0.03)) FX.ghost(P, '#ffb070', 0.22, 0.16);
     if (P.state === 'meteor' && P.onGround) this.crater(P, M); // (the landing itself usually got there first: def.landing)
   },
   crater(P, M) { // the landing: everyone round it thrown out and up, the roof broken where he hit
@@ -608,25 +609,27 @@ const Heavy = {
     // the moment: a freeze by the speed, the camera driven down, solo a beat of slow motion past the fastest (the dive's; never in co-op)
     Time.freeze(Math.min(0.3, 0.06 + v * 0.002)); /* (Time.freeze scales by the setting itself) */ if (!Time.coop && v > 45) Time.slowmo(0.3, 0.1, 0.3);
     Cam.addTrauma(Math.min(0.9, 0.4 + v * 0.01)); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1.4 + v * 0.04); Touch.haptic('finisher');
-    FX.shockwave(x, y + 0.2, z, 0.9 + v * 0.016, 1.4); FX.zoomBlur(x, y + 0.3, z, Math.min(0.85, 0.25 + v * 0.008)); FX.screenFlash(Math.min(0.5, 0.12 + v * 0.003), heat > 0 ? '#ffd2a0' : '#fff2dc');
-    if (v > 22) P.ink(x, y + 0.6, z, Math.min(1, (v - 22) / 45), '#ff8a3a');
-    FX.ring(x, y + 0.04, z, 0.2, R, { color: '#ffffff', life: 0.45, thick: 0.08, ground: true }); FX.ring(x, y + 0.05, z, 0.3, R * 1.35, { color: '#ffb070', life: 0.5, thick: 0.14, ground: true });
-    FX.ring(x, y + 0.04, z, 0.2, R * 0.55, { color: '#ff6a2a', life: 0.35, thick: 0.12, ground: true });
+    const mode = DiveFX.mode(P), shipped = mode === 'shipped', dustWall = shipped || mode === 'hybrid';
+    if (mode === 'astra' || mode === 'hybrid') DiveFX.live.contact(x, y, z, v, heat, R);
+    if (dustWall) FX.shockwave(x, y + 0.2, z, 0.9 + v * 0.016, 1.4); if (shipped) FX.zoomBlur(x, y + 0.3, z, Math.min(0.85, 0.25 + v * 0.008)); if (shipped) FX.screenFlash(Math.min(0.5, 0.12 + v * 0.003), heat > 0 ? '#ffd2a0' : '#fff2dc');
+    if (shipped && v > 22) P.ink(x, y + 0.6, z, Math.min(1, (v - 22) / 45), '#ff8a3a');
+    if (dustWall) FX.ring(x, y + 0.04, z, 0.2, R, { color: '#ffffff', life: 0.45, thick: 0.08, ground: true }); if (dustWall) FX.ring(x, y + 0.05, z, 0.3, R * 1.35, { color: '#ffb070', life: 0.5, thick: 0.14, ground: true });
+    if (dustWall) FX.ring(x, y + 0.04, z, 0.2, R * 0.55, { color: '#ff6a2a', life: 0.35, thick: 0.12, ground: true });
     // the cracks, running out and glowing with the heat of it
-    for (let i = 0, n = 8 + Math.floor(v / 7); i < n; i++) {
+    if (shipped) for (let i = 0, n = 8 + Math.floor(v / 7); i < n; i++) {
       let a = crand(0, TAU), px = x, pz = z; const L = R * crand(0.6, 1.15);
       for (let k = 0; k < 3; k++) { a += crand(-0.5, 0.5); const s = L / 3, qx = px + Math.sin(a) * s, qz = pz + Math.cos(a) * s; FX.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color: '#ff6a2a', width: 0.05 + v * 0.0012, life: 1.4 + v * 0.012, delay: k * 0.03 }); px = qx; pz = qz; }
     }
-    P.groundCracks(x, y, z, 8 + Math.round(R), R * 0.9, { color: '#ffb070', width: 0.05, life: 2.4 });
+    DiveFX.cracks(P, shipped, x, y, z, 8 + Math.round(R), R * 0.9, { color: '#ffb070', width: 0.05, life: 2.4 });
     Impact.hit(0.035 * v * v + 12 * M.n, 'disc', [x, y, z], [Math.sin(P.yaw), Math.cos(P.yaw)]); // (localhost: the scar, by the fall and the rounds behind it: CS-239)
-    FX.impactLines(x, y + 0.2, z, { n: 16 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.18, r0: 0.8, color: '#ffd2a0', width: 0.04 }); FX.impactLines(x, y + 0.5, z, { n: 10, len: [1.2, 3], dir: [0, 1, 0], spread: 0.5, life: 0.16, r0: 0.3, color: '#ffffff' });
+    if (dustWall) FX.impactLines(x, y + 0.2, z, { n: 16 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.18, r0: 0.8, color: '#ffd2a0', width: 0.04 }); if (dustWall) FX.impactLines(x, y + 0.5, z, { n: 10, len: [1.2, 3], dir: [0, 1, 0], spread: 0.5, life: 0.16, r0: 0.3, color: '#ffffff' });
     // the debris and the gunfire in it: a column of dust and smoke, the roof's chips, sparks and welding fire, the spent shells
-    FX.dust(x, y, z, Math.floor(26 + v * 0.6), { speed: 5 + v * 0.09, size: [0.4, 1 + v * 0.01], up: 3 });
-    for (let i = 0; i < 6; i++) FX.dust(x + crand(-0.4, 0.4), y + 0.4 + i * 0.6, z + crand(-0.4, 0.4), 2, { speed: 0.6, size: [0.6, 1.2], up: 2 + i * 0.6 });
-    FX.burst(x, y + 0.2, z, 36, { dir: [0, 1, 0], spread: 1.25, speed: [6, 20 + v * 0.1], colors: ['#ffffff', '#ffd9a0', '#ff6a3a'], life: [0.15, 0.5] }); FX.weld(x, y + 0.3, z, Math.floor(20 + v * 0.5), { dir: [0, 1, 0], spread: 1.4, speed: [4, 8 + v * 0.1] });
-    for (let i = 0, n = Math.floor(12 + v * 0.3); i < n; i++) FX.shard(x + crand(-1, 1), y + 0.1, z + crand(-1, 1), crand(-5, 5) * (1 + v * 0.02), crand(4, 10) * (1 + v * 0.01), crand(-5, 5) * (1 + v * 0.02), { size: crand(0.05, 0.16), color: '#2a2832', life: 1.6 });
+    if (dustWall) FX.dust(x, y, z, Math.floor(26 + v * 0.6), { speed: 5 + v * 0.09, size: [0.4, 1 + v * 0.01], up: 3 });
+    if (shipped) for (let i = 0; i < 6; i++) FX.dust(x + crand(-0.4, 0.4), y + 0.4 + i * 0.6, z + crand(-0.4, 0.4), 2, { speed: 0.6, size: [0.6, 1.2], up: 2 + i * 0.6 });
+    if (shipped) FX.burst(x, y + 0.2, z, 36, { dir: [0, 1, 0], spread: 1.25, speed: [6, 20 + v * 0.1], colors: ['#ffffff', '#ffd9a0', '#ff6a3a'], life: [0.15, 0.5] }); if (shipped) FX.weld(x, y + 0.3, z, Math.floor(20 + v * 0.5), { dir: [0, 1, 0], spread: 1.4, speed: [4, 8 + v * 0.1] });
+    if (shipped) for (let i = 0, n = Math.floor(12 + v * 0.3); i < n; i++) FX.shard(x + crand(-1, 1), y + 0.1, z + crand(-1, 1), crand(-5, 5) * (1 + v * 0.02), crand(4, 10) * (1 + v * 0.01), crand(-5, 5) * (1 + v * 0.02), { size: crand(0.05, 0.16), color: '#2a2832', life: 1.6 });
     for (let i = 0; i < 4 + M.n; i++) FX.shard(x + crand(-0.3, 0.3), y + 0.9, z + crand(-0.3, 0.3), crand(-2, 2), crand(3, 6), crand(-2, 2), { size: 0.045, color: '#d8a040', life: 1.4 }); // the spent shells
-    for (let i = 0; i < 20 + v * 0.5; i++) FX.ember(x + crand(-R, R) * 0.6, y + 0.1, z + crand(-R, R) * 0.6, { vy: crand(1, 5), life: crand(0.6, 1.6), color: cchance(0.4) ? '#ffe28a' : '#ff6a2a' });
+    if (shipped) for (let i = 0; i < 20 + v * 0.5; i++) FX.ember(x + crand(-R, R) * 0.6, y + 0.1, z + crand(-R, R) * 0.6, { vy: crand(1, 5), life: crand(0.6, 1.6), color: cchance(0.4) ? '#ffe28a' : '#ff6a2a' });
     if (FX.dark <= 0) FX.keyLight(x, y + 0.5, z, 1.5 * Settings.get('flashes'), '#ffb070'); // (2.2 and the welding fire whited the screen out for most of a second)
     if (Game.mode === 'playground') FX.text(x, y + 2.6, z, `${Math.round(v * 3.6)} km/h`, { size: 22 + Math.min(40, v * 0.2), color: '#ff9a5a', life: 1.6, pop: 2 });
     Sound.diveImpact(v); Sound.say('blast', { pan: 0 }); P.squash(Math.max(0.55, 0.78 - v * 0.004));

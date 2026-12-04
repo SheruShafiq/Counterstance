@@ -13,6 +13,11 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
+    diveFx: { def: 'shipped', name: 'Dive effects', short: 'Dive FX', group: 'both',
+      opts: [['shipped', 'Shipped', 'the original descent, crater and wave'],
+        ['astra', 'Astra', 'boot plasma, a rolling dust front and a gold blade pillar'],
+        ['hybrid', 'Hybrid', 'boot plasma and a gold pillar with the original crater dust and wave ring']],
+      onSet() { DiveFX.select(); } },
     // (2026-11-23 / 2026-12-03, Void-Ronin Shotgunner: bare circuit torso + existing prints, sculpted topknot head, braided dark rope obi,
     // pleated hakama + waist flaps, left obsidian cyber-gauntlet, right forearm wraps + bicep band, dark cyber-greaves & heavy treaded boots;
     // B is now default, with A preserved as Legacy in Try options)
@@ -106,6 +111,50 @@ const Variant = {
     }
   },
 };
+// The default keeps its original emitters and never imports the particle engine.
+const DiveFX = {
+  choice: 'shipped', module: null, loading: null, live: null,
+  // Legacy emitter arguments draw from Sim. Keep evaluating them in every version
+  // so choosing a look cannot change the enemy AI, damage rolls or replay seed.
+  silent: { spark() {}, ember() {}, shard() {}, dust() {}, slashLine() {} },
+  cracks(player, show, x, y, z, count, radius, options) {
+    if (show) { player.groundCracks(x, y, z, count, radius, options); return; }
+    // groundCracks rolls an angle, a length and three segment turns per branch.
+    for (let i = 0; i < count * 5; i++) Sim.next();
+  },
+  activeDive() {
+    return typeof Player !== 'undefined' && Player.J &&
+      (Player.state === 'dive' || Player.state === 'meteor' || Player.state === 'heroLand' || Player.waveFront);
+  },
+  select() {
+    this.live?.dispose();
+    this.choice = Variant.get('diveFx');
+    if (this.choice !== 'shipped') { this.load(); if (this.activeDive()) this.begin(Player); }
+  },
+  load() {
+    if (this.module || this.loading || window.WGPU?.backend !== 'webgpu' || !Settings.get('motionFx')) return;
+    const url = window.CS_ASSETS ? 'cs:webgpu/vfx-astra-dive.js' : new URL('js/webgpu/vfx-astra-dive.js', document.baseURI).href;
+    this.loading = import(url).then(m => {
+      this.module = m;
+      if (this.activeDive()) this.begin(Player);
+    })
+      .catch(e => console.warn('Dive effects could not load', e.message))
+      .finally(() => { this.loading = null; });
+  },
+  begin(P) {
+    if (this.choice === 'shipped' || P !== Player || window.WGPU?.backend !== 'webgpu' || !Settings.get('motionFx')) return;
+    if (!this.module) { this.load(); return; }
+    if (!this.live) this.live = this.module.attachDive(P, this.choice, () => { this.live = null; });
+    this.live.wake();
+  },
+  mode(P) {
+    if (this.choice === 'shipped' || P !== Player || window.WGPU?.backend !== 'webgpu') return 'shipped';
+    if (!Settings.get('motionFx')) return 'off';
+    if (!this.live) this.begin(P);
+    return this.live ? this.choice : 'shipped';
+  },
+};
 Variant.load();
+DiveFX.choice = Variant.get('diveFx');
 // The films' eyes picked, 2026-10-24: a saved trial choice can no longer hide them or colour them red.
 if ('eyes' in Variant.v) { delete Variant.v.eyes; Variant.save(); }
