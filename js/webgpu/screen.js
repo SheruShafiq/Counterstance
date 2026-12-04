@@ -106,7 +106,7 @@ export const Screen = {
       }); }
       const col = vec3(0).toVar();
       If(U.chroma.greaterThan(0), () => { const o = p.sub(0.5).mul(U.chroma.mul(0.012)); col.assign(vec3(at(p.add(o)).r, at(p).g, at(p.sub(o)).b)); }).Else(() => { col.assign(at(p)); });
-      col.assign(SpeedFX.legBlur(p, col, pic, this.W.sceneDepth)); // (Vee's legs at supersonic speed, blurred along their own swing)
+      col.assign(SpeedFX.legBlur(p, col, pic, this.W.sceneDepth)); // (Vee's legs at a sprint, blurred along their own swing)
       If(U.blur.greaterThan(0), () => { const acc = col.toVar(); for (let i = 1; i < 10; i++) acc.addAssign(at(p.add(U.blurC.sub(p).mul(U.blur.mul(0.016 * i))))); col.assign(acc.div(10)); });
       // speed's tunnel (the rush): outside the hole round the hero the world itself stretched toward where they go, buildings, towers and
       // floor lines alike, more the farther out, and what is lit leaving a trail of light. 16 taps along the line to streakC, each pixel's

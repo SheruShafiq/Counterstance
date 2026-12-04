@@ -13,6 +13,8 @@ const RIBBON_COUNT = 4;
 const SHOCK_POOL = 12;
 const LEG_LAYER = 12; // (her trousers and boots, for the leg blur's matte; the haze is 10, the casters 11)
 const LEG_POSES = 8, LEG_TAPS = 32, LEG_SHUTTER = 0.030, LEG_SWEEP = 0.32, LEG_BODY = 2.4; // the leg blur: poses kept through the shutter, looks back per pixel, seconds it stays open, the farthest a foot smears (metres), how solid the smear is (1: a photograph's, seen through)
+const BODY_LAYER = 13; // (her whole body, for the outline that the smear and the echoes are cut from)
+const ECHOES = 4, ECHO_GAP = 0.05, ECHO_LIFE = 0.24, SMEAR_T = 0.24, SMEAR_STEPS = 56; // how many outlines trail her, the least seconds between two, how long each lives; how long a smear lasts, and its looks back per pixel
 let _v = null;
 
 export const SpeedFX = {
@@ -46,6 +48,7 @@ export const SpeedFX = {
     this.buildGroundWake();
     this.buildRibbons();
     this.buildShockPool();
+    this.buildBody();
   },
 
   // Layer 1: Dual-shell Prandtl-Glauert volumetric Mach vapor cone + tight pressurized inner bow collar.
@@ -417,12 +420,12 @@ export const SpeedFX = {
 
   clearRibbons() {
     for (const r of this.ribbons) r.pts.length = 0;
-    this.legHist.length = 0;
     if (this.ribbonMesh) this.ribbonMesh.visible = false;
   },
 
   reset() {
     this.clearRibbons();
+    this.bodyOff();
     this.lastPos = null;
     this.legOff();
     this.burstEnv = 0;
@@ -447,6 +450,7 @@ export const SpeedFX = {
     setVis(this.coneOuter, 0);
     setVis(this.coneInner, 0);
     setVis(this.wakeMesh, 0);
+    if (on && this.body) this.body.warm = 2;
     if (on && typeof Player !== 'undefined' && this.legMeshes(Player)) this.legWarm = 2; // (her matte drawn in the next two frames, so its pipelines are made now and not at her first sprint; the warming draw itself skips it)
     if (this.ribbonMesh) this.ribbonMesh.visible = on;
     if (this.shocks[0] && !this.shocks[0].busy) setVis(this.shocks[0].mesh, 0);
@@ -498,10 +502,13 @@ export const SpeedFX = {
     const k = this.smoothK, ov = this.smoothOv, ch = this.smoothCh;
     const anyFx = active && (k > 0.015 || ch > 0.05);
 
+    // her own body's effects, at any sprint: the legs' blur, the burst's smear, the echoes (everything below is the rush's air and ground)
+    if (active && P.J.hip) this.updateLegBlur(R, P, P.J, P.scale || 1, sp, ov, mfx, dt); else this.legOff();
+    this.bodyFx(R, P, mfx, dt);
+
     if (!anyFx) {
       this.coneRoot.visible = false;
       this.wakeMesh.visible = false;
-      this.legOff();
       this.clearRibbons();
       this.lastPos = null;
       return;
@@ -563,10 +570,7 @@ export const SpeedFX = {
       wU.uOver.value = ov;
     }
 
-    // 3. Her legs' motion blur, past ~14 m/s
-    this.updateLegBlur(R, P, J, s, sp, ov, mfx, dt);
-
-    // 4. Update 4 continuous world-space curved GPU slipstream ribbons
+    // 3. Update 4 continuous world-space curved GPU slipstream ribbons
     this.updateRibbons(R, P, J, ux, uz, rx, rz, s, k, ov, ch, gold, mfx);
   },
 
@@ -574,7 +578,7 @@ export const SpeedFX = {
   // the frame), then read back at even steps through the shutter and put on the screen through this frame's camera.
   updateLegBlur(R, P, J, s, sp, ov, mfx, dt) {
     const U = this.legU; if (!U) return;
-    const want = clamp01((sp - 13.5) / 8) * clamp01(mfx);
+    const want = (0.8 * clamp01((sp - 8.2) / 1.8) + 0.2 * clamp01((sp - 12) / 8)) * clamp01(mfx);
     this.legK += (want - this.legK) * (1 - Math.exp(-9 * dt));
     if (!(want > 0) && this.legK < 0.02 || !J.hpR || !J.knR || !J.ftR) { this.legOff(); return; }
     const boots = this.legMeshes(P); if (!boots) { this.legOff(); return; }
@@ -589,22 +593,14 @@ export const SpeedFX = {
     while (H.length > 2 && H[1].t < now - 0.1) H.shift();
     for (let i = 0; i < 8; i++) U.j.array[i].set(hip.x + snap.p[i * 3], hip.y + snap.p[i * 3 + 1], hip.z + snap.p[i * 3 + 2]);
 
-    const open = Math.min(now - H[0].t, this.legK * (LEG_SHUTTER + 0.010 * ov)), cam = R.camera, asp = cam.aspect, pose = U.pose.array, box = [1e6, 1e6, -1e6, -1e6];
+    // (from behind or ahead the swing runs along the view and hardly crosses the screen: the shutter stays open longer there, so a run reads from the chase camera)
+    const cam = R.camera, m = cam.matrixWorld.elements, along = 1 + 1.1 * clamp01((Math.abs(m[8] * P.vx + m[10] * P.vz) / Math.max(sp, 1) - 0.5) / 0.4);
+    const open = Math.min(now - H[0].t, this.legK * along * (LEG_SHUTTER + 0.010 * ov)), asp = cam.aspect, pose = U.pose.array, box = [1e6, 1e6, -1e6, -1e6];
     // (each leg its own shutter: a foot whipping through a metre in two frames would smear to nothing, so its blur stops at LEG_SWEEP)
-    const shutter = [0, 1].map((l) => { let far = 0, o = l * 12 + 6; for (let i = H.length - 1; i > 0 && H[i].t > now - open; i--) { const a = H[i - 1], b = H[i], part = Math.min(1, (b.t - now + open) / (b.t - a.t)); far += part * Math.hypot(b.p[o] - a.p[o], b.p[o + 1] - a.p[o + 1], b.p[o + 2] - a.p[o + 2]); } return open * Math.min(1, LEG_SWEEP * s / Math.max(far, 1e-4)); });
+    const shutter = [0, 1].map((l) => { let far = 0, o = l * 12 + 6; for (let i = H.length - 1; i > 0 && H[i].t > now - open; i--) { const a = H[i - 1], b = H[i], part = Math.min(1, (b.t - now + open) / (b.t - a.t)); far += part * Math.hypot(b.p[o] - a.p[o], b.p[o + 1] - a.p[o + 1], b.p[o + 2] - a.p[o + 2]); } return open * Math.min(1, LEG_SWEEP * along * s / Math.max(far, 1e-4)); });
     const bones = new Float32Array(24);
     for (let k = 0; k < LEG_POSES; k++) {
-      for (let l = 0; l < 2; l++) { const t = now - shutter[l] * (1 - k / (LEG_POSES - 1)); let i = H.length - 1; while (i > 0 && H[i].t > t) i--;
-      const a = H[i], b = H[Math.min(i + 1, H.length - 1)], f = b === a ? 0 : clamp01((t - a.t) / (b.t - a.t));
-      for (let j = 0; j < 4; j++) { // (each bone turned, not cut across: its direction eased between the two frames, its length kept)
-        const o = l * 12 + j * 3, pr = o - 3;
-        if (!j) { for (let c = 0; c < 3; c++) bones[o + c] = a.p[o + c] + (b.p[o + c] - a.p[o + c]) * f; continue; }
-        let x = 0, y = 0, z = 0, la = 0, lb = 0;
-        { const ax = a.p[o] - a.p[pr], ay = a.p[o + 1] - a.p[pr + 1], az = a.p[o + 2] - a.p[pr + 2], bx = b.p[o] - b.p[pr], by = b.p[o + 1] - b.p[pr + 1], bz = b.p[o + 2] - b.p[pr + 2];
-          la = Math.hypot(ax, ay, az); lb = Math.hypot(bx, by, bz); x = ax + (bx - ax) * f; y = ay + (by - ay) * f; z = az + (bz - az) * f; }
-        const L = (la + (lb - la) * f) / (Math.hypot(x, y, z) || 1);
-        bones[o] = bones[pr] + x * L; bones[o + 1] = bones[pr + 1] + y * L; bones[o + 2] = bones[pr + 2] + z * L;
-      } }
+      for (let l = 0; l < 2; l++) this.legAt(now - shutter[l] * (1 - k / (LEG_POSES - 1)), l, bones);
       for (let l = 0; l < 2; l++) for (let j = 0; j < 4; j++) {
         const o = l * 12 + j * 3; v.set(hip.x + bones[o], hip.y + bones[o + 1], hip.z + bones[o + 2]).project(cam);
         if (v.z > 1 || v.z < -1) { this.legOff(); return; } // (behind the camera)
@@ -619,6 +615,20 @@ export const SpeedFX = {
     U.res.value = R.renderer.domElement.height || 720;
     U.tick.value = (U.tick.value + 5.588238) % 357.6; // (the grain of the looks new every frame, so the eye averages it away)
     U.on.value = 1; this.legLive = true;
+  },
+  // a leg's four joints at a time gone by, from her hips (the bones of it into out, 12 to a leg)
+  legAt(t, l, out) {
+    const H = this.legHist; let i = H.length - 1; while (i > 0 && H[i].t > t) i--;
+    const a = H[i], b = H[Math.min(i + 1, H.length - 1)], f = b === a ? 0 : clamp01((t - a.t) / (b.t - a.t));
+    for (let j = 0; j < 4; j++) { // (each bone turned, not cut across: its direction eased between the two frames, its length kept)
+      const o = l * 12 + j * 3, pr = o - 3;
+      if (!j) { for (let c = 0; c < 3; c++) out[o + c] = a.p[o + c] + (b.p[o + c] - a.p[o + c]) * f; continue; }
+      let x = 0, y = 0, z = 0, la = 0, lb = 0;
+      { const ax = a.p[o] - a.p[pr], ay = a.p[o + 1] - a.p[pr + 1], az = a.p[o + 2] - a.p[pr + 2], bx = b.p[o] - b.p[pr], by = b.p[o + 1] - b.p[pr + 1], bz = b.p[o + 2] - b.p[pr + 2];
+        la = Math.hypot(ax, ay, az); lb = Math.hypot(bx, by, bz); x = ax + (bx - ax) * f; y = ay + (by - ay) * f; z = az + (bz - az) * f; }
+      const L = (la + (lb - la) * f) / (Math.hypot(x, y, z) || 1);
+      out[o] = out[pr] + x * L; out[o + 1] = out[pr + 1] + y * L; out[o + 2] = out[pr + 2] + z * L;
+    }
   },
   // her trousers and boots, put on the matte's layer; null for anyone without them
   legMeshes(P) {
@@ -708,5 +718,138 @@ export const SpeedFX = {
       this.ribbonMesh.geometry.attributes.position.needsUpdate = true;
       this.ribbonMesh.geometry.attributes.aMeta.needsUpdate = true;
     }
+  },
+
+  // ── her body at speed: the smear and the echoes (2026-12-04) ─────────────────────────────────────────────────────
+  // Both are cut from her own outline, drawn alone as this frame's camera has her, so they follow whatever pose she is in. The smear is a
+  // fifth of a second of ink dragged off her back the way she came: a dash, the rush's launch, a gear, a hard turn; never at a steady run.
+  // The echoes are her outline left behind. They stand in for the capsule afterimages (FX.ghost) that her dash and her run ask for, hers alone:
+  // every other ghost (an enemy's, Clyde's, her attacks') is drawn as ever.
+  ghostIsEcho(P) { return P === Player && P.hero === 'vee' && !!P.J && Settings.get('motionFx') > 0 && (P.state === 'dash' || P.state === 'launch' || (P.state === 'free' && P.onGround && Math.hypot(P.vx, P.vz) > 8)); },
+  echo(color, alpha) { const B = this.body; if (alpha >= (B.ask ? B.ask.a : 0)) B.ask = { c: color, a: alpha }; },
+  kick(len, a) { const k = this.body.kick; k.t = this.lastTime; k.len = len; k.a = a; },
+  bodyOff() { const B = this.body; if (!B) return; B.kick.t = -9; B.ask = null; B.head.set(0, 0, 0); for (const q of B.slots) q.t = -9; B.smear.visible = B.echo.visible = false; },
+
+  bodyFx(R, P, mfx, dt) {
+    const B = this.body, now = this.lastTime, ask = B.ask; B.ask = null;
+    if (B.warm > 0 && P && P.fig) { B.warm--; this.bodyMatte(R, P); for (const q of B.slots) this.bodyKeep(R, q.rt); this.bodyKeep(R, B.low, B.blur); B.smear.U.a.value = 0; for (const a of B.echo.U.al.array) a.x = 0; B.smear.visible = B.echo.visible = true; return; } // (drawn at nothing once, so no pipeline is made at her first dash)
+    B.smear.visible = B.echo.visible = false;
+    if (!P || P.hero !== 'vee' || !P.J || !P.J.hip || !P.fig || P.visible === false || !(mfx > 0)) { B.was = ''; return; }
+    const J = P.J, s = P.scale || 1, sp = Math.hypot(P.vx, P.vz), fx = Math.min(1, mfx), run = P.vm?.run, k = B.kick;
+
+    // the moments. Her heading eased is where she came from: a turn is the angle she has broken off it by
+    const v = B.v1.set(P.vx, 0, P.vz), fast = P.onGround && (P.sprint || P.rush) && sp > 6, gear = run?.gear || 0;
+    if (B.head.lengthSq() < 1) B.head.copy(v);
+    const off = sp > 1 && B.head.lengthSq() > 1 ? B.head.angleTo(v) : 0;
+    B.head.lerp(v, 1 - Math.exp(-dt / 0.09));
+    const state = P.state === 'dash' || P.state === 'launch' ? P.state : '';
+    if (state && (state !== B.was || P.stateT < B.stateT)) this.kick(state === 'launch' ? 3 : 2.3, 1);
+    else if (fast && gear > B.gear && now - k.t > 0.3) this.kick(2.4, 0.9);
+    else if (fast && off > 0.6 && !B.turned && now - k.t > 0.3) { B.turned = true; this.kick(1.7, 0.85); this.echo('#e8f2ff', 0.3); }
+    if (off < 0.2) B.turned = false;
+    B.was = state; B.stateT = P.stateT; B.gear = gear;
+
+    const age = now - k.t, env = age < 0 || age >= SMEAR_T ? 0 : Math.min(1, 0.6 + age / 0.04) * (1 - clamp01((age - 0.07) / (SMEAR_T - 0.07)) ** 1.5);
+    const born = ask && now - B.slots[B.si].t > ECHO_GAP, live = B.slots.some((q) => now - q.t < ECHO_LIFE);
+    if (!(env > 0.02) && !born && !live) return;
+
+    const cam = R.camera, G = B.G, K = 0.5 * cam.projectionMatrix.elements[5], hip = J.hip, hv = B.v1.copy(hip).applyMatrix4(cam.matrixWorldInverse), z0 = -hv.z;
+    if (z0 < 0.7) return;
+    const u = B.u.copy(B.head); u.y = 0; if (u.lengthSq() < 1) u.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); u.normalize();
+    const uv = B.v2.copy(u).transformDirection(cam.matrixWorldInverse), room = uv.z < -0.02 ? z0 * 0.65 / -uv.z : 9; // (from behind, what trails her comes at the camera: it ends well short of it)
+    G.z0.value = z0; G.K.value = K; G.asp.value = cam.aspect; G.u.value.copy(uv); G.hip.value.set(hv.x / z0 * K, hv.y / z0 * K);
+    this.bodyMatte(R, P);
+    if (env > 0.02) {
+      const U = B.smear.U, len = Math.min(k.len * s, room) * (0.35 + 0.65 * env);
+      U.len.value = len; U.a.value = k.a * fx * Math.min(1, env * 2.2); U.seed.value = k.t * 7.3 % 50; U.gold.value = (P.rushBonus || 0) > 0 ? 1 : 0;
+      this.bodyKeep(R, B.low, B.blur);
+      B.smear.visible = true; this.bodyQuad(cam, B.smear, hip, u, len, s);
+    }
+    if (born) { B.si = (B.si + 1) % ECHOES; const q = B.slots[B.si]; q.t = now; q.z = z0; q.x = G.hip.value.x; q.y = G.hip.value.y; q.c.set(ask.c); q.a = clamp01(0.55 + ask.a); this.bodyKeep(R, q.rt); }
+    if (born || live) {
+      const U = B.echo.U, across = B.v3.set(-u.z, 0, u.x).transformDirection(cam.matrixWorldInverse); let far = 0;
+      B.slots.forEach((q, i) => {
+        const a = now - q.t, g = a / ECHO_LIFE, d = (0.1 + 8.5 * a) * s, out = (i & 1 ? 1 : -1) * (0.1 + 3 * a) * s * Math.max(0, -uv.z); // (seen from behind they part to either side of her; side-on they string out along her line)
+        const A = g < 1 && d < room ? (1 - g) * Math.min(1, (room - d) * 3) * clamp01(g * 6) * q.a * fx : 0;
+        U.cap.array[i].set(q.x, q.y, q.z, d); U.al.array[i].set(A, out * across.x, out * across.y, 0); U.col.array[i].set(q.c.r, q.c.g, q.c.b); if (A) far = Math.max(far, d);
+      });
+      B.echo.visible = far > 0; U.len.value = Math.max(0.0028, 0.011 * s * K / z0); this.bodyQuad(cam, B.echo, hip, u, far, s, 0.8 * s * Math.max(0, -uv.z));
+    }
+  },
+  // the quad an effect is drawn on: square to the camera, over her and what trails her, a little nearer than she is
+  bodyQuad(cam, m, hip, u, len, s, side = 0) {
+    const B = this.body, r = 1.35 * s + side, z0 = B.G.z0.value, z = Math.max(0.5, z0 - 0.7 + Math.min(0, B.G.u.value.z * len)), k = z / z0;
+    const a = B.v1.copy(hip).applyMatrix4(cam.matrixWorldInverse), b = B.v2.copy(hip).addScaledVector(u, -len).applyMatrix4(cam.matrixWorldInverse), kb = z / Math.max(0.4, -b.z);
+    const x0 = Math.min(a.x * k - r * k, b.x * kb - r * kb), x1 = Math.max(a.x * k + r * k, b.x * kb + r * kb), y0 = Math.min(a.y * k - r * k, b.y * kb - r * kb), y1 = Math.max(a.y * k + r * k, b.y * kb + r * kb);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, -z).applyMatrix4(cam.matrixWorld); m.quaternion.setFromRotationMatrix(cam.matrixWorld); m.scale.set(x1 - x0, y1 - y0, 1);
+  },
+  // her outline drawn alone (r: her, g: her hair)
+  bodyMatte(R, P) {
+    const B = this.body, r = R.renderer, c = R.camera, S = R.scene, rt = B.now, w = Math.round(r.domElement.width * 0.75), h = Math.round(r.domElement.height * 0.75);
+    if (rt.width !== w || rt.height !== h) { rt.setSize(w, h); for (const q of B.slots) q.rt.setSize(w, h); }
+    if (B.fig !== P.fig || !(B.seen++ % 30)) {
+      B.fig = P.fig; const F = P.fig, hair = new Set([F.hairM, F.clumpM, ...(F.ropes || []).map((q) => q.ra && q.ra.mesh)]);
+      F.group.traverse((o) => { if (o.isMesh && !o.material.transparent && o.geometry.attributes.position.count > 30) { o.layers.enable(BODY_LAYER); let hr = false; for (let q = o; q && q !== F.group; q = q.parent) hr = hr || hair.has(q); o.userData.bodyHair = hr ? 1 : 0; } });
+    }
+    P.fig.group.updateMatrixWorld(); // (the frame's own draw has not placed her head and boots yet)
+    const was = [r.getRenderTarget(), c.layers.mask, S.overrideMaterial, S.background, S.matrixWorldAutoUpdate, r.shadowMap.autoUpdate], cc = r.getClearColor(B.cc), ca = r.getClearAlpha();
+    try { c.layers.set(BODY_LAYER); S.overrideMaterial = B.mat; S.background = null; S.matrixWorldAutoUpdate = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.setClearColor(0, 0); r.render(S, c); } finally {
+      r.setRenderTarget(was[0]); c.layers.mask = was[1]; S.overrideMaterial = was[2]; S.background = was[3]; S.matrixWorldAutoUpdate = was[4]; r.shadowMap.autoUpdate = was[5]; r.setClearColor(cc, ca); }
+  },
+  bodyKeep(R, rt, how = this.body.copy) { const r = R.renderer, was = r.getRenderTarget(); try { r.setRenderTarget(rt); how.render(r); } finally { r.setRenderTarget(was); } },
+
+  buildBody() {
+    const T = window.THREE, TSL = window.TSL, { Fn, If, Loop, uniform, uniformArray, select, vec2, vec3, vec4, float, int, screenUV, texture, mx_noise_float, smoothstep, mix, clamp, max, min, length, atan } = TSL;
+    const V2 = () => new T.Vector2(), V3 = () => new T.Vector3(), white = Light.whiteNode();
+    const G = { z0: uniform(3), K: uniform(1), asp: uniform(1.7), u: uniform(V3()), hip: uniform(V2()) };
+    const nowRT = new T.RenderTarget(960, 540, { samples: 4, type: T.UnsignedByteType, depthBuffer: true });
+    const softRT = new T.RenderTarget(240, 135, { type: T.UnsignedByteType, depthBuffer: false });
+    const B = this.body = { G, now: nowRT, low: softRT, seen: 0, warm: 0, si: 0, ask: null, was: '', stateT: 0, gear: 9, turned: false, head: V3(), u: V3(), v1: V3(), v2: V3(), v3: V3(), cc: new T.Color(), kick: { t: -9, len: 2, a: 1 },
+      slots: Array.from({ length: ECHOES }, () => ({ rt: new T.RenderTarget(960, 540, { type: T.UnsignedByteType, depthBuffer: false }), t: -9, x: 0, y: 0, z: 1, a: 1, c: new T.Color() })) };
+    const hair = uniform(0).onObjectUpdate(({ object }) => object.userData.bodyHair || 0);
+    B.mat = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: false }); B.mat.colorNode = vec4(1, hair, 0, 1);
+    const cm = new T.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, fog: false }); cm.colorNode = texture(nowRT.texture, screenUV).level(0); B.copy = new T.QuadMesh(cm);
+    const bm = new T.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, fog: false }); B.blur = new T.QuadMesh(bm); // (the outline small and soft, for the smear: looked for in the sharp one, every step back left its own tooth along the edge)
+    { let sum = float(0), w = 0; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { const g = Math.exp(-(x * x + y * y) / 2.6); w += g; sum = sum.add(texture(nowRT.texture, screenUV.add(vec2(x / 240, y / 135).mul(1.25))).level(0).r.mul(g)); } bm.colorNode = vec4(vec3(sum.div(w)), 1); }
+    const plane = new T.PlaneGeometry(1, 1);
+    const add = (order, U, out) => {
+      const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
+      m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.premultipliedAlpha = true;
+      const o = out(U).toVar(); m.colorNode = o.rgb; m.opacityNode = o.a;
+      const mesh = new T.Mesh(plane, m); mesh.U = U; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = order; this.group.add(mesh); return mesh;
+    };
+    // here on the screen, in screen heights from its middle; and the place on her that a trail s metres long drew to here
+    const here = () => vec2(screenUV.x.sub(0.5).mul(G.asp), float(0.5).sub(screenUV.y));
+    const src = (q, s) => q.mul(G.z0.add(G.u.z.mul(s))).add(G.u.xy.mul(s.mul(G.K))).div(G.z0);
+    const at = (t, q) => texture(t, vec2(q.x.div(G.asp).add(0.5), float(0.5).sub(q.y))).level(0);
+    // across the trail, in metres on her: every point of one streak has the same, seen from the side or from behind (there, round where the streaks meet)
+    const across = (p) => { const v = G.u.xy.mul(G.K), far = p.sub(v.div(min(G.u.z, float(-0.02))).negate()), side = v.x.mul(p.y).sub(v.y.mul(p.x)).div(length(v).max(1e-4));
+      return select(G.u.z.lessThan(-0.35), atan(far.y, far.x).mul(0.45), side).mul(G.z0.div(G.K)); };
+    const n1 = (p, k, z) => mx_noise_float(vec3(p.mul(k), z, 0.5)).mul(0.5).add(0.5);
+
+    // a brush dragged off her: ink, a few of its hairs lit
+    B.smear = add(17, { a: uniform(0), len: uniform(1), seed: uniform(0), gold: uniform(0) }, (U) => Fn(() => {
+      const q = here().toVar(), o = vec4(0).toVar(), body = at(nowRT.texture, q).r.toVar();
+      If(body.lessThan(0.99), () => {
+        const c = across(q).toVar(), tip = clamp(n1(c, 5, U.seed).mul(0.9).add(n1(c, 15, U.seed.add(3)).mul(0.45)).sub(0.08), 0.35, 1).toVar(), ink = float(0).toVar();
+        Loop({ start: int(0), end: int(SMEAR_STEPS), type: 'int', condition: '<' }, ({ i }) => { const t = float(i).add(0.5).div(SMEAR_STEPS).toVar(), m = smoothstep(0.16, 0.5, at(softRT.texture, src(q, t.mul(U.len))).r); ink.assign(max(ink, m.mul(smoothstep(0, 0.4, tip.sub(t))))); });
+        const x = ink.mul(U.a).mul(body.oneMinus()).toVar(), hairs = smoothstep(0.66, 0.84, n1(c, 26, U.seed.add(4.4))).mul(0.75);
+        o.assign(vec4(mix(vec3(0.004), mix(vec3(0.86, 0.96, 1), vec3(1, 0.82, 0.42), U.gold), hairs).mul(white).mul(x), x.mul(0.9)));
+      });
+      return o; })());
+
+    const list = (n) => uniformArray(Array.from({ length: ECHOES }, () => (n === 3 ? V3() : new T.Vector4())), 'vec' + n);
+    B.echo = add(16, { len: uniform(0.004), cap: list(4), al: list(4), col: list(3) }, (U) => Fn(() => {
+      const q = here().toVar(), o = vec4(0).toVar(), body = at(nowRT.texture, q).r.toVar();
+      If(body.lessThan(0.99), () => { B.slots.forEach((sl, i) => { const c = U.cap.element(i), a = U.al.element(i); If(a.x.greaterThan(0), () => {
+        const p = src(q, c.w).sub(G.hip).sub(a.yz.mul(G.K.div(G.z0))).mul(G.z0.div(c.z)).add(c.xy).toVar(), t = at(sl.rt.texture, p).toVar(), m = t.r;
+        If(m.greaterThan(0.02), () => { const e = U.len, ring = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].map(([x, y]) => at(sl.rt.texture, p.add(vec2(e.mul(x), e.mul(y)))).r).reduce((x, y) => x.add(y)).div(8);
+          const line = clamp(m.sub(ring).mul(3), 0, 1).mul(t.g.mul(-0.6).add(1)), k = max(line, m.mul(0.4)).mul(a.x);
+          o.assign(vec4(mix(U.col.element(i), vec3(1), 0.35).mul(white).mul(line).mul(a.x).mul(1.4), k).add(o.mul(k.oneMinus()))); }); }); });
+        o.mulAssign(body.oneMinus()); });
+      return o; })());
+
+    const ghost = FX.ghost.bind(FX);
+    FX.ghost = (e, color, alpha = 0.5, life = 0.25) => (this.ghostIsEcho(e) ? this.echo(color, alpha) : ghost(e, color, alpha, life));
   },
 };
