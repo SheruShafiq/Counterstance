@@ -1,0 +1,957 @@
+{
+  "featureCommit": "6135e6bab81aaff2c7bf4255398e048dfba1c8d1",
+  "preIntegrationCommit": "d11abc72128702d38d5d7ff6eff8ba051e86caab",
+  "variant": "diveFx",
+  "default": "shipped",
+  "recommended": "hybrid",
+  "location": "/#playground/1",
+  "gpu": {
+    "vendorId": 4318,
+    "deviceId": 9860,
+    "subSysId": 385093854,
+    "revision": 161,
+    "vendorString": "",
+    "deviceString": "NVIDIA GeForce RTX 4090",
+    "driverVendor": "NVIDIA",
+    "driverVersion": "32.0.16.2147"
+  },
+  "renderer": "WebGPU",
+  "capture": {
+    "viewport": [
+      832,
+      468
+    ],
+    "camera": "Game.tick calls Cam.update, and Game.draw renders through the normal post pipeline. Identical starting yaw 2.18, pitch 0.34 and camera distance setting 1.35 for every row. Shake disabled. Scene color before HUD.",
+    "simulation": "Player.startDive from 2.73 or 17.30 metres, then normal 120 Hz physics in Game.tick. C held with 55 Weight through level 5 and released after 2.91 s of charge. No impact, wave radius or release phase was injected.",
+    "fixedCaptureHz": 30,
+    "videoOrder": [
+      "cool",
+      "hot"
+    ],
+    "headlessEntry": "dev/headless.mjs",
+    "adjacentSources": "Concurrent speedfx.js, veemove.js and screen.js were served from the pre-integration commit for the local A/B. The production smoke test used deployed assets directly."
+  },
+  "results": {
+    "shipped": {
+      "dives": {
+        "cool": {
+          "impactSpeedMps": 21.849999999999984,
+          "releaseLevel": 5,
+          "waveRadiusMetres": 6.155569444444442,
+          "impactFrame": 6,
+          "releaseFrame": 100,
+          "healthAfter": 100,
+          "weightAfter": 20,
+          "framesChecked": 166,
+          "everyFrameSimulationRngMatchesBaseline": true,
+          "gameplayMatchesBaseline": true,
+          "timing": {
+            "impact": {
+              "frameMs": {
+                "median": 40.248,
+                "p95": 59.366,
+                "samples": [
+                  81.07,
+                  37.91,
+                  33.055,
+                  44.26,
+                  42.445,
+                  40.725,
+                  38.105,
+                  39.445,
+                  47.68,
+                  45.52,
+                  39.77,
+                  41.06,
+                  38.175,
+                  39.11
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 12.202,
+                "p95": 13.706,
+                "samples": [
+                  9.841,
+                  10.284,
+                  9.41,
+                  10.864,
+                  10.541,
+                  9.946,
+                  11.788,
+                  12.617,
+                  13.041,
+                  13.613,
+                  13.878,
+                  12.741,
+                  13.129,
+                  13.373
+                ]
+              }
+            },
+            "release": {
+              "frameMs": {
+                "median": 28.633,
+                "p95": 36.256,
+                "samples": [
+                  34.5,
+                  34.29,
+                  32.905,
+                  32.27,
+                  38.615,
+                  26.595,
+                  34.985,
+                  25.43,
+                  29.15,
+                  27.8,
+                  25.9,
+                  28.115,
+                  26.35,
+                  27.28
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 8.814,
+                "p95": 9.442,
+                "samples": [
+                  8.893,
+                  8.435,
+                  8.257,
+                  8.333,
+                  8.296,
+                  8.416,
+                  8.401,
+                  8.855,
+                  8.774,
+                  9.029,
+                  9.388,
+                  9.294,
+                  9.41,
+                  9.503
+                ]
+              }
+            }
+          }
+        },
+        "hot": {
+          "impactSpeedMps": 54.96002938320846,
+          "releaseLevel": 5,
+          "waveRadiusMetres": 10.505859416182666,
+          "impactFrame": 18,
+          "releaseFrame": 119,
+          "healthAfter": 87.52498163549471,
+          "weightAfter": 20,
+          "framesChecked": 185,
+          "everyFrameSimulationRngMatchesBaseline": true,
+          "gameplayMatchesBaseline": true,
+          "timing": {
+            "impact": {
+              "frameMs": {
+                "median": 40.648,
+                "p95": 75.165,
+                "samples": [
+                  131.4,
+                  38.18,
+                  37.39,
+                  37.52,
+                  33.615,
+                  37.385,
+                  41.43,
+                  40.015,
+                  39.18,
+                  41.28,
+                  41.425,
+                  43.635,
+                  41.415,
+                  44.885
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 13.288,
+                "p95": 16.589,
+                "samples": [
+                  9.99,
+                  10.41,
+                  10.993,
+                  10.846,
+                  11.796,
+                  12.4,
+                  13.014,
+                  13.562,
+                  14.061,
+                  15.744,
+                  15.934,
+                  16.731,
+                  15.821,
+                  16.513
+                ]
+              }
+            },
+            "release": {
+              "frameMs": {
+                "median": 32.59,
+                "p95": 36.328,
+                "samples": [
+                  37.44,
+                  29.8,
+                  29.3,
+                  31.73,
+                  32.325,
+                  30.99,
+                  32.675,
+                  35.585,
+                  34.085,
+                  35.73,
+                  32.555,
+                  33.03,
+                  31.965,
+                  32.625
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 8.373,
+                "p95": 8.764,
+                "samples": [
+                  8.323,
+                  8.069,
+                  7.764,
+                  7.996,
+                  7.978,
+                  7.894,
+                  8.396,
+                  8.579,
+                  8.35,
+                  8.631,
+                  8.58,
+                  8.78,
+                  8.749,
+                  8.756
+                ]
+              }
+            }
+          }
+        }
+      },
+      "diveModulesFetched": [],
+      "consoleAndGPUValidationErrors": [],
+      "shaderWarnings": []
+    },
+    "astra": {
+      "dives": {
+        "cool": {
+          "impactSpeedMps": 21.849999999999984,
+          "releaseLevel": 5,
+          "waveRadiusMetres": 6.155569444444442,
+          "impactFrame": 6,
+          "releaseFrame": 100,
+          "healthAfter": 100,
+          "weightAfter": 20,
+          "framesChecked": 166,
+          "everyFrameSimulationRngMatchesBaseline": true,
+          "gameplayMatchesBaseline": true,
+          "timing": {
+            "impact": {
+              "frameMs": {
+                "median": 41.36,
+                "p95": 193.687,
+                "samples": [
+                  468.63,
+                  36.62,
+                  34.21,
+                  41.48,
+                  45.64,
+                  42.835,
+                  39.68,
+                  38.11,
+                  40.485,
+                  41.24,
+                  42.515,
+                  41.63,
+                  38.745,
+                  41.63
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 12.537,
+                "p95": 15.003,
+                "samples": [
+                  8.769,
+                  11.338,
+                  11.594,
+                  11.551,
+                  11.407,
+                  12.246,
+                  12.127,
+                  12.828,
+                  14.299,
+                  13.93,
+                  14.696,
+                  14.533,
+                  14.766,
+                  15.442
+                ]
+              }
+            },
+            "release": {
+              "frameMs": {
+                "median": 30.643,
+                "p95": 37.002,
+                "samples": [
+                  32.23,
+                  29.775,
+                  29.21,
+                  31.33,
+                  30.5,
+                  30.785,
+                  40.775,
+                  30.315,
+                  30.315,
+                  30.89,
+                  31.675,
+                  34.97,
+                  24.95,
+                  28.25
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 8.2,
+                "p95": 8.569,
+                "samples": [
+                  8.625,
+                  8.539,
+                  8.122,
+                  8.452,
+                  8.239,
+                  8.15,
+                  8.109,
+                  8.153,
+                  8.021,
+                  8.379,
+                  8.396,
+                  8.303,
+                  8.16,
+                  8.115
+                ]
+              }
+            }
+          }
+        },
+        "hot": {
+          "impactSpeedMps": 54.96002938320846,
+          "releaseLevel": 5,
+          "waveRadiusMetres": 10.505859416182666,
+          "impactFrame": 18,
+          "releaseFrame": 119,
+          "healthAfter": 87.52498163549471,
+          "weightAfter": 20,
+          "framesChecked": 185,
+          "everyFrameSimulationRngMatchesBaseline": true,
+          "gameplayMatchesBaseline": true,
+          "timing": {
+            "impact": {
+              "frameMs": {
+                "median": 39.19,
+                "p95": 74.269,
+                "samples": [
+                  131.29,
+                  38.33,
+                  36.075,
+                  37.83,
+                  39.31,
+                  39.045,
+                  38.66,
+                  39.07,
+                  39.79,
+                  41.32,
+                  38.86,
+                  42.8,
+                  43.565,
+                  41.135
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 13.7,
+                "p95": 16.237,
+                "samples": [
+                  11.758,
+                  11.727,
+                  11.429,
+                  12.432,
+                  11.956,
+                  12.579,
+                  13.201,
+                  14.199,
+                  14.723,
+                  15.548,
+                  15.96,
+                  16.562,
+                  15.032,
+                  16.062
+                ]
+              }
+            },
+            "release": {
+              "frameMs": {
+                "median": 25.857,
+                "p95": 29.784,
+                "samples": [
+                  28.71,
+                  24.335,
+                  25.295,
+                  26.295,
+                  31.78,
+                  26.095,
+                  25.5,
+                  26.055,
+                  25.41,
+                  25.66,
+                  25.165,
+                  26.63,
+                  25.535,
+                  26.525
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 8.503,
+                "p95": 8.684,
+                "samples": [
+                  7.669,
+                  7.605,
+                  7.308,
+                  8.812,
+                  8.523,
+                  8.515,
+                  8.507,
+                  8.32,
+                  8.348,
+                  8.415,
+                  8.525,
+                  8.586,
+                  8.499,
+                  8.616
+                ]
+              }
+            }
+          }
+        }
+      },
+      "diveModulesFetched": [
+        "vfx-astra-dive.js",
+        "vfx-astra.js"
+      ],
+      "consoleAndGPUValidationErrors": [],
+      "shaderWarnings": [],
+      "lifecycle": {
+        "detached": true,
+        "disposed": 8,
+        "off": "off"
+      }
+    },
+    "hybrid": {
+      "dives": {
+        "cool": {
+          "impactSpeedMps": 21.849999999999984,
+          "releaseLevel": 5,
+          "waveRadiusMetres": 6.155569444444442,
+          "impactFrame": 6,
+          "releaseFrame": 100,
+          "healthAfter": 100,
+          "weightAfter": 20,
+          "framesChecked": 166,
+          "everyFrameSimulationRngMatchesBaseline": true,
+          "gameplayMatchesBaseline": true,
+          "timing": {
+            "impact": {
+              "frameMs": {
+                "median": 40.008,
+                "p95": 229.828,
+                "samples": [
+                  149.1,
+                  36.735,
+                  35.23,
+                  37.83,
+                  39.06,
+                  379.75,
+                  44.185,
+                  40.295,
+                  38.635,
+                  42.755,
+                  40.44,
+                  39.795,
+                  36.38,
+                  40.22
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 13.239,
+                "p95": 13.76,
+                "samples": [
+                  8.016,
+                  9.775,
+                  10.909,
+                  10.256,
+                  10.945,
+                  11.752,
+                  13.544,
+                  13.379,
+                  13.595,
+                  13.48,
+                  14.068,
+                  13.101,
+                  13.377,
+                  13.528
+                ]
+              }
+            },
+            "release": {
+              "frameMs": {
+                "median": 29.408,
+                "p95": 33.811,
+                "samples": [
+                  30.59,
+                  27.6,
+                  27.19,
+                  28.915,
+                  29.55,
+                  30.59,
+                  35.28,
+                  29.265,
+                  28.845,
+                  32.505,
+                  30.38,
+                  33.02,
+                  27.015,
+                  28.11
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 8.314,
+                "p95": 8.867,
+                "samples": [
+                  8.86,
+                  8.287,
+                  8.332,
+                  8.53,
+                  8.121,
+                  8.229,
+                  8.202,
+                  8.304,
+                  8.216,
+                  8.368,
+                  8.324,
+                  8.284,
+                  8.511,
+                  8.88
+                ]
+              }
+            }
+          }
+        },
+        "hot": {
+          "impactSpeedMps": 54.96002938320846,
+          "releaseLevel": 5,
+          "waveRadiusMetres": 10.505859416182666,
+          "impactFrame": 18,
+          "releaseFrame": 119,
+          "healthAfter": 87.52498163549471,
+          "weightAfter": 20,
+          "framesChecked": 185,
+          "everyFrameSimulationRngMatchesBaseline": true,
+          "gameplayMatchesBaseline": true,
+          "timing": {
+            "impact": {
+              "frameMs": {
+                "median": 39.028,
+                "p95": 70.624,
+                "samples": [
+                  122.63,
+                  35.85,
+                  32.2,
+                  42.62,
+                  31.17,
+                  36.14,
+                  39.085,
+                  37.47,
+                  35.685,
+                  41.07,
+                  42.175,
+                  40.665,
+                  38.97,
+                  40.785
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 12.816,
+                "p95": 16.052,
+                "samples": [
+                  11.583,
+                  11.035,
+                  10.937,
+                  10.749,
+                  10.966,
+                  11.465,
+                  12.193,
+                  13.439,
+                  14.155,
+                  15.248,
+                  15.903,
+                  16.329,
+                  15.349,
+                  15.547
+                ]
+              }
+            },
+            "release": {
+              "frameMs": {
+                "median": 26.125,
+                "p95": 29.149,
+                "samples": [
+                  27.085,
+                  23.75,
+                  24.655,
+                  25.315,
+                  28.61,
+                  26.095,
+                  27.535,
+                  24.9,
+                  25.835,
+                  26.635,
+                  28.915,
+                  25.34,
+                  26.155,
+                  29.585
+                ]
+              },
+              "gpuRenderMs": {
+                "median": 8.773,
+                "p95": 9.442,
+                "samples": [
+                  8.253,
+                  7.901,
+                  8.045,
+                  8.76,
+                  8.705,
+                  8.666,
+                  9.167,
+                  8.786,
+                  8.739,
+                  9.063,
+                  9.953,
+                  9.077,
+                  8.893,
+                  8.924
+                ]
+              }
+            }
+          }
+        }
+      },
+      "diveModulesFetched": [
+        "vfx-astra-dive.js",
+        "vfx-astra.js"
+      ],
+      "consoleAndGPUValidationErrors": [],
+      "shaderWarnings": [],
+      "lifecycle": {
+        "detached": true,
+        "disposed": 8,
+        "off": "off"
+      }
+    }
+  },
+  "timingMethod": "Separate unencoded run, same frame protocol for all three variants. Fourteen complete game frames starting at first impact or release, including hitstop. frameMs is wall time from before Game.tick through Game.draw and GPU queue completion, without PNG readback or encoding. gpuRenderMs uses three render timestamp queries. These short phase windows include first-use cost and are not an FPS benchmark.",
+  "defaultPixelIdentity": {
+    "method": "Independently booted, seeded pre-integration and patched game. Decoded full 832 x 468 RGBA frames, no masking or tolerance. A separate repeat of the original measures render-to-render variability. Impact offsets are in 30 fps frames from first ground contact.",
+    "allEightPhaseCheckpointsBitIdentical": true,
+    "phaseCheckpoints": [
+      "cool_descent",
+      "cool_impact0",
+      "cool_charge",
+      "cool_release",
+      "hot_descent",
+      "hot_impact0",
+      "hot_charge",
+      "hot_release"
+    ],
+    "allTwentyCheckpointFramesBitIdentical": false,
+    "twentyFrameComparison": {
+      "cool_charge": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_descent": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact0": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact1": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact10": {
+        "changedPixels": 124,
+        "maxChannelDelta8bit": 1
+      },
+      "cool_impact16": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact2": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact4": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact8": {
+        "changedPixels": 5,
+        "maxChannelDelta8bit": 1
+      },
+      "cool_release": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_charge": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_descent": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_impact0": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_impact1": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_impact10": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_impact16": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_impact2": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_impact4": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_impact8": {
+        "changedPixels": 11,
+        "maxChannelDelta8bit": 1
+      },
+      "hot_release": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      }
+    },
+    "originalVsOriginalControl": {
+      "cool_charge": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_descent": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact0": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact1": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact10": {
+        "changedPixels": 50,
+        "maxChannelDelta8bit": 1
+      },
+      "cool_impact16": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact2": {
+        "changedPixels": 1,
+        "maxChannelDelta8bit": 1
+      },
+      "cool_impact4": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact8": {
+        "changedPixels": 2,
+        "maxChannelDelta8bit": 1
+      },
+      "cool_release": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_charge": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_descent": {
+        "changedPixels": 1,
+        "maxChannelDelta8bit": 1
+      },
+      "hot_impact0": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_impact1": {
+        "changedPixels": 3,
+        "maxChannelDelta8bit": 1
+      },
+      "hot_impact10": {
+        "changedPixels": 5,
+        "maxChannelDelta8bit": 1
+      },
+      "hot_impact16": {
+        "changedPixels": 19,
+        "maxChannelDelta8bit": 1
+      },
+      "hot_impact2": {
+        "changedPixels": 3,
+        "maxChannelDelta8bit": 1
+      },
+      "hot_impact4": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_impact8": {
+        "changedPixels": 9,
+        "maxChannelDelta8bit": 1
+      },
+      "hot_release": {
+        "changedPixels": 13,
+        "maxChannelDelta8bit": 1
+      }
+    },
+    "comparisonSheetShippedVsOriginal": {
+      "cool_charge": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_descent": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "cool_impact": {
+        "changedPixels": 50,
+        "maxChannelDelta8bit": 1
+      },
+      "cool_release": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_charge": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      },
+      "hot_descent": {
+        "changedPixels": 1,
+        "maxChannelDelta8bit": 1
+      },
+      "hot_impact": {
+        "changedPixels": 9,
+        "maxChannelDelta8bit": 1
+      },
+      "hot_release": {
+        "changedPixels": 0,
+        "maxChannelDelta8bit": 0
+      }
+    }
+  },
+  "webgl2": {
+    "fallback": {
+      "backend": "webgl2",
+      "mode": "shipped",
+      "runtime": false
+    },
+    "modules": [],
+    "errors": []
+  },
+  "production": {
+    "url": "https://counterstance.vercel.app/#playground/1",
+    "servedCommit": "6c567ee812493330968ae37087b3aac0a74c0609",
+    "visibleMenu": "Esc > try options > Both heroes > Dive effects",
+    "data": {
+      "backend": "webgpu",
+      "vendor": "nvidia",
+      "title": "Dive effects",
+      "default": "shipped",
+      "fallback": false,
+      "buttons": [
+        "Shipped",
+        "Astra",
+        "Hybrid"
+      ],
+      "selected": "hybrid",
+      "speed": 54.96002938320846,
+      "releaseLevel": 5,
+      "active": true,
+      "meteor": {
+        "shipped": {
+          "state": "meteor",
+          "flightMode": "shipped",
+          "shots": 3,
+          "speed": 60.000000000000064,
+          "ammoSpent": 3,
+          "landed": true,
+          "hp": 83.93749999999996
+        },
+        "astra": {
+          "state": "meteor",
+          "flightMode": "astra",
+          "shots": 3,
+          "speed": 60.000000000000064,
+          "ammoSpent": 3,
+          "landed": true,
+          "hp": 83.93749999999996
+        },
+        "hybrid": {
+          "state": "meteor",
+          "flightMode": "hybrid",
+          "shots": 3,
+          "speed": 60.000000000000064,
+          "ammoSpent": 3,
+          "landed": true,
+          "hp": 83.93749999999996
+        }
+      },
+      "disposed": true,
+      "validationErrors": []
+    },
+    "errors": []
+  },
+  "videos": {
+    "ingame_hybrid.mp4": {
+      "codec_name": "h264",
+      "width": 832,
+      "height": 468,
+      "pix_fmt": "yuv420p",
+      "r_frame_rate": "30/1",
+      "duration": "11.700000",
+      "nb_frames": "351"
+    },
+    "ingame_astra.mp4": {
+      "codec_name": "h264",
+      "width": 832,
+      "height": 468,
+      "pix_fmt": "yuv420p",
+      "r_frame_rate": "30/1",
+      "duration": "11.700000",
+      "nb_frames": "351"
+    }
+  }
+}
