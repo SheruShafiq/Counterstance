@@ -1,15 +1,15 @@
 # Counterstance
 
 One game, one page. Every agent (Claude, Codex, Antigravity/Gemini) reads this first (`AGENTS.md` points here).
-Folder: `D:\code\MeProjects\Counterstance` · Live: https://counterstance.vercel.app · Updated **2026-11-30**.
+Folder: `D:\code\MeProjects\Counterstance` · Live: https://counterstance.vercel.app · Updated **2026-12-04**.
 
 ## Current Focus & Order of Perfection
 
 Work directly in the native **Playground Lab (`/#playground/1`, no query flags)**: one character and one mechanic at a time,
 each brought to 10/10 before the next. Active order:
 
-1. **Pure upgraded procedural Vee (`js/dress.js`)**: rebuild proportions, silhouette and outfit (monochrome battle look with a
-   flowing white sash), multi-strand Verlet hair, flowing cloth physics, expressive animated eyes, and a sleek **katana + hip saya**.
+1. **Pure upgraded procedural Vee (`js/dress.js`)**: rebuild proportions, silhouette and outfit (monochrome jet-black and charcoal battle look;
+   no white sash, removed 2026-11-30), multi-strand Verlet hair, flowing cloth physics, expressive animated eyes, and a sleek **katana + hip saya**.
    The 3 m Long Cutter is dropped; keep Vee's fast katana stances, iai draw-cuts and flourishes (`js/vee.js`, `js/veemove.js`).
 2. **Vee locomotion**: walk, run, sprint, starts/stops, turns, dashes, slides, jumps, climbs (Station 2 Runway + other stations).
 3. **Vee basic katana attacks & flourishes**: ground/air strings, hitstop, smears, chiburi/noto flourishes.
@@ -21,13 +21,14 @@ each brought to 10/10 before the next. Active order:
 
 - One unified stylized dark graphic look on WebGPU (`three r187`): crisp white Fresnel rims, selective bloom. No photoreal grit,
   no second renderer.
-- Unified faceless-shade cast: pitch-black pressure-skinsuits, glowing eyes, white Weight circuit seams, stark white flowing
-  cloth/sash. Locals: slate-charcoal wraps, amber eyes. **The Taken:** electric-blue eyes and overload veins.
+- Unified faceless-shade cast: pitch-black pressure-skinsuits, glowing eyes, white Weight circuit seams, white cloth only
+  where a character's design has it (Vee has none). Locals: slate-charcoal wraps, amber eyes. **The Taken:** electric-blue eyes and overload veins.
 - Real Pluto: Year 7755, Tombaugh dome on the shore of Sputnik Planitia. Story and world live in `Storyboard.md`.
 
 ## Canonical URLs & Flags
 
-These are the ONLY flags. Do not invent new ad-hoc query flags.
+The ones to use. The code still reads older flags (the full list is `flags` in `dev/tools/repo-rules.json`); the pre-commit hook
+refuses a new one. A new option is a Setting or a `Variant.defs` entry, not a flag.
 
 - `#playground/1..10`: native Playground Lab (Station 1 Square, Station 2 100 m Runway, … Station 10 Dojo)
 - `#viewer`: character / animation inspection viewer
@@ -35,7 +36,8 @@ These are the ONLY flags. Do not invent new ad-hoc query flags.
 - `?room=<name>`: co-op room invite
 - `?gl=1`: WebGL 2 fallback · `?nosw`: clear the service-worker cache
 - `?slice=club`: legacy Club Fight prototype sandbox, quarantined until the perfected Vee & Clyde fold back in
-- **Paused & fenced (`?fall=2`):** NEVER touch, stage, revert or stash these 15 uncommitted files: `dev/checks.js`,
+- **Paused & fenced (`?fall=2`):** NEVER touch, stage, revert or stash these 15 uncommitted files (the hook refuses a commit
+  that holds one): `dev/checks.js`,
   `dev/partner-solo.mjs`, `dev/prologue-coop.mjs`, `dev/tools/camcheck.mjs`, `dev/town-coop.mjs`, `dev/webgpu-cast.mjs`,
   `docs/APOLOGY.md`, `js/news.js`, `js/prologue.js`, `js/title.js`, `js/webgpu/{fall,pluto,route4,terrainjs,title}.js`.
 
