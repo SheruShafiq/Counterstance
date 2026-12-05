@@ -26,7 +26,7 @@ export const Screen = {
       aspect: uniform(1.7), res: uniform(V2(1280, 720)), time: uniform(0), grain: uniform(0),
       shock: uniform(0), shockR: uniform(0), shockC: uniform(V2(0.5, 0.5)), chroma: uniform(0), split: uniform(0), splitAng: uniform(0), splitC: uniform(V2(0.5, 0.5)), splitN: uniform(1),
       blur: uniform(0), blurC: uniform(V2(0.5, 0.5)), streak: uniform(0), streakC: uniform(V2(0.5, 0.5)), hole: uniform(V2(0.5, 0.5)), holeR: uniform(0.12), whip: uniform(V2(1, 0)), whipA: uniform(0),
-      speed: uniform(0), speedC: uniform(V2(0.5, 0.5)), speedCol: uniform(lin('#dff6ff')), gather: uniform(0), flood: uniform(0), floodCol: uniform(lin('#b0101e')), grey: uniform(0), red: uniform(0), vig: uniform(0.55),
+      speed: uniform(0), lines: uniform(1), speedC: uniform(V2(0.5, 0.5)), speedCol: uniform(lin('#dff6ff')), gather: uniform(0), flood: uniform(0), floodCol: uniform(lin('#b0101e')), grey: uniform(0), red: uniform(0), vig: uniform(0.55),
       rip: uniformArray(Array.from({ length: 6 }, () => new T.Vector4(0, 0, 0, 0)), 'vec4'), // (the air bent by the effects' shocks: js/webgpu/fx.js Effects.ripples)
       line: uniform(0), lineY: uniform(0.5), lineCol: uniform(lin('#ffe6b0')),
       cut: uniform(0), cutBlack: uniform(0), pol: uniform(0), cutZ: uniform(5), near: uniform(0.1), far: uniform(1200), tanV: uniform(V2(0.6, 0.35)), upV: uniform(new T.Vector3(0, 1, 0)), ink: uniform(lin('#000000')), paper: uniform(lin('#ffffff')), hue: uniform(lin('#ff8000')),
@@ -46,6 +46,7 @@ export const Screen = {
     U.blur.value = P.uBlur.value; U.blurC.value.copy(P.uBlurC.value); U.streak.value = P.uStreak.value; U.streakC.value.copy(P.uStreakC.value); U.hole.value.copy(P.uHole.value); U.holeR.value = P.uHoleR.value;
     U.whip.value.copy(P.uWhip.value); U.whipA.value = P.uWhipA.value;
     U.speed.value = P.uSpeed.value; U.speedC.value.copy(P.uSpeedC.value);
+    U.lines.value = typeof Variant !== 'undefined' && Variant.is('speedLines', 'world') ? 0 : 1; // (Try options → Speed lines → World: they are in the world, js/webgpu/speedfx.js buildAir)
     const goldRush = typeof Player !== 'undefined' && Player.hero === 'vee' && (Player.rushBonus || 0) > 0;
     U.speedCol.value.set(goldRush ? '#ffe08c' : '#dff6ff');
     U.gather.value = P.uGather.value; U.flood.value = P.uFlood.value; U.floodCol.value.copy(P.uFloodCol.value);
@@ -174,7 +175,7 @@ export const Screen = {
       c.assign(c.mul(clamp(U.vig.sub(0.55), 0, 1).mul(smoothstep(0.25, 0.95, r0)).oneMinus()));
       // speed lines: in loose groups at the frame's sides and corners, flowing rather than ticking, never over the hero or the middle (the user,
       // 2026-12-03: "toned down just a bit and done more intelligently"); how strong is the run's to say (movement.js veeSlip)
-      If(U.speed.greaterThan(0.01), () => {
+      If(U.speed.mul(U.lines).greaterThan(0.01), () => {
         const sk = clamp(U.speed, 0, 1), dc = toward(U.speedC), rr = length(dc), up = U.upV.xy.div(length(U.upV.xy).max(1e-3)), an = atan(dot(dc, up), dot(dc, vec2(up.y, up.x.negate()))); // (round from the world's level, not the frame's: the camera banks with her turn and the lines banked with it)
         // Anisotropic edge weight: crisp along outer corners & sides, 65% softer directly above head / straight on tarmac
         const sideBias = abs(cos(an)).mul(0.62).add(0.38);

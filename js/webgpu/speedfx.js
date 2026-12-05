@@ -12,9 +12,10 @@ const RIBBON_SEGS = 26;
 const RIBBON_COUNT = 4;
 const SHOCK_POOL = 12;
 const LEG_LAYER = 12; // (her trousers and boots, for the leg blur's matte; the haze is 10, the casters 11)
-const LEG_POSES = 8, LEG_TAPS = 32, LEG_SHUTTER = 0.030, LEG_SWEEP = 0.32, LEG_BODY = 2.4; // the leg blur: poses kept through the shutter, looks back per pixel, seconds it stays open, the farthest a foot smears (metres), how solid the smear is (1: a photograph's, seen through)
+const LEG_POSES = 8, LEG_TAPS = 32, LEG_SHUTTER = 0.030, LEG_SWEEP = 0.32, LEG_BODY = 2.4, LEG_STEP = 0.205; // (LEG_STEP: metres of her feet's sweep the shutter stays open for) // the leg blur: poses kept through the shutter, looks back per pixel, seconds it stays open, the farthest a foot smears (metres), how solid the smear is (1: a photograph's, seen through)
 const BODY_LAYER = 13; // (her whole body, for the outline that the smear and the echoes are cut from)
 const ECHOES = 6, ECHO_STEP = 1.05, ECHO_LIFE = 0.34, ECHO_BOX = 3, ECHO_PX = 512, SMEAR_T = 0.24, SMEAR_STEPS = 56; // how many outlines trail her, the metres she covers between two, how long each lives, the metres square each is kept in, and its pixels; how long a smear lasts, and its looks back per pixel
+const AIR_N = 1024, AIR_T = 0.07; // (Try options → Speed lines → World: streaks of still air, how many at most, and the seconds of her travel each one is the blur of)
 const PATH_N = 16, PATH_STEP = 0.5; // (the way she came, for the air to lie along: points, metres apart)
 let _v = null;
 
@@ -29,6 +30,7 @@ export const SpeedFX = {
   lastTime: -1,
   phase: 0,
   legK: 0,
+  legV: 0,
   legLive: false,
   legWarm: 0,
   burstEnv: 0,
@@ -51,6 +53,7 @@ export const SpeedFX = {
     this.buildRibbons();
     this.buildShockPool();
     this.buildBody();
+    this.buildAir();
   },
 
   // The air lies in the world. A shape modelled along +Z (z = 0 at her, -Z behind) is laid on the path she came by: each slice of it stands
@@ -368,6 +371,57 @@ export const SpeedFX = {
     }));
   },
 
+  // Speed lines in the world (Try options → Speed lines → World, 2026-12-05; the user: "the speed lines are still poorly executed... they
+  // tilt alongside Vee when am turning her"). Each is a point of still air ahead of her and round her line, drawn as the streak a moving
+  // camera's shutter makes of it: from where it is to where it was, a twentieth of a second of her travel on. Pinned in the world, they come
+  // at her and pass the props round her with their real parallax; nothing about them is on the screen, so there is no vanishing point to
+  // jump and nothing rolls with her or the camera. Faster, there are more of them and each is longer, with no ceiling, as her speed has none.
+  buildAir() {
+    const T = window.THREE, { attribute, uniform, vec3, vec4, float, Fn, clamp, max, min, mix, exp, normalize, cross, length, smoothstep, cameraPosition, positionGeometry } = window.TSL;
+    const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1).translate(0.5, 0, 0); // (x 0 to 1 along it, y -0.5 to 0.5 across)
+    g.index = q.index; g.attributes.position = q.attributes.position; g.instanceCount = AIR_N;
+    const A = new Float32Array(AIR_N * 4), D = new Float32Array(AIR_N * 4); for (let i = 0; i < AIR_N; i++) A[i * 4 + 3] = -99;
+    g.setAttribute('aA', new T.InstancedBufferAttribute(A, 4).setUsage(T.DynamicDrawUsage)); // (where it is; when it was put there)
+    g.setAttribute('aD', new T.InstancedBufferAttribute(D, 4).setUsage(T.DynamicDrawUsage)); // (her travel through the shutter, in metres; how long it lives)
+    const U = { t: uniform(0), px: uniform(0.001), her: uniform(new T.Vector3()), k: uniform(0), gold: uniform(0) };
+    const a = attribute('aA', 'vec4'), d = attribute('aD', 'vec4'), age = U.t.sub(a.w), u = positionGeometry.x, across = positionGeometry.y.mul(2);
+    const P = a.xyz.add(d.xyz.mul(u)), away = length(P.sub(cameraPosition)), side = normalize(cross(d.xyz, P.sub(cameraPosition)).add(vec3(0, 1e-5, 0)));
+    const width = max(float(0.011), away.mul(U.px).mul(1.25)); // (never thinner than a pixel and a bit: a thinner one only shimmers)
+    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: true, side: T.DoubleSide, fog: false });
+    m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.premultipliedAlpha = true;
+    m.positionNode = Fn(() => P.add(side.mul(width.mul(across).mul(0.5))))();
+    const life = clamp(age.div(0.05), 0, 1).mul(smoothstep(d.w, d.w.mul(0.65), age)).mul(age.greaterThanEqual(0).select(1, 0));
+    const her = length(P.xz.sub(U.her.xz)), clear = smoothstep(0.55, 1.05, her).max(smoothstep(U.her.y.add(2.1), U.her.y.add(2.6), P.y)); // (never over her)
+    const near = smoothstep(1.4, 3.2, away); // (gone before one runs through the lens: a metre-long streak there fills the frame)
+    const along = exp(u.mul(u).mul(-2.2)), core = exp(across.mul(across).mul(-3.2)); // (sharp where the air is now, thinning back to where it was)
+    const k = life.mul(clear).mul(near).mul(along).mul(core).mul(U.k).toVar();
+    m.colorNode = Light.whiteNode().mul(mix(vec3(1.25, 1.3, 1.35), vec3(1.4, 1.15, 0.7), U.gold)).mul(k);
+    m.opacityNode = k.mul(0.6);
+    const mesh = this.air = new T.Mesh(g, m); mesh.U = U; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 22; this.group.add(mesh);
+    this.airAt = 0; this.airOwe = 0;
+  },
+  airLines(R, P, sp, ux, uz, k, mfx, gold) {
+    const M = this.air, U = M.U, now = Time.real, dt = Math.min(0.05, now - (this.airT ?? now)); this.airT = now;
+    const want = typeof Variant !== 'undefined' && Variant.is('speedLines', 'world') && mfx > 0 && k > 0.02;
+    if (!want && !M.visible) return;
+    const g = M.geometry, A = g.attributes.aA, D = g.attributes.aD, cam = R.camera, s = P.scale || 1;
+    if (want) {
+      // more of them the faster, and from farther ahead: spawned where she will be in up to half a second, in a sleeve round her line
+      this.airOwe += dt * 6.5 * sp * Math.max(0, sp - 11) / 10 * k;
+      const L = sp * AIR_T, gy = P.y;
+      for (; this.airOwe >= 1; this.airOwe--) {
+        const i = this.airAt = (this.airAt + 1) % AIR_N, ahead = 2 + Math.random() * (2 + sp * 0.35), th = Math.random() * Math.PI * 2, r = (1.0 + Math.pow(Math.random(), 0.8) * 2.6) * s;
+        const ox = -uz * Math.cos(th) * r, oy = Math.max(0.08, 1.0 * s + Math.sin(th) * r * 0.5), oz = ux * Math.cos(th) * r;
+        A.array.set([P.x + ux * ahead + ox, gy + oy, P.z + uz * ahead + oz, now], i * 4);
+        D.array.set([ux * L * (0.6 + 0.8 * Math.random()), 0, uz * L * (0.6 + 0.8 * Math.random()), (ahead + 4) / sp + 0.12], i * 4);
+      }
+      A.needsUpdate = D.needsUpdate = true;
+    }
+    U.t.value = now; U.her.value.set(P.x, P.y, P.z); U.gold.value = gold; U.k.value = want ? Math.min(1.6, 0.55 + 0.9 * k) * Math.min(1, mfx) : 0;
+    U.px.value = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.renderer.domElement.height || 720);
+    M.visible = want; if (!want) { for (let i = 0; i < AIR_N; i++) A.array[i * 4 + 3] = -99; A.needsUpdate = true; }
+  },
+
   // Layer 5: Pooled expanding 3D volumetric Mach shock discs perpendicular to velocity.
   buildShockPool() {
     const T = window.THREE, S = window.TSL;
@@ -525,6 +579,7 @@ export const SpeedFX = {
       this.wakeMesh.visible = false;
       this.clearRibbons();
       this.lastPos = null;
+      if (this.air && this.air.visible) this.airLines(R, P, 0, 0, 1, 0, 0, 0);
       return;
     }
 
@@ -581,6 +636,7 @@ export const SpeedFX = {
 
     // 3. Update 4 continuous world-space curved GPU slipstream ribbons
     this.updateRibbons(R, P, J, ux, uz, s, k, ov, ch, gold, mfx);
+    this.airLines(R, P, sp, ux, uz, k, mfx, gold);
   },
 
   // The way she came, read back from her feet at even steps, its corners rounded
@@ -623,7 +679,11 @@ export const SpeedFX = {
 
     // (from behind or ahead the swing runs along the view and hardly crosses the screen: the shutter stays open longer there, so a run reads from the chase camera)
     const cam = R.camera, m = cam.matrixWorld.elements, along = 1 + 1.1 * clamp01((Math.abs(m[8] * P.vx + m[10] * P.vz) / Math.max(sp, 1) - 0.5) / 0.4);
-    const open = Math.min(now - H[0].t, this.legK * along * (LEG_SHUTTER + 0.010 * ov)), asp = cam.aspect, pose = U.pose.array, box = [1e6, 1e6, -1e6, -1e6];
+    // (the shutter stays open for a set sweep of her feet, not a set time: her quicker steps at speed (8-10 a second, from 5.5) smeared them
+    // to the cap every frame and the stride stopped reading; this keeps each frame's smear where the old stride had it)
+    let walked = 0, took = 0; for (let i = 1; i < H.length; i++) { took += 2 * (H[i].t - H[i - 1].t); for (const o of [6, 18]) walked += Math.hypot(H[i].p[o] - H[i - 1].p[o], H[i].p[o + 1] - H[i - 1].p[o + 1], H[i].p[o + 2] - H[i - 1].p[o + 2]); }
+    if (took > 0) this.legV += (walked / took - this.legV) * (1 - Math.exp(-dt / 0.25));
+    const open = Math.min(now - H[0].t, this.legK * along * Math.min(LEG_SHUTTER + 0.010 * ov, LEG_STEP * (1 + 0.55 * ov) * s / Math.max(this.legV, 1))), asp = cam.aspect, pose = U.pose.array, box = [1e6, 1e6, -1e6, -1e6];
     // (each leg its own shutter: a foot whipping through a metre in two frames would smear to nothing, so its blur stops at LEG_SWEEP)
     const shutter = [0, 1].map((l) => { let far = 0, o = l * 12 + 6; for (let i = H.length - 1; i > 0 && H[i].t > now - open; i--) { const a = H[i - 1], b = H[i], part = Math.min(1, (b.t - now + open) / (b.t - a.t)); far += part * Math.hypot(b.p[o] - a.p[o], b.p[o + 1] - a.p[o + 1], b.p[o + 2] - a.p[o + 2]); } return open * Math.min(1, LEG_SWEEP * along * s / Math.max(far, 1e-4)); });
     const bones = new Float32Array(24);
@@ -665,7 +725,7 @@ export const SpeedFX = {
     for (const m of [tr.mesh, ...boots.flatMap((b) => [b.m, b.sole, ...b.extra])]) if (m) m.layers.enable(LEG_LAYER);
     return boots;
   },
-  legOff() { this.legLive = false; this.legK = 0; this.legHist.length = 0; if (this.legU) this.legU.on.value = 0; },
+  legOff() { this.legLive = false; this.legK = 0; this.legV = 0; this.legHist.length = 0; if (this.legU) this.legU.on.value = 0; },
 
   updateRibbons(R, P, J, ux, uz, s, k, ov, ch, gold, mfx) {
     const camPos = R.camera.position;
@@ -698,7 +758,7 @@ export const SpeedFX = {
         last[0] = a[0]; last[1] = a[1]; last[2] = a[2];
       }
 
-      const n = pts.length;
+      const world = typeof Variant !== 'undefined' && Variant.is('speedLines', 'world'), first = world ? Math.max(0, pts.length - 14) : 0, n = pts.length - first; // (World: shorter)
       const baseV = r * RIBBON_SEGS * 2;
       if (n < 2) {
         for (let i = 0; i < RIBBON_SEGS * 2; i++) {
@@ -709,7 +769,7 @@ export const SpeedFX = {
         continue;
       }
       anyDrawn = true;
-      const baseW = rb.width * s * (0.75 + 0.65 * ov + 0.25 * this.burstEnv);
+      const baseW = rb.width * s * (0.75 + 0.65 * ov + 0.25 * this.burstEnv) * (world ? 0.55 : 1);
       const ribK = clamp01(alphaK * rb.boost);
 
       for (let i = 0; i < RIBBON_SEGS; i++) {
@@ -717,13 +777,14 @@ export const SpeedFX = {
         const f = u * (n - 1);
         const i0 = Math.min(n - 2, Math.floor(f));
         const t = f - i0;
-        const p0 = pts[i0], p1 = pts[i0 + 1];
-        const px = p0[0] + (p1[0] - p0[0]) * t;
-        const py = p0[1] + (p1[1] - p0[1]) * t;
-        const pz = p0[2] + (p1[2] - p0[2]) * t;
+        // (a curve through the points, not straight runs between them: one is laid each frame, so a hard turn read as a row of kinks)
+        const pa = pts[first + Math.max(0, i0 - 1)], p0 = pts[first + i0], p1 = pts[first + i0 + 1], pb = pts[first + Math.min(n - 1, i0 + 2)], t2 = t * t, t3 = t2 * t;
+        const cr = (c) => 0.5 * (2 * p0[c] + (p1[c] - pa[c]) * t + (2 * pa[c] - 5 * p0[c] + 4 * p1[c] - pb[c]) * t2 + (3 * p0[c] - pa[c] - 3 * p1[c] + pb[c]) * t3);
+        const dc = (c) => 0.5 * ((p1[c] - pa[c]) + 2 * (2 * pa[c] - 5 * p0[c] + 4 * p1[c] - pb[c]) * t + 3 * (3 * p0[c] - pa[c] - 3 * p1[c] + pb[c]) * t2);
+        const px = cr(0), py = cr(1), pz = cr(2);
 
         // Tangent along ribbon
-        let tx = p1[0] - p0[0], ty = p1[1] - p0[1], tz = p1[2] - p0[2];
+        let tx = dc(0), ty = dc(1), tz = dc(2);
         const tl = Math.hypot(tx, ty, tz) || 1;
         tx /= tl; ty /= tl; tz /= tl;
 
@@ -739,8 +800,9 @@ export const SpeedFX = {
         const o1 = o0 + 3;
         posArr[o0] = px - sx * w; posArr[o0 + 1] = py - sy * w; posArr[o0 + 2] = pz - sz * w;
         posArr[o1] = px + sx * w; posArr[o1 + 1] = py + sy * w; posArr[o1 + 2] = pz + sz * w;
-        metaArr[o0] = u; metaArr[o0 + 1] = 0; metaArr[o0 + 2] = ribK;
-        metaArr[o1] = u; metaArr[o1 + 1] = 1; metaArr[o1 + 2] = ribK;
+        const fade = world ? ribK * clamp01((Math.hypot(vx, vy, vz) - 1.6) / 2.2) : ribK; // (World: gone before it reaches the lens)
+        metaArr[o0] = u; metaArr[o0 + 1] = 0; metaArr[o0 + 2] = fade;
+        metaArr[o1] = u; metaArr[o1 + 1] = 1; metaArr[o1 + 2] = fade;
       }
     }
     this.ribbonMesh.visible = anyDrawn && alphaK > 0.01;

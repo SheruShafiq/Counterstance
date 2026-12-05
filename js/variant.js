@@ -22,6 +22,10 @@ const Variant = {
     rushControl: { def: 'shipped', name: 'Rush control', short: 'Rush', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charged sprint steers as it did'],
         ['tight', 'Tight', 'the charged sprint grips: it turns where you point without losing speed, brakes on a reversal, and drops back to the ground at once']] },
+    // (2026-12-05, the user: "the speed lines are still poorly executed... they tilt alongside Vee when am turning her": webgpu/speedfx.js buildAir)
+    speedLines: { def: 'shipped', name: 'Speed lines', short: 'Lines', group: 'vee',
+      opts: [['shipped', 'Shipped', 'the speed lines drawn on the screen, round where she is headed'],
+        ['world', 'World', 'streaks of air pinned in the world round her line, rushing past her and the props as she goes, more and longer the faster she runs; the white slipstreams off her thinner and shorter']] },
     // (2026-12-05, the user: "the charging pose on Vee for high jump, and charged sprint need to be reviewed and improved upon": veemove.js coilC, blocksC, finishRun)
     chargePose: { def: 'shipped', name: 'Charge poses', short: 'Charge', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charge poses as they were'],
