@@ -30,10 +30,12 @@ const Variant = {
     rushFx: { def: 'shipped', name: 'Rush effects', short: 'Rush FX', group: 'vee',
       opts: [['shipped', 'Shipped', 'the rush\'s effects as they are'],
         ['clean', 'Clean', 'fewer, cleaner marks: the slipstreams off her a short taper that ends before the camera, the ground wake a low skim with no tall white crests, the vapour cone\'s arc over the frame faint, no needles of air round her (the speed lines carry the air), a gear shift one shock and its ring without the extra hoop']] },
-    // (2026-12-05, the user: "the charging pose on Vee for high jump, and charged sprint need to be reviewed and improved upon": veemove.js coilC, blocksC, finishRun)
+    // (2026-12-05, the user: "the charging pose on Vee for high jump, and charged sprint need to be reviewed and improved upon"; round 2, Coiled
+    // rejected: "her arms are just kinda pointing downwards, doesn't feel like she's preparing to be launched at inhuman pace": veemove.js blocksC, coilC)
     chargePose: { def: 'shipped', name: 'Charge poses', short: 'Charge', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charge poses as they were'],
-        ['coiled', 'Coiled', 'compact and winding: the high jump a loaded squat on the balls of her feet, hands on the sword, driving up on release; the standing blocks rising into the set; the mid-sprint charge sinking her lower at any speed; a fine tremor at full']] },
+        ['bow', 'Bow', 'thrown forward over a hand planted on the tarmac, the other on the hilt, the rear leg long: she sinks and the line from heel to crown straightens like a drawn arrow; the high jump a braced crouch with the same hand down'],
+        ['iai', 'Iai', 'a low forward iai crouch, the left thumb on the guard at the mouth of the saya and the right on the hilt, shoulders over the front knee, as if she will draw on arrival; the high jump the same grip in the squat']] },
     // (2026-12-05, the user: the rush's sound "very shit at the moment"; recorded takes through fal, audio.js Rec, samples.js)
     veeSound: { def: 'shipped', name: 'Her sound', short: 'Sound', group: 'vee',
       opts: [['shipped', 'Shipped', 'her sound as it is'],

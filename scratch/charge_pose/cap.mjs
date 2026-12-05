@@ -29,7 +29,7 @@ try {
     const key = (a, d) => { if (d) { Input.keys.add(Input.binds.kb[a]); Input.down(a); } else { Input.keys.delete(Input.binds.kb[a]); Input.up(a); } };
     const stat = () => { const J = Player.J, gy = World.groundAt(Player.x, Player.z, Player.y + 0.3);
       const low = Math.min(J.ftR.y, J.ftL.y, J.haR?.y ?? 9, J.haL?.y ?? 9, J.tip?.y ?? 9) - gy;
-      return { state: Player.state, jump: Player.jumpCharge, load: Player.vm?.loadL?.c ?? null, rush: Player.rushCharge, speed: Math.hypot(Player.vx, Player.vz), head: J.head.y - Player.y, hip: J.hip ? J.hip.y - Player.y : J.pelvis ? J.pelvis.y - Player.y : null, tip: J.tip ? J.tip.y - gy : null, ft: Math.min(J.ftR.y, J.ftL.y) - gy, ha: Math.min(J.haR?.y ?? 9, J.haL?.y ?? 9) - gy, low, proc: Player.anim.proc?.name }; };
+      return { state: Player.state, jump: Player.jumpCharge, load: Player.vm?.loadL?.c ?? null, rush: Player.rushCharge, speed: Math.hypot(Player.vx, Player.vz), head: J.head.y - Player.y, hip: J.hip ? J.hip.y - Player.y : J.pelvis ? J.pelvis.y - Player.y : null, tip: J.tip ? J.tip.y - gy : null, ft: Math.min(J.ftR.y, J.ftL.y) - gy, ha: Math.min(J.haR?.y ?? 9, J.haL?.y ?? 9) - gy, low, proc: Player.anim.proc?.name, torsoDeg: Math.round(Math.acos(Math.min(1, (J.neck.y - J.hip.y) / J.neck.distanceTo(J.hip))) * 57.3), headDeg: Math.round(Math.acos(Math.min(1, (J.head.y - J.neck.y) / J.head.distanceTo(J.neck))) * 57.3), knL: J.knL.y - gy, knR: J.knR.y - gy, elL: J.elL.y - gy, shL: J.shL.y - gy, haL: J.haL.y - gy, haR: J.haR.y - gy, plantL: Player.vPlantL, saya: (() => { const a = new THREE.Vector3(), b = new THREE.Vector3(); VeeMove.hip(Player, Player.anim.pose, a, b); return a.y + b.y * 1.02 * (Player.scale || 1) - gy; })() }; };
     // angle: degrees round her from straight ahead (0 = front); far: the game camera's distance
     const grab = async (angle = -45, low = false, far = false) => {
       const yaw = Player.yaw + angle * Math.PI / 180, c = new THREE.Vector3(Player.x, Player.y + 0.8, Player.z), d = far ? 5.2 : 3.1;
@@ -54,7 +54,7 @@ try {
   // gate on the charge's real value, not frame counts
   const until = async (expr, max = 200) => { for (let i = 0; i < max; i++) { if (await ev(expr)) return; await ev('cap.step(1)'); } throw Error('never: ' + expr); };
 
-  for (const grip of ['SHEATH', 'FWD']) {
+  for (const grip of process.env.FAST ? ['SHEATH'] : ['SHEATH', 'FWD']) {
     const g = grip === 'SHEATH' ? '' : '_drawn';
     // ── A: the high-jump coil ──
     await ev(`cap.reset(VG.${grip}); cap.step(40); cap.key('jump', true)`);
@@ -79,7 +79,7 @@ try {
       await ev("cap.key('dash', false); cap.key('fwd', true)"); await strip('loadRel', 30);
     }
     // ── C: the mid-sprint charge (Shift held while sprinting), at a sprint and at rush speed ──
-    for (const sp of [10.5, 22]) {
+    for (const sp of process.env.FAST ? [] : [10.5, 22]) {
       const n = 'run' + Math.round(sp);
       await ev(`cap.reset(VG.${grip}); cap.step(30); cap.sprint(${sp}); cap.step(40); cap.key('dash', true)`);
       await until(`Player.coilT >= MV.RUSH_TAP`); await multi(n + '_0' + g);
