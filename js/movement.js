@@ -422,7 +422,7 @@ Object.assign(Player, {
         FX.dust(this.x, this.y, this.z, 3, { dir: [-vx, -vz], speed: 3, size: [0.25, 0.55], life: [0.3, 0.6] });
         this.stepN = (this.stepN || 0) + 1;
         if (this.stepN % 2 === 0) {
-        FX.ring(this.x, this.y + 0.03, this.z, 0.2, 1.1 + this.rushBonus * 0.05, { color: this.rushBonus > 0 ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true });
+        if (Settings.get('motionFx') > 0) FX.ring(this.x, this.y + 0.03, this.z, 0.2, 1.1 + this.rushBonus * 0.05, { color: this.rushBonus > 0 ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true }); // (motionFx 0: none)
         this.footprint(this.x, this.y, this.z, this.rushBonus > 0 ? COL.gold : '#bfe9ff', 0.45 + this.rushBonus * 0.04);
         }
       } else if (s > 0.8 && chance(0.4)) FX.dust(this.x, this.y, this.z, 1, { speed: 1, size: [0.12, 0.25] });
@@ -457,7 +457,7 @@ Object.assign(Player, {
     if (!rush) return;
     this.stepN = (this.stepN || 0) + 1;
     if (this.stepN % 2) return;
-    FX.ring(x, y + 0.03, z, 0.2, 1.1 + this.rushBonus * 0.05, { color: gold ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true });
+    if (mfx > 0) FX.ring(x, y + 0.03, z, 0.2, 1.1 + this.rushBonus * 0.05, { color: gold ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true }); // (motionFx 0: none)
     this.footprint(x, y, z, gold ? COL.gold : '#bfe9ff', 0.45 + this.rushBonus * 0.04);
   },
 
@@ -818,7 +818,7 @@ Object.assign(Player, {
         this.rushBurnT += dt * Combat.chargeRate();
         if (this.rushBurnT >= MV.RUSH_BURN_T) {
           this.rushBurnT = 0; Combat.debt--; this.rushBonus += MV.RUSH_GAIN;
-          Sound.rushBurn(this.rushBonus); FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
+          Sound.rushBurn(this.rushBonus); if (Settings.get('motionFx') > 0) FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
           if (Math.round(this.rushBonus / MV.RUSH_GAIN) % 5 === 0) { Sound.say('rushLevel', { L: 2 }); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // every fifth: a bigger beat
         }
       }
@@ -1577,6 +1577,7 @@ Object.assign(Player, {
       FX.machShock(x + dx * 0.65, y + 0.78, z + dz * 0.65, dx, 0, dz, 2.25 * big, { color: col, warm: gold, life: 0.21, delay: 0.025 });
       FX.machShock(x + dx * 1.15, y + 0.74, z + dz * 1.15, dx, 0, dz, 2.85 * big, { color: col, warm: gold, life: 0.24, delay: 0.05 });
     }
+    if (mfx > 0) { // (motionFx 0: none of the break's rings, cracks, ghost or sparks)
     FX.ring(x + dx * 0.4, y + 1.0, z + dz * 0.4, 0.25, 2.6 * big, { color: '#ffffff', life: 0.24, thick: 0.06 });
     FX.ring(x + dx * 0.9, y + 0.95, z + dz * 0.9, 0.2, 3.8 * big, { color: col, life: 0.24, thick: 0.04 });
     if (this.rushBonus > 0) this.groundCracks(x, y, z, 4 + Math.floor(softLv(this.rushBonus, 6)), 2.2 + this.rushBonus * 0.22, { color: COL.gold, width: 0.045 });
@@ -1585,6 +1586,7 @@ Object.assign(Player, {
     FX.ghost(this, col, 0.78, 0.24);
     for (let i = 0; i < 14 + Math.round(10 * charge); i++) {
       FX.spark(x + rand(-0.4, 0.4), y + rand(0.15, 1.25), z + rand(-0.4, 0.4), -dx * rand(6, 16) + rand(-3, 3), rand(0.4, 3.5), -dz * rand(6, 16) + rand(-3, 3), { color: i % 3 ? col : '#ffffff', life: rand(0.14, 0.28), grav: 6, width: 0.015, len: 0.08 });
+    }
     }
     this.squash(1.12 + 0.08 * charge);
     Cam.surgeLag = Math.max(Cam.surgeLag || 0, 0.9 + 0.35 * charge);
