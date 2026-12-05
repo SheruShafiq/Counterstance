@@ -1168,7 +1168,7 @@ const VeeMove = {
       if (mfx > 0) {
         if (FX.machShock) FX.machShock(e.x + ux * 0.15, e.y + 0.78 * s, e.z + uz * 0.15, ux, 0, uz, 1.45 + 0.35 * wantGear, { color: rimCol, warm: gold, life: 0.24 });
         FX.machRing(e.x - ux * 0.08, e.y + 0.78 * s, e.z - uz * 0.08, ux, uz, 0.65 + 0.18 * wantGear, { color: rimCol, width: 0.026, life: 0.16, segs: 12 });
-        FX.ring(e.x + ux * 0.25, e.y + 0.85 * s, e.z + uz * 0.25, 0.2, 2.2 + 0.5 * wantGear, { color: rimCol, life: 0.18, thick: 0.036 });
+        if (!Variant.is('rushFx', 'clean')) FX.ring(e.x + ux * 0.25, e.y + 0.85 * s, e.z + uz * 0.25, 0.2, 2.2 + 0.5 * wantGear, { color: rimCol, life: 0.18, thick: 0.036 }); // (Clean: the shock and its ring are the shift; this hoop doubled them)
         FX.chroma = Math.max(FX.chroma, 0.28 + 0.12 * wantGear);
         Cam.punchZoom(-0.042 - 0.014 * wantGear);
         Cam.surgeLag = Math.max(Cam.surgeLag || 0, 0.45 + 0.12 * wantGear);
@@ -1222,16 +1222,18 @@ const VeeMove = {
       }
     }
 
-    // 3D parallax wind-tunnel needles rushing past the corridor around Vee & the chase camera
-    if (hi > 0.18) {
+    // 3D parallax wind-tunnel needles rushing past the corridor around Vee & the chase camera. Speed lines → Shipped: each lives until she
+    // has run past it (a tenth of a second, put down over and over at the same places round her, is a cloud that goes wherever she and the
+    // camera go, turning with them, the lines flickering in place rather than streaming by); World keeps them as the user approved it
+    if (hi > 0.18 && !(typeof Variant !== 'undefined' && Variant.is('rushFx', 'clean'))) { // (Rush effects → Clean: none; the speed lines carry the air)
       w.windT = (w.windT || 0) - dt;
-      const rate = lerp(0.028, 0.009, Math.max(hi * 0.6, ov));
+      const pass = Variant.is('speedLines', 'shipped'), rate = lerp(0.028, 0.009, Math.max(hi * 0.6, ov)) * (pass ? 4 : 1); // (each living about four times as long: about as many at once)
       while (w.windT <= 0) {
         w.windT += rate;
-        const ahead = crand(4, 17), side = (Math.random() < 0.5 ? -1 : 1) * crand(0.85, 4.6), h = crand(0.18, 2.75);
+        const ahead = pass ? crand(9, 24) : crand(4, 17), side = (Math.random() < 0.5 ? -1 : 1) * crand(0.85, 4.6), h = crand(0.18, 2.75);
         const len = (1.1 + 1.8 * ov + crand(0, 0.9)) * clamp(sp / 22, 0.7, 1.9);
         const wx = e.x + ux * ahead + rx * side, wy = e.y + h, wz = e.z + uz * ahead + rz * side;
-        FX.slashLine(wx, wy, wz, wx - ux * len, wy, wz - uz * len, { color: Math.random() < 0.32 ? accentCol : '#ffffff', width: crand(0.008, 0.02), life: crand(0.08, 0.15), instant: true });
+        FX.slashLine(wx, wy, wz, wx - ux * len, wy, wz - uz * len, { color: Math.random() < 0.32 ? accentCol : '#ffffff', width: crand(0.008, 0.02), life: pass ? Math.min(0.8, (ahead + 1.5) / Math.max(12, sp)) : crand(0.08, 0.15), instant: true });
       }
     }
   },

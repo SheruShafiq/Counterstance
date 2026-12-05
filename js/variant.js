@@ -19,13 +19,17 @@ const Variant = {
         ['hybrid', 'Hybrid', 'boot plasma and a gold pillar with the original crater dust and wave ring']],
       onSet() { DiveFX.select(); } },
     // (2026-12-04, the user: "Ultra speed also doesn't feel great to control and she's still a little too floaty": movement.js TIGHT)
-    rushControl: { def: 'shipped', name: 'Rush control', short: 'Rush', group: 'vee',
+    rushControl: { def: 'tight', name: 'Rush control', short: 'Rush', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charged sprint steers as it did'],
         ['tight', 'Tight', 'the charged sprint grips: it turns where you point without losing speed, brakes on a reversal, and drops back to the ground at once']] },
     // (2026-12-05, the user: "the speed lines are still poorly executed... they tilt alongside Vee when am turning her": webgpu/speedfx.js buildAir)
-    speedLines: { def: 'shipped', name: 'Speed lines', short: 'Lines', group: 'vee',
-      opts: [['shipped', 'Shipped', 'the speed lines drawn on the screen, round where she is headed'],
+    speedLines: { def: 'world', name: 'Speed lines', short: 'Lines', group: 'vee',
+      opts: [['shipped', 'Shipped', 'fine lines of air at the frame\'s sides and corners, in loose gusts, streaming past the camera (since 2026-12-05 pinned in the world round the camera\'s line, not painted on the screen: they sweep across the frame as it turns)'],
         ['world', 'World', 'streaks of air pinned in the world round her line, rushing past her and the props as she goes, more and longer the faster she runs; the white slipstreams off her thinner and shorter']] },
+    // (2026-12-05, the rush's effects as a whole: "The FX need alot of improvement"; bold, clean, every mark tied to a force: webgpu/speedfx.js, veemove.js supersonicFx)
+    rushFx: { def: 'shipped', name: 'Rush effects', short: 'Rush FX', group: 'vee',
+      opts: [['shipped', 'Shipped', 'the rush\'s effects as they are'],
+        ['clean', 'Clean', 'fewer, cleaner marks: the slipstreams off her a short taper that ends before the camera, the ground wake a low skim with no tall white crests, the vapour cone\'s arc over the frame faint, no needles of air round her (the speed lines carry the air), a gear shift one shock and its ring without the extra hoop']] },
     // (2026-12-05, the user: "the charging pose on Vee for high jump, and charged sprint need to be reviewed and improved upon": veemove.js coilC, blocksC, finishRun)
     chargePose: { def: 'shipped', name: 'Charge poses', short: 'Charge', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charge poses as they were'],
