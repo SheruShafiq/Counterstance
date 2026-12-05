@@ -2004,9 +2004,15 @@ registerProcessor('cs-tp', CsTp);`;
     }
     const t = now(), airV = Math.max(fallV - 8, (hs - 9.5) * 1.35), k = Math.max(0, airV);
     const rushShear = hs > 13.5 ? clamp01((hs - 13.5) / 10) : 0;
-    glide(windG.gain, muted ? 0 : Math.min(0.55, k * 0.0085 + rushShear * 0.14) * (diving ? 1.3 : 1), t, 0.08);
-    glide(windF.frequency, Math.min(9000, 350 + k * 34 + rushShear * 950), t, 0.1);
-    glide(roarG.gain, muted ? 0 : Math.min(0.8, (diving ? Math.max(0, fallV - 22) * 0.012 : 0) + rushShear * 0.22), t, 0.1);
+    // The rush on the ground (2026-12-05, the user: "the wind sfx during ultra sprint is painfully loud"): the law above took the wind's
+    // band up to ~2-2.7 kHz and +20 dB over 13.5-33 m/s, the whole rush ~12 LU over the sprint (scratch/vee_sound). On the ground, or a
+    // hop in the rush, it now rises gently and stays low (a band ≤ ~1.2 kHz, ~-10 dB at 33 m/s); a dive, or a real fall (14-22 m/s
+    // down), is the old law, unchanged. At or under 13.5 m/s the two are the same sound.
+    const old = diving ? 1 : clamp01((fallV - 14) / 8), kN = Math.max(0, fallV - 8, Math.min(5.4, (hs - 9.5) * 1.35)), s = hs > 13.5 ? clamp01((hs - 13.5) / 20) : 0;
+    const mix = (a, b) => b + (a - b) * old;
+    glide(windG.gain, muted ? 0 : mix(Math.min(0.55, k * 0.0085 + rushShear * 0.14) * (diving ? 1.3 : 1), kN * 0.0085 + s * 0.07), t, 0.08);
+    glide(windF.frequency, mix(Math.min(9000, 350 + k * 34 + rushShear * 950), 350 + kN * 34 + s * 400), t, 0.1);
+    glide(roarG.gain, muted ? 0 : mix(Math.min(0.8, (diving ? Math.max(0, fallV - 22) * 0.012 : 0) + rushShear * 0.22), s * 0.12), t, 0.1);
     if (diving && fallV > 26 && ok() && Math.random() < Math.min(0.5, (fallV - 26) * 0.01)) crack({ t, gain: crand(0.02, 0.07), dest: out('sfx', crand(-0.6, 0.6)), f: crand(2000, 6000), d: crand(0.003, 0.01) });
   }
   function rushLaunch(bonus = 0) { // the launching step: a boom under the feet
