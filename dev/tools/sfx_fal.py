@@ -43,6 +43,30 @@ SOUNDS = {
     "pull_shell": ("One empty plastic shotgun shell falling onto concrete: a few light hollow bouncing clinks" + DRY, 0.9, 3, dict(lead=0.003, keep=0.7)),
     "pull_back": ("Time snapping back to normal speed in a film: a short rising reversed whoosh that ends abruptly, cinematic, no music, no voice", 0.8, 2, dict(on=0.03, lead=0.02, keep=0.7)),
     "pull_airhit": ("A heavy leather sandbag hanging in the air hit hard by a shotgun blast: a deep punchy thump with a burst of torn canvas" + DRY, 0.8, 3, dict(lead=0.003, keep=0.6)),
+    # Vee (2026-12-05): takes to be picked by ear, cut to scratch/vee_sound/takes (cut --out), not wired in yet. The rush (the charged
+    # sprint, 20-33+ m/s) as layers a body at 100+ km/h would make, each its own sound; then her most repeated cues, where variety is thinnest.
+    # (loop=True asks the model for a seamless loop: the held air bed)
+    "vrush_charge": ("A deep steady low rumble that slowly and smoothly rises in pitch and intensity, tense and strained like a heavy spring being wound tighter, with a faint gritty grind underneath, continuous, no hit, no ending" + DRY, 2.5, 8, dict(on=0.03, lead=0.03, keep=2.45)),
+    "vrush_launch": ("One heavy boot stamping hard on tarmac followed instantly by a big whoosh of air rushing away, like a sprinter blasting off the line" + DRY, 0.9, 8, dict(lead=0.004, keep=0.8)),
+    "vrush_strike": ("A single very hard boot heel slamming flat onto tarmac at full sprint: one short tight punchy thud with a crisp gritty scuff, nothing after it" + DRY, 0.5, 6, dict(lead=0.003, keep=0.35)),
+    "vrush_air": ("Steady roaring wind rushing past a body moving at very high speed, like the open window of a fast car on a motorway: a smooth deep roar of air, steady, no gusts, no engine", 4.0, 3, dict(on=0.05, lead=0.0, keep=4.0, loop=True)),
+    "vrush_gear": ("One short deep whump of air pressure with a quick airy rip, like a big flag snapping once in a gale" + DRY, 0.8, 6, dict(lead=0.004, keep=0.7)),
+    "vrush_break": ("A supersonic sonic boom: one huge deep sharp crack and boom, followed by a long roaring rush of air fading away, cinematic, no music, no voice", 1.8, 8, dict(lead=0.004, keep=1.75)),
+    "vrush_turn": ("Sneaker soles skidding sideways across rough asphalt during a fast sharp turn: one continuous gritty rubber scrape, then quiet" + DRY, 0.9, 8, dict(on=0.05, lead=0.02, keep=0.85)),
+    "vrush_skid": ("A runner braking hard from full speed: a long rough rubber boot skid scraping across gritty tarmac, slowing and ending with one firm planted step" + DRY, 1.4, 4, dict(on=0.05, lead=0.02, keep=1.35)),
+    "vrush_end": ("A gust of wind dying away: a whoosh that starts strong right away and falls smoothly to stillness, a last soft flutter of cloth" + DRY, 1.5, 5, dict(on=0.05, lead=0.02, keep=1.45)),
+    "vee_step_run": ("A single footstep: one hard-soled boot hitting concrete once while running, one short crisp tap, only one impact" + DRY, 0.5, 9, dict(lead=0.003, keep=0.09)),  # (cut before the heel-toe second tap every take has at 0.10-0.14 s)
+    "vee_step_walk": ("A single footstep: one high heel clicking once on a stone floor, one short clean click, only one impact" + DRY, 0.5, 10, dict(lead=0.003, keep=0.3)),
+    "vee_dash": ("A quick sidestep burst: a sharp short whoosh of air with the crisp snap of a cloth coat flicking, a light boot scuff" + DRY, 0.7, 4, dict(on=0.05, lead=0.01, keep=0.6)),
+    "vee_jump": ("A light athlete jumping up off concrete: one soft boot push-off scuff and a quick rising whoosh of cloth, nothing after" + DRY, 0.6, 6, dict(on=0.05, lead=0.01, keep=0.5)),
+    "vee_land_light": ("A light woman landing softly on her feet on concrete after a small hop: two quiet soft boot touches and a faint cloth rustle, very gentle" + DRY, 0.6, 4, dict(lead=0.003, keep=0.45)),
+    "vee_land_heavy": ("An athlete landing hard in a crouch on concrete from a high jump: a firm deep boot thud, a gritty scrape and a cloth flap settling" + DRY, 1.0, 3, dict(lead=0.003, keep=0.8)),
+    "vee_swing": ("A thin steel sword swished fast through the air: one clean sharp high whoosh, no impact" + DRY, 0.5, 7, dict(on=0.05, lead=0.02, keep=0.4)),
+    "vee_swing_heavy": ("A long steel sword swung hard in a big wide arc: one long deep swooping whoosh through the air, no impact" + DRY, 0.7, 6, dict(on=0.05, lead=0.02, keep=0.6)),
+    "vee_draw": ("A katana drawn fast from a lacquered wooden scabbard: a short click of the guard and a bright ringing metallic slide out" + DRY, 0.8, 4, dict(lead=0.004, keep=0.7)),
+    "vee_sheathe": ("A katana slid slowly back into a lacquered wooden scabbard: a smooth metallic slide ending in one crisp solid click as the guard seats" + DRY, 0.9, 4, dict(on=0.05, lead=0.02, keep=0.85)),
+    "vee_cloth": ("A long fitted black cloth coat tail flapping once as a runner turns: a quick heavy fabric flutter and snap" + DRY, 0.6, 4, dict(on=0.05, lead=0.01, keep=0.5)),
+    "vee_chiburi": ("A katana flicked sharply downward once to shake it clean: a short whip of air and a faint bright steel ring" + DRY, 0.6, 3, dict(on=0.05, lead=0.01, keep=0.5)),
 }
 
 
@@ -65,7 +89,7 @@ def call(method, url, body=None):
 def one(name, take):
     ask, secs, _, cut = SOUNDS[name]
     path = os.path.join(RAW, "%s_%d.mp3" % (name, take))
-    body = {"text": ask, "duration_seconds": secs, "prompt_influence": 0.45, "output_format": "mp3_44100_192", "loop": False}
+    body = {"text": ask, "duration_seconds": secs, "prompt_influence": 0.45, "output_format": "mp3_44100_192", "loop": bool(cut.get("loop"))}
     sub = call("POST", "%s/%s" % (QUEUE, ENDPOINT), body)
     rid = sub["request_id"]
     with open(os.path.join(RAW, "log.jsonl"), "a", encoding="utf-8") as f:
@@ -116,9 +140,10 @@ def cmd_make(a):
 
 def cmd_cut(a):
     import numpy as np
-    os.makedirs(OUT, exist_ok=True)
+    out_dir = os.path.abspath(a.out) if a.out else OUT                 # (--out: takes to audition somewhere the game doesn't load)
+    os.makedirs(out_dir, exist_ok=True)
     rate = 44100
-    book_path = os.path.join(OUT, "sfx.json")
+    book_path = os.path.join(out_dir, "sfx.json")
     book = json.load(open(book_path, encoding="utf-8")) if os.path.exists(book_path) else {}
     for name in (a.names or SOUNDS):
         _, _, takes, cut = SOUNDS[name]
@@ -149,7 +174,7 @@ def cmd_cut(a):
             rms = float(np.sqrt(np.mean(y * y)))
             onset = (first - a0) / rate                                # where its hit is, for a sound placed on a frame
             out = "%s_%d.mp3" % (name, t)
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "-", "-c:a", "libmp3lame", "-b:a", "128k", os.path.join(OUT, out)], input=y.astype(np.float32).tobytes(), check=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "-", "-c:a", "libmp3lame", "-b:a", "128k", os.path.join(out_dir, out)], input=y.astype(np.float32).tobytes(), check=True)
             book[name].append({"f": out, "rms": round(rms, 4), "on": round(onset, 4), "dur": round(len(y) / rate, 3)})
             print("  %-16s %5.0f ms   loudness %.3f   hit at %3.0f ms" % (out, len(y) * 1000 / rate, rms, onset * 1000))
     with open(book_path, "w", encoding="utf-8", newline="\n") as f:
@@ -165,6 +190,7 @@ def main():
         s = sub.add_parser(name)
         s.add_argument("names", nargs="*")
         s.add_argument("--max-usd", type=float, default=0.25)
+        s.add_argument("--out", default=None)
         s.set_defaults(fn=fn)
     a = p.parse_args()
     for n in a.names:
