@@ -1174,7 +1174,7 @@ const VeeMove = {
         Cam.surgeLag = Math.max(Cam.surgeLag || 0, 0.45 + 0.12 * wantGear);
         FX.ghost(e, rimCol, 0.65, 0.16);
       }
-      Sound.dashTear(0.38 + 0.16 * wantGear);
+      Sound.rushGear(wantGear);
     } else if (sp < 13.0) w.gear = 0;
 
     if (!(mfx > 0)) { for (const q of w.feet) { q.freshTouch = false; q.freshOff = false; } return; }
@@ -1186,6 +1186,9 @@ const VeeMove = {
       const sg = q.side === 'R' ? 1 : -1;
       if (q.freshTouch) {
         q.freshTouch = false;
+        // the tear on a footfall at the pre-stride rate (once every third of ~5.5 steps a second: 0.57 s at 23 m/s, 0.52 s at 33; the steps
+        // are 8-10 a second now, so the first after a gap ~half a step shorter: measured against 5fe07932); audio.js rushTear (none in the recorded set)
+        if (sp > 18 && e.time - (w.tearAt ?? -9) >= 0.53 - 0.0021 * sp) { w.tearAt = e.time; Sound.rushTear(0.24 + 0.16 * ov); }
         const p = q.touchPos, gy = p.y + 0.018, full = !(e.time - (w.markAt ?? -9) < VEE_PISTON.mark);
         if (!full) for (let k = 0; k < 1 + Math.round(ov); k++) FX.spark(p.x, gy + 0.015, p.z, -ux * crand(5, 11) + rx * sg * crand(1, 3), crand(0.5, 2), -uz * crand(5, 11) + rz * sg * crand(1, 3), { color: rimCol, life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
         else {
@@ -1205,7 +1208,6 @@ const VeeMove = {
         if (w.beat === 2 && sp > 18) {
           FX.ghost(e, rimCol, 0.55 + 0.18 * ov, 0.14);
           if (FX.machShock && sp > 24) FX.machShock(e.x - ux * 0.15, e.y + 0.72 * s, e.z - uz * 0.15, ux, 0, uz, 1.15 + 0.35 * ov, { color: accentCol, warm: gold, life: 0.18 });
-          Sound.dashTear(0.24 + 0.16 * ov);
         }
       }
       if (q.freshOff) q.freshOff = false;
@@ -1258,7 +1260,7 @@ const VeeMove = {
       f[ev.type]++;
       if (quiet && ev.type !== 'settle') continue;
       f[name] = (f[name] || 0) + 1;
-      f.played++; Sound.say(name, { pan, k });
+      f.played++; Sound.say(name, { pan, k, sp: Math.hypot(e.vx, e.vz) });
     }
   },
 

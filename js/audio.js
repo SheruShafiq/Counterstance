@@ -1791,7 +1791,6 @@ registerProcessor('cs-tp', CsTp);`;
   // (k: its level, 1 the dash's own; the supersonic stride's third beat and her gear shifts play it under that, veemove.js supersonicFx.
   // Squared: at 1 it is far into the mix's compressor, which gave a 0.35 back within 1 dB of the full dash)
   function dashTear(k = 1) {
-    if (recOn() && k < 1) { if (k >= 0.5) Rec.play('vrush_gear', { gain: k }); return; } // (k < 1: the stride's calls, veemove.js supersonicFx: a gear shift plays, the third-step tear doesn't)
     if (!ok()) return; const t = now(), d = out('sfx', 0); k *= k;
     crack({ t, gain: 0.7 * k, dest: d, f: 3200, d: 0.012 });
     flange({ t, d: 0.17, f0: 1400, f1: 380, gain: 1.2 * k, dest: d, fb: 0.78 });
@@ -2036,7 +2035,7 @@ registerProcessor('cs-tp', CsTp);`;
   };
   // the calls Vee's moves make through say(), when the recorded set is on (true: played here)
   const REC_SAY = {
-    stepHeelSprint: (o) => Rec.play(Rec.hs > 15 ? 'vrush_strike' : 'vee_step_run', { pan: o.pan, gain: clamp(o.k ?? 1, 0.3, 1.25) }),
+    stepHeelSprint: (o) => Rec.play((o.sp ?? Rec.hs) > 15 ? 'vrush_strike' : 'vee_step_run', { pan: o.pan, gain: clamp(o.k ?? 1, 0.3, 1.25) }),
     stepHeelRun: (o) => Rec.play('vee_step_run', { pan: o.pan, gain: clamp(o.k ?? 1, 0.3, 1.2) * 0.8 }),
     stepHeel: (o) => Rec.play('vee_step_walk', { pan: o.pan, gain: clamp(o.k ?? 1, 0.3, 1.2) }),
     dash: () => Rec.play('vee_dash'),
@@ -2140,6 +2139,9 @@ registerProcessor('cs-tp', CsTp);`;
     crack({ t, gain: 0.15, dest: d, f: 4000, d: 0.01 }); strain(bonus / 1.2, { d: 0.3, gain: 0.3, kind: 'rush' });
   }
   // a hard turn at speed (k: how hard, 0-1) and a hard stop out of the rush (movement.js rushFoley, the recorded set only)
+  // the stride's own (veemove.js supersonicFx): a gear shift (gear 1-4: 15.5, 22.5, 30, 38 m/s) and the tear on a footfall every ~0.5 s
+  function rushGear(gear = 1) { const k = 0.38 + 0.16 * gear; if (recOn()) { if (ok()) Rec.play('vrush_gear', { gain: k }); return; } dashTear(k); }
+  function rushTear(k = 0.3) { if (recOn()) return; dashTear(k); }
   function rushTurn(k = 1, side = 0) { if (!ok() || !recOn()) return; Rec.play('vrush_turn', { pan: side * 0.25, gain: 0.6 + 0.4 * clamp01(k) }); if (k > 0.6) Rec.play('vee_cloth', { pan: side * 0.3, db: -4 }); }
   function rushStop(v = 20) { if (!ok() || !recOn()) return; const k = clamp01((v - 12) / 20); Rec.play('vrush_skid', { gain: 0.6 + 0.4 * k }); Rec.play('vrush_end', { gain: 0.5 + 0.5 * k }); }
   function rushLost() { // the Weight's raise runs out: a falling note, a breath of air
@@ -3604,7 +3606,7 @@ registerProcessor('cs-tp', CsTp);`;
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
-    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushTurn, rushStop, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
+    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushTurn, rushStop, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, handoff, handCatch, coverBreak, stepChain, oneCounter, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
