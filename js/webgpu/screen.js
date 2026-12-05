@@ -175,7 +175,7 @@ export const Screen = {
       // speed lines: in loose groups at the frame's sides and corners, flowing rather than ticking, never over the hero or the middle (the user,
       // 2026-12-03: "toned down just a bit and done more intelligently"); how strong is the run's to say (movement.js veeSlip)
       If(U.speed.greaterThan(0.01), () => {
-        const sk = clamp(U.speed, 0, 1), dc = toward(U.speedC), rr = length(dc), an = atan(dc.y, dc.x);
+        const sk = clamp(U.speed, 0, 1), dc = toward(U.speedC), rr = length(dc), up = U.upV.xy.div(length(U.upV.xy).max(1e-3)), an = atan(dot(dc, up), dot(dc, vec2(up.y, up.x.negate()))); // (round from the world's level, not the frame's: the camera banks with her turn and the lines banked with it)
         // Anisotropic edge weight: crisp along outer corners & sides, 65% softer directly above head / straight on tarmac
         const sideBias = abs(cos(an)).mul(0.62).add(0.38);
         // Organic kinetic gust clusters so lines breathe in sharp groups rather than a uniform 360° wall
