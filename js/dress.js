@@ -986,6 +986,19 @@ const capeBack = (cape, L) => 0.100 + cape[1] + 0.012 * sstep(0.10, 0.50, L) - 1
 const shionCeil = (m, lo = 0.35) => m <= 6 ? 0.75 * m - (0.75 - lo) * 0.1 * m * (m - 1) : 4.5 - (0.75 - lo) * 3 + lo * (m - 6);
 // the spheres keeping a front-draping strand outside her body (hairCollide, front): [slot, v up the hip→neck line, ahead (cF), across (cRt), r], metres
 const HAIR_FRONT_BODY = [[7, 0.575, 0.061, 0.060, 0.065], [8, 0.575, 0.061, -0.060, 0.065], [9, 0.80, 0.010, 0.070, 0.063], [10, 0.80, 0.010, -0.070, 0.063]];
+// The chest supports the broad face of a draped lock. If the lock hangs clear, only the scalp sets its roll.
+function chestRibbonSupport(pts, spheres, width, start) {
+  let support = 0;
+  for (let j = start; j < pts.length; j++) {
+    let gap = Infinity;
+    for (const [i] of HAIR_FRONT_BODY) {
+      const [center, radius] = spheres[i];
+      gap = Math.min(gap, center.distanceTo(pts[j]) - radius);
+    }
+    support += 1 - sstep(1.5 * width, 3 * width, gap);
+  }
+  return support / (pts.length - start);
+}
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
   [-0.36, -0.12, 0.12, 0.36].forEach((x0, i) => out.push({ flow: true, w: 0.25, flat: 0.5, taper: 0.85, seg: 14, path: [C(96, x0, 1.2), C(134, x0 * 0.92, 1.22), C(157, x0 * 0.88, 1.33 + 0.03 * (i % 2)), C(169, x0 * 0.86, 1.56 + 0.06 * (i % 2))] }));
   for (const sd of [1, -1]) out.push({ flow: true, w: 0.23, flat: 0.48, taper: 0.85, seg: 12, path: [C(80, sd * 0.86, 1.16), C(128, sd * 0.84, 1.18), C(156, sd * 0.72, 1.3), C(168, sd * 0.68, 1.5)] });
@@ -5164,6 +5177,14 @@ class HeroFigure extends Figure {
           // (twist, 2026-12-01: the hime cut's front ribbons lie round the head at their root, flat beside the ear and jaw, and turn over their
           // first stretch (to u = twist) to lie across her chest; across the head from the root they stood off her cheeks as flaps)
           const tw = sp && sp.twist ? (this._twv || (this._twv = new V3())) : null, wr0 = tw ? (this._tw0 || (this._tw0 = new V3())).copy(wr).multiplyScalar(Math.sign(wr.dot(this._hZ)) || 1) : null;
+          let support, lastT, seam, bindNormal;
+          if (tw) {
+            const chestStart = Math.ceil(((sp.twist0 || 0) + sp.twist) * (n - 1));
+            support = chestRibbonSupport(pts, this._hcolF, sp.panel.w * s, chestStart);
+            lastT = (this._ribbonT || (this._ribbonT = new V3())).copy(this._hR).negate();
+            seam = (this._ribbonW || (this._ribbonW = new V3())).copy(wr0);
+            bindNormal = (this._ribbonN || (this._ribbonN = new V3())).crossVectors(lastT, seam);
+          }
           // (rollRun, 2026-12-01: the hime curtain's panels turn their faces up into the stream as she speeds up, fanned both ways, so a sprint
           // from the side shows a sheet of hair and not a few lines edge-on)
           // (roll, Pass 4: a tail blade's width turned about its own line from the head's side by that angle; all across the head (_hX), every
@@ -5174,8 +5195,21 @@ class HeroFigure extends Figure {
             // her back as it leaves the nape (hk), so high on the crown it lies flat on the head and never stands off it as a fin)
             const hk = sp && sp.hug ? sstep(sp.hug[2] - 0.02, sp.hug[2] + 0.06, i * sp.seg) : r.g ? sstep(r.g.L - 0.04, r.g.L + 0.08, i * sp.seg) : 1;
             // (twist0: a front cable held round the head past the jaw before it turns across her chest)
-            if (tw) { const t0 = sp.twist0 || 0, k = sstep(t0, t0 + sp.twist, i / (n - 1)); tw.copy(wr0).multiplyScalar(1 - k).addScaledVector(this._hX, k * (sp.at[2] >= 0 ? 1 : -1)); limbFrame(tg, tw, X, Z); }
-            else if (hk < 1) { const hw = this._hwv || (this._hwv = new V3()); hw.subVectors(pts[i], hc).cross(this._hR); if (hw.dot(wr) < 0) hw.negate(); hw.normalize().multiplyScalar(1 - hk).addScaledVector(wr, hk); limbFrame(tg, hw, X, Z); }
+            if (tw) {
+              // Carry the cheek's seam through the rope's bends. At a hairpin the half-turn is about the seam itself.
+              if (!tg.lengthSq()) tg.copy(lastT);
+              if (lastT.dot(tg) > -0.9999) swingTo(lastT, tg, seam, seam);
+              seam.addScaledVector(tg, -tg.dot(seam)).normalize();
+              lastT.copy(tg);
+              const t0 = sp.twist0 || 0, k = support * sstep(t0, t0 + sp.twist, i / (n - 1));
+              tw.copy(wr0).multiplyScalar(1 - k).addScaledVector(this._hX, k * Math.sign(sp.at[2])).normalize();
+              Z.crossVectors(tg, seam);
+              X.copy(seam).multiplyScalar(tw.dot(wr0)).addScaledVector(Z, tw.dot(bindNormal));
+              // On the chest the styled face lies flat. Ease out its projection as it turns edge-on to the tangent.
+              const flat = support * sstep(0, 0.7, X.dot(tw));
+              X.lerp(tw, flat).addScaledVector(tg, -X.dot(tg)).normalize();
+              Z.crossVectors(tg, X);
+            } else if (hk < 1) { const hw = this._hwv || (this._hwv = new V3()); hw.subVectors(pts[i], hc).cross(this._hR); if (hw.dot(wr) < 0) hw.negate(); hw.normalize().multiplyScalar(1 - hk).addScaledVector(wr, hk); limbFrame(tg, hw, X, Z); }
             else limbFrame(tg, wr, X, Z);
             if (rl) { const c = hk < 1 ? Math.cos(rl * hk) : rc, sn = hk < 1 ? Math.sin(rl * hk) : rs; wq.copy(X); X.multiplyScalar(c).addScaledVector(Z, sn); Z.multiplyScalar(c).addScaledVector(wq, -sn); }
             const u = i / (n - 1);
