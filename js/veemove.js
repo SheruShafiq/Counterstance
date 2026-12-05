@@ -272,12 +272,14 @@ const VEE_STEP = {
   pulse: (t, T) => (t > 0 ? (t / T * Math.exp(1 - t / T)) ** 2 : 0),
 };
 // The rush's (moves.js VEE_ULTRA; the user: "machine punching through the ground"): the same footfall, caught in a frame and gone in three,
-// and the leg a piston. swing: the boot's reach and toe; its lift is the stroke, up `lift` m by `up` of the swing, cocked there until
-// `cock`, then driven down faster and faster (the power `drive`), hitting the ground at its fastest
+// and the leg a piston. swing: the boot's reach and toe; its lift is the stroke: off the toe-off the heel snaps up behind her and folds
+// under the hip (up `lift` m by `up` of the swing, fastest at the start: a leg left long behind her read as a split), cocked there until
+// `cock`, then driven down faster and faster (the power `drive`), hitting the ground at its fastest. mark: the least time (s) between two
+// strikes' full tarmac marks (VeeMove.supersonicFx)
 const VEE_PISTON = {
-  hit: 0.015, give: 0.02, lag: 0.012, jolt: d2r(2.2), lift: 0.4, up: 0.36, cock: 0.64, drive: 1.8, blend: 0.1,
-  swing: [[0, -0.436, 0.69], [0.08, -0.6, 0.95], [0.22, -0.42, 1.15], [0.38, -0.02, 0.85], [0.52, 0.34, 0.35], [0.66, 0.56, 0], [0.84, 0.69, -0.05], [1, 0.619, 0.13]],
-  stroke(u) { return this.lift * (u < this.up ? Ease.inOutSine(u / this.up) : u < this.cock ? 1 : 1 - ((u - this.cock) / (1 - this.cock)) ** this.drive); },
+  hit: 0.015, give: 0.02, lag: 0.012, jolt: d2r(2.2), lift: 0.42, up: 0.24, cock: 0.64, drive: 1.8, blend: 0.1, mark: 0.27,
+  swing: [[0, -0.436, 0.69], [0.06, -0.5, 1.05], [0.16, -0.36, 1.35], [0.3, -0.06, 1.1], [0.46, 0.3, 0.45], [0.64, 0.56, 0], [0.84, 0.69, -0.05], [1, 0.619, 0.13]],
+  stroke(u) { return this.lift * (u < this.up ? Math.sin(Math.PI / 2 * u / this.up) : u < this.cock ? 1 : 1 - ((u - this.cock) / (1 - this.cock)) ** this.drive); },
 };
 const VEE_IDLE_KEYS = Object.keys(VEE_IDLE.spine);
 const VEE_IDLE_BLEND = ['hx', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'pR', 'sR', 'sL', 'rR', 'aR', 'yR', 'rL', 'aL', 'yL', 'bY', 'bP', 'bR', 'grip', 'eR', 'eL'];
@@ -1170,23 +1172,29 @@ const VeeMove = {
 
     if (!(mfx > 0)) { for (const q of w.feet) { q.freshTouch = false; q.freshOff = false; } return; }
 
-    // Per-footstep supersonic tarmac shear: razor ground-nicks, flying sparks, real tarmac grit chips, and drive-beat wake bursts
+    // Per-footstep supersonic tarmac shear: razor ground-nicks, flying sparks, real tarmac grit chips, and drive-beat wake bursts. (At the
+    // rush's 8-10 steps a second, all of it on every strike strobed: the full mark comes at most every VEE_PISTON.mark s, which falls on every
+    // third strike or so and so on either boot in turn; the strikes between throw a spark or two)
     for (const q of w.feet) {
       const sg = q.side === 'R' ? 1 : -1;
       if (q.freshTouch) {
         q.freshTouch = false;
-        const p = q.touchPos, gy = p.y + 0.018;
-        const nLen = 0.62 + 0.42 * hi + 0.35 * ov + (w.beat === 2 ? 0.32 : 0);
-        const dx = rx * sg * 0.72 - ux * 0.69, dz = rz * sg * 0.72 - uz * 0.69;
-        FX.slashLine(p.x - dx * 0.14, gy + 0.008, p.z - dz * 0.14, p.x + dx * nLen, gy + 0.008, p.z + dz * nLen, { color: rimCol, width: 0.024 + 0.01 * ov, life: 0.26, instant: true });
-        FX.crescentArc(p.x - ux * 0.1, gy + 0.022, p.z - uz * 0.1, ux, uz, 0.75 + 0.38 * ov, 1.15, { color: accentCol, width: 0.026 + 0.008 * ov, life: 0.16, segs: 8 });
-        // Violent stiletto spark spray + real ground chips kicked backward
-        const nSp = 2 + Math.round(3 * hi + 3 * ov);
-        for (let k = 0; k < nSp; k++) {
-          const bSp = crand(5, 13) * (0.7 + 0.6 * ov);
-          FX.spark(p.x, gy + 0.015, p.z, -ux * bSp + rx * sg * crand(1.2, 4.5), crand(0.6, 2.6 + 1.4 * ov), -uz * bSp + rz * sg * crand(1.2, 4.5), { color: k === 0 ? '#ffffff' : rimCol, life: crand(0.14, 0.24), grav: 9, width: 0.014, len: 0.065 });
+        const p = q.touchPos, gy = p.y + 0.018, full = !(e.time - (w.markAt ?? -9) < VEE_PISTON.mark);
+        if (!full) for (let k = 0; k < 1 + Math.round(ov); k++) FX.spark(p.x, gy + 0.015, p.z, -ux * crand(5, 11) + rx * sg * crand(1, 3), crand(0.5, 2), -uz * crand(5, 11) + rz * sg * crand(1, 3), { color: rimCol, life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
+        else {
+          w.markAt = e.time;
+          const nLen = 0.62 + 0.42 * hi + 0.35 * ov + (w.beat === 2 ? 0.32 : 0);
+          const dx = rx * sg * 0.72 - ux * 0.69, dz = rz * sg * 0.72 - uz * 0.69;
+          FX.slashLine(p.x - dx * 0.14, gy + 0.008, p.z - dz * 0.14, p.x + dx * nLen, gy + 0.008, p.z + dz * nLen, { color: rimCol, width: 0.024 + 0.01 * ov, life: 0.26, instant: true });
+          FX.crescentArc(p.x - ux * 0.1, gy + 0.022, p.z - uz * 0.1, ux, uz, 0.75 + 0.38 * ov, 1.15, { color: accentCol, width: 0.026 + 0.008 * ov, life: 0.16, segs: 8 });
+          // Violent stiletto spark spray + real ground chips kicked backward
+          const nSp = 2 + Math.round(3 * hi + 3 * ov);
+          for (let k = 0; k < nSp; k++) {
+            const bSp = crand(5, 13) * (0.7 + 0.6 * ov);
+            FX.spark(p.x, gy + 0.015, p.z, -ux * bSp + rx * sg * crand(1.2, 4.5), crand(0.6, 2.6 + 1.4 * ov), -uz * bSp + rz * sg * crand(1.2, 4.5), { color: k === 0 ? '#ffffff' : rimCol, life: crand(0.14, 0.24), grav: 9, width: 0.014, len: 0.065 });
         }
         if (sp > 16) FX.chips(p.x, gy, p.z, { dir: [-ux + rx * sg * 0.35, 0.38, -uz + rz * sg * 0.35], n: 2 + Math.round(3 * ov), speed: [5, 12 + 5 * ov], spread: 0.55, size: [0.02, 0.055], hot: gold ? 0.45 : 0.2, streak: 0.75 });
+        }
         if (w.beat === 2 && sp > 18) {
           FX.ghost(e, rimCol, 0.55 + 0.18 * ov, 0.14);
           if (FX.machShock && sp > 24) FX.machShock(e.x - ux * 0.15, e.y + 0.72 * s, e.z - uz * 0.15, ux, 0, uz, 1.15 + 0.35 * ov, { color: accentCol, warm: gold, life: 0.18 });

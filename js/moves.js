@@ -467,10 +467,11 @@ const VEE_FAST = {
 // second gained by each doubling past that. bob: the share of the stride's own rise and fall kept. drop: the hips lower (m) by [rush,
 // overdrive, the launch's first drive]. line: the lumbar's pitch (deg, from upright) and what the overdrive adds, pelvis: the pelvis tipped
 // under it (rad), chest (deg) on it, head raised against it (deg). back: the stride's sweep moved behind the hips (m). calm: the stride's
-// twist and roll taken out of her upper body
+// twist and roll taken out of her upper body. tightBank: the turn's lean under Tight rush control: [its limit (rad), its gain on the
+// turn (rad/s by m/s), its ease (1/s)]
 const VEE_ULTRA = {
   rate: [4.1, 5.0], rateUp: 0.45, travel: [1.16, 1.26], grav: 2.2, bob: 0.35, drop: [-0.175, -0.055, -0.06],
-  line: [52, 10], chest: 1.5, pelvis: [0.56, 0.12], head: 34, back: 0.2, calm: 0.94,
+  line: [52, 10], chest: 1.5, pelvis: [0.56, 0.12], head: 34, back: 0.2, calm: 0.94, tightBank: [0.44, 0.006, 9],
 };
 // the brake-skid and the coil it settles into (Shift held on the move, Vee: movement.js updateRush): [skidding, locked] the hips' height
 // (pose hy), the lumbar's pitch (°), the head raised against it (°), the pelvis' tip (rad). Its boots (VeeMove.runBoot), each [skidding,
@@ -530,7 +531,11 @@ function mvVeeRun(e, out) {
     out.cLean = lerp(out.cLean, d2r(U.chest) + 0.25 * L.chest, hi);
     const calm = 1 - U.calm * hi;
     // Centrifugal jet-fighter turn banking at supersonic speeds: leans hard into high-speed carves while stride-wobble stays damped
-    const bank = clamp(-w.turn * clamp(w.speed, 0, 38) * 0.014, -0.44, 0.44) * hi;
+    // (Tight rush control, movement.js TIGHT: her heading turns up to ~1.6x as fast, and the lean, at its limit past ~1 rad/s, flipped
+    // side to side in a frame or two in a slalom. Under it the lean grows with the turn (tanh) and eases over ~0.1 s; Shipped's is as it was)
+    const raw = -w.turn * clamp(w.speed, 0, 38), tight = !!(e.tightRush && e.tightRush());
+    w.bankE = tight ? damp(w.bankE ?? 0, U.tightBank[0] * Math.tanh(raw * U.tightBank[1]), U.tightBank[2], w.dt) : clamp(raw * 0.014, -0.44, 0.44);
+    const bank = w.bankE * hi;
     out.cYaw *= calm; out.yaw *= 1 - (U.calm * 0.88) * hi;
     out.hx = out.hx * calm + bank * 0.08;
     out.roll = out.roll * calm + bank;
