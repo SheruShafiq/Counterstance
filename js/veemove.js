@@ -1659,6 +1659,7 @@ const VeeMove = {
     if (free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3) { if (ck) this.coilC(P, p, m, t, dt, ck); else this.coil(P, p, m, t, dt); }
     else if (m.coilOut) this.coilOff(P, p, m, t, dt);
     if (m.loadL && free) { if (ck) this.blocksC(P, p, m.loadL.c, t, ck); else this.blocks(P, p, m.loadL.c, t); }
+    this.chargeFace(P, m, ck, free, dt);
     if (P.state === 'heroLand') this.heroLand(P, p);
     if (m.exit && free) this.exitSlide(P, p, m);
     // (the launch's first drive: on the stride, mvVeeRun folds it into its own line (runState burstK); its boots stay solved)
@@ -2207,18 +2208,15 @@ const VeeMove = {
   // gripping), never hanging; compact. Shipped is above, untouched.
   //   bow  the weight thrown forward past her feet and held there by her left hand planted on the tarmac (open, palm down: dress.js
   //        vPlantL), the right on the tsuka with the hilt pushed to the front; the front knee deep, the rear leg long on its ball; as the
-  //        charge rises she sinks and the line from rear heel to crown straightens, the arrow drawn. The jump: a braced squat, the same
-  //        hand down, the eyes up
+  //        charge rises she sinks and the line from rear heel to crown straightens, the arrow drawn. The jump: Iai's (a hand-down jump read
+  //        as kneeling)
   //   iai  a low forward iai crouch: the left thumb on the tsuba at the saya's mouth, the right on the tsuka, the shoulders out over the
   //        front knee, the torso near level, the rear heel up; she will draw on arrival. The jump: the same grip in the squat
   // Full: a fine tremor. Let go: 0.1 s of drive out of the jump's squat (coilOff); the sprint's launch is the stride's own (approved)
   chargeKind() { const v = Variant.get('chargePose'); return v === 'bow' || v === 'iai' ? v : null; },
   coilPoseC(c, k, t, kind, out = {}) {
-    const tr = (Math.sin(t * 53) * 0.0045 + Math.sin(t * 31) * 0.003) * k, cc = Math.min(c, 1.36), bow = kind === 'bow';
-    Object.assign(out, bow
-      ? { hy: -0.46 - 0.03 * cc + tr, hz: 0.08 + 0.03 * cc, lean: d2r(76 + 6 * cc), yaw: -d2r(8), cYaw: d2r(6), roll: -d2r(2), hdP: -d2r(16 + 2 * cc), hdY: 0,
-        fRx: 0.12, fRz: 0.1, fLx: -0.12, fLz: -0.42, fRy: 0, fLy: 0, fRa: d2r(6), fLa: -d2r(8), kR: d2r(6), kL: -d2r(8), tR: 0.12 + 0.3 * cc, tL: 0.45 + 0.25 * cc }
-      : { hy: -0.36 - 0.08 * cc + tr, hz: 0.04 + 0.02 * cc, lean: d2r(34 + 12 * cc), yaw: -d2r(10), cYaw: d2r(6), roll: 0, hdP: -d2r(20 + 12 * cc), hdY: 0,
+    const tr = (Math.sin(t * 53) * 0.0045 + Math.sin(t * 31) * 0.003) * k, cc = Math.min(c, 1.36);
+    Object.assign(out, { hy: -0.36 - 0.08 * cc + tr, hz: 0.04 + 0.02 * cc, lean: d2r(34 + 12 * cc), yaw: -d2r(10), cYaw: d2r(6), roll: 0, hdP: -d2r(20 + 12 * cc), hdY: 0,
         fRx: 0.12, fRz: 0.1, fLx: -0.12, fLz: -0.11, fRy: 0, fLy: 0, fRa: d2r(8), fLa: -d2r(10), kR: d2r(8), kL: -d2r(10), tR: 0.1 + 0.3 * cc, tL: 0.2 + 0.32 * cc });
     return out;
   },
@@ -2235,6 +2233,15 @@ const VeeMove = {
       _vmB.set(x, ty, z); this.handChannels(P, p, J, side, _vmB, w); break;
     }
     P['vPlant' + side] = w;
+  },
+  // bow / iai, the charge in her hair and eyes: the front locks lift and sweep back over her shoulders as it builds (dress.js vHairUp; eased
+  // in, then let fall on release, so they drop back into the stride), and her eyes go up the launch line (dress.js ent.eyeAt)
+  chargeFace(P, m, ck, free, dt) {
+    const jc = free && P.onGround && P.jumpCharging && P.jumpCharging(), c = !ck ? 0 : jc ? Math.min(1, P.jumpCharge || 0) : m.loadL && free ? m.loadL.c : -1;
+    const want = c < 0 ? 0 : 0.3 + 0.7 * c;
+    P.vHairUp = damp(P.vHairUp || 0, want, want > (P.vHairUp || 0) ? 7 : 5, dt); if (P.vHairUp < 1e-3 && want === 0) P.vHairUp = 0;
+    if (c >= 0 && P.J) { const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), e = m.eyeAt || (m.eyeAt = { x: 0, y: 0, z: 0 }), up = jc ? 6 : 0.4; e.x = P.x + F0 * 10; e.y = P.y + up; e.z = P.z + F2 * 10; P.eyeAt = e; }
+    else if (m.eyeAt && P.eyeAt === m.eyeAt) P.eyeAt = null;
   },
   // the hands on the sword: the right on the tsuka (the hilt pushed to the front of her belt), the left on the saya; iai: the left at the
   // mouth, its thumb on the tsuba. Drawn: the blade low back along her side
@@ -2256,10 +2263,9 @@ const VeeMove = {
   coilC(P, p, m, t, dt, kind) {
     if (P === Player) { m.coilL = m.coilL || { stage: 0 }; this.pressure(P, m, Math.min(1, (P.jumpCharge || 0) + (P.jumpTier || 0) * 0.3), m.coilL, dt); }
     const c = Math.max(P.jumpCharge || 0, 0) + Math.min(3, P.jumpTier || 0) * 0.12, k = sstep(0.85, 1, P.jumpCharge || 0), w = 0.8 + 0.2 * clamp01(c * 2);
+    kind = 'iai';   // (round 3: Bow's hand-down jump read as kneeling, never 'about to spring'; Bow jumps from Iai's squat)
     this.mixPose(p, this.coilPoseC(c, k, t, kind, m.coilPC || (m.coilPC = {})), w);
-    const bow = kind === 'bow';
-    if (bow) this.plant(P, p, 'L', 0.16, 0.02, w, Math.sin(t * 61) * 0.003 * k);
-    this.swordHands(P, p, w, k, t, kind, !bow);
+    this.swordHands(P, p, w, k, t, kind);
     m.coilOut = { t: 0, c, w, kind };
   },
   // let go: the drive out of the coil (0.1 s), the hips up and the torso unfolding, the feet pointing as they leave; the hand off the roof

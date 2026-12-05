@@ -34,7 +34,7 @@ const Variant = {
     // rejected: "her arms are just kinda pointing downwards, doesn't feel like she's preparing to be launched at inhuman pace": veemove.js blocksC, coilC)
     chargePose: { def: 'shipped', name: 'Charge poses', short: 'Charge', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charge poses as they were'],
-        ['bow', 'Bow', 'thrown forward over a hand planted on the tarmac, the other on the hilt, the rear leg long: she sinks and the line from heel to crown straightens like a drawn arrow; the high jump a braced crouch with the same hand down'],
+        ['bow', 'Bow', 'thrown forward over a hand planted on the tarmac, the other on the hilt, the rear leg long: she sinks and the line from heel to crown straightens like a drawn arrow; the high jump the same squat as Iai, both hands on the sword'],
         ['iai', 'Iai', 'a low forward iai crouch, the left thumb on the guard at the mouth of the saya and the right on the hilt, shoulders over the front knee, as if she will draw on arrival; the high jump the same grip in the squat']] },
     // (2026-12-05, the user: the rush's sound "very shit at the moment"; recorded takes through fal, audio.js Rec, samples.js)
     veeSound: { def: 'shipped', name: 'Her sound', short: 'Sound', group: 'vee',

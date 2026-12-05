@@ -3,7 +3,7 @@ import os
 from PIL import Image, ImageDraw
 d = os.path.dirname(os.path.abspath(__file__)); V = ['shipped', 'bow', 'iai']
 def tile(v, n, a):
-    im = Image.open(os.path.join(d, f'r2_{v}', f'{n}_{a}.jpg'))
+    im = Image.open(os.path.join(d, (f'r3_{v}' if v != 'shipped' else 'r2_shipped'), f'{n}_{a}.jpg'))
     return (im.crop((280, 100, 840, 560)) if a == 'game' else im.crop((200, 100, 760, 560))).resize((420, 345))
 for move in ['load', 'jump']:
     rows = [(f'{move}100', 'game'), (f'{move}Rel', 'game'), (f'{move}100', 'side'), (f'{move}100', 'tq'), (f'{move}Rel', 'side')]
@@ -12,4 +12,4 @@ for move in ['load', 'jump']:
     for i, v in enumerate(V):
         for j, (n, a) in enumerate(rows): S.paste(tile(v, n, a), (j * 420, 30 + i * 345))
         D.text((6, 30 + i * 345 + 6), v.upper(), fill=(255, 230, 0))
-    out = os.path.join(d, f'r2_compare_{move}.jpg'); S.save(out, quality=88); print(out)
+    out = os.path.join(d, f'r3_compare_{move}.jpg'); S.save(out, quality=88); print(out)
