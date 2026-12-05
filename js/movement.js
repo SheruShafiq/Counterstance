@@ -133,6 +133,7 @@ Object.assign(Player, {
     this.bigAir(dt);
     const climbing = this.vy > 0 && (this.airK || 0) > 0.1;
     Sound.wind(Math.max(0, climbing ? this.vy : -this.vy), diving || (climbing && this.airK > 0.3), Math.hypot(this.vx, this.vz));
+    if (this.hero === 'vee' && Variant.is('veeSound', 'recorded')) this.rushFoley();
   },
 
   // ── big air (the user, 2026-09-26: "going up in the sky doesn't feel as high or impactful as it needs to ...
@@ -149,6 +150,16 @@ Object.assign(Player, {
     const h = this.y - World.groundAt(this.x, this.z, this.y), v = Math.abs(this.vy);
     const k = clamp01((h - 8) / 40) * clamp01((v - 14) / 16);
     return 1 - k * (this.vy < 0 ? 0.55 : 0.4);
+  },
+  // Vee's recorded set (Try options → Vee → Her sound): a hard turn at speed (the heading swung > 30 degrees in 0.2 s over 15 m/s, at
+  // most one each 0.6 s) and a hard stop out of the rush (more than 4 m/s lost in 0.15 s from over 15), each heard once (audio.js rushTurn, rushStop)
+  rushFoley() {
+    const sp = Math.hypot(this.vx, this.vz), t = this.time, H = this._rf || (this._rf = { q: [], turnT: -9, stopT: -9 });
+    H.q.push([t, Math.atan2(this.vx, this.vz), sp]); while (H.q.length > 2 && t - H.q[0][0] > 0.2) H.q.shift();
+    const [t0, h0] = H.q[0], h1 = H.q[H.q.length - 1][1], d = Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0));
+    if (this.onGround && sp > 15 && t - t0 > 0.12 && Math.abs(d) > 0.52 && t - H.turnT > 0.6) { H.turnT = t; Sound.rushTurn(clamp01(Math.abs(d) / 1.6), Math.sign(d)); }
+    const back = H.q.find((r) => t - r[0] <= 0.15) || H.q[0];
+    if (this.onGround && back[2] > 15 && back[2] - sp > 4 && t - H.stopT > 1) { H.stopT = t; Sound.rushStop(back[2]); }
   },
   bigAir(dt) {
     const skip = this.onGround || AIR_SKIP.includes(this.state) || !Unlocks.has('bigAir');

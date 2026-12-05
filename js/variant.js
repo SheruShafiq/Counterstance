@@ -22,10 +22,14 @@ const Variant = {
     rushControl: { def: 'shipped', name: 'Rush control', short: 'Rush', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charged sprint steers as it did'],
         ['tight', 'Tight', 'the charged sprint grips: it turns where you point without losing speed, brakes on a reversal, and drops back to the ground at once']] },
+    // (2026-12-05, the user: "the charging pose on Vee for high jump, and charged sprint need to be reviewed and improved upon": veemove.js coilC, blocksC, finishRun)
+    chargePose: { def: 'shipped', name: 'Charge poses', short: 'Charge', group: 'vee',
+      opts: [['shipped', 'Shipped', 'the charge poses as they were'],
+        ['coiled', 'Coiled', 'compact and winding: the high jump a loaded squat on the balls of her feet, hands on the sword, driving up on release; the standing blocks rising into the set; the mid-sprint charge sinking her lower at any speed; a fine tremor at full']] },
     // (2026-12-05, the user: the rush's sound "very shit at the moment"; recorded takes through fal, audio.js Rec, samples.js)
     veeSound: { def: 'shipped', name: 'Her sound', short: 'Sound', group: 'vee',
       opts: [['shipped', 'Shipped', 'her sound as it is'],
-        ['recorded', 'Recorded', 'recorded takes: the rush in layers (a held charge, one launch-and-break, a boot strike on every footfall at speed, rushing air, a gear shift, the rush ending), and her steps, dash, jump, landings, swings, draw and sheathe']] },
+        ['recorded', 'Recorded', 'recorded takes: the rush in layers (a held charge, one launch-and-break, a boot strike on every footfall at speed, rushing air, a gear shift, a scrape on hard turns, a brake-skid as it stops), and her steps, dash, jump, landings, swings, draw and sheathe']] },
     // (2026-11-23 / 2026-12-03, Void-Ronin Shotgunner: bare circuit torso + existing prints, sculpted topknot head, braided dark rope obi,
     // pleated hakama + waist flaps, left obsidian cyber-gauntlet, right forearm wraps + bicep band, dark cyber-greaves & heavy treaded boots;
     // B is now default, with A preserved as Legacy in Try options)

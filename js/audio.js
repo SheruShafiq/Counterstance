@@ -2143,7 +2143,7 @@ registerProcessor('cs-tp', CsTp);`;
   function rushTurn(k = 1, side = 0) { if (!ok() || !recOn()) return; Rec.play('vrush_turn', { pan: side * 0.25, gain: 0.6 + 0.4 * clamp01(k) }); if (k > 0.6) Rec.play('vee_cloth', { pan: side * 0.3, db: -4 }); }
   function rushStop(v = 20) { if (!ok() || !recOn()) return; const k = clamp01((v - 12) / 20); Rec.play('vrush_skid', { gain: 0.6 + 0.4 * k }); Rec.play('vrush_end', { gain: 0.5 + 0.5 * k }); }
   function rushLost() { // the Weight's raise runs out: a falling note, a breath of air
-    if (recOn()) { Rec.play('vrush_end', { gain: 0.5 + 0.5 * clamp01((Rec.hs - 10) / 15) }); return; } // (the brake-skid waits for its call: rushStop)
+    if (recOn()) return; // (the recorded set's ending is the brake-skid's: rushStop, movement.js rushFoley)
     if (!ok()) return;
     const t = now(), d = out('sfx', 0);
     tone({ type: 'triangle', f: 520, f2: 180, t, a: 0.005, d: 0.28, gain: 0.1, dest: d, verbAmt: 0.25 });
