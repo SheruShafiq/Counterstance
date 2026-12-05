@@ -55,6 +55,19 @@ SOUNDS = {
     "vrush_turn": ("Sneaker soles skidding sideways across rough asphalt during a fast sharp turn: one continuous gritty rubber scrape, then quiet" + DRY, 0.9, 8, dict(on=0.05, lead=0.02, keep=0.85)),
     "vrush_skid": ("A runner braking hard from full speed: a long rough rubber boot skid scraping across gritty tarmac, slowing and ending with one firm planted step" + DRY, 1.4, 4, dict(on=0.05, lead=0.02, keep=1.35)),
     "vrush_end": ("A gust of wind dying away: a whoosh that starts strong right away and falls smoothly to stillness, a last soft flutter of cloth" + DRY, 1.5, 5, dict(on=0.05, lead=0.02, keep=1.45)),
+    # round 2 (2026-12-05, the user: "the SFX could do a better job at conveying the speed and gravitas"): weight under the strike, the break
+    # and the stop, pressure cracks for the gears, a tearing air layer that rises with speed, pass-bys of what she rips past
+    "vrush_thud": ("One heavy deep thump of a heavy boot stomping down onto a thick concrete floor: a low chesty boom, the ground shuddering for an instant, very low and weighty, nothing after" + DRY, 0.5, 6, dict(lead=0.003, keep=0.4)),
+    "vrush_boom": ("A sonic boom heard outdoors: one massive deep explosive boom with a heavy sub bass drop, rolling away across a wide open plain in a long low echoing tail, cinematic, no music, no voice", 2.5, 6, dict(lead=0.004, keep=2.4)),
+    "vrush_crack": ("One sharp whip crack of air pressure with a deep thump under it, like a huge canvas sail snapping taut in a storm, short and punchy" + DRY, 0.6, 6, dict(lead=0.003, keep=0.5)),
+    "vrush_rip": ("Air tearing past at extreme speed: a dense turbulent ripping roar of wind buffeting hard, like a race car at full speed with the window down, intense, continuous, no engine", 4.0, 3, dict(on=0.05, lead=0.0, keep=4.0, loop=True)),
+    "vrush_pass": ("A thin metal pole flashing past very close at high speed: one short whoosh that swells and drops away with a quick Doppler fall in pitch" + DRY, 0.6, 6, dict(on=0.05, lead=0.02, keep=0.5)),
+    "vrush_halt": ("A heavy body sliding to a hard stop on rough concrete: a deep grinding scrape of boots that slows fast and ends in one heavy solid thud, the ground shuddering" + DRY, 1.5, 4, dict(on=0.05, lead=0.01, keep=1.45)),
+    "vrush_carve": ("A heavy boot carving sideways across rough concrete at high speed: a fast deep gritty grinding scrape spraying gravel, short and forceful" + DRY, 0.8, 6, dict(on=0.05, lead=0.01, keep=0.7)),
+    # (the user tried Recorded: "isn't that great": the sneaker-like strike, the flag-snap gear and the sneaker skids read small; heavier ones)
+    "vrush_stomp": ("A heavy steel hydraulic press stamping down hard onto a concrete slab: one deep heavy metallic thump with a short burst of crushed gravel, nothing after" + DRY, 0.5, 8, dict(lead=0.003, keep=0.3)),
+    "vrush_blast": ("A huge burst of compressed air from a giant pneumatic valve: one deep powerful whoomp of pressure, very short, nothing after" + DRY, 0.7, 6, dict(lead=0.003, keep=0.55)),
+    "vrush_thunder": ("A massive deep thunderclap directly overhead: one enormous cracking boom with a ground-shaking sub bass rumble rolling away for seconds, cinematic, no music, no voice, no rain", 3.0, 6, dict(lead=0.004, keep=2.9)),
     "vee_step_run": ("A single footstep: one hard-soled boot hitting concrete once while running, one short crisp tap, only one impact" + DRY, 0.5, 9, dict(lead=0.003, keep=0.09)),  # (cut before the heel-toe second tap every take has at 0.10-0.14 s)
     "vee_step_walk": ("A single footstep: one high heel clicking once on a stone floor, one short clean click, only one impact" + DRY, 0.5, 10, dict(lead=0.003, keep=0.3)),
     "vee_dash": ("A quick sidestep burst: a sharp short whoosh of air with the crisp snap of a cloth coat flicking, a light boot scuff" + DRY, 0.7, 4, dict(on=0.05, lead=0.01, keep=0.6)),

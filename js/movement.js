@@ -160,6 +160,13 @@ Object.assign(Player, {
     if (this.onGround && sp > 15 && t - t0 > 0.12 && Math.abs(d) > 0.52 && t - H.turnT > 0.6) { H.turnT = t; Sound.rushTurn(clamp01(Math.abs(d) / 1.6), Math.sign(d)); }
     const back = H.q.find((r) => t - r[0] <= 0.15) || H.q[0];
     if (this.onGround && back[2] > 15 && back[2] - sp > 4 && t - H.stopT > 1) { H.stopT = t; Sound.rushStop(back[2]); }
+    // pass-bys: a narrow block of the world's (a post, a sign's stand, a pillar: World.boxes under 4 m across, standing at her height) within
+    // 7 m to the side, going from ahead of her to behind her this step, over 18 m/s (audio.js rushPass: a whoosh on its side)
+    const px = H.px ?? this.x, pz = H.pz ?? this.z; H.px = this.x; H.pz = this.z;
+    if (sp > 18 && this.onGround) {
+      const ux = this.vx / sp, uz = this.vz / sp, pass = (x, z) => { const a1 = (x - this.x) * ux + (z - this.z) * uz; if (a1 > 0 || a1 < -1.5 || (x - px) * ux + (z - pz) * uz <= 0) return; const lat = (x - this.x) * -uz + (z - this.z) * ux; if (Math.abs(lat) < 7) Sound.rushPass(lat, sp); };
+      for (const b of World.boxes) if (b.x1 - b.x0 < 4 && b.z1 - b.z0 < 4 && b.y1 - this.y > 0.8 && b.y0 < this.y + 2) pass((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2);
+    }
   },
   bigAir(dt) {
     const skip = this.onGround || AIR_SKIP.includes(this.state) || !Unlocks.has('bigAir');

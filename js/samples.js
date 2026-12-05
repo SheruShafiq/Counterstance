@@ -17,6 +17,7 @@ const Samples = {
     club_breach_blast: -1, club_hook_fire: -6, club_hook_reel: -8, club_taken_surge: -6, club_taken_down: -5,
     // Vee's recorded set (Try options → Vee → Sound: recorded; audio.js Rec): set beside the sounds they stand in for (scratch/vee_sound)
     vrush_launch: -6, vrush_break: 0, vrush_strike: -15, vrush_gear: -5, vrush_turn: -16, vrush_skid: -17, vrush_end: -14,
+    vrush_thud: -11, vrush_boom: 3, vrush_crack: -14, vrush_pass: -20, vrush_halt: -12, vrush_carve: -15, vrush_stomp: -26, vrush_thunder: -6, // (round 2: weight and speed, audio.js Rec)
     vee_step_run: -15, vee_step_walk: -14, vee_dash: -8, vee_jump: -12, vee_land_light: -14, vee_land_heavy: -8, vee_swing: -10, vee_swing_heavy: -8,
     vee_draw: -12, vee_sheathe: -12, vee_cloth: -14, vee_chiburi: -12 },
   book: null, buf: new Map(), last: new Map(), loading: null,
