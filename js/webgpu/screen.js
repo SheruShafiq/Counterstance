@@ -46,7 +46,7 @@ export const Screen = {
     U.blur.value = P.uBlur.value; U.blurC.value.copy(P.uBlurC.value); U.streak.value = P.uStreak.value; U.streakC.value.copy(P.uStreakC.value); U.hole.value.copy(P.uHole.value); U.holeR.value = P.uHoleR.value;
     U.whip.value.copy(P.uWhip.value); U.whipA.value = P.uWhipA.value;
     U.speed.value = P.uSpeed.value; U.speedC.value.copy(P.uSpeedC.value);
-    U.lines.value = typeof Variant !== 'undefined' && Variant.is('speedLines', 'world') ? 0 : 1; // (Try options → Speed lines → World: they are in the world, js/webgpu/speedfx.js buildAir)
+    U.lines.value = typeof Player !== 'undefined' && SpeedFX.ownsLines(Player) ? 0 : 1; // (Vee's rush draws its lines as air in the world, either way Try options → Speed lines is set: js/webgpu/speedfx.js camLines, airLines)
     const goldRush = typeof Player !== 'undefined' && Player.hero === 'vee' && (Player.rushBonus || 0) > 0;
     U.speedCol.value.set(goldRush ? '#ffe08c' : '#dff6ff');
     U.gather.value = P.uGather.value; U.flood.value = P.uFlood.value; U.floodCol.value.copy(P.uFloodCol.value);

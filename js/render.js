@@ -220,7 +220,7 @@ const R = {
     P.uShock.value = FX.shock ? FX.shock.a * mfx : 0;
     if (FX.shock) { const uv = this.toUV(FX.shock.x, FX.shock.y, FX.shock.z); P.uShockC.value.set(uv[0], uv[1]); P.uShockR.value = FX.shock.r; }
     P.uChroma.value = FX.chroma * Settings.get('motionFx');
-    P.uBlur.value = FX.blur;
+    P.uBlur.value = FX.blur * mfx; // (a zoom blur is a motion effect too: with motionFx 0 the rush's launch still blurred the frame)
     if (FX.blur > 0) { const uv = this.toUV(FX.blurCenter[0], FX.blurCenter[1], FX.blurCenter[2]); P.uBlurC.value.set(uv[0], uv[1]); }
     P.uStreak.value = FX.streak * mfx * dirAlign; if (FX.streak > 0) { const a = this.toUV(FX.streakC[0], FX.streakC[1], FX.streakC[2]), h = this.toUV(FX.streakHole[0], FX.streakHole[1], FX.streakHole[2]); P.uStreakC.value.set(a[0], a[1]); P.uHole.value.set(h[0], h[1]); } // (the lights' trails: fx.js streak)
     if (FX.split) {
