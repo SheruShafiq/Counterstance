@@ -18,6 +18,10 @@ const Variant = {
         ['astra', 'Astra', 'boot plasma, a rolling dust front and a gold blade pillar'],
         ['hybrid', 'Hybrid', 'boot plasma and a gold pillar with the original crater dust and wave ring']],
       onSet() { DiveFX.select(); } },
+    // (2026-12-04, the user: "Ultra speed also doesn't feel great to control and she's still a little too floaty": movement.js TIGHT)
+    rushControl: { def: 'shipped', name: 'Rush control', short: 'Rush', group: 'vee',
+      opts: [['shipped', 'Shipped', 'the charged sprint steers as it did'],
+        ['tight', 'Tight', 'the charged sprint grips: it turns where you point without losing speed, brakes on a reversal, and drops back to the ground at once']] },
     // (2026-11-23 / 2026-12-03, Void-Ronin Shotgunner: bare circuit torso + existing prints, sculpted topknot head, braided dark rope obi,
     // pleated hakama + waist flaps, left obsidian cyber-gauntlet, right forearm wraps + bicep band, dark cyber-greaves & heavy treaded boots;
     // B is now default, with A preserved as Legacy in Try options)

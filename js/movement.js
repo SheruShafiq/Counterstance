@@ -44,10 +44,24 @@ const MV = {
                                        // just falls and stumbles ... if they slide then they retain momentum otherwise hardstop and half second-second long recovery"
 };
 
+// Try options → Rush control → Tight (2026-12-04, the user: "Ultra speed also doesn't feel great to control and she's still a little too
+// floaty"). As shipped, a turn at the rush pulled the velocity across at a fixed 46 m/s²: at 33 m/s a 90° turn took 0.5 s, her path up to 66°
+// behind her body, and the speed it cut broke the Weight's raise. Here the path turns and the speed stays.
+const TIGHT = {
+  TURN: 4.2, TURN_SLOW: 36, EASE: 24,  // the carve, rad/s: TURN + TURN_SLOW / speed (6.6 at 15 m/s, 5.3 at 33), eased over its last few degrees
+  LEAD: 0.2, FACE: 30,                 // she looks this far into the turn (rad), and her body keeps to her path
+  BACK: -0.6,                          // past 127° off her path it's a reversal: the brake-skid, then off the other way
+  GAP: 0.1,                            // a stick crossing its middle, A let go just before D: not a stop yet
+  GLUE: 0.8, GLUE_V: 14,               // a drop up to this high is run down, not flown off
+  PULL: 2.2, PULL_V: 14, NEAR: 2.2,    // falling, this much gravity up to this speed (the landing is judged by the fall's own height: pullE); off an
+                                       // edge it waits out the late jump's grace, unless the ground is this near
+};
+
 Object.assign(Player, {
   resetMove() {
     this.sprint = false; this.rush = false; this.rushCharge = 0; this.rushBonus = 0; this.rushBurnT = 0; this.coilT = -1; this.lostT = 0; this.broke = false;
     this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0;
+    this.skidHold = 0; this.gapT = 0; this.pullE = 0;
     this.sqFx = 1; this.sqV = 0; this.swelled = false;
     this.airJumps = 1; this.airDash = 1; this.grappleCharge = MV.GRAPPLE_CHARGES; this.slideCD = 0; this.wallCD = 0; this.climbUsed = false;
     this.aiming = false; this.aim = null; this.hook = null; this.grapple = null; this.padLock = null;
@@ -284,7 +298,8 @@ Object.assign(Player, {
     const mag = Math.hypot(mv[0], mv[1]), moving = mag > 0.1;
     const sp = Math.hypot(this.vx, this.vz);
     if (this.onGround) {
-      if (moving) {
+      if (moving && sp > MV.SKID && this.tightRush()) { this.carve(dt, mv[0] / mag, mv[1] / mag, sp, speed * Math.min(1, mag), decel); turn = false; }
+      else if (moving) {
         const ux = mv[0] / mag, uz = mv[1] / mag, want = speed * Math.min(1, mag);
         if (sp > want + 0.5) {
           // carrying more than the gait: keep it, bleed it slowly, steer it (the rush's burst bleeds slower still)
@@ -310,7 +325,27 @@ Object.assign(Player, {
     this.gravity(dt);
     this.move(dt);
   },
+  tightRush() { return this.rush && this.hero === 'vee' && !this.guarding && Variant.is('rushControl', 'tight'); },
+  // the rush on the ground, steered (TIGHT): her path turns at the carve's rate and keeps its speed, her body on it
+  carve(dt, ux, uz, sp, want, decel) {
+    const cur = Math.atan2(this.vx, this.vz), err = wrapAngle(Math.atan2(ux, uz) - cur);
+    let a = cur, ns;
+    if (Math.cos(err) < TIGHT.BACK) { // a reversal: the same brake-skid, straight along her path
+      ns = Math.max(0, sp - decel * 1.2 * dt); this.skidHold = 0.35; // (the sprint holds through the plant; the Weight's raise is spent, as any stop spends it)
+      if (ns <= MV.SKID) this.broke = false;
+      if (chance(dt * 40)) FX.dust(this.x, this.y, this.z, 1, { dir: [this.vx / sp, this.vz / sp], speed: 2, size: [0.12, 0.28] });
+    } else {
+      const w = TIGHT.TURN + TIGHT.TURN_SLOW / sp; a += clamp(err * Math.min(1, TIGHT.EASE * dt), -w * dt, w * dt);
+      ns = sp > want + 0.5 ? Math.max(want, sp - (this.broke ? MV.RUSH_BLEED : MV.BLEED) * dt) : approach(sp, want, MV.ACCEL * dt); // (the speed's own rules, as ever)
+    }
+    this.vx = Math.sin(a) * ns; this.vz = Math.cos(a) * ns;
+    this.yaw += wrapAngle(a + (a === cur ? 0 : clamp(err, -TIGHT.LEAD, TIGHT.LEAD)) - this.yaw) * Math.min(1, TIGHT.FACE * dt);
+  },
   gravity(dt, mult = 1) {
+    if (!this.onGround && this.vy < 0 && this.vy > -TIGHT.PULL_V && this.state === 'free' && this.tightRush() && (this.coyote <= 0 || this.y - World.groundAt(this.x, this.z, this.y) < TIGHT.NEAR)) { // falling at the rush: down at once, no hang
+      const g = MV.GRAV * MV.FALL_MULT * dt, v = this.vy - g * TIGHT.PULL; // (pullE: the v² this step gave past what plain gravity gives over the same drop)
+      this.pullE = (this.pullE || 0) + v * v - this.vy * this.vy - (2 * g * -v - g * g); this.vy = v; return;
+    }
     if (!this.onGround && this.time - (this.relAt ?? -9) < 1.4 && Math.abs(this.vy) < 3.5) mult *= 0.5; // let go of a swing: a weightless beat at the top (Imai's ODM hang)
     else if (!this.onGround && this.state === 'free' && Math.abs(this.vy) < 2.2) mult *= 0.72; // every jump: a little hang at the peak before the fall
     this.vy -= MV.GRAV * (this.vy < 0 ? MV.FALL_MULT : 1) * mult * dt * this.airScale();
@@ -331,10 +366,15 @@ Object.assign(Player, {
       if (res.ground) ground = true;
       if (res.wall) { wall = res.wallN; wallBox = res.wallBox; }
     }
+    if (!ground && wasGround && this.vy <= 0 && this.state === 'free' && this.tightRush()) { // a kerb, a step, a ramp's end: she runs down it
+      const g = World.groundAt(this.x, this.z, this.y);
+      if (this.y - g <= TIGHT.GLUE) { this.y = Math.max(g, this.y - TIGHT.GLUE_V * dt); this.vy = 0; ground = true; }
+    }
     this.wasGround = wasGround; this.onGround = ground; this.wall = wall; this.wallBox = wallBox;
+    const pullE = this.pullE; if (pullE && (ground || this.vy >= 0)) this.pullE = 0;
     if (ground) { this.coyote = MV.COYOTE; this.jumpCut = false; this.flipT = 0; this.climbUsed = false; this.kickChain = 0; this.touchSurface(); }
     else if (wall) this.touchSurface();
-    if (ground && !wasGround) this.onLand(-this.prevVy);
+    if (ground && !wasGround) this.onLand(pullE ? Math.sqrt(Math.max(0, this.prevVy * this.prevVy - pullE)) : -this.prevVy); // (TIGHT's pull: the speed this height gives)
   },
   jump(v) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ Sound.jump(); FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] });
     this.squash(1.12 + Math.min(0.2, Math.max(0, v - 10) * 0.02)); Cam.punchZoom(-0.006);
@@ -731,9 +771,10 @@ Object.assign(Player, {
     const skid = VeeMove.skidding(this);
     if (this.sprint) {
       // the momentum check: every state that keeps your speed keeps the sprint
-      const stopped = this.guarding || this.state === 'hurt' || this.state === 'dead' || (this.onGround && this.state === 'free' && !moving && !skid);
+      this.gapT = moving ? 0 : (this.gapT || 0) + dt; this.skidHold = Math.max(0, (this.skidHold || 0) - dt); // (both TIGHT's)
+      const stopped = this.guarding || this.state === 'hurt' || this.state === 'dead' || (this.onGround && this.state === 'free' && !moving && !skid && !(this.gapT < TIGHT.GAP && this.tightRush()));
       const exempt = skid || ['dash', 'launch', 'mantle', 'grapple'].includes(this.state);
-      this.lostT = !exempt && sp < MV.RUN * MV.MOMENTUM_LOST ? this.lostT + dt : 0;
+      this.lostT = !exempt && !this.skidHold && sp < MV.RUN * MV.MOMENTUM_LOST ? this.lostT + dt : 0;
       if (stopped || this.lostT > MV.MOMENTUM_GRACE) this.stopSprint();
       // the Weight's raise breaks sooner: slowed below 80% of it (a wall, a scrape, a long slide) and it's spent
       else if (this.rushBonus > 0) {
