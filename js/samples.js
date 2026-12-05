@@ -14,7 +14,11 @@ const Samples = {
   LEVEL: { pull_hook: -8, pull_bite: -5, pull_reel: -9, pull_swing: -10, pull_crack: -1, pull_flip: -9, pull_rack: -9, pull_slow: -7, pull_shot: -3, pull_shell: -16, pull_back: -10, pull_airhit: -5,
     // the club slice's (dev/sound/club-sfx.py, Track 4, 2026-11-28; played through js/audio.js's club cues: Sound.cutterParry and the rest)
     club_parry_1: -6, club_parry_2: -4, club_parry_3: -2, club_cutter_slash: -4, club_cutter_dive: -2, club_bulk_cleave: -3, club_bulk_ram: -3,
-    club_breach_blast: -1, club_hook_fire: -6, club_hook_reel: -8, club_taken_surge: -6, club_taken_down: -5 },
+    club_breach_blast: -1, club_hook_fire: -6, club_hook_reel: -8, club_taken_surge: -6, club_taken_down: -5,
+    // Vee's recorded set (Try options → Vee → Sound: recorded; audio.js Rec): set beside the sounds they stand in for (scratch/vee_sound)
+    vrush_launch: -6, vrush_break: 0, vrush_strike: -15, vrush_gear: -5, vrush_turn: -14, vrush_skid: -14, vrush_end: -14,
+    vee_step_run: -15, vee_step_walk: -14, vee_dash: -8, vee_jump: -12, vee_land_light: -14, vee_land_heavy: -8, vee_swing: -10, vee_swing_heavy: -8,
+    vee_draw: -12, vee_sheathe: -12, vee_cloth: -14, vee_chiburi: -12 },
   book: null, buf: new Map(), last: new Map(), loading: null,
   // the list, then every take, decoded on the game's own audio context (after the first gesture: Sound.ctx)
   load() {

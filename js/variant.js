@@ -22,6 +22,10 @@ const Variant = {
     rushControl: { def: 'shipped', name: 'Rush control', short: 'Rush', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charged sprint steers as it did'],
         ['tight', 'Tight', 'the charged sprint grips: it turns where you point without losing speed, brakes on a reversal, and drops back to the ground at once']] },
+    // (2026-12-05, the user: the rush's sound "very shit at the moment"; recorded takes through fal, audio.js Rec, samples.js)
+    veeSound: { def: 'shipped', name: 'Her sound', short: 'Sound', group: 'vee',
+      opts: [['shipped', 'Shipped', 'her sound as it is'],
+        ['recorded', 'Recorded', 'recorded takes: the rush in layers (a held charge, one launch-and-break, a boot strike on every footfall at speed, rushing air, a gear shift, a scrape on hard turns, a brake-skid), and her steps, dash, jump, landings, swings, draw and sheathe']] },
     // (2026-11-23 / 2026-12-03, Void-Ronin Shotgunner: bare circuit torso + existing prints, sculpted topknot head, braided dark rope obi,
     // pleated hakama + waist flaps, left obsidian cyber-gauntlet, right forearm wraps + bicep band, dark cyber-greaves & heavy treaded boots;
     // B is now default, with A preserved as Legacy in Try options)
