@@ -2018,7 +2018,7 @@ registerProcessor('cs-tp', CsTp);`;
       let h = this[id]; if (h && h.c === ctx) return h; const buf = this.loopBuf(name, i); if (!buf) return null;
       const src = ctx.createBufferSource(), g = ctx.createGain(), pu = ctx.createGain(), pn = ctx.createStereoPanner(); src.buffer = buf; src.loop = true; g.gain.value = 0; pn.pan.value = o.pan || 0;
       let f = null; if (o.lp) { f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.value = o.lp; src.connect(f); f.connect(g); } else src.connect(g);
-      g.connect(pu); pu.connect(pn); pn.connect(this.bus()); src.start(now() + (o.skew || 0));
+      pu.gain.value = o.rest ?? 1; g.connect(pu); pu.connect(pn); pn.connect(this.bus()); src.start(now() + (o.skew || 0));
       return (this[id] = { c: ctx, src, g, f, pu });
     },
     // the beds' bus: the charge, the air, the tear; the break and the gear shifts dip it (duck) so they land
@@ -2032,17 +2032,25 @@ registerProcessor('cs-tp', CsTp);`;
     shot(name, o = {}) {
       const T = ((Samples.book && Samples.book[name]) || []).filter((e) => Samples.buf.has(e.f)); if (!T.length || !ctx) return false;
       let i = Math.floor(Math.random() * T.length); if (T.length > 1 && i === Samples.last.get(name)) i = (i + 1) % T.length; Samples.last.set(name, i);
-      const t = now() + (o.delay || 0), src = ctx.createBufferSource(), g = ctx.createGain(), d = out('sfx', o.pan || 0); src.buffer = Samples.buf.get(T[i].f);
+      const t = now() + (o.delay || 0), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = Samples.buf.get(T[i].f);
+      // hot (round 3): past the master's compressor straight into its limiter (the volume still applies): a hit that must land bigger than the
+      // bed it lands on (the break, the gear cracks); the limiter and the ceiling still keep it under -1 dBTP. HOT: the compressor's own make-up
+      // gain (Web Audio adds ~5.4 dB at -12 dB, 4:1), given back, and 2.5 dB more
+      let d; if (o.hot && limiter && master) { d = ctx.createStereoPanner(); d.pan.value = clamp(o.pan || 0, -1, 1); const v = ctx.createGain(); v.gain.value = master.gain.value * Rec.HOT; d.connect(v); v.connect(limiter); d._v = v; } else d = out('sfx', o.pan || 0);
       const slow = typeof Time !== 'undefined' && Time.slow < 0.95 ? Math.max(0.55, Math.pow(Time.slow, 0.3)) : 1; src.playbackRate.value = (o.rate || 1) * slow;
       const v = Math.pow(10, ((Samples.LEVEL[name] ?? -6) + (o.db || 0)) / 20) * (o.gain ?? 1);
       g.gain.setValueAtTime(v, t); if (o.len) { g.gain.setValueAtTime(v, t + o.len * 0.55); g.gain.linearRampToValueAtTime(0.0001, t + o.len); }
       src.connect(g); g.connect(d); let s = null; if (o.verb && verbSend) { s = ctx.createGain(); s.gain.value = o.verb; g.connect(s); s.connect(verbSend); }
       src.start(t); if (o.len) src.stop(t + o.len + 0.02);
-      src.onended = () => { try { g.disconnect(); d.disconnect(); if (s) s.disconnect(); } catch (e) { /* gone */ } };
+      src.onended = () => { try { g.disconnect(); d.disconnect(); if (d._v) d._v.disconnect(); if (s) s.disconnect(); } catch (e) { /* gone */ } };
       Samples.n = (Samples.n || 0) + 1; return true;
     },
     // a footfall shoves the air: the tear's level jumps and falls back in ~0.1 s (more at speed): the bed breathes with her cadence
-    puff(k) { const t = now(); for (const h of [this.ripL, this.ripR]) if (h && h.c === ctx) { const p = h.pu.gain; p.cancelScheduledValues(t); p.setValueAtTime(1 + 0.6 * k, t); p.setTargetAtTime(1, t + 0.012, 0.045); } },
+    // (round 3: the tear rests at REST, -20 dB, and comes up only in these bursts: k its height 0-1, tc how fast it falls back (s), side -1 / 1
+    // one side only (a pass-by), 0 both)
+    REST: 0.1, HOT: Math.pow(10, 7.9 / 20),
+    puff(k, tc = 0.05, side = 0) { const t = now(); for (const [h, s] of [[this.ripL, -1], [this.ripR, 1]]) if (h && h.c === ctx && (!side || side === s)) { const p = h.pu.gain, v = Math.max(this.REST, k);
+      p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + 0.015); p.setTargetAtTime(this.REST, t + 0.03, tc); } },
     // the air bed: rising from 13.5 m/s, at its level by 33.5; only on the ground (or a hop): a dive and a real fall keep their own wind
     air(hs, old) {
       const s = hs > 13.5 ? Math.pow(clamp01((hs - 13.5) / 20), 0.7) * (1 - old) : 0; if (s <= 0 && !this.bed) return;
@@ -2054,7 +2062,7 @@ registerProcessor('cs-tp', CsTp);`;
       // (rate 0.82-1.22, its lowpass 0.9-3 kHz: the 2-5 kHz band the user found painful stays under the old bed's)
       const q = hs > 17 ? Math.pow(clamp01((hs - 17) / 16), 1.25) * (1 - old) : 0; if (q <= 0 && !this.ripL) return;
       for (const [id, i, pan] of [['ripL', 1, -0.85], ['ripR', 2, 0.85]]) {
-        const r = this.held(id, 'vrush_rip', i, { pan, lp: 900, skew: id === 'ripR' ? 0.37 : 0 }); if (!r) continue;
+        const r = this.held(id, 'vrush_rip', i, { pan, lp: 900, skew: id === 'ripR' ? 0.37 : 0, rest: this.REST }); if (!r) continue;
         glide(r.g.gain, muted ? 0 : q * Math.pow(10, Rec.DB.rip / 20), t, 0.15); glide(r.src.playbackRate, 0.82 + 0.4 * u * (id === 'ripR' ? 1.03 : 1), t, 0.2); glide(r.f.frequency, 900 + 2100 * u * u, t, 0.2);
       }
     },
@@ -2067,8 +2075,8 @@ registerProcessor('cs-tp', CsTp);`;
       if (k <= 0) { const c = h; this.coil = null; setTimeout(() => { try { c.src.stop(); } catch (e) { /* gone */ } }, 400); }
     },
     // a gear shift (round 2): a pressure crack, higher each gear, over the whump, a sub kick from the second gear up; the beds dip under it
-    gear(gear, k) { this.duck(-6, 0.07, 0.35); this.play('vrush_gear', { gain: k }); this.shot('vrush_crack', { gain: 0.55 + 0.15 * gear, rate: 0.94 + 0.06 * gear }); if (gear >= 2) this.shot('vrush_thud', { gain: 0.5 + 0.15 * gear, rate: 0.95, len: 0.25 }); },
-    DB: { air: -17, charge: -16, rip: -22 }, // (the held beds' levels; the one-shots' are samples.js LEVEL)
+    gear(gear, k) { this.duck(-6, 0.07, 0.35); this.play('vrush_gear', { gain: k }); this.shot('vrush_crack', { gain: 0.55 + 0.15 * gear, rate: 0.94 + 0.06 * gear, hot: true }); this.puff(1, 0.25); if (gear >= 2) this.shot('vrush_thud', { gain: 0.5 + 0.15 * gear, rate: 0.95, len: 0.25 }); },
+    DB: { air: -22, charge: -16, rip: -16 }, // (round 3: the air bed 5 dB down; the tear heard only in bursts, puff) // (the held beds' levels; the one-shots' are samples.js LEVEL)
   };
   // the calls Vee's moves make through say(), when the recorded set is on (true: played here)
   const REC_SAY = {
@@ -2076,7 +2084,7 @@ registerProcessor('cs-tp', CsTp);`;
       // at speed: the strike, and under it the ground taking the blow (a short sub thump, cut at 0.12 s so 10 a second never smear), heavier
       // with speed; the air shoved past her with it (puff)
       const w = clamp01((sp - 15) / 13); if (!Rec.play('vrush_strike', { pan: o.pan, gain: g })) return false; Rec.shot('vrush_thud', { pan: (o.pan || 0) * 0.4, gain: (0.45 + 0.55 * w) * Math.min(1, g), rate: 1.04 - 0.1 * w, len: 0.12 });
-      if (sp > 21) Rec.shot('vrush_stomp', { pan: o.pan, gain: clamp01((sp - 21) / 8) * Math.min(1, g), rate: 0.82 + 0.08 * Math.random(), len: 0.09 }); Rec.puff(w); return true; }, // (and from 21 m/s the machine in it: a press's steel thump and grit, thin and short)
+      if (sp > 21) Rec.shot('vrush_stomp', { pan: o.pan, gain: clamp01((sp - 21) / 8) * Math.min(1, g), rate: 0.82 + 0.08 * Math.random(), len: 0.09 }); Rec.puff(0.3 * w, 0.04); return true; }, // (and from 21 m/s the machine in it: a press's steel thump and grit, thin and short)
     stepHeelRun: (o) => Rec.play('vee_step_run', { pan: o.pan, gain: clamp(o.k ?? 1, 0.3, 1.2) * 0.8 }),
     stepHeel: (o) => Rec.play('vee_step_walk', { pan: o.pan, gain: clamp(o.k ?? 1, 0.3, 1.2) }),
     dash: () => Rec.play('vee_dash'),
@@ -2103,7 +2111,7 @@ registerProcessor('cs-tp', CsTp);`;
     // hop in the rush, it now rises gently and stays low (a band ≤ ~1.2 kHz, ~-10 dB at 33 m/s); a dive, or a real fall (14-22 m/s
     // down), is the old law, unchanged. At or under 13.5 m/s the two are the same sound.
     const old = diving ? 1 : clamp01((fallV - 14) / 8), kN = Math.max(0, fallV - 8, Math.min(5.4, (hs - 9.5) * 1.35)), s = hs > 13.5 ? clamp01((hs - 13.5) / 20) : 0;
-    const mix = (a, b) => b + (a - b) * old, rec = recOn() ? 1 - 0.4 * s * (1 - old) : 1; // (rec: under Her sound: Recorded the takes' stereo air carries the ground rush, the synth wind 4.4 dB down by 33.5 m/s)
+    const mix = (a, b) => b + (a - b) * old, rec = recOn() ? 1 - clamp01((hs - 13.5) / 6) * (1 - old) : 1; // (rec: under Her sound: Recorded the takes' air carries the ground rush; the synth wind fades out by 19.5 m/s (round 3, the user: "too much wind and not other things"))
     glide(windG.gain, muted ? 0 : rec * mix(Math.min(0.55, k * 0.0085 + rushShear * 0.14) * (diving ? 1.3 : 1), kN * 0.0085 + s * 0.07), t, 0.08);
     glide(windF.frequency, mix(Math.min(9000, 350 + k * 34 + rushShear * 950), 350 + kN * 34 + s * 400), t, 0.1);
     glide(roarG.gain, muted ? 0 : rec * mix(Math.min(0.8, (diving ? Math.max(0, fallV - 22) * 0.012 : 0) + rushShear * 0.22), s * 0.12), t, 0.1);
@@ -2139,7 +2147,7 @@ registerProcessor('cs-tp', CsTp);`;
   function rushBreak(k = 1, bonus = 0) {
     if (recOn() && Samples.ready('vrush_break')) { // the break as a detonation: the crack, a sub boom under it rolling off into the space, the beds and music dipped
       // (the breath before it: 35 ms of silence, then the hit 40 ms late, as the shipped break does)
-      Rec.breakT = now(); hush(0.035); Rec.duck(-11, 0.26, 1.1); duckMix('counter', 2); Rec.play('vrush_break', { gain: 0.5 + 0.2 * k, delay: 0.04 }); Rec.shot('vrush_boom', { gain: 0.8 + 0.2 * k, verb: 0.4, delay: 0.04 }); Rec.shot('vrush_thunder', { gain: 0.6 + 0.4 * k, verb: 0.3, delay: 0.04 }); return; } // (the thunder: a second wave rolling in ~0.35 s after the crack)
+      Rec.breakT = now(); hush(0.035); Rec.duck(-11, 0.26, 1.1); duckMix('counter', 2); Rec.shot('vrush_break', { gain: 0.5 + 0.2 * k, delay: 0.04, hot: true }); Rec.shot('vrush_boom', { gain: 0.8 + 0.2 * k, verb: 0.4, delay: 0.04, hot: true }); Rec.shot('vrush_thunder', { gain: 0.6 + 0.4 * k, verb: 0.3, delay: 0.04 }); return; } // (the thunder: a second wave rolling in ~0.35 s after the crack)
     if (!ok()) return;
     hush(0.035);                                      // the cut before the slam
     const t = now() + 0.04, d = out('sfx', 0), g = 0.6 + 0.4 * k;
@@ -2188,10 +2196,10 @@ registerProcessor('cs-tp', CsTp);`;
   // (round 2) the turn: a heavy boot carving the ground, louder at speed, the air shoved; the stop: the mass arrested, a planted thump and a
   // deep grinding halt, the rush's air dying under it; a pass-by: something she rips past (movement.js rushFoley: the world's narrow
   // blocks within 7 m to the side), a whoosh on its side, higher the faster she goes
-  function rushTurn(k = 1, side = 0) { if (!ok() || !recOn()) return; const w = clamp01((Rec.hs - 15) / 15); Rec.shot('vrush_carve', { pan: side * 0.3, gain: (0.55 + 0.45 * clamp01(k)) * (0.7 + 0.3 * w), rate: 0.96 + 0.08 * w }); Rec.puff(0.6); if (k > 0.6) Rec.play('vee_cloth', { pan: side * 0.3, db: -4 }); }
+  function rushTurn(k = 1, side = 0) { if (!ok() || !recOn()) return; const w = clamp01((Rec.hs - 15) / 15); Rec.shot('vrush_carve', { pan: side * 0.3, gain: (0.55 + 0.45 * clamp01(k)) * (0.7 + 0.3 * w), rate: 0.96 + 0.08 * w }); Rec.puff(0.9, 0.18); if (k > 0.6) Rec.play('vee_cloth', { pan: side * 0.3, db: -4 }); }
   function rushStop(v = 20) { if (!ok() || !recOn()) return; const k = clamp01((v - 12) / 20); Rec.duck(-5, 0.1, 0.6); Rec.shot('vrush_thud', { gain: 0.7 + 0.3 * k, rate: 0.9, len: 0.3, verb: 0.15 }); Rec.shot('vrush_halt', { gain: 0.7 + 0.3 * k }); Rec.play('vrush_end', { gain: 0.5 + 0.5 * k }); } // (the sneaker skid of round 1 gone: it read small)
   function rushPass(lat = 0, sp = 20) { if (!ok() || !recOn()) return; const side = lat < 0 ? 0 : 1, t = now(); if (t - (Rec.passT[side] ?? -9) < 0.09) return; Rec.passT[side] = t;
-    const w = clamp01((sp - 15) / 15) * clamp01(1.4 - Math.abs(lat) / 6); if (w > 0.05) Rec.shot('vrush_pass', { pan: clamp(lat / 5, -0.9, 0.9), gain: w, rate: 0.85 + sp / 110 }); }
+    const w = clamp01((sp - 15) / 15) * clamp01(1.4 - Math.abs(lat) / 6); if (w > 0.05) { Rec.shot('vrush_pass', { pan: clamp(lat / 5, -0.9, 0.9), gain: w, rate: 0.85 + sp / 110 }); Rec.puff(0.55 * w, 0.07, lat < 0 ? -1 : 1); } }
   function rushLost() { // the Weight's raise runs out: a falling note, a breath of air
     if (recOn()) return; // (the recorded set's ending is the brake-skid's: rushStop, movement.js rushFoley)
     if (!ok()) return;
