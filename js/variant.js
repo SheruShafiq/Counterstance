@@ -31,11 +31,11 @@ const Variant = {
       opts: [['shipped', 'Shipped', 'the rush\'s effects as they are'],
         ['clean', 'Clean', 'fewer, cleaner marks: the slipstreams off her a short taper that ends before the camera, the ground wake a low skim with no tall white crests, the vapour cone\'s arc over the frame faint, no needles of air round her (the speed lines carry the air), a gear shift one shock and its ring without the extra hoop']] },
     // (2026-12-05, the user: "the charging pose on Vee for high jump, and charged sprint need to be reviewed and improved upon"; round 2, Coiled
-    // rejected: "her arms are just kinda pointing downwards, doesn't feel like she's preparing to be launched at inhuman pace": veemove.js blocksC, coilC)
+    // rejected: "her arms are just kinda pointing downwards, doesn't feel like she's preparing to be launched at inhuman pace": veemove.js blocksC, coilC;
+    // round 4, 2026-12-06: Bow retired ("her face is literally upside down", "her legs are seeping into the ground", "her model is squeezed outwards"); Iai rebuilt)
     chargePose: { def: 'shipped', name: 'Charge poses', short: 'Charge', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charge poses as they were'],
-        ['bow', 'Bow', 'thrown forward over a hand planted on the tarmac, the other on the hilt, the rear leg long: she sinks and the line from heel to crown straightens like a drawn arrow; the high jump the same squat as Iai, both hands on the sword'],
-        ['iai', 'Iai', 'a low forward iai crouch, the left thumb on the guard at the mouth of the saya and the right on the hilt, shoulders over the front knee, as if she will draw on arrival; the high jump the same grip in the squat']] },
+        ['iai', 'Iai', 'quiet and compact, both hands on the sword: the rush charge an arrow (a short stagger, a quarter turn that shows the saya, the left thumb at its mouth and the right hand on the hilt, the elbow tucked, leaning into the runway); the high jump a coiled spring (more upright, the feet close, the heels rising); no squash while she holds it']] },
     // (2026-12-05, the user: the rush's sound "very shit at the moment"; recorded takes through fal, audio.js Rec, samples.js)
     veeSound: { def: 'shipped', name: 'Her sound', short: 'Sound', group: 'vee',
       opts: [['shipped', 'Shipped', 'her sound as it is'],

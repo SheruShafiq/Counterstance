@@ -110,7 +110,7 @@ class Loft {
 }
 
 // ── along a joint chain: corners rounded (so an elbow or a knee bends as a curve), sampled by arc length ──
-const _dc = { p: new V3(), t: new V3() }, _da = new V3(), _db = new V3(), _dx = new V3(), _dz = new V3(), _dr = new V3(), _du = new V3(0, 1, 0), _dv = new V3(), _DOWN = new V3(0, -1, 0);
+const _dc = { p: new V3(), t: new V3() }, _da = new V3(), _db = new V3(), _dx = new V3(), _dz = new V3(), _dz1 = new V3(), _dr = new V3(), _du = new V3(0, 1, 0), _dv = new V3(), _DOWN = new V3(0, -1, 0);
 const _fqx = new THREE.Quaternion(), _dx1 = new V3(1, 0, 0);
 class Chain {
   constructor() { this.pts = []; this.dirs = []; this.lens = []; this.L = 0; }
@@ -1313,7 +1313,6 @@ function veeRushHand(ent, i) {
 // A free balancing hand opens in the air and on a slide; the replicated pose also identifies her hair/stretch gestures.
 function veeGestureHand(ent, i) {
   const n = ent.net, state = n ? n.st : ent.state, grip = n ? n.vg : ent.vGrip, ground = n ? n.og : ent.onGround, p = ent.anim.pose;
-  if (!n && (i ? ent.vPlantL : ent.vPlantR) > 0.5) return true; // (a hand planted on the tarmac: open, on its fingertips, veemove.js plant)
   if (state === 'free' && grip === 1 && p.yR > 0.12 && p.yL > 0.12 && p.grip < 0.25) return true;
   return i === 1 && (grip === 2 || grip === 3) && p.grip < 0.25 && ((state === 'free' && !ground) || state === 'slide');
 }
@@ -4516,7 +4515,15 @@ class HeroFigure extends Figure {
       for (let i = 0; i < 4; i++) { const at = this.chains.neck.at(this.chains.neck.L * i / 3); limbFrame(at.t, J.faceF, X, Z); const r = b.r.neck * s * (i === 0 ? 1.18 : 1) * (this.neckK || 1), nx = this.neckXZ; this.neck.ring(i, at.p, X, at.t, Z, nx ? (th) => { nx(i / 3, th, _XZ); _LV[0] = _XZ[0] * s; _LV[1] = 0; _LV[2] = _XZ[1] * s; return _LV; } : (th) => { _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r * 1.05; return _LV; }); }
       this.neck.commit();
     }
-    _dz.copy(J.faceF); _dx.crossVectors(hu, _dz).normalize(); if (J.headRoll) _dx.applyAxisAngle(_dz, J.headRoll); _dr.crossVectors(_dz, _dx).normalize(); _m4.makeBasis(_dx, _dr, _dz); // (J.headRoll: Beat 0B, the walk's head roll about its gaze)
+    // (2026-12-06, the head never upside down: in a deep enough lean the neck (hu) dropped past the gaze (faceF), their cross product turned
+    // over and the face with it, Bow's "her face is literally upside down". Near collinear (under ~14°), or turned over against the chest's
+    // own side to side (-J.cRt, the head's right in every upright pose), the head takes the chest's, squared to the gaze, blended in by 7°;
+    // every other frame exactly as before)
+    _dz.copy(J.faceF); _dx.crossVectors(hu, _dz);
+    { const L = _dx.length(), side = -_dx.dot(J.cRt);
+      if (L < 0.25 || side <= 0) { const k = side <= 0 ? 0 : sstep(0.12, 0.25, L); _dz1.copy(J.cRt).negate().addScaledVector(_dz, J.cRt.dot(_dz)); if (_dz1.lengthSq() < 1e-8) _dz1.crossVectors(_du, _dz); _dz1.normalize(); _dx.multiplyScalar(k / (L || 1)).addScaledVector(_dz1, 1 - k); }
+      _dx.normalize(); }
+    if (J.headRoll) _dx.applyAxisAngle(_dz, J.headRoll); _dr.crossVectors(_dz, _dx).normalize(); _m4.makeBasis(_dx, _dr, _dz); // (J.headRoll: Beat 0B, the walk's head roll about its gaze)
     const hq = this._hq2 || (this._hq2 = new THREE.Quaternion()); hq.setFromRotationMatrix(_m4);
     for (const m of [this.headM, this.hairM, this.clumpM]) if (m) { m.position.copy(hc); m.quaternion.copy(hq); }
     this.headM.scale.set(this.headS[0] * s, this.headS[1] * s, this.headS[2] * s); this.hairM.scale.copy(this.headM.scale); this.clumpM.scale.copy(this.headM.scale); // (the cuts, fitted to the skull, wear the head's own scale)
@@ -4986,9 +4993,8 @@ class HeroFigure extends Figure {
       const oh = this.openHands && this.openHands[i];
       if (oh) {
         const G = this.guns, he = look === DRESS.clyde, grip = he ? !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible) : !(veeRushHand(ent, i) || veeGestureHand(ent, i)); oh.visible = !grip; h.visible = t.visible = grip;
-        const plant = !he && !ent.net && (i ? ent.vPlantL : ent.vPlantR) > 0.5;
-        if (!grip) { const want = he ? (ent.handPose ? ent.handPose[i] : 0.4) : plant ? -0.55 : 0, c = this.handC[i] += (want - this.handC[i]) * Math.min(1, dt * 18); if (this.handDrawn[i] === null || Math.abs(c - this.handDrawn[i]) > 0.02) { HAND_SHAPES.blend(oh.geometry, clamp(c, -1, 1)); this.handDrawn[i] = c; } } // (the fingers: ~55 ms to close or open)
-        if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); if (plant) { _db.copy(J.cF).setY(0).addScaledVector(J.cRt, 0.25 * sd).normalize().multiplyScalar(0.8); _db.y = -0.6; _db.normalize(); _oh2.crossVectors(_db, _du).normalize(); _oh1.crossVectors(_oh2, _db); _ohm.makeBasis(_oh2, _db, _oh1); } /* (planted: bridged on the fingertips, the fingers ahead and down onto the roof, a little out) */ oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha); const hs = s * (he ? 1 : 0.74); oh.scale.set(sd * hs, hs, hs); continue; }
+        if (!grip) { const want = he ? (ent.handPose ? ent.handPose[i] : 0.4) : 0, c = this.handC[i] += (want - this.handC[i]) * Math.min(1, dt * 18); if (this.handDrawn[i] === null || Math.abs(c - this.handDrawn[i]) > 0.02) { HAND_SHAPES.blend(oh.geometry, clamp(c, -1, 1)); this.handDrawn[i] = c; } } // (the fingers: ~55 ms to close or open)
+        if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha); const hs = s * (he ? 1 : 0.74); oh.scale.set(sd * hs, hs, hs); continue; }
       }
       h.position.copy(ha).addScaledVector(_da, 0.03 * s * big * hl); h.quaternion.setFromUnitVectors(_du, _da); h.scale.set(0.026 * s * big, 0.04 * s * big * hl, 0.034 * s * big);
       _db.crossVectors(_da, J.cRt).normalize(); t.position.copy(ha).addScaledVector(_da, 0.02 * s).addScaledVector(J.cRt, -sd * 0.025 * s * big).addScaledVector(_db, 0.012 * s); t.quaternion.copy(h.quaternion); t.scale.set(0.012 * s * big, 0.028 * s * big, 0.013 * s * big);
