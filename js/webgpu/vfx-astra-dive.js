@@ -281,27 +281,29 @@ function drawFissures(fx,paths,growth,heat,shade,gain,clock=0) {
   }
 }
 
-// A hollow half-shell. Only the grazing edge is dense, so the pose remains
-// visible through the front face even at the peak of the contact flash.
+// An incandescent ball of compressed air: white-hot where the eye looks
+// through its middle, gold to amber toward the rim, added light only, so the
+// pose stays readable through it and nothing reads as a solid shell.
 class PressureDome {
   constructor(parent){
     const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-    const edge=float(1).sub(normalView.dot(positionViewDirection).abs().clamp()).pow(1.7);
-    this.alpha=uniform(0);
-    m.colorNode=mix(color('#ffbd65'),color('#fffaf0'),edge).mul(2.7).mul(Light.whiteNode());
-    m.opacityNode=edge.mul(.83).add(.08).mul(this.alpha);
-    this.mesh=new T.Mesh(new T.SphereGeometry(1,48,20,0,TAU,0,Math.PI/2),m);
+    const facing=normalView.dot(positionViewDirection).abs().clamp();
+    this.alpha=uniform(0);this.heat=uniform(1);
+    const hot=mix(color('#ff5a1a'),color('#ff9a3c'),smoothstep(.2,.8,facing));
+    m.colorNode=mix(hot,color('#fff4e0'),smoothstep(.9,.995,facing).mul(this.heat)).mul(facing.pow(2).mul(2.8).add(1.9)).mul(Light.whiteNode());
+    m.opacityNode=facing.pow(1.2).mul(.72).add(.2).mul(this.alpha);
+    this.mesh=new T.Mesh(new T.SphereGeometry(1,48,24),m);
     this.mesh.visible=false;parent.add(this.mesh);
   }
-  strike(p,radius,life){
-    this.mesh.position.copy(p);this.radius=radius;this.life=life;this.age=0;this.mesh.visible=true;
+  strike(p,radius,life,start=.22){
+    this.mesh.position.copy(p);this.radius=radius;this.life=life;this.age=0;this.start=start;this.mesh.visible=true;
     this.advance(0);
   }
   advance(dt){
     if(!this.mesh.visible)return;
     this.age+=dt;
-    const u=clamp(this.age/this.life),r=this.radius*(.22+.78*(1-(1-u)**5));
-    this.mesh.scale.set(r,r*.62,r);this.alpha.value=(1-u)**1.4;
+    const u=clamp(this.age/this.life),r=this.radius*(this.start+(1-this.start)*(1-(1-u)**5));
+    this.mesh.scale.set(r,r*.78,r);this.alpha.value=(1-u)**1.4;this.heat.value=1-.6*u;
     this.mesh.visible=u<1;
   }
   dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();}
@@ -315,7 +317,7 @@ export class DiveImpactSystem {
     p.y=fx.ground(p,p.y);this.p=p;this.age=0;this.radius=radius;this.heat=heat;
     const k=this.force=impactScale(speed),density=fx.hybrid?.65:1;
     fx.sheath.contactBoot=fx.sheath.mesh.visible && fx.descent.boot?.clone();
-    fx.dome.strike(p,hot?min(2.6,.25*radius):.92,hot?.29:.075);
+    fx.dome.strike(p,hot?min(2.6,.25*radius):.92,hot?.29:.075,hot?.5:.22);
     this.paths=fissures(fx,p,radius*.80,Math.max(3,Math.round((4+4*k)*density*fx.motion)));
     const flash=p.clone().addScaledVector(UP,.38*k);
     fx.light('blast',flash,hot?P.copper:P.steel,(55+80*k*k)*fx.motion,.13+.055*k);
@@ -398,8 +400,8 @@ export class DiveChargeSystem {
     }
   }
   // Nothing is held until the first level: a tap releases before the gather
-  // can show, and a real charge fades in over its first third of a second.
-  gain(){return this.level>0?1:clamp((this.t-.05)/.3);}
+  // can show, and a real charge fades in by .13 s.
+  gain(){return this.level>0?1:clamp((this.t-.05)/.08);}
   draw(){
     if(!this.data)return;
     const {root,blade,ground,c,s}=this.data,fx=this.fx,t=this.t,g=this.gain();
@@ -764,7 +766,7 @@ export class AstraDiveVFX extends AstraVFX {
     if(front){
       if(this.previousFront!==front){
         this.wave.reset();this.curtain.reseed();
-        if(front.s>.2)this.dome.strike(V(front.x,front.y,front.z),.74+1.53*front.s,.065+.08*front.s);
+        if(front.s>.2)this.dome.strike(V(front.x,front.y,front.z),.74+1.53*front.s,.065+.08*front.s,.6);
       }
       const u=clamp(front.t/front.dur),r=front.R*(.15+.85*(1-(1-u)**2));
       this.wave.sample(V(front.x,front.y,front.z),J.tip,r,max(0,Math.round((front.k-1)*2)),front.heat,u,dt);

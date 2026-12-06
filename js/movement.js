@@ -1299,9 +1299,9 @@ Object.assign(Player, {
     if (dustWall) FX.dust(x, y, z, Math.floor(20 + v * 0.6), { speed: 4 + v * 0.08, size: [0.3, 0.8 + v * 0.01] });
     for (let i = 0, n = Math.floor(10 + v * 0.3); i < n; i++) emit.shard(x, y + 0.05, z, rand(-5, 5) * (1 + v * 0.02), rand(3, 7) * (1 + v * 0.015), rand(-5, 5) * (1 + v * 0.02), { size: rand(0.05, 0.14), color: '#3a2a30', life: 0.9 });
     if (mode === 'shipped') FX.weld(x, y + 0.3, z, Math.floor(30 + v), { dir: [0, 1, 0], spread: 1.4, speed: [4, 8 + v * 0.1] });
-    // (Astra and Hybrid: a light landing gets no wash at all, only the blur, the lines and the contact orb; a heavy one Shipped's flash, warm white-gold: Neon, 2026-12-06)
+    // (Astra and Hybrid: a light landing gets no wash at all, only the blur, the lines and the contact orb; a heavy one Shipped's flash in Shipped's colours at 0.8: Neon, 2026-12-06)
     if (mode === 'shipped') FX.screenFlash(DV.light.flash(v), heat > 0 ? '#ffd2a0' : '#ffffff');
-    else if (mode !== 'off') FX.screenFlash(DV.light.flash(v) * clamp01((v - 30) / 20), '#ffc65c');
+    else if (mode !== 'off') FX.screenFlash(0.8 * DV.light.flash(v) * clamp01((v - 30) / 20), heat > 0 ? '#ffd2a0' : '#ffffff');
     Impact.hit(DV.mark(v).E, DV.mark(v).shape, [x, y, z], [Math.sin(this.yaw), Math.cos(this.yaw)], { dust: mode !== 'astra' && mode !== 'hybrid' }); // the crater stays: the impact system's scar, sized by the fall (CS-239)
     this.diveWave = { x, y, z, R: Rr * 1.2, dmg: dmg * 0.5, v, heat }; // held in the ground: C sets it free (stateHeroLand)
     // it isn't free: the harder the landing, the more it costs you, but never the last point
@@ -1343,7 +1343,7 @@ Object.assign(Player, {
     // make it READ: a hitch, a flash, a column of light off the blade, and a wall of light that rolls out
     // across the ground, with the camera pulled back to watch it (all of it growing with the level)
     Time.freeze(0.02 + 0.08 * s2);
-    if (mode !== 'off' && s > 0.2) FX.screenFlash(0.06 + (shipped ? 0.47 : 0.35) * s2, shipped ? (w.heat > 0 ? '#ffd2a0' : '#fff3c8') : '#ffc65c');
+    if (mode !== 'off' && s > 0.2) FX.screenFlash((shipped ? 1 : 0.8) * (0.06 + 0.47 * s2), w.heat > 0 ? '#ffd2a0' : '#fff3c8');
     this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.05 * k * s), k, s, t: 0, dur: lerp(0.5, 1.6, s), heat: w.heat, dmg: w.dmg, hit: new Set() };
     if (shipped && s > 0.2) this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k, s };
     if (s > 0.3) { const sk = softLv(k, 4); this.waveCamT = (1.2 + 0.15 * sk) * s; this.waveCamK = sk * s * 0.6; Cam.dist += (0.8 + sk * 0.2) * s2; } // (soft: levels have no ceiling since 2026-10-05)
