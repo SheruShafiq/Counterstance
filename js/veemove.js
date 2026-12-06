@@ -92,7 +92,7 @@ const VA = {
 // (throw a); 6 the fall, back at katana length. Reach is gameplay: each cut's sector is its blade's length. ──
 // the hand on the scabbard: its elbow back along her side, a little out (the chest's frame, [right, up, forward]). eL −60° had tucked it into
 // her waist (the arm audit, 2026-10-09: 7 cm from her spine); straight out, it read as a hand on her hip from behind (2026-10-09, earlier)
-const VE_PIN = [-0.3, -0.35, -0.88], _vFlr = new V3();
+const VE_PIN = [-0.3, -0.35, -0.88];
 const VEE_STRING = ['s1', 's2', 'sFl', 's3L', 's4L', 's5'];
 const VEE_ENDS = ['sPause', 'vImpale', 'riseCut'], VEE_GROUND = [...VEE_STRING, ...VEE_ENDS]; // the string's branches, each its end (nextKey); the ground string as the player reads it (a queued press only goes to a key in it)
 const VAIR = {}; // her take on the shared air cuts (attackDef)
@@ -315,7 +315,7 @@ const VeeMove = {
     if (!m.run?.active) {
       const rear = e.anim.pose.fRz < e.anim.pose.fLz ? 0 : 1;
       const burst = e.state === 'launch'; // (out of the blocks: the front boot comes straight down, the back one is already driving)
-      m.run = { active: true, phase: (burst ? 0.32 : 0.17) + rear * 0.5, blend: burst ? VEE_PISTON.blend : mvVeeRun.blend, last: now, age: 0, hd, turn: 0, straight: 1, speed, keys: [], events: [], stepN: 0, beat: 0, gear: 0, fanT: 0, fromIai: burst && !!this.chargeKind(),
+      m.run = { active: true, phase: (burst ? 0.32 : 0.17) + rear * 0.5, blend: burst ? VEE_PISTON.blend : mvVeeRun.blend, last: now, age: 0, hd, turn: 0, straight: 1, speed, keys: [], events: [], stepN: 0, beat: 0, gear: 0, fanT: 0,
         from: copyPose(e.anim.procFrom), spineFrom: now - (m.lastVee?.t ?? -9) <= 0.06 ? { ...m.lastVee } : null, drawn: e.vGrip === VG.SHEATH ? 0 : 1,
         feet: ['R', 'L'].map(side => ({ side, down: null, yaw: e.J['boot' + side]?.yaw ?? e.yaw - e.anim.procFrom['f' + side + 'a'],
           flat: new V3(), ankle: new V3(), departure: new V3(), touchPos: new V3(), offPos: new V3(), touchAt: -9, offAt: -9 })) };
@@ -357,15 +357,6 @@ const VeeMove = {
     w.drawn = damp(w.drawn, e.vGrip === VG.SHEATH ? 0 : 1, 15, w.dt);
     w.phase += w.dt * w.rate * (1 - w.skidK);
     return w;
-  },
-  // (Iai, 2026-12-06: the stride's first 0.1 s blends each boot from the charge pose's foot, which is the sole's place on the floor, not the
-  // ankle's: the ankle sank ~10 cm and the boot, pointed, went 15-24 cm into the tarmac through the launch's hit-stop. Lifted so its sole
-  // and heel tip rest on the floor; once the stride is whole (weight 1) nothing here runs)
-  bootFloor(e, B, ankle, s) {
-    const gy = World.groundAt(B.origin.x, B.origin.z, e.y + 0.32); let lo = Infinity;
-    const at = (z, y) => { _vFlr.set(0, y * s, z * s).applyQuaternion(B.quaternion); if (_vFlr.y < lo) lo = _vFlr.y; };
-    for (const r of VEE_HEEL_ROWS) at(r[0], r[2]); at(VEE_HEEL_SPIKE.tip[0], VEE_HEEL_SPIKE.tip[1]);
-    const lift = gy - (B.origin.y + lo); if (lift > 0) { B.origin.y += lift; B.treadWorld.y += lift; ankle.y += lift; }
   },
   walkState(e) {
     const m = this.st(e), now = e.time;
@@ -442,7 +433,6 @@ const VeeMove = {
     this.coax(e, p);
     // Turning sharply while freely jogging or walking drawn never leaves an attack slash smear across her legs.
     if (e.smear && e.state === 'free' && !(e.parryWin > 0) && !(e.vfl && e.vfl.u > 0) && (a.proc === mvVeeRun || a.proc === mvVeeWalk || this.idleV2(e))) e.smear.hist.length = 0;
-    if (this.chargeKind()) m.lastP = copyPose(p, m.lastP || {}); // (Iai: the pose as she was drawn, for a charge to start from: blocksC, coilC)
   },
   runBoot(e, w, q, phase, weight, J) {
     const R = VEE_RUN, s = e.scale || 1, duty = w.duty, down = phase < duty, sg = q.side === 'R' ? 1 : -1;
@@ -516,7 +506,6 @@ const VeeMove = {
       shift.y += p0['f' + side + 'y'] * s;
       shift.sub(q.ankle).multiplyScalar(1 - weight);
       B.origin.add(shift); B.treadWorld.add(shift); q.ankle.add(shift);
-      if (w.fromIai) this.bootFloor(e, B, q.ankle, s);
     }
     const socket = J['hp' + side], reach = (e.build.th + e.build.sh) * s - 0.003, planted = down || sk > 0.5;
     shift.subVectors(socket, q.ankle);
@@ -570,13 +559,6 @@ const VeeMove = {
       shRF: -0.02 * twist * weight, shLF: 0.02 * twist * weight, armPoleMode: 'loco', kneePoleMode: 'narrow',
       armSoft: hi > 0 ? lerp(0.04, 0.006, hi) : 0.04 }; // (the extremes' long sword arm near straight: rig.js ik3's soft band narrowed)
     p.lean = p.cLean = 0;
-    // chargePose iai: the mid-sprint charge in her body, at every speed (Shipped shows it only past 11.4 m/s, in the right hand): the
-    // hips sink and the line folds lower as it winds, the head level on the road; a fine tremor at full. Eased out on release (ovChargeK)
-    const oc = this.chargeKind() ? w.ovChargeK || 0 : 0;
-    if (oc > 0) {
-      const rc = clamp01(e.rushCharge || 0), tr = Math.sin(e.time * 57) * sstep(0.85, 1, rc) * oc, lo = oc * (1 - 0.55 * (w.hiK || 0)); // (the rush is low already: half as much there)
-      p.hy -= (0.03 + 0.05 * rc) * lo - 0.004 * tr; v.lumbarPitch += (0.05 + 0.08 * rc) * lo; v.chestPitch += 0.01 * tr; p.hdP -= (0.05 + 0.08 * rc) * lo;
-    }
     // the face goes with the spine as the line flattens (rig.js faceSpine): at a sprint a little, at the extremes the whole way
     e.faceSpine = lerp(clamp01(w.spK * 0.45 + hi * 0.55), 0.7, sk);
     this.footfall(p, v, w, weight * (1 - sk));
@@ -701,7 +683,7 @@ const VeeMove = {
       this.hip(e, p, L1, _vmB, J); L1.addScaledVector(_vmB, 0.05 * s).y += 0.012 * s;
       this.hiltHand(e, p, J, R1); R1.addScaledVector(_vmB, 0.02 * s).y -= 0.02 * s; // (on the lower tsuka, at her belt)
     } else {
-      this.armHand(e, J, p, 'R', -0.62 - 0.05 * twist - (this.chargeKind() ? 0.22 * (w.ovChargeK || 0) : 0), d2r(36), 0.085, R1);
+      this.armHand(e, J, p, 'R', -0.62 - 0.05 * twist, d2r(36), 0.085, R1);
       this.armHand(e, J, p, 'L', 0.42 - 0.12 * fwdR, d2r(62), 0.12, L1);
     }
     R0.lerp(R1, sp); L0.lerp(L1, sp);
@@ -1434,13 +1416,6 @@ const VeeMove = {
         dir.copy(pelvFwd).multiplyScalar(-ca * 0.97).addScaledVector(pelvRt, -out).addScaledVector(pelvUp, -sa).normalize();
       }
     }
-    const ib = (e.vm && e.vm.sayaIai) || 0;
-    if (ib > 0) { // (Iai's charge, round 5: the saya swept back along her left flank, ~30° off her line and down, not out to her side with the turned hips;
-      // the mouth a little out and back off the thigh it poked through, drawn)
-      const G0 = Math.sin(e.yaw), G2 = Math.cos(e.yaw), L0 = Math.cos(e.yaw), L2 = -Math.sin(e.yaw);
-      _vbG.set(-G0 * 0.86 + L0 * 0.36, -0.36, -G2 * 0.86 + L2 * 0.36).normalize(); dir.lerp(_vbG, ib).normalize();
-      mouth.x += (L0 * 0.05 - G0 * 0.03) * ib * s; mouth.z += (L2 * 0.05 - G2 * 0.03) * ib * s;
-    }
     const sb = e.vm && e.vm.sb; if (sb && (sb.tilt || sb.turn || sb.fwd || sb.pull)) this.biki(e, mouth, dir, sb, J, yw); // (the saya-biki, VCX)
     if (typeof World !== 'undefined') { const gy = World.groundAt(mouth.x, mouth.z, mouth.y + 0.2), tipY = mouth.y + dir.y * 1.02 * s; if (tipY < gy + 0.04) { dir.y = Math.min(0.3, (gy + 0.04 - mouth.y) / (1.02 * s)); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.hypot(dir.x, dir.z); dir.x *= hz; dir.z *= hz; } }
     return mouth;
@@ -1673,12 +1648,8 @@ const VeeMove = {
     else if (P.state === 'dive' && !own) this.dive(P, p, m, v);
     else if (P.state === 'vThrowC') this.throwPose(P, p);
     else if (P.state === 'vImpaleCharge') this.impaleCoil(P, p);
-    const ck = this.chargeKind(); m.sayaIai = 0;
-    if (!ck || !(m.loadL || (free && P.onGround && P.jumpCharging && P.jumpCharging()))) m.chFrom = null;
-    if (free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3) { if (ck) this.coilC(P, p, m, t, dt, ck); else this.coil(P, p, m, t, dt); }
-    else if (m.coilOut) this.coilOff(P, p, m, t, dt);
-    if (m.loadL && free) { if (ck) this.blocksC(P, p, m.loadL.c, t, ck, m.loadL.t); else this.blocks(P, p, m.loadL.c, t); }
-    this.chargeFace(P, m, ck, free, dt);
+    if (free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3) this.coil(P, p, m, t, dt);
+    if (m.loadL && free) this.blocks(P, p, m.loadL.c, t);
     if (P.state === 'heroLand') this.heroLand(P, p);
     if (m.exit && free) this.exitSlide(P, p, m);
     // (the launch's first drive: on the stride, mvVeeRun folds it into its own line (runState burstK); its boots stay solved)
@@ -2221,88 +2192,6 @@ const VeeMove = {
     this.handTo(P, p, 'L', P.x + F0 * 0.42 - R0 * 0.16, gy + 0.04, P.z + F2 * 0.42 - R2 * 0.16, w);
     if (P.vGrip === VG.SHEATH) this.handTo(P, p, 'R', P.x + F0 * 0.42 + R0 * 0.16, gy + 0.04, P.z + F2 * 0.42 + R2 * 0.16, w);
     else { this.handTo(P, p, 'R', P.x + F0 * 0.4 + R0 * 0.2, gy + 0.08, P.z + F2 * 0.4 + R2 * 0.2, w); this.mixPose(p, { bY: d2r(176), bP: d2r(P.vGrip === VG.REV ? 30 : 8), bR: d2r(90) }, w); } // (the blade along her arm, back past her)
-  },
-  // ── chargePose 'iai' (Try options). Round 2, 2026-12-05 (the user, of 'coiled': "her arms are just kinda pointing downwards, doesn't
-  // feel like she's preparing to be launched at inhuman pace"): stored power, arms with a job, never hanging. Round 4, 2026-12-06: Bow
-  // retired (a sprinter's hand-plant spread her over the floor: the face turned over, the knees in the tarmac, the model squeezed out) and
-  // Iai rebuilt compact and quiet (scratch/neon_review/pose_advice_2026-12-06.md §4), no held squash (PROC_CROUCH's 0.86 widened her 8%):
-  //   the rush charge, the arrow: a short stagger, the hips a quarter turn off the runway and the chest counter-turned back onto it, so the
-  //        saya and the grip read from behind; the left thumb at the koiguchi, the right hand on the tsuka with its elbow tucked back; the
-  //        lean at most 48°, the head near upright on the runway; as it builds she tightens (5 cm lower, 10° more lean), never collapses
-  //   the high jump, the spring: more upright (30° at most), the feet close under her, both heels rising as it builds; the same grip
-  // Full: a fine tremor. Let go: 0.1 s of drive out of the spring (coilOff); the sprint's launch is the stride's own (approved).
-  // Shipped is above, untouched
-  chargeKind() { return Variant.get('chargePose') === 'iai' ? 'iai' : null; },
-  coilPoseC(c, k, t, kind, out = {}) {
-    const tr = (Math.sin(t * 53) * 0.0045 + Math.sin(t * 31) * 0.003) * k, cc = Math.min(c, 1.36);
-    Object.assign(out, { hy: -0.26 - 0.06 * Math.min(cc, 1) + tr, hz: 0.02, lean: d2r(22 + 8 * Math.min(cc, 1)), yaw: -d2r(16), cYaw: d2r(10), roll: 0, hdP: -d2r(24 + 8 * Math.min(cc, 1)), hdY: 0,
-        fRx: 0.08, fRz: 0.14, fLx: -0.08, fLz: -0.16, fRy: 0, fLy: 0, fRa: d2r(6), fLa: -d2r(8), kR: d2r(4), kL: -d2r(4), tR: 0.14 + 0.18 * cc, tL: 0.22 + 0.22 * cc });
-    return out;
-  },
-  // iai, the charge in her hair and eyes: the front locks lift and sweep back over her shoulders as it builds (dress.js vHairUp; eased
-  // in, then let fall on release, so they drop back into the stride), and her eyes go up the launch line (dress.js ent.eyeAt)
-  chargeFace(P, m, ck, free, dt) {
-    const jc = free && P.onGround && P.jumpCharging && P.jumpCharging(), c = !ck ? -1 : jc ? Math.min(1, P.jumpCharge || 0) : m.loadL && free ? m.loadL.c : -1; // (round 5: was !ck ? 0, so with no charge pose chosen (Shipped) her front locks sat lifted at 0.3 and her eyes up the launch line on every frame, since round 3)
-    const want = c < 0 ? 0 : 0.3 + 0.7 * c;
-    P.vHairUp = damp(P.vHairUp || 0, want, want > (P.vHairUp || 0) ? 7 : 5, dt); if (P.vHairUp < 1e-3 && want === 0) P.vHairUp = 0;
-    if (c >= 0 && P.J) { const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), e = m.eyeAt || (m.eyeAt = { x: 0, y: 0, z: 0 }), up = jc ? 6 : 0.4; e.x = P.x + F0 * 10; e.y = P.y + up; e.z = P.z + F2 * 10; P.eyeAt = e; }
-    else if (m.eyeAt && P.eyeAt === m.eyeAt) P.eyeAt = null;
-  },
-  // the hands on the sword: the right on the tsuka (the hilt pushed to the front of her belt), the left on the saya; iai: the left at the
-  // mouth, its thumb on the tsuba. Drawn: the blade low back along her side
-  swordHands(P, p, w, k, t, kind, left = true, bP = d2r(-4), elR = [0.35, -0.6, -0.7], elL = VE_PIN) {
-    if (!P.J || w <= 0) return;
-    const m = this.st(P); m.hiltFwd = Math.max(m.hiltFwd || 0, w);
-    rigTorso(P, _veeTorso, p); const J = _veeTorso, s = P.scale || 1, tr = Math.sin(t * 61) * 0.004 * k * s;
-    if (left) {
-      if (kind === 'iai') { this.hip(P, p, _vmB, _vmY, J); _vmB.addScaledVector(_vmY, 0.035 * s).y += 0.015 * s + tr; this.handChannels(P, p, J, 'L', _vmB, w); }
-      else this.sayaHand(P, p, J, w, 0.02);
-    }
-    if (P.vGrip === VG.SHEATH) { this.hiltHand(P, p, J, _vmA); _vmA.y += tr; this.runHand(P, p, J, 'R', _vmA, w); }
-    else {
-      this.armHand(P, J, p, 'R', -0.55, d2r(34), 0.09, _vmA); _vmA.y += tr; this.runHand(P, p, J, 'R', _vmA, w);
-      p.bY += wrapAngle(d2r(168) + p.yaw + p.cYaw - p.bY) * w; p.bP = lerp(p.bP, bP, w); p.bR += wrapAngle(d2r(190) - p.bR) * w;
-    }
-    this.elbowTo(P, p, 'R', elR, w); if (left) this.elbowTo(P, p, 'L', elL, w); // (the elbows tucked back to the ribs, never out)
-    p.grip = lerp(p.grip, 0, w);
-  },
-  coilC(P, p, m, t, dt, kind) {
-    if (P === Player) { m.coilL = m.coilL || { stage: 0 }; this.pressure(P, m, Math.min(1, (P.jumpCharge || 0) + (P.jumpTier || 0) * 0.3), m.coilL, dt); }
-    const c = Math.max(P.jumpCharge || 0, 0) + Math.min(3, P.jumpTier || 0) * 0.12, k = sstep(0.85, 1, P.jumpCharge || 0), w = 0.8 + 0.2 * clamp01(c * 2);
-    this.mixPose(p, this.coilPoseC(c, k, t, kind, m.coilPC || (m.coilPC = {})), w); p.sq = 1; // (held, no squash: the take-off's stretch is the jump's own, movement.js)
-    if (!m.chFrom) m.coilAge = 0; else m.coilAge += dt; const e = this.chargeIn(P, p, m, m.coilAge, 0.42); // (round 5: it took 35-40% of its depth in 3 frames)
-    m.sayaIai = 0.5 * w * e;
-    this.swordHands(P, p, w * e, k, t, kind, true, d2r(15));
-    m.coilOut = { t: 0, c, w, kind };
-  },
-  // let go: the drive out of the coil (0.1 s), the hips up and the torso unfolding, the feet pointing as they leave; the hand off the roof
-  coilOff(P, p, m, t, dt) {
-    const O = m.coilOut; O.t += dt; const u = O.t / 0.1;
-    if (u >= 1 || (P.state !== 'free' && P.state !== 'launch')) { m.coilOut = null; return; }
-    const from = this.coilPoseC(O.c, 0, t, O.kind, m.coilPC || (m.coilPC = {})), e = Ease.outQuad(u), to = { hy: 0.02, hz: 0, lean: d2r(6), hdP: -d2r(18), fRz: 0.03, fLz: -0.05, fRx: 0.07, fLx: -0.07, kR: 0, kL: 0, fRa: d2r(4), fLa: -d2r(4), tR: 1.0, tL: 1.1 };
-    for (const key in to) from[key] = lerp(from[key], to[key], e);
-    const w = O.w * (1 - u * u);
-    this.mixPose(p, from, w); m.sayaIai = 0.5 * w; this.swordHands(P, p, w, 0, t, O.kind);
-  },
-  // the standing load (Shift held from a stand), iai: the arrow. Round 5 (Neon, scratch/neon_review/pose_2026-12-06.md): lower than the
-  // sprint she launches into, the elbows tucked to her ribs (the right back on the tsuka, the left in at the koiguchi), the saya swept back
-  // along her left flank (hip, sayaIai); out of the backstep in one descent (chargeIn: it stood back up before it sank)
-  blocksC(P, p, c, t, kind, lt = 1) {
-    const w = 0.75 + 0.25 * c, k = sstep(0.85, 1, c), tr = (Math.sin(t * 53) * 0.004 + Math.sin(t * 29) * 0.0025) * k;
-    this.mixPose(p, { hy: -0.215 - 0.05 * c + tr, hz: 0.08 + 0.03 * c, lean: d2r(44 + 10 * c), yaw: -d2r(22 + 4 * c), cYaw: d2r(16 + 4 * c), roll: -d2r(3), hdP: -d2r(22 + 8 * c), hdY: d2r(10),
-      fRx: 0.09, fRz: 0.22, fRy: 0, fRa: d2r(6), tR: 0.04 + 0.06 * c, kR: d2r(4), fLx: -0.09, fLz: -0.32 - 0.04 * c, fLy: 0, fLa: -d2r(14), tL: 0.36 + 0.14 * c, kL: -d2r(4), grip: 0 }, w);
-    p.sq = 1; // (held, no squash)
-    P.faceSpine = Math.max(P.faceSpine || 0, 0.6 * w); // (the face a little down the runway with the spine, rig.js: level, the neck bent 63°)
-    const m = this.st(P), e = this.chargeIn(P, p, m, lt, 0.22); m.sayaIai = w * e;
-    if (e < 1) p.hy -= 0.035 * Math.sin(Math.PI * e); // (round 6, Neon: as the backstep's lean-back passed through upright her head rose before the descent: the hips dip through it)
-    this.swordHands(P, p, w * e, k, t, kind, true, d2r(8), [0.1, -0.78, -0.62], [0.14, -0.86, -0.48]); // (the hands solved on the blended body: through the blend they travel, never swing out)
-  },
-  // into a charge from the pose she was in (the backstep's crouch, the stand): one ease from it, so nothing under it (PROC_CROUCH's snap, the
-  // stand between the backstep and the load) shows; returns how far in (the hands and the saya follow it)
-  chargeIn(P, p, m, age, T) {
-    if (!m.chFrom && m.lastP) m.chFrom = copyPose(m.lastP, {});
-    if (!m.chFrom || age >= T) return 1;
-    const e = Ease.inOutSine(clamp01(age / T)); this.mixPose(p, m.chFrom, 1 - e); return e;
   },
   // the dive's landing (§7), the coil's own: the impale; the wave and the pull-out as they are (approved). (The wife's kneel, a fist on the roof,
   // went with the dive's row, 2026-10-17: the coil was the pass's pick)
