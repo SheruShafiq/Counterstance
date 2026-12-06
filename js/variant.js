@@ -27,10 +27,6 @@ const Variant = {
     chargePose: { def: 'shipped', name: 'Charge poses', short: 'Charge', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charge poses as they were'],
         ['iai', 'Iai', 'quiet and compact, both hands on the sword: the rush charge an arrow (a short stagger, a quarter turn that shows the saya, the left thumb at its mouth and the right hand on the hilt, the elbow tucked, leaning into the runway); the high jump a coiled spring (more upright, the feet close, the heels rising); no squash while she holds it']] },
-    // (2026-12-05, the user: the rush's sound "very shit at the moment"; 2026-12-06, the recorded takes dropped: "we can get good sounding sfx made with code"; audio.js RB)
-    veeSound: { def: 'shipped', name: 'Her sound', short: 'Sound', group: 'vee',
-      opts: [['shipped', 'Shipped', 'her sound as it is'],
-        ['rebuilt', 'Rebuilt', 'the rush rebuilt in code: the charge a pressure coiling in her suit with its creaks and a latch at full, a breath sucked in and a beat of silence before the break, the break one crack with its shock and the dome answering, heavier darker footfalls as she goes faster, an air barrier at each gear, the air held low and out of the way']] },
     // (2026-11-23 / 2026-12-03, Void-Ronin Shotgunner: bare circuit torso + existing prints, sculpted topknot head, braided dark rope obi,
     // pleated hakama + waist flaps, left obsidian cyber-gauntlet, right forearm wraps + bicep band, dark cyber-greaves & heavy treaded boots;
     // B is now default, with A preserved as Legacy in Try options)
@@ -41,6 +37,7 @@ const Variant = {
     // those up". Each row's default built in, the row gone with the losing code, the same pass:)
     // (Dive effects → Shipped, "the original is so much more intense": Astra and Hybrid gone with js/webgpu/vfx-astra-dive.js and vfx-astra.js.)
     // (Rush effects → Shipped: Clean gone with SpeedFX.clean and smearK, its branches in webgpu/speedfx.js, screen.js, fx.js, veemove.js supersonicFx.)
+    // (Her sound → Shipped, Rebuilt "all muffly and quiet": gone with audio.js RB, deep-vee.js vee_rush*, movement.js rushFoley.)
     // (2026-12-03, user verdict on Vee Beat 3B: Iansan-style Running Overdrive mid-sprint charge locked in with zero momentum kill;
     // unified supersonic sprinting built on Shock-Step Shear with zero arm-pumping and multi-layered procedural WebGPU speed FX)
     // (2026-11-01, HQ's call: The arcade rooftop → At night built in; the dusk rooftop gone with its code, js/world.js.)
