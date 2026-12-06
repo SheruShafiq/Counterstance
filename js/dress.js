@@ -4310,8 +4310,8 @@ class HeroFigure extends Figure {
     (this.lastPos || (this.lastPos = new V3())).copy(J.hip); if (this.vel.length() > 40) this.vel.set(0, 0, 0); // (a teleport isn't speed)
     // a body's transient push on its hair and cloth (ent.clothImpulse, m/s, added once; Vee's brake and pivot, veemove.js): the air they move
     // through as if she still went the other way, so a stop throws the hair and the cuffs forward past her; it dies away at 14/s. None, nothing changes
-    if (ent.clothImpulse) { const I = this.imp || (this.imp = new V3()); I.x += ent.clothImpulse[0]; I.y += ent.clothImpulse[1]; I.z += ent.clothImpulse[2]; ent.clothImpulse = null; }
-    if (this.imp) { this.imp.multiplyScalar(Math.exp(-14 * dt)); if (this.imp.lengthSq() < 1e-6) this.imp = null; else { this.vel.sub(this.imp); this.impA = this.imp.clone(); } }
+    if (ent.clothImpulse) { const I = this.imp || (this.imp = new V3()); I.x += ent.clothImpulse[0]; I.y += ent.clothImpulse[1]; I.z += ent.clothImpulse[2]; this.impK = ent.clothImpulse[3] ?? 14; ent.clothImpulse = null; } // ([3]: its fade, /s: a stop's bite throws the hair on for ~0.25 s)
+    if (this.imp) { this.imp.multiplyScalar(Math.exp(-(this.impK ?? 14) * dt)); if (this.imp.lengthSq() < 1e-6) this.imp = null; else { this.vel.sub(this.imp); this.impA = this.imp.clone(); } }
     const spd = Math.hypot(this.vel.x, this.vel.z), sk = this.speedK = clamp01((spd - 2) / 10), hk = clamp01(spd / 1.2), tt = ent.time || now; // (hk: moving at all: a hanging trouser leg follows the leg from a walk, 2026-10-06, night, the user: "everytime she walks they bounce around so much I can see her whole leg")
     // the air the cloth moves through: the wind, and, running on the spot in the model viewer, the air going past as it would (ent.drift)
     const air = this.air || (this.air = [0, 0]); air[0] = (World.wind || 0) - (ent.drift ? ent.drift.x : 0); air[1] = -(ent.drift ? ent.drift.z : 0);
@@ -4587,7 +4587,7 @@ class HeroFigure extends Figure {
             // (2026-12-06, the face pick: calm a cool level almond; the old resting glare now focus, strain and rage, tilted 29-34 deg;
             // alert wide and level; the glances held longer, the blink a touch slower to open, the breath on the lids softer)
             calm: [0.72, 0.00, 0.00, 0.94, 1.00, 0.00, 0.85, 0.00, 0.00],
-            smirk: [0.80, -0.18, 0.38, 0.99, 1.02, 1.00, 0.92, 0.00, 0.36],
+            smirk: [0.58, -0.18, 0.38, 0.99, 1.02, 1.00, 0.92, 0.00, 0.36], // (its crescent clear of the bangs, as tall as before the face pick)
             alert: [0.92, -0.05, -0.18, 1.00, 1.04, 0.00, 1.02, 0.00, 0.00],
             focus: [0.72, 0.76, 0.18, 0.98, 1.02, 0.00, 0.95, 0.72, 0.00],
             strain: [0.54, 0.88, 0.56, 1.04, 0.98, 0.00, 1.28, 0.95, 0.16],
@@ -4940,7 +4940,7 @@ class HeroFigure extends Figure {
             U.uClench.value = Number(clench);
             U.uAsym.value = asym;
             U.uScale.value.set(V.scale.x, V.scale.y);
-            U.uOffset.value.set(recoil * (V.flinchSide || 1) * 0.12, bounce * 0.14 - recoil * 0.09 + impact * (clench ? 0.025 : 0.078));
+            U.uOffset.value.set(recoil * (V.flinchSide || 1) * 0.12, bounce * 0.14 - recoil * 0.09 + impact * (clench ? 0.025 : 0.078) - 0.2 * V.shape.x - 0.08 * V.shape.z); // (the hurt and comic shapes a touch lower, clear of the bangs' middle tip since the 2026-12-06 face)
             const tremor = ex === 'shock' ? Math.exp(-expressionAge * 16) : 0;
             U.uJitter.value.set(Math.sin(expressionAge * 97 + side * 0.61) * 0.068 * tremor,
               Math.sin(expressionAge * 117 + side) * 0.056 * tremor);
