@@ -297,7 +297,11 @@ function squareJaw(g, R, rows, long) {
 // Eye: opening, angle, width, reserved, vertical offset, outward offset. Vee keeps the approved eight-head body proportion.
 const HEAD_SHEET = {
   // (v8.3, 2026-12-02: Vee's opening 1.44 times what it was, for the Alien-X almond (js/webgpu/figure.js), its middle a mm lower to clear the bangs)
-  vee: { girth: 0.88, size: 1.02, eye: [0.78, 0.46, 1.24, 0, -0.097, 0.058], c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1] },
+  // (2026-12-06, the director: "Vee's eyes, they are a bit too aggressive on idle no? and her chin a bit too long? It's missing that anime like
+  // face sizing"; the pick, D of four drafts, scratch/vee_face: the eyes 2 cm lower (the eye line 35% up the head, was 41%), a resting tilt
+  // of 5.6 deg (was 16.5: this angle and figure.js's chord), a shorter head (size 0.96) with fuller cheeks to a small V chin, the eye-to-chin
+  // 0.54 of the face's width (was 0.67); the sockets and the nose bridge lowered with the eyes (headField), the neck a little slimmer)
+  vee: { girth: 0.84, size: 0.96, eye: [0.84, 0.12, 1.08, 0, -0.31, 0.018], bridgeY: 0.35, socketY: 0.24, jawEase: 0.08, c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1] },
   clyde: { girth: 0.8, eye: [0.86, 1.2, 1.05, 0, 0.06, 0.14], c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1] },
 };
 // 2026-10-19: judge the complete head, with its hair and eyes. A continuous cheek-to-chin envelope avoids the old joined lumps.
@@ -347,11 +351,18 @@ HEAD_SHEET.clydeB = { girth: 0.90, size: 0.955, eye: [0.56, 1.2, 1.15, 0, -0.12,
 // (Pass 3, the same day, the user: "her side profile of face looks great but from front it looks too wide and not sleek and cute/cool at all
 // like the concept art did": the face and back columns as they were (the profile approved); only the half-width slimmed, 0.775 → 0.70 at
 // the temples, the cheekbones a little higher and finer, then a crisp heart-V down the jaw to a small pointed-round chin)
+// (2026-12-06, the face pick above: the cheeks fuller down to the jaw's corner, then a crisp V to a small chin, the jaw a fifth shorter)
 HEAD_SHEET.vee.sections = [
+  [-1, 0.05, 0.46, 0.34], [-0.95, 0.13, 0.52, 0.18], [-0.86, 0.235, 0.56, -0.06], [-0.65, 0.45, 0.59, -0.42],
+  [-0.42, 0.615, 0.605, -0.65], [-0.18, 0.705, 0.615, -0.8], [0.08, 0.74, 0.62, -0.89], [0.28, 0.735, 0.6, -0.92],
+  [0.48, 0.7, 0.53, -0.9], [0.7, 0.59, 0.4, -0.78], [0.88, 0.38, 0.22, -0.55], [1, 0.03, -0.08, -0.15]
+];
+// Noor's head (cast.js) is Vee's sheet as it was before the 2026-12-06 face pick: hers unchanged
+HEAD_SHEET.noor = { c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1], sections: [
   [-1, 0.04, 0.44, 0.37], [-0.95, 0.11, 0.50, 0.22], [-0.86, 0.18, 0.548, -0.02], [-0.65, 0.35, 0.58, -0.39],
   [-0.42, 0.50, 0.60, -0.64], [-0.18, 0.63, 0.61, -0.80], [0.08, 0.685, 0.62, -0.89], [0.28, 0.70, 0.60, -0.92],
   [0.48, 0.68, 0.53, -0.90], [0.70, 0.58, 0.40, -0.78], [0.88, 0.37, 0.22, -0.55], [1, 0.03, -0.08, -0.15]
-];
+] };
 function headSection(S, y, k) {
   let i = 0; while (i < S.length - 2 && y > S[i + 1][0]) i++;
   const a = S[i], b = S[i + 1], prev = S[Math.max(0, i - 1)], next = S[Math.min(S.length - 1, i + 2)], h = b[0] - a[0], t = clamp((y - a[0]) / h, 0, 1), d = (b[k] - a[k]) / h;
@@ -368,9 +379,11 @@ const sdEll = (x, y, z, c, r) => { const X = (x - c[0]) / r[0], Y = (y - c[1]) /
 const sdCap = (x, y, z, a, b, r) => { const px = x - a[0], py = y - a[1], pz = z - a[2], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return Math.hypot(px - bx * h, py - by * h, pz - bz * h) - r; };
 const sdBox = (x, y, z, c, h, rr) => { const qx = Math.abs(x - c[0]) - h[0] + rr, qy = Math.abs(y - c[1]) - h[1] + rr, qz = Math.abs(z - c[2]) - h[2] + rr; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr; };
 // the head's field at a point (head units)
+// (bridgeY, socketY: where the nose bridge and the eye sockets sit, head units below the middle; jawEase: the jaw's sections a little
+// rounder across; each the sheet's own, Clyde's the defaults)
 function headField(H, x, y, z) {
-  const S = H.sections, yy = clamp(y, -1, 1), w = headSection(S, yy, 1) * (H.wide || 1), bridge = 0.045 * Math.exp(-((x / 0.14) ** 2) - (((y + 0.17) / 0.25) ** 2)), socket = 0.025 * Math.exp(-(((Math.abs(x) - 0.31) / 0.18) ** 2) - (((y - 0.03) / 0.15) ** 2));
-  const front = headSection(S, yy, 2) + bridge - socket, back = headSection(S, yy, 3), mid = (front + back) * 0.5, deep = (front - back) * 0.5, power = 2 + 0.35 * (1 - sstep(0.2, 0.8, yy)) + (H.square || 0) * (1 - sstep(-0.45, -0.05, yy));
+  const S = H.sections, yy = clamp(y, -1, 1), w = headSection(S, yy, 1) * (H.wide || 1), bridge = 0.045 * Math.exp(-((x / 0.14) ** 2) - (((y + (H.bridgeY ?? 0.17)) / 0.25) ** 2)), socket = 0.025 * Math.exp(-(((Math.abs(x) - 0.31) / 0.18) ** 2) - (((y + (H.socketY ?? -0.03)) / 0.15) ** 2));
+  const front = headSection(S, yy, 2) + bridge - socket, back = headSection(S, yy, 3), mid = (front + back) * 0.5, deep = (front - back) * 0.5, power = 2 + 0.35 * (1 - sstep(0.2, 0.8, yy)) - (H.jawEase || 0) * (1 - sstep(-0.75, -0.25, yy)) + (H.square || 0) * (1 - sstep(-0.45, -0.05, yy));
   return Math.max(Math.abs(y) - 1, (Math.pow(Math.pow(Math.abs(x) / w, power) + Math.pow(Math.abs(z - mid) / deep, power), 1 / power) - 1) * Math.min(w, deep));
 }
 // the head's surface along a direction, into out: marched from an inner point, then halved down. The point slides with the direction, low and
@@ -787,7 +800,7 @@ function shionHairShell(skull, R, S = [1, 1, 1]) {
   // ── the bangs: three solid bevelled plates out from under the swept edge, to a flat chiselled cut skimming the brows, parted by open
   // V-partings that run high up toward it, leaning with the sweep (narrow at the top, a finger's width at the cut; the long one from just
   // right of her brows' middle up to the sweep's peak, the short one to her left) ──
-  const cutDeg = (ph) => 81.5 + 5 * Math.min(1, Math.abs(ph) / 47) ** 2;
+  const cutDeg = (ph) => 96 + 5 * Math.min(1, Math.abs(ph) / 47) ** 2;
   const PLATES = [ // [its left edge's ph at the top and at the cut, its right edge's] (deg; + her left), which edges are partings
     { L: [-49, -47], R: [-26.4, -12.6], pl: false, pr: true, hl: [0, 0.5] },
     { L: [-24.8, -3.6], R: [11.0, 19.6], pl: true, pr: true, hl: [1, 0.75] },
@@ -2358,7 +2371,7 @@ const VEE_DRESSED = { glutes: { d: 0.013, v: -0.045, wide: 0.64, fill: 0.5 } };
 // pillar beside it); the skin is cached by it
 const vNeck = () => HEAD_SHEET.vee.girth;
 // (jaw, long, chin, face: the old head's shape, headGeometry; since the pick only the measuring stick for the sheet head's size)
-const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, flare: [1.2, 0.45], top: 0.05, throat: 0.8, nape: 1.85, seat: -0.05 }; // (throat 0.8 and nape 1.85 of the neck's radius, 2026-10-19: the face sheet's)
+const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, flare: [1.2, 0.45], top: 0.05, throat: 0.8, nape: 1.85, seat: -0.045 }; // (throat 0.8 and nape 1.85 of the neck's radius, 2026-10-19: the face sheet's)
 const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.114], [0.24, 0.095], [0.3, 0.080], [0.36, 0.078], [0.42, 0.084], [0.48, 0.092], [0.54, 0.099], [0.6, 0.105], [0.66, 0.111], [0.72, 0.115], [0.78, 0.119]]; // (Alien X fem sculpt pass 3, 2026-12-01: graceful 15.4 cm hourglass waist into rounded deltoids)
 // FB-1178: the user's whole-character refinement is the live default; the previous body remains available for comparison.
 Variant.defs.sheetBody = { def: 'B', name: 'Bodies', short: 'Bodies', group: 'both',
@@ -4571,12 +4584,14 @@ class HeroFigure extends Figure {
         if (stylized) {
           HeroFigure.VEE_EYES ??= {
             // Opening, tilt, lower-lid lift, light, width, smile, core brilliance, brow, asymmetry.
-            calm:   [0.70,  0.00,  0.00, 0.94, 1.00, 0.00, 0.85, 0.00, 0.00],
-            smirk:  [0.86, -0.39,  0.40, 0.99, 1.02, 1.00, 0.92, 0.00, 0.36],
-            alert:  [0.94, -0.21, -0.20, 1.00, 1.06, 0.00, 1.02, 0.00, 0.00],
-            focus:  [0.73,  0.36,  0.04, 0.98, 1.00, 0.00, 0.90, 0.79, 0.00],
-            strain: [0.51,  0.42,  0.53, 1.02, 0.95, 0.00, 1.28, 0.99, 0.16],
-            rage:   [0.57,  0.52,  0.38, 1.16, 1.04, 0.00, 1.40, 1.10, 0.00],
+            // (2026-12-06, the face pick: calm a cool level almond; the old resting glare now focus, strain and rage, tilted 29-34 deg;
+            // alert wide and level; the glances held longer, the blink a touch slower to open, the breath on the lids softer)
+            calm: [0.72, 0.00, 0.00, 0.94, 1.00, 0.00, 0.85, 0.00, 0.00],
+            smirk: [0.80, -0.18, 0.38, 0.99, 1.02, 1.00, 0.92, 0.00, 0.36],
+            alert: [0.92, -0.05, -0.18, 1.00, 1.04, 0.00, 1.02, 0.00, 0.00],
+            focus: [0.72, 0.76, 0.18, 0.98, 1.02, 0.00, 0.95, 0.72, 0.00],
+            strain: [0.54, 0.88, 0.56, 1.04, 0.98, 0.00, 1.28, 0.95, 0.16],
+            rage: [0.60, 1.02, 0.42, 1.16, 1.08, 0.00, 1.40, 1.10, 0.00],
             hurt:   [0.47,  0.34,  0.45, 1.05, 1.00, 0.00, 0.76, 0.64, 0.00],
             shock:  [0.83,  0.00,  0.00, 1.05, 1.00, 0.00, 1.20, 0.00, 0.00],
             comedic: [0.62, -0.60,  0.29, 1.05, 1.00, 0.00, 0.76, 0.00, 0.12],
@@ -4608,7 +4623,7 @@ class HeroFigure extends Figure {
               this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
               return lerp(lo, hi, this.seed / 4294967296);
             },
-            blinkAmount(age) { return sstep(0, 0.052, age) * (1 - sstep(0.073, 0.150, age)); },
+            blinkAmount(age) { return sstep(0, 0.044, age) * (1 - sstep(0.072, 0.175, age)); },
             blinkAt: -9, nextBlink: lerp(1.35, 2.45, (E.bl - 2) * 0.5), secondBlink: false, blink: 0, blinkLead: 1,
             glanceAt: 0.42, glanceStep: 0, glanceSide: E.bl < 3 ? 1 : -1, idleLid: 0, lidBias: 0,
             gazeFrom: [0, 0], gazeAt: -9, gazeDur: 0.06, gazeTarget: null,
@@ -4823,16 +4838,16 @@ class HeroFigure extends Figure {
               const canMeet = toCamera.lengthSq() < 4 && toCamera.dot(_dz) > 0.1;
               gx = canMeet ? clamp(toCamera.dot(_dx) / toCamera.length(), -0.75, 0.75) * 0.64 : 0;
               gy = canMeet ? clamp(toCamera.dot(_dr) / toCamera.length(), -0.5, 0.5) * 0.29 : 0.035;
-              V.glanceAt = t + V.rand(0.45, 0.79);
+              V.glanceAt = t + V.rand(1.1, 2.2);
               V.idleLid = 0.031;
             } else if (step === 3) {
               // A quick look down to the hilt by her left hip.
-              gx = 0.38; gy = -0.30; V.glanceAt = t + V.rand(0.27, 0.47);
+              gx = 0.38; gy = -0.30; V.glanceAt = t + V.rand(0.45, 0.70);
               V.idleLid = -0.042;
             } else {
               gx = V.glanceSide * (step === 0 ? 1 : -1) * V.rand(0.47, 0.62);
               gy = V.rand(-0.075, 0.12);
-              V.glanceAt = t + V.rand(0.51, 0.91);
+              V.glanceAt = t + V.rand(0.7, 1.3);
               V.idleLid = V.rand(-0.038, 0.012);
             }
           }
@@ -4913,8 +4928,8 @@ class HeroFigure extends Figure {
             const impact = ex === 'hurt' ? Math.exp(-expressionAge * 11) * Math.sin(expressionAge * 91 + side * 0.4) : 0;
             const clench = side === (V.flinchSide || 1);
             U.uBlink.value = blink * (V.flinch ? (leading ? 0.84 : 0.55) : 1);
-            U.uOpen.value = Math.max(0, U.uOpen.value + (breath * 0.019 + V.lidBias) * life);
-            U.uTilt.value += asym * 0.11;
+            U.uOpen.value = Math.max(0, U.uOpen.value + (breath * 0.013 + V.lidBias) * life);
+            U.uTilt.value += asym * 0.11 - 0.025 * breath * life;
             U.uSmile.value = smile;
             U.uBrilliance.value = brilliance + lightPulse + chargePulse * 0.34;
             U.uBrow.value = brow;

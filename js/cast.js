@@ -255,7 +255,7 @@ const CAST_HEADS = {
   hal: { c0: HEAD_SHEET.clyde.c0, c1: HEAD_SHEET.clyde.c1, sections: HEAD_SHEET.clyde.sections.map(([y, w, f, b]) => [y, w * (y < -0.3 ? 1.12 : 1.04), f, b]) }, // (Clyde's, the jaw broader)
   priest: { c0: HEAD_SHEET.clyde.c0, c1: HEAD_SHEET.clyde.c1, sections: HEAD_SHEET.clyde.sections.map(([y, w, f, b]) => [y, w * (y < -0.3 ? 0.94 : 0.98), f, b * 1.02]) }, // (a longer, narrower jaw)
   tobias: { c0: HEAD_SHEET.clyde.c0, c1: HEAD_SHEET.clyde.c1, sections: HEAD_SHEET.clyde.sections.map(([y, w, f, b]) => [y, w * (y < -0.3 ? 1.06 : 1.02), f * (y < -0.5 ? 0.97 : 1), b]) },
-  noor: { c0: HEAD_SHEET.vee.c0, c1: HEAD_SHEET.vee.c1, sections: HEAD_SHEET.vee.sections },
+  noor: HEAD_SHEET.noor, // (Vee's sheet before her 2026-12-06 face pick)
   rafe: { c0: HEAD_SHEET.clyde.c0, c1: HEAD_SHEET.clyde.c1, sections: HEAD_SHEET.clyde.sections.map(([y, w, f, b]) => [y, w * (y < -0.3 ? 0.98 : 1), f, b]) },
 };
 // the garments as shells over a template's body (its parts: 0 the torso, 1 the neck, 2-3 the arms, 4-5 the legs, 6 the hips' bridges,

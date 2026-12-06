@@ -301,20 +301,24 @@ function eyeMaterial(U, M = 1, params = {}) {
       const x = clamp(xx, -1, 1).toVar();
       const span = max(0, float(1).sub(x.mul(x))).toVar();
       // Both arcs land on the same chord and carry more fullness toward the temple.
-      const chord = x.mul(W).mul(float(0.075).add(brow.mul(0.15)));
+      const chord = x.mul(W).mul(float(0.03).add(brow.mul(0.15)));
       const aperture = max(0, open.sub(asym.mul(0.085))).toVar();
-      const upperHeight = aperture.mul(float(0.54).sub(brow.mul(0.33)).add(smile.mul(0.54))).toVar();
-      const lowerHeight = mix(aperture.mul(low.mul(0.42).sub(0.87)), upperHeight.mul(0.55), smile);
+      const upperHeight = aperture.mul(float(0.76).sub(brow.mul(0.52)).add(smile.mul(0.54))).toVar();
+      const lowerHeight = mix(aperture.mul(low.mul(0.42).sub(0.64)), upperHeight.mul(0.55), smile);
       // (v8.3, 2026-12-02, the user: "a little too vertically narrow? Look at the Alien X reference images, or one of the older Vee designs":
       // the Alien-X almond, (1 - x)^a (1 + x)^b, a crisp narrow inner corner, both lids fullest toward the outer third, the upper arched
       // more than the lower, tapering to a sharp point at the temple; each peak 1, so HEAD_SHEET's opening sets the height)
       const alien = (a, b) => { const xs = (b - a) / (a + b), peak = Math.pow(1 - xs, a) * Math.pow(1 + xs, b); return pow(max(float(1).sub(x), 0), a).mul(pow(max(x.add(1), 0), b)).div(peak); };
-      const upper = chord.add(mix(alien(1.0, 1.45).mul(upperHeight), min(span.mul(0.36), 0.077), sweat)).toVar();
-      const lower = chord.add(alien(1.1, 1.25).mul(lowerHeight)).toVar();
+      // (2026-12-06, the face pick: at rest a fuller upper lid over a shallow lower one (upper 1.14 times the lower, was 0.65), corners
+      // eased; the exponents blend back to the v8.3 Alien-X blade by the brow, so focus, strain and rage keep the needle corners)
+      const bK = clamp(brow, 0, 1);
+      const alienN = (a, b) => { const xs = b.sub(a).div(a.add(b)), peak = pow(float(1).sub(xs), a).mul(pow(xs.add(1), b)); return pow(max(float(1).sub(x), 0), a).mul(pow(max(x.add(1), 0), b)).div(peak); };
+      const upper = chord.add(mix(alienN(mix(float(0.78), float(1.0), bK), mix(float(1.02), float(1.45), bK)).mul(upperHeight), min(span.mul(0.36), 0.077), sweat)).toVar();
+      const lower = chord.add(alienN(mix(float(0.92), float(1.1), bK), mix(float(1), float(1.25), bK)).mul(lowerHeight)).toVar();
 
       // Keep the corners pinned while the upper lid sweeps down and the lower lid rises slightly.
       const gap = upper.sub(lower).toVar();
-      const seam = lower.add(gap.mul(0.12)).toVar();
+      const seam = lower.add(gap.mul(0.06)).toVar();
       const topLid = mix(upper, seam, blink).toVar(), bottomLid = mix(lower, seam, blink).toVar();
       const opening = topLid.sub(bottomLid).toVar();
       const edge = max(max(yy.sub(topLid), bottomLid.sub(yy)), abs(xx).sub(1)).toVar();
