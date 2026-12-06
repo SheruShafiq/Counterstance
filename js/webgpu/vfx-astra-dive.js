@@ -513,10 +513,12 @@ class FrontCurtain {
     const tear=mx_noise_float(vec3(d.x.mul(46).add(this.seed),y.mul(1.1).sub(this.time.mul(5)),d.z.mul(46))).mul(.5).add(.5);
     const foot=float(1).sub(y).pow(2.6),streak=smoothstep(.38,.78,tear);
     const lit=face.mul(foot.mul(1.15).add(streak.mul(float(1).sub(y).pow(1.2)).mul(.42))).mul(this.edge);
-    m.colorNode=mix(mix(color('#ffd9a6'),color('#fff6ea'),d.y),color('#ffffff'),face).mul(face.mul(2.4).add(d.y.mul(.7)).add(.75)).mul(Light.whiteNode());
+    // As the crest gives out, what is left is warm light, never a dim (grey) white.
+    const warm=mix(mix(color('#ffd9a6'),color('#fff6ea'),d.y),color('#ffffff'),face);
+    m.colorNode=mix(warm,color('#ffc070'),float(1).sub(this.edge).mul(.7)).mul(face.mul(2.4).add(d.y.mul(.7)).add(.75)).mul(Light.whiteNode());
     const near=d.xz.dot(cameraPosition.sub(positionWorld).xz.normalize());
     const transmission=float(1).sub(smoothstep(.35,.95,near).mul(.55));
-    const haze=float(1).sub(face.mul(this.edge)).mul(d.y.pow(1.6)).mul(mist).mul(.55).mul(float(1).sub(this.thin.mul(.55)));
+    const haze=float(1).sub(face.mul(this.edge.mul(.3).add(.7))).mul(d.y.pow(1.6)).mul(mist).mul(.55).mul(float(1).sub(this.thin.mul(.55)));
     m.opacityNode=lit.add(haze).mul(this.alpha).mul(transmission);
     this.mesh=new T.Mesh(g,m);this.mesh.frustumCulled=false;this.mesh.visible=false;parent.add(this.mesh);
     this.table=[new Float32Array(23),new Float32Array(53)];this.reseed();
@@ -577,7 +579,7 @@ class ReleaseBeam {
 
 export class DiveWaveSystem {
   constructor(fx){this.fx=fx;this.reset();}
-  reset(){this.t=Infinity;this.front=null;this.emit=0;this.lastR=0;this.flecks=0;}
+  reset(){this.t=Infinity;this.front=null;this.emit=0;this.lastR=0;this.flecks=0;this.burst=false;}
   sample(origin,blade,r,level,heat,u,dt){
     const fx=this.fx,s=tierScale(level);
     const first=!this.front,fall=fx.impact.force;
@@ -607,6 +609,15 @@ export class DiveWaveSystem {
       }
     }
     if(!fx.hybrid && level>0)this.emit+=dr*(2.5+5*power)*fx.motion;
+    // A low-charge burst throws one ring of grit on the frame it breaks (u .64).
+    if(!fx.hybrid && level===0 && !this.burst && u>=.64){
+      this.burst=true;
+      for(let i=0,n=Math.round(34*fx.motion);i<n;i++){
+        const a=TAU*(i+rand(-.4,.4))/n,q=at(origin,r*rand(.85,1.05),a);q.y=fx.ground(q,origin.y)+.05;
+        const v=heading(a).multiplyScalar(rand(2.5,6));v.y=rand(2.2,4.8);
+        fx.flight.spawn(q,v,FLECK,rand(.34,.6),rand(.035,.075),0);
+      }
+    }
     const count=Math.floor(this.emit);this.emit-=count;
     const turn=rand(0,TAU);
     for(let i=0;i<count;i++){
@@ -643,7 +654,9 @@ export class DiveWaveSystem {
       const k=(u-.64)/.36;
       if(k<0 || k>=1)return;
       const rise=.35+.65*clamp(k/.12),fall=k<.4?1:(1-(k-.4)/.6)**1.6;
-      fx.curtain.draw(fx,origin,r+.35*(1-(1-k)**2),.62*(1-.62*k),.9*(1-.35*k),t,1.3*rise*fall,k);
+      // The crest gives out before the mist does: the rim widens and dims into
+      // a warm floor flare instead of tightening to a wire.
+      fx.curtain.draw(fx,origin,r+.35*(1-(1-k)**2),.62*(1-.5*k),.9*(1+.9*k),t,1.3*rise*fall,0,(1-k)**1.6);
       return;
     }
     // The crest sits on the damage radius itself (the knockback's r, Shipped's
