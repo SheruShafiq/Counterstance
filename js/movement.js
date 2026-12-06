@@ -446,7 +446,7 @@ Object.assign(Player, {
     // (Vee past 12 m/s: Beat 3B's supersonic footwork styles own their tarmac nicks, rings and sparks in VeeMove.supersonicFx)
     if (this.hero === 'vee' && speed > 12) {
       if (push || !(mfx > 0)) return;
-      FX.chips(x, y + 0.01, z, { dir: [dir[0], 0.16, dir[1]], n: chance(0.45) ? 2 : 1, speed: [2.5, 5], spread: 0.22, size: [0.011, 0.025], hot: 0, streak: 0.25 });
+      FX.chips(x, y + 0.01, z, { dir: [dir[0], 0.16, dir[1]], n: chance(0.45) ? 2 : 1, speed: [2.5, 5], spread: 0.22, size: [0.011, 0.025], hot: 0, streak: Variant.is('rushFx', 'clean') ? 0 : 0.25 }); // (Clean: no cooling streaks off the grit)
       return;
     }
     FX.dust(x, y, z, push ? 1 : rush ? 2 : 3, { dir, speed: push ? 2.2 + 3 * up : 1.8 + 2.4 * up, up: push ? 0.2 : 0.26, size: push ? [0.05, 0.12] : [0.07, 0.16], life: [0.12, 0.26] });
@@ -1572,19 +1572,21 @@ Object.assign(Player, {
     FX.shockwave(x, y + 0.95, z, 0.85 + 0.95 * charge, 2.2);
     FX.chroma = Math.max(FX.chroma, 0.45 + 0.65 * charge);
     FX.zoomBlur(x + dx * 3, y + 0.95, z + dz * 3, 0.22 + 0.28 * charge);
-    if (FX.machShock) {
+    const clean = Variant.is('rushFx', 'clean'); // (Rush effects → Clean: one crisp ring through the barrier, and no spray of sparks off her body)
+    if (FX.machShock && clean) FX.machShock(x + dx * 0.5, y + 0.8, z + dz * 0.5, dx, 0, dz, 2.5 * big, { color: '#ffffff', warm: gold, life: 0.22 });
+    else if (FX.machShock) {
       FX.machShock(x + dx * 0.18, y + 0.82, z + dz * 0.18, dx, 0, dz, 1.55 * big, { color: '#ffffff', warm: gold, life: 0.17 });
       FX.machShock(x + dx * 0.65, y + 0.78, z + dz * 0.65, dx, 0, dz, 2.25 * big, { color: col, warm: gold, life: 0.21, delay: 0.025 });
       FX.machShock(x + dx * 1.15, y + 0.74, z + dz * 1.15, dx, 0, dz, 2.85 * big, { color: col, warm: gold, life: 0.24, delay: 0.05 });
     }
     if (mfx > 0) { // (motionFx 0: none of the break's rings, cracks, ghost or sparks)
-    FX.ring(x + dx * 0.4, y + 1.0, z + dz * 0.4, 0.25, 2.6 * big, { color: '#ffffff', life: 0.24, thick: 0.06 });
-    FX.ring(x + dx * 0.9, y + 0.95, z + dz * 0.9, 0.2, 3.8 * big, { color: col, life: 0.24, thick: 0.04 });
+    if (!clean) FX.ring(x + dx * 0.4, y + 1.0, z + dz * 0.4, 0.25, 2.6 * big, { color: '#ffffff', life: 0.24, thick: 0.06 });
+    if (!clean) FX.ring(x + dx * 0.9, y + 0.95, z + dz * 0.9, 0.2, 3.8 * big, { color: col, life: 0.24, thick: 0.04 });
     if (this.rushBonus > 0) this.groundCracks(x, y, z, 4 + Math.floor(softLv(this.rushBonus, 6)), 2.2 + this.rushBonus * 0.22, { color: COL.gold, width: 0.045 });
     FX.streak = Math.max(FX.streak, (0.82 + 0.28 * charge) * mfx); FX.streakC = [x + dx * 90, y + 1.05, z + dz * 90]; FX.streakHole = [x, y + 0.85, z];
     FX.speedLines = Math.max(FX.speedLines, (0.68 + 0.32 * charge) * mfx); FX.speedCenter = [x + dx * 90, y + 1.05, z + dz * 90];
     FX.ghost(this, col, 0.78, 0.24);
-    for (let i = 0; i < 14 + Math.round(10 * charge); i++) {
+    if (!clean) for (let i = 0; i < 14 + Math.round(10 * charge); i++) {
       FX.spark(x + rand(-0.4, 0.4), y + rand(0.15, 1.25), z + rand(-0.4, 0.4), -dx * rand(6, 16) + rand(-3, 3), rand(0.4, 3.5), -dz * rand(6, 16) + rand(-3, 3), { color: i % 3 ? col : '#ffffff', life: rand(0.14, 0.28), grav: 6, width: 0.015, len: 0.08 });
     }
     }
