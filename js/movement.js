@@ -44,9 +44,9 @@ const MV = {
                                        // just falls and stumbles ... if they slide then they retain momentum otherwise hardstop and half second-second long recovery"
 };
 
-// Try options → Rush control → Tight (2026-12-04, the user: "Ultra speed also doesn't feel great to control and she's still a little too
+// The rush's control, Tight (2026-12-04, the user: "Ultra speed also doesn't feel great to control and she's still a little too
 // floaty"). As shipped, a turn at the rush pulled the velocity across at a fixed 46 m/s²: at 33 m/s a 90° turn took 0.5 s, her path up to 66°
-// behind her body, and the speed it cut broke the Weight's raise. Here the path turns and the speed stays.
+// behind her body, and the speed it cut broke the Weight's raise. Here the path turns and the speed stays (built in, its row gone, 2026-12-06).
 const TIGHT = {
   TURN: 4.2, TURN_SLOW: 36, EASE: 24,  // the carve, rad/s: TURN + TURN_SLOW / speed (6.6 at 15 m/s, 5.3 at 33), eased over its last few degrees
   LEAD: 0.2, FACE: 30,                 // she looks this far into the turn (rad), and her body keeps to her path
@@ -325,7 +325,7 @@ Object.assign(Player, {
     this.gravity(dt);
     this.move(dt);
   },
-  tightRush() { return this.rush && this.hero === 'vee' && !this.guarding && Variant.is('rushControl', 'tight'); },
+  tightRush() { return this.rush && this.hero === 'vee' && !this.guarding; },
   // the rush on the ground, steered (TIGHT): her path turns at the carve's rate and keeps its speed, her body on it
   carve(dt, ux, uz, sp, want, decel) {
     const cur = Math.atan2(this.vx, this.vz), err = wrapAngle(Math.atan2(ux, uz) - cur);

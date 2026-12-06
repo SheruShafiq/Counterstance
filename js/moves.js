@@ -532,7 +532,7 @@ function mvVeeRun(e, out) {
     const calm = 1 - U.calm * hi;
     // Centrifugal jet-fighter turn banking at supersonic speeds: leans hard into high-speed carves while stride-wobble stays damped
     // (Tight rush control, movement.js TIGHT: her heading turns up to ~1.6x as fast, and the lean, at its limit past ~1 rad/s, flipped
-    // side to side in a frame or two in a slalom. Under it the lean grows with the turn (tanh) and eases over ~0.1 s; Shipped's is as it was)
+    // side to side in a frame or two in a slalom. Under it the lean grows with the turn (tanh) and eases over ~0.1 s; out of the rush it is as it was)
     const raw = -w.turn * clamp(w.speed, 0, 38), tight = !!(e.tightRush && e.tightRush());
     w.bankE = tight ? damp(w.bankE ?? 0, U.tightBank[0] * Math.tanh(raw * U.tightBank[1]), U.tightBank[2], w.dt) : clamp(raw * 0.014, -0.44, 0.44);
     const bank = w.bankE * hi;
