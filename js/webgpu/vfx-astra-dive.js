@@ -500,6 +500,78 @@ export class DiveChargeSystem {
   }
 }
 
+// Cross-section of the compression front, from the low mist dragged behind it
+// over the crest to the thin leading lip. Each slice samples its patch of floor.
+class PressureCurtain {
+  constructor(parent){
+    this.profile=[[-1.28,.025,.02],[-.85,.16,.22],[-.43,.30,.46],[-.18,.92,.72],[-.07,1,.97],[0,.58,.68],[.09,.025,.06]];
+    const count=96,rails=this.profile.length,g=new T.BufferGeometry(),indices=[];
+    this.pos=buffer((count+1)*rails,3);
+    const flow=new Float32Array((count+1)*rails*3);
+    this.directions=[];
+    for(let i=0;i<=count;i++){
+      const a=i/count*TAU,x=cos(a),z=sin(a);
+      this.directions.push([x,z,a]);
+      for(let j=0;j<rails;j++){
+        const k=i*rails+j;flow.set([x,this.profile[j][2],z],k*3);
+        if(i<count && j<rails-1)indices.push(k,k+1,k+rails,k+1,k+rails+1,k+rails);
+      }
+    }
+    g.setAttribute('position',this.pos);g.setAttribute('density',new T.BufferAttribute(flow,3));g.setIndex(indices);
+    const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    const d=attribute('density','vec3');this.time=uniform(0);this.alpha=uniform(0);
+    const n=mx_noise_float(vec3(d.x.mul(21),d.y.mul(2.6).sub(this.time.mul(5)),d.z.mul(21)));
+    const mist=smoothstep(-.6,.6,n).mul(.56).add(.44);
+    const crest=smoothstep(.70,.97,d.y);
+    m.colorNode=mix(color('#e9bf88'),color('#fffaf1'),d.y).mul(crest.mul(1.7).add(.93)).mul(Light.whiteNode());
+    const near=d.xz.dot(cameraPosition.sub(positionWorld).xz.normalize());
+    const transmission=float(1).sub(smoothstep(.35,.95,near).mul(.70));
+    m.opacityNode=d.y.mul(mist).add(crest.mul(.19)).mul(this.alpha).mul(transmission);
+    this.mesh=new T.Mesh(g,m);this.mesh.frustumCulled=false;this.mesh.visible=false;parent.add(this.mesh);
+  }
+  draw(fx,origin,r,h,width,age,alpha){
+    let k=0;
+    for(const [x,z,a] of this.directions){
+      const ripple=1+.09*sin(11*a-age*12)+.07*sin(17*a+age*7);
+      const floor=fx.groundAt(origin.x+r*x,origin.z+r*z,origin.y);
+      for(const [offset,height] of this.profile){
+        const rr=max(.02,r+offset*width);
+        this.pos.setXYZ(k++,origin.x+x*rr,(Number.isFinite(floor)?floor:origin.y)+.045+h*height*ripple,origin.z+z*rr);
+      }
+    }
+    this.pos.needsUpdate=true;this.time.value=age;this.alpha.value=alpha*min(1.4,fx.motion);this.mesh.visible=true;
+  }
+  dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();}
+}
+
+class ReleaseBeam {
+  constructor(parent){
+    const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    const facing=normalView.dot(positionViewDirection).abs().clamp();
+    const core=smoothstep(.62,.85,facing);
+    const height=positionGeometry.y.add(.5);
+    // Keep an open window to the kneeling figure at the base of the shaft.
+    const density=smoothstep(.04,.12,height).mul(.95).add(.05);
+    m.colorNode=mix(color('#ffbd56'),color('#fffdf4'),core).mul(core.mul(2.3).add(1.55)).mul(Light.whiteNode());
+    m.opacityNode=density.mul(facing.mul(.65).add(.35));
+    this.mesh=new T.Mesh(new T.CylinderGeometry(.76,1,1,40,1,true),m);
+    this.mesh.visible=false;parent.add(this.mesh);
+  }
+  draw(fx,p,level,age){
+    const s=tierScale(level),life=.57;
+    if(level<2 || age<0 || age>=life)return;
+    const close=clamp((age-.11)/(life-.11)),pinch=.012+.988*(1-close)**1.85;
+    const h=4.2+16.8*s,w=(.48+1.00*s)*pinch;
+    this.mesh.position.set(p.x,p.y+h*.5,p.z);this.mesh.scale.set(w,h,w);this.mesh.visible=true;
+    for(let j=0;j<10;j++){
+      const phase=(age*(1.9+.08*j)+j*.371)%1,a=j*2.40;
+      const r=w*(.95+.32*sin(j+phase))+.13;
+      fx.strokes.path(3,v=>at(p,r,a,h*(phase+.065*v)),.026*pinch,P.amber,1.8,heading(a));
+    }
+  }
+  dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();}
+}
+
 export class DiveWaveSystem {
   constructor(fx){this.fx=fx;this.reset();}
   reset(){this.t=Infinity;this.front=null;this.emit=0;this.lastR=0;}
@@ -541,55 +613,17 @@ export class DiveWaveSystem {
       const q=at(origin,r,a+.23*u,.47);q.y=fx.ground(q,origin.y)+.47;
       fx.light(key,q,heat>.2?P.copper:P.gold,(8+55*power)*(1-u)*fx.motion,.15);
     }
-    if(this.t<.38 && Math.random()<dt*(8+34*power)*fx.motion){
-      const a=rand(0,TAU),q=at(this.p,rand(.16,.44),a,.16);
-      const v=heading(a+.8).multiplyScalar(.65);v.y=2+5*s;
-      const dust=fx.puff(q,v,1,.12+.14*s,.51,q,1);dust.elongate=1.8;
-      fx.flight.spawn(q,v.multiplyScalar(1.7),P.amber,.49,.014);
-    }
   }
   draw(){
     if(!this.front)return;
-    const {origin,r,s,level,heat,u}=this.front,fx=this.fx,t=this.t,p=this.p;
-    const power=this.front.power**2,life=.16+.39*s;
-    const fade=clamp((1-u)/.32)*(1-.42*u);
-    if(t<life){
-      const k=t/life,closing=(1-k)**1.35;
-      const H=(.85+5.9*power)*(1-.74*k*k),w=(.10+.35*power)*closing;
-      // Let the blade conduct through fine strands at body height. The bright
-      // core opens above the wielder so the kneeling pose survives the release.
-      const throat=min(H*.27,1.35)+H*.16*k;
-      // The core is a faceted spindle; surrounding pressure blades uncurl and
-      // terminate at different heights, leaving the central silhouette open.
-      for(let j=0;j<3;j++){
-        const a=j*TAU/3;
-        fx.strokes.path(26,v=>at(p,w*(.27+.79*sin(Math.PI*v))*(1-v),a+.7*v,throat+(H-throat)*v),
-          w*(j===0?.85:.6),j===0?P.thermalCore:P.amber,2.8*closing,heading(a),.92);
-      }
-      for(let j=0;j<3+min(7,level);j++){
-        const twist=1-exp(-8*t),a=j*2.40+.48*twist,h=H*(.51+.46*abs(sin(1.7*j+.8)));
-        fx.strokes.path(32,v=>{
-          const rad=(.10+.64*power)*(.22+sin(Math.PI*v)**.8)*(1+.55*twist)*(1+.35*sin(v*6+j));
-          const foot=j<2?throat*twist:throat;
-          return at(p,rad,a+v*(2.5+sin(j))*(1-.45*twist),foot+(h-foot)*v);
-        },(j<2 ? .024+.030*power : .028+.080*power)*closing,j%3?P.gold:P.copper,1.55*closing,heading(a),.56);
-      }
-    }
-    if(fx.hybrid || fade<=0)return;
-    const n=9+Math.floor(min(14,s*8));
-    // Energy per metre of rim drops as the circumference grows. Sections
-    // cool at different rates while the pressure still tracks the damage front.
-    const pressure=sqrt(.15/(.15+.85*(1-(1-u)**2)));
-    for(let j=0;j<n;j++){
-      const a=TAU*j/n,length=TAU/n,wave=(.15+.39*power)*pressure;
-      const strength=pressure*(.74+.26*cos(j*2.39));
-      fx.strokes.path(16,v=>{
-        const angle=a+length*v,p=at(origin,r,angle);
-        p.y=fx.ground(p,origin.y)+.105+wave*(.65+.22*sin(angle*5-u*4)+.11*sin(angle*9+u*2));
-        return p;
-      },(.065+.115*power)*fade*strength,j%4?P.amber:P.thermalCore,(.85+1.15*strength)*fade,heading(a+length*.5),.72,.64*pressure);
-      if(j%2===0)ring(fx,origin,r*(.91+.06*u),.10,a,length*1.63,(.028+.045*power)*fade,heat?P.copper:P.amber,1.45*fade*pressure,0,true);
-    }
+    const {origin,r,s,level,u}=this.front,fx=this.fx,t=this.t;
+    // The compressed dome occupies the frozen contact frames. The first
+    // advancing step launches both the beam and the curtain from its base.
+    if(t<=0)return;
+    fx.beam.draw(fx,origin,level,t);
+    if(fx.hybrid)return;
+    const fade=clamp((1-u)/.28);
+    fx.curtain.draw(fx,origin,r,.25+1.37*s,.42+1.28*s,t,fade*(.94-.25*u));
   }
 }
 
@@ -602,6 +636,7 @@ export class AstraDiveVFX extends AstraVFX {
     this.strokes=new StrokeMesh(this.groups.core);
     this.sheath=new PlasmaSheath(this.groups.volume);
     this.dome=new PressureDome(this.groups.core);
+    this.curtain=new PressureCurtain(this.groups.volume);this.beam=new ReleaseBeam(this.groups.core);
     this.flight=new SparkFlight(this.groups.ejecta,this.groundAt);
     for(const key of ['puff','kernel']){
       const mesh=this.batches[key].mesh;mesh.material.dispose();mesh.material=ignitionMaterial();
@@ -720,16 +755,17 @@ export class AstraDiveVFX extends AstraVFX {
   update(dt){super.update(dt);this.impact.age+=dt;this.flight.update(dt);}
   flush(){
     this.strokes.gain.value=sqrt(this.motion);
+    this.curtain.mesh.visible=this.beam.mesh.visible=false;
     this.strokes.reset();this.sheath.draw(this.descent);this.descent.draw();this.impact.draw();this.charge.draw();this.wave.draw();
     this.strokes.flush();super.flush();
   }
   reset(){
     super.reset();this.descent.reset();this.impact.reset();this.charge.reset();this.wave.reset();
-    this.strokes.reset();this.sheath.mesh.visible=this.dome.mesh.visible=false;this.flight.reset();this.lastPhase='';this.previousImpact=this.previousFront=null;
+    this.strokes.reset();this.sheath.mesh.visible=this.dome.mesh.visible=this.curtain.mesh.visible=this.beam.mesh.visible=false;this.flight.reset();this.lastPhase='';this.previousImpact=this.previousFront=null;
   }
   stats(){const s=super.stats();s.pools.gpuSparks={capacity:this.flight.capacity,active:this.flight.active};
     s.strokes={vertices:this.strokes.n,capacity:this.strokes.capacity};s.gpuSparkBounces=this.flight.bounces;return s;}
-  dispose(){this.dome.dispose();this.sheath.dispose();this.strokes.dispose();this.flight.dispose();super.dispose();this.flight.capacity=this.strokes.capacity=0;}
+  dispose(){this.curtain.dispose();this.beam.dispose();this.dome.dispose();this.sheath.dispose();this.strokes.dispose();this.flight.dispose();super.dispose();this.flight.capacity=this.strokes.capacity=0;}
 }
 
 // Simulation owns the contact and the damage front. Draw once from the solved rig,
