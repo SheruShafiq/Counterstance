@@ -284,6 +284,7 @@ function footPlant(an, dt, ent) {
     const q = pl[s], w = want[s], o = pl[s === 'R' ? 'L' : 'R'];
     if (p['f' + s + 'y'] > PLANT.ground) { q.down = false; q.step = null; q.x = w[0]; q.z = w[1]; q.lift = 0; continue; } // (the clip lifts it: its own)
     if (!q.down) { q.down = true; q.step = null; q.x = q.wx = w[0]; q.z = q.wz = w[1]; q.lift = 0; continue; } // (just put down: held from here)
+    if (q.seed) { q.seed = false; q.wx = w[0]; q.wz = w[1]; } // (handed over where the feet stood (Vee's brake, veemove.js cutBrake): steps from there)
     if (q.step) {
       const st = q.step; st.t += dt; const u = Math.min(1, st.t / st.dur), e = u * u * (3 - 2 * u);
       q.x = st.x0 + (w[0] - st.x0) * e; q.z = st.z0 + (w[1] - st.z0) * e; q.lift = st.h * Math.sin(Math.PI * u);

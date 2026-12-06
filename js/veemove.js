@@ -358,7 +358,7 @@ const VeeMove = {
     w.straight = damp(w.straight, 1 / (1 + 0.36 * Math.abs(w.turn) + 2.5 * Math.abs(wrapAngle(e.yaw - w.hd))), 20, w.dt);
     w.reach = speed * w.duty / (w.rate * w.travel * (e.scale || 1)) * lerp(0.42, 1, w.straight);
     w.drawn = damp(w.drawn, e.vGrip === VG.SHEATH ? 0 : 1, 15, w.dt);
-    w.phase += w.dt * w.rate * (1 - Math.max(w.skidK, w.bk || 0)); // (held still under a brake: brakeTick)
+    w.phase += w.dt * w.rate * (1 - Math.max(w.skidK, e.vm?.brake?.rel ? 0 : w.bk || 0)); // (held still under a brake, running again the frame it lets go: brakeTick)
     return w;
   },
   walkState(e) {
@@ -378,29 +378,74 @@ const VeeMove = {
     w.phase += w.dt * w.rate;
     return w;
   },
-  // ── System A: the brake (2026-12-06; scratch/neon_review/starts_stops_advice_2026-12-06.md §1.5, 1.7). Let go of the stick at a run
-  // or a sprint and she bites the ground: the lead boot stabbed out ahead on its stiletto's tip, toes up, the back one braced long behind
-  // on its ball, the hips slammed down and twisted side-on, both boots carving the tarmac with her (sparks off the heel, dust, the scrape)
-  // until under ~1.2 m/s they weld; at zero the lead boot slaps flat, the hips bottom out, the chest plunges on and recoils once, and the
-  // stand takes her (settleFeet steps the back foot in). Driven by the physics' own speed, never a clock of its own: the brake is the
-  // physics', the animation follows it. Any other input ends it on its frame (runEligible, brakeLive). intensity: 0 at 4.5 m/s, ~0.45 at
-  // the jog, 1 at the sprint
-  BRAKE: { from: 4.5, weld: 1.2, inT: 0.08, bodyT: 0.13, relT: 0.16, pivotDot: -0.7, whipT: 0.14, hy: [-0.19, -0.22], bite: [0.02, 0.035], hold: [1 / 60, 2 / 60], rise: [0.12, 0.16],
-    lead: { z: [[0.36, 0.25], [0.4, 0.3]], x: [0.11, 0.13], t: [-0.31, -0.38], a: [10, 12] }, rear: { z: [-0.32, -0.38], x: [0.1, 0.12], t: [0.42, 0.52], a: [16, 16] },
-    lean: [18, 27], pelvis: [0.3, 0.42], twist: [10, 14], sq: [8, 12], head: [14, 22], plunge: [8, 10], recoil: [5, 7],
-    sparks: [40, 120], burst: [10, 26], dust: [26, 60], kick: [0.022, 0.05], cloth: [2.0, 2.6] },
+  // ── System A: the brake (2026-12-06; round 2 after Neon's review, scratch/neon_review/brake_r1_2026-12-06.md). Let go of the stick at a
+  // run or a sprint and she brakes side-on: the lead boot stabbed out ahead on its stiletto's tip, toes up, the hips thrown back behind it
+  // and the pelvis twisted 40-50° toward the lead side, the shoulders countering, the torso leaned back against the skid, the free arm flung
+  // wide and low; both boots carve the tarmac (sparks off the heel, dust, the scrape) until under ~1.2 m/s they weld. On the zero-speed
+  // frame the lead slaps flat, the hips bottom out, the chest plunges forward in two frames and the hand snaps to the hilt; then the
+  // trailing boot lifts and steps into a ready stance while the lead stays welded, and the stand takes her where she stands (settleFeet).
+  // Driven by the physics' own speed, never a clock of its own. Any other input ends it on its frame (runEligible, brakeLive); the feet
+  // are eased into whatever takes them (footEase, seedStride). intensity I: 0 at 4.5 m/s, ~0.45 at the jog, 1 at the sprint
+  BRAKE: { from: 4.5, weld: 1.2, inT: 0.09, bodyT: 0.08, relT: 0.12, pivotDot: -0.7, launchT: 0.12, push: 0.55, easeT: 0.1,
+    hy: [-0.2, -0.23], bite: [0.025, 0.04], hold: [1 / 60, 2 / 60], stepT0: 0.06, stepT: [0.15, 0.165], stepLift: [0.075, 0.085], hyUp: 0.06,
+    lead: { z: [[0.66, 0.6], [0.7, 0.63]], x: [0.1, 0.12], t: [-0.37, -0.43], a: [8, 10] }, rear: { z: [-0.32, -0.38], x: [0.1, 0.12], t: [0.42, 0.52], a: [22, 26] },
+    ready: [-0.08, 0.075], // (the trailing boot's place after the step: m behind her root, m out to its side)
+    hz: [-0.14, -0.19], back: [16, 21], plunge: [17, 21], twist: [40, 50], counter: [26, 32], pelvis: [0.3, 0.42],
+    pivot: { lead: [0.43, 0.47], rear: [-0.42, -0.47], hy: [-0.22, -0.25], roll: [17, 21], drive: [0.56, 0.6], lift: [0.1, 0.13], lean: [19, 28], hz: 0.1 },
+    sparks: [40, 120], burst: [10, 26], dust: [26, 60], kick: [0.022, 0.05], cloth: [2.0, 2.6], hair: [0.75, 0.95] },
   brakeLive(e) {
     const b = e.vm?.brake;
     return !!b && (!b.done || !!b.rel) && e.state === 'free' && e.onGround && !e.guarding && !(e.jumpCharging && e.jumpCharging()) && !e.vm.loadL && !e.vm.story &&
       !(e.rushCharge > 0) && !(e.anim.clip && !e.anim.done);
   },
-  endBrake(e) { const m = e.vm; if (!m) return; m.brake = null; m.sharpLegs = false; if (m.run) { m.run.bk = 0; m.run.bkF = null; m.run.bkHy = null; m.run.bkLag = 0; } },
+  endBrake(e) { const m = e.vm; if (!m) return; m.brake = null; m.sharpLegs = false; if (m.run) { m.run.bk = 0; m.run.bkF = null; m.run.bkHy = null; m.run.bkHv = 0; m.run.bkLag = 0; } },
+  // ended by anything else (an attack, a parry, a dash, a jump, a slide): the action has its frame, the feet are eased from where the
+  // brake had them into wherever it puts them over ~4 frames (footEase)
+  cutBrake(e) { const J = e.J, m = e.vm; if (m && J?.ftR) m.fe = { t: 0, R: J.ftR.clone(), L: J.ftL.clone() };
+    // (an action's clip holds its planted feet in the world (rig.js footPlant): held from where the brake's boots stand, stepped from there)
+    const an = e.anim; if (J?.ftR && an) { const pl = an.plant || (an.plant = { on: false, R: { x: 0, z: 0, down: false, step: null }, L: { x: 0, z: 0, down: false, step: null } });
+      for (const k of ['R', 'L']) { const q = pl[k], f = J['ft' + k], B = J['boot' + k]; if (B && B.down === false) { q.down = false; continue; } q.down = true; q.step = null; q.x = f.x; q.z = f.z; q.lift = 0; q.fly = false; q.seed = true; } }
+    this.endBrake(e); },
+  footEase(P, p, dt) {
+    const m = P.vm, V = p._vee;
+    // (under the brake the pose's foot channels carry the brake's boots (the rig draws the boots either way): whatever the next frame blends
+    // from (an action's clip, Animator) starts from where her feet are)
+    if (m?.brake && m.run?.bk > 0) { const s = P.scale || 1, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
+      for (const k of ['R', 'L']) { const Bo = V?.['boot' + k]; if (!Bo) continue; const a = veeBootAnkle(veeBootTransform(Bo, s), s, _vkO), dx = a.x - P.x, dz = a.z - P.z;
+        p['f' + k + 'x'] = (-dx * cy + dz * sy) / s; p['f' + k + 'z'] = (dx * sy + dz * cy) / s; p['f' + k + 'y'] = (a.y - P.y) / s; } }
+    const fe = m?.fe; if (!fe) return;
+    fe.t += dt || 1 / 60; const k = 1 - Ease.inOutSine(clamp01(fe.t / this.BRAKE.easeT));
+    if (k <= 0 || V?.bootR || V?.bootL) { m.fe = null; return; } // (a stride's boots own their feet: seedStride)
+    const s = P.scale || 1, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
+    const pl = P.anim?.plant?.on && P.anim.plant;
+    for (const k2 of ['R', 'L']) { const a = fe[k2], dx = a.x - P.x, dz = a.z - P.z, q = pl && pl[k2];
+      if (q?.down) { q.x = lerp(q.x, a.x, k); q.z = lerp(q.z, a.z, k); } // (a clip's planted foot: held from the eased place, stepped on from there: rig.js footPlant)
+      p['f' + k2 + 'x'] = lerp(p['f' + k2 + 'x'] || 0, (-dx * cy + dz * sy) / s, k); p['f' + k2 + 'z'] = lerp(p['f' + k2 + 'z'] || 0, (dx * sy + dz * cy) / s, k);
+      p['f' + k2 + 'y'] = lerp(p['f' + k2 + 'y'] || 0, (a.y - P.y) / s, k); }
+  },
+  // the stride's feet seeded from the brake's boots where they stand: the down one planted on its ball, the other swinging from where it is
+  seedStride(e, w) {
+    const J = e.J, s = e.scale || 1, toe = VEE_HEEL_ROWS.at(-1);
+    for (const [i, q] of w.feet.entries()) { const Bt = J['boot' + q.side]; if (!Bt?.quaternion) continue;
+      const at = _vkU.set(0, toe[2] * s, toe[0] * s).applyQuaternion(Bt.quaternion).add(Bt.origin);
+      if (veeCycle(w.phase + i * 0.5) < w.duty) { q.down = true; q.flat.copy(at); q.flat.y = World.groundAt(at.x, at.z, e.y + 0.32); q.yaw = Bt.yaw ?? e.yaw; q.release = null; if (q.departure) q.departure.set(0, 0, 0); }
+      else { q.down = false; q.release = at.clone(); q.lastTread = q.release; } }
+  },
+  // the hips under a brake: following the pose's target at up to 8 cm a frame, their speed changing by at most 4 cm a frame (never a pop)
+  hipFollow(w, want) {
+    if (w.bkHy == null) { w.bkHy = want; w.bkHv = 0; w.bkLag = 0; return want; }
+    const f = (w.dt || 1 / 60) * 60, A = 0.032 * f, V = 0.08 * f, d = want - w.bkHy, vd = Math.sign(d) * Math.min(V, A * (Math.sqrt(1 + 8 * Math.abs(d) / A) - 1) / 2); // (the speed it can still brake from in whole frames)
+    w.bkHv += clamp(vd - w.bkHv, -A, A); w.bkHy += w.bkHv; w.bkLag = Math.abs(want - w.bkHy) + Math.abs(w.bkHv) * 0.5; return w.bkHy;
+  },
+  // her stand's place for a foot (settleFeet's stance)
+  stanceOf(e, f) { const sheath = e.vGrip === VG.SHEATH; if (this.idleV2(e)) return (sheath ? VEE_IDLE.sheath : VEE_IDLE.drawn)[f];
+    return f ? [sheath ? -0.12 : -0.16, sheath ? -0.13 : -0.2, -d2r(12)] : [sheath ? 0.095 : 0.13, sheath ? 0.17 : 0.24, d2r(10)]; },
   brakeTick(e, m, w, speed, now) {
     const B = this.BRAKE, prev = w.vPrev ?? speed, pd = w.vDir || (w.vDir = [Math.sin(e.yaw), Math.cos(e.yaw)]);
     if (speed > 0.5) { pd[0] = e.vx / speed; pd[1] = e.vz / speed; }
     w.vPrev = speed;
     let b = m.brake;
-    if (b && !this.brakeLive(e)) { this.endBrake(e); b = null; }
+    if (b && !this.brakeLive(e)) { this.cutBrake(e); b = null; }
     const st = Input.stick(), mv = e.worldMove(st), mag = Math.hypot(mv[0], mv[1]), moving = mag > 0.1;
     // (a brake is the stick let go out of a run held a quarter second in this stride: a dash's coast, the stride just back from it, is the dash's own)
     const gap = now - (w.bkLast ?? -9) > 0.1; w.bkLast = now;
@@ -414,21 +459,23 @@ const VeeMove = {
       const lead = ahead('R') >= ahead('L') ? 'R' : 'L';
       b = m.brake = { kind: 'stop', D, H: Math.atan2(D[0], D[1]), v0: prev, I: clamp01((prev - B.from) / 6), lead, sg: lead === 'R' ? 1 : -1, t: 0, u: 0, tz: -1,
         ph: 'in', weld: false, done: false, sparkAcc: 0, dustAcc: 0, F: {}, root0: new V3(e.x, e.y, e.z) };
-      for (const k of ['R', 'L']) { const Bt = J['boot' + k]; b.F[k] = { o0: Bt?.origin ? Bt.origin.clone() : J['ft' + k].clone(), p0: Bt?.pitch || 0, y0: Bt?.yaw ?? e.yaw, pos: new V3(), at: null, pitch: 0, yaw: 0, cz: 0, cy: 0, skid: false }; }
+      for (const k of ['R', 'L']) { const Bt = J['boot' + k]; b.F[k] = { o0: Bt?.origin ? Bt.origin.clone() : J['ft' + k].clone(), p0: Bt?.pitch || 0, y0: Bt?.yaw ?? e.yaw, pos: new V3(), at: null, pitch: 0, yaw: 0, cz: 0, cy: 0, skid: false, air: false }; }
       if (rev) this.pivotSet(b, mv, mag);
+      w.bkHy = null; w.bkHv = 0;
       w.events.push(this.footEvent(e, 'strike', b.lead, J['ft' + b.lead], 1));
       Sound.slideStart();
     } else if (!b.rel) {
       const fwd = moving ? (mv[0] * b.D[0] + mv[1] * b.D[1]) / mag : 0;
       if (b.kind === 'stop' && moving && fwd < B.pivotDot && b.tz < 0) this.pivotSet(b, mv, mag); // (thrown back mid-stop, still moving: the stop's bite is the pivot's)
-      else if (b.kind === 'stop' ? moving : fwd > 0.3) { b.rel = 1e-6; b.relK = w.bk || 0; m.sharpLegs = false; } // (the stick again, at any point of it, or back forward mid-pivot: the physics has it this frame, the body follows below)
+      else if (b.kind === 'stop' ? moving : fwd > 0.3 && b.tz < 0) { this.seedStride(e, w); b.rel = 1e-6; b.relK = w.bk || 0; m.sharpLegs = false; } // (the stick again, at any point of it, or back forward mid-pivot: the physics has it this frame, the feet and body follow)
     }
     const I = b.I, dt = w.dt;
-    if (b.rel) { // (the release: the brake's body and boots handed to the stride over 120 ms, its phase running again as they go; never a pop)
+    if (b.rel) { // (the release: the brake's body and boots handed to the stride, its phase running again as they go; never a pop)
       b.rel += dt; w.bk = b.relK * (1 - Ease.inOutSine(clamp01(b.rel / B.relT))); w.bkF = b.F;
-      if (b.rel >= B.relT && !(w.bkLag > 0.005)) { this.endBrake(e); w.bk = 0; w.bkF = null; return; }
-      w.bk = Math.max(w.bk, 1e-4); // (held open until the hips, at their 1.65 m/s, are back in the stride's: brakeBody)
-      this.brakeFeet(e, w, b, speed); return;
+      if (b.rel >= B.relT && !(w.bkLag > 0.01)) { this.endBrake(e); w.bk = 0; w.bkF = null; return; }
+      w.bk = Math.max(w.bk, 1e-4); // (held open until the hips are back in the stride's: hipFollow)
+      if (b.kind !== 'pivot' || b.tz < 0) this.brakeFeet(e, w, b, speed);
+      return;
     }
     b.t += dt;
     const along = e.vx * b.D[0] + e.vz * b.D[1];
@@ -436,45 +483,52 @@ const VeeMove = {
     const zero = b.tz < 0 && (along <= 0.02 || speed < 0.02);
     if (zero) { b.tz = 0; if (b.kind === 'pivot') this.pivotPlant(e, m, w, b); else this.brakeBite(e, m, w, b); } else if (b.tz >= 0) b.tz += dt;
     if (!b.weld && speed <= B.weld) { b.weld = true; this.brakeWeld(e, b); }
+    const stepT = lerp(B.stepT[0], B.stepT[1], I);
     if (b.kind === 'pivot') {
-      b.ph = b.tz >= 0 ? 'whip' : b.t < B.inT ? 'in' : 'skid';
-      if (b.tz > 0) { const R = b.F[b.lead === 'R' ? 'L' : 'R'], at = R.at || R.pos, hip = e.J.hip; // (the hand-off: the hips over the landing boot)
-        if ((hip.x - at.x) * b.N[0] + (hip.z - at.z) * b.N[1] >= 0 || b.tz >= B.whipT) { b.fRel = this.visFrac(b); this.pivotHand(e, w, b); b.rel = 1e-6; b.relK = w.bk || 0; m.sharpLegs = false; } }
+      b.ph = b.tz >= 0 ? 'launch' : b.t < B.inT ? 'in' : 'skid';
+      if (b.tz >= B.launchT) { b.fRel = this.visFrac(b); this.pivotHand(e, w, b); b.rel = 1e-6; b.relK = w.bk || 0; m.sharpLegs = false; }
     } else {
-      b.ph = b.tz >= 0 ? (b.tz < lerp(B.hold[0], B.hold[1], I) ? 'bite' : 'rise') : b.t < B.inT ? 'in' : 'skid';
-      if (b.tz >= lerp(B.hold[0], B.hold[1], I) + lerp(B.rise[0], B.rise[1], I)) b.done = true;
+      b.ph = b.tz < 0 ? (b.t < B.inT ? 'in' : 'skid') : b.tz < B.stepT0 ? 'bite' : 'step';
+      if (b.tz >= B.stepT0 + stepT) { b.done = true; m.brakeExit = Time.game; }
     }
-    w.bk = Ease.inOutSine(clamp01(b.t / B.bodyT)); w.bkF = b.F; // (the body eased in over 130 ms, never popped: the hips' 3 cm a frame)
+    w.bk = Ease.inOutSine(clamp01(b.t / B.bodyT)); w.bkF = b.F;
     m.sharpLegs = true;
     this.brakeFeet(e, w, b, speed);
     this.brakeFx(e, w, b, speed, along, dt);
   },
   // each boot's place this frame: [contact point on the floor (world), pitch, yaw, contact (stiletto tip or toe)]; skidding with her root
-  // until the weld, held where it is after; blended in from where the stride had it over the first 80 ms
+  // until the weld, held where it is after; blended in from where the stride had it over the first 70 ms
   brakeFeet(e, w, b, speed) {
-    const B = this.BRAKE, I = b.I, s = e.scale || 1, D = b.D, Rx = -D[1], Rz = D[0], toe = VEE_HEEL_ROWS.at(-1), tip = VEE_HEEL_SPIKE.tip;
-    const a = Ease.outCubic(clamp01(b.t / B.inT)), slap = b.tz < 0 ? 0 : sstep(0, 0.035, b.tz);
+    const B = this.BRAKE, I = b.I, s = e.scale || 1, D = b.D, Rx = -D[1], Rz = D[0], toe = VEE_HEEL_ROWS.at(-1), tip = VEE_HEEL_SPIKE.tip, pv = b.kind === 'pivot';
+    const a = Ease.inOutSine(clamp01(b.t / B.inT)), slap = b.tz < 0 ? 0 : sstep(0, 0.03, b.tz), P = B.pivot;
     for (const k of ['R', 'L']) {
       const F = b.F[k], lead = k === b.lead, sgn = lead ? b.sg : -b.sg, L = lead ? B.lead : B.rear;
-      if (b.kind === 'pivot' && b.tz >= 0 && F.wy0 !== undefined) { // (the whip: both boots welded on their balls, turning under her; the plant up onto its toes to push, the other rolling down to land)
-        const wk = Ease.inOutSine(clamp01(b.tz / B.whipT));
-        if (lead) { // (the stabbed boot slapped flat over its stiletto's tip first, then up onto its ball where it now stands to push, turning on it)
-          const f1 = sstep(0, 0.3, wk), f2 = sstep(0.3, 1, wk);
-          if (f2 <= 0) { F.cz = tip[0]; F.cy = tip[1]; F.at = F.atTip; F.pitch = lerp(F.wp0, 0, f1); F.yaw = F.wy0; }
-          else { if (!F.atToe) F.atToe = new V3(F.atTip.x + Math.sin(F.wy0) * (toe[0] - tip[0]) * s, F.atTip.y, F.atTip.z + Math.cos(F.wy0) * (toe[0] - tip[0]) * s);
-            F.cz = toe[0]; F.cy = toe[2]; F.at = F.atToe; F.pitch = 0.6 * f2; F.yaw = F.wy0 + wrapAngle(b.H + b.turn - F.wy0) * f2 * 0.55; }
-        } else { F.cz = toe[0]; F.cy = toe[2]; F.pitch = lerp(F.wp0, 0.1, wk); F.yaw = F.wy0 + wrapAngle(b.H + b.turn - F.wy0) * wk * 0.85; }
-        F.skid = false; F.a = 1; continue;
-      }
+      if (pv && b.tz >= 0 && F.wy0 !== undefined) { this.launchFoot(e, b, F, lead, k); continue; }
+      if (!pv && b.tz >= B.stepT0 && !lead && F.at) { this.stepFoot(e, b, F, k); continue; }
       let z, x, pitch, yaw, heel;
-      const zk = b.kind === 'pivot' ? 0.5 : 1; // (a pivot's base tighter than a stop's: she spins on it)
-      if (lead) { const zz = L.z[0]; z = zk * lerp(lerp(zz[0], zz[1], b.u), lerp(L.z[1][0], L.z[1][1], b.u), I); x = sgn * lerp(L.x[0], L.x[1], I); pitch = lerp(L.t[0], L.t[1], I) * (1 - slap); yaw = b.H - sgn * d2r(lerp(L.a[0], L.a[1], I)); heel = 1; }
-      else { z = zk * lerp(L.z[0], L.z[1], I); x = sgn * lerp(L.x[0], L.x[1], I); pitch = lerp(L.t[0], L.t[1], I) * (1 - 0.5 * slap); yaw = b.H - sgn * d2r(lerp(L.a[0], L.a[1], I)); heel = 0; }
+      const coil = pv ? sstep(0.1, 0.85, b.u) : 0;
+      if (lead) { const zz = L.z[0]; z = pv ? lerp(P.lead[0], P.lead[1], I) : lerp(lerp(zz[0], zz[1], b.u), lerp(L.z[1][0], L.z[1][1], b.u), I); x = sgn * lerp(L.x[0], L.x[1], I);
+        pitch = lerp(L.t[0], L.t[1], I) * (1 - slap); yaw = b.H - sgn * d2r(lerp(L.a[0], L.a[1], I)) + (pv ? b.s * d2r(35) * coil : 0); heel = 1; }
+      else { z = pv ? lerp(P.rear[0], P.rear[1], I) : lerp(L.z[0], L.z[1], I); x = sgn * lerp(L.x[0], L.x[1], I); pitch = lerp(L.t[0], L.t[1], I) * (1 - 0.5 * slap);
+        yaw = b.H - sgn * d2r(lerp(L.a[0], L.a[1], I)) + (pv ? b.s * d2r(60) * coil : 0); heel = 0; }
       F.cz = heel ? tip[0] : toe[0]; F.cy = heel ? tip[1] : toe[2];
       if (!F.at) { F.pos.set(e.x + (D[0] * z + Rx * x) * s, 0, e.z + (D[1] * z + Rz * x) * s); F.pos.y = World.groundAt(F.pos.x, F.pos.z, e.y + 0.32); }
-      F.pitch = pitch; F.yaw = yaw; F.skid = !F.at && speed > B.weld;
+      F.pitch = pitch; F.yaw = yaw; F.skid = !F.at && speed > B.weld; F.air = false;
       F.a = a;
     }
+  },
+  // the stop's recovery: the trailing boot lifted 6-8 cm and set down in her ready stance, the lead welded where it bit
+  stepFoot(e, b, F, k) {
+    const B = this.BRAKE, I = b.I, s = e.scale || 1, toe = VEE_HEEL_ROWS.at(-1), D = b.D, sg = k === 'R' ? 1 : -1;
+    if (!F.step) { const ST = this.stanceOf(e, k === 'R' ? 0 : 1), yawT = b.H - ST[2], az = B.ready[0], ax = sg * B.ready[1];
+      const ank = new V3(e.x + (D[0] * az - D[1] * ax) * s, 0, e.z + (D[1] * az + D[0] * ax) * s), d = (toe[0] + 0.014) * s;
+      const to = new V3(ank.x + Math.sin(yawT) * d, 0, ank.z + Math.cos(yawT) * d); to.y = World.groundAt(to.x, to.z, e.y + 0.32);
+      F.step = { from: F.at.clone(), to, p0: F.pitch, y0: F.yaw, y1: yawT, landed: false }; }
+    const S = F.step, T = lerp(B.stepT[0], B.stepT[1], I), u = clamp01((b.tz - B.stepT0) / T), eu = Ease.inOutSine(u), lift = lerp(B.stepLift[0], B.stepLift[1], I) * s;
+    F.at = (F.stepAt || (F.stepAt = new V3())).copy(S.from).lerp(S.to, eu); F.at.y += lift * Math.sin(Math.PI * Math.min(1, u * 1.08));
+    F.cz = toe[0]; F.cy = toe[2]; F.pitch = lerp(S.p0, 0, eu) + 0.22 * Math.sin(Math.PI * u); F.yaw = S.y0 + wrapAngle(S.y1 - S.y0) * eu;
+    F.skid = false; F.air = u > 0.02 && u < 0.98; F.a = 1;
+    if (u >= 1 && !S.landed) { S.landed = true; const m = e.vm; m.run?.events.push(this.footEvent(e, 'settle', k, S.to, 0.7)); }
   },
   // the boot as drawn: its origin from its contact point, pitch and yaw; blended from the stride's own origin over the entry
   brakeBoot(e, F, phase) {
@@ -482,49 +536,73 @@ const VeeMove = {
     const o = _vkO.set(0, -F.cy * s, -F.cz * s).applyQuaternion(q).add(F.at || F.pos);
     let pitch = F.pitch, yaw = F.yaw;
     if (F.a < 1) { o.lerp(F.o0, 1 - F.a); o.y += 0.07 * s * Math.sin(Math.PI * F.a) * clamp01(F.o0.distanceTo(o) / 0.15); pitch = lerp(F.p0, pitch, F.a); yaw = F.y0 + wrapAngle(yaw - F.y0) * F.a; }
-    return veeBootTransform({ yaw, pitch, roll: 0, pivotZ: VEE_BOOT_BALL, contactZ: F.cz, contactY: F.cy, origin: o.clone(), ankleOffset: VEE_BOOT_ANKLE, down: true, phase, run: true, skid: F.skid }, s);
+    return veeBootTransform({ yaw, pitch, roll: 0, pivotZ: VEE_BOOT_BALL, contactZ: F.cz, contactY: F.cy, origin: o.clone(), ankleOffset: VEE_BOOT_ANKLE, down: !F.air, phase, run: true, skid: F.skid }, s);
   },
-  // ── the 180° pivot (System A): thrown back past ~135° at a run or a sprint. The decel is the stop's bite, the visual body (visYaw; the
-  // gameplay yaw and physics are the physics') coiling side-on as she sheds it, the head leading; at zero both boots go up onto their balls
-  // where they stand and turn under her as the body whips round, the braced back boot (ahead of her now) to land, the stabbed one to push;
-  // when the hips pass over the landing boot the stride takes her from those two boots (pivotHand), low, straight into the run
+  // ── the 180° pivot (System A): thrown back past ~135° at a run or a sprint. The decel is a wide, low, side-on skid (0.8-0.95 m between the
+  // boots along her path), the drawn body (visYaw; the gameplay yaw and physics are the physics') fully coiled before zero, leaning into the
+  // new way, the head leading. On the zero-speed frame she launches: the stabbed boot slapped flat and up onto its ball to drive her off,
+  // the other boot (the braced back one, ahead of her now) lifted with its knee driven on ahead of her hips, landing ~0.4 m out in front;
+  // the stride is seeded there (pivotHand), that boot in its first stance and the push boot in its first swing: no legs-together beat
   pivotSet(b, mv, mag) {
     const N = [mv[0] / mag, mv[1] / mag], HN = Math.atan2(N[0], N[1]);
     let d = wrapAngle(HN - b.H); const s = Math.abs(d) < d2r(165) ? Math.sign(d) : b.lead === 'R' ? 1 : -1; if (d * s < 0) d += s * TAU;
     Object.assign(b, { kind: 'pivot', N, HN, s, turn: d, lead: s > 0 ? 'R' : 'L', sg: s > 0 ? 1 : -1 });
   },
-  visFrac(b) { return b.tz < 0 ? 0.45 * Ease.inOutSine(sstep(0.25, 1, b.u)) : lerp(0.45, 1, Ease.outCubic(clamp01(b.tz / this.BRAKE.whipT))); },
+  visFrac(b) { return b.tz < 0 ? 0.45 * Ease.inOutSine(sstep(0.1, 0.85, b.u)) : lerp(0.45, 1, Ease.outCubic(clamp01(b.tz / (this.BRAKE.launchT * 0.8)))); },
   // the body's drawn heading under a pivot (player.js animate, vee.js): undefined otherwise
   visYaw(e) {
     const b = e.vm?.brake; if (!b || b.kind !== 'pivot' || !e.vm.run?.active) return undefined;
-    const v = b.H + b.turn * (b.rel ? b.fRel : this.visFrac(b));
+    const v = b.H + b.turn * (b.rel ? (b.fRel ?? this.visFrac(b)) : this.visFrac(b));
     return b.rel ? e.yaw + wrapAngle(v - e.yaw) * (1 - Ease.inOutSine(clamp01(b.rel / this.BRAKE.relT))) : v;
   },
   pivotPlant(e, m, w, b) {
     const B = this.BRAKE, I = b.I, J = e.J, s = e.scale || 1, toe = VEE_HEEL_ROWS.at(-1);
     if (!b.weld) { b.weld = true; this.brakeWeld(e, b); }
-    for (const k of ['R', 'L']) { const F = b.F[k], Bt = J['boot' + k]; if (!Bt?.quaternion) continue; // (the braced boot's contact moved onto its ball without moving the boot; the stabbed one stays on its tip: brakeFeet)
+    for (const k of ['R', 'L']) { const F = b.F[k], Bt = J['boot' + k]; if (!Bt?.quaternion) continue;
       F.wp0 = Bt.pitch || 0; F.wy0 = Bt.yaw ?? F.yaw;
       if (k === b.lead) { F.atTip = (F.at || F.pos).clone(); F.atToe = null; continue; }
-      F.at = _vkU.set(0, toe[2] * s, toe[0] * s).applyQuaternion(Bt.quaternion).add(Bt.origin).clone(); F.at.y = World.groundAt(F.at.x, F.at.z, e.y + 0.32); }
+      F.P0 = _vkU.set(0, toe[2] * s, toe[0] * s).applyQuaternion(Bt.quaternion).add(Bt.origin).clone(); F.P0.y = World.groundAt(F.P0.x, F.P0.z, e.y + 0.32); F.at = F.P0.clone(); }
     const at = b.F[b.lead].at || b.F[b.lead].pos, N = b.N;
     w.events.push(this.footEvent(e, 'strike', b.lead, at, 1));
-    FX.dust(at.x, at.y, at.z, Math.round(3 + 5 * I), { dir: [-N[0], -N[1]], speed: 3 + 2 * I, up: 0.5, size: [0.14, 0.32], life: [0.3, 0.6] });
-    const n = Math.round(lerp(B.burst[0], B.burst[1], I) * 0.7);
+    FX.dust(at.x, at.y, at.z, Math.round(4 + 6 * I), { dir: [-N[0], -N[1]], speed: 3 + 2.5 * I, up: 0.5, size: [0.14, 0.34], life: [0.3, 0.6] });
+    const n = Math.round(lerp(B.burst[0], B.burst[1], I) * 0.8);
     for (let i = 0; i < n; i++) FX.spark(at.x, at.y + 0.01, at.z, -N[0] * crand(2, 6) + crand(-2, 2), crand(0.8, 3), -N[1] * crand(2, 6) + crand(-2, 2),
       { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.28), grav: 9, len: 0.06 + 0.04 * I, width: 0.014 });
     if (e === Player) Cam.kickDir(N[0], -0.6, N[1], lerp(B.kick[0], B.kick[1], I));
-    const k = 0.35 * b.v0; e.clothImpulse = [b.D[0] * k, 0, b.D[1] * k];
+    const k = lerp(B.hair[0], B.hair[1], I) * b.v0; e.clothImpulse = [b.D[0] * k, 0, b.D[1] * k];
   },
-  // the stride seeded from the pivot's two boots: the landing one in its stance where it stands, the push one starting its swing from where it is
-  pivotHand(e, w, b) {
-    const rear = b.lead === 'R' ? 'L' : 'R', Fr = b.F[rear], Fp = b.F[b.lead];
-    w.hd = b.HN; w.straight = 1; w.turn = 0;
-    w.phase = veeCycle(w.duty * 0.35 - (rear === 'L' ? 0.5 : 0));
-    for (const q of w.feet) {
-      if (q.side === rear) { q.down = true; q.flat.copy(Fr.at || Fr.pos); q.yaw = b.HN; q.release = null; if (q.departure) q.departure.set(0, 0, 0); }
-      else { q.down = false; q.release = (Fp.atToe || Fp.at || Fp.pos).clone(); q.lastTread = q.release; }
+  // a boot through the launch: the push one slapped flat over its tip, up onto its ball and off it; the drive one lifted, its knee driven
+  // on, landing ahead of her hips
+  launchFoot(e, b, F, push, k) {
+    const B = this.BRAKE, P = B.pivot, I = b.I, s = e.scale || 1, toe = VEE_HEEL_ROWS.at(-1), tip = VEE_HEEL_SPIKE.tip, N = b.N, lk = clamp01(b.tz / B.launchT);
+    F.skid = false; F.a = 1;
+    if (push) {
+      const f1 = sstep(0, 0.2, lk), f2 = sstep(0.15, B.push, lk), off = sstep(B.push, 1, lk);
+      if (f2 <= 0) { F.cz = tip[0]; F.cy = tip[1]; F.at = F.atTip; F.pitch = lerp(F.wp0, 0, f1); F.yaw = F.wy0; F.air = false; return; }
+      if (!F.atToe) F.atToe = new V3(F.atTip.x + Math.sin(F.wy0) * (toe[0] - tip[0]) * s, F.atTip.y, F.atTip.z + Math.cos(F.wy0) * (toe[0] - tip[0]) * s);
+      F.cz = toe[0]; F.cy = toe[2]; F.pitch = 0.75 * f2 + 0.35 * off; F.yaw = F.wy0 + wrapAngle(b.HN - F.wy0) * f2 * 0.6;
+      // (off its ball it is carried after her, trailing ~0.5 m behind her hips and lifting: where the stride's first swing takes it from)
+      const T = _vkF.set(e.x - N[0] * 0.5 * s, 0, e.z - N[1] * 0.5 * s); T.y = World.groundAt(T.x, T.z, e.y + 0.32) + 0.1 * s;
+      F.at = (F.offAt || (F.offAt = new V3())).copy(F.atToe).lerp(T, Ease.inOutSine(off)); F.air = off > 0.05;
+      return;
     }
+    const sg = k === 'R' ? 1 : -1, Rx = -N[1], Rz = N[0], d = lerp(P.drive[0], P.drive[1], I), x = -sg * b.s * 0 + sg * 0.09; // (its own side of her new path)
+    const T = _vkF.set(e.x + (N[0] * d - Rx * x) * s, 0, e.z + (N[1] * d - Rz * x) * s); T.y = World.groundAt(T.x, T.z, e.y + 0.32);
+    const eu = Ease.inOutSine(lk);
+    F.at = (F.drv || (F.drv = new V3())).copy(F.P0).lerp(T, eu); F.at.y += lerp(P.lift[0], P.lift[1], I) * s * Math.sin(Math.PI * lk);
+    F.cz = toe[0]; F.cy = toe[2]; F.pitch = lerp(F.wp0, 0.05, eu) - 0.25 * Math.sin(Math.PI * lk); F.yaw = F.wy0 + wrapAngle(b.HN - F.wy0) * Ease.outCubic(lk);
+    F.air = lk > 0.02 && lk < 0.98; F.land = (F.landV || (F.landV = new V3())).copy(T);
+  },
+  // the stride seeded at the launch's landing: the drive boot in its first stance where it landed, the push boot in its first swing
+  pivotHand(e, w, b) {
+    const drive = b.lead === 'R' ? 'L' : 'R', Fd = b.F[drive], Fp = b.F[b.lead];
+    w.hd = b.HN; w.straight = 1; w.turn = 0;
+    w.phase = veeCycle(0.03 - (drive === 'L' ? 0.5 : 0));
+    for (const q of w.feet) {
+      if (q.side === drive) { q.down = true; q.flat.copy(Fd.land || Fd.at); q.yaw = b.HN; q.release = null; if (q.departure) q.departure.set(0, 0, 0); }
+      else { q.down = false; q.release = (Fp.at || Fp.pos).clone(); q.lastTread = q.release; }
+    }
+    w.events.push(this.footEvent(e, 'strike', drive, Fd.land || Fd.at, 1));
   },
   brakeWeld(e, b) { for (const k of ['R', 'L']) { const F = b.F[k]; F.at = F.pos.clone(); } },
   // zero: the lead boot slaps flat, the hips bottom out, the hair and the cuffs thrown on past her, the camera given its drop
@@ -533,13 +611,13 @@ const VeeMove = {
     w.events.push(this.footEvent(e, 'strike', b.lead, at, 1));
     FX.dust(at.x, at.y, at.z, Math.round(3 + 5 * I), { dir: [b.D[0], b.D[1]], speed: 2.5 + 1.5 * I, up: 0.6, size: [0.14, 0.32], life: [0.3, 0.6] });
     if (e === Player) Cam.kickDir(0, -1, 0, lerp(B.kick[0], B.kick[1], I));
-    const k = 0.45 * b.v0; e.clothImpulse = [b.D[0] * k, 0, b.D[1] * k];
+    const k = lerp(B.hair[0], B.hair[1], I) * b.v0; e.clothImpulse = [b.D[0] * k, 0, b.D[1] * k];
   },
   brakeFx(e, w, b, speed, along, dt) {
     const B = this.BRAKE, I = b.I, D = b.D, J = e.J;
-    // the hair and the cloth thrown on with the speed she sheds (dress.js clothImpulse)
+    // the cloth thrown on with the speed she sheds (dress.js clothImpulse); the hair's own throw is the bite's
     const lost = Math.max(0, (w.alongPrev ?? along) - along); w.alongPrev = along;
-    if (lost > 0 && b.tz < 0) { const k = lost * lerp(B.cloth[0], B.cloth[1], I); e.clothImpulse = [D[0] * k, 0, D[1] * k]; }
+    if (lost > 0 && b.tz < 0) { const k = lost * lerp(B.cloth[0], B.cloth[1], I) * 0.6; e.clothImpulse = [D[0] * k, 0, D[1] * k]; }
     if (b.ph === 'in' || b.ph === 'skid') {
       const lead = b.F[b.lead], rear = b.F[b.lead === 'R' ? 'L' : 'R'], tip = J['boot' + b.lead]?.treadWorld || lead.pos;
       if (b.t >= B.inT && !b.planted) { b.planted = true; if (e === Player) Cam.kickDir(D[0], -0.35, D[1], lerp(B.kick[0], B.kick[1], I) * 0.8);
@@ -565,55 +643,65 @@ const VeeMove = {
   // the body over it: channels on the stride's pose (mvVeeRun), weighted by w.bk
   brakeBody(e, w, out) {
     const b = e.vm.brake, B = this.BRAKE, I = b.I, k = w.bk; if (!b || !(k > 0)) return;
-    const hold = lerp(B.hold[0], B.hold[1], I), riseT = lerp(B.rise[0], B.rise[1], I), tz = b.tz;
-    const pv = b.kind === 'pivot', wk = pv && tz >= 0 ? Ease.outCubic(clamp01(tz / B.whipT)) : 0;
-    const rise = tz < 0 || pv ? 0 : Ease.inOutSine(clamp01((tz - hold) / riseT)), depth = sstep(0, 0.55, b.u);
-    const bite = tz < 0 ? sstep(0.7, 1, b.u) : 1 - sstep(pv ? 0 : hold, (pv ? 0 : hold) + 0.06, tz);
-    const pulse = (t, T) => (t > 0 ? t / T * Math.exp(1 - t / T) : 0);
-    const hyB = lerp(B.hy[0], B.hy[1], I);
-    let hy = lerp(-0.08, hyB, depth) - lerp(B.bite[0], B.bite[1], I) * bite;
-    hy = lerp(hy, -0.13, rise);
-    let lean = lerp(d2r(5), d2r(lerp(B.lean[0], B.lean[1], I)), sstep(0.15, 0.65, b.u)) * (1 - 0.55 * rise);
-    if (pv) lean = lerp(lean, d2r(lerp(24, 32, I)), wk); // (the whip: low, driving into the new run)
-    const cl = d2r(2) + d2r(4) * sstep(0.5, 1, b.u) * (1 - rise) + d2r(lerp(B.plunge[0], B.plunge[1], I)) * pulse(Math.max(0, tz), 0.035) - d2r(lerp(B.recoil[0], B.recoil[1], I)) * pulse(tz - 0.085, 0.04);
-    const tw = 1 - 0.5 * rise, sg = b.sg;
-    const set = (c, v) => { out[c] = lerp(out[c], v, k); };
-    set('hy', hy);
-    // (the hips' fall held to 1.65 m/s, ~2.8 cm a frame: a jog's stop is eight frames, and its depth is reached by the bite, not popped to)
-    const want = out.hy; if (w.bkHy != null) { const r = 1.65 * (w.dt || 1 / 60); out.hy = clamp(out.hy, w.bkHy - r, w.bkHy + r); } w.bkHy = out.hy; w.bkLag = Math.abs(want - out.hy);
-    set('hx', -sg * 0.03 * tw); set('hz', lerp(-0.05, 0.02, bite) * tw);
-    if (!pv) { set('lean', lean); set('cLean', cl); set('yaw', -sg * d2r(lerp(B.twist[0], B.twist[1], I)) * tw); set('cYaw', sg * d2r(lerp(B.sq[0], B.sq[1], I)) * tw);
-      set('roll', -sg * d2r(3) * tw); set('pR', 0); set('hdP', -d2r(lerp(B.head[0], B.head[1], I)) * (1 - 0.6 * rise));
-      out.hdY = out.yaw + out.cYaw;
-    } else { // (the pivot: the chest ahead of the hips into the turn and the head ahead of both, the remaining turn its lead; unwound by the whip's end)
-      const S = b.s, coil = tz < 0 ? sstep(0.3, 1, b.u) : 1 - wk, rem = Math.abs(b.turn) * (1 - this.visFrac(b)), look = Math.min(d2r(75), rem) * sstep(0, 0.35, b.u);
-      set('lean', lean); set('cLean', d2r(3)); set('yaw', -S * d2r(14) * coil); set('cYaw', S * d2r(20) * coil); set('roll', 0); set('pR', 0);
-      set('hdP', -d2r(lerp(B.head[0], B.head[1], I)) * (1 - 0.5 * wk));
-      out.hdY = out.yaw + out.cYaw - S * look * k;
+    const tz = b.tz, pre = tz < 0, sg = b.sg, set = (c, v) => { out[c] = lerp(out[c], v, k); };
+    const depth = sstep(0, 0.45, b.u), biteK = pre ? sstep(0.55, 0.92, b.u) : 1 - sstep(0.02, 0.07, tz);
+    let hy, lean, hz, yaw, cYaw, roll, hdP, look = 0, tip;
+    if (b.kind !== 'pivot') {
+      const stepT = lerp(B.stepT[0], B.stepT[1], I), up = pre || tz < B.stepT0 ? 0 : Ease.outCubic(clamp01((tz - B.stepT0) / stepT));
+      const back = d2r(lerp(B.back[0], B.back[1], I)), plunge = d2r(lerp(B.plunge[0], B.plunge[1], I)), hzB = lerp(B.hz[0], B.hz[1], I);
+      hy = lerp(lerp(-0.06, lerp(B.hy[0], B.hy[1], I), depth) - lerp(B.bite[0], B.bite[1], I) * biteK, B.hyUp, up);
+      // the torso: back against the skid; on the bite plunged forward in two frames; recovering to her stand through the step
+      if (pre) lean = lerp(d2r(4), -back, sstep(0.05, 0.5, b.u));
+      else { const a = Ease.outCubic(sstep(0, 0.035, tz)), r = Ease.inOutSine(sstep(0.035, B.stepT0 + 0.1, tz)); lean = lerp(lerp(-back, plunge, a), d2r(8), r); }
+      if (!pre && b.hzEnd == null) { const F = b.F[b.lead], a = F.at || F.pos, r = Moves.toRoot(e, a.x, a.z, [0, 0]), s = e.scale || 1;
+        b.hzEnd = 0.85 * ((r[1] / s + B.ready[0]) / 2 - (this.stanceOf(e, 0)[1] + this.stanceOf(e, 1)[1]) / 2); } // (the stand's hips over the long stance: settleFeet)
+      hz = pre ? hzB * sstep(0, 0.5, b.u) : lerp(hzB + 0.05 * sstep(0, 0.035, tz), b.hzEnd, up);
+      const tw = pre ? sstep(0, 0.5, b.u) : 1 - up;
+      yaw = sg * d2r(lerp(B.twist[0], B.twist[1], I)) * tw; cYaw = -sg * d2r(lerp(B.counter[0], B.counter[1], I)) * tw; roll = sg * d2r(4) * tw;
+      hdP = -lean * 0.75 + d2r(5) * biteK;
+      tip = lerp(B.pelvis[0], B.pelvis[1], I) * (1 - up);
+    } else {
+      const P = B.pivot, S = b.s, lk = pre ? 0 : clamp01(tz / B.launchT), coil = pre ? sstep(0.1, 0.85, b.u) : 1 - Ease.outCubic(sstep(0, 0.7, lk));
+      const hyC = lerp(lerp(-0.06, lerp(P.hy[0], P.hy[1], I), depth) - lerp(B.bite[0], B.bite[1], I) * biteK, -0.01, Ease.outCubic(sstep(0, 0.85, lk)));
+      hy = hyC;
+      lean = pre ? -d2r(5) * coil : lerp(-d2r(5), d2r(lerp(P.lean[0], P.lean[1], I)), Ease.outCubic(sstep(0, 0.6, lk)));
+      hz = pre ? 0 : P.hz * Ease.outCubic(lk);
+      yaw = -S * d2r(16) * coil; cYaw = S * d2r(22) * coil; roll = -S * d2r(lerp(P.roll[0], P.roll[1], I)) * coil;
+      hdP = -lean * 0.6;
+      const rem = Math.abs(b.turn) * (1 - this.visFrac(b)); look = Math.min(d2r(75), rem) * sstep(0, 0.3, b.u);
+      tip = lerp(B.pelvis[0], B.pelvis[1], I) * coil;
     }
-    w.bkTip = lerp(B.pelvis[0], B.pelvis[1], I) * (1 - 0.6 * rise); // (the pelvis' tip: finishRun)
+    out.hy = lerp(out.hy, this.hipFollow(w, lerp(out.hy, hy, k)), Math.min(1, k * 40)); // (the follower's own: hipFollow)
+    set('hx', 0); set('hz', hz); set('lean', lean); set('cLean', 0); set('yaw', yaw); set('cYaw', cYaw); set('roll', roll); set('pR', 0); set('hdP', hdP);
+    out.hdY = out.yaw + out.cYaw - (b.kind === 'pivot' ? b.s * look * k : 0);
+    w.bkTip = tip; // (the pelvis' tip: finishRun)
   },
-  // the arms over the stride's carry (runCarry), on this tick's torso: sheathed, the left hand clamping the saya and the right flung low and
-  // back-out for the counterweight (at the sprint, down and out at the tarmac); drawn, the sword arm braced long and back, the blade low
-  // behind her like a rudder, the free hand low across the lead knee
+  // the arms over the stride's carry (runCarry), on this tick's torso. Sheathed: the left hand clamping the saya; the right flung wide and
+  // low behind her through the skid (35-50° out), snapped onto the tsuka on the bite. Drawn: through the skid the sword arm swept out low
+  // and wide behind her, the blade ~40° off the saya's line, the tip snapped forward into a low diagonal guard on the bite; the free hand
+  // low over the lead knee. The pivot: the blade trailing the whip ~30° before it is pulled into the run's carry
   brakeCarry(e, p, J, w, drawn) {
-    const b = e.vm.brake, k = w.bk * (1 - (b.tz < 0 ? 0 : 0.7 * clamp01((b.tz - 0.04) / 0.14))); if (!(k > 0)) return;
-    const s = e.scale || 1, I = b.I, R = _vkR, L = _vkL;
+    const b = e.vm.brake, k = w.bk; if (!(k > 0) || !b) return;
+    const s = e.scale || 1, I = b.I, R = _vkR, L = _vkL, pv = b.kind === 'pivot', tz = b.tz;
+    const g = pv ? 0 : tz < 0 ? 0 : Ease.outCubic(sstep(0, 0.04, tz)); // (the snap to guard on the bite)
+    const kk = pv && tz >= 0 ? k * (1 - sstep(0.3, 1, clamp01(tz / this.BRAKE.launchT))) : k;
     if (!drawn) {
       this.hip(e, p, L, _vkF, J); L.addScaledVector(_vkF, 0.05 * s).y += 0.012 * s;
-      this.armHand(e, J, p, 'R', -0.85, d2r(28), 0.17, R);
-      const gy = World.groundAt(e.x, e.z, e.y + 0.3), D = b.D; // (the sprint's: the fingertips down and out over the tarmac)
-      _vkU.set(e.x + (D[0] * 0.2 - D[1] * 0.46) * s, gy + 0.36 * s, e.z + (D[1] * 0.2 + D[0] * 0.46) * s);
-      R.lerp(_vkU, sstep(0.55, 1, I));
+      this.armHand(e, J, p, 'R', -0.62, d2r(16), lerp(0.36, 0.44, I), R);
+      if (g > 0) { this.hiltHand(e, p, J, _vkU); R.lerp(_vkU, g); }
     } else {
-      this.armHand(e, J, p, 'R', -1.05, d2r(22), 0.15, R);
+      this.armHand(e, J, p, 'R', lerp(-0.95, 0.45, g), d2r(lerp(18, 52, g)), lerp(lerp(0.34, 0.42, I), 0.1, g), R);
       this.armHand(e, J, p, 'L', 0.55, d2r(40), 0.03, L); L.y -= 0.1 * s;
     }
-    this.runHand(e, p, J, 'R', R, k); this.runHand(e, p, J, 'L', L, k);
+    this.runHand(e, p, J, 'R', R, kk); this.runHand(e, p, J, 'L', L, kk);
     if (!drawn) return;
-    p.bY += wrapAngle(d2r(172) + p.yaw + p.cYaw - p.bY) * k;
-    p.bP = lerp(p.bP, d2r(-24), k);
-    p.bR += wrapAngle(d2r(190) - p.bR) * k;
+    const fwd = p.yaw + p.cYaw;
+    let bY = fwd + d2r(180) + d2r(40) * (pv ? 0.3 : 1), bP = d2r(-26);
+    if (pv) bY += (tz < 0 ? 0 : -b.s * d2r(30) * Math.sin(Math.PI * clamp01(tz / this.BRAKE.launchT)));
+    else if (g > 0) { bY = lerp(bY, fwd + d2r(18), g); bP = lerp(bP, d2r(-24), g); }
+    p.bY += wrapAngle(bY - p.bY) * kk;
+    p.bP = lerp(p.bP, bP, kk);
+    p.bR += wrapAngle(d2r(190) - p.bR) * kk;
   },
   footEvent(e, type, side, at, load) {
     return { type, side, tick: Math.round(e.time * 120), worldPos: at.toArray(), surface: World.surfaceAt(at.x, at.y, at.z), load };
@@ -1871,7 +1959,7 @@ const VeeMove = {
     // A hit, death or Counter can leave the throw without its catch: never leave the blade stranded in the air.
     if (P.vt && P.state !== 'vThrowC') P.vt = null;
     const m = this.st(P), a = P.anim, own = (!!a.clip && !a.done) || (!!a.overlay && (a.ovW || 0) > 0.02), v = Math.hypot(P.vx, P.vz), t = P.time; // (an upper-body overlay too: a parry on the move is one, and the layers were drawing over it)
-    if (m.brake && !m.brake.done && !this.brakeLive(P)) this.endBrake(P); // (any other input ends the brake on its frame; a finished one draws its last frame, and the stand takes its boots from it: settleFeet)
+    if (m.brake && !m.brake.done && !this.brakeLive(P)) this.cutBrake(P); // (any other input ends the brake on its frame; a finished one draws its last frame, and the stand takes its boots from it: settleFeet)
     m.breath += dt * (P.hp < 30 ? 7.5 : 2.6);
     const free = (P.state === 'free' || P.state === 'vImpaleCharge') && !own, W = m.w; // (the thrust's charge runs on her own legs)
     // each layer eased in and out (a tenth of a second), so a change of what she's doing never pops: each works on its own copy of the body's
@@ -1929,7 +2017,8 @@ const VeeMove = {
       rigTorso(P, _veeTorso, p);
       this.sayaHand(P, p, _veeTorso, wL, 0.02);
     }
-    this.settleFeet(P, p, m, dt, free && P.state === 'free' && P.onGround && v < 0.8 && !m.brake && !P.guarding && !P.beamHold && !Input.held('jump') && !P.jumpCharging() && !m.loadL && !m.act && !m.exit && !m.story);
+    const ovOnly = own && !(a.clip && !a.done) && (m.brakeExit != null || !!m.settle?.own); // (out of a brake an upper-body overlay (a parry) leaves her legs where the brake left them)
+    this.settleFeet(P, p, m, dt, (free || ovOnly) && P.state === 'free' && P.onGround && v < 0.8 && !m.brake && !P.guarding && !P.beamHold && !Input.held('jump') && !P.jumpCharging() && !m.loadL && !m.act && !m.exit && !m.story);
   },
 
   // A stop lands the feet where they were, then steps into her stance. A new input always owns the next frame.
@@ -1968,6 +2057,12 @@ const VeeMove = {
       }
     }
     s.active = true; s.hold = false; s.t += dt; s.yawRate = dt > 0 ? wrapAngle(P.yaw - s.yaw) / dt : 0; s.yaw = P.yaw;
+    // (out of a brake: her stand is where the brake left her boots, the lead still welded where it bit, for a breath; then calm steps home)
+    if (s.t <= dt && tall && m.brakeExit != null && Time.game - m.brakeExit < 0.1) s.own = s.feet.map((q) => { const r = Moves.toRoot(P, q.x, q.z, [0, 0]); return [r[0], r[1], wrapAngle(P.yaw - q.h)]; });
+    else if (s.t <= dt) s.own = null;
+    if (s.t <= dt) m.brakeExit = null;
+    s.homeZ = (ST[0][1] + ST[1][1]) / 2;
+    if (s.own && s.t < 1.1) for (let f = 0; f < 2; f++) for (let i = 0; i < 3; i++) ST[f][i] = s.own[f][i];
     if (tall) for (let f = 0; f < 2; f++) { const q = s.feet[f]; if (Math.hypot(q.x - P.x, q.z - P.z) > 1.5 * (P.scale || 1)) { const w2 = Moves.toWorld(P, ST[f][0], ST[f][1], [0, 0]); q.x = w2[0]; q.z = w2[1]; q.h = P.yaw - ST[f][2]; q.step = null; q.y0 = 0; } } // (a teleport: home at once)
     s.stepDur = tall ? VEE_IDLE.steps : null;
     Moves.plantFeet(P, p, s, ST, dt);
@@ -1976,6 +2071,8 @@ const VeeMove = {
     if (s.t < landing) for (let f = 0; f < 2; f++) p['f' + (f ? 'L' : 'R') + 'y'] += s.feet[f].y0 * (1 - sstep(0, landing, s.t));
     const swing = s.feet[0].step ? -1 : s.feet[1].step ? 1 : 0;
     s.weight = damp(s.weight || 0, swing, 16, dt); p.hx += s.weight * 0.025; p.pR += s.weight * 0.035;
+    if (s.own) { // (her hips over the brake's long stance, following the feet home)
+      const z = (p.fRz + p.fLz) / 2 - s.homeZ; p.hz += z * 0.85; if (s.t >= 1.1 && Math.abs(z) < 0.01) s.own = null; }
   },
 
   // the blade that grows and shrinks (§1), made plain (2026-10-09, the user: "her blade length increases and decreases, I wish that was made

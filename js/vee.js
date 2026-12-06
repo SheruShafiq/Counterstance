@@ -24,7 +24,7 @@ defineHero('vee', {
     : cls === 'shell' ? A.parryCleave : cls === 'bolt' ? A.parryBolt : cls === 'wave' ? A.parryWave
     : pickFrom(dy > 0.4 ? A.parryHighs : dy < -0.45 ? A.parryLows : A.parryMids)),
   moves: (P, proc) => Moves.swapVee(P, proc), // her legs built Clyde's way (moves.js, CS-238; live 2026-10-17)
-  pose: (P, p, dt) => { VeeMove.pose(P, p, dt); VeeFlourish.apply(P, p, dt); VeeMove.finishWalk(P, p); },
+  pose: (P, p, dt) => { VeeMove.pose(P, p, dt); VeeFlourish.apply(P, p, dt); VeeMove.finishWalk(P, p); VeeMove.footEase(P, p, dt); },
   visYaw: (P) => VeeMove.visYaw(P), // (her drawn heading under a pivot, player.js animate: the gameplay yaw is the physics')
   postUpdate: (P, dt) => { VeeFlourish.watch(P, dt); VeeMove.update(P, dt); },
   reset: (P) => { P.vm = null; P._veeSignal = null; P.vGrip = 0; P.vfl = null; P.vflKill = null; P.vflRest = 0; P.vflRestK = null; P.vflSpinAt = -99; P.vflWas = null; }, // (a fresh start forgets her flourishes) // a heavy parry's strain ending, rest after a fight
