@@ -2008,11 +2008,11 @@ registerProcessor('cs-tp', CsTp);`;
   const RB = {
     HOT: Math.pow(10, 7.9 / 20), breakT: -9, gear: 0, lift: 0.62, k0: 0, side: 1, prep: false,
     // the held layers' levels (the one-shots' are their DEEP refs)
-    LV: { hull: 0.021, air: 0.021, silk: 0.003, coil: 0.05, draw: 0.016, inhale: 0.12 },
+    LV: { hull: 0.023, air: 0.025, silk: 0.003, coil: 0.05, draw: 0.016, inhale: 0.12, carve: 1.2, shear: 0.04, skid: 2.5, pass: 2, thump: 0.8 },
     live: () => ctx && started && !(ctx instanceof OfflineAudioContext) && !bakeCap,
     buses() {
-      if (this.c === ctx) return this; this.c = ctx; this.coil = null; this.hull = null;
-      this.evt = rbGain(RB_STEM === 'bed' ? 0 : 1); this.evt.connect(sfx); this.feet = rbGain(1); this.feet.connect(this.evt);
+      if (this.c === ctx) return this; this.c = ctx; this.coil = null; this.hull = null; this.cv = this.sh = this.sk = null;
+      this.evt = rbGain(RB_STEM === 'bed' ? 0 : 1); this.evt.connect(sfx); this.feet = rbGain(1); this.fd = rbGain(1); this.feet.connect(this.fd); this.fd.connect(this.evt); // (fd: the carve's duck on the footfalls)
       const bo = rbGain(RB_STEM === 'events' ? 0 : 1); bo.connect(sfx); this.bed = rbGain(1); this.bed.connect(bo); return this;
     },
     ready() { if (!this.prep) { this.prep = true; deepPrepare(); } },
@@ -2039,7 +2039,7 @@ registerProcessor('cs-tp', CsTp);`;
     charge(k, bonus) {
       if (!this.live()) return; if (k > 0) this.ready();
       if (k > 0 && !this.coil) { this.buses(); const C = this.coil = {};
-        C.lp = rbBq('lowpass', 140, 1.1); const ws = ctx.createWaveShaper(); ws.curve = softCurve; const hp = rbBq('highpass', 32), top = rbBq('lowpass', 1600, 0.6);
+        C.lp = rbBq('lowpass', 140, 1.1); const ws = ctx.createWaveShaper(); ws.curve = softCurve; const hp = rbBq('highpass', 32), top = rbBq('lowpass', 1100, 0.6);
         C.am = rbGain(1); C.lfo = rbOsc('sine', 6); const ld = rbGain(0.15); C.lfo.connect(ld); ld.connect(C.am.gain); C.g = rbGain(0);
         C.a = rbOsc('sawtooth', 56); C.b = rbOsc('sawtooth', 56 * 1.008); C.s = rbOsc('sine', 28); const sg = rbGain(0.5); C.s.connect(sg); sg.connect(C.lp); C.a.connect(C.lp); C.b.connect(C.lp);
         const n = rbLoop(brown, 0.5); C.nlp = rbBq('lowpass', 160, 0.7); const ng = rbGain(0.5); n.connect(C.nlp); C.nlp.connect(ng); ng.connect(ws);
@@ -2049,9 +2049,9 @@ registerProcessor('cs-tp', CsTp);`;
       const C = this.coil; if (!C) return; const t = now(), on = !muted && k > 0, K = clamp01(k), B = Math.min(8, bonus || 0);
       glide(C.g.gain, on ? this.LV.coil * (0.25 + 0.75 * Math.pow(K, 1.3)) * (1 + 0.04 * B) : 0, t, on ? 0.06 : 0.03);
       const f = 56 - 5 * K - 0.4 * B; glide(C.a.frequency, f, t, 0.1); glide(C.b.frequency, f * (1.008 + 0.002 * K), t, 0.1); glide(C.s.frequency, f / 2, t, 0.1);
-      glide(C.lp.frequency, Math.min(1500, 140 + 760 * Math.pow(K, 1.2) + 70 * B), t, 0.08); glide(C.nlp.frequency, 160 + 260 * K, t, 0.08); glide(C.lfo.frequency, 6 + 8 * K + B, t, 0.1);
+      glide(C.lp.frequency, Math.min(1100, 140 + 560 * Math.pow(K, 1.2) + 50 * B), t, 0.08); glide(C.nlp.frequency, 160 + 260 * K, t, 0.08); glide(C.lfo.frequency, 6 + 8 * K + B, t, 0.1); // (round 2: under ~1.1 kHz, pneumatic, not a shaver's buzz)
       const fd = 280 + 1120 * Math.pow(K, 1.6); glide(C.dg.gain, on ? this.LV.draw * Math.pow(K, 1.6) : 0, t, on ? 0.06 : 0.03); glide(C.d1.frequency, fd, t, 0.06); glide(C.d2.frequency, fd * 2.6, t, 0.06);
-      if (on) for (const q of [0.3, 0.62, 0.88]) if (this.k0 < q && K >= q) { this.side = -this.side; this.shot('rbCreak', { gain: 0.7 + 0.4 * K, pan: 0.12 * this.side }); }
+      if (on) for (const [q, ck] of [[0.3, 0.6], [0.62, 1], [0.88, 1.4]]) if (this.k0 < q && K >= q) { this.side = -this.side; this.shot('rbCreak', { k: ck, gain: 0.7 + 0.4 * K, pan: 0.12 * this.side }); } // (each tighter)
       this.k0 = on ? K : 0;
     },
     // the break (rushBreak; the launch's boom and the burst fold into it): the coil and the bed out in 8 ms; 25 ms of air sucked in, rising
@@ -2073,23 +2073,100 @@ registerProcessor('cs-tp', CsTp);`;
       if (!this.live()) return; const t = now(), G = Math.min(3, gear); this.gear = gear; this.lift = [0.62, 0.7, 0.85, 1, 1.07][Math.min(4, gear)];
       if (gear === 1 && t - this.breakT < 0.35) return; // (the break carried her past 15.5: one hit, not two)
       this.ready(); this.duck([-4, -7, -10, -11][Math.min(4, gear) - 1], [0.04, 0.06, 0.085, 0.095][Math.min(4, gear) - 1], 0.22);
-      if (G >= 3) { const f = this.buses().feet.gain; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.linearRampToValueAtTime(0.5, t + 0.004); f.setValueAtTime(0.5, t + 0.025); f.linearRampToValueAtTime(1, t + 0.06); }
+      if (G >= 2) { const f = this.buses().feet.gain; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.linearRampToValueAtTime(0.5, t + 0.004); f.setValueAtTime(0.5, t + 0.025); f.linearRampToValueAtTime(1, t + 0.06); }
       this.shot('rbGear', { g: G, gain: gear >= 4 ? 1.2 : 1, rate: gear >= 4 ? 0.94 : 1, delay: G >= 3 ? 0.02 : 0, hot: G >= 3 });
     },
     // her footfalls over 15 m/s (say stepHeelSprint; at or under it her heel as it is): the heel's click darker and quieter as she goes faster
-    // (its own low body cut away: at ten a second it rang into a drum roll), under it vee_rushFoot's weight growing in; each step a little
-    // different (±2 dB, ±5%), the right foot heavier and lower than the left, so it strides rather than loops
+    // (its own low body cut away), under it vee_rushFoot's weight and scuff growing in. Round 2 (Neon: "a metronomic motorboat chatter"):
+    // the stride accented, her right (lead) foot landing it and the left sitting back 6 dB, one in five the other way round; each step its
+    // own take from two pools (accent, light), its own heel brightness (a 2.6-5.2 kHz top), ±2 dB, ±5%; the whole ~4 dB down at the top
     foot(o) {
-      const sp = o.sp ?? 0; if (sp <= 15) return false; this.ready();
-      const m = clamp01((sp - 15) / 18), g = clamp(Number.isFinite(o.k) ? o.k : 1, 0.25, 1.25), side = (o.pan || 0) < 0 ? -1 : 1, j = Math.pow(10, crand(-2, 2) / 20) * (side > 0 ? 1.19 : 1), r = (1 + crand(-0.05, 0.05)) * (side > 0 ? 0.96 : 1);
-      if (!this.shot('stepHeelSprint', { gain: g * Math.pow(10, -5 * m / 20) * j, rate: r, pan: o.pan, to: this.buses().feet, filt: [['highpass', 20 + 680 * m], ['lowpass', 12000 - 7000 * m]] })) return false;
-      this.shot('rbFoot', { gain: g * Math.pow(m, 0.7) * j, rate: r, pan: 0.12 * side, to: this.feet }); return true;
+      if (this.hushed()) return true; const sp = o.sp ?? 0; if (sp <= 15) return false; this.ready();
+      const m = clamp01((sp - 15) / 18), g = clamp(Number.isFinite(o.k) ? o.k : 1, 0.25, 1.25), side = (o.pan || 0) < 0 ? -1 : 1, acc = (side > 0) !== (Math.random() < 0.2);
+      const j = Math.pow(10, crand(-2, 2) / 20) * (acc ? 1 : Math.pow(10, -6 * m / 20)), r = crand(0.95, 1.05) * (acc ? 0.96 : 1.02);
+      if (!this.shot('stepHeelSprint', { gain: g * Math.pow(10, -9 * m / 20) * j, rate: r, pan: o.pan, to: this.buses().feet, filt: [['highpass', 20 + 680 * m], ['lowpass', crand(2600, 5200) + (1 - m) * 7000]] })) return false;
+      this.shot('rbFoot', { a: acc ? 1 : 0, gain: 0.75 * g * Math.pow(m, 0.7) * j, rate: r * crand(0.97, 1.03), pan: crand(0.06, 0.16) * side, to: this.feet }); return true;
+    },
+    // the footfalls held back through the hard stop's skid and for a moment after she stands (the review: "they keep firing through the
+    // braced two-boot skid", then ticks at 0 m/s), until she moves again
+    hushed() { return this.stopping || (now() < (this.quietT || 0) && typeof Player !== 'undefined' && Math.hypot(Player.vx || 0, Player.vz || 0) < 1); },
+    // a held loop of vee_rushCarve onto the events (the turns' carve, the stop's skid): through a band and a top, its level and pan glided
+    carveVoice(pan) { const T = deepTakes.get('own|rbCarve|0'); if (!T || !T.length) { deepPrepare(); return null; }
+      const s = ctx.createBufferSource(); s.buffer = T[0].b; s.loop = true; s.start(now(), crand(0, T[0].b.duration));
+      const hp = rbBq('highpass', 140, 0.6), bp = rbBq('bandpass', 1500, 0.6), lp = rbBq('lowpass', 4000, 0.6), g = rbGain(0), p = ctx.createStereoPanner(); p.pan.value = pan;
+      s.connect(hp); hp.connect(bp); bp.connect(lp); lp.connect(g); g.connect(p); p.connect(this.evt);
+      return { s, hp, bp, lp, g, p, base: DEEP.rbCarve.ref() / Math.max(1e-6, T[0].loud), kill(t) { glide(g.gain, 0, t, 0.01); setTimeout(() => { try { s.stop(); for (const x of [s, hp, bp, lp, g, p]) x.disconnect(); } catch (e) { /* gone */ } }, 300); } }; },
+    // her motion, read each step off Player (no new telemetry from movement.js): the turns and the stop's skid
+    // Turns (round 2): her heading's rate off her velocity, smoothed over ~30 ms; the lateral load from it and her speed. Under load: the
+    // concrete carve (vee_rushCarve, its top opening 1.1 to 4.2 kHz and its speed rising with the load, panned to the outside foot), an air
+    // shear on the inside (pink through a band 800 Hz-2.6 kHz, in 40 ms, out over 220 ms), an edge bite (vee_rushBite) on each turn's
+    // entry and each slalom reversal, the footfalls ducked up to 8 dB, the bed's pressure leaning in (bedTick)
+    motion(hs) {
+      if (typeof Player === 'undefined' || !this.live()) return; const P = Player, pt = P.time; if (pt === this.pt) return; const dt = clamp(pt - (this.pt ?? pt), 0, 0.1); this.pt = pt;
+      const t = now(), ground = !!P.onGround, h = Math.atan2(P.vx || 0, P.vz || 0), dh = this.ph === undefined || dt <= 0 || hs < 3 ? 0 : Math.atan2(Math.sin(h - this.ph), Math.cos(h - this.ph)) / dt; this.ph = h;
+      this.yr = (this.yr || 0) + ((ground && !this.stopping ? dh : 0) - (this.yr || 0)) * clamp01(dt / 0.03);
+      const yr = this.yr, out = yr >= 0 ? 1 : -1, lat = this.latG = clamp01((Math.abs(yr) - 0.8) / 3.2) * clamp01((hs - 12) / 10), spk = clamp01(hs / 33);
+      if (lat > 0.02 || this.cv) { this.buses(); this.ready();
+        if (!this.cv && lat > 0.02) { this.cv = this.carveVoice(0.35 * out); const n = rbLoop(pink, crand(0, 2)), bp = rbBq('bandpass', 800, 1.4), g = rbGain(0), p = ctx.createStereoPanner(); n.connect(bp); bp.connect(g); g.connect(p); p.connect(this.evt); this.sh = { n, bp, g, p }; }
+        const C = this.cv, S = this.sh, on = !muted && ok();
+        if (C) { glide(C.g.gain, on ? C.base * this.LV.carve * Math.pow(lat, 1.2) : 0, t, lat > (C.l || 0) ? 0.025 : 0.075); C.l = lat; glide(C.lp.frequency, 1100 + 3100 * lat * spk, t, 0.03); glide(C.bp.frequency, 900 + 1400 * lat, t, 0.03); glide(C.s.playbackRate, 0.88 + 0.36 * spk, t, 0.1); glide(C.p.pan, 0.35 * out, t, 0.035); }
+        if (S) { glide(S.g.gain, on ? this.LV.shear * lat : 0, t, lat > (S.l || 0) ? 0.04 : 0.22); S.l = lat; glide(S.bp.frequency, 800 + 1800 * lat, t, 0.04); glide(S.p.pan, -0.6 * out, t, 0.035); }
+        glide(this.fd.gain, 1 - 0.6 * lat, t, 0.03);
+        const flip = this.bs && this.bs !== out && Math.abs(yr) > 1.4 && hs > 20;
+        if (((this.l0 || 0) < 0.35 && lat >= 0.35 || flip) && t - (this.biteT || -9) > 0.22) { this.biteT = t; this.bs = out; this.bn = (this.bn || 0) + 1; this.shot('rbBite', { rate: crand(0.9, 1.1) * (this.bn % 2 ? 1.08 : 1), pan: 0.3 * out, gain: 0.7 + 0.5 * lat }); }
+        if (Math.abs(yr) < 0.5) this.bs = 0; else if (!this.bs) this.bs = out;
+      }
+      this.l0 = lat;
+      // the stop's skid (round 2): two decorrelated loops of the carve, ±0.25, locked to her speed: the band falling 3.2 kHz to 550 Hz and
+      // the loop slowing as she slows, its level steep under 3 m/s and gone by 0.5 m/s (no overhang); a heel set down at 1.5 m/s
+      if (this.stopping) {
+        if (!this.sk) this.sk = [this.carveVoice(-0.25), this.carveVoice(0.25)].filter(Boolean);
+        const nv = clamp01(hs / 30), lv = hs < 0.5 ? 0 : Math.pow(clamp01((hs - 0.5) / 2.5), 1.5) * (0.55 + 0.45 * clamp01(hs / 22));
+        for (const C of this.sk) { glide(C.g.gain, muted ? 0 : C.base * this.LV.skid * lv, t, hs < 0.5 ? 0.01 : 0.03); glide(C.bp.frequency, 550 + 2650 * nv, t, 0.03); glide(C.lp.frequency, 1500 + 3500 * nv, t, 0.03); glide(C.s.playbackRate, 0.55 + 0.7 * nv, t, 0.03); }
+        if (hs < 1.5 && !this.settled) { this.settled = true; this.shot('stepHeelSprint', { gain: 0.6, pan: -0.05, filt: [['lowpass', 6500]] }); this.shot('rbCreak', { k: 0.6, gain: 0.5 }); }
+        if (hs < 0.5 || t - this.stopT > 3 || hs > (this.stopV || 0) + 2) this.unstop(t);
+      }
+    },
+    // a hard stop out of the rush (rushStop, movement.js rushFoley): the plant (vee_rushPlant, past the compressor like the break: its
+    // bookend), the footfalls held back, the skid (motion), and the pressure collapsing (bedTick)
+    stop(v) { if (!this.live() || !ok()) return; this.buses(); this.ready(); const t = now(); this.stopping = true; this.stopT = t; this.stopV = v; this.settled = false;
+      this.shot('rbPlant', { hot: true, gain: 0.7 + 0.3 * clamp01((v - 12) / 20) }); },
+    unstop(t) { this.stopping = false; this.quietT = t + 1.3; if (this.sk) { for (const C of this.sk) C.kill(t); this.sk = null; } },
+    // a pass-by (rushPass, movement.js rushFoley: a narrow block crossing behind her, within 7 m): a Doppler air-whip on its side, per side
+    // its own cooldown (0.2 s; 0.17 over 28 m/s), the same structure's other posts this step folded in (three or more: a big one, a pressure
+    // thump under it), a twin pair on both sides 12 ms apart
+    pass(lat, sp) {
+      if (!this.live() || !ok()) return; this.buses(); const t = now(), side = lat < 0 ? -1 : 1, S = this.ps || (this.ps = { [-1]: { t: -9, n: 0, big: false }, 1: { t: -9, n: 0, big: false } }), q = S[side], d = Math.abs(lat);
+      if (t - q.t < 0.04) { q.n++; if (q.n >= 3 && !q.big) { q.big = true; this.thump(side, d, sp, q.dl); this.whip(side, d, sp, q.dl + 0.006, true); } return; }
+      if (t - q.t < (sp > 28 ? 0.17 : 0.2)) return; q.t = t; q.n = 1; q.big = false; q.dl = t - S[-side].t < 0.025 ? 0.012 : 0;
+      this.whip(side, d, sp, q.dl);
+    },
+    // the whip: pink noise through two bands in series (Q 1.2, 0.9) rising into the closest approach in 12 ms and falling ~1.8 octaves after
+    // (fHi from her speed and how near: 1.1-3.2 kHz), its swell and its pan flung out to the side (`dark`: a big structure's, lower, longer)
+    whip(side, d, sp, delay = 0, dark = false) {
+      const t = now() + delay, prox = Math.pow(clamp01(1 - d / 7.5), 1.4), spk = clamp01((sp - 16) / 18), dur = clamp(1.4 * d / sp + 0.05, 0.06, 0.15) * crand(0.85, 1.15) * (dark ? 1.4 : 1), rise = 0.012;
+      const fHi = clamp(700 + sp * 45 + (7 - d) * 140, 1100, 3200) * crand(0.87, 1.13) * (dark ? 0.6 : 1), s = ctx.createBufferSource(), b1 = rbBq('bandpass', fHi * 0.85, 1.2), b2 = rbBq('bandpass', fHi * 0.85, 0.9), g = rbGain(0), p = ctx.createStereoPanner();
+      for (const b of [b1, b2]) { b.frequency.setValueAtTime(fHi * 0.85, t); b.frequency.linearRampToValueAtTime(fHi, t + rise); b.frequency.exponentialRampToValueAtTime(fHi * 0.28, t + dur); }
+      const pk = this.LV.pass * (0.25 + 0.75 * prox) * spk * crand(0.8, 1.1) * (dark ? 0.8 : 1);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + rise); g.gain.setTargetAtTime(0, t + rise, (dur - rise) / 3.5);
+      const w = dark ? 0.5 : 1; p.pan.setValueAtTime(side * (0.3 + 0.35 * prox) * w, t); p.pan.linearRampToValueAtTime(side * (0.75 + 0.2 * prox) * w, t + rise); p.pan.linearRampToValueAtTime(side * 0.92 * w, t + dur);
+      s.buffer = pink; s.connect(b1); b1.connect(b2); b2.connect(g); g.connect(p); p.connect(this.evt); s.start(t, Math.random() * 3); s.stop(t + dur + 0.15);
+      s.onended = () => { try { for (const x of [s, b1, b2, g, p]) x.disconnect(); } catch (e) { /* gone */ } };
+    },
+    // a big structure's pressure: brown noise through a low band closing 190 to 55 Hz over 0.14 s, 60 ms, near the centre
+    thump(side, d, sp, delay = 0) {
+      const t = now() + delay, s = ctx.createBufferSource(), lp = rbBq('lowpass', 190, 1.2), g = rbGain(0), p = ctx.createStereoPanner(); p.pan.value = side * 0.35;
+      lp.frequency.setValueAtTime(190, t); lp.frequency.exponentialRampToValueAtTime(55, t + 0.14);
+      const pk = this.LV.thump * Math.pow(clamp01(1 - d / 7.5), 0.8) * clamp01((sp - 16) / 18); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.008); g.gain.setTargetAtTime(0, t + 0.01, 0.02);
+      s.buffer = brown; s.connect(lp); lp.connect(g); g.connect(p); p.connect(this.evt); s.start(t, Math.random() * 3); s.stop(t + 0.25);
+      s.onended = () => { try { for (const x of [s, lp, g, p]) x.disconnect(); } catch (e) { /* gone */ } };
     },
     // the bed (wind, every step, on the ground): the pressure round her (two saws and brown noise into one clipper, kept under ~340 Hz, the
     // fundamental sinking 54 to 44 Hz as she goes faster, buffeted by two slow unrelated swells), the air (brown noise each side under 160-420
     // Hz; a stride shoves it: puff), the silk (a whisper over 5.2 kHz each side); from 13.5 m/s, full by 33, times the gear's step
     bedTick(hs, old) {
       const s = hs > 13.5 ? clamp01((hs - 13.5) / 4) * (0.33 + 0.67 * Math.pow(clamp01((hs - 13.5) / 19.5), 0.8)) * (1 - old) : 0; if (hs < 13) { this.gear = 0; this.lift = 0.62; }
+      this.motion(hs);
       if ((s <= 0 && !this.hull) || !this.live()) return; this.buses(); this.ready();
       if (!this.hull) { const H = this.hull = {};
         H.lp = rbBq('lowpass', 120, 0.8); const ws = ctx.createWaveShaper(); ws.curve = softCurve; const hp = rbBq('highpass', 34, 0.7); H.t1 = rbBq('lowpass', 300, 0.5); H.t2 = rbBq('lowpass', 300, 0.5);
@@ -2097,15 +2174,17 @@ registerProcessor('cs-tp', CsTp);`;
         H.a.connect(H.lp); H.b.connect(H.lp); H.lp.connect(ws); ws.connect(hp); hp.connect(H.t1); H.t1.connect(H.t2);
         const buf = rbGain(1); for (const [f, d] of [[0.7, 0.15], [1.9, 0.13]]) { const l = rbOsc('sine', f), lg = rbGain(d); l.connect(lg); lg.connect(buf.gain); }
         H.g = rbGain(0); H.t2.connect(buf); buf.connect(H.g); H.g.connect(this.bed);
-        H.air = rbGain(0); H.puff = rbGain(1); H.puff.connect(H.air); H.air.connect(this.bed); H.alp = [];
+        H.air = rbGain(0); H.puff = rbGain(1); { const br = rbGain(1); for (const [f, d] of [[0.23, 0.18], [0.41, 0.12]]) { const l = rbOsc('sine', f), lg = rbGain(d); l.connect(lg); lg.connect(br.gain); } H.puff.connect(br); br.connect(H.air); } H.air.connect(this.bed); H.alp = []; // (br: the air breathing, round 2)
         for (const [p, off] of [[-0.6, 0.1], [0.6, 2.1]]) { const src = rbLoop(brown, off), f1 = rbBq('lowpass', 160, 0.6), f2 = rbBq('lowpass', 160, 0.6), pn = ctx.createStereoPanner(); pn.pan.value = p; src.connect(f1); f1.connect(f2); f2.connect(pn); pn.connect(H.puff); H.alp.push(f1, f2); }
         H.silk = rbGain(0); H.silk.connect(this.bed);
         for (const [p, off] of [[-0.8, 0.4], [0.8, 1.4]]) { const src = rbLoop(pink, off), h1 = rbBq('highpass', 5200, 0.5), h2 = rbBq('highpass', 5200, 0.5), l = rbBq('lowpass', 11500, 0.5), pn = ctx.createStereoPanner(); pn.pan.value = p; src.connect(h1); h1.connect(h2); h2.connect(l); l.connect(pn); pn.connect(H.silk); }
       }
-      const H = this.hull, t = now(), on = !muted, k = clamp01((hs - 15) / 18), L = this.lift * s;
+      const H = this.hull, t = now(), on = !muted, k = clamp01((hs - 15) / 18), G = this.latG || 0, L = this.lift * s * (1 + 0.33 * G);
+      if (this.stopping) { // (the hard stop: the pressure collapsing, its pitch down to 28 Hz and its top shut to 75 Hz in ~0.28 s, gone by ~0.38 s)
+        for (const p of [H.g.gain, H.air.gain, H.silk.gain]) glide(p, 0, t, 0.1); glide(H.a.frequency, 28, t, 0.09); glide(H.b.frequency, 28 * 1.009, t, 0.09); glide(H.lp.frequency, 75, t, 0.09); return; }
       glide(H.g.gain, on ? L * this.LV.hull : 0, t, 0.12); glide(H.air.gain, on ? L * this.LV.air : 0, t, 0.12); glide(H.silk.gain, on ? L * this.LV.silk : 0, t, 0.12);
       const f = 54 - 10 * k; glide(H.a.frequency, f, t, 0.2); glide(H.b.frequency, f * 1.009, t, 0.2);
-      glide(H.lp.frequency, 120 + 180 * k + 25 * this.gear, t, 0.15); for (const x of [H.t1, H.t2]) glide(x.frequency, 290 + 50 * k, t, 0.15); for (const x of H.alp) glide(x.frequency, 160 + 260 * k, t, 0.15);
+      glide(H.lp.frequency, 120 + 180 * k + 25 * this.gear + 220 * G, t, 0.15); for (const x of [H.t1, H.t2]) glide(x.frequency, 290 + 50 * k, t, 0.15); for (const x of H.alp) glide(x.frequency, 160 + 260 * k, t, 0.15); // (G: a turn's load pressing the pressure up)
     },
     bedOff() { const H = this.hull; if (!H || H !== this.hull || this.c !== ctx) return; const t = now(); for (const p of [H.g.gain, H.air.gain, H.silk.gain]) glide(p, 0, t, 0.1); },
     // a stride shoves the air (rushTear, every ~0.5 s): the low air lifts and falls back in ~0.1 s
@@ -2114,6 +2193,7 @@ registerProcessor('cs-tp', CsTp);`;
   // the calls Vee's moves make through say(), when Rebuilt is on (true: played here)
   const RB_SAY = {
     stepHeelSprint: (o) => RB.foot(o),
+    stepHeelRun: () => RB.hushed(), stepHeel: () => RB.hushed(), stepClothRun: () => RB.hushed(), // (held back through the hard stop's skid)
     rushLevel: (o) => { RB.shot('rbLatch', { k: (o.L || 1) >= 2 ? 1.3 : 1 }); return true; }, // (full charge: a latch, never a bell)
     rushBurst: () => now() - RB.breakT < 0.15, // (folded into the break: one event)
   };
@@ -2206,7 +2286,7 @@ registerProcessor('cs-tp', CsTp);`;
   }
   function rushBurn(bonus) { // Weight poured into the step: each one a notch higher
     if (!ok()) return;
-    if (rbOn()) { RB.side = -RB.side; RB.shot('rbCreak', { gain: 1.1, rate: 1 + 0.05 * Math.min(6, bonus), pan: 0.1 * RB.side }); strain(bonus / 1.2, { d: 0.3, gain: 0.3, kind: 'rush' }); return; } // (Rebuilt: a ratchet of the suit, a notch tighter each time, never a note)
+    if (rbOn()) { RB.side = -RB.side; RB.shot('rbCreak', { k: 1.4, gain: 1.1, rate: 1 + 0.05 * Math.min(6, bonus), pan: 0.1 * RB.side }); strain(bonus / 1.2, { d: 0.3, gain: 0.3, kind: 'rush' }); return; } // (Rebuilt: a ratchet of the suit, a notch tighter each time, never a note)
     const t = now(), d = out('sfx', 0);
     tone({ type: 'triangle', f: 330 * Math.pow(2, Math.min(6, bonus) / 12 / 1.2), t, a: 0.002, d: 0.12, gain: 0.12, dest: d, verbAmt: 0.3 });
     crack({ t, gain: 0.15, dest: d, f: 4000, d: 0.01 }); strain(bonus / 1.2, { d: 0.3, gain: 0.3, kind: 'rush' });
@@ -2214,12 +2294,14 @@ registerProcessor('cs-tp', CsTp);`;
   // the stride's own (veemove.js supersonicFx): a gear shift (gear 1-4: 15.5, 22.5, 30, 38 m/s) and the tear on a footfall every ~0.5 s
   function rushGear(gear = 1) { const k = 0.38 + 0.16 * gear; if (rbOn()) { if (ok()) RB.shift(gear); return; } dashTear(k); }
   function rushTear(k = 0.3) { if (rbOn()) { RB.puff(0.5 + k); return; } dashTear(k); }
-  // a hard turn at speed, a hard stop out of the rush, a pass-by (movement.js rushFoley, under Rebuilt): silent until round 2 builds them
+  // a hard turn at speed, a hard stop out of the rush, a pass-by (movement.js rushFoley, called only under Rebuilt): RB's. The turns are
+  // RB.motion's, read off her velocity every step (rushTurn's one call per 0.6 s is too coarse for a slalom)
   function rushTurn() {}
-  function rushStop() {}
-  function rushPass() {}
+  function rushStop(v = 20) { if (rbOn()) RB.stop(v); }
+  function rushPass(lat = 0, sp = 20) { if (rbOn()) RB.pass(lat, sp); }
   function rushLost() { // the Weight's raise runs out: a falling note, a breath of air
     if (!ok()) return;
+    if (rbOn()) { if (!RB.stopping && now() - (RB.stopT ?? -9) > 0.6) RB.shot('rbVent', { pan: 0 }); return; } // (Rebuilt: the suit's pressure let go, a low sigh; nothing when the hard stop took it)
     const t = now(), d = out('sfx', 0);
     tone({ type: 'triangle', f: 520, f2: 180, t, a: 0.005, d: 0.28, gain: 0.1, dest: d, verbAmt: 0.25 });
     noise({ t, a: 0.01, d: 0.2, gain: 0.08, dest: d, filter: 'bandpass', f: 1800, f2: 500, q: 1.2 });
@@ -3519,12 +3601,16 @@ registerProcessor('cs-tp', CsTp);`;
     sheathSettle: { own: 'vee_settle', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.0016, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
     // her rush, rebuilt (RB; Try options → Vee → Her sound: Rebuilt): played by RB.shot onto the rush's own buses, rendered only while it's chosen
-    rbCreak: { own: 'vee_rushCreak', vs: [{ o: {}, n: 4 }], pick: () => 0, ref: () => 0.004, rb: true },
+    rbCreak: { own: 'vee_rushCreak', vs: [0.6, 1, 1.4].map((k) => ({ o: { k }, n: 3 })), pick: (o) => ((o.k ?? 1) < 0.8 ? 0 : (o.k ?? 1) < 1.2 ? 1 : 2), ref: () => 0.004, rb: true },
     rbLatch: { own: 'vee_rushLatch', vs: [{ o: { k: 1 }, n: 3 }, { o: { k: 1.3 }, n: 2 }], pick: (o) => ((o.k ?? 1) > 1.1 ? 1 : 0), ref: (v) => (v ? 0.011 : 0.009), rb: true },
-    rbBreak: { own: 'vee_rushBreak', vs: [{ o: { k: 0.5 }, n: 2 }, { o: { k: 1 }, n: 3 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.1 : 0.075), rb: true },
+    rbBreak: { own: 'vee_rushBreak', vs: [{ o: { k: 0.5 }, n: 2 }, { o: { k: 1 }, n: 3 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.107 : 0.08), rb: true },
     rbShock: { own: 'vee_rushShock', vs: [{ o: { k: 0.5 }, n: 2 }, { o: { k: 1 }, n: 3 }], pick: (o) => ((o.k ?? 1) < 0.6 ? 0 : 1), ref: (v) => (v ? 0.06 : 0.045), rb: true },
-    rbGear: { own: 'vee_rushGear', vs: [1, 2, 3].map((g) => ({ o: { g }, n: 3 })), pick: (o) => clamp(Math.round(o.g || 1), 1, 3) - 1, ref: (v) => [0.008, 0.014, 0.011][v], rb: true },
-    rbFoot: { own: 'vee_rushFoot', vs: [{ o: {}, n: 8 }], pick: () => 0, ref: () => 0.005, rb: true },
+    rbGear: { own: 'vee_rushGear', vs: [1, 2, 3].map((g) => ({ o: { g }, n: 3 })), pick: (o) => clamp(Math.round(o.g || 1), 1, 3) - 1, ref: (v) => [0.01, 0.024, 0.011][v], rb: true },
+    rbFoot: { own: 'vee_rushFoot', vs: [{ o: { a: 0 }, n: 8 }, { o: { a: 1 }, n: 8 }], pick: (o) => (o.a ? 1 : 0), ref: (v) => (v ? 0.005 : 0.004), rb: true },
+    rbCarve: { own: 'vee_rushCarve', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.01, rb: true, loop: true }, // (held by RB.carveVoice, never played by deepPlay)
+    rbBite: { own: 'vee_rushBite', vs: [{ o: {}, n: 6 }], pick: () => 0, ref: () => 0.008, rb: true },
+    rbPlant: { own: 'vee_rushPlant', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.05, rb: true },
+    rbVent: { own: 'vee_rushVent', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, rb: true },
   };
   const deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
   // Vee's own are rendered ahead (her motion pass is live since 2026-10-17)

@@ -305,23 +305,35 @@ Deep.recipe(function (Deep) {
   const asym = (x, up = 3, dn = 1.7) => { for (let i = 0; i < x.length; i++) x[i] = x[i] > 0 ? Math.tanh(x[i] * up) : Math.tanh(x[i] * dn) * 0.8; return x; };
   // the dome answering: three dark slaps off the apron and the dome's ribs (55 ms left, 88 right, 135 centre), the highs gone (1.8 kHz)
   const slap = (out, x, at, g) => { const d = svf(x, { type: 'lp', f: 1800, q: 0.6 }); for (const [t, p, k] of [[0.055, -0.7, 1], [0.088, 0.7, 0.8], [0.135, 0, 0.55]]) put(out, d, at + t, { gain: g * k, pan: p }); };
-  // vee_rushCreak: the charge's strain: carbon plates in the suit cinching, her boot pressing the tarmac, a short weight under it
-  D.def('vee_rushCreak', ({ k = 1 } = {}) => { const g = clamp(k, 0.3, 1.4), out = canvas(0.16);
-    putPair(out, () => nrm(grains(0.05, Math.round(rr(6, 9)), () => crinkle(rr(0.5, 1), 2000, 4200), { decay: 2 })), 0, { gain: 0.32, common: 0.3 });
-    put(out, nrm(modes(contact({ ms: 0.25, hard: 0.88, rough: 0.35 }), MAT.stone(rr(0.6, 0.9), 0.3), 0.045)), 0, { gain: 0.3 });
-    putPair(out, () => nrm(grains(0.06, Math.round(rr(9, 13)), () => pebble(rr(0.3, 0.8), rr(0.04, 0.08)), { decay: 4 })), 0.004, { gain: 0.12, common: 0.3 });
-    put(out, nrm(svf(drop(0.08, rr(90, 100), rr(55, 60), 0.01, 0.012, 1.2), { type: 'lp', f: 170, q: 0.6 })), 0.001, { gain: 0.3 * g });
+  // vee_rushCreak: the charge's strain (round 2; Neon on round 1's: "too short, thin and bright", a fingernail on velcro): the suit's
+  // composite plates and seals sticking and slipping under the load, 90-160 ms of irregular catches (each a short damped strike into a few
+  // warm modes, 350 Hz-1.8 kHz, the spacing jittered so no pitch forms), tighter with k (quicker catches, a little higher); her weight under it
+  D.def('vee_rushCreak', ({ k = 1 } = {}) => { const g = clamp(k, 0.5, 1.5), dur = rr(0.09, 0.16) * (1.15 - 0.2 * (g - 0.5)), out = canvas(dur + 0.14);
+    const bank = []; for (let i = 0; i < 22; i++) { const f = rr(450, 2200) * (0.9 + 0.15 * g); bank.push([f, rr(0.003, 0.008) * Math.sqrt(900 / f), rr(0.6, 1)]); }
+    const slip = () => { const y = new Float32Array(D.N(dur + 0.04)), ph = rr(0, 6); let t = 0;
+      while (t < dur) { const u = t / dur, env = Math.sin(Math.PI * Math.min(1, u * 1.05)), sh = rr(0.78, 1.25), p = nrm(modes(contact({ ms: rr(0.25, 0.6), hard: 0.6, rough: 0.4 }), bank.map(([f, d, a]) => [f * sh, d, a]), 0.03)), o = D.N(t); // (each catch the plates a little differently loaded)
+        for (let j = 0; j < p.length && o + j < y.length; j++) y[o + j] += p[j] * env * rr(0.4, 1);
+        t += 0.0015 + -Math.log(1 - rnd() * 0.999) * 0.006 / (0.8 + 0.4 * g) * (1 + 0.45 * Math.sin(u * 7 + ph)); } // (Poisson catches: no comb, no pitch)
+      return nrm(y); };
+    putPair(out, slip, 0, { gain: 0.5, common: 0.5 });
+    putPair(out, () => nrm(shape(svf(noise(dur + 0.03, 'pink'), { type: 'bp', f: rr(500, 900) * (0.9 + 0.15 * g), q: 0.8 }), ad(dur + 0.03, dur * 0.3, dur * 0.7))), 0, { gain: 0.2, common: 0.4 });
+    put(out, nrm(svf(svf(drop(0.08, rr(90, 100), rr(55, 60), 0.01, 0.012, 0.4), { type: 'lp', f: 150, q: 0.6 }), { type: 'lp', f: 150, q: 0.6 })), dur * 0.5, { gain: 0.22 * g });
     return finish(room(out, { amt: 0.04, tail: 0.1 }), -6); });
   // vee_rushLatch: full charge: a heavy latch snapping shut (a 2 ms burst into steel and carbon, three damped inharmonic places each a
-  // beating pair, 15-35 ms; a dry crack of the composite), and her weight locking into the deck (95 to 45 Hz in ~55 ms)
-  D.def('vee_rushLatch', ({ k = 1 } = {}) => { const g = clamp(k, 0.5, 1.4), out = canvas(0.2), bank = [];
-    for (const [f, d, a] of [[1180, 0.02, 1], [2410, 0.018, 0.8], [4150, 0.014, 0.6]]) { const f1 = f * rr(0.96, 1.04); bank.push([f1, d, a], [f1 * rr(1.008, 1.02), d * 0.8, a * 0.6], [f1 * rr(1.3, 1.45), d * 0.5, a * 0.3]); }
-    put(out, nrm(modes(shape(noise(0.004), ad(0.004, 0.0002, 0.002)), bank, 0.06)), 0, { gain: 0.3, pan: rr(-0.05, 0.05) });
-    put(out, nrm(strike('bone', { ms: 0.12, hard: 0.92, rough: 0.3, sec: 0.04, args: [0.5] })), 0.0006, { gain: 0.3 });
-    put(out, nrm(shape(svf(noise(0.06, 'pink'), { type: 'bp', f: rr(900, 1400), q: 0.5 }), ad(0.06, 0.0005, 0.035))), 0, { gain: 0.16 });
-    putPair(out, () => nrm(grains(0.03, 5, () => crinkle(rr(0.4, 1), 2500, 6000), { decay: 3 })), 0.001, { gain: 0.14, common: 0.3 });
-    put(out, nrm(svf(drop(0.12, rr(92, 98), rr(43, 47), 0.012, 0.02, 1.4), { type: 'lp', f: 170, q: 0.6 })), 0.001, { gain: 0.5 * g });
-    putPair(out, () => boom(0.15, { at: 0.006, d: 0.03, lo: 180, hi: 320, slap: 0.9 }), 0, { gain: 0.2, common: 0.5 });
+  // beating pair, 15-35 ms; a dry crack of the composite; round 2: the steel seating as it bottoms out, a bright damped click 4-7 ms on),
+  // and her weight locking into the deck (95 to 45 Hz in ~55 ms). k over 1.1 (level 2 and on): two bolts, a lighter chk and 45-60 ms later
+  // the heavier CLACK with the housing's weight
+  D.def('vee_rushLatch', ({ k = 1 } = {}) => { const g = clamp(k, 0.5, 1.4), two = g > 1.1, out = canvas(two ? 0.28 : 0.2);
+    const bolt = (at, w) => { const bank = [];
+      for (const [f, d, a] of [[1180, 0.02, 1], [2410, 0.018, 0.8], [4150, 0.014, 0.6]]) { const f1 = f * rr(0.96, 1.04) * (w > 1 ? 0.9 : 1); bank.push([f1, d, a], [f1 * rr(1.008, 1.02), d * 0.8, a * 0.6], [f1 * rr(1.3, 1.45), d * 0.5, a * 0.3]); }
+      put(out, nrm(modes(shape(noise(0.004), ad(0.004, 0.0002, 0.002)), bank, 0.06)), at, { gain: 0.3 * w, pan: rr(-0.05, 0.05) });
+      put(out, nrm(strike('bone', { ms: 0.12, hard: 0.92, rough: 0.3, sec: 0.04, args: [0.5] })), at + 0.0006, { gain: 0.3 * w });
+      put(out, nrm(shape(svf(noise(0.06, 'pink'), { type: 'bp', f: rr(900, 1400), q: 0.5 }), ad(0.06, 0.0005, 0.035))), at, { gain: 0.16 * w });
+      put(out, nrm(strike('trinket', { ms: 0.05, hard: 0.97, rough: 0.1, sec: 0.02, args: [rr(3200, 4400), 0.05] })), at + rr(0.004, 0.007), { gain: 0.14 * w });
+      putPair(out, () => nrm(grains(0.03, 5, () => crinkle(rr(0.4, 1), 2500, 6000), { decay: 3 })), at + 0.001, { gain: 0.14 * w, common: 0.3 }); };
+    const tw = two ? rr(0.045, 0.06) : 0; if (two) { bolt(0, 0.6); bolt(tw, 1.15); } else bolt(0, 1);
+    put(out, nrm(svf(drop(0.12, rr(92, 98), rr(43, 47), 0.012, two ? 0.026 : 0.02, 1.4), { type: 'lp', f: 170, q: 0.6 })), tw + 0.001, { gain: (two ? 0.6 : 0.5) * g });
+    putPair(out, () => boom(0.15, { at: 0.006, d: 0.03, lo: 180, hi: 320, slap: 0.9 }), tw, { gain: two ? 0.24 : 0.2, common: 0.5 });
     return finish(room(out, { amt: 0.05, tail: 0.12 }), -6); });
   // vee_rushBreak: the break, one event (in place of the launch's boom, the burst and the old break's crack, chirp and tones together):
   // a whip-crack (an N-wave and a clipped burst of air, its band falling 3.2 kHz to 300 Hz in ~4 ms, the top lifted), both boots tearing
@@ -337,6 +349,7 @@ Deep.recipe(function (Deep) {
     const bite = () => { const y = new Float32Array(D.N(0.09)); let t = 0.0005; for (let i = 0; i < 16; i++) { const p = pebble(rr(0.4, 1), rr(0.07, 0.16)), o = D.N(t); for (let j = 0; j < p.length && o + j < y.length; j++) y[o + j] += p[j]; t += rr(0.001, 0.004); }
       return nrm(sat(nrm(svf(y, { type: 'bp', f: rr(1400, 2000), q: 0.7 })), 2)); };
     putPair(out, bite, 0.001, { gain: 0.3, common: 0.35 });
+    putPair(out, () => nrm(sat(nrm(svf(grains(0.05, 22, () => pebble(rr(0.3, 1), rr(0.03, 0.06)), { decay: 3 }), { type: 'bp', f: rr(2400, 3400), q: 0.6 })), 1.6)), 0.002, { gain: 0.16, common: 0.3 }); // (round 2: more concrete crunch up top)
     for (const [t, p] of [[0.0008, -0.25], [rr(0.004, 0.01), 0.25]]) put(out, nrm(modes(contact({ ms: rr(0.3, 0.6), hard: 0.85, rough: 0.5 }), MAT.stone(rr(0.8, 1.1), 0.35), 0.12)), t, { gain: 0.3, pan: p });
     putPair(out, () => burst(0.24, (t) => 420 + 3180 * Math.exp(-t / 0.05), 1.1, 0.002, 0.14, 'pink'), 0.008, { gain: 0.2 * g, common: 0.3 });
     slap(out, crk, 0, 0.14);
@@ -347,23 +360,23 @@ Deep.recipe(function (Deep) {
     { const x = drop(0.75, rr(128, 140), rr(34, 38), 0.035, 0.11 + 0.05 * g, 2.2), fl = rr(26, 32); for (let i = 0; i < x.length; i++) x[i] *= 0.78 + 0.22 * Math.sin(2 * Math.PI * fl * i / D.SR); put(out, x, 0, { gain: 0.9 }); }
     putPair(out, () => { const n = noise(0.8, 'brown'), x = svf(n, { type: 'lp', f: (t) => 70 + 150 * Math.exp(-t / 0.12), q: 0.7 }); return nrm(shape(x, ad(0.8, 0.004, 0.3 + 0.1 * g))); }, 0.001, { gain: 0.42, common: 0.6 });
     putPair(out, () => boom(0.6, { at: 0.02, d: 0.16, lo: 140, hi: 300, slap: 0.7 }), 0, { gain: 0.45, common: 0.5 });
+    // (round 2, Neon: "borders on a clean 808 drop"): the displaced air's turbulence through its first ~70 ms, a field of low thumps
+    put(out, nrm(shape(rumble(0.1, { density: 400, lo: 60, hi: 150, flutter: 24 }), ad(0.1, 0.003, 0.05))), 0.001, { gain: 0.3 });
     return finish(out, -6); });
-  // vee_rushGear: the gear shifts, each an air barrier, bigger each time. g 1 (15.5 m/s, only when the break hasn't carried her past it):
-  // the air drawn in, a light shift of weight; g 2 (22.5): air displaced with a pop, a short sub drop and a crisp snap, a dark intake rush
-  // through two moving formants; g 3 (30, on the white ring): a small Mach cone, a twin crack, a hollow sub boom, a faint ring of the
-  // suit's frame clearing it, the air torn open, the dome's slap
-  D.def('vee_rushGear', ({ g = 1 } = {}) => { const G = clamp(Math.round(g), 1, 3), out = canvas(G === 3 ? 0.75 : 0.45);
-    if (G === 1) {
-      putPair(out, () => burst(0.2, (t) => 400 + 1000 * clamp(t / 0.18, 0, 1), 0.9, 0.06, 0.12, 'pink'), 0, { gain: 0.45, common: 0.4 });
-      put(out, drop(0.1, rr(100, 110), rr(56, 60), 0.012, 0.018, 1.4), 0, { gain: 0.35 });
-      put(out, nrm(grains(0.05, 6, () => pebble(rr(0.3, 0.8), rr(0.06, 0.1)), { decay: 3 })), 0.002, { gain: 0.15 });
-      return finish(room(out, { amt: 0.05, tail: 0.12 }), -6);
-    }
-    if (G === 2) {
-      put(out, drop(0.22, rr(96, 104), rr(46, 50), 0.016, 0.03, 1.4), 0, { gain: 0.7 });
-      { const x = new Float32Array(D.N(0.05)), nw = nwave(rr(0.5, 0.7)); for (let i = 0; i < nw.length; i++) x[i] += nw[i] * 0.6; const b = burst(0.04, rr(2300, 3000), 0.8, 0.0005, 0.03); for (let i = 0; i < b.length; i++) x[i] += b[i] * 0.7; put(out, nrm(asym(x, 2.2, 1.5)), 0, { gain: 0.38, width: 0.1 }); }
-      putPair(out, () => { const n = noise(0.3, 'pink'), f = (t) => 350 + 400 * clamp(t / 0.22, 0, 1), a = svf(n, { type: 'bp', f, q: 0.9 }), b = svf(n, { type: 'bp', f: (t) => f(t) * 1.9, q: 0.9 }); for (let i = 0; i < a.length; i++) a[i] += b[i] * 0.6; return nrm(shape(a, ad(0.3, 0.03, 0.18))); }, 0.006, { gain: 0.3, common: 0.4 });
-      putPair(out, () => boom(0.2, { at: 0.01, d: 0.05, lo: 150, hi: 260, slap: 0.9 }), 0, { gain: 0.14, common: 0.5 });
+  // vee_rushGear: the gear shifts, each an air barrier, bigger each time. Round 2 (Neon: g 1 and 2 "dry static rimshot slaps", lost):
+  // g 1 and 2 a forward shift, a tight snap of the air giving way and then the push, air shoved past her (a band of noise surging in ~15 ms
+  // and falling away 1.5 kHz to 300 Hz over 100-180 ms) on a sub shove; g 2 bigger, longer, darker, with the dome's slap. g 3 (30, on the
+  // white ring): a small Mach cone, a twin crack, a hollow sub boom roughened by its air, a faint ring of the suit's frame clearing it, the
+  // air torn open behind her, the dome's slap
+  D.def('vee_rushGear', ({ g = 1 } = {}) => { const G = clamp(Math.round(g), 1, 3), out = canvas(G === 3 ? 0.8 : 0.45);
+    if (G < 3) { const big = G === 2, L = big ? rr(0.16, 0.19) : rr(0.1, 0.13);
+      const sn = new Float32Array(D.N(0.03)), nw = nwave(big ? rr(0.6, 0.8) : rr(0.35, 0.5)); for (let i = 0; i < nw.length; i++) sn[i] += nw[i] * 0.7;
+      { const b = burst(0.02, rr(2200, 3000), 0.8, 0.0003, big ? 0.012 : 0.008); for (let i = 0; i < b.length; i++) sn[i] += b[i] * 0.6; }
+      nrm(asym(sn, 2.2, 1.5)); put(out, sn, 0, { gain: big ? 0.4 : 0.36, width: 0.1 });
+      putPair(out, () => burst(L + 0.06, (t) => (big ? 380 : 460) + (big ? 1500 : 1200) * Math.exp(-t / (L * 0.45)), 0.6, 0.014, L * 0.55, 'pink'), 0.003, { gain: big ? 0.55 : 0.45, common: 0.35 });
+      if (big) putPair(out, () => nrm(shape(svf(noise(L + 0.08, 'brown'), { type: 'lp', f: 260, q: 0.6 }), ad(L + 0.08, 0.018, L * 0.6))), 0.004, { gain: 0.4, common: 0.6 });
+      { const d = drop(0.2, rr(100, 108), big ? rr(42, 46) : rr(54, 58), 0.014, big ? 0.03 : 0.02, big ? 1.8 : 0.4); put(out, big ? d : nrm(svf(svf(d, { type: 'lp', f: 150, q: 0.6 }), { type: 'lp', f: 150, q: 0.6 })), 0.001, { gain: big ? 0.7 : 0.4 }); }
+      if (big) { putPair(out, () => boom(0.25, { at: 0.012, d: 0.07, lo: 150, hi: 260, slap: 0.9 }), 0, { gain: 0.16, common: 0.5 }); slap(out, sn, 0, 0.1); }
       return finish(out, -6);
     }
     const crk = new Float32Array(D.N(0.05)); for (const [t, a] of [[0, 1], [0.014, 0.6]]) { const nw = nwave(rr(0.9, 1.2)), o = D.N(t); for (let i = 0; i < nw.length; i++) crk[o + i] += nw[i] * a; }
@@ -372,17 +385,59 @@ Deep.recipe(function (Deep) {
     put(out, drop(0.5, rr(110, 120), rr(33, 36), 0.04, 0.085, 2.4), 0.001, { gain: 0.85 });
     putPair(out, () => nrm(shape(svf(noise(0.4, 'brown'), { type: 'lp', f: 180, q: 0.7 }), ad(0.4, 0.004, 0.22))), 0.002, { gain: 0.3, common: 0.6 });
     { const bank = []; for (const f of [480, 710]) { const f1 = f * rr(0.97, 1.03); bank.push([f1, 0.22, 1], [f1 * rr(1.006, 1.014), 0.18, 0.7]); } put(out, nrm(modes(contact({ ms: 0.4, hard: 0.7, rough: 0.3 }), bank, 0.3)), 0.004, { gain: 0.05 }); }
-    putPair(out, () => burst(0.2, (t) => 320 + 2880 * Math.exp(-t / 0.045), 1.0, 0.002, 0.13, 'pink'), 0.004, { gain: 0.24, common: 0.3 });
+    put(out, nrm(shape(rumble(0.1, { density: 400, lo: 60, hi: 150, flutter: 24 }), ad(0.1, 0.003, 0.05))), 0.002, { gain: 0.28 }); // (round 2: its air, not a clean drop)
+    putPair(out, () => burst(0.34, (t) => 260 + 3340 * Math.exp(-t / 0.075), 1.0, 0.002, 0.22, 'pink'), 0.004, { gain: 0.3, common: 0.3 }); // (round 2: the air cone torn longer)
     slap(out, crk, 0, 0.18);
     return finish(out, -6); });
-  // vee_rushFoot: a footfall at speed, under her heel's click (audio.js lays the heel over it, darker and quieter as she goes faster): the
-  // ground taking her weight (95 to ~42 Hz in ~35 ms), a saturated punch of low air, the concrete's compression as a short broad band (no
-  // single resonance: at ten a second one rang into a drum roll), grit, a dark click. Gone in ~60 ms. Eight takes, never the same twice
-  D.def('vee_rushFoot', () => { const out = canvas(0.09);
-    put(out, drop(0.07, rr(88, 102), rr(40, 46), 0.008, rr(0.01, 0.013), 1.6), 0, { gain: 0.5 });
-    put(out, nrm(sat(nrm(shape(svf(noise(0.05, 'brown'), { type: 'lp', f: 180, q: 0.6 }), ad(0.05, 0.0015, 0.028))), 2)), 0.0005, { gain: 0.28 });
-    put(out, nrm(shape(svf(noise(0.04, 'pink'), { type: 'bp', f: rr(260, 420), q: 0.5 }), ad(0.04, 0.0008, 0.018))), 0, { gain: 0.24, pan: rr(-0.08, 0.08) });
-    putPair(out, () => nrm(grains(0.035, Math.round(rr(6, 10)), () => pebble(rr(0.3, 1), rr(0.06, 0.12)), { decay: 5 })), 0.001, { gain: 0.17, common: 0.5 });
-    put(out, nrm(svf(svf(modes(contact({ ms: rr(0.15, 0.3), hard: 0.9, rough: 0.35 }), MAT.stone(rr(0.25, 0.35), 0.2), 0.02), { type: 'hp', f: 900, q: 0.6 }), { type: 'lp', f: 3200, q: 0.6 })), 0, { gain: rr(0.16, 0.26) });
+  // vee_rushFoot ({ a }: 0 a lighter step, 1 the stride's accent), round 2 (Neon on round 1's: "a hollow, boxy low-mid knock", "too little
+  // concrete grit", "almost no per-step variation"): the ground's tight shove (80-100 to ~45 Hz, gone in ~10 ms), a dry 10-20 ms scuff of
+  // the boot grazing the concrete (grit through a broad 1.5-3.5 kHz band, each take its own colour, length and grain; a third of them heel
+  // then toe), a dark stone click; nothing banded in 180-420 Hz. Every take rolls its own balance
+  D.def('vee_rushFoot', ({ a = 0 } = {}) => { const A = a > 0.5, out = canvas(0.09);
+    put(out, nrm(svf(drop(0.05, rr(80, 100), rr(42, 50), 0.006, A ? rr(0.008, 0.011) : rr(0.006, 0.008), 1.1), { type: 'lp', f: 170, q: 0.6 })), 0, { gain: (A ? 0.55 : 0.4) * rr(0.75, 1.1) }); // (its harmonics kept out of the box)
+    put(out, nrm(shape(svf(noise(0.03, 'brown'), { type: 'lp', f: 140, q: 0.6 }), ad(0.03, 0.001, 0.012))), 0.0005, { gain: A ? 0.18 : 0.12 });
+    const fq = Math.exp(rr(Math.log(1100), Math.log(2800))), q = rr(0.35, 0.65), len = rr(0.01, 0.022), hiss = rr(0.2, 0.6), dec = rr(1, 4), cnt = Math.round(rr(10, 22));
+    const scuff = () => { const y = nrm(grains(len + 0.01, cnt, () => pebble(rr(0.3, 1), rr(0.05, 0.12)), { decay: dec })), n = shape(noise(len + 0.01), ad(len + 0.01, 0.0008, len * 0.6));
+      for (let i = 0; i < y.length; i++) y[i] += n[i] * hiss; return nrm(sat(nrm(svf(y, { type: 'bp', f: fq * rr(0.92, 1.08), q })), 1.4)); };
+    putPair(out, scuff, 0.0008, { gain: rr(0.26, 0.45) * (A ? 1.1 : 1), common: rr(0.3, 0.7) });
+    if (rnd() < 0.35) putPair(out, scuff, rr(0.008, 0.014), { gain: rr(0.1, 0.2), common: 0.5 }); // (the toe after the heel)
+    put(out, burst(0.02, rr(650, 1100), 0.5, 0.0005, rr(0.006, 0.012), 'pink'), 0.0005, { gain: rr(0.15, 0.28), pan: rr(-0.1, 0.1) }); // (the sole slapping flat, above the box: 650-1100 Hz)
+    put(out, nrm(svf(svf(modes(contact({ ms: rr(0.12, 0.3), hard: 0.9, rough: 0.35 }), MAT.stone(rr(0.25, 0.4), 0.2), 0.02), { type: 'hp', f: 900, q: 0.6 }), { type: 'lp', f: rr(2200, 3400), q: 0.6 })), 0, { gain: rr(0.08, 0.2) });
+    return finish(out, -6); });
+  // ── round 2: the turns, the stop ──
+  // vee_rushCarve: her boots carving concrete under lateral load (audio.js RB holds it on a loop for the turns' carve and the stop's skid,
+  // its band, speed and level driven live): tread tearing across aggregate (stone micro-strikes, ~170 a second, each its own), a wandering
+  // mid grit (750-2200 Hz) pushed into a soft clip, hard chips, the slab's low groan (220-340 Hz, broad); each ear its own; 1.6 s, seamless
+  D.def('vee_rushCarve', () => { const sec = 1.6, xf = 0.25, all = sec + xf, c = canvas(all);
+    putPair(c, () => nrm(grains(all, Math.round(170 * all), () => modes(contact({ ms: rr(0.06, 0.18), hard: 0.9, rough: 0.5 }), MAT.stone(rr(0.5, 0.9), 0.3), 0.02).map((v) => v * rr(0.1, 1)), { decay: 0 })), 0, { gain: 0.5, common: 0.3 });
+    putPair(c, () => { const w = wander(all, 7), x = svf(noise(all), { type: 'bp', f: (t) => 1300 * Math.pow(2, 0.7 * w[Math.min(w.length - 1, Math.round(t * D.SR))]), q: 1.2 }); for (let i = 0; i < x.length; i++) x[i] *= 0.55 + 0.45 * Math.abs(w[i]); return nrm(sat(nrm(x), 1.6)); }, 0, { gain: 0.45, common: 0.3 });
+    putPair(c, () => nrm(grains(all, Math.round(40 * all), () => pebble(rr(0.3, 1), rr(0.03, 0.07)), { decay: 0 })), 0, { gain: 0.3, common: 0 });
+    putPair(c, () => { const x = svf(noise(all, 'brown'), { type: 'bp', f: rr(220, 340), q: 0.7 }), w = wander(all, 4); for (let i = 0; i < x.length; i++) x[i] *= 0.7 + 0.3 * w[i]; return nrm(x); }, 0, { gain: 0.25, common: 0.5 });
+    const n = D.N(sec), m = D.N(xf), out = canvas(sec); for (const ch of ['L', 'R']) { const s = c[ch], o = out[ch]; for (let i = 0; i < n; i++) o[i] = s[i]; for (let i = 0; i < m; i++) { const u = i / m; o[i] = s[i] * Math.sin(u * Math.PI / 2) + s[n + i] * Math.cos(u * Math.PI / 2); } }
+    return finish(out, -6); });
+  // vee_rushBite: a turn's entry or a slalom's reversal: the boot's edge biting the slab (a short hard dig into stone, a burst of coarse grit
+  // 1.5-4 kHz, a scrape of air falling 2.6 kHz to 900 Hz, a tight sub thump 85 to 45 Hz), 90-140 ms; six takes, never twice the same
+  D.def('vee_rushBite', () => { const out = canvas(0.18);
+    put(out, nrm(modes(contact({ ms: rr(0.2, 0.4), hard: 0.9, rough: 0.55 }), MAT.stone(rr(0.85, 1.15), 0.25), 0.05)), 0, { gain: 0.35, pan: rr(-0.1, 0.1) });
+    putPair(out, () => { const L = rr(0.05, 0.08), y = nrm(grains(L, Math.round(rr(18, 30)), () => pebble(rr(0.3, 1), rr(0.04, 0.09)), { decay: 3 })), n = shape(noise(L), ad(L, 0.001, L * 0.5)); for (let i = 0; i < y.length; i++) y[i] += n[i] * 0.5; return nrm(sat(nrm(svf(y, { type: 'bp', f: rr(1500, 4000), q: 0.45 })), 1.6)); }, 0.001, { gain: 0.4, common: 0.35 });
+    putPair(out, () => burst(rr(0.07, 0.11), (t) => 900 + 1700 * Math.exp(-t / 0.03), 0.8, 0.002, 0.05, 'pink'), 0, { gain: 0.22, common: 0.3 });
+    put(out, drop(0.12, rr(82, 90), rr(44, 48), 0.01, 0.022, 1.5), 0.001, { gain: 0.45 });
+    return finish(room(out, { amt: 0.03, tail: 0.08 }), -6); });
+  // vee_rushPlant: the hard stop: both heels slammed into the slab (two digs 15-22 ms apart), a dense concrete crunch (~600-3200 Hz, ~70 ms),
+  // the weight dumped into the ground (125 to 38 Hz in ~110 ms, clipped, roughened by its air), the dome's slap: the break's bookend
+  D.def('vee_rushPlant', () => { const out = canvas(0.7);
+    for (const [t, p, g] of [[0, -0.2, 1], [rr(0.015, 0.022), 0.2, 0.8]]) put(out, nrm(modes(contact({ ms: rr(0.4, 0.7), hard: 0.85, rough: 0.5 }), MAT.stone(rr(0.9, 1.2), 0.3), 0.1)), t, { gain: 0.35 * g, pan: p });
+    const cr = nrm(sat(nrm(svf(grains(0.07, 34, () => pebble(rr(0.3, 1), rr(0.05, 0.14)), { decay: 2.5 }), { type: 'bp', f: rr(1100, 1700), q: 0.45 })), 1.8));
+    putPair(out, () => nrm(sat(nrm(svf(grains(0.07, 34, () => pebble(rr(0.3, 1), rr(0.05, 0.14)), { decay: 2.5 }), { type: 'bp', f: rr(1100, 1700), q: 0.45 })), 1.8)), 0.001, { gain: 0.4, common: 0.35 });
+    put(out, drop(0.5, rr(120, 130), rr(36, 40), 0.03, 0.1, 2.0), 0.002, { gain: 0.85 });
+    put(out, nrm(shape(rumble(0.1, { density: 350, lo: 60, hi: 150, flutter: 22 }), ad(0.1, 0.003, 0.06))), 0.002, { gain: 0.3 });
+    slap(out, cr, 0, 0.12);
+    return finish(out, -6); });
+  // vee_rushVent: the rush running out with no brake (rushLost, in place of the falling triangle): the suit's held pressure let go, a low
+  // sigh of air (brown noise, its band closing 300 to 90 Hz over ~0.28 s), the plates easing (a few soft cloth crinkles), quiet
+  D.def('vee_rushVent', () => { const out = canvas(0.45);
+    putPair(out, () => nrm(shape(svf(noise(0.4, 'brown'), { type: 'lp', f: (t) => 90 + 160 * Math.exp(-t / 0.12), q: 0.5 }), ad(0.4, 0.03, 0.22))), 0, { gain: 0.6, common: 0.5 });
+    putPair(out, () => nrm(shape(svf(noise(0.35, 'pink'), { type: 'bp', f: (t) => 500 + 700 * Math.exp(-t / 0.1), q: 0.45 }), ad(0.35, 0.02, 0.16))), 0, { gain: 0.26, common: 0.4 });
+    putPair(out, () => nrm(grains(0.2, 7, () => crinkle(rr(0.3, 0.8), 900, 3000), { decay: 2 })), 0.02, { gain: 0.12, common: 0.3 });
     return finish(out, -6); });
 });
