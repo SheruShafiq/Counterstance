@@ -17,6 +17,7 @@ const tierScale = l => Math.log1p(max(0,l))/Math.log(7);
 const impactScale = speed => sqrt((speed>100?100+36*Math.log1p((speed-100)/36):max(4,speed))/32);
 const at = (p,r,a,y=0) => V(p.x+r*cos(a),p.y+y,p.z+r*sin(a));
 const orbitRotation = new T.Quaternion();
+const FLECK = new T.Color('#0b0908');
 const railShade = [.40,1.58,.72,.24];
 const buffer = (size,n) => new T.BufferAttribute(new Float32Array(size*n),n).setUsage(T.DynamicDrawUsage);
 
@@ -483,29 +484,36 @@ class PressureCurtain {
 // the mist behind it breaks into patches and thins as the front spends itself.
 class FrontCurtain {
   constructor(parent){
-    this.profile=[[-1.5,.02,0],[-1.0,.07,.16],[-.62,.15,.32],[-.32,.30,.52],[-.13,.60,.78],[-.035,1,1],[.03,.86,1],[.09,.03,.42]];
+    // [offset in widths, height, density]; density 1 is the leading face.
+    this.profile=[[-1.5,.02,0],[-1.0,.07,.16],[-.62,.15,.32],[-.32,.30,.52],[-.13,.60,.78],[-.035,1,1],[.03,.86,1],[.06,.45,1],[.09,.02,.98]];
     const count=128,rails=this.profile.length,g=new T.BufferGeometry(),indices=[];
     this.count=count;this.pos=buffer((count+1)*rails,3);
-    const flow=new Float32Array((count+1)*rails*3);
+    const flow=new Float32Array((count+1)*rails*3),rise=new Float32Array((count+1)*rails);
     this.directions=[];
     for(let i=0;i<=count;i++){
       const a=i/count*TAU,x=cos(a),z=sin(a);
       this.directions.push([x,z,a]);
       for(let j=0;j<rails;j++){
-        const k=i*rails+j;flow.set([x,this.profile[j][2],z],k*3);
+        const k=i*rails+j;flow.set([x,this.profile[j][2],z],k*3);rise[k]=this.profile[j][1];
         if(i<count && j<rails-1)indices.push(k,k+1,k+rails,k+1,k+rails+1,k+rails);
       }
     }
-    g.setAttribute('position',this.pos);g.setAttribute('density',new T.BufferAttribute(flow,3));g.setIndex(indices);
+    g.setAttribute('position',this.pos);g.setAttribute('density',new T.BufferAttribute(flow,3));g.setAttribute('rise',new T.BufferAttribute(rise,1));g.setIndex(indices);
     const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-    const d=attribute('density','vec3');this.time=uniform(0);this.alpha=uniform(0);this.thin=uniform(0);this.seed=uniform(0);
+    const d=attribute('density','vec3'),y=attribute('rise','float');this.time=uniform(0);this.alpha=uniform(0);this.thin=uniform(0);this.seed=uniform(0);
     const n=mx_fractal_noise_float(vec3(d.x.mul(9).add(this.seed),d.y.mul(3.1).sub(this.time.mul(4.2)),d.z.mul(9).sub(this.seed)),3,2.1,.55);
-    const mist=smoothstep(float(.02).add(this.thin.mul(.32)),float(.42).add(this.thin.mul(.32)),n.add(d.y.mul(.28)));
-    const crest=smoothstep(.93,1,d.y);
-    m.colorNode=mix(color('#ffc56a'),color('#ffffff'),crest).mul(crest.mul(2.6).add(.85)).mul(Light.whiteNode());
+    const mist=smoothstep(float(.1).add(this.thin.mul(.28)),float(.42).add(this.thin.mul(.28)),n.add(d.y.mul(.28)));
+    // The leading face: lit hardest at its foot and along its top rim, torn
+    // vertically by the air rising through it.
+    const face=smoothstep(.9,.97,d.y);
+    const tear=mx_noise_float(vec3(d.x.mul(46).add(this.seed),y.mul(1.1).sub(this.time.mul(5)),d.z.mul(46))).mul(.5).add(.5);
+    const foot=float(1).sub(y).pow(2.6),streak=smoothstep(.38,.78,tear);
+    const lit=face.mul(foot.mul(1.15).add(streak.mul(float(1).sub(y).pow(1.2)).mul(.42)));
+    m.colorNode=mix(color('#ffdca0'),color('#ffffff'),face).mul(face.mul(2.4).add(.95)).mul(Light.whiteNode());
     const near=d.xz.dot(cameraPosition.sub(positionWorld).xz.normalize());
-    const transmission=float(1).sub(smoothstep(.35,.95,near).mul(.62));
-    m.opacityNode=crest.mul(.92).add(d.y.mul(mist).mul(.46).mul(float(1).sub(this.thin.mul(.7)))).mul(this.alpha).mul(transmission);
+    const transmission=float(1).sub(smoothstep(.35,.95,near).mul(.55));
+    const haze=float(1).sub(face).mul(d.y).mul(mist).mul(.5).mul(float(1).sub(this.thin.mul(.65)));
+    m.opacityNode=lit.add(haze).mul(this.alpha).mul(transmission);
     this.mesh=new T.Mesh(g,m);this.mesh.frustumCulled=false;this.mesh.visible=false;parent.add(this.mesh);
     this.table=[new Float32Array(23),new Float32Array(53)];this.reseed();
   }
@@ -517,7 +525,7 @@ class FrontCurtain {
       const x=((a/TAU+age*(o?-.05:.03))%1+1)%1*t.length,i=Math.floor(x),f=x-i,s=f*f*(3-2*f);
       h+=w*(t[i%t.length]*(1-s)+t[(i+1)%t.length]*s-.5);w*=.62;
     }
-    return 1+.52*h;
+    return 1+.34*h;
   }
   draw(fx,origin,r,h,width,age,alpha,thin){
     let k=0;
@@ -565,7 +573,7 @@ class ReleaseBeam {
 
 export class DiveWaveSystem {
   constructor(fx){this.fx=fx;this.reset();}
-  reset(){this.t=Infinity;this.front=null;this.emit=0;this.lastR=0;}
+  reset(){this.t=Infinity;this.front=null;this.emit=0;this.lastR=0;this.flecks=0;}
   sample(origin,blade,r,level,heat,u,dt){
     const fx=this.fx,s=tierScale(level);
     const first=!this.front,fall=fx.impact.force;
@@ -584,6 +592,16 @@ export class DiveWaveSystem {
     // decelerates it entrains less grit and gives it less outward velocity.
     const dr=first?r:max(0,r-this.lastR);
     this.lastR=r;
+    // Dark grit is thrown ahead of the front, faster than it, and lands in front of it.
+    if(!fx.hybrid && level>0 && !first && dt>0){
+      const vf=dr/dt;
+      this.flecks=(this.flecks||0)+dr*(5+9*power)*fx.motion;
+      for(;this.flecks>=1;this.flecks--){
+        const a=rand(0,TAU),q=at(origin,r+rand(0,.25),a);q.y=fx.ground(q,origin.y)+.05;
+        const v=heading(a).multiplyScalar(vf*rand(1.1,1.5)+rand(.5,2));v.y=rand(1.4,4.2)*(.7+.5*power)*(1.15-.6*u);
+        fx.flight.spawn(q,v,FLECK,rand(.32,.62),rand(.03,.068)*(1.1-.5*u),0);
+      }
+    }
     if(!fx.hybrid && level>0)this.emit+=dr*(2.5+5*power)*fx.motion;
     const count=Math.floor(this.emit);this.emit-=count;
     const turn=rand(0,TAU);
@@ -624,8 +642,10 @@ export class DiveWaveSystem {
       fx.curtain.draw(fx,origin,r+.35*(1-(1-k)**2),.62*(1-.62*k),.9*(1-.35*k),t,1.3*rise*fall,k);
       return;
     }
+    // The crest sits on the damage radius itself (the knockback's r, Shipped's
+    // ring): lower, narrower and fainter the farther the front has spent itself.
     const fade=clamp((1-u)/.28);
-    fx.curtain.draw(fx,origin,r,.25+1.37*s,.42+1.28*s,t,fade*(.94-.25*u),u);
+    fx.curtain.draw(fx,origin,r,(.3+1.3*s)*(1-.42*u),(.5+1.2*s)*(1-.3*u),t,fade*(1-.38*u),u);
   }
 }
 
