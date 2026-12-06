@@ -463,8 +463,7 @@ const VeeMove = {
       for (const k of ['R', 'L']) { const Bt = J['boot' + k]; b.F[k] = { o0: Bt?.origin ? Bt.origin.clone() : J['ft' + k].clone(), p0: Bt?.pitch || 0, y0: Bt?.yaw ?? e.yaw, pos: new V3(), at: null, pitch: 0, yaw: 0, cz: 0, cy: 0, skid: false, air: false }; }
       if (rev) this.pivotSet(b, mv, mag);
       w.bkHy = null; w.bkHv = 0;
-      w.events.push(this.footEvent(e, 'strike', b.lead, J['ft' + b.lead], 1));
-      Sound.slideStart();
+      w.events.push(this.footEvent(e, 'strike', b.lead, J['ft' + b.lead], 1)); // (no slide's drop here: it spiked the skid's start over the bite, round 5)
     } else if (!b.rel) {
       const fwd = moving ? (mv[0] * b.D[0] + mv[1] * b.D[1]) / mag : 0;
       if (b.kind === 'stop' && moving && fwd < B.pivotDot && b.tz < 0) this.pivotSet(b, mv, mag); // (thrown back mid-stop, still moving: the stop's bite is the pivot's)
@@ -569,7 +568,7 @@ const VeeMove = {
       if (k === b.lead) { F.atTip = (F.at || F.pos).clone(); F.atToe = null; continue; }
       F.P0 = _vkU.set(0, toe[2] * s, toe[0] * s).applyQuaternion(Bt.quaternion).add(Bt.origin).clone(); F.P0.y = World.groundAt(F.P0.x, F.P0.z, e.y + 0.32); F.at = F.P0.clone(); }
     const at = b.F[b.lead].at || b.F[b.lead].pos, N = b.N;
-    w.events.push(this.footEvent(e, 'strike', b.lead, at, 1)); if (e === Player) Sound.brakeBite(0.7 * I); // (the pivot's plant: the slap, a little lighter)
+    w.events.push(this.footEvent(e, 'strike', b.lead, at, 1)); if (e === Player) Sound.pivotPlant(I); // (the pivot's plant: a dry steel stab, short, so the launch is clear)
     FX.dust(at.x, at.y, at.z, Math.round(4 + 6 * I), { dir: [-N[0], -N[1]], speed: 3 + 2.5 * I, up: 0.5, size: [0.14, 0.34], life: [0.3, 0.6] });
     const n = Math.round(lerp(B.burst[0], B.burst[1], I) * (0.8 + 0.7 * I));
     for (let i = 0; i < n; i++) FX.spark(at.x, at.y + 0.01, at.z, -N[0] * crand(2, 6) + crand(-2, 2), crand(0.8, 3), -N[1] * crand(2, 6) + crand(-2, 2),
@@ -679,7 +678,7 @@ const VeeMove = {
         for (let i = 0; i < n; i++) if (st && cchance(0.6)) { const f = fan(v * crand(0.35, 0.85)); FX.spark(tip.x, tip.y + 0.01, tip.z, f[0], crand(0.8, 3.4), f[1], { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.14, 0.34), grav: 9, len: 0.07 + 0.04 * I, width: 0.015 }); } else FX.spark(tip.x, tip.y + 0.01, tip.z, D[0] * v * crand(0.25, 0.8) + crand(-2, 2) * wide, crand(0.8, 3.4), D[1] * v * crand(0.25, 0.8) + crand(-2, 2) * wide,
           { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.3), grav: 9, len: 0.06 + 0.04 * I, width: 0.014 });
         FX.dust(tip.x, tip.y, tip.z, Math.round((2 + 4 * I) * mul), { dir: [D[0], D[1]], speed: 2 + 2 * I, up: 0.4, size: [0.12, 0.28], life: [0.3, 0.55] }); }
-      if (e === Player) Sound.heelScrape(speed, clamp01(1 - speed / Math.max(1, b.v0))); // (the steel heel on the tarmac, rising as she sheds speed: audio.js)
+      if (e === Player) Sound.heelScrape(speed, clamp01(1 - speed / Math.max(1, b.v0)), I, b.tz < 0 && along > 0 && along <= lost * (b.kind === 'stop' ? 2.05 : 1.05) ? 1 : 0); // (the steel heel on the tarmac, rising as she sheds speed, ducked the frame before the bite (a stop bites in the frame it reaches its mark): audio.js)
       const k = sstep(0.4, 3, speed);
       if (!b.planted || !(k > 0)) return;
       b.sparkAcc += dt * lerp(B.sparks[0], B.sparks[1], I) * k * mul;

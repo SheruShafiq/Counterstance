@@ -515,38 +515,77 @@ registerProcessor('cs-tp', CsTp);`;
     if (v > 6 && ok() && Math.random() < 0.25) crack({ t, gain: 0.05 + Math.random() * 0.08, dest: out('sfx', (Math.random() - 0.5) * 0.4), f: 3000 + Math.random() * 4000, d: 0.004 });
   }
 
-  // Vee's stop and pivot (veemove.js, System A's brake): her stiletto's steel heel scraping the tarmac, a narrow bright loop that rises in
-  // pitch and weight as she sheds speed (k: 0 at the skid's start, 1 at zero), ticked with grit; the bite, a hard stiletto slap over a low
-  // thump with the trousers' snap after it; the pivot's launch, a tight low whoosh. Loud, dry and present: the director turned down the
-  // muffled, quiet ones (2026-12-06)
-  let hsG = null, hsF;
-  function heelScrape(v, k = 0) {
+  // Vee's stop and pivot (veemove.js, System A's brake). Round 6 (2026-12-06, Neon's ear and spectrum on round 5: "noisy, hollow, sub-
+  // bloated, muffled on pivots"): her steel heel on concrete is three narrow ringing partials of a scraped blade climbing as she sheds
+  // speed over a low tarmac grit, sparse spark ticks on top; it ducks ~14 dB the frame before the bite and is cut in ~4 ms on it, so the hit
+  // jumps out of a held breath. The bite: the stiletto's clack and a short steel ring, a saturated concrete crunch through the mids, a tight
+  // sub that is gone in 95-150 ms (a long one only pumped the limiter), the trousers' snap. The pivot: a dry steel plant, then the launch,
+  // an air tear and a cloth whip over a short kick. Everything scales with the speed she brings in (I: 0.45 a run, 1 a sprint): run
+  // 4-5 dB under sprint on the scrape and the bite, 3.5 on the plant and the launch (measured: scratch/vee_moves/brake/ameas.mjs)
+  const brkS = (I) => clamp01((I - 0.45) / 0.55), brkDb = (db, I) => Math.pow(10, -db * (1 - brkS(I)) / 20);
+  let hsG = null, hsB, hsR;
+  function heelScrape(v, k = 0, I = 1, m = 0) { // (m: 1 the duck the frame before the bite; the bite's own gap and cut: brakeGap)
     if (!ctx || !started) return;
     if (!hsG) {
       const s = ctx.createBufferSource(); s.buffer = white; s.loop = true;
-      hsF = ctx.createBiquadFilter(); hsF.type = 'bandpass'; hsF.Q.value = 3.2; hsF.frequency.value = 2000;
-      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
-      hsG = ctx.createGain(); hsG.gain.value = 0; s.connect(hsF); hsF.connect(hp); hp.connect(hsG); hsG.connect(sfx); s.start();
+      const sum = ctx.createGain(), ws = ctx.createWaveShaper(); ws.curve = softCurve;
+      hsB = [[1450, 2600, 16, 5], [2750, 4700, 14, 4.2], [4300, 7400, 12, 3.4]].map(([f0, f1, q, g]) => { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = q; b.frequency.value = f0; const gg = ctx.createGain(); gg.gain.value = g; s.connect(b); b.connect(gg); gg.connect(sum); return [b, f0, f1]; });
+      const gs = ctx.createBufferSource(); gs.buffer = pink; gs.loop = true; hsR = ctx.createBiquadFilter(); hsR.type = 'bandpass'; hsR.Q.value = 1.6; hsR.frequency.value = 320;
+      const gr = ctx.createGain(); gr.gain.value = 0.5; gs.connect(hsR); hsR.connect(gr); gr.connect(sum);
+      hsG = ctx.createGain(); hsG.gain.value = 0; sum.connect(ws); ws.connect(hsG); hsG.connect(sfx); s.start(); gs.start();
     }
-    const t = now(), on = !muted && v > 0.05;
-    glide(hsG.gain, on ? Math.min(0.75, 0.3 + 0.45 * k) : 0, t, on ? 0.015 : 0.03);
-    glide(hsF.frequency, 1700 + 3300 * k, t, 0.02);
-    if (on && ok() && Math.random() < 0.5) crack({ t, gain: 0.18 + Math.random() * 0.22, dest: out('sfx', (Math.random() - 0.5) * 0.3), f: 3500 + Math.random() * 4500, d: 0.005 });
+    const t = now(), on = !muted && v > 0.05, lv = 0.13 * brkDb(4, I) * (0.7 + 0.3 * k);
+    glide(hsG.gain, on ? (m === 1 ? lv * 0.2 : lv) : 0, t, on ? (m === 1 ? 0.005 : 0.015) : 0.03);
+    if (!on) return;
+    for (const [b, f0, f1] of hsB) glide(b.frequency, f0 + (f1 - f0) * k, t, 0.02);
+    glide(hsR.frequency, 320 + 530 * k, t, 0.02);
+    if (m !== 1 && ok() && Math.random() < 0.2) crack({ t, gain: (0.07 + Math.random() * 0.09) * brkDb(4, I), dest: out('sfx', (Math.random() - 0.5) * 0.3), f: 3500 + Math.random() * 4500, d: 0.004 });
+  }
+  // the bite's breath: the scrape ducked ~14 dB over 18 ms, then cut in ~4 ms, and the hit lands 20 ms on, into the silence (sequenced here,
+  // on the audio clock: a duck sent the frame before can land in the same audio block as the hit)
+  function brakeGap(t) {
+    if (hsG) { const g = hsG.gain, v = Math.max(0, g.value); g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.setTargetAtTime(v * 0.2, t, 0.005); g.setTargetAtTime(0, t + 0.018, 0.0013); g._glide = 0; }
+    return t + 0.02;
+  }
+  // a hit's layers summed into one saturator (driven, then set to its level): its needles rounded off so its body carries the loudness, and
+  // the drive's harmonics fill the mids. (Each layer at full into the master's compressor and limiter, the cracks ruled them: the whole hit
+  // was held down to -12 dB in its loudest 10 ms, a run's and a sprint's alike)
+  function hitBus(dest, drive, level, until) {
+    const g = ctx.createGain(), ws = ctx.createWaveShaper(), o = ctx.createGain(); g.gain.value = drive; ws.curve = distCurve(3); o.gain.value = level;
+    g.connect(ws); ws.connect(o); o.connect(dest); retire(ws, until); return g;
+  }
+  // a band of noise swept through three points (the launch's tear: up, then falling back)
+  function sweep3({ buf = white, t, a, d, gain, dest, f, q }) {
+    const s = ctx.createBufferSource(); s.buffer = buf; const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = q;
+    fl.frequency.setValueAtTime(f[0], t); fl.frequency.exponentialRampToValueAtTime(f[1], t + (a + d) * 0.45); fl.frequency.exponentialRampToValueAtTime(f[2], t + a + d);
+    const g = ctx.createGain(); env(g, t, a, gain, d); s.connect(fl); fl.connect(g); g.connect(dest); s.start(t, Math.random() * 1.2); s.stop(t + a + d + 0.05); vEnd(t + a + d);
   }
   function brakeBite(I = 1) {
-    if (!ok()) return; const t = now(), d = out('sfx', 0);
-    crack({ t, gain: 1.7, dest: d, f: 2400, d: 0.018 }); // the stiletto's slap
-    noise({ t, a: 0.0006, d: 0.045, gain: 1.4, dest: d, filter: 'bandpass', f: 3400, f2: 1300, q: 1.8, shaper: hardCurve });
-    sub({ t, f: 92, f2: 40, d: 0.2 + 0.14 * I, gain: 1.3 + 0.4 * I, dest: d }); // the thump, 60-90 Hz
-    noise({ buf: brown, t, d: 0.08, gain: 1.0, dest: d, filter: 'lowpass', f: 380 });
-    noise({ t: t + 0.028, a: 0.0015, d: 0.032, gain: 0.7, dest: d, filter: 'bandpass', f: 1500, q: 2.4 }); // the trousers' snap: two flaps
-    noise({ t: t + 0.07, a: 0.0015, d: 0.028, gain: 0.5, dest: d, filter: 'bandpass', f: 1900, q: 2.4 });
+    if (!ok()) return; const S = brkS(I), L = brkDb(5.5, I), t = brakeGap(now()), d = hitBus(out('sfx', 0), 1.6 + 1.2 * S, 0.72 * L, t + 0.3);
+    // (the needles kept small, the body big: round 6's first pass had 2-3x louder cracks, and the compressor and limiter, acting in 1-2 ms,
+    // squashed the whole hit under them to -17 dB in its loudest 10 ms; the rush's launch, approved, is -7)
+    crack({ t, gain: (0.3 + 0.3 * S) * L, dest: d, f: 2800, d: 0.014 }); // the stiletto's clack
+    noise({ t, a: 0.0003, d: 0.03, gain: (0.9 + 0.7 * S) * L, dest: d, filter: 'bandpass', f: 3200, f2: 2600, q: 1.6, shaper: hardCurve });
+    ring({ f: 4600, partials: [1, 1.5], t, d: 0.028 + 0.017 * S, gain: (0.2 + 0.25 * S) * L, dest: d, verbAmt: 0 }); // the steel's ring, 4.6 / 6.9 kHz
+    noise({ t, a: 0.0005, d: 0.055 + 0.035 * S, gain: (2.6 + 2.4 * S) * L, dest: d, filter: 'bandpass', f: 700, f2: 360, q: 1.4, shaper: softCurve }); // the concrete's crunch
+    noise({ buf: brown, t, a: 0.002, d: 0.07 + 0.04 * S, gain: (0.45 + 0.45 * S) * L, dest: d, filter: 'lowpass', f: 900, f2: 150, shaper: softCurve }); // its weight
+    sub({ t, f: 110, f2: 42, d: 0.095 + 0.055 * S, gain: (0.42 + 0.3 * S) * L, dest: d }); // the thump: short, so it never sits on the limiter
+    noise({ t: t + 0.018, a: 0.0015, d: 0.038, gain: 1.2 * L, dest: d, filter: 'bandpass', f: 1200, f2: 2600, q: 1.8 }); // the trousers' snap, two flaps
+    noise({ t: t + 0.05, a: 0.0015, d: 0.03, gain: 0.75 * L, dest: d, filter: 'bandpass', f: 1500, f2: 2800, q: 1.8 });
+  }
+  function pivotPlant(I = 1) {
+    if (!ok()) return; const S = brkS(I), L = brkDb(3, I), t = brakeGap(now()), d = hitBus(out('sfx', 0), 1.9 + 0.3 * S, 0.5 * L, t + 0.2);
+    crack({ t, gain: (0.3 + 0.25 * S) * L, dest: d, f: 2800, d: 0.012 }); // the heel stabbed in, dry
+    ring({ f: 4600, partials: [1, 1.5], t, d: 0.022, gain: (0.12 + 0.16 * S) * L, dest: d, verbAmt: 0 });
+    noise({ t, a: 0.0005, d: 0.045, gain: (2 + 1.2 * S) * L, dest: d, filter: 'bandpass', f: 550, q: 1.4, shaper: softCurve });
+    sub({ t, f: 110, f2: 50, d: 0.065, gain: (0.3 + 0.2 * S) * L, dest: d });
   }
   function pivotLaunch(I = 1) {
-    if (!ok()) return; const t = now(), d = out('sfx', 0);
-    crack({ t, gain: 0.9, dest: d, f: 2800, d: 0.012 });
-    noise({ buf: pink, t, a: 0.015, d: 0.15, gain: 1.1 + 0.4 * I, dest: d, filter: 'bandpass', f: 260, f2: 1400, q: 1.2, fTime: 0.17 });
-    tone({ type: 'sine', f: 105, f2: 46, t, a: 0.003, d: 0.16, gain: 0.9 + 0.3 * I, dest: d });
+    if (!ok()) return; const t = now(), S = brkS(I), L = brkDb(3.8, I), d = hitBus(out('sfx', 0), 1.6 + 0.3 * S, 0.62 * L, t + 0.3);
+    crack({ t, gain: 0.25 * L, dest: d, f: 3200, d: 0.01 }); // the toe's push off the grit
+    sweep3({ t, a: 0.01, d: 0.115 + 0.04 * S, gain: (3 + 1 * S) * L, dest: d, f: [450, 3800, 1600], q: 1.5 }); // the air torn
+    noise({ t: t + 0.01, a: 0.004, d: 0.055, gain: (1.6 + 0.6 * S) * L, dest: d, filter: 'bandpass', f: 2500, f2: 5500, q: 1.6 }); // the cloth's whip
+    tone({ type: 'sine', f: 125, f2: 55, t, a: 0.003, d: 0.085, gain: (0.3 + 0.1 * S) * L, dest: d }); // the push's kick
   }
 
   // Every chain a sound builds is let go once the sound is over (CS-050, FB-893, 2026-10-16: her iPhone in a wave of four, "the fps was just
@@ -3578,7 +3617,7 @@ registerProcessor('cs-tp', CsTp);`;
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
-    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, heelScrape, brakeBite, pivotLaunch, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
+    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, heelScrape, brakeBite, pivotPlant, pivotLaunch, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, handoff, handCatch, coverBreak, stepChain, oneCounter, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
