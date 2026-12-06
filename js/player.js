@@ -947,6 +947,12 @@ const Player = {
       if (proc && proc !== a.proc) a.setProc(proc, !this.onGround ? 0.1 : (proc === mvVeeWalk || a.proc === mvVeeWalk) ? 0.3 : 0.12);
     }
     a.update(dt, this);
+    // (a hero's drawn heading where it parts from the gameplay one (Vee's pivot, vee.js visYaw): the pose and the rig built on it, the yaw
+    // given back after; the physics, the camera and everything else keep the gameplay one)
+    const visYaw = this.visYaw = this.def.visYaw ? this.def.visYaw(this) : undefined, yaw0 = this.yaw;
+    if (visYaw !== undefined) this.yaw = visYaw;
+    const H = this.def;
+    try {
     manner(this, a.pose, dt); // how this hero carries themselves: breath, head, turns, starts and stops, posture (anims.js)
     if (this.hp < 30 && this.state === 'free' && this.onGround && Math.hypot(this.vx, this.vz) < 3) { const b = heartbeat(this.time); a.pose.lean += 0.12; a.pose.hy -= 0.04 + 0.03 * b; a.pose.hdP += 0.1 * b; } // hurt: hunched, the breath heaving
     if (this.state === 'wheel') a.pose.flip = (this.stateT * 22) % TAU;
@@ -957,9 +963,10 @@ const Player = {
       if (u < 1) { a.pose.fRy = Math.max(a.pose.fRy, 0.4); a.pose.fLy = Math.max(a.pose.fLy, 0.3); }
       else { this.flipT = 0; a.pose.flip = 0; }
     } else a.pose.flip = 0;
-    const H = this.def; if (H.pose) H.pose(this, a.pose, dt); // what rides on the pose (Clyde's arms carry the gun, whatever the legs are doing)
+    if (H.pose) H.pose(this, a.pose, dt); // what rides on the pose (Clyde's arms carry the gun, whatever the legs are doing)
     if (Boss.held && this === Player) Boss.heldPose(this, a.pose); // (hanging from a phase boss's grip: boss.js)
     solveRig(this, this.J);
+    } finally { this.yaw = yaw0; }
     const J = this.J;
     const rushMotion = this.hero === 'vee' && (this.state === 'launch'
       || (this.state === 'free' && (this.rushCharge > 0 || this.coilT >= 0 || this.rush || this.vm?.loadL || this.vm?.burst))
