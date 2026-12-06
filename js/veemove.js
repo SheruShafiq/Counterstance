@@ -442,6 +442,7 @@ const VeeMove = {
     this.coax(e, p);
     // Turning sharply while freely jogging or walking drawn never leaves an attack slash smear across her legs.
     if (e.smear && e.state === 'free' && !(e.parryWin > 0) && !(e.vfl && e.vfl.u > 0) && (a.proc === mvVeeRun || a.proc === mvVeeWalk || this.idleV2(e))) e.smear.hist.length = 0;
+    if (this.chargeKind()) m.lastP = copyPose(p, m.lastP || {}); // (Iai: the pose as she was drawn, for a charge to start from: blocksC, coilC)
   },
   runBoot(e, w, q, phase, weight, J) {
     const R = VEE_RUN, s = e.scale || 1, duty = w.duty, down = phase < duty, sg = q.side === 'R' ? 1 : -1;
@@ -1440,6 +1441,13 @@ const VeeMove = {
         dir.copy(pelvFwd).multiplyScalar(-ca * 0.97).addScaledVector(pelvRt, -out).addScaledVector(pelvUp, -sa).normalize();
       }
     }
+    const ib = (e.vm && e.vm.sayaIai) || 0;
+    if (ib > 0) { // (Iai's charge, round 5: the saya swept back along her left flank, ~30° off her line and down, not out to her side with the turned hips;
+      // the mouth a little out and back off the thigh it poked through, drawn)
+      const G0 = Math.sin(e.yaw), G2 = Math.cos(e.yaw), L0 = Math.cos(e.yaw), L2 = -Math.sin(e.yaw);
+      _vbG.set(-G0 * 0.86 + L0 * 0.36, -0.36, -G2 * 0.86 + L2 * 0.36).normalize(); dir.lerp(_vbG, ib).normalize();
+      mouth.x += (L0 * 0.05 - G0 * 0.03) * ib * s; mouth.z += (L2 * 0.05 - G2 * 0.03) * ib * s;
+    }
     const sb = e.vm && e.vm.sb; if (sb && (sb.tilt || sb.turn || sb.fwd || sb.pull)) this.biki(e, mouth, dir, sb, J, yw); // (the saya-biki, VCX)
     if (typeof World !== 'undefined') { const gy = World.groundAt(mouth.x, mouth.z, mouth.y + 0.2), tipY = mouth.y + dir.y * 1.02 * s; if (tipY < gy + 0.04) { dir.y = Math.min(0.3, (gy + 0.04 - mouth.y) / (1.02 * s)); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.hypot(dir.x, dir.z); dir.x *= hz; dir.z *= hz; } }
     return mouth;
@@ -1672,7 +1680,8 @@ const VeeMove = {
     else if (P.state === 'dive' && !own) this.dive(P, p, m, v);
     else if (P.state === 'vThrowC') this.throwPose(P, p);
     else if (P.state === 'vImpaleCharge') this.impaleCoil(P, p);
-    const ck = this.chargeKind();
+    const ck = this.chargeKind(); m.sayaIai = 0;
+    if (!ck || !(m.loadL || (free && P.onGround && P.jumpCharging && P.jumpCharging()))) m.chFrom = null;
     if (free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3) { if (ck) this.coilC(P, p, m, t, dt, ck); else this.coil(P, p, m, t, dt); }
     else if (m.coilOut) this.coilOff(P, p, m, t, dt);
     if (m.loadL && free) { if (ck) this.blocksC(P, p, m.loadL.c, t, ck, m.loadL.t); else this.blocks(P, p, m.loadL.c, t); }
@@ -2240,7 +2249,7 @@ const VeeMove = {
   // iai, the charge in her hair and eyes: the front locks lift and sweep back over her shoulders as it builds (dress.js vHairUp; eased
   // in, then let fall on release, so they drop back into the stride), and her eyes go up the launch line (dress.js ent.eyeAt)
   chargeFace(P, m, ck, free, dt) {
-    const jc = free && P.onGround && P.jumpCharging && P.jumpCharging(), c = !ck ? 0 : jc ? Math.min(1, P.jumpCharge || 0) : m.loadL && free ? m.loadL.c : -1;
+    const jc = free && P.onGround && P.jumpCharging && P.jumpCharging(), c = !ck ? -1 : jc ? Math.min(1, P.jumpCharge || 0) : m.loadL && free ? m.loadL.c : -1; // (round 5: was !ck ? 0, so with no charge pose chosen (Shipped) her front locks sat lifted at 0.3 and her eyes up the launch line on every frame, since round 3)
     const want = c < 0 ? 0 : 0.3 + 0.7 * c;
     P.vHairUp = damp(P.vHairUp || 0, want, want > (P.vHairUp || 0) ? 7 : 5, dt); if (P.vHairUp < 1e-3 && want === 0) P.vHairUp = 0;
     if (c >= 0 && P.J) { const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), e = m.eyeAt || (m.eyeAt = { x: 0, y: 0, z: 0 }), up = jc ? 6 : 0.4; e.x = P.x + F0 * 10; e.y = P.y + up; e.z = P.z + F2 * 10; P.eyeAt = e; }
@@ -2248,12 +2257,12 @@ const VeeMove = {
   },
   // the hands on the sword: the right on the tsuka (the hilt pushed to the front of her belt), the left on the saya; iai: the left at the
   // mouth, its thumb on the tsuba. Drawn: the blade low back along her side
-  swordHands(P, p, w, k, t, kind, left = true, bP = d2r(-4)) {
+  swordHands(P, p, w, k, t, kind, left = true, bP = d2r(-4), elR = [0.35, -0.6, -0.7], elL = VE_PIN) {
     if (!P.J || w <= 0) return;
     const m = this.st(P); m.hiltFwd = Math.max(m.hiltFwd || 0, w);
     rigTorso(P, _veeTorso, p); const J = _veeTorso, s = P.scale || 1, tr = Math.sin(t * 61) * 0.004 * k * s;
     if (left) {
-      if (kind === 'iai' && P.vGrip === VG.SHEATH) { this.hip(P, p, _vmB, _vmY, J); _vmB.addScaledVector(_vmY, 0.035 * s).y += 0.015 * s + tr; this.handChannels(P, p, J, 'L', _vmB, w); }
+      if (kind === 'iai') { this.hip(P, p, _vmB, _vmY, J); _vmB.addScaledVector(_vmY, 0.035 * s).y += 0.015 * s + tr; this.handChannels(P, p, J, 'L', _vmB, w); }
       else this.sayaHand(P, p, J, w, 0.02);
     }
     if (P.vGrip === VG.SHEATH) { this.hiltHand(P, p, J, _vmA); _vmA.y += tr; this.runHand(P, p, J, 'R', _vmA, w); }
@@ -2261,14 +2270,16 @@ const VeeMove = {
       this.armHand(P, J, p, 'R', -0.55, d2r(34), 0.09, _vmA); _vmA.y += tr; this.runHand(P, p, J, 'R', _vmA, w);
       p.bY += wrapAngle(d2r(168) + p.yaw + p.cYaw - p.bY) * w; p.bP = lerp(p.bP, bP, w); p.bR += wrapAngle(d2r(190) - p.bR) * w;
     }
-    this.elbowTo(P, p, 'R', [0.35, -0.6, -0.7], w); if (left) this.elbowTo(P, p, 'L', VE_PIN, w); // (the elbows tucked back to the ribs, never out)
+    this.elbowTo(P, p, 'R', elR, w); if (left) this.elbowTo(P, p, 'L', elL, w); // (the elbows tucked back to the ribs, never out)
     p.grip = lerp(p.grip, 0, w);
   },
   coilC(P, p, m, t, dt, kind) {
     if (P === Player) { m.coilL = m.coilL || { stage: 0 }; this.pressure(P, m, Math.min(1, (P.jumpCharge || 0) + (P.jumpTier || 0) * 0.3), m.coilL, dt); }
     const c = Math.max(P.jumpCharge || 0, 0) + Math.min(3, P.jumpTier || 0) * 0.12, k = sstep(0.85, 1, P.jumpCharge || 0), w = 0.8 + 0.2 * clamp01(c * 2);
     this.mixPose(p, this.coilPoseC(c, k, t, kind, m.coilPC || (m.coilPC = {})), w); p.sq = 1; // (held, no squash: the take-off's stretch is the jump's own, movement.js)
-    this.swordHands(P, p, w, k, t, kind, true, d2r(15));
+    if (!m.chFrom) m.coilAge = 0; else m.coilAge += dt; const e = this.chargeIn(P, p, m, m.coilAge, 0.42); // (round 5: it took 35-40% of its depth in 3 frames)
+    m.sayaIai = 0.5 * w * e;
+    this.swordHands(P, p, w * e, k, t, kind, true, d2r(15));
     m.coilOut = { t: 0, c, w, kind };
   },
   // let go: the drive out of the coil (0.1 s), the hips up and the torso unfolding, the feet pointing as they leave; the hand off the roof
@@ -2278,17 +2289,26 @@ const VeeMove = {
     const from = this.coilPoseC(O.c, 0, t, O.kind, m.coilPC || (m.coilPC = {})), e = Ease.outQuad(u), to = { hy: 0.02, hz: 0, lean: d2r(6), hdP: -d2r(18), fRz: 0.03, fLz: -0.05, fRx: 0.07, fLx: -0.07, kR: 0, kL: 0, fRa: d2r(4), fLa: -d2r(4), tR: 1.0, tL: 1.1 };
     for (const key in to) from[key] = lerp(from[key], to[key], e);
     const w = O.w * (1 - u * u);
-    this.mixPose(p, from, w); this.swordHands(P, p, w, 0, t, O.kind);
+    this.mixPose(p, from, w); m.sayaIai = 0.5 * w; this.swordHands(P, p, w, 0, t, O.kind);
   },
-  // the standing load (Shift held from a stand), iai: the arrow. Eased in over its first 0.2 s out of the backstep (it was all but whole
-  // on the load's first frame: standing to the deep crouch in 3 frames)
+  // the standing load (Shift held from a stand), iai: the arrow. Round 5 (Neon, scratch/neon_review/pose_2026-12-06.md): lower than the
+  // sprint she launches into, the elbows tucked to her ribs (the right back on the tsuka, the left in at the koiguchi), the saya swept back
+  // along her left flank (hip, sayaIai); out of the backstep in one descent (chargeIn: it stood back up before it sank)
   blocksC(P, p, c, t, kind, lt = 1) {
-    const w = (0.75 + 0.25 * c) * sstep(0, 0.2, lt), k = sstep(0.85, 1, c), tr = (Math.sin(t * 53) * 0.004 + Math.sin(t * 29) * 0.0025) * k;
-    this.mixPose(p, { hy: -0.2 - 0.05 * c + tr, hz: 0.06 + 0.03 * c, lean: d2r(38 + 10 * c), yaw: -d2r(24 + 4 * c), cYaw: d2r(14 + 4 * c), roll: -d2r(3), hdP: -d2r(22 + 8 * c), hdY: d2r(10),
-      fRx: 0.09, fRz: 0.2, fRy: 0, fRa: d2r(6), tR: 0.04 + 0.06 * c, kR: d2r(4), fLx: -0.09, fLz: -0.26 - 0.04 * c, fLy: 0, fLa: -d2r(14), tL: 0.32 + 0.14 * c, kL: -d2r(4), grip: 0 }, w);
+    const w = 0.75 + 0.25 * c, k = sstep(0.85, 1, c), tr = (Math.sin(t * 53) * 0.004 + Math.sin(t * 29) * 0.0025) * k;
+    this.mixPose(p, { hy: -0.215 - 0.05 * c + tr, hz: 0.08 + 0.03 * c, lean: d2r(44 + 10 * c), yaw: -d2r(22 + 4 * c), cYaw: d2r(16 + 4 * c), roll: -d2r(3), hdP: -d2r(22 + 8 * c), hdY: d2r(10),
+      fRx: 0.09, fRz: 0.22, fRy: 0, fRa: d2r(6), tR: 0.04 + 0.06 * c, kR: d2r(4), fLx: -0.09, fLz: -0.32 - 0.04 * c, fLy: 0, fLa: -d2r(14), tL: 0.36 + 0.14 * c, kL: -d2r(4), grip: 0 }, w);
     p.sq = 1; // (held, no squash)
     P.faceSpine = Math.max(P.faceSpine || 0, 0.6 * w); // (the face a little down the runway with the spine, rig.js: level, the neck bent 63°)
-    this.swordHands(P, p, (0.75 + 0.25 * c) * sstep(0, 0.08, lt), k, t, kind, true, d2r(8)); // (the hands to the sword sooner: the backstep's blade arm swung wide)
+    const m = this.st(P), e = this.chargeIn(P, p, m, lt, 0.22); m.sayaIai = w * e;
+    this.swordHands(P, p, w * e, k, t, kind, true, d2r(8), [0.1, -0.78, -0.62], [0.14, -0.86, -0.48]); // (the hands solved on the blended body: through the blend they travel, never swing out)
+  },
+  // into a charge from the pose she was in (the backstep's crouch, the stand): one ease from it, so nothing under it (PROC_CROUCH's snap, the
+  // stand between the backstep and the load) shows; returns how far in (the hands and the saya follow it)
+  chargeIn(P, p, m, age, T) {
+    if (!m.chFrom && m.lastP) m.chFrom = copyPose(m.lastP, {});
+    if (!m.chFrom || age >= T) return 1;
+    const e = Ease.inOutSine(clamp01(age / T)); this.mixPose(p, m.chFrom, 1 - e); return e;
   },
   // the dive's landing (§7), the coil's own: the impale; the wave and the pull-out as they are (approved). (The wife's kneel, a fist on the roof,
   // went with the dive's row, 2026-10-17: the coil was the pass's pick)

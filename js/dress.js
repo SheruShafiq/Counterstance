@@ -4347,14 +4347,21 @@ class HeroFigure extends Figure {
         // folded straight back, and limbFrame leaned it on up there while the rings above faced down: half a turn between two rings, the leg cut
         // in pieces. Her trousers take their roll as the skin under them does (Skin.limbs): from the pelvis, carried on ring by ring)
         const carry = p.caps === 'vee' && this.skin ? this.skin.limbStart(p.ch, Rp, Up, this._lt || (this._lt = new V3()), this._lx || (this._lx = new V3())) : null;
+        // (Charge poses → Iai, 2026-12-06, round 5, Neon: at a deep knee bend her wide legs swelled into round bells either side of the knee, "the
+        // main source of the squeezed outwards look", and a cuff stood out behind a lifted heel like a fin. With Iai chosen, on every frame: as
+        // the knee bends the leg follows the shin instead of hanging a pouch off the knee, its rings stay square to the shin, the knee and upper
+        // calf drawn in (more side to side), and the hem hangs level round the boot)
+        const iaiT = p.caps === 'vee' && p.wide && p.boot && typeof Variant !== 'undefined' && Variant.get('chargePose') === 'iai';
+        let bendK = 0;
+        if (iaiT) { const sd = p.ch === 'legR', a = sd ? J.hpR : J.hpL, k = sd ? J.knR : J.knL, f = sd ? J.ftR : J.ftL; _da.subVectors(k, a).normalize(); _db.subVectors(f, k).normalize(); bendK = sstep(0.3, 0.95, 1 - _da.dot(_db)); }
         for (let i = 0; i < R; i++) {
           const u = p.us ? p.us[i] : lerp(p.u0, p.u1, i / (R - 1)); let at;
           if (u < 0) { at = ch.at(0); _da.copy(at.p).addScaledVector(at.t, u * Lc); _dc.p.copy(_da); at = _dc; } else at = ch.at(u * Lc);
           C.copy(at.p); Tn.copy(at.t);
           // (hangC [from, how much], 2026-10-06, night: a wide trouser leg hangs from the thigh, not along the shin: below `from` its rings
           // fall straight down from where the leg was there, part of the way; drawn along the bent leg it was a banana from the side)
-          if (p.hangC && u > p.hangC[0]) { const hw = p.hangC[1] * sstep(p.hangC[0], p.hangC[0] + 0.3, u) * (1 - 0.9 * hk), h0 = ch.at(p.hangC[0] * Lc); _hang.copy(h0.p); _hang.y -= (u - p.hangC[0]) * Lc; C.lerp(_hang, hw); if (u >= 0) { const a2 = ch.at(u * Lc); Tn.copy(a2.t); } Tn.lerp(_db.set(0, -1, 0), hw).normalize(); }
-          if (p.hang) { const h = sstep(0.55, 1.0, u) * (p.hangC ? 1 - 0.7 * hk : 1); Tn.lerp(_db.set(0, -1, 0), h * 0.85).normalize(); } // a wide hem hangs: its rings tip level (less at a run, where the leg leads it)
+          if (p.hangC && u > p.hangC[0]) { const hw = p.hangC[1] * sstep(p.hangC[0], p.hangC[0] + 0.3, u) * (1 - 0.9 * hk) * (iaiT ? 1 - 0.85 * bendK : 1), h0 = ch.at(p.hangC[0] * Lc); _hang.copy(h0.p); _hang.y -= (u - p.hangC[0]) * Lc; C.lerp(_hang, hw); if (u >= 0) { const a2 = ch.at(u * Lc); Tn.copy(a2.t); } Tn.lerp(_db.set(0, -1, 0), hw).normalize(); }
+          if (p.hang) { const h = sstep(0.55, 1.0, u) * (p.hangC ? 1 - 0.7 * hk : 1) * (iaiT ? 1 - 0.75 * bendK : 1); Tn.lerp(_db.set(0, -1, 0), h * 0.85).normalize(); } // a wide hem hangs: its rings tip level (less at a run, where the leg leads it)
           if (p.boot) {
             const boot = p.boot.m.position, hk0 = sstep(0.68, p.u1, u), hem = 0.82 * hk0, med = 0.009 * s * sstep(0.7, p.u1, u) * (p.side === 'L' ? -1 : 1);
             C.x = lerp(C.x, boot.x, hem) + J.Rt.x * med;
@@ -4363,7 +4370,7 @@ class HeroFigure extends Figure {
             // floor (Beat 0A). Now the last ring sits 6.5 cm over the boot's tread whichever way the ankle is solved, draping onto the collar
             // and vamp, the lowest fifth of each leg a centimetre off the other's (med) so from behind the passing legs part)
             C.y = lerp(C.y, boot.y + 0.065 * s, hk0);
-            Tn.lerp(_db.set(0, -1, 0), hem * (0.82 - 0.28 * hk)).normalize();
+            Tn.lerp(_db.set(0, -1, 0), iaiT ? Math.max(hem * (0.82 - 0.28 * hk), 0.92 * hk0) : hem * (0.82 - 0.28 * hk)).normalize();
           }
           let w = 0; if (p.sim) { w = p.sim.w(u); if (w > 0.001) this.follow(p, i, C, w, dt); }
           if (carry) { swingTo(this._lt, Tn, carry, carry); carry.addScaledVector(Tn, -Tn.dot(carry)).normalize(); this._lt.copy(Tn); X.copy(carry); Z.crossVectors(Tn, X); }
@@ -4376,9 +4383,12 @@ class HeroFigure extends Figure {
           const rc = p.rc && p.rcR === p.r ? p.rc : (p.rcR = p.r, p.rc = new Float64Array(R * p.l.C).fill(NaN)), ro = i * p.l.C;
           // (Loft.ring's own sums, written out: its θ, cos and sin kept per column, the ripple's sines only where there is one)
           const L = p.l, LP = L.pos, LC = L.C, cs = L.cs || (L.cs = L.trig()), wave = rip !== 0 || flut !== 0; let o = ro * 3;
+          const kb = iaiT ? bendK * sstep(0.28, 0.42, u) * (1 - sstep(0.66, 0.8, u)) : 0, kR = 1 - 0.24 * kb, kX = 1 - 0.14 * kb; // (Iai: the knee band drawn in)
           for (let j = 0; j < LC; j++) {
             const th = cs[j * 3]; let r0 = rc[ro + j]; if (r0 !== r0) r0 = rc[ro + j] = p.r(u, th);
-            const r = Math.max(wf, r0 * s * fl * (wave ? 1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5) : 1)), l0 = cs[j * 3 + 1] * r, l2 = cs[j * 3 + 2] * r;
+            let r = Math.max(wf, r0 * s * fl * (wave ? 1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5) : 1)), l0 = cs[j * 3 + 1] * r, l2;
+            if (kb > 0) { r = Math.max(wf, r * kR); l0 = cs[j * 3 + 1] * r * kX; }
+            l2 = cs[j * 3 + 2] * r;
             LP[o++] = C.x + X.x * l0 + Tn.x * 0 + Z.x * l2; LP[o++] = C.y + X.y * l0 + Tn.y * 0 + Z.y * l2; LP[o++] = C.z + X.z * l0 + Tn.z * 0 + Z.z * l2;
           }
         }
@@ -5024,8 +5034,13 @@ class HeroFigure extends Figure {
         const hairUp = sp && sp.front ? ent.vHairUp || 0 : 0;
         if (hairUp > 0.002) {
           const pts = r.a.pts, n = pts.length, lat = (_da.x - hc.x) * this._hR.x + (_da.y - hc.y) * this._hR.y + (_da.z - hc.z) * this._hR.z, d = this._hup || (this._hup = new V3());
-          d.copy(J.cF).setY(0).normalize().multiplyScalar(-0.8).addScaledVector(this._hR, Math.sign(lat || 1) * 0.35); d.y = 0.55 + 0.04 * Math.sin(tt * 37); d.normalize();
-          for (let i = 1; i < n; i++) { const p = pts[i], a = pts[i - 1], w = hairUp * (0.16 + 0.2 * i / n); p.x += (a.x + d.x * sp.seg * s - p.x) * w; p.y += (a.y + d.y * sp.seg * s - p.y) * w; p.z += (a.z + d.z * sp.seg * s - p.z) * w; }
+          // (round 5, Neon: held, the locks stood out behind her neck as a stiff level bracket. Now each lock leaves the face back and up, then
+          // arcs back and down over the shoulder, out to its own side and clear of the neck, held less toward the tip, a slow ripple along it)
+          const sg = Math.sign(lat || 1), q = this._hup2 || (this._hup2 = new V3());
+          d.copy(J.cF).setY(0).normalize();
+          for (let i = 1; i < n; i++) { const p = pts[i], a = pts[i - 1], f = i / (n - 1), w = hairUp * (0.3 - 0.2 * f);
+            q.copy(d).multiplyScalar(-0.8).addScaledVector(this._hR, sg * (0.3 + 0.25 * f)); q.y = lerp(0.5, -0.75, Math.pow(f, 0.8)) + 0.07 * Math.sin(tt * 6.3 - f * 5 + sg); q.normalize();
+            p.x += (a.x + q.x * sp.seg * s - p.x) * w; p.y += (a.y + q.y * sp.seg * s - p.y) * w; p.z += (a.z + q.z * sp.seg * s - p.z) * w; }
         }
         if (sp && sp.lift) { // (a tie's lift: the root's first points drawn toward a curve that leaves the tie along the style's direction and bends down, held less and less, so the tail arcs out of it and falls; pushed straight out, it hung in a hook)
           const L = sp.lift, d = this._lift || (this._lift = new V3()), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts, sideK = sp.flickFade ? Math.max(0.25, 1 - spd / (sp.flickFade * 1.4)) : 1; d.copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2] * sideK).normalize(); // (sideK: a styled sweep to one side lets go at speed, Pass 3)
