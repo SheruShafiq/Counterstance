@@ -12,7 +12,12 @@ const heading = a => V(cos(a),0,sin(a));
 const P = Object.fromEntries(Object.entries({...pigment, amber:'#ffe7a8', copper:'#ff9a3c'}).map(([k,v])=>[k,new T.Color(v)]));
 const thermal = v => max(0,(v-26)/40);
 const tierScale = l => Math.log1p(max(0,l))/Math.log(7);
+// The pressure of a landing rises with vÃ‚Â². Use its fourth root for lengths so
+// a tall fall reads from the chase camera without burying the character.
+const impactScale = speed => sqrt((speed>100?100+36*Math.log1p((speed-100)/36):max(4,speed))/32);
 const at = (p,r,a,y=0) => V(p.x+r*cos(a),p.y+y,p.z+r*sin(a));
+const orbitRotation = new T.Quaternion();
+const railShade = [.40,1.58,.72,.24];
 const buffer = (size,n) => new T.BufferAttribute(new Float32Array(size*n),n).setUsage(T.DynamicDrawUsage);
 
 // Four optical-depth samples through each deformed lobe. Dense crust scatters
@@ -57,30 +62,33 @@ class StrokeMesh {
     this.indices=new T.BufferAttribute(new Uint16Array(capacity*6),1).setUsage(T.DynamicDrawUsage);
     g.setIndex(this.indices);
     const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide});
-    m.colorNode=attribute('strokeLight','vec3').mul(Light.whiteNode());
+    this.gain=uniform(1);
+    m.colorNode=attribute('strokeLight','vec3').mul(Light.whiteNode()).mul(this.gain);
+    this.tangent=V();this.side=V();this.rise=V();
     this.mesh=new T.Mesh(g,m);this.mesh.name='Dive pressure, fissures and blade light';
     this.mesh.frustumCulled=false;parent.add(this.mesh);this.reset();
   }
   reset(){this.n=0;this.k=0;this.mesh.visible=false;this.mesh.geometry.setDrawRange(0,0);}
-  path(steps,point,width,hue,gain=1,normal=UP,depth=.34) {
+  path(steps,point,width,hue,gain=1,normal=UP,depth=.34,edge=.022) {
     if(this.n+4*(steps+1)>this.capacity||width<.0004||gain<=0)return;
     let here=point(0),last=here;
     for(let i=0;i<=steps;i++){
       const u=i/steps,next=i===steps?here:point((i+1)/steps);
-      const tangent=V().subVectors(next,last).normalize();
-      const side=V().crossVectors(tangent,normal);
+      const tangent=this.tangent.subVectors(next,last).normalize();
+      const side=this.side.crossVectors(tangent,normal);
       if(side.lengthSq()<.001)side.crossVectors(tangent,FORWARD);
       side.normalize();
-      const rise=V().crossVectors(side,tangent).normalize();
-      const w=width*(.022+.978*Math.pow(max(0,sin(Math.PI*u)),.63));
+      const rise=this.rise.crossVectors(side,tangent).normalize();
+      const w=width*(edge+(1-edge)*Math.pow(max(0,sin(Math.PI*u)),.63));
       const start=this.n;
       for(let j=0;j<4;j++) {
-        const d=j===0?side:j===2?side:rise,amount=[w,w*depth,-w,-w*depth][j];
-        const shade=[.40,1.58,.72,.24][j]*gain;
+        const d=j%2?rise:side,amount=(j%2?w*depth:w)*(j<2?1:-1);
+        const shade=railShade[j]*gain;
         this.pos.setXYZ(this.n,here.x+d.x*amount,here.y+d.y*amount,here.z+d.z*amount);
         this.rgb.setXYZ(this.n++,hue.r*shade,hue.g*shade,hue.b*shade);
-        if(i){const a=start-4+j,b=start-4+(j+1)%4;
-          this.indices.array.set([a,b,a+4,b,b+4,a+4],this.k);this.k+=6;}
+        if(i){const a=start-4+j,b=start-4+(j+1)%4,idx=this.indices.array;
+          idx[this.k++]=a;idx[this.k++]=b;idx[this.k++]=a+4;
+          idx[this.k++]=b;idx[this.k++]=b+4;idx[this.k++]=a+4;}
       }
       last=here;here=next;
     }
@@ -114,27 +122,30 @@ class SparkFlight {
     const pos=base.add(vel.mul(t)).sub(vec3(0,t.mul(t).mul(8),0));
     const axis=vel.sub(vec3(0,t.mul(16),0)),direction=axis.normalize();
     const side=direction.cross(vec3(.002,.003,1)).normalize(),n=side.cross(direction);
-    const shape=positionGeometry,s=tint.w;
+    const u=age.div(v.w.max(.001)).clamp(),cool=float(1).sub(smoothstep(.48,1,u));
+    const shape=positionGeometry,s=tint.w.mul(cool);
     const m=new T.MeshBasicNodeMaterial();
+    // At a bounce the streak shortens to the clearance under its centre.
+    const surface=select(hit,c.y,b.y),crossing=select(hit,c.w,b.w);
+    const clearance=select(crossing.greaterThan(v.w),float(1000),pos.y.sub(surface).max(0));
+    const stretch=axis.length().mul(.016).min(clearance.div(direction.y.abs().max(.02))).mul(cool);
     m.positionNode=pos.add(side.mul(shape.x.mul(s))).add(n.mul(shape.z.mul(s)))
-      .add(direction.mul(shape.y.mul(select(last,s,s.add(axis.length().mul(.021))))));
-    const u=age.div(v.w).clamp();
-    m.colorNode=mix(tint.xyz,tint.xyz.mul(vec3(.90,.33,.13)),u.mul(rb.w)).mul(float(2.8).sub(u.mul(2.3))).mul(Light.whiteNode());
+      .add(direction.mul(shape.y.mul(select(last,s,s.add(stretch)))));
+    m.colorNode=mix(tint.xyz,tint.xyz.mul(vec3(.90,.33,.13)),u.mul(rb.w)).mul(cool.mul(2.8)).mul(Light.whiteNode());
     m.maskNode=age.greaterThanEqual(0).and(age.lessThan(v.w));
     this.mesh=new T.Mesh(g,m);this.mesh.name='GPU ballistic sparks';this.mesh.frustumCulled=false;parent.add(this.mesh);
     this.ends=new Float64Array(capacity);this.contacts=new Float64Array(capacity*2);this.reset();
   }
-  contact(p,v,limit) {
-    // Surface height comes from the same world query as body collision. Search while
-    // descending, then bisect the first crossing on ramps and platform edges.
+  contact(p,v,limit,skin) {
+    // Bisect the first crossing, including a rising ramp overtaking a low spark.
     const evalAt=t=>V(p.x+v.x*t,p.y+v.y*t-8*t*t,p.z+v.z*t);
     let lo=0;
     for(let hi=min(limit,.08);hi>lo;hi=min(limit,hi+.08)){
       const q=evalAt(hi);
-      if(v.y-16*hi<0 && q.y<=this.ground(q.x,q.z,evalAt(lo).y+.08)+.018){
+      if(q.y<=this.ground(q.x,q.z,evalAt(lo).y+.08)+skin){
         let right=hi;
-        for(let i=0;i<6;i++){const mid=(lo+right)/2,s=evalAt(mid);if(s.y<=this.ground(s.x,s.z,evalAt(lo).y+.08)+.018)right=mid;else lo=mid;}
-        const s=evalAt(right);s.y=this.ground(s.x,s.z,evalAt(lo).y+.08)+.018;return {p:s,t:right};
+        for(let i=0;i<6;i++){const mid=(lo+right)/2,s=evalAt(mid);if(s.y<=this.ground(s.x,s.z,evalAt(lo).y+.08)+skin)right=mid;else lo=mid;}
+        const s=evalAt(right);s.y=this.ground(s.x,s.z,evalAt(lo).y+.08)+skin;return {p:s,t:right};
       }
       lo=hi;
     }
@@ -144,8 +155,10 @@ class SparkFlight {
     let i=this.cursor;
     if(this.ends[i]>this.clock.value){const free=this.ends.findIndex(t=>t<=this.clock.value);if(free>=0)i=free;}
     this.cursor=(i+1)%this.capacity;this.count=max(i+1,this.count);
-    const a=this.contact(p,v,life),rebound=V(v.x*.67,max(.12,(16*a.t-v.y)*.45),v.z*.67);
-    const b=a.t<life?this.contact(a.p,rebound,life-a.t):a;
+    const skin=max(width,.018),floor=this.ground(p.x,p.z,p.y)+skin;
+    if(p.y<floor){p=p.clone();p.y=floor;}
+    const a=this.contact(p,v,life,skin),rebound=V(v.x*.67,max(.12,(16*a.t-v.y)*.45),v.z*.67);
+    const b=a.t<life?this.contact(a.p,rebound,life-a.t,skin):a;
     const f=this.fields;
     f.launch.setXYZW(i,p.x,p.y,p.z,this.clock.value);f.speed.setXYZW(i,v.x,v.y,v.z,life);
     f.bounceA.setXYZW(i,a.p.x,a.p.y,a.p.z,a.t);f.bounceB.setXYZW(i,b.p.x,b.p.y,b.p.z,a.t+b.t);
@@ -170,10 +183,12 @@ class SparkFlight {
   dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();}
 }
 
-function ring(fx,center,r,y,angle,length,width,hue,gain,fracture=.02) {
+function ring(fx,center,r,y,angle,length,width,hue,gain,fracture=.02,grounded=false) {
   fx.strokes.path(22,u=>{
     const a=angle+u*length,rr=r*(1+fracture*(sin(5*a+.6)+.4*sin(11*a)));
-    const p=at(center,rr,a,y);return p;
+    const p=at(center,rr,a,y);
+    if(grounded)p.y=fx.ground(p,center.y)+y;
+    return p;
   },width,hue,gain);
 }
 
@@ -220,10 +235,10 @@ class PlasmaSheath {
       for(let j=0;j<=this.sections;j++){
         const u=j/this.sections,turn=u*(2.5+.4*k)+t*5+k*2.39;
         const rad=(k===2?.044:.084)*h*(.15+1.23*sin(Math.PI*u)**.58+.74*(1-u))*(1+.16*sin(12*u+turn));
-        const lean=(k===2?.35:1.04)*(1-exp(-4.3*u))*h;
+        const lean=(k===2?.24:.56)*(1-exp(-4.3*u))*h;
         const x=base.x+flank.x*lean+.10*u*h*sin(turn*1.6);
         const z=base.z+flank.z*lean+.12*u*h*cos(turn);
-        const y=base.y-.10*h+u*h*(k===2?.81:2.96);
+        const y=max(descent.groundY+.025,base.y-.06*h)+u*(k===2?.50:1)*descent.length*h;
         for(let i=0;i<=this.sides;i++){
           const a=TAU*i/this.sides+.6*u,fold=1+.22*sin(3*a+turn)+.12*sin(5*a-turn);
           this.pos.setXYZ(n++,x+cos(a)*rad*fold,y+.08*h*u*sin(a+turn),z+sin(a)*rad*fold);
@@ -245,14 +260,14 @@ export class DiveDescentSystem {
     const boot=V().lerpVectors(ftL,ftR,.5);
     this.boot=boot;
     if(heat>0)fx.light('blast',boot,P.ember,(26+54*heat)*(1+.12*sin(this.t*39)),.16);
-    this.emit+=dt*(24+sqrt(speed)*4+max(0,speed-26)*2.6);
+    this.emit+=dt*fx.motion*(16+sqrt(speed)*3+max(0,speed-26)*2);
     while(this.emit>=1){
       this.emit--;
       const k=Math.floor(rand(0,3)),anchor=[ftL,ftR,tip][k],a=rand(0,TAU);
       const p=at(anchor,rand(.035,.12),a,.03);
       if(heat>.01){
         const power=sqrt(heat),flank=slipDirection(d,k);
-        const v=heading(a).multiplyScalar(rand(.4,1.3)).addScaledVector(flank,speed*rand(.22,.36));v.y=speed*rand(.12,.22);
+        const v=heading(a).multiplyScalar(rand(.4,1.3)).addScaledVector(flank,speed*rand(.055,.105));v.y=speed*rand(.24,.43);
         const fire=fx.puff(p,v,2,rand(.045,.098)*(1+power*.27),rand(.11,.24),p.clone(),.52+power*.42);
         fire.elongate=rand(2.2,3.8);fire.drag=1.1;
         if(Math.random()<.47){
@@ -266,7 +281,7 @@ export class DiveDescentSystem {
       fx.flight.spawn(needle,V(cos(a)*.5,max(3,speed*.62),sin(a)*.5),heat>.4?P.amber:P.steel,.12,rand(.006,.013),0);
     }
     this.width=.32+ftL.distanceTo(ftR)*.34+haR.distanceTo(hip)*.17;
-    this.length=(.64+speed*.036)*(.85+.15*clamp((boot.y-groundY)/2));
+    this.length=(.35+speed*.066)*(.85+.15*clamp((boot.y-groundY)/2));
     this.heat=heat;this.speed=speed;this.groundY=groundY;
   }
   draw(){
@@ -295,7 +310,8 @@ export class DiveDescentSystem {
       fx.strokes.path(9,u=>V().lerpVectors(tip,haR,u),.012+.012*h,P.thermalCore,1.3,FORWARD);
     }
     if(t<.30){const k=t/.30;
-      for(let j=0;j<3;j++)ring(fx,hip,.26+k*1.4,.05+k*.70,j*TAU/3,1.99,.052*(1-k),P.paper,1.9*(1-k),0);
+      const spread=1-(1-k)**3;
+      for(let j=0;j<3;j++)ring(fx,hip,.26+spread*1.4,.05+spread*.70,j*TAU/3,1.99,.052*(1-k),P.paper,1.9*(1-k),0);
     }
   }
 }
@@ -332,50 +348,61 @@ function drawFissures(fx,paths,growth,heat,shade,gain,clock=0) {
 
 export class DiveImpactSystem {
   constructor(fx){this.fx=fx;this.reset();}
-  reset(){this.age=Infinity;this.paths=[];}
+  reset(){this.age=Infinity;this.paths=[];this.force=1;}
   emit(origin,speed,heat=thermal(speed),radius=2.5+.1*speed){
     const fx=this.fx,p=origin.clone(),hot=heat>0;
     p.y=fx.ground(p,p.y);this.p=p;this.age=0;this.radius=radius;this.heat=heat;
-    const density=fx.hybrid ? .36 : .75, lifetime=fx.hybrid ? .55 : 1;
-    this.paths=fissures(fx,p,radius*.79,Math.max(3,Math.round(min(22,6+Math.floor(speed/8))*density)));
-    const flash=p.clone().addScaledVector(UP,.62);
-    fx.light('blast',flash,hot?P.copper:P.steel,(fx.hybrid ? .38 : .67)*(90+speed*1.1),.47);
-    for(let i=0;!fx.hybrid && i<46;i++){
-      const a=TAU*(i+rand(-.38,.38))/46,d=heading(a),power=rand(.53,1.18),r=radius*rand(.18,.32);
-      const q=at(p,r,a,rand(.06,.22)),v=d.multiplyScalar(radius*power*1.62);v.y=rand(.35,2.1);
-      const billow=fx.puff(q,v,1,rand(.42,.77)*sqrt(radius/5),rand(.55,1.13),q,1);
-      billow.elongate=rand(.83,1.42);billow.drag=1.45;
-      if(hot && i%5===0){
-        const s=fx.puff(q,v.clone().multiplyScalar(.73),2,rand(.12,.25)*sqrt(heat+.4),rand(.34,.62),q.clone(),.70+heat);
-        s.elongate=rand(.63,1.32);
+    const k=this.force=impactScale(speed),density=fx.hybrid?.65:1;
+    this.paths=fissures(fx,p,radius*.80,Math.max(3,Math.round((4+4*k)*density*fx.motion)));
+    const flash=p.clone().addScaledVector(UP,.38*k);
+    fx.light('blast',flash,hot?P.copper:P.steel,(55+80*k*k)*fx.motion,.13+.055*k);
+
+    // Low, dense air gets punched sideways first. Gaps between fans leave
+    // the boots visible; the slower material behind each fan rolls into it.
+    const fans=Math.max(3,Math.round((5+4*k)*fx.motion));
+    for(let i=0;i<fans;i++){
+      const angle=(i+rand(-.22,.22))*TAU/fans;
+      for(let j=0;j<(fx.hybrid?1:3);j++){
+        const a=angle+rand(-.15,.15),r=radius*rand(.10,.24),q=at(p,r,a);
+        const v=heading(a).multiplyScalar((j?rand(6,11):rand(12,18))*k);
+        v.y=rand(.65,2.4)*k;
+        fx.groundDust(q,v,(j?rand(.19,.36):rand(.38,.57))*k,(.44+rand(0,.27))*sqrt(k));
+        if(hot && j===0 && i%3===0){
+          const core=at(q,0,0,.24*k);
+          const fire=fx.puff(core,v.clone().multiplyScalar(.7),2,.23*k,.24,core,.8+heat);
+          fire.elongate=.68;
+        }
       }
     }
-    for(let i=0;!fx.hybrid && i<13;i++){
-      const a=i*2.4,q=at(p,rand(.25,.68),a,.12),v=heading(a).multiplyScalar(rand(.4,1.2));v.y=rand(2,7);
-      const s=fx.puff(q,v,hot&&i<2?2:1,rand(.09,.24),rand(.36,.79),flash,1+heat,i===0);
-      s.elongate=rand(1.15,1.52);
-    }
-    for(let i=0;i<min(180,46+speed)*density;i++) {
-      const a=rand(0,TAU),v=heading(a).multiplyScalar(rand(1.4,8.0));v.y=rand(1.4,9)*sqrt(radius/6);
-      const q=at(p,rand(.22,.91),a,.14);
-      if(i%4===0)fx.spark(q,v,'chip',rand(.88,1.65)*lifetime,rand(.025,.069));
-      fx.flight.spawn(q,v,hot?(i%4?P.copper:P.thermalCore):P.steel,rand(.48,1.44)*lifetime,rand(.008,.021),+hot);
+    const count=Math.ceil((11+26*k*k)*density*fx.motion);
+    for(let i=0;i<count;i++){
+      const a=(i+rand(-.4,.4))*TAU/count,q=at(p,rand(.20,.82)*k,a,.1*k);
+      const v=heading(a).multiplyScalar(rand(4.5,13)*k);
+      v.y=(i%5===0?rand(5,8):rand(1.3,4.2))*k;
+      if(i%3===0)fx.spark(q,v,'chip',rand(.89,1.35)*sqrt(k),rand(.03,.07)*k);
+      fx.flight.spawn(q,v,hot?(i%4?P.copper:P.thermalCore):P.steel,rand(.38,.84)*sqrt(k),rand(.012,.029)*k,+hot);
     }
   }
   draw(){
-    const t=this.age,fx=this.fx;const life=fx.hybrid ? .42 : .82;
+    const t=this.age,fx=this.fx,k=this.force,life=fx.hybrid?.48:.69;
     if(t>=life)return;
     const p=this.p,R=this.radius,heat=this.heat,fade=(1-t/life)**1.4;
-    const hue=heat?new T.Color().copy(P.thermalCore).lerp(P.ember,clamp(t*4)).lerp(P.flame,clamp(t*.7)):P.steel;
-    drawFissures(fx,this.paths,min(1,.08+t*6),fade,hue,fade*2.3);
-    if(fx.hybrid || t>.55)return;
-    const f=clamp(t/.55),r=(.11+.95*(1-(1-f)**2))*R;
+    const hue=heat?new T.Color().copy(P.thermalCore).lerp(P.ember,clamp(t*5)).lerp(P.flame,clamp(t)):P.steel;
+    drawFissures(fx,this.paths,1-.48*exp(-24*t),fade,hue,fade*2.7);
+    const f=clamp(t/(.24+.07*k)),power=(1-f)**2;
+    if(!power)return;
+    const r=(.24+.80*(1-exp(-3.2*f)))*R;
     for(let j=0;j<8;j++){
-      ring(fx,p,r,.10+sin(Math.PI*f)*.10,j*TAU/8+.05,.70,.065*(1-f),heat?P.amber:P.paper,1.8*(1-f),.012);
-      if(t<.26){
-        const a=j*2.40,power=1-t/.26;
-        fx.strokes.path(8,u=>at(p,.12+u*(1.65+.62*sin(j))*power,a,.07+u*(.24+.52*abs(sin(j)))*power),.072*power,heat?P.thermalCore:P.paper,2.7,heading(a+.8));
-      }
+      const a=j*TAU/8+.035;
+      if(!fx.hybrid)ring(fx,p,r,.10+.12*k*power,a,.72,(.07+.065*k)*power,heat?P.amber:P.paper,2.1*power,.016,true);
+      // A low crown already fully open when the boot stops. Its tips
+      // travel outward while the short-lived luminous material cools.
+      const ray=a+.26*sin(j*4.3),reach=(.78+1.4*abs(sin(j*2.4)))*k,drift=(1-power)*1.5*k;
+      fx.strokes.path(8,u=>{
+        const q=at(p,.22+drift+u*reach,ray+.096*u*sin(j));
+        q.y=fx.ground(q,p.y)+.085+u*(.23+.46*abs(sin(j)))*k*power;return q;
+      },
+        (.042+.046*k)*power,heat?P.thermalCore:P.paper,(2.2+.65*cos(j))*power,heading(ray+.8));
     }
   }
 }
@@ -400,7 +427,7 @@ export class DiveChargeSystem {
     }
     const p=blade.clone();p.y=max(ground+.22,blade.y+.09);
     fx.light('weight',p,P.gold,(13+43*s+9*c)*(1+.18*sin(this.t*(8+3*s)))+21*exp(-this.pulse*9),.17);
-    this.grit+=dt*(8+24*s);
+    this.grit+=dt*(6+20*s)*fx.motion;
     while(this.grit>=1){
       this.grit--;const a=rand(0,TAU),r=rand(.51,1.35+.8*s),q=at(this.gritCenter,r,a,.08);
       const stone=fx.spark(q,V(),'chip',rand(.54,1.0),rand(.014,.034)*(1+.38*s));
@@ -419,18 +446,18 @@ export class DiveChargeSystem {
     // stance, then converge all endpoints onto the blade/ground intersection.
     const n=4+Math.floor(min(11,s*8));
     for(let i=0;i<n;i++){
-      const head=(t*(.82+.24*c)+i*.618)%1,tail=max(0,head-(.34+.20*s));
-      const end=i%4===0?1:head;
+      const head=(t*(.80+.42*c)+i*.618)%1,tail=max(0,head-(.25+.23*s));
+      const visibility=clamp(head*10)*clamp((1-head)*11);
       fx.strokes.path(20,u=>{
-        const f=tail+(end-tail)*u,rem=1-f,a=i*2.399+.58*t+1.85*f+.35*sin(i);
-        const r=(3.05+1.7*s)*rem**1.25;
+        const f=tail+(head-tail)*u,a=i*2.399+.58*t+1.85*f+.35*sin(i);
+        const r=(2.65+1.8*s)*(1-f*f);
         const p=at(blade,r,a);p.y=ground+.055+(blade.y-ground)*f+sin(Math.PI*f)*(.16+.48*abs(sin(i*3.7))+.21*s);
         return p;
-      },(.011+.012*s)*(i%3===0?1.40:1),i%4?P.gold:P.amber,1.05+.28*c);
+      },(.011+.012*s)*(i%3===0?1.40:1),i%4?P.gold:P.amber,(1.05+.44*c)*visibility);
     }
     if(this.pulse<.55){const f=this.pulse/.55;
       const center=V(root.x,ground+.04,root.z);
-      for(let j=0;j<5;j++)ring(fx,center,(.22+(2.0+1.4*s)*(1-f)**1.4),.02,j*TAU/5+t,.96,.035*(1-f),P.amber,1.22*(1-f));
+      for(let j=0;j<5;j++)ring(fx,center,(.22+(2.0+1.4*s)*(1-f)**1.4),.06,j*TAU/5+t,.96,.035*(1-f),P.amber,1.22*(1-f),.02,true);
     }
   }
 }
@@ -440,28 +467,43 @@ export class DiveWaveSystem {
   reset(){this.t=Infinity;this.front=null;this.emit=0;this.lastR=0;}
   sample(origin,blade,r,level,heat,u,dt){
     const fx=this.fx,s=tierScale(level);
-    if(!this.front){this.t=0;this.p=blade.clone();this.p.y=max(fx.ground(origin)+.04,this.p.y);}
-    this.t+=dt;this.front={origin:origin.clone(),r,s,level,heat,u};this.lastR=r;
-    // Keep an evenly spaced collar as the circumference grows; ejecta retain their
-    // world positions once the leading edge has moved on.
-    if(!fx.hybrid)this.emit+=dt*(24+124*s+9*r*s);
-    while(this.emit>=1){
-      this.emit--;const a=rand(0,TAU),q=at(origin,r,a),d=heading(a);
+    const first=!this.front,fall=fx.impact.force;
+    const power=(.48+.52*fall)*s;
+    if(first){
+      this.t=0;this.p=blade.clone();this.p.y=fx.ground(origin)+.045;
+      // The material pulled toward the planted sword leaves with the impulse.
+      for(const stone of fx.batches.chip.slots)if(stone.life>0 && stone.kind==='lift'){
+        stone.kind='chip';stone.orbit=null;stone.age=0;stone.life=.85+.32*power;
+        stone.v.subVectors(stone.p,this.p);stone.v.y=0;
+        stone.v.normalize().multiplyScalar(rand(3,8)*(1+power));stone.v.y=rand(2,5)*(1+power);
+      }
+    }else this.t+=dt;
+    this.front={origin:origin.clone(),r,s,level,heat,u,power};
+    // Each newly swept strip of ground contributes material. As the front
+    // decelerates it entrains less grit and gives it less outward velocity.
+    const dr=first?r:max(0,r-this.lastR);
+    this.lastR=r;
+    if(!fx.hybrid)this.emit+=dr*(2.5+5*power)*fx.motion;
+    const count=Math.floor(this.emit);this.emit-=count;
+    const turn=rand(0,TAU);
+    for(let i=0;i<count;i++){
+      const a=turn+TAU*(i+rand(-.3,.3))/count,q=at(origin,r-rand(0,dr)*.65,a);
       q.y=fx.ground(q,origin.y)+.07;
-      const v=d.multiplyScalar(rand(.45,2.4)*(1+s));v.y=rand(.85,2.0+.9*s);
-      const dust=fx.puff(q,v,1,rand(.13,.24+.31*s),rand(.34,.75),q,1);dust.elongate=rand(.63,.98);
-      if(Math.random()<.54){const v2=v.clone().multiplyScalar(1.45);v2.y+=rand(.8,2.5);
-        fx.spark(q,v2,'chip',rand(.6,1.17),rand(.015,.041)*(1+s*.45));}
-      fx.flight.spawn(q,v.clone().multiplyScalar(2.4),heat>.1?P.copper:P.gold,rand(.29,.80),rand(.009,.021));
+      const speed=(2+5*power)*(1.2-.85*u),v=heading(a).multiplyScalar(speed*rand(.75,1.3));
+      v.y=rand(.65,1.8)*(1+power);
+      fx.groundDust(q,v,rand(.16,.27)*(1+.85*power),rand(.39,.66));
+      if(i%3===0){const v2=v.clone().multiplyScalar(1.35);v2.y+=rand(1,2.1);
+        fx.spark(q,v2,'chip',rand(.75,1.25),rand(.025,.046)*(1+.42*power));}
+      fx.flight.spawn(q,v.clone().multiplyScalar(1.8),heat>.1?P.copper:P.gold,rand(.34,.72),rand(.012,.024));
     }
     const aperture=exp(-this.t/(.13+.25*s));
-    const pillarGain=(12+110*s*s)*aperture;
+    const pillarGain=(22+145*power*power)*aperture*fx.motion;
     fx.light('weight',this.p.clone().addScaledVector(UP,.46),P.amber,pillarGain,.12);
     for(const [key,a] of [['rimA',.50],['rimB',3.65]]){
       const q=at(origin,r,a+.23*u,.47);q.y=fx.ground(q,origin.y)+.47;
-      fx.light(key,q,heat>.2?P.copper:P.gold,(8+55*s)*(1-u),.15);
+      fx.light(key,q,heat>.2?P.copper:P.gold,(8+55*power)*(1-u)*fx.motion,.15);
     }
-    if(this.t<.65 && Math.random()<dt*(14+53*s)){
+    if(this.t<.38 && Math.random()<dt*(8+34*power)*fx.motion){
       const a=rand(0,TAU),q=at(this.p,rand(.16,.44),a,.16);
       const v=heading(a+.8).multiplyScalar(.65);v.y=2+5*s;
       const dust=fx.puff(q,v,1,.12+.14*s,.51,q,1);dust.elongate=1.8;
@@ -471,13 +513,14 @@ export class DiveWaveSystem {
   draw(){
     if(!this.front)return;
     const {origin,r,s,level,heat,u}=this.front,fx=this.fx,t=this.t,p=this.p;
-    const fade=clamp((1-u)*4),power=s*s,life=.23+.74*s;
+    const power=this.front.power**2,life=.16+.39*s;
+    const fade=clamp((1-u)/.32)*(1-.42*u);
     if(t<life){
-      const k=t/life,opening=clamp(t/(.075+.05*s)),closing=1-k**1.5;
-      const H=(.67+8.2*s**2.5)*(1-(1-opening)**3)*(.89+.11*closing),w=(.026+.23*power)*closing;
+      const k=t/life,closing=(1-k)**1.35;
+      const H=(.85+5.9*power)*(1-.74*k*k),w=(.10+.35*power)*closing;
       // Let the blade conduct through fine strands at body height. The bright
       // core opens above the wielder so the kneeling pose survives the release.
-      const throat=min(H*.57,1.58);
+      const throat=min(H*.27,1.35)+H*.16*k;
       // The core is a faceted spindle; surrounding pressure blades uncurl and
       // terminate at different heights, leaving the central silhouette open.
       for(let j=0;j<3;j++){
@@ -486,23 +529,28 @@ export class DiveWaveSystem {
           w*(j===0?.85:.6),j===0?P.thermalCore:P.amber,2.8*closing,heading(a),.92);
       }
       for(let j=0;j<3+min(7,level);j++){
-        const a=j*2.40+t*2.4,h=H*(.51+.46*abs(sin(1.7*j+.8)));
+        const twist=1-exp(-8*t),a=j*2.40+.48*twist,h=H*(.51+.46*abs(sin(1.7*j+.8)));
         fx.strokes.path(32,v=>{
-          const rad=(.085+.70*power)*(.22+sin(Math.PI*v)**.8)*(1+.35*sin(v*6+j));
-          return at(p,rad,a+v*(3.25+1.3*sin(j)),(j<2?0:throat)+(h-(j<2?0:throat))*v);
-        },(j<2 ? .012+.014*power : .015+.055*power)*closing,j%3?P.gold:P.copper,1.55*closing,heading(a),.56);
+          const rad=(.10+.64*power)*(.22+sin(Math.PI*v)**.8)*(1+.55*twist)*(1+.35*sin(v*6+j));
+          const foot=j<2?throat*twist:throat;
+          return at(p,rad,a+v*(2.5+sin(j))*(1-.45*twist),foot+(h-foot)*v);
+        },(j<2 ? .024+.030*power : .028+.080*power)*closing,j%3?P.gold:P.copper,1.55*closing,heading(a),.56);
       }
     }
     if(fx.hybrid || fade<=0)return;
     const n=9+Math.floor(min(14,s*8));
+    // Energy per metre of rim drops as the circumference grows. Sections
+    // cool at different rates while the pressure still tracks the damage front.
+    const pressure=sqrt(.15/(.15+.85*(1-(1-u)**2)));
     for(let j=0;j<n;j++){
-      const a=TAU*j/n,length=TAU/n*(1.015+.025*abs(sin(j))),wave=.06+.32*power;
+      const a=TAU*j/n,length=TAU/n,wave=(.15+.39*power)*pressure;
+      const strength=pressure*(.74+.26*cos(j*2.39));
       fx.strokes.path(16,v=>{
         const angle=a+length*v,p=at(origin,r,angle);
-        p.y=fx.ground(p,origin.y)+.055+wave*(.31+.56*sin(v*2.7+j*.79)+.13*sin(v*6.4+j));
+        p.y=fx.ground(p,origin.y)+.105+wave*(.65+.22*sin(angle*5-u*4)+.11*sin(angle*9+u*2));
         return p;
-      },(.045+.12*power)*fade,j%4?P.amber:P.thermalCore,1.95*fade,heading(a),.53);
-      if(j%2===0)ring(fx,origin,r,.057,a,length*1.63,(.028+.045*power)*fade,heat?P.copper:P.amber,1.45*fade,0);
+      },(.065+.115*power)*fade*strength,j%4?P.amber:P.thermalCore,(.85+1.15*strength)*fade,heading(a+length*.5),.72,.64*pressure);
+      if(j%2===0)ring(fx,origin,r*(.91+.06*u),.10,a,length*1.63,(.028+.045*power)*fade,heat?P.copper:P.amber,1.45*fade*pressure,0,true);
     }
   }
 }
@@ -510,6 +558,7 @@ export class DiveWaveSystem {
 export class AstraDiveVFX extends AstraVFX {
   constructor(scene,options={}){
     super(scene,options);
+    this.motion=1;
     this.root.name='Astra dive';this.descent=new DiveDescentSystem(this);this.impact=new DiveImpactSystem(this);
     this.charge=new DiveChargeSystem(this);this.wave=new DiveWaveSystem(this);
     this.strokes=new StrokeMesh(this.groups.core);
@@ -526,8 +575,66 @@ export class AstraDiveVFX extends AstraVFX {
     }
     this.rootPos=V();this.lastPhase='';this.previousImpact=null;this.previousFront=null;
   }
+  spark(p,v,kind,life,size){
+    const s=super.spark(p,v,kind,life,size);
+    if(kind==='chip'){
+      s.normal.set(v.z,.23,-v.x).normalize();
+      this.integrate(s,0);
+    }
+    return s;
+  }
+  puff(p,v,mode,size,life,core,heat,kernel=false){
+    const s=super.puff(p,v,mode,size,life,core,heat,kernel);
+    this.integrate(s,0);
+    return s;
+  }
+  groundDust(p,v,size,life){
+    const s=this.puff(p,v,1,size,life,p,1);
+    s.kind='groundDust';s.drag=3.1;s.elongate=rand(.47,.68);
+    s.normal.set(-v.z,0,v.x).normalize();s.turn=0;
+    this.integrate(s,0);
+    return s;
+  }
   integrate(s,dt){
-    if(s.kind!=='lift')return super.integrate(s,dt);
+    if(s.kind==='groundDust'){
+      s.age+=dt;if(s.age>=s.life){s.life=0;return;}
+      const u=s.age/s.life,drag=exp(-s.drag*dt);
+      // Integrate planar drag analytically. Rolling distance drives the
+      // overturn, then the dust sheet flattens against the local surface.
+      const distance=(1-drag)/s.drag;
+      s.p.x+=s.v.x*distance;s.p.z+=s.v.z*distance;
+      s.turn+=Math.hypot(s.v.x,s.v.z)*distance/max(.15,s.size);
+      s.v.x*=drag;s.v.z*=drag;s.v.y=(s.v.y-4.8*dt)*drag;
+      const width=s.size*(1+.66*(1-exp(-5*u))),height=width*s.elongate*(1-.64*u);
+      const roll=.75*sin(s.turn+s.seed)*(1-u),vertical=Math.hypot(width*sin(roll),height*cos(roll));
+      const floor=this.ground(s.p)+vertical*1.16;
+      s.p.y=max(floor,s.p.y+s.v.y*dt);if(s.p.y===floor&&s.v.y<0)s.v.y=0;
+      s.q.setFromAxisAngle(s.normal,roll);
+      s.scale.set(width,height,width*.81);
+      return;
+    }
+    if(s.kind==='chip'){
+      s.age+=dt;if(s.age>=s.life){s.life=0;return;}
+      const fade=clamp((s.life-s.age)*6),radius=s.size*1.8*fade;
+      const drag=exp(-(s.bounced?6:.66)*dt);
+      s.v.x*=drag;s.v.z*=drag;s.v.y-=18*dt;
+      s.p.addScaledVector(s.v,dt);
+      const floor=this.ground(s.p)+radius;
+      if(s.p.y<=floor){
+        s.p.y=floor;
+        if(s.v.y<-.7){s.v.y*=-.33;s.v.x*=.67;s.v.z*=.67;s.bounced++;this.bounces++;}
+        else {s.v.y=0;if(Math.hypot(s.v.x,s.v.z)<.18)s.v.set(0,0,0);}
+      }
+      const speed=s.v.length();
+      if(speed>.10 && dt>0)s.q.multiply(orbitRotation.setFromAxisAngle(s.normal,min(17,speed*1.8)*dt));
+      s.scale.set(1,.70,1.35).multiplyScalar(s.size*1.3*fade);s.color.copy(P.ash);
+      return;
+    }
+    if(s.kind!=='lift'){
+      super.integrate(s,dt);
+      if(s.kind==='puff'&&s.life>0)s.p.y=max(s.p.y,this.ground(s.p)+s.scale.y*1.16);
+      return;
+    }
     s.age+=dt;if(s.age>=s.life){s.life=0;return;}
     const u=s.age/s.life,a=s.angle+u*.88,r=s.radius*(1-.38*u);
     s.p.set(s.orbit.x+cos(a)*r,s.orbit.y+.055+s.height*sin(Math.PI*u),s.orbit.z+sin(a)*r);
@@ -537,7 +644,8 @@ export class AstraDiveVFX extends AstraVFX {
   // Sample once after solveRig, flush once before render. No game globals are
   // mutated; the caller owns simulation time and chooses when to attach.
   sample(player,dt){
-    if(!(dt>0)||!Number.isFinite(dt))return;
+    if(!Number.isFinite(dt)||dt<0)return;
+    this.update(dt);
     const J=player.J,root=this.rootPos.set(player.x,player.y,player.z),floor=this.ground(root);
     const diving=player.state==='dive'||player.state==='meteor',impact=player.diveWave,front=player.waveFront;
     if(diving){
@@ -562,10 +670,11 @@ export class AstraDiveVFX extends AstraVFX {
       this.wave.sample(V(front.x,front.y,front.z),J.tip,r,max(0,Math.round((front.k-1)*2)),front.heat,u,dt);
     }else this.wave.front=null;
     this.previousFront=front;this.lastPhase=diving?'descent':charging?'charge':'';
-    this.update(dt);
+    this.flight.update(0);
   }
   update(dt){super.update(dt);this.impact.age+=dt;this.flight.update(dt);}
   flush(){
+    this.strokes.gain.value=sqrt(this.motion);
     this.strokes.reset();this.sheath.draw(this.descent);this.descent.draw();this.impact.draw();this.charge.draw();this.wave.draw();
     this.strokes.flush();super.flush();
   }
@@ -586,29 +695,40 @@ export function attachDive(player, mode, onDispose) {
   fx.hybrid=mode==='hybrid';
   fx.liveContacts=true;
   const before=scene.onBeforeRender;
-  let previous=Time.game, until=previous, disposed=false;
+  let previous=Time.game, until=previous, disposed=false, pendingContact=false;
   function wake() {
     if(until<=Time.game) previous=Time.game-1/120;
     until=Time.game+2;
   }
   function contact(x,y,z,speed,heat,radius) {
     wake();
+    // Finish old particles at the collision timestamp before creating the new
+    // ones. Several simulation steps can arrive in the same display frame.
+    fx.update(Math.max(0,Time.game-previous));
+    previous=Time.game;
+    fx.motion=Settings.get('motionFx');
     fx.impact.emit(V(x,y,z),speed,heat,radius);
+    pendingContact=true;
   }
   function draw(...args) {
     before.apply(this,args);
     if(disposed || args[2]!==R.camera)return;
-    const visible=Settings.get('motionFx')>0;
-    if(!visible){ dispose(); return; }
+    fx.motion=Settings.get('motionFx');
+    if(!(fx.motion>0)){ dispose(); return; }
     const now=Time.game,dt=now-previous;
     if(dt<0){dispose();return;}
-    if(!dt || !fx.root.visible && now>=until)return;
+    const newEvent=pendingContact || (player.waveFront && player.waveFront!==fx.previousFront);
+    if(!dt && !newEvent || !fx.root.visible && now>=until)return;
     previous=now;
+    // Network hitstop holds this hero while the rest of the world keeps time.
+    const held=Time.hitstop>1e-6;
+    if(held && !newEvent)return;
     if(player.state==='dive' || player.state==='meteor' || player.state==='heroLand' || player.waveFront)until=now+2;
     fx.root.visible=now<until;
     if(!fx.root.visible){fx.reset();return;}
-    fx.sample(player,Math.min(.1,dt));
+    fx.sample(player,held?0:Math.min(.1,dt));
     fx.flush();
+    pendingContact=false;
   }
   function dispose() {
     if(disposed)return;
