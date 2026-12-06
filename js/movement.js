@@ -310,6 +310,9 @@ Object.assign(Player, {
           // reversing at speed skids instead of flipping on the spot
           const back = sp > MV.SKID && (this.vx * ux + this.vz * uz) / sp < -0.3;
           const acc = back ? decel * 1.2 : MV.ACCEL;
+          // (Vee's 180° pivot at the sprint keeps the sprint: thrown back past ~135°, her momentum check waits out the skid, the turn and the
+          // climb back past the floor, as the rush's carve does (2026-12-06, System A; veemove.js pivot))
+          if (back && this.sprint && this.hero === 'vee' && (this.vx * ux + this.vz * uz) / sp < VeeMove.BRAKE.pivotDot) this.skidHold = Math.max(this.skidHold || 0, 0.35);
           if (back && chance(dt * 40)) FX.dust(this.x, this.y, this.z, 1, { dir: [this.vx / sp, this.vz / sp], speed: 2, size: [0.12, 0.28] });
           this.vx = approach(this.vx, ux * want, acc * dt); this.vz = approach(this.vz, uz * want, acc * dt);
         }
