@@ -1277,11 +1277,15 @@ Object.assign(Player, {
     if (!Time.coop && v > DV.slow.past) Time.slowmo(...DV.slow.at); // solo only (GDD pillar 8)
     Cam.addTrauma(DV.camera.trauma(v)); Cam.punchZoom(DV.camera.zoom(v)); Cam.kickDir(0, -1, 0, DV.camera.down(v));
     const mode = DiveFX.mode(this), emit = mode === 'shipped' ? FX : DiveFX.silent;
-    if (mode === 'astra' || mode === 'hybrid') DiveFX.live.contact(x, y, z, v, heat, Rr);
+    if (mode === 'astra' || mode === 'hybrid') {
+      DiveFX.live.contact(x, y, z, v, heat, Rr);
+      FX.speedLines = Math.max(FX.speedLines, Math.min(.32, .11 + v * .004));
+      FX.speedCenter = [x, y + .3, z];
+    }
     const dustWall = mode === 'shipped' || mode === 'hybrid';
     if (mode !== 'off') FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);
-    if (dustWall) FX.ring(x, y + 0.04, z, 0.2, Rr, { color: '#ffffff', life: 0.45, thick: 0.07, ground: true });
-    if (dustWall) FX.ring(x, y + 0.04, z, 0.2, Rr * 0.6, { color: heat > 0 ? '#ff8a3a' : COL.gold, life: 0.3, thick: 0.1, ground: true });
+    if (mode === 'shipped') FX.ring(x, y + 0.04, z, 0.2, Rr, { color: '#ffffff', life: 0.45, thick: 0.07, ground: true });
+    if (mode === 'shipped') FX.ring(x, y + 0.04, z, 0.2, Rr * 0.6, { color: heat > 0 ? '#ff8a3a' : COL.gold, life: 0.3, thick: 0.1, ground: true });
     // the ground cracks, and the cracks glow if the fall was hot enough
     for (let i = 0, n = 6 + Math.floor(v / 8); i < n; i++) {
       let a = rand(0, TAU), px = x, pz = z;
@@ -1323,6 +1327,10 @@ Object.assign(Player, {
     // a full charge off a 60 m/s dive now reaches ~15 m (it was ~40 m), and does 2.5× instead of 4×
     const w = { ...w0, R: w0.R * lerp(0.4, 1.2, s2), dmg: w0.dmg * (1 + 0.5 * (k - 1)), v: w0.v * (0.7 + 0.3 * k) }; // level 0 is a small ring (the user: still "way bigger and cooler than it should" by default)
     const mode = DiveFX.mode(this), shipped = mode === 'shipped', emit = shipped ? FX : DiveFX.silent;
+    if (!shipped && mode !== 'off' && s > .2) {
+      FX.speedLines = Math.max(FX.speedLines, .08 + .18 * s2);
+      FX.speedCenter = [w.x, w.y + .3, w.z];
+    }
     if (shipped && s >= 0.5) this.ink(w.x, w.y + 0.8, w.z, Math.min(1, (k - 1) / 3), w.heat > 0 ? '#ff8a3a' : COL.gold);
     DiveFX.cracks(this, shipped, w.x, w.y, w.z, 3 + Math.floor(s * 12), w.R * 0.7, { color: w.heat > 0 ? '#ff6a2a' : COL.gold, width: 0.03 + s * 0.04, life: 1 + s * 0.4 });
     if (mode !== 'off' && s > 0.2) FX.impactLines(w.x, w.y + 0.3, w.z, { n: 6 + Math.floor(s * 18), len: [1, 1.5 + 3 * s], flat: true, life: 0.16, r0: 0.6 });

@@ -367,7 +367,7 @@ export class DiveImpactSystem {
 
 export class DiveChargeSystem {
   constructor(fx){this.fx=fx;this.reset();}
-  reset(){this.t=0;this.pulse=Infinity;this.level=-1;this.data=null;this.paths=[];this.grit=0;this.gritCenter=V();}
+  reset(){this.t=0;this.inhale=null;this.pulse=Infinity;this.level=-1;this.data=null;this.paths=[];this.grit=0;this.gritCenter=V();}
   sample(rootPos,tip,charge01,level,dt){
     const fx=this.fx,s=tierScale(level),c=clamp(charge01);
     this.t+=dt;this.pulse+=dt;
@@ -399,7 +399,8 @@ export class DiveChargeSystem {
   draw(){
     if(!this.data)return;
     const {root,blade,ground,c,s}=this.data,fx=this.fx,t=this.t;
-    if(this.inhale!=null){
+    const gather=this.inhale??0;
+    if(gather>.20){
       const u=this.inhale;
       for(let j=0;j<7;j++){
         const a=j*TAU/7+t*.58;
@@ -408,7 +409,6 @@ export class DiveChargeSystem {
           return at(root,r,a+v*(.8+.6*u),.16+v*(.38+.44*u)+.064*sin(v*15+j));
         },.024+.012*u,u>.32?P.paper:P.gold,2.1,heading(a));
       }
-      return;
     }
     drawFissures(fx,this.paths,1,.6,P.gold,.70+.60*exp(-this.pulse*4),t);
     // Intermittent streams have a head and a tail. Vary their orbits around the
@@ -419,12 +419,12 @@ export class DiveChargeSystem {
       const visibility=clamp(head*10)*clamp((1-head)*11);
       fx.strokes.path(20,u=>{
         const f=tail+(head-tail)*u,a=i*2.399+.58*t+1.85*f+.35*sin(i);
-        const r=(2.65+1.8*s)*(1-f*f);
+        const r=(3.75-.88*c)*(1-f*f)*(1-gather)**2;
         const p=at(blade,r,a);p.y=ground+.055+(blade.y-ground)*f+sin(Math.PI*f)*(.16+.48*abs(sin(i*3.7))+.21*s);
         return p;
-      },(.011+.012*s)*(i%3===0?1.40:1),i%4?P.gold:P.amber,(1.05+.44*c)*visibility);
+      },(.011+.012*s)*(i%3===0?1.40:1),gather>.32?P.paper:i%4?P.gold:P.amber,(1.05+.44*c)*visibility);
     }
-    if(this.pulse<.55){const f=this.pulse/.55;
+    if(!gather && this.pulse<.55){const f=this.pulse/.55;
       const center=V(root.x,ground+.04,root.z);
       for(let j=0;j<5;j++)ring(fx,center,(.22+(2.0+1.4*s)*(1-f)**1.4),.06,j*TAU/5+t,.96,.035*(1-f),P.amber,1.22*(1-f),.02,true);
     }
@@ -524,7 +524,7 @@ export class DiveWaveSystem {
     // decelerates it entrains less grit and gives it less outward velocity.
     const dr=first?r:max(0,r-this.lastR);
     this.lastR=r;
-    if(!fx.hybrid)this.emit+=dr*(2.5+5*power)*fx.motion;
+    if(!fx.hybrid && level>0)this.emit+=dr*(2.5+5*power)*fx.motion;
     const count=Math.floor(this.emit);this.emit-=count;
     const turn=rand(0,TAU);
     for(let i=0;i<count;i++){
@@ -553,6 +553,15 @@ export class DiveWaveSystem {
     if(t<=0)return;
     fx.beam.draw(fx,origin,level,t);
     if(fx.hybrid)return;
+    if(level===0){
+      // A low-charge front breaks into a short skirt as it rolls off the
+      // crater lip. The compressed dome already marked the release itself.
+      const k=(u-.71)/.29;
+      if(k<0 || k>=1)return;
+      const kick=1-(1-k)**3,fade=(.62+.38*clamp(k*5))*clamp((1-k)*3);
+      fx.curtain.draw(fx,origin,1.52+1.98*kick,.68*(.65+.35*sin(Math.PI*k)),.94,t,1.38*fade);
+      return;
+    }
     const fade=clamp((1-u)/.28);
     fx.curtain.draw(fx,origin,r,.25+1.37*s,.42+1.28*s,t,fade*(.94-.25*u));
   }
