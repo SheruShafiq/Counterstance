@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import { attribute, cameraPosition, color, float, mix, mx_noise_float, mx_fractal_noise_float, normalView, positionViewDirection, positionWorld, positionLocal, positionGeometry, select, smoothstep, uniform, vec3 } from 'three/tsl';
+import { attribute, cameraPosition, color, float, mix, mx_noise_float, mx_fractal_noise_float, normalView, positionViewDirection, positionWorld, positionGeometry, select, smoothstep, uniform, vec3 } from 'three/tsl';
 import { AstraVFX, pigment } from './vfx-astra.js';
 import { Light } from './light.js';
 
@@ -19,37 +19,6 @@ const at = (p,r,a,y=0) => V(p.x+r*cos(a),p.y+y,p.z+r*sin(a));
 const orbitRotation = new T.Quaternion();
 const railShade = [.40,1.58,.72,.24];
 const buffer = (size,n) => new T.BufferAttribute(new Float32Array(size*n),n).setUsage(T.DynamicDrawUsage);
-
-// Four optical-depth samples through each deformed lobe. Dense crust scatters
-// the scene lights; flame shines through the pockets between the cooler folds.
-function ignitionMaterial(){
-  const m=new T.MeshStandardNodeMaterial({roughness:1,metalness:0});
-  const data=attribute('parcel','vec4'),center=attribute('parcelCenter','vec3');
-  const noiseAt=positionGeometry.mul(1.75).add(vec3(data.x,data.y.mul(-1.7),data.x.mul(.19)));
-  const fold=mx_fractal_noise_float(noiseAt,3,2,.48);
-  m.positionNode=positionLocal.add(positionLocal.sub(center).mul(fold.mul(.32)));
-  const ray=positionWorld.sub(cameraPosition).normalize();
-  const depth=center.sub(positionWorld).dot(ray).max(0).mul(1.85);
-  const radius=positionWorld.distance(center).max(.045);
-  const core=attribute('ignition','vec3');
-  let trans=float(1),glow=float(0);
-  for(const f of [.12,.36,.62,.87]){
-    const q=positionWorld.add(ray.mul(depth.mul(f)));
-    const local=q.sub(center).div(radius);
-    const n=mx_noise_float(local.mul(2.6).add(vec3(data.x.mul(.33),data.y.mul(-2.2),0)));
-    const density=smoothstep(-.55,.60,n).mul(.46).add(.15);
-    const hot=float(1).sub(local.length().mul(.48)).sub(q.distance(core).div(data.w.max(.1)).mul(.30)).add(n.mul(.25)).clamp();
-    glow=glow.add(trans.mul(density).mul(hot));trans=trans.mul(float(1).sub(density));
-  }
-  const facing=normalView.dot(positionViewDirection).abs().clamp();
-  const heat=glow.mul(.87).add(fold.mul(.38)).add(facing.mul(.16)).sub(data.y.mul(.54)).clamp();
-  const flame=mix(mix(color(pigment.flame),color(pigment.ember),smoothstep(.24,.56,heat)),
-    mix(color(pigment.gold),color(pigment.thermalCore),smoothstep(.70,.89,heat)),smoothstep(.52,.76,heat));
-  m.colorNode=mix(color('#1b161e'),color('#574347'),smoothstep(-.42,.42,fold));
-  m.emissiveNode=select(data.z.lessThan(2.5),flame.mul(smoothstep(.15,.55,heat)).mul(1.25),vec3(0)).mul(Light.whiteNode());
-  m.maskNode=fold.add(.80).greaterThan(smoothstep(.37,1,data.y).mul(1.22));
-  return m;
-}
 
 // Four rails give each stroke a lit spine and a dark reverse face, even edge-on.
 // Curves are rebuilt in world metres from the current rig or contact surface.
@@ -226,7 +195,14 @@ class PlasmaSheath {
       smoothstep(.40,.63,vein)).mul(float(.59).add(vein.mul(1.05))).mul(Light.whiteNode());
     this.mesh=new T.Mesh(g,m);this.mesh.name='Re-entry boundary layer';this.mesh.frustumCulled=false;this.mesh.visible=false;parent.add(this.mesh);
   }
-  draw(descent){
+  draw(descent,impact){
+    if(!descent.data && this.contactBoot && impact.age<.075){
+      const k=max(0,1-impact.age/.075);
+      this.mesh.scale.set(.6+.4*k,k*k,.6+.4*k);
+      this.mesh.position.copy(this.contactBoot).multiply(this.mesh.scale).negate().add(impact.p);
+      this.mesh.visible=k>.05;return;
+    }
+    this.contactBoot=null;this.mesh.position.set(0,0,0);this.mesh.scale.setScalar(1);
     const h=sqrt(descent.heat||0);this.mesh.visible=!!descent.data && h>.015;if(!this.mesh.visible)return;
     const {ftL,ftR,tip}=descent.data,t=descent.t;
     let n=0;
@@ -252,66 +228,24 @@ class PlasmaSheath {
 
 export class DiveDescentSystem {
   constructor(fx){this.fx=fx;this.reset();}
-  reset(){this.t=0;this.emit=0;this.boot=null;this.data=null;}
+  reset(){this.t=0;this.boot=null;this.data=null;}
   sample(d,dt) {
-    const fx=this.fx,{ftR,ftL,tip,hip,haR,vy,rootPos,groundY}=d;
-    const speed=max(0,-vy),heat=d.heat??thermal(speed);
+    const {ftR,ftL,vy,groundY}=d;
+    this.speed=max(0,-vy);this.heat=d.heat??thermal(this.speed);
     this.data=d;this.t+=dt;
-    const boot=V().lerpVectors(ftL,ftR,.5);
-    this.boot=boot;
-    if(heat>0)fx.light('blast',boot,P.ember,(26+54*heat)*(1+.12*sin(this.t*39)),.16);
-    this.emit+=dt*fx.motion*(16+sqrt(speed)*3+max(0,speed-26)*2);
-    while(this.emit>=1){
-      this.emit--;
-      const k=Math.floor(rand(0,3)),anchor=[ftL,ftR,tip][k],a=rand(0,TAU);
-      const p=at(anchor,rand(.035,.12),a,.03);
-      if(heat>.01){
-        const power=sqrt(heat),flank=slipDirection(d,k);
-        const v=heading(a).multiplyScalar(rand(.4,1.3)).addScaledVector(flank,speed*rand(.055,.105));v.y=speed*rand(.24,.43);
-        const fire=fx.puff(p,v,2,rand(.045,.098)*(1+power*.27),rand(.11,.24),p.clone(),.52+power*.42);
-        fire.elongate=rand(2.2,3.8);fire.drag=1.1;
-        if(Math.random()<.47){
-          const smoke=at(p,rand(.05,.18),a,.48).addScaledVector(flank,.49);
-          const soot=fx.puff(smoke,V(flank.x*1.8,speed*.08,flank.z*1.8),1,rand(.07,.16),rand(.18,.30),smoke,1);
-          soot.mode=3;soot.elongate=2.3;
-        }
-        fx.flight.spawn(p,v.clone().multiplyScalar(1.6),P.copper,rand(.17,.33),rand(.008,.015));
-      }
-      const needle=at(rootPos,rand(.50,1.20),a,rand(-.15,1.5));
-      fx.flight.spawn(needle,V(cos(a)*.5,max(3,speed*.62),sin(a)*.5),heat>.4?P.amber:P.steel,.12,rand(.006,.013),0);
-    }
-    this.width=.32+ftL.distanceTo(ftR)*.34+haR.distanceTo(hip)*.17;
-    this.length=(.35+speed*.066)*(.85+.15*clamp((boot.y-groundY)/2));
-    this.heat=heat;this.speed=speed;this.groundY=groundY;
+    this.boot=V().lerpVectors(ftL,ftR,.5);
+    this.groundY=groundY;this.length=min(2.4,.28+this.speed*.034);
+    if(this.heat>0)this.fx.light('blast',this.boot,P.amber,17+29*this.heat,.08);
   }
   draw(){
     if(!this.data)return;
-    const {ftR,ftL,tip,haR,hip}=this.data,fx=this.fx,t=this.t,h=sqrt(this.heat),w=this.width,L=this.length;
-    const hue=h>.05?P.ember:P.steel;
-    // Open, swept bow surfaces leave windows through the cone to the body.
-    const jets=h>.05?6:9;
-    for(let i=0;i<jets;i++){
-      const side=slipDirection(this.data,i%2);
-      const a=h>.05?Math.atan2(side.z,side.x)+(Math.floor(i/2)-1)*.52:i*TAU/9+t*.48;
-      const seed=this.boot.clone().lerp(h>.05?(i%2?ftR:ftL):i%3===0?tip:i%2?ftL:ftR,.6);
-      fx.strokes.path(18,u=>{
-        const turn=a+(h>.05?.30:.62)*u+.12*sin(3.2*u+t*4+i);
-        const r=w*(.12+1.45*Math.pow(u,.57))*(1+.12*sin(u*8+i));
-        const p=at(seed,r,turn,L*(.74+.28*sin(i*8))*u);
-        p.x+=(hip.x-this.boot.x)*u;p.z+=(hip.z-this.boot.z)*u;return p;
-      },(.013+.010*h)*(i%3===0?1.8:1),i%3? hue:h>.05?P.thermalCore:P.paper,1.05,heading(a),.30);
-    }
-    for(let j=0;j<(h>.05?3:4);j++) {
-      const y=.18+.19*j,r=w*(.74+.22*j);
-      fx.strokes.path(21,u=>at(this.boot,r*(1+.15*sin(u*Math.PI)),j*1.6+u*2.7,y+.19*Math.pow(u,2)),.022+.009*h,h>.05?(j%2?P.gold:P.flame):P.steel,1.1);
-    }
-    if(h>.05){
-      // A sharp thermal edge runs the length of the actual katana.
-      fx.strokes.path(9,u=>V().lerpVectors(tip,haR,u),.012+.012*h,P.thermalCore,1.3,FORWARD);
-    }
-    if(t<.30){const k=t/.30;
-      const spread=1-(1-k)**3;
-      for(let j=0;j<3;j++)ring(fx,hip,.26+spread*1.4,.05+spread*.70,j*TAU/3,1.99,.052*(1-k),P.paper,1.9*(1-k),0);
+    const {ftR,ftL}=this.data,h=sqrt(this.heat);
+    // Two attached slip streaks; a tap never draws a cage around the torso.
+    for(const [k,boot] of [ftL,ftR].entries()){
+      const flank=slipDirection(this.data,k);
+      this.fx.strokes.path(7,u=>boot.clone().addScaledVector(flank,u*(.08+.22*h))
+        .addScaledVector(UP,.03+u*this.length*(.36+.32*h)),.012+.009*h,
+        h>.05?P.thermalCore:P.steel,.86+.48*h,flank);
     }
   }
 }
@@ -379,6 +313,7 @@ export class DiveImpactSystem {
     const fx=this.fx,p=origin.clone(),hot=heat>0;
     p.y=fx.ground(p,p.y);this.p=p;this.age=0;this.radius=radius;this.heat=heat;
     const k=this.force=impactScale(speed),density=fx.hybrid?.65:1;
+    fx.sheath.contactBoot=fx.sheath.mesh.visible && fx.descent.boot?.clone();
     fx.dome.strike(p,hot?min(2.6,.25*radius):.92,hot?.29:.075);
     this.paths=fissures(fx,p,radius*.80,Math.max(3,Math.round((4+4*k)*density*fx.motion)));
     const flash=p.clone().addScaledVector(UP,.38*k);
@@ -386,27 +321,23 @@ export class DiveImpactSystem {
 
     // Low, dense air gets punched sideways first. Gaps between fans leave
     // the boots visible; the slower material behind each fan rolls into it.
-    const fans=Math.max(3,Math.round((5+4*k)*fx.motion));
+    const fans=Math.round((8+6*k)*fx.motion*fx.dustAmount);
     for(let i=0;i<fans;i++){
-      const angle=(i+rand(-.22,.22))*TAU/fans;
+      const angle=(i+rand(-.24,.24))*TAU/fans;
       for(let j=0;j<(fx.hybrid?1:3);j++){
-        const a=angle+rand(-.15,.15),r=radius*rand(.10,.24),q=at(p,r,a);
-        const v=heading(a).multiplyScalar((j?rand(6,11):rand(12,18))*k);
-        v.y=rand(.65,2.4)*k;
-        fx.groundDust(q,v,(j?rand(.19,.36):rand(.38,.57))*k,(.44+rand(0,.27))*sqrt(k));
-        if(hot && j===0 && i%3===0){
-          const core=at(q,0,0,.24*k);
-          const fire=fx.puff(core,v.clone().multiplyScalar(.7),2,.23*k,.24,core,.8+heat);
-          fire.elongate=.68;
-        }
+        const a=angle+rand(-.14,.14),q=at(p,radius*rand(.16,.29),a);
+        const v=heading(a).multiplyScalar((j?rand(9,14):rand(15,21))*k);
+        v.y=rand(.3,1.3);
+        fx.groundDust(q,v,(j?rand(.32,.54):rand(.47,.70))*min(k,1.35),
+          rand(.54,.77)*min(1,k),1.85);
       }
     }
     const count=Math.ceil((11+26*k*k)*density*fx.motion);
     for(let i=0;i<count;i++){
       const a=(i+rand(-.4,.4))*TAU/count,q=at(p,rand(.20,.82)*k,a,.1*k);
       const v=heading(a).multiplyScalar(rand(4.5,13)*k);
-      v.y=(i%5===0?rand(5,8):rand(1.3,4.2))*k;
-      if(i%3===0)fx.spark(q,v,'chip',rand(.89,1.35)*sqrt(k),rand(.03,.07)*k);
+      v.y=rand(2,5.2)*min(k,1.4);
+      if(i%2===0)fx.spark(q,v,'chip',rand(.75,1.05),rand(.055,.105)*k);
       fx.flight.spawn(q,v,hot?(i%4?P.copper:P.thermalCore):P.steel,rand(.38,.84)*sqrt(k),rand(.012,.029)*k,+hot);
     }
   }
@@ -416,12 +347,12 @@ export class DiveImpactSystem {
     const p=this.p,R=this.radius,heat=this.heat,fade=(1-t/life)**1.4;
     const hue=heat?new T.Color().copy(P.thermalCore).lerp(P.ember,clamp(t*5)).lerp(P.flame,clamp(t)):P.steel;
     drawFissures(fx,this.paths,1-.48*exp(-24*t),fade,hue,fade*2.7);
-    const f=clamp(t/(.24+.07*k)),power=(1-f)**2;
+    const f=clamp(t/(heat?.24+.07*k:.15)),power=(1-f)**2;
     if(!power)return;
-    const r=(.24+.80*(1-exp(-3.2*f)))*R;
+    const r=R*(heat?1:.48)*(.17+.84*(1-(1-f)**3));
+    fx.impactCurtain.draw(fx,p,r,.18+.33*k*(1-f),.25+.58*k,t,(1-f*f)*.90);
     for(let j=0;j<8;j++){
       const a=j*TAU/8+.035;
-      if(!fx.hybrid)ring(fx,p,r,.10+.12*k*power,a,.72,(.07+.065*k)*power,heat?P.amber:P.paper,2.1*power,.016,true);
       // A low crown already fully open when the boot stops. Its tips
       // travel outward while the short-lived luminous material cools.
       const ray=a+.26*sin(j*4.3),reach=(.78+1.4*abs(sin(j*2.4)))*k,drift=(1-power)*1.5*k;
@@ -630,19 +561,17 @@ export class DiveWaveSystem {
 export class AstraDiveVFX extends AstraVFX {
   constructor(scene,options={}){
     super(scene,options);
-    this.motion=1;
+    this.motion=1;this.dustAmount=1;
     this.root.name='Astra dive';this.descent=new DiveDescentSystem(this);this.impact=new DiveImpactSystem(this);
     this.charge=new DiveChargeSystem(this);this.wave=new DiveWaveSystem(this);
     this.strokes=new StrokeMesh(this.groups.core);
     this.sheath=new PlasmaSheath(this.groups.volume);
     this.dome=new PressureDome(this.groups.core);
+    this.impactCurtain=new PressureCurtain(this.groups.volume);
     this.curtain=new PressureCurtain(this.groups.volume);this.beam=new ReleaseBeam(this.groups.core);
     this.flight=new SparkFlight(this.groups.ejecta,this.groundAt);
-    for(const key of ['puff','kernel']){
-      const mesh=this.batches[key].mesh;mesh.material.dispose();mesh.material=ignitionMaterial();
-    }
-    // Retain Astra III's lit billows, ink bindings and tumbling stone substrate.
-    for(const k of ['core','arc','spark']){this.batches[k].dispose();delete this.batches[k];}
+    // The descent is attached to the rig. No free-floating fire particles.
+    for(const k of ['puff','kernel','core','arc','spark']){this.batches[k].dispose();delete this.batches[k];}
     for(const k of ['rimA','rimB']){
       const l=new T.PointLight(0xffcf5a,0,8,2);l.visible=false;l.name='Dive '+k;
       this.groups.light.add(l);this.lamps[k]={l,age:0,life:0,gain:0};
@@ -662,9 +591,9 @@ export class AstraDiveVFX extends AstraVFX {
     this.integrate(s,0);
     return s;
   }
-  groundDust(p,v,size,life){
+  groundDust(p,v,size,life,drag=3.1){
     const s=this.puff(p,v,1,size,life,p,1);
-    s.kind='groundDust';s.drag=3.1;s.elongate=rand(.47,.68);
+    s.kind='groundDust';s.drag=drag;s.elongate=rand(.47,.68);
     s.normal.set(-v.z,0,v.x).normalize();s.turn=0;
     this.integrate(s,0);
     return s;
@@ -717,9 +646,9 @@ export class AstraDiveVFX extends AstraVFX {
   }
   // Sample once after solveRig, flush once before render. No game globals are
   // mutated; the caller owns simulation time and chooses when to attach.
-  sample(player,dt){
+  sample(player,dt,particleDt=dt){
     if(!Number.isFinite(dt)||dt<0)return;
-    this.update(dt);
+    this.update(particleDt);
     const J=player.J,root=this.rootPos.set(player.x,player.y,player.z),floor=this.ground(root);
     const diving=player.state==='dive'||player.state==='meteor',impact=player.diveWave,front=player.waveFront;
     if(diving){
@@ -755,17 +684,17 @@ export class AstraDiveVFX extends AstraVFX {
   update(dt){super.update(dt);this.impact.age+=dt;this.flight.update(dt);}
   flush(){
     this.strokes.gain.value=sqrt(this.motion);
-    this.curtain.mesh.visible=this.beam.mesh.visible=false;
-    this.strokes.reset();this.sheath.draw(this.descent);this.descent.draw();this.impact.draw();this.charge.draw();this.wave.draw();
+    this.impactCurtain.mesh.visible=this.curtain.mesh.visible=this.beam.mesh.visible=false;
+    this.strokes.reset();this.sheath.draw(this.descent,this.impact);this.descent.draw();this.impact.draw();this.charge.draw();this.wave.draw();
     this.strokes.flush();super.flush();
   }
   reset(){
     super.reset();this.descent.reset();this.impact.reset();this.charge.reset();this.wave.reset();
-    this.strokes.reset();this.sheath.mesh.visible=this.dome.mesh.visible=this.curtain.mesh.visible=this.beam.mesh.visible=false;this.flight.reset();this.lastPhase='';this.previousImpact=this.previousFront=null;
+    this.strokes.reset();this.sheath.mesh.visible=this.dome.mesh.visible=this.impactCurtain.mesh.visible=this.curtain.mesh.visible=this.beam.mesh.visible=false;this.flight.reset();this.lastPhase='';this.previousImpact=this.previousFront=null;
   }
   stats(){const s=super.stats();s.pools.gpuSparks={capacity:this.flight.capacity,active:this.flight.active};
     s.strokes={vertices:this.strokes.n,capacity:this.strokes.capacity};s.gpuSparkBounces=this.flight.bounces;return s;}
-  dispose(){this.curtain.dispose();this.beam.dispose();this.dome.dispose();this.sheath.dispose();this.strokes.dispose();this.flight.dispose();super.dispose();this.flight.capacity=this.strokes.capacity=0;}
+  dispose(){this.impactCurtain.dispose();this.curtain.dispose();this.beam.dispose();this.dome.dispose();this.sheath.dispose();this.strokes.dispose();this.flight.dispose();super.dispose();this.flight.capacity=this.strokes.capacity=0;}
 }
 
 // Simulation owns the contact and the damage front. Draw once from the solved rig,
@@ -788,6 +717,7 @@ export function attachDive(player, mode, onDispose) {
     fx.update(Math.max(0,Time.game-previous));
     previous=Time.game;
     fx.motion=Settings.get('motionFx');
+    fx.dustAmount=Settings.get('impactDust');
     fx.impact.emit(V(x,y,z),speed,heat,radius);
     pendingContact=true;
   }
@@ -802,15 +732,22 @@ export function attachDive(player, mode, onDispose) {
     if(!pendingContact)fx.dome.advance(realDt);
     if(dt<0){dispose();return;}
     const newEvent=pendingContact || (player.waveFront && player.waveFront!==fx.previousFront);
-    if(!dt && !newEvent || !fx.root.visible && now>=until)return;
+    // During the contact freeze only the ejecta and the pressure shell move.
+    // Charge, animation and the travelling damage front retain their sim clocks.
+    const impactTail=fx.impact.age<.85 && realDt>0;
+    if((!dt && !newEvent && !impactTail) || (!fx.root.visible && now>=until))return;
     previous=now;
     // Network hitstop holds this hero while the rest of the world keeps time.
     const held=Time.hitstop>1e-6;
-    if(held && !newEvent)return;
+    if(held && !newEvent){
+      if(impactTail){fx.update(realDt);fx.flush();}
+      return;
+    }
     if(player.state==='dive' || player.state==='meteor' || player.state==='heroLand' || player.waveFront)until=now+2;
     fx.root.visible=now<until;
     if(!fx.root.visible){fx.reset();return;}
-    fx.sample(player,held?0:Math.min(.1,dt));
+    const simDt=held?0:Math.min(.1,dt);
+    fx.sample(player,simDt,pendingContact?0:impactTail?realDt:simDt);
     fx.flush();
     pendingContact=false;
   }
