@@ -670,8 +670,9 @@ export const SpeedFX = {
   // the frame), then read back at even steps through the shutter and put on the screen through this frame's camera.
   updateLegBlur(R, P, J, s, sp, ov, mfx, dt) {
     const U = this.legU; if (!U) return;
-    const want = (0.8 * clamp01((sp - 8.2) / 1.8) + 0.2 * clamp01((sp - 12) / 8)) * clamp01(mfx);
-    this.legK += (want - this.legK) * (1 - Math.exp(-9 * dt));
+    // (sharpLegs: Vee's brake and pivot plant (veemove.js): the blur let go fast, so the planted legs read sharp)
+    const sharp = !!(P.vm && P.vm.sharpLegs), want = sharp ? 0 : (0.8 * clamp01((sp - 8.2) / 1.8) + 0.2 * clamp01((sp - 12) / 8)) * clamp01(mfx);
+    this.legK += (want - this.legK) * (1 - Math.exp(-(sharp ? 24 : 9) * dt));
     if (!(want > 0) && this.legK < 0.02 || !J.hpR || !J.knR || !J.ftR) { this.legOff(); return; }
     const boots = this.legMeshes(P); if (!boots) { this.legOff(); return; }
 
