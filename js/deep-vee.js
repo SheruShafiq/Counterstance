@@ -416,12 +416,14 @@ Deep.recipe(function (Deep) {
     const n = D.N(sec), m = D.N(xf), out = canvas(sec); for (const ch of ['L', 'R']) { const s = c[ch], o = out[ch]; for (let i = 0; i < n; i++) o[i] = s[i]; for (let i = 0; i < m; i++) { const u = i / m; o[i] = s[i] * Math.sin(u * Math.PI / 2) + s[n + i] * Math.cos(u * Math.PI / 2); } }
     return finish(out, -6); });
   // vee_rushBite: a turn's entry or a slalom's reversal: the boot's edge biting the slab (a short hard dig into stone, a burst of coarse grit
-  // 1.5-4 kHz, a scrape of air falling 2.6 kHz to 900 Hz, a tight sub thump 85 to 45 Hz), 90-140 ms; six takes, never twice the same
+  // 1.5-4 kHz and its body round 300-900 Hz, a scrape of air falling 2.6 kHz to 900 Hz, a tight sub thump 85 to 45 Hz), 90-140 ms; six takes
   D.def('vee_rushBite', () => { const out = canvas(0.18);
     put(out, nrm(modes(contact({ ms: rr(0.2, 0.4), hard: 0.9, rough: 0.55 }), MAT.stone(rr(0.85, 1.15), 0.25), 0.05)), 0, { gain: 0.35, pan: rr(-0.1, 0.1) });
     putPair(out, () => { const L = rr(0.05, 0.08), y = nrm(grains(L, Math.round(rr(18, 30)), () => pebble(rr(0.3, 1), rr(0.04, 0.09)), { decay: 3 })), n = shape(noise(L), ad(L, 0.001, L * 0.5)); for (let i = 0; i < y.length; i++) y[i] += n[i] * 0.5; return nrm(sat(nrm(svf(y, { type: 'bp', f: rr(1500, 4000), q: 0.45 })), 1.6)); }, 0.001, { gain: 0.4, common: 0.35 });
     putPair(out, () => burst(rr(0.07, 0.11), (t) => 900 + 1700 * Math.exp(-t / 0.03), 0.8, 0.002, 0.05, 'pink'), 0, { gain: 0.22, common: 0.3 });
     put(out, drop(0.12, rr(82, 90), rr(44, 48), 0.01, 0.022, 1.5), 0.001, { gain: 0.45 });
+    putPair(out, () => { const L = rr(0.07, 0.1); return nrm(sat(nrm(svf(shape(grains(L, Math.round(rr(14, 22)), () => pebble(rr(0.5, 1), rr(0.08, 0.16)), { decay: 2.2 }), ad(L, 0.002, L * 0.6)), { type: 'bp', f: rr(450, 650), q: 0.5 })), 1.5)); }, 0.002, { gain: 0.8, common: 0.45 }); // (round 3: the grit's body, ~300-900 Hz)
+    putPair(out, () => { const f0 = rr(480, 640); return burst(rr(0.06, 0.09), (t) => f0 * (1 - 1.5 * t), 0.7, 0.002, 0.035, 'pink'); }, 0.001, { gain: 0.5, common: 0.5 });
     return finish(room(out, { amt: 0.03, tail: 0.08 }), -6); });
   // vee_rushPlant: the hard stop: both heels slammed into the slab (two digs 15-22 ms apart), a dense concrete crunch (~600-3200 Hz, ~70 ms),
   // the weight dumped into the ground (125 to 38 Hz in ~110 ms, clipped, roughened by its air), the dome's slap: the break's bookend
