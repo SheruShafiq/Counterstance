@@ -392,6 +392,7 @@ const VeeMove = {
     hz: [-0.14, -0.19], back: [16, 21], plunge: [17, 21], twist: [40, 50], counter: [26, 32], pelvis: [0.3, 0.42], chest: [11, 15], side: [10, 14],
     pivot: { lead: [0.43, 0.47], rear: [-0.42, -0.47], hy: [-0.22, -0.25], roll: [17, 21], drive: [0.56, 0.6], lift: [0.1, 0.13], lean: [21, 34], hz: 0.1, oblique: 15, launchHy: [-0.17, -0.2], relT: 0.24 },
     sparks: [40, 120], burst: [10, 26], dust: [26, 60], kick: [0.022, 0.05], cloth: [2.0, 2.6], hair: [0.75, 0.95], hairFade: 4.5,
+    cam: { over: [0.25, 0.45], punch: [2, 3.5], shake: [0.02, 0.04], coil: [2.8, 4.2], kick: [3, 5], lag: [0.3, 0.5] }, // (the chase camera's answer, render.js Cam: m, degrees)
     oblique: [15, 20], fx: [2, 2.5], fan: [35, 60], mark: [1.2, 2.5] }, // (the stop's: its skid line turned off her path, a hockey stop's; its spray's count and lateral fan; the heel's scar on the floor, m)
   brakeLive(e) {
     const b = e.vm?.brake;
@@ -615,6 +616,33 @@ const VeeMove = {
   },
   brakeWeld(e, b) { for (const k of ['R', 'L']) { const F = b.F[k]; F.at = F.pos.clone(); } },
   // zero: the lead boot slaps flat, the hips bottom out, the hair and the cuffs thrown on past her, the camera given its drop
+  // the chase camera's answer to a stop or a pivot (render.js Cam.update reads e.vm.bc; none outside them, so every other camera is
+  // the same frame for frame): a stop's skid carries the camera on past her (0.25 m at the jog, 0.45 at the sprint), the bite narrows the
+  // view 2-3.5° and jolts it for three frames, and it springs back over ~10 frames; a pivot's coil narrows it 2-3°, its launch opens it
+  // 3-5° and the camera lags 0.3-0.5 m behind her new way, springing home
+  brakeCam(e, dt) {
+    const m = e.vm, b = m?.brake; let c = m?.bc;
+    if (!b && !c) return null;
+    if (!c) c = m.bc = { x: 0, z: 0, vx: 0, vz: 0, f: 0, fv: 0, sx: 0, sy: 0, sh: 0, shA: 0 };
+    const C = this.BRAKE.cam, I = b ? b.I : 0, mfx = Settings.get('motionFx'); let tx = 0, tz = 0, tf = 0, w = 16, wf = 18;
+    if (b && !b.rel && b.kind === 'stop') {
+      const A = lerp(C.over[0], C.over[1], I) * mfx;
+      if (b.tz < 0) { const k = Ease.inOutSine(sstep(0.05, 0.85, b.u)); tx = b.D[0] * A * k; tz = b.D[1] * A * k; w = 22; }
+      else { w = 13; if (b.tz < 0.05) tf = -lerp(C.punch[0], C.punch[1], I); wf = 40; }
+      if (b.tz >= 0 && !b.camHit) { b.camHit = true; c.sh = 3 / 60; c.shA = lerp(C.shake[0], C.shake[1], I) * Settings.get('shake'); }
+    } else if (b && b.kind === 'pivot') {
+      const lk = b.tz < 0 ? -1 : b.tz / this.BRAKE.launchT;
+      if (lk < 0) { tf = -lerp(C.coil[0], C.coil[1], I) * sstep(0.1, 0.85, b.u); wf = 14; }
+      else if (lk < 1.6 && !(b.rel > 0.05)) { tf = lerp(C.kick[0], C.kick[1], I) * mfx; wf = 30; const L = lerp(C.lag[0], C.lag[1], I) * mfx; tx = -b.N[0] * L; tz = -b.N[1] * L; w = 26; }
+    }
+    // springs, a little under-damped: the camera sails on and settles back
+    const sp = (x, v, t, W, z) => v + (W * W * (t - x) - 2 * z * W * v) * dt;
+    c.vx = sp(c.x, c.vx, tx, w, 0.6); c.vz = sp(c.z, c.vz, tz, w, 0.6); c.x += c.vx * dt; c.z += c.vz * dt;
+    c.fv = sp(c.f, c.fv, tf, wf, 0.55); c.f += c.fv * dt;
+    if (c.sh > 0) { c.sh -= dt; const a = crand(0, TAU), k = c.shA * Math.max(0, c.sh) / (3 / 60); c.sx = Math.cos(a) * k; c.sy = Math.sin(a) * k; } else c.sx = c.sy = 0;
+    if (!b && Math.abs(c.x) + Math.abs(c.z) + Math.abs(c.vx) + Math.abs(c.vz) < 1e-4 && Math.abs(c.f) + Math.abs(c.fv) < 1e-3 && c.sh <= 0) { m.bc = null; return null; }
+    return c;
+  },
   brakeBite(e, m, w, b) {
     const B = this.BRAKE, I = b.I, F = b.F[b.lead], at = F.at || F.pos;
     w.events.push(this.footEvent(e, 'strike', b.lead, at, 1));

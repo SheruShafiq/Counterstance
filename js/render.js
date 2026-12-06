@@ -406,6 +406,8 @@ const Cam = {
     // point and the roll; light cuts stay crisp and big blows rattle (trauma^2 * (0.6 + 0.4 trauma))
     const s = this.trauma * this.trauma * (0.6 + 0.4 * this.trauma) * shakeK, t = Time.real * 34;
     cam.position.copy(this.pos).addScaledVector(this.kick, shakeK);
+    const bc = vee && !cine && !fpp && typeof VeeMove !== 'undefined' ? VeeMove.brakeCam(P, dt) : null; // (Vee's stop and pivot: the camera carried on, punched, jolted; veemove.js brakeCam)
+    if (bc) { cam.position.x += bc.x; cam.position.z += bc.z; cam.position.addScaledVector(this.right(_v2), bc.sx); cam.position.y += bc.sy; }
     const J = this.jolt; if (J.t > 0) J.t = Math.max(0, J.t - dt); const jk = J.t > 0 ? 2 * Math.tan(cam.fov * Math.PI / 360) * this.dist : 0, jr = this.right(_v2); // (the jolt: a frame-height share, as world metres at the hero)
     if (jk) { cam.position.addScaledVector(jr, J.x * jk); cam.position.y += J.y * jk; }
     // Supersonic airflow micro-buffet above 21 m/s: tactile high-frequency Mach lens vibration
@@ -418,11 +420,12 @@ const Cam = {
     else { _v3.copy(this.look).addScaledVector(this.kick, shakeK); if (!cine) _v3.addScaledVector(rr, this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1)); }
     _v3.addScaledVector(rr, (Noise.n1(t + 300) * 0.028 * s + this.aimKick.x) * this.dist); _v3.y += (Noise.n1(t + 400) * 0.022 * s + this.aimKick.y) * this.dist;
     if (jk) { _v3.addScaledVector(rr, J.x * jk); _v3.y += J.y * jk; } // (both ends moved together: the frame shifts, it doesn't turn: rule 5)
+    if (bc) { _v3.x += bc.x; _v3.z += bc.z; _v3.addScaledVector(rr, bc.sx); _v3.y += bc.sy; }
     if (cine && cine.up) cam.up.copy(cine.up); else if (cam.up.y !== 1) cam.up.set(0, 1, 0); // (a composed shot may say which way is up: one looking straight down, ?fall=2's eclipse)
     cam.lookAt(_v3);
     cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.055 * s + Noise.n1(bt + 130) * 0.005 * buf);
     this.airFov = damp(this.airFov || 0, (P.airK || 0) * 16, 4, dt); // big air: wide
-    const rawFov = (this.fovBase + (fpp ? 14 : 0) + this.fovSpeed + this.fovX + this.airFov - (this.aimK || 0) * 7) * (1 - this.punch * Math.max(0.25, Settings.get('motionFx'))) + (cine ? cine.fovAdd || 0 : 0);
+    const rawFov = (this.fovBase + (fpp ? 14 : 0) + this.fovSpeed + this.fovX + this.airFov - (this.aimK || 0) * 7) * (1 - this.punch * Math.max(0.25, Settings.get('motionFx'))) + (cine ? cine.fovAdd || 0 : 0) + (bc ? bc.f : 0);
     const fov = clamp(rawFov, 24, 96); // clamped cleanly so extreme overdrive widens dramatically without fisheye collapse
     World.fadeOccluders(cam.position, this.look, dt);
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
