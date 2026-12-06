@@ -561,6 +561,7 @@ function mvVeeRun(e, out) {
     }
     out.hdY = out.yaw + out.cYaw;
   }
+  if (w.bk > 0) VeeMove.brakeBody(e, w, out); // (System A's brake: veemove.js)
   out.grip = out.eR = out.eL = 0;
   return out;
 }
