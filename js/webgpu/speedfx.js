@@ -15,7 +15,7 @@ const LEG_LAYER = 12; // (her trousers and boots, for the leg blur's matte; the 
 const LEG_POSES = 8, LEG_TAPS = 32, LEG_SHUTTER = 0.030, LEG_SWEEP = 0.32, LEG_BODY = 2.4, LEG_STEP = 0.205; // (LEG_STEP: metres of her feet's sweep the shutter stays open for) // the leg blur: poses kept through the shutter, looks back per pixel, seconds it stays open, the farthest a foot smears (metres), how solid the smear is (1: a photograph's, seen through)
 const BODY_LAYER = 13; // (her whole body, for the outline that the smear and the echoes are cut from)
 const ECHOES = 6, ECHO_STEP = 1.05, ECHO_LIFE = 0.34, ECHO_BOX = 3, ECHO_PX = 512, SMEAR_T = 0.24, SMEAR_STEPS = 56; // how many outlines trail her, the metres she covers between two, how long each lives, the metres square each is kept in, and its pixels; how long a smear lasts, and its looks back per pixel
-const AIR_N = 1024, AIR_T = 0.07, FAN_N = 256; // (Try options → Speed lines → World: streaks of still air, how many at most, and the seconds of her travel each one is the blur of)
+const AIR_N = 1024, AIR_T = 0.07; // (Speed lines, World: streaks of still air, how many at most, and the seconds of her travel each one is the blur of)
 const PATH_N = 16, PATH_STEP = 0.5; // (the way she came, for the air to lie along: points, metres apart)
 let _v = null;
 
@@ -371,29 +371,26 @@ export const SpeedFX = {
     }));
   },
 
-  // Speed lines in the world (Try options → Speed lines → World, 2026-12-05; the user: "the speed lines are still poorly executed... they
+  // Speed lines in the world (World, 2026-12-05, built in 2026-12-06; the user: "the speed lines are still poorly executed... they
   // tilt alongside Vee when am turning her"). Each is a point of still air ahead of her and round her line, drawn as the streak a moving
   // camera's shutter makes of it: from where it is to where it was, a twentieth of a second of her travel on. Pinned in the world, they come
   // at her and pass the props round her with their real parallax; nothing about them is on the screen, so there is no vanishing point to
   // jump and nothing rolls with her or the camera. Faster, there are more of them and each is longer, with no ceiling, as her speed has none.
   buildAir() {
     this.air = this.lineSet(AIR_N, 22); this.airAt = 0; this.airOwe = 0;
-    this.fanW = this.lineSet(FAN_N, 21, true); this.fanAt = 0; this.fanOwe = 0; this.gusts = []; this.gustT = 0; this.camP = null; this.camV = null;
   },
-  // streaks of still air, each pinned where it was put: an instanced quad from a (aA.xyz) along d (aD.xyz), born at aA.w, living aD.w seconds;
-  // perLine: each its own width in pixels and brightness (aE)
-  lineSet(N, order, perLine = false) {
+  // streaks of still air, each pinned where it was put: an instanced quad from a (aA.xyz) along d (aD.xyz), born at aA.w, living aD.w seconds
+  lineSet(N, order) {
     const T = window.THREE, { attribute, uniform, vec3, float, Fn, clamp, max, mix, exp, normalize, cross, length, smoothstep, cameraPosition, positionGeometry } = window.TSL;
     const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1).translate(0.5, 0, 0); // (x 0 to 1 along it, y -0.5 to 0.5 across)
     g.index = q.index; g.attributes.position = q.attributes.position; g.instanceCount = N;
     const A = new Float32Array(N * 4), D = new Float32Array(N * 4); for (let i = 0; i < N; i++) A[i * 4 + 3] = -99;
     g.setAttribute('aA', new T.InstancedBufferAttribute(A, 4).setUsage(T.DynamicDrawUsage)); // (where it is; when it was put there)
     g.setAttribute('aD', new T.InstancedBufferAttribute(D, 4).setUsage(T.DynamicDrawUsage)); // (the travel it is the blur of, in metres; how long it lives)
-    if (perLine) g.setAttribute('aE', new T.InstancedBufferAttribute(new Float32Array(N * 2), 2).setUsage(T.DynamicDrawUsage));
     const U = { t: uniform(0), px: uniform(0.001), her: uniform(new T.Vector3()), k: uniform(0), gold: uniform(0) };
-    const a = attribute('aA', 'vec4'), d = attribute('aD', 'vec4'), e = perLine ? attribute('aE', 'vec2') : null, age = U.t.sub(a.w), u = positionGeometry.x, across = positionGeometry.y.mul(2);
+    const a = attribute('aA', 'vec4'), d = attribute('aD', 'vec4'), age = U.t.sub(a.w), u = positionGeometry.x, across = positionGeometry.y.mul(2);
     const P = a.xyz.add(d.xyz.mul(u)), away = length(P.sub(cameraPosition)), side = normalize(cross(d.xyz, P.sub(cameraPosition)).add(vec3(0, 1e-5, 0)));
-    const width = max(float(0.011), away.mul(U.px).mul(perLine ? e.x : 1.25)); // (never thinner than a pixel and a bit: a thinner one only shimmers)
+    const width = max(float(0.011), away.mul(U.px).mul(1.25)); // (never thinner than a pixel and a bit: a thinner one only shimmers)
     const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: true, side: T.DoubleSide, fog: false });
     m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.premultipliedAlpha = true;
     m.positionNode = Fn(() => P.add(side.mul(width.mul(across).mul(0.5))))();
@@ -401,56 +398,17 @@ export const SpeedFX = {
     const her = length(P.xz.sub(U.her.xz)), clear = smoothstep(0.55, 1.05, her).max(smoothstep(U.her.y.add(2.1), U.her.y.add(2.6), P.y)); // (never over her)
     const near = smoothstep(1.4, 3.2, away); // (gone before one runs through the lens: a metre-long streak there fills the frame)
     const along = exp(u.mul(u).mul(-2.2)), core = exp(across.mul(across).mul(-3.2)); // (sharp where the air is now, thinning back to where it was)
-    const k = life.mul(clear).mul(near).mul(along).mul(core).mul(U.k).mul(perLine ? e.y : 1).toVar();
+    const k = life.mul(clear).mul(near).mul(along).mul(core).mul(U.k).toVar();
     m.colorNode = Light.whiteNode().mul(mix(vec3(1.25, 1.3, 1.35), vec3(1.4, 1.15, 0.7), U.gold)).mul(k);
     m.opacityNode = k.mul(0.6);
     const mesh = new T.Mesh(g, m); mesh.U = U; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = order; this.group.add(mesh);
     return mesh;
   },
-  // Vee's rush, Speed lines → Shipped: the lines the screen's fan drew (js/webgpu/screen.js, which leaves them to this while she rushes), as air
-  // the camera runs through. A fan painted on the screen stays where it is when the camera turns while the world sweeps across the frame
-  // (the user, 2026-12-05: "Speed lines are still turning alongside the camera"). These are streaks pinned in the world in a sleeve round the
-  // camera's own line of travel, laid along it, placed to come into the frame's outer band, its sides and corners (as the fan's were), in loose
-  // gusts: they stream past at the camera's speed and sweep across the frame when it turns. kIn: the fan's own strength (render.js uSpeed: the
-  // run's say, motionFx, and the fan's step back on side views).
-  camLines(R, P, kIn, gold) {
-    const M = this.fanW; if (!M) return;
-    const U = M.U, now = Time.real, dt = Math.min(0.05, Math.max(0, now - (this.fanT ?? now))), cam = R.camera, c = cam.position; this.fanT = now;
-    // the camera's own velocity, eased over a tenth of a second: what the air does on the screen is the camera's doing, not her heading's
-    if (!this.camP) { this.camP = c.clone(); this.camV = c.clone().set(0, 0, 0); }
-    else if (dt > 0) { const vx = (c.x - this.camP.x) / dt, vy = (c.y - this.camP.y) / dt, vz = (c.z - this.camP.z) / dt, e = 1 - Math.exp(-dt / 0.1); if (Math.hypot(vx, vy, vz) > 90) this.camV.set(0, 0, 0); else this.camV.set(this.camV.x + (vx - this.camV.x) * e, this.camV.y + (vy - this.camV.y) * e, this.camV.z + (vz - this.camV.z) * e); this.camP.copy(c); }
-    const v = this.camV.length(), want = kIn > 0.02 && v > 8;
-    const g = M.geometry, A = g.attributes.aA, D = g.attributes.aD, E = g.attributes.aE;
-    if (!want && !M.visible) return;
-    if (want) {
-      const ux = this.camV.x / v, uy = Math.max(-0.3, Math.min(0.3, this.camV.y / v)), uz = this.camV.z / v, hl = Math.hypot(ux, uz) || 1, sx = uz / hl, sz = -ux / hl; // (side: level, across the travel)
-      const tanV = Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1), asp = cam.aspect, kk = Math.min(1, kIn);
-      // the gusts: a few loose groups at a time, each a fifth of a second or so of lines at much the same place round the frame
-      this.gustT -= dt;
-      if (this.gustT <= 0) { this.gustT = (0.05 + Math.random() * 0.12) / (0.4 + kk); const sideA = Math.random() < 0.85; this.gusts.push({ th: sideA ? (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() * 2 - 1) * 0.7 : Math.random() * Math.PI * 2, end: now + 0.12 + Math.random() * 0.2 }); }
-      for (let i = this.gusts.length - 1; i >= 0; i--) if (this.gusts[i].end < now) this.gusts.splice(i, 1);
-      this.fanOwe += dt * 95 * kk;
-      for (; this.fanOwe >= 1; this.fanOwe--) {
-        const G = this.gusts.length && Math.random() < 0.8 ? this.gusts[(Math.random() * this.gusts.length) | 0] : null;
-        const th = G ? G.th + (Math.random() + Math.random() - 1) * 0.16 : (Math.random() < 0.6 ? (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() * 2 - 1) * 0.8 : Math.random() * Math.PI * 2);
-        const ct = Math.cos(th), st = Math.sin(th), edge = Math.min(asp / Math.max(1e-3, Math.abs(ct)), 1 / Math.max(1e-3, Math.abs(st))); // (how far the frame reaches that way, in half-heights)
-        const rho = Math.max(0.62, edge * (0.68 + Math.random() * 0.3)), d = 4.5 + Math.pow(Math.random(), 0.7) * (3 + v * 0.3), r = rho * tanV * d, L = d * (0.25 + Math.random() * 0.4);
-        const x = c.x + ux * d + sx * ct * r, z = c.z + uz * d + sz * ct * r, gy = World.groundAt(x, z, c.y); let y = c.y + uy * d + st * r;
-        if (y < gy + 0.12) y = gy + 0.12 + Math.random() * 0.3; // (skimming the floor, never under it)
-        const i = this.fanAt = (this.fanAt + 1) % FAN_N;
-        A.array.set([x, y, z, now], i * 4); D.array.set([ux * L, uy * L, uz * L, d / v + 0.04], i * 4); E.array.set([1 + Math.random() * 1.6, 0.4 + Math.random() * 0.6], i * 2);
-      }
-      A.needsUpdate = D.needsUpdate = E.needsUpdate = true;
-    }
-    U.t.value = now; U.her.value.set(P.x, P.y, P.z); U.gold.value = gold; U.k.value = want ? 0.95 * Math.min(1, kIn * 1.25) : 0;
-    U.px.value = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.renderer.domElement.height || 720);
-    M.visible = want; if (!want) { for (let i = 0; i < FAN_N; i++) A.array[i * 4 + 3] = -99; A.needsUpdate = true; this.gusts.length = 0; }
-  },
-  // while Vee rushes, her speed lines are air in the world (camLines; airLines with World), never the screen's fan
+  // while Vee rushes, her speed lines are air in the world (airLines), never the screen's fan
   ownsLines(P) { return this.ready && !!P && P.hero === 'vee' && (P.rush || P.sprint || P.state === 'launch') && Math.hypot(P.vx, P.vz) > 11; },
   airLines(R, P, sp, ux, uz, k, mfx, gold) {
     const M = this.air, U = M.U, now = Time.real, dt = Math.min(0.05, now - (this.airT ?? now)); this.airT = now;
-    const want = typeof Variant !== 'undefined' && Variant.is('speedLines', 'world') && mfx > 0 && k > 0.02;
+    const want = mfx > 0 && k > 0.02;
     if (!want && !M.visible) return;
     const g = M.geometry, A = g.attributes.aA, D = g.attributes.aD, cam = R.camera, s = P.scale || 1;
     if (want) {
@@ -553,8 +511,7 @@ export const SpeedFX = {
     this.path.length = 0;
     if (this.coneRoot) this.coneRoot.visible = false;
     if (this.wakeMesh) this.wakeMesh.visible = false;
-    for (const M of [this.air, this.fanW]) if (M) { const A = M.geometry.attributes.aA; for (let i = 3; i < A.array.length; i += 4) A.array[i] = -99; A.needsUpdate = true; M.visible = false; }
-    this.camP = null; if (this.gusts) this.gusts.length = 0;
+    if (this.air) { const M = this.air, A = M.geometry.attributes.aA; for (let i = 3; i < A.array.length; i += 4) A.array[i] = -99; A.needsUpdate = true; M.visible = false; }
     for (const q of this.liveShocks) { q.slot.mesh.visible = false; q.slot.busy = false; }
     this.liveShocks.length = 0;
   },
@@ -573,7 +530,7 @@ export const SpeedFX = {
     if (on && this.body) this.body.warm = 2;
     if (on && typeof Player !== 'undefined' && this.legMeshes(Player)) this.legWarm = 2; // (her matte drawn in the next two frames, so its pipelines are made now and not at her first sprint; the warming draw itself skips it)
     if (this.ribbonMesh) this.ribbonMesh.visible = on;
-    for (const M of [this.air, this.fanW]) if (M) { M.visible = on; M.U.k.value = 0; } // (their pipelines made now, not at her first rush)
+    if (this.air) { this.air.visible = on; this.air.U.k.value = 0; } // (its pipeline made now, not at her first rush)
     if (this.shocks[0] && !this.shocks[0].busy) setVis(this.shocks[0].mesh, 0);
   },
 
@@ -624,7 +581,6 @@ export const SpeedFX = {
     if (active && P.J.hip) this.updateLegBlur(R, P, P.J, P.scale || 1, sp, ov, mfx, dt); else this.legOff();
     this.bodyFx(R, P, mfx, dt);
     if (P && P.hero === 'vee' && P.J) this.airPath(P);
-    if (P) this.camLines(R, P, this.ownsLines(P) && !(typeof Variant !== 'undefined' && Variant.is('speedLines', 'world')) ? R.post.uniforms.uSpeed.value : 0, (P.rushBonus || 0) > 0 ? 1 : 0);
 
     if (!anyFx) {
       this.coneRoot.visible = false;
@@ -810,7 +766,7 @@ export const SpeedFX = {
         last[0] = a[0]; last[1] = a[1]; last[2] = a[2];
       }
 
-      const world = typeof Variant !== 'undefined' && Variant.is('speedLines', 'world'), first = world ? Math.max(0, pts.length - 14) : 0, n = pts.length - first; // (World: shorter)
+      const first = Math.max(0, pts.length - 14), n = pts.length - first; // (World: shorter)
       const baseV = r * RIBBON_SEGS * 2;
       if (n < 2) {
         for (let i = 0; i < RIBBON_SEGS * 2; i++) {
@@ -821,7 +777,7 @@ export const SpeedFX = {
         continue;
       }
       anyDrawn = true;
-      const baseW = rb.width * s * (0.75 + 0.65 * ov + 0.25 * this.burstEnv) * (world ? 0.55 : 1);
+      const baseW = rb.width * s * (0.75 + 0.65 * ov + 0.25 * this.burstEnv) * 0.55;
       const ribK = clamp01(alphaK * rb.boost);
 
       for (let i = 0; i < RIBBON_SEGS; i++) {
@@ -852,7 +808,7 @@ export const SpeedFX = {
         const o1 = o0 + 3;
         posArr[o0] = px - sx * w; posArr[o0 + 1] = py - sy * w; posArr[o0 + 2] = pz - sz * w;
         posArr[o1] = px + sx * w; posArr[o1 + 1] = py + sy * w; posArr[o1 + 2] = pz + sz * w;
-        const fade = world ? ribK * clamp01((Math.hypot(vx, vy, vz) - 1.6) / 2.2) : ribK; // (World: gone before it reaches the lens)
+        const fade = ribK * clamp01((Math.hypot(vx, vy, vz) - 1.6) / 2.2); // (World: gone before it reaches the lens)
         metaArr[o0] = u; metaArr[o0 + 1] = 0; metaArr[o0 + 2] = fade;
         metaArr[o1] = u; metaArr[o1 + 1] = 1; metaArr[o1 + 2] = fade;
       }

@@ -13,10 +13,6 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    // (2026-12-05, the user: "the speed lines are still poorly executed... they tilt alongside Vee when am turning her": webgpu/speedfx.js buildAir)
-    speedLines: { def: 'world', name: 'Speed lines', short: 'Lines', group: 'vee',
-      opts: [['shipped', 'Shipped', 'fine lines of air at the frame\'s sides and corners, in loose gusts, streaming past the camera (since 2026-12-05 pinned in the world round the camera\'s line, not painted on the screen: they sweep across the frame as it turns)'],
-        ['world', 'World', 'streaks of air pinned in the world round her line, rushing past her and the props as she goes, more and longer the faster she runs; the white slipstreams off her thinner and shorter']] },
     // (2026-11-23 / 2026-12-03, Void-Ronin Shotgunner: bare circuit torso + existing prints, sculpted topknot head, braided dark rope obi,
     // pleated hakama + waist flaps, left obsidian cyber-gauntlet, right forearm wraps + bicep band, dark cyber-greaves & heavy treaded boots;
     // B is now default, with A preserved as Legacy in Try options)
@@ -31,6 +27,7 @@ const Variant = {
     // (Charge poses → Shipped: Iai gone with veemove.js coilC, blocksC, chargeFace and the saya's sweep, dress.js's Iai hem and knee and the charge's hair lift;
     // the head's guard against turning over (dress.js) kept.)
     // (Rush control → Tight, already the default: the charged sprint's carve, brake and drop always on (movement.js TIGHT); Shipped's steering at the rush gone with the row, out of the rush she steers as ever.)
+    // (Speed lines → World, already the default: the streaks of still air round her line (webgpu/speedfx.js airLines); Shipped's lines round the camera gone with camLines.)
     // (2026-12-03, user verdict on Vee Beat 3B: Iansan-style Running Overdrive mid-sprint charge locked in with zero momentum kill;
     // unified supersonic sprinting built on Shock-Step Shear with zero arm-pumping and multi-layered procedural WebGPU speed FX)
     // (2026-11-01, HQ's call: The arcade rooftop → At night built in; the dusk rooftop gone with its code, js/world.js.)

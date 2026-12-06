@@ -1215,18 +1215,16 @@ const VeeMove = {
       }
     }
 
-    // 3D parallax wind-tunnel needles rushing past the corridor around Vee & the chase camera. Speed lines → Shipped: each lives until she
-    // has run past it (a tenth of a second, put down over and over at the same places round her, is a cloud that goes wherever she and the
-    // camera go, turning with them, the lines flickering in place rather than streaming by); World keeps them as the user approved it
+    // 3D parallax wind-tunnel needles rushing past the corridor around Vee & the chase camera
     if (hi > 0.18) {
       w.windT = (w.windT || 0) - dt;
-      const pass = Variant.is('speedLines', 'shipped'), rate = lerp(0.028, 0.009, Math.max(hi * 0.6, ov)) * (pass ? 4 : 1); // (each living about four times as long: about as many at once)
+      const rate = lerp(0.028, 0.009, Math.max(hi * 0.6, ov));
       while (w.windT <= 0) {
         w.windT += rate;
-        const ahead = pass ? crand(9, 24) : crand(4, 17), side = (Math.random() < 0.5 ? -1 : 1) * crand(0.85, 4.6), h = crand(0.18, 2.75);
+        const ahead = crand(4, 17), side = (Math.random() < 0.5 ? -1 : 1) * crand(0.85, 4.6), h = crand(0.18, 2.75);
         const len = (1.1 + 1.8 * ov + crand(0, 0.9)) * clamp(sp / 22, 0.7, 1.9);
         const wx = e.x + ux * ahead + rx * side, wy = e.y + h, wz = e.z + uz * ahead + rz * side;
-        FX.slashLine(wx, wy, wz, wx - ux * len, wy, wz - uz * len, { color: Math.random() < 0.32 ? accentCol : '#ffffff', width: crand(0.008, 0.02), life: pass ? Math.min(0.8, (ahead + 1.5) / Math.max(12, sp)) : crand(0.08, 0.15), instant: true });
+        FX.slashLine(wx, wy, wz, wx - ux * len, wy, wz - uz * len, { color: Math.random() < 0.32 ? accentCol : '#ffffff', width: crand(0.008, 0.02), life: crand(0.08, 0.15), instant: true });
       }
     }
   },
