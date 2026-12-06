@@ -1279,7 +1279,7 @@ Object.assign(Player, {
     const mode = DiveFX.mode(this), emit = mode === 'shipped' ? FX : DiveFX.silent;
     if (mode === 'astra' || mode === 'hybrid') DiveFX.live.contact(x, y, z, v, heat, Rr);
     const dustWall = mode === 'shipped' || mode === 'hybrid';
-    if (dustWall) FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);
+    if (mode !== 'off') FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);
     if (dustWall) FX.ring(x, y + 0.04, z, 0.2, Rr, { color: '#ffffff', life: 0.45, thick: 0.07, ground: true });
     if (dustWall) FX.ring(x, y + 0.04, z, 0.2, Rr * 0.6, { color: heat > 0 ? '#ff8a3a' : COL.gold, life: 0.3, thick: 0.1, ground: true });
     // the ground cracks, and the cracks glow if the fall was hot enough
@@ -1295,7 +1295,7 @@ Object.assign(Player, {
     if (dustWall) FX.dust(x, y, z, Math.floor(20 + v * 0.6), { speed: 4 + v * 0.08, size: [0.3, 0.8 + v * 0.01] });
     for (let i = 0, n = Math.floor(10 + v * 0.3); i < n; i++) emit.shard(x, y + 0.05, z, rand(-5, 5) * (1 + v * 0.02), rand(3, 7) * (1 + v * 0.015), rand(-5, 5) * (1 + v * 0.02), { size: rand(0.05, 0.14), color: '#3a2a30', life: 0.9 });
     if (mode === 'shipped') FX.weld(x, y + 0.3, z, Math.floor(30 + v), { dir: [0, 1, 0], spread: 1.4, speed: [4, 8 + v * 0.1] });
-    if (mode === 'shipped') FX.screenFlash(DV.light.flash(v), heat > 0 ? '#ffd2a0' : '#ffffff');
+    if (mode !== 'off') FX.screenFlash(mode === 'shipped' ? DV.light.flash(v) : Math.min(.42, .16 + v * .004), heat > 0 ? (mode === 'shipped' ? '#ffd2a0' : '#fff1cb') : '#ffffff');
     Impact.hit(DV.mark(v).E, DV.mark(v).shape, [x, y, z], [Math.sin(this.yaw), Math.cos(this.yaw)]); // the crater stays: the impact system's scar, sized by the fall (CS-239)
     this.diveWave = { x, y, z, R: Rr * 1.2, dmg: dmg * 0.5, v, heat }; // held in the ground: C sets it free (stateHeroLand)
     // it isn't free: the harder the landing, the more it costs you, but never the last point
@@ -1303,9 +1303,9 @@ Object.assign(Player, {
     if (pct > 0) { this.hp = Math.max(1, this.hp - this.maxHp * pct); FX.redFlash = Math.max(FX.redFlash, pct); }
     Sound.diveImpact(v); this.swelled = false;
     this.squash(Math.max(0.55, 0.8 - v * 0.004));
-    if (dustWall) FX.impactLines(x, y + 0.2, z, { n: 14 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.16, r0: 0.8, color: heat > 0 ? '#ffd2a0' : '#ffffff', width: 0.035 });
-    if (dustWall) FX.impactLines(x, y + 0.5, z, { n: 8, len: [1, 2.5], dir: [0, 1, 0], spread: 0.5, life: 0.14, r0: 0.3 });
-    if (mode === 'shipped') FX.zoomBlur(x, y + 0.3, z, Math.min(0.8, 0.2 + v * 0.008));
+    if (mode !== 'off') FX.impactLines(x, y + 0.2, z, { n: 14 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.16, r0: 0.8, color: heat > 0 ? '#ffd2a0' : '#ffffff', width: 0.035 });
+    if (mode !== 'off') FX.impactLines(x, y + 0.5, z, { n: 8, len: [1, 2.5], dir: [0, 1, 0], spread: 0.5, life: 0.14, r0: 0.3 });
+    if (mode !== 'off') FX.zoomBlur(x, y + 0.3, z, mode === 'shipped' ? Math.min(0.8, 0.2 + v * 0.008) : Math.min(.36, .12 + v * .004));
     if (mode === 'shipped' && v > 25) this.ink(x, y + 0.6, z, (v - 25) / 50, heat > 0 ? '#ff8a3a' : COL.cyan);
     for (let i = 0; i < 20 + v * 0.5; i++) emit.ember(x + rand(-Rr, Rr) * 0.6, y + 0.1, z + rand(-Rr, Rr) * 0.6, { vy: rand(1, 5), life: rand(0.6, 1.6), color: heat > 0 ? (chance(0.4) ? '#ffe28a' : '#ff6a2a') : '#e8f2ff' });
     if (Game.mode === 'playground') FX.text(x, y + 2.6, z, `${Math.round(v * 3.6)} km/h`, { size: 22 + Math.min(40, v * 0.2), color: heat > 0 ? '#ff9a5a' : '#ffffff', life: 1.6, pop: 2 });
@@ -1322,18 +1322,18 @@ Object.assign(Player, {
     // Smaller again (the user, 2026-09-29: "it feels too much for what it is, covers far too much area. It feels too OP"):
     // a full charge off a 60 m/s dive now reaches ~15 m (it was ~40 m), and does 2.5× instead of 4×
     const w = { ...w0, R: w0.R * lerp(0.4, 1.2, s2), dmg: w0.dmg * (1 + 0.5 * (k - 1)), v: w0.v * (0.7 + 0.3 * k) }; // level 0 is a small ring (the user: still "way bigger and cooler than it should" by default)
-    const shipped = DiveFX.mode(this) === 'shipped', emit = shipped ? FX : DiveFX.silent;
+    const mode = DiveFX.mode(this), shipped = mode === 'shipped', emit = shipped ? FX : DiveFX.silent;
     if (shipped && s >= 0.5) this.ink(w.x, w.y + 0.8, w.z, Math.min(1, (k - 1) / 3), w.heat > 0 ? '#ff8a3a' : COL.gold);
     DiveFX.cracks(this, shipped, w.x, w.y, w.z, 3 + Math.floor(s * 12), w.R * 0.7, { color: w.heat > 0 ? '#ff6a2a' : COL.gold, width: 0.03 + s * 0.04, life: 1 + s * 0.4 });
-    if (shipped && s > 0.2) FX.impactLines(w.x, w.y + 0.3, w.z, { n: 6 + Math.floor(s * 18), len: [1, 1.5 + 3 * s], flat: true, life: 0.16, r0: 0.6 });
-    if (s > 0.3) { if (shipped) FX.zoomBlur(w.x, w.y + 0.3, w.z, 0.05 + 0.6 * s2); Cam.punchZoom(-0.08 * s2); }
+    if (mode !== 'off' && s > 0.2) FX.impactLines(w.x, w.y + 0.3, w.z, { n: 6 + Math.floor(s * 18), len: [1, 1.5 + 3 * s], flat: true, life: 0.16, r0: 0.6 });
+    if (s > 0.3) { if (mode !== 'off') FX.zoomBlur(w.x, w.y + 0.3, w.z, 0.05 + (shipped ? 0.6 : 0.28) * s2); Cam.punchZoom(-0.08 * s2); }
     for (let i = 0; i < 6 + s2 * 36; i++) emit.shard(w.x + rand(-1, 1), w.y + 0.05, w.z + rand(-1, 1), rand(-6, 6) * (0.5 + s), rand(3, 10) * (0.5 + s * 0.5), rand(-6, 6) * (0.5 + s), { size: rand(0.05, 0.14), color: '#3a2a30', life: 1 });
-    if (shipped) FX.shockwave(w.x, w.y + 0.5, w.z, (0.6 + w.v * 0.01) * (0.4 + 0.6 * s), 1.6);
+    if (mode !== 'off') FX.shockwave(w.x, w.y + 0.5, w.z, (0.6 + w.v * 0.01) * (0.4 + 0.6 * s), 1.6);
     Cam.addTrauma(0.06 + (0.14 + w.v * 0.004) * s2);
     // make it READ: a hitch, a flash, a column of light off the blade, and a wall of light that rolls out
     // across the ground, with the camera pulled back to watch it (all of it growing with the level)
     Time.freeze(0.02 + 0.08 * s2);
-    if (shipped && s > 0.2) FX.screenFlash(0.06 + 0.47 * s2, w.heat > 0 ? '#ffd2a0' : '#fff3c8');
+    if (mode !== 'off' && s > 0.2) FX.screenFlash(0.06 + (shipped ? 0.47 : 0.35) * s2, shipped && w.heat > 0 ? '#ffd2a0' : '#fff3c8');
     this.waveFront = { x: w.x, y: w.y, z: w.z, R: w.R * (1 + 0.05 * k * s), k, s, t: 0, dur: lerp(0.5, 1.6, s), heat: w.heat, dmg: w.dmg, hit: new Set() };
     if (shipped && s > 0.2) this.waveColumn = { x: w.x, y: w.y, z: w.z, t: 0, k, s };
     if (s > 0.3) { const sk = softLv(k, 4); this.waveCamT = (1.2 + 0.15 * sk) * s; this.waveCamK = sk * s * 0.6; Cam.dist += (0.8 + sk * 0.2) * s2; } // (soft: levels have no ceiling since 2026-10-05)

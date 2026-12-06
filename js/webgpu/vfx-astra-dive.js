@@ -346,6 +346,32 @@ function drawFissures(fx,paths,growth,heat,shade,gain,clock=0) {
   }
 }
 
+// A hollow half-shell. Only the grazing edge is dense, so the pose remains
+// visible through the front face even at the peak of the contact flash.
+class PressureDome {
+  constructor(parent){
+    const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    const edge=float(1).sub(normalView.dot(positionViewDirection).abs().clamp()).pow(1.7);
+    this.alpha=uniform(0);
+    m.colorNode=mix(color('#ffbd65'),color('#fffaf0'),edge).mul(2.7).mul(Light.whiteNode());
+    m.opacityNode=edge.mul(.83).add(.08).mul(this.alpha);
+    this.mesh=new T.Mesh(new T.SphereGeometry(1,48,20,0,TAU,0,Math.PI/2),m);
+    this.mesh.visible=false;parent.add(this.mesh);
+  }
+  strike(p,radius,life){
+    this.mesh.position.copy(p);this.radius=radius;this.life=life;this.age=0;this.mesh.visible=true;
+    this.advance(0);
+  }
+  advance(dt){
+    if(!this.mesh.visible)return;
+    this.age+=dt;
+    const u=clamp(this.age/this.life),r=this.radius*(.22+.78*(1-(1-u)**5));
+    this.mesh.scale.set(r,r*.62,r);this.alpha.value=(1-u)**1.4;
+    this.mesh.visible=u<1;
+  }
+  dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();}
+}
+
 export class DiveImpactSystem {
   constructor(fx){this.fx=fx;this.reset();}
   reset(){this.age=Infinity;this.paths=[];this.force=1;}
@@ -353,6 +379,7 @@ export class DiveImpactSystem {
     const fx=this.fx,p=origin.clone(),hot=heat>0;
     p.y=fx.ground(p,p.y);this.p=p;this.age=0;this.radius=radius;this.heat=heat;
     const k=this.force=impactScale(speed),density=fx.hybrid?.65:1;
+    fx.dome.strike(p,hot?min(2.6,.25*radius):.92,hot?.29:.075);
     this.paths=fissures(fx,p,radius*.80,Math.max(3,Math.round((4+4*k)*density*fx.motion)));
     const flash=p.clone().addScaledVector(UP,.38*k);
     fx.light('blast',flash,hot?P.copper:P.steel,(55+80*k*k)*fx.motion,.13+.055*k);
@@ -441,6 +468,17 @@ export class DiveChargeSystem {
   draw(){
     if(!this.data)return;
     const {root,blade,ground,c,s}=this.data,fx=this.fx,t=this.t;
+    if(this.inhale!=null){
+      const u=this.inhale;
+      for(let j=0;j<7;j++){
+        const a=j*TAU/7+t*.58;
+        fx.strokes.path(14,v=>{
+          const r=.31+(1-u)**2*(.22+v*2.35);
+          return at(root,r,a+v*(.8+.6*u),.16+v*(.38+.44*u)+.064*sin(v*15+j));
+        },.024+.012*u,u>.32?P.paper:P.gold,2.1,heading(a));
+      }
+      return;
+    }
     drawFissures(fx,this.paths,1,.6,P.gold,.70+.60*exp(-this.pulse*4),t);
     // Intermittent streams have a head and a tail. Vary their orbits around the
     // stance, then converge all endpoints onto the blade/ground intersection.
@@ -563,6 +601,7 @@ export class AstraDiveVFX extends AstraVFX {
     this.charge=new DiveChargeSystem(this);this.wave=new DiveWaveSystem(this);
     this.strokes=new StrokeMesh(this.groups.core);
     this.sheath=new PlasmaSheath(this.groups.volume);
+    this.dome=new PressureDome(this.groups.core);
     this.flight=new SparkFlight(this.groups.ejecta,this.groundAt);
     for(const key of ['puff','kernel']){
       const mesh=this.batches[key].mesh;mesh.material.dispose();mesh.material=ignitionMaterial();
@@ -662,10 +701,16 @@ export class AstraDiveVFX extends AstraVFX {
     const charging=player.state==='heroLand'&&player.landPhase==='charge';
     if(charging){
       if(this.lastPhase!=='charge')this.charge.reset();
+      this.charge.inhale=null;
       this.charge.sample(root,J.tip,clamp(player.waveCharge/3.8),player.waveLevel,dt);
+    }else if(player.pendingWave && this.charge.data){
+      this.charge.inhale=clamp(1-player.pendingWave.t/.1);
     }else this.charge.data=null;
     if(front){
-      if(this.previousFront!==front)this.wave.reset();
+      if(this.previousFront!==front){
+        this.wave.reset();
+        this.dome.strike(V(front.x,front.y,front.z),.74+1.53*front.s,.065+.08*front.s);
+      }
       const u=clamp(front.t/front.dur),r=front.R*(.15+.85*(1-(1-u)**2));
       this.wave.sample(V(front.x,front.y,front.z),J.tip,r,max(0,Math.round((front.k-1)*2)),front.heat,u,dt);
     }else this.wave.front=null;
@@ -680,11 +725,11 @@ export class AstraDiveVFX extends AstraVFX {
   }
   reset(){
     super.reset();this.descent.reset();this.impact.reset();this.charge.reset();this.wave.reset();
-    this.strokes.reset();this.sheath.mesh.visible=false;this.flight.reset();this.lastPhase='';this.previousImpact=this.previousFront=null;
+    this.strokes.reset();this.sheath.mesh.visible=this.dome.mesh.visible=false;this.flight.reset();this.lastPhase='';this.previousImpact=this.previousFront=null;
   }
   stats(){const s=super.stats();s.pools.gpuSparks={capacity:this.flight.capacity,active:this.flight.active};
     s.strokes={vertices:this.strokes.n,capacity:this.strokes.capacity};s.gpuSparkBounces=this.flight.bounces;return s;}
-  dispose(){this.sheath.dispose();this.strokes.dispose();this.flight.dispose();super.dispose();this.flight.capacity=this.strokes.capacity=0;}
+  dispose(){this.dome.dispose();this.sheath.dispose();this.strokes.dispose();this.flight.dispose();super.dispose();this.flight.capacity=this.strokes.capacity=0;}
 }
 
 // Simulation owns the contact and the damage front. Draw once from the solved rig,
@@ -695,7 +740,7 @@ export function attachDive(player, mode, onDispose) {
   fx.hybrid=mode==='hybrid';
   fx.liveContacts=true;
   const before=scene.onBeforeRender;
-  let previous=Time.game, until=previous, disposed=false, pendingContact=false;
+  let previous=Time.game, previousReal=Time.real, until=previous, disposed=false, pendingContact=false;
   function wake() {
     if(until<=Time.game) previous=Time.game-1/120;
     until=Time.game+2;
@@ -716,6 +761,9 @@ export function attachDive(player, mode, onDispose) {
     fx.motion=Settings.get('motionFx');
     if(!(fx.motion>0)){ dispose(); return; }
     const now=Time.game,dt=now-previous;
+    const realDt=Math.max(0,Time.real-previousReal)*(Time.labScale||1);
+    previousReal=Time.real;
+    if(!pendingContact)fx.dome.advance(realDt);
     if(dt<0){dispose();return;}
     const newEvent=pendingContact || (player.waveFront && player.waveFront!==fx.previousFront);
     if(!dt && !newEvent || !fx.root.visible && now>=until)return;
