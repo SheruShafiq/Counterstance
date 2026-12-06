@@ -491,7 +491,7 @@ export const SpeedFX = {
   airLines(R, P, sp, ux, uz, k, mfx, gold) {
     const M = this.air, U = M.U, now = Time.real, dt = Math.min(0.05, now - (this.airT ?? now)); this.airT = now;
     const want = typeof Variant !== 'undefined' && Variant.is('speedLines', 'world') && mfx > 0 && k > 0.02;
-    if (!want && !M.visible) return;
+    if (!want && !M.visible) { this.smearK = 1; return; }
     const g = M.geometry, A = g.attributes.aA, D = g.attributes.aD, cam = R.camera, s = P.scale || 1;
     if (want) {
       // more of them the faster, and from farther ahead: spawned where she will be in up to half a second, in a sleeve round her line
@@ -505,13 +505,16 @@ export const SpeedFX = {
       }
       A.needsUpdate = D.needsUpdate = true;
     }
-    // (Clean, round 3: the screen's smears drag a line sideways into a wide slat when the camera whips round a turn, so the lines fade out
-    // with the camera's turn rate, at once as it starts and back over a fifth of a second after; at a steady camera, under 0.6 rad/s, untouched)
+    // (Clean, round 4: on a fast turn of the camera the screen's two radial smears, the tunnel (streak) and the speed blur, dragged each line
+    // across itself into a wide hatched slat: the lines laid along her heading of a moment ago no longer run toward the tunnel's centre. Under
+    // Clean, while these lines are out, both smears step down to a fifth with the camera's turn rate (screen.js reads smearK), at once as it
+    // starts and back over a fifth of a second after; at a steady camera, under 0.6 rad/s, untouched. The lines themselves stay at full.)
     const e = cam.matrixWorld.elements, cy = Math.atan2(-e[8], -e[10]);
-    let yr = 0; if (this.camYaw !== undefined && dt > 0 && now - (this.yawT ?? -1) < 0.1) { yr = cy - this.camYaw; yr -= Math.round(yr / (2 * Math.PI)) * 2 * Math.PI; yr = Math.abs(yr) / dt; if (yr > 25) yr = 0; } // (a cut, not a whip)
+    let yr = 0; if (this.camYaw !== undefined && dt > 0 && now - (this.yawT ?? -1) < 0.1) { yr = cy - this.camYaw; yr -= Math.round(yr / (2 * Math.PI)) * 2 * Math.PI; yr = Math.abs(yr) / dt; if (yr > 25) yr = 0; } // (a cut, not a turn)
     this.camYaw = cy; this.yawT = now; this.yawRate = (this.yawRate || 0) + (yr - (this.yawRate || 0)) * (1 - Math.exp(-(yr > (this.yawRate || 0) ? 40 : 5) * dt));
-    const clean = SpeedFX.clean(), wq = clamp01((this.yawRate - 0.6) / 1.0), whip = clean ? 1 - wq * wq * (3 - 2 * wq) : 1;
-    U.t.value = now; U.her.value.set(P.x, P.y, P.z); U.gold.value = gold; U.k.value = want ? Math.min(1.6, 0.55 + 0.9 * k) * Math.min(1, mfx) * whip : 0;
+    const clean = SpeedFX.clean(), wq = clamp01((this.yawRate - 0.6) / 1.0);
+    this.smearK = clean && want ? 1 - 0.8 * wq * wq * (3 - 2 * wq) : 1;
+    U.t.value = now; U.her.value.set(P.x, P.y, P.z); U.gold.value = gold; U.k.value = want ? Math.min(1.6, 0.55 + 0.9 * k) * Math.min(1, mfx) : 0;
     U.cl.value = clean ? 1 : 0; U.torso.value.set(P.x, P.y + 1.3 * s, P.z); // (Clean: the keep-outs round the lens and round her chest and head)
     U.px.value = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.renderer.domElement.height || 720);
     M.visible = want; if (!want) { for (let i = 0; i < AIR_N; i++) A.array[i * 4 + 3] = -99; A.needsUpdate = true; }
@@ -601,6 +604,7 @@ export const SpeedFX = {
     if (this.coneRoot) this.coneRoot.visible = false;
     if (this.wakeMesh) this.wakeMesh.visible = false;
     if (this.wakeLines) { this.wakeLines.visible = false; this.wakeK = 0; }
+    this.smearK = 1;
     for (const M of [this.air, this.fanW]) if (M) { const A = M.geometry.attributes.aA; for (let i = 3; i < A.array.length; i += 4) A.array[i] = -99; A.needsUpdate = true; M.visible = false; }
     this.camP = null; if (this.gusts) this.gusts.length = 0;
     for (const q of this.liveShocks) { q.slot.mesh.visible = false; q.slot.busy = false; }
