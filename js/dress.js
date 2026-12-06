@@ -5027,14 +5027,16 @@ class HeroFigure extends Figure {
     { const x = this._sx0 || (this._sx0 = { J: { hpR: new V3(), hpL: new V3(), knR: new V3(), knL: new V3(), ftR: new V3(), ftL: new V3(), F: new V3(), Rt: new V3() } }); for (const k in x.J) x.J[k].copy(J[k]); x.o = o; x.wind = wind; x.dt = dt; x.s = s; x.spd = spd; x.tt = tt; } // (what the straps hang by: strapAt)
     // (a throw on the hair itself (Vee's brake bite, veemove.js: the one impulse that sets its own fade): each strand flung on along it, the
     // tips most, the strands staggered in strength so they fan in layers; the wind term alone never reached them)
-    const kick = this.impA && this.impK !== 14 && this.impT < 0.045 ? this.impA : null, kickG = 32 * dt * dt, settle = this.impK !== 14 && this.impT >= 0.045 && this.impT < 0.4, calmW = this.impK !== 14 && this.impT >= 0.045 && this.impT < 1.1 ? lerp(0, 1, sstep(0.7, 1.1, this.impT)) : 1; // (calmW: the stop's rise step carries the hips on ~2 m/s, and its wind held the back strands out level for a quarter second after she had stopped; it is eased off the hair until she stands)
+    const kick = this.impA && this.impK !== 14 && this.impT < 0.045 ? this.impA : null, kickG = 32 * dt * dt, settle = this.impK !== 14 && this.impT >= 0.045 && this.impT < 0.6 ? (this.impT < 0.12 ? 0.12 : 0.22) : 0, hT = this.impA && this.impK !== 14 && this.impT >= 0.12, calmW = this.impK !== 14 && this.impT >= 0.045 && this.impT < 1.1 ? lerp(0, 1, sstep(0.7, 1.1, this.impT)) : 1; // (calmW: the stop's rise step carries the hips on ~2 m/s, and its wind held the back strands out level for a quarter second after she had stopped; it is eased off the hair until she stands)
     for (const r of rigHid ? [] : this.ropes) {
       const fresh = !r.ok; r.ok = true;
-      if (settle && r.hair && r.a?.pts && !fresh) for (const q of r.a.pts) { q.px += (q.x - q.px) * 0.12; q.pz += (q.z - q.pz) * 0.12; } // (then it falls back, not hung out on its own swing)
+      if (settle && r.hair && r.a?.pts && !fresh) { const ia = this.impA, bx = (this.vel.x + (ia ? ia.x : 0)) * dt, bz = (this.vel.z + (ia ? ia.z : 0)) * dt; for (const q of r.a.pts) { q.px += (q.x - q.px - bx) * settle; q.pz += (q.z - q.pz - bz) * settle; } } // (then it falls back, not hung out on its own swing: its swing relative to her body damped, firmer from 0.4 s, so as her rise step carries her on the strands come with her and hang, never left trailing out level behind)
       if (kick && r.hair && r.a?.pts && !fresh) { const pts = r.a.pts, n = pts.length, kI = r.kI ??= (this._kN = (this._kN || 0) + 1), st = 0.65 + 0.7 * ((kI * 0.618) % 1), sd = ((kI * 0.382 + 0.5) % 1) - 0.5, h = Math.hypot(kick.x, kick.z) || 1;
         const lx = -kick.z / h * sd * 1.7, lz = kick.x / h * sd * 1.7, dr = 0.1 + 0.5 * ((kI * 0.7549) % 1); // (each strand its own strength, ±35%, and its own way off to the side: a fan, not a plank)
-        for (let i = 1; i < n; i++) { const w = kickG * st * i / (n - 1); pts[i].px -= (kick.x + lx * h) * w; pts[i].pz -= (kick.z + lz * h) * w; pts[i].py += dr * h * w; } }
-      if (r.hair) {
+        const fr = r.sp && r.sp.front ? 0.5 : 1; // (the two front ribbons, held stiff off the tie: thrown at half, they bow down off her chin instead of standing out as two rods)
+        for (let i = 1; i < n; i++) { const u = i / (n - 1), w = kickG * st * u * (1 - 0.7 * u) * 1.35 * fr, wd = kickG * st * u * u * (0.5 + dr) * (2 - fr); pts[i].px -= (kick.x + lx * h) * w; pts[i].pz -= (kick.z + lz * h) * w; pts[i].py += h * wd; } } // (the tips thrown less than straight-on and dropping most: each strand arcs, never pulled out to a rod)
+      if (r.hair) { // (after a brake's throw the body's speed reads its impulse taken off it, the air it moved for the cloth (above): the hair has its own throw, so from 0.12 s on it reads her true speed, or it streams as at a sprint for half a second after she has stopped)
+        const vS = this.vel, hv = hT ? (this._hv || (this._hv = new V3())).copy(vS).add(this.impA) : vS; this.vel = hv; const hs = hT ? Math.hypot(hv.x, hv.z) : spd, hw = hT ? [World.wind * 2 - hv.x * 3, 0.6, -hv.z * 3] : wind;
         const sp = r.sp, R0 = b.headR * s;
         if (sp) { const hS = this.headS, A = r.at || sp.at; _da.copy(hc).addScaledVector(this._hZ, -A[0] * R0 * hS[2]).addScaledVector(this._hR, A[1] * R0 * hS[1]).addScaledVector(this._hX, A[2] * R0 * hS[0]); } // (on the head as it's drawn, headS; r.at: set on the sheet skull, skullK)
         else _da.copy(hc).addScaledVector(_dz, -b.headR * 0.98 * s).addScaledVector(_dr, b.headR * 0.5 * s);
@@ -5049,14 +5051,14 @@ class HeroFigure extends Figure {
               p.x = p.px = mx + J.cRt.x * wantLat - J.cF.x * wantBack; p.y = p.py = y; p.z = p.pz = mz + J.cRt.z * wantLat - J.cF.z * wantBack; } } }
         if (kick && r.a.pts) { const pts = r.a.pts, n = pts.length, dx = _da.x - pts[0].x, dy = _da.y - pts[0].y, dz = _da.z - pts[0].z; // (while thrown, the strands carried most of the head's own plunge: no snap back as it drops)
           for (let i = 1; i < n; i++) { const c = 0.85 * i / (n - 1); pts[i].x += dx * c; pts[i].y += dy * c; pts[i].z += dz * c; pts[i].px += dx * c; pts[i].py += dy * c; pts[i].pz += dz * c; } }
-        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: sp && sp.front ? 12.5 : sp && sp.panel ? 17 : sp && sp.cable ? 11.5 : 8, drag: sp && sp.panel ? 0.045 : sp && sp.cable ? 0.022 : o.drag, flutter: sp && sp.front ? 2 + spd * 0.5 : sp && sp.cable ? 2 + spd * 0.5 : 4 + spd * 0.8, wind: sp && sp.cable ? [wind[0] * (sp.panel ? 0.1 : 0.3) * calmW, 0.4, wind[2] * (sp.panel ? 0.1 : 0.3) * calmW] : [wind[0] * 0.8 * calmW, 1.2, wind[2] * 0.8 * calmW] }); // (v8: a sculpted plate heavier still in the run's wind: at 7 m/s v6's trailed ~60° off vertical, a flag) // (a cable heavy rubber: more weight, less drag (it damps the points' own speed, so more of it trails them further behind a moving root), flutter and run-wind, so a spin swings it and a sprint trails it at a slant, not flagged level like silk)
+        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: sp && sp.front ? 12.5 : sp && sp.panel ? 17 : sp && sp.cable ? 11.5 : 8, drag: sp && sp.panel ? 0.045 : sp && sp.cable ? 0.022 : o.drag, flutter: sp && sp.front ? 2 + hs * 0.5 : sp && sp.cable ? 2 + hs * 0.5 : 4 + hs * 0.8, wind: sp && sp.cable ? [hw[0] * (sp.panel ? 0.1 : 0.3) * calmW, 0.4, hw[2] * (sp.panel ? 0.1 : 0.3) * calmW] : [hw[0] * 0.8 * calmW, 1.2, hw[2] * 0.8 * calmW] }); // (v8: a sculpted plate heavier still in the run's wind: at 7 m/s v6's trailed ~60° off vertical, a flag) // (a cable heavy rubber: more weight, less drag (it damps the points' own speed, so more of it trails them further behind a moving root), flutter and run-wind, so a spin swings it and a sprint trails it at a slant, not flagged level like silk)
         if (sp && sp.lift) { // (a tie's lift: the root's first points drawn toward a curve that leaves the tie along the style's direction and bends down, held less and less, so the tail arcs out of it and falls; pushed straight out, it hung in a hook)
-          const L = sp.lift, d = this._lift || (this._lift = new V3()), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts, sideK = sp.flickFade ? Math.max(0.25, 1 - spd / (sp.flickFade * 1.4)) : 1; d.copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2] * sideK).normalize(); // (sideK: a styled sweep to one side lets go at speed, Pass 3)
+          const L = sp.lift, d = this._lift || (this._lift = new V3()), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts, sideK = sp.flickFade ? Math.max(0.25, 1 - hs / (sp.flickFade * 1.4)) : 1; d.copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2] * sideK).normalize(); // (sideK: a styled sweep to one side lets go at speed, Pass 3)
           for (let i = 1; i <= sp.stiffN && i < pts.length; i++) { const p = pts[i], a = pts[i - 1], f = i / (sp.stiffN + 1), w = sp.stiff * (1 - f) * (1 - f); q.copy(d).lerp(_DOWN, f * 0.9).normalize(); p.x += (a.x + q.x * sp.seg - p.x) * w; p.y += (a.y + q.y * sp.seg - p.y) * w; p.z += (a.z + q.z * sp.seg - p.z) * w; }
         }
         if (sp && sp.flick) { // (the tips' curl, VEE_HAIR.blade: the last flickN points drawn along the style's direction (back off her, up), more toward the tip; a bias each frame, so it still swings)
           const F = sp.flick, d = this._flk || (this._flk = new V3()), pts = r.a.pts, n = pts.length; d.copy(this._hZ).multiplyScalar(-F[0]).addScaledVector(this._hR, F[1]).addScaledVector(this._hX, F[2]).normalize();
-          for (let i = Math.max(1, n - sp.flickN); i < n; i++) { const p = pts[i], a = pts[i - 1], w = sp.flickW * (1 - (n - 1 - i) / sp.flickN) * (sp.flickFade ? Math.max(0, 1 - spd / sp.flickFade) : 1); p.x += (a.x + d.x * sp.seg - p.x) * w; p.y += (a.y + d.y * sp.seg - p.y) * w; p.z += (a.z + d.z * sp.seg - p.z) * w; }
+          for (let i = Math.max(1, n - sp.flickN); i < n; i++) { const p = pts[i], a = pts[i - 1], w = sp.flickW * (1 - (n - 1 - i) / sp.flickN) * (sp.flickFade ? Math.max(0, 1 - hs / sp.flickFade) : 1); p.x += (a.x + d.x * sp.seg - p.x) * w; p.y += (a.y + d.y * sp.seg - p.y) * w; p.z += (a.z + d.z * sp.seg - p.z) * w; }
         }
         if (sp && sp.cape) {
           // Shion's back fall, held in its shape (capeLat, capeBack): at a stand or a walk each point eased toward its place in the A-line and its
@@ -5070,7 +5072,7 @@ class HeroFigure extends Figure {
           // (v8.2, the user: "the hairs still have a bend around the nape": a plate's calm never fell under 0.45, so at a full run its whole fall
           // was still drawn in toward its resting place behind her spine and glued to her nape. Now held at a stand and a walk, let go almost
           // entirely by a run, so a run, a turn or a jump streams the plates off the back of the skull)
-          const pts = r.a.pts, n = pts.length, calm = sp.panel ? lerp(1, 0.06, sstep(2.0, 5.0, spd)) : Math.max(0.20, 1 - spd / 7.2), bvx = this.vel.x * dt, bvz = this.vel.z * dt, K = r.g ? r.g.K : 0;
+          const pts = r.a.pts, n = pts.length, calm = sp.panel ? lerp(1, 0.06, sstep(2.0, 5.0, hs)) : Math.max(0.20, 1 - hs / 7.2), bvx = this.vel.x * dt, bvz = this.vel.z * dt, K = r.g ? r.g.K : 0;
           // (v8, the jump, from the RTX video: out of a 1.6 m jump her body falls faster than the plates' own gravity, and the whole fall rose
           // off her back and stood up over her head. Heavy sculpted plates move with her in the air: each one's rise or fall drawn toward her
           // body's while she is off the ground (vy: her own, so a jump's lift and its landing still swing it a little), and never above its nape)
@@ -5134,7 +5136,7 @@ class HeroFigure extends Figure {
           }
         }
         if (sp && sp.cling) {
-          const pts = r.a.pts, k = sp.cling * s * Math.max(0, 1 - spd / 5);
+          const pts = r.a.pts, k = sp.cling * s * Math.max(0, 1 - hs / 5);
           { const capY = pts[0].y - 0.01 * s, bvy = this.vel.y * dt, air = clamp01((Math.abs(this.vel.y) - 0.6) / 2.5) * 0.3; // (v8: a chest ribbon, as the back plates, falls with her in a jump and never rises over its root under the curtain)
             for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (air > 0) { const vy = p.y - p.py; p.py = p.y - lerp(vy, bvy, air); } if (p.y > capY) { p.py += capY - p.y; p.y = capY; } } }
           const sideSign = Math.sign(sp.at[2]) || 1;
@@ -5148,7 +5150,7 @@ class HeroFigure extends Figure {
             const lane = sp.clingX || [0.05, 0.075], side = chestSide * clamp((across - clamp(across, lane[0] * s, lane[1] * s)) * 0.3, -k, k); // (clingX: the lane across her chest it is held in, metres from her middle)
             // (clingF, 2026-12-01: below the collarbones held at least that far ahead of her middle, so a heavy cable never rolls back off the
             // shoulder ball and hangs behind her (the probe: one at 4.5 cm behind her spine); a positional push, its speed kept, eased at a sprint)
-            const keep = sp.clingF ? -clamp((sp.clingF * s - f) * 0.35, 0, 0.012 * s) * sstep(1, 0.86, v) * Math.max(0.35, 1 - spd / 8) : 0;
+            const keep = sp.clingF ? -clamp((sp.clingF * s - f) * 0.35, 0, 0.012 * s) * sstep(1, 0.86, v) * Math.max(0.35, 1 - hs / 8) : 0;
             const pull = clamp(f * 0.04, 0, k) + keep;
             const x = J.cF.x * pull + J.cRt.x * side, z = J.cF.z * pull + J.cRt.z * side;
             p.x -= x; p.z -= z; p.px -= x; p.pz -= z;
@@ -5181,7 +5183,7 @@ class HeroFigure extends Figure {
         }
         if (r.g) { this.shionPin(r, hc, s); // (single-mass pass: the line over the head held with it, and the first free points eased on along
           // its direction where it lets go (a bias, less at speed), so the A-line runs straight off the back of the head before it swings)
-          const pts = r.a.pts, K = r.g.Kp, d = this._gtw || (this._gtw = new V3()), w0 = 0.5 * Math.max(0.3, 1 - spd / 7);
+          const pts = r.a.pts, K = r.g.Kp, d = this._gtw || (this._gtw = new V3()), w0 = 0.5 * Math.max(0.3, 1 - hs / 7);
           d.copy(this._hX).multiplyScalar(r.g.gt.x * this.headS[0]).addScaledVector(this._hR, r.g.gt.y * this.headS[1]).addScaledVector(this._hZ, r.g.gt.z * this.headS[2]).normalize();
           for (let i = K + 1; i <= K + 3 && i < pts.length; i++) { const p = pts[i], a = pts[i - 1], w = w0 * (1 - (i - K - 1) / 3); p.x += (a.x + d.x * sp.seg * s - p.x) * w; p.y += (a.y + d.y * sp.seg * s - p.y) * w; p.z += (a.z + d.z * sp.seg * s - p.z) * w; } }
         r.a.cap(1); // (hair keeps its length at any speed: 1.1 would let it give a tenth, the user: "ideally none. 110% is acceptable", 2026-10-07)
@@ -5228,7 +5230,7 @@ class HeroFigure extends Figure {
           // from the side shows a sheet of hair and not a few lines edge-on)
           // (roll, Pass 4: a tail blade's width turned about its own line from the head's side by that angle; all across the head (_hX), every
           // blade went edge-on from the side, and flipped flat as it swept sideways)
-          const rl = sp ? (sp.roll || 0) + (sp.rollRun || 0) * clamp01(spd / 6) : 0, rc = Math.cos(rl), rs = Math.sin(rl), wq = this._wq || (this._wq = new V3());
+          const rl = sp ? (sp.roll || 0) + (sp.rollRun || 0) * clamp01(hs / 6) : 0, rc = Math.cos(rl), rs = Math.sin(rl), wq = this._wq || (this._wq = new V3());
           for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize();
             // (hug, 2026-12-01: on the back of the head a cable's width lies round the skull (its tangent there), turning to the cape's across
             // her back as it leaves the nape (hk), so high on the crown it lies flat on the head and never stands off it as a fin)
@@ -5283,7 +5285,7 @@ class HeroFigure extends Figure {
           if (r.clasp) { const a = pts[n - 2], e = pts[n - 1], m = this._clM || (this._clM = new THREE.Matrix4()), zz = this._clZ || (this._clZ = new V3()); tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, X, X, Z); zz.copy(Z).negate(); tg.negate(); zz.negate(); // (its own up along the strand back toward the root: the cuff's step hangs below)
             m.makeBasis(X, tg, zz); r.clasp.quaternion.setFromRotationMatrix(m); const ck = r.clasp.userData.k, h0 = sp && sp.panel && sp.panel.cut && !sp.panel.v ? sp.panel.cut * s * 0.5 : 0; r.clasp.position.set(e.x + tg.x * h0, e.y + tg.y * h0, e.z + tg.z * h0); r.clasp.scale.set(s * ck[0], s * ck[1], s * ck[2]); } // (on the cable's cut end: its collar grips the last few cm, its jaws hang below)
         } else { r.ra.update(r.a.pts); r.ra.mat.color.set(look.hair).multiplyScalar(FX.lit * 1.6); }
-        continue;
+        this.vel = vS; continue;
       }
       if (r.band) { // her ribbon's ends: from the knot, kept off the head, neck and back (the hair's spheres), flat ribbons tapering to points
         const B = this.band; if (!B.at) continue; _da.copy(B.at).addScaledVector(J.cRt, r.band * 0.004 * s);

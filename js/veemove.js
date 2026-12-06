@@ -521,7 +521,7 @@ const VeeMove = {
     }
     // (the trouser hems, dress.js: the biting boot's hem lifted off its vamp through the skid, the push foot's cuff cleared as it drives)
     const rk = b.lead === 'R' ? 'L' : 'R', H = e.hemLift || (e.hemLift = { R: 0, L: 0 });
-    H[b.lead] = pv ? (b.tz >= 0 ? 1.5 * (1 - sstep(0.18, 0.32, b.tz)) : 0) : b.tz < 0 ? 1 : 1 - sstep(0.05, 0.2, b.tz); H[rk] = 0; // (a pivot's push boot is its stabbed lead: only its cuff is lifted; the bent front leg's hem stays on its shoe)
+    H[b.lead] = pv ? (b.tz >= 0 ? 0.3 * (1 - sstep(0.18, 0.32, b.tz)) : 0) : b.tz < 0 ? 1 : 1 - sstep(0.05, 0.2, b.tz); H[rk] = 0; // (a pivot's push boot is its stabbed lead: only its cuff is lifted; the bent front leg's hem stays on its shoe)
   },
   // the stop's recovery: the trailing boot lifted 6-8 cm and set down in her ready stance, the lead welded where it bit
   stepFoot(e, b, F, k) {
@@ -629,11 +629,11 @@ const VeeMove = {
       const A = lerp(C.over[0], C.over[1], I) * mfx;
       if (b.tz < 0) { const k = Ease.inOutSine(sstep(0.05, 0.85, b.u)); tx = b.D[0] * A * k; tz = b.D[1] * A * k; w = 22; }
       else w = 13;
-      if (b.tz >= 0 && !b.camHit) { b.camHit = true; const sk = Settings.get('shake'); c.sh = c.shT = 4 / 60; c.shN = 0; c.shA = lerp(C.shake[0], C.shake[1], I) * sk;
+      if (b.tz >= 0 && !b.camHit) { b.camHit = true; const sk = Settings.get('shake'); c.sh = 1; c.shE = [-1, -0.55, 0.18, 0]; c.shN = 0; c.shA = lerp(C.shake[0], C.shake[1], I) * sk;
         c.pT = 0; c.pA = lerp(C.punch[0], C.punch[1], I) * Math.max(0.25, mfx); c.rT = 0; c.rA = b.sg * d2r(lerp(C.roll[0], C.roll[1], I)) * sk; } // (the bite: punched in within 2 frames, a vertical jolt, a roll toward the skid)
     } else if (b && b.kind === 'pivot') {
       const lk = b.tz < 0 ? -1 : b.tz / this.BRAKE.launchT;
-      if (lk >= 0 && !b.camHit) { b.camHit = true; c.sh = c.shT = 2 / 60; c.shN = 0; c.shA = lerp(C.thump[0], C.thump[1], I) * Settings.get('shake'); } // (the plant's thump)
+      if (lk >= 0 && !b.camHit) { b.camHit = true; c.sh = 1; c.shE = [-1, -0.3, 0]; c.shN = 0; c.shA = lerp(C.thump[0], C.thump[1], I) * Settings.get('shake'); } // (the plant's thump)
       if (lk < 0) { tf = -lerp(C.coil[0], C.coil[1], I) * sstep(0.1, 0.85, b.u); wf = 14; }
       else if (lk < 1.6 && !(b.rel > 0.05)) { tf = lerp(C.kick[0], C.kick[1], I) * mfx; wf = 30; const L = lerp(C.lag[0], C.lag[1], I) * mfx; tx = -b.N[0] * L; tz = -b.N[1] * L; w = 26; }
     }
@@ -644,7 +644,7 @@ const VeeMove = {
     // the bite's punch: an envelope, not a spring (no rebound): in over 2 frames, out critically damped over ~11
     let pf = 0; if (c.pT != null) { c.pT += dt; const t2 = 2 / 60, u = c.pT - t2, W = 24; pf = -c.pA * (c.pT < t2 ? c.pT / t2 : (1 + W * u) * Math.exp(-W * u)); if (c.pT > 0.45) c.pT = null; }
     c.fo = c.f + pf;
-    if (c.sh > 0) { const k = c.shA * c.sh / (c.shT || 4 / 60); c.sh -= dt; c.shN++; c.sx = 0; c.sy = (c.shN % 2 ? -1 : 1) * k; } else c.sx = c.sy = 0; // (vertical: down, up, down)
+    if (c.sh > 0) { c.sx = 0; c.sy = c.shA * c.shE[c.shN++]; if (c.shN >= c.shE.length) c.sh = 0; } else c.sx = c.sy = 0; // (vertical, a frame at a time: a damped thump down and one small rebound, never a buzz)
     c.rl = 0; if (c.rT != null) { c.rT += dt; c.rl = c.rA * Math.max(0, 1 - c.rT / 0.1); if (c.rT > 0.1) c.rT = null; }
     if (!b && Math.abs(c.x) + Math.abs(c.z) + Math.abs(c.vx) + Math.abs(c.vz) < 1e-4 && Math.abs(c.f) + Math.abs(c.fv) < 1e-3 && c.sh <= 0 && c.pT == null && c.rT == null) { m.bc = null; return null; }
     return c;
@@ -693,10 +693,10 @@ const VeeMove = {
     }
     if (b.weld && b.trail && !b.scorched) { b.scorched = true; const tip = J['boot' + b.lead]?.treadWorld; // (the heel's line on the tarmac, at the sprint)
       if (tip && !st && typeof Impact !== 'undefined') { // (a pivot's scar: the stabbed heel's slide, then its hook round onto the new way, in short pieces)
-        const W = 0.03 + 0.02 * I, L0 = Math.max(Math.hypot(tip.x - b.trail.x, tip.z - b.trail.z), lerp(0.8, 1.6, I)), E = 1.2 + 1.5 * I;
+        const W = 1.3 * (0.03 + 0.02 * I), L0 = Math.max(Math.hypot(tip.x - b.trail.x, tip.z - b.trail.z), lerp(0.8, 1.6, I)), E = 1.7 * (1.2 + 1.5 * I); // (30% wider and deeper than the stop's: it has to read from the chase camera)
         Impact.hit(E, 'line', [tip.x - D[0] * L0, tip.y, tip.z - D[1] * L0], [D[0], 0, D[1]], { W, L: L0, dust: false, cold: true });
         const h0 = Math.atan2(D[0], D[1]), dh = wrapAngle(Math.atan2(b.N[0], b.N[1]) - h0); let x = tip.x, z = tip.z;
-        for (let j = 1; j <= 4; j++) { const h = h0 + dh * (j - 0.5) / 4, dx = Math.sin(h), dz = Math.cos(h), l = 0.16 + 0.06 * I; Impact.hit(E * 0.8, 'line', [x, tip.y, z], [dx, 0, dz], { W: W * (1 - 0.12 * j), L: l, dust: false, cold: true }); x += dx * l; z += dz * l; } }
+        for (let j = 1; j <= 4; j++) { const h = h0 + dh * (j - 0.5) / 4, dx = Math.sin(h), dz = Math.cos(h), l = 0.16 + 0.06 * I; Impact.hit(E, 'line', [x, tip.y, z], [dx, 0, dz], { W: W * (1 - 0.08 * j), L: l, dust: false, cold: true }); x += dx * l; z += dz * l; } }
       if (tip && st && typeof Impact !== 'undefined') { const dx = tip.x - b.trail.x, dz = tip.z - b.trail.z, L = Math.max(Math.hypot(dx, dz), lerp(B.mark[0], B.mark[1], I));
         Impact.hit(1.2 + 1.5 * I, 'line', [tip.x - D[0] * L, tip.y, tip.z - D[1] * L], [D[0], 0, D[1]], { W: 0.035 + 0.02 * I, L, dust: false, cold: true }); } // (the heel's scar on the floor, 1.2-2.5 m)
       if (tip && I > 0.5) FX.slashLine(b.trail.x, b.trail.y + 0.005, b.trail.z, tip.x, tip.y + 0.005, tip.z, { color: '#ffb070', width: 0.012 + 0.006 * I, life: 0.35 }); }
