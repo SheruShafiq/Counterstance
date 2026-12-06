@@ -21,10 +21,6 @@ const Variant = {
     speedLines: { def: 'world', name: 'Speed lines', short: 'Lines', group: 'vee',
       opts: [['shipped', 'Shipped', 'fine lines of air at the frame\'s sides and corners, in loose gusts, streaming past the camera (since 2026-12-05 pinned in the world round the camera\'s line, not painted on the screen: they sweep across the frame as it turns)'],
         ['world', 'World', 'streaks of air pinned in the world round her line, rushing past her and the props as she goes, more and longer the faster she runs; the white slipstreams off her thinner and shorter']] },
-    // (2026-12-05, the rush's effects as a whole: "The FX need alot of improvement"; bold, clean, every mark tied to a force: webgpu/speedfx.js, veemove.js supersonicFx)
-    rushFx: { def: 'shipped', name: 'Rush effects', short: 'Rush FX', group: 'vee',
-      opts: [['shipped', 'Shipped', 'the rush\'s effects as they are'],
-        ['clean', 'Clean', 'fewer, cleaner marks: the slipstreams off her a short taper that ends before the camera, the ground wake a low skim with no tall white crests, the vapour cone\'s arc over the frame faint, no needles of air round her (the speed lines carry the air), a gear shift one shock and its ring without the extra hoop']] },
     // (2026-12-05, the user: "the charging pose on Vee for high jump, and charged sprint need to be reviewed and improved upon"; round 2, Coiled
     // rejected: "her arms are just kinda pointing downwards, doesn't feel like she's preparing to be launched at inhuman pace": veemove.js blocksC, coilC;
     // round 4, 2026-12-06: Bow retired ("her face is literally upside down", "her legs are seeping into the ground", "her model is squeezed outwards"); Iai rebuilt)
@@ -44,6 +40,7 @@ const Variant = {
     // (2026-12-06, the user, of the pause menu's Try options: "there's like a million try options that am not sure still are relevant?? lets clean
     // those up". Each row's default built in, the row gone with the losing code, the same pass:)
     // (Dive effects → Shipped, "the original is so much more intense": Astra and Hybrid gone with js/webgpu/vfx-astra-dive.js and vfx-astra.js.)
+    // (Rush effects → Shipped: Clean gone with SpeedFX.clean and smearK, its branches in webgpu/speedfx.js, screen.js, fx.js, veemove.js supersonicFx.)
     // (2026-12-03, user verdict on Vee Beat 3B: Iansan-style Running Overdrive mid-sprint charge locked in with zero momentum kill;
     // unified supersonic sprinting built on Shock-Step Shear with zero arm-pumping and multi-layered procedural WebGPU speed FX)
     // (2026-11-01, HQ's call: The arcade rooftop → At night built in; the dusk rooftop gone with its code, js/world.js.)

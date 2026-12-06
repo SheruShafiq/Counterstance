@@ -50,7 +50,6 @@ export const SpeedFX = {
     this.airU = { p: window.TSL.uniformArray(Array.from({ length: PATH_N }, () => new T.Vector3()), 'vec3'), t: window.TSL.uniformArray(Array.from({ length: PATH_N }, () => new T.Vector3(0, 0, 1)), 'vec3') };
     this.buildMachCones();
     this.buildGroundWake();
-    this.buildWakeLines();
     this.buildRibbons();
     this.buildShockPool();
     this.buildBody();
@@ -146,42 +145,10 @@ export const SpeedFX = {
     void white;
   },
 
-  // Rush effects → Clean: the ground's wake as three razor lines skimming the tarmac back from her heels along the way she came (two splaying
-  // out, a short one between), each tapering to nothing two and a half to three and a half metres behind her; never within a few metres of
-  // the lens, and gone as she slows through 20 m/s. Each is a strip turned to face the camera, so it reads thin from any side.
-  buildWakeLines() {
-    const T = window.THREE, { Fn, uniform, attribute, vec3, float, int, floor, clamp, mix, min, abs, pow, normalize, cross, length, smoothstep, positionGeometry, positionWorld, cameraPosition } = window.TSL, A = this.airU;
-    const N = 18, pos = [], aw = [], idx = [];
-    for (const [x0, x1, len] of [[0.13, 0.64, 1], [-0.13, -0.64, 1], [0, 0, 0.55]]) { // (out from her heels to so far to the side; its length, of the whole)
-      const b = pos.length / 3;
-      for (let i = 0; i <= N; i++) { const u = i / N; for (const s of [-1, 1]) { pos.push(x0 + (x1 - x0) * Math.pow(u, 0.85), 0.035, -u * len); aw.push(s, u); } }
-      for (let i = 0; i < N; i++) { const a = b + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-    }
-    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('aW', new T.Float32BufferAttribute(aw, 2)); geo.setIndex(idx);
-    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: true, side: T.DoubleSide, fog: false });
-    m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.premultipliedAlpha = true;
-    const uA = uniform(0), uLen = uniform(3), w = attribute('aW', 'vec2'), u = w.y;
-    const g = positionGeometry.mul(vec3(1, 1, uLen)), d = g.z.negate().add(0.12), f = clamp(d.div(PATH_STEP), 0, PATH_N - 1.001), i = int(floor(f)), k = f.sub(floor(f)); // (laid on the way she came, as onPath)
-    const tn = normalize(mix(A.t.element(i), A.t.element(i.add(1)), k)), side = vec3(tn.z, 0, tn.x.negate());
-    const base = mix(A.p.element(i), A.p.element(i.add(1)), k).sub(tn.mul(min(d, 0))).add(side.mul(g.x)).add(vec3(0, g.y, 0));
-    // (round 3: each strip is a white core inside a dark shadow edge twice its width, so it reads on lit tarmac as well as dark, still thin
-    // and still under the bloom; it holds most of its strength over its first two thirds and only then tapers out)
-    const hw = float(0.022).mul(pow(float(1).sub(u), 0.6)).add(0.004); // (half the strip's width, its shadow edge included)
-    m.positionNode = Fn(() => base.add(normalize(cross(tn, base.sub(cameraPosition))).mul(hw.mul(w.x))))();
-    const x = abs(w.x), core = float(1).sub(smoothstep(0.3, 0.46, x)), edge = smoothstep(0.3, 0.46, x).mul(float(1).sub(smoothstep(0.62, 1, x)));
-    const fade = float(1).sub(pow(u, 2.2)).mul(smoothstep(0, 0.05, u));
-    const lens = smoothstep(2.2, 4.6, length(positionWorld.sub(cameraPosition))); // (Clean's keep-out round the lens)
-    const kk = fade.mul(lens).mul(uA), ca = clamp(core.mul(kk), 0, 0.5), ea = clamp(edge.mul(kk).mul(0.6), 0, 0.3);
-    m.colorNode = Light.whiteNode().mul(0.85).mul(ca); m.opacityNode = ca.add(ea); // (the edge darkens what is under it, adding no light)
-    m.userData.u = { uA, uLen };
-    this.wakeLines = new T.Mesh(geo, m); this.wakeLines.visible = false; this.wakeLines.frustumCulled = false; this.wakeLines.renderOrder = 16; this.wakeK = 0;
-    this.group.add(this.wakeLines);
-  },
-
   // Layer 2: Swept volumetric ground-shear V-wake skimming the tarmac behind Vee's feet.
   buildGroundWake() {
     const T = window.THREE, S = window.TSL;
-    const { uv, uniform, vec3, float, exp, pow, clamp, mix, smoothstep, mx_noise_float, length, positionWorld, cameraPosition } = S;
+    const { uv, uniform, vec3, float, exp, pow, clamp, mix, smoothstep, mx_noise_float } = S;
 
     // Build twin V-chevron curved wake wings in local space (+Z forward, -Z backward trailing 4.4 m)
     const segZ = 18, segV = 5;
@@ -234,8 +201,7 @@ export const SpeedFX = {
 
     const envU = smoothstep(0.0, 0.08, u).mul(smoothstep(1.0, 0.22, u));
     const envV = smoothstep(0.0, 0.14, v).mul(smoothstep(1.0, 0.84, v));
-    const uCrest = uniform(1), uNear = uniform(0); // (Clean: the crests a fifth as bright, and none of it within a few metres of the lens)
-    const crest = exp(v.sub(0.76).div(0.11).pow(2).negate()).mul(smoothstep(0.92, 0.05, u)).mul(mix(0.45, 1.0, turb)).mul(uCrest);
+    const crest = exp(v.sub(0.76).div(0.11).pow(2).negate()).mul(smoothstep(0.92, 0.05, u)).mul(mix(0.45, 1.0, turb));
     const skirt = smoothstep(0.34, 0.84, turb).mul(envU).mul(envV);
 
     const iceCol = vec3(0.66, 0.90, 1.0), goldCol = vec3(1.0, 0.78, 0.36);
@@ -243,11 +209,10 @@ export const SpeedFX = {
     const darkBody = vec3(0.02, 0.025, 0.04).mul(skirt).mul(float(1).sub(v.mul(0.55))).mul(0.78);
     const hotEdge = mix(tint, vec3(1, 1, 1), 0.45).mul(crest.mul(1.02).add(skirt.mul(0.28))).mul(float(1).add(uOver.mul(0.32)));
 
-    const lens = mix(float(1), smoothstep(2.2, 4.6, length(positionWorld.sub(cameraPosition))), uNear);
-    const cov = clamp(skirt.mul(0.62).add(crest.mul(0.68)).mul(uA).mul(lens), 0, 0.76);
-    m.colorNode = Light.whiteNode().mul(darkBody.add(hotEdge).mul(uA).mul(lens));
+    const cov = clamp(skirt.mul(0.62).add(crest.mul(0.68)).mul(uA), 0, 0.76);
+    m.colorNode = Light.whiteNode().mul(darkBody.add(hotEdge).mul(uA));
     m.opacityNode = cov;
-    m.userData.u = { uA, uPhase, uGold, uOver, uCrest, uNear };
+    m.userData.u = { uA, uPhase, uGold, uOver };
 
     this.wakeMesh = new T.Mesh(geo, m);
     this.wakeMesh.visible = false;
@@ -418,14 +383,14 @@ export const SpeedFX = {
   // streaks of still air, each pinned where it was put: an instanced quad from a (aA.xyz) along d (aD.xyz), born at aA.w, living aD.w seconds;
   // perLine: each its own width in pixels and brightness (aE)
   lineSet(N, order, perLine = false) {
-    const T = window.THREE, { attribute, uniform, vec3, float, Fn, clamp, max, abs, dot, mix, exp, normalize, cross, length, smoothstep, cameraPosition, positionGeometry } = window.TSL;
+    const T = window.THREE, { attribute, uniform, vec3, float, Fn, clamp, max, mix, exp, normalize, cross, length, smoothstep, cameraPosition, positionGeometry } = window.TSL;
     const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1).translate(0.5, 0, 0); // (x 0 to 1 along it, y -0.5 to 0.5 across)
     g.index = q.index; g.attributes.position = q.attributes.position; g.instanceCount = N;
     const A = new Float32Array(N * 4), D = new Float32Array(N * 4); for (let i = 0; i < N; i++) A[i * 4 + 3] = -99;
     g.setAttribute('aA', new T.InstancedBufferAttribute(A, 4).setUsage(T.DynamicDrawUsage)); // (where it is; when it was put there)
     g.setAttribute('aD', new T.InstancedBufferAttribute(D, 4).setUsage(T.DynamicDrawUsage)); // (the travel it is the blur of, in metres; how long it lives)
     if (perLine) g.setAttribute('aE', new T.InstancedBufferAttribute(new Float32Array(N * 2), 2).setUsage(T.DynamicDrawUsage));
-    const U = { t: uniform(0), px: uniform(0.001), her: uniform(new T.Vector3()), k: uniform(0), gold: uniform(0), cl: uniform(0), torso: uniform(new T.Vector3()) }; // (cl: Rush effects → Clean's keep-outs, World's lines only)
+    const U = { t: uniform(0), px: uniform(0.001), her: uniform(new T.Vector3()), k: uniform(0), gold: uniform(0) };
     const a = attribute('aA', 'vec4'), d = attribute('aD', 'vec4'), e = perLine ? attribute('aE', 'vec2') : null, age = U.t.sub(a.w), u = positionGeometry.x, across = positionGeometry.y.mul(2);
     const P = a.xyz.add(d.xyz.mul(u)), away = length(P.sub(cameraPosition)), side = normalize(cross(d.xyz, P.sub(cameraPosition)).add(vec3(0, 1e-5, 0)));
     const width = max(float(0.011), away.mul(U.px).mul(perLine ? e.x : 1.25)); // (never thinner than a pixel and a bit: a thinner one only shimmers)
@@ -434,13 +399,9 @@ export const SpeedFX = {
     m.positionNode = Fn(() => P.add(side.mul(width.mul(across).mul(0.5))))();
     const life = clamp(age.div(0.05), 0, 1).mul(smoothstep(d.w, d.w.mul(0.65), age)).mul(age.greaterThanEqual(0).select(1, 0));
     const her = length(P.xz.sub(U.her.xz)), clear = smoothstep(0.55, 1.05, her).max(smoothstep(U.her.y.add(2.1), U.her.y.add(2.6), P.y)); // (never over her)
-    // (Clean: gone within 2.5 m of the lens, where a hard turn swung the near ones into wide slats; and none across her chest and head: where the
-    // line is, carried along the line of sight to her depth, kept 0.8 m off a short upright from her chest to her head)
-    const near = mix(smoothstep(1.4, 3.2, away), smoothstep(2.5, 4.2, away), U.cl); // (gone before one runs through the lens: a metre-long streak there fills the frame)
-    const toP = P.sub(cameraPosition), h = U.torso.sub(cameraPosition), qv = toP.mul(dot(h, h).div(max(dot(toP, h), 1e-3))).sub(h), qy = max(abs(qv.y).sub(0.32), 0);
-    const keep = mix(float(1), smoothstep(0.55, 0.9, length(vec3(qv.x, qy, qv.z))), U.cl);
+    const near = smoothstep(1.4, 3.2, away); // (gone before one runs through the lens: a metre-long streak there fills the frame)
     const along = exp(u.mul(u).mul(-2.2)), core = exp(across.mul(across).mul(-3.2)); // (sharp where the air is now, thinning back to where it was)
-    const k = life.mul(clear).mul(near).mul(keep).mul(along).mul(core).mul(U.k).mul(perLine ? e.y : 1).toVar();
+    const k = life.mul(clear).mul(near).mul(along).mul(core).mul(U.k).mul(perLine ? e.y : 1).toVar();
     m.colorNode = Light.whiteNode().mul(mix(vec3(1.25, 1.3, 1.35), vec3(1.4, 1.15, 0.7), U.gold)).mul(k);
     m.opacityNode = k.mul(0.6);
     const mesh = new T.Mesh(g, m); mesh.U = U; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = order; this.group.add(mesh);
@@ -485,13 +446,12 @@ export const SpeedFX = {
     U.px.value = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.renderer.domElement.height || 720);
     M.visible = want; if (!want) { for (let i = 0; i < FAN_N; i++) A.array[i * 4 + 3] = -99; A.needsUpdate = true; this.gusts.length = 0; }
   },
-  clean() { return typeof Variant !== 'undefined' && Variant.is('rushFx', 'clean'); }, // (Try options → Rush effects → Clean)
   // while Vee rushes, her speed lines are air in the world (camLines; airLines with World), never the screen's fan
   ownsLines(P) { return this.ready && !!P && P.hero === 'vee' && (P.rush || P.sprint || P.state === 'launch') && Math.hypot(P.vx, P.vz) > 11; },
   airLines(R, P, sp, ux, uz, k, mfx, gold) {
     const M = this.air, U = M.U, now = Time.real, dt = Math.min(0.05, now - (this.airT ?? now)); this.airT = now;
     const want = typeof Variant !== 'undefined' && Variant.is('speedLines', 'world') && mfx > 0 && k > 0.02;
-    if (!want && !M.visible) { this.smearK = 1; return; }
+    if (!want && !M.visible) return;
     const g = M.geometry, A = g.attributes.aA, D = g.attributes.aD, cam = R.camera, s = P.scale || 1;
     if (want) {
       // more of them the faster, and from farther ahead: spawned where she will be in up to half a second, in a sleeve round her line
@@ -505,17 +465,7 @@ export const SpeedFX = {
       }
       A.needsUpdate = D.needsUpdate = true;
     }
-    // (Clean, round 4: on a fast turn of the camera the screen's two radial smears, the tunnel (streak) and the speed blur, dragged each line
-    // across itself into a wide hatched slat: the lines laid along her heading of a moment ago no longer run toward the tunnel's centre. Under
-    // Clean, while these lines are out, both smears step down to a fifth with the camera's turn rate (screen.js reads smearK), at once as it
-    // starts and back over a fifth of a second after; at a steady camera, under 0.6 rad/s, untouched. The lines themselves stay at full.)
-    const e = cam.matrixWorld.elements, cy = Math.atan2(-e[8], -e[10]);
-    let yr = 0; if (this.camYaw !== undefined && dt > 0 && now - (this.yawT ?? -1) < 0.1) { yr = cy - this.camYaw; yr -= Math.round(yr / (2 * Math.PI)) * 2 * Math.PI; yr = Math.abs(yr) / dt; if (yr > 25) yr = 0; } // (a cut, not a turn)
-    this.camYaw = cy; this.yawT = now; this.yawRate = (this.yawRate || 0) + (yr - (this.yawRate || 0)) * (1 - Math.exp(-(yr > (this.yawRate || 0) ? 40 : 5) * dt));
-    const clean = SpeedFX.clean(), wq = clamp01((this.yawRate - 0.6) / 1.0);
-    this.smearK = clean && want ? 1 - 0.8 * wq * wq * (3 - 2 * wq) : 1;
     U.t.value = now; U.her.value.set(P.x, P.y, P.z); U.gold.value = gold; U.k.value = want ? Math.min(1.6, 0.55 + 0.9 * k) * Math.min(1, mfx) : 0;
-    U.cl.value = clean ? 1 : 0; U.torso.value.set(P.x, P.y + 1.3 * s, P.z); // (Clean: the keep-outs round the lens and round her chest and head)
     U.px.value = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.renderer.domElement.height || 720);
     M.visible = want; if (!want) { for (let i = 0; i < AIR_N; i++) A.array[i * 4 + 3] = -99; A.needsUpdate = true; }
   },
@@ -603,8 +553,6 @@ export const SpeedFX = {
     this.path.length = 0;
     if (this.coneRoot) this.coneRoot.visible = false;
     if (this.wakeMesh) this.wakeMesh.visible = false;
-    if (this.wakeLines) { this.wakeLines.visible = false; this.wakeK = 0; }
-    this.smearK = 1;
     for (const M of [this.air, this.fanW]) if (M) { const A = M.geometry.attributes.aA; for (let i = 3; i < A.array.length; i += 4) A.array[i] = -99; A.needsUpdate = true; M.visible = false; }
     this.camP = null; if (this.gusts) this.gusts.length = 0;
     for (const q of this.liveShocks) { q.slot.mesh.visible = false; q.slot.busy = false; }
@@ -622,7 +570,6 @@ export const SpeedFX = {
     setVis(this.coneOuter, 0);
     setVis(this.coneInner, 0);
     setVis(this.wakeMesh, 0);
-    setVis(this.wakeLines, 0); // (Clean's: its pipeline made now too)
     if (on && this.body) this.body.warm = 2;
     if (on && typeof Player !== 'undefined' && this.legMeshes(Player)) this.legWarm = 2; // (her matte drawn in the next two frames, so its pipelines are made now and not at her first sprint; the warming draw itself skips it)
     if (this.ribbonMesh) this.ribbonMesh.visible = on;
@@ -670,12 +617,8 @@ export const SpeedFX = {
     this.smoothCh += (ovCh - this.smoothCh) * (1 - Math.exp(-10 * dt));
     this.burstEnv *= Math.exp(-5.5 * dt);
 
-    const k = this.smoothK, ov = this.smoothOv, ch = this.smoothCh, clean = SpeedFX.clean();
+    const k = this.smoothK, ov = this.smoothOv, ch = this.smoothCh;
     const anyFx = active && (k > 0.015 || ch > 0.05);
-    // (Clean: the wake's lines gone by 20 m/s; no continuous collar, round 3: only the launch's ring marks the air at her chest)
-    const wantWake = clean && anyFx ? clamp01((sp - 20) / 6) : 0;
-    this.wakeK += (wantWake - this.wakeK) * (1 - Math.exp(-(wantWake > this.wakeK ? 9 : 25) * dt));
-    if (!(wantWake > 0) && this.wakeK < 0.02) this.wakeK = 0;
 
     // her own body's effects, at any sprint: the legs' blur, the burst's smear, the echoes (everything below is the rush's air and ground)
     if (active && P.J.hip) this.updateLegBlur(R, P, P.J, P.scale || 1, sp, ov, mfx, dt); else this.legOff();
@@ -686,7 +629,6 @@ export const SpeedFX = {
     if (!anyFx) {
       this.coneRoot.visible = false;
       this.wakeMesh.visible = false;
-      this.wakeLines.visible = false;
       this.clearRibbons();
       this.lastPos = null;
       if (this.air && this.air.visible) this.airLines(R, P, 0, 0, 1, 0, 0, 0);
@@ -708,7 +650,7 @@ export const SpeedFX = {
     this.phase += dt * (1.2 + sp * 0.16);
 
     // 1. Update dual-shell Mach vapor cone & inner bow collar
-    const coneVis = !clean && (k > 0.06 || ch > 0.1); // (Clean: none)
+    const coneVis = k > 0.06 || ch > 0.1;
     this.coneRoot.visible = coneVis;
     if (coneVis) {
       const chest = J.chest || J.hip;
@@ -718,7 +660,7 @@ export const SpeedFX = {
       this.coneInner.material.userData.air.size.value.set(s * (0.92 + 0.2 * ov - 0.12 * ch), s * 0.92, s * (0.95 + 0.3 * ov));
 
       const oU = this.coneOuter.material.userData.u;
-      oU.uA.value = clamp01(k * 0.92 + this.burstEnv * 0.35 + ch * 0.28) * mfx * (clean ? 0.3 : 1); // (Clean: its arc over the chase camera's frame faint)
+      oU.uA.value = clamp01(k * 0.92 + this.burstEnv * 0.35 + ch * 0.28) * mfx;
       oU.uPhase.value = this.phase;
       oU.uOver.value = ov;
       oU.uCharge.value = ch;
@@ -733,18 +675,15 @@ export const SpeedFX = {
     }
 
     // 2. Update ground-shear V-wake gripping the tarmac
-    const wakeVis = !clean && k > 0.05; // (Clean: the wake's lines below in its place)
+    const wakeVis = k > 0.05;
     this.wakeMesh.visible = wakeVis;
-    this.wakeLines.visible = this.wakeK > 0.01;
-    if (this.wakeLines.visible) { const wU = this.wakeLines.material.userData.u; wU.uA.value = 0.58 * this.wakeK * Math.min(1, mfx); wU.uLen.value = s * (2.6 + 0.9 * ov); }
     if (wakeVis) {
-      this.wakeMesh.material.userData.air.size.value.set(s * (0.85 + 0.38 * ov), s * (0.78 + 0.42 * ov) * (clean ? 0.45 : 1), s * (0.85 + 0.52 * ov));
+      this.wakeMesh.material.userData.air.size.value.set(s * (0.85 + 0.38 * ov), s * (0.78 + 0.42 * ov), s * (0.85 + 0.52 * ov));
       const wU = this.wakeMesh.material.userData.u;
       wU.uA.value = clamp01(k * 0.95 + this.burstEnv * 0.25) * mfx;
       wU.uPhase.value = this.phase;
       wU.uGold.value = gold;
       wU.uOver.value = ov;
-      wU.uCrest.value = clean ? 0.2 : 1; wU.uNear.value = clean ? 1 : 0;
     }
 
     // 3. Update 4 continuous world-space curved GPU slipstream ribbons
@@ -871,7 +810,7 @@ export const SpeedFX = {
         last[0] = a[0]; last[1] = a[1]; last[2] = a[2];
       }
 
-      const world = typeof Variant !== 'undefined' && (Variant.is('speedLines', 'world') || Variant.is('rushFx', 'clean')), first = world ? Math.max(0, pts.length - 14) : 0, n = pts.length - first; // (World, and Rush effects → Clean: shorter)
+      const world = typeof Variant !== 'undefined' && Variant.is('speedLines', 'world'), first = world ? Math.max(0, pts.length - 14) : 0, n = pts.length - first; // (World: shorter)
       const baseV = r * RIBBON_SEGS * 2;
       if (n < 2) {
         for (let i = 0; i < RIBBON_SEGS * 2; i++) {
@@ -935,12 +874,12 @@ export const SpeedFX = {
   ghostIsEcho(P) { return P === Player && P.hero === 'vee' && !!P.J && Settings.get('motionFx') > 0 && (P.state === 'dash' || P.state === 'launch' || (P.state === 'free' && P.onGround && Math.hypot(P.vx, P.vz) > 8)); },
   echo(color, alpha) { const B = this.body; if (alpha >= (B.ask ? B.ask.a : 0)) B.ask = { c: color, a: alpha }; },
   kick(len, a) { const k = this.body.kick; k.t = this.lastTime; k.len = len; k.a = a; },
-  bodyOff() { const B = this.body; if (!B) return; B.kick.t = -9; B.ask = null; B.head.set(0, 0, 0); for (const q of B.slots) { q.t = -9; q.mesh.visible = false; if (q.meshC) q.meshC.visible = false; } B.smear.visible = false; },
+  bodyOff() { const B = this.body; if (!B) return; B.kick.t = -9; B.ask = null; B.head.set(0, 0, 0); for (const q of B.slots) { q.t = -9; q.mesh.visible = false; } B.smear.visible = false; },
 
   bodyFx(R, P, mfx, dt) {
     const B = this.body, now = this.lastTime, ask = B.ask; B.ask = null;
-    if (B.warm > 0 && P && P.fig) { B.warm--; this.bodyMatte(R, P); for (const q of B.slots) { this.bodyMatte(R, P, q.rt); this.bodyKeep(R, q.rt, B.crop); } this.bodyKeep(R, B.low); B.smear.U.a.value = 0; B.smear.visible = true; for (const q of B.slots) { q.mesh.U.a.value = 0; q.mesh.visible = true; q.meshC.U.a.value = 0; q.meshC.visible = true; } return; } // (drawn at nothing once, so no pipeline is made at her first dash)
-    B.smear.visible = false; for (const q of B.slots) { q.mesh.visible = false; q.meshC.visible = false; }
+    if (B.warm > 0 && P && P.fig) { B.warm--; this.bodyMatte(R, P); for (const q of B.slots) { this.bodyMatte(R, P, q.rt); this.bodyKeep(R, q.rt, B.crop); } this.bodyKeep(R, B.low); B.smear.U.a.value = 0; B.smear.visible = true; for (const q of B.slots) { q.mesh.U.a.value = 0; q.mesh.visible = true; } return; } // (drawn at nothing once, so no pipeline is made at her first dash)
+    B.smear.visible = false; for (const q of B.slots) q.mesh.visible = false;
     if (!P || P.hero !== 'vee' || !P.J || !P.J.hip || !P.fig || P.visible === false || !(mfx > 0)) { B.was = ''; return; }
     const J = P.J, s = P.scale || 1, sp = Math.hypot(P.vx, P.vz), fx = Math.min(1, mfx), run = P.vm?.run, k = B.kick;
 
@@ -975,18 +914,8 @@ export const SpeedFX = {
     if (born) { B.si = (B.si + 1) % ECHOES; const q = B.slots[B.si]; q.t = now; q.at.copy(hip); q.up0 = this.upAng(cam, hip); q.s = s; q.k = K / z0; q.mesh.U.col.value.set(ask.c); q.a = clamp01(0.55 + ask.a); B.cut.value.set(G.hip.value.x * 2 / cam.aspect, G.hip.value.y * 2, ECHO_BOX * s * q.k / cam.aspect, ECHO_BOX * s * q.k);
       // (cut from the frame's own outline when that holds her finely enough; small in the frame, as the chase camera has her, she is drawn again for it, close up: magnified, the coarse one broke into dashes)
       if (B.cut.value.w * B.now.height >= 0.8 * ECHO_PX) this.bodyKeep(R, q.rt, B.crop); else this.bodyMatte(R, P, q.rt, B.cut.value.toArray()); }
-    const clean = SpeedFX.clean();
     for (const q of B.slots) {
       const g = (now - q.t) / ECHO_LIFE; if (g >= 1) continue;
-      if (clean) { // (Clean: faded out between 3.5 and 1.8 m from the camera; pale gold as it is left, white as it goes; behind what stands in front of it)
-        const v = B.v1.copy(q.at).applyMatrix4(cam.matrixWorldInverse), z = -v.z, dist = v.length(), nf = clamp01((dist - 1.8) / 1.7), A = (1 - g) * clamp01(g * 8) * nf * nf * (3 - 2 * nf) * q.a * fx;
-        if (!(A > 0.004) || z < 1.2) continue;
-        const U = q.meshC.U, S = ECHO_BOX * q.s; U.a.value = A; U.len.value = Math.max(0.0028, 0.011 * q.s * q.k) * Math.sqrt(Math.min(1, q.k * z / K)) / (ECHO_BOX * q.s * q.k);
-        U.col.value.copy(B.gold).lerp(B.white, clamp01((now - q.t) / 0.3)); U.Z.value = z; U.C.value.copy(q.at);
-        const rq = B.rq || (B.rq = new window.THREE.Quaternion()); rq.setFromRotationMatrix(cam.matrixWorld).multiply(B.roll.setFromAxisAngle(B.zAxis, (q.up0 ?? 0) - this.upAng(cam, q.at)));
-        U.R.value.set(S, 0, 0).applyQuaternion(rq); U.Up.value.set(0, S, 0).applyQuaternion(rq); q.meshC.visible = true;
-        continue;
-      }
       const v = B.v1.copy(q.at).applyMatrix4(cam.matrixWorldInverse), z = -v.z, A = (1 - g) * clamp01(g * 8) * clamp01((z - 0.9) / 1.3) * q.a * fx; // (gone before the camera runs through it)
       if (!(A > 0.004)) continue;
       const U = q.mesh.U, near = (z - 0.5) / z; // (its card stands half a metre nearer than it is, so the floor doesn't cut its feet)
@@ -1075,33 +1004,6 @@ export const SpeedFX = {
           o.assign(vec4(mix(U.col, vec3(1), 0.35).mul(white).mul(line).mul(U.a).mul(1.4), max(line, m.mul(0.4)).mul(U.a)).mul(body.oneMinus())); });
       });
       return o; })());
-
-    // Rush effects → Clean's echo (2026-12-06): the same outline, but it meets the world's depth: a crate or a barrier between it and the camera
-    // hides it. Its card stands on her hip's own depth (the old one stood half a metre nearer, which is how it drew over a crate right beside
-    // her), all but its foot, which comes half a metre nearer so the floor never cuts her boots; each vertex is only slid along its own line of
-    // sight, so on the screen the card is where it ever was, and the outline is looked up by where each pixel's ray meets the flat card.
-    const { positionGeometry, positionWorld, cameraPosition, cross, dot, normalize } = TSL, ePlane = new T.PlaneGeometry(1, 1, 1, 12);
-    for (const sl of B.slots) {
-      const U = { a: uniform(0), len: uniform(0.004), col: uniform(new T.Color()), C: uniform(V3()), R: uniform(V3()), Up: uniform(V3()), Z: uniform(3) };
-      const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: true, side: T.DoubleSide, fog: false });
-      m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.premultipliedAlpha = true;
-      const l = positionGeometry, flat = U.C.add(U.R.mul(l.x)).add(U.Up.mul(l.y)), off = mix(float(0.5), float(0.1), smoothstep(-0.27, -0.12, l.y));
-      m.positionNode = cameraPosition.add(flat.sub(cameraPosition).mul(U.Z.sub(off).div(U.Z)));
-      const o = Fn(() => {
-        const o = vec4(0).toVar(), body = texture(nowRT.texture, screenUV).level(0).r.toVar();
-        const n = normalize(cross(U.R, U.Up)), ray = positionWorld.sub(cameraPosition), hit = cameraPosition.add(ray.mul(dot(U.C.sub(cameraPosition), n).div(dot(ray, n))));
-        const p = vec2(dot(hit.sub(U.C), U.R).div(dot(U.R, U.R)).add(0.5), float(0.5).sub(dot(hit.sub(U.C), U.Up).div(dot(U.Up, U.Up)))), kept = (q) => texture(sl.rt.texture, q).level(0);
-        If(body.lessThan(0.99), () => {
-          const t = kept(p).toVar(), mm = t.r;
-          If(mm.greaterThan(0.02), () => { const e = U.len, ring = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].map(([x, y]) => kept(p.add(vec2(e.mul(x), e.mul(y)))).r).reduce((x, y) => x.add(y)).div(8);
-            const line = clamp(mm.sub(ring).mul(3), 0, 1).mul(t.g.mul(-0.6).add(1));
-            o.assign(vec4(U.col.mul(white).mul(line).mul(U.a).mul(1.4), max(line, mm.mul(0.4)).mul(U.a)).mul(body.oneMinus())); });
-        });
-        return o; })().toVar();
-      m.colorNode = o.rgb; m.opacityNode = o.a;
-      const mesh = new T.Mesh(ePlane, m); mesh.U = U; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 16; mesh.matrixAutoUpdate = false; this.group.add(mesh); sl.meshC = mesh;
-    }
-    B.gold = new T.Color('#ffd878'); B.white = new T.Color('#ffffff');
 
     const ghost = FX.ghost.bind(FX);
     FX.ghost = (e, color, alpha = 0.5, life = 0.25) => (this.ghostIsEcho(e) ? this.echo(color, alpha) : ghost(e, color, alpha, life));

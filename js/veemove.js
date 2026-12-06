@@ -1138,12 +1138,10 @@ const VeeMove = {
     const k = sstep(8.6, 30, speed); if (speed < 8.6) return;
     // (the rush, VEE_PISTON: the strike drives the ground back, a low flat jet of grit off the boot and the camera given a small jolt down;
     // motion effects 0 keeps only the plain dust, the shake setting scales the jolt (render.js Cam.kick))
-    const clean = Variant.is('rushFx', 'clean'), ux = -e.vx / speed, uz = -e.vz / speed, hi = e.vm?.run?.hiK || 0, jet = (Settings.get('motionFx') || 0) * sstep(0.5, 1, hi), top = sstep(18, 30, speed);
+    const ux = -e.vx / speed, uz = -e.vz / speed, hi = e.vm?.run?.hiK || 0, jet = (Settings.get('motionFx') || 0) * sstep(0.5, 1, hi), top = sstep(18, 30, speed);
     for (const { type, worldPos: at } of events) {
       if (type !== 'forefoot') continue;
-      // (Rush effects → Clean, round 3: the soft heel puff gone through 15-20 m/s, so no milky ball sits under her feet in the rush; the low grit jet stays)
-      const puff = clean ? 1 - sstep(15, 20, speed) : 1;
-      if (puff > 0) FX.dust(at[0], at[1], at[2], Math.round((2 + Math.round(2 * k)) * puff), { dir: [ux, uz], speed: 2.5 + 5 * k, up: 0.3, size: [0.1, 0.22 + 0.16 * k], life: [0.18, 0.36] });
+      FX.dust(at[0], at[1], at[2], 2 + Math.round(2 * k), { dir: [ux, uz], speed: 2.5 + 5 * k, up: 0.3, size: [0.1, 0.22 + 0.16 * k], life: [0.18, 0.36] });
       if (!(jet > 0)) continue;
       FX.dust(at[0] - ux * 0.05, at[1], at[2] - uz * 0.05, 2 + Math.round(2 * top), { dir: [ux, uz], speed: (9 + 7 * top) * jet, up: 0.12, size: [0.05, 0.12], life: [0.1, 0.2] });
       if (e === Player) Cam.kickDir(0, -1, 0, (0.05 + 0.07 * top) * jet);
@@ -1159,11 +1157,6 @@ const VeeMove = {
     const ux = sp > 0.5 ? e.vx / sp : Math.sin(e.yaw), uz = sp > 0.5 ? e.vz / sp : Math.cos(e.yaw);
     const rx = -uz, rz = ux, gold = (e.rushBonus || 0) > 0;
     const rimCol = gold ? '#ffe296' : '#dff6ff', accentCol = gold ? '#ffb948' : '#7ae4ff';
-    const clean = Variant.is('rushFx', 'clean'); // (Try options → Rush effects → Clean, second pass 2026-12-06: scratch/neon_review/fx_2026-12-06.md)
-    // (Clean's footfall sparks: short streaks hugging the floor, a white-gold core and amber, back and out 15-30° off the planted foot; in their own
-    // colour to the end, never cooling through salmon to red, and none left behind once she stops)
-    const cleanSparks = (p, sg, n) => { for (let k = 0; k < n; k++) { const a = crand(0.26, 0.52), v = crand(8, 13), bx = -ux * Math.cos(a) + rx * sg * Math.sin(a), bz = -uz * Math.cos(a) + rz * sg * Math.sin(a);
-      FX.spark(p.x, p.y + 0.03, p.z, bx * v, crand(0.3, 1.1), bz * v, { color: k === 0 ? '#fff6d6' : '#ffb838', life: crand(0.12, 0.18), grav: 9, drag: 2, width: k === 0 ? 0.012 : 0.014, len: k === 0 ? 0.034 : 0.055, cool: false }); } };
 
     // Running Overdrive mid-sprint charge (Iansan-style): live crackling kinetic arcs + inward wind wisps while running full speed
     if (oc > 0.1 && mfx > 0) {
@@ -1172,7 +1165,7 @@ const VeeMove = {
         w.ovArcT = lerp(0.065, 0.026, e.rushCharge || 0);
         const a = crand(0, TAU), r = crand(0.55, 1.35) * s, y0 = e.y + crand(0.2, 1.35) * s;
         const sx = e.x + Math.cos(a) * r + ux * 0.45, sz = e.z + Math.sin(a) * r + uz * 0.45;
-        if (!clean) FX.slashLine(sx, y0, sz, e.x - ux * 0.18, e.y + 0.78 * s, e.z - uz * 0.18, { color: gold ? '#ffcf6a' : '#bfefff', width: 0.016, life: 0.11, instant: true }); // (Clean: none; her seams and the heel sparks carry the charge)
+        FX.slashLine(sx, y0, sz, e.x - ux * 0.18, e.y + 0.78 * s, e.z - uz * 0.18, { color: gold ? '#ffcf6a' : '#bfefff', width: 0.016, life: 0.11, instant: true });
         FX.spark(e.x + rx * crand(-0.4, 0.4), e.y + 0.08, e.z + rz * crand(-0.4, 0.4), -ux * crand(4, 10) + rx * crand(-2, 2), crand(0.6, 2.2), -uz * crand(4, 10) + rz * crand(-2, 2), { color: rimCol, life: 0.16, grav: 4, width: 0.014, len: 0.06 });
       }
     }
@@ -1184,9 +1177,9 @@ const VeeMove = {
     if (wantGear > (w.gear || 0)) {
       w.gear = wantGear;
       if (mfx > 0) {
-        if (FX.machShock && !clean) FX.machShock(e.x + ux * 0.15, e.y + 0.78 * s, e.z + uz * 0.15, ux, 0, uz, 1.45 + 0.35 * wantGear, { color: rimCol, warm: gold, life: 0.24 }); // (Clean: the break's one ring is the only one; a gear is heard and felt in the lens)
-        if (!clean) FX.machRing(e.x - ux * 0.08, e.y + 0.78 * s, e.z - uz * 0.08, ux, uz, 0.65 + 0.18 * wantGear, { color: rimCol, width: 0.026, life: 0.16, segs: 12 });
-        if (!Variant.is('rushFx', 'clean')) FX.ring(e.x + ux * 0.25, e.y + 0.85 * s, e.z + uz * 0.25, 0.2, 2.2 + 0.5 * wantGear, { color: rimCol, life: 0.18, thick: 0.036 }); // (Clean: the shock and its ring are the shift; this hoop doubled them)
+        if (FX.machShock) FX.machShock(e.x + ux * 0.15, e.y + 0.78 * s, e.z + uz * 0.15, ux, 0, uz, 1.45 + 0.35 * wantGear, { color: rimCol, warm: gold, life: 0.24 });
+        FX.machRing(e.x - ux * 0.08, e.y + 0.78 * s, e.z - uz * 0.08, ux, uz, 0.65 + 0.18 * wantGear, { color: rimCol, width: 0.026, life: 0.16, segs: 12 });
+        FX.ring(e.x + ux * 0.25, e.y + 0.85 * s, e.z + uz * 0.25, 0.2, 2.2 + 0.5 * wantGear, { color: rimCol, life: 0.18, thick: 0.036 });
         FX.chroma = Math.max(FX.chroma, 0.28 + 0.12 * wantGear);
         Cam.punchZoom(-0.042 - 0.014 * wantGear);
         Cam.surgeLag = Math.max(Cam.surgeLag || 0, 0.45 + 0.12 * wantGear);
@@ -1208,9 +1201,7 @@ const VeeMove = {
         // are 8-10 a second now, so the first after a gap ~half a step shorter: measured against 5fe07932); audio.js rushTear (none in the recorded set)
         if (sp > 18 && e.time - (w.tearAt ?? -9) >= 0.53 - 0.0021 * sp) { w.tearAt = e.time; Sound.rushTear(0.24 + 0.16 * ov); }
         const p = q.touchPos, gy = p.y + 0.018, full = !(e.time - (w.markAt ?? -9) < VEE_PISTON.mark);
-        if (!full && clean) { if (sp > 6) cleanSparks(p, sg, 1 + Math.round(ov)); }
-        else if (!full) for (let k = 0; k < 1 + Math.round(ov); k++) FX.spark(p.x, gy + 0.015, p.z, -ux * crand(5, 11) + rx * sg * crand(1, 3), crand(0.5, 2), -uz * crand(5, 11) + rz * sg * crand(1, 3), { color: rimCol, life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
-        else if (clean) { w.markAt = e.time; if (sp > 6) cleanSparks(p, sg, 3 + Math.round(2 * ov)); if (sp > 16) FX.chips(p.x, gy, p.z, { dir: [-ux + rx * sg * 0.35, 0.38, -uz + rz * sg * 0.35], n: 2 + Math.round(3 * ov), speed: [5, 12 + 5 * ov], spread: 0.55, size: [0.02, 0.055], hot: 0, streak: 0 }); } // (Clean: no 2-4 m nick or crescent on the floor, the grit without its streaks)
+        if (!full) for (let k = 0; k < 1 + Math.round(ov); k++) FX.spark(p.x, gy + 0.015, p.z, -ux * crand(5, 11) + rx * sg * crand(1, 3), crand(0.5, 2), -uz * crand(5, 11) + rz * sg * crand(1, 3), { color: rimCol, life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
         else {
           w.markAt = e.time;
           const nLen = 0.62 + 0.42 * hi + 0.35 * ov + (w.beat === 2 ? 0.32 : 0);
@@ -1227,7 +1218,7 @@ const VeeMove = {
         }
         if (w.beat === 2 && sp > 18) {
           FX.ghost(e, rimCol, 0.55 + 0.18 * ov, 0.14);
-          if (FX.machShock && sp > 24 && !clean) FX.machShock(e.x - ux * 0.15, e.y + 0.72 * s, e.z - uz * 0.15, ux, 0, uz, 1.15 + 0.35 * ov, { color: accentCol, warm: gold, life: 0.18 });
+          if (FX.machShock && sp > 24) FX.machShock(e.x - ux * 0.15, e.y + 0.72 * s, e.z - uz * 0.15, ux, 0, uz, 1.15 + 0.35 * ov, { color: accentCol, warm: gold, life: 0.18 });
         }
       }
       if (q.freshOff) q.freshOff = false;
@@ -1245,7 +1236,7 @@ const VeeMove = {
     // 3D parallax wind-tunnel needles rushing past the corridor around Vee & the chase camera. Speed lines → Shipped: each lives until she
     // has run past it (a tenth of a second, put down over and over at the same places round her, is a cloud that goes wherever she and the
     // camera go, turning with them, the lines flickering in place rather than streaming by); World keeps them as the user approved it
-    if (hi > 0.18 && !(typeof Variant !== 'undefined' && Variant.is('rushFx', 'clean'))) { // (Rush effects → Clean: none; the speed lines carry the air)
+    if (hi > 0.18) {
       w.windT = (w.windT || 0) - dt;
       const pass = Variant.is('speedLines', 'shipped'), rate = lerp(0.028, 0.009, Math.max(hi * 0.6, ov)) * (pass ? 4 : 1); // (each living about four times as long: about as many at once)
       while (w.windT <= 0) {

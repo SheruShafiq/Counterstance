@@ -43,9 +43,9 @@ export const Screen = {
     { const src = typeof FX !== 'undefined' && FX.ripples || [], A = U.rip.array; for (let i = 0; i < A.length; i++) { const q = src[i]; if (q) A[i].set(q[0], q[1], q[2], q[3]); else A[i].w = 0; } }
     U.shock.value = P.uShock.value; U.shockR.value = P.uShockR.value; U.shockC.value.copy(P.uShockC.value); U.chroma.value = P.uChroma.value;
     U.split.value = P.uSplit.value; U.splitAng.value = P.uSplitAng.value; U.splitC.value.copy(P.uSplitC.value); U.splitN.value = P.uSplitN.value;
-    U.blur.value = P.uBlur.value; U.blurC.value.copy(P.uBlurC.value); U.streak.value = P.uStreak.value * (SpeedFX.smearK ?? 1); U.streakC.value.copy(P.uStreakC.value); U.hole.value.copy(P.uHole.value); U.holeR.value = P.uHoleR.value;
+    U.blur.value = P.uBlur.value; U.blurC.value.copy(P.uBlurC.value); U.streak.value = P.uStreak.value; U.streakC.value.copy(P.uStreakC.value); U.hole.value.copy(P.uHole.value); U.holeR.value = P.uHoleR.value;
     U.whip.value.copy(P.uWhip.value); U.whipA.value = P.uWhipA.value;
-    U.speed.value = P.uSpeed.value * (SpeedFX.smearK ?? 1); U.speedC.value.copy(P.uSpeedC.value); // (SpeedFX.smearK: under Rush effects → Clean both radial smears step down on a fast turn of the camera, so they never drag the World lines into slats; 1 otherwise)
+    U.speed.value = P.uSpeed.value; U.speedC.value.copy(P.uSpeedC.value);
     U.lines.value = typeof Player !== 'undefined' && SpeedFX.ownsLines(Player) ? 0 : 1; // (Vee's rush draws its lines as air in the world, either way Try options → Speed lines is set: js/webgpu/speedfx.js camLines, airLines)
     const goldRush = typeof Player !== 'undefined' && Player.hero === 'vee' && (Player.rushBonus || 0) > 0;
     U.speedCol.value.set(goldRush ? '#ffe08c' : '#dff6ff');

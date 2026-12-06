@@ -171,7 +171,7 @@ export const Effects = {
         if (p.gy === null || p.y >= p.gy || p.vy >= 0) continue;
         p.y = p.gy + 0.004; p.vy = -p.vy * 0.32; p.vx *= 0.7; p.vz *= 0.7; p.hits = (p.hits || 0) + 1;
         const heat = p.life / p.max, sp = Math.hypot(p.vx, p.vz);
-        if (p.cool !== false && p.hits <= 1 && heat > 0.5 && sp > 3 && L.length < cap && Math.random() < 0.3) { const a = Math.atan2(p.vz, p.vx) + crand(-0.9, 0.9), k = crand(0.5, 0.9);
+        if (p.hits <= 1 && heat > 0.5 && sp > 3 && L.length < cap && Math.random() < 0.3) { const a = Math.atan2(p.vz, p.vx) + crand(-0.9, 0.9), k = crand(0.5, 0.9);
           FX.spark(p.x, p.y, p.z, Math.cos(a) * sp * k, Math.abs(p.vy) * crand(0.6, 1.4) + crand(0.3, 1.2), Math.sin(a) * sp * k, { color: p.color, life: p.life * crand(0.5, 0.8), width: p.width * 0.7, drag: p.drag, grav: p.grav, len: p.len }); L[L.length - 1].hits = p.hits; }
       } else if (p.slash && p.width >= 0.06 && !p.sprayed && p.life <= p.max) { // a Counter's cut, as it opens: hot shavings thrown off along it
         p.sprayed = true; if (L.length >= cap) continue;
@@ -465,7 +465,7 @@ function syncFx() {
         }
         { // a spark: a needle along its flight, hot metal cooling (hotMaterial)
           const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, L = Math.max(0.05, sp * p.len * 1.2);
-          push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.width * 0.7 * (0.5 + 0.5 * a), p.color, Math.min(1, a * 1.6), T_STREAK, p.cool === false ? 0 : 1, a * a); // (cool false: its own colour, not its heat)
+          push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.width * 0.7 * (0.5 + 0.5 * a), p.color, Math.min(1, a * 1.6), T_STREAK, 1, a * a);
         }
         break;
       }
