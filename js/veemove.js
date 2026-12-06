@@ -1138,10 +1138,12 @@ const VeeMove = {
     const k = sstep(8.6, 30, speed); if (speed < 8.6) return;
     // (the rush, VEE_PISTON: the strike drives the ground back, a low flat jet of grit off the boot and the camera given a small jolt down;
     // motion effects 0 keeps only the plain dust, the shake setting scales the jolt (render.js Cam.kick))
-    const ux = -e.vx / speed, uz = -e.vz / speed, hi = e.vm?.run?.hiK || 0, jet = (Settings.get('motionFx') || 0) * sstep(0.5, 1, hi), top = sstep(18, 30, speed);
+    const clean = Variant.is('rushFx', 'clean'), ux = -e.vx / speed, uz = -e.vz / speed, hi = e.vm?.run?.hiK || 0, jet = (Settings.get('motionFx') || 0) * sstep(0.5, 1, hi), top = sstep(18, 30, speed);
     for (const { type, worldPos: at } of events) {
       if (type !== 'forefoot') continue;
-      FX.dust(at[0], at[1], at[2], 2 + Math.round(2 * k), { dir: [ux, uz], speed: 2.5 + 5 * k, up: 0.3, size: [0.1, 0.22 + 0.16 * k], life: [0.18, 0.36] });
+      // (Rush effects → Clean, round 3: the soft heel puff gone through 15-20 m/s, so no milky ball sits under her feet in the rush; the low grit jet stays)
+      const puff = clean ? 1 - sstep(15, 20, speed) : 1;
+      if (puff > 0) FX.dust(at[0], at[1], at[2], Math.round((2 + Math.round(2 * k)) * puff), { dir: [ux, uz], speed: 2.5 + 5 * k, up: 0.3, size: [0.1, 0.22 + 0.16 * k], life: [0.18, 0.36] });
       if (!(jet > 0)) continue;
       FX.dust(at[0] - ux * 0.05, at[1], at[2] - uz * 0.05, 2 + Math.round(2 * top), { dir: [ux, uz], speed: (9 + 7 * top) * jet, up: 0.12, size: [0.05, 0.12], life: [0.1, 0.2] });
       if (e === Player) Cam.kickDir(0, -1, 0, (0.05 + 0.07 * top) * jet);

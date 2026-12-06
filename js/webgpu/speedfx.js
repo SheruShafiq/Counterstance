@@ -49,7 +49,6 @@ export const SpeedFX = {
 
     this.airU = { p: window.TSL.uniformArray(Array.from({ length: PATH_N }, () => new T.Vector3()), 'vec3'), t: window.TSL.uniformArray(Array.from({ length: PATH_N }, () => new T.Vector3(0, 0, 1)), 'vec3') };
     this.buildMachCones();
-    this.buildCollar();
     this.buildGroundWake();
     this.buildWakeLines();
     this.buildRibbons();
@@ -147,23 +146,6 @@ export const SpeedFX = {
     void white;
   },
 
-  // Rush effects → Clean (2026-12-06, the second pass; Neon's review, scratch/neon_review/fx_2026-12-06.md): in place of the two cones, one
-  // short collar swept back round her chest, open behind. Only its grazed edges show (a Fresnel rim, cool white, a fifth opaque at most, under
-  // the bloom), so seen from behind its middle is clear and never covers her; it holds while she is fast and not braking (frame: collarK).
-  buildCollar() {
-    const T = window.THREE, { uv, uniform, vec3, float, abs, pow, clamp, smoothstep } = window.TSL;
-    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: true, side: T.DoubleSide, fog: false });
-    m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.premultipliedAlpha = true;
-    const uA = uniform(0), facing = this.onPath(m, true), t = float(1).sub(uv().y); // (0 at its lip, 1 at its open back)
-    const edge = pow(clamp(float(1).sub(abs(facing.z)), 0, 1), 1.6), along = smoothstep(0, 0.2, t).mul(smoothstep(1, 0.45, t));
-    const a = clamp(edge.mul(along).mul(uA), 0, 0.25);
-    m.colorNode = Light.whiteNode().mul(vec3(0.91, 0.94, 1.0)).mul(a); m.opacityNode = a; // (#E8F0FF)
-    m.userData.u = { uA };
-    const g = new T.CylinderGeometry(0.12, 0.78, 0.95, 40, 4, true); g.translate(0, -0.475, 0); g.rotateX(Math.PI / 2); // (a 35° half-angle, 0.95 m long, 0.78 m round at the back)
-    this.collar = new T.Mesh(g, m); this.collar.visible = false; this.collar.frustumCulled = false; this.collar.renderOrder = 19; this.collarK = 0; this.lastSp = 0; this.accel = 0;
-    this.group.add(this.collar);
-  },
-
   // Rush effects → Clean: the ground's wake as three razor lines skimming the tarmac back from her heels along the way she came (two splaying
   // out, a short one between), each tapering to nothing two and a half to three and a half metres behind her; never within a few metres of
   // the lens, and gone as she slows through 20 m/s. Each is a strip turned to face the camera, so it reads thin from any side.
@@ -182,12 +164,15 @@ export const SpeedFX = {
     const g = positionGeometry.mul(vec3(1, 1, uLen)), d = g.z.negate().add(0.12), f = clamp(d.div(PATH_STEP), 0, PATH_N - 1.001), i = int(floor(f)), k = f.sub(floor(f)); // (laid on the way she came, as onPath)
     const tn = normalize(mix(A.t.element(i), A.t.element(i.add(1)), k)), side = vec3(tn.z, 0, tn.x.negate());
     const base = mix(A.p.element(i), A.p.element(i.add(1)), k).sub(tn.mul(min(d, 0))).add(side.mul(g.x)).add(vec3(0, g.y, 0));
-    const hw = float(0.013).mul(pow(float(1).sub(u), 0.7)).add(0.002); // (half its width: a few pixels at her heels, a hair at its end)
+    // (round 3: each strip is a white core inside a dark shadow edge twice its width, so it reads on lit tarmac as well as dark, still thin
+    // and still under the bloom; it holds most of its strength over its first two thirds and only then tapers out)
+    const hw = float(0.022).mul(pow(float(1).sub(u), 0.6)).add(0.004); // (half the strip's width, its shadow edge included)
     m.positionNode = Fn(() => base.add(normalize(cross(tn, base.sub(cameraPosition))).mul(hw.mul(w.x))))();
-    const core = clamp(float(1).sub(abs(w.x)), 0, 1).mul(1.6).min(1), fade = pow(float(1).sub(u), 1.3).mul(smoothstep(0, 0.05, u));
+    const x = abs(w.x), core = float(1).sub(smoothstep(0.3, 0.46, x)), edge = smoothstep(0.3, 0.46, x).mul(float(1).sub(smoothstep(0.62, 1, x)));
+    const fade = float(1).sub(pow(u, 2.2)).mul(smoothstep(0, 0.05, u));
     const lens = smoothstep(2.2, 4.6, length(positionWorld.sub(cameraPosition))); // (Clean's keep-out round the lens)
-    const a = clamp(core.mul(fade).mul(lens).mul(uA), 0, 0.45);
-    m.colorNode = Light.whiteNode().mul(0.9).mul(a); m.opacityNode = a;
+    const kk = fade.mul(lens).mul(uA), ca = clamp(core.mul(kk), 0, 0.5), ea = clamp(edge.mul(kk).mul(0.6), 0, 0.3);
+    m.colorNode = Light.whiteNode().mul(0.85).mul(ca); m.opacityNode = ca.add(ea); // (the edge darkens what is under it, adding no light)
     m.userData.u = { uA, uLen };
     this.wakeLines = new T.Mesh(geo, m); this.wakeLines.visible = false; this.wakeLines.frustumCulled = false; this.wakeLines.renderOrder = 16; this.wakeK = 0;
     this.group.add(this.wakeLines);
@@ -520,8 +505,14 @@ export const SpeedFX = {
       }
       A.needsUpdate = D.needsUpdate = true;
     }
-    U.t.value = now; U.her.value.set(P.x, P.y, P.z); U.gold.value = gold; U.k.value = want ? Math.min(1.6, 0.55 + 0.9 * k) * Math.min(1, mfx) : 0;
-    U.cl.value = SpeedFX.clean() ? 1 : 0; U.torso.value.set(P.x, P.y + 1.3 * s, P.z); // (Clean: the keep-outs round the lens and round her chest and head)
+    // (Clean, round 3: the screen's smears drag a line sideways into a wide slat when the camera whips round a turn, so the lines fade out
+    // with the camera's turn rate, at once as it starts and back over a fifth of a second after; at a steady camera, under 0.6 rad/s, untouched)
+    const e = cam.matrixWorld.elements, cy = Math.atan2(-e[8], -e[10]);
+    let yr = 0; if (this.camYaw !== undefined && dt > 0 && now - (this.yawT ?? -1) < 0.1) { yr = cy - this.camYaw; yr -= Math.round(yr / (2 * Math.PI)) * 2 * Math.PI; yr = Math.abs(yr) / dt; if (yr > 25) yr = 0; } // (a cut, not a whip)
+    this.camYaw = cy; this.yawT = now; this.yawRate = (this.yawRate || 0) + (yr - (this.yawRate || 0)) * (1 - Math.exp(-(yr > (this.yawRate || 0) ? 40 : 5) * dt));
+    const clean = SpeedFX.clean(), wq = clamp01((this.yawRate - 0.6) / 1.0), whip = clean ? 1 - wq * wq * (3 - 2 * wq) : 1;
+    U.t.value = now; U.her.value.set(P.x, P.y, P.z); U.gold.value = gold; U.k.value = want ? Math.min(1.6, 0.55 + 0.9 * k) * Math.min(1, mfx) * whip : 0;
+    U.cl.value = clean ? 1 : 0; U.torso.value.set(P.x, P.y + 1.3 * s, P.z); // (Clean: the keep-outs round the lens and round her chest and head)
     U.px.value = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.renderer.domElement.height || 720);
     M.visible = want; if (!want) { for (let i = 0; i < AIR_N; i++) A.array[i * 4 + 3] = -99; A.needsUpdate = true; }
   },
@@ -609,7 +600,6 @@ export const SpeedFX = {
     this.path.length = 0;
     if (this.coneRoot) this.coneRoot.visible = false;
     if (this.wakeMesh) this.wakeMesh.visible = false;
-    if (this.collar) { this.collar.visible = false; this.collarK = 0; this.lastSp = 0; this.accel = 0; }
     if (this.wakeLines) { this.wakeLines.visible = false; this.wakeK = 0; }
     for (const M of [this.air, this.fanW]) if (M) { const A = M.geometry.attributes.aA; for (let i = 3; i < A.array.length; i += 4) A.array[i] = -99; A.needsUpdate = true; M.visible = false; }
     this.camP = null; if (this.gusts) this.gusts.length = 0;
@@ -628,7 +618,7 @@ export const SpeedFX = {
     setVis(this.coneOuter, 0);
     setVis(this.coneInner, 0);
     setVis(this.wakeMesh, 0);
-    setVis(this.collar, 0); setVis(this.wakeLines, 0); // (Clean's: their pipelines made now too)
+    setVis(this.wakeLines, 0); // (Clean's: its pipeline made now too)
     if (on && this.body) this.body.warm = 2;
     if (on && typeof Player !== 'undefined' && this.legMeshes(Player)) this.legWarm = 2; // (her matte drawn in the next two frames, so its pipelines are made now and not at her first sprint; the warming draw itself skips it)
     if (this.ribbonMesh) this.ribbonMesh.visible = on;
@@ -678,12 +668,9 @@ export const SpeedFX = {
 
     const k = this.smoothK, ov = this.smoothOv, ch = this.smoothCh, clean = SpeedFX.clean();
     const anyFx = active && (k > 0.015 || ch > 0.05);
-    // (Clean: the collar while she is past 26 m/s and not braking, cut fast as she brakes; the wake's lines gone by 20 m/s)
-    if (dt > 0) { this.accel += ((sp - this.lastSp) / dt - this.accel) * (1 - Math.exp(-dt / 0.06)); this.lastSp = sp; }
-    const wantCollar = clean && anyFx && sp > 26 && this.accel > -8 ? clamp01((sp - 26) / 5) : 0, wantWake = clean && anyFx ? clamp01((sp - 20) / 6) : 0;
-    this.collarK += (wantCollar - this.collarK) * (1 - Math.exp(-(wantCollar > this.collarK ? 9 : 30) * dt));
+    // (Clean: the wake's lines gone by 20 m/s; no continuous collar, round 3: only the launch's ring marks the air at her chest)
+    const wantWake = clean && anyFx ? clamp01((sp - 20) / 6) : 0;
     this.wakeK += (wantWake - this.wakeK) * (1 - Math.exp(-(wantWake > this.wakeK ? 9 : 25) * dt));
-    if (!(wantCollar > 0) && this.collarK < 0.02) this.collarK = 0;
     if (!(wantWake > 0) && this.wakeK < 0.02) this.wakeK = 0;
 
     // her own body's effects, at any sprint: the legs' blur, the burst's smear, the echoes (everything below is the rush's air and ground)
@@ -695,7 +682,7 @@ export const SpeedFX = {
     if (!anyFx) {
       this.coneRoot.visible = false;
       this.wakeMesh.visible = false;
-      this.collar.visible = false; this.wakeLines.visible = false;
+      this.wakeLines.visible = false;
       this.clearRibbons();
       this.lastPos = null;
       if (this.air && this.air.visible) this.airLines(R, P, 0, 0, 1, 0, 0, 0);
@@ -717,15 +704,8 @@ export const SpeedFX = {
     this.phase += dt * (1.2 + sp * 0.16);
 
     // 1. Update dual-shell Mach vapor cone & inner bow collar
-    const coneVis = !clean && (k > 0.06 || ch > 0.1); // (Clean: the collar below in their place)
+    const coneVis = !clean && (k > 0.06 || ch > 0.1); // (Clean: none)
     this.coneRoot.visible = coneVis;
-    this.collar.visible = this.collarK > 0.01;
-    if (this.collar.visible) {
-      const chest = J.chest || J.hip, ax = chest.x - P.x, az = chest.z - P.z, hd = this.airU.t.array[0];
-      this.collar.material.userData.air.off.value.set(ax * hd.z - az * hd.x, chest.y - P.y + 0.06 * s, ax * hd.x + az * hd.z + 0.12 * s);
-      this.collar.material.userData.air.size.value.set(s, s, s * (0.9 + 0.25 * ov));
-      this.collar.material.userData.u.uA.value = 0.5 * this.collarK * (0.92 + 0.08 * Math.sin(this.phase * 1.3)) * Math.min(1, mfx);
-    }
     if (coneVis) {
       const chest = J.chest || J.hip;
       const ax = chest.x - P.x, az = chest.z - P.z, hd = this.airU.t.array[0], flare = 1 + 0.32 * ov + 0.28 * this.burstEnv - 0.16 * ch;
@@ -752,7 +732,7 @@ export const SpeedFX = {
     const wakeVis = !clean && k > 0.05; // (Clean: the wake's lines below in its place)
     this.wakeMesh.visible = wakeVis;
     this.wakeLines.visible = this.wakeK > 0.01;
-    if (this.wakeLines.visible) { const wU = this.wakeLines.material.userData.u; wU.uA.value = 0.42 * this.wakeK * Math.min(1, mfx); wU.uLen.value = s * (2.6 + 0.9 * ov); }
+    if (this.wakeLines.visible) { const wU = this.wakeLines.material.userData.u; wU.uA.value = 0.58 * this.wakeK * Math.min(1, mfx); wU.uLen.value = s * (2.6 + 0.9 * ov); }
     if (wakeVis) {
       this.wakeMesh.material.userData.air.size.value.set(s * (0.85 + 0.38 * ov), s * (0.78 + 0.42 * ov) * (clean ? 0.45 : 1), s * (0.85 + 0.52 * ov));
       const wU = this.wakeMesh.material.userData.u;
