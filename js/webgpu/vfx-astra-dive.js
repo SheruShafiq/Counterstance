@@ -481,13 +481,14 @@ class PressureCurtain {
   dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();}
 }
 
-// The released front: a crisp white compression edge over torn floor mist.
-// Its heights come from smoothed random values, never a regular sine, and
-// the mist behind it breaks into patches and thins as the front spends itself.
+// The released front: a crisp white compression edge inside a wide luminous
+// band of shocked air, mist dragged behind it and a low glow pushed ahead.
+// Heights come from smoothed random values, never a regular sine; the mist
+// is one even sheet (no floor patches) that thins as the front spends itself.
 class FrontCurtain {
   constructor(parent){
     // [offset in widths, height, density]; density 1 is the leading face.
-    this.profile=[[-1.5,.02,0],[-1.0,.07,.16],[-.62,.15,.32],[-.32,.30,.52],[-.13,.60,.78],[-.035,1,1],[.03,.86,1],[.06,.45,1],[.09,.02,.98]];
+    this.profile=[[-.62,.01,0],[-.42,.03,.26],[-.24,.07,.7],[-.1,.26,.88],[-.02,1,1],[.02,.8,1],[.05,.35,1],[.08,.05,.97],[.2,.03,.9],[.4,.015,.62],[.62,.005,.0]];
     const count=128,rails=this.profile.length,g=new T.BufferGeometry(),indices=[];
     this.count=count;this.pos=buffer((count+1)*rails,3);
     const flow=new Float32Array((count+1)*rails*3),rise=new Float32Array((count+1)*rails);
@@ -502,19 +503,20 @@ class FrontCurtain {
     }
     g.setAttribute('position',this.pos);g.setAttribute('density',new T.BufferAttribute(flow,3));g.setAttribute('rise',new T.BufferAttribute(rise,1));g.setIndex(indices);
     const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-    const d=attribute('density','vec3'),y=attribute('rise','float');this.time=uniform(0);this.alpha=uniform(0);this.thin=uniform(0);this.seed=uniform(0);
+    const d=attribute('density','vec3'),y=attribute('rise','float');this.time=uniform(0);this.alpha=uniform(0);this.thin=uniform(0);this.seed=uniform(0);this.edge=uniform(1);
     const n=mx_fractal_noise_float(vec3(d.x.mul(9).add(this.seed),d.y.mul(3.1).sub(this.time.mul(4.2)),d.z.mul(9).sub(this.seed)),3,2.1,.55);
-    const mist=smoothstep(float(.1).add(this.thin.mul(.28)),float(.42).add(this.thin.mul(.28)),n.add(d.y.mul(.28)));
+    // Churn, not patches: the noise only modulates an even sheet.
+    const mist=n.mul(.22).add(.78);
     // The leading face: lit hardest at its foot and along its top rim, torn
     // vertically by the air rising through it.
     const face=smoothstep(.9,.97,d.y);
     const tear=mx_noise_float(vec3(d.x.mul(46).add(this.seed),y.mul(1.1).sub(this.time.mul(5)),d.z.mul(46))).mul(.5).add(.5);
     const foot=float(1).sub(y).pow(2.6),streak=smoothstep(.38,.78,tear);
-    const lit=face.mul(foot.mul(1.15).add(streak.mul(float(1).sub(y).pow(1.2)).mul(.42)));
-    m.colorNode=mix(color('#ffdca0'),color('#ffffff'),face).mul(face.mul(2.4).add(.95)).mul(Light.whiteNode());
+    const lit=face.mul(foot.mul(1.15).add(streak.mul(float(1).sub(y).pow(1.2)).mul(.42))).mul(this.edge);
+    m.colorNode=mix(mix(color('#ffd9a6'),color('#fff6ea'),d.y),color('#ffffff'),face).mul(face.mul(2.4).add(d.y.mul(.7)).add(.75)).mul(Light.whiteNode());
     const near=d.xz.dot(cameraPosition.sub(positionWorld).xz.normalize());
     const transmission=float(1).sub(smoothstep(.35,.95,near).mul(.55));
-    const haze=float(1).sub(face).mul(d.y).mul(mist).mul(.5).mul(float(1).sub(this.thin.mul(.65)));
+    const haze=float(1).sub(face.mul(this.edge)).mul(d.y.pow(1.6)).mul(mist).mul(.55).mul(float(1).sub(this.thin.mul(.55)));
     m.opacityNode=lit.add(haze).mul(this.alpha).mul(transmission);
     this.mesh=new T.Mesh(g,m);this.mesh.frustumCulled=false;this.mesh.visible=false;parent.add(this.mesh);
     this.table=[new Float32Array(23),new Float32Array(53)];this.reseed();
@@ -529,7 +531,7 @@ class FrontCurtain {
     }
     return 1+.34*h;
   }
-  draw(fx,origin,r,h,width,age,alpha,thin){
+  draw(fx,origin,r,h,width,age,alpha,thin,edge=1){
     let k=0;
     for(const [x,z,a] of this.directions){
       const crown=this.height(a,age);
@@ -539,7 +541,7 @@ class FrontCurtain {
         this.pos.setXYZ(k++,origin.x+x*rr,(Number.isFinite(floor)?floor:origin.y)+.04+h*height*crown,origin.z+z*rr);
       }
     }
-    this.pos.needsUpdate=true;this.time.value=age;this.thin.value=clamp(thin);
+    this.pos.needsUpdate=true;this.time.value=age;this.thin.value=clamp(thin);this.edge.value=clamp(edge);
     this.alpha.value=alpha*min(1.4,fx.motion);this.mesh.visible=alpha>0;
   }
   dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();}
@@ -597,11 +599,11 @@ export class DiveWaveSystem {
     // Dark grit is thrown ahead of the front, faster than it, and lands in front of it.
     if(!fx.hybrid && level>0 && !first && dt>0){
       const vf=dr/dt;
-      this.flecks=(this.flecks||0)+dr*(5+9*power)*fx.motion;
+      this.flecks=(this.flecks||0)+dr*(16+24*power)*fx.motion;
       for(;this.flecks>=1;this.flecks--){
         const a=rand(0,TAU),q=at(origin,r+rand(0,.25),a);q.y=fx.ground(q,origin.y)+.05;
-        const v=heading(a).multiplyScalar(vf*rand(1.1,1.5)+rand(.5,2));v.y=rand(1.4,4.2)*(.7+.5*power)*(1.15-.6*u);
-        fx.flight.spawn(q,v,FLECK,rand(.32,.62),rand(.03,.068)*(1.1-.5*u),0);
+        const v=heading(a).multiplyScalar(vf*rand(1.05,1.45)+rand(.5,2.5));v.y=rand(2,6)*(.7+.5*power)*(1.15-.5*u);
+        fx.flight.spawn(q,v,FLECK,rand(.38,.75),rand(.045,.095)*(1.1-.4*u),0);
       }
     }
     if(!fx.hybrid && level>0)this.emit+=dr*(2.5+5*power)*fx.motion;
@@ -647,7 +649,7 @@ export class DiveWaveSystem {
     // The crest sits on the damage radius itself (the knockback's r, Shipped's
     // ring): lower, narrower and fainter the farther the front has spent itself.
     const fade=clamp((1-u)/.28);
-    fx.curtain.draw(fx,origin,r,(.3+1.3*s)*(1-.42*u),(.5+1.2*s)*(1-.3*u),t,fade*(1-.38*u),u);
+    fx.curtain.draw(fx,origin,r,(.35+1.05*s)*(1-.3*u),(.7+1.5*s)*(.1+.14*r),t,fade*(1-.1*u),0);
   }
 }
 
@@ -662,7 +664,7 @@ export class AstraDiveVFX extends AstraVFX {
     this.dome=new PressureDome(this.groups.core);
     this.impactCurtain=new PressureCurtain(this.groups.volume);
     this.curtain=new FrontCurtain(this.groups.volume);this.beam=new ReleaseBeam(this.groups.core);
-    this.flight=new SparkFlight(this.groups.ejecta,this.groundAt);
+    this.flight=new SparkFlight(this.groups.ejecta,this.groundAt,1024);
     // The descent is attached to the rig. No free-floating fire particles.
     for(const k of ['puff','kernel','core','arc','spark']){this.batches[k].dispose();delete this.batches[k];}
     for(const k of ['rimA','rimB']){
