@@ -278,7 +278,7 @@ registerProcessor('cs-tp', CsTp);`;
     [2, /^(enemy|glint|pierceTell|thunderWarn|whistle|fireball|beamCharge|beamFire|barrageCharge|gunshot|stagger|reflect|deflected)/],
     [3, /^(step|land|jump|apex|lift|cloud|dash|flip|wallKick|slide|chip_|break_|debris|rumble|scrape_|roll_|town_|collapse|wallBreak|explosion|explode|chainRattle|shell|reload|dryFire|gunFold|gunTap|gunCheck|gunShoulder|shoulderRoll|prop|inStep|dodgeRead|flowEnd|sheath|chiburi|swordFlick|glintSky|lightning|thunderFar|blastFar|mendTick|lockOn|lockSwitch)/]];
   const NOVOICE = new Set(['deepCut', 'setAmbienceLevel', 'ui', 'uiOut', 'renderTake', 'pulseClock', 'init', 'deepPrepare', 'prebake', 'bakeStats', 'setPulse', 'setMuted', 'setVolume', 'now', 'guard', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'restoreMix', 'tickAmbience', 'setAmbience', 'partner', 'taiko',
-    'slideScrape', 'wind', 'rushHum', 'strainHold', 'diveDrone', 'lift', 'grappleReel', 'cycleEngine', 'thunderHum', 'starHum', 'flameBed', 'gatherStart', 'gatherStop', 'beamGrind', 'bladeDrag', 'bladeAir', 'beatFlareEnd', 'musicIn']); // (held beds, the mix's own controls)
+    'slideScrape', 'heelScrape', 'wind', 'rushHum', 'strainHold', 'diveDrone', 'lift', 'grappleReel', 'cycleEngine', 'thunderHum', 'starHum', 'flameBed', 'gatherStart', 'gatherStop', 'beamGrind', 'bladeDrag', 'bladeAir', 'beatFlareEnd', 'musicIn']); // (held beds, the mix's own controls)
   const VLIM = [6, 12, 10, 8]; let VTOT = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 24 : 32; // (wave-mix.js: the busiest second of a wave-5 fight sits well under these; a phone holds them)
   const rankOf = (() => { const m = new Map(); return (n) => { let r = m.get(n); if (r === undefined) { r = NOVOICE.has(n) ? -1 : 1; for (const [k, re] of RANK) if (re.test(n)) { r = k; break; } m.set(n, r); } return r; }; })();
   const voxOf = new WeakMap(), rkOf = new WeakMap(); let curV = null; const voxN = { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } };
@@ -513,6 +513,40 @@ registerProcessor('cs-tp', CsTp);`;
     glide(scrG.gain, muted || v <= 0 ? 0 : Math.min(0.32, 0.05 + v * 0.016), t, v <= 0 ? 0.05 : 0.04);
     glide(scrF.frequency, 500 + v * 110, t, 0.05);
     if (v > 6 && ok() && Math.random() < 0.25) crack({ t, gain: 0.05 + Math.random() * 0.08, dest: out('sfx', (Math.random() - 0.5) * 0.4), f: 3000 + Math.random() * 4000, d: 0.004 });
+  }
+
+  // Vee's stop and pivot (veemove.js, System A's brake): her stiletto's steel heel scraping the tarmac, a narrow bright loop that rises in
+  // pitch and weight as she sheds speed (k: 0 at the skid's start, 1 at zero), ticked with grit; the bite, a hard stiletto slap over a low
+  // thump with the trousers' snap after it; the pivot's launch, a tight low whoosh. Loud, dry and present: the director turned down the
+  // muffled, quiet ones (2026-12-06)
+  let hsG = null, hsF;
+  function heelScrape(v, k = 0) {
+    if (!ctx || !started) return;
+    if (!hsG) {
+      const s = ctx.createBufferSource(); s.buffer = white; s.loop = true;
+      hsF = ctx.createBiquadFilter(); hsF.type = 'bandpass'; hsF.Q.value = 3.2; hsF.frequency.value = 2000;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
+      hsG = ctx.createGain(); hsG.gain.value = 0; s.connect(hsF); hsF.connect(hp); hp.connect(hsG); hsG.connect(sfx); s.start();
+    }
+    const t = now(), on = !muted && v > 0.05;
+    glide(hsG.gain, on ? Math.min(0.75, 0.3 + 0.45 * k) : 0, t, on ? 0.015 : 0.03);
+    glide(hsF.frequency, 1700 + 3300 * k, t, 0.02);
+    if (on && ok() && Math.random() < 0.5) crack({ t, gain: 0.18 + Math.random() * 0.22, dest: out('sfx', (Math.random() - 0.5) * 0.3), f: 3500 + Math.random() * 4500, d: 0.005 });
+  }
+  function brakeBite(I = 1) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 1.7, dest: d, f: 2400, d: 0.018 }); // the stiletto's slap
+    noise({ t, a: 0.0006, d: 0.045, gain: 1.4, dest: d, filter: 'bandpass', f: 3400, f2: 1300, q: 1.8, shaper: hardCurve });
+    sub({ t, f: 92, f2: 40, d: 0.2 + 0.14 * I, gain: 1.3 + 0.4 * I, dest: d }); // the thump, 60-90 Hz
+    noise({ buf: brown, t, d: 0.08, gain: 1.0, dest: d, filter: 'lowpass', f: 380 });
+    noise({ t: t + 0.028, a: 0.0015, d: 0.032, gain: 0.7, dest: d, filter: 'bandpass', f: 1500, q: 2.4 }); // the trousers' snap: two flaps
+    noise({ t: t + 0.07, a: 0.0015, d: 0.028, gain: 0.5, dest: d, filter: 'bandpass', f: 1900, q: 2.4 });
+  }
+  function pivotLaunch(I = 1) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.9, dest: d, f: 2800, d: 0.012 });
+    noise({ buf: pink, t, a: 0.015, d: 0.15, gain: 1.1 + 0.4 * I, dest: d, filter: 'bandpass', f: 260, f2: 1400, q: 1.2, fTime: 0.17 });
+    tone({ type: 'sine', f: 105, f2: 46, t, a: 0.003, d: 0.16, gain: 0.9 + 0.3 * I, dest: d });
   }
 
   // Every chain a sound builds is let go once the sound is over (CS-050, FB-893, 2026-10-16: her iPhone in a wave of four, "the fps was just
@@ -2522,7 +2556,7 @@ registerProcessor('cs-tp', CsTp);`;
   }
   // every loop her movement holds, let go: a pause stops the steps that would have (a sprint's charge paused on droned for the whole menu)
   function holdStop() {
-    wind(0, false, 0); slideScrape(0); rushHum(0); diveDrone(0); lift(0); grappleReel(0); for (const k in STRAIN) strainHold(k, 0);
+    wind(0, false, 0); slideScrape(0); heelScrape(0); rushHum(0); diveDrone(0); lift(0); grappleReel(0); for (const k in STRAIN) strainHold(k, 0);
   }
   function strain(lv, { from = 5, d = 0.45, pan = 0, t = now(), gain = 1, kind = 'jump' } = {}) { // gain: ~0.3 for a charge's ticks, 1 for its launch
     const s = lv - from; if (s <= 0 || !ok()) return; const k = Math.log2(1 + s), K = Math.min(7, k);
@@ -3544,7 +3578,7 @@ registerProcessor('cs-tp', CsTp);`;
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
-    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
+    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, heelScrape, brakeBite, pivotLaunch, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, handoff, handCatch, coverBreak, stepChain, oneCounter, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,

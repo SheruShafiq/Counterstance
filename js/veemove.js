@@ -399,7 +399,7 @@ const VeeMove = {
     return !!b && (!b.done || !!b.rel) && e.state === 'free' && e.onGround && !e.guarding && !(e.jumpCharging && e.jumpCharging()) && !e.vm.loadL && !e.vm.story &&
       !(e.rushCharge > 0) && !(e.anim.clip && !e.anim.done);
   },
-  endBrake(e) { const m = e.vm; if (!m) return; if (m.brake?.kind === 'stop' && m.brake.done) m.stopEndT = Time.game; m.brake = null; m.sharpLegs = false; e.hemLift = null; if (m.run) { m.run.bk = 0; m.run.bkF = null; m.run.bkHy = null; m.run.bkHv = 0; m.run.bkLag = 0; } },
+  endBrake(e) { const m = e.vm; if (!m) return; if (m.brake && e === Player) Sound.heelScrape(0); if (m.brake?.kind === 'stop' && m.brake.done) m.stopEndT = Time.game; m.brake = null; m.sharpLegs = false; e.hemLift = null; if (m.run) { m.run.bk = 0; m.run.bkF = null; m.run.bkHy = null; m.run.bkHv = 0; m.run.bkLag = 0; } },
   // ended by anything else (an attack, a parry, a dash, a jump, a slide): the action has its frame, the feet are eased from where the
   // brake had them into wherever it puts them over ~4 frames (footEase)
   cutBrake(e) { const J = e.J, m = e.vm; if (m && J?.ftR) { const o = _vkU.set(e.x, e.y, e.z); m.fe = { t: 0, R: J.ftR.clone().sub(o), L: J.ftL.clone().sub(o) }; } // (each foot's place off her root, carried with her: a dash's first frame moves the root 0.35 m)
@@ -569,7 +569,7 @@ const VeeMove = {
       if (k === b.lead) { F.atTip = (F.at || F.pos).clone(); F.atToe = null; continue; }
       F.P0 = _vkU.set(0, toe[2] * s, toe[0] * s).applyQuaternion(Bt.quaternion).add(Bt.origin).clone(); F.P0.y = World.groundAt(F.P0.x, F.P0.z, e.y + 0.32); F.at = F.P0.clone(); }
     const at = b.F[b.lead].at || b.F[b.lead].pos, N = b.N;
-    w.events.push(this.footEvent(e, 'strike', b.lead, at, 1));
+    w.events.push(this.footEvent(e, 'strike', b.lead, at, 1)); if (e === Player) Sound.brakeBite(0.7 * I); // (the pivot's plant: the slap, a little lighter)
     FX.dust(at.x, at.y, at.z, Math.round(4 + 6 * I), { dir: [-N[0], -N[1]], speed: 3 + 2.5 * I, up: 0.5, size: [0.14, 0.34], life: [0.3, 0.6] });
     const n = Math.round(lerp(B.burst[0], B.burst[1], I) * (0.8 + 0.7 * I));
     for (let i = 0; i < n; i++) FX.spark(at.x, at.y + 0.01, at.z, -N[0] * crand(2, 6) + crand(-2, 2), crand(0.8, 3), -N[1] * crand(2, 6) + crand(-2, 2),
@@ -590,7 +590,7 @@ const VeeMove = {
       // (off its ball it is carried after her, trailing ~0.5 m behind her hips and lifting: where the stride's first swing takes it from)
       const T = _vkF.set(e.x - N[0] * 0.5 * s, 0, e.z - N[1] * 0.5 * s); T.y = World.groundAt(T.x, T.z, e.y + 0.32) + 0.1 * s;
       F.at = (F.offAt || (F.offAt = new V3())).copy(F.atToe).lerp(T, Ease.inOutSine(off)); F.air = off > 0.05;
-      if (off > 0 && !F.offFx) { F.offFx = true; const a = F.atToe; // (the toe-off's burst: the drive's, bigger at the sprint)
+      if (off > 0 && !F.offFx) { F.offFx = true; const a = F.atToe; if (e === Player) Sound.pivotLaunch(I); // (the toe-off's burst: the drive's, bigger at the sprint)
         FX.dust(a.x, a.y, a.z, Math.round(2 + 8 * I), { dir: [-N[0], -N[1]], speed: 2.5 + 3 * I, up: 0.45, size: [0.12, 0.32], life: [0.3, 0.6] });
         for (let i = 0, n = Math.round(4 + 16 * I); i < n; i++) FX.spark(a.x, a.y + 0.01, a.z, -N[0] * crand(2, 6) + crand(-2.5, 2.5), crand(0.6, 2.6), -N[1] * crand(2, 6) + crand(-2.5, 2.5),
           { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.1, 0.24), grav: 9, len: 0.05 + 0.04 * I, width: 0.013 }); }
@@ -653,7 +653,7 @@ const VeeMove = {
     const B = this.BRAKE, I = b.I, F = b.F[b.lead], at = F.at || F.pos;
     w.events.push(this.footEvent(e, 'strike', b.lead, at, 1));
     FX.dust(at.x, at.y, at.z, Math.round(3 + 5 * I), { dir: [b.D[0], b.D[1]], speed: 2.5 + 1.5 * I, up: 0.6, size: [0.14, 0.32], life: [0.3, 0.6] });
-    if (e === Player) Cam.kickDir(0, -1, 0, lerp(B.kick[0], B.kick[1], I));
+    if (e === Player) { Cam.kickDir(0, -1, 0, lerp(B.kick[0], B.kick[1], I)); Sound.brakeBite(I); }
     // (the bite's own burst: a quarter of the stop's sparks at once, fanned 40-65° either side, long-lived so they still blaze 3 frames on)
     { const tip = e.J['boot' + b.lead]?.treadWorld || at, D = b.D, Rx = -D[1], Rz = D[0];
       for (let i = 0, n = Math.round(lerp(12, 30, I)); i < n; i++) { const an = d2r(crand(40, 65)) * (cchance(0.5) ? 1 : -1), c = Math.cos(an), sn = Math.sin(an), v = crand(3, 6.5) * (0.7 + 0.5 * I);
@@ -670,6 +670,7 @@ const VeeMove = {
     if (lost > 0 && b.tz < 0) { const k = lost * lerp(B.cloth[0], B.cloth[1], I) * 0.6; e.clothImpulse = [D[0] * k, 0, D[1] * k]; }
     // (a stop's hair is thrown the frame before the bite, so it is already flying when her head plunges: no snap back behind it)
     if (b.kind === 'stop' && b.tz < 0 && !b.hairOut && b.planted && along > 0 && along <= lost * 1.05) { b.hairOut = true; const k = lerp(B.hair[0], B.hair[1], I) * b.v0; e.clothImpulse = [D[0] * k, 0, D[1] * k, B.hairFade]; }
+    if (!(b.ph === 'in' || b.ph === 'skid') && e === Player && !b.scrOff) { b.scrOff = true; Sound.heelScrape(0); }
     if (b.ph === 'in' || b.ph === 'skid') {
       const lead = b.F[b.lead], rear = b.F[b.lead === 'R' ? 'L' : 'R'], tip = J['boot' + b.lead]?.treadWorld || lead.pos;
       if (b.t >= B.inT && !b.planted) { b.planted = true; if (e === Player) Cam.kickDir(D[0], -0.35, D[1], lerp(B.kick[0], B.kick[1], I) * 0.8);
@@ -678,7 +679,7 @@ const VeeMove = {
         for (let i = 0; i < n; i++) if (st && cchance(0.6)) { const f = fan(v * crand(0.35, 0.85)); FX.spark(tip.x, tip.y + 0.01, tip.z, f[0], crand(0.8, 3.4), f[1], { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.14, 0.34), grav: 9, len: 0.07 + 0.04 * I, width: 0.015 }); } else FX.spark(tip.x, tip.y + 0.01, tip.z, D[0] * v * crand(0.25, 0.8) + crand(-2, 2) * wide, crand(0.8, 3.4), D[1] * v * crand(0.25, 0.8) + crand(-2, 2) * wide,
           { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.3), grav: 9, len: 0.06 + 0.04 * I, width: 0.014 });
         FX.dust(tip.x, tip.y, tip.z, Math.round((2 + 4 * I) * mul), { dir: [D[0], D[1]], speed: 2 + 2 * I, up: 0.4, size: [0.12, 0.28], life: [0.3, 0.55] }); }
-      Sound.slideScrape(speed * 0.7);
+      if (e === Player) Sound.heelScrape(speed, clamp01(1 - speed / Math.max(1, b.v0))); // (the steel heel on the tarmac, rising as she sheds speed: audio.js)
       const k = sstep(0.4, 3, speed);
       if (!b.planted || !(k > 0)) return;
       b.sparkAcc += dt * lerp(B.sparks[0], B.sparks[1], I) * k * mul;
