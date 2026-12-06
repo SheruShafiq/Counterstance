@@ -521,7 +521,7 @@ const VeeMove = {
     }
     // (the trouser hems, dress.js: the biting boot's hem lifted off its vamp through the skid, the push foot's cuff cleared as it drives)
     const rk = b.lead === 'R' ? 'L' : 'R', H = e.hemLift || (e.hemLift = { R: 0, L: 0 });
-    H[b.lead] = pv ? 0 : b.tz < 0 ? 1 : 1 - sstep(0.05, 0.2, b.tz); H[rk] = pv && b.tz >= 0 ? 1.5 * (1 - sstep(0.18, 0.32, b.tz)) : 0;
+    H[b.lead] = pv ? (b.tz >= 0 ? 1.5 * (1 - sstep(0.18, 0.32, b.tz)) : 0) : b.tz < 0 ? 1 : 1 - sstep(0.05, 0.2, b.tz); H[rk] = 0; // (a pivot's push boot is its stabbed lead: only its cuff is lifted; the bent front leg's hem stays on its shoe)
   },
   // the stop's recovery: the trailing boot lifted 6-8 cm and set down in her ready stance, the lead welded where it bit
   stepFoot(e, b, F, k) {
