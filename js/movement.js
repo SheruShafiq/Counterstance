@@ -133,7 +133,7 @@ Object.assign(Player, {
     this.bigAir(dt);
     const climbing = this.vy > 0 && (this.airK || 0) > 0.1;
     Sound.wind(Math.max(0, climbing ? this.vy : -this.vy), diving || (climbing && this.airK > 0.3), Math.hypot(this.vx, this.vz));
-    if (this.hero === 'vee' && Variant.is('veeSound', 'recorded')) this.rushFoley();
+    if (this.hero === 'vee' && Variant.is('veeSound', 'rebuilt')) this.rushFoley();
   },
 
   // ── big air (the user, 2026-09-26: "going up in the sky doesn't feel as high or impactful as it needs to ...

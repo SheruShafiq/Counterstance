@@ -36,10 +36,10 @@ const Variant = {
     chargePose: { def: 'shipped', name: 'Charge poses', short: 'Charge', group: 'vee',
       opts: [['shipped', 'Shipped', 'the charge poses as they were'],
         ['iai', 'Iai', 'quiet and compact, both hands on the sword: the rush charge an arrow (a short stagger, a quarter turn that shows the saya, the left thumb at its mouth and the right hand on the hilt, the elbow tucked, leaning into the runway); the high jump a coiled spring (more upright, the feet close, the heels rising); no squash while she holds it']] },
-    // (2026-12-05, the user: the rush's sound "very shit at the moment"; recorded takes through fal, audio.js Rec, samples.js)
+    // (2026-12-05, the user: the rush's sound "very shit at the moment"; 2026-12-06, the recorded takes dropped: "we can get good sounding sfx made with code"; audio.js RB)
     veeSound: { def: 'shipped', name: 'Her sound', short: 'Sound', group: 'vee',
       opts: [['shipped', 'Shipped', 'her sound as it is'],
-        ['recorded', 'Recorded', 'recorded takes: the rush in layers (a held charge; the break a crack, a sub boom and a rolling thunder; a boot strike with the ground thumping under every footfall at speed; air rushing and tearing past, higher as she goes faster; pressure cracks at the gear shifts; whooshes past posts; a heavy carve on hard turns; a grinding halt as it stops), and her steps, dash, jump, landings, swings, draw and sheathe']] },
+        ['rebuilt', 'Rebuilt', 'the rush rebuilt in code: the charge a pressure coiling in her suit with its creaks and a latch at full, a breath sucked in and a beat of silence before the break, the break one crack with its shock and the dome answering, heavier darker footfalls as she goes faster, an air barrier at each gear, the air held low and out of the way']] },
     // (2026-11-23 / 2026-12-03, Void-Ronin Shotgunner: bare circuit torso + existing prints, sculpted topknot head, braided dark rope obi,
     // pleated hakama + waist flaps, left obsidian cyber-gauntlet, right forearm wraps + bicep band, dark cyber-greaves & heavy treaded boots;
     // B is now default, with A preserved as Legacy in Try options)
