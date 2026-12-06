@@ -383,9 +383,9 @@ export class DiveChargeSystem {
       // The ground can hold an endless charge. Retire only the oldest seams as the patch fills.
       if(this.paths.length>54)this.paths.splice(0,this.paths.length-54);
     }
-    const p=blade.clone();p.y=max(ground+.22,blade.y+.09);
-    fx.light('weight',p,P.gold,(13+43*s+9*c)*(1+.18*sin(this.t*(8+3*s)))+21*exp(-this.pulse*9),.17);
-    this.grit+=dt*(6+20*s)*fx.motion;
+    const p=blade.clone(),g=this.gain();p.y=max(ground+.22,blade.y+.09);
+    fx.light('weight',p,P.gold,((13+43*s+9*c)*(1+.18*sin(this.t*(8+3*s)))+21*exp(-this.pulse*9))*g,.17);
+    this.grit+=dt*(6+20*s)*fx.motion*g;
     while(this.grit>=1){
       this.grit--;const a=rand(0,TAU),r=rand(.51,1.35+.8*s),q=at(this.gritCenter,r,a,.08);
       const stone=fx.spark(q,V(),'chip',rand(.54,1.0),rand(.014,.034)*(1+.38*s));
@@ -396,9 +396,12 @@ export class DiveChargeSystem {
       }
     }
   }
+  // Nothing is held until the first level: a tap releases before the gather
+  // can show, and a real charge fades in over its first third of a second.
+  gain(){return this.level>0?1:clamp((this.t-.05)/.3);}
   draw(){
     if(!this.data)return;
-    const {root,blade,ground,c,s}=this.data,fx=this.fx,t=this.t;
+    const {root,blade,ground,c,s}=this.data,fx=this.fx,t=this.t,g=this.gain();
     const gather=this.inhale??0;
     if(gather>.20){
       const u=this.inhale;
@@ -410,7 +413,7 @@ export class DiveChargeSystem {
         },.024+.012*u,u>.32?P.paper:P.gold,2.1,heading(a));
       }
     }
-    drawFissures(fx,this.paths,1,.6,P.gold,.70+.60*exp(-this.pulse*4),t);
+    drawFissures(fx,this.paths,1,.6*g,P.gold,(.70+.60*exp(-this.pulse*4))*g,t);
     // Intermittent streams have a head and a tail. Vary their orbits around the
     // stance, then converge all endpoints onto the blade/ground intersection.
     const n=4+Math.floor(min(11,s*8));
@@ -422,11 +425,11 @@ export class DiveChargeSystem {
         const r=(3.75-.88*c)*(1-f*f)*(1-gather)**2;
         const p=at(blade,r,a);p.y=ground+.055+(blade.y-ground)*f+sin(Math.PI*f)*(.16+.48*abs(sin(i*3.7))+.21*s);
         return p;
-      },(.011+.012*s)*(i%3===0?1.40:1),gather>.32?P.paper:i%4?P.gold:P.amber,(1.05+.44*c)*visibility);
+      },(.011+.012*s)*(i%3===0?1.40:1),gather>.32?P.paper:i%4?P.gold:P.amber,(1.05+.44*c)*visibility*g);
     }
     if(!gather && this.pulse<.55){const f=this.pulse/.55;
       const center=V(root.x,ground+.04,root.z);
-      for(let j=0;j<5;j++)ring(fx,center,(.22+(2.0+1.4*s)*(1-f)**1.4),.06,j*TAU/5+t,.96,.035*(1-f),P.amber,1.22*(1-f),.02,true);
+      for(let j=0;j<5;j++)ring(fx,center,(.22+(2.0+1.4*s)*(1-f)**1.4),.06,j*TAU/5+t,.96,.035*(1-f),P.amber,1.22*(1-f)*g,.02,true);
     }
   }
 }
@@ -537,6 +540,7 @@ export class DiveWaveSystem {
         fx.spark(q,v2,'chip',rand(.75,1.25),rand(.025,.046)*(1+.42*power));}
       fx.flight.spawn(q,v.clone().multiplyScalar(1.8),heat>.1?P.copper:P.gold,rand(.34,.72),rand(.012,.024));
     }
+    if(!(level>0))return;
     const aperture=exp(-this.t/(.13+.25*s));
     const pillarGain=(22+145*power*power)*aperture*fx.motion;
     fx.light('weight',this.p.clone().addScaledVector(UP,.46),P.amber,pillarGain,.12);
@@ -676,13 +680,13 @@ export class AstraDiveVFX extends AstraVFX {
       if(this.lastPhase!=='charge')this.charge.reset();
       this.charge.inhale=null;
       this.charge.sample(root,J.tip,clamp(player.waveCharge/3.8),player.waveLevel,dt);
-    }else if(player.pendingWave && this.charge.data){
+    }else if(player.pendingWave && this.charge.data && this.charge.level>0){
       this.charge.inhale=clamp(1-player.pendingWave.t/.1);
     }else this.charge.data=null;
     if(front){
       if(this.previousFront!==front){
         this.wave.reset();
-        this.dome.strike(V(front.x,front.y,front.z),.74+1.53*front.s,.065+.08*front.s);
+        if(front.s>.2)this.dome.strike(V(front.x,front.y,front.z),.74+1.53*front.s,.065+.08*front.s);
       }
       const u=clamp(front.t/front.dur),r=front.R*(.15+.85*(1-(1-u)**2));
       this.wave.sample(V(front.x,front.y,front.z),J.tip,r,max(0,Math.round((front.k-1)*2)),front.heat,u,dt);
