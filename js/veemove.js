@@ -411,7 +411,15 @@ const VeeMove = {
     const pivotZ = pitch < 0 ? VEE_BOOT_HEEL : pitch > 0 ? VEE_BOOT_BALL : 0;
     const distance = pivotZ * (e.scale || 1);
     const treadWorld = new V3(flat.x + Math.sin(yaw) * distance, flat.y, flat.z + Math.cos(yaw) * distance);
-    return veeBootTransform({ yaw, pitch, roll: 0, pivotZ, treadWorld, ankleOffset: VEE_BOOT_ANKLE, down, phase }, e.scale || 1);
+    const B = veeBootTransform({ yaw, pitch, roll: 0, pivotZ, treadWorld, ankleOffset: VEE_BOOT_ANKLE, down, phase }, e.scale || 1);
+    // (2026-12-06: rolled up about the ball, the rigid sole's flat toe past it went 5.6 cm under the floor at every toe-off: the boot is
+    // lifted by just what its toe's end would have sunk, so it rolls over the toe there; anywhere the toe is clear of the floor, as it was)
+    if (pitch > 0) {
+      const toe = VEE_HEEL_ROWS.at(-1), s = e.scale || 1, at = _vmB.set(0, toe[2] * s, toe[0] * s).applyQuaternion(B.quaternion).add(B.origin);
+      const sink = World.groundAt(at.x, at.z, e.y + 0.32) - at.y;
+      if (sink > 0) { B.origin.y += sink; B.treadWorld.y += sink; }
+    }
+    return B;
   },
   // the pose hook's last word (vee.js): the stride's or the stand's finish, then the coaxial draw and sheathe on that final torso
   finishWalk(e, p) {
