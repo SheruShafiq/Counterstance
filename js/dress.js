@@ -5027,13 +5027,13 @@ class HeroFigure extends Figure {
     { const x = this._sx0 || (this._sx0 = { J: { hpR: new V3(), hpL: new V3(), knR: new V3(), knL: new V3(), ftR: new V3(), ftL: new V3(), F: new V3(), Rt: new V3() } }); for (const k in x.J) x.J[k].copy(J[k]); x.o = o; x.wind = wind; x.dt = dt; x.s = s; x.spd = spd; x.tt = tt; } // (what the straps hang by: strapAt)
     // (a throw on the hair itself (Vee's brake bite, veemove.js: the one impulse that sets its own fade): each strand flung on along it, the
     // tips most, the strands staggered in strength so they fan in layers; the wind term alone never reached them)
-    const kick = this.impA && this.impK !== 14 && this.impT < 0.07 ? this.impA : null, kickG = 60 * dt * dt, settle = this.impK !== 14 && this.impT >= 0.07 && this.impT < 0.5;
+    const kick = this.impA && this.impK !== 14 && this.impT < 0.045 ? this.impA : null, kickG = 40 * dt * dt, settle = this.impK !== 14 && this.impT >= 0.045 && this.impT < 0.4;
     for (const r of rigHid ? [] : this.ropes) {
       const fresh = !r.ok; r.ok = true;
       if (settle && r.hair && r.a?.pts && !fresh) for (const q of r.a.pts) { q.px += (q.x - q.px) * 0.12; q.pz += (q.z - q.pz) * 0.12; } // (then it falls back, not hung out on its own swing)
-      if (kick && r.hair && r.a?.pts && !fresh) { const pts = r.a.pts, n = pts.length, st = 0.5 + 0.5 * ((((r.kI ??= (this._kN = (this._kN || 0) + 1)) * 0.618) % 1)), h = Math.hypot(kick.x, kick.z);
-        for (let i = 1; i < n; i++) { const w = kickG * st * i / (n - 1); pts[i].px -= kick.x * w; pts[i].pz -= kick.z * w; pts[i].py -= 0.3 * h * w;
-          if (this.impT < 0.04) { const c = 0.035 * st * i / (n - 1); pts[i].x += kick.x * c; pts[i].z += kick.z * c; pts[i].px += kick.x * c; pts[i].pz += kick.z * c; } } }
+      if (kick && r.hair && r.a?.pts && !fresh) { const pts = r.a.pts, n = pts.length, kI = r.kI ??= (this._kN = (this._kN || 0) + 1), st = 0.65 + 0.7 * ((kI * 0.618) % 1), sd = ((kI * 0.382 + 0.5) % 1) - 0.5, h = Math.hypot(kick.x, kick.z) || 1;
+        const lx = -kick.z / h * sd * 0.9, lz = kick.x / h * sd * 0.9; // (each strand its own strength, ±35%, and its own way off to the side: a fan, not a plank)
+        for (let i = 1; i < n; i++) { const w = kickG * st * i / (n - 1); pts[i].px -= (kick.x + lx * h) * w; pts[i].pz -= (kick.z + lz * h) * w; pts[i].py += 0.25 * h * w; } }
       if (r.hair) {
         const sp = r.sp, R0 = b.headR * s;
         if (sp) { const hS = this.headS, A = r.at || sp.at; _da.copy(hc).addScaledVector(this._hZ, -A[0] * R0 * hS[2]).addScaledVector(this._hR, A[1] * R0 * hS[1]).addScaledVector(this._hX, A[2] * R0 * hS[0]); } // (on the head as it's drawn, headS; r.at: set on the sheet skull, skullK)

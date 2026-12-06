@@ -387,17 +387,18 @@ const VeeMove = {
   // Driven by the physics' own speed, never a clock of its own. Any other input ends it on its frame (runEligible, brakeLive); the feet
   // are eased into whatever takes them (footEase, seedStride). intensity I: 0 at 4.5 m/s, ~0.45 at the jog, 1 at the sprint
   BRAKE: { from: 4.5, weld: 1.2, inT: 0.09, bodyT: 0.08, relT: 0.12, pivotDot: -0.7, launchT: 0.12, push: 0.55, easeT: 0.18,
-    hy: [-0.235, -0.3], bite: [0.025, 0.04], hold: [1 / 60, 2 / 60], stepT0: 0.07, stepT: [0.14, 0.16], riseT: [0.24, 0.3], stepLift: [0.1, 0.115], hyUp: 0.06, gap: 0.24,
-    lead: { z: [[0.63, 0.57], [0.67, 0.6]], x: [0.1, 0.12], t: [-0.37, -0.43], a: [8, 10] }, rear: { z: [-0.34, -0.30], x: [0.1, 0.12], t: [0.42, 0.50], a: [22, 26] },
+    hy: [-0.235, -0.3], bite: [0.025, 0.04], hold: [1 / 60, 2 / 60], stepT0: 0.07, stepT: [0.14, 0.16], riseT: [0.25, 0.28], stepLift: [0.1, 0.115], hyUp: 0.06, gap: 0.24,
+    lead: { z: [[0.72, 0.66], [0.71, 0.64]], x: [0.1, 0.12], t: [-0.37, -0.43], a: [8, 10] }, rear: { z: [-0.34, -0.30], x: [0.1, 0.12], t: [0.42, 0.50], a: [22, 26] },
     hz: [-0.14, -0.19], back: [16, 21], plunge: [17, 21], twist: [40, 50], counter: [26, 32], pelvis: [0.3, 0.42], chest: [11, 15], side: [10, 14],
     pivot: { lead: [0.43, 0.47], rear: [-0.42, -0.47], hy: [-0.22, -0.25], roll: [17, 21], drive: [0.56, 0.6], lift: [0.1, 0.13], lean: [21, 34], hz: 0.1, oblique: 15, launchHy: [-0.17, -0.2], relT: 0.24 },
-    sparks: [40, 120], burst: [10, 26], dust: [26, 60], kick: [0.022, 0.05], cloth: [2.0, 2.6], hair: [0.75, 0.95], hairFade: 4.5 },
+    sparks: [40, 120], burst: [10, 26], dust: [26, 60], kick: [0.022, 0.05], cloth: [2.0, 2.6], hair: [0.75, 0.95], hairFade: 4.5,
+    oblique: [15, 20], fx: [2, 2.5], fan: [35, 60], mark: [1.2, 2.5] }, // (the stop's: its skid line turned off her path, a hockey stop's; its spray's count and lateral fan; the heel's scar on the floor, m)
   brakeLive(e) {
     const b = e.vm?.brake;
     return !!b && (!b.done || !!b.rel) && e.state === 'free' && e.onGround && !e.guarding && !(e.jumpCharging && e.jumpCharging()) && !e.vm.loadL && !e.vm.story &&
       !(e.rushCharge > 0) && !(e.anim.clip && !e.anim.done);
   },
-  endBrake(e) { const m = e.vm; if (!m) return; m.brake = null; m.sharpLegs = false; e.hemLift = null; if (m.run) { m.run.bk = 0; m.run.bkF = null; m.run.bkHy = null; m.run.bkHv = 0; m.run.bkLag = 0; } },
+  endBrake(e) { const m = e.vm; if (!m) return; if (m.brake?.kind === 'stop' && m.brake.done) m.stopEndT = Time.game; m.brake = null; m.sharpLegs = false; e.hemLift = null; if (m.run) { m.run.bk = 0; m.run.bkF = null; m.run.bkHy = null; m.run.bkHv = 0; m.run.bkLag = 0; } },
   // ended by anything else (an attack, a parry, a dash, a jump, a slide): the action has its frame, the feet are eased from where the
   // brake had them into wherever it puts them over ~4 frames (footEase)
   cutBrake(e) { const J = e.J, m = e.vm; if (m && J?.ftR) { const o = _vkU.set(e.x, e.y, e.z); m.fe = { t: 0, R: J.ftR.clone().sub(o), L: J.ftL.clone().sub(o) }; } // (each foot's place off her root, carried with her: a dash's first frame moves the root 0.35 m)
@@ -488,7 +489,7 @@ const VeeMove = {
       if (b.tz >= B.launchT) { b.fRel = this.visFrac(b); this.pivotHand(e, w, b); b.rel = 1e-6; b.relK = w.bk || 0; b.relT = B.pivot.relT; b.ph = 'rel'; m.sharpLegs = false; }
     } else {
       b.ph = b.tz < 0 ? (b.t < B.inT ? 'in' : 'skid') : b.tz < B.stepT0 ? 'bite' : 'step';
-      if (b.tz >= B.stepT0 + Math.max(stepT, lerp(B.riseT[0], B.riseT[1], I) + 0.02)) { b.done = true; m.brakeExit = Time.game; }
+      if (b.tz >= B.stepT0 + Math.max(stepT, lerp(B.riseT[0], B.riseT[1], I)) + 0.03) { b.done = true; m.brakeExit = Time.game; }
     }
     w.bk = Ease.inOutSine(clamp01(b.t / B.bodyT)); w.bkF = b.F;
     m.sharpLegs = true;
@@ -511,6 +512,7 @@ const VeeMove = {
       else { z = pv ? lerp(P.rear[0], P.rear[1], I) : lerp(L.z[0], L.z[1], I); x = sgn * lerp(L.x[0], L.x[1], I); pitch = lerp(L.t[0], L.t[1], I) * (1 - 0.5 * slap);
         yaw = b.H - sgn * d2r(lerp(L.a[0], L.a[1], I)) + (pv ? b.s * d2r(60) * coil : 0); heel = 0; }
       F.cz = heel ? tip[0] : toe[0]; F.cy = heel ? tip[1] : toe[2];
+      if (!pv) { const o = b.sg * d2r(lerp(B.oblique[0], B.oblique[1], I)) * a, c = Math.cos(o), sn = Math.sin(o), x0 = x; x = x0 * c + z * sn; z = z * c - x0 * sn; } // (the stop's skid turned 15-20° off her path: a hockey stop, both legs seen from behind)
       if (pv) { const o = b.sg * d2r(P.oblique) * coil, c = Math.cos(o), sn = Math.sin(o), x0 = x; x = x0 * c + z * sn; z = z * c - x0 * sn; } // (the coil's line turned ~22° off her path: its width seen from behind)
       if (!F.at) { F.pos.set(e.x + (D[0] * z + Rx * x) * s, 0, e.z + (D[1] * z + Rz * x) * s); F.pos.y = World.groundAt(F.pos.x, F.pos.z, e.y + 0.32); }
       F.pitch = pitch; F.yaw = yaw; F.skid = !F.at && speed > B.weld; F.air = false;
@@ -518,7 +520,7 @@ const VeeMove = {
     }
     // (the trouser hems, dress.js: the biting boot's hem lifted off its vamp through the skid, the push foot's cuff cleared as it drives)
     const rk = b.lead === 'R' ? 'L' : 'R', H = e.hemLift || (e.hemLift = { R: 0, L: 0 });
-    H[b.lead] = pv ? 0 : b.tz < 0 ? 1 : 1 - sstep(0.05, 0.2, b.tz); H[rk] = pv && b.tz >= 0 ? 1 - sstep(0.18, 0.32, b.tz) : 0;
+    H[b.lead] = pv ? 0 : b.tz < 0 ? 1 : 1 - sstep(0.05, 0.2, b.tz); H[rk] = pv && b.tz >= 0 ? 1.5 * (1 - sstep(0.18, 0.32, b.tz)) : 0;
   },
   // the stop's recovery: the trailing boot lifted 6-8 cm and set down in her ready stance, the lead welded where it bit
   stepFoot(e, b, F, k) {
@@ -622,6 +624,9 @@ const VeeMove = {
   },
   brakeFx(e, w, b, speed, along, dt) {
     const B = this.BRAKE, I = b.I, D = b.D, J = e.J, wide = 1 + 0.6 * I, Rx = -D[1], Rz = D[0]; // (wide: the spray fanned out sideways, a drift's, at the sprint)
+    // (a stop's spray: more of it, and fanned 35-60° off her path either side, so it bursts out past her trousers seen from behind)
+    const st = b.kind !== 'pivot', mul = st ? lerp(B.fx[0], B.fx[1], I) : 1, _f = [0, 0];
+    const fan = (sp) => { const an = d2r(crand(B.fan[0], B.fan[1])) * (cchance(0.5) ? 1 : -1), c = Math.cos(an), sn = Math.sin(an); _f[0] = (D[0] * c + Rx * sn) * sp; _f[1] = (D[1] * c + Rz * sn) * sp; return _f; };
     // the cloth thrown on with the speed she sheds (dress.js clothImpulse); the hair's own throw is the bite's
     const lost = Math.max(0, (w.alongPrev ?? along) - along); w.alongPrev = along;
     if (lost > 0 && b.tz < 0) { const k = lost * lerp(B.cloth[0], B.cloth[1], I) * 0.6; e.clothImpulse = [D[0] * k, 0, D[1] * k]; }
@@ -629,22 +634,25 @@ const VeeMove = {
       const lead = b.F[b.lead], rear = b.F[b.lead === 'R' ? 'L' : 'R'], tip = J['boot' + b.lead]?.treadWorld || lead.pos;
       if (b.t >= B.inT && !b.planted) { b.planted = true; if (e === Player) Cam.kickDir(D[0], -0.35, D[1], lerp(B.kick[0], B.kick[1], I) * 0.8);
         // (the heel's strike: a burst off the stiletto as it bites, the entry speed's, so a short jog stop still throws fire)
-        const n = Math.round(lerp(B.burst[0], B.burst[1], I)), v = b.v0;
-        for (let i = 0; i < n; i++) FX.spark(tip.x, tip.y + 0.01, tip.z, D[0] * v * crand(0.25, 0.8) + crand(-2, 2) * wide, crand(0.8, 3.4), D[1] * v * crand(0.25, 0.8) + crand(-2, 2) * wide,
+        const n = Math.round(lerp(B.burst[0], B.burst[1], I) * mul), v = b.v0;
+        for (let i = 0; i < n; i++) if (st && cchance(0.6)) { const f = fan(v * crand(0.35, 0.85)); FX.spark(tip.x, tip.y + 0.01, tip.z, f[0], crand(0.8, 3.4), f[1], { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.14, 0.34), grav: 9, len: 0.07 + 0.04 * I, width: 0.015 }); } else FX.spark(tip.x, tip.y + 0.01, tip.z, D[0] * v * crand(0.25, 0.8) + crand(-2, 2) * wide, crand(0.8, 3.4), D[1] * v * crand(0.25, 0.8) + crand(-2, 2) * wide,
           { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.3), grav: 9, len: 0.06 + 0.04 * I, width: 0.014 });
-        FX.dust(tip.x, tip.y, tip.z, Math.round(2 + 4 * I), { dir: [D[0], D[1]], speed: 2 + 2 * I, up: 0.4, size: [0.12, 0.28], life: [0.3, 0.55] }); }
+        FX.dust(tip.x, tip.y, tip.z, Math.round((2 + 4 * I) * mul), { dir: [D[0], D[1]], speed: 2 + 2 * I, up: 0.4, size: [0.12, 0.28], life: [0.3, 0.55] }); }
       Sound.slideScrape(speed * 0.7);
       const k = sstep(0.4, 3, speed);
       if (!b.planted || !(k > 0)) return;
-      b.sparkAcc += dt * lerp(B.sparks[0], B.sparks[1], I) * k;
-      for (; b.sparkAcc >= 1; b.sparkAcc--) FX.spark(tip.x, tip.y + 0.01, tip.z, D[0] * speed * crand(0.3, 0.7) + crand(-1.5, 1.5) * wide, crand(0.6, 2.6), D[1] * speed * crand(0.3, 0.7) + crand(-1.5, 1.5) * wide,
+      b.sparkAcc += dt * lerp(B.sparks[0], B.sparks[1], I) * k * mul;
+      for (; b.sparkAcc >= 1; b.sparkAcc--) if (st && cchance(0.6)) { const f = fan(Math.max(2.5, speed) * crand(0.45, 0.9)); FX.spark(tip.x, tip.y + 0.01, tip.z, f[0], crand(0.7, 2.8), f[1], { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.28), grav: 9, len: 0.06 + 0.03 * I, width: 0.013 }); } else FX.spark(tip.x, tip.y + 0.01, tip.z, D[0] * speed * crand(0.3, 0.7) + crand(-1.5, 1.5) * wide, crand(0.6, 2.6), D[1] * speed * crand(0.3, 0.7) + crand(-1.5, 1.5) * wide,
         { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.1, 0.24), grav: 9, len: 0.05 + 0.03 * I, width: 0.012 });
-      b.dustAcc += dt * lerp(B.dust[0], B.dust[1], I) * k;
+      b.dustAcc += dt * lerp(B.dust[0], B.dust[1], I) * k * mul;
       for (; b.dustAcc >= 1; b.dustAcc--) { const f = cchance(0.65) ? tip : (J['boot' + (b.lead === 'R' ? 'L' : 'R')]?.treadWorld || rear.pos);
+        if (st) { const d = fan(1); FX.dust(f.x, f.y, f.z, 1, { dir: [d[0], d[1]], speed: 2 + 3 * I * k, up: 0.4, size: [0.12, 0.3], life: [0.3, 0.6] }); continue; }
         const j = crand(-0.75, 0.75) * (wide - 0.4); FX.dust(f.x, f.y, f.z, 1, { dir: [D[0] + Rx * j, D[1] + Rz * j], speed: 1.5 + 2.5 * I * k, up: 0.35, size: [0.1, 0.24], life: [0.25, 0.5] }); }
       if (!b.trail) b.trail = tip.clone();
     }
     if (b.weld && b.trail && !b.scorched) { b.scorched = true; const tip = J['boot' + b.lead]?.treadWorld; // (the heel's line on the tarmac, at the sprint)
+      if (tip && st && typeof Impact !== 'undefined') { const dx = tip.x - b.trail.x, dz = tip.z - b.trail.z, L = Math.max(Math.hypot(dx, dz), lerp(B.mark[0], B.mark[1], I));
+        Impact.hit(1.2 + 1.5 * I, 'line', [tip.x - D[0] * L, tip.y, tip.z - D[1] * L], [D[0], 0, D[1]], { W: 0.035 + 0.02 * I, L, dust: false, cold: true }); } // (the heel's scar on the floor, 1.2-2.5 m)
       if (tip && I > 0.5) FX.slashLine(b.trail.x, b.trail.y + 0.005, b.trail.z, tip.x, tip.y + 0.005, tip.z, { color: '#ffb070', width: 0.012 + 0.006 * I, life: 0.35 }); }
   },
   // the body over it: channels on the stride's pose (mvVeeRun), weighted by w.bk
@@ -654,12 +662,12 @@ const VeeMove = {
     const depth = sstep(0, 0.45, b.u), biteK = pre ? sstep(0.55, 0.92, b.u) : 1 - sstep(0.02, 0.07, tz);
     let hy, lean, hz, yaw, cYaw, roll, hdP, look = 0, tip, cl = 0;
     if (b.kind !== 'pivot') {
-      const riseT = lerp(B.riseT[0], B.riseT[1], I), up = pre ? 0 : Ease.inOutSine(clamp01((tz - B.stepT0 - 0.02) / riseT)); // (held low through the recoil, then a weighted rise over the step)
+      const riseT = lerp(B.riseT[0], B.riseT[1], I), up = pre ? 0 : (x => 1 - (1 - x) * (1 - x))(clamp01((tz - B.stepT0) / riseT)); // (the rise is the step's: up with it, near tall as the boot lands)
       const back = d2r(lerp(B.back[0], B.back[1], I)), plunge = d2r(lerp(B.plunge[0], B.plunge[1], I)), hzB = lerp(B.hz[0], B.hz[1], I);
       hy = lerp(lerp(-0.06, lerp(B.hy[0], B.hy[1], I), depth) - lerp(B.bite[0], B.bite[1], I) * biteK, B.hyUp, up);
       // the torso: back against the skid; on the bite plunged forward in two frames; recovering to her stand through the step
       if (pre) lean = lerp(d2r(4), -back, sstep(0.05, 0.5, b.u));
-      else { const a = Ease.outCubic(sstep(0, 0.035, tz)), r = Ease.inOutSine(sstep(0.05, B.stepT0 + 0.22, tz)); lean = lerp(lerp(-back, plunge, a), d2r(8), r); }
+      else { const a = Ease.outCubic(sstep(0, 0.035, tz)), r = Ease.inOutSine(sstep(0.04, B.stepT0 + 0.15, tz)); lean = lerp(lerp(-back, plunge, a), d2r(8), r); }
       if (!pre && b.hzEnd == null) { const F = b.F[b.lead], a = F.at || F.pos, r = Moves.toRoot(e, a.x, a.z, [0, 0]), s = e.scale || 1;
         b.hzEnd = r[1] / s - 0.035 - (this.stanceOf(e, 0)[1] + this.stanceOf(e, 1)[1]) / 2; } // (the stand's hips over the feet, home together beside the lead: settleFeet)
       hz = pre ? hzB * sstep(0, 0.5, b.u) : lerp(hzB + 0.05 * sstep(0, 0.035, tz), b.hzEnd, up);
@@ -667,7 +675,7 @@ const VeeMove = {
       yaw = sg * d2r(lerp(B.twist[0], B.twist[1], I)) * tw; cYaw = -sg * d2r(lerp(B.counter[0], B.counter[1], I)) * tw; roll = -sg * d2r(lerp(B.side[0], B.side[1], I)) * tw; // (leaned off the slide, a drift's)
       cl = d2r(lerp(B.chest[0], B.chest[1], I)) * (pre ? sstep(0.05, 0.5, b.u) : 1 - up); // (the chest tucked over the brace)
       hdP = -lean * 0.75 + d2r(5) * biteK;
-      tip = lerp(B.pelvis[0], B.pelvis[1], I) * (1 - up);
+      tip = lerp(B.pelvis[0], B.pelvis[1], I) * (1 - up); w.bkUp = up;
     } else {
       const P = B.pivot, S = b.s, lk = pre ? 0 : clamp01(tz / B.launchT), coil = pre ? sstep(0.1, 0.85, b.u) : 1 - Ease.outCubic(sstep(0, 0.7, lk));
       // (the launch stays low and drives out, ~0.85 m, the lean steep; the rise is the release's, over the second stride: w.bk, hipFollow)
@@ -677,7 +685,7 @@ const VeeMove = {
       yaw = -S * d2r(16) * coil; cYaw = S * d2r(22) * coil; roll = -S * d2r(lerp(P.roll[0], P.roll[1], I)) * coil;
       hdP = -lean * 0.6;
       const rem = Math.abs(b.turn) * (1 - this.visFrac(b)); look = Math.min(d2r(75), rem) * sstep(0, 0.3, b.u);
-      tip = lerp(B.pelvis[0], B.pelvis[1], I) * coil;
+      tip = lerp(B.pelvis[0], B.pelvis[1], I) * coil; w.bkUp = 0;
     }
     out.hy = lerp(out.hy, this.hipFollow(w, lerp(out.hy, hy, k)), Math.min(1, k * 40)); // (the follower's own: hipFollow)
     set('hx', 0); set('hz', hz); set('lean', lean); set('cLean', cl); set('yaw', yaw); set('cYaw', cYaw); set('roll', roll); set('pR', 0); set('hdP', hdP);
@@ -691,7 +699,7 @@ const VeeMove = {
   brakeCarry(e, p, J, w, drawn) {
     const b = e.vm.brake, k = w.bk; if (!(k > 0) || !b) return;
     const s = e.scale || 1, I = b.I, R = _vkR, L = _vkL, pv = b.kind === 'pivot', tz = b.tz;
-    const g = pv ? 0 : tz < 0 ? 0 : Ease.outCubic(sstep(0, 0.04, tz)); // (the snap to guard on the bite)
+    const g = pv ? 0 : tz < 0 ? 0 : Ease.outCubic(sstep(0, 0.04, tz)), gS = pv || tz < 0 ? 0 : Ease.inOutSine(sstep(this.BRAKE.stepT0, this.BRAKE.stepT0 + 0.12, tz)); // (the snap to guard on the bite; sheathed, the hilt only as she rises)
     const kk = pv && tz >= 0 ? k * (1 - sstep(0.3, 1, clamp01(tz / this.BRAKE.launchT))) : k;
     if (!drawn) {
       this.hip(e, p, L, _vkF, J); L.addScaledVector(_vkF, 0.05 * s).y += 0.012 * s;
@@ -699,10 +707,12 @@ const VeeMove = {
         const rip = tz < 0 ? 0 : Ease.outCubic(sstep(0, 0.05, tz));
         this.armHand(e, J, p, 'R', lerp(-0.25, lerp(1.0, 1.25, I), rip), d2r(lerp(85, lerp(95, 80, I), rip)), lerp(0.24, lerp(-0.12, 0.02, I), rip), R);
         if (rip > 0 && I > 0.5) R.y -= 0.08 * s * rip * (I - 0.5) * 2;
-      } else this.armHand(e, J, p, 'R', -0.62, d2r(16), lerp(0.36, 0.44, I), R);
-      if (g > 0) { this.hiltHand(e, p, J, _vkU); R.lerp(_vkU, g); }
+      } else { const wd = tz < 0 ? sstep(0, 0.6, b.u) : 1; // (flung wide and low off her side through the skid and the bite: her width from behind)
+        this.armHand(e, J, p, 'R', lerp(-0.62, -0.35, wd), d2r(lerp(16, 42, wd)), lerp(lerp(0.36, 0.44, I), lerp(0.58, 0.7, I), wd), R); R.y -= 0.15 * s * wd; }
+      const gg = pv ? 0 : gS; if (gg > 0) { this.hiltHand(e, p, J, _vkU); R.lerp(_vkU, gg); }
     } else {
-      this.armHand(e, J, p, 'R', lerp(-0.95, 0.45, g), d2r(lerp(18, 52, g)), lerp(lerp(0.34, 0.42, I), 0.1, g), R);
+      const pf = pv && tz >= 0 ? Ease.outCubic(sstep(0, 0.05, tz)) : 0; // (the pivot's launch: the sword arm's elbow bent in to ~120°, the blade whipped in close)
+      this.armHand(e, J, p, 'R', lerp(-0.95, 0.45, g), d2r(lerp(lerp(18, 52, g), 62, pf)), lerp(lerp(0.34, 0.42, I), 0.1, g), R);
       this.armHand(e, J, p, 'L', 0.55, d2r(40), 0.03, L); L.y -= 0.1 * s;
     }
     this.runHand(e, p, J, 'R', R, kk); this.runHand(e, p, J, 'L', L, kk);
@@ -912,7 +922,7 @@ const VeeMove = {
       armSoft: hi > 0 ? lerp(0.04, 0.006, hi) : 0.04 }; // (the extremes' long sword arm near straight: rig.js ik3's soft band narrowed)
     p.lean = p.cLean = 0;
     // the face goes with the spine as the line flattens (rig.js faceSpine): at a sprint a little, at the extremes the whole way
-    e.faceSpine = lerp(lerp(clamp01(w.spK * 0.45 + hi * 0.55), 0.7, sk), 0.6, bk);
+    e.faceSpine = lerp(lerp(clamp01(w.spK * 0.45 + hi * 0.55), 0.7, sk), 0.6, bk * (1 - (w.bkUp || 0))); // (a stop's risen stand hands the face back to the idle's)
     this.footfall(p, v, w, weight * (1 - sk) * (1 - bk));
     rigTorso(e, J, p);
     for (const [i, q] of w.feet.entries()) {
@@ -1326,6 +1336,7 @@ const VeeMove = {
       for (const [k, d] of [['poleR', [0.55, -1, -0.35]], ['poleL', [-0.55, -1, -0.35]]]) { const src = fresh && L[k] ? L[k] : d; for (let i = 0; i < 3; i++) I[k][i] = src[i]; }
       for (const side of ['R', 'L']) I.pitch0[side] = e.J['boot' + side]?.pitch || 0;
       I.from = fresh && !L.idle && m.solvedPose ? copyPose(m.solvedPose, I.fromPose || (I.fromPose = {})) : null; I.hy0 = I.hs.x;
+      if (I.from && m.stopEndT != null && Time.game - m.stopEndT < 0.1) { I.from.lean -= L.lumbarPitch || 0; I.from.cLean -= L.chestPitch || 0; } // (a stop's solved pose carries its spine in lean: taken once, from the spine)
     }
     // out of the walk: its last drawn body eased into the stand's over 0.3 s (the feet keep their ground; the hips have their spring)
     if (I.from && I.age < 0.3) {
