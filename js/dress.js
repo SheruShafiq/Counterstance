@@ -4310,8 +4310,8 @@ class HeroFigure extends Figure {
     (this.lastPos || (this.lastPos = new V3())).copy(J.hip); if (this.vel.length() > 40) this.vel.set(0, 0, 0); // (a teleport isn't speed)
     // a body's transient push on its hair and cloth (ent.clothImpulse, m/s, added once; Vee's brake and pivot, veemove.js): the air they move
     // through as if she still went the other way, so a stop throws the hair and the cuffs forward past her; it dies away at 14/s. None, nothing changes
-    if (ent.clothImpulse) { const I = this.imp || (this.imp = new V3()); I.x += ent.clothImpulse[0]; I.y += ent.clothImpulse[1]; I.z += ent.clothImpulse[2]; ent.clothImpulse = null; }
-    if (this.imp) { this.imp.multiplyScalar(Math.exp(-14 * dt)); if (this.imp.lengthSq() < 1e-6) this.imp = null; else { this.vel.sub(this.imp); this.impA = this.imp.clone(); } }
+    if (ent.clothImpulse) { const I = this.imp || (this.imp = new V3()); I.x += ent.clothImpulse[0]; I.y += ent.clothImpulse[1]; I.z += ent.clothImpulse[2]; this.impK = ent.clothImpulse[3] ?? 14; ent.clothImpulse = null; this.impNew = true; this.impT = 0; } else { this.impNew = false; this.impT = (this.impT ?? 99) + dt; } // ([3]: its fade, /s: a stop's bite throws the hair on for ~0.25 s)
+    if (this.imp) { this.imp.multiplyScalar(Math.exp(-(this.impK ?? 14) * dt)); if (this.imp.lengthSq() < 1e-6) this.imp = null; else { this.vel.sub(this.imp); this.impA = this.imp.clone(); } }
     const spd = Math.hypot(this.vel.x, this.vel.z), sk = this.speedK = clamp01((spd - 2) / 10), hk = clamp01(spd / 1.2), tt = ent.time || now; // (hk: moving at all: a hanging trouser leg follows the leg from a walk, 2026-10-06, night, the user: "everytime she walks they bounce around so much I can see her whole leg")
     // the air the cloth moves through: the wind, and, running on the spot in the model viewer, the air going past as it would (ent.drift)
     const air = this.air || (this.air = [0, 0]); air[0] = (World.wind || 0) - (ent.drift ? ent.drift.x : 0); air[1] = -(ent.drift ? ent.drift.z : 0);
@@ -4381,6 +4381,8 @@ class HeroFigure extends Figure {
             // floor (Beat 0A). Now the last ring sits 6.5 cm over the boot's tread whichever way the ankle is solved, draping onto the collar
             // and vamp, the lowest fifth of each leg a centimetre off the other's (med) so from behind the passing legs part)
             C.y = lerp(C.y, boot.y + 0.065 * s, hk0);
+            // (hemLift, veemove.js's brake: the biting boot's hem drawn up off the vamp and in, the pivot's push foot's cuff cleared)
+            if (p.hlT !== tt) { p.hlT = tt; p.hl = lerp(p.hl || 0, ent.hemLift?.[p.side] || 0, 1 - Math.exp(-24 * dt)); } const hl = p.hl; if (hl > 0.001) { C.y += 0.07 * s * hl * hk0; p.hlK = hl * hk0; } else p.hlK = 0;
             Tn.lerp(_db.set(0, -1, 0), hem * (0.82 - 0.28 * hk)).normalize();
           }
           let w = 0; if (p.sim) { w = p.sim.w(u); if (w > 0.001) this.follow(p, i, C, w, dt); }
@@ -4388,7 +4390,7 @@ class HeroFigure extends Figure {
           else limbFrame(Tn, ref, X, Z);
           // (wrap: a wide leg pressed to the limb by the air at speed, its lower part narrowing: Vee's trousers, 2026-10-17, FB-973, below)
           const wf = p.wrap ? (legMin(u, this.build.r) + 0.012) * s : 0; // (a wrapped leg never narrower than the limb inside it, plus the cloth)
-          const fl = (p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1) * (p.wrap ? 1 - p.wrap * sk * sstep(0.15, 0.7, u) : 1), rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
+          const fl = (p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1) * (p.wrap ? 1 - p.wrap * sk * sstep(0.15, 0.7, u) : 1) * (p.hlK ? 1 - 0.3 * p.hlK : 1), rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
           // (p.r is a fixed shape of (u, θ), and both are the same every frame for a ring's vertex: worked out once, kept at full precision;
           // 2026-11-04, the second hero's body cost: his wraps' sheet girths were ~2 ms a frame, re-evaluated per vertex)
           const rc = p.rc && p.rcR === p.r ? p.rc : (p.rcR = p.r, p.rc = new Float64Array(R * p.l.C).fill(NaN)), ro = i * p.l.C;
@@ -5023,8 +5025,15 @@ class HeroFigure extends Figure {
     const wind = [World.wind * 2 - this.vel.x * 3, 0.6, -this.vel.z * 3], o = { gravity: 4.5, wind, drag: 0.08, flutter: 14 + spd * 2.4, time: tt, floor: ent.y + 0.02 };
     const wk = streakGlow(ent === Player ? Combat.streak : ent.net && ent.net.sk); // the streak's glow (his rig's screen; Vee's is her blade, player.js)
     { const x = this._sx0 || (this._sx0 = { J: { hpR: new V3(), hpL: new V3(), knR: new V3(), knL: new V3(), ftR: new V3(), ftL: new V3(), F: new V3(), Rt: new V3() } }); for (const k in x.J) x.J[k].copy(J[k]); x.o = o; x.wind = wind; x.dt = dt; x.s = s; x.spd = spd; x.tt = tt; } // (what the straps hang by: strapAt)
+    // (a throw on the hair itself (Vee's brake bite, veemove.js: the one impulse that sets its own fade): each strand flung on along it, the
+    // tips most, the strands staggered in strength so they fan in layers; the wind term alone never reached them)
+    const kick = this.impA && this.impK !== 14 && this.impT < 0.07 ? this.impA : null, kickG = 60 * dt * dt, settle = this.impK !== 14 && this.impT >= 0.07 && this.impT < 0.5;
     for (const r of rigHid ? [] : this.ropes) {
       const fresh = !r.ok; r.ok = true;
+      if (settle && r.hair && r.a?.pts && !fresh) for (const q of r.a.pts) { q.px += (q.x - q.px) * 0.12; q.pz += (q.z - q.pz) * 0.12; } // (then it falls back, not hung out on its own swing)
+      if (kick && r.hair && r.a?.pts && !fresh) { const pts = r.a.pts, n = pts.length, st = 0.5 + 0.5 * ((((r.kI ??= (this._kN = (this._kN || 0) + 1)) * 0.618) % 1)), h = Math.hypot(kick.x, kick.z);
+        for (let i = 1; i < n; i++) { const w = kickG * st * i / (n - 1); pts[i].px -= kick.x * w; pts[i].pz -= kick.z * w; pts[i].py -= 0.3 * h * w;
+          if (this.impT < 0.04) { const c = 0.035 * st * i / (n - 1); pts[i].x += kick.x * c; pts[i].z += kick.z * c; pts[i].px += kick.x * c; pts[i].pz += kick.z * c; } } }
       if (r.hair) {
         const sp = r.sp, R0 = b.headR * s;
         if (sp) { const hS = this.headS, A = r.at || sp.at; _da.copy(hc).addScaledVector(this._hZ, -A[0] * R0 * hS[2]).addScaledVector(this._hR, A[1] * R0 * hS[1]).addScaledVector(this._hX, A[2] * R0 * hS[0]); } // (on the head as it's drawn, headS; r.at: set on the sheet skull, skullK)
