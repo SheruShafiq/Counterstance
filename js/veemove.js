@@ -2301,6 +2301,7 @@ const VeeMove = {
     p.sq = 1; // (held, no squash)
     P.faceSpine = Math.max(P.faceSpine || 0, 0.6 * w); // (the face a little down the runway with the spine, rig.js: level, the neck bent 63°)
     const m = this.st(P), e = this.chargeIn(P, p, m, lt, 0.22); m.sayaIai = w * e;
+    if (e < 1) p.hy -= 0.035 * Math.sin(Math.PI * e); // (round 6, Neon: as the backstep's lean-back passed through upright her head rose before the descent: the hips dip through it)
     this.swordHands(P, p, w * e, k, t, kind, true, d2r(8), [0.1, -0.78, -0.62], [0.14, -0.86, -0.48]); // (the hands solved on the blended body: through the blend they travel, never swing out)
   },
   // into a charge from the pose she was in (the backstep's crouch, the stand): one ease from it, so nothing under it (PROC_CROUCH's snap, the

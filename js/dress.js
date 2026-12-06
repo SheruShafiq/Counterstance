@@ -4352,8 +4352,9 @@ class HeroFigure extends Figure {
         // the knee bends the leg follows the shin instead of hanging a pouch off the knee, its rings stay square to the shin, the knee and upper
         // calf drawn in (more side to side), and the hem hangs level round the boot)
         const iaiT = p.caps === 'vee' && p.wide && p.boot && typeof Variant !== 'undefined' && Variant.get('chargePose') === 'iai';
-        let bendK = 0;
-        if (iaiT) { const sd = p.ch === 'legR', a = sd ? J.hpR : J.hpL, k = sd ? J.knR : J.knL, f = sd ? J.ftR : J.ftL; _da.subVectors(k, a).normalize(); _db.subVectors(f, k).normalize(); bendK = sstep(0.3, 0.95, 1 - _da.dot(_db)); }
+        let bendK = 0, shinT = 0;
+        if (iaiT) { const sd = p.ch === 'legR', a = sd ? J.hpR : J.hpL, k = sd ? J.knR : J.knL, f = sd ? J.ftR : J.ftL; _da.subVectors(k, a).normalize(); _db.subVectors(f, k).normalize(); bendK = sstep(0.3, 0.95, 1 - _da.dot(_db));
+          shinT = sstep(0.12, 0.35, 1 + _db.y); } // (round 6, Neon: the shin pitched back off a raised heel: a levelled hem stood out behind the heel as a lump and buckled round the sole)
         for (let i = 0; i < R; i++) {
           const u = p.us ? p.us[i] : lerp(p.u0, p.u1, i / (R - 1)); let at;
           if (u < 0) { at = ch.at(0); _da.copy(at.p).addScaledVector(at.t, u * Lc); _dc.p.copy(_da); at = _dc; } else at = ch.at(u * Lc);
@@ -4363,14 +4364,16 @@ class HeroFigure extends Figure {
           if (p.hangC && u > p.hangC[0]) { const hw = p.hangC[1] * sstep(p.hangC[0], p.hangC[0] + 0.3, u) * (1 - 0.9 * hk) * (iaiT ? 1 - 0.85 * bendK : 1), h0 = ch.at(p.hangC[0] * Lc); _hang.copy(h0.p); _hang.y -= (u - p.hangC[0]) * Lc; C.lerp(_hang, hw); if (u >= 0) { const a2 = ch.at(u * Lc); Tn.copy(a2.t); } Tn.lerp(_db.set(0, -1, 0), hw).normalize(); }
           if (p.hang) { const h = sstep(0.55, 1.0, u) * (p.hangC ? 1 - 0.7 * hk : 1) * (iaiT ? 1 - 0.75 * bendK : 1); Tn.lerp(_db.set(0, -1, 0), h * 0.85).normalize(); } // a wide hem hangs: its rings tip level (less at a run, where the leg leads it)
           if (p.boot) {
-            const boot = p.boot.m.position, hk0 = sstep(0.68, p.u1, u), hem = 0.82 * hk0, med = 0.009 * s * sstep(0.7, p.u1, u) * (p.side === 'L' ? -1 : 1);
+            let boot = p.boot.m.position; const hk0 = sstep(0.68, p.u1, u), hem = 0.82 * hk0, med = 0.009 * s * sstep(0.7, p.u1, u) * (p.side === 'L' ? -1 : 1);
+            let bY = boot.y + 0.065 * s;
+            if (shinT > 0) { const bm = p.boot.m, q = this._hbT || (this._hbT = new V3()); q.copy(VEE_BOOT_ANKLE).multiplyScalar(s).applyQuaternion(bm.quaternion).add(bm.position); bY = lerp(bY, q.y, shinT); q.lerpVectors(boot, q, shinT); boot = q; } // (Iai, round 6: off a raised heel the cuff closes at the ankle, not round the tread behind it)
             C.x = lerp(C.x, boot.x, hem) + J.Rt.x * med;
             C.z = lerp(C.z, boot.z, hem) + J.Rt.z * med;
             // (v8.1, the user, walk_05x.mp4: "floating on sticks": the hem stood ~10 cm up the boot's shaft with the walk's ankle 10.5 cm off the
             // floor (Beat 0A). Now the last ring sits 6.5 cm over the boot's tread whichever way the ankle is solved, draping onto the collar
             // and vamp, the lowest fifth of each leg a centimetre off the other's (med) so from behind the passing legs part)
-            C.y = lerp(C.y, boot.y + 0.065 * s, hk0);
-            Tn.lerp(_db.set(0, -1, 0), iaiT ? Math.max(hem * (0.82 - 0.28 * hk), 0.92 * hk0) : hem * (0.82 - 0.28 * hk)).normalize();
+            C.y = lerp(C.y, bY, hk0);
+            Tn.lerp(_db.set(0, -1, 0), iaiT ? lerp(Math.max(hem * (0.82 - 0.28 * hk), 0.92 * hk0), hem * 0.3, shinT) : hem * (0.82 - 0.28 * hk)).normalize(); // (Iai: level round an upright shin; along a pitched-back one, so it drapes down it)
           }
           let w = 0; if (p.sim) { w = p.sim.w(u); if (w > 0.001) this.follow(p, i, C, w, dt); }
           if (carry) { swingTo(this._lt, Tn, carry, carry); carry.addScaledVector(Tn, -Tn.dot(carry)).normalize(); this._lt.copy(Tn); X.copy(carry); Z.crossVectors(Tn, X); }
@@ -4383,11 +4386,12 @@ class HeroFigure extends Figure {
           const rc = p.rc && p.rcR === p.r ? p.rc : (p.rcR = p.r, p.rc = new Float64Array(R * p.l.C).fill(NaN)), ro = i * p.l.C;
           // (Loft.ring's own sums, written out: its θ, cos and sin kept per column, the ripple's sines only where there is one)
           const L = p.l, LP = L.pos, LC = L.C, cs = L.cs || (L.cs = L.trig()), wave = rip !== 0 || flut !== 0; let o = ro * 3;
-          const kb = iaiT ? bendK * sstep(0.28, 0.42, u) * (1 - sstep(0.66, 0.8, u)) : 0, kR = 1 - 0.24 * kb, kX = 1 - 0.14 * kb; // (Iai: the knee band drawn in)
+          const hb = iaiT ? shinT * sstep(0.7, 0.93, u) : 0; // (Iai, round 6: along a pitched-back shin the cuff closes round the ankle, as the run's trailing leg has it, so the raised heel reads)
+          const kb = iaiT ? bendK * sstep(0.28, 0.42, u) * (1 - sstep(0.66, 0.8, u)) : 0, kR = (1 - 0.24 * kb) * (1 - 0.42 * hb), kX = 1 - 0.14 * kb; // (Iai: the knee band drawn in)
           for (let j = 0; j < LC; j++) {
             const th = cs[j * 3]; let r0 = rc[ro + j]; if (r0 !== r0) r0 = rc[ro + j] = p.r(u, th);
             let r = Math.max(wf, r0 * s * fl * (wave ? 1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5) : 1)), l0 = cs[j * 3 + 1] * r, l2;
-            if (kb > 0) { r = Math.max(wf, r * kR); l0 = cs[j * 3 + 1] * r * kX; }
+            if (kb > 0 || hb > 0) { r = Math.max(wf, r * kR); l0 = cs[j * 3 + 1] * r * kX; }
             l2 = cs[j * 3 + 2] * r;
             LP[o++] = C.x + X.x * l0 + Tn.x * 0 + Z.x * l2; LP[o++] = C.y + X.y * l0 + Tn.y * 0 + Z.y * l2; LP[o++] = C.z + X.z * l0 + Tn.z * 0 + Z.z * l2;
           }
