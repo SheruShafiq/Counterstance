@@ -423,9 +423,9 @@ const Cam = {
     if (bc) { _v3.x += bc.x; _v3.z += bc.z; _v3.addScaledVector(rr, bc.sx); _v3.y += bc.sy; }
     if (cine && cine.up) cam.up.copy(cine.up); else if (cam.up.y !== 1) cam.up.set(0, 1, 0); // (a composed shot may say which way is up: one looking straight down, ?fall=2's eclipse)
     cam.lookAt(_v3);
-    cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.055 * s + Noise.n1(bt + 130) * 0.005 * buf);
+    cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.055 * s + Noise.n1(bt + 130) * 0.005 * buf + (bc ? bc.rl : 0));
     this.airFov = damp(this.airFov || 0, (P.airK || 0) * 16, 4, dt); // big air: wide
-    const rawFov = (this.fovBase + (fpp ? 14 : 0) + this.fovSpeed + this.fovX + this.airFov - (this.aimK || 0) * 7) * (1 - this.punch * Math.max(0.25, Settings.get('motionFx'))) + (cine ? cine.fovAdd || 0 : 0) + (bc ? bc.f : 0);
+    const rawFov = (this.fovBase + (fpp ? 14 : 0) + this.fovSpeed + this.fovX + this.airFov - (this.aimK || 0) * 7) * (1 - this.punch * Math.max(0.25, Settings.get('motionFx'))) + (cine ? cine.fovAdd || 0 : 0) + (bc ? bc.fo : 0);
     const fov = clamp(rawFov, 24, 96); // clamped cleanly so extreme overdrive widens dramatically without fisheye collapse
     World.fadeOccluders(cam.position, this.look, dt);
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
