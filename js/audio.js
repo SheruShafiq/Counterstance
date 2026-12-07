@@ -617,22 +617,28 @@ registerProcessor('cs-tp', CsTp);`;
   function driveKick(I = 0.6) {
     if (!ok()) return; const t = now(), L = Math.pow(10, (10 * I - 12) / 20), o = out('sfx', 0), c = lvBus(o, L), d = hitBus(o, 1.6 + 0.4 * I, 0.75 * L, t + 0.45);
     crack({ t, gain: 0.2, dest: c, f: 3200, d: 0.014 }); // the stiletto's crack, clean
-    noise({ t: t + 0.002, a: 0.002, d: 0.07, gain: 0.8 + 2.3 * I, dest: c, filter: 'bandpass', f: 3400, f2: 6000, q: 2 }); // the steel scratched over the grit, clean
+    for (let i = 0; i < 3; i++) noise({ t: t + 0.002 + i * crand(0.005, 0.009), a: 0.0003, d: crand(0.002, 0.004), gain: (0.5 + 1.4 * I) * (1 - 0.25 * i), dest: c, filter: 'bandpass', f: crand(3400, 5200), q: 2 }); // the steel scratched over the grit: three chips (r2: was a 70 ms 3.4 -> 6 kHz hiss)
     noise({ t, a: 0.003, d: 0.07 + 0.06 * I, gain: 1.0 + 2.6 * I, dest: d, filter: 'bandpass', f: 1500, f2: 700, q: 1.3, shaper: softCurve }); // the grit scraped back
     noise({ buf: brown, t: t + 0.003, a: 0.003, d: 0.085 + 0.025 * I, gain: 1.0 + 1.2 * I, dest: d, filter: 'bandpass', f: 300, f2: 150, q: 1.2, shaper: softCurve }); // its chest, the brake's and pivot's family
     tone({ type: 'sine', f: 105, f2: 50, t: t + 0.005, a: 0.004, d: 0.14 + 0.03 * I, gain: 0.9 - 0.1 * I, dest: c, fEnd: 0.075 }); // the push's kick, behind the crack
-    noise({ t: t + 0.008, a: 0.004, d: 0.09, gain: 0.6 + 2.4 * I, dest: d, filter: 'bandpass', f: 2500, f2: 5500, q: 1.6 }); // the cloth's whip
-    noise({ t: t + 0.025, a: 0.0015, d: 0.07, gain: 0.6 + 0.3 * I, dest: d, filter: 'bandpass', f: 2400, f2: 4200, q: 1.8 }); // the trousers' snap
-    sweep3({ t: t + 0.01, a: 0.008, d: 0.15 + 0.07 * I, gain: 0.4 + 3.4 * I, dest: d, f: [800, 4200, 2400], q: 1.4 }); // the air she tears into, carried on
+    // (2026-12-07 r2, the director's "air blow": the cloth's whip (a 2.5 -> 5.5 kHz band, 90 ms), the trousers' snap (70 ms) and the air she
+    // tore into (a 0.15-0.22 s sweep), about half its A-weighted energy, are grains now: the cloth snapped taut, the trousers a beat behind,
+    // and the grit she throws back trailing ~80 ms)
+    clothSnap(t + 0.008, 3, (0.6 + 1.6 * I) * MV_LV.dk, d); // the cloth's whip
+    clothSnap(t + 0.03, 2, (0.5 + 0.6 * I) * MV_LV.dk, d); // the trousers' snap
+    for (let i = 0, n = 3 + Math.round(4 * I), tt = t + 0.02; i < n; i++, tt += crand(0.01, 0.016)) grain(tt, (0.5 + 1.6 * I) * MV_LV.dk * (1 - 0.1 * i), d); // the grit thrown back
   }
+  // (2026-12-07 r2, the director's "air blow": it was 97% air, a 0.22 s torn-air sweep, a low-mid rip, a cloth whip and an air slice. Now a
+  // boot driving off the concrete: the toe's crack and its bite into the grit, grit pushed back, the push's low body and kick, the cloth
+  // snapped taut (2-3 grains); at the old one's A-weighted level)
   function pivotLaunch(I = 1, g = 1) { // (g: as pivotPlant's)
-    if (!ok()) return; const t = now(), S = brkS(I), L = brkDb(4.5, I) * g, o = out('sfx', 0), c = lvBus(o, L), d = hitBus(o, 1.6 + 0.3 * S, 0.62 * L, t + 0.4); if (S > 0.5 && g >= 1) duckMix('brake');
-    crack({ t, gain: 0.25, dest: d, f: 3200, d: 0.01 }); // the toe's push off the grit
-    sweep3({ t, a: 0.01, d: 0.21, gain: 3 + 1 * S, dest: d, f: [450, 3800, 1600], q: 1.5 }); // the air torn
-    noise({ t, a: 0.006, d: 0.2 - 0.01 * S, gain: 1.4 + 0.6 * S, dest: d, filter: 'bandpass', f: 180, f2: 900, q: 1.2, shaper: softCurve }); // its chest: a low-mid rip
-    noise({ t: t + 0.01, a: 0.004, d: 0.11, gain: 3.2 + 1.2 * S, dest: d, filter: 'bandpass', f: 2500, f2: 5500, q: 1.6 }); // the cloth's whip
-    if (S > 0) noise({ t: t + 0.004, a: 0.004, d: 0.07, gain: 0.7 * S, dest: c, filter: 'bandpass', f: 3400, q: 1 }); // the sprint's air slice, 2-5 kHz, clean
-    tone({ type: 'sine', f: 125, f2: 55, t, a: 0.003, d: 0.275 + 0.035 * S, gain: 0.7 + 0.18 * S, dest: c, fEnd: 0.09 }); // the push's kick, clean, down to 55 Hz in 90 ms
+    if (!ok()) return; const t = now(), S = brkS(I), L0 = brkDb(4.5, I) * g, L = MV_LV.pl * L0, o = out('sfx', 0), c = lvBus(o, L), k = lvBus(o, L0), d = hitBus(o, 1.6 + 0.3 * S, 0.62 * L, t + 0.4); if (S > 0.5 && g >= 1) duckMix('brake'); // (the kick at the old level, under the limiter's knee: the level is the contact's)
+    crack({ t, gain: 0.3 + 0.2 * S, dest: c, f: 3000, d: 0.006 }); // the toe's crack
+    noise({ t, a: 0.0003, d: 0.014, gain: 2.4 + 1.2 * S, dest: d, filter: 'bandpass', f: 1600, f2: 900, q: 1.4, shaper: hardCurve }); // its bite into the grit
+    for (let i = 0, n = 7 + Math.round(4 * S), tt = t + 0.004; i < n; i++, tt += crand(0.008, 0.014)) grain(tt, (2.2 + 1.2 * S) * (1 - 0.07 * i), d); // the grit pushed back, ~0.1 s
+    noise({ buf: brown, t: t + 0.003, a: 0.003, d: 0.09, gain: 1.6 + 0.6 * S, dest: d, filter: 'bandpass', f: 280, f2: 140, q: 1.2, shaper: softCurve }); // the push's body
+    clothSnap(t + 0.02, S > 0.5 ? 3 : 2, 2.0 + 1.0 * S, d); // the cloth snapped taut
+    tone({ type: 'sine', f: 125, f2: 55, t, a: 0.003, d: 0.275 + 0.035 * S, gain: 0.7 + 0.18 * S, dest: k, fEnd: 0.09 }); // the push's kick, clean, down to 55 Hz in 90 ms
   }
   // Vee's coil, the charged jump's hold (System E round 2, Neon: "a battery meter, not straining concrete"): a sub-bass pressure rumble
   // (40-80 Hz) heaving with her breath (~1.75 Hz), and the concrete's stress creaks and grinds under her, more and lower as the charge
@@ -676,24 +682,25 @@ registerProcessor('cs-tp', CsTp);`;
   // the coil let go (veemove.js chargeFx, over the shared jumpLaunch and pivotLaunch): a chest-hitting 35-60 Hz punch, the concrete
   // fracturing under her boots, a second knock and the debris raining down; I 0.6-1 by the charge; its level under the ultra sprint's launch
   function coilRelease(I = 1, g = 1) {
-    if (!ok()) return; const t = now(), o = out('sfx', 0), L = MV_LV.cr * g * (0.55 + 0.45 * I), c = lvBus(o, 0.75 * L), d = hitBus(o, 2.4, 2.2 * L, t + 0.8); duckMix('brake'); // (the punch clean and under the limiter's knee: at 1.9x it peaked at -2 dBFS and squashed the launch over it; the loudness in the fracture and the air)
-    tone({ type: 'sine', f: 62, f2: 34, t, a: 0.004, d: 0.42 + 0.12 * I, gain: 1.5, dest: c, fEnd: 0.3 }); // the punch
-    noise({ buf: brown, t, a: 0.003, d: 0.3, gain: 2.6, dest: d, filter: 'lowpass', f: 220, f2: 60, fTime: 0.3, shaper: softCurve }); // its body
-    crunch({ t: t + 0.004, f: 520, d: 0.09, gain: 0.9, dest: d }); crunch({ t: t + 0.03, f: 340, d: 0.12, gain: 0.7, dest: d }); // the slab fracturing
-    noise({ t: t + 0.002, a: 0.001, d: 0.05, gain: 2.2, dest: d, filter: 'bandpass', f: 2600, f2: 1500, q: 1.1, shaper: hardCurve }); // its crack
+    if (!ok()) return; const t = now(), o = out('sfx', 0), L = MV_LV.cr * g * (0.55 + 0.45 * I), c = lvBus(o, 0.75 * L), d = hitBus(o, 2.4, 2.2 * L, t + 0.8), s = t + 0.0045; duckMix('brake'); // (the punch clean and under the limiter's knee: at 1.9x it peaked at -2 dBFS and squashed the launch over it; the loudness in the fracture and the air)
+    // (r2, 2026-12-07: the crack alone for its first 4.5 ms and every low layer staggered behind it (s), so the limiter has room for the slam;
+    // round 1 lost 1.5 dB of it with the air gone and its debris stood alone as late pops)
+    noise({ t, a: 0.0003, d: 0.045, gain: 2.6 * MV_LV.crf, dest: d, filter: 'bandpass', f: 2600, f2: 1500, q: 1.1, shaper: hardCurve }); // its crack
+    crunch({ t: t + 0.001, f: 900, d: 0.05, gain: 1.0 * MV_LV.crf, dest: d }); crunch({ t: t + 0.004, f: 520, d: 0.08, gain: 0.9, dest: d }); crunch({ t: t + 0.026, f: 340, d: 0.1, gain: 0.7, dest: d }); // the slab fracturing
+    tone({ type: 'sine', f: 62, f2: 34, t: s, a: 0.004, d: 0.42 + 0.12 * I, gain: 1.5, dest: c, fEnd: 0.3 }); // the punch
+    noise({ buf: brown, t: s + 0.02, a: 0.008, d: 0.26, gain: 2.6, dest: d, filter: 'lowpass', f: 220, f2: 60, fTime: 0.28, shaper: softCurve }); // its body, after the slam
     // (round 3, Neon: "a short dry snap", no detonation. Under it a chest-hitting boom, 55 -> 32 Hz over 0.8 s (A-weighting barely counts it:
-    // weight without the meter), then the pressure wave: ~220 ms of air rolling out, its filter closing from 1.8 kHz to 200 Hz, with the
-    // concrete's debris scattered through it and a rising rip of wind)
-    tone({ type: 'sine', f: 55, f2: 32, t: t + 0.006, a: 0.006, d: 0.65 + 0.15 * I, gain: 1.15 * I, dest: c, fEnd: 0.45 }); // the boom
-    tone({ type: 'triangle', f: 96, f2: 58, t: t + 0.006, a: 0.004, d: 0.22, gain: 0.12 * I, dest: d, fEnd: 0.4 }); // its edge, so small speakers hear it
+    // weight without the meter))
+    tone({ type: 'sine', f: 55, f2: 32, t: s + 0.002, a: 0.006, d: 0.65 + 0.15 * I, gain: 1.15 * I, dest: c, fEnd: 0.45 }); // the boom
+    tone({ type: 'triangle', f: 96, f2: 58, t: s + 0.002, a: 0.004, d: 0.22, gain: 0.12 * I, dest: d, fEnd: 0.4 }); // its edge, so small speakers hear it
     // (2026-12-07, the director on the jumps: "the weird air blow effect": the air ripped upward (0.36 s), the pressure wave (0.25 s) and the
-    // wind's rip (0.26 s), swept and held bands of noise, ~45% of its A-weighted energy, are gone. Their length is the concrete's now: a
-    // second low knock ~110 ms in, the slab settling, and the debris raining down over ~0.4 s)
-    const T = MV_LV.crt * I; // (the tail's own level: the limiter holds the front)
-    tone({ type: 'sine', f: 78, f2: 38, t: t + 0.11, a: 0.003, d: 0.2, gain: 0.9 * T, dest: c, fEnd: 0.15 }); // the second knock
-    noise({ buf: brown, t: t + 0.11, a: 0.002, d: 0.09, gain: 1.8 * T, dest: d, filter: 'bandpass', f: 170, q: 1.2, shaper: softCurve });
-    crunch({ t: t + 0.112, f: 300, d: 0.08, gain: 0.5 * T, dest: d });
-    for (let i = 0; i < 11; i++) { const u = (i * 0.6180339) % 1; crunch({ t: t + 0.045 + 0.36 * u * u, f: 700 + 1600 * ((i * 0.381966) % 1), d: 0.025 + 0.02 * u, gain: (0.16 - 0.009 * i) * T, dest: d }); } // the debris
+    // wind's rip (0.26 s), ~45% of its A-weighted energy, are gone. r2: the debris one event, dense and loud right behind the slam and
+    // thinning fast (~60 ms decay), each crunch lower and duller than the last, the last at ~0.3 s; a low knock as the slab settles)
+    const T = MV_LV.crt * I;
+    for (let i = 0, n = 16; i < n; i++) { const u = i / (n - 1), tt = t + 0.006 + 0.29 * Math.pow(u, 1.8) + crand(-0.002, 0.002), k = Math.exp(-(tt - t) / 0.06);
+      crunch({ t: tt, f: 1800 * (1 - 0.75 * u), d: 0.02 + 0.035 * u, gain: 0.3 * k * T, dest: d, q: 0.8 + 0.6 * u }); } // the debris
+    tone({ type: 'sine', f: 78, f2: 38, t: t + 0.09, a: 0.004, d: 0.18, gain: 0.6 * T, dest: c, fEnd: 0.14 }); // the slab settling
+    noise({ buf: brown, t: t + 0.09, a: 0.004, d: 0.08, gain: 1.0 * T, dest: d, filter: 'bandpass', f: 170, q: 1.2, shaper: softCurve });
   }
 
   // Every chain a sound builds is let go once the sound is over (CS-050, FB-893, 2026-10-16: her iPhone in a wave of four, "the fps was just
@@ -2005,7 +2012,7 @@ registerProcessor('cs-tp', CsTp);`;
     tone({ type: 'sine', f: 120, f2: 48, t, a: 0.002, d: 0.12, gain: 0.7 * k, dest: d });
   }
   // the levels of the moves' sounds rebuilt from contact (2026-12-07), each matched to the old one's A-weighted energy through the master chain
-  const MV_LV = { jp: 1.6, jpg: 2.5, as: 0.6, cf: 0.6, cr: 0.7, crt: 3.5, ld: 2.7 }; // (jpg: jumpPush's grit, crt: the release's tail: the master's limiter holds their fronts, so their level is in their length)
+  const MV_LV = { jp: 1.6, jpg: 2.5, as: 0.33, cf: 0.6, cr: 0.7, crt: 9, crf: 1, ld: 2.7, pl: 1.5, dk: 3, ad: 0.18 }; // (r2: pl pivotLaunch's contact, dk driveKick's grains, ad the air dash, crt the release's debris and settle, crf its front) // (jpg: jumpPush's grit, crt: the release's tail: the master's limiter holds their fronts, so their level is in their length)
   // The player's dash, say('dash') (2026-12-07, the director: "I also don't like dash sfx"). It was dashTear above: a crack, a 170 ms
   // flanged white-noise tear falling 1.4 kHz -> 380 Hz and a 120 -> 48 Hz sine, 91% of its A-weighted energy the flanged air (dashTear
   // stays for the ultra sprint's gear shifts and tears and the rest). Now no whoosh: contact, in the heel's language (heelScrape), nothing
