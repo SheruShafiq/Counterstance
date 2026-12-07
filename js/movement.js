@@ -794,17 +794,18 @@ Object.assign(Player, {
       this.coilT += dt;
       const minT = MV.RUSH_TAP;
       if (this.coilT < minT) return;
+      if (was < minT && this.hero === 'vee') VeeMove.cue(this, 'rcharge', 'start', VeeMove.rushCtx(this)); // (Vee's sprint charge, cue sheet: the beats on its own sound's, veemove.js SHEETS.rcharge)
       if (VeeMove.skidding(this)) this.brakeSkid(dt, sp, was < minT || !this._wasSkid);
       else if (VeeMove.overCharging(this)) this.coilSpeed0 = Math.max(this.coilSpeed0 || 0, sp);
       this._wasSkid = VeeMove.skidding(this);
       if (this.rushCharge < 1) {
         this.rushCharge = Math.min(1, this.rushCharge + dt * Combat.chargeRate() / MV.RUSH_CHARGE);
-        if (this.rushCharge >= 1) Sound.say('rushLevel', { L: 1 });
+        if (this.rushCharge >= 1) { Sound.say('rushLevel', { L: 1 }); if (this.hero === 'vee') VeeMove.cue(this, 'rcharge', 'full', VeeMove.rushCtx(this)); }
       } else if (Combat.debt > 0) { // past full: pour Weight into the sprint, as much as you hold (no ceiling since 2026-10-05: the user, "we are removing charge caps on things like sprint and jump")
         this.rushBurnT += dt * Combat.chargeRate();
         if (this.rushBurnT >= MV.RUSH_BURN_T) {
           this.rushBurnT = 0; Combat.debt--; this.rushBonus += MV.RUSH_GAIN;
-          Sound.rushBurn(this.rushBonus); if (Settings.get('motionFx') > 0 && this.hero !== 'vee') FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
+          Sound.rushBurn(this.rushBonus); if (this.hero === 'vee') VeeMove.cue(this, 'rcharge', 'burn', VeeMove.rushCtx(this)); if (Settings.get('motionFx') > 0 && this.hero !== 'vee') FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
           if (Math.round(this.rushBonus / MV.RUSH_GAIN) % 5 === 0) { Sound.say('rushLevel', { L: 2 }); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // every fifth: a bigger beat
         }
       }
@@ -1507,7 +1508,7 @@ Object.assign(Player, {
   },
   // The coil: crackle climbs the body and the rim light builds.
   chargeCrackle(dt) {
-    if (this.hero === 'vee') return; // (Vee: no sparks popping off her joints or rising off the floor)
+    if (this.hero === 'vee') return VeeMove.rushCoil(this, dt); // (Vee: no sparks popping off her joints or rising off the floor; her coil's wind-up, veemove.js rushCoil)
     const c = this.rushCharge, J = this.J, col = this.rushColor(), pts = [J.hip, J.head, J.haL, J.haR, J.ftL, J.ftR];
     if (chance(dt * (20 + 70 * c))) { const p = pts[randi(0, pts.length - 1)]; FX.spark(p.x, p.y, p.z, rand(-2, 2), rand(0.5, 3), rand(-2, 2), { color: col, life: 0.14, grav: 0, width: 0.014, len: 0.05 }); }
     if (c > 0.3 && this.hero !== 'vee' && chance(dt * 10 * c)) { const a = pts[randi(0, pts.length - 1)], b = pts[randi(0, pts.length - 1)]; if (a !== b) this.bolt(a.x, a.y, a.z, b.x, b.y, b.z, { color: col, width: 0.02, life: 0.08, jag: 0.15, n: 3 }); }
