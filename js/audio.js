@@ -616,16 +616,19 @@ registerProcessor('cs-tp', CsTp);`;
     noise({ buf: brown, t: t + 0.003, a: 0.002, d: 0.07, gain: 1.4 + 0.8 * S, dest: sb, filter: 'bandpass', f: 280, f2: 140, q: 1.3, shaper: softCurve }); // its body
     noise({ t, a: 0.004, d: 0.158, gain: 2.9 + 1.7 * S, dest: d, filter: 'bandpass', f: 550, q: 1.4, shaper: softCurve });
   }
-  // the drive start's push-off (veemove.js driveTick): the stiletto's ball scraping off the grit, a short kick of a chest under it, the
-  // trousers' snap a beat behind; a step under the pivot's launch and far under the rush's (I: 0.45 out of the walk, 0.6 from standing,
-  // 1 the sprint's catch out of a dash)
+  // the drive start's push-off (veemove.js driveTick, on the acceleration): a clean stiletto crack and the steel's scratch over the grit
+  // outside the hit bus, the grit itself, a tight kick of a chest under it, the trousers' snap a beat behind and the air she tears into
+  // carrying on; a step under the pivot's launch and far under the rush's (I: 0.45 out of the walk, 0.6 from standing, 0.8 the sprint's
+  // gear change, 1 the sprint's catch out of a dash)
   function driveKick(I = 0.6) {
-    if (!ok()) return; const t = now(), L = Math.pow(10, -6 * (1 - I) / 20), o = out('sfx', 0), c = lvBus(o, L), d = hitBus(o, 1.4 + 0.4 * I, 0.55 * L, t + 0.3);
-    noise({ t, a: 0.002, d: 0.06 + 0.03 * I, gain: 2.2 + 1.2 * I, dest: d, filter: 'bandpass', f: 900, f2: 320, q: 1.3, shaper: softCurve }); // the grit scraped back
-    noise({ t, a: 0.0004, d: 0.022, gain: 0.9 + 0.5 * I, dest: d, filter: 'bandpass', f: 3000, f2: 2200, q: 1.4, shaper: hardCurve }); // the ball's bite off it
-    tone({ type: 'sine', f: 105, f2: 50, t, a: 0.003, d: 0.12 + 0.05 * I, gain: 0.5 + 0.25 * I, dest: c, fEnd: 0.07 }); // the push's kick
-    noise({ t: t + 0.025, a: 0.0015, d: 0.035, gain: 0.35 + 0.2 * I, dest: d, filter: 'bandpass', f: 1400, f2: 2800, q: 1.8 }); // the trousers' snap
-    sweep3({ t: t + 0.01, a: 0.008, d: 0.1 + 0.05 * I, gain: 1 + 1.2 * I, dest: d, f: [500, 2600, 1200], q: 1.4 }); // the air she tears into
+    if (!ok()) return; const t = now(), L = Math.pow(10, (6 - 6 * (1 - I)) / 20), o = out('sfx', 0), c = lvBus(o, L), d = hitBus(o, 1.6 + 0.4 * I, 0.75 * L, t + 0.45);
+    crack({ t, gain: 0.2, dest: c, f: 3200, d: 0.014 }); // the stiletto's crack, clean
+    noise({ t: t + 0.002, a: 0.002, d: 0.07, gain: 3.4 + 1.4 * I, dest: c, filter: 'bandpass', f: 3400, f2: 6000, q: 2 }); // the steel scratched over the grit, clean
+    noise({ t, a: 0.003, d: 0.09 + 0.03 * I, gain: 2.4 + 1.2 * I, dest: d, filter: 'bandpass', f: 1500, f2: 700, q: 1.3, shaper: softCurve }); // the grit scraped back
+    tone({ type: 'sine', f: 105, f2: 50, t, a: 0.006, d: 0.11 + 0.02 * I, gain: 0.6 + 0.3 * I, dest: c, fEnd: 0.07 }); // the push's kick, tight
+    noise({ t: t + 0.008, a: 0.004, d: 0.09, gain: 1.8 + 1 * I, dest: d, filter: 'bandpass', f: 2500, f2: 5500, q: 1.6 }); // the cloth's whip
+    noise({ t: t + 0.025, a: 0.0015, d: 0.07, gain: 0.6 + 0.3 * I, dest: d, filter: 'bandpass', f: 2400, f2: 4200, q: 1.8 }); // the trousers' snap
+    sweep3({ t: t + 0.01, a: 0.008, d: 0.15 + 0.07 * I, gain: 1.6 + 1.8 * I, dest: d, f: [800, 4200, 2400], q: 1.4 }); // the air she tears into, carried on
   }
   function pivotLaunch(I = 1) {
     if (!ok()) return; const t = now(), S = brkS(I), L = brkDb(4.5, I), o = out('sfx', 0), c = lvBus(o, L), d = hitBus(o, 1.6 + 0.3 * S, 0.62 * L, t + 0.4); if (S > 0.5) duckMix('brake');
