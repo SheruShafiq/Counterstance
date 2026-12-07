@@ -281,7 +281,7 @@ registerProcessor('cs-tp', CsTp);`;
     'slideScrape', 'heelScrape', 'wind', 'rushHum', 'strainHold', 'diveDrone', 'lift', 'grappleReel', 'cycleEngine', 'thunderHum', 'starHum', 'flameBed', 'gatherStart', 'gatherStop', 'beamGrind', 'bladeDrag', 'bladeAir', 'beatFlareEnd', 'musicIn']); // (held beds, the mix's own controls)
   const VLIM = [6, 12, 10, 8]; let VTOT = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 24 : 32; // (wave-mix.js: the busiest second of a wave-5 fight sits well under these; a phone holds them)
   const rankOf = (() => { const m = new Map(); return (n) => { let r = m.get(n); if (r === undefined) { r = NOVOICE.has(n) ? -1 : 1; for (const [k, re] of RANK) if (re.test(n)) { r = k; break; } m.set(n, r); } return r; }; })();
-  const voxOf = new WeakMap(), rkOf = new WeakMap(); let curV = null; const voxN = { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } };
+  const voxOf = new WeakMap(), rkOf = new WeakMap(); let curV = null; const voxN = { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0, brake: 0 } };
   function vlist() { let L = voxOf.get(ctx); if (!L) voxOf.set(ctx, (L = [])); const t = ctx.currentTime; for (let i = L.length - 1; i >= 0; i--) { const v = L[i]; if (v.end < t || v.dead) { L.splice(i, 1); for (const g of v.g) if (g && cutting) toCut.push([g, Math.max(t, v.end) + 0.5, ctx]); } } return L; } // (its gains let go half a second after its last source: the snaps' shapers ring 0.15 s past theirs)
   function steal(v) { const t = ctx.currentTime; v.dead = true; voxN.stolen++; for (const g of v.g) if (g) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.012); } }
   function admit(name) { // a new voice of this name, or null: nothing of its rank or below was left to give way
@@ -296,7 +296,7 @@ registerProcessor('cs-tp', CsTp);`;
     const v = curV; if (!v || bakeCap || v.c !== ctx || v.dead) return null; v.used = true; const i = bus === 'world' ? 1 : 0;
     if (!v.g[i]) { const g = ctx.createGain(); g.gain.value = v.k; g.connect(rankBus(i ? world : sfx, v.r)); v.g[i] = g; } return v.g[i];
   }
-  const DUCK = { parry: { db: -6, hold: 0.06, back: 0.2 }, counter: { db: -10, hold: 0.1, back: 0.18 }, hit: { db: -4, hold: 0.05, back: 0.2 } }; // (each back within 0.3 s of its start: films' dips)
+  const DUCK = { parry: { db: -6, hold: 0.06, back: 0.2 }, counter: { db: -10, hold: 0.1, back: 0.18 }, hit: { db: -4, hold: 0.05, back: 0.2 }, brake: { db: -3.5, hold: 0.01, back: 0.1 } }; // (each back within 0.3 s of its start: films' dips)
   function duckMix(kind, e = 1) { // the music and the ambience (a parry, a Counter), or the enemies (your blow)
     if (!ctx || bakeCap || realSfx) return; const D = DUCK[kind], t = ctx.currentTime, k = Math.pow(10, (D.db - (kind === 'counter' ? 2 * Math.log2(Math.max(1, e)) : 0)) / 20); voxN.ducks[kind]++; // (a heavier Counter dips deeper, its return as quick)
     const ps = kind === 'hit' ? (rkOf.all || []).filter((R) => R[0].context === ctx).map((R) => R[2].gain) : [bed.gain, amb.gain];
@@ -515,30 +515,45 @@ registerProcessor('cs-tp', CsTp);`;
     if (v > 6 && ok() && Math.random() < 0.25) crack({ t, gain: 0.05 + Math.random() * 0.08, dest: out('sfx', (Math.random() - 0.5) * 0.4), f: 3000 + Math.random() * 4000, d: 0.004 });
   }
 
-  // Vee's stop and pivot (veemove.js, System A's brake). Round 7 (2026-12-07, Neon on round 6: "a dropout and a late hit, a fuzz-box bite,
-  // the run too quiet, a whistle with no concrete, a launch that dies in 65 ms"): her steel heel on concrete is three ringing partials of a
-  // scraped blade climbing as she sheds speed over a loud tarmac grit, sparse spark ticks on top; it ducks ~14 dB the frame before the bite
-  // and is cut in ~4 ms on it, and the hit lands on its frame (both on the audio clock). The bite: the stiletto's clack and a short steel ring
-  // and a tight sub, clean (a saturator rounded the crack into a swell); a saturated concrete crunch, its weight and the trousers' snap
-  // through the mids. The pivot: a dry steel plant (clean crack and ring), then the launch, an air tear with a chest under it and a cloth
-  // whip over a clean kick, sustained like the rush's. Everything scales with the speed she brings in (I: 0.45 a run, 1 a sprint), once, on
-  // the whole hit: the run's hits ~2-2.5 dB under the sprint's as heard, its scrape 2.5 (measured: scratch/vee_moves/brake/ameas.mjs)
+  // Vee's stop and pivot (veemove.js, System A's brake). Round 8 (2026-12-07, Neon on round 7: "loud on the meter, dark to the ear": loudness
+  // the ear hears lives at 2-5 kHz and in the first ms, so these are judged A-weighted): her steel heel on concrete is three ringing partials
+  // of a scraped blade climbing as she sheds speed, over a gravel grit struck by irregular chips, both under an irregular 25-55 Hz chatter,
+  // sparse spark ticks on top; it ducks ~14 dB the frame before the bite and is cut in ~4 ms on it, and the hit lands on its frame (both on the
+  // audio clock). The bite: a bright 2-5 kHz stiletto crack, slap and steel ring alone in its first 4 ms, then a sub falling 130 -> 42 Hz in
+  // 38 ms, a saturated concrete crunch, its weight and the trousers' snap. The pivot: a steel plant with a stomp under it, then the launch, an
+  // air tear with a chest under it, a cloth whip and a clean kick, sustained like the rush's. Everything scales with the speed she brings in
+  // (I: 0.45 a run, 1 a sprint), once, on the whole hit (measured: scratch/vee_moves/brake/ameas2.mjs, A-weighted)
   const brkS = (I) => clamp01((I - 0.45) / 0.55), brkDb = (db, I) => Math.pow(10, -db * (1 - brkS(I)) / 20);
   let hsG = null, hsB, hsR, hsDk = -1, hsDkW = 0, hsCut = -1;
+  // the scrape's two noises, made once: the blade's (white under an irregular 25-55 Hz chatter, the heel skipping on the aggregate) and the
+  // concrete's (pink grit under the same chatter, struck by irregular 1-4 ms chips, ~350 a second, a few of them big)
+  function chatterBufs() {
+    const r = ctx.sampleRate, n = 2 * r, W = new Float32Array(n), G = new Float32Array(n); let ph = 0, f = 40, b0 = 0, b1 = 0, b2 = 0, am = 1, amT = 1;
+    for (let i = 0; i < n; i++) {
+      f = clamp(f + (Math.random() - 0.5) * 0.6, 25, 55); ph += 2 * Math.PI * f / r; if (Math.random() < 30 / r) ph += Math.random() * Math.PI; // (its rate wanders, its phase jumps)
+      if (i % 64 === 0) amT = 0.35 + 0.65 * Math.random(); am += (amT - am) * 0.004; const ch = am * (0.45 + 0.55 * Math.abs(Math.sin(ph)));
+      const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.0527; // (pink, Kellet's)
+      W[i] = w * ch; G[i] = (b0 + b1 + b2 + w * 0.1848) * 0.22 * ch;
+    }
+    for (let i = 0; i < n;) { i += Math.round(-Math.log(1 - Math.random()) * r / 350); const L = Math.round((0.001 + Math.random() * 0.003) * r), A = Math.pow(Math.random(), 2.2) * 1.4;
+      for (let j = 0; j < L && i + j < n; j++) G[i + j] += (Math.random() * 2 - 1) * A * Math.exp(-4 * j / L); }
+    const mk = (x) => { let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); const b = ctx.createBuffer(1, n, r); b.getChannelData(0).set(x.map((v) => v / p)); return b; };
+    return [mk(W), mk(G)];
+  }
   function heelScrape(v, k = 0, I = 1, m = 0) { // (m: 1 the duck the frame before the bite; the cut on the bite: brakeGap)
     if (!ctx || !started) return;
     if (!hsG) {
-      const s = ctx.createBufferSource(); s.buffer = white; s.loop = true;
+      const [cw, cg] = chatterBufs(), s = ctx.createBufferSource(); s.buffer = cw; s.loop = true;
       const sum = ctx.createGain(), ws = ctx.createWaveShaper(); ws.curve = softCurve;
       hsB = [[1150, 2200, 10, 3.6], [2300, 4000, 9, 3], [3700, 6300, 8, 2.4]].map(([f0, f1, q, g]) => { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = q; b.frequency.value = f0; const gg = ctx.createGain(); gg.gain.value = g; s.connect(b); b.connect(gg); gg.connect(sum); return [b, f0, f1]; });
-      const gs = ctx.createBufferSource(); gs.buffer = pink; gs.loop = true; hsR = ctx.createBiquadFilter(); hsR.type = 'bandpass'; hsR.Q.value = 1.4; hsR.frequency.value = 320;
-      const gr = ctx.createGain(); gr.gain.value = 2.2; gs.connect(hsR); hsR.connect(gr); gr.connect(sum);
+      const gs = ctx.createBufferSource(); gs.buffer = cg; gs.loop = true; hsR = ctx.createBiquadFilter(); hsR.type = 'bandpass'; hsR.Q.value = 1; hsR.frequency.value = 320;
+      const gr = ctx.createGain(); gr.gain.value = 5.5; gs.connect(hsR); hsR.connect(gr); gr.connect(sum);
       hsG = ctx.createGain(); hsG.gain.value = 0; sum.connect(ws); ws.connect(hsG); hsG.connect(sfx); s.start(); gs.start();
     }
-    const t = now(), g = hsG.gain, on = !muted && v > 0.05 && !(t - hsCut < 0.15), lv = 0.13 * brkDb(2.5, I) * (0.7 + 0.3 * k);
+    const t = now(), g = hsG.gain, on = !muted && v > 0.05 && !(t - hsCut < 0.15), lv = 0.1 * brkDb(2.5, I) * (0.7 + 0.3 * k);
     if (t - hsCut < 0.15) return; // (the cut on the bite stands: nothing in the frames after it raises the scrape, nor glides it out)
-    if (on && m === 1) { // the duck, on the audio clock: from where the gain is, now, to -14 dB in ~5 ms (a glide could be overtaken by the cut)
-      if (hsDk < 0 || t - hsDk > 0.05) { const v0 = Math.max(0, g.value); g.cancelScheduledValues(t); g.setValueAtTime(v0, t); g.setTargetAtTime(lv * 0.2, t, 0.005); g._glide = lv * 0.2; hsDk = t; hsDkW = performance.now(); }
+    if (on && m === 1) { // the duck, on the audio clock: from where the gain is, now, to -14 dB in ~3 ms (a glide could be overtaken by the cut)
+      if (hsDk < 0 || t - hsDk > 0.05) { const v0 = Math.max(0, g.value); g.cancelScheduledValues(t); g.setValueAtTime(v0, t); g.setTargetAtTime(lv * 0.2, t, 0.0025); g._glide = lv * 0.2; hsDk = t; hsDkW = performance.now(); }
       return; // (its first call is its moment: a stop sends it on two ticks, the second in the bite's own frame)
     }
     if (on) hsDk = -1;
@@ -549,9 +564,9 @@ registerProcessor('cs-tp', CsTp);`;
     if (ok() && Math.random() < 0.2) crack({ t, gain: (0.07 + Math.random() * 0.09) * brkDb(2.5, I), dest: out('sfx', (Math.random() - 0.5) * 0.3), f: 3500 + Math.random() * 4500, d: 0.004 });
   }
   // the bite's moment on the audio clock: the duck's, plus the time truly gone by since it (a frame, ~17 ms: the clock read in the same
-  // audio block twice would land them together; a bite in the duck's own frame keeps no gap), the scrape cut there in ~4 ms
+  // audio block twice would land them together), never under 10 ms so the breath is always there, the scrape cut there in ~4 ms
   function brakeGap() {
-    let t = now(); if (hsDk >= 0 && t - hsDk < 0.05) t = Math.max(t, hsDk + Math.min(1 / 60, (performance.now() - hsDkW) / 1000));
+    let t = now(); if (hsDk >= 0 && t - hsDk < 0.05) t = Math.max(t, hsDk + clamp((performance.now() - hsDkW) / 1000, 0.01, 1 / 60));
     hsDk = -1; hsCut = t;
     if (hsG) { const g = hsG.gain, v = Math.max(0, g.value); g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.setTargetAtTime(0, t, 0.0013); g._glide = 0; }
     return t;
@@ -569,37 +584,41 @@ registerProcessor('cs-tp', CsTp);`;
     fl.frequency.setValueAtTime(f[0], t); fl.frequency.exponentialRampToValueAtTime(f[1], t + (a + d) * 0.45); fl.frequency.exponentialRampToValueAtTime(f[2], t + a + d);
     const g = ctx.createGain(); env(g, t, a, gain, d); s.connect(fl); fl.connect(g); g.connect(dest); s.start(t, Math.random() * 1.2); s.stop(t + a + d + 0.05); vEnd(t + a + d);
   }
-  // (the level: the run's hit sits 7.5-15 dB under the sprint's going into the master, once, on the whole hit: the master's compressor
-  // gives back a quarter of every dB over its threshold, so 3 dB in came out ~0.5 dB apart; these come out ~2-3)
+  // (the level: the run's hit sits 4.5-7 dB under the sprint's going into the master, once, on the whole hit. A sprint's hits dip the music
+  // and the ambience 3.5 dB for ~0.1 s, so they cut through a fight without more peak: duckMix 'brake')
   function brakeBite(I = 1) {
-    if (!ok()) return; const S = brkS(I), L = brkDb(10, I), t = brakeGap(), o = out('sfx', 0);
-    const d = hitBus(o, 1.3 + 0.5 * S, 1.25 * L, t + 0.3), h = hitBus(o, 2.5, 0.52 * L, t + 0.2), sb = hitBus(o, 1.1, 0.7 * L, t + 0.4);
+    if (!ok()) return; const S = brkS(I), L = brkDb(5.5, I), t = brakeGap(), o = out('sfx', 0); if (S > 0.5) duckMix('brake');
+    const d = hitBus(o, 1.3 + 0.5 * S, 0.9 * L, t + 0.3), h = hitBus(o, 2.5, 1.6 * L, t + 0.2), sb = hitBus(o, 1.1, 0.3 * L, t + 0.4);
     // the stiletto's clack and its steel ring, on a clipper of their own, apart from the sub (clean, the crack was a needle 16 dB over the
-    // body and the master's compressor took the whole hit down 2 dB under it; through the sub's saturator it was a fuzz swell): dense,
-    // bright, the loudest of the first 8 ms
-    crack({ t, gain: 0.35 + 0.28 * S, dest: h, f: 2800, d: 0.014 });
-    noise({ t, a: 0.0003, d: 0.03, gain: 0.49 + 0.35 * S, dest: h, filter: 'bandpass', f: 3200, f2: 2600, q: 1.6, shaper: hardCurve });
-    ring({ f: 4600, partials: [1, 1.5], t, d: 0.028 + 0.017 * S, gain: 0.26 + 0.33 * S, dest: h, verbAmt: 0 }); // 4.6 / 6.9 kHz
-    sub({ t, f: 110, f2: 42, d: 0.13 + 0.06 * S, gain: 1.2 + 0.5 * S, dest: sb }); // the thump, only rounded (drive 1.1)
+    // body and the master's compressor took the whole hit down under it; through the sub's saturator it was a fuzz swell): dense, bright
+    // 2-5 kHz, where the ear hears loudness, alone in the first 4 ms; the sub comes in behind it and falls 130 -> 42 Hz in 38 ms
+    crack({ t, gain: 0.65 + 0.55 * S, dest: h, f: 2800, d: 0.014 });
+    noise({ t, a: 0.0003, d: 0.075, gain: 0.85 + 0.55 * S, dest: h, filter: 'bandpass', f: 3200, f2: 2600, q: 1.6, shaper: hardCurve });
+    ring({ f: 4600, partials: [1, 1.5], t, d: 0.039 + 0.024 * S, gain: 0.48 + 0.54 * S, dest: h, verbAmt: 0 }); // 4.6 / 6.9 kHz
+    noise({ t, a: 0.0005, d: 0.04, gain: 1, dest: h, filter: 'bandpass', f: 4200, f2: 2800, q: 0.9 }); // the concrete splitting under it
+    tone({ type: 'sine', f: 130, f2: 42, t: t + 0.004, a: 0.003, d: 0.13 + 0.06 * S, gain: 1.2 + 0.5 * S, dest: sb, fEnd: 0.038 }); // the thump, only rounded (drive 1.1)
     noise({ t, a: 0.0005, d: 0.055 + 0.035 * S, gain: 3.1 + 2.9 * S, dest: d, filter: 'bandpass', f: 700, f2: 360, q: 1.4, shaper: softCurve }); // the concrete's crunch
-    noise({ buf: brown, t, a: 0.002, d: 0.145 + 0.08 * S, gain: 0.9 + 0.6 * S, dest: d, filter: 'lowpass', f: 900, f2: 150, shaper: softCurve }); // its weight
+    noise({ buf: brown, t, a: 0.002, d: 0.145 + 0.08 * S, gain: 0.39 + 0.27 * S, dest: d, filter: 'lowpass', f: 900, f2: 150, shaper: softCurve }); // its weight
     noise({ t: t + 0.018, a: 0.0015, d: 0.038, gain: 0.3, dest: d, filter: 'bandpass', f: 1200, f2: 2600, q: 1.8 }); // the trousers' snap, two flaps
     noise({ t: t + 0.05, a: 0.0015, d: 0.03, gain: 0.22, dest: d, filter: 'bandpass', f: 1500, f2: 2800, q: 1.8 });
   }
-  function pivotPlant(I = 1) { // (a dry steel stab: the heel's crack and ring on their own clipper, a concrete crunch that swells in 4 ms, a short sub)
-    if (!ok()) return; const S = brkS(I), L = brkDb(14, I), t = brakeGap(), o = out('sfx', 0), c = lvBus(o, L);
-    const d = hitBus(o, 1.3 + 0.5 * S, 1.6 * L, t + 0.3), h = hitBus(o, 3, 0.45 * L, t + 0.2);
+  function pivotPlant(I = 1) { // (a steel stab with a stomp under it: the heel's crack and ring on their own clipper, a concrete crunch that swells in
+    // 4 ms, and 3 ms behind the crack a clean sub and a tight 280 -> 140 Hz body)
+    if (!ok()) return; const S = brkS(I), L = brkDb(7, I), t = brakeGap(), o = out('sfx', 0), c = lvBus(o, L); if (S > 0.5) duckMix('brake');
+    const d = hitBus(o, 1.3 + 0.5 * S, 1.6 * L, t + 0.3), h = hitBus(o, 3, 0.8 * L, t + 0.2);
     crack({ t, gain: 1.05 + 0.88 * S, dest: h, f: 2800, d: 0.012 });
     ring({ f: 4600, partials: [1, 1.5], t, d: 0.028, gain: 0.36 + 0.48 * S, dest: h, verbAmt: 0 });
-    sub({ t, f: 110, f2: 50, d: 0.104, gain: 0.45 + 0.3 * S, dest: c });
-    noise({ t, a: 0.004, d: 0.158, gain: 6 + 3.6 * S, dest: d, filter: 'bandpass', f: 550, q: 1.4, shaper: softCurve });
+    tone({ type: 'sine', f: 110, f2: 48, t: t + 0.003, a: 0.003, d: 0.104, gain: 1.15 + 0.77 * S, dest: c, fEnd: 0.04 });
+    noise({ t: t + 0.003, a: 0.002, d: 0.07, gain: 4 + 2 * S, dest: c, filter: 'bandpass', f: 280, f2: 140, q: 1.3, shaper: softCurve });
+    noise({ t, a: 0.004, d: 0.158, gain: 3.9 + 2.34 * S, dest: d, filter: 'bandpass', f: 550, q: 1.4, shaper: softCurve });
   }
   function pivotLaunch(I = 1) {
-    if (!ok()) return; const t = now(), S = brkS(I), L = brkDb(7.5, I), o = out('sfx', 0), c = lvBus(o, L), d = hitBus(o, 1.6 + 0.3 * S, 0.62 * L, t + 0.4);
+    if (!ok()) return; const t = now(), S = brkS(I), L = brkDb(4.5, I), o = out('sfx', 0), c = lvBus(o, L), d = hitBus(o, 1.6 + 0.3 * S, 0.62 * L, t + 0.4); if (S > 0.5) duckMix('brake');
     crack({ t, gain: 0.25, dest: d, f: 3200, d: 0.01 }); // the toe's push off the grit
-    sweep3({ t, a: 0.01, d: 0.15 + 0.06 * S, gain: 3 + 1 * S, dest: d, f: [450, 3800, 1600], q: 1.5 }); // the air torn
-    noise({ t, a: 0.006, d: 0.14 + 0.05 * S, gain: 1.4 + 0.6 * S, dest: d, filter: 'bandpass', f: 180, f2: 900, q: 1.2, shaper: softCurve }); // its chest: a low-mid rip
-    noise({ t: t + 0.01, a: 0.004, d: 0.055, gain: 1.6 + 0.6 * S, dest: d, filter: 'bandpass', f: 2500, f2: 5500, q: 1.6 }); // the cloth's whip
+    sweep3({ t, a: 0.01, d: 0.175 + 0.035 * S, gain: 3 + 1 * S, dest: d, f: [450, 3800, 1600], q: 1.5 }); // the air torn
+    noise({ t, a: 0.006, d: 0.165 + 0.025 * S, gain: 1.4 + 0.6 * S, dest: d, filter: 'bandpass', f: 180, f2: 900, q: 1.2, shaper: softCurve }); // its chest: a low-mid rip
+    noise({ t: t + 0.01, a: 0.004, d: 0.11, gain: 3.2 + 1.2 * S, dest: d, filter: 'bandpass', f: 2500, f2: 5500, q: 1.6 }); // the cloth's whip
+    if (S > 0) noise({ t: t + 0.004, a: 0.004, d: 0.07, gain: 0.7 * S, dest: c, filter: 'bandpass', f: 3400, q: 1 }); // the sprint's air slice, 2-5 kHz, clean
     tone({ type: 'sine', f: 125, f2: 55, t, a: 0.003, d: 0.24 + 0.07 * S, gain: 0.7 + 0.18 * S, dest: c, fEnd: 0.09 }); // the push's kick, clean, down to 55 Hz in 90 ms
   }
 
