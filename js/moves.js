@@ -151,7 +151,7 @@ const Moves = {
     const skid = VeeMove.skidding(e) || proc === PROC_CROUCH || proc === procIdle;
     if ((proc === procRun || proc === procRush || (proc === PROC_DASH && e.state === 'launch') || skid) && VeeMove.runEligible(e)) { e.mvT = null; return mvVeeRun; }
     if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
-    if (proc === procRun && VeeMove.walkEligible(e)) { e.mvT = null; return mvVeeWalk; }
+    if ((proc === procRun || (proc === procIdle && e.vm?.walk?.pv)) && VeeMove.walkEligible(e)) { e.mvT = null; return mvVeeWalk; }
     // Sprint/rush/wall-run keep the shared stride clock; veemove.js supplies her current body and arm poses (FB-1189).
     if ((proc === procRun || proc === procRush) && !e.sprint) { e.mvT = VEE_MOVES; return mvRun; }
     if (proc === procAir || proc === PROC_LEAP) { e.mvT = VEE_MOVES; return mvAir; } // (his push, tuck and reach for the ground, with her arms)
