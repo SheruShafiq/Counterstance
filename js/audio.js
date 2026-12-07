@@ -540,7 +540,7 @@ registerProcessor('cs-tp', CsTp);`;
     const mk = (x) => { let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); const b = ctx.createBuffer(1, n, r); b.getChannelData(0).set(x.map((v) => v / p)); return b; };
     return [mk(W), mk(G)];
   }
-  function heelScrape(v, k = 0, I = 1, m = 0) { // (m: 1 the duck the frame before the bite; the cut on the bite: brakeGap)
+  function heelScrape(v, k = 0, I = 1, m = 0, lvG = 1) { // (m: 1 the duck the frame before the bite; the cut on the bite: brakeGap; lvG: a level under it, the jog's: veemove.js ctxK)
     if (!ctx || !started) return;
     if (!hsG) {
       const [cw, cg] = chatterBufs(), s = ctx.createBufferSource(); s.buffer = cw; s.loop = true;
@@ -550,7 +550,7 @@ registerProcessor('cs-tp', CsTp);`;
       const gr = ctx.createGain(); gr.gain.value = 5.5; gs.connect(hsR); hsR.connect(gr); gr.connect(sum);
       hsG = ctx.createGain(); hsG.gain.value = 0; sum.connect(ws); ws.connect(hsG); hsG.connect(sfx); s.start(); gs.start();
     }
-    const t = now(), g = hsG.gain, on = !muted && v > 0.05 && !(t - hsCut < 0.15), lv = 0.1 * brkDb(2.5, I) * (0.7 + 0.3 * k);
+    const t = now(), g = hsG.gain, on = !muted && v > 0.05 && !(t - hsCut < 0.15), lv = 0.1 * brkDb(2.5, I) * (0.7 + 0.3 * k) * lvG;
     if (t - hsCut < 0.15) return; // (the cut on the bite stands: nothing in the frames after it raises the scrape, nor glides it out)
     if (on && m === 1) { // the duck, on the audio clock: from where the gain is, now, to -18 dB in ~1.5 ms (a glide could be overtaken by the cut)
       if (hsDk < 0 || t - hsDk > 0.05) { const v0 = Math.max(0, g.value); g.cancelScheduledValues(t); g.setValueAtTime(v0, t); g.setTargetAtTime(lv * 0.12, t, 0.001); g._glide = lv * 0.12; hsDk = t; hsDkW = performance.now(); }
@@ -561,7 +561,7 @@ registerProcessor('cs-tp', CsTp);`;
     if (!on) return;
     for (const [b, f0, f1] of hsB) glide(b.frequency, f0 + (f1 - f0) * k, t, 0.02);
     glide(hsR.frequency, 320 + 530 * k, t, 0.02);
-    if (ok() && Math.random() < 0.2) crack({ t, gain: (0.07 + Math.random() * 0.09) * brkDb(2.5, I), dest: out('sfx', (Math.random() - 0.5) * 0.3), f: 3500 + Math.random() * 4500, d: 0.004 });
+    if (ok() && Math.random() < 0.2) crack({ t, gain: (0.07 + Math.random() * 0.09) * brkDb(2.5, I) * lvG, dest: out('sfx', (Math.random() - 0.5) * 0.3), f: 3500 + Math.random() * 4500, d: 0.004 });
   }
   // the bite's moment on the audio clock: the duck's, plus the time truly gone by since it (a frame, ~17 ms: the clock read in the same
   // audio block twice would land them together), never under 14 ms so the breath is always there, the scrape cut there in ~4 ms
