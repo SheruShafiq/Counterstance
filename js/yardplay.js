@@ -111,7 +111,7 @@ const Lap = {
       else this.next++;
     }
     // the next hoop bright, the rest embers (the start hoop, waiting, a slow breath)
-    const breathe = 0.55 + 0.45 * Math.sin(performance.now() / 400);
+    this.bt = (this.bt || 0) + dt; const breathe = 0.55 + 0.45 * Math.sin(this.bt * 2.5); // (on the game's clock, not the wall's: the same frame lit the same way every run, jumps round 3)
     H.forEach((q, i) => { const on = i === this.next % n; q.m.opacity = 1; q.o.scale.setScalar(on ? 1 : 0.92); q.m.color.set(on ? '#ffd9a0' : '#7a4a22').multiplyScalar((R.gpu ? 10 : 1) * (on ? (this.run ? 1.2 : breathe) : 0.25)); });
     this.paint();
   },

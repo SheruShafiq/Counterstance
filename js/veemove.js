@@ -989,7 +989,7 @@ const VeeMove = {
     // (round 2, D, Neon: the landing's thump felt: down on the contact frame by the fall (light 2.5, standing 5, a 3 m fall or the charged
     // jump 10, hard 21 cm), critically sprung back over ~10 frames; a hard one shaken ±2 cm side to side for 3 frames)
     if (m?.landCam) { const A = m.landCam.A * Settings.get('shake'); c.sh = 1; c.shE = [-0.7, -1, -0.86, -0.66, -0.47, -0.31, -0.19, -0.1, -0.04, 0]; c.shN = 0; c.shA = A;
-      c.shX = m.landCam.hard ? [0, 0.02, -0.02, 0.012, 0].map((x) => x * Settings.get('shake')) : null; m.landCam = null; }
+      c.shX = m.landCam.hard ? [0, 0.02, -0.02, 0.012, 0].map((x) => x * Settings.get('shake')) : null; if (m.landCam.hard) { c.pT = 0; c.pA = -2.5 * Math.max(0.25, Settings.get('motionFx')); } m.landCam = null; } // (round 3: a hard one's view punched 2.5° wider on the impact)
     // springs, a little under-damped: the camera sails on and settles back
     const sp = (x, v, t, W, z) => v + (W * W * (t - x) - 2 * z * W * v) * dt;
     c.vx = sp(c.x, c.vx, tx, w, 0.6); c.vz = sp(c.z, c.vz, tz, w, 0.6); c.x += c.vx * dt; c.z += c.vz * dt;
@@ -2453,6 +2453,7 @@ const VeeMove = {
     if (P.state === 'heroLand') this.heroLand(P, p);
     if (m.exit && free) this.exitSlide(P, p, m);
     this.jumpLayer(P, p, m, v, dt, free, own);
+    this.flipTuck(P, p);
     // (the launch's first drive: on the stride, mvVeeRun folds it into its own line (runState burstK); its boots stay solved)
     if (m.burst) { m.burst.t += dt; const u = m.burst.t / 0.3; if (u >= 1) m.burst = null; else if (!stride) this.mixPose(p, { hy: -0.3, lean: d2r(54), hdP: -d2r(30), fRx: 0.12, fRz: 0.32, fRy: 0.24, tR: 0.3, fLx: -0.12, fLz: -0.62, fLy: 0.06, tL: 0.95, rR: 0.36, aR: d2r(150), yR: -0.4, rL: 0.3, aL: -d2r(20), yL: -0.22, grip: 0 }, 1 - Ease.inQuad(u)); } // the first step: the back leg long, the body one line
     if (!(P.jumpCharging && P.jumpCharging())) { m.coilL = null; if (P.onGround) m.coilW = 0; m.coilHeld = 0; m.coilK = 0; m.coilRum = 0; m.coilRumX = 0; m.coilFlashed = false; if (P.coilFlash) P.coilFlash = Math.max(0, P.coilFlash - dt * 30);
@@ -2738,9 +2739,9 @@ const VeeMove = {
     // (round 2, B, Neon: hers, not a jogger's: the lead leg flexed ~40° (never the 90° knee-lift), the trailing one long behind, its knee
     // ~12°, the toe pointed; a gather at the top (the lead knee ~10° higher, the trailing heel swept in behind); falling, the lead boot
     // reaching down, the trailing one cocked; the sprint's descent pitched 15° (no vertical plank at 10.5 m/s))
-    stand: { rise: [[0.085, 0.08, 0.1, 0.7], [-0.075, -0.18, 0.1, 1.0], [6, -3, 0.01]], top: [[0.09, 0.16, 0.2, 0.5], [-0.05, -0.26, 0.2, 0.95], [10, 4, 0.02]],
+    stand: { rise: [[0.085, 0.08, 0.1, 0.7], [-0.075, -0.18, 0.1, 1.0], [6, -3, 0.01]], top: [[0.13, 0.16, 0.2, 0.5], [-0.11, -0.26, 0.2, 0.95], [10, 4, 0.02]], // (round 3: the legs apart at the top, a gap between the trouser columns from behind)
       fall: [[0.1, 0.12, 0.08, 0.3], [-0.09, -0.2, 0.22, 0.7], [10, 14, 0]], reach: [[0.1, 0.12, 0.03, 0.12], [-0.1, -0.1, 0.08, 0.4], [12, 12, -0.01]], drive: 0.08 },
-    run: { rise: [[0.08, 0.2, 0.18, 0.5], [-0.07, -0.48, 0.2, 1.0], [14, -6, 0.01]], top: [[0.09, 0.22, 0.24, 0.45], [-0.04, -0.42, 0.26, 0.95], [12, 2, 0.02]],
+    run: { rise: [[0.08, 0.2, 0.18, 0.5], [-0.07, -0.48, 0.2, 1.0], [14, -6, 0.01]], top: [[0.13, 0.22, 0.24, 0.45], [-0.1, -0.42, 0.26, 0.95], [12, 2, 0.02]],
       fall: [[0.09, 0.16, 0.08, 0.3], [-0.08, -0.22, 0.24, 0.7], [13, 12, 0]], reach: [[0.09, 0.18, 0.04, 0.1], [-0.08, -0.14, 0.1, 0.5], [13, 10, -0.01]], drive: 0.07 },
     sprint: { rise: [[0.08, 0.24, 0.2, 0.5], [-0.07, -0.56, 0.24, 1.0], [20, -8, 0.01]], top: [[0.09, 0.26, 0.26, 0.45], [-0.04, -0.48, 0.28, 0.95], [16, 0, 0.02]],
       fall: [[0.09, 0.2, 0.08, 0.3], [-0.08, -0.26, 0.24, 0.7], [16, 10, 0]], reach: [[0.09, 0.22, 0.04, 0.1], [-0.08, -0.16, 0.1, 0.5], [15, 8, -0.01]], drive: 0.07 },
@@ -2799,9 +2800,18 @@ const VeeMove = {
       if (jp.snap && E < 1) this.mixPose(p, jp.snap, (1 - E) * jp.w); // (the whole coil stretched out of over the push, never dropped on a frame)
     } else if (jp && jp.w <= 0.01) m.jp = null;
   },
+  // the double jump's flip, over the jump layer (its table would have the legs long)
+  // (round 3, Neon: the double jump's flip had stove-pipe legs and the arms up like ears: a tight, whippy tuck through the turn, the knees
+  // driven to her chest, the shins gathered, the hands at her shins, the head down; in over ~3 frames, opened again over the last third)
+  flipTuck(P, p) {
+    const m = this.st(P); if (P.onGround || !(P.flipT > 0)) { m.ftCut = false; return; } if (P.state !== 'free') m.ftCut = true; if (m.ftCut) return; // (a flip cut (a dash, an attack) never takes the tuck back: it snapped in when the dash let go)
+    { const u = clamp01(P.flipT / 0.4), k = sstep(0, 0.12, u) * (1 - sstep(0.62, 0.95, u)), dr = P.vGrip !== VG.SHEATH;
+      if (k > 0) { this.mixPose(p, { hy: 0.06, lean: d2r(28), hdP: d2r(26), fRx: 0.04, fLx: -0.04, fRz: 0.2, fLz: 0.16, fRy: 0.5, fLy: 0.46, tR: 0.9, tL: 0.9, kR: d2r(40), kL: -d2r(40),
+        rR: 0.3, aR: d2r(18), yR: -0.34, eR: d2r(30), ...(dr ? { bY: d2r(165), bP: d2r(-40), bR: d2r(90) } : {}), rL: 0.3, aL: -d2r(18), yL: -0.36, eL: -d2r(30) }, k); } }
+  },
   // after the stand's own finish (vee.js pose: finishIdle sets the stand's height whole): the press's sink and the landing's absorb
   finishLand(P, p, dt) {
-    if (!this.on(P)) return; const m = this.st(P), J = this.JUMP, free = m.jFree, own = m.jOwn;
+    P.hemSlack = 0; if (!this.on(P)) return; const m = this.st(P), J = this.JUMP, free = m.jFree, own = m.jOwn;
     if (m.jpre > 0.002 && P.onGround) this.mixPose(p, { hy: p.hy - J.pre, lean: p.lean + d2r(J.preLean), hdP: p.hdP - d2r(J.preLean) * 0.6 }, m.jpre);
     const L = m.ld;
     if (L) { L.t += dt; const C = J.land, I = L.I, stumble = P.state === 'stumble';
@@ -2810,14 +2820,18 @@ const VeeMove = {
       if (L.off) { L.offV = L.offV || 0; const w = 14, j = L.offV + w * L.off; L.off = (L.off + j * dt) * Math.exp(-w * dt); L.offV = (L.offV - w * j * dt) * Math.exp(-w * dt); p.hy += L.off; if (Math.abs(L.off) < 1e-3) L.off = 0; }
       const live = (free || stumble) && P.onGround && !own; L.w = live ? 1 : damp(L.w ?? 1, 0, 30, dt);
       L.rk = L.rk == null ? (a_isStride(P) ? 1 : 0) : damp(L.rk, a_isStride(P) ? 1 : 0, 9, dt); const run = L.rk > 0.5, rk = L.rk, down = J.downT * (L.hard ? 1.2 : 1), hold = L.hard ? 0.22 : 0.03 + 0.04 * I, up = L.hard ? Math.max(0.3, (P.stumbleDur || 0.5) - down - hold + 0.3) : lerp(C.up[0], C.up[1], I); // (hard: the bottom held ~13 frames (Neon), then a slow rise through the rest of the stumble)
-      const k = L.t < down ? Ease.outQuad(L.t / down) : L.t < down + hold ? 1 : 1 - Ease.inOutSine(clamp01((L.t - down - hold) / up)); // (L.t has this frame's dt: the contact frame is already half way down)
+      const k = L.t < down ? Ease.outQuad(Math.max(L.t, 1 / 60) / down) : L.t < down + hold ? 1 : 1 - Ease.inOutSine(clamp01((L.t - down - hold) / up)); // (L.t has this frame's dt: the contact frame is already half way down; round 3: a landing half a frame into its contact frame (the double jump, the short charge) sank as one a whole frame in, or the stand's height popped the hips up 4 cm)
       if (k <= 0 && L.t > down || L.w < 0.01) m.ld = null;
       else { const kk = k * L.w, S = L.hard ? J.hard : this.landSink(L.v), D = lerp(S[0], lerp(C.dropRun[0], C.dropRun[1], I), rk), ln = d2r(S[1]) * (1 - 0.6 * rk); // (rk: into her stride, eased: the stumble's end hands her to the walk or the run)
         const h = L.hard ? 1 : 0, drawn = P.vGrip !== VG.SHEATH;
+        P.hemSlack = h * kk; // (dress.js: the hem let drape while she's down)
         this.mixPose(p, { hy: p.hy - D, lean: p.lean + ln, cLean: (p.cLean || 0) + d2r(drawn ? 18 : 12) * h, hdP: p.hdP - ln * (0.75 + 0.15 * h), kR: (p.kR || 0) + d2r(10 + 6 * h) * I, kL: (p.kL || 0) - d2r(10 + 6 * h) * I,
           fRx: lerp(p.fRx, 0.25, h), fLx: lerp(p.fLx, -0.25, h), fRz: lerp(p.fRz, drawn ? -0.12 : 0.16, h), fLz: lerp(p.fLz, drawn ? 0.16 : -0.14, h) }, kk); // (hard: the feet 54 cm apart, staggered under the planted hand)
         // the arms: never reaching forward (Neon): the right out and back 20°, low; the left on the saya (a hard landing's planted hand below)
         if (!run && !L.hard) { if (drawn) this.mixPose(p, P.vGrip === VG.REV ? { rR: 0.36, aR: d2r(140), yR: -0.42, eR: d2r(18), bY: d2r(182), bP: d2r(60), bR: d2r(90) } : { rR: 0.36, aR: d2r(140), yR: -0.42, eR: d2r(18), bY: d2r(155), bP: d2r(-20), bR: d2r(90) }, kk); else this.mixPose(p, { rR: 0.24, aR: d2r(150), yR: -0.5, eR: d2r(12), grip: 0 }, kk); }
+        // (round 3, Neon: landing into her run, drawn, the stride's own arm swing took the sword arm on its first beat and the katana kicked out
+        // ~75-85° to her right, level, for six frames: the air's carry, swept back-down-right, held through the landing and eased into the run)
+        if (run && drawn && P.vGrip === VG.FWD) { const wb = L.w * (1 - sstep(0.12, 0.32, L.t)); if (wb > 0.001) this.mixPose(p, { rR: 0.37, aR: d2r(148), yR: -0.57, eR: d2r(18), bY: d2r(158), bP: d2r(-32), bR: d2r(90) }, wb); }
         if (L.hard && P.J) { const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), g = World.groundAt(P.x, P.z, P.y + 0.3), hw = kk * sstep(0, down, L.t);
           // (Neon: the palm on the concrete, 30-35 cm out to the front-side; sheathed the right (the left holds the saya), drawn the free left,
           // the katana swept back-right off the floor)
@@ -2887,6 +2901,8 @@ const VeeMove = {
     // (round 2, Neon: every phase her drop arms: the left hand on the saya, the right swept back-low, no bent jogging elbow; drawn, the
     // katana her run's carry, swept back-down-right ~30° (held out at 90° like a tightrope walker's pole it read as broken))
     this.dropArms(P, p, 1);
+    // (round 3, Neon: the take-off reads bigger from behind: rising, the free arm swept on further back and out, the elbow long)
+    if (rise > 0 && !m.sup && P.vGrip === VG.SHEATH) this.mixPose(p, { rR: 0.46, aR: d2r(150), yR: -0.5, eR: d2r(4) }, rise * 0.8);
     // Superman (§5): out of a charged jump, rising fast: dead straight, the arms down along her sides, the legs together, toes pointed
     const sup = m.sup ? sstep(1, 6, vy) : 0;
     // (round 2, Neon: "an elevator mannequin with both hands on her hips": the arms ripped back and down behind her, the body one spear)

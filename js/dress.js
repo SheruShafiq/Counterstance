@@ -4161,7 +4161,7 @@ class HeroFigure extends Figure {
     // freaking the fuck out"): her trousers stepped the way slow motion steps them (KERNELS.cloth: small steps, the step's change taken out)
     a.calm = this.look === DRESS.vee; a.cc = (typeof window !== 'undefined' && window.__clothCfg) || CLOTH_CALM; p.calm = a.calm;
     p.cdt = dt;
-    a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = cf.max ?? 0.2; a.shape = cf.shape ?? 0.03; a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = cf.hold || 0; a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
+    a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = (cf.max ?? 0.2) * (1 + 1.3 * (p.slack || 0)); a.shape = (cf.shape ?? 0.03) * (1 - 0.6 * (p.slack || 0)); a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = (cf.hold || 0) * (1 - 0.6 * (p.slack || 0)); a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
     p.cwarm = true; p.job = Jobs.run('cloth', a); return true;
   }
   // the body after its rings' frames (2026-11-04, the body's cost): the cloth's jobs, the calm cloth's smoothing, the skin, the shells and
@@ -4407,6 +4407,7 @@ class HeroFigure extends Figure {
           p.floorY = groundY + (p.boot ? 0.031 * s : 0.006);
           if (Settings.get('clothSim') !== false) {
             (this._cloth || (this._cloth = [])).push(p);
+            p.slack = ent.hemSlack || 0; // (round 3, Neon: a hard landing's level shin stood the hem's ring up round the boot, a hook: its tether let out and the drawn shape's pull eased, so it drapes)
             this.clothStep(p, dt, this.clothCaps(p, J, s), p.floorY);
           } else {
             p.cx = null;
