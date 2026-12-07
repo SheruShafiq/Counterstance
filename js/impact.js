@@ -167,7 +167,7 @@ const Impact = {
     const ext = Math.max((blood ? [W * 3.4, L + W * 4, L + W * 4, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W) + W * 2, L * 1.9 + W] : [W * 2.6, L + W * 1.6, L + W * 1.6, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W), L * 2.4 + W])[S0], blood || !(S0 === 0 || S0 === 4) ? 0 : (S0 ? L : W) * (0.85 + (S0 ? 0.55 : 1.3) * 1.3 * cr)) + 0.05; // (blood: room for the drops thrown past it; a bowl: its ejecta)
     const k = blood ? [0, 0] : this.kindAt(x, gy, z, F);
     const bowl = !F && this.clubDeck(x, gy, z);
-    const q = { S, blood, x, y: F ? gy : gy + lift, z, dx, dz, W, L, ang, depth, seed, ext: club && !blood ? ext + W : ext, F, kind: k[0], painted: k[1], vr: (seed * 0.6180339) % 1, t: 0, hot0: blood || opts.cold ? 0 : clamp01(0.35 + 0.12 * Math.sqrt(E)), temper: opts.temper, deck: bowl ? (gy < -.1 ? bowl.r : -bowl.r) : 0, cool: Math.min(3.5, 1.6 + 0.2 * Math.sqrt(E)), fade: -1 };
+    const q = { S, blood, x, y: F ? gy : gy + lift, z, dx, dz, W, L, ang, depth, seed, ext: club && !blood ? ext + W : ext, F, kind: k[0], painted: k[1], vr: (seed * 0.6180339) % 1, t: 0, hot0: blood || opts.cold ? 0 : clamp01(0.35 + 0.12 * Math.sqrt(E)), temper: opts.temper, deck: bowl ? (gy < -.1 ? bowl.r : -bowl.r) : 0, cool: Math.min(3.5, 1.6 + 0.2 * Math.sqrt(E)), fade: -1, ttl: opts.ttl ?? Infinity }; // (ttl: a mark that fades after ttl s, a footfall's scuff)
     // the fight keeps its scars; past the cap the oldest fade out over a second and a half (a hard cap behind it drops one at once)
     if (this.list.length >= this.CAP) { const old = this.list.find((m) => m.fade < 0); if (old) old.fade = 0; }
     if (this.list.length >= this.sys.hard) this.list.shift();
@@ -204,7 +204,7 @@ const Impact = {
     this.sys.mesh.material.uniforms.uSeam.value = Settings.get('scarSeam');
     const { at, g } = this.sys, k = Settings.get('scars'), life = k >= 1 ? Infinity : k * 120; let n = 0, live = false, drying = false; // (Scars at 100%: the fight; less, that share of two minutes)
     for (let j = 0; j < this.list.length; j++) {
-      const q = this.list[j]; q.t += dt; if (q.fade < 0 && q.t > life) q.fade = 0; if (q.fade < 0 && q.F && this.gone(q)) q.fade = 1.2; if (q.fade >= 0) q.fade += dt; // (a block under a wall's mark gone: the mark goes with it, in a moment)
+      const q = this.list[j]; q.t += dt; if (q.fade < 0 && q.t > Math.min(life, q.ttl ?? Infinity)) q.fade = 0; if (q.fade < 0 && q.F && this.gone(q)) q.fade = 1.2; if (q.fade >= 0) q.fade += dt; // (a block under a wall's mark gone: the mark goes with it, in a moment)
       if (q.fade > 1.5) { this.list.splice(j--, 1); continue; }
       const gT = q.blood && q.S === 9 ? 1.4 : 0.08, grow = q.t < gT ? Ease.outCubic(q.t / gT) : 1, h = q.blood ? 0 : Math.max(0, 1 - q.t / q.cool), heat = h * Math.sqrt(h); // (blood never cools: it was never hot; a pool spreads over a second and more)
       const dry = q.blood ? Math.min(1, q.t / 30) : 0; // (and dries into the surface over half a minute: in heat's place, the shader's)

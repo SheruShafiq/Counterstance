@@ -725,7 +725,7 @@ Object.assign(Player, {
     const L = Math.hypot(dx, dz); dx /= L; dz /= L;
     if (!back) this.yaw = Math.atan2(dx, dz);
     this.dashDir = [dx, dz]; this.backstep = back; this.preDashSpeed = Math.hypot(this.vx, this.vz);
-    if (!this.onGround) { Sound.say('airDash'); this.gasPuff(0.6); } // an air dash is a burst off the rig
+    if (!this.onGround) { Sound.say('airDash'); if (this.hero !== 'vee') this.gasPuff(0.6); } // (Vee: no cloud in mid-air, 2026-12-07: "a little fart cloud"; the camera carries it) // an air dash is a burst off the rig
     this.state = 'dash'; this.stateT = 0;
     this.squash(0.86);
     { const r = Cam.right(_v1), lat = dx * r.x + dz * r.z; Cam.tilt(-0.05 * lat); if (Math.abs(lat) > 0.5) FX.whip(lat, 0, 0.35 * Math.abs(lat)); } // the camera leans into a sideways dash, the frame smeared along it

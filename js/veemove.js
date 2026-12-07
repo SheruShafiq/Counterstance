@@ -1943,18 +1943,49 @@ const VeeMove = {
     this.walkFoley(e, events, e._veeSignal);
   },
   // past a run, the grit each strike throws back off the boot, more and flatter with her speed (the push's own dust: movement.js runTread)
+  // (2026-12-07, option B, ground only: almost nothing at a jog, a low fan of dust and grit thrown back from each strike at a sprint, an
+  // occasional chip and white heel spark; the sprint charge's strikes scar the floor longer with the charge, its jet flatter and thicker, and
+  // at full each strike cracks the slab a little; the ultra sprint tears grit and dust up with its speed and leaves a dotted line of scuffs
+  // that fade in ~1.5 s. Born at the strike, thrown back along her path, settling and gone)
   scuff(e, events, speed) {
+    if (speed > 6) this.strikeFx(e, events, speed);
     const k = sstep(8.6, 30, speed); if (speed < 8.6) return;
     // (the rush, VEE_PISTON: the strike drives the ground back, a low flat jet of grit off the boot and the camera given a small jolt down;
     // motion effects 0 keeps only the plain dust, the shake setting scales the jolt (render.js Cam.kick))
     const ux = -e.vx / speed, uz = -e.vz / speed, hi = e.vm?.run?.hiK || 0, jet = (Settings.get('motionFx') || 0) * sstep(0.5, 1, hi), top = sstep(18, 30, speed);
     for (const { type, worldPos: at } of events) {
       if (type !== 'forefoot') continue;
-      FX.dust(at[0], at[1], at[2], 2 + Math.round(2 * k), { dir: [ux, uz], speed: 2.5 + 5 * k, up: 0.3, size: [0.1, 0.22 + 0.16 * k], life: [0.18, 0.36] });
       if (!(jet > 0)) continue;
       FX.dust(at[0] - ux * 0.05, at[1], at[2] - uz * 0.05, 2 + Math.round(2 * top), { dir: [ux, uz], speed: (9 + 7 * top) * jet, up: 0.12, size: [0.05, 0.12], life: [0.1, 0.2] });
       if (e === Player) Cam.kickDir(0, -1, 0, (0.05 + 0.07 * top) * jet);
     }
+  },
+  strikeFx(e, events, speed) {
+    const k = sstep(6.8, 10.5, speed), top = sstep(11, 20, speed), rc = e === Player ? clamp01(e.rushCharge || 0) : 0;
+    const ux = -e.vx / speed, uz = -e.vz / speed, rx = -uz, rz = ux, scar = Math.max(rc > 0.15 ? 0.4 + 0.6 * rc : 0, top);
+    for (const { type, worldPos: at } of events) {
+      if (type !== 'forefoot') continue;
+      const [x, y, z] = at;
+      // the dust: a low fan thrown back off the boot, wider and longer with the speed; flatter and thicker under the charge
+      const n = Math.round(1 + 10 * k + 6 * top + 4 * rc), up = lerp(0.35, 0.1, Math.max(rc, top * 0.6));
+      for (let i = 0; i < n; i++) { const j = crand(-0.5, 0.5) * lerp(1, 0.6, rc), s = (1.4 + 2.4 * k + 2.6 * top + 0.8 * rc) * crand(0.75, 1.15);
+        FX.dust(x + ux * 0.05, y, z + uz * 0.05, 1, { dir: [ux + rx * j, uz + rz * j], speed: s, up, size: [0.14, 0.26 + 0.24 * k + 0.12 * top + 0.08 * rc], life: [0.4 + 0.2 * k, 0.7 + 0.45 * k + 0.2 * top] }); }
+      // the grit: chips thrown back low, a few at a sprint, a spray in the ultra sprint and under the charge
+      const g = Math.round(3.5 * k + 5 * top + 4 * rc);
+      if (g > 0) FX.chips(x, y, z, { dir: [ux, lerp(0.38, 0.14, Math.max(rc, top)), uz], n: g, speed: [3 + 3 * k, 6 + 5 * k + 7 * top + 3 * rc], spread: 0.4, size: [0.012, 0.03 + 0.012 * top], hot: 0, streak: 0.3 + 0.3 * top });
+      // at a sprint, now and then, the heel's white steel spark
+      if (k > 0.85 && cchance(0.3 + 0.4 * top)) for (let i = 0; i < 1 + Math.round(2 * top); i++) FX.spark(x, y + 0.03, z, ux * crand(4, 9) + rx * crand(-1.5, 1.5), crand(0.5, 2), uz * crand(4, 9) + rz * crand(-1.5, 1.5), { color: '#ffffff', life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
+      // the scar: a short pale scuff along her path, longer with the charge; gone in ~1.5 s (the ultra sprint's dotted line)
+      if (scar > 0 && typeof Impact !== 'undefined') Impact.hit(0.6 + 1.2 * scar, 'line', [x + ux * 0.1, y, z + uz * 0.1], [-ux, 0, -uz], { W: 0.022 + 0.016 * scar, L: 0.1 + 0.32 * rc + 0.14 * top, dust: false, cold: true, ttl: 0.25 + 0.35 * scar });
+      // at a full charge each strike cracks the slab a little
+      if (rc >= 0.98 && e.groundCracks) e.groundCracks(x, y, z, 3, 0.4, { color: '#d8ccbc', width: 0.018, life: 1.1 });
+    }
+  },
+  // a jump's push off the floor: a puff of dust round the boots and a little grit, by how hard she left it (a standing hop: a puff; off a sprint: a ring)
+  takeoffFx(P, I) {
+    if (P !== Player || !(Settings.get('motionFx') > 0)) return; const gy = World.groundAt(P.x, P.z, P.y + 0.3), n = Math.round(4 + 8 * I), sp = Math.hypot(P.vx, P.vz), bx = sp > 1 ? -P.vx / sp : 0, bz = sp > 1 ? -P.vz / sp : 0;
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + crand(-0.2, 0.2); FX.dust(P.x, gy, P.z, 1, { dir: [Math.sin(a) + bx * 1.2 * I, Math.cos(a) + bz * 1.2 * I], speed: 1.5 + 3 * I, up: 0.25, size: [0.14, 0.28 + 0.16 * I], life: [0.35, 0.6 + 0.2 * I] }); }
+    FX.chips(P.x, gy, P.z, { dir: [bx, 0.5, bz], n: Math.round(1 + 4 * I), speed: [2, 4 + 4 * I], spread: 0.6, size: [0.012, 0.03], hot: 0, streak: 0.2 });
   },
   // Unified supersonic sprint visual & audio choreography: layered gear-shift Mach rings, tarmac shear sparks/chips,
   // readable rim-lit sonic echoes, 3D parallax corridor wind streaks, and Running Overdrive charge arcs (pairs with WebGPU SpeedFX).
@@ -2803,7 +2834,7 @@ const VeeMove = {
     // the take-off and the walk off an edge
     if (P.onGround) { if (m.jp && m.jp.t > 0.05) m.jp = null; m.jG = true; }
     else if (m.jG && free) { m.jG = false; const up = P.vy > 2, kind = up ? this.jumpKind(P, m, v) : 'fall';
-      m.jp = { t: 0, kind, hy0: m.jhy ?? 0, lead: Math.cos(P.runPhase || 0) >= 0 ? 1 : -1 }; if (kind === 'charged') { this.chargeFx(P, m.jcL || 1); if (m.coilSnap && P.time - (m.coilSnapT ?? -9) < 0.1) { m.jp.snap = { ...m.coilSnap }; for (const k of ['rR', 'aR', 'yR', 'eR', 'rL', 'aL', 'yL', 'eL']) delete m.jp.snap[k]; } } m.jcL = 0; } // (round 3: the arms ripped out of the coil, not eased through her hips)
+      m.jp = { t: 0, kind, hy0: m.jhy ?? 0, lead: Math.cos(P.runPhase || 0) >= 0 ? 1 : -1 }; if (kind !== 'charged' && kind !== 'fall') this.takeoffFx(P, clamp01(0.25 + Math.hypot(P.vx, P.vz) / 14)); if (kind === 'charged') { this.chargeFx(P, m.jcL || 1); if (m.coilSnap && P.time - (m.coilSnapT ?? -9) < 0.1) { m.jp.snap = { ...m.coilSnap }; for (const k of ['rR', 'aR', 'yR', 'eR', 'rL', 'aL', 'yL', 'eL']) delete m.jp.snap[k]; } } m.jcL = 0; } // (round 3: the arms ripped out of the coil, not eased through her hips)
     else if (!free) m.jG = false;
     else if (!P.onGround && !m.jp) m.jp = { t: 0, kind: 'fall', hy0: 0, lead: 1, w: 0 }; // (back in the air out of an air dash or an air cut: her fall, eased in)
     const jp = m.jp;
@@ -2899,6 +2930,7 @@ const VeeMove = {
     const n = Math.round(lerp(C.grit[0], C.grit[1], I));
     for (let i = 0; i < n; i++) { const a = rand(0, TAU), vy = crand(1.1, 2.0), r = crand(C.gritR[0], C.gritR[1]) * lerp(0.6, 1, I), h = r * 22 / (2 * vy);
       FX.shard(x + Math.sin(a) * 0.08, y + 0.03, z + Math.cos(a) * 0.08, Math.sin(a) * h, vy, Math.cos(a) * h, { size: crand(0.018, 0.045) * lerp(1, 1.5, I), color: cpick(col), life: crand(0.45, 0.85), grav: 22 }); }
+    if (Settings.get('motionFx') > 0) { const m = Math.round(3 + 13 * I); for (let i = 0; i < m; i++) { const a = i / m * TAU + crand(-0.2, 0.2); FX.dust(x, y, z, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 0.8 + 4.5 * I, up: 0.2 + 0.3 * I, size: [0.12 + 0.08 * I, 0.26 + 0.3 * I], life: [0.35 + 0.2 * I, 0.6 + 0.5 * I] }); } } // (2026-12-07: the floor's answer, a puff at a hop, a ring off a fall)
     if (I >= C.crack && P.groundCracks) P.groundCracks(x, y, z, 2 + Math.round(5 * I), 0.45 + 0.7 * I, { color: '#d8ccbc', width: 0.018 + 0.014 * I, life: 0.6 + 0.6 * I });
     if (!L.quiet) { const T = C.thump; let A = L.hard ? T.hard : T.v[T.v.length - 1][1]; if (!L.hard) for (let i = 0; i < T.v.length; i++) if (L.v <= T.v[i][0]) { const a = T.v[i - 1] || T.v[0], b = T.v[i]; A = i ? lerp(a[1], b[1], (L.v - a[0]) / (b[0] - a[0])) : b[1]; break; }
       this.st(P).landCam = { A, hard: L.hard }; } if (L.hard) Cam.addTrauma(C.trauma); // (the thump: brakeCam's envelope, frame-exact)
@@ -2915,6 +2947,8 @@ const VeeMove = {
       FX.dust(P.x, gy, P.z, Math.round(6 + 6 * I), { dir: [0, 0], up: 2.2, speed: 2 + 2 * I, size: [0.25, 0.6], life: [0.5, 0.9] }); }
     for (let i = 0; i < 6 + Math.round(8 * I); i++) { const a = rand(0, TAU), r = crand(1.5, 4); FX.shard(P.x + Math.sin(a) * 0.2, gy + 0.05, P.z + Math.cos(a) * 0.2, Math.sin(a) * r, crand(4, 8), Math.cos(a) * r, { size: crand(0.04, 0.1), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: crand(0.7, 1.2), grav: 22 }); }
     P.groundCracks(P.x, gy, P.z, 6 + Math.round(4 * I), 1.2 + 0.8 * I, { color: '#d8ccbc', width: 0.03, life: 2.4 });
+    P.groundCracks(P.x, gy, P.z, 8, (2.2 + 0.6 * I) * 1.15, { color: '#d8ccbc', width: 0.034, life: 2.4 }); // (the web opened once more, past the coil's)
+    if (Settings.get('motionFx') > 0) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + crand(-0.1, 0.1); FX.chips(P.x + Math.sin(a) * 0.4, gy, P.z + Math.cos(a) * 0.4, { dir: [Math.sin(a), 0.22, Math.cos(a)], n: 1, speed: [6, 12], spread: 0.15, size: [0.015, 0.04], hot: 0, streak: 0.5 }); }
     Cam.addTrauma(0.06 * I);
     Sound.pivotLaunch(lerp(0.5, 0.9, I), Math.pow(10, -this.LANDFX.launch / 20)); Sound.coilRelease(I, Math.pow(10, -this.LANDFX.rel / 20));
   },
@@ -3029,10 +3063,18 @@ const VeeMove = {
   // the dash (§5): one push off the back foot, then a glide a few centimetres up, no steps: the sprinter's drive (the three photos: one line
   // from the back toe to the head, the back leg straight, the front thigh level, the arms opposite, the back arm thrown high behind her: with
   // the sword in it the blade sweeps up behind her, the user's own sketch). The backstep: leaning back as she glides away.
+  // the dash's push (2026-12-07, option B): grit and dust kicked hard back off the push foot, a short pale scuff where she pushed along the
+  // dash's way (any way: a side or a back dash too), fading in ~1.5 s
+  dashFx(P) {
+    if (!(Settings.get('motionFx') > 0)) return; const d = P.dashDir || [Math.sin(P.yaw), Math.cos(P.yaw)], dx = d[0], dz = d[1], rx = -dz, rz = dx, f = P.J.ftL, gy = World.groundAt(f.x, f.z, P.y + 0.3);
+    for (let i = 0; i < 20; i++) { const j = crand(-0.7, 0.7); FX.dust(f.x, gy, f.z, 1, { dir: [-dx + rx * j, -dz + rz * j], speed: crand(3, 7), up: 0.35, size: [0.2, 0.5], life: [0.45, 0.9] }); }
+    FX.chips(f.x, gy, f.z, { dir: [-dx, 0.3, -dz], n: 9, speed: [5, 11], spread: 0.45, size: [0.014, 0.04], hot: 0, streak: 0.4 });
+    if (typeof Impact !== 'undefined') Impact.hit(1.4, 'line', [f.x - dx * 0.22, gy, f.z - dz * 0.22], [dx, 0, dz], { W: 0.035, L: 0.3, dust: false, cold: true, ttl: 0.5 });
+  },
   dash(P, p, m) {
     m.dashSeenT = P.time; // (a dash's last frame: the sprint's catch out of it, driveLive)
     const u = clamp01(P.stateT / 0.05), w = Ease.outCubic(u);
-    if (!m.dashIn) { m.dashIn = true; if (P.onGround && !P.backstep && P.J) FX.dust(P.J.ftL.x, P.y, P.J.ftL.z, 4, { dir: [-P.vx * 0.05, -P.vz * 0.05], speed: 2.5, size: [0.15, 0.35] }); }
+    if (!m.dashIn) { m.dashIn = true; if (P.onGround && P.J) this.dashFx(P); }
     if (P.backstep) this.mixPose(p, { hy: -0.12, hz: 0.04, lean: -d2r(18), yaw: -d2r(14), cYaw: d2r(14), hdP: d2r(12), fRx: 0.12, fRz: 0.26, fRy: 0.05, fLx: -0.13, fLz: -0.1, fLy: 0.06, tR: -0.2, tL: 0.4, rR: 0.36, aR: d2r(40), yR: -0.32, rL: 0.34, aL: -d2r(40), yL: -0.3, grip: 0 }, w);
     else {
       this.mixPose(p, {
@@ -3228,7 +3270,6 @@ const VeeMove = {
     const k = Settings.get('motionFx'); if (!(k > 0) || !P.J) return;
     const st = c >= 0.98 ? 3 : c >= 0.6 ? 2 : c >= 0.3 ? 1 : 0; if (st > L.stage) { L.stage = st; this.crack(P, 0.6 + st * 0.35); }
     L.grit = (L.grit || 0) - dt; if (L.grit <= 0) { L.grit = 0.05 / (0.3 + c); const a = crand(0, TAU), r = crand(0.15, 0.6), gy = World.groundAt(P.x, P.z, P.y + 0.3); FX.chips(P.x + Math.sin(a) * r, gy, P.z + Math.cos(a) * r, { dir: [0, 1, 0], n: 1, speed: [0.8, 1.6 + 2 * c], size: [0.015, 0.04] }); }
-    if (crand(0, 1) < (0.2 + 0.8 * c) * k) { const J = P.J, f = crand(0, 1) < 0.5, ft = f ? J.ftR : J.ftL, hp = f ? J.hpR : J.hpL, u = crand(0, c); FX.spark(lerp(ft.x, hp.x, u), lerp(ft.y, hp.y, u), lerp(ft.z, hp.z, u), crand(-0.3, 0.3), crand(0.5, 1.6), crand(-0.3, 0.3), { color: COL.gold, life: 0.16, grav: 0 }); }
   },
   // the coil's ground failing under her (System E round 2, Neon: the static orange spokes were "a battery meter"; the ultra sprint keeps
   // pressure): grit trembling on the roof from 30%, pebbles lifting off it and hanging from 60%, the slab cracking outward in concrete
@@ -3240,7 +3281,11 @@ const VeeMove = {
       FX.dust(x, gy, z, 2 + st, { speed: 1 + 0.4 * st, size: [0.12, 0.3] }); Cam.kickDir(0, -1, 0, 0.03 + 0.02 * st); }
     L.grit = (L.grit || 0) - dt; if (L.grit <= 0 && c > 0.3) { L.grit = 0.06 / (0.2 + c); const a = crand(0, TAU), r = crand(0.15, 0.7); // (the grit trembling: a hop off the roof)
       FX.shard(x + Math.sin(a) * r, gy + 0.01, z + Math.cos(a) * r, crand(-0.1, 0.1), crand(0.4, 0.9), crand(-0.1, 0.1), { size: crand(0.012, 0.03), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: 0.35, grav: 14 }); }
-    L.peb = (L.peb || 0) - dt; if (L.peb <= 0 && c > 0.6) { L.peb = 0.09 / c; const a = crand(0, TAU), r = crand(0.25, 0.9); // (pebbles lifting and hanging: almost no gravity)
+    if (st >= 5 && !L.full) { L.full = true; // (full: the floor gives: the hanging pebbles snap down in a frame, the web jumps out once by ~40%, a puff off the slab)
+      for (const q of FX.list) if (q.shard && q.grav < 1 && Math.hypot(q.x - x, q.z - z) < 1.3) { q.grav = 40; q.vy = -4; q.vx *= 0.2; q.vz *= 0.2; }
+      P.groundCracks(x, gy, z, 9, (0.35 + 0.28 * 5) * 1.4, { color: '#d8ccbc', width: 0.03, life: 2.6 });
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; FX.dust(x, gy, z, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 3.5, up: 0.15, size: [0.18, 0.38], life: [0.4, 0.7] }); } Cam.kickDir(0, -1, 0, 0.1); }
+    L.peb = (L.peb || 0) - dt; if (L.peb <= 0 && c > 0.6 && !L.full) { L.peb = 0.09 / c; const a = crand(0, TAU), r = crand(0.25, 0.9); // (pebbles lifting and hanging: almost no gravity)
       FX.shard(x + Math.sin(a) * r, gy + 0.02, z + Math.cos(a) * r, -Math.sin(a) * 0.08, crand(0.3, 0.7) * c, -Math.cos(a) * 0.08, { size: crand(0.02, 0.05), color: cpick(['#3a3640', '#5c5a62', '#25222a']), life: crand(0.6, 1.0), grav: 0.6 }); }
   },
   crack(P, r) { const gy = World.groundAt(P.x, P.z, P.y + 0.3); P.groundCracks(P.x, gy, P.z, 4 + Math.round(r * 3), r, { color: '#d8ccbc', width: 0.03, life: 2.4 }); FX.dust(P.x, gy, P.z, 4, { speed: 1.5 + r, size: [0.15, 0.35] }); Cam.kickDir(0, -1, 0, 0.06 + 0.04 * r); },
