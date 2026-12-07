@@ -302,6 +302,7 @@ const VeeMove = {
         e.guarding || e.jumpCharging() || e.vm?.loadL || e.vm?.story) return false;
     if (this.skidding(e) || (e.vm?.run?.active && e.vm.run.skidK > 0.02)) return true; // (the brake-skid and its coil, down to a standstill, stay hers)
     if (e.vm?.brake) { if ((!e.vm.brake.done || e.vm.brake.rel) && this.brakeLive(e)) return true; this.endBrake(e); } // (System A's brake, down to zero and its recoil)
+    if (this.driveLive(e) && e.vm.drive.kind !== 'walk') return true; // (System B's drive start, from her first frame of it: never the walk's stride on the way; out of the walk the run takes her when it always has)
     const speed = Math.hypot(e.vx, e.vz);
     return speed >= (e.anim.proc === mvVeeRun ? 2.2 : 2.45);
   },
@@ -317,7 +318,7 @@ const VeeMove = {
     if (!m.run?.active) {
       const rear = e.anim.pose.fRz < e.anim.pose.fLz ? 0 : 1;
       const burst = e.state === 'launch'; // (out of the blocks: the front boot comes straight down, the back one is already driving)
-      m.run = { active: true, phase: (burst ? 0.32 : 0.17) + rear * 0.5, blend: burst ? VEE_PISTON.blend : mvVeeRun.blend, last: now, age: 0, hd, turn: 0, straight: 1, speed, keys: [], events: [], stepN: 0, beat: 0, gear: 0, fanT: 0,
+      m.run = { active: true, phHold: m.drive?.kind === 'idle', phase: (burst ? 0.32 : 0.17) + rear * 0.5, blend: burst ? VEE_PISTON.blend : mvVeeRun.blend, last: now, age: 0, hd, turn: 0, straight: 1, speed, keys: [], events: [], stepN: 0, beat: 0, gear: 0, fanT: 0,
         from: copyPose(e.anim.procFrom), spineFrom: now - (m.lastVee?.t ?? -9) <= 0.06 ? { ...m.lastVee } : null, drawn: e.vGrip === VG.SHEATH ? 0 : 1,
         feet: ['R', 'L'].map(side => ({ side, down: null, yaw: e.J['boot' + side]?.yaw ?? e.yaw - e.anim.procFrom['f' + side + 'a'],
           flat: new V3(), ankle: new V3(), departure: new V3(), touchPos: new V3(), offPos: new V3(), touchAt: -9, offAt: -9 })) };
@@ -358,6 +359,8 @@ const VeeMove = {
     w.straight = damp(w.straight, 1 / (1 + 0.36 * Math.abs(w.turn) + 2.5 * Math.abs(wrapAngle(e.yaw - w.hd))), 20, w.dt);
     w.reach = speed * w.duty / (w.rate * w.travel * (e.scale || 1)) * lerp(0.42, 1, w.straight);
     w.drawn = damp(w.drawn, e.vGrip === VG.SHEATH ? 0 : 1, 15, w.dt);
+    this.driveTick(e, m, w, speed);
+    if (w.phHold) { if (speed >= 2.45) w.phHold = false; return w; } // (a start from standing: the stride's clock starts where the jog's always has, at 2.45 m/s, so from there it is today's run)
     w.phase += w.dt * w.rate * (1 - Math.max(w.skidK, e.vm?.brake?.rel ? 0 : w.bk || 0)); // (held still under a brake, running again the frame it lets go: brakeTick)
     return w;
   },
@@ -377,6 +380,63 @@ const VeeMove = {
     w.rate = VEE_WALK_HZ * clamp(speed / MV.WALK, 0.62, 1.24);
     w.phase += w.dt * w.rate;
     return w;
+  },
+  // ── System B: the drive start (2026-12-07; scratch/neon_review/starts_stops_advice_2026-12-06.md §1.3-1.6, §4 step 2). Push the stick from
+  // standing or out of the walk and she drops and drives: the hips down 10-15 cm and pitched on, the back boot welded where it stood and
+  // driven up onto its ball, the right hand ripped off the hilt and flung back, two low strides rising into the jog. A dash that latches
+  // the sprint lands into a harder, lower catch. An overlay on the stride (mvVeeRun) for ~0.3 s: the stride's clock and feet are the jog's
+  // own, so once it has gone she is in today's run frame for frame; the physics is never touched. Any other input ends it (driveLive)
+  DRIVE: { rise: 0.1, end: 0.1,
+    idle: { drop: 0.17, lean: 30, tip: 0.24, T: 0.38, I: 0.6, cam: [2.2, 0.22] }, walk: { drop: 0.12, lean: 22, tip: 0.17, T: 0.3, I: 0.45, cam: [1.6, 0.16] },
+    dash: { drop: 0.13, lean: 15, tip: 0.15, T: 0.3, I: 1, cam: [2.8, 0.3] } }, // (cam: the chase camera's FOV kick in degrees and its lag-pull in m; the ultra sprint's launch is far over both)
+  driveLive(e) {
+    const m = this.st(e), d = m.drive, speed = Math.hypot(e.vx, e.vz);
+    const ok = e.state === 'free' && e.onGround && !e.guarding && !m.loadL && !m.story && !(e.rushCharge > 0) && !(e.anim.clip && !e.anim.done) && !m.brake && !(e.jumpCharging && e.jumpCharging());
+    const mv = e.worldMove(Input.stick()), mag = Math.hypot(mv[0], mv[1]), fresh = e.time - (m.stickLowT ?? -9) < 0.12;
+    if (mag < 0.5) m.stickLowT = e.time; // (a start is the stick pushed: held into a wall she stands, as today)
+    if (d) { if (ok && !e.walkToggle && d.t <= d.T && !(d.t > 0.1 && speed < 0.5)) return true; m.drive = null; if (m.run) { m.run.dk = 0; m.run.dkPush = null; } return false; }
+    if (!ok || mag < 0.5 || e.walkToggle || e.rush) return false;
+    const walk = e.anim.proc === mvVeeWalk; let kind;
+    if (e.sprint) { if (!(e.time - (m.dashSeenT ?? -9) < 0.05) || speed < 9) return false; kind = 'dash'; }
+    else if (walk && speed < 3.2) kind = 'walk'; else if (!walk && speed < 1 && fresh && e.anim.proc !== mvVeeRun) kind = 'idle'; else return false;
+    const D = this.DRIVE[kind], N = speed > 0.3 ? [e.vx / speed, e.vz / speed] : [mv[0] / mag, mv[1] / mag];
+    m.drive = { kind, t: 0, T: D.T, I: D.I, N, ph: 'load', out: 0, seeded: kind === 'dash', kickT: null };
+    if (m.run) m.run.dk = 0;
+    return true;
+  },
+  driveTick(e, m, w, speed) {
+    const d = m.drive; if (!d) { w.dk = 0; return; }
+    const D = this.DRIVE[d.kind], dt = w.dt, mv = e.worldMove(Input.stick()), held = Math.hypot(mv[0], mv[1]) > 0.1;
+    if (speed > 0.3) { d.N[0] = e.vx / speed; d.N[1] = e.vz / speed; }
+    if (!d.seeded) { d.seeded = true; this.seedStride(e, w);
+      const q = w.feet.find((f) => f.down); w.dkPush = q ? q.side : null; d.push = w.dkPush; w.dkPush0 = w.dkPush; w.dkSeed = !!q; if (q) q.weld = true; // (the push boot taken from where it stands, never blended toward the stand's root-carried foot: runBoot) // (the back boot welded where it stood: no 25 cm slide into the stride)
+      const B = q && e.J['boot' + q.side], a = B?.treadWorld; if (a) FX.dust(a.x, a.y, a.z, 2, { dir: [-d.N[0], -d.N[1]], speed: 1.4, up: 0.1, size: [0.04, 0.09], life: [0.12, 0.22] });
+      e.clothImpulse = [-d.N[0] * 4.5, 0, -d.N[1] * 4.5]; }
+    d.t += dt;
+    if (!held && !d.out) d.out = d.t; // (the stick let go: it eases out over ~0.1 s, the stride and the stop have her)
+    const rise = sstep(0, this.DRIVE.rise, d.t), fall = d.out ? 1 - sstep(d.out, d.out + this.DRIVE.end, d.t) : 1 - sstep(d.T * 0.45, d.T, d.t);
+    w.dk = rise * fall; if (d.out && d.t >= d.out + this.DRIVE.end) d.t = d.T + 1;
+    d.ph = d.t < 0.06 ? 'load' : d.kickT == null ? 'drive' : 'rise';
+    m.sharpLegs = d.kind === 'dash' && d.t < 0.06;
+    // the push-off: the welded boot leaving the floor (or, out of a dash, the first strike): dust and grit thrown back, a scuff on the
+    // tarmac, the cloth snapped back, the sound, the camera's kick
+    const q = d.push && w.feet.find((f) => f.side === d.push);
+    if (d.kickT == null && (d.kind === 'dash' ? d.t >= 0.03 : q && q.down === false && d.t > 0.02)) {
+      d.kickT = 0; const B = e.J['boot' + (d.push || 'L')], a = (q && q.lastTread) || B?.treadWorld || _vkU.set(e.x, e.y, e.z), N = d.N, I = D.I;
+      FX.dust(a.x, a.y, a.z, Math.round(3 + 4 * I), { dir: [-N[0], -N[1]], speed: 3 + 3 * I, up: 0.12, size: [0.05, 0.13], life: [0.14, 0.28] }); // (a low spit of grit off the floor, gone in a quarter second: never a cloud over the boot)
+      for (let i = 0, n = Math.round(3 + 8 * I); i < n; i++) FX.spark(a.x, a.y + 0.01, a.z, -N[0] * crand(2, 5) + crand(-1.5, 1.5), crand(0.4, 1.8), -N[1] * crand(2, 5) + crand(-1.5, 1.5),
+        { color: cpick(['#fff2c8', '#ffd08a', '#c8c0b0']), life: crand(0.08, 0.18), grav: 9, len: 0.04, width: 0.011 });
+      if (typeof Impact !== 'undefined' && e.onGround) Impact.hit(0.8 + 0.8 * I, 'line', [a.x - N[0] * 0.25, a.y, a.z - N[1] * 0.25], [N[0], 0, N[1]], { W: 0.03, L: 0.3 + 0.25 * I, dust: false, cold: true });
+      e.clothImpulse = [-N[0] * (3 + 3 * I), 0, -N[1] * (3 + 3 * I)];
+      if (e === Player) { Sound.driveKick(I); Cam.kickDir(N[0], -0.4, N[1], 0.012 + 0.014 * I); }
+    } else if (d.kickT != null) d.kickT += dt;
+  },
+  driveBody(e, w, out) {
+    const d = e.vm.drive, k = w.dk; if (!d || !(k > 0)) return;
+    const D = this.DRIVE[d.kind];
+    out.hy -= D.drop * k; out.lean += d2r(D.lean) * k; out.cLean += d2r(4) * k; out.hdP -= d2r(D.lean) * 0.7 * k;
+    out.cYaw *= 1 - 0.4 * k; out.yaw *= 1 - 0.3 * k; out.hdY = out.yaw + out.cYaw;
+    w.dkTip = D.tip * k;
   },
   // ── System A: the brake (2026-12-06; round 2 after Neon's review, scratch/neon_review/brake_r1_2026-12-06.md). Let go of the stick at a
   // run or a sprint and she brakes side-on: the lead boot stabbed out ahead on its stiletto's tip, toes up, the hips thrown back behind it
@@ -861,23 +921,26 @@ const VeeMove = {
         q.flat.y = World.groundAt(q.flat.x, q.flat.z, e.y + 0.32);
         q.yaw = yaw;
         q.release = null;
-      } else this.plantGuard(e, w, q, s, true);
-      corridor(q.flat);
+      } else if (!q.weld) this.plantGuard(e, w, q, s, true);
+      if (!q.weld) corridor(q.flat); // (the drive's welded push boot stands where it stood till it leaves: driveTick)
       q.departure.subVectors(q.flat, flat).setY(0);
       flat.copy(q.flat);
       const push = fast ? lerp(lerp(F.push[0], F.push[1], w.spK), F.push[2], hi) : R.push;
       pitch = R.strike * (1 - sstep(0, 0.24, step)) + push * sstep(0.49, 1, step);
+      if (w.dk > 0 && q.side === w.dkPush) pitch += 0.45 * w.dk * sstep(0.15, 1, step); // (the drive's push boot up onto its ball and driven through it: driveTick)
       bootYaw = q.yaw;
     } else {
+      const weld = q.weld; q.weld = false;
       const edge = w.edge || (w.edge = [0, 0, 0]); edge[0] = -R.travel * (1 - duty) / duty; // (the boot's speed against the pelvis at toe-off and strike: the ground's)
       let [z, lift, angle] = veeWalkKeys(R.swing, step, w.keys, false, edge);
       if (w.spK > 0) { const L = veeWalkKeys(VEE_STEP.swing, step, w.leapKeys || (w.leapKeys = []), false, edge); z = lerp(z, L[0], w.spK); lift = lerp(lift, L[1], w.spK); angle = lerp(angle, L[2], w.spK); }
       if (hi > 0) { edge[1] = 0; const L = veeWalkKeys(VEE_PISTON.swing, step, w.leapKeys || (w.leapKeys = []), false, edge); z = lerp(z, L[0], hi); lift = lerp(lift, VEE_PISTON.stroke(step), hi); angle = lerp(angle, L[1], hi); }
       target(z).addScaledVector(q.departure, 1 - sstep(0, 0.32, step));
       flat.y = Math.max(e.y, World.groundAt(flat.x, flat.z, e.y + 0.32)) + lift * (fast ? 1 + F.lift * w.spK * (1 - hi) : 1) * s;
-      if (q.down && w.straight < 0.9) q.release = q.lastTread;
+      if (q.down && (w.straight < 0.9 || weld)) q.release = q.lastTread; // (and the drive's welded boot: it leaves from where it stood)
       if (q.release) flat.lerp(q.release, 1 - sstep(0, 0.16, step));
-      corridor(flat);
+      if (weld) q.wRel = true; else if (q.down) q.wRel = false;
+      if (q.wRel) { const c0 = (w.wRelC || (w.wRelC = new V3())).copy(flat); corridor(flat); flat.lerp(c0, 1 - sstep(0, 0.3, step)); } else corridor(flat); // (the welded boot's stance width eased into the stride's)
       pitch = angle; bootYaw = q.yaw + wrapAngle(yaw - q.yaw) * sstep(0, 0.62, step);
     }
     // the brake-skid (skidK) and the coil it settles into (lockK): the right boot planted ahead on its stiletto's tip, toes up, the left
@@ -907,11 +970,13 @@ const VeeMove = {
       if (rk >= 1) B = bb; else { B.origin.lerp(bb.origin, rk); B.quaternion.slerp(bb.quaternion, rk); B.treadWorld.lerp(bb.treadWorld, rk); B.pitch = lerp(B.pitch, bb.pitch, rk); B.yaw = B.yaw + wrapAngle(bb.yaw - B.yaw) * rk; } }
     veeBootAnkle(B, s, q.ankle);
     const shift = w.shift || (w.shift = new V3());
-    if (weight < 1) {
+    if (weight < 1 && !(w.dkSeed && side === w.dkPush0)) {
       shift.copy(J.root).addScaledVector(J.F, p0['f' + side + 'z'] * s).addScaledVector(J.Rt, p0['f' + side + 'x'] * s);
       shift.y += p0['f' + side + 'y'] * s;
       shift.sub(q.ankle).multiplyScalar(1 - weight);
       B.origin.add(shift); B.treadWorld.add(shift); q.ankle.add(shift);
+      // (2026-12-07: out of a dash the blend toward the dash's feet drove the planted boot's toe 12 cm into the floor: it stands on it)
+      { const sink = World.groundAt(B.treadWorld.x, B.treadWorld.z, e.y + 0.32) - B.treadWorld.y; if (sink > 0) { B.origin.y += sink; B.treadWorld.y += sink; q.ankle.y += sink; } }
     }
     const socket = J['hp' + side], reach = (e.build.th + e.build.sh) * s - 0.003, planted = down || sk > 0.5 || (!!bf && !e.vm.brake?.rel);
     shift.subVectors(socket, q.ankle);
@@ -961,6 +1026,7 @@ const VeeMove = {
     let tip = w.spK + hi > 0 ? F.pelvis * w.spK + U.pelvis[0] * hi + U.pelvis[1] * (w.ovK || 0) * hi : 0;
     if (sk > 0) tip = lerp(tip, lerp(VEE_SKID_BODY.pelvis[0], VEE_SKID_BODY.pelvis[1], w.lockK || 0) - 0.14, sk);
     const bk = w.bk || 0; if (bk > 0) tip = lerp(tip, (w.bkTip || 0) - 0.14, bk); // (System A's brake: brakeBody)
+    if (w.dk > 0) tip += w.dkTip || 0; // (System B's drive: driveBody)
     const v = p._vee = { gait: 'run', pelvisPitch: lerp(w.spineFrom?.pelvisPitch ?? 0, 0.14 - 0.025 * roll * (1 - sk) * (1 - 0.8 * hi) + tip, weight),
       lumbarPitch: p.lean, chestPitch: p.cLean, headRoll: 0.038 * roll * weight * (1 - sk) * (1 - U.calm * hi),
       shRF: -0.02 * twist * weight, shLF: 0.02 * twist * weight, armPoleMode: 'loco', kneePoleMode: 'narrow',
@@ -968,6 +1034,7 @@ const VeeMove = {
     p.lean = p.cLean = 0;
     // the face goes with the spine as the line flattens (rig.js faceSpine): at a sprint a little, at the extremes the whole way
     e.faceSpine = lerp(lerp(clamp01(w.spK * 0.45 + hi * 0.55), 0.7, sk), 0.6, bk * (1 - (w.bkUp || 0))); // (a stop's risen stand hands the face back to the idle's)
+    if (w.dk > 0) e.faceSpine = lerp(e.faceSpine, 0.65, w.dk);
     this.footfall(p, v, w, weight * (1 - sk) * (1 - bk));
     rigTorso(e, J, p);
     for (const [i, q] of w.feet.entries()) {
@@ -1017,7 +1084,8 @@ const VeeMove = {
       // (2026-12-02: grounded, gruff, economical fighter swing — lower heavier arm (~34-43° flex) riding down beside her hip/outer thigh
       // instead of a dainty 60° princess tuck pumping high across her ribs; both hands on the hilt are the sprint's, Beat 3)
       const fwd = -Math.cos(TAU * (w.phase - 0.03));
-      this.hangHand(e, p, J, -0.12 + 0.25 * fwd, d2r(36) + d2r(7) * fwd, 0.068 - 0.01 * fwd, _vmA);
+      const dk = w.dk || 0; // (the drive: the right hand ripped off the hilt and flung back past her hip)
+      this.hangHand(e, p, J, lerp(-0.12 + 0.25 * fwd, -0.78, dk), lerp(d2r(36) + d2r(7) * fwd, d2r(48), dk), lerp(0.068 - 0.01 * fwd, 0.11, dk), _vmA);
       _vmA.y -= sink;
       this.runHand(e, p, J, 'R', _vmA, weight);
       return;
@@ -1025,7 +1093,7 @@ const VeeMove = {
     // Drawn jog: left hand calmly steadying the stabilized empty saya; right arm long and low behind her right hip (no chicken-wing elbow)
     // with the katana streaming sleekly back-and-down, cutting edge facing down-and-slightly-out in every world heading
     this.sayaHand(e, p, J, weight, 0.03);
-    const d = 0.51 * s, o = 0.072 * s, sw = -0.36 - 0.04 * twist, h = Math.sqrt(Math.max(0, d * d - o * o));
+    const d = 0.51 * s, o = 0.072 * s, sw = lerp(-0.36 - 0.04 * twist, -0.62, w.dk || 0), h = Math.sqrt(Math.max(0, d * d - o * o));
     this.shoulder(e, J, p, 'R', _vmA);
     _vmA.addScaledVector(J.Rt, o).addScaledVector(J.F, Math.sin(sw) * h);
     _vmA.y -= Math.cos(sw) * h + sink;
@@ -2422,6 +2490,7 @@ const VeeMove = {
   // from the back toe to the head, the back leg straight, the front thigh level, the arms opposite, the back arm thrown high behind her: with
   // the sword in it the blade sweeps up behind her, the user's own sketch). The backstep: leaning back as she glides away.
   dash(P, p, m) {
+    m.dashSeenT = P.time; // (a dash's last frame: the sprint's catch out of it, driveLive)
     const u = clamp01(P.stateT / 0.05), w = Ease.outCubic(u);
     if (!m.dashIn) { m.dashIn = true; if (P.onGround && !P.backstep && P.J) FX.dust(P.J.ftL.x, P.y, P.J.ftL.z, 4, { dir: [-P.vx * 0.05, -P.vz * 0.05], speed: 2.5, size: [0.15, 0.35] }); }
     if (P.backstep) this.mixPose(p, { hy: -0.12, hz: 0.04, lean: -d2r(18), yaw: -d2r(14), cYaw: d2r(14), hdP: d2r(12), fRx: 0.12, fRz: 0.26, fRy: 0.05, fLx: -0.13, fLz: -0.1, fLy: 0.06, tR: -0.2, tL: 0.4, rR: 0.36, aR: d2r(40), yR: -0.32, rL: 0.34, aL: -d2r(40), yL: -0.3, grip: 0 }, w);
