@@ -713,10 +713,10 @@ const VeeMove = {
   // 3-5° and the camera lags 0.3-0.5 m behind her new way, springing home
   brakeCam(e, dt) {
     const m = e.vm, b = m?.brake; let c = m?.bc;
-    const dv = m?.drive && m.drive.kickT != null && m.drive.kickT < 0.3 ? m.drive : null;
+    const dv = m?.drive && (m.drive.kickT == null ? m.drive.t0 != null : m.drive.kickT < 0.3) ? m.drive : null; // (the drive's coil, then its kick)
     if (!b && !c && !dv) return null;
-    if (!c) c = m.bc = { x: 0, z: 0, vx: 0, vz: 0, f: 0, fv: 0, sx: 0, sy: 0, sh: 0, shA: 0 };
-    const C = this.BRAKE.cam, I = b ? b.I : 0, mfx = Settings.get('motionFx'); let tx = 0, tz = 0, tf = 0, w = 16, wf = 18;
+    if (!c) c = m.bc = { x: 0, z: 0, vx: 0, vz: 0, f: 0, fv: 0, sx: 0, sy: 0, sh: 0, shA: 0, y: 0, vy: 0 };
+    const C = this.BRAKE.cam, I = b ? b.I : 0, mfx = Settings.get('motionFx'); let tx = 0, tz = 0, tf = 0, ty = 0, w = 16, wf = 18;
     if (b && !b.rel && b.kind === 'stop') {
       const A = lerp(C.over[0], C.over[1], I) * mfx;
       if (b.tz < 0) { const k = Ease.inOutSine(sstep(0.05, 0.85, b.u)); tx = b.D[0] * A * k; tz = b.D[1] * A * k; w = 22; }
@@ -724,7 +724,10 @@ const VeeMove = {
       if (b.tz >= 0 && !b.camHit) { b.camHit = true; const sk = Settings.get('shake'); c.sh = 1; c.shE = [-1, -0.55, 0.18, 0]; c.shN = 0; c.shA = lerp(C.shake[0], C.shake[1], I) * sk;
         c.pT = 0; c.pA = lerp(C.punch[0], C.punch[1], I) * Math.max(0.25, mfx); c.rT = 0; c.rA = b.sg * d2r(lerp(C.roll[0], C.roll[1], I)) * sk; } // (the bite: punched in within 2 frames, a vertical jolt, a roll toward the skid)
     } else if (!b && dv) { // (the drive's push-off: the view opened a little and the camera left behind her, springing home; well under the ultra sprint's)
-      const K = this.DRIVE[dv.kind].cam; tf = K[0] * mfx; wf = 30; tx = -dv.N[0] * K[1] * mfx; tz = -dv.N[1] * K[1] * mfx; w = 24;
+      const K = this.DRIVE[dv.kind].cam;
+      if (dv.kickT == null) { tf = K[2] * mfx; ty = K[3] * mfx; wf = 42; w = 34; } // (the coil: the view tightened and dipped with her)
+      else { tf = K[0] * mfx; wf = 42; tx = -dv.N[0] * K[1] * mfx; tz = -dv.N[1] * K[1] * mfx; w = 34;
+        if (K[4] && !dv.camHit) { dv.camHit = true; c.sh = 1; c.shE = [1, 0.3, 0]; c.shN = 0; c.shA = K[4] * Settings.get('shake'); } } // (the catch's landing: one thump down)
     } else if (b && b.kind === 'pivot') {
       const lk = b.tz < 0 ? -1 : b.tz / this.BRAKE.launchT;
       if (lk >= 0 && !b.camHit) { b.camHit = true; c.sh = 1; c.shE = [-1, -0.3, 0]; c.shN = 0; c.shA = lerp(C.thump[0], C.thump[1], I) * Settings.get('shake'); } // (the plant's thump)
@@ -735,12 +738,14 @@ const VeeMove = {
     const sp = (x, v, t, W, z) => v + (W * W * (t - x) - 2 * z * W * v) * dt;
     c.vx = sp(c.x, c.vx, tx, w, 0.6); c.vz = sp(c.z, c.vz, tz, w, 0.6); c.x += c.vx * dt; c.z += c.vz * dt;
     c.fv = sp(c.f, c.fv, tf, wf, 0.55); c.f += c.fv * dt;
+    c.vy = sp(c.y || 0, c.vy || 0, ty, 34, 0.8); c.y = (c.y || 0) + c.vy * dt;
     // the bite's punch: an envelope, not a spring (no rebound): in over 2 frames, out critically damped over ~11
     let pf = 0; if (c.pT != null) { c.pT += dt; const t2 = 2 / 60, u = c.pT - t2, W = 24; pf = -c.pA * (c.pT < t2 ? c.pT / t2 : (1 + W * u) * Math.exp(-W * u)); if (c.pT > 0.45) c.pT = null; }
     c.fo = c.f + pf;
-    if (c.sh > 0) { c.sx = 0; c.sy = c.shA * c.shE[c.shN++]; if (c.shN >= c.shE.length) c.sh = 0; } else c.sx = c.sy = 0; // (vertical, a frame at a time: a damped thump down and one small rebound, never a buzz)
+    if (c.sh > 0) { c.sx = 0; c.sy = c.shA * c.shE[c.shN++]; if (c.shN >= c.shE.length) c.sh = 0; } else c.sx = c.sy = 0;
+    c.sy += c.y; // (vertical, a frame at a time: a damped thump down and one small rebound, never a buzz)
     c.rl = 0; if (c.rT != null) { c.rT += dt; c.rl = c.rA * Math.max(0, 1 - c.rT / 0.1); if (c.rT > 0.1) c.rT = null; }
-    if (!b && Math.abs(c.x) + Math.abs(c.z) + Math.abs(c.vx) + Math.abs(c.vz) < 1e-4 && Math.abs(c.f) + Math.abs(c.fv) < 1e-3 && c.sh <= 0 && c.pT == null && c.rT == null) { m.bc = null; return null; }
+    if (!b && !dv && Math.abs(c.x) + Math.abs(c.z) + Math.abs(c.vx) + Math.abs(c.vz) + Math.abs(c.y) + Math.abs(c.vy) < 1e-4 && Math.abs(c.f) + Math.abs(c.fv) < 1e-3 && c.sh <= 0 && c.pT == null && c.rT == null) { m.bc = null; return null; }
     return c;
   },
   brakeBite(e, m, w, b) {
