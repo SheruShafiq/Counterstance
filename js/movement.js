@@ -383,7 +383,7 @@ Object.assign(Player, {
   jump(v, cue) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ if (cue && this.def.jumpCue) this.def.jumpCue(this); else Sound.jump(); /* (cue: a plain jump off the ground, a hero's own push in place of the shared one; the charged release, walls, slides and kicks keep it) */ if (this.hero !== 'vee') FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] }); /* (Vee: her own hard toon kick, VeeMove.takeoffFx) */
     this.squash(1.12 + Math.min(0.2, Math.max(0, v - 10) * 0.02)); Cam.punchZoom(-0.006);
     if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.03, this.z, 0.15, 0.9 + Math.max(0, v - 10) * 0.08, { color: '#ffffff', life: 0.2, thick: 0.04, ground: true }); // (Vee: no rings drawn on the floor)
-    this.splash(this.x, this.y, this.z, 5, 1.2);
+    if (!this.vCjRel) this.splash(this.x, this.y, this.z, 5, 1.2); this.vCjRel = false; // (Vee's charged release: her own sheet, veemove.js SHEETS.cjump)
   },
   stride(dt, sp) {
     const s = clamp01(sp / MV.RUN);
@@ -741,7 +741,7 @@ Object.assign(Player, {
     this.attack = null;
     this.anim.setProc(back ? PROC_BACKSTEP : PROC_DASH, 0.04);
     Sound.say('dash');
-    FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 }); if (this.onGround) FX.chips(this.x, this.y, this.z, { dir: [-dx, 0.35, -dz], n: 4, speed: [2, 6], size: [0.02, 0.06] }); // the push-off kicks grit back
+    if (this.hero !== 'vee') FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 }); if (this.onGround && this.hero !== 'vee') FX.chips(this.x, this.y, this.z, { dir: [-dx, 0.35, -dz], n: 4, speed: [2, 6], size: [0.02, 0.06] }); // the push-off kicks grit back
     if (this.onGround && this.hero !== 'vee') for (const side of [-0.12, 0.12]) FX.slashLine(this.x - dz * side, this.y + 0.03, this.z + dx * side, this.x - dx * 1.4 - dz * side, this.y + 0.03, this.z - dz * 1.4 + dx * side, { color: '#ffb35a', width: 0.03, life: 0.5 });
     if (this.hero !== 'vee') FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 }); // (Vee: every effect has a cause, the floor or her seams (2026-12-07): none of the dash's sparks out of her body, the lines laid on the floor, the ring or the afterimages)
     if (this.dodgeOpen) Combat.onDodgeOpened(); // a blow that landed a hair before the press is still read
@@ -1477,9 +1477,9 @@ Object.assign(Player, {
     const k = c + tier * 0.6, x = this.x, y = this.y, z = this.z;
     const vee = this.hero === 'vee'; // (Vee: the release's floor answer is her own, veemove.js chargeFx: no ring, gold ring, ripple, flat lines, gold cracks, gold ink or embers)
     if (!vee) FX.ring(x, y + 0.04, z, 0.3, 1.6 + tier * 0.9, { color: tier ? COL.gold : '#ffffff', life: 0.35, thick: 0.07, ground: true });
-    FX.dust(x, y, z, 8 + tier * 5, { speed: 3 + tier, size: [0.3, 0.7 + tier * 0.1] });
+    if (vee) this.vCjRel = true; else FX.dust(x, y, z, 8 + tier * 5, { speed: 3 + tier, size: [0.3, 0.7 + tier * 0.1] });
     if (tier > 0) {
-      for (let i = 0; i < tier * 4; i++) FX.shard(x + rand(-0.6, 0.6), y + 0.05, z + rand(-0.6, 0.6), rand(-4, 4), rand(4, 8 + tier), rand(-4, 4), { size: rand(0.06, 0.15), color: '#3a3042', life: 1.3 });
+      if (!vee) for (let i = 0; i < tier * 4; i++) FX.shard(x + rand(-0.6, 0.6), y + 0.05, z + rand(-0.6, 0.6), rand(-4, 4), rand(4, 8 + tier), rand(-4, 4), { size: rand(0.06, 0.15), color: '#3a3042', life: 1.3 });
       if (!vee) { FX.shockwave(x, y + 0.3, z, 0.3 + tier * 0.15, 1.8);
       FX.ring(x, y + 1, z, 0.2, 1.2 + tier * 0.4, { color: COL.gold, life: 0.25, thick: 0.1 }); }
       FX.chroma = Math.max(FX.chroma, 0.3 + tier * 0.15);

@@ -27,6 +27,7 @@ export const Screen = {
       shock: uniform(0), shockR: uniform(0), shockC: uniform(V2(0.5, 0.5)), chroma: uniform(0), split: uniform(0), splitAng: uniform(0), splitC: uniform(V2(0.5, 0.5)), splitN: uniform(1),
       blur: uniform(0), blurC: uniform(V2(0.5, 0.5)), streak: uniform(0), streakC: uniform(V2(0.5, 0.5)), hole: uniform(V2(0.5, 0.5)), holeR: uniform(0.12), whip: uniform(V2(1, 0)), whipA: uniform(0),
       speed: uniform(0), lines: uniform(1), speedC: uniform(V2(0.5, 0.5)), speedCol: uniform(lin('#dff6ff')), gather: uniform(0), flood: uniform(0), floodCol: uniform(lin('#b0101e')), grey: uniform(0), red: uniform(0), vig: uniform(0.55),
+      sag: uniform(0), sagC: uniform(V2(0.5, 0.5)), // (Vee's coil: the lights sag toward her, FX.sag)
       rip: uniformArray(Array.from({ length: 6 }, () => new T.Vector4(0, 0, 0, 0)), 'vec4'), // (the air bent by the effects' shocks: js/webgpu/fx.js Effects.ripples)
       line: uniform(0), lineY: uniform(0.5), lineCol: uniform(lin('#ffe6b0')),
       cut: uniform(0), cutBlack: uniform(0), pol: uniform(0), cutZ: uniform(5), near: uniform(0.1), far: uniform(1200), tanV: uniform(V2(0.6, 0.35)), upV: uniform(new T.Vector3(0, 1, 0)), ink: uniform(lin('#000000')), paper: uniform(lin('#ffffff')), hue: uniform(lin('#ff8000')),
@@ -41,6 +42,7 @@ export const Screen = {
     U.impact.value = P.uImpact.value; U.impC.value.copy(P.uImpactC.value); U.impCol.value.copy(P.uImpactCol.value); U.seed.value = P.uSeed.value; U.ang.value = P.uAccentAng.value; U.style.value = P.uImpStyle.value; U.speckle.value = P.uSpeckle.value;
     U.aspect.value = P.uAspect.value; U.res.value.copy(P.uRes.value); U.time.value = P.uTime.value; U.grain.value = P.uGrain.value;
     { const src = typeof FX !== 'undefined' && FX.ripples || [], A = U.rip.array; for (let i = 0; i < A.length; i++) { const q = src[i]; if (q) A[i].set(q[0], q[1], q[2], q[3]); else A[i].w = 0; } }
+    U.sag.value = typeof FX !== 'undefined' ? FX.sag : 0; if (U.sag.value > 0 && R.toUV) { const c = R.toUV(FX.sagC[0], FX.sagC[1], FX.sagC[2]); U.sagC.value.set(c[0], c[1]); }
     U.shock.value = P.uShock.value; U.shockR.value = P.uShockR.value; U.shockC.value.copy(P.uShockC.value); U.chroma.value = P.uChroma.value;
     U.split.value = P.uSplit.value; U.splitAng.value = P.uSplitAng.value; U.splitC.value.copy(P.uSplitC.value); U.splitN.value = P.uSplitN.value;
     U.blur.value = P.uBlur.value; U.blurC.value.copy(P.uBlurC.value); U.streak.value = P.uStreak.value; U.streakC.value.copy(P.uStreakC.value); U.hole.value.copy(P.uHole.value); U.holeR.value = P.uHoleR.value;
@@ -100,6 +102,8 @@ export const Screen = {
         const d = p.sub(U.shockC).mul(asp), z = length(d).sub(U.shockR).div(0.035);
         p.subAssign(normalize(d.add(1e-5)).div(asp).mul(exp(z.mul(z).negate())).mul(U.shock).mul(0.03));
       });
+      // the sag (Vee's coil, FX.sag): the picture drawn in toward a point a little, tight round it (the lights sag toward her)
+      If(U.sag.greaterThan(0.001), () => { const d = p.sub(U.sagC).mul(asp), dl = length(d); p.addAssign(d.div(asp).mul(exp(dl.div(0.2).pow(2).negate()).mul(U.sag).mul(0.05))); });
       // the air a shock goes through, bent: each ripple a band round its centre that pushes the picture outward, wider as it grows
       for (let i = 0; i < 6; i++) { const q = U.rip.element(i); If(q.w.greaterThan(0), () => {
         const d = p.sub(q.xy).mul(asp), w = q.z.mul(0.18).add(0.012), z = length(d).sub(q.z).div(w);
@@ -125,6 +129,12 @@ export const Screen = {
         }
         col.assign(mix(col, acc.div(sum), clamp(k.mul(0.84), 0, 0.88)));
         col.addAssign(hi.mul(k.mul(0.11)));
+      });
+      // the sag's light: what is bright round the point smeared in toward it (each pixel takes the bright from farther out), tight round her
+      If(U.sag.greaterThan(0.001), () => {
+        const d = p.sub(U.sagC), dl = length(d.mul(asp)), k = U.sag.mul(exp(dl.div(0.32).pow(2).negate())).toVar(), hi = vec3(0).toVar();
+        for (let i = 1; i <= 10; i++) { const c = at(clamp(p.add(d.mul(k.mul(0.022 * i))), 0.001, 0.999)); hi.addAssign(c.mul(smoothstep(0.55, 1.1, dot(c, vec3(0.2126, 0.7152, 0.0722)))).mul(1 - i / 11)); }
+        col.addAssign(hi.mul(k.mul(0.09)));
       });
       const clearOf = streakClear(p);
       // speed: the picture streaked away from where you go, as a camera moving fast blurs it (strongest at the edges, none at its centre)

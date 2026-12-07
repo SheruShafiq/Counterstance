@@ -47,6 +47,7 @@ export const SpeedFX = {
     if (this.ready || !R?.scene || !window.THREE || !window.TSL) return;
     const T = window.THREE;
     this.ready = true;
+    if (typeof FX !== 'undefined') FX.disc = (x, y, z, dx, dy, dz, r, o) => this.shock(x, y, z, dx, dy, dz, r, { ...o, hard: true }); // (Vee's pressure disc: the shock mesh, white and crisp)
     this.group = new T.Group();
     this.group.frustumCulled = false;
     R.fxGroup.add(this.group);
@@ -447,24 +448,24 @@ export const SpeedFX = {
       m.blendDst = T.OneMinusSrcAlphaFactor;
       m.premultipliedAlpha = true;
 
-      const uR = uniform(0.15), uW = uniform(0.022), uA = uniform(0), uGold = uniform(0), uSeed = uniform(0);
+      const uR = uniform(0.15), uW = uniform(0.022), uA = uniform(0), uGold = uniform(0), uSeed = uniform(0), uHard = uniform(0); // (uHard: Vee's pressure disc, a thin crisp white edge, no break-up, no ink: FX.disc)
       const q = uv().mul(2).sub(1), r = length(q), ang = atan(q.y, q.x);
       // Seamless cylindrical angular break-up: reads as shredded sonic vapor arcs, NEVER a solid cartoon O-ring hula-hoop!
       const nA = mx_noise_float(vec3(q.x.mul(3.4), q.y.mul(3.4), uSeed)).mul(0.5).add(0.5);
       const nB = mx_noise_float(vec3(q.x.mul(7.8), q.y.mul(7.8), uSeed.add(5.3))).mul(0.5).add(0.5);
-      const shred = smoothstep(0.28, 0.78, nA.mul(0.68).add(nB.mul(0.32)));
+      const shred = mix(smoothstep(0.28, 0.78, nA.mul(0.68).add(nB.mul(0.32))), float(1), uHard);
       const d = r.sub(uR);
-      const core = exp(d.div(uW.mul(0.55)).pow(2).negate()).mul(mix(0.22, 1.0, shred));
-      const halo = exp(d.div(uW.mul(2.8)).pow(2).negate()).mul(shred);
+      const core = mix(exp(d.div(uW.mul(0.55)).pow(2).negate()).mul(mix(0.22, 1.0, shred)), float(1).sub(smoothstep(uW.mul(0.35), uW.mul(0.6), d.abs())), uHard);
+      const halo = exp(d.div(uW.mul(2.8)).pow(2).negate()).mul(shred).mul(float(1).sub(uHard.mul(0.85)));
       const clip = float(1).sub(smoothstep(0.90, 1.0, r));
 
-      const tint = mix(vec3(0.68, 0.92, 1.0), vec3(1.0, 0.78, 0.36), uGold);
-      const ink = vec3(0.025, 0.038, 0.065).mul(halo).mul(0.55);
+      const tint = mix(mix(vec3(0.68, 0.92, 1.0), vec3(1.0, 0.78, 0.36), uGold), vec3(1, 1, 1), uHard);
+      const ink = vec3(0.025, 0.038, 0.065).mul(halo).mul(0.55).mul(float(1).sub(uHard));
       const hot = mix(tint, vec3(1, 1, 1), core.mul(0.68)).mul(core.mul(1.22).add(halo.mul(0.42)));
 
       m.colorNode = Light.whiteNode().mul(ink.add(hot).mul(clip).mul(uA));
       m.opacityNode = clamp(core.mul(0.76).add(halo.mul(0.38)).mul(clip).mul(uA), 0, 0.78);
-      m.userData.u = { uR, uW, uA, uGold, uSeed };
+      m.userData.u = { uR, uW, uA, uGold, uSeed, uHard };
       void ang;
       return m;
     };
@@ -479,7 +480,7 @@ export const SpeedFX = {
     }
   },
 
-  shock(x, y, z, dx, dy, dz, radius = 2.0, { warm = false, life = 0.24, delay = 0 } = {}) {
+  shock(x, y, z, dx, dy, dz, radius = 2.0, { warm = false, life = 0.24, delay = 0, hard = false } = {}) {
     if (!this.ready || !(Settings.get('motionFx') > 0)) return;
     const slot = this.shocks.find((s) => !s.busy) || this.shocks[0];
     slot.busy = true;
@@ -491,11 +492,11 @@ export const SpeedFX = {
     slot.mesh.scale.setScalar(radius);
     slot.mesh.visible = delay <= 0;
     const U = slot.mesh.material.userData.u;
-    U.uGold.value = warm ? 1 : 0;
+    U.uGold.value = warm ? 1 : 0; U.uHard.value = hard ? 1 : 0;
     U.uSeed.value = Math.random() * 60;
     U.uA.value = 0;
-    this.liveShocks.push({ slot, t0: Time.real + delay, life });
-    this.burstEnv = Math.min(1.5, this.burstEnv + 0.55);
+    this.liveShocks.push({ slot, t0: Time.real + delay, life, hard });
+    if (!hard) this.burstEnv = Math.min(1.5, this.burstEnv + 0.55);
   },
 
   clearRibbons() {
@@ -559,8 +560,8 @@ export const SpeedFX = {
       const e = 1 - (1 - u) ** 3;
       const U = q.slot.mesh.material.userData.u;
       U.uR.value = 0.16 + 0.78 * e;
-      U.uW.value = 0.026 * (1 - 0.55 * u);
-      U.uA.value = (1 - u) ** 1.6;
+      U.uW.value = q.hard ? 0.02 * (1 - 0.5 * u) : 0.026 * (1 - 0.55 * u);
+      U.uA.value = q.hard ? (1 - u) ** 2.2 : (1 - u) ** 1.6;
     }
 
     const P = typeof Player !== 'undefined' ? Player : null;

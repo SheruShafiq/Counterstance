@@ -2465,6 +2465,7 @@ const VeeMove = {
     // the slide's exit: fast, a pop straight up into the run; slow, up through a crouch
     if (m.wasState === 'slide' && P.state !== 'slide') m.exit = { t: 0, fast: Math.hypot(P.vx, P.vz) > 6 };
     if (m.exit) { m.exit.t += dt; if (m.exit.t > 0.32 || P.state !== 'free') m.exit = null; }
+    if (P === Player) { this.cueTick(P, dt, 'game'); if (m.wasState === 'dash' && P.state !== 'dash') this.cue(P, m.dashAir ? 'airDash' : 'dash', 'end', m.dashCtx || {}); }
     m.wasState = P.state;
   },
   manualDraw(P, out) {
@@ -2560,7 +2561,7 @@ const VeeMove = {
     this.flipTuck(P, p);
     // (the launch's first drive: on the stride, mvVeeRun folds it into its own line (runState burstK); its boots stay solved)
     if (m.burst) { m.burst.t += dt; const u = m.burst.t / 0.3; if (u >= 1) m.burst = null; else if (!stride) this.mixPose(p, { hy: -0.3, lean: d2r(54), hdP: -d2r(30), fRx: 0.12, fRz: 0.32, fRy: 0.24, tR: 0.3, fLx: -0.12, fLz: -0.62, fLy: 0.06, tL: 0.95, rR: 0.36, aR: d2r(150), yR: -0.4, rL: 0.3, aL: -d2r(20), yL: -0.22, grip: 0 }, 1 - Ease.inQuad(u)); } // the first step: the back leg long, the body one line
-    if (!(P.jumpCharging && P.jumpCharging())) { m.coilL = null; if (P.onGround) m.coilW = 0; m.coilHeld = 0; m.coilK = 0; m.coilRum = 0; m.coilRumX = 0; m.coilFlashed = false; if (P.coilFlash) P.coilFlash = Math.max(0, P.coilFlash - dt * 30);
+    if (!(P.jumpCharging && P.jumpCharging())) { if (m.coilL && P === Player) { P.vPull = null; if (!P.vCues || !P.vCues.some(q => q.move === 'cjump' && !q.done)) P.vEyeGlow = 0; } m.coilL = null; if (P.onGround) m.coilW = 0; m.coilHeld = 0; m.coilK = 0; m.coilRum = 0; m.coilRumX = 0; m.coilFlashed = false; if (P.coilFlash) P.coilFlash = Math.max(0, P.coilFlash - dt * 30);
       if (P.coilGlow) { P.coilGlow = Math.max(0, P.coilGlow - dt * 3); } if (m.coilSnd && P === Player) Sound.coilStrain(dt, 0); m.coilSnd = false; } else m.coilSnd = true; // (the glow let go over ~0.3 s; the bed faded once)
     // sheathed under a clip (a landing, a hit): the clip's arms hold a blade that's in its scabbard, so the arms are hers (2026-10-09, the user:
     // "sometimes she's holding the two hand hold pose but there's no sword in that hand")
@@ -2994,19 +2995,13 @@ const VeeMove = {
   // the charged jump's release (System E): the floor answers the push, the grit thrown wide and a ring, the camera punched down off it,
   // the launch's crack over the shared jumpLaunch (pivotLaunch, its level under the ultra sprint's launch)
   chargeFx(P, c) {
-    if (P !== Player) return; const I = clamp01(0.6 + 0.4 * c); this.landFx(P, { I, hard: false, quiet: true, rel: true });
-    // (round 2, Neon: the release a cratering blast: a shockwave ring, a column of dust, concrete chunks flung up, a 2-frame white flash at
-    // her boots; the camera slammed down 12-18 cm and the view kicked 8-10° wider (brakeCam's coil); the 35-60 Hz punch under the launch)
+    if (P !== Player) return; const I = clamp01(0.6 + 0.4 * c);
     const m = this.st(P), gy = World.groundAt(P.x, P.z, P.y + 0.3); m.coilRel = I;
-    // (2026-12-07, Weight as light: the stored light down her legs in ~0.08 s and out through the whole web, cooling over ~0.5 s; toon dust
-    // thrown up and out in a few hard shapes; her seams dark as she leaves the floor)
-    if (P.seam) { P.seam.dump = 0.08; P.seam.dumpR = 16.5; }
-    for (const f of P.J ? [P.J.ftR, P.J.ftL] : [P]) FX.discharge(f.x, gy, f.z, 6 + Math.round(2 * I), 2.2 + 0.6 * I, { life: 0.5, width: 0.042, k: 2.2, rate: 0.014, segs: 4, r0: 0.12 }); // (from both boots)
-    FX.toonDust(P.x, gy, P.z, 7, { spread: 0, speed: 3 + 2 * I, up: 1.6, size: [0.1, 0.2], life: [0.35, 0.55] });
-    for (let i = 0; i < 6 + Math.round(8 * I); i++) { const a = rand(0, TAU), r = crand(1.5, 4); FX.shard(P.x + Math.sin(a) * 0.2, gy + 0.05, P.z + Math.cos(a) * 0.2, Math.sin(a) * r, crand(4, 8), Math.cos(a) * r, { size: crand(0.04, 0.1), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: crand(0.7, 1.2), grav: 22 }); }
-    P.groundCracks(P.x, gy, P.z, 6 + Math.round(4 * I), 1.2 + 0.8 * I, { cold: true, color: '#d8ccbc', width: 0.03, life: 2.4 });
-    P.groundCracks(P.x, gy, P.z, 8, (2.2 + 0.6 * I) * 1.15, { cold: true, color: '#d8ccbc', width: 0.034, life: 2.4 }); // (the web opened once more, past the coil's)
-    if (Settings.get('motionFx') > 0) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + crand(-0.1, 0.1); FX.chips(P.x + Math.sin(a) * 0.4, gy, P.z + Math.cos(a) * 0.4, { cold: true, dir: [Math.sin(a), 0.22, Math.cos(a)], n: 1, speed: [6, 12], spread: 0.15, size: [0.015, 0.04], hot: 0, streak: 0.5 }); }
+    // (2026-12-07, the cue sheet (SHEETS.cjump, release): the ink frame, the light through the web, the key light and the front on the real
+    // clock with the sound, through the freeze; the thrown matter, the ring, the seams' drain on the game clock as it lets go)
+    const L = m.coilLast || {}, tier = L.tier || 0, full = !!L.full;
+    this.cue(P, 'cjump', 'release', { I, tier, full, L, x: P.x, z: P.z, gy, dk: L.dk || 0, boots: P.J ? [[P.J.ftR.x, P.J.ftR.z], [P.J.ftL.x, P.J.ftL.z]] : [[P.x, P.z]] });
+    m.coilLast = null;
     Cam.addTrauma(0.06 * I);
     Sound.pivotLaunch(lerp(0.5, 0.9, I), Math.pow(10, -this.LANDFX.launch / 20)); Sound.coilRelease(I, Math.pow(10, -this.LANDFX.rel / 20));
   },
@@ -3123,19 +3118,114 @@ const VeeMove = {
   // the sword in it the blade sweeps up behind her, the user's own sketch). The backstep: leaning back as she glides away.
   // the dash's push (2026-12-07, option B): grit and dust kicked hard back off the push foot, a short pale scuff where she pushed along the
   // dash's way (any way: a side or a back dash too), fading in ~1.5 s
-  dashFx(P) {
-    const d = P.dashDir || [Math.sin(P.yaw), Math.cos(P.yaw)], dx = d[0], dz = d[1], f = P.J.ftL, gy = World.groundAt(f.x, f.z, P.y + 0.3);
-    // the Weight fired into the floor at the push foot: a star of white light running out behind the dash, cooling; a hard toon kick, chips
-    FX.discharge(f.x, gy, f.z, 7, 1.25, { dir: [-dx, -dz], spread: 2.4, life: 0.42, width: 0.034, k: 2.2, rate: 0.014, segs: 4 });
-    FX.discharge(f.x, gy, f.z, 3, 0.45, { life: 0.3, width: 0.026, k: 1.8, rate: 0.01 });
-    FX.toonDust(f.x - dx * 0.15, gy, f.z - dz * 0.15, 4, { dir: [-dx, -dz], spread: 0.4, speed: 5.5, up: 0.4, size: [0.08, 0.15], life: [0.26, 0.4] }); // (3-5 small hard shapes along the push, the light between)
-    FX.chips(f.x, gy, f.z, { cold: true, dir: [-dx, 0.3, -dz], n: 9, speed: [5, 11], spread: 0.45, size: [0.014, 0.04], hot: 0, streak: 0.4 });
-    if (typeof Impact !== 'undefined') Impact.hit(1.4, 'line', [f.x - dx * 0.22, gy, f.z - dz * 0.22], [dx, 0, dz], { W: 0.035, L: 0.3, dust: false, cold: true, ttl: 0.5 });
+  // ── the cue sheets (2026-12-07, the hub's slice 1: scratch/vee_moves/fx/d1/cues.txt, with Neon's steer; d0/research.txt found every move
+  // firing all of its effects on one frame, then nothing through the compression, the peak or the recovery: "spawn or despawn"). A move's
+  // effects are a sheet: each cue on a beat of the move (an anchor: contact, end, stage, full, tier, release), f frames after it, on the
+  // game clock (held by a hit-stop with her body) or the real one (playing through it with the sound), once or every frame for dur frames.
+  // cue() fires an anchor; cueTick runs each clock (game: VeeMove.update, first; real: Player.realUpdate); cueLog what fired, for the timelines
+  cueLog: [],
+  cue(P, move, at, ctx = {}) {
+    if (P !== Player || !P.J) return; const S = this.SHEETS[move]; if (!S) return; const Q = P.vCues || (P.vCues = []);
+    this.cueLog.push([move, '@' + at]);
+    for (const c of S) if (c.at === at) { const q = { c, move, ctx, t: -(c.f || 0) / 60, k: 0 }; Q.push(q); if (!c.f) this.cueRun(P, q); }
+    for (let i = Q.length - 1; i >= 0; i--) if (Q[i].done) Q.splice(i, 1);
   },
+  cueRun(P, q) {
+    if (q.k === 0) { this.cueLog.push([q.move, q.c.name]); if (this.cueLog.length > 600) this.cueLog.splice(0, 300); }
+    const n = q.c.dur || 1; try { q.c.fn(P, q.ctx, n > 1 ? q.k / (n - 1) : 1, q.k); } catch (e) { q.done = true; throw e; } q.k++; if (q.k >= n) q.done = true;
+  },
+  cueTick(P, dt, clock) {
+    const Q = P.vCues; if (!Q || !Q.length || !(dt > 0)) return;
+    for (const q of Q.slice()) { if (q.done || (q.c.clock || 'game') !== clock) continue; if (q.k > 0) this.cueRun(P, q); else { q.t += dt; if (q.t >= -1e-6) this.cueRun(P, q); } }
+    for (let i = Q.length - 1; i >= 0; i--) if (Q[i].done) Q.splice(i, 1);
+  },
+  dashCtx(P) {
+    const d = P.dashDir || [Math.sin(P.yaw), Math.cos(P.yaw)], f = P.J.ftL, gy = World.groundAt(f.x, f.z, P.y + 0.3);
+    return { dx: d[0], dz: d[1], fx: f.x, fz: f.z, gy, sx: f.x, sz: f.z };
+  },
+  // the port between her shoulder blades (her suit's vent, the air dash's): a point a hand behind her spine, a third of the way down from her
+  // neck; nothing drawn there at rest (Neon: a white core would be too few pixels)
+  backPort(P, out) { const J = P.J, F = J.cF || { x: Math.sin(P.yaw), z: Math.cos(P.yaw) }; out[0] = lerp(J.neck.x, J.hip.x, 0.32) - F.x * 0.12; out[1] = lerp(J.neck.y, J.hip.y, 0.32); out[2] = lerp(J.neck.z, J.hip.z, 0.32) - F.z * 0.12; return out; },
+  // a needle of vapour from a port: a tapered line drawn new each frame from the port as it is (k of n frames): full in 2, then eaten
+  // from the port end outward; three widths laid end to end, hard-edged, never a cloud of billboards (Neon: at an angle those bead into puffs)
+  needle(P, at, dir, L, k, n) {
+    const g = Math.min(1, (k + 1) / 2), e = k < 2 ? 0 : Ease.inCubic((k - 1) / (n - 1)), a0 = e * L, a1 = g * L; if (a1 - a0 < 0.02) return;
+    for (let i = 0; i < 3; i++) { const u0 = lerp(a0, a1, i / 3), u1 = lerp(a0, a1, (i + 1) / 3), w = [0.02, 0.012, 0.006][i] * (1 - 0.4 * e);
+      const l = FX.slashLine(at[0] + dir[0] * u0, at[1] + dir[1] * u0, at[2] + dir[2] * u0, at[0] + dir[0] * u1, at[1] + dir[1] * u1, at[2] + dir[2] * u1, { color: '#ffffff', width: w, life: 0.016, instant: true, cold: true }); l.glow = 1.5 - 0.3 * i; }
+  },
+  // the seams drained from her hips down to her boots over ~8 frames (the dash's and the air dash's end, the charged release): the fill falls
+  // from the top, the light dimming as it goes
+  seamDrain(P, I = 0.85, frames = 8) { const S = P.seam || (P.seam = { lvl: 0, fill: 0, pulse: 0, flash: 0, flashT: 0, rise: 0, dump: 0 }); S.fill = Math.max(S.fill, 1); S.lvl = Math.max(S.lvl, I); S.flash = 0; S.flashT = 0; S.flashUp = false; S.dump = frames / 60; S.dumpR = S.fill * 60 / frames; },
+  SHEETS: {
+    // the ground dash (spammed: lean; Neon's set): contact: the floor's star, the key light, the skid line, the cloth thrown back; +1..+8 the
+    // seam streak (dash()) and a light eye trail; +2 the kick; end: a small scuff, the seams draining down. The dash camera untouched
+    dash: [
+      { at: 'contact', name: 'seams on', fn: (P) => VeeMove.seamFlash(P, 0.17) },
+      { at: 'contact', name: 'star', fn: (P, c) => { FX.discharge(c.fx, c.gy, c.fz, 7, 1.25, { dir: [-c.dx, -c.dz], spread: 2.4, life: 0.42, width: 0.034, k: 2.2, rate: 0.014, segs: 4, instant: true }); FX.discharge(c.fx, c.gy, c.fz, 3, 0.45, { life: 0.3, width: 0.026, k: 1.8, rate: 0.01, instant: true }); } },
+      { at: 'contact', name: 'key light', dur: 2, fn: (P, c, u, k) => FX.keyLight(c.fx, c.gy + 0.2, c.fz, k ? 0.55 : 0.9, '#ffffff') },
+      { at: 'contact', name: 'cloth', dur: 4, fn: (P, c) => { P.clothImpulse = [-c.dx * 2.2, 0, -c.dz * 2.2, 40]; P.vCloth = true; } }, // (a fixed 4-frame push, then gone in ~3: Neon)
+      { at: 'contact', name: 'skid', dur: 5, fn: (P, c, u, k) => { // a crisp pale line from the push foot along the first ~1.3 m of her way, drawn as she goes, cooling
+        const L = 1.3 * Ease.outCubic((k + 1) / 5), x = c.fx + c.dx * L, z = c.fz + c.dz * L, dx = x - c.sx, dz = z - c.sz, l = Math.hypot(dx, dz); if (l < 0.02) return;
+        const h = FX.slashLine(c.sx, c.gy + 0.02, c.sz, x, c.gy + 0.02, z, { color: '#ffffff', width: 0.022, life: 0.32, cold: true, instant: true }); h.glow = 1.4;
+        if (typeof Impact !== 'undefined') Impact.hit(1.2, 'line', [c.sx + dx / 2, c.gy, c.sz + dz / 2], [dx / l, 0, dz / l], { W: 0.03, L: l / 2 + 0.03, dust: false, cold: true, ttl: 0.6 }); c.sx = x; c.sz = z; } },
+      { at: 'contact', f: 1, name: 'eye trail', dur: 10, fn: (P, c, u) => { P.vEyeTrail = 0.5 * (1 - u) ** 2; } },
+      { at: 'contact', f: 2, name: 'kick', fn: (P, c) => { FX.toonDust(c.fx - c.dx * 0.15, c.gy, c.fz - c.dz * 0.15, 4, { dir: [-c.dx, -c.dz], spread: 0.35, speed: 5, up: 0.35, size: [0.07, 0.14], life: [0.18, 0.26] });
+        FX.chips(c.fx, c.gy, c.fz, { cold: true, dir: [-c.dx, 0.3, -c.dz], n: 7, speed: [5, 10], spread: 0.4, size: [0.014, 0.035], hot: 0, streak: 0.4 }); } },
+      { at: 'end', name: 'scuff', fn: (P, c) => { const f = P.J.ftR.y < P.J.ftL.y ? P.J.ftR : P.J.ftL, gy = World.groundAt(f.x, f.z, P.y + 0.3); if (!P.onGround) return;
+        FX.toonDust(f.x, gy, f.z, 3, { dir: [c.dx, c.dz], spread: 0.6, speed: 1.4, up: 0.15, size: [0.05, 0.08], life: [0.11, 0.14] });
+        if (typeof Impact !== 'undefined') Impact.hit(1, 'point', [f.x, gy, f.z], [c.dx, 0, c.dz], { W: 0.05, dust: false, cold: true, ttl: 0.5 }); } },
+      { at: 'end', name: 'seams drain', fn: (P) => { P.vEyeTrail = 0; VeeMove.seamDrain(P, 0.85, 8); } },
+    ],
+    // the air dash (no floor: no dust of any kind). Contact: the pressure disc across the dash axis at her body with the air bent inside it
+    // (the primary: it reads from every side), the key light on her, one needle from the port between her shoulder blades, back along the
+    // dash; seams on, the cloth thrown back, the eye trail; end: the seams drain down
+    airDash: [
+      { at: 'contact', name: 'seams on', fn: (P) => VeeMove.seamFlash(P, 0.17) },
+      { at: 'contact', name: 'disc', fn: (P, c) => { const J = P.J, y = lerp(J.hip.y, J.neck.y, 0.4); if (FX.disc) FX.disc(P.x, y, P.z, c.dx, 0, c.dz, 1.05, { life: 0.12 }); FX.ripple(P.x, y, P.z, { r0: 0.15, r1: 1.2, life: 0.13, a: 0.5 }); } },
+      { at: 'contact', name: 'key light', dur: 2, fn: (P, c, u, k) => FX.keyLight(P.x, P.y + 1.1, P.z, k ? 0.5 : 0.85, '#ffffff') },
+      { at: 'contact', name: 'needle', dur: 5, fn: (P, c, u, k) => VeeMove.needle(P, VeeMove.backPort(P, c.port || (c.port = [0, 0, 0])), [-c.dx, 0, -c.dz], 0.95, k, 5) },
+      { at: 'contact', name: 'cloth', dur: 4, fn: (P, c) => { P.clothImpulse = [-c.dx * 2.2, 0, -c.dz * 2.2, 40]; P.vCloth = true; } }, // (a fixed 4-frame push, then gone in ~3: Neon)
+      { at: 'contact', f: 1, name: 'eye trail', dur: 10, fn: (P, c, u) => { P.vEyeTrail = 0.6 * (1 - u) ** 2; } },
+      { at: 'end', name: 'seams drain', fn: (P) => { P.vEyeTrail = 0; VeeMove.seamDrain(P, 0.7, 8); } },
+    ],
+    // the charged jump's beats (the wind-up between them is continuous: coilGround); the release: the light and the dark on the real clock
+    // (with the sound, through the freeze), what was held thrown on the game clock as the freeze lets go
+    cjump: [
+      { at: 'stage', name: 'stage', fn: (P, c) => { FX.sagP = Math.max(FX.sagP, 0.4); VeeMove.slivers(c.L, P, 3); } },
+      { at: 'full', name: 'lock', fn: (P, c) => { FX.sagP = Math.max(FX.sagP, 0.8); c.L.flare = 0.9; c.L.slHold = 4 / 60; } },
+      { at: 'tier', name: 'tier', fn: (P, c) => { FX.sagP = Math.max(FX.sagP, 0.6); VeeMove.slivers(c.L, P, 3); } },
+      { at: 'release', name: 'ink frame', clock: 'real', fn: (P, c) => { if (c.tier >= 1) FX.impactFrame(P.x, c.gy + 0.4, P.z, { dur: 1 / 60, mode: 'parry', style: 'drop', color: '#ffffff' }); if (c.dk > 0) FX.darkHold(c.dk); } },
+      { at: 'release', name: 'seams drain', fn: (P) => { P.vPull = null; VeeMove.seamDrain(P, 1, 8); } },
+      { at: 'release', f: 1, clock: 'real', name: 'light through the cracks', fn: (P, c) => FX.real(() => { const I = c.I;
+        for (const f of c.boots) FX.discharge(f[0], c.gy, f[1], 6 + Math.round(2 * I), 2.2 + 0.6 * I, { life: 0.5, width: 0.042, k: 2.2, rate: 0.014, segs: 4, r0: 0.12, instant: true });
+        P.groundCracks(P.x, c.gy, P.z, 6 + Math.round(4 * I), 1.2 + 0.8 * I, { cold: true, color: '#d8ccbc', width: 0.03, life: 2.4, instant: true });
+        P.groundCracks(P.x, c.gy, P.z, 8, (2.2 + 0.6 * I) * 1.15, { cold: true, color: '#d8ccbc', width: 0.034, life: 2.4, instant: true }); }) },
+      { at: 'release', f: 1, clock: 'real', name: 'key light', dur: 3, fn: (P, c, u, k) => FX.keyLight(c.x, c.gy + 0.15, c.z, [1, 0.75, 0.45][k], '#ffffff') },
+      { at: 'release', f: 2, clock: 'real', name: 'front', fn: (P, c) => FX.ripple(c.x, c.gy + 0.05, c.z, { r0: 0.4, r1: 5, life: 10 / 60, a: 0.6 }) },
+      { at: 'release', f: 1, name: 'thrown', fn: (P, c) => { // the freeze lets go: what the coil held goes out, the hanging pebbles and the slivers first, biggest
+        for (const q of FX.list) if (q.shard && Math.hypot(q.x - c.x, q.z - c.z) < 1.4 && q.y - c.gy < 0.9) { const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz) || 1, v = crand(3, 6); q.vx = dx / d * v; q.vz = dz / d * v; q.vy = crand(2, 4); q.grav = 22; }
+        P.clothImpulse = [0, -5, 0, 10]; P.vCloth = true; } },
+      { at: 'release', f: 1, name: 'slivers out', dur: 9, fn: (P, c, u) => VeeMove.sliversOut(c.L, P, c, u) },
+      { at: 'release', f: 1, name: 'eye trail', dur: 12, fn: (P, c, u) => { P.vEyeTrail = 0.5 * (1 - u) ** 2; P.vEyeGlow = 0.4 * (1 - u); } },
+      { at: 'release', f: 2, name: 'chunks', fn: (P, c) => { VeeMove.landFx(P, { I: c.I, hard: false, quiet: true, rel: true }); const I = c.I;
+        for (let i = 0; i < 6 + Math.round(8 * I); i++) { const a = rand(0, TAU), r = crand(1.5, 4); FX.shard(P.x + Math.sin(a) * 0.2, c.gy + 0.05, P.z + Math.cos(a) * 0.2, Math.sin(a) * r, crand(4, 8), Math.cos(a) * r, { size: crand(0.04, 0.1), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: crand(0.7, 1.2), grav: 22 }); } } },
+      { at: 'release', f: 3, name: 'chips and ring', fn: (P, c) => { const I = c.I; FX.toonDust(c.x, c.gy, c.z, 7, { spread: 0, speed: 3 + 2 * I, up: 0.5, size: [0.1, 0.18], life: [0.35, 0.55] });
+        if (Settings.get('motionFx') > 0) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + crand(-0.1, 0.1); FX.chips(c.x + Math.sin(a) * 0.4, c.gy, c.z + Math.cos(a) * 0.4, { cold: true, dir: [Math.sin(a), 0.22, Math.cos(a)], n: 1, speed: [6, 12], spread: 0.15, size: [0.015, 0.04], hot: 0, streak: 0.5 }); } } },
+    ],
+  },
+  // the coil's slivers: hard-edged grey dust 0.3-0.6 m long sliding IN along the cracks to her boots, a few at a time (n: born now)
+  slivers(L, P, n) { if (!L) return; const sl = L.sl || (L.sl = []), R = (0.35 + 0.28 * Math.max(2, L.stage || 0)) * 0.95 + 0.3;
+    for (let i = 0; i < n && sl.length < 9; i++) { const a = crand(0, TAU), r = R * crand(0.85, 1.1); sl.push({ a, r, len: crand(0.3, 0.6), v: r / crand(0.5, 0.75) }); } },
+  sliverTick(L, P, x, gy, z, dt) { const sl = L.sl; if (!sl) return; const hold = (L.slHold || 0) > 0; if (hold) L.slHold -= dt;
+    for (let i = sl.length - 1; i >= 0; i--) { const q = sl[i]; if (!hold) { q.r -= q.v * dt; if (q.r <= 0.14) { q.len -= q.v * dt; q.r = 0.14; } } if (q.len <= 0.04) { sl.splice(i, 1); continue; }
+      const sa = Math.sin(q.a), ca = Math.cos(q.a); FX.slashLine(x + sa * q.r, gy + 0.015, z + ca * q.r, x + sa * (q.r + q.len), gy + 0.015, z + ca * (q.r + q.len), { width: 0.045, life: 0.02, instant: true, cold: true, add: false }); } },
+  sliversOut(L, P, c, u) { const sl = L && L.sl; if (!sl) return; const k = 1 - u;
+    for (const q of sl) { q.r += (2 + 10 * k) / 60; const sa = Math.sin(q.a), ca = Math.cos(q.a); if (k > 0.05) FX.slashLine(c.x + sa * q.r, c.gy + 0.015, c.z + ca * q.r, c.x + sa * (q.r + q.len * k), c.gy + 0.015, c.z + ca * (q.r + q.len * k), { width: 0.045 * (0.4 + 0.6 * k), life: 0.02, instant: true, cold: true, add: false }); }
+    if (u >= 1) sl.length = 0; },
   dash(P, p, m) {
     m.dashSeenT = P.time; // (a dash's last frame: the sprint's catch out of it, driveLive)
     const u = clamp01(P.stateT / 0.05), w = Ease.outCubic(u);
-    if (!m.dashIn) { m.dashIn = true; this.seamFlash(P, 0.045); m.seamPrev = null; if (P.onGround && P.J) this.dashFx(P); }
+    if (!m.dashIn) { m.dashIn = true; m.seamPrev = null; m.dashAir = !P.onGround; if (P === Player && P.J) { m.dashCtx = this.dashCtx(P); this.cue(P, m.dashAir ? 'airDash' : 'dash', 'contact', m.dashCtx); } else this.seamFlash(P, 0.045); }
     this.seamStreak(P, m, P.onGround && P.stateT < 0.13); // (the lit seams' light left behind for the dash's first ~8 frames; none in the air)
     if (P.backstep) this.mixPose(p, { hy: -0.12, hz: 0.04, lean: -d2r(18), yaw: -d2r(14), cYaw: d2r(14), hdP: d2r(12), fRx: 0.12, fRz: 0.26, fRy: 0.05, fLx: -0.13, fLz: -0.1, fLy: 0.06, tR: -0.2, tL: 0.4, rR: 0.36, aR: d2r(40), yR: -0.32, rL: 0.34, aL: -d2r(40), yL: -0.3, grip: 0 }, w);
     else {
@@ -3345,14 +3435,21 @@ const VeeMove = {
     const st = c >= 0.95 ? 5 : c >= 0.8 ? 4 : c >= 0.6 ? 3 : c >= 0.4 ? 2 : c >= 0.2 ? 1 : 0;
     const boots = [P.J.ftR, P.J.ftL], web = (fn) => { const n0 = FX.list.length; fn(); (L.web || (L.web = [])).push(...FX.list.slice(n0)); }; // (2026-12-07: from her boots, and held lit while she holds)
     if (L.web) for (const q of L.web) if (q.life <= q.max) q.life = Math.max(q.life, q.max * (0.8 + 0.06 * Math.sin(P.time * 11))); // (breathing at the level it reached; cools only once she lets go)
+    m.coilLast = L; const tier = Math.min(3, P.jumpTier || 0);
+    // the wind-up (cue sheet, Neon's steer): the world dims round her, a step on each stage frame (0 .. 0.25 at full; 0.35 at tier 1, 0.45 at
+    // tier 2), eased between; a short hold dims at most 0.12. The air pinches in round her, the hair and hems drawn down and in, the eyes rising
+    const dk = tier >= 2 ? 0.45 : tier >= 1 ? 0.35 : [0, 0.04, 0.08, 0.12, 0.12, 0.25][st];
+    L.dk = L.dk == null ? 0 : L.dk + (dk - L.dk) * (1 - Math.exp(-dt * (dk > L.dk ? 30 : 8))); FX.darkHold(L.dk);
+    FX.sagIn = Math.max(FX.sagIn, 0.35 * Math.min(1, c)); FX.sagC = [x, gy + 0.1, z];
+    P.vPull = { g: 0.6 * Math.min(1, c), x, y: gy, z, k: 1.5 * Math.min(1, c) }; L.flare = Math.max(0, (L.flare || 0) - dt * 5); P.vEyeGlow = 0.35 * Math.min(1, c) + L.flare;
+    if (st >= 2) { L.slT = (L.slT || 0) - dt; if (L.slT <= 0) { L.slT = 0.22 / (0.4 + c); this.slivers(L, P, 1); } }
+    this.sliverTick(L, P, x, gy, z, dt);
     if (st > L.stage) { L.stage = st; const r = 0.35 + 0.28 * st; for (const f of boots) web(() => P.groundCracks(f.x, gy, f.z, 2 + st, r * 0.85, { cold: true, color: '#d8ccbc', width: 0.016 + 0.005 * st, life: 2.6 }));
-      FX.dust(x, gy, z, 2 + st, { speed: 1 + 0.4 * st, size: [0.12, 0.3] }); Cam.kickDir(0, -1, 0, 0.03 + 0.02 * st); }
-    L.grit = (L.grit || 0) - dt; if (L.grit <= 0 && c > 0.3) { L.grit = 0.06 / (0.2 + c); const a = crand(0, TAU), r = crand(0.15, 0.7); // (the grit trembling: a hop off the roof)
-      FX.shard(x + Math.sin(a) * r, gy + 0.01, z + Math.cos(a) * r, crand(-0.1, 0.1), crand(0.4, 0.9), crand(-0.1, 0.1), { size: crand(0.012, 0.03), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: 0.35, grav: 14 }); }
-    if (st >= 5 && !L.full) { L.full = true; // (full: the floor gives: the hanging pebbles snap down in a frame, the web jumps out once by ~40%, a puff off the slab)
+      Cam.kickDir(0, -1, 0, 0.03 + 0.02 * st); if (st < 5) this.cue(P, 'cjump', 'stage', { L, st }); else this.cue(P, 'cjump', 'full', { L, st }); }
+    if (tier > (L.tier || 0)) { L.tier = tier; this.cue(P, 'cjump', 'tier', { L, tier }); }
+    if (st >= 5 && !L.full) { L.full = true; // (full: the floor gives: the hanging pebbles snap down in a frame, the web jumps out once by ~40%; the trembling grit and the puff gone 2026-12-07: the slivers carry the pull in, Neon)
       for (const q of FX.list) if (q.shard && q.grav < 1 && Math.hypot(q.x - x, q.z - z) < 1.3) { q.grav = 40; q.vy = -4; q.vx *= 0.2; q.vz *= 0.2; }
       for (const f of boots) web(() => P.groundCracks(f.x, gy, f.z, 5, (0.35 + 0.28 * 5) * 1.25, { cold: true, color: '#d8ccbc', width: 0.03, life: 2.6 }));
-      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + crand(-0.2, 0.2); FX.toonDust(x + Math.sin(a) * 0.2, gy, z + Math.cos(a) * 0.2, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 3, up: 0.12, size: [0.07, 0.13], life: [0.25, 0.4] }); }
       this.seamFlash(P, 0.035); Cam.kickDir(0, -1, 0, 0.1); } // (2026-12-07: her seams flare 2 frames as the floor gives)
     L.peb = (L.peb || 0) - dt; if (L.peb <= 0 && c > 0.6 && !L.full) { L.peb = 0.09 / c; const a = crand(0, TAU), r = crand(0.25, 0.9); // (pebbles lifting and hanging: almost no gravity)
       FX.shard(x + Math.sin(a) * r, gy + 0.02, z + Math.cos(a) * r, -Math.sin(a) * 0.08, crand(0.3, 0.7) * c, -Math.cos(a) * 0.08, { size: crand(0.02, 0.05), color: cpick(['#3a3640', '#5c5a62', '#25222a']), life: crand(0.6, 1.0), grav: 0.6 }); }

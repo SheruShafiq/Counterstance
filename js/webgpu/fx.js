@@ -275,6 +275,9 @@ export const Effects = {
       list.push([cx, cy, rr, a * (p.t === T_RING ? 0.55 : 0.4) * Math.min(1, 0.4 + (p.thick || 0.06) * 8)]);
     }
     for (const [hd, md, fa] of this.fires) for (const q of [hd, md]) { v.set(q[0], q[1] + 0.8, q[2]).project(cam); if (v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2) list.push([v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, 0.04 + 0.02 * Math.sin(performance.now() * 0.01), 0.18 * fa]); } // (heat shimmer over the fire)
+    for (const q of FX.rips || []) { const u = clamp01(q.t / q.life), r = lerp(q.r0, q.r1, Ease.outCubic(u)); v.set(q.x, q.y, q.z).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.6 || Math.abs(v.y) > 1.6) continue; // (FX.ripple: a band of its own, Vee's cue sheets)
+      const cx = v.x * 0.5 + 0.5, cy = v.y * 0.5 + 0.5; v.set(q.x + right.x * r, q.y + right.y * r, q.z + right.z * r).project(cam); const rr = Math.abs(v.x * 0.5 + 0.5 - cx) * asp; if (rr < 0.004 || rr > 1.5) continue;
+      list.push([cx, cy, rr, q.a * (1 - u) ** 1.5 + 1e-4]); }
     list.sort((x, y) => y[3] - x[3]); for (let i = 0; i < Math.min(6, list.length); i++) out.push(list[i]);
   },
 };

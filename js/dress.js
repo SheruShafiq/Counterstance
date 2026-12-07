@@ -4162,7 +4162,7 @@ class HeroFigure extends Figure {
     // freaking the fuck out"): her trousers stepped the way slow motion steps them (KERNELS.cloth: small steps, the step's change taken out)
     a.calm = this.look === DRESS.vee; a.cc = (typeof window !== 'undefined' && window.__clothCfg) || CLOTH_CALM; p.calm = a.calm;
     p.cdt = dt;
-    a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = (cf.max ?? 0.2) * (1 + 1.3 * (p.slack || 0)); a.shape = (cf.shape ?? 0.03) * (1 - 0.6 * (p.slack || 0)); a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = (cf.hold || 0) * (1 - 0.6 * (p.slack || 0)); a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
+    a.grav = (cf.grav ?? 1) * (1 + (this.pullG || 0)); a.drag = cf.drag ?? 3; a.max = (cf.max ?? 0.2) * (1 + 1.3 * (p.slack || 0)); a.shape = (cf.shape ?? 0.03) * (1 - 0.6 * (p.slack || 0)); a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = (cf.hold || 0) * (1 - 0.6 * (p.slack || 0)); a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
     p.cwarm = true; p.job = Jobs.run('cloth', a); return true;
   }
   // the body after its rings' frames (2026-11-04, the body's cost): the cloth's jobs, the calm cloth's smoothing, the skin, the shells and
@@ -4351,11 +4351,13 @@ class HeroFigure extends Figure {
     (this.lastPos || (this.lastPos = new V3())).copy(J.hip); if (this.vel.length() > 40) this.vel.set(0, 0, 0); // (a teleport isn't speed)
     // a body's transient push on its hair and cloth (ent.clothImpulse, m/s, added once; Vee's brake and pivot, veemove.js): the air they move
     // through as if she still went the other way, so a stop throws the hair and the cuffs forward past her; it dies away at 14/s. None, nothing changes
-    if (ent.clothImpulse) { const I = this.imp || (this.imp = new V3()); I.x += ent.clothImpulse[0]; I.y += ent.clothImpulse[1]; I.z += ent.clothImpulse[2]; this.impK = ent.clothImpulse[3] ?? 14; ent.clothImpulse = null; this.impNew = true; this.impT = 0; } else { this.impNew = false; this.impT = (this.impT ?? 99) + dt; } // ([3]: its fade, /s: a stop's bite throws the hair on for ~0.25 s)
-    if (this.imp) { this.imp.multiplyScalar(Math.exp(-(this.impK ?? 14) * dt)); if (this.imp.lengthSq() < 1e-6) this.imp = null; else { this.vel.sub(this.imp); this.impA = this.imp.clone(); } }
+    if (ent.clothImpulse) { const I = this.imp || (this.imp = new V3()); I.x += ent.clothImpulse[0]; I.y += ent.clothImpulse[1]; I.z += ent.clothImpulse[2]; this.impK = ent.clothImpulse[3] ?? 14; this.impCloth = !!ent.vCloth; ent.vCloth = false; ent.clothImpulse = null; this.impNew = true; this.impT = 0; } else { this.impNew = false; this.impT = (this.impT ?? 99) + dt; } // ([3]: its fade, /s: a stop's bite throws the hair on for ~0.25 s)
+    if (this.imp) { this.imp.multiplyScalar(Math.exp(-(this.impK ?? 14) * dt)); if (this.imp.lengthSq() < 1e-6) { this.imp = null; this.impCloth = false; } else { this.vel.sub(this.imp); this.impA = this.imp.clone(); } }
     const spd = Math.hypot(this.vel.x, this.vel.z), sk = this.speedK = clamp01((spd - 2) / 10), hk = clamp01(spd / 1.2), tt = ent.time || now; // (hk: moving at all: a hanging trouser leg follows the leg from a walk, 2026-10-06, night, the user: "everytime she walks they bounce around so much I can see her whole leg")
     // the air the cloth moves through: the wind, and, running on the spot in the model viewer, the air going past as it would (ent.drift)
     const air = this.air || (this.air = [0, 0]); air[0] = (World.wind || 0) - (ent.drift ? ent.drift.x : 0); air[1] = -(ent.drift ? ent.drift.z : 0);
+    if (this.imp && this.impCloth) { air[0] += this.imp.x; air[1] += this.imp.z; } // (Vee's cue sheets: the impulse reaches her trouser cloth too, as the air it moves through)
+    const VP = ent.vPull; this.pullG = VP ? VP.g : 0; if (VP) { const px = VP.x - J.hip.x, pz = VP.z - J.hip.z, pl = Math.hypot(px, pz); if (pl > 1e-3) { air[0] += px / pl * VP.k; air[1] += pz / pl * VP.k; } } // (a pull toward a point under her: down by the gravity, in by the air: her coil)
     // the frames: the pelvis (from the hip joints), the chest, the spine between them
     const Rp = _dx, Up = this._up || (this._up = new V3()), Lt = pelvisFrame(J, Rp, Up);
     const C = this._C || (this._C = new V3()), Tn = this._T || (this._T = new V3()), X = this._X || (this._X = new V3()), Z = this._Z || (this._Z = new V3());
@@ -4607,6 +4609,7 @@ class HeroFigure extends Figure {
     // fires the glint once; cutscene.js, the talk test)
     let manpuFight;
     { const stylized = this.headKey === 'vee';
+      const eyeTrail = () => { const NT = 20, tg = new THREE.BufferGeometry(), ix = []; for (let q = 0; q < NT - 1; q++) ix.push(q * 2, q * 2 + 1, q * 2 + 2, q * 2 + 1, q * 2 + 3, q * 2 + 2); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NT * 6), 3).setUsage(THREE.DynamicDrawUsage)); tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(NT * 6), 3).setUsage(THREE.DynamicDrawUsage)); tg.setIndex(ix); const tm = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide })); tm.frustumCulled = false; tm.visible = false; tm.renderOrder = 3; this.dress.add(tm); return { m: tm, p: new Float32Array(NT * 3), t: new Float64Array(NT).fill(-9), n: 0, NT }; };
       let E = this.eyes;
       if (!E) {
         const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, EH = HEAD_SHEET[this.headKey].eye, ey = (0.05 + (EH[4] || 0)) * R, ex = (0.39 + (EH[5] || 0)) * R, hw = 0.27 * R, M = stylized ? 2.45 : 1.7;
@@ -4705,16 +4708,13 @@ class HeroFigure extends Figure {
             accent.position.set(sd * ex, ey, m.position.z + 0.003);
             accent.visible = false; accent.renderOrder = 4;
             E.g.add(accent); E.vee.accents.push(accent);
+            E.tr.push(eyeTrail()); // (2026-12-07, the cue sheets: her eyes' light drawn out by a dash, ent.vEyeTrail)
             continue;
           }
           const n = new V3(N.getX(i), N.getY(i), N.getZ(i)).normalize();
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: HeroFigure.streakTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.position.copy(m.position).addScaledVector(n, 0.004); sp.renderOrder = 3;
           E.g.add(sp); E.st.push(sp);
-          // (its trail: a ribbon through the eye's last points, in the world, so it hangs where the head was)
-          const NT = 20, tg = new THREE.BufferGeometry(), ix = []; for (let q = 0; q < NT - 1; q++) ix.push(q * 2, q * 2 + 1, q * 2 + 2, q * 2 + 1, q * 2 + 3, q * 2 + 2);
-          tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NT * 6), 3).setUsage(THREE.DynamicDrawUsage)); tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(NT * 6), 3).setUsage(THREE.DynamicDrawUsage)); tg.setIndex(ix);
-          const tm = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide })); tm.frustumCulled = false; tm.visible = false; tm.renderOrder = 3; this.dress.add(tm);
-          E.tr.push({ m: tm, p: new Float32Array(NT * 3), t: new Float64Array(NT).fill(-9), n: 0, NT });
+          E.tr.push(eyeTrail()); // (its trail: a ribbon through the eye's last points, in the world, so it hangs where the head was)
         }
         if (!stylized) {
           E.glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: HeroFigure.starTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })); E.glint.visible = false; E.glint.renderOrder = 4; E.g.add(E.glint);
@@ -4991,7 +4991,7 @@ class HeroFigure extends Figure {
               Math.sin(expressionAge * 117 + side) * 0.056 * tremor);
             U.uAlert.value = ex === 'alert' ? sstep(0, 0.033, expressionAge) * (1 - sstep(0.049, 0.18, expressionAge)) * 0.62 : 0;
             U.uStrain.value = chargePulse;
-            U.uFlare.value = ex === 'dead' ? 0 : (streak + (ex === 'rage' ? 0.24 : 0)) * (1 - U.uBlink.value);
+            U.uFlare.value = ex === 'dead' ? 0 : (streak + (ex === 'rage' ? 0.24 : 0) + (ent.vEyeGlow || 0)) * (1 - U.uBlink.value); // (vEyeGlow: her coil's, veemove.js SHEETS.cjump)
 
             const accent = V.accents[i], fx = accent.material.uniforms, twinkleAge = t - V.twinkleAt;
             const faceView = sstep(0.05, 0.42, E.vc.subVectors(R.camera.position, hc).normalize().dot(_dz));
@@ -5009,9 +5009,9 @@ class HeroFigure extends Figure {
           else E.glint.visible = false;
         }
         // the trails: at speed during the same bounded accent, each eye's last points as a ribbon facing the camera, thin at the tail
-        if (!stylized) { const lh = E.lh || (E.lh = new V3().copy(hc)), v = lh.distanceTo(hc) / Math.max(dt, 1e-4); lh.copy(hc);
-          E.tk = accent * clamp((v - 4.5) / 5, 0, 1); this.headM.updateMatrixWorld(true);
-          const life = 0.2, cam = R.camera.position, w0 = Math.max(0.022, cd * 0.005) * E.cur[0] * 2;
+        if (!stylized || E.tr.length) { const lh = E.lh || (E.lh = new V3().copy(hc)), v = lh.distanceTo(hc) / Math.max(dt, 1e-4); lh.copy(hc);
+          E.tk = stylized ? clamp01(ent.vEyeTrail || 0) : accent * clamp((v - 4.5) / 5, 0, 1); this.headM.updateMatrixWorld(true); // (Vee: only when a cue asks, ent.vEyeTrail: veemove.js SHEETS)
+          const life = stylized ? 0.12 : 0.2, cam = R.camera.position, w0 = stylized ? Math.max(0.012, cd * 0.0032) : Math.max(0.022, cd * 0.005) * E.cur[0] * 2;
           for (let i = 0; i < 2; i++) { const Tr = E.tr[i], NT = Tr.NT, p = Tr.p, tt = Tr.t; E.mm[i].getWorldPosition(E.va);
             for (let q = NT - 1; q > 0; q--) { p[q * 3] = p[q * 3 - 3]; p[q * 3 + 1] = p[q * 3 - 2]; p[q * 3 + 2] = p[q * 3 - 1]; tt[q] = tt[q - 1]; } p[0] = E.va.x; p[1] = E.va.y; p[2] = E.va.z; tt[0] = now;
             Tr.m.visible = E.tk > 0.01 && !!R.camera; if (!Tr.m.visible) continue;
@@ -5020,7 +5020,7 @@ class HeroFigure extends Figure {
               E.vb.set(p[j * 3] - p[j * 3 + 3], p[j * 3 + 1] - p[j * 3 + 4], p[j * 3 + 2] - p[j * 3 + 5]); E.vc.set(cam.x - p[q * 3], cam.y - p[q * 3 + 1], cam.z - p[q * 3 + 2]); E.vb.cross(E.vc); const bl = E.vb.length(), w = age > life ? 0 : w0 * (1 - f) / Math.max(bl, 1e-6);
               if (bl < 1e-6) E.vb.set(0, 1, 0).multiplyScalar(w0 * (1 - f)); else E.vb.multiplyScalar(w);
               P[o] = p[q * 3] + E.vb.x; P[o + 1] = p[q * 3 + 1] + E.vb.y; P[o + 2] = p[q * 3 + 2] + E.vb.z; P[o + 3] = p[q * 3] - E.vb.x; P[o + 4] = p[q * 3 + 1] - E.vb.y; P[o + 5] = p[q * 3 + 2] - E.vb.z;
-              const c = age > life ? 0 : E.tk * (1 - f) ** 1.5 * 0.9; C[o] = C[o + 3] = E.col.r * c; C[o + 1] = C[o + 4] = E.col.g * c; C[o + 2] = C[o + 5] = E.col.b * c; }
+              const c = age > life ? 0 : E.tk * (1 - f) ** 1.5 * 0.9, cr = stylized ? 1 : E.col.r, cg = stylized ? 1 : E.col.g, cb = stylized ? 1 : E.col.b; C[o] = C[o + 3] = cr * c; C[o + 1] = C[o + 4] = cg * c; C[o + 2] = C[o + 5] = cb * c; }
             Tr.m.geometry.attributes.position.needsUpdate = true; Tr.m.geometry.attributes.color.needsUpdate = true; } }
       } }
     if (!rigHid) { // (not under the rigged model) the clumps' ends lag the head and swing back (a spring in the head's own frame; the roots stay on the scalp)
@@ -5094,7 +5094,8 @@ class HeroFigure extends Figure {
               p.x = p.px = mx + J.cRt.x * wantLat - J.cF.x * wantBack; p.y = p.py = y; p.z = p.pz = mz + J.cRt.z * wantLat - J.cF.z * wantBack; } } }
         if (kick && r.a.pts) { const pts = r.a.pts, n = pts.length, dx = _da.x - pts[0].x, dy = _da.y - pts[0].y, dz = _da.z - pts[0].z; // (while thrown, the strands carried most of the head's own plunge: no snap back as it drops)
           for (let i = 1; i < n; i++) { const c = 0.85 * i / (n - 1); pts[i].x += dx * c; pts[i].y += dy * c; pts[i].z += dz * c; pts[i].px += dx * c; pts[i].py += dy * c; pts[i].pz += dz * c; } }
-        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: sp && sp.front ? 12.5 : sp && sp.panel ? 17 : sp && sp.cable ? 11.5 : 8, drag: sp && sp.panel ? 0.045 : sp && sp.cable ? 0.022 : o.drag, flutter: sp && sp.front ? 2 + hs * 0.5 : sp && sp.cable ? 2 + hs * 0.5 : 4 + hs * 0.8, wind: sp && sp.cable ? [hw[0] * (sp.panel ? 0.1 : 0.3) * calmW, 0.4, hw[2] * (sp.panel ? 0.1 : 0.3) * calmW] : [hw[0] * 0.8 * calmW, 1.2, hw[2] * 0.8 * calmW] }); // (v8: a sculpted plate heavier still in the run's wind: at 7 m/s v6's trailed ~60° off vertical, a flag) // (a cable heavy rubber: more weight, less drag (it damps the points' own speed, so more of it trails them further behind a moving root), flutter and run-wind, so a spin swings it and a sprint trails it at a slant, not flagged level like silk)
+        const VPh = ent.vPull, pw = VPh ? this._pw || (this._pw = [0, 0, 0]) : null; if (VPh) { const qx = VPh.x - _da.x, qy = VPh.y - _da.y, qz = VPh.z - _da.z, ql = Math.hypot(qx, qy, qz) || 1; pw[0] = qx / ql * VPh.k * 2; pw[1] = qy / ql * VPh.k; pw[2] = qz / ql * VPh.k * 2; } // (her coil: each strand drawn down and in toward the floor point)
+        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: (sp && sp.front ? 12.5 : sp && sp.panel ? 17 : sp && sp.cable ? 11.5 : 8) * (1 + (VPh ? VPh.g : 0)), drag: sp && sp.panel ? 0.045 : sp && sp.cable ? 0.022 : o.drag, flutter: sp && sp.front ? 2 + hs * 0.5 : sp && sp.cable ? 2 + hs * 0.5 : 4 + hs * 0.8, wind: sp && sp.cable ? [hw[0] * (sp.panel ? 0.1 : 0.3) * calmW + (pw ? pw[0] : 0), 0.4 + (pw ? pw[1] : 0), hw[2] * (sp.panel ? 0.1 : 0.3) * calmW + (pw ? pw[2] : 0)] : [hw[0] * 0.8 * calmW + (pw ? pw[0] : 0), 1.2 + (pw ? pw[1] : 0), hw[2] * 0.8 * calmW + (pw ? pw[2] : 0)] }); // (v8: a sculpted plate heavier still in the run's wind: at 7 m/s v6's trailed ~60° off vertical, a flag) // (a cable heavy rubber: more weight, less drag (it damps the points' own speed, so more of it trails them further behind a moving root), flutter and run-wind, so a spin swings it and a sprint trails it at a slant, not flagged level like silk)
         if (sp && sp.lift) { // (a tie's lift: the root's first points drawn toward a curve that leaves the tie along the style's direction and bends down, held less and less, so the tail arcs out of it and falls; pushed straight out, it hung in a hook)
           const L = sp.lift, d = this._lift || (this._lift = new V3()), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts, sideK = sp.flickFade ? Math.max(0.25, 1 - hs / (sp.flickFade * 1.4)) : 1; d.copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2] * sideK).normalize(); // (sideK: a styled sweep to one side lets go at speed, Pass 3)
           for (let i = 1; i <= sp.stiffN && i < pts.length; i++) { const p = pts[i], a = pts[i - 1], f = i / (sp.stiffN + 1), w = sp.stiff * (1 - f) * (1 - f) * (sp.front ? 1 - fk : 1); q.copy(d).lerp(_DOWN, f * 0.9).normalize(); p.x += (a.x + q.x * sp.seg - p.x) * w; p.y += (a.y + q.y * sp.seg - p.y) * w; p.z += (a.z + q.z * sp.seg - p.z) * w; }

@@ -120,6 +120,7 @@ const Player = {
 
   // ═══ real-time half: parry is read every frame, even inside hit-stop ═══════
   realUpdate(dtReal) {
+    if (this.hero === 'vee' && this.vCues && typeof VeeMove !== 'undefined') VeeMove.cueTick(this, dtReal, 'real'); // (her cue sheets' real clock: the light and the sound's beats play through a hit-stop, veemove.js)
     if (Time.hitstop <= 0) {
       const was = this.parryWin;
       this.parryWin = Math.max(0, this.parryWin - dtReal);

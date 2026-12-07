@@ -46,6 +46,10 @@ const FX = {
   speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0], streak: 0, streakC: [0, 0, 0], streakHole: [0, 0, 0], // (streak: the lights' trails toward streakC, none round streakHole: render.js)
   // lights out: FX.lit is how much of the world's light is on (1 = all of it)
   lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3, darkLift: 0, // (darkLift: how much light a parry's dark leaves, by the Try option: deflect.js)
+  // a held dark, 0..1, set each frame it is wanted (darkHold) and gone the frame it is not; the sag: bright pixels drawn toward a world point
+  // and the picture pinched in round it (sagIn each frame, sagP a pulse that dies away); rips: refractive bands of their own (ripple),
+  // forces: pulls and pushes on the moving particles (force). Vee's cue sheets, 2026-12-07 (veemove.js SHEETS); nothing else sets them
+  darkIn: 0, sag: 0, sagIn: 0, sagP: 0, sagC: [0, 0, 0], rips: [], forces: [],
   sparkPos: new V3(), sparkI: 0,
 
   init() {
@@ -66,7 +70,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); if (typeof Impact !== 'undefined') Impact.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.blink = 0; this.flashLog.length = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); if (typeof Impact !== 'undefined') Impact.clear(); this.list.length = 0; this.ghosts.length = 0; this.rips.length = 0; this.forces.length = 0; this.darkIn = 0; this.sagP = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.blink = 0; this.flashLog.length = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -183,6 +187,11 @@ const FX = {
   // of `sec`. Another parry while it is still dark keeps it dark, so a barrage
   // is fought in the dark, lit by nothing but its own sparks.
   blackout(sec = 0.4) { this.dark = Math.max(this.dark, sec); },
+  darkHold(v) { this.darkIn = Math.max(this.darkIn, clamp01(v)); }, // (as deep as a blackout at 1, by the same Flashes floor; softDark eases it in)
+  ripple(x, y, z, { r0 = 0.2, r1 = 2, life = 0.2, a = 0.5 } = {}) { if (!(Settings.get('motionFx') > 0)) return; this.rips.push({ x, y, z, r0, r1, life, a, t: 0 }); },
+  force(x, y, z, k, r = 2, life = 0.1) { this.forces.push({ x, y, z, k, r, life }); }, // (k m/s² toward the point, past 0; away, under; fading out over r)
+  // particles made under fn run on the real clock while a hit-stop holds the game (a cue that plays with the sound through the freeze)
+  real(fn) { const n0 = this.list.length; const r = fn(); for (let i = n0; i < this.list.length; i++) this.list[i].real = true; return r; },
   glow(x, y, z, r, color, life = 0.2, { grow = 0 } = {}) { return this.p({ t: T_GLOW, x, y, z, r, color, life, max: life, grow, add: true }); },
   star(x, y, z, size, { color = '#fff', life = 0.2, rot = 0 } = {}) { return this.p({ t: T_STAR, x, y, z, r: size, color, life, max: life, rot, add: true }); },
   ring(x, y, z, r0, r1, { color = '#fff', life = 0.35, thick = 0.06, ground = false, ease = 'outCubic', add = true } = {}) {
@@ -432,6 +441,7 @@ const FX = {
         continue;
       }
       if (p.vx !== undefined) {
+        if (this.forces.length && !p.slash) for (const F of this.forces) { const dx = F.x - p.x, dy = F.y - p.y, dz = F.z - p.z, d = Math.hypot(dx, dy, dz) || 1, w = F.k * Math.max(0, 1 - d / F.r) * dt / d; p.vx += dx * w; p.vy += dy * w; p.vz += dz * w; }
         if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.vz *= k; }
         if (p.grav) p.vy -= p.grav * dt;
         if (p.ember) { p.vx += Math.sin((Time.game + p.seed) * 3) * 0.6 * dt + World.wind * 0.02 * dt; }
@@ -442,6 +452,7 @@ const FX = {
       if (p.grow) p.r += p.grow * dt;
       if (p.pop) p.r = p.r1 * Math.min(1, 0.35 + 0.65 * (p.max - p.life) / 0.05) * (1 + 0.25 * (1 - p.life / p.max)); // (toon dust: to its size in three frames, then a slow swell)
     }
+    for (let i = this.forces.length - 1; i >= 0; i--) if ((this.forces[i].life -= dt) <= 0) this.forces.splice(i, 1);
     for (let i = this.arcs.length - 1; i >= 0; i--) { const C = this.arcs[i]; C.t += dt; if (C.t > C.sweep) C.life -= dt; if (C.life <= 0) this.arcs.splice(i, 1); }
     for (let i = this.ghosts.length - 1; i >= 0; i--) { const g = this.ghosts[i]; g.life -= dt; g.alpha = g.a0 * Math.max(0, g.life / g.max); if (g.life <= 0) this.ghosts.splice(i, 1); }
     // the sparks are a light: it follows them down and dims as they cool
@@ -487,7 +498,11 @@ const FX = {
     // lights out: snap into the dark, ease back out of it
     this.dark = Math.max(0, this.dark - dtReal); this.blink = Math.max(0, (this.blink || 0) - dtReal);
     if (this.dark <= 0) this.darkLift = 0; const fade = this.darkFade, lo = Math.max(this.darkLift, lerp(0.6, this.darkFloor, clamp01(Settings.get('flashes'))));
-    const want = this.dark <= 0 ? 1 : this.dark > fade ? lo : lo + (1 - lo) * Ease.inOutSine(1 - this.dark / fade);
+    let want = this.dark <= 0 ? 1 : this.dark > fade ? lo : lo + (1 - lo) * Ease.inOutSine(1 - this.dark / fade);
+    if (this.darkIn > 0) { want = Math.min(want, 1 - this.darkIn * (1 - lo)); this.darkIn = 0; } // (a held dark: Vee's coil)
+    this.sagP = Math.max(0, this.sagP - dtReal * 6); this.sag = Math.min(1, this.sagIn + this.sagP) * (Settings.get('motionFx') > 0 ? 1 : 0); this.sagIn = 0;
+    for (let i = this.rips.length - 1; i >= 0; i--) if ((this.rips[i].t += dtReal) >= this.rips[i].life) this.rips.splice(i, 1);
+    if (Time.hitstop > 1e-6) for (const p of this.list) if (p.real) { p.life -= dtReal; if (p.vx !== undefined && !p.slash) { if (p.drag) { const k = Math.exp(-p.drag * dtReal); p.vx *= k; p.vy *= k; p.vz *= k; } if (p.grav) p.vy -= p.grav * dtReal; p.x += p.vx * dtReal; p.y += p.vy * dtReal; p.z += p.vz * dtReal; } if (p.grow) p.r += p.grow * dtReal; } // (a real-clock particle through a hit-stop: FX.real)
     // Soften the blackout (Settings → Comfort; the accessibility lane, 2026-11-04): the same darkness for as long (rule 3), reached over
     // 90 ms instead of in one frame, for eyes a hard cut to black hurts; off (the default) it snaps as it always has
     this.lit = want < this.lit ? (Settings.get('softDark') ? Math.max(want, this.lit - dtReal / 0.09) : want) : Math.min(want, this.lit + dtReal / 0.06);
