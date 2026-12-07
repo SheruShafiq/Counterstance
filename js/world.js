@@ -289,12 +289,19 @@ const World = {
   // nearest built piece to the point (its face, or the ground under it) answers, its material's colour in the place's palette.
   surfaceAt(x, y, z) {
     if (typeof TownStructure === 'undefined' || !TownStructure.nodes.length || typeof TownArt === 'undefined') return this.groundColor || null;
-    const cell = TownStructure.grid.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)); if (!cell) return this.groundColor || null;
+    const best = this.surfaceNode(x, y, z);
+    return (best && TownArt.colors[best.mat]) || this.groundColor || null;
+  },
+  // what the surface is, by name (a town piece's material: 'leaf', 'pool', 'stone', 'pave', 'metal'...); null where nothing says (the
+  // playground's concrete, a place's ground): the footing's kind for whoever asks (veemove.js ctxHard)
+  surfaceKind(x, y, z) { return typeof TownStructure !== 'undefined' && TownStructure.nodes.length ? this.surfaceNode(x, y, z)?.mat || null : null; },
+  surfaceNode(x, y, z) {
+    const cell = TownStructure.grid.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)); if (!cell) return null;
     let best = null, bd = 0.6;
     for (const n of cell) { if (!n.alive) continue; const b = n.b;
       const d = Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1) * (y > b.y1 ? 0.5 : 1), Math.max(b.z0 - z, 0, z - b.z1)); // (the ground under a blow a little above it counts: half the height)
       if (d < bd || (d === bd && best && b.y1 > best.b.y1)) { bd = d; best = n; } }
-    return (best && TownArt.colors[best.mat]) || this.groundColor || null;
+    return best;
   },
   solidAt(x, y, z) {
     for (const b of this.near(z)) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true;
