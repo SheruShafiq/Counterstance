@@ -4265,15 +4265,22 @@ class HeroFigure extends Figure {
         return [best(fw[0], fw[1]), best(out[0] / ol, out[1] / ol), best(-fw[0], -fw[1])]; });
     }
     this.seamM.visible = on; if (!on) return;
-    const P = this.seamM.geometry.attributes.position.array, Cl = this.seamM.geometry.attributes.color.array, s = this.seamScale || 1, w = 0.0042 * s * (1 + 0.45 * Math.min(1, S.lvl + 0.5 * S.pulse)), lift = 0.0035 * s, fill = Math.min(1, S.fill);
+    const P = this.seamM.geometry.attributes.position.array, Cl = this.seamM.geometry.attributes.color.array, s = this.seamScale || 1, w = 0.0042 * s * (1 + 0.45 * Math.min(1, S.lvl + 0.5 * S.pulse)), lift = 0.0035 * s, fill = Math.min(1, S.fill), cam = R.camera.position;
+    const cap = (x) => 1.15 * (1 - Math.exp(-x / 1.15)); // (2026-12-07, Neon: crisp lines, never a bloom fog over her legs: the light saturates just past white)
     let v = 0;
-    for (let k = 0; k < 2; k++) { const l = legs[k].l, R = l.R, C = l.C, Sx = l.S;
+    // (2026-12-07: on the trousers as drawn, below their join: the drawn cloth is the loft pushed clear of her leg (clearTrouserLeg), at a
+    // rush's stride centimetres out, and a line on the loft went under it)
+    const T = this.trousers, TL = T && T.ready && T.legRanges && T.pos && T.legs;
+    for (let k = 0; k < 2; k++) { const l = legs[k].l, R = l.R, C = l.C, Sx = l.S, tk = TL && T.legs[k] && T.legs[k].l === l && T.legRanges[k] ? T.legs[k] : null;
+      const row = tk ? Math.ceil((T.joinAt - tk.u0) / (tk.u1 - tk.u0) * (R - 1)) : R, off = tk ? T.legRanges[k][0] / 3 : 0;
       for (const j of this.seamCols[k]) for (let i = 0; i < R; i++) {
-        const q = (i * C + j) * 3, qa = (i * C + (j + 1) % Sx) * 3, qb = (i * C + (j + Sx - 1) % Sx) * 3; let tx = l.pos[qa] - l.pos[qb], ty = l.pos[qa + 1] - l.pos[qb + 1], tz = l.pos[qa + 2] - l.pos[qb + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
-        const nx = l.nor[q], ny = l.nor[q + 1], nz = l.nor[q + 2], px = l.pos[q] + nx * lift, py = l.pos[q + 1] + ny * lift, pz = l.pos[q + 2] + nz * lift;
+        const onT = i >= row, A = onT ? T.pos : l.pos, Nn = onT ? T.nor : l.nor, at = (jj) => (onT ? off + (i - row) * Sx + jj : i * C + jj) * 3;
+        const q = at(j), qa = at((j + 1) % Sx), qb = at((j + Sx - 1) % Sx); let tx = A[qa] - A[qb], ty = A[qa + 1] - A[qb + 1], tz = A[qa + 2] - A[qb + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+        const nx = Nn[q], ny = Nn[q + 1], nz = Nn[q + 2], px = A[q] + nx * lift, py = A[q + 1] + ny * lift, pz = A[q + 2] + nz * lift;
         const h = 1 - i / (R - 1), m = Math.max(clamp01((fill - h) / 0.07), S.flash), lead = S.rise > 0 ? Math.exp(-(((fill - h) / 0.06) ** 2)) * S.rise : 0; // (h: 0 at the hem, 1 at the hip; lit up to the fill, its front a bright packet while it climbs)
-        const I = (I0 * m + FX.lit * (2.2 * lead + 2.4 * S.pulse * m * (1 - 0.5 * h))) * (0.35 + 0.65 * sstep(0, 0.12, i / (R - 1)) * sstep(1, 0.88, i / (R - 1))); // (each end tapered)
-        for (const sg of [-1, 1]) { P[v * 3] = px + tx * w * sg; P[v * 3 + 1] = py + ty * w * sg; P[v * 3 + 2] = pz + tz * w * sg; Cl[v * 3] = I; Cl[v * 3 + 1] = I * 0.985; Cl[v * 3 + 2] = I * 0.96; v++; }
+        const vx = cam.x - px, vy = cam.y - py, vz = cam.z - pz, vd = Math.hypot(vx, vy, vz) || 1, face = sstep(0.18, 0.5, (nx * vx + ny * vy + nz * vz) / vd), ww = Math.max(w, vd * 0.0009); // (face: a line turning to her silhouette fades before it meets her rim light; ww: never under ~1.5 px wide)
+        const I = cap((I0 * m + FX.lit * (2.2 * lead + 2.4 * S.pulse * m * (1 - 0.5 * h))) * (0.35 + 0.65 * sstep(0, 0.12, i / (R - 1)) * sstep(1, 0.88, i / (R - 1)))) * face; // (each end tapered)
+        for (const sg of [-1, 1]) { P[v * 3] = px + tx * ww * sg; P[v * 3 + 1] = py + ty * ww * sg; P[v * 3 + 2] = pz + tz * ww * sg; Cl[v * 3] = I; Cl[v * 3 + 1] = I * 0.985; Cl[v * 3 + 2] = I * 0.96; v++; }
       } }
     this.seamM.geometry.attributes.position.needsUpdate = true; this.seamM.geometry.attributes.color.needsUpdate = true;
   }

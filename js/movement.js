@@ -196,13 +196,14 @@ Object.assign(Player, {
   },
   squash(s) { this.sqFx = s; this.sqV = 0; },
   // Glowing fissures run out across the ground from a point.
-  groundCracks(x, y, z, n, R, { color = '#ff6a2a', width = 0.05, life = 1.2, cold = false } = {}) { // (cold: a pale cool crack, no blackbody: Vee's)
+  groundCracks(x, y, z, n, R, { color = '#ff6a2a', width = 0.05, life = 1.2, cold = false, instant = false } = {}) { // (cold: a pale cool crack, no blackbody: Vee's, always; instant: drawn whole at once, through a hitstop)
+    cold = cold || this.hero === 'vee';
     for (let i = 0; i < n; i++) {
       let a = rand(0, TAU), px = x, pz = z;
       const L = R * rand(0.6, 1.1);
       for (let k = 0; k < 3; k++) {
         a += rand(-0.5, 0.5); const s = L / 3, qx = px + Math.sin(a) * s, qz = pz + Math.cos(a) * s;
-        FX.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color, width: width * (1 - k * 0.25), life, delay: k * 0.03, cold });
+        FX.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color, width: width * (1 - k * 0.25), life, delay: instant ? 0 : k * 0.03, cold, instant });
         px = qx; pz = qz;
       }
     }
@@ -476,7 +477,7 @@ Object.assign(Player, {
     // height upon landing has far too impactful of a landing"). The spectacle is the dive's; a real fall's
     // weight shows in the knees (fallHurt), and only a big one cracks the roof.
     const firm = v > 13, big = v > 30;
-    if (firm) FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 3 + Math.round(v * 0.25), speed: [2, 3 + v * 0.15], spread: 1.3 }); // the roof answers a hard landing
+    if (firm) FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 3 + Math.round(v * 0.25), speed: [2, 3 + v * 0.15], spread: 1.3, cold: this.hero === 'vee' }); // the roof answers a hard landing
     FX.dust(this.x, this.y, this.z, firm ? 8 : 3, { speed: firm ? 2.4 : 1.4 });
     Sound.land(v > 30, v);
     const LF = HITS.landing.fall; // (its answers: the per-hit table, hits.js)
@@ -506,7 +507,7 @@ Object.assign(Player, {
     const k = clamp((v - MV.FALL_SAFE) / (MV.FALL_HURT - MV.FALL_SAFE), 0, 1);
     this.state = 'stumble'; this.stateT = 0; this.stumbleDur = 0.5 + 0.5 * k; this.vx = this.vz = 0; this.stopSprint(); this.attack = null;
     if (!(this.def.ownLand && this.def.ownLand(this, v, true))) this.anim.play(A.stumbleLand, A.stumbleLand.dur / (this.stumbleDur + 0.15));
-    FX.dust(this.x, this.y, this.z, 10 + Math.round(k * 10), { speed: 2.5 + k * 2, size: [0.3, 0.7] }); FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 4 + Math.round(k * 6), speed: [2, 5], spread: 1.3 });
+    FX.dust(this.x, this.y, this.z, 10 + Math.round(k * 10), { speed: 2.5 + k * 2, size: [0.3, 0.7] }); FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 4 + Math.round(k * 6), speed: [2, 5], spread: 1.3, cold: this.hero === 'vee' });
     if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.6 + k, { color: '#cfd8e8', life: 0.3, thick: 0.05, ground: true });
     this.squash(0.8); Cam.kickDir(0, -1, 0, 0.35 + k * 0.3); Cam.addTrauma(0.1 + k * 0.15);
     Sound.land(true, v); Sound.say('kneeHurt', { k: 0.3 + k * 0.5 });

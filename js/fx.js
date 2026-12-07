@@ -255,13 +255,13 @@ const FX = {
   // the Weight discharged into the floor (Vee, 2026-12-07): white light racing out from where it went in along jagged cracks, each piece
   // lit a beat after the one before it (rate s), white-hot, cooling to pale and gone (webgpu/fx.js: a slash with glow). dir/spread: the
   // way it runs (a dash's push: back from the foot); k its brightness
-  discharge(x, y, z, n, R, { dir = null, spread = TAU, life = 0.4, width = 0.03, k = 1.6, rate = 0.012, segs = 3 } = {}) {
-    const a0 = dir ? Math.atan2(dir[0], dir[1]) : 0;
+  discharge(x, y, z, n, R, { dir = null, spread = TAU, life = 0.4, width = 0.03, k = 1.6, rate = 0.012, segs = 3, r0 = 0, instant = false } = {}) {
+    const a0 = dir ? Math.atan2(dir[0], dir[1]) : 0; if (instant) rate = 0; // (instant: every piece drawn whole from its first frame, so it shows through a hitstop)
     for (let i = 0; i < n; i++) {
-      let a = dir ? a0 + crand(-spread / 2, spread / 2) : crand(0, TAU), px = x, pz = z; const L = R * crand(0.55, 1.1);
+      let a = dir ? a0 + crand(-spread / 2, spread / 2) : crand(0, TAU), px = x + Math.sin(a) * r0, pz = z + Math.cos(a) * r0; const L = R * crand(0.55, 1.1); // (r0: the lines start a little out from the contact, so they never pile up into one white blot there)
       for (let s = 0; s < segs; s++) { a += crand(-0.55, 0.55); const st = L / segs, qx = px + Math.sin(a) * st, qz = pz + Math.cos(a) * st;
-        const p = this.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color: '#ffffff', width: width * (1 - s * 0.22), life: life * (1 - s * 0.12), delay: s * rate }); p.glow = k * (1 - s * 0.15);
-        if (s === 0 && cchance(0.45)) { const b = a + crand(0.5, 1.1) * (cchance(0.5) ? 1 : -1), bl = st * crand(0.5, 0.9), q2 = this.slashLine(qx, y + 0.03, qz, qx + Math.sin(b) * bl, y + 0.03, qz + Math.cos(b) * bl, { color: '#ffffff', width: width * 0.6, life: life * 0.8, delay: rate * 1.5 }); q2.glow = k * 0.7; }
+        const p = this.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color: '#ffffff', width: width * (1 - s * 0.22), life: life * (1 - s * 0.12), delay: s * rate, instant }); p.glow = k * (1 - s * 0.15);
+        if (s === 0 && cchance(0.45)) { const b = a + crand(0.5, 1.1) * (cchance(0.5) ? 1 : -1), bl = st * crand(0.5, 0.9), q2 = this.slashLine(qx, y + 0.03, qz, qx + Math.sin(b) * bl, y + 0.03, qz + Math.cos(b) * bl, { color: '#ffffff', width: width * 0.6, life: life * 0.8, delay: rate * 1.5, instant }); q2.glow = k * 0.7; }
         px = qx; pz = qz; }
     }
   },

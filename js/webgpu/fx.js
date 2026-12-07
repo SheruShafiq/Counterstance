@@ -374,7 +374,7 @@ function matterMaterial(E) {
       const n = mx_noise_float(vec3(q.mul(2.2), sd)).mul(0.6).add(mx_noise_float(vec3(q.mul(5.3), sd.mul(1.7))).mul(0.25));
       const f = float(1).sub(r).add(n.mul(select(cl, 0.6, 0.45))).sub(ag.mul(select(cl, 0.45, 0.3)));
       const dens = smoothstep(0, select(cl, 0.42, 0.55), f);
-      const hole = mx_noise_float(vec3(q.mul(3.4), sd.add(5))).mul(0.5).add(0.5), toonA = cov(float(0.12).sub(f), px.mul(1.5)).mul(cov(ag.mul(1.25).sub(0.2).sub(hole), px.mul(3))); // (a hard edge; eaten from the inside as it ages)
+      const hole = mx_noise_float(vec3(q.mul(3.4), sd.add(5))).mul(0.5).add(0.5), toonA = cov(float(0.12).sub(f), px.mul(1.5)).mul(cov(ag.mul(1.25).sub(0.2).sub(hole), px.mul(3))).mul(cov(r.sub(0.95), px.mul(1.5))); // (and clipped round inside its quad: never the quad's square edge) // (a hard edge; eaten from the inside as it ages)
       a.assign(select(toon, toonA, dens.mul(select(cl, float(1).sub(ag.mul(ag)), pow(float(1).sub(ag).max(0), 1.4))))); shade.assign(select(toon, float(1), mix(0.78, 1, dens)));
     }).ElseIf(type.greaterThan(4.5).and(type.lessThan(5.5)), () => { // a shock across the floor: a band of its dust thrown out, torn
       const th = iMisc.z.max(0.03), d = r.sub(float(1).sub(th));
@@ -457,7 +457,7 @@ function syncFx() {
         if (p.slash) { // a blade's light left in the air (the Release's web of cuts), a hot scrape on the floor: soft, drawn in fast, thinning
           if (p.life > p.max) break; // (not yet: delayed)
           if (p.glow) { const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 7)), x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow), L = Math.hypot(x2 - p.x1, y2 - p.y1, z2 - p.z1) || 0.001; // (a discharge: white light, no blackbody: white-hot, cooling to pale, thinning)
-            push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, (x2 - p.x1) / L, (y2 - p.y1) / L, (z2 - p.z1) / L, L, p.width * (0.5 + 0.5 * aS), aS > 0.45 ? '#ffffff' : '#d8d2c6', p.glow * Math.min(1, aS * 1.8) * (0.4 + 0.6 * aS), T_STREAK, 0, aS * aS); break; }
+            push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, (x2 - p.x1) / L, (y2 - p.y1) / L, (z2 - p.z1) / L, L, p.width * (0.5 + 0.5 * aS), aS > 0.45 ? '#ffffff' : '#c9ced6', p.glow * Math.min(1, aS * 1.8) * (0.4 + 0.6 * aS), T_STREAK, 0, aS * aS); break; }
           const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 5));
           const x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow);
           let dx = x2 - p.x1, dy = y2 - p.y1, dz = z2 - p.z1; const L = Math.hypot(dx, dy, dz) || 0.001; dx /= L; dy /= L; dz /= L;
