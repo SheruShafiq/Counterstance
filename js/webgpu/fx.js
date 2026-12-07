@@ -462,13 +462,13 @@ function syncFx() {
           const x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow);
           let dx = x2 - p.x1, dy = y2 - p.y1, dz = z2 - p.z1; const L = Math.hypot(dx, dy, dz) || 0.001; dx /= L; dy /= L; dz /= L;
           const floor = Math.abs(p.y1 - p.y2) < 0.06 && p.y1 - World.groundAt(p.x1, p.z1, p.y1 + 0.3) < 0.12, rise = !floor && p.width >= 0.25 && Math.abs(dy) > 0.9 && p.y1 - World.groundAt(p.x1, p.z1, p.y1 + 0.3) < 0.3; // (rise: a wide column of light standing off the ground, the Star's wall: lit at its foot, fading up) // (on the floor: a crack or a scrape, hot where it was struck and cooling)
-          push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L, p.width * (floor ? 0.7 : 0.35 + 0.65 * aS), p.color, floor ? Math.min(1, aS * 1.5) : Math.sqrt(aS) * (p.width >= 0.06 ? 1.6 : 1), T_STREAK, floor ? 2 : rise ? 3 : 0, floor ? aS * aS : rise ? 0 : (p.width >= 0.06 ? 1.2 : 0.7) * aS); // (a Counter's cut, a wide one, burns hotter: the Release's web)
+          push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L, p.width * (floor ? 0.7 : 0.35 + 0.65 * aS), p.cold ? '#c4c9d1' : p.color, floor ? Math.min(1, aS * 1.5) : Math.sqrt(aS) * (p.width >= 0.06 ? 1.6 : 1), T_STREAK, floor ? (p.cold ? 0 : 2) : rise ? 3 : 0, floor ? aS * aS : rise ? 0 : (p.width >= 0.06 ? 1.2 : 0.7) * aS); // (a Counter's cut, a wide one, burns hotter: the Release's web)
           if (!floor && !rise && p.width >= 0.08) push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, dx, dy, dz, L, p.width * 4.5, p.color, Math.sqrt(aS) * 0.25, T_STREAK, 0, 0); // (a wide one, a pillar of light, the Star's: its light in the air round it, a soft sheath)
           break;
         }
         { // a spark: a needle along its flight, hot metal cooling (hotMaterial)
           const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, L = Math.max(0.05, sp * p.len * 1.2);
-          push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.width * 0.7 * (0.5 + 0.5 * a), p.color, Math.min(1, a * 1.6), T_STREAK, 1, a * a);
+          push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.width * 0.7 * (0.5 + 0.5 * a), p.cold ? (a > 0.5 ? '#f2f5fa' : '#c9ced6') : p.color, Math.min(1, a * 1.6), T_STREAK, p.cold ? 0 : 1, a * a); // (cold: Vee's, white cooling to pale cool grey, no blackbody)
         }
         break;
       }

@@ -113,8 +113,8 @@ const FX = {
     for (let i = 0; i < 5; i++) { const s = (i / 4 - 0.5) * 2, f = 1 + 0.25 * Math.sin(t * 15 + i * 2.3), b = off(fw(0.2 * w), N, s * 0.3 * w), e = off(fw(-(1.0 + 0.2 * Math.abs(s)) * w * f), N, s * 0.75 * w); S(b, e, 0.14 * w, '#ffc860', 0.9 * a); }
     if (Math.random() < 0.6 * a) { const q = pts[Math.floor(Math.random() * n)]; this.ember(q[0], q[1], q[2], { vy: crand(1, 3), life: crand(0.5, 1.1), color: cpick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); }
   },
-  spark(x, y, z, vx, vy, vz, { color = '#fff', life = 0.35, width = 0.03, drag = 3, grav = 12, len = 0.04, add = true } = {}) {
-    return this.p({ t: T_STREAK, x, y, z, vx, vy, vz, life, max: life, color, width, drag, grav, len, add, spark: true });
+  spark(x, y, z, vx, vy, vz, { color = '#fff', life = 0.35, width = 0.03, drag = 3, grav = 12, len = 0.04, add = true, cold = false } = {}) { // (cold: no blackbody, a neutral pale light: Vee's, 2026-12-07)
+    return this.p({ t: T_STREAK, x, y, z, vx, vy, vz, life, max: life, color, width, drag, grav, len, add, spark: true, cold });
   },
   // n sparks in a cone around (dx,dy,dz) with half-angle `spread` (radians)
   burst(x, y, z, n, { dir = null, spread = Math.PI, speed = [4, 12], colors = ['#fff'], life = [0.15, 0.45], width = [0.02, 0.05], grav = 14, drag = 3.5, len = 0.035 } = {}) {
@@ -239,13 +239,13 @@ const FX = {
     const b = new THREE.Color(c), hex = (k, g = 0) => { const o = b.clone().multiplyScalar(k); const l = (o.r + o.g + o.b) / 3; o.lerp(new THREE.Color(l, l, l), g); return '#' + o.getHexString(); };
     const m = { c, chips: [hex(1), hex(1.2, 0.1), hex(0.8), hex(0.92)], dust: hex(1.15, 0.45), dark: hex(0.62, 0.3) }; seen.set(c, m); return m;
   },
-  chips(x, y, z, { dir = [0, 1, 0], n = 6, speed = [3, 8], spread = 0.7, size = [0.03, 0.09], hot = 0.1, streak = 0.5 } = {}) {
+  chips(x, y, z, { dir = [0, 1, 0], n = 6, speed = [3, 8], spread = 0.7, size = [0.03, 0.09], hot = 0.1, streak = 0.5, cold = false } = {}) {
     n = Math.round(n * Math.min(1.5, Settings.get('decals') + 0.25)); if (n <= 0) return;
     const L = Math.hypot(dir[0], dir[1], dir[2]) || 1, d = [dir[0] / L, dir[1] / L, dir[2] / L], M = this.matter(x, y, z), cols = M ? M.chips : ['#9a90a4', '#b8aec0', '#7e7488', '#8a8094'];
     for (let i = 0; i < n; i++) {
       const sp = crand(speed[0], speed[1]), vx = (d[0] + crand(-spread, spread)) * sp, vy = (d[1] + crand(0, spread)) * sp + 1, vz = (d[2] + crand(-spread, spread)) * sp;
       this.shard(x + crand(-0.15, 0.15), y + 0.05, z + crand(-0.15, 0.15), vx, vy, vz, { size: crand(size[0], size[1]), color: cpick(cols), life: crand(0.9, 1.6), grav: 22 });
-      if (cchance(streak)) this.spark(x, y + 0.05, z, vx, vy, vz, { color: cchance(hot) ? '#ffb070' : '#d8d0e0', life: crand(0.2, 0.45), grav: 22, drag: 0, len: 0.06, width: 0.02 });
+      if (cchance(streak)) this.spark(x, y + 0.05, z, vx, vy, vz, { color: cchance(hot) ? '#ffb070' : '#d8d0e0', life: crand(0.2, 0.45), grav: 22, drag: 0, len: 0.06, width: 0.02, cold });
     }
   },
   shard(x, y, z, vx, vy, vz, { size = 0.12, color = '#2a2230', life = 1.4, grav = 20 } = {}) {
@@ -275,8 +275,8 @@ const FX = {
       p.life = p.max = crand(life[0], life[1]);
     }
   },
-  slashLine(x1, y1, z1, x2, y2, z2, { color = '#fff', width = 0.06, life = 0.3, delay = 0, add = true, instant = false } = {}) {
-    return this.p({ t: T_STREAK, slash: true, x1, y1, z1, x2, y2, z2, color, width, life: life + delay, max: instant ? life / 0.8 : life, delay, add, sprayed: instant });
+  slashLine(x1, y1, z1, x2, y2, z2, { color = '#fff', width = 0.06, life = 0.3, delay = 0, add = true, instant = false, cold = false } = {}) {
+    return this.p({ t: T_STREAK, slash: true, x1, y1, z1, x2, y2, z2, color, width, life: life + delay, max: instant ? life / 0.8 : life, delay, add, sprayed: instant, cold });
   },
   text(x, y, z, str, opts = {}) { return HUD.worldText(x, y, z, str, opts); },
   // A verb (GUARDED, OPEN, READ...): the story shows each only its first three times a session, and never with hints off;

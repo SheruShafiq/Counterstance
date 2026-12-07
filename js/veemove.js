@@ -610,7 +610,7 @@ const VeeMove = {
     FX.dust(at.x, at.y, at.z, Math.round((3 + 6 * I) * this.ctxDust(c.ck)), { dir: [c.D[0] * 0.6 + ox, c.D[1] * 0.6 + oz], speed: 2.5 + 3 * I, up: 0.45, size: [0.12, 0.3], life: [0.3, 0.55] });
     for (let i = 0, n = Math.round(lerp(C.sparks[0], C.sparks[1], c.I) * c.K * c.ck * c.hk); i < n; i++) { const v = crand(2.5, 6.5) * (0.6 + 0.6 * I);
       FX.spark(at.x, at.y + 0.01, at.z, (c.D[0] * crand(0.3, 0.9) + ox * crand(0.5, 1.1)) * v, crand(0.8, 3), (c.D[1] * crand(0.3, 0.9) + oz * crand(0.5, 1.1)) * v,
-        { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.18, 0.38), grav: 9, len: (0.06 + 0.04 * I) * C.sparkL, width: 0.014 * C.sparkW }); }
+        { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.18, 0.38), grav: 9, len: (0.06 + 0.04 * I) * C.sparkL, width: 0.014 * C.sparkW }); }
     this.cutGrit(e, c, at, Math.round(lerp(C.grit[0], C.grit[1], c.I) * c.K * c.ck)); // (the bite's dark grit, flung out)
     const k = lerp(C.hair[0], C.hair[1], c.I) * c.K, L = C.hairSide; e.clothImpulse = [ox * k * L + c.D[0] * k * 0.4, 0, oz * k * L + c.D[1] * k * 0.4, C.hairK]; // (hairSide: less sideways, so the hair never sets in a flat plank, Neon's round 2)
     if (e === Player) { Sound.pivotPlant(lerp(0.2, 0.8, I), Math.pow(10, -this.cutDb(c, 0) / 20) * this.ctxG(c.ck), lerp(C.sub[0], C.sub[1], c.I)); if (c.ck > 0) Cam.kickDir(ox, -0.5, oz, (0.006 + 0.01 * I) * c.ck); }
@@ -630,7 +630,7 @@ const VeeMove = {
     c.sparkAcc += dt * lerp(C.rate[0], C.rate[1], c.I) * c.K * c.ck * c.hk;
     for (; c.sparkAcc >= 1; c.sparkAcc--) { const v = Math.max(2.5, speed) * crand(0.35, 0.8);
       FX.spark(tip.x, tip.y + 0.01, tip.z, (c.D[0] * crand(0.3, 0.8) + ox * crand(0.4, 1)) * v, crand(0.6, 2.6), (c.D[1] * crand(0.3, 0.8) + oz * crand(0.4, 1)) * v,
-        { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.14, 0.3), grav: 9, len: (0.05 + 0.04 * I) * C.sparkL, width: 0.013 * C.sparkW }); }
+        { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.14, 0.3), grav: 9, len: (0.05 + 0.04 * I) * C.sparkL, width: 0.013 * C.sparkW }); }
     c.dustAcc += dt * lerp(C.dust[0], C.dust[1], c.I) * c.K * this.ctxDust(c.ck);
     for (; c.dustAcc >= 1; c.dustAcc--) FX.dust(tip.x, tip.y, tip.z, 1, { dir: [c.D[0] * 0.5 + ox, c.D[1] * 0.5 + oz], speed: 2 + 3 * I, up: 0.4, size: [0.1, 0.26], life: [0.28, 0.5] }); // (the rooster tail, outward)
   },
@@ -639,7 +639,7 @@ const VeeMove = {
     const q = e.vm.run?.feet.find((f) => f.side === c.foot), a = q?.lastTread || q?.flat; if (!a) return; const I = c.I * c.K, N = c.N;
     FX.dust(a.x, a.y, a.z, Math.round((2 + 6 * I) * this.ctxDust(c.ck)), { dir: [-N[0], -N[1]], speed: 2.5 + 3 * I, up: 0.4, size: [0.1, 0.28], life: [0.25, 0.5] });
     for (let i = 0, n = Math.round((3 + 10 * I) * c.ck * c.hk); i < n; i++) FX.spark(a.x, a.y + 0.01, a.z, -N[0] * crand(2, 5.5) + crand(-1.5, 1.5), crand(0.5, 2.2), -N[1] * crand(2, 5.5) + crand(-1.5, 1.5),
-      { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.26), grav: 9, len: (0.05 + 0.03 * I) * this.CUT.sparkL, width: 0.012 * this.CUT.sparkW });
+      { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.26), grav: 9, len: (0.05 + 0.03 * I) * this.CUT.sparkL, width: 0.012 * this.CUT.sparkW });
     if (e === Player) Sound.pivotLaunch(lerp(0.15, 0.7, I), Math.pow(10, -this.cutDb(c, 1) / 20) * this.ctxG(c.ck));
   },
   // an action over a live cut (a dash, a slide: its proc blends from her solved pose and its speed, rig.js setProc): the cut's own speed taken
@@ -704,7 +704,7 @@ const VeeMove = {
         for (let i = 0; i < n; i++) { const l = crand(-0.18, 0.18) + sd * 0.14, ang = sd * d2r(crand(18, 40)), c = Math.cos(ang), sn = Math.sin(ang);
           FX.dust(a.x + Rx * l, a.y, a.z + Rz * l, 1, { dir: [-(N[0] * c - Rx * sn), -(N[1] * c - Rz * sn)], speed: crand(4.5, 7), up: 0.14, size: [0.07, 0.19], life: [0.18, 0.36] }); } }
       if (grit) for (let i = 0, n = Math.round(lerp(12, 22, I) * d.ck * d.hk); i < n; i++) FX.spark(a.x, a.y + 0.01, a.z, -N[0] * crand(3, 7) + Rx * crand(-2, 2), crand(0.3, 1.6), -N[1] * crand(3, 7) + Rz * crand(-2, 2),
-        { color: cpick(['#ffffff', '#fff2c8', '#ffd08a']), life: crand(0.1, 0.22), grav: 9, len: crand(0.08, 0.12), width: 0.013 });
+        { cold: true, color: cpick(['#ffffff', '#fff2c8', '#ffd08a']), life: crand(0.1, 0.22), grav: 9, len: crand(0.08, 0.12), width: 0.013 });
       if (grit && typeof Impact !== 'undefined' && e.onGround) Impact.hit(1 + 0.8 * I, 'line', [a.x - N[0] * 0.38, a.y, a.z - N[1] * 0.38], [N[0], 0, N[1]], { W: 0.07 * d.ck * d.hk, L: lerp(0.65, 0.85, I), dust: false, cold: true });
       const k = lerp(8, 10, I) * d.P; e.clothImpulse = [-N[0] * k, -1.5, -N[1] * k, 6]; // (the trousers' cuffs and the hair thrown back and a little down, its tips drooping off sooner than the brake's: r3, no clump)
       if (e === Player && d.ck > 0) { Sound.driveKick(I); Cam.kickDir(N[0], -0.4, N[1], (0.014 + 0.014 * I) * d.ck); } // (into the jog: the stride's own footfall only)
@@ -925,7 +925,7 @@ const VeeMove = {
     FX.dust(at.x, at.y, at.z, Math.round((4 + 6 * I) * this.ctxDust(b.ck)), { dir: [-N[0], -N[1]], speed: 3 + 2.5 * I, up: 0.5, size: [0.14, 0.34], life: [0.3, 0.6] });
     const n = Math.round(lerp(B.burst[0], B.burst[1], I) * (0.8 + 0.7 * I) * b.ck * b.hk);
     for (let i = 0; i < n; i++) FX.spark(at.x, at.y + 0.01, at.z, -N[0] * crand(2, 6) + crand(-2, 2), crand(0.8, 3), -N[1] * crand(2, 6) + crand(-2, 2),
-      { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.28), grav: 9, len: 0.06 + 0.04 * I, width: 0.014 });
+      { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.28), grav: 9, len: 0.06 + 0.04 * I, width: 0.014 });
     if (e === Player && b.ck > 0) Cam.kickDir(N[0], -0.6, N[1], lerp(B.kick[0], B.kick[1], I) * b.ck);
     const k = lerp(B.hair[0], B.hair[1], I) * b.v0; e.clothImpulse = [b.D[0] * k, 0, b.D[1] * k];
   },
@@ -945,7 +945,7 @@ const VeeMove = {
       if (off > 0 && !F.offFx) { F.offFx = true; const a = F.atToe; if (e === Player) Sound.pivotLaunch(I, ...this.ctxA(b.ck)); // (the toe-off's burst: the drive's, bigger at the sprint)
         FX.dust(a.x, a.y, a.z, Math.round((2 + 8 * I) * this.ctxDust(b.ck)), { dir: [-N[0], -N[1]], speed: 2.5 + 3 * I, up: 0.45, size: [0.12, 0.32], life: [0.3, 0.6] });
         for (let i = 0, n = Math.round((4 + 16 * I) * b.ck * b.hk); i < n; i++) FX.spark(a.x, a.y + 0.01, a.z, -N[0] * crand(2, 6) + crand(-2.5, 2.5), crand(0.6, 2.6), -N[1] * crand(2, 6) + crand(-2.5, 2.5),
-          { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.1, 0.24), grav: 9, len: 0.05 + 0.04 * I, width: 0.013 }); }
+          { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.1, 0.24), grav: 9, len: 0.05 + 0.04 * I, width: 0.013 }); }
       return;
     }
     const sg = k === 'R' ? 1 : -1, Rx = -N[1], Rz = N[0], d = lerp(P.drive[0], P.drive[1], I), x = -sg * b.s * 0 + sg * 0.09; // (its own side of her new path)
@@ -1036,7 +1036,7 @@ const VeeMove = {
     // (the bite's own burst: a quarter of the stop's sparks at once, fanned 40-65° either side, long-lived so they still blaze 3 frames on)
     { const tip = e.J['boot' + b.lead]?.treadWorld || at, D = b.D, Rx = -D[1], Rz = D[0];
       for (let i = 0, n = Math.round(lerp(12, 30, I) * b.ck * b.hk); i < n; i++) { const an = d2r(crand(40, 65)) * (cchance(0.5) ? 1 : -1), c = Math.cos(an), sn = Math.sin(an), v = crand(3, 6.5) * (0.7 + 0.5 * I);
-        FX.spark(tip.x, tip.y + 0.01, tip.z, (D[0] * c + Rx * sn) * v, crand(1, 3.6), (D[1] * c + Rz * sn) * v, { color: cpick(['#ffffff', '#fff2c8', '#ffd08a']), life: crand(0.22, 0.42), grav: 7, len: 0.08 + 0.05 * I, width: 0.017 }); } }
+        FX.spark(tip.x, tip.y + 0.01, tip.z, (D[0] * c + Rx * sn) * v, crand(1, 3.6), (D[1] * c + Rz * sn) * v, { cold: true, color: cpick(['#ffffff', '#fff2c8', '#ffd08a']), life: crand(0.22, 0.42), grav: 7, len: 0.08 + 0.05 * I, width: 0.017 }); } }
     if (!b.hairOut) { const k = lerp(B.hair[0], B.hair[1], I) * b.v0; e.clothImpulse = [b.D[0] * k, 0, b.D[1] * k, B.hairFade]; }
   },
   brakeFx(e, w, b, speed, along, dt) {
@@ -1055,14 +1055,14 @@ const VeeMove = {
       if (b.t >= B.inT && !b.planted) { b.planted = true; if (e === Player && b.ck > 0) Cam.kickDir(D[0], -0.35, D[1], lerp(B.kick[0], B.kick[1], I) * 0.8 * b.ck);
         // (the heel's strike: a burst off the stiletto as it bites, the entry speed's, so a short jog stop still throws fire)
         const n = Math.round(lerp(B.burst[0], B.burst[1], I) * mul * b.ck * b.hk), v = b.v0;
-        for (let i = 0; i < n; i++) if (st && cchance(0.6)) { const f = fan(v * crand(0.35, 0.85)); FX.spark(tip.x, tip.y + 0.01, tip.z, f[0], crand(0.8, 3.4), f[1], { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.14, 0.34), grav: 9, len: 0.07 + 0.04 * I, width: 0.015 }); } else FX.spark(tip.x, tip.y + 0.01, tip.z, D[0] * v * crand(0.25, 0.8) + crand(-2, 2) * wide, crand(0.8, 3.4), D[1] * v * crand(0.25, 0.8) + crand(-2, 2) * wide,
+        for (let i = 0; i < n; i++) if (st && cchance(0.6)) { const f = fan(v * crand(0.35, 0.85)); FX.spark(tip.x, tip.y + 0.01, tip.z, f[0], crand(0.8, 3.4), f[1], { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.14, 0.34), grav: 9, len: 0.07 + 0.04 * I, width: 0.015 }); } else FX.spark(tip.x, tip.y + 0.01, tip.z, D[0] * v * crand(0.25, 0.8) + crand(-2, 2) * wide, crand(0.8, 3.4), D[1] * v * crand(0.25, 0.8) + crand(-2, 2) * wide,
           { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.3), grav: 9, len: 0.06 + 0.04 * I, width: 0.014 });
         FX.dust(tip.x, tip.y, tip.z, Math.round((2 + 4 * I) * mul * this.ctxDust(b.ck)), { dir: [D[0], D[1]], speed: 2 + 2 * I, up: 0.4, size: [0.12, 0.28], life: [0.3, 0.55] }); }
       if (e === Player) Sound.heelScrape(speed, clamp01(1 - speed / Math.max(1, b.v0)), I, b.tz < 0 && along > 0 && along <= lost * (b.kind === 'stop' ? 2.05 : 1.05) ? 1 : 0, ...this.ctxA(b.ck)); // (the steel heel on the tarmac, rising as she sheds speed, ducked the frame before the bite (a stop bites in the frame it reaches its mark): audio.js)
       const k = sstep(0.4, 3, speed);
       if (!b.planted || !(k > 0)) return;
       b.sparkAcc += dt * lerp(B.sparks[0], B.sparks[1], I) * k * mul * b.ck * b.hk;
-      for (; b.sparkAcc >= 1; b.sparkAcc--) if (st && cchance(0.6)) { const f = fan(Math.max(2.5, speed) * crand(0.45, 0.9)); FX.spark(tip.x, tip.y + 0.01, tip.z, f[0], crand(0.7, 2.8), f[1], { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.28), grav: 9, len: 0.06 + 0.03 * I, width: 0.013 }); } else FX.spark(tip.x, tip.y + 0.01, tip.z, D[0] * speed * crand(0.3, 0.7) + crand(-1.5, 1.5) * wide, crand(0.6, 2.6), D[1] * speed * crand(0.3, 0.7) + crand(-1.5, 1.5) * wide,
+      for (; b.sparkAcc >= 1; b.sparkAcc--) if (st && cchance(0.6)) { const f = fan(Math.max(2.5, speed) * crand(0.45, 0.9)); FX.spark(tip.x, tip.y + 0.01, tip.z, f[0], crand(0.7, 2.8), f[1], { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.28), grav: 9, len: 0.06 + 0.03 * I, width: 0.013 }); } else FX.spark(tip.x, tip.y + 0.01, tip.z, D[0] * speed * crand(0.3, 0.7) + crand(-1.5, 1.5) * wide, crand(0.6, 2.6), D[1] * speed * crand(0.3, 0.7) + crand(-1.5, 1.5) * wide,
         { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.1, 0.24), grav: 9, len: 0.05 + 0.03 * I, width: 0.012 });
       b.dustAcc += dt * lerp(B.dust[0], B.dust[1], I) * k * mul * this.ctxDust(b.ck);
       for (; b.dustAcc >= 1; b.dustAcc--) { const f = cchance(0.65) ? tip : (J['boot' + (b.lead === 'R' ? 'L' : 'R')]?.treadWorld || rear.pos);
@@ -1078,7 +1078,7 @@ const VeeMove = {
         for (let j = 1; j <= 4; j++) { const h = h0 + dh * (j - 0.5) / 4, dx = Math.sin(h), dz = Math.cos(h), l = 0.16 + 0.06 * I; Impact.hit(E, 'line', [x, tip.y, z], [dx, 0, dz], { W: W * (1 - 0.08 * j), L: l, dust: false, cold: true }); if (e === Player) this.hotScar([x, tip.y, z], [dx, 0, dz], l, W * (1 - 0.08 * j), I); x += dx * l; z += dz * l; } }
       if (tip && st && typeof Impact !== 'undefined') { const dx = tip.x - b.trail.x, dz = tip.z - b.trail.z, L = Math.max(Math.hypot(dx, dz), lerp(B.mark[0], B.mark[1], I));
         Impact.hit(1.2 + 1.5 * I, 'line', [tip.x - D[0] * L, tip.y, tip.z - D[1] * L], [D[0], 0, D[1]], { W: (0.035 + 0.02 * I) * b.ck, L, dust: false, cold: true }); if (e === Player) this.hotScar([tip.x - D[0] * L, tip.y, tip.z - D[1] * L], [D[0], 0, D[1]], L, (0.035 + 0.02 * I) * b.ck, I); } // (the heel's scar on the floor, 1.2-2.5 m)
-      if (tip && I > 0.5) FX.slashLine(b.trail.x, b.trail.y + 0.005, b.trail.z, tip.x, tip.y + 0.005, tip.z, { color: '#ffb070', width: (0.012 + 0.006 * I) * b.ck, life: 0.35 }); }
+      if (tip && I > 0.5) FX.slashLine(b.trail.x, b.trail.y + 0.005, b.trail.z, tip.x, tip.y + 0.005, tip.z, { cold: true, color: '#ffffff', width: (0.012 + 0.006 * I) * b.ck, life: 0.35 }); }
   },
   // the body over it: channels on the stride's pose (mvVeeRun), weighted by w.bk
   brakeBody(e, w, out) {
@@ -1972,13 +1972,13 @@ const VeeMove = {
       FX.toonDust(x, y, z, Math.round(1 + 1.5 * k + 2 * top + 2 * rc), { dir: [ux, uz], spread: 0.45, speed: 0.8 + 0.6 * k + 3 * top + 1.5 * rc, up: lerp(0.7, 0.25, Math.max(rc, top)), size: [0.07 + 0.03 * top, 0.12 + 0.04 * k + 0.08 * top + 0.05 * rc], life: [0.13 + 0.1 * top, 0.22 + 0.16 * top + 0.08 * rc] }); // (born at the boot, gone before she is a stride past it)
       // the grit: chips thrown back low
       const g = Math.round(1.5 * k + 4 * top + 3 * rc);
-      if (g > 0) FX.chips(x, y, z, { dir: [ux, lerp(0.38, 0.14, Math.max(rc, top)), uz], n: g, speed: [3 + 3 * k, 6 + 5 * k + 7 * top + 3 * rc], spread: 0.4, size: [0.014, 0.034 + 0.012 * top], hot: 0, streak: 0.3 + 0.3 * top });
+      if (g > 0) FX.chips(x, y, z, { cold: true, dir: [ux, lerp(0.38, 0.14, Math.max(rc, top)), uz], n: g, speed: [3 + 3 * k, 6 + 5 * k + 7 * top + 3 * rc], spread: 0.4, size: [0.014, 0.034 + 0.012 * top], hot: 0, streak: 0.3 + 0.3 * top });
       // now and then, the heel's white steel spark
-      if (k > 0.85 && cchance(0.3 + 0.4 * top)) for (let i = 0; i < 1 + Math.round(2 * top); i++) FX.spark(x, y + 0.03, z, ux * crand(4, 9) + rx * crand(-1.5, 1.5), crand(0.5, 2), uz * crand(4, 9) + rz * crand(-1.5, 1.5), { color: '#ffffff', life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
+      if (k > 0.85 && cchance(0.3 + 0.4 * top)) for (let i = 0; i < 1 + Math.round(2 * top); i++) FX.spark(x, y + 0.03, z, ux * crand(4, 9) + rx * crand(-1.5, 1.5), crand(0.5, 2), uz * crand(4, 9) + rz * crand(-1.5, 1.5), { cold: true, color: '#ffffff', life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
       // the scar: a short pale scuff along her path, longer with the charge; gone in ~1.5 s (the ultra sprint's dotted line)
       if (scar > 0 && typeof Impact !== 'undefined') Impact.hit(0.6 + 1.2 * scar, 'line', [x + ux * 0.1, y, z + uz * 0.1], [-ux, 0, -uz], { W: 0.022 + 0.016 * scar, L: 0.1 + 0.32 * rc + 0.14 * top, dust: false, cold: true, ttl: 0.25 + 0.35 * scar });
       // at a full charge each strike cracks the slab a little
-      if (rc >= 0.98 && e.groundCracks) e.groundCracks(x, y, z, 3, 0.4, { color: '#d8ccbc', width: 0.018, life: 1.1 });
+      if (rc >= 0.98 && e.groundCracks) e.groundCracks(x, y, z, 3, 0.4, { cold: true, color: '#d8ccbc', width: 0.018, life: 1.1 });
     }
   },
   // Vee's Weight as light (2026-12-07; the cast law: white Weight circuit seams; the director: "work those in that make sense with the
@@ -2024,8 +2024,8 @@ const VeeMove = {
     if (P !== Player) return; const gy = World.groundAt(P.x, P.z, P.y + 0.3), sp = Math.hypot(P.vx, P.vz), bx = sp > 1 ? -P.vx / sp : 0, bz = sp > 1 ? -P.vz / sp : 0;
     // (2026-12-07, Weight as light: a flick of light out under each boot, a toon kick by how hard she left; the soft puff ring gone)
     for (const f of P.J ? [P.J.ftR, P.J.ftL] : [P]) FX.discharge(f.x, gy, f.z, 2 + Math.round(3 * I), 0.22 + 0.45 * I, { life: 0.13 + 0.12 * I, width: 0.02 + 0.012 * I, k: 1.8 + 0.8 * I, rate: 0.007 });
-    FX.toonDust(P.x + bx * 0.1, gy, P.z + bz * 0.1, Math.round(2 + 4 * I), { dir: [bx, bz], spread: 0.8, speed: 0.8 + 3 * I, up: 0.35, size: [0.07, 0.11 + 0.08 * I], life: [0.18, 0.28 + 0.14 * I] });
-    FX.chips(P.x, gy, P.z, { dir: [bx, 0.5, bz], n: Math.round(1 + 4 * I), speed: [2, 4 + 4 * I], spread: 0.6, size: [0.012, 0.03], hot: 0, streak: 0.2 });
+    FX.toonDust(P.x + bx * 0.1, gy, P.z + bz * 0.1, Math.round(2 + 4 * I), { dir: [bx, bz], spread: 0.8, speed: 0.8 + 3 * I, up: 0.35, size: [0.07, 0.11 + 0.08 * I], life: [0.14, 0.2 + 0.05 * I] }); // (gone within ~0.25 s)
+    FX.chips(P.x, gy, P.z, { cold: true, dir: [bx, 0.5, bz], n: Math.round(1 + 4 * I), speed: [2, 4 + 4 * I], spread: 0.6, size: [0.012, 0.03], hot: 0, streak: 0.2 });
   },
   // Unified supersonic sprint visual & audio choreography: layered gear-shift Mach rings, tarmac shear sparks/chips,
   // readable rim-lit sonic echoes, 3D parallax corridor wind streaks, and Running Overdrive charge arcs (pairs with WebGPU SpeedFX).
@@ -2046,7 +2046,7 @@ const VeeMove = {
         const a = crand(0, TAU), r = crand(0.55, 1.35) * s, y0 = e.y + crand(0.2, 1.35) * s;
         const sx = e.x + Math.cos(a) * r + ux * 0.45, sz = e.z + Math.sin(a) * r + uz * 0.45;
         FX.slashLine(sx, y0, sz, e.x - ux * 0.18, e.y + 0.78 * s, e.z - uz * 0.18, { color: gold ? '#ffcf6a' : '#bfefff', width: 0.016, life: 0.11, instant: true });
-        FX.spark(e.x + rx * crand(-0.4, 0.4), e.y + 0.08, e.z + rz * crand(-0.4, 0.4), -ux * crand(4, 10) + rx * crand(-2, 2), crand(0.6, 2.2), -uz * crand(4, 10) + rz * crand(-2, 2), { color: rimCol, life: 0.16, grav: 4, width: 0.014, len: 0.06 });
+        FX.spark(e.x + rx * crand(-0.4, 0.4), e.y + 0.08, e.z + rz * crand(-0.4, 0.4), -ux * crand(4, 10) + rx * crand(-2, 2), crand(0.6, 2.2), -uz * crand(4, 10) + rz * crand(-2, 2), { cold: true, color: rimCol, life: 0.16, grav: 4, width: 0.014, len: 0.06 });
       }
     }
 
@@ -2077,7 +2077,7 @@ const VeeMove = {
         // are 8-10 a second now, so the first after a gap ~half a step shorter: measured against 5fe07932); audio.js rushTear (none in the recorded set)
         if (sp > 18 && e.time - (w.tearAt ?? -9) >= 0.53 - 0.0021 * sp) { w.tearAt = e.time; Sound.rushTear(0.24 + 0.16 * ov); }
         const p = q.touchPos, gy = p.y + 0.018, full = !(e.time - (w.markAt ?? -9) < VEE_PISTON.mark);
-        if (!full) for (let k = 0; k < 1 + Math.round(ov); k++) FX.spark(p.x, gy + 0.015, p.z, -ux * crand(5, 11) + rx * sg * crand(1, 3), crand(0.5, 2), -uz * crand(5, 11) + rz * sg * crand(1, 3), { color: rimCol, life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
+        if (!full) for (let k = 0; k < 1 + Math.round(ov); k++) FX.spark(p.x, gy + 0.015, p.z, -ux * crand(5, 11) + rx * sg * crand(1, 3), crand(0.5, 2), -uz * crand(5, 11) + rz * sg * crand(1, 3), { cold: true, color: rimCol, life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
         else {
           w.markAt = e.time;
           const nLen = 0.62 + 0.42 * hi + 0.35 * ov + (w.beat === 2 ? 0.32 : 0);
@@ -2087,9 +2087,9 @@ const VeeMove = {
           const nSp = 2 + Math.round(3 * hi + 3 * ov);
           for (let k = 0; k < nSp; k++) {
             const bSp = crand(5, 13) * (0.7 + 0.6 * ov);
-            FX.spark(p.x, gy + 0.015, p.z, -ux * bSp + rx * sg * crand(1.2, 4.5), crand(0.6, 2.6 + 1.4 * ov), -uz * bSp + rz * sg * crand(1.2, 4.5), { color: k === 0 ? '#ffffff' : rimCol, life: crand(0.14, 0.24), grav: 9, width: 0.014, len: 0.065 });
+            FX.spark(p.x, gy + 0.015, p.z, -ux * bSp + rx * sg * crand(1.2, 4.5), crand(0.6, 2.6 + 1.4 * ov), -uz * bSp + rz * sg * crand(1.2, 4.5), { cold: true, color: k === 0 ? '#ffffff' : rimCol, life: crand(0.14, 0.24), grav: 9, width: 0.014, len: 0.065 });
         }
-        if (sp > 16) FX.chips(p.x, gy, p.z, { dir: [-ux + rx * sg * 0.35, 0.38, -uz + rz * sg * 0.35], n: 2 + Math.round(3 * ov), speed: [5, 12 + 5 * ov], spread: 0.55, size: [0.02, 0.055], hot: gold ? 0.45 : 0.2, streak: 0.75 });
+        if (sp > 16) FX.chips(p.x, gy, p.z, { cold: true, dir: [-ux + rx * sg * 0.35, 0.38, -uz + rz * sg * 0.35], n: 2 + Math.round(3 * ov), speed: [5, 12 + 5 * ov], spread: 0.55, size: [0.02, 0.055], hot: gold ? 0.45 : 0.2, streak: 0.75 });
         }
         if (w.beat === 2 && sp > 18) {
           if (false && FX.machShock && sp > 24) FX.machShock(e.x - ux * 0.15, e.y + 0.72 * s, e.z - uz * 0.15, ux, 0, uz, 1.15 + 0.35 * ov, { color: accentCol, warm: gold, life: 0.18 });
@@ -2974,8 +2974,8 @@ const VeeMove = {
       if (I < C.crack) FX.toonDust(x, y, z, Math.round(3 + 5 * I), { spread: 0, speed: 0.7 + 2.5 * I, up: 0.2, size: [0.06, 0.1 + 0.06 * I], life: [0.18, 0.3] });
       else { FX.discharge(x, y, z, 5 + Math.round(7 * I), 0.55 + 1.0 * I, { life: 0.3 + 0.25 * I, width: 0.026 + 0.016 * I, k: 2 + 0.6 * I, rate: 0.012, segs: 3 + Math.round(I) });
         const m = Math.round(6 + 6 * I); for (let i = 0; i < m; i++) { const a = i / m * TAU + crand(-0.2, 0.2); FX.toonDust(x + Math.sin(a) * 0.15, y, z + Math.cos(a) * 0.15, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 2.2 + 3 * I, up: 0.15, size: [0.07, 0.12 + 0.08 * I], life: [0.24, 0.4 + 0.1 * I] }); }
-        FX.chips(x, y, z, { dir: [0, 0.4, 0], n: Math.round(4 + 6 * I), speed: [3, 6 + 5 * I], spread: 1, size: [0.014, 0.04], hot: 0, streak: 0.3 }); this.seamFlash(P, 0.03); } }
-    if (I >= C.crack && P.groundCracks) P.groundCracks(x, y, z, 2 + Math.round(5 * I), 0.45 + 0.7 * I, { color: '#d8ccbc', width: 0.018 + 0.014 * I, life: 0.6 + 0.6 * I });
+        FX.chips(x, y, z, { cold: true, dir: [0, 0.4, 0], n: Math.round(4 + 6 * I), speed: [3, 6 + 5 * I], spread: 1, size: [0.014, 0.04], hot: 0, streak: 0.3 }); this.seamFlash(P, 0.03); } }
+    if (I >= C.crack && P.groundCracks) P.groundCracks(x, y, z, 2 + Math.round(5 * I), 0.45 + 0.7 * I, { cold: true, color: '#d8ccbc', width: 0.018 + 0.014 * I, life: 0.6 + 0.6 * I });
     if (!L.quiet) { const T = C.thump; let A = L.hard ? T.hard : T.v[T.v.length - 1][1]; if (!L.hard) for (let i = 0; i < T.v.length; i++) if (L.v <= T.v[i][0]) { const a = T.v[i - 1] || T.v[0], b = T.v[i]; A = i ? lerp(a[1], b[1], (L.v - a[0]) / (b[0] - a[0])) : b[1]; break; }
       this.st(P).landCam = { A, hard: L.hard }; } if (L.hard) Cam.addTrauma(C.trauma); // (the thump: brakeCam's envelope, frame-exact)
     if (!L.quiet) Sound.pivotPlant(lerp(0.15, 0.9, I * I), Math.pow(10, -tab(C.snd, I) / 20), tab(C.sub, I));
@@ -2993,9 +2993,9 @@ const VeeMove = {
     FX.discharge(P.x, gy, P.z, 12 + Math.round(4 * I), 2.2 + 0.6 * I, { life: 0.5, width: 0.042, k: 2.6, rate: 0.014, segs: 4 });
     FX.toonDust(P.x, gy, P.z, 7, { spread: 0, speed: 3 + 2 * I, up: 1.6, size: [0.1, 0.2], life: [0.35, 0.55] });
     for (let i = 0; i < 6 + Math.round(8 * I); i++) { const a = rand(0, TAU), r = crand(1.5, 4); FX.shard(P.x + Math.sin(a) * 0.2, gy + 0.05, P.z + Math.cos(a) * 0.2, Math.sin(a) * r, crand(4, 8), Math.cos(a) * r, { size: crand(0.04, 0.1), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: crand(0.7, 1.2), grav: 22 }); }
-    P.groundCracks(P.x, gy, P.z, 6 + Math.round(4 * I), 1.2 + 0.8 * I, { color: '#d8ccbc', width: 0.03, life: 2.4 });
-    P.groundCracks(P.x, gy, P.z, 8, (2.2 + 0.6 * I) * 1.15, { color: '#d8ccbc', width: 0.034, life: 2.4 }); // (the web opened once more, past the coil's)
-    if (Settings.get('motionFx') > 0) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + crand(-0.1, 0.1); FX.chips(P.x + Math.sin(a) * 0.4, gy, P.z + Math.cos(a) * 0.4, { dir: [Math.sin(a), 0.22, Math.cos(a)], n: 1, speed: [6, 12], spread: 0.15, size: [0.015, 0.04], hot: 0, streak: 0.5 }); }
+    P.groundCracks(P.x, gy, P.z, 6 + Math.round(4 * I), 1.2 + 0.8 * I, { cold: true, color: '#d8ccbc', width: 0.03, life: 2.4 });
+    P.groundCracks(P.x, gy, P.z, 8, (2.2 + 0.6 * I) * 1.15, { cold: true, color: '#d8ccbc', width: 0.034, life: 2.4 }); // (the web opened once more, past the coil's)
+    if (Settings.get('motionFx') > 0) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + crand(-0.1, 0.1); FX.chips(P.x + Math.sin(a) * 0.4, gy, P.z + Math.cos(a) * 0.4, { cold: true, dir: [Math.sin(a), 0.22, Math.cos(a)], n: 1, speed: [6, 12], spread: 0.15, size: [0.015, 0.04], hot: 0, streak: 0.5 }); }
     Cam.addTrauma(0.06 * I);
     Sound.pivotLaunch(lerp(0.5, 0.9, I), Math.pow(10, -this.LANDFX.launch / 20)); Sound.coilRelease(I, Math.pow(10, -this.LANDFX.rel / 20));
   },
@@ -3094,8 +3094,8 @@ const VeeMove = {
       if (tp.y - gy < 0.12) {
         m.sparkT -= dt;
         m.dragSnd = (m.dragSnd || 0) - dt; if (m.dragSnd <= 0) { m.dragSnd = 0.1; Sound.say('bladeDrag', { v }); } // (its own sound, the sound session's: FB-508)
-        if (m.sparkT <= 0) { m.sparkT = 0.03; FX.spark(tp.x, gy + 0.02, tp.z, -P.vx * crand(0.3, 0.6) + crand(-1, 1), crand(1, 3.5), -P.vz * crand(0.3, 0.6) + crand(-1, 1), { color: COL.gold, life: crand(0.15, 0.35) }); }
-        if (m.tipPt && v > 3) FX.slashLine(m.tipPt[0], gy + 0.025, m.tipPt[1], tp.x, gy + 0.025, tp.z, { color: '#ffd28a', width: 0.02, life: 0.35 });
+        if (m.sparkT <= 0) { m.sparkT = 0.03; FX.spark(tp.x, gy + 0.02, tp.z, -P.vx * crand(0.3, 0.6) + crand(-1, 1), crand(1, 3.5), -P.vz * crand(0.3, 0.6) + crand(-1, 1), { cold: true, color: COL.gold, life: crand(0.15, 0.35) }); }
+        if (m.tipPt && v > 3) FX.slashLine(m.tipPt[0], gy + 0.025, m.tipPt[1], tp.x, gy + 0.025, tp.z, { cold: true, color: '#ffffff', width: 0.02, life: 0.35 });
         m.tipPt = m.tipPt || [0, 0]; m.tipPt[0] = tp.x; m.tipPt[1] = tp.z;
       } else m.tipPt = null;
     }
@@ -3118,7 +3118,7 @@ const VeeMove = {
     FX.discharge(f.x, gy, f.z, 7, 1.25, { dir: [-dx, -dz], spread: 2.4, life: 0.42, width: 0.034, k: 2.2, rate: 0.014, segs: 4 });
     FX.discharge(f.x, gy, f.z, 3, 0.45, { life: 0.3, width: 0.026, k: 1.8, rate: 0.01 });
     FX.toonDust(f.x - dx * 0.15, gy, f.z - dz * 0.15, 4, { dir: [-dx, -dz], spread: 0.4, speed: 5.5, up: 0.4, size: [0.08, 0.15], life: [0.26, 0.4] }); // (3-5 small hard shapes along the push, the light between)
-    FX.chips(f.x, gy, f.z, { dir: [-dx, 0.3, -dz], n: 9, speed: [5, 11], spread: 0.45, size: [0.014, 0.04], hot: 0, streak: 0.4 });
+    FX.chips(f.x, gy, f.z, { cold: true, dir: [-dx, 0.3, -dz], n: 9, speed: [5, 11], spread: 0.45, size: [0.014, 0.04], hot: 0, streak: 0.4 });
     if (typeof Impact !== 'undefined') Impact.hit(1.4, 'line', [f.x - dx * 0.22, gy, f.z - dz * 0.22], [dx, 0, dz], { W: 0.035, L: 0.3, dust: false, cold: true, ttl: 0.5 });
   },
   dash(P, p, m) {
@@ -3308,15 +3308,15 @@ const VeeMove = {
     m.burst = { t: 0, c }; const k = Settings.get('motionFx') || 0, gy = World.groundAt(P.x, P.z, P.y + 0.3), F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw);
     // (harder, 2026-11-04, FB-1221: "her exploding into a higher speed also feels a bit weaker": unchanged since 2026-10-10, it read weaker beside
     // the rest; the punch in and the kick back up by half, the frame's jolt (Cam's heavy-hit jolt), the speed lines out of where she's headed)
-    P.groundCracks(P.x, gy, P.z, 4 + Math.round((1.4 + c) * 3), 1.4 + c, { color: '#d8ccbc', width: 0.03, life: 2.4 });
+    P.groundCracks(P.x, gy, P.z, 4 + Math.round((1.4 + c) * 3), 1.4 + c, { cold: true, color: '#d8ccbc', width: 0.03, life: 2.4 });
     if (P.seam) { P.seam.dump = 0.1; P.seam.dumpR = 13; P.seam.flashT = 0.03; } // (2026-12-07: the stored Weight run down her legs into the floor in ~0.1 s, out through the cracks as light)
     FX.discharge(P.x, gy, P.z, 11 + Math.round(4 * c), 2.1 + 0.9 * c, { life: 0.55, width: 0.045, k: 2.6, rate: 0.016, segs: 4 });
     FX.toonDust(P.x - F0 * 0.5, gy, P.z - F2 * 0.5, 5, { dir: [-F0, -F2], spread: 0.45, speed: 7.5, up: 0.45, size: [0.12, 0.22], life: [0.35, 0.55] }); // (a few hard grey shapes thrown back, the light showing between them)
-    FX.chips(P.x, gy, P.z, { dir: [-F0, 0.35, -F2], n: 10, speed: [6, 14], spread: 0.6, size: [0.016, 0.05], hot: 0, streak: 0.5 }); Cam.punchZoom(-0.1 - 0.06 * c); Cam.kickDir(-F0, 0, -F2, 0.8 + 0.7 * c); Cam.addTrauma(0.15 + 0.1 * c);
+    FX.chips(P.x, gy, P.z, { cold: true, dir: [-F0, 0.35, -F2], n: 10, speed: [6, 14], spread: 0.6, size: [0.016, 0.05], hot: 0, streak: 0.5 }); Cam.punchZoom(-0.1 - 0.06 * c); Cam.kickDir(-F0, 0, -F2, 0.8 + 0.7 * c); Cam.addTrauma(0.15 + 0.1 * c);
     // (Beat 3 redo: the roof splits under the blocks, one crisp departure silhouette left in them and the grit kicked back; no dust, no
     // third ring (the break's two Mach rings and its one ground ring are movement.js veeBreak's and launchRush's), no cloud for the chase
     // camera to ride inside, no screen lines over the tunnel)
-    if (k > 0) { FX.chips(P.x, gy, P.z, { dir: [-F0, 0.5, -F2], n: 6, speed: [4, 9], size: [0.015, 0.045] }); }
+    if (k > 0) { FX.chips(P.x, gy, P.z, { cold: true, dir: [-F0, 0.5, -F2], n: 6, speed: [4, 9], size: [0.015, 0.045] }); }
     Sound.say('rushBurst', { k: c });
   },
   // the pressure in her legs (§5, settled: "I like all the suggestions, especially the clothes, sound and ground giving way"): the ground cracking
@@ -3324,7 +3324,7 @@ const VeeMove = {
   pressure(P, m, c, L, dt) {
     const k = Settings.get('motionFx'); if (!(k > 0) || !P.J) return;
     const st = c >= 0.98 ? 3 : c >= 0.6 ? 2 : c >= 0.3 ? 1 : 0; if (st > L.stage) { L.stage = st; this.crack(P, 0.6 + st * 0.35); }
-    L.grit = (L.grit || 0) - dt; if (L.grit <= 0) { L.grit = 0.05 / (0.3 + c); const a = crand(0, TAU), r = crand(0.15, 0.6), gy = World.groundAt(P.x, P.z, P.y + 0.3); FX.chips(P.x + Math.sin(a) * r, gy, P.z + Math.cos(a) * r, { dir: [0, 1, 0], n: 1, speed: [0.8, 1.6 + 2 * c], size: [0.015, 0.04] }); }
+    L.grit = (L.grit || 0) - dt; if (L.grit <= 0) { L.grit = 0.05 / (0.3 + c); const a = crand(0, TAU), r = crand(0.15, 0.6), gy = World.groundAt(P.x, P.z, P.y + 0.3); FX.chips(P.x + Math.sin(a) * r, gy, P.z + Math.cos(a) * r, { cold: true, dir: [0, 1, 0], n: 1, speed: [0.8, 1.6 + 2 * c], size: [0.015, 0.04] }); }
   },
   // the coil's ground failing under her (System E round 2, Neon: the static orange spokes were "a battery meter"; the ultra sprint keeps
   // pressure): grit trembling on the roof from 30%, pebbles lifting off it and hanging from 60%, the slab cracking outward in concrete
@@ -3332,19 +3332,19 @@ const VeeMove = {
   coilGround(P, m, c, L, dt) {
     const k = Settings.get('motionFx'); if (!(k > 0) || !P.J) return; const gy = World.groundAt(P.x, P.z, P.y + 0.3), x = P.x, z = P.z;
     const st = c >= 0.95 ? 5 : c >= 0.8 ? 4 : c >= 0.6 ? 3 : c >= 0.4 ? 2 : c >= 0.2 ? 1 : 0;
-    if (st > L.stage) { L.stage = st; const r = 0.35 + 0.28 * st; P.groundCracks(x, gy, z, 3 + st * 2, r, { color: '#d8ccbc', width: 0.016 + 0.005 * st, life: 2.6 });
+    if (st > L.stage) { L.stage = st; const r = 0.35 + 0.28 * st; P.groundCracks(x, gy, z, 3 + st * 2, r, { cold: true, color: '#d8ccbc', width: 0.016 + 0.005 * st, life: 2.6 });
       FX.dust(x, gy, z, 2 + st, { speed: 1 + 0.4 * st, size: [0.12, 0.3] }); Cam.kickDir(0, -1, 0, 0.03 + 0.02 * st); }
     L.grit = (L.grit || 0) - dt; if (L.grit <= 0 && c > 0.3) { L.grit = 0.06 / (0.2 + c); const a = crand(0, TAU), r = crand(0.15, 0.7); // (the grit trembling: a hop off the roof)
       FX.shard(x + Math.sin(a) * r, gy + 0.01, z + Math.cos(a) * r, crand(-0.1, 0.1), crand(0.4, 0.9), crand(-0.1, 0.1), { size: crand(0.012, 0.03), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: 0.35, grav: 14 }); }
     if (st >= 5 && !L.full) { L.full = true; // (full: the floor gives: the hanging pebbles snap down in a frame, the web jumps out once by ~40%, a puff off the slab)
       for (const q of FX.list) if (q.shard && q.grav < 1 && Math.hypot(q.x - x, q.z - z) < 1.3) { q.grav = 40; q.vy = -4; q.vx *= 0.2; q.vz *= 0.2; }
-      P.groundCracks(x, gy, z, 9, (0.35 + 0.28 * 5) * 1.4, { color: '#d8ccbc', width: 0.03, life: 2.6 });
+      P.groundCracks(x, gy, z, 9, (0.35 + 0.28 * 5) * 1.4, { cold: true, color: '#d8ccbc', width: 0.03, life: 2.6 });
       for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + crand(-0.2, 0.2); FX.toonDust(x + Math.sin(a) * 0.2, gy, z + Math.cos(a) * 0.2, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 3, up: 0.12, size: [0.07, 0.13], life: [0.25, 0.4] }); }
       this.seamFlash(P, 0.035); Cam.kickDir(0, -1, 0, 0.1); } // (2026-12-07: her seams flare 2 frames as the floor gives)
     L.peb = (L.peb || 0) - dt; if (L.peb <= 0 && c > 0.6 && !L.full) { L.peb = 0.09 / c; const a = crand(0, TAU), r = crand(0.25, 0.9); // (pebbles lifting and hanging: almost no gravity)
       FX.shard(x + Math.sin(a) * r, gy + 0.02, z + Math.cos(a) * r, -Math.sin(a) * 0.08, crand(0.3, 0.7) * c, -Math.cos(a) * 0.08, { size: crand(0.02, 0.05), color: cpick(['#3a3640', '#5c5a62', '#25222a']), life: crand(0.6, 1.0), grav: 0.6 }); }
   },
-  crack(P, r) { const gy = World.groundAt(P.x, P.z, P.y + 0.3); P.groundCracks(P.x, gy, P.z, 4 + Math.round(r * 3), r, { color: '#d8ccbc', width: 0.03, life: 2.4 }); FX.dust(P.x, gy, P.z, 4, { speed: 1.5 + r, size: [0.15, 0.35] }); Cam.kickDir(0, -1, 0, 0.06 + 0.04 * r); },
+  crack(P, r) { const gy = World.groundAt(P.x, P.z, P.y + 0.3); P.groundCracks(P.x, gy, P.z, 4 + Math.round(r * 3), r, { cold: true, color: '#d8ccbc', width: 0.03, life: 2.4 }); FX.dust(P.x, gy, P.z, 4, { speed: 1.5 + r, size: [0.15, 0.35] }); Cam.kickDir(0, -1, 0, 0.06 + 0.04 * r); },
   // in the blocks: the right foot ahead, the left knee near the roof behind, the hands down on the roof, low and leaning, the head down
   blocks(P, p, c, t) {
     const w = 0.7 + 0.3 * c;
@@ -3413,7 +3413,7 @@ const VeeMove = {
     const Z = m.zan; if (!Z) return; Z.t += dt;
     if (!Z.done && Z.t >= 0.16) { Z.done = true; const { a, b } = Z, gy = World.groundAt(b[0], b[2], b[1] + 1);
       if (Settings.get('motionFx') > 0) for (let i = 0; i < 18; i++) { const u = crand(0, 1), x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), z = lerp(a[2], b[2], u); FX.spark(x, y, z, crand(-3, 3), crand(-1, 3), crand(-3, 3), { color: i % 3 ? COL.gold : '#fff', life: crand(0.15, 0.35), grav: 4 }); }
-      P.groundCracks(b[0], gy, b[2], 2, 0.9, { color: COL.gold, width: 0.02, life: 1.6 }); Sound.say('zanshinBurst'); }
+      P.groundCracks(b[0], gy, b[2], 2, 0.9, { cold: true, color: COL.gold, width: 0.02, life: 1.6 }); Sound.say('zanshinBurst'); }
     if (Z.t > 0.5) m.zan = null;
   },
 

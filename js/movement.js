@@ -196,13 +196,13 @@ Object.assign(Player, {
   },
   squash(s) { this.sqFx = s; this.sqV = 0; },
   // Glowing fissures run out across the ground from a point.
-  groundCracks(x, y, z, n, R, { color = '#ff6a2a', width = 0.05, life = 1.2 } = {}) {
+  groundCracks(x, y, z, n, R, { color = '#ff6a2a', width = 0.05, life = 1.2, cold = false } = {}) { // (cold: a pale cool crack, no blackbody: Vee's)
     for (let i = 0; i < n; i++) {
       let a = rand(0, TAU), px = x, pz = z;
       const L = R * rand(0.6, 1.1);
       for (let k = 0; k < 3; k++) {
         a += rand(-0.5, 0.5); const s = L / 3, qx = px + Math.sin(a) * s, qz = pz + Math.cos(a) * s;
-        FX.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color, width: width * (1 - k * 0.25), life, delay: k * 0.03 });
+        FX.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color, width: width * (1 - k * 0.25), life, delay: k * 0.03, cold });
         px = qx; pz = qz;
       }
     }
@@ -230,7 +230,7 @@ Object.assign(Player, {
   footprint(x, y, z, color = COL.gold, R = 0.5) { this.groundCracks(x, y, z, 3, R, { color, width: 0.025, life: 0.7 }); },
   // Rain on the roof: every footfall throws up a little crown of water.
   splash(x, y, z, n = 3, k = 1) {
-    for (let i = 0; i < n; i++) FX.spark(x + rand(-0.12, 0.12), y + 0.03, z + rand(-0.12, 0.12), rand(-1, 1) * k, rand(1.5, 3.5) * k, rand(-1, 1) * k, { color: '#cfe0ff', life: 0.22, grav: 18, width: 0.012, len: 0.03 });
+    for (let i = 0; i < n; i++) FX.spark(x + rand(-0.12, 0.12), y + 0.03, z + rand(-0.12, 0.12), rand(-1, 1) * k, rand(1.5, 3.5) * k, rand(-1, 1) * k, { cold: this.hero === 'vee', color: '#cfe0ff', life: 0.22, grav: 18, width: 0.012, len: 0.03 });
   },
   leaveMoveState() {
     if (this.state === 'grapple') this.releaseGrapple(false);
@@ -379,7 +379,7 @@ Object.assign(Player, {
     else if (wall) this.touchSurface();
     if (ground && !wasGround) this.onLand(pullE ? Math.sqrt(Math.max(0, this.prevVy * this.prevVy - pullE)) : -this.prevVy); // (TIGHT's pull: the speed this height gives)
   },
-  jump(v, cue) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ if (cue && this.def.jumpCue) this.def.jumpCue(this); else Sound.jump(); /* (cue: a plain jump off the ground, a hero's own push in place of the shared one; the charged release, walls, slides and kicks keep it) */ FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] });
+  jump(v, cue) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ if (cue && this.def.jumpCue) this.def.jumpCue(this); else Sound.jump(); /* (cue: a plain jump off the ground, a hero's own push in place of the shared one; the charged release, walls, slides and kicks keep it) */ if (this.hero !== 'vee') FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] }); /* (Vee: her own hard toon kick, VeeMove.takeoffFx) */
     this.squash(1.12 + Math.min(0.2, Math.max(0, v - 10) * 0.02)); Cam.punchZoom(-0.006);
     if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.03, this.z, 0.15, 0.9 + Math.max(0, v - 10) * 0.08, { color: '#ffffff', life: 0.2, thick: 0.04, ground: true }); // (Vee: no rings drawn on the floor)
     this.splash(this.x, this.y, this.z, 5, 1.2);
