@@ -1556,6 +1556,7 @@ Object.assign(Player, {
       FX.machShock(x + dx * 1.15, y + 0.74, z + dz * 1.15, dx, 0, dz, 2.85 * big, { color: col, warm: gold, life: 0.24, delay: 0.05 });
     }
     if (mfx > 0) { // (motionFx 0: none of the break's rings, cracks, ghost or sparks)
+    FX.ghost(this, '#dff6ff', 0.78, 0.24); // (the break's afterimage back, 2026-12-07, as at bd9e6982^ in its white-blue)
     FX.streak = Math.max(FX.streak, (0.82 + 0.28 * charge) * mfx); FX.streakC = [x + dx * 90, y + 1.05, z + dz * 90]; FX.streakHole = [x, y + 0.85, z];
     FX.speedLines = Math.max(FX.speedLines, (0.68 + 0.32 * charge) * mfx); FX.speedCenter = [x + dx * 90, y + 1.05, z + dz * 90];
     for (let i = 0; i < 0; i++) {

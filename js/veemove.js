@@ -2104,6 +2104,7 @@ const VeeMove = {
         if (sp > 16) FX.chips(p.x, gy, p.z, { cold: true, dir: [-ux + rx * sg * 0.35, 0.38, -uz + rz * sg * 0.35], n: 2 + Math.round(3 * ov), speed: [5, 12 + 5 * ov], spread: 0.55, size: [0.02, 0.055], hot: gold ? 0.45 : 0.2, streak: 0.75 });
         }
         if (w.beat === 2 && sp > 18) {
+          FX.ghost(e, '#dff6ff', 0.55 + 0.18 * ov, 0.14); // (back, as at bd9e6982^)
           if (false && FX.machShock && sp > 24) FX.machShock(e.x - ux * 0.15, e.y + 0.72 * s, e.z - uz * 0.15, ux, 0, uz, 1.15 + 0.35 * ov, { color: accentCol, warm: gold, life: 0.18 });
         }
       }
@@ -2111,11 +2112,11 @@ const VeeMove = {
     }
 
     // Continuous sonic afterimage echoes at high speed (crisp trailing silhouettes, faster in overdrive/burst)
-    if (false && sp > 18.5) {
+    if (sp > 18.5) { // (back 2026-12-07, the director on 9d6879f6: "the blur, the afterimages? What happened?"; as at bd9e6982^, its white-blue)
       w.echoT = (w.echoT || 0) - dt;
       if (w.echoT <= 0) {
         w.echoT = w.burstK > 0.2 ? 0.045 : lerp(0.16, 0.075, ov);
-        FX.ghost(e, rimCol, 0.45 + 0.25 * ov, lerp(0.13, 0.19, ov));
+        FX.ghost(e, '#dff6ff', 0.45 + 0.25 * ov, lerp(0.13, 0.19, ov));
       }
     }
 
@@ -3162,6 +3163,10 @@ const VeeMove = {
   // the seams drained from her hips down to her boots over ~8 frames (the dash's and the air dash's end, the charged release): the fill falls
   // from the top, the light dimming as it goes
   seamDrain(P, I = 0.85, frames = 8) { const S = P.seam || (P.seam = { lvl: 0, fill: 0, pulse: 0, flash: 0, flashT: 0, rise: 0, dump: 0 }); S.fill = Math.max(S.fill, 1); S.lvl = Math.max(S.lvl, I); S.flash = 0; S.flashT = 0; S.flashUp = false; S.dump = frames / 60; S.dumpR = S.fill * 60 / frames; },
+  // the dash's afterimages (the trail; the director on 9d6879f6: "Dash and air dash have lost a lot of their love, the blur, the afterimages"): as
+  // movement.js stateDash drew them before bd9e6982, one each time the dash's clock crosses 0.022 s, in its colours. The smear is SpeedFX's own (bodyFx)
+  dashGhosts(P, c, k) { if (k === 0) { P.vGhostOf = c; c.gb = -1; } if (P.vGhostOf !== c || P.state !== 'dash') return; const b = Math.floor(P.stateT / 0.022); if (b === c.gb) return; c.gb = b; // (a newer dash's cue owns them)
+    FX.ghost(P, P.dodgeRewardT > 0 ? '#ffffff' : Combat.tier >= 2 ? tierColor(Combat.tier) : '#aae6ff', 0.2, 0.2); },
   SHEETS: {
     // the ground dash (spammed: lean; Neon's set): contact: the floor's star, the key light, the skid line, the cloth thrown back; +1..+8 the
     // seam streak (dash()) and a light eye trail; +2 the kick; end: a small scuff, the seams draining down. The dash camera untouched
@@ -3174,6 +3179,7 @@ const VeeMove = {
         const L = 1.3 * Ease.outCubic((k + 1) / 5), x = c.fx + c.dx * L, z = c.fz + c.dz * L, dx = x - c.sx, dz = z - c.sz, l = Math.hypot(dx, dz); if (l < 0.02) return;
         const h = FX.slashLine(c.sx, c.gy + 0.02, c.sz, x, c.gy + 0.02, z, { color: '#ffffff', width: 0.022, life: 0.32, cold: true, instant: true }); h.glow = 1.4; c.sx = x; c.sz = z; } }, // (light only, white cooling to pale and gone: the scar under it read as a dark rod, d2)
       { at: 'contact', f: 1, name: 'eye trail', dur: 10, fn: (P, c, u) => { P.vEyeTrail = 0.5 * (1 - u) ** 2; } },
+      { at: 'contact', name: 'afterimages', dur: 24, fn: (P, c, u, k) => VeeMove.dashGhosts(P, c, k) }, // (trail: back 2026-12-07 as at bd9e6982^, movement.js stateDash's, every 0.022 s of the dash)
       { at: 'contact', f: 2, name: 'kick', fn: (P, c) => { FX.toonDust(c.fx - c.dx * 0.55, c.gy, c.fz - c.dz * 0.55, 3, { dir: [-c.dx, -c.dz], spread: 0.3, speed: 6, up: 0.25, size: [0.05, 0.09], life: [0.14, 0.2], color: '#8e9298' }); // (neutral grey, small, thrown clear of the star along the push, d2)
         FX.chips(c.fx, c.gy, c.fz, { cold: true, dir: [-c.dx, 0.3, -c.dz], n: 7, speed: [5, 10], spread: 0.4, size: [0.014, 0.035], hot: 0, streak: 0.4 }); } },
       { at: 'end', name: 'scuff', fn: (P, c) => { const f = P.J.ftR.y < P.J.ftL.y ? P.J.ftR : P.J.ftL, gy = World.groundAt(f.x, f.z, P.y + 0.3); if (!P.onGround) return;
@@ -3192,6 +3198,7 @@ const VeeMove = {
       { at: 'contact', name: 'needle', dur: 5, fn: (P, c, u, k) => VeeMove.needle(P, VeeMove.backPort(P, c.port || (c.port = [0, 0, 0])), [-c.dx, 0, -c.dz], 0.95, k, 5) },
       { at: 'contact', name: 'cloth', dur: 3, fn: (P, c) => { P.clothImpulse = [-c.dx * 3.6, -0.6, -c.dz * 3.6, 30]; P.vCloth = true; } }, // (sharper than the ground dash's: the kick off nothing, d2)
       { at: 'contact', f: 1, name: 'eye trail', dur: 10, fn: (P, c, u) => { P.vEyeTrail = 0.6 * (1 - u) ** 2; } },
+      { at: 'contact', name: 'afterimages', dur: 24, fn: (P, c, u, k) => VeeMove.dashGhosts(P, c, k) }, // (trail: back 2026-12-07 as at bd9e6982^, movement.js stateDash's, every 0.022 s of the dash)
       { at: 'end', name: 'seams drain', fn: (P) => { P.vEyeTrail = 0; VeeMove.seamDrain(P, 0.7, 8); } },
       { at: 'end', name: 'overshoot', fn: (P, c) => { P.clothImpulse = [c.dx * 2.4, 0, c.dz * 2.4, 9]; P.vCloth = true; } }, // (the hair and hems swing on past her as the dash lets go)
     ],
@@ -3437,7 +3444,7 @@ const VeeMove = {
     // (Beat 3 redo: the roof splits under the blocks, one crisp departure silhouette left in them and the grit kicked back; no dust, no
     // third ring (the break's two Mach rings and its one ground ring are movement.js veeBreak's and launchRush's), no cloud for the chase
     // camera to ride inside, no screen lines over the tunnel)
-    if (k > 0) { FX.chips(P.x, gy, P.z, { cold: true, dir: [-F0, 0.5, -F2], n: 6, speed: [4, 9], size: [0.015, 0.045] }); }
+    if (k > 0) { FX.ghost(P, '#e8f2ff', 0.5, 0.3); FX.chips(P.x, gy, P.z, { cold: true, dir: [-F0, 0.5, -F2], n: 6, speed: [4, 9], size: [0.015, 0.045] }); }
     Sound.say('rushBurst', { k: c });
   },
   // the pressure in her legs (§5, settled: "I like all the suggestions, especially the clothes, sound and ground giving way"): the ground cracking
