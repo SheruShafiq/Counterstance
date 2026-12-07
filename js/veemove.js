@@ -681,7 +681,8 @@ const VeeMove = {
   // 3-5° and the camera lags 0.3-0.5 m behind her new way, springing home
   brakeCam(e, dt) {
     const m = e.vm, b = m?.brake; let c = m?.bc;
-    if (!b && !c) return null;
+    const dv = m?.drive && m.drive.kickT != null && m.drive.kickT < 0.3 ? m.drive : null;
+    if (!b && !c && !dv) return null;
     if (!c) c = m.bc = { x: 0, z: 0, vx: 0, vz: 0, f: 0, fv: 0, sx: 0, sy: 0, sh: 0, shA: 0 };
     const C = this.BRAKE.cam, I = b ? b.I : 0, mfx = Settings.get('motionFx'); let tx = 0, tz = 0, tf = 0, w = 16, wf = 18;
     if (b && !b.rel && b.kind === 'stop') {
@@ -690,6 +691,8 @@ const VeeMove = {
       else w = 13;
       if (b.tz >= 0 && !b.camHit) { b.camHit = true; const sk = Settings.get('shake'); c.sh = 1; c.shE = [-1, -0.55, 0.18, 0]; c.shN = 0; c.shA = lerp(C.shake[0], C.shake[1], I) * sk;
         c.pT = 0; c.pA = lerp(C.punch[0], C.punch[1], I) * Math.max(0.25, mfx); c.rT = 0; c.rA = b.sg * d2r(lerp(C.roll[0], C.roll[1], I)) * sk; } // (the bite: punched in within 2 frames, a vertical jolt, a roll toward the skid)
+    } else if (!b && dv) { // (the drive's push-off: the view opened a little and the camera left behind her, springing home; well under the ultra sprint's)
+      const K = this.DRIVE[dv.kind].cam; tf = K[0] * mfx; wf = 30; tx = -dv.N[0] * K[1] * mfx; tz = -dv.N[1] * K[1] * mfx; w = 24;
     } else if (b && b.kind === 'pivot') {
       const lk = b.tz < 0 ? -1 : b.tz / this.BRAKE.launchT;
       if (lk >= 0 && !b.camHit) { b.camHit = true; c.sh = 1; c.shE = [-1, -0.3, 0]; c.shN = 0; c.shA = lerp(C.thump[0], C.thump[1], I) * Settings.get('shake'); } // (the plant's thump)
