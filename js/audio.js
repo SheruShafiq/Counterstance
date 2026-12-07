@@ -1993,13 +1993,13 @@ registerProcessor('cs-tp', CsTp);`;
   // was ~96% air (the whip and the cloth coming round as falling bands of noise, a 140 ms fwump of low noise); now from contact: the crack,
   // her trousers cracked taut with the flip (four grains of cloth 5-8 ms apart), the body's whip as a short knock (170 -> 72 Hz in 40 ms
   // and a 240 Hz brown thud), and the cloth coming round, two smaller grains ~60 ms later. Nothing over ~75 ms long
-  function airSnap() {
-    if (!ok()) return; const t = now(), d = out('sfx', 0), L = MV_LV.as, c = lvBus(d, L), h = hitBus(d, 2.2, L, t + 0.3);
-    crack({ t, gain: 0.7, dest: c, f: 3400, d: 0.006 });
-    clothSnap(t + 0.002, 4, 1.3, h); // the trousers cracked taut
-    tone({ type: 'sine', f: 170, f2: 72, t: t + 0.004, a: 0.002, d: 0.06, gain: 0.9, dest: c, fEnd: 0.04 }); // the body's whip: a knock
-    noise({ buf: brown, t: t + 0.004, a: 0.001, d: 0.035, gain: 1.4, dest: h, filter: 'bandpass', f: 240, q: 1.2, shaper: softCurve });
-    clothSnap(t + 0.062, 2, 0.7, h); // the cloth coming round
+  function airSnap() { // (r2: the 170 -> 72 Hz sine and the 240 Hz band rang as a hollow wooden "pock": the body is a dead, clipped thud now and the cloth denser)
+    if (!ok()) return; const t = now(), d = out('sfx', 0), L = MV_LV.as, c = lvBus(d, L), h = hitBus(d, 2.6, L, t + 0.3);
+    crack({ t, gain: 0.6, dest: c, f: 3400, d: 0.004 });
+    clothSnap(t + 0.001, 5, 1.3, h); // the trousers cracked taut
+    for (let i = 0; i < 3; i++) noise({ t: t + 0.003 + i * crand(0.004, 0.007), a: 0.0003, d: crand(0.003, 0.005), gain: 1.4 * (1 - 0.2 * i), dest: h, filter: 'bandpass', f: crand(700, 1100), q: 0.9, shaper: hardCurve }); // the leather and the gear
+    noise({ buf: brown, t: t + 0.003, a: 0.001, d: 0.022, gain: 2.2, dest: h, filter: 'lowpass', f: 320, q: 0.5, shaper: hardCurve }); // the body knock, dead
+    clothSnap(t + 0.055, 2, 0.6, h); // the cloth coming round
   }
   // the player's dash: the air torn open, a short burst of jet, a thump
   // the dash: on the frame you press it, a snap, a flanged tear falling in pitch as the air goes by, a thump
@@ -2020,7 +2020,7 @@ registerProcessor('cs-tp', CsTp);`;
   // into the grit, the body leaving (a 95 -> 46 Hz thump in 40 ms, a 260 Hz brown knock), six grains of grit kicked back in ~50 ms and the
   // trousers snapped taut (three grains of cloth 6-9 ms apart). B, a two-beat stomp: both heels driven in 32 ms apart, each a crack, a bite
   // and a low knock, a sub under the second, then the grit thrown after them scattering out to ~110 ms. DASH: which one plays (B kept)
-  const DASH = 'A', DASH_LV = DASH === 'A' ? 0.182 : 0.19; // (each matched to the old dash's A-weighted energy through the master chain)
+  const DASH = 'A', DASH_LV = DASH === 'A' ? 0.15 : 0.19; // (each matched to the old dash's A-weighted energy through the master chain)
   function grain(t, g, dest, f = crand(600, 1400), d = crand(0.004, 0.009)) { // one grain of grit: a low-mid crunch over a ~260 Hz body (the heel's)
     noise({ t, a: 0.0004, d, gain: 1.6 * g, dest, filter: 'bandpass', f, f2: f * 0.7, q: 1.4, shaper: softCurve });
     noise({ buf: brown, t, a: 0.001, d: 0.012, gain: 0.8 * g, dest, filter: 'bandpass', f: 260, q: 1.2 });
@@ -2035,7 +2035,9 @@ registerProcessor('cs-tp', CsTp);`;
       noise({ t, a: 0.0003, d: 0.014, gain: 2.0, dest: h, filter: 'bandpass', f: 1700, f2: 900, q: 1.4, shaper: hardCurve }); // its bite into the grit
       tone({ type: 'sine', f: 95, f2: 46, t: t + 0.002, a: 0.002, d: 0.07, gain: 1.1, dest: c, fEnd: 0.04 }); // the body leaving
       noise({ buf: brown, t: t + 0.002, a: 0.001, d: 0.03, gain: 1.6, dest: h, filter: 'bandpass', f: 260, q: 1.2, shaper: softCurve }); // its knock
-      for (let i = 0, tt = t + 0.006; i < 6; i++, tt += crand(0.006, 0.009)) grain(tt, 0.9 * (1 - 0.1 * i), h); // the grit kicked back
+      for (let i = 0, tt = t + 0.004; i < 9; i++, tt += crand(0.0035, 0.0045)) grain(tt, 1.1 * (1 - 0.08 * i), h, crand(700, 2000), crand(0.003, 0.008)); // (r2) the traction rip: B's boot-scuff grit, dense, 4-40 ms
+      tone({ type: 'sine', f: 90, f2: 58, t: t + 0.004, a: 0.003, d: 0.08, gain: 1.2, dest: c, fEnd: 0.05 }); // (r2) the chest thump, deeper
+      for (let i = 0, tt = t + 0.042; i < 4; i++, tt += crand(0.007, 0.01)) grain(tt, 0.7 * (1 - 0.15 * i), h); // the grit kicked back
       clothSnap(t + 0.028, 3, 1.1, h); // the trousers snapped taut
     } else {
       for (let k = 0; k < 2; k++) { const tk = t + 0.032 * k; // both heels driven in
@@ -2047,6 +2049,15 @@ registerProcessor('cs-tp', CsTp);`;
       for (let i = 0; i < 8; i++) { const tt = t + 0.04 + 0.075 * Math.pow(i / 8, 0.7); grain(tt, 0.8 * (1 - 0.08 * i), h, crand(700, 2000), crand(0.003, 0.008)); // the grit thrown, scattering
         if (Math.random() < 0.3) crack({ t: tt, gain: 0.15, dest: c, f: crand(2500, 3500), d: 0.002 }); }
     }
+  }
+  // say('airDash') (r2, 2026-12-07: it was gasBurst, a rig hiss, 98% air): a dash with no floor, in the dash's family: the cloth cracked taut,
+  // a tight body knock and the saya's metal tick, ~60 ms
+  function airBurst() {
+    if (!ok()) return; const t = now(), o = out('sfx', 0), L = MV_LV.ad, c = lvBus(o, L), h = hitBus(o, 2.2, L, t + 0.3);
+    clothSnap(t, 3, 1.4, h); // the cloth cracked
+    tone({ type: 'sine', f: 140, f2: 62, t: t + 0.002, a: 0.002, d: 0.05, gain: 0.9, dest: c, fEnd: 0.035 }); // the body's knock
+    noise({ buf: brown, t: t + 0.002, a: 0.001, d: 0.025, gain: 1.5, dest: h, filter: 'lowpass', f: 300, shaper: hardCurve });
+    crack({ t: t + 0.014, gain: 0.3, dest: c, f: 4200, d: 0.002 }); ring({ f: 3900, partials: [1, 1.52], t: t + 0.014, d: 0.022, gain: 0.07, dest: c, verbAmt: 0 }); // the saya's tick
   }
   // dropping into a slide: a thud, a burst of scrape, grit
   function slideStart() {
@@ -2256,6 +2267,7 @@ registerProcessor('cs-tp', CsTp);`;
       const lf = ctx.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 180;
       roarG = ctx.createGain(); roarG.gain.value = 0; b.connect(lf); lf.connect(roarG); roarG.connect(sfx); b.start();
     }
+    if (!diving && typeof Player !== 'undefined' && Player.hero === 'vee') fallV = 0; // (r2, 2026-12-07, the director's "air blow": no falling wind under Vee, only a dive's; her rush's wind as it was)
     const t = now(), airV = Math.max(fallV - 8, (hs - 9.5) * 1.35), k = Math.max(0, airV);
     const rushShear = hs > 13.5 ? clamp01((hs - 13.5) / 10) : 0;
     // The rush on the ground (2026-12-05, the user: "the wind sfx during ultra sprint is painfully loud"): the law above took the wind's
@@ -3326,7 +3338,7 @@ registerProcessor('cs-tp', CsTp);`;
     town_glass: [townGlass,townGlass], town_metal: [townMetal,townMetal], town_stone: [townStone,townStone], town_collapse: [townCollapse,townCollapse], town_pressure: [townPressure,townPressure],
     // movement and the rig
     dash: [() => dashBurst()],
-    airDash: [() => gasBurst(0.5)],
+    airDash: [() => airBurst()],
     blink: [() => dashTear()], // gone (the air falls away), and there (a pop)
     follow: [() => dashTear()], // up after them
     finisherStep: [() => dashTear()], // close, quiet: steel whispering
