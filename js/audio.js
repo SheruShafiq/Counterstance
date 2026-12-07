@@ -603,7 +603,7 @@ registerProcessor('cs-tp', CsTp);`;
     noise({ t: t + 0.018, a: 0.0015, d: 0.038, gain: 0.3, dest: d, filter: 'bandpass', f: 1200, f2: 2600, q: 1.8 }); // the trousers' snap, two flaps
     noise({ t: t + 0.05, a: 0.0015, d: 0.03, gain: 0.22, dest: d, filter: 'bandpass', f: 1500, f2: 2800, q: 1.8 });
   }
-  function pivotPlant(I = 1, g = 1) { // (g: a level under the pivot's own, the cut's (veemove.js cutPlant)) // (the heel stabbed in: its crack, a short steel slap, a 2.4 -> 1.5 kHz concrete crunch and the ring on their own
+  function pivotPlant(I = 1, g = 1, sub = 0) { // (g: a level under the pivot's own, the cut's (veemove.js cutPlant); sub: more stomp under 150 Hz, its own) // (the heel stabbed in: its crack, a short steel slap, a 2.4 -> 1.5 kHz concrete crunch and the ring on their own
     // clipper; 3 ms behind the crack a sub falling 110 -> 48 Hz and a tight stomp on a clipper of theirs; a thin 550 Hz concrete body. Round 8
     // had the stomp clean on the hit's own level and the 550 Hz body at 70% of it: a boxy thok that ate the crack)
     if (!ok()) return; const S = brkS(I), L = brkDb(19, I) * g, t = brakeGap(), o = out('sfx', 0); if (S > 0.5 && g >= 1) duckMix('brake');
@@ -612,7 +612,7 @@ registerProcessor('cs-tp', CsTp);`;
     noise({ t, a: 0.0003, d: 0.035, gain: 0.85 + 0.55 * S, dest: h, filter: 'bandpass', f: 3400, f2: 2600, q: 1.6, shaper: hardCurve }); // the steel's slap
     noise({ t, a: 0.0005, d: 0.08, gain: 2.8 + 1.2 * S, dest: h, filter: 'bandpass', f: 2400, f2: 1500, q: 1.2, shaper: hardCurve }); // the concrete's crunch
     ring({ f: 4600, partials: [1, 1.5], t, d: 0.028, gain: 0.36 + 0.48 * S, dest: h, verbAmt: 0 });
-    tone({ type: 'sine', f: 110, f2: 48, t: t + 0.003, a: 0.003, d: 0.104, gain: 0.92 + 0.62 * S, dest: sb, fEnd: 0.04 }); // the stomp's sub
+    tone({ type: 'sine', f: 110, f2: 48, t: t + 0.003, a: 0.003, d: 0.104 + 0.03 * sub, gain: (0.92 + 0.62 * S) * (1 + sub), dest: sb, fEnd: 0.04 }); // the stomp's sub
     noise({ buf: brown, t: t + 0.003, a: 0.002, d: 0.07, gain: 1.4 + 0.8 * S, dest: sb, filter: 'bandpass', f: 280, f2: 140, q: 1.3, shaper: softCurve }); // its body
     noise({ t, a: 0.004, d: 0.158, gain: 2.9 + 1.7 * S, dest: d, filter: 'bandpass', f: 550, q: 1.4, shaper: softCurve });
   }

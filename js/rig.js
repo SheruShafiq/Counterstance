@@ -157,10 +157,11 @@ class Animator {
     this.done = true; this._tmp = basePose();
     this.vel = { ..._cvZero }; this.prev = basePose(); this.hasPrev = false; this.cv = cvState(); this.cvOv = cvState(); // (the curves: the speed the body has, what this play of a clip adds)
   }
-  play(clip, speed = 1) { copyPose(this.solved?.pose || this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.warpK = 1; this.proc = null; this.done = false; cvBegin(this.cv, clip, this.clipStart, this.solved?.vel || this.vel); }
+  play(clip, speed = 1) { this.onSwitch?.(null); copyPose(this.solved?.pose || this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.warpK = 1; this.proc = null; this.done = false; cvBegin(this.cv, clip, this.clipStart, this.solved?.vel || this.vel); }
   setProc(fn, blend = 0.12) {
     if (this.proc === fn && !this.clip) return;
     if (this.proc?.blend || fn.blend) blend = Math.max(blend, this.proc?.blend || 0, fn.blend || 0);
+    this.onSwitch?.(fn); // (a body's own word on the pose it leaves, before it is taken: Vee's cut, veemove.js cutHandoff)
     copyPose(this.solved?.pose || this.pose, this.procFrom);
     this.procVelocity = this.solved ? { ...this.solved.vel } : null;
     this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true; this.inN = 0;
