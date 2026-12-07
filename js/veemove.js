@@ -402,6 +402,7 @@ const VeeMove = {
       S.fade = S.out == null ? 1 : 1 - sstep(S.out, S.out + 0.1, S.t);
       const g = (S.t < C.start.hold ? S.t / C.start.hold : 1 - sstep(C.start.hold, C.start.T, S.t)) * S.fade, o = -S.d * g; off = o - S.o; S.o = o;
       if (!S.cloth && S.t >= C.start.hold * 0.5 && S.out == null && e === Player) { S.cloth = true; Sound.say('stepCloth', { pan: 0, k: 0.85, sp: speed }); }
+      if (!S.swish && S.t >= C.start.hold * 1.1 && S.out == null && e === Player) { S.swish = true; Sound.say('stepClothRun', { pan: S.step === 'R' ? 0.06 : -0.06, k: C.start.swishK, sp: speed }); } // (the trousers' swish as the weight goes across: a whisper under the heel, Neon's round 2)
       { const c = veeCycle(w.phase + (S.step === 'L' ? 0.5 : 0)); // (the first step's heel placed: a clear click on its landing)
         if (!S.heel && c < S.c - 0.5) { S.heel = true; if (S.out == null && e === Player) Sound.say('stepHeelRun', { pan: S.step === 'R' ? 0.08 : -0.08, k: C.start.heelK, sp: speed }); } S.c = c; }
       if (S.t >= C.start.T || S.fade <= 0 || !e.onGround || e.state !== 'free') { off -= S.o; w.st = null; } }
@@ -416,7 +417,7 @@ const VeeMove = {
       w.pv = { t: 0, H0, HN, turn: d, s: Math.sign(d) || 1, foot, k: clamp(r / (C.pivot.land * w.rate), 0.5, 2), landed: false, ball: null, y0: 0, fx: false };
       if (w.st) { off -= w.st.o; w.st = null; }
       if (e === Player) for (const nm of ['stepHeel', 'stepHeelRun']) Sound.say(nm, { pan: foot === 'R' ? 0.08 : -0.08, k: C.pivot.plantK, sp: 1.8 }); // (the ball's plant, firm: the heel and its weight)
-      const k = C.pivot.hair; e.clothImpulse = [Math.sin(H0) * k, 0, Math.cos(H0) * k, 4.5];
+      const k = C.pivot.hair; e.clothImpulse = [Math.sin(H0) * k, 0, Math.cos(H0) * k, C.pivot.hairK]; // (hairK: dies a little quicker than the stop's, so the outer strands never kick across her collarbone, Neon's round 2)
     }
     if (speed > 0.6 && !w.pv) w.hd0 = Math.atan2(e.vx, e.vz);
     m.walkT = now; // (settleFeet: a stand straight out of the walk is its stop)
@@ -487,9 +488,9 @@ const VeeMove = {
   // start: hold (s), the hips across (m), down (m), back (m), the lumbar (°), the first step's lift (×); stop: dip (m), the hips on (m),
   // chest over / back (°), lumbar (°), the hair's throw; pivot: stick against her path, head lead (s), the whip (s), dip (m), head (°),
   // the swing boot's landing (s), roll (°), the chest's lag (°)
-  WALKT: { start: { T: 0.45, hold: 0.085, hx: 0.04, tilt: 2.5, drop: 0.03, hz: -0.035, lean: 4, chest: -2, lift: 2.1, heelK: 0.75 },
+  WALKT: { start: { T: 0.45, hold: 0.085, hx: 0.04, tilt: 2.5, drop: 0.03, hz: -0.035, lean: 4, chest: -2, lift: 2.1, heelK: 0.75, swishK: 0.6 },
     stop: { T: 0.55, drop: 0.04, hz: 0.045, over: 4, back: -3.5, lean: 5, hair: 2.4, gap: 0.13, step: [0.19, 0.16], lift: 0.035, close: 0.04, catchK: 1.2 },
-    pivot: { T: 0.42, dot: -0.55, hold: 0.03, whip: 0.26, drop: 0.045, head: 65, land: 0.26, roll: 5, lag: 24, hair: 2.6, plantK: 1.2, twist: 0.09, twistK: 1.2 } },
+    pivot: { T: 0.42, dot: -0.55, hold: 0.03, whip: 0.26, drop: 0.045, head: 65, land: 0.26, roll: 5, lag: 24, hair: 1.7, hairK: 6.5, plantK: 1.2, twist: 0.09, twistK: 1.2 } },
   // ── System D: the cut (2026-12-07; the advice's 1.11). Thrown 55-135° off her path at a run or a sprint (past that it is System A's
   // pivot), she cuts: the boot down (the outside one when it is) bites and skids on ~0.1 s along her line throwing sparks and grit
   // outward, then locks and drives her out of it; the hips drop and the body banks into the corner, the head into the new line and
@@ -501,7 +502,7 @@ const VeeMove = {
   // head (°, the most the head leads); hroll: the head's counter-roll (of the bank); skid: the plant's slide on along her old line (m) and
   // its time (s); sparks, rate (a second), dust: by I; cam: FOV (°) [I 0, 1], lag (m) [I 0, 1], roll (°); hair: the outward throw
   CUT: { lo: 55, from: 4.5, T: 0.5, out: 0.2, drop: [0.08, 0.14], bank: [13, 24], lean: [6, 14], head: 40, hroll: 0.7, shoulder: 0.06, skid: [0.14, 0.28], skidT: 0.1,
-    sparks: [6, 18], rate: [50, 130], dust: [24, 60], cam: [1.4, 2.6, 0.12, 0.26, 1.4], hair: [3.5, 5.5], fin: 22, sparkL: 1.8, sparkW: 1.7, grit: [8, 16], gritRate: [70, 140], gritT: 0.14, gritR: [0.35, 0.55], roll: [1.4, 3.3], thump: [0.03, 0.04],
+    sparks: [6, 18], rate: [50, 130], dust: [24, 60], cam: [1.4, 2.6, 0.12, 0.26, 1.4], hair: [3.5, 5.5], hairSide: 0.55, hairK: 7, fin: 22, sparkL: 1.8, sparkW: 1.7, grit: [8, 16], gritRate: [70, 140], gritT: 0.14, gritBig: 1.6, gritMid: '#5c5a62', gritR: [0.35, 0.55], roll: [1.4, 3.3], thump: [0.03, 0.04],
     snd: [[1.9, 4.0, 2.2, -1.9], [4.0, 5.1, 1.0, -0.9]], sub: [0.9, 0.1], hand: 0, pref: 0.12, landR: 2, landIn: 0.1, hold: 1.4, inT: 0.12, after: 0.08 }, // pref: the outside boot preferred by this much of a stride; landR: the clock driving the plant down; hold: its stance stretched by; inT: the body's ease in (s); after: held past its toe-off (s); snd: the plant's and the drive's level under the pivot's (dB): [run, sprint, run's and sprint's gain toward a sharp cut]; sub: the plant's stomp, more (run, sprint)
   driveLive(e) {
     const m = this.st(e), d = m.drive, speed = Math.hypot(e.vx, e.vz);
@@ -590,7 +591,7 @@ const VeeMove = {
       FX.spark(at.x, at.y + 0.01, at.z, (c.D[0] * crand(0.3, 0.9) + ox * crand(0.5, 1.1)) * v, crand(0.8, 3), (c.D[1] * crand(0.3, 0.9) + oz * crand(0.5, 1.1)) * v,
         { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.18, 0.38), grav: 9, len: (0.06 + 0.04 * I) * C.sparkL, width: 0.014 * C.sparkW }); }
     this.cutGrit(e, c, at, Math.round(lerp(C.grit[0], C.grit[1], c.I) * c.K)); // (the bite's dark grit, flung out)
-    const k = lerp(C.hair[0], C.hair[1], c.I) * c.K; e.clothImpulse = [ox * k + c.D[0] * k * 0.4, 0, oz * k + c.D[1] * k * 0.4, 5];
+    const k = lerp(C.hair[0], C.hair[1], c.I) * c.K, L = C.hairSide; e.clothImpulse = [ox * k * L + c.D[0] * k * 0.4, 0, oz * k * L + c.D[1] * k * 0.4, C.hairK]; // (hairSide: less sideways, so the hair never sets in a flat plank, Neon's round 2)
     if (e === Player) { Sound.pivotPlant(lerp(0.2, 0.8, I), Math.pow(10, -this.cutDb(c, 0) / 20), lerp(C.sub[0], C.sub[1], c.I)); Cam.kickDir(ox, -0.5, oz, 0.012 + 0.02 * I); }
     e.vm.run?.events.push(this.footEvent(e, 'strike', q.side, at, 1));
   },
@@ -599,7 +600,7 @@ const VeeMove = {
   cutGrit(e, c, at, n) {
     const C = this.CUT, ox = -c.s * c.D[1], oz = c.s * c.D[0], M = FX.matter?.(at.x, at.y, at.z), col = M ? [M.dark, M.chips[2]] : ['#25222a', '#3a3640'];
     for (let i = 0; i < n; i++) { const vy = crand(1.1, 1.9), h = crand(C.gritR[0], C.gritR[1]) * 22 / (2 * vy), a = crand(-0.5, 0.5), dx = ox + c.D[0] * (0.35 + a), dz = oz + c.D[1] * (0.35 + a), L = Math.hypot(dx, dz) || 1;
-      FX.shard(at.x + crand(-0.03, 0.03), at.y + 0.03, at.z + crand(-0.03, 0.03), dx / L * h, vy, dz / L * h, { size: crand(0.018, 0.04), color: cpick(col), life: crand(0.5, 0.9), grav: 22 }); }
+      FX.shard(at.x + crand(-0.03, 0.03), at.y + 0.03, at.z + crand(-0.03, 0.03), dx / L * h, vy, dz / L * h, { size: crand(0.018, 0.04) * lerp(1, C.gritBig, c.I), color: cpick(c.I > 0.5 ? [...col, C.gritMid] : col), life: crand(0.5, 0.9), grav: 22 }); } // (the sprint's chunks bigger, some mid-charcoal: they read on shadowed tarmac from behind)
   },
   // the skid: sparks and grit streamed off the biting boot, outward and on along her line, the steel's scrape
   cutFx(e, c, q, speed, dt) {
