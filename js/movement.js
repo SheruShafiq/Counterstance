@@ -379,7 +379,7 @@ Object.assign(Player, {
     else if (wall) this.touchSurface();
     if (ground && !wasGround) this.onLand(pullE ? Math.sqrt(Math.max(0, this.prevVy * this.prevVy - pullE)) : -this.prevVy); // (TIGHT's pull: the speed this height gives)
   },
-  jump(v) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ Sound.jump(); FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] });
+  jump(v, cue) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ if (cue && this.def.jumpCue) this.def.jumpCue(this); else Sound.jump(); /* (cue: a plain jump off the ground, a hero's own push in place of the shared one; the charged release, walls, slides and kicks keep it) */ FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] });
     this.squash(1.12 + Math.min(0.2, Math.max(0, v - 10) * 0.02)); Cam.punchZoom(-0.006);
     FX.ring(this.x, this.y + 0.03, this.z, 0.15, 0.9 + Math.max(0, v - 10) * 0.08, { color: '#ffffff', life: 0.2, thick: 0.04, ground: true });
     this.splash(this.x, this.y, this.z, 5, 1.2);
@@ -553,7 +553,7 @@ Object.assign(Player, {
         // NieR's double jump redirects without losing a step of speed
         const m = Math.hypot(mv[0], mv[1]);
         if (m > 0.1) { const sp = Math.max(Math.hypot(this.vx, this.vz), MV.RUN * 0.9); this.vx = mv[0] / m * sp; this.vz = mv[1] / m * sp; }
-        Sound.say('doubleJump'); FX.ring(this.x, this.y + 0.1, this.z, 0.1, 1.1, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true });
+        if (this.def.doubleJumpCue) this.def.doubleJumpCue(this); else Sound.say('doubleJump'); FX.ring(this.x, this.y + 0.1, this.z, 0.1, 1.1, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true });
         // air kicked downward: a stretch, a ghost left behind, strokes flung down, a blink of blur
         this.squash(1.24); FX.ghost(this, '#e8f2ff', 0.35, 0.22);
         FX.impactLines(this.x, this.y + 0.1, this.z, { n: 8, len: [0.6, 1.6], dir: [0, -1, 0], spread: 0.7, life: 0.12, r0: 0.2 });
@@ -1446,7 +1446,7 @@ Object.assign(Player, {
       if (charged) { const mv = this.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw = Math.atan2(mv[0], mv[1]); }
       const v = this.takeJumpCharge(this.rush ? MV.RUSH_JUMP : MV.JUMP);
       if (!charged) this.chargedJump = true; // a tap is a full jump (it can't be cut: the button is already up)
-      this.jcT = -1; this.jump(v);
+      this.jcT = -1; this.jump(v, !charged);
       return;
     }
     this.jcT += dt;

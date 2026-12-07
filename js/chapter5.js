@@ -190,7 +190,7 @@ const Road = {
 { const g0 = Player.gaitSpeed; Player.gaitSpeed = function () { return g0.call(this) * Road.tired(this); }; }
 { const w0 = Combat.weightBonus; Combat.weightBonus = function () { return w0.call(this) * Road.tired(); }; }
 { const d0 = Combat.dmgBonus; Combat.dmgBonus = function () { return d0.call(this) * Road.tired(); }; }
-{ const j0 = Player.jump; Player.jump = function (v) { const k = Road.tired(this); return j0.call(this, k < 1 ? v * (1 - (1 - k) / 2) : v); }; }
+{ const j0 = Player.jump; Player.jump = function (v, ...a) { const k = Road.tired(this); return j0.call(this, k < 1 ? v * (1 - (1 - k) / 2) : v, ...a); }; } // (...a: the jump's other arguments carried through: a hero's own take-off cue, movement.js)
 // the sit's held scene runs the camera and the world itself (Day 2's way: Cutscene's own tick has no scene of ours)
 { const c0 = Cutscene.tick; Cutscene.tick = function (dt) { const f = Road.scene && Road.scene.f; if (f && (f.ph === 'sit' || f.ph === 'quiet' || f.ph === 'card') && Game.state === 'cutscene') { Cam.update(dt, null); World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Time.real += dt; return; } return c0.call(this, dt); }; }
 { const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); try { const S = Road.scene; if (S && e && e.road && !Net.guest_) S.f.kills++; } catch (err) { console.warn('road kill', err); } return r; }; }

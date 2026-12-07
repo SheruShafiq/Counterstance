@@ -673,6 +673,9 @@ registerProcessor('cs-tp', CsTp);`;
     ring({ f: 3100, partials: [1, 1.48, 2.1], t, d: 0.12, gain: 0.06, dest: o, verbAmt: 0.1 });
     modal({ t: t + 0.02, mat: 'slab', pitch: 0.3, gain: 0.5, dest: d, damp: 0.4 });
     tone({ type: 'sine', f: 70, f2: 44, t, a: 0.03, d: 0.45, gain: 0.7, dest: d, fEnd: 0.4 });
+    // (round 3, Neon: a tight metallic rattle of the saya and an intake of pressure as she tops out, ~90 ms, so the release hits twice as hard)
+    for (let i = 0; i < 6; i++) ring({ f: 2300 + 900 * ((i * 0.618) % 1), partials: [1, 1.62, 2.43], t: t + 0.07 + i * 0.016 + 0.004 * Math.sin(i * 2.3), d: 0.028, gain: 0.05 - 0.005 * i, dest: o, verbAmt: 0.04 });
+    noise({ buf: brown, t: t + 0.06, a: 0.09, d: 0.02, gain: 1.1, dest: d, filter: 'lowpass', f: 90, f2: 160, fTime: 0.1 }); // the intake: a low swell, cut short
   }
   // the coil let go (veemove.js chargeFx, over the shared jumpLaunch and pivotLaunch): a chest-hitting 35-60 Hz punch, the concrete
   // fracturing under her boots and the air she rips upward; I 0.6-1 by the charge; its level under the ultra sprint's launch
@@ -683,6 +686,14 @@ registerProcessor('cs-tp', CsTp);`;
     crunch({ t: t + 0.004, f: 520, d: 0.09, gain: 0.9, dest: d }); crunch({ t: t + 0.03, f: 340, d: 0.12, gain: 0.7, dest: d }); // the slab fracturing
     noise({ t: t + 0.002, a: 0.001, d: 0.05, gain: 2.2, dest: d, filter: 'bandpass', f: 2600, f2: 1500, q: 1.1, shaper: hardCurve }); // its crack
     sweep3({ t: t + 0.01, a: 0.01, d: 0.35, gain: 2.4 * I, dest: d, f: [300, 2600, 900], q: 1.2 }); // the air ripped upward
+    // (round 3, Neon: "a short dry snap", no detonation. Under it a chest-hitting boom, 55 -> 32 Hz over 0.8 s (A-weighting barely counts it:
+    // weight without the meter), then the pressure wave: ~220 ms of air rolling out, its filter closing from 1.8 kHz to 200 Hz, with the
+    // concrete's debris scattered through it and a rising rip of wind)
+    tone({ type: 'sine', f: 55, f2: 32, t: t + 0.006, a: 0.006, d: 0.65 + 0.15 * I, gain: 1.15 * I, dest: c, fEnd: 0.45 }); // the boom
+    tone({ type: 'triangle', f: 96, f2: 58, t: t + 0.006, a: 0.004, d: 0.22, gain: 0.12 * I, dest: d, fEnd: 0.4 }); // its edge, so small speakers hear it
+    noise({ t: t + 0.02, a: 0.025, d: 0.22, gain: 0.5 * I, dest: d, filter: 'lowpass', f: 1800, f2: 200, fTime: 0.24, shaper: softCurve }); // the pressure wave
+    for (let i = 0; i < 7; i++) { const u = (i * 0.6180339) % 1; crunch({ t: t + 0.045 + 0.24 * u * u, f: 700 + 1600 * ((i * 0.381966) % 1), d: 0.025 + 0.02 * u, gain: (0.14 - 0.01 * i) * I, dest: d }); } // the debris
+    sweep3({ t: t + 0.08, a: 0.06, d: 0.2, gain: 0.1 * I, dest: d, f: [500, 1400, 3200], q: 0.9 }); // the wind's rip after her
   }
 
   // Every chain a sound builds is let go once the sound is over (CS-050, FB-893, 2026-10-16: her iPhone in a wave of four, "the fps was just
@@ -1953,6 +1964,23 @@ registerProcessor('cs-tp', CsTp);`;
     chirp({ t, f0: 640, f1: 100, d: 0.22, gain: 0.45, dest: d });
     noise({ t, a: 0.01, d: 0.28, gain: 0.5, dest: d, filter: 'bandpass', f: 2200, f2: 500, q: 1.2 });
     crack({ t, gain: 0.2, dest: d, f: 3000, d: 0.01 });
+  }
+  // Vee's take-off (jumps round 3, Neon: "a real push, the same family as driveKick"): the drive's stiletto crack, grit and cloth whip,
+  // under them the floor pushed away (a low brown thud and a kick falling to ~48 Hz), by her speed (I 0.3 standing, 0.65 at a sprint)
+  function jumpPush(I = 0.5) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    driveKick(0.8 * I);
+    noise({ buf: brown, t, a: 0.002, d: 0.09 + 0.03 * I, gain: 1.2 + 0.6 * I, dest: d, filter: 'lowpass', f: 420 }); // the floor pushed away
+    tone({ type: 'sine', f: 120, f2: 48, t: t + 0.003, a: 0.003, d: 0.13, gain: 0.75 + 0.2 * I, dest: d, fEnd: 0.08 }); // the kick under it
+  }
+  // Vee's double jump (jumps round 3, Neon: "a small synthetic chirp"): no tone. The air snapped under her boots, a crisp crack, the cloth of
+  // her trousers whipped round with the flip (two fast falling bands of noise), a soft low fwump of the air pushed down
+  function airSnap() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.7, dest: d, f: 3400, d: 0.008 });
+    noise({ t, a: 0.004, d: 0.07, gain: 1.3, dest: d, filter: 'bandpass', f: 4200, f2: 1400, q: 1.6 }); // the whip
+    noise({ t: t + 0.06, a: 0.012, d: 0.11, gain: 0.9, dest: d, filter: 'bandpass', f: 2600, f2: 700, q: 1.3 }); // the cloth coming round
+    noise({ buf: brown, t, a: 0.004, d: 0.14, gain: 2.0, dest: d, filter: 'lowpass', f: 260, f2: 90, fTime: 0.12 }); // the fwump
   }
   // the player's dash: the air torn open, a short burst of jet, a thump
   // the dash: on the frame you press it, a snap, a flanged tear falling in pitch as the air goes by, a thump
@@ -3714,7 +3742,7 @@ registerProcessor('cs-tp', CsTp);`;
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
-    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, heelScrape, brakeBite, pivotPlant, pivotLaunch, coilStrain, coilFull, coilRelease, driveKick, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
+    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, heelScrape, brakeBite, pivotPlant, pivotLaunch, coilStrain, coilFull, coilRelease, airSnap, jumpPush, driveKick, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, handoff, handCatch, coverBreak, stepChain, oneCounter, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,

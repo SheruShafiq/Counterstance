@@ -27,6 +27,8 @@ defineHero('vee', {
   pose: (P, p, dt) => { VeeMove.pose(P, p, dt); VeeFlourish.apply(P, p, dt); VeeMove.finishWalk(P, p); VeeMove.finishLand(P, p, dt); VeeMove.footEase(P, p, dt); },
   ownLand: (P, v, hard) => VeeMove.ownLand(P, v, hard), // (her own landing in place of the shared clips: veemove.js System E)
   chargedCue: () => Sound.coilFull(), // (the coil topped out: her own, in place of the shared chime)
+  jumpCue: (e) => Sound.jumpPush(0.3 + 0.35 * Math.min(1, Math.hypot(e.vx, e.vz) / 10.5)), // (her take-off's own: a real push off the concrete, the drive's family, by her speed, jumps round 3)
+  doubleJumpCue: () => Sound.airSnap(), // (her double jump's own: an air-snap and a cloth whip, in place of the shared chirp, jumps round 3)
   visYaw: (P) => VeeMove.visYaw(P), // (her drawn heading under a pivot, player.js animate: the gameplay yaw is the physics')
   postUpdate: (P, dt) => { VeeFlourish.watch(P, dt); VeeMove.update(P, dt); },
   reset: (P) => { P.vm = null; P._veeSignal = null; P.vGrip = 0; P.vfl = null; P.vflKill = null; P.vflRest = 0; P.vflRestK = null; P.vflSpinAt = -99; P.vflWas = null; }, // (a fresh start forgets her flourishes) // a heavy parry's strain ending, rest after a fight
