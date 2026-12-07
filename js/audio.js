@@ -2020,7 +2020,13 @@ registerProcessor('cs-tp', CsTp);`;
   // into the grit, the body leaving (a 95 -> 46 Hz thump in 40 ms, a 260 Hz brown knock), six grains of grit kicked back in ~50 ms and the
   // trousers snapped taut (three grains of cloth 6-9 ms apart). B, a two-beat stomp: both heels driven in 32 ms apart, each a crack, a bite
   // and a low knock, a sub under the second, then the grit thrown after them scattering out to ~110 ms. DASH: which one plays (B kept)
-  const DASH = 'A', DASH_LV = DASH === 'A' ? 0.24 : 0.19; // (r3: A +2.8 dB, "level is polite") // (each matched to the old dash's A-weighted energy through the master chain)
+  // (2026-12-07, the director on A in the game: "I hear the new dash sfx, don't like it". Five more ideas built to audition, none wired: 1 WEIGHT,
+  // almost all low end, one deep short body launch (a 70 -> 45 Hz thump, a soft knock on top); 2 STEEL, her gear not the floor: the saya's
+  // and the tsuba's dry inharmonic tick-and-ring, a short rattle of the fittings, over a small low thud; 3 CLOTH, heavy fabric: the wide
+  // trousers and hem cracking taut, three dense low-mid grains (500-1100 Hz), deeper and duller than clothSnap, over a body thud; 4 STOMP,
+  // one hard heel strike, a crack and a thump, done in 40 ms; 5 HEEL, the heelScrape's own tick and grains in a 65 ms burst, densest and
+  // loudest at the start, the heel ripping back off the floor. DASH picks one; DASH_LVS: each at the current dash's A-weighted energy)
+  const DASH = 'A', DASH_LVS = { A: 0.24, B: 0.19, 1: 0.5, 2: 0.65, 3: 0.35, 4: 0.7, 5: 0.25 }, DASH_LV = DASH_LVS[DASH]; // (r3: A +2.8 dB, "level is polite") // (each matched to the old dash's A-weighted energy through the master chain)
   function grain(t, g, dest, f = crand(600, 1400), d = crand(0.004, 0.009)) { // one grain of grit: a low-mid crunch over a ~260 Hz body (the heel's)
     noise({ t, a: 0.0004, d, gain: 1.6 * g, dest, filter: 'bandpass', f, f2: f * 0.7, q: 1.4, shaper: softCurve });
     noise({ buf: brown, t, a: 0.001, d: 0.012, gain: 0.8 * g, dest, filter: 'bandpass', f: 260, q: 1.2 });
@@ -2039,6 +2045,29 @@ registerProcessor('cs-tp', CsTp);`;
       tone({ type: 'sine', f: 90, f2: 58, t: t + 0.004, a: 0.003, d: 0.08, gain: 1.2, dest: c, fEnd: 0.05 }); // (r2) the chest thump, deeper
       for (let i = 0, tt = t + 0.042; i < 4; i++, tt += crand(0.007, 0.01)) grain(tt, 0.7 * (1 - 0.15 * i), h); // the grit kicked back
       clothSnap(t + 0.028, 3, 1.1, h); // the trousers snapped taut
+    } else if (DASH === '1') { // WEIGHT
+      const w = hitBus(o, 5, 0.5 * DASH_LV, t + 0.4); // (driven: its harmonics at 140-280 Hz are what a speaker plays of it)
+      tone({ type: 'sine', f: 70, f2: 45, t, a: 0.003, d: 0.12, gain: 0.6, dest: w, fEnd: 0.06 }); // the mass leaving
+      noise({ buf: brown, t, a: 0.002, d: 0.06, gain: 2.5, dest: h, filter: 'lowpass', f: 180, shaper: softCurve });
+      noise({ buf: brown, t: t + 0.001, a: 0.001, d: 0.04, gain: 16, dest: h, filter: 'bandpass', f: 260, q: 0.8, shaper: softCurve }); // a soft knock on top
+    } else if (DASH === '2') { // STEEL
+      ring({ f: 2300, partials: [1, 1.48, 2.13, 2.9], t, d: 0.04, gain: 0.8, dest: c, verbAmt: 0 }); crack({ t, gain: 0.6, dest: c, f: 3500, d: 0.002 }); // the saya's koiguchi
+      ring({ f: 3300, partials: [1, 1.37, 2.41], t: t + 0.012, d: 0.03, gain: 0.55, dest: c, verbAmt: 0 }); crack({ t: t + 0.012, gain: 0.4, dest: c, f: 4000, d: 0.0015 }); // the tsuba
+      for (let i = 0; i < 3; i++) ring({ f: crand(1600, 2600), partials: [1, 1.53, 2.7], t: t + 0.022 + i * crand(0.007, 0.011), d: 0.015, gain: 0.4 * (1 - 0.25 * i), dest: c, verbAmt: 0 }); // the fittings rattling
+      tone({ type: 'sine', f: 110, f2: 60, t, a: 0.002, d: 0.05, gain: 0.2, dest: c, fEnd: 0.035 }); noise({ buf: brown, t, a: 0.001, d: 0.025, gain: 0.8, dest: h, filter: 'lowpass', f: 250, shaper: softCurve }); // a small thud
+    } else if (DASH === '3') { // CLOTH
+      for (let i = 0, tt = t; i < 3; i++, tt += crand(0.008, 0.012)) { const f = crand(500, 1100);
+        noise({ t: tt, a: 0.0005, d: crand(0.006, 0.012), gain: 3.3 * (1 - 0.2 * i), dest: h, filter: 'bandpass', f, q: 1, shaper: softCurve });
+        noise({ buf: brown, t: tt, a: 0.001, d: 0.014, gain: 1.2 * (1 - 0.2 * i), dest: h, filter: 'bandpass', f: f * 0.4, q: 1 }); } // the trousers and hem cracking taut
+      tone({ type: 'sine', f: 100, f2: 55, t, a: 0.002, d: 0.06, gain: 0.9, dest: h, fEnd: 0.04 }); noise({ buf: brown, t, a: 0.001, d: 0.04, gain: 1.2, dest: h, filter: 'bandpass', f: 200, q: 1, shaper: softCurve }); // the body
+    } else if (DASH === '4') { // STOMP
+      crack({ t, gain: 0.5, dest: c, f: 2200, d: 0.006 }); // the crack
+      noise({ t, a: 0.0003, d: 0.02, gain: 4.5, dest: h, filter: 'bandpass', f: 1200, f2: 700, q: 1.1, shaper: hardCurve }); // the heel into the concrete
+      const w = hitBus(o, 4, 0.6 * DASH_LV, t + 0.3); tone({ type: 'sine', f: 120, f2: 55, t: t + 0.001, a: 0.002, d: 0.036, gain: 1, dest: w, fEnd: 0.025 }); // the thump, driven
+      noise({ buf: brown, t, a: 0.001, d: 0.035, gain: 4.5, dest: h, filter: 'bandpass', f: 420, q: 0.9, shaper: softCurve });
+    } else if (DASH === '5') { // HEEL: heelScrape's tick and grains
+      heelTick(t, 1, h);
+      for (let tt = t + 0.006, gap = 0.006; tt < t + 0.065; tt += gap * crand(0.8, 1.2), gap = Math.min(0.016, gap * 1.18)) heelGrain(tt, 1.25 * (1 - 0.7 * (tt - t) / 0.065), h);
     } else {
       for (let k = 0; k < 2; k++) { const tk = t + 0.032 * k; // both heels driven in
         crack({ t: tk, gain: 0.8, dest: c, f: 2400 + 300 * k, d: 0.005 });
