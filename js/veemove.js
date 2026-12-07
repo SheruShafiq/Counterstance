@@ -2301,11 +2301,13 @@ const VeeMove = {
     ax0 /= d; ax1 /= d; ax2 /= d; d = Math.max(0.02, Math.min(d, ua + fa - 0.001));
     const x = (ua * ua - fa * fa + d * d) / (2 * d), h = Math.sqrt(Math.max(0, ua * ua - x * x));
     const cb = Math.cos(p.bP), B0 = Math.sin(p.bY) * cb, B1 = Math.sin(p.bP), B2 = Math.cos(p.bY) * cb;
+    // (the rig's default pole (rig.js armPole: down, back, out; leaned on back where the hand lies along it), in the chest's [right, up, forward])
+    const pc = (0.55 * ax0 - ax1 - 0.35 * ax2) / Math.hypot(0.55, 1, 0.35), pt = clamp01((0.45 - Math.sqrt(Math.max(0, 1 - pc * pc))) / 0.25), pf = -0.35 - 1.2 * pt * pt * (3 - 2 * pt);
     const e0 = p.eR || 0; let best = e0, bc = Infinity;
     for (let i = -12; i <= 12; i++) {
       const e = e0 + i * 0.1745, c = Math.cos(e), sn = -Math.sin(e); // (minus: right, up, forward is a left-handed frame; three's turns are right-handed in the world)
       // the rig's pole (down, back, out), turned by e about the axis (Rodrigues), made square to it
-      let q0 = 0.55, q1 = -1, q2 = -0.35; const k = q0 * ax0 + q1 * ax1 + q2 * ax2, c0 = ax1 * q2 - ax2 * q1, c1 = ax2 * q0 - ax0 * q2, c2 = ax0 * q1 - ax1 * q0;
+      let q0 = 0.55, q1 = -1, q2 = pf; const k = q0 * ax0 + q1 * ax1 + q2 * ax2, c0 = ax1 * q2 - ax2 * q1, c1 = ax2 * q0 - ax0 * q2, c2 = ax0 * q1 - ax1 * q0;
       q0 = q0 * c + c0 * sn + ax0 * k * (1 - c); q1 = q1 * c + c1 * sn + ax1 * k * (1 - c); q2 = q2 * c + c2 * sn + ax2 * k * (1 - c);
       const kk = q0 * ax0 + q1 * ax1 + q2 * ax2; q0 -= ax0 * kk; q1 -= ax1 * kk; q2 -= ax2 * kk; const ql = Math.hypot(q0, q1, q2) || 1;
       // the forearm: from the elbow (x along the axis, h out along the pole) to the hand (d along it)
@@ -2322,7 +2324,7 @@ const VeeMove = {
     const J = P.J; if (!J || !J.neck || w <= 0) return;
     const sg = k === 'R' ? 1 : -1, r = p['r' + k], a = p['a' + k], y = p['y' + k];
     const ax = _veA.copy(J.neck).addScaledVector(J.cRt, r * Math.sin(a)).addScaledVector(J.cF, r * Math.cos(a)); ax.y += y; ax.sub(J['sh' + k]).normalize();
-    const pl = _veB.copy(J.cF).multiplyScalar(-0.35).addScaledVector(J.cRt, sg * 0.55); pl.y -= 1; pl.addScaledVector(ax, -pl.dot(ax));
+    const pl = armPole(J, sg, ax, _veB, true); pl.addScaledVector(ax, -pl.dot(ax)); // (the rig's own default pole, rig.js armPole)
     const dd = _veC.copy(J.cRt).multiplyScalar(d[0]).addScaledVector(J.cF, d[2]); dd.y += d[1]; dd.addScaledVector(ax, -dd.dot(ax));
     if (pl.lengthSq() < 1e-6 || dd.lengthSq() < 1e-6) return;
     const ang = Math.atan2(ax.dot(_veD.crossVectors(pl, dd)), pl.dot(dd)), cur = p['e' + k] || 0;

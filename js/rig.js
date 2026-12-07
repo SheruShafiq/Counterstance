@@ -363,6 +363,31 @@ const RigDebug = { on: false, clamps: 0, worst: 0, by: new Map(), reset() { this
 // The limbs' limits (CS-238 step 5, 2026-10-15; every body's since Q167, 2026-10-17, FB-939, its row and the off path gone): a soft reach, the
 // limb easing towards straight over its last 4% instead of snapping to it (soft IK), and a fold floor, an elbow closing no tighter than
 // 25° inside and a knee 30°, where a body's own flesh stops it (the round-1 audit: hurt's elbow at 16°, mantle's knee at 21°)
+// An elbow's default pole: down, a little back, out to its side (sg: +1 right, -1 left), ax the shoulder-to-hand line. Where the hand lies along
+// it (an arm swept down-back-out: Vee's air arms) its part off the arm vanished and the elbow swapped sides in a frame (her jump's arm twitch,
+// 2026-12-07). For Vee (lean) within ~25° of it the pole leans on back, so her elbow keeps its side (veemove.js elbowTo and wrist read the same)
+function armPole(J, sg, ax, out, lean = false) {
+  out.copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55 * sg);
+  if (!lean) return out;
+  const c = out.dot(ax) / out.length(), off = Math.sqrt(Math.max(0, 1 - c * c)), t = Math.min(1, Math.max(0, (0.45 - off) / 0.25)), w = t * t * (3 - 2 * t);
+  if (w > 0) out.addScaledVector(J.cF, -1.2 * w);
+  return out;
+}
+// Vee's elbow swivel (its turn about the shoulder-to-hand line), capped at ARM_SWIVEL rad/s: wherever a pole still passes along the arm (a
+// fast hand, an authored pole, a grip) the elbow swings round in an arc instead of swapping sides in a frame. Its state on her joints (J)
+const ARM_SWIVEL = 13;
+const _sw1 = new V3(), _sw2 = new V3(), _sw3 = new V3(), _sw4 = new V3();
+function armSwivel(J, k, S, H, pole) {
+  const ax = _sw1.subVectors(H, S).normalize(), u = _sw2.copy(pole).addScaledVector(ax, -pole.dot(ax)), n = u.length(), key = 'swivel' + k;
+  if (n < 1e-6) return; u.multiplyScalar(1 / n);
+  const now = typeof Time !== 'undefined' ? Time.game : 0, P = J[key];
+  if (!P) { J[key] = { u: u.clone(), t: now }; return; }
+  const dt = Math.min(0.1, Math.max(0, now - P.t)); P.t = now;
+  const q = _sw3.copy(P.u).addScaledVector(ax, -P.u.dot(ax)); if (q.lengthSq() < 1e-8) { P.u.copy(u); return; } q.normalize();
+  const ang = Math.atan2(ax.dot(_sw4.crossVectors(q, u)), q.dot(u)), cap = ARM_SWIVEL * dt;
+  if (Math.abs(ang) > cap) { u.copy(q).applyAxisAngle(ax, Math.sign(ang) * cap); pole.copy(u).multiplyScalar(n).addScaledVector(ax, pole.dot(ax)); }
+  P.u.copy(u);
+}
 function ik3(S, H, a, b, pole, outElbow, outHand, floor = 0.436, soft = 0.04) {
   _t1.subVectors(H, S); let d = _t1.length();
   if (d > 1e-4) {
@@ -455,7 +480,7 @@ function rigTorso(ent, J, p) {
 }
 // ent: { x, y, z, yaw, build, anim.pose }
 function solveRig(ent, J, pose = ent.anim.pose, work = null) {
-  const b = ent.build, p = pose, s = ent.scale || 1, vee = p._vee, F = J.F, Rt = J.Rt;
+  const b = ent.build, p = pose, s = ent.scale || 1, vee = p._vee, F = J.F, Rt = J.Rt, veeArm = !!vee || ent.hero === 'vee'; // (veeArm: her elbows' lean and swivel cap, armPole, in every state)
   rigTorso(ent, J, p);
   const hipYaw = ent.yaw + p.yaw, lean = p.lean + p.cLean;
   // head
@@ -490,11 +515,12 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   dirIn(J.cF, J.cRt, p.bY, p.bP, J.bDir);
   dirIn(J.cF, J.cRt, p.aR, 0, _t2);
   const hR = _t3.copy(J.neck).addScaledVector(_t2, p.rR * s).addScaledVector(_U, p.yR * s);
-  const poleR = (work ? work.poleR : new V3()).copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, 0.55);
+  const poleR = armPole(J, 1, _t1.subVectors(hR, J.shR).normalize(), work ? work.poleR : new V3(), veeArm);
   if (vee?.armPoleMode === 'loco') poleR.copy(J.torsoUp).multiplyScalar(-1).addScaledVector(J.cF, -0.72).addScaledVector(J.cRt, 0.08);
   // (an authored elbow, [right, up, forward] in the chest's frame: the walk's carries, veemove.js walkCarry, same tick as the hands)
   if (vee?.poleR) poleR.set(0, 0, 0).addScaledVector(J.cRt, vee.poleR[0]).addScaledVector(J.torsoUp, vee.poleR[1]).addScaledVector(J.cF, vee.poleR[2]);
   if (p.eR) poleR.applyAxisAngle(_t1.subVectors(hR, J.shR).normalize(), p.eR);
+  if (veeArm) armSwivel(J, 'R', J.shR, hR, poleR);
   ik3(J.shR, hR, b.ua * s, b.fa * s, poleR, J.elR, J.haR, 0.436, vee?.armSoft ?? 0.04); // (armSoft: Vee's rush, its arms near straight, veemove.js finishRun)
   J.tip.copy(J.haR).addScaledVector(J.bDir, b.blade * (p.bK ?? 1) * s);
   J.pom.copy(J.haR).addScaledVector(J.bDir, -b.hilt * s);
@@ -502,10 +528,11 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   dirIn(J.cF, J.cRt, p.aL, 0, _t2);
   const hL = (work ? work.hL : new V3()).copy(J.neck).addScaledVector(_t2, p.rL * s).addScaledVector(_U, p.yL * s);
   if (p.grip > 0) { const off = b.gripOff !== undefined ? b.gripOff : -Math.min(0.16, b.hilt * 0.6); _t2.copy(J.haR).addScaledVector(J.bDir, off * s); hL.lerp(_t2, clamp01(p.grip)); }
-  const poleL = (work ? work.poleL : new V3()).copy(_U).multiplyScalar(-1).addScaledVector(J.cF, -0.35).addScaledVector(J.cRt, -0.55);
+  const poleL = armPole(J, -1, _t1.subVectors(hL, J.shL).normalize(), work ? work.poleL : new V3(), veeArm);
   if (vee?.armPoleMode === 'loco') poleL.copy(J.torsoUp).multiplyScalar(-1).addScaledVector(J.cF, -0.72).addScaledVector(J.cRt, -0.08);
   if (vee?.poleL) poleL.set(0, 0, 0).addScaledVector(J.cRt, vee.poleL[0]).addScaledVector(J.torsoUp, vee.poleL[1]).addScaledVector(J.cF, vee.poleL[2]);
   if (p.eL) poleL.applyAxisAngle(_t1.subVectors(hL, J.shL).normalize(), p.eL);
+  if (veeArm) armSwivel(J, 'L', J.shL, hL, poleL);
   ik3(J.shL, hL, b.ua * s, b.fa * s, poleL, J.elL, J.haL, 0.436, vee?.armSoft ?? 0.04);
   dirIn(J.cF, J.cRt, p.lY, p.lP, J.lDir);
   J.tipL.copy(J.haL).addScaledVector(J.lDir, b.blade * 0.72 * s);
