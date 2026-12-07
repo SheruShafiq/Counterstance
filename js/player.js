@@ -971,7 +971,10 @@ const Player = {
     const rushMotion = this.hero === 'vee' && (this.state === 'launch'
       || (this.state === 'free' && (this.rushCharge > 0 || this.coilT >= 0 || this.rush || this.vm?.loadL || this.vm?.burst))
       || (this.state === 'dash' && (this.backstep && Input.held('dash') || this.sprint && this.onGround)) // (Beat 3: the dash that latches her sprint is footwork, not a cut)
-      || (this.state === 'free' && (this.anim.proc === mvVeeRun || this.anim.proc === mvVeeWalk) && !(this.parryWin > 0) && !(this.vfl && this.vfl.u > 0))); // (walking, jogging, sprinting: no blade trail, not even one sample)
+      || (this.state === 'free' && (this.anim.proc === mvVeeRun || this.anim.proc === mvVeeWalk) && !(this.parryWin > 0) && !(this.vfl && this.vfl.u > 0)) // (walking, jogging, sprinting: no blade trail, not even one sample)
+      // (System E round 2, Neon: jumps, falls, landings and the charge's coil draw no attack smear either; an attack's own linger kept)
+      || ((this.state === 'free' || this.state === 'stumble') && !(this.parryWin > 0) && !(this.vfl && this.vfl.u > 0) && this.time > (this.smear.holdUntil || 0)
+        && (!this.onGround || this.vm?.jp || this.vm?.ld || (this.jumpCharging && this.jumpCharging()))));
     if (rushMotion) this.smear.hist.length = 0;
     else if (H.blade) this.smear.push(J.haR, J.tip, this, this.time); // (no blade, no blade trail: a phantom sword swung with Clyde, CS-005)
     // secondary motion

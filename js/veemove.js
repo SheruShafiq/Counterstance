@@ -2731,7 +2731,17 @@ const VeeMove = {
     // the landing: the hips' sink (soft, hard; running), lean°, the sink's time and the recovery's (soft, hard); I: 0 at 3 m/s, 1 at the
     // knees' limit (MV.FALL_SAFE); the hard one holds its sink through the stumble and puts the free hand on the floor
     land: { drop: [0.09, 0.3], dropRun: [0.03, 0.11], lean: [12, 30], down: [0.06, 0.1], up: [0.2, 0.45], hand: 0.6 },
+    // (round 2, Neon: the sink and the torso's pitch by the landing's speed, m/s → [the hips' sink under the stand, lean added (°)]: a
+    // light drop 18 cm, a standing or double jump's 33 cm / 27°, a 3 m fall or the charged jump's 48 cm / 41°; hard (the knees' stumble)
+    // 72 cm / 60°, the feet wide, a palm on the floor. Down in ~3.5 frames from the contact frame, never a frame up)
+    sink: [[9.4, 0.17, 13], [11.3, 0.33, 22], [14.1, 0.34, 22], [15.2, 0.47, 36], [21, 0.52, 40]], hard: [0.55, 55], downT: 0.058,
+    // a fall (no take-off: off an edge, out of an air action): the predatory drop, the torso pitched 18°, the lead boot reaching for
+    // the floor, the trailing one cocked behind
+    drop: { rise: [[0.1, 0.1, 0.06, 0.3], [-0.1, -0.2, 0.24, 0.7], [18, 10, 0]], top: [[0.1, 0.1, 0.06, 0.3], [-0.1, -0.2, 0.24, 0.7], [18, 10, 0]],
+      fall: [[0.1, 0.12, 0.04, 0.25], [-0.1, -0.22, 0.24, 0.7], [18, 12, 0]], reach: [[0.1, 0.12, 0.02, 0.12], [-0.1, -0.14, 0.1, 0.45], [16, 14, -0.01]], drive: 0 },
   },
+  // the landing's sink (m) and lean (°) at speed v (JUMP.sink, linear between)
+  landSink(v) { const S = this.JUMP.sink; if (v <= S[0][0]) return [S[0][1], S[0][2]]; for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const a = S[i - 1], b = S[i], u = (v - a[0]) / (b[0] - a[0]); return [lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; } const z = S[S.length - 1]; return [z[1], z[2]]; },
   // the take-off's kind, from her speed and the charge it left with
   jumpKind(P, m, v) { return (m.jcL || 0) > 0.05 ? 'charged' : v > 9 ? 'sprint' : v > 3.5 ? 'run' : 'stand'; },
   jumpLayer(P, p, m, v, dt, free, own) {
@@ -2749,7 +2759,7 @@ const VeeMove = {
     const jp = m.jp;
     if (jp) jp.w = damp(jp.w ?? 1, free ? 1 : 0, 26, dt); // (an action over the jump (an air dash, an air cut) takes the body over ~5 frames, never at once)
     if (jp && !P.onGround && jp.w > 0.01) {
-      jp.t += dt; const K = J[jp.kind === 'fall' ? 'stand' : jp.kind], vy = P.vy, h = Math.max(0, P.y - gy);
+      jp.t += dt; const K = J[jp.kind === 'fall' ? 'drop' : jp.kind], vy = P.vy, h = Math.max(0, P.y - gy);
       const rise = jp.kind === 'fall' ? 0 : sstep(1.5, 7, vy), fall = jp.kind === 'fall' ? 1 : sstep(-1, -7, vy), top = Math.max(0, 1 - rise - fall);
       const reach = fall * (1 - sstep(0.1, 0.24, h / Math.max(1, -vy)));
       const lr = jp.lead > 0 || jp.kind === 'stand' || jp.kind === 'charged' || jp.kind === 'fall', q = {};
@@ -2778,14 +2788,21 @@ const VeeMove = {
       if (L.b0 != null && Math.abs(p.hy - L.b0) > 0.03) L.off = (L.off || 0) + L.b0 - p.hy; L.b0 = p.hy;
       if (L.off) { L.offV = L.offV || 0; const w = 14, j = L.offV + w * L.off; L.off = (L.off + j * dt) * Math.exp(-w * dt); L.offV = (L.offV - w * j * dt) * Math.exp(-w * dt); p.hy += L.off; if (Math.abs(L.off) < 1e-3) L.off = 0; }
       const live = (free || stumble) && P.onGround && !own; L.w = live ? 1 : damp(L.w ?? 1, 0, 30, dt);
-      L.rk = L.rk == null ? (a_isStride(P) ? 1 : 0) : damp(L.rk, a_isStride(P) ? 1 : 0, 9, dt); const run = L.rk > 0.5, rk = L.rk, down = lerp(C.down[0], C.down[1], I), up = lerp(C.up[0], C.up[1], I), hold = L.hard ? Math.max(0, (P.stumbleDur || 0.5) - down - 0.05) : 0.02 + 0.06 * I;
-      const k = L.t < down ? Ease.outQuad(L.t / down) : L.t < down + hold ? 1 : 1 - Ease.inOutSine(clamp01((L.t - down - hold) / up));
+      L.rk = L.rk == null ? (a_isStride(P) ? 1 : 0) : damp(L.rk, a_isStride(P) ? 1 : 0, 9, dt); const run = L.rk > 0.5, rk = L.rk, down = J.downT * (L.hard ? 1.2 : 1), hold = L.hard ? 0.22 : 0.03 + 0.04 * I, up = L.hard ? Math.max(0.3, (P.stumbleDur || 0.5) - down - hold + 0.3) : lerp(C.up[0], C.up[1], I); // (hard: the bottom held ~13 frames (Neon), then a slow rise through the rest of the stumble)
+      const k = L.t < down ? Ease.outQuad(L.t / down) : L.t < down + hold ? 1 : 1 - Ease.inOutSine(clamp01((L.t - down - hold) / up)); // (L.t has this frame's dt: the contact frame is already half way down)
       if (k <= 0 && L.t > down || L.w < 0.01) m.ld = null;
-      else { const kk = k * L.w, D = lerp(lerp(C.drop[0], C.drop[1], I), lerp(C.dropRun[0], C.dropRun[1], I), rk), ln = d2r(lerp(C.lean[0], C.lean[1], I)) * (1 - 0.5 * rk); // (rk: into her stride, eased: the stumble's end hands her to the walk or the run)
-        this.mixPose(p, { hy: p.hy - D, lean: p.lean + ln, hdP: p.hdP - ln * 0.7, kR: (p.kR || 0) + d2r(10) * I, kL: (p.kL || 0) - d2r(10) * I }, kk);
-        if (!run && I > 0.35) this.mixPose(p, { rL: 0.44, aL: -d2r(62), yL: -0.3 }, kk * sstep(0.35, 0.8, I));
-        if (L.hard && P.J) { const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), g = World.groundAt(P.x, P.z, P.y + 0.3);
-          this.handTo(P, p, 'L', P.x + F0 * 0.34 - R0 * 0.12, g + 0.04, P.z + F2 * 0.34 - R2 * 0.12, kk * C.hand * sstep(0, down, L.t)); p.grip = 0; } }
+      else { const kk = k * L.w, S = L.hard ? J.hard : this.landSink(L.v), D = lerp(S[0], lerp(C.dropRun[0], C.dropRun[1], I), rk), ln = d2r(S[1]) * (1 - 0.6 * rk); // (rk: into her stride, eased: the stumble's end hands her to the walk or the run)
+        const h = L.hard ? 1 : 0, drawn = P.vGrip !== VG.SHEATH;
+        this.mixPose(p, { hy: p.hy - D, lean: p.lean + ln, cLean: (p.cLean || 0) + d2r(drawn ? 18 : 12) * h, hdP: p.hdP - ln * (0.75 + 0.15 * h), kR: (p.kR || 0) + d2r(10 + 6 * h) * I, kL: (p.kL || 0) - d2r(10 + 6 * h) * I,
+          fRx: lerp(p.fRx, 0.25, h), fLx: lerp(p.fLx, -0.25, h), fRz: lerp(p.fRz, drawn ? -0.12 : 0.16, h), fLz: lerp(p.fLz, drawn ? 0.16 : -0.14, h) }, kk); // (hard: the feet 54 cm apart, staggered under the planted hand)
+        // the arms: never reaching forward (Neon): the right out and back 20°, low; the left on the saya (a hard landing's planted hand below)
+        if (!run && !L.hard) { if (drawn) this.mixPose(p, P.vGrip === VG.REV ? { rR: 0.36, aR: d2r(140), yR: -0.42, eR: d2r(18), bY: d2r(182), bP: d2r(60), bR: d2r(90) } : { rR: 0.36, aR: d2r(140), yR: -0.42, eR: d2r(18), bY: d2r(155), bP: d2r(-20), bR: d2r(90) }, kk); else this.mixPose(p, { rR: 0.24, aR: d2r(150), yR: -0.5, eR: d2r(12), grip: 0 }, kk); }
+        if (L.hard && P.J) { const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), g = World.groundAt(P.x, P.z, P.y + 0.3), hw = kk * sstep(0, down, L.t);
+          // (Neon: the palm on the concrete, 30-35 cm out to the front-side; sheathed the right (the left holds the saya), drawn the free left,
+          // the katana swept back-right off the floor)
+          if (drawn) { this.handTo(P, p, 'L', P.x + F0 * 0.36 - R0 * 0.13, g + 0.01, P.z + F2 * 0.36 - R2 * 0.13, hw); this.mixPose(p, { rR: 0.42, aR: d2r(150), yR: -0.22, eR: d2r(20), bY: d2r(P.vGrip === VG.REV ? 182 : 150), bP: d2r(P.vGrip === VG.REV ? 60 : -2), bR: d2r(90) }, kk); }
+          else { this.handTo(P, p, 'R', P.x + F0 * 0.3 + R0 * 0.26, g + 0.03, P.z + F2 * 0.3 + R2 * 0.26, hw); p.grip = 0; } }
+        if (!run && P.J && (!L.hard || !drawn)) { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, kk); } }
     }
     if (P.onGround) m.jhy = p.hy;
   },
@@ -2835,9 +2852,10 @@ const VeeMove = {
       rL: 0.35 + top * 0.15, aL: -d2r(54 + top * 18), yL: -0.26 + top * 0.12 + fall * 0.14, eL: -d2r(8), grip: 0,
     };
     this.mixPose(p, q, 1);
-    // the blade: reversed, along the forearm; forward, held out like a tightrope walker's pole; sheathed, a hand pinning the scabbard
+    // the blade: reversed, along the forearm; forward, her run's carry, swept back-down-right ~30° (round 2, Neon: held out at 90° like a
+    // tightrope walker's pole it read as broken); sheathed, a hand pinning the scabbard
     if (P.vGrip === VG.REV) this.mixPose(p, { bY: d2r(182), bP: d2r(60), bR: d2r(90) }, 1);
-    else if (P.vGrip === VG.FWD) this.mixPose(p, { bY: d2r(95), bP: d2r(-4), bR: 0 }, 1);
+    else if (P.vGrip === VG.FWD) this.mixPose(p, { rR: 0.36, aR: d2r(148), yR: -0.5, eR: d2r(18), bY: d2r(158), bP: d2r(-32), bR: d2r(90) }, 1);
     else { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1 - fall * 0.6); }
     // Superman (§5): out of a charged jump, rising fast: dead straight, the arms down along her sides, the legs together, toes pointed
     const sup = m.sup ? sstep(1, 6, vy) : 0;
@@ -2846,12 +2864,12 @@ const VeeMove = {
     // (2026-10-10, the user: "we need some variants of freefall, she's litteraly swinging her arms, all the damn time": every charged jump comes
     // down past the knees' height, so the windmill only where it will really hurt; below it, one of three calmer falls, picked per fall)
     if (rise > 0.5) m.fallVar = (m.fallVar ?? 0) + (m.rose ? 0 : 1), m.rose = true; else if (fall > 0.5) m.rose = false;
-    const calm = fall * sstep(2.5, 4.5, drop) * (P.slideArmed ? 0 : 1) * (1 - sstep(VM.DEADLY - 9, VM.DEADLY - 5, drop)), fv = (m.fallVar || 0) % 3, sw = Math.sin(t * 2.2);
-    if (calm > 0) {
-      if (fv === 0) this.mixPose(p, { rR: 0.46, aR: d2r(96), yR: 0.02 + 0.05 * sw, rL: 0.46, aL: -d2r(96), yL: 0.02 - 0.05 * sw, roll: d2r(5) * sw, hdP: d2r(22) }, calm); // the balance: arms out wide, a slow tilt
-      else if (fv === 1) { this.mixPose(p, { rR: 0.2, aR: d2r(20), yR: 0.34, rL: 0.44, aL: -d2r(80), yL: -0.04, hdP: d2r(26), lean: -d2r(4) }, calm); if (P.vGrip !== VG.SHEATH) this.mixPose(p, { bY: d2r(180), bP: d2r(40), bR: d2r(90) }, calm); } // the blade up over her, reversed; the free arm out
-      else this.mixPose(p, { fRy: 0.42, fLy: 0.3, fRz: 0.14, fLz: -0.02, tR: 0.3, tL: 0.5, rR: 0.34, aR: d2r(70), yR: -0.3, rL: 0.34, aL: -d2r(70), yL: -0.3, hdP: d2r(36), lean: d2r(10) }, calm); // the brace: knees up, looking down for the landing
-    }
+    const calm = fall * sstep(2.5, 4.5, drop) * (P.slideArmed ? 0 : 1) * (1 - sstep(VM.DEADLY - 9, VM.DEADLY - 5, drop));
+    // (System E round 2, Neon: the three calm falls' raised arms (the \o/ "surrender", the T-rex arms by her chin) gone: every fall below the
+    // warning height is the predatory drop: the torso pitched (the jump layer's legs and lean), the left hand on the saya, the right arm
+    // swept back and low ~30°, drawn the katana carried as in her run, swept back-down-right)
+    const dw = Math.max(calm, m.jp && m.jp.kind === 'fall' ? sstep(0, 0.12, m.jp.t) : 0) * (P.slideArmed ? 0 : 1);
+    if (dw > 0) this.dropArms(P, p, dw);
     const warn = fall * sstep(VM.DEADLY - 9, VM.DEADLY - 5, drop) * (P.slideArmed ? 0 : 1), dead = sstep(VM.DEADLY - 3, VM.DEADLY + 3, drop);
     if (warn > 0) {
       m.wind += (9 + 9 * dead) * dt;
@@ -2863,6 +2881,15 @@ const VeeMove = {
     if (reach > 0) this.mixPose(p, { fRz: right ? 0.23 : -0.2, fLz: right ? -0.2 : 0.23, fRy: 0.025, fLy: 0.035, tR: -0.08, tL: 0.18, hy: -0.03, lean: d2r(12), roll: 0 }, reach);
     // armed for the landing slide (§6): the knees up to her chest, a lean back, a hand reaching down for the roof
     if (P.slideArmed) this.mixPose(p, { fRy: 0.48, fLy: 0.44, fRz: 0.16, fLz: 0.04, lean: -d2r(8), hdP: d2r(18), rL: 0.24, aL: -d2r(40), yL: -0.78, tR: -0.2, tL: 0.2 }, Math.max(0.4, fall + top));
+  },
+
+  // her arms in the air (System E round 2): the left hand on the saya at the koiguchi, the right swept back-low off the torso (no jogging
+  // elbow, never up); drawn, the sword arm low and back with the blade swept back-down-right 30°, her run's carry (V_SPRINT.drawn)
+  dropArms(P, p, w) {
+    if (P.vGrip === VG.REV) this.mixPose(p, { rR: 0.3, aR: d2r(150), yR: -0.48, eR: d2r(14), bY: d2r(182), bP: d2r(60), bR: d2r(90), grip: 0 }, w);
+    else if (P.vGrip === VG.FWD) this.mixPose(p, { rR: 0.36, aR: d2r(148), yR: -0.5, eR: d2r(18), bY: d2r(158), bP: d2r(-32), bR: d2r(90), grip: 0 }, w);
+    else this.mixPose(p, { rR: 0.27, aR: d2r(160), yR: -0.5, eR: d2r(10), grip: 0 }, w);
+    if (P.J) { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, w); }
   },
 
   // the slide (§6): the knee slide; the drop into it, the ride alive (speed, slope, steer, the ground's judder, rising as it slows), the blade's
@@ -2960,8 +2987,10 @@ const VeeMove = {
       else { // both hands on the roof as sheathed (that one reads; the user, 2026-10-10: "Charged jump when sword is sheethed is looking great ... But
         // unsheethed her arms still looks 20 kinds of wrong"): the right flat beside the left, the blade lying along her forearm on the roof
         // (reversed: back past her elbow; forward: out ahead along the roof)
-        this.handTo(P, p, 'R', P.x + F0 * 0.2 + R0 * 0.1, gy + 0.06, P.z + F2 * 0.2 + R2 * 0.1, m.coilW);
-        if (P.vGrip === VG.REV) this.mixPose(p, { bY: d2r(178), bP: d2r(4), bR: d2r(90) }, m.coilW); else this.mixPose(p, { bY: d2r(8), bP: d2r(-3), bR: 0 }, m.coilW);
+        // (round 2, Neon: forward along the roof the blade ran through her right shin: the sword arm swept back and out, the katana
+        // carried back-right off the floor and clear of her legs, her run's line; the free left hand on the roof)
+        if (P.vGrip === VG.REV) this.mixPose(p, { rR: 0.4, aR: d2r(140), yR: -0.3, eR: d2r(18), bY: d2r(182), bP: d2r(60), bR: d2r(90) }, m.coilW);
+        else this.mixPose(p, { rR: 0.42, aR: d2r(140), yR: -0.26, eR: d2r(18), bY: d2r(150), bP: d2r(-4), bR: d2r(90) }, m.coilW);
       }
     }
   },
