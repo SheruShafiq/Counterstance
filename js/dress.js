@@ -4265,7 +4265,7 @@ class HeroFigure extends Figure {
         return [best(fw[0], fw[1]), best(out[0] / ol, out[1] / ol), best(-fw[0], -fw[1])]; });
     }
     this.seamM.visible = on; if (!on) return;
-    const P = this.seamM.geometry.attributes.position.array, Cl = this.seamM.geometry.attributes.color.array, s = this.seamScale || 1, w = 0.0042 * s, lift = 0.0035 * s, fill = Math.min(1, S.fill);
+    const P = this.seamM.geometry.attributes.position.array, Cl = this.seamM.geometry.attributes.color.array, s = this.seamScale || 1, w = 0.0042 * s * (1 + 0.45 * Math.min(1, S.lvl + 0.5 * S.pulse)), lift = 0.0035 * s, fill = Math.min(1, S.fill);
     let v = 0;
     for (let k = 0; k < 2; k++) { const l = legs[k].l, R = l.R, C = l.C, Sx = l.S;
       for (const j of this.seamCols[k]) for (let i = 0; i < R; i++) {

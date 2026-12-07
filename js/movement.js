@@ -549,7 +549,7 @@ Object.assign(Player, {
       } else if (this.wall) { Input.take('jump'); this.wallKickOff(); }
       else if (this.airJumps > 0) {
         Input.take('jump');
-        this.airJumps--; this.vy = MV.DJUMP; this.jumpCut = false; this.flipT = 0.0001;
+        this.airJumps--; this.vy = MV.DJUMP; this.jumpCut = false; this.flipT = 0.0001; if (this.hero === 'vee') VeeMove.seamJolt(this); // (the Weight fired with no floor: her seams flash, a streak)
         // NieR's double jump redirects without losing a step of speed
         const m = Math.hypot(mv[0], mv[1]);
         if (m > 0.1) { const sp = Math.max(Math.hypot(this.vx, this.vz), MV.RUN * 0.9); this.vx = mv[0] / m * sp; this.vz = mv[1] / m * sp; }

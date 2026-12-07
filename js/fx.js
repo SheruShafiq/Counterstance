@@ -267,7 +267,7 @@ const FX = {
   },
   // toon dust (Vee, 2026-12-07): flat pale shapes with a hard edge, popping to size in a few frames, holding, then eaten away from the inside
   // (webgpu/fx.js: a cloud drawn toon); thrown along dir, low, settling fast
-  toonDust(x, y, z, n, { dir = [0, 0], spread = 0.6, speed = 3, up = 0.4, size = [0.15, 0.3], life = [0.35, 0.6], color = '#d9d4cb', alpha = 0.95 } = {}) {
+  toonDust(x, y, z, n, { dir = [0, 0], spread = 0.6, speed = 3, up = 0.4, size = [0.15, 0.3], life = [0.35, 0.6], color = '#9a958d', alpha = 0.92 } = {}) { // (grey matter, the light is the white thing: the hub, 2026-12-07)
     const dl = Math.hypot(dir[0], dir[1]), ux = dl > 1e-4 ? dir[0] / dl : 0, uz = dl > 1e-4 ? dir[1] / dl : 0;
     for (let i = 0; i < n; i++) {
       const j = crand(-spread, spread), s = speed * crand(0.5, 1.15), vx = (ux - uz * j) * s + (dl > 1e-4 ? 0 : Math.cos(i / n * TAU) * s), vz = (uz + ux * j) * s + (dl > 1e-4 ? 0 : Math.sin(i / n * TAU) * s), r1 = crand(size[0], size[1]);
