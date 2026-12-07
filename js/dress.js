@@ -4589,8 +4589,8 @@ class HeroFigure extends Figure {
             // (2026-12-06, the face pick: calm a cool level almond; the old resting glare now focus, strain and rage, tilted 29-34 deg;
             // alert wide and level; the glances held longer, the blink a touch slower to open, the breath on the lids softer)
             calm: [0.72, 0.00, 0.00, 0.94, 1.00, 0.00, 0.85, 0.00, 0.00],
-            smirk: [0.58, -0.18, 0.38, 0.99, 1.02, 1.00, 0.92, 0.00, 0.36], // (its crescent clear of the bangs, as tall as before the face pick)
-            alert: [0.92, -0.05, -0.18, 1.00, 1.04, 0.00, 1.02, 0.00, 0.00],
+            smirk: [0.46, 0.30, 0.50, 1.00, 1.04, 0.08, 0.96, 0.30, 1.00], // (2026-12-07: cold, not cheerful: a narrow level blade, the lower lid up, one eye lower)
+            alert: [0.70, 0.30, 0.06, 1.00, 1.06, 0.00, 1.04, 0.34, 0.00], // (2026-12-07: sharp, not round: a little brow keeps the needle corners)
             focus: [0.72, 0.76, 0.18, 0.98, 1.02, 0.00, 0.95, 0.72, 0.00],
             strain: [0.54, 0.88, 0.56, 1.04, 0.98, 0.00, 1.28, 0.95, 0.16],
             rage: [0.60, 1.02, 0.42, 1.16, 1.08, 0.00, 1.40, 1.10, 0.00],
@@ -4606,8 +4606,8 @@ class HeroFigure extends Figure {
             shock: [1.06, 1.33, 1.02, 1.11],
             hurt:  [1.12, 0.84, 1.00, 1.00],
             comedic: [1.26, 0.80, 1.06, 1.00],
-            alert: [1.18, 1.32, 1.04, 1.10],
-            smirk: [1.12, 1.14, 1.00, 1.00],
+            alert: [1.16, 1.06, 1.04, 0.98],
+            smirk: [1.08, 0.90, 1.02, 0.96],
             rage:  [1.22, 0.90, 1.09, 0.98],
             rest:  [1, 1, 1, 1]
           };
@@ -4844,11 +4844,12 @@ class HeroFigure extends Figure {
               V.idleLid = 0.031;
             } else if (step === 3) {
               // A quick look down to the hilt by her left hip.
-              gx = 0.38; gy = -0.30; V.glanceAt = t + V.rand(0.45, 0.70);
+              gx = 0.54; gy = -0.40; V.glanceAt = t + V.rand(0.45, 0.70);
               V.idleLid = -0.042;
             } else {
-              gx = V.glanceSide * (step === 0 ? 1 : -1) * V.rand(0.47, 0.62);
-              gy = V.rand(-0.075, 0.12);
+              // (2026-12-07: half again as far, so a glance reads on her pupil-less eyes)
+              gx = V.glanceSide * (step === 0 ? 1 : -1) * V.rand(0.70, 0.92);
+              gy = V.rand(-0.11, 0.15);
               V.glanceAt = t + V.rand(0.7, 1.3);
               V.idleLid = V.rand(-0.038, 0.012);
             }
@@ -4918,7 +4919,7 @@ class HeroFigure extends Figure {
             const V = E.vee, life = ex === 'calm' || ex === 'smirk' ? 1 : 0, t = E.t;
             const breath = (ent.breathV ?? Math.sin(E.t * 1.5) * 0.8) * life;
             const side = U.uSide.value, leading = side === V.blinkLead;
-            const blinkAge = E.t - V.blinkAt - (leading ? 0 : V.flinch ? 0.019 : 0.009);
+            const blinkAge = E.t - V.blinkAt - (leading || !V.flinch ? 0 : 0.019); // (2026-12-07: a natural blink shuts and opens both lids on the same frame)
             const blink = V.blinkAmount(blinkAge), asym = side * asymmetry;
             const flashAge = t - V.flareAt;
             const streak = sstep(-0.015, 0.040, flashAge) * (1 - sstep(0.075, 0.34, flashAge));
@@ -4926,7 +4927,7 @@ class HeroFigure extends Figure {
             const lightPulse = (ex === 'alert' || ex === 'smirk' ? 0.34 : 0) * (1 - sstep(0.025, 0.21, expressionAge));
             const chargePulse = ex === 'strain' ? 0.5 + 0.5 * Math.sin(expressionAge * 26) : 0;
             const recoil = ex === 'hurt' || ex === 'comedic' ? Math.exp(-expressionAge * 14) * Math.sin(expressionAge * 74) : 0;
-            const bounce = ex === 'smirk' ? Math.exp(-expressionAge * 13) * Math.sin(expressionAge * 33) : 0;
+            const bounce = ex === 'smirk' ? Math.exp(-expressionAge * 13) * Math.sin(expressionAge * 33) * 0.3 : 0; // (2026-12-07: a cold smirk barely hops)
             const impact = ex === 'hurt' ? Math.exp(-expressionAge * 11) * Math.sin(expressionAge * 91 + side * 0.4) : 0;
             const clench = side === (V.flinchSide || 1);
             U.uBlink.value = blink * (V.flinch ? (leading ? 0.84 : 0.55) : 1);
