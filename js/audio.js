@@ -640,6 +640,50 @@ registerProcessor('cs-tp', CsTp);`;
     if (S > 0) noise({ t: t + 0.004, a: 0.004, d: 0.07, gain: 0.7 * S, dest: c, filter: 'bandpass', f: 3400, q: 1 }); // the sprint's air slice, 2-5 kHz, clean
     tone({ type: 'sine', f: 125, f2: 55, t, a: 0.003, d: 0.275 + 0.035 * S, gain: 0.7 + 0.18 * S, dest: c, fEnd: 0.09 }); // the push's kick, clean, down to 55 Hz in 90 ms
   }
+  // Vee's coil, the charged jump's hold (System E round 2, Neon: "a battery meter, not straining concrete"): a sub-bass pressure rumble
+  // (40-80 Hz) heaving with her breath (~1.75 Hz), and the concrete's stress creaks and grinds under her, more and lower as the charge
+  // builds; c 0 lets it go. Called every frame of the hold (veemove.js coil); its own bed, nothing else's
+  let coilBed = null;
+  function coilStrain(dt, c) {
+    if (!ctx || !started) return; let B = coilBed; const on = !muted && c > 0.001;
+    if (!B) { if (!on || !ok()) return;
+      B = coilBed = { cr: 0 }; const o = out('sfx', 0); B.G = ctx.createGain(); B.G.gain.value = 0; B.AM = ctx.createGain(); B.AM.gain.value = 1; B.AM.connect(B.G); B.G.connect(o);
+      const n = ctx.createBufferSource(); n.buffer = brown; n.loop = true; const nf = ctx.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 80; nf.Q.value = 0.9; B.NF = nf;
+      const ng = ctx.createGain(); ng.gain.value = 2.4; n.connect(nf); nf.connect(ng); ng.connect(B.AM); n.start(); // the rumble
+      B.S = ctx.createOscillator(); B.S.type = 'sine'; B.S.frequency.value = 52; const sg = ctx.createGain(); sg.gain.value = 0.55; const ws = ctx.createWaveShaper(); ws.curve = distCurve(2);
+      B.S.connect(sg); sg.connect(ws); ws.connect(B.AM); B.S.start(); // the pressure under it
+      B.L = ctx.createOscillator(); B.L.frequency.value = 1.75; B.LG = ctx.createGain(); B.LG.gain.value = 0.3; B.L.connect(B.LG); B.LG.connect(B.AM.gain); B.L.start(); // her breath, heaving
+    }
+    const t = now(), k = Math.min(1, c);
+    glide(B.G.gain, on ? 0.02 + 0.1 * k * k : 0, t, on ? 0.25 : 0.06);
+    glide(B.NF.frequency, 60 + 50 * k, t, 0.2); glide(B.S.frequency, 54 - 12 * k, t, 0.3); glide(B.LG.gain, 0.2 + 0.25 * k, t, 0.2);
+    if (!on || !ok()) return;
+    B.cr -= dt; if (B.cr > 0) return; B.cr = crand(0.6, 1.1) / (1.2 + 7 * k); // the concrete: a creak, a grind, a split, ever closer together
+    const d = hitBus(out('sfx', crand(-0.3, 0.3)), 1.6, 0.18 + 0.3 * k, t + 0.6), r = Math.random();
+    if (r < 0.4) modal({ t, mat: 'slab', pitch: crand(0.32, 0.5) - 0.08 * k, gain: 0.18 + 0.3 * k, dest: d, damp: 0.5 });
+    else if (r < 0.75) noise({ buf: brown, t, a: 0.02, d: crand(0.12, 0.3), gain: 0.6 + 1.2 * k, dest: d, filter: 'bandpass', f: crand(260, 420), f2: crand(140, 220), q: 6, shaper: softCurve }); // the groan
+    else crunch({ t, f: crand(380, 900) - 200 * k, d: 0.05 + 0.04 * k, gain: 0.25 + 0.45 * k, dest: d }); // a split
+    if (k > 0.85 && Math.random() < 0.5) crack({ t: t + crand(0.01, 0.05), gain: 0.12, dest: d, f: crand(2500, 4200), d: 0.006 }); // grit snapping off
+  }
+  // the coil topped out (in place of the shared chime, Vee's only): the koiguchi's steel ticking in its mouth and the slab giving one low
+  // groan, a held breath's pressure under them
+  function coilFull() {
+    if (!ok()) return; const t = now(), o = out('sfx', 0), d = hitBus(o, 1.8, 0.9, t + 0.8);
+    crack({ t, gain: 0.35, dest: o, f: 3600, d: 0.008 }); crack({ t: t + 0.055, gain: 0.25, dest: o, f: 4200, d: 0.006 }); // the koiguchi's tick, twice
+    ring({ f: 3100, partials: [1, 1.48, 2.1], t, d: 0.12, gain: 0.06, dest: o, verbAmt: 0.1 });
+    modal({ t: t + 0.02, mat: 'slab', pitch: 0.3, gain: 0.5, dest: d, damp: 0.4 });
+    tone({ type: 'sine', f: 70, f2: 44, t, a: 0.03, d: 0.45, gain: 0.7, dest: d, fEnd: 0.4 });
+  }
+  // the coil let go (veemove.js chargeFx, over the shared jumpLaunch and pivotLaunch): a chest-hitting 35-60 Hz punch, the concrete
+  // fracturing under her boots and the air she rips upward; I 0.6-1 by the charge; its level under the ultra sprint's launch
+  function coilRelease(I = 1, g = 1) {
+    if (!ok()) return; const t = now(), o = out('sfx', 0), L = g * (0.55 + 0.45 * I), c = lvBus(o, 0.75 * L), d = hitBus(o, 2.4, 2.2 * L, t + 0.8); duckMix('brake'); // (the punch clean and under the limiter's knee: at 1.9x it peaked at -2 dBFS and squashed the launch over it; the loudness in the fracture and the air)
+    tone({ type: 'sine', f: 62, f2: 34, t, a: 0.004, d: 0.42 + 0.12 * I, gain: 1.5, dest: c, fEnd: 0.3 }); // the punch
+    noise({ buf: brown, t, a: 0.003, d: 0.3, gain: 2.6, dest: d, filter: 'lowpass', f: 220, f2: 60, fTime: 0.3, shaper: softCurve }); // its body
+    crunch({ t: t + 0.004, f: 520, d: 0.09, gain: 0.9, dest: d }); crunch({ t: t + 0.03, f: 340, d: 0.12, gain: 0.7, dest: d }); // the slab fracturing
+    noise({ t: t + 0.002, a: 0.001, d: 0.05, gain: 2.2, dest: d, filter: 'bandpass', f: 2600, f2: 1500, q: 1.1, shaper: hardCurve }); // its crack
+    sweep3({ t: t + 0.01, a: 0.01, d: 0.35, gain: 2.4 * I, dest: d, f: [300, 2600, 900], q: 1.2 }); // the air ripped upward
+  }
 
   // Every chain a sound builds is let go once the sound is over (CS-050, FB-893, 2026-10-16: her iPhone in a wave of four, "the fps was just
   // fine, the sfx was just dying"). Safari's engine never lets a WaveShaper or a delay go quiet, even fed silence, so each one and the chain
@@ -2648,7 +2692,7 @@ registerProcessor('cs-tp', CsTp);`;
   }
   // every loop her movement holds, let go: a pause stops the steps that would have (a sprint's charge paused on droned for the whole menu)
   function holdStop() {
-    wind(0, false, 0); slideScrape(0); heelScrape(0); rushHum(0); diveDrone(0); lift(0); grappleReel(0); for (const k in STRAIN) strainHold(k, 0);
+    wind(0, false, 0); slideScrape(0); heelScrape(0); rushHum(0); diveDrone(0); lift(0); grappleReel(0); coilStrain(0, 0); for (const k in STRAIN) strainHold(k, 0);
   }
   function strain(lv, { from = 5, d = 0.45, pan = 0, t = now(), gain = 1, kind = 'jump' } = {}) { // gain: ~0.3 for a charge's ticks, 1 for its launch
     const s = lv - from; if (s <= 0 || !ok()) return; const k = Math.log2(1 + s), K = Math.min(7, k);
@@ -3670,7 +3714,7 @@ registerProcessor('cs-tp', CsTp);`;
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
-    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, heelScrape, brakeBite, pivotPlant, pivotLaunch, driveKick, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
+    wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, heelScrape, brakeBite, pivotPlant, pivotLaunch, coilStrain, coilFull, coilRelease, driveKick, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, handoff, handCatch, coverBreak, stepChain, oneCounter, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,

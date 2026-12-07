@@ -1452,7 +1452,7 @@ Object.assign(Player, {
     this.jcT += dt;
     if (this.jcT < MV.JC_DELAY || !Unlocks.has('chargedJump')) return; // (locked: held, it stays a jump on the let-go)
     if (this.def.jumpHold && this.def.jumpHold(this)) { this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0; return; } // the hero's own (the heavy: held, it loads shells for a launch, heavy.js)
-    if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt * Combat.chargeRate() / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.say('jumpCharged'); }
+    if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt * Combat.chargeRate() / MV.JC_CHARGE); if (this.jumpCharge >= 1) { if (this.def.chargedCue) this.def.chargedCue(this); else Sound.say('jumpCharged'); } } // (a hero's own cue at full: Vee's coil, System E round 2)
     else if (Combat.debt >= MV.JC_COST) { // a tier per 3 Weight, as many as you hold (no ceiling since 2026-10-05)
       this.jcBurnT += dt * Combat.chargeRate();
       if (this.jcBurnT >= MV.JC_BURN_T) {

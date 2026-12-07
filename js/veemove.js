@@ -93,7 +93,8 @@ const VA = {
 // (throw a); 6 the fall, back at katana length. Reach is gameplay: each cut's sector is its blade's length. ──
 // the hand on the scabbard: its elbow back along her side, a little out (the chest's frame, [right, up, forward]). eL −60° had tucked it into
 // her waist (the arm audit, 2026-10-09: 7 cm from her spine); straight out, it read as a hand on her hip from behind (2026-10-09, earlier)
-const VE_PIN = [-0.3, -0.35, -0.88];
+const VE_PIN = [-0.3, -0.35, -0.88], K_RUM = 0.015; // (K_RUM: the coil's overload rumble on the camera, m)
+const COIL_KEYS = ['hx', 'hy', 'hz', 'lean', 'cLean', 'roll', 'yaw', 'cYaw', 'hdP', 'hdY', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'fRa', 'fLa', 'kR', 'kL', 'tR', 'tL', 'rR', 'aR', 'yR', 'eR', 'rL', 'aL', 'yL', 'eL', 'bY', 'bP', 'bR', 'grip']; // (the coil's pose, carried into the release: System E round 2)
 const VEE_STRING = ['s1', 's2', 'sFl', 's3L', 's4L', 's5'];
 const VEE_ENDS = ['sPause', 'vImpale', 'riseCut'], VEE_GROUND = [...VEE_STRING, ...VEE_ENDS]; // the string's branches, each its end (nextKey); the ground string as the player reads it (a queued press only goes to a key in it)
 const VAIR = {}; // her take on the shared air cuts (attackDef)
@@ -947,11 +948,13 @@ const VeeMove = {
   // the same frame for frame): a stop's skid carries the camera on past her (0.25 m at the jog, 0.45 at the sprint), the bite narrows the
   // view 2-3.5° and jolts it for three frames, and it springs back over ~10 frames; a pivot's coil narrows it 2-3°, its launch opens it
   // 3-5° and the camera lags 0.3-0.5 m behind her new way, springing home
+  COILCAM: { in: 0.4, drop: 0.24, fov: 4, slam: 0.15, kick: 9 },
   brakeCam(e, dt) {
     const m = e.vm, b = m?.brake; let c = m?.bc;
     const dv = m?.drive && (m.drive.kickT == null ? m.drive.t0 != null : m.drive.kickT < 0.3) ? m.drive : null; // (the drive's coil, then its kick)
     const ct = !b && !dv && m?.cut?.planted && (m.run?.ck || 0) > 0 ? m.cut : null; // (System D's cut)
-    if (!b && !c && !dv && !ct) return null;
+    const co = !b && !dv && !ct && m && (m.coilK > 0.001 || m.coilRel || (m.bc?.ck || 0) > 0.002) ? m : null; // (round 2: the charged jump's coil and its release)
+    if (!b && !c && !dv && !ct && !co) return null;
     if (!c) c = m.bc = { x: 0, z: 0, vx: 0, vz: 0, f: 0, fv: 0, sx: 0, sy: 0, sh: 0, shA: 0, y: 0, vy: 0 };
     const C = this.BRAKE.cam, I = b ? b.I : 0, mfx = Settings.get('motionFx'); let tx = 0, tz = 0, tf = 0, ty = 0, w = 16, wf = 18;
     if (b && !b.rel && b.kind === 'stop') {
@@ -970,6 +973,11 @@ const VeeMove = {
       if (!ct.camHit) { ct.camHit = true; c.sh = 1; c.shE = [-1, -0.3, 0]; c.shN = 0; c.shA = lerp(this.CUT.thump[0], this.CUT.thump[1], ct.I) * Settings.get('shake'); } // (the plant's thump, 3-4 cm)
       tf = (ct.skid ? -0.5 : 1) * lerp(K[0], K[1], k) * mfx * ck; wf = 26;
       const L = lerp(K[2], K[3], k) * mfx * ck * (ct.skid ? 0 : 1); tx = -ct.N[0] * L; tz = -ct.N[1] * L; w = 26;
+    } else if (co) { // (round 2, Neon: through the coil the camera comes in 40 cm, drops 24 cm and the view tightens 4°, oppressive, a low rumble
+      // past 80%; on the release it is slammed down ~15 cm and the view kicked ~9° wider, letting her rocket up through the frame)
+      c.ck = (m.coilK || 0) >= (c.ck || 0) ? m.coilK || 0 : damp(c.ck, 0, 3.5, dt); // (let go slowly: the slam lands on the dropped camera, not under a spring back up)
+      const K = this.COILCAM, k = Ease.inOutSine(c.ck) * mfx, F = Cam.forward(_vmA); tx = F.x * K.in * k; tz = F.z * K.in * k; ty = -K.drop * k; tf = -K.fov * k; w = 9; wf = 9;
+      if (m.coilRel) { const I = m.coilRel; m.coilRel = 0; c.sh = 1; c.shE = [-0.55, -1, -0.8, -0.5, -0.22, -0.06, 0]; c.shN = 0; c.shA = K.slam * lerp(0.75, 1, I) * Settings.get('shake'); c.pT = 0; c.pA = -K.kick * lerp(0.75, 1, I) * Math.max(0.25, mfx); }
     } else if (b && b.kind === 'pivot') {
       const lk = b.tz < 0 ? -1 : b.tz / this.BRAKE.launchT;
       if (lk >= 0 && !b.camHit) { b.camHit = true; c.sh = 1; c.shE = [-1, -0.3, 0]; c.shN = 0; c.shA = lerp(C.thump[0], C.thump[1], I) * Settings.get('shake'); } // (the plant's thump)
@@ -985,10 +993,11 @@ const VeeMove = {
     let pf = 0; if (c.pT != null) { c.pT += dt; const t2 = 2 / 60, u = c.pT - t2, W = 24; pf = -c.pA * (c.pT < t2 ? c.pT / t2 : (1 + W * u) * Math.exp(-W * u)); if (c.pT > 0.45) c.pT = null; }
     c.fo = c.f + pf;
     if (c.sh > 0) { c.sx = 0; c.sy = c.shA * c.shE[c.shN++]; if (c.shN >= c.shE.length) c.sh = 0; } else c.sx = c.sy = 0;
+    if (co && m.coilRum) c.sy += K_RUM * m.coilRum * Settings.get('shake'); // (the overload's rumble, low and jagged)
     c.sy += c.y; // (vertical, a frame at a time: a damped thump down and one small rebound, never a buzz)
     c.rl = 0; if (c.rT != null) { c.rT += dt; c.rl = c.rA * Math.max(0, 1 - c.rT / 0.1); if (c.rT > 0.1) c.rT = null; }
     { const cr = m?.cut && !b ? m.cut.s * d2r(lerp(this.CUT.roll[0], this.CUT.roll[1], m.cut.I)) * lerp(0.84, 1, clamp01((m.cut.K - 0.64) / 0.36)) * (m.run?.ck || 0) * Settings.get('motionFx') : 0; c.cr = damp(c.cr || 0, cr, 14, dt); c.rl += c.cr; } // (the cut: the view tilted into the bank)
-    if (!b && !dv && !ct && Math.abs(c.cr || 0) < 1e-4 && Math.abs(c.x) + Math.abs(c.z) + Math.abs(c.vx) + Math.abs(c.vz) + Math.abs(c.y) + Math.abs(c.vy) < 1e-4 && Math.abs(c.f) + Math.abs(c.fv) < 1e-3 && c.sh <= 0 && c.pT == null && c.rT == null) { m.bc = null; return null; }
+    if (!b && !dv && !ct && !co && Math.abs(c.cr || 0) < 1e-4 && Math.abs(c.x) + Math.abs(c.z) + Math.abs(c.vx) + Math.abs(c.vz) + Math.abs(c.y) + Math.abs(c.vy) < 1e-4 && Math.abs(c.f) + Math.abs(c.fv) < 1e-3 && c.sh <= 0 && c.pT == null && c.rT == null) { m.bc = null; return null; }
     return c;
   },
   brakeBite(e, m, w, b) {
@@ -2440,7 +2449,8 @@ const VeeMove = {
     this.jumpLayer(P, p, m, v, dt, free, own);
     // (the launch's first drive: on the stride, mvVeeRun folds it into its own line (runState burstK); its boots stay solved)
     if (m.burst) { m.burst.t += dt; const u = m.burst.t / 0.3; if (u >= 1) m.burst = null; else if (!stride) this.mixPose(p, { hy: -0.3, lean: d2r(54), hdP: -d2r(30), fRx: 0.12, fRz: 0.32, fRy: 0.24, tR: 0.3, fLx: -0.12, fLz: -0.62, fLy: 0.06, tL: 0.95, rR: 0.36, aR: d2r(150), yR: -0.4, rL: 0.3, aL: -d2r(20), yL: -0.22, grip: 0 }, 1 - Ease.inQuad(u)); } // the first step: the back leg long, the body one line
-    if (!(P.jumpCharging && P.jumpCharging())) { m.coilL = null; if (P.onGround) m.coilW = 0; }
+    if (!(P.jumpCharging && P.jumpCharging())) { m.coilL = null; if (P.onGround) m.coilW = 0; m.coilHeld = 0; m.coilK = 0; m.coilRum = 0;
+      if (P.coilGlow) { P.coilGlow = Math.max(0, P.coilGlow - dt * 3); } if (m.coilSnd && P === Player) Sound.coilStrain(dt, 0); m.coilSnd = false; } else m.coilSnd = true; // (the glow let go over ~0.3 s; the bed faded once)
     // sheathed under a clip (a landing, a hit): the clip's arms hold a blade that's in its scabbard, so the arms are hers (2026-10-09, the user:
     // "sometimes she's holding the two hand hold pose but there's no sword in that hand")
     if (own && P.vGrip === VG.SHEATH && !m.tr && P.state !== 'attack') { this.mixPose(p, VA.loose, 1); this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); p.grip = 0; this.elbowTo(P, p, 'L', VE_PIN, 1); }
@@ -2756,7 +2766,7 @@ const VeeMove = {
     // the take-off and the walk off an edge
     if (P.onGround) { if (m.jp && m.jp.t > 0.05) m.jp = null; m.jG = true; }
     else if (m.jG && free) { m.jG = false; const up = P.vy > 2, kind = up ? this.jumpKind(P, m, v) : 'fall';
-      m.jp = { t: 0, kind, hy0: m.jhy ?? 0, lead: Math.cos(P.runPhase || 0) >= 0 ? 1 : -1 }; if (kind === 'charged') this.chargeFx(P, m.jcL || 1); m.jcL = 0; }
+      m.jp = { t: 0, kind, hy0: m.jhy ?? 0, lead: Math.cos(P.runPhase || 0) >= 0 ? 1 : -1 }; if (kind === 'charged') { this.chargeFx(P, m.jcL || 1); if (m.coilSnap && P.time - (m.coilSnapT ?? -9) < 0.1) m.jp.snap = { ...m.coilSnap }; } m.jcL = 0; }
     else if (!free) m.jG = false;
     else if (!P.onGround && !m.jp) m.jp = { t: 0, kind: 'fall', hy0: 0, lead: 1, w: 0 }; // (back in the air out of an air dash or an air cut: her fall, eased in)
     const jp = m.jp;
@@ -2773,11 +2783,13 @@ const VeeMove = {
       const w = jp.kind === 'fall' ? sstep(0, J.fallIn, jp.t) : sstep(0, J.inT, jp.t) * (jp.kind === 'charged' ? 1 : 1);
       // the drive: out of the press's (or the coil's) depth, the hips eased up over the push while the boots stay on the floor till the
       // legs are straight, then leave it pointed
-      const D = jp.kind === 'fall' ? 0 : Math.max(K.drive, Math.abs(jp.hy0) * 0.3), E = D > 0 ? Ease.inOutSine(clamp01(jp.t / D)) : 1;
+      // (round 2: the charged release a 3-frame ballistic spear out of the coil (Neon), fast off the floor; the others' drive as it was)
+      const D = jp.kind === 'fall' ? 0 : jp.snap ? 0.1 : Math.max(K.drive, Math.abs(jp.hy0) * 0.3), E = D > 0 ? (jp.snap ? (u) => 1 - (1 - u) ** 3 : Ease.inOutSine)(clamp01(jp.t / D)) : 1; // (the spear: 7/8 of it in 3 frames, then settled into the legs' length over 3, never stopped dead)
       if (E < 1) { q.hy = lerp(jp.hy0, q.hy, E); const floor = gy - P.y + 0.02;
         for (const side of ['R', 'L']) { const fy = Math.max(floor, Math.min(q['f' + side + 'y'], lerp(q.hy, q['f' + side + 'y'], E))); q['f' + side + 'y'] = fy; q['t' + side] = lerp(0.95, q['t' + side], E) * sstep(0.03, 0.18, fy - floor); } // (the toe pointed only once the boot is off the floor: held to it, it stays flat)
         q.lean = lerp(d2r(jp.kind === 'charged' ? 30 : 10), q.lean, E); }
       this.mixPose(p, q, (E < 1 ? 1 : w) * jp.w);
+      if (jp.snap && E < 1) this.mixPose(p, jp.snap, (1 - E) * jp.w); // (the whole coil stretched out of over the push, never dropped on a frame)
     } else if (jp && jp.w <= 0.01) m.jp = null;
   },
   // after the stand's own finish (vee.js pose: finishIdle sets the stand's height whole): the press's sink and the landing's absorb
@@ -2807,11 +2819,13 @@ const VeeMove = {
         if (!run && P.J && (!L.hard || !drawn)) { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, kk); } }
     }
     if (P.onGround) m.jhy = p.hy;
+    // (round 2: the coil's last pose, whole, for the release to stretch out of over 3 frames: the one-frame +17.9 cm torso snap)
+    if (P.onGround && m.coilW > 0.05 && P.jumpCharging && P.jumpCharging()) { const S = m.coilSnap || (m.coilSnap = {}); for (const k of COIL_KEYS) if (typeof p[k] === 'number') S[k] = p[k]; m.coilSnapT = P.time; }
   },
   // the landing's answer on the contact frame, scaled by the fall (the brakes' family): a fan of dark grit and dust off the boots, a scuff
   // ring, the floor cracked under a hard one; the camera's thump; the heel's crack and the stomp under it (Sound.pivotPlant, under the
   // pivot's own level by snd dB: soft, hard). The shared landing's dust, chips and Sound.land stay under it (movement.js onLand)
-  LANDFX: { grit: [4, 18], gritR: [0.3, 0.75], crack: 0.45, thump: [0.05, 0.28], trauma: 0.08, snd: [16, 12.5], sub: [0.2, 1], launch: 3 },
+  LANDFX: { grit: [4, 18], gritR: [0.3, 0.75], crack: 0.45, thump: [0.05, 0.28], trauma: 0.08, snd: [16, 12.5], sub: [0.2, 1], launch: 3, rel: 0 },
   landFx(P, L) {
     if (P !== Player) return; const C = this.LANDFX, I = L.I, x = P.x, y = World.groundAt(P.x, P.z, P.y + 0.3), z = P.z, M = FX.matter?.(x, y, z), col = M ? [M.dark, M.chips[2], '#5c5a62'] : ['#25222a', '#3a3640', '#5c5a62'];
     const n = Math.round(lerp(C.grit[0], C.grit[1], I));
@@ -2826,8 +2840,15 @@ const VeeMove = {
   // the launch's crack over the shared jumpLaunch (pivotLaunch, its level under the ultra sprint's launch)
   chargeFx(P, c) {
     if (P !== Player) return; const I = clamp01(0.6 + 0.4 * c); this.landFx(P, { I, hard: false, quiet: true });
-    Cam.kickDir(0, -1, 0, 0.32 * I * Settings.get('shake')); Cam.addTrauma(0.06 * I);
-    Sound.pivotLaunch(lerp(0.5, 0.9, I), Math.pow(10, -this.LANDFX.launch / 20));
+    // (round 2, Neon: the release a cratering blast: a shockwave ring, a column of dust, concrete chunks flung up, a 2-frame white flash at
+    // her boots; the camera slammed down 12-18 cm and the view kicked 8-10° wider (brakeCam's coil); the 35-60 Hz punch under the launch)
+    const m = this.st(P), gy = World.groundAt(P.x, P.z, P.y + 0.3); m.coilRel = I;
+    if (Settings.get('motionFx') > 0) { FX.ring(P.x, gy + 0.03, P.z, 0.3, 2.2 + 1.2 * I, { color: '#ffffff', life: 0.3, thick: 0.06, ground: true }); FX.star(P.x, gy + 0.1, P.z, 0.55 * I, { color: '#ffffff', life: 0.035 });
+      FX.dust(P.x, gy, P.z, Math.round(6 + 6 * I), { dir: [0, 0], up: 2.2, speed: 2 + 2 * I, size: [0.25, 0.6], life: [0.5, 0.9] }); }
+    for (let i = 0; i < 6 + Math.round(8 * I); i++) { const a = rand(0, TAU), r = crand(1.5, 4); FX.shard(P.x + Math.sin(a) * 0.2, gy + 0.05, P.z + Math.cos(a) * 0.2, Math.sin(a) * r, crand(4, 8), Math.cos(a) * r, { size: crand(0.04, 0.1), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: crand(0.7, 1.2), grav: 22 }); }
+    P.groundCracks(P.x, gy, P.z, 6 + Math.round(4 * I), 1.2 + 0.8 * I, { color: '#d8ccbc', width: 0.03, life: 2.4 });
+    Cam.addTrauma(0.06 * I);
+    Sound.pivotLaunch(lerp(0.5, 0.9, I), Math.pow(10, -this.LANDFX.launch / 20)); Sound.coilRelease(I, Math.pow(10, -this.LANDFX.rel / 20));
   },
   // movement.js onLand: her own landing in place of the shared clip (true: no clip); hard, the knees' stumble (its state and time as they are)
   ownLand(P, v, hard = false) {
@@ -2859,7 +2880,8 @@ const VeeMove = {
     this.dropArms(P, p, 1);
     // Superman (§5): out of a charged jump, rising fast: dead straight, the arms down along her sides, the legs together, toes pointed
     const sup = m.sup ? sstep(1, 6, vy) : 0;
-    if (sup > 0) this.mixPose(p, { lean: d2r(9), hdP: -d2r(8), yaw: -d2r(10), cYaw: d2r(10), rR: 0.22, aR: d2r(122), yR: -0.48, rL: 0.2, aL: -d2r(72), yL: -0.43, fRz: 0.08, fLz: -0.18, fRx: 0.065, fLx: -0.065, fRy: 0.08, fLy: 0.16, tR: 0.65, tL: 0.85, bY: d2r(176), bP: d2r(-58) }, sup);
+    // (round 2, Neon: "an elevator mannequin with both hands on her hips": the arms ripped back and down behind her, the body one spear)
+    if (sup > 0) this.mixPose(p, { lean: d2r(13), hdP: -d2r(10), yaw: -d2r(10), cYaw: d2r(10), rR: 0.3, aR: d2r(168), yR: -0.52, eR: d2r(6), rL: 0.3, aL: -d2r(168), yL: -0.52, eL: -d2r(6), fRz: 0.08, fLz: -0.18, fRx: 0.065, fLx: -0.065, fRy: 0.08, fLy: 0.16, tR: 0.65, tL: 0.85, bY: d2r(176), bP: d2r(-58) }, sup);
     // the fall that warns: falling past the knees' height, the arms windmill; past the deadly height, faster, the legs kicking
     // (2026-10-10, the user: "we need some variants of freefall, she's litteraly swinging her arms, all the damn time": the windmill only
     // where it will really hurt; below it (round 2, Neon) no raised-arm \o/ variants: her drop arms, above)
@@ -2965,27 +2987,35 @@ const VeeMove = {
   // Pitou's coil (§7): a deep squat, the knees wide and high, the free hand flat on the roof between her feet, the head low; the blade's point
   // stabbed into the roof beside her (forward or reversed); deeper with the charge, trembling with it
   coil(P, p, m, t, dt) {
-    if (P === Player) { m.coilL = m.coilL || { stage: 0 }; this.pressure(P, m, Math.min(1, (P.jumpCharge || 0) + (P.jumpTier || 0) * 0.3), m.coilL, dt); }
+    if (P === Player) { m.coilL = m.coilL || { stage: 0 }; this.coilGround(P, m, Math.min(1, (P.jumpCharge || 0) + (P.jumpTier || 0) * 0.3), m.coilL, dt); }
     const c = Math.max(P.jumpCharge || 0, 0) + Math.min(3, P.jumpTier || 0) * 0.12, w = 0.6 + 0.4 * clamp01(c * 2);
-    // (System E: the whole body loading with the charge, Pitou's: sinking, the back rounding, the shoulders hunched and the head down, then
-    // the eyes up at full; a slow heave under a tremor that grows, as if about to go off the planet. Hips 5 cm higher than the old coil's,
-    // so the knees clear the gate's 21 cm)
-    m.coilW = damp(m.coilW ?? 0, w, 18, dt); const cc = clamp01(c), heave = Math.sin(t * 7.5) * 0.008 * cc, tr = Math.sin(t * 47) * (0.002 + 0.006 * cc) + Math.sin(t * 61) * 0.003 * cc;
-    this.mixPose(p, { hy: -0.47 - 0.07 * cc + heave + tr, hz: 0.06, lean: d2r(42 + 10 * cc), cLean: (p.cLean || 0) + d2r(8) * cc, yaw: -d2r(12), cYaw: d2r(10), roll: -d2r(3) + tr * 0.6, hdP: d2r(6 + 10 * cc) - d2r(26) * sstep(0.85, 1, c), hdY: 0,
-      fRx: 0.23 + 0.03 * cc, fRz: 0.25, fLx: -0.25 - 0.03 * cc, fLz: -0.2, fRa: d2r(18), fLa: -d2r(22), kR: d2r(28 + 8 * cc), kL: -d2r(30 + 8 * cc), tR: 0.1, tL: 0.55 }, m.coilW);
+    // (System E round 2, Neon's Pitou test: "a polite deep squat" frozen from f64: never plateauing. The load keeps sinking her across the
+    // whole hold: the charge, then the time held at full. 0-40% a fast drop into a sprinter's coil (hips ~0.6 m, 45°, the feet staggered);
+    // to 85% on down to hips ~0.38 m, the torso pressed over the front thigh (~68°), the right fingertips planted (drawn: the free left);
+    // past 85% the overload: the weight 10 cm forward onto the balls of her feet, the heels lifting, the head snapped up. Under it a heavy
+    // 1.75 Hz breath heave, and over 80% a jagged 2-3 cm shudder; the back's Weight seams flare with it (dress.js coilGlow))
+    m.coilW = damp(m.coilW ?? 0, w, 18, dt); m.coilHeld = (m.coilHeld || 0) + (c >= 1 ? dt : 0);
+    const cc = clamp01(c), ld = clamp01(0.82 * Ease.outQuad(cc) + 0.18 * sstep(0, 0.35, m.coilHeld)), ov = sstep(0.85, 1, cc) * (0.5 + 0.5 * sstep(0, 0.25, m.coilHeld));
+    m.coilK = ld; P.coilGlow = ld * (0.45 + 0.55 * ov) * (0.85 + 0.15 * Math.sin(t * 11));
+    const br = Math.sin(t * TAU * 1.75), sh = sstep(0.8, 1, cc), jag = (Math.sin(t * 9.1) * 0.5 + Math.sin(t * 14.3 + 1.3) * 0.32 + Math.sin(t * 23.7 + 0.4) * 0.18) * sh; // (jagged: three incommensurate low tones, not a buzz)
+    m.coilRum = jag;
+    this.mixPose(p, { hy: -0.4 - 0.28 * ld + 0.012 * ld * br + 0.022 * jag, hz: 0.04 + 0.1 * ov, lean: d2r(40 + 30 * ld) + d2r(1.5) * ld * br, cLean: (p.cLean || 0) + d2r(6 + 6 * ld) + d2r(2) * ld * br, yaw: -d2r(10), cYaw: d2r(8), roll: -d2r(3) + 0.03 * jag,
+      hdP: d2r(4 + 16 * ld) - d2r(44) * ov, hdY: 0,
+      fRx: 0.15, fRz: 0.3, fLx: -0.13, fLz: -0.34 - 0.04 * ld, fRa: d2r(8), fLa: -d2r(10), kR: d2r(14 + 12 * ld), kL: -d2r(16 + 20 * ld), tR: 0.15 + 0.45 * ov, tL: 0.7 + 0.25 * ov }, m.coilW);
     if (P.J) {
-      const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
-      this.handTo(P, p, 'L', P.x + F0 * 0.2 - R0 * 0.04, gy + 0.05, P.z + F2 * 0.2 - R2 * 0.04, m.coilW); p.grip = 0;
-      if (P.vGrip === VG.SHEATH) this.handTo(P, p, 'R', P.x + F0 * 0.2 + R0 * 0.06, gy + 0.05, P.z + F2 * 0.2 + R2 * 0.06, m.coilW);
-      else { // both hands on the roof as sheathed (that one reads; the user, 2026-10-10: "Charged jump when sword is sheethed is looking great ... But
-        // unsheethed her arms still looks 20 kinds of wrong"): the right flat beside the left, the blade lying along her forearm on the roof
-        // (reversed: back past her elbow; forward: out ahead along the roof)
-        // (round 2, Neon: forward along the roof the blade ran through her right shin: the sword arm swept back and out, the katana
-        // carried back-right off the floor and clear of her legs, her run's line; the free left hand on the roof)
+      const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3), hk = m.coilW * sstep(0.05, 0.45, ld); // (the hand clawing down, then planted)
+      const fw = 0.42 + 0.06 * ov;
+      if (P.vGrip === VG.SHEATH) { // the right's fingertips on the roof ahead of the front boot, the left clamping the saya
+        this.handTo(P, p, 'R', P.x + F0 * fw + R0 * 0.12, gy + 0.03, P.z + F2 * fw + R2 * 0.12, hk); p.grip = 0;
+        this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, m.coilW); this.elbowTo(P, p, 'L', VE_PIN, m.coilW);
+      } else { // (round 2, Neon: forward along the roof the blade ran through her right shin: the free left on the roof, the sword arm swept
+        // back and out, the katana carried back-right off the floor and clear of her legs, her run's line)
+        this.handTo(P, p, 'L', P.x + F0 * fw - R0 * 0.1, gy + 0.03, P.z + F2 * fw - R2 * 0.1, hk); p.grip = 0;
         if (P.vGrip === VG.REV) this.mixPose(p, { rR: 0.4, aR: d2r(140), yR: -0.3, eR: d2r(18), bY: d2r(182), bP: d2r(60), bR: d2r(90) }, m.coilW);
-        else this.mixPose(p, { rR: 0.42, aR: d2r(140), yR: -0.26, eR: d2r(18), bY: d2r(150), bP: d2r(-4), bR: d2r(90) }, m.coilW);
+        else this.mixPose(p, { rR: 0.42, aR: d2r(140), yR: -0.22, eR: d2r(18), bY: d2r(150), bP: d2r(10), bR: d2r(90) }, m.coilW);
       }
     }
+    if (P === Player) Sound.coilStrain(dt, ld * (0.6 + 0.4 * cc));
   },
 
   // a change of grip, moving the hands: the flip (the blade turned once round her hand, forward to reversed or back) here; the draw and the
@@ -3118,6 +3148,20 @@ const VeeMove = {
     const st = c >= 0.98 ? 3 : c >= 0.6 ? 2 : c >= 0.3 ? 1 : 0; if (st > L.stage) { L.stage = st; this.crack(P, 0.6 + st * 0.35); }
     L.grit = (L.grit || 0) - dt; if (L.grit <= 0) { L.grit = 0.05 / (0.3 + c); const a = crand(0, TAU), r = crand(0.15, 0.6), gy = World.groundAt(P.x, P.z, P.y + 0.3); FX.chips(P.x + Math.sin(a) * r, gy, P.z + Math.cos(a) * r, { dir: [0, 1, 0], n: 1, speed: [0.8, 1.6 + 2 * c], size: [0.015, 0.04] }); }
     if (crand(0, 1) < (0.2 + 0.8 * c) * k) { const J = P.J, f = crand(0, 1) < 0.5, ft = f ? J.ftR : J.ftL, hp = f ? J.hpR : J.hpL, u = crand(0, c); FX.spark(lerp(ft.x, hp.x, u), lerp(ft.y, hp.y, u), lerp(ft.z, hp.z, u), crand(-0.3, 0.3), crand(0.5, 1.6), crand(-0.3, 0.3), { color: COL.gold, life: 0.16, grav: 0 }); }
+  },
+  // the coil's ground failing under her (System E round 2, Neon: the static orange spokes were "a battery meter"; the ultra sprint keeps
+  // pressure): grit trembling on the roof from 30%, pebbles lifting off it and hanging from 60%, the slab cracking outward in concrete
+  // white stage by stage (20, 40, 60, 80, 95%), each a bigger web; at full, a ring of dust pulled in to her boots every ~0.4 s
+  coilGround(P, m, c, L, dt) {
+    const k = Settings.get('motionFx'); if (!(k > 0) || !P.J) return; const gy = World.groundAt(P.x, P.z, P.y + 0.3), x = P.x, z = P.z;
+    const st = c >= 0.95 ? 5 : c >= 0.8 ? 4 : c >= 0.6 ? 3 : c >= 0.4 ? 2 : c >= 0.2 ? 1 : 0;
+    if (st > L.stage) { L.stage = st; const r = 0.35 + 0.28 * st; P.groundCracks(x, gy, z, 3 + st * 2, r, { color: '#d8ccbc', width: 0.016 + 0.005 * st, life: 2.6 });
+      if (st >= 2) FX.ring(x, gy + 0.03, z, 0.2, r + 0.3, { color: '#d9d2c6', life: 0.2, thick: 0.03, ground: true }); FX.dust(x, gy, z, 2 + st, { speed: 1 + 0.4 * st, size: [0.12, 0.3] }); Cam.kickDir(0, -1, 0, 0.03 + 0.02 * st); }
+    L.grit = (L.grit || 0) - dt; if (L.grit <= 0 && c > 0.3) { L.grit = 0.06 / (0.2 + c); const a = crand(0, TAU), r = crand(0.15, 0.7); // (the grit trembling: a hop off the roof)
+      FX.shard(x + Math.sin(a) * r, gy + 0.01, z + Math.cos(a) * r, crand(-0.1, 0.1), crand(0.4, 0.9), crand(-0.1, 0.1), { size: crand(0.012, 0.03), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: 0.35, grav: 14 }); }
+    L.peb = (L.peb || 0) - dt; if (L.peb <= 0 && c > 0.6) { L.peb = 0.09 / c; const a = crand(0, TAU), r = crand(0.25, 0.9); // (pebbles lifting and hanging: almost no gravity)
+      FX.shard(x + Math.sin(a) * r, gy + 0.02, z + Math.cos(a) * r, -Math.sin(a) * 0.08, crand(0.3, 0.7) * c, -Math.cos(a) * 0.08, { size: crand(0.02, 0.05), color: cpick(['#3a3640', '#5c5a62', '#25222a']), life: crand(0.6, 1.0), grav: 0.6 }); }
+    L.suck = (L.suck || 0) - dt; if (L.suck <= 0 && c >= 0.98) { L.suck = 0.4; FX.ring(x, gy + 0.03, z, 1.6, 0.25, { color: '#d9d2c6', life: 0.3, thick: 0.035, ground: true, ease: 'inCubic' }); } // (the air pulled in)
   },
   crack(P, r) { const gy = World.groundAt(P.x, P.z, P.y + 0.3); P.groundCracks(P.x, gy, P.z, 4 + Math.round(r * 3), r, { color: '#ffb35a', width: 0.03, life: 2.4 }); FX.ring(P.x, gy + 0.03, P.z, 0.2, r + 0.4, { color: '#e8dccb', life: 0.25, thick: 0.04, ground: true }); FX.dust(P.x, gy, P.z, 4, { speed: 1.5 + r, size: [0.15, 0.35] }); Cam.kickDir(0, -1, 0, 0.06 + 0.04 * r); },
   // in the blocks: the right foot ahead, the left knee near the roof behind, the hands down on the roof, low and leaning, the head down
