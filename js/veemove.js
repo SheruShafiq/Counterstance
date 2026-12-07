@@ -954,7 +954,7 @@ const VeeMove = {
     const dv = m?.drive && (m.drive.kickT == null ? m.drive.t0 != null : m.drive.kickT < 0.3) ? m.drive : null; // (the drive's coil, then its kick)
     const ct = !b && !dv && m?.cut?.planted && (m.run?.ck || 0) > 0 ? m.cut : null; // (System D's cut)
     const co = !b && !dv && !ct && m && (m.coilK > 0.001 || m.coilRel || (m.bc?.ck || 0) > 0.002) ? m : null; // (round 2: the charged jump's coil and its release)
-    if (!b && !c && !dv && !ct && !co) return null;
+    if (!b && !c && !dv && !ct && !co && !m?.landCam) return null;
     if (!c) c = m.bc = { x: 0, z: 0, vx: 0, vz: 0, f: 0, fv: 0, sx: 0, sy: 0, sh: 0, shA: 0, y: 0, vy: 0 };
     const C = this.BRAKE.cam, I = b ? b.I : 0, mfx = Settings.get('motionFx'); let tx = 0, tz = 0, tf = 0, ty = 0, w = 16, wf = 18;
     if (b && !b.rel && b.kind === 'stop') {
@@ -984,6 +984,10 @@ const VeeMove = {
       if (lk < 0) { tf = -lerp(C.coil[0], C.coil[1], I) * sstep(0.1, 0.85, b.u); wf = 14; }
       else if (lk < 1.6 && !(b.rel > 0.05)) { tf = lerp(C.kick[0], C.kick[1], I) * mfx; wf = 30; const L = lerp(C.lag[0], C.lag[1], I) * mfx; tx = -b.N[0] * L; tz = -b.N[1] * L; w = 26; }
     }
+    // (round 2, D, Neon: the landing's thump felt: down on the contact frame by the fall (light 2.5, standing 5, a 3 m fall or the charged
+    // jump 10, hard 21 cm), critically sprung back over ~10 frames; a hard one shaken ±2 cm side to side for 3 frames)
+    if (m?.landCam) { const A = m.landCam.A * Settings.get('shake'); c.sh = 1; c.shE = [-0.7, -1, -0.86, -0.66, -0.47, -0.31, -0.19, -0.1, -0.04, 0]; c.shN = 0; c.shA = A;
+      c.shX = m.landCam.hard ? [0, 0.02, -0.02, 0.012, 0].map((x) => x * Settings.get('shake')) : null; m.landCam = null; }
     // springs, a little under-damped: the camera sails on and settles back
     const sp = (x, v, t, W, z) => v + (W * W * (t - x) - 2 * z * W * v) * dt;
     c.vx = sp(c.x, c.vx, tx, w, 0.6); c.vz = sp(c.z, c.vz, tz, w, 0.6); c.x += c.vx * dt; c.z += c.vz * dt;
@@ -992,7 +996,7 @@ const VeeMove = {
     // the bite's punch: an envelope, not a spring (no rebound): in over 2 frames, out critically damped over ~11
     let pf = 0; if (c.pT != null) { c.pT += dt; const t2 = 2 / 60, u = c.pT - t2, W = 24; pf = -c.pA * (c.pT < t2 ? c.pT / t2 : (1 + W * u) * Math.exp(-W * u)); if (c.pT > 0.45) c.pT = null; }
     c.fo = c.f + pf;
-    if (c.sh > 0) { c.sx = 0; c.sy = c.shA * c.shE[c.shN++]; if (c.shN >= c.shE.length) c.sh = 0; } else c.sx = c.sy = 0;
+    if (c.sh > 0) { c.sx = c.shX ? c.shX[c.shN] || 0 : 0; c.sy = c.shA * c.shE[c.shN++]; if (c.shN >= c.shE.length) { c.sh = 0; c.shX = null; } } else c.sx = c.sy = 0;
     if (co && m.coilRum) c.sy += K_RUM * m.coilRum * Settings.get('shake'); // (the overload's rumble, low and jagged)
     c.sy += c.y; // (vertical, a frame at a time: a damped thump down and one small rebound, never a buzz)
     c.rl = 0; if (c.rT != null) { c.rT += dt; c.rl = c.rA * Math.max(0, 1 - c.rT / 0.1); if (c.rT > 0.1) c.rT = null; }
@@ -2825,16 +2829,18 @@ const VeeMove = {
   // the landing's answer on the contact frame, scaled by the fall (the brakes' family): a fan of dark grit and dust off the boots, a scuff
   // ring, the floor cracked under a hard one; the camera's thump; the heel's crack and the stomp under it (Sound.pivotPlant, under the
   // pivot's own level by snd dB: soft, hard). The shared landing's dust, chips and Sound.land stay under it (movement.js onLand)
-  LANDFX: { grit: [4, 18], gritR: [0.3, 0.75], crack: 0.45, thump: [0.05, 0.28], trauma: 0.08, snd: [16, 12.5], sub: [0.2, 1], launch: 3, rel: 0 },
+  LANDFX: { grit: [4, 18], gritR: [0.3, 0.75], crack: 0.45, thump: { v: [[9.4, 0.025], [11.3, 0.05], [14.1, 0.055], [15.2, 0.1], [21, 0.12]], hard: 0.21 }, trauma: 0.08, snd: [[0.36, 14.75], [0.47, 12.9], [0.68, 9.8], [0.72, 9.6], [1, 12.5]], sub: [[0.36, 0.2], [0.47, 0.45], [0.68, 0.9], [1, 1]], launch: 3, rel: 0 }, // (round 2: snd/sub by the fall's I, [I, dB under / stomp]: the standing landing +1.5 dB, a 3 m fall and the charged one ~+4 with more 50-90 Hz, the light and hard ones as they were)
   landFx(P, L) {
+    const tab = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
     if (P !== Player) return; const C = this.LANDFX, I = L.I, x = P.x, y = World.groundAt(P.x, P.z, P.y + 0.3), z = P.z, M = FX.matter?.(x, y, z), col = M ? [M.dark, M.chips[2], '#5c5a62'] : ['#25222a', '#3a3640', '#5c5a62'];
     const n = Math.round(lerp(C.grit[0], C.grit[1], I));
     for (let i = 0; i < n; i++) { const a = rand(0, TAU), vy = crand(1.1, 2.0), r = crand(C.gritR[0], C.gritR[1]) * lerp(0.6, 1, I), h = r * 22 / (2 * vy);
       FX.shard(x + Math.sin(a) * 0.08, y + 0.03, z + Math.cos(a) * 0.08, Math.sin(a) * h, vy, Math.cos(a) * h, { size: crand(0.018, 0.045) * lerp(1, 1.5, I), color: cpick(col), life: crand(0.45, 0.85), grav: 22 }); }
     if (Settings.get('motionFx') > 0) FX.ring(x, y + 0.03, z, 0.2, 0.7 + 1.1 * I, { color: '#d9d2c6', life: 0.22 + 0.1 * I, thick: 0.03 + 0.03 * I, ground: true });
     if (I >= C.crack && P.groundCracks) P.groundCracks(x, y, z, 2 + Math.round(5 * I), 0.45 + 0.7 * I, { color: '#d8ccbc', width: 0.018 + 0.014 * I, life: 0.6 + 0.6 * I });
-    Cam.kickDir(0, -1, 0, lerp(C.thump[0], C.thump[1], I) * Settings.get('shake')); if (L.hard) Cam.addTrauma(C.trauma);
-    if (!L.quiet) Sound.pivotPlant(lerp(0.15, 0.9, I * I), Math.pow(10, -lerp(C.snd[0], C.snd[1], I) / 20), lerp(C.sub[0], C.sub[1], I));
+    if (!L.quiet) { const T = C.thump; let A = L.hard ? T.hard : T.v[T.v.length - 1][1]; if (!L.hard) for (let i = 0; i < T.v.length; i++) if (L.v <= T.v[i][0]) { const a = T.v[i - 1] || T.v[0], b = T.v[i]; A = i ? lerp(a[1], b[1], (L.v - a[0]) / (b[0] - a[0])) : b[1]; break; }
+      this.st(P).landCam = { A, hard: L.hard }; } if (L.hard) Cam.addTrauma(C.trauma); // (the thump: brakeCam's envelope, frame-exact)
+    if (!L.quiet) Sound.pivotPlant(lerp(0.15, 0.9, I * I), Math.pow(10, -tab(C.snd, I) / 20), tab(C.sub, I));
   },
   // the charged jump's release (System E): the floor answers the push, the grit thrown wide and a ring, the camera punched down off it,
   // the launch's crack over the shared jumpLaunch (pivotLaunch, its level under the ultra sprint's launch)
