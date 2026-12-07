@@ -2012,7 +2012,7 @@ registerProcessor('cs-tp', CsTp);`;
     tone({ type: 'sine', f: 120, f2: 48, t, a: 0.002, d: 0.12, gain: 0.7 * k, dest: d });
   }
   // the levels of the moves' sounds rebuilt from contact (2026-12-07), each matched to the old one's A-weighted energy through the master chain
-  const MV_LV = { jp: 1.6, jpg: 2.5, as: 0.33, cf: 0.6, cr: 0.7, crt: 9, crf: 1, ld: 2.7, pl: 1.5, dk: 3, ad: 0.18 }; // (r2: pl pivotLaunch's contact, dk driveKick's grains, ad the air dash, crt the release's debris and settle, crf its front) // (jpg: jumpPush's grit, crt: the release's tail: the master's limiter holds their fronts, so their level is in their length)
+  const MV_LV = { jp: 1.6, jpg: 2.5, as: 0.33, cf: 0.6, cr: 0.7, crt: 9, crf: 1, ld: 2.7, pl: 1.5, dk: 3, ad: 0.24 }; // (r2: pl pivotLaunch's contact, dk driveKick's grains, ad the air dash, crt the release's debris and settle, crf its front) // (jpg: jumpPush's grit, crt: the release's tail: the master's limiter holds their fronts, so their level is in their length)
   // The player's dash, say('dash') (2026-12-07, the director: "I also don't like dash sfx"). It was dashTear above: a crack, a 170 ms
   // flanged white-noise tear falling 1.4 kHz -> 380 Hz and a 120 -> 48 Hz sine, 91% of its A-weighted energy the flanged air (dashTear
   // stays for the ultra sprint's gear shifts and tears and the rest). Now no whoosh: contact, in the heel's language (heelScrape), nothing
@@ -2020,7 +2020,7 @@ registerProcessor('cs-tp', CsTp);`;
   // into the grit, the body leaving (a 95 -> 46 Hz thump in 40 ms, a 260 Hz brown knock), six grains of grit kicked back in ~50 ms and the
   // trousers snapped taut (three grains of cloth 6-9 ms apart). B, a two-beat stomp: both heels driven in 32 ms apart, each a crack, a bite
   // and a low knock, a sub under the second, then the grit thrown after them scattering out to ~110 ms. DASH: which one plays (B kept)
-  const DASH = 'A', DASH_LV = DASH === 'A' ? 0.15 : 0.19; // (each matched to the old dash's A-weighted energy through the master chain)
+  const DASH = 'A', DASH_LV = DASH === 'A' ? 0.24 : 0.19; // (r3: A +2.8 dB, "level is polite") // (each matched to the old dash's A-weighted energy through the master chain)
   function grain(t, g, dest, f = crand(600, 1400), d = crand(0.004, 0.009)) { // one grain of grit: a low-mid crunch over a ~260 Hz body (the heel's)
     noise({ t, a: 0.0004, d, gain: 1.6 * g, dest, filter: 'bandpass', f, f2: f * 0.7, q: 1.4, shaper: softCurve });
     noise({ buf: brown, t, a: 0.001, d: 0.012, gain: 0.8 * g, dest, filter: 'bandpass', f: 260, q: 1.2 });
@@ -2057,6 +2057,8 @@ registerProcessor('cs-tp', CsTp);`;
     clothSnap(t, 3, 1.4, h); // the cloth cracked
     tone({ type: 'sine', f: 140, f2: 62, t: t + 0.002, a: 0.002, d: 0.05, gain: 0.9, dest: c, fEnd: 0.035 }); // the body's knock
     noise({ buf: brown, t: t + 0.002, a: 0.001, d: 0.025, gain: 1.5, dest: h, filter: 'lowpass', f: 300, shaper: hardCurve });
+    noise({ buf: brown, t: t + 0.003, a: 0.002, d: 0.045, gain: 2.4, dest: h, filter: 'bandpass', f: 180, q: 0.9, shaper: softCurve }); // (r3) the whole body in it: 120-250 Hz
+    tone({ type: 'sine', f: 230, f2: 120, t: t + 0.003, a: 0.002, d: 0.04, gain: 0.7, dest: c, fEnd: 0.03 });
     crack({ t: t + 0.014, gain: 0.3, dest: c, f: 4200, d: 0.002 }); ring({ f: 3900, partials: [1, 1.52], t: t + 0.014, d: 0.022, gain: 0.07, dest: c, verbAmt: 0 }); // the saya's tick
   }
   // dropping into a slide: a thud, a burst of scrape, grit
@@ -2267,7 +2269,8 @@ registerProcessor('cs-tp', CsTp);`;
       const lf = ctx.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 180;
       roarG = ctx.createGain(); roarG.gain.value = 0; b.connect(lf); lf.connect(roarG); roarG.connect(sfx); b.start();
     }
-    if (!diving && typeof Player !== 'undefined' && Player.hero === 'vee') fallV = 0; // (r2, 2026-12-07, the director's "air blow": no falling wind under Vee, only a dive's; her rush's wind as it was)
+    if (!diving && typeof Player !== 'undefined' && Player.hero === 'vee') { fallV = 0; // (r2, 2026-12-07, the director's "air blow": no falling wind under Vee, only a dive's; her rush's wind as it was)
+      if (Player.state === 'dash') hs = Math.min(hs, Player.preDashSpeed || 0); } // (r3: nor a dash's: its wind is the speed she brought into it, the sprint's bed or nothing; the ultra sprint's launch is not a dash)
     const t = now(), airV = Math.max(fallV - 8, (hs - 9.5) * 1.35), k = Math.max(0, airV);
     const rushShear = hs > 13.5 ? clamp01((hs - 13.5) / 10) : 0;
     // The rush on the ground (2026-12-05, the user: "the wind sfx during ultra sprint is painfully loud"): the law above took the wind's
