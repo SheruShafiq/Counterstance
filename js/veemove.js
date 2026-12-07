@@ -2792,7 +2792,7 @@ const VeeMove = {
   // the landing's answer on the contact frame, scaled by the fall (the brakes' family): a fan of dark grit and dust off the boots, a scuff
   // ring, the floor cracked under a hard one; the camera's thump; the heel's crack and the stomp under it (Sound.pivotPlant, under the
   // pivot's own level by snd dB: soft, hard). The shared landing's dust, chips and Sound.land stay under it (movement.js onLand)
-  LANDFX: { grit: [4, 18], gritR: [0.3, 0.75], crack: 0.45, thump: [0.05, 0.28], trauma: 0.08 },
+  LANDFX: { grit: [4, 18], gritR: [0.3, 0.75], crack: 0.45, thump: [0.05, 0.28], trauma: 0.08, snd: [16, 12.5], sub: [0.2, 1], launch: 3 },
   landFx(P, L) {
     if (P !== Player) return; const C = this.LANDFX, I = L.I, x = P.x, y = World.groundAt(P.x, P.z, P.y + 0.3), z = P.z, M = FX.matter?.(x, y, z), col = M ? [M.dark, M.chips[2], '#5c5a62'] : ['#25222a', '#3a3640', '#5c5a62'];
     const n = Math.round(lerp(C.grit[0], C.grit[1], I));
@@ -2801,12 +2801,14 @@ const VeeMove = {
     if (Settings.get('motionFx') > 0) FX.ring(x, y + 0.03, z, 0.2, 0.7 + 1.1 * I, { color: '#d9d2c6', life: 0.22 + 0.1 * I, thick: 0.03 + 0.03 * I, ground: true });
     if (I >= C.crack && P.groundCracks) P.groundCracks(x, y, z, 2 + Math.round(5 * I), 0.45 + 0.7 * I, { color: '#d8ccbc', width: 0.018 + 0.014 * I, life: 0.6 + 0.6 * I });
     Cam.kickDir(0, -1, 0, lerp(C.thump[0], C.thump[1], I) * Settings.get('shake')); if (L.hard) Cam.addTrauma(C.trauma);
+    if (!L.quiet) Sound.pivotPlant(lerp(0.15, 0.9, I * I), Math.pow(10, -lerp(C.snd[0], C.snd[1], I) / 20), lerp(C.sub[0], C.sub[1], I));
   },
   // the charged jump's release (System E): the floor answers the push, the grit thrown wide and a ring, the camera punched down off it,
   // the launch's crack over the shared jumpLaunch (pivotLaunch, its level under the ultra sprint's launch)
   chargeFx(P, c) {
     if (P !== Player) return; const I = clamp01(0.6 + 0.4 * c); this.landFx(P, { I, hard: false, quiet: true });
     Cam.kickDir(0, -1, 0, 0.32 * I * Settings.get('shake')); Cam.addTrauma(0.06 * I);
+    Sound.pivotLaunch(lerp(0.5, 0.9, I), Math.pow(10, -this.LANDFX.launch / 20));
   },
   // movement.js onLand: her own landing in place of the shared clip (true: no clip); hard, the knees' stumble (its state and time as they are)
   ownLand(P, v, hard = false) {
