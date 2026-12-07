@@ -397,7 +397,7 @@ const VeeMove = {
   DRIVE: { end: 0.1, pivotAt: 65, faceAt: 75, pivotT: 0.065, pvKick: 0.025, pvMin: 0.07, pvZ: 0.05,
     idle: { drop: 0.105, lean: 28, tip: 0.22, hz: [-0.09, 0.06], coil: [18, 24, 7], rise: 0.045, kick: 0.05, T: 0.3, fall: 0.28, I: 0.6, cam: [3, 0.32, -0.7, -0.025, 0] },
     walk: { drop: 0.09, lean: 20, tip: 0.16, hz: [-0.05, 0.05], coil: [12, 16, 5], rise: 0.04, kick: 0.035, T: 0.24, fall: 0.28, I: 0.45, cam: [2, 0.22, -0.5, -0.018, 0] },
-    dash: { drop: 0.045, lean: 8, tip: 0.08, hz: [0, 0.04], coil: [12, 16, 6], rise: 0.03, kick: 0, T: 0.22, fall: 0.3, I: 1, cam: [3.2, 0.35, 0, 0, -0.035], flare: [0.38, 25, 0.05, 0.1] },
+    dash: { drop: 0.045, lean: 8, tip: 0.08, hz: [0, 0.04], coil: [12, 16, 6], rise: 0.03, kick: 0, T: 0.22, fall: 0.3, I: 1, cam: [3.2, 0.35, 0, 0, -0.035], flare: [0.5, 25, 0.06, 0.12] },
     gear: { drop: 0.06, lean: 12, tip: 0.1, hz: [-0.03, 0.05], coil: [15, 20, 6], rise: 0.035, kick: 0.015, T: 0.26, fall: 0.3, I: 0.8, cam: [2.6, 0.28, -0.5, -0.015, 0], flare: [0.21, 32, 0.06, 0.13] } }, // (flare: the sprint carry's whip, fastCarry: m out, blade deg, its fade [from, to] s)
   driveLive(e) {
     const m = this.st(e), d = m.drive, speed = Math.hypot(e.vx, e.vz);
@@ -427,7 +427,6 @@ const VeeMove = {
       const q = w.feet.find((f) => f.down); w.dkPush = q ? q.side : null; d.push = w.dkPush; w.dkPush0 = w.dkPush; w.dkSeed = !!q; if (q) q.weld = true; // (the push boot taken from where it stands, never blended toward the stand's root-carried foot: runBoot)
       e.anim.procBlendDur = Math.min(e.anim.procBlendDur, 0.1); w.blend = 0.1; } // (the coil on its own frames: the stand's pose handed over in ~0.1 s, never sprung in over the jog's 0.24)
     if (d.kind === 'dash' || d.kind === 'gear') { const q = w.feet.find((f) => f.down); if (q && !d.push) d.push = q.side; }
-    if (d.kind === 'dash' && !d.bl) { d.bl = true; e.anim.procBlendDur = Math.min(e.anim.procBlendDur, 0.12); } // (the catch's roll and flare on its own frames, not sprung in over the jog's 0.24 s)
     d.sg = (d.push || 'L') === 'L' ? 1 : -1;
     d.t += dt;
     // the pivot: the welded outside boot turned on its ball with her, the drive's clock held till she faces where she is going
