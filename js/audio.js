@@ -524,44 +524,38 @@ registerProcessor('cs-tp', CsTp);`;
   // air tear with a chest under it, a cloth whip and a clean kick, sustained like the rush's. Everything scales with the speed she brings in
   // (I: 0.45 a run, 1 a sprint), once, on the whole hit (measured: scratch/vee_moves/brake/ameas2.mjs, A-weighted)
   const brkS = (I) => clamp01((I - 0.45) / 0.55), brkDb = (db, I) => Math.pow(10, -db * (1 - brkS(I)) / 20);
-  let hsG = null, hsB, hsR, hsDk = -1, hsDkW = 0, hsCut = -1;
-  // the scrape's two noises, made once: the blade's (white under an irregular 25-55 Hz chatter, the heel skipping on the aggregate) and the
-  // concrete's (pink grit under the same chatter, struck by irregular 1-4 ms chips, ~350 a second, a few of them big)
-  function chatterBufs() {
-    const r = ctx.sampleRate, n = 2 * r, W = new Float32Array(n), G = new Float32Array(n); let ph = 0, f = 40, b0 = 0, b1 = 0, b2 = 0, am = 1, amT = 1;
-    for (let i = 0; i < n; i++) {
-      f = clamp(f + (Math.random() - 0.5) * 0.6, 25, 55); ph += 2 * Math.PI * f / r; if (Math.random() < 30 / r) ph += Math.random() * Math.PI; // (its rate wanders, its phase jumps)
-      if (i % 64 === 0) amT = 0.35 + 0.65 * Math.random(); am += (amT - am) * 0.004; const ch = am * (0.45 + 0.55 * Math.abs(Math.sin(ph)));
-      const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.0527; // (pink, Kellet's)
-      W[i] = w * ch; G[i] = (b0 + b1 + b2 + w * 0.1848) * 0.22 * ch;
-    }
-    for (let i = 0; i < n;) { i += Math.round(-Math.log(1 - Math.random()) * r / 350); const L = Math.round((0.001 + Math.random() * 0.003) * r), A = Math.pow(Math.random(), 2.2) * 1.4;
-      for (let j = 0; j < L && i + j < n; j++) G[i + j] += (Math.random() * 2 - 1) * A * Math.exp(-4 * j / L); }
-    const mk = (x) => { let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); const b = ctx.createBuffer(1, n, r); b.getChannelData(0).set(x.map((v) => v / p)); return b; };
-    return [mk(W), mk(G)];
+  let hsG = null, hsDk = -1, hsDkW = 0, hsCut = -1, hsOn = false, hsNext = 0;
+  // the heel on the floor (2026-12-07 r2; the director on the old one, a looped bed of chattered white and pink noise: "I don't like that
+  // particular sfx in general"): no bed, grains. A, a dry stuttered drag: a hard tick as the heel bites, then grains of grit 16-34 ms
+  // apart (closer the faster she slides), each a few ms of low-mid crunch (0.6-1.4 kHz) over a ~260 Hz body, a harder chip now and
+  // then; no ring, no hiss, nothing held. B, heel chatter: the stiletto's stick-slip, sparser hard taps 35-70 ms apart, each a click and
+  // a short low knock. As long as its caller holds it, a frame at a time (a cut's ~0.1 s, the sprint skid's ~0.3-0.5 s); scaled by I
+  // (the speed: brkDb), k (the shed speed) and lvG (the context: veemove.js ctxK) as before. HEEL: which one plays
+  const HEEL = 'A';
+  function heelTick(t, lv, o) {
+    crack({ t, gain: 0.5 * lv, dest: o, f: 2600, d: 0.004 });
+    noise({ t, a: 0.0003, d: 0.01, gain: 1.4 * lv, dest: o, filter: 'bandpass', f: 1600, f2: 900, q: 1.5, shaper: hardCurve });
+    noise({ buf: brown, t, a: 0.001, d: 0.028, gain: 1.3 * lv, dest: o, filter: 'lowpass', f: 420, f2: 200 });
+  }
+  function heelGrain(t, lv, o) {
+    if (HEEL === 'A') { const g = lv * (0.7 + Math.random() * 0.6), f = 600 + Math.random() * 800;
+      noise({ t, a: 0.0006, d: 0.006 + Math.random() * 0.008, gain: 1.6 * g, dest: o, filter: 'bandpass', f, f2: f * 0.7, q: 1.4, shaper: softCurve }); // the grit
+      noise({ buf: brown, t, a: 0.001, d: 0.012, gain: 1.0 * g, dest: o, filter: 'bandpass', f: 260, q: 1.2 }); // its body
+      if (Math.random() < 0.3) crack({ t, gain: 0.12 * g, dest: o, f: 2200 + Math.random() * 900, d: 0.002 }); // a harder chip
+    } else { const g = lv * (0.8 + Math.random() * 0.4);
+      crack({ t, gain: 0.35 * g, dest: o, f: 1800 + Math.random() * 1200, d: 0.003 }); // the tap
+      tone({ type: 'sine', f: 190 + Math.random() * 40, f2: 120, t, a: 0.001, d: 0.03, gain: 0.5 * g, dest: o, fEnd: 0.02 }); // its knock
+      noise({ t: t + 0.002, a: 0.0005, d: 0.01, gain: 0.8 * g, dest: o, filter: 'bandpass', f: 1100, q: 2 }); }
   }
   function heelScrape(v, k = 0, I = 1, m = 0, lvG = 1) { // (m: 1 the duck the frame before the bite; the cut on the bite: brakeGap; lvG: a level under it, the jog's: veemove.js ctxK)
     if (!ctx || !started) return;
-    if (!hsG) {
-      const [cw, cg] = chatterBufs(), s = ctx.createBufferSource(); s.buffer = cw; s.loop = true;
-      const sum = ctx.createGain(), ws = ctx.createWaveShaper(); ws.curve = softCurve;
-      hsB = [[1150, 2200, 10, 3.6], [2300, 4000, 9, 3], [3700, 6300, 8, 2.4]].map(([f0, f1, q, g]) => { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = q; b.frequency.value = f0; const gg = ctx.createGain(); gg.gain.value = g; s.connect(b); b.connect(gg); gg.connect(sum); return [b, f0, f1]; });
-      const gs = ctx.createBufferSource(); gs.buffer = cg; gs.loop = true; hsR = ctx.createBiquadFilter(); hsR.type = 'bandpass'; hsR.Q.value = 1; hsR.frequency.value = 320;
-      const gr = ctx.createGain(); gr.gain.value = 5.5; gs.connect(hsR); hsR.connect(gr); gr.connect(sum);
-      hsG = ctx.createGain(); hsG.gain.value = 0; sum.connect(ws); ws.connect(hsG); hsG.connect(sfx); s.start(); gs.start();
-    }
-    const t = now(), g = hsG.gain, on = !muted && v > 0.05 && !(t - hsCut < 0.15), lv = 0.1 * brkDb(2.5, I) * (0.7 + 0.3 * k) * lvG;
-    if (t - hsCut < 0.15) return; // (the cut on the bite stands: nothing in the frames after it raises the scrape, nor glides it out)
-    if (on && m === 1) { // the duck, on the audio clock: from where the gain is, now, to -18 dB in ~1.5 ms (a glide could be overtaken by the cut)
-      if (hsDk < 0 || t - hsDk > 0.05) { const v0 = Math.max(0, g.value); g.cancelScheduledValues(t); g.setValueAtTime(v0, t); g.setTargetAtTime(lv * 0.12, t, 0.001); g._glide = lv * 0.12; hsDk = t; hsDkW = performance.now(); }
-      return; // (its first call is its moment: a stop sends it on two ticks, the second in the bite's own frame)
-    }
-    if (on) hsDk = -1;
-    glide(g, on ? lv : 0, t, on ? 0.015 : 0.03);
-    if (!on) return;
-    for (const [b, f0, f1] of hsB) glide(b.frequency, f0 + (f1 - f0) * k, t, 0.02);
-    glide(hsR.frequency, 320 + 530 * k, t, 0.02);
-    if (ok() && Math.random() < 0.2) crack({ t, gain: (0.07 + Math.random() * 0.09) * brkDb(2.5, I) * lvG, dest: out('sfx', (Math.random() - 0.5) * 0.3), f: 3500 + Math.random() * 4500, d: 0.004 });
+    const t = now(), on = !muted && v > 0.05 && !(t - hsCut < 0.15);
+    if (!on) { hsOn = false; return; }
+    if (m === 1) { if (hsDk < 0 || t - hsDk > 0.05) { hsDk = t; hsDkW = performance.now(); } return; } // (the frame before the bite: no more grains, its moment kept for brakeGap)
+    hsDk = -1;
+    const lv = 0.45 * brkDb(2.5, I) * (0.7 + 0.3 * k) * lvG, o = out('sfx', 0), sp = clamp(v / 10, 0, 1);
+    if (!hsOn) { hsOn = true; hsNext = t + 0.012; if (ok()) heelTick(t, lv, o); }
+    for (const end = t + 1 / 60 + 0.004; hsNext < end;) { if (ok()) heelGrain(hsNext, lv, o); hsNext += (HEEL === 'A' ? 0.034 + (0.016 - 0.034) * sp : 0.07 + (0.035 - 0.07) * sp) * (0.75 + Math.random() * 0.5); }
   }
   // the bite's moment on the audio clock: the duck's, plus the time truly gone by since it (a frame, ~17 ms: the clock read in the same
   // audio block twice would land them together), never under 14 ms so the breath is always there, the scrape cut there in ~4 ms
@@ -1976,11 +1970,11 @@ registerProcessor('cs-tp', CsTp);`;
   // Vee's double jump (jumps round 3, Neon: "a small synthetic chirp"): no tone. The air snapped under her boots, a crisp crack, the cloth of
   // her trousers whipped round with the flip (two fast falling bands of noise), a soft low fwump of the air pushed down
   function airSnap() {
-    if (!ok()) return; const t = now(), d = out('sfx', 0), G = 1.55; // (round 4, Neon: ~2-3 dB polite at -21.8 dBA; the same sound ~3 dB up)
-    crack({ t, gain: 0.7 * G, dest: d, f: 3400, d: 0.008 });
-    noise({ t, a: 0.004, d: 0.07, gain: 1.3 * G, dest: d, filter: 'bandpass', f: 4200, f2: 1400, q: 1.6 }); // the whip
-    noise({ t: t + 0.06, a: 0.012, d: 0.11, gain: 0.9 * G, dest: d, filter: 'bandpass', f: 2600, f2: 700, q: 1.3 }); // the cloth coming round
-    noise({ buf: brown, t, a: 0.004, d: 0.14, gain: 2.0 * G, dest: d, filter: 'lowpass', f: 260, f2: 90, fTime: 0.12 }); // the fwump
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.7, dest: d, f: 3400, d: 0.008 });
+    noise({ t, a: 0.004, d: 0.07, gain: 1.3, dest: d, filter: 'bandpass', f: 4200, f2: 1400, q: 1.6 }); // the whip
+    noise({ t: t + 0.06, a: 0.012, d: 0.11, gain: 0.9, dest: d, filter: 'bandpass', f: 2600, f2: 700, q: 1.3 }); // the cloth coming round
+    noise({ buf: brown, t, a: 0.004, d: 0.14, gain: 2.0, dest: d, filter: 'lowpass', f: 260, f2: 90, fTime: 0.12 }); // the fwump
   }
   // the player's dash: the air torn open, a short burst of jet, a thump
   // the dash: on the frame you press it, a snap, a flanged tear falling in pitch as the air goes by, a thump
