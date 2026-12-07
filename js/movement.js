@@ -381,7 +381,7 @@ Object.assign(Player, {
   },
   jump(v, cue) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ if (cue && this.def.jumpCue) this.def.jumpCue(this); else Sound.jump(); /* (cue: a plain jump off the ground, a hero's own push in place of the shared one; the charged release, walls, slides and kicks keep it) */ FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] });
     this.squash(1.12 + Math.min(0.2, Math.max(0, v - 10) * 0.02)); Cam.punchZoom(-0.006);
-    FX.ring(this.x, this.y + 0.03, this.z, 0.15, 0.9 + Math.max(0, v - 10) * 0.08, { color: '#ffffff', life: 0.2, thick: 0.04, ground: true });
+    if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.03, this.z, 0.15, 0.9 + Math.max(0, v - 10) * 0.08, { color: '#ffffff', life: 0.2, thick: 0.04, ground: true }); // (Vee: no rings drawn on the floor)
     this.splash(this.x, this.y, this.z, 5, 1.2);
   },
   stride(dt, sp) {
@@ -408,7 +408,7 @@ Object.assign(Player, {
         this.stepN = (this.stepN || 0) + 1;
         if (this.stepN % 2 === 0) {
         if (Settings.get('motionFx') > 0) FX.ring(this.x, this.y + 0.03, this.z, 0.2, 1.1 + this.rushBonus * 0.05, { color: this.rushBonus > 0 ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true }); // (motionFx 0: none)
-        this.footprint(this.x, this.y, this.z, this.rushBonus > 0 ? COL.gold : '#bfe9ff', 0.45 + this.rushBonus * 0.04);
+        this.footprint(this.x, this.y, this.z, this.hero === 'vee' ? '#d8ccbc' : this.rushBonus > 0 ? COL.gold : '#bfe9ff', 0.45 + this.rushBonus * 0.04);
         }
       } else if (s > 0.8 && chance(0.4)) FX.dust(this.x, this.y, this.z, 1, { speed: 1, size: [0.12, 0.25] });
     }
@@ -438,12 +438,12 @@ Object.assign(Player, {
     if (push || !(mfx > 0)) return;
     const n = rush ? 3 : chance(0.45) ? 1 : 0, gold = this.rushBonus > 0;
     for (let i = 0; i < n; i++) FX.spark(x, y + 0.02, z, dir[0] * crand(2, 5) + crand(-1, 1), crand(0.6, 2.2), dir[1] * crand(2, 5) + crand(-1, 1),
-      { color: rush ? (gold || i === 2 ? COL.gold : '#bff4ff') : '#ffc68a', life: crand(0.1, 0.22), width: 0.012, len: 0.03 });
+      { color: rush ? (this.hero === 'vee' ? '#ffffff' : gold || i === 2 ? COL.gold : '#bff4ff') : '#ffc68a', life: crand(0.1, 0.22), width: 0.012, len: 0.03 });
     if (!rush) return;
     this.stepN = (this.stepN || 0) + 1;
     if (this.stepN % 2) return;
-    if (mfx > 0) FX.ring(x, y + 0.03, z, 0.2, 1.1 + this.rushBonus * 0.05, { color: gold ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true }); // (motionFx 0: none)
-    this.footprint(x, y, z, gold ? COL.gold : '#bfe9ff', 0.45 + this.rushBonus * 0.04);
+    if (mfx > 0 && this.hero !== 'vee') FX.ring(x, y + 0.03, z, 0.2, 1.1 + this.rushBonus * 0.05, { color: gold ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true }); // (motionFx 0: none)
+    this.footprint(x, y, z, this.hero === 'vee' ? '#d8ccbc' : gold ? COL.gold : '#bfe9ff', 0.45 + this.rushBonus * 0.04);
   },
 
   // ── landing ─────────────────────────────────────────────────────────────────
@@ -491,7 +491,7 @@ Object.assign(Player, {
     if (this.state === 'free' && !(this.def.ownLand && this.def.ownLand(this, v))) this.anim.play(v > MV.FALL_SAFE ? A.landHeavy : firm ? A.landFirm : A.land, 1); // soft clips: moving off cuts them short (a hero's own landing: Vee's, veemove.js ownLand)
     // (the arms come into a landing's guard over its first part, not its first three frames: rig.js armsIn)
     if (firm) { // the air it pushes out: a flat ring of spray and dust along the roof, not a puff
-      FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.4 + v * 0.05, { color: '#cfd8e8', life: 0.25, thick: 0.05, ground: true });
+      if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.4 + v * 0.05, { color: '#cfd8e8', life: 0.25, thick: 0.05, ground: true });
       for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + rand(-0.2, 0.2); FX.dust(this.x + Math.sin(a) * 0.3, this.y, this.z + Math.cos(a) * 0.3, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 3 + v * 0.1, size: [0.2, 0.45], up: 0.4 }); }
     }
   },
@@ -507,7 +507,7 @@ Object.assign(Player, {
     this.state = 'stumble'; this.stateT = 0; this.stumbleDur = 0.5 + 0.5 * k; this.vx = this.vz = 0; this.stopSprint(); this.attack = null;
     if (!(this.def.ownLand && this.def.ownLand(this, v, true))) this.anim.play(A.stumbleLand, A.stumbleLand.dur / (this.stumbleDur + 0.15));
     FX.dust(this.x, this.y, this.z, 10 + Math.round(k * 10), { speed: 2.5 + k * 2, size: [0.3, 0.7] }); FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 4 + Math.round(k * 6), speed: [2, 5], spread: 1.3 });
-    FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.6 + k, { color: '#cfd8e8', life: 0.3, thick: 0.05, ground: true });
+    if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.6 + k, { color: '#cfd8e8', life: 0.3, thick: 0.05, ground: true });
     this.squash(0.8); Cam.kickDir(0, -1, 0, 0.35 + k * 0.3); Cam.addTrauma(0.1 + k * 0.15);
     Sound.land(true, v); Sound.say('kneeHurt', { k: 0.3 + k * 0.5 });
   },
@@ -553,11 +553,11 @@ Object.assign(Player, {
         // NieR's double jump redirects without losing a step of speed
         const m = Math.hypot(mv[0], mv[1]);
         if (m > 0.1) { const sp = Math.max(Math.hypot(this.vx, this.vz), MV.RUN * 0.9); this.vx = mv[0] / m * sp; this.vz = mv[1] / m * sp; }
-        if (this.def.doubleJumpCue) this.def.doubleJumpCue(this); else Sound.say('doubleJump'); FX.ring(this.x, this.y + 0.1, this.z, 0.1, 1.1, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true });
+        if (this.def.doubleJumpCue) this.def.doubleJumpCue(this); else Sound.say('doubleJump'); if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.1, this.z, 0.1, 1.1, { color: '#ffffff', life: 0.25, thick: 0.08, ground: true });
         // air kicked downward: a stretch, a ghost left behind, strokes flung down, a blink of blur
-        this.squash(1.24); FX.ghost(this, '#e8f2ff', 0.35, 0.22);
-        FX.impactLines(this.x, this.y + 0.1, this.z, { n: 8, len: [0.6, 1.6], dir: [0, -1, 0], spread: 0.7, life: 0.12, r0: 0.2 });
-        FX.dust(this.x, this.y + 0.05, this.z, 4, { speed: 2.5, size: [0.2, 0.45], up: 0.2 });
+        this.squash(1.24); if (this.hero !== 'vee') FX.ghost(this, '#e8f2ff', 0.35, 0.22); // (Vee: in mid-air there is no floor to push off: no ring, afterimage, lines or dust)
+        if (this.hero !== 'vee') FX.impactLines(this.x, this.y + 0.1, this.z, { n: 8, len: [0.6, 1.6], dir: [0, -1, 0], spread: 0.7, life: 0.12, r0: 0.2 });
+        if (this.hero !== 'vee') FX.dust(this.x, this.y + 0.05, this.z, 4, { speed: 2.5, size: [0.2, 0.45], up: 0.2 });
         FX.zoomBlur(this.x, this.y + 0.8, this.z, 0.1); Cam.punchZoom(-0.012); { const r = Cam.right(_v1), lat = this.vx * r.x + this.vz * r.z; if (Math.abs(lat) > 1) Cam.tilt(-Math.sign(lat) * 0.9); } Cam.kickDir(0, 1, 0, 0.25);
       }
     }
@@ -729,7 +729,7 @@ Object.assign(Player, {
     this.state = 'dash'; this.stateT = 0;
     this.squash(0.86);
     { const r = Cam.right(_v1), lat = dx * r.x + dz * r.z; Cam.tilt(-0.05 * lat); if (Math.abs(lat) > 0.5) FX.whip(lat, 0, 0.35 * Math.abs(lat)); } // the camera leans into a sideways dash, the frame smeared along it
-    for (let i = 0; i < 8; i++) { const o = rand(-0.5, 0.5), h = rand(0.3, 1.7); FX.spark(this.x - dz * o, this.y + h, this.z + dx * o, -dx * rand(6, 12), 0, -dz * rand(6, 12), { color: '#e8f2ff', life: rand(0.12, 0.22), grav: 0, drag: 2, width: 0.012, len: 0.06 }); }
+    if (this.hero !== 'vee') for (let i = 0; i < 8; i++) { const o = rand(-0.5, 0.5), h = rand(0.3, 1.7); FX.spark(this.x - dz * o, this.y + h, this.z + dx * o, -dx * rand(6, 12), 0, -dz * rand(6, 12), { color: '#e8f2ff', life: rand(0.12, 0.22), grav: 0, drag: 2, width: 0.012, len: 0.06 }); }
     const winded = back && this.windedT > 0; // winded: a stumble, no dodge in it, and pressing again only keeps you winded
     if (winded) { this.windedT = PL.WINDED; this.rustFlash = 1; }
     const sp = back ? MV.BACKSTEP * (winded ? 0.25 : 1) : Math.max(MV.DASH, this.preDashSpeed + 4);
@@ -741,13 +741,13 @@ Object.assign(Player, {
     this.anim.setProc(back ? PROC_BACKSTEP : PROC_DASH, 0.04);
     Sound.say('dash');
     FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 }); if (this.onGround) FX.chips(this.x, this.y, this.z, { dir: [-dx, 0.35, -dz], n: 4, speed: [2, 6], size: [0.02, 0.06] }); // the push-off kicks grit back
-    if (this.onGround) for (const side of [-0.12, 0.12]) FX.slashLine(this.x - dz * side, this.y + 0.03, this.z + dx * side, this.x - dx * 1.4 - dz * side, this.y + 0.03, this.z - dz * 1.4 + dx * side, { color: '#ffb35a', width: 0.03, life: 0.5 });
-    FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 });
+    if (this.onGround && this.hero !== 'vee') for (const side of [-0.12, 0.12]) FX.slashLine(this.x - dz * side, this.y + 0.03, this.z + dx * side, this.x - dx * 1.4 - dz * side, this.y + 0.03, this.z - dz * 1.4 + dx * side, { color: '#ffb35a', width: 0.03, life: 0.5 });
+    if (this.hero !== 'vee') FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 }); // (Vee: every effect has a cause, the floor or her seams (2026-12-07): none of the dash's sparks out of her body, the lines laid on the floor, the ring or the afterimages)
     if (this.dodgeOpen) Combat.onDodgeOpened(); // a blow that landed a hair before the press is still read
   },
   stateDash(dt, mv) {
     this.vy = 0; this.move(dt);
-    if (Math.floor(this.stateT / 0.022) !== Math.floor((this.stateT - dt) / 0.022)) FX.ghost(this, this.dodgeRewardT > 0 ? '#ffffff' : Combat.tier >= 2 ? tierColor(Combat.tier) : '#aae6ff', 0.2, 0.2);
+    if (this.hero !== 'vee' && Math.floor(this.stateT / 0.022) !== Math.floor((this.stateT - dt) / 0.022)) FX.ghost(this, this.dodgeRewardT > 0 ? '#ffffff' : Combat.tier >= 2 ? tierColor(Combat.tier) : '#aae6ff', 0.2, 0.2);
     if (Input.peek('jump', 0.1) && (this.onGround || this.coyote > 0)) {
       Input.take('jump'); this.state = 'free';
       const k = this.backstep ? 6 : Math.max(13, this.preDashSpeed); this.vx = this.dashDir[0] * k; this.vz = this.dashDir[1] * k;
@@ -803,7 +803,7 @@ Object.assign(Player, {
         this.rushBurnT += dt * Combat.chargeRate();
         if (this.rushBurnT >= MV.RUSH_BURN_T) {
           this.rushBurnT = 0; Combat.debt--; this.rushBonus += MV.RUSH_GAIN;
-          Sound.rushBurn(this.rushBonus); if (Settings.get('motionFx') > 0) FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
+          Sound.rushBurn(this.rushBonus); if (Settings.get('motionFx') > 0 && this.hero !== 'vee') FX.ring(this.x, this.y + 0.05, this.z, 1.6, 0.3, { color: COL.gold, life: 0.25, thick: 0.06, ground: true, ease: 'inCubic' });
           if (Math.round(this.rushBonus / MV.RUSH_GAIN) % 5 === 0) { Sound.say('rushLevel', { L: 2 }); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: COL.gold, life: 0.3, thick: 0.08 }); } // every fifth: a bigger beat
         }
       }
@@ -1458,14 +1458,14 @@ Object.assign(Player, {
       if (this.jcBurnT >= MV.JC_BURN_T) {
         this.jcBurnT = 0; Combat.debt -= MV.JC_COST; this.jumpTier++;
         const st = softLv(this.jumpTier); Sound.say('jumpTier', { tier: this.jumpTier }); Cam.addTrauma(0.06 + st * 0.02);
-        FX.ring(this.x, this.y + 0.04, this.z, 2.4, 0.4, { color: COL.gold, life: 0.3, thick: 0.08, ground: true, ease: 'inCubic' });
+        if (this.hero !== 'vee') { FX.ring(this.x, this.y + 0.04, this.z, 2.4, 0.4, { color: COL.gold, life: 0.3, thick: 0.08, ground: true, ease: 'inCubic' });
         FX.burst(this.x, this.y + 0.1, this.z, 6 + Math.round(st * 2), { dir: [0, 1, 0], spread: 0.6, speed: [2, 5], colors: [COL.gold, '#fff3c8'], life: [0.2, 0.4], grav: 0 });
-        this.groundCracks(this.x, this.y, this.z, 2 + Math.round(st), 0.6 + st * 0.35, { color: COL.gold, width: 0.03, life: 1.6 });
+        this.groundCracks(this.x, this.y, this.z, 2 + Math.round(st), 0.6 + st * 0.35, { color: COL.gold, width: 0.03, life: 1.6 }); } // (Vee: a tier is her Weight, no gold ring, burst or cracks; her own coil cracks are the floor's answer, veemove.js coilGround)
         for (let i = 0; i < 4 + st * 2; i++) FX.shard(this.x + rand(-0.8, 0.8), this.y + 0.05, this.z + rand(-0.8, 0.8), rand(-0.5, 0.5), rand(2, 4), rand(-0.5, 0.5), { size: rand(0.03, 0.07), color: '#3a3042', life: 0.7 }); // grit lifting off the ground
       }
     }
     const c = this.jumpCharge, col = this.jumpTier > 0 ? COL.gold : '#e8f2ff';
-    if (chance(dt * (15 + 40 * c + softLv(this.jumpTier) * 15))) FX.spark(this.x + rand(-0.35, 0.35), this.y + 0.05, this.z + rand(-0.35, 0.35), rand(-0.5, 0.5), rand(2, 5 + softLv(this.jumpTier)), rand(-0.5, 0.5), { color: col, life: 0.2, grav: 0, width: 0.015 });
+    if (this.hero !== 'vee' && chance(dt * (15 + 40 * c + softLv(this.jumpTier) * 15))) FX.spark(this.x + rand(-0.35, 0.35), this.y + 0.05, this.z + rand(-0.35, 0.35), rand(-0.5, 0.5), rand(2, 5 + softLv(this.jumpTier)), rand(-0.5, 0.5), { color: col, life: 0.2, grav: 0, width: 0.015 });
   },
   // The jump takes whatever's wound up: a little for free, a lot for Weight.
   takeJumpCharge(v) {
@@ -1474,25 +1474,26 @@ Object.assign(Player, {
     const out = v * (1 + MV.JC_FREE * c) + T * MV.JC_TIER_V;
     this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0; this.chargedJump = true;
     const k = c + tier * 0.6, x = this.x, y = this.y, z = this.z;
-    FX.ring(x, y + 0.04, z, 0.3, 1.6 + tier * 0.9, { color: tier ? COL.gold : '#ffffff', life: 0.35, thick: 0.07, ground: true });
+    const vee = this.hero === 'vee'; // (Vee: the release's floor answer is her own, veemove.js chargeFx: no ring, gold ring, ripple, flat lines, gold cracks, gold ink or embers)
+    if (!vee) FX.ring(x, y + 0.04, z, 0.3, 1.6 + tier * 0.9, { color: tier ? COL.gold : '#ffffff', life: 0.35, thick: 0.07, ground: true });
     FX.dust(x, y, z, 8 + tier * 5, { speed: 3 + tier, size: [0.3, 0.7 + tier * 0.1] });
     if (tier > 0) {
       for (let i = 0; i < tier * 4; i++) FX.shard(x + rand(-0.6, 0.6), y + 0.05, z + rand(-0.6, 0.6), rand(-4, 4), rand(4, 8 + tier), rand(-4, 4), { size: rand(0.06, 0.15), color: '#3a3042', life: 1.3 });
-      FX.shockwave(x, y + 0.3, z, 0.3 + tier * 0.15, 1.8);
-      FX.ring(x, y + 1, z, 0.2, 1.2 + tier * 0.4, { color: COL.gold, life: 0.25, thick: 0.1 });
+      if (!vee) { FX.shockwave(x, y + 0.3, z, 0.3 + tier * 0.15, 1.8);
+      FX.ring(x, y + 1, z, 0.2, 1.2 + tier * 0.4, { color: COL.gold, life: 0.25, thick: 0.1 }); }
       FX.chroma = Math.max(FX.chroma, 0.3 + tier * 0.15);
     }
     Cam.kickDir(0, -1, 0, 0.6 + k * 0.5); Cam.punchZoom(-0.015 * (1 + tier)); Cam.addTrauma(0.08 + tier * 0.06);
     this.squash(1.16 + c * 0.06 + tier * 0.05);
-    if (tier >= 1) { FX.impactLines(x, y + 0.1, z, { n: 8 + tier * 3, len: [1, 2.2 + tier * 0.4], flat: true, life: 0.15, r0: 0.5, color: tier >= 3 ? '#ffe7a8' : '#ffffff' }); FX.zoomBlur(x, y + 0.5, z, 0.1 + tier * 0.07); Time.freeze(0.02 + tier * 0.012); }
-    if (tier >= 2) this.groundCracks(x, y, z, 3 + tier * 2, 1.5 + tier * 0.6, { color: tier >= 4 ? '#ff6a2a' : COL.gold, width: 0.04 + tier * 0.006 });
-    if (tier >= 2) this.ink(x, y + 1, z, (tier - 1) / 4, COL.gold);
-    if (tier >= 3) for (let i = 0; i < 12 + tier * 4; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(1, 4), life: rand(0.6, 1.4), color: chance(0.4) ? '#ffe28a' : '#ff8a3a' });
+    if (tier >= 1) { if (!vee) FX.impactLines(x, y + 0.1, z, { n: 8 + tier * 3, len: [1, 2.2 + tier * 0.4], flat: true, life: 0.15, r0: 0.5, color: tier >= 3 ? '#ffe7a8' : '#ffffff' }); FX.zoomBlur(x, y + 0.5, z, 0.1 + tier * 0.07); Time.freeze(0.02 + tier * 0.012); }
+    if (tier >= 2 && !vee) this.groundCracks(x, y, z, 3 + tier * 2, 1.5 + tier * 0.6, { color: tier >= 4 ? '#ff6a2a' : COL.gold, width: 0.04 + tier * 0.006 });
+    if (tier >= 2 && !vee) this.ink(x, y + 1, z, (tier - 1) / 4, COL.gold);
+    if (tier >= 3 && !vee) for (let i = 0; i < 12 + tier * 4; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(1, 4), life: rand(0.6, 1.4), color: chance(0.4) ? '#ffe28a' : '#ff8a3a' });
     Sound.jumpLaunch(c, T); // the real tier: past ~10 the sound strains (the user: "it kinda conveys how much stress the body is going through")
     return out;
   },
   // ── the charged sprint's look and feel (studied from Iansan's clips, RESEARCH.md) ──
-  rushColor() { return this.rushBonus > 0 ? COL.gold : '#bfe9ff'; },
+  rushColor() { return this.hero === 'vee' ? '#ffffff' : this.rushBonus > 0 ? COL.gold : '#bfe9ff'; }, // (Vee: her Weight is white, never gold)
   // A jagged bolt, drawn as short straight strokes.
   bolt(x0, y0, z0, x1, y1, z1, { color = '#cfefff', width = 0.035, life = 0.14, jag = 0.35, n = 5 } = {}) {
     let px = x0, py = y0, pz = z0;
@@ -1505,6 +1506,7 @@ Object.assign(Player, {
   },
   // The coil: crackle climbs the body and the rim light builds.
   chargeCrackle(dt) {
+    if (this.hero === 'vee') return; // (Vee: no sparks popping off her joints or rising off the floor)
     const c = this.rushCharge, J = this.J, col = this.rushColor(), pts = [J.hip, J.head, J.haL, J.haR, J.ftL, J.ftR];
     if (chance(dt * (20 + 70 * c))) { const p = pts[randi(0, pts.length - 1)]; FX.spark(p.x, p.y, p.z, rand(-2, 2), rand(0.5, 3), rand(-2, 2), { color: col, life: 0.14, grav: 0, width: 0.014, len: 0.05 }); }
     if (c > 0.3 && this.hero !== 'vee' && chance(dt * 10 * c)) { const a = pts[randi(0, pts.length - 1)], b = pts[randi(0, pts.length - 1)]; if (a !== b) this.bolt(a.x, a.y, a.z, b.x, b.y, b.z, { color: col, width: 0.02, life: 0.08, jag: 0.15, n: 3 }); }
@@ -1545,22 +1547,17 @@ Object.assign(Player, {
   veeBreak(dx, dz, charge, big) {
     const x = this.x, y = this.y, z = this.z, gold = this.rushBonus > 0;
     const col = gold ? '#ffe296' : '#dff6ff', mfx = Settings.get('motionFx') || 0;
-    FX.shockwave(x, y + 0.95, z, 0.85 + 0.95 * charge, 2.2);
     FX.chroma = Math.max(FX.chroma, 0.45 + 0.65 * charge);
     FX.zoomBlur(x + dx * 3, y + 0.95, z + dz * 3, 0.22 + 0.28 * charge);
-    if (FX.machShock) {
+    if (false && FX.machShock) { // (2026-12-07: every effect has a cause; the break is her launch off the floor, veemove.js launch cracks)
       FX.machShock(x + dx * 0.18, y + 0.82, z + dz * 0.18, dx, 0, dz, 1.55 * big, { color: '#ffffff', warm: gold, life: 0.17 });
       FX.machShock(x + dx * 0.65, y + 0.78, z + dz * 0.65, dx, 0, dz, 2.25 * big, { color: col, warm: gold, life: 0.21, delay: 0.025 });
       FX.machShock(x + dx * 1.15, y + 0.74, z + dz * 1.15, dx, 0, dz, 2.85 * big, { color: col, warm: gold, life: 0.24, delay: 0.05 });
     }
     if (mfx > 0) { // (motionFx 0: none of the break's rings, cracks, ghost or sparks)
-    FX.ring(x + dx * 0.4, y + 1.0, z + dz * 0.4, 0.25, 2.6 * big, { color: '#ffffff', life: 0.24, thick: 0.06 });
-    FX.ring(x + dx * 0.9, y + 0.95, z + dz * 0.9, 0.2, 3.8 * big, { color: col, life: 0.24, thick: 0.04 });
-    if (this.rushBonus > 0) this.groundCracks(x, y, z, 4 + Math.floor(softLv(this.rushBonus, 6)), 2.2 + this.rushBonus * 0.22, { color: COL.gold, width: 0.045 });
     FX.streak = Math.max(FX.streak, (0.82 + 0.28 * charge) * mfx); FX.streakC = [x + dx * 90, y + 1.05, z + dz * 90]; FX.streakHole = [x, y + 0.85, z];
     FX.speedLines = Math.max(FX.speedLines, (0.68 + 0.32 * charge) * mfx); FX.speedCenter = [x + dx * 90, y + 1.05, z + dz * 90];
-    FX.ghost(this, col, 0.78, 0.24);
-    for (let i = 0; i < 14 + Math.round(10 * charge); i++) {
+    for (let i = 0; i < 0; i++) {
       FX.spark(x + rand(-0.4, 0.4), y + rand(0.15, 1.25), z + rand(-0.4, 0.4), -dx * rand(6, 16) + rand(-3, 3), rand(0.4, 3.5), -dz * rand(6, 16) + rand(-3, 3), { color: i % 3 ? col : '#ffffff', life: rand(0.14, 0.28), grav: 6, width: 0.015, len: 0.08 });
     }
     }
@@ -1649,10 +1646,11 @@ Object.assign(Player, {
     if (this.aiming && this.aim && this.aim.ok) FX.quad(T_GLOW, this.aim.x, this.aim.y, this.aim.z, '#8ff4ff', 0.7, 0.2);
     if (this.jumpCharging()) { // the jump's ring closes in on the feet as it winds; gold once Weight is in it
       const c = this.jumpCharge, t = this.jumpTier;
-      FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, t ? COL.gold : '#e8f2ff', 0.3 + c * 0.5, 1.6 - c * 0.9 + t * 0.12, { thick: 0.07 + t * 0.015 });
-      this.fig.setRim(t ? COL.gold : '#e8f2ff', 1 + c * 0.8 + softLv(t) * 0.3);
+      const vee = this.hero === 'vee'; // (Vee: no ring on the floor, her rim white: never gold)
+      if (!vee) FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, t ? COL.gold : '#e8f2ff', 0.3 + c * 0.5, 1.6 - c * 0.9 + t * 0.12, { thick: 0.07 + t * 0.015 });
+      this.fig.setRim(t && !vee ? COL.gold : '#e8f2ff', 1 + c * 0.8 + softLv(t) * 0.3);
     }
-    if (this.rushCharge > 0.02 && this.onGround) {
+    if (this.rushCharge > 0.02 && this.onGround && this.hero !== 'vee') {
       const c = this.rushCharge, col = this.rushBonus > 0 ? COL.gold : '#cfefff';
       FX.quad(T_GROUND_RING, this.x, this.y + 0.03, this.z, col, 0.35 + c * 0.5, 0.5 + c * 0.9 + softLv(this.rushBonus, 6) * 0.05, { thick: 0.08 });
     }

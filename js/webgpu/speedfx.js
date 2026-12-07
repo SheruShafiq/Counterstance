@@ -18,6 +18,10 @@ const ECHOES = 6, ECHO_STEP = 1.05, ECHO_LIFE = 0.34, ECHO_BOX = 3, ECHO_PX = 51
 const AIR_N = 1024, AIR_T = 0.07; // (Speed lines, World: streaks of still air, how many at most, and the seconds of her travel each one is the blur of)
 const PATH_N = 16, PATH_STEP = 0.5; // (the way she came, for the air to lie along: points, metres apart)
 let _v = null;
+// 2026-12-07 (the director on the sprint's effects: "no style or intent ... makes no sense in the lore"): every effect on Vee has a visible cause, her
+// contact with the floor or her Weight as white seam light. The cone, the wake, the ribbons, the air lines, the smear and its echoes have neither: off.
+// The legs' blur (a camera's shutter, not a thing in the world) stays.
+const CAUSED_ONLY = true;
 
 export const SpeedFX = {
   ready: false,
@@ -575,7 +579,7 @@ export const SpeedFX = {
     this.burstEnv *= Math.exp(-5.5 * dt);
 
     const k = this.smoothK, ov = this.smoothOv, ch = this.smoothCh;
-    const anyFx = active && (k > 0.015 || ch > 0.05);
+    const anyFx = CAUSED_ONLY ? false : active && (k > 0.015 || ch > 0.05); // (CAUSED_ONLY: no cone, wake, ribbons or air lines)
 
     // her own body's effects, at any sprint: the legs' blur, the burst's smear, the echoes (everything below is the rush's air and ground)
     if (active && P.J.hip) this.updateLegBlur(R, P, P.J, P.scale || 1, sp, ov, mfx, dt); else this.legOff();
@@ -837,6 +841,7 @@ export const SpeedFX = {
     const B = this.body, now = this.lastTime, ask = B.ask; B.ask = null;
     if (B.warm > 0 && P && P.fig) { B.warm--; this.bodyMatte(R, P); for (const q of B.slots) { this.bodyMatte(R, P, q.rt); this.bodyKeep(R, q.rt, B.crop); } this.bodyKeep(R, B.low); B.smear.U.a.value = 0; B.smear.visible = true; for (const q of B.slots) { q.mesh.U.a.value = 0; q.mesh.visible = true; } return; } // (drawn at nothing once, so no pipeline is made at her first dash)
     B.smear.visible = false; for (const q of B.slots) q.mesh.visible = false;
+    if (CAUSED_ONLY) { B.was = ''; return; } // (no smear or echoes of her outline)
     if (!P || P.hero !== 'vee' || !P.J || !P.J.hip || !P.fig || P.visible === false || !(mfx > 0)) { B.was = ''; return; }
     const J = P.J, s = P.scale || 1, sp = Math.hypot(P.vx, P.vz), fx = Math.min(1, mfx), run = P.vm?.run, k = B.kick;
 
