@@ -1976,11 +1976,11 @@ registerProcessor('cs-tp', CsTp);`;
   // Vee's double jump (jumps round 3, Neon: "a small synthetic chirp"): no tone. The air snapped under her boots, a crisp crack, the cloth of
   // her trousers whipped round with the flip (two fast falling bands of noise), a soft low fwump of the air pushed down
   function airSnap() {
-    if (!ok()) return; const t = now(), d = out('sfx', 0);
-    crack({ t, gain: 0.7, dest: d, f: 3400, d: 0.008 });
-    noise({ t, a: 0.004, d: 0.07, gain: 1.3, dest: d, filter: 'bandpass', f: 4200, f2: 1400, q: 1.6 }); // the whip
-    noise({ t: t + 0.06, a: 0.012, d: 0.11, gain: 0.9, dest: d, filter: 'bandpass', f: 2600, f2: 700, q: 1.3 }); // the cloth coming round
-    noise({ buf: brown, t, a: 0.004, d: 0.14, gain: 2.0, dest: d, filter: 'lowpass', f: 260, f2: 90, fTime: 0.12 }); // the fwump
+    if (!ok()) return; const t = now(), d = out('sfx', 0), G = 1.55; // (round 4, Neon: ~2-3 dB polite at -21.8 dBA; the same sound ~3 dB up)
+    crack({ t, gain: 0.7 * G, dest: d, f: 3400, d: 0.008 });
+    noise({ t, a: 0.004, d: 0.07, gain: 1.3 * G, dest: d, filter: 'bandpass', f: 4200, f2: 1400, q: 1.6 }); // the whip
+    noise({ t: t + 0.06, a: 0.012, d: 0.11, gain: 0.9 * G, dest: d, filter: 'bandpass', f: 2600, f2: 700, q: 1.3 }); // the cloth coming round
+    noise({ buf: brown, t, a: 0.004, d: 0.14, gain: 2.0 * G, dest: d, filter: 'lowpass', f: 260, f2: 90, fTime: 0.12 }); // the fwump
   }
   // the player's dash: the air torn open, a short burst of jet, a thump
   // the dash: on the frame you press it, a snap, a flanged tear falling in pitch as the air goes by, a thump
