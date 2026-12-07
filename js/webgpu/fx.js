@@ -370,11 +370,12 @@ function matterMaterial(E) {
   const shape = Fn(() => {
     const a = float(0).toVar(), shade = float(1).toVar(), rough = float(1).toVar();
     If(type.greaterThan(1.5).and(type.lessThan(2.5)).or(type.greaterThan(7.5).and(type.lessThan(8.5))), () => { // a puff, or a gun's cloud
-      const ag = iMisc.z, cl = type.greaterThan(7.5), sd = select(cl, iSize.y, iSize.y.mul(0.37).add(3.1));
+      const ag = iMisc.z, cl = type.greaterThan(7.5), toon = iSize.y.lessThan(0), sv = abs(iSize.y), sd = select(cl, sv, sv.mul(0.37).add(3.1)); // (toon: Vee's dust, a negative seed)
       const n = mx_noise_float(vec3(q.mul(2.2), sd)).mul(0.6).add(mx_noise_float(vec3(q.mul(5.3), sd.mul(1.7))).mul(0.25));
       const f = float(1).sub(r).add(n.mul(select(cl, 0.6, 0.45))).sub(ag.mul(select(cl, 0.45, 0.3)));
       const dens = smoothstep(0, select(cl, 0.42, 0.55), f);
-      a.assign(dens.mul(select(cl, float(1).sub(ag.mul(ag)), pow(float(1).sub(ag).max(0), 1.4)))); shade.assign(mix(0.78, 1, dens));
+      const hole = mx_noise_float(vec3(q.mul(3.4), sd.add(5))).mul(0.5).add(0.5), toonA = cov(float(0.12).sub(f), px.mul(1.5)).mul(cov(ag.mul(1.25).sub(0.2).sub(hole), px.mul(3))); // (a hard edge; eaten from the inside as it ages)
+      a.assign(select(toon, toonA, dens.mul(select(cl, float(1).sub(ag.mul(ag)), pow(float(1).sub(ag).max(0), 1.4))))); shade.assign(select(toon, float(1), mix(0.78, 1, dens)));
     }).ElseIf(type.greaterThan(4.5).and(type.lessThan(5.5)), () => { // a shock across the floor: a band of its dust thrown out, torn
       const th = iMisc.z.max(0.03), d = r.sub(float(1).sub(th));
       const n = mx_noise_float(vec3(q.mul(6), iSize.y)).add(mx_noise_float(vec3(q.mul(15), iSize.y.add(7))).mul(0.5));
@@ -401,7 +402,7 @@ function matterMaterial(E) {
   const powder = smoothstep(0.02, 0.15, dot(iCol.rgb, vec3(0.2126, 0.7152, 0.0722))).mul(0.45);
   m.colorNode = select(scatter, mix(iCol.rgb, vec3(0.75), powder), iCol.rgb).mul(shape.y);
   m.roughnessNode = shape.z; m.metalnessNode = float(0);
-  m.emissiveNode = select(scatter, iCol.rgb.mul(Light.whiteNode()).mul(0.05).mul(E.lit), vec3(0));
+  m.emissiveNode = select(scatter, iCol.rgb.mul(Light.whiteNode()).mul(select(iSize.y.lessThan(0).and(type.greaterThan(7.5)), float(0.42), float(0.05))).mul(E.lit), vec3(0)); // (toon dust: flat and pale, its own light)
   m.opacityNode = iCol.a.mul(shape.x).clamp(0, 1);
   return m;
 }
@@ -455,6 +456,8 @@ function syncFx() {
       case T_STREAK: {
         if (p.slash) { // a blade's light left in the air (the Release's web of cuts), a hot scrape on the floor: soft, drawn in fast, thinning
           if (p.life > p.max) break; // (not yet: delayed)
+          if (p.glow) { const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 7)), x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow), L = Math.hypot(x2 - p.x1, y2 - p.y1, z2 - p.z1) || 0.001; // (a discharge: white light, no blackbody: white-hot, cooling to pale, thinning)
+            push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, (x2 - p.x1) / L, (y2 - p.y1) / L, (z2 - p.z1) / L, L, p.width * (0.5 + 0.5 * aS), aS > 0.45 ? '#ffffff' : '#d8d2c6', p.glow * Math.min(1, aS * 1.8) * (0.4 + 0.6 * aS), T_STREAK, 0, aS * aS); break; }
           const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 5));
           const x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow);
           let dx = x2 - p.x1, dy = y2 - p.y1, dz = z2 - p.z1; const L = Math.hypot(dx, dy, dz) || 0.001; dx /= L; dy /= L; dz /= L;
@@ -483,7 +486,7 @@ function syncFx() {
       }
       case T_RING: break; // (a ring in the air: struck air shows nothing, and a hoop of light, however faint, read as drawn; its flash still lights the world: light())
       case T_STAR: { const s = p.r * (0.5 + 0.5 * Ease.outCubic(aS)); push(S, p.x, p.y, p.z, 0, 0, 0, s, 0, p.color, Math.sqrt(aS), T_STAR, p.rot, 0); break; }
-      case T_CLOUD: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, p.seed, p.color, p.alpha * Math.min(1, a / 0.08) * (p.self ? 1 : 0.25 + 0.75 * F.lit), T_CLOUD, p.rot, 1 - aS); break;
+      case T_CLOUD: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, p.toon ? -1 - p.seed : p.seed, p.color, p.alpha * Math.min(1, a / 0.08) * (p.self ? 1 : 0.25 + 0.75 * F.lit), T_CLOUD, p.rot, 1 - aS); break;
       case T_EMBER: { const fl = 0.6 + 0.4 * Math.sin((Time.game + p.seed) * 20); push(S, p.x, p.y, p.z, 0, 0, 0, p.r * 0.8, 0, p.color, a * fl, T_EMBER, 0, 0); break; }
       case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r * 0.8, (p.seed ??= Math.random() * 40), p.color, Math.min(1, (p.alpha || 0.3) * 1.3) * Math.min(1, a * 4), T_SOFT, 0, 1 - a); break; // (a puff holds its body and shrinks, where the old one faded)
       case T_BLOB: { // a drop (ink, blood): in flight a bead drawn along its flight, landed a flat splat that stays its while

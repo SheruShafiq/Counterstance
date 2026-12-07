@@ -3544,6 +3544,7 @@ class HeroFigure extends Figure {
         grav: 1, shape: 0.012, hold: 0.7, air: 8, flap: 2, max: 0.095, bend: 0.35, bendU: 0.25, damp: 0.045
       },
       r: (u, th) => lerp(0.082, 0.13, sstep(0.0, 0.45, u)) * (1 + 0.035 * Math.cos(th * 5) * Math.max(0, Math.cos(th)) * (1 - u) + 0.025 * Math.sin(th * 7 + 0.6) * sstep(0.35, 1, u) + 0.12 * Math.max(0, -Math.cos(th)) ** 2 * sstep(0.08, 0.24, u) * (1 - sstep(0.2, 0.55, u))) });
+    this.seamLegs = ['R', 'L'].map((side) => P.find((p) => p.k === 'limb' && p.ch === 'leg' + side)); // (her Weight seams run down these: seamsAt)
     // (the white sash went, 2026-11-30, the user: "what's that random white piece on her pants? It doesn't look great": her trousers, belt and
     // steel alone; this.drapes stays his look B's)
   }
@@ -4189,7 +4190,7 @@ class HeroFigure extends Figure {
     if (!this._bpend) return; this._bpend = false; Jobs.join(this._bj); this._bj = -1; HeroFigure.pending.delete(this);
     const cl = this._cloth; for (const p of cl) this.clothFinish(p); cl.length = 0; // (a cloth part is drawn when its job is joined)
     this.skin.done(); if (this.wrap) this.wrap.apply(); if (this.stitch) this.stitch.apply(); /* (look B: our neck drawn onto the model's, then its head sewn onto that) */ if (this.shells) for (const sh of this.shells) sh.done(); if (this.trousers) this.trousers.done();
-    this.coreAt(); if (this._straps && this._straps.length) { const x = this._sx0; for (const r of this._straps) this.strapAt(r, x.J, this._X, this._Z, x.o, x.wind, x.dt, x.s, x.spd, x.tt); this._straps.length = 0; }
+    this.coreAt(); if (this.seamS) this.seamsAt(); if (this._straps && this._straps.length) { const x = this._sx0; for (const r of this._straps) this.strapAt(r, x.J, this._X, this._Z, x.o, x.wind, x.dt, x.s, x.spd, x.tt); this._straps.length = 0; }
   }
   // Subtle, tasteful damped-spring bust secondary motion (Vee only; responds softly to jump/land, sprint strides, stops & sword slashes)
   stepBustJiggle(J, dt, s, bre) {
@@ -4242,6 +4243,39 @@ class HeroFigure extends Figure {
     out[3] = J.cRt.x * lx + J.torsoUp.x * ly + J.cF.x * lz;
     out[4] = J.cRt.y * lx + J.torsoUp.y * ly + J.cF.y * lz;
     out[5] = J.cRt.z * lx + J.torsoUp.z * ly + J.cF.z * lz;
+  }
+  // Vee's Weight seams (2026-12-07, the director: "work those in that make sense with the lore"; the cast law: white Weight circuit seams):
+  // thin white lines down her trouser legs, the front, the outer side and the back, a few millimetres proud of the cloth on the leg's own
+  // columns (the lofts the trousers are drawn from), lit from the hem up to her hips by the fill (ent.seam, veemove.js seamTick: lvl its
+  // brightness, fill 0 dark to 1 her hips (past 1 the suit's own lines, above), pulse a footfall's, flash the Weight firing); additive, so
+  // dark they are nothing at all and her look at rest is the same
+  seamsAt() {
+    const S = this.seamS, legs = this.seamLegs; if (!legs || !legs[0] || !legs[0].l) return;
+    const I0 = FX.lit * (S.lvl * (0.8 + 2.6 * S.lvl) + 5 * S.flash), on = I0 > 0.01 || S.pulse > 0.02;
+    if (!this.seamM) { if (!on) return;
+      const R = legs[0].l.R, n = 2 * 3 * R * 2, g = new THREE.BufferGeometry(), idx = [];
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      for (let s = 0; s < 6; s++) for (let i = 0; i < R - 1; i++) { const a = (s * R + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
+      this.seamM = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, polygonOffset: true, polygonOffsetFactor: -2 }));
+      this.seamM.frustumCulled = false; this.seamM.renderOrder = 2; this.dress.add(this.seamM);
+      // the columns: at the rest it was first lit, each leg's front, outer side and back (its own frame: they turn with the leg)
+      const mid = (l, i) => { const c = [0, 0, 0]; for (let j = 0; j < l.S; j++) for (let a = 0; a < 3; a++) c[a] += l.pos[(i * l.C + j) * 3 + a] / l.S; return c; };
+      const fw = [Math.sin(this.seamYaw || 0), Math.cos(this.seamYaw || 0)], i0 = Math.round(R * 0.6), cR = mid(legs[0].l, i0), cL = mid(legs[1].l, i0);
+      this.seamCols = legs.map((p, k) => { const l = p.l, c = k ? cL : cR, o = k ? cR : cL, out = [c[0] - o[0], c[2] - o[2]], ol = Math.hypot(out[0], out[1]) || 1, best = (fx, fz) => { let bj = 0, bd = -1e9; for (let j = 0; j < l.S; j++) { const q = (i0 * l.C + j) * 3, d = (l.pos[q] - c[0]) * fx + (l.pos[q + 2] - c[2]) * fz; if (d > bd) { bd = d; bj = j; } } return bj; };
+        return [best(fw[0], fw[1]), best(out[0] / ol, out[1] / ol), best(-fw[0], -fw[1])]; });
+    }
+    this.seamM.visible = on; if (!on) return;
+    const P = this.seamM.geometry.attributes.position.array, Cl = this.seamM.geometry.attributes.color.array, s = this.seamScale || 1, w = 0.0042 * s, lift = 0.0035 * s, fill = Math.min(1, S.fill);
+    let v = 0;
+    for (let k = 0; k < 2; k++) { const l = legs[k].l, R = l.R, C = l.C, Sx = l.S;
+      for (const j of this.seamCols[k]) for (let i = 0; i < R; i++) {
+        const q = (i * C + j) * 3, qa = (i * C + (j + 1) % Sx) * 3, qb = (i * C + (j + Sx - 1) % Sx) * 3; let tx = l.pos[qa] - l.pos[qb], ty = l.pos[qa + 1] - l.pos[qb + 1], tz = l.pos[qa + 2] - l.pos[qb + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+        const nx = l.nor[q], ny = l.nor[q + 1], nz = l.nor[q + 2], px = l.pos[q] + nx * lift, py = l.pos[q + 1] + ny * lift, pz = l.pos[q + 2] + nz * lift;
+        const h = 1 - i / (R - 1), m = Math.max(clamp01((fill - h) / 0.07), S.flash), lead = S.rise > 0 ? Math.exp(-(((fill - h) / 0.06) ** 2)) * S.rise : 0; // (h: 0 at the hem, 1 at the hip; lit up to the fill, its front a bright packet while it climbs)
+        const I = (I0 * m + FX.lit * (2.2 * lead + 2.4 * S.pulse * m * (1 - 0.5 * h))) * (0.35 + 0.65 * sstep(0, 0.12, i / (R - 1)) * sstep(1, 0.88, i / (R - 1))); // (each end tapered)
+        for (const sg of [-1, 1]) { P[v * 3] = px + tx * w * sg; P[v * 3 + 1] = py + ty * w * sg; P[v * 3 + 2] = pz + tz * w * sg; Cl[v * 3] = I; Cl[v * 3 + 1] = I * 0.985; Cl[v * 3 + 2] = I * 0.96; v++; }
+      } }
+    this.seamM.geometry.attributes.position.needsUpdate = true; this.seamM.geometry.attributes.color.needsUpdate = true;
   }
   coreAt() {
     const c = this.core; if (!c || !c.due) return; c.due = false; const cz = c.z, cr = c.r, cx = c.x, s = c.s, Tn = c.tn;
@@ -4530,7 +4564,7 @@ class HeroFigure extends Figure {
       else { const q = xsec(c.v, Math.PI * 1.5, 0.0025); this.coreM.position.copy(C).addScaledVector(X, q[0]).addScaledVector(Z, q[1]); cz.copy(Z).negate(); cr.copy(Tn); cx.crossVectors(cr, cz);  _m4.makeBasis(cx, cr, cz); this.coreM.quaternion.setFromRotationMatrix(_m4); this.coreM.scale.setScalar(s); }
       const cg = (ent.coilGlow || 0) + 2 * (ent.coilFlash || 0), wt = Math.max(Math.min(1, cg), ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk)), L = FX.lit * (1 + 1.6 * cg), U = this.mSuit.uniforms; // (cg: Vee's coil loading, veemove.js coil: the core and the seams flare with the charge, readable from the chase camera)
       c.ring.material.color.copy(c.col).multiplyScalar(L * (1.3 + 1.7 * wt)); c.dot.material.color.copy(c.col).multiplyScalar(L * (1.8 + 2.2 * wt)); c.disc.material.color.copy(c.col).multiplyScalar(L * (0.16 + 0.4 * wt + 0.8 * cg));
-      U.uLineI.value = 0.55 + 1.2 * wt + 1.6 * cg + 1.8 * cg * cg; U.uTI.value = Settings.get('bodyMarks'); this.lineT = (this.lineT || 0) + dt * (0.22 + 0.9 * wt); U.uLineT.value = this.lineT % 1000; // (round 3: the seams escalating through the overload, a flash as it tops out)
+      U.uLineI.value = 0.55 + 1.2 * wt + 1.6 * cg + 1.8 * cg * cg; this.seamS = ent.seam || null; this.seamYaw = ent.visYaw ?? ent.yaw; this.seamScale = ent.scale || 1; if (this.seamS) { const S = this.seamS; U.uLineI.value += 5 * S.lvl * clamp01((S.fill - 1) / 0.3) + 6 * S.flash + 2.5 * S.pulse * clamp01(S.fill - 0.9); } // (Vee's Weight as light: veemove.js seamTick) U.uTI.value = Settings.get('bodyMarks'); this.lineT = (this.lineT || 0) + dt * (0.22 + 0.9 * wt); U.uLineT.value = this.lineT % 1000; // (round 3: the seams escalating through the overload, a flash as it tops out)
     }
     else if (!this.neckIn) {
       for (let i = 0; i < 4; i++) { const at = this.chains.neck.at(this.chains.neck.L * i / 3); limbFrame(at.t, J.faceF, X, Z); const r = b.r.neck * s * (i === 0 ? 1.18 : 1) * (this.neckK || 1), nx = this.neckXZ; this.neck.ring(i, at.p, X, at.t, Z, nx ? (th) => { nx(i / 3, th, _XZ); _LV[0] = _XZ[0] * s; _LV[1] = 0; _LV[2] = _XZ[1] * s; return _LV; } : (th) => { _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r * 1.05; return _LV; }); }

@@ -1941,6 +1941,7 @@ const VeeMove = {
     m.signalSample = { speed, yaw: e.yaw, hem, saya: mouth.clone() };
     if (running) { e.runTread(e._veeSignal); this.scuff(e, events, speed); this.supersonicFx(e, r, dt); }
     this.walkFoley(e, events, e._veeSignal);
+    this.seamTick(e, dt, events, speed, running);
   },
   // past a run, the grit each strike throws back off the boot, more and flatter with her speed (the push's own dust: movement.js runTread)
   // (2026-12-07, option B, ground only: almost nothing at a jog, a low fan of dust and grit thrown back from each strike at a sprint, an
@@ -1956,24 +1957,23 @@ const VeeMove = {
     for (const { type, worldPos: at } of events) {
       if (type !== 'forefoot') continue;
       if (!(jet > 0)) continue;
-      FX.dust(at[0] - ux * 0.05, at[1], at[2] - uz * 0.05, 2 + Math.round(2 * top), { dir: [ux, uz], speed: (9 + 7 * top) * jet, up: 0.12, size: [0.05, 0.12], life: [0.1, 0.2] });
       if (e === Player) Cam.kickDir(0, -1, 0, (0.05 + 0.07 * top) * jet);
     }
   },
   strikeFx(e, events, speed) {
-    const k = sstep(6.8, 10.5, speed), top = sstep(11, 20, speed), rc = e === Player ? clamp01(e.rushCharge || 0) : 0;
+    const k = sstep(8.6, 10.4, speed), top = sstep(12, 22, speed), rc = e === Player ? clamp01(e.rushCharge || 0) : 0; if (!(k > 0)) return; // (a jog: nothing)
     const ux = -e.vx / speed, uz = -e.vz / speed, rx = -uz, rz = ux, scar = Math.max(rc > 0.15 ? 0.4 + 0.6 * rc : 0, top);
     for (const { type, worldPos: at } of events) {
       if (type !== 'forefoot') continue;
       const [x, y, z] = at;
-      // the dust: a low fan thrown back off the boot, wider and longer with the speed; flatter and thicker under the charge
-      const n = Math.round(1 + 10 * k + 6 * top + 4 * rc), up = lerp(0.35, 0.1, Math.max(rc, top * 0.6));
-      for (let i = 0; i < n; i++) { const j = crand(-0.5, 0.5) * lerp(1, 0.6, rc), s = (1.4 + 2.4 * k + 2.6 * top + 0.8 * rc) * crand(0.75, 1.15);
-        FX.dust(x + ux * 0.05, y, z + uz * 0.05, 1, { dir: [ux + rx * j, uz + rz * j], speed: s, up, size: [0.14, 0.26 + 0.24 * k + 0.12 * top + 0.08 * rc], life: [0.4 + 0.2 * k, 0.7 + 0.45 * k + 0.2 * top] }); }
-      // the grit: chips thrown back low, a few at a sprint, a spray in the ultra sprint and under the charge
-      const g = Math.round(3.5 * k + 5 * top + 4 * rc);
-      if (g > 0) FX.chips(x, y, z, { dir: [ux, lerp(0.38, 0.14, Math.max(rc, top)), uz], n: g, speed: [3 + 3 * k, 6 + 5 * k + 7 * top + 3 * rc], spread: 0.4, size: [0.012, 0.03 + 0.012 * top], hot: 0, streak: 0.3 + 0.3 * top });
-      // at a sprint, now and then, the heel's white steel spark
+      // the Weight into the floor at the boot: white fracture lines flickering out and cooling (20-40 cm at a sprint, to ~1 m at a full charge)
+      FX.discharge(x, y, z, 3 + Math.round(2 * rc + 3 * top), (0.24 + 0.12 * k) + 0.7 * rc + 0.45 * top, { life: 0.14 + 0.16 * rc + 0.12 * top, width: 0.02 + 0.012 * rc + 0.01 * top, k: 1.5 + 0.9 * rc + 0.7 * top, rate: 0.009 });
+      // the kick: toon dust fanned back off the boot, flatter and thicker under the charge and in the ultra sprint
+      FX.toonDust(x - ux * 0.02, y, z - uz * 0.02, Math.round(2 + 1.5 * k + 3 * top + 2 * rc), { dir: [ux, uz], spread: 0.5, speed: 1.8 + 1.6 * k + 3 * top + rc, up: lerp(0.9, 0.25, Math.max(rc, top)), size: [0.09 + 0.03 * top, 0.17 + 0.06 * k + 0.12 * top + 0.06 * rc], life: [0.28, 0.45 + 0.15 * top] });
+      // the grit: chips thrown back low
+      const g = Math.round(1.5 * k + 4 * top + 3 * rc);
+      if (g > 0) FX.chips(x, y, z, { dir: [ux, lerp(0.38, 0.14, Math.max(rc, top)), uz], n: g, speed: [3 + 3 * k, 6 + 5 * k + 7 * top + 3 * rc], spread: 0.4, size: [0.014, 0.034 + 0.012 * top], hot: 0, streak: 0.3 + 0.3 * top });
+      // now and then, the heel's white steel spark
       if (k > 0.85 && cchance(0.3 + 0.4 * top)) for (let i = 0; i < 1 + Math.round(2 * top); i++) FX.spark(x, y + 0.03, z, ux * crand(4, 9) + rx * crand(-1.5, 1.5), crand(0.5, 2), uz * crand(4, 9) + rz * crand(-1.5, 1.5), { color: '#ffffff', life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
       // the scar: a short pale scuff along her path, longer with the charge; gone in ~1.5 s (the ultra sprint's dotted line)
       if (scar > 0 && typeof Impact !== 'undefined') Impact.hit(0.6 + 1.2 * scar, 'line', [x + ux * 0.1, y, z + uz * 0.1], [-ux, 0, -uz], { W: 0.022 + 0.016 * scar, L: 0.1 + 0.32 * rc + 0.14 * top, dust: false, cold: true, ttl: 0.25 + 0.35 * scar });
@@ -1981,7 +1981,35 @@ const VeeMove = {
       if (rc >= 0.98 && e.groundCracks) e.groundCracks(x, y, z, 3, 0.4, { color: '#d8ccbc', width: 0.018, life: 1.1 });
     }
   },
-  // a jump's push off the floor: a puff of dust round the boots and a little grit, by how hard she left it (a standing hop: a puff; off a sprint: a ring)
+  // Vee's Weight as light (2026-12-07; the cast law: white Weight circuit seams; the director: "work those in that make sense with the
+  // lore"): e.seam, drawn by dress.js seamsAt (her trouser seams, hem to hips) and her suit's own lines past the hips. lvl: how bright;
+  // fill: how far up her it has climbed (0 dark, 1 her hips, 1.3 her chest); pulse: a footfall's; flash: the Weight firing (a dash, a
+  // launch); dump: the stored light run down into the floor. A sprint lights her legs low, each strike pulsing; the sprint charge climbs
+  // her with the charge and breathes at full, draining in ~0.3 s if let go; the ultra sprint's by its speed; braking, it dims with the speed
+  seamTick(e, dt, events, speed, running) {
+    const S = e.seam || (e.seam = { lvl: 0, fill: 0, pulse: 0, flash: 0, flashT: 0, rise: 0, dump: 0 }), ground = e.onGround;
+    const rc = e === Player ? clamp01(e.rushCharge || 0) : 0, sprint = running && ground ? sstep(8.6, 10.4, speed) : 0, ultra = ground && e.state !== 'dash' ? sstep(12, 15, speed) : 0;
+    let lvlT = 0.3 * sprint, fillT = sprint > 0.05 ? 1 : 0;
+    if (ultra > 0) { lvlT = Math.max(lvlT, lerp(0.3, 1, sstep(15, 30, speed)) * ultra); fillT = Math.max(fillT, 1 + 0.3 * sstep(15, 26, speed) * ultra); }
+    if (rc > 0.02) { fillT = Math.max(fillT, 1.3 * rc); lvlT = Math.max(lvlT, (0.35 + 0.65 * rc) * (rc >= 0.99 ? 0.86 + 0.14 * Math.sin(e.time * 4.5) : 1)); }
+    if (S.dump > 0) { S.dump -= dt; S.fill = Math.max(0, S.fill - dt * 13); S.rise = 0; } // (the launch: all of it down her legs in ~0.1 s)
+    else if (fillT > S.fill) { S.fill = rc > 0.02 && fillT <= 1.3 * rc + 1e-3 ? Math.max(S.fill, fillT) : Math.min(fillT, S.fill + dt * 5); S.rise = 1; }
+    else { S.fill = Math.max(fillT, S.fill - dt * 4.3); S.rise = Math.max(0, S.rise - dt * 8); }
+    S.lvl = damp(S.lvl, lvlT, lvlT > S.lvl ? 12 : 6, dt);
+    S.pulse *= Math.exp(-dt * 16);
+    if (S.lvl > 0.04) for (const v of events) if (v.type === 'forefoot') S.pulse = Math.max(S.pulse, 0.45 + 0.35 * rc + 0.3 * ultra);
+    S.flashT -= dt; S.flash = S.flashT > 0 ? 1 : S.flash * Math.exp(-dt * 20);
+  },
+  seamFlash(e, hold = 0.045) { const S = e.seam || (e.seam = { lvl: 0, fill: 0, pulse: 0, flash: 0, flashT: 0, rise: 0, dump: 0 }); S.flashT = hold; S.flash = 1; },
+  // the seams' light left behind as she snaps away (a dash): short white streaks from where her knees, shins and forearms were to where
+  // they are, gone in ~0.1 s; their source the lit seams themselves
+  seamStreak(P, m, on) {
+    const J = P.J; if (!on || !J) { m.seamPrev = null; return; }
+    const pts = [J.knR, J.knL, J.ftR, J.ftL, J.elR, J.elL].map((a, i) => i < 4 ? [a.x, a.y + (i < 2 ? -0.1 : 0.12), a.z] : [a.x, a.y, a.z]); pts.push([lerp(J.elR.x, J.haR.x, 0.6), lerp(J.elR.y, J.haR.y, 0.6), lerp(J.elR.z, J.haR.z, 0.6)], [lerp(J.elL.x, J.haL.x, 0.6), lerp(J.elL.y, J.haL.y, 0.6), lerp(J.elL.z, J.haL.z, 0.6)]);
+    const q = m.seamPrev; if (q) for (let i = 0; i < pts.length; i++) { const a = q[i], b = pts[i]; if (Math.hypot(b[0] - a[0], b[2] - a[2]) < 0.02) continue; const l = FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ffffff', width: i < 4 ? 0.016 : 0.012, life: 0.1, instant: true }); l.glow = 2.2; }
+    m.seamPrev = pts;
+  },
+  // a jump's push off the floor  // a jump's push off the floor: a puff of dust round the boots and a little grit, by how hard she left it (a standing hop: a puff; off a sprint: a ring)
   takeoffFx(P, I) {
     if (P !== Player || !(Settings.get('motionFx') > 0)) return; const gy = World.groundAt(P.x, P.z, P.y + 0.3), n = Math.round(4 + 8 * I), sp = Math.hypot(P.vx, P.vz), bx = sp > 1 ? -P.vx / sp : 0, bz = sp > 1 ? -P.vz / sp : 0;
     for (let i = 0; i < n; i++) { const a = i / n * TAU + crand(-0.2, 0.2); FX.dust(P.x, gy, P.z, 1, { dir: [Math.sin(a) + bx * 1.2 * I, Math.cos(a) + bz * 1.2 * I], speed: 1.5 + 3 * I, up: 0.25, size: [0.14, 0.28 + 0.16 * I], life: [0.35, 0.6 + 0.2 * I] }); }
@@ -3066,15 +3094,19 @@ const VeeMove = {
   // the dash's push (2026-12-07, option B): grit and dust kicked hard back off the push foot, a short pale scuff where she pushed along the
   // dash's way (any way: a side or a back dash too), fading in ~1.5 s
   dashFx(P) {
-    if (!(Settings.get('motionFx') > 0)) return; const d = P.dashDir || [Math.sin(P.yaw), Math.cos(P.yaw)], dx = d[0], dz = d[1], rx = -dz, rz = dx, f = P.J.ftL, gy = World.groundAt(f.x, f.z, P.y + 0.3);
-    for (let i = 0; i < 20; i++) { const j = crand(-0.7, 0.7); FX.dust(f.x, gy, f.z, 1, { dir: [-dx + rx * j, -dz + rz * j], speed: crand(3, 7), up: 0.35, size: [0.2, 0.5], life: [0.45, 0.9] }); }
+    const d = P.dashDir || [Math.sin(P.yaw), Math.cos(P.yaw)], dx = d[0], dz = d[1], f = P.J.ftL, gy = World.groundAt(f.x, f.z, P.y + 0.3);
+    // the Weight fired into the floor at the push foot: a star of white light running out behind the dash, cooling; a hard toon kick, chips
+    FX.discharge(f.x, gy, f.z, 7, 1.25, { dir: [-dx, -dz], spread: 2.4, life: 0.42, width: 0.034, k: 2.2, rate: 0.014, segs: 4 });
+    FX.discharge(f.x, gy, f.z, 3, 0.45, { life: 0.3, width: 0.026, k: 1.8, rate: 0.01 });
+    FX.toonDust(f.x - dx * 0.05, gy, f.z - dz * 0.05, 9, { dir: [-dx, -dz], spread: 0.75, speed: 4.5, up: 0.5, size: [0.14, 0.3], life: [0.32, 0.55] });
     FX.chips(f.x, gy, f.z, { dir: [-dx, 0.3, -dz], n: 9, speed: [5, 11], spread: 0.45, size: [0.014, 0.04], hot: 0, streak: 0.4 });
     if (typeof Impact !== 'undefined') Impact.hit(1.4, 'line', [f.x - dx * 0.22, gy, f.z - dz * 0.22], [dx, 0, dz], { W: 0.035, L: 0.3, dust: false, cold: true, ttl: 0.5 });
   },
   dash(P, p, m) {
     m.dashSeenT = P.time; // (a dash's last frame: the sprint's catch out of it, driveLive)
     const u = clamp01(P.stateT / 0.05), w = Ease.outCubic(u);
-    if (!m.dashIn) { m.dashIn = true; if (P.onGround && P.J) this.dashFx(P); }
+    if (!m.dashIn) { m.dashIn = true; this.seamFlash(P, 0.045); m.seamPrev = null; if (P.onGround && P.J) this.dashFx(P); }
+    this.seamStreak(P, m, P.stateT < 0.13); // (the lit seams' light left behind for the dash's first ~8 frames)
     if (P.backstep) this.mixPose(p, { hy: -0.12, hz: 0.04, lean: -d2r(18), yaw: -d2r(14), cYaw: d2r(14), hdP: d2r(12), fRx: 0.12, fRz: 0.26, fRy: 0.05, fLx: -0.13, fLz: -0.1, fLy: 0.06, tR: -0.2, tL: 0.4, rR: 0.36, aR: d2r(40), yR: -0.32, rL: 0.34, aL: -d2r(40), yL: -0.3, grip: 0 }, w);
     else {
       this.mixPose(p, {
@@ -3257,7 +3289,11 @@ const VeeMove = {
     m.burst = { t: 0, c }; const k = Settings.get('motionFx') || 0, gy = World.groundAt(P.x, P.z, P.y + 0.3), F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw);
     // (harder, 2026-11-04, FB-1221: "her exploding into a higher speed also feels a bit weaker": unchanged since 2026-10-10, it read weaker beside
     // the rest; the punch in and the kick back up by half, the frame's jolt (Cam's heavy-hit jolt), the speed lines out of where she's headed)
-    P.groundCracks(P.x, gy, P.z, 4 + Math.round((1.4 + c) * 3), 1.4 + c, { color: '#d8ccbc', width: 0.03, life: 2.4 }); Cam.punchZoom(-0.1 - 0.06 * c); Cam.kickDir(-F0, 0, -F2, 0.8 + 0.7 * c); Cam.addTrauma(0.15 + 0.1 * c);
+    P.groundCracks(P.x, gy, P.z, 4 + Math.round((1.4 + c) * 3), 1.4 + c, { color: '#d8ccbc', width: 0.03, life: 2.4 });
+    if (P.seam) { P.seam.dump = 0.1; P.seam.flashT = 0.03; } // (2026-12-07: the stored Weight run down her legs into the floor in ~0.1 s, out through the cracks as light)
+    FX.discharge(P.x, gy, P.z, 11 + Math.round(4 * c), 2.1 + 0.9 * c, { life: 0.55, width: 0.045, k: 2.6, rate: 0.016, segs: 4 });
+    FX.toonDust(P.x - F0 * 0.35, gy, P.z - F2 * 0.35, 12 + Math.round(4 * c), { dir: [-F0, -F2], spread: 1.1, speed: 6, up: 0.7, size: [0.22, 0.45], life: [0.45, 0.8] });
+    FX.chips(P.x, gy, P.z, { dir: [-F0, 0.35, -F2], n: 10, speed: [6, 14], spread: 0.6, size: [0.016, 0.05], hot: 0, streak: 0.5 }); Cam.punchZoom(-0.1 - 0.06 * c); Cam.kickDir(-F0, 0, -F2, 0.8 + 0.7 * c); Cam.addTrauma(0.15 + 0.1 * c);
     // (Beat 3 redo: the roof splits under the blocks, one crisp departure silhouette left in them and the grit kicked back; no dust, no
     // third ring (the break's two Mach rings and its one ground ring are movement.js veeBreak's and launchRush's), no cloud for the chase
     // camera to ride inside, no screen lines over the tunnel)

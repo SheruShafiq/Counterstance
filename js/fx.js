@@ -252,6 +252,29 @@ const FX = {
     return this.p({ shard: true, x, y, z, vx, vy, vz, size, color, life, max: life, grav, rx: crand(0, TAU), ry: crand(0, TAU), vr: crand(-12, 12) });
   },
   // a slash hanging in space: grows from p1 toward p2, then fades (instant: full length on frame 0; add=false: opaque ink stroke on WebGPU)
+  // the Weight discharged into the floor (Vee, 2026-12-07): white light racing out from where it went in along jagged cracks, each piece
+  // lit a beat after the one before it (rate s), white-hot, cooling to pale and gone (webgpu/fx.js: a slash with glow). dir/spread: the
+  // way it runs (a dash's push: back from the foot); k its brightness
+  discharge(x, y, z, n, R, { dir = null, spread = TAU, life = 0.4, width = 0.03, k = 1.6, rate = 0.012, segs = 3 } = {}) {
+    const a0 = dir ? Math.atan2(dir[0], dir[1]) : 0;
+    for (let i = 0; i < n; i++) {
+      let a = dir ? a0 + crand(-spread / 2, spread / 2) : crand(0, TAU), px = x, pz = z; const L = R * crand(0.55, 1.1);
+      for (let s = 0; s < segs; s++) { a += crand(-0.55, 0.55); const st = L / segs, qx = px + Math.sin(a) * st, qz = pz + Math.cos(a) * st;
+        const p = this.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color: '#ffffff', width: width * (1 - s * 0.22), life: life * (1 - s * 0.12), delay: s * rate }); p.glow = k * (1 - s * 0.15);
+        if (s === 0 && cchance(0.45)) { const b = a + crand(0.5, 1.1) * (cchance(0.5) ? 1 : -1), bl = st * crand(0.5, 0.9), q2 = this.slashLine(qx, y + 0.03, qz, qx + Math.sin(b) * bl, y + 0.03, qz + Math.cos(b) * bl, { color: '#ffffff', width: width * 0.6, life: life * 0.8, delay: rate * 1.5 }); q2.glow = k * 0.7; }
+        px = qx; pz = qz; }
+    }
+  },
+  // toon dust (Vee, 2026-12-07): flat pale shapes with a hard edge, popping to size in a few frames, holding, then eaten away from the inside
+  // (webgpu/fx.js: a cloud drawn toon); thrown along dir, low, settling fast
+  toonDust(x, y, z, n, { dir = [0, 0], spread = 0.6, speed = 3, up = 0.4, size = [0.15, 0.3], life = [0.35, 0.6], color = '#d9d4cb', alpha = 0.95 } = {}) {
+    const dl = Math.hypot(dir[0], dir[1]), ux = dl > 1e-4 ? dir[0] / dl : 0, uz = dl > 1e-4 ? dir[1] / dl : 0;
+    for (let i = 0; i < n; i++) {
+      const j = crand(-spread, spread), s = speed * crand(0.5, 1.15), vx = (ux - uz * j) * s + (dl > 1e-4 ? 0 : Math.cos(i / n * TAU) * s), vz = (uz + ux * j) * s + (dl > 1e-4 ? 0 : Math.sin(i / n * TAU) * s), r1 = crand(size[0], size[1]);
+      const p = this.p({ t: T_CLOUD, x: x + crand(-0.06, 0.06), y: y + r1 * 0.45, z: z + crand(-0.06, 0.06), vx, vy: crand(0.1, 1) * up, vz, r: r1 * 0.35, r1, pop: true, life: 0, max: 0, color, alpha, drag: 7, add: false, self: true, toon: true, seed: crand(0, 97), rot: crand(0, TAU) });
+      p.life = p.max = crand(life[0], life[1]);
+    }
+  },
   slashLine(x1, y1, z1, x2, y2, z2, { color = '#fff', width = 0.06, life = 0.3, delay = 0, add = true, instant = false } = {}) {
     return this.p({ t: T_STREAK, slash: true, x1, y1, z1, x2, y2, z2, color, width, life: life + delay, max: instant ? life / 0.8 : life, delay, add, sprayed: instant });
   },
@@ -417,6 +440,7 @@ const FX = {
         if (p.shard) { p.rx += p.vr * dt; p.ry += p.vr * 0.7 * dt; }
       }
       if (p.grow) p.r += p.grow * dt;
+      if (p.pop) p.r = p.r1 * Math.min(1, 0.35 + 0.65 * (p.max - p.life) / 0.05) * (1 + 0.25 * (1 - p.life / p.max)); // (toon dust: to its size in three frames, then a slow swell)
     }
     for (let i = this.arcs.length - 1; i >= 0; i--) { const C = this.arcs[i]; C.t += dt; if (C.t > C.sweep) C.life -= dt; if (C.life <= 0) this.arcs.splice(i, 1); }
     for (let i = this.ghosts.length - 1; i >= 0; i--) { const g = this.ghosts[i]; g.life -= dt; g.alpha = g.a0 * Math.max(0, g.life / g.max); if (g.life <= 0) this.ghosts.splice(i, 1); }
