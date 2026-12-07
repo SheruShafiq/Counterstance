@@ -5038,7 +5038,7 @@ class HeroFigure extends Figure {
         for (let i = 1; i < n; i++) { const u = i / (n - 1), w = kickG * st * u * (1 - 0.7 * u) * 1.35 * fr, wd = kickG * st * u * u * (0.5 + dr) * (2 - fr); pts[i].px -= (kick.x + lx * h) * w; pts[i].pz -= (kick.z + lz * h) * w; pts[i].py += h * wd; } } // (the tips thrown less than straight-on and dropping most: each strand arcs, never pulled out to a rod)
       if (r.hair) { // (after a brake's throw the body's speed reads its impulse taken off it, the air it moved for the cloth (above): the hair has its own throw, so from 0.12 s on it reads her true speed, or it streams as at a sprint for half a second after she has stopped)
         const vS = this.vel, hv = hT ? (this._hv || (this._hv = new V3())).copy(vS).add(this.impA) : vS; this.vel = hv; const hs = hT ? Math.hypot(hv.x, hv.z) : spd, hw = hT ? [World.wind * 2 - hv.x * 3, 0.6, -hv.z * 3] : wind;
-        const sp = r.sp, R0 = b.headR * s;
+        const sp = r.sp, R0 = b.headR * s, fk = r.fk = (() => { const t = ent.onGround === false ? sstep(2, 7, -this.vel.y) : 0, f = r.fk || 0; return f + (t - f) * Math.min(1, dt * (t > f ? 12 : 5)); })(); // (fk: a fall's air rushing up past her, off the ground only: jumps round 3)
         if (sp) { const hS = this.headS, A = r.at || sp.at; _da.copy(hc).addScaledVector(this._hZ, -A[0] * R0 * hS[2]).addScaledVector(this._hR, A[1] * R0 * hS[1]).addScaledVector(this._hX, A[2] * R0 * hS[0]); } // (on the head as it's drawn, headS; r.at: set on the sheet skull, skullK)
         else _da.copy(hc).addScaledVector(_dz, -b.headR * 0.98 * s).addScaledVector(_dr, b.headR * 0.5 * s);
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) { r.a.reset(_da.x, _da.y, _da.z);
@@ -5055,7 +5055,7 @@ class HeroFigure extends Figure {
         r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: sp && sp.front ? 12.5 : sp && sp.panel ? 17 : sp && sp.cable ? 11.5 : 8, drag: sp && sp.panel ? 0.045 : sp && sp.cable ? 0.022 : o.drag, flutter: sp && sp.front ? 2 + hs * 0.5 : sp && sp.cable ? 2 + hs * 0.5 : 4 + hs * 0.8, wind: sp && sp.cable ? [hw[0] * (sp.panel ? 0.1 : 0.3) * calmW, 0.4, hw[2] * (sp.panel ? 0.1 : 0.3) * calmW] : [hw[0] * 0.8 * calmW, 1.2, hw[2] * 0.8 * calmW] }); // (v8: a sculpted plate heavier still in the run's wind: at 7 m/s v6's trailed ~60° off vertical, a flag) // (a cable heavy rubber: more weight, less drag (it damps the points' own speed, so more of it trails them further behind a moving root), flutter and run-wind, so a spin swings it and a sprint trails it at a slant, not flagged level like silk)
         if (sp && sp.lift) { // (a tie's lift: the root's first points drawn toward a curve that leaves the tie along the style's direction and bends down, held less and less, so the tail arcs out of it and falls; pushed straight out, it hung in a hook)
           const L = sp.lift, d = this._lift || (this._lift = new V3()), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts, sideK = sp.flickFade ? Math.max(0.25, 1 - hs / (sp.flickFade * 1.4)) : 1; d.copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2] * sideK).normalize(); // (sideK: a styled sweep to one side lets go at speed, Pass 3)
-          for (let i = 1; i <= sp.stiffN && i < pts.length; i++) { const p = pts[i], a = pts[i - 1], f = i / (sp.stiffN + 1), w = sp.stiff * (1 - f) * (1 - f); q.copy(d).lerp(_DOWN, f * 0.9).normalize(); p.x += (a.x + q.x * sp.seg - p.x) * w; p.y += (a.y + q.y * sp.seg - p.y) * w; p.z += (a.z + q.z * sp.seg - p.z) * w; }
+          for (let i = 1; i <= sp.stiffN && i < pts.length; i++) { const p = pts[i], a = pts[i - 1], f = i / (sp.stiffN + 1), w = sp.stiff * (1 - f) * (1 - f) * (sp.front ? 1 - fk : 1); q.copy(d).lerp(_DOWN, f * 0.9).normalize(); p.x += (a.x + q.x * sp.seg - p.x) * w; p.y += (a.y + q.y * sp.seg - p.y) * w; p.z += (a.z + q.z * sp.seg - p.z) * w; }
         }
         if (sp && sp.flick) { // (the tips' curl, VEE_HAIR.blade: the last flickN points drawn along the style's direction (back off her, up), more toward the tip; a bias each frame, so it still swings)
           const F = sp.flick, d = this._flk || (this._flk = new V3()), pts = r.a.pts, n = pts.length; d.copy(this._hZ).multiplyScalar(-F[0]).addScaledVector(this._hR, F[1]).addScaledVector(this._hX, F[2]).normalize();
@@ -5139,7 +5139,7 @@ class HeroFigure extends Figure {
         if (sp && sp.cling) {
           const pts = r.a.pts, k = sp.cling * s * Math.max(0, 1 - hs / 5);
           { const capY = pts[0].y - 0.01 * s, bvy = this.vel.y * dt, air = clamp01((Math.abs(this.vel.y) - 0.6) / 2.5) * 0.3; // (v8: a chest ribbon, as the back plates, falls with her in a jump and never rises over its root under the curtain)
-            for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (air > 0) { const vy = p.y - p.py; p.py = p.y - lerp(vy, bvy, air); } if (p.y > capY) { p.py += capY - p.y; p.y = capY; } } }
+            for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (air > 0) { const vy = p.y - p.py; p.py = p.y - lerp(vy, bvy, air * (1 - fk)); } if (p.y > capY + fk * s) { p.py += capY + fk * s - p.y; p.y = capY + fk * s; } } }
           const sideSign = Math.sign(sp.at[2]) || 1;
           // The head basis points left and the chest basis points right.
           const chestSide = -sideSign;
@@ -5153,7 +5153,7 @@ class HeroFigure extends Figure {
             // shoulder ball and hangs behind her (the probe: one at 4.5 cm behind her spine); a positional push, its speed kept, eased at a sprint)
             const keep = sp.clingF ? -clamp((sp.clingF * s - f) * 0.35, 0, 0.012 * s) * sstep(1, 0.86, v) * Math.max(0.35, 1 - hs / 8) : 0;
             const pull = clamp(f * 0.04, 0, k) + keep;
-            const x = J.cF.x * pull + J.cRt.x * side, z = J.cF.z * pull + J.cRt.z * side;
+            const x = (J.cF.x * pull + J.cRt.x * side) * (1 - fk), z = (J.cF.z * pull + J.cRt.z * side) * (1 - fk);
             p.x -= x; p.z -= z; p.px -= x; p.pz -= z;
           }
         }
@@ -5206,8 +5206,16 @@ class HeroFigure extends Figure {
           }
         }
         if (sp && sp.panel) { // (v8: last of all, after the collisions and the lengths, a back plate never rises over its nape nor a chest ribbon over its root)
-          const pts = r.a.pts, K0 = r.g ? r.g.Kp : 0, capY = r.g ? pts[K0].y : pts[0].y - 0.01 * s;
-          for (let i = K0 + 1; i < pts.length; i++) { const p = pts[i], cy = r.g ? capY - shionCeil(i - K0, ent.onGround === false ? 0.5 : 0.35) * sp.seg * s : capY; if (p.y > cy) { const vy = Math.min(0, p.y - p.py); p.y = cy; p.py = cy - vy; } } }
+          const pts = r.a.pts, K0 = r.g ? r.g.Kp : 0, capY = r.g ? pts[K0].y : pts[0].y - 0.01 * s + fk * s; // (a falling chest ribbon let up: fk, above)
+          for (let i = K0 + 1; i < pts.length; i++) { const p = pts[i], cy = r.g ? capY - shionCeil(i - K0, ent.onGround === false ? 0.5 : 0.35) * sp.seg * s : capY; if (p.y > cy) { const vy = Math.min(0, p.y - p.py); p.y = cy; p.py = cy - vy; } }
+          // (jumps round 3, Neon: in a fall the cap above laid a chest ribbon out level at its root and the chest's hold pushed it ahead, a 45-50
+          // cm rod out of her face. Falling, the air rushes up past her: the ribbon is let up (fk, the cap raised) and drawn, last of all, toward a
+          // line swept up and back off its root, ~50° behind plumb up and out past her ear, bowed (its first stretch still leaving the jaw
+          // downward), a pull each frame by the fall's speed so it still swings; eased out over ~0.2 s on the landing, so it falls back and down)
+          if (!r.g && fk > 0.01) { const sg = Math.sign(sp.at[2]) || 1, d = this._fkD || (this._fkD = new V3()), q = this._fkQ || (this._fkQ = new V3()), n = pts.length;
+            d.copy(this._hR).multiplyScalar(0.48).addScaledVector(this._hZ, -0.86).addScaledVector(this._hX, 0.16 * sg).normalize(); q.copy(pts[0]);
+            for (let i = 1; i < n; i++) { const u = i / (n - 1), p = pts[i], dir = _db.copy(_DOWN).multiplyScalar(Math.max(0, 1 - 3 * u)).addScaledVector(this._hX, 0.35 * sg * Math.max(0, 1 - 3 * u)).addScaledVector(d, Math.min(1, 3 * u)).normalize();
+              q.addScaledVector(dir, sp.seg * s); const w = 0.45 * fk, ox = (q.x - p.x) * w, oy = (q.y - p.y) * w, oz = (q.z - p.z) * w; p.x += ox; p.y += oy; p.z += oz; p.px += ox * 0.9; p.py += oy * 0.9; p.pz += oz * 0.9; } } }
         if (r.tube) { // the strand's tube along the rope: full at the root, swelling a little, then tapering to its point
           const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3()), r0 = sp ? sp.r0 : 0.031, bu = sp ? sp.bulge : 0.017, tp = sp ? sp.taper : 1.5, tip = sp ? sp.tip : 0.003, fl = sp ? sp.flat : 0.72;
           // (wrap: its width round the head at its root, so a strand at the side lies flat on it; across the head, as the tail's, it stood out
