@@ -506,7 +506,7 @@ const VeeMove = {
   // head (°, the most the head leads); hroll: the head's counter-roll (of the bank); skid: the plant's slide on along her old line (m) and
   // its time (s); sparks, rate (a second), dust: by I; cam: FOV (°) [I 0, 1], lag (m) [I 0, 1], roll (°); hair: the outward throw
   CUT: { lo: 55, from: 4.5, T: 0.5, out: 0.2, drop: [0.08, 0.14], bank: [13, 24], lean: [6, 14], head: 40, hroll: 0.7, shoulder: 0.06, skid: [0.14, 0.28], skidT: 0.1,
-    sparks: [6, 18], rate: [50, 130], dust: [24, 60], cam: [1.4, 2.6, 0.12, 0.26, 1.4], hair: [3.5, 5.5], hairSide: 0.55, hairK: 7, fin: 22, sparkL: 1.8, sparkW: 1.7, grit: [8, 16], gritRate: [70, 140], gritT: 0.14, gritBig: 1.6, gritMid: '#5c5a62', gritR: [0.35, 0.55], roll: [1.4, 3.3], thump: [0.03, 0.04],
+    sparks: [6, 18], rate: [50, 130], dust: [24, 60], cam: [0.7, 1.3, 0.06, 0.13, 0.2], hair: [3.5, 5.5], hairSide: 0.55, hairK: 7, fin: 22, sparkL: 1.8, sparkW: 1.7, grit: [8, 16], gritRate: [70, 140], gritT: 0.14, gritBig: 1.6, gritMid: '#5c5a62', gritR: [0.35, 0.55], roll: [0.15, 0.3], thump: [0.015, 0.02],
     snd: [[1.9, 4.0, 2.2, -1.9], [4.0, 5.1, 1.0, -0.9]], sub: [0.9, 0.1], hand: 0, pref: 0.12, landR: 2, landIn: 0.1, hold: 1.4, inT: 0.12, after: 0.08 }, // pref: the outside boot preferred by this much of a stride; landR: the clock driving the plant down; hold: its stance stretched by; inT: the body's ease in (s); after: held past its toe-off (s); snd: the plant's and the drive's level under the pivot's (dB): [run, sprint, run's and sprint's gain toward a sharp cut]; sub: the plant's stomp, more (run, sprint)
   // ── the moves' context (2026-12-07, the director: "how intensely they happen more smartly and context/speed and ground dependent"):
   // one 0-1 from her speed at the event, 0 at the jog (movement.js MV.RUN 7.2) up to 1 at the sprint (MV.SPRINT 10.5, full from 10.4 so
@@ -612,7 +612,7 @@ const VeeMove = {
         { color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.18, 0.38), grav: 9, len: (0.06 + 0.04 * I) * C.sparkL, width: 0.014 * C.sparkW }); }
     this.cutGrit(e, c, at, Math.round(lerp(C.grit[0], C.grit[1], c.I) * c.K * c.ck)); // (the bite's dark grit, flung out)
     const k = lerp(C.hair[0], C.hair[1], c.I) * c.K, L = C.hairSide; e.clothImpulse = [ox * k * L + c.D[0] * k * 0.4, 0, oz * k * L + c.D[1] * k * 0.4, C.hairK]; // (hairSide: less sideways, so the hair never sets in a flat plank, Neon's round 2)
-    if (e === Player) { Sound.pivotPlant(lerp(0.2, 0.8, I), Math.pow(10, -this.cutDb(c, 0) / 20) * this.ctxG(c.ck), lerp(C.sub[0], C.sub[1], c.I)); if (c.ck > 0) Cam.kickDir(ox, -0.5, oz, (0.012 + 0.02 * I) * c.ck); }
+    if (e === Player) { Sound.pivotPlant(lerp(0.2, 0.8, I), Math.pow(10, -this.cutDb(c, 0) / 20) * this.ctxG(c.ck), lerp(C.sub[0], C.sub[1], c.I)); if (c.ck > 0) Cam.kickDir(ox, -0.5, oz, (0.006 + 0.01 * I) * c.ck); }
     e.vm.run?.events.push(this.footEvent(e, 'strike', q.side, at, 1));
   },
   // dark grit off the biting boot: the floor's own dark chips thrown out of the corner, landing ~35-55 cm out past the boot (Neon's round 1:
@@ -736,10 +736,10 @@ const VeeMove = {
   BRAKE: { from: 4.5, weld: 1.2, inT: 0.09, bodyT: 0.08, relT: 0.12, pivotDot: -0.7, launchT: 0.12, push: 0.55, easeT: 0.18,
     hy: [-0.235, -0.3], bite: [0.025, 0.04], hold: [1 / 60, 2 / 60], stepT0: 0.07, stepT: [0.14, 0.16], riseT: [0.25, 0.28], stepLift: [0.1, 0.115], hyUp: 0.06, gap: 0.24,
     lead: { z: [[0.72, 0.66], [0.71, 0.64]], x: [0.1, 0.12], t: [-0.37, -0.43], a: [8, 10] }, rear: { z: [-0.34, -0.30], x: [0.1, 0.12], t: [0.42, 0.50], a: [22, 26] },
-    hz: [-0.14, -0.19], back: [16, 21], plunge: [17, 21], twist: [40, 50], counter: [26, 32], pelvis: [0.3, 0.42], chest: [11, 15], side: [10, 14],
+    hz: [-0.14, -0.19], back: [19, 26], plunge: [11, 13], twist: [40, 50], counter: [26, 32], pelvis: [0.3, 0.42], chest: [11, 15], side: [0, 0], level: [0.5, 0.7], // (side: the drift's lean off the slide, 10-14°, taken out in r2; level: the counter-roll of the twisted lean, skid and bite)
     pivot: { lead: [0.43, 0.47], rear: [-0.42, -0.47], hy: [-0.22, -0.25], roll: [17, 21], drive: [0.56, 0.6], lift: [0.1, 0.13], lean: [21, 34], hz: 0.1, oblique: 15, launchHy: [-0.17, -0.2], relT: 0.24 },
-    sparks: [40, 120], burst: [10, 26], dust: [26, 60], kick: [0.022, 0.05], cloth: [2.0, 2.6], hair: [0.75, 0.95], hairFade: 4.5,
-    cam: { over: [0.35, 0.58], punch: [3.5, 5], shake: [0.025, 0.055], roll: [0.6, 1.2], thump: [0.025, 0.035], coil: [2.8, 4.2], kick: [3, 5], lag: [0.3, 0.5] }, // (the chase camera's answer, render.js Cam: m, degrees)
+    sparks: [40, 120], burst: [10, 26], dust: [26, 60], kick: [0.011, 0.025], cloth: [2.0, 2.6], hair: [0.75, 0.95], hairFade: 4.5,
+    cam: { over: [0.18, 0.29], punch: [1.75, 2.5], shake: [0.0125, 0.0275], roll: [0.06, 0.12], thump: [0.0125, 0.0175], coil: [1.4, 2.1], kick: [1.5, 2.5], lag: [0.15, 0.25] }, // (r2, the director: "the camera is very aggressive": half, the roll near none) // (the chase camera's answer, render.js Cam: m, degrees)
     oblique: [15, 20], fx: [2, 2.5], fan: [35, 60], mark: [1.2, 2.5] }, // (the stop's: its skid line turned off her path, a hockey stop's; its spray's count and lateral fan; the heel's scar on the floor, m)
   brakeLive(e) {
     const b = e.vm?.brake;
@@ -980,8 +980,8 @@ const VeeMove = {
       const A = lerp(C.over[0], C.over[1], I) * mfx * q; // (q: the context, ctxK)
       if (b.tz < 0) { const k = Ease.inOutSine(sstep(0.05, 0.85, b.u)); tx = b.D[0] * A * k; tz = b.D[1] * A * k; w = 22; }
       else w = 13;
-      if (b.tz >= 0 && !b.camHit) { b.camHit = true; const sk = Settings.get('shake'); c.sh = 1; c.shE = [-1, -0.55, 0.18, 0]; c.shN = 0; c.shA = lerp(C.shake[0], C.shake[1], I) * sk * q;
-        c.pT = 0; c.pA = lerp(C.punch[0], C.punch[1], I) * Math.max(0.25, mfx) * q; c.rT = 0; c.rA = b.sg * d2r(lerp(C.roll[0], C.roll[1], I)) * sk * q; } // (the bite: punched in within 2 frames, a vertical jolt, a roll toward the skid)
+      if (b.tz >= 0 && !b.camHit) { b.camHit = true; const sk = Settings.get('shake'); c.sh = 1; c.shE = [-0.45, -0.9, -1, -0.7, -0.35, -0.08, 0.06, 0.03, 0]; c.shN = 0; c.shA = lerp(C.shake[0], C.shake[1], I) * sk * q;
+        c.pT = 0; c.pIn = 5 / 60; c.pA = lerp(C.punch[0], C.punch[1], I) * Math.max(0.25, mfx) * q; c.rT = 0; c.rA = b.sg * d2r(lerp(C.roll[0], C.roll[1], I)) * sk * q; } // (the bite: punched in over 5 frames (r2; 2 before), a vertical jolt, a roll toward the skid)
     } else if (!b && dv) { // (the drive's push-off: the view opened a little and the camera left behind her, springing home; well under the ultra sprint's)
       const K = this.DRIVE[dv.kind].cam, dq = dv.ck ?? 1; // (dq: into the jog, none)
       if (dv.kickT == null) { tf = K[2] * mfx * dq; ty = K[3] * mfx * dq; wf = 42; w = 34; } // (the coil: the view tightened and dipped with her)
@@ -989,36 +989,36 @@ const VeeMove = {
         if (K[4] && !dv.camHit) { dv.camHit = true; c.sh = 1; c.shE = [1, 0.3, 0]; c.shN = 0; c.shA = K[4] * Settings.get('shake') * dq; } } // (the catch's landing: one thump down)
     } else if (ct) { // (the cut: a light thump on the plant, the view tightened through the skid and opened on the drive, the camera left behind a little)
       const K = this.CUT.cam, k = ct.I * ct.K, ck = (m.run?.ck || 0) * (ct.ck ?? 1); // (ct.ck: the context, ctxK)
-      if (!ct.camHit) { ct.camHit = true; c.sh = 1; c.shE = [-1, -0.3, 0]; c.shN = 0; c.shA = lerp(this.CUT.thump[0], this.CUT.thump[1], ct.I) * Settings.get('shake') * (ct.ck ?? 1); } // (the plant's thump, 3-4 cm)
+      if (!ct.camHit) { ct.camHit = true; c.sh = 1; c.shE = [-0.5, -1, -0.75, -0.4, -0.12, 0]; c.shN = 0; c.shA = lerp(this.CUT.thump[0], this.CUT.thump[1], ct.I) * Settings.get('shake') * (ct.ck ?? 1); } // (the plant's thump, 1.5-2 cm (r2; 3-4 before))
       tf = (ct.skid ? -0.5 : 1) * lerp(K[0], K[1], k) * mfx * ck; wf = 26;
       const L = lerp(K[2], K[3], k) * mfx * ck * (ct.skid ? 0 : 1); tx = -ct.N[0] * L; tz = -ct.N[1] * L; w = 26;
     } else if (co) { // (round 2, Neon: through the coil the camera comes in 40 cm, drops 24 cm and the view tightens 4°, oppressive, a low rumble
       // past 80%; on the release it is slammed down ~15 cm and the view kicked ~9° wider, letting her rocket up through the frame)
       c.ck = (m.coilK || 0) >= (c.ck || 0) ? m.coilK || 0 : damp(c.ck, 0, 3.5, dt); // (let go slowly: the slam lands on the dropped camera, not under a spring back up)
       const K = this.COILCAM, k = Ease.inOutSine(c.ck) * mfx, F = Cam.forward(_vmA); tx = F.x * K.in * k; tz = F.z * K.in * k; ty = -K.drop * k; tf = -K.fov * k; w = 9; wf = 9;
-      if (m.coilRel) { const I = m.coilRel; m.coilRel = 0; c.sh = 1; c.shE = [-0.55, -1, -0.8, -0.5, -0.22, -0.06, 0]; c.shN = 0; c.shA = K.slam * lerp(0.75, 1, I) * Settings.get('shake'); c.pT = 0; c.pA = -K.kick * lerp(0.75, 1, I) * Math.max(0.25, mfx); }
+      if (m.coilRel) { const I = m.coilRel; m.coilRel = 0; c.sh = 1; c.shE = [-0.55, -1, -0.8, -0.5, -0.22, -0.06, 0]; c.shN = 0; c.shA = K.slam * lerp(0.75, 1, I) * Settings.get('shake'); c.pT = 0; c.pIn = null; c.pA = -K.kick * lerp(0.75, 1, I) * Math.max(0.25, mfx); }
     } else if (b && b.kind === 'pivot') {
       const lk = b.tz < 0 ? -1 : b.tz / this.BRAKE.launchT;
-      if (lk >= 0 && !b.camHit) { b.camHit = true; c.sh = 1; c.shE = [-1, -0.3, 0]; c.shN = 0; c.shA = lerp(C.thump[0], C.thump[1], I) * Settings.get('shake') * q; } // (the plant's thump)
+      if (lk >= 0 && !b.camHit) { b.camHit = true; c.sh = 1; c.shE = [-0.5, -1, -0.75, -0.4, -0.12, 0]; c.shN = 0; c.shA = lerp(C.thump[0], C.thump[1], I) * Settings.get('shake') * q; } // (the plant's thump)
       if (lk < 0) { tf = -lerp(C.coil[0], C.coil[1], I) * sstep(0.1, 0.85, b.u) * q; wf = 14; }
-      else if (lk < 1.6 && !(b.rel > 0.05)) { tf = lerp(C.kick[0], C.kick[1], I) * mfx * q; wf = 30; const L = lerp(C.lag[0], C.lag[1], I) * mfx * q; tx = -b.N[0] * L; tz = -b.N[1] * L; w = 26; }
+      else if (lk < 1.6 && !(b.rel > 0.05)) { tf = lerp(C.kick[0], C.kick[1], I) * mfx * q; wf = 20; const L = lerp(C.lag[0], C.lag[1], I) * mfx * q; tx = -b.N[0] * L; tz = -b.N[1] * L; w = 26; } // (r2: wf 30 -> 20, the launch's view opened over ~5 frames, not 2)
     }
     // (round 2, D, Neon: the landing's thump felt: down on the contact frame by the fall (light 2.5, standing 5, a 3 m fall or the charged
     // jump 10, hard 21 cm), critically sprung back over ~10 frames; a hard one shaken ±2 cm side to side for 3 frames)
     if (m?.landCam) { const A = m.landCam.A * Settings.get('shake'); c.sh = 1; c.shE = [-0.7, -1, -0.86, -0.66, -0.47, -0.31, -0.19, -0.1, -0.04, 0]; c.shN = 0; c.shA = A;
-      c.shX = m.landCam.hard ? [0, 0.02, -0.02, 0.012, 0].map((x) => x * Settings.get('shake')) : null; if (m.landCam.hard) { c.pT = 0; c.pA = -2.5 * Math.max(0.25, Settings.get('motionFx')); } m.landCam = null; } // (round 3: a hard one's view punched 2.5° wider on the impact)
+      c.shX = m.landCam.hard ? [0, 0.02, -0.02, 0.012, 0].map((x) => x * Settings.get('shake')) : null; if (m.landCam.hard) { c.pT = 0; c.pIn = null; c.pA = -2.5 * Math.max(0.25, Settings.get('motionFx')); } m.landCam = null; } // (round 3: a hard one's view punched 2.5° wider on the impact)
     // springs, a little under-damped: the camera sails on and settles back
     const sp = (x, v, t, W, z) => v + (W * W * (t - x) - 2 * z * W * v) * dt;
     c.vx = sp(c.x, c.vx, tx, w, 0.6); c.vz = sp(c.z, c.vz, tz, w, 0.6); c.x += c.vx * dt; c.z += c.vz * dt;
     c.fv = sp(c.f, c.fv, tf, wf, 0.55); c.f += c.fv * dt;
     c.vy = sp(c.y || 0, c.vy || 0, ty, 34, 0.8); c.y = (c.y || 0) + c.vy * dt;
     // the bite's punch: an envelope, not a spring (no rebound): in over 2 frames, out critically damped over ~11
-    let pf = 0; if (c.pT != null) { c.pT += dt; const t2 = 2 / 60, u = c.pT - t2, W = 24; pf = -c.pA * (c.pT < t2 ? c.pT / t2 : (1 + W * u) * Math.exp(-W * u)); if (c.pT > 0.45) c.pT = null; }
+    let pf = 0; if (c.pT != null) { c.pT += dt; const t2 = c.pIn || 2 / 60, u = c.pT - t2, W = 24; pf = -c.pA * (c.pT < t2 ? c.pT / t2 : (1 + W * u) * Math.exp(-W * u)); if (c.pT > 0.45) c.pT = c.pIn = null; } // (pIn: the stop's punch eased in over 5 frames, r2; the landing's and the coil's on their 2)
     c.fo = c.f + pf;
     if (c.sh > 0) { c.sx = c.shX ? c.shX[c.shN] || 0 : 0; c.sy = c.shA * c.shE[c.shN++]; if (c.shN >= c.shE.length) { c.sh = 0; c.shX = null; } } else c.sx = c.sy = 0;
     if (co && (m.coilRum || m.coilRumX)) { const sk = Settings.get('shake'); c.sy += K_RUM * (m.coilRum || 0) * sk; c.sx += K_RUM * (m.coilRumX || 0) * sk; } // (the overload's rumble: ±1.5 cm, up-down and side to side, jagged (round 3: it was a 1.4-3.8 Hz sway, never seen))
     c.sy += c.y; // (vertical, a frame at a time: a damped thump down and one small rebound, never a buzz)
-    c.rl = 0; if (c.rT != null) { c.rT += dt; c.rl = c.rA * Math.max(0, 1 - c.rT / 0.1); if (c.rT > 0.1) c.rT = null; }
+    c.rl = 0; if (c.rT != null) { c.rT += dt; c.rl = c.rA * Math.sin(Math.PI * Math.min(1, c.rT / 0.18)) ** 2; if (c.rT > 0.18) c.rT = null; } // (r2: eased in and out, never a one-frame step)
     { const cr = m?.cut && !b ? m.cut.s * d2r(lerp(this.CUT.roll[0], this.CUT.roll[1], m.cut.I)) * lerp(0.84, 1, clamp01((m.cut.K - 0.64) / 0.36)) * (m.run?.ck || 0) * (m.cut.ck ?? 1) * Settings.get('motionFx') : 0; c.cr = damp(c.cr || 0, cr, 14, dt); c.rl += c.cr; } // (the cut: the view tilted into the bank)
     if (!b && !dv && !ct && !co && Math.abs(c.cr || 0) < 1e-4 && Math.abs(c.x) + Math.abs(c.z) + Math.abs(c.vx) + Math.abs(c.vz) + Math.abs(c.y) + Math.abs(c.vy) < 1e-4 && Math.abs(c.f) + Math.abs(c.fv) < 1e-3 && c.sh <= 0 && c.pT == null && c.rT == null) { m.bc = null; return null; }
     return c;
@@ -1093,6 +1093,7 @@ const VeeMove = {
       hz = pre ? hzB * sstep(0, 0.5, b.u) : lerp(hzB + 0.05 * sstep(0, 0.035, tz), b.hzEnd, up);
       const tw = pre ? sstep(0, 0.5, b.u) : 1 - up;
       yaw = sg * d2r(lerp(B.twist[0], B.twist[1], I)) * tw; cYaw = -sg * d2r(lerp(B.counter[0], B.counter[1], I)) * tw; roll = -sg * d2r(lerp(B.side[0], B.side[1], I)) * tw; // (leaned off the slide, a drift's)
+      roll += sg * B.level[pre ? 0 : 1] * Math.sin(Math.abs(yaw)) * lean; // (r2, the director: "a weird lean rightwards during her drift": the lean back and the bite's plunge are about her twisted pelvis and tipped her ~7-9° sideways with them; this rolls that back out, so the weight goes back against her path, not off it)
       cl = d2r(lerp(B.chest[0], B.chest[1], I)) * (pre ? sstep(0.05, 0.5, b.u) : 1 - up); // (the chest tucked over the brace)
       hdP = -lean * 0.75 + d2r(5) * biteK;
       tip = lerp(B.pelvis[0], B.pelvis[1], I) * (1 - up); w.bkUp = up;
