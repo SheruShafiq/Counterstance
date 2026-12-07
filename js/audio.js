@@ -603,10 +603,10 @@ registerProcessor('cs-tp', CsTp);`;
     noise({ t: t + 0.018, a: 0.0015, d: 0.038, gain: 0.3, dest: d, filter: 'bandpass', f: 1200, f2: 2600, q: 1.8 }); // the trousers' snap, two flaps
     noise({ t: t + 0.05, a: 0.0015, d: 0.03, gain: 0.22, dest: d, filter: 'bandpass', f: 1500, f2: 2800, q: 1.8 });
   }
-  function pivotPlant(I = 1) { // (the heel stabbed in: its crack, a short steel slap, a 2.4 -> 1.5 kHz concrete crunch and the ring on their own
+  function pivotPlant(I = 1, g = 1) { // (g: a level under the pivot's own, the cut's (veemove.js cutPlant)) // (the heel stabbed in: its crack, a short steel slap, a 2.4 -> 1.5 kHz concrete crunch and the ring on their own
     // clipper; 3 ms behind the crack a sub falling 110 -> 48 Hz and a tight stomp on a clipper of theirs; a thin 550 Hz concrete body. Round 8
     // had the stomp clean on the hit's own level and the 550 Hz body at 70% of it: a boxy thok that ate the crack)
-    if (!ok()) return; const S = brkS(I), L = brkDb(19, I), t = brakeGap(), o = out('sfx', 0); if (S > 0.5) duckMix('brake');
+    if (!ok()) return; const S = brkS(I), L = brkDb(19, I) * g, t = brakeGap(), o = out('sfx', 0); if (S > 0.5 && g >= 1) duckMix('brake');
     const d = hitBus(o, 1.3 + 0.5 * S, L, t + 0.3), h = hitBus(o, 3, 2.6 * L, t + 0.2), sb = hitBus(o, 2, 0.55 * L, t + 0.3);
     crack({ t, gain: 1.05 + 0.88 * S, dest: h, f: 2800, d: 0.012 });
     noise({ t, a: 0.0003, d: 0.035, gain: 0.85 + 0.55 * S, dest: h, filter: 'bandpass', f: 3400, f2: 2600, q: 1.6, shaper: hardCurve }); // the steel's slap
@@ -631,8 +631,8 @@ registerProcessor('cs-tp', CsTp);`;
     noise({ t: t + 0.025, a: 0.0015, d: 0.07, gain: 0.6 + 0.3 * I, dest: d, filter: 'bandpass', f: 2400, f2: 4200, q: 1.8 }); // the trousers' snap
     sweep3({ t: t + 0.01, a: 0.008, d: 0.15 + 0.07 * I, gain: 0.4 + 3.4 * I, dest: d, f: [800, 4200, 2400], q: 1.4 }); // the air she tears into, carried on
   }
-  function pivotLaunch(I = 1) {
-    if (!ok()) return; const t = now(), S = brkS(I), L = brkDb(4.5, I), o = out('sfx', 0), c = lvBus(o, L), d = hitBus(o, 1.6 + 0.3 * S, 0.62 * L, t + 0.4); if (S > 0.5) duckMix('brake');
+  function pivotLaunch(I = 1, g = 1) { // (g: as pivotPlant's)
+    if (!ok()) return; const t = now(), S = brkS(I), L = brkDb(4.5, I) * g, o = out('sfx', 0), c = lvBus(o, L), d = hitBus(o, 1.6 + 0.3 * S, 0.62 * L, t + 0.4); if (S > 0.5 && g >= 1) duckMix('brake');
     crack({ t, gain: 0.25, dest: d, f: 3200, d: 0.01 }); // the toe's push off the grit
     sweep3({ t, a: 0.01, d: 0.21, gain: 3 + 1 * S, dest: d, f: [450, 3800, 1600], q: 1.5 }); // the air torn
     noise({ t, a: 0.006, d: 0.2 - 0.01 * S, gain: 1.4 + 0.6 * S, dest: d, filter: 'bandpass', f: 180, f2: 900, q: 1.2, shaper: softCurve }); // its chest: a low-mid rip
