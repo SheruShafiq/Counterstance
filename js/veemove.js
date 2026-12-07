@@ -1188,6 +1188,7 @@ const VeeMove = {
       const x = m[key] === undefined ? to : damp(m[key], to, VCX.SAYA_SPRINT.rate, dt);
       m[key] = to === 0 && x < 1e-4 ? 0 : x;
     }
+    if (e.onGround && (e.anim.proc === mvVeeRun || e.anim.proc === mvVeeWalk)) m.runT = e.time; // (the stand's settle tidies its feet out of her walk or run: settleFeet)
     if (e.anim.proc === mvVeeRun && !e.anim.clip) this.finishRun(e, p);
     else if (e.anim.proc === mvVeeWalk && !e.anim.clip) this.finishStride(e, p);
     else this.finishIdle(e, p);
@@ -2501,9 +2502,9 @@ const VeeMove = {
     ST[1][0] = sheath ? -0.12 : -0.16; ST[1][1] = sheath ? -0.13 : -0.2; ST[1][2] = -d2r(12);
     if (tall) { const T = sheath ? VEE_IDLE.sheath : VEE_IDLE.drawn; for (let f = 0; f < 2; f++) for (let i = 0; i < 3; i++) ST[f][i] = T[f][i]; } // (Beat 1 idle: her narrow stance)
     if (!s.active) {
-      s.t = 0; s.stepGap = 0.09; s.paired = false; s.yaw = P.yaw;
+      s.t = 0; s.stepGap = 0.09; s.paired = false; s.yaw = P.yaw; s.tidy = P.time - (m.runT ?? -9) < 0.1; // (tidy: the stand out of her walk or run steps its feet home, every way)
       s.runExit = tall && !!(P.J.bootR?.runHandoff || P.J.bootR?.contactZ !== undefined);
-      if (s.runExit) s.stepGap = 0.16;
+      if (s.runExit) s.stepGap = 0.16, s.tidy = true;
       for (let f = 0; f < 2; f++) { const J = f ? P.J.ftL : P.J.ftR, q = s.feet[f], k = f ? 'L' : 'R'; q.x = J.x; q.z = J.z; q.h = P.yaw - p['f' + k + 'a']; q.y0 = Math.max(0, J.y - P.y); q.step = null; q.down = true;
         // (Beat 1 idle: out of the walk's boot, the flat ankle under the point it stands on (a rolled boot keeps its ball where it is), its
         // turn, and its lift over the boot's own ankle height)
@@ -2521,13 +2522,17 @@ const VeeMove = {
     }
     s.active = true; s.hold = false; s.t += dt; s.yawRate = dt > 0 ? wrapAngle(P.yaw - s.yaw) / dt : 0; s.yaw = P.yaw;
     // (out of a brake: her stand is where the brake left her boots, the lead still welded where it bit, for a breath; then calm steps home)
-    if (s.t <= dt && tall && m.brakeExit != null && Time.game - m.brakeExit < 0.1) s.ownYaw = P.yaw, s.own = s.feet.map((q) => { const r = Moves.toRoot(P, q.x, q.z, [0, 0]); return [r[0], r[1], wrapAngle(P.yaw - q.h)]; });
+    if (s.t <= dt && tall && m.brakeExit != null && Time.game - m.brakeExit < 0.1) s.tidy = true, s.ownYaw = P.yaw, s.own = s.feet.map((q) => { const r = Moves.toRoot(P, q.x, q.z, [0, 0]); return [r[0], r[1], wrapAngle(P.yaw - q.h)]; });
     else if (s.t <= dt && tall && P.time - (m.walkT ?? -9) < 0.1) { // (System C's walk stop: the catch boot stays where it caught her, the trailing one lifts and closes beside it)
       s.ownYaw = P.yaw; const r = s.feet.map((q) => Moves.toRoot(P, q.x, q.z, [0, 0])), fr = r[0][1] >= r[1][1] ? 0 : 1, bk = 1 - fr, q = s.feet[fr];
       s.own = [null, null]; s.own[fr] = [r[fr][0], r[fr][1], wrapAngle(P.yaw - q.h)];
       s.own[bk] = [r[fr][0] + ST[bk][0] - ST[fr][0], r[fr][1] - this.WALKT.stop.close, ST[bk][2]]; // (beside it, a touch behind: the stance closed, not a stride)
       s.wOwn = true; s.stepGap = this.WALKT.stop.gap;
     } else if (s.t <= dt) s.own = null;
+    // (the idle lean, the director: "on idle she seems to be in a perpetual leaning state": the brake's and the walk stop's stance was held
+    // for good (her boots where the stop left them, wide, the hips over them 20-58 cm ahead of her stand); now held for a breath, then her
+    // calm steps home as before the brake work)
+    if (s.own && s.t > (s.wOwn ? 0.25 : 0.12)) { s.own = null; s.stepGap = Math.min(s.stepGap, 0.04); }
     if (!s.own) s.wOwn = false;
     if (s.t <= dt) m.brakeExit = null;
     s.homeZ = (ST[0][1] + ST[1][1]) / 2;
@@ -2535,6 +2540,7 @@ const VeeMove = {
     if (s.own) for (let f = 0; f < 2; f++) for (let i = 0; i < 3; i++) ST[f][i] = s.own[f][i];
     if (tall) for (let f = 0; f < 2; f++) { const q = s.feet[f]; if (Math.hypot(q.x - P.x, q.z - P.z) > 1.5 * (P.scale || 1)) { const w2 = Moves.toWorld(P, ST[f][0], ST[f][1], [0, 0]); q.x = w2[0]; q.z = w2[1]; q.h = P.yaw - ST[f][2]; q.step = null; q.y0 = 0; } } // (a teleport: home at once)
     s.stepDur = s.wOwn ? this.WALKT.stop.step : tall ? VEE_IDLE.steps : null; s.stepLift = s.wOwn ? this.WALKT.stop.lift : undefined;
+    if (s.own) s.tidy = true; if (tall && s.tidy && !s.own && s.t > 0.15 && s.err && Math.max(s.err[0], s.err[1]) > 0.3) s.paired = true; // (and tidied: a foot left 6-20 cm off its place (a pivot's split) steps home too, it no longer stays)
     Moves.plantFeet(P, p, s, ST, dt);
     // The flight phase may end as input is released: put that foot down before asking it to step again.
     const landing = s.runExit ? 0.16 : 0.09;
