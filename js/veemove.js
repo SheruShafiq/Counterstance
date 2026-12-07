@@ -2743,7 +2743,7 @@ const VeeMove = {
     // the take-off and the walk off an edge
     if (P.onGround) { if (m.jp && m.jp.t > 0.05) m.jp = null; m.jG = true; }
     else if (m.jG && free) { m.jG = false; const up = P.vy > 2, kind = up ? this.jumpKind(P, m, v) : 'fall';
-      m.jp = { t: 0, kind, hy0: m.jhy ?? 0, lead: Math.cos(P.runPhase || 0) >= 0 ? 1 : -1 }; m.jcL = 0; }
+      m.jp = { t: 0, kind, hy0: m.jhy ?? 0, lead: Math.cos(P.runPhase || 0) >= 0 ? 1 : -1 }; if (kind === 'charged') this.chargeFx(P, m.jcL || 1); m.jcL = 0; }
     else if (!free) m.jG = false;
     else if (!P.onGround && !m.jp) m.jp = { t: 0, kind: 'fall', hy0: 0, lead: 1, w: 0 }; // (back in the air out of an air dash or an air cut: her fall, eased in)
     const jp = m.jp;
@@ -2789,10 +2789,30 @@ const VeeMove = {
     }
     if (P.onGround) m.jhy = p.hy;
   },
+  // the landing's answer on the contact frame, scaled by the fall (the brakes' family): a fan of dark grit and dust off the boots, a scuff
+  // ring, the floor cracked under a hard one; the camera's thump; the heel's crack and the stomp under it (Sound.pivotPlant, under the
+  // pivot's own level by snd dB: soft, hard). The shared landing's dust, chips and Sound.land stay under it (movement.js onLand)
+  LANDFX: { grit: [4, 18], gritR: [0.3, 0.75], crack: 0.45, thump: [0.05, 0.28], trauma: 0.08 },
+  landFx(P, L) {
+    if (P !== Player) return; const C = this.LANDFX, I = L.I, x = P.x, y = World.groundAt(P.x, P.z, P.y + 0.3), z = P.z, M = FX.matter?.(x, y, z), col = M ? [M.dark, M.chips[2], '#5c5a62'] : ['#25222a', '#3a3640', '#5c5a62'];
+    const n = Math.round(lerp(C.grit[0], C.grit[1], I));
+    for (let i = 0; i < n; i++) { const a = rand(0, TAU), vy = crand(1.1, 2.0), r = crand(C.gritR[0], C.gritR[1]) * lerp(0.6, 1, I), h = r * 22 / (2 * vy);
+      FX.shard(x + Math.sin(a) * 0.08, y + 0.03, z + Math.cos(a) * 0.08, Math.sin(a) * h, vy, Math.cos(a) * h, { size: crand(0.018, 0.045) * lerp(1, 1.5, I), color: cpick(col), life: crand(0.45, 0.85), grav: 22 }); }
+    if (Settings.get('motionFx') > 0) FX.ring(x, y + 0.03, z, 0.2, 0.7 + 1.1 * I, { color: '#d9d2c6', life: 0.22 + 0.1 * I, thick: 0.03 + 0.03 * I, ground: true });
+    if (I >= C.crack && P.groundCracks) P.groundCracks(x, y, z, 2 + Math.round(5 * I), 0.45 + 0.7 * I, { color: '#d8ccbc', width: 0.018 + 0.014 * I, life: 0.6 + 0.6 * I });
+    Cam.kickDir(0, -1, 0, lerp(C.thump[0], C.thump[1], I) * Settings.get('shake')); if (L.hard) Cam.addTrauma(C.trauma);
+  },
+  // the charged jump's release (System E): the floor answers the push, the grit thrown wide and a ring, the camera punched down off it,
+  // the launch's crack over the shared jumpLaunch (pivotLaunch, its level under the ultra sprint's launch)
+  chargeFx(P, c) {
+    if (P !== Player) return; const I = clamp01(0.6 + 0.4 * c); this.landFx(P, { I, hard: false, quiet: true });
+    Cam.kickDir(0, -1, 0, 0.32 * I * Settings.get('shake')); Cam.addTrauma(0.06 * I);
+  },
   // movement.js onLand: her own landing in place of the shared clip (true: no clip); hard, the knees' stumble (its state and time as they are)
   ownLand(P, v, hard = false) {
     if (!this.on(P)) return false; const m = this.st(P);
     m.ld = { t: 0, v, I: hard ? 1 : clamp01((v - 3) / (MV.FALL_SAFE - 3)), hard, w: 1 }; m.jp = null;
+    this.landFx(P, m.ld);
     if (hard) { const pr = P.def.moves ? P.def.moves(P, procIdle) : procIdle; P.anim.setProc(pr || procIdle, 0.08); }
     return true;
   },
