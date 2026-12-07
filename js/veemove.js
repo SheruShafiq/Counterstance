@@ -391,13 +391,19 @@ const VeeMove = {
     w.rate = VEE_WALK_HZ * clamp(speed / MV.WALK, 0.62, 1.24);
     const C = this.WALKT;
     // (System C's start: out of the stand, the clock held while the weight goes over the standing boot, made up by T)
-    if (w.st === undefined) { const L = m.lastVee; w.st = L && L.idle && now - L.t <= 0.06 ? { t: 0, o: 0, d: C.start.hold * w.rate, stance: veeCycle(w.phase) < VEE_WALK_DUTY ? 'R' : 'L', cloth: false } : null; }
+    if (w.st === undefined) { const L = m.lastVee, c0 = veeCycle(w.phase), c1 = veeCycle(w.phase + 0.5);
+      // (the boot she stands on: the other one steps first, the one up or nearest its toe-off; round 1 had them the wrong way round, so her
+      // hips went out over the stepping boot)
+      const step = c0 >= VEE_WALK_DUTY ? 'R' : c1 >= VEE_WALK_DUTY ? 'L' : c0 > c1 ? 'R' : 'L';
+      w.st = L && L.idle && now - L.t <= 0.06 ? { t: 0, o: 0, d: C.start.hold * w.rate, stance: step === 'R' ? 'L' : 'R', step, cloth: false, heel: false, c: step === 'R' ? c0 : c1 } : null; }
     let off = 0;
     if (w.st) { const S = w.st; S.t += w.dt;
       if (S.out == null && (e.parryWin > 0 || e.guarding || e.anim.overlay)) S.out = S.t; // (an action over the walk: the start eased out over 0.1 s, its clock made up as it goes)
       S.fade = S.out == null ? 1 : 1 - sstep(S.out, S.out + 0.1, S.t);
       const g = (S.t < C.start.hold ? S.t / C.start.hold : 1 - sstep(C.start.hold, C.start.T, S.t)) * S.fade, o = -S.d * g; off = o - S.o; S.o = o;
-      if (!S.cloth && S.t >= C.start.hold && S.out == null && e === Player) { S.cloth = true; Sound.say('stepCloth', { pan: 0, k: 0.55, sp: speed }); }
+      if (!S.cloth && S.t >= C.start.hold * 0.5 && S.out == null && e === Player) { S.cloth = true; Sound.say('stepCloth', { pan: 0, k: 0.85, sp: speed }); }
+      { const c = veeCycle(w.phase + (S.step === 'L' ? 0.5 : 0)); // (the first step's heel placed: a clear click on its landing)
+        if (!S.heel && c < S.c - 0.5) { S.heel = true; if (S.out == null && e === Player) Sound.say('stepHeelRun', { pan: S.step === 'R' ? 0.08 : -0.08, k: C.start.heelK, sp: speed }); } S.c = c; }
       if (S.t >= C.start.T || S.fade <= 0 || !e.onGround || e.state !== 'free') { off -= S.o; w.st = null; } }
     // (the pivot: the stick thrown back against her path at a walk)
     const mv = e.worldMove(Input.stick()), mag = Math.hypot(mv[0], mv[1]);
@@ -409,16 +415,18 @@ const VeeMove = {
       const r = 1 - (foot === 'R' ? c1 : c0); // (the other boot's way to its landing, of a cycle)
       w.pv = { t: 0, H0, HN, turn: d, s: Math.sign(d) || 1, foot, k: clamp(r / (C.pivot.land * w.rate), 0.5, 2), landed: false, ball: null, y0: 0, fx: false };
       if (w.st) { off -= w.st.o; w.st = null; }
-      if (e === Player) Sound.say('stepFore', { pan: foot === 'R' ? 0.08 : -0.08, k: 0.85, sp: speed });
+      if (e === Player) for (const nm of ['stepHeel', 'stepHeelRun']) Sound.say(nm, { pan: foot === 'R' ? 0.08 : -0.08, k: C.pivot.plantK, sp: 1.8 }); // (the ball's plant, firm: the heel and its weight)
       const k = C.pivot.hair; e.clothImpulse = [Math.sin(H0) * k, 0, Math.cos(H0) * k, 4.5];
     }
     if (speed > 0.6 && !w.pv) w.hd0 = Math.atan2(e.vx, e.vz);
+    m.walkT = now; // (settleFeet: a stand straight out of the walk is its stop)
     let rk = 1;
     if (w.pv) { const P = w.pv; P.t += w.dt;
       if (P.out == null && (e.parryWin > 0 || e.guarding || e.anim.overlay || (e.anim.clip && !e.anim.done))) P.out = P.t; // (an action over it: eased out over 0.1 s, the heading handed back)
       P.fade = P.out == null ? 1 : 1 - sstep(P.out, P.out + 0.1, P.t);
       if (!P.landed) rk = lerp(1, P.k, P.fade);
       if (!P.fx && P.t >= C.pivot.hold + 0.04 && P.out == null && e === Player) { P.fx = true; Sound.say('stepCloth', { pan: 0, k: 0.8, sp: speed }); }
+      if (!P.tw && P.t >= C.pivot.hold + C.pivot.twist && P.out == null && e === Player) { P.tw = true; Sound.say('stepFore', { pan: P.foot === 'R' ? 0.08 : -0.08, k: C.pivot.twistK, sp: 1.8 }); } // (the ball ground round on the concrete: a dry scuff mid-turn)
       if (P.t >= C.pivot.T || P.fade <= 0 || !e.onGround || e.state !== 'free') w.pv = null; }
     w.phase += w.dt * w.rate * rk + off;
     return w;
@@ -428,26 +436,28 @@ const VeeMove = {
   walkBody(e, w, p, v) {
     const C = this.WALKT;
     if (w.st) { const A = C.start, t = w.st.t, sg = w.st.stance === 'R' ? 1 : -1, f = w.st.fade ?? 1, a = sstep(0, A.hold, t) * (1 - sstep(A.hold + 0.05, 0.3, t)) * f, b = sstep(0, A.hold, t) * (1 - sstep(A.hold, A.hold + 0.22, t)) * f;
-      const x = sstep(0, A.hold, t) * (1 - sstep(A.hold + 0.02, A.hold + 0.13, t)) * f; // (the hips over the standing boot, then across onto the first step's heel as it lands)
-      p.hx += sg * A.hx * x; p.hy -= A.drop * a; p.hz += A.hz * b; v.lumbarPitch += d2r(A.lean) * a; v.chestPitch += d2r(A.chest) * a; if (!e.anim.overlay) p.hdP -= d2r(A.lean + A.chest) * 0.6 * a; }
-    if (w.pv) { const A = C.pivot, P = w.pv, t = P.t, f = P.fade ?? 1, E = sstep(A.hold, A.whip, t), env = sstep(0, 0.06, t) * (1 - sstep(A.whip, A.T, t)) * f;
+      const x = sstep(0, A.hold, t) * (1 - sstep(A.hold + 0.03, A.hold + 0.2, t)) * f; // (the hips over the standing boot, then across onto the first step's heel as it lands)
+      p.hx -= sg * A.hx * x; p.pR -= sg * d2r(A.tilt) * x; p.hy -= A.drop * a; /* (hx: + is toward her left, measured) */ p.hz += A.hz * b; v.lumbarPitch += d2r(A.lean) * a; v.chestPitch += d2r(A.chest) * a; if (!e.anim.overlay) p.hdP -= d2r(A.lean + A.chest) * 0.6 * a; }
+    if (w.pv) { const A = C.pivot, P = w.pv, t = P.t, f = P.fade ?? 1, E = this.pivE(t), env = sstep(0, 0.06, t) * (1 - sstep(A.whip, A.T, t)) * f;
       p.hy -= A.drop * Math.sin(Math.PI * clamp01(t / (A.T * 0.85))) * f;
-      const look = Math.min(d2r(A.head), Math.abs(P.turn) * (1 - Ease.inOutSine(E))) * sstep(0, A.hold, t) * (1 - sstep(A.whip, A.T, t)) * f;
+      const look = Math.min(d2r(A.head), Math.abs(P.turn) * (1 - E)) * sstep(0, A.hold, t) * (1 - sstep(A.whip, A.T, t)) * f;
       if (!e.anim.overlay) { p.hdY -= P.s * look; p.cYaw -= P.s * d2r(A.lag) * Math.sin(Math.PI * E) * f; } // (an overlay's upper body starts from the drawn one, head turn and all: never added twice)
       p.roll -= P.s * d2r(A.roll) * env; }
   },
+  // the walk pivot's turn, 0 -> 1: one sine ease from 2 frames on over ~14 (at most ~20° a frame: Neon's round 1, a composed turn, not a snap)
+  pivE(t) { const C = this.WALKT.pivot; return Ease.inOutSine(clamp01((t - C.hold) / (C.whip - C.hold))); },
   // the pivot's standing boot: turned on its ball, the ball where it stands
   walkPivotFoot(e, P, q, s) {
     const B = VEE_BOOT_BALL * s;
     if (!P.ball) { P.ball = new V3(q.flat.x + Math.sin(q.yaw) * B, q.flat.y, q.flat.z + Math.cos(q.yaw) * B); P.y0 = q.yaw; }
-    q.yaw = P.y0 + P.turn * 0.75 * Ease.inOutSine(sstep(this.WALKT.pivot.hold, this.WALKT.pivot.whip, P.t));
+    q.yaw = P.y0 + P.turn * 0.75 * this.pivE(P.t);
     q.flat.x = P.ball.x - Math.sin(q.yaw) * B; q.flat.z = P.ball.z - Math.cos(q.yaw) * B;
   },
   // the walk pivot's drawn heading (visYaw): held a beat (the head goes first), whipped round, then the physics' own
   walkVis(e) {
     const m = e.vm, P = m?.walk?.active && m.walk.pv;
     if (!P) { if (m?.wvOff && e.time - m.wvT < 0.15) { const k = 1 - Ease.inOutSine(clamp01((e.time - m.wvT) / 0.12)); if (k > 0) return e.yaw + m.wvOff * k; } return undefined; } // (cut short: handed back over ~7 frames)
-    const C = this.WALKT.pivot, E = Ease.inOutSine(sstep(C.hold, C.whip, P.t)), v0 = P.H0 + P.turn * E, v1 = P.t <= C.whip ? v0 : v0 + wrapAngle(e.yaw - v0) * sstep(C.whip, C.T * 0.9, P.t), v = P.out == null ? v1 : e.yaw + wrapAngle(v1 - e.yaw) * (P.fade ?? 1);
+    const C = this.WALKT.pivot, E = this.pivE(P.t), v0 = P.H0 + P.turn * E, v1 = P.t <= C.whip ? v0 : v0 + wrapAngle(e.yaw - v0) * sstep(C.whip, C.T * 0.9, P.t), v = P.out == null ? v1 : e.yaw + wrapAngle(v1 - e.yaw) * (P.fade ?? 1);
     m.wvOff = wrapAngle(v - e.yaw); m.wvT = e.time; return v;
   },
   // ── System B: the drive start (2026-12-07, round 2 after Neon's review, scratch/neon_review/starts_r1_2026-12-07.md). Push the stick from
@@ -477,9 +487,9 @@ const VeeMove = {
   // start: hold (s), the hips across (m), down (m), back (m), the lumbar (°), the first step's lift (×); stop: dip (m), the hips on (m),
   // chest over / back (°), lumbar (°), the hair's throw; pivot: stick against her path, head lead (s), the whip (s), dip (m), head (°),
   // the swing boot's landing (s), roll (°), the chest's lag (°)
-  WALKT: { start: { T: 0.4, hold: 0.055, hx: 0.035, drop: 0.025, hz: -0.035, lean: 4, chest: -2, lift: 1.45 },
-    stop: { T: 0.55, drop: 0.04, hz: 0.045, over: 4, back: -3.5, lean: 5, hair: 2.4 },
-    pivot: { T: 0.36, dot: -0.55, hold: 0.045, whip: 0.2, drop: 0.045, head: 65, land: 0.2, roll: 5, lag: 20, hair: 2.6 } },
+  WALKT: { start: { T: 0.45, hold: 0.085, hx: 0.04, tilt: 2.5, drop: 0.03, hz: -0.035, lean: 4, chest: -2, lift: 2.1, heelK: 0.75 },
+    stop: { T: 0.55, drop: 0.04, hz: 0.045, over: 4, back: -3.5, lean: 5, hair: 2.4, gap: 0.13, step: [0.19, 0.16], lift: 0.035, close: 0.04, catchK: 1.2 },
+    pivot: { T: 0.42, dot: -0.55, hold: 0.03, whip: 0.26, drop: 0.045, head: 65, land: 0.26, roll: 5, lag: 24, hair: 2.6, plantK: 1.2, twist: 0.09, twistK: 1.2 } },
   // ── System D: the cut (2026-12-07; the advice's 1.11). Thrown 55-135° off her path at a run or a sprint (past that it is System A's
   // pivot), she cuts: the boot down (the outside one when it is) bites and skids on ~0.1 s along her line throwing sparks and grit
   // outward, then locks and drives her out of it; the hips drop and the body banks into the corner, the head into the new line and
@@ -1765,7 +1775,7 @@ const VeeMove = {
     if (I.ws) { // (System C's stop: the hips dip into the catch and carry on past the feet before they settle; the chest over, then one recoil)
       const A = this.WALKT.stop, W = I.ws, t = W.t += dt, a1 = sstep(0, 0.07, t) * (1 - sstep(0.12, 0.34, t)), a2 = sstep(0.14, 0.24, t) * (1 - sstep(0.3, A.T, t)), h = sstep(0, 0.14, t) * (1 - sstep(0.18, A.T, t));
       p.hy -= A.drop * a1; p.hz += A.hz * h; v.chestPitch += d2r(A.over) * a1 + d2r(A.back) * a2; v.lumbarPitch += d2r(A.lean) * a1; p.hdP -= (d2r(A.over + A.lean) * a1 + d2r(A.back) * a2) * 0.6;
-      if (e === Player) { for (const side of ['R', 'L']) { const l = v['boot' + side].lift, was = W.lift[side]; if (was > 0.004 && l <= 0.004) Sound.say(W.n++ ? 'stepFore' : 'stepHeel', { pan: side === 'R' ? 0.08 : -0.08, k: W.n > 1 ? 0.6 : 0.95, sp: 0 }); W.lift[side] = l; }
+      if (e === Player) { for (const side of ['R', 'L']) { const l = v['boot' + side].lift, was = W.lift[side]; if (was > 0.004 && l <= 0.004 && !W.n++) for (const nm of ['stepHeel', 'stepHeelRun']) Sound.say(nm, { pan: side === 'R' ? 0.08 : -0.08, k: A.catchK, sp: 1.8 }); W.lift[side] = l; } // (the catch's heel, firm; the closing step's own soft click is the settle's)
         if (!W.cloth && t >= 0.15) { W.cloth = true; Sound.say('stepCloth', { pan: 0, k: 0.5, sp: 0 }); } }
       if (t >= A.T || !e.onGround) I.ws = null;
     }
@@ -2468,13 +2478,19 @@ const VeeMove = {
     s.active = true; s.hold = false; s.t += dt; s.yawRate = dt > 0 ? wrapAngle(P.yaw - s.yaw) / dt : 0; s.yaw = P.yaw;
     // (out of a brake: her stand is where the brake left her boots, the lead still welded where it bit, for a breath; then calm steps home)
     if (s.t <= dt && tall && m.brakeExit != null && Time.game - m.brakeExit < 0.1) s.ownYaw = P.yaw, s.own = s.feet.map((q) => { const r = Moves.toRoot(P, q.x, q.z, [0, 0]); return [r[0], r[1], wrapAngle(P.yaw - q.h)]; });
-    else if (s.t <= dt) s.own = null;
+    else if (s.t <= dt && tall && P.time - (m.walkT ?? -9) < 0.1) { // (System C's walk stop: the catch boot stays where it caught her, the trailing one lifts and closes beside it)
+      s.ownYaw = P.yaw; const r = s.feet.map((q) => Moves.toRoot(P, q.x, q.z, [0, 0])), fr = r[0][1] >= r[1][1] ? 0 : 1, bk = 1 - fr, q = s.feet[fr];
+      s.own = [null, null]; s.own[fr] = [r[fr][0], r[fr][1], wrapAngle(P.yaw - q.h)];
+      s.own[bk] = [r[fr][0] + ST[bk][0] - ST[fr][0], r[fr][1] - this.WALKT.stop.close, ST[bk][2]]; // (beside it, a touch behind: the stance closed, not a stride)
+      s.wOwn = true; s.stepGap = this.WALKT.stop.gap;
+    } else if (s.t <= dt) s.own = null;
+    if (!s.own) s.wOwn = false;
     if (s.t <= dt) m.brakeExit = null;
     s.homeZ = (ST[0][1] + ST[1][1]) / 2;
     if (s.own && Math.abs(wrapAngle(P.yaw - s.ownYaw)) > 0.35) s.own = null; // (a turn on the spot: home under her again)
     if (s.own) for (let f = 0; f < 2; f++) for (let i = 0; i < 3; i++) ST[f][i] = s.own[f][i];
     if (tall) for (let f = 0; f < 2; f++) { const q = s.feet[f]; if (Math.hypot(q.x - P.x, q.z - P.z) > 1.5 * (P.scale || 1)) { const w2 = Moves.toWorld(P, ST[f][0], ST[f][1], [0, 0]); q.x = w2[0]; q.z = w2[1]; q.h = P.yaw - ST[f][2]; q.step = null; q.y0 = 0; } } // (a teleport: home at once)
-    s.stepDur = tall ? VEE_IDLE.steps : null;
+    s.stepDur = s.wOwn ? this.WALKT.stop.step : tall ? VEE_IDLE.steps : null; s.stepLift = s.wOwn ? this.WALKT.stop.lift : undefined;
     Moves.plantFeet(P, p, s, ST, dt);
     // The flight phase may end as input is released: put that foot down before asking it to step again.
     const landing = s.runExit ? 0.16 : 0.09;

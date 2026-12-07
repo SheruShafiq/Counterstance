@@ -322,7 +322,7 @@ const Moves = {
       if (q.step) { // the arc to its place (recomputed as he turns: it lands where the stance wants it then)
         const s = q.step; s.t += dt; const u = clamp01(s.t / s.dur), eu = Ease.inOutSine(u), w = this.toWorld(e, t[0], t[1], _w2);
         q.x = lerp(s.x0, w[0], eu); q.z = lerp(s.z0, w[1], eu); q.h = s.h0 + wrapAngle(e.yaw - t[2] - s.h0) * eu;
-        out['f' + k + 'y'] = 0.075 * Math.sin(Math.PI * u); out['t' + k] = -0.18 * Math.sin(Math.PI * u);
+        out['f' + k + 'y'] = (m.stepLift ?? 0.075) * Math.sin(Math.PI * u); out['t' + k] = -0.18 * Math.sin(Math.PI * u); // (stepLift: a body's own (Vee's walk stop: veemove.js settleFeet))
         if (u >= 1) { q.step = null; q.down = true; if (typeof Sound !== 'undefined' && e === Player) { if (e.hero === 'vee' && globalThis.VEE_WALK_V2) Sound.say('stepHeel', { pan: f ? -0.08 : 0.08, k: 0.68 }); else Sound.step(f ? -0.3 : 0.3, 0); } m.hit += 0.15; }
       } else { out['f' + k + 'y'] = 0; out['t' + k] = 0; }
       const r = this.toRoot(e, q.x, q.z, _r2); out['f' + k + 'x'] = r[0]; out['f' + k + 'z'] = r[1];
