@@ -93,7 +93,9 @@ const VA = {
 // (throw a); 6 the fall, back at katana length. Reach is gameplay: each cut's sector is its blade's length. ──
 // the hand on the scabbard: its elbow back along her side, a little out (the chest's frame, [right, up, forward]). eL −60° had tucked it into
 // her waist (the arm audit, 2026-10-09: 7 cm from her spine); straight out, it read as a hand on her hip from behind (2026-10-09, earlier)
-const VE_PIN = [-0.3, -0.35, -0.88], K_RUM = 0.015; // (K_RUM: the coil's overload rumble on the camera, m)
+const VE_PIN = [-0.3, -0.35, -0.88], K_RUM = 0.036; // (K_RUM: the coil's overload rumble on the camera, m)
+// value noise, -1..1: a fresh random level every 1/f s, eased between (the overload's shudder: jagged, never a sine's sway; deterministic in t)
+const vnz = (t, f, sd) => { const x = t * f, i = Math.floor(x), u = x - i, h = (k) => { const v = Math.sin(k * 127.1 + sd * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }, e = u * u * (3 - 2 * u); return h(i) + (h(i + 1) - h(i)) * e; };
 const COIL_KEYS = ['hx', 'hy', 'hz', 'lean', 'cLean', 'roll', 'yaw', 'cYaw', 'hdP', 'hdY', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'fRa', 'fLa', 'kR', 'kL', 'tR', 'tL', 'rR', 'aR', 'yR', 'eR', 'rL', 'aL', 'yL', 'eL', 'bY', 'bP', 'bR', 'grip']; // (the coil's pose, carried into the release: System E round 2)
 const VEE_STRING = ['s1', 's2', 'sFl', 's3L', 's4L', 's5'];
 const VEE_ENDS = ['sPause', 'vImpale', 'riseCut'], VEE_GROUND = [...VEE_STRING, ...VEE_ENDS]; // the string's branches, each its end (nextKey); the ground string as the player reads it (a queued press only goes to a key in it)
@@ -997,7 +999,7 @@ const VeeMove = {
     let pf = 0; if (c.pT != null) { c.pT += dt; const t2 = 2 / 60, u = c.pT - t2, W = 24; pf = -c.pA * (c.pT < t2 ? c.pT / t2 : (1 + W * u) * Math.exp(-W * u)); if (c.pT > 0.45) c.pT = null; }
     c.fo = c.f + pf;
     if (c.sh > 0) { c.sx = c.shX ? c.shX[c.shN] || 0 : 0; c.sy = c.shA * c.shE[c.shN++]; if (c.shN >= c.shE.length) { c.sh = 0; c.shX = null; } } else c.sx = c.sy = 0;
-    if (co && m.coilRum) c.sy += K_RUM * m.coilRum * Settings.get('shake'); // (the overload's rumble, low and jagged)
+    if (co && (m.coilRum || m.coilRumX)) { const sk = Settings.get('shake'); c.sy += K_RUM * (m.coilRum || 0) * sk; c.sx += K_RUM * (m.coilRumX || 0) * sk; } // (the overload's rumble: ±1.5 cm, up-down and side to side, jagged (round 3: it was a 1.4-3.8 Hz sway, never seen))
     c.sy += c.y; // (vertical, a frame at a time: a damped thump down and one small rebound, never a buzz)
     c.rl = 0; if (c.rT != null) { c.rT += dt; c.rl = c.rA * Math.max(0, 1 - c.rT / 0.1); if (c.rT > 0.1) c.rT = null; }
     { const cr = m?.cut && !b ? m.cut.s * d2r(lerp(this.CUT.roll[0], this.CUT.roll[1], m.cut.I)) * lerp(0.84, 1, clamp01((m.cut.K - 0.64) / 0.36)) * (m.run?.ck || 0) * Settings.get('motionFx') : 0; c.cr = damp(c.cr || 0, cr, 14, dt); c.rl += c.cr; } // (the cut: the view tilted into the bank)
@@ -2453,7 +2455,7 @@ const VeeMove = {
     this.jumpLayer(P, p, m, v, dt, free, own);
     // (the launch's first drive: on the stride, mvVeeRun folds it into its own line (runState burstK); its boots stay solved)
     if (m.burst) { m.burst.t += dt; const u = m.burst.t / 0.3; if (u >= 1) m.burst = null; else if (!stride) this.mixPose(p, { hy: -0.3, lean: d2r(54), hdP: -d2r(30), fRx: 0.12, fRz: 0.32, fRy: 0.24, tR: 0.3, fLx: -0.12, fLz: -0.62, fLy: 0.06, tL: 0.95, rR: 0.36, aR: d2r(150), yR: -0.4, rL: 0.3, aL: -d2r(20), yL: -0.22, grip: 0 }, 1 - Ease.inQuad(u)); } // the first step: the back leg long, the body one line
-    if (!(P.jumpCharging && P.jumpCharging())) { m.coilL = null; if (P.onGround) m.coilW = 0; m.coilHeld = 0; m.coilK = 0; m.coilRum = 0;
+    if (!(P.jumpCharging && P.jumpCharging())) { m.coilL = null; if (P.onGround) m.coilW = 0; m.coilHeld = 0; m.coilK = 0; m.coilRum = 0; m.coilRumX = 0; m.coilFlashed = false; if (P.coilFlash) P.coilFlash = Math.max(0, P.coilFlash - dt * 30);
       if (P.coilGlow) { P.coilGlow = Math.max(0, P.coilGlow - dt * 3); } if (m.coilSnd && P === Player) Sound.coilStrain(dt, 0); m.coilSnd = false; } else m.coilSnd = true; // (the glow let go over ~0.3 s; the bed faded once)
     // sheathed under a clip (a landing, a hit): the clip's arms hold a blade that's in its scabbard, so the arms are hers (2026-10-09, the user:
     // "sometimes she's holding the two hand hold pose but there's no sword in that hand")
@@ -2742,7 +2744,8 @@ const VeeMove = {
       fall: [[0.09, 0.16, 0.08, 0.3], [-0.08, -0.22, 0.24, 0.7], [13, 12, 0]], reach: [[0.09, 0.18, 0.04, 0.1], [-0.08, -0.14, 0.1, 0.5], [13, 10, -0.01]], drive: 0.07 },
     sprint: { rise: [[0.08, 0.24, 0.2, 0.5], [-0.07, -0.56, 0.24, 1.0], [20, -8, 0.01]], top: [[0.09, 0.26, 0.26, 0.45], [-0.04, -0.48, 0.28, 0.95], [16, 0, 0.02]],
       fall: [[0.09, 0.2, 0.08, 0.3], [-0.08, -0.26, 0.24, 0.7], [16, 10, 0]], reach: [[0.09, 0.22, 0.04, 0.1], [-0.08, -0.16, 0.1, 0.5], [15, 8, -0.01]], drive: 0.07 },
-    charged: { rise: [[0.06, 0.02, 0.02, 1.0], [-0.06, -0.06, 0.05, 1.0], [6, -8, 0.02]], top: [[0.09, 0.16, 0.2, 0.5], [-0.05, -0.26, 0.2, 0.95], [10, 4, 0.02]],
+    charged: { rise: [[0.1, 0.17, 0.2, 0.45], [-0.09, -0.3, 0.04, 1.0], [8, -10, 0.02]], // (round 3: a launch stride, the lead knee cocked, the trailing stiletto long and pointed; legs glued read as a tube from behind)
+      top: [[0.09, 0.16, 0.2, 0.5], [-0.05, -0.26, 0.2, 0.95], [10, 4, 0.02]],
       fall: [[0.1, 0.12, 0.08, 0.3], [-0.09, -0.2, 0.22, 0.7], [10, 14, 0]], reach: [[0.1, 0.12, 0.03, 0.12], [-0.1, -0.1, 0.08, 0.4], [12, 12, -0.01]], drive: 0.15 },
     pre: 0.055, preLean: 7, inT: 0.06, fallIn: 0.15,
     // the landing: the hips' sink (soft, hard; running), lean°, the sink's time and the recovery's (soft, hard); I: 0 at 3 m/s, 1 at the
@@ -2770,7 +2773,7 @@ const VeeMove = {
     // the take-off and the walk off an edge
     if (P.onGround) { if (m.jp && m.jp.t > 0.05) m.jp = null; m.jG = true; }
     else if (m.jG && free) { m.jG = false; const up = P.vy > 2, kind = up ? this.jumpKind(P, m, v) : 'fall';
-      m.jp = { t: 0, kind, hy0: m.jhy ?? 0, lead: Math.cos(P.runPhase || 0) >= 0 ? 1 : -1 }; if (kind === 'charged') { this.chargeFx(P, m.jcL || 1); if (m.coilSnap && P.time - (m.coilSnapT ?? -9) < 0.1) m.jp.snap = { ...m.coilSnap }; } m.jcL = 0; }
+      m.jp = { t: 0, kind, hy0: m.jhy ?? 0, lead: Math.cos(P.runPhase || 0) >= 0 ? 1 : -1 }; if (kind === 'charged') { this.chargeFx(P, m.jcL || 1); if (m.coilSnap && P.time - (m.coilSnapT ?? -9) < 0.1) { m.jp.snap = { ...m.coilSnap }; for (const k of ['rR', 'aR', 'yR', 'eR', 'rL', 'aL', 'yL', 'eL']) delete m.jp.snap[k]; } } m.jcL = 0; } // (round 3: the arms ripped out of the coil, not eased through her hips)
     else if (!free) m.jG = false;
     else if (!P.onGround && !m.jp) m.jp = { t: 0, kind: 'fall', hy0: 0, lead: 1, w: 0 }; // (back in the air out of an air dash or an air cut: her fall, eased in)
     const jp = m.jp;
@@ -2887,7 +2890,11 @@ const VeeMove = {
     // Superman (§5): out of a charged jump, rising fast: dead straight, the arms down along her sides, the legs together, toes pointed
     const sup = m.sup ? sstep(1, 6, vy) : 0;
     // (round 2, Neon: "an elevator mannequin with both hands on her hips": the arms ripped back and down behind her, the body one spear)
-    if (sup > 0) this.mixPose(p, { lean: d2r(13), hdP: -d2r(10), yaw: -d2r(10), cYaw: d2r(10), rR: 0.3, aR: d2r(168), yR: -0.52, eR: d2r(6), rL: 0.3, aL: -d2r(168), yL: -0.52, eL: -d2r(6), fRz: 0.08, fLz: -0.18, fRx: 0.065, fLx: -0.065, fRy: 0.08, fLy: 0.16, tR: 0.65, tL: 0.85, bY: d2r(176), bP: d2r(-58) }, sup);
+    // (round 3, Neon: still a cylinder from behind, the hands tucked behind her back, the legs glued: both arms flung out and back in a wide V
+    // (~35° off her sides), the legs split into a launch stride, the lead knee cocked ~25°, the trailing leg long and its stiletto pointed;
+    // drawn, the katana flared out-right and down so it reads from the chase camera, never hidden behind her leg)
+    if (sup > 0) this.mixPose(p, { lean: d2r(12), hdP: -d2r(12), yaw: -d2r(12), cYaw: d2r(12), rR: 0.5, aR: d2r(134), yR: -0.44, eR: d2r(4), rL: 0.5, aL: -d2r(134), yL: -0.44, eL: -d2r(4),
+      fRz: 0.17, fLz: -0.3, fRx: 0.08, fLx: -0.07, fRy: 0.2, fLy: 0.04, tR: 0.45, tL: 0.95, bY: d2r(128), bP: d2r(-38), bR: d2r(90) }, sup);
     // the fall that warns: falling past the knees' height, the arms windmill; past the deadly height, faster, the legs kicking
     // (2026-10-10, the user: "we need some variants of freefall, she's litteraly swinging her arms, all the damn time": the windmill only
     // where it will really hurt; below it (round 2, Neon) no raised-arm \o/ variants: her drop arms, above)
@@ -3003,9 +3010,16 @@ const VeeMove = {
     m.coilW = damp(m.coilW ?? 0, w, 18, dt); m.coilHeld = (m.coilHeld || 0) + (c >= 1 ? dt : 0);
     const cc = clamp01(c), ld = clamp01(0.82 * Ease.outQuad(cc) + 0.18 * sstep(0, 0.35, m.coilHeld)), ov = sstep(0.85, 1, cc) * (0.5 + 0.5 * sstep(0, 0.25, m.coilHeld));
     m.coilK = ld; P.coilGlow = ld * (0.45 + 0.55 * ov) * (0.85 + 0.15 * Math.sin(t * 11));
-    const br = Math.sin(t * TAU * 1.75), sh = sstep(0.8, 1, cc), jag = (Math.sin(t * 9.1) * 0.5 + Math.sin(t * 14.3 + 1.3) * 0.32 + Math.sin(t * 23.7 + 0.4) * 0.18) * sh; // (jagged: three incommensurate low tones, not a buzz)
-    m.coilRum = jag;
-    this.mixPose(p, { hy: -0.4 - 0.28 * ld + 0.012 * ld * br + 0.022 * jag, hz: 0.04 + 0.1 * ov, lean: d2r(40 + 30 * ld) + d2r(1.5) * ld * br, cLean: (p.cLean || 0) + d2r(6 + 6 * ld) + d2r(2) * ld * br, yaw: -d2r(10), cYaw: d2r(8), roll: -d2r(3) + 0.03 * jag,
+    // (round 3, Neon: past 80% the log showed 0.0 mm side to side and no rumble: the "jagged" shudder was three sines at 1.4-3.8 Hz, a slow
+    // sway. Now value noise at 17-19 Hz and ~30 Hz, side to side and up and down, growing as she holds: the shoulders ~2 cm, the camera
+    // ±1.5 cm; the heave a hard 1.75 Hz pulse (the shoulders crushed down ~4-5 cm and let up), not a breath; the seams flaring with the
+    // load and a one-frame flash as it tops out (dress.js coilGlow, coilFlash))
+    const b0 = Math.sin(t * TAU * 1.75), br = Math.sign(b0) * Math.pow(Math.abs(b0), 0.55), sh = sstep(0.8, 1, cc) * (0.65 + 0.35 * sstep(0, 0.4, m.coilHeld));
+    const jx = (0.62 * vnz(t, 19, 1) + 0.38 * vnz(t, 31, 2)) * sh, jy = (0.62 * vnz(t, 17, 3) + 0.38 * vnz(t, 29, 4)) * sh, jag = jy;
+    m.coilRum = jy; m.coilRumX = jx;
+    if (cc >= 1 && !m.coilFlashed) { m.coilFlashed = true; P.coilFlash = 1; } else if (P.coilFlash) P.coilFlash = Math.max(0, P.coilFlash - dt * 30);
+    P.coilGlow = Math.min(1.6, P.coilGlow * (1 + 0.6 * sh) + 0.25 * sh * Math.abs(jx));
+    this.mixPose(p, { hy: -0.4 - 0.28 * ld + 0.022 * ld * br + 0.03 * jag, hx: 0.02 * jx, hz: 0.04 + 0.1 * ov, lean: d2r(40 + 30 * ld) + d2r(2.5) * ld * br, cLean: (p.cLean || 0) + d2r(6 + 6 * ld) + d2r(3.5) * ld * br, yaw: -d2r(10), cYaw: d2r(8) - d2r(4.5) * jx, roll: -d2r(3) + d2r(4) * jy,
       hdP: d2r(4 + 16 * ld) - d2r(44) * ov, hdY: 0,
       fRx: 0.15, fRz: 0.3, fLx: -0.13, fLz: -0.34 - 0.04 * ld, fRa: d2r(8), fLa: -d2r(10), kR: d2r(14 + 12 * ld), kL: -d2r(16 + 20 * ld), tR: 0.15 + 0.45 * ov, tL: 0.7 + 0.25 * ov }, m.coilW);
     if (P.J) {
