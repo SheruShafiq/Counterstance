@@ -436,7 +436,7 @@ export const SpeedFX = {
   // Layer 5: Pooled expanding 3D volumetric Mach shock discs perpendicular to velocity.
   buildShockPool() {
     const T = window.THREE, S = window.TSL;
-    const { uv, uniform, vec3, float, atan, length, exp, clamp, mix, smoothstep, mx_noise_float } = S;
+    const { uv, uniform, vec3, float, atan, length, exp, clamp, mix, smoothstep, mx_noise_float, select } = S;
     this.shockGeo = new T.PlaneGeometry(2, 2);
 
     const makeShockMat = () => {
@@ -455,7 +455,7 @@ export const SpeedFX = {
       const nB = mx_noise_float(vec3(q.x.mul(7.8), q.y.mul(7.8), uSeed.add(5.3))).mul(0.5).add(0.5);
       const shred = mix(smoothstep(0.28, 0.78, nA.mul(0.68).add(nB.mul(0.32))), float(1), uHard);
       const d = r.sub(uR);
-      const core = mix(exp(d.div(uW.mul(0.55)).pow(2).negate()).mul(mix(0.22, 1.0, shred)), float(1).sub(smoothstep(uW.mul(0.35), uW.mul(0.6), d.abs())), uHard);
+      const core = mix(exp(d.div(uW.mul(0.55)).pow(2).negate()).mul(mix(0.22, 1.0, shred)), select(d.greaterThan(0), float(1).sub(smoothstep(uW.mul(0.08), uW.mul(0.22), d)), exp(d.div(uW.mul(0.9)).pow(2).negate())), uHard); // (hard: a crisp bright leading edge, the inside falling off soft: d2)
       const halo = exp(d.div(uW.mul(2.8)).pow(2).negate()).mul(shred).mul(float(1).sub(uHard.mul(0.85)));
       const clip = float(1).sub(smoothstep(0.90, 1.0, r));
 
@@ -560,8 +560,8 @@ export const SpeedFX = {
       const e = 1 - (1 - u) ** 3;
       const U = q.slot.mesh.material.userData.u;
       U.uR.value = 0.16 + 0.78 * e;
-      U.uW.value = q.hard ? 0.02 * (1 - 0.5 * u) : 0.026 * (1 - 0.55 * u);
-      U.uA.value = q.hard ? (1 - u) ** 2.2 : (1 - u) ** 1.6;
+      U.uW.value = q.hard ? 0.05 * (1 - 0.45 * u) : 0.026 * (1 - 0.55 * u);
+      U.uA.value = q.hard ? (u < 0.28 ? 1 : (1 - (u - 0.28) / 0.72) ** 2) : (1 - u) ** 1.6; // (hard: full for its first 2 frames, then eased out)
     }
 
     const P = typeof Player !== 'undefined' ? Player : null;

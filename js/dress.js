@@ -4157,7 +4157,7 @@ class HeroFigure extends Figure {
     if (p.keepT) (p.tg || (p.tg = new Float32Array(n))).set(T); // (the drawn shape kept for a tool to measure the cloth against: cloth-motion.js)
     p.cT.set(T); for (let i = 0; i < caps.length; i++) p.ccap.set(caps[i], i * 8);
     const a = p.cargs || (p.cargs = { R, C, S, closed: l.closed, X: p.cx, Xp: p.cxp, N: p.cn, W: p.cw, RV: p.rv, RA: p.ra, RB: p.rb2, RC: p.rc2, T: p.cT, caps: p.ccap, st: p.cst });
-    a.ncaps = caps.length; a.floorY = floorY; a.dt = dt; a.warm = !!p.cwarm; a.wind = World.wind || 0; a.airX = this.air[0]; a.airZ = this.air[1];
+    a.ncaps = caps.length; a.floorY = floorY; a.dt = dt; a.warm = !!p.cwarm; a.wind = World.wind || 0; a.airX = this.air[0]; a.airZ = this.air[1]; const VPc = this.pullC; a.pinK = VPc ? VPc[2] : 0; if (VPc) { a.pinX = VPc[0]; a.pinZ = VPc[1]; } // (her coil: the hems drawn in)
     // calm (Vee's animation pass, 2026-10-15, live 2026-10-17; the user: "They shake and wiggle too much. They look cool in ultra slow mo when the cloth sim isn't
     // freaking the fuck out"): her trousers stepped the way slow motion steps them (KERNELS.cloth: small steps, the step's change taken out)
     a.calm = this.look === DRESS.vee; a.cc = (typeof window !== 'undefined' && window.__clothCfg) || CLOTH_CALM; p.calm = a.calm;
@@ -4357,7 +4357,7 @@ class HeroFigure extends Figure {
     // the air the cloth moves through: the wind, and, running on the spot in the model viewer, the air going past as it would (ent.drift)
     const air = this.air || (this.air = [0, 0]); air[0] = (World.wind || 0) - (ent.drift ? ent.drift.x : 0); air[1] = -(ent.drift ? ent.drift.z : 0);
     if (this.imp && this.impCloth) { air[0] += this.imp.x; air[1] += this.imp.z; } // (Vee's cue sheets: the impulse reaches her trouser cloth too, as the air it moves through)
-    const VP = ent.vPull; this.pullG = VP ? VP.g : 0; if (VP) { const px = VP.x - J.hip.x, pz = VP.z - J.hip.z, pl = Math.hypot(px, pz); if (pl > 1e-3) { air[0] += px / pl * VP.k; air[1] += pz / pl * VP.k; } } // (a pull toward a point under her: down by the gravity, in by the air: her coil)
+    const VP = ent.vPull; this.pullG = VP ? VP.g : 0; this.pullC = VP && VP.pin ? [VP.x, VP.z, VP.pin] : null; if (VP) { const px = VP.x - J.hip.x, pz = VP.z - J.hip.z, pl = Math.hypot(px, pz); if (pl > 1e-3) { air[0] += px / pl * (VP.ck ?? VP.k); air[1] += pz / pl * (VP.ck ?? VP.k); } } // (a pull toward a point under her: down by the gravity, in by the air: her coil)
     // the frames: the pelvis (from the hip joints), the chest, the spine between them
     const Rp = _dx, Up = this._up || (this._up = new V3()), Lt = pelvisFrame(J, Rp, Up);
     const C = this._C || (this._C = new V3()), Tn = this._T || (this._T = new V3()), X = this._X || (this._X = new V3()), Z = this._Z || (this._Z = new V3());

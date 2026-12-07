@@ -1625,6 +1625,7 @@ Object.assign(Player, {
     // the rim light carries the charge and the rush
     if (this.rushCharge > 0.02) this.fig.setRim(this.rushColor(), 1 + this.rushCharge * 1.8);
     else if (this.rush) this.fig.setRim(this.rushColor(), 1.5 + this.rushBonus * 0.05);
+    if (this.vRimFlash > 0.01) this.fig.setRim('#ffffff', 1 + 2.4 * this.vRimFlash); // (Vee's air dash: her whole rim white for 2 frames, veemove.js SHEETS.airDash)
     const cable = (x0, y0, z0, x1, y1, z1, amp, ph, w, a) => { // a cable with a wave running down it
       const N = 14, dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, px = -dz / L, pz = dx / L;
       let lx = x0, ly = y0, lz = z0;

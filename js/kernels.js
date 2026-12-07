@@ -44,6 +44,7 @@ KERNELS.cloth = function cloth(a) {
   // the constraint passes, the tether's give and the flap are there to try (dress.js CLOTH_CALM): each measured no better)
   const calm = !!a.calm, cc = a.cc || {}, dt = a.dt, hz = calm ? cc.hz ?? 120 : 120, steps = Math.max(1, Math.min(calm ? 8 : 4, Math.round(dt * hz))), h = dt / steps, g = 9.8 * a.grav * h * h, kd = Math.min(1, a.drag * h), ax = a.wind * h, tether = a.max, shape = a.shape;
   const dmp = 1 - a.damp, air = a.air, kn = air * h * h, kt = air * 0.12 * h * h, fk = a.flap * h * h * (calm ? cc.flap ?? 1 : 1), wx = a.airX, wz = a.airZ, st = a.st;
+  const pk = (a.pinK || 0) * h * h; // (a.pinK: a spring pulling the free cloth in toward (pinX, pinZ), 1/s²)
   const iters = calm ? cc.iters ?? 2 : 2, tetherK = calm ? cc.tether ?? 1 : 1, tcv = calm && cc.tcv !== false;
   for (let s = 0; s < steps; s++) {
     if (air) { st[0] += h; normals(); }
@@ -59,6 +60,7 @@ KERNELS.cloth = function cloth(a) {
           const f = -kn * vn + fk * sp * w * Math.sin(st[0] * 15 - j * 0.85 - i * 0.55), tx = rx - vn * nx, ty = ry - vn * ny, tz = rz - vn * nz;
           vx += nx * f - tx * kt; vy += ny * f - ty * kt; vz += nz * f - tz * kt;
         } else { vx += (ax - vx) * kd; vy -= vy * kd; vz -= vz * kd; }
+        if (pk) { vx += (a.pinX - X[k]) * pk * w; vz += (a.pinZ - X[k + 2]) * pk * w; } // (pin: the free cloth drawn in toward a point, Vee's coil; dress.js vPull)
         Xp[k] = X[k]; Xp[k + 1] = X[k + 1]; Xp[k + 2] = X[k + 2];
         X[k] += vx * dmp + (T[k] - X[k]) * k0; X[k + 1] += vy * dmp - g * w + (T[k + 1] - X[k + 1]) * k0; X[k + 2] += vz * dmp + (T[k + 2] - X[k + 2]) * k0;
       }

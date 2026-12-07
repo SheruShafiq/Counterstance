@@ -702,7 +702,8 @@ const VeeMove = {
       const twin = d.kind === 'dash' ? 2 : 1, grit = (!!qd || !qp) && d.ck > 0; // (grit, sparks and the scuff only off a boot on the floor; none into the jog)
       if (grit) for (let j = 0; j < twin; j++) { const sd = twin > 1 ? (j ? 1 : -1) : 0, n = Math.round(lerp(10, 18, I) / twin * d.ck);
         for (let i = 0; i < n; i++) { const l = crand(-0.18, 0.18) + sd * 0.14, ang = sd * d2r(crand(18, 40)), c = Math.cos(ang), sn = Math.sin(ang);
-          FX.dust(a.x + Rx * l, a.y, a.z + Rz * l, 1, { dir: [-(N[0] * c - Rx * sn), -(N[1] * c - Rz * sn)], speed: crand(4.5, 7), up: 0.14, size: [0.07, 0.19], life: [0.18, 0.36] }); } }
+          if (d.kind === 'dash') { if (i < 2 && j === 0) FX.toonDust(a.x + Rx * l, a.y, a.z + Rz * l, 1, { dir: [-(N[0] * c - Rx * sn), -(N[1] * c - Rz * sn)], speed: crand(2, 3), up: 0.1, size: [0.06, 0.09], life: [0.14, 0.2], color: '#8e9298' }); } // (out of a dash: one small hard grey scuff, no soft cloud, d2)
+          else FX.dust(a.x + Rx * l, a.y, a.z + Rz * l, 1, { dir: [-(N[0] * c - Rx * sn), -(N[1] * c - Rz * sn)], speed: crand(4.5, 7), up: 0.14, size: [0.07, 0.19], life: [0.18, 0.36] }); } }
       if (grit) for (let i = 0, n = Math.round(lerp(12, 22, I) * d.ck * d.hk); i < n; i++) FX.spark(a.x, a.y + 0.01, a.z, -N[0] * crand(3, 7) + Rx * crand(-2, 2), crand(0.3, 1.6), -N[1] * crand(3, 7) + Rz * crand(-2, 2),
         { cold: true, color: cpick(['#ffffff', '#fff2c8', '#ffd08a']), life: crand(0.1, 0.22), grav: 9, len: crand(0.08, 0.12), width: 0.013 });
       if (grit && typeof Impact !== 'undefined' && e.onGround) Impact.hit(1 + 0.8 * I, 'line', [a.x - N[0] * 0.38, a.y, a.z - N[1] * 0.38], [N[0], 0, N[1]], { W: 0.07 * d.ck * d.hk, L: lerp(0.65, 0.85, I), dust: false, cold: true });
@@ -2023,10 +2024,10 @@ const VeeMove = {
   seamFlash(e, hold = 0.045) { const S = e.seam || (e.seam = { lvl: 0, fill: 0, pulse: 0, flash: 0, flashT: 0, rise: 0, dump: 0 }); S.flashT = hold + 1 / 60; S.flash = Math.max(S.flash, 0.5); S.flashUp = false; },
   // the seams' light left behind as she snaps away (a dash): short white streaks from where her knees, shins and forearms were to where
   // they are, gone in ~0.1 s; their source the lit seams themselves
-  seamStreak(P, m, on) {
-    const J = P.J; if (!on || !J) { m.seamPrev = null; return; }
+  seamStreak(P, m, on, k = 1) {
+    const J = P.J; if (!on || !J || k <= 0.02) { m.seamPrev = null; return; }
     const pts = [J.knR, J.knL, J.ftR, J.ftL, J.elR, J.elL].map((a, i) => i < 4 ? [a.x, a.y + (i < 2 ? -0.1 : 0.12), a.z] : [a.x, a.y, a.z]); pts.push([lerp(J.elR.x, J.haR.x, 0.6), lerp(J.elR.y, J.haR.y, 0.6), lerp(J.elR.z, J.haR.z, 0.6)], [lerp(J.elL.x, J.haL.x, 0.6), lerp(J.elL.y, J.haL.y, 0.6), lerp(J.elL.z, J.haL.z, 0.6)]);
-    const q = m.seamPrev; if (q) for (let i = 0; i < pts.length; i++) { const a = q[i], b = pts[i]; if (Math.hypot(b[0] - a[0], b[2] - a[2]) < 0.02) continue; const l = FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ffffff', width: i < 4 ? 0.016 : 0.012, life: 0.1, instant: true }); l.glow = 2.2; }
+    const q = m.seamPrev; if (q) for (let i = 0; i < pts.length; i++) { const a = q[i], b = pts[i]; if (Math.hypot(b[0] - a[0], b[2] - a[2]) < 0.02) continue; const l = FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ffffff', width: (i < 4 ? 0.016 : 0.012) * (0.45 + 0.55 * k), life: 0.1, instant: true }); l.glow = 2.2 * k; }
     m.seamPrev = pts;
   },
   // a jump's push off the floor  // a jump's push off the floor: a puff of dust round the boots and a little grit, by how hard she left it (a standing hop: a puff; off a sprint: a ring)
@@ -2999,8 +3000,8 @@ const VeeMove = {
     const m = this.st(P), gy = World.groundAt(P.x, P.z, P.y + 0.3); m.coilRel = I;
     // (2026-12-07, the cue sheet (SHEETS.cjump, release): the ink frame, the light through the web, the key light and the front on the real
     // clock with the sound, through the freeze; the thrown matter, the ring, the seams' drain on the game clock as it lets go)
-    const L = m.coilLast || {}, tier = L.tier || 0, full = !!L.full;
-    this.cue(P, 'cjump', 'release', { I, tier, full, L, x: P.x, z: P.z, gy, dk: L.dk || 0, boots: P.J ? [[P.J.ftR.x, P.J.ftR.z], [P.J.ftL.x, P.J.ftL.z]] : [[P.x, P.z]] });
+    const L = m.coilLast || {}, tier = L.tier || 0, full = !!L.full, s = 0.3 + 0.7 * (tier > 0 || full ? 1 : clamp01((L.stage || 0) / 5)); // (s: the charge reached: a stage's hold a third of the full release)
+    this.cue(P, 'cjump', 'release', { I, s, tier, full, L, x: P.x, z: P.z, gy, dk: L.dk || 0, boots: P.J ? [[P.J.ftR.x, P.J.ftR.z], [P.J.ftL.x, P.J.ftL.z]] : [[P.x, P.z]] });
     m.coilLast = null;
     Cam.addTrauma(0.06 * I);
     Sound.pivotLaunch(lerp(0.5, 0.9, I), Math.pow(10, -this.LANDFX.launch / 20)); Sound.coilRelease(I, Math.pow(10, -this.LANDFX.rel / 20));
@@ -3145,6 +3146,11 @@ const VeeMove = {
   },
   // the port between her shoulder blades (her suit's vent, the air dash's): a point a hand behind her spine, a third of the way down from her
   // neck; nothing drawn there at rest (Neon: a white core would be too few pixels)
+  // the air dash's pressure disc across the dash axis at her chest, with the air bent inside it (WebGPU: SpeedFX.shock made hard; GL: a
+  // plain ring, so the fallback is not empty)
+  disc(P, c, r, life, rip) { const J = P.J, y = lerp(J.hip.y, J.neck.y, 0.4);
+    if (FX.disc) FX.disc(P.x, y, P.z, c.dx, 0, c.dz, r, { life }); else FX.ring(P.x, y, P.z, 0.12 * r, r * 0.9, { color: '#ffffff', life, thick: 0.05 });
+    if (rip) FX.ripple(P.x, y, P.z, { r0: 0.15, r1: 1.2, life: 0.13, a: 0.5 }); },
   backPort(P, out) { const J = P.J, F = J.cF || { x: Math.sin(P.yaw), z: Math.cos(P.yaw) }; out[0] = lerp(J.neck.x, J.hip.x, 0.32) - F.x * 0.12; out[1] = lerp(J.neck.y, J.hip.y, 0.32); out[2] = lerp(J.neck.z, J.hip.z, 0.32) - F.z * 0.12; return out; },
   // a needle of vapour from a port: a tapered line drawn new each frame from the port as it is (k of n frames): full in 2, then eaten
   // from the port end outward; three widths laid end to end, hard-edged, never a cloud of billboards (Neon: at an angle those bead into puffs)
@@ -3166,14 +3172,12 @@ const VeeMove = {
       { at: 'contact', name: 'cloth', dur: 4, fn: (P, c) => { P.clothImpulse = [-c.dx * 2.2, 0, -c.dz * 2.2, 40]; P.vCloth = true; } }, // (a fixed 4-frame push, then gone in ~3: Neon)
       { at: 'contact', name: 'skid', dur: 5, fn: (P, c, u, k) => { // a crisp pale line from the push foot along the first ~1.3 m of her way, drawn as she goes, cooling
         const L = 1.3 * Ease.outCubic((k + 1) / 5), x = c.fx + c.dx * L, z = c.fz + c.dz * L, dx = x - c.sx, dz = z - c.sz, l = Math.hypot(dx, dz); if (l < 0.02) return;
-        const h = FX.slashLine(c.sx, c.gy + 0.02, c.sz, x, c.gy + 0.02, z, { color: '#ffffff', width: 0.022, life: 0.32, cold: true, instant: true }); h.glow = 1.4;
-        if (typeof Impact !== 'undefined') Impact.hit(1.2, 'line', [c.sx + dx / 2, c.gy, c.sz + dz / 2], [dx / l, 0, dz / l], { W: 0.03, L: l / 2 + 0.03, dust: false, cold: true, ttl: 0.6 }); c.sx = x; c.sz = z; } },
+        const h = FX.slashLine(c.sx, c.gy + 0.02, c.sz, x, c.gy + 0.02, z, { color: '#ffffff', width: 0.022, life: 0.32, cold: true, instant: true }); h.glow = 1.4; c.sx = x; c.sz = z; } }, // (light only, white cooling to pale and gone: the scar under it read as a dark rod, d2)
       { at: 'contact', f: 1, name: 'eye trail', dur: 10, fn: (P, c, u) => { P.vEyeTrail = 0.5 * (1 - u) ** 2; } },
-      { at: 'contact', f: 2, name: 'kick', fn: (P, c) => { FX.toonDust(c.fx - c.dx * 0.15, c.gy, c.fz - c.dz * 0.15, 4, { dir: [-c.dx, -c.dz], spread: 0.35, speed: 5, up: 0.35, size: [0.07, 0.14], life: [0.18, 0.26] });
+      { at: 'contact', f: 2, name: 'kick', fn: (P, c) => { FX.toonDust(c.fx - c.dx * 0.55, c.gy, c.fz - c.dz * 0.55, 3, { dir: [-c.dx, -c.dz], spread: 0.3, speed: 6, up: 0.25, size: [0.05, 0.09], life: [0.14, 0.2], color: '#8e9298' }); // (neutral grey, small, thrown clear of the star along the push, d2)
         FX.chips(c.fx, c.gy, c.fz, { cold: true, dir: [-c.dx, 0.3, -c.dz], n: 7, speed: [5, 10], spread: 0.4, size: [0.014, 0.035], hot: 0, streak: 0.4 }); } },
       { at: 'end', name: 'scuff', fn: (P, c) => { const f = P.J.ftR.y < P.J.ftL.y ? P.J.ftR : P.J.ftL, gy = World.groundAt(f.x, f.z, P.y + 0.3); if (!P.onGround) return;
-        FX.toonDust(f.x, gy, f.z, 3, { dir: [c.dx, c.dz], spread: 0.6, speed: 1.4, up: 0.15, size: [0.05, 0.08], life: [0.11, 0.14] });
-        if (typeof Impact !== 'undefined') Impact.hit(1, 'point', [f.x, gy, f.z], [c.dx, 0, c.dz], { W: 0.05, dust: false, cold: true, ttl: 0.5 }); } },
+        FX.toonDust(f.x, gy, f.z, 3, { dir: [c.dx, c.dz], spread: 0.5, speed: 1.6, up: 0.1, size: [0.07, 0.1], life: [0.16, 0.2], color: '#8e9298' }); } }, // (one small hard grey scuff at the plant foot, every variant, d2)
       { at: 'end', name: 'seams drain', fn: (P) => { P.vEyeTrail = 0; VeeMove.seamDrain(P, 0.85, 8); } },
     ],
     // the air dash (no floor: no dust of any kind). Contact: the pressure disc across the dash axis at her body with the air bent inside it
@@ -3181,27 +3185,39 @@ const VeeMove = {
     // dash; seams on, the cloth thrown back, the eye trail; end: the seams drain down
     airDash: [
       { at: 'contact', name: 'seams on', fn: (P) => VeeMove.seamFlash(P, 0.17) },
-      { at: 'contact', name: 'disc', fn: (P, c) => { const J = P.J, y = lerp(J.hip.y, J.neck.y, 0.4); if (FX.disc) FX.disc(P.x, y, P.z, c.dx, 0, c.dz, 1.05, { life: 0.12 }); FX.ripple(P.x, y, P.z, { r0: 0.15, r1: 1.2, life: 0.13, a: 0.5 }); } },
+      { at: 'contact', name: 'disc', fn: (P, c) => VeeMove.disc(P, c, 1.1, 0.12, true) },
+      { at: 'contact', f: 1, name: 'disc 2', fn: (P, c) => VeeMove.disc(P, c, 0.65, 0.1, false) }, // (a second, smaller, where she is a frame on: two rings she has passed through, depth along the line from behind)
+      { at: 'contact', name: 'rim flash', dur: 3, fn: (P, c, u, k) => { P.vRimFlash = [1, 0.55, 0][k]; } }, // (her whole rim white for 2 frames: movement.js renderMove)
       { at: 'contact', name: 'key light', dur: 2, fn: (P, c, u, k) => FX.keyLight(P.x, P.y + 1.1, P.z, k ? 0.5 : 0.85, '#ffffff') },
       { at: 'contact', name: 'needle', dur: 5, fn: (P, c, u, k) => VeeMove.needle(P, VeeMove.backPort(P, c.port || (c.port = [0, 0, 0])), [-c.dx, 0, -c.dz], 0.95, k, 5) },
-      { at: 'contact', name: 'cloth', dur: 4, fn: (P, c) => { P.clothImpulse = [-c.dx * 2.2, 0, -c.dz * 2.2, 40]; P.vCloth = true; } }, // (a fixed 4-frame push, then gone in ~3: Neon)
+      { at: 'contact', name: 'cloth', dur: 3, fn: (P, c) => { P.clothImpulse = [-c.dx * 3.6, -0.6, -c.dz * 3.6, 30]; P.vCloth = true; } }, // (sharper than the ground dash's: the kick off nothing, d2)
       { at: 'contact', f: 1, name: 'eye trail', dur: 10, fn: (P, c, u) => { P.vEyeTrail = 0.6 * (1 - u) ** 2; } },
       { at: 'end', name: 'seams drain', fn: (P) => { P.vEyeTrail = 0; VeeMove.seamDrain(P, 0.7, 8); } },
+      { at: 'end', name: 'overshoot', fn: (P, c) => { P.clothImpulse = [c.dx * 2.4, 0, c.dz * 2.4, 9]; P.vCloth = true; } }, // (the hair and hems swing on past her as the dash lets go)
     ],
     // the charged jump's beats (the wind-up between them is continuous: coilGround); the release: the light and the dark on the real clock
     // (with the sound, through the freeze), what was held thrown on the game clock as the freeze lets go
     cjump: [
-      { at: 'stage', name: 'stage', fn: (P, c) => { FX.sagP = Math.max(FX.sagP, 0.4); VeeMove.slivers(c.L, P, 3); } },
-      { at: 'full', name: 'lock', fn: (P, c) => { FX.sagP = Math.max(FX.sagP, 0.8); c.L.flare = 0.9; c.L.slHold = 4 / 60; } },
-      { at: 'tier', name: 'tier', fn: (P, c) => { FX.sagP = Math.max(FX.sagP, 0.6); VeeMove.slivers(c.L, P, 3); } },
-      { at: 'release', name: 'ink frame', clock: 'real', fn: (P, c) => { if (c.tier >= 1) FX.impactFrame(P.x, c.gy + 0.4, P.z, { dur: 1 / 60, mode: 'parry', style: 'drop', color: '#ffffff' }); if (c.dk > 0) FX.darkHold(c.dk); } },
+      { at: 'stage', name: 'stage', fn: (P, c) => { FX.sagP = Math.max(FX.sagP, 0.4); VeeMove.slivers(c.L, P, 3); VeeMove.dent(P, 0.4 + 0.25 * c.st, 0.08 + 0.025 * c.st); } },
+      { at: 'full', name: 'lock', fn: (P, c) => { FX.sagP = Math.max(FX.sagP, 0.8); c.L.flare = 0.9; c.L.slHold = 4 / 60; VeeMove.dent(P, 1.8, 0.22); } },
+      { at: 'tier', name: 'tier', fn: (P, c) => { FX.sagP = Math.max(FX.sagP, 0.6); VeeMove.slivers(c.L, P, 3); VeeMove.dent(P, 1.8 + 0.6 * c.tier, 0.24 + 0.03 * c.tier); } },
+      // the impact frame (a tier reached): the renderer's own (webgpu/fx.js FX.impactFrame: no ink card, a lift of light, the lens pulled in,
+      // the colours split, a star), its star cut to 2 frames: at its own ~0.2 s it sat white over her boots to +11 and buried the release (d2).
+      // Under the same settings and budget (Ink frames off: nothing; the flash only within flashOK and the Flashes setting)
+      { at: 'release', name: 'ink frame', clock: 'real', fn: (P, c) => { if (c.dk > 0) FX.darkHold(c.dk); if (c.tier < 1 || !Settings.get('inkFrames')) return;
+        if (FX.flashOK()) FX.screenFlash(0.11, '#ffffff'); FX.zoomBlur(P.x, c.gy + 0.4, P.z, 0.33); FX.chroma = Math.max(FX.chroma, 0.84); FX.star(P.x, c.gy + 0.4, P.z, 0.9, { color: '#ffffff', life: 2 / 60 }); } },
       { at: 'release', name: 'seams drain', fn: (P) => { P.vPull = null; VeeMove.seamDrain(P, 1, 8); } },
-      { at: 'release', f: 1, clock: 'real', name: 'light through the cracks', fn: (P, c) => FX.real(() => { const I = c.I;
-        for (const f of c.boots) FX.discharge(f[0], c.gy, f[1], 6 + Math.round(2 * I), 2.2 + 0.6 * I, { life: 0.5, width: 0.042, k: 2.2, rate: 0.014, segs: 4, r0: 0.12, instant: true });
-        P.groundCracks(P.x, c.gy, P.z, 6 + Math.round(4 * I), 1.2 + 0.8 * I, { cold: true, color: '#d8ccbc', width: 0.03, life: 2.4, instant: true });
-        P.groundCracks(P.x, c.gy, P.z, 8, (2.2 + 0.6 * I) * 1.15, { cold: true, color: '#d8ccbc', width: 0.034, life: 2.4, instant: true }); }) },
-      { at: 'release', f: 1, clock: 'real', name: 'key light', dur: 3, fn: (P, c, u, k) => FX.keyLight(c.x, c.gy + 0.15, c.z, [1, 0.75, 0.45][k], '#ffffff') },
-      { at: 'release', f: 2, clock: 'real', name: 'front', fn: (P, c) => FX.ripple(c.x, c.gy + 0.05, c.z, { r0: 0.4, r1: 5, life: 10 / 60, a: 0.6 }) },
+      { at: 'release', name: 'scorch', fn: (P, c) => { if (typeof Impact !== 'undefined') Impact.hit(2 + 5 * c.s, 'point', [c.x, c.gy, c.z], [0, 0, 1], { W: 0.16 + 0.2 * c.s, dust: false, cold: true, ttl: 3.5 }); } }, // (her scorch: a shallow cool grey dent, gone in ~3.5 s)
+      // the light through the whole web, sized by the charge reached (s: a stage's hold a small web, full the whole): white-hot for 2 frames
+      // (the primary), then down to a mid glow so what is thrown at +3..+5 reads over it; drawn from a hand off her boots so her legs stay clear
+      { at: 'release', f: 1, clock: 'real', name: 'light through the cracks', fn: (P, c) => { const n0 = FX.list.length; FX.real(() => { const I = c.I, s = c.s;
+        for (const f of c.boots) FX.discharge(f[0], c.gy, f[1], Math.round((6 + 2 * I) * (0.5 + 0.5 * s)), (2.2 + 0.6 * I) * s, { life: 0.5, width: 0.04, k: 2.2, rate: 0.014, segs: 4, r0: 0.28, instant: true });
+        P.groundCracks(P.x, c.gy, P.z, Math.round((6 + 4 * I) * (0.5 + 0.5 * s)), (1.2 + 0.8 * I) * s, { cold: true, color: '#d8ccbc', width: 0.03, life: 2.4, instant: true });
+        if (s > 0.6) P.groundCracks(P.x, c.gy, P.z, 8, (2.2 + 0.6 * I) * 1.15 * s, { cold: true, color: '#d8ccbc', width: 0.034, life: 2.4, instant: true }); });
+        const add = FX.list.slice(n0); c.web = add.filter((q) => q.glow); c.cracks = add.filter((q) => q.slash && !q.glow).concat(c.L && c.L.web || []); } },
+      { at: 'release', f: 3, clock: 'real', name: 'web cools', dur: 3, fn: (P, c, u, k) => { if (c.web) for (const q of c.web) q.glow *= [0.55, 0.6, 0.75][k]; if (c.cracks) for (const q of c.cracks) q.life *= 0.8; } }, // (the light 2.2 -> ~0.55 and the cracks half-cooled over 3 frames: eased, never a pop; what is thrown reads over them)
+      { at: 'release', f: 1, clock: 'real', name: 'key light', dur: 3, fn: (P, c, u, k) => FX.keyLight(c.x, c.gy + 0.15, c.z, [0.9, 0.5, 0.25][k] * (0.4 + 0.6 * c.s), '#ffffff') },
+      { at: 'release', f: 2, clock: 'real', name: 'front', fn: (P, c) => FX.ripple(c.x, c.gy + 0.05, c.z, { r0: 0.4, r1: 1.5 + 3.5 * c.s, life: (5 + 5 * c.s) / 60, a: 0.35 + 0.25 * c.s }) },
       { at: 'release', f: 1, name: 'thrown', fn: (P, c) => { // the freeze lets go: what the coil held goes out, the hanging pebbles and the slivers first, biggest
         for (const q of FX.list) if (q.shard && Math.hypot(q.x - c.x, q.z - c.z) < 1.4 && q.y - c.gy < 0.9) { const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz) || 1, v = crand(3, 6); q.vx = dx / d * v; q.vz = dz / d * v; q.vy = crand(2, 4); q.grav = 22; }
         P.clothImpulse = [0, -5, 0, 10]; P.vCloth = true; } },
@@ -3209,24 +3225,28 @@ const VeeMove = {
       { at: 'release', f: 1, name: 'eye trail', dur: 12, fn: (P, c, u) => { P.vEyeTrail = 0.5 * (1 - u) ** 2; P.vEyeGlow = 0.4 * (1 - u); } },
       { at: 'release', f: 2, name: 'chunks', fn: (P, c) => { VeeMove.landFx(P, { I: c.I, hard: false, quiet: true, rel: true }); const I = c.I;
         for (let i = 0; i < 6 + Math.round(8 * I); i++) { const a = rand(0, TAU), r = crand(1.5, 4); FX.shard(P.x + Math.sin(a) * 0.2, c.gy + 0.05, P.z + Math.cos(a) * 0.2, Math.sin(a) * r, crand(4, 8), Math.cos(a) * r, { size: crand(0.04, 0.1), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: crand(0.7, 1.2), grav: 22 }); } } },
-      { at: 'release', f: 3, name: 'chips and ring', fn: (P, c) => { const I = c.I; FX.toonDust(c.x, c.gy, c.z, 7, { spread: 0, speed: 3 + 2 * I, up: 0.5, size: [0.1, 0.18], life: [0.35, 0.55] });
-        if (Settings.get('motionFx') > 0) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + crand(-0.1, 0.1); FX.chips(c.x + Math.sin(a) * 0.4, c.gy, c.z + Math.cos(a) * 0.4, { cold: true, dir: [Math.sin(a), 0.22, Math.cos(a)], n: 1, speed: [6, 12], spread: 0.15, size: [0.015, 0.04], hot: 0, streak: 0.5 }); } } },
+      { at: 'release', f: 3, name: 'chips and ring', fn: (P, c) => { const I = c.I; FX.toonDust(c.x, c.gy, c.z, Math.round(3 + 4 * c.s), { spread: 0, speed: (3 + 2 * I) * (0.5 + 0.5 * c.s), up: 0.5, size: [0.1, 0.18], life: [0.35, 0.55], color: '#8e9298' });
+        if (Settings.get('motionFx') > 0) for (let i = 0, n = Math.round(6 + 10 * c.s); i < n; i++) { const a = i / n * TAU + crand(-0.1, 0.1); FX.chips(c.x + Math.sin(a) * 0.4, c.gy, c.z + Math.cos(a) * 0.4, { cold: true, dir: [Math.sin(a), 0.22, Math.cos(a)], n: 1, speed: [6 * (0.5 + 0.5 * c.s), 12 * (0.5 + 0.5 * c.s)], spread: 0.15, size: [0.015, 0.04], hot: 0, streak: 0.5 }); } } },
     ],
   },
+  // the dent under her coil: a shallow cold pock in the slab, a step deeper on each beat (the marks stack), gone with the scorch
+  dent(P, E, W) { if (typeof Impact === 'undefined') return; const gy = World.groundAt(P.x, P.z, P.y + 0.3); Impact.hit(E, 'point', [P.x, gy, P.z], [0, 0, 1], { W, dust: false, cold: true, ttl: 4 }); },
   // the coil's slivers: hard-edged grey dust 0.3-0.6 m long sliding IN along the cracks to her boots, a few at a time (n: born now)
   slivers(L, P, n) { if (!L) return; const sl = L.sl || (L.sl = []), R = (0.35 + 0.28 * Math.max(2, L.stage || 0)) * 0.95 + 0.3;
     for (let i = 0; i < n && sl.length < 9; i++) { const a = crand(0, TAU), r = R * crand(0.85, 1.1); sl.push({ a, r, len: crand(0.3, 0.6), v: r / crand(0.5, 0.75) }); } },
   sliverTick(L, P, x, gy, z, dt) { const sl = L.sl; if (!sl) return; const hold = (L.slHold || 0) > 0; if (hold) L.slHold -= dt;
     for (let i = sl.length - 1; i >= 0; i--) { const q = sl[i]; if (!hold) { q.r -= q.v * dt; if (q.r <= 0.14) { q.len -= q.v * dt; q.r = 0.14; } } if (q.len <= 0.04) { sl.splice(i, 1); continue; }
-      const sa = Math.sin(q.a), ca = Math.cos(q.a); FX.slashLine(x + sa * q.r, gy + 0.015, z + ca * q.r, x + sa * (q.r + q.len), gy + 0.015, z + ca * (q.r + q.len), { width: 0.045, life: 0.02, instant: true, cold: true, add: false }); } },
+      const sa = Math.sin(q.a), ca = Math.cos(q.a), h = FX.slashLine(x + sa * q.r, gy + 0.018, z + ca * q.r, x + sa * (q.r + q.len), gy + 0.018, z + ca * (q.r + q.len), { color: '#ffffff', width: 0.06, life: 0.02, instant: true, cold: true }); h.glow = 0.9; } }, // (paler and wider than a crack, d2)
   sliversOut(L, P, c, u) { const sl = L && L.sl; if (!sl) return; const k = 1 - u;
-    for (const q of sl) { q.r += (2 + 10 * k) / 60; const sa = Math.sin(q.a), ca = Math.cos(q.a); if (k > 0.05) FX.slashLine(c.x + sa * q.r, c.gy + 0.015, c.z + ca * q.r, c.x + sa * (q.r + q.len * k), c.gy + 0.015, c.z + ca * (q.r + q.len * k), { width: 0.045 * (0.4 + 0.6 * k), life: 0.02, instant: true, cold: true, add: false }); }
+    for (const q of sl) { q.r += (2 + 10 * k) / 60; const sa = Math.sin(q.a), ca = Math.cos(q.a); if (k > 0.05) { const h = FX.slashLine(c.x + sa * q.r, c.gy + 0.018, c.z + ca * q.r, c.x + sa * (q.r + q.len * k), c.gy + 0.018, c.z + ca * (q.r + q.len * k), { color: '#ffffff', width: 0.06 * (0.4 + 0.6 * k), life: 0.02, instant: true, cold: true }); h.glow = 0.9 * k; } }
     if (u >= 1) sl.length = 0; },
   dash(P, p, m) {
     m.dashSeenT = P.time; // (a dash's last frame: the sprint's catch out of it, driveLive)
     const u = clamp01(P.stateT / 0.05), w = Ease.outCubic(u);
     if (!m.dashIn) { m.dashIn = true; m.seamPrev = null; m.dashAir = !P.onGround; if (P === Player && P.J) { m.dashCtx = this.dashCtx(P); this.cue(P, m.dashAir ? 'airDash' : 'dash', 'contact', m.dashCtx); } else this.seamFlash(P, 0.045); }
-    this.seamStreak(P, m, P.onGround && P.stateT < 0.13); // (the lit seams' light left behind for the dash's first ~8 frames; none in the air)
+    // (the lit seams' light left behind for the dash's first ~8 frames, eased out over the last 3 (d2: it chopped off at +9); the air dash's too,
+    // along its line (2026-12-07, the hub: its trail))
+    this.seamStreak(P, m, P.stateT < 0.155 && (P.onGround || (P === Player && m.dashAir)), 1 - sstep(0.1, 0.155, P.stateT));
     if (P.backstep) this.mixPose(p, { hy: -0.12, hz: 0.04, lean: -d2r(18), yaw: -d2r(14), cYaw: d2r(14), hdP: d2r(12), fRx: 0.12, fRz: 0.26, fRy: 0.05, fLx: -0.13, fLz: -0.1, fLy: 0.06, tR: -0.2, tL: 0.4, rR: 0.36, aR: d2r(40), yR: -0.32, rL: 0.34, aL: -d2r(40), yL: -0.3, grip: 0 }, w);
     else {
       this.mixPose(p, {
@@ -3441,7 +3461,7 @@ const VeeMove = {
     const dk = tier >= 2 ? 0.45 : tier >= 1 ? 0.35 : [0, 0.04, 0.08, 0.12, 0.12, 0.25][st];
     L.dk = L.dk == null ? 0 : L.dk + (dk - L.dk) * (1 - Math.exp(-dt * (dk > L.dk ? 30 : 8))); FX.darkHold(L.dk);
     FX.sagIn = Math.max(FX.sagIn, 0.35 * Math.min(1, c)); FX.sagC = [x, gy + 0.1, z];
-    P.vPull = { g: 0.6 * Math.min(1, c), x, y: gy, z, k: 1.5 * Math.min(1, c) }; L.flare = Math.max(0, (L.flare || 0) - dt * 5); P.vEyeGlow = 0.35 * Math.min(1, c) + L.flare;
+    const pc = Math.min(1, c); P.vPull = { g: 1.3 * pc, x, y: gy, z, k: 5 * pc, ck: 0, pin: 160 * pc }; // (d2: drawn down and in, clearly by full: the hair toward the floor point, the hems pinned in) L.flare = Math.max(0, (L.flare || 0) - dt * 5); P.vEyeGlow = 0.35 * Math.min(1, c) + L.flare;
     if (st >= 2) { L.slT = (L.slT || 0) - dt; if (L.slT <= 0) { L.slT = 0.22 / (0.4 + c); this.slivers(L, P, 1); } }
     this.sliverTick(L, P, x, gy, z, dt);
     if (st > L.stage) { L.stage = st; const r = 0.35 + 0.28 * st; for (const f of boots) web(() => P.groundCracks(f.x, gy, f.z, 2 + st, r * 0.85, { cold: true, color: '#d8ccbc', width: 0.016 + 0.005 * st, life: 2.6 }));
