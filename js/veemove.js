@@ -2593,8 +2593,9 @@ const VeeMove = {
     // (her slide comes in over ~0.1 s, not on its first frame: at full weight at once her arms and legs jumped into it, the hand at
     // 1,300 m/s² and the feet at 1,900, dev/tools/pop-audit.mjs, 2026-11-26)
     // (fix2 2026-12-08: the damp's first frames came in at full rate under the blend's spring, the head 16-18 cm a frame for three frames;
-    // now an ease in and out over 0.24 s, the head and hands under ~11)
-    m.slW = P.state === 'slide' ? Ease.inOutSine(clamp01(P.stateT / 0.24)) : 0;
+    // now over 0.18 s at a steady rate, a quarter of it each to speed up and slow down: down at f39 of slide_run, the head ~14 cm a frame at
+    // most; the 0.24 s ease in and out read soft and late, upright over the sparks, Neon 2026-12-08)
+    m.slW = P.state === 'slide' ? (() => { const u = clamp01(P.stateT / 0.18), a = 0.25, v = 1 / (1 - a); return u < a ? v * u * u / (2 * a) : u < 1 - a ? v * (u - a / 2) : 1 - v * (1 - u) * (1 - u) / (2 * a); })() : 0;
     if (P.state === 'slide') { const S = m.slT || (m.slT = {}); copyPose(p, S); this.slide(P, S, m, v, t, dt); this.mixPose(p, S, m.slW > 0.995 ? 1 : m.slW); }
     else if (P.state === 'dash' && !own) this.dash(P, p, m);
     else if (P.state === 'dive' && !own) this.dive(P, p, m, v);
