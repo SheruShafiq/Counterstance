@@ -314,7 +314,7 @@ Object.assign(Player, {
           // (Vee's 180° pivot at the sprint keeps the sprint: thrown back past ~135°, her momentum check waits out the skid, the turn and the
           // climb back past the floor, as the rush's carve does (2026-12-06, System A; veemove.js pivot))
           if (back && this.sprint && this.hero === 'vee' && (this.vx * ux + this.vz * uz) / sp < VeeMove.BRAKE.pivotDot) this.skidHold = Math.max(this.skidHold || 0, 0.35);
-          if (back && chance(dt * 40)) FX.dust(this.x, this.y, this.z, 1, { dir: [this.vx / sp, this.vz / sp], speed: 2, size: [0.12, 0.28] });
+          if (back && chance(dt * 40)) { if (this.hero === 'vee' && this === Player) FX.toonDust(this.x, this.y, this.z, 1, { dir: [this.vx / sp, this.vz / sp], spread: 0.25, speed: 2, up: 0.15, size: [0.08, 0.12], life: [0.3, 0.4], color: '#72767c' }); else FX.dust(this.x, this.y, this.z, 1, { dir: [this.vx / sp, this.vz / sp], speed: 2, size: [0.12, 0.28] }); } // (Vee's: a hard grey shape, the soft puff rendered tan)
           this.vx = approach(this.vx, ux * want, acc * dt); this.vz = approach(this.vz, uz * want, acc * dt);
         }
       } else { const ns = Math.max(0, sp - decel * dt); if (sp > 0) { this.vx *= ns / sp; this.vz *= ns / sp; } }
@@ -435,9 +435,14 @@ Object.assign(Player, {
       FX.chips(x, y + 0.01, z, { dir: [dir[0], 0.16, dir[1]], n: chance(0.45) ? 2 : 1, speed: [2.5, 5], spread: 0.22, size: [0.011, 0.025], hot: 0, streak: 0.25 });
       return;
     }
-    FX.dust(x, y, z, push ? 1 : rush ? 2 : 3, { dir, speed: push ? 2.2 + 3 * up : 1.8 + 2.4 * up, up: push ? 0.2 : 0.26, size: push ? [0.05, 0.12] : [0.07, 0.16], life: [0.12, 0.26] });
-    if (push || !(mfx > 0)) return;
+    // (Vee's plain sprint, 2026-12-08: the soft puff rendered tan under the lights: one small hard grey toon shape in its place, the toe-off's
+    // here, the strike's on its sheet a frame behind the light with the spark below (veemove.js SHEETS.stride))
+    const vs = this.hero === 'vee' && this === Player && !rush && !(this.rushCharge > 0) && speed > 8.6; // (where VeeMove.strikeFx takes the strike; the sprint charge's strides as they were)
+    if (!vs) FX.dust(x, y, z, push ? 1 : rush ? 2 : 3, { dir, speed: push ? 2.2 + 3 * up : 1.8 + 2.4 * up, up: push ? 0.2 : 0.26, size: push ? [0.05, 0.12] : [0.07, 0.16], life: [0.12, 0.26] });
+    else if (push) FX.toonDust(x, y, z, 1, { dir, spread: 0.2, speed: 2.2 + 3 * up, up: 0.2, size: [0.06, 0.08], life: [0.16, 0.22], color: '#8e9298' });
+    if (push || !(mfx > 0)) { if (vs && !push) this.vTread = { x, y, z, dir, n: 0, up }; return; }
     const n = rush ? 3 : chance(0.45) ? 1 : 0, gold = this.rushBonus > 0;
+    if (vs) { this.vTread = { x, y, z, dir, n, up }; return; }
     for (let i = 0; i < n; i++) FX.spark(x, y + 0.02, z, dir[0] * crand(2, 5) + crand(-1, 1), crand(0.6, 2.2), dir[1] * crand(2, 5) + crand(-1, 1),
       { color: rush ? (this.hero === 'vee' ? '#ffffff' : gold || i === 2 ? COL.gold : '#bff4ff') : '#ffc68a', life: crand(0.1, 0.22), width: 0.012, len: 0.03 });
     if (!rush) return;

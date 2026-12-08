@@ -439,7 +439,7 @@ function syncFx() {
     const a = clamp01(p.life / p.max);
     if (p.shard) {
       if (sh >= 500) continue;
-      e.set(p.rx, p.ry, 0); q.setFromEuler(e); const u = Math.min(1, a * (p.eo ? 2.5 : 3)); sc.setScalar(p.size * (p.eo ? u * u * (3 - 2 * u) : u)); // (eo: shrunk out eased, Vee's landing grit and flecks) ps.set(p.x, p.y, p.z);
+      e.set(p.rx, p.ry, 0); q.setFromEuler(e); const u = Math.min(1, a * (p.eo ? 2.5 : 3)); sc.setScalar(p.size * (p.eo ? u * u * (3 - 2 * u) : u)); ps.set(p.x, p.y, p.z); // (eo: shrunk out eased, Vee's landing grit and flecks. 2026-12-08: the position set again, 44dd9444 had left it in this comment and every shard drew at the world's origin)
       m4.compose(ps, q, sc); SM.setMatrixAt(sh, m4); { const v = linRGB(p.color); _c.setRGB(v[0], v[1], v[2], THREE.LinearSRGBColorSpace); } SM.setColorAt(sh, _c); sh++;
       continue;
     }
