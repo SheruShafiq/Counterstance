@@ -1,13 +1,13 @@
-# The whole check, once a night and by hand: every page check and the co-op scripts (`node dev/check.mjs`, about 43 minutes), on this
+# The whole check, by hand only since 2026-12-08: every page check and the co-op scripts (`node dev/check.mjs`, about 43 minutes), on this
 # PC's own runner (the RTX 4090, D:\code\MeProjects\Counterstance-runner). It waits while someone plays (.github/ci/wait-quiet.ps1).
 # GitHub's own machines ran it until 2026-10-25: thirteen 45-minute jobs a push spent the private repository's minutes and billing
 # stopped them. Here it costs nothing, and the game draws on the real GPU. It followed every push until 2026-11-26; check.yml says why
 # it no longer does.
 #   by hand: Actions -> full check -> Run workflow (`only` runs a few checks, to debug one)
 name: full check
+# The nightly schedule (cron '0 2 * * *') came off on 2026-12-08: nobody read its result while the work is in the Playground Lab
+# (the director: "Why is a nightly build happening when litteraly nobody does anything with it?"). By hand only until the focus changes.
 on:
-  schedule:
-    - cron: '0 2 * * *' # 03:00 in Berlin's winter, on main's newest commit; a night the PC is off, it runs when the PC is back
   workflow_dispatch:
     inputs:
       only:
