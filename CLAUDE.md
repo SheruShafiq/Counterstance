@@ -1,7 +1,7 @@
 # Counterstance
 
 One game, one page. Every agent (Claude, Codex, Antigravity/Gemini) reads this first (`AGENTS.md` points here).
-Folder: `D:\code\MeProjects\Counterstance` · Live: https://counterstance.vercel.app · Updated **2026-12-04**.
+Folder: `D:\code\MeProjects\Counterstance` · Live: https://counterstance.vercel.app · Updated **2026-12-08**.
 
 ## Current Focus & Order of Perfection
 
@@ -43,14 +43,18 @@ refuses a new one. A new option is a Setting or a `Variant.defs` entry, not a fl
 
 ## How We Work
 
-- **Role split:** Antigravity (Gemini 4 Neon) plans, orchestrates, runs real RTX 4090 visual/video reviews, and gates merges.
-  Claude accounts (`claude-opus-5-5`, medium) implement cleanly scoped, non-overlapping tracks.
+- **Role split (the director, 2026-12-06):** the hub session plans, briefs and reviews. Gemini 4 Neon checks each plan before it is
+  briefed (Copilot) and watches and listens to clips (Antigravity); only Neon can judge video and sound. Claude accounts
+  (`claude-opus-5-5`, medium) implement cleanly scoped, non-overlapping tracks.
 - **Systems, not hacks:** inspect what exists (`node dev/tools/systems.mjs`, `dev/tools/`, `dev/motion/`) before building new.
 - **Real GPU visual proof, always:** test on the real RTX 4090 via `dev/headless.mjs` (never SwiftShader). Judge models and
   motion from multi-angle stills and MP4 videos, never from adjectives or a single still.
-- **Clean git hygiene:** everyone works on `main` in this folder (no extra branches or worktrees). Commit ONLY explicit paths you
-  edited (never `git add -A` / `commit -a`); `git pull --rebase` before pushing if `main` advanced. Never revert or stash other
+- **Clean git hygiene:** everyone works on `main` in this folder (no extra branches or worktrees). Commit ONLY your own changes (never `git add -A` / `commit -a`): where a file also holds another session's lines, stage your own
+  hunks (`git apply --cached`) and commit the index. Fetch before pushing; push only on top of `origin/main`. Never revert or stash other
   sessions' dirty files.
+- **Proof fits the change (the director, 2026-12-08):** "I made so and so change, I should test so and so things." Before a push run
+  `node dev/check.mjs --only boot`; beyond that, prove only what this change could have broken, and say what you tested. The full
+  check suite and scheduled builds are off until the focus changes.
 - **No doc piles:** `BOARD.md`, `FEEDBACK.md`, `TO_TEST.md`, `RESEARCH.md` are retired for good. Report in a few plain lines.
 - **One session, one job:** finish your track, verify on the RTX 4090, commit your files, report briefly, stop.
 
