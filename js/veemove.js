@@ -3177,17 +3177,21 @@ const VeeMove = {
   cue(P, move, at, ctx = {}) {
     if (P !== Player || !P.J) return; const S = this.SHEETS[move]; if (!S) return; const Q = P.vCues || (P.vCues = []);
     this.cueLog.push([move, '@' + at]);
-    for (const c of S) if (c.at === at) { const q = { c, move, ctx, t: -(c.f || 0) / 60, k: 0, rf: this.rf || 0 }; Q.push(q); if (!c.f) this.cueRun(P, q); }
+    for (const c of S) if (c.at === at) { const q = { c, move, ctx, t: -(c.f || 0) / 60, k: 0, rf: this.rf || 0 }; Q.push(q); if (!c.f && !c.draw) this.cueRun(P, q); }
     for (let i = Q.length - 1; i >= 0; i--) if (Q[i].done) Q.splice(i, 1);
   },
   cueRun(P, q) { q.lr = this.rf;
     if (q.k === 0) { this.cueLog.push([q.move, q.c.name]); if (this.cueLog.length > 600) this.cueLog.splice(0, 300); }
     const n = q.c.dur || 1; try { q.c.fn(P, q.ctx, n > 1 ? q.k / (n - 1) : 1, q.k); } catch (e) { q.done = true; throw e; } q.k++; if (q.k >= n) q.done = true;
   },
+  // draw: a cue's first frame run where the frame is drawn (Player.render, the figure just posed), not where it fired: the double jump fires
+  // in movement.js before the step's solve, a frame of her tuck behind the body seen (its disc was 0.3-0.9 m under her soles, its first
+  // afterimage the pose before the kick: fix 2026-12-08). ctx.place, if given, puts the cue where she is drawn, once
+  cueDraw(P) { const Q = P.vCues; if (!Q) return; for (const q of Q.slice()) if (!q.done && q.c.draw && q.k === 0) { if (q.ctx.place) q.ctx.place(P, q.ctx); this.cueRun(P, q); } },
   cueTick(P, dt, clock) {
     if (clock === 'real') this.rf = (this.rf || 0) + 1; // (rf: the drawn frame, Player.realUpdate once each)
     const Q = P.vCues; if (!Q || !Q.length || !(dt > 0)) return;
-    for (const q of Q.slice()) { if (q.done || (q.c.clock || 'game') !== clock) continue;
+    for (const q of Q.slice()) { if (q.done || (q.c.clock || 'game') !== clock || (q.c.draw && q.k === 0)) continue;
       if (q.ctx.fc && clock === 'game') { if (q.lr === this.rf || (q.k === 0 && (this.rf || 0) - q.rf < (q.c.f || 0))) continue; this.cueRun(P, q); continue; } // (fc: in drawn frames from the one it fired on, one step a drawn frame, whichever of its two 120 Hz steps: the landing and the double jump fire in movement.js before this tick)
       if (q.k > 0) this.cueRun(P, q); else { q.t += dt; if (q.t >= -1e-6) this.cueRun(P, q); } }
     for (let i = Q.length - 1; i >= 0; i--) if (Q[i].done) Q.splice(i, 1);
@@ -3226,7 +3230,7 @@ const VeeMove = {
   seamLeg(P, k, f, I, front = 0) { const S = this.seamOf(P); S.ov = { k, f, I, front, until: P.time + 2.5 / 60 }; },
   ghostCol(P) { return P.dodgeRewardT > 0 ? '#ffffff' : Combat.tier >= 2 ? tierColor(Combat.tier) : '#aae6ff'; },
   // the double jump's kick-off point: under her soles, where the air took the push
-  djCtx(P) { const J = P.J, y = Math.min(J.ftR.y, J.ftL.y) - 0.04, x = (J.ftR.x + J.ftL.x) / 2, z = (J.ftR.z + J.ftL.z) / 2; return { x, y, z, at: [x, y, z], fc: true }; },
+  djCtx(P) { const J = P.J, y = Math.min(J.ftR.y, J.ftL.y) - 0.04, x = (J.ftR.x + J.ftL.x) / 2, z = (J.ftR.z + J.ftL.z) / 2; return { x, y, z, at: [x, y, z], fc: true, place: (P, c) => { if (c.placed) return; c.placed = true; const d = VeeMove.djCtx(P); c.x = d.x; c.y = d.y; c.z = d.z; c.at = d.at; } }; }, // (place: where her soles are drawn on the kick frame)
   // a landing's sheet, queued on the contact (movement.js onLand / stumble; true: it draws the landing, the shared dust and chips stand down).
   // k by the impact speed the game measures (9.4 a light drop, 11.4 a plain jump, 14.1 a double jump, 26.3 the 9 m fall); I the old landFx's
   landCue(P, v, hard) {
@@ -3320,12 +3324,12 @@ const VeeMove = {
     // her soles, her rim lit from below for 2 frames, a needle of vapour straight down, three afterimages where she kicked from; the seams lit,
     // the cloth snapped down, a seam streak off her legs; +3 the disc's flecks hanging where the air was; the seams out before the apex
     djump: [
-      { at: 'contact', name: 'disc', fn: (P, c) => { if (FX.disc) FX.disc(c.x, c.y, c.z, 0, 1, 0, 0.9, { life: 0.12 }); else FX.ring(c.x, c.y, c.z, 0.1, 0.85, { color: '#ffffff', life: 0.12, thick: 0.035, ground: true });
+      { at: 'contact', name: 'disc', draw: true, fn: (P, c) => { if (FX.disc) FX.disc(c.x, c.y, c.z, 0, 1, 0, 0.9, { life: 0.12 }); else FX.ring(c.x, c.y, c.z, 0.1, 0.85, { color: '#ffffff', life: 0.12, thick: 0.035, ground: true });
         FX.ripple(c.x, c.y, c.z, { r0: 0.15, r1: 1.0, life: 0.13, a: 0.45 }); } },
       { at: 'contact', name: 'rim flash', dur: 3, fn: (P, c, u, k) => { P.vRimFlash = [1, 0.55, 0][k]; } },
-      { at: 'contact', name: 'key light', dur: 2, fn: (P, c, u, k) => FX.keyLight(c.x, c.y - 0.15, c.z, k ? 0.45 : 0.8, '#ffffff') },
-      { at: 'contact', name: 'needle', dur: 8, fn: (P, c, u, k) => VeeMove.needle(P, c.at, [0, -1, 0], 0.45, k, 8) },
-      { at: 'contact', name: 'afterimages', dur: 5, fn: (P, c, u, k) => { if (!(k % 2)) FX.ghost(P, VeeMove.ghostCol(P), 0.2, 0.2); } }, // (3, 0.033 s apart: where she kicked from)
+      { at: 'contact', name: 'key light', dur: 2, draw: true, fn: (P, c, u, k) => FX.keyLight(c.x, c.y - 0.15, c.z, k ? 0.45 : 0.8, '#ffffff') },
+      { at: 'contact', name: 'needle', dur: 8, draw: true, fn: (P, c, u, k) => VeeMove.needle(P, c.at, [0, -1, 0], 0.45, k, 8) },
+      { at: 'contact', name: 'afterimages', dur: 5, draw: true, fn: (P, c, u, k) => { if (!(k % 2)) FX.ghost(P, VeeMove.ghostCol(P), 0.2, 0.2); } }, // (3, 0.033 s apart: where she kicked from)
       { at: 'contact', name: 'seams', dur: 12, fn: (P, c, u, k) => { if (k < 2) VeeMove.seamSet(P, 1, 1); else if (k < 10) VeeMove.seamSet(P, 1.3, 1 - Ease.inOutSine((k - 1) / 8)); else if (P.seam) P.seam.cue = null; } }, // (on in one frame; out up her over 8)
       { at: 'contact', f: 1, name: 'cloth', dur: 3, fn: (P) => { P.clothImpulse = [0, -4.2, 0, 30]; P.vCloth = true; } },
       { at: 'contact', f: 1, name: 'seam streak', dur: 10, fn: (P, c, u) => { const J = P.J, pts = [J.knR, J.knL, J.ftR, J.ftL].map((a, i) => [a.x, a.y + (i < 2 ? -0.1 : 0.12), a.z]), q = c.prev; c.prev = pts; if (!q) return;

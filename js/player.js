@@ -995,6 +995,7 @@ const Player = {
     for (const k in this.ribbons) this.ribbons[k].mesh.visible = this.visible && f.ribbonOn(k); // (a dressed hero wears the hair it has, no scarf)
     if (!this.visible) { this.smear.mesh.visible = false; if (H.render) H.render(this); return; }
     f.update(J, this);
+    if (this.vCues && this.hero === 'vee' && typeof VeeMove !== 'undefined') VeeMove.cueDraw(this); // (her cues that start where she is drawn: veemove.js cueDraw)
     this.ribbons.scarf.update(this.scarf.pts); this.ribbons.hair.update(this.hair.pts);
     this.ribbons.t0.update(this.tails[0].pts); this.ribbons.t1.update(this.tails[1].pts);
     // debt stains the scarf gold
