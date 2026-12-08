@@ -3247,6 +3247,7 @@ const VeeMove = {
   },
   // ── slice 4 (2026-12-08, the hub's scratch/vee_moves/fx/f2/cues.txt): the sprint stop, the 180 and the plain sprint's stride on their sheets
   // (SHEETS.brake, .stride, .jstop). The brake's boot on the floor this frame; a spray's way, fanned lo-hi degrees off D either side
+  DUST: '#4a546a', // (the brake's, the 180's and the sprint tread's hard grey shapes in the landing dust's rendered band (e594cd2f): ~170 at the play camera, cooled against the floor lights' warmth)
   heelOf(P, b) { return P.J['boot' + b.lead]?.treadWorld || b.F[b.lead].at || b.F[b.lead].pos; },
   fanOf(D, sp, lo, hi) { const an = d2r(crand(lo, hi)) * (cchance(0.5) ? 1 : -1), c = Math.cos(an), s = Math.sin(an); return [(D[0] * c - D[1] * s) * sp, (D[1] * c + D[0] * s) * sp]; },
   // the brake's scar (scarDrag's pieces, the 180's hook) held lit from the skid, its newest (leading) end the brightest, until its turn to cool
@@ -3335,7 +3336,7 @@ const VeeMove = {
         FX.toonDust(x, y, z, Math.round(1 + 1.5 * k), { dir: [ux, uz], spread: 0.45, speed: 0.8 + 0.6 * k, up: 0.7, size: [0.07, 0.12 + 0.04 * k], life: [0.13, 0.22] });
         const g = Math.round(1.5 * k); if (g > 0) FX.chips(x, y, z, { cold: true, dir: [ux, 0.38, uz], n: g, speed: [3 + 3 * k, 6 + 5 * k], spread: 0.4, size: [0.014, 0.034], hot: 0, streak: 0.3 });
         if (k > 0.85 && cchance(0.3)) FX.spark(x, y + 0.03, z, ux * crand(4, 9) + rx * crand(-1.5, 1.5), crand(0.5, 2), uz * crand(4, 9) + rz * crand(-1.5, 1.5), { cold: true, color: '#ffffff', life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
-        const t = c.tr; if (t) { FX.toonDust(t.x, t.y, t.z, 1, { dir: t.dir, spread: 0.2, speed: 1.8 + 2.4 * t.up, up: 0.26, size: [0.07, 0.09], life: [0.16, 0.22], color: '#8e9298' });
+        const t = c.tr; if (t) { FX.toonDust(t.x, t.y, t.z, 1, { dir: t.dir, spread: 0.2, speed: 1.8 + 2.4 * t.up, up: 0.26, size: [0.07, 0.09], life: [0.16, 0.22], color: VeeMove.DUST });
           for (let i = 0; i < t.n; i++) FX.spark(t.x, t.y + 0.02, t.z, t.dir[0] * crand(2, 5) + crand(-1, 1), crand(0.6, 2.2), t.dir[1] * crand(2, 5) + crand(-1, 1), { color: '#ffc68a', life: crand(0.1, 0.22), width: 0.012, len: 0.03 }); } } }, // (its colour as it was: the director rules on it)
     ],
     // the stop at the jog: the scuff and a short scar under the boot she stops on; +1 two hard grey shapes on along her way
@@ -3343,7 +3344,7 @@ const VeeMove = {
       { at: 'release', name: 'scuff', fn: (P, c) => { const { x, y, z, D, k } = c; if (typeof Impact !== 'undefined') Impact.hit(0.8 + 0.6 * k, 'line', [x + D[0] * 0.14, y, z + D[1] * 0.14], [D[0], 0, D[1]], { W: 0.024 + 0.01 * k, L: 0.12 + 0.08 * k, dust: false, cold: true, ttl: 1.2 });
         VeeMove.hotScar([x, y, z], [D[0], 0, D[1]], 0.26 + 0.14 * k, 0.022, 0.4 * k); } },
       { at: 'release', f: 1, name: 'dust', fn: (P, c) => { const a0 = Math.atan2(c.D[0], c.D[1]); for (let i = 0; i < 2; i++) { const s = [0.17, 0.11][i], a = a0 + (i ? -0.6 : 0.5);
-        FX.toonDust(c.x, c.y, c.z, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 1.6 + 1.2 * c.k, up: 0.15, size: [s, s], life: [0.35, 0.45], color: '#72767c' }); } } },
+        FX.toonDust(c.x, c.y, c.z, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 1.6 + 1.2 * c.k, up: 0.15, size: [s, s], life: [0.35, 0.45], color: VeeMove.DUST }); } } },
     ],
     // the sprint stop and the 180 (System A's brake; its motion, its sounds and its camera as they were). Scaled by the entry speed: ck (a
     // stop between the jog and the sprint less), R (out of the ultra sprint: more spray, a longer scar, the ripple and dent at the bite).
@@ -3360,7 +3361,7 @@ const VeeMove = {
         for (let i = 0; i < n; i++) if (st && cchance(0.6)) { const f = VeeMove.fanOf(D, v * crand(0.35, 0.85), 12, 38); FX.spark(t.x, t.y + 0.01, t.z, f[0], crand(0.8, 3.4), f[1], { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.14, 0.34), grav: 9, len: 0.07 + 0.04 * I, width: 0.015 }); }
           else FX.spark(t.x, t.y + 0.01, t.z, D[0] * v * crand(0.25, 0.8) + crand(-2, 2) * wide, crand(0.8, 3.4), D[1] * v * crand(0.25, 0.8) + crand(-2, 2) * wide, { cold: true, color: '#ffffff', life: crand(0.12, 0.3), grav: 9, len: 0.06 + 0.04 * I, width: 0.014 });
         const m = st ? 3 + Math.round(c.R) : 2, a0 = Math.atan2(D[0], D[1]); for (let i = 0; i < m; i++) { const s = lerp(0.27 + 0.06 * c.R, 0.12, i / (m - 1)) * lerp(0.6, 1, b.ck), a = a0 + (i % 2 ? 1 : -1) * crand(0.5, 1); // (the soft puff that was here: hard grey shapes, biggest first)
-          FX.toonDust(t.x, t.y, t.z, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 2.4 + 2 * I, up: 0.2, size: [s, s], life: [0.5, 0.65], color: '#72767c' }); } } },
+          FX.toonDust(t.x, t.y, t.z, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 2.4 + 2 * I, up: 0.2, size: [s, s], life: [0.5, 0.65], color: VeeMove.DUST }); } } },
       { at: 'skid', name: 'scar', dur: 150, fn: (P, c) => VeeMove.scarHold(P, c) },
       { at: 'skid', f: 1, name: 'trail', dur: 40, fn: (P, c, u, j) => { const b = c.b; if (c.tEnd || P.vm?.brake !== b || b.tz >= 0 || !(b.ph === 'in' || b.ph === 'skid')) { c.tEnd = true; return; }
         const B = VeeMove.BRAKE, I = b.I, st = b.kind !== 'pivot', sp = Math.hypot(P.vx, P.vz), r = clamp01(sp / c.vS), t = VeeMove.heelOf(P, b), D = b.D, Rx = -D[1], Rz = D[0], wide = 1 + 0.6 * I;
@@ -3368,7 +3369,7 @@ const VeeMove = {
         for (let i = 0; i < n; i++) if (st && cchance(0.6)) { const f = VeeMove.fanOf(D, Math.max(0.4, sp) * crand(0.5, 1), B.fan[0], B.fan[1]); FX.spark(t.x, t.y + 0.01, t.z, f[0], crand(0.7, 2.8) * (0.4 + 0.6 * r), f[1], { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.28) * (0.5 + 0.5 * r), grav: 9, len: 0.06 + 0.03 * I, width: 0.013 }); }
           else FX.spark(t.x, t.y + 0.01, t.z, D[0] * sp * crand(0.3, 0.7) + crand(-1.5, 1.5) * wide * r, crand(0.6, 2.6) * (0.4 + 0.6 * r), D[1] * sp * crand(0.3, 0.7) + crand(-1.5, 1.5) * wide * r, { cold: true, color: '#ffffff', life: crand(0.1, 0.24) * (0.5 + 0.5 * r), grav: 9, len: 0.05 + 0.03 * I, width: 0.012 });
         if (r > 0.08) { const sg = j % 2 ? 1 : -1, s = lerp(0.08, 0.26 + 0.08 * c.R, r) * lerp(0.6, 1, b.ck), o = P.J['boot' + (b.lead === 'R' ? 'L' : 'R')]?.treadWorld; // (the wake: a shape a frame off either side of the heel in turn, and the trailing boot's off its outside, out and a little on, stopping where it was born)
-          for (const [q, g, z] of [[t, sg, 1], [o, -b.sg, 0.75]]) if (q) FX.toonDust(q.x + Rx * g * 0.2, q.y, q.z + Rz * g * 0.2, 1, { dir: [Rx * g + D[0] * 0.2, Rz * g + D[1] * 0.2], spread: 0.15, speed: 1.6 + 2.6 * r, up: 0.12, size: [s * z, s * z], life: [0.55 + 0.35 * r, 0.6 + 0.4 * r], color: '#72767c' }); }
+          for (const [q, g, z] of [[t, sg, 1], [o, -b.sg, 0.75]]) if (q) FX.toonDust(q.x + Rx * g * 0.2, q.y, q.z + Rz * g * 0.2, 1, { dir: [Rx * g + D[0] * 0.2, Rz * g + D[1] * 0.2], spread: 0.15, speed: 1.6 + 2.6 * r, up: 0.12, size: [s * z, s * z], life: [0.55 + 0.35 * r, 0.6 + 0.4 * r], color: VeeMove.DUST }); }
         VeeMove.seamLeg(P, b.lead === 'L' ? 1 : 0, 0.5, 0.5 * b.ck * (0.4 + 0.6 * r), 0); } },
       { at: 'bite', name: 'star', fn: (P, c) => { const a = c.at, b = c.b; FX.discharge(a.x, a.y, a.z, 5 + Math.round(2 * c.R), (0.42 + 0.35 * c.R) * (0.6 + 0.4 * b.ck), { life: 0.3 + 0.15 * c.R, width: 0.026, k: 1.9, rate: 0, segs: 2, r0: 0.08, instant: true });
         if (c.R > 0.3) { FX.ripple(a.x, a.y + 0.05, a.z, { r0: 0.25, r1: 2.5 * c.R, life: 10 / 60, a: 0.32 }); if (typeof Impact !== 'undefined') Impact.hit(1.5 + 1.5 * c.R, 'point', [a.x, a.y, a.z], [0, 0, 1], { W: 0.1 + 0.06 * c.R, dust: false, cold: true, ttl: 1.6 }); } } }, // (RUSH: the ripple along the floor and its dent)
@@ -3378,7 +3379,7 @@ const VeeMove = {
         for (let i = 0, n = Math.round(lerp(12, 30, I) * b.ck * b.hk * (1 + 0.4 * c.R)); i < n; i++) { const an = d2r(crand(12, 35)) * (cchance(0.5) ? 1 : -1), co = Math.cos(an), sn = Math.sin(an), v = crand(3, 6.5) * (0.7 + 0.5 * I); // (the bite's sparks, as they were, thrown forward along her old travel, not round)
           FX.spark(t.x, t.y + 0.01, t.z, (D[0] * co + Rx * sn) * v, crand(1, 3.6), (D[1] * co + Rz * sn) * v, { cold: true, color: cpick(['#ffffff', '#fff2c8', '#ffd08a']), life: crand(0.22, 0.42), grav: 7, len: 0.08 + 0.05 * I, width: 0.017 }); }
         const m = I > 0.6 ? 4 : 3; for (let i = 0; i < m; i++) { const s = lerp(0.27 + 0.05 * c.R, 0.12, i / (m - 1)) * lerp(0.6, 1, b.ck), a = a0 + (i % 2 ? 1 : -1) * crand(0.5, 1.1); // (the bite's soft puff: hard grey shapes, forward and out)
-          FX.toonDust(c.at.x, c.at.y, c.at.z, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 3 + 1.5 * I, up: 0.2, size: [s, s], life: [0.6, 0.75], color: '#72767c' }); } } },
+          FX.toonDust(c.at.x, c.at.y, c.at.z, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 3 + 1.5 * I, up: 0.2, size: [s, s], life: [0.6, 0.75], color: VeeMove.DUST }); } } },
       { at: 'deep', name: 'overshoot', fn: (P, c) => { const D = c.b.D, k = 1.6 + 1.2 * c.R; P.clothImpulse = [D[0] * k, 0.6, D[1] * k, 8]; P.vCloth = true; } },
       { at: 'deep', f: 6, name: 'fall back', fn: (P, c) => { const D = c.b.D; P.clothImpulse = [-D[0] * 1.1, -0.8, -D[1] * 1.1, 8]; P.vCloth = true; } },
       { at: 'deep', name: 'residue', fn: (P, c) => { c.rel0 = VeeMove.rf || 0; c.relN = Math.max(6, (c.res || 25) - (c.deep || 1) - 17); } },
@@ -3387,10 +3388,10 @@ const VeeMove = {
         for (let i = 0, n = Math.round(lerp(B.burst[0], B.burst[1], I) * (0.8 + 0.7 * I) * b.ck * b.hk); i < n; i++) FX.spark(a.x, a.y + 0.01, a.z, -N[0] * crand(2, 6) + crand(-2, 2), crand(0.8, 3), -N[1] * crand(2, 6) + crand(-2, 2), // (the plant's spray as it was: along the old way)
           { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.12, 0.28), grav: 9, len: 0.06 + 0.04 * I, width: 0.014 });
         const a0 = Math.atan2(-N[0], -N[1]); for (let i = 0; i < 3; i++) { const s = lerp(0.25, 0.12, i / 2) * lerp(0.6, 1, b.ck), h = a0 + (i % 2 ? 1 : -1) * crand(0.7, 1.1); // (its soft puff: hard grey shapes, out either side of the scar it ends)
-          FX.toonDust(a.x + Math.sin(h) * 0.15, a.y, a.z + Math.cos(h) * 0.15, 1, { dir: [Math.sin(h), Math.cos(h)], spread: 0.1, speed: 2.6 + 2 * I, up: 0.2, size: [s, s], life: [0.45, 0.55], color: '#72767c' }); } } },
+          FX.toonDust(a.x + Math.sin(h) * 0.15, a.y, a.z + Math.cos(h) * 0.15, 1, { dir: [Math.sin(h), Math.cos(h)], spread: 0.1, speed: 2.6 + 2 * I, up: 0.2, size: [s, s], life: [0.45, 0.55], color: VeeMove.DUST }); } } },
       { at: 'plant', f: 1, name: 'sweep', dur: 3, fn: (P, c, u, j) => { const b = c.b, a = c.pat, H = c.hook, h0 = Math.atan2(b.D[0], b.D[1]), dh = H ? H.dh : wrapAngle(Math.atan2(b.N[0], b.N[1]) - h0), sg = Math.sign(dh) || 1;
         for (const i of j < 2 ? [j] : [2, 3]) { const h = h0 + dh * (i + 1) / 4, s = lerp(0.24, 0.13, i / 3) * lerp(0.6, 1, b.ck), tx = Math.sin(h + sg * Math.PI / 2), tz = Math.cos(h + sg * Math.PI / 2); // (a crescent laid round the pivot foot, a shape a frame)
-          FX.toonDust(a.x + Math.sin(h) * 0.45, a.y, a.z + Math.cos(h) * 0.45, 1, { dir: [tx, tz], spread: 0.08, speed: 1.3, up: 0.1, size: [s, s], life: [0.42, 0.5], color: '#72767c' });
+          FX.toonDust(a.x + Math.sin(h) * 0.45, a.y, a.z + Math.cos(h) * 0.45, 1, { dir: [tx, tz], spread: 0.08, speed: 1.3, up: 0.1, size: [s, s], life: [0.42, 0.5], color: VeeMove.DUST });
           if (H) { let x = H.x, z = H.z; for (let q = 1; q <= 4; q++) { const hh = H.h0 + H.dh * (q - 0.5) / 4, dx = Math.sin(hh), dz = Math.cos(hh), l = 0.16 + 0.06 * H.I; // (the hook, as it was drawn at the weld, a piece a frame)
             if (q === i + 1) { if (typeof Impact !== 'undefined') Impact.hit(H.E, 'line', [x, H.y, z], [dx, 0, dz], { W: H.W * (1 - 0.08 * q), L: l, dust: false, cold: true }); const sl = VeeMove.hotScar([x, H.y, z], [dx, 0, dz], l, H.W * (1 - 0.08 * q), 0.3 * H.I); if (b.scarL) b.scarL.push(sl); }
             x += dx * l; z += dz * l; } } } } },
@@ -3402,7 +3403,7 @@ const VeeMove = {
         for (let i = 0, n = Math.round((4 + 16 * I) * b.ck * b.hk); i < n; i++) FX.spark(a.x, a.y + 0.01, a.z, -N[0] * crand(2, 6) + crand(-2.5, 2.5), crand(0.6, 2.6), -N[1] * crand(2, 6) + crand(-2.5, 2.5), // (the launch's sparks, as they were)
           { cold: true, color: cpick(['#ffffff', '#ffe2a8', '#ffb070']), life: crand(0.1, 0.24), grav: 9, len: 0.05 + 0.04 * I, width: 0.013 });
         for (let i = 0; i < 3; i++) { const s = lerp(0.23, 0.11, i / 2) * lerp(0.6, 1, b.ck), h = a0 + (i ? (i % 2 ? 1 : -1) * crand(0.35, 0.7) : crand(-0.15, 0.15)); // (its soft puff: hard grey shapes back off the new way)
-          FX.toonDust(a.x, a.y, a.z, 1, { dir: [Math.sin(h), Math.cos(h)], spread: 0.1, speed: 2.5 + 3 * I, up: 0.2, size: [s, s], life: [0.4, 0.5], color: '#72767c' }); } } },
+          FX.toonDust(a.x, a.y, a.z, 1, { dir: [Math.sin(h), Math.cos(h)], spread: 0.1, speed: 2.5 + 3 * I, up: 0.2, size: [s, s], life: [0.4, 0.5], color: VeeMove.DUST }); } } },
       { at: 'launch', name: 'residue', fn: (P, c) => { c.rel0 = VeeMove.rf || 0; c.relN = 12; } },
     ],
     // the ground dash (spammed: lean; Neon's set): contact: the floor's star, the key light, the skid line, the cloth thrown back; +1..+8 the
