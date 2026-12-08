@@ -903,7 +903,7 @@ export const SpeedFX = {
     if (rt === B.now && (rt.width !== w || rt.height !== h)) rt.setSize(w, h);
     if (B.fig !== P.fig || !(B.seen++ % 30)) {
       B.fig = P.fig; const F = P.fig, hair = new Set([F.hairM, F.clumpM, ...(F.ropes || []).map((q) => q.ra && q.ra.mesh)]);
-      F.group.traverse((o) => { if (o.isMesh && !o.material.transparent && o.geometry.attributes.position.count > 30) { o.layers.enable(BODY_LAYER); let hr = false; for (let q = o; q && q !== F.group; q = q.parent) hr = hr || hair.has(q); o.userData.bodyHair = hr ? 1 : 0; } });
+      F.group.traverse((o) => { if (o.isMesh && o.material && !o.material.transparent && o.geometry?.attributes?.position && o.geometry.attributes.position.count > 30) { o.layers.enable(BODY_LAYER); let hr = false; for (let q = o; q && q !== F.group; q = q.parent) hr = hr || hair.has(q); o.userData.bodyHair = hr ? 1 : 0; } });
     }
     P.fig.group.updateMatrixWorld(); // (the frame's own draw has not placed her head and boots yet)
     S.children[0] = P.fig.group; // (drawn on her own, never walking the whole world to find her: placed where she is, not taken out of it)
