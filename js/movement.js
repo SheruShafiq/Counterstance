@@ -383,7 +383,7 @@ Object.assign(Player, {
   jump(v, cue) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ if (cue && this.def.jumpCue) this.def.jumpCue(this); else Sound.jump(); /* (cue: a plain jump off the ground, a hero's own push in place of the shared one; the charged release, walls, slides and kicks keep it) */ if (this.hero !== 'vee') FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] }); /* (Vee: her own hard toon kick, VeeMove.takeoffFx) */
     this.squash(1.12 + Math.min(0.2, Math.max(0, v - 10) * 0.02)); Cam.punchZoom(-0.006);
     if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.03, this.z, 0.15, 0.9 + Math.max(0, v - 10) * 0.08, { color: '#ffffff', life: 0.2, thick: 0.04, ground: true }); // (Vee: no rings drawn on the floor)
-    if (!this.vCjRel) this.splash(this.x, this.y, this.z, 5, 1.2); this.vCjRel = false; // (Vee's charged release: her own sheet, veemove.js SHEETS.cjump)
+    if (!this.vCjRel) { if (cue && this.hero === 'vee' && this === Player) this.vJumpSpk = true; else this.splash(this.x, this.y, this.z, 5, 1.2); } this.vCjRel = false; // (Vee's charged release: her own sheet, veemove.js SHEETS.cjump)
   },
   stride(dt, sp) {
     const s = clamp01(sp / MV.RUN);
@@ -465,11 +465,12 @@ Object.assign(Player, {
     }
     if (v > MV.FALL_HURT) { if (this.fallHurt(v)) return; }
     else if (v > MV.FALL_SAFE && ['free', 'dash', 'attack', 'launch'].includes(this.state)) { this.stumble(v); return; } // the knees give: no damage, a hard stop
+    const vd = this.hero === 'vee' && VeeMove.landCue(this, v, false); // (Vee: her landing's own sheet, veemove.js SHEETS.land: the dust, chips and streaks below on its beats)
     { const hs = Math.hypot(this.vx, this.vz); // a fast arrival skids and settles (the landing given as much care as the flight)
       if (hs > 9 && this.state === 'free') {
         const ux = this.vx / hs, uz = this.vz / hs;
-        FX.dust(this.x, this.y, this.z, 6 + Math.round(hs * 0.4), { dir: [ux, uz], speed: 2 + hs * 0.25, size: [0.25, 0.6] });
-        this.splash(this.x + ux * 0.4, this.y, this.z + uz * 0.4, 6, 1.4); this.footprint(this.x, this.y, this.z, '#e8f2ff', 0.35);
+        if (!vd) FX.dust(this.x, this.y, this.z, 6 + Math.round(hs * 0.4), { dir: [ux, uz], speed: 2 + hs * 0.25, size: [0.25, 0.6] });
+        this.splash(this.x + ux * 0.4, this.y, this.z + uz * 0.4, 6, 1.4); if (vd) VeeMove.landSkid(this, ux, uz, hs); else this.footprint(this.x, this.y, this.z, '#e8f2ff', 0.35);
         this.vx *= 0.82; this.vz *= 0.82; this.squash(0.86); Sound.slideStart(); Cam.kickDir(ux, -0.6, uz, 0.25);
       } }
     if (v < 6) return;
@@ -477,15 +478,15 @@ Object.assign(Player, {
     // height upon landing has far too impactful of a landing"). The spectacle is the dive's; a real fall's
     // weight shows in the knees (fallHurt), and only a big one cracks the roof.
     const firm = v > 13, big = v > 30;
-    if (firm) FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 3 + Math.round(v * 0.25), speed: [2, 3 + v * 0.15], spread: 1.3, cold: this.hero === 'vee' }); // the roof answers a hard landing
-    FX.dust(this.x, this.y, this.z, firm ? 8 : 3, { speed: firm ? 2.4 : 1.4 });
+    if (firm && !vd) FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 3 + Math.round(v * 0.25), speed: [2, 3 + v * 0.15], spread: 1.3, cold: this.hero === 'vee' }); // the roof answers a hard landing (Vee: on her sheet's kick)
+    if (!vd) FX.dust(this.x, this.y, this.z, firm ? 8 : 3, { speed: firm ? 2.4 : 1.4 });
     Sound.land(v > 30, v);
     const LF = HITS.landing.fall; // (its answers: the per-hit table, hits.js)
     this.squash(1 - clamp((v - 4) / 60, 0.04, 0.2)); Cam.kickDir(0, -1, 0, LF.camera.down(v));
     this.splash(this.x, this.y, this.z, Math.floor(3 + v * 0.2), 0.8 + v * 0.02);
     if (big) { // a real fall: the roof shows it
       this.groundCracks(this.x, this.y, this.z, 3 + Math.floor((v - 30) / 5), 0.9 + v * 0.03, { color: '#d8ccbc', width: 0.03, life: 0.8 });
-      FX.dust(this.x, this.y, this.z, Math.floor(v * 0.4), { speed: 2 + v * 0.06, size: [0.3, 0.7] });
+      if (!vd) FX.dust(this.x, this.y, this.z, Math.floor(v * 0.4), { speed: 2 + v * 0.06, size: [0.3, 0.7] });
       if (v > 42) this.ink(this.x, this.y + 0.8, this.z, Math.min(0.8, (v - 42) / 30), '#ffffff');
       Cam.addTrauma(LF.camera.trauma(v));
     }
@@ -493,7 +494,7 @@ Object.assign(Player, {
     // (the arms come into a landing's guard over its first part, not its first three frames: rig.js armsIn)
     if (firm) { // the air it pushes out: a flat ring of spray and dust along the roof, not a puff
       if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.4 + v * 0.05, { color: '#cfd8e8', life: 0.25, thick: 0.05, ground: true });
-      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + rand(-0.2, 0.2); FX.dust(this.x + Math.sin(a) * 0.3, this.y, this.z + Math.cos(a) * 0.3, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 3 + v * 0.1, size: [0.2, 0.45], up: 0.4 }); }
+      if (!vd) for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + rand(-0.2, 0.2); FX.dust(this.x + Math.sin(a) * 0.3, this.y, this.z + Math.cos(a) * 0.3, 1, { dir: [Math.sin(a), Math.cos(a)], speed: 3 + v * 0.1, size: [0.2, 0.45], up: 0.4 }); }
     }
   },
   onGroundParry(v, s) { // what's the ground's alone (the parry itself is Deflect's): the roof takes the fall instead of the knees
@@ -507,7 +508,7 @@ Object.assign(Player, {
     const k = clamp((v - MV.FALL_SAFE) / (MV.FALL_HURT - MV.FALL_SAFE), 0, 1);
     this.state = 'stumble'; this.stateT = 0; this.stumbleDur = 0.5 + 0.5 * k; this.vx = this.vz = 0; this.stopSprint(); this.attack = null;
     if (!(this.def.ownLand && this.def.ownLand(this, v, true))) this.anim.play(A.stumbleLand, A.stumbleLand.dur / (this.stumbleDur + 0.15));
-    FX.dust(this.x, this.y, this.z, 10 + Math.round(k * 10), { speed: 2.5 + k * 2, size: [0.3, 0.7] }); FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 4 + Math.round(k * 6), speed: [2, 5], spread: 1.3, cold: this.hero === 'vee' });
+    if (!(this.hero === 'vee' && VeeMove.landCue(this, v, true))) { FX.dust(this.x, this.y, this.z, 10 + Math.round(k * 10), { speed: 2.5 + k * 2, size: [0.3, 0.7] }); FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 4 + Math.round(k * 6), speed: [2, 5], spread: 1.3, cold: this.hero === 'vee' }); } // (Vee: on her landing sheet's kick)
     if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.6 + k, { color: '#cfd8e8', life: 0.3, thick: 0.05, ground: true });
     this.squash(0.8); Cam.kickDir(0, -1, 0, 0.35 + k * 0.3); Cam.addTrauma(0.1 + k * 0.15);
     Sound.land(true, v); Sound.say('kneeHurt', { k: 0.3 + k * 0.5 });
@@ -550,7 +551,7 @@ Object.assign(Player, {
       } else if (this.wall) { Input.take('jump'); this.wallKickOff(); }
       else if (this.airJumps > 0) {
         Input.take('jump');
-        this.airJumps--; this.vy = MV.DJUMP; this.jumpCut = false; this.flipT = 0.0001; if (this.hero === 'vee') VeeMove.seamJolt(this); // (the Weight fired with no floor: her seams flash, a streak)
+        this.airJumps--; this.vy = MV.DJUMP; this.jumpCut = false; this.flipT = 0.0001; if (this.hero === 'vee') { VeeMove.seamJolt(this); VeeMove.cue(this, 'djump', 'contact', VeeMove.djCtx(this)); } // (the Weight fired with no floor: her seams flash, a streak)
         // NieR's double jump redirects without losing a step of speed
         const m = Math.hypot(mv[0], mv[1]);
         if (m > 0.1) { const sp = Math.max(Math.hypot(this.vx, this.vz), MV.RUN * 0.9); this.vx = mv[0] / m * sp; this.vz = mv[1] / m * sp; }

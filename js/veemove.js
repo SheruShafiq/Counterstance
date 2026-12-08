@@ -2001,6 +2001,7 @@ const VeeMove = {
     else if (fillT > S.fill) { S.fill = cc > 0.02 && fillT <= 1.3 * cc + 1e-3 ? Math.max(S.fill, fillT) : Math.min(fillT, S.fill + dt * 5); S.rise = 1; }
     else { S.fill = Math.max(fillT, S.fill - dt * 4.3); S.rise = Math.max(0, S.rise - dt * 8); }
     S.lvl = damp(S.lvl, lvlT, lvlT > S.lvl ? 12 : 6, dt);
+    if (S.cue) { if (e.time <= S.cue.until) { S.fill = S.cue.f; S.lvl = S.cue.l; } else S.cue = null; } // (held by a cue, frame by frame: seamSet)
     S.pulse *= Math.exp(-dt * 16);
     if (S.lvl > 0.04) for (const v of events) if (v.type === 'forefoot') S.pulse = Math.max(S.pulse, 0.8 + 0.2 * rc + 0.2 * ultra);
     S.flashT -= dt; S.flash = S.flashT > 0 ? (S.flashUp ? 1 : 0.5) : S.flash * Math.exp(-dt * 20); S.flashUp = S.flashT > 0; // (a one-frame rise, then held, then gone)
@@ -2031,13 +2032,9 @@ const VeeMove = {
     m.seamPrev = pts;
   },
   // a jump's push off the floor  // a jump's push off the floor: a puff of dust round the boots and a little grit, by how hard she left it (a standing hop: a puff; off a sprint: a ring)
-  takeoffFx(P, I) {
-    if (P !== Player) return; const gy = World.groundAt(P.x, P.z, P.y + 0.3), sp = Math.hypot(P.vx, P.vz), bx = sp > 1 ? -P.vx / sp : 0, bz = sp > 1 ? -P.vz / sp : 0;
-    const S = P.seam || (P.seam = { lvl: 0, fill: 0, pulse: 0, flash: 0, flashT: 0, rise: 0, dump: 0 }); S.fill = Math.max(S.fill, 0.45 + 0.5 * I); S.pulse = Math.max(S.pulse, 0.55 + 0.45 * I); // (her leg seams pulse as she pushes off, higher and brighter the harder)
-    // (2026-12-07, Weight as light: a flick of light out under each boot, a toon kick by how hard she left; the soft puff ring gone)
-    for (const f of P.J ? [P.J.ftR, P.J.ftL] : [P]) FX.discharge(f.x, gy, f.z, 2 + Math.round(3 * I), 0.22 + 0.45 * I, { life: 0.13 + 0.12 * I, width: 0.02 + 0.012 * I, k: 1.8 + 0.8 * I, rate: 0.007 });
-    FX.toonDust(P.x + bx * 0.1, gy, P.z + bz * 0.1, Math.round(2 + 4 * I), { dir: [bx, bz], spread: 0.8, speed: 0.8 + 3 * I, up: 0.35, size: [0.07, 0.11 + 0.08 * I], life: [0.14, 0.2 + 0.05 * I] }); // (gone within ~0.25 s)
-    FX.chips(P.x, gy, P.z, { cold: true, dir: [bx, 0.5, bz], n: Math.round(1 + 4 * I), speed: [2, 4 + 4 * I], spread: 0.6, size: [0.012, 0.03], hot: 0, streak: 0.2 });
+  takeoffFx(P, I) { // (2026-12-08, slice 3: on its sheet, SHEETS.jump: the light at +0, what is thrown a frame behind, the flecks after her heels)
+    if (P !== Player || !P.J) return; const gy = World.groundAt(P.x, P.z, P.y + 0.3), sp = Math.hypot(P.vx, P.vz), bx = sp > 1 ? -P.vx / sp : 0, bz = sp > 1 ? -P.vz / sp : 0;
+    this.cue(P, 'jump', 'launch', { I, gy, bx, bz, sp, x: P.x, z: P.z, feet: [[P.J.ftR.x, P.J.ftR.z], [P.J.ftL.x, P.J.ftL.z]], spk: !!P.vJumpSpk, fc: true }); P.vJumpSpk = false;
   },
   // Unified supersonic sprint visual & audio choreography: layered gear-shift Mach rings, tarmac shear sparks/chips,
   // readable rim-lit sonic echoes, 3D parallax corridor wind streaks, and Running Overdrive charge arcs (pairs with WebGPU SpeedFX).
@@ -2467,6 +2464,7 @@ const VeeMove = {
     // the slide's exit: fast, a pop straight up into the run; slow, up through a crouch
     if (m.wasState === 'slide' && P.state !== 'slide') m.exit = { t: 0, fast: Math.hypot(P.vx, P.vz) > 6 };
     if (m.exit) { m.exit.t += dt; if (m.exit.t > 0.32 || P.state !== 'free') m.exit = null; }
+    if (P === Player && P.J) this.landBrace(P);
     if (P === Player && m.rcL && !(P.coilT >= MV.RUSH_TAP) && P.state !== 'launch') this.rushCoilEnd(P, m); // (the sprint charge let go without a launch, or lost)
     if (P === Player) { this.cueTick(P, dt, 'game'); if (m.wasState === 'dash' && P.state !== 'dash') this.cue(P, m.dashAir ? 'airDash' : 'dash', 'end', m.dashCtx || {}); }
     m.wasState = P.state;
@@ -2982,15 +2980,15 @@ const VeeMove = {
   landFx(P, L) {
     const tab = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
     if (P !== Player) return; const C = this.LANDFX, I = L.I, x = P.x, y = World.groundAt(P.x, P.z, P.y + 0.3), z = P.z, M = FX.matter?.(x, y, z), col = M ? [M.dark, M.chips[2], '#5c5a62'] : ['#25222a', '#3a3640', '#5c5a62'];
-    const n = Math.round(lerp(C.grit[0], C.grit[1], I));
+    const own = !L.rel && !!P.J, n = own ? 0 : Math.round(lerp(C.grit[0], C.grit[1], I)); // (own: drawn on the landing's sheet, SHEETS.land)
     for (let i = 0; i < n; i++) { const a = rand(0, TAU), vy = crand(1.1, 2.0), r = crand(C.gritR[0], C.gritR[1]) * lerp(0.6, 1, I), h = r * 22 / (2 * vy);
       FX.shard(x + Math.sin(a) * 0.08, y + 0.03, z + Math.cos(a) * 0.08, Math.sin(a) * h, vy, Math.cos(a) * h, { size: crand(0.018, 0.045) * lerp(1, 1.5, I), color: cpick(col), life: crand(0.45, 0.85), grav: 22 }); }
-    if (!L.rel) { // (2026-12-07, Weight as light: a hop a small toon puff; a real fall the light through the landing cracks, a hard-edged ring, her seams flicker once)
+    if (!L.rel && !own) { // (2026-12-07, Weight as light: a hop a small toon puff; a real fall the light through the landing cracks, a hard-edged ring, her seams flicker once)
       if (I < C.crack) FX.toonDust(x, y, z, Math.round(3 + 5 * I), { spread: 0, speed: 0.7 + 2.5 * I, up: 0.2, size: [0.06, 0.1 + 0.06 * I], life: [0.18, 0.3] });
       else { FX.discharge(x, y, z, 5 + Math.round(7 * I), 0.55 + 1.0 * I, { life: 0.3 + 0.25 * I, width: 0.026 + 0.016 * I, k: 1.6 + 0.4 * I, rate: 0.012, segs: 3 + Math.round(I), r0: 0.22 });
         const m = Math.round(6 + 6 * I); for (let i = 0; i < m; i++) { const a = i / m * TAU + crand(-0.2, 0.2); FX.toonDust(x + Math.sin(a) * 0.15, y, z + Math.cos(a) * 0.15, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 2.2 + 3 * I, up: 0.15, size: [0.07, 0.12 + 0.08 * I], life: [0.24, 0.4 + 0.1 * I] }); }
         FX.chips(x, y, z, { cold: true, dir: [0, 0.4, 0], n: Math.round(4 + 6 * I), speed: [3, 6 + 5 * I], spread: 1, size: [0.014, 0.04], hot: 0, streak: 0.3 }); this.seamFlash(P, 0.03); } }
-    if (I >= C.crack && P.groundCracks) P.groundCracks(x, y, z, 2 + Math.round(5 * I), 0.45 + 0.7 * I, { cold: true, color: '#d8ccbc', width: 0.018 + 0.014 * I, life: 0.6 + 0.6 * I });
+    if (!own && I >= C.crack && P.groundCracks) P.groundCracks(x, y, z, 2 + Math.round(5 * I), 0.45 + 0.7 * I, { cold: true, color: '#d8ccbc', width: 0.018 + 0.014 * I, life: 0.6 + 0.6 * I });
     if (!L.quiet) { const T = C.thump; let A = L.hard ? T.hard : T.v[T.v.length - 1][1]; if (!L.hard) for (let i = 0; i < T.v.length; i++) if (L.v <= T.v[i][0]) { const a = T.v[i - 1] || T.v[0], b = T.v[i]; A = i ? lerp(a[1], b[1], (L.v - a[0]) / (b[0] - a[0])) : b[1]; break; }
       this.st(P).landCam = { A, hard: L.hard }; } if (L.hard) Cam.addTrauma(C.trauma); // (the thump: brakeCam's envelope, frame-exact)
     if (!L.quiet) Sound.pivotPlant(lerp(0.15, 0.9, I * I), Math.pow(10, -tab(C.snd, I) / 20), tab(C.sub, I));
@@ -3130,16 +3128,19 @@ const VeeMove = {
   cue(P, move, at, ctx = {}) {
     if (P !== Player || !P.J) return; const S = this.SHEETS[move]; if (!S) return; const Q = P.vCues || (P.vCues = []);
     this.cueLog.push([move, '@' + at]);
-    for (const c of S) if (c.at === at) { const q = { c, move, ctx, t: -(c.f || 0) / 60, k: 0 }; Q.push(q); if (!c.f) this.cueRun(P, q); }
+    for (const c of S) if (c.at === at) { const q = { c, move, ctx, t: -(c.f || 0) / 60, k: 0, rf: this.rf || 0 }; Q.push(q); if (!c.f) this.cueRun(P, q); }
     for (let i = Q.length - 1; i >= 0; i--) if (Q[i].done) Q.splice(i, 1);
   },
-  cueRun(P, q) {
+  cueRun(P, q) { q.lr = this.rf;
     if (q.k === 0) { this.cueLog.push([q.move, q.c.name]); if (this.cueLog.length > 600) this.cueLog.splice(0, 300); }
     const n = q.c.dur || 1; try { q.c.fn(P, q.ctx, n > 1 ? q.k / (n - 1) : 1, q.k); } catch (e) { q.done = true; throw e; } q.k++; if (q.k >= n) q.done = true;
   },
   cueTick(P, dt, clock) {
+    if (clock === 'real') this.rf = (this.rf || 0) + 1; // (rf: the drawn frame, Player.realUpdate once each)
     const Q = P.vCues; if (!Q || !Q.length || !(dt > 0)) return;
-    for (const q of Q.slice()) { if (q.done || (q.c.clock || 'game') !== clock) continue; if (q.k > 0) this.cueRun(P, q); else { q.t += dt; if (q.t >= -1e-6) this.cueRun(P, q); } }
+    for (const q of Q.slice()) { if (q.done || (q.c.clock || 'game') !== clock) continue;
+      if (q.ctx.fc && clock === 'game') { if (q.lr === this.rf || (q.k === 0 && (this.rf || 0) - q.rf < (q.c.f || 0))) continue; this.cueRun(P, q); continue; } // (fc: in drawn frames from the one it fired on, one step a drawn frame, whichever of its two 120 Hz steps: the landing and the double jump fire in movement.js before this tick)
+      if (q.k > 0) this.cueRun(P, q); else { q.t += dt; if (q.t >= -1e-6) this.cueRun(P, q); } }
     for (let i = Q.length - 1; i >= 0; i--) if (Q[i].done) Q.splice(i, 1);
   },
   dashCtx(P) {
@@ -3168,7 +3169,124 @@ const VeeMove = {
   // movement.js stateDash drew them before bd9e6982, one each time the dash's clock crosses 0.022 s, in its colours. The smear is SpeedFX's own (bodyFx)
   dashGhosts(P, c, k) { if (k === 0) { P.vGhostOf = c; c.gb = -1; } if (P.vGhostOf !== c || P.state !== 'dash') return; const b = Math.floor(P.stateT / 0.022); if (b === c.gb) return; c.gb = b; // (a newer dash's cue owns them)
     FX.ghost(P, P.dodgeRewardT > 0 ? '#ffffff' : Combat.tier >= 2 ? tierColor(Combat.tier) : '#aae6ff', 0.2, 0.2); },
+  seamOf(P) { return P.seam || (P.seam = { lvl: 0, fill: 0, pulse: 0, flash: 0, flashT: 0, rise: 0, dump: 0 }); },
+  // the seams held by a cue for this frame (and a beat past it, so a missed frame never drops them): fill how far up her, lvl how bright
+  seamSet(P, f, l) { const S = this.seamOf(P); S.cue = { f, l, until: P.time + 2.5 / 60 }; S.dump = 0; },
+  ghostCol(P) { return P.dodgeRewardT > 0 ? '#ffffff' : Combat.tier >= 2 ? tierColor(Combat.tier) : '#aae6ff'; },
+  // the double jump's kick-off point: under her soles, where the air took the push
+  djCtx(P) { const J = P.J, y = Math.min(J.ftR.y, J.ftL.y) - 0.04, x = (J.ftR.x + J.ftL.x) / 2, z = (J.ftR.z + J.ftL.z) / 2; return { x, y, z, at: [x, y, z], fc: true }; },
+  // a landing's sheet, queued on the contact (movement.js onLand / stumble; true: it draws the landing, the shared dust and chips stand down).
+  // k by the impact speed the game measures (9.4 a light drop, 11.4 a plain jump, 14.1 a double jump, 26.3 the 9 m fall); I the old landFx's
+  landCue(P, v, hard) {
+    if (P !== Player || !P.J) return false; const m = this.st(P); if (m.lcT === P.time && m.lctx) return true; m.lcT = P.time;
+    const gy = World.groundAt(P.x, P.z, P.y + 0.3), hs = Math.hypot(P.vx, P.vz), k = clamp01((v - 8) / 18);
+    const c = m.lctx = { v, k, I: hard ? 1 : clamp01((v - 3) / (MV.FALL_SAFE - 3)), hard, firm: v > 13, small: v < 6, ks: clamp01((v - MV.FALL_SAFE) / (MV.FALL_HURT - MV.FALL_SAFE)),
+      x: P.x, z: P.z, gy, hs, ux: hs > 0.5 ? P.vx / hs : 0, uz: hs > 0.5 ? P.vz / hs : 0, boots: [[P.J.ftR.x, P.J.ftR.z], [P.J.ftL.x, P.J.ftL.z]], skid: null, fc: true };
+    this.cue(P, 'land', 'contact', c); return true;
+  },
+  // through the absorb: the light climbs her from the boots toward her hips as her hips sink (by the sink this landing is due), arriving at the
+  // lowest ('deep': the frame they stop sinking); then it fades from there over 10 frames, never snapped off
+  landAbsorb(P, c, j) {
+    if (c.small || c.end) return; const hy = P.J.hip.y - c.gy, F1 = c.k > 0.5 ? 1 : Math.min(1, 0.55 + 0.9 * c.k), L1 = 0.3 + 0.7 * c.k;
+    if (j === 0) { c.h0 = hy; c.hp = hy; c.deep = -1; c.D = c.hard ? this.JUMP.hard[0] : this.landSink(c.v)[0]; }
+    if (!P.onGround && j > 0) { c.end = true; if (P.seam) P.seam.cue = null; return; } // (off again before the absorb was through)
+    if (c.deep < 0) { const d = c.hp - hy; c.hp = hy;
+      if ((j >= 2 && d < 0.015) || j >= 40) { c.deep = j; this.cue(P, 'land', 'deep', c); } // (deep: the frame her hips stop sinking (under 1.5 cm a frame), the lowest held)
+      else return this.seamSet(P, lerp(0.3, F1, clamp01((c.h0 - hy) / Math.max(0.05, c.D))), L1); }
+    const i = j - c.deep; if (i > 10) { c.end = true; if (P.seam) P.seam.cue = null; return; }
+    this.seamSet(P, F1, L1 * (1 - Ease.inOutSine(i / 10)));
+  },
+  // the landing's thrown matter, two frames behind the light: the hard grey toon dust in place of the shared soft dust (3 shapes on a small one
+  // up to 12 on the 9 m fall, biggest first, low and out; with ground speed thrown on along her way), the chips the shared landing and the
+  // stumble throw, the old landFx's grit (cool greys, shrinking out eased) and chips, a jump's streaks, a skid's dust and footprint
+  landKick(P, c) {
+    const k = c.k, I = c.I, x = c.x, y = c.gy, z = c.z, fw = c.hs > 2, af = Math.atan2(c.ux, c.uz);
+    if (!c.small) {
+      const n = Math.round(3 + 9 * k); for (let i = 0; i < n; i++) { const s = lerp(0.12 + 0.08 * k, 0.06, n > 1 ? i / (n - 1) : 0), a = fw ? af + crand(-0.9, 0.9) : i / n * TAU + crand(-0.2, 0.2);
+        FX.toonDust(x + Math.sin(a) * 0.15, y, z + Math.cos(a) * 0.15, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: (2.2 + 3 * k) * (fw ? 1 + c.hs * 0.04 : 1), up: 0.15, size: [s, s], life: [0.24, 0.4 + 0.1 * k], color: '#8e9298' }); }
+      const C = this.LANDFX, g = Math.round(lerp(C.grit[0], C.grit[1], I));
+      for (let i = 0; i < g; i++) { const a = rand(0, TAU), vy = crand(1.1, 2.0), r = crand(C.gritR[0], C.gritR[1]) * lerp(0.6, 1, I), h = r * 22 / (2 * vy);
+        const q = FX.shard(x + Math.sin(a) * 0.08, y + 0.03, z + Math.cos(a) * 0.08, Math.sin(a) * h, vy, Math.cos(a) * h, { size: crand(0.018, 0.045) * lerp(1, 1.5, I), color: cpick(['#4a5058', '#5f666e', '#7a828c']), life: crand(0.45, 0.85), grav: 22 }); q.eo = 1; }
+      if (I >= C.crack) FX.chips(x, y, z, { cold: true, dir: [0, 0.4, 0], n: Math.round(4 + 6 * I), speed: [3, 6 + 5 * I], spread: 1, size: [0.014, 0.04], hot: 0, streak: 0.3 });
+      if (c.hard) FX.chips(x, y, z, { dir: [0, 1, 0], n: 4 + Math.round(c.ks * 6), speed: [2, 5], spread: 1.3, cold: true }); // (the stumble's)
+      else if (c.firm) FX.chips(x, y, z, { dir: [0, 1, 0], n: 3 + Math.round(c.v * 0.25), speed: [2, 3 + c.v * 0.15], spread: 1.3, cold: true }); // (the shared hard landing's)
+      if (I >= C.crack && k <= 0.5) P.groundCracks(x, y, z, 2 + Math.round(5 * I), 0.45 + 0.7 * I, { cold: true, color: '#b4bcc8', width: 0.018 + 0.014 * I, life: 0.6 + 0.6 * I }); // (a jump's streaks; a big one's are its web, at contact)
+    }
+    const S = c.skid; if (S) { const a0 = Math.atan2(S.ux, S.uz), m = 3 + Math.round(S.hs * 0.15);
+      for (let i = 0; i < m; i++) { const a = a0 + crand(-0.5, 0.5); FX.toonDust(x + Math.sin(a) * 0.2, y, z + Math.cos(a) * 0.2, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 2 + S.hs * 0.25, up: 0.12, size: [0.07, 0.12], life: [0.22, 0.35], color: '#8e9298' }); }
+      P.groundCracks(x, y, z, 3, 0.35, { color: '#e8f2ff', width: 0.025, life: 0.7 }); } // (the skid's footprint, as movement.js footprint drew it)
+  },
+  landSkid(P, ux, uz, hs) { const c = this.st(P).lctx; if (c) c.skid = { ux, uz, hs }; }, // (a fast arrival's skid: its dust and footprint on the kick's beat)
+  // the brace: the last 5 frames before the floor (from her height and fall speed under the fall's gravity) the light rises in her boots
+  landBrace(P) {
+    if (P.onGround || !(P.vy < -1) || !['free', 'dash', 'attack', 'launch'].includes(P.state)) return;
+    const g = MV.GRAV * MV.FALL_MULT, h = P.y - World.groundAt(P.x, P.z, P.y + 0.1); if (!(h > 0.02)) return;
+    const w = Math.sqrt(P.vy * P.vy + 2 * g * h), t = (w + P.vy) / g; if (t > 5 / 60 + 1e-4) return; // (w: the speed she will land at)
+    const k = clamp01((w - 8) / 18), u = clamp01(1 - (t - 1 / 60) / (4 / 60)); this.seamSet(P, 0.3, (0.4 + 0.6 * k) * Ease.inOutSine(u));
+  },
   SHEETS: {
+    // the plain jump (tap; very frequent: little, on the beat). launch: the light at the push foot drawn whole and the seams run down into the
+    // floor over 4 frames, the hair and hems pulled down by the rise; +1 the toon kick, chips and 3 cold sparks thrown opposite the take-off, a few
+    // grey flecks after her heels; at the apex the cloth's overshoot (no effect). The restored SpeedFX runs on through a sprint's jump as it does
+    jump: [
+      { at: 'launch', name: 'push', fn: (P, c) => { const I = c.I; for (const f of c.feet) FX.discharge(f[0], c.gy, f[1], 2 + Math.round(3 * I), 0.22 + 0.45 * I, { life: 0.13 + 0.12 * I, width: 0.02 + 0.012 * I, k: 1.8 + 0.8 * I, rate: 0.007, instant: true });
+        const S = VeeMove.seamOf(P); S.fill = Math.max(S.fill, 0.45 + 0.5 * I); S.pulse = Math.max(S.pulse, 0.55 + 0.45 * I); S.dump = 4 / 60; S.dumpR = S.fill * 15; } }, // (the light leaves her through her boots as she pushes)
+      { at: 'launch', name: 'cloth', dur: 3, fn: (P) => { P.clothImpulse = [0, -2.4, 0, 12]; P.vCloth = true; } },
+      { at: 'launch', f: 1, name: 'kick', fn: (P, c) => { const I = c.I, n = I > 0.6 ? 4 : 3, run = c.sp > 1, a0 = Math.atan2(c.bx, c.bz);
+        for (let i = 0; i < n; i++) { const s = lerp(0.11 + 0.08 * I, 0.065, i / (n - 1)), a = run ? a0 + crand(-0.45, 0.45) : i / n * TAU + crand(-0.3, 0.3); // (biggest first; standing out round her, off a run back along it)
+          FX.toonDust(c.x + Math.sin(a) * 0.1, c.gy, c.z + Math.cos(a) * 0.1, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 0.8 + 3 * I, up: 0.2, size: [s, s], life: [0.14, 0.2], color: '#8e9298' }); }
+        FX.chips(c.x, c.gy, c.z, { cold: true, dir: [c.bx, 0.5, c.bz], n: Math.round(1 + 4 * I), speed: [2, 4 + 4 * I], spread: 0.6, size: [0.012, 0.03], hot: 0, streak: 0.2 });
+        if (c.spk) for (let i = 0; i < 3; i++) FX.spark(c.x + crand(-0.12, 0.12), c.gy + 0.03, c.z + crand(-0.12, 0.12), (c.bx + crand(-0.8, 0.8)) * 1.2, crand(1.5, 3.5) * 1.2, (c.bz + crand(-0.8, 0.8)) * 1.2, { cold: true, color: '#ffffff', life: 0.22, grav: 18, width: 0.012, len: 0.03 }); } },
+      { at: 'launch', f: 1, name: 'flecks', dur: 3, fn: (P, c, u, k) => { const h = k % 2 ? P.J.ftL : P.J.ftR; // (thin grey flecks drawn up after her heels, 10-25 cm, falling back)
+        const q = FX.shard(h.x, h.y + 0.02, h.z, c.bx * 0.6 + crand(-0.3, 0.3), crand(2.1, 3.3), c.bz * 0.6 + crand(-0.3, 0.3), { size: crand(0.012, 0.02), color: '#7d848c', life: 0.3, grav: 22 }); q.eo = 1; } },
+      { at: 'launch', f: 2, name: 'apex watch', dur: 90, fn: (P, c) => { if (c.ap) return; if (P.onGround) { c.ap = 1; return; } if (P.vy <= 0) { c.ap = 1; P.clothImpulse = [0, 1.8, 0, 8]; P.vCloth = true; } } }, // (the hair and hems overshoot at the top)
+    ],
+    // the double jump (in the air: no dust, no floor light). The air dash's family turned to point down: contact the pressure disc flat under
+    // her soles, her rim lit from below for 2 frames, a needle of vapour straight down, three afterimages where she kicked from; the seams lit,
+    // the cloth snapped down, a seam streak off her legs; +3 the disc's flecks hanging where the air was; the seams out before the apex
+    djump: [
+      { at: 'contact', name: 'disc', fn: (P, c) => { if (FX.disc) FX.disc(c.x, c.y, c.z, 0, 1, 0, 0.9, { life: 0.12 }); else FX.ring(c.x, c.y, c.z, 0.1, 0.85, { color: '#ffffff', life: 0.12, thick: 0.035, ground: true });
+        FX.ripple(c.x, c.y, c.z, { r0: 0.15, r1: 1.0, life: 0.13, a: 0.45 }); } },
+      { at: 'contact', name: 'rim flash', dur: 3, fn: (P, c, u, k) => { P.vRimFlash = [1, 0.55, 0][k]; } },
+      { at: 'contact', name: 'key light', dur: 2, fn: (P, c, u, k) => FX.keyLight(c.x, c.y - 0.15, c.z, k ? 0.45 : 0.8, '#ffffff') },
+      { at: 'contact', name: 'needle', dur: 8, fn: (P, c, u, k) => VeeMove.needle(P, c.at, [0, -1, 0], 0.45, k, 8) },
+      { at: 'contact', name: 'afterimages', dur: 5, fn: (P, c, u, k) => { if (!(k % 2)) FX.ghost(P, VeeMove.ghostCol(P), 0.2, 0.2); } }, // (3, 0.033 s apart: where she kicked from)
+      { at: 'contact', name: 'seams', dur: 12, fn: (P, c, u, k) => { if (k < 2) VeeMove.seamSet(P, 1, 1); else if (k < 10) VeeMove.seamSet(P, 1.3, 1 - Ease.inOutSine((k - 1) / 8)); else if (P.seam) P.seam.cue = null; } }, // (on in one frame; out up her over 8)
+      { at: 'contact', f: 1, name: 'cloth', dur: 3, fn: (P) => { P.clothImpulse = [0, -4.2, 0, 30]; P.vCloth = true; } },
+      { at: 'contact', f: 1, name: 'seam streak', dur: 10, fn: (P, c, u) => { const J = P.J, pts = [J.knR, J.knL, J.ftR, J.ftL].map((a, i) => [a.x, a.y + (i < 2 ? -0.1 : 0.12), a.z]), q = c.prev; c.prev = pts; if (!q) return;
+        for (let i = 0; i < 4; i++) { const a = q[i], b = pts[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < 0.02) continue; const l = FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#ffffff', width: 0.014 * (1 - 0.7 * u), life: 0.1, instant: true }); l.glow = 2 * (1 - u); } } },
+      { at: 'contact', f: 3, name: 'flecks', fn: (P, c) => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + crand(-0.3, 0.3), r = crand(0.35, 0.5); // (the disc broken into hard flecks hanging at the kick-off height, gone by +18)
+        const q = FX.shard(c.x + Math.sin(a) * r, c.y, c.z + Math.cos(a) * r, Math.sin(a) * 0.6, crand(-0.1, 0.2), Math.cos(a) * 0.6, { size: crand(0.016, 0.026), color: cpick(['#e8eef6', '#c4ccd6']), life: 0.25, grav: 0.5 }); q.eo = 1; } } },
+    ],
+    // every landing, scaled by k: contact the floor answers under both feet with the land sound (a small drop two ticks of light, a jump a
+    // small star, a big fall the full web, a dent and its pock), a key light, the seams to her boots, the cloth slammed down; +1 a big one's
+    // front along the floor; +2 what is thrown, hard grey toon dust low and out (forward along her way with ground speed), chips, grit, the
+    // streaks; through the absorb the light climbs her from the boots to her hips, arriving at 'deep' (her hips' lowest), where a big
+    // one's second beat (its cracks a step on, a curl of dust) and the web's cooling begin, the cloth overshoots and the seams fade over 10 f
+    land: [
+      { at: 'contact', name: 'floor', fn: (P, c) => { if (c.small) return; const k = c.k, I = c.I, x = c.x, y = c.gy, z = c.z, n0 = FX.list.length;
+        if (k < 0.15) for (const f of c.boots) FX.discharge(f[0], y, f[1], 2, 0.14, { life: 0.14, width: 0.018, k: 1.5, segs: 1, r0: 0.06, instant: true });
+        else { FX.discharge(x, y, z, 5 + Math.round(7 * I), 0.55 + 1.0 * I, { life: k > 0.5 ? 0.55 + 0.35 * k : 0.3 + 0.25 * I, width: 0.026 + 0.016 * I, k: 1.6 + 0.4 * I, rate: 0, segs: 3 + Math.round(I), r0: 0.22, instant: true });
+          if (I >= VeeMove.LANDFX.crack) VeeMove.seamFlash(P, 0.03); }
+        if (k > 0.5) { P.groundCracks(x, y, z, 2 + Math.round(5 * I), 0.45 + 0.7 * I, { cold: true, color: '#b4bcc8', width: 0.018 + 0.014 * I, life: 1.2 + 0.6 * k, instant: true });
+          if (k > 0.8) P.groundCracks(x, y, z, 6, 1.6 + 0.6 * k, { cold: true, color: '#b4bcc8', width: 0.026, life: 2, instant: true });
+          if (typeof Impact !== 'undefined') Impact.hit(1.5 + 3 * k, 'point', [x, y, z], [0, 0, 1], { W: 0.12 + 0.14 * k, dust: false, cold: true, ttl: k > 0.8 ? 3.5 : 1.4 }); } // (the dent; past 0.8 its pale pock stays ~3.5 s)
+        const add = FX.list.slice(n0); c.web = add.filter((q) => q.glow); c.cr = add.filter((q) => q.slash && !q.glow);
+        VeeMove.seamSet(P, 0.3, 0.4 + 0.6 * k); } },
+      { at: 'contact', name: 'key light', dur: 2, fn: (P, c, u, j) => { if (c.k > 0.3 && !c.small) FX.keyLight(c.x, c.gy + 0.15, c.z, [0.7, 0.35][j] * (0.5 + 0.5 * c.k), '#ffffff'); } },
+      { at: 'contact', name: 'cloth', dur: 3, fn: (P, c) => { if (!c.small) { P.clothImpulse = [0, -(2.5 + 4 * c.k), 0, 30]; P.vCloth = true; } } },
+      { at: 'contact', name: 'absorb', dur: 56, fn: (P, c, u, j) => VeeMove.landAbsorb(P, c, j) },
+      { at: 'contact', f: 1, name: 'front', fn: (P, c) => { if (c.k > 0.6) FX.ripple(c.x, c.gy + 0.05, c.z, { r0: 0.3, r1: 2 + 3 * c.k, life: 10 / 60, a: 0.3 }); } },
+      { at: 'contact', f: 2, name: 'kick', fn: (P, c) => VeeMove.landKick(P, c) },
+      { at: 'deep', name: 'second beat', fn: (P, c) => { if (c.k <= 0.6) return; const y = c.gy;
+        const tips = (c.cr || []).filter((q) => q.life > 0.1).map((q) => ({ q, d: Math.hypot(q.x2 - c.x, q.z2 - c.z) })).sort((a, b) => b.d - a.d).slice(0, 3);
+        for (const { q } of tips) { const dx = q.x2 - q.x1, dz = q.z2 - q.z1, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz) + crand(-0.4, 0.4), L = crand(0.25, 0.4);
+          const s = FX.slashLine(q.x2, q.y2, q.z2, q.x2 + Math.sin(a) * L, q.y2, q.z2 + Math.cos(a) * L, { color: q.color, width: q.width * 0.8, life: Math.max(0.4, q.life), cold: true, instant: true }); s.glow = 1.2; }
+        const kn = P.J.knR, ox = kn.x - c.x, oz = kn.z - c.z, ol = Math.hypot(ox, oz) || 1;
+        FX.toonDust(kn.x, y, kn.z, 2, { dir: [ox / ol, oz / ol], spread: 0.3, speed: 1.2, up: 0.1, size: [0.06, 0.09], life: [0.3, 0.4], color: '#8e9298' }); } },
+      { at: 'deep', name: 'web cools', dur: 8, fn: (P, c) => { if (c.web) for (const q of c.web) q.glow *= 0.84; } }, // (white to cool grey from here, not before)
+      { at: 'deep', name: 'overshoot', fn: (P, c) => { if (!c.small) { P.clothImpulse = [0, 1.4 + 2 * c.k, 0, 8]; P.vCloth = true; } } },
+    ],
     // the ground dash (spammed: lean; Neon's set): contact: the floor's star, the key light, the skid line, the cloth thrown back; +1..+8 the
     // seam streak (dash()) and a light eye trail; +2 the kick; end: a small scuff, the seams draining down. The dash camera untouched
     dash: [
