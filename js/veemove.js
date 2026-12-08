@@ -1385,6 +1385,9 @@ const VeeMove = {
     // the face goes with the spine as the line flattens (rig.js faceSpine): at a sprint a little, at the extremes the whole way
     e.faceSpine = lerp(lerp(clamp01(w.spK * 0.45 + hi * 0.55), 0.7, sk), 0.6, bk * (1 - (w.bkUp || 0))); // (a stop's risen stand hands the face back to the idle's)
     if (w.dk > 0) e.faceSpine = lerp(e.faceSpine, 0.65, w.dk);
+    const clw = this.clCarryW(m, e.time); if (clw > 0) { // (round 7 drafts: the standing hold's one-piece torso (no _vee) let go with its pose: its twist and chest pitch in the lumbar too, the face off the spine)
+      const cl = v.chestPitch || 0; v.lumbarPitch += clw * cl; v.chestPitch = cl - clw * cl; v.lumbarYaw = clw * (p.cYaw || 0); v.chestYaw = -clw * (p.cYaw || 0);
+      v.pelvisPitch = lerp(v.pelvisPitch, 0, clw); e.faceSpine = lerp(e.faceSpine, 0, clw); }
     if (w.ck > 0) v.headRoll += w.ckHR || 0; // (System D's cut: the head counter-rolled against the bank, eyes level)
     this.footfall(p, v, w, weight * (1 - sk) * (1 - bk));
     rigTorso(e, J, p);
@@ -3677,10 +3680,10 @@ const VeeMove = {
     rush: {
       coil: { E: { hy: -0.3, hz: -0.03, lean: 36, cLean: -6, yaw: -8, cYaw: 8, roll: -2, fRx: 0.13, fRz: 0.26, fLx: -0.13, fLz: -0.5, tR: 0.15, tL: 0.8, fRa: 6, fLa: -8, kR: 8, kL: -10 },
         F: { hy: -0.45, hz: -0.11, lean: 52, cLean: -10, kR: 14, kL: -16, tL: 0.92 },
-        W: { hy: -0.55, hz: -0.15, lean: 60, cLean: -12, kR: 20, kL: -22, tR: 0.3, tL: 0.98 } },
+        W: { hy: -0.56, hz: -0.16, lean: 68, cLean: -12, kR: 22, kL: -24, tR: 0.3, tL: 0.98 } },
       catapult: { E: { hy: -0.3, hz: -0.06, lean: 30, cLean: -5, yaw: -12, cYaw: 16, roll: -2, fRx: 0.2, fRz: 0.3, fLx: -0.18, fLz: -0.48, tR: 0.1, tL: 0.75, fRa: 10, fLa: -14, kR: 14, kL: -16 },
         F: { hy: -0.47, hz: -0.13, lean: 46, cLean: -9, yaw: -14, cYaw: 22, kR: 20, kL: -22, tL: 0.9 },
-        W: { hy: -0.56, hz: -0.17, lean: 54, cLean: -12, yaw: -16, cYaw: 30, kR: 27, kL: -28, tR: 0.28, tL: 0.98 } },
+        W: { hy: -0.57, hz: -0.18, lean: 62, cLean: -12, yaw: -16, cYaw: 30, kR: 28, kL: -30, tR: 0.28, tL: 0.98 } },
       pounce: { E: { hy: -0.36, hz: -0.06, lean: 54, cLean: -4, yaw: -6, cYaw: 6, roll: -2, fRx: 0.14, fRz: 0.2, fLx: -0.13, fLz: -0.5, tR: 0.15, tL: 0.88, fRa: 6, fLa: -8, kR: 12, kL: -14 },
         F: { hy: -0.54, hz: -0.14, lean: 84, cLean: -4, kR: 20, kL: -22, tL: 0.95 },
         W: { hy: -0.6, hz: -0.17, lean: 88, cLean: -4, kR: 27, kL: -29, tR: 0.3, tL: 0.98 } },
@@ -3785,8 +3788,9 @@ const VeeMove = {
   // and sound as they are). The jump's own release carry (coilSnap) runs as well
   clCarry(P, p, m, t) {
     if (!m.clSnapT || m.clMove !== 'rush') return; const u = (t - m.clSnapT) * 60; if (u > 3.5) { m.clSnapT = 0; return; }
-    if (u > 0.5) this.mixNear(p, m.clSnap, 1 - Ease.inQuad(clamp01((u - 0.5) / 3)));
+    this.mixNear(p, m.clSnap, this.clCarryW(m, t));
   },
+  clCarryW(m, t) { if (!m.clSnapT || m.clMove !== 'rush') return 0; const u = (t - m.clSnapT) * 60; return u > 3.5 ? 0 : 1 - Ease.inQuad(clamp01((u - 0.5) / 3)); },
   clEnd(m) { m.clR = null; m.clW = 0; m.clLam = 0; m.clPk = 0; },
   // Pitou's coil (§7): a deep squat, the knees wide and high, the free hand flat on the roof between her feet, the head low; the blade's point
   // stabbed into the roof beside her (forward or reversed); deeper with the charge, trembling with it

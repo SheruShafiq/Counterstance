@@ -565,6 +565,7 @@ function mvVeeRun(e, out) {
   if (w.dk > 0 || w.dkP > 0) VeeMove.driveBody(e, w, out); // (System B's drive start: veemove.js)
   if (w.ck > 0) VeeMove.cutBody(e, w, out); // (System D's cut: veemove.js)
   out.grip = out.eR = out.eL = 0;
+  if (e.vm?.clSnapT) VeeMove.clCarry(e, out, e.vm, e.time); // (round 7 charge drafts: the standing hold's pose let go over 3 frames into the launch's stride)
   return out;
 }
 mvVeeRun.blend = 0.24;
