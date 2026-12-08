@@ -43,7 +43,8 @@ export const RULES = {
 // ── the log: the camera drawn each frame (the title's while it covers the game, else the fall's) ──
 const L = JSON.parse(fs.readFileSync(IN, 'utf8')), rows = Array.isArray(L) ? null : L.rows; if (!rows) { console.log('an old log (round three and before): film it again with dev/newgame-film.mjs --log'); process.exit(2); }
 const from = +opt('from', -1e9), to = +opt('to', 1e9), raw = [];
-for (const [t, ti, fa] of rows) { const c = ti && ti.op > 0.5 ? ti : fa || ti; if (!c || t < from || t > to) continue; if (raw.length && t <= raw[raw.length - 1].t) continue; raw.push({ t, k: c.k, p: c.p, f: nrm(c.f), u: nrm(c.u), fov: c.fov }); }
+const planetLog = rows.some(([, ti, fa]) => fa || (ti && ti.k === 'dive'));
+for (const [t, ti, fa] of rows) { const c = ti && ti.op > 0.5 ? ti : fa || ti; if (!c || t < from || t > to) continue; if (planetLog && c.k !== 'dive' && c.k !== 'fall') continue; /* (the menu's own frames before the dive: the system's units) */ if (raw.length && t <= raw[raw.length - 1].t) continue; raw.push({ t, k: c.k, p: c.p, f: nrm(c.f), u: nrm(c.u), fov: c.fov }); }
 if (raw.length < 10) { console.log('too few frames in the log'); process.exit(2); }
 const planet = raw.some((r) => r.k === 'dive' || r.k === 'fall');
 
@@ -56,6 +57,8 @@ const gauss = (arr, sig) => { const r = Math.ceil(sig * 3), w = []; for (let k =
 const diff = (arr) => arr.map((_, i) => { const a = arr[Math.max(0, i - 1)], b = arr[Math.min(arr.length - 1, i + 1)]; return a == null || b == null ? null : (b - a) / ((Math.min(arr.length - 1, i + 1) - Math.max(0, i - 1)) / HZ); });
 const unwrap = (arr) => { const o = [arr[0]]; for (let i = 1; i < arr.length; i++) { let d = arr[i] - arr[i - 1]; while (d > 180) d -= 360; while (d < -180) d += 360; o.push(o[i - 1] + d); } return o; };
 
+// (the pass through the shore's peaks lies on the route's own line: its z, from where the camera flies between the gate and the glass)
+if (planet) { const zs = raw.filter((r) => r.t > 25 && r.t < 33 && r.k === 'fall').map((r) => G.fromPlanet(r.p).z).sort((a, b) => a - b); if (zs.length) TJ.PASS.z0 = zs[zs.length >> 1]; }
 // ── per frame: the local frame (up: away from Pluto's centre; in the opening the system's own up), the view's angles ──
 const UP0 = [0, 1, 0];
 for (const s of S) {

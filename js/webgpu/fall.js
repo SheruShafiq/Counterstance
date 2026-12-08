@@ -310,10 +310,10 @@ export const Fall = {
     for (const o of S.follow) o.quaternion.copy(q);
     if (S.sunSp && !D.warm) S.sunSp.visible = s.sunUp > -0.0004; // (never while held: what is hidden then is never compiled, and compiles when it shows)
     const space = Math.min(1, Math.max(0, (alt - 60000) / 90000)), sp = space * space * (3 - 2 * space); U.haze.value = 1 - sp; U.starK.value = 1 - sp;
-    if (S.halo) { S.halo.position.set(p.x, -REGION.R, p.z); const hu = S.halo.material.uniforms; hu.sun.value.copy(U.sunW.value); hu.k.value = WHITE * this.haloGain * sp; if (!D.warm) S.halo.visible = sp > 0.001; }
+    if (S.halo) { S.halo.position.set(p.x, -REGION.R, p.z); const hu = S.halo.material.uniforms; hu.sun.value.copy(U.sunW.value); hu.k.value = WHITE * this.haloGain * sp; hu.tint.value.set(...this.haloTint); if (!D.warm) S.halo.visible = sp > 0.001; }
     const far = !D.warm && Math.hypot(p.x, p.z) > Math.sqrt(2 * REGION.R * Math.max(1, alt)) + 60000; if (far !== S.farOff) { S.farOff = far; for (const o of S.statics) o.visible = !far; if (S.strip) S.strip.visible = !far; /* (the shore's strip, bent round a camera a thousand km off, lay across the eclipse as a black band) */ if (S.lm) S.lm.visible = !far; if (S.dm) S.dm.visible = !far; }
   },
-  haloGain: 1, // (the fall's ring against the title's at the cut, matched by frames: dev/shots/f2/r4)
+  haloGain: 0.92, haloTint: [0.7, 0.82, 0.92], // (the fall's ring against the title's at the cut, matched by its frames either side, 2026-11-26: a third more light and whiter, before)
   // each frame of the fall (descent.js tick): held on its first pose under black until the shaders are compiled, then the move
   tick(M, t, dt) {
     const S = this.S, D = M.f.dv; if (!S || !D) return;

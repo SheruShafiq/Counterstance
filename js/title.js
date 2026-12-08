@@ -770,7 +770,7 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
     // Pluto's centre, the height (in ln, the menu's own falling at the move's rate), the view (onto the disc's centre while it comes)
     const t = D.t; if (!D.basis) D.basis = planetBasis(D.q0 ? new THREE.Quaternion().setFromAxisAngle(POLE, D.spin).multiply(D.q0) : plutoMesh.quaternion);
     const B = D.basis, fromPl = (v) => B.E.clone().multiplyScalar(v[0]).addScaledVector(B.U, v[1]).addScaledVector(B.N, -v[2]), sl = (x, y, k) => x.clone().lerp(y, k).normalize();
-    if (!D.q00) D.q00 = cam2.quaternion.clone(); // (the menu's own view, as it was at the press)
+    if (!D.q00) { D.q00 = cam2.quaternion.clone(); const R4 = WGPU.Fall.R4; if (R4 && R4.setEclipseUp) R4.setEclipseUp(toPl(D.basis, new V3(0, 1, 0).applyQuaternion(cam2.quaternion))); } // (the menu's own view, as it was at the press; its up kept until totality, where the ring is round and the frame's turn to the fall's way unseen)
     const Pt = fromPl(c4.P).multiplyScalar(1 / 1188000), w = sm(0, 6.3, t), wo = sm(0.2, 5.5, t); if (D.a4 == null) D.a4 = WGPU.Fall.cam4(0).P.reduce((a, v) => a + v * v, 0) ** 0.5 / 1188000 - 1;
     const aP = Pt.length() - 1, a = Math.exp((1 - w) * Math.log(D.a0 * aP / D.a4) + w * Math.log(aP)), dir = sl(D.dir, Pt.clone().normalize(), w);
     cam2.position.copy(dir).multiplyScalar(1 + a); sky2.position.copy(cam2.position);

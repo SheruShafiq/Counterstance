@@ -52,6 +52,8 @@ export function terrain(TSL) {
     return mix(mix(h22(i).x, h22(i.add(vec2(1, 0))).x, u.x), mix(h22(i.add(vec2(0, 1))).x, h22(i.add(vec2(1, 1))).x, u.x), u.y); }).setLayout(L('plVn', 'float', [['p', 'vec2']]));
   const ridge = (p) => float(1).sub(abs(vn(p).mul(2).sub(1)));
   const shore = (z) => sin(z.div(2900).add(0.4)).mul(250).add(sin(z.div(1100).add(2)).mul(120)).add(2000);
+  // the slope down from the uplands to the plain; along the pass (?fall=2, round four) a graded way up, twice as long (js/webgpu/terrainjs.js)
+  const passBase = (p, e) => { const b = smoothstep(0, 4000, e).mul(PLAIN); if (!F2) return b; const w = float(1).sub(smoothstep(PASS.half, PASS.wall * 1.6, abs(p.y.sub(PASS.z0)))); return mix(b, smoothstep(0, 8000, e).mul(PLAIN), w); };
   // where the ground is made flat: the town's plateau, the port's apron, the gate's foot, the crawler's road
   // (a site's pad: its rectangle, softened 60 m round)
   const padOf = (p, [x, z, hx, hz]) => { const d = abs(p.sub(vec2(x, z))).sub(vec2(hx - 40, hz - 40)), dist = length(max(d, vec2(0))).add(min(max(d.x, d.y), 0)).sub(40); return smoothstep(220, 0, dist); }; // (rounded, its embankment graded out over 220 m)
@@ -114,7 +116,7 @@ export function terrain(TSL) {
   // pulsed across the whole ground, the user, 2026-11-23); the pixels ask for everything (lod 0), so the fine detail is still there in
   // the light and shadow
   const H = Fn(([p, lod]) => {
-    const e = p.x.sub(shore(p.y)), base = smoothstep(0, 4000, e).mul(PLAIN), k = float(1).sub(flat(p)), pm = smoothstep(3500, 5000, e);
+    const e = p.x.sub(shore(p.y)), base = passBase(p, e), k = float(1).sub(flat(p)), pm = smoothstep(3500, 5000, e);
     const bl = float(0).toVar(), cl = vec4(0).toVar(), hl = float(0).toVar(), cr = float(0).toVar(), f = (big, small) => smoothstep(big, small, lod);
     If(e.greaterThan(-400).and(e.lessThan(6800)), () => { const b0 = blocks(p).mul(smoothstep(-400, 700, e).mul(smoothstep(6800, 3800, e))).mul(f(14000, 7000)); bl.assign(b0.add(ridge(p.div(F2 ? 520 : 340)).sub(0.5).mul(b0.mul(F2 ? 0.35 : 1).min(F2 ? 600 : 60)).mul(f(F2 ? 1600 : 800, F2 ? 500 : 250))).add(ridge(p.div(160)).sub(0.5).mul(F2 ? b0.mul(0.08).min(120) : float(0)).mul(f(450, 140))).add(vn(p.div(90)).sub(0.5).mul(b0.min(16)).mul(f(220, 70)))); }); // (broken, not cut: crags at two scales)
     If(pm.greaterThan(0.001), () => { cl.assign(cells(p)); hl.assign(hills(p).mul(f(9000, 4500))); });
@@ -126,7 +128,7 @@ export function terrain(TSL) {
   }).setLayout(L('plH', 'vec4', [['p', 'vec2'], ['lod', 'float']]));
   // what casts the long shadows: the slope, the blocks, the hills
   const Hc = Fn(([p]) => {
-    const e = p.x.sub(shore(p.y)), base = smoothstep(0, 4000, e).mul(PLAIN), k = float(1).sub(flatAreas(p)), pm = smoothstep(3500, 5000, e), x = float(0).toVar();
+    const e = p.x.sub(shore(p.y)), base = passBase(p, e), k = float(1).sub(flatAreas(p)), pm = smoothstep(3500, 5000, e), x = float(0).toVar();
     If(e.greaterThan(-400).and(e.lessThan(6800)), () => { x.addAssign(blocks(p).mul(smoothstep(-400, 700, e).mul(smoothstep(6800, 3800, e)))); });
     If(pm.greaterThan(0.001), () => { x.addAssign(hills(p).mul(pm)); });
     return base.add(k.mul(x));

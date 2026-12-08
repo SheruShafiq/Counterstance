@@ -32,8 +32,8 @@ export function blocksRaw(x, z, pass = false) {
 }
 // the height of the ground (the lod of a lens close to it: crags and all)
 export function heightAt(x, z, pass = true) {
-  const r = Math.hypot(x, z); if (r < 1700) return 0; // (the town's plateau, graded)
-  const e = x - shoreX(z), base = sst(0, 4000, e) * PLAIN; let bl = 0;
+  const r = Math.hypot(x, z);
+  const e = x - shoreX(z), w = pass ? 1 - sst(PASS.half, PASS.wall * 1.6, Math.abs(z - PASS.z0)) : 0, base = (sst(0, 4000, e) * (1 - w) + sst(0, 8000, e) * w) * PLAIN; let bl = 0; // (along the pass a graded way up, twice as long)
   if (e > -400 && e < 6800) { const b0 = (pass ? blocks(x, z) : blocksRaw(x, z)) * sst(-400, 700, e) * sst(6800, 3800, e); bl = b0 + (ridge(x / 520, z / 520) - 0.5) * Math.min(b0 * 0.35, 600) + (ridge(x / 160, z / 160) - 0.5) * Math.min(b0 * 0.08, 120); }
   return base + bl * (1 - sst(1900, 1650, r)); // (flat round the town)
 }

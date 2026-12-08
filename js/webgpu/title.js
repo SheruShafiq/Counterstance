@@ -172,7 +172,7 @@ export const TitleGPU = {
   // (the same haze round the fall's own Pluto, js/webgpu/fall.js, ?fall=2 round four: centre and rad, where Pluto's centre is in the scene and
   // its radius in the scene's units; the title's own is at the origin, its radius 1. cam: the eye, in the scene's units)
   limb() {
-    const u = U({ sun: new T.Vector3(1, 0, 0), k: 1, cam: new T.Vector3(), centre: new T.Vector3(), rad: 1 }), m = additive(new T.MeshBasicNodeMaterial({ side: T.BackSide, depthTest: false }));
+    const u = U({ sun: new T.Vector3(1, 0, 0), k: 1, cam: new T.Vector3(), centre: new T.Vector3(), rad: 1, tint: new T.Vector3(1, 1, 1) }), m = additive(new T.MeshBasicNodeMaterial({ side: T.BackSide, depthTest: false }));
     m.colorNode = Fn(() => {
       const d = normalize(varying(modelWorldMatrix.mul(vec4(positionLocal, 1)).xyz).sub(u.cam)).toVar(), c = u.cam.sub(u.centre).div(u.rad).toVar(), tc = dot(c, d).negate(), q = c.add(d.mul(tc)).toVar(), b = length(q).toVar();
       const ahead = smoothstep(-0.02, 0.02, tc); // (the closest approach in front of the eye)
@@ -181,7 +181,7 @@ export const TitleGPU = {
       const layers = pow(abs(sin(h.mul(6.2832 / 0.016))), 3).mul(0.28).add(0.8).mul(pow(abs(sin(h.mul(6.2832 / 0.055).add(0.6))), 2).mul(0.3).add(0.8));
       const fwd = pow(max(dot(d, u.sun), 0), 3).mul(2.4).add(0.07); // (forward scattering)
       const sp = u.sun.sub(d.mul(dot(u.sun, d))), side = dot(normalize(q), normalize(sp.add(vec3(1e-5)))).mul(0.45).add(0.55); // (the ring's Sun side)
-      return vec3(0.36, 0.58, 1.0).mul(col.mul(layers).mul(fwd).mul(side).mul(clear).mul(ahead).mul(u.k).mul(1.6));
+      return vec3(0.36, 0.58, 1.0).mul(u.tint).mul(col.mul(layers).mul(fwd).mul(side).mul(clear).mul(ahead).mul(u.k).mul(1.6)); // (tint: the fall's grade against the title's, matched at the cut)
     })();
     m.uniforms = u; return m;
   },

@@ -656,7 +656,7 @@ const MEMORIES = [
         const heart = glowSprite('#ffb65c', 46, 0.5); heart.position.set(O.x, O.y + 13, O.z - 140); M.root.add(heart);
         const core = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), K.lit('#ffe8c4')); core.position.copy(heart.position); M.root.add(core); }
       if (!window.WGPU) for (const x of [-7, 7]) { K.box(M, 0.12, 5, 0.12, K.solid('#20232c'), x, 2.5, -3); const l = glowSprite('#ffcf86', 0.5, 0.95); l.position.set(O.x + x, O.y + 5.1, O.z - 3); M.root.add(l); } // (a hard point, not a glow: the mothers' windows the only big warm shapes, C 2026-11-08; on WebGPU Pod Row has its own lamps, js/webgpu/podrow.js)
-      cutTo(new V3(O.x, O.y + 42, O.z + 30), new V3(O.x, O.y + 4, O.z - 8)); ProUI.letterbox(true);
+      cutTo(new V3(O.x, O.y + 42, O.z + 30), new V3(O.x, O.y + 4, O.z - 8)); ProUI.letterbox(!(window.WGPU && WGPU.Fall && WGPU.Fall.F2)); // (?fall=2: no bars over the minute, the title's frame and the fall's the same: they came on at the cut in totality and cropped the ring)
       try { Input.lock(document.getElementById('gl')); } catch (e) { /* the mouse waits for a click */ }
       if (Descent.on()) { Descent.build(M); M.f.diveT = Descent.T; } // (localhost until approved: the fall from the title's flash, js/descent.js)
     },

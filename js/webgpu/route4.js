@@ -93,19 +93,23 @@ export function route4(o) {
   const hA = (() => { const up = nrm(Pl[0]), d = sub(G.toPlanet(B[0], 0, B[1]), G.toPlanet(A[0], 0, A[1])); return nrm(sub(d, mul(up, dot(d, up)))); })();
   // (the frame's up from the same heading and tilt as its look, never from the look alone: looking straight down at the disc, up is the
   // way the camera will go, so the tilt up to the limb is a pure tilt, never a spin)
-  const F = [], Uu = [], Ups = [];
+  // ue: the menu's own up at the press (setEclipseUp): the frame's top turned from it to the way the camera goes inside totality (5.8 to
+  // 9.0 s), where the ring is round and a turn of the frame cannot be seen; before, it stays as the menu had it
+  let Fs, U; const view = (ue) => { const F = [], Uu = [], Ups = [];
   for (let i = 0; i < n; i++) { const t = i * DT, up = nrm(Pl[i]), sp = Math.hypot(...velS[i]); let tr = sp > 1e-3 ? nrm(velS[i]) : null;
     let h = tr ? sub(tr, mul(up, dot(tr, up))) : null; h = h && Math.hypot(...h) > 0.02 ? nrm(h) : nrm(sub(hA, mul(up, dot(hA, up))));
     const pTr = tr ? Math.asin(Math.max(-1, Math.min(1, dot(tr, up)))) : 0, k = s5(H.cut, 10.8, t), p = -Math.PI / 2 + (pTr + Math.PI / 2) * k;
+    if (ue && t < 9.0) { let a = sub(ue, mul(up, dot(ue, up))); if (Math.hypot(...a) > 1e-3) { a = nrm(a); const w = s5(5.8, 9.0, t), ang = Math.atan2(dot(cross(a, h), up), dot(a, h)) * w, c = Math.cos(ang), sn = Math.sin(ang); h = nrm(add(add(mul(a, c), mul(cross(up, a), sn)), mul(up, dot(up, a) * (1 - c)))); } }
     let f = add(mul(h, Math.cos(p)), mul(up, Math.sin(p))), u = add(mul(h, -Math.sin(p)), mul(up, Math.cos(p)));
     const e = s5(46, 51, t); if (e > 0) { f = nrm(add(mul(f, 1 - e), mul(nrm(sub(lookP, Pl[i])), e))); u = nrm(sub(up, mul(f, dot(up, f)))); }
     F.push(f); Uu.push(u); Ups.push(up); }
-  const Fs = gs(F, 0.2 / DT).map(nrm), Us = gs(Uu, 0.2 / DT).map(nrm);
+  Fs = gs(F, 0.2 / DT).map(nrm); const Us = gs(Uu, 0.2 / DT).map(nrm);
   // the bank: into the turn, a little of its rate (right turn, right side down), up to 5 degrees, smoothed
   const head = []; for (let i = 0; i < n; i++) head.push(Math.atan2(X[Math.min(n - 1, i + 1)] - X[Math.max(0, i - 1)], -(Z[Math.min(n - 1, i + 1)] - Z[Math.max(0, i - 1)])));
   const roll = new Float64Array(n); for (let i = 0; i < n; i++) { const t = i * DT; if (t < H.sun || t > H.rest) continue; let d = head[Math.min(n - 1, i + 1)] - head[Math.max(0, i - 1)]; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; roll[i] = Math.max(-5, Math.min(5, (0.7 * d) / (2 * DT) / deg)) * deg * sst(H.sun, H.sun + 1.5, t) * sst(H.rest, H.rest - 2.5, t); }
   { const r = Math.ceil(0.4 / DT * 3), w = []; for (let k = -r; k <= r; k++) w.push(Math.exp(-(k * k) / (2 * (0.4 / DT) ** 2))); const src = Array.from(roll); for (let i = 0; i < n; i++) { let s = 0, ws = 0; for (let k = -r; k <= r; k++) { const j = i + k; if (j < 0 || j >= n) continue; s += src[j] * w[k + r]; ws += w[k + r]; } roll[i] = s / ws; } }
-  const U = []; for (let i = 0; i < n; i++) { const f = Fs[i]; let u0 = sub(Us[i], mul(f, dot(Us[i], f))); if (Math.hypot(...u0) < 1e-4) u0 = hA; u0 = nrm(u0); const r = nrm(cross(f, u0)), c = Math.cos(roll[i]), s = Math.sin(roll[i]); U.push(nrm(add(mul(u0, c), mul(r, s)))); }
+  U = []; for (let i = 0; i < n; i++) { const f = Fs[i]; let u0 = sub(Us[i], mul(f, dot(Us[i], f))); if (Math.hypot(...u0) < 1e-4) u0 = hA; u0 = nrm(u0); const r = nrm(cross(f, u0)), c = Math.cos(roll[i]), s = Math.sin(roll[i]); U.push(nrm(add(mul(u0, c), mul(r, s)))); }
+  }; view(null);
   // the lens: the whole ring in the frame over the eclipse, then long down onto the plain, a little wider through the gate and the town
   const fovK = mono([10.5, H.line, H.ring, H.gate, H.net, 41, H.homes, H.rest], [50, 46, 44, 48, 54, 54, 52, o.endFov], 0, 0);
   const fovAt = (t) => { const ringFov = Math.min(80, Math.max(40, 2 * Math.asin(Math.min(1, 1.08 / (1 + Math.max(0, ySpace(t)) / G.R))) / deg * 1.18)), w = s5(H.cut + 0.2, 10.5, t); return t < H.cut + 0.2 ? ringFov : ringFov * (1 - w) + (t < 10.5 ? 50 : fovK(t)) * w; };
@@ -114,6 +118,7 @@ export function route4(o) {
   const L3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
   return {
     T, HIT: H, zc, x34, y34, ...OUT, B, A, kLine, gateY: yG,
+    setEclipseUp(ue) { view(ue ? nrm(ue) : null); },
     // the camera at press-time t: planet frame (P metres, f, u), the map's place (x, y, z), the lens
     planet(t) { const [i, u] = at(t); return { P: L3(Pl[i], Pl[i + 1], u), f: nrm(L3(Fs[i], Fs[i + 1], u)), u: nrm(L3(U[i], U[i + 1], u)), fov: fovAt(t), map: [X[i] + (X[i + 1] - X[i]) * u, Y[i] + (Y[i + 1] - Y[i]) * u, Z[i] + (Z[i + 1] - Z[i]) * u] }; },
     // the same in the map frame the fall draws in (globe.js): where, which way, which way is up, the Sun there, the turn of the sky (town map
