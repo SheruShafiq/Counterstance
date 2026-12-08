@@ -4252,7 +4252,7 @@ class HeroFigure extends Figure {
   seamsAt() {
     const S = this.seamS, legs = this.seamLegs; if (!legs || !legs[0] || !legs[0].l) return;
     const I0 = FX.lit * (S.lvl * (0.8 + 2.6 * S.lvl) + 5 * S.flash), O = S.ov && S.ov.I > 0.01 ? S.ov : null, on = I0 > 0.01 || S.pulse > 0.02 || !!O; // (O: one leg's own light, veemove.js seamLeg)
-    if (!this.seamM) { if (!on) return;
+    if (!this.seamM) { // (built at the first call, hidden while dark: a load's warming draws it, not her first lit seam in play, 2 pipelines and a hitch, 2026-12-08)
       const R = legs[0].l.R, n = 2 * 3 * R * 2, g = new THREE.BufferGeometry(), idx = [];
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
       for (let s = 0; s < 6; s++) for (let i = 0; i < R - 1; i++) { const a = (s * R + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);

@@ -26,6 +26,8 @@ const sliceAfterNotice = typeof ClubSlice !== 'undefined' && ClubSlice.on && typ
   if (bot) { Menu.setReady(); return; }
   // the club slice (?slice=club, js/clubslice.js): straight into the fight, nothing of the title's or the fall's prepared first
   if (typeof ClubSlice !== 'undefined' && ClubSlice.on) { sliceBoot(fontsReady); return; }
+  // a Playground link (#playground/3, route.js): straight in behind this first veil, only what the Playground draws warmed (pgBoot, below)
+  { const pg = typeof Route !== 'undefined' && Route.playground(); if (pg) { pgBoot(fontsReady, pg); return; } }
   const gpu = !!window.CS_GPU, burn = !FallDiag.off('burn') && Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
   const fontP = Loading.part('fonts', 0.3), fallP = gpu ? Loading.part('fall', 4) : null, burnP = burn ? Loading.part('burn', 4) : null;
   const until = (ok, cap) => new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 50)); w(); });
@@ -54,6 +56,53 @@ const sliceAfterNotice = typeof ClubSlice !== 'undefined' && ClubSlice.on && typ
     if (burnP) Gfx.burn({ part: 'rest' }).then((b) => { if (b) FallDiag.mark('burnRest'); }).catch((e) => console.error('shader burn', e));
   })();
 });
+
+// A Playground link's boot (2026-12-08, the perf report's cause 1: every load rehearsed the fall, made the title's pipelines on its own GPU
+// device and burned every place, 629 pipelines and 30 s on the RTX 4090, 57 s on the director's 4060 laptop, then raised a second veil for
+// the Playground itself). Now, behind the one veil: Tombaugh, built for the title by Game.init, never drawn; the station started; what it
+// draws compiled side by side as the club slice's boot does (sliceBoot, below: the same pending pipelines, the same real frames after);
+// no title (menu.js starts it when it is first opened), no fall, no other place. A place visited later compiles what it draws there.
+async function pgBoot(fontsReady, r) {
+  const G = Game, noDraw = G.noDraw, tick = G.tick; let held = false;
+  G.noDraw = true; if (window.WGPU) WGPU.warmDue = 0; Route.started = true; // (nothing of the title's town drawn, so nothing of it compiled)
+  const until = (ok, cap) => new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 30)); w(); });
+  const breath = () => new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = () => res(); ch.port2.postMessage(0); });
+  const fontP = Loading.part('fonts', 0.2), buildP = Loading.part('playground', 0.4), warmP = Loading.part('shaders', 3);
+  try {
+    await Promise.race([fontsReady, new Promise((res) => setTimeout(res, 1500))]); fontP(1); FallDiag.mark('fonts');
+    await until(() => window.WGPU && WGPU.ready, 15000);
+    if (r.hero && HEROES[r.hero]) Player.setHero(r.hero, true);
+    // (the game held from the station's start to the reveal: frames drawn, nothing stepped, so the player arrives where a Playground has
+    // always started, its camera coming in, not a few seconds into it)
+    G.tick = function (dt) { if (!held) return tick.call(this, dt); }; held = true;
+    Menu.unsplash('route'); G.startPlayground(clamp((r.n || 1) - 1, 0, PLAYGROUND.stations.length - 1)); buildP(1); FallDiag.mark('playground'); await breath();
+    if (window.WGPU && WGPU.ready && WGPU.warmChunks) {
+      WGPU.warmDue = 0;
+      try { Player.render(); } catch (e) { /* posed at her first frame instead */ }
+      R.scene.traverse((o) => { if (o.isMesh && !o.castShadow && o.material && o.material.isFigure) o.castShadow = true; }); // (her shadow's pipelines warmed with the rest)
+      const be = R.renderer.backend, make = be && be.isWebGPUBackend ? be.createRenderPipeline : null, pend = [];
+      if (make) be.createRenderPipeline = function (ro, promises) { return make.call(this, ro, promises || pend); };
+      try {
+        // (two of her real frames first, their pipelines asked for side by side like the rest: the speed effects add their meshes to the
+        // scene at their first frame, and a warming before it missed them, eight pipelines made at her first dash, a 400 ms frame, 2026-12-08)
+        G.noDraw = noDraw; await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))); G.noDraw = true;
+        await WGPU.warmChunks(R, () => true, breath, 10, 0, (k) => warmP(k * 0.6));
+        WGPU.warm(R);
+        for (let n = 0, k = 0; n < pend.length; n = k) { k = pend.length; await Promise.all(pend.slice(n, k)); warmP(0.6 + 0.2 * Math.min(1, k / Math.max(1, pend.length))); }
+      } finally { if (make) be.createRenderPipeline = make; }
+      WGPU.warm(R); await Gfx.drain();
+      const Lg = WGPU.Light; if (Lg && Lg.probe && Lg.env) { Lg.probeDue = false; Lg.probe(R); await Gfx.drain(); await breath(); Lg.probe(R); Lg.probeAgain = 0; await Gfx.drain(); }
+    }
+    warmP(0.85); FallDiag.mark('shaders');
+    // her own frames drawn behind the veil until they come smooth: what only a real frame does (the shadow maps' pipelines, the speed
+    // effects' mattes and echoes, warmed two frames after the warming draw, js/webgpu/speedfx.js, the HUD's first text)
+    G.noDraw = noDraw;
+    let calm = 0, n = 0, last = performance.now(); const t0 = last;
+    await new Promise((res) => { const step = (t) => { const d = t - last; last = t; n++; calm = d < 20 ? calm + 1 : 0; warmP(0.85 + 0.15 * Math.min(1, n / 30)); if ((calm >= 10 && n >= 30) || t - t0 > 4000) res(); else requestAnimationFrame(step); }; requestAnimationFrame(step); });
+    warmP(1);
+  } catch (e) { console.error('playground boot', e); if (G.mode !== 'playground') try { G.startPlayground(0); } catch (e2) { console.error('playground boot', e2); } }
+  finally { held = false; G.tick = tick; G.noDraw = noDraw; G.lastT = 0; FallDiag.mark('ready'); Menu.setReady(); }
+}
 
 // The club slice's boot (wave 3, 2026-11-28; the user: "I had the flashes and epilepsy warning, and I couldn't click continue ... the website
 // was very busy loading ... A little laggy and freezy at start"; measured on the RTX 4090, dev/look-2026-11-28/wave3_env/boot_before.json:

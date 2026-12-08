@@ -54,7 +54,9 @@ const Menu = {
     document.addEventListener('focusin', (e) => { for (const el of document.querySelectorAll('.focus')) el.classList.remove('focus'); if (this.cur && e.target.closest && e.target.closest('.overlay')) e.target.classList.add('focus'); });
     this.initSettings();
     this.renderBinds();
-    Title.init(); // the title (CS-202): the solar system and the terminal, over the game; this menu stays its backend
+    // the title (CS-202): the solar system and the terminal, over the game; this menu stays its backend. A Playground link starts it only
+    // when the title is first opened (open, below): its own GPU device and pipelines are nothing the Playground draws (2026-12-08)
+    if (typeof Route !== 'undefined' && Route.playground()) this.titleLater = true; else Title.init();
     this.open('title');
   },
   setReady() {
@@ -95,6 +97,7 @@ const Menu = {
   // ── overlays ───────────────────────────────────────────────────────────────
   open(id) {
     for (const o of this.OVERLAYS) $(o).hidden = o !== id;
+    if (id === 'title' && this.titleLater && this.ready) { this.titleLater = false; Title.init(); if (!$('title').classList.contains('splash')) Title.boot('route'); } // (straight to its menu: the press-any-key is long past)
     this.cur = id; Title.visible(id === 'title');
     Input.ui = (code) => this.onUi(code);
     if (id === 'title') this.refreshTitle();

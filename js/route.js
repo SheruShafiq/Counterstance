@@ -56,9 +56,17 @@ const Route = {
     const want = this.now(); if (want == null || want === h) return;
     this.wrote = want; history.replaceState(null, '', location.pathname + location.search + want);
   },
+  // a Playground link (#playground/3): started behind the page's first loading veil by main.js (pgBoot), with only what the Playground
+  // draws warmed; the title, its own GPU device, the fall's rehearsal and every other place's burn left for when they are asked for
+  // (2026-12-08: 30 to 57 s of loading on the director's machines, nearly all of it for things a Playground link never shows)
+  started: false,
+  playground() {
+    if (typeof location === 'undefined' || /[?&]bot=1/.test(location.search) || (typeof ClubSlice !== 'undefined' && ClubSlice.on) || /[?&]room=/.test(location.search) || (typeof Net !== 'undefined' && (Net.invited || Net.guest_))) return null; // (an invite goes where the host goes: Net.init reads it after the menu's)
+    const r = this.parse(location.hash); return r && r.mode === 'playground' ? r : null;
+  },
   boot() { // Menu.setReady
     if (typeof location === 'undefined') return;
-    if (!(typeof ClubSlice !== 'undefined' && ClubSlice.started) && !this.go(this.parse(location.hash)) && AGENT && !agentWants('intro') && !Net.invited) Menu.unsplash('agent');
+    if (!this.started && !(typeof ClubSlice !== 'undefined' && ClubSlice.started) && !this.go(this.parse(location.hash)) && AGENT && !agentWants('intro') && !Net.invited) Menu.unsplash('agent');
     addEventListener('hashchange', () => { if (location.hash !== this.wrote) this.go(this.parse(location.hash)); }); // typed into the address while playing
     setInterval(() => this.follow(), 1000);
   },
