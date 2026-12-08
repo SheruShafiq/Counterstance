@@ -325,6 +325,7 @@ const Game = {
       if (Gfx.skip(now)) return; // the frame-rate cap (Settings → Graphics): this display frame comes too soon
       const raw = (now - (this.lastT || now)) / 1000, dtReal = clamp(raw, 0, 0.05); this.dtRaw = raw; // the clamp protects the simulation; the F3 overlay reads raw (2026-10-12: clamped, it hid every stall past 50 ms)
       this.lastT = now; Gfx.dynTick(raw); // (dynamic resolution, if it's on)
+      FX.frame++; // (the drawn-frame clock: an effect's hold and step count on it, js/fx.js FX.tl; once here, never in FX.update or the draw)
       if (R.sizeKey !== window.innerWidth + 'x' + window.innerHeight) { R.resize(); HUD.resize(); }
       Input.pollPad();
       if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);

@@ -51,6 +51,19 @@ const FX = {
   // forces: pulls and pushes on the moving particles (force). Vee's cue sheets, 2026-12-07 (veemove.js SHEETS); nothing else sets them
   darkIn: 0, sag: 0, sagIn: 0, sagP: 0, sagC: [0, 0, 0], rips: [], forces: [],
   sparkPos: new V3(), sparkI: 0,
+  // ── the timeline blocks (2026-12-08, slice 5: scratch/vee_moves/fx/g1/plan.md): opt-in fields on a spawn call's options, carried onto the
+  // particle (FX.tl). A call without them draws exactly as before. frame: the drawn-frame clock, bumped once a drawn frame by the game loop
+  // (Game.frame), never here or in the draw (which can run twice a frame); each particle keeps its birth frame f0. On a particle:
+  //  hold n    drawn frames at its peak, counting its first (its life does not run down till then; rise first if it has one)
+  //  rise n    drawn frames from birth to its peak (a curve's start to its peak, outCubic), before the hold
+  //  step 2|3  its drawn state (place, size, value) refreshed every 2nd / 3rd drawn frame, from its own birth (the sim runs every tick)
+  //  sizeC, valC  a named ease (falling from 1 to 0 over the life after the hold) or [start, peak, end, ease?]; value is brightness
+  //  exit 'cut' | 'shrink' | 'erode' | 'split', exitAt (drawn frames from birth; none: the life after the hold): cut, gone on that frame,
+  //            no tail fade; shrink, thins and shortens to nothing, its value crisp; erode (dust), eaten away from exitAt, no alpha fade;
+  //            split, replaced at exitAt by kids (2-4) smaller, shorter-lived children (kidLife s) that shrink or erode and never split
+  //  drift [x, y, z]  m/s added once at exitAt (dust breaking up, drifting off)
+  frame: 0,
+  TLK: ['hold', 'rise', 'step', 'sizeC', 'valC', 'exit', 'exitAt', 'kids', 'kidLife', 'drift'],
 
   init() {
     this.add_ = makeQuadSystem(6000, THREE.AdditiveBlending);
@@ -73,7 +86,29 @@ const FX = {
   reset() { if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); if (typeof Impact !== 'undefined') Impact.clear(); this.list.length = 0; this.ghosts.length = 0; this.rips.length = 0; this.forces.length = 0; this.darkIn = 0; this.sagP = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.blink = 0; this.flashLog.length = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
-  p(o) { this.list.push(o); return o; },
+  p(o) { o.f0 = this.frame; this.list.push(o); return o; },
+  tl(p, o) { if (!o || !p) return p; for (const k of this.TLK) if (o[k] !== undefined) { p[k] = o[k]; p.tl = true; }
+    if (p.tl) { p.L0 = Math.min(p.life, p.max); if (p.sizeC && p.pop) p.pop = false; } return p; }, // (L0: the life it shows; sizeC: the toon dust's pop stands down)
+  tlAge(p) { const a = this.frame - p.f0; return p.step > 1 ? Math.floor(a / p.step) * p.step : a; },
+  tlHeld(p) { return this.frame - p.f0 < (p.rise || 0) + (p.hold || 0); },
+  tlCurve(c, p, u) { if (typeof c === 'string') return 1 - Ease[c](u); const r = p.rise || 0, age = this.tlAge(p); if (r > 0 && age < r) return lerp(c[0], c[1], Ease.outCubic(age / r)); return lerp(c[1], c[2], (Ease[c[3]] || Ease.linear)(u)); },
+  // its value (brightness, 0..1, in place of the life left) or null (its own type's, as before); its size (a multiplier) and how far its exit is
+  tlU(p) { return clamp01(1 - p.life / p.L0); },
+  tlV(p) { if (p.valC) return this.tlCurve(p.valC, p, this.tlU(p)); return p.exit && p.exit !== 'split' ? 1 : null; },
+  tlX(p) { if (p.exitAt != null && p.eu0 == null) return 0; const e0 = p.eu0 || 0; return clamp01((this.tlU(p) - e0) / Math.max(1e-4, 1 - e0)); },
+  tlK(p) { return (p.sizeC ? this.tlCurve(p.sizeC, p, this.tlU(p)) : 1) * (p.exit === 'shrink' ? 1 - this.tlX(p) : 1); },
+  // a split: the parent's children, queued (FX.update adds them after its loop, under the cap)
+  tlKids(p, Q) {
+    const n = p.kids || crandi(2, 4), v = this.tlV(p) ?? clamp01(p.life / p.max), kl = p.kidLife || Math.max(3 / 60, p.life * 0.5);
+    for (let j = 0; j < n; j++) { const k = Object.assign({}, p); k.f0 = this.frame; k.hold = 0; k.rise = 0; k.kids = 0; k.exitAt = null; k.eu0 = null; k._d = null; k.drift = null; k.sizeC = null;
+      k.exit = p.t === T_CLOUD ? 'erode' : 'shrink'; k.valC = [v, v, 0]; k.life = k.max = k.L0 = kl * crand(0.8, 1); k.delay = 0;
+      if (p.slash) { const u0 = j / n, u1 = (j + 0.9) / n, ox = crand(-0.03, 0.03), oz = crand(-0.03, 0.03), x1 = p.x1, y1 = p.y1, z1 = p.z1; // (a line: in pieces along it, a little apart)
+        k.x1 = lerp(x1, p.x2, u0) + ox; k.y1 = lerp(y1, p.y2, u0); k.z1 = lerp(z1, p.z2, u0) + oz; k.x2 = lerp(x1, p.x2, u1) + ox; k.y2 = lerp(y1, p.y2, u1); k.z2 = lerp(z1, p.z2, u1) + oz; k.width = p.width * 0.6; }
+      else { if (k.vx !== undefined) { const an = ((j + 0.5) / n - 0.5) * 0.6 + crand(-0.08, 0.08), c = Math.cos(an), s = Math.sin(an), f = crand(0.85, 1.05); k.vx = (p.vx * c - p.vz * s) * f; k.vz = (p.vz * c + p.vx * s) * f; k.vy = p.vy * f; }
+        if (k.width) k.width = p.width * 0.6; if (k.len) k.len = p.len * 0.8; if (k.r) { k.r = p.r * 0.55; if (k.r1) k.r1 = p.r1 * 0.55; } if (k.size) k.size = p.size * 0.55;
+        if (p.t === T_CLOUD) { const a = crand(0, TAU); k.x += Math.cos(a) * p.r * 0.5; k.z += Math.sin(a) * p.r * 0.5; k.seed = p.seed + j * 7.3; } }
+      Q.push(k); }
+  },
   // a quad drawn for this frame only (projectiles, beams, telegraphs)
   now: [],
   quad(type, x, y, z, color, alpha, sx, { dir = null, sy = 0, rot = 0, thick = 0, add = true } = {}) {
@@ -118,7 +153,7 @@ const FX = {
     if (Math.random() < 0.6 * a) { const q = pts[Math.floor(Math.random() * n)]; this.ember(q[0], q[1], q[2], { vy: crand(1, 3), life: crand(0.5, 1.1), color: cpick(['#ff8a2a', '#ffe28a', '#ff2a55']) }); }
   },
   spark(x, y, z, vx, vy, vz, { color = '#fff', life = 0.35, width = 0.03, drag = 3, grav = 12, len = 0.04, add = true, cold = false } = {}) { // (cold: no blackbody, a neutral pale light: Vee's, 2026-12-07)
-    return this.p({ t: T_STREAK, x, y, z, vx, vy, vz, life, max: life, color, width, drag, grav, len, add, spark: true, cold });
+    return this.tl(this.p({ t: T_STREAK, x, y, z, vx, vy, vz, life, max: life, color, width, drag, grav, len, add, spark: true, cold }), arguments[6]);
   },
   // n sparks in a cone around (dx,dy,dz) with half-angle `spread` (radians)
   burst(x, y, z, n, { dir = null, spread = Math.PI, speed = [4, 12], colors = ['#fff'], life = [0.15, 0.45], width = [0.02, 0.05], grav = 14, drag = 3.5, len = 0.035 } = {}) {
@@ -192,8 +227,8 @@ const FX = {
   force(x, y, z, k, r = 2, life = 0.1) { this.forces.push({ x, y, z, k, r, life }); }, // (k m/s² toward the point, past 0; away, under; fading out over r)
   // particles made under fn run on the real clock while a hit-stop holds the game (a cue that plays with the sound through the freeze)
   real(fn) { const n0 = this.list.length; const r = fn(); for (let i = n0; i < this.list.length; i++) this.list[i].real = true; return r; },
-  glow(x, y, z, r, color, life = 0.2, { grow = 0 } = {}) { return this.p({ t: T_GLOW, x, y, z, r, color, life, max: life, grow, add: true }); },
-  star(x, y, z, size, { color = '#fff', life = 0.2, rot = 0 } = {}) { return this.p({ t: T_STAR, x, y, z, r: size, color, life, max: life, rot, add: true }); },
+  glow(x, y, z, r, color, life = 0.2, { grow = 0 } = {}) { return this.tl(this.p({ t: T_GLOW, x, y, z, r, color, life, max: life, grow, add: true }), arguments[6]); },
+  star(x, y, z, size, { color = '#fff', life = 0.2, rot = 0 } = {}) { return this.tl(this.p({ t: T_STAR, x, y, z, r: size, color, life, max: life, rot, add: true }), arguments[4]); },
   ring(x, y, z, r0, r1, { color = '#fff', life = 0.35, thick = 0.06, ground = false, ease = 'outCubic', add = true } = {}) {
     return this.p({ t: ground ? T_GROUND_RING : T_RING, x, y, z, r0, r1, r: r0, color, life, max: life, thick, ease, add });
   },
@@ -202,7 +237,7 @@ const FX = {
     for (let i = 0; i < n; i++) {
       const a = crand(0, TAU);
       this.p({ t: T_SOFT, x: x + crand(-0.15, 0.15), y: y + crand(0, 0.1), z: z + crand(-0.15, 0.15), vx: dir[0] * speed * crand(0.3, 1) + Math.cos(a) * crand(0, 0.8), vy: crand(0, up), vz: dir[1] * speed * crand(0.3, 1) + Math.sin(a) * crand(0, 0.8), r: crand(size[0], size[1]), grow: 0.8, life: 0, max: 0, color, alpha: 0.35, drag: 3, add: false });
-      const q = this.list[this.list.length - 1]; q.life = q.max = crand(life[0], life[1]);
+      const q = this.list[this.list.length - 1]; q.life = q.max = crand(life[0], life[1]); this.tl(q, arguments[4]);
     }
   },
   // the Palm Cloud (Combat Gods, R 4:46+06 to +18; Clyde's blasts, CS-222): a white cloud thrown out flat along a blast, drawn as hard torn
@@ -258,19 +293,19 @@ const FX = {
     }
   },
   shard(x, y, z, vx, vy, vz, { size = 0.12, color = '#2a2230', life = 1.4, grav = 20 } = {}) {
-    return this.p({ shard: true, x, y, z, vx, vy, vz, size, color, life, max: life, grav, rx: crand(0, TAU), ry: crand(0, TAU), vr: crand(-12, 12) });
+    return this.tl(this.p({ shard: true, x, y, z, vx, vy, vz, size, color, life, max: life, grav, rx: crand(0, TAU), ry: crand(0, TAU), vr: crand(-12, 12) }), arguments[6]);
   },
   // a slash hanging in space: grows from p1 toward p2, then fades (instant: full length on frame 0; add=false: opaque ink stroke on WebGPU)
   // the Weight discharged into the floor (Vee, 2026-12-07): white light racing out from where it went in along jagged cracks, each piece
   // lit a beat after the one before it (rate s), white-hot, cooling to pale and gone (webgpu/fx.js: a slash with glow). dir/spread: the
   // way it runs (a dash's push: back from the foot); k its brightness
   discharge(x, y, z, n, R, { dir = null, spread = TAU, life = 0.4, width = 0.03, k = 1.6, rate = 0.012, segs = 3, r0 = 0, instant = false } = {}) {
-    const a0 = dir ? Math.atan2(dir[0], dir[1]) : 0; if (instant) rate = 0; // (instant: every piece drawn whole from its first frame, so it shows through a hitstop)
+    const a0 = dir ? Math.atan2(dir[0], dir[1]) : 0, o = arguments[5]; if (instant) rate = 0; // (instant: every piece drawn whole from its first frame, so it shows through a hitstop)
     for (let i = 0; i < n; i++) {
       let a = dir ? a0 + crand(-spread / 2, spread / 2) : crand(0, TAU), px = x + Math.sin(a) * r0, pz = z + Math.cos(a) * r0; const L = R * crand(0.55, 1.1); // (r0: the lines start a little out from the contact, so they never pile up into one white blot there)
       for (let s = 0; s < segs; s++) { a += crand(-0.55, 0.55); const st = L / segs, qx = px + Math.sin(a) * st, qz = pz + Math.cos(a) * st;
-        const p = this.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color: '#ffffff', width: width * (1 - s * 0.22), life: life * (1 - s * 0.12), delay: s * rate, instant }); p.glow = k * (1 - s * 0.15);
-        if (s === 0 && cchance(0.45)) { const b = a + crand(0.5, 1.1) * (cchance(0.5) ? 1 : -1), bl = st * crand(0.5, 0.9), q2 = this.slashLine(qx, y + 0.03, qz, qx + Math.sin(b) * bl, y + 0.03, qz + Math.cos(b) * bl, { color: '#ffffff', width: width * 0.6, life: life * 0.8, delay: rate * 1.5, instant }); q2.glow = k * 0.7; }
+        const p = this.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color: '#ffffff', width: width * (1 - s * 0.22), life: life * (1 - s * 0.12), delay: s * rate, instant }); p.glow = k * (1 - s * 0.15); this.tl(p, o);
+        if (s === 0 && cchance(0.45)) { const b = a + crand(0.5, 1.1) * (cchance(0.5) ? 1 : -1), bl = st * crand(0.5, 0.9), q2 = this.slashLine(qx, y + 0.03, qz, qx + Math.sin(b) * bl, y + 0.03, qz + Math.cos(b) * bl, { color: '#ffffff', width: width * 0.6, life: life * 0.8, delay: rate * 1.5, instant }); q2.glow = k * 0.7; this.tl(q2, o); }
         px = qx; pz = qz; }
     }
   },
@@ -281,11 +316,11 @@ const FX = {
     for (let i = 0; i < n; i++) {
       const j = crand(-spread, spread), s = speed * crand(0.5, 1.15), vx = (ux - uz * j) * s + (dl > 1e-4 ? 0 : Math.cos(i / n * TAU) * s), vz = (uz + ux * j) * s + (dl > 1e-4 ? 0 : Math.sin(i / n * TAU) * s), r1 = crand(size[0], size[1]);
       const p = this.p({ t: T_CLOUD, x: x + crand(-0.06, 0.06), y: y + r1 * 0.45, z: z + crand(-0.06, 0.06), vx, vy: crand(0.1, 1) * up, vz, r: r1 * 0.35, r1, pop: true, life: 0, max: 0, color, alpha, drag: 7, add: false, self: true, toon: true, seed: crand(0, 97), rot: crand(0, TAU) });
-      p.life = p.max = crand(life[0], life[1]);
+      p.life = p.max = crand(life[0], life[1]); this.tl(p, arguments[4]);
     }
   },
   slashLine(x1, y1, z1, x2, y2, z2, { color = '#fff', width = 0.06, life = 0.3, delay = 0, add = true, instant = false, cold = false } = {}) {
-    return this.p({ t: T_STREAK, slash: true, x1, y1, z1, x2, y2, z2, color, width, life: life + delay, max: instant ? life / 0.8 : life, delay, add, sprayed: instant, cold });
+    return this.tl(this.p({ t: T_STREAK, slash: true, x1, y1, z1, x2, y2, z2, color, width, life: life + delay, max: instant ? life / 0.8 : life, delay, add, sprayed: instant, cold }), arguments[6]);
   },
   text(x, y, z, str, opts = {}) { return HUD.worldText(x, y, z, str, opts); },
   // A verb (GUARDED, OPEN, READ...): the story shows each only its first three times a session, and never with hints off;
@@ -428,11 +463,17 @@ const FX = {
 
   // ── simulation ──────────────────────────────────────────────────────────
   update(dt, dtReal = 0) {
-    const L = this.list;
+    const L = this.list, KQ = this.kidQ || (this.kidQ = []);
     let heat = 0, hx = 0, hy = 0, hz = 0;
     for (let i = L.length - 1; i >= 0; i--) {
       const p = L[i];
-      p.life -= dt;
+      if (p.tl) { // (a timeline's: its exit on its frame, held at its peak till its hold is through)
+        if (p.exitAt != null && this.frame - p.f0 >= p.exitAt) {
+          if (p.exit === 'cut' || p.exit === 'split') { if (p.exit === 'split') this.tlKids(p, KQ); L[i] = L[L.length - 1]; L.pop(); continue; }
+          if (p.eu0 == null) { p.eu0 = this.tlU(p); if (p.drift && p.vx !== undefined) { p.vx += p.drift[0]; p.vy += p.drift[1]; p.vz += p.drift[2]; } } }
+        if (!this.tlHeld(p)) p.life -= dt;
+        if (p.life <= 0 && p.exit === 'split' && p.exitAt == null) this.tlKids(p, KQ);
+      } else p.life -= dt;
       if (p.weld) p.T -= p.cool * dt;
       if (p.life <= 0 || (p.weld && p.T <= 0)) { L[i] = L[L.length - 1]; L.pop(); continue; }
       if (p.weld) {
@@ -452,6 +493,7 @@ const FX = {
       if (p.grow) p.r += p.grow * dt;
       if (p.pop) p.r = p.r1 * Math.min(1, 0.35 + 0.65 * (p.max - p.life) / 0.05) * (1 + 0.25 * (1 - p.life / p.max)); // (toon dust: to its size in three frames, then a slow swell)
     }
+    if (KQ.length) { for (const k of KQ) if (L.length < 2600) L.push(k); KQ.length = 0; } // (a split's children, after the loop (it swaps and pops); refused past the cap, the parent gone all the same)
     for (let i = this.forces.length - 1; i >= 0; i--) if ((this.forces[i].life -= dt) <= 0) this.forces.splice(i, 1);
     for (let i = this.arcs.length - 1; i >= 0; i--) { const C = this.arcs[i]; C.t += dt; if (C.t > C.sweep) C.life -= dt; if (C.life <= 0) this.arcs.splice(i, 1); }
     for (let i = this.ghosts.length - 1; i >= 0; i--) { const g = this.ghosts[i]; g.life -= dt; g.alpha = g.a0 * Math.max(0, g.life / g.max); if (g.life <= 0) this.ghosts.splice(i, 1); }
@@ -502,7 +544,7 @@ const FX = {
     if (this.darkIn > 0) { want = Math.min(want, 1 - this.darkIn * (1 - lo)); this.darkIn = 0; } // (a held dark: Vee's coil)
     this.sagP = Math.max(0, this.sagP - dtReal * 6); this.sag = Math.min(1, this.sagIn + this.sagP) * (Settings.get('motionFx') > 0 ? 1 : 0); this.sagIn = 0;
     for (let i = this.rips.length - 1; i >= 0; i--) if ((this.rips[i].t += dtReal) >= this.rips[i].life) this.rips.splice(i, 1);
-    if (Time.hitstop > 1e-6) for (const p of this.list) if (p.real) { p.life -= dtReal; if (p.vx !== undefined && !p.slash) { if (p.drag) { const k = Math.exp(-p.drag * dtReal); p.vx *= k; p.vy *= k; p.vz *= k; } if (p.grav) p.vy -= p.grav * dtReal; p.x += p.vx * dtReal; p.y += p.vy * dtReal; p.z += p.vz * dtReal; } if (p.grow) p.r += p.grow * dtReal; } // (a real-clock particle through a hit-stop: FX.real)
+    if (Time.hitstop > 1e-6) for (const p of this.list) if (p.real) { if (!p.tl || !this.tlHeld(p)) p.life -= dtReal; if (p.vx !== undefined && !p.slash) { if (p.drag) { const k = Math.exp(-p.drag * dtReal); p.vx *= k; p.vy *= k; p.vz *= k; } if (p.grav) p.vy -= p.grav * dtReal; p.x += p.vx * dtReal; p.y += p.vy * dtReal; p.z += p.vz * dtReal; } if (p.grow) p.r += p.grow * dtReal; } // (a real-clock particle through a hit-stop: FX.real)
     // Soften the blackout (Settings → Comfort; the accessibility lane, 2026-11-04): the same darkness for as long (rule 3), reached over
     // 90 ms instead of in one frame, for eyes a hard cut to black hurts; off (the default) it snaps as it always has
     this.lit = want < this.lit ? (Settings.get('softDark') ? Math.max(want, this.lit - dtReal / 0.09) : want) : Math.min(want, this.lit + dtReal / 0.06);

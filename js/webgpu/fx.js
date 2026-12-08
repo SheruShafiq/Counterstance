@@ -134,7 +134,11 @@ const HALO = 1.05; // the colour round a core
 const T_FLAME = 10; // (this renderer's own kind: a flame, hotMaterial)
 const SPARK_PX = 1.4; // a spark or a line is never drawn thinner than this many pixels (thinner breaks into dots), its light kept the same
 
-const step = (age) => Math.max(0, age); // (an age as it is: they were held on the films' 24 frames a second, which read as drawn)
+const step = (age) => Math.max(0, age);
+const _tc = [0, 0, 0];
+// a stepped particle's drawn state (FX.tl step): its fields as they were on its last stepped frame, counted from its own birth (never the
+// clock's own phase, or a whole wake would freeze together and read as lag); a field the draw sets (a seed) stays on the copy
+function stepView(p) { const b = Math.floor((FX.frame - p.f0) / p.step); if (!p._d || p._db !== b) { p._d = Object.assign(p._d || {}, p); p._d._d = null; p._db = b; } return p._d; } // (an age as it is: they were held on the films' 24 frames a second, which read as drawn)
 
 export const Effects = {
   installed: false, lights: [], lit: null, pxK: null, fires: [], beams: [],
@@ -171,7 +175,7 @@ export const Effects = {
         if (p.gy === null || p.y >= p.gy || p.vy >= 0) continue;
         p.y = p.gy + 0.004; p.vy = -p.vy * 0.32; p.vx *= 0.7; p.vz *= 0.7; p.hits = (p.hits || 0) + 1;
         const heat = p.life / p.max, sp = Math.hypot(p.vx, p.vz);
-        if (p.hits <= 1 && heat > 0.5 && sp > 3 && L.length < cap && Math.random() < 0.3) { const a = Math.atan2(p.vz, p.vx) + crand(-0.9, 0.9), k = crand(0.5, 0.9);
+        if (p.hits <= 1 && heat > 0.5 && sp > 3 && !p.tl && L.length < cap && Math.random() < 0.3) { const a = Math.atan2(p.vz, p.vx) + crand(-0.9, 0.9), k = crand(0.5, 0.9);
           FX.spark(p.x, p.y, p.z, Math.cos(a) * sp * k, Math.abs(p.vy) * crand(0.6, 1.4) + crand(0.3, 1.2), Math.sin(a) * sp * k, { color: p.color, life: p.life * crand(0.5, 0.8), width: p.width * 0.7, drag: p.drag, grav: p.grav, len: p.len }); L[L.length - 1].hits = p.hits; }
       } else if (p.slash && p.width >= 0.06 && !p.sprayed && p.life <= p.max) { // a Counter's cut, as it opens: hot shavings thrown off along it
         p.sprayed = true; if (L.length >= cap) continue;
@@ -435,15 +439,18 @@ function syncFx() {
   };
   let sh = 0;
   const SM = F.shardMesh, m4 = _sm4, q = _sq, e = _se, sc = _ssc, ps = _sps;
-  for (const p of F.list) {
-    const a = clamp01(p.life / p.max);
+  for (const p0 of F.list) {
+    // (a timeline's, js/fx.js FX.tl: on a step, the state drawn is the one taken on its last stepped frame, from its own birth; its value in
+    // place of the life left, its size from its curve and its exit. Nothing here changes it: this runs once per camera)
+    const p = p0.step > 1 ? stepView(p0) : p0, tv = p.tl ? F.tlV(p) : null, tk = p.tl ? F.tlK(p) : 1;
+    let a = clamp01(p.life / p.max); if (tv != null) a = tv;
     if (p.shard) {
       if (sh >= 500) continue;
-      e.set(p.rx, p.ry, 0); q.setFromEuler(e); const u = Math.min(1, a * (p.eo ? 2.5 : 3)); sc.setScalar(p.size * (p.eo ? u * u * (3 - 2 * u) : u)); ps.set(p.x, p.y, p.z); // (eo: shrunk out eased, Vee's landing grit and flecks. 2026-12-08: the position set again, 44dd9444 had left it in this comment and every shard drew at the world's origin)
+      e.set(p.rx, p.ry, 0); q.setFromEuler(e); const u = Math.min(1, a * (p.eo ? 2.5 : 3)); sc.setScalar(p.size * (p.eo ? u * u * (3 - 2 * u) : u) * tk); ps.set(p.x, p.y, p.z); // (eo: shrunk out eased, Vee's landing grit and flecks. 2026-12-08: the position set again, 44dd9444 had left it in this comment and every shard drew at the world's origin)
       m4.compose(ps, q, sc); SM.setMatrixAt(sh, m4); { const v = linRGB(p.color); _c.setRGB(v[0], v[1], v[2], THREE.LinearSRGBColorSpace); } SM.setColorAt(sh, _c); sh++;
       continue;
     }
-    const S = p.add ? A : N, aS = clamp01(1 - step(p.max - p.life) / p.max); // aS: the life left
+    const S = p.add ? A : N, aS = tv != null ? tv : clamp01(1 - step(p.max - p.life) / p.max); // aS: the life left
     if (p.weld) { // welding spatter: a bead's colour is its heat (js/fx.js weldColor); a hot one is a needle with a white core
       const c = weldColor(p.T), al = Math.min(1, p.T * 4);
       if (p.t === T_GLOW) push(S, p.x, p.y, p.z, 0, 0, 0, p.glob ? p.r * (0.5 + 0.5 * p.T) : p.r, 0, c, al * (p.glob ? 0.7 + 0.3 * Math.sin((Time.game + p.seed) * 40) : 1), T_GLOW, 0, 0);
@@ -459,8 +466,9 @@ function syncFx() {
       case T_STREAK: {
         if (p.slash) { // a blade's light left in the air (the Release's web of cuts), a hot scrape on the floor: soft, drawn in fast, thinning
           if (p.life > p.max) break; // (not yet: delayed)
-          if (p.glow) { const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 7)), x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow), L = Math.hypot(x2 - p.x1, y2 - p.y1, z2 - p.z1) || 0.001; // (a discharge: white light, no blackbody: white-hot, cooling to pale, thinning)
-            push(S, (p.x1 + x2) / 2, (p.y1 + y2) / 2, (p.z1 + z2) / 2, (x2 - p.x1) / L, (y2 - p.y1) / L, (z2 - p.z1) / L, L, p.width * (0.5 + 0.5 * aS), aS > 0.45 ? '#ffffff' : '#c9ced6', p.glow * Math.min(1, aS * 1.8) * (0.4 + 0.6 * aS), T_STREAK, 0, aS * aS); break; }
+          if (p.glow) { const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 7)), x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow); // (a discharge: white light, no blackbody: white-hot, cooling to pale, thinning)
+            const e1 = p.exit === 'shrink' ? F.tlX(p) : 0, x1 = lerp(p.x1, x2, e1), y1 = lerp(p.y1, y2, e1), z1 = lerp(p.z1, z2, e1), L = Math.hypot(x2 - x1, y2 - y1, z2 - z1) || 0.001; // (a timeline's shrink: eaten from its start toward its end, the oldest end of a scar)
+            push(S, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, (x2 - x1) / L, (y2 - y1) / L, (z2 - z1) / L, L, p.tl ? p.width * tk : p.width * (0.5 + 0.5 * aS), aS > 0.45 ? '#ffffff' : '#c9ced6', p.glow * Math.min(1, aS * 1.8) * (0.4 + 0.6 * aS), T_STREAK, 0, aS * aS); break; }
           const u = 1 - p.life / p.max, grow = Ease.outExpo(Math.min(1, u * 5));
           const x2 = lerp(p.x1, p.x2, grow), y2 = lerp(p.y1, p.y2, grow), z2 = lerp(p.z1, p.z2, grow);
           let dx = x2 - p.x1, dy = y2 - p.y1, dz = z2 - p.z1; const L = Math.hypot(dx, dy, dz) || 0.001; dx /= L; dy /= L; dz /= L;
@@ -470,8 +478,8 @@ function syncFx() {
           break;
         }
         { // a spark: a needle along its flight, hot metal cooling (hotMaterial)
-          const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, L = Math.max(0.05, sp * p.len * 1.2);
-          push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.width * 0.7 * (0.5 + 0.5 * a), p.cold ? (a > 0.5 ? '#f2f5fa' : '#c9ced6') : p.color, Math.min(1, a * 1.6), T_STREAK, p.cold ? 0 : 1, a * a); // (cold: Vee's, white cooling to pale cool grey, no blackbody)
+          const sp = Math.hypot(p.vx, p.vy, p.vz) || 0.001, L = Math.max(0.05, sp * p.len * 1.2) * tk; // (a timeline's: its value in place of a (a cold one's white or grey, a warm one's heat), its size from its curve and exit only)
+          push(S, p.x - p.vx / sp * L / 2, p.y - p.vy / sp * L / 2, p.z - p.vz / sp * L / 2, p.vx / sp, p.vy / sp, p.vz / sp, L, p.tl ? p.width * 0.7 * tk : p.width * 0.7 * (0.5 + 0.5 * a), p.cold ? (a > 0.5 ? '#f2f5fa' : '#c9ced6') : p.color, Math.min(1, a * 1.6), T_STREAK, p.cold ? 0 : 1, a * a); // (cold: Vee's, white cooling to pale cool grey, no blackbody)
         }
         break;
       }
@@ -488,8 +496,12 @@ function syncFx() {
         break;
       }
       case T_RING: break; // (a ring in the air: struck air shows nothing, and a hoop of light, however faint, read as drawn; its flash still lights the world: light())
-      case T_STAR: { const s = p.r * (0.5 + 0.5 * Ease.outCubic(aS)); push(S, p.x, p.y, p.z, 0, 0, 0, s, 0, p.color, Math.sqrt(aS), T_STAR, p.rot, 0); break; }
-      case T_CLOUD: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, p.toon ? -1 - p.seed : p.seed, p.color, p.alpha * Math.min(1, a / 0.08) * (p.self ? 1 : 0.25 + 0.75 * F.lit), T_CLOUD, p.rot, 1 - aS); break;
+      case T_STAR: { const s = p.r * (p.tl ? tk : 0.5 + 0.5 * Ease.outCubic(aS)); push(S, p.x, p.y, p.z, 0, 0, 0, s, 0, p.color, Math.sqrt(aS), T_STAR, p.rot, 0); break; }
+      case T_CLOUD: if (p.tl) { // (a timeline's dust: its size from its curve, its value kept in the grey band it draws in (a darker shade of its colour, never
+        // its alpha: a hard shape never turns to fog), eroded from its exit on, no fade at its tail)
+        const er = p.exit === 'erode', ag = er ? (p.exitAt != null && p.eu0 == null ? 0 : p.exitAt != null ? 0.16 + 0.84 * F.tlX(p) : F.tlU(p)) : 1 - aS, c = linRGB(p.color), kv = p.valC ? lerp(0.6, 1, clamp01(tv)) : 1;
+        push(S, p.x, p.y, p.z, 0, 0, 0, (p.sizeC ? p.r1 || p.r : p.r) * tk, p.toon ? -1 - p.seed : p.seed, kv === 1 ? p.color : (_tc[0] = c[0] * kv, _tc[1] = c[1] * kv, _tc[2] = c[2] * kv, _tc), p.alpha * (er || p.exit ? 1 : Math.min(1, clamp01(p.life / p.max) / 0.08)) * (p.self ? 1 : 0.25 + 0.75 * F.lit), T_CLOUD, p.rot, ag); break; }
+        push(S, p.x, p.y, p.z, 0, 0, 0, p.r, p.toon ? -1 - p.seed : p.seed, p.color, p.alpha * Math.min(1, a / 0.08) * (p.self ? 1 : 0.25 + 0.75 * F.lit), T_CLOUD, p.rot, 1 - aS); break;
       case T_EMBER: { const fl = 0.6 + 0.4 * Math.sin((Time.game + p.seed) * 20); push(S, p.x, p.y, p.z, 0, 0, 0, p.r * 0.8, 0, p.color, a * fl, T_EMBER, 0, 0); break; }
       case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r * 0.8, (p.seed ??= Math.random() * 40), p.color, Math.min(1, (p.alpha || 0.3) * 1.3) * Math.min(1, a * 4), T_SOFT, 0, 1 - a); break; // (a puff holds its body and shrinks, where the old one faded)
       case T_BLOB: { // a drop (ink, blood): in flight a bead drawn along its flight, landed a flat splat that stays its while
