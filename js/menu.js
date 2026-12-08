@@ -305,7 +305,12 @@ const Menu = {
     range('gpreset', 'gfxPreset', (v) => ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][v] || 'CUSTOM', (v) => { if (v < 4) Gfx.applyPreset(v); else Settings.set('gfxPreset', 4); });
     range('resh', 'resH', (v) => RES_NAMES[v] + (RES_H[v] && RES_H[v] > (window.innerHeight || 0) * (window.devicePixelRatio || 1) ? ' (SCREEN)' : ''), (v) => { Settings.set('resH', v); Gfx.applyRes(); });
     check('dynres', 'dynRes'); range('fpscap', 'fpsCap', (v) => (FPS_CAPS[v] ? `${FPS_CAPS[v]} FPS` : 'OFF'));
-    range('aa', 'aa', (v) => ['OFF', 'MSAA 2×', 'MSAA 4×'][v] + (Gfx.aaLive() ? '' : ' (NOT USED)')); range('bloomq', 'bloomQ', (v) => ['OFF', 'HALF RES', 'FULL RES'][v]);
+    { // anti-aliasing: Off / 4x where the frame is WebGPU's (it has no 2x), Off / 2x / 4x on WebGL 2 (gfx.js aaSteps)
+      const el = $('s-aa'), o = $('o-aa'), two = () => Gfx.aaSteps() === 2; el.dataset.key = 'aa';
+      const show = () => { const a = Settings.get('aa'); el.max = two() ? 1 : 2; el.value = two() ? (a > 0 ? 1 : 0) : a; o.textContent = two() ? (a > 0 ? 'MSAA 4×' : 'OFF') : ['OFF', 'MSAA 2×', 'MSAA 4×'][a]; };
+      show(); this.syncers.push(show); el.addEventListener('input', () => { const v = +el.value; Settings.set('aa', two() ? (v ? 2 : 0) : v); show(); });
+    }
+    range('bloomq', 'bloomQ', (v) => ['OFF', 'HALF RES', 'FULL RES'][v]);
     range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
     range('shake', 'shake', pct);
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });

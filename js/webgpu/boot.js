@@ -68,6 +68,7 @@ export const WGPU = {
     const fail = (why, e) => { this.lost = why; if (typeof window !== 'undefined' && window.CS_FAIL) window.CS_FAIL(why, e); };
     r.onDeviceLost = (i) => fail('The graphics device was lost (' + ((i && (i.reason || i.message)) || 'no reason given') + '). Reloading starts it again.'); // (WebGL 2's context lost; WebGPU's below)
     r.init().then(() => { this.ready = true; this.backend = r.backend.isWebGPUBackend ? 'webgpu' : 'webgl2'; console.log('[gpu] three r' + T.REVISION + ' on ' + this.backend + (this.adapter && this.adapter.info && this.backend === 'webgpu' ? ' · ' + [this.adapter.info.vendor, this.adapter.info.architecture, this.adapter.info.description].filter(Boolean).join(' ') : ''));
+      if (typeof Gfx !== 'undefined' && Gfx.applyAA) { Gfx.applyAA(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); } // (the backend known now: its samples, and the menu's choices)
       const dev = r.backend.device; if (dev && dev.lost) dev.lost.then((i) => { fail('The graphics device was lost (' + [i && i.reason, i && i.message].filter(Boolean).join(': ') + '). Reloading starts it again.'); }); },
       (e) => { this.startError = this.startError || String((e && (e.stack || e.message)) || e); fail("The graphics didn't start on this browser: " + ((e && e.message) || e), e); });
     this.r = r; return r;
@@ -88,7 +89,9 @@ export const WGPU = {
     const ssrOn = new URLSearchParams(location.search).get('ssr') === '1';
     // (the scene pass multisampled, 4x, everywhere: without it the dome's ribs and cables, floor seams, the 1-pixel stars and a figure's white
     // contour crawled and blinked with every move of the camera, the bloom blinking with them; ?aa=0 none, to compare)
-    const scene = pass(R.scene, R.camera, { samples: !ssrOn && !/[?&]aa=0/.test(location.search) ? 4 : 0 }), color = scene.getTextureNode('output');
+    // (and Settings → Anti-aliasing since 2026-12-08: Off, or 4x; WebGL 2 also 2x. js/gfx.js applyAA changes it live)
+    this.aaForced0 = ssrOn || /[?&]aa=0/.test(location.search);
+    const scene = pass(R.scene, R.camera, { samples: typeof Gfx !== 'undefined' && Gfx.aaSamples ? Gfx.aaSamples() : this.aaForced0 ? 0 : 4 }), color = scene.getTextureNode('output');
     let lit = color;
     if (ssrOn) {
       // (normals at half precision: in 8 bits a flat floor's reflected rays drifted over a room's distance, in steps)

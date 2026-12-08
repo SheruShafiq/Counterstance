@@ -35,21 +35,30 @@ const Gfx = {
   gpuName() {
     try { const a = window.WGPU && WGPU.adapter && WGPU.adapter.info; if (a) return [a.vendor, a.architecture, a.device, a.description].filter(Boolean).join(' ') || 'WebGPU'; } catch (e) { /* unknown */ }
     try { const gl = this.gl(), d = gl && gl.getExtension('WEBGL_debug_renderer_info'); if (d) return String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)); } catch (e) { /* unknown */ }
-    return '';
+    return (typeof FallDiag !== 'undefined' && FallDiag.glName && FallDiag.glName()) || ''; // (before the WebGL 2 renderer has its context: a throwaway one's name)
   },
   gl() { const r = R.renderer, b = r && r.backend; if (b && b.gl) return b.gl; const c = r && r.getContext && r.getContext(); return c && c.getExtension ? c : null; }, // (a WebGL context, if the frame has one)
   // the GPU's queue drained: WebGPU's submitted work done, or WebGL's finish
   async drain() { const b = R.renderer && R.renderer.backend; if (b && b.device) { await b.device.queue.onSubmittedWorkDone(); return; } const gl = this.gl(); if (gl) gl.finish(); },
+  // (2026-12-08, the perf report: a Core Ultra's integrated Arc read as a discrete card, High at 1440p and 4x; the name and the WebGL
+  // model together, so WebGPU's family alone ("intel xe-lpg") still says which. A discrete Arc is matched by name (A/B and three digits,
+  // or its Xe-HPG architecture); every other Intel is integrated: Medium, 1080p, anti-aliasing off. Apple: High, 4x, 1080p. NVIDIA and
+  // AMD's cards as they were)
   detect() {
-    const gpu = this.gpuName();
+    const gpu = this.gpuName(), all = gpu + ' ' + ((typeof FallDiag !== 'undefined' && FallDiag.glName && FallDiag.glName()) || '');
     const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
-    const preset = phone ? 1 : /nvidia|geforce|rtx|radeon rx|radeon pro/i.test(gpu) ? 3 : /intel/i.test(gpu) && !/arc/i.test(gpu) ? 1 : 2; // (Apple M-series and the rest: High)
-    return { gpu, phone, preset, resH: phone ? 1 : 4 }; // phone 720p (it drew ~670 lines on auto); desktop 1440p (the M4 Air's screen as it was)
+    const arc = /\barc\b.*\b[ab]\d{3}\b|\bxe2?-hpg\b/i.test(all), igpu = /intel/i.test(all) && !arc && !/nvidia|geforce|radeon/i.test(gpu), apple = /apple/i.test(all);
+    const preset = phone || igpu ? 1 : /nvidia|geforce|rtx|radeon rx|radeon pro/i.test(all) ? 3 : 2; // (Apple M-series and the rest: High)
+    return { gpu: all.trim(), phone, igpu, apple, preset, resH: phone ? 1 : igpu || apple ? 3 : 4, aa: igpu ? 0 : null }; // phone 720p (it drew ~670 lines on auto); desktop 1440p, 1080p on integrated Intel and Apple
   },
+  DETECT_V: 2, // (the detection's version: a device classed anew by a newer detection is set up again once, unless the player chose Custom)
   firstRun() {
-    if (Settings.get('gfxPreset') >= 0) return; // chosen before
+    const was = Settings.get('gfxPreset'), v = Settings.get('gfxDetect') || 0;
+    if (was >= 0 && (was === 4 || v >= this.DETECT_V)) return; // chosen before (Custom is never overwritten)
     const d = this.detect(); this.detected = d;
-    Settings.set('resH', d.resH); this.applyPreset(d.preset);
+    // (one who has played before is set up again only if the new detection classes the device anew: integrated Intel, Apple; the others keep theirs)
+    if (was < 0 || d.igpu || d.apple) { Settings.set('resH', d.resH); this.applyPreset(d.preset); if (d.aa != null) { this.quiet = true; Settings.set('aa', d.aa); this.quiet = false; this.apply(); } }
+    Settings.set('gfxDetect', this.DETECT_V);
   },
   applyPreset(i) { const P = GFX_PRESETS[i]; if (!P) return; this.quiet = true; for (const k of GFX_KEYS) Settings.set(k, P[k]); this.quiet = false; Settings.set('gfxPreset', i); this.apply(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); },
   // a knob moved by hand: the preset becomes Custom (unless it still matches one)
@@ -67,9 +76,13 @@ const Gfx = {
     if (!R.renderer) return; const pr = this.pixelRatio();
     if (Math.abs(R.renderer.getPixelRatio() - pr) > 0.005) { R.renderer.setPixelRatio(pr); if (R.composer && R.composer.setPixelRatio) R.composer.setPixelRatio(pr); R.resize(); }
   },
-  // (MSAA was the old composer's; r187's passes draw without it, so the row has nothing to set: aaLive() false, and the menu says so)
-  aaLive() { const t = R.composer && R.composer.renderTarget1; return !!(t && R.renderer.capabilities && R.renderer.capabilities.isWebGL2); },
-  applyAA() { if (!this.aaLive()) return; const t = R.composer.renderTarget1, n = [0, 2, 4][Settings.get('aa')] ?? 4; if (t.samples !== n) { t.samples = n; t.dispose(); } },
+  // The scene pass's multisampling (js/webgpu/boot.js), live on either backend (2026-12-08: the row did nothing, 4x was fixed). WebGPU
+  // draws 1 or 4 samples, nothing between (three r187 WebGPUUtils.getSampleCount): there Off or 4x, saved 1 and 2 both 4x, so a saved
+  // Medium keeps the picture it had. WebGL 2: Off, 2x, 4x. ?aa=0 and ?ssr=1 still mean none.
+  aaLive() { return !!(window.WGPU && WGPU.scenePass && WGPU.scenePass.renderTarget); },
+  aaSteps() { return window.WGPU && (WGPU.backend === 'webgpu' || (!WGPU.backend && WGPU.adapter && !WGPU.forceGL)) ? 2 : 3; }, // (Off/4x, or Off/2x/4x)
+  aaSamples() { if (window.WGPU && WGPU.aaForced0) return 0; const a = Settings.get('aa') | 0; return this.aaSteps() === 2 ? (a > 0 ? 4 : 0) : [0, 2, 4][a] ?? 4; },
+  applyAA() { if (!this.aaLive()) return; const P = WGPU.scenePass, t = P.renderTarget, n = this.aaSamples(); if ((t.samples | 0) !== n) { P.options.samples = n; t.samples = n; t.dispose(); } },
   // bloom at half resolution (Low) or full (High); off is R.render's (it re-enables bloom every frame outside impact frames)
   applyBloom() {
     // r187's bloom node sizes itself to the frame at its own scale: Full is its 0.5 (the look as it is), Half a quarter
