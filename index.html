@@ -260,12 +260,33 @@
   body.loading #title, body.loading #title * { animation-play-state: paused !important; } /* the logo's cut waits for the veil to lift */
   .lv-t { font: 400 12px/1 "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: 0.04em; text-transform: lowercase; color: rgba(242,241,236,0.5); }
   .lv-t::before { content: "$ "; color: rgba(242,241,236,0.3); }
+  /* what the game runs on, under the veil (js/falldiag.js writes it): small enough to ignore, there to read when a load hangs */
+  .lv-info { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); padding: 0 16px; text-align: center; font: 400 10px/1.5 "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; color: rgba(242,241,236,0.32); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+  /* a start that failed: over everything, the reason and how to get going again (window.CS_FAIL) */
+  #cs-fail { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 16px; background: var(--ink); cursor: pointer; }
+  #cs-fail[hidden] { display: none; }
+  #cs-fail .lv-in { max-width: min(640px, 100%); }
+  #cs-fail .cf-why { font: 400 13px/1.6 "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; color: #ff8a7a; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #cs-fail .cf-do { font: 400 12px/1.6 "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; color: rgba(242,241,236,0.7); }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
 </head>
 <body>
 <script>document.body.classList.add('loading');</script>
-<div id="loadveil"><div class="lv-in"><div class="lv-seal"><span style="opacity:.45">&gt;</span>counterstance</div><div class="lv-bar"></div><div class="lv-t" id="lv-t">Loading</div></div></div>
+<div id="loadveil"><div class="lv-in"><div class="lv-seal"><span style="opacity:.45">&gt;</span>counterstance</div><div class="lv-bar"></div><div class="lv-t" id="lv-t">Loading</div></div><div class="lv-info" id="lv-info">starting · F8 copies a report</div></div>
+<div id="cs-fail" hidden><div class="lv-in"><div class="lv-seal"><span style="opacity:.45">&gt;</span>counterstance</div><div class="cf-why" id="cf-why"></div><div class="cf-do">Click or press any key to reload. F8 copies a report to paste to us.</div></div></div>
+<script>
+// A start that failed ends here, never on an endless loading veil (the renderer's module not loading, the GPU not starting, a script that
+// never arrives, the graphics device lost later): the reason over everything, a click or a key reloads. The first reason is the one kept.
+window.CS_FAIL = function (why, err) {
+  if (err) console.error('[start] ' + why, err);
+  if (window.CS_FAILED) return; window.CS_FAILED = String(why);
+  try { if (window.FallDiag) { FallDiag.d.fail = window.CS_FAILED; FallDiag.save(); } } catch (e) { /* the report goes without it */ }
+  var el = document.getElementById('cs-fail'); if (!el) return; document.getElementById('cf-why').textContent = window.CS_FAILED; el.hidden = false;
+  el.onclick = function () { location.reload(); };
+  addEventListener('keydown', function (e) { if (e.code !== 'F8' && !e.repeat) location.reload(); });
+};
+</script>
 <canvas id="gl" aria-label="Counterstance"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 
@@ -576,7 +597,7 @@
   // WebGPU backend where the browser has it, its WebGL 2 backend under the same node materials where it doesn't or on ?gl=1; the solo
   // partner's hidden game, ?bot=1, on an inert one that draws nothing)
   window.CS_GPU = true;
-  { const boot = await import('./js/webgpu/boot.js'); boot.WGPU.forceGL = /[?&](gl=1|gpu=0)/.test(location.search); boot.WGPU.inert = /[?&]bot=1/.test(location.search); await boot.start(); }
+  { const boot = await import('./js/webgpu/boot.js').catch((e) => { CS_FAIL("The game's renderer didn't load (js/webgpu/boot.js): " + ((e && e.message) || e), e); throw e; }); boot.WGPU.forceGL = /[?&](gl=1|gpu=0)/.test(location.search); boot.WGPU.inert = /[?&]bot=1/.test(location.search); await boot.start().catch((e) => { CS_FAIL("The graphics didn't start: " + ((e && e.message) || e), e); throw e; }); }
   const files = ['util', 'falldiag', 'defaults', 'audio', 'deepkit', 'deep-vee', 'deep-ui', 'music', 'fightmusic', 'clubmusic', 'scenemusic', 'storymusic', 'input', 'kernels', 'jobs', 'variant', 'time', 'hits', 'render', 'fx', 'shafts', 'beats', 'beatfx', 'rig', 'hard', 'meshfile', 'stitch', 'dress', 'modelskin', 'rigwear', 'manpu', 'anims', 'cast', 'casting', 'world', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'hook', 'deflect', 'enemies', 'bodies', 'ragdoll', 'physworld', 'boss', 'drones', 'cycle', 'hazards', 'breakables', 'impact', 'oath', 'unlocks', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'preview', 'menu', 'gfx', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'samples', 'pull', 'veemove', 'embodied', 'cutscene', 'touch', 'town', 'crowd', 'plan', 'plans/club', 'plans/approach', 'plans/chapel', 'plans/yard', 'yardplay', 'mbclips-data', 'mbclips', 'heart', 'campaign', 'prologue', 'descent', 'pencil', 'introsound', 'dialogue', 'story', 'diegetic', 'club', 'clubdance', 'clublights', 'clubdoor', 'day2', 'roof', 'townlines', 'townlife', 'chapter4', 'chapter5', 'chapter6', 'chapter7', 'storypose', 'unlockbeats', 'teach', 'parryteach', 'viewer', 'news', 'whatsnew', 'notice', 'latency', 'replay', 'theatre', 'stutter', 'mixer', 'report', 'bot', 'seats', 'farbody', 'synergy', 'desync', 'route', 'streamer', 'clubslice', 'main'];
   // (a script that doesn't arrive is asked for again, three times, before the boot gives up: the user's wife on her iPhone 16 Pro Max,
   // 2026-10-17, FB-952: "Error was given something along the lines of not being able to find 'job'". One dropped request out of the ~70
@@ -586,7 +607,9 @@
   // were fetched one after another, a round trip each: over a 40 ms connection the ~110 scripts took 10 s before the game could start
   // (measured 2026-11-22; locally it never showed)
   const base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
-  const get = (f, n = 0) => fetch(`js/${f}.js` + (n ? `?try=${n}` : '')).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  // (each try given 15 s: a request that never answers was an endless veil, 2026-12-08; the browsers without AbortSignal.timeout wait as before)
+  const info = document.getElementById('lv-info'); let got = 0; const tell = () => { if (info) info.textContent = `scripts ${got}/${files.length} · F8 copies a report`; };
+  const get = (f, n = 0) => fetch(`js/${f}.js` + (n ? `?try=${n}` : ''), AbortSignal.timeout ? { signal: AbortSignal.timeout(15000) } : {}).then((r) => { if (!r.ok) throw new Error(r.status); got++; tell(); return r.text(); })
     .catch(() => (n < 3 ? new Promise((ok) => setTimeout(ok, [300, 1000, 2500][n])).then(() => get(f, n + 1)) : Promise.reject(new Error(`The game didn't finish loading: js/${f}.js never arrived (four tries; the connection dropped?). Tap here to try again.`))));
   const run = (text, f) => { const s = document.createElement('script'); s.textContent = `${text}\n//# sourceURL=${base}js/${f}.js`; document.body.appendChild(s); };
   // All of them run in one task (an inline script runs as it is added): the solo partner's hidden game (?bot=1, bot.js) needs that (HQ,
@@ -594,7 +617,7 @@
   // one task, and the host's frames wait for it once). Its texts and names are the player's page's own, so the engine can reuse what it
   // compiled there.
   try { const texts = await Promise.all(files.map((f) => get(f))); texts.forEach((t, i) => run(t, files[i])); }
-  catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; el.onclick = () => location.reload(); }
+  catch (e) { CS_FAIL(e.message, e); }
 </script>
 <!--/BOOT-->
 </body>

@@ -9,7 +9,7 @@ const sliceAfterNotice = typeof ClubSlice !== 'undefined' && ClubSlice.on && typ
   window.addEventListener('pointerdown', () => Sound.init());
   window.addEventListener('keydown', () => Sound.init());
   try { Jobs.init(); Game.init(); Menu.init(); Net.init(); Abilities.init(); if (!bot) Gfx.firstRun(); Gfx.apply(); if (!bot) setTimeout(() => Gfx.burnLabel(), 0); Touch.init(); Replay.init(); Theatre.init(); Stutter.init(); Report.init(); Desync.init(); }
-  catch (e) { Loading.hide(); const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = 'WebGL failed to start: ' + e.message; console.error(e); return; }
+  catch (e) { if (window.CS_FAIL) CS_FAIL("The game didn't start: " + e.message, e); else { Loading.hide(); const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = "The game didn't start: " + e.message; console.error(e); } return; } // (over the veil, index.html: under it nobody saw it)
   // the installable app (manifest.webmanifest): on an iPhone, the only way to a truly full screen. Its worker is network first and keeps the
   // last copy for a start with no connection (sw.js, CS-055), versioned by the build; ?nosw takes it away (unregistered, its cache emptied)
   if ('serviceWorker' in navigator && /[?&]nosw\b/.test(location.search)) { navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {}); if (window.caches) caches.keys().then((ks) => ks.forEach((k) => caches.delete(k))).catch(() => {}); }

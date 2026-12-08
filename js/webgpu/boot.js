@@ -63,8 +63,13 @@ export const WGPU = {
     // (Every new pipeline was asked for asynchronously here from 2026-11-22, so no frame waited on one. Taken out the same evening with
     // the ahead-of-time compile below, when the club drew black on the user's Mac: a new pipeline now costs the frame that first draws
     // it its compile.)
-    r.init().then(() => { this.ready = true; this.backend = r.backend.isWebGPUBackend ? 'webgpu' : 'webgl2'; console.log('[gpu] three r' + T.REVISION + ' on ' + this.backend); },
-      (e) => { console.error('[gpu] the renderer did not start', e); });
+    // (a start that fails, or a device lost later (a driver reset, the GPU's memory gone, the browser's GPU process down), ends on a
+    // reason and a reload, index.html CS_FAIL: it was an endless veil, or a frozen last frame in play, 2026-12-08)
+    const fail = (why, e) => { this.lost = why; if (typeof window !== 'undefined' && window.CS_FAIL) window.CS_FAIL(why, e); };
+    r.onDeviceLost = (i) => fail('The graphics device was lost (' + ((i && (i.reason || i.message)) || 'no reason given') + '). Reloading starts it again.'); // (WebGL 2's context lost; WebGPU's below)
+    r.init().then(() => { this.ready = true; this.backend = r.backend.isWebGPUBackend ? 'webgpu' : 'webgl2'; console.log('[gpu] three r' + T.REVISION + ' on ' + this.backend + (this.adapter && this.adapter.info && this.backend === 'webgpu' ? ' · ' + [this.adapter.info.vendor, this.adapter.info.architecture, this.adapter.info.description].filter(Boolean).join(' ') : ''));
+      const dev = r.backend.device; if (dev && dev.lost) dev.lost.then((i) => { fail('The graphics device was lost (' + [i && i.reason, i && i.message].filter(Boolean).join(': ') + '). Reloading starts it again.'); }); },
+      (e) => { this.startError = this.startError || String((e && (e.stack || e.message)) || e); fail("The graphics didn't start on this browser: " + ((e && e.message) || e), e); });
     this.r = r; return r;
   },
 
