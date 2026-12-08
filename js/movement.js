@@ -380,7 +380,7 @@ Object.assign(Player, {
     else if (wall) this.touchSurface();
     if (ground && !wasGround) this.onLand(pullE ? Math.sqrt(Math.max(0, this.prevVy * this.prevVy - pullE)) : -this.prevVy); // (TIGHT's pull: the speed this height gives)
   },
-  jump(v, cue) { this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ if (cue && this.def.jumpCue) this.def.jumpCue(this); else Sound.jump(); /* (cue: a plain jump off the ground, a hero's own push in place of the shared one; the charged release, walls, slides and kicks keep it) */ if (this.hero !== 'vee') FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] }); /* (Vee: her own hard toon kick, VeeMove.takeoffFx) */
+  jump(v, cue) { this.vaultAt = -9; this.vy = v; this.onGround = false; this.coyote = 0; this.jumpCut = !!this.chargedJump; this.chargedJump = false; /* a charged jump is never cut short */ if (cue && this.def.jumpCue) this.def.jumpCue(this); else Sound.jump(); /* (cue: a plain jump off the ground, a hero's own push in place of the shared one; the charged release, walls, slides and kicks keep it) */ if (this.hero !== 'vee') FX.dust(this.x, this.y, this.z, 5, { speed: 1.5, size: [0.15, 0.35] }); /* (Vee: her own hard toon kick, VeeMove.takeoffFx) */
     this.squash(1.12 + Math.min(0.2, Math.max(0, v - 10) * 0.02)); Cam.punchZoom(-0.006);
     if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.03, this.z, 0.15, 0.9 + Math.max(0, v - 10) * 0.08, { color: '#ffffff', life: 0.2, thick: 0.04, ground: true }); // (Vee: no rings drawn on the floor)
     if (!this.vCjRel) { if (cue && this.hero === 'vee' && this === Player) this.vJumpSpk = true; else this.splash(this.x, this.y, this.z, 5, 1.2); } this.vCjRel = false; // (Vee's charged release: her own sheet, veemove.js SHEETS.cjump)
@@ -460,6 +460,7 @@ Object.assign(Player, {
     if (this.state === 'dive') { this.diveImpact(v); return; }
     if (this.def.landing && this.def.landing(this, v)) return; // a hero's own landing (Clyde's meteor: its crater, never the fall's damage)
     const armed = this.slideArmed; this.slideArmed = false;
+    const vaulted = this.time - (this.vaultAt ?? -9) < 1; this.vaultAt = -9; // (the landing off a vault: fix2 2026-12-08, slideStart played on each with no slide)
     if (armed && ['free', 'dash', 'attack', 'launch'].includes(this.state) && Math.hypot(this.vx, this.vz) > MV.SLIDE_AIR_ENTER && Unlocks.go('slide')) {
       this.cDownAt = -1;
       if (v > MV.FALL_HURT && this.fallHurt(v)) return;
@@ -476,7 +477,7 @@ Object.assign(Player, {
         const ux = this.vx / hs, uz = this.vz / hs;
         if (!vd) FX.dust(this.x, this.y, this.z, 6 + Math.round(hs * 0.4), { dir: [ux, uz], speed: 2 + hs * 0.25, size: [0.25, 0.6] });
         this.splash(this.x + ux * 0.4, this.y, this.z + uz * 0.4, 6, 1.4); if (vd) VeeMove.landSkid(this, ux, uz, hs); else this.footprint(this.x, this.y, this.z, '#e8f2ff', 0.35);
-        this.vx *= 0.82; this.vz *= 0.82; this.squash(0.86); Sound.slideStart(); Cam.kickDir(ux, -0.6, uz, 0.25);
+        this.vx *= 0.82; this.vz *= 0.82; this.squash(0.86); if (!vaulted) Sound.slideStart(); Cam.kickDir(ux, -0.6, uz, 0.25);
       } }
     if (v < 6) return;
     // Without the dive, a landing is a body arriving, not an event (the user, 2026-09-26: "the slightest little
@@ -544,6 +545,7 @@ Object.assign(Player, {
 
   // ── free movement: jumps, vaults, climbs, wall-runs ────────────────────────
   stateFree(dt, mv) {
+    this.preV = Math.hypot(this.vx, this.vz); // (her speed before this frame's wall stops it: what a vault carries over, tryVault)
     if (Input.peek('jump', 0.12)) {
       if (this.onGround) {
         Input.take('jump');
@@ -609,8 +611,9 @@ Object.assign(Player, {
     if (World.solidAt(tx, b.y1 + 0.9, tz) || World.solidAt(tx, b.y1 + 1.6, tz)) return false; // no room to stand
     const exit = Math.max(Math.hypot(this.vx, this.vz), this.sprint ? MV.SPRINT + this.rushBonus : 5);
     const T = dh < 1.3 ? 0.2 : 0.3;
-    this.mantle = { x0: this.x, y0: this.y, z0: this.z, x1: tx, y1: b.y1, z1: tz, T, nx: -n[0], nz: -n[1], exit, vault: dh < 1.3 };
+    this.mantle = { x0: this.x, y0: this.y, z0: this.z, x1: tx, y1: b.y1, z1: tz, T, nx: -n[0], nz: -n[1], exit, vault: dh < 1.3, carry: dh < 1.3 && this.onGround, v0: Math.max(Math.hypot(this.vx, this.vz), this.preV || 0) };
     this.state = 'mantle'; this.stateT = 0; this.vx = this.vy = this.vz = 0; this.yaw = Math.atan2(-n[0], -n[1]);
+    if (this.mantle.carry) { this.vx = -n[0] * this.mantle.v0; this.vz = -n[1] * this.mantle.v0; }
     Cam.kickDir(0, -1, 0, 0.25); this.squash(0.9);
     this.anim.play(A.mantle, 0.3 / T);
     Sound.say('vault'); FX.dust(tx, b.y1, tz, 4, { speed: 1.5 });
@@ -619,12 +622,18 @@ Object.assign(Player, {
   stateMantle(dt) {
     const m = this.mantle, u = clamp01(this.stateT / m.T);
     this.y = lerp(m.y0, m.y1, Ease.outCubic(clamp01(u * 1.4))); // up first, then over
-    const h = Ease.inOutSine(clamp01((u - 0.25) / 0.75));
-    this.x = lerp(m.x0, m.x1, h); this.z = lerp(m.z0, m.z1, h);
+    // a vault carries her speed over (eased from the one she came in with to the one she leaves with): it held her at 0 for its 13 frames
+    // and gave the sprint back at once on the next (fix2 2026-12-08); the mantle's tuck (A.MANTLE) has her feet up over the edge.
+    // Past T on the step it ends on, at the exit speed: that half frame left over was spent standing still (5 m/s on the exit frame)
+    if (m.carry) { const t = Math.min(this.stateT, m.T), s = m.v0 * t + (m.exit - m.v0) * t * t / (2 * m.T) + m.exit * Math.max(0, this.stateT - m.T), sp = lerp(m.v0, m.exit, t / m.T);
+      const px = m.x0 + m.nx * s, pz = m.z0 + m.nz * s; if (!World.solidAt(px, this.y + 0.9, pz)) { this.x = px; this.z = pz; }
+      this.vx = m.nx * sp; this.vz = m.nz * sp; }
+    else { const h = Ease.inOutSine(clamp01((u - 0.25) / 0.75)); this.x = lerp(m.x0, m.x1, h); this.z = lerp(m.z0, m.z1, h); }
     if (!m.pulled && u > 0.35) { m.pulled = true; Cam.kickDir(0, 0.35, 0, 0.35); if (m.vault) FX.ghost(this, '#e8f6ff', 0.25, 0.15); } // the pull over: felt in the camera
     if (u >= 1) {
-      this.state = 'free'; this.onGround = true; this.vy = 0; this.touchSurface();
+      this.state = 'free'; this.onGround = !m.carry || World.groundAt(this.x, this.z, this.y + 0.2) > this.y - 0.05; this.vy = 0; this.touchSurface(); // (carried past a hurdle's far side: in the air)
       this.vx = m.nx * m.exit; this.vz = m.nz * m.exit; Cam.kickDir(m.vault ? m.nx : 0, -1, m.vault ? m.nz : 0, 0.12); // and the feet landing
+      if (m.carry) this.vaultAt = this.time; // (the drop off the hurdle's far side lands as a fast arrival: no slide's sound on it, onLand)
       if (m.vault && (this.slideArmed || Input.held('slide')) && Unlocks.go('slide')) { this.slideArmed = false; this.startSlide([m.nx, m.nz]); }
     }
   },
