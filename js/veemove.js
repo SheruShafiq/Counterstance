@@ -3202,8 +3202,9 @@ const VeeMove = {
   landKick(P, c) {
     const k = c.k, I = c.I, x = c.x, y = c.gy, z = c.z, fw = c.hs > 2, af = Math.atan2(c.ux, c.uz);
     if (!c.small) {
-      const n = Math.round(3 + 9 * k); for (let i = 0; i < n; i++) { const s = lerp(0.12 + 0.08 * k, 0.06, n > 1 ? i / (n - 1) : 0), a = fw ? af + crand(-0.9, 0.9) : i / n * TAU + crand(-0.2, 0.2);
-        FX.toonDust(x + Math.sin(a) * 0.15, y, z + Math.cos(a) * 0.15, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: (2.2 + 3 * k) * (fw ? 1 + c.hs * 0.04 : 1), up: 0.15, size: [s, s], life: [0.24, 0.4 + 0.1 * k], color: '#8e9298' }); }
+      // (hub on 44dd9444: mass by size and life, not count: the lead shapes big and slow, low and out, the last settled by ~+30 on a jump, ~+40 on the 9 m fall)
+      const n = Math.round(3 + 9 * k), Lf = 0.66 + 0.24 * k; for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0, s = lerp(0.24 + 0.2 * k, 0.08, Math.sqrt(u)), a = fw ? af + crand(-0.9, 0.9) : i / n * TAU + crand(-0.2, 0.2), L = lerp(Lf, 0.34, Math.sqrt(u));
+        FX.toonDust(x + Math.sin(a) * 0.15, y, z + Math.cos(a) * 0.15, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: (2.2 + 3 * k) * lerp(0.55, 1, u) * (fw ? 1 + c.hs * 0.04 : 1), up: 0.12, size: [s, s], life: [L * 0.92, L], color: '#8e9298' }); }
       const C = this.LANDFX, g = Math.round(lerp(C.grit[0], C.grit[1], I));
       for (let i = 0; i < g; i++) { const a = rand(0, TAU), vy = crand(1.1, 2.0), r = crand(C.gritR[0], C.gritR[1]) * lerp(0.6, 1, I), h = r * 22 / (2 * vy);
         const q = FX.shard(x + Math.sin(a) * 0.08, y + 0.03, z + Math.cos(a) * 0.08, Math.sin(a) * h, vy, Math.cos(a) * h, { size: crand(0.018, 0.045) * lerp(1, 1.5, I), color: cpick(['#4a5058', '#5f666e', '#7a828c']), life: crand(0.45, 0.85), grav: 22 }); q.eo = 1; }
