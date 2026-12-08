@@ -2590,7 +2590,9 @@ const VeeMove = {
     else if (!own && (P.state === 'grapple' || P.state === 'climb')) this.traverse(P, p, m, v, t);
     // (her slide comes in over ~0.1 s, not on its first frame: at full weight at once her arms and legs jumped into it, the hand at
     // 1,300 m/s² and the feet at 1,900, dev/tools/pop-audit.mjs, 2026-11-26)
-    m.slW = P.state === 'slide' ? damp(m.slW || 0, 1, 16, dt) : 0;
+    // (fix2 2026-12-08: the damp's first frames came in at full rate under the blend's spring, the head 16-18 cm a frame for three frames;
+    // now an ease in and out over 0.24 s, the head and hands under ~11)
+    m.slW = P.state === 'slide' ? Ease.inOutSine(clamp01(P.stateT / 0.24)) : 0;
     if (P.state === 'slide') { const S = m.slT || (m.slT = {}); copyPose(p, S); this.slide(P, S, m, v, t, dt); this.mixPose(p, S, m.slW > 0.995 ? 1 : m.slW); }
     else if (P.state === 'dash' && !own) this.dash(P, p, m);
     else if (P.state === 'dive' && !own) this.dive(P, p, m, v);
