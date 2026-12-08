@@ -911,6 +911,16 @@ const VeeMove = {
   visFrac(b) { return b.tz < 0 ? 0.45 * Ease.inOutSine(sstep(0.1, 0.85, b.u)) : lerp(0.45, 1, Ease.outCubic(clamp01(b.tz / (this.BRAKE.launchT * 0.8)))); },
   // the body's drawn heading under a pivot (player.js animate, vee.js): undefined otherwise
   visYaw(e) {
+    const r = this.visYawBase(e), m = e.vm; if (!m) return r;
+    // the wall run's catch: the physics faces her along the wall on its frame (up to 45 deg at once); her drawn heading turns there over
+    // 0.12 s, from the one she was drawn with (fix1 2026-12-08: the turn alone swung her hands ~30 cm in a frame)
+    const y = r === undefined ? e.yaw : r;
+    if (e.state !== 'wallrun') { m.wrVis = null; m.visLast = y; return r; }
+    if (!m.wrVis) m.wrVis = { y0: m.visLast ?? y, t0: e.time };
+    const u = clamp01((e.time - m.wrVis.t0) / 0.12), out = u >= 1 ? y : y + wrapAngle(m.wrVis.y0 - y) * (1 - Ease.inOutSine(u));
+    m.visLast = out; return u >= 1 ? r : out;
+  },
+  visYawBase(e) {
     const b = e.vm?.brake; if (!b || b.kind !== 'pivot' || !e.vm.run?.active) return this.walkVis(e);
     const v = b.H + b.turn * (b.rel ? (b.fRel ?? this.visFrac(b)) : this.visFrac(b));
     return b.rel ? e.yaw + wrapAngle(v - e.yaw) * (1 - Ease.inOutSine(clamp01(b.rel / this.BRAKE.relT))) : v;
@@ -2330,7 +2340,9 @@ const VeeMove = {
       }
     }
     const sb = e.vm && e.vm.sb; if (sb && (sb.tilt || sb.turn || sb.fwd || sb.pull)) this.biki(e, mouth, dir, sb, J, yw); // (the saya-biki, VCX)
-    if (typeof World !== 'undefined') { const gy = World.groundAt(mouth.x, mouth.z, mouth.y + 0.2), tipY = mouth.y + dir.y * 1.02 * s; if (tipY < gy + 0.04) { dir.y = Math.min(0.3, (gy + 0.04 - mouth.y) / (1.02 * s)); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.hypot(dir.x, dir.z); dir.x *= hz; dir.z *= hz; } }
+    if (typeof World !== 'undefined') for (let k = 0; k < 3; k++) { // (the ground under the tip, not the mouth, and looked at again where the lifted tip now is: on the 22° hill the kojiri went 22 cm into the ramp, fix1 2026-12-08)
+      const L = 1.02 * s, gy = World.groundAt(mouth.x + dir.x * L, mouth.z + dir.z * L, mouth.y + 0.2), need = (gy + 0.04 - mouth.y) / L; if (mouth.y + dir.y * L >= gy + 0.04) break;
+      dir.y = Math.min(need > 0.3 ? 0.7 : 0.3, need); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.hypot(dir.x, dir.z); dir.x *= hz; dir.z *= hz; }
     return mouth;
   },
   // the saya-biki: the saya turned about its mag-gimbal (docked on her keeper, VCX) and slid back through it: the mouth tipped up (tilt),
@@ -2364,6 +2376,18 @@ const VeeMove = {
     at.addScaledVector(_vmB, -VCX.HILT * s); at.y += VCX.HILT_UP * s;
     return at;
   },
+  // mixPose with the angle channels taken the short way round (an arm's swing over +-pi lerped through zero: a 28 cm hand jump, fix1)
+  // a blend that runs over frames: each angle unwrapped against its own last frame (the base and the target each continuous), the target
+  // first taken the short way from the base: a near-pi difference never flips sides mid-blend (the wall run's catch, fix1)
+  mixTrack(p, q, w, st) {
+    for (const c in q) { if (typeof q[c] !== 'number' || c === 'sq' || c === 'flip') continue;
+      if (!ANGLE_CH.has(c)) { p[c] = lerp(p[c], q[c], w); continue; }
+      let a = p[c], b = q[c];
+      if (st.p[c] !== undefined) a = st.p[c] + wrapAngle(a - st.p[c]);
+      b = st.s[c] !== undefined ? st.s[c] + wrapAngle(b - st.s[c]) : a + wrapAngle(b - a);
+      st.p[c] = a; st.s[c] = b; p[c] = q[c] + wrapAngle(lerp(a, b, w) - q[c]); }
+  },
+  mixNear(p, q, w) { if (w <= 0) return; for (const c in q) if (typeof q[c] === 'number' && c !== 'sq' && c !== 'flip') p[c] = ANGLE_CH.has(c) ? p[c] + wrapAngle(q[c] - p[c]) * w : lerp(p[c], q[c], w); },
   mixPose(p, q, w) { if (w <= 0) return; for (const c in q) if (typeof q[c] === 'number' && c !== 'sq' && c !== 'flip') p[c] = lerp(p[c], q[c], w); },
   // a hand along a path of points round the neck in the chest's frame ([right, up, forward], m; null: where the pose has it now), u 0..1 along
   // it. The hand channels are polar (reach, bearing, height): lerped straight from her side to behind her head, the hand cut through her
@@ -2558,7 +2582,12 @@ const VeeMove = {
     m.idleW = wI; if (wI > 0.002) { copyPose(p, T); this.idle(P, T, m, t); this.mixPose(p, T, wI); }
     m.hiltFwd = 0; P.faceSpine = 0; if (wL > 0.002) { copyPose(p, T); this.loco(P, T, m, v, t); this.mixPose(p, T, wL); m.hiltFwd *= wL; P.faceSpine *= wL; }
     if (wA > 0.002) { copyPose(p, T); this.air(P, T, m, v, t, dt); this.mixPose(p, T, wA); }
-    if (!own && (P.state === 'wallrun' || P.state === 'grapple' || P.state === 'climb')) this.traverse(P, p, m, v, t);
+    // (the wall run's catch eased in over 0.12 s: at full weight on its first frame her hand and boot jumped 32-37 cm, fix1 2026-12-08)
+    if (P.state !== 'wallrun' || own) m.wrAt = null; else if (m.wrAt == null) m.wrAt = P.time;
+    m.wrW = m.wrAt == null ? 0 : Math.max(1e-4, Ease.inOutSine(clamp01((P.time - m.wrAt) / 0.12)));
+    if (!m.wrW) m.wrU = null;
+    if (m.wrW > 0) { const S = m.wrT || (m.wrT = {}); copyPose(p, S); this.traverse(P, S, m, v, t); this.mixTrack(p, S, m.wrW > 0.995 ? 1 : m.wrW, m.wrU || (m.wrU = { p: {}, s: {} })); }
+    else if (!own && (P.state === 'grapple' || P.state === 'climb')) this.traverse(P, p, m, v, t);
     // (her slide comes in over ~0.1 s, not on its first frame: at full weight at once her arms and legs jumped into it, the hand at
     // 1,300 m/s² and the feet at 1,900, dev/tools/pop-audit.mjs, 2026-11-26)
     m.slW = P.state === 'slide' ? damp(m.slW || 0, 1, 16, dt) : 0;
@@ -2599,6 +2628,13 @@ const VeeMove = {
       rigTorso(P, _veeTorso, p);
       this.sayaHand(P, p, _veeTorso, wL, 0.02);
     }
+    // out of the slide over ~0.1 s, from the last pose she was drawn in: every later layer (the stride's arms, the hand to the saya) took
+    // the body on the exit frame at once (the left hand 44 cm, the head 17 cm in one frame, fix1 2026-12-08)
+    // (each frame chases the new pose from the last one drawn, the hold let go over ~0.15 s: the stride's, the walk's and the stand's hand-offs
+    // inside it come in as one motion, the stand's feet too, 52 cm in a frame before)
+    if (P.state === 'slide') { m.slOut = m.slW; copyPose(p, m.slEnd || (m.slEnd = {})); }
+    else if (m.slOut > 0.005 && m.slEnd && (P.state === 'free' || P.state === 'dash')) { m.slOut = damp(m.slOut, 0, 10, dt); this.mixNear(p, m.slEnd, m.slOut); copyPose(p, m.slEnd); }
+    else m.slOut = 0;
     const ovOnly = own && !(a.clip && !a.done) && (m.brakeExit != null || !!m.settle?.own); // (out of a brake an upper-body overlay (a parry) leaves her legs where the brake left them)
     this.settleFeet(P, p, m, dt, (free || ovOnly) && P.state === 'free' && P.onGround && v < 0.8 && !m.brake && !P.guarding && !P.beamHold && !Input.held('jump') && !P.jumpCharging() && !m.loadL && !m.act && !m.exit && !m.story);
   },

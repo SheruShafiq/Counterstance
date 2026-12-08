@@ -95,7 +95,10 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
     // slope { x, z, w, d, lo, hi, up, colour }: a ramp you stand on (World.ramp: its slope is the floor), drawn as a lit surface
     slope(p, TA) { World.ramp(TA.G, { ...p, color: p.colour || '#6f9aa6' }); },
     // stencils { list: [[text, x, y, z, w, h, yaw]], colour }: painted words: numbers, heights, distances (no light of their own)
-    stencils(p, TA) { this.words({ list: p.list.map(([t, x, y, z, w, h, yaw]) => [t, x, y, z, w, h, p.colour || '#e8e2d2', yaw]) }, TA); },
+    stencils(p, TA) {
+      const from = TownStructure.nodes.length; this.words({ list: p.list.map(([t, x, y, z, w, h, yaw]) => [t, x, y, z, w, h, p.colour || '#e8e2d2', yaw]) }, TA);
+      if (p.loose) for (const n of TownStructure.nodes.slice(from)) { n.solid = false; const i = World.boxes.indexOf(n.b); if (i >= 0) World.boxes.splice(i, 1); } // loose: seen, never touched (the wall rack's heights, below)
+    },
     // drops { x, z0, dz, heights }: the drop stands: a lattice of four columns to a deck at each height, a lift cage in the middle you
     // stand in and ride to the deck (World.lifts; Lift, below); the last is the tower, its red beacon on top
     drops(p, TA) {
@@ -170,7 +173,7 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
   // painted marks: the run lane's every 10 m, the wall rack's and the obstacle lane's heights, the station numbers
   const marks = [];
   for (let i = 1; i <= 10; i++) marks.push([`${i * 10}`, 12 + i * 10, 1.45, 29.3, 0.9, 0.36, 0]);
-  [2, 3, 4, 5, 6, 7, 9].forEach((h, i) => marks.push([`${h} M`, -20 + i * 5, Math.min(h - 0.5, 1.6), -39.2, 1.6, 0.5, 0]));
+  const rack = []; [2, 3, 4, 5, 6, 7, 9].forEach((h, i) => rack.push([`${h} M`, -20 + i * 5, Math.min(h - 0.5, 1.6), -39.2, 1.6, 0.5, 0])); // (loose: their posts and board 5 cm off each wall's face caught a climber before the wall, fix1 2026-12-08)
   [0.6, 0.9, 1.2, 1.6, 2.0, 2.4].forEach((h, i) => marks.push([`${h.toFixed(1)}`, -17.95, h * 0.5, 20 + i * 6, 0.8, 0.32, Math.PI / 2]));
   { let x0 = 37.5; for (const g of [0, 4, 6, 8, 10, 12, 14]) { if (g) marks.push([`${g} M`, x0 + g + 1.2, 2.2, 69.05, 1.2, 0.4, 0]); x0 += g + 5; } } // (painted on the side of the bay past each gap)
   const nums = [[1, 0, -2.2], [2, 8, 34], [3, -50, -88.9], [4, 34.25, -24.4], [5, -5, -38], [6, -22.5, 16], [7, 55, -36], [8, -64, 44], [9, 22, 60.8], [10, -95, 15]];
@@ -223,6 +226,7 @@ Object.assign(TownArt.colors, { concrete: '#a39d92', plate: '#66707a', yellow: '
       { k: 'blocks', list: nums.map(([, x, z]) => [x, z - 0.12, 0.12, 0.12, 2.9]), mat: 'metal', hp: 3 },
       { k: 'blocks', list: nums.map(([, x, z]) => [x, z - 0.06, 1.1, 0.04, 1.1, 1.75]), mat: 'dark', hp: 3 },
       { k: 'stencils', list: marks },
+      { k: 'stencils', list: rack, loose: true },
     ],
   };
 
