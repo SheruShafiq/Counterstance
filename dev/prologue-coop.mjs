@@ -127,7 +127,7 @@ try {
   const torn = [await H.page.evaluate(() => [Club.scene.sp.ph, Player.hero, Math.round(Player.x)]), await G.page.evaluate(() => [Club.scene.sp && Club.scene.sp.ph, Player.hero, Math.round(Player.x)])];
   assert(armHeld && torn.every((x) => x[0] === 'torn' && x[2] === (x[1] === 'clyde' ? 18 : -18)), `held, then torn apart on both, each in their own half (${JSON.stringify(torn)})`);
   await step(10, 0.25); const halves = await H.page.evaluate(() => [Enemies.list.filter((e) => e.alive && e.x > 10).length, Enemies.list.filter((e) => e.alive && e.x < -10).length]);
-  const words = [await H.page.evaluate(() => Dialogue.asides.map((a) => a.text).join(' | ')), await G.page.evaluate(() => Dialogue.asides.map((a) => a.text).join(' | '))];
+  const words = await Promise.all([H,G].map(h=>h.page.evaluate(()=>Prompt.cur?.text || '')));
   assert(halves[0] > 0 && halves[1] > 0 && /ARM RIG|SHOOT/.test(words[0]) && /BLADE|CUT · /.test(words[1]), `a tutorial in each half (${halves}), each machine its own words (${words})`);
   // the reunion (beat 5): both halves cleared, the floor's fight; they meet, the words on both, the guest heals (the host hears it), Vee
   // (the guest) goes down on her own machine and Clyde, standing by her, brings her back; then the police wave on both

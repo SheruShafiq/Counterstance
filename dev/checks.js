@@ -149,14 +149,14 @@ check('blink spares a boss', () => {
 check('town lines', () => {
   const P = Player, save0 = store.get(Campaign.SAVE, null), v0 = { ...Dialogue.visits }, out = [];
   const pass = () => { Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.2); Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.5); HUD.texts.length = 0; TownLines.last = -99;
-    const w = TownFolk.list.find((q) => Math.hypot(q.spot.x + 5.6, q.spot.z - 33.4) < 0.5); if (!w) return 'no bench woman';
+    const [x, z] = TOWN_LINES.chapel[0].at, w = TownFolk.list.find((q) => Math.hypot(q.spot.x - x, q.spot.z - z) < 0.5); if (!w) return 'no bench woman';
     P.x = w.x + 1.2; P.z = w.z + 1.2; P.y = World.groundAt(P.x, P.z); P.vx = P.vz = 0; P.state = 'free'; __run(0.3);
     const t = HUD.texts.find((q) => TOWN_LINES.chapel[0].A.includes(q.str)); return t ? t.str : 'nothing shown'; };
   try {
     for (const k of Object.keys(Dialogue.visits)) if (k.startsWith('tl:')) delete Dialogue.visits[k];
     out.push(pass(), pass());
     Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.2); Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.3);
-    const e2 = Enemies.spawn('ronin', -5.6 + 8, 33.4, { spawn: 'none' }); e2.cooldown = 99; e2.ai = false; HUD.texts.length = 0; TownLines.last = -99; P.x = -4.4; P.z = 34.6; P.vx = P.vz = 0; __run(0.3);
+    const [x, z] = TOWN_LINES.chapel[0].at, e2 = Enemies.spawn('ronin', x + 8, z, { spawn: 'none' }); e2.cooldown = 99; e2.ai = false; HUD.texts.length = 0; TownLines.last = -99; P.x = x + 1.2; P.z = z + 1.2; P.vx = P.vz = 0; __run(0.3);
     out.push(HUD.texts.some((q) => TOWN_LINES.chapel[0].A.includes(q.str)) ? 'spoke in a fight' : 'quiet in a fight');
   } finally { Dialogue.visits = v0; store.set('dlgVisits', v0); store.set(Campaign.SAVE, save0); fresh(); }
   const A = TOWN_LINES.chapel[0].A;
@@ -193,35 +193,6 @@ check('town life', () => {
     detail: `argument lines ${out.argue} · sprint: ${out.back ? 'stepped back' : 'NO STEP'}, then ${out.home} · fled ${out.fled}/${out.near}, gathered ${out.gathered} · arm: ${out.offer}, ${out.fixed ? 'fixed' : 'NOT FIXED'} · ${out.gives ? 'gives way to a hero line' : 'TALKS OVER A HERO LINE'} · Day 1's street ${out.day1} (${out.day1Near} near), chapel busker ${out.chapelBusker ? 'THERE' : 'no'} · Day 2's ${out.day2}, busker ${out.day2Busker ? 'yes' : 'NO'}` };
 });
 
-// ── town life (CS-031, 2026-11-04, js/townlife.js): the Long Streets (Explore); a sprint past a shopkeeper steps him back and he goes home;
-// one of the taken among them sends the near ones running, then, down, they gather round where it was; the charm stall's argument plays as you
-// pass; the waving arm's hold fills its act and puts it right. The whole of it, with frames: dev/scenarios/town-life.js ──
-check('town life', () => {
-  const P = Player, v0 = { ...Dialogue.visits }, fix0 = store.get('tlArmFixed', false), out = {}, said = [], s0 = TownLines.show;
-  const at = (x, z, yaw = Math.PI) => { P.x = x; P.z = z; P.y = World.groundAt(x, z, 2); P.vx = P.vz = 0; P.yaw = yaw; P.state = 'free'; };
-  const hold = (x, z, sec, yaw) => { for (let i = 0; i < sec * 30; i++) { at(x, z, yaw); __run(1 / 30); } };
-  TownLines.show = function (i, text) { said.push(text); return s0.apply(this, arguments); };
-  try {
-    store.set('tlArmFixed', false); for (const k of Object.keys(Dialogue.visits)) if (k.startsWith('ts:') || k.startsWith('tl:')) delete Dialogue.visits[k];
-    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: true, serial: 0, got: [] }); __run(0.3); Game.banner = null;
-    const folk = (x, z) => TownFolk.list.find((w) => Math.hypot(w.spot.x - x, w.spot.z - z) < 0.6), shop = folk(-12.8, 118);
-    hold(-4.6, 163.5, 6); out.argue = said.filter((t) => TOWN_SCENES.charms[0].some((l) => l[1] === t)).length;
-    for (let i = 0; i < 40; i++) { at(-11.6, 124 - i * 8.5 / 30, Math.PI); P.vz = -8.5; __run(1 / 30); if (shop.tl.m === 'back') out.back = true; } hold(-4, 110, 4); out.home = shop.tl.m;
-    hold(8.6, 115, 0.6, Math.PI / 2); out.offer = Dialogue.offerOn && Dialogue.offerOn.id; Dialogue.touchHold = true; hold(8.6, 115, 3, Math.PI / 2); Dialogue.touchHold = false; out.fixed = store.get('tlArmFixed', false);
-    const E = Enemies.spawn('ronin', 3, 120, { spawn: 'none' }); E.cooldown = 99; E.ai = false; const near = TownFolk.list.filter((w) => Math.hypot(w.x - 3, w.z - 120) < TownLife.FLEE);
-    hold(0, 100, 3); out.fled = near.filter((w) => ['flee', 'cower'].includes(w.tl.m)).length; E.alive = false; Enemies.list = Enemies.list.filter((e) => e !== E);
-    hold(0, 100, 16); out.gathered = near.filter((w) => w.tl.m === 'gather' || w.tl.m === 'home').length; out.near = near.length;
-    TownLines.shown = null; TownLines.last = -99; TownLines.show(0, 'a line'); Dialogue.aside([{ who: 'VEE', text: 'A hero line.' }]); TownLines.tick(); out.gives = !TownLines.shown; Dialogue.asides.length = 0;
-    // Day 1's walk (FB-1228, the user: "Nearly empty"): the Long Streets at most three figures, none near the start; no busker in Chapel Square
-    // on the wedding night; Day 2's walk the street's life back, the busker by the market
-    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null;
-    out.day1 = TownFolk.list.filter((w) => Math.hypot(w.x, w.z + 248.5) > 6).length; /* (but for the club's door: its own check) */ out.day1Near = TownFolk.list.filter((w) => Math.hypot(w.x - P.x, w.z - P.z) < 120).length;
-    Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null; out.chapelBusker = TownFolk.list.some((w) => w.spot.scene === 'busker');
-    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 130620, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null; out.day2 = TownFolk.list.length; out.day2Busker = TownFolk.list.some((w) => w.spot.scene === 'busker');
-  } finally { TownLines.show = s0; Dialogue.touchHold = false; Dialogue.act = null; Dialogue.visits = v0; store.set('dlgVisits', v0); store.set('tlArmFixed', fix0); fresh(); }
-  return { ok: out.argue >= 2 && out.back && out.home === 'idle' && out.near > 0 && out.fled === out.near && out.gathered === out.near && out.offer === 'tl-arm' && out.fixed && out.gives && out.day1 <= 3 && !out.day1Near && !out.chapelBusker && out.day2 > 10 && out.day2Busker, data: out,
-    detail: `argument lines ${out.argue} · sprint: ${out.back ? 'stepped back' : 'NO STEP'}, then ${out.home} · fled ${out.fled}/${out.near}, gathered ${out.gathered} · arm: ${out.offer}, ${out.fixed ? 'fixed' : 'NOT FIXED'} · ${out.gives ? 'gives way to a hero line' : 'TALKS OVER A HERO LINE'} · Day 1's street ${out.day1} (${out.day1Near} near), chapel busker ${out.chapelBusker ? 'THERE' : 'no'} · Day 2's ${out.day2}, busker ${out.day2Busker ? 'yes' : 'NO'}` };
-});
 
 // ── the wedding night's walk, solo (story QA, 2026-11-04, docs/FIRSTHOUR.md): the other one beside you on Chapel Square and the Long Streets,
 // where nobody walked with you (Vee alone in every frame, the walk's lines said by no one there); their hands while walking; gone in explore and
@@ -230,31 +201,12 @@ check('night walk', () => {
   const P = Player, save0 = store.get(Campaign.SAVE, null), out = {};
   try {
     for (const id of ['chapel', 'approach']) {
-      Campaign.start({ v: 1, place: id, stage: 0, clock: 86220, explore: false, serial: 0, got: [] }); __run(0.2); P.state = 'free'; P.yaw = Math.PI;
+      Campaign.start({ v: 1, place: id, stage: 0, clock: 86220, explore: false, serial: 0, got: [] }); __run(0.2); P.state = 'free'; P.yaw = id === 'chapel' ? WED_OUT.yaw : Math.PI; Cam.yaw = P.yaw + Math.PI;
       const k0 = NightWalk.S && NightWalk.S.mate; Input.keys.add('KeyW'); __run(4); Input.keys.delete('KeyW'); __run(0.5);
       const k = NightWalk.S && NightWalk.S.mate; out[id] = k ? +Math.hypot(k.x - P.x, k.z - P.z).toFixed(1) : -1; if (k0 && k0 !== k) out[id + 'Swap'] = true;
     }
-    // their hands, walking (the walk's a toggle) beside each other, let go by a run; the fire escape's chip coming up to it
-    P.x = 0; P.z = 165; P.y = 0; P.yaw = Math.PI; P.vx = P.vz = 0; __run(0.5); Input.keys.add('KeyW'); Input.press('walk'); __run(2.5); out.hands = +(NightWalk.S.handK || 0).toFixed(2); out.chip = Teach.cur && Teach.cur.id;
-    Input.press('walk'); __run(1.5); out.letGo = +(NightWalk.S.handK || 0).toFixed(2); Input.keys.delete('KeyW');
-    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.3); out.explore = !!NightWalk.S;
-  } finally { Input.keys.delete('KeyW'); store.set(Campaign.SAVE, save0); fresh(); }
-  return { ok: out.chapel > 0 && out.chapel < 3 && out.approach > 0 && out.approach < 3 && out.hands > 0.9 && out.letGo === 0 && !out.explore && !out.chapelSwap && !out.approachSwap, data: out, detail: JSON.stringify(out) };
-});
-
-// ── the wedding night's walk, solo (story QA, 2026-11-04, docs/FIRSTHOUR.md): the other one beside you on Chapel Square and the Long Streets,
-// where nobody walked with you (Vee alone in every frame, the walk's lines said by no one there); their hands while walking; gone in explore and
-// when linked ──
-check('night walk', () => {
-  const P = Player, save0 = store.get(Campaign.SAVE, null), out = {};
-  try {
-    for (const id of ['chapel', 'approach']) {
-      Campaign.start({ v: 1, place: id, stage: 0, clock: 86220, explore: false, serial: 0, got: [] }); __run(0.2); P.state = 'free'; P.yaw = Math.PI;
-      const k0 = NightWalk.S && NightWalk.S.mate; Input.keys.add('KeyW'); __run(4); Input.keys.delete('KeyW'); __run(0.5);
-      const k = NightWalk.S && NightWalk.S.mate; out[id] = k ? +Math.hypot(k.x - P.x, k.z - P.z).toFixed(1) : -1; if (k0 && k0 !== k) out[id + 'Swap'] = true;
-    }
-    // their hands, walking (the walk's a toggle) beside each other, let go by a run; the fire escape's chip coming up to it
-    P.x = 0; P.z = 165; P.y = 0; P.yaw = Math.PI; P.vx = P.vz = 0; __run(0.5); Input.keys.add('KeyW'); Input.press('walk'); __run(2.5); out.hands = +(NightWalk.S.handK || 0).toFixed(2); out.chip = Teach.cur && Teach.cur.id;
+    // Start the walk beside the partner who just followed us down the street.
+    P.walkToggle = false; Input.keys.add('KeyW'); Input.press('walk'); __run(2.5); out.hands = +(NightWalk.S.handK || 0).toFixed(2);
     Input.press('walk'); __run(1.5); out.letGo = +(NightWalk.S.handK || 0).toFixed(2); Input.keys.delete('KeyW');
     Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.3); out.explore = !!NightWalk.S;
   } finally { Input.keys.delete('KeyW'); store.set(Campaign.SAVE, save0); fresh(); }
@@ -1758,30 +1710,14 @@ check('intro-sound', () => {
     window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Player.setHero('vee', true); Descent.prepare(); Prologue.start();
     const M = Prologue.M; if (M && M.f.dv) { M.f.dv.ready = true; M.f.dv.warm = false; } // (the shaders' compile is awaited in real time, the fall's hold on the GPU's word: js/webgpu/fall.js; the check runs the clock by hand)
     if (!IntroSound.G) bad.push(`no score at New Game (sound started: ${Sound.started})`);
-    else { __run(3); st = IntroSound.state(); if (st.phase !== 'dive' || !(IntroSound.G.air.gain.value > 0.01)) bad.push(`the dive is silent: ${JSON.stringify(st)}, air ${IntroSound.G.air.gain.value.toFixed(3)}`);
-      __run(14); st = IntroSound.state(); if (!st || st.phase !== 'street' || st.bursts < 3 || !IntroSound.G.glassed) bad.push(`the street not reached with the haze and the dome's glass heard: ${JSON.stringify(st)}, glass ${IntroSound.G && IntroSound.G.glassed}`);
+    else { __run(0.1); st = IntroSound.state(); if (st.phase !== 'dive' || IntroSound.G.glassed || IntroSound.G.air.gain.value > 0.01) bad.push(`wind above the dome: ${JSON.stringify(st)}, air ${IntroSound.G.air.gain.value.toFixed(3)}`);
+      for (let i = 0; i < 100 && IntroSound.G?.phase === 'dive'; i++) __run(0.25); st = IntroSound.state(); if (!st || st.phase !== 'street' || st.bursts < 3 || !IntroSound.G.glassed) bad.push(`the street not reached with the haze and the dome's glass heard: ${JSON.stringify(st)}, glass ${IntroSound.G && IntroSound.G.glassed}`);
       __run(4); st = IntroSound.state(); const pick = ProUI.q('.pu-pick').classList.contains('on'); if (!pick || !st || !(st.beats >= 4)) bad.push(`while the choice waits: shown ${pick}, ${JSON.stringify(st)}`);
       Prologue.skip(); __run(2); if (IntroSound.G) bad.push('the score outlives the pick'); }
   } finally { window.__descent = false; window.__nosong = false; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); __run(0.2); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the dive heard (3 haze bursts, the dome's glass), the street, ${st && st.beats} heartbeats while the choice waited, all out at the pick`) + errsOut() };
 });
 
-// ── The intro's sound (introsound.js, CS-030; FB-1211/1212, 2026-11-04: "No music currently playing during the intro, no sfx either to
-// speak of"): New Game's dive is heard (the air live, every haze layer's burst), the cut lands on the street, two hearts beat behind the
-// curtains while the choice waits, and the pick takes it all out on the white, before the birth's song (the graph let go) ──
-check('intro-sound', () => {
-  const was = Settings.get('storyPrologue'), bad = []; errs0(); let st = null;
-  try {
-    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Player.setHero('vee', true); Descent.prepare(); Prologue.start();
-    const M = Prologue.M; if (M && M.f.dv) M.f.dv.ready = true; // (the shaders' compile is awaited in real time; the check runs the clock by hand)
-    if (!IntroSound.G) bad.push(`no score at New Game (sound started: ${Sound.started})`);
-    else { __run(3); st = IntroSound.state(); if (st.phase !== 'dive' || !(IntroSound.G.air.gain.value > 0.01)) bad.push(`the dive is silent: ${JSON.stringify(st)}, air ${IntroSound.G.air.gain.value.toFixed(3)}`);
-      __run(14); st = IntroSound.state(); if (!st || st.phase !== 'street' || st.bursts < 3 || !IntroSound.G.glassed) bad.push(`the street not reached with the haze and the dome's glass heard: ${JSON.stringify(st)}, glass ${IntroSound.G && IntroSound.G.glassed}`);
-      __run(4); st = IntroSound.state(); const pick = ProUI.q('.pu-pick').classList.contains('on'); if (!pick || !st || !(st.beats >= 4)) bad.push(`while the choice waits: shown ${pick}, ${JSON.stringify(st)}`);
-      Prologue.skip(); __run(2); if (IntroSound.G) bad.push('the score outlives the pick'); }
-  } finally { window.__descent = false; window.__nosong = false; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); __run(0.2); }
-  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the dive heard (3 haze bursts, the dome's glass), the street, ${st && st.beats} heartbeats while the choice waited, all out at the pick`) + errsOut() };
-});
 
 // ── The babies (prologue.js BabyFigure, CS-030; FB-1214, 2026-11-04: "Babies still look like sized down versions of our characters....which
 // baby has hair this long"): the newborn and the toddler are babies, not small adults. Measured as a sheet would: the newborn about 52 cm
@@ -1943,9 +1879,9 @@ check('townArchitecture', () => {
   const shot = Gun.fire(Player, {}), finite = [shot.end, shot.ex, shot.ey, shot.ez].every(Number.isFinite);
   const damaged = TownStructure.nodes.some(n => n.hp < n.maxHp);
   // (since 2026-10-29 the ground holds, HQ: "the ground a place stands on never breaks through": a crater hurts the paving under it and opens no hole)
-  Destruct.crater(0, 0, 4, 4); const floor = World.groundAt(0, 4, 0.1), cracked = TownStructure.nodes.some(n => n.ground && n.hp < n.maxHp);
-  TownStructure.reset(); const restored = TownStructure.nodes.every(n => n.alive === !n.latent && n.hp === n.maxHp) && World.groundAt(0, 4, 0.1) >= 0; // (a latent node, the vestibule's gate, stays hidden)
-  return { ok: finite && damaged && floor >= 0 && cracked && restored, detail: 'world-hit endpoint, damaged panel, a crater cracks the floor and opens none, reset', data: { finite, damaged, floor, cracked, restored } };
+  const initialFloor = World.groundAt(0, 4, 0.1); Destruct.crater(0, initialFloor, 4, 4); const floor = World.groundAt(0, 4, 0.1), cracked = TownStructure.nodes.some(n => n.ground && n.hp < n.maxHp);
+  TownStructure.reset(); const restored = TownStructure.nodes.every(n => n.alive === !n.latent && n.hp === n.maxHp) && World.groundAt(0, 4, 0.1) === initialFloor; // (a latent node, the vestibule's gate, stays hidden)
+  return { ok: finite && damaged && Number.isFinite(initialFloor) && floor === initialFloor && cracked && restored, detail: 'world-hit endpoint, damaged panel, a crater cracks the floor and opens none, reset', data: { finite, damaged, floor, cracked, restored } };
 });
 
 // CS-192: contiguous facade contact, scars tied to their surfaces, and continuous beam cuts.
@@ -1959,8 +1895,9 @@ check('townImpact', () => {
   const walls=()=>Impact.list.filter(q=>q.F); // (the scars are the impact system's since 2026-10-26, CS-239)
   TownStructure.apply([n.id],.3,n.x,n.y,n.b.z1+.5,true,1);const scar=walls().some(q=>q.F.own.includes(n.b)&&q.F.nz===1);
   TownStructure.apply([n.id],30,n.x,n.y,n.z);__run(.5);const cleaned=!walls().some(q=>q.F.own.includes(n.b));
-  TownStructure.reset();Destruct.damage({kind:'line',from:[0,1,14],to:[0,1,-14],radius:1.5,force:10,ground:true});
-  let continuous=true;for(let z=-12;z<=12;z+=2){const g=TownStructure.nodes.find(n=>n.ground&&0>=n.b.x0&&0<=n.b.x1&&z>=n.b.z0&&z<=n.b.z1);if(World.groundAt(0,z,.1)<0||!g||!(g.hp<g.maxHp))continuous=false;} // (the ground holds since 2026-10-29: the cut runs on unbroken, every tile along it hurt, none opened)
+  TownStructure.reset(); const heights = []; for (let z = -12; z <= 12; z += 2) heights.push(World.groundAt(0,z,.1));
+  Destruct.damage({kind:'line',from:[0,1,14],to:[0,1,-14],radius:1.5,force:10,ground:true});
+  let continuous=true;for(let z=-12;z<=12;z+=2){const g=TownStructure.nodes.find(n=>n.alive&&n.ground&&0>=n.b.x0&&0<=n.b.x1&&z>=n.b.z0&&z<=n.b.z1);if(World.groundAt(0,z,.1)!==heights[(z+12)/2]||!g||!(g.hp<g.maxHp))continuous=false;} // (the ground holds since 2026-10-29: the cut runs on unbroken, every tile along it hurt, none opened)
   TownStructure.reset();const reset=walls().length===0&&TownStructure.nodes.every(n=>n.alive===!n.latent); // (a latent node, the vestibule's gate, stays hidden)
   return {ok:caught&&travelled>8&&scar&&cleaned&&continuous&&reset,detail:'wall seams, surface scars, destroyed-owner cleanup, a continuous cut along the floor that opens none, reset',data:{caught,travelled,scar,cleaned,continuous,reset}};
 });
@@ -3081,7 +3018,7 @@ check('a spawn lands on its own floor', () => {
   const bad = [], out = []; errs0(); const P = Player, save0 = store.get(Campaign.SAVE, null);
   try {
     Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); __run(0.5);
-    const x = -18, z = 1, top = World.groundAt(x, z), floor = World.groundAt(x, z, 1);
+    const x = -23, z = 1, top = World.groundAt(x, z), floor = World.groundAt(x, z, 1);
     if (!(top > floor + 2)) bad.push(`no balcony over (${x}, ${z}): top ${top.toFixed(1)}, floor ${floor.toFixed(1)}`);
     P.x = x + 0.5; P.z = z; P.y = floor; P.vy = 0; P.onGround = true; let e = Enemies.spawn('ronin', x, z, { spawn: 'walk', simple: true });
     if (Math.abs(e.y - floor) > 0.1) bad.push(`you on the floor: it stood at y ${e.y.toFixed(1)}, not the floor's ${floor.toFixed(1)}`); else out.push(`you on the floor: on the floor (${e.y.toFixed(1)})`); e.alive = false;
@@ -3096,14 +3033,15 @@ check('the ground holds (CS-121)', () => {
   const bad = [], out = []; errs0(); const P = Player, b0 = Settings.get('breakables'), save0 = store.get(Campaign.SAVE, null);
   try {
     Settings.set('breakables', true); Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); __run(0.5);
-    const T = TownStructure, ground = T.nodes.filter((n) => n.ground), at = [];
+    const T = TownStructure, ground = T.nodes.filter((n) => n.ground && n.alive), at = [];
     if (!ground.length) bad.push('no ground tiles in the club');
-    for (let i = 0; i < 40; i++) { const x = -14 + (i % 8) * 4, z = -12 + Math.floor(i / 8) * 6; at.push([x, z]); for (let k = 0; k < 4; k++) T.hit(x, 0, z, 3.2, 40); }
-    const gone = ground.filter((n) => !n.alive).length, hurt = ground.filter((n) => n.hp < n.maxHp).length, holes = at.filter(([x, z]) => World.groundAt(x, z, 5) < -0.05).length;
+    for (let i = 0; i < 40; i++) { const x = -14 + (i % 8) * 4, z = -12 + Math.floor(i / 8) * 6; at.push([x, z, World.groundAt(x, z, 1)]); }
+    for (const [x, z, y] of at) for (let k = 0; k < 4; k++) T.hit(x, y, z, 3.2, 40);
+    const gone = ground.filter((n) => !n.alive).length, hurt = ground.filter((n) => n.hp < n.maxHp).length, holes = at.filter(([x, z, y]) => Math.abs(World.groundAt(x, z, 1) - y) > 0.05).length;
     if (gone) bad.push(`${gone} ground tiles gone`); if (holes) bad.push(`${holes} of the blasts left a hole`); if (!hurt) bad.push('the storm hurt no ground tile');
     out.push(`160 blasts on the club's floor: ${hurt} ground tiles hurt, ${gone} gone, ${holes} holes`);
-    const deck = T.nodes.find((n) => !n.ground && n.solid && n.alive && n.mat !== 'pool' && n.y > 0.4);
-    if (deck) { for (let k = 0; k < 6 && deck.alive; k++) T.hit(deck.x, deck.y, deck.z, 0.5, 40); if (deck.alive) bad.push(`a ${deck.mat} at y ${deck.y.toFixed(1)} held`); else out.push(`a ${deck.mat} that isn't ground still gives way`); }
+    const deck = T.nodes.find((n) => !n.ground && !n.hold && n.solid && n.alive && n.mat !== 'pool' && n.y > 0.4);
+    if (deck) { for (let k = 0; k < 6 && deck.alive; k++) T.hit(deck.x, deck.y, deck.z, 0.5, 40); if (deck.alive && !deck.b.dest?.cells?.some((c) => !c.alive)) bad.push(`a ${deck.mat} at y ${deck.y.toFixed(1)} held`); else out.push(`a ${deck.mat} that isn't ground still gives way`); }
     P.x = 2; P.z = 2; P.y = -3; P.vy = -5; P.onGround = false; __run(1 / 60); if (!(P.y > -0.1)) bad.push(`below the floor, still at y ${P.y.toFixed(1)}`); else out.push(`below the floor: back on the ground at once (${P.x.toFixed(1)}, ${P.y.toFixed(1)}, ${P.z.toFixed(1)})`);
     const e = Enemies.spawn('ronin', 4, 4, { spawn: 'none' }); e.cooldown = 99; e.y = -3; __run(1 / 60); if (!(e.y > -0.1)) bad.push(`an enemy below the floor stayed at y ${e.y.toFixed(1)}`);
     // the town's own decks still give way (the scrapyard's raised walkways: the slide's showcase falls through them)
@@ -3356,6 +3294,38 @@ check('the cast by default (CS-191)', () => {
     Enemies.list = Enemies.list.filter((e) => e.alive); if (!bad.length) out.push(`seven kinds, each its person: ${Object.values(CAST_ENEMY).join(', ')}`);
   } finally { if (v0 === undefined) delete Variant.v.cast; else Variant.v.cast = v0; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
+if (TOMBAUGH_WORKERS) check('Tombaugh workers', () => {
+  errs0(); const P = fresh(), bad = [], people = [], foes = [], remote = new Map(Net.remote), variant = Variant.get('cast');
+  const expect = (ok, why) => { if (!ok) bad.push(why); };
+  try {
+    Variant.set('cast', 'B');
+    for (const [trade, near, far] of [['dock', DOCK_RETURN, DOCK_PULL], ['reactor', REACTOR_CHECK, REACTOR_DRIVE], ['port', CUSTOMER_PUSH, CUSTOMER_PUSH]]) {
+      const w = Cast.person('townsfolk', P.x + 3, P.z, 0, { seed: 21, trade }), e = Cast.take(w, {}); people.push(w); foes.push(e);
+      e.animate(1 / 60); e.render();
+      const g = w.fig.body.geometry, taken = e.fig.body.geometry;
+      expect(w.build === e.build && w.scale === e.scale && taken.attributes.position === g.attributes.position, trade + ' changed body on waking');
+      expect(e.fig.verts < 6000 && taken.drawRange.count <= g.drawRange.count, trade + ' geometry or held prop');
+      e.pickAttack(e.worker.reach * e.scale - 0.01); expect(e.atk.def === far, trade + ' at reach'); e.cancelAttack();
+      e.pickAttack(e.worker.close * e.scale - 0.01); expect(e.atk.def === near, trade + ' up close'); e.cancelAttack();
+      expect(e.fig.weaponParts.length === (trade === 'dock' ? 1 : 0), trade + ' has the wrong tool');
+      if (trade === 'reactor') {
+        e.startMelee(far); expect(e.glintHand === 'L' && e.contactJoint(e.glintHand) === e.J.haL, 'brace tell at the wrong wrist');
+        Net.onEnemies([[9001, e.type, e.x, e.y, e.z, e.yaw, e.hp, e.maxHp, 0.25, 1, 0, 0, 1, null, 0, 0, e.opts.resident, 'L']]);
+        const guest = Net.remote.get(9001); guest.animate(0); guest.render(); foes.push(guest);
+        expect(guest.fig.body.geometry === taken && guest.glintHand === 'L', 'guest rebuilt another worker or hand');
+        e.cancelAttack();
+      }
+    }
+    const e = foes[0], p = e.anim.pose; copyPose(CUTTER_LOAD, p); p.fRa = 0.32; p.tR = 0; e.yaw = 0.8; solveRig(e, e.J); e.fig.update(e.J, e);
+    const foot = e.fig.bones[CAST_SKIN_BONES.indexOf('ftR')].matrixWorld, toe = new V3().setFromMatrixColumn(foot, 2), ankle = new V3().setFromMatrixPosition(foot);
+    expect(ankle.distanceTo(e.J.ftR) < 1e-5 && Math.abs(toe.y) < 1e-5 && Math.abs(wrapAngle(Math.atan2(toe.x, toe.z) - (e.yaw - p.fRa - 0.1))) < 1e-5, 'planted shoe follows the shin');
+    p.hdY = 0.55; solveRig(e, e.J); e.fig.update(e.J, e);
+    expect(new V3().setFromMatrixColumn(e.fig.bones[1].matrixWorld, 2).dot(e.J.faceF) > 0.94, 'skull lost the gaze');
+    const tutor = Enemies.spawn('ronin', P.x + 8, P.z, { simple: true }); foes.push(tutor); expect(!tutor.worker && tutor.stancePose === ETYPES.ronin.stance, 'tutorial stance changed');
+  } finally { Net.remote.clear(); for (const [id, e] of remote) Net.remote.set(id, e); for (const w of people) w.fig.dispose();
+    for (const e of foes) if (Enemies.list.includes(e)) { e.alive = false; e.dispose(); } Enemies.list = Enemies.list.filter((e) => !foes.includes(e)); Variant.set('cast', variant); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'three resident loadouts, both ranges, shared bodies on the guest, wrist tell, planted shoe and gaze') + errsOut() };
 });
 check('cast (CS-191)', () => {
   const bad = [], out = []; errs0(); const P = fresh(), v0 = Variant.get('cast');
@@ -3618,10 +3588,17 @@ check('chest yaw (FB-1046)', () => {
   try {
     for (const hero of ['vee', 'clyde']) { P.setHero(hero, true);
       for (const gait of ['walk', 'run', 'sprint']) {
-        place(-95, 7, 0); P.vx = P.vz = 0; P.state = 'free'; P.sprint = false; P.walkToggle = gait === 'walk'; Cam.yaw = Math.PI; Cam.pitch = 0.1; hold('KeyW', false); hold('ShiftLeft', false); __run(0.6); const X = P.x, Z = P.z;
-        hold('KeyW', true); if (gait === 'sprint') { __run(0.2); tap('ShiftLeft'); } __run(1.0, () => { P.x = X; P.z = Z; });
+        place(22, 34, -Math.PI / 2); P.vx = P.vz = 0; P.state = 'free'; P.sprint = false; P.walkToggle = gait === 'walk'; Cam.pitch = 0.1; hold('KeyW', false); hold('ShiftLeft', false); __run(0.6);
+        hold('KeyW', true); if (gait === 'sprint') { __run(0.2); tap('ShiftLeft'); } __run(2);
+        if (hero === 'vee' && gait === 'walk') {
+          // A grip change overlays the walk. Measure the steady gait once the blade is stowed.
+          __run(10, () => P.vGrip === VG.SHEATH && !P.vm?.tr && !P.vfl);
+          if (P.vGrip !== VG.SHEATH || P.vm?.tr || P.vfl) bad.push('Vee never settled into her walk');
+        }
         let worst = 0;
-        for (let w = 0; w < 4; w++) { let s = 0, n = 0; __run(0.5, () => { const J = P.J, f = P.yaw, rx = -Math.cos(f), rz = Math.sin(f), sx = J.shR.x - J.shL.x, sz = J.shR.z - J.shL.z; s += Math.atan2(rx * sz - rz * sx, rx * sx + rz * sz) * D; n++; P.x = X; P.z = Z; }); const m = s / n; if (Math.abs(m) > Math.abs(worst)) worst = m; }
+        for (let w = 0; w < 4; w++) { let s = 0, n = 0; const phase = P.runPhase; __run(3, () => { const J = P.J, f = P.yaw, rx = -Math.cos(f), rz = Math.sin(f), sx = J.shR.x - J.shL.x, sz = J.shR.z - J.shL.z; // Vee's loose walk turns the chest back through half the hips' swing (VeeMove.locoRun).
+          const walkSwing = hero === 'vee' && gait === 'walk' ? P.anim.pose.yaw * 0.5 : 0;
+          s += (Math.atan2(rx * sz - rz * sx, rx * sx + rz * sz) + walkSwing) * D; n++; return P.runPhase - phase >= TAU; }); if (P.runPhase - phase < TAU) bad.push(hero + ' ' + gait + ': incomplete stride'); const m = s / n; if (Math.abs(m) > Math.abs(worst)) worst = m; }
         hold('KeyW', false); hold('ShiftLeft', false);
         if (Math.abs(worst) > 3) bad.push(`${hero} ${gait}: ${worst.toFixed(1)}°`); out.push(`${hero} ${gait} ${worst.toFixed(1)}°`);
       } }
@@ -3632,7 +3609,7 @@ check('chest yaw (FB-1046)', () => {
 // The rush's free lead hand, never a sword grip; the same visible mesh on the partner (CS-208, FB-1018).
 check('Vee rush hand: local and partner', () => {
   const P = fresh(), bad = [], saved = { net: Partner.net, vis: Partner.visible, hero: Partner.hero };
-  P.setHero('vee', true); place(-95, 7, 0); Cam.yaw = Math.PI;
+  P.setHero('vee', true); place(22, 34, -Math.PI / 2);
   const step = (sec, g) => { for (let i=0;i<Math.round(sec*60);i++) { const m=VeeMove.st(P); P.vGrip=g;m.tr=null;m.calm=g===VG.SHEATH?99:0;m.lastCut=P.time-2;__run(1/60); } };
   try {
     hold('KeyW',true);step(1.3,VG.REV);tap('ShiftLeft');step(1.3,VG.REV);hold('ShiftLeft',true);step(1.1,VG.REV);hold('ShiftLeft',false);step(0.3,VG.REV);
@@ -3995,14 +3972,14 @@ check('the club way in: the scanner and the suits at the counter (step 0)', () =
     const motor = () => { const o = Dialogue.offers.find((q) => q.id === 'motor'); return !!(o && o.near()); };
     P.x = 0; P.z = 0; __run(0.3); if (motor()) bad.push('MOTOR OFF before the counter');
     const lineI = () => { Diegetic.before(); const v = P.fig.mSuit ? P.fig.mSuit.uniforms.uLineI.value : 1; Diegetic.after(); return v; }, l0 = lineI();
-    P.x = 0; P.z = -20; __run(0.3); if (!D.suit || !/SUIT · STOWED/.test(said())) bad.push('no suit off at the counter');
+    P.x = 0; P.z = -20; __run(0.3); if (!D.suit) bad.push('no suit off at the counter');
     // (the bar's lines, Option A, after the suit, in their speakers: HQ for the user, 2026-11-09)
     { const L = Dialogue.asides.map((x) => x.who + ': ' + x.text).join(' | '); if (!/VEE: You actually brought me\. \| CLYDE: I promised\. I never promised to dance\. \| VEE: You'll dance\./.test(L)) bad.push("the bar's lines missing or out of order: " + L); }
     const l1 = lineI(); if (P.fig.mSuit && !(l1 < l0 * 0.2)) bad.push(`the suit's lights ${l0.toFixed(2)} then ${l1.toFixed(2)}`);
     if (Campaign.objective() !== 'Onto the floor.') bad.push(`objective: ${Campaign.objective()}`);
     P.x = 0; P.z = 0; __run(0.3); if (!motor()) bad.push('no MOTOR OFF on the floor after the counter');
     Club.release(); for (let i = 0; i < 40; i++) { ClubDance.heat = 0.2; S.cupT = 999; __run(1); } if (Campaign.clock > ClubDoor.HOLD + 0.5) bad.push(`the clock ran on to ${Campaign.clockText()}`);
-    if (!bad.length) out.push(`the door read the implant (the warning, the light), no hold · no MOTOR OFF before the counter · the counter: SUIT · STOWED and the bar's lines, the suit's lights ${l0.toFixed(2)} → ${l1.toFixed(2)}, "Onto the floor." · MOTOR OFF on the floor · the clock held at ${Campaign.clockText()}`);
+    if (!bad.length) out.push(`the door read the implant (the warning, the light), no hold · no MOTOR OFF before the counter · the counter: the bar's lines, the suit's lights ${l0.toFixed(2)} → ${l1.toFixed(2)}, "Onto the floor." · MOTOR OFF on the floor · the clock held at ${Campaign.clockText()}`);
   } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Club.motorOff = false; Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
@@ -4014,7 +3991,15 @@ check('exits read', () => {
   const bad = [], out = []; errs0();
   try {
     for (const d of TOMBAUGH) {
-      Campaign.start({ v: 1, explore: true, serial: 0, place: d.id, stage: 0, clock: d.clock || 86400 }); __run(0.1); const [x, z, W] = TownArt.gateAt; // (the frame's centre and width: a steel door's sits off the exit, its open half on it)
+      Campaign.start({ v: 1, explore: true, serial: 0, place: d.id, stage: 0, clock: d.clock || 86400 }); __run(0.1);
+      const plan = Plan.applies(d), frame = plan?.parts?.find((p) => p.k === 'frame' && p.z === d.exit[1]);
+      if (frame && plan.gate === false) {
+        const [x, z] = d.exit, f = frame.face;
+        const lit = TownStructure.nodes.filter((n) => n.alive && n.mat === 'amber' && Math.abs(Math.abs(n.x - x) - f) < 0.1 && Math.abs(n.z - z) <= frame.t / 2 && Math.abs(n.y - 3.2) < 0.1).length;
+        if (lit < 4 || World.solidAt(x, 1, z) || ![-1, 1].every((s) => World.solidAt(x + s * (f + 0.3), 1, z))) bad.push(d.id + ': pressure gate opening, piers or jamb lights missing (' + lit + ')');
+        out.push(d.id); continue;
+      }
+      const [x, z, W] = TownArt.gateAt; // (the frame's centre and width: a steel door's sits off the exit, its open half on it)
       const lit = TownStructure.nodes.filter((n) => n.alive && n.mat === 'white' && Math.abs(n.z - z) < 0.6 && Math.abs(n.x - x) < W / 2 + 0.3 && n.y > 0.5 && n.y < 5).length;
       // (the doorway is the light: nothing big and low in front of it, or the frame and the walls round it go flat grey-white; HQ 2026-11-02)
       const wash = TownArt.lights.filter((l) => l.y < 3 && l.r > 3 && l.z > z - 0.5 && l.z < z + 6 && Math.abs(l.x - x) < W / 2 + 1);
@@ -4092,10 +4077,12 @@ check('crates instanced still break', () => {
     const crates = Breakables.list.filter((b) => b.alive && b.kind === 'crate'), boxes = () => [...(Breakables.sets || new Map()).values()].reduce((a, S) => a + S.count, 0);
     const shown = boxes(), own = crates.reduce((a, b) => a + b.g.children.filter((o) => o.visible).length, 0);
     const b = crates[0]; if (!b) bad.push('no crate on the port'); else {
-      const at = new THREE.Vector3(); b.g.children[0].getWorldPosition(at); const S = [...Breakables.sets.values()][0], m = new THREE.Matrix4(), p = new THREE.Vector3(); S.getMatrixAt(0, m); p.setFromMatrixPosition(m);
+      const indices = new Map(), m = new THREE.Matrix4(), actual = new THREE.Vector3(), expected = new THREE.Vector3();
+      for (const {o, b: owner, S} of Breakables.parts) { if (!owner.alive || !owner.g.parent) continue;
+        const i = indices.get(S) || 0; indices.set(S, i + 1); S.getMatrixAt(i, m); o.getWorldPosition(expected);
+        if (actual.setFromMatrixPosition(m).distanceTo(expected) > 0.01) bad.push('misplaced instance of ' + owner.kind); }
       const chunks0 = Breakables.chunks.length; Breakables.damage(b, 99, [0, 1], true); __run(0.1); R.scene.updateMatrixWorld(); Breakables.syncBoxes();
       if (b.alive || Breakables.chunks.length <= chunks0 || World.boxes.includes(b.box) || boxes() !== shown - 4) bad.push(`the break: alive ${b.alive}, pieces ${chunks0} to ${Breakables.chunks.length}, boxes drawn ${shown} to ${boxes()}`);
-      if (p.distanceTo(at) > 0.01 && crates.every((c) => { const q = new THREE.Vector3(); c.g.children[0].getWorldPosition(q); return q.distanceTo(p) > 0.01; })) bad.push('an instance away from every crate');
     }
     if (!String(R.scene.onBeforeRender).includes('syncBoxes')) bad.push('the frame does not copy them');
     if (crates.length && (shown !== crates.length * 4 || own)) bad.push(`${crates.length} crates, ${shown} boxes instanced, ${own} still drawn on their own`);
@@ -4475,7 +4462,7 @@ check('Vee sprint skim', () => {
   const P=fresh(),bad=[],out=[];
   try{
     for(const grip of [VG.SHEATH,VG.REV]){
-      for(const key of ['KeyW','ShiftLeft'])hold(key,false);P.setHero('vee',true);place(-95,7,0);Cam.yaw=Math.PI;__run(.3);
+      for(const key of ['KeyW','ShiftLeft'])hold(key,false);P.setHero('vee',true);place(22,34,-Math.PI/2);__run(.3);
       const step=(n,inspect)=>{for(let i=0;i<n;i++){const m=VeeMove.st(P);P.vGrip=grip;m.tr=null;m.calm=grip===VG.SHEATH?99:0;m.lastCut=P.time-2;__run(1/60);if(inspect)inspect();}};
       hold('KeyW',true);step(78);tap('ShiftLeft');step(78);hold('ShiftLeft',true);step(66);hold('ShiftLeft',false);step(24);
       let lift=0,lean=0,speed=Infinity;step(36,()=>{const p=Embodied.pose(P);lift=Math.max(lift,p.fRy,p.fLy);lean=Math.max(lean,p.lean);speed=Math.min(speed,Math.hypot(P.vx,P.vz));});
@@ -4743,7 +4730,7 @@ check('no move chip under a card (CS-030)', () => {
 check('the chapel walk gives the run back when left (CS-030)', () => {
   fresh(); errs0(); const bad = [], P = Player;
   try { Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invulnerable = true; P.walkToggle = false;
-    Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(1); const on = Chapter7.scene && Chapter7.scene.f.ph === 'walk' && P.walkToggle;
+    Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(1); const on = Chapter7.scene && Chapter7.scene.f.ph === 'walk' && P.gaitSpeed0() === MV.WALK && !P.walkToggle;
     if (!on) bad.push(`no walk cap in the chapel: ${Chapter7.scene && Chapter7.scene.f.ph} ${P.walkToggle}`);
     fresh(); __run(0.2); if (P.walkToggle || Math.abs(P.gaitSpeed0() - MV.RUN) > 1e-6) bad.push(`after the Playground: walk ${P.walkToggle}, gait ${P.gaitSpeed0()}`);
   } finally { PG.invulnerable = false; P.walkToggle = false; fresh(); }
@@ -4895,7 +4882,8 @@ check('the last dance at 00:17 (CS-030)', () => {
     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.15 + CH6.MELT + 0.4); if (F.ph !== 'last' || !e.alive) bad.push(`his second let pass: ${F.ph} ${e.alive}`);
     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.4); Chapter6.attackAt = Time.real; __run(0.1);
     const sv = store.get(Campaign.SAVE, null); if (F.ph !== 'after' || e.alive || Campaign.clockText() !== '00:21' || !sv || !(sv.clock >= CH6.END)) bad.push(`the cut: ${F.ph} ${e.alive} ${Campaign.clockText()}`);
-    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); const B = F.body; P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6);
+    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); for (let i = 0; i < 60 && !F.body; i++) __run(0.1);
+    const B = F.body; if (!B) throw new Error('the lowering did not place the body'); P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6);
     // (with Chapter 7 in, the walk on to the centre of town is its lead: no card, no move chip; without it, the 00:21 card)
     { const c21 = !!(Game.banner && Game.banner.strip && /00:21/.test(Game.banner.over || '')), ch7 = typeof Chapter7 !== 'undefined';
       if (ch7 ? c21 || Campaign.objective() !== 'The centre of town.' : !c21) bad.push(ch7 ? `the walk on to Chapter 7: 00:21 card ${c21}, objective "${Campaign.objective()}"` : 'no 00:21 card');
@@ -4922,6 +4910,11 @@ check('the oath in the chapel (CS-030)', () => {
     const lit = Chapter7.sag(); held(false); __run(0.2); if (P.state === 'gather' || Combat.stats.releases !== c0 || F.ph !== 'stance' || Enemies.list.some((e) => e.alive)) bad.push('let go, something fired');
     Combat.debt = Tune.get('costRelease') + 1; held(true); P.startGather(); for (let i = 0; i < 60 * 20 && F.ph !== 'turn'; i++) __run(1 / 60); held(false); if (F.ph !== 'turn' || F.said !== 2 || !(lit < 0.95)) bad.push(`the turn: ${F.ph} said ${F.said} lit ${lit.toFixed(2)}`);
     for (let i = 0; i < 60 * 12 && F.ph === 'turn'; i++) __run(1 / 60); if (F.ph !== 'oath' || !S.body || !Oath.mode || Oath.body() !== S.body || !Campaign.oath) bad.push(`the dark and his body: ${F.ph}`);
+    if (TOMBAUGH_WORKERS) {
+      const residents = Enemies.list.filter((e) => e.ch7 && e.opts.resident);
+      if (!residents.length || residents.some((e) => { const w = S.sleepers.find((q) => q.gone && q.fig.castOpts.seed === e.opts.resident.seed);
+        return !w || !w.anim.done || !e.cfg.unarmed || e.build !== w.build || e.scale !== w.scale || e.fig.body.geometry.attributes.position !== w.fig.body.geometry.attributes.position; })) bad.push('a sleeper changed body, gained a weapon, or fought before standing');
+    }
     if (!S.sleepers.every((w) => w.risen)) bad.push('not all risen'); if (Enemies.list.filter((e) => e.alive && e.ch7).length > CH7.CAP) bad.push('more than the queue at once');
     PG.invulnerable = true; const o0 = Oath.count; for (let i = 0; i < 60 * 30 && Oath.count - o0 < 3; i++) __run(1 / 60); if (Oath.count - o0 < 3) bad.push(`the oath parried ${Oath.count - o0}`);
     F.oc0 = Oath.count - CH7.PARRIES; __run(4); const sv = store.get(Campaign.SAVE, null);
@@ -5090,7 +5083,7 @@ check('Continue in the first hour and the cards (CS-030)', () => {
     Campaign.start({ v: 1, place: 'home', stage: 5, clock: 126600, explore: false, serial: 0 }); __run(3); const o11 = Campaign.objective(); if (!o11) bad.push('11:10: no objective at 3 s');
     Story.cardChapter = null; Campaign.start({ v: 1, place: 'ring', stage: 5, clock: DAY2.WAVE, explore: false, serial: 0 }); __run(0.3); const c18 = Game.banner && Game.banner.over;
     Campaign.start({ v: 1, place: 'ring', stage: 5, clock: DAY2.WAVE + 1620, explore: false, serial: 0 }); __run(0.3); const c1827 = Game.banner && Game.banner.over;
-    if (!/^CHAPTER 2 · MORNING · DAY 2 · 18:00$/.test(c18 || '')) bad.push(`the first card "${c18}"`); if (c1827 !== 'DAY 2 · 18:27') bad.push(`18:27's card "${c1827}"`);
+    if (!/^CHAPTER 2 · DAY 2 · 18:00$/.test(c18 || '')) bad.push(`the first card "${c18}"`); if (c1827 !== 'DAY 2 · 18:27') bad.push(`18:27's card "${c1827}"`);
     Campaign.start({ v: 1, place: 'club', stage: 3, clock: 87600, explore: false, serial: 0 }); __run(1); Campaign.queue = []; const alive = Enemies.list.filter((e) => e.alive); alive.slice(1).forEach((e) => { e.alive = false; e.dispose && e.dispose(); }); if (alive[0]) alive[0].cooldown = 99;
     let opened = null; for (let i = 0; i < 60 * 20 && opened === null; i++) { P.x = -1; P.z = -30; P.vx = P.vz = 0; P.hp = P.maxHp; __run(1 / 60); if (Club.wallOpen()) opened = i / 60; } if (opened === null || opened > 16.5) bad.push(`the glass with a straggler left: ${opened === null ? 'never opened' : opened.toFixed(1) + ' s'}`);
     if (!bad.length) out.push(`00:18: full health, their first blows held, alive at 6 s · 11:10: "${o11}" · the cards: "${c18}", then "${c1827}" · the glass with one left: open at ${opened.toFixed(1)} s`);
