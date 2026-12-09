@@ -1505,9 +1505,10 @@ Object.assign(Player, {
     if (!Input.held('jump')) { // let go: jump with whatever's wound up
       const charged = this.jumpCharging();
       if (charged) { const mv = this.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw = Math.atan2(mv[0], mv[1]); }
+      const push = charged && this.relK() < 1; // (Vee short of full: her plain jump's push under the release, so the sound grows out of her plain jump; below 5% that jump alone, its kick too)
       const v = this.takeJumpCharge(this.rush ? MV.RUSH_JUMP : MV.JUMP);
       if (!charged) this.chargedJump = true; // a tap is a full jump (it can't be cut: the button is already up)
-      this.jcT = -1; this.jump(v, !charged);
+      this.jcT = -1; this.jump(v, !charged || push);
       return;
     }
     this.jcT += dt;
@@ -1528,29 +1529,32 @@ Object.assign(Player, {
     const c = this.jumpCharge, col = this.jumpTier > 0 ? COL.gold : '#e8f2ff';
     if (this.hero !== 'vee' && chance(dt * (15 + 40 * c + softLv(this.jumpTier) * 15))) FX.spark(this.x + rand(-0.35, 0.35), this.y + 0.05, this.z + rand(-0.35, 0.35), rand(-0.5, 0.5), rand(2, 5 + softLv(this.jumpTier)), rand(-0.5, 0.5), { color: col, life: 0.2, grav: 0, width: 0.015 });
   },
+  // the release's size by the charge reached (Vee): on the hold's own curve (VeeMove.chgK), 0 below the 5% her body shows as a charge, 1 at
+  // full and every Weight tier (2026-12-09, the director: it "starts off this aggressive"); the other heroes 1
+  relK(c = this.jumpCharge, T = this.jumpTier) { if (!(this.hero === 'vee' && VeeMove.on(this))) return 1; return T > 0 || c >= 1 ? 1 : c > 0.05 ? VeeMove.chgK(c) : 0; },
   // The jump takes whatever's wound up: a little for free, a lot for Weight.
   takeJumpCharge(v) {
     if (!this.jumpCharging() || this.jumpCharge <= 0) return v;
-    const c = this.jumpCharge, T = this.jumpTier, tier = softLv(T); // T the real tier (the height); tier for the show (no ceiling since 2026-10-05)
+    const c = this.jumpCharge, T = this.jumpTier, tier = softLv(T), g = this.relK(); // T the real tier (the height); tier for the show (no ceiling since 2026-10-05); g the release's size
     const out = v * (1 + MV.JC_FREE * c) + T * MV.JC_TIER_V;
     this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0; this.chargedJump = true;
     const k = c + tier * 0.6, x = this.x, y = this.y, z = this.z;
     const vee = this.hero === 'vee'; // (Vee: the release's floor answer is her own, veemove.js chargeFx: no ring, gold ring, ripple, flat lines, gold cracks, gold ink or embers)
     if (!vee) FX.ring(x, y + 0.04, z, 0.3, 1.6 + tier * 0.9, { color: tier ? COL.gold : '#ffffff', life: 0.35, thick: 0.07, ground: true });
-    if (vee) this.vCjRel = true; else FX.dust(x, y, z, 8 + tier * 5, { speed: 3 + tier, size: [0.3, 0.7 + tier * 0.1] });
+    if (vee) this.vCjRel = g > 0; else FX.dust(x, y, z, 8 + tier * 5, { speed: 3 + tier, size: [0.3, 0.7 + tier * 0.1] });
     if (tier > 0) {
       if (!vee) for (let i = 0; i < tier * 4; i++) FX.shard(x + rand(-0.6, 0.6), y + 0.05, z + rand(-0.6, 0.6), rand(-4, 4), rand(4, 8 + tier), rand(-4, 4), { size: rand(0.06, 0.15), color: '#3a3042', life: 1.3 });
       if (!vee) { FX.shockwave(x, y + 0.3, z, 0.3 + tier * 0.15, 1.8);
       FX.ring(x, y + 1, z, 0.2, 1.2 + tier * 0.4, { color: COL.gold, life: 0.25, thick: 0.1 }); }
       FX.chroma = Math.max(FX.chroma, 0.3 + tier * 0.15);
     }
-    Cam.kickDir(0, -1, 0, 0.6 + k * 0.5); Cam.punchZoom(-0.015 * (1 + tier)); Cam.addTrauma(0.08 + tier * 0.06);
+    if (g > 0) { Cam.kickDir(0, -1, 0, (0.6 + k * 0.5) * g); Cam.punchZoom(-0.015 * (1 + tier) * g); Cam.addTrauma((0.08 + tier * 0.06) * g); }
     this.squash(1.16 + c * 0.06 + tier * 0.05);
     if (tier >= 1) { if (!vee) FX.impactLines(x, y + 0.1, z, { n: 8 + tier * 3, len: [1, 2.2 + tier * 0.4], flat: true, life: 0.15, r0: 0.5, color: tier >= 3 ? '#ffe7a8' : '#ffffff' }); FX.zoomBlur(x, y + 0.5, z, 0.1 + tier * 0.07); Time.freeze(0.02 + tier * 0.012); }
     if (tier >= 2 && !vee) this.groundCracks(x, y, z, 3 + tier * 2, 1.5 + tier * 0.6, { color: tier >= 4 ? '#ff6a2a' : COL.gold, width: 0.04 + tier * 0.006 });
     if (tier >= 2 && !vee) this.ink(x, y + 1, z, (tier - 1) / 4, COL.gold);
     if (tier >= 3 && !vee) for (let i = 0; i < 12 + tier * 4; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(1, 4), life: rand(0.6, 1.4), color: chance(0.4) ? '#ffe28a' : '#ff8a3a' });
-    Sound.jumpLaunch(c, T); // the real tier: past ~10 the sound strains (the user: "it kinda conveys how much stress the body is going through")
+    if (g >= 1) Sound.jumpLaunch(c, T); else if (g > 0) Sound.jumpLaunch(c, T, g); // the real tier: past ~10 the sound strains (the user: "it kinda conveys how much stress the body is going through")
     return out;
   },
   // ── the charged sprint's look and feel (studied from Iansan's clips, RESEARCH.md) ──

@@ -267,7 +267,7 @@ Object.assign(VeeMove, {
     this.cue(P, 'cjump', 'release', { I, s, tier, full, L, x: P.x, z: P.z, gy, dk: L.dk || 0, boots: P.J ? [[P.J.ftR.x, P.J.ftR.z], [P.J.ftL.x, P.J.ftL.z]] : [[P.x, P.z]] });
     m.coilLast = null;
     Cam.addTrauma(0.06 * I);
-    const gk = lerp(0.3, 1, I); // (the release's sound by the charge: a short hold ~-10 dB, full as it was)
+    const gk = I * I; // (the release's sound by the charge, I squared: the master's limiter holds the top flat, so linear left a quarter charge only ~2 dB under full (r9); now ~-20 dB at a quarter, ~-8 at half, ~-2 at three quarters, full as it was)
     Sound.pivotLaunch(lerp(0.2, 0.9, I), Math.pow(10, -this.LANDFX.launch / 20) * gk); Sound.coilRelease(I, Math.pow(10, -this.LANDFX.rel / 20) * gk);
   },
   // movement.js onLand: her own landing in place of the shared clip (true: no clip); hard, the knees' stumble (its state and time as they are)
@@ -687,8 +687,8 @@ Object.assign(VeeMove, {
       { at: 'release', f: 1, name: 'eye trail', dur: 12, fn: (P, c, u) => { const k = 0.3 + 0.7 * c.s; P.vEyeTrail = 0.5 * k * (1 - u) ** 2; P.vEyeGlow = 0.4 * k * (1 - u); } },
       { at: 'release', f: 2, name: 'chunks', fn: (P, c) => { VeeMove.landFx(P, { I: c.I, hard: false, quiet: true, rel: true }); const I = c.I;
         for (let i = 0, n = Math.round((6 + 8 * I) * (0.35 + 0.65 * c.s)); i < n; i++) { const a = rand(0, TAU), r = crand(1.5, 4); FX.shard(P.x + Math.sin(a) * 0.2, c.gy + 0.05, P.z + Math.cos(a) * 0.2, Math.sin(a) * r, crand(4, 8), Math.cos(a) * r, { size: crand(0.04, 0.1), color: cpick(['#25222a', '#3a3640', '#5c5a62']), life: crand(0.7, 1.2), grav: 22 }); } } },
-      { at: 'release', f: 3, name: 'chips and ring', fn: (P, c) => { const I = c.I; FX.toonDust(c.x, c.gy, c.z, Math.round(3 + 4 * c.s), { spread: 0, speed: (3 + 2 * I) * (0.5 + 0.5 * c.s), up: 0.5, size: [0.1, 0.18], life: [0.35, 0.55], color: '#8e9298' });
-        if (Settings.get('motionFx') > 0) for (let i = 0, n = Math.round(6 + 10 * c.s); i < n; i++) { const a = i / n * TAU + crand(-0.1, 0.1); FX.chips(c.x + Math.sin(a) * 0.4, c.gy, c.z + Math.cos(a) * 0.4, { cold: true, dir: [Math.sin(a), 0.22, Math.cos(a)], n: 1, speed: [6 * (0.5 + 0.5 * c.s), 12 * (0.5 + 0.5 * c.s)], spread: 0.15, size: [0.015, 0.04], hot: 0, streak: 0.5 }); } } },
+      { at: 'release', f: 3, name: 'chips and ring', fn: (P, c) => { const I = c.I; FX.toonDust(c.x, c.gy, c.z, Math.max(1, Math.round(7 * c.s)), { spread: 0, speed: (3 + 2 * I) * (0.5 + 0.5 * c.s), up: 0.5, size: [0.1, 0.18], life: [0.35, 0.55], color: '#8e9298' });
+        if (Settings.get('motionFx') > 0) for (let i = 0, n = Math.round(16 * c.s); i < n; i++) { const a = i / n * TAU + crand(-0.1, 0.1); FX.chips(c.x + Math.sin(a) * 0.4, c.gy, c.z + Math.cos(a) * 0.4, { cold: true, dir: [Math.sin(a), 0.22, Math.cos(a)], n: 1, speed: [6 * (0.5 + 0.5 * c.s), 12 * (0.5 + 0.5 * c.s)], spread: 0.15, size: [0.015, 0.04], hot: 0, streak: 0.5 }); } } },
     ],
     // the sprint charge's beats (the wind-up between them: rushCoil). start: rushHum's start; full: rushLevel (the lock); burn: each rushBurn
     // past full. Each beat: the dark a notch down, the air pinched in, a few slivers, the hair and hems tugged back, the seams pulsed
