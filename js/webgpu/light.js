@@ -41,6 +41,16 @@ import { Surface } from './surface.js';
 // the club slice (?slice=club, CLAUDE.md's current focus): its room's own light (sliceRig), never the other modes'
 const SLICE = typeof location !== 'undefined' && /[?&]slice=club\b/.test(location.search);
 const CASTER = 11; // (the slice's spots' shadow layer: Air's haze is 10)
+const STRIP_LIGHTS = 96, STRIP_FADE = 48; // the strips' real lights, at most (Light.strips), and over how many of the farthest they fade
+// the k-th smallest of a[lo..hi] (k counted from 0), a's order changed: Hoare's select, no allocation
+function nth(a, k, lo, hi) {
+  while (hi > lo) {
+    const x = a[(lo + hi) >> 1]; let i = lo, j = hi;
+    while (i <= j) { while (a[i] < x) i++; while (a[j] > x) j--; if (i <= j) { const t = a[i]; a[i] = a[j]; a[j] = t; i++; j--; } }
+    if (k <= j) hi = j; else if (k >= i) lo = i; else return a[k];
+  }
+  return a[k];
+}
 
 export const Light = {
   ENV: {
@@ -79,7 +89,7 @@ export const Light = {
 
   place(TA, L, W) {
     const THREE = window.THREE, G = TA.G, env = this.env = { ...this.ENV.default, ...(this.ENV[L.id] || {}) };
-    this.ev = env.ev; this.inkNode().value = env.figInk || 0; this.lights = []; this.shadowed = []; this.turn = 0; this.probeDue = true; if (R.scene) R.scene.environment = null;
+    this.ev = env.ev; this.inkNode().value = env.figInk || 0; this.lights = []; this.shadowed = []; this.stripSegs = null; this.turn = 0; this.probeDue = true; if (R.scene) R.scene.environment = null;
     const lk = this.look = look(); NEON.rose = lk.A; NEON.blue = lk.B; NEON.white = lk.W; this.k = -1; this.heads = [];
     // surfaces
     const swap = new Map();
@@ -136,8 +146,12 @@ export const Light = {
 
   // a lit strip (a neon tube, an LED edge: the palette's emitters) lights what it is mounted on: a light every 2.5 m or so along it, a
   // little off the surface it lights (the side away from what holds it), as many as a strip is long
+  // (on a budget, 2026-12-09: the yard's strips made 2,048 lights, past the 1,024 the clustered lighting holds (boot.js), so half of them,
+  // whichever came last, lit nothing. A place with more than STRIP_LIGHTS of them keeps each as a point it knows, and that many real
+  // lights, made with the place and never more or fewer (a changed count remakes shaders), go each frame to the ones nearest the
+  // player (stripFrame). The strips themselves glow as before: their material and the bloom)
   strips(TA, env, G) {
-    const THREE = window.THREE;
+    const THREE = window.THREE, segs = [];
     for (const n of TownStructure.nodes) {
       if (GLOW[n.mat] === undefined || n.shape !== 'box' || n.latent) continue;
       const len = Math.max(n.w, n.h, n.d); if (len < 0.8) continue;
@@ -149,12 +163,39 @@ export const Light = {
       else if (p) { const dims = [p.w, p.h, p.d], k = dims.indexOf(Math.min(...dims)), d = [n.x - p.x, n.y - p.y, n.z - p.z][k]; if (k === 1) continue; off[k] = (d >= 0 ? 1 : -1) * 0.5; }
       const seg = Math.max(1, Math.round(len / 2.5)), step = len / seg, color = tube(TA, n.mat);
       for (let i = 0; i < seg; i++) {
-        const t = -len / 2 + step * (i + 0.5), l = new THREE.PointLight(color, env.stripCd * step * GLOW[n.mat], 5, 2);
-        l.position.set(n.x + along[0] * t + off[0], n.y + along[1] * t + off[1], n.z + along[2] * t + off[2]);
-        G.add(l); this.lights.push({ light: l, parent: n });
+        const t = -len / 2 + step * (i + 0.5);
+        segs.push({ x: n.x + along[0] * t + off[0], y: n.y + along[1] * t + off[1], z: n.z + along[2] * t + off[2], color, cd: env.stripCd * step * GLOW[n.mat], parent: n });
       }
     }
+    if (segs.length <= STRIP_LIGHTS) { // (few enough: each its own light, as they always were)
+      for (const s of segs) { const l = new THREE.PointLight(s.color, s.cd, 5, 2); l.position.set(s.x, s.y, s.z); G.add(l); this.lights.push({ light: l, parent: s.parent }); }
+      return;
+    }
+    const pool = [];
+    for (let i = 0; i < STRIP_LIGHTS; i++) { const l = new THREE.PointLight(0xffffff, 0, 5, 2); l.position.set(0, -1e4, 0); G.add(l); pool.push(l); this.lights.push({ light: l, head: true }); } // (head: its strength is stripFrame's, never the room's k loop)
+    this.stripSegs = { segs, pool, d2: new Float32Array(segs.length), sel: new Float32Array(segs.length) };
   },
+
+  // the strip lights each frame: the STRIP_LIGHTS points nearest the player lit, faded out over the last STRIP_FADE of them by how far
+  // they are, so a point comes and goes as smoothly as she moves (the nth-nearest distance moves smoothly with her), never popping
+  stripFrame(k) {
+    const S = this.stripSegs; if (!S) return;
+    const { segs, pool, d2, sel } = S, n = pool.length, P = typeof Player !== 'undefined' ? Player : null;
+    const px = P ? P.x : 0, py = P ? P.y || 0 : 0, pz = P ? P.z : 0;
+    for (let i = 0; i < segs.length; i++) { const s = segs[i], dx = s.x - px, dy = s.y - py, dz = s.z - pz; d2[i] = dx * dx + dy * dy + dz * dz; }
+    sel.set(d2);
+    // (far2 as the squared distance itself, never sqrt then squared: rounded up, it let the next point in, at nothing, in a slot a lit one needed)
+    const far2 = nth(sel, n, 0, sel.length - 1), far = Math.sqrt(far2), near = Math.min(Math.sqrt(nth(sel, n - STRIP_FADE, 0, n - 1)), far - 0.5), near2 = Math.max(0, near) ** 2;
+    let j = 0;
+    for (let i = 0; i < segs.length && j < n; i++) {
+      const d = d2[i]; if (d >= far2) continue;
+      const s = segs[i]; if (s.parent.alive === false) continue;
+      let w = 1; if (d > near2) { w = (far - Math.sqrt(d)) / (far - near); w = w * w * (3 - 2 * w); }
+      const l = pool[j++]; l.position.set(s.x, s.y, s.z); l.color.copy(s.color); l.intensity = s.cd * w * k;
+    }
+    for (; j < n; j++) { pool[j].intensity = 0; pool[j].position.set(0, -1e4, 0); }
+  },
+  roomK() { return Math.max(0, typeof Lit !== 'undefined' ? Lit.k : 1) * (!this.slice && typeof Club !== 'undefined' && Club.dark ? 0.05 : 1); },
 
   // The club slice's own light (Track 6A, 2026-11-30, against dev/targets/club_fight_wide.jpg): the room's base a cool dark slate from above
   // and a warm near-black from below (a hemisphere: the dome's ribs, the booths, the speakers, the cloth and the people read as dark forms,
@@ -191,6 +232,7 @@ export const Light = {
       const d2 = Math.max(1, l.position.distanceToSquared(at)); if (l.distance && d2 > l.distance * l.distance) continue;
       glow.add(c.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity / d2));
     }
+    for (const s of this.stripSegs ? this.stripSegs.segs : []) { const d2 = Math.max(1, at.distanceToSquared(s)); if (d2 < 25) glow.add(c.set(s.color.r, s.color.g, s.color.b).multiplyScalar(s.cd / d2)); } // (the strips' every point, lit or not at the moment)
     const beams = this.lights.filter((e) => e.light.isSpotLight).map((e) => e.light); // (the beams: the spots)
     const [w, d] = L.size, a = Air.box(G, { size: [w, env.airH, d], density: env.air, glow: glow.multiplyScalar(env.airGlow).toArray(), lights: beams, height: env.airFloor }); // (js/webgpu/air.js; airFloor: the air thin below its first height, whole above its second)
     this.air = a && { density: a.density, air: a.glow, box: a.mesh };
@@ -310,6 +352,7 @@ export const Light = {
     }
     // (taken again a second and a half on: a pipeline made off the thread draws its object a frame or two late, boot.js, and the first
     // take would keep that object missing from the room's reflections for good)
+    this.stripFrame(this.roomK()); // (before the probe: it sees the strips' light)
     if (this.probeDue && this.env) { this.probeDue = false; this.probe(R); this.probeAgain = performance.now() + 1500; }
     else if (this.probeAgain && performance.now() > this.probeAgain) { this.probeAgain = 0; this.probe(R); }
     // shadows on a budget: each shadowed spot redraws the whole place, so a frame redraws the one nearest the player and one more in turn
@@ -325,7 +368,7 @@ export const Light = {
     // rig's heads are the show's (show.js), which takes the same k
     // (the slice: never the night's 5%. Its room is the club after 00:17 from its first frame, and at 5% its every lamp was a twentieth of
     // itself, the room a black field round the bowl, Track 6A 2026-11-30: its night is the rig's and the lamps' own, below)
-    const k = Math.max(0, typeof Lit !== 'undefined' ? Lit.k : 1) * (!this.slice && typeof Club !== 'undefined' && Club.dark ? 0.05 : 1);
+    const k = this.roomK();
     if (k !== this.k) { this.k = k; for (const e of this.lights) if (!e.head && !e.screen && e.base !== undefined) e.light.intensity = e.base * k; }
     if (this.slice) { this.breathe(k); const sh = this.slice.spots.filter((e) => e.light.castShadow); const turn = this.slice.turn = (this.slice.turn || 0) + 1; if (sh.length && turn % 2 === 0) sh[(turn / 2) % sh.length].light.shadow.needsUpdate = true; // (one shadow redrawn every other frame, the two in turn: a redraw is ~2 ms of CPU in the fight, the bodies' skinned parts; each spot's shadow is a frame or four behind at most)
       // (what casts into the spots' shadows, looked for twice a second: whatever casts a shadow and isn't the room as built, the bodies and the
