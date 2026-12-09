@@ -9,7 +9,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const SELF = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(SELF), '../..');
-const INBOX = path.join(ROOT, 'handoff/mailbox/to-codex.md');
+const INBOX = path.join(ROOT, 'archive/handoff/mailbox/to-codex.md');
 const STATE = path.join(process.env.LOCALAPPDATA || ROOT, 'Counterstance/hq-inbox-watch');
 const STARTUP = process.env.APPDATA && path.join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs/Startup/Counterstance HQ inbox.vbs');
 const hash = (s) => createHash('sha256').update(s.replace(/\s+/g, ' ').trim()).digest('hex');

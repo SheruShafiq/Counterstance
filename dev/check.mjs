@@ -153,7 +153,7 @@ catch (e) { say(false, 'impact map', String(e.message).split('\n')[0]); }
 // 3b2b. a script's own folder from fileURLToPath(import.meta.url), never new URL(import.meta.url).pathname: on Windows that is '/C:/...', and
 // path.join made 'C:\C:\...' of it (2026-11-02, the PC's first landings: arcade6-room couldn't find peerjs and every full check failed)
 { const bad = [], RE = /new URL\([^)]*import\.meta\.url\)\.pathname/;
-  for (const f of fs.readdirSync(path.join(ROOT, 'dev'), { recursive: true })) { const rel = String(f).split(path.sep).join('/'); if (!/\.m?js$/.test(rel) || /^(shots|music|audit-2026-10-05)\/|node_modules|^check\.mjs$/.test(rel)) continue;
+  for (const f of fs.readdirSync(path.join(ROOT, 'dev'), { recursive: true })) { const rel = String(f).split(path.sep).join('/'); if (!/\.m?js$/.test(rel) || /^(shots|music)\/|node_modules|^check\.mjs$/.test(rel)) continue;
     fs.readFileSync(path.join(ROOT, 'dev', rel), 'utf8').split('\n').forEach((l, i) => { if (RE.test(l)) bad.push(`dev/${rel}:${i + 1}`); }); }
   say(!bad.length, 'url paths', bad.length ? `new URL(import.meta.url).pathname is '/C:/...' on Windows, use fileURLToPath: ${bad.join(', ')}` : 'every script finds its folder with fileURLToPath'); }
 
@@ -175,9 +175,9 @@ catch (e) { say(false, 'impact map', String(e.message).split('\n')[0]); }
 // dev tool and script that launches a browser gets Playwright from dev/headless.mjs's playwright(), which makes it headless, muted,
 // out of the Dock (no longer queued or backstage: 2026-10-16); the hook .claude/hooks/browser-door.mjs refuses an agent's
 // other doors, and its cases (dev/hook-tests/browser-door.mjs) run here so a loosened rule or a new false alarm shows.
-// (dev/audit-2026-10-05 and dev/trailer/evolution are history: the hook blocks them as they stand)
+// (dev/trailer/evolution is history (dev/audit-2026-10-05 went to archive/, 2026-12-09): the hook blocks them as they stand)
 { const direct = /(\bfrom\s*|\(\s*)['"`](playwright|playwright-core|puppeteer)(\/[^'"`]*)?['"`]|['"`]node_modules['"`]\s*,\s*['"`](playwright|playwright-core|puppeteer)['"`]/;
-  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(audit-2026-10-05|evolution|node_modules|shots|scenarios)$/.test(e.name) ? [] : walk(path.join(d, e.name))) : /\.(mjs|cjs)$/.test(e.name) ? [path.join(d, e.name)] : []);
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(evolution|node_modules|shots|scenarios)$/.test(e.name) ? [] : walk(path.join(d, e.name))) : /\.(mjs|cjs)$/.test(e.name) ? [path.join(d, e.name)] : []);
   const bad = walk(path.join(ROOT, 'dev')).filter((f) => !f.endsWith(path.join('dev', 'headless.mjs'))).filter((f) => { const t = fs.readFileSync(f, 'utf8'); return direct.test(t) && /\.launch\(|\bconnect\(/.test(t); }).map((f) => path.relative(ROOT, f));
   let hook = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'browser-door.mjs')], { stdio: 'pipe' }); } catch (e) { hook = String(e.stdout).trim().split('\n').slice(-2).join(' · '); }
   say(!bad.length && !hook, 'browser door', bad.length ? `launches a browser outside dev/headless.mjs (use its playwright()): ${bad.join(', ')}` : hook ? `the hook's cases: ${hook} · node dev/hook-tests/browser-door.mjs` : `every tool's browser goes through dev/headless.mjs; the hook's cases hold; no queue (2026-10-16)`); }
