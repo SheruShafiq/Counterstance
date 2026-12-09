@@ -39,6 +39,10 @@ export function globals(ROOT = ROOT0) {
     // moves the player reads it; it mapped to 2 checks until 2026-11-02, the hook's fix)
     const m = /^Object\.assign\(\s*([A-Za-z_$][\w$]*)\s*,/.exec(line) || /^([A-Za-z_$][\w$]*)\.[A-Za-z_$][\w$]*\s*=(?!=)/.exec(line); if (m) ext.push([m[1], f]); }
   for (const [n, f] of ext) if (by.has(n)) add(n, f);
+  // (a part split out of another file, its header saying "(from dress.js, 2026-12-09)", shares that file's names: what read the whole
+  // file before the split reads each part, so dress-heads.js isn't "read by no check" for want of a check naming HAIR)
+  for (const f of files) { const m = /\(from ([\w-]+\.js), \d{4}-\d{2}-\d{2}/.exec(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').slice(0, 400));
+    if (m && files.includes(m[1])) for (const s of by.values()) if (s.has('js/' + m[1])) s.add('js/' + f); }
   return by;
 }
 // dev/checks.js cut at its top-level statements: each check(...) with its own text, each helper (const fresh = ...) with its own
