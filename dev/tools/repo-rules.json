@@ -1,21 +1,5 @@
 {
-  "fence": [
-    "dev/checks.js",
-    "dev/partner-solo.mjs",
-    "dev/prologue-coop.mjs",
-    "dev/tools/camcheck.mjs",
-    "dev/town-coop.mjs",
-    "dev/webgpu-cast.mjs",
-    "docs/APOLOGY.md",
-    "js/news.js",
-    "js/prologue.js",
-    "js/title.js",
-    "js/webgpu/fall.js",
-    "js/webgpu/pluto.js",
-    "js/webgpu/route4.js",
-    "js/webgpu/terrainjs.js",
-    "js/webgpu/title.js"
-  ],
+  "fence": [],
   "flags": ["aa", "agent", "air", "bot", "burn", "ccd", "devdescent", "device", "fall", "gl", "gpu", "intro", "look", "news", "nosw", "notice", "nowrite", "off", "partner", "perf", "phys", "places", "public", "rag", "ragg", "room", "scene", "shared", "sky", "slice", "sound", "ssr", "sun", "win"],
   "docs": [
     ".claude/",
@@ -37,7 +21,6 @@
     "dev/sfx_raw/",
     "dev/tools/",
     "dev/trailer/",
-    "docs/APOLOGY.md",
     "docs/PROJECT0.md",
     "docs/refs/",
     "engine/",

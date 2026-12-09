@@ -36,10 +36,7 @@ refuses a new one. A new option is a Setting or a `Variant.defs` entry, not a fl
 - `?room=<name>`: co-op room invite
 - `?gl=1`: WebGL 2 fallback · `?nosw`: clear the service-worker cache
 - `?slice=club`: legacy Club Fight prototype sandbox, quarantined until the perfected Vee & Clyde fold back in
-- **Paused & fenced (`?fall=2`):** NEVER touch, stage, revert or stash these 15 uncommitted files (the hook refuses a commit
-  that holds one): `dev/checks.js`,
-  `dev/partner-solo.mjs`, `dev/prologue-coop.mjs`, `dev/tools/camcheck.mjs`, `dev/town-coop.mjs`, `dev/webgpu-cast.mjs`,
-  `docs/APOLOGY.md`, `js/news.js`, `js/prologue.js`, `js/title.js`, `js/webgpu/{fall,pluto,route4,terrainjs,title}.js`.
+- **Paused (`?fall=2`):** that work is parked on branch `wip/fall2-paused` (commit 405e469a); `main` holds none of it.
 
 ## How We Work
 
