@@ -69,7 +69,7 @@ const PlaceWarm = {
     } finally { held = false; G.tick = tick; G.noDraw = noDraw; G.lastT = 0; progress(1); }
   },
   async warm(p = () => {}) {
-    const G = Game, noDraw = G.noDraw;
+    const G = Game, noDraw = G.noDraw, banner = G.banner; // (the place's title card counts on the real clock, drawn frames: kept, and started again at the reveal)
     await this.until(() => window.WGPU && WGPU.ready, 15000);
     if (window.WGPU && WGPU.ready && WGPU.warmChunks) {
       G.noDraw = true; WGPU.warmDue = 0;
@@ -86,7 +86,9 @@ const PlaceWarm = {
         for (let n = 0, k = 0; n < pend.length; n = k) { k = pend.length; await Promise.all(pend.slice(n, k)); p(0.6 + 0.2 * Math.min(1, k / Math.max(1, pend.length))); }
       } finally { if (make) be.createRenderPipeline = make; G.noDraw = noDraw; }
       WGPU.warm(R); await Gfx.drain();
-      const Lg = WGPU.Light; if (Lg && Lg.probe && Lg.env) { Lg.probeDue = false; Lg.probe(R); await Gfx.drain(); await this.breath(); Lg.probe(R); Lg.probeAgain = 0; await Gfx.drain(); }
+      // (the probe taken here twice, whole; if it can't be here (a district's start, 2026-12-09: three's CubeCamera found no coordinate
+      // system on its first take), the place's own first frames take it as before)
+      const Lg = WGPU.Light; if (Lg && Lg.probe && Lg.env) { try { Lg.probeDue = false; Lg.probe(R); await Gfx.drain(); await this.breath(); Lg.probe(R); Lg.probeAgain = 0; await Gfx.drain(); } catch (e) { Lg.probeDue = true; } }
     }
     p(0.85);
     // the place's own frames drawn behind the veil until they come smooth: what only a real frame does (the shadow maps' pipelines, the speed
@@ -94,6 +96,7 @@ const PlaceWarm = {
     G.noDraw = noDraw;
     let calm = 0, n = 0, last = performance.now(); const t0 = last;
     while (!((calm >= 10 && n >= 30) || performance.now() - t0 > 4000)) { await this.frame(); const t = performance.now(), d = t - last; last = t; n++; calm = d < 20 ? calm + 1 : 0; p(0.85 + 0.15 * Math.min(1, n / 30)); }
+    if (banner && (G.banner === banner || !G.banner)) { banner.t = 0; G.banner = banner; }
   },
   // a co-op guest taken to a place by the host (js/net.js): the same warming behind a veil, the game not held (the host's game goes on)
   cover() {
