@@ -303,7 +303,7 @@ const Menu = {
     range('tlook', 'tLook', (v) => `×${v.toFixed(2)}`);
     // the graphics settings (gfx.js, CS-139): a preset, then every knob by hand (moving one makes the preset Custom)
     range('gpreset', 'gfxPreset', (v) => ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][v] || 'CUSTOM', (v) => { if (v < 4) Gfx.applyPreset(v); else Settings.set('gfxPreset', 4); });
-    range('resh', 'resH', (v) => RES_NAMES[v] + (RES_H[v] && RES_H[v] > (window.innerHeight || 0) * (window.devicePixelRatio || 1) ? ' (SCREEN)' : ''), (v) => { Settings.set('resH', v); Gfx.applyRes(); });
+    range('resh', 'resH', (v) => RES_NAMES[v] + (RES_H[v] && RES_H[v] > (window.innerHeight || 0) * (window.devicePixelRatio || 1) ? ' (SCREEN)' : ''), (v) => { Settings.set('resH', v); Settings.set('resHHand', 1); Gfx.applyRes(); }); // (resHHand: set by hand, a newer detection leaves it, gfx.js)
     check('dynres', 'dynRes'); range('fpscap', 'fpsCap', (v) => (FPS_CAPS[v] ? `${FPS_CAPS[v]} FPS` : 'OFF'));
     { // anti-aliasing: Off / 4x where the frame is WebGPU's (it has no 2x), Off / 2x / 4x on WebGL 2 (gfx.js aaSteps)
       const el = $('s-aa'), o = $('o-aa'), two = () => Gfx.aaSteps() === 2; el.dataset.key = 'aa';

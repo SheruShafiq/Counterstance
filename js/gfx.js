@@ -49,15 +49,23 @@ const Gfx = {
     const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
     const arc = /\barc\b.*\b[ab]\d{3}\b|\bxe2?-hpg\b/i.test(all), igpu = /intel/i.test(all) && !arc && !/nvidia|geforce|radeon/i.test(gpu), apple = /apple/i.test(all);
     const preset = phone || igpu ? 1 : /nvidia|geforce|rtx|radeon rx|radeon pro/i.test(all) ? 3 : 2; // (Apple M-series and the rest: High)
-    return { gpu: all.trim(), phone, igpu, apple, preset, resH: phone ? 1 : igpu || apple ? 3 : 4, aa: igpu ? 0 : null }; // phone 720p (it drew ~670 lines on auto); desktop 1440p, 1080p on integrated Intel and Apple
+    // (2026-12-09, perf slice 2: a laptop's chip starts at 1080p: the director's 4060 laptop drew 2737x1440 at dpr 2.25. Its preset,
+    // anti-aliasing and the rest as a desktop card's. Matched in WebGL's model string: NVIDIA's "Laptop GPU", "Max-Q", "Mobile", the
+    // laptop-only MX and the old GTX ...M; AMD's RX ...M and ...S ("RX 6800M", "RX 7600S") and its integrated Radeons ("Radeon(TM)
+    // Graphics", "Radeon 780M Graphics", "Radeon Vega 8 Graphics"). Not matched: desktop cards, Radeon Pro, Intel (its own class above))
+    const laptop = !phone && !igpu && (/nvidia|geforce|rtx/i.test(all) && /\b(laptop|max-q|mobile|mx\s?\d{3}|gtx\s?\d{3,4}m)\b/i.test(all)
+      || /radeon/i.test(all) && (/\b(laptop|mobile)\b|\brx\s?\d{4}\s?[ms]\b/i.test(all) || /radeon(\(tm\))?\s+(\d{3}m\s+|vega\s?\d*\s+)?graphics/i.test(all)));
+    return { gpu: all.trim(), phone, igpu, apple, laptop, preset, resH: phone ? 1 : igpu || apple || laptop ? 3 : 4, aa: igpu ? 0 : null }; // phone 720p (it drew ~670 lines on auto); desktop 1440p, 1080p on integrated Intel, Apple and laptop chips
   },
-  DETECT_V: 2, // (the detection's version: a device classed anew by a newer detection is set up again once, unless the player chose Custom)
+  DETECT_V: 3, // (the detection's version: a device classed anew by a newer detection is set up again once, unless the player chose Custom. 2: integrated Intel, Apple; 3: laptop chips)
   firstRun() {
     const was = Settings.get('gfxPreset'), v = Settings.get('gfxDetect') || 0;
     if (was >= 0 && (was === 4 || v >= this.DETECT_V)) return; // chosen before (Custom is never overwritten)
     const d = this.detect(); this.detected = d;
-    // (one who has played before is set up again only if the new detection classes the device anew: integrated Intel, Apple; the others keep theirs)
-    if (was < 0 || d.igpu || d.apple) { Settings.set('resH', d.resH); this.applyPreset(d.preset); if (d.aa != null) { this.quiet = true; Settings.set('aa', d.aa); this.quiet = false; this.apply(); } }
+    // (one who has played before is set up again only for what a newer detection classes anew since their version: integrated Intel and
+    // Apple wholly (2), a laptop chip's resolution only (3); the others keep theirs)
+    if (was < 0 || (v < 2 && (d.igpu || d.apple))) { this.quiet = true; Settings.set('resH', d.resH); this.quiet = false; this.applyPreset(d.preset); if (d.aa != null) { this.quiet = true; Settings.set('aa', d.aa); this.quiet = false; this.apply(); } }
+    else if (d.laptop && v < 3 && Settings.get('resH') === 4 && !Settings.get('resHHand')) { this.quiet = true; Settings.set('resH', d.resH); this.quiet = false; } // (a resolution set by hand stays: js/menu.js marks it)
     Settings.set('gfxDetect', this.DETECT_V);
   },
   applyPreset(i) { const P = GFX_PRESETS[i]; if (!P) return; this.quiet = true; for (const k of GFX_KEYS) Settings.set(k, P[k]); this.quiet = false; Settings.set('gfxPreset', i); this.apply(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); },
