@@ -230,7 +230,7 @@ const Input = {
 // machine never travels (SETTINGS_LOCAL: the graphics, the touch layout, the volumes, the dev overlay). Off: the harness (navigator.webdriver),
 // ?public, ?nowrite, the agents' profile (util.js AGENT: an agent's tweaks never ship, 2026-10-13; it relied on the agent remembering
 // ?nowrite), the public site and the shells (no dev server to write to).
-const SETTINGS_LOCAL = ['sens', 'invertY', 'volume', 'partnerVol', 'hudScale', 'hero', 'perfHud', 'skipIntro', 'newsAtLaunch', 'silentMutes', 'muteAway', 'shaderBurn', 'workers',
+const SETTINGS_LOCAL = ['sens', 'invertY', 'volume', 'partnerVol', 'hudScale', 'hero', 'perfHud', 'skipIntro', 'newsAtLaunch', 'silentMutes', 'muteAway', 'shaderBurn', 'workers', 'telemetry',
   'gfxPreset', 'resH', 'dynRes', 'fpsCap', 'aa', 'bloomQ', 'clothSim', 'bodies', 'rubble', 'decals', // (gfx.js: GFX_KEYS and the resolution)
   'touchMode', 'tVee', 'tClyde', 'tTraverse', 'tStick', 'tSize', 'tOpacity', 'tLook', 'tVibe', 'tUpright'];
 const DefaultsSync = {
@@ -274,7 +274,7 @@ const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, audioLag: 0, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, bossFx: 1, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1, duelView: true,
     dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, softDark: false, hudBack: 0.4, lensGhosts: true, capSize: 1, capBack: 0, capTime: 1, tellSize: 1, tellShape: 1, holdPress: false, clubLights: 1, inkFrames: true, inkStyle: 1, groundShadow: false, killFinale: true, strainFx: true, beatFist: 1, beatFlare: 1, beatCatch: 1, scars: 1, scarSeam: 1, impactDust: 1, oath: true, arcade6: true, coopSynergy: true, partner: typeof matchMedia === 'undefined' || !matchMedia('(pointer: coarse)').matches, blood: true, ambience: 1, blastCloud: 1, comicEyes: true, motionFx: 1, trailStreak: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, beamShafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townMotion: true, townLife: true, townNight: 1, townWet: 1, townFloor: 1, townEdges: 1, townHaze: 1, townShade: 1, heart: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, bowstring: true, clubMusic: true, soundMix: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
-    touchMode: 0, tVee: 0, tClyde: 0, tSize: 1, tOpacity: 0.65, tLook: 1.15, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
+    touchMode: 0, tVee: 0, tClyde: 0, tSize: 1, tOpacity: 0.65, tLook: 1.15, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, telemetry: false, // (telemetry.js: Send performance reports, off until the player turns it on) the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
   },
   v: null,
   load() {

@@ -80,7 +80,7 @@ const FallDiag = {
   save() { try { localStorage.setItem('cs.fallDiag', this.line()); } catch (e) { /* private mode */ } },
   copy() {
     let prev = null; try { prev = this.prev; } catch (e) { /* none */ }
-    const txt = this.line() + (prev ? '\nprevious load: ' + prev : '');
+    const txt = this.line() + (typeof Telemetry !== 'undefined' ? '\ntelemetry: ' + Telemetry.json() : '') + (prev ? '\nprevious load: ' + prev : ''); // (telemetry.js: the session's report, sent or not)
     const done = (ok) => { const el = document.createElement('div'); el.textContent = ok ? 'copied: paste it into the chat' : 'copy failed: the line is in the console as [fall]'; el.style.cssText = 'position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:2147483647;font:12px/1 "JetBrains Mono",Menlo,monospace;color:#f2f1ec;background:rgba(0,0,0,.7);padding:8px 12px;pointer-events:none'; document.body.appendChild(el); setTimeout(() => el.remove(), 2500); };
     console.info('[fall] ' + txt);
     try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (e) { done(false); }
