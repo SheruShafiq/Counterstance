@@ -428,8 +428,22 @@ const Game = {
     // before it covers the screen or behind settings opened from it (2026-10-07: "for half second I still see the old Ashina backdrop")
     if (this.state === 'title' && Title.on && !(typeof Preview !== 'undefined' && Preview.on)) { if (!this.titleCleared) { this.titleCleared = true; const r = R.renderer, c0 = r.getClearColor(new THREE.Color()), a0 = r.getClearAlpha(); r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear(); r.setClearColor(c0, a0); } return; }
     this.titleCleared = false;
+    if (this.still()) return;
     Net.muted++; // what's drawn every frame here is drawn on both machines already: don't send it
     try { this.drawScene(dtReal); } finally { Net.muted--; }
+  },
+  // Paused, or on the death menu, alone (2026-12-09: the whole scene was drawn every frame behind the menu, 53 a second measured): nothing
+  // moves, so the last frame drawn stays on the canvas. Drawn again only when the picture could change: the canvas resized (the window,
+  // Resolution, dynamic resolution), any Setting changed (Anti-aliasing, the look), the settings' live window closing; a few frames each
+  // time, so a change that settles over a frame or two is shown settled. The live window (preview.js) draws every frame as before, and a
+  // co-op pause, whose world goes on, too
+  still() {
+    const on = !Time.coop && (this.state === 'paused' || this.state === 'deadmenu') && !(typeof Preview !== 'undefined' && Preview.on);
+    if (!on) { this.stillKey = null; return false; }
+    const cv = R.renderer && R.renderer.domElement, key = (cv ? cv.width + 'x' + cv.height : '') + '|' + R.sizeKey + '|' + JSON.stringify(Settings.v);
+    if (key !== this.stillKey) { this.stillKey = key; this.stillN = 3; }
+    if (this.stillN > 0) { this.stillN--; return false; }
+    return true;
   },
   drawScene(dtReal) {
     Perf.begin();
