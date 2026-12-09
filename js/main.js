@@ -50,10 +50,10 @@ const sliceAfterNotice = typeof ClubSlice !== 'undefined' && ClubSlice.on && typ
 // (the club slice's and the Playground link's way, below: an object whose pipeline isn't made yet is simply not drawn, three r187
 // Renderer isReady, which behind the veil nobody sees; put back before play, so play keeps boot.js's way), the whole frame drawn once
 // more, the GPU drained, the place's light probe taken twice, then its own frames drawn until they come smooth. The fall is rehearsed
-// when the story is picked (fall, below), before the title's dive, which ends on it. Settings → Prepare shaders at launch off, the
-// harness or ?off=burn: none of it, each thing compiles at its first draw
+// when the story is picked (fall, below), before the title's dive, which ends on it. Settings → Prepare shaders at launch off or
+// ?off=burn: none of it (the harness gets it too), each thing compiles at its first draw
 const PlaceWarm = {
-  wanted() { return Gfx.burnOn() && !FallDiag.off('burn') && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn')); },
+  wanted() { return Gfx.burnOn() && !FallDiag.off('burn') && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn')); }, // (under the harness too, 2026-12-09: a run from the title then compiled in play, 1-2 s frames, and a check measured what no player gets)
   breath() { return new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = () => res(); ch.port2.postMessage(0); }); },
   frame() { return new Promise((res) => { requestAnimationFrame(res); setTimeout(res, 120); }); }, // (a frame, or its time: a tab in the background draws none)
   until(ok, cap) { return new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 30)); w(); }); },
