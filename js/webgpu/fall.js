@@ -66,15 +66,24 @@ export const Fall = {
     R.scene.add(M.root);
     try { this.street(M); this.build(M).fall = true; } catch (e) { console.error('rehearsal', e); return this.unrehearse(M), Promise.resolve(); }
     const D = M.f.dv; D.rehearsal = true; if (D.load) D.load.style.display = 'none'; D.flash.style.display = 'none';
+    // (2026-12-09, perf slice 2: every pipeline asked for side by side, as main.js PlaceWarm does for a place, rather than each frame
+    // waiting on its own one after another: 27.6 s of the director's laptop's first load. An object whose pipeline isn't made yet is not
+    // drawn; all of them made before the street's probe is taken and again at the end, then one whole frame drawn the frame's own way)
+    const be = R.renderer.backend, make = be && be.isWebGPUBackend ? be.createRenderPipeline : null, pend = []; let seen = 0;
+    if (make) be.createRenderPipeline = function (ro, promises) { return make.call(this, ro, promises || pend); };
+    const drain = async () => { while (pend.length > seen) { const k = pend.length; await Promise.all(pend.slice(seen, k)).catch(() => {}); seen = k; } };
     return new Promise((done) => {
-      const step = () => {
+      const step = async () => {
         try {
+          if (make && D.batch && D.shown >= D.batch.length && (D.capN || 0) < 2) await drain(); // (the probe sees all of the street)
           for (const x of M.extras) x.update(1 / 60);
           this.tick(M, 0, 1 / 60); PodRow.tick(M, 0);
           const c = Cam.cine, cam = R.camera; if (c) { cam.position.copy(c.pos); cam.up.set(0, 1, 0); cam.lookAt(c.look); cam.fov = ((typeof Settings !== 'undefined' && Settings.get('fov')) || 58) + c.fovAdd; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
           WGPU.frame(R); progress(D.progress || 0);
         } catch (e) { console.error('rehearsal', e); D.warm = false; }
-        if (D.warm && performance.now() - t0 < cap) requestAnimationFrame(step); else { window.__rehLights = Fall.litNow(); this.shelve(M); progress(1); done(); }
+        if (D.warm && performance.now() - t0 < cap) { requestAnimationFrame(step); return; }
+        if (make) { await drain(); be.createRenderPipeline = make; try { WGPU.frame(R); } catch (e) { console.error('rehearsal', e); } }
+        window.__rehLights = Fall.litNow(); this.shelve(M); progress(1); done();
       };
       requestAnimationFrame(step);
     });

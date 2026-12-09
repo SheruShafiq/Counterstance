@@ -12,8 +12,8 @@ const Menu = {
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
-    on('m-continue', () => Loading.run(() => Campaign.start(store.get(Campaign.SAVE, null))));
-    on('m-story', () => (typeof Descent !== 'undefined' && Descent.on() ? setTimeout(() => Campaign.start(), 30) : Loading.run(() => Campaign.start()))); // (the descent: no loading veil, the work done under the title's flash, its own build compiling the scene as the fall lights it, js/descent.js build; a second compile here, after the fall had hidden the town and its two lights, made 55 programs keyed for no lights that nothing drew with, 2026-11-23; 2026-10-13: "why's there a loading screen")
+    on('m-continue', () => { const save = store.get(Campaign.SAVE, null); Loading.run(() => Campaign.start(save), undefined, save ? null : (p) => PlaceWarm.fall(p)); }); // (no save: a new campaign, its fall rehearsed first)
+    on('m-story', () => (typeof Descent !== 'undefined' && Descent.on() ? (WGPU.Fall && WGPU.Fall.pre || !window.CS_GPU ? setTimeout(() => Campaign.start(), 30) : Loading.run(() => Campaign.start(), undefined, (p) => PlaceWarm.fall(p))) : Loading.run(() => Campaign.start()))); // (from the title's row the fall is rehearsed before its dive, js/title.js; here only if something else pressed it) // (the descent: no loading veil, the work done under the title's flash, its own build compiling the scene as the fall lights it, js/descent.js build; a second compile here, after the fall had hidden the town and its two lights, made 55 programs keyed for no lights that nothing drew with, 2026-11-23; 2026-10-13: "why's there a loading screen")
     on('m-town', () => Campaign.openLocations());
     on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
     on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
@@ -66,7 +66,7 @@ const Menu = {
     this.refreshTitle();
     if (this.cur === 'title') this.focusFirst();
     // (no list of what's new at launch: the user, 2026-11-26, "remove the feature of having a list of things whenever I play the game"; Pause → What's new still opens it, whatsnew.js)
-    if (/viewer/.test(location.hash) && !Net.invited) setTimeout(() => { this.unsplash(); Viewer.open('title'); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer
+    if (/viewer/.test(location.hash) && !Net.invited) setTimeout(() => { this.unsplash(); Loading.run(() => Viewer.open('title')); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer (its hero warmed behind the veil: main.js PlaceWarm)
     else Route.boot(); // #playground/3, #arcade/20 ...: straight into a mode; the agents' profile: straight to the menu (route.js)
   },
   refreshTitle() {
@@ -345,15 +345,21 @@ const Loading = {
     this.fill.style.width = (k * 100).toFixed(1) + '%';
   },
   busy: false,
-  run(fn, text) { // the veil, a beat for it to paint, any background shader burn stopped and drained, the work, then away
+  // the veil, a beat for it to paint, any background shader burn stopped and drained, pre (the fall's rehearsal, for the story), the work
+  // with the game held and the place's pipelines made behind the veil (main.js PlaceWarm: 2026-12-09, the place picked is the one warmed;
+  // R.renderer.compile here did nothing on WebGPU, js/webgpu/boot.js), then away
+  run(fn, text, pre) {
     this.busy = true;
     this.show(text);
     const stop = typeof Gfx !== 'undefined' && Gfx.stopBurn ? Gfx.stopBurn().catch(() => {}) : Promise.resolve();
-    setTimeout(() => {
-      Promise.race([stop, new Promise((r) => setTimeout(r, 1500))]).then(() => {
-        try { fn(); try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on the first frame instead */ } }
-        finally { this.busy = false; setTimeout(() => this.hide(), 120); }
-      });
+    setTimeout(async () => {
+      try {
+        await Promise.race([stop, new Promise((r) => setTimeout(r, 1500))]);
+        if (pre) try { await pre(this.part('fall', 2)); } catch (e) { console.error('loading', e); }
+        const warm = this.part('shaders', 3);
+        if (typeof PlaceWarm !== 'undefined') await PlaceWarm.run(fn, warm); else fn();
+      } catch (e) { console.error('loading', e); }
+      finally { this.busy = false; setTimeout(() => this.hide(), 120); }
     }, 50);
   },
 };

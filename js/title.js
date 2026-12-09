@@ -496,7 +496,7 @@ const ui = Object.fromEntries(['press', 'logo', 'term', 'stamp', 'foot', 'where'
 // ── its part of the page's one loading screen (the user, 2026-11-23: "There's two loaders when u open to game, there should be one, and it
 // should account for all shaders and loading segments"). Before the opening's first frame, behind the page's veil (index.html, menu.js
 // Loading), the maps (Pluto's painted, Earth's two photographs) land and are uploaded and every pipeline the title draws with is made
-// (warmStep, a few a frame), reported to the veil as one part of its percentage. The rest of the opening's preparing (the fall, the shader
+// (warmAll, side by side), reported to the veil as one part of its percentage. The rest of the opening's preparing (the fall, the shader
 // burn) is ordered by main.js after this. When the veil lifts (Menu.ready), the opening fades in and waits on its key. Under WebGL the title
 // is as it was.
 let loading = GPU; const loadT0 = performance.now();
@@ -507,11 +507,20 @@ if (GPU) { canvas.style.opacity = 0; canvas.style.transition = 'opacity 1.4s eas
 const settle = async () => { for (const r of [window.WGPU && WGPU.r, renderer]) { const d = r && r.backend && r.backend.device; if (d && d.queue) await d.queue.onSubmittedWorkDone(); } };
 function loadStep() {
   for (const l of labels) l.d.style.opacity = 0; headLab.style.opacity = 0; // (the planets' labels wait for the first frame to place them)
-  const assets = (plutoDone && earthIn >= 2) || performance.now() - loadT0 > 12000;
-  if (assets && warmQ !== false) { if (warmQ === null) { initTex(plutoTex); initTex(earthMaps.day); initTex(earthMaps.night); } warmStep(); }
-  const wk = warmQ === false ? 1 : warmN ? 1 - warmQ.length / warmN : 0; if (loadPart) loadPart(0.25 * (assets ? 1 : 0) + 0.75 * wk);
-  if (warmQ === false && Menu.ready) endLoad();
+  // (shown when the page's veil lifts, made or not by then: past main.js's minute the opening shows rather than a black screen, 2026-12-09)
+  if (Menu.ready && ((warmQ === false && texIn) || performance.now() - loadT0 > 60000)) endLoad();
 }
+// The title's loading, off its own frames (2026-12-09, perf slice 2): it was a step a frame of the title's loop, which runs only while the
+// title is shown and the tab in front; one material a frame, each frame the whole post chain at the screen's size, the director's laptop
+// hit main.js's 20 s cap at every load. Now a timer's: the maps uploaded as they land, and the pipelines all made at once (warmAll)
+let texIn = false;
+function prep() {
+  if (!TG.ready()) { setTimeout(prep, 30); return; }
+  if (warmQ === null) warmAll();
+  if (!texIn) { if ((plutoDone && earthIn >= 2) || performance.now() - loadT0 > 12000) { initTex(plutoTex); initTex(earthMaps.day); initTex(earthMaps.night); texIn = true; } else { setTimeout(prep, 30); return; } }
+  tellLoad();
+}
+function tellLoad() { if (loadPart && loading) loadPart(0.25 * (texIn ? 1 : 0) + 0.75 * (warmQ === false ? 1 : warmK)); }
 function endLoad() { if (!loading) return; loading = false; canvas.style.opacity = 1; ui.press.style.visibility = ''; if (loadPart) loadPart(1);
   if (window.WGPU) WGPU.titleLoad = { ms: Math.round(performance.now() - loadT0) }; } // (how long it held: WGPU.titleLoad)
 ui.logo.dataset.v = Q.get('logo') || '1';
@@ -607,32 +616,33 @@ updatePlanets(YEAR, 0); frameWide();
 setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); let warm = true;
 
 let last = performance.now();
+if (GPU) setTimeout(prep, 0);
 // The warm-up on WebGPU: every pipeline the title will draw with made by drawing, a few a frame, before its first real frame (the canvas
 // hidden meanwhile, behind the waiting logo). All at once, as the WebGL title's one warm frame does, it held a launch's GPU for seconds:
 // on the user's Mac the whole browser froze (2026-11-23). First the post chain alone (nothing in the scene shown), then each scene's objects,
 // one material a frame, culling off, the rest hidden; Pluto's scene first, as before. Real draws, never three's compileAsync (it drew the
 // club black on the Mac, 2026-11-22).
-let warmQ = null, warmN = 0; const WARM_PER = 1;
-function warmStep() {
-  if (warmQ === null) {
-    warmQ = [];
-    for (const [sc, c] of [[scene2, cam2], [scene, cam]]) {
-      const all = [], mats = new Map(); sc.traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.material) { all.push(o); if (!mats.has(o.material)) mats.set(o.material, []); mats.get(o.material).push(o); } });
-      const groups = [...mats.values()]; if (sc === scene2) warmQ.push({ sc, c, all, on: new Set() });
-      for (let i = 0; i < groups.length; i += WARM_PER) warmQ.push({ sc, c, all, on: new Set(groups.slice(i, i + WARM_PER).flat()) });
-    }
-    warmN = warmQ.length;
-  }
-  const w = warmQ.shift(); if (!w) { warmQ = false; return false; }
-  const keep = w.all.map((o) => [o, o.visible, o.frustumCulled]); for (const o of w.all) { o.visible = w.on.has(o); o.frustumCulled = false; }
-  try { rp.scene = w.sc; rp.camera = w.c; composer.render(); } finally { for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } rp.scene = scene; rp.camera = cam; }
-  return true;
+// (2026-12-09: each scene drawn whole, culling off, its pipelines asked for side by side, as main.js PlaceWarm does for a place: an object
+// whose pipeline isn't made yet is simply not drawn, behind the veil; then drawn whole again once all are made. It was one material a frame)
+let warmQ = null, warmK = 0;
+async function warmAll() {
+  warmQ = true; // (started)
+  const be = renderer.backend, make = be && be.isWebGPUBackend ? be.createRenderPipeline : null, pend = [];
+  const draw = () => { for (const [sc, c] of [[scene2, cam2], [scene, cam]]) { const keep = []; sc.traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.material) { keep.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } });
+    try { rp.scene = sc; rp.camera = c; composer.render(); } finally { for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } rp.scene = scene; rp.camera = cam; } } };
+  try {
+    if (make) be.createRenderPipeline = function (ro, promises) { return make.call(this, ro, promises || pend); };
+    try { draw(); for (let n = 0, k = 0; n < pend.length; n = k) { k = pend.length; await Promise.all(pend.slice(n, k)); warmK = 0.9 * k / Math.max(1, pend.length); tellLoad(); } }
+    finally { if (make) be.createRenderPipeline = make; }
+    draw(); await settle(); // (once more, all made: drawn as the opening will)
+  } catch (e) { console.error('title warm', e); }
+  warmQ = false; tellLoad();
 }
 const rateTxt = (r) => r < 1 / 31557600 * 1.5 ? 'real time' : r < 1 / 525960 ? `${(r * 525960).toFixed(1)} min/s` : r < 1 / 365.25 ? `${(r * 8766).toFixed(r * 8766 < 10 ? 1 : 0)} h/s` : r < 0.1 ? `${(r * 365.25).toFixed(0)} d/s` : `1 yr / ${(1 / r).toFixed(0)} s`;
 function frame(now) {
   if (!shown || devHold) { running = false; return; }
   if (GPU && !TG.ready()) { last = now; requestAnimationFrame(frame); return; } // (WebGPU starts asynchronously: the title waits on it, its clock still)
-  if (GPU && loading) { loadStep(); last = now; requestAnimationFrame(frame); return; } // (its pipelines made a few a frame first: warmStep)
+  if (GPU && loading) { loadStep(); last = now; requestAnimationFrame(frame); return; } // (its maps and pipelines made first, off its frames: prep, warmAll)
   const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
   if (dive) { diveFrame(dt); composer.render(); Snd.update(dt); requestAnimationFrame(frame); return; }
   let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : flight ? flight.visT : 0) - vis) * Math.min(1, dt * 4); // orbits, trails and labels fade with the distance to Pluto
@@ -844,7 +854,16 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     }
     function select(i) { if (!rows.length) return; sel = (i + rows.length) % rows.length; root.querySelectorAll('#rows .row').forEach((el, j) => { el.classList.toggle('on', j === sel); el.firstChild.textContent = j === sel ? '›' : ' '; }); }
     function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select();
-      if (r.id === 'm-story' && state === 'menu' && !dive && typeof Descent !== 'undefined' && Descent.on() && !(typeof Net !== 'undefined' && Net.connected)) { startDive(() => r.b.click()); return; } r.b.click(); }
+      if (r.id === 'm-story' && state === 'menu' && !dive && typeof Descent !== 'undefined' && Descent.on() && !(typeof Net !== 'undefined' && Net.connected)) { diveAfterFall(r); return; } r.b.click(); }
+    // (the fall rehearsed first, behind the page's veil, when the page hasn't yet: the dive ends on its first frame and New Game adopts it.
+    // It was rehearsed at every load before the title, 2026-12-09: main.js PlaceWarm.fall)
+    let fallPrep = false;
+    function diveAfterFall(r) {
+      const F = window.WGPU && WGPU.Fall; if (fallPrep) return;
+      if (!F || F.pre || typeof PlaceWarm === 'undefined' || typeof Loading === 'undefined') { startDive(() => r.b.click()); return; }
+      fallPrep = true; Loading.show(); const p = Loading.part('fall', 1);
+      PlaceWarm.fall(p).catch((e) => console.error('rehearsal', e)).then(() => { fallPrep = false; Loading.hide(); if (state === 'menu' && !dive && shown) startDive(() => r.b.click()); });
+    }
     function fromGame(how) { if (state !== 'boot') return; if (loading) endLoad(); // (a route or an agent straight to the menu doesn't wait for it)
       boot(); Menu.unsplash(how); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (how || Settings.get('skipIntro') || (AGENT && !agentWants('intro'))) skip(true, how); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
     // a shortcut (Cmd+Shift+4 for a screenshot, Cmd+Tab) isn't "any key": it skipped the intro (2026-10-14, the user: "the game registers the
@@ -877,7 +896,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       diveCam() { return dive ? { t: dive.t, alt: (cam2.position.length() - 1) * 1188000, p: cam2.position.clone().multiplyScalar(1188000) } : null; },
       camLog, // (a check's eyes on the camera drawn: dev/newgame-film.mjs --log, dev/tools/camcheck.mjs) // (a check's eyes: the dive's camera, metres) // (how far along the fall's path the dive has flown on past its end, js/webgpu/fall.js)
       key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
-      warmed: () => warmQ === false, settle, // (main.js: the title's own pipelines made; the GPUs' queues drained)
+      warmed: () => warmQ === false && texIn, settle, // (main.js: the title's own pipelines made; the GPUs' queues drained)
       sound: Snd, // (New Game's dive carries the title's own voice down to the street: js/introsound.js, CS-030 2026-11-04)
     };
   }

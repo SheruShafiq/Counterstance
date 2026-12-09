@@ -27,8 +27,8 @@ const Route = {
       if (r.mode === 'playground') { const k = clamp((r.n || 1) - 1, 0, PLAYGROUND.stations.length - 1); Loading.run(() => Game.startPlayground(k)); }
       else if (r.mode === 'arcade') { const w = clamp(r.n || Settings.get('arcadeStart'), 1, 999); Loading.run(() => Game.start(w)); }
       else if (r.mode === 'town') { const d = r.id && TOMBAUGH.find((x) => x.id === r.id); if (d) Loading.run(() => Campaign.start(null, d.id)); else Campaign.openLocations(); }
-      else if (r.mode === 'story') { const d = r.id && TOMBAUGH.find((x) => x.id === r.id); Loading.run(() => Campaign.start(d ? this.storyAt(d, r.n || 0) : null)); }
-      else if (r.mode === 'continue') Loading.run(() => Campaign.start(store.get(Campaign.SAVE, null))); // (no save: a new campaign)
+      else if (r.mode === 'story') { const d = r.id && TOMBAUGH.find((x) => x.id === r.id); Loading.run(() => Campaign.start(d ? this.storyAt(d, r.n || 0) : null), undefined, d ? null : (p) => PlaceWarm.fall(p)); } // (from the start: the fall rehearsed first, main.js PlaceWarm)
+      else if (r.mode === 'continue') { const save = store.get(Campaign.SAVE, null); Loading.run(() => Campaign.start(save), undefined, save ? null : (p) => PlaceWarm.fall(p)); } // (no save: a new campaign)
       else if (r.mode === 'settings') Menu.options('settings');
       else if (r.mode === 'cycle') Loading.run(() => Cycle.route('flight', { leg: clamp((r.n || 1) - 1, 0, 2) })); // the cycle's flight (cycle.js): #cycle from home, #cycle/3 the quarantine line
     };

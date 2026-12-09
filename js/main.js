@@ -28,34 +28,92 @@ const sliceAfterNotice = typeof ClubSlice !== 'undefined' && ClubSlice.on && typ
   if (typeof ClubSlice !== 'undefined' && ClubSlice.on) { sliceBoot(fontsReady); return; }
   // a Playground link (#playground/3, route.js): straight in behind this first veil, only what the Playground draws warmed (pgBoot, below)
   { const pg = typeof Route !== 'undefined' && Route.playground(); if (pg) { pgBoot(fontsReady, pg); return; } }
-  const gpu = !!window.CS_GPU, burn = !FallDiag.off('burn') && Gfx.burnOn() && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn'));
-  const fontP = Loading.part('fonts', 0.3), fallP = gpu ? Loading.part('fall', 4) : null, burnP = burn ? Loading.part('burn', 4) : null;
-  const until = (ok, cap) => new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 50)); w(); });
-  const rehearse = async () => {
-    await until(() => window.WGPU && WGPU.ready, 30000);
-    const r0 = performance.now(), off = FallDiag.off('rehearse'); // (?off=rehearse: the fall not rehearsed at load, js/falldiag.js)
-    if (!off && window.WGPU && WGPU.ready && WGPU.Fall && WGPU.Fall.rehearse && typeof Descent !== 'undefined' && Descent.on && Descent.on()) await WGPU.Fall.rehearse(fallP).catch((e) => console.error('rehearsal', e));
-    FallDiag.reh(performance.now() - r0, off ? 'off' : performance.now() - r0 > 89000 ? 'cap' : 'done');
-    fallP(1);
-  };
-  // (WebGL: New Game's dive built and compiled here too, js/descent.js prepare, rather than while the menu sits)
-  const dive = typeof Descent !== 'undefined' && Descent.on && Descent.on() && burn && !gpu ? Loading.part('fall', 1) : null;
-  const prepareDive = async () => { try { Descent.prepare(); } catch (e) { console.error('dive prepare', e); } await until(() => !Descent.warming, 20000); dive(1); };
+  // A plain load (2026-12-09, perf slice 2; the director's 4060 laptop: 57 s to the title, every load, 629 pipelines; it rehearsed the fall,
+  // made the title's own and burned every place first). Now, behind the one veil, only what the title draws: the fonts, the title's maps
+  // and pipelines (js/title.js, made side by side on its own device). The place the player picks is warmed when it is picked, behind
+  // Loading.run's veil (PlaceWarm, below), and the fall rehearsed when the story is picked. Nothing here waits on a frame of the page's
+  // own, so a load in a background tab finishes there
+  const fontP = Loading.part('fonts', 0.3);
+  const until = (ok, cap) => new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 30)); w(); });
   (async () => {
     try {
       await Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]); fontP(1); FallDiag.mark('fonts');
-      if (fallP) await rehearse();
-      FallDiag.mark('fall'); await until(() => Title.warmed(), 20000); FallDiag.mark('title'); // (the title's maps and pipelines: they report their own part)
-      if (burnP) { await Gfx.burn({ fast: true, progress: burnP, part: 'first' }).catch((e) => console.error('shader burn', e)); burnP(1); } FallDiag.mark('burn'); // (the opening's places and the fight; the rest behind the title, below)
-      if (dive) await prepareDive();
+      await until(() => Title.warmed(), 60000); FallDiag.mark('title'); // (the title's maps and pipelines: they report their own part)
       await Promise.race([Title.settle().catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
     } catch (e) { console.error('loading', e); }
     FallDiag.mark('ready'); Menu.setReady();
-    // the districts New Game doesn't reach first, behind the title (not drawn there: Game.draw), a few materials a frame; a press of Play
-    // or the settings' live window stops it, and their first visit compiles what it draws
-    if (burnP) Gfx.burn({ part: 'rest' }).then((b) => { if (b) FallDiag.mark('burnRest'); }).catch((e) => console.error('shader burn', e));
   })();
 });
+
+// A place warmed when it is picked (2026-12-09, perf slice 2: it was all of them at every load, behind the first veil). Loading.run
+// (js/menu.js) starts the place with the game held, then this, behind its veil: every pipeline the place draws asked for side by side
+// (the club slice's and the Playground link's way, below: an object whose pipeline isn't made yet is simply not drawn, three r187
+// Renderer isReady, which behind the veil nobody sees; put back before play, so play keeps boot.js's way), the whole frame drawn once
+// more, the GPU drained, the place's light probe taken twice, then its own frames drawn until they come smooth. The fall is rehearsed
+// when the story is picked (fall, below), before the title's dive, which ends on it. Settings → Prepare shaders at launch off, the
+// harness or ?off=burn: none of it, each thing compiles at its first draw
+const PlaceWarm = {
+  wanted() { return Gfx.burnOn() && !FallDiag.off('burn') && !navigator.webdriver && !(typeof AGENT !== 'undefined' && AGENT && !agentWants('burn')); },
+  breath() { return new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = () => res(); ch.port2.postMessage(0); }); },
+  frame() { return new Promise((res) => { requestAnimationFrame(res); setTimeout(res, 120); }); }, // (a frame, or its time: a tab in the background draws none)
+  until(ok, cap) { return new Promise((res) => { const t0 = performance.now(), w = () => (ok() || performance.now() - t0 > cap ? res() : setTimeout(w, 30)); w(); }); },
+  // fn starts the place; the game held from its start until its frames come smooth (no step: the player arrives where it begins)
+  async run(fn, progress = () => {}) {
+    const G = Game, tick = G.tick, noDraw = G.noDraw; let held = true;
+    G.tick = function (dt) { if (!held) return tick.call(this, dt); };
+    try {
+      fn();
+      // (not the fall's: its own hold shows it a batch a frame, adopting the rehearsal, js/webgpu/fall.js)
+      const fall = window.WGPU && WGPU.Fall && WGPU.Fall.warming && WGPU.Fall.warming();
+      if (!fall && this.wanted()) await this.warm(progress);
+    } finally { held = false; G.tick = tick; G.noDraw = noDraw; G.lastT = 0; progress(1); }
+  },
+  async warm(p = () => {}) {
+    const G = Game, noDraw = G.noDraw;
+    await this.until(() => window.WGPU && WGPU.ready, 15000);
+    if (window.WGPU && WGPU.ready && WGPU.warmChunks) {
+      G.noDraw = true; WGPU.warmDue = 0;
+      try { Player.render(); } catch (e) { /* posed at her first frame instead */ }
+      R.scene.traverse((o) => { if (o.isMesh && !o.castShadow && o.material && o.material.isFigure) o.castShadow = true; }); // (her shadow's pipelines warmed with the rest)
+      const be = R.renderer.backend, make = be && be.isWebGPUBackend ? be.createRenderPipeline : null, pend = [];
+      if (make) be.createRenderPipeline = function (ro, promises) { return make.call(this, ro, promises || pend); };
+      try {
+        // (two of the place's real frames first, their pipelines asked for side by side like the rest: the speed effects add their meshes to
+        // the scene at their first frame, and a warming before it missed them, eight pipelines made at her first dash, a 400 ms frame, 2026-12-08)
+        G.noDraw = noDraw; await this.frame(); await this.frame(); G.noDraw = true;
+        await WGPU.warmChunks(R, () => true, () => this.breath(), 10, 0, (k) => p(k * 0.6));
+        WGPU.warm(R);
+        for (let n = 0, k = 0; n < pend.length; n = k) { k = pend.length; await Promise.all(pend.slice(n, k)); p(0.6 + 0.2 * Math.min(1, k / Math.max(1, pend.length))); }
+      } finally { if (make) be.createRenderPipeline = make; G.noDraw = noDraw; }
+      WGPU.warm(R); await Gfx.drain();
+      const Lg = WGPU.Light; if (Lg && Lg.probe && Lg.env) { Lg.probeDue = false; Lg.probe(R); await Gfx.drain(); await this.breath(); Lg.probe(R); Lg.probeAgain = 0; await Gfx.drain(); }
+    }
+    p(0.85);
+    // the place's own frames drawn behind the veil until they come smooth: what only a real frame does (the shadow maps' pipelines, the speed
+    // effects' mattes and echoes, warmed two frames after the warming draw, js/webgpu/speedfx.js, the HUD's first text)
+    G.noDraw = noDraw;
+    let calm = 0, n = 0, last = performance.now(); const t0 = last;
+    while (!((calm >= 10 && n >= 30) || performance.now() - t0 > 4000)) { await this.frame(); const t = performance.now(), d = t - last; last = t; n++; calm = d < 20 ? calm + 1 : 0; p(0.85 + 0.15 * Math.min(1, n / 30)); }
+  },
+  // a co-op guest taken to a place by the host (js/net.js): the same warming behind a veil, the game not held (the host's game goes on)
+  cover() {
+    if (!this.wanted() || this.covering || (typeof Loading !== 'undefined' && Loading.busy)) return; this.covering = true;
+    Loading.show(); const p = Loading.part('shaders', 1);
+    setTimeout(() => this.warm(p).catch((e) => console.error('place warm', e)).finally(() => { this.covering = false; Loading.hide(); }), 50);
+  },
+  // the fall onto Tombaugh rehearsed, for the story's start (js/webgpu/fall.js rehearse: the title's dive ends on its first frame, and New
+  // Game's own build adopts it, so the fall's hold is a few frames). Once a page; WebGL: the dive's sounds made (js/descent.js prepare)
+  async fall(p = () => {}) {
+    if (!(typeof Descent !== 'undefined' && Descent.on && Descent.on())) return;
+    if (!window.CS_GPU) { try { Descent.prepare(); } catch (e) { console.error('dive prepare', e); } return; }
+    await this.until(() => window.WGPU && WGPU.ready, 30000);
+    const F = window.WGPU && WGPU.ready && WGPU.Fall; if (!F || !F.rehearse || F.pre || FallDiag.off('rehearse')) return;
+    if (this.falling) return this.falling;
+    const r0 = performance.now();
+    this.falling = F.rehearse(p).catch((e) => console.error('rehearsal', e)).then(() => { FallDiag.reh(performance.now() - r0, performance.now() - r0 > 89000 ? 'cap' : 'done'); FallDiag.mark('fall'); this.falling = null; });
+    return this.falling;
+  },
+};
 
 // A Playground link's boot (2026-12-08, the perf report's cause 1: every load rehearsed the fall, made the title's pipelines on its own GPU
 // device and burned every place, 629 pipelines and 30 s on the RTX 4090, 57 s on the director's 4060 laptop, then raised a second veil for
@@ -76,29 +134,7 @@ async function pgBoot(fontsReady, r) {
     // always started, its camera coming in, not a few seconds into it)
     G.tick = function (dt) { if (!held) return tick.call(this, dt); }; held = true;
     Menu.unsplash('route'); G.startPlayground(clamp((r.n || 1) - 1, 0, PLAYGROUND.stations.length - 1)); buildP(1); FallDiag.mark('playground'); await breath();
-    if (window.WGPU && WGPU.ready && WGPU.warmChunks) {
-      WGPU.warmDue = 0;
-      try { Player.render(); } catch (e) { /* posed at her first frame instead */ }
-      R.scene.traverse((o) => { if (o.isMesh && !o.castShadow && o.material && o.material.isFigure) o.castShadow = true; }); // (her shadow's pipelines warmed with the rest)
-      const be = R.renderer.backend, make = be && be.isWebGPUBackend ? be.createRenderPipeline : null, pend = [];
-      if (make) be.createRenderPipeline = function (ro, promises) { return make.call(this, ro, promises || pend); };
-      try {
-        // (two of her real frames first, their pipelines asked for side by side like the rest: the speed effects add their meshes to the
-        // scene at their first frame, and a warming before it missed them, eight pipelines made at her first dash, a 400 ms frame, 2026-12-08)
-        G.noDraw = noDraw; await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))); G.noDraw = true;
-        await WGPU.warmChunks(R, () => true, breath, 10, 0, (k) => warmP(k * 0.6));
-        WGPU.warm(R);
-        for (let n = 0, k = 0; n < pend.length; n = k) { k = pend.length; await Promise.all(pend.slice(n, k)); warmP(0.6 + 0.2 * Math.min(1, k / Math.max(1, pend.length))); }
-      } finally { if (make) be.createRenderPipeline = make; }
-      WGPU.warm(R); await Gfx.drain();
-      const Lg = WGPU.Light; if (Lg && Lg.probe && Lg.env) { Lg.probeDue = false; Lg.probe(R); await Gfx.drain(); await breath(); Lg.probe(R); Lg.probeAgain = 0; await Gfx.drain(); }
-    }
-    warmP(0.85); FallDiag.mark('shaders');
-    // her own frames drawn behind the veil until they come smooth: what only a real frame does (the shadow maps' pipelines, the speed
-    // effects' mattes and echoes, warmed two frames after the warming draw, js/webgpu/speedfx.js, the HUD's first text)
-    G.noDraw = noDraw;
-    let calm = 0, n = 0, last = performance.now(); const t0 = last;
-    await new Promise((res) => { const step = (t) => { const d = t - last; last = t; n++; calm = d < 20 ? calm + 1 : 0; warmP(0.85 + 0.15 * Math.min(1, n / 30)); if ((calm >= 10 && n >= 30) || t - t0 > 4000) res(); else requestAnimationFrame(step); }; requestAnimationFrame(step); });
+    G.noDraw = noDraw; await PlaceWarm.warm(warmP); FallDiag.mark('shaders');
     warmP(1);
   } catch (e) { console.error('playground boot', e); if (G.mode !== 'playground') try { G.startPlayground(0); } catch (e2) { console.error('playground boot', e2); } }
   finally { held = false; G.tick = tick; G.noDraw = noDraw; G.lastT = 0; FallDiag.mark('ready'); Menu.setReady(); }

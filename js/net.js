@@ -437,6 +437,7 @@ const Net = {
     if (!same) {
       this.applying = true;
       try { if (m.mode === 'playground') Game.startPlayground(m.k); else Game.start(m.k); } finally { this.applying = false; }
+      if (typeof PlaceWarm !== 'undefined') PlaceWarm.cover(); // (its pipelines made behind a veil: main.js)
       this.stepAside();
       CoopUI.close();
     }
@@ -596,7 +597,7 @@ const Net = {
       case 'campaignReq': if (this.host_ && Campaign.clean(m.save)) { if (m.join && Game.mode === 'campaign') this.sendMode(false); else Campaign.start(m.save); } break;
       case 'campaignEnter': if (this.guest_ && Campaign.clean(m.save)) {
         if (m.fresh === false && Game.mode === 'campaign' && Campaign.place === m.save.place) { Campaign.stage = m.save.stage; Campaign.clock = m.save.clock; if (m.stamp) Campaign.stamp = m.stamp; break; }
-        this.applying = true; try { this.clearRemote(); Campaign.seamShift = m.seam && Number.isFinite(m.seam.dx) && Number.isFinite(m.seam.dz) ? { dx: m.seam.dx, dz: m.seam.dz } : null; Campaign.enter(m.save); } finally { this.applying = false; } if (m.stamp) Campaign.stamp = m.stamp; CoopUI.close(); // (the host's own stamp: a late join enters at the host's clock, not its entry's)
+        this.applying = true; try { this.clearRemote(); Campaign.seamShift = m.seam && Number.isFinite(m.seam.dx) && Number.isFinite(m.seam.dz) ? { dx: m.seam.dx, dz: m.seam.dz } : null; Campaign.enter(m.save); } finally { this.applying = false; } if (typeof PlaceWarm !== 'undefined') PlaceWarm.cover(); if (m.stamp) Campaign.stamp = m.stamp; CoopUI.close(); // (the host's own stamp: a late join enters at the host's clock, not its entry's)
       } break;
       case 'campaignState': if (this.guest_ && Game.mode === 'campaign' && Campaign.place === m.place) { Campaign.stage = m.stage; Campaign.clock = m.clock; Campaign.moreHost = !!m.more; Campaign.dialogue = m.line; Campaign.lineT = 1; if (typeof m.oath === 'boolean') Campaign.oath = m.oath; if (Array.isArray(m.got)) Campaign.got = m.got.filter((k) => typeof k === 'string' && Unlocks.known(k)); if (Array.isArray(m.fresh)) Campaign.fresh = m.fresh.filter((k) => typeof k === 'string' && Unlocks.known(k)); Campaign.checkpoint = { ...Campaign.data() }; } break;
       case 'campaignUse': if (this.host_ && Game.mode === 'campaign' && Partner.here) {
@@ -612,7 +613,7 @@ const Net = {
         break;
       case 'req': if (this.role === 'host') { // the guest picked something
         if (m.join && Game.state !== 'title' && Game.mode === m.mode) this.sendMode(false); // they want in: bring them to where we are
-        else if (m.mode === 'playground') Game.startPlayground(m.k); else Game.start(m.k); // we all go
+        else { if (m.mode === 'playground') Game.startPlayground(m.k); else Game.start(m.k); if (typeof PlaceWarm !== 'undefined') PlaceWarm.cover(); } // we all go (its pipelines made behind a veil: main.js)
       } break;
       case 'skip': if (this.role === 'host' && Game.interT > 0.9) Game.skipBreak(); break; // the guest is ready for the next wave
       case 'fx': this.replay(m.q); break;

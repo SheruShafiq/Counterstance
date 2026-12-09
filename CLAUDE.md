@@ -10,7 +10,8 @@ each brought to 10/10 before the next. Active order:
 
 1. **Pure upgraded procedural Vee (`js/dress.js`)**: rebuild proportions, silhouette and outfit (monochrome jet-black and charcoal battle look;
    no white sash, removed 2026-11-30), multi-strand Verlet hair, flowing cloth physics, expressive animated eyes, and a sleek **katana + hip saya**.
-   The 3 m Long Cutter is dropped; keep Vee's fast katana stances, iai draw-cuts and flourishes (`js/vee.js`, `js/veemove.js`).
+   The 3 m Long Cutter is dropped; keep Vee's fast katana stances, iai draw-cuts and flourishes (`js/vee.js`, `js/veemove.js`;
+   since 2026-12-09 its parts: `vee-gait.js` gait, `vee-air.js` air and launches, `vee-combat.js` blade, `fx-cues.js` the cue runner).
 2. **Vee locomotion**: walk, run, sprint, starts/stops, turns, dashes, slides, jumps, climbs (Station 2 Runway + other stations).
 3. **Vee basic katana attacks & flourishes**: ground/air strings, hitstop, smears, chiburi/noto flourishes.
 4. **Vee parry, flurry & specials**: universal `RMB` parry, uncapped Weight, Counters.
