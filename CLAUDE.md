@@ -8,7 +8,7 @@ Folder: `D:\code\MeProjects\Counterstance` · Live: https://counterstance.vercel
 Work directly in the native **Playground Lab (`/#playground/1`, no query flags)**: one character and one mechanic at a time,
 each brought to 10/10 before the next. Active order:
 
-1. **Pure upgraded procedural Vee (`js/dress.js`)**: rebuild proportions, silhouette and outfit (monochrome jet-black and charcoal battle look;
+1. **Pure upgraded procedural Vee (`js/dress.js` and its parts `dress-heads.js`, `dress-builds.js`, `dress-suits.js`, `dress-vee.js`, `dress-figure.js`, 2026-12-09)**: rebuild proportions, silhouette and outfit (monochrome jet-black and charcoal battle look;
    no white sash, removed 2026-11-30), multi-strand Verlet hair, flowing cloth physics, expressive animated eyes, and a sleek **katana + hip saya**.
    The 3 m Long Cutter is dropped; keep Vee's fast katana stances, iai draw-cuts and flourishes (`js/vee.js`, `js/veemove.js`;
    since 2026-12-09 its parts: `vee-gait.js` gait, `vee-air.js` air and launches, `vee-combat.js` blade, `fx-cues.js` the cue runner).

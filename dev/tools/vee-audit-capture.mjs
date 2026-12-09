@@ -3,7 +3,8 @@
 //   node dev/tools/vee-audit-capture.mjs <take,take,...|pose|move|all> [--out dir] [--mine js/a.js,...]
 // Output: <out>/log (default scratch/vee-audit/<HEAD>), frames (FRAMES=1) to <out>/frames. Dirty js files are served from HEAD (other
 // sessions' half-edits never in a take); --mine serves those from the working tree (a change under test, e.g. a file split: untracked
-// new files are always served from the folder). env: FORCE=1 redoes logged takes, MINEDIR=<dir> serves js under <dir> instead.
+// new files are always served from the folder). env: FORCE=1 redoes logged takes, MINEDIR=<dir> serves js under <dir> instead (and
+// <dir>/index.html as the page: a split's new load list tried without touching the shared folder's index.html).
 // Compare two runs with dev/tools/vee-cmp.mjs and vee-cuecmp.mjs. (From scratch/vee_moves/audit/cap.mjs.)
 import { open, ROOT, SOFTWARE } from '../headless.mjs';
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
@@ -65,8 +66,9 @@ try {
   { const dirty = execFileSync('git', ['diff', '--name-only', 'HEAD'], { cwd: ROOT }).toString().split('\n').filter((f) => /^js\/.*\.js$/.test(f));
     const body = new Map(); for (const f of dirty) if (!MINE.includes(f)) body.set(f, execFileSync('git', ['show', `HEAD:${f}`], { cwd: ROOT, maxBuffer: 3e7 }));
     // MINEDIR=<dir>: any js file under <dir>/js/... served from there (the fix under test), never the shared working tree
-    if (process.env.MINEDIR) { const md = path.resolve(ROOT, process.env.MINEDIR); const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name); if (e.isDirectory()) walk(q); else if (q.endsWith('.js')) body.set(path.relative(md, q).split(path.sep).join('/'), fs.readFileSync(q)); } }; walk(md); }
-    await page.route((u) => body.has(new URL(u).pathname.slice(1)), (r) => r.fulfill({ body: body.get(new URL(r.request().url()).pathname.slice(1)), contentType: 'text/javascript' }));
+    if (process.env.MINEDIR) { const md = path.resolve(ROOT, process.env.MINEDIR); const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name); if (e.isDirectory()) walk(q); else if (q.endsWith('.js')) body.set(path.relative(md, q).split(path.sep).join('/'), fs.readFileSync(q)); } }; walk(md);
+      if (fs.existsSync(path.join(md, 'index.html'))) body.set('', fs.readFileSync(path.join(md, 'index.html'))); } // (and <dir>/index.html as the page: a file split's load list, never written in the shared folder)
+    await page.route((u) => body.has(new URL(u).pathname.slice(1)), (r) => { const k = new URL(r.request().url()).pathname.slice(1); return r.fulfill({ body: body.get(k), contentType: k === '' ? 'text/html' : 'text/javascript', headers: k === '' ? { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } : undefined }); });
     console.log('HEAD', HEAD, 'pinned to HEAD:', [...body.keys()].join(' ') || '-'); await page.reload(); }
   const cdp = await run.browser.newBrowserCDPSession(); const { gpu } = await cdp.send('SystemInfo.getInfo');
   if (!/RTX 4090/i.test(gpu.devices[0].deviceString)) throw Error('Active 4090 required: ' + gpu.devices[0].deviceString);

@@ -22,11 +22,12 @@ export function loadRig({ heroes = false, root = ROOT } = {}) {
   if (!heroes) return R;
   const read = (f) => fs.readFileSync(path.join(root, 'js', f), 'utf8');
   // the builds: dress.js needs the page, so only its BUILD lines are taken (one object per line)
-  for (const m of read('dress.js').matchAll(/^BUILD\.(\w+) = (\{.*\});$/gm)) vm.runInContext(`BUILD.${m[1]} = ${m[2]};`, ctx);
+  // (dress.js and its parts since the split, 2026-12-09, read as one text in load order; an older tree has dress.js alone)
+  const dr = ['dress', 'dress-heads', 'dress-builds', 'dress-suits', 'dress-vee', 'dress-figure'].filter((f) => fs.existsSync(path.join(root, 'js', f + '.js'))).map((f) => read(f + '.js')).join('\n');
+  for (const m of dr.matchAll(/^BUILD\.(\w+) = (\{.*\});$/gm)) vm.runInContext(`BUILD.${m[1]} = ${m[2]};`, ctx);
   // ...and the edits made to them later in the load, or the tools measure bodies nobody plays (2026-10-15: Vee's legs read ~7% short and
   // Clyde's torso 24% long, round-2 audit I5): one-line Object.assign(BUILD.x, {...}) edits, and Clyde's suit body (CLYDE_BODIES.S with its
   // narrowing, merged the way applyClydeBody does). A heading that moves makes this throw rather than measure the wrong body.
-  const dr = read('dress.js');
   for (const m of dr.matchAll(/^Object\.assign\(BUILD\.\w+, \{.*\}\);$/gm)) vm.runInContext(m[0], ctx);
   const ca = dr.indexOf('const CLYDE_BASE_R ='), cb = dr.indexOf('function applyClydeBody()');
   if (ca < 0 || cb < ca) throw new Error('rig-node: CLYDE_BASE_R / applyClydeBody moved in dress.js; update dev/tools/rig-node.mjs');

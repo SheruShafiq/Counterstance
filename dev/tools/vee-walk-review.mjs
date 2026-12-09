@@ -32,7 +32,7 @@ if (SOFTWARE) { console.error('vee-walk-review: real GPU only (SwiftShader reque
 fs.mkdirSync(OUT, { recursive: true });
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 27 });
 // veemove.js's parts since the split (2026-12-09): served from the same commit, empty where that commit has none, so an old veemove.js runs alone
-const VEE_PARTS = ['fx-cues', 'vee-gait', 'vee-air', 'vee-combat'], show = (rev, f) => { try { return execFileSync('git', ['show', `${rev}:js/${f}.js`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 27, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { if (VEE_PARTS.includes(f)) return ''; throw e; } };
+const VEE_PARTS = ['fx-cues', 'vee-gait', 'vee-air', 'vee-combat'], show = (rev, f) => { try { return execFileSync('git', ['show', `${rev}:js/${f}.js`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 27, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { if (VEE_PARTS.includes(f) || /^dress-/.test(f)) return ''; throw e; } };
 
 // Concurrent writers: a dress.js / figure.js mid-edit that doesn't parse is served from HEAD, in memory only.
 const fenced = {};
@@ -711,7 +711,7 @@ function runGolden() {
   fs.mkdirSync(js); fs.mkdirSync(tool, { recursive: true });
   for (const f of ['pose-golden.mjs', 'rig-node.mjs', 'hide-windows.mjs']) fs.copyFileSync(path.join(ROOT, 'dev', 'tools', f), path.join(tool, f));
   const run = args => spawnSync(process.execPath, [path.join(tool, 'pose-golden.mjs'), ...args], { cwd: dir, encoding: 'utf8', windowsHide: true });
-  const names = ['util', 'rig', 'anims', 'dress', 'player', 'clyde', 'heavy', 'pull', 'veemove', 'vee-combat'];
+  const names = ['util', 'rig', 'anims', 'dress', 'player', 'clyde', 'heavy', 'pull', 'veemove', 'vee-combat', 'dress-heads', 'dress-builds', 'dress-suits', 'dress-vee', 'dress-figure'];
   try {
     for (const name of names) { const t = show(AGAINST, name); if (t) fs.writeFileSync(path.join(js, name + '.js'), t); }
     const baseline = run(['write']);
