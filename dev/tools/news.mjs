@@ -11,7 +11,10 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const md = fs.readFileSync(path.join(ROOT, 'docs', 'TO_TEST.md'), 'utf8');
+// docs/TO_TEST.md was retired (2026-11-30): without it js/news.js is left as it is, so a build doesn't rewrite it on every commit
+const SRC = path.join(ROOT, 'docs', 'TO_TEST.md');
+if (!fs.existsSync(SRC)) { console.log('js/news.js: left as it is (docs/TO_TEST.md retired)'); process.exit(0); }
+const md = fs.readFileSync(SRC, 'utf8');
 const sections = [];
 for (const part of md.split(/^## /m).slice(1, 13)) {
   const [head, ...rest] = part.split('\n'), m = head.match(/^(.*?)\s*\((\d{4}-\d{2}-\d{2})[^)]*\)\s*$/);

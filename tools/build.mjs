@@ -43,7 +43,7 @@ for (const f of [...readdirSync(join(root, 'js', 'webgpu')).filter((x) => x.ends
   mods[own(f)] = 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 }
 const map = { imports: { three: cdnT + 'build/three.webgpu.js', 'three/webgpu': cdnT + 'build/three.webgpu.js', 'three/tsl': cdnT + 'build/three.tsl.js', 'three/addons/': cdnT + 'examples/jsm/', ...mods } };
-const start = boot.match(/^\s*window\.CS_GPU = true;\n\s*\{ const boot = await import\('\.\/js\/webgpu\/boot\.js'\);.*$/m); if (!start) throw new Error('Missing the renderer start in index.html boot');
+const start = boot.match(/^\s*window\.CS_GPU = true;\n\s*\{ const boot = await import\('\.\/js\/webgpu\/boot\.js'\).*$/m); if (!start) throw new Error('Missing the renderer start in index.html boot');
 // (inside a script element: '</' and '<!--' in the scripts' own text written so the page's parser can't read them as the element's end)
 const safe = (j) => j.replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--');
 const run = `${start[0].trim().replace("import('./js/webgpu/boot.js')", "import('cs:webgpu/boot.js')")}\nwindow.CS_ASSETS = ${JSON.stringify(assets)};\nconst texts = ${safe(JSON.stringify(texts))}, names = ${JSON.stringify(files)};\nfor (let i = 0; i < texts.length; i++) { const s = document.createElement('script'); s.textContent = texts[i] + '\\n//# sourceURL=js/' + names[i] + '.js'; document.body.appendChild(s); }\n`;
