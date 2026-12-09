@@ -31,6 +31,10 @@ const TAKES = String.raw`({
   jump_charged:{ N: 200, plan: (f) => ({ jump: f >= 30 && f < 130 }) },
   jump_charged_land: { N: 280, plan: (f) => ({ jump: f >= 30 && f < 130 }) },
   jump_charged_short: { N: 150, plan: (f) => ({ jump: f >= 30 && f < 52 }) },
+  jump_c25:    { N: 170, plan: (f) => ({ jump: f >= 30 && f < 51 }) }, // (the charge ramp, 2026-12-09: let go at ~25% / ~50% of the charge, at full before a tier, at Weight tier 3)
+  jump_c50:    { N: 180, plan: (f) => ({ jump: f >= 30 && f < 60 }) },
+  jump_c100:   { N: 210, plan: (f) => ({ jump: f >= 30 && f < 92 }) },
+  jump_t3:     { N: 300, plan: (f) => ({ jump: f >= 30 && f < 156 }) },
   double_jump: { N: 150, plan: (f) => ({ jump: f === 30 || f === 31 || f === 54 || f === 55 }) },
   land_light:  { N: 70, setup: (P) => { P.y += 1.2; P.onGround = false; P.vy = 0; }, plan: () => ({}) },
   land_heavy:  { N: 110, setup: (P) => { P.y += 9; P.onGround = false; P.vy = 0; }, plan: () => ({}) },

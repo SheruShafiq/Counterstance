@@ -647,22 +647,22 @@ registerProcessor('cs-tp', CsTp);`;
   function coilStrain(dt, c) {
     if (!ctx || !started) return; let B = coilBed; const on = !muted && c > 0.001;
     if (!B) { if (!on || !ok()) return;
-      B = coilBed = { cr: 0 }; const o = out('sfx', 0); B.G = ctx.createGain(); B.G.gain.value = 0; B.AM = ctx.createGain(); B.AM.gain.value = 1; B.AM.connect(B.G); B.G.connect(o);
+      B = coilBed = { cr: 0.25 }; const o = out('sfx', 0); B.G = ctx.createGain(); B.G.gain.value = 0; B.AM = ctx.createGain(); B.AM.gain.value = 1; B.AM.connect(B.G); B.G.connect(o);
       const n = ctx.createBufferSource(); n.buffer = brown; n.loop = true; const nf = ctx.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 80; nf.Q.value = 0.9; B.NF = nf;
       const ng = ctx.createGain(); ng.gain.value = 2.4; n.connect(nf); nf.connect(ng); ng.connect(B.AM); n.start(); // the rumble
       B.S = ctx.createOscillator(); B.S.type = 'sine'; B.S.frequency.value = 52; const sg = ctx.createGain(); sg.gain.value = 0.55; const ws = ctx.createWaveShaper(); ws.curve = distCurve(2);
       B.S.connect(sg); sg.connect(ws); ws.connect(B.AM); B.S.start(); // the pressure under it
-      B.L = ctx.createOscillator(); B.L.frequency.value = 1.75; B.LG = ctx.createGain(); B.LG.gain.value = 0.3; B.L.connect(B.LG); B.LG.connect(B.AM.gain); B.L.start(); // her breath, heaving
+      B.L = ctx.createOscillator(); B.L.frequency.value = 1.75; B.LG = ctx.createGain(); B.LG.gain.value = 0.3; B.L.connect(B.LG); B.LG.connect(B.AM.gain); B.L.start(); // her breath, heaving (the bed's first creak a quarter second in, not on the press's frame: 2026-12-09)
     }
     const t = now(), k = Math.min(1, c);
     glide(B.G.gain, on ? 0.02 + 0.1 * k * k : 0, t, on ? 0.25 : 0.06);
     glide(B.NF.frequency, 60 + 50 * k, t, 0.2); glide(B.S.frequency, 54 - 12 * k, t, 0.3); glide(B.LG.gain, 0.2 + 0.25 * k, t, 0.2);
     if (!on || !ok()) return;
     B.cr -= dt; if (B.cr > 0) return; B.cr = crand(0.6, 1.1) / (1.2 + 7 * k); // the concrete: a creak, a grind, a split, ever closer together
-    const d = hitBus(out('sfx', crand(-0.3, 0.3)), 1.6, 0.18 + 0.3 * k, t + 0.6), r = Math.random();
-    if (r < 0.4) modal({ t, mat: 'slab', pitch: crand(0.32, 0.5) - 0.08 * k, gain: 0.18 + 0.3 * k, dest: d, damp: 0.5 });
-    else if (r < 0.75) noise({ buf: brown, t, a: 0.02, d: crand(0.12, 0.3), gain: 0.6 + 1.2 * k, dest: d, filter: 'bandpass', f: crand(260, 420), f2: crand(140, 220), q: 6, shaper: softCurve }); // the groan
-    else crunch({ t, f: crand(380, 900) - 200 * k, d: 0.05 + 0.04 * k, gain: 0.25 + 0.45 * k, dest: d }); // a split
+    const u = Math.min(1, 2 * k), e = 0.2 + 0.8 * u * u * (3 - 2 * u), d = hitBus(out('sfx', crand(-0.3, 0.3)), 1.6, (0.18 + 0.3 * k) * e, t + 0.6), r = Math.random(); // (e: a short hold's creaks small and dull, ~-14 dB at the start, full from half the strain: 2026-12-09)
+    if (r < 0.4) modal({ t, mat: 'slab', pitch: crand(0.32, 0.5) - 0.08 * k, gain: (0.18 + 0.3 * k) * e, dest: d, damp: 0.5 });
+    else if (r < 0.75) noise({ buf: brown, t, a: 0.02, d: crand(0.12, 0.3), gain: (0.6 + 1.2 * k) * e, dest: d, filter: 'bandpass', f: crand(260, 420) * (0.7 + 0.3 * e), f2: crand(140, 220), q: 6, shaper: softCurve }); // the groan
+    else crunch({ t, f: crand(380, 900) * (0.6 + 0.4 * e) - 200 * k, d: 0.05 + 0.04 * k, gain: (0.25 + 0.45 * k) * e, dest: d }); // a split
     if (k > 0.85 && Math.random() < 0.5) crack({ t: t + crand(0.01, 0.05), gain: 0.12, dest: d, f: crand(2500, 4200), d: 0.006 }); // grit snapping off
   }
   // the coil topped out (in place of the shared chime, Vee's only): the koiguchi's steel ticking in its mouth and the slab giving one low

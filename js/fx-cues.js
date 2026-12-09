@@ -16,7 +16,7 @@ Object.assign(VeeMove, {
     if (rc > 0.02) { fillT = Math.max(fillT, 1.3 * rc); lvlT = Math.max(lvlT, (0.35 + 0.65 * rc) * (rc >= 0.99 ? 0.86 + 0.14 * Math.sin(e.time * 4.5) : 1)); }
     // the charged jump's coil: the light climbs her from the boots with the charge; each Weight tier past full a step brighter
     const jt = e === Player && ground && e.jumpCharging && e.jumpCharging() ? Math.min(3, e.jumpTier || 0) : -1, jc = jt < 0 ? 0 : Math.max(clamp01(e.jumpCharge || 0), jt > 0 ? 1 : 0), cc = Math.max(rc, jc);
-    if (jc > 0.02) { fillT = Math.max(fillT, 1.3 * jc); lvlT = Math.max(lvlT, 0.35 + 0.65 * jc + 0.17 * jt); }
+    if (jc > 0.02) { const k = this.chgK(jc); fillT = Math.max(fillT, 1.3 * k); lvlT = Math.max(lvlT, 0.06 + 0.94 * k + 0.17 * jt); } // (on the charge's curve, 2026-12-09: a faint glow at the boots on a short hold, today's at full)
     if (S.dump > 0) { S.dump -= dt; S.fill = Math.max(0, S.fill - dt * (S.dumpR || 13)); S.rise = 0; } // (the launch: all of it down her legs in ~0.1 s; the charged jump's ~0.08)
     else if (fillT > S.fill) { S.fill = cc > 0.02 && fillT <= 1.3 * cc + 1e-3 ? Math.max(S.fill, fillT) : Math.min(fillT, S.fill + dt * 5); S.rise = 1; }
     else { S.fill = Math.max(fillT, S.fill - dt * 4.3); S.rise = Math.max(0, S.rise - dt * 8); }

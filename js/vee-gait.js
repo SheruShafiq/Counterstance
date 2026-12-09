@@ -724,7 +724,7 @@ Object.assign(VeeMove, {
       // past 80%; on the release it is slammed down ~15 cm and the view kicked ~9° wider, letting her rocket up through the frame)
       c.ck = (m.coilK || 0) >= (c.ck || 0) ? m.coilK || 0 : damp(c.ck, 0, 3.5, dt); // (let go slowly: the slam lands on the dropped camera, not under a spring back up)
       const K = this.COILCAM, k = Ease.inOutSine(c.ck) * mfx, F = Cam.forward(_vmA); tx = F.x * K.in * k; tz = F.z * K.in * k; ty = -K.drop * k; tf = -K.fov * k; w = 9; wf = 9;
-      if (m.coilRel) { const I = m.coilRel; m.coilRel = 0; c.sh = 1; c.shE = [-0.55, -1, -0.8, -0.5, -0.22, -0.06, 0]; c.shN = 0; c.shA = K.slam * lerp(0.75, 1, I) * Settings.get('shake'); c.pT = 0; c.pIn = null; c.pA = -K.kick * lerp(0.75, 1, I) * Math.max(0.25, mfx); }
+      if (m.coilRel) { const I = m.coilRel; m.coilRel = 0; c.sh = 1; c.shE = [-0.55, -1, -0.8, -0.5, -0.22, -0.06, 0]; c.shN = 0; c.shA = K.slam * lerp(0.2, 1, I) * Settings.get('shake'); c.pT = 0; c.pIn = null; c.pA = -K.kick * lerp(0.2, 1, I) * Math.max(0.25, mfx); } // (the slam and kick by the charge: a short hold's small, 2026-12-09)
     } else if (b && b.kind === 'pivot') {
       const lk = b.tz < 0 ? -1 : b.tz / this.BRAKE.launchT;
       if (lk >= 0 && !b.camHit) { b.camHit = true; c.sh = 1; c.shE = [-0.5, -1, -0.75, -0.4, -0.12, 0]; c.shN = 0; c.shA = lerp(C.thump[0], C.thump[1], I) * Settings.get('shake') * q; } // (the plant's thump)
