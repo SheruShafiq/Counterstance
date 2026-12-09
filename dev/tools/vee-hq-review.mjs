@@ -15,12 +15,16 @@ const variants = args.includes('--include-live') ? ['approved', 'live', tag] : [
 const landed = args.includes('--include-live') ? execFileSync('git', ['show', `${liveRef}:js/veemove.js`], { cwd: ROOT, encoding: 'utf8', windowsHide: true }) : null;
 const scenario = fs.readFileSync(path.join(ROOT, 'dev/scenarios/vee-hq-review.js'), 'utf8');
 const H = await open({ w: 1280, h: 720, gpu: true, seed: 3 });
-let source = historical;
+let source = historical, ref = against;
+// veemove.js's parts since the split (2026-12-09): from the same commit as veemove.js, empty where it has none (the tree's own for the live tag)
+const part = (f) => { if (!ref) return fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); try { return execFileSync('git', ['show', `${ref}:js/${f}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return ''; } };
+await H.page.route(/\/js\/(fx-cues|vee-gait|vee-air|vee-combat)\.js(?:\?|$)/, route => route.fulfill({ body: part(new URL(route.request().url()).pathname.split('/').pop()), contentType: 'text/javascript' }));
 await H.page.route(/\/js\/veemove\.js(?:\?|$)/, route => route.fulfill({ body: source, contentType: 'text/javascript' }));
 const result = { against, liveRef, head: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8', windowsHide: true }).trim(), variants: {} };
 try {
   for (const variant of variants) {
     source = variant === 'approved' ? historical : variant === 'live' && landed ? landed : fs.readFileSync(path.join(ROOT, 'js/veemove.js'), 'utf8');
+    ref = variant === 'approved' ? against : variant === 'live' && landed ? liveRef : null;
     await H.page.reload();
     await H.page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined' && R.renderer);
     await H.page.evaluate(async () => { await import('/dev/drive.js'); await import('/dev/eye.js'); });

@@ -89,7 +89,7 @@ for (const k of Object.keys(was)) if (!now[k]) gone.push(k);
 // how far: the old commit's files solved beside today's (a temp copy of js/ at that commit)
 if (opt('--against') && moved.length) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pose-golden-')); fs.mkdirSync(path.join(tmp, 'js'));
-  for (const f of ['util', 'rig', 'anims', 'dress', 'player', 'clyde', 'heavy', 'veemove']) { try { fs.writeFileSync(path.join(tmp, 'js', f + '.js'), execFileSync('git', ['show', `${opt('--against')}:js/${f}.js`], { cwd: ROOT, maxBuffer: 1 << 26 })); } catch (e) { /* not at that commit */ } }
+  for (const f of ['util', 'rig', 'anims', 'dress', 'player', 'clyde', 'heavy', 'veemove', 'vee-combat']) { try { fs.writeFileSync(path.join(tmp, 'js', f + '.js'), execFileSync('git', ['show', `${opt('--against')}:js/${f}.js`], { cwd: ROOT, maxBuffer: 1 << 26 })); } catch (e) { /* not at that commit */ } }
   const R0 = loadRig({ heroes: true, root: tmp }), its = new Map(items(R).map((i) => [i.name, i])), its0 = new Map(items(R0).map((i) => [i.name, i]));
   for (const m of moved) {
     const a = its.get(m.name), z = its0.get(m.name); if (!a || !z || !a.v || !z.v || a.attack) continue;

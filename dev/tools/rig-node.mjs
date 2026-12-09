@@ -47,9 +47,9 @@ export function loadRig({ heroes = false, root = ROOT } = {}) {
   // Clyde's PULL (pull.js, 2026-11-25): its clips, between its two headings
   const pf = fs.existsSync(path.join(root, 'js', 'pull.js')) ? read('pull.js') : '', pa = pf.indexOf('// ── the clips'), pb = pf.indexOf('// ── end of the clips');
   if (pa >= 0 && pb > pa) { const b3 = new Set(Object.keys(vm.runInContext('A', ctx))); vm.runInContext(pf.slice(pa, pb), ctx, { filename: 'pull.js (clips)' }); R.CLYDE.push(...Object.keys(vm.runInContext('A', ctx)).filter((k) => !b3.has(k))); }
-  // Vee's motion pass (CS-207, 2026-10-09): the six-cut string's clips and attacks, the block between these two marks of veemove.js
-  const vf = fs.existsSync(path.join(root, 'js', 'veemove.js')) ? read('veemove.js') : '', va = vf.indexOf('// ── the six-cut string'), vb = vf.indexOf('// ── the end of the string');
-  if (va >= 0 && vb > va) vm.runInContext(vf.slice(va, vb), ctx, { filename: 'veemove.js (the string)' });
+  // Vee's motion pass (CS-207, 2026-10-09): the six-cut string's clips and attacks, the block between these two marks of vee-combat.js (veemove.js before the split, 2026-12-09)
+  const vf = fs.existsSync(path.join(root, 'js', 'vee-combat.js')) ? read('vee-combat.js') : fs.existsSync(path.join(root, 'js', 'veemove.js')) ? read('veemove.js') : '', va = vf.indexOf('// ── the six-cut string'), vb = vf.indexOf('// ── the end of the string');
+  if (va >= 0 && vb > va) vm.runInContext(vf.slice(va, vb), ctx, { filename: 'vee-combat.js (the string)' });
   for (const m of (pl + '\n' + cl + '\n' + fi).matchAll(/^ATTACKS\.[\w.]+ = .*;$/gm)) { try { vm.runInContext(m[0], ctx); } catch (e) { /* a line that needs the page */ } }
   R.ATTACKS = vm.runInContext('ATTACKS', ctx);
   R.buildFor = (name) => R.CLYDE.includes(name) ? 'clyde' : 'vee';

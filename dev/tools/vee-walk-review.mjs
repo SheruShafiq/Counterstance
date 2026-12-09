@@ -26,11 +26,13 @@ const args = process.argv.slice(2), opt = (k, d) => args.includes(k) ? args[args
 const RUN = flag('--run'), HAND = flag('--hand');
 const STATION = clamp(+opt('--station', 2) || 2, 1, 10), AGAINST = opt('--against', RUN ? '6889f26a' : '28a0ee7a'), WALK_V2 = RUN || HAND || flag('--walk-v2');
 const OUT = path.resolve(ROOT, opt('--out', RUN ? 'scratch/vee_beat2_run' : 'scratch/vee_beat1')), QUICK = flag('--quick'), VIDEO = !flag('--no-video') && !QUICK, W = +opt('--w', 1280), H = +opt('--h', 720);
-const BEAT0 = ['rig', 'moves', 'veemove', 'movement', 'player', 'embodied', 'anims', 'vee'];
+const BEAT0 = ['rig', 'moves', 'veemove', 'fx-cues', 'vee-gait', 'vee-air', 'vee-combat', 'movement', 'player', 'embodied', 'anims', 'vee'];
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 if (SOFTWARE) { console.error('vee-walk-review: real GPU only (SwiftShader requested by CI / CS_SWIFTSHADER / --swiftshader)'); process.exit(2); }
 fs.mkdirSync(OUT, { recursive: true });
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 27 });
+// veemove.js's parts since the split (2026-12-09): served from the same commit, empty where that commit has none, so an old veemove.js runs alone
+const VEE_PARTS = ['fx-cues', 'vee-gait', 'vee-air', 'vee-combat'], show = (rev, f) => { try { return execFileSync('git', ['show', `${rev}:js/${f}.js`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 27, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { if (VEE_PARTS.includes(f)) return ''; throw e; } };
 
 // Concurrent writers: a dress.js / figure.js mid-edit that doesn't parse is served from HEAD, in memory only.
 const fenced = {};
@@ -38,9 +40,9 @@ for (const f of ['js/dress.js', 'js/webgpu/figure.js']) {
   const r = spawnSync(process.execPath, ['--check', path.join(ROOT, f)], { encoding: 'utf8', windowsHide: true });
   if (r.status !== 0) { fenced[f] = git('show', 'HEAD:' + f); console.error(`(${f} does not parse on disk; serving HEAD's copy in memory)`); }
 }
-const againstSrc = Object.fromEntries(BEAT0.map((f) => [`js/${f}.js`, git('show', `${AGAINST}:js/${f}.js`)]));
+const againstSrc = Object.fromEntries(BEAT0.map((f) => [`js/${f}.js`, show(AGAINST, f)]));
 // --src <rev> (--run): Vee's gait and carries (moves.js, veemove.js) served from that commit, for a before capture with the same harness
-const SRC = opt('--src'), srcFiles = SRC ? Object.fromEntries(['moves', 'veemove'].map((f) => [`js/${f}.js`, git('show', `${SRC}:js/${f}.js`)])) : {};
+const SRC = opt('--src'), srcFiles = SRC ? Object.fromEntries(['moves', 'veemove', ...VEE_PARTS].map((f) => [`js/${f}.js`, show(SRC, f)])) : {};
 let serve = {}; // path → source for the current pass
 
 const H0 = await open({ path: '/package.json', w: W, h: H, gpu: true, seed: 3, wait: false });
@@ -457,7 +459,7 @@ async function outsPass(M, beforeSrc) {
 }
 // ── Beat 1 idle: standing tall out of the walk ─────────────────────────────────────────────────────────────────────────────────────
 async function idleReview() {
-  const BEFORE = opt('--before', 'HEAD'), beforeSrc = Object.fromEntries(['veemove', 'moves'].map((f) => [`js/${f}.js`, git('show', `${BEFORE}:js/${f}.js`)]));
+  const BEFORE = opt('--before', 'HEAD'), beforeSrc = Object.fromEntries(['veemove', ...VEE_PARTS, 'moves'].map((f) => [`js/${f}.js`, show(BEFORE, f)]));
   const M = { tool: 'dev/tools/vee-walk-review.mjs --idle', head: git('rev-parse', 'HEAD').trim(), before: BEFORE, station: STATION, fenced: Object.keys(fenced), errors: [], passes: {} };
   if (flag('--outs-only')) { await outsPass(M, beforeSrc); fs.writeFileSync(path.join(OUT, 'metrics_outs.json'), JSON.stringify(M, null, 2) + '\n'); return true; }
   const SETTLE = [{ name: 'stand', sec: 2.2 }];
@@ -709,9 +711,9 @@ function runGolden() {
   fs.mkdirSync(js); fs.mkdirSync(tool, { recursive: true });
   for (const f of ['pose-golden.mjs', 'rig-node.mjs', 'hide-windows.mjs']) fs.copyFileSync(path.join(ROOT, 'dev', 'tools', f), path.join(tool, f));
   const run = args => spawnSync(process.execPath, [path.join(tool, 'pose-golden.mjs'), ...args], { cwd: dir, encoding: 'utf8', windowsHide: true });
-  const names = ['util', 'rig', 'anims', 'dress', 'player', 'clyde', 'heavy', 'pull', 'veemove'];
+  const names = ['util', 'rig', 'anims', 'dress', 'player', 'clyde', 'heavy', 'pull', 'veemove', 'vee-combat'];
   try {
-    for (const name of names) fs.writeFileSync(path.join(js, name + '.js'), git('show', `${AGAINST}:js/${name}.js`));
+    for (const name of names) { const t = show(AGAINST, name); if (t) fs.writeFileSync(path.join(js, name + '.js'), t); }
     const baseline = run(['write']);
     if (baseline.status !== 0) return { status: baseline.status, error: baseline.stderr };
     for (const name of names) fs.copyFileSync(path.join(ROOT, 'js', name + '.js'), path.join(js, name + '.js'));
