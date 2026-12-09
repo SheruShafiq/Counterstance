@@ -75,6 +75,11 @@ const PlaceWarm = {
       G.noDraw = true; WGPU.warmDue = 0;
       try { Player.render(); } catch (e) { /* posed at her first frame instead */ }
       R.scene.traverse((o) => { if (o.isMesh && !o.castShadow && o.material && o.material.isFigure) o.castShadow = true; }); // (her shadow's pipelines warmed with the rest)
+      // (the comic eyes' material on the heroes' eyes while this draws, their own back after: js/manpu.js's own warm-up is a compile, nothing
+      // on WebGPU, so the first one, the sleep after 30 s standing, made two pipelines in play, a 76-106 ms frame, 2026-12-09. One
+      // material draws every shape)
+      const eyes = typeof Manpu !== 'undefined' && Manpu.on && Manpu.on() && Manpu.set ? [Player, typeof Partner !== 'undefined' ? Partner : null].filter((e) => e && e.fig && e.fig.eyes) : [];
+      for (const e of eyes) try { Manpu.set(e.fig, 'heart'); } catch (err) { /* its own first cut-in compiles it */ }
       const be = R.renderer.backend, make = be && be.isWebGPUBackend ? be.createRenderPipeline : null, pend = [];
       if (make) be.createRenderPipeline = function (ro, promises) { return make.call(this, ro, promises || pend); };
       try {
@@ -84,7 +89,7 @@ const PlaceWarm = {
         await WGPU.warmChunks(R, () => true, () => this.breath(), 10, 0, (k) => p(k * 0.6));
         WGPU.warm(R);
         for (let n = 0, k = 0; n < pend.length; n = k) { k = pend.length; await Promise.all(pend.slice(n, k)); p(0.6 + 0.2 * Math.min(1, k / Math.max(1, pend.length))); }
-      } finally { if (make) be.createRenderPipeline = make; G.noDraw = noDraw; }
+      } finally { if (make) be.createRenderPipeline = make; G.noDraw = noDraw; for (const e of eyes) try { Manpu.set(e.fig, (e.manpu && e.manpu.name) || null); } catch (err) { /* as it was */ } }
       WGPU.warm(R); await Gfx.drain();
       // (the probe taken here twice, whole; if it can't be here (a district's start, 2026-12-09: three's CubeCamera found no coordinate
       // system on its first take), the place's own first frames take it as before)
