@@ -367,19 +367,27 @@ function bulkShape(S, K, b = null, look = null) {
   const neckXZ = S.neckXZ && b ? (() => { const L = b.neck + b.headR - 0.064, o2 = [0, 0], vTop = S.vTop; return (f, th, o) => { const dz = Math.max(0.074, -0.04 + f * (L + 0.04)); torsoXZ(torsoRows, vTop, look.round, 1 + dz / b.torso, th + Math.PI / 2, 0, 0, 1, 1, o2); o[0] = o2[1]; o[1] = -o2[0]; return o; }; })() : S.neckXZ;
   return { ...S, torsoRows, armRad, neckXZ, neckTaper: K.neckTop || 0, vSkin: K.vSkin || S.vSkin }; // (neckTaper: the neck narrowing over its top, inside the head; vSkin: where the torso's tube ends and the neck's takes over)
 }
-function suitBind(who, b, look, S = suitShape(who, b, look, 'A')) {
+// (2026-12-09, the figure's CPU pass: as steps too, so prebuildSuits can make a skin a few ms at a time; suitBind runs them straight through)
+function suitBind(who, b, look, S = suitShape(who, b, look, 'A')) { const g = suitBindSteps(who, b, look, S); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+function* suitBindSteps(who, b, look, S) {
   const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, S.torsoRows.sheetBase ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck(), S.neckTaper || 0]); let bind = SKIN_CACHE.get(key) || hostSkin(key); // (the forms too: the rows' array alone hid them from the key)
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
   const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : vNeck()), neckXZ: S.neckXZ, neckTaper: S.neckTaper || 0, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
   if (DressAhead.on) { const stand = [...SKIN_CACHE.entries()].reverse().find(([k]) => k.startsWith(who)); if (stand) { DressAhead.push((function* () { const b2 = yield* buildSkinSteps(who, sp); SKIN_CACHE.set(key, b2); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value); })()); return stand[1]; } } // (made ahead: the hero's last skin as a stand-in, this one as steps)
-  SKIN_CACHE.set(key, bind = buildSkin(who, sp)); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);
+  bind = yield* buildSkinSteps(who, sp); bind = SKIN_CACHE.get(key) || bind; // (made meanwhile by a figure that could not wait: that one)
+  SKIN_CACHE.set(key, bind); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);
   return bind;
 }
 // (2026-10-06, after the critic: a skin took 31-39 ms to make on the M4, the first time a suited hero appeared: a swap, a co-op partner
 // joining mid-fight, an option. Both heroes' skins are made ahead, one between frames each, at boot and whenever an option that
 // shapes them changes, so a figure finds its skin made)
+// (2026-12-09, the figure's CPU pass: each skin in steps, not one 230-460 ms task, which on a quick load fell a second into play: 50 ms
+// a task while the place loads, 4 ms a task in play (a step is at most ~20 ms on the RTX 4090's machine under load); the same skins, made by
+// the same steps)
 function prebuildSuits() {
-  const todo = ['vee', 'clyde'], next = () => { const w = todo.shift(); if (!w) return; suitBind(w, BUILD[w], DRESS[w], suitShape(w, BUILD[w], DRESS[w])); if (todo.length) setTimeout(next, 0); };
+  const inPlay = () => typeof Game !== 'undefined' && Game.state === 'play' && !(typeof Loading !== 'undefined' && Loading.busy);
+  const todo = ['vee', 'clyde'], next = () => { const w = todo.shift(); if (!w) return; const g = suitBindSteps(w, BUILD[w], DRESS[w], suitShape(w, BUILD[w], DRESS[w]));
+    const step = () => { const end = performance.now() + (inPlay() ? 4 : 50); while (performance.now() < end) if (g.next().done) { if (todo.length) setTimeout(next, 0); return; } setTimeout(step, 0); }; step(); };
   setTimeout(next, 0);
 }
 setTimeout(prebuildSuits, 1000);

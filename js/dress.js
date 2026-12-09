@@ -163,10 +163,16 @@ function profileAt(rows, v, out) {
 // (the row at v is the same for every θ round a ring: kept from the last call, 2026-10-06; the same numbers for a third of the work)
 // (and a ring's angles are the same ring after ring: the cosine, the sine and their powers kept by angle, 2026-10-06, round 2, where his
 // suit's torso grew to 49 rings of 41 to carry the neck and the pecs' edges; the same numbers, bit for bit)
-const _trow = [0, 0, 0, 0, 0]; let _trR = null, _trV = NaN;
-const _tpT = new Float64Array(256).fill(NaN), _tpE = new Float64Array(256), _tpV = new Float64Array(1024);
+// (2026-12-09, the figure's CPU pass: two of each, one a rows: Vee's sheet torso reads its base rows inside every call, and one of each
+// was emptied by the other every call, two profiles and four powers a point; and the rows kept by height, the exponent with each: her belt's
+// dipped rings ask a height a point, the same ones every frame (up to 4,096 heights a rows, then begun again). The same numbers)
+const _trS = [0, 1].map(() => ({ r: null, v: NaN, rd: NaN, m: new Map(), row: null, ex: 0, T: new Float64Array(256).fill(NaN), E: new Float64Array(256), V: new Float64Array(1024) })); let _trU = 0;
 function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out, drape = 0) {
-  const vv = Math.min(v, vTop); if (rows !== _trR || vv !== _trV) { profileAt(rows, vv, _trow); _trR = rows; _trV = vv; } const row = _trow, ex = 2 / (rows.sheetPower ? headSection(rows.sheetPower, vv, 1) : round);
+  const vv = Math.min(v, vTop); let S = _trS[_trU]; if (S.r !== rows) { _trU ^= 1; S = _trS[_trU]; if (S.r !== rows) { S.r = rows; S.v = NaN; S.m.clear(); } }
+  if (S.v !== vv || S.rd !== round) { if (S.rd !== round) { S.m.clear(); S.rd = round; } let e = S.m.get(vv);
+    if (!e) { if (S.m.size >= 4096) S.m.clear(); e = { row: [0, 0, 0, 0, 0], ex: 0 }; profileAt(rows, vv, e.row); e.ex = 2 / (rows.sheetPower ? headSection(rows.sheetPower, vv, 1) : round); S.m.set(vv, e); }
+    S.row = e.row; S.ex = e.ex; S.v = vv; }
+  const row = S.row, ex = S.ex, _tpT = S.T, _tpE = S.E, _tpV = S.V;
   const k = ((th * 40.74366543152521) | 0) & 255, k4 = k * 4; if (_tpT[k] !== th || _tpE[k] !== ex) { const c = Math.cos(th), n = Math.sin(th); _tpT[k] = th; _tpE[k] = ex; _tpV[k4] = c; _tpV[k4 + 1] = n; _tpV[k4 + 2] = Math.sign(c) * Math.pow(Math.abs(c), ex); _tpV[k4 + 3] = Math.sign(n) * Math.pow(Math.abs(n), ex); }
   const co = _tpV[k4], si = _tpV[k4 + 1];
   let x = (row[0] * s + off) * _tpV[k4 + 2], z = ((si >= 0 ? row[1] : row[2]) * s + off) * _tpV[k4 + 3];

@@ -1890,7 +1890,17 @@ class HeroFigure extends Figure {
         for (let t = dt; t > 1e-5; t -= 1 / 120) { const h = Math.min(t, 1 / 120); for (let q = 0; q < 3; q++) { W2.v[q] += (K2 * (tg[q] * 1.8 - W2.o[q]) - D2 * W2.v[q]) * h; W2.o[q] = clamp(W2.o[q] + W2.v[q] * h, -0.1, 0.1); } }
         const sp = Math.min(12, hv.length()); W2.t += dt * (7 + 0.9 * sp); F2 = [W2.o[0] / s, W2.o[1] / s, W2.o[2] / s, (0.004 + 0.0018 * sp) / s, W2.t];
       }
-      if (Math.abs(ox) + Math.abs(oy) + Math.abs(oz) > 1e-5 || H.moved || F2) {
+      // (2026-12-09, the figure's CPU pass: a point with no weight and no flutter is written its base every frame, the same numbers; once
+      // written, only the points that move are walked. Her shell's 86,572 points have none: it was 0.9 ms a frame and a 1 MB upload)
+      if (H.moved && !H.act) { const a = []; for (let i = 0; i < Wt.length; i++) if (Wt[i] > 0.45 || H.fw[i] > 0) a.push(i); H.act = Int32Array.from(a); }
+      if (H.act && (F2 || Math.abs(ox) + Math.abs(oy) + Math.abs(oz) > 1e-5 || H.moved)) {
+        const A = H.act; for (let q = 0; q < A.length; q++) { const i = A[q], k = i * 3;
+          const f = F2 ? H.fw[i] : 0;
+          if (f > 0) { const wf = f ** 1.6, a = F2[3] * wf, ph = H.ph[i], tt = F2[4]; P[k] = B[k] + F2[0] * wf + Math.sin(tt + ph) * a; P[k + 1] = B[k + 1] + F2[1] * wf + Math.cos(tt * 0.7 + ph * 1.3) * a * 0.6; P[k + 2] = B[k + 2] + F2[2] * wf + Math.sin(tt * 0.5 + ph) * a * 0.4; continue; }
+          const w = Wt[i] > 0.45 ? ((Wt[i] - 0.45) / 0.55) ** 2 : 0; P[k] = B[k] + ox * w; P[k + 1] = B[k + 1] + oy * w; P[k + 2] = B[k + 2] + oz * w;
+        }
+        if (A.length) H.geo.attributes.position.needsUpdate = true;
+      } else if (Math.abs(ox) + Math.abs(oy) + Math.abs(oz) > 1e-5 || H.moved || F2) {
         for (let i = 0, k = 0; i < Wt.length; i++, k += 3) {
           const f = F2 ? H.fw[i] : 0;
           if (f > 0) { const wf = f ** 1.6, a = F2[3] * wf, ph = H.ph[i], tt = F2[4]; P[k] = B[k] + F2[0] * wf + Math.sin(tt + ph) * a; P[k + 1] = B[k + 1] + F2[1] * wf + Math.cos(tt * 0.7 + ph * 1.3) * a * 0.6; P[k + 2] = B[k + 2] + F2[2] * wf + Math.sin(tt * 0.5 + ph) * a * 0.4; continue; }
