@@ -101,13 +101,28 @@ const Gfx = {
   },
   bloomOn() { return Settings.get('bloomQ') > 0; },
   // the frame-rate cap: Game.frame skips a display frame that comes sooner than the cap allows (a 1 ms margin for the display's jitter)
-  skip(now) { const cap = FPS_CAPS[Settings.get('fpsCap')] || 0; if (!cap) return false; if (now - (this.drawnAt || 0) < 1000 / cap - 1) return true; this.drawnAt = now; return false; },
+  skip(now) { this.vsync(now); const cap = FPS_CAPS[Settings.get('fpsCap')] || 0; if (!cap) return false; if (now - (this.drawnAt || 0) < 1000 / cap - 1) return true; this.drawnAt = now; return false; },
+  // The display's refresh rate, measured from the display frames' own intervals (every frame from the first, the loading screen and the
+  // title included): each 2 s window's shortest steady interval (its 10th percentile, if a fifth of the window sits within 8% of it),
+  // snapped to the nearest common rate and the highest kept. A frame can't come sooner than the refresh, so a GPU-bound scene (35 fps
+  // in play) never lowers it; never below 60. Measured anew when the screen changes (a window moved to another display)
+  HZ: [60, 75, 90, 100, 120, 144, 165, 240],
+  vsync(now) {
+    const V = this.vs || (this.vs = { at: 0, d: [], t: 0, hz: 0, scr: '' }), dt = V.at ? now - V.at : 0; V.at = now; if (!(dt > 2 && dt < 250)) return;
+    V.d.push(dt); V.t += dt; if (V.t < 2000) return;
+    const scr = screen.width + 'x' + screen.height + '@' + devicePixelRatio; if (scr !== V.scr) { V.scr = scr; V.hz = 0; }
+    const d = V.d.sort((a, b) => a - b), p = d[Math.floor(d.length * 0.1)], near = d.filter((x) => Math.abs(x - p) < p * 0.08).length; V.d = []; V.t = 0;
+    if (near < d.length * 0.2) return; const hz = this.HZ.reduce((b, h) => (Math.abs(Math.log(h * p / 1000)) < Math.abs(Math.log(b * p / 1000)) ? h : b));
+    V.hz = Math.max(V.hz, hz);
+  },
+  displayHz() { return (this.vs && this.vs.hz) || 0; },
   // dynamic resolution (opt-in, off by default everywhere): fewer pixels while frames run long, back up while they hold. The target is the
-  // cap if one is set, else 60; measured over 2 s, raw frame intervals
+  // cap if one is set, else 60, never above the display's measured rate (2026-12-09: a 120 cap on a 60 Hz screen read every frame as late
+  // and took it to half resolution in ~9 s); measured over 2 s, raw frame intervals
   dynTick(dtRaw) {
     if (!Settings.get('dynRes')) { if (this.dyn !== 1) { this.dyn = 1; this.applyRes(); } return; }
     const Q = this.dynAcc; Q.t += dtRaw; Q.n++; if (Q.t < 2) return;
-    const avg = Q.t / Q.n, goal = 1 / (FPS_CAPS[Settings.get('fpsCap')] || 60); Q.t = 0; Q.n = 0; Q.hold = Math.max(0, Q.hold - 2);
+    const hz = this.displayHz(), want = FPS_CAPS[Settings.get('fpsCap')] || 60, goal = 1 / (hz ? Math.min(want, hz) : want), avg = Q.t / Q.n; Q.t = 0; Q.n = 0; Q.hold = Math.max(0, Q.hold - 2);
     if (avg > goal * 1.25 && this.dyn > 0.5) { this.dyn = Math.max(0.5, this.dyn - 0.1); Q.hold = 10; this.applyRes(); }
     else if (avg < goal * 1.08 && !Q.hold && this.dyn < 1) { this.dyn = Math.min(1, this.dyn + 0.05); this.applyRes(); }
   },
