@@ -608,7 +608,12 @@ const post = TG.post(renderer, scene, cam); rp = post.rp; composer = { render: p
 const ROUND_OK = false, setBloom = () => {}, bloomLab = null; // (the round bloom was the WebGL title's: the node chain's own bloom is round)
 // the screen's own pixels at any page zoom (util.js PixelBox; up to 2.5, past it the old cap of 2 as before)
 const exactPR = typeof PixelBox !== 'undefined' ? PixelBox.watch(canvas, () => resize()) : () => null;
-function resize() { const w = innerWidth, h = innerHeight, ex = exactPR(), pr = ex && ex <= 2.5 ? ex : DPR; if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); } renderer.setSize(w, h, false); composer.setSize(w, h); if (Q.has('bloom')) bloom.setSize(w * DPR * +Q.get('bloom'), h * DPR * +Q.get('bloom')); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
+// (2026-12-09, perf slice 2: at most the game's own render height, Settings → Resolution: it drew at the screen's own pixels, 3024x1964 on a
+// MacBook, whatever the game was set to)
+const resCap = (h, pr) => { const H = typeof RES_H !== 'undefined' && typeof Settings !== 'undefined' ? RES_H[Settings.get('resH')] : 0; return H > 0 ? Math.max(0.25, Math.min(pr, H / Math.max(1, h))) : pr; };
+// (the stations' and the towns' points are sized in the frame's own pixels: scaled with the cap, so they keep their size on the screen)
+function resize() { const w = innerWidth, h = innerHeight, ex = exactPR(), pr0 = ex && ex <= 2.5 ? ex : DPR, pr = resCap(h, pr0), k = pr / pr0;
+  if (jewel.mat.uniforms.px) jewel.mat.uniforms.px.value = 1.7 * DPR * k; if (townMat.uniforms.px) townMat.uniforms.px.value = 1.6 * DPR * k; if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); } renderer.setSize(w, h, false); composer.setSize(w, h); if (Q.has('bloom')) bloom.setSize(w * DPR * +Q.get('bloom'), h * DPR * +Q.get('bloom')); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
 window.addEventListener('resize', resize); resize();
 updatePlanets(YEAR, 0); frameWide();
 // Pluto's scene drawn once in the first frame, then drawn over: the GPU builds its pipelines on the first real draw, not on compile, and
@@ -895,7 +900,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       diveLeft() { return dive && !dive.fired ? dive.T - dive.t : 0; }, // (seconds of the dive still to fly)
       diveCam() { return dive ? { t: dive.t, alt: (cam2.position.length() - 1) * 1188000, p: cam2.position.clone().multiplyScalar(1188000) } : null; },
       camLog, // (a check's eyes on the camera drawn: dev/newgame-film.mjs --log, dev/tools/camcheck.mjs) // (a check's eyes: the dive's camera, metres) // (how far along the fall's path the dive has flown on past its end, js/webgpu/fall.js)
-      key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
+      key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown, resize,
       warmed: () => warmQ === false && texIn, settle, // (main.js: the title's own pipelines made; the GPUs' queues drained)
       sound: Snd, // (New Game's dive carries the title's own voice down to the street: js/introsound.js, CS-030 2026-11-04)
     };
@@ -923,6 +928,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     ui(code) { return api ? api.key(code) : false; },
     boot(how) { if (api) api.boot(how); }, // how: 'route' or 'agent' (route.js), straight to the menu
     refresh() { if (api) api.refresh(); },
+    resize() { if (api && api.resize) api.resize(); }, // (Settings → Resolution moved: js/gfx.js apply)
     covers() { return !!api && api.covers(); },
     warmed() { return !api || api.warmed(); },
     settle() { return api ? api.settle() : Promise.resolve(); },

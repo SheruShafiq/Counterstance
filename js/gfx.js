@@ -72,7 +72,7 @@ const Gfx = {
   // a knob moved by hand: the preset becomes Custom (unless it still matches one)
   touched() { if (this.quiet) return; const v = {}; for (const k of GFX_KEYS) v[k] = Settings.get(k); const i = GFX_PRESETS.findIndex((P) => GFX_KEYS.every((k) => P[k] === v[k])); Settings.set('gfxPreset', i >= 0 ? i : 4); },
   // ── applying ──
-  apply() { this.applyRes(); this.applyAA(); this.applyBloom(); },
+  apply() { this.applyRes(); this.applyAA(); this.applyBloom(); if (typeof Title !== 'undefined' && Title.resize) Title.resize(); }, // (the title's own size capped by the same resolution, js/title.js)
   pixelRatio() {
     // the screen's own pixels at any page zoom where the browser tells (util.js PixelBox): at Native, or capped at the screen, the canvas then
     // lands exactly on the screen's grid instead of being resampled (2026-10-14)
