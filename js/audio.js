@@ -547,15 +547,17 @@ registerProcessor('cs-tp', CsTp);`;
       tone({ type: 'sine', f: 190 + Math.random() * 40, f2: 120, t, a: 0.001, d: 0.03, gain: 0.5 * g, dest: o, fEnd: 0.02 }); // its knock
       noise({ t: t + 0.002, a: 0.0005, d: 0.01, gain: 0.8 * g, dest: o, filter: 'bandpass', f: 1100, q: 2 }); }
   }
-  function heelScrape(v, k = 0, I = 1, m = 0, lvG = 1) { // (m: 1 the duck the frame before the bite; the cut on the bite: brakeGap; lvG: a level under it, the jog's: veemove.js ctxK)
+  function heelScrape(v, k = 0, I = 1, m = 0, lvG = 1, O = 0) { // (m: 1 the duck the frame before the bite; the cut on the bite: brakeGap; lvG: a level under it, the jog's: veemove.js ctxK; O: the brake's size past the sprint, vee-gait.js brakeO)
     if (!ctx || !started) return;
     const t = now(), on = !muted && v > 0.05 && !(t - hsCut < 0.15);
     if (!on) { hsOn = false; return; }
     if (m === 1) { if (hsDk < 0 || t - hsDk > 0.05) { hsDk = t; hsDkW = performance.now(); } return; } // (the frame before the bite: no more grains, its moment kept for brakeGap)
     hsDk = -1;
-    const lv = 0.45 * brkDb(2.5, I) * (0.7 + 0.3 * k) * lvG, o = out('sfx', 0), sp = clamp(v / 10, 0, 1);
+    // (past the sprint, the same grains: ~2.6 dB louder for each O (a doubling of the speed past it), and closer together as her speed climbs on
+    // past 10.5 m/s (by its square root); at or under it, exactly as they were)
+    const lv = 0.45 * brkDb(2.5, I) * (0.7 + 0.3 * k) * lvG * (1 + 0.35 * O), o = out('sfx', 0), sp = clamp(v / 10, 0, 1), fast = v > 10.5 ? Math.sqrt(10.5 / v) : 1;
     if (!hsOn) { hsOn = true; hsNext = t + 0.012; if (ok()) heelTick(t, lv, o); }
-    for (const end = t + 1 / 60 + 0.004; hsNext < end;) { if (ok()) heelGrain(hsNext, lv, o); hsNext += (HEEL === 'A' ? 0.034 + (0.016 - 0.034) * sp : 0.07 + (0.035 - 0.07) * sp) * (0.75 + Math.random() * 0.5); }
+    for (const end = t + 1 / 60 + 0.004; hsNext < end;) { if (ok()) heelGrain(hsNext, lv, o); hsNext += (HEEL === 'A' ? 0.034 + (0.016 - 0.034) * sp : 0.07 + (0.035 - 0.07) * sp) * fast * (0.75 + Math.random() * 0.5); }
   }
   // the bite's moment on the audio clock: the duck's, plus the time truly gone by since it (a frame, ~17 ms: the clock read in the same
   // audio block twice would land them together), never under 14 ms so the breath is always there, the scrape cut there in ~4 ms

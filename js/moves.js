@@ -146,10 +146,10 @@ const Moves = {
   // Vee's, through her definition's moves while the option is on: the run and the rush (her stand, air, slide and dash stay hers; the coil
   // of a charged sprint stays today's, approved: FB-557 "Back dash charging sprint pose is good")
   swapVee(e, proc) {
-    // Beat 3: the jog, the sprint, the brake-skid and its coil (down to a standstill: the crouch's proc too), the barrier-break launch and
+    // Beat 3: the jog, the sprint, the brake (down to a standstill: the crouch's and the stand's procs too), the barrier-break launch and
     // the extreme speeds are one stride (mvVeeRun) end to end: asked first, so a coil's charge never hands her back to the shared run
-    const skid = VeeMove.skidding(e) || proc === PROC_CROUCH || proc === procIdle;
-    if ((proc === procRun || proc === procRush || (proc === PROC_DASH && e.state === 'launch') || skid) && VeeMove.runEligible(e)) { e.mvT = null; return mvVeeRun; }
+    const still = proc === PROC_CROUCH || proc === procIdle;
+    if ((proc === procRun || proc === procRush || (proc === PROC_DASH && e.state === 'launch') || still) && VeeMove.runEligible(e)) { e.mvT = null; return mvVeeRun; }
     if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
     if ((proc === procRun || (proc === procIdle && e.vm?.walk?.pv)) && VeeMove.walkEligible(e)) { e.mvT = null; return mvVeeWalk; }
     // Sprint/rush/wall-run keep the shared stride clock; veemove.js supplies her current body and arm poses (FB-1189).
@@ -473,11 +473,6 @@ const VEE_ULTRA = {
   rate: [4.1, 5.0], rateUp: 0.45, travel: [1.16, 1.26], grav: 2.2, bob: 0.35, drop: [-0.175, -0.055, -0.06],
   line: [52, 10], chest: 1.5, pelvis: [0.56, 0.12], head: 34, back: 0.2, calm: 0.94, tightBank: [0.44, 0.006, 9],
 };
-// the brake-skid and the coil it settles into (Shift held on the move, Vee: movement.js updateRush): [skidding, locked] the hips' height
-// (pose hy), the lumbar's pitch (°), the head raised against it (°), the pelvis' tip (rad). Its boots (VeeMove.runBoot), each [skidding,
-// locked]: ahead of her root (m), out to its side (m), the toe's pitch (the right toes up on the stiletto's tip in the skid), turned out
-const VEE_SKID_BODY = { hy: [-0.4, -0.44], lean: [38, 51], head: [26, 30], pelvis: [0.45, 0.7] };
-const VEE_SKID = { R: { z: [0.34, 0.27], x: 0.12, t: [-0.32, 0.12], a: d2r(8) }, L: { z: [-0.36, -0.46], x: -0.11, t: [0.55, 0.95], a: d2r(14) } };
 // the hips' rise (m above the run's base height) and fore-aft surge (m) at half-phase h of a stride at this rate and contact: a ballistic
 // flight from the toe-off height to the strike's, and a stance (one Hermite span) that meets its falling and rising speed at both ends
 function veeRunBody(h, duty, rate, out, g = VEE_RUN.grav) {
@@ -509,10 +504,10 @@ function mvVeeRun(e, out) {
   const twist = Math.cos(TAU * phase), roll = Math.sin(TAU * phase), drawn = w.drawn, L = veeRunLoad(w, half, w.load || (w.load = {}));
   // the pelvis dropping onto each loaded hip, at its most through the catch (just before mid-contact) and passing level in the flight
   const tilt = Math.sin(TAU * (phase + 0.25 - 0.42 * w.duty)), drop = Math.sign(tilt) * Math.abs(tilt) ** 1.35;
-  // Beat 3 (VEE_FAST): the sprint (spK), the extreme speeds (hiK) and their overdrive (ovK), the launch's first drive (burstK) and the
-  // brake-skid into the coil (skidK, settling into the locked coil: lockK) each lower the hips and pitch the line on; all 0 at a jog
+  // Beat 3 (VEE_FAST): the sprint (spK), the extreme speeds (hiK) and their overdrive (ovK) and the launch's first drive (burstK) each
+  // lower the hips and pitch the line on; all 0 at a jog
   const F = VEE_FAST, U = VEE_ULTRA;
-  const sp = w.spK, hi = w.hiK, ov = w.ovK, sk = w.skidK, oc = w.ovChargeK || 0, fast = sp + hi + sk + ov + oc + w.burstK > 0;
+  const sp = w.spK, hi = w.hiK, ov = w.ovK, oc = w.ovChargeK || 0, fast = sp + hi + ov + oc + w.burstK > 0;
   copyPose(A.STANCE, out);
   out.hy = e.build.th + e.build.sh + VEE_BOOT_ANKLE.y - 0.071 - e.build.hipH + bob * lerp(1, U.bob, hi);
   out.hx = sway; out.hz = surge * w.straight / s; out.yaw = d2r(8.5) * twist; out.pR = R.hipRoll * drop;
@@ -549,15 +544,6 @@ function mvVeeRun(e, out) {
       out.hx += tr * Math.sin(e.time * 86);
       out.lean += d2r(8.5) * oc;
       out.hdP -= d2r(7.0) * oc;
-    }
-    if (sk > 0) {
-      // the Anchor-Snap heel-plant: instant crouched coil with locked yaw and fine tension tremor before snap-turn release
-      const B = VEE_SKID_BODY, lk = w.lockK, c = w.coilK, tr = 0.0015 * sstep(0.5, 1, c) * lk;
-      out.hy = lerp(out.hy, lerp(B.hy[0], B.hy[1] - 0.03 * c, lk) + tr * Math.sin(e.time * 61 + 1.3), sk);
-      out.hx = lerp(out.hx, tr * Math.sin(e.time * 83), sk); out.hz = lerp(out.hz, 0.05, sk);
-      out.lean = lerp(out.lean, d2r(lerp(B.lean[0], B.lean[1] + 3 * c, lk)), sk); out.cLean = lerp(out.cLean, d2r(2), sk);
-      out.yaw = lerp(out.yaw, -d2r(6), sk); out.cYaw = lerp(out.cYaw, d2r(5), sk); out.roll = lerp(out.roll, -d2r(2), sk); out.pR = lerp(out.pR, 0, sk);
-      out.hdP = lerp(out.hdP, -d2r(lerp(B.head[0], B.head[1], lk)), sk);
     }
     out.hdY = out.yaw + out.cYaw;
   }

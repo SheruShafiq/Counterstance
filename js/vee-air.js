@@ -535,7 +535,8 @@ Object.assign(VeeMove, {
         FX.toonDust(c.x, c.y, c.z, 1, { dir: [Math.sin(a), Math.cos(a)], spread: 0.1, speed: 1.6 + 1.2 * c.k, up: 0.15, size: [s, s], life: [0.35, 0.45], color: VeeMove.DUST }); } } },
     ],
     // the sprint stop and the 180 (System A's brake; its motion, its sounds and its camera as they were). Scaled by the entry speed: ck (a
-    // stop between the jog and the sprint less), R (out of the ultra sprint: more spray, a longer scar, the ripple and dent at the bite).
+    // stop between the jog and the sprint less), R (its size past the sprint, the brake's O, unbounded: more spray, bigger wake, a longer
+    // star, the ripple and dent at the bite growing in from ~13 m/s; at the bite, plus how much harder than her brake the floor stopped her).
     // release: the wind-up, the braking leg's seams climbing boot to knee with the heel sound's first grains (the hems are thrown on by the
     // speed she sheds, brakeFx); skid: the burst thrown forward off the heel, the scar starting under it (scarDrag), then the trail riding the
     // heel: the spray dying with her speed, a hard grey wake peeling off its sides, left on the floor. A stop: bite, its second beat (a star,
@@ -564,8 +565,8 @@ Object.assign(VeeMove, {
         for (let i = 0; i < m; i++) { const s = lerp(0.27 + 0.06 * c.R, 0.12, i / (m - 1)) * lerp(0.6, 1, b.ck), g = i % 2 ? 1 : -1, a = a0 + g * crand(0.5, 1), o = 0.14 + 0.6 * s;
           VeeMove.lobe5(t.x - D[1] * g * o - D[0] * 0.12, t.y, t.z + D[0] * g * o - D[1] * 0.12, a, s, 2.4 + 2 * I, Math.round(lerp(30, 24, i / (m - 1))), D, 0.2); } } },
       { at: 'skid', name: 'scar', dur: 150, fn: (P, c, u, j) => { if (c.b.kind === 'pivot') return VeeMove.scarHold(P, c); if (j === 0) c.b.scarO = VeeMove.SCAR5; VeeMove.scarCool(P, c, j); } },
-      { at: 'skid', f: 1, name: 'trail', dur: 40, fn: (P, c, u, j) => { const b = c.b; if (c.tEnd || P.vm?.brake !== b || b.tz >= 0 || !(b.ph === 'in' || b.ph === 'skid')) { c.tEnd = true; return; }
-        const B = VeeMove.BRAKE, I = b.I, st = b.kind !== 'pivot', sp = Math.hypot(P.vx, P.vz), r = clamp01(sp / c.vS), t = VeeMove.heelOf(P, b), D = b.D, Rx = -D[1], Rz = D[0], wide = 1 + 0.6 * I;
+      { at: 'skid', f: 1, name: 'trail', dur: 900, fn: (P, c, u, j) => { const b = c.b; if (c.tEnd || P.vm?.brake !== b || b.tz >= 0 || !(b.ph === 'in' || b.ph === 'skid')) { c.tEnd = true; return; } // (as long as the skid lasts: a 40 m/s drift is over a second)
+        const B = VeeMove.BRAKE, I = b.I, st = b.kind !== 'pivot', sp = Math.min(Math.hypot(P.vx, P.vz), b.real ?? 1e9), r = clamp01(sp / c.vS), t = VeeMove.heelOf(P, b), D = b.D, Rx = -D[1], Rz = D[0], wide = 1 + 0.6 * I; // (sp: her real travel, never spraying against a wall)
         if (st) { // (slice 5: the spray by the speed left, each spark drawn whole a frame and shrinking away in 4-6; none born on or after the bite's frame;
           // the wake a lobe every 2nd frame, the heel's side about, and the trailing boot's, beside and behind them, never over a boot)
           const al = P.vx * D[0] + P.vz * D[1], lost = c.alP == null ? 0 : c.alP - al; c.alP = al; const bite = lost > 0 && al - lost * 1.1 <= 0.02;
@@ -585,8 +586,9 @@ Object.assign(VeeMove, {
       { at: 'bite', name: 'star', fn: (P, c, u, j) => { const a = c.at, b = c.b; if (c.sj != null) c.bj = c.sj + (VeeMove.rf || 0) - c.srf; // (the bite's frame on the scar's count: its pacing)
          const hd = c.sh = Math.round(4 + 2 * c.R), so = { life: 0.3 + 0.15 * c.R, width: 0.026, k: 1.9, rate: 0, segs: 2, r0: 0.08, instant: true, hold: hd, exit: 'cut', exitAt: hd }; // (fix 1: whole and white for 4 frames (6 out of the ultra sprint), then shattered into its chips)
         FX.discharge(a.x, a.y, a.z, 5 + Math.round(2 * c.R), (0.42 + 0.35 * c.R) * (0.6 + 0.4 * b.ck), so);
-        if (c.R > 0.3) FX.discharge(a.x, a.y, a.z, 3 + Math.round(2 * c.R), 1.5 * c.R * (0.6 + 0.4 * b.ck), Object.assign({}, so, { dir: [b.D[0], b.D[1]], spread: 0.7, segs: 3, width: 0.03, k: 2.1 })); // (RUSH: long spikes on forward)
-        if (c.R > 0.3) { FX.ripple(a.x, a.y + 0.05, a.z, { r0: 0.25, r1: 2.5 * c.R, life: 10 / 60, a: 0.32 }); if (typeof Impact !== 'undefined') Impact.hit(1.5 + 1.5 * c.R, 'point', [a.x, a.y, a.z], [0, 0, 1], { W: 0.1 + 0.06 * c.R, dust: false, cold: true, ttl: 1.6 }); } } }, // (RUSH: the ripple along the floor and its dent)
+        const rw = sstep(0.15, 0.45, c.R); // (past ~13 m/s, grown in: was a switch at 0.3)
+        if (rw > 0) FX.discharge(a.x, a.y, a.z, 3 + Math.round(2 * c.R), 1.5 * c.R * rw * (0.6 + 0.4 * b.ck), Object.assign({}, so, { dir: [b.D[0], b.D[1]], spread: 0.7, segs: 3, width: 0.03, k: 2.1 })); // (RUSH: long spikes on forward)
+        if (rw > 0) { FX.ripple(a.x, a.y + 0.05, a.z, { r0: 0.25, r1: 2.5 * c.R, life: 10 / 60, a: 0.32 * rw }); if (typeof Impact !== 'undefined') Impact.hit((1.5 + 1.5 * c.R) * rw, 'point', [a.x, a.y, a.z], [0, 0, 1], { W: 0.1 + 0.06 * c.R, dust: false, cold: true, ttl: 1.6 }); } } }, // (RUSH: the ripple along the floor and its dent)
       { at: 'bite', name: 'seams', dur: 11, fn: (P, c, u, j) => VeeMove.seamLeg(P, c.b.lead === 'L' ? 1 : 0, 1, 0.75 * c.b.ck * (j < 1 ? 1 : 1 - Ease.inOutSine(j / 10)), j < 1 ? 1 : 0) }, // (the speed going into her: up to her hips, out over 10 f)
       { at: 'bite', name: 'deep watch', dur: 12, fn: (P, c, u, j) => { if (c.deep) return; const hy = P.J.hip.y; if (j > 0 && (c.hp - hy < 0.004 || j >= 8)) { c.deep = j; VeeMove.cue(P, 'brake', 'deep', c); } c.hp = hy; } }, // (deep: the frame her hips stop sinking)
       { at: 'bite', f: 1, name: 'kick', fn: (P, c) => { const b = c.b, I = b.I, D = b.D, a0 = Math.atan2(D[0], D[1]); // (slice 5: its sparks are the star's chips now, at +3)
