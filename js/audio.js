@@ -3552,43 +3552,61 @@ registerProcessor('cs-tp', CsTp);`;
   // compressor starts a take 1 dB louder than live (measured 2026-10-02), and the slap baked at full echo was 2 dB over.
   const PARTS = 5;
   let bakeSeed = 20261002; const bakeRnd = () => { bakeSeed = (bakeSeed * 48271) % 2147483647; return bakeSeed / 2147483647; };
+  // (2026-12-09: the main thread's share, timed and in slices. What a take costs here, its making and its trimming, is counted in bakeMs
+  // (bakeStats().ms, which Stutter's "sound baked" tag reads): it was the render's whole wall time, seconds of the audio thread's own work,
+  // and the tag blamed a bake for any long frame that followed one. The trimming of the six takes, one unbroken 60 ms of the main thread
+  // on an RTX 4090 PC, is now a capture a task: the same arithmetic in the same order, so the same takes to the sample (dev/tools/bake-same.mjs))
+  const bakeYield = () => new Promise((r) => setTimeout(r, 0));
+  const bakeLog = []; // (the last 200 slices of the main thread's bake work: [when it ended, ms], dev/tools/perf-play.mjs reads them)
+  const bakeSlice = (t0) => { const t = performance.now(), ms = t - t0; bakeMs += ms; bakeLog.push([t, ms]); if (bakeLog.length > 200) bakeLog.shift(); };
   function bakeOne(key, make) {
-    const sr = ctx.sampleRate, L = Math.round(SPAN * sr), off = new OfflineAudioContext(PARTS * 2, L * TAKES, sr), mg = off.createChannelMerger(PARTS * 2); mg.connect(off.destination);
+    const sr = ctx.sampleRate, L = Math.round(SPAN * sr), off = new OfflineAudioContext(PARTS * 2, L * TAKES, sr), mg = off.createChannelMerger(PARTS * 2), lc = ctx; mg.connect(off.destination);
     const capt = (i) => { const g = off.createGain(), sp = off.createChannelSplitter(2); g.channelCount = 2; g.channelCountMode = 'explicit'; g.connect(sp); sp.connect(mg, 0, i * 2); sp.connect(mg, 1, i * 2 + 1); return g; };
-    const C = { sfx: capt(0), world: capt(1), roof: capt(2), verb: capt(3), slap: capt(4), unsafe: false, threw: false }, B = baked.get(key), t0 = performance.now();
+    const C = { sfx: capt(0), world: capt(1), roof: capt(2), verb: capt(3), slap: capt(4), unsafe: false, threw: false }, B = baked.get(key);
     const take = () => { // one take, now, on the offline graph, rolling its own dice (a bake runs whenever the render pauses: it
       // mustn't draw from the game's random numbers, or the headless check's repeat runs would differ by how fast the machine is)
-      const live = { ctx, sfx, world, verbSend, force, trimDb, wetK }, st = window.setTimeout, mr = Math.random;
+      const t0 = performance.now(), live = { ctx, sfx, world, verbSend, force, trimDb, wetK }, st = window.setTimeout, mr = Math.random;
       ctx = off; sfx = C.sfx; world = C.world; verbSend = C.verb; force = true; bakeCap = C; wetK = 1; Math.random = bakeRnd; window.setTimeout = () => { C.unsafe = true; return 0; }; // a sound that schedules more later can't be baked
-      try { make(); } catch (e) { C.threw = true; } finally { ({ ctx, sfx, world, verbSend, force, trimDb, wetK } = live); bakeCap = null; window.setTimeout = st; Math.random = mr; }
+      try { make(); } catch (e) { C.threw = true; } finally { ({ ctx, sfx, world, verbSend, force, trimDb, wetK } = live); bakeCap = null; window.setTimeout = st; Math.random = mr; bakeSlice(t0); }
     };
     take();
     for (let k = 1; k < TAKES; k++) off.suspend((k * L) / sr).then(() => { take(); off.resume(); });
-    return off.startRendering().then((buf) => {
+    // a take's capture trimmed to its sound: undefined when nothing went this way, null when this sound can't be baked (it plays live)
+    const scan = (buf, k, p) => {
+      const a = buf.getChannelData(p * 2).subarray(k * L, (k + 1) * L), b = buf.getChannelData(p * 2 + 1).subarray(k * L, (k + 1) * L);
+      let last = -1, peak = 0; for (let i = 0; i < L; i++) { const v = Math.max(Math.abs(a[i]), Math.abs(b[i])); if (!(v < 50)) return null; if (v > peak) peak = v; if (v > 3e-5) last = i; }
+      if (peak < 1e-4) return undefined; // nothing went this way
+      if (last > L - sr * 0.05) return null; // still ringing at the end of its stretch: too long to bake
+      const n = last + Math.round(sr * 0.01), ab = lc.createBuffer(2, n, sr); ab.copyToChannel(a.slice(0, n), 0); ab.copyToChannel(b.slice(0, n), 1);
+      return { p, buf: ab };
+    };
+    // a send that's only the dry sound turned down (the new set's room, an old sound's single verb) keeps a level, not a copy
+    const sends = (parts) => {
+      const dry = parts.filter((q) => q.p < 2);
+      if (dry.length === 1) for (const w of parts) {
+        if (w.p !== 2 && w.p !== 3) continue; let xy = 0, xx = 0, yy = 0; const d0 = dry[0].buf, n = Math.min(d0.length, w.buf.length);
+        for (let c = 0; c < 2; c++) { const x = d0.getChannelData(c), y = w.buf.getChannelData(c); for (let i = 0; i < n; i++) { xy += x[i] * y[i]; xx += x[i] * x[i]; yy += y[i] * y[i]; } }
+        const k = xy / (xx || 1), res = yy - 2 * k * xy + k * k * xx; // what's left of the send after taking k times the dry away
+        if (yy > 0 && res / yy < 1e-4 && w.buf.length <= d0.length + 8) { w.k = k; w.buf = null; }
+      }
+    };
+    return off.startRendering().then(async (buf) => {
       if (C.threw || C.unsafe) { B.state = 'live'; return; }
       const list = [];
       for (let k = 0; k < TAKES; k++) {
         const parts = []; let dur = 0;
         for (let p = 0; p < PARTS; p++) {
-          const a = buf.getChannelData(p * 2).subarray(k * L, (k + 1) * L), b = buf.getChannelData(p * 2 + 1).subarray(k * L, (k + 1) * L);
-          let last = -1, peak = 0; for (let i = 0; i < L; i++) { const v = Math.max(Math.abs(a[i]), Math.abs(b[i])); if (!(v < 50)) { B.state = 'live'; return; } if (v > peak) peak = v; if (v > 3e-5) last = i; }
-          if (peak < 1e-4) continue; // nothing went this way
-          if (last > L - sr * 0.05) { B.state = 'live'; return; } // still ringing at the end of its stretch: too long to bake
-          const n = last + Math.round(sr * 0.01), ab = ctx.createBuffer(2, n, sr); ab.copyToChannel(a.slice(0, n), 0); ab.copyToChannel(b.slice(0, n), 1);
-          parts.push({ p, buf: ab }); dur = Math.max(dur, n / sr);
+          const t0 = performance.now(), q = scan(buf, k, p); bakeSlice(t0);
+          if (q === null) { B.state = 'live'; return; }
+          if (!q) continue;
+          parts.push(q); dur = Math.max(dur, q.buf.length / sr);
+          await bakeYield(); // (a capture a task: the frames go on between them)
         }
-        // a send that's only the dry sound turned down (the new set's room, an old sound's single verb) keeps a level, not a copy
-        const dry = parts.filter((q) => q.p < 2);
-        if (dry.length === 1) for (const w of parts) {
-          if (w.p !== 2 && w.p !== 3) continue; let xy = 0, xx = 0, yy = 0; const d0 = dry[0].buf, n = Math.min(d0.length, w.buf.length);
-          for (let c = 0; c < 2; c++) { const x = d0.getChannelData(c), y = w.buf.getChannelData(c); for (let i = 0; i < n; i++) { xy += x[i] * y[i]; xx += x[i] * x[i]; yy += y[i] * y[i]; } }
-          const k = xy / (xx || 1), res = yy - 2 * k * xy + k * k * xx; // what's left of the send after taking k times the dry away
-          if (yy > 0 && res / yy < 1e-4 && w.buf.length <= d0.length + 8) { w.k = k; w.buf = null; }
-        }
+        const t0 = performance.now(); sends(parts); bakeSlice(t0);
         if (parts.length) list.push({ parts, dur });
       }
       if (!list.length) { B.state = 'live'; return; }
-      B.takes = list; B.state = 'ready'; bakes++; bakeMs += performance.now() - t0;
+      B.takes = list; B.state = 'ready'; bakes++;
     }).catch(() => { B.state = 'live'; });
   }
   let bakeWait = [];
@@ -3836,7 +3854,7 @@ registerProcessor('cs-tp', CsTp);`;
     renderTake: (recipe, take = 0, o = {}) => new Promise((res, rej) => { if (!ctx || typeof Deep === 'undefined' || !Deep.DEFS[recipe]) return rej(new Error('no such take: ' + recipe));
       if (!deepRender(recipe, take, o, res, () => rej(new Error('render failed: ' + recipe)))) { const c = Deep.render(recipe, take, o, ctx.sampleRate); res({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } }),
     uiOut: () => (ctx ? out('sfx', 0) : null), sfxOut: (bus, pan) => (ctx ? out(bus, pan) : null), /* (a recorded take's way into the mix: samples.js) */ pulseClock: () => ({ beat: BEAT, step: stepN, at: nextStep, tier: pulseTier }),
-    init, _cutting, _sweep, LIFE, deepPrepare, deepCut, get deepCuts() { return { ...deepCutN }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    init, _cutting, _sweep, LIFE, deepPrepare, deepCut, get deepCuts() { return { ...deepCutN }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, _bakeSlices: () => bakeLog.slice(), prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, setAmbienceLevel, get Ambience() { return Ambience; }, taiko, restoreMix, guard, get restores() { return restores; }, get toCut() { return toCut.filter((e) => e[2] === ctx).length; }, get cuts() { return cutN; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, bladeAir, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),

@@ -29,10 +29,15 @@ const IntroSound = {
   filt(c, type, f, q, dest) { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (dest) b.connect(dest); return b; },
   to(p, v, t, k = 0.08) { p.setTargetAtTime(v, t, k); },
   // the hall: a dark 5 s room the bed and the hits ring in (highs dying faster than lows), made once
-  hall(c) { if (this._hall && this._hall.context === c) return this._hall; for (const _ of this.hallSteps(c)); return this._hall; },
+  hall(c) { if (this._hall && this._hall.context === c) return this._hall; for (const _ of this.hallSteps(c, true)); return this._hall; },
   // (the same impulse a second of it a step: Descent.warm makes it while the title holds, 46 ms in one go, 2026-11-07)
-  *hallSteps(c) { if (this._hall && this._hall.context === c) return; const len = c.sampleRate * 5, ir = c.createBuffer(2, len, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const u = i / len; lp += (0.03 + 0.85 * (1 - u) * (1 - u)) * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - u, 2.4) * Math.min(1, i / (c.sampleRate * 0.03)); if (i % c.sampleRate === c.sampleRate - 1) yield; } }
+  // (made ahead only outside a fight, 2026-12-09: the title's prepare left its idle steps running into the Playground picked from the menu,
+  // 110-180 ms of play's main thread, up to 64 ms unbroken, for a hall only the opening uses. A step that finds the game in play stops and
+  // leaves nothing made; the fall's own hold, or the opening's start (must), makes it then)
+  *hallSteps(c, must = false) { if (this._hall && this._hall.context === c) return; const len = c.sampleRate * 5, ir = c.createBuffer(2, len, c.sampleRate);
+    const fight = () => !must && typeof Game !== 'undefined' && Game.mode !== 'prologue' && (Game.state === 'play' || Game.state === 'paused' || Game.state === 'dead' || Game.state === 'deadmenu');
+    if (fight()) return;
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const u = i / len; lp += (0.03 + 0.85 * (1 - u) * (1 - u)) * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - u, 2.4) * Math.min(1, i / (c.sampleRate * 0.03)); if (i % c.sampleRate === c.sampleRate - 1) { yield; if (fight()) return; } } }
     const cv = c.createConvolver(); cv.buffer = ir; this._hall = cv; },
   start() {
     if (this.G || !this.ok()) return; const c = Sound.ctx, t = c.currentTime, sfx = Sound.uiOut(), mus = Sound.musicIn(), hall = this.hall(c), wet = this.gain(c, 0.5);
