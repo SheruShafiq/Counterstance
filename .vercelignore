@@ -35,3 +35,5 @@ engine/**/*.*
 !engine/core/pkg-physics/*.*
 !engine/core/js/physics.js
 archive/
+# working outputs (2026-12-09): never served
+scratch/

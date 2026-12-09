@@ -34,3 +34,9 @@ CounterstanceGame/proofs/a4-physics/third_party/
 CounterstanceGame/proofs/a6-play/out/review/*.json
 CounterstanceGame/proofs/a6-play/out/shots/rv_*.jpg
 CounterstanceGame/proofs/a6-play/out/shots/s[0-9][0-9]_*.jpg
+
+# working outputs: captures, strips, sheets, videos (2026-12-09). Tools used twice go to dev/tools/; open files here by exact path
+scratch/
+
+.env.local
+.convex/
