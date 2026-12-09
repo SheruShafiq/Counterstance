@@ -52,6 +52,8 @@ refuses a new one. A new option is a Setting or a `Variant.defs` entry, not a fl
 - **Proof fits the change (the director, 2026-12-08):** "I made so and so change, I should test so and so things." Before a push run
   `node dev/check.mjs --only boot`; beyond that, prove only what this change could have broken, and say what you tested. The full
   check suite and scheduled builds are off until the focus changes.
+- **Tools live in git:** a script used a second time moves to `dev/tools/` (or `dev/sound/`) and is committed with the work;
+  `scratch/` holds outputs only. Vee's capture and gate: `dev/tools/vee-capture.mjs`, `vee-audit-capture.mjs`, `vee-cmp.mjs`, `vee-cuecmp.mjs`.
 - **`scratch/` is ignored by git** (captures, strips, videos), so search tools skip it: open files there by exact path.
 - **No doc piles:** `BOARD.md`, `FEEDBACK.md`, `TO_TEST.md`, `RESEARCH.md` are retired for good. Report in a few plain lines.
 - **One session, one job:** finish your track, verify on the RTX 4090, commit your files, report briefly, stop.
