@@ -29,7 +29,8 @@ Object.assign(VeeMove, {
     if (!m.run?.active) {
       const rear = e.anim.pose.fRz < e.anim.pose.fLz ? 0 : 1;
       const burst = e.state === 'launch'; // (out of the blocks: the front boot comes straight down, the back one is already driving)
-      m.run = { active: true, phHold: m.drive?.kind === 'idle', phase: m.drive?.pv ? (m.drive.outside === 'R' ? 0.17 : 0.67) : (burst ? 0.32 : 0.17) + rear * 0.5, // (a pivot start: the stride's clock set so its outside boot is the one down)
+      const svc = m.svCatch && now - m.svCatch.t < 0.05 ? m.svCatch : null; // (out of the speed vault, vee-air.js svStep: its lead boot just down, the trail one swinging)
+      m.run = { active: true, phHold: m.drive?.kind === 'idle', phase: svc ? (svc.lead === 'R' ? 0.02 : 0.52) : m.drive?.pv ? (m.drive.outside === 'R' ? 0.17 : 0.67) : (burst ? 0.32 : 0.17) + rear * 0.5, // (a pivot start: the stride's clock set so its outside boot is the one down)
          blend: burst ? VEE_PISTON.blend : mvVeeRun.blend, last: now, age: 0, hd, turn: 0, straight: 1, speed, keys: [], events: [], stepN: 0, beat: 0, gear: 0, fanT: 0,
         from: copyPose(e.anim.procFrom), spineFrom: now - (m.lastVee?.t ?? -9) <= 0.06 ? { ...m.lastVee } : null, drawn: e.vGrip === VG.SHEATH ? 0 : 1,
         feet: ['R', 'L'].map(side => ({ side, down: null, yaw: e.J['boot' + side]?.yaw ?? e.yaw - e.anim.procFrom['f' + side + 'a'],

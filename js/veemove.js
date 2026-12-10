@@ -517,8 +517,8 @@ const VeeMove = {
     // box's edge and top as she passes, never through them; every other state as it was)
     if (typeof World !== 'undefined' && e.mantle && e.mantle.phys && (e.state === 'mantle' || e.time - (e.svLandAt ?? -9) < 0.5)) {
       const L = 1.02 * s; let need = -1;
-      for (const u of [0.3, 0.55, 0.8, 1]) { const px = mouth.x + dir.x * L * u, pz = mouth.z + dir.z * L * u, gy = World.groundAt(px, pz, mouth.y + 0.25); need = Math.max(need, (gy + 0.05 - mouth.y) / (L * u)); }
-      if (dir.y < need) { dir.y = Math.min(0.8, need); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.max(1e-4, Math.hypot(dir.x, dir.z)); dir.x *= hz; dir.z *= hz; }
+      for (const u of [0.3, 0.55, 0.8, 1]) { const px = mouth.x + dir.x * L * u, pz = mouth.z + dir.z * L * u, gy = World.groundAt(px, pz, Math.max(mouth.y + 0.25, e.mantle.y1 + 0.05)); need = Math.max(need, (gy + 0.1 - mouth.y) / (L * u)); } // (r3: probed from over the top, 10 cm clear: the scabbard's own thickness)
+      if (dir.y < need) { dir.y = Math.min(0.96, need); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.max(1e-4, Math.hypot(dir.x, dir.z)); dir.x *= hz; dir.z *= hz; }
     }
     if (typeof World !== 'undefined') for (let k = 0; k < 3; k++) { // (the ground under the tip, not the mouth, and looked at again where the lifted tip now is: on the 22° hill the kojiri went 22 cm into the ramp, fix1 2026-12-08)
       const L = 1.02 * s, gy = World.groundAt(mouth.x + dir.x * L, mouth.z + dir.z * L, mouth.y + 0.2), need = (gy + 0.04 - mouth.y) / L; if (mouth.y + dir.y * L >= gy + 0.04) break;
@@ -987,6 +987,7 @@ const VeeMove = {
     const sheathedNow = ent.vGrip === VG.SHEATH, hand = f.weaponParts[0];
     if (hand) hand.g.visible = !sheathedNow && hand.g.userData.hidden !== true;
     if (sheathedNow && ent.smear) ent.smear.hist.length = 0; // (no trail from a blade in its scabbard: drawn, it starts fresh, never a slab from the hip)
+    if (ent.smear && ent.state === 'mantle' && ent.mantle && ent.mantle.phys) ent.smear.hist.length = 0; // (nor from one carried through the speed vault: no cut, 2026-12-10)
     const T = ent.vt; // a blade in flight (the throws): where it is, not in her hand
     if (T && T.pos && (T.ph === 'fly' || T.ph === 'dash') && Settings.get('motionFx') > 0) { FX.spark(T.pos.x, T.pos.y, T.pos.z, crand(-0.5, 0.5), crand(-0.2, 0.6), crand(-0.5, 0.5), { color: '#fff3c8', life: 0.12, grav: 0 }); FX.keyLight && FX.keyLight(T.pos.x, T.pos.y, T.pos.z, 0.35, COL.gold); }
     if (hand && T && T.ph !== 'throw') {
