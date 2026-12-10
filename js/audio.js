@@ -464,7 +464,7 @@ registerProcessor('cs-tp', CsTp);`;
   }
   // An explosion (the compilation, 22.9 s): everything at once, then a sub boom that
   // HOLDS for a second or two, fluttering, while the highs close off above it.
-  function explode({ t = now(), size = 0.5, dest }) {
+  function explode({ t = now(), size = 0.5, dest, held = 0.6 }) { // (held: the part of its length the boom's sine holds before it falls)
     const s = size, hold = 0.6 + s * 1.4;
     crack({ t, gain: 0.9, dest, f: 1800, d: 0.04 });
     noise({ t, a: 0.001, d: 0.3, gain: 0.6, dest, filter: 'lowpass', f: 9000, f2: 800, fTime: 0.3, shaper: hardCurve });
@@ -473,7 +473,7 @@ registerProcessor('cs-tp', CsTp);`;
     const lg = ctx.createGain(); lg.gain.value = 0.45; lfo.connect(lg); lg.connect(flut.gain);
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(34, t + hold);
     const og = ctx.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.9 + s * 0.4, t + 0.01);
-    og.gain.setValueAtTime(0.9 + s * 0.4, t + hold * 0.6); og.gain.exponentialRampToValueAtTime(0.0001, t + hold);
+    og.gain.setValueAtTime(0.9 + s * 0.4, t + Math.max(0.011, hold * held)); og.gain.exponentialRampToValueAtTime(0.0001, t + hold);
     o.connect(og); og.connect(flut); flut.connect(dest);
     o.start(t); lfo.start(t); o.stop(t + hold + 0.05); lfo.stop(t + hold + 0.05);
     noise({ buf: brown, t, a: 0.005, d: hold * 1.3, gain: 0.6 + s * 0.3, dest, filter: 'lowpass', f: 8000, f2: 150, fTime: hold, shaper: softCurve, verbAmt: 0.4 });
@@ -2338,18 +2338,21 @@ registerProcessor('cs-tp', CsTp);`;
     glide(humF.frequency, 300 + k * 2400, t, 0.05);
   }
   // Through the barrier: a sonic crack, the air tearing past, a drop underneath.
+  // (2026-12-10, round 2, Neon: the boom held the master's limiter at its ceiling ~1.3 s and buried her strikes: the same crack, chirp and
+  // first slam, its boom's sine falling after 30% of its length, its sub, tail and tear shorter and lower: off the ceiling by ~0.6 s, the first
+  // 0.5 s within 0.4 dB (dev/tools/vee-steps.mjs's launch window))
   function rushBreak(k = 1, bonus = 0) {
     if (!ok()) return;
     hush(0.035);                                      // the cut before the slam
     const t = now() + 0.04, d = out('sfx', 0), g = 0.6 + 0.4 * k;
     jet({ t, d: 0.6 + 0.6 * k, f0: 130 + bonus * 3, glide: 1.4, gain: 0.16 + 0.1 * k, dest: d });
-    explode({ t, size: 0.3 + 0.4 * k + bonus * 0.04, dest: d });
+    explode({ t, size: 0.2 + 0.25 * k + bonus * 0.03, dest: d, held: 0.3 });
     chirp({ t, f0: 3200, f1: 35, d: 0.45 + 0.3 * k, gain: 0.45 + 0.3 * k, dest: d, verbAmt: 0.3 });
-    tail({ t: t + 0.02, d: 1.2 + 2 * k, gain: 0.3 + 0.2 * k, dest: d });
+    tail({ t: t + 0.02, d: 0.7 + 0.9 * k, gain: 0.2 + 0.14 * k, dest: d });
     crack({ t, gain: 0.9 * g, dest: d, f: 3200, d: 0.03 });
     crack({ t: t + 0.012, gain: 0.5 * g, dest: d, f: 7000, d: 0.015 });
-    sub({ t, f: 70, f2: 24, d: 0.6, gain: 1 * g, dest: d });
-    noise({ t, a: 0.003, d: 0.55 + 0.3 * k, gain: 0.55 * g, dest: d, filter: 'bandpass', f: 6000, f2: 300, q: 0.8, fTime: 0.5, verbAmt: 0.45 }); // the tear
+    sub({ t, f: 70, f2: 24, d: 0.6, gain: 0.65 * g, dest: d });
+    noise({ t, a: 0.003, d: 0.35 + 0.2 * k, gain: 0.4 * g, dest: d, filter: 'bandpass', f: 6000, f2: 300, q: 0.8, fTime: 0.5, verbAmt: 0.45 }); // the tear
     tone({ type: 'triangle', f: 1400 + bonus * 40, f2: 260, t, a: 0.002, d: 0.35, gain: 0.08 * g, dest: d, verbAmt: 0.5 });
   }
   // A tier of Weight poured into the jump: a heavy clunk, a rising bell.
@@ -3699,9 +3702,11 @@ registerProcessor('cs-tp', CsTp);`;
     stepHeelRun: { own: 'vee_heelRun', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0043, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
     // (2026-12-10, the director: "during ultra speed her footsteps go quieter than louder": past the sprint the strike rose 1.4 dB and stopped
     // while the rush's beds rose ~3, so in the live mix an ultra strike stood ~6 dB over the bed, as a sprint's did (dev/tools/vee-steps-live.mjs).
-    // Now it grows with her speed, no ceiling: +3.2 dB at 15 m/s, +6.2 at 22, +8.4 at 30, +9.1 at 36 (o.sp, vee-gait.js walkFoley); at or under
-    // the sprint's 10.5 as before)
-    stepHeelSprint: { own: 'vee_heelSprint', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0052, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.25, 1.25) * (o.sp > 10.5 ? Math.pow(10, 4 * Math.log2(1 + (o.sp - 10.5) / 6) / 20) : 1) },
+    // Past the sprint's 10.5 m/s (o.sp, vee-gait.js walkFoley) it grows with her speed, no ceiling, and gets heavier, not sharper (round 2, Neon's
+    // listen: round 1's +4/octave read as closer stiletto clicks): +2.2 dB at 15 m/s, +4.2 at 22, +5.6 at 30, +6.5 at 36; played lower (-10% at
+    // 25 m/s, -16% from 33) and ±2.5% a step, six takes, so 300 steps a minute never repeat; and tilted heavier (stepW). At or under 10.5 as before)
+    stepHeelSprint: { own: 'vee_heelSprint', vs: [{ o: {}, n: 6 }], pick: () => 0, ref: () => 0.0052, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.25, 1.25) * (o.sp > 10.5 ? Math.pow(10, 2.7 * Math.log2(1 + (o.sp - 10.5) / 6) / 20) : 1),
+      rate: (o) => (o.sp > 10.5 ? Math.max(0.84, 1 - 0.007 * (o.sp - 10.5)) * (o.jit ??= 1 + crand(-0.025, 0.025)) : 1), fx: (o, g) => stepW(o, g) },
     stepClothRun: { own: 'vee_clothRun', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0015, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     sheathSettle: { own: 'vee_settle', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.0016, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
@@ -3743,6 +3748,14 @@ registerProcessor('cs-tp', CsTp);`;
       idle(step); };
     idle(step);
   }
+  // the weight under a strike past the sprint (stepHeelSprint): the same take tilted, its body up (+3 dB under 180 Hz at 10.5 m/s to +6 at 36)
+  // and its click down (-2 dB over 2.6 kHz to -3.5), faded in over 10.5-13.5 m/s. (A dry 105 -> 48 Hz sub under it was the other way: at
+  // 30 m/s it peaked 3 dB higher for the same click, -35 dB over 2 kHz either way; the tilt adds no layer)
+  function stepW(o, g) {
+    const v = o.sp || 0; if (!(v > 10.5)) return g; const r = clamp01((v - 10.5) / 3), w = clamp01((v - 10.5) / 25.5);
+    const ls = ctx.createBiquadFilter(), hs = ctx.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 180; ls.gain.value = (3 + 3 * w) * r; hs.type = 'highshelf'; hs.frequency.value = 2600; hs.gain.value = -(2 + 1.5 * w) * r;
+    g.connect(ls); ls.connect(hs); return hs;
+  }
   // play one in place of today's sound; false when the option is off or its takes aren't ready (today's plays instead)
   function deepPlay(name, o = {}) {
     const D = DEEP[name]; if (!D || D.loop) return false; const set = 'own'; if (bakeCap || !ctx || (ctx instanceof OfflineAudioContext && !deepOff)) return false; // (deepOff: a dev render, dev/tools/vee-steps.mjs, plays her own takes too)
@@ -3750,7 +3763,7 @@ registerProcessor('cs-tp', CsTp);`;
     { const t0 = now(), V = (deepVoices.get(name) || []).filter((e) => e > t0), R = (deepLastT.get(name) || []).filter((s) => t0 - s < 0.04); if (V.length >= 6 || R.length >= 3) return true; R.push(t0); deepLastT.set(name, R); deepVoices.set(name, V); } // (three of a name in any 40 ms: a wheel through three at once is three sounds)
     const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
     const tk = T[i], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tk.b; if (D.rate) src.playbackRate.value = D.rate(o); g.gain.value = D.ref(vi) / Math.max(1e-6, tk.loud) * (D.k ? D.k(o) : 1);
-    src.connect(g); g.connect(out(D.world ? 'world' : 'sfx', o.pan || 0)); src.start(now() + (D.at ? D.at(o) : 0)); deepVoices.get(name).push(now() + tk.b.duration / (D.rate ? D.rate(o) : 1)); deepN[name] = (deepN[name] || 0) + 1;
+    const dst = out(D.world ? 'world' : 'sfx', o.pan || 0), at = now() + (D.at ? D.at(o) : 0); src.connect(g); (D.fx ? D.fx(o, g) || g : g).connect(dst); src.start(at); // (fx: a sound's own shaping on its way out, stepW) deepVoices.get(name).push(now() + tk.b.duration / (D.rate ? D.rate(o) : 1)); deepN[name] = (deepN[name] || 0) + 1;
     { const L = (deepSrc.get(name) || []).filter((v) => v.end > now()); L.push({ src, g, end: now() + tk.b.duration }); deepSrc.set(name, L); } return true;
   }
   // a deep sound of a name let go at once (a 6 ms fade): Vee's sheathe slide, when a press cuts the sheathe before its seat (veemove.js cutTr)

@@ -2,6 +2,7 @@
 // graph (Sound._renderTimeline, her own takes played too: Sound._deepOffline) four ways: the full mix, the full mix raw (no compressor or
 // limiter), her steps alone, and the mix without her steps. Per heel strike (stepHeel, stepHeelRun, stepHeelSprint): the call's k and
 // speed, its peak and RMS alone and in the mix over 70 ms from the call, and how far it lifts the mix over the same window without it.
+// A take with a Sound.rushBreak also gets its launch window per 100 ms and the break alone by 0.5 s.
 //   node dev/tools/vee-steps.mjs <capture dir> <take,take,...> [--json out.json] [--wav dir]
 // MINEDIR=<dir>: any js/<f>.js there replaces the tree's (a before/after of audio.js).
 import { open, ROOT } from '../headless.mjs';
@@ -23,16 +24,24 @@ try {
     const r = await run.page.evaluate(async ({ calls }) => {
       const LEAD = 0.1, isStep = (k, a) => k === 'say' && /^(step|sheathSettle)/.test(a[0]), HEEL = /^stepHeel/;
       const ren = async (keep, raw) => { const ev = []; for (const [f, L] of calls) for (const [k, a] of L) if (typeof Sound[k] === 'function' && keep(k, a)) ev.push([LEAD + f / 60, () => Sound[k](...a)]);
+        let sd = 12345; Math.random = () => { sd = (sd * 48271) % 2147483647; return sd / 2147483647; }; // (seeded: a before and an after render the same noise)
         Sound._deepOffline = true; try { return (await Sound._renderTimeline(ev, LEAD + calls.length / 60 + 0.5, { raw })).buf; } finally { Sound._deepOffline = false; } };
       const full = await ren(() => true), raw = await ren(() => true, true), alone = await ren(isStep), without = await ren((k, a) => !isStep(k, a));
       const win = (b, t, d = 0.07) => { const L = b.getChannelData(0), R = b.getChannelData(1), a = Math.floor(t * b.sampleRate), e = Math.min(L.length, a + Math.floor(d * b.sampleRate)); let s = 0, p = 0; for (let i = a; i < e; i++) { s += (L[i] * L[i] + R[i] * R[i]) / 2; p = Math.max(p, Math.abs(L[i]), Math.abs(R[i])); } return [10 * Math.log10(s / (e - a) + 1e-12), 20 * Math.log10(p + 1e-9)]; };
       const out = []; for (const [f, L, m] of calls) for (const [k, a] of L) if (k === 'say' && HEEL.test(a[0])) { const t = LEAD + f / 60, A = win(alone, t), F = win(full, t), W = win(without, t), Rw = win(raw, t);
         out.push({ f, name: a[0], k: a[1]?.k, sp: m.sp, rush: m.rush, sprint: m.sprint, aloneRms: A[0], alonePk: A[1], mixRms: F[0], mixPk: F[1], bgRms: W[0], rawPk: Rw[1], lift: F[0] - W[0] }); }
-      return { steps: out, L: Array.from(full.getChannelData(0)), R: Array.from(full.getChannelData(1)), rate: full.sampleRate };
+      // the launch window (a take with Sound.rushBreak): per 100 ms from the break for 2 s, the mix, the mix without her steps, her steps
+      // alone; and the break alone (its own call), limited and raw, by 0.5 s
+      const fb = calls.findIndex(([, L]) => L.some(([k]) => k === 'rushBreak')), win2 = [];
+      let brk = null; if (fb >= 0) { const t0 = LEAD + fb / 60; for (let i = 0; i < 20; i++) { const t = t0 + i * 0.1; win2.push([i * 100, ...win(full, t, 0.1), ...win(without, t, 0.1), ...win(alone, t, 0.1)]); }
+        const only = (raw) => ren((k) => k === 'rushBreak', raw), bl = await only(false), br = await only(true); brk = [0, 0.5, 1, 1.5].map((x) => [x, ...win(bl, t0 + x, 0.5), ...win(br, t0 + x, 0.5)]); }
+      return { win2, brk, steps: out, L: Array.from(full.getChannelData(0)), R: Array.from(full.getChannelData(1)), rate: full.sampleRate };
     }, { calls });
-    all[take] = r.steps;
+    all[take] = { steps: r.steps, launch: r.win2, brk: r.brk };
     if (WAV) { fs.mkdirSync(path.resolve(ROOT, WAV), { recursive: true }); fs.writeFileSync(path.resolve(ROOT, WAV, take + '.wav'), wav(r.L, r.R, r.rate)); }
     console.log('==', take); for (const s of r.steps) console.log(String(s.f).padStart(4), s.name.padEnd(15), 'k', (s.k ?? 1).toFixed(2), 'v', s.sp.toFixed(1).padStart(5), s.rush ? 'R' : s.sprint ? 'S' : ' ', 'alone rms/pk', s.aloneRms.toFixed(1), s.alonePk.toFixed(1), '| mix rms/pk', s.mixRms.toFixed(1), s.mixPk.toFixed(1), 'bg', s.bgRms.toFixed(1), 'lift', s.lift.toFixed(1), 'rawPk', s.rawPk.toFixed(1));
+    if (r.win2.length) { console.log('  launch window, from the break (ms): mix rms/pk | without steps rms/pk | steps alone rms/pk'); for (const w of r.win2) console.log('  ' + String(w[0]).padStart(5), w.slice(1).map((x) => x.toFixed(1).padStart(6)).join(' ')); }
+    if (r.brk) { console.log('  the break alone (s from it, 0.5 s windows): limited rms/pk | raw rms/pk'); for (const w of r.brk) console.log('  ' + w[0].toFixed(1), w.slice(1).map((x) => x.toFixed(1).padStart(6)).join(' ')); }
   }
 } finally { await run.close(); }
 if (JS) fs.writeFileSync(path.resolve(ROOT, JS), JSON.stringify(all));
