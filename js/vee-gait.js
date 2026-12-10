@@ -1092,7 +1092,7 @@ Object.assign(VeeMove, {
     // the face goes with the spine as the line flattens (rig.js faceSpine): at a sprint a little, at the extremes the whole way
     e.faceSpine = lerp(clamp01(w.spK * 0.45 + hi * 0.55), 0.6, bk * (1 - (w.bkUp || 0))); // (a stop's risen stand hands the face back to the idle's)
     if (w.dk > 0) e.faceSpine = lerp(e.faceSpine, 0.65, w.dk);
-    const clw = this.clCarryW(m, e.time); if (clw > 0) { // (round 7 drafts: the standing hold's one-piece torso (no _vee) let go with its pose: its twist and chest pitch in the lumbar too, the face off the spine)
+    const clw = this.clCarryW(m, e.time); if (clw > 0) { // (the sprint charge's hold: its one-piece torso (no _vee) let go with its pose: its twist and chest pitch in the lumbar too, the face off the spine)
       const cl = v.chestPitch || 0; v.lumbarPitch += clw * cl; v.chestPitch = cl - clw * cl; v.lumbarYaw = clw * (p.cYaw || 0); v.chestYaw = -clw * (p.cYaw || 0);
       v.pelvisPitch = lerp(v.pelvisPitch, 0, clw); e.faceSpine = lerp(e.faceSpine, 0, clw); }
     if (w.ck > 0) v.headRoll += w.ckHR || 0; // (System D's cut: the head counter-rolled against the bank, eyes level)

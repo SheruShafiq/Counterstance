@@ -149,7 +149,7 @@ Object.assign(VeeMove, {
     // the take-off and the walk off an edge
     if (P.onGround) { if (m.jp && m.jp.t > 0.05) m.jp = null; m.jG = true; }
     else if (m.jG && free) { m.jG = false; const up = P.vy > 2, kind = up ? this.jumpKind(P, m, v) : 'fall';
-      m.jp = { t: 0, kind, hy0: m.jhy ?? 0, lead: Math.cos(P.runPhase || 0) >= 0 ? 1 : -1 }; if (kind !== 'charged' && kind !== 'fall') this.takeoffFx(P, clamp01(0.25 + Math.hypot(P.vx, P.vz) / 14)); if (kind === 'charged') { this.chargeFx(P, m.jcL || 1); if (m.coilSnap && P.time - (m.coilSnapT ?? -9) < 0.1) { m.jp.snap = { ...m.coilSnap }; const dr = this.clDraft(); if (dr) { m.jp.arms = {}; m.jp.whip = dr === 'counter'; m.jp.el = m.clEl; } for (const k of ['rR', 'aR', 'yR', 'eR', 'rL', 'aL', 'yL', 'eL']) { if (m.jp.arms) m.jp.arms[k] = m.jp.snap[k]; delete m.jp.snap[k]; } } } m.jcL = 0; } // (round 3: the arms ripped out of the coil, not eased through her hips)
+      m.jp = { t: 0, kind, hy0: m.jhy ?? 0, lead: Math.cos(P.runPhase || 0) >= 0 ? 1 : -1 }; if (kind !== 'charged' && kind !== 'fall') this.takeoffFx(P, clamp01(0.25 + Math.hypot(P.vx, P.vz) / 14)); if (kind === 'charged') { this.chargeFx(P, m.jcL || 1); if (m.coilSnap && P.time - (m.coilSnapT ?? -9) < 0.1) { m.jp.snap = { ...m.coilSnap }; m.jp.arms = {}; m.jp.el = m.clEl; for (const k of ['rR', 'aR', 'yR', 'eR', 'rL', 'aL', 'yL', 'eL']) { m.jp.arms[k] = m.jp.snap[k]; delete m.jp.snap[k]; } } } m.jcL = 0; } // (round 3: the arms ripped out of the coil, not eased through her hips)
     else if (!free) m.jG = false;
     else if (!P.onGround && !m.jp) m.jp = { t: 0, kind: 'fall', hy0: 0, lead: 1, w: 0 }; // (back in the air out of an air dash or an air cut: her fall, eased in)
     const jp = m.jp;
@@ -173,7 +173,7 @@ Object.assign(VeeMove, {
         q.lean = lerp(d2r(jp.kind === 'charged' ? 30 : 10), q.lean, E); }
       this.mixPose(p, q, (E < 1 ? 1 : w) * jp.w);
       if (jp.snap && E < 1) this.mixPose(p, jp.snap, (1 - E) * jp.w); // (the whole coil stretched out of over the push, never dropped on a frame)
-      if (jp.arms) { const aw = (1 - sstep(0.02, 0.16, jp.t)) * jp.w; this.mixPose(p, jp.arms, aw); for (const k in jp.el || {}) this.elbowTo(P, p, k, jp.el[k], aw); if (jp.whip) this.clWhip(p, jp.t / 0.15, jp.w); } // (round 8 arm drafts: the hands let go of the hilt / saya / thigh over ~8 frames; the counterweight whipped through)
+      if (jp.arms) { const aw = (1 - sstep(0.02, 0.16, jp.t)) * jp.w; this.mixPose(p, jp.arms, aw); for (const k in jp.el || {}) this.elbowTo(P, p, k, jp.el[k], aw); } // (the braced hands let go of the thigh and the saya over ~8 frames)
     } else if (jp && jp.w <= 0.01) m.jp = null;
   },
   // the double jump's flip, over the jump layer (its table would have the legs long)
@@ -766,34 +766,25 @@ Object.assign(VeeMove, {
     this.mixPose(p, coil, Ease.outCubic(clamp01(P.stateT / 0.1)));
   },
 
-  // ── the charge's load, round 7 DRAFTS (2026-12-08; the director, four times: the charge must look like a body storing an inhuman amount
-  // of force that grows as Weight is poured in). Dev only, Shipped the default: Try options → Charge load. Three ways the body loads over
-  // the hold, each a ratchet on the charge's own stages and on every Weight tier (2-3 frames punched down and back, 1-2 of rebound, then a
-  // taut creep; on full and on each tier a 3-frame over-compress held 1 frame), each tier lower, wider and more wound with diminishing
-  // steps and a floor on the hips. The head and gaze locked on the line, no tremor; the tremor small and fast on the shoulders, knees and
-  // hands; the planted toes still. A Coil: the torso an arrow along the line, hips back and down, the back flat, the free hand clawing for
-  // the floor (jump) or reaching back (sprint). B Catapult: no hand down, a wide staggered base, the hips over the rear heel, the chest
-  // counter-twisted against the pelvis, the saya clamped and the other arm cocked back. C Pounce: a low three-point (jump) or four-point
-  // (sprint) set, the hips low and back, the rear leg a loaded Z, the chest up at the target, the elbows bent
-  // (round 8, 2026-12-09: Coil and Pounce dropped; Catapult's body kept under three arm drafts, clArms: the director, "the best one by far is
-  // Catapult, only some of her arm/hand placement doesn't make a lot of sense as to why they are there")
+  // ── the charge's load (rounds 7-8, 2026-12-08/09; shipped 2026-12-10, the director: "for charge load I am a huge fan of the braced pose,
+  // it's great"; of round 7's bodies "the best one by far is Catapult"). The charge must look like a body storing an inhuman amount of force
+  // that grows as Weight is poured in: a ratchet on the charge's own stages and on every Weight tier (2-3 frames punched down and back, 1-2
+  // of rebound, then a taut creep; on full and on each tier a 3-frame over-compress held 1 frame), each tier lower, wider and more wound
+  // with diminishing steps and a floor on the hips. The head and gaze locked on the line, no tremor; the tremor small and fast on the
+  // shoulders, knees and hands; the planted toes still. Catapult's body: no hand down, a wide staggered base, the hips over the rear heel,
+  // the chest counter-twisted against the pelvis; Braced arms (clArms): the right hand planted on the front thigh, the left on the saya.
+  // (The old shipped coil / blocks pose, round 7's Coil and Pounce and round 8's Iai-ready and Counterweight arms: git 5e12579c.)
   // (E: just pressed, F: full, W: Weight tier 3; past it on toward W + 29% of the F-W step at most)
   CL: {
-    jump: {
-      catapult: { E: { hy: -0.3, hz: -0.06, lean: 24, cLean: -5, yaw: -12, cYaw: 16, roll: -2, fRx: 0.22, fRz: 0.34, fLx: -0.2, fLz: -0.56, tR: 0.05, tL: 0.65, fRa: 10, fLa: -14, kR: 16, kL: -18 },
-        F: { hy: -0.48, hz: -0.13, lean: 50, cLean: -8, yaw: -14, cYaw: 22, kR: 22, kL: -24, tL: 0.85 },
-        W: { hy: -0.57, hz: -0.17, lean: 62, cLean: -10, yaw: -16, cYaw: 30, kR: 28, kL: -30, tR: 0.22, tL: 0.98 } },
-    },
-    rush: {
-      catapult: { E: { hy: -0.3, hz: -0.06, lean: 30, cLean: -5, yaw: -12, cYaw: 16, roll: -2, fRx: 0.2, fRz: 0.3, fLx: -0.18, fLz: -0.48, tR: 0.1, tL: 0.75, fRa: 10, fLa: -14, kR: 14, kL: -16 },
-        F: { hy: -0.47, hz: -0.13, lean: 46, cLean: -9, yaw: -14, cYaw: 22, kR: 20, kL: -22, tL: 0.9 },
-        W: { hy: -0.57, hz: -0.18, lean: 62, cLean: -12, yaw: -16, cYaw: 30, kR: 28, kL: -30, tR: 0.28, tL: 0.98 } },
-    },
+    jump: { E: { hy: -0.3, hz: -0.06, lean: 24, cLean: -5, yaw: -12, cYaw: 16, roll: -2, fRx: 0.22, fRz: 0.34, fLx: -0.2, fLz: -0.56, tR: 0.05, tL: 0.65, fRa: 10, fLa: -14, kR: 16, kL: -18 },
+      F: { hy: -0.48, hz: -0.13, lean: 50, cLean: -8, yaw: -14, cYaw: 22, kR: 22, kL: -24, tL: 0.85 },
+      W: { hy: -0.57, hz: -0.17, lean: 62, cLean: -10, yaw: -16, cYaw: 30, kR: 28, kL: -30, tR: 0.22, tL: 0.98 } },
+    rush: { E: { hy: -0.3, hz: -0.06, lean: 30, cLean: -5, yaw: -12, cYaw: 16, roll: -2, fRx: 0.2, fRz: 0.3, fLx: -0.18, fLz: -0.48, tR: 0.1, tL: 0.75, fRa: 10, fLa: -14, kR: 14, kL: -16 },
+      F: { hy: -0.47, hz: -0.13, lean: 46, cLean: -9, yaw: -14, cYaw: 22, kR: 20, kL: -22, tL: 0.9 },
+      W: { hy: -0.57, hz: -0.18, lean: 62, cLean: -12, yaw: -16, cYaw: 30, kR: 28, kL: -30, tR: 0.28, tL: 0.98 } },
     hyMin: -0.62, // (the floor on the hips, any tier)
     toe: 0.212,
   },
-  clDraft() { const v = typeof Variant !== 'undefined' && Variant.defs.chargeLoad ? Variant.get('chargeLoad') : 'shipped'; return this.CL_ARMS.includes(v) ? v : null; },
-  CL_ARMS: ['iai', 'braced', 'counter'], // (round 8 DRAFTS, 2026-12-09: Catapult's body, three ways for the hands; Coil and Pounce dropped)
   // a tier's place past full: 1 at tier 3, diminishing, never past 1.29
   clTierK(n) { return n <= 0 ? 0 : (1 - Math.pow(0.62, n)) / (1 - Math.pow(0.62, 3)); },
   // the ratchet's shape on one notch (f: frames since it): 0 -> 1 of the step, with the punch, the rebound and the creep
@@ -808,8 +799,8 @@ Object.assign(VeeMove, {
     return cur;
   },
   // the pose at load lam (0 just pressed, 1 full, 1 + clTierK(tier) past it)
-  clPose(move, draft, lam, out) {
-    const T = this.CL[move][draft], b = clamp01(lam), q = Math.max(0, lam - 1), E = T.E, F = T.F, W = T.W;
+  clPose(move, lam, out) {
+    const T = this.CL[move], b = clamp01(lam), q = Math.max(0, lam - 1), E = T.E, F = T.F, W = T.W;
     for (const k in E) { const e = E[k], f = F[k] ?? e, w = W[k] ?? f, v = e + (f - e) * b + (w - f) * q; out[k] = CL_LIN.has(k) ? v : d2r(v); }
     out.hy = Math.max(this.CL.hyMin, out.hy); out.hdY = out.yaw + out.cYaw; // (the face back on the line over the hips' and chest's turn: the head's turn is the other way round, rig.js dirIn)
     // a heel lifting rolls the boot about its toe (dress.js boot: pitched about the foot's point, then set down on its lowest tread): the
@@ -825,14 +816,13 @@ Object.assign(VeeMove, {
     out.hdP = -d2r(move === 'jump' ? 30 : 10);
     return out;
   },
-  // the tremor: value noise, rate and size up with the load (shoulders, knees, hands, m / rad); never the head, the pelvis or a planted hand
-  clTremor(p, t, lam, plantR, plantL) {
+  // the tremor: value noise, rate and size up with the load (shoulders, knees, hands, m / rad); never the head or the pelvis
+  clTremor(p, t, lam) {
     const A = sstep(0.35, 1, lam) * (1 + 0.35 * Math.max(0, lam - 1)), f = 18 + 8 * clamp01(lam - 1); if (A <= 0) return;
     const n = (s) => 0.62 * vnz(t, f, s) + 0.38 * vnz(t, f * 1.45, s + 7);
     p.sR = (p.sR || 0) + 0.0022 * A * n(11); p.sL = (p.sL || 0) + 0.0022 * A * n(12);
     p.kR += d2r(0.55) * A * n(13); p.kL += d2r(0.55) * A * n(14);
-    if (!plantR) { p.yR += 0.0022 * A * n(15); p.rR += 0.0016 * A * n(16); }
-    if (!plantL) { p.yL += 0.0022 * A * n(17); p.rL += 0.0016 * A * n(18); }
+    p.yR += 0.0022 * A * n(15); p.rR += 0.0016 * A * n(16); p.yL += 0.0022 * A * n(17); p.rL += 0.0016 * A * n(18);
   },
   // the hair and cloth on a notch: thrown up and out for 2-3 frames, then pulled in tighter than before (the shipped pull scaled)
   clCloth(P, R, t, lam) {
@@ -841,83 +831,56 @@ Object.assign(VeeMove, {
     const V = P.vPull; if (!V) return; const tight = 1 + 0.25 * Math.max(0, lam - 1) + (since > 0.05 && since < 0.4 ? 0.5 * (1 - (since - 0.05) / 0.35) : 0), loose = since < 0.05 ? 0.3 : 1;
     V.g *= tight * loose; V.k *= tight * loose; if (V.pin) V.pin *= tight;
   },
-  // the arms of each draft (b: the base load 0-1, q: past full, w: the weight in, gy: the floor); returns [right planted, left planted]
-  // the hands' targets for the arm drafts, world points from this frame's joints ([kind, x, y, z], null where the hand has none): the tsuka
-  // (hiltHand), the saya just past its mouth (as idleCarry's), the front thigh's top a hand above the knee. The arms are layered on them
-  clTargets(P, p, draft, o) {
-    const J = P.J, sh = P.vGrip === VG.SHEATH; o.R = o.L = null; if (!J || !J.hpR) return o;
-    const saya = () => { this.hip(P, p, _vmA, _vmB); return ['saya', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06]; };
-    const hilt = () => { this.hiltHand(P, p, J, _vmA); return ['hilt', _vmA.x, _vmA.y, _vmA.z]; };
-    const thigh = () => { const a = J.hpR, k = J.knR; return ['thigh', lerp(a.x, k.x, 0.7), lerp(a.y, k.y, 0.7) + 0.085, lerp(a.z, k.z, 0.7)]; };
-    if (draft === 'iai') { o.L = saya(); if (sh) o.R = hilt(); }
-    else if (draft === 'braced') { o.R = thigh(); o.L = saya(); }
-    else o.L = saya();
+  // the hands' targets, world points from this frame's joints ([kind, x, y, z]): the front thigh's top a hand above the knee (R) and the
+  // saya just past its mouth, as idleCarry's (L). The arms are layered on them
+  clTargets(P, p, o) {
+    const J = P.J; o.R = o.L = null; if (!J || !J.hpR) return o;
+    const a = J.hpR, k = J.knR; o.R = ['thigh', lerp(a.x, k.x, 0.7), lerp(a.y, k.y, 0.7) + 0.085, lerp(a.z, k.z, 0.7)];
+    this.hip(P, p, _vmA, _vmB); o.L = ['saya', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06];
     return o;
   },
-  // the arms of each draft (b: the base load 0-1, q: past full, w: the weight in, gy: the floor); returns [right planted, left planted]. Every
-  // hand has a reason (the director on round 7's Catapult: "some of her arm/hand placement doesn't make a lot of sense as to why they are there")
-  //   iai: ready to draw, the right hand on the tsuka and the left clamping the saya at her hip, the elbows tight in; drawn, the blade carried
-  //     low and back along her right side (waki), the left on the empty saya
-  //   braced: the right hand planted on the front thigh, the weight driven down through it, the left on the saya (drawn: the sword hand
-  //     braced there, the blade laid back along the line)
-  //   counter: the sword arm (or the empty right hand) thrown back and high, a counterweight that whips forward through the release; the
-  //     left steadying the saya
-  clArms(P, p, m, move, draft, b, q, w, gy) {
-    if (!P.J) return [false, false]; const sh = P.vGrip === VG.SHEATH, rev = P.vGrip === VG.REV, T = this.clTargets(P, p, draft, m.clT || (m.clT = {}));
+  // the arms, braced (b: the base load 0-1, w: the weight in): the right hand planted on the front thigh, the weight driven down through
+  // it, the left on the saya; drawn, the sword hand braced there, the blade laid back along the line. Every hand has a reason (the director
+  // on round 7's Catapult: "some of her arm/hand placement doesn't make a lot of sense as to why they are there")
+  clArms(P, p, m, b, w) {
+    if (!P.J) return; const sh = P.vGrip === VG.SHEATH, rev = P.vGrip === VG.REV, T = this.clTargets(P, p, m.clT || (m.clT = {}));
     // (the targets are this frame's from last frame's joints: their step against her neck carried on, so a stage's 3-frame punch, the chest
     // dropping faster than the hips, never leaves the hand behind; the elbow's direction kept for the launch)
     const tp = m.clTp || (m.clTp = {}), el0 = m.clEl = {}, N = P.J?.neck, put = (k, el) => { const t = T[k]; if (!t) { tp[k] = null; return; } if (el) el0[k] = el;
       const r = N ? [t[1] - N.x, t[2] - N.y, t[3] - N.z] : null, q = tp[k], ok = r && q && q[0] === t[0] && P.time - q[4] < 0.03;
       const x = ok ? t[1] + r[0] - q[1] : t[1], y = ok ? t[2] + r[1] - q[2] : t[2], z = ok ? t[3] + r[2] - q[3] : t[3]; tp[k] = r ? [t[0], r[0], r[1], r[2], P.time] : null;
       this.handTo(P, p, k, x, y, z, w); if (el) this.elbowTo(P, p, k, el, w); };
-    const blade = (o) => this.mixPose(p, o, w);
-    if (draft === 'iai') {
-      if (sh) put('R', [0.65, -0.2, -0.7]); else blade({ rR: 0.3, aR: d2r(118), yR: -0.5, eR: d2r(12), bY: d2r(rev ? 182 : 168), bP: d2r(rev ? 50 : -22), bR: d2r(90) });
-      put('L', VE_PIN); p.grip = 0;
-    } else if (draft === 'braced') {
-      put('R', [0.6, 0.1, -0.8]); put('L', VE_PIN); p.grip = 0;
-      if (!sh) blade({ bY: d2r(rev ? 182 : 168), bP: d2r(rev ? 50 : 6 + 6 * b), bR: d2r(90) }); // (drawn: the sword hand braced on the thigh, the blade laid back along the line off the floor)
-    } else {
-      const hi = { rR: 0.5 + 0.03 * b, aR: d2r(158 + 8 * b + 4 * q), yR: -0.05 + 0.12 * b + 0.04 * q, eR: d2r(6) };
-      if (sh) { this.mixPose(p, hi, w); this.elbowTo(P, p, 'R', [0.3, 0.4, -0.8], w); } else blade({ ...hi, bY: d2r(rev ? 186 : 172), bP: d2r(rev ? 40 : 34 + 8 * b), bR: d2r(90) });
-      put('L', VE_PIN); p.grip = 0;
-    }
-    return [false, false];
+    put('R', [0.6, 0.1, -0.8]); put('L', VE_PIN); p.grip = 0;
+    if (!sh) this.mixPose(p, { bY: d2r(rev ? 182 : 168), bP: d2r(rev ? 50 : 6 + 6 * b), bR: d2r(90) }, w); // (drawn: the sword hand braced on the thigh, the blade laid back along the line off the floor)
   },
-  // the counterweight's whip (draft 'counter'): the thrown-back arm brought forward and up through the launch over ~9 frames (u 0-1)
-  clWhip(p, u, w) { if (w <= 0 || u >= 1) return; const k = sstep(0.12, 0.5, u) * (1 - sstep(0.7, 1, u)); /* (from the launch's second frame: the first holds the hold's shape) */ if (k > 0) this.mixPose(p, { rR: 0.5, aR: d2r(30), yR: 0.12, eR: d2r(4) }, k * w); },
-  // the draft's whole body on the charge (move: 'jump' or 'rush'; c: the charge 0-1; tier: Weight tiers past full; st: the stage, from the
+  // the whole body on the charge (move: 'jump' or 'rush'; c: the charge 0-1; tier: Weight tiers past full; st: the stage, from the
   // shipped thresholds; full: the charge topped out)
-  clBody(P, p, m, move, draft, c, tier, st, nSt, t) {
+  clBody(P, p, m, move, c, tier, st, nSt, t) {
     const R = m.clR || (m.clR = { a: 0, b: 0, t0: t, big: false, cr: 0, n: 0, t: t });
     const full = c >= 1, target = (full ? 1 : st / nSt * 0.9) + this.clTierK(tier), big = (full && R.b < 1) || (tier > 0 && target > R.b && R.b >= 1);
     const lam = this.clLoad(R, target, big, t), b = clamp01(lam), q = Math.max(0, lam - 1);
-    const w = m.clW = Ease.outCubic(clamp01((t - R.t) / 0.1)), lift = 0.035 * Math.sin(Math.PI * w); // (into the set over 6 frames, the feet lifted and put down)
-    const S = this.clPose(move, 'catapult', lam, m.clS || (m.clS = {})); // (every arm draft on Catapult's body) S.fRy += lift; S.fLy += lift * 0.7;
+    const w = m.clW = Ease.outCubic(clamp01((t - R.t) / 0.1)); // (into the set over 6 frames)
+    const S = this.clPose(move, lam, m.clS || (m.clS = {}));
     this.mixPose(p, S, w); p.sq = lerp(p.sq ?? 1, 1, w); // (the crouch's decorative squash (rig.js, about her root) off: it slid the planted toes 1-2 cm as the charge grew)
-    const gy = World.groundAt(P.x, P.z, P.y + 0.3), [pR, pL] = this.clArms(P, p, m, move, draft, b, q, w, gy);
-    this.clTremor(p, t, lam, pR, pL); this.clCloth(P, R, t, lam);
+    this.clArms(P, p, m, b, w);
+    this.clTremor(p, t, lam); this.clCloth(P, R, t, lam);
     m.clLam = lam; m.clSnap = m.clSnap || {}; for (const k of COIL_KEYS) if (typeof p[k] === 'number') m.clSnap[k] = p[k]; m.clSnapT = t; m.clMove = move;
   },
   // out of the hold: the hold's last pose let go over 3 frames under whatever comes next (pose only; the launch's speed, camera, effects
   // and sound as they are). The jump's own release carry (coilSnap) runs as well
   clCarry(P, p, m, t) {
-    if (!m.clSnapT || m.clMove !== 'rush') return; const u = (t - m.clSnapT) * 60; if (u > (this.clDraft() === 'counter' ? 9.5 : 3.5)) { m.clSnapT = 0; return; }
-    const cw = this.clCarryW(m, t); this.mixNear(p, m.clSnap, cw); if (this.clDraft()) for (const k in m.clEl || {}) this.elbowTo(P, p, k, m.clEl[k], cw);
-    if (this.clDraft() === 'counter') this.clWhip(p, (t - m.clSnapT) / 0.15, 1); // (round 8: the counterweight whipped forward through the burst)
+    if (!m.clSnapT || m.clMove !== 'rush') return; const u = (t - m.clSnapT) * 60; if (u > 3.5) { m.clSnapT = 0; return; }
+    const cw = this.clCarryW(m, t); this.mixNear(p, m.clSnap, cw); for (const k in m.clEl || {}) this.elbowTo(P, p, k, m.clEl[k], cw);
   },
   clCarryW(m, t) { if (!m.clSnapT || m.clMove !== 'rush') return 0; const u = (t - m.clSnapT) * 60; return u > 3.5 ? 0 : 1 - Ease.inQuad(clamp01((u - 0.5) / 3)); },
   clEnd(m) { m.clR = null; m.clW = 0; m.clLam = 0; m.clPk = 0; },
-  // Pitou's coil (§7): a deep squat, the knees wide and high, the free hand flat on the roof between her feet, the head low; the blade's point
-  // stabbed into the roof beside her (forward or reversed); deeper with the charge, trembling with it
+  // the charged jump's hold: the body is the charge's load (clBody, Catapult braced); here the ground, the seams' light, the rumble and the
+  // strain under it, deeper with the charge
   coil(P, p, m, t, dt) {
     if (P === Player) { m.coilL = m.coilL || { stage: 0 }; this.coilGround(P, m, Math.min(1, (P.jumpCharge || 0) + (P.jumpTier || 0) * 0.3), m.coilL, dt); }
     const c = Math.max(P.jumpCharge || 0, 0) + Math.min(3, P.jumpTier || 0) * 0.12, w = 0.6 + 0.4 * clamp01(c * 2);
-    // (System E round 2, Neon's Pitou test: "a polite deep squat" frozen from f64: never plateauing. The load keeps sinking her across the
-    // whole hold: the charge, then the time held at full. 0-40% a fast drop into a sprinter's coil (hips ~0.6 m, 45°, the feet staggered);
-    // to 85% on down to hips ~0.38 m, the torso pressed over the front thigh (~68°), the right fingertips planted (drawn: the free left);
-    // past 85% the overload: the weight 10 cm forward onto the balls of her feet, the heels lifting, the head snapped up. Under it a heavy
-    // 1.75 Hz breath heave, and over 80% a jagged 2-3 cm shudder; the back's Weight seams flare with it (dress.js coilGlow))
+    // (System E round 2, Neon's Pitou test: never plateauing: the load keeps building across the whole hold, the charge, then the time held
+    // at full; past 85% the overload. The back's Weight seams flare with it (dress.js coilGlow))
     m.coilW = damp(m.coilW ?? 0, w, 18, dt); m.coilHeld = (m.coilHeld || 0) + (c >= 1 ? dt : 0);
     // (2026-12-09, the director: "I do wish it didn't start off this aggressive": the depth on the charge's curve (chgK: a quiet tight start,
     // a notch at each stage, today's coil exactly at full); the floors under it (hips 0.4 m down, 40° of lean) climb with it from a small set)
@@ -927,29 +890,12 @@ Object.assign(VeeMove, {
     // sway. Now value noise at 17-19 Hz and ~30 Hz, side to side and up and down, growing as she holds: the shoulders ~2 cm, the camera
     // ±1.5 cm; the heave a hard 1.75 Hz pulse (the shoulders crushed down ~4-5 cm and let up), not a breath; the seams flaring with the
     // load and a one-frame flash as it tops out (dress.js coilGlow, coilFlash))
-    const b0 = Math.sin(t * TAU * 1.75), br = Math.sign(b0) * Math.pow(Math.abs(b0), 0.55), sh = sstep(0.8, 1, cc) * (0.65 + 0.35 * sstep(0, 0.4, m.coilHeld));
-    const jx = (0.62 * vnz(t, 19, 1) + 0.38 * vnz(t, 31, 2)) * sh, jy = (0.62 * vnz(t, 17, 3) + 0.38 * vnz(t, 29, 4)) * sh, jag = jy;
+    const sh = sstep(0.8, 1, cc) * (0.65 + 0.35 * sstep(0, 0.4, m.coilHeld));
+    const jx = (0.62 * vnz(t, 19, 1) + 0.38 * vnz(t, 31, 2)) * sh, jy = (0.62 * vnz(t, 17, 3) + 0.38 * vnz(t, 29, 4)) * sh;
     m.coilRum = jy; m.coilRumX = jx;
     if (cc >= 1 && !m.coilFlashed) { m.coilFlashed = true; P.coilFlash = 1; } else if (P.coilFlash) P.coilFlash = Math.max(0, P.coilFlash - dt * 30);
     P.coilGlow = Math.min(1.6, P.coilGlow * (1 + 0.6 * sh) + 0.25 * sh * Math.abs(jx));
-    const dr = this.clDraft(); // (round 7 drafts: the body only; the ground, light, camera and sound above and below as shipped)
-    if (dr) { const jc = P.jumpCharge || 0; this.clBody(P, p, m, 'jump', dr, jc, P.jumpTier || 0, jc >= 0.95 ? 5 : jc >= 0.8 ? 4 : jc >= 0.6 ? 3 : jc >= 0.4 ? 2 : jc >= 0.2 ? 1 : 0, 5, t); if (P === Player) Sound.coilStrain(dt, ld * (0.25 + 0.75 * K)); return; }
-    this.mixPose(p, { hy: -lerp(0.08, 0.4, K) - 0.28 * ld + 0.022 * ld * br + 0.03 * jag, hx: 0.02 * jx, hz: 0.04 + 0.1 * ov, lean: d2r(lerp(20, 40, K) + 30 * ld) + d2r(2.5) * ld * br, cLean: (p.cLean || 0) + d2r(lerp(2, 6, K) + 6 * ld) + d2r(3.5) * ld * br, yaw: -d2r(10), cYaw: d2r(8) - d2r(4.5) * jx, roll: -d2r(3) + d2r(4) * jy,
-      hdP: d2r(4 + 16 * ld) - d2r(44) * ov, hdY: 0,
-      fRx: 0.15, fRz: 0.3, fLx: -0.13, fLz: -0.34 - 0.04 * ld, fRa: d2r(8), fLa: -d2r(10), kR: d2r(14 + 12 * ld), kL: -d2r(16 + 20 * ld), tR: 0.15 + 0.45 * ov, tL: 0.7 + 0.25 * ov }, m.coilW);
-    if (P.J) {
-      const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3), hk = m.coilW * sstep(0.05, 0.45, ld); // (the hand clawing down, then planted)
-      const fw = 0.42 + 0.06 * ov;
-      if (P.vGrip === VG.SHEATH) { // the right's fingertips on the roof ahead of the front boot, the left clamping the saya
-        this.handTo(P, p, 'R', P.x + F0 * fw + R0 * 0.12, gy + 0.03, P.z + F2 * fw + R2 * 0.12, hk); p.grip = 0;
-        this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, m.coilW); this.elbowTo(P, p, 'L', VE_PIN, m.coilW);
-      } else { // (round 2, Neon: forward along the roof the blade ran through her right shin: the free left on the roof, the sword arm swept
-        // back and out, the katana carried back-right off the floor and clear of her legs, her run's line)
-        this.handTo(P, p, 'L', P.x + F0 * fw - R0 * 0.1, gy + 0.03, P.z + F2 * fw - R2 * 0.1, hk); p.grip = 0;
-        if (P.vGrip === VG.REV) this.mixPose(p, { rR: 0.4, aR: d2r(140), yR: -0.3, eR: d2r(18), bY: d2r(182), bP: d2r(60), bR: d2r(90) }, m.coilW);
-        else this.mixPose(p, { rR: 0.42, aR: d2r(140), yR: -0.22, eR: d2r(18), bY: d2r(150), bP: d2r(10), bR: d2r(90) }, m.coilW);
-      }
-    }
+    const jc = P.jumpCharge || 0; this.clBody(P, p, m, 'jump', jc, P.jumpTier || 0, jc >= 0.95 ? 5 : jc >= 0.8 ? 4 : jc >= 0.6 ? 3 : jc >= 0.4 ? 2 : jc >= 0.2 ? 1 : 0, 5, t);
     if (P === Player) Sound.coilStrain(dt, ld * (0.25 + 0.75 * K));
   },
 
@@ -1061,17 +1007,9 @@ Object.assign(VeeMove, {
       FX.shard(x + Math.sin(a) * r, gy + 0.02, z + Math.cos(a) * r, -Math.sin(a) * 0.08, crand(0.3, 0.7) * c, -Math.cos(a) * 0.08, { size: crand(0.02, 0.05), color: cpick(['#3a3640', '#5c5a62', '#25222a']), life: crand(0.6, 1.0), grav: 0.6 }); }
   },
   crack(P, r) { const gy = World.groundAt(P.x, P.z, P.y + 0.3); P.groundCracks(P.x, gy, P.z, 4 + Math.round(r * 3), r, { cold: true, color: '#d8ccbc', width: 0.03, life: 2.4 }); FX.dust(P.x, gy, P.z, 4, { speed: 1.5 + r, size: [0.15, 0.35] }); Cam.kickDir(0, -1, 0, 0.06 + 0.04 * r); },
-  // in the blocks: the right foot ahead, the left knee near the roof behind, the hands down on the roof, low and leaning, the head down
-  blocks(P, p, c, t) {
-    const dr = this.clDraft(); if (dr) return this.clBody(P, p, this.st(P), 'rush', dr, c, Math.round((P.rushBonus || 0) / MV.RUSH_GAIN), c >= 0.98 ? 3 : c >= 0.6 ? 2 : c >= 0.3 ? 1 : 0, 3, t); // (round 7 drafts)
-    const w = 0.7 + 0.3 * c;
-    this.mixPose(p, { hy: -0.43 - 0.03 * c + Math.sin(t * 40) * 0.003 * c, hz: 0.08, lean: d2r(48 + 6 * c), yaw: -d2r(8), cYaw: d2r(8), roll: -d2r(3), hdP: d2r(8), hdY: 0,
-      fRx: 0.12, fRz: 0.26, fRy: 0, tR: 0.2, fLx: -0.12, fLz: -0.46 - 0.04 * c, fLy: 0, tL: 0.95, kR: 0, kL: 0, grip: 0 }, w);
-    if (!P.J) return; const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
-    this.handTo(P, p, 'L', P.x + F0 * 0.42 - R0 * 0.16, gy + 0.04, P.z + F2 * 0.42 - R2 * 0.16, w);
-    if (P.vGrip === VG.SHEATH) this.handTo(P, p, 'R', P.x + F0 * 0.42 + R0 * 0.16, gy + 0.04, P.z + F2 * 0.42 + R2 * 0.16, w);
-    else { this.handTo(P, p, 'R', P.x + F0 * 0.4 + R0 * 0.2, gy + 0.08, P.z + F2 * 0.4 + R2 * 0.2, w); this.mixPose(p, { bY: d2r(176), bP: d2r(P.vGrip === VG.REV ? 30 : 8), bR: d2r(90) }, w); } // (the blade along her arm, back past her)
-  },
+  // in the blocks (the standing sprint charge): the charge's load, Catapult braced, on the sprint's stages and Weight tiers
+  blocks(P, p, c, t) { this.clBody(P, p, this.st(P), 'rush', c, Math.round((P.rushBonus || 0) / MV.RUSH_GAIN), c >= 0.98 ? 3 : c >= 0.6 ? 2 : c >= 0.3 ? 1 : 0, 3, t); },
+
   // the dive's landing (§7), the coil's own: the impale; the wave and the pull-out as they are (approved). (The wife's kneel, a fist on the roof,
   // went with the dive's row, 2026-10-17: the coil was the pass's pick)
   heroLand(P, p) {

@@ -92,11 +92,7 @@ const VE_PIN = [-0.3, -0.35, -0.88], K_RUM = 0.036; // (K_RUM: the coil's overlo
 // value noise, -1..1: a fresh random level every 1/f s, eased between (the overload's shudder: jagged, never a sine's sway; deterministic in t)
 const vnz = (t, f, sd) => { const x = t * f, i = Math.floor(x), u = x - i, h = (k) => { const v = Math.sin(k * 127.1 + sd * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }, e = u * u * (3 - 2 * u); return h(i) + (h(i + 1) - h(i)) * e; };
 const COIL_KEYS = ['hx', 'hy', 'hz', 'lean', 'cLean', 'roll', 'yaw', 'cYaw', 'hdP', 'hdY', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'fRa', 'fLa', 'kR', 'kL', 'tR', 'tL', 'rR', 'aR', 'yR', 'eR', 'rL', 'aL', 'yL', 'eL', 'bY', 'bP', 'bR', 'grip']; // (the coil's pose, carried into the release: System E round 2)
-// the charge's load, round 8 DRAFTS (VeeMove.CL, clArms): dev only, Shipped the default; nothing a player sees changes
-if (typeof Variant !== 'undefined') Variant.defs.chargeLoad = { dev: true, def: 'shipped', name: 'Charge load (round 8 draft, Catapult arms)', short: 'Charge load', group: 'vee',
-  opts: [['shipped', 'Shipped', 'the charged jump and the sprint charge as they are'], ['iai', '1 Iai-ready', 'DRAFT: Catapult, the right hand on the hilt, the left clamping the saya, elbows tight'],
-    ['braced', '2 Braced', 'DRAFT: Catapult, a hand planted on the front thigh, the other on the saya (drawn: the blade laid back)'], ['counter', '3 Counterweight', 'DRAFT: Catapult, the right arm thrown back high, whipping forward at the release; the left on the saya']] };
-const CL_LIN = new Set(['hy', 'hz', 'fRx', 'fRz', 'fLx', 'fLz', 'tR', 'tL']); // (the draft tables' metres and plain numbers; the rest degrees)
+const CL_LIN = new Set(['hy', 'hz', 'fRx', 'fRz', 'fLx', 'fLz', 'tR', 'tL']); // (the charge load's table (VeeMove.CL): its metres and plain numbers; the rest degrees)
 const _veA = new THREE.Vector3(), _veB = new THREE.Vector3(), _veC = new THREE.Vector3(), _veD = new THREE.Vector3(); // (elbowTo's own: it runs between a hip() and the use of its result)
 const _vbU = new THREE.Vector3(), _vbR = new THREE.Vector3(), _vbF = new THREE.Vector3(), _vbG = new THREE.Vector3(), _vbM = new THREE.Vector3(); // (biki's own)
 const _vcJ0 = newJoints(), _vcJ1 = newJoints(), _vcC = new THREE.Vector3(), _vcL = new THREE.Vector3(), _vcD = new THREE.Vector3(), _vcS = new THREE.Vector3(), _vcM = new THREE.Vector3(), _vcY = new THREE.Vector3(),
@@ -778,14 +774,14 @@ const VeeMove = {
     else if (P.state === 'vImpaleCharge') this.impaleCoil(P, p);
     if (free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3) this.coil(P, p, m, t, dt);
     if (m.loadL && free) this.blocks(P, p, m.loadL.c, t);
-    if (m.clR && !(m.loadL && free) && !(free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3)) this.clEnd(m); // (round 7 drafts: the hold over)
+    if (m.clR && !(m.loadL && free) && !(free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3)) this.clEnd(m); // (the charge's hold over)
     if (P.state === 'heroLand') this.heroLand(P, p);
     if (m.exit && free) this.exitSlide(P, p, m);
     this.jumpLayer(P, p, m, v, dt, free, own);
     this.flipTuck(P, p);
     // (the launch's first drive: on the stride, mvVeeRun folds it into its own line (runState burstK); its boots stay solved)
     if (m.burst) { m.burst.t += dt; const u = m.burst.t / 0.3; if (u >= 1) m.burst = null; else if (!stride) this.mixPose(p, { hy: -0.3, lean: d2r(54), hdP: -d2r(30), fRx: 0.12, fRz: 0.32, fRy: 0.24, tR: 0.3, fLx: -0.12, fLz: -0.62, fLy: 0.06, tL: 0.95, rR: 0.36, aR: d2r(150), yR: -0.4, rL: 0.3, aL: -d2r(20), yL: -0.22, grip: 0 }, 1 - Ease.inQuad(u)); } // the first step: the back leg long, the body one line
-    if (m.clSnapT) this.clCarry(P, p, m, t); // (round 7 drafts: the sprint hold's pose let go over 3 frames)
+    if (m.clSnapT) this.clCarry(P, p, m, t); // (the sprint charge's hold pose let go over 3 frames)
     if (!(P.jumpCharging && P.jumpCharging())) { if (m.coilL && P === Player) { P.vPull = null; if (!P.vCues || !P.vCues.some(q => q.move === 'cjump' && !q.done)) P.vEyeGlow = 0; } m.coilL = null; if (P.onGround) m.coilW = 0; m.coilHeld = 0; m.coilK = 0; m.coilRum = 0; m.coilRumX = 0; m.coilFlashed = false; if (P.coilFlash) P.coilFlash = Math.max(0, P.coilFlash - dt * 30);
       if (P.coilGlow) { P.coilGlow = Math.max(0, P.coilGlow - dt * 3); } if (m.coilSnd && P === Player) Sound.coilStrain(dt, 0); m.coilSnd = false; } else m.coilSnd = true; // (the glow let go over ~0.3 s; the bed faded once)
     // sheathed under a clip (a landing, a hit): the clip's arms hold a blade that's in its scabbard, so the arms are hers (2026-10-09, the user:
