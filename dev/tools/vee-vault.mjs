@@ -4,7 +4,7 @@
 // Output: <out>/<variant>/log/<take>.json (every frame: state, speed, root, joints, the shoulders, the torso's pitch and roll, the head's up,
 // the lowest point of each body part against the floor and how deep any of it is inside a hurdle, the saya's lowest point), and with
 // FRAMES=1 side (tracking, her left), chase (the game's) and fix (held on the hurdle, from her right) frames to <out>/<variant>/frames/<take>_<cam>/ (labelled; DRAFT burned in on A and B). Dirty js files are served
-// from HEAD except MINE (the vault's: movement.js and Vee's move files). Read them with dev/tools/vee-vault-report.mjs. (2026-12-09)
+// from HEAD except MINE (the vault's: movement.js and Vee's move files; BASE=<commit> serves those from that commit). Read them with dev/tools/vee-vault-report.mjs. (2026-12-09)
 import { open, ROOT, SOFTWARE } from '../headless.mjs';
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 if (SOFTWARE) throw Error('A hardware adapter is required');
@@ -37,6 +37,7 @@ page.on('pageerror', (e) => errs.push('pageerror ' + e.message));
 try {
   { const dirty = execFileSync('git', ['diff', '--name-only', 'HEAD'], { cwd: ROOT }).toString().split('\n').filter((f) => /^js\/.*\.js$/.test(f));
     const body = new Map(); for (const f of dirty) if (!MINE.includes(f)) body.set(f, execFileSync('git', ['show', `HEAD:${f}`], { cwd: ROOT, maxBuffer: 3e7 }));
+    if (process.env.BASE) for (const f of MINE) body.set(f, execFileSync('git', ['show', `${process.env.BASE}:${f}`], { cwd: ROOT, maxBuffer: 3e7 })); // (BASE=<commit>: the vault's files as they were then, 2026-12-10)
     await page.route((u) => body.has(new URL(u).pathname.slice(1)), (r) => r.fulfill({ body: body.get(new URL(r.request().url()).pathname.slice(1)), contentType: 'text/javascript' }));
     console.log('HEAD', HEAD, 'pinned to HEAD:', [...body.keys()].join(' ') || '-'); await page.reload(); }
   const cdp = await run.browser.newBrowserCDPSession(); const { gpu } = await cdp.send('SystemInfo.getInfo');

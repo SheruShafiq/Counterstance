@@ -46,10 +46,23 @@ for (const vr of VARS) {
         for (let i = Math.max(2, i0); i <= Math.min(F.length - 1, i1); i++) for (const k of JN) { const a1 = dv(i, k), a0 = dv(i - 1, k), d = Math.hypot(a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]); if (d > mx) { mx = d; at = k + '@' + (i - a); } } return [mx, at]; };
       const [pi, pia] = pop(a - 2, a + 6), [po, poa] = pop(b - 1, Math.min(td, b + 3) + 12);
       const [ji, jia] = jump(a - 2, a + 4), [jo, joa] = jump(b - 1, Math.min(td, b + 3) + 12), [jall, jalla] = jump(a - 2, W1);
+      // (2026-12-10 r3) thigh: the largest angle between the thighs (hip -> knee) while the hips are over the top (deg); land hip/knee: on the
+      // touchdown frame, per leg (the lower foot first, the lead): the hip's flexion (the thigh against the torso's down, + forward along her
+      // travel) and the knee's bend (deg); edge>TD: frames from the hips passing the far edge to the touchdown; dip6: her speed's largest fall
+      // over the 6 frames after it
+      const V3 = { sub: (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], len: (u) => Math.hypot(...u), dot: (u, w) => u[0] * w[0] + u[1] * w[1] + u[2] * w[2] };
+      const ang = (u, w) => Math.acos(Math.max(-1, Math.min(1, V3.dot(u, w) / (V3.len(u) * V3.len(w) || 1)))) * 180 / Math.PI;
+      let thigh = 0; for (let i = a; i <= b; i++) { const x = F[i]; if (x.m && x.m.s > 0 && x.m.s < x.m.D) thigh = Math.max(thigh, ang(V3.sub(x.j.knR, x.j.hip), V3.sub(x.j.knL, x.j.hip))); }
+      const T = F[td], Tp = F[td - 1] || T, tv = V3.sub(T.root, Tp.root); tv[1] = 0; const tvl = V3.len(tv) || 1, dn = V3.sub(T.j.hip, T.j.neck);
+      const legA = (k) => { const th = V3.sub(T.j['kn' + k], T.j.hip), sh = V3.sub(T.j['ft' + k], T.j['kn' + k]); return [Math.round(ang(th, dn) * Math.sign(V3.dot(th, tv) / tvl || 1)), Math.round(ang(th, sh))]; };
+      const lead = T.j.ftR[1] <= T.j.ftL[1] ? 'R' : 'L', trail = lead === 'R' ? 'L' : 'R', la = legA(lead), ta = legA(trail);
+      let eF = -1; for (let i = a; i <= b; i++) if (F[i].m && F[i].m.s > F[i].m.D) { eF = i; break; }
+      let v6 = 1e9; for (let i = td; i <= Math.min(F.length - 1, td + 6); i++) v6 = Math.min(v6, F[i].speed);
+      const extra = { thigh: thigh.toFixed(0), land: `${lead} ${la[0]}/${la[1]} · ${trail} ${ta[0]}/${ta[1]}`, edgeTD: eF < 0 ? '-' : String(td - eF), dip6: (100 * Math.max(0, T.speed - v6) / Math.max(T.speed, 1e-3)).toFixed(0) + '%' };
       rows.push({ vr, take, h, frames: b - a + 1, toTD: td - a, palm: plant.length ? `${cm(palmLo)}..${cm(palmHi)}` : '-', slip: plant.length ? cm(slip) : '-', plantN: plant.length,
         pen: cm(pen) + (pen ? ' ' + penK : ''), floor: cm(Math.min(0, floor)) + (floor < 0 ? ' ' + floorK : ''), saya: `${cm(sayaPen)} / ${cm(sayaLow)}`, hs: cm(hs), pitch: pitch.toFixed(0), roll: roll.toFixed(0),
         tor: `${cm(torL)} / ${cm(torC)}`, face: face.toFixed(0), takeoff: takeoff == null ? '-' : takeoff.toFixed(2), hipTop: hipTop > -9 ? cm(hipTop) : '-', plantS: (plant.length / 60).toFixed(3), vin: vin.toFixed(1), dip: (100 * Math.max(0, vin - vmin) / Math.max(vin, 1e-3)).toFixed(0) + '%', vout: F[Math.min(F.length - 1, b + 12)].speed.toFixed(1), head: head.toFixed(2),
-        jin: cm(ji) + ' ' + jia, jout: cm(jo) + ' ' + joa, jall: cm(jall) + ' ' + jalla, pin: cm(pi) + ' ' + pia, pout: cm(po) + ' ' + poa });
+        ...extra, jin: cm(ji) + ' ' + jia, jout: cm(jo) + ' ' + joa, jall: cm(jall) + ' ' + jalla, pin: cm(pi) + ' ' + pia, pout: cm(po) + ' ' + poa });
       if (fr && fr[0] === take && fr[1] === vr && fr[2] === h) {
         console.log(`frames ${take} ${vr} ${h} (f rel. to the vault's first frame)`);
         console.log('  f state   ph   speed  rootY  hipY  shY  pitch roll headUp  haR(y)  haL(y)  ftR(y) ftL(y) knR(y) knL(y)  pen');
@@ -59,6 +72,6 @@ for (const vr of VARS) {
     }
   }
 }
-const COLS = [['vr', 'var'], ['take', 'take'], ['h', 'h m'], ['frames', 'mantle f'], ['toTD', 'to land f'], ['takeoff', 'take-off m'], ['palm', 'palm cm'], ['plantS', 'plant s'], ['slip', 'slip cm'], ['tor', 'tor leg/cloth cm'], ['hipTop', 'hip-top cm'], ['face', 'face min'], ['pen', 'in-box cm'], ['floor', 'floor cm'], ['saya', 'saya in/low cm'], ['hs', 'hip-sh cm'], ['pitch', 'pitch'], ['roll', 'roll'], ['vin', 'v in'], ['dip', 'dip'], ['vout', 'v out'], ['head', 'headUp'], ['jin', 'jump in cm'], ['jout', 'jump out cm'], ['pin', 'pop in cm'], ['pout', 'pop out cm']];
+const COLS = [['vr', 'var'], ['take', 'take'], ['h', 'h m'], ['frames', 'mantle f'], ['toTD', 'to land f'], ['takeoff', 'take-off m'], ['palm', 'palm cm'], ['plantS', 'plant s'], ['slip', 'slip cm'], ['tor', 'tor leg/cloth cm'], ['thigh', 'thigh deg'], ['land', 'land hip/knee (lead · trail)'], ['edgeTD', 'edge>TD f'], ['dip6', 'dip6'], ['hipTop', 'hip-top cm'], ['face', 'face min'], ['pen', 'in-box cm'], ['floor', 'floor cm'], ['saya', 'saya in/low cm'], ['hs', 'hip-sh cm'], ['pitch', 'pitch'], ['roll', 'roll'], ['vin', 'v in'], ['dip', 'dip'], ['vout', 'v out'], ['head', 'headUp'], ['jin', 'jump in cm'], ['jout', 'jump out cm'], ['pin', 'pop in cm'], ['pout', 'pop out cm']];
 console.log('| ' + COLS.map((c) => c[1]).join(' | ') + ' |'); console.log('|' + COLS.map(() => '---').join('|') + '|');
 for (const r of rows) console.log('| ' + COLS.map((c) => r[c[0]]).join(' | ') + ' |');
