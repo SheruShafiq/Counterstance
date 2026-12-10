@@ -3,7 +3,7 @@
 // turnaround pose through a long lens (near orthographic), flat black on white, scanned row by row. Out: the head (crown to chin), and
 // below the chin, in heads: where the neck is narrowest, where it widens into the shoulders (1.3 times its narrowest), the shoulder line
 // (the silhouette 90% of its widest above the armpits), the bust's apex (the side view's frontmost point), the waist, the crotch.
-//   node dev/tools/run.mjs dev/scenarios/proportions.js --arg hero=vee [--arg v=veeHair:tail]
+//   node dev/tools/run.mjs dev/scenarios/proportions.js --arg hero=vee [--arg v=veeSword:voidEdge]
 const P = Player, HERO = ARGS.hero || 'vee';
 if (ARGS.v) for (const kv of String(ARGS.v).split(',')) { const [k, val] = kv.split(':'); Variant.set(k, val); }
 if (ARGS.vseat !== undefined) { VEE_HEAD.seat = +ARGS.vseat; SKIN_CACHE.clear(); Variant.rebuild('vee'); } // (her head's seat, to try)

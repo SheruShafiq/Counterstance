@@ -773,7 +773,6 @@ registerProcessor('cs-tp', CsTp);`;
     airIdle(ctx.currentTime);
     if (toCut.length && !(ctx.currentTime - (ctx.__swept || 0) < 0.25)) sweep(ctx, ctx.currentTime);
     if (!playing) { lowT = lpT = 0; return; }
-    cgLead();
     lowT = duck.gain.value < 0.5 ? lowT + dt : 0; lpT = !quietOk && worldLP.frequency.value < 5000 ? lpT + dt : 0;
     if (lowT > 1.5 || lpT > 4) { restoreMix(); lowT = lpT = 0; }
   }
@@ -1153,7 +1152,7 @@ registerProcessor('cs-tp', CsTp);`;
     sub({ t, f: 70, f2: 30, d: 0.6, gain: 0.6, dest: d });
   }
   function killConfirm({ pan = 0 } = {}) { // every kill: a short shing and a low drop, the world ducking under it
-    if (!ok()) return; const t = now(); if (t - lastKC < 0.12) return; lastKC = t; if (cgOn()) return cgKill({ pan }); const d = out('sfx', pan);
+    if (!ok()) return; const t = now(); if (t - lastKC < 0.12) return; lastKC = t; const d = out('sfx', pan);
     noise({ t, a: 0.001, d: 0.06, gain: 0.3, dest: d, filter: 'bandpass', f: 3200, q: 4 }); sub({ t, f: 80, f2: 28, d: 0.4, gain: 0.35, dest: d });
     duckWorld(0.5, 0.04, 0.15);
   }
@@ -1697,7 +1696,6 @@ registerProcessor('cs-tp', CsTp);`;
   }
   function block({ pan = 0, heavy = false }) {
     if (!ok()) return;
-    if (cgOn()) return cgClash({ pan, heavy });
     const t = now(); const d = out('sfx', pan);
     ring({ f: 520, t, gain: 0.25, d: 0.35, dest: d, verbAmt: 0.2, partials: [1, 1.9, 3.1] });
     noise({ buf: brown, t, a: 0.002, d: heavy ? 0.4 : 0.15, gain: heavy ? 0.9 : 0.5, dest: d, filter: 'lowpass', f: 500 });
@@ -1795,7 +1793,6 @@ registerProcessor('cs-tp', CsTp);`;
   // ── hurt ────────────────────────────────────────────────────────────────────
   function hurt({ pan = 0, big = false }) {
     if (!ok()) return;
-    if (cgOn()) { cgBody({ pan, big }); muffle(420, 0.02); setTimeout(() => unmuffle(0.6), 180); return; }
     const t = now(); const d = out('sfx', pan);
     noise({ buf: brown, t, d: 0.3, gain: 1, dest: d, filter: 'lowpass', f: 700, f2: 120, shaper: softCurve });
     tone({ type: 'sawtooth', f: 90, f2: 40, t, a: 0.002, d: 0.22, gain: 0.25, dest: d });
@@ -2681,86 +2678,21 @@ registerProcessor('cs-tp', CsTp);`;
     crackle({ t: t + 0.02, d: d * 0.9, n: Math.round(d * 40), gain: gain * 0.7, dest });
   }
 
-  // ── Combat Gods hits (CS-050, CS-222, 2026-10-17; RESEARCH "Jhanzou's Combat Gods" part 8, dev/refs/combat-gods/tables/sfx-hits.csv) ──
-  // Try options → Both → "Combat Gods hits", B. The films' 53 hits read against their score: weight is the sub's length and the snap's
-  // height, almost nothing else (a light clash 38 ms of sub and a snap +9 dB, a heavy 130-300 ms and +16, the one-inch punch 855 ms and
-  // +28); no hit rings (the highs gone in 140-400 ms; the clash a short bright burst, not a bell); a pitched whoosh rising ~200 to 400 Hz
-  // in the 150 ms before a heavy, stopped dead at the contact; the score dipping before it (-7 dB, -21 before the one-inch); the crunch
-  // centred high, 2-2.5 kHz. Everything lands on the contact: nothing waits for the freeze to end. Classic (A) is untouched (rule 12);
-  // the parry's Ashina ring is the parry's (rule 3). CG_DB: the level trim against Classic, measured (the commit has the numbers). No rooftops send:
-  // the rooftops' tail held every hit's lows for a second (a light cut measured 0.98 s of lows with it, 0.07 s without)
-  const CG_DB = { light: 2.4, heavy: -2.9, fin: -5.4, clash: -7.6, clashH: -6.5, kill: 1.3, body: -4.4 }, CG_K = { lead: 1 };
-  function cgBus(pan, drive, db, world = false) { const was = trimDb; trimDb = db; try { return bus2(pan, { drive, space: 0, world, comp: false }); } finally { trimDb = was; } } // (the trim after the drive, which flattens any gain set before it; no compressor: it clamped the snap and, letting go over 90 ms, pumped the held sub up after it)
-  const cgOn = () => typeof Variant !== 'undefined' && Variant.is('cgHits', 'B');
-  let cgAt = -1, cgW = null; const cgN = { hit: 0, clash: 0, kill: 0, body: 0, dip: 0, lead: 0 }, cgSeen = new WeakSet(), cgDipped = new WeakSet(); // (the attacks already led, kept here: nothing written onto the game's state)
+  // the sub and the pitched whoosh, kept from the Combat Gods hits (the Try options row went 2026-12-10, its hits in 953ddb08): the Counter's
+  // landing has the sub under it, and the sound lab reaches both
   function cgSub({ t, d, f = 52, gain = 0.6, dest, fall = 1 }) { // the sub, as long as the blow is heavy: a knock dropping to its note in 10 ms, held, gone at d
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * 2.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.01); if (fall !== 1) o.frequency.exponentialRampToValueAtTime(f * fall, t + d);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.006); g.gain.setValueAtTime(gain, t + Math.max(0.007, d * 0.55)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.02); vEnd(t + d); // (no shaper of its own: a saturated sub measured 10 LU louder than the whole Classic hit and swelled for 150 ms; the bus's drive is enough)
   }
-  function cgBurst({ t, d = 0.15, gain = 0.4, dest, f = 2300 }) { // a clash's top: a short bright burst, 1 to 18 kHz, no tone in it
-    noise({ t, a: 0.0003, d, gain, dest, filter: 'highpass', f: 1000, q: 0.5 });
-    noise({ t, a: 0.0003, d: d * 0.5, gain: gain * 0.9, dest, filter: 'bandpass', f, q: 0.9, shaper: hardCurve });
-  }
   function cgWhoosh(t, d, k) { // the whoosh leading a heavy: narrow bands of air rising 200 to 400 Hz (and two above it), cut dead at the contact
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k * CG_K.lead, t + d); g.gain.setValueAtTime(k * CG_K.lead, t + d); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.004); g.connect(out('sfx', 0));
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k, t + d); g.gain.setValueAtTime(k, t + d); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.004); g.connect(out('sfx', 0));
     for (const [m, q, lv] of [[1, 6, 13], [2, 4, 5.5], [5, 1.4, 1.5]]) {
       const s = ctx.createBufferSource(); s.buffer = pink; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(200 * m, t); bp.frequency.exponentialRampToValueAtTime(400 * m, t + d);
       const lg = ctx.createGain(); lg.gain.value = lv; s.connect(bp); bp.connect(lg); lg.connect(g); s.start(t, crand(0, 1.5)); s.stop(t + d + 0.05);
     }
     return g;
   }
-  function cgDuck(db, hold) { // the score and the world dip under a heavy on its way in (the music bus and the world bus; never the effects)
-    if (!ctx || realSfx) return; if (bakeCap) { bakeCap.unsafe = true; return; } const t = now(), k = Math.pow(10, db / 20);
-    for (const p of [world.gain, musicBus && musicBus.gain]) { if (!p) continue; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(k, t + 0.05); p.setValueAtTime(k, t + hold); p.linearRampToValueAtTime(1, t + hold + 0.03); }
-  }
-  function cgContact(t) { // the blow lands: the whoosh stops dead, the dip comes back up with it
-    if (cgW && t - cgW.t < 0.4) { const p = cgW.g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); } p.linearRampToValueAtTime(0.0001, t + 0.004); cgW = null; }
-    if (realSfx || bakeCap) return; for (const p of [world.gain, musicBus && musicBus.gain]) { if (!p || p.value > 0.98) continue; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(1, t + 0.012); }
-  }
-  function cgLead() { // each frame (guard): a heavy cut on its way in dips the score at once, and its whoosh starts 150 ms before the blade can land
-    if (!cgOn() || typeof Player === 'undefined') return;
-    for (const P of [Player, typeof Partner !== 'undefined' && Partner]) {
-      const at = P && P.state === 'attack' && P.attack, def = at && at.def; if (!def || !def.active || cgSeen.has(at)) continue;
-      const pw = def.power || 1, rate = P.hero === 'vee' ? 0.62 : 1, left = Math.max(0, def.active[0] - at.t) / rate; if (pw < 1.5) { cgSeen.add(at); continue; }
-      if (!cgDipped.has(at) && left > 0.05) { cgDipped.add(at); cgN.dip++; cgDuck(pw >= 2.2 ? -21 : -7, Math.min(0.6, left + 0.12)); }
-      if (left <= 0.15) { cgSeen.add(at); cgN.lead++; const t = now(); cgW = { g: cgWhoosh(t, Math.max(0.08, left + 0.08), pw >= 2.2 ? 0.5 : 0.35), t }; } // (on past the window's start: the blade lands when it reaches them, and the contact cuts it)
-    }
-  }
-  function cgHit({ pan = 0, power = 1, seq = 0, cut = 0 } = {}) { // a blade (or a boot) into a body, by its weight
-    const t = now() + seq * 0.014, w = clamp((power - 1) / 1.0, 0, 1), fin = power >= 2.2, g = seq ? 0.55 : 1, v = CUT_VOICE[cut % 5], B = cgBus(pan, 0.8 + 0.6 * w, fin ? CG_DB.fin : CG_DB.light + (CG_DB.heavy - CG_DB.light) * w);
-    cgAt = t; cgContact(t); cgN.hit++;
-    if (fin) { // the one-inch punch: a 20 ms crack, then a held low tone falling slowly for most of a second, the top emptied
-      snap({ t, gain: 2.4 * g, dest: B, bright: 1.6 }); noise({ t, a: 0.0002, d: 0.02, gain: 0.9 * g, dest: B, filter: 'highpass', f: 900, q: 0.5 }); crunch({ t, f: 2200 * v, d: 0.03, gain: 0.45 * g, dest: B });
-      modal({ t: t + 0.002, mat: 'body', pitch: crand(0.8, 1), gain: 0.5 * g, dest: B }); cgSub({ t, d: 0.855, f: 150, fall: 0.68, gain: 0.05 * g, dest: B }); cgSub({ t, d: 0.4, f: 46, gain: 0.05 * g, dest: B }); return;
-    }
-    snap({ t, gain: (0.7 + 1.4 * w) * g, dest: B, bright: 1 + 0.5 * w }); // (the snap's height is the weight: +9 dB over the score for a light cut, +16 for a heavy)
-    crunch({ t, f: (2000 + 400 * w) * v, d: 0.035 + 0.06 * w, gain: 0.45 * g, dest: B }); // (the crunch barely moves with weight: +4 to +10)
-    modal({ t: t + 0.002, mat: 'body', pitch: crand(0.85, 1.15), gain: 0.35 * g, dest: B }); // flesh, barely ringing
-    noise({ t, a: 0.0005, d: 0.14 + 0.05 * w, gain: 0.16 * g, dest: B, filter: 'highpass', f: 3000, q: 0.5 }); // the top, gone in ~150 ms
-    cgSub({ t, d: 0.038 + 0.262 * w, f: 54 - 8 * w, gain: (0.16 - 0.1 * w) * g, dest: B }); // (long, not loud: held at full it filled the loudness window and every trim took the snap down with it)
-  }
-  function cgClash({ pan = 0, heavy = false, n = 0, world = false } = {}) { // steel on steel: a snap, a bright burst, a sub as long as the weight; higher each time they block (they're counting)
-    const t = now(), g = 1, B = cgBus(pan, 1, heavy ? CG_DB.clashH : CG_DB.clash, world); cgAt = t; cgContact(t); cgN.clash++;
-    snap({ t, gain: (heavy ? 2 : 1.1) * g, dest: B, bright: 1.5 });
-    cgBurst({ t, d: heavy ? 0.22 : 0.13, gain: (heavy ? 0.45 : 0.32) * g, dest: B, f: 2300 * Math.pow(1.08, Math.min(6, n)) });
-    crunch({ t, f: 2200 * Math.pow(1.08, Math.min(6, n)), d: heavy ? 0.09 : 0.04, gain: 0.3 * g, dest: B });
-    cgSub({ t, d: heavy ? 0.25 : 0.038, f: heavy ? 48 : 56, gain: (heavy ? 0.07 : 0.15) * g, dest: B });
-  }
-  function cgKill({ pan = 0 } = {}) { // a kill in a crowd: a smaller, quicker sound (the dark frame carries it)
-    const t = now(), g = 1, B = cgBus(pan, 0.8, CG_DB.kill); cgN.kill++;
-    snap({ t, gain: 0.9 * g, dest: B, bright: 1.2 }); crunch({ t, f: 2000, d: 0.03, gain: 0.25 * g, dest: B });
-    noise({ t, a: 0.0005, d: 0.17, gain: 0.13 * g, dest: B, filter: 'highpass', f: 3000, q: 0.5 }); cgSub({ t, d: 0.1, f: 48, gain: 0.15 * g, dest: B });
-    duckWorld(0.6, 0.03, 0.12);
-  }
-  function cgBody({ pan = 0, big = false } = {}) { // you, hit: first contact, the fullest of the body hits (sub ~380 ms, every band held), no ear-ring
-    const t = now(), g = 1, B = cgBus(pan, 1.2, CG_DB.body); cgContact(t); cgN.body++;
-    snap({ t, gain: 1.6 * g, dest: B, bright: 1.3 }); crunch({ t, f: 1600, d: 0.12, gain: 0.45 * g, dest: B }); modal({ t: t + 0.002, mat: 'body', pitch: crand(0.8, 1), gain: 0.6 * g, dest: B });
-    noise({ t, a: 0.0005, d: 0.4, gain: 0.1 * g, dest: B, filter: 'highpass', f: 2500, q: 0.5 }); cgSub({ t, d: big ? 0.5 : 0.384, f: 50, gain: 0.07 * g, dest: B });
-  }
-  const CG_SAY = { hit: cgHit, wheelHit: cgHit };
-  const CG_FN = { enemyBlock: (o) => cgClash({ pan: o.pan, n: o.n, world: true }), // (their blade on yours, in the world's bus as Classic's is)
-    enemyHit: () => now() - cgAt < 0.06 || (typeof Player !== 'undefined' && Player.state === 'attack') };
 
   // ── charge level 3, every beat its own (CS-155, built from the kit above) ──
   function elimBlink(step = 0) { // displaced air: a tear that rises and is cut dead, the pop of the space closing, a cyan fizz
@@ -3354,11 +3286,6 @@ registerProcessor('cs-tp', CsTp);`;
   function flipCock() { const t = now(), B = bus2(0, { drive: 1.5, space: 0.1 }); air({ t, d: 0.22, f0: 500, f1: 1500, gain: 0.12, dest: B, cut: false }); air({ t: t + 0.2, d: 0.16, f0: 1400, f1: 600, gain: 0.08, dest: B, cut: false }); thump({ t: t + 0.42, f: 110, d: 0.07, gain: 0.3, dest: B, click: 0.2 }); cloth({ t: t + 0.42, gain: 0.12, dest: B }); for (let i = 0; i < 2; i++) { snap({ t: t + 0.5 + i * 0.07, gain: 0.45, dest: B, bright: 1.1 }); modal({ t: t + 0.5 + i * 0.07, mat: 'plate', pitch: 1.5 + i * 0.25, gain: 0.05, dest: B, damp: 0.3 }); } }
   // the finale's slam (CS-222 (4)): the gun swung up and brought down on his shoulder hard: the swing's air, the steel on the pad of his shoulder (a
   // heavy thump and a short plate ring), the cloth; heavier and shorter than the rest's gun on the shoulder, which is set down
-  // Sojourn's Power Slide (CS-222 (5), heavy.js powerSlide, Try options): a thruster's push off the heels and the scrape under it; the leap out
-  // a shorter, higher thrust with the drop of air; a charge back, a small two-note click from the rig
-  function powerSlide() { const t = now(), B = bus2(0, { drive: 2.2, space: 0.15 }); thump({ t, f: 60, from: 3, d: 0.16, gain: 0.5, dest: B }); noise({ t, a: 0.01, d: 0.4, gain: 0.3, dest: B, filter: 'bandpass', f: 380, f2: 1400, q: 1.4, fTime: 0.35 }); air({ t, d: 0.3, f0: 260, f1: 1500, gain: 0.2, dest: B, cut: false }); grit({ t: t + 0.04, d: 0.5, n: 14, f: 2600, q: 3, gain: 0.08, dest: B }); }
-  function powerLeap() { const t = now(), B = bus2(0, { drive: 2.2, space: 0.18 }); thump({ t, f: 70, from: 3.4, d: 0.14, gain: 0.45, dest: B }); noise({ t, a: 0.006, d: 0.28, gain: 0.26, dest: B, filter: 'bandpass', f: 600, f2: 2200, q: 1.2, fTime: 0.25 }); air({ t: t + 0.02, d: 0.35, f0: 1400, f1: 300, gain: 0.18, dest: B, cut: false }); }
-  function psReady() { const t = now(), B = bus2(0, { drive: 1, space: 0.05 }); tone({ type: 'triangle', f: 1320, t, a: 0.002, d: 0.05, gain: 0.05, dest: B }); tone({ type: 'triangle', f: 1760, t: t + 0.06, a: 0.002, d: 0.07, gain: 0.05, dest: B }); }
   function shoulderSlam() { const t = now(), B = bus2(0, { drive: 1.8, space: 0.12 }); air({ t, d: 0.06, f0: 500, f1: 1800, gain: 0.1, dest: B, cut: false }); thump({ t, f: 72, from: 3, d: 0.16, gain: 0.55, dest: B, click: 0.3 }); crunch({ t, f: 900, d: 0.05, gain: 0.25, dest: B }); modal({ t, mat: 'plate', pitch: 1.05, gain: 0.05, dest: B, damp: 0.25 }); cloth({ t: t + 0.01, gain: 0.3, dest: B }); }
   function gunShoulder() { const t = now(), B = bus2(0, { drive: 1.2, space: 0.08 }); air({ t, d: 0.14, f0: 400, f1: 1100, gain: 0.08, dest: B, cut: false }); thump({ t: t + 0.12, f: 90, d: 0.1, gain: 0.3, dest: B, click: 0.1 }); cloth({ t: t + 0.12, gain: 0.2, dest: B }); modal({ t: t + 0.12, mat: 'plate', pitch: 1.2, gain: 0.02, dest: B, damp: 0.3 }); }
   function shoulderRoll() { const t = now(), B = bus2(0, { drive: 1, space: 0.05 }); cloth({ t, gain: 0.16, dest: B, n: 3 }); cloth({ t: t + 0.35, gain: 0.14, dest: B, n: 3 }); noise({ t: t + 0.4, a: 0.0002, d: 0.003, gain: 0.25, dest: B, filter: 'bandpass', f: 3000, q: 1.2 }); modal({ t: t + 0.4, mat: 'body', pitch: 1.7, gain: 0.15, dest: B, damp: 0.5 }); }
@@ -3476,7 +3403,7 @@ registerProcessor('cs-tp', CsTp);`;
     gunWhip: [() => swing({ power: 1.4 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); swish({ t, d: 0.14, f0: 300, f1: 1600, gain: 0.22, dest: B, edge: 0.2 }); cloth({ t, gain: 0.15, dest: B }); }],
     whipHit: [(o) => slashHit({ pan: o.pan || 0, power: 1.5 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2.5 }); snap({ t, gain: 0.8, dest: B }); crunch({ t, f: 420, d: 0.06, gain: 0.5, dest: B }); modal({ t, mat: 'body', pitch: 0.9, gain: 0.5, dest: B }); modal({ t, mat: 'plate', pitch: 1.8, gain: 0.03, dest: B, damp: 0.4 }); thump({ t, f: 60, d: 0.15, gain: 0.3, dest: B, click: 0 }); }], // steel on bone
     // (Clyde, the heavy: one voice in both sets, his own)
-    shot_double: [shotDouble, shotDouble], shot_drum: [shotDrum, shotDrum], shot_howitzer: [shotHowitzer, shotHowitzer], shotSlug: [shotSlug, shotSlug], gigaFire: [gigaFire, gigaFire], shoulderSlam: [shoulderSlam, shoulderSlam], powerSlide: [powerSlide, powerSlide], powerLeap: [powerLeap, powerLeap], psReady: [psReady, psReady], gigaWave: [gigaWave, gigaWave], shotBreach: [shotBreach, shotBreach], shotCannon: [shotCannon, shotCannon], blastBoost: [blastBoost, blastBoost], blastJump: [blastJump, blastJump], meathook: [meathookSnd, meathookSnd], chainRattle: [chainRattle, chainRattle], hookFire: [hookFire, hookFire], hookDry: [hookDry, hookDry], shellLoad: [shellLoad, shellLoad], shellBack: [shellBack, shellBack], pbCue: [pbCue, pbCue], leapLand: [leapLand, leapLand], spinCock: [spinCock, spinCock], slideLaunch: [slideLaunch, slideLaunch], ramHit: [ramHit, ramHit], bootHit: [bootHit, bootHit], bodyHit: [bodyHit, bodyHit], bodyLand: [bodyLand, bodyLand], bodySplat: [bodySplat, bodySplat], slideHit: [slideHit, slideHit], pChop: [pChop, pChop], pFlick: [pFlick, pFlick], pForearm: [pForearm, pForearm], pArm: [pArm, pArm], pKnee: [pKnee, pKnee], pElbow: [pElbow, pElbow], pKick: [pKick, pKick], pStamp: [pStamp, pStamp], pSlap: [pSlap, pSlap], pPalm: [pPalm, pPalm], pShove: [pShove, pShove], pMass: [pMass, pMass], pBrute: [pBrute, pBrute], neckCrack: [neckCrack, neckCrack], flipCock: [flipCock, flipCock], gunShoulder: [gunShoulder, gunShoulder], shoulderRoll: [shoulderRoll, shoulderRoll], gunTap: [gunTap, gunTap], gunCheck: [gunCheck, gunCheck],
+    shot_double: [shotDouble, shotDouble], shot_drum: [shotDrum, shotDrum], shot_howitzer: [shotHowitzer, shotHowitzer], shotSlug: [shotSlug, shotSlug], gigaFire: [gigaFire, gigaFire], shoulderSlam: [shoulderSlam, shoulderSlam], gigaWave: [gigaWave, gigaWave], shotBreach: [shotBreach, shotBreach], shotCannon: [shotCannon, shotCannon], blastBoost: [blastBoost, blastBoost], blastJump: [blastJump, blastJump], meathook: [meathookSnd, meathookSnd], chainRattle: [chainRattle, chainRattle], hookFire: [hookFire, hookFire], hookDry: [hookDry, hookDry], shellLoad: [shellLoad, shellLoad], shellBack: [shellBack, shellBack], pbCue: [pbCue, pbCue], leapLand: [leapLand, leapLand], spinCock: [spinCock, spinCock], slideLaunch: [slideLaunch, slideLaunch], ramHit: [ramHit, ramHit], bootHit: [bootHit, bootHit], bodyHit: [bodyHit, bodyHit], bodyLand: [bodyLand, bodyLand], bodySplat: [bodySplat, bodySplat], slideHit: [slideHit, slideHit], pChop: [pChop, pChop], pFlick: [pFlick, pFlick], pForearm: [pForearm, pForearm], pArm: [pArm, pArm], pKnee: [pKnee, pKnee], pElbow: [pElbow, pElbow], pKick: [pKick, pKick], pStamp: [pStamp, pStamp], pSlap: [pSlap, pSlap], pPalm: [pPalm, pPalm], pShove: [pShove, pShove], pMass: [pMass, pMass], pBrute: [pBrute, pBrute], neckCrack: [neckCrack, neckCrack], flipCock: [flipCock, flipCock], gunShoulder: [gunShoulder, gunShoulder], shoulderRoll: [shoulderRoll, shoulderRoll], gunTap: [gunTap, gunTap], gunCheck: [gunCheck, gunCheck],
     propLift: [propLift, propLift], propThrow: [propThrow, propThrow], propKick: [propKick, propKick], propHit: [propHit, propHit], hitTick: [hitTick, hitTick], headTick: [headTick, headTick], killTick: [killTick, killTick],
     gunKick: [() => swing({ power: 1 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); air({ t, d: 0.1, f0: 400, f1: 1500, gain: 0.22, dest: B }); cloth({ t, gain: 0.18, dest: B }); }],
     kickHit: [(o) => slashHit({ pan: o.pan || 0, power: 1.8 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2.5 }); snap({ t, gain: 0.5, dest: B }); thump({ t, f: 70, d: 0.2, gain: 0.45, dest: B }); modal({ t, mat: 'body', pitch: 0.75, gain: 0.55, dest: B }); }],
@@ -3547,13 +3474,13 @@ registerProcessor('cs-tp', CsTp);`;
   // (2026-10-29, the drones', report.mjs sound: the tell -24.7 LUFS beside the servo's -24.0, kept; the dive -31.2 under its own tell, +5;
   // the kill -17.3 with a -1.7 dB peak, over an enemy's hit, -4; Noor's whistle -23.4, -1.5)
   // (2026-10-31, the glass crack, report.mjs sound: -23.3 LUFS against its break's -26.5; -9 sits it about 6 LU under the break, so the break lands)
-  const TRIM = { club_crack: -9, drone_dive: 5, drone_down: -4, noor_call: -1.5, boss_servo: -3, boss_phase: -2.2, boss_charge: -4.7, boss_clamp: -2.5, club_bodyland: -4.5, club_horror: -7.8, club_scream: -6.7, wave_scream: -4, club_scan: -6, club_motor: -5, club_darkhit: -6.1, powerSlide: -7, powerLeap: -4.6, shoulderSlam: -6, gigaFire: -6, gigaWave: -3.4, shotSlug: 0.8, shotBreach: 0.6, shotCannon: -1.2, pBrute: 3, pMass: -4, scrape_wood: 6.1, scrape_clay: 5.5, scrape_metal: 9.3, scrape_tile: 6.1, scrape_stone: 4.5, roll_wood: 3.6, roll_clay: -1.6, roll_metal: 8.3, roll_tile: -2.1, roll_stone: 0.2, chainRattle: -4, neckCrack: 1.5, flipCock: -12.5, gunShoulder: -13, shoulderRoll: -17, gunTap: 1, gunCheck: -9, pChop: 9, pFlick: 8, pForearm: -1, pArm: -2, pKnee: 0, pElbow: 1.5, pKick: 0, pStamp: -1.5, pSlap: -3, pPalm: 0.5, pShove: -3, leapLand: -8, pbCue: -6, spinCock: -11.5, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, hookFire: -13, hookDry: -10, shellBack: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  const TRIM = { club_crack: -9, drone_dive: 5, drone_down: -4, noor_call: -1.5, boss_servo: -3, boss_phase: -2.2, boss_charge: -4.7, boss_clamp: -2.5, club_bodyland: -4.5, club_horror: -7.8, club_scream: -6.7, wave_scream: -4, club_scan: -6, club_motor: -5, club_darkhit: -6.1, shoulderSlam: -6, gigaFire: -6, gigaWave: -3.4, shotSlug: 0.8, shotBreach: 0.6, shotCannon: -1.2, pBrute: 3, pMass: -4, scrape_wood: 6.1, scrape_clay: 5.5, scrape_metal: 9.3, scrape_tile: 6.1, scrape_stone: 4.5, roll_wood: 3.6, roll_clay: -1.6, roll_metal: 8.3, roll_tile: -2.1, roll_stone: 0.2, chainRattle: -4, neckCrack: 1.5, flipCock: -12.5, gunShoulder: -13, shoulderRoll: -17, gunTap: 1, gunCheck: -9, pChop: 9, pFlick: 8, pForearm: -1, pArm: -2, pKnee: 0, pElbow: 1.5, pKick: 0, pStamp: -1.5, pSlap: -3, pPalm: 0.5, pShove: -3, leapLand: -8, pbCue: -6, spinCock: -11.5, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, hookFire: -13, hookDry: -10, shellBack: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
   // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
   // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
   // level 3's (approved as they are) play at 1.
   // Clyde's gun had no sounds before the new set, so it keeps its own in both (the classic stand-in was a distant enemy's shot)
-  const OWN = new Set(['club_scan', 'club_crack', 'drone_tell', 'drone_dive', 'drone_down', 'noor_call', 'boss_servo', 'boss_phase', 'boss_charge', 'boss_clamp', 'club_motor', 'club_scream', 'wave_scream', 'club_bodyland', 'club_horror', 'club_darkhit', 'powerSlide', 'powerLeap', 'psReady', 'shoulderSlam', 'gigaFire', 'gigaWave', 'shotSlug', 'shotBreach', 'shotCannon', 'scrape_wood','scrape_clay','scrape_metal','scrape_tile','scrape_stone','roll_wood','roll_clay','roll_metal','roll_tile','roll_stone','chainRattle', 'neckCrack', 'flipCock', 'gunShoulder', 'shoulderRoll', 'gunTap', 'gunCheck', 'pChop', 'pFlick', 'pForearm', 'pArm', 'pKnee', 'pElbow', 'pKick', 'pStamp', 'pSlap', 'pPalm', 'pShove', 'pMass', 'pBrute', 'leapLand', 'pbCue', 'spinCock', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'blastJump', 'meathook', 'hookFire', 'hookDry', 'shellLoad', 'shellBack', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
+  const OWN = new Set(['club_scan', 'club_crack', 'drone_tell', 'drone_dive', 'drone_down', 'noor_call', 'boss_servo', 'boss_phase', 'boss_charge', 'boss_clamp', 'club_motor', 'club_scream', 'wave_scream', 'club_bodyland', 'club_horror', 'club_darkhit', 'shoulderSlam', 'gigaFire', 'gigaWave', 'shotSlug', 'shotBreach', 'shotCannon', 'scrape_wood','scrape_clay','scrape_metal','scrape_tile','scrape_stone','roll_wood','roll_clay','roll_metal','roll_tile','roll_stone','chainRattle', 'neckCrack', 'flipCock', 'gunShoulder', 'shoulderRoll', 'gunTap', 'gunCheck', 'pChop', 'pFlick', 'pForearm', 'pArm', 'pKnee', 'pElbow', 'pKick', 'pStamp', 'pSlap', 'pPalm', 'pShove', 'pMass', 'pBrute', 'leapLand', 'pbCue', 'spinCock', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'blastJump', 'meathook', 'hookFire', 'hookDry', 'shellLoad', 'shellBack', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
   // ── sounds asked for many times a second, baked (CS-183) ───────────────────────────────────────────────────────────────
   // The user, 2026-10-02: "akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the
   // audio goes mute". Measured (dev/scenarios/akimbo-audio.js, on an M4): every round of Twin Storm made three sounds (the shot,
@@ -3818,7 +3745,7 @@ registerProcessor('cs-tp', CsTp);`;
     drag.lp.frequency.setTargetAtTime(1800 + 4200 * k, t, 0.05); deepN.bladeDrag = (deepN.bladeDrag || 0) + 1;
   }
   function say(name, o = {}) {
-    if (!ok()) return; if (name === 'swing' && o.air && !realSfx) return; if (CLUB_SLICE && CLUB_SAY[name] && CLUB_SAY[name](o)) return; if (CG_SAY[name] && cgOn()) return CG_SAY[name](o); if (name === 'bladeDrag') return dragTick(o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = !OWN.has(name);
+    if (!ok()) return; if (name === 'swing' && o.air && !realSfx) return; if (CLUB_SLICE && CLUB_SAY[name] && CLUB_SAY[name](o)) return; if (name === 'bladeDrag') return dragTick(o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = !OWN.has(name);
     if (name in HOT && !baking()) return hot(name, classic ? 'c' : 'n', o, HOT[name]);
     if (classic) return e[0](o);
     trimDb = TRIM[name] || 0; wetK = Settings.get('sfxSpace'); try { e[1](o); } finally { trimDb = 0; wetK = 1; }
@@ -3826,7 +3753,7 @@ registerProcessor('cs-tp', CsTp);`;
   // the plain calls a fight makes many times a second (the enemy's own hit, death, block, swing), through the same door
   const HOT_FN = { enemyHit: 0, enemyDeath: 0, enemyBlock: (o) => ({ n: Math.min(6, o.n || 0) }), enemySwing: (o) => ({ heavy: !!o.heavy }) };
   const HOT_FN_SRC = {};
-  function hotFn(name, fn) { HOT_FN_SRC[name] = fn; const norm = HOT_FN[name]; return function (o = {}) { if (!ok()) return; if (CG_FN[name] && cgOn() && CG_FN[name](o || {}) !== false) return; if (deepPlay(name, o || {})) return; if (baking()) return fn(o); return hot(name, 'f', o || {}, norm); }; }
+  function hotFn(name, fn) { HOT_FN_SRC[name] = fn; const norm = HOT_FN[name]; return function (o = {}) { if (!ok()) return; if (deepPlay(name, o || {})) return; if (baking()) return fn(o); return hot(name, 'f', o || {}, norm); }; }
   // Baked ahead (Clyde chosen, a fight starting), so even the first shots are cheap. Resolves when the queue is empty.
   function prebake(names) {
     if (!ctx || ctx instanceof OfflineAudioContext || Settings.get('bakeSfx') === false) return Promise.resolve();
@@ -3912,7 +3839,7 @@ registerProcessor('cs-tp', CsTp);`;
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     cycleEngine, cycleBoost, cycleLand, cycleBump, cycleCrash, // (the cycle's: cycle.js)
     elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, holdStop, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
-    say, timeCatch, _air: () => (airV && airV.c === ctx ? { on: airV.on, level: airV.g.gain._glide || 0 } : null), get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
+    say, timeCatch, _air: () => (airV && airV.c === ctx ? { on: airV.on, level: airV.g.gain._glide || 0 } : null), get SFX() { return SFX; },
     get mixStats() { return { ...voxN, ducks: { ...voxN.ducks }, peakRank: voxN.peakRank.slice(), alive: ctx ? vlist().length : 0, limits: { rank: VLIM.slice(), total: VTOT } }; }, _mixReset: () => { Object.assign(voxN, { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } }); }, rankOf, weightOf, _duckTrace, _charged: (L) => { charged = { L, t: now() }; }, _mixTotal: (n) => { const w = VTOT; if (n) VTOT = n; return w; }, // (the checks and the Lab: a charge gathered to L, for the landing that spends it)
   };
   // every call from outside a voice of the mix (its rank, its limit, its ducks, its weight); the held beds and the controls pass straight through

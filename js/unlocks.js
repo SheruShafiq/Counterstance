@@ -29,7 +29,7 @@ const UNLOCKS = [
   // every movement ability from the start (the user, 2026-11-01: "Why do I not have access to all movement abilities in the longstreet... the
   // whole point of long streets is to have a good long exploration of movement abilities"; on HQ's proposal, "Yes, all movement"): the story's
   // beats still grant them, each a staged moment played once on its next use (day2.js's slope and bridge, unlockbeats.js's works), never a lock
-  { id: 'slide', at: 'start', what: 'the slide, the landing slide, the vault\'s slide (Clyde: Apex\'s, and the Power Slide)', site: 'movement.js (C), heavy.js (the Power Slide)' },
+  { id: 'slide', at: 'start', what: 'the slide, the landing slide, the vault\'s slide (Clyde: Apex\'s)', site: 'movement.js (C), heavy.js (the Power Slide)' },
   { id: 'grapple', at: 'start', what: 'the grapple (Clyde: the meathook)', site: 'movement.js (X)' },
   { id: 'chargedJump', at: 'start', what: 'the charged jump (Clyde: the held launch)', site: 'movement.js' },
   { id: 'bigAir', at: 'start', what: 'big air: the long flight\'s stretched clock', site: 'movement.js' },

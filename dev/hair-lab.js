@@ -107,8 +107,7 @@
   const relief = (c, k) => ({ ...c, path: c.path.map(([a, x, r]) => [a, x, 1 + (r - 1) * k]) });
   const reach = (c, dg) => { const p = c.path.map((q) => q.slice()), a0 = p[0][0], dir = a0 > p[p.length - 1][0] ? 1 : -1; if (Math.abs(p[0][1]) > 0.8) p[0][1] *= 1 + dg / 60; else if (a0 > 2.6) p[0][0] = a0 + dir * dg * D; return { ...c, path: p }; };
   const clydeBase = (c, crown = 1) => ({ ...c, seg: Math.max(c.seg || 12, 28), sides: 10, feather: 0.4, rootFade: 0.24, flat: (c.flat || 0.45) * 0.8, path: c.path.map(([a, x, r], i) => [a, x, i === 0 && !c.flow ? 0.997 : 1 + (r - 1) * lerp(0.4 * crown, 1, sstep(2.1, 2.9, a))]) });
-  CUT.vee.refit = { cap: 'veeFit', fit: true, tie: VEE_HAIR.blade.tie, get clumps() { return HAIR.veeHigh.map((c) => reach(relief({ ...c, rootFade: 0.15 }, FIT.vee.relief), FIT.vee.reach)); },
-    get strands() { return VEE_HAIR.blade.strands.map((sp) => sp.wrap ? { ...sp, at: [FIT.vee.lock[0], FIT.vee.lock[1], Math.sign(sp.at[2]) * FIT.vee.lock[2]] } : sp); } };
+  // (Vee's refit, the high ponytail's, went with it on 2026-12-10: the Try options row Vee hair settled on Shion's hime cut; in 953ddb08)
   CUT.clyde.refit = { cap: 'clydeFit', fit: true, get clumps() { return HAIR.clydeF.map((c) => { const k = clydeBase(c, FIT.clyde.crown); return { ...k, path: k.path.map(([a, x, r], i) => [i === 0 && Math.abs(x) > 0.8 ? a + FIT.clyde.reach * D * 0.5 : (i === 0 && a > 2.2 ? a + FIT.clyde.reach * D : a), Math.abs(x) > 0.8 ? x * FIT.clyde.sideX / 1.1 : x, r]) }; }); } };
   // the refit's cap (dress.js hairGeometry with three numbers changed): a finer grid round (today's 48 round by 14 down, on the sheet head's finer
   // facets, ends in teeth: the skin breaks through between its columns all along the hairline, a sawtooth in clay and in the dark), and its

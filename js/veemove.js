@@ -675,7 +675,7 @@ const VeeMove = {
       const L = m.ladder % VM.LADDER, was = (m.ladder - dt) % VM.LADDER;
       const at = (t) => L >= t && was < t;
       if (at(VM.LEAN_AT) && !m.leaned) this.startAct(P, m, 'lean');
-      else if (at(VM.HAIR_AT) && this.hairActAvailable()) this.startAct(P, m, 'hair');
+      else if (at(VM.HAIR_AT)) this.startAct(P, m, 'hair');
       else if (at(VM.GOOFY_AT)) this.startAct(P, m, cchance(0.1) ? 'dance' : 'stretch'); // (goofy once in ten, the user: "once every 10 times or something")
     }
     if (m.act) { m.act.u += dt / m.act.T; if (m.act.u >= 1) this.endAct(P, m); }
@@ -728,9 +728,7 @@ const VeeMove = {
   // tipped, VCX.KICK, VeeMove.bikiRest), the detent's click and a glint with a few warm sparks at the mouth
   iaiKick(P, m) { m.kick = { at: P.time }; Sound.say('vDrawLock'); this.lockGlint(P, 0.16, 3); },
   drawFx(P, soft) { this.hip(P, P.anim.pose, _vmA, _vmB); FX.star(_vmA.x, _vmA.y, _vmA.z, 0.5, { color: '#fff', life: 0.18 }); Sound.say('vDraw', { soft: !!soft }); }, // (soft: one she does by herself, not one the player asked for: a third of the level) // (its own sounds: the sound session's, js/deep-vee.js)
-  hairActAvailable() { return Variant.is('veeHair', 'shion') || Variant.is('veeHair', 'blade'); },
   startAct(P, m, k) {
-    if (k === 'hair' && !this.hairActAvailable()) return;
     m.act = { k, u: 0, T: { lean: 7.5, hair: 3.2, dance: 6.4, stretch: 3.4 }[k] };
     m.acts++;
     if (k === 'lean') { m.leaned = true; P.vGrip = VG.FWD; this.drawFx(P, true); }
@@ -940,18 +938,13 @@ const VeeMove = {
   act(P, p, m, t, b) {
     const A_ = m.act, u = clamp01(A_.u), env = (a, z) => Ease.inOutSine(clamp01(Math.min(u / a, (1 - u) / (1 - z))));
     if (A_.k === 'lean') this.leanOnSword(P, p, env(0.1, 0.9), b, false);
-    else if (A_.k === 'hair' && Variant.is('veeHair', 'shion')) {
+    else if (A_.k === 'hair') {
       const w = env(0.2, 0.76), tuck = sstep(0.3, 0.64, u);
       const cheek = [lerp(0.129, 0.154, tuck), lerp(0.204, 0.103, tuck), lerp(0.111, 0.069, tuck)];
       this.armPath(p, 'R', [null, [0.27, -0.05, 0.22], cheek], w);
       this.elbowTo(P, p, 'R', [1, -0.66, 0.26], sstep(0.4, 1, w));
       p.hdP += d2r(6) * w; p.hdY -= d2r(13) * w; p.roll += d2r(4) * w;
       p.sR += 0.016 * w; p.grip = 0;
-    } else if (A_.k === 'hair' && Variant.is('veeHair', 'blade')) {
-      // (the hands come up out at her sides and back over her shoulders, never through them; the tie behind her head, clear of it)
-      const w = env(0.18, 0.82), f = Math.sin(t * 9) * 0.012 * sstep(0.85, 1, w);
-      for (const [k, sg] of [['R', 1], ['L', -1]]) { this.armPath(p, k, [null, [sg * 0.44, -0.1, 0.16], [sg * 0.065, 0.23 + sg * f, -0.125]], w); this.elbowTo(P, p, k, [sg, 0.5, 0.35], sstep(0.55, 1, w)); }
-      this.mixPose(p, { hdP: d2r(14), grip: 0, sR: 0.025, sL: 0.025 }, w);
     } else if (A_.k === 'stretch') { // the arms up over her head, the back long, up on her toes a moment, then down
       // (up out at her sides, a long reach overhead, the elbows out: they had swung through her head on the way)
       const w = env(0.25, 0.7);

@@ -23,6 +23,12 @@ const Variant = {
     // built in for everyone at a run (SV.V_MIN, 4.5 m/s and up): the row gone with the B kong draft (vee-air.js VT, vaultPlan, vaultPose;
     // movement.js stateVaultDraft), recoverable from 953ddb08. Shipped's mantle (movement.js tryVault) stays: it still takes her slower, over a
     // top the speed vault can't take, and Clyde.)
+    // (2026-12-10, the director: "Clyde's slide, keep it on Apex as for Hit sounds leave it on Classic too, Vee's hair also on Shion Hime, her
+    // sword's the only optional thing". Built in, the rows gone with their losing code, all recoverable from 953ddb08: His slide → Apex,
+    // Sojourn's Power Slide gone (heavy.js powerSlide, powerLeap, psTick, its charges and HUD line; audio.js powerSlide, powerLeap, psReady);
+    // Combat Gods hits → Classic, the films' hits gone (audio.js's Combat Gods block, cgOn's branches, Sound.cgStats); Vee hair → Shion
+    // hime, the high ponytail gone (dress-heads.js VEE_HAIR.blade and HAIR.veeHigh, dress-figure.js's blade style and its tips' curl,
+    // veemove.js's ponytail hair act).)
     // (2026-12-10, the same pass, the rows settled on their defaults, each built in with its losing code gone, all recoverable from 953ddb08:)
     // (Blends → Inertial: the cross-fade into a procedural pose gone (rig.js inertial always; embodied.js popGuard always on).)
     // (Feet → Planted: rig.js footPlant always under a clip on the ground; As keyed gone.)
@@ -46,15 +52,6 @@ const Variant = {
     // (2026-11-01, HQ's call: The arcade rooftop → At night built in; the dusk rooftop gone with its code, js/world.js.)
     // (2026-10-25, HQ's pick: Title: Earth's rings → The crown built in, production too; today's metal rings and The capital gone with
     // their code, js/title.js.)
-    // CS-050 and CS-222, 2026-10-17 (HQ's brief, from RESEARCH "Jhanzou's Combat Gods" part 8's sound table): the films' hit sounds beside
-    // Classic; developer-only until the user picks. audio.js "Combat Gods hits" holds the recipes
-    cgHits: { dev: true, name: 'Combat Gods hits', short: 'CG hits', group: 'both',
-      opts: [['A', 'Classic', 'the hit sounds as they are'], ['B', "The films'", "weight as the sub's length and the snap's height (a light cut or clash about 40 ms of sub, a heavy 300 ms, the finisher a crack and a low tone held most of a second); no ring on a hit (the parry keeps its ring); a heavy cut's whoosh rising into the contact and the music dipping under it; everything on the contact, nothing waiting out the freeze"]] },
-    // CS-222 (5), 2026-10-25 (the user, FB-258: "I love Sojourns boosted slide in air and on ground, I really want it badly in my actual gameplay
-    // for Clyde too"; the card: "Sojourn's Power Slide beside the approved Apex slide"): developer-only until the user picks; A is the approved
-    // slide, untouched (heavy.js powerSlide holds B)
-    cSlide: { dev: true, name: 'His slide', short: 'Slide', group: 'clyde', coop: true,
-      opts: [['A', 'Apex', 'the approved slide: C at speed, no timer, the friction takes it; Shift in it boosts; a jump out of a fast one launches him'], ['B', "Sojourn's Power Slide", "C from any speed: a fixed slide, 13 m in a second; jump out of it at any moment and the leap goes long, 11 m; two charges, each back in 7 s (out of them, C is the Apex slide as before); he shoots all the way and knocks up who he slides into"]] },
     // (2026-10-25, FB-1043, HQ's pick for the user (docs/FINISH.md): Clyde: His parries → From the films built in, production too, the row
     // gone with Today's and Varied's code; Varied's limb picks kept inside the films' three shapes.)
     // (2026-10-19, FB-1014, the user: "I thought I already gave a verdict on those....": HQ's picks built in, production too, the rows

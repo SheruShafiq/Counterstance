@@ -274,17 +274,11 @@ function installGate(runReview) {
     for (const k of KEYS) key(k, false); P.walkToggle = false;
     return { samples: out, segs: segInfo };
   };
-  G.hairActs = async () => {
-    const was = Variant.get('veeHair'), out = [], presets = [...(Variant.defs.veeHair?.opts || []).map((o) => o[0]), 'legacy-unknown'];
-    for (const k of presets) {
-      if (k === 'legacy-unknown') Variant.v.veeHair = k; else Variant.set('veeHair', k);
-      P.vGrip = VG.SHEATH; const m = VeeMove.st(P); m.tr = null; m.act = null; P.vx = P.vz = 0;
-      const e0 = __errs.length; VeeMove.startAct(P, m, 'hair'); const started = m.act?.k === 'hair'; let ran = 0, nan = 0;
-      for (let f = 0; f < 3.4 * 120; f++) { window.__t += 1000 / 120; drive(window.__t); window.__fireTimers(); if (m.act?.k === 'hair') ran++; if (!Number.isFinite(P.J.haR.x + P.J.haL.y + P.J.head.z)) nan++; }
-      out.push({ preset: k, available: VeeMove.hairActAvailable(), started, ranTicks: ran, nan, errors: __errs.slice(e0).slice(0, 3) });
-    }
-    if (Variant.defs.veeHair?.opts?.some((o) => o[0] === was)) Variant.set('veeHair', was); else Variant.v.veeHair = was;
-    return out;
+  G.hairActs = async () => { // (her hair's act, Shion's hime cut: the only cut since 2026-12-10)
+    P.vGrip = VG.SHEATH; const m = VeeMove.st(P); m.tr = null; m.act = null; P.vx = P.vz = 0;
+    const e0 = __errs.length; VeeMove.startAct(P, m, 'hair'); const started = m.act?.k === 'hair'; let ran = 0, nan = 0;
+    for (let f = 0; f < 3.4 * 120; f++) { window.__t += 1000 / 120; drive(window.__t); window.__fireTimers(); if (m.act?.k === 'hair') ran++; if (!Number.isFinite(P.J.haR.x + P.J.haL.y + P.J.head.z)) nan++; }
+    return [{ preset: 'shion', started, ranTicks: ran, nan, errors: __errs.slice(e0).slice(0, 3) }];
   };
   G.setup = ({ hero, walkV2, station }) => {
     __reseed(3); Game.startPlayground(station - 1);

@@ -4,7 +4,7 @@
 // model viewer's turnaround pose, the weapon put away.
 //   node dev/tools/run.mjs dev/scenarios/closeup.js --arg hero=vee --arg part=bust      → dev/shots/close_vee_bust.png
 //   part: jaw (the head and neck), neck (the neck into the shoulders), upper (the head to the waist), bust, glutes, hips (the pelvis all round), hair (the head and what hangs from it), torso, legs (the waist to the floor), arms (the forearms and hands), feet, full
-//   --arg rows=clay,game,sil (which looks, in order)   --arg views=8 (or 4: front, side, back, other side)   --arg v=veeHair:blade (options)
+//   --arg rows=clay,game,sil (which looks, in order)   --arg views=8 (or 4: front, side, back, other side)   --arg v=veeSword:voidEdge (options)
 //   --arg isolate=1 excludes the viewer stand in clay (for ankle/sole inspection).
 //   --arg dist=0.6 (override the framing)   --arg pose=idle|run (the viewer's motions; turnaround by default)   --arg name=suffix
 const P = Player, HERO = ARGS.hero || 'vee', PART = ARGS.part || 'jaw', ROWS = String(ARGS.rows || 'clay,game,sil').split(','), NV = +(ARGS.views || 8);

@@ -2775,26 +2775,6 @@ check('godlike: the hero back at rest after every event', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : `${seen.length} events, her materials at rest after each (no hit flash, no held light, full world light)`) + errsOut() };
 });
 
-// CS-050 and CS-222 (2026-10-17): Try options → Combat Gods hits (audio.js). A: Classic, the new path never runs; B: a cut lands as the
-// films' hit, a heavy cut dips the score as it starts and leads with its whoosh before the blade can land, the guard's clash, a kill
-check('Combat Gods hits (CS-050)', () => {
-  const v0 = Variant.get('cgHits'), bad = []; errs0(); Sound.init(); Sound._force(true);
-  const go = (k, key) => {
-    const P = fresh(); Variant.set('cgHits', k); const e = spawnDummy('ronin', 0, 1.8); face(e); const s0 = Sound.cgStats; let led = -1, hit = -1;
-    P.startAttack(key, [0, 0]); for (let i = 0; i < 50; i++) { __run(1 / 60); const s = Sound.cgStats; if (led < 0 && s.lead > s0.lead) led = i; if (hit < 0 && s.hit > s0.hit) hit = i; }
-    const s = Sound.cgStats; return { led, hit, d: Object.fromEntries(Object.keys(s).map((q) => [q, s[q] - s0[q]])) };
-  };
-  try {
-    for (const key of ['s1', 'launcher']) { const r = go('A', key); if (Object.values(r.d).some((n) => n)) bad.push(`A ${key}: the new path ran (${JSON.stringify(r.d)})`); }
-    const L = go('B', 's1'); if (L.hit < 0) bad.push('B: a light cut never played its hit'); if (L.d.lead || L.d.dip) bad.push('B: a light cut was led or dipped');
-    const H = go('B', 'launcher'); if (H.hit < 0) bad.push('B: the launcher never played its hit'); if (H.d.dip !== 1) bad.push(`B: the launcher dipped ${H.d.dip} times`);
-    if (H.d.lead !== 1 || !(H.led >= 0 && H.led <= H.hit)) bad.push(`B: the launcher's whoosh at frame ${H.led}, its hit at ${H.hit}`);
-    const c0 = Sound.cgStats; Sound.enemyBlock({ n: 1 }); Sound.block({ heavy: true }); Sound.hurt({}); __run(0.2); Sound.killConfirm({}); const c = Sound.cgStats;
-    if (c.clash - c0.clash !== 2 || c.body - c0.body !== 1 || c.kill - c0.kill !== 1) bad.push(`B: clash ${c.clash - c0.clash}, body ${c.body - c0.body}, kill ${c.kill - c0.kill}`);
-    var note = `light hit at frame ${L.hit}; the launcher's whoosh at frame ${H.led}, its hit at ${H.hit}`;
-  } finally { Variant.set('cgHits', v0); Sound._force(false); }
-  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `A untouched; B: ${note}${errsOut()}` };
-});
 // CS-190 (2026-10-18): the talk test plays to its end: both heroes up with their eyes, the script's expressions on the beats, the glint on
 // the insert, back to play with nothing of theirs left in the scene; real time passes in a scene (the heroes' hair and eyes ran frozen)
 check('the talk test (CS-190)', () => {

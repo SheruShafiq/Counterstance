@@ -273,54 +273,6 @@ const HAIR = {
   // strands lifting off behind it in points, flowing on their own (fw, update)
   clydeF: null,
 };
-// (2026-10-06, evening, the user: "I like the pony tail the most on her but that's only because it's the one that looks the most normal... I
-// need something cooler for her"; the loose hair and the braid lost to the ponytail and went)
-// the high tail's scalp: everything drawn up to a tie high on the crown (γ ~126°): off the face over the top, the temples swept up and back,
-// the nape pulled up the back of the head
-HAIR.veeHigh = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-  // (2026-10-06, night: in clay the clumps were plates standing 6-12% off her skull, grooves between them and a ledge at the hairline: a
-  // helmet; the cap under them alone is already sleek. Now the cap carries the shape, thin (VEE_HAIR.blade.cap), and on it a few fine comb
-  // lines drawn up to the tie, each a leaf pointed at both ends (leaf), beginning a little behind the hairline so it stays a clean edge)
-  // (2026-11-30, the procedural rebuild: the six forehead comb lines went (from the front they read as a ribbed helmet); the cap alone is the
-  // scalp drawn up to the tie. In their place sharp asymmetric curtain bangs from a part on the upper forehead, swept round the temples to
-  // the cheekbones, every point kept above the eyes' almonds or outside their outer corners (measured on the sheet head, its own frame: the
-  // almond from 19° to 63° round from the nose, up to ~15°; the curtains pass it at ≥ 74° round below 16° up, the fringe's tips stop ≥ 24°
-  // up), sway off so no spring ever swings one across an eye. Paths as the others': [up from the face (deg), across, radius])
-  // (Pass 2, 2026-11-30: the two small fringe points read as eyebrows on a bare forehead; now eight layered wedges off a part a little to
-  // her right: four fringe blades fanning both ways across the upper forehead, every tip held >= 26 deg up (the almond tops out at ~15 deg:
-  // >= 2.2 cm clear), and two curtains a side, front and a longer layer behind, swept round the temples (>= 73 deg round while under 18 deg
-  // up) down past the cheekbones to the jaw)
-  // (Pass 3, 2026-11-30, the user: "Her hair is also not as good looking as I wanted": from the front the bangs lay flat on the cap and her
-  // head read as a bare egg. Now, after the battle sheet, sculpted and standing off the scalp (free: no refit relief): four upper bangs arching
-  // from the part out over the brows (tips >= 33 deg up, clear of the almonds), two wispy asymmetric tips between the brows, and two
-  // curtains a side swept round the temples (>= 76 deg round while under 20 deg up) down past the cheekbones, flaring out off the narrow jaw
-  // in crescent points, so the heart-V face is framed from the front and the 3/4)
-  // (Pass 4, 2026-11-30, the RTX probe: from the front at r 1.07 the bangs still merged into the dark cap, the forehead and temples bare.
-  // The same angles (so the same eye clearance: every point >= 33 deg up over the almonds, or >= 76 deg round below 20 deg up), now standing
-  // further off the scalp (r 1.12 to 1.24), broader and thicker (flat ~0.4), the curtains flaring out past the temples and cheekbones so
-  // they break her head's outline from the front and the 3/4)
-  // (Pass 5, 2026-11-30, the user: "the hair looks mad nice, save for the bangs or whatever she has at the very front of her head": standing
-  // 12-24% off the scalp the forehead bangs read as beetle horns over her brows and the curtains as detached brackets ( ) beside her cheeks.
-  // Now sleek parted curtain bangs that grow flush out of the hairline (r 1.0 → 1.075) and hug the head all the way: from a part on the
-  // upper forehead each sweeps diagonally across the outer forehead (>= 30° up there, clear of the almonds), round the temple (>= 74° round
-  // while under 20° up) and down along the cheekbone to a fine point beside the V of the jaw, a longer layer behind it; two hair-fine wisps
-  // across the forehead, close to it. Flat tapered blades with flatness 0.22. Waypoints written as [round from the nose, up, r] (P))
-  const B = (w, flat, path, o = {}) => out.push({ w, flat, feather: 0.4, taper: 1.0, sway: false, seg: 18, free: true, path, ...o });
-  const P = (ph, el, r) => { const p = ph * D, e = el * D, cx = Math.sin(p) * Math.cos(e), y = Math.sin(e), z = Math.cos(p) * Math.cos(e); return [Math.atan2(y, z), cx / Math.hypot(y, z), r]; };
-  for (const sd of [1, -1]) {
-    const L = sd > 0 ? 1 : 1.06; // (not mirrored: her right (sd -1) a touch longer)
-    // the front curtain: across the forehead, round the temple, down the cheekbone to a point at the jaw
-    B(0.22, 0.22, [P(sd * 6, 65, 1.0), P(sd * 26, 53, 1.03), P(sd * 50, 39, 1.05), P(sd * 70, 25, 1.06), P(sd * 80, 6, 1.065), P(sd * 80, -14, 1.065), P(sd * 76, -32 * L, 1.07), P(sd * 70, -46 * L, 1.075)], { taper: 0.95, seg: 26, feather: 0.3 });
-    // its longer layer behind, over the ear's front, ending a little lower
-    B(0.19, 0.22, [P(sd * 14, 67, 1.0), P(sd * 42, 55, 1.028), P(sd * 70, 38, 1.045), P(sd * 84, 18, 1.05), P(sd * 86, -6, 1.055), P(sd * 85, -28, 1.06), P(sd * 82, -48 * L, 1.068), P(sd * 76, -60 * L, 1.075)], { taper: 0.95, seg: 26, feather: 0.3 });
-  }
-  // two hair-fine wisps off the part across the forehead, lying close to it, tips well above the brows (>= 38° up)
-  B(0.055, 0.18, [P(-2, 67, 1.0), P(-12, 56, 1.02), P(-22, 46, 1.022), P(-28, 38, 1.022)], { taper: 1.2, feather: 0.5 });
-  B(0.045, 0.18, [P(4, 66, 1.0), P(12, 55, 1.02), P(17, 45, 1.022), P(19, 39, 1.022)], { taper: 1.2, feather: 0.5 });
-  for (const sd of [1, -1]) {
-    out.push({ w: 0.13, flat: 0.24, feather: 0.6, leaf: 0.7, sway: false, seg: 14, path: [C(200, sd * 0.42, 0.998), C(170, sd * 0.38, 1.024), C(142, sd * 0.2, 1.027), C(120, sd * 0.05, 1.018)] }); // (to the tie, higher since Pass 3)
-  }
-  return out; })();
 // Shion's hime cut on Vee (2026-12-01, the user: "I really love what over watch did with Shion's hair ... Recreate shion's hair on Vee?"),
 // in her own monochrome: a blunt fringe, hime cheek locks, flat rubber cables behind (VEE_HAIR.shion).
 // (Seamless pass, 2026-12-01, the user: "they feel disconnected to the top, feels like she has a cap on top of her hair, from the front
@@ -572,72 +524,9 @@ function shionHairShell(skull, R, S = [1, 1, 1]) {
 // frame), n points `seg` apart, a tube round it: r0 at the root swelling by `bulge` near it, tapering to `tip` by the power `taper`;
 // `flat` its thickness against its width (the width across her head). All of them lie against her
 // head, neck, shoulders and back (hairCollide)
-// (her hair, 2026-10-17: Fuller v2, the user's pick: "As for the hair I think fuller v2 is the way to go, except her side hairs, the one next to
-// her ears are too thick". Its line: the blade tail of her final design (2026-10-06, night: "This is it, this is our final design"), made
-// fuller (2026-10-16: "Iam sure they can look much prettier"; "I like the little upgrade he did"), then cleaner against Combat Gods (2026-10-17:
-// "further improvements"). The blade tail as it was, Fuller v1, a crop and its v2, a whip, a swallowtail and a bound tail went with the option)
+// her hair (VEE_HAIR): Shion's hime cut since 2026-12-01, the only one since 2026-12-10 (the high ponytail, its line from 2026-10-06 to
+// 2026-11-30, went with the Try options row Vee hair; in 953ddb08)
 const VEE_HAIR = {
-  // tied high on the crown, it rises out of the tie and arcs over before it falls (lift: the first points drawn toward a curve leaving
-  // the tie along a direction in the head's frame, [back, up, side], bending down, as much as stiff, fading over stiffN points). The root a
-  // round cord, narrow (Fuller v1's root was a slab on her crown from behind, 6.8 cm either side); the side locks leave the tie together and
-  // fan only toward their tips, so from behind a brush and not a spike; full to two thirds, then pointed (taper above 1), their lengths
-  // staggered and not mirrored; the tips curl softly out off her back (flick: the last flickN points drawn toward down-and-back, more toward
-  // the tip, a bias each frame so it still swings), and the curl lets go as she speeds up (flickFade: gone by 6 m/s), so standing it is
-  // anime's S and running one line off her head, as Combat Gods draws speed. The core low on her back stays clear. Two short locks at her
-  // ears, to the cheekbone, hanging at a stand and swept back along her temples at speed: fine lines (2026-10-17, "too thick": at 3 cm
-  // across, from the front at a run they stood out either side of her head like wings; 1.5 now, about Today's 2)
-  // (2026-11-30, the procedural rebuild: four sparse noodles read as a spider's legs from behind; now twelve layered ribbons out of one
-  // wrapped tie, so from behind and the side the tail is one lush mass: four broad ones packed at its core, four in a middle tier fanned a
-  // little wider and staggered in length, four long thin outer ones held more loosely (stiff 0.58) so they trail and whip through dashes,
-  // turns and cuts; the two cheek locks as before. All still on hairCollide and cap(1))
-  // (Pass 3, 2026-11-30, after the battle sheet: the tail tied higher on the crown (a knot and a wrapped tie: HeroFigure) so it crowns her
-  // silhouette from the front, and fanned into three tiers of crescent blades instead of one broom, swept to her right-back (RT: her right
-  // is the head frame's -x) so from the front it frames her right shoulder; flickFade lets the sweep go at speed, a straight plume when she
-  // sprints. Two short spikes stand out of the knot; four face-framing locks (two a side, staggered) hang past the cheekbones and flare out
-  // at the jaw (own: their own anchors, not HAIR_FIT's)
-  // (Pass 4, 2026-11-30, from the RTX probe sheets: the tie and the strands' roots now on one anchor (the tie wore no headS: a kink in
-  // profile); the bun-sized knot and the two spikes went, and the upper plumes no longer swing out sideways (from the front a croissant
-  // over her right brow, from behind a beret). Each blade now has a roll about its own line (fanned both ways about the tail's middle) and
-  // is twice as thick (flat 0.5): all lying across her head, at 0.24, from the side every one went edge-on, a fringe of noodles. They
-  // leave the tie up and back in one fountain, then fall back and a little to her right in three tiers)
-  blade: { clumps: 'veeHigh', tie: [0.58, 0.86], cap: [0.012, 0.008], strands: (() => { const RT = -1, T = (o) => ({ seg: 0.032, bulge: 0.016, tip: 0.0008, ...o }), at = (sd) => [0.58, 0.86, sd * 0.025];
-    return [
-      // the upper plumes: broad crescent blades arching high up and back out of the tie
-      T({ at: at(0), n: 18, r0: 0.036, taper: 1.9, flat: 0.52, roll: 0.35, lift: [0.58, 0.72, 0.18 * RT], stiff: 0.86, stiffN: 12, flick: [0.8, -0.3, 0.2 * RT], flickN: 7, flickW: 0.1, flickFade: 6 }),
-      T({ at: at(1), n: 16, r0: 0.033, taper: 1.9, flat: 0.52, roll: -0.55, lift: [0.66, 0.68, 0.02 * RT], stiff: 0.84, stiffN: 11, flick: [0.85, -0.3, 0.05 * RT], flickN: 7, flickW: 0.1, flickFade: 6 }),
-      T({ at: at(-1), n: 17, r0: 0.033, taper: 1.9, flat: 0.52, roll: 0.75, lift: [0.54, 0.70, 0.34 * RT], stiff: 0.86, stiffN: 12, flick: [0.75, -0.3, 0.35 * RT], flickN: 7, flickW: 0.1, flickFade: 6 }),
-      // the main body: lush blades down behind her right-back shoulder to the waist, staggered tips
-      T({ at: at(1), n: 22, r0: 0.04, bulge: 0.018, taper: 2.1, flat: 0.5, roll: -0.3, lift: [0.72, 0.62, 0.1 * RT], stiff: 0.76, stiffN: 10, flick: [0.6, -0.8, 0.15 * RT], flickN: 8, flickW: 0.08, flickFade: 6 }),
-      T({ at: at(-1), n: 20, r0: 0.038, bulge: 0.018, taper: 2.1, flat: 0.5, roll: 0.9, lift: [0.7, 0.6, 0.3 * RT], stiff: 0.74, stiffN: 10, flick: [0.55, -0.8, 0.35 * RT], flickN: 8, flickW: 0.08, flickFade: 6 }),
-      T({ at: at(0), n: 23, r0: 0.038, bulge: 0.018, taper: 2.1, flat: 0.5, roll: 0.25, lift: [0.76, 0.6, 0.18 * RT], stiff: 0.74, stiffN: 10, flick: [0.6, -0.8, 0.22 * RT], flickN: 8, flickW: 0.08, flickFade: 6 }),
-      T({ at: at(1), n: 19, r0: 0.034, bulge: 0.016, taper: 2.1, flat: 0.5, roll: -0.9, lift: [0.74, 0.58, -0.05 * RT], stiff: 0.72, stiffN: 9, flick: [0.55, -0.8, 0.0], flickN: 7, flickW: 0.08, flickFade: 6 }),
-      T({ at: at(-1), n: 21, r0: 0.033, bulge: 0.016, taper: 2.1, flat: 0.5, roll: 0.55, lift: [0.78, 0.56, 0.24 * RT], stiff: 0.72, stiffN: 9, flick: [0.55, -0.8, 0.3 * RT], flickN: 7, flickW: 0.08, flickFade: 6 }),
-      // the long outer wisps: sleek, looser, down to the hips, fanned a little wider; they trail and whip through dashes, turns and cuts
-      T({ at: at(0), n: 28, r0: 0.027, bulge: 0.012, taper: 1.8, flat: 0.48, roll: 1.05, lift: [0.7, 0.6, 0.32 * RT], stiff: 0.6, stiffN: 11, flick: [0.5, -0.8, 0.4 * RT], flickN: 9, flickW: 0.06, flickFade: 5 }),
-      T({ at: at(1), n: 25, r0: 0.025, bulge: 0.012, taper: 1.8, flat: 0.48, roll: -0.7, lift: [0.8, 0.55, -0.1 * RT], stiff: 0.52, stiffN: 8, flick: [0.55, -0.8, -0.05 * RT], flickN: 8, flickW: 0.06, flickFade: 5 }),
-      T({ at: at(-1), n: 27, r0: 0.024, bulge: 0.012, taper: 1.8, flat: 0.48, roll: 0.45, lift: [0.66, 0.62, 0.42 * RT], stiff: 0.58, stiffN: 11, flick: [0.45, -0.75, 0.5 * RT], flickN: 9, flickW: 0.06, flickFade: 5 }),
-      T({ at: at(0), n: 23, r0: 0.022, bulge: 0.012, taper: 1.8, flat: 0.48, roll: -0.4, lift: [0.82, 0.5, 0.05 * RT], stiff: 0.48, stiffN: 7, flick: [0.55, -0.8, 0.05 * RT], flickN: 7, flickW: 0.06, flickFade: 5 }),
-      // the face-framing locks: two a side, front and a longer one behind, staggered and not mirrored; down past the cheekbones, their
-      // points flaring out off the jaw (flick, held to a run: flickFade 9)
-      ...[1, -1].flatMap((sd) => [
-        { at: [-0.26, 0.3, 0.8 * sd], n: sd === RT ? 7 : 6, seg: 0.016, r0: 0.011, bulge: 0.002, taper: 1.3, flat: 0.3, tip: 0.0006, wrap: true, own: true, lift: [0.02, -0.98, 0.1 * sd], stiff: 0.78, stiffN: 6, flick: [-0.05, -0.85, 0.2 * sd], flickN: 4, flickW: 0.04, flickFade: 9 },
-        { at: [-0.08, 0.36, 0.86 * sd], n: sd === RT ? 9 : 8, seg: 0.016, r0: 0.010, bulge: 0.002, taper: 1.3, flat: 0.3, tip: 0.0006, wrap: true, own: true, lift: [0.08, -0.97, 0.12 * sd], stiff: 0.78, stiffN: 6, flick: [0.05, -0.85, 0.22 * sd], flickN: 5, flickW: 0.04, flickFade: 9 }, // (Pass 5: slimmer (1.7/1.5 → 1.2/1.1 cm), rooted closer, shorter (to the jaw, not the shoulder, where they glanced off the trapezius as whiskers) and hanging nearer the cheek, the flare at the jaw a quarter of what it was: they floated off it as whiskers)
-      ]),
-    ]; })() },
-  // Shion's hime cut (2026-12-01; the scalp's still pieces are HAIR.veeShion): no tie. Its hanging hair all live (Rope3, hairCollide, cap(1)).
-  // (Pass 2, 2026-12-01, the user: "it isnt typical pointy end hair but kike rubber flat canle looking hair almost with like some kinda weird
-  // clamp ends, you just gave Vee typical human hairs with pointy ends": flat molded plates cut square, never a point, the long ones
-  // clamped (hairClasp))
-  // (v8, 2026-12-01: v6's seven strips all the same width, outlined in bright wire both edges crown to waist, ended in a boxy row: a barcode
-  // from behind; v7's three slabs a plastic poncho. Now, as Shion's back (her 4K photo, the panel close-up): seven sculpted plates from the
-  // crown's apex, narrow and skull-hugging over the head (each on its own tier's radius, a few mm off the skull, so the crown is one sleek
-  // head of hair, its seams faint), down the back of the head in a slim column the head's own width, then fanning through the shoulder
-  // blades into a layered A-line: each plate a little wider toward its cut (panel: wN at the nape, wH at the hem, half widths), cambered
-  // across (camber: the light runs across it as on glossy anime hair), shingled like roof tiles (the centre on top, each pair a tier under
-  // the one inside it, a step darker: VEE_SHION_SHADE.tiers), and cut in clean steps: the outer wings shortest (to the shoulder blades) and
-  // slanted up outward (cut: how much higher its outer corner, m), each pair inside a clear step longer, the centre longest (to the waist),
-  // its cut a shallow V (v). The user, the same day: "the clamps ... were also gorgeous": the lit clamps back, on the centre and the two
-  // pairs beside it (clasp, their scale) and on the chest ribbons.)
   shion: { clumps: 'veeShion', cap: [0.004, 0.004, 0.0], strands: (() => {
     const T = (o) => ({ seg: 0.034, bulge: 0, tip: 0, taper: 1, flat: 0.2, own: true, wrap: true, cable: true, root: 0.58, ...o }), D = Math.PI / 180;
     const at = (ph, up, k = 1.01) => { const p = ph * D, h = Math.sqrt(Math.max(0, 1.0 - up * up)) * k; return [-Math.cos(p) * h, up * k, Math.sin(p) * h]; };
@@ -685,10 +574,6 @@ const VEE_SHION_SHADE = {
   // the centre back plate's spine motif, the accent on the pair beside it)
   printK: { curtain: 1, echo: 0.8, ribbon: 0.75, back: 1, flank: 0.6 }, printCol: '#fff3e7',
 };
-// her hair, the style (2026-12-01): Shion's hime cut the default; the approved high ponytail kept whole beside it
-Variant.defs.veeHair = { def: 'shion', name: 'Vee hair', short: 'Hair', group: 'vee',
-  opts: [['shion', 'Shion hime', 'hime-cut blunt bangs, twin front chest ribbons & layered Verlet back cascade'], ['blade', 'High ponytail', 'high crown tie & 12-blade Verlet ponytail']],
-  onSet() { Variant.rebuild('vee'); } };
 // Shion's hardware, the clamps on the chest ribbons' ends and the back plates' (v8, the user: "the clamps ... were also gorgeous, but god
 // knows where they went"). (v8.1, the user: their lit cores in Vee's own warm-white, her body prints' glow, not crimson): a sleek dark
 // gunmetal-obsidian housing, quiet dark gunmetal rails and trim, the core in the jaws and the tip on the collar lit warm-white

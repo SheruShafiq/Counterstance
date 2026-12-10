@@ -15,7 +15,7 @@ class HeroFigure extends Figure {
     const L = look, c = L.cloth, b = build;
     const isC = L === DRESS.clyde, refit = DEV_HOST;
     this.cB = isC && Variant.is('cLook', 'B'); // (his new look, 2026-11-23: cloth and steel; Try options or the model viewer, His look)
-    const hShade = !isC && Variant.is('veeHair', 'shion') ? VEE_SHION_SHADE : VEE_HAIR_SHADE; // (Shion's cables their own polymer, 2026-12-01)
+    const hShade = !isC ? VEE_SHION_SHADE : VEE_HAIR_SHADE; // (Shion's cables their own polymer, 2026-12-01)
     this.mSkin = T(L.skin); this.mHair = isC ? T(L.hair, { rimK: 0.45 }) : T(hShade.hex, hShade.o); // (hers, Pass 3 2026-11-30: VEE_HAIR_SHADE)
     this.mSkin.uniforms.uSheen.value = HEAD_SHEEN; this.mHair.uniforms.uSheen.value = HEAD_SHEEN * (isC ? 0.4 : hShade.sheen || 0.4); // (the hair too, much less: unlit beside the sheened skin, its edge was a dark band round the head; at 0.8 of the skin's it read as glossy plastic, a helmet)
     // (the head's own material, 2026-10-19, FB-994 (the user at high zoom: "the head doesn't quite connect to the body quite right"): the suit's
@@ -36,10 +36,10 @@ class HeroFigure extends Figure {
     { const R0 = b.headR, ext = headExtent(sheet), k = sheet.size || 1, L1 = L0 * k, cy1 = cy + (k - 1) * L0;
       this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = keptHead(R0, sheet, [cy1, L1], this.headS); }
     const hairWho = isC ? 'clyde' : 'vee', capLine = this.cB ? CLYDE_B_CAP : isC ? CLYDE_CAP[0] : (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3);
-    const shion = veeSuit && Variant.is('veeHair', 'shion'); // (her hair's style, 2026-12-01: Shion's hime cut, or the approved high ponytail)
-    const capVol = this.cB ? CLYDE_B_COMB : isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : shion ? (th, ph) => VEE_HAIR.shion.cap[0] + VEE_HAIR.shion.cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th) + VEE_HAIR.shion.cap[2] * (1 - sstep(0.95, 1.85, th)) * sstep(-0.6, 0.3, Math.sin(th) * Math.cos(ph)) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th); // (the hime cut's cap fuller, a sculpted crown under its panels)
+    const shion = veeSuit; // (her hair: Shion's hime cut, 2026-12-01)
+    const capVol = this.cB ? CLYDE_B_COMB : isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : shion ? (th, ph) => VEE_HAIR.shion.cap[0] + VEE_HAIR.shion.cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th) + VEE_HAIR.shion.cap[2] * (1 - sstep(0.95, 1.85, th)) * sstep(-0.6, 0.3, Math.sin(th) * Math.cos(ph)) : null; // (the hime cut's cap fuller, a sculpted crown under its panels)
     this.hairM = mesh(hairGeometry(b.headR, this.cB ? capLine : (refit ? (ph) => hairFitLine(hairWho, ph, capLine(ph)) : capLine), capVol, skullAt(this.headM.geometry), refit, this.cB ? [216, 40, 0.64] : null), this.mHair);
-    this.hairStyle = shion ? VEE_HAIR.shion : veeSuit ? { ...VEE_HAIR.blade, strands: VEE_HAIR.blade.strands.map((sp) => sp.wrap && !sp.own ? { ...sp, at: refit ? [HAIR_FIT.vee.lock[0], HAIR_FIT.vee.lock[1], Math.sign(sp.at[2]) * HAIR_FIT.vee.lock[2]] : [-0.04, 0.23, Math.sign(sp.at[2]) * 0.88] } : sp) } : null;
+    this.hairStyle = shion ? VEE_HAIR.shion : null;
     // Fit the approved cuts to the sheet skull: feathered roots, a lower crown, the same flowing points at the back.
     let clumps = this.cB ? HAIR.clydeKnot : (L.ponytail ? HAIR[this.hairStyle.clumps] : HAIR.clydeF).map((c) => L.ponytail ? { ...c, rootFade: 0.15 } : { ...c, seg: Math.max(c.seg || 12, 28), sides: 10, feather: 0.4, rootFade: 0.24, flat: (c.flat || 0.45) * 0.8, path: c.path.map(([a, x, r], i) => [a, x, i === 0 && !c.flow ? 0.997 : 1 + (r - 1) * lerp(0.4 * (refit ? HAIR_FIT.clyde.crown : 1), 1, sstep(2.1, 2.9, a))]) });
     if (refit && !this.cB) clumps = hairFitClumps(hairWho, clumps); // (look B's are drawn on the sheet skull as they are)
@@ -217,10 +217,10 @@ class HeroFigure extends Figure {
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
     // HQ passed the drawn-rush free hand (FB-1049); the same grip rule in production and co-op.
     HAND_SHAPES.make(); this.openHands = [mesh(HAND_SHAPES.base.clone(), suit), mesh(HAND_SHAPES.base.clone(), suit)]; this.handC = [0.4, 0.4]; this.handDrawn = [null, null];
-    if (!he) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
+    if (!he) { // her hair's strands (VEE_HAIR.shion)
       // (the tie, 2026-11-30: a crisp wrapped band, two turns stepping out along the tail's way off the crown (the lift's direction, [back,
       // up] in the head's frame: the group's +Z is the face's way, +Y up), so it rings the strands' roots instead of lying flat on the scalp)
-      const st = this.hairStyle || VEE_HAIR.blade;
+      const st = this.hairStyle;
       // (Pass 3: higher on the crown, its axis more upright, and under it a knot of hair, so the top-knot crowns her silhouette from the front)
       if (st.tie) { const g = this.tieM = new THREE.Group(), band = T('#26242d', { gloss: 0.6, rimK: 1.05, keep: 0.16 }), ax = new V3(0, 0.86, -0.5).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), ax);
         // (Pass 4: no knot under the tie, a tight gathered core, no bun)
@@ -1966,10 +1966,6 @@ class HeroFigure extends Figure {
         if (sp && sp.lift) { // (a tie's lift: the root's first points drawn toward a curve that leaves the tie along the style's direction and bends down, held less and less, so the tail arcs out of it and falls; pushed straight out, it hung in a hook)
           const L = sp.lift, d = this._lift || (this._lift = new V3()), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts, sideK = sp.flickFade ? Math.max(0.25, 1 - hs / (sp.flickFade * 1.4)) : 1; d.copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2] * sideK).normalize(); // (sideK: a styled sweep to one side lets go at speed, Pass 3)
           for (let i = 1; i <= sp.stiffN && i < pts.length; i++) { const p = pts[i], a = pts[i - 1], f = i / (sp.stiffN + 1), w = sp.stiff * (1 - f) * (1 - f) * (sp.front ? 1 - fk : 1); q.copy(d).lerp(_DOWN, f * 0.9).normalize(); p.x += (a.x + q.x * sp.seg - p.x) * w; p.y += (a.y + q.y * sp.seg - p.y) * w; p.z += (a.z + q.z * sp.seg - p.z) * w; }
-        }
-        if (sp && sp.flick) { // (the tips' curl, VEE_HAIR.blade: the last flickN points drawn along the style's direction (back off her, up), more toward the tip; a bias each frame, so it still swings)
-          const F = sp.flick, d = this._flk || (this._flk = new V3()), pts = r.a.pts, n = pts.length; d.copy(this._hZ).multiplyScalar(-F[0]).addScaledVector(this._hR, F[1]).addScaledVector(this._hX, F[2]).normalize();
-          for (let i = Math.max(1, n - sp.flickN); i < n; i++) { const p = pts[i], a = pts[i - 1], w = sp.flickW * (1 - (n - 1 - i) / sp.flickN) * (sp.flickFade ? Math.max(0, 1 - hs / sp.flickFade) : 1); p.x += (a.x + d.x * sp.seg - p.x) * w; p.y += (a.y + d.y * sp.seg - p.y) * w; p.z += (a.z + d.z * sp.seg - p.z) * w; }
         }
         if (sp && sp.cape) {
           // Shion's back fall, held in its shape (capeLat, capeBack): at a stand or a walk each point eased toward its place in the A-line and its
