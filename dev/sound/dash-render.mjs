@@ -4,6 +4,8 @@
 // one tool, rendering the game's own say('dash') / say('airDash') instead of a candidate. (2026-12-10)
 //   node dev/sound/dash-render.mjs --out scratch/vee_moves/dash/r6 [--log-only] [--base dir] [--only stand,air]
 //   --base dir: any js/<f>.js under dir replaces the tree's (a baseline's calls, e.g. the tree without a change)
+//   --unseeded: Math.random left as a session plays it (default: seeded 12345, which fixes every random draw, the shared modal() strike
+//   among them, and so hid how far sessions differ); --sessions N: the dashes alone in N fresh pages, <out>/s1..sN; --mixes sprint,chain3
 // Out: <out>/timelines.json, <out>/calls.txt (every call, frame by frame), <out>/dash_<scene>_{alone,alone_raw,mix}.wav, .mp3 of each.
 // Scenes: stand (a standing dash), sprint (out of a sprint), air (jump, dash in the air), chain3 (three chained out of a sprint),
 // nodash (a run, a jump, a stop, a charged jump: no dash) and ultra (the sprint charged and let go): logged only, for comparing every
@@ -17,7 +19,7 @@ import { execFileSync } from 'node:child_process';
 if (SOFTWARE) throw Error('the real GPU only');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
 const OUT = path.resolve(ROOT, opt('--out', 'scratch/vee_moves/dash/r6')), BASE = opt('--base', null), LOG_ONLY = argv.includes('--log-only');
-const ONLY = opt('--only', null)?.split(',');
+const ONLY = opt('--only', null)?.split(','), UNSEEDED = argv.includes('--unseeded'), SESSIONS = +opt('--sessions', 1), MIXES = opt('--mixes', null)?.split(',');
 fs.mkdirSync(OUT, { recursive: true });
 
 const SCENES = [
@@ -100,9 +102,9 @@ try {
   fs.writeFileSync(path.join(OUT, 'calls.txt'), txt.join('\n') + '\n');
   if (!LOG_ONLY) {
 
-  const render = async (pg, frames, mode, raw) => pg.evaluate(async ({ frames, mode, raw }) => {
+  const render = async (pg, frames, mode, raw) => pg.evaluate(async ({ frames, mode, raw, unseeded }) => {
     Settings.set('bakeSfx', false); Sound._deepOffline = true;
-    const LEAD = 0.25, TAIL = 0.6; let seed = 12345; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+    const LEAD = 0.25, TAIL = 0.6; let seed = 12345; if (!unseeded) Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
     const ev = []; let minF = Infinity, maxF = 0;
     for (const fr of frames) for (const [k, a] of fr.snd) {
       if (mode === 'alone' && !(k === 'say' && /^(dash|airDash)$/.test(a[0]))) continue;
@@ -113,15 +115,15 @@ try {
     const secs = mode === 'mix' ? LEAD + frames.length / 60 + TAIL : LEAD + (maxF - sh) / 60 + 0.7;
     const o = await Sound._renderTimeline(ev.map(([f, fn]) => [LEAD + (f - sh) / 60, fn]), secs, { raw }), b = o.buf;
     return { rate: b.sampleRate, L: Array.from(b.getChannelData(0)), R: Array.from(b.getChannelData(1)), made: o.made, threw: o.threw, peak: o.peak };
-  }, { frames, mode, raw });
-  const save = (n, r) => { wav(path.join(OUT, n + '.wav'), r.L, r.R, r.rate); console.log(`${n}: calls ${r.made} threw ${r.threw} peak ${r.peak} dBFS`); };
+  }, { frames, mode, raw, unseeded: UNSEEDED });
+  const save = (n, r) => { fs.mkdirSync(path.dirname(path.join(OUT, n)), { recursive: true }); wav(path.join(OUT, n + '.wav'), r.L, r.R, r.rate); console.log(`${n}: calls ${r.made} threw ${r.threw} peak ${r.peak} dBFS`); };
   const dashScenes = Object.keys(logs).filter((n) => !/^(nodash|ultra)$/.test(n));
   // Each set on a fresh page that has played nothing live: modal() builds its strike impulse once from Math.random, and the slab's low
   // modes are several dB louder or quieter by that draw; one built by the capture's live dash would differ from Neon's r5 renders' (those
   // were on fresh pages: the first offline render builds it from the render's seed)
   const url = page.url(), fresh = async (fn) => { const p2 = await run.browser.newPage({ viewport: { width: 640, height: 360 } });
     try { await p2.goto(url, { waitUntil: 'domcontentloaded' }); await p2.waitForFunction(() => typeof Sound !== 'undefined' && Sound._renderTimeline && typeof Menu !== 'undefined' && Menu.ready, null, { timeout: 120000 }); await deep(p2); await fn(p2); } finally { await p2.close(); } };
-  await fresh(async (p2) => { for (const n of dashScenes) { save(`dash_${n}_alone`, await render(p2, logs[n], 'alone', false)); save(`dash_${n}_alone_raw`, await render(p2, logs[n], 'alone', true)); } });
-  for (const n of dashScenes) await fresh(async (p2) => save(`dash_${n}_mix`, await render(p2, logs[n], 'mix', false))); // (a fresh page per mix: the beds keep their nodes)
+  for (let k = 1; k <= SESSIONS; k++) { const pre = SESSIONS > 1 ? `s${k}/` : ''; await fresh(async (p2) => { for (const n of dashScenes) { save(`${pre}dash_${n}_alone`, await render(p2, logs[n], 'alone', false)); save(`${pre}dash_${n}_alone_raw`, await render(p2, logs[n], 'alone', true)); } }); }
+  for (const n of dashScenes.filter((n) => !MIXES || MIXES.includes(n))) await fresh(async (p2) => save(`dash_${n}_mix`, await render(p2, logs[n], 'mix', false))); // (a fresh page per mix: the beds keep their nodes)
   }
 } finally { await run.close(); }

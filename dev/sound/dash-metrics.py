@@ -3,6 +3,8 @@
 # Metrics as Gemini 4 Neon's r5 analyze.py (scratch/vee_moves/dash/r5/analyze.py). (2026-12-10)
 #   python dev/sound/dash-metrics.py <dir> [<ref dir> <ref prefix>]
 #   e.g. python dev/sound/dash-metrics.py scratch/vee_moves/dash/r6 scratch/vee_moves/dash/r5/final candC_
+#   python dev/sound/dash-metrics.py --oneshot <dir> [<before dir>]: every <name>.wav there (dev/sound/oneshot-render.mjs), 300 ms from its
+#   onset, against the same name in <before dir>
 # Alone: from the clip's onset, 300 ms (chain3 900). Mix: from the first dash's frame (0.25 s lead + frame / 60), the same lengths.
 import sys, json, wave, os
 import numpy as np
@@ -44,6 +46,17 @@ def measure(p, start=None, win_ms=300):
             'centroid_hz': round(float(np.sum(f * P) / (np.sum(P) + 1e-18))),
             'flatness_300_6k': round(float(np.exp(np.mean(np.log(P[m] + 1e-18))) / np.mean(P[m] + 1e-18)), 3)}
 
+def oneshot(d, ref=None):
+    print(f"{'clip':12s} | {'peak':>6s} {'rms':>6s} {'dBA':>6s} {'cent':>6s} {'flat':>5s}" + (f" || {'before':>6s} {'rms':>6s} {'dBA':>6s} {'cent':>6s} {'flat':>5s} || {'dRMS':>5s} {'ddBA':>5s}" if ref else ''))
+    for f in sorted(os.listdir(d)):
+        if not f.endswith('.wav') or f.endswith('_raw.wav'): continue
+        a = measure(os.path.join(d, f)); line = f"{f[:-4]:12s} | {a['peak_db']:6.1f} {a['rms_active_db']:6.1f} {a['dBA_SEL']:6.1f} {a['centroid_hz']:6.0f} {a['flatness_300_6k']:5.3f}"
+        if ref and os.path.exists(os.path.join(ref, f)):
+            r = measure(os.path.join(ref, f)); line += f" || {r['peak_db']:6.1f} {r['rms_active_db']:6.1f} {r['dBA_SEL']:6.1f} {r['centroid_hz']:6.0f} {r['flatness_300_6k']:5.3f} || {a['rms_active_db'] - r['rms_active_db']:5.1f} {a['dBA_SEL'] - r['dBA_SEL']:5.1f}"
+        print(line)
+
+if __name__ == '__main__' and sys.argv[1] == '--oneshot':
+    oneshot(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None); sys.exit(0)
 if __name__ == '__main__':
     d = sys.argv[1]; ref = sys.argv[2] if len(sys.argv) > 2 else None; pre = sys.argv[3] if len(sys.argv) > 3 else 'candC_'
     out = {}

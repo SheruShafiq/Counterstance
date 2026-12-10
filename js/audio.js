@@ -617,18 +617,18 @@ registerProcessor('cs-tp', CsTp);`;
   // carrying on; a step under the pivot's launch and far under the rush's (I: 0.45 out of the walk, 0.6 from standing, 0.8 the sprint's
   // gear change, 1 the sprint's catch out of a dash)
   function driveKick(I = 0.6) {
-    if (!ok()) return; const t = now(), L = Math.pow(10, (10 * I - 12) / 20), o = out('sfx', 0), c = lvBus(o, L), d = hitBus(o, 1.6 + 0.4 * I, 0.75 * L, t + 0.45);
+    if (!ok()) return; const t = now(), L = Math.pow(10, (10 * I - 12) / 20), o = out('sfx', 0), c = lvBus(o, L), d = warmBus(o, 0.55 * L, 1.35, t + 0.45); // (r8, 2026-12-10: was hitBus, an un-oversampled hard drive)
     crack({ t, gain: 0.2, dest: c, f: 3200, d: 0.014 }); // the stiletto's crack, clean
     for (let i = 0; i < 3; i++) noise({ t: t + 0.002 + i * crand(0.005, 0.009), a: 0.0003, d: crand(0.002, 0.004), gain: (0.5 + 1.4 * I) * (1 - 0.25 * i), dest: c, filter: 'bandpass', f: crand(3400, 5200), q: 2 }); // the steel scratched over the grit: three chips (r2: was a 70 ms 3.4 -> 6 kHz hiss)
-    noise({ t, a: 0.003, d: 0.07 + 0.06 * I, gain: 1.0 + 2.6 * I, dest: d, filter: 'bandpass', f: 1500, f2: 700, q: 1.3, shaper: softCurve }); // the grit scraped back
-    noise({ buf: brown, t: t + 0.003, a: 0.003, d: 0.085 + 0.025 * I, gain: 1.0 + 1.2 * I, dest: d, filter: 'bandpass', f: 300, f2: 150, q: 1.2, shaper: softCurve }); // its chest, the brake's and pivot's family
+    noise({ t, a: 0.003, d: 0.07 + 0.06 * I, gain: 1.0 + 2.6 * I, dest: d, filter: 'bandpass', f: 1500, f2: 700, q: 1.3 }); // the grit scraped back
+    noise({ buf: brown, t: t + 0.003, a: 0.003, d: 0.085 + 0.025 * I, gain: 1.0 + 1.2 * I, dest: d, filter: 'bandpass', f: 300, f2: 150, q: 1.2 }); // its chest, the brake's and pivot's family
     tone({ type: 'sine', f: 105, f2: 50, t: t + 0.005, a: 0.004, d: 0.14 + 0.03 * I, gain: 0.9 - 0.1 * I, dest: c, fEnd: 0.075 }); // the push's kick, behind the crack
     // (2026-12-07 r2, the director's "air blow": the cloth's whip (a 2.5 -> 5.5 kHz band, 90 ms), the trousers' snap (70 ms) and the air she
     // tore into (a 0.15-0.22 s sweep), about half its A-weighted energy, are grains now: the cloth snapped taut, the trousers a beat behind,
     // and the grit she throws back trailing ~80 ms)
-    clothSnap(t + 0.008, 3, (0.6 + 1.6 * I) * MV_LV.dk, d); // the cloth's whip
-    clothSnap(t + 0.03, 2, (0.5 + 0.6 * I) * MV_LV.dk, d); // the trousers' snap
-    for (let i = 0, n = 3 + Math.round(4 * I), tt = t + 0.02; i < n; i++, tt += crand(0.01, 0.016)) grain(tt, (0.5 + 1.6 * I) * MV_LV.dk * (1 - 0.1 * i), d); // the grit thrown back
+    dashClothWhip(t + 0.008, (0.6 + 1.6 * I) * MV_LV.dk * 0.55 * L); // the cloth's whip (r8: was clothSnap, hard-clipped grains)
+    dashClothWhip(t + 0.03, (0.5 + 0.6 * I) * MV_LV.dk * 0.55 * L); // the trousers' snap
+    for (let i = 0, n = 3 + Math.round(4 * I), tt = t + 0.02; i < n; i++, tt += crand(0.01, 0.016)) grain(tt, (0.5 + 1.6 * I) * MV_LV.dk * (1 - 0.1 * i), d, undefined, undefined, null); // the grit thrown back (r8: no softCurve)
   }
   // (2026-12-07 r2, the director's "air blow": it was 97% air, a 0.22 s torn-air sweep, a low-mid rip, a cloth whip and an air slice. Now a
   // boot driving off the concrete: the toe's crack and its bite into the grit, grit pushed back, the push's low body and kick, the cloth
@@ -2014,11 +2014,11 @@ registerProcessor('cs-tp', CsTp);`;
     tone({ type: 'sine', f: 120, f2: 48, t, a: 0.002, d: 0.12, gain: 0.7 * k, dest: d });
   }
   // the levels of the moves' sounds rebuilt from contact (2026-12-07), each matched to the old one's A-weighted energy through the master chain
-  const MV_LV = { jp: 1.6, jpg: 2.5, as: 0.33, cf: 0.6, cr: 0.7, crt: 9, crf: 1, ld: 2.7, pl: 1.5, dk: 3 }; // (r2: pl pivotLaunch's contact, dk driveKick's grains, crt the release's debris and settle, crf its front) // (jpg: jumpPush's grit, crt: the release's tail: the master's limiter holds their fronts, so their level is in their length)
+  const MV_LV = { jp: 1.6, jpg: 2.5, as: 0.33, cf: 0.6, cr: 0.7, crt: 9, crf: 1, ld: 2.7, pl: 1.5, dk: 1.1 }; // (r2: pl pivotLaunch's contact, dk driveKick's grains (r8: 3 -> 1.1, its clipping gone), crt the release's debris and settle, crf its front) // (jpg: jumpPush's grit, crt: the release's tail: the master's limiter holds their fronts, so their level is in their length)
   // The player's dash: dashBurst / airBurst below (C, 2026-12-10). The variants before it (A, B and the five auditioned, DASH / DASH_LVS)
   // are in git at a0663bfe.
-  function grain(t, g, dest, f = crand(600, 1400), d = crand(0.004, 0.009)) { // one grain of grit: a low-mid crunch over a ~260 Hz body (the heel's)
-    noise({ t, a: 0.0004, d, gain: 1.6 * g, dest, filter: 'bandpass', f, f2: f * 0.7, q: 1.4, shaper: softCurve });
+  function grain(t, g, dest, f = crand(600, 1400), d = crand(0.004, 0.009), shaper = softCurve) { // one grain of grit: a low-mid crunch over a ~260 Hz body (the heel's) (shaper: null, clean)
+    noise({ t, a: 0.0004, d, gain: 1.6 * g, dest, filter: 'bandpass', f, f2: f * 0.7, q: 1.4, shaper });
     noise({ buf: brown, t, a: 0.001, d: 0.012, gain: 0.8 * g, dest, filter: 'bandpass', f: 260, q: 1.2 });
   }
   function clothSnap(t, n, g, dest) { // fabric snapped taut: n grains of 3-6 ms, 6-9 ms apart, hard-clipped (no swept band, no hiss)
@@ -2038,6 +2038,16 @@ registerProcessor('cs-tp', CsTp);`;
     if (!(drive > 0.01)) return o;
     const ws = ctx.createWaveShaper(); ws.curve = warmCurve(drive); ws.oversample = '4x';
     ws.connect(o); retire(ws, until); return ws;
+  }
+  // the dash's own strike for its slab (modal): the shared one is drawn once a session from Math.random, and by that draw the slab's low
+  // modes came out 3-8 dB apart and its centroid 150-1450 Hz (Neon, 8 sessions, 2026-12-10: thin draws hollow and clicky). This one is the
+  // same shape from a fixed seed, picked by measurement against the approved renders (scratch/vee_moves/dash/r5/final, r7/s6)
+  // (seed 21 of 200: in two unseeded sessions each, stand, sprint and chain3 alone within 0.5 dB RMS and 11% centroid of r7/s6)
+  let dashImpBuf = null;
+  function dashImp() {
+    if (dashImpBuf && dashImpBuf.sampleRate === ctx.sampleRate) return dashImpBuf;
+    const b = ctx.createBuffer(1, 96, ctx.sampleRate), d = b.getChannelData(0); let q = 21; const r = () => (q = (q * 48271) % 2147483647) / 2147483647;
+    d[0] = 1; for (let i = 1; i < 96; i++) d[i] = (r() * 2 - 1) * Math.exp(-i / 14) * 0.6; return (dashImpBuf = b);
   }
   function dashScale(o = {}) {
     if (o && o.back) return 0.12;
@@ -2079,7 +2089,7 @@ registerProcessor('cs-tp', CsTp);`;
     });
     const t2 = t + (k < 0.35 ? 0.01 : 0.014);
     dashGlint({ f: 4550, fEndRatio: 0.99, ratio: 1.5, t: t2, d: 0.024 + 0.012 * k, gain: 0.13 + 0.1 * k, dest: clean, verbAmt: 0.02 });
-    modal({ t: t2, mat: 'slab', pitch: lerp(0.66, 0.46, k), gain: 0.65 + 0.42 * k, dest: warm, damp: 0.38, verbAmt: 0.02 });
+    modal({ t: t2, mat: 'slab', pitch: lerp(0.66, 0.46, k), gain: 0.65 + 0.42 * k, dest: warm, damp: 0.38, verbAmt: 0.02, imp: dashImp() });
     dashSlabCrack(t2 + 0.001, 0.8 + 0.48 * k, warm);
     const sF0 = lerp(86, 72, k), sF1 = lerp(42, 31, k), sDur = lerp(0.115, 0.22, k);
     tone({ type: 'sine', f: sF0, f2: sF1, t: t2 + 0.004, a: 0.003, d: sDur, gain: 0.44 + 0.2 * k, dest: clean, fEnd: lerp(0.055, 0.1, k) });
@@ -2609,10 +2619,10 @@ registerProcessor('cs-tp', CsTp);`;
     body: { f: 180, r: [1, 1.43, 2.1, 2.9], d: [0.05, 0.04, 0.03, 0.02], g: [1, 0.6, 0.4, 0.2] },
   };
   let impBuf = null;
-  function modal({ t = now(), mat = 'katana', pitch = 1, gain = 0.3, dest, damp = 1, verbAmt = 0 }) {
+  function modal({ t = now(), mat = 'katana', pitch = 1, gain = 0.3, dest, damp = 1, verbAmt = 0, imp = null }) { // (imp: a strike of the sound's own, the dash's dashImp; else the shared one)
     const M = MAT[mat], s = ctx.createBufferSource();
-    if (!impBuf || impBuf.sampleRate !== ctx.sampleRate) { impBuf = ctx.createBuffer(1, 96, ctx.sampleRate); const d = impBuf.getChannelData(0); d[0] = 1; for (let i = 1; i < 96; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 14) * 0.6; } // the strike: a spike and a breath of noise (~2 ms)
-    s.buffer = impBuf; const eg = ctx.createGain(); eg.gain.value = 1; s.connect(eg);
+    if (!imp && (!impBuf || impBuf.sampleRate !== ctx.sampleRate)) { impBuf = ctx.createBuffer(1, 96, ctx.sampleRate); const d = impBuf.getChannelData(0); d[0] = 1; for (let i = 1; i < 96; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 14) * 0.6; } // the strike: a spike and a breath of noise (~2 ms)
+    s.buffer = imp || impBuf; const eg = ctx.createGain(); eg.gain.value = 1; s.connect(eg);
     M.r.forEach((r, i) => {
       const f = M.f * pitch * r * (1 + crand(-0.012, 0.012)); if (f > 18000) return; const dec = M.d[i] * damp;
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = Math.min(900, Math.PI * f * dec / 6.9); // Q from the decay time (-60 dB)
