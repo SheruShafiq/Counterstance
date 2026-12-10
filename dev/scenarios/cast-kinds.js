@@ -4,7 +4,7 @@
 //   node dev/tools/run.mjs dev/scenarios/cast-kinds.js --size 1280x720 → dev/shots/cast_kinds_*.png
 await import('/dev/drive.js');
 const tag = 'cast_kinds', P = Player, out = [], info = {};
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3); PG.invulnerable = true;
 const KINDS = ['ronin', 'gunner', 'brute', 'dancer', 'caster', 'duelist', 'herald'], x0 = P.x, z0 = P.z + 6, xs = (i) => x0 + 5.4 - i * 1.8;
 const L = KINDS.map((k, i) => { const e = Enemies.spawn(k, xs(i), z0, { spawn: 'none' }); e.yaw = Math.PI; e.cooldown = 99; e.state = 'idle'; return e; });

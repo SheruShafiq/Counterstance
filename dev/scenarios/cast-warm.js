@@ -1,6 +1,6 @@
 // Cast.warm (the seamless lane, 2026-11-05): a look built ahead for the next place is a cache hit when that place's figure asks for it, and
 // the same body. node dev/tools/run.mjs dev/scenarios/cast-warm.js
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.2);
+__reseed(5); Game.startPlayground(9); __run(0.2);
 const out = [], m0 = Game.mode, p0 = Campaign.place, sd = CAST_CROWD[5];
 const t0 = performance.now(), w1 = Cast.warm('townsfolk', { seed: sd, trade: 'dock' }, 'port'), ms = performance.now() - t0, w2 = Cast.warm('townsfolk', { seed: sd, trade: 'dock' }, 'port');
 Game.mode = 'campaign'; Campaign.place = 'port'; const h0 = CAST_LOOKC.hits, b0 = CAST_LOOKC.built, q = Cast.person('townsfolk', 0, 0, 0, { seed: sd, trade: 'dock' }), hit = CAST_LOOKC.hits - h0, built = CAST_LOOKC.built - b0;

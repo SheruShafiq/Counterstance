@@ -5,7 +5,7 @@
 //   --arg offwarm=1: the bake frames timed with the far tier off (the scene's own first frames, to tell its cost apart) · --arg n=60: the crowd
 await import('/dev/drive.js');
 const tag = 'cast_far', P = Player, out = [], info = {};
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3); PG.invulnerable = true;
 const x0 = P.x, z0 = P.z, who = ['priest', 'tobias', 'noor', 'rafe'], N = ARGS.n || 60, crowd = [];
 for (let i = 0; i < N; i++) { const d = 26 + (i / N) * 44, a = ((i * 0.618) % 1 - 0.5) * 1.1, w = i % 9 === 4 ? who[(i / 9 | 0) % 4] : 'townsfolk';

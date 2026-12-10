@@ -1069,9 +1069,7 @@ check('clyde', () => {
   let e = dummy(8); __run(0.2); let h = e.hp; const a0s = P.gun.ammo; for (let i = 0; i < 3; i++) { aimCross(e, 2); tap('Mouse0'); __run(0.65); } if (!(h - e.hp > 0) || P.gun.ammo !== a0s - 3) bad.push('shots'); out.push(`3 blasts −${Math.round(h - e.hp)}, ${P.gun.ammo} left`);
   { __run(0.8); P.gun.ammo = 0; P.gun.rel = 0; tap('KeyR'); __run(0.05); const G = P.gun; if (!(G.rel > 0)) { Gun.startReload(P); __run(0.02); } for (let i = 0; i < 400 && G.rel > 0; i++) { if (1 - G.rel / G.relDur > GUN.SWEET[0] + 0.02) { tap('KeyR'); break; } __run(1 / 60); } __run(0.05); if (!(G.breaker && G.ammo >= GUN_LADDER[G.ladder].mag)) bad.push('reload'); out.push(`gold reload: breaker ${G.breaker}, ${G.ammo} shells`); }
   // his Counters (2026-10-03): the Spree (a press: a dash and a spin), the Dome (hold: both guns), the Sun Gun (hold, let go: the beam)
-  const pullChoice = Variant.get('cPull');
-  try { for (const [debt, form] of [[9, 'spree'], [13, 'pull'], [13, 'spree'], [17, 'dome'], [24, 'sun']]) {
-    Variant.set('cPull', form === 'spree' && debt === 13 ? 'A' : Variant.defs.cPull.def);
+  for (const [debt, form] of [[9, 'spree'], [13, 'pull'], [17, 'dome'], [24, 'sun']]) {
     fresh(); Player.setHero('clyde', true); e = dummy(7); __run(0.1); Combat.debt = debt; hold('KeyE', true); __run(PL.GATHER_LEVELS[0] + 0.15); hold('KeyE', false); __run(0.3);
     const got = P.pull ? 'pull' : P.gun.form; h = e.hp;
     if (form === 'pull') {
@@ -1082,7 +1080,7 @@ check('clyde', () => {
     aimCross(e); if (form === 'spree') { tap('Mouse0'); __run(1.3); } else { mouse(0, true); for (let i = 0; i < 6; i++) { if (form === 'sun') aimCross(e, 1); __run(0.2); } mouse(0, false); __run(0.4); }
     const d = Math.round(h - e.hp); if (got !== form || !(d > 0)) bad.push(form); out.push(`${form} −${d}`); P.gun.formT = 0; __run(0.3);
     if (P.gun.form || Cam.focus || P.state === 'dome') bad.push(form + ' left behind');
-  } } finally { Variant.set('cPull', pullChoice); }
+  }
   // the bugs the user met (2026-10-02, "the Clyde is so buggy"): clicks during the cooldown were thrown away; a standing swordsman's
   // guard stopped every round; a phantom blade trail swung with him; a Counter's gun wouldn't fire its first presses
   fresh(); Player.setHero('clyde', true); e = spawnDummy('ronin', 0, 8, 1e5); e.guards = (q) => Enemy.prototype.guards.call(e, q); face(e); __run(0.2); aimCross(e);
@@ -2063,12 +2061,11 @@ check('embodied', () => {
   const saved = { ...Variant.v }, bad = [], out = {}; const need = (v, why) => { if (!v) bad.push(why); };
   try {
     const P = fresh(); P.setHero('vee', true);
-    Variant.v.feetStep = 'A'; // (Embodied's own support foot, measured alone: with the planted feet, B, the Animator holds them, rig.js footPlant, and this stands aside)
     const e = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, onGround: true, scale: 1, hero: 'vee', build: BUILD.vee, state: 'attack', anim: new Animator(), J: newJoints() };
     copyPose(A.STANCE, e.anim.pose); solveRig(e, e.J); Embodied.step(e, 1 / 120); e.anim.play(A.slash1);
     let rawSlip = 0, visualSlip = 0, n = 0, rawStart, visualStart, maxBone = 0, maxContact = 0;
     for (let i = 0; i < 60; i++) {
-      const dt = 1 / 120; e.vz = i < 22 ? 2.4 : 0; e.z += e.vz * dt; e.anim.update(dt, e); solveRig(e, e.J);
+      const dt = 1 / 120; e.vz = i < 22 ? 2.4 : 0; e.z += e.vz * dt; e.anim.update(dt); solveRig(e, e.J); // (no entity: Embodied's own support foot, measured alone, without rig.js footPlant's planted feet)
       const authored = JSON.stringify(e.anim.pose), state = [e.x, e.y, e.z, e.vx, e.vy, e.vz, e.anim.clipT].join(); Embodied.step(e, dt);
       need(JSON.stringify(e.anim.pose) === authored && state === [e.x, e.y, e.z, e.vx, e.vy, e.vz, e.anim.clipT].join(), 'visual solver changed gameplay');
       const s = e.embodied, J = s.joints, F = s.foot;
@@ -3288,18 +3285,17 @@ check('a calm hint retires unused (CS-202)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
 check('the cast by default (CS-191)', () => {
-  const bad = [], out = []; errs0(); const P = fresh(), v0 = Variant.v.cast;
-  try { delete Variant.v.cast; if (Variant.get('cast') !== 'B') bad.push(`the default is ${Variant.get('cast')}`);
+  const bad = [], out = []; errs0(); const P = fresh();
+  try {
     for (const [type, k] of Object.entries(CAST_ENEMY)) { const q = Enemies.spawn(type, P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); if (!(q.fig instanceof CastFigure) || q.fig.kind !== k) bad.push(`${type}: not ${k}'s body`); q.alive = false; q.dispose && q.dispose(); }
     Enemies.list = Enemies.list.filter((e) => e.alive); if (!bad.length) out.push(`seven kinds, each its person: ${Object.values(CAST_ENEMY).join(', ')}`);
-  } finally { if (v0 === undefined) delete Variant.v.cast; else Variant.v.cast = v0; fresh(); }
+  } finally { fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
 if (TOMBAUGH_WORKERS) check('Tombaugh workers', () => {
-  errs0(); const P = fresh(), bad = [], people = [], foes = [], remote = new Map(Net.remote), variant = Variant.get('cast');
+  errs0(); const P = fresh(), bad = [], people = [], foes = [], remote = new Map(Net.remote);
   const expect = (ok, why) => { if (!ok) bad.push(why); };
   try {
-    Variant.set('cast', 'B');
     for (const [trade, near, far] of [['dock', DOCK_RETURN, DOCK_PULL], ['reactor', REACTOR_CHECK, REACTOR_DRIVE], ['port', CUSTOMER_PUSH, CUSTOMER_PUSH]]) {
       const w = Cast.person('townsfolk', P.x + 3, P.z, 0, { seed: 21, trade }), e = Cast.take(w, {}); people.push(w); foes.push(e);
       e.animate(1 / 60); e.render();
@@ -3324,13 +3320,13 @@ if (TOMBAUGH_WORKERS) check('Tombaugh workers', () => {
     expect(new V3().setFromMatrixColumn(e.fig.bones[1].matrixWorld, 2).dot(e.J.faceF) > 0.94, 'skull lost the gaze');
     const tutor = Enemies.spawn('ronin', P.x + 8, P.z, { simple: true }); foes.push(tutor); expect(!tutor.worker && tutor.stancePose === ETYPES.ronin.stance, 'tutorial stance changed');
   } finally { Net.remote.clear(); for (const [id, e] of remote) Net.remote.set(id, e); for (const w of people) w.fig.dispose();
-    for (const e of foes) if (Enemies.list.includes(e)) { e.alive = false; e.dispose(); } Enemies.list = Enemies.list.filter((e) => !foes.includes(e)); Variant.set('cast', variant); fresh(); }
+    for (const e of foes) if (Enemies.list.includes(e)) { e.alive = false; e.dispose(); } Enemies.list = Enemies.list.filter((e) => !foes.includes(e)); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'three resident loadouts, both ranges, shared bodies on the guest, wrist tell, planted shoe and gaze') + errsOut() };
 });
 check('cast (CS-191)', () => {
-  const bad = [], out = []; errs0(); const P = fresh(), v0 = Variant.get('cast');
+  const bad = [], out = []; errs0(); const P = fresh();
   try {
-    Variant.set('cast', 'B'); const e = Enemies.spawn('brute', P.x, P.z + 4, { spawn: 'none', boss: true, bossId: 'hal' }); e.cooldown = 99; __run(0.3); e.cooldown = 99; __run(0.3);
+    const e = Enemies.spawn('brute', P.x, P.z + 4, { spawn: 'none', boss: true, bossId: 'hal' }); e.cooldown = 99; __run(0.3); e.cooldown = 99; __run(0.3);
     const f = e.fig; if (!(f instanceof CastFigure) || !f.body) bad.push('Hal is not the cast\'s');
     else { if (!(f.verts < 6000)) bad.push(`${f.verts} vertices`); { const q = f.sections, knee = Math.min(q.thR[7], q.shR[0]), calf = Math.max(q.shR[2], q.shR[3]); if (!(knee < q.thR[3] && q.shR[7] < calf)) bad.push(`the knee ${knee}, the thigh ${q.thR[3]}, the calf ${calf}, the ankle ${q.shR[7]}: a taper lost`); else out.push(`the knee ${(knee / q.thR[3]).toFixed(2)} of the thigh, the ankle ${(q.shR[7] / calf).toFixed(2)} of the calf`); } const nb = f.bones[CAST_BONES.indexOf('head')]; const p = new THREE.Vector3().setFromMatrixPosition(nb.matrixWorld); if (p.distanceTo(e.J.neck) > 0.01) bad.push('the head\'s bone off the neck');
       const visible = []; f.group.traverse((o) => { if (o.isMesh && o.visible && !o.userData.castHidden && o !== f.shadow) visible.push(o); }); if (visible.length > 3) bad.push(`${visible.length} meshes drawn`);
@@ -3478,10 +3474,7 @@ check('cast (CS-191)', () => {
       f.x = c.x; f.z = c.z + 10; f.draw(); if (!f.fig.group.visible) bad.push('a townsperson at 10 m not on its body'); f.fig.dispose();
       const q = Enemies.spawn('ronin', c.x, c.z + 30, { spawn: 'none' }); q.cooldown = 99; __run(0.05); if (!q.fig.group.visible) bad.push('an enemy at 30 m lost its body');
       if (K) out.push(`far: an instance of ${K.geo.userData.verts} points past ${CAST_FAR} m, a body nearer, an enemy always its body`); }
-    // the option off in memory only, never saved: a check killed here (the app's restart, 2026-11-05) left 'A' in the headless profile's
-    // storage, and every later run there played the old mannequins (QA's grey figures at Chapter 7's turn)
-    Variant.v.cast = 'A'; const o = Enemies.spawn('brute', P.x - 2, P.z + 4, { spawn: 'none', boss: true, bossId: 'hal' }); if (o.fig instanceof CastFigure) bad.push('with the option off, Hal still the cast\'s'); else out.push('off: the mannequin');
-  } finally { Variant.set('cast', v0); fresh(); }
+  } finally { fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : out.join(' · ')) + errsOut() };
 });
 
@@ -3628,7 +3621,7 @@ check('Vee rush hand: local and partner', () => {
 // The measured option must stay a connected skin and switching back must restore the approved body exactly (CS-208).
 // FB-1089: the old centre fill made two extra ridges inside the breasts. Check the resulting surface, not just its inputs.
 check('sheet bust: two continuous volumes', () => {
-  const save=Variant.get('sheetBody'),bad=[],out=[];Variant.v.sheetBody='B';
+  const bad=[],out=[];
   try {const S=suitShape('vee',BUILD.vee,DRESS.vee),q=[0,0];
     for(const v of [.48,.54,.60,.66,.72]){const z=[],x=[];for(let i=0;i<=400;i++){torsoXZ(S.torsoRows,S.vTop,DRESS.vee.round,v,.5+i/400*(Math.PI-1),0,0,1,1,q);x.push(q[0]);z.push(q[1]);}
       const peaks=[];for(let i=1;i<400;i++)if(z[i]>z[i-1]&&z[i]>z[i+1])peaks.push(x[i]);
@@ -3637,50 +3630,46 @@ check('sheet bust: two continuous volumes', () => {
     }
     const F=S.torsoRows.form.bust,h=1e-5;
     for(const v of [F.v-F.lo,F.v,F.v+F.hi]){const a=bustVolume(F,v-h,F.apart,Math.PI/2),b=bustVolume(F,v,F.apart,Math.PI/2),c=bustVolume(F,v+h,F.apart,Math.PI/2);if(Math.abs((c-b)/h-(b-a)/h)>.001)bad.push('sharp change of slope');}
-  }finally{Variant.v.sheetBody=save;}
+  }finally{}
   return {ok:!bad.length,detail:bad.length?bad.join(' · '):'five front sections: two symmetric volumes each; continuous lower/upper attachment and apex'};
 });
 
 // FB-1167: a blend through the old pec plate made a second crest below the collarbones, even at rest.
 check('sheet chest: no collarbone shelf', () => {
-  const save=Variant.get('sheetBody'),bad=[],q=[0,0];Variant.v.sheetBody='B';
+  const bad=[],q=[0,0];
   try {const S=suitShape('clyde',BUILD.clyde,DRESS.clyde);
     for(let j=0;j<17;j++){const th=.55+j/16*(Math.PI-1.1);let last=Infinity;
       for(let i=0;i<=190;i++){const v=.74+i*.002;torsoXZ(S.torsoRows,S.vTop,DRESS.clyde.round,v,th,0,0,1,1,q);
         if(!Number.isFinite(q[1])||q[1]>last+.00005){bad.push('secondary chest ridge at '+v.toFixed(3));break;}last=q[1];}}
-  }finally{Variant.v.sheetBody=save;}
+  }finally{}
   return {ok:!bad.length,detail:bad.length?bad.join(' · '):'17 front profiles taper continuously from upper pecs to the neck; no secondary ridge'};
 });
 
 // FB-1178: no overlapping trouser cut edges, floating mounts, or open toe/heel holes; actual moving meshes.
 check('model joins: cloth and feet', () => {
-  const P=fresh(),save=Variant.get('sheetBody'),out=[],bad=[];errs0();
+  const P=fresh(),out=[],bad=[];errs0();
   const boundary=(g)=>{const E=new Map(),I=g.index.array,used=new Set();for(let i=0;i<I.length;i+=3)for(let j=0;j<3;j++){const a=I[i+j],b=I[i+(j+1)%3],k=Math.min(a,b)+':'+Math.max(a,b);used.add(a);used.add(b);const e=E.get(k)||{a,b,n:0,w:0};e.n++;e.w+=a<b?1:-1;E.set(k,e);}
     const nb=new Map();let wrong=0;for(const e of E.values()){if(e.n>2||(e.n===2&&e.w))wrong++;if(e.n===1){for(const [a,b] of [[e.a,e.b],[e.b,e.a]]){if(!nb.has(a))nb.set(a,[]);nb.get(a).push(b);}}}
     const seen=new Set();let loops=0;for(const v of nb.keys())if(!seen.has(v)){loops++;const stack=[v];while(stack.length){const a=stack.pop();if(seen.has(a))continue;seen.add(a);for(const b of nb.get(a))stack.push(b);}}return {loops,wrong,branches:[...nb.values()].filter(a=>a.length!==2).length,used};};
-  try{Variant.set('sheetBody','A');const baseline=suitBind('vee',BUILD.vee,DRESS.vee);Variant.set('sheetBody','B');if(suitBind('vee',BUILD.vee,DRESS.vee)!==baseline)bad.push('hero choice changed the cast template');for(const hero of ['clyde','vee']){P.setHero(hero,true);__run(.3);const f=P.fig,t=f.trousers;if(!t){bad.push(hero+' no continuous trousers');continue;}
+  try{const baseline=suitBind('vee',BUILD.vee,DRESS.vee);if(suitBind('vee',BUILD.vee,DRESS.vee)!==baseline)bad.push('hero choice changed the cast template');for(const hero of ['clyde','vee']){P.setHero(hero,true);__run(.3);const f=P.fig,t=f.trousers;if(!t){bad.push(hero+' no continuous trousers');continue;}
     const a=boundary(t.geo);if(a.loops!==3||a.wrong||a.branches)bad.push(hero+' cloth boundaries '+JSON.stringify({...a,used:a.used.size}));
     for(const p of f.parts.filter(p=>p.k==='boot')){const a=boundary(p.m.geometry);if(a.loops||a.wrong)bad.push(hero+' open or reversed foot');const P0=p.m.geometry.attributes.position;if(P0.count<46*21)bad.push(hero+' castFeet grid contract');for(let i=0;i<46*21;i++)if(!Number.isFinite(P0.getX(i)+P0.getY(i)+P0.getZ(i)))bad.push(hero+' nonfinite shared foot grid');}
     hold('KeyW',true);let gap=0;for(let i=0;i<70;i++){if(i===25)tap('Space');__run(1/60);for(const x of t.pos)if(!Number.isFinite(x)){bad.push(hero+' nonfinite cloth');break;}
       const q=new V3(),n=new V3();for(const r of f.ropes.filter(r=>r.strap)){if(!r.clothBind){bad.push('unbound strap');continue;}t.sample(r.clothBind,q,n);gap=Math.max(gap,q.distanceTo(r.tab.position));}}
     hold('KeyW',false);if(gap>.007)bad.push('floating cloth tab '+gap);if(t.shell.mesh.visible||t.legs.some(p=>p.l.mesh.visible))bad.push('old overlapping cloth still visible');out.push(hero+': 3 cloth openings, closed feet, tab gap '+(gap*1000).toFixed(2)+' mm');
-  }}finally{hold('KeyW',false);Variant.set('sheetBody',save);P.setHero('vee',true);}
+  }}finally{hold('KeyW',false);P.setHero('vee',true);}
   return {ok:!bad.length&&!__errs.length,detail:bad.join(' · ')||out.join(' · ')+errsOut()};
 });
 
-check('sheet bodies: topology and approved baseline', () => {
-  const P=fresh(),save=Variant.get('sheetBody'),bad=[],out=[];SKIN_AUDIT=true;SKIN_CACHE.clear();
+check('sheet bodies: topology', () => { // (2026-12-10: the Previous bodies gone with the Bodies row: no baseline to switch back to)
+  const P=fresh(),bad=[],out=[];SKIN_AUDIT=true;SKIN_CACHE.clear();Variant.rebuild('vee');Variant.rebuild('clyde');
   try {for(const hero of ['clyde','vee']){
-    Variant.set('sheetBody','A');P.setHero(hero,true);const before=Array.from(P.fig.skin.b.p0),ribbon=hero==='vee'?[.43,.49,.55].map(f=>Array.from(neckRadii(P.fig.skin.b,VEE_HEAD.seat,f))):null;
-    Variant.set('sheetBody','B');P.setHero(hero,true);const B=P.fig.skin.b,a=B.audit;
-    if(ribbon)for(let j=0;j<3;j++){const r=neckRadii(P.fig.ribbonBind,VEE_HEAD.seat,[.43,.49,.55][j]);if(ribbon[j].some((v,i)=>v!==r[i]))bad.push('approved ribbon fit changed');}
+    P.setHero(hero,true);const B=P.fig.skin.b,a=B.audit;
     if(a.open!==a.ends||a.three||a.sameWay||a.folds||a.centreFolds||a.minAreaMm2<=0.5)bad.push(hero+' topology');
-    if(before.length===B.p0.length&&before.every((v,i)=>v===B.p0[i]))bad.push(hero+' option did nothing');
     tap('Space');__run(.3);tap('Space');__run(.4);for(const x of P.fig.skin.pos)if(!Number.isFinite(x)){bad.push(hero+' nonfinite');break;}
-    Variant.set('sheetBody','A');P.setHero(hero,true);const after=P.fig.skin.b.p0;if(before.length!==after.length||before.some((v,i)=>v!==after[i]))bad.push(hero+' A changed');
     out.push(hero+': '+B.n+' vertices, no folds, minimum '+a.minAreaMm2+' mm²');
-  }}finally{SKIN_AUDIT=false;Variant.set('sheetBody',save);P.setHero('vee',true);}
-  return {ok:!bad.length,detail:bad.join(' · ')||out.join(' · ')+'; approved A restored exactly'};
+  }}finally{SKIN_AUDIT=false;P.setHero('vee',true);}
+  return {ok:!bad.length,detail:bad.join(' · ')||out.join(' · ')};
 });
 // ('white shading: render and restore' compared the sheet's GLSL text and drew it to a WebGL target: it went with r170's renderer, 2026-11-26)
 

@@ -3,7 +3,7 @@
 //   node dev/tools/run.mjs dev/scenarios/cast-people.js --size 1280x720 → dev/shots/cast_people_*.png
 await import('/dev/drive.js');
 const tag = 'cast_people', P = Player, out = [], info = {};
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3);
 const x0 = P.x, z0 = P.z + 6, xs = (i) => x0 + 4.8 - i * 1.6; // (the line, left to right from the camera's side: Hal, the four, Clyde, Vee)
 const hal = Enemies.spawn('brute', xs(0), z0, { spawn: 'none', boss: true, bossId: 'hal' }); hal.yaw = Math.PI; hal.cooldown = 99; hal.state = 'idle';

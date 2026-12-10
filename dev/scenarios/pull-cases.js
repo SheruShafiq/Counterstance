@@ -27,7 +27,4 @@ run('level 3', () => { foe('ronin', 8); return { level: 3 }; });
 run('killed on the chain', () => { const e = foe('ronin', 9); return { e }; }, (i, c) => { if (i === 14 && c.e.alive) c.e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); });
 run('hero changed mid-move', () => { foe('ronin', 7); }, (i) => { if (i === 40) Player.setHero('vee', true); });
 run('dies mid-hang', () => { foe('ronin', 7); }, (i) => { if (Player.pull && Player.pull.phase === 'hang' && Player.hp > 0) { Player.hp = 1; Player.state = 'dead'; } });
-run('Spree option (A)', () => { foe('ronin', 7); Variant.set('cPull', 'A'); });
-out[out.length - 1].spree = Player.gun && Player.gun.form === 'spree';
-Variant.set('cPull', 'B');
 return out;

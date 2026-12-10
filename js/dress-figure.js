@@ -128,7 +128,7 @@ class HeroFigure extends Figure {
     if (this.meshHead) { this.headBMaterial(T); if (this.skin && typeof Stitch !== 'undefined') { if (this.neckGuide) this.wrap = new Wrap(this.skin, this.neckGuide, this.headM, () => this._nax); this.stitch = new Stitch(this.headM, this.skin, () => this._nax); } } // (look B: the Meshy head lit as the suit is, swaying, sewn onto the neck)
     // (her suit without the sheet's sparse stars, 2026-11-30: at 0.95 m the RTX close-ups showed them as stray white pixels over her chest,
     // shoulders and arms, noise beside the seams; and without their extra sheen, a plastic gloss on the matte suit. His as approved)
-    if (Variant.is('sheetShade', 'B')) { sheetWhiteMaterial(this.mHead); sheetWhiteMaterial(this.mSkin); sheetWhiteMaterial(this.mSuit, isC); }
+    sheetWhiteMaterial(this.mHead); sheetWhiteMaterial(this.mSkin); sheetWhiteMaterial(this.mSuit, isC);
     for (const p of this.parts) if (p.sim && p.l) { p.sp = new Float32Array(p.l.R * 3); p.sv = new Float32Array(p.l.R * 3); p.warm = false; }
     // (each FigureMaterial gets its own pipeline key on WebGPU so materials with identical side/geometry never alias uniforms; kept for Vee and Clyde Look B)
     if (!isC) this.vk = veeKatana(this, T, b); // (hers alone: Canon 7755's katana and mag-lock saya; his and every other figure's as rig.js builds them)

@@ -4,7 +4,7 @@
 // head outline the townsfolk wear, hood, hats, hair, at 10 and 25 m: a ray from the play camera to the eye, hit or clear. The vertex cap over
 // 400 seeds and the trades. node dev/tools/run.mjs dev/scenarios/cast-silhouette.js --arg tag=after
 const tag = ARGS.tag || 'now', P = Player, info = { tag };
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3); PG.invulnerable = true;
 const x0 = P.x, z0 = P.z + 30, g0 = World.groundAt(x0, z0), C = new THREE.Vector3();
 // the play camera at a distance d from the spot: the player behind it at the play camera's own offset

@@ -2,7 +2,7 @@
 // the far tier's line drawn from 16 looks (before: Chapter 5's SEEDS) against CAST_LOOKS (after), timed to the GPU's finish, interleaved.
 //   node dev/tools/run.mjs dev/scenarios/cast-variety-cost.js
 const gl = R.renderer.getContext(), P = Player, out = {};
-Variant.set('cast', 'B'); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; place(-95, 7, 0); __run(0.2);
+Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; place(-95, 7, 0); __run(0.2);
 const x0 = P.x, z0 = P.z; let crowd = [];
 const clear = () => { for (const p of crowd) { p.fig.setVisible(false); p.fig.dispose(); } crowd = []; };
 const time = (n) => { const ts = []; for (let i = 0; i < n; i++) { const t0 = performance.now(); __run(1 / 60); for (const p of crowd) p.draw(); Game.draw(1 / 60); gl.finish(); ts.push(performance.now() - t0); } ts.sort((a, b) => a - b); return { p50: +ts[n >> 1].toFixed(2), p95: +ts[Math.floor(n * 0.95)].toFixed(2) }; };

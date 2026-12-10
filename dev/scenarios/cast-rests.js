@@ -1,7 +1,7 @@
 // The town-life lane's two rests on the cast (2026-11-05): CAST_KERB (sitting on a 0.2 m kerb) and CAST_TALK (a hand out at the chest), on
 // three townsfolk each beside a 0.2 m box for the kerb, lit and in clay, front and side. node dev/tools/run.mjs dev/scenarios/cast-rests.js
 const P = Player, out = [];
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3); if (P.fig) P.fig.setVisible(false);
 const x0 = P.x, z0 = P.z + 6, g0 = World.groundAt(x0, z0), L = [];
 const kerb = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.2, 0.5), new THREE.MeshBasicMaterial({ color: '#4a4844' })); kerb.position.set(x0 + 1.2, g0 + 0.1, z0 - 0.15); R.scene.add(kerb);

@@ -1,7 +1,7 @@
 // The taken's tell stays theirs (HQ, 2026-11-04: PROJECT0 §7, the eyes' glint; FB-1060, FB-1107, Chapter 7's mass): every townsperson's lit
 // vertices and coloured vertices measured against their head's centre (25 cm) and the taken's blue (40° of hue), over seeds, districts, a
 // child, the club's trade. node dev/tools/run.mjs dev/scenarios/cast-eyes-clear.js
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.3);
+__reseed(5); Game.startPlayground(9); __run(0.3);
 const P = Player, bad = [], c = new THREE.Color(), hsl = {}, tb = new THREE.Color('#58bfff').getHSL({}).h * 360, near = [];
 const DIS = Object.keys(CAST_DISTRICT), TR = [undefined, 'dock', 'port', 'reactor', 'club'];
 for (let i = 0; i < 60; i++) {

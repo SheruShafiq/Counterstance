@@ -4,7 +4,7 @@
 // approximation of before: the posture's changes stay). node dev/tools/run.mjs dev/scenarios/cast-families.js --arg tag=after
 const tag = 'cast_families_' + (ARGS.tag || 'now'), P = Player, out = [];
 if (ARGS.flat) for (const k in CAST_FAM) CAST_FAM[k] = { h: 1, g: 1, d: 1, limb: 1 };
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3); PG.invulnerable = true;
 const x0 = P.x, z0 = P.z + 8, L = [], H = {};
 // row 1: the prologue's families, as prologue.js dresses them

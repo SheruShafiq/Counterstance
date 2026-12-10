@@ -202,7 +202,7 @@ const Gun = {
   // what's in his hands: a Counter's gun while it lasts (the twin guns for the Spree and the Dome; and for a charge, the coming
   // Counter's), else the ladder's
   held(G) { if (!G) return 'pistol'; const f = G.form || G.preview; return f === 'sun' ? 'cannon' : f === 'giga' ? 'giga' : f === 'pull' ? G.ladder || 'pump' : f ? 'akimbo' : G.ladder || 'pistol'; }, // (PULL: his own shotgun) // (the Gigaflare: no gun, his arms are it)
-  counterKey(form, L) { const k = (typeof Pull !== 'undefined' && Pull.on() && form === 'kagura') ? 'pull' : GUN_COUNTERS[form] || 'spree'; return k === 'sun' && L >= GIGA.LEVEL ? 'giga' : k; }, // which of his Counters, the charge's level too (PULL on the Flame Dance's rung: Try options, pull.js)
+  counterKey(form, L) { const k = (typeof Pull !== 'undefined' && form === 'kagura') ? 'pull' : GUN_COUNTERS[form] || 'spree'; return k === 'sun' && L >= GIGA.LEVEL ? 'giga' : k; }, // which of his Counters, the charge's level too (PULL on the Flame Dance's rung: Try options, pull.js)
   sendForm(P) { const f = this.held(P.gun); if (f !== P.gun.sent) { P.gun.sent = f; Net.send('ev', { t: 'gform', f }); } }, // a partner sees what's in his hands
 
   // ── state ──

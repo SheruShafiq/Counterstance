@@ -216,7 +216,7 @@ class Animator {
       if (this.clipT >= this.clip.dur) { if (this.clip.loop) this.clipT %= this.clip.dur; else this.done = true; }
     } else if (this.proc) {
       const target = this.proc(ctx, this._tmp);
-      if (this.procBlend < 1 && dt > 1e-5 && inertOn()) inertial(this, target, dt);
+      if (this.procBlend < 1 && dt > 1e-5) inertial(this, target, dt);
       else if (dt > 1e-5 || this.procBlend >= 1) { this.procBlend = Math.min(1, this.procBlend + dt / Math.max(0.001, this.procBlendDur)); lerpPose(this.procFrom, target, Ease.outCubic(this.procBlend), this.basePose); }
     }
     copyPose(this.basePose, this.pose);
@@ -229,7 +229,7 @@ class Animator {
     }
     // the speed the body has, per channel, for the next clip to start with (the curves); a frozen frame (dt 0) keeps the last
     if (dt > 1e-5) { if (this.hasPrev) for (let j = 0; j < NC; j++) { const c = CHANNELS[j]; this.vel[c] = (this.pose[c] - this.prev[c]) / dt; } copyPose(this.pose, this.prev); this.hasPrev = true; }
-    if (dt > 1e-5 && this.clip && ctx && stepOn()) footPlant(this, dt, ctx); // (after the speeds: the plant is the world's answer, never part of the clip's curve)
+    if (dt > 1e-5 && this.clip && ctx) footPlant(this, dt, ctx); // (after the speeds: the plant is the world's answer, never part of the clip's curve)
     else if (dt > 1e-5 && this.plant) { this.plant.on = false; this.plant.R.down = this.plant.L.down = false; } // (no clip: the plant lets go, so the next clip plants from where the feet are then, never from where an old one left them: a landing flung a foot 1.2 m for a frame)
     // (animating on twos was removed 2026-09-29, the user: "Animation on twos sucks")
     return this.pose;
@@ -240,10 +240,7 @@ class Animator {
 // had: every switch (a stop, a start, into a slide, a blast's shove) jumped the whole body at 500 to 1,500 m/s² for a frame
 // (dev/tools/pop-audit.mjs). Now the difference between where the body is and the new pose, and the speed it is going, are carried and
 // sprung out (critically damped, settled in about the blend's time): the new pose takes over from the body's own motion, no frame skips.
-// Try options → Blends (A: the cross-fade).
-if (typeof Variant !== 'undefined') Variant.defs.blendIn = { name: 'Blends between poses', short: 'Blends', group: 'both', def: 'B',
-  opts: [['A', 'Cross-fade', 'a new pose fades in from the old one, starting at full speed'], ['B', 'Inertial', 'a new pose takes over from where the body is and how fast it is moving']] };
-const inertOn = () => typeof Variant === 'undefined' || Variant.is('blendIn', 'B');
+// (The Try options row Blends went 2026-12-10, Inertial built in; the cross-fade's last frame, the pose itself once the blend is done, stays.)
 function inertial(an, target, dt) {
   const off = an.inOff || (an.inOff = {}), ov = an.inV || (an.inV = {}), tp = an.inTP || (an.inTP = {}), dur = Math.max(0.03, an.procBlendDur), w = 4.5 / dur;
   if (!an.inN) { // the first frame: how far off the new pose the body is, and how fast it is going (the target's own speed taken off next frame)
@@ -265,10 +262,7 @@ function inertial(an, target, dt) {
 // forearm block, 64 in his stamp. Now, while a clip plays on the ground, a foot the clip has down is held where it is in the world; when
 // where the clip wants it is more than PLANT.reach away, it steps there (an arc, quicker the further it has to go), one foot at a time
 // unless both are far behind. Driven backwards (a shove, a heavy parry's push) the held feet skid with the body, as a clip marked `skid`
-// does. Solved where the joints are (solveRig reads anim.plant with the body's place that frame). Try options → Feet (A: as keyed).
-if (typeof Variant !== 'undefined') Variant.defs.feetStep = { name: 'Planted feet', short: 'Feet', group: 'both', def: 'B',
-  opts: [['A', 'As keyed', 'a foot on the ground goes wherever the move carries the body: lunges and stance changes skate'], ['B', 'Planted', 'a foot on the ground stays put and steps when the move leaves it behind']] };
-const stepOn = () => typeof Variant === 'undefined' || Variant.is('feetStep', 'B');
+// does. Solved where the joints are (solveRig reads anim.plant with the body's place that frame). (The Try options row Feet went 2026-12-10, Planted built in.)
 const PLANT = { reach: 0.1, ground: 0.03, back: -0.6, lift: 0.07, durMin: 0.07, durMax: 0.18, ahead: 0.08, fly: 1.6 };
 function footPlant(an, dt, ent) {
   const pl = an.plant || (an.plant = { on: false, R: { x: 0, z: 0, down: false, step: null }, L: { x: 0, z: 0, down: false, step: null } }), p = an.pose;

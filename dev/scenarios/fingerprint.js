@@ -8,8 +8,6 @@
 // the clips' golden (dev/tools/pose-golden.mjs) can't see.
 //   node dev/tools/run.mjs dev/scenarios/fingerprint.js            → { segments: { name: hash }, poses: { name: hash }, ... }
 const P = Player, out = {}, trace = {};
-// --arg cast=1: the cast's people and their tools on the enemies (CS-191): only meshes, so every hash must match the mannequins'
-if (ARGS.cast) Variant.set('cast', 'B');
 // his guns made before anything's measured (making 3D objects draws random numbers for their ids)
 Gun.build(P.fig);
 // Breaks used to drift run to run, so this switched them off (--arg brk=0 still does). The comment above swallowed this line

@@ -6,7 +6,7 @@
 //   node dev/tools/run.mjs dev/scenarios/drones-roof.js --size 1280x720 [--arg n=6] [--arg hero=clyde] → dev/shots/drones_*.png
 await import('/dev/drive.js');
 const tag = 'drones', P = Player, out = [], info = {};
-Variant.set('cast', ARGS.cast === 0 ? 'A' : 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero(ARGS.hero || 'vee', true); place(-95, 7, 0); P.yaw = 0; Cam.yaw = Math.PI; __run(0.3); PG.invulnerable = true;
 const noor = Enemies.spawn('ronin', P.x, P.z + 9, { spawn: 'none', bossId: 'noor' }); noor.cooldown = 1;
 const swarm = Drones.swarm(ARGS.n ?? 6, P.x, P.z + 12), all = () => Drones.list();

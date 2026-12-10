@@ -1,7 +1,6 @@
 // Eight-view clay before beauty, beside the user's detail panels (models-from-sheets §4, CS-208).
-// --arg hero=clyde|vee --arg body=A|B --arg name=before|after --arg dressed=1
+// --arg hero=clyde|vee --arg name=before|after --arg dressed=1
 const hero = ARGS.hero || 'clyde', P = Player;
-if (Variant.defs.sheetBody) Variant.set('sheetBody', ARGS.body || 'A');
 Game.startPlayground(9); __run(0.4); Enemies.list.forEach((e) => e.alive = false); Enemies.list.length = 0;
 P.setHero(hero, true); place(-95, 7, 0); __run(0.6);
 const b = P.build, arm = b.ua + b.fa, pose = PD({ hy: 0, lean: 0, yaw: 0, cYaw: 0, hdP: 0, hdY: 0, rR: b.sw + 0.1, aR: 90, yR: -arm * 0.98, rL: b.sw + 0.1, aL: -90, yL: -arm * 0.98, grip: 0, fRx: 0.09, fLx: -0.09, fRz: 0, fLz: 0, sq: 1 });

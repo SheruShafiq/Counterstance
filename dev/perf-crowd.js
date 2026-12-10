@@ -6,7 +6,7 @@
 // instances them. The playground's own fight is cleared first. crowd=0 is the scene with none at all: the difference is the cast's bodies
 // and the thirteen enemies' fight together (their minds, blows and effects), not the bodies alone.
 const n = +(new URLSearchParams(location.search).get('crowd') ?? 20), P = Player;
-Variant.set('cast', 'B'); PG.invulnerable = true; Sound.setMuted(true); // (the simulator plays aloud on the user's Mac; both runs alike)
+PG.invulnerable = true; Sound.setMuted(true); // (the simulator plays aloud on the user's Mac; both runs alike)
 for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 const types = ['ronin', 'gunner', 'brute', 'dancer', 'caster', 'duelist', 'herald'], nE = Math.round(n * 0.65), people = [];
 for (let i = 0; i < nE; i++) { const a = i * 2.39996, d = 6 + (i / Math.max(1, nE - 1)) * 16;

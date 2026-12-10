@@ -41,10 +41,9 @@ const Embodied = {
   // the whole body jumped with it in a frame (a run's brake: the chest 12° in a frame, the head at 500 m/s²; dev/tools/pop-audit.mjs). A
   // channel whose speed changes more in one frame than a body's can has the jump taken out and sprung back in (critically damped, ~0.2 s):
   // the pose still gets where it was going, smoothly. Keyed clips keep their snaps (a strike's contact is meant), the feet are the plant's
-  // and the gait's, the weapon's spins are its own. Try options → Blends (A: off).
+  // and the gait's, the weapon's spins are its own. (Always on since 2026-12-10, the Blends row gone.)
   PG: [['hx', 1.2], ['hy', 1.2], ['hz', 1.2], ['yaw', 5], ['lean', 5], ['roll', 5], ['cYaw', 5], ['cLean', 5], ['hdP', 6], ['hdY', 6], ['rR', 2.5], ['yR', 2.5], ['rL', 2.5], ['yL', 2.5]], // (not the arms' angles round the neck: near its axis a hand's angle jumps 120° for a few cm, and the guard held a hand 60° off where it was)
   popGuard(s, p, dt, keyed) {
-    if (typeof Variant !== 'undefined' && !Variant.is('blendIn', 'B')) { s.pg = null; return; }
     const g = s.pg || (s.pg = { raw: {}, v: {}, off: {}, ov: {} }), w = 22, ex = Math.exp(-w * dt);
     for (const [c, lim] of this.PG) {
       const r = p[c]; if (!(c in g.raw)) { g.raw[c] = r; g.v[c] = 0; g.off[c] = 0; g.ov[c] = 0; continue; }

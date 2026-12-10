@@ -59,9 +59,7 @@ function makeShadow(albedo, { gloss = 0, side = THREE.FrontSide, rimK = 1, keep 
   return m;
 }
 
-Variant.defs.sheetShade = { def: 'B', name: 'Alien X white shading', short: 'White shading', group: 'both',
-  opts: [['A', 'Today', 'the current moon and fire rim'], ['B', 'The sheet', 'a narrow white contour, soft black sheen and sparse stars, with the existing body lines']],
-  onSet() { Variant.rebuild('vee'); Variant.rebuild('clyde'); } };
+// (the Try options row Alien X white shading went 2026-12-10: the sheet's built in, on every hero figure, dress-figure.js)
 // The sheet's narrow white contour; q/fwidth(q) estimates pixel distance to a curved silhouette (GLSL §8.13).
 // Applied only to skin, head and suit. The approved hair, cloth, eyes and combat cues keep their own materials.
 function sheetWhiteMaterial(m, stars = false) {

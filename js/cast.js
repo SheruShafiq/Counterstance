@@ -977,8 +977,8 @@ const Cast = {
     else if (kind === 'kerb') add(0, 0, yaw, next(), {}, A.CAST_KERB);
     else if (kind === 'pair') { add(-0.32, 0, yaw, next()); add(0.32, 0, yaw, next()); }
     return out; },
-  // a story person's own cast body for a scene's walker (the garage's regulars): its build, scale and stance, or null with the option off
-  actor(id) { if (!Variant.is('cast', 'B')) return null; if (id === 'hal') return { build: 'hal', scale: 1.45, stance: 'CAST_REST' }; return CAST_PEOPLE[id] || null; },
+  // a story person's own cast body for a scene's walker (the garage's regulars): its build, scale and stance, or null for one with none
+  actor(id) { if (id === 'hal') return { build: 'hal', scale: 1.45, stance: 'CAST_REST' }; return CAST_PEOPLE[id] || null; },
   // a place's own seed for its i-th person (the same i in two places is two people)
   local(i, place) { const p = place !== undefined ? place || '' : castPlaceNow(); let h = 2166136261; for (let k = 0; k < p.length; k++) h = Math.imul(h ^ p.charCodeAt(k), 16777619) >>> 0; return 1 + ((Math.imul(i + 1, 2654435761) ^ h) >>> 0) % 99991; },
   // a far crowd's looks (the club's mezzanines and floor's edge, a scene's own instanced crowd): n of a place's people baked into far-tier
@@ -1001,7 +1001,7 @@ const Cast = {
     return { ...cfg, build: P.build, scale: P.scale, cast: who, castOpts: opts, bindPose: A[P.stance], unarmed,
       tools: unarmed ? null : CAST_ENEMY[type], weapon: unarmed ? 'none' : cfg.weapon, smear: unarmed ? false : cfg.smear };
   },
-  kind(cfg, type) { const k = cfg.cast || CAST_ENEMY[type]; return Variant.is('cast', 'B') && k && CAST[k] ? (CAST_SLICE ? 'taken' : k) : null; }, // (the club slice: every enemy the Taken shade)
+  kind(cfg, type) { const k = cfg.cast || CAST_ENEMY[type]; return k && CAST[k] ? (CAST_SLICE ? 'taken' : k) : null; }, // (the club slice: every enemy the Taken shade)
   figure(build, opts, cfg, type) { const k = this.kind(cfg, type), k0 = k === 'taken' ? cfg.cast || CAST_ENEMY[type] : k; return k ? new CastFigure(build, { ...opts, cast: k, castOpts: cfg.castOpts, bindPose: cfg.bindPose || opts.bindPose, tools: cfg.tools || (k0 !== k ? k0 : undefined), weapon: CAST_WEAPON[cfg.tools || k0] ?? opts.weapon, accessories: (opts.accessories || []).filter((a) => a === 'servo') }) : new Figure(build, opts); },
 };
 // ── the far tier (HQ, 2026-10-29: "the instanced far tier for crowds past about 25 m") ──
@@ -1019,7 +1019,7 @@ const CastFar = {
   kinds: {}, sc: new THREE.Vector3(1, 1, 1), m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1), yAx: new THREE.Vector3(0, 1, 0),
   off: false, bakeMs: 0, // (off: every far person on its own body again: the harness's before and after)
   take(fig, ent) {
-    if (this.off || !Variant.is('cast', 'B') || (typeof Enemy !== 'undefined' && ent instanceof Enemy) || !R.camera) return false;
+    if (this.off || (typeof Enemy !== 'undefined' && ent instanceof Enemy) || !R.camera) return false;
     const c = R.camera.position, dx = ent.x - c.x, dz = ent.z - c.z, far = ent.farAt || CAST_FAR; if (dx * dx + dz * dz < far * far) return false; // (ent.farAt: a person's own reach, nearer for a still crowd: Chapter 5's road, CS-030)
     const key = castFarKey(fig, ent);
     let K = this.kinds[key]; if (!K) { if (this.baked) return false; this.baked = true; const t0 = performance.now(); // (one shape baked a frame, about 4 ms: the rest on their bodies till their turn)
@@ -1078,7 +1078,7 @@ const CastFar = {
   // a still person pinned into the far tier (Chapter 5's crowd, CS-030; HQ, 2026-11-02: "posed once in cast.js's far tier and never ticked"):
   // written once into its shape's own pinned block, drawn every frame with nothing more done for it, until unpinned (woken, or come near)
   pin(fig, ent) {
-    if (this.off || !Variant.is('cast', 'B') || !R.camera || ent.farPin) return !!ent.farPin; const key = castFarKey(fig, ent);
+    if (this.off || !R.camera || ent.farPin) return !!ent.farPin; const key = castFarKey(fig, ent);
     let K = this.kinds[key]; if (!K) { const t0 = performance.now(); K = this.kinds[key] = this.make(this.bake(fig, ent), fig); K.s0 = ent.scale || 1; this.bakeMs += performance.now() - t0; } // (no one-a-frame guard here: a still crowd's looks are baked on its first frame, so none of it is left on its full body; the seamless lane, 2026-11-04)
     const Q = K.pin || (K.pin = Object.assign(this.make(K.geo.clone(), fig), { list: [], dirty: true, s0: K.s0 })); Q.list.push(ent); Q.dirty = true; ent.farPin = Q; fig.group.visible = false; fig.farHid = true; return true;
   },
@@ -1096,7 +1096,5 @@ const CastFar = {
   count() { let n = 0; for (const K of Object.values(this.kinds)) n += K.mesh.count; return n; },
 };
 { const r0 = R.render; R.render = function (...a) { CastFar.flush(); return r0.apply(this, a); }; }
-// the cast by default (HQ, 2026-10-30, rule 12's liberty on its glance pass: the user meets it in play); today's mannequins stay the other
-// option until the user picks
-Variant.defs.cast = { dev: true, def: 'B', name: 'The cast (CS-191)', short: 'Cast', group: 'both',
-  opts: [['A', 'Today', 'the ink mannequins'], ['B', 'The cast', "Tombaugh's people built like the heroes: one surface each, clothes and all (Hal first; the rest follow)"]] };
+// the cast by default (HQ, 2026-10-30; the Try options row went 2026-12-10, the cast built in: a person or an enemy with no cast kind
+// still draws as the ink mannequin)

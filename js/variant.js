@@ -23,6 +23,15 @@ const Variant = {
     // built in for everyone at a run (SV.V_MIN, 4.5 m/s and up): the row gone with the B kong draft (vee-air.js VT, vaultPlan, vaultPose;
     // movement.js stateVaultDraft), recoverable from 953ddb08. Shipped's mantle (movement.js tryVault) stays: it still takes her slower, over a
     // top the speed vault can't take, and Clyde.)
+    // (2026-12-10, the same pass, the rows settled on their defaults, each built in with its losing code gone, all recoverable from 953ddb08:)
+    // (Blends → Inertial: the cross-fade into a procedural pose gone (rig.js inertial always; embodied.js popGuard always on).)
+    // (Feet → Planted: rig.js footPlant always under a clip on the ground; As keyed gone.)
+    // (Bodies → Refined: dress-suits.js suitShape's sheet body always; Previous gone as an option, its base shape kept under the sheet's,
+    // where the cast's template and her ribbons bind.)
+    // (Alien X white shading → The sheet: dress-figure.js sheetWhiteMaterial on every hero figure; Today gone.)
+    // (The cast → The cast: cast.js's people on everyone with a cast kind; the option back to the ink mannequins gone (the mannequin
+    // itself stays: anyone with no cast kind still draws as one).)
+    // (Clyde: His boot → Overlapped: heavy.js's hKick keys; As approved gone. His Counter at 12 Weight → PULL (pull.js); the Spree on that rung gone.)
     // (2026-12-06, the user, of the pause menu's Try options: "there's like a million try options that am not sure still are relevant?? lets clean
     // those up". Each row's default built in, the row gone with the losing code, the same pass:)
     // (Dive effects → Shipped, "the original is so much more intense": Astra and Hybrid gone with js/webgpu/vfx-astra-dive.js and vfx-astra.js.)

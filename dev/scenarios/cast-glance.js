@@ -4,7 +4,7 @@
 //   node dev/tools/run.mjs dev/scenarios/cast-glance.js --size 1280x720 → dev/shots/cast_glance_{lit,clay}.png
 await import('/dev/drive.js');
 const tag = 'cast_glance', P = Player, out = [], info = {};
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3); PG.invulnerable = true;
 const KINDS = ['ronin', 'gunner', 'brute', 'dancer', 'caster', 'duelist', 'herald'], N = KINDS.length + 2, x0 = P.x, z0 = P.z;
 const at = (i) => { const a = (i / (N - 1) - 0.5) * 1.9, d = 6.5; return [x0 + Math.sin(a) * d, z0 + Math.cos(a) * d]; };

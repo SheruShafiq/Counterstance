@@ -2,7 +2,7 @@
 // row (each its own person round the kind's read: girth, hair, a beard, an implant), lit and in clay from about 9 m; their vertices.
 //   node dev/tools/run.mjs dev/scenarios/cast-kinds-vary.js --arg tag=after → dev/shots/cast_kvary_<tag>_*.png
 const tag = 'cast_kvary_' + (ARGS.tag || 'now'), P = Player, info = {};
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3); PG.invulnerable = true;
 const KINDS = ['ronin', 'gunner', 'brute', 'dancer', 'caster', 'duelist'], x0 = P.x, z0 = P.z + 7, L = [];
 KINDS.forEach((k, i) => { for (let j = 0; j < 3; j++) { const x = x0 + 8 - (i * 3 + j) * 0.95; const e = Enemies.spawn(k, x, z0 + (j % 2) * 0.6, { spawn: 'none' }); e.home = [x, z0 + (j % 2) * 0.6]; L.push(e); } });

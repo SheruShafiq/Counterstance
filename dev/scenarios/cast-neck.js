@@ -1,6 +1,6 @@
 // The neck under the pencil (CS-191, HQ 2026-11-09): townsfolk in clay or silhouette (--arg sil=1), rest / clasp / look-down / hunch, side, behind-above, front; and how far the neck reaches into the head. node dev/tools/run.mjs dev/scenarios/cast-neck.js --arg tag=after [--arg who=clyde.dad,vee.mom]
 return (async () => {
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.3); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.3); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 const P = Player; if (P.fig) P.fig.setVisible(false);
 const who = String(ARGS.who || 'clyde.dad,clyde.granpa,vee.dad,vee.mom').split(',');
 const POSES = { rest: PD({ rR: 0.24, aR: 80, yR: -0.52, rL: 0.24, aL: -80, yL: -0.52 }),

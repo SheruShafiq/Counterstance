@@ -5,7 +5,7 @@
 //   node dev/tools/run.mjs dev/scenarios/noor-blows.js --size 1280x720 [--arg hero=clyde]
 await import('/dev/drive.js');
 const P = Player, V3 = THREE.Vector3, out = {};
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero(ARGS.hero || 'vee', true); place(-95, 7, 0); P.yaw = 0; Cam.yaw = Math.PI; __run(0.3); PG.invulnerable = true;
 const noor = Enemies.spawn('ronin', P.x, P.z + 1.9, { spawn: 'none', bossId: 'noor' }); noor.cooldown = 99; noor.yaw = Math.PI; __run(0.6);
 let kit = noor.boss.def.kit;

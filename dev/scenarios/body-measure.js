@@ -2,7 +2,7 @@
 const out={};
 for(const hero of ['clyde','vee']){
  out[hero]={};const b=BUILD[hero],D=BODY_SHEET[hero],look=DRESS[hero];out[hero].build={torso:b.torso,arm:b.ua+b.fa,leg:b.th+b.sh};
- for(const v of ['A','B']){Variant.set('sheetBody',v);const S=suitShape(hero,b,look),rows=[];
+ for(const v of ['B']){const S=suitShape(hero,b,look),rows=[];
   for(const [part,names,L0,L1] of [['arm',['upperArm','forearm'],b.ua,b.fa],['leg',['thigh','shin'],b.th,b.sh]]){
    for(let j=0;j<2;j++)for(const [t,w,f,bk] of D[names[j]].rows){const u=(j?L0+t*L1:t*L0)/(L0+L1),r=part==='arm'?S.armRad[0]:S.legRad(-1),L=j?L1:L0;rows.push({part:names[j],t,sheet:[w,f+bk].map(x=>x/D[names[j]].span),actual:[r(u,Math.PI/2)+r(u,-Math.PI/2),r(u,0)+r(u,Math.PI)].map(x=>x/L)});}
   }

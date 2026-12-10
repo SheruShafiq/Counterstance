@@ -3,7 +3,7 @@
 // crate, a long case, a bag in the hand, a pack, an umbrella), from the play camera, lit and in clay; then the same row taken (their blue
 // eyes at 10 m, the umbrellas dropped as they turn). node dev/tools/run.mjs dev/scenarios/cast-outlines.js --arg tag=after
 const tag = 'cast_outlines_' + (ARGS.tag || 'now'), P = Player, out = [];
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3); PG.invulnerable = true;
 const want = { hood: (W) => W.hoodUp, cap: (W) => W.hat === 'cap' && !W.brim, brim: (W) => W.brim, beanie: (W) => W.hat === 'beanie' && !W.pom, pom: (W) => W.pom, hardhat: (W) => W.hat === 'hardhat', phones: (W) => W.hat === 'phones', visor: (W) => W.hat === 'visor',
   afro: (W) => W.hair === 'afro', mohawk: (W) => W.hair === 'mohawk', topknot: (W) => W.topknot, long: (W) => W.hair === 'long' && !W.hat, bob: (W) => W.hair === 'bob' && !W.hat,

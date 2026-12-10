@@ -19,7 +19,6 @@ window.FilmScene = {
       this.preStill = () => { const kept = []; Player.fig.group.traverse((o) => { if (o.isMesh && o !== Player.fig.shadow) { kept.push([o, o.material]); o.material = N; } }); const ef = S.e && S.e.fig; if (ef) ef.group.traverse((o) => { if (o.isMesh && o !== ef.shadow) { kept.push([o, o.material]); o.material = E; } }); S.kept = kept; };
       this.postStill = () => { for (const [o, m] of S.kept || []) o.material = m; S.kept = null; }; }
     if (A.nofx) { FX.impactFrame = () => {}; FX.screenFlash = () => {}; }
-    if (A.feet) Variant.set('feetStep', A.feet); // (--arg feet=A: as keyed, the before)
     if (A.dump) { const an = P.anim, play = an.play.bind(an); an.play = (c, sp) => { if (!window.__dumpAt) window.__dumpAt = JSON.stringify({ pose: an.pose, vel: an.vel, base: an.basePose }); return play(c, sp); }; } // (--arg dump=1: what the first clip starts from)
     P.yaw = Math.PI; P.limbN = A.limbN || 0; this.x0 = P.x; this.z0 = P.z; this.y0 = P.y;
     const mv = String(A.move || 'parry:medium:0').split(':'); this.kind = mv[0]; this.mv = mv;

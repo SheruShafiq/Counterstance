@@ -4,7 +4,7 @@
 //   node dev/tools/run.mjs dev/scenarios/cast-variety.js --arg tag=before → dev/shots/cast_variety_<tag>_*.png
 // (run.mjs imports dev/drive.js)
 const tag = 'cast_variety_' + (ARGS.tag || 'now'), P = Player, out = [], info = {};
-Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
+__reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3);
 const x0 = P.x, z0 = P.z + 6, crowd = [], street = [];
 for (let i = 0; i < 20; i++) { const row = i % 2, x = x0 + 7.6 - Math.floor(i / 2) * 1.6 - row * 0.8, z = z0 + row * 1.6; crowd.push(Cast.person('townsfolk', x, z, Math.PI + (i % 3 - 1) * 0.25, { seed: i + 1 })); }

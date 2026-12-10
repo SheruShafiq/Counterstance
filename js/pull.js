@@ -44,10 +44,8 @@ const PULL = {
   COOL: 0.3,                 // between shots (real s): the pump's cycle
   POP: [3, 7],               // a hit in the air throws them on (away, up: m/s)
 };
-// Vee's Flame Dance rung was the Spree's a second time: PULL is his own there (Gun.counterKey asks Pull.on()). A Try option: A is the Spree on
-// it, as approved; B, PULL, is the default because the user asked for it by name (2026-11-25), and A stays a click away
-Variant.defs.cPull = { name: 'His Counter at 12 Weight', short: 'PULL', group: 'clyde', def: 'B',
-  opts: [['A', 'The Spree', 'the Spree, as on the rung below'], ['B', 'PULL', 'the hook hauls them in, the stock puts them up, the world slows and the shells are yours']] };
+// Vee's Flame Dance rung was the Spree's a second time: PULL is his own there (Gun.counterKey); the user asked for it by name (2026-11-25).
+// (The Try options row His Counter at 12 Weight went 2026-12-10, PULL built in; the Spree on that rung gone with it.)
 GUN_SPECIALS.pull = { name: 'PULL', color: '#ffd28a', dur: 0, tint: { main: '#ffd28a', hi: '#ffffff', list: ['#ffd28a', '#ffb070', '#fff2dc'] } };
 
 // ── the clips (dev/tools/rig-node.mjs loads this block for the pose tools) ──
@@ -103,7 +101,6 @@ A.pullDown.arms = true; A.pullDown.lh = [[0, 1, 0.26]]; A.pullDown.markers = { c
 
 const _pv = new THREE.Vector3(), _pJ = typeof newJoints === 'function' ? newJoints() : null;
 const Pull = {
-  on() { return Variant.is('cPull', 'B'); },
   // ── the press (Gun.startForm, the kagura rung) ──
   start(P, form, level) {
     const G = P.gun || (Gun.init(P), P.gun), L = Math.max(1, level), debt = Game.counterCost(form);

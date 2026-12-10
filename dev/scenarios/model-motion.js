@@ -1,7 +1,7 @@
 // FB-1178: whole-character clay on actual input-driven poses, before the dark game look can hide a bend.
 // --arg hero=clyde|vee --arg body=A|B; run, turn, rush, jump and fire, three sides of each frozen pose.
 const hero=ARGS.hero||'clyde',P=Player,out=[];window.__cells=[];
-Variant.set('sheetBody',ARGS.body||'B');Game.startPlayground(9);__run(.4);
+Game.startPlayground(9);__run(.4);
 for(const e of Enemies.list){e.alive=false;e.dispose();}Enemies.list.length=0;
 P.setHero(hero,true);place(-95,7,0);P.vx=P.vy=P.vz=0;P.state='free';Cam.yaw=Math.PI;__run(.7);
 const mc=document.createElement('canvas');mc.width=mc.height=256;const g=mc.getContext('2d'),gr=g.createRadialGradient(96,84,10,128,128,128);
