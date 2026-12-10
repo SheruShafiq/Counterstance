@@ -1,21 +1,25 @@
-// ─── Counterstance · Clyde 7755 Alien-X Tank (DRAFT, cLook = 'C', 2026-12-10) ───────────────────────────────────────────
-// Built per the director's direction (Pass 7 — Draft v3):
+// ─── Counterstance · Clyde 7755 Alien-X Tank (DRAFT v4, cLook = 'C', 2026-12-10) ────────────────────────────────────────
+// Built per the director's direction (Pass 8 — Draft v4):
 //   - Scale: keeps approved ~2.16 m towering stature (+39 cm over Vee).
-//   - Upper body: buff heroic Alien-X inverted-triangle tank — S-curve athletic torso (proud chest + strong upper back sweeping
-//     into taut flat stomach & hollow lumbar, ZERO fridge side profile), buff powerful arms matching his massive chest, 100% smooth
-//     flat void-black with ZERO internal muscle lumps/glare + Clyde's 45-deg PCB circuit bus & glowing lumbar core. Bare above waist.
-//   - Head, sharp chiseled side chin & stylish hair: approved front face preserved + chiseled angular side-profile chin & sharp
-//     under-jaw cut over set-back throat (NO rounded chin!), smooth faceless Alien-X mask, slanted white eyes, flush temple neural
-//     debug bar (no human ears), brushed silver-gunmetal topknot collar ring, cohesive wide S-curved flowing anime hair ribbons +
-//     tight sculpted cheek lock.
-//   - Stylized non-fingered hands: unified sculpted Alien-X cyber-hand blade + thumb block (no static 5-finger hands), paired with
-//     left forearm monolith cyberdeck (live screen + backlit chord-keyboard) & minimal right twin wrist cuffs.
-//   - Lower body (Draft C3 baggy tech pants + unmistakable MECHANICAL cyber-legs & feet):
-//     * Sturdy heavy-tank legs under cool architectural-baggy structured techwear trousers (widening into crisp stylized baggy
-//       lower-thigh drape then cinching sharply above the knee!) flanked over the upper-mid thighs by sleek chevron wing-panels.
-//     * Multi-plate MECHANICAL exoskeleton calves & feet (NOT smooth leather boots!): exposed dark internal actuator chassis,
-//       segmented beveled obsidian plates, machined brushed titanium knee & ankle servo rotors, exposed steel rear Achilles
-//       hydraulic piston assembly, lateral exoskeleton tie-rods, articulated split toe/midfoot cyber-foot plates, & heavy exo-sole.
+//   - Neck-to-Shoulder Integration (Alien-X flow): shorter, thicker heroic neck (0.135 m, ~16.5 cm wide = ~84% of head width)
+//     and taller chest/torso (0.634 m) so shoulders sit ~1.45 heads below crown; ONE continuous sweeping ~30-deg Alien-X
+//     trapezius pyramid flowing seamlessly from high up the neck directly onto the rounded buff deltoid caps (ZERO flat
+//     coat-hanger shelf, ZERO giraffe stalk, ZERO disjointed armpit step!). Bare void-black S-curve torso with PCB traces & core.
+//   - Balanced Masculine Anime Chin: approved front face preserved 100%, side-profile chin tuned to the clean chiseled
+//     masculine sweet spot (neither bulbous nor razor-sharp!), flush temple neural debug bar, flowing S-curved topknot ribbons.
+//   - Stylized Non-Fingered Hands + Monolith Forearm Cyberdeck + Minimal Right Wrist Cuffs.
+//   - Cooler Architectural Baggy Techwear Pants: rich matte dark-graphite charcoal (#2c3240) & deeper fold channels (#1a1e28)
+//     so every structured angular pleat pops cleanly against the void-black torso; sharp angular A-frame cargo-tech drape
+//     (NOT round puff balloons), 3D machined gunmetal knee-cinch compression straps + titanium magnetic buckles clamping the
+//     gather cleanly above the knee, belt anchor loops, & 2-tier sculpted wing-panels with layered upper-thigh utility pods.
+//   - Sleek Non-Blocky Bionic Prosthetic Calves & Cyber-Feet: slim internal carbon tibia pylon exposing REAL open skeletal
+//     negative space on the lower shin from front, 3/4, side, and back; razor-tapered diamond front shin blade with open
+//     mid-shin chrome-steel hydraulic damper notch, winged upper-calf bionic actuator pods terminating cleanly at mid-shin,
+//     gleaming twin chrome-steel rear Achilles pistons, exposed dual lateral/medial titanium exoskeleton tie-rods, prominent
+//     machined knee & ankle servo rotors, and sleek articulated cyber-feet.
+//   - Heroic Clyde 7755 Tank Poses & Locomotion (lazily installed ONLY for cLook === 'C'): relaxed straight-arm A-stance
+//     turnaround, commanding wide-planted juggernaut idle (shotgun slung clear of shoulder, monolith cyberdeck presented!),
+//     tall heavy predator walk with fluid arm counter-swing, and driving athletic heavy-tank run.
 // Isolated here (loaded right after dress-figure.js) so Vee and Clyde A/B remain bit-identical while C is a DRAFT.
 'use strict';
 
@@ -26,24 +30,26 @@
     Variant.defs.cLook.opts.push([
       'C',
       '7755 Tank (DRAFT)',
-      'towering Alien-X void-black tank, buff arms and S-curve PCB torso, sharp chiseled chin, flowing topknot, stylized hands, monolith forearm cyberdeck, baggy wing-panel tech trousers, and mechanical exoskeleton calves and feet',
+      'towering Alien-X void-black tank, sweeping neck-to-shoulder flow, chiseled chin, monolith forearm cyberdeck, architectural baggy wing-panel techwear pants, sleek exposed-frame bionic legs, and custom heavy-tank poses',
     ]);
   }
   const isClydeC = () => Variant.is('cLook', 'C');
 
-  // ── 1. Approved ~2.16 m Towering Tank Scale + Buff Heroic Alien-X Proportions ──
+  // ── 1. Approved ~2.16 m Towering Tank Scale + Cohesive Alien-X Neck/Shoulder Proportions ──
+  // Moving 4.9 cm from neck (0.184 -> 0.135) into torso (0.585 -> 0.634) keeps crown at ~2.164 m while placing
+  // shoulders ~1.45 heads below crown (matching Alien-X & concept sheets) and eliminating the thin giraffe neck!
   const CLYDE_C_BUILD = {
     hipW: 0.124,
-    hipH: 1.18,
-    torso: 0.585,
-    neck: 0.184,
+    hipH: 1.180,
+    torso: 0.634,
+    neck: 0.135,
     headR: 0.106,
     ua: 0.355,
     fa: 0.345,
     th: 0.560,
     sh: 0.620,
-    sw: 0.268,
-    r: { torsoW: 0.288, torsoD: 0.158, ua: 0.108, fa: 0.088, th: 0.120, sh: 0.094, neck: 0.078 },
+    sw: 0.256,
+    r: { torsoW: 0.278, torsoD: 0.156, ua: 0.108, fa: 0.088, th: 0.120, sh: 0.084, neck: 0.084 },
   };
   const CLYDE_C_BULK = { chest: 1.0, arms: 1.0, neck: 1.0, neckTop: 0.0 };
 
@@ -55,75 +61,58 @@
     [-0.04, 0.154, 0.108, 0.112, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.05, 0.154, 0.102, 0.104, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.16, 0.152, 0.096, 0.094, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.28, 0.166, 0.104, 0.098, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.40, 0.202, 0.124, 0.116, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.28, 0.168, 0.104, 0.098, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.40, 0.204, 0.126, 0.118, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.52, 0.242, 0.150, 0.138, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.64, 0.272, 0.172, 0.158, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.74, 0.286, 0.176, 0.164, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.82, 0.288, 0.164, 0.160, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.88, 0.284, 0.146, 0.150, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.64, 0.268, 0.168, 0.154, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.74, 0.278, 0.172, 0.158, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.82, 0.274, 0.156, 0.154, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.88, 0.262, 0.136, 0.148, 0, 0, 0.42, 0.4, 0.85, 0.14],
   ];
 
-  // Sweeping ~18-deg Alien-X diagonal trapezius slope into a sleek set-back athletic throat (clean sharp chin overhang!)
+  // EXACT un-distorted sweeping ~26-deg Alien-X trapezius pyramid & thick heroic neck (dz in metres above J.neck = 1.814 m).
+  // Carries smoothly OUT over the top of the rounded deltoid cap (w=0.272 -> 0.264 -> 0.228 -> 0.180 -> 0.132 -> 0.094 -> 0.083)
+  // so ONE continuous unbroken diagonal Alien-X silhouette glides from mid-neck straight onto the outer deltoids (ZERO raised
+  // shoulder-ball step, ZERO concave neck-to-shoulder dip, ZERO coat-hanger shelf!).
   const CLYDE_C_YOKE = [
-    [-0.055, 0.292, 0.152, 0.154, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [-0.018, 0.290, 0.138, 0.148, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.014, 0.272, 0.116, 0.140, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.042, 0.224, 0.092, 0.130, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.070, 0.164, 0.068, 0.120, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.098, 0.114, 0.046, 0.108, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.128, 0.094, 0.039, 0.100, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.158, 0.092, 0.037, 0.094, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.188, 0.090, 0.039, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.218, 0.084, 0.037, 0.080, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [-0.048, 0.272, 0.128, 0.144, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [-0.020, 0.264, 0.110, 0.138, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.006, 0.228, 0.090, 0.130, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.032, 0.180, 0.070, 0.120, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.058, 0.132, 0.054, 0.108, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.082, 0.094, 0.045, 0.098, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.106, 0.083, 0.042, 0.092, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.132, 0.078, 0.041, 0.085, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.158, 0.071, 0.039, 0.078, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.186, 0.062, 0.036, 0.070, 0, 0, 0.42, 0.4, 0.85, 0.14],
   ];
 
-  // BODY_SHEET.clydeC (torsoPx = 365 -> * 0.585 / 365 = 0.0016027 m/px).
-  // Broad S-curve Alien-X torso + BUFF powerful heroic arms (+24%) + STURDY heavy-tank legs (+18%)!
+  // BODY_SHEET.clydeC: buff rounded heroic arms flowing smoothly into the traps + sturdy heavy thighs +
+  // SLIM lower carbon-pylon shin skin (exposing true mechanical negative space on the lower prosthetic leg!).
   BODY_SHEET.clydeC = {
-    torso: [
-      [-0.228, 36, 25, 32, 2.04],
-      [-0.158, 158, 60, 64, 2.10],
-      [-0.070, 188, 66, 68, 2.14],
-      [0.000, 190, 64, 66, 2.16],
-      [0.140, 186, 58, 56, 2.18],
-      [0.265, 202, 62, 58, 2.20],
-      [0.390, 246, 74, 68, 2.22],
-      [0.510, 296, 92, 84, 2.24],
-      [0.625, 338, 108, 96, 2.24],
-      [0.730, 360, 110, 100, 2.22],
-      [0.805, 366, 104, 98, 2.18],
-      [0.880, 358, 88, 92, 2.14],
-      [0.935, 308, 72, 86, 2.10],
-      [0.990, 226, 54, 78, 2.06],
-      [1.045, 148, 40, 68, 2.04],
-      [1.100, 106, 34, 60, 2.02],
-    ],
     torsoPx: 365,
-    // BUFF heroic Alien-X tank arms (+24% girth matching his massive broad torso, smooth shoulder transition!)
     upperArm: {
       span: 196,
       rows: [
-        [0.00, 104, 54, 54, 2.16],
-        [0.20, 124, 64, 64, 2.18],
-        [0.40, 118, 61, 61, 2.18],
-        [0.60, 106, 55, 55, 2.16],
-        [0.80, 94, 49, 49, 2.14],
-        [1.00, 82, 43, 43, 2.16],
+        [0.00, 114, 58, 58, 2.16], // full smooth deltoid root merging cleanly into the sloping trapezius!
+        [0.16, 122, 62, 62, 2.18], // broad sculpted heroic deltoid cap
+        [0.38, 112, 58, 58, 2.18], // buff powerful bicep/tricep
+        [0.62, 100, 52, 52, 2.16],
+        [0.82, 90, 47, 47, 2.14],
+        [1.00, 80, 42, 42, 2.16],
       ],
     },
     forearm: {
       span: 182,
       rows: [
-        [0.00, 82, 43, 43, 2.16],
-        [0.22, 102, 52, 51, 2.26],
-        [0.40, 98, 50, 49, 2.28],
-        [0.60, 84, 43, 42, 2.26],
-        [0.80, 64, 34, 33, 2.22],
+        [0.00, 80, 42, 42, 2.16],
+        [0.22, 100, 51, 50, 2.26],
+        [0.40, 96, 49, 48, 2.28],
+        [0.60, 82, 42, 41, 2.26],
+        [0.80, 62, 33, 32, 2.22],
         [1.00, 48, 26, 26, 2.20],
       ],
     },
-    // STURDY powerful heavy-tank thighs & shins (NO thin slender legs!)
     thigh: {
       span: 280,
       rows: [
@@ -131,28 +120,29 @@
         [0.18, 134, 70, 76, 2.14],
         [0.38, 124, 66, 70, 2.16],
         [0.60, 108, 60, 61, 2.18],
-        [0.82, 94, 53, 52, 2.20],
-        [1.00, 82, 47, 45, 2.24],
+        [0.82, 92, 52, 50, 2.20],
+        [1.00, 74, 42, 40, 2.24],
       ],
     },
+    // Slim internal robotic carbon tibia pylon below mid-calf -> lets daylight & mechanical linkage geometry shine through!
     shin: {
       span: 280,
       rows: [
-        [0.00, 82, 47, 45, 2.24],
-        [0.18, 98, 46, 58, 2.24],
-        [0.34, 96, 42, 56, 2.24],
-        [0.52, 80, 34, 45, 2.26],
-        [0.72, 66, 30, 36, 2.26],
-        [0.88, 60, 28, 32, 2.24],
-        [1.00, 62, 30, 30, 2.22],
+        [0.00, 74, 42, 40, 2.24],
+        [0.18, 74, 38, 42, 2.24],
+        [0.36, 58, 30, 34, 2.24],
+        [0.54, 40, 24, 22, 2.26],
+        [0.74, 32, 20, 19, 2.26],
+        [0.90, 30, 19, 19, 2.24],
+        [1.00, 32, 20, 20, 2.22],
       ],
     },
     fit: { arm: 1.0, leg: 0.90 },
   };
 
-  // ── 2. Approved Front Face + SHARP CHISELED Side-Profile Chin & Jawline + Stylish Sweeping Anime Hair ──
-  // Column 1 (half-width) preserved 100% from the approved front face; front/back columns sculpted into a sleek flat-sloped
-  // anime face plane ending in a razor-crisp angular chin tip (0.570 / 0.445 at y=-1.00) cutting straight back along the jaw!
+  // ── 2. Approved Front Face + Balanced Chiseled Masculine Side Chin (neither bulbous nor razor-sharp!) ──
+  // Column 1 (half-width) preserved from the approved front face; lower side profile tuned to a clean sculpted
+  // masculine chin bevel (0.546 / 0.315 at y=-1.00 -> 0.231 depth; subtle bevel at -0.94 -> clean taut jaw underside).
   HEAD_SHEET.clydeC = {
     girth: 0.88,
     size: 0.99,
@@ -164,9 +154,9 @@
     square: 0.22,
     wide: 1.14,
     sections: [
-      [-1.00, 0.165, 0.572, 0.445], // sharp chiseled anime chin point (thin 0.127 front-to-back tip -> ZERO rounded pouch!)
-      [-0.93, 0.220, 0.576, 0.250], // crisp flat straight jawline cutting sharply backward & up!
-      [-0.80, 0.310, 0.586, -0.080],
+      [-1.00, 0.165, 0.546, 0.315], // balanced chiseled masculine chin base (0.231 depth — NOT needle-sharp, NOT rounded pouch!)
+      [-0.94, 0.215, 0.574, 0.160], // clean sculpted chin pad & decisive angled jawline
+      [-0.82, 0.305, 0.586, -0.110],
       [-0.58, 0.445, 0.602, -0.470],
       [-0.35, 0.545, 0.615, -0.710],
       [-0.12, 0.590, 0.622, -0.880],
@@ -279,27 +269,36 @@
   const origSheetBodyShape = window.sheetBodyShape;
   window.sheetBodyShape = function sheetBodyShapeWithC(who, b, look, S) {
     if (!(who === 'clyde' && isClydeC())) return origSheetBodyShape(who, b, look, S);
-    const D = BODY_SHEET.clydeC, k = b.torso / D.torsoPx;
-    const measured = D.torso.map(([v, w, f, bk, p]) => [v, w * k / 2, f * k, bk * k, p]);
-    const torsoRows = S.torsoRows.map((r) => {
-      const v = r[0], blend = sstep(0.10, 0.30, v) * (1 - sstep(0.92, 1.04, v));
-      const w = headSection(measured, v, 1), f = headSection(measured, v, 2), bk = headSection(measured, v, 3);
-      const a = r.slice();
-      a[1] = lerp(r[1], w, blend);
-      a[2] = lerp(r[2], f, blend);
-      a[3] = lerp(r[3], bk, blend);
-      a[4] = 0;
-      a[5] = 0;
-      return a;
-    });
+    const D = BODY_SHEET.clydeC;
+    const vz = (dz) => 1 + dz / b.torso;
+    // Build EXACT torso + sweeping Alien-X trapezius + thick heroic neck directly (bypassing suitShape's 0.88*0.75 neck shrink!)
+    const torsoRows = [
+      ...CLYDE_C_TORSO.map((r) => r.slice()),
+      ...CLYDE_C_YOKE.map((r) => [vz(r[0]), ...r.slice(1)]),
+    ];
+    const vTop = torsoRows[torsoRows.length - 1][0];
+    const vSkin = vz(0.098);
     torsoRows.monotone = true;
-    torsoRows.sheetBase = S.torsoRows;
+    torsoRows.sheetBase = torsoRows.map((r) => r.slice());
     torsoRows.sheetAnchor = [0.14, 0.28, 1.04, 1.12];
     torsoRows.sheetPower = torsoRows.map((r) => [
       r[0],
-      lerp(2.12, headSection(measured, r[0], 4), sstep(0.10, 0.30, r[0]) * (1 - sstep(0.92, 1.04, r[0]))),
+      r[0] < 0.88 ? lerp(2.10, 2.22, sstep(0.0, 0.65, r[0])) : lerp(2.16, 2.02, sstep(0.88, 1.16, r[0])),
     ]);
     torsoRows.sheetFeatures = [];
+
+    // Rebuild neckXZ cleanly against our exact un-shrunk torsoRows (starts right at the top of the traps, dz=0.068)
+    const neckXZ = (() => {
+      const L = b.neck + b.headR - 0.064, o2 = [0, 0];
+      return (f, th, o) => {
+        const dz = Math.max(0.068, -0.04 + f * (L + 0.04));
+        torsoXZ(torsoRows, vTop, look.round, 1 + dz / b.torso, th + Math.PI / 2, 0, 0, 1, 1, o2);
+        o[0] = o2[1];
+        o[1] = -o2[0];
+        return o;
+      };
+    })();
+
     const limbRows = (a, c, L0, L1) => {
       const A = D[a], C = D[c], e = L0 / (L0 + L1), fit = D.fit[a === 'upperArm' ? 'arm' : 'leg'];
       const rows = A.rows.map(([t, w, f, bk, p]) => [t * e, w / 2 * L0 / A.span * fit, f * L0 / A.span * fit, bk * L0 / A.span * fit, p]);
@@ -307,20 +306,22 @@
       return rows;
     };
     const arms = limbRows('upperArm', 'forearm', b.ua, b.fa), legs = limbRows('thigh', 'shin', b.th, b.sh);
-    // Buff smooth Alien-X arms with clean tucked deltoid cap (zero idle armpit step!)
-    const armRad = S.armRad.map((old) => (u, th) => {
-      const blend = sstep(0.08, 0.22, u) * (1 - sstep(0.90, 0.99, u));
-      const cap = u < 0.16 ? lerp(0.72, 1.0, sstep(-0.04, 0.16, u)) : 1.0;
-      return lerp(old(u, th) * cap, sheetLimb(arms, u, th), blend);
+    const Lc = b.ua + b.fa;
+    // Smooth continuous Alien-X deltoid dome: rounds gently over the upper 11 cm of the arm so it glides DIRECTLY
+    // under the sweeping trapezius line (ZERO raised ball-socket pad or concave valley between neck & shoulder!)
+    const armRad = S.armRad.map(() => (u, th) => {
+      const d = (0.065 - u * Lc) / 0.118;
+      const dome = d > 0 ? Math.sqrt(Math.max(0.10, 1 - d * d)) : 1;
+      return sheetLimb(arms, clamp01(u), th) * dome;
     });
     const legRad = (side) => {
       const old = S.legRad(side);
       return (u, th) => {
-        const blend = sstep(0.06, 0.20, u) * (1 - sstep(0.86, 0.97, u));
+        const blend = sstep(0.04, 0.16, u) * (1 - sstep(0.92, 0.99, u));
         return lerp(old(u, th), sheetLimb(legs, u, th), blend);
       };
     };
-    return { ...S, torsoRows, armRad, legRad, approvedShape: S };
+    return { ...S, torsoRows, vTop, vSkin, neckXZ, armRad, legRad, approvedShape: S };
   };
 
   // ── Geometry Helpers ──
@@ -384,7 +385,6 @@
     return geo;
   }
 
-  // Build an oriented cylinder/strut between two 3D points in boot local space
   function bootStrutGeo(a, b, r) {
     const va = new V3(a[0], a[1], a[2]), vb = new V3(b[0], b[1], b[2]), d = new V3().subVectors(vb, va);
     const L = d.length();
@@ -394,7 +394,6 @@
     return g;
   }
 
-  // Stylized Non-Fingered Alien-X / Anime Cyber-Hand Blade + Thumb Block (scaled to his buff wrists!)
   function buildStylizedHandGeo() {
     const raw = clydeArmorSection([
       [-0.008, 0.041, -0.025, 0.027, 0.000, 0.011, 0.010],
@@ -421,7 +420,7 @@
     return raw;
   }
 
-  // ── 4. Extend HeroFigure cleanly for Clyde C3 Alien-X Tank ──
+  // ── 4. Extend HeroFigure cleanly for Clyde 7755 Alien-X Tank ──
   const origMakeSuit = HeroFigure.prototype.makeSuit;
   const origMakeClothes = HeroFigure.prototype.makeClothes;
   const origUpdate = HeroFigure.prototype.update;
@@ -460,7 +459,7 @@
     this.clumpM = mesh(this.hairC.geo, hairMat);
 
     // Flush behind-ear/temple Year 7755 neural debug bar (no human ears)
-    const barMat = T('#525b6e', { gloss: 0.58, rimK: 1.40, keep: 0.44 });
+    const barMat = T('#586378', { gloss: 0.62, rimK: 1.40, keep: 0.48 });
     barMat.uniforms.uFireDir = { value: new V3() };
     const barGlow = new THREE.MeshBasicMaterial({ color: SUIT_WHITE.clyde, fog: true });
     this._cTankGlows = this._cTankGlows || [];
@@ -481,7 +480,7 @@
     // Prominent brushed silver-gunmetal machined topknot collar ring + gathered bun
     this.hairStyle = { tie: [0.76, 0.72] };
     const knot = this.tieM = new THREE.Group();
-    const claspMat = T('#687288', { gloss: 0.75, rimK: 1.50, keep: 0.56 });
+    const claspMat = T('#6c778e', { gloss: 0.76, rimK: 1.50, keep: 0.56 });
     claspMat.uniforms.uFireDir = { value: new V3() };
     const claspTrim = T('#252a36', { gloss: 0.40, rimK: 1.24, keep: 0.26 });
     claspTrim.uniforms.uFireDir = { value: new V3() };
@@ -519,119 +518,107 @@
     this.ropes.push({ hair: 'strand', sp: spR, at: [-rootR.z, rootR.y, rootR.x], cheek: true, a: new Rope3(spR.n, spR.seg, 0, 1.6, 0), tube: tubeR, ra: { mesh: tubeR.mesh, dispose() {} } });
   };
 
-  // ── Custom MECHANICAL Articulated Cyber-Foot / Exoskeleton Foot Chassis (NOT a plain leather boot!) ──
-  // Multi-tone monochrome mechanical contrast: dark recessed internal chassis (#0d0f15), faceted matte obsidian armor plates
-  // (#242938), machined brushed titanium linkages & ankle servo hubs (#4c566c), bright steel hydraulic axle pins (#73809b),
-  // split articulated toe/midfoot hinge gap, exposed lateral exo-bridge struts linking the ankle servo down to heel & forefoot,
-  // and heavy segmented mechanical traction exo-sole!
+  // ── Sleek Tapered Articulated MECHANICAL Cyber-Foot Chassis (matches slim bionic prosthetic ankle!) ──
   HeroFigure.prototype.clydeTankBoot = function clydeTankBoot(side, mesh, T) {
     const noFire = { value: new V3() };
-    const chassis = this.mMechCore || (this.mMechCore = T('#0d0f15', { gloss: 0.10, rimK: 0.96, keep: 0.08 }));
-    const armor = this.mMechArmor || (this.mMechArmor = T('#242938', { gloss: 0.28, rimK: 1.28, keep: 0.26 }));
-    const titanium = this.mMechTi || (this.mMechTi = T('#3a4254', { gloss: 0.58, rimK: 1.40, keep: 0.34 }));
-    const steel = this.mMechSteel || (this.mMechSteel = T('#6b7790', { gloss: 0.84, rimK: 1.52, keep: 0.52 }));
-    const soleMat = this.mSoleC3 || (this.mSoleC3 = T('#11141c', { gloss: 0.14, rimK: 1.12, keep: 0.16 }));
+    const chassis = this.mMechCore || (this.mMechCore = T('#0c0e14', { gloss: 0.12, rimK: 0.96, keep: 0.10 }));
+    const armor = this.mMechArmor || (this.mMechArmor = T('#262d3d', { gloss: 0.36, rimK: 1.32, keep: 0.34 }));
+    const titanium = this.mMechTi || (this.mMechTi = T('#546078', { gloss: 0.68, rimK: 1.44, keep: 0.46 }));
+    const steel = this.mMechSteel || (this.mMechSteel = T('#8d9ab4', { gloss: 0.90, rimK: 1.56, keep: 0.62 }));
+    const soleMat = this.mSoleC3 || (this.mSoleC3 = T('#131720', { gloss: 0.16, rimK: 1.14, keep: 0.20 }));
     for (const m of [chassis, armor, titanium, steel, soleMat]) m.uniforms.uFireDir = noFire;
     const glow = this.mBootGlow || (this.mBootGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(SUIT_WHITE.clyde), fog: true }));
     const medial = side === 'R' ? 1 : -1;
 
-    // 1. Dark recessed internal mechanical foot core (visible in the articulated gaps between outer armor plates!)
+    // 1. Slim dark internal robotic foot endoskeleton (leaves visible articulated gaps between outer armor plates!)
     const core = clydeArmorSection([
-      [-0.080, 0.042, 0.028, 0.132, 0.0, 0.012, 0.008],
-      [-0.048, 0.050, 0.028, 0.146, 0.001, 0.013, 0.008],
-      [0.002, 0.051, 0.028, 0.142, 0.002, 0.013, 0.008],
-      [0.056, 0.050, 0.028, 0.098, 0.003, 0.012, 0.008],
-      [0.118, 0.053, 0.028, 0.072, 0.004, 0.012, 0.008],
-      [0.174, 0.054, 0.028, 0.058, 0.003, 0.011, 0.008],
-      [0.228, 0.036, 0.028, 0.042, -0.002, 0.009, 0.006],
+      [-0.078, 0.035, 0.028, 0.118, 0.0, 0.010, 0.008],
+      [-0.044, 0.041, 0.028, 0.132, 0.001, 0.010, 0.008],
+      [0.004, 0.040, 0.028, 0.124, 0.002, 0.010, 0.008],
+      [0.056, 0.044, 0.028, 0.088, 0.003, 0.010, 0.008],
+      [0.118, 0.048, 0.028, 0.068, 0.004, 0.010, 0.008],
+      [0.174, 0.049, 0.028, 0.054, 0.003, 0.010, 0.008],
+      [0.228, 0.032, 0.028, 0.040, -0.002, 0.008, 0.006],
     ], medial);
 
-    // 2. Heavy Segmented Mechanical Exo-Sole: blocky armored heel pad + exposed recessed arch truss + segmented forefoot pad!
+    // 2. Segmented Mechanical Exo-Sole: armored heel pad + open recessed titanium arch truss + split forefoot pad
     const soleHeel = clydeArmorSection([
-      [-0.098, 0.054, 0.006, 0.032, 0.0, 0.005, 0.004],
-      [-0.080, 0.064, 0.000, 0.032, 0.001, 0.005, 0.004],
-      [-0.010, 0.066, 0.000, 0.032, 0.002, 0.005, 0.004],
-      [0.004, 0.060, 0.014, 0.032, 0.002, 0.005, 0.004],
+      [-0.098, 0.052, 0.006, 0.031, 0.0, 0.005, 0.004],
+      [-0.080, 0.061, 0.000, 0.031, 0.001, 0.005, 0.004],
+      [-0.012, 0.062, 0.000, 0.031, 0.002, 0.005, 0.004],
+      [0.004, 0.054, 0.015, 0.031, 0.002, 0.005, 0.004],
     ], medial);
-    // Recessed titanium midfoot arch bridge (visible mechanical span under the arch!)
     const archBridge = clydeArmorSection([
-      [-0.004, 0.048, 0.018, 0.031, 0.002, 0.004, 0.004],
-      [0.084, 0.050, 0.018, 0.031, 0.004, 0.004, 0.004],
+      [-0.004, 0.038, 0.020, 0.032, 0.002, 0.004, 0.004],
+      [0.084, 0.040, 0.020, 0.032, 0.004, 0.004, 0.004],
     ], medial);
     const soleFore = clydeArmorSection([
-      [0.078, 0.066, 0.010, 0.030, 0.004, 0.005, 0.004],
-      [0.098, 0.072, 0.000, 0.030, 0.004, 0.005, 0.004],
-      [0.168, 0.074, 0.000, 0.030, 0.004, 0.005, 0.004],
-      [0.218, 0.062, 0.000, 0.030, 0.001, 0.005, 0.004],
-      [0.246, 0.046, 0.007, 0.034, -0.002, 0.006, 0.004],
-      [0.256, 0.030, 0.016, 0.037, -0.003, 0.006, 0.004],
+      [0.078, 0.062, 0.010, 0.029, 0.004, 0.005, 0.004],
+      [0.098, 0.069, 0.000, 0.029, 0.004, 0.005, 0.004],
+      [0.168, 0.071, 0.000, 0.029, 0.004, 0.005, 0.004],
+      [0.218, 0.060, 0.000, 0.029, 0.001, 0.005, 0.004],
+      [0.246, 0.044, 0.007, 0.033, -0.002, 0.006, 0.004],
+      [0.256, 0.028, 0.016, 0.036, -0.003, 0.006, 0.004],
     ], medial);
 
-    // Sculpted side mechanical traction blocks along the outsole
     const lugs = [];
     for (const lz of [-0.066, -0.030, 0.114, 0.148, 0.182, 0.208]) {
-      const hw = lz < 0 ? 0.066 : lz < 0.19 ? 0.074 : 0.063;
-      lugs.push(mesh(new THREE.BoxGeometry(hw * 2, 0.010, 0.018).translate(0.003 * medial, 0.005, lz), soleMat));
+      const hw = lz < 0 ? 0.062 : lz < 0.19 ? 0.071 : 0.060;
+      lugs.push(mesh(new THREE.BoxGeometry(hw * 2, 0.009, 0.017).translate(0.003 * medial, 0.0045, lz), soleMat));
     }
 
-    // 3. SEPARATED Articulated Armored Toe-Shield Plate (distinct dark hinge gap at z=0.145 separating toe from midfoot!)
+    // 3. SEPARATED Articulated Armored Toe-Shield Plate + Gleaming Chrome-Steel Toe-Flex Hinge Axle
     const toePlate = clydeArmorSection([
-      [0.156, 0.069, 0.031, 0.074, 0.004, 0.016, 0.004],
-      [0.194, 0.065, 0.031, 0.064, 0.002, 0.016, 0.004],
-      [0.228, 0.052, 0.031, 0.050, -0.001, 0.013, 0.004],
-      [0.248, 0.034, 0.031, 0.039, -0.003, 0.009, 0.003],
+      [0.158, 0.066, 0.031, 0.072, 0.004, 0.015, 0.004],
+      [0.196, 0.062, 0.031, 0.062, 0.002, 0.015, 0.004],
+      [0.228, 0.050, 0.031, 0.048, -0.001, 0.012, 0.004],
+      [0.248, 0.032, 0.031, 0.038, -0.003, 0.009, 0.003],
     ], medial);
-    // Machined titanium toe-flex hinge bar bridging the gap between toe plate and midfoot bridge
-    const toeHinge = new THREE.CylinderGeometry(0.0075, 0.0075, 0.132, 10).rotateZ(Math.PI / 2).translate(0.004 * medial, 0.060, 0.146);
+    const toeHinge = new THREE.CylinderGeometry(0.0075, 0.0075, 0.134, 12).rotateZ(Math.PI / 2).translate(0.004 * medial, 0.058, 0.147);
 
-    // 4. SEPARATED Faceted Mechanical Mid-Foot Bridge Carapace + Central Titanium Dorsal Spine!
+    // 4. SEPARATED Faceted Mechanical Mid-Foot Bridge Carapace + Satin Titanium Dorsal Exo-Spine
     const midBridge = clydeArmorSection([
-      [0.054, 0.068, 0.034, 0.116, 0.003, 0.016, 0.004],
-      [0.098, 0.070, 0.032, 0.096, 0.004, 0.016, 0.004],
-      [0.134, 0.068, 0.032, 0.080, 0.004, 0.015, 0.004],
+      [0.054, 0.064, 0.034, 0.106, 0.003, 0.015, 0.004],
+      [0.098, 0.066, 0.032, 0.090, 0.004, 0.015, 0.004],
+      [0.134, 0.064, 0.032, 0.076, 0.004, 0.014, 0.004],
     ], medial);
     const dorsalSpine = clydeArmorSection([
-      [0.034, 0.020, 0.104, 0.132, 0.002, 0.007, 0.003],
-      [0.096, 0.020, 0.084, 0.106, 0.004, 0.007, 0.003],
-      [0.146, 0.018, 0.066, 0.082, 0.004, 0.006, 0.003],
-      [0.214, 0.014, 0.050, 0.062, 0.000, 0.005, 0.003],
+      [0.030, 0.018, 0.096, 0.122, 0.002, 0.006, 0.003],
+      [0.096, 0.018, 0.078, 0.100, 0.004, 0.006, 0.003],
+      [0.146, 0.016, 0.062, 0.078, 0.004, 0.006, 0.003],
+      [0.214, 0.013, 0.048, 0.060, 0.000, 0.005, 0.003],
     ], medial);
 
-    // 5. Heavy Mechanical Heel Stabilizer Housing + Rear Titanium Achilles Anchor Bracket
+    // 5. Mechanical Heel Caliper Housing + Rear Titanium Achilles Piston Anchor Clevis
     const heelCage = clydeArmorSection([
-      [-0.096, 0.056, 0.032, 0.096, 0.0, 0.014, 0.004],
-      [-0.076, 0.065, 0.032, 0.122, 0.001, 0.016, 0.004],
-      [-0.020, 0.067, 0.032, 0.124, 0.002, 0.015, 0.004],
+      [-0.096, 0.052, 0.031, 0.088, 0.0, 0.013, 0.004],
+      [-0.076, 0.060, 0.031, 0.108, 0.001, 0.014, 0.004],
+      [-0.022, 0.060, 0.031, 0.106, 0.002, 0.014, 0.004],
     ], medial);
-    const heelSpur = new THREE.BoxGeometry(0.038, 0.034, 0.026).translate(0, 0.056, -0.096);
+    const heelClevis = new THREE.BoxGeometry(0.052, 0.032, 0.028).translate(0, 0.078, -0.086);
 
-    // 6. Exposed Machined Titanium Ankle Servo-Joint Rotors + Steel Axle Pins + Lateral Exoskeleton Link Struts!
+    // 6. Sleek Mechanical Ankle Gimbal Yoke + Prominent Machined Titanium/Steel Dual-Side Ankle Servo Hubs + Open Struts
     const up = (secs) => clydeArmorSection(secs, 0).rotateX(-Math.PI / 2);
     const ankleYoke = up([
-      [0.114, 0.062, -0.058, 0.060, 0, 0.014, 0.014],
-      [0.138, 0.064, -0.060, 0.062, 0, 0.015, 0.015],
-      [0.156, 0.059, -0.048, 0.058, 0, 0.014, 0.014],
+      [0.108, 0.046, -0.044, 0.048, 0, 0.010, 0.010],
+      [0.132, 0.048, -0.046, 0.050, 0, 0.011, 0.011],
+      [0.150, 0.043, -0.038, 0.044, 0, 0.010, 0.010],
     ]);
-    // Outer & inner machined mechanical servo rotors
-    const hubOut = new THREE.CylinderGeometry(0.029, 0.031, 0.016, 18).rotateZ(Math.PI / 2).translate(-medial * 0.064, 0.128, -0.008);
-    const hubCore = new THREE.CylinderGeometry(0.019, 0.019, 0.019, 16).rotateZ(Math.PI / 2).translate(-medial * 0.066, 0.128, -0.008);
-    const hubPin = new THREE.CylinderGeometry(0.009, 0.009, 0.023, 14).rotateZ(Math.PI / 2).translate(-medial * 0.068, 0.128, -0.008);
-    const hubRing = new THREE.TorusGeometry(0.0225, 0.0022, 8, 22).rotateY(Math.PI / 2).translate(-medial * 0.075, 0.128, -0.008);
-    const hubIn = new THREE.CylinderGeometry(0.023, 0.025, 0.014, 16).rotateZ(Math.PI / 2).translate(medial * 0.063, 0.128, -0.008);
-    const hubInPin = new THREE.CylinderGeometry(0.009, 0.009, 0.019, 14).rotateZ(Math.PI / 2).translate(medial * 0.065, 0.128, -0.008);
+    const hubOut = new THREE.CylinderGeometry(0.029, 0.031, 0.018, 18).rotateZ(Math.PI / 2).translate(-medial * 0.056, 0.126, -0.006);
+    const hubCore = new THREE.CylinderGeometry(0.019, 0.019, 0.021, 16).rotateZ(Math.PI / 2).translate(-medial * 0.058, 0.126, -0.006);
+    const hubPin = new THREE.CylinderGeometry(0.0095, 0.0095, 0.026, 14).rotateZ(Math.PI / 2).translate(-medial * 0.060, 0.126, -0.006);
+    const hubRing = new THREE.TorusGeometry(0.0225, 0.0022, 8, 22).rotateY(Math.PI / 2).translate(-medial * 0.068, 0.126, -0.006);
+    const hubIn = new THREE.CylinderGeometry(0.024, 0.026, 0.016, 16).rotateZ(Math.PI / 2).translate(medial * 0.055, 0.126, -0.006);
+    const hubInPin = new THREE.CylinderGeometry(0.0095, 0.0095, 0.022, 14).rotateZ(Math.PI / 2).translate(medial * 0.057, 0.126, -0.006);
 
-    // Exposed lateral exoskeleton bridge struts linking ankle servo directly to heel anchor & midfoot hinge (BOTH sides!)
     const struts = [];
     for (const sx of [-medial, medial]) {
-      const xo = sx * 0.065;
-      // Forward diagonal titanium link bar (ankle servo -> midfoot hinge)
-      struts.push(mesh(bootStrutGeo([xo, 0.118, 0.004], [sx * 0.068, 0.058, 0.132], 0.0068), titanium));
-      // Rear diagonal titanium hydraulic link (ankle servo -> rear heel stabilizer)
-      struts.push(mesh(bootStrutGeo([xo, 0.118, -0.018], [sx * 0.060, 0.048, -0.088], 0.0065), steel));
+      const xo = sx * 0.059;
+      struts.push(mesh(bootStrutGeo([xo, 0.116, 0.006], [sx * 0.064, 0.056, 0.132], 0.0062), titanium));
+      struts.push(mesh(bootStrutGeo([xo, 0.116, -0.016], [sx * 0.054, 0.050, -0.086], 0.0060), steel));
     }
-    // Crisp cool-white rear heel status bar + midfoot seam accent
-    const heelTick = new THREE.BoxGeometry(0.036, 0.004, 0.005).translate(0.0, 0.064, -0.1095);
-    const toeTick = new THREE.BoxGeometry(0.0036, 0.0036, 0.066).translate(0.003 * medial, 0.072, 0.188);
+    const heelTick = new THREE.BoxGeometry(0.036, 0.004, 0.005).translate(0.0, 0.082, -0.101);
+    const toeTick = new THREE.BoxGeometry(0.0036, 0.0036, 0.064).translate(0.003 * medial, 0.069, 0.188);
 
     return {
       k: 'boot',
@@ -644,11 +631,11 @@
         mesh(soleHeel, soleMat),
         mesh(archBridge, titanium),
         mesh(toePlate, armor),
-        mesh(toeHinge, titanium),
+        mesh(toeHinge, steel),
         mesh(midBridge, armor),
         mesh(dorsalSpine, titanium),
         mesh(heelCage, armor),
-        mesh(heelSpur, titanium),
+        mesh(heelClevis, titanium),
         mesh(ankleYoke, armor),
         mesh(hubOut, titanium),
         mesh(hubCore, chassis),
@@ -732,11 +719,9 @@
     this.neck.mesh.visible = false;
     this.ribbonBind = this.skin.b;
 
-    // Articulated MECHANICAL Cyber-Foot Chassis
     for (const side of ['R', 'L']) P.push(this.clydeTankBoot(side, mesh, T));
 
     this.neck.mesh.material = suit;
-    // Stylized Non-Fingered Alien-X Cyber-Hand Blades
     const handGeo = buildStylizedHandGeo();
     const thumbGeo = buildStylizedThumbGeo();
     for (let i = 0; i < 2; i++) {
@@ -754,7 +739,7 @@
     if (!(who === 'clyde' && this.cC)) return origMakeClothes.call(this, T, loft, mesh, who);
     this.shells = [];
     this.chainsW = { legR: new Chain(), legL: new Chain() };
-    const cloth = this.mCloth = T('#191b23', { rimK: 1.02, keep: 0.30, side: THREE.DoubleSide });
+    const cloth = this.mCloth = T('#2c3240', { rimK: 1.08, keep: 0.44, side: THREE.DoubleSide });
     this.clydeTankClothes(T, loft, mesh, cloth);
     if (this.torsoRows.sheetBase && this.shells[0]) {
       const legs = ['R', 'L'].map((side) => this.parts.find((p) => p.k === 'limb' && p.ch === 'leg' + side && p.cloth));
@@ -763,131 +748,190 @@
     }
   };
 
-  // ── Custom MECHANICAL Cyber-Exoskeleton Lower Leg (NOT a smooth shin pad!) ──
-  // Multi-plate segmented obsidian armor + exposed dark internal actuator frame + large machined titanium knee servo rotor +
-  // exposed brushed-steel rear Achilles hydraulic piston + outer exoskeleton tie-rod + crisp mechanical segmentation!
+  // ── Sleek Tapered Exposed-Frame MECHANICAL Bionic Prosthetic Lower Leg (ZERO blocky pipe!) ──
+  // Dramatic hourglass/fighter-jet silhouette: winged sculpted upper calf pods terminating cleanly at mid-shin (q=0.52),
+  // exposing a slim central carbon tibia shaft, open lower-leg skeletal negative space, gleaming chrome-steel front damper
+  // notch & twin rear Achilles shock absorbers, dual exposed lateral+medial titanium tie-rods, & rotary knee servos!
   HeroFigure.prototype.clydeTankGreave = function clydeTankGreave(K, side, lr, plate, joint, trim, tiMat, steelMat, glowMat) {
-    const Ls = this.build.sh, N = 12, leg = [], a = 'kn' + side, b = 'ft' + side, sg = side === 'R' ? 1 : -1;
-    for (let i = 0; i <= N; i++) {
-      const u = 0.5 + 0.48 * i / N;
-      leg.push([0, lr(u, 0), Math.max(lr(u, Math.PI / 2), lr(u, -Math.PI / 2)), lr(u, Math.PI)]);
-    }
-    // Powerful heavy-tank mechanical cyber-calf profile (strong muscular silhouette tapering cleanly into mechanical ankle yoke!)
+    const Ls = this.build.sh, a = 'kn' + side, b = 'ft' + side, sg = side === 'R' ? 1 : -1, so = -sg;
+    const at = { a, b, ref: 'knee' };
+
+    // Sleek sculpted bionic leg envelope: broad athletic upper calf (0.098 m) tapering sharply into sleek mechanical ankle (0.040 m)!
+    // [q, front, side, back]
     const GRV = [
-      [0.00, 0.094, 0.096, 0.084],
-      [0.10, 0.104, 0.108, 0.102],
-      [0.24, 0.104, 0.114, 0.118], // substantial heavy-tank calf cowling!
-      [0.40, 0.090, 0.098, 0.104],
-      [0.54, 0.072, 0.076, 0.078], // mechanical waist step revealing inner frame + rear piston!
-      [0.68, 0.062, 0.065, 0.064],
-      [0.82, 0.058, 0.061, 0.060], // locks into the mechanical ankle servo yoke!
-      [0.92, 0.059, 0.062, 0.060],
+      [0.00, 0.084, 0.082, 0.072],
+      [0.12, 0.092, 0.094, 0.090],
+      [0.24, 0.090, 0.100, 0.106], // sculpted athletic upper bionic calf flare!
+      [0.38, 0.076, 0.084, 0.090],
+      [0.52, 0.056, 0.054, 0.052], // sharp aerodynamic drop into open lower skeletal machinery!
+      [0.68, 0.048, 0.042, 0.038], // slim robotic lower shin -> real visible daylight around struts & pistons!
+      [0.84, 0.044, 0.040, 0.036], // sleek mechanical ankle gimbal!
+      [0.92, 0.044, 0.040, 0.036],
     ];
     const grv = (q, k) => {
       let i = 0;
       while (i < GRV.length - 2 && q > GRV[i + 1][0]) i++;
-      const A = GRV[i], B = GRV[i + 1], x = clamp01(q) * N, j = Math.min(N - 1, Math.floor(x));
-      return Math.max(lerp(A[k], B[k], clamp01((q - A[0]) / (B[0] - A[0]))), lerp(leg[j][k], leg[j + 1][k], x - j) + 0.003);
+      const A = GRV[i], B = GRV[i + 1];
+      return lerp(A[k], B[k], clamp01((q - A[0]) / (B[0] - A[0])));
     };
     const rOut = (q, a2) => {
       const c = Math.cos(a2), s2 = Math.sin(a2) ** 2;
       return grv(q, c > 0 ? 1 : 3) * (1 - s2) + grv(q, 2) * s2;
     };
-    const at = { a, b, ref: 'knee' };
     const keel = (k, w = 0.56) => (a2) => k * Math.max(0, 1 - Math.abs(wrapAngle(a2)) / w);
-    const plateAt = (q0, q1, a0, a1, mat, { lift = 0, kl = 0, cols = 6, rows = 5, t = 0.009, bev = 0.0038 } = {}) => {
+    const plateAt = (q0, q1, a0, a1, mat, { lift = 0, kl = 0, cols = 6, rows = 5, t = 0.0085, bev = 0.0036 } = {}) => {
       const kf = keel(kl), r = (v, a2 = 0) => rOut(lerp(q0, q1, v), a2) + lift + kf(a2);
       Hard.add(K, Hard.shell({ y0: -q0 * Ls, y1: -q1 * Ls, r, a0, a1, th: t, rows, cols, bev }), mat, at);
     };
 
-    // 1. Dark recessed internal cyber-skeleton actuator core (slim enough so armor plates visibly float/segment over it!)
-    plateAt(0.02, 0.88, 0, TAU, joint, { lift: -0.008, cols: 14, rows: 7, t: 0.006 });
+    // 1. Slim Dark Carbon-Fiber Central Tibia Endoskeleton Pylon + Machined Titanium Structural Rings (lower half open!)
+    Hard.add(K, Hard.shell({
+      y0: -0.04 * Ls,
+      y1: -0.88 * Ls,
+      r: (v) => lerp(0.054, 0.031, sstep(0.10, 0.58, v)),
+      a0: 0,
+      a1: TAU,
+      th: 0.005,
+      rows: 6,
+      cols: 12,
+      bev: 0.0018,
+    }), joint, at);
+    for (const qRing of [0.56, 0.74]) {
+      Hard.add(K, Hard.shell({
+        y0: -(qRing - 0.022) * Ls,
+        y1: -(qRing + 0.022) * Ls,
+        r: () => 0.0365,
+        a0: 0,
+        a1: TAU,
+        th: 0.006,
+        rows: 2,
+        cols: 12,
+        bev: 0.0020,
+      }), tiMat, at);
+    }
 
-    // 2. Articulated Angular Titanium/Obsidian Knee Armor Shield + Dark Mechanical Joint Recess
-    const knR = (v, a2) => grv(lerp(0, 0.14, v), 1) + 0.011 + 0.015 * Math.sin(Math.PI * clamp01(v * 0.85 + 0.10)) * Math.max(0, 1 - Math.abs(wrapAngle(a2)) / 0.78);
-    Hard.add(K, Hard.shell({ y0: 0.048, y1: -0.092, r: knR, a0: -1.16, a1: 1.16, th: 0.010, rows: 4, cols: 6, bev: 0.0038 }), tiMat, at);
-    // Crisp cool-white V-chevron on knee shield
+    // 2. Floating Split-Plate Angular Mechanical Knee Shield + Satin Titanium Frame + V-Chevron Telemetry
+    const knR = (v, a2) => grv(lerp(0, 0.14, v), 1) + 0.011 + 0.015 * Math.sin(Math.PI * clamp01(v * 0.85 + 0.10)) * Math.max(0, 1 - Math.abs(wrapAngle(a2)) / 0.76);
+    Hard.add(K, Hard.shell({ y0: 0.052, y1: -0.088, r: knR, a0: -1.04, a1: 1.04, th: 0.0095, rows: 4, cols: 6, bev: 0.0038 }), plate, at);
+    // Bright machined titanium knee brow framing plate
+    Hard.add(K, Hard.shell({ y0: 0.056, y1: 0.014, r: (v, a2) => knR(v * 0.3, a2) + 0.0045, a0: -0.94, a1: 0.94, th: 0.007, rows: 2, cols: 6, bev: 0.0025 }), tiMat, at);
     const knV = [];
     for (let i = 0; i <= 10; i++) {
-      const u = i / 10, ang = lerp(-0.62, 0.62, u), vv = lerp(0.74, 0.24, Math.abs(2 * u - 1));
-      const y = lerp(0.048, -0.092, vv), r = knR(vv, ang) + 0.0052;
+      const u = i / 10, ang = lerp(-0.56, 0.56, u), vv = lerp(0.74, 0.24, Math.abs(2 * u - 1));
+      const y = lerp(0.052, -0.088, vv), r = knR(vv, ang) + 0.0052;
       knV.push([Math.sin(ang) * r, y, Math.cos(ang) * r]);
     }
     Hard.add(K, buildPipingStrip(knV, 0.0034), glowMat, at);
 
-    // 3. SEGMENTED MULTI-PLATE MECHANICAL SHIN & CALF EXOSKELETON (clear gaps between upper & lower plates!)
-    // Upper faceted front shin carapace (q = 0.12..0.52) with sharp central ridge keel
-    plateAt(0.12, 0.52, -1.28, 1.28, plate, { lift: 0.003, kl: 0.015, cols: 6, rows: 6, t: 0.010, bev: 0.0042 });
-    // Machined titanium mid-shin clamping collar separating upper & lower shin armor plates (q = 0.53..0.59)!
-    plateAt(0.53, 0.59, -1.42, 1.42, tiMat, { lift: 0.005, kl: 0.009, cols: 6, rows: 2, t: 0.009, bev: 0.0032 });
-    // Lower faceted shin armor segment (q = 0.60..0.82)
-    plateAt(0.60, 0.82, -1.24, 1.24, plate, { lift: 0.002, kl: 0.010, cols: 6, rows: 4, t: 0.009, bev: 0.0036 });
+    // 3. RAZOR-TAPERED FIGHTER-JET FRONT SHIN BLADE WITH OPEN MID-SHIN CHROME HYDRAULIC DAMPER NOTCH!
+    // Narrow upper front shin carapace (leaves outer & inner robotic mechanisms visible from front & 3/4!)
+    plateAt(0.13, 0.47, -0.86, 0.86, plate, { lift: 0.003, kl: 0.016, cols: 6, rows: 5, t: 0.0095, bev: 0.0040 });
+    // Brushed titanium side bevel rails flanking the upper shin blade (crisp metallic contrast straight from front!)
+    plateAt(0.15, 0.46, 0.88, 1.12, tiMat, { lift: 0.001, cols: 3, rows: 4, t: 0.0075, bev: 0.0025 });
+    plateAt(0.15, 0.46, -1.12, -0.88, tiMat, { lift: 0.001, cols: 3, rows: 4, t: 0.0075, bev: 0.0025 });
 
-    // Separate sculpted outer & inner calf actuator cowlings leaving a REAL OPEN REAR ACHILLES CHANNEL!
-    plateAt(0.12, 0.50, sg > 0 ? 1.44 : -Math.PI + 0.42, sg > 0 ? Math.PI - 0.42 : -1.44, plate, { lift: 0.002, cols: 6, rows: 6, t: 0.009 });
-    plateAt(0.12, 0.48, sg > 0 ? -Math.PI + 0.42 : 1.44, sg > 0 ? -1.44 : Math.PI - 0.42, trim, { lift: 0.001, cols: 6, rows: 6, t: 0.0085 });
-    // Upper rear titanium piston manifold bracket housing the top of the Achilles hydraulics!
-    plateAt(0.28, 0.46, Math.PI - 0.48, Math.PI + 0.48, tiMat, { lift: 0.005, cols: 4, rows: 3, t: 0.009 });
-
-    // 4. EXPOSED BRUSHED-STEEL REAR ACHILLES HYDRAULIC PISTONS (unmistakably mechanical from side, 3/4, and back!)
-    // Outer cylinder sleeve (upper half) + bright steel piston rod (lower half) descending straight into the heel anchor!
-    const zTop = -(grv(0.42, 3) + 0.006), zMid = -(grv(0.62, 3) + 0.010), zBot = -(grv(0.84, 3) + 0.014);
-    Hard.add(K, Hard.strut([0, -0.40 * Ls, zTop], [0, -0.62 * Ls, zMid], 0.0115), tiMat, at);
-    Hard.add(K, Hard.strut([0, -0.60 * Ls, zMid], [0, -0.86 * Ls, zBot], 0.0072), steelMat, at);
-    // Twin secondary diagonal micro-actuators flanking the main Achilles cylinder!
-    for (const dx of [-0.022, 0.022]) {
-      Hard.add(K, Hard.strut([dx, -0.44 * Ls, zTop + 0.008], [dx * 0.72, -0.78 * Ls, zBot + 0.008], 0.0046), steelMat, at);
+    // OPEN MID-SHIN FRONT HYDRAULIC NOTCH (q=0.47..0.57): gleaming exposed chrome tibial shock rod + titanium clevis collars!
+    const zFrontTop = grv(0.46, 1) + 0.004, zFrontBot = grv(0.58, 1) + 0.004;
+    Hard.add(K, Hard.strut([0, -0.45 * Ls, zFrontTop], [0, -0.59 * Ls, zFrontBot], 0.0095), steelMat, at);
+    for (const dx of [-0.018, 0.018]) {
+      Hard.add(K, Hard.strut([dx, -0.46 * Ls, zFrontTop - 0.006], [dx * 0.85, -0.58 * Ls, zFrontBot - 0.006], 0.0045), tiMat, at);
     }
 
-    // 5. LARGE MACHINED KNEE SERVO-JOINT ROTORS (outer + inner) + LATERAL EXOSKELETON TIE-ROD STRUT!
-    const yk = -0.072, xk = grv(0.12, 2) + 0.005, so = -sg;
-    Hard.add(K, Hard.disc(0.036, 0.018, 18), tiMat, { ...at, off: [xk, yk, -0.004], side: so });
-    Hard.add(K, Hard.disc(0.023, 0.021, 16), joint, { ...at, off: [xk, yk, -0.004], side: so });
-    Hard.add(K, Hard.disc(0.011, 0.024, 14), steelMat, { ...at, off: [xk, yk, -0.004], side: so });
-    Hard.add(K, Hard.ring(0.025, 0.0295), null, { ...at, off: [xk + 0.0105, yk, -0.004], side: so }, true);
-    Hard.add(K, Hard.disc(0.024, 0.015, 14), tiMat, { ...at, off: [-xk, yk, -0.004], side: so });
-    // Exposed machined titanium outer tie-rod linking knee servo rotor straight down along outer shin to ankle servo!
-    const xRodTop = so * (grv(0.16, 2) + 0.009), xRodBot = so * (grv(0.80, 2) + 0.009);
-    Hard.add(K, Hard.strut([xRodTop, -0.14 * Ls, -0.004], [xRodBot, -0.82 * Ls, -0.006], 0.0068), tiMat, at);
-    // Mechanical clamping collar ring halfway down the tie-rod
-    Hard.add(K, Hard.disc(0.012, 0.012, 12), steelMat, { ...at, off: [lerp(xRodTop, xRodBot, 0.56) * so, -0.56 * Ls, -0.005], side: so });
+    // Sleek narrow lower front shin guard tapering cleanly down to the ankle gimbal (q=0.58..0.82, narrow -0.60..+0.60!)
+    plateAt(0.58, 0.82, -0.62, 0.62, plate, { lift: 0.003, kl: 0.012, cols: 5, rows: 4, t: 0.0085, bev: 0.0034 });
+    plateAt(0.58, 0.65, -0.74, 0.74, tiMat, { lift: 0.005, kl: 0.008, cols: 5, rows: 2, t: 0.0075, bev: 0.0024 });
 
-    // 6. Clean cool-white mechanical telemetry seam lines along the shin keel & mid-shin collar
-    Hard.add(K, Hard.seam(-0.14 * Ls, -0.50 * Ls, (v) => rOut(lerp(0.14, 0.50, v), 0) + 0.019, 0, 0.0024), null, at, true);
-    Hard.add(K, Hard.seam(-0.62 * Ls, -0.80 * Ls, (v) => rOut(lerp(0.62, 0.80, v), 0) + 0.013, 0, 0.0022), null, at, true);
-    Hard.add(K, Hard.band(-0.56 * Ls, rOut(0.56, 0) + 0.015, -0.82, 0.82, 0.0028), null, at, true);
+    // 4. SCULPTED WINGED UPPER-CALF BIONIC ACTUATOR PODS (terminate cleanly at q=0.52 -> OPEN lower rear & side skeleton!)
+    // Tapered sculptural outer & inner upper-calf cowlings matching the athletic silhouette of the concept sheets
+    for (const sideDir of [1, -1]) {
+      const aStart = sideDir > 0 ? 1.24 : -Math.PI + 0.34;
+      const aEnd = sideDir > 0 ? Math.PI - 0.34 : -1.24;
+      const matPod = sideDir === sg ? plate : trim;
+      Hard.add(K, Hard.shell({
+        y0: -0.10 * Ls,
+        y1: -0.52 * Ls,
+        r: (v, a2) => {
+          const q = lerp(0.10, 0.52, v);
+          const wingFlare = 0.012 * Math.sin(Math.PI * Math.pow(v, 0.75));
+          const tailTuck = -0.010 * sstep(0.68, 1.0, v);
+          return rOut(q, a2) + wingFlare + tailTuck;
+        },
+        a0: aStart,
+        a1: aEnd,
+        th: 0.009,
+        rows: 6,
+        cols: 5,
+        bev: 0.0035,
+      }), matPod, at);
+    }
+    // Satin titanium upper rear hydraulic manifold housing at q=0.28..0.46
+    plateAt(0.28, 0.45, Math.PI - 0.46, Math.PI + 0.46, tiMat, { lift: 0.006, cols: 4, rows: 3, t: 0.009 });
+
+    // 5. EXPOSED TWIN CHROME-STEEL REAR ACHILLES HYDRAULIC SHOCK ABSORBERS (standing proud through open lower-leg air!)
+    // Twin parallel upper titanium piston barrels (q=0.40..0.64) + gleaming chrome-steel piston shafts down to heel clevis (q=0.62..0.88)!
+    const zRearTop = -(grv(0.40, 3) + 0.008), zRearMid = -(grv(0.62, 3) + 0.022), zRearBot = -(grv(0.86, 3) + 0.026);
+    for (const dx of [-0.018, 0.018]) {
+      Hard.add(K, Hard.strut([dx, -0.39 * Ls, zRearTop], [dx * 0.92, -0.63 * Ls, zRearMid], 0.0092), tiMat, at);
+      Hard.add(K, Hard.strut([dx * 0.92, -0.61 * Ls, zRearMid], [dx * 0.78, -0.88 * Ls, zRearBot], 0.0062), steelMat, at);
+    }
+    // Central cross-bridge damper clamp tying the twin Achilles pistons at mid-stroke (q=0.63)
+    Hard.add(K, new THREE.BoxGeometry(0.048, 0.014, 0.018).translate(0, -0.625 * Ls, zRearMid), tiMat, at);
+
+    // 6. PROMINENT MACHINED KNEE SERVO-JOINT ROTORS + EXPOSED DUAL LATERAL & MEDIAL EXOSKELETON TIE-ROD LINKAGES!
+    const yk = -0.068, xk = grv(0.12, 2) + 0.006;
+    Hard.add(K, Hard.disc(0.037, 0.019, 18), tiMat, { ...at, off: [xk, yk, -0.004], side: so });
+    Hard.add(K, Hard.disc(0.024, 0.022, 16), joint, { ...at, off: [xk, yk, -0.004], side: so });
+    Hard.add(K, Hard.disc(0.012, 0.026, 14), steelMat, { ...at, off: [xk, yk, -0.004], side: so });
+    Hard.add(K, Hard.ring(0.026, 0.0305), null, { ...at, off: [xk + 0.011, yk, -0.004], side: so }, true);
+    Hard.add(K, Hard.disc(0.027, 0.016, 16), tiMat, { ...at, off: [-xk, yk, -0.004], side: so });
+    Hard.add(K, Hard.disc(0.011, 0.021, 14), steelMat, { ...at, off: [-xk, yk, -0.004], side: so });
+
+    // Exposed outer AND inner angled titanium exoskeleton suspension linkages (clearly visible daylight gap from front & 3/4!)
+    for (const sSide of [so, -so]) {
+      const rK = grv(0.15, 2) + 0.012, rMid = grv(0.54, 2) + 0.012, rAnk = grv(0.84, 2) + 0.014;
+      Hard.add(K, Hard.strut([sSide * rK, -0.14 * Ls, -0.004], [sSide * rMid, -0.54 * Ls, -0.006], 0.0065), tiMat, at);
+      Hard.add(K, Hard.strut([sSide * rMid, -0.54 * Ls, -0.006], [sSide * rAnk, -0.84 * Ls, -0.006], 0.0052), steelMat, at);
+      Hard.add(K, Hard.disc(0.013, 0.012, 12), tiMat, { ...at, off: [rMid, -0.54 * Ls, -0.006], side: sSide });
+    }
+
+    // 7. Crisp cool-white telemetry seams along shin keel
+    Hard.add(K, Hard.seam(-0.15 * Ls, -0.45 * Ls, (v) => rOut(lerp(0.15, 0.45, v), 0) + 0.019, 0, 0.0024), null, at, true);
+    Hard.add(K, Hard.seam(-0.60 * Ls, -0.80 * Ls, (v) => rOut(lerp(0.60, 0.80, v), 0) + 0.014, 0, 0.0022), null, at, true);
   };
 
-  // ── 5. Clyde C3 Outfit: Bare PCB Torso + Monolith Cyberdeck + COOL BAGGY STRUCTURED TECHWEAR PANTS + Wing-Panels + Mecha Legs ──
+  // ── 5. Clyde 7755 Outfit: Bare PCB Torso + Monolith Cyberdeck + COOL ARCHITECTURAL BAGGY TECHWEAR PANTS + Bionic Legs ──
   HeroFigure.prototype.clydeTankClothes = function clydeTankClothes(T, loft, mesh, cloth) {
     const P = this.parts, LR = this.limbR, push = 0.014;
     const noFire = { value: new V3() };
-    cloth.uniforms.uAlbedo.value.set('#1d2029');
-    cloth.uniforms.uKeep.value = 0.38;
-    cloth.uniforms.uSheen.value = 0.014;
+    // Rich matte dark-graphite charcoal (#2c3240) so every architectural fold, panel bevel, & hardware strap reads clearly vs void-black torso!
+    cloth.uniforms.uAlbedo.value.set('#2c3240');
+    cloth.uniforms.uKeep.value = 0.44;
+    cloth.uniforms.uSheen.value = 0.016;
     cloth.uniforms.uFireDir = noFire;
-    cloth.uniforms.uBandLo.value = 0.80;
+    cloth.uniforms.uBandLo.value = 0.78;
     cloth.uniforms.uBandHi.value = 0.96;
 
-    const fold = this.mClothFold = T('#14171e', { rimK: 0.78, keep: 0.40, side: THREE.DoubleSide });
+    const fold = this.mClothFold = T('#191d27', { rimK: 0.82, keep: 0.42, side: THREE.DoubleSide });
     fold.uniforms.uFireDir = noFire;
-    const beltMat = T('#262c3a', { gloss: 0.34, rimK: 1.24, keep: 0.36 });
+    const beltMat = T('#2b3242', { gloss: 0.36, rimK: 1.26, keep: 0.40 });
     beltMat.uniforms.uFireDir = noFire;
     const plate = this.mMechArmor || this.plateMat(T);
     plate.uniforms.uFireDir = noFire;
-    const joint = this.mJoint = this.mMechCore || T('#0e1016', { gloss: 0.16, rimK: 1.04, keep: 0.10 });
+    const joint = this.mJoint = this.mMechCore || T('#0c0e14', { gloss: 0.14, rimK: 1.00, keep: 0.10 });
     joint.uniforms.uFireDir = noFire;
-    const trim = this.mTrim = T('#303748', { gloss: 0.42, rimK: 1.28, keep: 0.30 });
+    const trim = this.mTrim = T('#363f52', { gloss: 0.46, rimK: 1.32, keep: 0.36 });
     trim.uniforms.uFireDir = noFire;
-    const tiMat = this.mMechTi || T('#3a4254', { gloss: 0.58, rimK: 1.40, keep: 0.34 });
+    const tiMat = this.mMechTi || T('#546078', { gloss: 0.68, rimK: 1.44, keep: 0.46 });
     tiMat.uniforms.uFireDir = noFire;
-    const steelMat = this.mMechSteel || T('#6b7790', { gloss: 0.84, rimK: 1.52, keep: 0.52 });
+    const steelMat = this.mMechSteel || T('#8d9ab4', { gloss: 0.90, rimK: 1.56, keep: 0.62 });
     steelMat.uniforms.uFireDir = noFire;
-    const wingMat = T('#202530', { gloss: 0.14, rimK: 1.08, keep: 0.38, side: THREE.DoubleSide });
-    wingMat.uniforms.uSheen.value = 0.010;
+    const wingMat = T('#242a37', { gloss: 0.18, rimK: 1.14, keep: 0.44, side: THREE.DoubleSide });
+    wingMat.uniforms.uSheen.value = 0.014;
     wingMat.uniforms.uFireDir = noFire;
-    wingMat.uniforms.uBandLo.value = 0.80;
+    wingMat.uniforms.uBandLo.value = 0.78;
     wingMat.uniforms.uBandHi.value = 0.96;
+    const strapMat = T('#1c212c', { gloss: 0.30, rimK: 1.20, keep: 0.34 });
+    strapMat.uniforms.uFireDir = noFire;
 
     const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde);
     if (this.mBootGlow) steel.glow.push(this.mBootGlow);
@@ -895,9 +939,9 @@
     const glowMat = new THREE.MeshBasicMaterial({ color: SUIT_WHITE.clyde, fog: true, side: THREE.DoubleSide });
     steel.glow.push(glowMat);
 
-    // 1. Pelvic Shell & Structured Wide Obsidian Tech-Waistband (NO hemp rope, NO torso straps!)
+    // 1. Pelvic Shell & Structured Wide Obsidian Tech-Waistband + 4 Machined Belt Anchor Loops
     const dip = (th) => 0.016 * lobe(th, Math.PI * 1.5, 0.65);
-    const top = (th) => 0.192 - dip(th);
+    const top = (th) => 0.184 - dip(th);
     if (this.skin) {
       this.shells.push(new Shell(
         this.skin,
@@ -913,24 +957,35 @@
     P.push({
       k: 'torso',
       l: loft(9, 48, beltMat),
-      vs: [0.088, 0.098, 0.114, 0.130, 0.152, 0.172, 0.188, 0.204, 0.216],
+      vs: [0.084, 0.094, 0.110, 0.126, 0.146, 0.166, 0.180, 0.194, 0.206],
       offTh: (v, th) => {
-        const edge = sstep(0.088, 0.104, v) * (1 - sstep(0.200, 0.216, v));
-        const groove = (v > 0.122 && v < 0.135) || (v > 0.170 && v < 0.183) ? -0.0035 : 0;
+        const edge = sstep(0.084, 0.100, v) * (1 - sstep(0.192, 0.206, v));
+        const groove = (v > 0.116 && v < 0.128) || (v > 0.162 && v < 0.174) ? -0.0038 : 0;
         const facet = 0.0045 * (lobe(th, Math.PI / 2, 0.35) + lobe(th, Math.PI * 1.5, 0.45));
-        return push + 0.005 + (0.015 + groove + facet) * edge;
+        return push + 0.005 + (0.016 + groove + facet) * edge;
       },
       dip,
       dipW: () => 1,
     });
 
-    // Draft C3 Front Clasp Buckle
+    // 4 Machined Titanium Belt Anchor Loops linking the tech-waistband cleanly into the trousers & wing-panels
+    for (const thLoop of [Math.PI * 0.5 - 0.56, Math.PI * 0.5 + 0.56, Math.PI * 1.5 - 0.54, Math.PI * 1.5 + 0.54]) {
+      const lg = new THREE.Group();
+      const loopMesh = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.084, 0.014), tiMat);
+      loopMesh.frustumCulled = false; lg.add(loopMesh);
+      const rivet = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.010, 0.017), steelMat);
+      rivet.position.set(0, -0.026, 0.001); rivet.frustumCulled = false; lg.add(rivet);
+      this.dress.add(lg);
+      P.push({ k: 'tmount', m: lg, v: 0.145, th: thLoop, off: push + 0.020 });
+    }
+
+    // Front Clasp Buckle + Sleek Center-Front Techwear Fly Placket Seam
     {
       const bg = new THREE.Group();
       const base = new THREE.Mesh(
         clydeArmorSection([
-          [-0.011, 0.062, -0.033, 0.033, 0, 0.011, 0.011],
-          [0.018, 0.050, -0.025, 0.025, 0, 0.009, 0.009],
+          [-0.011, 0.062, -0.032, 0.032, 0, 0.011, 0.011],
+          [0.018, 0.050, -0.024, 0.024, 0, 0.009, 0.009],
         ], 0),
         tiMat,
       );
@@ -939,8 +994,13 @@
       housing.position.set(0, 0, 0.0155); housing.frustumCulled = false; bg.add(housing);
       const bar = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.0088, 0.005), glowMat);
       bar.position.set(0, 0, 0.021); bar.frustumCulled = false; bg.add(bar);
+      // Sleek structured tech-fly placket trim & top snap stud dropping cleanly down the front crotch seam
+      const fly = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.135, 0.007), strapMat);
+      fly.position.set(0, -0.105, -0.006); fly.frustumCulled = false; bg.add(fly);
+      const flyZip = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.112, 0.004), tiMat);
+      flyZip.position.set(0.012, -0.108, -0.002); flyZip.frustumCulled = false; bg.add(flyZip);
       this.dress.add(bg);
-      P.push({ k: 'tmount', m: bg, v: 0.152, th: Math.PI / 2, off: push + 0.020 });
+      P.push({ k: 'tmount', m: bg, v: 0.145, th: Math.PI / 2, off: push + 0.020 });
     }
 
     // Rear Docked Year 7755 Firmware Hardware Module
@@ -948,34 +1008,33 @@
       const rg = new THREE.Group();
       const slab = new THREE.Mesh(
         clydeArmorSection([
-          [-0.014, 0.076, -0.033, 0.033, 0, 0.010, 0.010],
-          [0.022, 0.064, -0.026, 0.026, 0, 0.008, 0.008],
+          [-0.014, 0.076, -0.032, 0.032, 0, 0.010, 0.010],
+          [0.022, 0.064, -0.025, 0.025, 0, 0.008, 0.008],
         ], 0),
         plate,
       );
       slab.frustumCulled = false; rg.add(slab);
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.106, 0.009, 0.012), tiMat);
-      rail.position.set(0, 0.015, 0.020); rail.frustumCulled = false; rg.add(rail);
+      rail.position.set(0, 0.014, 0.020); rail.frustumCulled = false; rg.add(rail);
       for (const lx of [-0.027, 0.027]) {
         const led = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.0038, 0.004), glowMat);
         led.position.set(lx, -0.010, 0.0235); led.frustumCulled = false; rg.add(led);
       }
       this.dress.add(rg);
-      P.push({ k: 'tmount', m: rg, v: 0.142, th: Math.PI * 1.5, off: push + 0.020 });
+      P.push({ k: 'tmount', m: rg, v: 0.136, th: Math.PI * 1.5, off: push + 0.020 });
     }
 
-    // 2. COOL BAGGY STRUCTURED ARCHITECTURAL TECHWEAR PANTS (Draft C3's exact silhouette!)
-    // Widens cleanly into stylish crisp baggy drop volume down to lower thigh (0.154-0.160 m with structured pleats),
-    // then cinches dramatically inward right above the mechanical knee armor for that unmistakable silhouette contrast!
+    // 2. COOL ARCHITECTURAL BAGGY TECHWEAR PANTS (sharp angled A-frame cargo-tech drape + machined knee-cinch straps!)
+    // Asymmetric sleek-inner / dramatic-outer A-frame flare -> crisp low-drop corner at u=0.385 -> clamped tight by engineered knee-cinch hardware!
     // [u, outside, inside, front, back]
     const PANT = [
-      [-0.04, 0.126, 0.112, 0.128, 0.112],
-      [0.08, 0.140, 0.118, 0.142, 0.122],
-      [0.24, 0.154, 0.124, 0.156, 0.142],
-      [0.37, 0.162, 0.126, 0.164, 0.152], // cool baggy structured techwear volume popping cleanly below the wing-panels!
-      [0.425, 0.152, 0.120, 0.154, 0.144], // crisp tapered blouse break right above the knee!
-      [0.455, 0.104, 0.098, 0.108, 0.102], // dramatic sharp cinch into the mechanical knee collar!
-      [0.485, 0.094, 0.092, 0.098, 0.094],
+      [-0.04, 0.126, 0.108, 0.128, 0.112],
+      [0.10, 0.146, 0.112, 0.142, 0.122],
+      [0.24, 0.162, 0.116, 0.154, 0.134],
+      [0.385, 0.172, 0.118, 0.162, 0.144], // sharp architectural low-drop techwear hem flare (zero round puff ball!)
+      [0.425, 0.158, 0.112, 0.148, 0.132], // crisp structured overhang above the knee-cinch strap!
+      [0.452, 0.094, 0.088, 0.096, 0.090], // clamped tightly by 3D machined knee-cinch cuff!
+      [0.482, 0.086, 0.084, 0.088, 0.084],
     ];
     const pantAt = (u, k) => {
       let i = 0;
@@ -989,86 +1048,136 @@
       const lr = LR['leg' + side], outA = side === 'R' ? Math.PI / 2 : -Math.PI / 2, sg = side === 'R' ? 1 : -1;
       const boneOut = side === 'R' ? -Math.PI / 2 : Math.PI / 2;
       const l = loft(28, 40, cloth);
-      // Crisp vertical architectural dark-fold pleat channels (gives Draft C3's structured baggy street-techwear look!)
+      // 4 crisp architectural crease channels (darker fold valleys on concave pleats -> tailored Acronym-style techwear!)
       const foldSector = (i, j) => {
         const th = (j + 0.5) / l.S * TAU;
-        return Math.cos(th * 5) < -0.35;
+        return Math.cos(th * 4 + 0.35 * sg) < -0.32;
       };
       P.push({
         k: 'limb',
         ch: 'leg' + side,
         l,
         u0: -0.04,
-        u1: 0.485,
+        u1: 0.482,
         wide: true,
         caps: 'clyde',
         outA,
         foldSector,
-        cloth: { w: (u) => sstep(0.12, 0.28, u) * (1 - sstep(0.41, 0.46, u)), grav: 1, shape: 0.18, hold: 0.84, air: 2.6, flap: 0.45, max: 0.016, bend: 0.28, bendU: 0.28, damp: 0.07 },
+        cloth: { w: (u) => sstep(0.12, 0.28, u) * (1 - sstep(0.40, 0.45, u)), grav: 1, shape: 0.22, hold: 0.86, air: 2.5, flap: 0.42, max: 0.015, bend: 0.28, bendU: 0.28, damp: 0.07 },
         r: (u, th) => {
           const x = Math.cos(th), z = sg * Math.sin(th);
           const a = pantAt(u, x > 0 ? 3 : 4), b2 = pantAt(u, z > 0 ? 1 : 2);
-          const p = lerp(2.25, 2.95, sstep(0.08, 0.38, u)); // crisp architectural squared drape at lower thigh!
+          const p = lerp(2.40, 3.60, sstep(0.08, 0.385, u)); // crisp faceted architectural canvas corners, NOT round balloons!
           const box = Math.pow(Math.pow(Math.abs(x) / a, p) + Math.pow(Math.abs(z) / b2, p), -1 / p);
-          // Structured vertical street-techwear pleats (deeper near the baggy lower-thigh hem, zero at hip!)
-          const pleat = 0.042 * Math.cos(th * 5) * sstep(0.10, 0.37, u) * (1 - sstep(0.42, 0.47, u));
+          const pleat = 0.050 * Math.cos(th * 4 + 0.35 * sg) * sstep(0.10, 0.385, u) * (1 - sstep(0.42, 0.46, u));
           return box * (1 + pleat);
         },
       });
 
-      // Draft C3 Layered Upper-Outer Architectural Chevron Wing-Panels!
-      // Sit crisply over the upper ~62% of the baggy outer thigh so the cool baggy trouser drape pops cleanly below them!
       const wingAt = { a: 'hp' + side, b: 'kn' + side, ref: 'F' };
-      const aFront = boneOut * 0.32;
-      const aBack = boneOut * 1.54;
+
+      // 3D ENGINEERED TECHWEAR KNEE-CINCH COMPRESSION STRAP + TITANIUM MAGNETIC BUCKLE (causes the crisp baggy-to-tight gather!)
+      const cinchY0 = -Lth * 0.865, cinchY1 = -Lth * 0.945;
+      Hard.add(steel, Hard.shell({
+        y0: cinchY0,
+        y1: cinchY1,
+        r: (v) => lerp(0.104, 0.095, v),
+        a0: 0,
+        a1: TAU,
+        th: 0.0085,
+        rows: 2,
+        cols: 14,
+        bev: 0.0028,
+      }), strapMat, wingAt);
+      // Outer machined titanium quick-release magnetic cinch buckle clasp + cool-white lock tick
+      const bA = boneOut;
+      const bR = 0.105;
+      const buckleGeo = new THREE.BoxGeometry(0.022, 0.044, 0.046);
+      buckleGeo.rotateY(bA);
+      buckleGeo.translate(Math.sin(bA) * bR, (cinchY0 + cinchY1) * 0.5, Math.cos(bA) * bR);
+      Hard.add(steel, buckleGeo, tiMat, wingAt);
+      const bTick = new THREE.BoxGeometry(0.005, 0.020, 0.018);
+      bTick.rotateY(bA);
+      bTick.translate(Math.sin(bA) * (bR + 0.011), (cinchY0 + cinchY1) * 0.5, Math.cos(bA) * (bR + 0.011));
+      Hard.add(steel, bTick, glowMat, wingAt);
+
+      // Front-thigh sculpted diagonal tech-seam gusset bar & titanium clip stud (breaks up front thigh into bespoke techwear panels!)
+      const seamPts = [];
+      for (let i = 0; i <= 8; i++) {
+        const f = i / 8, a = lerp(boneOut * 0.26, -boneOut * 0.24, f);
+        const y = lerp(-Lth * 0.44, -Lth * 0.62, f);
+        const uS = clamp01(-y / Lth * 0.50);
+        const rr = pantAt(uS, 3) + 0.008;
+        seamPts.push([Math.sin(a) * rr, y, Math.cos(a) * rr]);
+      }
+      Hard.add(steel, buildPipingStrip(seamPts, 0.0060), tiMat, wingAt);
+      const kneeTab = new THREE.BoxGeometry(0.036, 0.016, 0.012);
+      kneeTab.translate(Math.sin(boneOut * 0.12) * 0.156, -Lth * 0.54, Math.cos(boneOut * 0.12) * 0.158);
+      Hard.add(steel, kneeTab, tiMat, wingAt);
+
+      // 2-TIER ARCHITECTURAL CHEVRON WING-PANELS + LAYERED UPPER-THIGH UTILITY HOLSTER POD!
+      const aFront = boneOut * 0.28;
+      const aBack = boneOut * 1.36;
       const aLo = Math.min(aFront, aBack), aHi = Math.max(aFront, aBack);
       const yTopFn = (u) => {
         const a = lerp(aLo, aHi, u);
         const rearK = clamp01(-Math.cos(a) * 1.15);
-        return lerp(0.092, 0.026, rearK); // zero rear butt poke in side view!
+        return lerp(0.088, 0.024, rearK);
       };
       const yBotFn = (u) => {
         const a = lerp(aLo, aHi, u);
-        const da = Math.abs(wrapAngle(a - boneOut)) / (0.61 * Math.PI * 0.5);
+        const da = Math.abs(wrapAngle(a - boneOut)) / (0.56 * Math.PI * 0.5);
         const outerK = clamp01(1 - da);
-        const edgeY = Math.cos(a) < 0 ? -Lth * 0.44 : -Lth * 0.40;
-        return lerp(edgeY, -Lth * 0.64, Math.pow(outerK, 0.85)); // lets the cool baggy lower-thigh pant pop out below!
+        const edgeY = Math.cos(a) < 0 ? -Lth * 0.42 : -Lth * 0.38;
+        return lerp(edgeY, -Lth * 0.62, Math.pow(outerK, 0.82));
       };
-      // Hugs cleanly just outside the baggy trouser profile!
       const wingR = (v, a2) => {
-        const da = Math.abs(wrapAngle(a2 - boneOut)) / (0.61 * Math.PI * 0.5);
+        const da = Math.abs(wrapAngle(a2 - boneOut)) / (0.56 * Math.PI * 0.5);
         const outerK = clamp01(1 - da);
-        const rearTuck = Math.max(0, -Math.cos(a2)) * 0.018;
-        const hipFlush = lerp(0.132, 0.142, outerK) - rearTuck;
-        const flareOut = lerp(0.008, 0.040, Math.pow(outerK, 0.78)) * Math.pow(v, 0.88);
+        const rearTuck = Math.max(0, -Math.cos(a2)) * 0.032;
+        const hipFlush = lerp(0.128, 0.142, outerK) - rearTuck;
+        const flareOut = lerp(0.006, 0.042, Math.pow(outerK, 0.78)) * Math.pow(v, 0.86);
         return hipFlush + flareOut;
       };
-      Hard.add(steel, buildWingPanel(yTopFn, yBotFn, wingR, aLo, aHi, 0.009, 8, 12), wingMat, wingAt);
+      Hard.add(steel, buildWingPanel(yTopFn, yBotFn, wingR, aLo, aHi, 0.0095, 8, 12), wingMat, wingAt);
+
+      // Tier-2 Layered Sculpted Cargo-Tech Utility Pod mounted crisply on the outer thigh face of the wing panel!
+      const pLo = lerp(aLo, aHi, 0.28), pHi = lerp(aLo, aHi, 0.72);
+      const podTop = () => -Lth * 0.06;
+      const podBot = (u) => lerp(-Lth * 0.36, -Lth * 0.44, 1 - Math.abs(2 * u - 1));
+      const podR = (v, a2) => wingR(lerp(0.18, 0.68, v), a2) + 0.0115;
+      Hard.add(steel, buildWingPanel(podTop, podBot, podR, pLo, pHi, 0.010, 4, 6), plate, wingAt);
+      // Machined titanium top flap latch bar across the utility pod
+      Hard.add(steel, buildWingPanel(() => -Lth * 0.055, () => -Lth * 0.125, (v, a2) => podR(v * 0.18, a2) + 0.004, pLo + 0.04, pHi - 0.04, 0.007, 2, 4), tiMat, wingAt);
 
       const ptOnWing = (v, u) => {
         const a = lerp(aLo, aHi, u);
         const y = lerp(yTopFn(u), yBotFn(u), v);
-        const rr = wingR(v, a, u) + 0.0048;
+        const rr = wingR(v, a, u) + 0.0050;
         return [Math.sin(a) * rr, y, Math.cos(a) * rr];
       };
-      const frontEdge = [], backEdge = [], botEdge = [], midAccent = [];
+      const frontEdge = [], backEdge = [], botEdge = [], podAccent = [];
       for (let i = 0; i <= 10; i++) {
         const v = i / 10;
         frontEdge.push(ptOnWing(v, 0.015));
         backEdge.push(ptOnWing(v, 0.985));
       }
       for (let i = 0; i <= 16; i++) botEdge.push(ptOnWing(0.985, i / 16));
-      for (let i = 0; i <= 8; i++) midAccent.push(ptOnWing(lerp(0.06, 0.46, i / 8), 0.50));
+      for (let i = 0; i <= 6; i++) {
+        const u = lerp(0.32, 0.68, i / 6), a = lerp(aLo, aHi, u);
+        const rr = podR(0.22, a) + 0.0065;
+        podAccent.push([Math.sin(a) * rr, -Lth * 0.135, Math.cos(a) * rr]);
+      }
       Hard.add(steel, buildPipingStrip(frontEdge, 0.0040), glowMat, wingAt);
       Hard.add(steel, buildPipingStrip(backEdge, 0.0040), glowMat, wingAt);
       Hard.add(steel, buildPipingStrip(botEdge, 0.0042), glowMat, wingAt);
-      Hard.add(steel, buildPipingStrip(midAccent, 0.0022), glowMat, wingAt);
+      Hard.add(steel, buildPipingStrip(podAccent, 0.0030), glowMat, wingAt);
 
-      // MECHANICAL Exoskeleton Cyber-Leg (segmented plates, titanium knee servo rotor, exposed steel Achilles pistons & tie-rod!)
+      // Sleek Exposed-Frame MECHANICAL Bionic Prosthetic Leg
       this.clydeTankGreave(steel, side, lr, plate, joint, trim, tiMat, steelMat, glowMat);
     }
 
-    // 3. Left Forearm — Sleek Monolith Obsidian Cyberdeck (scaled seamlessly onto his buff forearm!)
+    // 3. Left Forearm — Sleek Monolith Obsidian Cyberdeck
     this.clydeCyberdeck(steel, T, LR.armL, plate, joint, tiMat, glowMat);
 
     // 4. Right Forearm — Minimal Sleek Twin-Band Anodized Gunmetal Wireless Wrist Cuffs
@@ -1216,9 +1325,165 @@
     }
   };
 
+  // ── 6. Heroic Clyde 7755 Tank Poses & Locomotion (installed lazily ONLY when cLook === 'C', ZERO impact on Vee / Clyde A/B!) ──
+  let posesInstalled = false;
+  function installClydeCPoses() {
+    if (posesInstalled || typeof Moves === 'undefined' || typeof MOVES_TANK === 'undefined') return;
+    posesInstalled = true;
+
+    const isCEnt = (e) => !!(e && e.fig && e.fig.cC);
+
+    // Tall, grounded, predatory heavy-tank gait (ZERO squatting walk, bold long stride, dynamic driving sprint!)
+    const MOVES_C_TANK = {
+      ...MOVES_TANK,
+      walk: { A: 0.64, hy: -0.022, vault: 0.026, lift: 0.12, lean: 0.040, push: 0.40, off: -0.04 },
+      run: { A: 0.68, rate: 7.4, hy: -0.048, dip: 0.068, fly: 0.018, lift: 0.34, lean: 0.20, push: 0.64, off: -0.11 },
+      SWAY: 0.036,
+      ROLL: 0.058,
+      COUNTER: 0.52,
+      FOOT_X: 0.205,
+      HEAVY: 2.0,
+    };
+    const CLYDE_C_STANCE = [[0.24, -0.16, 0.28], [-0.21, 0.14, -0.14]];
+
+    // Commanding arm carry for Clyde 7755 Tank:
+    //   - Idle: right shotgun slung relaxed-outward clear of deltoid/ribcage (ZERO shoulder pinch!), left monolith cyberdeck
+    //     forearm angled naturally forward-outward showcasing the Alien-X V-taper + glowing deck!
+    //   - Walk: fluid natural heavy arm counter-swing (original Moves.carry froze arms at rn=0!)
+    //   - Run: driving athletic sprint pump on left cyberdeck arm + heavy purposeful momentum on right shotgun arm!
+    //   - Air: balanced heroic heavy-tank jump hold (left arm balancing forward-out, right gun poised!)
+    const origCarry = Moves.carry.bind(Moves);
+    Moves.carry = function carryWithC(e, o, c) {
+      if (!isCEnt(e) || c.mode === 'slide') return origCarry(e, o, c);
+      const sw = c.sw || 0, rn = c.rn || 0, v = c.v || 0, air = c.mode === 'air';
+      const b = e.build || {}, La = (b.ua + b.fa) || 0.70, sw0 = b.sw || 0.256, kk = La / 0.70;
+      o.eR = 0; o.eL = 0; o.lY = 0; o.lP = 0;
+
+      if (air) {
+        const fall = c.fall || 0;
+        this.grip(o, sw0 + 0.12, -0.46 + 0.10 * fall, 0.22, 8, -16 + 10 * fall);
+        this.free(o, -(sw0 + 0.16), -0.34 + 0.16 * fall, 0.28);
+        o.eR = 0.36; o.eL = -0.42;
+        return;
+      }
+
+      const walkK = clamp01(v / 1.6);
+      const swAmp = walkK * lerp(0.58, 1.0, rn);
+      const reach = (dx, dz, k) => -(0.05 + Math.sqrt(Math.max(0.015, (k * La) ** 2 - dx * dx - dz * dz)));
+
+      // Right shotgun arm: generous clean outward clearance (dx = 0.100..0.114 m -> zero shoulder pinch!), controlled heavy swing
+      const rx = lerp(0.100, 0.114, rn);
+      const gz = (lerp(0.160, 0.140, rn) - 0.26 * swAmp * sw) * kk;
+      const rk = lerp(0.92, 0.85, rn) + 0.03 * Math.max(0, -sw) * rn;
+      this.grip(o, sw0 + rx, reach(rx, gz, rk), gz, lerp(11, 5, rn), lerp(-25, -22 - 9 * sw, rn));
+
+      // Left cyberdeck arm: angled heroically forward-outward at idle, swinging fluidly at walk, driving powerfully at run!
+      const lx = lerp(0.124, 0.112, rn) - 0.025 * Math.max(0, sw) * rn;
+      const fz = (lerp(0.215, 0.120, rn) + 0.36 * swAmp * sw) * kk;
+      const lk = lerp(0.86, 0.75, rn) - 0.06 * Math.max(0, sw) * rn;
+      const lyBase = reach(lx, fz, lk);
+      const lyLift = rn * Math.max(0, sw) * 0.11 * kk; // athletic upward chest-drive on forward sprint swing!
+      this.free(o, -(sw0 + lx), lyBase + lyLift, fz);
+
+      o.eR = lerp(0.32, 0.42, rn);
+      o.eL = lerp(-0.36, -0.42, rn);
+    };
+
+    // Custom mvIdleC & mvRunC (only swapped in for cLook === 'C'; Vee and Clyde A/B keep exact original procs!)
+    const origSwap = Moves.swap.bind(Moves);
+    function mvIdleC(e, out) {
+      const M = Moves, m = M.tick(e, 'idle'), dt = m.dt, F = m.feet;
+      copyPose(A.STANCE, out); out.grip = 0;
+      if (m.enter) {
+        const v0 = m.fresh ? 0 : m.vPk || 0, pv = e.anim.pose; m.stop.t = 0; m.stop.k = clamp01((v0 - 2) / 4.5);
+        for (let f = 0; f < 2; f++) { const j = f ? e.J.ftL : e.J.ftR, q = F[f]; q.x = j.x; q.z = j.z; q.h = e.yaw - ((f ? pv.fLa : pv.fRa) || 0); q.step = null; q.down = j.y - e.y < 0.05; }
+        m.stepGap = 0.05;
+      }
+      M.plantFeet(e, out, m, CLYDE_C_STANCE, dt);
+      const stepping = F[0].step ? 0 : F[1].step ? 1 : -1, onR = stepping === 0 ? 0 : stepping === 1 ? 1 : 0.68;
+      m.wt = damp(m.wt ?? onR, onR, stepping >= 0 ? 14 : 3, dt);
+      const wside = m.wt * 2 - 1, t = e.time, sway = Math.sin(t * 0.50) * 0.10;
+      const avg = wrapAngle((out.fRa + out.fLa) / 2 - (CLYDE_C_STANCE[0][2] + CLYDE_C_STANCE[1][2]) / 2);
+
+      // Commanding, proud, relaxed boss-juggernaut posture (open S-curve chest, wide athletic base, subtle bladed authority)
+      out.hy = -0.022 - 0.008 * Math.abs(wside);
+      out.hx = (wside + sway) * 0.024;
+      out.pR = (wside + sway) * 0.044;
+      out.lean = 0.016 + Math.sin(t * 0.72 + 1) * 0.006;
+      out.cLean = -0.028;
+      out.roll = -out.pR * 0.72 + Math.sin(t * 0.55) * 0.010;
+      out.yaw = clamp(-avg * 0.75, -0.9, 0.9) - 0.20;
+      out.cYaw = -out.yaw + 0.14 + Math.sin(t * 0.85) * 0.018;
+      out.hdY = -0.05 + Math.sin(t * 0.42) * 0.028;
+
+      const br = e.breathPh !== undefined ? Math.sin(e.breathPh) * (e.breathK || 1) : Math.sin(t * 1.15);
+      out.hy += br * 0.007;
+      out.cLean -= br * 0.020;
+      out.hdP = 0.032 - br * 0.010;
+
+      const P0 = m.stop; if (P0.t < 0.9 && P0.k > 0) { const u = P0.t, f = u < 0.07 ? u / 0.07 : Math.exp(-(u - 0.07) / 0.16) * Math.cos((u - 0.07) * 9); out.lean += P0.k * 0.26 * f; out.hdP -= P0.k * 0.16 * f; out.hy -= P0.k * 0.06 * Math.sin(Math.PI * clamp01(u / 0.4)); m.hit += u < 0.02 ? P0.k * 0.7 : 0; }
+      const L = m.land; if (L.t < 0.6) { const env = L.t < 0.05 ? L.t / 0.05 : Math.exp(-(L.t - 0.05) / 0.14); out.hy -= (0.03 + 0.11 * L.k) * env; out.lean += (0.05 + 0.14 * L.k) * env; }
+
+      M.carry(e, out, { mode: 'idle', rn: 0, sw: 0, v: Math.hypot(e.vx, e.vz) });
+      M.arms(e, out, m, 0.075);
+      m.lastV = Math.hypot(e.vx, e.vz);
+      return out;
+    }
+    mvIdleC.mv = true;
+
+    function mvRunC(e, out) {
+      e.mvT = MOVES_C_TANK;
+      mvRun(e, out);
+      // Refine chest poise & head steadiness for the tall Alien-X proportions
+      const v = Math.hypot(e.vx, e.vz), rn = clamp01((v - 1.8) / (7.2 - 1.8));
+      out.cLean = lerp(-0.015, 0.045, rn);
+      out.hdP = -out.lean * 0.76 - out.cLean * 0.55;
+      return out;
+    }
+    mvRunC.mv = true;
+    mvRunC.banks = true;
+
+    Moves.swap = function swapWithC(e, proc) {
+      if (!isCEnt(e)) return origSwap(e, proc);
+      e.mvT = MOVES_C_TANK;
+      if (!this.on(e)) return proc;
+      if (proc === procIdle) return mvIdleC;
+      if (proc === procRun || proc === procRush) return mvRunC;
+      return origSwap(e, proc);
+    };
+
+    // Heroic relaxed straight-arm A-stance for Model Viewer Turnaround (ZERO chicken-wing elbows!)
+    if (typeof Viewer !== 'undefined' && typeof Viewer.tick === 'function') {
+      const origVTick = Viewer.tick.bind(Viewer);
+      Viewer.tick = function viewerTickWithC(dtReal) {
+        origVTick(dtReal);
+        if (this.motion === 'turn' && Player.hero === 'clyde' && Player.fig?.cC) {
+          const q = Player.anim.pose;
+          copyPose(VIEW_POSE, q);
+          q.hy = 0.020;
+          q.lean = 0.012;
+          q.cLean = -0.018;
+          q.hdP = 0.014;
+          q.fRx = 0.185; q.fLx = -0.185;
+          q.fRz = 0.01; q.fLz = -0.01;
+          q.fRa = 0.10; q.fLa = -0.10;
+          // Straight-ish heroic A-stance arms (97.7% straight -> clean natural elbow hang, zero chicken-wing bulge!)
+          q.rR = q.rL = 0.366;
+          q.yR = q.yL = -0.725;
+          q.aR = 1.502; q.aL = -1.502;
+          q.eR = 0.18; q.eL = -0.18;
+          Player.anim.plant = null;
+          if (Player.embodied) Player.embodied.active = false; // prevent stale pre-viewer Embodied joints overriding Turnaround!
+          solveRig(Player, Player.J);
+        }
+      };
+    }
+  }
+
   const _cHa = new V3(), _cHb = new V3(), _cHc = new V3(), _cHm = new THREE.Matrix4();
 
   HeroFigure.prototype.update = function updateWithC(J, ent) {
+    if (!posesInstalled) installClydeCPoses();
     if (this.cC && !this._cTankTuned) {
       this._cTankTuned = true;
       if (this.mSuit?.uniforms?.uSheen) this.mSuit.uniforms.uSheen.value = 0.004;
