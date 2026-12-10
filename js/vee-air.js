@@ -41,7 +41,8 @@ Object.assign(VeeMove, {
         Cam.punchZoom(-0.042 - 0.014 * wantGear);
         Cam.surgeLag = Math.max(Cam.surgeLag || 0, 0.45 + 0.12 * wantGear);
       }
-      Sound.rushGear(wantGear);
+      // (a gear reached out of a dash is the dash's own: its sound is the dash's, not this tear, 2026-12-10: the director dislikes the air's whoosh)
+      if (!(e.time - (e.lastDashAt ?? -9) < 0.5)) Sound.rushGear(wantGear);
     } else if (sp < 13.0) w.gear = 0;
 
     if (!(mfx > 0)) { for (const q of w.feet) { q.freshTouch = false; q.freshOff = false; } return; }
@@ -55,7 +56,7 @@ Object.assign(VeeMove, {
         q.freshTouch = false;
         // the tear on a footfall at the pre-stride rate (once every third of ~5.5 steps a second: 0.57 s at 23 m/s, 0.52 s at 33; the steps
         // are 8-10 a second now, so the first after a gap ~half a step shorter: measured against 5fe07932); audio.js rushTear (none in the recorded set)
-        if (sp > 18 && e.time - (w.tearAt ?? -9) >= 0.53 - 0.0021 * sp) { w.tearAt = e.time; Sound.rushTear(0.24 + 0.16 * ov); }
+        if (sp > 18 && e.time - (w.tearAt ?? -9) >= 0.53 - 0.0021 * sp && !(e.time - (e.lastDashAt ?? -9) < 0.5)) { w.tearAt = e.time; Sound.rushTear(0.24 + 0.16 * ov); } // (none in the half second after a dash: the same)
         const p = q.touchPos, gy = p.y + 0.018, full = !(e.time - (w.markAt ?? -9) < VEE_PISTON.mark);
         if (!full) for (let k = 0; k < 1 + Math.round(ov); k++) FX.spark(p.x, gy + 0.015, p.z, -ux * crand(5, 11) + rx * sg * crand(1, 3), crand(0.5, 2), -uz * crand(5, 11) + rz * sg * crand(1, 3), { cold: true, color: rimCol, life: crand(0.1, 0.18), grav: 9, width: 0.012, len: 0.05 });
         else {

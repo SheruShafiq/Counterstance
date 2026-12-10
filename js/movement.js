@@ -804,7 +804,7 @@ Object.assign(Player, {
     if (!back) this.yaw = Math.atan2(dx, dz);
     this.dashDir = [dx, dz]; this.backstep = back; this.preDashSpeed = Math.hypot(this.vx, this.vz);
     const sinceDash = this.time - this.lastDashAt; this.dashChain = this.onGround && !back && sinceDash >= 0 && sinceDash < 0.3 ? (this.dashChain || 0) + 1 : 0; // (dashes on the ground back to back: stateDash; lastDashAt: the dash's last frame, player.js)
-    if (!this.onGround) { Sound.say('airDash'); if (this.hero !== 'vee') this.gasPuff(0.6); } // (Vee: no cloud in mid-air, 2026-12-07: "a little fart cloud"; the camera carries it) // an air dash is a burst off the rig
+    if (!this.onGround) { Sound.say('airDash', { speed: this.preDashSpeed }); if (this.hero !== 'vee') this.gasPuff(0.6); } // (Vee: no cloud in mid-air, 2026-12-07: "a little fart cloud"; the camera carries it) // an air dash is a burst off the rig
     this.state = 'dash'; this.stateT = 0;
     this.squash(0.86);
     { const r = Cam.right(_v1), lat = dx * r.x + dz * r.z; Cam.tilt(-0.05 * lat); if (Math.abs(lat) > 0.5) FX.whip(lat, 0, 0.35 * Math.abs(lat)); } // the camera leans into a sideways dash, the frame smeared along it
@@ -818,7 +818,7 @@ Object.assign(Player, {
     if (!this.onGround) this.airDash--;
     this.attack = null;
     this.anim.setProc(back ? PROC_BACKSTEP : PROC_DASH, 0.04);
-    Sound.say('dash');
+    if (this.onGround) Sound.say('dash', { speed: this.preDashSpeed, chain: this.dashChain, back }); // (one sound a dash: in the air it is airDash's alone, above)
     if (this.hero !== 'vee') FX.dust(this.x, this.y, this.z, 5, { dir: [-dx, -dz], speed: 3 }); if (this.onGround && this.hero !== 'vee') FX.chips(this.x, this.y, this.z, { dir: [-dx, 0.35, -dz], n: 4, speed: [2, 6], size: [0.02, 0.06] }); // the push-off kicks grit back
     if (this.onGround && this.hero !== 'vee') for (const side of [-0.12, 0.12]) FX.slashLine(this.x - dz * side, this.y + 0.03, this.z + dx * side, this.x - dx * 1.4 - dz * side, this.y + 0.03, this.z - dz * 1.4 + dx * side, { color: '#ffb35a', width: 0.03, life: 0.5 });
     if (this.hero !== 'vee') FX.ring(this.x, this.y + 1, this.z, 0.1, 1.2, { color: '#cdefff', life: 0.18, thick: 0.08 }); // (Vee: every effect has a cause, the floor or her seams (2026-12-07): none of the dash's sparks out of her body, the lines laid on the floor, the ring or the afterimages)

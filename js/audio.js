@@ -2014,21 +2014,9 @@ registerProcessor('cs-tp', CsTp);`;
     tone({ type: 'sine', f: 120, f2: 48, t, a: 0.002, d: 0.12, gain: 0.7 * k, dest: d });
   }
   // the levels of the moves' sounds rebuilt from contact (2026-12-07), each matched to the old one's A-weighted energy through the master chain
-  const MV_LV = { jp: 1.6, jpg: 2.5, as: 0.33, cf: 0.6, cr: 0.7, crt: 9, crf: 1, ld: 2.7, pl: 1.5, dk: 3, ad: 0.24 }; // (r2: pl pivotLaunch's contact, dk driveKick's grains, ad the air dash, crt the release's debris and settle, crf its front) // (jpg: jumpPush's grit, crt: the release's tail: the master's limiter holds their fronts, so their level is in their length)
-  // The player's dash, say('dash') (2026-12-07, the director: "I also don't like dash sfx"). It was dashTear above: a crack, a 170 ms
-  // flanged white-noise tear falling 1.4 kHz -> 380 Hz and a 120 -> 48 Hz sine, 91% of its A-weighted energy the flanged air (dashTear
-  // stays for the ultra sprint's gear shifts and tears and the rest). Now no whoosh: contact, in the heel's language (heelScrape), nothing
-  // held, all of it in ~110 ms, at the old one's A-weighted level. A, a burst off the floor: the heel's crack and a hard 1.7 -> 0.9 kHz bite
-  // into the grit, the body leaving (a 95 -> 46 Hz thump in 40 ms, a 260 Hz brown knock), six grains of grit kicked back in ~50 ms and the
-  // trousers snapped taut (three grains of cloth 6-9 ms apart). B, a two-beat stomp: both heels driven in 32 ms apart, each a crack, a bite
-  // and a low knock, a sub under the second, then the grit thrown after them scattering out to ~110 ms. DASH: which one plays (B kept)
-  // (2026-12-07, the director on A in the game: "I hear the new dash sfx, don't like it". Five more ideas built to audition, none wired: 1 WEIGHT,
-  // almost all low end, one deep short body launch (a 70 -> 45 Hz thump, a soft knock on top); 2 STEEL, her gear not the floor: the saya's
-  // and the tsuba's dry inharmonic tick-and-ring, a short rattle of the fittings, over a small low thud; 3 CLOTH, heavy fabric: the wide
-  // trousers and hem cracking taut, three dense low-mid grains (500-1100 Hz), deeper and duller than clothSnap, over a body thud; 4 STOMP,
-  // one hard heel strike, a crack and a thump, done in 40 ms; 5 HEEL, the heelScrape's own tick and grains in a 65 ms burst, densest and
-  // loudest at the start, the heel ripping back off the floor. DASH picks one; DASH_LVS: each at the current dash's A-weighted energy)
-  const DASH = 'A', DASH_LVS = { A: 0.24, B: 0.19, 1: 0.5, 2: 0.65, 3: 0.35, 4: 0.7, 5: 0.25 }, DASH_LV = DASH_LVS[DASH]; // (r3: A +2.8 dB, "level is polite") // (each matched to the old dash's A-weighted energy through the master chain)
+  const MV_LV = { jp: 1.6, jpg: 2.5, as: 0.33, cf: 0.6, cr: 0.7, crt: 9, crf: 1, ld: 2.7, pl: 1.5, dk: 3 }; // (r2: pl pivotLaunch's contact, dk driveKick's grains, crt the release's debris and settle, crf its front) // (jpg: jumpPush's grit, crt: the release's tail: the master's limiter holds their fronts, so their level is in their length)
+  // The player's dash: dashBurst / airBurst below (C, 2026-12-10). The variants before it (A, B and the five auditioned, DASH / DASH_LVS)
+  // are in git at a0663bfe.
   function grain(t, g, dest, f = crand(600, 1400), d = crand(0.004, 0.009)) { // one grain of grit: a low-mid crunch over a ~260 Hz body (the heel's)
     noise({ t, a: 0.0004, d, gain: 1.6 * g, dest, filter: 'bandpass', f, f2: f * 0.7, q: 1.4, shaper: softCurve });
     noise({ buf: brown, t, a: 0.001, d: 0.012, gain: 0.8 * g, dest, filter: 'bandpass', f: 260, q: 1.2 });
@@ -2036,61 +2024,90 @@ registerProcessor('cs-tp', CsTp);`;
   function clothSnap(t, n, g, dest) { // fabric snapped taut: n grains of 3-6 ms, 6-9 ms apart, hard-clipped (no swept band, no hiss)
     for (let i = 0, tt = t; i < n; i++, tt += crand(0.006, 0.009)) noise({ t: tt, a: 0.0003, d: crand(0.003, 0.006), gain: g * (1 - 0.22 * i), dest, filter: 'bandpass', f: crand(1300, 2400), q: 1.6, shaper: hardCurve });
   }
-  function dashBurst() {
-    if (!ok()) return; const t = now(), o = out('sfx', 0), h = hitBus(o, 2.6, DASH_LV, t + 0.3), c = lvBus(o, DASH_LV);
-    if (DASH === 'A') {
-      crack({ t, gain: 0.9, dest: c, f: 2600, d: 0.005 }); // the heel's crack
-      noise({ t, a: 0.0003, d: 0.014, gain: 2.0, dest: h, filter: 'bandpass', f: 1700, f2: 900, q: 1.4, shaper: hardCurve }); // its bite into the grit
-      tone({ type: 'sine', f: 95, f2: 46, t: t + 0.002, a: 0.002, d: 0.07, gain: 1.1, dest: c, fEnd: 0.04 }); // the body leaving
-      noise({ buf: brown, t: t + 0.002, a: 0.001, d: 0.03, gain: 1.6, dest: h, filter: 'bandpass', f: 260, q: 1.2, shaper: softCurve }); // its knock
-      for (let i = 0, tt = t + 0.004; i < 9; i++, tt += crand(0.0035, 0.0045)) grain(tt, 1.1 * (1 - 0.08 * i), h, crand(700, 2000), crand(0.003, 0.008)); // (r2) the traction rip: B's boot-scuff grit, dense, 4-40 ms
-      tone({ type: 'sine', f: 90, f2: 58, t: t + 0.004, a: 0.003, d: 0.08, gain: 1.2, dest: c, fEnd: 0.05 }); // (r2) the chest thump, deeper
-      for (let i = 0, tt = t + 0.042; i < 4; i++, tt += crand(0.007, 0.01)) grain(tt, 0.7 * (1 - 0.15 * i), h); // the grit kicked back
-      clothSnap(t + 0.028, 3, 1.1, h); // the trousers snapped taut
-    } else if (DASH === '1') { // WEIGHT
-      const w = hitBus(o, 5, 0.5 * DASH_LV, t + 0.4); // (driven: its harmonics at 140-280 Hz are what a speaker plays of it)
-      tone({ type: 'sine', f: 70, f2: 45, t, a: 0.003, d: 0.12, gain: 0.6, dest: w, fEnd: 0.06 }); // the mass leaving
-      noise({ buf: brown, t, a: 0.002, d: 0.06, gain: 2.5, dest: h, filter: 'lowpass', f: 180, shaper: softCurve });
-      noise({ buf: brown, t: t + 0.001, a: 0.001, d: 0.04, gain: 16, dest: h, filter: 'bandpass', f: 260, q: 0.8, shaper: softCurve }); // a soft knock on top
-    } else if (DASH === '2') { // STEEL
-      ring({ f: 2300, partials: [1, 1.48, 2.13, 2.9], t, d: 0.04, gain: 0.8, dest: c, verbAmt: 0 }); crack({ t, gain: 0.6, dest: c, f: 3500, d: 0.002 }); // the saya's koiguchi
-      ring({ f: 3300, partials: [1, 1.37, 2.41], t: t + 0.012, d: 0.03, gain: 0.55, dest: c, verbAmt: 0 }); crack({ t: t + 0.012, gain: 0.4, dest: c, f: 4000, d: 0.0015 }); // the tsuba
-      for (let i = 0; i < 3; i++) ring({ f: crand(1600, 2600), partials: [1, 1.53, 2.7], t: t + 0.022 + i * crand(0.007, 0.011), d: 0.015, gain: 0.4 * (1 - 0.25 * i), dest: c, verbAmt: 0 }); // the fittings rattling
-      tone({ type: 'sine', f: 110, f2: 60, t, a: 0.002, d: 0.05, gain: 0.2, dest: c, fEnd: 0.035 }); noise({ buf: brown, t, a: 0.001, d: 0.025, gain: 0.8, dest: h, filter: 'lowpass', f: 250, shaper: softCurve }); // a small thud
-    } else if (DASH === '3') { // CLOTH
-      for (let i = 0, tt = t; i < 3; i++, tt += crand(0.008, 0.012)) { const f = crand(500, 1100);
-        noise({ t: tt, a: 0.0005, d: crand(0.006, 0.012), gain: 3.3 * (1 - 0.2 * i), dest: h, filter: 'bandpass', f, q: 1, shaper: softCurve });
-        noise({ buf: brown, t: tt, a: 0.001, d: 0.014, gain: 1.2 * (1 - 0.2 * i), dest: h, filter: 'bandpass', f: f * 0.4, q: 1 }); } // the trousers and hem cracking taut
-      tone({ type: 'sine', f: 100, f2: 55, t, a: 0.002, d: 0.06, gain: 0.9, dest: h, fEnd: 0.04 }); noise({ buf: brown, t, a: 0.001, d: 0.04, gain: 1.2, dest: h, filter: 'bandpass', f: 200, q: 1, shaper: softCurve }); // the body
-    } else if (DASH === '4') { // STOMP
-      crack({ t, gain: 0.5, dest: c, f: 2200, d: 0.006 }); // the crack
-      noise({ t, a: 0.0003, d: 0.02, gain: 4.5, dest: h, filter: 'bandpass', f: 1200, f2: 700, q: 1.1, shaper: hardCurve }); // the heel into the concrete
-      const w = hitBus(o, 4, 0.6 * DASH_LV, t + 0.3); tone({ type: 'sine', f: 120, f2: 55, t: t + 0.001, a: 0.002, d: 0.036, gain: 1, dest: w, fEnd: 0.025 }); // the thump, driven
-      noise({ buf: brown, t, a: 0.001, d: 0.035, gain: 4.5, dest: h, filter: 'bandpass', f: 420, q: 0.9, shaper: softCurve });
-    } else if (DASH === '5') { // HEEL: heelScrape's tick and grains
-      heelTick(t, 1, h);
-      for (let tt = t + 0.006, gap = 0.006; tt < t + 0.065; tt += gap * crand(0.8, 1.2), gap = Math.min(0.016, gap * 1.18)) heelGrain(tt, 1.25 * (1 - 0.7 * (tt - t) / 0.065), h);
-    } else {
-      for (let k = 0; k < 2; k++) { const tk = t + 0.032 * k; // both heels driven in
-        crack({ t: tk, gain: 0.8, dest: c, f: 2400 + 300 * k, d: 0.005 });
-        noise({ t: tk, a: 0.0003, d: 0.01, gain: 1.6, dest: h, filter: 'bandpass', f: 1400, f2: 800, q: 1.4, shaper: hardCurve });
-        tone({ type: 'sine', f: 120, f2: 55, t: tk, a: 0.002, d: 0.05, gain: 0.9, dest: c, fEnd: 0.03 });
-        noise({ buf: brown, t: tk, a: 0.001, d: 0.03, gain: 1.4, dest: h, filter: 'bandpass', f: 220, q: 1.2, shaper: softCurve }); }
-      tone({ type: 'sine', f: 80, f2: 40, t: t + 0.032, a: 0.003, d: 0.09, gain: 0.8, dest: c, fEnd: 0.06 }); // the weight under the second
-      for (let i = 0; i < 8; i++) { const tt = t + 0.04 + 0.075 * Math.pow(i / 8, 0.7); grain(tt, 0.8 * (1 - 0.08 * i), h, crand(700, 2000), crand(0.003, 0.008)); // the grit thrown, scattering
-        if (Math.random() < 0.3) crack({ t: tt, gain: 0.15, dest: c, f: crand(2500, 3500), d: 0.002 }); }
+  // the dash's helpers (2026-12-10): a clean warm bus, a 4x-oversampled tanh that rounds and never hard-clips or aliases, and dashScale,
+  // how big the dash is: 0 standing, 0.12 a backstep, ~0.5 out of a sprint, up to 1 on a chain's third dash at speed
+  const warmCurves = new Map();
+  function warmCurve(drive = 1.5) {
+    if (warmCurves.has(drive)) return warmCurves.get(drive);
+    const n = 2049, c = new Float32Array(n), norm = Math.tanh(drive);
+    for (let i = 0; i < n; i++) { const x = (i * 2) / (n - 1) - 1; c[i] = Math.tanh(x * drive) / norm; }
+    warmCurves.set(drive, c); return c;
+  }
+  function warmBus(dest, level, drive, until) {
+    const o = ctx.createGain(); o.gain.value = level; o.connect(dest);
+    if (!(drive > 0.01)) return o;
+    const ws = ctx.createWaveShaper(); ws.curve = warmCurve(drive); ws.oversample = '4x';
+    ws.connect(o); retire(ws, until); return ws;
+  }
+  function dashScale(o = {}) {
+    if (o && o.back) return 0.12;
+    const sp = Math.max(0, (o && o.speed) || 0), ch = Math.max(0, (o && o.chain) || 0);
+    return clamp01(clamp01((sp - 1.5) / 17.5) * 0.72 + clamp01(ch * 0.34) * 0.56);
+  }
+  function dashChip(t, g, pan = 0, f = crand(1300, 2800), d = crand(0.005, 0.01)) {
+    const o = out('sfx', pan);
+    noise({ t, a: 0.0002, d, gain: 1.45 * g, dest: o, filter: 'bandpass', f, f2: f * 0.72, q: 1.4 });
+    noise({ buf: brown, t, a: 0.0007, d: d * 1.5, gain: 0.75 * g, dest: o, filter: 'bandpass', f: 420, q: 1.0 });
+  }
+  function dashSlabCrack(t, g, dest) {
+    noise({ t, a: 0.00025, d: 0.026, gain: 1.95 * g, dest, filter: 'bandpass', f: 2800, f2: 1100, q: 0.9 });
+    noise({ buf: pink, t: t + 0.001, a: 0.0005, d: 0.056, gain: 2.35 * g, dest, filter: 'bandpass', f: 1050, f2: 360, q: 0.8 });
+    noise({ buf: brown, t: t + 0.001, a: 0.001, d: 0.075, gain: 1.85 * g, dest, filter: 'bandpass', f: 360, f2: 130, q: 0.85 });
+  }
+  function dashClothWhip(t, g, pan = 0) {
+    const o = out('sfx', pan);
+    noise({ buf: pink, t, a: 0.0018, d: 0.024, gain: 1.15 * g, dest: o, filter: 'bandpass', f: 950, f2: 1850, q: 1.15 });
+    noise({ t: t + 0.0012, a: 0.0007, d: 0.012, gain: 0.58 * g, dest: o, filter: 'bandpass', f: 2800, f2: 1550, q: 1.3 });
+  }
+  function dashGlint({ f = 3200, fEndRatio = 0.96, ratio = 1.5, t, d = 0.026, gain = 0.14, dest, verbAmt = 0 }) {
+    tone({ type: 'sine', f, f2: f * fEndRatio, t, a: 0.0005, d, gain, dest, fEnd: d, verbAmt });
+    tone({ type: 'sine', f: f * ratio, f2: f * ratio * fEndRatio, t, a: 0.0005, d: d * 0.6, gain: gain * 0.48, dest, fEnd: d * 0.6, verbAmt: verbAmt * 0.5 });
+  }
+  // say('dash') (2026-12-10, the director: the last one was "a bit too distorted ... sounds like systems failing to keep up"; Gemini 4 Neon's
+  // candidate C, "Stiletto Rip-Catapult", chosen by ear): 2-3 crisp heel bites in the first 12 ms, straight into a clean concrete launch
+  // (the slab's ring and crack, an 86 -> 31 Hz push, the trousers' whip, 3-4 chips flung); no hard clipping, no air. o: { speed, chain, back }
+  function dashBurst(o = {}) {
+    if (!ok()) return;
+    const k = dashScale(o), t = now(), dest = out('sfx', 0), lv = lerp(0.37, 0.72, k);
+    const clean = lvBus(dest, lv), warm = warmBus(dest, lv, 1.5, t + 0.4);
+    const bites = k < 0.35 ? [0, 0.008] : [0, 0.006, 0.012];
+    bites.forEach((dt, i) => {
+      const g = (0.65 + 0.25 * i) * (0.75 + 0.25 * k);
+      noise({ t: t + dt, a: 0.0002, d: 0.0045, gain: 1.05 * g, dest: clean, filter: 'highpass', f: 2800 + 350 * i, q: 0.7 });
+      noise({ t: t + dt, a: 0.0003, d: 0.009, gain: 1.55 * g, dest: warm, filter: 'bandpass', f: 1950 + 350 * i, f2: 1050, q: 1.35 });
+      noise({ buf: brown, t: t + dt, a: 0.0007, d: 0.015, gain: 0.9 * g, dest: warm, filter: 'bandpass', f: 340, q: 1.05 });
+    });
+    const t2 = t + (k < 0.35 ? 0.01 : 0.014);
+    dashGlint({ f: 4550, fEndRatio: 0.99, ratio: 1.5, t: t2, d: 0.024 + 0.012 * k, gain: 0.13 + 0.1 * k, dest: clean, verbAmt: 0.02 });
+    modal({ t: t2, mat: 'slab', pitch: lerp(0.66, 0.46, k), gain: 0.65 + 0.42 * k, dest: warm, damp: 0.38, verbAmt: 0.02 });
+    dashSlabCrack(t2 + 0.001, 0.8 + 0.48 * k, warm);
+    const sF0 = lerp(86, 72, k), sF1 = lerp(42, 31, k), sDur = lerp(0.115, 0.22, k);
+    tone({ type: 'sine', f: sF0, f2: sF1, t: t2 + 0.004, a: 0.003, d: sDur, gain: 0.44 + 0.2 * k, dest: clean, fEnd: lerp(0.055, 0.1, k) });
+    tone({ type: 'triangle', f: sF0 * 1.55, f2: sF1 * 1.55, t: t2 + 0.004, a: 0.0035, d: sDur * 0.48, gain: 0.19 + 0.12 * k, dest: warm, fEnd: 0.07 });
+    noise({ buf: brown, t: t2 + 0.003, a: 0.004, d: lerp(0.09, 0.18, k), gain: 0.92 + 0.45 * k, dest: warm, filter: 'lowpass', f: lerp(560, 880, k), f2: 95, fTime: lerp(0.09, 0.17, k), q: 0.65 });
+    dashClothWhip(t2 + 0.011, (0.75 + 0.45 * k) * lv, crand(-0.22, 0.22));
+    const nChips = k < 0.3 ? 3 : 4;
+    for (let i = 0, tt = t2 + 0.02; i < nChips; i++) {
+      dashChip(tt, (0.8 + 0.46 * k) * lv * Math.pow(0.72, i), i % 2 ? 0.28 : -0.28, crand(1400, 2800) * (1 - 0.12 * i));
+      tt += crand(0.016, 0.025) * (1 + 0.22 * i);
     }
   }
-  // say('airDash') (r2, 2026-12-07: it was gasBurst, a rig hiss, 98% air): a dash with no floor, in the dash's family: the cloth cracked taut,
-  // a tight body knock and the saya's metal tick, ~60 ms
-  function airBurst() {
-    if (!ok()) return; const t = now(), o = out('sfx', 0), L = MV_LV.ad, c = lvBus(o, L), h = hitBus(o, 2.2, L, t + 0.3);
-    clothSnap(t, 3, 1.4, h); // the cloth cracked
-    tone({ type: 'sine', f: 140, f2: 62, t: t + 0.002, a: 0.002, d: 0.05, gain: 0.9, dest: c, fEnd: 0.035 }); // the body's knock
-    noise({ buf: brown, t: t + 0.002, a: 0.001, d: 0.025, gain: 1.5, dest: h, filter: 'lowpass', f: 300, shaper: hardCurve });
-    noise({ buf: brown, t: t + 0.003, a: 0.002, d: 0.045, gain: 2.4, dest: h, filter: 'bandpass', f: 180, q: 0.9, shaper: softCurve }); // (r3) the whole body in it: 120-250 Hz
-    tone({ type: 'sine', f: 230, f2: 120, t: t + 0.003, a: 0.002, d: 0.04, gain: 0.7, dest: c, fEnd: 0.03 });
-    crack({ t: t + 0.014, gain: 0.3, dest: c, f: 4200, d: 0.002 }); ring({ f: 3900, partials: [1, 1.52], t: t + 0.014, d: 0.022, gain: 0.07, dest: c, verbAmt: 0 }); // the saya's tick
+  // say('airDash'): the same family with no floor: the cloth's whip, a heel snap and the body's kick, never smaller than ~half a sprint dash
+  function airBurst(o = {}) {
+    if (!ok()) return;
+    const k = Math.max(0.48, dashScale(o)), t = now(), dest = out('sfx', 0), lv = lerp(0.64, 0.78, k);
+    const clean = lvBus(dest, lv), warm = warmBus(dest, lv, 1.45, t + 0.35);
+    dashClothWhip(t, 1.15 * lv, -0.24);
+    noise({ t, a: 0.0002, d: 0.005, gain: 1.05, dest: clean, filter: 'highpass', f: 3100, q: 0.7 });
+    dashGlint({ f: 4600, fEndRatio: 0.99, ratio: 1.5, t: t + 0.002, d: 0.022, gain: 0.16, dest: clean });
+    const t2 = t + 0.01;
+    noise({ t: t2, a: 0.0002, d: 0.008, gain: 1.45, dest: clean, filter: 'highpass', f: 2800, q: 0.7 });
+    noise({ buf: pink, t: t2 + 0.0008, a: 0.0005, d: 0.034, gain: 2.3, dest: warm, filter: 'bandpass', f: 1400, f2: 420, q: 0.85 });
+    noise({ buf: brown, t: t2 + 0.001, a: 0.001, d: 0.06, gain: 1.55, dest: warm, filter: 'bandpass', f: 380, f2: 140, q: 0.85 });
+    tone({ type: 'sine', f: 86, f2: 34, t: t2 + 0.003, a: 0.0025, d: 0.145, gain: 0.52, dest: clean, fEnd: 0.055 });
+    tone({ type: 'triangle', f: 138, f2: 54, t: t2 + 0.003, a: 0.0025, d: 0.068, gain: 0.22, dest: warm, fEnd: 0.045 });
+    noise({ buf: brown, t: t2 + 0.003, a: 0.004, d: 0.115, gain: 0.88, dest: warm, filter: 'lowpass', f: 560, f2: 90, fTime: 0.11, q: 0.65 });
+    dashClothWhip(t2 + 0.013, 1.05 * lv, 0.26);
   }
   // dropping into a slide: a thud, a burst of scrape, grit
   function slideStart() {
@@ -3374,8 +3391,8 @@ registerProcessor('cs-tp', CsTp);`;
     club_crack: [clubCrack, clubCrack], club_motor: [clubMotor, clubMotor], club_scan: [clubScan, clubScan], club_scream: [clubScream, clubScream], wave_scream: [waveScream, waveScream], club_bodyland: [clubBodyland, clubBodyland], club_horror: [clubHorror, clubHorror], club_darkhit: [clubDarkhit, clubDarkhit], // (the club's, 00:17; the scream's second take passed HQ's ear on its spectrogram, 2026-10-26)
     town_glass: [townGlass,townGlass], town_metal: [townMetal,townMetal], town_stone: [townStone,townStone], town_collapse: [townCollapse,townCollapse], town_pressure: [townPressure,townPressure],
     // movement and the rig
-    dash: [() => dashBurst()],
-    airDash: [() => airBurst()],
+    dash: [(o) => dashBurst(o)],
+    airDash: [(o) => airBurst(o)],
     blink: [() => dashTear()], // gone (the air falls away), and there (a pop)
     follow: [() => dashTear()], // up after them
     finisherStep: [() => dashTear()], // close, quiet: steel whispering
