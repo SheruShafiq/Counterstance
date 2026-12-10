@@ -19,6 +19,10 @@ const Variant = {
     cLook: { def: 'B', name: 'His look', short: 'Look', group: 'clyde',
       opts: [['A', 'Legacy', 'the earlier suit, baggy cargo joggers and leg wraps'], ['B', 'Void-Ronin', 'bare circuit torso, braided dark rope obi, pleated hakama, left cyber-gauntlet, obsidian cyber-greaves and treaded boots']],
       onSet() { applyClydeBody(); Variant.rebuild('clyde'); } }, // (his build changes with it: dress.js CLYDE_B_BUILD)
+    // (2026-12-10, the director: "speed vault is good I think, keep that and cleanup the rest of the try options". Vault → A Speed vault,
+    // built in for everyone at a run (SV.V_MIN, 4.5 m/s and up): the row gone with the B kong draft (vee-air.js VT, vaultPlan, vaultPose;
+    // movement.js stateVaultDraft), recoverable from 953ddb08. Shipped's mantle (movement.js tryVault) stays: it still takes her slower, over a
+    // top the speed vault can't take, and Clyde.)
     // (2026-12-06, the user, of the pause menu's Try options: "there's like a million try options that am not sure still are relevant?? lets clean
     // those up". Each row's default built in, the row gone with the losing code, the same pass:)
     // (Dive effects → Shipped, "the original is so much more intense": Astra and Hybrid gone with js/webgpu/vfx-astra-dive.js and vfx-astra.js.)

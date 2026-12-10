@@ -821,7 +821,7 @@ const VeeMove = {
     if (P.state === 'slide') { m.slOut = m.slW; copyPose(p, m.slEnd || (m.slEnd = {})); }
     else if (m.slOut > 0.005 && m.slEnd && (P.state === 'free' || P.state === 'dash')) { m.slOut = damp(m.slOut, 0, 10, dt); this.mixNear(p, m.slEnd, m.slOut); copyPose(p, m.slEnd); }
     else m.slOut = 0;
-    if (m.vt || (P.state === 'mantle' && P.mantle && P.mantle.draft) || (P.state === 'free' && this.vaultDraft(P))) this.vaultLayer(P, p, m, dt); // (the vault DRAFTS, vee-air.js; Shipped never sets either)
+    if ((P.state === 'mantle' && P.mantle && P.mantle.phys) || (P.state === 'free' && this.on(P))) this.vaultLayer(P, p, m, dt); // (the speed vault, vee-air.js; the mantle draws its own clip)
     const ovOnly = own && !(a.clip && !a.done) && (m.brakeExit != null || !!m.settle?.own); // (out of a brake an upper-body overlay (a parry) leaves her legs where the brake left them)
     this.settleFeet(P, p, m, dt, (free || ovOnly) && P.state === 'free' && P.onGround && v < 0.8 && !m.brake && !P.guarding && !P.beamHold && !Input.held('jump') && !P.jumpCharging() && !m.loadL && !m.act && !m.exit && !m.story);
   },

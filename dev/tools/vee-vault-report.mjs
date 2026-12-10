@@ -1,6 +1,7 @@
-// The numbers of each vault in a dev/tools/vee-vault.mjs capture, per variant and take: one row per hurdle vaulted.
-//   node dev/tools/vee-vault-report.mjs <capture dir> [variant,...] [--frames take:variant:height]  (frames: that vault's per-frame rows)
-// palm: the planted hand's lowest point over the top through the plant (cm; shipped: through the mantle), slip: how far its wrist moves
+// The numbers of each vault in a dev/tools/vee-vault.mjs capture, per label and take: one row per hurdle vaulted.
+//   node dev/tools/vee-vault-report.mjs <capture dir> [label,...] [--frames take:label:height]  (frames: that vault's per-frame rows; labels: every
+//   subfolder with a log by default)
+// palm: the planted hand's lowest point over the top through the plant (cm; the mantle: through it), slip: how far its wrist moves
 // along the top meanwhile; in-box: the deepest any part goes into a hurdle (cm, and which); floor: the lowest point of any part under the
 // floor; hip-sh: the hips over the shoulders at most (cm); pitch / roll: the torso's most (deg); dip: her speed's largest fall from the one
 // she came in with, to 12 frames after; headUp: the head's up . world up, least; jump in / out: the largest one-frame move of a hand, a foot
@@ -10,7 +11,7 @@
 // (deg; -90 straight at the floor); take-off: how far out from the face she leaves the floor (m); hip-top: the hips over the top at most while
 // over it (cm); plant s: the palm's time flat on the top (k = 1, s); the speed vault's slip is through those frames; dip stops before the next vault.
 import fs from 'node:fs'; import path from 'node:path';
-const argv = process.argv.slice(2), dir = argv[0], VARS = argv[1] && !argv[1].startsWith('--') ? argv[1].split(',') : ['shipped', 'A', 'B'];
+const argv = process.argv.slice(2), dir = argv[0], VARS = argv[1] && !argv[1].startsWith('--') ? argv[1].split(',') : fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'log'))).sort();
 const fr = argv.includes('--frames') ? argv[argv.indexOf('--frames') + 1].split(':') : null;
 const cm = (x) => (x * 100).toFixed(1), JN = ['haR', 'haL', 'ftR', 'ftL', 'hip'];
 const rows = [];
@@ -23,8 +24,8 @@ for (const vr of VARS) {
     for (const [a, b] of ev) {
       const m = F[a].m, y1 = m.y1, h = y1.toFixed(1), td = (() => { for (let i = b + 1; i < F.length; i++) if (F[i].onGround) return i; return F.length - 1; })();
       const W0 = Math.max(1, a - 3), W1 = Math.min(F.length - 1, Math.max(td, b) + 14);
-      const plant = []; for (let i = a; i <= b; i++) { const q = F[i].m; if (!q) continue; if (q.d === 'shipped' || (q.ph >= 1 && q.ph <= 2)) plant.push(i); }
-      const side = m.sg === -1 ? 'L' : 'R', hands = m.d === 'B' ? ['R', 'L'] : [side];
+      const plant = []; for (let i = a; i <= b; i++) { const q = F[i].m; if (!q) continue; if (!q.phys || (q.ph >= 1 && q.ph <= 2)) plant.push(i); }
+      const side = m.sg === -1 ? 'L' : 'R', hands = [side];
       let palmLo = 1e9, palmHi = -1e9, slip = 0;
       if (m.phys) { const pi = m.sg === -1 ? 1 : 0; plant.length = 0; for (let i = a; i <= b; i++) if (F[i].palm && F[i].palm[pi] >= 0.999) plant.push(i); }
       let torL = 0, torC = 0, face = 90, hipTop = -9, takeoff = m.phys ? -m.s0 : null, nxt = F.length - 1;
@@ -39,7 +40,7 @@ for (const vr of VARS) {
         for (const k in x.low) if (x.low[k] < floor) { floor = x.low[k]; floorK = k + '@' + (i - a); }
         if (x.pen.saya) sayaPen = Math.max(sayaPen, x.pen.saya); if (x.low.saya != null) sayaLow = Math.min(sayaLow, x.low.saya);
         head = Math.min(head, x.headUp); if (i >= a && i <= Math.min(b + 12, nxt)) vmin = Math.min(vmin, x.speed); }
-      for (let i = a; i <= b; i++) { const x = F[i], sy = (x.j.shR[1] + x.j.shL[1]) / 2; hs = Math.max(hs, x.j.hip[1] - sy); pitch = Math.max(pitch, x.pitch); if (plant.includes(i) || m.d === 'shipped') roll = Math.max(roll, Math.abs(x.roll)); }
+      for (let i = a; i <= b; i++) { const x = F[i], sy = (x.j.shR[1] + x.j.shL[1]) / 2; hs = Math.max(hs, x.j.hip[1] - sy); pitch = Math.max(pitch, x.pitch); if (plant.includes(i) || !m.phys) roll = Math.max(roll, Math.abs(x.roll)); }
       const jump = (i0, i1) => { let mx = 0, at = ''; for (let i = Math.max(1, i0); i <= Math.min(F.length - 1, i1); i++) for (const k of JN) { const p = F[i - 1], q = F[i], u = p.j[k].map((v, c) => v - p.root[c]), w = q.j[k].map((v, c) => v - q.root[c]), d = Math.hypot(u[0] - w[0], u[1] - w[1], u[2] - w[2]); if (d > mx) { mx = d; at = k + '@' + (i - a); } } return [mx, at]; };
       // pop: the largest change of a hand's, a foot's or the hips' per-frame motion against the root, frame to frame (cm/frame per frame)
       const pop = (i0, i1) => { let mx = 0, at = ''; const dv = (i, k) => F[i][k ? 'j' : 'j'][k].map((v, c) => v - F[i].root[c] - (F[i - 1].j[k][c] - F[i - 1].root[c]));

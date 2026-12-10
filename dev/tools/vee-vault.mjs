@@ -1,15 +1,16 @@
-// Vee's vault on the RTX 4090, per draft (Try options -> Vault: shipped, A, B), over Station 6's three vault hurdles (0.6, 0.9, 1.2 m):
+// Vee's vault on the RTX 4090 (the speed vault at a run, the mantle slower), over Station 6's three vault hurdles (0.6, 0.9, 1.2 m):
 // a sprint, an ultra sprint (the charged rush), a jog with the jump button, and a standing jump-button vault at each height.
-//   node dev/tools/vee-vault.mjs <variant,...|all> [take,...|all] [--out dir]
-// Output: <out>/<variant>/log/<take>.json (every frame: state, speed, root, joints, the shoulders, the torso's pitch and roll, the head's up,
+//   node dev/tools/vee-vault.mjs [label] [take,...|all] [--out dir]   (label: the capture's subfolder, default 'vault')
+// Output: <out>/<label>/log/<take>.json (every frame: state, speed, root, joints, the shoulders, the torso's pitch and roll, the head's up,
 // the lowest point of each body part against the floor and how deep any of it is inside a hurdle, the saya's lowest point), and with
-// FRAMES=1 side (tracking, her left), chase (the game's) and fix (held on the hurdle, from her right) frames to <out>/<variant>/frames/<take>_<cam>/ (labelled; DRAFT burned in on A and B). Dirty js files are served
-// from HEAD except MINE (the vault's: movement.js and Vee's move files; BASE=<commit> serves those from that commit). Read them with dev/tools/vee-vault-report.mjs. (2026-12-09)
+// FRAMES=1 side (tracking, her left), chase (the game's) and fix (held on the hurdle, from her right) frames to <out>/<label>/frames/<take>_<cam>/ (labelled). Dirty js files are served
+// from HEAD except MINE (the vault's: movement.js and Vee's move files; BASE=<commit> serves those from that commit; before 2026-12-10's
+// commit the speed vault was the Try options row Vault's A, picked here). Read them with dev/tools/vee-vault-report.mjs. (2026-12-09)
 import { open, ROOT, SOFTWARE } from '../headless.mjs';
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 if (SOFTWARE) throw Error('A hardware adapter is required');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; }, pos = argv.filter((a, i) => !a.startsWith('--') && !(i && argv[i - 1].startsWith('--')));
-const VARS = !pos[0] || pos[0] === 'all' ? ['shipped', 'A', 'B'] : pos[0].split(',');
+const VARS = [pos[0] && pos[0] !== 'all' ? pos[0] : 'vault'];
 const ONLY = pos[1] && pos[1] !== 'all' ? pos[1].split(',') : null;
 const OUT = path.resolve(ROOT, opt('--out', path.join('scratch', 'vee_moves', 'vault', 'cap'))), FRAMES = process.env.FRAMES === '1', W = 1280, H = 720;
 const MINE = ['js/movement.js', 'js/veemove.js', 'js/vee-gait.js', 'js/vee-air.js', 'js/vee-combat.js', 'js/variant.js', 'js/dress-figure.js', 'js/rig.js'];
@@ -48,10 +49,10 @@ try {
     Game.startPlayground(5); Player.setHero('vee', true); Loading.hide();
     for (const id of ['loadveil', 'title3', 'hud']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
     FX.ember = () => ({}); { let ws = 99; const wr = () => { ws = (Math.imul(ws, 1664525) + 1013904223) >>> 0; return ws / 4294967296; }; const oW = World.update; World.update = function (...a) { const r = Math.random; Math.random = wr; try { return oW.apply(this, a); } finally { Math.random = r; } }; }
-    const S = { take: null, f: 0, held: {}, camY: 0, vr: 'shipped', cams: CAMS };
-    // the jog's jump: shipped vaults only off a touch (an early press is a jump's charge); a draft sees the hurdle a stride out
+    const S = { take: null, f: 0, held: {}, camY: 0, vr: 'vault', cams: CAMS };
+    // the jog's jump: the speed vault sees the hurdle a stride out
     globalThis.press = (P) => { if (P.state !== 'free' || !P.onGround) return false; const z = FACES.find((q) => q > P.z - 0.1); if (z === undefined) return false;
-      const d = z - P.z; if (S.vr === 'shipped') return !!P.wall && d < 0.5; const hb = World.boxes.find((b) => Math.abs(b.z0 - z) < 0.05 && b.x0 < P.x && b.x1 > P.x); return d - P.r < VeeMove.vaultReach(P, Math.hypot(P.vx, P.vz), hb ? hb.y1 - P.y : 1.2) - 0.04 && d > P.r + 0.02; }; // (r5: the take-off by the hurdle's height)
+      const d = z - P.z; const hb = World.boxes.find((b) => Math.abs(b.z0 - z) < 0.05 && b.x0 < P.x && b.x1 > P.x); return d - P.r < VeeMove.vaultReach(P, Math.hypot(P.vx, P.vz), hb ? hb.y1 - P.y : 1.2) - 0.04 && d > P.r + 0.02; }; // (r5: the take-off by the hurdle's height)
     const T = (0, eval)(TAKES);
     const KEYS = ['fwd', 'back', 'left', 'right', 'jump', 'dash', 'slide', 'attack', 'walk'];
     const key = (a, d) => { const c = Input.binds.kb[a]; if (d) { Input.keys.add(c); Input.down(a); } else { Input.keys.delete(c); Input.up(a); } };
@@ -61,7 +62,7 @@ try {
     const hurdles = () => World.boxes.filter((b) => b.x0 < -19 && b.x1 > -21 && b.y1 < 1.3 && b.y1 > 0.5 && b.z0 > 15 && b.z0 < 35);
     const reset = (name, vr) => {
       const t = T[name]; let seed = 8463; Math.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-      S.vr = vr; Variant.set('vault', vr);
+      S.vr = vr; if (Variant.defs.vault) Variant.set('vault', 'A'); // (a BASE before 2026-12-10: the speed vault was the row's A)
       for (const k of KEYS) key(k, false);
       Game.startPlayground(5); Input.keys.clear(); Input.clear(); Combat.debt = 30; FX.reset && FX.reset(); Player.seam = null;
       Player.walkToggle = false; Player.dashCD = 0; Player.vx = Player.vz = 0; Player.onGround = true; Player.vGrip = t.drawn ? VG.FWD : VG.SHEATH; Player.vm = null; if (t.drawn) VeeMove.st(Player).held = true; // (held: out in her hand by choice, never flipped back or sheathed by the calm)
@@ -72,8 +73,8 @@ try {
       return t.N;
     };
     const tick = () => { const w = S.take.plan(S.f, Player) || {}; for (const k of KEYS) if (!!w[k] !== !!S.held[k]) { key(k, !!w[k]); S.held[k] = !!w[k]; } step(); S.f++; };
-    const label = (txt, draft) => { ctx.font = '600 22px Consolas, monospace'; ctx.textBaseline = 'top'; const w = ctx.measureText(txt).width + 14; ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(10, H - 40, w, 30); ctx.fillStyle = '#ffe680'; ctx.fillText(txt, 17, H - 36);
-      if (draft) { ctx.font = '800 54px Arial'; ctx.fillStyle = 'rgba(255,60,60,0.9)'; ctx.fillText('DRAFT', W - 210, 14); } };
+    const label = (txt) => { ctx.font = '600 22px Consolas, monospace'; ctx.textBaseline = 'top'; const w = ctx.measureText(txt).width + 14; ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(10, H - 40, w, 30); ctx.fillStyle = '#ffe680'; ctx.fillText(txt, 17, H - 36);
+    };
     const grab = (which, txt) => { const rt = POOL[pi++ % POOL.length];
       const s = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov, asp: cam.aspect };
       if (which === 'side') { const cy = S.camY; cam.position.set(Player.x + 5.2, cy + 0.15, Player.z); cam.fov = 40; cam.aspect = W / H; cam.updateProjectionMatrix(); cam.lookAt(Player.x, cy, Player.z); cam.updateMatrixWorld(true); }
@@ -83,7 +84,7 @@ try {
       else { cam.aspect = W / H; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); }
       FX.sync(); R.renderer.setRenderTarget(rt); R.render(); R.renderer.setRenderTarget(null);
       cam.position.copy(s.p); cam.quaternion.copy(s.q); cam.fov = s.fov; cam.aspect = s.asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-      return R.renderer.readRenderTargetPixelsAsync(rt, 0, 0, W, H).then((px) => { im.data.set(px.subarray(0, im.data.length)); ctx.putImageData(im, 0, 0); label(txt, S.vr !== 'shipped'); return cv.toDataURL('image/jpeg', 0.88).split(',')[1]; }); };
+      return R.renderer.readRenderTargetPixelsAsync(rt, 0, 0, W, H).then((px) => { im.data.set(px.subarray(0, im.data.length)); ctx.putImageData(im, 0, 0); label(txt); return cv.toDataURL('image/jpeg', 0.88).split(',')[1]; }); };
     const KIND = { mSuit: 'suit', mCloth: 'trousers', mBoot: 'boot', mSole: 'boot', mHeelV: 'boot', mHeelEdgeV: 'boot', mHead: 'head', mHair: 'hair' }, v = new V(), hUp = new V(), hF = new V();
     const meshes = () => { const f = Player.fig, mats = new Map(); for (const k in KIND) if (f[k]) mats.set(f[k], KIND[k]); const L = [];
       f.group.updateMatrixWorld(true); f.group.traverse((o) => { if (!o.isMesh) return; for (let p = o; p; p = p.parent) if (!p.visible) return; L.push([o, mats.get(o.material) || 'other']); }); return L; };
@@ -124,11 +125,11 @@ try {
       return { pf: ["fRx","fRy","fRz","fLx","fLy","fLz"].map((k) => r3(P.anim.pose[k] || 0)), plant: P.anim.plant ? [!!P.anim.plant.on, !!(P.anim.plant.R && P.anim.plant.R.down), !!(P.anim.plant.L && P.anim.plant.L.down)] : null, penAt, tor, palm, faceP: r3(Math.asin(Math.max(-1, Math.min(1, J.faceF.y))) * 180 / Math.PI), f: S.f, state: P.state, onGround: P.onGround, speed: r3(Math.hypot(P.vx, P.vz)), vy: r3(P.vy), root: v3(P), yaw: r3(P.yaw), j: jp, jpen, low, pen, hy, saya,
         pitch: r3(pitch), roll: r3(roll), headUp: r3(hUp.y), headPitch: r3(Math.asin(Math.max(-1, Math.min(1, hF.y))) * 180 / Math.PI),
         ho: M && M.ho ? { hy: r3(M.ho.hy), want: r3(M.ho.want ?? 0), done: M.ho.done } : null, // (r4: the speed vault's hip handoff after touchdown)
-        m: P.state === 'mantle' && M ? { d: M.draft || 'shipped', phys: !!M.phys, t: M.t != null ? r3(M.t) : null, tP: M.tP, tR: M.tR, tL: M.tL, s0: M.s0, vy0: M.vy0, ap: M.ac != null ? M.ac + 30 : null, D: M.D, s: M.s != null ? r3(M.s) : null, sP: M.sP, sR: M.sR, sL: M.sL, sH: M.sH, y1: M.y1, sn: M.sn, ph: M.phys ? r3(VeeMove.svPhase(M, M.t)) : M.draft ? r3(VeeMove.vaultPhase(M, M.s)) : r3(P.stateT / M.T), sg: M.sg } : null,
+        m: P.state === 'mantle' && M ? { d: M.phys ? 'speed' : 'mantle', phys: !!M.phys, t: M.t != null ? r3(M.t) : null, tP: M.tP, tR: M.tR, tL: M.tL, s0: M.s0, vy0: M.vy0, ap: M.ac != null ? M.ac + 30 : null, D: M.D, s: M.s != null ? r3(M.s) : null, sP: M.sP, sR: M.sR, sL: M.sL, sH: M.sH, y1: M.y1, sn: M.sn, ph: M.phys ? r3(VeeMove.svPhase(M, M.t)) : r3(P.stateT / M.T), sg: M.sg } : null,
         vt: !!P.vm?.vt, snd: S.snd, grip: P.vGrip };
     };
     const frame = (cams) => { S.snd = []; tick(); const a = 1 - Math.exp(-4 / 60); S.camY += (Player.y + 0.9 - S.camY) * a; S.camY = Math.min(Math.max(S.camY, Player.y + 0.6), Player.y + 1.2);
-      const s = stat(); if (!cams) return { s }; const txt = `${S.vr === 'shipped' ? 'SHIPPED' : 'DRAFT ' + S.vr} ${S.name} f${s.f} ${s.state} ${s.speed.toFixed(1)} m/s`; return { s, g: (S.cams || ['side', 'chase', 'fix']).map((c) => [c, grab(c, txt)]) }; };
+      const s = stat(); if (!cams) return { s }; const txt = `${S.vr} ${S.name} f${s.f} ${s.state} ${s.speed.toFixed(1)} m/s`; return { s, g: (S.cams || ['side', 'chase', 'fix']).map((c) => [c, grab(c, txt)]) }; };
     { let depth = 0; for (const k of Object.keys(Sound)) if (typeof Sound[k] === 'function' && !/^(ctx|deep|init|prepare|unlock|resume|now|bake|setPulse|tickAmbience|setAmbience|step|footstep|wind)/.test(k)) { const fn = Sound[k];
       Sound[k] = function (...a) { if (S.snd && !depth) S.snd.push(k + (k === 'say' ? ':' + a[0] : '')); depth++; try { return fn.apply(this, a); } finally { depth--; } }; } }
     const batch = async (n, cams) => { const L = []; for (let i = 0; i < n; i++) L.push(frame(cams)); const out = []; for (const r of L) { const g = {}; if (r.g) for (const [c, p] of r.g) g[c] = await p; out.push({ s: r.s, g }); } return out; };

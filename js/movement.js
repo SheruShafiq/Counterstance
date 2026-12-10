@@ -550,7 +550,7 @@ Object.assign(Player, {
     if (Input.peek('jump', 0.12)) {
       if (this.onGround) {
         Input.take('jump');
-        if (this.tryVault(mv, true) || this.tryVaultAhead(mv, true)) return; // a jump at a ledge is still the vault, at once (the draft vaults: one a stride out too)
+        if (this.tryVault(mv, true) || this.tryVaultAhead(mv, true)) return; // a jump at a ledge is still the vault, at once (Vee's speed vault: one a stride out too)
         this.jcT = 0;                          // the jump itself leaves on the release (updateJumpCharge)
       } else if (this.coyote > 0) {
         Input.take('jump'); this.jump(this.rush ? MV.RUSH_JUMP : MV.JUMP); // just off an edge: no time to wind up
@@ -608,7 +608,7 @@ Object.assign(Player, {
     if (dh < 0.35 || dh > reach || (!this.onGround && this.vy > 7)) return false;
     const tx = this.x - n[0] * 0.6, tz = this.z - n[1] * 0.6;
     if (World.solidAt(tx, b.y1 + 0.9, tz) || World.solidAt(tx, b.y1 + 1.6, tz)) return false; // no room to stand
-    if (dh < 1.3 && this.onGround && this.hero === 'vee') { const d = VeeMove.vaultDraft(this); if (d === 'A') { const m = VeeMove.svPlan(this, b, n, jumped); if (m) return this.startVaultDraft(m); } else if (d) return this.startVaultDraft(VeeMove.vaultPlan(this, d, b, n, jumped)); } // (the vault DRAFTS: Try options -> Vault; Shipped goes on below, and for A's tops it can't speed-vault)
+    if (dh < 1.3 && this.onGround && this.hero === 'vee' && VeeMove.on(this)) { const m = VeeMove.svPlan(this, b, n, jumped); if (m) return this.startSpeedVault(m); } // (Vee at a run: the speed vault, vee-air.js; slower, or a top it can't take, the mantle below)
     const exit = Math.max(Math.hypot(this.vx, this.vz), this.sprint ? MV.SPRINT + this.rushBonus : 5);
     const T = dh < 1.3 ? 0.2 : 0.3;
     this.mantle = { x0: this.x, y0: this.y, z0: this.z, x1: tx, y1: b.y1, z1: tz, T, nx: -n[0], nz: -n[1], exit, vault: dh < 1.3, carry: dh < 1.3 && this.onGround, v0: Math.max(Math.hypot(this.vx, this.vz), this.preV || 0) };
@@ -619,10 +619,9 @@ Object.assign(Player, {
     Sound.say('vault'); FX.dust(tx, b.y1, tz, 4, { speed: 1.5 });
     return true;
   },
-  // ── the vault DRAFTS (2026-12-09, Try options -> Vault; dev only, Shipped the default and the code above and below as it was for it).
-  // VeeMove.vaultPlan holds the path, keyed on the distance along the hurdle; VeeMove.vaultLayer draws the body. A sprint sees the hurdle
-  // ~3 frames out and takes off before it (the jump button too, a stride out); her speed carried through; the lead foot lands her in stride.
-  // the hurdle a draft vault would take on her heading within reach (m): { b, n (its face's normal), t (how far) }, or null; mv: the stick
+  // ── Vee's speed vault (2026-12-10: built in, the Try options row gone): VeeMove.svPlan plans the flight, svStep flies it, vaultLayer draws
+  // the body (vee-air.js). A sprint sees the hurdle a stride out and takes off before it (the jump button too); her speed carried through.
+  // the hurdle the speed vault would take on her heading within reach (m): { b, n (its face's normal), t (how far) }, or null; mv: the stick
   // must point into that face (null: the heading alone, the approach's gather)
   vaultSeen(reach, mv) {
     const sp = Math.hypot(this.vx, this.vz), mm = mv ? Math.hypot(mv[0], mv[1]) : 1; if (mm < 0.2 || sp < 1) return null;
@@ -649,39 +648,17 @@ Object.assign(Player, {
     return hit;
   },
   tryVaultAhead(mv, jumped) {
-    if (this.hero !== 'vee' || !this.onGround) return false; const d = VeeMove.vaultDraft(this); if (!d) return false;
+    if (this.hero !== 'vee' || !this.onGround || !VeeMove.on(this)) return false;
     if (!jumped && !(this.sprint || this.rush)) return false;
     const h = this.vaultSeen(VeeMove.vaultReach(this, Math.hypot(this.vx, this.vz)), mv);
-    return !!h && this.startVaultDraft(d === 'A' ? VeeMove.svPlan(this, h.b, h.n, jumped) : VeeMove.vaultPlan(this, d, h.b, h.n, jumped));
+    return !!h && this.startSpeedVault(VeeMove.svPlan(this, h.b, h.n, jumped));
   },
-  startVaultDraft(m) {
+  startSpeedVault(m) {
     if (!m) return false;
-    if (m.phys) { this.mantle = m; this.state = 'mantle'; this.stateT = 0; this.onGround = false; this.anim.play(A.mantle, 0.3 / m.T); return true; } // (A: her heading and speed as they are: svStep turns and flies them)
-    this.mantle = m; this.state = 'mantle'; this.stateT = 0; this.vy = 0; this.onGround = false; this.yaw = Math.atan2(m.fx, m.fz); // (off the floor: a clip's planted feet never hold hers)
-    this.vx = m.fx * m.sp; this.vz = m.fz * m.sp;
-    this.anim.play(A.mantle, 0.3 / m.T);
-    return true;
-  },
-  stateVaultDraft(dt) {
-    const m = this.mantle, y = this.y;
-    if (m.phys) return VeeMove.svStep(this, m, dt);
-    m.sp = approach(m.sp, m.vt, m.acc * dt); m.s += m.sp * dt;
-    const s = Math.min(m.s, m.sL), sc = this.scale || 1, hy = lerp(m.hy0, -0.08, sstep(0, 3, VeeMove.vaultPhase(m, s)));
-    this.x = (m.s + m.sn) * m.fx + m.l0 * m.rx; this.z = (m.s + m.sn) * m.fz + m.l0 * m.rz;
-    this.y = m.s >= m.sL ? m.y2 : VeeMove.vaultHipY(m, s) - (BUILD.vee.hipH + hy) * sc;
-    this.vx = m.fx * m.sp; this.vz = m.fz * m.sp; this.vy = (this.y - y) / Math.max(dt, 1e-4);
-    // the shipped vault's own calls, on the moments they meant: the palm meeting the top, the pull over, the feet landing
-    if (!m.planted && m.s >= m.sP) { m.planted = true; Cam.kickDir(0, -1, 0, 0.25); this.squash(0.9); Sound.say('vault'); FX.dust((m.sH + m.sn) * m.fx + m.l0 * m.rx, m.y1, (m.sH + m.sn) * m.fz + m.l0 * m.rz, 4, { speed: 1.5 }); }
-    if (!m.pulled && m.s >= m.sR) { m.pulled = true; Cam.kickDir(0, 0.35, 0, 0.35); FX.ghost(this, '#e8f6ff', 0.25, 0.15); }
-    if (m.s >= m.sL) {
-      this.state = 'free'; this.onGround = World.groundAt(this.x, this.z, this.y + 0.2) > this.y - 0.05; this.vy = 0; this.touchSurface();
-      this.vx = m.fx * m.exit; this.vz = m.fz * m.exit; Cam.kickDir(m.nx, -1, m.nz, 0.12);
-      this.vaultAt = this.time; this.anim.clip = null; this.anim.done = true; // (the stride takes her from here: no finished clip left planting her feet, rig.js footPlant)
-      if ((this.slideArmed || Input.held('slide')) && Unlocks.go('slide')) { this.slideArmed = false; this.startSlide([m.nx, m.nz]); }
-    }
+    this.mantle = m; this.state = 'mantle'; this.stateT = 0; this.onGround = false; this.anim.play(A.mantle, 0.3 / m.T); return true; // (her heading and speed as they are: svStep turns and flies them)
   },
   stateMantle(dt) {
-    if (this.mantle.draft) return this.stateVaultDraft(dt);
+    if (this.mantle.phys) return VeeMove.svStep(this, this.mantle, dt); // (the speed vault)
     const m = this.mantle, u = clamp01(this.stateT / m.T);
     this.y = lerp(m.y0, m.y1, Ease.outCubic(clamp01(u * 1.4))); // up first, then over
     // a vault carries her speed over (eased from the one she came in with to the one she leaves with): it held her at 0 for its 13 frames

@@ -1,6 +1,6 @@
 # Contact sheets of the speed vault from a dev/tools/vee-vault.mjs capture (FRAMES=1), every frame, per vault and camera:
 #   take-off: 8 frames before the take-off to the palm landing flat; landing: the hips passing the far edge to 10 frames after touchdown.
-#   python dev/tools/vee-vault-sheet.py <capdir> <variant> <take> <n: 0,1,2 = the 0.6, 0.9, 1.2 m hurdle> <out dir> [cams=side,front,chase]
+#   python dev/tools/vee-vault-sheet.py <capdir> <label (vee-vault.mjs's, default vault)> <take> <n: 0,1,2 = the 0.6, 0.9, 1.2 m hurdle> <out dir> [cams=side,front,chase]
 # (2026-12-10; r2/r3 used a copy in scratch/vee_moves/vault/r2/sheet.py with fixed ranges)
 import sys, json, os
 from PIL import Image, ImageDraw, ImageFont
