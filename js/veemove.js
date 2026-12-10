@@ -517,8 +517,9 @@ const VeeMove = {
     // box's edge and top as she passes, never through them; every other state as it was)
     if (typeof World !== 'undefined' && e.mantle && e.mantle.phys && (e.state === 'mantle' || e.time - (e.svLandAt ?? -9) < 0.5)) {
       const L = 1.02 * s; let need = -1;
-      for (const u of [0.3, 0.55, 0.8, 1]) { const px = mouth.x + dir.x * L * u, pz = mouth.z + dir.z * L * u, gy = World.groundAt(px, pz, Math.max(mouth.y + 0.25, e.mantle.y1 + 0.05)); need = Math.max(need, (gy + 0.1 - mouth.y) / (L * u)); } // (r3: probed from over the top, 10 cm clear: the scabbard's own thickness)
-      if (dir.y < need) { dir.y = Math.min(0.96, need); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.max(1e-4, Math.hypot(dir.x, dir.z)); dir.x *= hz; dir.z *= hz; }
+      for (const u of [0.1, 0.2, 0.3, 0.55, 0.8, 1]) { const px = mouth.x + dir.x * L * u, pz = mouth.z + dir.z * L * u, gy = World.groundAt(px, pz, Math.max(mouth.y + 0.25, e.mantle.y1 + 0.05)); need = Math.max(need, (gy + 0.1 - mouth.y) / (L * u)); } // (r3: probed from over the top, 10 cm clear: the scabbard's own thickness; r5: near the mouth too, where it crosses the near edge)
+      if (e.vGrip !== VG.SHEATH && need > 0.6) need = Math.min(0.995, need + 0.17); // (r5, drawn: ~10 deg more lift over a tall top, the saya not on her belt's keeper)
+      if (dir.y < need) { dir.y = Math.min(e.vGrip !== VG.SHEATH ? 0.995 : 0.96, need); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.max(1e-4, Math.hypot(dir.x, dir.z)); dir.x *= hz; dir.z *= hz; }
     }
     if (typeof World !== 'undefined') for (let k = 0; k < 3; k++) { // (the ground under the tip, not the mouth, and looked at again where the lifted tip now is: on the 22° hill the kojiri went 22 cm into the ramp, fix1 2026-12-08)
       const L = 1.02 * s, gy = World.groundAt(mouth.x + dir.x * L, mouth.z + dir.z * L, mouth.y + 0.2), need = (gy + 0.04 - mouth.y) / L; if (mouth.y + dir.y * L >= gy + 0.04) break;
