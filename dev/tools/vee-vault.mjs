@@ -51,7 +51,7 @@ try {
     const S = { take: null, f: 0, held: {}, camY: 0, vr: 'shipped', cams: CAMS };
     // the jog's jump: shipped vaults only off a touch (an early press is a jump's charge); a draft sees the hurdle a stride out
     globalThis.press = (P) => { if (P.state !== 'free' || !P.onGround) return false; const z = FACES.find((q) => q > P.z - 0.1); if (z === undefined) return false;
-      const d = z - P.z; if (S.vr === 'shipped') return !!P.wall && d < 0.5; return d - P.r < VeeMove.vaultReach(P, Math.hypot(P.vx, P.vz)) - 0.04 && d > P.r + 0.02; };
+      const d = z - P.z; if (S.vr === 'shipped') return !!P.wall && d < 0.5; const hb = World.boxes.find((b) => Math.abs(b.z0 - z) < 0.05 && b.x0 < P.x && b.x1 > P.x); return d - P.r < VeeMove.vaultReach(P, Math.hypot(P.vx, P.vz), hb ? hb.y1 - P.y : 1.2) - 0.04 && d > P.r + 0.02; }; // (r5: the take-off by the hurdle's height)
     const T = (0, eval)(TAKES);
     const KEYS = ['fwd', 'back', 'left', 'right', 'jump', 'dash', 'slide', 'attack', 'walk'];
     const key = (a, d) => { const c = Input.binds.kb[a]; if (d) { Input.keys.add(c); Input.down(a); } else { Input.keys.delete(c); Input.up(a); } };
