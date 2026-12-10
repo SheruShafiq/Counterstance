@@ -3697,12 +3697,16 @@ registerProcessor('cs-tp', CsTp);`;
     stepFore: { own: 'vee_fore', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.002, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
     stepCloth: { own: 'vee_cloth', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0012, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     stepHeelRun: { own: 'vee_heelRun', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0043, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.2, 1.2) },
-    stepHeelSprint: { own: 'vee_heelSprint', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0052, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.25, 1.25) },
+    // (2026-12-10, the director: "during ultra speed her footsteps go quieter than louder": past the sprint the strike rose 1.4 dB and stopped
+    // while the rush's beds rose ~3, so in the live mix an ultra strike stood ~6 dB over the bed, as a sprint's did (dev/tools/vee-steps-live.mjs).
+    // Now it grows with her speed, no ceiling: +3.2 dB at 15 m/s, +6.2 at 22, +8.4 at 30, +9.1 at 36 (o.sp, vee-gait.js walkFoley); at or under
+    // the sprint's 10.5 as before)
+    stepHeelSprint: { own: 'vee_heelSprint', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0052, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.25, 1.25) * (o.sp > 10.5 ? Math.pow(10, 4 * Math.log2(1 + (o.sp - 10.5) / 6) / 20) : 1) },
     stepClothRun: { own: 'vee_clothRun', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0015, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     sheathSettle: { own: 'vee_settle', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.0016, k: (o) => clamp(Number.isFinite(o.k) ? o.k : 1, 0.1, 1) },
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
   };
-  const deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
+  let deepOff = false; const deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
   // Vee's own are rendered ahead (her motion pass is live since 2026-10-17)
   // render the chosen set's takes, one per idle moment (a take is ~10-40 ms on a laptop)
   // the takes rendered off the main thread: a Web Worker built from the kit's and the recipes' own source (DeepKit, Deep.recipes), so the
@@ -3741,7 +3745,7 @@ registerProcessor('cs-tp', CsTp);`;
   }
   // play one in place of today's sound; false when the option is off or its takes aren't ready (today's plays instead)
   function deepPlay(name, o = {}) {
-    const D = DEEP[name]; if (!D || D.loop) return false; const set = 'own'; if (bakeCap || !ctx || ctx instanceof OfflineAudioContext) return false;
+    const D = DEEP[name]; if (!D || D.loop) return false; const set = 'own'; if (bakeCap || !ctx || (ctx instanceof OfflineAudioContext && !deepOff)) return false; // (deepOff: a dev render, dev/tools/vee-steps.mjs, plays her own takes too)
     const vi = D.pick(o), T = deepTakes.get(`${set}|${name}|${vi}`); if (!T || !T.length) { if (D.own) deepWant.add(name); deepPrepare(); return false; }
     { const t0 = now(), V = (deepVoices.get(name) || []).filter((e) => e > t0), R = (deepLastT.get(name) || []).filter((s) => t0 - s < 0.04); if (V.length >= 6 || R.length >= 3) return true; R.push(t0); deepLastT.set(name, R); deepVoices.set(name, V); } // (three of a name in any 40 ms: a wheel through three at once is three sounds)
     const key = `${set}|${name}|${vi}`; let i = Math.floor(crand(0, T.length)); if (T.length > 1 && i === deepLast.get(key)) i = (i + 1) % T.length; deepLast.set(key, i); // (never the same take twice running)
@@ -3856,7 +3860,7 @@ registerProcessor('cs-tp', CsTp);`;
     renderTake: (recipe, take = 0, o = {}) => new Promise((res, rej) => { if (!ctx || typeof Deep === 'undefined' || !Deep.DEFS[recipe]) return rej(new Error('no such take: ' + recipe));
       if (!deepRender(recipe, take, o, res, () => rej(new Error('render failed: ' + recipe)))) { const c = Deep.render(recipe, take, o, ctx.sampleRate); res({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } }),
     uiOut: () => (ctx ? out('sfx', 0) : null), sfxOut: (bus, pan) => (ctx ? out(bus, pan) : null), /* (a recorded take's way into the mix: samples.js) */ pulseClock: () => ({ beat: BEAT, step: stepN, at: nextStep, tier: pulseTier }),
-    init, _cutting, _sweep, LIFE, deepPrepare, deepCut, get deepCuts() { return { ...deepCutN }; }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, _bakeSlices: () => bakeLog.slice(), prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    init, _cutting, _sweep, LIFE, deepPrepare, deepCut, get deepCuts() { return { ...deepCutN }; }, set _deepOffline(v) { deepOff = !!v; deepVoices.clear(); deepLastT.clear(); }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, _bakeSlices: () => bakeLog.slice(), prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, setAmbienceLevel, get Ambience() { return Ambience; }, taiko, restoreMix, guard, get restores() { return restores; }, get toCut() { return toCut.filter((e) => e[2] === ctx).length; }, get cuts() { return cutN; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, bladeAir, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
