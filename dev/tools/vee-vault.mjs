@@ -123,6 +123,7 @@ try {
       const M = P.mantle;
       return { pf: ["fRx","fRy","fRz","fLx","fLy","fLz"].map((k) => r3(P.anim.pose[k] || 0)), plant: P.anim.plant ? [!!P.anim.plant.on, !!(P.anim.plant.R && P.anim.plant.R.down), !!(P.anim.plant.L && P.anim.plant.L.down)] : null, penAt, tor, palm, faceP: r3(Math.asin(Math.max(-1, Math.min(1, J.faceF.y))) * 180 / Math.PI), f: S.f, state: P.state, onGround: P.onGround, speed: r3(Math.hypot(P.vx, P.vz)), vy: r3(P.vy), root: v3(P), yaw: r3(P.yaw), j: jp, jpen, low, pen, hy, saya,
         pitch: r3(pitch), roll: r3(roll), headUp: r3(hUp.y), headPitch: r3(Math.asin(Math.max(-1, Math.min(1, hF.y))) * 180 / Math.PI),
+        ho: M && M.ho ? { hy: r3(M.ho.hy), want: r3(M.ho.want ?? 0), done: M.ho.done } : null, // (r4: the speed vault's hip handoff after touchdown)
         m: P.state === 'mantle' && M ? { d: M.draft || 'shipped', phys: !!M.phys, t: M.t != null ? r3(M.t) : null, tP: M.tP, tR: M.tR, tL: M.tL, s0: M.s0, vy0: M.vy0, ap: M.ac != null ? M.ac + 30 : null, D: M.D, s: M.s != null ? r3(M.s) : null, sP: M.sP, sR: M.sR, sL: M.sL, sH: M.sH, y1: M.y1, sn: M.sn, ph: M.phys ? r3(VeeMove.svPhase(M, M.t)) : M.draft ? r3(VeeMove.vaultPhase(M, M.s)) : r3(P.stateT / M.T), sg: M.sg } : null,
         vt: !!P.vm?.vt, snd: S.snd, grip: P.vGrip };
     };
