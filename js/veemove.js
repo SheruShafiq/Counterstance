@@ -513,6 +513,13 @@ const VeeMove = {
       }
     }
     const sb = e.vm && e.vm.sb; if (sb && (sb.tilt || sb.turn || sb.fwd || sb.pull)) this.biki(e, mouth, dir, sb, J, yw); // (the saya-biki, VCX)
+    // (the speed vault, vee-air.js svPose, and half a second out of it: the hurdle under the saya's middle as well as its tip, so it lies over the
+    // box's edge and top as she passes, never through them; every other state as it was)
+    if (typeof World !== 'undefined' && e.mantle && e.mantle.phys && (e.state === 'mantle' || e.time - (e.svLandAt ?? -9) < 0.5)) {
+      const L = 1.02 * s; let need = -1;
+      for (const u of [0.3, 0.55, 0.8, 1]) { const px = mouth.x + dir.x * L * u, pz = mouth.z + dir.z * L * u, gy = World.groundAt(px, pz, mouth.y + 0.25); need = Math.max(need, (gy + 0.05 - mouth.y) / (L * u)); }
+      if (dir.y < need) { dir.y = Math.min(0.8, need); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.max(1e-4, Math.hypot(dir.x, dir.z)); dir.x *= hz; dir.z *= hz; }
+    }
     if (typeof World !== 'undefined') for (let k = 0; k < 3; k++) { // (the ground under the tip, not the mouth, and looked at again where the lifted tip now is: on the 22° hill the kojiri went 22 cm into the ramp, fix1 2026-12-08)
       const L = 1.02 * s, gy = World.groundAt(mouth.x + dir.x * L, mouth.z + dir.z * L, mouth.y + 0.2), need = (gy + 0.04 - mouth.y) / L; if (mouth.y + dir.y * L >= gy + 0.04) break;
       dir.y = Math.min(need > 0.3 ? 0.7 : 0.3, need); const hz = Math.sqrt(Math.max(0.01, 1 - dir.y * dir.y)) / Math.hypot(dir.x, dir.z); dir.x *= hz; dir.z *= hz; }

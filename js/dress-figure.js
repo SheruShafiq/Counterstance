@@ -1921,9 +1921,12 @@ class HeroFigure extends Figure {
       // them, clyde.js)
       const oh = this.openHands && this.openHands[i];
       if (oh) {
-        const G = this.guns, he = look === DRESS.clyde, grip = he ? !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible) : !(veeRushHand(ent, i) || veeGestureHand(ent, i)); oh.visible = !grip; h.visible = t.visible = grip;
-        if (!grip) { const want = he ? (ent.handPose ? ent.handPose[i] : 0.4) : 0, c = this.handC[i] += (want - this.handC[i]) * Math.min(1, dt * 18); if (this.handDrawn[i] === null || Math.abs(c - this.handDrawn[i]) > 0.02) { HAND_SHAPES.blend(oh.geometry, clamp(c, -1, 1)); this.handDrawn[i] = c; } } // (the fingers: ~55 ms to close or open)
-        if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha); const hs = s * (he ? 1 : 0.74); oh.scale.set(sd * hs, hs, hs); continue; }
+        // (a palm planted on a surface, ent.vPalm (Vee's speed vault, vee-air.js svPose): open, flattened and laid on it by its weight k,
+        // fingers along f, the palm down; the wrist bends back to it from the forearm)
+        const G = this.guns, he = look === DRESS.clyde, pv = !he && ent.vPalm && ent.vPalm[i], grip = he ? !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible) : !(pv || veeRushHand(ent, i) || veeGestureHand(ent, i)); oh.visible = !grip; h.visible = t.visible = grip;
+        if (!grip) { const want = he ? (ent.handPose ? ent.handPose[i] : 0.4) : pv ? -pv.k : 0, c = this.handC[i] += (want - this.handC[i]) * Math.min(1, dt * 18); if (this.handDrawn[i] === null || Math.abs(c - this.handDrawn[i]) > 0.02) { HAND_SHAPES.blend(oh.geometry, clamp(c, -1, 1)); this.handDrawn[i] = c; } } // (the fingers: ~55 ms to close or open)
+        if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha);
+          if (pv) { _oh1.set(pv.fx, pv.fy, pv.fz).normalize(); _hang.set(0, -1, 0); _oh2.crossVectors(_oh1, _hang); _ohm.makeBasis(_oh2, _oh1, _hang); _ohq.setFromRotationMatrix(_ohm); oh.quaternion.slerp(_ohq, clamp01(pv.k)); } const hs = s * (he ? 1 : 0.74); oh.scale.set(sd * hs, hs, hs); continue; }
       }
       h.position.copy(ha).addScaledVector(_da, 0.03 * s * big * hl); h.quaternion.setFromUnitVectors(_du, _da); h.scale.set(0.026 * s * big, 0.04 * s * big * hl, 0.034 * s * big);
       _db.crossVectors(_da, J.cRt).normalize(); t.position.copy(ha).addScaledVector(_da, 0.02 * s).addScaledVector(J.cRt, -sd * 0.025 * s * big).addScaledVector(_db, 0.012 * s); t.quaternion.copy(h.quaternion); t.scale.set(0.012 * s * big, 0.028 * s * big, 0.013 * s * big);
@@ -2288,4 +2291,4 @@ class HeroFigure extends Figure {
 }
 // the leg's own radius down a trouser leg (u 0 the hip, 1 the ankle): the cloth's capsules' (clothCaps: thigh, knee, calf, ankle)
 const legMin = (u, r) => u < 0.5 ? lerp(r.th * 1.22, r.sh * 0.86, u / 0.5) : u < 0.65 ? lerp(r.sh * 0.86, r.sh * 1.12, (u - 0.5) / 0.15) : lerp(r.sh * 1.12, r.sh * 0.5, (u - 0.65) / 0.35);
-const _cg = new THREE.Color(), _oh1 = new V3(), _oh2 = new V3(), _ohm = new THREE.Matrix4(), _hang = new V3();
+const _cg = new THREE.Color(), _oh1 = new V3(), _oh2 = new V3(), _ohm = new THREE.Matrix4(), _hang = new V3(), _ohq = new THREE.Quaternion();

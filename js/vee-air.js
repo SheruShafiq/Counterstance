@@ -1031,23 +1031,13 @@ Object.assign(VeeMove, {
 // (two palms, hips over the shoulders, the knees tucked through between the arms). Effects and sounds: the shipped vault's own calls.
 if (typeof Variant !== 'undefined') Variant.defs.vault = { dev: true, coop: true, def: 'shipped', name: 'Vault (draft)', short: 'Vault', group: 'vee',
   opts: [['shipped', 'Shipped', 'the vault as it is: the mantle tuck carried over the hurdle'],
-    ['A', 'A Speed vault', 'DRAFT: one palm on the hurdle, the body rolled over that arm, the legs whipped through to the side and straight into the stride'],
+    ['A', 'A Speed vault', 'DRAFT r2: a low drive off her real speed, one open palm flat on the top, the body rolled onto that arm, the legs swept open past its outside, a real arc down into her stride'],
     ['B', 'B Kong', 'DRAFT: two palms, the hips driven up over the shoulders, the knees tucked through between the arms, out into the stride']] };
 const VT = {
   HAND: 0.09, FOOT: 0.1, // (the wrist joint over the top with the hand on it (the hand runs on along the forearm, ~9 cm); the ankle joint over a surface with the sole on it)
   // keys by phase: 0 the take-off seen (her pose then), 1 the palm(s) down, 2 let go, 3 the lead foot down past it, 4 a stride on.
   // l: + her right; s/dy: metres from the hip ('r'), or s along the hurdle from its near face with y over what is under it ('g'),
   // or over the top from the planted palm's mark ('p'). Angles in degrees; sg: the planting side's sign (+1 the right palm)
-  A: [
-    { f: 0.6, lean: 46, roll: 4, yaw: -4, cYaw: 2, hdP: -14, fR: ['g', -0.5, 0.09, 0], fL: ['r', 0.16, -0.12, -0.52], hR: ['r', 0.62, 0.16, 0.12] },
-    { f: 1, lean: 80, roll: 14, yaw: -14, cYaw: 8, hdP: -32, fR: ['r', -0.5, 0.04, -0.6], fL: ['r', 0.34, -0.34, -0.26], hR: ['p', 0, 0, 0] },
-    { f: 1.25, lean: 96, roll: 24, yaw: -26, cYaw: 14, hdP: -40, fR: ['r', -0.24, -0.28, -0.22], fL: ['r', 0.48, -0.52, -0.14], hR: ['p', 0, 0, 0] },
-    { f: 1.5, lean: 106, roll: 30, yaw: -34, cYaw: 18, hdP: -48, fR: ['r', 0.1, -0.46, -0.1], fL: ['r', 0.56, -0.62, -0.06], hR: ['p', 0, 0, 0] },
-    { f: 2, lean: 90, roll: 20, yaw: -28, cYaw: 14, hdP: -36, fR: ['r', 0.42, -0.32, -0.18], fL: ['r', 0.82, -0.4, -0.16], hR: ['p', 0, 0, 0] },
-    { f: 2.5, lean: 50, roll: 6, yaw: -12, cYaw: 6, hdP: -10, fR: ['r', 0.1, -0.06, -0.42], fL: ['r', 0.56, -0.16, -0.72], hR: ['r', 0.42, 0.22, 0.26] },
-    { f: 3, lean: 32, roll: 0, yaw: -8, cYaw: 4, hdP: 2, fR: ['r', -0.3, 0.08, -0.6], fL: ['G', 0.22, -0.1, 0.03], hR: ['r', 0.34, 0.2, 0.24] },
-    { f: 4, lean: 26, roll: 0, yaw: 0, cYaw: 0, hdP: 4, fR: ['r', 0.25, 0.1, -0.7], fL: ['G', 0.22, -0.1, 0.03], hR: ['r', 0.05, 0.24, 0.3] },
-  ],
   B: [
     { f: 0.6, lean: 50, roll: 0, yaw: 0, cYaw: 0, hdP: -18, fR: ['g', -0.5, 0.09, 0], fL: ['r', -0.06, -0.1, -0.58], hR: ['r', 0.6, 0.18, 0.1], hL: ['r', 0.6, -0.18, 0.1] },
     { f: 1, lean: 95, roll: 0, yaw: 0, cYaw: 0, hdP: -48, fR: ['r', -0.52, 0.08, -0.6], fL: ['r', -0.46, -0.1, -0.5], hR: ['p', 0, 0, 0], hL: ['p', 0, 0, 0] },
@@ -1059,7 +1049,7 @@ const VT = {
     { f: 4, lean: 26, roll: 0, yaw: 0, cYaw: 0, hdP: 4, fR: ['r', 0.25, 0.1, -0.7], fL: ['G', 0.22, -0.1, 0.03], hR: ['r', 0.05, 0.24, 0.3], hL: ['r', 0.1, -0.24, 0.3] },
   ],
   // per draft: the palm's mark along the top, the hips over the top at the plant / mid-plant / let-go / far edge (m over y1), the hand spread
-  G: { A: { sH: 0.42, back: 0.86, cl: [0.34, 0.48, 0.42, 0.28], hl: 0.16 }, B: { sH: 0.38, back: 0.82, cl: [0.42, 0.52, 0.44, 0.3], hl: 0.19 } },
+  G: { B: { sH: 0.38, back: 0.82, cl: [0.42, 0.52, 0.44, 0.3], hl: 0.19 } },
 };
 // a monotone cubic through (xs, ys) at x (Fritsch-Carlson: no overshoot past the keys, so a foot held over the top never dips into it)
 const vtCurve = (xs, ys, x) => {
@@ -1075,7 +1065,7 @@ Object.assign(VeeMove, {
   VT,
   vaultDraft(P) { if (typeof Variant === 'undefined' || !Variant.defs.vault || !this.on(P)) return null; const v = Variant.get('vault'); return v === 'A' || v === 'B' ? v : null; },
   // how far ahead a run sees a hurdle: the palm's distance back to where the hips are when it lands, plus ~3 frames of take-off
-  vaultReach(P, sp) { const d = this.vaultDraft(P) || 'A', G = VT.G[d]; return G.back - G.sH + 0.05 * Math.max(sp, 4); },
+  vaultReach(P, sp) { const d = this.vaultDraft(P) || 'A'; if (d === 'A') return this.svTake(sp) - (P.r || 0.3); const G = VT.G[d]; return G.back - G.sH + 0.05 * Math.max(sp, 4); }, // (A: the speed vault's take-off distance from the face, svTake, less her radius: the ray meets her grown box)
   // the path: from her pose and the hurdle (an AABB) met on its face n; null if it isn't one to vault
   vaultPlan(P, d, b, n, jumped) {
     const fx = -n[0], fz = -n[1], rx = -fz, rz = fx;
@@ -1127,7 +1117,8 @@ Object.assign(VeeMove, {
   // so the take-off starts from a body already reaching (its weight up to the moment the vault takes over)
   vaultGather(P, p, m) {
     const v = Math.hypot(P.vx, P.vz); if (!P.onGround || P.state !== 'free' || !(P.sprint || P.rush) || v < 4 || !P.vaultSeen) return;
-    const d = this.vaultDraft(P), reach = this.vaultReach(P, v), far = v * 0.14, h = P.vaultSeen(reach + far, null); if (!h || h.t < reach) return;
+    const d = this.vaultDraft(P); if (d === 'A') return this.svGather(P, p, m, v);
+    const reach = this.vaultReach(P, v), far = v * 0.14, h = P.vaultSeen(reach + far, null); if (!h || h.t < reach) return;
     const g = Ease.inOutSine(clamp01(1 - (h.t - reach) / far)); if (g <= 0) return;
     const sg = P.vGrip === VG.SHEATH ? 1 : -1, pl = sg > 0 ? 'R' : 'L';
     this.mixPose(p, { ['r' + pl]: 0.44, ['a' + pl]: d2r(sg * 10), ['y' + pl]: -0.18 }, g * 0.75);
@@ -1138,7 +1129,10 @@ Object.assign(VeeMove, {
   vaultPhase(M, s) { return s < M.sP ? (s - M.s0) / Math.max(1e-3, M.sP - M.s0) : s < M.sR ? 1 + (s - M.sP) / (M.sR - M.sP) : s < M.sL ? 2 + (s - M.sR) / (M.sL - M.sR) : 3 + Math.min(1, (s - M.sL) / 0.7); },
   vaultLayer(P, p, m, dt) {
     const M = P.state === 'mantle' && P.mantle && P.mantle.draft ? P.mantle : null;
-    if (!M && !m.vt) { this.vaultGather(P, p, m); if (P.J) { const o = m.vtPrev2 || {}; m.vtPrev2 = m.vtPrev; m.vtPrev = this.vaultJoints(P, o); } return; } // (her last two drawn bodies: the entry's speed)
+    if (M && M.phys) { m.vt = null; return this.svLayer(P, p, m, M, dt); } // (A, the speed vault: its own body, svPose; out of it the stride's own entry blends from her last drawn pose)
+    if (P.vPalm) P.vPalm = null;
+    if (!M && !m.vt) { this.vaultGather(P, p, m); if (P.J) { const o = m.vtPrev2 || {}; m.vtPrev2 = m.vtPrev; m.vtPrev = this.vaultJoints(P, o);
+      const w = m.svPrev || (m.svPrev = { hip: new THREE.Vector3(), ftR: new THREE.Vector3(), ftL: new THREE.Vector3(), haR: new THREE.Vector3(), haL: new THREE.Vector3() }); for (const k of ['hip', 'ftR', 'ftL', 'haR', 'haL']) w[k].copy(P.J[k]); w.t = P.time; } return; } // (her last two drawn bodies: the entry's speed)
     if (M && (!m.vt || m.vt.M !== M)) m.vt = { M, td: null };
     const V = m.vt; if (!V) return;
     if (!M) { if (P.state !== 'free') { m.vt = null; return; } if (V.td == null) V.td = P.time; }
@@ -1193,6 +1187,288 @@ Object.assign(VeeMove, {
     // a planted arm's elbow up and back over the hand, out a little (a push, not a hang)
     const plantK = sstep(0.6, 1, f) * (1 - sstep(2, 2.4, f));
     if (plantK > 0) { this.elbowTo(P, q, pl, [sg * 0.45, 0.55, -0.7], plantK); if (both) this.elbowTo(P, q, fr, [-sg * 0.45, 0.55, -0.7], plantK); }
+    return q;
+  },
+});
+
+// ── A, the speed vault, round 2 (2026-12-10; the director on round 1: "her legs just breach into her rib cage", and on an old move: "pre
+// programmed/scripted, not procedural"). No path keyed on a spline: her hips fly. The take-off (svTake, by her speed) gives them a drive
+// forward and low (vy0), one open palm lands flat on the near half of the top and pushes (ap, at least SV.AP_MIN of her weight, up only),
+// it lets go as her hips pass it, and from there she falls under the game's gravity until her hips reach the height her stride takes her
+// at (hyT, the one she took off at) and movement.js onLand lands her: the run's own entry, her real speed, the one-rule brake. Solved
+// once (svPlan) so that the hips top out over the far half (SV.CLEAR over the top) and come down past the far edge; svStep flies it
+// closed-form. Her body (svPose): the spine (_vee) leaned 45-60 deg and rolled ~60 onto the planting arm, the hips turned and the legs swept
+// open past the outside of that arm, never under her chest; the chest snapping up as they swing down; her face on where she will land.
+// The planted hand is a flat open palm held in the world (P.vPalm, dress-figure.js), solved in the same tick as her body. Drawn: the left palm.
+const SV = {
+  G: 30, // the vault's gravity: the game's (MV.GRAV), what her jumps rise under
+  CLEAR: [0.34, 0.28], // the hips over the top at their highest, a jog .. a sprint (m; her flared trousers need the upper end of a real vault's)
+  LOSS: 0.04, // the speed the plant takes (its push turned up)
+  AP_MIN: 0.35, // the palm bears at least this share of her weight while it is down
+  WRIST: 0.027, // the wrist over the surface with the open palm flat on it (the hand's heel at her 0.74 scale)
+  PAST: 0.45, // the hips past the far edge at the earliest landing (the trailing leg and the saya clear of it)
+  DEPTH: 1.6, // the deepest top she speed-vaults (a deeper one is not a hurdle)
+  V_MIN: 4.5, // the least speed she speed-vaults from (m/s)
+  FOOT: 0.1, // the ankle over a surface with the sole on it
+  FLARE: 0.1, // and over the top in flight (0.2 lifted the legs into her ribs at a jog, no less of the flare in the top)
+  REACH_H: 0.34, // the hips over the top at most as the palm lands (her arm's reach down to it, the chest pitched ~50 deg)
+  // the feet from the hips, [phase, forward, toward the planting side, up] (m; the vault's frame: its face's normal, across it, up). The
+  // free side's leg is the top one, the planting side's the bottom: both swept open to the free side past the outside of the planting arm,
+  // the top one leading; the bottom one catches the floor (its last key is solved from the landing height)
+  TOP: [[0.5, 0.08, -0.42, -0.42], [1, 0.5, -0.55, -0.3], [1.5, 0.62, -0.68, -0.1], [2, 0.66, -0.62, -0.2], [2.5, 0.52, -0.32, -0.55], [3, 0.38, -0.12, -0.8]],
+  BOT: [[0.5, -0.3, -0.18, -0.72], [1, 0.2, -0.3, -0.75], [1.5, 0.55, -0.58, -0.32], [2, 0.64, -0.5, -0.36], [2.5, 0.44, -0.16, -0.66], [3, 0.16, 0.08, null]],
+  LEG_MIN: 0.85, LAT_MIN: 0.7, FOOT_V: 22, // (a foot lifted over the top: the leg at least this much of its length, swung out to the free side at least this far (sin))
+  // the planting hand from the palm's mark before it lands [phase, forward, toward the planting side, up], and from the hips after it lets go
+  REACH: [[0.55, -0.3, 0.02, 0.3], [0.85, -0.08, 0, 0.07], [1, 0, 0, 0]],
+  AFTER: [[2.5, 0.3, 0.3, 0.5], [3, 0.26, 0.24, 0.4]],
+  PALM_OUT: 0.3, // the palm's mark out from her line toward the planting side (m: under the shoulder of a body tilted onto that arm)
+  // the body by phase, in the world (deg; the vault's frame): how far the lumbar and the chest tilt forward (lF, cF) and over onto the
+  // planting arm (lS, cS); the pelvis' heading turned to the free side (yaw: the legs come out of its front, so they point where it faces,
+  // forward and out past the planting arm, never under the chest), the chest's heading (cYaw: back near her line, the twist between them
+  // spread up the spine), the pelvis' roll (pel: the planting side's hip down, the top leg over the bottom) and its pitch (pp, rad).
+  // 2026-12-10 r3: the hips lead and the chest stays up over the planting arm (a 45-55 deg tilt, mostly sideways), the legs out in front of
+  // the pelvis: hip and thigh ~110-120 deg apart, never the 40 deg fold of r2's 50 deg forward lean over legs pointing forward
+  BODY: { f: [1, 1.5, 2, 2.5, 3], lF: [24, 10, 4, 10, 14], lS: [14, 30, 28, 10, 0], cF: [32, 14, 6, 12, 14], cS: [22, 44, 40, 14, 0],
+    yaw: [24, 48, 50, 24, 0], cYaw: [6, 10, 10, 4, 0], pel: [12, 30, 30, 12, 0], pp: [0.08, 0.02, 0.02, 0.08, 0.12] },
+  TILT_MAX: 78, // the torso's tilt from upright at most (deg)
+};
+const _svA = new THREE.Vector3(), _svB = new THREE.Vector3(), _svC = new THREE.Vector3(), _svD = new THREE.Vector3(), _svE = new THREE.Vector3();
+const svKeys = (K, f, c) => vtCurve(K.map((k) => k[0]), K.map((k) => k[c]), f);
+Object.assign(VeeMove, {
+  SV,
+  // the take-off's distance from the face by her speed: 0.9 m at a jog, 1.2 at the sprint, 1.6 from ~16 m/s
+  svTake(v) { return clamp(0.98 + (v - MV.RUN) * 0.0745, 0.88, 1.66); }, // (her reach to it: she leaves the floor ~0.08 m nearer, a frame's run)
+  // the approach, the last ~13 frames before the take-off: the planting arm comes forward and the body tips and sinks a little into it
+  svGather(P, p, m, v) {
+    if (!P.onGround || P.state !== 'free' || !(P.sprint || P.rush) || v < 4 || !P.vaultSeen) return;
+    const reach = this.vaultReach(P, v), far = v * 0.22, h = P.vaultSeen(reach + far, null); if (!h || h.t < reach) return;
+    const g = Ease.inOutSine(clamp01(1 - (h.t - reach) / far)); if (g <= 0) return;
+    const sg = this.svSide(P, h.b, h.n); if (!sg) return; const pl = sg > 0 ? 'R' : 'L';
+    this.mixPose(p, { ['r' + pl]: 0.4, ['a' + pl]: d2r(sg * 12), ['y' + pl]: -0.16 }, g * 0.6);
+    p.lean += d2r(8) * g; p.hy -= 0.04 * g;
+  },
+  // the planting side (+1 the right palm, the legs swept out to her left): the right sheathed, the left drawn (the sword in her right hand);
+  // the other side when the room the legs sweep through, past the top and out to that side, is not clear (a crate against the hurdle, a
+  // wall); 0 when neither is (sheathed) or hers is not (drawn): no speed vault then, the mantle climbs it
+  svSide(P, b, n) {
+    const fx = -n[0], fz = -n[1], rx = -fz, rz = fx, cs = [[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1]].map(([x, z]) => x * fx + z * fz);
+    const sn = Math.min(...cs), D = Math.max(...cs) - sn, l = P.x * rx + P.z * rz, y1 = b.y1, S = [-0.6, -0.35, -0.12];
+    for (let s = 0.1; s < D; s += 0.25) S.push(s); S.push(D + 0.12, D + 0.35, D + 0.6);
+    const clear = (sg) => { for (const s of S) for (const lat of [0.3, 0.6, 0.9]) { const L = l - sg * lat, x = (sn + s) * fx + L * rx, z = (sn + s) * fz + L * rz;
+      for (const y of [y1 + 0.05, y1 + 0.3, Math.max(P.y + 0.3, y1 - 0.2)]) { if (y < y1 && s > 0 && s < D) continue; if (World.solidAt(x, y, z)) return false; } } return true; };
+    const pref = P.vGrip === VG.SHEATH ? 1 : -1;
+    return clear(pref) ? pref : P.vGrip === VG.SHEATH && clear(-pref) ? -pref : 0;
+  },
+  // her joints as the vault's frame sees them from the hips: [forward, right, up]
+  svRel(J, k, M, out) { const dx = J[k].x - J.hip.x, dz = J[k].z - J.hip.z; out[0] = dx * M.fx + dz * M.fz; out[1] = dx * M.rx + dz * M.rz; out[2] = J[k].y - J.hip.y; return out; },
+  // the flight, planned once off the hurdle met on its face n: null if it is not one to speed-vault
+  svPlan(P, b, n, jumped) {
+    const fx = -n[0], fz = -n[1], rx = -fz, rz = fx, sc = P.scale || 1, g = SV.G, J = P.J;
+    const cs = [[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1]].map(([x, z]) => x * fx + z * fz), sn = Math.min(...cs), D = Math.max(...cs) - sn;
+    if (D > SV.DEPTH || !J) return null;
+    const s0 = P.x * fx + P.z * fz - sn, l0 = P.x * rx + P.z * rz, sp = Math.hypot(P.vx, P.vz), v0 = Math.max(sp, P.preV || 0), vh = Math.max(v0, 3.2);
+    if (v0 < SV.V_MIN) return null; // (from a walk or a stand it is a climb: the mantle)
+    const aF = Math.atan2(fx, fz), da = wrapAngle((sp > 0.5 ? Math.atan2(P.vx, P.vz) : P.yaw) - aF); if (Math.abs(da) > d2r(50)) return null;
+    const k = sstep(4, MV.SPRINT, v0), kU = sstep(MV.SPRINT + 1, 22, v0), sg = this.svSide(P, b, n); if (!sg) return null;
+    const y0 = P.y, y1 = b.y1, Y0 = J.hip.y, hyT = clamp((Y0 - y0) / sc - BUILD.vee.hipH, -0.16, 0.02);
+    // the palm on the near half of the top (further on, the slower she comes: its support carries her further), the hips behind it as it lands
+    const palmS = Math.min(lerp(0.6, 0.42, k), D * 0.5), sP = Math.max(palmS - 0.45, s0 + 0.12), sR = palmS + 0.3; // (the arm's reach at both ends: the hips 0.45 m short of the palm as it lands, the chest still forward over it; let go 0.3 past, the shoulder over the hips and the arm swung back)
+    // the drive: her line turned in from her heading onto the face's normal by the plant (a function of how far along she is), no turn on its first frame
+    let s = s0, l = l0, tP = 0; const h = 1 / 600;
+    while (s < sP && tP < 1) { const a = da * (1 - sstep(s0, sP, s)); s += vh * Math.cos(a) * h; l -= vh * Math.sin(a) * h; tP += h; }
+    const vOut = vh * (1 - SV.LOSS), Tp = (sR - sP) / (vh * (1 - SV.LOSS / 2)), tR = tP + Tp;
+    // the far side: where her hips come down to her stride's height, past the far edge
+    const sF = D + 1.2, y2 = World.groundAt((sn + sF) * fx + l * rx, (sn + sF) * fz + l * rz, y0 + 0.4), hL = y2 + (BUILD.vee.hipH + hyT) * sc;
+    const sA = Math.max(sR + 0.05, 0.5 * D + 0.1), tF = Math.max(0, (D + SV.PAST - sR) / vOut);
+    let vyR = g * (sA - sR) / vOut;
+    let yR = Math.max(y1 + lerp(SV.CLEAR[0], SV.CLEAR[1], k) - 0.02 * kU - vyR * vyR / (2 * g), hL - vyR * tF + 0.5 * g * tF * tF);
+    // the take-off's lift and the palm's push that put the hips there (two straight lines in vy0 and ac: the hand's net up, ap - g)
+    let vy0 = (yR - Y0 + 0.5 * g * tP * (tP + Tp) - 0.5 * Tp * vyR) / (tP + 0.5 * Tp), ac = (vyR - vy0 + g * tP) / Tp;
+    if (ac + g < SV.AP_MIN * g) { ac = (SV.AP_MIN - 1) * g; vy0 = (yR - Y0 + 0.5 * g * tP * tP + g * tP * Tp - 0.5 * ac * Tp * Tp) / (tP + Tp); vyR = vy0 - g * tP + ac * Tp; }
+    if (vy0 < 0) { vy0 = 0; ac = 2 * (yR - Y0 + 0.5 * g * tP * tP + g * tP * Tp) / (Tp * Tp); vyR = -g * tP + ac * Tp; }
+    // the palm must reach the top: the hips no higher at the plant than her arm and a ~50 deg dive allow (a low top under a running body: a
+    // lower drive in, and the palm's push does the lifting; never a push down off the floor)
+    let yP = Y0 + vy0 * tP - 0.5 * g * tP * tP; const yPmax = y1 + SV.REACH_H * sc;
+    if (yP > yPmax) { // the push then lifts her only as far as the clearance's apex needs (vyR: the root of apex(vyR) = yC), never more than the plan's release
+      vy0 = Math.max(0, (yPmax - Y0 + 0.5 * g * tP * tP) / tP); yP = Y0 + vy0 * tP - 0.5 * g * tP * tP; const vP = vy0 - g * tP, yC = y1 + lerp(SV.CLEAR[0], SV.CLEAR[1], k) - 0.02 * kU;
+      const B = 0.5 * Tp, C = yP + 0.5 * Tp * vP - yC, need = (-B + Math.sqrt(Math.max(0, B * B - 2 * C / g))) * g;
+      const needF = (hL + 0.5 * g * tF * tF - yP - 0.5 * vP * Tp) / (tF + 0.5 * Tp); // (and her hips still at her stride's height past the far edge)
+      vyR = Math.max(need, needF, vP); ac = (vyR - vP) / Tp; yR = yP + 0.5 * (vP + vyR) * Tp; }
+    if (vy0 > 9) return null; // (a hop, not a vault)
+    const vyP = vy0 - g * tP;
+    const tD = (vyR + Math.sqrt(Math.max(0, vyR * vyR + 2 * g * (yR - hL)))) / g, tL = tR + tD;
+    // the take-off foot: the one down in her stride (held where it stands till the leg is long); the hips' world frame at the start
+    const run = P.vm && P.vm.run && P.vm.run.active ? P.vm.run : null, dn = run && run.feet.find((q) => q.down);
+    const tf = dn ? dn.side : J.ftR.y < J.ftL.y ? 'R' : 'L';
+    const pv = P.vm && P.vm.svPrev && P.time - P.vm.svPrev.t < 0.03 ? P.vm.svPrev : null, M0 = { fx, fz, rx, rz };
+    const start = {}, vel = {};
+    for (const c of ['ftR', 'ftL', 'haR', 'haL']) { start[c] = this.svRel(J, c, M0, []); vel[c] = [0, 0, 0];
+      if (pv) { const dt = Math.max(1e-3, P.time - pv.t); for (let i = 0; i < 3; i++) vel[c][i] = (start[c][i] - (i === 0 ? (pv[c].x - pv.hip.x) * fx + (pv[c].z - pv.hip.z) * fz : i === 1 ? (pv[c].x - pv.hip.x) * rx + (pv[c].z - pv.hip.z) * rz : pv[c].y - pv.hip.y)) / dt; } }
+    // her body as drawn at the take-off, in the vault's frame (deg): the lumbar's and the chest's tilt forward and to her right, the pelvis'
+    // and the chest's headings (+ to her left), the pelvis' roll and pitch; the keys start from exactly these
+    const L = P.vm && P.vm.lastVee && P.time - P.vm.lastVee.t <= 0.06 ? P.vm.lastVee : null, r2d = 180 / Math.PI, G = J.spineSeg;
+    const tiF = (u) => Math.atan2(u.x * fx + u.z * fz, u.y) * r2d, tiS = (u) => Math.asin(clamp(u.x * rx + u.z * rz, -1, 1)) * r2d, hd = (w) => wrapAngle(Math.atan2(w.x, w.z) - aF) * r2d;
+    const lu = G ? G.lumbarUp : J.torsoUp, cu = G ? G.chestUp : J.torsoUp;
+    const sp0 = { lF: tiF(lu), lS: tiS(lu), cF: tiF(cu), cS: tiS(cu), yaw: G ? hd(G.pelvFwd) : wrapAngle(P.yaw + (P.anim.pose.yaw || 0) - aF) * r2d, cYaw: G ? hd(G.chestFwd) : hd(J.cF),
+      pel: -(P.anim.pose.pR || 0) * r2d, pp: L ? L.pelvisPitch : 0, headRoll: L ? L.headRoll || 0 : 0, shRF: L ? L.shRF || 0 : 0, shLF: L ? L.shLF || 0 : 0 };
+    const snap = {}; copyPose(P.anim.pose, snap);
+    const pl = sg > 0 ? 'R' : 'L', palm = [(sn + palmS) * fx + (l + sg * SV.PALM_OUT) * rx, y1, (sn + palmS) * fz + (l + sg * SV.PALM_OUT) * rz];
+    return { draft: 'A', phys: true, vault: true, carry: true, fx, fz, rx, rz, nx: fx, nz: fz, sn, D, s0, l0, y0, y1, y2, Y0, hyT, hL, sg, pl, fr: sg > 0 ? 'L' : 'R', k, kU,
+      da, aF, sP, sR, palmS, palm, tP, Tp, tR, tL, vh, vOut, vy0, vyP, yP, ac, vyR, yR, t: 0, hipY: Y0, s: s0, l: l0, sp: v0, v0, exit: vOut, T: tL, tf, tfOff: null,
+      ftW: [J['ft' + tf].x, J['ft' + tf].y, J['ft' + tf].z], start, vel, snap, sp0, face0: [J.faceF.x, J.faceF.y, J.faceF.z], fs0: P.faceSpine || 0,
+      kR0: snap.kR || 0, kL0: snap.kL || 0, t0: P.time, tIn: clamp(0.5 / Math.max(v0, 4), 0.04, 0.1), jumped: !!jumped, planted: false, pulled: false };
+  },
+  // the hips' height and vertical speed t after the take-off (closed form: the drive, the palm's push, the fall)
+  svHip(M, t) {
+    const g = SV.G;
+    if (t <= M.tP) return [M.Y0 + M.vy0 * t - 0.5 * g * t * t, M.vy0 - g * t];
+    if (t <= M.tR) { const u = t - M.tP; return [M.yP + M.vyP * u + 0.5 * M.ac * u * u, M.vyP + M.ac * u]; }
+    const u = t - M.tR; return [M.yR + M.vyR * u - 0.5 * g * u * u, M.vyR - g * u];
+  },
+  svPhase(M, t) { return t < M.tP ? t / M.tP : t < M.tR ? 1 + (t - M.tP) / M.Tp : 2 + (t - M.tR) / Math.max(0.02, M.tL - M.tR); },
+  // one frame of the flight (movement.js stateVaultDraft): her root under her hips, her speed along her line; down at her stride's height
+  svStep(P, M, dt) {
+    M.t += dt; const t = M.t, sc = P.scale || 1;
+    const a = M.da * (1 - sstep(M.s0, M.sP, M.s)), v = t < M.tP ? M.vh : t < M.tR ? lerp(M.vh, M.vOut, (t - M.tP) / M.Tp) : M.vOut;
+    M.s += v * Math.cos(a) * dt; M.l -= v * Math.sin(a) * dt; M.sp = v;
+    const ux = Math.cos(a) * M.fx - Math.sin(a) * M.rx, uz = Math.cos(a) * M.fz - Math.sin(a) * M.rz;
+    P.x = (M.s + M.sn) * M.fx + M.l * M.rx; P.z = (M.s + M.sn) * M.fz + M.l * M.rz; P.vx = ux * v; P.vz = uz * v;
+    P.yaw += wrapAngle(Math.atan2(ux, uz) - P.yaw) * Math.min(1, 16 * dt); // (her facing turns onto her line over the drive: never a snap)
+    const [hy, vy] = this.svHip(M, t); M.hipY = hy;
+    const floor = World.groundAt(P.x, P.z, P.y + 0.05); // (under her root: inside the hurdle, the floor)
+    P.y = Math.max(floor, hy - (BUILD.vee.hipH + M.hyT) * sc); P.vy = vy;
+    if (!M.planted && t >= M.tP) { M.planted = true; Cam.kickDir(0, -1, 0, 0.25); Sound.say('vault'); FX.dust(M.palm[0], M.y1, M.palm[2], 4, { speed: 1.5 }); } // (no squash: it shrinks her drawn body toward her feet, the palm 6 cm into the top)
+    if (!M.pulled && t >= M.tR) { M.pulled = true; Cam.kickDir(0, 0.35, 0, 0.35); FX.ghost(P, '#e8f6ff', 0.25, 0.15); }
+    // down: past the far edge, her hips at her stride's height over the floor there (over the top her feet are held clear of it: svPose); or,
+    // come down short, on the top itself
+    const gH = World.groundAt(P.x, P.z, hy), low = hy - (BUILD.vee.hipH + M.hyT) * sc, land = t > M.tR && vy < 0 && (M.s > M.D + 0.1 ? low <= gH : hy < M.y1 + 0.12);
+    if (land || t > M.tL + 0.6) {
+      P.state = 'free'; P.anim.clip = null; P.anim.done = true; P.vaultAt = P.time; // (the stride takes her from here, from her last drawn pose)
+      if (land) { P.y = gH; P.onGround = true; P.svLandAt = P.time; P.vy = vy; P.touchSurface(); P.onLand(-vy); }
+      else P.onGround = false;
+      P.vy = land ? 0 : vy; P.vPalm = null;
+      if (land && (P.slideArmed || Input.held('slide')) && Unlocks.go('slide')) { P.slideArmed = false; P.startSlide([ux, uz]); }
+    }
+  },
+  svLayer(P, p, m, M, dt) {
+    const q = this.svPose(P, M); if (!q) return;
+    copyPose(q, p); p._vee = q._vee; this.keepVee(P, p, q._vee, false); // (the spine she lands with: the run's entry starts from it, vee-gait.js runState spineFrom)
+  },
+  // the body at time M.t: the spine and the hips' turn by phase; the feet and the planting hand placed in the world and given to the rig
+  svPose(P, M) {
+    const t = M.t, f = this.svPhase(M, t), sc = P.scale || 1, sg = M.sg, B = SV.BODY, S0 = M.sp0, r2d = Math.PI / 180;
+    const q = M.q || (M.q = {}); copyPose(M.snap, q);
+    // a key by phase from her start (sd: the keys' sign; the start's tilts are to her right and its headings to her left: the planting side is
+    // her right when sg = 1, the free side her left)
+    const ch = (c, sd) => vtCurve([0, ...B.f], [S0[c], ...B[c].map((x) => x * sd)], f);
+    const T = { lF: ch('lF', 1), lS: ch('lS', sg), cF: ch('cF', 1), cS: ch('cS', sg) }, yaw = ch('yaw', sg), cYaw = ch('cYaw', sg), pel = ch('pel', sg), pp = ch('pp', 1), uIn = clamp01(t / 0.12);
+    // the headings: the pelvis' (aY), the chest's (cY), the lumbar halfway (the twist spread up the spine)
+    const aY = M.aF + yaw * r2d, cY = M.aF + cYaw * r2d, lY = aY + wrapAngle(cY - aY) * 0.5;
+    q.hx = q.hz = 0; q.flip = 0; q.grip = 0; q.sR = q.sL = 0; q.pR = -pel * r2d;
+    q.yaw = wrapAngle(aY - P.yaw); q.cYaw = wrapAngle(cY - lY);
+    q.hy = (M.hipY - P.y) / sc - BUILD.vee.hipH;
+    const vee = q._vee = { pelvisPitch: pp, lumbarPitch: 0, lumbarRoll: 0, lumbarYaw: wrapAngle(lY - aY), chestPitch: 0, chestRoll: 0, chestYaw: 0,
+      headRoll: lerp(S0.headRoll, 0, uIn), shRF: lerp(S0.shRF, 0, uIn), shLF: lerp(S0.shLF, 0, uIn), armSoft: 0.01 };
+    // a tilt in the world (deg forward, deg to her right) as the rig's pitch and roll about a heading Y (rig.js veeBasis: pitched, then rolled)
+    const toPR = (tf, ts, Y) => { const a = tf * r2d, b = ts * r2d, cb = Math.cos(b), ux = M.fx * Math.sin(a) * cb + M.rx * Math.sin(b), uz = M.fz * Math.sin(a) * cb + M.rz * Math.sin(b);
+      return [Math.atan2(ux * Math.sin(Y) + uz * Math.cos(Y), Math.cos(a) * cb), Math.asin(clamp(-ux * Math.cos(Y) + uz * Math.sin(Y), -1, 1))]; };
+    // (the pitch in the channels, as the run's own blend reads them on the way out: finishRun moves them back into the spine)
+    const setT = (lF, lS, cF, cS) => { const [lp, lr] = toPR(lF, lS, lY), [cp, cr] = toPR(cF, cS, cY); q.lean = lp; q.roll = lr; q.cLean = cp - lp; vee.chestRoll = cr - lr; };
+    const tilt = (a, b) => Math.acos(clamp(Math.cos(a * r2d) * Math.cos(b * r2d), -1, 1)) / r2d;
+    // the hips in the world and the vault's frame
+    const hx = P.x, hz = P.z, hy = M.hipY, F = [M.fx, M.fz], R = [M.rx, M.rz];
+    const toW = (rel, out) => out.set(hx + rel[0] * F[0] + rel[1] * R[0], hy + rel[2], hz + rel[0] * F[1] + rel[1] * R[1]);
+    const sAt = (w) => w.x * M.fx + w.z * M.fz - M.sn;
+    const surf = (ss) => (ss > -0.18 && ss < M.D + 0.18 ? M.y1 : ss < M.D / 2 ? M.y0 : M.y2);
+    // the start carried on at the speed it had, slowing to a stop over tIn (no frame of hers stands still), then the keys from it
+    const tIn = Math.min(t, M.tIn), kk = tIn * (1 - 0.5 * tIn / M.tIn), st = (c) => M.start[c].map((v, i) => v + M.vel[c][i] * kk);
+    const lim = (c, keys, lastUp) => { const s0 = st(c), K = [[0, s0[0], s0[1], s0[2]], ...keys.map((k) => [k[0], k[1], k[2] * sg, k[3] == null ? lastUp : k[3]])]; return [svKeys(K, f, 1), svKeys(K, f, 2), svKeys(K, f, 3)]; };
+    const Fx = Math.sin(P.yaw), Fz = Math.cos(P.yaw), Rx = -Fz, Rz = Fx;
+    // the feet: the take-off foot held where it stands till her leg is long, then into its sweep; none ever under what is beneath it
+    const landUp = -(M.hL - M.y2) + SV.FOOT;
+    // the planting hand: from where it was, down onto its mark (fingers forward, a little out), held there, let go into the body's swing
+    const pl = M.pl, fr = M.fr, PW = M.palm, wristY = SV.WRIST * sc;
+    const h0 = st('ha' + pl), hw = toW(h0, _svA), hr = [(hw.x - PW[0]) * M.fx + (hw.z - PW[2]) * M.fz, (hw.x - PW[0]) * M.rx + (hw.z - PW[2]) * M.rz, hw.y - (PW[1] + wristY)];
+    const KR = [[0, ...hr], ...SV.REACH.map((k) => [k[0], k[1], k[2] * sg, k[3]])], ff = Math.min(f, 1);
+    const pr = [svKeys(KR, ff, 1), svKeys(KR, ff, 2), svKeys(KR, ff, 3)];
+    const hand = (M.hand || (M.hand = new THREE.Vector3())).set(PW[0] + pr[0] * M.fx + pr[1] * M.rx, PW[1] + wristY + pr[2], PW[2] + pr[0] * M.fz + pr[1] * M.rz);
+    if (f > 2) { const KA = [[2, 0, 0.06 * sg, 0.12], ...SV.AFTER.map((k) => [k[0], k[1], k[2] * sg, k[3]])], ar = [svKeys(KA, f, 1), svKeys(KA, f, 2), svKeys(KA, f, 3)];
+      const lift = Math.min(0.14, (t - M.tR) * 1.4), body = toW(ar, _svD), w = sstep(2, 2.45, f); hand.y += lift; hand.lerp(body, w); }
+    // the reach: while the palm comes down and is down, her body tilts on toward it (over onto the planting arm, forward if it is ahead) until
+    // the planting shoulder is within the arm of it; never past TILT_MAX
+    // (how much more it needs is found in steps; what is drawn follows that at most ~5 deg a frame, inside an envelope over the reach and the
+    // push: a tilt that never jumps)
+    const sw = BUILD.vee.sw * sc, armL = (BUILD.vee.ua + BUILD.vee.fa) * sc * 0.96, rk = sstep(0.35, 0.85, f) * (1 - sstep(2, 2.45, f));
+    let e = 0, dF = M.dF ?? 0, dR = M.dR ?? sg;
+    const apply = (x) => setT(T.lF + 0.6 * x * dF, T.lS + 0.6 * x * dR, T.cF + x * dF, T.cS + x * dR);
+    if (f > 0.2 && f < 2.5) for (let it = 0; it < 6; it++) {
+      apply(e); rigTorso(P, _veeTorso, q); const G = _veeTorso.spineSeg, sh = _svB.copy(_veeTorso.neck).addScaledVector(_veeTorso.torsoUp, -0.05 * sc).addScaledVector(G.chestRt, sg * sw);
+      const d = sh.distanceTo(hand) - armL; if (d <= 0.002) break;
+      const ex = hand.x - sh.x, ez = hand.z - sh.z, a = ex * M.fx + ez * M.fz, b = ex * M.rx + ez * M.rz, n = Math.hypot(a, b); if (n > 0.02) { dF = a / n; dR = b / n; }
+      const tot = tilt(T.cF + e * dF, T.cS + e * dR); if (tot >= SV.TILT_MAX) break;
+      e += Math.min(SV.TILT_MAX - tot, d / (BUILD.vee.torso * sc) / r2d); }
+    const dt = Math.max(1e-3, t - (M.tx ?? t - 1 / 60)); M.tx = t; M.ex = M.ex == null ? 0 : M.ex + clamp(e - M.ex, -315 * dt, 315 * dt);
+    M.dF = lerp(M.dF ?? dF, dF, Math.min(1, dt * 20)); M.dR = lerp(M.dR ?? dR, dR, Math.min(1, dt * 20)); dF = M.dF; dR = M.dR;
+    { let x = M.ex * rk; while (x > 0 && tilt(T.cF + x * dF, T.cS + x * dR) > SV.TILT_MAX) x -= 1; apply(Math.max(0, x)); }
+    rigTorso(P, _veeTorso, q);
+    for (const side of ['R', 'L']) {
+      const top = side === M.fr, rel = lim('ft' + side, top ? SV.TOP : SV.BOT, landUp), w = toW(rel, _svA);
+      if (side === M.tf) {
+        const hp = _veeTorso['hp' + side], L = (BUILD.vee.th + BUILD.vee.sh) * sc * 0.97;
+        if (M.tfOff == null && (t > 0.05 || Math.hypot(hp.x - M.ftW[0], hp.y - M.ftW[1], hp.z - M.ftW[2]) > L)) M.tfOff = t;
+        const u = M.tfOff == null ? 0 : Ease.inOutSine(clamp01((t - M.tfOff) / 0.07));
+        w.set(lerp(M.ftW[0], w.x, u), lerp(M.ftW[1], w.y, u), lerp(M.ftW[2], w.z, u));
+      }
+      // (over the top: the sole and the trousers' flare clear of it, eased on through the plant and off past the far edge: no step in it)
+      // (the lift onto it in time, not by where the foot is: off the floor at the take-off, at the top's height by the time her hips are 0.15 m
+      // short of the face, so the shin never meets the near edge and never steps up in a frame)
+      const ss = sAt(w), tA = M.tArr || (M.tArr = {});
+      // (lifted over the whole way from the take-off to the face, a smooth rise)
+      if (tA[side] == null) tA[side] = clamp(Math.min(-0.25 - (M.s0 + M.start['ft' + side][0]), -0.45 - M.s0) / M.vh, 0.06, M.tR); // (the keys swing a trailing foot on faster than she runs: at the latest when her hips are 0.45 m short)
+      const over = Math.max(sstep(0, tA[side], t), sstep(-0.6, -0.1, ss)) * (1 - sstep(M.D + 0.1, M.D + 0.65, ss)), onTop = ss > -0.12 && ss < M.D + 0.12;
+      const yMin = lerp(surf(ss) + SV.FOOT, M.y1 + SV.FOOT + SV.FLARE, over);
+      // (a foot lifted over the top swings the whole leg up and out to the free side about its hip, its length kept (at least LEG_MIN of it):
+      // lifted in place close under her hips the leg folds and its knee rises into her chest. An open scissor instead)
+      if (w.y < yMin) {
+        const hq = _veeTorso['hp' + side], Lg = (BUILD.vee.th + BUILD.vee.sh) * sc * 0.97, Lk = Math.min(Lg, Math.max(w.distanceTo(hq), SV.LEG_MIN * Lg)), dy = yMin - hq.y;
+        const rh = Math.sqrt(Math.max(0, Lk * Lk - dy * dy)), ox = -sg * M.rx, oz = -sg * M.rz; let hx = w.x - hq.x, hz = w.z - hq.z, n = Math.hypot(hx, hz);
+        if (n < 1e-3) { hx = ox; hz = oz; n = 1; } hx /= n; hz /= n;
+        const lat = hx * ox + hz * oz; if (lat < SV.LAT_MIN) { const fw = Math.sign(hx * M.fx + hz * M.fz || 1) * Math.sqrt(1 - SV.LAT_MIN * SV.LAT_MIN); hx = ox * SV.LAT_MIN + M.fx * fw; hz = oz * SV.LAT_MIN + M.fz * fw; }
+        const u = over; w.set(lerp(w.x, hq.x + hx * rh, u), yMin, lerp(w.z, hq.z + hz * rh, u)); }
+      // (no foot outruns the body: against the hips it moves at most FOOT_V a second (a sprint's own swing ~18 m/s), then never under the floor or the top)
+      // (svPose may run more than once a tick: each measures from the last tick's foot, b)
+      { const fp = M.fp || (M.fp = {}), o = fp[side] || (fp[side] = { t: -1, x: 0, y: 0, z: 0, b: null }), hp0 = _veeTorso.hip, rx = w.x - hp0.x, ry = w.y - hp0.y, rz = w.z - hp0.z;
+        if (o.t !== t) { o.b = o.t >= 0 ? { x: o.x, y: o.y, z: o.z, t: o.t } : null; o.t = t; }
+        const B0 = o.b; if (B0 && t > B0.t) { const mx = SV.FOOT_V * sc * (t - B0.t), ddx = rx - B0.x, ddy = ry - B0.y, ddz = rz - B0.z, dd = Math.hypot(ddx, ddy, ddz);
+          if (dd > mx) { const k = mx / dd; w.set(hp0.x + B0.x + ddx * k, onTop ? Math.max(hp0.y + B0.y + ddy * k, yMin) : hp0.y + B0.y + ddy * k, hp0.z + B0.z + ddz * k); } }
+        o.x = w.x - hp0.x; o.y = w.y - hp0.y; o.z = w.z - hp0.z; }
+      const dx = w.x - P.x, dz = w.z - P.z; q['f' + side + 'x'] = (dx * Rx + dz * Rz) / sc; q['f' + side + 'z'] = (dx * Fx + dz * Fz) / sc; q['f' + side + 'y'] = (w.y - P.y) / sc;
+      q['t' + side] = lerp(M.snap['t' + side] || 0, f < 2.4 ? 0.6 : lerp(0.6, top ? 0.35 : 0.08, sstep(2.4, 3, f)), sstep(0, 0.6, f)); q['f' + side + 'a'] = lerp(M.snap['f' + side + 'a'] || 0, 0, sstep(0, 1, f));
+      // the knee: out to the free side through the sweep, forward again for the landing
+      const hp = _veeTorso['hp' + side], ax = _svB.subVectors(w, hp).normalize(), d0 = _svC.set(Fx, 0, Fz).addScaledVector(_svD.set(Rx, 0, Rz), side === 'R' ? 0.25 : -0.25);
+      // (the knee forward and out to the free side, level: away from her chest, which is up over the planting arm; a leg lying out to that side
+      // bends forward like a hurdler's, never up; a leg still under her (the take-off's) keeps it forward)
+      d0.addScaledVector(ax, -d0.dot(ax)); const kd = _svD.set(M.fx * 0.6 - sg * M.rx * 0.6, 0.1, M.fz * 0.6 - sg * M.rz * 0.6); kd.addScaledVector(ax, -kd.dot(ax));
+      { const a = sstep(0.2, 0.5, kd.length()), kf = _svE.set(M.fx, 0, M.fz); kf.addScaledVector(ax, -kf.dot(ax)); kd.normalize().multiplyScalar(a).addScaledVector(kf.normalize(), 1 - a); }
+      const kw = sstep(0.4, 1, f) * (1 - sstep(2.3, 2.9, f)), k0 = M['k' + side + '0'];
+      q['k' + side] = d0.lengthSq() > 1e-6 && kd.lengthSq() > 1e-6 ? k0 + wrapAngle(Math.atan2(ax.dot(_svA.crossVectors(d0, kd)), d0.dot(kd)) - k0) * kw : k0;
+    }
+    this.handChannels(P, q, _veeTorso, pl, hand, 1);
+    const pk = sstep(0.55, 0.95, f) * (1 - sstep(2, 2.3, f));
+    if (pk > 0) vee['pole' + pl] = [sg * 0.55 * pk, 0.12, -0.8 * pk - 0.2 * (1 - pk)];
+    // the palm open and flat on the top (dress-figure.js): it opens over the reach and closes as it leaves
+    const vp = P.vPalm || (P.vPalm = [null, null]), pi = pl === 'R' ? 0 : 1, kP = sstep(0.4, 1.03, f) * (1 - sstep(2, 2.25, f)), out = sg * d2r(12);
+    vp[pi] = kP > 0 ? { k: kP, fx: Math.cos(out) * M.fx + Math.sin(out) * M.rx, fy: 0, fz: Math.cos(out) * M.fz + Math.sin(out) * M.rz } : null; vp[1 - pi] = null;
+    // the other hand: on the saya (sheathed), or the drawn blade carried back and up along her line, clear of the top
+    if (P.vGrip === VG.SHEATH && sg > 0) this.sayaHand(P, q, _veeTorso, 1, 0.02);
+    else if (P.vGrip === VG.SHEATH) this.mixPose(q, { rR: 0.5, aR: d2r(82), yR: 0.02 }, sstep(0, 0.8, f) * (1 - sstep(2.4, 3, f))); // (the left palm down, sheathed: the right arm thrown out to her side for balance)
+    else this.mixPose(q, { rR: 0.4, aR: d2r(158), yR: -0.12, eR: d2r(18), bY: d2r(P.vGrip === VG.REV ? 182 : 172), bP: d2r(P.vGrip === VG.REV ? 40 : 28), bR: d2r(90) }, sstep(0, 0.8, f));
+    // the face on the landing: from where it looked, over the far edge to the floor past it
+    const sL = M.sn + Math.max(M.D + 1.6, M.s + 2.2); // (always ahead of her: at an ultra sprint she passes D + 1.6 in the air, and the face swung back, upside down)
+    const look = _svA.set(sL * M.fx + M.l * M.rx, M.y2 + 0.4, sL * M.fz + M.l * M.rz).sub(_svB.copy(_veeTorso.neck).addScaledVector(_veeTorso.torsoUp, 0.12)).normalize();
+    const u = sstep(0, 0.9, f); look.set(lerp(M.face0[0], look.x, u), lerp(M.face0[1], look.y, u), lerp(M.face0[2], look.z, u)).normalize();
+    const cF = _veeTorso.cF, cR = _veeTorso.cRt, pitch = Math.max(Math.asin(clamp(look.y, -1, 1)), -d2r(38));
+    P.faceSpine = 0; q.hdY = Math.atan2(look.x * cR.x + look.z * cR.z, look.x * cF.x + look.z * cF.z); q.hdP = clamp(-pitch / 0.6, -0.3, 1.1);
     return q;
   },
 });

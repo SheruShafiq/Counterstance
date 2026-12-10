@@ -475,10 +475,10 @@ Object.assign(Player, {
     { const hs = Math.hypot(this.vx, this.vz); // a fast arrival skids and settles (the landing given as much care as the flight)
       if (hs > 9 && this.state === 'free') {
         // (Vee, the stick let go or thrown back: her brake takes all of this speed from this frame, its skid, effects and heel sound (VeeMove.brakeTick); no cut, no slide sound of its own)
-        const ux = this.vx / hs, uz = this.vz / hs, brk = this.hero === 'vee' && VeeMove.on(this) && VeeMove.brakeAsk(this);
+        const ux = this.vx / hs, uz = this.vz / hs, brk = this.hero === 'vee' && VeeMove.on(this) && (VeeMove.brakeAsk(this) || this.svLandAt != null && this.svLandAt === this.time); // (or the speed vault's landing, A r2: she lands running, her speed kept, no skid; the brake takes it if the stick asks)
         if (!vd) FX.dust(this.x, this.y, this.z, 6 + Math.round(hs * 0.4), { dir: [ux, uz], speed: 2 + hs * 0.25, size: [0.25, 0.6] });
         this.splash(this.x + ux * 0.4, this.y, this.z + uz * 0.4, 6, 1.4); if (vd) { if (!brk) VeeMove.landSkid(this, ux, uz, hs); } else this.footprint(this.x, this.y, this.z, '#e8f2ff', 0.35);
-        if (!brk) { this.vx *= 0.82; this.vz *= 0.82; } this.squash(0.86); if (!vaulted && !brk) Sound.slideStart(); Cam.kickDir(ux, -0.6, uz, 0.25);
+        if (!brk) { this.vx *= 0.82; this.vz *= 0.82; } if (this.svLandAt == null || this.svLandAt !== this.time) this.squash(0.86); if (!vaulted && !brk) Sound.slideStart(); Cam.kickDir(ux, -0.6, uz, 0.25); // (no squash on the speed vault's landing: it scales her whole figure about her feet, the saya with it, down into the hurdle behind her)
       } }
     if (v < 6) return;
     // Without the dive, a landing is a body arriving, not an event (the user, 2026-09-26: "the slightest little
@@ -489,7 +489,7 @@ Object.assign(Player, {
     if (!vd) FX.dust(this.x, this.y, this.z, firm ? 8 : 3, { speed: firm ? 2.4 : 1.4 });
     Sound.land(v > 30, v);
     const LF = HITS.landing.fall; // (its answers: the per-hit table, hits.js)
-    this.squash(1 - clamp((v - 4) / 60, 0.04, 0.2)); Cam.kickDir(0, -1, 0, LF.camera.down(v));
+    if (this.svLandAt == null || this.svLandAt !== this.time) this.squash(1 - clamp((v - 4) / 60, 0.04, 0.2)); Cam.kickDir(0, -1, 0, LF.camera.down(v));
     this.splash(this.x, this.y, this.z, Math.floor(3 + v * 0.2), 0.8 + v * 0.02);
     if (big) { // a real fall: the roof shows it
       this.groundCracks(this.x, this.y, this.z, 3 + Math.floor((v - 30) / 5), 0.9 + v * 0.03, { color: '#d8ccbc', width: 0.03, life: 0.8 });
@@ -608,7 +608,7 @@ Object.assign(Player, {
     if (dh < 0.35 || dh > reach || (!this.onGround && this.vy > 7)) return false;
     const tx = this.x - n[0] * 0.6, tz = this.z - n[1] * 0.6;
     if (World.solidAt(tx, b.y1 + 0.9, tz) || World.solidAt(tx, b.y1 + 1.6, tz)) return false; // no room to stand
-    if (dh < 1.3 && this.onGround && this.hero === 'vee') { const d = VeeMove.vaultDraft(this); if (d) return this.startVaultDraft(VeeMove.vaultPlan(this, d, b, n, jumped)); } // (the vault DRAFTS: Try options -> Vault; Shipped goes on below)
+    if (dh < 1.3 && this.onGround && this.hero === 'vee') { const d = VeeMove.vaultDraft(this); if (d === 'A') { const m = VeeMove.svPlan(this, b, n, jumped); if (m) return this.startVaultDraft(m); } else if (d) return this.startVaultDraft(VeeMove.vaultPlan(this, d, b, n, jumped)); } // (the vault DRAFTS: Try options -> Vault; Shipped goes on below, and for A's tops it can't speed-vault)
     const exit = Math.max(Math.hypot(this.vx, this.vz), this.sprint ? MV.SPRINT + this.rushBonus : 5);
     const T = dh < 1.3 ? 0.2 : 0.3;
     this.mantle = { x0: this.x, y0: this.y, z0: this.z, x1: tx, y1: b.y1, z1: tz, T, nx: -n[0], nz: -n[1], exit, vault: dh < 1.3, carry: dh < 1.3 && this.onGround, v0: Math.max(Math.hypot(this.vx, this.vz), this.preV || 0) };
@@ -628,6 +628,7 @@ Object.assign(Player, {
     const sp = Math.hypot(this.vx, this.vz), mm = mv ? Math.hypot(mv[0], mv[1]) : 1; if (mm < 0.2 || sp < 1) return null;
     const ux = this.vx / sp, uz = this.vz / sp, r = this.r;
     let hit = null;
+    const SV = VeeMove.SV;
     for (const b of World.boxes) { if (b.ward !== undefined || b.off) continue; const dh = b.y1 - this.y; if (dh < 0.35 || dh >= 1.3 || b.y0 > this.y + 0.3) continue;
       // the heading's ray against the box grown by her radius: where it enters, and through which face
       let t0 = -1e9, t1 = 1e9, n = null;
@@ -639,6 +640,11 @@ Object.assign(Player, {
       if (mv && -(mv[0] * n[0] + mv[1] * n[1]) / mm < 0.5) continue;
       const tx = this.x + ux * (t0 + 0.6), tz = this.z + uz * (t0 + 0.6);
       if (World.solidAt(tx, b.y1 + 0.9, tz) || World.solidAt(tx, b.y1 + 1.6, tz)) continue; // no room to stand
+      // (2026-12-10, A r2: a hurdle, not a slab or a ledge: its top no deeper than she can pass over, and past it a floor at her own level
+      // with room for her: no vaulting off a roof's edge, onto a step up, or across a 4 m slab)
+      const D = n[0] ? b.x1 - b.x0 : b.z1 - b.z0; if (D > SV.DEPTH) continue;
+      const fx = -n[0], fz = -n[1], lx = this.x + ux * t0 + fx * (D + 1.2 + r), lz = this.z + uz * t0 + fz * (D + 1.2 + r), gy = World.groundAt(lx, lz, b.y1 + 0.05);
+      if (gy < this.y - 0.5 || gy > this.y + 0.3 || World.solidAt(lx, gy + 0.9, lz) || World.solidAt(lx - fx * 0.7, gy + 0.9, lz - fz * 0.7)) continue;
       hit = { b, n, t: t0 }; }
     return hit;
   },
@@ -646,10 +652,11 @@ Object.assign(Player, {
     if (this.hero !== 'vee' || !this.onGround) return false; const d = VeeMove.vaultDraft(this); if (!d) return false;
     if (!jumped && !(this.sprint || this.rush)) return false;
     const h = this.vaultSeen(VeeMove.vaultReach(this, Math.hypot(this.vx, this.vz)), mv);
-    return !!h && this.startVaultDraft(VeeMove.vaultPlan(this, d, h.b, h.n, jumped));
+    return !!h && this.startVaultDraft(d === 'A' ? VeeMove.svPlan(this, h.b, h.n, jumped) : VeeMove.vaultPlan(this, d, h.b, h.n, jumped));
   },
   startVaultDraft(m) {
     if (!m) return false;
+    if (m.phys) { this.mantle = m; this.state = 'mantle'; this.stateT = 0; this.onGround = false; this.anim.play(A.mantle, 0.3 / m.T); return true; } // (A: her heading and speed as they are: svStep turns and flies them)
     this.mantle = m; this.state = 'mantle'; this.stateT = 0; this.vy = 0; this.onGround = false; this.yaw = Math.atan2(m.fx, m.fz); // (off the floor: a clip's planted feet never hold hers)
     this.vx = m.fx * m.sp; this.vz = m.fz * m.sp;
     this.anim.play(A.mantle, 0.3 / m.T);
@@ -657,6 +664,7 @@ Object.assign(Player, {
   },
   stateVaultDraft(dt) {
     const m = this.mantle, y = this.y;
+    if (m.phys) return VeeMove.svStep(this, m, dt);
     m.sp = approach(m.sp, m.vt, m.acc * dt); m.s += m.sp * dt;
     const s = Math.min(m.s, m.sL), sc = this.scale || 1, hy = lerp(m.hy0, -0.08, sstep(0, 3, VeeMove.vaultPhase(m, s)));
     this.x = (m.s + m.sn) * m.fx + m.l0 * m.rx; this.z = (m.s + m.sn) * m.fz + m.l0 * m.rz;
